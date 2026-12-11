@@ -52,6 +52,7 @@ export function todayRows(g, p) {
   // the town: your standing, who's asking for help, what's been happening
   if (g.standing) { const sr = g.standing.rows(p); rows.push(sr[0]); }
   if (g.reminders) rows.push(...g.reminders.rows(p));
+  if (g.townStories) rows.push(...g.townStories.rows(p));
   if (g.asks) rows.push(...g.asks.rows(p));
   if (g.chronicle) rows.push(...g.chronicle.rows());
   const events = [];

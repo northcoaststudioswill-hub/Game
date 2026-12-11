@@ -374,3 +374,28 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud.narrow .hud-compass { display: none; }
 .hud.narrow .hud-obj { max-width: calc(100% - 28px); }
 .hud.narrow .hud-coach { top: 128px; }
+/* Welcome Walk card (shares the coach corner) */
+.hud-coach .tut-head { display: block; font: 700 14px var(--sans); margin: 0 0 4px; }
+.hud-coach .tut-text { margin: 0; max-width: 280px; font-size: 12.5px; line-height: 1.45; opacity: .85; }
+.hud.narrow .hud-coach .tut-text { max-width: 200px; font-size: 11px; }
+.dev-tab.new::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--terracotta); vertical-align: 2px; }
+/* ---------------------------------------------------------------- accessibility */
+.hud-caption { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: min(720px, 86%); padding: 6px 14px; border-radius: 10px;
+  background: rgba(20, 28, 40, .86); color: #fff; font: 600 calc(15px * var(--ui-scale, 1)) var(--sans); text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.hud-caption.on { opacity: 1; }
+.hud-caption:empty { display: none; }
+/* colour-safe markers: shapes as well as colours */
+.a11y-cb .obj-dot { border-radius: 0; background: none !important; width: auto; height: auto; font: 700 11px var(--sans); color: var(--midnight); }
+.a11y-cb .obj-dot.a::before { content: '▲'; } .a11y-cb .obj-dot.m::before { content: '■'; } .a11y-cb .obj-dot.q::before { content: '◆'; }
+.a11y-cb .dev-tab.new::after { content: 'NEW'; width: auto; height: auto; background: none; color: var(--terracotta); font: 800 9px var(--sans); border-radius: 0; }
+/* high contrast: solid panels, dark text, firm outlines */
+.a11y-hc .toast, .a11y-hc .hud-coach, .a11y-hc .dlg, .a11y-hc .device, .a11y-hc .hud-prompt { background: #FFFDF7 !important; color: #111 !important; border: 2.5px solid #111 !important; box-shadow: none !important; }
+.a11y-hc .dev-sub, .a11y-hc .hud-coach .tut-text, .a11y-hc .dev-row { color: #111 !important; opacity: 1 !important; }
+.a11y-hc .dev-row.sel { outline: 3px solid #111; outline-offset: -3px; }
+.a11y-hc .hud-banner h2, .a11y-hc .hud-banner p { color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000, 0 2px 0 #000; }
+.a11y-hc .hud-obj { background: #FFFDF7 !important; color: #111 !important; }
+/* reduced motion: no sliding, pulsing or flashing */
+.a11y-rm *, .a11y-rm *::before, .a11y-rm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+.a11y-rm .hud-banner.on { animation: bannerStill 5s steps(1, end) forwards !important; }
+@keyframes bannerStill { 0% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+.a11y-rm .hud.flash::after { display: none !important; }

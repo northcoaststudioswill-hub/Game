@@ -19,6 +19,7 @@ export class HUD {
       <div class="hud-obj"></div>
       <div class="hud-diner"></div>
       <div class="hud-coach"></div>
+      <div class="hud-caption"></div>
       <div class="hud-toasts"></div>
       <div class="hud-prompt"></div>
       <div class="hud-banner"></div>
@@ -60,8 +61,8 @@ export class HUD {
     this.q('.hud-prompt').classList.toggle('build', !!p.build);
     if (p.photo) this.set('photo', '.pf-hint', fmt(p.source, `📷 [jump] take photo${game.photo.album.length ? ' · [view] save last' : ''} · [move] move · [look] orbit · [up][down] raise · [lb][rb] zoom${game.players.filter(Boolean).length === 1 ? ' · [left][right] time of day' : ''} · [act] pose · [tool] ${p.photo.hidden ? 'show' : 'hide'} yourself · [back] done`));
     this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
-    const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko';
-    this.set('coach', '.hud-coach', coach ? `<h4>Controls</h4>${pt.coachRows(p).map(([name, tok, done]) => `<div class="${done ? 'ok' : ''}"><span>${done ? '<b class="gl gl-done">✓</b>' : fmt(p.source, tok)}</span><i>${name}</i></div>`).join('')}` : '');
+    const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko', tut = !coach && !p.menuOpen && !p.dialog && p.mode !== 'ko' && !p.build && !p.photo && game.tutorial && game.tutorial.card(p);
+    this.set('coach', '.hud-coach', coach ? `<h4>Controls</h4>${pt.coachRows(p).map(([name, tok, done]) => `<div class="${done ? 'ok' : ''}"><span>${done ? '<b class="gl gl-done">✓</b>' : fmt(p.source, tok)}</span><i>${name}</i></div>`).join('')}` : tut ? `<h4>${tut.title}</h4><b class="tut-head">${tut.head}</b><p class="tut-text">${fmt(p.source, tut.text)}</p>` : '');
   }
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
   waypoint(game, view) {
@@ -91,7 +92,13 @@ export class HUD {
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = fmt(this.p.source, text);
     const box = this.q('.hud-toasts'); box.appendChild(t);
     while (box.children.length > 4) box.firstChild.remove();
-    setTimeout(() => t.classList.add('out'), kind === 'big' ? 4200 : 2800); setTimeout(() => t.remove(), kind === 'big' ? 4800 : 3400);
+    const k = (this.p.game && this.p.game.state.settings.msgTime) || 1;
+    setTimeout(() => t.classList.add('out'), (kind === 'big' ? 4200 : 2800) * k); setTimeout(() => t.remove(), (kind === 'big' ? 4800 : 3400) * k);
+  }
+  /** Captions: a line along the bottom for speech and sounds (Settings › Captions). */
+  caption(text) {
+    const c = this.q('.hud-caption'); c.textContent = text; c.classList.add('on'); clearTimeout(this.capT);
+    const k = (this.p.game && this.p.game.state.settings.msgTime) || 1; this.capT = setTimeout(() => c.classList.remove('on'), 3200 * k);
   }
   banner(title, sub) {
     const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${fmt(this.p.source, sub || '')}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering'); clearTimeout(this.bannerT); this.bannerT = setTimeout(() => this.el.classList.remove('bannering'), 4600);

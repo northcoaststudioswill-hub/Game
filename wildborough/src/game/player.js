@@ -254,7 +254,7 @@ export class Player {
     const lim = this.camLimits();
     const ph = this.photo, focus = this.focusPoint(); if (ph) focus.add(ph.off);
     this.rig.update(dt, shared ? null : this.input, focus, g.world, this.loc,
-      { behindYaw: this.yaw, moving: !ph && this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, room: lim.room, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
+      { behindYaw: this.yaw, moving: !ph && this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, room: lim.room, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1, steady: !!g.state.settings.reduceMotion });
   }
   cycleEquip(d) {
     const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);

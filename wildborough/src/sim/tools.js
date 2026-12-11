@@ -110,7 +110,7 @@ export class Tools {
       line.frustumCulled = false; g.scene.add(line);
       const bait = p.hasItem('bait'), wx = g.weather, h = g.state.hour;
       const dawnDusk = (h > 5 && h < 8) || (h > 17.5 && h < 20.5);
-      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1) * (g.skills && g.skills.has(p, 'patience') ? 0.75 : 1);
+      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1) * (g.skills && g.skills.has(p, 'patience') ? 0.75 : 1) * (g.chapter3 && g.chapter3.tideLuck() ? 0.7 : 1);
       p.fishing = { phase: 'cast', t: 0, wait, bob, line, x: w.x, z: w.z, bait };
       p.anim.play('fish', Infinity); g.audio.sfx('swing', p.pos);
       p.toolCooldown = 0.35;

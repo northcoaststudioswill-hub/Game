@@ -23,16 +23,20 @@ import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyp
 import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { HELP } from '../sim/tutorial.js';
 
 const TABS = [
   ['today', 'Today'], ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['friends', 'Friends'], ['catalogue', 'Catalogue'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
-  ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
+  ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['help', 'How to Play'], ['settings', 'Settings'],
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const PRICE_NAMES = (id) => BUSINESSES[id].prices;
 
 export class Device {
   constructor(game) { this.game = game; this.ui = {}; }
+  tabName(id) { const t = TABS.find((x) => x[0] === id); return t ? t[1] : id; }
+  /** Tabs this player can see right now (the busier ones wait until they're useful). */
+  tabs(p) { const T = this.game.tutorial; return T ? TABS.filter(([id]) => T.tabOpen(p, id)) : TABS; }
   el(p) {
     let u = this.ui[p.slot];
     if (!u) {
@@ -66,8 +70,8 @@ export class Device {
       if (u.grace <= 0) {
         if (s.pressed.menu) { this.close(p); continue; }
         if (s.pressed.lb || s.pressed.rb || s.pressed.left || s.pressed.right) {
-          const d = (s.pressed.lb || s.pressed.left) ? -1 : 1, i = TABS.findIndex((t) => t[0] === u.tab);
-          u.tab = TABS[(i + d + TABS.length) % TABS.length][0]; u.sel = 0; g.audio.sfx('tick');
+          const d = (s.pressed.lb || s.pressed.left) ? -1 : 1, TS = this.tabs(p), i = Math.max(0, TS.findIndex((t) => t[0] === u.tab));
+          u.tab = TS[(i + d + TS.length) % TS.length][0]; u.sel = 0; g.audio.sfx('tick');
         }
         const rows = this.rows(p, u.tab);
         const r = navigate(p, u, Math.max(1, rows.length), dt);
@@ -261,9 +265,18 @@ export class Device {
     for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation());
     g.ui.appendChild(el); if (!onOk) { ta.focus(); ta.select(); } else if (opts.ok) ta.focus();
   }
+  t_help(p) {
+    const g = this.game, T = g.tutorial, rows = [];
+    const c = T && T.card(p);
+    if (c) rows.push({ head: c.title, label: `👉 ${c.head}`, sub: c.text });
+    rows.push({ head: 'How to Play' });
+    for (const [ic, name, text] of HELP) rows.push({ label: `${ic} ${name}`, sub: text });
+    if (T) rows.push({ head: 'Welcome Walk', label: T.on(p) ? 'Skip the Welcome Walk' : 'Replay the Welcome Walk', sub: T.on(p) ? 'Hide the step-by-step card in the corner. You can bring it back here.' : 'Show the first-steps card again, from the start.', fn: () => { if (T.on(p)) { T.skip(p); g.toast(p, 'Welcome Walk hidden. Replay it from How to Play.'); } else { T.replay(p); const l = g.playtest.learn(p); for (const k of Object.keys(l)) delete l[k]; g.state.settings.coach = true; } } });
+    return rows;
+  }
   t_settings(p) {
     const g = this.game, st = g.state, rows = [];
-    rows.push({ head: 'Wildborough' });
+    rows.push({ head: `Wildborough · build ${typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}` }); // eslint-disable-line no-undef
     rows.push({ label: 'Save now', sub: 'The game also autosaves every 90 seconds and when you leave.', fn: () => g.saveNow() });
     const pt = g.playtest, nNotes = pt.P.notes.length;
     rows.push({ head: 'Playtest', label: '📝 Leave a playtest note', sub: `Marks this moment with where you are and what you were doing.${srcKind(p.source) === 'kb1' ? ' Shortcut: F8.' : ''} ${nNotes} saved.`, fn: () => pt.open(p) });
@@ -271,8 +284,14 @@ export class Device {
     rows.push({ label: '💾 Save playtest report (.txt)', sub: 'A text file you can attach to a message or email.', fn: async () => { const r = await saveFile(`wildborough-playtest-day${st.day}.txt`, pt.report()); g.toast(p, r === 'saved' ? 'Report saved.' : SAVE_MSG[r] || 'Not saved.'); } });
     rows.push({ label: `Controls coach: ${pt.coachOn(p) ? 'showing' : 'hidden'}`, sub: 'The first-steps card in the corner of the screen.', fn: () => { const l = pt.learn(p); if (l.done) { for (const k of Object.keys(l)) delete l[k]; st.settings.coach = true; } else { l.done = 1; } } });
     const UI = [0.9, 1, 1.15, 1.3, 1.5];
-    rows.push({ head: 'Game', label: `Text & menu size: ${Math.round((st.settings.uiScale ?? 1) * 100)}%`, sub: 'Bigger is easier to read on a TV from the couch.', fn: () => { const i = UI.indexOf(st.settings.uiScale ?? 1); st.settings.uiScale = UI[(i + 1) % UI.length]; g.applyUiScale(); } });
-    rows.push({ label: `Pause while the device is open: ${st.settings.pauseMenu !== false ? 'on' : 'off'}`, sub: 'With two players, the world pauses only when both devices are open.', fn: () => { st.settings.pauseMenu = st.settings.pauseMenu === false; } });
+    rows.push({ head: 'Accessibility', label: `Text & menu size: ${Math.round((st.settings.uiScale ?? 1) * 100)}%`, sub: 'Bigger is easier to read on a TV from the couch.', fn: () => { const i = UI.indexOf(st.settings.uiScale ?? 1); st.settings.uiScale = UI[(i + 1) % UI.length]; g.applyUiScale(); } });
+    const A = st.settings, MT = [1, 1.5, 2.25];
+    rows.push({ label: `Captions: ${A.captions ? 'on' : 'off'}`, sub: 'Residents\' chatter and important sounds (bells, thunder, fireworks) as text along the bottom of the screen.', fn: () => { A.captions = !A.captions; if (A.captions) g.caption(p, '[🔔 captions are on]'); } });
+    rows.push({ label: `Message time: ${({ 1: 'normal', 1.5: 'longer', 2.25: 'longest' })[A.msgTime || 1]}`, sub: 'How long pop-up messages and captions stay on screen.', fn: () => { A.msgTime = MT[(MT.indexOf(A.msgTime || 1) + 1) % MT.length]; g.toast(p, 'Messages will stay up this long.'); } });
+    rows.push({ label: `Colour-safe markers: ${A.colourSafe ? 'on' : 'off'}`, sub: 'Objective markers use shapes (▲ ■ ◆) as well as colours.', fn: () => { A.colourSafe = !A.colourSafe; g.applyUiScale(); } });
+    rows.push({ label: `High contrast: ${A.contrast ? 'on' : 'off'}`, sub: 'Solid panels with dark text and firm outlines.', fn: () => { A.contrast = !A.contrast; g.applyUiScale(); } });
+    rows.push({ label: `Reduced motion: ${A.reduceMotion ? 'on' : 'off'}`, sub: 'No sliding, pulsing or flashing in menus and messages, and a steadier camera.', fn: () => { A.reduceMotion = !A.reduceMotion; g.applyUiScale(); } });
+    rows.push({ head: 'Game', label: `Pause while the device is open: ${st.settings.pauseMenu !== false ? 'on' : 'off'}`, sub: 'With two players, the world pauses only when both devices are open.', fn: () => { st.settings.pauseMenu = st.settings.pauseMenu === false; } });
     if (!g.mobile && document.documentElement.requestFullscreen) rows.push({ label: `Full screen: ${document.fullscreenElement ? 'on' : 'off'}`, sub: 'Best for playtesting on a desktop or TV.', fn: () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); r && r.catch && r.catch(() => g.toast(p, 'Full screen isn\'t allowed here – try your browser\'s full-screen key (F11).')); } catch (e) { g.toast(p, 'Full screen isn\'t allowed here.'); } } });
     rows.push({ label: `Split screen: ${g.views.mode === 'split' ? 'always' : 'dynamic'}`, sub: 'Dynamic merges the screen when you\'re together (View button / M toggles).', fn: () => { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; st.settings.split = g.views.mode; } });
     rows.push({ label: `Controller vibration: ${st.settings.rumble !== false ? 'on' : 'off'}`, fn: () => { st.settings.rumble = st.settings.rumble === false; if (st.settings.rumble) g.input.rumbleOff = false, g.input.rumble(p.source, 0.5, 200); } });
@@ -324,7 +343,8 @@ export class Device {
     const u = this.ui[p.slot], g = this.game, rows = this.rows(p, u.tab);
     u.sel = Math.min(u.sel, Math.max(0, rows.length - 1));
     const sel = rows[u.sel];
-    const tabs = TABS.map(([id, name]) => `<span class="dev-tab ${id === u.tab ? 'on' : ''}" data-t="${id}">${name}</span>`).join('');
+    const T = g.tutorial; if (T) { T.seen(u.tab); if (u.tab === 'today') T.done(p, 'today'); }
+    const tabs = this.tabs(p).map(([id, name]) => `<span class="dev-tab ${id === u.tab ? 'on' : ''}${T && T.tabNew(id) ? ' new' : ''}" data-t="${id}">${name}</span>`).join('');
     let body = '';
     if (u.tab === 'map') body += this.mapHTML(p);
     body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${r.html ? r.label : fmt(p.source, esc(r.label))}</div>${r.sub ? `<div class="dev-sub">${fmt(p.source, esc(r.sub))}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${r.html ? r.right : fmt(p.source, esc(r.right))}</span>` : ''}</div>` : ''}`).join('');

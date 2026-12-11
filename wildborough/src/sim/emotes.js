@@ -49,6 +49,7 @@ export class Emotes {
   face(a, b) { return Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); }
   highFive(p, q) {
     const g = this.game;
+    if (g.tutorial) g.tutorial.highFive(p, q);
     for (const [a, b] of [[p, q], [q, p]]) { this.stop(a); a.yaw = this.face(a, b); a.anim.play('highfive', 1.1); a.ch.face.expression = 'laugh'; a.exprT = 1.6; }
     this.later(0.5, () => this.slap(p, q.pos));
     const day = g.state.day;

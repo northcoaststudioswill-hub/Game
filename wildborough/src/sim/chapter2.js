@@ -288,7 +288,9 @@ export class Chapter2 {
       else if (this.onAerie(p)) out.push(['a', 'Meet whoever lives on the Aerie', [AERIE.x + 5, AERIE.z - 5]]);
       else out.push(['a', 'Glide into the updraft below the Aerie and ride it up', [UPDRAFT.x, UPDRAFT.z]]);
     }
-    if (st.story >= 9) { const S = g.standing, n = S && S.next(); out.push(['m', n ? `Become ${/^[AEIOU]/.test(n.name) ? 'an' : 'a'} ${n.name} of Wildborough (standing ${Math.round(S.rep())}/${n.at}): help residents, throw parties, fund projects` : 'Pillar of Wildborough – the town is yours to enjoy'], ['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
+    const c3 = st.story >= 9 && g.chapter3 ? g.chapter3.steps(p) : [];
+    if (c3.length) out.push(...c3);
+    else if (st.story >= 9) { const S = g.standing, n = S && S.next(); out.push(['m', n ? `Become ${/^[AEIOU]/.test(n.name) ? 'an' : 'a'} ${n.name} of Wildborough (standing ${Math.round(S.rep())}/${n.at}): help residents, throw parties, fund projects` : 'Pillar of Wildborough – the town is yours to enjoy'], ['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
     return out;
   }
   onAerie(p) { return p.loc === 'world' && p.pos.y > AERIE.y - 2 && dist(p.pos.x, p.pos.z, AERIE.x, AERIE.z) < AERIE.r + 1; }

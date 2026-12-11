@@ -1,0 +1,58 @@
+# Wildborough – playtest guide
+
+Thank you for playing! This is a cosy open-world adventure for one player or two on the same screen. There are no wrong
+answers: we want to know what's fun, what's confusing and what breaks.
+
+## Getting started
+
+* **Open the game** from the link you were sent. It runs in a browser (Chrome, Edge or Safari) on a computer, tablet or
+  phone, and works best full-screen on a laptop or TV. A game controller (Xbox or PlayStation) is great but optional.
+* **One player:** on the title screen press any button or key, then choose *New game*.
+* **Two players:** the second player presses a button on a second controller, or uses the second keyboard set (IJKL to
+  move, H to interact, P for the device). The screen splits when you wander apart.
+* The game saves itself every 90 seconds and when you close the tab. *Continue* picks up where you left off.
+
+## Controls (keyboard / controller)
+
+| | Keyboard | Controller |
+|---|---|---|
+| Move · look | WASD · mouse (or Q/R) | left stick · right stick |
+| Jump (hold in the air to glide) | Space | A |
+| Talk, open, pick up | E | X |
+| Use what you're holding · swap | F · 1/2 | Y · LB/RB |
+| Your device (map, Today, How to Play, Settings) | Tab | ☰ |
+| Emotes, photo mode, build mode | ↓ | D-pad down |
+
+Everything can be changed in *Device › Settings*, including keys, text size, captions and other accessibility options.
+
+## What to try
+
+Please play for at least **20 minutes** – longer if you're enjoying it. Some things we'd love you to do:
+
+1. **The first ten minutes.** Follow the *Welcome Walk* card in the top-left corner without help. Did each step make sense?
+   Did anything feel like homework?
+2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people?
+3. **Take on a request** (a 💬 over a resident's head) and finish it.
+4. **Make Brightwater House your own** – place some furniture with build mode.
+5. **Follow the story** for a while (the objective at the top of the screen). How far did you get?
+6. **If there are two of you:** split up, come back together, try a high five, and look for 👥 requests.
+
+## Leaving notes (the most useful thing you can do)
+
+* Whenever something is **broken, confusing, boring or lovely**, press **F8** (keyboard) or open *Device › Settings ›
+  Leave a playtest note*. Pick a tag and add a few words. The note remembers where you were and what you were doing.
+* When you're done, open *Device › Settings › Copy playtest report* (or *Save playtest report*) and send us the text.
+  It contains your notes, any glitches the game logged, how long things took and your device – nothing personal.
+
+## Questions we'd love answered
+
+* What was the most fun moment? What was the dullest?
+* Was there a moment you didn't know what to do next?
+* Did the text stay on screen long enough to read? Was anything too small?
+* Would you come back tomorrow to see what changed in town? Why or why not?
+
+## Known rough edges
+
+* The first load can take a few seconds on phones; the world appears after the title.
+* On slow devices the game lowers its own graphics. You can set *Graphics* in Settings if it looks blurry or runs slowly.
+* Older saves skip the Welcome Walk. Replay it any time from *Device › How to Play*.

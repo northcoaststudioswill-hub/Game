@@ -15,6 +15,8 @@ const MOODS = {
   radio_lofi: { tempo: 0.6, root: 262, scale: [0, 2, 4, 7, 11, 12, 14], prog: [0, 5, 3, 4], wave: 'sine', density: 0.65, len: 3.4, attack: 0.06, vol: 1.2 },
   danger: { tempo: 0.22, root: 220, scale: [0, 3, 5, 6, 7, 10, 12], prog: [0, 0, 4, 3], wave: 'sawtooth', density: 0.55, len: 1.2, attack: 0.005, vol: 0.55 },
 };
+// What important sounds say when captions are on.
+const SOUND_CAPTIONS = { clockbell: '🔔 a bell rings', reminder: '🔔 a reminder chimes', welcome: '🎶 a welcoming tune', fanfare: '🎺 a fanfare', discover: '✨ a discovery chime', bang: '🎆 fireworks', cheer: '👏 cheering', whistle: '🎵 a whistle', rumble: '⛈️ thunder rumbles', splash: '💦 a splash', door: '🚪 a door opens', flutter: '🐦 wings flutter', makeup: '🎶 a happy little tune', gasp: '😮 a gasp' };
 export class Audio {
   constructor() {
     this.ctx = null; this.enabled = true; this.listeners = []; this.vol = { master: 0.7, music: 0.22 };
@@ -66,6 +68,8 @@ export class Audio {
     let k = 1;
     if (pos && this.game) { let d = Infinity; for (const p of this.game.players) if (p) d = Math.min(d, Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z)); if (d > 45) return; k = 1 - d / 50; }
     const v = (x) => x * k;
+    const cap = SOUND_CAPTIONS[name], G = this.game;
+    if (cap && G && G.state && G.state.settings.captions && G.started) { const now = performance.now(); if (!this.capAt || now - (this.capAt[name] || 0) > 4000) { (this.capAt || (this.capAt = {}))[name] = now; G.caption(null, `[${cap}${pos ? '' : ''}]`); } }
     switch (name) {
       case 'jump': this.tone(300, 0.15, { type: 'triangle', vol: v(0.12), slide: 1.8 }); break;
       case 'land': this.burst(0.12, { vol: v(0.2), freq: 300, type: 'lowpass' }); break;

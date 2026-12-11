@@ -1,6 +1,7 @@
 // Playtest support: a first-steps controls coach per player, quick feedback notes with their context,
 // captured runtime errors, and a copyable report the tester can paste back to the team.
 import { STAGES } from './story.js';
+const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // eslint-disable-line no-undef
 
 const COACH = [
   ['move', 'Move', '[move]'],
@@ -78,7 +79,7 @@ export class Playtest {
   // ---------------------------------------------------------------- report
   tick(dt) {
     const st = this.game.state;
-    if (st.story >= 9 && !st.flags.finale) {
+    if (st.story >= 11 && !st.flags.finale) {
       this.finT = (this.finT || 0) + dt;
       const p = this.game.players.find((q) => q && !q.dialog && !q.menuOpen && !q.photo && q.mode !== 'vehicle');
       if (this.finT > 9 && p) { st.flags.finale = true; this.finale(p); }
@@ -102,14 +103,18 @@ export class Playtest {
       { label: '📋 Copy the playtest report', fn: () => { g.dialogue.close(p); const t = this.report(); g.device.codeBox(p, 'Playtest report', 'Copy this and send it back. Thank you so much for playing!', t, null); } },
     ];
     p.dialog = { kind: 'shop', title: 'Thank you for playing', sub: 'Wildborough · vertical slice', sel: 0, options: o,
-      text: `You woke the valley's old network, found the Aerie and learned the Windsong. ${s.days} day${s.days > 1 ? 's' : ''} · ${s.mins >= 1 ? `about ${s.mins} min` : 'a few minutes'} · Almanac ${s.almanac}% · ${s.fish} kinds of fish · ${s.friends} close friend${s.friends === 1 ? '' : 's'}. The world keeps running – stay as long as you like.` };
+      text: `You woke the valley's old network, found the Aerie, learned the Windsong and rang the Tidebell. ${s.days} day${s.days > 1 ? 's' : ''} · ${s.mins >= 1 ? `about ${s.mins} min` : 'a few minutes'} · Almanac ${s.almanac}% · ${s.fish} kinds of fish · ${s.friends} close friend${s.friends === 1 ? '' : 's'}. The world keeps running – stay as long as you like.` };
   }
   report() {
     const g = this.game, st = g.state, P = this.P, min = (s) => `${Math.round((s || 0) / 60)} min`;
     const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean).map((x) => x.id);
     const L = [];
-    L.push('WILDBOROUGH PLAYTEST REPORT', `Generated ${new Date().toISOString()}`, '');
-    L.push(`Progress: day ${st.day}, story ${st.story}/9 (${STAGES[st.story] || ''}), funds ${st.funds}, almanac ${g.almanac ? g.almanac.overall() : 0}%`);
+    L.push('WILDBOROUGH PLAYTEST REPORT', `Generated ${new Date().toISOString()} · build ${BUILD}`, '');
+    const S = st.settings, on = (k, name) => (S[k] ? name : null);
+    L.push(`Players: ${g.players.filter(Boolean).map((p) => `${p.name} (${p.source})`).join(', ')} · standing ${g.standing ? g.standing.level() : '?'} · settings: ${[on('captions', 'captions'), on('colourSafe', 'colour-safe'), on('contrast', 'high contrast'), on('reduceMotion', 'reduced motion'), S.msgTime > 1 ? 'long messages' : null, S.uiScale && S.uiScale !== 1 ? `text ${Math.round(S.uiScale * 100)}%` : null].filter(Boolean).join(', ') || 'defaults'}`);
+    for (const p of g.players) if (p && p.rec.tut) { const t = p.rec.tut, T = t.t || {}; L.push(`Welcome Walk (${p.name}): ${t.fin ? 'finished' : t.off ? 'skipped' : 'in progress'} · ${Object.entries(T).map(([k, v]) => `${k} ${(v / 60).toFixed(1)}m`).join(', ') || 'no steps timed'}`); }
+    if (g.townStories) { const d = g.townStories.data; L.push(`Town stories: done ${d.done.join(', ') || 'none'}${d.cur ? ` · now ${d.cur.id} beat ${d.cur.beat}` : ''}`); }
+    L.push(`Progress: day ${st.day}, story ${st.story}/11 (${STAGES[st.story] || ''}), funds ${st.funds}, almanac ${g.almanac ? g.almanac.overall() : 0}%`);
     L.push(`Play time by device: ${Object.entries(P.time).map(([k, v]) => `${k} ${min(v)}`).join(', ') || 'n/a'} · this session ${min((performance.now() - this.session) / 1000)}`);
     L.push(`Screen ${innerWidth}×${innerHeight} @${devicePixelRatio}x · fps ~${g.quality ? Math.round(g.quality.fps || 0) : '?'} · graphics ${st.settings.quality || 'auto'}`);
     L.push(`Controllers: ${pads.join(' | ') || 'none'} · ${navigator.userAgent}`);

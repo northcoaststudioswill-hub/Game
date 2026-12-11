@@ -611,6 +611,16 @@ without pausing the other. One simulation runs the whole world.
   * About a third fewer draw calls in town.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
+### Ready for playtesting
+* **The Welcome Walk** (`sim/tutorial.js`): the first ten minutes, taught by doing. After the controls coach, the same corner card walks each player through one thing at a time – read the letter, open Today, pick up a wild find, say hello, befriend the stray, take a request, place furniture, ride the scooter – ticking steps off in any order. Finishing it brings a ◈150 welcome from the town. Two players also get a short co-op lesson (find each other, high five) and a hello explaining what's shared.
+* **Tabs that wait their turn:** Almanac, Catalogue, Cozy, Skills, Calendar, Contracts, Build, Business, Research, Fabricate, Garage and Sanctuary stay out of the device until they're useful, then announce themselves ("New in your device…") with a dot on the tab. Older saves see everything.
+* **How to Play** (device tab): ten short sections in the player's own button glyphs, plus skip/replay for the Welcome Walk.
+* **Residents say more** (`data/lines.js`): every resident has lines for mornings, evenings, rain, snow, the seasons and close friendship, mixed in with their usual ones.
+* **Town stories** (`sim/townstories.js`): every few days a small plot unfolds between two residents over three days – the Great Bun-Off (Teddy and Bettina), the Great Bunting Disagreement (Hollis and Fennel), Kit's self-sweeping broom, a seal pup for Sable and Rosalind to name, Marguerite's old garden plan, the coast-road wager. The chronicle and gossip follow it, both residents talk about it, and one asks for your opinion; your answer decides the ending and how those two get on. It shows in Today.
+* **Chapter 3 – The Tidebell** (`sim/chapter3.js`): after the Windsong, Rosalind hears a bell under the sea. Fish up its crown off the pier, dig its lip from the south beach at low tide (dawn or dusk), swap Kit a glowstone sample for the clapper, and Oona recasts it overnight. Ring it at the end of the pier to finish the chapter; afterwards a daily ring makes fish bite sooner. The playtest finale now comes after the Tidebell.
+* **Accessibility** (Settings): captions for residents' chatter and important sounds, longer message time, colour-safe markers (shapes as well as colours), high contrast panels, and reduced motion (no sliding or flashing, and a calmer auto-camera) – alongside text size, rebindable keys, run mode, camera speed and invert.
+* **Playtest kit:** a tester guide in `PLAYTEST.md`; the playtest report now carries the build stamp, players and devices, accessibility settings, how long each Welcome Walk step took, and town-story progress.
+
 ## Code map
 
 ```

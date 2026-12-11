@@ -9,6 +9,8 @@ import { SCENES, SCENES2 } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
 import { fmtMoney, pick } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { MORE_LINES } from '../data/lines.js';
+import { seasonOf } from '../sim/seasons.js';
 
 const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
 const ROLE_BIZ = { mechanic: 'repair', keeper: 'sanctuary', driver: 'courier', researcher: 'lab' };
@@ -47,7 +49,8 @@ export class Dialogue {
     const g = this.game, rec = g.npcs.rec(n.id), st = g.state;
     if (n.talkingTo && n.talkingTo !== p) { g.toast(p, `${firstName(n.def)} is talking with ${n.talkingTo.name}.`); return; }
     n.talkingTo = p; n.talkLine = 2;
-    g.story.onTalk(p, n.id);
+    if (g.tutorial) g.tutorial.done(p, 'talk');
+    if (g.story.onTalk(p, n.id) === true) { n.talkingTo = null; return; } // a story scene took over
     const first = !rec.met; rec.met = rec.met || {}; const metMe = rec.met[p.slot]; rec.met[p.slot] = true;
     let line;
     const L = n.def.lines;
@@ -56,13 +59,26 @@ export class Dialogue {
     if (stage !== undefined && !rec[key]) { rec[key] = true; line = L.story[stage]; }
     else if (rec.memories.length && rec.memories[0].day >= st.day - 1 && !rec.memories[0].said) { rec.memories[0].said = true; line = this.memoryLine(n, rec.memories[0]); }
     else if (metMe && Math.random() < 0.3 && g.npcs.keepsake(n.id)) { const k = g.npcs.keepsake(n.id); k.saidDay = st.day; line = this.recall(n, k, p); }
-    else line = pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet);
+    else { const more = metMe && this.moment(n, p); line = more && Math.random() < 0.55 ? more : pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet); }
+    const ts = metMe && g.townStories && g.townStories.line(n, p); if (ts) line = ts;
     const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
     if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
     p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: line, sel: 0 };
     this.npcOptions(p);
     p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
     g.audio.sfx('creature');
+  }
+  /** A line that fits right now: the hour, the weather, the season, or how close you are. */
+  moment(n, p) {
+    const g = this.game, M = MORE_LINES[n.id]; if (!M) return null;
+    const h = g.state.hour, pool = [];
+    if (h < 11 && M.morning) pool.push(...M.morning);
+    if (h >= 18 && M.evening) pool.push(...M.evening);
+    const W = g.weather, snow = W && W.snowing && W.snowing();
+    if (snow && M.snow) pool.push(...M.snow, ...M.snow); else if (W && W.raining() && M.rain) pool.push(...M.rain, ...M.rain);
+    const sk = ['spring', 'summer', 'autumn', 'winter'][seasonOf(g.state.day)]; if (M[sk]) pool.push(...M[sk]);
+    const f = g.friends ? g.friends.f(n.id, p.slot) : (g.npcs.rec(n.id).friendship[p.slot] || 0); if (f >= 6 && M.friend) pool.push(...M.friend);
+    return pool.length ? pick(Math.random, pool) : null;
   }
   recall(n, m, p) {
     const ago = this.game.state.day - m.day, when = ago >= 56 ? 'ages ago' : ago >= 28 ? 'last month' : ago >= 14 ? 'a couple of weeks back' : 'last week';
@@ -82,6 +98,8 @@ export class Dialogue {
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
     const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) o.unshift(ask);
+    const tso = g.townStories && g.townStories.option(p, n); if (tso) o.unshift(tso);
+    const c3 = g.chapter3 && (g.chapter3.option(p, n) || g.chapter3.oonaOption(p, n)); if (c3) o.unshift(c3);
     const ts = g.quests.talkStep(n, p);
     if (ts) o.push({ label: `📜 ${ts.label}`, disabled: ts.kind === 'bring' && !ts.ok, fn: () => { if (ts.kind === 'bring' && !ts.ok) { p.dialog.text = 'Come back when you have everything – no rush.'; return; } const id = ts.id, last = g.quests.Q[id].step === g.quests.def(id).steps.length - 1; g.quests.doTalkStep(ts, p); const d = g.quests.def(id); if (last && d.npc === n.id) this.say(p, def.name, d.outro); else { p.dialog.text = 'Thank you! That\'s exactly it.'; this.npcOptions(p); } } });
     const offer = g.quests.offerFor(n, p);
