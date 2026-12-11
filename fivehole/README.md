@@ -10,6 +10,17 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.64 — the stick in the hands, and the puck on it
+Filmed every stick move from behind (how you play it), from the front and from the side.
+- **No more stick across the back.** Two things were drawing a stick over the carrier's own back: the see-through outline of the carrier's stick (meant to show it through *other* players) was nearly solid, and the butt end stuck out past the top hand through the body whenever the skater crouched. The outline is now faint, and the stick ends at the top hand like a real one.
+- **Hands lower.** The top hand holds the stick at the belt on the off side instead of up at the chest.
+- **The puck rides a little further out front** when you carry with two hands, so the stick has room.
+- **Sticks go to loose pucks.** Any skater within a couple of strides of a loose puck puts the blade out to it before it gets there.
+- **Dekes start with a lie.** The head and the lead shoulder go the wrong way for a beat, then the puck goes.
+- **The puck wobbles in the air.** Saucer passes flutter; shots tumble a little.
+
+Checked on the test rig with pictures (deke, toe drag, between the legs, spin-o-rama, skating without the puck) and `m64.js`.
+
 ## v0.63 — skater types: everyone skates and plays their own way
 NHL 14 sorts skaters into builds (sniper, playmaker, power forward, grinder, enforcer, two-way). Ours now do the same, in our own way, with eight types. Everyone in the cast has one, picked by hand from who they are, and it shows on their card.
 - **Each type has its own stride.** Speedsters (Louie, Ruby, Brick, Trish) are low with quick short pushes and pumping arms. Enforcers (Ben Gvir, Byron, Hank, Big Merv...) are upright, slow and long with the shoulders rolling. Power forwards (Gary, Lil Bottie, King Bibi) take long heavy strides. Grinders (Marcus, Derek, Beef, Bobby Ratchet) are low and choppy. Snipers glide calm and tall. Danglers roll the shoulders over the puck. Playmakers skate head up, and it swivels when they carry.

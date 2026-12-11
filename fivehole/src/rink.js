@@ -276,7 +276,9 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     ov(P,1,{rp:.22,cx:.1,hx:-.1,lsx:.95,rsx:.95,le:1.75,re:1.75,lsz:.1,rsz:.1,lhx:.75,rhx:.15,lk:.95,rk:.45});ov(P,dv,{rp:.38,cx:.22,lsx:1.5,rsx:1.5,le:.15,re:.15,lhx:.95,rhx:-.3,lk:.7,rk:.25,hx:-.2})}
    else{ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});ov(P,ld*.8,{lk:2,rk:2,lhx:1.1,rhx:1.1,rp:.36,cy:.2,hx:.1});ov(P,dv,{rp:.48,cy:.75,tw:.25,rhx:-.4,rk:.2,ry:.4,hx:.15,cx:.3})}break}
   /* v0.57 the moves, re-cut for the taller bodies: low and wide, the weight goes over to the side the puck goes and comes back. The shoulders follow the blade (carry stance, below) */
-  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.13*d,tw:.3*d,cy:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});break}
+  case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.13*d,tw:.3*d,cy:.22*d,cx:.5,rp:.36,lhz:.45+.25*(d>0?1:0),rhz:.45+.25*(d<0?1:0),lk:2,rk:2,lhx:1,rhx:1,hx:-.45,hy:.25*d});
+   /* v0.64 it starts with a lie: the head and the lead shoulder go the other way for a beat, then the puck goes */
+   ov(P,(1-ss(.05,.15,T)),{hy:-.5*d,cy:-.22*d,rr:.1*d});break}
   /* the moves (moves.js): toe drag pulls the blade back across, between the legs bends to reach under, lacrosse lifts it */
   case'toe':{const d=f.dk||1,u=clamp(T/.42,0,1),k=Math.sin(u*3.14),e=ss(.3,.75,u);/* out wide on one leg, then the toe pulls it back across and the weight goes with it */
    ov(P,k,{rr:(-.2+.42*e)*d,cx:.5,rp:.38,lhx:1.05,rhx:1.05,lk:2.05,rk:2.05,lhz:(d>0?.75-.5*e:.2+.45*e),rhz:(d<0?.75-.5*e:.2+.45*e),hx:-.4,hy:(.3-.55*e)*d});break}
@@ -423,7 +425,7 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
      B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,15)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
  return{B,t:v3.norm(t),one,snap}}
 /* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
-const GRIP=[-1.4,-1.2,4.9];
+const GRIP=[-3,-4.2,4.4];
 function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
@@ -446,14 +448,16 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
   const K=v3.add(heel,v3.mul(v3.norm(v3.sub(H0,heel)),Ls)),Z=v3.norm(v3.sub(heel,K));let X=v3.sub(tt,v3.mul(Z,v3.dot(tt,Z)));X=v3.norm(v3.mul(X,-1));const Y=v3.cross(Z,X);
   /* v0.57 the hands slide on the shaft to where the body is: crouched over the puck the chest is nearer the blade than the stick is long, so choke up instead of the top hand riding up past the shoulder */
   const dH=v3.len(v3.sub(H0,heel)),gT=Ls-clamp(dH,Ls*.62,Ls-1.1*ks),Tg=v3.add(K,v3.mul(Z,gT));
-  stk={K,X,Y,Z,ks};f.ik={T:v3.mul(Tg,1/sc),B:pl.one?null:v3.mul(v3.add(Tg,v3.mul(Z,4.5*ks)),1/sc)}}
+  /* v0.64 the top hand holds the end of the stick: what gets drawn starts a knob above that hand, so no butt end pokes out through the body when he's crouched over the puck */
+  const cut=Math.max(0,gT-1.3*ks),zs=(Ls-cut)/Ls;
+  stk={K:v3.add(K,v3.mul(Z,cut)),X,Y,Z,ks,zs};f.ik={T:v3.mul(Tg,1/sc),B:pl.one?null:v3.mul(v3.add(Tg,v3.mul(Z,4.5*ks)),1/sc)}}
  else f.ik=null;
  mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);if(f.pitch)mRX(f.pitch);
- if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ));draw(wm,dr);mPop()}
+ if(stk){mPush();mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ*stk.zs));draw(wm,dr);mPop()}
  mS(sc);
  drawRig(M,Sx,f,dr);mPop();
  /* the carrier's stick shows through anyone standing in front of it, faintly */
- if(stk&&f.has&&!RN.mir&&!dr){XRAY={c:[1,1,1],a:.32,unlit:true,behind:1};mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ));draw(wm);mPop();XRAY=null}
+ if(stk&&f.has&&!RN.mir&&!dr){XRAY={c:[1,1,1],a:.1,unlit:true,behind:1};mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks*STKZ*stk.zs));draw(wm);mPop();XRAY=null}
  if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);
  if(!o.nobreath)breath(Sx,f,sc,dt);return Sx}
 /* breath in the cold: a puff every couple of seconds, quicker when they're working */

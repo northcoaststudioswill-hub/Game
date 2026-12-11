@@ -53,7 +53,7 @@ function carryOff(p){const T=p.t,s=p.dk||1;
  if(p.lax>0)return[4.4,CL-1.6+(p.dk||1)*2.2,6.4+Math.sin(GM.t*9)*.4];
  if(p.sh&&p.st==='skate'){const a=Math.abs(p.sh);return[7.2-1.2*a*a,LAT(p.sh),0]}   /* the skill stick: the puck where the stick is */
  if(p.reach)return[5.8,LAT(p.reach*1.1),0];
- return[7,CL,0]}
+ return[8.2,CL,0]}
 /* the spin turns the whole skater round; drawn, not simulated */
 function spinYaw(p){if(p.st!=='spin')return 0;const k=clamp(p.t/MV.spin.dur,0,1);return(p.dk||1)*6.283*(k*k*(3-2*k))}
 /* poke and stick-lift odds against a carrier */
