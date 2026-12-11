@@ -114,7 +114,9 @@ body.climbing #pads button:not(.act) { opacity: .2; }
 body.touchui #fast, body.touchui #mute { display: none; }
 body.touchui .hud.tl { transform: scale(.8); transform-origin: top left; max-width: 52vw; }
 body.touchui #toast { top: 24%; max-width: 46vw; font-size: .82rem; padding: 7px 12px; }
-body.touchui #thought { bottom: 30%; max-width: 50vw; font-size: .9rem; }
+body.touchui #thought { bottom: 30%; max-width: 44vw; font-size: .9rem; }
+body.touchui #breathBox { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); right: calc(max(10px, env(safe-area-inset-right, 0px)) + 204px); transform: scale(.8); transform-origin: top right; margin: 0; }
+@media (orientation: portrait) { body.touchui #breathBox { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 150px); right: max(12px, env(safe-area-inset-right, 0px)); } }
 @media (orientation: portrait) { body.touchui .hud.tl { max-width: 80vw; } body.touchui #toast { max-width: 76vw; top: 22%; } body.touchui #thought { max-width: 80vw; bottom: 34%; } }
 @media (orientation: portrait) { #pads { transform: scale(.86); transform-origin: bottom right; } #stickZone { top: 40vh; } }
 
@@ -1795,7 +1797,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function touchSync(ks) {
     if ($('pads').hidden) return; var sig = ks.join(''); if (sig === touchLast) return; touchLast = sig; var live = {};
     ks.forEach(function (h) { var m = /<b>([^<]*)<\/b>([^<]*)/.exec(h); if (m && TOUCH_KEYS[m[1]] != null) live[TOUCH_KEYS[m[1]]] = m[2].trim(); });
-    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) { var k = b.getAttribute('data-k'), on = live[k] != null; b.classList.toggle('live', on); b.classList.toggle('dim', !on && k !== 'e' && k !== 'shift'); if (on && live[k]) b.querySelector('span').textContent = live[k].replace(/^Hold to /, 'Hold: ').slice(0, 16); else if (k === 'e' && !on) b.querySelector('span').textContent = 'Act'; });
+    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) { var k = b.getAttribute('data-k'), on = live[k] != null; b.classList.toggle('live', on); b.classList.toggle('dim', !on && k !== 'e' && k !== 'shift'); if (on && live[k]) b.querySelector('span').textContent = live[k].replace(/^Hold to /, 'Hold: ').replace(/^Run into \(shove\)$/, 'Shove').replace(/ \([^)]*\)$/, '').slice(0, 16); else if (k === 'e' && !on) b.querySelector('span').textContent = 'Act'; });
   }
   // ================= INTERACTION =================
   var focus = null;
@@ -4453,7 +4455,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var ctxK = E.deck === 'A' || inAtr || rmA > 110 ? 1.22 : (cell === -1 ? 0.86 : 1);
     var shoulder = 0.5 * CAM.sideK, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t, E.z) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist * ctxK) + (E.running && Math.hypot(E.vx, E.vz) > 3 ? 0.35 : 0) + (G.drag || G.lift ? 0.4 : 0) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
-      var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
+      var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2, hit = false;
       if (py > H - 0.18) { dd2 -= 0.08; break; }
       for (var c = 0; c < D.coll.length; c++) { var b = D.coll[c]; if (px > b.x0 - 0.12 && px < b.x1 + 0.12 && pz > b.z0 - 0.12 && pz < b.z1 + 0.12) { hit = true; break; } }
       if (hit) { dd2 -= 0.08; break; }
@@ -4464,13 +4466,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 * MOTION() : 0; G.shake = Math.max(0, G.shake - dt);
     var swimB = depthAt(E.deck, E.x, t) > 1.5 ? Math.sin(E.phase) * 0.06 * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
     // height eases: stairs and the step between decks don't jitter; in water it rides the surface, or goes under
-    var camY = D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS, swimC = wl - (E.sy || 0) > 0.75;
+    // under water the boom stays level or below him, so a low flooded ceiling doesn't squash it into his back
+    var camY = D.y + Math.min(H - 0.15, hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS, swimC = wl - (E.sy || 0) > 0.75;
     CAM.under = swimC && !airPocket();
     if (swimC && !CAM.under) camY = Math.max(camY, D.y + wl + 0.28); if (CAM.under) camY = Math.min(camY, D.y + wl - 0.25);
     if (CAM.ys == null || Math.abs(CAM.ys - camY) > 1.6 || G.changing) CAM.ys = camY; else CAM.ys += (camY - CAM.ys) * Math.min(1, dt * 9);
     camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, CAM.ys + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
+    if (CAM.under) lookV.y = Math.min(lookV.y, CAM.ys + 0.15);
     if (CAMFRAME) { CAMF.x += (CAMFRAME.x - CAMF.x) * Math.min(1, dt * 4); CAMF.z += (CAMFRAME.z - CAMF.z) * Math.min(1, dt * 4); lookV.x += (CAMF.x - E.x) * 0.45; lookV.z += (CAMF.z - E.z) * 0.45; lookV.y -= 0.25; } else { CAMF.x = E.x; CAMF.z = E.z; }
     ship.localToWorld(lookV); camera.lookAt(lookV);
     if (G.setCam && !G.reunion) { var SC = G.setCam; camLocal.set(SC.px, SC.py, SC.pz); ship.localToWorld(camLocal); if (!CAM.setPrev) CAM.setPrev = camera.position.clone(); CAM.setPrev.lerp(camLocal, Math.min(1, dt * 5)); camera.position.copy(CAM.setPrev); lookV.set(SC.lx, SC.ly, SC.lz); ship.localToWorld(lookV); camera.lookAt(lookV); } else CAM.setPrev = null;
@@ -4661,10 +4665,25 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (b.life <= 0 || !alive(b.e) || b.e.deck !== G.ezra.deck) { b.el.remove(); return false; }
       b.e.m.root.getWorldPosition(tmp); tmp.y += 1.75; tmp.project(camera);
       var vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
-      b.el.style.opacity = vis ? (b.life < 0.4 ? b.life / 0.4 : 1) : 0;
-      var bx = (tmp.x + 1) / 2 * window.innerWidth, by = (1 - tmp.y) / 2 * window.innerHeight, tw = TOUCHUI ? 0.5 : 1; bx = Math.max(90, Math.min(window.innerWidth * (TOUCHUI ? 0.68 : 1) - 90, bx)); by = Math.max(TOUCHUI ? 70 : 40, Math.min(window.innerHeight - (TOUCHUI ? 120 : 60), by));
-      b.el.style.left = bx + 'px'; b.el.style.top = by + 'px';
+      var bx = (tmp.x + 1) / 2 * window.innerWidth, by = (1 - tmp.y) / 2 * window.innerHeight; bx = Math.max(90, Math.min(window.innerWidth * (TOUCHUI ? 0.68 : 1) - 90, bx)); by = Math.max(TOUCHUI ? 70 : 40, Math.min(window.innerHeight - (TOUCHUI ? 120 : 60), by));
+      b.vis = vis; b.bx = bx; b.by = by; b.d = dist(b.e, G.ezra);
       return true;
+    });
+    bubbleLayout();
+  }
+  // speech bubbles never sit on the HUD, the captions or each other: nearest and most urgent first, nudged up or down
+  // into a free spot; one with nowhere to go waits hidden until there's room
+  var BUB_AVOID = ['#toast', '#thought', '.hud.tl', '#breathBox', '#compass', '#party', '#pleas', '#tbar', '#pads button', '.hud.prompt'];
+  function bubbleLayout() {
+    if (!bubbles.length) return; var W = window.innerWidth, H = window.innerHeight, taken = [];
+    BUB_AVOID.forEach(function (q) { Array.prototype.forEach.call(document.querySelectorAll(q), function (el) { if (el.hidden || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return; var cs = getComputedStyle(el); if (cs.display === 'none' || +cs.opacity < 0.2) return; var r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) taken.push([r.left, r.top, r.right, r.bottom]); }); });
+    var hit = function (a) { for (var i = 0; i < taken.length; i++) { var t = taken[i]; if (a[0] < t[2] + 4 && a[2] > t[0] - 4 && a[1] < t[3] + 4 && a[3] > t[1] - 4) return true; } return false; };
+    bubbles.slice().sort(function (a, c) { return (c.el.classList.contains('panic') - a.el.classList.contains('panic')) || a.d - c.d; }).forEach(function (b) {
+      if (!b.vis) { b.el.style.opacity = 0; return; }
+      var w = b.el.offsetWidth, h = b.el.offsetHeight, steps = [0, -1, 1, -2, 2, -3], put = null;
+      for (var i = 0; i < steps.length && !put; i++) { var y = b.by + steps[i] * (h + 6), r = [b.bx - w / 2, y - h, b.bx + w / 2, y]; if (r[1] < 4 || r[3] > H - 4 || r[0] < 4 || r[2] > W - 4) continue; if (!hit(r)) put = r; }
+      if (!put) { b.el.style.opacity = 0; return; }
+      taken.push(put); b.el.style.left = b.bx + 'px'; b.el.style.top = put[3] + 'px'; b.el.style.opacity = b.life < 0.4 ? b.life / 0.4 : 1;
     });
   }
   function clearBubbles() { bubbles.forEach(function (b) { b.el.remove(); }); bubbles = []; }
