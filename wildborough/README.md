@@ -414,6 +414,26 @@ without pausing the other. One simulation runs the whole world.
   * **The Valley Pet Show** every Starday, 10 am–4 pm. Enter a companion: they walk the stage and show off their
     best trick, and Judge Primrose scores tricks, grooming and style (brushed and bathed that day, accessories),
     bond and agility time against three resident pets. Ribbons, prizes (◈150 / 60 / 25) and bond.
+* **Collections** (`data/collections.js`, `sim/collect.js`):
+  * **Seasonal furniture sets** on Borneo, each sold only in its season, four pieces apiece:
+    * Blossom Morning (Bloom): blossom tree, petal lamp, wicker chair, songbird cage.
+    * Seaside Summer (Sunhigh): deck chair, potted palm, shell lamp, surfboard.
+    * Ember Hearth (Ember): rocking chair, pumpkin pile, fallen-leaf rug, string of lanterns.
+    * Mist & Snow (Mist): twinkle tree, pot-belly stove, knitted rug, snow globe.
+
+    Put a whole set in one house for a "Set complete" moment and a big boost to the house's rating (Borneo Stays
+    and party guests love it). The new chairs can be sat in; the stove warms you and the snow globe and songbird
+    respond.
+  * **Meteor showers:** some clear nights from 9 pm to 2 am (the Today tab warns you). Stand still outside and the
+    camera tilts up to the sky; press Interact as a star falls to make a wish and catch a star fragment (up to
+    eight a night).
+  * **Starfall set:** a fallen-star lamp, a crescent moon chair and a constellation rug, bought on Borneo with star
+    fragments plus coins.
+  * **Capsule machine** by the park kiosk (◈20 a turn): 16 enamel figurines (residents, creatures, the
+    lighthouse, the balloon…) in common, rare and golden rarities. New ones go to Brightwater's storage to display
+    on tables and shelves; duplicates are bought back for ◈8.
+  * **Catalogue tab:** overall completion, each set's progress and where to get it, the figurine album, wishes
+    made, and every aisle of furniture you've owned.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -429,7 +449,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), parties (hosting), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), agility (pet agility course), bandstand (concerts + pet show), guide (Today planner), collect (capsule machine, meteor showers, catalogue), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

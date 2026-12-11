@@ -50,6 +50,7 @@ export const ITEMS = {
   strawbell: { name: 'Strawbells', icon: ['berry', '#E0505A', '#F1D486'], value: 14, desc: 'A Bloom crop: bell-shaped strawberries.', produce: true },
   sunmelon: { name: 'Sunmelon', icon: ['gourd', '#9CC069', '#F1D486'], value: 34, desc: 'A Sunhigh crop: heavy, striped and very sweet.', produce: true },
   squash: { name: 'Ember Squash', icon: ['gourd', '#E8873A', '#F1D486'], value: 28, desc: 'An Ember crop: a fat orange squash for soups.', produce: true },
+  starbit: { name: 'Star fragment', icon: ['star', '#F6E3A8', '#9FF3E4'], value: 0, desc: 'A sliver of a falling star, still faintly warm. Borneo\'s Starfall collection is paid for in these.', key: true },
   feed: { name: 'Animal feed', icon: ['herb', '#D9B36A', '#B58A45'], value: 0, desc: 'A handful of oats and seeds from the animal park dispenser. The animals will follow you for it.' },
   egg: { name: 'Fresh egg', icon: ['orb', '#F4EBD6', '#E9DFC8'], value: 8, desc: 'Still warm from the animal park hens.', produce: true },
   milk: { name: 'Goat\'s milk', icon: ['jar', '#FAF6EE', '#C9A45A'], value: 14, desc: 'A little jar from a goat who likes you.', produce: true },

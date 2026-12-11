@@ -23,6 +23,7 @@ export function places(g) {
     ['golf', '⛳', 'Mini-golf', () => [C.golf[0] - 1.6, C.golf[1] + 6.2], `Six holes · ${fmtMoney(5)} a round`],
     ['balloon', '🎈', 'Balloon ride', () => C.balloon, `A flight over the valley · ${fmtMoney(15)}`],
     ['agility', '🐾', 'Pet agility course', () => C.agility, 'Bring a companion and race the clock'],
+    ['capsule', '🎁', 'Capsule machine', () => [45, 65.5], `Collectible figurines · ${fmtMoney(20)} a turn`],
     ['busk', '🎵', 'Busking stand', () => C.busk, 'Play a tune for tips'],
     ['ducks', '🦆', 'Duck pond', () => [-31, 45], 'Feed the ducks'],
     ['picnic', '🧺', 'Picnic blanket', () => [-13, 64], 'Sit down for a picnic'],
@@ -40,6 +41,7 @@ export function todayRows(g, p) {
   rows.push({ head: `${WEEKDAYS[w]} · ${dateText(day)} · ${fmtTime(h)}`, label: `🌤️ ${wx || 'Fair'}`, sub: g.weather ? `Tomorrow: ${g.weather.forecastText()}` : '' });
   const events = [];
   if (w === 4 || w === 6) events.push({ label: '🎶 Bandstand evening tonight, 6–9 pm', sub: 'Residents come to listen. Dance near them to make friends, request a song or join the band.', fn: pin(BX, BZ, 'Bandstand') });
+  if (g.collect && g.collect.tonight()) events.push({ label: '🌠 Meteor shower tonight, 9 pm – 2 am', sub: 'Stand outside and press Interact as a star falls to make a wish and catch a star fragment (up to eight).' });
   if (w === 5) events.push({ label: '🎀 Valley Pet Show today, 10 am – 4 pm', sub: 'Brush and bathe your pet on the day, practise tricks and run the agility course first.', fn: pin(BX, BZ, 'Bandstand') });
   if (g.calendar) for (const id of g.calendar.birthdayOn(day)) { const n = g.npcs.byId[id], d = NPC_BY_ID[id], likes = d.likes.filter((k) => ITEMS[k]).map((k) => ITEMS[k].name.toLowerCase()); events.push({ label: `🎂 ${first(d.name)}'s birthday`, sub: `A gift means three times as much${likes.length && g.friends && g.friends.f(id, p.slot) >= 4 ? ` – they love ${likes[0]}` : ''}. Find them and wish them well.`, fn: n && n.visible && n.loc === 'world' ? pin(n.pos.x, n.pos.z, first(d.name)) : undefined }); }
   const fest = festivalOn(day); if (fest) events.push({ label: `🎉 ${fest.name || 'Festival'} today`, sub: fest.desc || fest.blurb || 'Head to the plaza.' });

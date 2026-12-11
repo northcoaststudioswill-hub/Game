@@ -5,6 +5,9 @@
 // furnished. Sell: list things from your pack at better-than-shop prices; they sell overnight.
 // Gigs: design briefs from valley folk – furnish a room in any of your houses to match, get paid.
 import { FURNITURE, FURN_ORDER, CATS } from './homedecor.js';
+import { SETS } from '../data/collections.js';
+import { seasonOf, SEASONS } from './seasons.js';
+const PLAIN = FURN_ORDER.filter((t) => !FURNITURE[t].set && !FURNITURE[t].fig), SHOPCATS = CATS.filter(([c]) => c !== 'figs');
 import { WALL_PATTERNS, FLOOR_PATTERNS } from '../render/patterns.js';
 import { HOUSES, HOUSE_IDS, STORY_NAMES } from '../data/houses.js';
 import { ITEMS } from '../data/items.js';
@@ -32,7 +35,7 @@ export class Borneo {
     return st.borneo || (st.borneo = { orders: [], patterns: {}, listings: [], gigs: null, done: {}, spent: 0, sold: 0, rating: 0, reviews: 0 });
   }
   // ------------------------------------------------------------ daily stuff
-  deals() { const r = rng(this.game.state.day * 7919 + 13), pool = FURN_ORDER.slice(), out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
+  deals() { const r = rng(this.game.state.day * 7919 + 13), pool = PLAIN.slice(), out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
   price(t) { return Math.round(FURNITURE[t].cost * (this.deals().includes(t) ? 0.7 : 1)); }
   gigs() {
     const d = this.data, day = this.game.state.day, block = Math.floor(day / 3);
@@ -82,6 +85,8 @@ export class Borneo {
     if (name === 'home') {
       const gigs = this.gigs(), ready = gigs.filter((x) => !d.gigs.paid.includes(x.id) && this.gigProgress(x)[0] === x.needs.length).length;
       return this.show(p, 'Home', `Good ${g.state.hour < 12 ? 'morning' : g.state.hour < 18 ? 'afternoon' : 'evening'}! Orders placed today arrive in this house's storage tomorrow morning.`, [
+        { label: `${SETS[Object.keys(SETS).find((k) => SETS[k].season === seasonOf(g.state.day))].icon} Seasonal collection: ${SETS[Object.keys(SETS).find((k) => SETS[k].season === seasonOf(g.state.day))].name}`, hint: 'Four pieces, this season only. Put the whole set in one house for a bonus.', fn: go('season') },
+        { label: `🌠 Starfall collection${(p.rec.inv.starbit || 0) ? ` · ${p.rec.inv.starbit} star fragments` : ''}`, hint: 'Paid for with star fragments caught on meteor-shower nights.', fn: go('starfall') },
         { label: '🛋️ Shop furniture', hint: 'Every piece in the valley catalogue – and Borneo exclusives.', fn: go('shop', 0) },
         { label: `🔥 Today's deals · 30% off`, hint: this.deals().map((t) => FURNITURE[t].name).join(' · '), fn: go('deals') },
         { label: '🎨 Wallpaper & floors', hint: 'Patterns for every house you own, unlocked at once.', fn: go('styles') },
@@ -93,10 +98,17 @@ export class Borneo {
         { label: 'Log off', fn: () => g.dialogue.close(p) },
       ]);
     }
+    if (name === 'season' || name === 'starfall') {
+      const si = seasonOf(g.state.day), cur = Object.keys(SETS).find((k) => SETS[k].season === si), key = name === 'starfall' ? 'star' : cur, S = SETS[key], frag = p.rec.inv.starbit || 0;
+      const opts = S.pieces.map((t) => { const f = FURNITURE[t], pr = f.cost; return { label: `${f.icon} ${f.name} · ${fmtMoney(pr)}${f.stars ? ` + ${f.stars} ⭐` : ''}`, hint: f.stars ? `${frag}/${f.stars} star fragments in your pack.` : `${f.colors.length} glazes · in season until the end of ${SEASONS[si].name}.`, disabled: g.state.funds < pr || (f.stars && frag < f.stars), fn: () => this.order(p, t, name, 0) }; });
+      if (name === 'season') { const nx = Object.keys(SETS).find((k) => SETS[k].season === (si + 1) % 4); opts.push({ label: `Next season: ${SETS[nx].icon} ${SETS[nx].name}`, hint: SETS[nx].blurb, disabled: true, fn: () => {} }); }
+      opts.push(this.back(p));
+      return this.show(p, name === 'starfall' ? 'Starfall' : S.name, `${S.icon} ${S.blurb} ${name === 'starfall' ? 'On clear nights, watch for a meteor shower and press Interact as a star falls to catch a fragment.' : 'Place all four in one house for a set bonus.'}`, opts);
+    }
     if (name === 'shop' || name === 'deals') {
-      const deals = this.deals(), ci = arg || 0, [ck, cname] = CATS[ci];
-      const list = name === 'deals' ? deals : FURN_ORDER.filter((t) => FURNITURE[t].cat === ck);
-      const turn = (k) => () => { g.audio.sfx('tick'); this.page(p, 'shop', (ci + k + CATS.length) % CATS.length); };
+      const deals = this.deals(), ci = arg || 0, [ck, cname] = SHOPCATS[ci];
+      const list = name === 'deals' ? deals : PLAIN.filter((t) => FURNITURE[t].cat === ck);
+      const turn = (k) => () => { g.audio.sfx('tick'); this.page(p, 'shop', (ci + k + SHOPCATS.length) % SHOPCATS.length); };
       const opts = name === 'shop' ? [{ label: `◂ ${cname} ▸`, hint: '[left] [right] to change aisle.', fn: turn(1), alt: turn(-1) }] : [];
       for (const t of list) {
         const f = FURNITURE[t], pr = this.price(t), deal = deals.includes(t);
@@ -176,6 +188,8 @@ export class Borneo {
   order(p, t, from, ci) {
     const g = this.game, d = this.data, pr = this.price(t);
     if (g.state.funds < pr) { g.toast(p, `Needs ${fmtMoney(pr)}.`); return; }
+    const fs = FURNITURE[t].stars || 0; if (fs && (p.rec.inv.starbit || 0) < fs) { g.toast(p, `Needs ${fs} star fragments.`); return; }
+    if (fs) p.give('starbit', -fs);
     g.state.funds -= pr; d.spent += pr;
     const at = p.borneoAt || this.at || p.loc, house = g.houses.owns(at) && g.houses.decorAt(at) ? at : 'home';
     d.orders.push({ t, house, day: g.state.day });

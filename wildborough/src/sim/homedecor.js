@@ -12,6 +12,7 @@ import { createCharacter } from '../gen/character.js';
 import { Animator } from '../anim/animator.js';
 import { NPCS } from '../data/npcs.js';
 import { ARRANGEMENTS, ARRANGE_IDS } from '../data/arrangements.js';
+import { FIGURINES, SETS } from '../data/collections.js';
 import { RECIPES } from '../data/recipes.js';
 
 // cat: catalogue tab · r: spacing radius · box: collider half-extents [hx, hz, height] (none for rugs) · colors: glazes
@@ -85,9 +86,30 @@ export const FURNITURE = {
   bunkBed: { cat: 'beds', borneo: true, name: 'Bunk bed', icon: '🛏️', cost: 620, r: 1.0, box: [0.55, 1.1, 2.0], colors: ['sky', 'coral', 'sage', 'mustard', 'plum'] },
   partition: { cat: 'rooms', name: 'Wall section', icon: '🧱', cost: 60, r: 0.55, box: [1.0, 0.09, 2.7], colors: ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory'] },
   archway: { cat: 'rooms', name: 'Doorway arch', icon: '🚪', cost: 80, r: 0.55, colors: ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory'] },
+  // seasonal collections (Borneo, in season only) and the Starfall set (star fragments)
+  blossomTree: { cat: 'decor', borneo: true, set: 'bloom', name: 'Blossom tree', icon: '🌸', cost: 340, r: 0.5, box: [0.35, 0.35, 2.2], round: true, colors: ['terracotta', 'cream', 'teal'] },
+  petalLamp: { cat: 'decor', borneo: true, set: 'bloom', name: 'Petal lamp', icon: '🌷', cost: 190, r: 0.3, box: [0.22, 0.22, 1.7], round: true, colors: ['blush', 'butter', 'lilac'] },
+  wickerChair: { cat: 'seating', borneo: true, set: 'bloom', name: 'Wicker chair', icon: '🧺', cost: 260, r: 0.5, box: [0.42, 0.42, 1.2], round: true, colors: ['honey', 'cream', 'sand'] },
+  birdcage: { cat: 'decor', borneo: true, set: 'bloom', name: 'Songbird cage', icon: '🐦', cost: 220, r: 0.32, box: [0.24, 0.24, 1.8], round: true, colors: ['cream', 'teal', 'mustard'] },
+  deckChair: { cat: 'seating', borneo: true, set: 'sunhigh', name: 'Deck chair', icon: '🏖️', cost: 150, r: 0.55, box: [0.32, 0.55, 0.9], colors: ['coral', 'sky', 'mustard', 'teal'] },
+  palmPot: { cat: 'decor', borneo: true, set: 'sunhigh', name: 'Potted palm', icon: '🌴', cost: 280, r: 0.5, box: [0.3, 0.3, 2.1], round: true, colors: ['terracotta', 'cream', 'teal'] },
+  shellLamp: { cat: 'top', mount: 'top', borneo: true, set: 'sunhigh', name: 'Shell lamp', icon: '🐚', cost: 90, r: 0.15, colors: ['cream', 'blush', 'sky'] },
+  surfboard: { cat: 'wall', mount: 'wall', borneo: true, set: 'sunhigh', name: 'Surfboard', icon: '🏄', cost: 210, y: 1.6, hw: 0.26, hh: 0.86, colors: ['coral', 'teal', 'butter', 'sky'] },
+  cosyRocker: { cat: 'seating', borneo: true, set: 'ember', name: 'Rocking chair', icon: '🪑', cost: 300, r: 0.55, box: [0.4, 0.5, 1.1], colors: ['rust', 'honey', 'clay'] },
+  pumpkinStack: { cat: 'decor', borneo: true, set: 'ember', name: 'Pumpkin pile', icon: '🎃', cost: 120, r: 0.45, box: [0.42, 0.38, 0.8], round: true, colors: ['terracotta', 'mustard', 'cream'] },
+  leafRug: { cat: 'rugs', borneo: true, set: 'ember', name: 'Fallen-leaf rug', icon: '🍁', cost: 160, r: 1.1, rug: true, colors: ['rust', 'mustard', 'terracotta'] },
+  lanternString: { cat: 'wall', mount: 'wall', borneo: true, set: 'ember', name: 'String of lanterns', icon: '🏮', cost: 140, y: 2.6, hw: 0.8, hh: 0.25, colors: ['mustard', 'coral', 'butter'] },
+  starTree: { cat: 'decor', borneo: true, set: 'mist', name: 'Twinkle tree', icon: '🎄', cost: 360, r: 0.55, box: [0.42, 0.42, 2.2], round: true, colors: ['pine', 'fern', 'white'] },
+  woodStove: { cat: 'decor', borneo: true, set: 'mist', name: 'Pot-belly stove', icon: '🔥', cost: 420, r: 0.5, box: [0.4, 0.4, 1.6], round: true, colors: ['ink', 'rust'] },
+  knitRug: { cat: 'rugs', borneo: true, set: 'mist', name: 'Knitted rug', icon: '🧶', cost: 150, r: 1.1, rug: true, colors: ['cream', 'sky', 'rose', 'sage'] },
+  snowGlobe: { cat: 'top', mount: 'top', borneo: true, set: 'mist', name: 'Snow globe', icon: '❄️', cost: 80, r: 0.13, colors: ['rust', 'midnight', 'teal'] },
+  starLamp: { cat: 'decor', borneo: true, set: 'star', stars: 3, name: 'Fallen-star lamp', icon: '⭐', cost: 200, r: 0.3, box: [0.22, 0.22, 1.5], round: true, colors: ['midnight', 'plum', 'teal'] },
+  moonChair: { cat: 'seating', borneo: true, set: 'star', stars: 5, name: 'Crescent moon chair', icon: '🌙', cost: 300, r: 0.55, box: [0.5, 0.45, 1.0], colors: ['midnight', 'plum', 'butter'] },
+  constellationRug: { cat: 'rugs', borneo: true, set: 'star', stars: 4, name: 'Constellation rug', icon: '✨', cost: 150, r: 1.2, rug: true, colors: ['midnight', 'plum'] },
+  ...Object.fromEntries(FIGURINES.map((f) => ['fig_' + f.id, { cat: 'figs', mount: 'top', fig: true, rarity: f.r, name: f.name, icon: f.r === 'golden' ? '🌟' : f.r === 'rare' ? '🔷' : '🗿', cost: 0, r: 0.1, colors: ['brass'] }])),
   catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
-export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['kitchen', '🍳 Kitchen'], ['bath', '🛁 Bath'], ['rooms', '🧱 Walls & doorways'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['pets', '🐾 For pets']];
+export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['kitchen', '🍳 Kitchen'], ['bath', '🛁 Bath'], ['rooms', '🧱 Walls & doorways'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['figs', '🗿 Figurines'], ['pets', '🐾 For pets']];
 export const FURN_ORDER = CATS.flatMap(([c]) => Object.keys(FURNITURE).filter((t) => FURNITURE[t].cat === c));
 export const WALLS = ['cream', 'butter', 'mint', 'sky', 'blush', 'lilac', 'sage', 'ivory', 'sand', 'bone'];
 export const FLOORS = ['clay', 'sand', 'rust', 'honey', 'slate', 'cream', 'teal', 'plum'];
@@ -103,7 +125,7 @@ const NEWS = ['Fennel & Co. reports a run on pickling jars.', 'The Mayor reminds
 
 const first = (nm) => nm.replace(/^(Mayor|Professor) /, '').split(' ')[0];
 // seats you can sit on: how far forward of the piece's centre you sit
-const SEATS = { sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0 };
+const SEATS = { sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0.1, cosyRocker: 0.05, moonChair: 0.08 };
 const SHOWS = ['“Kettle & Crumb”: tonight the judges taste eleven identical scones.', '“Coast Watch”: forty minutes of a lighthouse. You watch all of it.', 'The Valley Wireless film hour: a detective, a fog, a missing teapot.', '“Mossback Derby” highlights. The winner crossed the line on Tuesday.', 'A cooking show. Now you\'re hungry.', '“Antiques Up the Lane”: someone\'s gravy boat turns out to be priceless.', 'The weather, read very slowly by a man in a jumper.'];
 const BOOKS = [['The Humming Valley', 'Marguerite\'s margin notes argue with the author on every page.'], ['A Field Guide to Small Brown Birds', 'All of them are, apparently, different.'], ['Forty Soups', 'Soup thirty-one is just soup twelve with a hat on.'], ['The Lighthouse Keeper\'s Almanac', 'Tide tables, and a surprisingly moving chapter about fog.'], ['Glaze & Kiln', 'How the old potters got that particular teal.'], ['The Spire Singers', 'A novel. Everyone is in love with the wrong person until chapter nine.'], ['Knots for Every Occasion', 'You learn one and immediately forget it.'], ['Letters from the Far Coast', 'Somebody\'s aunt had a much more exciting life than they let on.']];
 const PARTY_LINES = { low: ['It\'s… cosy! Very roomy. Lots of floor.', 'You\'ll have it lovely in no time.'], mid: ['What a charming room. Is that new?', 'I could get used to evenings here.'], high: ['I\'m telling everyone about this house.', 'Every corner has something to look at. Wonderful.', 'This is the best-dressed room in the valley.'] };
@@ -156,7 +178,7 @@ export class HomeDecor {
         : { type: 'box', x: o.x + rec.x, z: o.z + rec.z, hx, hz, rot: rec.rot, y0: -1, y1: h, loc: this.id, homeFurn: rec.id, walkable: !!def.walk }));
     }
     if (rec.t === 'archway') for (const sd of [-1, 1]) it.cols.push(this.game.world.col.add({ type: 'circle', x: o.x + rec.x + Math.cos(rec.rot) * sd * 0.85, z: o.z + rec.z - Math.sin(rec.rot) * sd * 0.85, r: 0.17, y0: -1, y1: 2.7, loc: this.id, homeFurn: rec.id }));
-    const use = { sofa: 'Sit on the sofa', sectional: 'Sit on the sofa', armchair: 'Sit in the armchair', chair: 'Sit down', pouf: 'Sit on the pouf', range: 'Cook at the range', fridge: 'Open the icebox', wardrobeF: 'Open the wardrobe', bathtub: 'Have a soak', washstand: 'Wash your face', tv: 'Watch the television', diningTable: 'Host a dinner party', trophyCase: 'Look at your trophies', bunkBed: 'Sleep in the bunk', bookcase: 'Read a book', computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
+    const use = { wickerChair: 'Sit in the wicker chair', deckChair: 'Lie back in the deck chair', cosyRocker: 'Have a rock', moonChair: 'Curl up in the moon chair', woodStove: 'Warm up by the stove', snowGlobe: 'Shake the snow globe', birdcage: 'Whistle to the songbird', sofa: 'Sit on the sofa', sectional: 'Sit on the sofa', armchair: 'Sit in the armchair', chair: 'Sit down', pouf: 'Sit on the pouf', range: 'Cook at the range', fridge: 'Open the icebox', wardrobeF: 'Open the wardrobe', bathtub: 'Have a soak', washstand: 'Wash your face', tv: 'Watch the television', diningTable: 'Host a dinner party', trophyCase: 'Look at your trophies', bunkBed: 'Sleep in the bunk', bookcase: 'Read a book', computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
     const reach = def.mount === 'wall' ? 1.2 : def.mount === 'top' ? 0.6 : 0.9;
     if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: (p) => (SEATS[rec.t] !== undefined && p.emote === 'bench' ? null : rec.t === 'diningTable' && this.game.parties && this.game.parties.at(this.id) ? null : rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
     obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim || m.userData.tick) (it.anim || (it.anim = [])).push(m); if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() > 0 && (rec.t === 'tableLamp' || rec.t === 'candles')) (it.glow || (it.glow = [])).push(m); });
@@ -223,6 +245,9 @@ export class HomeDecor {
     }
     else if (SEATS[t] !== undefined) { this.sit(p, it); if (t === 'windowSeat') g.toast(p, `🪟 ${pick(Math.random, ['Clouds drift over the valley.', 'A gull glides past the window.', 'You watch the light change for a while.', 'Somewhere a dog is barking at a leaf.'])}`); return; }
     else if (t === 'range') { g.kitchen.open(p); return; }
+    else if (t === 'woodStove') { g.toast(p, '🔥 The stove ticks and glows. Toasty toes.'); A.burst(0.5, { vol: 0.04, freq: 500 }); for (const q of g.players) if (q && q.loc === this.id && this.data.fireDay !== g.state.day) g.kitchen && g.kitchen.buff(q, 'rested', 2); this.data.fireDay = g.state.day; }
+    else if (t === 'snowGlobe') { g.toast(p, `❄️ ${pick(Math.random, ['A tiny blizzard swirls round a tiny tree.', 'Snow settles on the little village. Peaceful.', 'You shake it again. And again.'])}`); A.sfx('chime'); }
+    else if (t === 'birdcage') { [0, 7, 12, 7, 16].forEach((s2, i) => A.tone(1046 * 2 ** (s2 / 12), 0.12, { type: 'sine', vol: 0.05, delay: i * 0.11 })); g.toast(p, '🐦 The songbird trills back at you.'); }
     else if (t === 'fridge') { g.pantry.open(p); return; }
     else if (t === 'wardrobeF') { g.wardrobe.open(p); return; }
     else if (t === 'bunkBed') { g.economy.sleep(p); return; }
@@ -372,7 +397,8 @@ export class HomeDecor {
   check(t, x, z, rot, ignore, y = 0, on = null) {
     const g = this.game, def = FURNITURE[t], d = this.data, held = ignore && ignore.t === t;
     const have = d.stored[t] || 0;
-    if (!have && !held && def.borneo) return 'Order it on Borneo (use a computer)';
+    if (!have && !held && def.fig) return 'Win it from the capsule machine at the park';
+    if (!have && !held && def.borneo) return def.set ? `Part of the ${SETS[def.set].name} collection – order it on Borneo${SETS[def.set].season === null ? ' with star fragments' : ' in its season'}` : 'Order it on Borneo (use a computer)';
     if (!have && !held && g.state.funds < def.cost) return `Needs ${fmtMoney(def.cost)}`;
     if (!held && d.items.length >= MAX_ITEMS) return 'The house is full – store something first';
     if (def.mount === 'wall') return this.checkWall(def, x, z, ignore, y || def.y);
@@ -574,7 +600,10 @@ export class HomeDecor {
     for (const r of d.items) { this.despawn(r.id); d.stored[r.t] = (d.stored[r.t] || 0) + 1; }
     d.items = []; g.audio.sfx('pickup'); g.toast(p, `📦 ${n} pieces packed into storage – a blank canvas.`); this.changed('');
   }
+  /** Seasonal and Starfall sets placed together in one house. */
+  setsHere() { const have = new Set(this.data.items.map((r) => r.t)); return Object.keys(SETS).filter((k) => SETS[k].pieces.every((pc) => have.has(pc))); }
   changed(t) {
+    if (t && FURNITURE[t] && FURNITURE[t].set) { const done = this.setsHere(), d = this.data; d.sets = d.sets || {}; for (const k of done) if (!d.sets[k]) { d.sets[k] = true; const S = SETS[k]; this.game.toast(null, `${S.icon} Set complete: ${S.name}! Guests (and Borneo Stays) love a matching room.`, 'big'); this.game.audio.sfx('discover'); } }
     if (t === 'table' && this.id === 'home') this.game.interiors.setDecor(this.game.state.property.decor);
     this.game.bus.emit('furnished', t);
   }
@@ -590,7 +619,7 @@ export class HomeDecor {
       alt: () => { this.hist.push({ k: 'surf', key, val: d[key] }); d[key] = list[(list.indexOf(d[key] || 'plain') - 1 + list.length) % list.length]; this.applySurfaces(); g.audio.sfx('tick'); again(key); } });
     const opts = [{ label: `◂ ${cname} ▸`, hint: '[left] [right] or choose to flip through the catalogue.', fn: turn(1), alt: turn(-1) }];
     FURN_ORDER.forEach((t, i) => {
-      const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return;
+      const f = FURNITURE[t], n = d.stored[t] || 0; if (f.cat !== ck) return; if (f.fig && !n) return;
       opts.push({ label: `${f.icon} ${f.name} · ${n ? `in storage ×${n}` : f.borneo ? `🛒 Borneo ${fmtMoney(f.cost)}` : fmtMoney(f.cost)}`, hint: f.borneo && !n ? 'Borneo exclusive – order it on a computer; it arrives in storage the next morning.' : f.mount === 'wall' ? 'Hangs on the wall you face – [left] [right] to raise or lower it.' : f.mount === 'top' ? 'Stands on a table, desk or dresser – and moves with it.' : `${f.colors.length} glazes – press [up] while placing to change it.`,
         fn: () => { g.dialogue.close(p); if (p.build) this.choose(p, i); } });
     });

@@ -2,7 +2,8 @@
 // rounded edges everywhere. Each builder takes (group, cfg) with an optional cfg.color (main glaze).
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, roundedBox, cyl, sphere, torus, lathe, cone, capsule } from './geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, lathe, cone, capsule } from './geo.js';
+import { FIGURINES } from '../data/collections.js';
 
 export const F = {};
 const feet = (g, w, d, h = 0.12, r = 0.045) => { for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, lathe([[r * 0.7, 0], [r, h * 0.5], [r * 0.8, h], [0.001, h]], 10, 'foot' + r + h), M('brass'), { p: [x * w, 0, z * d] }); };
@@ -559,4 +560,134 @@ F.putter = (g, c) => {
   part(g, cyl(0.014, 0.014, 0.95, 6), M('brass'), { p: [0, 0.42, 0] });
   part(g, cyl(0.022, 0.022, 0.24, 8), M('enamel', c.color || 'midnight'), { p: [0, 0.02, 0] });
   part(g, roundedBox(0.05, 0.05, 0.16, 0.015), M('darkMetal'), { p: [0, 0.9, 0.06] });
+};
+// ---------- seasonal collections ----------
+const pot = (g, color, r = 0.28, h = 0.42) => part(g, lathe([[0.001, 0], [r * 0.8, 0], [r, h * 0.9], [r * 1.05, h], [0.001, h * 0.98]], 16, 'spot' + r), M('ceramic', color));
+F.blossomTree = (g, c) => {
+  pot(g, c.color || 'terracotta', 0.32, 0.45);
+  part(g, cyl(0.05, 0.08, 1.2, 8), M('wood', 'clay'), { p: [0, 1.0, 0], r: [0, 0, 0.08] });
+  for (let i = 0; i < 9; i++) { const a = i * 0.7, rr = 0.25 + (i % 3) * 0.12; part(g, sphere(0.28 - (i % 3) * 0.04, 12, 10), M('porcelain', i % 3 ? 'blush' : 'rose'), { p: [Math.cos(a) * rr, 1.55 + (i % 4) * 0.12, Math.sin(a) * rr], s: [1, 0.8, 1] }); }
+  for (let i = 0; i < 5; i++) part(g, sphere(0.04, 6, 5), M('porcelain', 'white'), { p: [Math.cos(i * 1.3) * 0.35, 1.95 + (i % 2) * 0.05, Math.sin(i * 1.3) * 0.35] });
+};
+F.petalLamp = (g, c) => {
+  part(g, cyl(0.18, 0.22, 0.05, 16), M('brass'), { p: [0, 0.025, 0] }); part(g, cyl(0.02, 0.02, 1.35, 6), M('brass'), { p: [0, 0.7, 0] });
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(g, sphere(0.16, 10, 8), M('porcelain', c.color || 'blush'), { p: [Math.sin(a) * 0.12, 1.45, Math.cos(a) * 0.12], s: [0.6, 1.2, 0.35], r: [Math.cos(a) * 0.5, a, -Math.sin(a) * 0.5] }); }
+  part(g, sphere(0.08, 10, 8), glowM('butter', 'petal'), { p: [0, 1.42, 0], cast: false });
+};
+F.wickerChair = (g, c) => {
+  const m = M('wood', c.color || 'honey');
+  part(g, cyl(0.42, 0.3, 0.42, 16, true), m, { p: [0, 0.3, 0] });
+  part(g, cyl(0.42, 0.42, 0.08, 16), m, { p: [0, 0.5, 0] });
+  part(g, torus(0.42, 0.06, 6, 18, Math.PI * 1.2), m, { p: [0, 0.95, -0.05], r: [0.25, 0, Math.PI * -0.1 + Math.PI], s: [1, 1.3, 1] });
+  part(g, cyl(0.36, 0.36, 0.1, 16), M('ceramic', 'cream'), { p: [0, 0.58, 0] });
+  for (let i = 0; i < 4; i++) part(g, torus(0.37 - i * 0.02, 0.012, 4, 18), m, { p: [0, 0.15 + i * 0.09, 0], r: [Math.PI / 2, 0, 0] });
+};
+F.birdcage = (g, c) => {
+  part(g, cyl(0.2, 0.25, 0.05, 14), M('enamel', c.color || 'cream'), { p: [0, 0.025, 0] }); part(g, cyl(0.025, 0.025, 1.2, 6), M('enamel', c.color || 'cream'), { p: [0, 0.6, 0] });
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; part(g, cyl(0.006, 0.006, 0.42, 4), M('brass'), { p: [Math.sin(a) * 0.18, 1.42, Math.cos(a) * 0.18] }); }
+  part(g, cyl(0.2, 0.2, 0.03, 16), M('brass'), { p: [0, 1.2, 0] }); part(g, sphere(0.19, 14, 8), M('brass'), { p: [0, 1.63, 0], s: [1, 0.45, 1] });
+  const bird = group(g, { p: [0, 1.34, 0] }); part(bird, sphere(0.06, 10, 8), M('porcelain', 'butter'), { s: [1, 0.9, 1.3] }); part(bird, sphere(0.04, 8, 6), M('porcelain', 'butter'), { p: [0, 0.05, 0.05] }); part(bird, sphere(0.012, 6, 4), M('enamel', 'coral'), { p: [0, 0.05, 0.09] }); bird.userData.swing = true;
+};
+F.deckChair = (g, c) => {
+  const m = M('wood', 'sand'); for (const s of [-1, 1]) { part(g, roundedBox(0.04, 0.04, 1.1, 0.01), m, { p: [s * 0.28, 0.35, 0], r: [0.45, 0, 0] }); part(g, roundedBox(0.04, 0.04, 0.8, 0.01), m, { p: [s * 0.28, 0.3, 0.1], r: [-0.6, 0, 0] }); }
+  for (let i = 0; i < 5; i++) part(g, roundedBox(0.52, 0.015, 0.2, 0.005), M('ceramic', i % 2 ? 'white' : (c.color || 'coral')), { p: [0, 0.18 + i * 0.12, -0.42 + i * 0.19], r: [0.5 - i * 0.1, 0, 0] });
+};
+F.palmPot = (g, c) => {
+  pot(g, c.color || 'terracotta', 0.3, 0.45);
+  for (let i = 0; i < 4; i++) part(g, cyl(0.06 - i * 0.008, 0.07 - i * 0.008, 0.38, 8), M('wood', 'honey'), { p: [0.03 * i, 0.64 + i * 0.36, 0], r: [0, 0, -0.06] });
+  for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7; part(g, sphere(0.36, 10, 6), M('vegetation', 'fern'), { p: [Math.sin(a) * 0.32 + 0.12, 1.95, Math.cos(a) * 0.32], s: [0.35, 0.06, 1.1], r: [0.5, a, 0] }); }
+};
+F.shellLamp = (g, c) => {
+  part(g, cyl(0.08, 0.1, 0.03, 14), M('brass')); part(g, cyl(0.012, 0.012, 0.2, 6), M('brass'), { p: [0, 0.11, 0] });
+  part(g, sphere(0.13, 14, 10), M('porcelain', c.color || 'cream'), { p: [0, 0.27, 0], s: [1, 0.85, 0.6] });
+  for (let i = 0; i < 5; i++) part(g, roundedBox(0.012, 0.2, 0.02, 0.005), M('ceramic', 'blush'), { p: [-0.08 + i * 0.04, 0.27, 0.075], r: [0, 0, (i - 2) * 0.3] });
+  part(g, sphere(0.05, 8, 6), glowM('butter', 'shell'), { p: [0, 0.24, 0.02], cast: false });
+};
+F.surfboard = (g, c) => {
+  part(g, capsule(0.24, 1.2, 8, 14), M('enamel', c.color || 'coral'), { s: [1, 1, 0.12] });
+  part(g, roundedBox(0.06, 1.4, 0.03, 0.01), M('porcelain', 'white'), { p: [0, 0, 0.02] });
+  part(g, cyl(0.05, 0.05, 0.03, 10), M('brass'), { p: [0, 0.65, 0.03], r: [Math.PI / 2, 0, 0] });
+};
+F.cosyRocker = (g, c) => {
+  const m = M('wood', c.color || 'rust');
+  for (const s of [-1, 1]) { part(g, torus(0.6, 0.03, 6, 20, 1.0), m, { p: [s * 0.3, 0.62, 0.05], r: [0, Math.PI / 2, Math.PI / 2 + 1.07] }); part(g, roundedBox(0.04, 0.5, 0.04, 0.01), m, { p: [s * 0.3, 0.35, 0.25] }); part(g, roundedBox(0.04, 1.0, 0.04, 0.01), m, { p: [s * 0.3, 0.6, -0.25], r: [-0.15, 0, 0] }); }
+  part(g, roundedBox(0.66, 0.06, 0.55, 0.03), m, { p: [0, 0.45, 0] });
+  for (let i = 0; i < 4; i++) part(g, roundedBox(0.06, 0.55, 0.03, 0.01), m, { p: [-0.21 + i * 0.14, 0.85, -0.3], r: [-0.15, 0, 0] });
+  part(g, roundedBox(0.56, 0.1, 0.48, 0.05), M('ceramic', 'mustard'), { p: [0, 0.52, 0] });
+  part(g, roundedBox(0.5, 0.45, 0.06, 0.06), M('ceramic', 'cream'), { p: [0, 0.82, -0.26], r: [-0.15, 0, 0] });
+};
+F.pumpkinStack = (g, c) => {
+  const pk = (x, y, z, r, col) => { const p0 = group(g, { p: [x, y, z] }); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(p0, sphere(r * 0.6, 10, 8), M('ceramic', col), { p: [Math.sin(a) * r * 0.42, 0, Math.cos(a) * r * 0.42], s: [0.8, 0.85, 0.8] }); } part(p0, cyl(0.025, 0.03, r * 0.5, 6), M('vegetation', 'moss'), { p: [0, r * 0.55, 0] }); };
+  pk(-0.15, 0.2, 0.05, 0.32, c.color || 'terracotta'); pk(0.22, 0.15, -0.1, 0.24, 'mustard'); pk(0.02, 0.55, -0.02, 0.2, 'cream');
+};
+F.leafRug = (g, c) => {
+  part(g, cyl(1.0, 1.0, 0.03, 30), M('ceramic', c.color || 'rust'), { p: [0, 0.015, 0], s: [1.2, 1, 0.8] });
+  for (let i = 0; i < 9; i++) { const a = i * 0.7; part(g, sphere(0.16, 8, 6), M('ceramic', ['mustard', 'terracotta', 'cream'][i % 3]), { p: [Math.cos(a) * (0.3 + (i % 3) * 0.2), 0.035, Math.sin(a) * (0.25 + (i % 2) * 0.2)], s: [1, 0.08, 0.5], r: [0, a, 0], cast: false }); }
+};
+F.lanternString = (g, c) => {
+  part(g, roundedBox(1.6, 0.012, 0.012, 0.004), M('brass'), { p: [0, 0.18, 0.03] });
+  for (let i = 0; i < 5; i++) { const x = -0.64 + i * 0.32, y = 0.08 - Math.sin((i / 4) * Math.PI) * 0.12; part(g, sphere(0.09, 10, 8), glowM(['mustard', 'coral', 'butter'][i % 3], 'lstr' + (i % 3)), { p: [x, y, 0.08], s: [1, 1.2, 1], cast: false }); part(g, cyl(0.03, 0.03, 0.03, 8), M('brass'), { p: [x, y + 0.12, 0.08] }); }
+};
+F.starTree = (g, c) => {
+  part(g, cyl(0.25, 0.3, 0.3, 14), M('ceramic', 'rust'), { p: [0, 0.15, 0] });
+  for (let i = 0; i < 4; i++) part(g, cone(0.6 - i * 0.12, 0.6, 14), M('vegetation', c.color || 'pine'), { p: [0, 0.65 + i * 0.38, 0] });
+  for (let i = 0; i < 14; i++) { const h = 0.5 + (i / 14) * 1.4, r2 = (0.55 - (h - 0.5) * 0.3) * 0.95, a = i * 2.4; part(g, sphere(0.04, 6, 5), glowM(['butter', 'coral', 'sky'][i % 3], 'tl' + (i % 3)), { p: [Math.sin(a) * r2, h, Math.cos(a) * r2], cast: false }); }
+  part(g, sphere(0.1, 10, 8), glowM('butter', 'ttop'), { p: [0, 2.12, 0], s: [1, 1, 0.4], cast: false });
+};
+F.woodStove = (g, c) => {
+  const m = M('darkMetal', c.color === 'rust' ? '#6A3A2A' : '#2A2E38');
+  part(g, cyl(0.36, 0.38, 0.7, 16), m, { p: [0, 0.45, 0] }); part(g, cyl(0.38, 0.38, 0.05, 16), M('brass'), { p: [0, 0.82, 0] });
+  part(g, cyl(0.08, 0.08, 0.8, 10), m, { p: [0, 1.25, -0.1] });
+  part(g, roundedBox(0.3, 0.24, 0.03, 0.08), glowM('ember', 'stovefire'), { p: [0, 0.45, 0.36], cast: false });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, cyl(0.03, 0.02, 0.12, 6), m, { p: [x * 0.24, 0.06, z * 0.24] });
+  part(g, lathe([[0.001, 0], [0.1, 0], [0.12, 0.12], [0.001, 0.12]], 12, 'kettle2'), M('enamel', 'teal'), { p: [0.12, 0.85, 0.05] });
+};
+F.knitRug = (g, c) => {
+  part(g, cyl(1.0, 1.0, 0.03, 30), M('ceramic', c.color || 'cream'), { p: [0, 0.015, 0], s: [1.2, 1, 0.85] });
+  for (let i = 1; i < 4; i++) part(g, torus(i * 0.26, 0.03, 4, 30), M('ceramic', i % 2 ? 'sky' : 'rose'), { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], s: [1.2, 0.85, 1], cast: false });
+};
+F.snowGlobe = (g, c) => {
+  part(g, cyl(0.1, 0.12, 0.08, 14), M('wood', c.color || 'rust'), { p: [0, 0.04, 0] });
+  part(g, sphere(0.12, 16, 12), M('glass', 'sky'), { p: [0, 0.18, 0] });
+  part(g, cone(0.05, 0.1, 8), M('vegetation', 'pine'), { p: [0, 0.16, 0] }); part(g, sphere(0.08, 10, 8), M('porcelain', 'white'), { p: [0, 0.1, 0], s: [1, 0.3, 1] });
+};
+F.starLamp = (g, c) => {
+  part(g, cyl(0.18, 0.22, 0.05, 16), M('brass'), { p: [0, 0.025, 0] }); part(g, cyl(0.02, 0.02, 1.15, 6), M('enamel', c.color || 'midnight'), { p: [0, 0.6, 0] });
+  const st = group(g, { p: [0, 1.32, 0] }); st.userData.spinY = true;
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; part(st, cone(0.07, 0.18, 4), glowM('butter', 'starlamp'), { p: [Math.sin(a) * 0.1, Math.cos(a) * 0.1, 0], r: [0, 0, -a], cast: false }); }
+  part(st, sphere(0.08, 10, 8), glowM('butter', 'starlamp'), { cast: false });
+};
+F.moonChair = (g, c) => {
+  part(g, torus(0.42, 0.16, 10, 24, Math.PI * 1.3), M('ceramic', c.color || 'midnight'), { p: [0, 0.62, -0.05], r: [0.2, 0, Math.PI * 1.15 + Math.PI], s: [1, 1, 0.9] });
+  part(g, cyl(0.38, 0.36, 0.16, 18), M('ceramic', c.color || 'midnight'), { p: [0, 0.42, 0.05] });
+  for (let i = 0; i < 4; i++) part(g, sphere(0.04, 6, 5), glowM('butter', 'moonst'), { p: [-0.3 + i * 0.2, 0.9 - Math.abs(i - 1.5) * 0.08, -0.3], cast: false });
+  part(g, cyl(0.04, 0.06, 0.34, 8), M('brass'), { p: [0, 0.17, 0.05] }); part(g, cyl(0.25, 0.28, 0.04, 16), M('brass'), { p: [0, 0.02, 0.05] });
+};
+F.constellationRug = (g, c) => {
+  part(g, cyl(1.1, 1.1, 0.03, 32), M('ceramic', c.color || 'midnight'), { p: [0, 0.015, 0] });
+  part(g, torus(1.05, 0.03, 4, 32), M('brass'), { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], cast: false });
+  const pts = [[-0.5, -0.2], [-0.2, 0.1], [0.15, 0.0], [0.45, 0.3], [0.2, -0.45], [-0.1, 0.55]];
+  for (const [x, z] of pts) part(g, sphere(0.05, 8, 6), glowM('butter', 'crug'), { p: [x, 0.035, z], s: [1, 0.3, 1], cast: false });
+  for (let i = 0; i < pts.length - 1; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[i + 1], L = Math.hypot(x2 - x1, z2 - z1); part(g, roundedBox(L, 0.01, 0.015, 0.004), M('porcelain', 'butter'), { p: [(x1 + x2) / 2, 0.033, (z1 + z2) / 2], r: [0, -Math.atan2(z2 - z1, x2 - x1), 0], cast: false }); }
+};
+// ---------- capsule figurines ----------
+for (const f of FIGURINES) F['fig_' + f.id] = (g0) => {
+  const g = group(g0, { s: 1.4 });
+  const gold = f.r === 'golden', mat = (i) => (gold ? M('brass') : M(i === 1 && f.shape === 'person' ? 'porcelain' : 'ceramic', f.c[i])), glow = (col) => glowM(col, 'fig' + f.id);
+  part(g, cyl(0.07, 0.08, 0.025, 14), M(gold ? 'brass' : 'enamel', gold ? 'brass' : 'midnight'), { p: [0, 0.012, 0] });
+  if (f.r === 'rare') part(g, torus(0.075, 0.008, 4, 16), M('brass'), { p: [0, 0.026, 0], r: [Math.PI / 2, 0, 0] });
+  const S = f.shape;
+  if (S === 'person') {
+    part(g, cone(0.055, 0.13, 10), mat(0), { p: [0, 0.09, 0] }); part(g, sphere(0.035, 10, 8), mat(1), { p: [0, 0.18, 0] });
+    if (f.hat === 'top') part(g, cyl(0.024, 0.024, 0.045, 10), mat(2), { p: [0, 0.225, 0] }); else if (f.hat === 'chef') part(g, sphere(0.032, 8, 6), M('porcelain', gold ? 'brass' : 'white'), { p: [0, 0.225, 0], s: [1, 1.2, 1] });
+    else if (f.hat === 'sun') part(g, cyl(0.055, 0.055, 0.008, 14), mat(2), { p: [0, 0.205, 0] }); else part(g, sphere(0.034, 8, 6), mat(2), { p: [0, 0.2, -0.005], s: [1, 0.55, 1] });
+  } else if (S === 'turtle') { part(g, sphere(0.07, 12, 8), mat(0), { p: [0, 0.06, 0], s: [1, 0.7, 1.2] }); part(g, sphere(0.03, 8, 6), mat(1), { p: [0, 0.06, 0.09] }); for (let i = 0; i < 3; i++) part(g, sphere(0.015, 6, 5), f.c[2].startsWith('#') ? glow(f.c[2]) : mat(2), { p: [(i - 1) * 0.03, 0.105, (i % 2) * 0.02] }); }
+  else if (S === 'rabbit') { part(g, sphere(0.055, 10, 8), mat(0), { p: [0, 0.06, 0], s: [1, 0.95, 1.15] }); part(g, sphere(0.035, 8, 6), mat(0), { p: [0, 0.12, 0.04] }); for (const s of [-1, 1]) part(g, sphere(0.015, 6, 5), mat(2), { p: [s * 0.015, 0.17, 0.03], s: [0.8, 2.4, 0.6] }); }
+  else if (S === 'cup') { part(g, lathe([[0.001, 0], [0.035, 0], [0.05, 0.07], [0.052, 0.075], [0.001, 0.07]], 14, 'figcup'), mat(0), { p: [0, 0.035, 0] }); part(g, cyl(0.07, 0.06, 0.012, 14), mat(1), { p: [0, 0.032, 0] }); part(g, torus(0.02, 0.006, 4, 10), mat(2), { p: [0.055, 0.07, 0], r: [0, 0, Math.PI / 2] }); }
+  else if (S === 'tower') { for (let i = 0; i < 4; i++) part(g, cyl(0.035 - i * 0.004, 0.04 - i * 0.004, 0.05, 12), mat(i % 2), { p: [0, 0.05 + i * 0.05, 0] }); part(g, sphere(0.022, 8, 6), glow('butter'), { p: [0, 0.25, 0] }); part(g, cone(0.03, 0.04, 10), mat(1), { p: [0, 0.29, 0] }); }
+  else if (S === 'spire') { part(g, cone(0.035, 0.26, 6), mat(0), { p: [0, 0.155, 0] }); part(g, cone(0.02, 0.14, 6), glow(f.c[2]), { p: [0.035, 0.095, 0], r: [0, 0, -0.2] }); }
+  else if (S === 'deer') { part(g, sphere(0.045, 10, 8), mat(0), { p: [0, 0.11, 0], s: [0.8, 0.8, 1.4] }); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) part(g, cyl(0.007, 0.007, 0.07, 5), mat(0), { p: [x * 0.02, 0.055, z * 0.035] }); part(g, sphere(0.025, 8, 6), mat(0), { p: [0, 0.16, 0.06] }); for (const s of [-1, 1]) part(g, cone(0.008, 0.09, 5), glow(f.c[2]), { p: [s * 0.015, 0.21, 0.05], r: [-0.3, 0, s * 0.3] }); }
+  else if (S === 'bird') { part(g, sphere(0.04, 10, 8), mat(0), { p: [0, 0.11, 0], s: [0.9, 0.8, 1.3] }); for (const s of [-1, 1]) part(g, sphere(0.06, 8, 6), mat(1), { p: [s * 0.06, 0.13, 0], s: [1.2, 0.12, 0.6], r: [0, 0, s * -0.3] }); part(g, cone(0.008, 0.02, 5), mat(2), { p: [0, 0.115, 0.055], r: [Math.PI / 2, 0, 0] }); part(g, cyl(0.006, 0.006, 0.08, 4), M('brass'), { p: [0, 0.06, 0] }); }
+  else if (S === 'balloon') { part(g, sphere(0.06, 12, 10), mat(0), { p: [0, 0.18, 0], s: [1, 1.12, 1] }); for (let i = 0; i < 4; i++) part(g, sphere(0.0605, 6, 10), mat(1), { p: [0, 0.18, 0], s: [0.25, 1.121, 1], r: [0, i * Math.PI / 4, 0] }); part(g, roundedBox(0.035, 0.03, 0.035, 0.008), M('wood', 'honey'), { p: [0, 0.06, 0] }); for (const s of [-1, 1]) part(g, cyl(0.002, 0.002, 0.07, 3), M('brass'), { p: [s * 0.012, 0.1, 0] }); }
+  else { part(g, sphere(0.05, 14, 10), glow(f.c[2]), { p: [0, 0.1, 0] }); for (let i = 0; i < 2; i++) part(g, torus(0.065 + i * 0.012, 0.006, 4, 18), mat(0), { p: [0, 0.1, 0], r: [i * 1.2, i * 0.6, 0] }); }
 };
