@@ -44,11 +44,13 @@ export class Device {
       u = this.ui[p.slot] = { el, tab: 'today', sel: 0 };
       el.addEventListener('click', (e) => {
         const t = e.target.closest('[data-t]'); if (t) { u.tab = t.dataset.t; u.sel = 0; this.game.audio.sfx('tick'); return; }
-        const r = e.target.closest('[data-i]'); if (r) { u.sel = +r.dataset.i; this.activate(p); return; }
+        const r = e.target.closest('[data-i]'); if (r) { u.sel = +r.dataset.i; u.touchSel = true; this.activate(p); return; }
         if (e.target.closest('.dev-close')) this.close(p);
       });
       // desktop: the mouse highlights what it points at, like the stick does
-      el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-i]'); if (r && +r.dataset.i !== u.sel) u.sel = +r.dataset.i; });
+      // a mouse wheel over the tab row scrolls it sideways
+      el.addEventListener('wheel', (e) => { const t = e.target.closest('.dev-tabs'); if (t && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+      el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-i]'); if (r && +r.dataset.i !== u.sel) { u.sel = +r.dataset.i; u.touchSel = true; } });
     }
     return u;
   }
@@ -351,7 +353,16 @@ export class Device {
     const html = `<div class="dev-top">${CREST}<b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}${g.paused ? '<em class="paused">PAUSED</em>' : ''}</span><span class="dev-close">✕</span></div>
       <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
       <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close`)}</div>`;
-    if (u._html !== html) { u._html = html; u.el.innerHTML = html; const s = u.el.querySelector('.dev-row.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
+    if (u._html !== html) {
+      // keep where the player had scrolled to: rebuilding the menu (the clock ticks in the header) must not jump it back to the top
+      const ob = u.el.querySelector('.dev-body'), ot = u.el.querySelector('.dev-tabs'), top = ob ? ob.scrollTop : 0, left = ot ? ot.scrollLeft : 0, moved = u._sel !== u.sel || u._tab !== u.tab;
+      u._html = html; u.el.innerHTML = html;
+      const nb = u.el.querySelector('.dev-body'), nt = u.el.querySelector('.dev-tabs');
+      if (u._tab === u.tab) { if (nb) nb.scrollTop = top; if (nt) nt.scrollLeft = left; }
+      else if (nt) { nt.scrollLeft = left; const at = u.el.querySelector('.dev-tab.on'); if (at) nt.scrollLeft = Math.max(0, at.offsetLeft - nt.clientWidth / 2 + at.clientWidth / 2); }
+      if (moved && !u.touchSel) { const sr = u.el.querySelector('.dev-row.sel'); if (sr) sr.scrollIntoView({ block: 'nearest' }); }
+      u._sel = u.sel; u._tab = u.tab; u.touchSel = false;
+    }
     if (p.input.pressed.tool && sel && sel.alt) sel.alt();
     u.el.classList.add('on');
   }
@@ -392,7 +403,8 @@ export class Device {
       if (!p || !this.ui[p.slot]) continue;
       const v = views.find((x) => x.player === p) || views[0], s = this.ui[p.slot].el.style;
       const shared = !!v.players;
-      const w = Math.min(620, v.w * (shared ? 0.48 : 0.94)), h = Math.min(v.h * 0.9, 640);
+      const compact = innerHeight < 520 || innerWidth < 760; // phones: use the whole view so the list has room
+      const w = compact ? v.w * (shared ? 0.5 : 1) - 12 : Math.min(620, v.w * (shared ? 0.48 : 0.94)), h = compact ? v.h - 12 : Math.min(v.h * 0.9, 640);
       s.width = w + 'px'; s.height = h + 'px';
       s.left = (shared ? (p.slot === 0 ? v.x + 12 : v.x + v.w - w - 12) : v.x + (v.w - w) / 2) + 'px';
       s.top = (H - v.y - v.h + (v.h - h) / 2) + 'px';

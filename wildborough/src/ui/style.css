@@ -399,3 +399,75 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .a11y-rm .hud-banner.on { animation: bannerStill 5s steps(1, end) forwards !important; }
 @keyframes bannerStill { 0% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
 .a11y-rm .hud.flash::after { display: none !important; }
+
+/* ---------------------------------------------------------------- UI pass: keep the screen clear for the player */
+/* pop-ups: narrower, lighter, never block clicks */
+.hud-toasts { max-width: min(340px, 38%); pointer-events: none; }
+.toast { font-size: 12.5px; padding: 6px 12px; }
+.toast.big { font-size: 13px; }
+/* the controls / Welcome Walk card steps back while you're on the move */
+.hud-coach { transition: opacity .35s; }
+.hud.moving .hud-coach { opacity: .35; }
+.hud.in-vehicle .hud-coach { display: none; }
+.hud-obj { max-width: min(340px, 60%); }
+
+/* phones and short windows: a compact HUD */
+@media (max-height: 520px), (max-width: 760px) {
+  .hud-badge { top: 8px; left: 8px; padding: 2px 8px 2px 4px !important; font-size: 12px; }
+  .hud-badge .heart { transform: scale(.8); }
+  .hud-clock { top: 8px; right: 8px; flex-direction: row; gap: 6px; }
+  .hud-time, .hud-funds { font-size: 11px; padding: 2px 9px; }
+  .hud-compass { top: 8px; height: 24px; width: min(300px, 34%); }
+  .cmp i { font-size: 11px; } .cmp i.minor { font-size: 9px; }
+  .hud-obj { top: 40px; left: 8px; max-width: 40%; font-size: 11px; line-height: 1.3; padding: 4px 9px 4px 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hud-coach { top: 84px; left: 8px; padding: 6px 10px 5px; font-size: 10.5px; max-width: 34%; }
+  .hud-coach h4 { font-size: 9px; margin-bottom: 3px; }
+  .hud-coach div { padding: 1px 0; gap: 6px; } .hud-coach div span { min-width: 46px; }
+  .hud-coach .gl { font-size: 10px; }
+  .hud-coach .tut-head { font-size: 11.5px; margin-bottom: 2px; }
+  .hud-coach .tut-text { font-size: 10.5px; max-width: 100%; line-height: 1.35; }
+  .hud-toasts { top: 40px !important; right: 8px; max-width: 36%; gap: 4px; }
+  .hud.bannering .hud-toasts { top: 40px !important; }
+  .toast { font-size: 11px; padding: 4px 9px; border-radius: 10px; }
+  .toast.big { font-size: 11.5px; }
+  .hud-equip { left: 8px; bottom: 8px; transform: scale(.78); transform-origin: bottom left; }
+  .hud-prompt { bottom: 14%; padding: 5px 12px; font-size: 12px; }
+  .hud-prompt .gl { font-size: 11px; }
+  .hud-banner { top: 16%; } .hud-banner h2 { font-size: 22px; } .hud-banner p { font-size: 12px; max-width: 70%; }
+  .hud-caption { bottom: 64px; font-size: 12px; }
+  /* the device fills the screen and keeps the list as big as possible */
+  .device { border-radius: 14px; }
+  .dev-top { padding: 4px 10px !important; gap: 8px; } .dev-top b { font-size: 14px; } .dev-top span { font-size: 11px; }
+  .dev-top .crest { width: 22px !important; height: 22px !important; }
+  .dev-close { width: 30px; height: 30px; }
+  .dev-tabs { flex-wrap: nowrap; overflow-x: auto; padding: 4px 6px; scrollbar-width: none; }
+  .dev-tabs::-webkit-scrollbar { display: none; }
+  .dev-tab { font-size: 11.5px; padding: 5px 10px; }
+  .dev-body { padding: 2px 6px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .dev-head { margin: 6px 4px 2px; font-size: 10.5px; }
+  .dev-row { padding: 6px 8px; gap: 8px; }
+  .dev-label { font-size: 13px; } .dev-sub { font-size: 11px; }
+  .dev-hint { display: none; }
+}
+/* touch: buttons that don't sit on top of each other */
+.ttop { top: 44px; right: 8px; gap: 6px; }
+.tb-menu, .tb-sm { width: 40px; height: 40px; font-size: 16px; }
+@media (max-height: 520px) {
+  .tbtns { transform: scale(.82); transform-origin: bottom right; right: 14px; bottom: 18px; }
+  .tstick { transform: scale(.85); transform-origin: bottom left; }
+}
+/* driving on touch: big Gas/Brake where Jump/Run were, X (exit) and Y (horn) stay */
+.tdrive { bottom: 18px; right: 0; left: auto; width: 260px; height: 80px; }
+.touch.driving .tb-a, .touch.driving .tb-b { display: none; }
+.touch.driving .tb-x { right: 0; bottom: 58px; }
+.tb-gas, .tb-brake { position: absolute; bottom: 0; width: 96px; height: 64px; font-size: 14px; }
+.tb-gas { right: 14px; } .tb-brake { right: 122px; }
+@media (max-height: 520px) { .touch.driving .tbtns { bottom: 96px; } }
+@media (pointer: coarse) and (max-height: 520px), (pointer: coarse) and (max-width: 760px) {
+  .hud-toasts, .hud.bannering .hud-toasts { top: 92px !important; max-width: 40%; }
+}
+/* device tabs: one row that scrolls (the current tab is kept in view), with soft edges */
+.dev-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent); }
+.dev-tabs::-webkit-scrollbar { display: none; }
+.dev-tab { flex: none; }

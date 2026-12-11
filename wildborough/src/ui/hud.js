@@ -50,7 +50,7 @@ export class HUD {
     const pr = p.prompt;
     let prompt = '';
     if (p.build && game.builder) prompt = game.builder.hint(p);
-    else if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake · [tool] Horn` : '') + (p.vehicle.veh.isMount ? '' : ` · [up] Radio`);
+    else if (p.mode === 'vehicle') prompt = p.source === 'touch' ? `[act] Exit${p.vehicle.seat === 0 ? ' · [tool] Horn' : ''}` : `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake · [tool] Horn` : '') + (p.vehicle.veh.isMount ? '' : ` · [up] Radio`);
     else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `[act] ${pr.label}` : `[act] Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
     else if (p.fishHint) prompt = p.fishHint;
     else if (p.fishing) prompt = '[tool] Reel in · move to stop';
@@ -61,7 +61,8 @@ export class HUD {
     this.q('.hud-prompt').classList.toggle('build', !!p.build);
     if (p.photo) this.set('photo', '.pf-hint', fmt(p.source, `📷 [jump] take photo${game.photo.album.length ? ' · [view] save last' : ''} · [move] move · [look] orbit · [up][down] raise · [lb][rb] zoom${game.players.filter(Boolean).length === 1 ? ' · [left][right] time of day' : ''} · [act] pose · [tool] ${p.photo.hidden ? 'show' : 'hide'} yourself · [back] done`));
     this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
-    const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko', tut = !coach && !p.menuOpen && !p.dialog && p.mode !== 'ko' && !p.build && !p.photo && game.tutorial && game.tutorial.card(p);
+    const mv = p.mode === 'vehicle' || (p.speed || 0) > 2.5; const now = performance.now(); if (!mv) this.moveAt = 0; else if (!this.moveAt) this.moveAt = now; this.el.classList.toggle('moving', !!this.moveAt && now - this.moveAt > 900); this.el.classList.toggle('in-vehicle', p.mode === 'vehicle');
+    const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko' && p.mode !== 'vehicle', tut = !coach && !p.menuOpen && !p.dialog && p.mode !== 'ko' && p.mode !== 'vehicle' && !p.build && !p.photo && game.tutorial && game.tutorial.card(p);
     this.set('coach', '.hud-coach', coach ? `<h4>Controls</h4>${pt.coachRows(p).map(([name, tok, done]) => `<div class="${done ? 'ok' : ''}"><span>${done ? '<b class="gl gl-done">✓</b>' : fmt(p.source, tok)}</span><i>${name}</i></div>`).join('')}` : tut ? `<h4>${tut.title}</h4><b class="tut-head">${tut.head}</b><p class="tut-text">${fmt(p.source, tut.text)}</p>` : '');
   }
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
@@ -89,9 +90,11 @@ export class HUD {
     this.set('way', '.hud-way span', d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m');
   }
   toast(text, kind = '') {
-    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = fmt(this.p.source, text);
-    const box = this.q('.hud-toasts'); box.appendChild(t);
-    while (box.children.length > 4) box.firstChild.remove();
+    const box = this.q('.hud-toasts'), html = fmt(this.p.source, text);
+    for (const o of box.children) if (o.dataset.t === html && !o.classList.contains('out')) o.remove(); // the same message again just moves to the front
+    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; t.dataset.t = html; box.appendChild(t);
+    const max = innerHeight < 520 || innerWidth < 760 || this.el.classList.contains('narrow') ? 2 : 3;
+    while (box.children.length > max) box.firstChild.remove();
     const k = (this.p.game && this.p.game.state.settings.msgTime) || 1;
     setTimeout(() => t.classList.add('out'), (kind === 'big' ? 4200 : 2800) * k); setTimeout(() => t.remove(), (kind === 'big' ? 4800 : 3400) * k);
   }

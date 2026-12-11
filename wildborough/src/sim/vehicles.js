@@ -101,7 +101,9 @@ export class Vehicles {
     for (const v of this.list) {
       const driver = v.occ[0];
       let gas = 0, brake = 0, steerIn = 0, hand = false;
-      if (driver && driver.mode === 'vehicle' && !driver.menuOpen && !driver.dialog) { const s = driver.input; gas = s.gas; brake = s.brake; steerIn = -s.mx; hand = s.held.jump; }
+      if (driver && driver.mode === 'vehicle' && !driver.menuOpen && !driver.dialog) { const s = driver.input; gas = s.gas; brake = s.brake; steerIn = -s.mx; hand = s.held.jump;
+        // on a touch screen the stick drives too: push up to go, pull back to brake and reverse
+        if (driver.source === 'touch') { if (s.my > 0.25) gas = Math.max(gas, Math.min(1, (s.my - 0.15) / 0.7)); else if (s.my < -0.35) brake = Math.max(brake, Math.min(1, (-s.my - 0.25) / 0.6)); } }
       else if (v.auto) ({ gas, brake, steerIn } = v.auto.drive ? v.auto.drive(v, dt) : this.autopilot(v, dt));
       v.brakeIn = brake;
       const spec = v.spec, onRoad = g.world.terrain.isRoad(v.x, v.z);
