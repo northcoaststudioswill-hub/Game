@@ -140,6 +140,25 @@ table.box{font-size:clamp(12px,3.1vw,16px);flex:1 1 300px}table.box td:first-chi
 .pl em{font-style:normal;font-size:11px;background:var(--amber);color:var(--ink);padding:0 4px;margin-right:4px;border-radius:3px}.pl i{display:inline-block;font-size:10px;letter-spacing:.06em;margin-top:2px;line-height:1.3}
 .vsx{position:absolute;left:50%;top:0;transform:translate(-50%,-30%);z-index:2;font-family:var(--disp);font-size:clamp(14px,3.8vw,21px);background:var(--amber);color:var(--ink);border:3px solid var(--ink);border-radius:50%;width:2.2em;height:2.2em;display:grid;place-items:center;padding-top:.08em}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:clamp(11px,3vw,14px);letter-spacing:.08em}.chips i{font-style:normal;background:linear-gradient(90deg,var(--pine) 0 50%,var(--plum) 50%);border:2px solid var(--ink);border-radius:99px;padding:3px 10px 2px;font-weight:700}
+/* franchise and the book */
+.frh{width:100%;display:flex;align-items:center;gap:10px;background:rgba(6,17,16,.92);border:3px solid var(--ink);border-radius:12px;padding:8px 10px}.frh img{width:clamp(48px,13vw,64px);aspect-ratio:1;border-radius:8px;border:3px solid var(--ink);flex:none}
+.frh b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(20px,5.6vw,32px);line-height:1;letter-spacing:.03em}.frh span{display:block;font-size:clamp(11.5px,3.1vw,15px);opacity:.9;line-height:1.2}
+.tabs{display:flex;gap:5px;width:100%;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin;touch-action:pan-x pan-y}.tabs button{flex:none;padding:9px 11px 6px;border-radius:9px;border:2px solid var(--ink);background:var(--night);color:var(--cream);font-family:var(--disp);font-size:clamp(13px,3.4vw,16px);letter-spacing:.05em;line-height:1;min-height:36px}.tabs button.on{background:var(--amber);color:var(--ink)}
+.frl{width:100%;display:flex;flex-direction:column;gap:5px}
+.fr{display:flex;align-items:center;gap:7px;background:rgba(6,17,16,.9);border:2px solid var(--ink);border-radius:9px;padding:5px 7px 5px 5px;text-align:left;color:var(--cream);width:100%}.fr[data-act]{cursor:pointer}.fr.sel{outline:3px solid var(--amber);outline-offset:-2px;background:rgba(255,190,59,.16)}
+.fr img{width:clamp(38px,10.5vw,48px);aspect-ratio:1;border-radius:6px;border:2px solid var(--ink);flex:none}.fr .nm{flex:1;min-width:0}
+.fr .nm b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(14px,3.8vw,19px);line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr .nm span{display:block;font-size:clamp(10.5px,2.8vw,13px);font-weight:500;opacity:.9;line-height:1.18}
+.fr .ov{font-family:var(--disp);font-size:clamp(18px,5vw,26px);color:var(--amber);min-width:1.5em;text-align:center;flex:none}.tgx{font-family:var(--disp);font-style:normal;font-size:.62em;letter-spacing:.08em;background:var(--amber);color:var(--ink);padding:2px 5px 0;border-radius:4px;margin-right:5px;vertical-align:middle}
+em.up{font-style:normal;color:#7ae86a}em.dn{font-style:normal;color:var(--mb)}
+.mini{font-family:var(--disp);font-size:clamp(12px,3.2vw,15px);letter-spacing:.05em;line-height:1;padding:9px 9px 6px;border-radius:8px;border:2px solid var(--ink);background:var(--amber);color:var(--ink);flex:none;min-height:34px}.mini.alt{background:var(--night);color:var(--cream)}.mini.red{background:var(--mb)}.mini[disabled]{opacity:.3}
+.scx{width:100%;overflow-x:auto}table.stt{width:100%;border-collapse:collapse;font-size:clamp(12px,3.2vw,15px);background:rgba(6,17,16,.92);border:3px solid var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.stt td,table.stt th{padding:4px 6px;text-align:right;border-bottom:1px solid #1c3a35}table.stt td:first-child,table.stt th:first-child{text-align:left}table.stt th{font-family:var(--disp);font-weight:400;letter-spacing:.06em;color:var(--amber);font-size:.86em}
+table.stt tr.me{background:rgba(255,190,59,.14)}table.stt tr.in td:first-child{box-shadow:inset 4px 0 0 var(--amber)}table.stt i{font-style:normal;font-size:.82em}
+.bar2{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:3px 8px;align-items:center;width:100%;font-size:clamp(12px,3.2vw,15px);letter-spacing:.05em}.bar2 i{display:block;height:11px;background:var(--ink);border-radius:3px;overflow:hidden}.bar2 i u{display:block;height:100%;background:var(--amber)}.bar2 em{font-style:normal;font-variant-numeric:tabular-nums}.bar2 small{opacity:.75;font-size:.82em;letter-spacing:0}
+.zrow{display:flex;gap:10px;align-items:center;width:100%}.zg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:clamp(108px,32vw,160px);flex:none}.zg b{aspect-ratio:1.05;display:grid;place-items:center;font-family:var(--disp);font-weight:400;font-size:clamp(13px,3.6vw,18px);border:2px solid var(--ink);border-radius:5px;background:rgba(255,190,59,var(--a,0))}
+.aimh{display:flex;gap:4px;align-items:flex-end;height:44px;width:min(100%,220px)}.aimh i{flex:1;height:100%;display:flex;align-items:flex-end;background:var(--ink);border-radius:3px;overflow:hidden}.aimh u{display:block;width:100%;background:var(--amber)}
+.pk .ovb{position:absolute;right:0;top:0;font-style:normal;font-family:var(--disp);font-size:11px;background:var(--ink);color:var(--amber);padding:1px 4px 0;border-radius:0 0 0 5px}
+h3 small{font-family:var(--body);font-weight:500;letter-spacing:.04em;opacity:.7;font-size:.8em}.pan h3{align-self:flex-start}
 table.line{border-collapse:collapse;font-size:clamp(14px,3.6vw,20px);background:var(--night);border:3px solid var(--ink)}table.line td,table.line th{padding:3px 8px;border:1px solid #24443f;text-align:center}table.line td:first-child{text-align:left;font-family:var(--disp);font-weight:400;letter-spacing:.04em}
 table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #load{font-size:14px;letter-spacing:.14em;opacity:.9;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--plf);color:var(--pl)}#load u{display:block;width:min(70vw,300px);height:12px;border:3px solid var(--ink);border-radius:4px;background:linear-gradient(90deg,var(--pl),var(--amber)) left/var(--p,0%) 100% no-repeat,var(--night)}
@@ -318,6 +337,8 @@ const HITW=["CRUNCH","CRACK","SPLAT","OOF","WHAM","SNAP","THWACK","POW"];
    ===================================================================== */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let RND=Math.random;
+/* franchise mode: how far each player has come on or fallen off since the draft, added to their numbers */
+let DEVMOD={};
 const rnd=(a,b)=>a===undefined?RND():b===undefined?RND()*a:a+RND()*(b-a);
 const gauss=()=>{let u=0;while(!u)u=RND();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*RND())};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(RND()*a.length)],hyp=(x,z)=>Math.sqrt(x*x+z*z);
@@ -407,21 +428,49 @@ const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher.
 const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.86,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
+/* =====================================================================
+   THE BOOK. Every pitch and every bunt can be written down per side: what was thrown, where, on what count, in what order;
+   what was bunted at, how, how well timed, where it was pointed, and what came of it. The same book is kept on you
+   (your V.I.P., after the 2K5 games), on every side in a franchise, and on every player's bunts. Ours.
+   ===================================================================== */
+const TRK={
+ blank(){const p=()=>({heat:0,float:0,hook:0,sig:0}),b=()=>({soft:0,aim:0,power:0});return{p:0,pt:p(),pz:[0,0,0,0,0,0,0,0,0,0],ps:[p(),p()],seq:{},pk:0,pstr:0,pball:0,pin:0,grn:0,
+  seen:0,vs:{heat:{n:0,w:0},float:{n:0,w:0},hook:{n:0,w:0},sig:{n:0,w:0}},bi:0,bo:0,ti:0,to:0,bt:b(),bh:b(),bip:b(),bw:b(),bs:[b(),b()],early:0,late:0,perf:0,aim:[0,0,0,0,0],fp:0,fpb:0,go:0,pa:0,sup:0,hr:0}},
+ /* which ninth of the zone (0 to 8, top row first, the hitter's side first), or 9 for off the plate */
+ cell(G,x,y){const Z=G.zone;if(Math.abs(x)>Z.x||y<Z.y0||y>Z.y1)return 9;const h=(Z.y1-Z.y0)/3;return(y>Z.y1-h?0:y<Z.y0+h?2:1)*3+(x<-Z.x/3?0:x>Z.x/3?2:1)},
+ /* get(k) gives the book for game side k (0 bats first) or null; pl(id) gives a player's bunt line or null */
+ feed(G,e,get,pl){const k=e.e,di=G.t.indexOf(G.def),D=get(di),O=get(1-di),T=G._tk||(G._tk={});
+  if(k==='newpa'){G._tk={};if(O)O.pa++}
+  else if(k==='release'){const c=TRK.cell(G,e.ax,e.ay),s1=Math.min(1,e.cnt[1]);if(D){D.p++;D.pt[e.type]++;D.ps[s1][e.type]++;D.pz[c]++;if(e.rel>=.82&&e.rel<=.94)D.grn++;if(T.prev){const q=T.prev+'>'+e.type;D.seq[q]=(D.seq[q]||0)+1}}
+   if(O){O.seen++;O.vs[e.type].n++;if(e.cnt[0]===0&&e.cnt[1]===0)O.fp++}T.prev=e.type;T.type=e.type}
+  else if(k==='bunt'){if(O){O.bt[e.type]++;O.bs[Math.min(1,e.cnt[1])][e.type]++;O.aim[clamp(Math.round(e.aim)+2,0,4)]++;if(e.inz)O.bi++;else O.bo++;if(e.first)O.fpb++;if(e.sup)O.sup++;if(e.perfect)O.perf++;else if(e.dt<0)O.early++;else O.late++;
+    if(e.whiff){O.bw[e.type]++;if(T.type)O.vs[T.type].w++}else O.bip[e.type]++}if(D&&!e.whiff)D.pin++;T.bt=e.type;T.ch=e.ch;if(pl){const q=pl(e.ch);if(q)q[e.type]=(q[e.type]||0)+1}}
+  else if(k==='strike'){if(D)D.pstr++;if(O&&e.how!=='whiff'){if(e.how==='look')O.ti++;if(T.type)O.vs[T.type].w++}}
+  else if(k==='ball'){if(D)D.pball++;if(O)O.to++}
+  else if(k==='k'){if(D)D.pk++}
+  else if(k==='hr'){if(O)O.hr++}
+  else if(k==='stretch'){if(O)O.go++}
+  else if(k==='playend'){if(e.safe&&e.clean&&T.bt){if(O)O.bh[T.bt]++;if(pl&&T.ch){const q=pl(T.ch);if(q)q['h'+T.bt]=(q['h'+T.bt]||0)+1}}}},
+ /* a book turned into the style a CPU side plays with */
+ style(b){if(!b)return null;const st={},n=b.bt.soft+b.bt.aim+b.bt.power,t=b.pt.heat+b.pt.float+b.pt.hook;if(b.p<30&&n<30)return null;
+  if(b.p>=30&&t){st.pm={heat:b.pt.heat/t/.42,float:b.pt.float/t/.26,hook:b.pt.hook/t/.32};const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-1,1);st.inz=clamp(1-b.pz[9]/b.p-.66,-.2,.2)}
+  if(n>=30)st.bm={soft:b.bt.soft/n/.35,aim:b.bt.aim/n/.3,power:b.bt.power/n/.35};return st}
+};
 class Game{
  constructor(o){
   this.arena=typeof o.arena==='string'?ARX[o.arena]:o.arena;this.innings=o.innings||7;this.diff=o.diff===undefined?1:o.diff;
-  this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
+  this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,style:t.style||null,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
   this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});t.pit={k:0,p:0,h:0,r:0,bb:0}});
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
   this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
   this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
-  this.assist=o.assist===undefined?true:o.assist;this.solo=o.fielders==='solo';this.days=Object.assign({},o.days||{});this.fire={};this.streak={};this.ks={};this._st={};this.tix={};this.t.forEach((t,i)=>t.roster.forEach(c=>this.tix[c.id]=i));this.recounted={};this.cond=null;this.zone=ZONE;
+  this.noTie=!!o.noTie;this.vip=o.vip||null;this.assist=o.assist===undefined?true:o.assist;this.solo=o.fielders==='solo';this.days=Object.assign({},o.days||{});this.fire={};this.streak={};this.ks={};this._st={};this.tix={};this.t.forEach((t,i)=>t.roster.forEach(c=>this.tix[c.id]=i));this.recounted={};this.cond=null;this.zone=ZONE;
   this.startHalf(true);
  }
  /* today's numbers: a good or bad day moves them, and so does being on fire */
  st(c){const d0=this.days[c.id]||0,qk=QK(c),d=qk==='yep'&&d0<0?0:d0,f=this.fire[c.id]?1:0,ti=this.tix[c.id]||0,
    sit=(qk==='back'&&this.t[ti].runs<this.t[1-ti].runs?1:0)+(qk==='late'&&this.inning>=5?2:0)+(qk==='two'&&this.outs===2?4:0)+(qk==='debt'&&(this.onBase[1]||this.onBase[2]||this.onBase[3])?8:0),k=d*2+f+sit*8;
-  let e=this._st[c.id];if(!e||e.k!==k){e=this._st[c.id]={k};const all=(sit&1?.12:0)+(sit&2?.12:0)+(sit&4?.14:0);for(const n in c.st)e[n]=clamp(c.st[n]+d*.13+f*.2+all,0,1.25);
+  let e=this._st[c.id];if(!e||e.k!==k){e=this._st[c.id]={k};const all=(sit&1?.12:0)+(sit&2?.12:0)+(sit&4?.14:0);const dv=DEVMOD[c.id];for(const n in c.st)e[n]=clamp(c.st[n]+(dv?dv[n]||0:0)+d*.13+f*.2+all,0,1.25);
    if(sit&8)e.pop=Math.min(1.3,e.pop+.18);if(qk==='big'||qk==='idiot')e.pop=Math.min(1.3,e.pop+.15);if(qk==='idiot')e.touch=Math.max(0,e.touch-.15)}return e}
  zoneFor(c){const k=QK(c);return k==='tiny'?{x:.2,y0:.3,y1:.68}:k==='big'?{x:.36,y0:.45,y1:1.25}:k==='idiot'?{x:.33,y0:.5,y1:1.2}:ZONE}
  sigCost(){return QK(this.pitcher())==='ship'?20:30}
@@ -472,11 +521,17 @@ class Game{
   this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig'&&!this.fire[p.ch.id])this.addHype(this.def,-this.sigCost());
   this.emit('windup',{ch:p.ch,type:this.ptype,name:this.pdef.n})}
  release(){if(this.phase!=='windup'||this.pt<.18)return;this.rel=this.meter;const p=this.fld[0];p.anim='deliver';p.at=0;this.go('delivery')}
+ /* The CPU on the hill. A side can have a style (its GM's, or yours when your games are simmed), and on VETERAN and LEGEND it has read the book on you:
+    it throws more of whatever gets you out, goes off the plate if you chase, and comes in if you take strikes. */
  cpuPitch(){
-  const s=this.strikes,b=this.balls,r=RND();let k=r<.42?'heat':r<.68?'float':'hook';
+  const s=this.strikes,b=this.balls,sty=this.def.style,V=this.off.human&&this.diff>0&&this.vip&&this.vip.seen>=40?this.vip:null,w={heat:.42,float:.26,hook:.32};
+  if(sty&&sty.pm)for(const k in w)w[k]*=sty.pm[k]||1;let zadj=sty?sty.inz||0:0;
+  if(V){let tn=0,tw=0;for(const k in w){tn+=V.vs[k].n;tw+=V.vs[k].w}const av=tw/Math.max(1,tn);for(const k in w)if(V.vs[k].n>=10)w[k]*=clamp(1+(V.vs[k].w/V.vs[k].n-av)*1.6,.6,1.6);
+   const ch=V.bo/Math.max(1,V.bo+V.to),tk=V.ti/Math.max(1,V.ti+V.bi);zadj+=clamp(-(ch-.25)*.5,-.15,.1)+(tk>.35?.1:0)}
+  const r=RND()*(w.heat+w.float+w.hook);let k=r<w.heat?'heat':r<w.heat+w.float?'float':'hook';
   if(this.sigOK()&&RND()<(s===1?.5:.16))k='sig';
   this.ptype=k;
-  const inz=RND()<(b>=2?.86:s===1?.5:.66),sx=RND()<.5?-1:1,sy=RND()<.5?-1:1;
+  const inz=RND()<clamp((b>=2?.86:s===1?.5:.66)+zadj,.2,.95),sx=RND()<.5?-1:1,sy=RND()<.5+(sty?(sty.hi||0)*.3:0)?1:-1;
   const Z=this.zone,cy=(Z.y0+Z.y1)/2,hy=(Z.y1-Z.y0)/2;
   if(inz)this.setAim(sx*rnd(.05,Z.x-.05),cy+sy*rnd(.02,hy-.05));
   else if(RND()<.5)this.setAim(sx*(Z.x+rnd(.06,.2)),cy+sy*rnd(0,hy-.05));else this.setAim(sx*rnd(0,Z.x-.05),sy>0?Z.y1+rnd(.07,.2):Z.y0-rnd(.07,.2));
@@ -490,7 +545,7 @@ class Game{
   this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;this.def.pit.p++;
   this.painted=e<.08&&!over;this.lastStrike='';
   this.ball.st='pitch';this.holder=-1;this.plan=null;
-  this.emit('release',{name:pd.n,type:this.ptype,sig:this.sigk,painted:this.painted,over,T:this.T});
+  this.emit('release',{ax:this.aim.x,ay:this.aim.y,cnt:[this.balls,this.strikes],rel:this.rel,name:pd.n,type:this.ptype,sig:this.sigk,painted:this.painted,over,T:this.T});
   if(!this.off.human)this.cpuBatPlan();
   this.go('flight');
  }
@@ -509,17 +564,20 @@ class Game{
  inZone(x,y,m){m=m||0;const Z=this.zone;return Math.abs(x)<=Z.x+m&&y>=Z.y0-m&&y<=Z.y1+m}
  cpuBatPlan(){
   const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig'&&QK(b)!=='deaf';const st=this.st(b);
-  const rx=F.x+gauss()*D.sr*(sig?1.5:1),ry=F.y+gauss()*D.sr*(sig?1.5:1);
+  /* the book on you, again: if this is the pitch you nearly always throw on this count they are sitting on it, and if it is where you live they see it better */
+  const V=this.def.human&&this.diff>0&&this.vip&&this.vip.p>=40?this.vip:null;let sit=1,see=1;
+  if(V){const ps=V.ps[Math.min(1,this.strikes)],tot=ps.heat+ps.float+ps.hook+ps.sig;if(tot>=12&&ps[this.ptype]/tot>.5)sit=.86;if(V.pz[TRK.cell(this,this.aim.x,this.aim.y)]/V.p>.22)see=.8}
+  const rx=F.x+gauss()*D.sr*see*(sig?1.5:1),ry=F.y+gauss()*D.sr*see*(sig?1.5:1);
   if(!this.inZone(rx,ry,this.strikes?.07:.02)){this.plan=null;return}
   const on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
-  let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;
+  let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;{const sb=this.off.style;if(sb&&sb.bm){ws*=sb.bm.soft||1;wa*=sb.bm.aim||1;wp*=sb.bm.power||1}}
   let r=RND()*(ws+wa+wp),type=r<ws?'soft':r<ws+wa?'aim':'power';
   let aim=type==='soft'?pick([-2,-2,-1,1,2,2,0]):type==='aim'?pick([-2,-1,-1,1,1,2]):pick([-1,0,0,1,-2,2]);
   if(this.solo&&type!=='power')aim=pick(type==='soft'?[-2,-2,-1,-1,1]:[-2,-2,-1,2]);
   if(this.onBase[3]&&type!=='power')aim=pick([1,2,2]);
   this.batAim=aim;
   if(this.off.hype>=100&&RND()<.7&&!this.superOn){this.superOn=true;this.emit('super',{ch:this.batter})}
-  const sd=D.st*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
+  const sd=D.st*sit*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
   this.plan={type,u:1+gauss()*sd/this.T};
  }
  /* the bunt. type: soft | aim | power. Works out what the bat did to the ball. */
@@ -528,7 +586,7 @@ class Game{
   const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
   const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1)*(this.strikes>0&&QK(this.pitcher())==='squeeze'?.85:1)*(this.pcount===1&&QK(b)==='fore'?1.2:1),pw=.03*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-this.zone.x),dy=Math.max(0,this.zone.y0-F.y,F.y-this.zone.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
-  const res={type,dt,perfect:false,q:0,whiff:false,sup};
+  const res={type,dt,perfect:false,q:0,whiff:false,sup,ch:b.id,cnt:[this.balls,this.strikes],aim:this.batAim,inz:loc<.001,first:this.pcount===1};
   this.bat={type,t:this.time};
   if(sup){this.superOn=false;this.off.hype=0}
   if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
@@ -589,7 +647,7 @@ class Game{
    /* what just happened, for the break: who starred at the plate, who the pitcher was, who is left standing on base */
    const hs=this.hs,ids=Object.keys(hs.c).sort((a,b)=>hs.c[b]-hs.c[a]),sum={bat:this.half,inn:this.inning,r:hs.r,h:hs.h,k:hs.k,lob:this.onBase.filter(Boolean).length,hero:ids.length?CHX[ids[0]]:null,pitcher:this.pitcher(),last:this.batter};this.brk=sum;this.nextCond=RND()<.3?pick(CONDS[this.arena.id]):null;sum.cond=this.nextCond;
    if(this.half===0){if(this.inning>=this.innings&&this.t[1].runs>this.t[0].runs)return this.finish();this.half=1}
-   else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+5)return this.finish();this.half=0;this.inning++}
+   else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+(this.noTie?40:5))return this.finish();this.half=0;this.inning++}
    this.go('switch');this.emit('switch',{inning:this.inning,half:this.half,sum:sum});return}
   this.newPA();
  }
@@ -800,7 +858,147 @@ class Game{
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,mulberry,setRnd:f=>{RND=f},PITCH,SIGK};
+if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,SIGK,clamp,TRK};
+/* =====================================================================
+   FRANCHISE (Will, Dec 11). Six sides, a fantasy draft, fifteen games (three against each), contracts in shekels,
+   free agents, trades, cuts, development, records, ten awards, and a three-team playoff.
+   His rules: your first pick is your GM and stays for good. Everyone drafted signs for two seasons; two seasons is
+   the longest deal there is. No rookies and no rookie draft: the 42 are the 42. You pick your pitcher game to game.
+   Playoffs: first place goes straight to the championship; second and third play one game for the other place,
+   unless they finished more than three games apart, and even then the game is played if their run difference
+   per game is within two (losing close ones counts for more than losing blowouts).
+   Firing (also his): a GM whose side finishes last two seasons running, or is bad for long enough, is let go; a new GM is
+   picked and the side put back together. If it is you, you carry on: your record as the one in charge follows you from GM
+   to GM (and into a new league if you start one), so the book shows who you ran and how it went.
+   Everything else here (the six names, the money scale, how trades are judged, what the awards are called) is ours.
+   FRX is the league with no screen attached, so a whole season can be run and checked headless.
+   ===================================================================== */
+const FR_KEY='lba.fr1',FR_CAP=230,FR_MAX=6,FR_GAMES=15;
+const FR_TEAMS=[{n:'SUNKEEP',s:'SUNKEEP',col:'#ffbe3b',home:'basement'},{n:'LANTERN TOWN',s:'LANTERN',col:'#35d8ae',home:'living'},{n:'CROOKED HOLLOW',s:'HOLLOW',col:'#7ae86a',home:'sidelot'},
+ {n:'GUTTER LANES',s:'GUTTER',col:'#ff6a5c',home:'basement'},{n:'THE PIER',s:'PIER',col:'#6aa8ff',home:'sidelot'},{n:'GAS-N-GO',s:'GAS-N-GO',col:'#c58cff',home:'living'}];
+const FR_AWARDS=[['mvp','THE GREAT LANTERN','Did the most for their side'],['avg','THE GOLDEN BUNT','Best average'],['hr','OFF THE WALL','Most home runs'],['r','THE WHEELS','Most runs scored'],['pw','THE HILL','Most wins pitching'],
+ ['pk','THE BIG WINDUP','Most strikeouts thrown'],['pra','THE IRON DOME','Fewest runs allowed a game'],['imp','FIRST LIGHT','Came on the most'],['gm','THE FRONT OFFICE','GM of the best side'],['po','SHOW THEM THE LIGHT','Best in the playoffs']];
+const FRX={
+ rnd:()=>Math.random(),
+ blank:()=>({g:0,ab:0,h:0,hr:0,r:0,k:0,bb:0,pg:0,pw:0,pl:0,pk:0,pp:0,ph:0,pr:0,pbb:0}),
+ make(me,o){o=o||{};const F={coach:o.coach||{w:0,l:0,pw:0,pl:0,titles:0,seasons:0,fired:0,stints:[]},v:1,season:1,me,inn:o.inn||7,diff:o.diff===undefined?1:o.diff,field:o.field||'solo',phase:'draft',day:0,
+   teams:FR_TEAMS.map((t,i)=>({i,n:t.n,s:t.s,col:t.col,home:t.home,gm:null,gmSince:1,fin:[],roster:[],pit:null,bench:null,w:0,l:0,rf:0,ra:0,strk:0})),con:{},dev:{},fa:ROSTER.map(c=>c.id),stats:{},pstats:{},arch:[],rec:{},news:[],last:null,po:null,off:null,titles:{},tend:[0,1,2,3,4,5].map(()=>TRK.blank()),ptend:{}};
+  F.draft={ord:[0,1,2,3,4,5].sort(()=>FRX.rnd()-.5),n:0,picks:[]};return F},
+ /* numbers */
+ eff(F,id){const c=CHX[id],d=F.dev[id]||{},o={};for(const k in c.st)o[k]=clamp(c.st[k]+(d[k]||0),0,1.15);return o},
+ bat:s=>(s.pop+s.touch+s.wheels+s.glove*.5)/3.5,pit:s=>(s.arm*1.3+s.touch+s.glove*.3)/2.6,
+ ovr(F,id){const s=FRX.eff(F,id);return Math.round(50+Math.max(FRX.bat(s),FRX.pit(s)*.97)*46)},
+ role(F,id){const s=FRX.eff(F,id);return FRX.pit(s)*.97>FRX.bat(s)?'P':'H'},
+ ask(F,id){return Math.max(6,Math.round(Math.pow(Math.max(0,FRX.ovr(F,id)-50)/40,1.6)*60+6))},
+ val(F,id){return Math.pow(Math.max(1,FRX.ovr(F,id)-48),1.5)},
+ pay(F,t){return t.roster.reduce((a,id)=>a+(F.con[id]?F.con[id].sal:0),0)},
+ teamOf(F,id){return F.teams.find(t=>t.roster.indexOf(id)>=0)||null},
+ news(F,s){F.news.unshift('S'+F.season+(F.phase==='season'?' G'+Math.min(FR_GAMES,F.day+1):'')+': '+s);if(F.news.length>40)F.news.length=40},
+ /* the draft: a snake, five rounds, everybody signs for two seasons, the first one you take is your GM */
+ pickAt(F,n){const r=Math.floor(n/6),k=n%6;return F.draft.ord[r%2?5-k:k]},
+ draftPick(F,id){const D=F.draft,ti=FRX.pickAt(F,D.n),t=F.teams[ti];if(F.fa.indexOf(id)<0)return false;t.roster.push(id);if(!t.gm){t.gm=id;if(ti===F.me)FRX.stint(F)}F.fa.splice(F.fa.indexOf(id),1);F.con[id]={sal:FRX.ask(F,id),yrs:2};D.picks.push([ti,id]);D.n++;if(D.n>=30)FRX.startSeason(F);return true},
+ cpuChoice(F,ti){const t=F.teams[ti],has=t.roster.some(id=>FRX.pit(FRX.eff(F,id))>.5),left=5-t.roster.length,sc=id=>{const s=FRX.eff(F,id),b=FRX.bat(s),p=FRX.pit(s);return(!has&&left<=2?p*1.6:Math.max(b,p*.9))+FRX.rnd()*.06};
+  return F.fa.slice().sort((a,b)=>sc(b)-sc(a))[0]},
+ /* the one in charge: a new line in your book every time you have a new GM */
+ stint(F){const t=F.teams[F.me];F.coach.stints.push({gm:t.gm,t:t.i,from:F.season,to:null,w:0,l:0,pw:0,pl:0,titles:0,fired:false})},
+ cur(F){const s=F.coach.stints;return s[s.length-1]},
+ /* fifteen games: three times round the other five */
+ schedule(){const T=[0,1,2,3,4,5].sort(()=>FRX.rnd()-.5),rounds=[];for(let r=0;r<5;r++){const g=[];for(let k=0;k<3;k++)g.push([T[k],T[5-k]]);rounds.push(g);T.splice(1,0,T.pop())}
+  const S=[];for(let c=0;c<3;c++)rounds.forEach((g,r)=>S.push(g.map((m,k)=>(r+k+c)%2?[m[0],m[1]]:[m[1],m[0]])));return S},
+ startSeason(F){F.teams.forEach(t=>{t.w=t.l=t.rf=t.ra=t.strk=0;if(t.i!==F.me){t.pit=null;t.bench=null}});F.day=0;F.sched=FRX.schedule();F.phase='season';F.stats={};F.pstats={};F.tend=[0,1,2,3,4,5].map(()=>TRK.blank());F.ptend={};F.po=null;F.last=null;F.off=null;delete F.draft},
+ /* who plays: the pitcher they name (or their best arm), then the four best bats of the rest */
+ lineup(F,t){const ids=t.roster.slice();let p=t.pit&&ids.indexOf(t.pit)>=0?t.pit:ids.slice().sort((a,b)=>FRX.pit(FRX.eff(F,b))-FRX.pit(FRX.eff(F,a)))[0],h=ids.filter(id=>id!==p);
+  if(h.length>4&&t.bench&&h.indexOf(t.bench)>=0)h=h.filter(id=>id!==t.bench);h.sort((a,b)=>FRX.bat(FRX.eff(F,b))-FRX.bat(FRX.eff(F,a)));return[p].concat(h.slice(0,4))},
+ days(F,ids){const d={};ids.forEach(id=>{const r=FRX.rnd();if(r<.17)d[id]=1;else if(r<.34)d[id]=-1});return d},
+ /* every side plays the way its GM is built: a big hitter's side goes for the wall, a soft-handed one lays it down, a big arm throws heat. When your own game is simmed, your side plays from your book. */
+ gmStyle(F,t){if(!t.gm)return null;const s=FRX.eff(F,t.gm);return{pm:{heat:.7+s.arm*.8,float:.7+(1-s.arm)*.6,hook:.7+s.touch*.7},bm:{soft:.7+s.touch*.6,aim:.7+s.wheels*.6,power:.7+s.pop*.9},hi:clamp(s.pop-.5,-.6,.6),inz:(s.touch-.5)*.2}},
+ game(F,hi,ai,human,vip){const H=F.teams[hi],A=F.teams[ai],lh=FRX.lineup(F,H),la=FRX.lineup(F,A),sty=t=>t.i===F.me&&human<0&&TRK.style(vip)||FRX.gmStyle(F,t);DEVMOD=F.dev;
+  return new Game({arena:H.home,innings:F.inn,diff:F.diff,fielders:F.field,noTie:true,vip:human>=0?vip:null,days:FRX.days(F,lh.concat(la)),teams:[{name:A.n,short:A.s,col:A.col,roster:la,human:human===ai,style:human===ai?null:sty(A)},{name:H.n,short:H.s,col:H.col,roster:lh,human:human===hi,style:human===hi?null:sty(H)}]})},
+ /* the league keeps a book on every side and on every player's bunts */
+ feed(F,G,e,hi,ai){TRK.feed(G,e,k=>F.tend[k?hi:ai],id=>F.ptend[id]||(F.ptend[id]={}))},
+ sim(F,hi,ai,vip){const G=FRX.game(F,hi,ai,-1,vip);G.breakT=.01;let n=0;while(!G.over&&n++<9e5){G.update(1/60);if(G.ev.length){for(const e of G.ev)FRX.feed(F,G,e,hi,ai);G.ev.length=0}}if(!G.over||G.winner<0)G.winner=1;return G},
+ S(F,id,po){const B=po?F.pstats:F.stats;return B[id]||(B[id]=FRX.blank())},
+ best(F,k,v,id,ti){const r=F.rec[k];if(!r||v>r.v)F.rec[k]={v,id:id||null,t:ti,s:F.season}},
+ /* write a finished game into the books. Game teams are [away, home]. */
+ record(F,G,hi,ai,po){[ai,hi].forEach((ti,k)=>{const T=G.t[k],O=G.t[1-k],tm=F.teams[ti],won=G.winner===k;
+   if(ti===F.me){const C=F.coach,st=FRX.cur(F);if(po){C.pw+=won?1:0;C.pl+=won?0:1;st.pw+=won?1:0;st.pl+=won?0:1}else{C.w+=won?1:0;C.l+=won?0:1;st.w+=won?1:0;st.l+=won?0:1}}
+   if(!po){tm.w+=won?1:0;tm.l+=won?0:1;tm.rf+=T.runs;tm.ra+=O.runs;tm.strk=won?(tm.strk>0?tm.strk+1:1):(tm.strk<0?tm.strk-1:-1)}FRX.best(F,'gRuns',T.runs,null,ti);
+   T.roster.forEach((c,i)=>{const s=FRX.S(F,c.id,po);s.g++;if(i){const b=T.box[c.id];s.ab+=b.ab;s.h+=b.h;s.hr+=b.hr;s.r+=b.r;s.k+=b.k;s.bb+=b.bb;FRX.best(F,'gH',b.h,c.id,ti);FRX.best(F,'gHR',b.hr,c.id,ti);FRX.best(F,'gR',b.r,c.id,ti)}
+    else{const q=T.pit;s.pg++;s.pw+=won?1:0;s.pl+=won?0:1;s.pk+=q.k;s.pp+=q.p;s.ph+=q.h;s.pr+=q.r;s.pbb+=q.bb;FRX.best(F,'gK',q.k,c.id,ti)}})});
+  return{h:hi,a:ai,hs:G.t[1].runs,as:G.t[0].runs}},
+ myGame(F){const g=F.sched[F.day];return g?g.find(m=>m[0]===F.me||m[1]===F.me):null},
+ /* one day: your game (played, if you played it) and the other two */
+ playDay(F,myG,vip){const res=[];F.sched[F.day].forEach(m=>{const mine=m[0]===F.me||m[1]===F.me,G=mine&&myG?myG:FRX.sim(F,m[0],m[1],vip);if(!G.over||G.winner<0)G.winner=1;res.push(FRX.record(F,G,m[0],m[1],false))});
+  F.last={day:F.day,res};F.day++;FRX.cpuMoves(F);if(F.day>=FR_GAMES)FRX.seed(F)},
+ standings(F){return F.teams.slice().sort((a,b)=>b.w-a.w||(b.rf-b.ra)-(a.rf-a.ra)||b.rf-a.rf)},
+ /* the playoffs, by Will's rule */
+ seed(F){const st=FRX.standings(F),a=st[1],b=st[2],gap=a.w-b.w,rd=t=>(t.rf-t.ra)/Math.max(1,t.w+t.l),close=Math.abs(rd(a)-rd(b))<=2,playIn=gap<=3||close;
+  F.po={seeds:[st[0].i,a.i,b.i],gap,rd2:rd(a),rd3:rd(b),close,playIn,g1:playIn?{h:a.i,a:b.i}:null,g2:{h:st[0].i,a:playIn?null:a.i},champ:null};F.phase='playoffs';
+  FRX.news(F,playIn?F.teams[a.i].n+' and '+F.teams[b.i].n+' play for the last place in the championship.':F.teams[a.i].n+' go straight through: '+F.teams[b.i].n+' finished '+gap+' back and were not close on runs.')},
+ poNext(F){const P=F.po;if(!P||P.champ!==null)return null;return P.g1&&!P.g1.done?P.g1:P.g2},
+ poPlay(F,G,vip){const P=F.po,g=FRX.poNext(F),sim=!G;if(!g)return;if(sim)G=FRX.sim(F,g.h,g.a,vip);if(!G.over||G.winner<0)G.winner=1;const r=FRX.record(F,G,g.h,g.a,true);g.done=true;g.hs=r.hs;g.as=r.as;g.w=G.winner===1?g.h:g.a;
+  if(g===P.g1){P.g2.a=g.w;FRX.news(F,F.teams[g.w].n+' win the play-in '+Math.max(g.hs,g.as)+'-'+Math.min(g.hs,g.as)+'.')}else{P.champ=g.w;F.titles[g.w]=(F.titles[g.w]||0)+1;if(g.w===F.me){F.coach.titles++;FRX.cur(F).titles++}FRX.news(F,F.teams[g.w].n+' ARE CHAMPIONS OF SEASON '+F.season+'.');FRX.endSeason(F)}},
+ /* --- moves --- */
+ sign(F,ti,id,yrs){const t=F.teams[ti];if(F.fa.indexOf(id)<0)return'NOT A FREE AGENT';if(t.roster.length>=FR_MAX)return'ROSTER IS FULL (SIX)';const sal=FRX.ask(F,id);if(FRX.pay(F,t)+sal>FR_CAP)return'OVER THE CAP';
+  t.roster.push(id);F.fa.splice(F.fa.indexOf(id),1);F.con[id]={sal,yrs:Math.min(2,Math.max(1,yrs||1))};return''},
+ cut(F,ti,id){const t=F.teams[ti];if(t.gm===id)return'THE GM STAYS';const k=t.roster.indexOf(id);if(k<0)return'NOT ON THE ROSTER';t.roster.splice(k,1);delete F.con[id];F.fa.push(id);if(t.pit===id)t.pit=null;if(t.bench===id)t.bench=null;return''},
+ /* would the other side do it? They want a little more coming back than going out, a legal roster, room under the cap, and somebody who can pitch. */
+ trade(F,ti,give,get,dry){const A=F.teams[F.me],B=F.teams[ti];if(!give.length||!get.length)return{ok:false,msg:'PICK SOMEBODY FROM EACH SIDE'};if(give.indexOf(A.gm)>=0||get.indexOf(B.gm)>=0)return{ok:false,msg:'A GM IS NOT FOR SALE'};
+  const na=A.roster.length-give.length+get.length,nb=B.roster.length-get.length+give.length;if(na<5||na>FR_MAX||nb<5||nb>FR_MAX)return{ok:false,msg:'THAT LEAVES A SIDE WITH THE WRONG NUMBER'};
+  const sal=a=>a.reduce((x,id)=>x+F.con[id].sal,0),pa=FRX.pay(F,A)-sal(give)+sal(get),pb=FRX.pay(F,B)-sal(get)+sal(give);if(pa>FR_CAP)return{ok:false,msg:'THAT PUTS YOU OVER THE CAP'};if(pb>FR_CAP)return{ok:false,msg:'THAT PUTS THEM OVER THE CAP'};
+  const v=a=>a.reduce((x,id)=>x+FRX.val(F,id),0),vin=v(give),vout=v(get),rest=B.roster.filter(id=>get.indexOf(id)<0).concat(give);if(!rest.some(id=>FRX.pit(FRX.eff(F,id))>.42))return{ok:false,msg:B.n+' SAY NO: THAT LEAVES THEM NOBODY TO PITCH'};
+  if(vin<vout*1.06)return{ok:false,msg:B.n+' SAY NO: NOT ENOUGH COMING BACK'};if(dry)return{ok:true,msg:B.n+' WOULD DO IT'};
+  FRX.swap(F,A,B,give,get);FRX.news(F,A.n+' trade '+give.map(i=>CHX[i].n).join(' and ')+' to '+B.n+' for '+get.map(i=>CHX[i].n).join(' and ')+'.');return{ok:true,msg:'DONE. '+B.n+' SHAKE ON IT.'}},
+ swap(F,A,B,give,get){give.forEach(id=>{A.roster.splice(A.roster.indexOf(id),1);B.roster.push(id)});get.forEach(id=>{B.roster.splice(B.roster.indexOf(id),1);A.roster.push(id)});[A,B].forEach(t=>{if(t.roster.indexOf(t.pit)<0)t.pit=null;if(t.roster.indexOf(t.bench)<0)t.bench=null})},
+ /* the other five tinker now and then: a better free agent for their worst, or a like-for-like swap with each other */
+ cpuMoves(F){F.teams.forEach(t=>{if(t.i===F.me||FRX.rnd()>.12||!F.fa.length)return;const fa=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0],worst=t.roster.filter(id=>id!==t.gm).sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];
+   if(worst&&FRX.ovr(F,fa)>=FRX.ovr(F,worst)+4&&FRX.pay(F,t)-F.con[worst].sal+FRX.ask(F,fa)<=FR_CAP){FRX.cut(F,t.i,worst);FRX.sign(F,t.i,fa,1+(FRX.rnd()<.5?1:0));FRX.news(F,t.n+' cut '+CHX[worst].n+' and sign '+CHX[fa].n+'.')}});
+  if(FRX.rnd()<.07){const cp=F.teams.filter(t=>t.i!==F.me).sort(()=>FRX.rnd()-.5),A=cp[0],B=cp[1],a=A.roster.filter(id=>id!==A.gm).sort(()=>FRX.rnd()-.5)[0],b=B.roster.filter(id=>id!==B.gm).sort(()=>FRX.rnd()-.5)[0];
+   if(a&&b&&Math.abs(FRX.val(F,a)-FRX.val(F,b))<FRX.val(F,a)*.15&&FRX.pay(F,A)-F.con[a].sal+F.con[b].sal<=FR_CAP&&FRX.pay(F,B)-F.con[b].sal+F.con[a].sal<=FR_CAP){FRX.swap(F,A,B,[a],[b]);FRX.news(F,A.n+' and '+B.n+' swap '+CHX[a].n+' for '+CHX[b].n+'.')}}},
+ /* --- the end of a season: awards, who came on and who fell off, the books closed, contracts a year shorter --- */
+ score(s){return s.h+s.hr*2.5+s.r*1.2+s.bb*.5+s.pw*3+s.pk*.35-s.pr*.3},
+ awards(F,dev){const ids=Object.keys(F.stats),S=F.stats,top=(f,ok)=>{let b=null,bv=-1e9;ids.forEach(id=>{if(ok&&!ok(S[id]))return;const v=f(S[id],id);if(v>bv){bv=v;b=id}});return b?{id:b,v:bv}:null},q=s=>s.ab>=20,qp=s=>s.pg>=5,A={};
+  A.mvp=top(FRX.score);A.avg=top(s=>s.h/s.ab,q);A.hr=top(s=>s.hr+s.h*.001,q);A.r=top(s=>s.r+s.h*.001);A.pw=top(s=>s.pw+s.pk*.001,qp);A.pk=top(s=>s.pk,s=>s.pg>0);A.pra=top(s=>-s.pr/s.pg,qp);
+  const d=dev.slice().sort((a,b)=>b.d-a.d)[0];A.imp=d&&d.d>0?{id:d.id,v:d.d}:null;const st=FRX.standings(F)[0];A.gm={id:st.gm,v:st.w,t:st.i};
+  let pb=null,pv=-1e9;Object.keys(F.pstats).forEach(id=>{const v=FRX.score(F.pstats[id]);if(v>pv){pv=v;pb=id}});A.po=pb?{id:pb,v:pv}:null;
+  Object.keys(A).forEach(k=>{if(A[k]&&A[k].t===undefined){const t=FRX.teamOf(F,A[k].id);A[k].t=t?t.i:-1}});return A},
+ develop(F){const S=F.stats,ids=Object.keys(S);let ab=0,h=0,hr=0,r=0,g=0,pg=0,pk=0,pr=0;ids.forEach(id=>{const s=S[id];ab+=s.ab;h+=s.h;hr+=s.hr;r+=s.r;g+=s.ab?s.g:0;pg+=s.pg;pk+=s.pk;pr+=s.pr});
+  const la=h/Math.max(1,ab),lh=hr/Math.max(1,ab),lr=r/Math.max(1,g),lk=pk/Math.max(1,pg),lp=pr/Math.max(1,pg),out=[],n=()=>(FRX.rnd()-.5)*.03,cl=v=>clamp(v,-.07,.07);
+  ROSTER.forEach(c=>{const s=S[c.id],d={pop:n(),touch:n(),wheels:n(),arm:n(),glove:n()};
+   if(s&&s.ab>=15){d.touch+=(s.h/s.ab-la)*.5;d.pop+=(s.hr/s.ab-lh)*1.2;d.wheels+=(s.r/Math.max(1,s.g)-lr)*.06}else if(!s||!s.pg){d.touch-=.012;d.pop-=.012}
+   if(s&&s.pg>=4){d.arm+=(s.pk/s.pg-lk)*.012;d.touch+=(lp-s.pr/s.pg)*.012}
+   const cur=F.dev[c.id]||(F.dev[c.id]={pop:0,touch:0,wheels:0,arm:0,glove:0}),o0=FRX.ovr(F,c.id);for(const k in d)cur[k]=clamp(cur[k]+cl(d[k]),-.3,.3);out.push({id:c.id,d:FRX.ovr(F,c.id)-o0})});return out},
+ endSeason(F){const dev=FRX.develop(F),aw=FRX.awards(F,dev),st=FRX.standings(F).map(t=>({i:t.i,w:t.w,l:t.l,rf:t.rf,ra:t.ra}));
+  F.arch.push({season:F.season,champ:F.po.champ,st,aw,stats:F.stats,pstats:F.pstats,po:F.po});
+  /* season bests go in the book */
+  Object.keys(F.stats).forEach(id=>{const s=F.stats[id],t=FRX.teamOf(F,id),ti=t?t.i:-1;FRX.best(F,'sH',s.h,id,ti);FRX.best(F,'sHR',s.hr,id,ti);FRX.best(F,'sR',s.r,id,ti);FRX.best(F,'sK',s.pk,id,ti);FRX.best(F,'sW',s.pw,id,ti);if(s.ab>=20)FRX.best(F,'sAVG',Math.round(s.h/s.ab*1000),id,ti)});
+  /* where everybody finished, and who pays for it. Last two seasons running, or three seasons in the bottom half at under four wins in ten, and the GM goes. */
+  F.coach.seasons++;const fired=[];FRX.standings(F).forEach((t,k)=>{t.fin.push(k+1)});
+  F.teams.forEach(t=>{const why=FRX.fireWhy(F,t);if(!why)return;const old=t.gm;fired.push({t:t.i,gm:old,why});FRX.news(F,t.n+' fire '+CHX[old].n+' as GM: '+why+'.');
+   if(t.i===F.me){const st=FRX.cur(F);st.fired=true;st.to=F.season;F.coach.fired++;t.gm=null;FRX.cut(F,t.i,old)}else FRX.replaceGM(F,t)});
+  /* every deal is a year shorter. The other five sort their own out now; yours wait for you. */
+  const exp=[];Object.keys(F.con).forEach(id=>{F.con[id].yrs--});
+  F.teams.forEach(t=>{t.roster.slice().forEach(id=>{const c=F.con[id];if(c.yrs>0)return;if(id===t.gm){F.con[id]={sal:Math.max(6,Math.round(FRX.ask(F,id)*.8)),yrs:2};return}if(t.i===F.me){exp.push(id);return}
+    const bestFa=F.fa.length?Math.max.apply(null,F.fa.map(x=>FRX.ovr(F,x))):0,ask=FRX.ask(F,id);if(FRX.ovr(F,id)>=bestFa-2&&FRX.pay(F,t)-c.sal+ask<=FR_CAP)F.con[id]={sal:ask,yrs:1+(FRX.rnd()<.6?1:0)};else{FRX.cut(F,t.i,id);FRX.news(F,t.n+' let '+CHX[id].n+' walk.')}})});
+  F.teams.forEach(t=>{if(t.i!==F.me)FRX.fill(F,t)});
+  F.phase='off';F.off={aw,dev:dev.filter(x=>x.d!==0).sort((a,b)=>b.d-a.d),exp,step:0,fired,me:fired.find(f=>f.t===F.me)||null}},
+ fireWhy(F,t){const n=F.season-t.gmSince+1,f=t.fin.slice(-Math.min(n,3));if(n>=2&&f.length>=2&&f[f.length-1]===6&&f[f.length-2]===6)return'last two seasons running';
+  if(n>=3&&f.length>=3&&f.every(r=>r>=4)){let w=0,g=0;F.arch.slice(-3).forEach(a=>{const r=a.st.find(x=>x.i===t.i);w+=r.w;g+=r.w+r.l});if(w/g<.4)return'three bad seasons'}return''},
+ /* a new GM for a side that fired theirs: the best one out there who is not the one they just fired. Then the side is put back together around them. */
+ replaceGM(F,t,id){const old=t.gm;if(old){t.gm=null;FRX.cut(F,t.i,old)}const nw=id||F.fa.filter(x=>x!==old).sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0];
+  while(t.roster.length>=FR_MAX){const w=t.roster.slice().sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];FRX.cut(F,t.i,w)}
+  t.roster.push(nw);F.fa.splice(F.fa.indexOf(nw),1);F.con[nw]={sal:Math.max(6,Math.round(FRX.ask(F,nw)*.8)),yrs:2};t.gm=nw;t.gmSince=F.season+1;
+  let guard=0;while(FRX.pay(F,t)>FR_CAP&&t.roster.length>1&&guard++<8){const w=t.roster.filter(x=>x!==nw).sort((a,b)=>F.con[b].sal-F.con[a].sal)[0];FRX.cut(F,t.i,w)}
+  FRX.news(F,CHX[nw].n+' is the new GM of '+t.n+'.');if(t.i===F.me)FRX.stint(F);else FRX.fill(F,t);return nw},
+ fill(F,t){let guard=0;while(t.roster.length<5&&F.fa.length&&guard++<20){const room=FR_CAP-FRX.pay(F,t),c=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a)).find(id=>FRX.ask(F,id)<=room)||F.fa.slice().sort((a,b)=>FRX.ask(F,a)-FRX.ask(F,b))[0];
+   t.roster.push(c);F.fa.splice(F.fa.indexOf(c),1);F.con[c]={sal:Math.min(FRX.ask(F,c),Math.max(6,room)),yrs:1+(FRX.rnd()<.5?1:0)};FRX.news(F,t.n+' sign '+CHX[c].n+'.')}},
+ resign(F,id,yrs){const t=F.teams[F.me],ask=FRX.ask(F,id);if(FRX.pay(F,t)-F.con[id].sal+ask>FR_CAP)return'OVER THE CAP';F.con[id]={sal:ask,yrs:Math.min(2,Math.max(1,yrs))};F.off.exp.splice(F.off.exp.indexOf(id),1);return''},
+ letGo(F,id){FRX.cut(F,F.me,id);F.off.exp.splice(F.off.exp.indexOf(id),1);FRX.news(F,F.teams[F.me].n+' let '+CHX[id].n+' walk.')},
+ canAdvance(F){const t=F.teams[F.me];return !t.gm?'HIRE A NEW GM FIRST':F.off.exp.length?'DEAL WITH EVERY EXPIRING CONTRACT FIRST':t.roster.length<5?'YOU NEED FIVE ON THE ROSTER':FRX.pay(F,t)>FR_CAP?'YOU ARE OVER THE CAP':''},
+ nextSeason(F){F.teams.forEach(t=>{if(t.i!==F.me)FRX.fill(F,t)});F.season++;FRX.startSeason(F)},
+ career(F,id){const o=FRX.blank(),add=s=>{if(s)for(const k in o)o[k]+=s[k]||0};F.arch.forEach(a=>add(a.stats[id]));if(F.phase!=='off')add(F.stats[id]);return o}
+};
+if(typeof module!=='undefined')module.exports=Object.assign(module.exports||{},{FRX,FR_TEAMS,FR_AWARDS,FR_CAP});
 /* =====================================================================
    LBA models: every body is built here, new for this game.
    What a character wears (colours, hair, hat, gear) is read from their own
@@ -2404,10 +2602,10 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const end=Math.max(260+L.length*step+120,d.bar?1350:0,d.f?200+d.f.length*430:0);if(d.s)at(end,()=>{const q=el.querySelector('.stamp');if(q)q.classList.add('on');SND.play('perfect')});
   this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
- title(){this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
+ title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
   const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
-   '<button class="big wide" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
+   '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
    '<div class="tagl" id="bul">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
  rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
@@ -2480,13 +2678,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    '<div class="rules">'+A.rules.map(r=>'<p>'+r+'</p>').join('')+'<p>'+FIELDTXT[o.field]+'</p></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="setup">BACK</button><span class="grow">'+o.innings+' INNINGS<small>'+['ROOKIE','VETERAN','LEGEND'][o.diff]+' ON THE OTHER SIDE</small></span><button class="big sm" data-act="play">PLAY BALL</button></div>',true)},
  play(){const o=this.opt,T=this.teams(),you={name:T[0].name,short:T[0].short,col:T[0].col,roster:T[0].ids,human:o.you!=='watch'},cpu={name:T[1].name,short:T[1].short,col:T[1].col,roster:T[1].ids};
-  if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;
+  if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,vip:VIP.book,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;this.frLive=null;DEVMOD={};this.startGame(G)},
+ startGame(G){G.bk=[TRK.blank(),TRK.blank()];G.pbk={};
   this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
   G.t.forEach((t,i)=>{const e=$('#tm'+i);e.querySelector('b').textContent=t.short;e.querySelector('i').style.background=t.col});
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
- final(){const G=this.G,w=G.winner,me=this.youIx,watch=this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
-  if(!watch){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach((c,i)=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0});k.g++;if(i){const b=T.box[c.id];k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r}else{k.pg++;k.pk+=T.pit.k}});this.save()}
+ final(){const G=this.G,w=G.winner,me=this.youIx,watch=!this.frLive&&this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
+  const fr=this.frLive;if(G.bk){G.t.forEach((t,k)=>{if(t.human)TRK.add(VIP.book,G.bk[k])});VIP.save()}if(fr)this.frFinal(G);
+  if(!watch&&!fr){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach((c,i)=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0});k.g++;if(i){const b=T.box[c.id];k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r}else{k.pg++;k.pk+=T.pit.k}});this.save()}
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),hd=Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('');
   const row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td><td>'+t.hits+'</td></tr>';
   const best=t=>t.roster.slice(1).map(c=>({c,b:t.box[c.id]})).sort((a,b)=>(b.b.h+b.b.hr*2+b.b.r)-(a.b.h+a.b.hr*2+a.b.r))[0];
@@ -2497,7 +2697,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.show(BB+'<h2>'+head+'</h2><table class="line"><tr><th></th>'+hd+'<th>R</th><th>H</th></tr>'+row(G.t[0])+row(G.t[1])+'</table>'+
    '<div id="dcard" style="max-width:560px">'+this.img(star.c)+'<div class="inf"><div class="nm">'+esc(star.c.n)+'</div><div class="tg">PLAYER OF THE GAME: '+star.b.h+' FOR '+star.b.ab+(star.b.hr?', '+star.b.hr+' HOME RUN'+(star.b.hr>1?'S':''):'')+', '+star.b.r+' RUN'+(star.b.r===1?'':'S')+'</div><div class="q">“'+esc(pick(star.c.q))+'”</div></div></div>'+
    '<div class="row">'+boxT(G.t[0])+boxT(G.t[1])+'</div>'+
-   '<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big sm" data-act="play">PLAY IT AGAIN</button></div>',true)},
+   (fr?'<div class="dbar"><span class="grow">IT IS IN THE BOOKS</span><button class="big sm" data-act="fr:hub">THE FRONT OFFICE</button></div>':'<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big sm" data-act="play">PLAY IT AGAIN</button></div>'),true)},
  /* the break between halves: who starred, what they have to say about it, what is next */
  brk(e){const G=this.G,s=e.sum,ord=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]),bt=G.t[s.bat],other=1-s.bat;let a,at,b,b2,sad;
   if(s.hero&&(s.r>0||s.h>1)){a=s.hero;at=s.bat;b=s.pitcher;b2=other;sad=s.r>0}else{a=s.pitcher;at=other;b=s.last;b2=s.bat;sad=true}
@@ -2521,7 +2721,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* ---------- buttons ---------- */
  bind(){
   document.addEventListener('pointerdown',e=>{SND.init();if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();if(!this.inGame&&this.opt.sound)SND.music(true)},{passive:true});
-  $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SND.play('click');const a=b.dataset.act,s=b.dataset.set;
+  $('#menu').addEventListener('click',e=>{const b=e.target.closest('button,[data-act]');if(!b||b.disabled)return;SND.play('click');const a=b.dataset.act,s=b.dataset.set;
+   if(a&&a.slice(0,3)==='fr:'){this.frAct(a.slice(3),b);return}
    if(b.dataset.cyc){const[k,v]=b.dataset.cyc.split(':');this.opt[k]=(this.opt[k]+ +v+TNAMES.length)%TNAMES.length;this.save();this.setup(true);return}
    if(s){const[k,v]=s.split(':');this.opt[k]=k==='sound'?v==='1':k==='innings'||k==='diff'||k==='tcol'?+v:v;this.save();if(k==='sound'){SND.on=this.opt.sound;SND.music(SND.on);this.title()}else{if(k==='arena')this.V.setArena(v);this.setup(true)}return}
    if(b.dataset.ch){this.D.sel=b.dataset.ch;this.D.keep=true;this.draft();return}
@@ -2533,7 +2734,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    else if(a==='pick'){const D=this.D;if(D.sel&&D.order[D.n]===0){D.mine.push(D.sel);D.n++;D.msg='';D.note='';SND.play('draft');this.draft()}}
    else if(a==='vs')this.vs();else if(a==='play')this.play();
    else if(a==='resume'){this.paused=false;$('#menu').classList.add('hide')}
-   else if(a==='quit'){this.paused=false;this.G=null;this.title();SND.music(this.opt.sound)}});
+   else if(a==='quit'){this.paused=false;this.frLive=null;this.G=null;this.title();SND.music(this.opt.sound)}});
   $('#pause').addEventListener('click',()=>this.pause());
   $('#brk').addEventListener('click',()=>{if(this.G)this.G.skipBreak()});
   const dn=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();fn(e)});
@@ -2571,7 +2772,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  tim(t,col){const e=$('#tim');e.textContent=t;e.style.color=col;e.className='go';clearTimeout(this.timT);this.timT=setTimeout(()=>e.className='',700)},
  say(c,text,first){if(!text)return;const it={c,text};if(first)this.sayQ.unshift(it);else if(this.sayQ.length<3)this.sayQ.push(it)},
  line(c,arr,T){if(!arr||!arr.length)return'';return pick(arr).replace(/\{T\}/g,T?T.n:'YOU')},
- on(e){const G=this.G,B=G.batter,P=G.pitcher(),A=G.arena,me=G.t[this.youIx],youOff=G.off===me,watch=this.opt.you==='watch';
+ on(e){if(this.G.bk)TRK.feed(this.G,e,k=>this.G.bk[k],id=>this.G.pbk[id]||(this.G.pbk[id]={}));const G=this.G,B=G.batter,P=G.pitcher(),A=G.arena,me=G.t[this.youIx],youOff=G.off===me,watch=!this.frLive&&this.opt.you==='watch';
   switch(e.e){
    case 'newpa':{const w=$('#who');w.querySelector('img').src=this.pic[B.id];w.querySelector('b').textContent=B.n;w.querySelector('span').textContent=B.tag;this.whoTag();SND.jingle(B);{const x=G.off.box[B.id],d=G.days[B.id],num=NUM[B.id]!==undefined?NUM[B.id]:B.ix+10,wu=$('#wu');wu.innerHTML='<b>'+num+'</b><div><i>NOW BUNTING'+(G.fire[B.id]?' · ON FIRE':d>0?' · HOT TODAY':d<0?' · COLD TODAY':'')+'</i><strong>'+esc(B.n)+'</strong><span>'+esc(B.tag)+'</span><em>'+(x.ab||x.bb?x.h+' FOR '+x.ab+(x.hr?' · '+x.hr+' HR':'')+(x.bb?' · '+x.bb+' BB':''):'FIRST TIME UP')+' · '+esc(QUIRK[B.id]?QUIRK[B.id][1]:B.wpn)+'</em></div>';wu.style.borderColor=G.off.col;wu.classList.add('go');clearTimeout(this.wuT);this.wuT=setTimeout(()=>wu.classList.remove('go'),2300)}
     const key=B.id+'|'+P.id;if(B.opp===P.id&&!this.seen[key]){this.seen[key]=1;this.call('OPPOSITES!','wht',B.n+' vs '+P.n);const pl=B.side==='PL'?B:P,m=MIRROR[pl.id];if(m){this.say(pl,m[0]);this.say(CHX[pl.opp],m[1])}SND.play('charge');this.bt('opp',B)}
@@ -2657,6 +2858,170 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
 };
 window.LBA=UI;
 if(typeof document!=='undefined')UI.boot();
+/* =====================================================================
+   The screens for FRANCHISE and for THE BOOK (your V.I.P.). The league itself is FRX in franchise.js; the book-keeping is TRK in core.js.
+   ===================================================================== */
+const VIP={key:'lba.vip1',book:null,load(){try{const s=localStorage.getItem(this.key);this.book=s?JSON.parse(s):null}catch(e){this.book=null}if(!this.book||!this.book.vs)this.book=TRK.blank()},save(){try{localStorage.setItem(this.key,JSON.stringify(this.book))}catch(e){}}};
+VIP.load();
+TRK.add=function(a,b){for(const k in b){const v=b[k];if(typeof v==='number')a[k]=(a[k]||0)+v;else if(v&&typeof v==='object'){if(!a[k])a[k]=Array.isArray(v)?[]:{};TRK.add(a[k],v)}}return a};
+const PCT=(a,b)=>b?Math.round(a/b*100):0,SHK=n=>'₪'+n,AVG=(h,ab)=>ab?(h/ab).toFixed(3).replace(/^0/,''):'.000',PN={heat:'HEATER',float:'FLOATER',hook:'HOOK',sig:'SIGNATURE'},BN={soft:'SOFT',aim:'AIMED',power:'POWER'},
+ CELLN=['UP AND IN','UP','UP AND AWAY','IN','DOWN THE MIDDLE','AWAY','DOWN AND IN','DOWN','DOWN AND AWAY'];
+/* what a book says in words */
+function habits(b){const o=[],pt=b.pt,tp=pt.heat+pt.float+pt.hook+pt.sig,top=m=>Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
+ if(b.p>=20){const k=top(pt);if(pt[k]/tp>.45)o.push('LEANS ON THE '+PN[k]+': '+PCT(pt[k],tp)+'% OF PITCHES.');const s1=b.ps[1],t1=s1.heat+s1.float+s1.hook+s1.sig,k1=top(s1);if(t1>=8&&s1[k1]/t1>.45)o.push('WITH A STRIKE ON THE HITTER IT IS THE '+PN[k1]+' ('+PCT(s1[k1],t1)+'%).');
+  let c=0;for(let i=1;i<9;i++)if(b.pz[i]>b.pz[c])c=i;if(b.pz[c]/b.p>.17)o.push('LIVES '+CELLN[c]+': '+PCT(b.pz[c],b.p)+'%.');if(b.pz[9]/b.p>.4)o.push('NIBBLES: '+PCT(b.pz[9],b.p)+'% OFF THE PLATE.');else if(b.pz[9]/b.p<.2)o.push('POUNDS THE ZONE: ONLY '+PCT(b.pz[9],b.p)+'% OFF THE PLATE.');
+  const sq=Object.keys(b.seq).sort((x,y)=>b.seq[y]-b.seq[x])[0];if(sq&&b.seq[sq]>=6){const q=sq.split('>');o.push(PN[q[0]]+' THEN '+PN[q[1]]+' IS THE FAVOURITE ONE-TWO ('+b.seq[sq]+' TIMES).')}}
+ const n=b.bt.soft+b.bt.aim+b.bt.power;if(n>=15){const k=top(b.bt);if(b.bt[k]/n>.45)o.push('GOES '+BN[k]+' '+PCT(b.bt[k],n)+'% OF THE TIME.');const s1=b.bs[1],t1=s1.soft+s1.aim+s1.power,k1=top(s1);if(t1>=6&&s1[k1]/t1>.5)o.push('DOWN A STRIKE, GOES '+BN[k1]+'.');
+  if(b.fp>=8){const f=b.fpb/b.fp;if(f>.6)o.push('BUNTS AT THE FIRST PITCH ('+PCT(b.fpb,b.fp)+'%).');else if(f<.25)o.push('TAKES THE FIRST ONE ('+PCT(b.fp-b.fpb,b.fp)+'%).')}
+  const ch=b.bo/Math.max(1,b.bo+b.to);if(b.bo+b.to>=10){if(ch>.35)o.push('CHASES: BUNTS AT '+Math.round(ch*100)+'% OF THE ONES OFF THE PLATE.');else if(ch<.15)o.push('DOES NOT CHASE.')}
+  if(b.ti+b.bi>=10&&b.ti/(b.ti+b.bi)>.35)o.push('WATCHES STRIKES GO BY ('+PCT(b.ti,b.ti+b.bi)+'% OF THEM).');
+  if(b.late>b.early*1.5&&b.late>=6)o.push('LATE MORE THAN EARLY.');else if(b.early>b.late*1.5&&b.early>=6)o.push('EARLY MORE THAN LATE.');
+  const l=b.aim[0]+b.aim[1],r=b.aim[3]+b.aim[4];if(l>r*1.8&&l>=6)o.push('POINTS IT AT THIRD.');else if(r>l*1.8&&r>=6)o.push('POINTS IT AT FIRST.')}
+ return o}
+function barRows(rows){return'<div class="bar2">'+rows.map(r=>'<span>'+r[0]+'</span><i><u style="width:'+PCT(r[1],r[2])+'%'+(r[4]?';background:'+r[4]:'')+'"></u></i><em>'+PCT(r[1],r[2])+'%'+(r[3]?' <small>'+r[3]+'</small>':'')+'</em>').join('')+'</div>'}
+/* a whole book as a page: on the hill, at the plate, habits */
+function bookHtml(b,you){if(!b||b.p+b.seen<1)return'<div class="rules"><p>NOTHING WRITTEN DOWN YET. PLAY A GAME AND IT STARTS FILLING IN: EVERY PITCH AND EVERY BUNT.</p></div>';
+ const tp=b.pt.heat+b.pt.float+b.pt.hook+b.pt.sig||1,n=b.bt.soft+b.bt.aim+b.bt.power||1,mx=Math.max.apply(null,b.pz.slice(0,9))||1,H=habits(b),sq=Object.keys(b.seq).sort((x,y)=>b.seq[y]-b.seq[x]).slice(0,3),
+  cnt=(m,N)=>{const t=Object.keys(m).reduce((a,k)=>a+m[k],0);return t?Object.keys(m).filter(k=>m[k]).sort((x,y)=>m[y]-m[x]).map(k=>N[k]+' '+PCT(m[k],t)+'%').join(' · '):'NOT YET'};
+ return(H.length?'<div class="pan"><h3 style="margin:0">'+(you?'YOUR HABITS':'HABITS')+'</h3><div class="lore">'+H.map(x=>'<span>'+x+'</span>').join('')+'</div></div>':'')+
+  (b.p?'<div class="pan"><h3 style="margin:0">ON THE HILL <small>'+b.p+' PITCHES</small></h3>'+barRows(['heat','float','hook','sig'].map(k=>[PN[k],b.pt[k],tp]))+
+   '<div class="zrow"><div class="zg">'+b.pz.slice(0,9).map(v=>'<b style="--a:'+(v/mx*.85).toFixed(2)+'">'+PCT(v,b.p)+'</b>').join('')+'</div><div class="mv"><b>WHERE</b> % of pitches to each ninth, the hitter on the left.<br><b>OFF THE PLATE</b> '+PCT(b.pz[9],b.p)+'%<br><b>STRIKES</b> '+PCT(b.pstr,b.p)+'% · <b>BALLS</b> '+PCT(b.pball,b.p)+'% · <b>PUT IN PLAY</b> '+PCT(b.pin,b.p)+'%<br><b>STRUCK OUT</b> '+b.pk+(you?'<br><b>LET GO IN THE GREEN</b> '+PCT(b.grn,b.p)+'%':'')+'</div></div>'+
+   '<div class="mv"><b>NO STRIKES</b> '+cnt(b.ps[0],PN)+'<br><b>ONE STRIKE</b> '+cnt(b.ps[1],PN)+(sq.length?'<br><b>ONE-TWOS</b> '+sq.map(q=>PN[q.split('>')[0]]+' THEN '+PN[q.split('>')[1]]+' ('+b.seq[q]+')').join(' · '):'')+'</div></div>':'')+
+  (b.seen?'<div class="pan"><h3 style="margin:0">AT THE PLATE <small>'+b.seen+' PITCHES SEEN, '+b.pa+' TIMES UP</small></h3>'+barRows(['soft','aim','power'].map(k=>[BN[k],b.bt[k],n,AVG(b.bh[k],b.bip[k])+' WHEN IT IS IN PLAY']))+
+   '<div class="mv"><b>FIRST PITCH</b> bunts at '+PCT(b.fpb,b.fp)+'% · <b>CHASES</b> '+PCT(b.bo,b.bo+b.to)+'% of the ones off the plate · <b>TAKES</b> '+PCT(b.ti,b.ti+b.bi)+'% of the strikes<br><b>NO STRIKES</b> '+cnt(b.bs[0],BN)+' · <b>ONE STRIKE</b> '+cnt(b.bs[1],BN)+'<br><b>MISSES</b> '+['soft','aim','power'].map(k=>BN[k]+' '+PCT(b.bw[k],b.bt[k])+'%').join(' · ')+
+   '<br><b>STRIKES AGAINST, BY PITCH</b> '+['heat','float','hook','sig'].filter(k=>b.vs[k].n).map(k=>PN[k]+' '+PCT(b.vs[k].w,b.vs[k].n)+'%').join(' · ')+'</div>'+
+   barRows([['EARLY',b.early,b.early+b.late+b.perf,'','#6aa8ff'],['DEAD ON',b.perf,b.early+b.late+b.perf,'','#7ae86a'],['LATE',b.late,b.early+b.late+b.perf,'','#ff6a5c']])+
+   '<div class="mv"><b>POINTED AT</b> (third base on the left)</div><div class="aimh">'+b.aim.map(v=>'<i><u style="height:'+PCT(v,Math.max.apply(null,b.aim)||1)+'%"></u></i>').join('')+'</div>'+
+   '<div class="mv"><b>WENT FOR ANOTHER BASE</b> '+b.go+' TIMES · <b>HOME RUNS</b> '+b.hr+' · <b>SUPER BUNTS</b> '+b.sup+'</div></div>':'')}
+Object.assign(UI,{
+ F:null,frTab:'roster',frSel:0,frTr:null,
+ /* ---------- THE BOOK ON YOU ---------- */
+ vip(){const b=VIP.book;this.show(BB+'<h2>THE BOOK ON YOU</h2><div class="tagl">YOUR V.I.P.: EVERY PITCH AND EVERY BUNT YOU MAKE, IN ANY GAME, WRITTEN DOWN</div>'+bookHtml(b,true)+
+  '<div class="rules"><p><b>WHO READS IT.</b> On VETERAN and LEGEND the other side does, once there are 40 pitches in it. Their hitters sit on the pitch you nearly always throw on a count and see the ball better where you live. Their pitcher throws more of whatever gets you out, goes off the plate if you chase, and comes in if you watch strikes.</p><p><b>WHO PLAYS FROM IT.</b> In a franchise, when you sim your own game instead of playing it, your side pitches and bunts the way this book says you do.</p></div>'+
+  '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow"></span><button class="big alt sm" data-act="fr:vipclear">'+(this.frConf==='vip'?'SURE?':'TEAR IT UP')+'</button></div>',true)},
+ /* ---------- FRANCHISE ---------- */
+ frLoad(){try{const s=localStorage.getItem(FR_KEY);return s?JSON.parse(s):null}catch(e){return null}},
+ frSave(){try{localStorage.setItem(FR_KEY,JSON.stringify(this.F))}catch(e){}},
+ fr(){if(!this.F)this.F=this.frLoad();if(!this.F)return this.frNew();this.frGo()},
+ frGo(){const F=this.F;DEVMOD=F.dev;clearTimeout(this.frW);if(F.phase==='draft')this.frDraft();else if(F.phase==='off')this.frOff();else this.frHub()},
+ coachLine(C){const g=C.w+C.l;return g?C.w+' WON, '+C.l+' LOST IN '+C.seasons+' SEASON'+(C.seasons===1?'':'S')+' · '+C.titles+' TITLE'+(C.titles===1?'':'S')+(C.fired?' · LET GO '+C.fired+' TIME'+(C.fired===1?'':'S'):''):'NOTHING IN THE BOOK YET'},
+ frNew(){const o=this.opt,sel=this.frSel,C=this.frCoach,seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-act="fr:set:'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
+  this.show(BB+'<h2>FRANCHISE</h2><div class="rules"><p><b>SIX SIDES. FIFTEEN GAMES.</b> Three against each of the other five. Top three make the playoffs: first goes straight to the championship, second and third play one game for the other place.</p><p><b>THE DRAFT.</b> Five rounds, all 42 in the pool. <b>Your first pick is your GM</b> and stays with you. Everyone signs for two seasons, and two seasons is the longest deal there is. Nobody new ever arrives: no rookies.</p><p><b>THE REST.</b> Shekels and a cap, free agents, trades, cuts. Players come on or fall off with how they play. Finish last two seasons running and the GM is fired.</p></div>'+
+   (C?'<div class="qk"><b>YOUR BOOK SO FAR</b> '+this.coachLine(C)+'</div>':'')+
+   '<h3><b>1</b>YOUR SIDE</h3><div class="teams">'+FR_TEAMS.map((t,i)=>'<button class="tc'+(sel===i?' on':'')+'" style="background:var(--night);border-radius:10px" data-act="fr:side:'+i+'"><div class="hd" style="background:'+t.col+';color:var(--ink);font-family:var(--disp);font-size:clamp(16px,4.4vw,24px);letter-spacing:.03em">'+t.n+'<small>HOME: '+ARX[t.home].name+'</small></div></button>').join('')+'</div>'+
+   '<h3><b>2</b>THE RULES</h3><div class="opts"><div class="opt"><span>IN THE FIELD</span>'+seg('field',[['solo','JUST THE PITCHER'],['full','FULL FIELD']])+'</div><div class="opt"><span>INNINGS</span>'+seg('innings',[[3,'3'],[5,'5'],[7,'7']])+'</div><div class="opt"><span>OTHER SIDES</span>'+seg('diff',[[0,'ROOKIE'],[1,'VETERAN'],[2,'LEGEND']])+'</div></div>'+
+   '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+FR_TEAMS[sel].n+'</span><button class="big sm" data-act="fr:start">TO THE DRAFT</button></div>',true)},
+ pRow(id,o){o=o||{};const F=this.F,c=CHX[id],k=F.con[id],ov=FRX.ovr(F,id),d=F.dev[id],dv=d?Math.round((d.pop+d.touch+d.wheels+d.arm+d.glove)*9.2):0;
+  return'<div class="fr'+(o.sel?' sel':'')+'"'+(o.act?' data-act="'+o.act+'"':'')+'>'+this.img(c)+'<div class="nm"><b>'+(o.tags||[]).map(t=>'<i class="tgx">'+t+'</i>').join('')+esc(c.n)+'</b><span>'+(FRX.role(F,id)==='P'?'ARM':'BAT')+(dv?' <em class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+' · '+(k?SHK(k.sal)+' · '+k.yrs+' SEASON'+(k.yrs===1?'':'S')+' LEFT':'ASKS '+SHK(FRX.ask(F,id)))+'</span><span>'+(o.line!==undefined?o.line:this.sLine(F.stats[id]))+'</span></div><div class="ov">'+ov+'</div>'+(o.btn||'')+'</div>'},
+ sLine(s){if(!s||!s.g)return'HAS NOT PLAYED';const x=[];if(s.ab)x.push(s.h+' FOR '+s.ab+' ('+AVG(s.h,s.ab)+')'+(s.hr?' · '+s.hr+' HR':'')+' · '+s.r+' R');if(s.pg)x.push(s.pw+'-'+s.pl+' ON THE HILL · '+s.pk+' K');return x.join(' · ')},
+ /* the draft */
+ frDraft(){const F=this.F,D=F.draft,ti=FRX.pickAt(F,D.n),t=F.teams[ti],mine=ti===F.me,me=F.teams[F.me],V=this.V,rd=Math.floor(D.n/6)+1;
+  if(!this.frPick||F.fa.indexOf(this.frPick)<0)this.frPick=F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0];const c=CHX[this.frPick],st=FRX.eff(F,c.id);
+  if(!V.stage||V.stage.id!==c.id){V.setStage(c);if(mine)SND.jingle(c)}V.shift=.2;
+  const dots=v=>'<div class="dt">'+Array.from({length:10},(_,i)=>'<b class="'+(i<statN(v)?'on':'')+'"></b>').join('')+'</div>',list=ROSTER.filter(r=>F.fa.indexOf(r.id)>=0).sort((a,b)=>FRX.ovr(F,b.id)-FRX.ovr(F,a.id));
+  this.show(BB+'<h2>'+(mine?(me.roster.length?'YOUR PICK':'PICK YOUR GM'):t.n+' ARE ON THE CLOCK')+'</h2><div class="tagl">ROUND '+rd+' OF 5 · PICK '+(D.n+1)+' OF 30'+(me.roster.length?'':' · YOUR FIRST PICK IS YOUR GM AND STAYS FOR GOOD')+'</div>'+
+   '<div id="stage"><div class="nmc"><div class="sd '+c.side+'">'+(c.side==='PL'?'POCKET LANTERN':'Mistake Bay')+'</div><div class="nm" style="color:'+(c.side==='PL'?'var(--pl)':'var(--mb)')+'">'+esc(c.n)+'</div><div class="tg">'+esc(c.tag)+'</div><div class="q">'+FRX.ovr(F,c.id)+' OVERALL · '+(FRX.role(F,c.id)==='P'?'AN ARM':'A BAT')+' · ASKS '+SHK(FRX.ask(F,c.id))+' A SEASON</div></div>'+
+   '<div class="stc"><div class="st">'+STATS.map(s=>'<span>'+s[1]+'</span>'+dots(st[s[0]])).join('')+'</div></div></div>'+
+   '<div class="pan"><div id="grid">'+list.map(r=>'<button class="pk '+r.side+(c.id===r.id?' sel':'')+'" data-act="fr:look:'+r.id+'" aria-label="'+esc(r.n)+'">'+this.img(r)+'<em class="ovb">'+FRX.ovr(F,r.id)+'</em></button>').join('')+'</div><div class="swipe">BEST FIRST · SWIPE FOR MORE</div>'+
+   '<div class="mv"><b>YOURS</b> '+(me.roster.length?me.roster.map((id,i)=>(i?'':'GM ')+esc(CHX[id].n)+' '+FRX.ovr(F,id)).join(' · '):'NOBODY YET')+'<br><b>PAYROLL</b> '+SHK(FRX.pay(F,me))+' OF '+SHK(FR_CAP)+'</div>'+
+   (QUIRK[c.id]?'<div class="qk"><b>'+esc(QUIRK[c.id][1])+'</b> '+esc(QUIRK[c.id][2])+'</div>':'')+
+   '<div class="mv"><b>TAKEN</b> '+(D.picks.length?D.picks.slice(-8).reverse().map(p=>F.teams[p[0]].s+': '+esc(CHX[p[1]].n)).join(' · '):'NOBODY YET')+'</div></div>'+
+   '<div class="dbar"><button class="big alt sm" data-act="title">BACK</button><span class="grow">'+(mine?'YOUR PICK':'THEIR PICK…')+'</span>'+(mine?'<button class="big sm" data-act="fr:draft">DRAFT '+esc(c.n.split(' ').pop())+'</button>':'<button class="big alt sm" data-act="fr:skip">SKIP TO MINE</button>')+'</div>','stage',true);
+  if(!mine)this.frW=setTimeout(()=>{if(this.F!==F||F.phase!=='draft')return;FRX.draftPick(F,FRX.cpuChoice(F,ti));this.frSave();this.frGo()},520)},
+ /* the front office */
+ frHead(){const F=this.F,t=F.teams[F.me],st=FRX.standings(F),rk=st.indexOf(t)+1;return'<div class="frh">'+(t.gm?this.img(CHX[t.gm]):'')+'<div><b style="color:'+t.col+'">'+t.n+'</b><span>SEASON '+F.season+' · '+t.w+'-'+t.l+' · '+['','1ST','2ND','3RD','4TH','5TH','6TH'][rk]+' · PAYROLL '+SHK(FRX.pay(F,t))+' OF '+SHK(FR_CAP)+'</span><span>GM: '+(t.gm?esc(CHX[t.gm].n):'NOBODY')+' · '+this.coachLine(F.coach)+'</span></div></div>'},
+ frMain(){const F=this.F,me=F.teams[F.me],n=me.roster.length,T=i=>F.teams[i],sc=r=>'<i style="color:'+T(r.a).col+'">'+T(r.a).s+'</i> '+r.as+' AT <i style="color:'+T(r.h).col+'">'+T(r.h).s+'</i> '+r.hs;let h='';
+  if(F.last)h+='<div class="qk"><b>GAME '+(F.last.day+1)+'</b> '+F.last.res.map(sc).join(' &nbsp; ')+'</div>';
+  if(F.phase==='off')return h+'<div class="pan"><div class="tagl">THE SEASON IS OVER</div><button class="big" data-act="fr:off">BACK TO THE OFFSEASON</button></div>';
+  const need=n<5?'YOU NEED FIVE TO PLAY. SIGN SOMEBODY.':'';
+  if(F.phase==='season'){const m=FRX.myGame(F),home=m[0]===F.me,o=T(home?m[1]:m[0]),L=FRX.lineup(F,me);
+   return h+'<div class="pan"><div class="tagl">GAME '+(F.day+1)+' OF '+FR_GAMES+' · '+(home?'AT HOME':'AWAY')+' · '+ARX[T(m[0]).home].name+'</div><h2 style="color:'+o.col+'">'+(home?'':'AT ')+o.n+'</h2><div class="tagl">'+o.w+'-'+o.l+' · GM '+esc(CHX[o.gm].n)+' · THROWING '+esc(CHX[FRX.lineup(F,o)[0]].n)+'</div>'+
+    (need?'<div class="bc"><b>'+need+'</b></div>':'<div class="mv" style="text-align:center"><b>YOU THROW</b> '+esc(CHX[L[0]].n)+' &nbsp; <b>BUNTING</b> '+L.slice(1).map(id=>esc(CHX[id].n.split(' ').pop())).join(', ')+'</div>')+
+    '<div class="row"><button class="big sm" data-act="fr:play"'+(need?' disabled':'')+'>PLAY IT</button><button class="big alt sm" data-act="fr:sim"'+(need?' disabled':'')+'>SIM IT</button><button class="big alt sm" data-act="fr:simall"'+(need?' disabled':'')+'>SIM TO THE PLAYOFFS</button></div></div>'}
+  const P=F.po,g=FRX.poNext(F),mine=g&&(g.h===F.me||g.a===F.me),S=P.seeds.map(T);
+  return h+'<div class="pan"><h2>THE PLAYOFFS</h2><div class="mv"><b>1</b> <i style="color:'+S[0].col+'">'+S[0].n+'</i> '+S[0].w+'-'+S[0].l+' · STRAIGHT TO THE CHAMPIONSHIP<br><b>2</b> <i style="color:'+S[1].col+'">'+S[1].n+'</i> '+S[1].w+'-'+S[1].l+' &nbsp; <b>3</b> <i style="color:'+S[2].col+'">'+S[2].n+'</i> '+S[2].w+'-'+S[2].l+'<br>'+
+   (P.playIn?(P.gap>3?'THEY FINISHED '+P.gap+' APART, BUT THE RUNS WERE CLOSE ('+P.rd2.toFixed(1)+' AND '+P.rd3.toFixed(1)+' A GAME), SO THEY PLAY FOR IT.':'SECOND AND THIRD PLAY ONE GAME FOR THE OTHER PLACE.'):'NO PLAY-IN: '+P.gap+' GAMES APART AND NOT CLOSE ON RUNS ('+P.rd2.toFixed(1)+' AND '+P.rd3.toFixed(1)+' A GAME). SECOND GOES STRAIGHT THROUGH.')+
+   (P.g1&&P.g1.done?'<br><b>PLAY-IN</b> '+sc(P.g1):'')+'</div>'+(g?'<div class="tagl">'+(g===P.g1?'THE PLAY-IN':'THE CHAMPIONSHIP')+': '+T(g.a).n+' AT '+T(g.h).n+'</div><div class="row">'+(mine?'<button class="big sm" data-act="fr:play"'+(need?' disabled':'')+'>PLAY IT</button>':'')+'<button class="big alt sm" data-act="fr:posim">'+(mine?'SIM IT':'SEE WHO WINS')+'</button></div>':'')+'</div>'},
+ frHub(){const F=this.F,tabs=[['roster','ROSTER'],['stand','STANDINGS'],['sched','SCHEDULE'],['fa','FREE AGENTS'],['trade','TRADES'],['stats','STATS'],['scout','SCOUTING'],['rec','RECORDS'],['news','NEWS'],['office','OFFICE']];
+  this.show(BB+this.frHead()+this.frMain()+'<div class="tabs">'+tabs.map(t=>'<button data-act="fr:tab:'+t[0]+'" class="'+(this.frTab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div>'+this['frT_'+this.frTab]()+
+   '<div class="dbar"><button class="big alt sm" data-act="title">TITLE</button><span class="grow">'+(this.frMsg||'')+'</span></div>',true,this.frKeep);this.frKeep=false;this.frMsg=''},
+ frT_roster(){const F=this.F,t=F.teams[F.me],L=FRX.lineup(F,t);return'<div class="frl"><div class="mv"><b>'+t.roster.length+' OF '+FR_MAX+'</b> ON THE ROSTER. FIVE PLAY: YOUR PITCHER AND THE FOUR BEST BATS OF THE REST. PICK WHO THROWS BEFORE EVERY GAME.</div>'+
+   t.roster.slice().sort((a,b)=>L.indexOf(a)-L.indexOf(b)).map(id=>{const tg=[];if(id===t.gm)tg.push('GM');if(id===L[0])tg.push('THROWS');else if(L.indexOf(id)<0)tg.push('SITS');
+    return this.pRow(id,{tags:tg,btn:(id!==L[0]?'<button class="mini" data-act="fr:pit:'+id+'">THROW</button>':'')+(t.roster.length>5&&id!==L[0]?'<button class="mini alt" data-act="fr:sit:'+id+'">'+(L.indexOf(id)<0?'PLAY':'SIT')+'</button>':'')+(id!==t.gm?'<button class="mini red" data-act="fr:cut:'+id+'">'+(this.frConf==='cut'+id?'SURE?':'CUT')+'</button>':'')})}).join('')+'</div>'},
+ frT_stand(){const F=this.F,st=FRX.standings(F),top=st[0];return'<table class="stt"><tr><th></th><th>W</th><th>L</th><th>BACK</th><th>RUNS</th><th>AGAINST</th><th>+/-</th><th>A GAME</th></tr>'+st.map((t,k)=>'<tr class="'+(t.i===F.me?'me':'')+(k<3?' in':'')+'"><td style="color:'+t.col+'">'+(k+1)+' '+t.n+(F.titles[t.i]?' ★'.repeat(Math.min(5,F.titles[t.i])):'')+'</td><td>'+t.w+'</td><td>'+t.l+'</td><td>'+(k?top.w-t.w:'-')+'</td><td>'+t.rf+'</td><td>'+t.ra+'</td><td>'+(t.rf-t.ra>0?'+':'')+(t.rf-t.ra)+'</td><td>'+((t.rf-t.ra)/Math.max(1,t.w+t.l)).toFixed(1)+'</td></tr>').join('')+'</table>'+
+   '<div class="rules"><p><b>THE PLAYOFFS.</b> Top three. First goes straight to the championship. Second and third play one game for the other place, unless they finish more than three games apart. Even then they play if their runs for and against, a game, are within two of each other: losing close ones counts for more than losing blowouts.</p></div>'},
+ frT_sched(){const F=this.F,T=i=>F.teams[i];return'<div class="frl">'+F.sched.map((d,k)=>{const m=d.find(x=>x[0]===F.me||x[1]===F.me),home=m[0]===F.me,o=T(home?m[1]:m[0]),r=F.lastAll&&F.lastAll[k];return'<div class="fr"><div class="ov" style="color:var(--cream)">'+(k+1)+'</div><div class="nm"><b style="color:'+o.col+'">'+(home?'':'AT ')+o.n+'</b><span>'+ARX[T(m[0]).home].name+'</span></div><div class="ov" style="min-width:5em;font-size:clamp(14px,3.8vw,19px);color:'+(r?(r.w?'#7ae86a':'var(--mb)'):'var(--cream)')+'">'+(r?(r.w?'WON ':'LOST ')+r.s:k===F.day&&F.phase==='season'?'NEXT':'')+'</div></div>'}).join('')+'</div>'},
+ frT_fa(){const F=this.F,t=F.teams[F.me],room=FR_CAP-FRX.pay(F,t),full=t.roster.length>=FR_MAX;return'<div class="frl"><div class="mv"><b>'+F.fa.length+' FREE AGENTS.</b> ROOM UNDER THE CAP: '+SHK(room)+'. '+(full?'YOUR ROSTER IS FULL: CUT SOMEBODY FIRST.':'ONE SEASON OR TWO. TWO IS THE LONGEST DEAL THERE IS.')+'</div>'+
+   F.fa.slice().sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a)).map(id=>{const no=full||FRX.ask(F,id)>room;return this.pRow(id,{line:this.sLine(FRX.career(F,id)),btn:'<button class="mini" data-act="fr:sign:'+id+':1"'+(no?' disabled':'')+'>1</button><button class="mini" data-act="fr:sign:'+id+':2"'+(no?' disabled':'')+'>2</button>'})}).join('')+'</div>'},
+ frT_trade(){const F=this.F,me=F.teams[F.me],X=this.frTr||(this.frTr={t:(F.me+1)%6,give:[],get:[],msg:''}),o=F.teams[X.t],v=a=>a.reduce((x,id)=>x+F.con[id].sal,0);
+  return'<div class="tabs">'+F.teams.filter(t=>t.i!==F.me).map(t=>'<button data-act="fr:tt:'+t.i+'" class="'+(X.t===t.i?'on':'')+'" style="'+(X.t===t.i?'':'color:'+t.col)+'">'+t.s+'</button>').join('')+'</div>'+
+   '<div class="frl"><div class="mv"><b>TAP WHO YOU WANT</b> FROM '+o.n+' (PAYROLL '+SHK(FRX.pay(F,o))+')</div>'+o.roster.map(id=>this.pRow(id,{sel:X.get.indexOf(id)>=0,tags:id===o.gm?['GM']:[],act:id===o.gm?'':'fr:tg:'+id})).join('')+
+   '<div class="mv"><b>TAP WHO YOU GIVE</b></div>'+me.roster.map(id=>this.pRow(id,{sel:X.give.indexOf(id)>=0,tags:id===me.gm?['GM']:[],act:id===me.gm?'':'fr:tv:'+id})).join('')+
+   '<div class="bc"><b>YOU GET</b> '+(X.get.map(id=>esc(CHX[id].n)).join(', ')||'NOBODY')+' ('+SHK(v(X.get))+') &nbsp; <b>THEY GET</b> '+(X.give.map(id=>esc(CHX[id].n)).join(', ')||'NOBODY')+' ('+SHK(v(X.give))+')'+(X.msg?'<br><b>'+X.msg+'</b>':'')+'</div>'+
+   '<div class="row"><button class="big alt sm" data-act="fr:task">ASK THEM</button><button class="big sm" data-act="fr:tdo">MAKE THE TRADE</button></div></div>'},
+ frT_stats(){const F=this.F,V=this.frSt||(this.frSt={k:'bat',car:0}),S=id=>V.car?FRX.career(F,id):F.stats[id],ids=ROSTER.map(c=>c.id).filter(id=>{const s=S(id);return s&&s.g}),tm=id=>{const t=FRX.teamOf(F,id);return t?'<i style="color:'+t.col+'">'+t.s+'</i>':'FREE'},mine=id=>F.teams[F.me].roster.indexOf(id)>=0;let h;
+  if(V.k==='bat'){const L=ids.filter(id=>S(id).ab).sort((a,b)=>{const x=S(a),y=S(b);return y.h/y.ab-x.h/x.ab||y.h-x.h});h='<table class="stt"><tr><th>BUNTING</th><th>G</th><th>AB</th><th>H</th><th>HR</th><th>R</th><th>K</th><th>BB</th><th>AVG</th></tr>'+L.map(id=>{const s=S(id);return'<tr class="'+(mine(id)?'me':'')+'"><td>'+esc(CHX[id].n)+' '+tm(id)+'</td><td>'+s.g+'</td><td>'+s.ab+'</td><td>'+s.h+'</td><td>'+s.hr+'</td><td>'+s.r+'</td><td>'+s.k+'</td><td>'+s.bb+'</td><td>'+AVG(s.h,s.ab)+'</td></tr>'}).join('')+'</table>'}
+  else if(V.k==='pit'){const L=ids.filter(id=>S(id).pg).sort((a,b)=>S(b).pw-S(a).pw||S(b).pk-S(a).pk);h='<table class="stt"><tr><th>ON THE HILL</th><th>G</th><th>W</th><th>L</th><th>K</th><th>BB</th><th>HITS</th><th>RUNS</th><th>R/G</th><th>PITCHES</th></tr>'+L.map(id=>{const s=S(id);return'<tr class="'+(mine(id)?'me':'')+'"><td>'+esc(CHX[id].n)+' '+tm(id)+'</td><td>'+s.pg+'</td><td>'+s.pw+'</td><td>'+s.pl+'</td><td>'+s.pk+'</td><td>'+s.pbb+'</td><td>'+s.ph+'</td><td>'+s.pr+'</td><td>'+(s.pr/s.pg).toFixed(1)+'</td><td>'+s.pp+'</td></tr>'}).join('')+'</table>'}
+  else{h='<table class="stt"><tr><th>SIDES</th><th>AVG</th><th>HR</th><th>RUNS</th><th>K THROWN</th><th>SOFT</th><th>AIMED</th><th>POWER</th><th>CHASE</th></tr>'+F.teams.map(t=>{let ab=0,hh=0,hr=0,k=0;t.roster.forEach(id=>{const s=F.stats[id];if(s){ab+=s.ab;hh+=s.h;hr+=s.hr;k+=s.pk}});const b=F.tend[t.i],n=b.bt.soft+b.bt.aim+b.bt.power;return'<tr class="'+(t.i===F.me?'me':'')+'"><td style="color:'+t.col+'">'+t.n+'</td><td>'+AVG(hh,ab)+'</td><td>'+hr+'</td><td>'+t.rf+'</td><td>'+k+'</td><td>'+PCT(b.bt.soft,n)+'%</td><td>'+PCT(b.bt.aim,n)+'%</td><td>'+PCT(b.bt.power,n)+'%</td><td>'+PCT(b.bo,b.bo+b.to)+'%</td></tr>'}).join('')+'</table>'}
+  return'<div class="row"><div class="seg">'+[['bat','BUNTING'],['pit','ON THE HILL'],['team','SIDES']].map(x=>'<button data-act="fr:st:'+x[0]+'" class="'+(V.k===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div><div class="seg"><button data-act="fr:car:0" class="'+(V.car?'':'on')+'">THIS SEASON</button><button data-act="fr:car:1" class="'+(V.car?'on':'')+'">ALL TIME</button></div></div><div class="scx">'+h+'</div>'},
+ frT_scout(){const F=this.F,k=this.frSc===undefined?(F.phase==='season'&&FRX.myGame(F)?(FRX.myGame(F)[0]===F.me?FRX.myGame(F)[1]:FRX.myGame(F)[0]):F.me):this.frSc,t=F.teams[k],st=FRX.gmStyle(F,t)||{pm:{},bm:{}},top=m=>Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
+  return'<div class="tabs">'+F.teams.map(x=>'<button data-act="fr:sc:'+x.i+'" class="'+(k===x.i?'on':'')+'" style="'+(k===x.i?'':'color:'+x.col)+'">'+x.s+'</button>').join('')+'</div>'+
+   (t.gm?'<div class="qk"><b>BUILT LIKE THEIR GM</b> '+esc(CHX[t.gm].n)+' has them throwing the '+PN[top(st.pm)]+' and bunting '+BN[top(st.bm)]+' more than most'+(t.i===F.me?' when the game is simmed and your own book is thin.':'.')+'</div>':'')+bookHtml(F.tend[k],false)+
+   '<div class="pan"><h3 style="margin:0">HOW EACH OF THEM BUNTS</h3><div class="scx"><table class="stt"><tr><th></th><th>SOFT</th><th>AIMED</th><th>POWER</th><th>HITS SOFT</th><th>AIMED</th><th>POWER</th></tr>'+t.roster.map(id=>{const q=F.ptend[id]||{},n=(q.soft||0)+(q.aim||0)+(q.power||0);return'<tr><td>'+esc(CHX[id].n)+'</td><td>'+PCT(q.soft||0,n)+'%</td><td>'+PCT(q.aim||0,n)+'%</td><td>'+PCT(q.power||0,n)+'%</td><td>'+(q.hsoft||0)+'</td><td>'+(q.haim||0)+'</td><td>'+(q.hpower||0)+'</td></tr>'}).join('')+'</table></div></div>'},
+ frT_rec(){const F=this.F,R=F.rec,row=(k,n,f)=>R[k]?'<tr><td>'+n+'</td><td>'+(f?f(R[k].v):R[k].v)+'</td><td>'+(R[k].id?esc(CHX[R[k].id].n):'')+(R[k].t>=0?' <i style="color:'+F.teams[R[k].t].col+'">'+F.teams[R[k].t].s+'</i>':'')+'</td><td>S'+R[k].s+'</td></tr>':'';
+  return'<div class="scx"><table class="stt"><tr><th>IN ONE GAME</th><th></th><th></th><th></th></tr>'+row('gH','HITS')+row('gHR','HOME RUNS')+row('gR','RUNS SCORED')+row('gK','STRIKEOUTS THROWN')+row('gRuns','RUNS BY A SIDE')+
+   '<tr><th>IN ONE SEASON</th><th></th><th></th><th></th></tr>'+row('sAVG','AVERAGE (20 AB)',v=>'.'+('00'+v).slice(-3))+row('sH','HITS')+row('sHR','HOME RUNS')+row('sR','RUNS SCORED')+row('sW','WINS ON THE HILL')+row('sK','STRIKEOUTS THROWN')+'</table></div>'+
+   (F.arch.length?'<div class="pan"><h3 style="margin:0">THE BANNERS</h3>'+F.arch.slice().reverse().map(a=>'<div class="mv"><b>SEASON '+a.season+'</b> <i style="color:'+F.teams[a.champ].col+'">'+F.teams[a.champ].n+'</i> · '+FR_AWARDS.slice(0,3).map(w=>a.aw[w[0]]?w[1]+': '+esc(CHX[a.aw[w[0]].id].n):'').filter(Boolean).join(' · ')+'</div>').join('')+'</div>':'<div class="rules"><p>THE SEASON BESTS GO IN THE BOOK WHEN THE SEASON ENDS. THE BANNERS GO UP WHEN SOMEBODY WINS ONE.</p></div>')},
+ frT_news(){const F=this.F;return'<div class="rules">'+(F.news.length?F.news.map(n=>'<p>'+esc(n)+'</p>').join(''):'<p>NOTHING YET.</p>')+'</div>'},
+ frT_office(){const F=this.F,C=F.coach;return'<div class="pan"><h3 style="margin:0">YOUR BOOK AS THE ONE IN CHARGE</h3><div class="mv"><b>ALL TOLD</b> '+this.coachLine(C)+(C.pw+C.pl?' · PLAYOFFS '+C.pw+'-'+C.pl:'')+'</div><div class="scx"><table class="stt"><tr><th>GM</th><th>SIDE</th><th>SEASONS</th><th>W</th><th>L</th><th>PLAYOFFS</th><th>TITLES</th><th></th></tr>'+
+   C.stints.slice().reverse().map(s=>'<tr><td>'+esc(CHX[s.gm].n)+'</td><td style="color:'+FR_TEAMS[s.t].col+'">'+FR_TEAMS[s.t].s+'</td><td>'+s.from+(s.to?'-'+s.to:'-')+'</td><td>'+s.w+'</td><td>'+s.l+'</td><td>'+s.pw+'-'+s.pl+'</td><td>'+s.titles+'</td><td>'+(s.fired?'FIRED':s.left?'LEFT':'NOW')+'</td></tr>').join('')+'</table></div></div>'+
+   '<div class="rules"><p><b>THIS LEAGUE.</b> '+F.inn+' innings · '+(F.field==='solo'?'JUST THE PITCHER':'FULL FIELD')+' · '+['ROOKIE','VETERAN','LEGEND'][F.diff]+' · cap '+SHK(FR_CAP)+' · rosters five to six.</p><p><b>THE FIRING RULE.</b> Last place two seasons running, or three seasons in the bottom half winning fewer than four in ten, and the GM goes. That includes yours. Your book carries on either way.</p></div>'+
+   '<div class="row"><button class="big alt sm" data-act="fr:book">THE BOOK ON YOU</button><button class="big alt sm" data-act="fr:newleague">'+(this.frConf==='new'?'SURE? THIS LEAGUE ENDS':'START A NEW LEAGUE')+'</button></div>'},
+ /* the offseason: banners, awards, who came on, who got fired, whose deal is up */
+ frOff(){const F=this.F,O=F.off,a=F.arch[F.arch.length-1],me=F.teams[F.me],T=i=>F.teams[i],why=FRX.canAdvance(F),mine=id=>me.roster.indexOf(id)>=0,
+   fmt=(k,x)=>k==='avg'?AVG(x.v,1):k==='pra'?(-x.v).toFixed(1)+' A GAME':k==='imp'?'+'+x.v:k==='gm'?x.v+' WINS':k==='mvp'||k==='po'?'':Math.round(x.v);
+  this.show(BB+'<h2>SEASON '+a.season+' IS OVER</h2><div class="frh" style="justify-content:center"><div style="text-align:center"><span>CHAMPIONS</span><b style="color:'+T(a.champ).col+'">'+T(a.champ).n+'</b><span>'+(a.champ===F.me?'THAT IS YOU. THE BANNER GOES UP.':'GM '+esc(CHX[T(a.champ).gm||O.fired.filter(f=>f.t===a.champ).map(f=>f.gm)[0]].n))+'</span></div></div>'+
+   '<div class="pan"><h3 style="margin:0">THE TEN AWARDS</h3><div class="frl">'+FR_AWARDS.map(w=>{const x=a.aw[w[0]];return x?'<div class="fr">'+this.img(CHX[x.id])+'<div class="nm"><b style="color:var(--amber)">'+w[1]+'</b><span>'+w[2]+'</span><span>'+esc(CHX[x.id].n)+(x.t>=0?' · <i style="color:'+T(x.t).col+'">'+T(x.t).s+'</i>':'')+(mine(x.id)?' · <em class="up">YOURS</em>':'')+'</span></div><div class="ov" style="font-size:clamp(13px,3.6vw,18px)">'+fmt(w[0],x)+'</div></div>':''}).join('')+'</div></div>'+
+   '<div class="pan"><h3 style="margin:0">CAME ON AND FELL OFF</h3><div class="mv">HOW THEY PLAYED MOVES THEIR NUMBERS FOR NEXT SEASON.<br><b>CAME ON</b> '+O.dev.filter(x=>x.d>0).slice(0,8).map(x=>(mine(x.id)?'<em class="up">':'')+esc(CHX[x.id].n)+' +'+x.d+(mine(x.id)?'</em>':'')).join(' · ')+'<br><b>FELL OFF</b> '+O.dev.filter(x=>x.d<0).slice(-8).reverse().map(x=>(mine(x.id)?'<em class="dn">':'')+esc(CHX[x.id].n)+' '+x.d+(mine(x.id)?'</em>':'')).join(' · ')+'</div></div>'+
+   (O.fired.length?'<div class="pan"><h3 style="margin:0">FIRED</h3><div class="mv">'+O.fired.map(f=>'<b style="color:'+T(f.t).col+'">'+T(f.t).n+'</b> let '+esc(CHX[f.gm].n)+' go: '+f.why+'.'+(f.t!==F.me&&T(f.t).gm?' '+esc(CHX[T(f.t).gm].n)+' takes over.':'')).join('<br>')+'</div></div>':'')+
+   (O.me&&!me.gm?'<div class="pan"><h3 style="margin:0">YOU HAVE BEEN LET GO</h3><div class="mv">'+esc(CHX[O.me.gm].n)+' IS OUT AS GM OF '+me.n+' ('+O.me.why+') AND IS A FREE AGENT. YOUR BOOK CARRIES ON: '+this.coachLine(F.coach)+'.<br><b>CARRY ON HERE:</b> PICK A NEW GM FROM THE FREE AGENTS. THEY SIGN FOR TWO SEASONS AND STAY FOR GOOD.<br><b>OR START A NEW SIDE:</b> A NEW LEAGUE AND A NEW DRAFT, WITH YOUR BOOK STILL OPEN.</div><div class="frl">'+
+     F.fa.slice().sort((x,y)=>FRX.ovr(F,y)-FRX.ovr(F,x)).slice(0,8).map(id=>this.pRow(id,{line:this.sLine(FRX.career(F,id)),btn:'<button class="mini" data-act="fr:hire:'+id+'">HIRE</button>'})).join('')+'</div><button class="big alt sm" data-act="fr:newleague">'+(this.frConf==='new'?'SURE? THIS LEAGUE ENDS':'START A NEW SIDE INSTEAD')+'</button></div>':'')+
+   '<div class="pan"><h3 style="margin:0">DEALS THAT ARE UP</h3>'+(O.exp.length?'<div class="mv">ROOM UNDER THE CAP: '+SHK(FR_CAP-FRX.pay(F,me))+' (THEIR OLD DEALS STILL COUNT UNTIL YOU DECIDE). ONE SEASON, TWO, OR LET THEM WALK.</div><div class="frl">'+O.exp.map(id=>this.pRow(id,{line:'ASKS '+SHK(FRX.ask(F,id))+' · WAS '+SHK(F.con[id].sal)+' · '+this.sLine(a.stats[id]),btn:'<button class="mini" data-act="fr:re:'+id+':1">1</button><button class="mini" data-act="fr:re:'+id+':2">2</button><button class="mini red" data-act="fr:walk:'+id+'">WALK</button>'})).join('')+'</div>':'<div class="mv">NONE OF YOURS THIS TIME.'+(a.season%2?' EVERYONE DRAFTED SIGNED FOR TWO SEASONS, SO NEXT WINTER IS THE BIG ONE.':'')+'</div>')+
+   '<div class="mv"><b>YOUR ROSTER</b> '+me.roster.length+' OF '+FR_MAX+' · PAYROLL '+SHK(FRX.pay(F,me))+' OF '+SHK(FR_CAP)+'</div><button class="big alt sm" data-act="fr:tooffice">ROSTER, FREE AGENTS AND TRADES</button></div>'+
+   '<div class="dbar"><button class="big alt sm" data-act="title">TITLE</button><span class="grow">'+(this.frMsg||why||'READY')+'</span><button class="big sm" data-act="fr:next"'+(why?' disabled':'')+'>SEASON '+(F.season+1)+'</button></div>',true,this.frKeep);this.frKeep=false;this.frMsg=''},
+ /* a franchise game you play yourself */
+ frGame(){const F=this.F;let h,a,po=false;if(F.phase==='playoffs'){const g=FRX.poNext(F);h=g.h;a=g.a;po=true}else{const m=FRX.myGame(F);h=m[0];a=m[1]}
+  const G=this.G=FRX.game(F,h,a,F.me,VIP.book);this.frLive={h,a,po};this.youIx=a===F.me?0:1;this.days=G.days;this.startGame(G)},
+ /* when it ends: into the books, then the rest of the day */
+ frFinal(G){const F=this.F,L=this.frLive;TRK.add(F.tend[L.a],G.bk[0]);TRK.add(F.tend[L.h],G.bk[1]);for(const id in G.pbk)TRK.add(F.ptend[id]||(F.ptend[id]={}),G.pbk[id]);
+  const w=G.winner===this.youIx,s=G.t[this.youIx].runs+'-'+G.t[1-this.youIx].runs;if(L.po)FRX.poPlay(F,G,VIP.book);else{const d=F.day;FRX.playDay(F,G,VIP.book);(F.lastAll=F.lastAll||[])[d]={w,s}}this.frLive=null;this.frSave()},
+ frSimDay(){const F=this.F,d=F.day;FRX.playDay(F,null,VIP.book);const r=F.last.res.find(x=>x.h===F.me||x.a===F.me),mine=r.h===F.me?r.hs:r.as,th=r.h===F.me?r.as:r.hs;(F.lastAll=F.lastAll||[])[d]={w:mine>th,s:mine+'-'+th}},
+ frAct(a,b){const F=this.F,p=a.split(':'),k=p[0],keep=()=>{this.frKeep=true},conf=key=>{if(this.frConf===key){this.frConf='';return true}this.frConf=key;return false};if(k!=='cut'&&k!=='newleague'&&k!=='vipclear')this.frConf='';
+  if(k==='open')return this.fr();if(k==='vip'||k==='book')return this.vip();
+  if(k==='vipclear'){if(conf('vip')){VIP.book=TRK.blank();VIP.save()}return this.vip()}
+  if(k==='side'){this.frSel=+p[1];return this.frNew()}if(k==='set'){this.opt[p[1]]=p[1]==='field'?p[2]:+p[2];this.save();return this.frNew()}
+  if(k==='start'){const o=this.opt;this.F=FRX.make(this.frSel,{inn:+o.innings,diff:+o.diff,field:o.field,coach:this.frCoach||undefined});this.frCoach=null;this.frPick=null;this.frTab='roster';this.frTr=null;this.frSave();return this.frGo()}
+  if(!F)return this.fr();const me=F.teams[F.me];
+  if(k==='look'){this.frPick=p[1];keep();return this.frDraft()}
+  if(k==='draft'){clearTimeout(this.frW);FRX.draftPick(F,this.frPick);SND.play('draft');this.frSave();return this.frGo()}
+  if(k==='skip'){clearTimeout(this.frW);while(F.phase==='draft'&&FRX.pickAt(F,F.draft.n)!==F.me)FRX.draftPick(F,FRX.cpuChoice(F,FRX.pickAt(F,F.draft.n)));this.frSave();return this.frGo()}
+  if(k==='tab'){this.frTab=p[1];keep();return this.frHub()}if(k==='hub'){this.inGame=false;$('#hud').classList.add('hide');this.V.G=null;return this.frGo()}if(k==='off')return this.frOff();if(k==='tooffice'){this.frTab='roster';return this.frHub()}
+  if(k==='play'){if(me.roster.length<5)return;return this.frGame()}
+  if(k==='sim'||k==='simall'||k==='posim'){this.frMsg='';$('#scr').innerHTML=BB+'<h2>PLAYING THEM…</h2>';return setTimeout(()=>{if(k==='posim')FRX.poPlay(F,null,VIP.book);else if(k==='sim')this.frSimDay();else while(F.phase==='season')this.frSimDay();this.frSave();this.frGo()},30)}
+  if(k==='pit'){me.pit=p[1];if(me.bench===p[1])me.bench=null}else if(k==='sit'){me.bench=me.bench===p[1]?null:p[1]}
+  else if(k==='cut'){if(conf('cut'+p[1])){const e=FRX.cut(F,F.me,p[1]);this.frMsg=e||CHX[p[1]].n+' IS A FREE AGENT'}}
+  else if(k==='sign'){const e=FRX.sign(F,F.me,p[1],+p[2]);this.frMsg=e||CHX[p[1]].n+' SIGNS FOR '+p[2];if(!e){FRX.news(F,me.n+' sign '+CHX[p[1]].n+'.');SND.play('draft')}}
+  else if(k==='tt'){this.frTr={t:+p[1],give:[],get:[],msg:''}}
+  else if(k==='tg'||k==='tv'){const X=this.frTr,L=k==='tg'?X.get:X.give,i=L.indexOf(p[1]);if(i>=0)L.splice(i,1);else if(L.length<2)L.push(p[1]);X.msg=''}
+  else if(k==='task'||k==='tdo'){const X=this.frTr,r=FRX.trade(F,X.t,X.give,X.get,k==='task');X.msg=r.msg;if(r.ok&&k==='tdo'){X.give=[];X.get=[];SND.play('draft')}}
+  else if(k==='st'){(this.frSt=this.frSt||{k:'bat',car:0}).k=p[1]}else if(k==='car'){(this.frSt=this.frSt||{k:'bat',car:0}).car=+p[1]}else if(k==='sc'){this.frSc=+p[1]}
+  else if(k==='re'){const e=FRX.resign(F,p[1],+p[2]);this.frMsg=e||CHX[p[1]].n+' STAYS';this.frSave();keep();return this.frOff()}
+  else if(k==='walk'){FRX.letGo(F,p[1]);this.frSave();keep();return this.frOff()}
+  else if(k==='hire'){FRX.replaceGM(F,me,p[1]);SND.play('draft');this.frSave();keep();return this.frOff()}
+  else if(k==='next'){if(FRX.canAdvance(F))return;FRX.nextSeason(F);this.frTab='roster';this.frTr=null;F.lastAll=[];this.frSave();return this.frGo()}
+  else if(k==='newleague'){if(conf('new')){const C=F.coach,st=C.stints[C.stints.length-1];if(st&&!st.to){st.to=F.season;st.left=!st.fired}this.frCoach=C;this.F=null;try{localStorage.removeItem(FR_KEY)}catch(e){}return this.frNew()}keep();return F.phase==='off'?this.frOff():this.frHub()}
+  this.frSave();keep();if(F.phase==='off'&&k!=='pit'&&k!=='sit'&&k!=='cut'&&k!=='sign'&&k!=='tt'&&k!=='tg'&&k!=='tv'&&k!=='task'&&k!=='tdo'&&k!=='st'&&k!=='car'&&k!=='sc')return this.frOff();this.frHub()}
+});
 </script>
 </body>
 </html>

@@ -21,6 +21,8 @@
    ===================================================================== */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let RND=Math.random;
+/* franchise mode: how far each player has come on or fallen off since the draft, added to their numbers */
+let DEVMOD={};
 const rnd=(a,b)=>a===undefined?RND():b===undefined?RND()*a:a+RND()*(b-a);
 const gauss=()=>{let u=0;while(!u)u=RND();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*RND())};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(RND()*a.length)],hyp=(x,z)=>Math.sqrt(x*x+z*z);
@@ -110,21 +112,49 @@ const AIMDEG=20; /* aim goes -2..2, each step this many degrees off the pitcher.
 const TUNE={run:3.25,fld:3.55,thr:10.2,react:.21,pick:.22,startDelay:{soft:.34,aim:.2,power:.28},pfollow:.34,cpounce:.14,sfollow:.1,sspd:1.3,srun:.86,sball:.74,sfric:1.8,spow:.92,spw:.45,
  diff:[{st:.105,sr:.095,fr:.12,nm:'ROOKIE'},{st:.08,sr:.07,fr:.05,nm:'VETERAN'},{st:.06,sr:.05,fr:0,nm:'LEGEND'}]};
 
+/* =====================================================================
+   THE BOOK. Every pitch and every bunt can be written down per side: what was thrown, where, on what count, in what order;
+   what was bunted at, how, how well timed, where it was pointed, and what came of it. The same book is kept on you
+   (your V.I.P., after the 2K5 games), on every side in a franchise, and on every player's bunts. Ours.
+   ===================================================================== */
+const TRK={
+ blank(){const p=()=>({heat:0,float:0,hook:0,sig:0}),b=()=>({soft:0,aim:0,power:0});return{p:0,pt:p(),pz:[0,0,0,0,0,0,0,0,0,0],ps:[p(),p()],seq:{},pk:0,pstr:0,pball:0,pin:0,grn:0,
+  seen:0,vs:{heat:{n:0,w:0},float:{n:0,w:0},hook:{n:0,w:0},sig:{n:0,w:0}},bi:0,bo:0,ti:0,to:0,bt:b(),bh:b(),bip:b(),bw:b(),bs:[b(),b()],early:0,late:0,perf:0,aim:[0,0,0,0,0],fp:0,fpb:0,go:0,pa:0,sup:0,hr:0}},
+ /* which ninth of the zone (0 to 8, top row first, the hitter's side first), or 9 for off the plate */
+ cell(G,x,y){const Z=G.zone;if(Math.abs(x)>Z.x||y<Z.y0||y>Z.y1)return 9;const h=(Z.y1-Z.y0)/3;return(y>Z.y1-h?0:y<Z.y0+h?2:1)*3+(x<-Z.x/3?0:x>Z.x/3?2:1)},
+ /* get(k) gives the book for game side k (0 bats first) or null; pl(id) gives a player's bunt line or null */
+ feed(G,e,get,pl){const k=e.e,di=G.t.indexOf(G.def),D=get(di),O=get(1-di),T=G._tk||(G._tk={});
+  if(k==='newpa'){G._tk={};if(O)O.pa++}
+  else if(k==='release'){const c=TRK.cell(G,e.ax,e.ay),s1=Math.min(1,e.cnt[1]);if(D){D.p++;D.pt[e.type]++;D.ps[s1][e.type]++;D.pz[c]++;if(e.rel>=.82&&e.rel<=.94)D.grn++;if(T.prev){const q=T.prev+'>'+e.type;D.seq[q]=(D.seq[q]||0)+1}}
+   if(O){O.seen++;O.vs[e.type].n++;if(e.cnt[0]===0&&e.cnt[1]===0)O.fp++}T.prev=e.type;T.type=e.type}
+  else if(k==='bunt'){if(O){O.bt[e.type]++;O.bs[Math.min(1,e.cnt[1])][e.type]++;O.aim[clamp(Math.round(e.aim)+2,0,4)]++;if(e.inz)O.bi++;else O.bo++;if(e.first)O.fpb++;if(e.sup)O.sup++;if(e.perfect)O.perf++;else if(e.dt<0)O.early++;else O.late++;
+    if(e.whiff){O.bw[e.type]++;if(T.type)O.vs[T.type].w++}else O.bip[e.type]++}if(D&&!e.whiff)D.pin++;T.bt=e.type;T.ch=e.ch;if(pl){const q=pl(e.ch);if(q)q[e.type]=(q[e.type]||0)+1}}
+  else if(k==='strike'){if(D)D.pstr++;if(O&&e.how!=='whiff'){if(e.how==='look')O.ti++;if(T.type)O.vs[T.type].w++}}
+  else if(k==='ball'){if(D)D.pball++;if(O)O.to++}
+  else if(k==='k'){if(D)D.pk++}
+  else if(k==='hr'){if(O)O.hr++}
+  else if(k==='stretch'){if(O)O.go++}
+  else if(k==='playend'){if(e.safe&&e.clean&&T.bt){if(O)O.bh[T.bt]++;if(pl&&T.ch){const q=pl(T.ch);if(q)q['h'+T.bt]=(q['h'+T.bt]||0)+1}}}},
+ /* a book turned into the style a CPU side plays with */
+ style(b){if(!b)return null;const st={},n=b.bt.soft+b.bt.aim+b.bt.power,t=b.pt.heat+b.pt.float+b.pt.hook;if(b.p<30&&n<30)return null;
+  if(b.p>=30&&t){st.pm={heat:b.pt.heat/t/.42,float:b.pt.float/t/.26,hook:b.pt.hook/t/.32};const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-1,1);st.inz=clamp(1-b.pz[9]/b.p-.66,-.2,.2)}
+  if(n>=30)st.bm={soft:b.bt.soft/n/.35,aim:b.bt.aim/n/.3,power:b.bt.power/n/.35};return st}
+};
 class Game{
  constructor(o){
   this.arena=typeof o.arena==='string'?ARX[o.arena]:o.arena;this.innings=o.innings||7;this.diff=o.diff===undefined?1:o.diff;
-  this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
+  this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,style:t.style||null,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
   this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});t.pit={k:0,p:0,h:0,r:0,bb:0}});
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
   this.ev=[];this.time=0;this.pt=0;this.phase='';this.ball={x:0,y:1,z:0,vx:0,vy:0,vz:0,st:'held',vis:true};
   this.aim={x:0,y:.8};this.ptype='heat';this.batAim=0;this.superOn=false;this.lastT=.7;this.over=false;this.pitches=0;
-  this.assist=o.assist===undefined?true:o.assist;this.solo=o.fielders==='solo';this.days=Object.assign({},o.days||{});this.fire={};this.streak={};this.ks={};this._st={};this.tix={};this.t.forEach((t,i)=>t.roster.forEach(c=>this.tix[c.id]=i));this.recounted={};this.cond=null;this.zone=ZONE;
+  this.noTie=!!o.noTie;this.vip=o.vip||null;this.assist=o.assist===undefined?true:o.assist;this.solo=o.fielders==='solo';this.days=Object.assign({},o.days||{});this.fire={};this.streak={};this.ks={};this._st={};this.tix={};this.t.forEach((t,i)=>t.roster.forEach(c=>this.tix[c.id]=i));this.recounted={};this.cond=null;this.zone=ZONE;
   this.startHalf(true);
  }
  /* today's numbers: a good or bad day moves them, and so does being on fire */
  st(c){const d0=this.days[c.id]||0,qk=QK(c),d=qk==='yep'&&d0<0?0:d0,f=this.fire[c.id]?1:0,ti=this.tix[c.id]||0,
    sit=(qk==='back'&&this.t[ti].runs<this.t[1-ti].runs?1:0)+(qk==='late'&&this.inning>=5?2:0)+(qk==='two'&&this.outs===2?4:0)+(qk==='debt'&&(this.onBase[1]||this.onBase[2]||this.onBase[3])?8:0),k=d*2+f+sit*8;
-  let e=this._st[c.id];if(!e||e.k!==k){e=this._st[c.id]={k};const all=(sit&1?.12:0)+(sit&2?.12:0)+(sit&4?.14:0);for(const n in c.st)e[n]=clamp(c.st[n]+d*.13+f*.2+all,0,1.25);
+  let e=this._st[c.id];if(!e||e.k!==k){e=this._st[c.id]={k};const all=(sit&1?.12:0)+(sit&2?.12:0)+(sit&4?.14:0);const dv=DEVMOD[c.id];for(const n in c.st)e[n]=clamp(c.st[n]+(dv?dv[n]||0:0)+d*.13+f*.2+all,0,1.25);
    if(sit&8)e.pop=Math.min(1.3,e.pop+.18);if(qk==='big'||qk==='idiot')e.pop=Math.min(1.3,e.pop+.15);if(qk==='idiot')e.touch=Math.max(0,e.touch-.15)}return e}
  zoneFor(c){const k=QK(c);return k==='tiny'?{x:.2,y0:.3,y1:.68}:k==='big'?{x:.36,y0:.45,y1:1.25}:k==='idiot'?{x:.33,y0:.5,y1:1.2}:ZONE}
  sigCost(){return QK(this.pitcher())==='ship'?20:30}
@@ -175,11 +205,17 @@ class Game{
   this.pdef=this.ptype==='sig'?sigOf(p.ch):PITCH[this.ptype];if(this.ptype==='sig'&&!this.fire[p.ch.id])this.addHype(this.def,-this.sigCost());
   this.emit('windup',{ch:p.ch,type:this.ptype,name:this.pdef.n})}
  release(){if(this.phase!=='windup'||this.pt<.18)return;this.rel=this.meter;const p=this.fld[0];p.anim='deliver';p.at=0;this.go('delivery')}
+ /* The CPU on the hill. A side can have a style (its GM's, or yours when your games are simmed), and on VETERAN and LEGEND it has read the book on you:
+    it throws more of whatever gets you out, goes off the plate if you chase, and comes in if you take strikes. */
  cpuPitch(){
-  const s=this.strikes,b=this.balls,r=RND();let k=r<.42?'heat':r<.68?'float':'hook';
+  const s=this.strikes,b=this.balls,sty=this.def.style,V=this.off.human&&this.diff>0&&this.vip&&this.vip.seen>=40?this.vip:null,w={heat:.42,float:.26,hook:.32};
+  if(sty&&sty.pm)for(const k in w)w[k]*=sty.pm[k]||1;let zadj=sty?sty.inz||0:0;
+  if(V){let tn=0,tw=0;for(const k in w){tn+=V.vs[k].n;tw+=V.vs[k].w}const av=tw/Math.max(1,tn);for(const k in w)if(V.vs[k].n>=10)w[k]*=clamp(1+(V.vs[k].w/V.vs[k].n-av)*1.6,.6,1.6);
+   const ch=V.bo/Math.max(1,V.bo+V.to),tk=V.ti/Math.max(1,V.ti+V.bi);zadj+=clamp(-(ch-.25)*.5,-.15,.1)+(tk>.35?.1:0)}
+  const r=RND()*(w.heat+w.float+w.hook);let k=r<w.heat?'heat':r<w.heat+w.float?'float':'hook';
   if(this.sigOK()&&RND()<(s===1?.5:.16))k='sig';
   this.ptype=k;
-  const inz=RND()<(b>=2?.86:s===1?.5:.66),sx=RND()<.5?-1:1,sy=RND()<.5?-1:1;
+  const inz=RND()<clamp((b>=2?.86:s===1?.5:.66)+zadj,.2,.95),sx=RND()<.5?-1:1,sy=RND()<.5+(sty?(sty.hi||0)*.3:0)?1:-1;
   const Z=this.zone,cy=(Z.y0+Z.y1)/2,hy=(Z.y1-Z.y0)/2;
   if(inz)this.setAim(sx*rnd(.05,Z.x-.05),cy+sy*rnd(.02,hy-.05));
   else if(RND()<.5)this.setAim(sx*(Z.x+rnd(.06,.2)),cy+sy*rnd(0,hy-.05));else this.setAim(sx*rnd(0,Z.x-.05),sy>0?Z.y1+rnd(.07,.2):Z.y0-rnd(.07,.2));
@@ -193,7 +229,7 @@ class Game{
   this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;this.def.pit.p++;
   this.painted=e<.08&&!over;this.lastStrike='';
   this.ball.st='pitch';this.holder=-1;this.plan=null;
-  this.emit('release',{name:pd.n,type:this.ptype,sig:this.sigk,painted:this.painted,over,T:this.T});
+  this.emit('release',{ax:this.aim.x,ay:this.aim.y,cnt:[this.balls,this.strikes],rel:this.rel,name:pd.n,type:this.ptype,sig:this.sigk,painted:this.painted,over,T:this.T});
   if(!this.off.human)this.cpuBatPlan();
   this.go('flight');
  }
@@ -212,17 +248,20 @@ class Game{
  inZone(x,y,m){m=m||0;const Z=this.zone;return Math.abs(x)<=Z.x+m&&y>=Z.y0-m&&y<=Z.y1+m}
  cpuBatPlan(){
   const D=TUNE.diff[this.def.human?this.diff:1],b=this.batter,F=this.F,sig=this.ptype==='sig'&&QK(b)!=='deaf';const st=this.st(b);
-  const rx=F.x+gauss()*D.sr*(sig?1.5:1),ry=F.y+gauss()*D.sr*(sig?1.5:1);
+  /* the book on you, again: if this is the pitch you nearly always throw on this count they are sitting on it, and if it is where you live they see it better */
+  const V=this.def.human&&this.diff>0&&this.vip&&this.vip.p>=40?this.vip:null;let sit=1,see=1;
+  if(V){const ps=V.ps[Math.min(1,this.strikes)],tot=ps.heat+ps.float+ps.hook+ps.sig;if(tot>=12&&ps[this.ptype]/tot>.5)sit=.86;if(V.pz[TRK.cell(this,this.aim.x,this.aim.y)]/V.p>.22)see=.8}
+  const rx=F.x+gauss()*D.sr*see*(sig?1.5:1),ry=F.y+gauss()*D.sr*see*(sig?1.5:1);
   if(!this.inZone(rx,ry,this.strikes?.07:.02)){this.plan=null;return}
   const on3=this.onBase[3],on=this.onBase[1]||this.onBase[2]||on3;
-  let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;
+  let ws=.34+.3*st.touch,wa=.34+.2*st.touch,wp=.16+.5*st.pop;if(on3&&this.outs<2)ws+=.5;if(!on&&this.outs===2)wp+=.3;if(this.off.runs<this.def.runs-2)wp+=.2;{const sb=this.off.style;if(sb&&sb.bm){ws*=sb.bm.soft||1;wa*=sb.bm.aim||1;wp*=sb.bm.power||1}}
   let r=RND()*(ws+wa+wp),type=r<ws?'soft':r<ws+wa?'aim':'power';
   let aim=type==='soft'?pick([-2,-2,-1,1,2,2,0]):type==='aim'?pick([-2,-1,-1,1,1,2]):pick([-1,0,0,1,-2,2]);
   if(this.solo&&type!=='power')aim=pick(type==='soft'?[-2,-2,-1,-1,1]:[-2,-2,-1,2]);
   if(this.onBase[3]&&type!=='power')aim=pick([1,2,2]);
   this.batAim=aim;
   if(this.off.hype>=100&&RND()<.7&&!this.superOn){this.superOn=true;this.emit('super',{ch:this.batter})}
-  const sd=D.st*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
+  const sd=D.st*sit*(1+1.1*Math.abs(this.T-this.lastT)+(sig?.55:0))*(1.12-.3*st.touch);
   this.plan={type,u:1+gauss()*sd/this.T};
  }
  /* the bunt. type: soft | aim | power. Works out what the bat did to the ball. */
@@ -231,7 +270,7 @@ class Game{
   const b=this.batter,F=this.F,st=this.st(b),sup=this.superOn,dt=(this.u-1)*this.T;
   const easy=this.off.human?[1.45,1.15,1][this.diff]:1,k=(sup?2:1)*easy*(this.fire[b.id]?1.25:1)*(this.strikes>0&&QK(this.pitcher())==='squeeze'?.85:1)*(this.pcount===1&&QK(b)==='fore'?1.2:1),pw=.03*k*(this.solo&&type==='power'?TUNE.spw:1),ww=(type==='power'?(this.solo?.1:.125):type==='aim'?.15:.165)*k;
   const dx=Math.max(0,Math.abs(F.x)-this.zone.x),dy=Math.max(0,this.zone.y0-F.y,F.y-this.zone.y1),loc=hyp(dx,dy),ad=Math.abs(dt);
-  const res={type,dt,perfect:false,q:0,whiff:false,sup};
+  const res={type,dt,perfect:false,q:0,whiff:false,sup,ch:b.id,cnt:[this.balls,this.strikes],aim:this.batAim,inz:loc<.001,first:this.pcount===1};
   this.bat={type,t:this.time};
   if(sup){this.superOn=false;this.off.hype=0}
   if(ad>ww||loc>.3){res.whiff=true;this.emit('bunt',res);return res}
@@ -292,7 +331,7 @@ class Game{
    /* what just happened, for the break: who starred at the plate, who the pitcher was, who is left standing on base */
    const hs=this.hs,ids=Object.keys(hs.c).sort((a,b)=>hs.c[b]-hs.c[a]),sum={bat:this.half,inn:this.inning,r:hs.r,h:hs.h,k:hs.k,lob:this.onBase.filter(Boolean).length,hero:ids.length?CHX[ids[0]]:null,pitcher:this.pitcher(),last:this.batter};this.brk=sum;this.nextCond=RND()<.3?pick(CONDS[this.arena.id]):null;sum.cond=this.nextCond;
    if(this.half===0){if(this.inning>=this.innings&&this.t[1].runs>this.t[0].runs)return this.finish();this.half=1}
-   else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+5)return this.finish();this.half=0;this.inning++}
+   else{if(this.inning>=this.innings&&this.t[0].runs!==this.t[1].runs)return this.finish();if(this.inning>=this.innings+(this.noTie?40:5))return this.finish();this.half=0;this.inning++}
    this.go('switch');this.emit('switch',{inning:this.inning,half:this.half,sum:sum});return}
   this.newPA();
  }
@@ -503,4 +542,4 @@ class Game{
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,mulberry,setRnd:f=>{RND=f},PITCH,SIGK};
+if(typeof module!=='undefined')module.exports={Game,ROSTER,CHX,ARENAS,ARX,TUNE,QUIRK,mulberry,setRnd:f=>{RND=f},setDev:d=>{DEVMOD=d},PITCH,SIGK,clamp,TRK};

@@ -140,6 +140,25 @@ table.box{font-size:clamp(12px,3.1vw,16px);flex:1 1 300px}table.box td:first-chi
 .pl em{font-style:normal;font-size:11px;background:var(--amber);color:var(--ink);padding:0 4px;margin-right:4px;border-radius:3px}.pl i{display:inline-block;font-size:10px;letter-spacing:.06em;margin-top:2px;line-height:1.3}
 .vsx{position:absolute;left:50%;top:0;transform:translate(-50%,-30%);z-index:2;font-family:var(--disp);font-size:clamp(14px,3.8vw,21px);background:var(--amber);color:var(--ink);border:3px solid var(--ink);border-radius:50%;width:2.2em;height:2.2em;display:grid;place-items:center;padding-top:.08em}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:clamp(11px,3vw,14px);letter-spacing:.08em}.chips i{font-style:normal;background:linear-gradient(90deg,var(--pine) 0 50%,var(--plum) 50%);border:2px solid var(--ink);border-radius:99px;padding:3px 10px 2px;font-weight:700}
+/* franchise and the book */
+.frh{width:100%;display:flex;align-items:center;gap:10px;background:rgba(6,17,16,.92);border:3px solid var(--ink);border-radius:12px;padding:8px 10px}.frh img{width:clamp(48px,13vw,64px);aspect-ratio:1;border-radius:8px;border:3px solid var(--ink);flex:none}
+.frh b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(20px,5.6vw,32px);line-height:1;letter-spacing:.03em}.frh span{display:block;font-size:clamp(11.5px,3.1vw,15px);opacity:.9;line-height:1.2}
+.tabs{display:flex;gap:5px;width:100%;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin;touch-action:pan-x pan-y}.tabs button{flex:none;padding:9px 11px 6px;border-radius:9px;border:2px solid var(--ink);background:var(--night);color:var(--cream);font-family:var(--disp);font-size:clamp(13px,3.4vw,16px);letter-spacing:.05em;line-height:1;min-height:36px}.tabs button.on{background:var(--amber);color:var(--ink)}
+.frl{width:100%;display:flex;flex-direction:column;gap:5px}
+.fr{display:flex;align-items:center;gap:7px;background:rgba(6,17,16,.9);border:2px solid var(--ink);border-radius:9px;padding:5px 7px 5px 5px;text-align:left;color:var(--cream);width:100%}.fr[data-act]{cursor:pointer}.fr.sel{outline:3px solid var(--amber);outline-offset:-2px;background:rgba(255,190,59,.16)}
+.fr img{width:clamp(38px,10.5vw,48px);aspect-ratio:1;border-radius:6px;border:2px solid var(--ink);flex:none}.fr .nm{flex:1;min-width:0}
+.fr .nm b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(14px,3.8vw,19px);line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr .nm span{display:block;font-size:clamp(10.5px,2.8vw,13px);font-weight:500;opacity:.9;line-height:1.18}
+.fr .ov{font-family:var(--disp);font-size:clamp(18px,5vw,26px);color:var(--amber);min-width:1.5em;text-align:center;flex:none}.tgx{font-family:var(--disp);font-style:normal;font-size:.62em;letter-spacing:.08em;background:var(--amber);color:var(--ink);padding:2px 5px 0;border-radius:4px;margin-right:5px;vertical-align:middle}
+em.up{font-style:normal;color:#7ae86a}em.dn{font-style:normal;color:var(--mb)}
+.mini{font-family:var(--disp);font-size:clamp(12px,3.2vw,15px);letter-spacing:.05em;line-height:1;padding:9px 9px 6px;border-radius:8px;border:2px solid var(--ink);background:var(--amber);color:var(--ink);flex:none;min-height:34px}.mini.alt{background:var(--night);color:var(--cream)}.mini.red{background:var(--mb)}.mini[disabled]{opacity:.3}
+.scx{width:100%;overflow-x:auto}table.stt{width:100%;border-collapse:collapse;font-size:clamp(12px,3.2vw,15px);background:rgba(6,17,16,.92);border:3px solid var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.stt td,table.stt th{padding:4px 6px;text-align:right;border-bottom:1px solid #1c3a35}table.stt td:first-child,table.stt th:first-child{text-align:left}table.stt th{font-family:var(--disp);font-weight:400;letter-spacing:.06em;color:var(--amber);font-size:.86em}
+table.stt tr.me{background:rgba(255,190,59,.14)}table.stt tr.in td:first-child{box-shadow:inset 4px 0 0 var(--amber)}table.stt i{font-style:normal;font-size:.82em}
+.bar2{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:3px 8px;align-items:center;width:100%;font-size:clamp(12px,3.2vw,15px);letter-spacing:.05em}.bar2 i{display:block;height:11px;background:var(--ink);border-radius:3px;overflow:hidden}.bar2 i u{display:block;height:100%;background:var(--amber)}.bar2 em{font-style:normal;font-variant-numeric:tabular-nums}.bar2 small{opacity:.75;font-size:.82em;letter-spacing:0}
+.zrow{display:flex;gap:10px;align-items:center;width:100%}.zg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:clamp(108px,32vw,160px);flex:none}.zg b{aspect-ratio:1.05;display:grid;place-items:center;font-family:var(--disp);font-weight:400;font-size:clamp(13px,3.6vw,18px);border:2px solid var(--ink);border-radius:5px;background:rgba(255,190,59,var(--a,0))}
+.aimh{display:flex;gap:4px;align-items:flex-end;height:44px;width:min(100%,220px)}.aimh i{flex:1;height:100%;display:flex;align-items:flex-end;background:var(--ink);border-radius:3px;overflow:hidden}.aimh u{display:block;width:100%;background:var(--amber)}
+.pk .ovb{position:absolute;right:0;top:0;font-style:normal;font-family:var(--disp);font-size:11px;background:var(--ink);color:var(--amber);padding:1px 4px 0;border-radius:0 0 0 5px}
+h3 small{font-family:var(--body);font-weight:500;letter-spacing:.04em;opacity:.7;font-size:.8em}.pan h3{align-self:flex-start}
 table.line{border-collapse:collapse;font-size:clamp(14px,3.6vw,20px);background:var(--night);border:3px solid var(--ink)}table.line td,table.line th{padding:3px 8px;border:1px solid #24443f;text-align:center}table.line td:first-child{text-align:left;font-family:var(--disp);font-weight:400;letter-spacing:.04em}
 table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 #load{font-size:14px;letter-spacing:.14em;opacity:.9;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--plf);color:var(--pl)}#load u{display:block;width:min(70vw,300px);height:12px;border:3px solid var(--ink);border-radius:4px;background:linear-gradient(90deg,var(--pl),var(--amber)) left/var(--p,0%) 100% no-repeat,var(--night)}
@@ -292,11 +311,13 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 <script>
 /*@include roster.js*/
 /*@include core.js*/
+/*@include franchise.js*/
 /*@include models.js*/
 /*@include arenas.js*/
 /*@include view.js*/
 /*@include audio.js*/
 /*@include ui.js*/
+/*@include frui.js*/
 </script>
 </body>
 </html>

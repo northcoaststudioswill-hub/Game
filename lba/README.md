@@ -247,11 +247,34 @@ Will, Dec 11: "Keep developing the cast lore and characters bat holds animations
 - **A tell in the windup** (`WTELL`, on the card as THE TELL): on top of the sixteen shared forms, all 42 have a small thing of their own while they wind: Marcus shimmies, Mama nods off halfway, lil Bottie's head snaps left and right, Todd looks both ways, unsure, Gary does nothing.
 - **Hands.** Fingers open outward to fit a thick handle without getting fatter, so a taped bat no longer looks like it is held by a stack of sausages. All 42 were looked at in their stance and squared to bunt.
 
+## Franchise, firing, and the book on you (fourteenth pass)
+
+Will, Dec 11, three messages: a franchise mode (six sides, a fantasy draft where your first pick is your GM and stays, fifteen games at three against each, free agents, trades, contracts in shekels with two-season deals as the first and the longest, no rookies, adds and cuts, development on performance, full stats, records, ten awards, pitcher swaps game to game, a three-team playoff with his play-in rule); a firing system; and "a whole VIP-like system, like NBA 2K5 or NFL 2K5, really deep on statistics, tendencies, patterns".
+
+**His rules, as built** (`src/franchise.js`, `FRX`):
+- Six sides, a five-round snake draft from all 42. Your first pick is your GM: never cut, never traded, re-signed automatically. Everyone drafted signs for two seasons; two is the longest deal. Nobody new ever arrives.
+- Fifteen games, three against each. You choose who throws before every game; the other four of your five bat.
+- Playoffs: first place goes straight to the championship. Second and third play one game for the other place unless they finished more than three games apart, and even then they play if their run difference a game is within two. **How I read that last part:** the run-difference test can only rescue the play-in, never cancel it. In seven test seasons it was never skipped, because sides that far apart on wins are rarely that far apart on runs a game. Say if you meant it the other way.
+- Firing: last place two seasons running, or three seasons in the bottom half winning under four in ten, and the GM is let go; a new one is picked from the free agents and the side put back together. If it is yours, you pick the new GM (or start a new league) and your book as the one in charge carries on, listing each GM you ran, the side, the seasons, and how it went.
+
+**Ours:**
+- The six names (SUNKEEP, LANTERN TOWN, CROOKED HOLLOW, GUTTER LANES, THE PIER, GAS-N-GO: places from the lore bible), rosters of five to six, a 230 shekel cap, asking prices from an overall rating, how the other sides judge a trade (a little more coming back than going out, a legal roster, cap room, somebody who can pitch), the other sides' own signings and swaps.
+- Development: after each season every player's five numbers move with how they hit and pitched against the league, plus a little luck; those who sat get slightly worse.
+- Ten awards, named from the lore: THE GREAT LANTERN, THE GOLDEN BUNT, OFF THE WALL, THE WHEELS, THE HILL, THE BIG WINDUP, THE IRON DOME, FIRST LIGHT, THE FRONT OFFICE, SHOW THEM THE LIGHT.
+- Season and all-time stats for everyone, single-game and single-season records, banners, a news feed.
+- **THE BOOK** (`TRK` in `src/core.js`, screens in `src/frui.js`). Every pitch and bunt is written down: pitch mix, a nine-box map of where, what is thrown on each count, favourite one-twos; bunt mix and average by kind, first-pitch habit, chase and take rates, early or late, where it is pointed. It then says the habits in words.
+  - **On you** (from the title, across every mode): on VETERAN and LEGEND the other side reads it once it holds 40 pitches. Their hitters sit on your count pitch and see the ball better where you live; their pitcher throws what gets you out, goes off the plate if you chase, comes in if you watch strikes. When you sim your own franchise game, your side plays from it.
+  - **On every side and every player** in a franchise (the SCOUTING tab). Each CPU side also plays the way its GM is built.
+
+**Tests:** `node test/franchise.js [seasons]` runs the league headless and checks the books; `node test/franchise-page.js <out>` walks the mode in the real page.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
 - The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
 - The grip animations and the new hands were checked as still frames and in short headless runs, not watched at length.
+- Franchise balance is untested by play. In simulated seasons one or two pitchers (Louie, Ruby, Saphhy) win almost everything, and one side tends to run away with it.
+- The book on you was only seen empty and, through the scouting tab, filled by simulated games; the part where the other side adapts to you has not been felt in play.
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.

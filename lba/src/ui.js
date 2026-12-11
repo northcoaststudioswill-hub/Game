@@ -107,10 +107,10 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const end=Math.max(260+L.length*step+120,d.bar?1350:0,d.f?200+d.f.length*430:0);if(d.s)at(end,()=>{const q=el.querySelector('.stamp');if(q)q.classList.add('on');SND.play('perfect')});
   this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
- title(){this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
+ title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
   const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
-   '<button class="big wide" data-act="setup">PLAY BALL</button><div class="row"><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
+   '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
    '<div class="tagl" id="bul">FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.</div>','title')},
  rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
@@ -183,13 +183,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    '<div class="rules">'+A.rules.map(r=>'<p>'+r+'</p>').join('')+'<p>'+FIELDTXT[o.field]+'</p></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="setup">BACK</button><span class="grow">'+o.innings+' INNINGS<small>'+['ROOKIE','VETERAN','LEGEND'][o.diff]+' ON THE OTHER SIDE</small></span><button class="big sm" data-act="play">PLAY BALL</button></div>',true)},
  play(){const o=this.opt,T=this.teams(),you={name:T[0].name,short:T[0].short,col:T[0].col,roster:T[0].ids,human:o.you!=='watch'},cpu={name:T[1].name,short:T[1].short,col:T[1].col,roster:T[1].ids};
-  if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;
+  if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,vip:VIP.book,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;this.frLive=null;DEVMOD={};this.startGame(G)},
+ startGame(G){G.bk=[TRK.blank(),TRK.blank()];G.pbk={};
   this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
   G.t.forEach((t,i)=>{const e=$('#tm'+i);e.querySelector('b').textContent=t.short;e.querySelector('i').style.background=t.col});
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
- final(){const G=this.G,w=G.winner,me=this.youIx,watch=this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
-  if(!watch){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach((c,i)=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0});k.g++;if(i){const b=T.box[c.id];k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r}else{k.pg++;k.pk+=T.pit.k}});this.save()}
+ final(){const G=this.G,w=G.winner,me=this.youIx,watch=!this.frLive&&this.opt.you==='watch';$('#brk').classList.remove('go');$('#hud').classList.add('hide');
+  const fr=this.frLive;if(G.bk){G.t.forEach((t,k)=>{if(t.human)TRK.add(VIP.book,G.bk[k])});VIP.save()}if(fr)this.frFinal(G);
+  if(!watch&&!fr){if(w<0)this.rec.t++;else if(w===me)this.rec.w++;else this.rec.l++;const T=G.t[me];T.roster.forEach((c,i)=>{const k=this.car[c.id]||(this.car[c.id]={g:0,ab:0,h:0,hr:0,r:0,pg:0,pk:0});k.g++;if(i){const b=T.box[c.id];k.ab+=b.ab;k.h+=b.h;k.hr+=b.hr;k.r+=b.r}else{k.pg++;k.pk+=T.pit.k}});this.save()}
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),hd=Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('');
   const row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td><td>'+t.hits+'</td></tr>';
   const best=t=>t.roster.slice(1).map(c=>({c,b:t.box[c.id]})).sort((a,b)=>(b.b.h+b.b.hr*2+b.b.r)-(a.b.h+a.b.hr*2+a.b.r))[0];
@@ -200,7 +202,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.show(BB+'<h2>'+head+'</h2><table class="line"><tr><th></th>'+hd+'<th>R</th><th>H</th></tr>'+row(G.t[0])+row(G.t[1])+'</table>'+
    '<div id="dcard" style="max-width:560px">'+this.img(star.c)+'<div class="inf"><div class="nm">'+esc(star.c.n)+'</div><div class="tg">PLAYER OF THE GAME: '+star.b.h+' FOR '+star.b.ab+(star.b.hr?', '+star.b.hr+' HOME RUN'+(star.b.hr>1?'S':''):'')+', '+star.b.r+' RUN'+(star.b.r===1?'':'S')+'</div><div class="q">“'+esc(pick(star.c.q))+'”</div></div></div>'+
    '<div class="row">'+boxT(G.t[0])+boxT(G.t[1])+'</div>'+
-   '<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big sm" data-act="play">PLAY IT AGAIN</button></div>',true)},
+   (fr?'<div class="dbar"><span class="grow">IT IS IN THE BOOKS</span><button class="big sm" data-act="fr:hub">THE FRONT OFFICE</button></div>':'<div class="dbar"><button class="big alt sm" data-act="setup">NEW GAME</button><span class="grow"></span><button class="big sm" data-act="play">PLAY IT AGAIN</button></div>'),true)},
  /* the break between halves: who starred, what they have to say about it, what is next */
  brk(e){const G=this.G,s=e.sum,ord=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]),bt=G.t[s.bat],other=1-s.bat;let a,at,b,b2,sad;
   if(s.hero&&(s.r>0||s.h>1)){a=s.hero;at=s.bat;b=s.pitcher;b2=other;sad=s.r>0}else{a=s.pitcher;at=other;b=s.last;b2=s.bat;sad=true}
@@ -224,7 +226,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* ---------- buttons ---------- */
  bind(){
   document.addEventListener('pointerdown',e=>{SND.init();if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();if(!this.inGame&&this.opt.sound)SND.music(true)},{passive:true});
-  $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SND.play('click');const a=b.dataset.act,s=b.dataset.set;
+  $('#menu').addEventListener('click',e=>{const b=e.target.closest('button,[data-act]');if(!b||b.disabled)return;SND.play('click');const a=b.dataset.act,s=b.dataset.set;
+   if(a&&a.slice(0,3)==='fr:'){this.frAct(a.slice(3),b);return}
    if(b.dataset.cyc){const[k,v]=b.dataset.cyc.split(':');this.opt[k]=(this.opt[k]+ +v+TNAMES.length)%TNAMES.length;this.save();this.setup(true);return}
    if(s){const[k,v]=s.split(':');this.opt[k]=k==='sound'?v==='1':k==='innings'||k==='diff'||k==='tcol'?+v:v;this.save();if(k==='sound'){SND.on=this.opt.sound;SND.music(SND.on);this.title()}else{if(k==='arena')this.V.setArena(v);this.setup(true)}return}
    if(b.dataset.ch){this.D.sel=b.dataset.ch;this.D.keep=true;this.draft();return}
@@ -236,7 +239,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    else if(a==='pick'){const D=this.D;if(D.sel&&D.order[D.n]===0){D.mine.push(D.sel);D.n++;D.msg='';D.note='';SND.play('draft');this.draft()}}
    else if(a==='vs')this.vs();else if(a==='play')this.play();
    else if(a==='resume'){this.paused=false;$('#menu').classList.add('hide')}
-   else if(a==='quit'){this.paused=false;this.G=null;this.title();SND.music(this.opt.sound)}});
+   else if(a==='quit'){this.paused=false;this.frLive=null;this.G=null;this.title();SND.music(this.opt.sound)}});
   $('#pause').addEventListener('click',()=>this.pause());
   $('#brk').addEventListener('click',()=>{if(this.G)this.G.skipBreak()});
   const dn=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();fn(e)});
@@ -274,7 +277,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  tim(t,col){const e=$('#tim');e.textContent=t;e.style.color=col;e.className='go';clearTimeout(this.timT);this.timT=setTimeout(()=>e.className='',700)},
  say(c,text,first){if(!text)return;const it={c,text};if(first)this.sayQ.unshift(it);else if(this.sayQ.length<3)this.sayQ.push(it)},
  line(c,arr,T){if(!arr||!arr.length)return'';return pick(arr).replace(/\{T\}/g,T?T.n:'YOU')},
- on(e){const G=this.G,B=G.batter,P=G.pitcher(),A=G.arena,me=G.t[this.youIx],youOff=G.off===me,watch=this.opt.you==='watch';
+ on(e){if(this.G.bk)TRK.feed(this.G,e,k=>this.G.bk[k],id=>this.G.pbk[id]||(this.G.pbk[id]={}));const G=this.G,B=G.batter,P=G.pitcher(),A=G.arena,me=G.t[this.youIx],youOff=G.off===me,watch=!this.frLive&&this.opt.you==='watch';
   switch(e.e){
    case 'newpa':{const w=$('#who');w.querySelector('img').src=this.pic[B.id];w.querySelector('b').textContent=B.n;w.querySelector('span').textContent=B.tag;this.whoTag();SND.jingle(B);{const x=G.off.box[B.id],d=G.days[B.id],num=NUM[B.id]!==undefined?NUM[B.id]:B.ix+10,wu=$('#wu');wu.innerHTML='<b>'+num+'</b><div><i>NOW BUNTING'+(G.fire[B.id]?' · ON FIRE':d>0?' · HOT TODAY':d<0?' · COLD TODAY':'')+'</i><strong>'+esc(B.n)+'</strong><span>'+esc(B.tag)+'</span><em>'+(x.ab||x.bb?x.h+' FOR '+x.ab+(x.hr?' · '+x.hr+' HR':'')+(x.bb?' · '+x.bb+' BB':''):'FIRST TIME UP')+' · '+esc(QUIRK[B.id]?QUIRK[B.id][1]:B.wpn)+'</em></div>';wu.style.borderColor=G.off.col;wu.classList.add('go');clearTimeout(this.wuT);this.wuT=setTimeout(()=>wu.classList.remove('go'),2300)}
     const key=B.id+'|'+P.id;if(B.opp===P.id&&!this.seen[key]){this.seen[key]=1;this.call('OPPOSITES!','wht',B.n+' vs '+P.n);const pl=B.side==='PL'?B:P,m=MIRROR[pl.id];if(m){this.say(pl,m[0]);this.say(CHX[pl.opp],m[1])}SND.play('charge');this.bt('opp',B)}
