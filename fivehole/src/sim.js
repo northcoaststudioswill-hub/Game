@@ -39,8 +39,8 @@ function benchSwap(p){const B=GM.bench[p.team],now=GM.t;if(!B)return;
  p.fat=Math.max(0,B.fat-(now-B.off)/35);p.stam=100;p.lock=false;p.ai.chg=0;p.played=1;GM.bench[p.team]=out;GM.chgT[p.team]=now;
  if(p.team===GM.P[GM.you].team)call('LINE CHANGE',p.name+' ON · '+out.name+' OFF','#9ff5e8')}
 function benchStop(){for(const t of[0,1]){if(!benchOK(t))continue;const c=GM.P.filter(q=>q.team===t&&q.human===null&&q.box<=0&&(q.fat||0)>.4).sort((a,b)=>b.fat-a.fat)[0];if(c)benchSwap(c)}}
-function faceoffSpots(first){const pk=GM.puck;GM.ps=null;GM.foW=0;GM.tie=null;for(const p of GM.P)p.drawAt=undefined;if(!first){for(const p of GM.P)p.fat=(p.fat||0)*.7;benchStop()}Object.assign(pk,{x:0,z:0,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
- for(const p of GM.P){if(p.box>0)continue;const s=SPOTS[p.slot%3],d=tdir(p.team);p.x=s[0]*d;p.z=s[1]*d;p.vx=p.vz=0;p.yaw=d*1.5708;p.st='skate';p.t=0;p.chg=0;p.fx.frozen=0}
+function faceoffSpots(first,fx,fz){const pk=GM.puck;GM.fox=fx||0;GM.foz=fz||0;GM.ps=null;GM.foW=0;GM.tie=null;for(const p of GM.P)p.drawAt=undefined;if(!first){for(const p of GM.P)p.fat=(p.fat||0)*.7;benchStop()}Object.assign(pk,{x:GM.fox,z:GM.foz,px:GM.fox,y:first?0:26,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false,last:null,lastTeam:-1});
+ for(const p of GM.P){if(p.box>0)continue;const s=SPOTS[p.slot%3],d=tdir(p.team);p.x=s[0]*d+GM.fox;p.z=clamp(s[1]*d+GM.foz,-RZ+12,RZ-12);p.vx=p.vz=0;p.yaw=d*1.5708;p.st='skate';p.t=0;p.chg=0;p.fx.frozen=0}
  for(const g of GM.G)if(g){g.z=0;g.tz=0;g.hold=0;g.st='skate';g.t=9}
  if(GM.so){const y=GM.P[0];y.x=-30;y.z=0;pk.x=-22;pk.y=0;pk.own=y;GM.so.t=8}
  if(GM.half)halfSpots()}
@@ -102,7 +102,7 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
    else{p.vx+=(sc.vx-p.vx)*k;p.vz+=(sc.vz-p.vz)*k;p.yaw+=clamp(wrapA(Math.atan2(dx,dz)-p.yaw),-8*dt,8*dt);p.hug=1;sc.hug=1}}
   else{p.vx*=1-2*dt;p.vz*=1-2*dt}}
  else{
-  let turbo=I.turbo&&!p.lock&&(I.mx||I.mz);if(p.stam<=0)p.lock=true;if(p.lock&&p.stam>26)p.lock=false;
+  let turbo=I.turbo&&!p.lock&&(I.mx||I.mz);if(p.stam<=0)p.lock=true;if(p.lock&&p.stam>16)p.lock=false;
   /* v0.41 shift fatigue: time on the ice wears the legs down. LEGS comes back slower and not all the way; a stoppage is a breather, the bench is a rest */
   if(GM.phase==='live'&&!p.goalie&&GM.cfg.mode!=='hub'){const sp0=hyp(p.vx,p.vz);p.fat=clamp((p.fat||0)+dt*(turbo?1/40:sp0>30?1/120:sp0<8?-1/45:1/200)*(1-.004*(p.attr.sta-50)),0,1)}
   const fat=p.fat||0,cap=100-38*fat;
@@ -111,7 +111,9 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   /* v0.44 open ice at speed: the top hand only, the puck pushed out in front on the forehand. A man near, a move, protect or vision: both hands back on */
   {const sp0=hyp(p.vx,p.vz),open=has&&p.st==='skate'&&sp0>62&&!I.protect&&!I.vision&&Math.abs(p.sh||0)<.3&&GM.phase==='live'&&!GM.P.some(q=>q.team!==p.team&&!q.goalie&&q.box<=0&&hyp(q.x-p.x,q.z-p.z)<30);
    p.ohK=clamp((p.ohK||0)+(open?dt*2.5:-dt*7),0,1);p.oh=p.ohK>.5}
-  let mv=maxSpd(p)*(turbo?1.3:1)*(p.st==='wind'?.6:1)*(p.lax>0||p.reach?.86:1)*(p.st==='toe'?.8:1)*(I.protect&&has?.84:1)*(p.oh&&has?1.03:1);
+  /* v0.68 out of legs you don't hit a wall: the extra speed bleeds off over a second or so as you glide down */
+  p.tbK=clamp((p.tbK||0)+(turbo?dt*4:-dt*.85),0,1);
+  let mv=maxSpd(p)*(1+.3*p.tbK)*(p.st==='wind'?.6:1)*(p.lax>0||p.reach?.86:1)*(p.st==='toe'?.8:1)*(I.protect&&has?.84:1)*(p.oh&&has?1.03:1);
   if(p.sled)sledPhys(p,I,dt);
   else if(p.st==='check'){const f=fwd(p);p.vx=f[0]*mv*1.55;p.vz=f[1]*mv*1.55;if(p.t>.28){p.st='skate';p.t=0}}
   else if(p.land)walkPhys(p,I,turbo,dt);
@@ -263,6 +265,14 @@ function brush(a,b,dx,dz,l,dt){if(l>14.5||l<.01||a.st==='down'||b.st==='down')re
 /* v0.67 coming into the boards with speed: how hard, and which shoulder is toward the wall (the pose braces) */
 function wallK(p){const sp=hyp(p.vx,p.vz);if(sp<30||p.st!=='skate'||GM.cfg.mode==='hub')return 0;const dx=RX-Math.abs(p.x),dz=RZ-Math.abs(p.z),ex=dx<dz,d=ex?dx:dz,cl=ex?p.vx*sgn(p.x):p.vz*sgn(p.z),nx=ex?sgn(p.x):0,nz=ex?0:sgn(p.z);
  const k=clamp((cl-25)/40,0,1)*clamp((22-d)/13,0,1);if(k<=0)return 0;const lat=Math.cos(p.yaw)*nx-Math.sin(p.yaw)*nz;return k*(lat<0?-1:1)}
+/* ---- v0.68 offside. The puck has to cross the attacking blue line before any attacker does. Checked the moment the puck crosses: an attacker
+   (not the man carrying it) already over the line blows it dead, and the faceoff comes outside the line. Team games only; not online, drills, shootouts or half ice ---- */
+const offsOn=()=>{const G=GM;return!!G&&S.set.offs!==0&&!G.net&&!G.so&&!G.dr&&!G.half&&!G.ps&&!G.fight&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.md.size>1};
+function offsideStep(){const G=GM,pk=G.puck;if(G.phase!=='live'||!offsOn()||pk.gown)return;const t=pk.own?pk.own.team:pk.lastTeam;if(t!==0&&t!==1)return;const d=tdir(t),a=(pk.px===undefined?pk.x:pk.px)*d,b=pk.x*d;
+ /* your own warning: you're in there ahead of it */
+ {const y=G.P[G.you];if(y&&y.human==='local'&&y.team===t&&pk.own!==y&&b<=BLX&&y.x*d>BLX+2.5&&b>BLX-70){y.mvName='OFFSIDE! GET BACK';y.mvShowT=.25}}
+ if(!(a<=BLX&&b>BLX))return;const off=G.P.find(q=>q.team===t&&!q.goalie&&q.box<=0&&q!==pk.own&&q.st!=='down'&&q.x*d>BLX+2.5);if(!off)return;
+ G.offs=(G.offs|0)+1;fxs('whistle');call('OFFSIDE',off.name+' WAS IN EARLY','#7de3ff');G.phase='faceoff';G.pt=0;faceoffSpots(false,d*(BLX-20),(pk.z<0?-1:1)*28)}
 function mass(p){return(1+p.attr.chk/160)*(FM[p.ch.id]?FM[p.ch.id].s:1)*(p.fx.giant>0?2.6:1)*(p.st==='check'?1.7:1)*(p.st==='down'?.5:1)}
 /* how heavy your legs are: bigger bodies get going and turn slower, tired legs push less */
 function legK(p){const w=mass(p)/(p.st==='check'?1.7:1)/1.375;return{a:Math.pow(w,-.6)*(p.stam<25?.8+p.stam*.008:1),t:Math.pow(w,-.25)}}
@@ -505,6 +515,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
     /* v0.31 the set-up: in their zone, a mate alone in the slot with a clear lane gets it, for the one-timer */
     else if((p.x*d>=BLX)&&Math.random()<.3+.3*ai){for(const m of ms){const[,md]=near(m,opp),mg=hyp(gx-m.x,m.z);if(md>14&&mg<52&&mg<dg-8&&(gx-m.x)*d>6&&laneClear(p,m,opp)){open=m;break}}}
     if(open){}else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0)+(m.pers==='call'?16:0);if(md>(m.pers==='call'?13:17)&&sc>bs+18){bs=sc;open=m}}}
+    if(open&&offsOn()&&pk.x*d<BLX+1&&open.x*d>BLX-3)open=null;/* v0.68 not to a man who's over the line ahead of it */
     if(open&&(caller||Math.random()<.35+.5*ai+tyAI(p).ps)){p.passTo=open;I.a=true}
     else if(no&&nd<20&&(no.x-p.x)*d>-2&&(p.cdD<=0||p.cdM<=0)&&Math.random()<.65*ai*(1+tyAI(p).dk)){if(!aiMove(p,I,no)){const f=fwd(p),sd=sgn((no.x-p.x)*f[1]-(no.z-p.z)*f[0])||1;if(p.attr.hnd>55&&Math.random()<.4){I.cut=-sd;I.cutK=Math.random()<.18?'pull':'cut'}else if(p.cdD<=0)I.sp=true}}
     let tz=clamp(p.z+(no&&nd<30?sgn(p.z-no.z||A.lat)*24:0),-RZ+16,RZ-16);if(dg<110)tz=clamp(tz*.5,-26,26);
@@ -545,6 +556,8 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
   if(p.ai.chg){if(own===p||pk.x*d<-BLX)p.ai.chg=0;else{A.tx=bs[0];A.tz=bs[1];A.turbo=false;if(hyp(p.x-bs[0],p.z-bs[1])<9)benchSwap(p)}}}
  if(I.a&&own===p){pass(p,p.passTo);p.passTo=null;I.a=false}
  if(own!==p)p.autoAim=false;
+ /* v0.68 onside, for every computer skater: the puck goes over the blue line first (the carrier goes when he likes, unless a mate is still in there: then he holds up at the line till they're out) */
+ if(offsOn()&&pk.x*d<BLX+1&&A.tx*d>BLX-20&&(own!==p||GM.P.some(q=>q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.x*d>BLX+1))){A.tx=d*(BLX-(own===p?22:16));if(own===p){I.wrist=I.slap=I.bHeld=false;A.turbo=false}else if(p.x*d>BLX-2)A.turbo=p.stam>20}
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
  /* v0.40 vision skating (the pad's LT held): face up ice, skate it back. When it runs out, the strafe drops and pivot() opens him up */
  if(own===p&&A.visT>0&&p.st==='skate'){A.visT-=dt;if(GM.P.some(q=>q.team!==p.team&&!q.goalie&&hyp(q.x-p.x,q.z-p.z)<9))A.visT=Math.min(A.visT,.001);const vx=A.vtx-p.x,vz=A.vtz-p.z,vl=hyp(vx,vz);if(vl>3){I.mx=vx/vl;I.mz=vz/vl}I.vision=I.strafe=true;if(A.visT<=0){const d=tdir(p.team);I.mx=d;I.mz=0}}
@@ -564,6 +577,8 @@ function supportSpot(p,A,c,d,r){const ax=c.x*d,side=sgn(c.z||A.lat||1),dman=r===
   if(dman){A.tx=d*(BLX+9);A.tz=clamp(c.z*.45,-RZ*.45,RZ*.45)}
   else if(r===1||c.slot===0&&r===0||GM.md.size<2){if(low){A.tx=d*(GX-58);A.tz=-side*10}else{A.tx=d*(GX-24);A.tz=-side*16}}
   else{A.tx=d*(GX-40);A.tz=side*RZ*.5}}
+ /* v0.68 onside: nobody but the carrier goes over their blue line before the puck does */
+ if(offsOn()&&GM.puck.own!==p&&GM.puck.x*d<BLX+1&&A.tx*d>BLX-6)A.tx=d*(BLX-6);
  A.tx=clamp(A.tx,-GX+20,GX-14);A.tz=clamp(A.tz,-RZ+12,RZ-12);
  const dx=A.tx-c.x,dz=A.tz-c.z,l=hyp(dx,dz);if(l<28){const k=28/(l||1);A.tx=c.x+(dx||1)*k;A.tz=c.z+dz*k}}
 /* give-and-go: you gave it to me and you're breaking for the net with room. It goes straight back */
@@ -607,7 +622,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='intro'){if(G.pt>2.4){G.phase='faceoff';G.pt=0}}
  else if(G.phase==='faceoff'){const fo=!G.so&&!G.half;
   /* v0.55 the drop you can see: the puck hangs over the dot, falls from 1.2 s, lands at 1.5 s */
-  if(fo){pk.x=pk.z=pk.vx=pk.vz=pk.vy=0;pk.own=null;const k=clamp((G.pt-1.2)/.3,0,1);pk.y=14*(1-k*k)}
+  if(fo){pk.x=G.fox||0;pk.z=G.foz||0;pk.vx=pk.vz=pk.vy=0;pk.own=null;const k=clamp((G.pt-1.2)/.3,0,1);pk.y=14*(1-k*k)}
   if(G.pt>1.5){G.phase='live';G.pt=0;if(!G.so){fxs('drop');if(fo){pk.y=0;G.foD=G.t;G.foW=G.t+.3}else faceoffDraw()}}}
  /* the puck sits on the dot for up to 0.3 s after it lands, so a pull made as it hits the ice still counts. A human centre who has pulled ends it early */
  if(G.tie)tieStep(dt);reelTick();
@@ -627,11 +642,11 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  for(const p of G.P)p.brK=0;
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz),/* v0.65 a man lying on the ice takes up more of it: nobody stands on his legs */br=a.st==='down'||b.st==='down'?13.5:9.4;brush(a,b,dx,dz,l,dt);if(l<br&&l>.01){
   const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),k=(br-l)/(ma+mb)*(br>10?Math.min(1,dt*9):1);a.x-=nx*k*mb;a.z-=nz*k*mb;b.x+=nx*k*ma;b.z+=nz*k*ma;
-  const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb;
+  const va=a.vx*nx+a.vz*nz,vb=-(b.vx*nx+b.vz*nz),rv=va+vb;if(rv>0&&br<10){if(rv>44)bump(a,b,va,vb);const J=1.15*rv/(1/ma+1/mb);a.vx-=J*nx/ma;a.vz-=J*nz/ma;b.vx+=J*nx/mb;b.vz+=J*nz/mb;
    /* rubbing shoulders: a glancing contact drags a little speed off both */
    const rt=(b.vx-a.vx)*-nz+(b.vz-a.vz)*nx,Jt=.12*rt/(1/ma+1/mb);a.vx-=Jt*nz/ma;a.vz+=Jt*nx/ma;b.vx+=Jt*nz/mb;b.vz-=Jt*nx/mb}}}
  for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz),gr=11.5;if(l<gr&&l>.01){creaseBump(p,g,dx/l,dz/l);p.x=g.x+dx/l*gr;p.z=g.z+dz/l*gr}}stepGoalie(g,dt)}
- stepPuck(dt);if(G.ruckus&&G.phase==='live')stepPower(dt);
+ stepPuck(dt);offsideStep();if(G.ruckus&&G.phase==='live')stepPower(dt);
  if(G.phase==='live'&&!G.so&&!G.dr&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.net!=='guest')brkStep(dt);
  if(G.cfg.mode==='fs'&&G.phase==='live'&&!pk.own&&!pk.gown&&Math.abs(pk.x)>GX+1&&hyp(pk.vx,pk.vz)<20){pk.x=0;pk.z=0;pk.vx=pk.vz=0}
  /* the camera */
@@ -685,14 +700,18 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
  C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov+=(fov-C.fov)*(1-Math.exp(-9*dt));
  /* a goal: push in on whoever scored it, from where the camera already is */
  const q=G.phase==='goal'&&!G.so?G.hl:null,ht=q?clamp(Math.min(G.pt/.45,(2.9-G.pt)/.5),0,1):0;C.hz+=(ht-C.hz)*(1-Math.exp(-7*dt));C.hq=q||C.hq}
-function matchCam(){const G=GM,C=G.cam,m=camMode(),d=myDir();if(G.fight){fightCam();return}if(G.phase==='replay'){if(!C.rp)rpCam(0);setCam([C.ex,C.ey,C.ez],[C.lx,C.ly,C.lz],C.fov);return}const sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*(m===1?2.2:4):0;
- if(m===2){const cx=clamp(C.x,-RX+40,RX-40),z=C.z*.55;const back=portrait?150:128,up=portrait?150:104;setCam([cx-d*back+sh,up,z],[cx+d*30,0,z*.9],portrait?.86:.72)}
- else if(m===0){const cx=clamp(C.x,-RX+70,RX-70),wide=RN.asp<1.5?1.28:1;setCam([cx+sh,128*wide,d*176*wide],[cx,0,d*12],.62)}
+/* v0.68 the faceoff starts from straight up over the dot and comes down to the game camera as the puck drops */
+function foCam(e,l,fov){const G=GM;let k=0;if(G&&G.phase==='faceoff'&&!G.so&&!G.dr&&!G.fight&&G.cfg.mode!=='hub')k=1-ss(.5,1.45,G.pt);
+ if(k>0){const pk=G.puck,t=[pk.x+(e[0]-l[0])*.07,170,pk.z+(e[2]-l[2])*.07],lt=[pk.x,0,pk.z],u=k*k*(3-2*k);e=[e[0]+(t[0]-e[0])*u,e[1]+(t[1]-e[1])*u,e[2]+(t[2]-e[2])*u];l=[l[0]+(lt[0]-l[0])*u,l[1]+(lt[1]-l[1])*u,l[2]+(lt[2]-l[2])*u]}
+ setCam(e,l,fov)}
+function matchCam(){const G=GM,C=G.cam,m=camMode(),d=myDir();if(G.fight){fightCam();return}if(G.phase==='replay'){if(!C.rp)rpCam(0);foCam([C.ex,C.ey,C.ez],[C.lx,C.ly,C.lz],C.fov);return}const sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*(m===1?2.2:4):0;
+ if(m===2){const cx=clamp(C.x,-RX+40,RX-40),z=C.z*.55;const back=portrait?150:128,up=portrait?150:104;foCam([cx-d*back+sh,up,z],[cx+d*30,0,z*.9],portrait?.86:.72)}
+ else if(m===0){const cx=clamp(C.x,-RX+70,RX-70),wide=RN.asp<1.5?1.28:1;foCam([cx+sh,128*wide,d*176*wide],[cx,0,d*12],.62)}
  else{if(!C.init)camStep(0);let e=[C.ex+sh,C.ey+sh*.6,C.ez],l=[C.lx,C.ly,C.lz],fov=C.fov;const hz=C.hz*C.hz*(3-2*C.hz),q=C.hq;
   if(hz>.002&&q){const dx=e[0]-q.x,dz=e[2]-q.z,n=hyp(dx,dz)||1,r=portrait?78:72,t=[q.x+dx/n*r,42,q.z+dz/n*r];for(let i=0;i<3;i++)e[i]+=(t[i]-e[i])*hz;l=[l[0]+(q.x-l[0])*hz,l[1]+(12-l[1])*hz,l[2]+(q.z-l[2])*hz];fov-=hz*.16}
   /* v0.56 goal camera: a top-shelf goal or the winner gets a slow push-in on the puck in the twine, then it snaps back for the celly */
   {const gc=G.gcam;if(gc&&G.phase==='goal'&&G.pt<1){const k=ss(0,.12,G.pt)*(1-ss(.7,.95,G.pt)),sg=sgn(gc.x)||1,r=50-22*ss(0,.7,G.pt),zs=gc.z>=0?1:-1,t=[gc.x-sg*r*.62,9+gc.y*.5,gc.z+zs*r*.8],lt=[gc.x,Math.max(2,gc.y*.8),gc.z];for(let i=0;i<3;i++){e[i]+=(t[i]-e[i])*k;l[i]+=(lt[i]-l[i])*k}fov-=.1*k}}
-  setCam(e,l,fov)}}
+  foCam(e,l,fov)}}
 /* the moment the puck comes off the blade: ice chips, and a hard one gets a crack of light */
 const RELF=[];
 function relFx(){const pk=GM.puck;if(pk.rel===relFx.r)return;relFx.r=pk.rel;if(!pk.rel||ADT<=0)return;const sp=hyp(pk.vx,pk.vz),hard=pk.relK==='shot'&&sp>225,n=pk.relK==='shot'?(hard?10:5):2,l=sp||1;
@@ -702,13 +721,21 @@ function relFx(){const pk=GM.puck;if(pk.rel===relFx.r)return;relFx.r=pk.rel;if(!
 function puckWob(pk){if(pk.y>.6&&!pk.own&&!pk.gown){const w=pk.sauce?.3:.16;mRX(Math.sin(GM.t*31)*w);mRZ(Math.cos(GM.t*27)*w)}}
 function drawPuck(){const pk=GM.puck;
  /* v0.55 the drop cue: a ring on the dot closes to the puck's size the moment it lands. Pull back then */
- if(GM.phase==='faceoff'&&!GM.so&&!GM.half&&!GM.dr&&MESH.ring){const k=clamp((GM.pt-.5)/1,0,1),r=lerp(14,2.2,k*k);mPush();mT(0,.35,0);mS(r,1,r);drawT(MESH.ring,{c:k>.97?[1,1,1]:[1,.85,.3],a:.35+.5*k,unlit:true});mPop()}relFx();for(let i=RELF.length-1;i>=0;i--){const f=RELF[i];f.t+=ADT;if(f.t>.14){RELF.splice(i,1);continue}const k=1-f.t/.14;sprite(f.x,f.y,f.z,9+10*(1-k),[1,.95,.8],.8*k,true)}if(myPuckGlow())sprite(pk.x,pk.y+.8,pk.z,7,[1,.9,.5],.5,true);mPush();mT(pk.x,pk.y+.2,pk.z);puckWob(pk);mS(1.3,1.2,1.3);draw(myPuck());
+ if(GM.phase==='faceoff'&&!GM.so&&!GM.half&&!GM.dr&&MESH.ring){const k=clamp((GM.pt-.5)/1,0,1),r=lerp(14,2.2,k*k);mPush();mT(GM.fox||0,.35,GM.foz||0);mS(r,1,r);drawT(MESH.ring,{c:k>.97?[1,1,1]:[1,.85,.3],a:.35+.5*k,unlit:true});mPop()}relFx();for(let i=RELF.length-1;i>=0;i--){const f=RELF[i];f.t+=ADT;if(f.t>.14){RELF.splice(i,1);continue}const k=1-f.t/.14;sprite(f.x,f.y,f.z,9+10*(1-k),[1,.95,.8],.8*k,true)}if(myPuckGlow())sprite(pk.x,pk.y+.8,pk.z,7,[1,.9,.5],.5,true);mPush();mT(pk.x,pk.y+.2,pk.z);puckWob(pk);mS(1.3,1.2,1.3);draw(myPuck());
  /* and its silhouette through bodies, so a dangle in front of you is never lost behind your own head */
  if(!RN.mir){XRAY={c:[1,.86,.3],a:.85,unlit:true,behind:1};mS(1.15,1.4,1.15);draw(RK.puck);XRAY=null}mPop();shadow(pk.x,pk.z,2.4,.34);
  if(!pk.own&&!pk.gown){const r=4.2+.7*Math.sin(time*9);mPush();mT(pk.x,.31,pk.z);mS(r,1,r);draw(MESH.ring,{c:[1,.55,.1],unlit:true});mPop()}
  if(pk.sup||pk.trail.length>1){const T=pk.trail,c=pk.sup?[1,.6,.15]:[1,1,1];for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],k=i/T.length;ribbon([a[0],a[1]+1.4*k,a[2]],[a[0],a[1]-1,a[2]],[b[0],b[1]-1,b[2]],[b[0],b[1]+1.4*k,b[2]],shade(c,k*.2),shade(c,k*.2),shade(c,k*.7),shade(c,k*.7))}
   if(pk.sup)sprite(pk.x,pk.y+2,pk.z,16,[1,.7,.2],.9,true)}}
 const TEAMC=[[.25,.8,.7],[.95,.62,.2]];
+/* v0.68 who is who, at a glance. Your side is blue, theirs is red, whatever anybody is wearing; you are gold. Each skater stands on a filled
+   pad of that colour with a thick bright rim (two rings), and whoever has the puck gets a white ring pulsing round the outside */
+const MATEC=[.2,.62,1],FOEC=[1,.24,.2],YOUC=[1,.85,.3];
+function sideCol3(p){const G=GM,y=G.P[G.you];if(p.i===G.you)return YOUC;if(couchOn()&&p.lp)return hex(COUCHC[p.lp]||'#ffffff');if(G.cfg.mode==='hub')return TEAMC[p.team];return p.team===(y?y.team:0)?MATEC:FOEC}
+function sideRing(p,you){const c=sideCol3(p),r=you?7:6.2,has=GM.puck.own===p;
+ mPush();mT(p.x,.28,p.z);mS(r,1,r);drawT(MESH.disc,{c,a:.3,unlit:true});mPop();
+ for(const k of[1,.9]){mPush();mT(p.x,.3,p.z);mS(r*k,1,r*k);draw(MESH.ring,{c,unlit:true});mPop()}
+ if(has&&GM.phase==='live'){const q=r+2.2+.7*Math.sin(time*8);for(const k of[1,.93]){mPush();mT(p.x,.32,p.z);mS(q*k,1,q*k);draw(MESH.ring,{c:[1,1,1],unlit:true});mPop()}}}
 /* the ice: a smear of each skater on the sheet (it reads as a wet shine), and snow off the blades on a hard stop or cut */
 const SPRAY=[],SPV={};
 function sheen(x,z,c){const f=RN.fwd,l=hyp(f[0],f[2])||1;mPush();mT(x+f[0]/l*5,.29,z+f[2]/l*5);mRY(Math.atan2(f[0],f[2]));mS(3.4,1,8.5);drawT(MESH.disc,{c,a:.13,unlit:true});mPop()}
@@ -752,7 +779,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
   if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
-  mPush();mT(p.x,.3,p.z);mS(y?6.4:5.4,1,y?6.4:5.4);draw(MESH.ring,{c:y?[1,.85,.3]:TEAMC[p.team],unlit:true});mPop();iceFx(p);
+  sideRing(p,y);iceFx(p);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   drawSkater(f,o);if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}

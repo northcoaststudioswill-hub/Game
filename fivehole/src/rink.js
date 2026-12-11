@@ -264,7 +264,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   if(Math.abs(b)>.03&&(st==='skate'||st==='reach')){const k=Math.abs(b),a=b>0?'r':'l';P.rr+=BRL*b;P.cy+=BRC*b;P.cz=(P.cz||0)+BRL*.5*b;P.hy+=.3*b*(f.has?0:1);P.cx-=.05*k;P[a+'sz']=lerp(P[a+'sz'],.05,k);P[a+'e']=lerp(P[a+'e'],1.7,k*.8);P[a+'sx']=lerp(P[a+'sx'],.5,k*.6)}}
  if(!f.goalie&&st==='skate'){
   /* v0.67 out of legs: the chest heaves, he skates more upright with the head dropping; at a whistle he folds over the stick */
-  const tk=f.tired||0;if(tk>0){P.cx+=Math.sin(t*5.4+sd)*.04*tk;if((f.stopd||tk>.7)&&sp<14)ov(P,tk*.9,{rp:.04,cx:1.02+Math.sin(t*5.4+sd)*.06,hx:.22,lhx:.85,rhx:.85,lk:1.45,rk:1.45});else{P.cx-=.09*tk;P.rp-=.03*tk;P.hx+=.14*tk}}
+  const tk=f.tired||0;if(tk>0){P.cx+=Math.sin(t*5.4+sd)*.04*tk;if((f.stopd||tk>.7&&f.coast)&&sp<10)ov(P,tk*.9,{rp:.04,cx:1.02+Math.sin(t*5.4+sd)*.06,hx:.22,lhx:.85,rhx:.85,lk:1.45,rk:1.45});else{P.cx-=.09*tk;P.rp-=.03*tk;P.hx+=.14*tk}}
   /* v0.67 the boards are coming: sit back on the skates, knees in, turn a shoulder to the wall */
   Sx.wl=(Sx.wl||0)+((f.wall||0)-(Sx.wl||0))*Math.min(1,ADT*9);{const k=Math.abs(Sx.wl),s2=Sx.wl<0?-1:1;if(k>.03){P.rp-=.16*k;P.cx-=.1*k;P.cy+=.5*k*s2;P.lk+=.32*k;P.rk+=.32*k;P.lhx+=.18*k;P.rhx+=.18*k;P.hx-=.1*k}}}
  if(f.goalie){goaliePose(P,f,Sx,st,T); return P}

@@ -10,6 +10,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.68 — who's who, offside, fights with room, and legs that don't quit on you
+From your notes after v0.67.
+- **Running out of LEGS doesn't stop you.** The turbo speed used to switch off the instant the bar emptied, and a spent skater folded over as soon as he slowed. Now the extra speed bleeds off over about a second, turbo comes back sooner (at 16, was 26), a spent skater only folds over when you've let go of the stick, and skating into someone lying on the ice eases you round him instead of stopping you dead.
+- **Fights have room.** The fight was still spaced for the old shorter bodies. The two now stand about 40% further apart, never closer than arm's length however far a punch lunges, everyone else backs well off and nobody stands between the fight and the camera, and the camera sits higher and further back so heads aren't cut off.
+- **The faceoff starts from straight overhead** and comes down to your normal camera as the puck drops.
+- **Offside.** Team games now have it: the puck has to cross the attacking blue line before any attacker does. If you're in ahead of it you get OFFSIDE! GET BACK over your head; if the puck crosses while a teammate is still in there, it's a whistle and a faceoff outside the line. Computer skaters wait at the line, carriers hold up for mates to clear, and they don't pass to a man who's over it. About one a minute between computer teams on the test rig. Off in 1 on 1, half ice, drills, shootouts, the Pond and online. OPTIONS > OFFSIDE turns it off.
+- **Who's who.** Looked at what players of the big sports games complain about: dull rings, opponent colours too close to your own, losing your own man. So: your side is **blue**, theirs is **red**, you are **gold**, whatever anybody is wearing. Each skater stands on a filled pad of that colour with a thick bright rim. **Whoever has the puck** gets a white ring pulsing round the outside and a white dot over the head. **Names sit under the ring** in the side's colour instead of over the head; over your own head there's just the arrow.
+
+Checked on the test rig with pictures of a fight, the faceoff and a full game, and `v68.js`.
+
 ## v0.67 — skating that looks lived in
 Watched a full game through the game camera, then added three things real skaters do.
 - **Stride, stride, glide.** Nobody pushes without a break. At a steady cruise without the puck, skaters take a few pushes and then coast on both skates before the next ones.

@@ -31,7 +31,7 @@ const FWORD=['POW!','BAP!','WHAM!','BONK!','THWACK!','OOF!','YIKES!'];
 function startFight(){const G=GM,q=G.fq;G.fq=null;if(G.dr)return;const a=G.P[q.a],b=G.P[q.b];if(!a||!b||a.box>0||b.box>0||G.phase!=='live')return;
  G.fights=(G.fights|0)+1;G.phase='fight';G.pt=0;const pk=G.puck;pk.own=null;pk.gown=null;pk.vx=pk.vz=0;pk.hot=false;pk.sup=false;pk.to=null;
  const mx=clamp((a.x+b.x)/2,-RX+46,RX-46),mz=clamp((a.z+b.z)/2,-RZ+24,RZ-24),da=tdir(a.team);
- for(const p of G.P){p.vx=p.vz=0;p.chg=0;if(p.box>0||p===a||p===b)continue;p.st='skate';p.t=0;const dx=p.x-mx,dz=p.z-mz,l=hyp(dx,dz)||1;if(l<30){p.x=mx+dx/l*30;p.z=mz+dz/l*30;rinkClamp(p,5)}p.yaw=Math.atan2(mx-p.x,mz-p.z)}
+ for(const p of G.P){p.vx=p.vz=0;p.chg=0;if(p.box>0||p===a||p===b)continue;p.st='skate';p.t=0;let dx=p.x-mx,dz=p.z-mz;/* v0.68 everybody else backs right off, and nobody stands between the fight and the camera */if(dz*myDir()>-6){dz=-Math.abs(dz)*myDir()-14*myDir();p.z=mz+dz}const l=hyp(dx,dz)||1;if(l<46){p.x=mx+dx/l*46;p.z=mz+dz/l*46}rinkClamp(p,5);p.yaw=Math.atan2(mx-p.x,mz-p.z)}
  a.st=b.st='fidle';a.t=b.t=0;pk.x=mx;pk.z=mz+18;pk.y=0;
  G.fight={a:a.i,b:b.i,mx,mz,da,u:[-6.25,6.25],hp:[100,100],mt:[0,0],act:[null,null],at:[0,0],hitd:[0,0],cd:[.5,.5],stun:[0,0],bk:[0,0],cmb:[0,0],cmbT:[0,0],sc:[0,0],tp:[0,0],
   ai:[rnd(.2,.6),rnd(.2,.6)],seen:[0,0],n:[0,0],t:0,end:0,win:-2,pj:[],fin:null,sx:[]};
@@ -39,7 +39,12 @@ function startFight(){const G=GM,q=G.fq;G.fq=null;if(G.dr)return;const a=G.P[q.a
 /* the body goes with the punch: a lunge in, then back to your spot */
 const FLG={j1:1.8,j2:1.8,j3:2.4,hay:3.2,grab:2.2,thr:2.6,weapon:1.6,flurry:1.4,stun:.6,toss:.8,pull:.8,sup:2.4};
 function fLunge(F,s){const k=F.act&&F.act[s];if(!k||!FLG[k])return 0;const m=FMV[k]||FMV.j1,T=F.at[s],e=k==='thr'?.7:m.e;return FLG[k]*Math.sin(clamp(T/e,0,1)*3.1416)}
-function fightPlace(F){const G=GM,P=[G.P[F.a],G.P[F.b]];for(let s=0;s<2;s++){const p=P[s];p.x=F.mx+F.da*(F.u[s]+(s?-1:1)*fLunge(F,s));p.z=F.mz;p.vx=p.vz=0;if(p.st!=='down')p.yaw=(s?-1:1)*F.da*1.5708}}
+/* v0.68 the bodies got taller in v0.55 and the fight didn't: everything is drawn FSC wider than the fight's own numbers, and however far a punch
+   lunges the two never stand closer than FMIN, so nobody is inside anybody's face */
+const FSC=1.38,FMIN=12.5;
+function fightPlace(F){const G=GM,P=[G.P[F.a],G.P[F.b]],X=[0,0];for(let s=0;s<2;s++)X[s]=(F.u[s]+(s?-1:1)*fLunge(F,s))*FSC;
+ {const g=X[1]-X[0];if(g<FMIN&&P[0].st!=='down'&&P[1].st!=='down'&&!(F.act&&(F.act[0]==='grab'||F.act[1]==='grab'||F.act[0]==='thr'||F.act[1]==='thr'))){const e=(FMIN-g)/2;X[0]-=e;X[1]+=e}}
+ for(let s=0;s<2;s++){const p=P[s];p.x=F.mx+F.da*X[s];p.z=F.mz;p.vx=p.vz=0;if(p.st!=='down')p.yaw=(s?-1:1)*F.da*1.5708}}
 const fGap=F=>F.u[1]-F.u[0];
 /* push s toward (+) or away from (-) the other one */
 function fMove(F,s,d){const sg=s?-1:1;F.u[s]+=sg*d;const g=fGap(F);if(g<10){F.u[s]-=sg*(10-g)}else if(g>22){F.u[s]-=sg*(g-22)}const lim=RX-30-Math.abs(F.mx);F.u[s]=clamp(F.u[s],-lim-40,lim+40)}
@@ -136,7 +141,7 @@ function endFight(){const G=GM,F=G.fight,P=[G.P[F.a],G.P[F.b]];const sit=(p,n)=>
  G.fight=null;G.phase='faceoff';G.pt=0;faceoffSpots()}
 function fightCam(){const G=GM,F=G.fight,a=G.P[F.a],b=G.P[F.b],d=myDir(),mx=(a.x+b.x)/2,mz=a.z,sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*3:0,k=portrait?1.25:1,
   su=F.act&&(F.act[0]==='sup'||F.act[1]==='sup')||F.fin&&F.fin.done?.72:1;
- setCam([mx+sh,22*k*su,mz+d*52*k*su],[mx,10,mz],.6)}
+ setCam([mx+sh,27*k*su,mz+d*66*k*su],[mx,14,mz],.6)}
 /* sparks and thrown things */
 function drawFightFx(){const F=GM.fight;if(!F||!F.sx)return;for(const q of F.sx){const k=1-q.t/.25;sprite(q.x,q.y,q.z,q.s*(1.3-k*.3),q.c,k,true)}
  for(const q of F.pj){const x=F.mx+F.da*q.u;sprite(x,q.y,F.mz,7,q.c||[1,.9,.4],.95,true);sprite(x,q.y,F.mz,3,[1,1,1],1,true)}
