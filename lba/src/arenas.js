@@ -64,6 +64,13 @@ const SPROUTC=[['#f07830','#983818'],['#98a0b0','#4c5466'],['#48a0f0','#2050a8']
 function sprouts(g,at,ry){return SPROUTC.map((q,i)=>{const p=at(i),sp=grp(g,p[0],p[1],p[2]);sp.userData={y:p[1],r:ry+(i%2?.25:-.2)};sp.rotation.y=sp.userData.r;
  mk(gSph(),q[0],sp,0,.17,0,.13,.15,.12);mk(gSph(),q[1],sp,0,.05,0,.09,.05,.09);[-1,1].forEach(e=>{mk(gSph(),'#fff',sp,e*.045,.2,.105,.026);mk(gSph(),'#141018',sp,e*.045,.2,.125,.013)});
  mk(gCyl(1,1,6),'#3a8a30',sp,0,.33,0,.012,.08,.012);mk(gSph(),'#58c048',sp,.035,.37,0,.05,.014,.03,0,0,.5);mk(gSph(),'#58c048',sp,-.035,.37,0,.05,.014,.03,0,0,-.5);return sp})}
+/* ---- the wall behind the plate (ours, twentieth pass) ----
+   Every walk-up is shot looking back this way, so each room gets something of its own there. They are flat and face into the room only:
+   the camera behind the plate looks straight through them, so nothing here can get between you and the pitch. */
+const PLACES=[['SUNKEEP','#ffbe3b'],['LANTERN TOWN','#35d8ae'],['CROOKED HOLLOW','#7ae86a'],['GUTTER LANES','#ff8a5c'],['THE PIER','#6aa8ff'],['GAS-N-GO','#ff6a5c']];
+function backArt(g,w,h,x,y,z,fn){const m=new T3.Mesh(new T3.PlaneGeometry(w,h),tmat(ctex(1024,Math.round(1024*h/w),fn)));m.position.set(x,y,z);m.rotation.y=Math.PI;g.add(m);return m}
+function pennants(c,x0,y0,w,h){PLACES.forEach((q,i)=>{const pw=w/PLACES.length,x=x0+i*pw;c.fillStyle=q[1];c.beginPath();c.moveTo(x+6,y0);c.lineTo(x+pw-6,y0);c.lineTo(x+pw/2,y0+h);c.closePath();c.fill();c.fillStyle='#14100e';c.font='900 '+Math.round(pw*.13)+'px Impact,Arial Black,sans-serif';c.textAlign='center';c.textBaseline='middle';q[0].split(' ').forEach((wd,k,a)=>c.fillText(wd,x+pw/2,y0+h*(.2+k*.16)-(a.length>1?0:-h*.06)))});c.strokeStyle='#e8e0d0';c.lineWidth=5;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+w,y0);c.stroke()}
+function words(c,t,x,y,px,col,font){c.fillStyle=col;c.font=(font||'900')+' '+px+'px Impact,Arial Black,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
 const ARENA_BUILD={
 /* ================= THE BASEMENT ================= */
 basement(A){
@@ -130,6 +137,12 @@ basement(A){
  lbl(.44,.2,4.27,.62,-7.72,-Math.PI/2,(c,W,H)=>{c.fillStyle='#20a0a8';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.font='900 44px Impact,sans-serif';c.fillText('DRAIN DADDIES',W/2,58);c.font='bold 24px Arial';c.fillText('ALL GAS, BRO.',W/2,96)});
  /* the scoreboard: a chalkboard on the first base wall */
  const board=makeBoard('chalk');const bm=new T3.Mesh(new T3.PlaneGeometry(2.3,1.15),tmat(board.t));bm.position.set(A.hw-.03,1.5,-5.4);bm.rotation.y=-Math.PI/2;g.add(bm);bx(g,A.hw-.04,A.hw,.88,2.12,-6.6,-4.2,'#7a5a38');
+/* behind the plate: the league's banner on a bedsheet, the six places' pennants, and the door at the top of the stairs with the Hearth's light round it */
+ backArt(g,5.2,1.5,-1.9,1.45,A.back-.02,(c,W,H)=>{c.fillStyle='#ece4d0';c.fillRect(0,0,W,H);c.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<9;i++)c.fillRect(i*W/9,0,3,H);c.strokeStyle='#8a2a22';c.lineWidth=14;c.strokeRect(16,16,W-32,H-32);
+  words(c,'LANTERN BUNTING ASSOCIATION',W/2,H*.2,62,'#14100e');words(c,'THE BASEMENT',W/2,H*.5,150,'#8a2a22');words(c,'UNDER THE HEARTH. MARCUS SAYS THE PIPES ARE FINE.',W/2,H*.82,40,'#14100e')});
+ backArt(g,4.2,.62,-1.9,.42,A.back-.02,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle='#b8bcb6';c.fillRect(0,0,W,H);pennants(c,10,14,W-20,H-24)});
+ backArt(g,1.5,2.4,3.6,1.2,A.back-.02,(c,W,H)=>{c.fillStyle='#b8bcb6';c.fillRect(0,0,W,H);for(let i=0;i<6;i++){c.fillStyle=i%2?'#6a4e34':'#7a5a3c';c.fillRect(W*.04*i,H-(i+1)*H*.09,W-W*.04*i,H*.09)}
+  c.fillStyle='#ffe2a0';c.fillRect(W*.3,H*.06,W*.56,H*.42);c.fillStyle='#5a3a22';c.fillRect(W*.34,H*.08,W*.44,H*.38);c.fillStyle='#ffd070';c.fillRect(W*.78,H*.08,W*.06,H*.38);words(c,'THE HEARTH',W*.56,H*.2,44,'#ffe2a0');words(c,'↑',W*.56,H*.33,90,'#ffe2a0')});
  /* the league's lanterns */
  lanternString(g,[-A.hw+.1,2.3,-A.depth+.06],[A.hw-.1,2.3,-A.depth+.06],14,.2,false);
  for(let i=0;i<4;i++)baseProp(g,i,'carpet');mk(gBox(),'#2a2a2e',g,MOUND.x,.012,MOUND.z-.1,.62,.024,.34);
@@ -192,6 +205,13 @@ sidelot(A){
  /* the six sprouts along the fence, in their own order and colours (EMBER, PEB, DEW, ZIP, LEAF, LUCKY), and what they are here for */
  const crowd=sprouts(g,i=>[.5+i*.42,0,-A.depth+.42],0);
  const ssg=new T3.Mesh(new T3.PlaneGeometry(.7,.3),tmat(ctex(256,110,(c)=>{c.fillStyle='#e8d8b0';c.fillRect(0,0,256,110);c.strokeStyle='#5a3a20';c.lineWidth=6;c.strokeRect(3,3,250,104);c.fillStyle='#3a2a1a';c.textAlign='center';c.font='900 34px Impact,sans-serif';c.fillText('SPROUTS WORK.',128,46);c.fillText('BUDDIES FIGHT.',128,88)})));ssg.position.set(3.25,.5,-A.depth+.36);ssg.rotation.y=-.25;g.add(ssg);mk(gBox(),'#7a5a38',g,3.25,.18,-A.depth+.34,.04,.36,.04);
+/* behind the plate: the garage. A strike zone chalked on the door by whoever was here before the league, the pennants, and the sign about the van. */
+ backArt(g,A.hw*2,3.2,0,1.6,A.back-.02,(c,W,H)=>{c.fillStyle='#d8d0c0';c.fillRect(0,0,W,H);c.fillStyle='rgba(0,0,0,.06)';for(let y=0;y<H;y+=H/16)c.fillRect(0,y,W,3);
+  const gx=W*.3,gw=W*.4,gy=H*.28;c.fillStyle='#f0ece2';c.fillRect(gx,gy,gw,H-gy);c.strokeStyle='#b8b0a0';c.lineWidth=6;for(let i=0;i<4;i++)c.strokeRect(gx+8,gy+8+i*(H-gy)/4,gw-16,(H-gy)/4-8);
+  c.strokeStyle='#3a6ad0';c.lineWidth=9;c.setLineDash([22,10]);c.strokeRect(W*.5-W*.035,H*.52,W*.07,H*.24);c.setLineDash([]);words(c,'STRIKE',W*.5,H*.48,26,'#3a6ad0');
+  c.fillStyle='#f4f4f4';c.fillRect(W*.5-60,H*.06,120,H*.13);c.strokeStyle='#e85a20';c.lineWidth=7;c.strokeRect(W*.5-22,H*.12,44,H*.05);c.beginPath();c.ellipse(W*.5,H*.2,34,9,0,0,7);c.stroke();
+  pennants(c,W*.03,H*.3,W*.24,H*.2);c.fillStyle='#7a5a38';c.fillRect(W*.76,H*.4,W*.19,H*.2);words(c,'MIND',W*.855,H*.46,54,'#f4f0e0');words(c,'THE VAN',W*.855,H*.54,46,'#f4f0e0');
+  c.fillStyle='#2a3a8a';c.fillRect(W*.8,H*.72,W*.035,H*.28);c.fillStyle='#3a4aa8';c.fillRect(W*.78,H*.66,W*.075,H*.08)});
  /* lanterns strung house to house */
  lanternString(g,[-A.hw+.05,3.2,-2.0],[A.hw-.05,3.2,-2.0],13,.5,true);lanternString(g,[-A.hw+.05,3.3,-7.4],[A.hw-.05,3.3,-7.4],13,.55,true);
  /* the scoreboard: a whiteboard leaned on the fence */
@@ -256,6 +276,14 @@ living(A){
  const cp=new T3.Mesh(new T3.PlaneGeometry(A.hw*2,len),mat('#f0ece2'));cp.rotation.x=Math.PI/2;cp.position.set(0,H,(A.back-A.depth)/2);ceil.add(cp);
  const fan=grp(ceil,0,H-.26,-4.2);mk(gCyl(1,1),'#3a2a1c',ceil,0,H-.12,-4.2,.03,.24,.03);mk(gCyl(1,1,12),'#3a2a1c',fan,0,0,0,.12,.1,.12);for(let i=0;i<4;i++){const b=mk(gBox(),'#6a4a2e',fan,Math.cos(i*1.5708)*.6,0,Math.sin(i*1.5708)*.6,.9,.02,.17,0,-i*1.5708,.12)}
  mk(gSph(),mat('#fff2c8',{e:'#ffe9a8',ei:1}),ceil,0,H-.4,-4.2,.1,.08,.1);glow(ceil,0,H-.4,-4.2,1.6,'#ffe2a0',.6);
+/* behind the plate: the fireplace with the lantern on the mantel, the house rule in a frame, and the coats on their hooks in the six places' colours */
+ backArt(g,3.0,2.3,-.6,1.15,A.back-.02,(c,W,H)=>{c.fillStyle='#8fae9a';c.fillRect(0,0,W,H);c.fillStyle='#8a4a3a';c.fillRect(W*.1,H*.42,W*.8,H*.58);c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=3;for(let y=H*.42;y<H;y+=H*.06)for(let x=W*.1+((y/(H*.06)|0)%2?0:W*.05);x<W*.9;x+=W*.1)c.strokeRect(x,y,W*.1,H*.06);
+  c.fillStyle='#14100e';c.fillRect(W*.3,H*.62,W*.4,H*.38);const gr=c.createRadialGradient(W*.5,H*.93,4,W*.5,H*.9,W*.2);gr.addColorStop(0,'#fff0a0');gr.addColorStop(.4,'#ff9a2a');gr.addColorStop(1,'rgba(255,90,20,0)');c.fillStyle=gr;c.fillRect(W*.3,H*.62,W*.4,H*.38);
+  c.fillStyle='#5a3a22';c.fillRect(W*.05,H*.38,W*.9,H*.05);c.fillStyle='#3a2a1c';c.fillRect(W*.465,H*.2,W*.07,H*.18);c.fillStyle='#ffe9a8';c.fillRect(W*.475,H*.23,W*.05,H*.12);c.fillStyle='#e8b830';[[.2,.3],[.28,.33],[.72,.31],[.8,.34]].forEach(q=>{c.fillRect(W*q[0],H*q[1],W*.035,H*(.38-q[1]))});
+  words(c,'THE LANTERN STAYS ON THE MANTEL',W*.5,H*.1,36,'#14100e')});
+ backArt(g,1.3,.8,2.3,1.6,A.back-.02,(c,W,H)=>{c.fillStyle='#5a3a22';c.fillRect(0,0,W,H);c.fillStyle='#f4f0e0';c.fillRect(W*.05,H*.08,W*.9,H*.84);words(c,'HOUSE RULE',W/2,H*.24,70,'#8a2a22');words(c,'SHOES OFF.',W/2,H*.5,110,'#14100e');words(c,"LOUIE'S BED IS NOT A BASE.",W/2,H*.76,60,'#14100e')});
+ backArt(g,1.9,1.5,3.9,.95,A.back-.02,(c,W,H)=>{c.fillStyle='#8fae9a';c.fillRect(0,0,W,H);c.fillStyle='#5a3a22';c.fillRect(W*.04,H*.08,W*.92,H*.05);PLACES.forEach((q,i)=>{const x=W*(.1+i*.155);c.fillStyle='#3a2a1c';c.fillRect(x+W*.045,H*.1,W*.012,H*.06);c.fillStyle=q[1];c.beginPath();c.moveTo(x,H*.2);c.lineTo(x+W*.1,H*.2);c.lineTo(x+W*.12,H*.78);c.lineTo(x-W*.02,H*.78);c.closePath();c.fill();c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x+W*.046,H*.2,W*.008,H*.58)});
+  c.fillStyle='#2a2a30';for(let i=0;i<7;i++)c.fillRect(W*(.06+i*.13),H*(.9+(i%2)*.03),W*.09,H*.05)});
  lanternString(g,[-A.hw+.05,2.45,-A.depth+.05],[1.2,2.45,-A.depth+.05],9,.14,false);
  for(let i=0;i<4;i++)baseProp(g,i,'pillow');mk(gBox(),'#3a6ad0',g,MOUND.x,.01,MOUND.z-.1,.6,.02,.06);
  const lights=[new T3.HemisphereLight(0xfff0dc,0x6a5038,.7),new T3.DirectionalLight(0xfff4e0,.55)];lights[1].position.set(-3,6,4);

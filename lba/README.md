@@ -356,7 +356,49 @@ Will, Dec 11: "The dress is also rolled up her waist it looks funny. Start looki
 
 **Found nothing:** 300 fuzzed games over five seeds after those fixes, an eight-season franchise simulation, and about 950 random presses on the page (590 in menus and franchise, the rest during play).
 
+## Controllers, two players, tired arms, replays, walk-ups (twentieth pass)
+
+Will, Dec 11: "we need total 2-player control in franchise and main play ... this game needs to work on Xbox controller on desktop and work well and have good controls, like MVP 2005." Also: pitcher fatigue, replays, the four missing super cards, bats that do not cover the pitcher's face, tiny bats a little bigger ("the size of the bat shouldn't affect if it can get hit ... it's just all about aesthetics"), Louie's PATE label where it can be seen, the walk-up camera backed out on a phone, walk-ups of their own, more on the three stages. On a see-through bat: "I think that's stupid ... just make their batting stance change."
+
+All ours except where it says.
+
+**Controllers** (`src/pad.js`; any pad the browser's Gamepad API reports, laid out as on an Xbox pad the way MVP Baseball 2005 does it):
+- Pitching: the stick aims. Every pitch has its own button and the same press starts the windup: A heater, X floater, B hook, Y sinker, LB screwball, RB changeup, RT signature. Any of them again in the green lets go.
+- Hitting: A soft, X aimed, B power as the ball reaches the plate. LB and RB (or the stick) aim it. Y is the super.
+- In the field: the four face buttons are the four bases (B first, Y second, X third, A home). RT tags. On the bases: A sends everybody one more.
+- Menus: stick or d-pad moves, A presses, B goes back, START pauses. The pad rumbles are not wired to events yet.
+- The hint line under the field shows the buttons when a pad is plugged in.
+
+**Two players, one screen** (PLAY BALL, YOU BAT: 2 PLAYERS; in franchise, PLAYER 2 TAKES THE OTHER SIDE on the next-game card).
+- A pad each is best. With one pad, player 1 has the keyboard. With none, both are on the keyboard (the hitter aims with , and . and sends runners with G).
+- Same camera for both. Because the hitter is looking at the same screen, the pitcher's target and pitch are not drawn: the stick is the spot itself, and letting go is down the middle.
+- The draft takes turns. Only player 1's play goes into the book on you.
+- Not built: two people each running their own side in one franchise league. Player 2 is a guest in your games.
+
+**Tired arms.** Every pitch counts against the arm; a big arm lasts longer. As it goes the green on the meter shrinks, the ball loses a little, and it goes where it likes. There is an arm bar under the hype bars. TIME OUT lets the side in the field send a hitter out to pitch (the pitcher bats in their place); the CPU does it once a game when its arm is gone. Everyone who pitches gets their own line in the box score and the franchise books; the win or loss goes to whoever started. In franchise an arm carries part of yesterday into today, so the same pitcher every game is tired by the middle innings, and CPU sides rest a sore one.
+
+**Replays.** After a home run, a double play, a squeeze or a dropped pop up, the last few seconds are shown again at half speed from behind third. A tap, a key or A skips it.
+
+**Bats and what they hold:**
+- **Size is looks only.** Whether a bunt connects has never depended on the item; that is unchanged. The small ones are bigger in the hand: Ruby's toy car about double, Saphhy's visor, Bottie's mic, Todd's baton, Edric's stamp, Corbin's rose, Desmond's fork, Gvir's club, Mort's watch.
+- **Louie's bag** is stood up on end and held by the crimp like a bat, so PATE faces the camera behind him instead of his chest.
+- **Off the pitcher's face.** If from behind the plate a hitter's item sits across the pitcher's head, their stance changes for good: the item comes back and down and they stand a little further off. (It was see-through for about an hour. Will: no.)
+
+**Walk-ups.** On a phone the walk-up is shot from further back, so the hitter comes up in the clear part of the screen above the card. Twenty-seven of them have a way of their own of coming to the plate (Will films his, Bibi does the royal wave, Mort checks the watch, Thorn shakes the floor, Louie prances), named on the card, with gold, petals, time or dust in the air for some, and they say their own canon hello more often.
+
+**Super cards for the four the ledger had none for:** King Bibi, Ben Gvir, Byron, Kyron. The layout is ours; every word on them is one of their own lines, specials or super names from the fighter, as written.
+
+**The wall behind the plate** in each room, which is what every walk-up is shot against: the league's bedsheet banner, the six places' pennants and the door up to the Hearth in the basement; the garage with a strike zone chalked on the door and MIND THE VAN in the side lot; the fireplace with the lantern on the mantel, the house rule in a frame and coats in the six places' colours in the living room. They face into the room only, so the camera behind the plate looks straight through them.
+
+**Tests added:** `test/pad.js` (two pretend controllers through the menus and a two-player half inning), `test/replay.js`. The build now syntax-checks every source file and stops if one is broken.
+
 ## Not done yet
+
+- **No real controller has been plugged in.** The pad code was driven by pretend controllers through the browser's own interface. Stick feel, dead zones and button comfort on an actual Xbox pad are unverified.
+- Two-player was tested for a half inning by script, not played by two people.
+- Arm fatigue numbers are a first guess; scoring in simulation is 2.5 runs a side full field and 3.45 pitcher-only with it on.
+- Lore animations of their own in play (beyond the walk-ups) were not added this pass.
+- The stage additions are the back walls only.
 
 - The random presses rarely get deep into a franchise season or a full game on their own; most of what they cover is menus.
 - The trousers were looked at standing, crouched and sliding, front and back, not in a game.

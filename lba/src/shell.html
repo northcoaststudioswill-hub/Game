@@ -242,6 +242,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 @keyframes slam{0%{transform:rotate(-4deg) scale(2.6);opacity:0}12%{transform:rotate(-4deg) scale(1);opacity:1}80%{transform:rotate(-4deg) scale(1.04);opacity:1}100%{transform:rotate(-4deg) scale(1.1);opacity:0}}
 #sub{position:absolute;left:0;right:0;top:calc(24% + clamp(50px,14vw,128px));text-align:center;font-family:var(--disp);font-size:clamp(17px,4.6vw,34px);letter-spacing:.08em;color:var(--cream);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .2s;transform:rotate(-4deg);padding:0 10px}
 #sub.go{opacity:1}
+#rpb{position:absolute;left:max(10px,env(safe-area-inset-left));top:38%;font-family:var(--disp);font-size:clamp(20px,5.5vw,34px);letter-spacing:.12em;color:#fff;background:var(--red);border:3px solid var(--ink);padding:2px 12px 0;transform:skewX(-10deg) translateX(-140%);transition:transform .2s;pointer-events:none}#rpb.go{transform:skewX(-10deg)}#rpb small{display:block;font-family:var(--body);font-size:10px;letter-spacing:.1em;opacity:.85;padding-bottom:3px}
 #tim{position:absolute;left:50%;top:46%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(18px,5vw,30px);letter-spacing:.1em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s}#tim.go{opacity:1}
 #say{position:absolute;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--ctlh,210px) + 10px);display:flex;gap:8px;align-items:center;width:min(94vw,560px);background:var(--cream);color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.45);padding:4px 10px 4px 4px;opacity:0;transition:opacity .2s,transform .2s}
 #say.go{opacity:1;transform:translateX(-50%)}#say img{width:clamp(44px,12vw,64px);aspect-ratio:1;border:2px solid var(--ink)}
@@ -302,7 +303,7 @@ body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index
  <button id="pause" aria-label="Pause">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">

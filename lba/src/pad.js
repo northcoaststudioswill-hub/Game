@@ -34,6 +34,7 @@ Object.assign(UI,{
     if(any&&(fresh||this.navT<=0)){this.navT=fresh?.32:.11;this.navMove(D.R?1:D.L?-1:0,D.R||D.L?0:D.D?1:-1)}
     if(hit(PB.A)){this.navFix();if(this.pf){this.pf.click()}}else if(hit(PB.B))this.navBack();else if(hit(PB.START)&&this.paused){this.paused=false;$('#menu').classList.add('hide')}
     if(!this.pf||!document.body.contains(this.pf))this.navFix()}
+   else if(G&&this.inGame&&!this.paused&&this.rp){if(hit(PB.A)||hit(PB.B)||hit(PB.START))this.rpEnd()}
    else if(G&&this.inGame&&!this.paused){const ph=G.phase,blind=this.two();
     if(hit(PB.START)){this.pause();this.navFix()}
     else if(ph==='switch'){if(hit(PB.A))G.skipBreak()}
