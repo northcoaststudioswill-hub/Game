@@ -137,7 +137,7 @@ const TRK={
   else if(k==='playend'){if(e.safe&&e.clean&&T.bt){if(O)O.bh[T.bt]++;if(pl&&T.ch){const q=pl(T.ch);if(q)q['h'+T.bt]=(q['h'+T.bt]||0)+1}}}},
  /* a book turned into the style a CPU side plays with */
  style(b){if(!b)return null;const st={},n=b.bt.soft+b.bt.aim+b.bt.power,t=b.pt.heat+b.pt.float+b.pt.hook;if(b.p<30&&n<30)return null;
-  if(b.p>=30&&t){st.pm={heat:b.pt.heat/t/.42,float:b.pt.float/t/.26,hook:b.pt.hook/t/.32};const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-1,1);st.inz=clamp(1-b.pz[9]/b.p-.66,-.2,.2)}
+  if(b.p>=30&&t){st.pm={heat:b.pt.heat/t/.42,float:b.pt.float/t/.26,hook:b.pt.hook/t/.32};const hi=b.pz[0]+b.pz[1]+b.pz[2],lo=b.pz[6]+b.pz[7]+b.pz[8];st.hi=clamp((hi-lo)/Math.max(1,hi+lo),-.3,.3);st.inz=clamp(1-b.pz[9]/b.p-.66,-.06,.06)}
   if(n>=30)st.bm={soft:b.bt.soft/n/.35,aim:b.bt.aim/n/.3,power:b.bt.power/n/.35};return st}
 };
 class Game{
@@ -225,7 +225,7 @@ class Game{
   const p=this.fld[0],pd=this.pdef,m=this.rel,e=clamp(Math.abs(m-.88)/.5,0,1),over=m>.97;
   const ctl=(this.st(p.ch).touch+this.st(p.ch).arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl)*(QK(this.batter)==='flirt'?1.35:1);this.pcount++;
   this.F={x:this.aim.x+gauss()*er,y:clamp(this.aim.y+gauss()*er,.08,1.75)};
-  this.T=pd.T/(.80+.24*Math.min(m,1))/(.94+.12*this.st(p.ch).arm);
+  this.T=pd.T/(.80+.24*Math.min(m,1))/(.92+.16*this.st(p.ch).arm);
   this.S={x:.22,y:1.5*p.ch.sc,z:p.z+.75};this.u=0;this.sigk=pd.k||'';this.ph=rnd(6.28);this.bunted=false;this.pitches++;this.def.pit.p++;
   this.painted=e<.08&&!over;this.lastStrike='';
   this.ball.st='pitch';this.holder=-1;this.plan=null;

@@ -14,7 +14,8 @@ for(let s=0;s<N;s++){const t0=Date.now();
  // a trade and a signing, to exercise them
  const B=F.teams[(F.me+1)%6],mine=F.teams[F.me].roster.filter(id=>id!==F.teams[F.me].gm).sort((a,b)=>FRX.ovr(F,b)-FRX.ovr(F,a))[0],theirs=B.roster.filter(id=>id!==B.gm).sort((a,b)=>FRX.ovr(F,a)-FRX.ovr(F,b))[0];
  const tr=mine&&theirs?FRX.trade(F,B.i,[mine],[theirs]):{msg:'-'};const sg=FRX.sign(F,F.me,F.fa.slice().sort((a,b)=>FRX.ask(F,a)-FRX.ask(F,b))[0],1);check(F,'moves');
- while(F.phase==='season'){FRX.playDay(F,null);check(F,'day '+F.day)}
+ let offers=0;while(F.phase==='season'){if(FRX.asgDue(F))FRX.asgDone(F,null);if(F.offerT){offers++;if(offers%2)FRX.takeOffer(F)}FRX.playDay(F,null);check(F,'day '+F.day)}
+ console.log('  lantern game',JSON.stringify(F.asg),'offers',offers,'| aces',F.teams.map(t=>{const id=FRX.lineup(F,t)[0],s=F.stats[id];return CHX[id].n.split(' ').pop()+' '+(s?(s.pr/Math.max(1,s.pg)).toFixed(1):'-')}).join(' '));
  const games=F.teams.reduce((a,t)=>a+t.w+t.l,0),w=F.teams.reduce((a,t)=>a+t.w,0);if(games!==90||w!==45)throw new Error('season totals '+games+' '+w);
  const P=F.po;if(!P.playIn)skipped++;const st=FRX.standings(F);
  console.log('season',F.season,'trade:',tr.msg,'| sign:',sg||'ok','|',st.map(t=>t.s+' '+t.w+'-'+t.l+' ('+(t.rf-t.ra>=0?'+':'')+(t.rf-t.ra)+')').join('  '));

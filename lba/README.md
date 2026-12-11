@@ -268,12 +268,21 @@ Will, Dec 11, three messages: a franchise mode (six sides, a fantasy draft where
 
 **Tests:** `node test/franchise.js [seasons]` runs the league headless and checks the books; `node test/franchise-page.js <out>` walks the mode in the real page.
 
+## Franchise balance, offers, the Lantern Game (fifteenth pass)
+
+Will, Dec 11: "Keep developing the game." All ours.
+- **Why one side ran away with it.** Measured it: who was pitching barely moved the score, but a side's style did. A GM whose style kept the ball in the zone and down gave up half the runs of one whose style did not, so the draft's first pick decided the league. A side's style now changes what it throws and how it bunts, and only nudges where. Simulated seasons went from 14-1 and 2-13 to mostly 10-5 through 5-10.
+- **Arms count a little more.** A strong arm now takes a tenth off the ball's flight time instead of a twentieth, so who you send to the hill is a real choice.
+- **Nobody keeps what they gained for ever.** What a player has come on by drifts back a little every winter.
+- **The other sides ring you up.** Now and then one offers one of theirs for one of yours, about even, good until your next game.
+- **THE LANTERN GAME.** Halfway through each season the valley's best that season play the show's best: Pocket Lantern against Mistake Bay, which is what this was always about. You play it as your GM's side or sim it. It counts for nothing but who gets to say so, and the results are kept.
+
 ## Not done yet
 
 - The clipping check was done on still poses (standing, stance, squared, running). Extreme poses in motion (dives, slides, the submarine) were not checked frame by frame.
 - The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
 - The grip animations and the new hands were checked as still frames and in short headless runs, not watched at length.
-- Franchise balance is untested by play. In simulated seasons one or two pitchers (Louie, Ruby, Saphhy) win almost everything, and one side tends to run away with it.
+- Franchise balance is checked by simulation only, not by play.
 - The book on you was only seen empty and, through the scouting tab, filled by simulated games; the part where the other side adapts to you has not been felt in play.
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.

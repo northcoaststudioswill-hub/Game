@@ -19,6 +19,8 @@ const {chromium}=require('playwright');const path=require('path');
  await p.evaluate(()=>{const G=LBA.G;G.t.forEach(t=>t.human=false);G.breakT=.01;let n=0;while(!G.over&&n++<900000){G.update(1/60);for(const e of G.ev)LBA.on(e);G.ev.length=0}});
  await p.waitForSelector('[data-act="fr:hub"]',{timeout:30000});await shot('f8-final');await act('fr:hub');await p.waitForTimeout(300);
  await act('fr:tab:scout');await p.waitForTimeout(150);await shot('f9-scout');await act('fr:tab:stats');await p.waitForTimeout(100);await shot('f10-stats');
+ for(let i=0;i<6;i++){await p.evaluate(()=>{LBA.F.offerT=null;LBA.frSimDay();LBA.frSave()})}await p.evaluate(()=>{const F=LBA.F,me=F.teams[F.me],B=F.teams[(F.me+1)%6];F.offerT={t:B.i,give:me.roster.find(id=>id!==me.gm),get:B.roster.find(id=>id!==B.gm)};LBA.frHub()});await p.waitForTimeout(200);await shot('f10b-lantern-game');console.log('lantern game due:',await p.evaluate(()=>FRX.asgDue(LBA.F)));
+ await act('fr:asgsim');await p.waitForTimeout(300);await shot('f10c-offer');await act('fr:offer:yes');await p.waitForTimeout(200);
  await act('fr:simall');await p.waitForFunction(()=>LBA.F.phase==='playoffs',{timeout:120000});await p.waitForTimeout(300);await shot('f11-playoffs');
  for(let i=0;i<3;i++){const ph=await p.evaluate(()=>LBA.F.phase);if(ph!=='playoffs')break;await p.evaluate(()=>{LBA.frAct('posim')});await p.waitForTimeout(1500)}
  await p.waitForFunction(()=>LBA.F.phase==='off',{timeout:60000});await p.waitForTimeout(300);await shot('f12-offseason');
