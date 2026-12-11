@@ -329,11 +329,9 @@ without pausing the other. One simulation runs the whole world.
   * **Living:** a television, a wardrobe (change outfits in any house), a bunk bed (sleep), and bookcases you can
     read from.
   * **Sitting:** sofas, armchairs, chairs, poufs and window seats can be sat on; two players share a sofa.
-  * **Dinner parties:** a long dining table lets you invite three residents once a day (serve two cooked meals or
-    order in for ◈60). They gather, comment on the house and leave as better friends; a better-furnished house earns
-    more friendship.
-  * **Trophy cabinet:** shows cups for eight achievements (court wins, a three-star shift, the star chart, animal
-    friends, Cozy Cards, owning houses, the Moonscale).
+  * **Parties:** a long dining table (or the Friends tab) opens the party planner; see below.
+  * **Trophy cabinet:** shows cups for ten achievements (court wins, a three-star shift, the star chart, animal
+    friends, Cozy Cards, owning houses, the Moonscale, a three-star party, a best friend).
 * **Tidewater critic:** from "Neighbourhood spot" up, a food critic may visit once per shift. They order the
   priciest dish, wait less, pay triple and add reputation if served; reputation drops if they leave.
 * **Playground:** the park also has a slide and a roundabout that both players can ride.
@@ -347,6 +345,32 @@ without pausing the other. One simulation runs the whole world.
 * **Busking** (`sim/busk.js`): a music stand at the park hub. Pick one of three tunes; notes slide along a lane and
   you press Interact as each reaches the line. Each note you hit sounds, so a clean run plays the tune. Tips scale
   with accuracy (full tips for the first good performance each day).
+* **Making friends** (`sim/friends.js`): every resident and returning traveller has a friendship level: Stranger,
+  Acquaintance, Neighbour, Friend, Good friend, Close friend, Best friend. Raise it by:
+  * **Chatting** daily and **giving gifts** from the new gift menu. Favourites delight them, every reaction teaches you
+    a little about their tastes, and they take two gifts a day (three times as much on a birthday).
+  * **Hanging out** (Neighbour and up, once a day each): ask them out for a walk round the plaza, coffee at the
+    café, a park picnic, the animal park, the courts, stargazing or the pier. They follow you there; when you arrive
+    you pick topics to talk about, and subjects they care about land best.
+  * **Travellers:** eight travellers keep returning to the valley. Greet them, chat and give gifts and they become
+    friends you can invite to parties.
+  * **Perks:** Close friends do you a favour each day (a four-hour buff); Best friends send you a letter with a
+    gift. The device's **Friends** tab lists everyone with what you know about them, birthdays and (for friends)
+    where they are right now.
+* **Hosting parties** (`sim/parties.js`): plan one for any house you own from the Friends tab or a dining table.
+  * Pick a **kind**: tea party, dinner party, game night, dance party, birthday party (for a resident whose birthday
+    is this week; they are the guest of honour) or a housewarming (once per house).
+  * Build a **guest list** (up to the room's capacity), choose **catering** (and add your cooked meals), and open the
+    doors now or for 7 pm. Closer friends are likelier to come; the rest send apologies.
+  * Guests turn up as real characters and mingle on their own: they chat, eat, dance, sit on your furniture and
+    wander, each with three needs (company, food, fun) shown as bubbles. Better-furnished houses keep guests happy
+    for longer.
+  * As host you talk to guests (chat, bring a plate, tell a joke, dance, introduce them to someone) and run the room
+    from the **party controls** near the door (music, a toast, dessert, sparklers, order more plates). Some residents
+    are rivals and will argue if left together; smooth things over.
+  * After about three and a half minutes you get one to three stars. Guests leave better friends, bring gifts at two
+    stars or more, housewarming guests bring furniture, and the town gossips about it. The clock only runs while a
+    player is inside.
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
@@ -362,7 +386,7 @@ src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requ
               builder (build mode + placed pieces), forage, skills (levels + perks), mail, pantry, nav (pins + compass), toys (bounce pads, ball + goals, race rings, fireworks, campfires),
               homedecor (per-house decorating), houses (homes for sale + Borneo Stays), borneo (computer shop app), traffic,
               diner (Tidewater Kitchen shifts), cozy (benches, ducks, picnic, telescope, daily Cozy Card),
-              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), balloon (balloon ride), busk (rhythm busking)
+              park (community park, animal park, swings), courts (tennis + pickleball), golf (mini-golf), friends (levels, gifts, outings, travellers), parties (hosting), balloon (balloon ride), busk (rhythm busking)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

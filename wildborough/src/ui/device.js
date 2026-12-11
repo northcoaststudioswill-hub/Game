@@ -22,7 +22,7 @@ import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
 const TABS = [
-  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
+  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['friends', 'Friends'], ['cozy', 'Cozy'], ['pack', 'Pack'], ['skills', 'Skills'], ['calendar', 'Calendar'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
   ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -117,6 +117,7 @@ export class Device {
   }
   t_almanac() { return this.game.almanac.rows(); }
   t_cozy() { return this.game.cozy.rows(); }
+  t_friends(p) { return this.game.friends.rows(p); }
   t_calendar() { const g = this.game; return [...(g.seasons ? g.seasons.rows() : []), ...(g.calendar ? g.calendar.rows() : [])]; }
   t_skills(p) {
     const g = this.game, S = g.skills, rows = [];

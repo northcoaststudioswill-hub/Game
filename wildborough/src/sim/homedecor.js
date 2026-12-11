@@ -157,7 +157,7 @@ export class HomeDecor {
     if (rec.t === 'archway') for (const sd of [-1, 1]) it.cols.push(this.game.world.col.add({ type: 'circle', x: o.x + rec.x + Math.cos(rec.rot) * sd * 0.85, z: o.z + rec.z - Math.sin(rec.rot) * sd * 0.85, r: 0.17, y0: -1, y1: 2.7, loc: this.id, homeFurn: rec.id }));
     const use = { sofa: 'Sit on the sofa', sectional: 'Sit on the sofa', armchair: 'Sit in the armchair', chair: 'Sit down', pouf: 'Sit on the pouf', range: 'Cook at the range', fridge: 'Open the icebox', wardrobeF: 'Open the wardrobe', bathtub: 'Have a soak', washstand: 'Wash your face', tv: 'Watch the television', diningTable: 'Host a dinner party', trophyCase: 'Look at your trophies', bunkBed: 'Sleep in the bunk', bookcase: 'Read a book', computer: 'Use the computer · Borneo', fireplace: 'Warm your hands', fourPoster: 'Sleep in the four-poster', arcade: 'Play Glowball', barCart: 'Mix a fizzy drink', windowSeat: 'Sit and look outside', piano: 'Play the piano', gramophone: 'Wind the gramophone', radio: 'Listen to the radio', clock: 'Check the clock', wallClock: 'Check the clock', fishTank: 'Feed the fish', petBowl: 'Fill the bowls', toyBox: 'Get a toy out', tableLamp: 'Switch the lamp', candles: 'Light the candles' }[rec.t];
     const reach = def.mount === 'wall' ? 1.2 : def.mount === 'top' ? 0.6 : 0.9;
-    if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: (p) => (SEATS[rec.t] !== undefined && p.emote === 'bench' ? null : rec.t === 'diningTable' && this.partyOn ? null : rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
+    if (use) this.game.interactions.add({ id: 'hf' + this.id + rec.id, loc: this.id, pos: { x: o.x + rec.x + Math.sin(rec.rot) * reach, y: 0, z: o.z + rec.z + Math.cos(rec.rot) * reach }, r: 1.5, prio: 0.3, label: (p) => (SEATS[rec.t] !== undefined && p.emote === 'bench' ? null : rec.t === 'diningTable' && this.game.parties && this.game.parties.at(this.id) ? null : rec.t === 'gramophone' && it.playing ? 'Stop the record' : rec.t === 'candles' ? (rec.off ? 'Light the candles' : 'Blow out the candles') : rec.t === 'tableLamp' ? (rec.off ? 'Switch on the lamp' : 'Switch off the lamp') : use), act: (p) => this.use(p, it) });
     obj.traverse((m) => { if (m.userData.swing || m.userData.spinY || m.userData.swim || m.userData.tick) (it.anim || (it.anim = [])).push(m); if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() > 0 && (rec.t === 'tableLamp' || rec.t === 'candles')) (it.glow || (it.glow = [])).push(m); });
     if (it.glow && rec.off) for (const m of it.glow) m.visible = false;
     if (rec.t === 'trophyCase') this.showTrophies(it);
@@ -225,7 +225,7 @@ export class HomeDecor {
     else if (t === 'fridge') { g.pantry.open(p); return; }
     else if (t === 'wardrobeF') { g.wardrobe.open(p); return; }
     else if (t === 'bunkBed') { g.economy.sleep(p); return; }
-    else if (t === 'diningTable') { this.partyMenu(p, it); return; }
+    else if (t === 'diningTable') { this.partyMenu(p); return; }
     else if (t === 'bathtub') {
       A.burst(0.7, { vol: 0.05, freq: 900 }); p.rec.health = p.rec.maxHealth; p.ch.face.expression = 'happy'; p.exprT = 3;
       const k = 'bath' + p.slot; if (this.data[k] !== g.state.day) { this.data[k] = g.state.day; g.kitchen && g.kitchen.buff(p, 'rested', 3); g.toast(p, '🛁 A long soak with far too many bubbles. You feel wonderful (well rested for 3 hours).'); } else g.toast(p, '🛁 Another soak. Your fingers have gone wrinkly.');
@@ -258,53 +258,12 @@ export class HomeDecor {
       ['🎾 Court Cup', (w.tennis || 0) > 0, 'beat Rafe at tennis'], ['🏓 Paddle Plate', (w.pickle || 0) > 0, 'beat Dot at pickleball'],
       ['🍲 Three-Star Shift', (dn.bestStars || 0) >= 3, 'earn three stars in a Tidewater shift'], ['🧡 Cozy Ribbon', (cz.cards || 0) >= 5, 'finish five Cozy Cards'],
       ['🔭 Star Chart', Object.keys(cz.stars || {}).length >= 12, 'find all twelve constellations'], ['🐑 Friend of the Paddock', an.length >= 10 && an.every((a) => a.love >= 3), 'befriend every animal at the park'],
+      ['🥳 Party Cup', ((st.parties || {}).stars3 || 0) > 0, 'throw a three-star party'], ['💖 Best Friend', NPCS.some((n) => ((st.npcs || {})[n.id] || { friendship: [] }).friendship.some((f) => f >= 10)), 'become best friends with a resident'],
       ['🏡 Landlord\'s Key', Object.keys((st.houses || {}).owned || {}).length >= 2, 'own two more houses'], ['🐟 Moonscale Mount', !!(st.fishLog && st.fishLog.moonscale), 'catch the Moonscale'],
     ];
   }
   showTrophies(it) { const T = this.trophies(); it.obj.traverse((m) => { if (m.name === 'cups') m.children.forEach((c, i) => (c.visible = !!(T[i] && T[i][1]))); }); }
-  // ------------------------------------------------------------ dinner parties
-  partyMenu(p, it) {
-    const g = this.game, d = this.data, h = g.state.hour;
-    if (!this.owned()) return;
-    if (this.partyOn) { g.toast(p, 'The party is in full swing.'); return; }
-    if (d.partyDay === g.state.day) { g.toast(p, 'One dinner party a day is plenty. The washing-up alone…'); return; }
-    if (h < 10 || h >= 22) { g.toast(p, 'Guests come between 10 in the morning and 10 at night.'); return; }
-    const meals = Object.keys(RECIPES).reduce((a, k) => a + g.kitchen.have(p, k), 0);
-    p.dialog = { kind: 'shop', title: 'Dinner party', sub: this.D.name, sel: 0, text: 'Invite three residents round. They stay for a little while, admire the house, and leave as better friends. The nicer the house, the more they enjoy it.', options: [
-      { label: `🍲 Serve two meals from your kitchen (you have ${meals})`, disabled: meals < 2, fn: () => { let n = 2; for (const k of Object.keys(RECIPES)) while (n > 0 && g.kitchen.have(p, k) > 0) { if (g.pantry && g.pantry.count(k) > 0) g.pantry.put(k, -1); else p.give(k, -1); n--; } g.dialogue.close(p); this.startParty(p, it); } },
-      { label: `🥖 Order in from Crumb Bakery · ${fmtMoney(60)}`, disabled: g.state.funds < 60, fn: () => { g.state.funds -= 60; g.dialogue.close(p); this.startParty(p, it); } },
-      { label: 'Not today', fn: () => g.dialogue.close(p) }] };
-  }
-  startParty(p, it) {
-    const g = this.game, r = it.rec, cs = Math.cos(r.rot), sn = Math.sin(r.rot);
-    const pool = NPCS.map((n) => [n, g.npcs.rec(n.id).friendship[p.slot] + Math.random() * 0.9]).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
-    const spots = [[-0.75, 1.0], [0.75, 1.0], [0, -1.0]];
-    const guests = pool.map((n, i) => {
-      const ch = createCharacter({ ...n.look, name: n.name }), [lx, lz] = spots[i];
-      const x = r.x + cs * lx + sn * lz, z = r.z - sn * lx + cs * lz;
-      ch.root.position.set(x, 0, z); ch.root.rotation.y = Math.atan2(r.x - x, r.z - z); this.root.add(ch.root);
-      return { n, ch, anim: new Animator(ch), t: 1 + i * 1.3 };
-    });
-    this.partyOn = { guests, t: 0, said: 0, host: p };
-    this.data.partyDay = g.state.day; this.data.parties = (this.data.parties || 0) + 1;
-    g.audio.sfx('chime'); g.banner(null, '🍽️ Dinner party', `${guests.map((x) => first(x.n.name)).join(', ')} have come round to ${this.D.name}.`);
-  }
-  updateParty(dt) {
-    const g = this.game, P = this.partyOn; P.t += dt;
-    const rate = g.houses ? g.houses.rate(this.id) : { stars: 3 }, tier = rate.stars >= 4 ? 'high' : rate.stars >= 2.5 ? 'mid' : 'low';
-    for (const x of P.guests) {
-      x.t -= dt; if (x.t < 0) { x.t = 2.5 + Math.random() * 3; const a = pick(Math.random, ['gesture', 'nod', 'celebrate', 'gesture', 'think']); x.anim.play(a, a === 'celebrate' ? 1.2 : 1); x.ch.face.expression = a === 'celebrate' ? 'laugh' : 'happy'; }
-      x.anim.update(dt, { state: 'loco', speed: 0, grounded: true, talking: x.t > 2 });
-    }
-    if (P.said < 2 && P.t > 5 + P.said * 8) { const x = P.guests[P.said % P.guests.length]; P.said++; g.toast(null, `${first(x.n.name)}: “${pick(Math.random, PARTY_LINES[tier])}”`); }
-    if (P.t > 24) {
-      const amt = tier === 'high' ? 3 : tier === 'mid' ? 2 : 1;
-      for (const x of P.guests) { this.root.remove(x.ch.root); for (const q of g.players) if (q && q.loc === this.id) g.npcs.befriend(x.n.id, q.slot, amt); }
-      this.partyOn = null; g.audio.sfx('discover');
-      g.toast(null, `🍽️ A lovely evening. ${P.guests.map((x) => first(x.n.name)).join(', ')} head home as better friends${tier === 'high' ? ' – they adored the house' : ''}.`, 'big');
-      if (g.cozy) g.cozy.tick('party');
-    }
-  }
+  partyMenu(p) { if (this.game.parties) this.game.parties.plan(p, this.id); }
   // ------------------------------------------------------------ decorating mode (p.build with home: true)
   // Floor pieces stand on a quarter-metre grid; rugs go under things; wall pieces snap to the wall you face
   // ([left][right] raise and lower them); tabletop pieces need a table, desk or dresser and ride along when it
@@ -605,7 +564,6 @@ export class HomeDecor {
   }
   update(dt) {
     const anyHome = this.game.players.some((p) => p && p.loc === this.id);
-    if (this.partyOn) this.updateParty(dt);
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {

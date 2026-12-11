@@ -63,9 +63,11 @@ export class Travellers {
     const g = this.game, P = this.places(); if (P.length < 3) return;
     const starts = P.filter((q) => this.farFromPlayers(q.x, q.z, 38)); if (!starts.length) { t.wait = 15; return; }
     const seed = g.state.day * 97 + t.slot * 31 + Math.floor(Math.random() * 1000);
-    t.info = travellerLook(seed);
+    t.info = travellerLook(seed); t.visitor = null;
+    const vis = g.friends && g.friends.pickVisitor(this.list.filter((o) => o !== t && o.active && o.visitor).map((o) => o.visitor));
+    if (vis) { t.info = vis.info; t.visitor = vis.id; }
     const taken = new Set(this.list.filter((o) => o !== t && o.active).map((o) => o.info.name));
-    for (let k = FIRST.indexOf(t.info.name); taken.has(t.info.name); k++) t.info.name = FIRST[(k + 1) % FIRST.length];
+    for (let k = FIRST.indexOf(t.info.name); !t.visitor && taken.has(t.info.name); k++) t.info.name = FIRST[(k + 1) % FIRST.length];
     if (t.ch) g.scene.remove(t.ch.root);
     t.ch = createCharacter({ ...t.info.look, name: t.info.name }); t.anim = new Animator(t.ch); g.scene.add(t.ch.root);
     const s = pick(Math.random, starts);
@@ -79,7 +81,8 @@ export class Travellers {
     const g = this.game, I = t.info;
     t.talk = p; t.pause = Math.max(t.pause, 4); t.anim.play('wave', 1.3); t.ch.face.expression = 'happy'; t.exprT = 2;
     const line = t.met ? `${I.name}: "${pick(Math.random, ['Lovely place you have here.', 'Which way to the café again?', 'I\'ll tell everyone back home about this valley.', 'Mind how you go!'])}"` : `${I.name}, from ${I.from}: "${I.why}"`;
-    t.met = true; g.toast(p, line); g.audio.sfx('tick');
+    t.met = true; if (t.visitor && g.friends) { g.friends.visitorTalk(t, p); return; }
+    g.toast(p, line); g.audio.sfx('tick');
     if (!t.counted && g.skills) { t.counted = true; g.skills.gain(p, 'explorer', 1); }
   }
   update(dt) {

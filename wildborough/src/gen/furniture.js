@@ -542,8 +542,8 @@ F.trophyCase = (g, c) => {
   for (const s of [-1, 1]) part(g, roundedBox(0.06, 1.3, 0.42, 0.03), m, { p: [s * 0.62, 1.25, 0] });
   for (const y of [1.2, 1.9]) part(g, roundedBox(1.24, 0.04, 0.4, 0.015), y > 1.5 ? m : M('glass', 'white'), { p: [0, y, 0] });
   const cups = new THREE.Group(); cups.name = 'cups'; cups.userData.keep = true; g.add(cups);
-  for (let i = 0; i < 8; i++) {
-    const cup = new THREE.Group(); cup.position.set(-0.45 + (i % 4) * 0.3, i < 4 ? 0.62 : 1.24, 0.02); cup.visible = false; cups.add(cup);
+  for (let i = 0; i < 10; i++) {
+    const cup = new THREE.Group(); cup.position.set(-0.48 + (i % 5) * 0.24, i < 5 ? 0.62 : 1.24, 0.02); cup.visible = false; cups.add(cup);
     part(cup, lathe([[0.07, 0], [0.07, 0.03], [0.02, 0.05], [0.02, 0.12], [0.08, 0.2], [0.09, 0.27], [0.001, 0.27]], 14, 'cup'), M('brass'));
     part(cup, sphere(0.03, 8, 6), M('enamel', ['coral', 'teal', 'mustard', 'plum'][i % 4]), { p: [0, 0.3, 0] });
   }

@@ -67,6 +67,8 @@ export class Dialogue {
     return pick(Math.random, [`I heard ${t}. The whole town's talking.`, `So – ${t}? Wildborough hasn't had news like that in years.`, `Word is ${t}. Is it true?`]);
   }
   hearts(f = 0) { return ' · ' + '♥'.repeat(Math.floor(f / 2)) + '♡'.repeat(Math.max(0, 5 - Math.floor(f / 2))); }
+  /** Back to a resident's main dialogue after a sub-menu. */
+  reopen(p, n) { const rec = this.game.npcs.rec(n.id); n.talkingTo = p; p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: '', sel: 0 }; this.npcOptions(p); }
   npcOptions(p) {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];
@@ -76,10 +78,12 @@ export class Dialogue {
     const offer = g.quests.offerFor(n, p);
     if (offer && !offer.locked) o.push({ label: '📜 Ask if they need a hand', fn: () => this.say(p, def.name, [...offer.d.intro, `“${offer.d.title}” – will you help?`], () => { g.quests.start(offer.id, p); }) });
     else if (offer && offer.locked === true && (rec.friendship[p.slot] || 0) >= 1) o.push({ label: '📜 (Become better friends to hear their request)', fn: () => { p.dialog.text = 'Maybe one day I\'ll ask you a favour. Not yet.'; } });
-    const liked = def.likes.find((i) => ITEMS[i] && p.hasItem(i));
-    if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
-    const meal = Object.keys(p.rec.inv).find((k) => ITEMS[k] && ITEMS[k].meal && p.rec.inv[k] > 0);
-    if (meal) o.push({ label: `Share a meal: ${ITEMS[meal].name} ${icon(ITEMS[meal].icon, 18)}`, fn: () => { this.gift(p, meal); g.npcs.befriend(n.id, p.slot, 0.5); } });
+    const F = g.friends, fl = F ? F.f(n.id, p.slot) : (rec.friendship[p.slot] || 0);
+    if (F) {
+      o.push({ label: '🎁 Give a gift…', fn: () => F.giftMenu(p, n.id, () => this.reopen(p, n)) });
+      o.push({ label: fl >= 2 ? '🤝 Ask to hang out' : '🤝 Ask to hang out (needs ♥)', fn: () => F.inviteMenu(p, n, () => { this.reopen(p, n); }) });
+      if (fl >= 8) o.push({ label: '🌟 Ask a favour', fn: () => F.favour(p, n) });
+    }
     const sc = SCENES[n.id], seen = rec.scenes || (rec.scenes = [false, false]);
     if (sc && !seen[p.slot] && (rec.friendship[p.slot] || 0) >= 6) o.unshift({ label: `💛 Spend some time with ${def.name.split(' ')[0].replace(/"/g, '')}`, fn: () => this.scene(p, n, sc) });
     const sc2 = SCENES2[n.id], seen2 = rec.scenes2 || (rec.scenes2 = [false, false]);

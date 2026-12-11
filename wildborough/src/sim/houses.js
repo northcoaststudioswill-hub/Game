@@ -67,7 +67,7 @@ export class Houses {
     const d = this.decors[id].data, kinds = new Set(d.items.map((r) => r.t)).size, n = d.items.length;
     const pat = (d.wallPat && d.wallPat !== 'plain' ? 1 : 0) + (d.floorPat && d.floorPat !== 'plain' ? 1 : 0);
     const score = Math.min(10, kinds * 0.45 + n * 0.08 + pat * 0.8);
-    const price = Math.round(HOUSES[id].rent * (0.6 + score * 0.14));
+    const price = Math.round((HOUSES[id] ? HOUSES[id].rent : 40) * (0.6 + score * 0.14));
     const stars = Math.min(5, 2.5 + score * 0.25);
     const why = score < 3 ? 'Sparse – guests want somewhere to sit, sleep and look at.' : score < 6 ? 'Comfortable. More variety and a patterned room would lift it.' : score < 9 ? 'Lovely. A few more special pieces and it\'s a five-star stay.' : 'A five-star stay. Guests write poems about it.';
     return { price, stars, score, why };

@@ -45,7 +45,9 @@ const TASKS = {
   animals: { icon: '🐑', text: 'Pet 3 animals at the animal park', need: 3 },
   swing: { icon: '🛝', text: 'Have a go on the park swings' },
   icecream: { icon: '🍦', text: 'Treat yourself to an ice cream at the park' },
-  party: { icon: '🍽️', text: 'Host a dinner party (needs a long dining table)' },
+  party: { icon: '🎉', text: 'Host a party and send everyone home happy' },
+  hangout: { icon: '🤝', text: 'Take a resident out for the day' },
+  gift: { icon: '🎁', text: 'Give a gift to a resident or traveller' },
   slide: { icon: '🛝', text: 'Go down the park slide' },
   golf: { icon: '⛳', text: 'Finish a round of mini-golf' },
   balloon: { icon: '🎈', text: 'Take the balloon ride' },
@@ -116,7 +118,7 @@ export class Cozy {
     const st = this.game.state, d = d0 || this.data;
     if (d.day === st.day) return;
     if (d.day >= 0 && d.card.length && !d.complete) d.streak = 0;
-    const r = rng(st.day * 977 + 3), H = this.game.houses, table = !!H && Object.values(H.decors).some((x) => x.has('diningTable')), pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)) && (k !== 'party' || table));
+    const r = rng(st.day * 977 + 3), pool = Object.keys(TASKS).filter((k) => (k !== 'diner' || (st.diner && st.diner.owned)));
     d.card = []; while (d.card.length < 4) { const k = pool.splice(Math.floor(r() * pool.length), 1)[0]; d.card.push(k); }
     d.day = st.day; d.prog = {}; d.done = {}; d.complete = false; d.meals = (st.stats && st.stats.meals) || 0;
   }

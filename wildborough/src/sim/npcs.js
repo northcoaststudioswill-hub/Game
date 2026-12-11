@@ -28,7 +28,7 @@ export class NPCs {
   save() { /* state is live in game.state.npcs */ }
   remember(id, text) { const r = this.rec(id); r.memories.unshift({ day: this.game.state.day, text }); r.memories.length = Math.min(6, r.memories.length); }
   rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text); }
-  befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; r.friendship[slot] = clamp((r.friendship[slot] || 0) + amt, 0, 10); }
+  befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; const before = r.friendship[slot] || 0; r.friendship[slot] = clamp(before + amt, 0, 10); if (this.game.friends && amt > 0) this.game.friends.levelUp(id, slot, before, r.friendship[slot]); }
   scheduleEntry(n) {
     const h = this.game.state.hour, sch = n.def.schedule;
     const emp = this.rec(n.id).employer;
@@ -73,6 +73,13 @@ export class NPCs {
     const n = pick(Math.random, c);
     n.dest = { x: spot.x + (Math.random() - 0.5) * 4, z: spot.z + 2 + Math.random() * 2, loc: 'world', wander: 1.5 };
   }
+  /** Send a resident back to whatever their schedule says (after an outing or a party). */
+  resume(n, atDoor) {
+    const g = this.game; n.entry = this.scheduleEntry(n); n.activity = n.entry[2]; n.dest = this.destination(n, n.entry); n.visible = true;
+    if (atDoor) { const b = g.world.buildings[atDoor]; if (b) { n.loc = 'world'; n.pos.set(b.door.x + Math.sin(b.doorFace) * 1.2, g.world.height(b.door.x, b.door.z), b.door.z + Math.cos(b.doorFace) * 1.2); } }
+    if (n.dest.loc && n.dest.loc !== 'world') { n.loc = n.dest.loc; n.pos.set(n.dest.x, g.groundAt(n.dest.x, n.dest.z, 10, n.loc), n.dest.z); }
+    n.ch.root.visible = true;
+  }
   umbrella(n, on) {
     if (!on) { holdProp(n.ch, null); n.umb = null; return; }
     const cols = ['terracotta', 'teal', 'mustard', 'coral', 'lilac', 'moss', 'midnight', 'sky'];
@@ -86,7 +93,9 @@ export class NPCs {
     for (const n of this.list) {
       // schedule change?
       const e = this.scheduleEntry(n);
-      if (e !== n.entry && (!n.entry || e[1] !== n.entry[1] || e[2] !== n.entry[2])) {
+      if (n.away) { n.visible = false; n.ch.root.visible = false; if (e !== n.entry) { n.entry = e; n.activity = e[2]; } continue; }
+      if (n.companion && e !== n.entry) { n.entry = e; n.activity = e[2]; }
+      else if (e !== n.entry && (!n.entry || e[1] !== n.entry[1] || e[2] !== n.entry[2])) {
         n.entry = e; n.dest = this.destination(n, e); n.activity = e[2];
         if (!n.visible) { // leaving home – appear at the door
           const homeB = g.world.buildings[n.def.home]; if (homeB) { n.pos.set(homeB.door.x, H(homeB.door.x, homeB.door.z), homeB.door.z); n.loc = 'world'; }
@@ -119,7 +128,7 @@ export class NPCs {
         const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
         if (n.detour && goalDist > 0.6) { tx = n.detour.x; tz = n.detour.z; }
         const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = n.detour ? goalDist : Math.hypot(dx, dz);
-        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1);
+        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1);
         if (dist > 0.6) {
           moving = true;
           n.speed = damp(n.speed, spd, 4, dt);
