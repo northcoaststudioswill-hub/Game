@@ -11,7 +11,7 @@ const jacket = (c, col, o = {}) => ({
     let r = Math.max((o.bot || .47) * c.H - y, y - (o.top || .868) * c.H, c.armCut(x, y, z, o.sleeve || .93));
     if (o.open) { const w = o.open * c.H * (.35 + sst(.5 * c.H, .86 * c.H, y) * 1.6); r = Math.max(r, Math.min(w - Math.abs(x), z)); }
     return r;
-  }, fold: (x, y, z) => wr(x, y, z, o.fold || .0045)
+  }, fold: (x, y, z) => wr(x, y, z, o.fold || .0045) + (o.shape ? o.shape(x, y, z) : 0) // shape: where the cut stands off the body or draws in
 });
 const hoodUp = (c, col, o = {}) => {
   const hs = c.hs, hc = c.hc, deep = o.deep || 0, ex = [c.headEl(.03 + deep * .2), EL(B.chest, V(0, .838 * c.H, -.012 * c.H), V(.1 * c.H, .04 * c.H, .074 * c.H))];
@@ -44,6 +44,18 @@ const odeBelt = (c, y) => Math.abs(y - .535 * c.H) < .013 * c.H;
 // a burn on the coat for each Cantor silenced (ODE_LOOK.burns, 0 to 4): a scorched patch with a ragged, ember-brown edge
 const BURNS = [[-.058, .7, 1], [.05, .66, -1], [-.05, .585, -1], [.062, .655, 1], [.03, .6, 1], [-.035, .63, -1], [.045, .72, -1]], SCORCH = [.035, .03, .03], SINGE = [.3, .13, .04];
 const odeBurn = (c, x, y, z) => { const n = ODE_LOOK.burns || 0; for (let i = 0; i < n && i < 7; i++) { const B = BURNS[i]; if (z * B[2] < 0) continue; const dx = x / c.H - B[0], dy = y / c.H - B[1], an = Math.atan2(dy, dx), r = Math.hypot(dx, dy * .85) / (1 + .22 * Math.sin(an * 3 + i * 2) + .12 * Math.sin(an * 7 + i)); if (r < .019) return SCORCH; if (r < .027) return SINGE; } return null; };
+// the coat's tailoring. Shape: drawn in at the belt, flared below it, a collar that stands, shoulders with something in them.
+const odeShape = (c, x, y, z) => { const yn = y / c.H, ax = Math.abs(x) / c.H; return sst(.525, .43, yn) * .011 - .0055 * Math.exp(-(((yn - .535) / .028) ** 2)) + sst(.83, .86, yn) * (ax < .085 ? .009 : 0) + (yn > .795 && yn < .845 && ax > .065 ? .004 : 0); };
+// Trim: a facing down both front edges, a hem band, cuffs, a yoke seam, pocket flaps with a brass button, patches at the elbows
+const odeTrim = (c, x, y, z) => {
+  const H = c.H, col = ODE_LOOK.coat, dk = col.map(v => v * .5), lt = col.map(v => Math.min(1, v * 1.22 + .015)), ax = Math.abs(x);
+  for (let i = 0; i < 2; i++) { const t = c.armT(x, y, z, i) / c.armLen; if (t > .16 && c.armR(x, y, z, i) < .075 * H) { if (t > .85) return dk; if (z < -.004 * H && Math.abs(t - .53) < .075) return STRAP; return null; } }
+  if (y < .438 * H) return dk;
+  const w = .03 * H * (.35 + sst(.5 * H, .86 * H, y) * 1.6); if (z > 0 && ax > w && ax < w + .015 * H) return dk;
+  if (z > 0 && ax > .046 * H && ax < .102 * H && y > .456 * H && y < .502 * H) return Math.hypot(ax - .074 * H, y - .472 * H) < .0085 * H ? BRASS : y > .49 * H || ax < .052 * H || ax > .096 * H ? dk : lt;
+  if (Math.abs(y - .79 * H) < .0065 * H && ax < .11 * H) return dk;
+  return null;
+};
 const odeKnee = (c, x, y, z) => Math.abs(y - .3 * c.H) < .012 * c.H || Math.abs(y - .27 * c.H) < .006 * c.H;
 
 // Ode's coats, unlocked at the gear case. The look is read when Ode is built, so changing it means building Ode again.
@@ -59,13 +71,13 @@ export const COATS = {
 export const ODE_LOOK = { ...COATS.rust };
 export const CAST = [
   {
-    name: 'Ode', H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
+    name: 'Ode', cell: .013, H: 1.74, sw: .98, hw: 1, mass: .92, skin: [.66, .47, .36], iris: [.12, .3, .28], boots: [.07, .06, .05],
     toon: 1, face: { w: .98, jw: .86, ck: 1, br: .9, ns: .92, jl: .95, mw: .98, stubble: 0 }, hair: { style: 'fluffy', col: [.15, .09, .06], line: -.012 },
     control: 0,
     pieces: c => [{ ...trousers(c, ODE_LOOK.legs), colFn: (x, y, z) => odeBelt(c, y) ? (Math.abs(x) < .018 * c.H && z > 0 ? BRASS : STRAP) : odeKnee(c, x, y, z) ? STRAP : ODE_LOOK.legs },
     shirt(c, ODE_LOOK.shirt),
     jacket(c, ODE_LOOK.coat, {
-      open: .03, bot: .42, colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? STRAP : odeBurn(c, x, y, z) || ODE_LOOK.coat, tape: maxOf(
+      open: .03, bot: .42, shape: (x, y, z) => odeShape(c, x, y, z), colFn: (x, y, z) => odeStrap(c, x, y) ? STRAP : odeBelt(c, y) && z > 0 ? (Math.abs(x) < .02 * c.H ? BRASS : STRAP) : odeBurn(c, x, y, z) || odeTrim(c, x, y, z) || ODE_LOOK.coat, tape: maxOf(
         armTape(c, 0, .07, .01), armTape(c, 0, .1, .008), armTape(c, 1, .2, .01),
         (x, y, z) => band(y, .62 * c.H, .009 * c.H) * (z > 0 && x < 0 ? 1 : 0))
     }), cowl(c, ODE_LOOK.cowl),
