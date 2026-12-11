@@ -60,7 +60,7 @@ function afterDrop(name, d) {
   return { SEALER: d.lost ? 'You left the shopping on the planet. In a storm. Captain Sealer is not angry. Captain Sealer is doing sums.' : h > 400 ? `${h} hours off ${site}. I may weep. Professionally.` : `${site}. ${h} hours. I've seen worse. I've mostly seen worse.`,
     NOOR: d.comp === 'NOOR' ? 'You listened, down there. Once. Don\'t make it a habit, I\'ll start expecting it.' : d.pushed ? 'One more room. I watched your filter the whole time. Don\'t do that to me.' : 'You came back. Good. The paperwork on dead convicts is awful.',
     MIRIAM: d.log ? 'You found one of the Landing logs. Bring me every one. I mean that. I\'ve never meant anything more.' : `${site}. Did you look at anything, or just carry it?`,
-    RUSLAN: d.comp === 'RUSLAN' ? `${d.count || 'Some'} down. You counted them out loud again. I heard you.` : d.boss ? `They say ${d.boss} went down. Hm. I'd have liked to see that.` : 'Next time, take me. You need someone who hits things.' }[name];
+    RUSLAN: d.comp === 'RUSLAN' ? `${d.count || 'Some'} down. You checked your line after. Every time. I watched you.` : d.boss ? `They say ${d.boss} went down. Hm. I'd have liked to see that.` : 'Next time, take me. You need someone who hits things.' }[name];
 }
 function tugCrewTick(dt) {
   if (!TG) return;

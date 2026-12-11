@@ -160,14 +160,14 @@ MH.update = dt => {
       const f = facingVec(p.yaw), tx = p.x - f[0] * (1 + i * .85), tz = p.z - f[1] * (1 + i * .85), d = Math.hypot(tx - c.x, tz - c.z);
       if (d > .2) { const a = Math.atan2(tx - c.x, tz - c.z); c.speed = Math.min(5.4, d * 3.2); c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 8); moveCircle(c, Math.sin(a) * c.speed * dt, Math.cos(a) * c.speed * dt, .3); } else c.speed = 0;
       if (c.z > -13.2) { c.state = 'safe'; c.goal = { x: rnd(-7, 7), z: rnd(-9, -3) }; S.rescued++; G.count = S.rescued; bigCount(S.rescued);
-        S.saved.push(c.name); say(`${cap1(NUM[S.rescued] || String(S.rescued))}. ${c.name}.`); }
+        S.saved.push(c.name); say(`${c.name}. You're through.`); }
     });
     if (S.pinCrate && !S.beats.pinHint && Math.hypot(p.x - S.pinned.x, p.z - S.pinned.z) < 2.5 && mwPinned(S.pinned)) { S.beats.pinHint = 1; hint(`She's pinned · ${KEY.sh} the crate off her`, 5); }
     if (S.phase === 'rescue' && (S.air < .22 || S.civs.every(c => !c.rescue || c.state === 'safe'))) {
       S.phase = 'seal'; G.musicForce = 'fight'; objective('Seal Bulkhead Eight'); hint(`Hold ${KEY.use} at the panel beside the Eight`, 8); flushStale(0);
       say(L('IDRIS~', 'Plant crew\'s on the far side of the tear. Sixty of them. Sami\'s with them.'),
         L('IDRIS~', 'Tender, the air plant can\'t hold the whole district. If the Eight stays open, Lowmarket goes.'),
-        'Forty thousand on this side. Sixty-one on that one. I\'m very good at arithmetic. I have always hated that about myself.');
+        'Forty thousand on this side. Sixty-one on that one. I know some of their names.');
     }
     if (S.phase === 'seal') {
       const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;

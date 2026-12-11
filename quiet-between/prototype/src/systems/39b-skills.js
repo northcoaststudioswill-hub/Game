@@ -15,5 +15,5 @@ const skillHas = k => { const s = SKILLS.find(x => x.k === k); return !!(s && s.
 // the first time a skill is there: a card and her line
 setTimeout(() => { const fresh = SKILLS.filter(s => s.got() && !(SAVE.skillsSeen || {})[s.k]); // (deferred: this file loads before the game's timers exist)
   if (fresh.length) after(() => { for (const s of fresh) { SAVE.skillsSeen = { ...(SAVE.skillsSeen || {}), [s.k]: 1 }; hint(`Tender learned: ${s.name} · ${s.how}`, 6); say(s.line); } saveGame(); }, 9000); }, 0);
-// The count: when an encounter clears, a little health back for each one she counted
+// Check the line: when an encounter clears, a little health back for each one she put down
 function skillAfterFight(killed) { if (skillHas('count') && killed > 0 && player.hp > 0) { player.hp = Math.min(100, player.hp + Math.min(24, killed * 4)); } }

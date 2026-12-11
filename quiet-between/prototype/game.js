@@ -149,7 +149,7 @@ const skillHas = k => { const s = SKILLS.find(x => x.k === k); return !!(s && s.
 // the first time a skill is there: a card and her line
 setTimeout(() => { const fresh = SKILLS.filter(s => s.got() && !(SAVE.skillsSeen || {})[s.k]); // (deferred: this file loads before the game's timers exist)
   if (fresh.length) after(() => { for (const s of fresh) { SAVE.skillsSeen = { ...(SAVE.skillsSeen || {}), [s.k]: 1 }; hint(`Tender learned: ${s.name} · ${s.how}`, 6); say(s.line); } saveGame(); }, 9000); }, 0);
-// The count: when an encounter clears, a little health back for each one she counted
+// Check the line: when an encounter clears, a little health back for each one she put down
 function skillAfterFight(killed) { if (skillHas('count') && killed > 0 && player.hp > 0) { player.hp = Math.min(100, player.hp + Math.min(24, killed * 4)); } }
 // ---------------------------------------------------------------- toon: the whole game in cel shading
 // Every lit surface shades in bands instead of a smooth falloff (a patch to Three's physical lighting, so every
@@ -3505,7 +3505,7 @@ function stDescent() {
   say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
     'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
     L('MIRIAM', 'Welcome to the promised land.'),
-    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Counted in the lift: ${G.count} · Carried: one harness bell`), 1200) });
+    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
 }
 // struck: lifted to game/levels/struck.js (loaded on demand)
 // struck: lifted to game/levels/struck.js (loaded on demand)
@@ -3821,7 +3821,7 @@ function afterDrop(name, d) {
   return { SEALER: d.lost ? 'You left the shopping on the planet. In a storm. Captain Sealer is not angry. Captain Sealer is doing sums.' : h > 400 ? `${h} hours off ${site}. I may weep. Professionally.` : `${site}. ${h} hours. I've seen worse. I've mostly seen worse.`,
     NOOR: d.comp === 'NOOR' ? 'You listened, down there. Once. Don\'t make it a habit, I\'ll start expecting it.' : d.pushed ? 'One more room. I watched your filter the whole time. Don\'t do that to me.' : 'You came back. Good. The paperwork on dead convicts is awful.',
     MIRIAM: d.log ? 'You found one of the Landing logs. Bring me every one. I mean that. I\'ve never meant anything more.' : `${site}. Did you look at anything, or just carry it?`,
-    RUSLAN: d.comp === 'RUSLAN' ? `${d.count || 'Some'} down. You counted them out loud again. I heard you.` : d.boss ? `They say ${d.boss} went down. Hm. I'd have liked to see that.` : 'Next time, take me. You need someone who hits things.' }[name];
+    RUSLAN: d.comp === 'RUSLAN' ? `${d.count || 'Some'} down. You checked your line after. Every time. I watched you.` : d.boss ? `They say ${d.boss} went down. Hm. I'd have liked to see that.` : 'Next time, take me. You need someone who hits things.' }[name];
 }
 function tugCrewTick(dt) {
   if (!TG) return;

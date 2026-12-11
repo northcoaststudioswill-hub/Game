@@ -4,7 +4,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 ## Prototype
 
-`prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
+`prototype/` is a playable browser slice (Three.js). The source is `prototype/src/` (engine, systems, levels) plus the lifted levels and systems in `game/levels/` and `game/systems/`. `node prototype/build.js` stitches them into `prototype/game.js` and `prototype/play-single-file.html`; then serve `prototype/` with any static server (e.g. `python3 -m http.server`). `cd web && npm run build` makes the Vite build in `web/dist`, which is what the published artifact is made from. Edit `src/` and `game/`, never `game.js`.
 
 Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`, `#run`, `#daily`).
 
@@ -15,7 +15,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Ore hold two: Quill dies. Gunners telegraph a red line; dodge through it.
 - Engine hall: the engine trick. Cut the burn (zero g, they float, her mag boots hold), then light it (3 g, they slam down). It spends the Patient Ox's stopping fuel.
 - The bridge: Derya Karaca, the flyby past Meridian, a Listening dish destroyed, "what's happening under Lowmarket?", and the hook.
-- She counts after every fight (the COUNT in the corner).
+- After every fight she checks her line the way her father taught her: hands, clip, breath. The corner shows how many are DOWN.
 
 ### Chapter Two, "The Roll" (`#berth`)
 - Day 1. Quill is read onto the Roll (narration), then the reception in the Berth Hall: the old bridge of the Patience, Harbor held still in the great round window.
@@ -32,7 +32,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Lowmarket on the Floor of Meridian, Day 41: the drum overhead lit by lanterns, the lightline dark.
 - Sami Coldwright's joke on the hour; Tender lights the first lantern; the bell; the silent hour.
 - The Section Eight keel fails: the yard floor tears open to space (water shielding, then stars). Decompression pulls everything toward the tear; falling beams are marked by red rings.
-- Rescue: USE on a person and they hold on (three at a time); SHOVE the crate off the one who's pinned. COUNT is the people brought through Bulkhead Eight. The LOWMARKET AIR bar runs down.
+- Rescue: USE on a person and they hold on (three at a time); SHOVE the crate off the one who's pinned. BROUGHT OUT is the people brought through Bulkhead Eight; she says each one's name as they cross. The LOWMARKET AIR bar runs down.
 - The seal: hold USE at the panel. Sami is on the far side. Idris is on the channel.
 - The hook: the plates are bent outward. It wasn't hit. It broke.
 
@@ -59,7 +59,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 ### Crew loyalty and Anand's crate (on the tug)
 - Talk to a crew member twice and they ask one question, once. The answer is saved and moves their trust:
   - Sealer: look the other way on the manifests (the tug's cut drops from 30% to 25%) or refuse (he sells the Landing drop to the wardens: extra wardens).
-  - Noor: why Tender counts the dead. Ask her cousin's name (Hala) and she leaves a spare filter at the pad on every drop.
+  - Noor: why Tender learns the names of the dead. Ask her cousin's name (Hala) and she leaves a spare filter at the pad on every drop.
   - Ruslan: why she didn't finish him in the lift. The kind answer and he comes down to the Landing with her and fights.
   - Miriam: read the pages or sell them. Read them and she shows a hatch at the Landing (one fewer warden in the forecourt).
   - Derya (on Station Six, if you beat her to the core): give her the condenser coil and she flies a decoy at the Landing (one fewer warden on the causeway).
@@ -371,7 +371,7 @@ Following the Lore Bible's Act Two (Ch. 5-13): the drop loop is the Exile's text
 - **First Salvage.** The Bible's "working stiff, bad at it": her first plate folds the wrong way and goes back in the grit (Noor: grab it by the seam); she reads her filter like a Cordon fuel gauge and Noor corrects her. Derya circles the site once before setting the Gannet down, and lifts it out after the fight. Fletcher has a third stage: at a quarter he rips a strut off the lander (longer reach) and charges twice in a row.
 - **The window on Harbor.** In the cockpit (right seat): Harbor turning in the glass, storm walls, Meridian a moving point of light. Tender's thoughts follow the Exile: what's next on the board, the crate she's putting off, the Landing under the coast.
 - **Hit feel.** Every blow has a weight (jab, cross, knee, heavy, takedown): the hit pause, a camera punch along the blow, a zoom on heavies and a low thud scale with it. Bodies answer where they're hit: jabs snap the head, knees fold the middle, heavies turn the chest.
-- **Midwatch.** The ten people in the lane have names and one line each; she counts them by name as they cross ("Three. Joss."), and the end names everyone on this side before the sixty-one. In the silent hour only she notices the lanterns drifting toward the yard, then a groan under the street; nobody breaks the hour. At the seal the camera comes round to her face while her hand is on it; let go and Idris says "Tender. The air."; Sami says Hala (Noor's cousin) is with him.
+- **Midwatch.** The ten people in the lane have names and one line each; she says each name as they cross ("Joss. You're through."), and the end names everyone on this side before the sixty-one. In the silent hour only she notices the lanterns drifting toward the yard, then a groan under the street; nobody breaks the hour. At the seal the camera comes round to her face while her hand is on it; let go and Idris says "Tender. The air."; Sami says Hala (Noor's cousin) is with him.
 
 ### Deeper: the Landing, Miriam's lessons, Tender's moves, the crew's faces (30 Nov)
 - **The Landing.** The tide is over the low middle of the causeway: wading slows her, deeper as it rises, and it rises four times faster once the storm and the Charter are out (a "high tide" clock on the objective). The Record Hall has the sea-wall shift roster for the year of the Drowning (eight of seventeen crews are Tenders) and a child's drawing ("The wall. My dad bilt it."). Miriam stops at the door with her hand on it, and talks about her old desk inside. After, Tender can keep Miriam's archivist badge (on the end card).
@@ -380,7 +380,7 @@ Following the Lore Bible's Act Two (Ch. 5-13): the drop loop is the Exile's text
 - **The crew's faces.** Aboard the tug the helmets come off: Sealer (short, receding, greying, stubble), Noor (a long braid), Miriam (grey, pinned up), Ruslan (a buzz cut, stubble), in the same anime style as Tender, each with their own skin, eyes and brows, and age lines where they've earned them. On drops the helmets stay on.
 
 ### Deeper: The Roll, Derya, relics, sound (30 Nov)
-- **The Roll (Chapter Two).** It opens at the Roll in the Vaults: steel plates of names floor to ceiling, Quill's mother and father, Ledger, and Ruth Tender, the Keeper, reading Quill onto it. Hands on the warm steel; "Your father counted too." Then the fade to the reception, where the Berthed talk about her as she passes ("shorter than the statue") and the two Shift servers don't.
+- **The Roll (Chapter Two).** It opens at the Roll in the Vaults: steel plates of names floor to ceiling, Quill's mother and father, Ledger, and Ruth Tender, the Keeper, reading Quill onto it. Hands on the warm steel; Ruth: "You knew his name before they read it, Commander?" and "Your father knew every rigger on his shift by name." Then the fade to the reception, where the Berthed talk about her as she passes ("shorter than the statue") and the two Shift servers don't.
 - **Derya, rival to ally.** At Station Fourteen she hears the beacon too and lands with the wardens ("They shoot convicts. Both kinds.") and fights beside Tender. After Ashcombe: split the core with her (−120 h, her trust +1) or keep it.
 - **Relics.** Salvage that isn't for sale: a chamber name tag (First Salvage), a Tender row plate (Station Six), Lindqvist's flask (Station Fourteen), and on contracts sometimes a watch lamp, a Ferrier's crimp, voyage dice, a page of the first Midwatch's log. They go on a shelf in the tug's quarters; give the lamp to Noor Lampkeeper, the crimp to Ruslan Ferrier, the flask to Sealer, the tag and the page to Miriam (trust +1 each).
 - **Sound.** A title theme (a slow line in D minor, bells answering) that starts with the first touch on the title. A real great bell for Midwatch and the Roll (hum, prime, tierce, quint, nominal, a long beating decay). Harbor's wind gusts and howls, louder in a storm, muffled indoors. A hiss bed under anyone on the radio, and a squelch when they let go. The spoke lift's hum climbs with the car.
@@ -399,7 +399,7 @@ Any standard-mapped gamepad (Xbox, PlayStation, Switch Pro through the browser's
 - **Her bunk:** the lower bunk by the Record terminal: her father's harness bell (ring it), the notice that struck her from the Roll (what she thinks of it changes after Anand's survey and after the Landing), Miriam's badge if she kept it, and lying down to rest (full health).
 
 ### A Loud Knock, music by place, set dressing; a caption fix (30 Nov)
-- **A Loud Knock.** Quill is a person before he's shot: he asks for advice on his first boarding ("Count. Before, during, after."), and before hold two tells her his mother's family are on the Roll and she'll want to know he did it properly. After, his notebook is on him (FIRST BOARDING. COUNT EVERYTHING. / DOOR = WEAPON (the Commander). / a blank third page). Carry it to the Roll in Chapter Two and Tender gives it to his mother.
+- **A Loud Knock.** Quill is a person before he's shot: he asks for advice on his first boarding ("Check your line. Then check it again."), and before hold two tells her his mother's family are on the Roll and she'll want to know he did it properly. After, his notebook is on him (FIRST BOARDING. CHECK YOUR LINE. / DOOR = WEAPON (the Commander). / a blank third page). Carry it to the Roll in Chapter Two and Tender gives it to his mother.
 - **Music by place.** Meridian: bells, warm and unhurried (F and D). Harbor: a drone on D and A, a third that won't settle, a whistle in the wind, no bells. The tug: a plucked tune in G mixolydian. The Ox, orbit and the depot keep the original theme. Fights build: an ostinato after twelve seconds, an octave over it after thirty.
 - **Set dressing** (three generations of repairs): the tug's mess (patch plates and rivets, cable runs, bags on hooks, a notice board with the filter rota and Sealer's "NO SINGING", a lamp over the table, tins and a dice cup); Lowmarket (awnings, goods, cloth bolts, lantern strings across the lane); Harbor sites (half-buried tanks, hull ribs, acid-stained panels, cable coils).
 - **Fix:** long scenes were silently dropping their later lines (the caption queue discarded anything older than nine seconds, and a long scene queues all its lines at once). Lines from one scene now keep their place until the line before them has shown.
@@ -424,7 +424,7 @@ Names checked against the Sootborn branch.
 Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`). Each unlocks when its part of the story is done, with a card and a line from her, and is listed under "What Tender has learned" in the pause menu's move list.
 | Skill | From | Does |
 |---|---|---|
-| The count | Midwatch | After a fight, a little health back for each one she put down |
+| Check the line | Midwatch | After a fight her father's check (hands, clip, breath) steadies her: a little health back for each one she put down |
 | Rigger's back | First Salvage | Carries 20 kg more |
 | Reading the air | Station Six | Filters last 15% longer; a spare fills a third further |
 | Shield-breaker | Station Fourteen | Blows into a warden's shield still land at half strength |
@@ -530,3 +530,9 @@ Everyone now stands on the figure Tender was built on. The old rounded body is n
   reaches for the legs, the counter slips and parries with the lead forearm and fires the rear hand straight, the shove is two
   hands off a step, and the throw turns the hips through. The layer is `FSTANCE`, `FMOVES` and `tenderFight` in
   `engine/08-characters.js`, and it runs only for her. When each strike lands is unchanged.
+
+## Patch pass (11 Dec)
+
+- **The last of the counting.** Tender stopped counting on 3 Dec (her motif is her father's line: hands, clip, breath, and the dead get names, never tallies), but a few lines were missed. At Midwatch she numbered people as they crossed ("Three. Joss."); now she says their name ("Joss. You're through."). Her line at the seal ("I'm very good at arithmetic...") is now "I know some of their names." Ruslan's "You counted them out loud again" is "You checked your line after. Every time." The Struck end card reads "Down in the lift". This README had the old counting text in six places; it now matches the game.
+- **README intro** describes the real build (`prototype/build.js`, then the Vite build in `web/`).
+

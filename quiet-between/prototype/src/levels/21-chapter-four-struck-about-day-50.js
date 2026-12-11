@@ -31,7 +31,7 @@ function stDescent() {
   say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
     'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
     L('MIRIAM', 'Welcome to the promised land.'),
-    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Counted in the lift: ${G.count} · Carried: one harness bell`), 1200) });
+    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
 }
 // struck: lifted to game/levels/struck.js (loaded on demand)
 // struck: lifted to game/levels/struck.js (loaded on demand)
