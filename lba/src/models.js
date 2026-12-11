@@ -510,7 +510,27 @@ function gait(c,ph,p){POSE.walk(ph,p);const s=Math.sin(ph),k=GAITN[c.id];
  return k}
 /* the hitter's body: their stance, blended into the bunt as sq goes 0 to 1 */
 const _bq=zero();
-function batterPose(c,t,p,sq,aim,push){const S=stanceOf(c);S.p(t,p);if(sq>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*sq}return S}
+/* idle business in the box: every few seconds they do something, the way hitters do. Ours.
+   d: where the item goes for it (same terms as a stance), one: it takes a free hand, sq: a practice square */
+const BITS={
+ tapplate:{d:[.12,-.95,.5],p(p,e){p.sp+=.45*e;p.by-=.08*e;p.aR+=(-.85-p.aR)*e;p.eR+=(-.3-p.eR)*e;p.hd-=.3*e}},
+ dig:{p(p,e,u){const s=Math.sin(u*40);p.lL-=Math.max(0,s)*.5*e;p.kL+=Math.max(0,s)*.5*e;p.lR-=Math.max(0,-s)*.5*e;p.kR+=Math.max(0,-s)*.5*e;p.by-=.03*e;p.hd-=.35*e}},
+ roll:{p(p,e,u){p.st+=Math.sin(u*18)*.35*e;p.bx+=Math.cos(u*18)*.06*e},dd(u){return[Math.cos(u*18)*.4,0,Math.sin(u*18)*.4]}},
+ point:{one:1,d:[.95,.15,.25],p(p,e){p.st+=1.05*e;p.aR+=(-1.5-p.aR)*e;p.eR+=(-.1-p.eR)*e;p.zR+=(0-p.zR)*e;p.hy+=.1*e;p.aL+=(.3-p.aL)*e;p.zL+=(.75-p.zL)*e;p.eL+=(-1.6-p.eL)*e}},
+ adjust:{one:1,d:[-.3,.5,-.8],p(p,e,u){p.aL+=(-2.55-p.aL)*e;p.eL+=(-2.0+Math.sin(u*30)*.15-p.eL)*e;p.zL+=(.35-p.zL)*e;p.hd-=.15*e}},
+ practice:{sq:.9,p(){}},
+ look:{p(p,e){p.hy+=(-.7-p.hy)*e;p.st-=.2*e}},
+ twirl:{one:1,p(p,e){p.aR+=(-1.3-p.aR)*e;p.eR+=(-1.0-p.eR)*e},dd(u){return[Math.cos(u*24)*.9,.3,Math.sin(u*24)*.9]},abs:1},
+ stretch:{d:[-1,0,0],p(p,e){p.aR+=(-2.9-p.aR)*e;p.eR+=(-.2-p.eR)*e;p.sp-=.28*e;p.hd+=.3*e;p.by+=.02*e}},
+ hop:{p(p,e,u){const h=Math.abs(Math.sin(u*14));p.by+=h*.1*e;p.kL+=h*.3*e;p.kR+=h*.3*e}},
+ shake:{p(p,e,u){p.st+=Math.sin(u*44)*.3*e;p.bx+=Math.sin(u*44)*.05*e;p.hy+=Math.sin(u*44)*.3*e}}};
+const BITL={two:['tapplate','dig','roll','point','stretch','look','shake'],one:['tapplate','dig','twirl','point','look','adjust'],wide:['dig','look','shake','stretch'],none:['dig','look','hop','shake'],calm:['look','dig']};
+const CALMST={cane:1,push:1,dangle:1,scan:1,robot:1,offer:1};
+const BIT={k:'',e:0,u:0,sq:0};
+function batterPose(c,t,p,sq,aim,push,hold,quiet){const S=stanceOf(c);S.p(t,p);BIT.k='';BIT.e=0;BIT.sq=sq;
+ if(!quiet&&sq<.05){const per=4.3,dur=1.35,tt=t+c.ix*1.37,cy=Math.floor(tt/per),u=(tt-cy*per)/dur;
+  if(u<1&&cy%1===0){const L=BITL[CALMST[STN[c.id]]?'calm':hold||'none'],k=L[(cy*5+c.ix*3)%L.length],e=Math.sin(u*Math.PI);BIT.k=k;BIT.e=e*e*(3-2*e);BIT.u=u;const b=BITS[k];b.p(p,BIT.e,u);if(b.sq)BIT.sq=b.sq*BIT.e}}
+ const q=BIT.sq;if(q>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*q}return S}
 /* ---- hands on the item ---- */
 const _v1=new T3.Vector3(),_v2=new T3.Vector3(),_v3=new T3.Vector3(),_v4=new T3.Vector3(),_v5=new T3.Vector3(),_q1=new T3.Quaternion(),_q2=new T3.Quaternion(),_m4=new T3.Matrix4();
 /* bend an arm so the hand lands on a point in the world */
@@ -526,9 +546,10 @@ function holdItem(ch,w,D,rx,lx){const hand=ch.J.hR,h=w.userData.hold;if(w.parent
  _m4.makeBasis(X,Y,Z);_q1.setFromRotationMatrix(_m4);hand.getWorldQuaternion(_q2);w.quaternion.copy(_q2.invert().multiply(_q1));w.position.set(rx,h.y,0).applyQuaternion(w.quaternion).negate();
  if(lx!==null&&lx!==undefined){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.y,0)))}}
 /* the hitter's grip for this moment. Call after the pose is on and the body is placed. carry: walking up with it. */
-function batterGrip(ch,w,S,t,sq,aim,carry,tap){if(!w)return;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
+function batterGrip(ch,w,S,t,sq0,aim,carry,tap){if(!w)return;const sq=carry?0:Math.max(sq0,BIT.sq||0),bit=!carry&&BIT.e>0?BITS[BIT.k]:null;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
  let d=carry?[0,.3,.95]:(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];if(tap)d=[d[0]+(.12-d[0])*tap,d[1]+(-.95-d[1])*tap,d[2]+(.5-d[2])*tap];
- const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5));
+ if(bit){const e=BIT.e;if(bit.dd){const a=bit.dd(BIT.u);d=bit.abs?[d[0]+(a[0]-d[0])*e,d[1]+(a[1]-d[1])*e,d[2]+(a[2]-d[2])*e]:[d[0]+a[0]*e,d[1]+a[1]*e,d[2]+a[2]*e]}else if(bit.d)d=[d[0]+(bit.d[0]-d[0])*e,d[1]+(bit.d[1]-d[1])*e,d[2]+(bit.d[2]-d[2])*e]}
+ const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5)&&!(bit&&bit.one&&BIT.e>.25));
  holdItem(ch,w,D,lerp(h.rS,h.rB,sq),two?h.l:null)}
 /* the little things: hair and capes swing, tails wag, the Oracle's rings turn, everybody blinks */
 function animExtras(ch,t,dt,speed,excite){

@@ -111,11 +111,11 @@ class View{
   for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
    if(r.st==='box'){ /* in their own stance until the ball is on its way, then they square around */
     const w=this.weapon(r.ch),bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
-    const walkIn=ph==='intro'?clamp(G.pt/1.45,0,1):1,tap=ph==='intro'&&G.pt>1.45?Math.sin(clamp((G.pt-1.45)/.7,0,1)*Math.PI):0,want=(ph==='flight'||(ph==='call'&&G.pt<.4)||bt)?1:0;
-    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?16:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
+    const walkIn=ph==='intro'?clamp(G.pt/1.45,0,1):1,tap=ph==='intro'&&G.pt>1.45?Math.sin(clamp((G.pt-1.45)/.7,0,1)*Math.PI):0,want=(bt||(G.bunted&&(ph==='flight'||(ph==='call'&&G.pt<.35)))||(ph==='flight'&&G.plan&&!G.bunted&&G.u>=G.plan.u-.17/G.T))?1:0;
+    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?30:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
     if(res==='k'||(res==='walk'&&G.result.hb)){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';face=Math.PI*.75;held=false}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h';face=Math.PI*.75;held=false}
     else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;gait(r.ch,m.ph,p);p.aR=-.75;p.eR=-.7;p.zR=-.1;face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
-    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push);if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
+    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push,w?w.userData.hold.type:'none',ph==='flight'||ph==='delivery'||tap>0||(ph==='windup'&&G.meter>.5));if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
     if(ph==='call'&&G.lastStrike==='look'&&G.pt<.9)p.hy+=Math.sin(t*15)*.45;m.noLook=true;applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};
     if(w&&!this.batDropped){if(held)batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry,tap);else{if(w.parent!==m.J.hR)m.J.hR.add(w);w.position.set(0,-.05,0);w.quaternion.set(0,0,.7071,-.7071)}}}
    else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
@@ -180,7 +180,7 @@ class View{
  /* the draft stage: whoever is picked stands up and shows off */
  syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%11;m.expr='n';m.exc=false;let face=.25,S=null,sq=0;
   if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
-  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
+  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0,this.weapon(c)?this.weapon(c).userData.hold.type:'none',sq>0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
   else{POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g'}
   const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
   applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc)}

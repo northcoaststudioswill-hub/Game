@@ -1224,7 +1224,27 @@ function gait(c,ph,p){POSE.walk(ph,p);const s=Math.sin(ph),k=GAITN[c.id];
  return k}
 /* the hitter's body: their stance, blended into the bunt as sq goes 0 to 1 */
 const _bq=zero();
-function batterPose(c,t,p,sq,aim,push){const S=stanceOf(c);S.p(t,p);if(sq>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*sq}return S}
+/* idle business in the box: every few seconds they do something, the way hitters do. Ours.
+   d: where the item goes for it (same terms as a stance), one: it takes a free hand, sq: a practice square */
+const BITS={
+ tapplate:{d:[.12,-.95,.5],p(p,e){p.sp+=.45*e;p.by-=.08*e;p.aR+=(-.85-p.aR)*e;p.eR+=(-.3-p.eR)*e;p.hd-=.3*e}},
+ dig:{p(p,e,u){const s=Math.sin(u*40);p.lL-=Math.max(0,s)*.5*e;p.kL+=Math.max(0,s)*.5*e;p.lR-=Math.max(0,-s)*.5*e;p.kR+=Math.max(0,-s)*.5*e;p.by-=.03*e;p.hd-=.35*e}},
+ roll:{p(p,e,u){p.st+=Math.sin(u*18)*.35*e;p.bx+=Math.cos(u*18)*.06*e},dd(u){return[Math.cos(u*18)*.4,0,Math.sin(u*18)*.4]}},
+ point:{one:1,d:[.95,.15,.25],p(p,e){p.st+=1.05*e;p.aR+=(-1.5-p.aR)*e;p.eR+=(-.1-p.eR)*e;p.zR+=(0-p.zR)*e;p.hy+=.1*e;p.aL+=(.3-p.aL)*e;p.zL+=(.75-p.zL)*e;p.eL+=(-1.6-p.eL)*e}},
+ adjust:{one:1,d:[-.3,.5,-.8],p(p,e,u){p.aL+=(-2.55-p.aL)*e;p.eL+=(-2.0+Math.sin(u*30)*.15-p.eL)*e;p.zL+=(.35-p.zL)*e;p.hd-=.15*e}},
+ practice:{sq:.9,p(){}},
+ look:{p(p,e){p.hy+=(-.7-p.hy)*e;p.st-=.2*e}},
+ twirl:{one:1,p(p,e){p.aR+=(-1.3-p.aR)*e;p.eR+=(-1.0-p.eR)*e},dd(u){return[Math.cos(u*24)*.9,.3,Math.sin(u*24)*.9]},abs:1},
+ stretch:{d:[-1,0,0],p(p,e){p.aR+=(-2.9-p.aR)*e;p.eR+=(-.2-p.eR)*e;p.sp-=.28*e;p.hd+=.3*e;p.by+=.02*e}},
+ hop:{p(p,e,u){const h=Math.abs(Math.sin(u*14));p.by+=h*.1*e;p.kL+=h*.3*e;p.kR+=h*.3*e}},
+ shake:{p(p,e,u){p.st+=Math.sin(u*44)*.3*e;p.bx+=Math.sin(u*44)*.05*e;p.hy+=Math.sin(u*44)*.3*e}}};
+const BITL={two:['tapplate','dig','roll','point','stretch','look','shake'],one:['tapplate','dig','twirl','point','look','adjust'],wide:['dig','look','shake','stretch'],none:['dig','look','hop','shake'],calm:['look','dig']};
+const CALMST={cane:1,push:1,dangle:1,scan:1,robot:1,offer:1};
+const BIT={k:'',e:0,u:0,sq:0};
+function batterPose(c,t,p,sq,aim,push,hold,quiet){const S=stanceOf(c);S.p(t,p);BIT.k='';BIT.e=0;BIT.sq=sq;
+ if(!quiet&&sq<.05){const per=4.3,dur=1.35,tt=t+c.ix*1.37,cy=Math.floor(tt/per),u=(tt-cy*per)/dur;
+  if(u<1&&cy%1===0){const L=BITL[CALMST[STN[c.id]]?'calm':hold||'none'],k=L[(cy*5+c.ix*3)%L.length],e=Math.sin(u*Math.PI);BIT.k=k;BIT.e=e*e*(3-2*e);BIT.u=u;const b=BITS[k];b.p(p,BIT.e,u);if(b.sq)BIT.sq=b.sq*BIT.e}}
+ const q=BIT.sq;if(q>.01){for(const k of PK)_bq[k]=0;POSE.bunt(t,_bq,aim,push);for(const k of PK)p[k]+=(_bq[k]-p[k])*q}return S}
 /* ---- hands on the item ---- */
 const _v1=new T3.Vector3(),_v2=new T3.Vector3(),_v3=new T3.Vector3(),_v4=new T3.Vector3(),_v5=new T3.Vector3(),_q1=new T3.Quaternion(),_q2=new T3.Quaternion(),_m4=new T3.Matrix4();
 /* bend an arm so the hand lands on a point in the world */
@@ -1240,9 +1260,10 @@ function holdItem(ch,w,D,rx,lx){const hand=ch.J.hR,h=w.userData.hold;if(w.parent
  _m4.makeBasis(X,Y,Z);_q1.setFromRotationMatrix(_m4);hand.getWorldQuaternion(_q2);w.quaternion.copy(_q2.invert().multiply(_q1));w.position.set(rx,h.y,0).applyQuaternion(w.quaternion).negate();
  if(lx!==null&&lx!==undefined){w.updateWorldMatrix(true,false);ikArm(ch,'L',w.localToWorld(_v5.set(lx,h.y,0)))}}
 /* the hitter's grip for this moment. Call after the pose is on and the body is placed. carry: walking up with it. */
-function batterGrip(ch,w,S,t,sq,aim,carry,tap){if(!w)return;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
+function batterGrip(ch,w,S,t,sq0,aim,carry,tap){if(!w)return;const sq=carry?0:Math.max(sq0,BIT.sq||0),bit=!carry&&BIT.e>0?BITS[BIT.k]:null;const h=w.userData.hold,th=ch.root.rotation.y,c=Math.cos(th),sn=Math.sin(th);ch.root.updateMatrixWorld(true);
  let d=carry?[0,.3,.95]:(S.d?S.d(t):[-.45,.85,-.15]);const bx=-1,by=.06,bz=-aim*.28;d=[d[0]+(bx-d[0])*sq,d[1]+(by-d[1])*sq,d[2]+(bz-d[2])*sq];if(tap)d=[d[0]+(.12-d[0])*tap,d[1]+(-.95-d[1])*tap,d[2]+(.5-d[2])*tap];
- const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5));
+ if(bit){const e=BIT.e;if(bit.dd){const a=bit.dd(BIT.u);d=bit.abs?[d[0]+(a[0]-d[0])*e,d[1]+(a[1]-d[1])*e,d[2]+(a[2]-d[2])*e]:[d[0]+a[0]*e,d[1]+a[1]*e,d[2]+a[2]*e]}else if(bit.d)d=[d[0]+(bit.d[0]-d[0])*e,d[1]+(bit.d[1]-d[1])*e,d[2]+(bit.d[2]-d[2])*e]}
+ const D=_v5.set(d[0]*c+d[2]*sn,d[1],-d[0]*sn+d[2]*c).clone(),two=h.type==='wide'||(h.type==='two'&&!carry&&(!S.one||sq>.5)&&!(bit&&bit.one&&BIT.e>.25));
  holdItem(ch,w,D,lerp(h.rS,h.rB,sq),two?h.l:null)}
 /* the little things: hair and capes swing, tails wag, the Oracle's rings turn, everybody blinks */
 function animExtras(ch,t,dt,speed,excite){
@@ -1649,11 +1670,11 @@ class View{
   for(const r of G.runners){const key=oi+':'+r.ch.id+(r.ch.ghost?':g':''),m=this.model(key,r.ch,r.ch.ghost);onb.add(r.ch.id);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
    if(r.st==='box'){ /* in their own stance until the ball is on its way, then they square around */
     const w=this.weapon(r.ch),bt=G.bat&&G.time-G.bat.t<.4?G.bat:null,push=bt?(bt.type==='soft'?-.5:bt.type==='aim'?.6:1.2)*Math.sin(Math.min(1,(G.time-bt.t)/.16)*Math.PI*.75):0;
-    const walkIn=ph==='intro'?clamp(G.pt/1.45,0,1):1,tap=ph==='intro'&&G.pt>1.45?Math.sin(clamp((G.pt-1.45)/.7,0,1)*Math.PI):0,want=(ph==='flight'||(ph==='call'&&G.pt<.4)||bt)?1:0;
-    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?16:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
+    const walkIn=ph==='intro'?clamp(G.pt/1.45,0,1):1,tap=ph==='intro'&&G.pt>1.45?Math.sin(clamp((G.pt-1.45)/.7,0,1)*Math.PI):0,want=(bt||(G.bunted&&(ph==='flight'||(ph==='call'&&G.pt<.35)))||(ph==='flight'&&G.plan&&!G.bunted&&G.u>=G.plan.u-.17/G.T))?1:0;
+    m.sq=m.sq===undefined?0:m.sq+(want-m.sq)*Math.min(1,dt*(want?30:7));const sq=m.sq;let x=BOX.x,z=BOX.z,face,k=ease,S=stanceOf(r.ch),carry=false,held=true;
     if(res==='k'||(res==='walk'&&G.result.hb)){poseBy(MOPE,r.ch,'sad')(t,p);m.expr='s';face=Math.PI*.75;held=false}else if(res==='walk'){poseBy(CELEB,r.ch,'pump')(t,p);m.expr='h';face=Math.PI*.75;held=false}
     else if(walkIn<1){const e=walkIn*walkIn*(3-2*walkIn);x=lerp(bench0.x,BOX.x,e);z=lerp(bench0.z,BOX.z,e);m.ph+=dt*8;gait(r.ch,m.ph,p);p.aR=-.75;p.eR=-.7;p.zR=-.1;face=Math.atan2(BOX.x-bench0.x,BOX.z-bench0.z);m.spd=1.5;carry=true}
-    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push);if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
+    else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push,w?w.userData.hold.type:'none',ph==='flight'||ph==='delivery'||tap>0||(ph==='windup'&&G.meter>.5));if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n')}
     if(ph==='call'&&G.lastStrike==='look'&&G.pt<.9)p.hy+=Math.sin(t*15)*.45;m.noLook=true;applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};
     if(w&&!this.batDropped){if(held)batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry,tap);else{if(w.parent!==m.J.hR)m.J.hR.add(w);w.position.set(0,-.05,0);w.quaternion.set(0,0,.7071,-.7071)}}}
    else if(r.st==='out'){if(m.outK!==G.pitches+':'+r.origin){m.outK=G.pitches+':'+r.origin;m.outT=t;m.ox=m.root.position.x;m.oz=m.root.position.z}
@@ -1718,7 +1739,7 @@ class View{
  /* the draft stage: whoever is picked stands up and shows off */
  syncStage(dt){const c=this.stage,t=this.t,m=this.model('stage:'+c.id,c),p=this._p||(this._p=zero());for(const k of PK)p[k]=0;const ph=(t-this.stageT)%11;m.expr='n';m.exc=false;let face=.25,S=null,sq=0;
   if(ph<1.5){poseBy(CELEB,c,'cheer')(t,p);m.expr='h';m.exc=true}else if(ph<3.2)poseBy(IDLEP,c,'idle')(t,p);
-  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
+  else if(ph<8.6){sq=ph>7.4?clamp((ph-7.4)/.25,0,1)*(ph<8.3?1:clamp((8.6-ph)/.3,0,1)):0;S=batterPose(c,t,p,sq,0,0,this.weapon(c)?this.weapon(c).userData.hold.type:'none',sq>0);face=-1.15+((S.turn||0)*(1-sq)+sq)*1.3;m.expr=sq>.5?'g':(S.fx||'n')}
   else{POSE.windup(t,p,clamp((ph-8.6)/1.6,0,1),windStyle(c));m.expr='g'}
   const w=this.weapon(c);if(w&&!S&&w.parent)w.parent.remove(w);
   applyPose(m,p,Math.min(1,dt*12));this.put(m,0,-2.4,face,.25);m.root.position.y=0;if(w&&S)batterGrip(m,w,S,t,sq,0,false);animExtras(m,t,dt,0,m.exc)}

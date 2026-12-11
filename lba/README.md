@@ -161,6 +161,13 @@ Will, Dec 11: "Keep working on characters and cast and animations."
 - **A hitter who takes a called strike shakes their head about it.**
 - **The sprouts are the crowd.** The six of them (EMBER, PEB, DEW, ZIP, LEAF, LUCKY, in that order, colours from `src/sprouts.js`) sit on the workbench in the Basement, along the fence in the Side Lot and on the back of the couch in the Living Room. They bob along and hop when something happens.
 
+## Idle business, and no bunt until it is called (seventh pass)
+
+Will, Dec 11: "Idle stance animations and they don't lay a bunt down till they press it."
+
+- **Nobody squares around until the bunt is pressed.** The hitter holds their stance through the windup and the pitch. Press SOFT, AIMED or POWER and they square and lay it down in one move; take the pitch and they never leave the stance. CPU hitters square just before contact, and only when they have decided to bunt.
+- **Idle business in the box** (`BITS`, `BITL` in `src/models.js`, ours). Every few seconds a hitter does something: taps the plate, digs in, rolls the shoulders, points the item at the pitcher, stretches it overhead, twirls it, fixes their hat, looks back at the bench, shakes loose. Which ones they have depends on how the item is held (two hands, one hand, a hand on each end, or nothing). The quiet stances (the cane, the walker, the dangle, the hover, the robots, Corbin's offer) only look around and dig in. They go still once the pitcher is well into the windup.
+
 ## Not done yet
 
 - **Not played on a real phone.** Everything was checked in a headless browser at phone and desktop sizes. Timing windows, button sizes and frame rate on an iPhone are unverified.
