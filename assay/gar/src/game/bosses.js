@@ -55,7 +55,7 @@ export const BOSSES = {
     how: 'His halberd is planted: a cut is turned and answered. A kick opens him.', cloak: true,
   },
   valley: {
-    day: 40, arena: 'meadow', time: 'noon', title: 'THE VALLEY', sub: 'House Violet. Hold the valley.', cardDay: 'DAY FORTY', battle: true,
+    day: 40, arena: 'meadow', time: 'noon', title: 'THE VALLEY', sub: 'House Violet. Hold the valley.', cardDay: 'DAY FORTY', battle: true, boots: true,
     foe: ['Two Houses', 'Cadets', 'Still standing'], place: ['Day forty', 'The valley'],
     intro: ['DAY FORTY. TWO HOUSES HAVE COME FOR THE VALLEY.', 'SEVENTY CADETS BEHIND ME. NOT ONE OF THEM KNOWS WHAT I AM.'],
     voice: { at: [[1, 'A BLADE IS A WRENCH WITH ONE JOB. I KNOW WRENCHES.'], [9, 'THEY WERE RAISED ON TUTORS AND FENCING MASTERS. I WAS RAISED ON TIER SIX.'], [17, 'THE ASSAYERS ON THE DAIS WRITE DOWN EVERY CUT. I GIVE THEM SOMETHING TO WRITE.'], [28, 'THEY THINK THIS IS A GAME THAT TURNS CHILDREN INTO RULERS. FOR ME IT IS A DOOR.']],
@@ -66,7 +66,7 @@ export const BOSSES = {
     roster: 'cclcclcccllcpcclcclcdcclcpclcc', field: 8, group: 3, allies: 5, pressure: 2, sash: '#a8343a', cloakOn: true,
   },
   keep: {
-    day: 50, dayName: 'The last day', arena: 'keep', time: 'noon', title: 'THE KEEP', sub: 'Lucan Aurel. The last day of the Assay.', cardDay: 'THE LAST DAY', keep: true,
+    day: 50, dayName: 'The last day', arena: 'keep', time: 'noon', title: 'THE KEEP', sub: 'Lucan Aurel. The last day of the Assay.', cardDay: 'THE LAST DAY', keep: true, boots: true,
     foe: ['The High Auditor\'s son · holds the keep', 'Lucan Aurel'], place: ['The last day', 'The keep'],
     foes: [{ id: 'lucan', name: 'Lucan Aurel', hp: 575, poise: 62, speed: 3.8, dmg: 1.05, at: [-3.0, 0], ai: { cool: 0.9 }, breaks: true }],
     intro: ['THE LAST DAY OF THE ASSAY.', '"YOU FIGHT LIKE YOU ARE ANGRY AT SOMEONE, CADET."', 'HE HAS HIS MOTHER\'S SMILE.'],

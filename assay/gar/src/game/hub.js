@@ -402,7 +402,7 @@ export function buildHub(renderer, opts = {}) {
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     pc.expr?.ready([pc.def.rest || 'mask']);
     const P = posesFor(pc);
-    P.clerk = { ...P.tall, R: P.clasp.R, L: P.clasp.L, gripR: 0.5, gripL: 0.5 }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
+    P.clerk = { ...P.clasp, spine: [1, 0, 0], head: [-1, 0, 0] }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
     P.palm = { ...P.stand, spine: [4, 0, 0], R: { p: [-0.16, -0.08, 0.42], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 };
     P.work = { ...P.stand, spine: [10, 0, 0], head: [8, 0, 0], R: { p: [-0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [-0.7, -0.5, 0] }, L: { p: [0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [0.7, -0.5, 0] }, gripR: 0.8, gripL: 0.8 };
     q = { who, c: pc, an: pa, P, on: false }; people.push(q); byWho.set(who, q); return q;

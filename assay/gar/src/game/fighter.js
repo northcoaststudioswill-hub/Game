@@ -49,6 +49,8 @@ export class Fighter {
     this.downs = 0; this.lying = null; this.launchedT = -9; this.clock = 0;
     this.lift = 0;                          // height off the ground (a man taken off his feet, or Kael jumping)
     this.air = false; this.vy = 0; this.plunging = false; this.airN = 0;
+    // the Assayers' boots (worn from day forty): held, they carry him up and hold him there while the charge lasts
+    this.boots = false; this.hover = false; this.fuel = 1; this.hovering = false;
     // Kael's guard holds three blows, then breaks; one comes back every 2.2 s (canon)
     this.gdMax = opts.guardBlocks || 0; this.gd = this.gdMax; this.gdT = 0;
     this.flash = 0; this.jolt = 0; this.real = 0; this.spin = 0;
@@ -215,9 +217,16 @@ export class Fighter {
     return a;
   }
   airborne(dt) {
-    if (!this.air) return;
-    const g = this.plunging ? 38 : this.vy > 0 ? 19 : 26;
-    this.vy -= g * dt; this.lift += this.vy * dt;
+    this.hovering = false;
+    if (!this.air) { this.fuel = Math.min(1, this.fuel + dt / 1.4); return; }
+    const g = this.plunging ? 38 : this.boots ? (this.vy > 0 ? 15 : 17) : this.vy > 0 ? 19 : 26;
+    this.vy -= g * dt;
+    if (this.boots && this.hover && this.fuel > 0 && !this.plunging && this.state !== 'hit' && this.state !== 'down') {
+      if (this.vy < 3.4) this.vy = Math.min(3.4, this.vy + 48 * dt);
+      if (this.lift > 2.5) this.vy = Math.min(this.vy, 0);
+      this.fuel -= dt / 2.6; this.hovering = true;
+    }
+    this.lift += this.vy * dt;
     if (this.lift > 0 || this.vy > 0) return;
     this.lift = 0; this.air = false; this.vy = 0;
     const how = this.plunging ? 'plunge' : 'land'; this.plunging = false;

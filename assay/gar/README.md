@@ -220,7 +220,7 @@ A second run on the ledger's right page: the five set pieces after the Ford, in 
 | Twenty-six | The Standard: Ansa and Oria Vey | A pincer. Each keeps to the far side of him from her sister; when one cuts, the other's cut follows a beat later. |
 | Night twenty-eight | The Lamp: Corin Ashby | Quick and frightened. The circle by the fire. |
 | Thirty-one | The Assayer: Halden Voss | The halberd is planted: a cut from the front is turned and answered. A kick, a guard-breaker or the hook line opens him for a few seconds. At half he is On the Ground: no stance, and his blows come in threes. Kael wears the white cloak from here. |
-| Forty | The Valley | A battle: thirty of two other Houses (red sashes), five of Violet beside him. The reserve fills when the second half of their line comes on. |
+| Forty | The Valley | A battle: thirty of two other Houses (red sashes), five of Violet beside him. The reserve fills when the second half of their line comes on. From here he wears the Assayers' boots: hold jump in the air to rise and hang there while the charge lasts (about two and a half seconds; it comes back on the ground). |
 | The last day | The Keep: Lucan Aurel | He cannot be beaten down: his health stops at a fifth. ELEVEN, begun once he is at half or less, breaks his blade and puts him on his knees. |
 
 Canon: every title, caption, taunt and line of Kael's is quoted from the old game's fights, and each pattern is the old game's for that fight. Ours and provisional: the numbers, the staging, the Keep's look, and the looks of the Sisters Vey, Corin and Voss. Not in yet: the Island, the naming at the Lamp and its wrong-name branch, the boots (he flies from day thirty-one), the Dais, the Last Night, the Pinning.

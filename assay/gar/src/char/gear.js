@@ -331,7 +331,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   const armOut = (r) => M.andS(U(0.01), M.not(M.ball(add3(J.upperR, [U(0.01), -U(0.01), 0]), U(r))), M.not(M.ball(add3(J.upperL, [-U(0.01), -U(0.01), 0]), U(r))));
   if (G.trousers) {
     // cut loose and tucked into the boot: the cloth stands off the leg and blouses over the boot's top
-    const t = opt('trousers'), yb = lerp3(J.shinR, J.footR, t.to ?? (G.boots ? 0.5 : 0.62))[1], yt = yBelt + U(0.012);
+    const t = opt('trousers'), yb = lerp3(J.shinR, J.footR, t.to ?? (G.boots ? 0.64 : 0.72))[1], yt = yBelt + U(0.012);
     const mask = M.andS(U(0.006), M.slab(yb, yt), M.cyl([0, 0, 0], U(0.26)));
     const bag = (x, y, z) => U(t.bag ?? 0.006) * (0.4 + 0.6 * Math.sin((y - yb) / U(0.045)) ** 2 * sstep(yt - U(0.1), yt - U(0.3), y)) + U(0.006) * (1 - sstep(yb + U(0.03), yb + U(0.1), y));
     plate('trousers', { h: H * 1.7, off: 0.011, thick: 0.005, mask, m: t.m || 'trouser', flare: 0, cover: false, shape: bag, bones: ['pelvis', 'thighR', 'thighL', 'shinR', 'shinL'], box: [-U(0.27), yb - U(0.03), -U(0.24), U(0.27), yt + U(0.03), U(0.24)] });
@@ -340,7 +340,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // a boot with a turned-down top: a thick band of leather below the knee, and a strap across the instep
     const b = opt('boots');
     for (const s of ['R', 'L']) {
-      const kn = J['shin' + s], an = J['foot' + s], sf = limbField(kn, an, -0.06, 1.0), t0 = b.at ?? 0.36;
+      const kn = J['shin' + s], an = J['foot' + s], sf = limbField(kn, an, -0.06, 1.0), t0 = b.at ?? 0.5;
       plate('bootTop' + s, { body: sf, off: 0.021 + lift.leg * 0.5, thick: 0.008, mask: M.limb(kn, an, t0, t0 + 0.2, U(0.12)), m: 'boot', trimW: b.trim ? 0.006 : 0, flare: 0.007, flareW: 0.03, cover: false, fixed: { ['shin' + s]: 1 }, box: bx(lerp3(kn, an, t0 + 0.1), [U(0.11), U(0.09), U(0.11)]) });
       plate('bootStrap' + s, { body: sf, off: 0.014, thick: 0.005, mask: M.limb(kn, an, 0.86, 0.93, U(0.12)), m: 'leather', flare: 0, cover: false, fixed: { ['shin' + s]: 0.5, ['foot' + s]: 0.5 }, box: bx(lerp3(kn, an, 0.9), [U(0.1), U(0.05), U(0.1)]) });
     }

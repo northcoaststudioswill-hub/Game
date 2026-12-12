@@ -345,6 +345,7 @@ function startFight() {
   G.cam.release();
   if (G.enc === 'duel') G.vant.state = 'idle';
   G.kael.anim.replant();
+  if (G.kael.boots && !G.said.has('bootsHint')) { G.said.add('bootsHint'); const r = G.room; setTimeout(() => { if (G.room === r && G.mode === 'fight') { ui.sub(null, BOOTS_HINT, { hint: true }); setTimeout(() => ui.sub(null), 5200); } }, 6500); }
   if (G.enc === 'duel' && Q.get('skip') && !G.run) { G.kael.pos.set(0.4, 0, 2.2); G.kael.facing = Math.PI; }
 }
 const windsLeft = () => (G.run ? G.run.winds : G.winds);
@@ -460,7 +461,7 @@ function resetFight(full) {
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
-  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
+  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
@@ -530,7 +531,7 @@ async function practice(kind) {
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
   const K = G.kael, V = G.vant;
-  G.world.setInterior(false); G.world.storm(false); if (G.dorian) G.dorian.c.root.visible = false;
+  G.world.setInterior(false); G.world.storm(false); G.kael.boots = false; if (G.dorian) G.dorian.c.root.visible = false;
   G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45;
   G.enc = kind; G.melee = kind === 'melee';
@@ -586,7 +587,7 @@ async function startRun(part = 1) {
 async function opening() {
   const K = G.kael;
   G.mode = 'intro'; ui.hud(false); input.showTouch(false); clearFoes(); hideVant();
-  G.world.setInterior(false); G.world.storm(false); G.world.arena = null; setHour('morning');
+  G.world.setInterior(false); G.world.storm(false); G.kael.boots = false; G.world.arena = null; setHour('morning');
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
   K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
@@ -689,6 +690,7 @@ async function enterRoom(i) {
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
   G.world.storm(!!SET?.storm);
+  G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
@@ -1677,6 +1679,8 @@ async function bossFighter(id, name) {
 }
 function hideBosses() { for (const k in BOSSF) { const f = BOSSF[k]; f.c.root.visible = false; f.trail.on = false; f.state = 'cine'; f.c.wear.uTele.value = 0; f.anim.override = null; f.stance = false; } }
 // the other Houses wear their own colour: the line that comes on day forty is not Teal's
+// Canon (the Keep's card, and what he says of them): the boots are his from day forty.
+const BOOTS_LINE = 'THEY BUILT THESE TO KEEP THEIR FEET OUT OF THE DIRT.', BOOTS_HINT = 'New: the boots. Hold jump to fly; cut, kick or dash from the air.';
 function housePool(col) {
   G.house = col || null;
   const seen = new Set();
@@ -1893,6 +1897,13 @@ function loop(now) {
     for (const k in G.cool) G.cool[k] -= dt * ts; G.kickT -= dt * ts;
     // guard held: three blows taken on the ram arm, walking slowly, square to the nearest man
     K.guarding = input.held('guard') && !K.air && K.gd > 0 && K.composed();
+    K.hover = K.boots && input.held('jump');
+    if (K.hovering) {
+      // the boots burn under him
+      G.jetT = (G.jetT || 0) - dt;
+      if (G.jetT < 0) { G.jetT = 0.045; const p = K.pos.clone(); p.y += K.lift + 0.05; G.fx.sparks(p, new THREE.Vector3(0, -1, 0), 3); G.fx.steam(p, new THREE.Vector3(0, -1, 0), 1); }
+      if (!G.said.has('boots')) { G.said.add('boots'); ui.caption(BOOTS_LINE, 3.4); }
+    }
     if (K.guarding) { K.move.multiplyScalar(0.35); const nt = pickTarget(5); if (nt) K.lockFace = nt.pos; }
     // walking the camp, his hands are his own: only the feet answer, and a press near somebody is a word with them
     const walking = G.enc === 'walk' && !G.walk?.foe;

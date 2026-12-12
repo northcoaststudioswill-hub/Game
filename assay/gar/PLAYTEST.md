@@ -41,6 +41,7 @@ On the ledger's right page, under Begin a run: **The back half**. Five fights in
 - **The Lamp.** Corin Ashby, at night by the fire.
 - **The Assayer.** His halberd is planted and turns your cuts. Kick him first. At half health he changes.
 - **The Valley.** A battle against two other Houses, with House Violet beside you.
+- **The boots.** From the Valley on, hold jump while in the air to fly for a couple of seconds. Cut, kick or dash from up there.
 - **The Keep.** Lucan Aurel cannot be beaten down. Fill the reserve and use ELEVEN once he is at half health or less.
 
 ## Reading the screen
