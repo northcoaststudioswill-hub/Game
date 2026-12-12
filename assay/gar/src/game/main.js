@@ -467,13 +467,13 @@ function enterHub() {
   clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); courtShow(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
-  ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
+  ui.setVeil(false); if (touchy && input.touch) input.mode = 'touch'; ui.mode = input.mode; G.hubRoom = undefined; ui.desk(true, false); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true);
 }
 // the playtest note, before the desk takes any input: what this is, what is in it, what is broken, what is next
 function openWelcome(again) {
   if (G.mode !== 'hub') return;
   G.mode = 'welcome'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); ui.mode = input.mode;
-  G.wel = welcome(ui, { again, onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); } });
+  G.wel = welcome(ui, { again, onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true); } });
 }
 G.welcome = () => openWelcome(true); G.audio = Audio;
 // the fourth ring as he remembers it, the landing behind the painted line, and the book (ringplay.js)
@@ -505,7 +505,7 @@ async function recall(id, spotId) {
 // dev: stop at a thing in the room as if walked there (headless checks)
 G.act = (id) => hubAct(G.hub.spots.find(q => q.id === id)); G.openBook = () => openBook();
 G.carryId = (id) => { if (G.run && memory(id) && !G.run.mem.includes(id)) carry(memory(id)); };   // dev: carry a memory into the run
-function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); }
+function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true); }
 function openBook() {
   if (G.mode !== 'hub') return;
   G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false); ui.mode = input.mode;   // its buttons wear the face of the device in hand
@@ -2140,27 +2140,29 @@ function loop(now) {
   if (G.view === 'hub') {
     G.t += dt; tick(dt);
     // a press that closed a memory does not open the next thing
-    if (G.t - (G.hubT || 0) < 0.6) pressed.clear();
+    if (G.t - (G.hubT || 0) < 0.6) { if (pressed.size) G.hubT = G.t; pressed.clear(); }   // and tapping on through the last line does not start the next night
     if (G.mode === 'welcome' && G.wel) {
       const W = G.wel, mx = input.move.x, my = input.move.y;
       if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; W.tab(W.i + (mx > 0 ? 1 : -1)); } } else if (Math.abs(my) < 0.5) navHeld = false;
       if (Math.abs(my) > 0.3) W.scroll(my * 620 * dt);
       if (input.mode !== ui.mode) { ui.mode = input.mode; W.redraw(); }
       W.sound(Audio.on, Audio.running);
-      if (pressed.has('confirm')) W.close();
+      if (pressed.has('confirm') || pressed.has('back')) W.close();
     }
     else if (G.mode === 'hub' && !G.bookOpen) {
       G.hub.walk(input.move, dt);
-      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book));
-      if (pressed.has('strike') && near) hubAct(near);
-      else if (pressed.has('confirm')) { if (near?.verb) hubAct(near); else if (!G.hub.inLand) openBook(); }   // Enter, Space, or the pad's A (which says 'the ledger' on the desk)
+      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book) || (near?.svc === 'enter' && G.ledger.ring?.svc?.done));
+      const inRoom = !G.hub.inLand && G.hub.clerk.root.position.x < 2.6;   // the ledger is on his desk: out on the ring Enter does not fetch him back to it
+      if (inRoom !== G.hubRoom) { G.hubRoom = inRoom; if (!G.hub.inLand) ui.desk(true, !inRoom); }
+      if (pressed.has('strike') && (near || G.hub.mode === 'desk')) hubAct(near || G.hub.spots[0]);
+      else if (pressed.has('confirm')) { if (near?.verb) hubAct(near); else if (inRoom) openBook(); }   // Enter, Space, or the pad's A (which says 'the ledger' on the desk)
     }
     else if (G.mode === 'ring' || G.mode === 'ringchoice' || G.mode === 'ringbook') ringT.tick(pressed);
     // the pad's B is dodge and back at once: on the ledger it shuts the book, it never begins a run
     else if (G.mode === 'hub' && G.bookOpen) {
       const my = input.move.y;
       if (Math.abs(my) > 0.5) { if (!navHeld) { navHeld = true; ui.bookSel(ui.bookI + (my > 0 ? 1 : -1)); } } else navHeld = false;
-      if (pressed.has('kick') || pressed.has('back')) closeBook();
+      if (pressed.has('kick') || pressed.has('back') || pressed.has('pause')) closeBook();
       else if (G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) ui.bookPick();
     }
     if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) { if (!G.hub.inLand) ui.desk(true); } else { const i = ui.bookI, at = G.bookAt; openBook(); G.bookAt = at; ui.bookSel(i); } }
@@ -2316,5 +2318,6 @@ for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchstart', 'touchend
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { const on = Audio.toggle(); ui.pop(on ? 'SOUND ON' : 'SOUND OFF', innerWidth / 2, innerHeight * 0.22, 'dim'); } });
 ui.sfx = (n) => Audio.play(n);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); G.recall?.resize(); });
+ui.onLeave = () => { if (G.view === 'recall') G.recall?.skip(); };
 renderer.domElement.addEventListener('pointerdown', () => { if (G.view === 'recall') G.recall?.tap(); if (G.mode === 'intro') G.skipShot = true; if (G.el && G.t - G.el.t0 > 0.5) G.el.skip = true; });
 boot().catch(e => { console.error(e); ui.progress(1, 'FAILED: ' + e.message); });

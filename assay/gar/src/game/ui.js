@@ -152,7 +152,7 @@ export class UI {
       .slip{pointer-events:auto;cursor:pointer;position:relative;width:min(250px,29vw);text-align:left;padding:14px 16px 14px;transition:transform .12s,box-shadow .12s;font-family:inherit;color:var(--ink)}
       .slip:nth-child(odd){transform:rotate(-.7deg)}.slip:nth-child(even){transform:rotate(.6deg)}
       .slip.on,.slip:hover{transform:translateY(-8px) rotate(0);box-shadow:0 0 0 2px var(--gilt),0 14px 30px rgba(0,0,0,.45)}
-      .slip .no{position:absolute;right:10px;top:8px}
+      .slip .no{position:absolute;right:10px;top:8px}.slip .no~h4{padding-right:28px}
       .slip .tg{display:block;font:600 10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:0 22px 3px 0}.slip p b{display:block;margin-top:5px;font-weight:600}
       .slip h4{margin:2px 0 6px;font-weight:500;font-size:19px;letter-spacing:.05em;font-variant:small-caps}
       .slip q{display:block;font-style:italic;font-size:14px;line-height:1.4;margin:0 0 8px;opacity:.85;quotes:"“" "”"}
@@ -188,8 +188,10 @@ export class UI {
       #deskhint .t{font-size:clamp(18px,2.4vw,26px);letter-spacing:.2em;font-weight:500}
       #deskhint .s{font-style:italic;font-size:clamp(12px,1.4vw,15px);letter-spacing:.04em;opacity:.85;margin:2px 0 8px}
       #deskhint .how{font:500 12px/1.9 ui-monospace,Menlo,monospace;letter-spacing:.06em;opacity:.85}
-      #hubp{left:50%;bottom:7vh;transform:translateX(-50%);text-align:center;color:#f2ead6;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .2s}
+      #hubp{left:50%;bottom:7vh;z-index:22;transform:translateX(-50%);text-align:center;color:#f2ead6;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .2s}
+      @media (orientation:portrait) and (pointer:coarse){#hubp{bottom:112px}}
       #hubp.show{opacity:1}#hubp:not(.show){visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+      #hubp .nm,#hubp .note{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.95),0 1px 14px rgba(0,0,0,.8)}
       #hubp .nm{font-size:clamp(18px,2.4vw,24px);margin:0 0 6px;letter-spacing:.08em}
       #hubp .note{font-style:italic;font-size:15px;max-width:min(560px,86vw);margin:0 auto;line-height:1.45}
       #hubp button{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;background:rgba(20,15,10,.72);border:1px solid rgba(232,194,90,.6);color:#f2ead6;font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
@@ -453,11 +455,12 @@ export class UI {
   // a pick in the first moments is the press that was moving the words on, not a choice
   choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); this.sfx?.('page'); cb(i); }
   // the desk: a prompt over the room, then the book itself
-  desk(show) {
+  desk(show, out) {
+    if (out !== undefined) this.deskOut = out;   // out on the ring: the ledger is back in his room
     this.deskEl.classList.toggle('show', !!show); this.hubSpot = null; if (!show) { this.hubPrompt(null); return; }
     const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
     this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
-      <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
+      <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' || this.deskOut ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
   sub(who, text, o = {}) {
@@ -472,13 +475,13 @@ export class UI {
   recallBar(name, when) {
     const e = this.barEl; this.barArgs = name ? [name, when] : null; if (!name) { e.classList.remove('show'); return; }
     const m = this.mode, next = m === 'pad' ? '<span class="k pa A">A</span>' : m === 'touch' ? 'tap' : '<span class="k m">ENTER</span>';
-    e.innerHTML = `<div class="nm">${name}</div><div style="opacity:.75;font-style:italic;font-family:Georgia,serif;letter-spacing:.04em">${when || ''}</div><div>${next} next · ${this.btn('pause')} leave the memory</div>`;
+    e.innerHTML = `<div class="nm">${name}</div><div style="opacity:.75;font-style:italic;font-family:Georgia,serif;letter-spacing:.04em">${when || ''}</div><div>${next} next · <span id="rleave" style="pointer-events:auto;cursor:pointer;display:inline-block;padding:10px 0 10px 12px">${this.mode === 'touch' ? 'tap here to' : this.btn('pause')} leave the memory</span></div>`; e.querySelector('#rleave').onclick = (ev) => { ev.stopPropagation(); this.onLeave?.(); };
     e.classList.add('show');
   }
   // what he has stopped by: a name, and either a thing to do (a button) or a note. seen: remembered before
   hubPrompt(spot, onAct, seen) {
     const e = this.hubEl; if (!spot) { e.classList.remove('show'); this.hubSpot = null; return; }
-    if (this.hubSpot === spot && !!seen === this.hubSeen) return; this.hubSpot = spot; this.hubSeen = !!seen;
+    if (this.hubSpot === spot && !!seen === this.hubSeen && this.hubMode === this.mode) return; this.hubSpot = spot; this.hubSeen = !!seen; this.hubMode = this.mode;
     e.innerHTML = `<div class="nm">${spot.label}</div>${spot.verb ? `<button id="hubAct">${this.btn('strike')}${spot.verb}</button>${seen ? '<span class="seen">Remembered</span>' : ''}` : `<div class="note">${spot.note || ''}</div>`}`;
     const b = e.querySelector('#hubAct'); if (b) b.onclick = (ev) => { ev.stopPropagation(); onAct(); };
     e.classList.add('show');
@@ -501,20 +504,23 @@ export class UI {
         ${cal.some(c => !c[2]) ? `<p class="small" style="opacity:.6;margin-top:-4px">Later pages (${cal.filter(c => !c[2]).map(c => c[1].replace(/^The /, '')).join(', ')}) are not in this build.</p>` : ''}
       </div>
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>Play</h2><hr class="rule">
-        <button class="btn go" id="bOpen">Begin a run${this.mode === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'}</button>
+        <button class="btn go" id="bOpen">Begin a run</button>
         <p class="small">Night one to day nineteen: the Pairing, the camp, the war for the river, then Vant at the Ford. Between fights you choose a path, a memory to carry, or bread.</p>
         <button class="btn go" id="bPart2" style="margin-top:6px">The back half<i>· day twenty-six to the last day</i></button>
         <p class="small">After the Ford: the Sisters Vey at the Standard, Corin Ashby at the Lamp, the Assayer, the Valley, and Lucan Aurel on the Keep. Five fights in a row, a memory or bread between.${L.runs.some(r => r.result === 'taken' && (r.part || 1) === 1) ? '' : ' Open for the playtest before the Ford is taken.'}</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
-        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : '<span class="k m">C</span>'}</button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
+        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : this.mode === 'touch' ? '' : '<span class="k m">C</span>'}</button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
       </div></div>`;
     b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bPart2').onclick = h.part2; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
     // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
     this.bookBtns = ['#bOpen', '#bPart2', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
   }
-  bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI)); }
+  bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI));
+    const cur = this.bookBtns[this.bookI]; cur.scrollIntoView?.({ block: 'nearest' });
+    // the key that takes it rides on the marked button, not always on the first
+    this.bookG?.remove(); if (this.mode !== 'touch') { const g = this.bookG = document.createElement('span'); g.className = this.mode === 'pad' ? 'k pa A' : 'k m'; g.textContent = this.mode === 'pad' ? 'A' : 'ENTER'; cur.insertBefore(g, cur.querySelector('i')); } }
   pauseSel(i) { const n = this.pauseBtns?.length || 0; if (!n) return; if (this.pauseI != null && i !== this.pauseI) this.sfx?.('move'); this.pauseI = ((i % n) + n) % n; this.pauseBtns.forEach((e, k) => e.classList.toggle('sel', k === this.pauseI)); }
   pausePick() { this.sfx?.('ok'); this.pauseBtns?.[this.pauseI ?? 0]?.click(); }
   bookPick() { this.sfx?.('ok'); this.bookBtns?.[this.bookI ?? 0]?.click(); }

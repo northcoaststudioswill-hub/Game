@@ -4,7 +4,7 @@
 import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START } from './ring.js';
 
 const WHO = { 'A clerk of the fourth ring': 'clerk4', Sable: 'sable', 'Kestrel Dray': 'kestrel', 'A valve hand': 'svc1', 'A woman with plates': 'svc2', 'A lamp trimmer': 'svc3' };
-const SVC_CAST = (h) => [{ who: 'svc1', x: h.spots.find(q => q.id === 'svcwheel').at[0] + 0.55, z: -1.62, face: 'wall', pose: 'work' },
+const SVC_CAST = (h) => [{ who: 'svc1', x: h.spots.find(q => q.id === 'svcwheel').at[0] + 0.97, z: -1.62, face: -2.21, pose: 'work' },
   { who: 'svc2', x: h.spots.find(q => q.id === 'svcplates').at[0] - 0.7, z: 0.35, face: 'ring', pose: 'clasp' },
   { who: 'svc3', x: h.spots.find(q => q.id === 'svctrim').at[0] + 0.6, z: -1.62, face: 'wall', pose: 'reach' }];
 
@@ -28,7 +28,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   // ---- the meter: what the ring has noticed (canon's NOTICED, 0 to 6)
   let chip = null;
   const meter = (show) => {
-    if (!chip) { const s = document.createElement('style'); s.textContent = `#noticed{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:12;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#f2ead6;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center}#noticed.show{opacity:1}#noticed i{display:inline-block;width:14px;height:6px;margin:0 2px;border:1px solid rgba(242,234,214,.8);box-sizing:border-box;vertical-align:middle}#noticed i.on{background:#e8c25a;border-color:#e8c25a}#noticed .era{display:block;margin-top:5px;opacity:.75;letter-spacing:.14em}
+    if (!chip) { const s = document.createElement('style'); s.textContent = `#noticed{position:fixed;left:50%;top:max(6px,calc(16vh - 30px));padding:2px 10px;background:rgba(8,6,4,.45);transform:translateX(-50%);z-index:12;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#f2ead6;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center}#noticed.show{opacity:1}#noticed i{display:inline-block;width:14px;height:6px;margin:0 2px;border:1px solid rgba(242,234,214,.8);box-sizing:border-box;vertical-align:middle}#noticed i.on{background:#e8c25a;border-color:#e8c25a}#noticed .era{display:block;margin-top:5px;opacity:.75;letter-spacing:.14em}
       #bookp{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(10,8,6,.72)}#bookp.show{display:grid}
       #bookp .pg{width:min(820px,94vw);max-height:92vh;overflow:auto;box-sizing:border-box;padding:18px 26px;border:1px solid #8d7f62;background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);box-shadow:0 18px 60px rgba(0,0,0,.7);transform:rotate(.3deg)}
       #bookp h2{margin:0 0 2px;font-weight:500;letter-spacing:.18em;font-size:20px}#bookp .lbl{font:600 11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
@@ -80,7 +80,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
     }
   }
   const begin = () => { G.mode = 'ring'; T.busy = true; hub().stop(); ui.desk(false); ui.hubPrompt(null); input.showTouch(false); };
-  const end = () => { T.busy = false; T.era = null; T.wide = false; meter(false); ui.sub(null); hub().talk(null); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches)); };
+  const end = () => { T.busy = false; T.era = null; T.wide = false; meter(false); ui.sub(null); hub().talk(null); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true); };
 
   // ---- a thing on the ring: the next night it has not yet given
   async function scene(spot) {
@@ -88,14 +88,14 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
     const def = RING[spot.ring], R = st(), n = R.v[spot.ring] || 0, H = hub();
     begin(); H.face(spot.face);
     if (n >= def.visits.length) {   // all given: what is there now
-      const last = def.visits[def.visits.length - 1], ls = def.again || (typeof last.lines === 'function' ? last.lines(R.flags, R.noticed) : last.lines).filter(Array.isArray).slice(0, 1);
+      const last = def.visits[def.visits.length - 1], ls = def.again || (typeof last.lines === 'function' ? last.lines(R.flags, R.noticed) : last.lines).filter(l => Array.isArray(l) && !l[0]).slice(-1);
       H.talk(true); await say(ls); return end();
     }
     const v = def.visits[n], lines = typeof v.lines === 'function' ? v.lines(R.flags, R.noticed) : v.lines, cast = v.cast || [];
     T.era = ERAS[v.era];
     if (cast.length) {
       ui.setVeil(true); await wait(0.5);
-      await H.cast(cast, spot.at); if (spot.ring === 'stall') H.stall(true);
+      H.place(spot.at[0], spot.at[1]); await H.cast(cast, spot.at); if (spot.ring === 'stall') H.stall(true);   // he stands on the spot, so nobody is cast into him
       if (!v.front) H.faceTo(cast[0].who);
       T.wide = !!v.wide; H.talk(v.wide ? null : cast[0].who); ui.setVeil(false);
     } else H.talk(true);
@@ -130,8 +130,8 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   }
   // ---- her hand on the riser, and his: four beats and a catch. Press on the catch, three times
   async function pipe() {
-    const H = hub(), kp = H.who('kestrel').c.root.position; H.place(kp.x - 0.55, kp.z); H.face(Math.PI); H.palm(true); H.talk('kestrel');
-    const per = 0.46, t0 = performance.now() / 1000 + 0.6; let got = 0, lastSlot = -1, hitSlot = -1, hm = '';
+    const H = hub(), kp = H.who('kestrel').c.root.position; H.place(kp.x - 0.51, kp.z + 0.07); H.face(Math.PI); H.palm(true); H.talk('kestrel');
+    T.key = null; const per = 0.46, t0 = performance.now() / 1000 + 0.6; let got = 0, lastSlot = -1, hitSlot = -1, hm = '';
     const draw = (b) => { ui.sub(null, `${[0, 1, 2, 3, 4].map(i => `<span style="display:inline-block;width:14px;height:14px;margin:0 5px;border-radius:50%;border:2px solid #f2ead6;${i === 4 ? 'border-style:dashed;' : ''}background:${i === b ? (i === 4 ? '#e8c25a' : '#f2ead6') : 'transparent'}"></span>`).join('')}<br><span style="font-size:.8em;letter-spacing:.16em">FOUR BEATS AND A CATCH · ${ui.keys('{strike}', input.mode)} ON THE CATCH · ${got} OF 3</span>`, { hint: true }); };
     await new Promise(res => { const k = () => {
       const t = performance.now() / 1000 - t0, slot = Math.floor(t / per), b = ((slot % 5) + 5) % 5;
@@ -145,7 +145,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   }
   // ---- back it a quarter, let it settle, then close: hold, let go, hold
   async function valve() {
-    const H = hub(); H.talk('svc1'); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches));
+    const H = hub(); H.talk('svc1'); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true);
     let ph = 0, a = 0, settle = 0, lt = G.t, hm = '', cl = 0;
     const NAMES = ['BACK IT A QUARTER', 'LET IT SETTLE', 'THEN CLOSE'], HOW = () => [`HOLD ${ui.keys('{strike}', input.mode)}`, 'LET GO', `HOLD ${ui.keys('{strike}', input.mode)}`];
     const draw = () => ui.sub(null, `${NAMES.map((nm, i) => `<span style="opacity:${i === ph ? 1 : i < ph ? 0.55 : 0.3};margin:0 8px;letter-spacing:.14em;font-size:.85em">${i < ph ? '✓ ' : ''}${nm}</span>`).join('')}<br><span style="font-size:.8em;letter-spacing:.16em">${HOW()[Math.min(ph, 2)]}</span>`, { hint: true });
@@ -177,7 +177,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
         <div class="cols"><div><div class="lbl">Hoarded · days of air</div>${BOOK.rings.map((r, i) => `<div class="row ${i === B.i && !ok ? 'sel' : ''}" data-i="${i}"><span>${r[0]}</span><span class="to">${B.to[i] < 0 ? '' : '→ ' + BOOK.tiers[B.to[i]][0].toUpperCase()}</span><b>${r[1]}</b></div>`).join('')}</div>
         <div><div class="lbl">Owed</div>${BOOK.tiers.map((t, k) => { const s = sum(k); return `<div class="tier ${s === t[1] ? 'ok' : s > t[1] ? 'over' : ''}"><span class="n">${s} / ${t[1]}</span>${t[2] && s !== t[1] ? `<s>${t[0]}</s><small>${t[2]}</small>` : `${t[0]}${t[2] && s === t[1] ? '<small>Written back in.</small>' : ''}`}</div>`; }).join('')}</div></div>
         <div class="last ${B.written ? 'black' : ''}">${BOOK.last}<div class="bar"><i style="width:${Math.round(B.hold * 100)}%"></i></div></div>
-        <div class="how">${B.written ? `The banks turn to the new figures at first bell. · ${pad ? '<span class="k pa B">B</span>' : '<span class="k">C</span>'} close` : ok ? `The last red line is his own. Hold ${ui.keys('{strike}', input.mode)} to write it in black.` : `${pad ? '<span class="k st">L</span>' : '<span class="k w">W</span><span class="k w">S</span>'} a line · ${pad ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} carry it to the next tier · ${pad ? '<span class="k pa B">B</span>' : '<span class="k">C</span>'} close`}</div></div>`;
+        <div class="how">${B.written ? `The banks turn to the new figures at first bell. · ${pad ? '<span class="k pa B">B</span> close' : input.mode === 'touch' ? 'tap here to close' : '<span class="k">C</span> close'}` : ok ? `The last red line is his own. Hold ${ui.keys('{strike}', input.mode)} to write it in black.` : input.mode === 'touch' ? 'Tap a line to carry it to the next tier · tap here to close' : `${pad ? '<span class="k st">L</span>' : '<span class="k w">W</span><span class="k w">S</span>'} a line · ${pad ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} carry it to the next tier · ${pad ? '<span class="k pa B">B</span>' : '<span class="k">C</span>'} close`}</div></div>`;
       bp.querySelectorAll('.row').forEach(e => e.onclick = () => { B.i = +e.dataset.i; B.carry(); }); const la = bp.querySelector('.last'); la.style.touchAction = 'none'; la.style.userSelect = 'none'; la.onpointerdown = () => { B.press = true; }; la.onpointerup = la.onpointerleave = la.onpointercancel = () => { B.press = false; }; bp.querySelector('.how').onclick = () => B.close?.();
     };
     B.carry = () => { if (bal()) return; B.to[B.i] = B.to[B.i] >= BOOK.tiers.length - 1 ? -1 : B.to[B.i] + 1; Audio.play('page'); if (bal()) Audio.play('remember'); draw(); };
@@ -204,7 +204,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
       if (input.mode !== ui.mode) { ui.mode = input.mode; if (ui.mode === 'pad' && ui.choiceI < 0) ui.choiceSel(0); }
       const mx = input.move.x, my = input.move.y, d = Math.abs(mx) > 0.5 ? Math.sign(mx) : Math.abs(my) > 0.5 ? Math.sign(my) : 0;
       if (d) { if (!nav) { nav = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + d); } } else nav = false;
-      if ((pressed.has('confirm') || pressed.has('dodge')) && ui.choiceI >= 0) ui.choicePick(ui.choiceI);
+      if (pressed.has('confirm') || pressed.has('strike') || (pressed.has('dodge') && !pressed.has('back'))) { if (ui.choiceI >= 0) ui.choicePick(ui.choiceI); else ui.choiceSel(0); }   // the first press marks a slip, the next takes it; the pad's B takes nothing
     } else if (G.mode === 'ringbook' && T.book) {
       const B = T.book, my = input.move.y;
       if (Math.abs(my) > 0.5) { if (!nav) { nav = true; B.move(my > 0 ? 1 : -1); } } else nav = false;

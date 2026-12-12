@@ -23,7 +23,7 @@ export const RING = {
     { era: 3, lines: [N('I looked at it for the whole of a count. There is no ceiling. There was never going to be one. I have stopped waiting.')] }] },
   // ------------------------------------------------------------ the bell, and the plate under it
   bellp: { visits: [
-    { era: 1, wide: true, cast: [{ who: 'porter1', dx: -1.5, on: 'line', face: 'ring', pose: 'stand' }, { who: 'porter2', dx: 1.7, on: 'line', face: 'ring-', pose: 'stand' }, { who: 'clerk4', dx: 3.4, dz: 0.5, face: 'ring-', pose: 'clerk' }],
+    { era: 1, wide: true, front: true, cast: [{ who: 'porter1', dx: -1.5, on: 'line', face: 'ring', pose: 'stand' }, { who: 'porter2', dx: 1.7, on: 'line', face: 'ring-', pose: 'stand' }, { who: 'clerk4', dx: 3.4, dz: 0.5, face: 'ring-', pose: 'clerk' }],
       lines: [N('A gilt plate under the bell. ONE: A CLERK. TWO: A HOUSE. THREE: A MARSHAL. Below that the metal has been left bare. Nobody rings for the High Auditor.'), { find: 'f_bellplate' }, N('Below we had one bell, and it meant get up. Nobody had to be told what to do with their knees.'),
         { fx: 'bell', n: 1 }, { fx: 'kneel', v: 1 },
         N('One bell. Somewhere along the ring a clerk has come out of his door.'),
@@ -33,7 +33,7 @@ export const RING = {
           { t: 'Look at them.', s: 1, then: [N('I looked. The older one had put his hand flat on the floor to get down, and I knew the knuckles. Every valve hand on Tier Six has them.'), N('Somebody across the ring was looking at me looking.')] },
           { t: 'Say it. "Get up."', s: 2, then: [K('Get up.'), N('Neither of them moved. A clerk has no bell that means get up. I had given an order that does not exist, in a voice from six tiers down.'), N('Ilse had warned me about that. She said it was how the last one was caught.')] }] },
         { fx: 'kneel', v: 0 }, N('The bell stopped. They got up and stepped back onto the line, and the ring went on as if nothing had knelt.')] },
-    { era: 2, wide: true, cast: [{ who: 'porter1', dx: -1.5, on: 'line', face: 'ring', pose: 'stand' }, { who: 'porter2', dx: 1.7, on: 'line', face: 'ring-', pose: 'stand' }, { who: 'clerk4', dx: 3.0, dz: 0.5, face: 'wall', pose: 'clerk' }],
+    { era: 2, wide: true, front: true, cast: [{ who: 'porter1', dx: -1.5, on: 'line', face: 'ring', pose: 'stand' }, { who: 'porter2', dx: 1.7, on: 'line', face: 'ring-', pose: 'stand' }, { who: 'clerk4', dx: 3.0, dz: 0.5, face: 'wall', pose: 'clerk' }],
       lines: [{ fx: 'bell', n: 2 }, { fx: 'kneel', v: 1 }, { fx: 'bow', v: 1 },
         N('Two bells. A House is on the ring.'),
         N('The porters go down. So do the clerks, this time, from the neck. Every head on the ring drops the width of a hand. I am a clerk. Mine is supposed to drop with them.'),
@@ -66,7 +66,7 @@ export const RING = {
         N('He has found something to read on the wall.')] }] },
   // ------------------------------------------------------------ Sable's stall
   stall: { visits: [
-    { era: 1, cast: [{ who: 'sable', dx: 0, dz: -0.95, face: 'kael', pose: 'stand' }],
+    { era: 1, cast: [{ who: 'sable', dx: -0.6, dz: -0.95, face: 'kael', pose: 'stand' }],
       lines: [S('Sable', "Chard, kale, and a thing the kitchens call sorrel. I thought you'd want that one."),
         N('Cold crates off Freight Three, chalked in her hand. The kitchens send down what the third ring leaves. She sells half of it to clerks at a mark-up, and the other half does not appear in anybody\'s book.'), { find: 'f_greens' },
         N('She is the only person on this ring who knows what I am. She has never once looked as though she did.'),
@@ -74,14 +74,14 @@ export const RING = {
           { t: '"Ta, Sable."', s: 1, then: [K('Ta, Sable.'), S('Sable', 'Clerk will want it wrapped.'), N('She said it loudly, for the ring, and under it she gave me a look that would have stripped paint. Ta is a Tier Six word. I had said it with a sun on my collar.')] },
           { t: '"One will take the sorrel."', s: -1, then: [K('One will take the sorrel.'), S('Sable', 'Noted, Clerk.'), N('She wrapped it in a page off a dock manifest. Inside, in chalk, a four and a nine. Crates that went down this week, and the tier they went to. I ate the greens and burned the paper.')] }] },
         S('Sable', "That's the lot, Clerk. Unless you're buying the crate.")] },
-    { era: 2, cast: [{ who: 'sable', dx: 0, dz: -0.95, face: 'kael', pose: 'stand' }],
+    { era: 2, cast: [{ who: 'sable', dx: -0.6, dz: -0.95, face: 'kael', pose: 'stand' }],
       lines: [S('Sable', "Thin tonight. Tier Four's crates didn't come up. Don't ask me why. I only read the chalk."),
         N('She was asking me why. I am the Count. If a tier stops sending crates up, it is because somebody on my floor has stopped sending air down.'),
         { choice: [
           { t: '"I\'ll find out."', s: 1, then: [K("I'll find out."), S('Sable', 'Clerk will want the kale, then.'), N('Loudly. I had said I, and not one. Four years of practice, and it fell out of my mouth over a crate of kale.')] },
           { t: '"One will take what there is."', s: -1, then: [K('One will take what there is.'), S('Sable', 'Noted.'), N('She put a stalk of something in with it that I had not paid for. It is the nearest she comes to saying anything.')] }] },
         S('Sable', 'Come back when there are crates, Clerk.')] },
-    { era: 3, cast: [{ who: 'sable', dx: 0, dz: -0.95, face: 'kael', pose: 'stand' }],
+    { era: 3, cast: [{ who: 'sable', dx: -0.6, dz: -0.95, face: 'kael', pose: 'stand' }],
       lines: [S('Sable', "Don't buy tonight. Two men have been reading my slate since first bell, and they aren't hungry."),
         N('She said it without moving her mouth much. Then, for the ring:'),
         S('Sable', 'Nothing fit for a clerk, Clerk. Come back when the crates are in.'),
@@ -92,7 +92,7 @@ export const RING = {
   // ------------------------------------------------------------ a door: Dray, K., and the riser beside it
   dray: { visits: [
     { era: 1, lines: [N('DRAY, K. ENGINEER. EAST MANIFOLD. The slate is new. I do not know the name. There is a thumbprint of grease on the handle that the porters have polished round and not over.'), { find: 'f_handpipe' }, N('The riser runs up the wall beside the door. The paint is worn off it at the height of a hand.')] },
-    { era: 2, cast: [{ who: 'kestrel', dx: 0.95, dz: -0.38, face: 'wall', pose: 'palm', eyes: 'kael' }],
+    { era: 2, cast: [{ who: 'kestrel', dx: 1.25, dz: -0.25, face: -1.95, pose: 'palm', eyes: 'kael' }],
       lines: [S('Kestrel Dray', 'Sorrel. Come and put a hand on this. Tell me one is not imagining it.'),
         N('She was standing in the ring with her palm flat on the riser, in front of every door on it. Engineers do not touch pipes. They read the board and send for somebody.'),
         N('And she had turned her head to say it. She looks at people. Somebody must have told her not to. She cannot have seen the use of it.'),

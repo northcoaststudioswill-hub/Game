@@ -95,9 +95,10 @@ export function buildHub(renderer, opts = {}) {
   room.add(box(wW + 0.2, 0.06, 0.42, stone, wX, wY - 0.03, zB + 0.06));                                   // the sill
   room.add(box(0.3, 4.2, 5.2, plaster, -2.75, 2.1, 0.3));
   // the right wall, with the doorway out to the ring
+  let wallF = null;
   { const d0 = doorZ[0], d1 = doorZ[1], zf = 2.9;
     room.add(box(0.3, 4.2, d0 - zB, plaster, xR + 0.15, 2.1, (zB + d0) / 2));
-    room.add(box(0.3, 4.2, zf - d1, plaster, xR + 0.15, 2.1, (d1 + zf) / 2));
+    wallF = box(0.3, 4.2, zf - d1, plaster, xR + 0.15, 2.1, (d1 + zf) / 2); room.add(wallF);
     room.add(box(0.3, 4.2 - 2.3, d1 - d0, plaster, xR + 0.15, 2.3 + (4.2 - 2.3) / 2, (d0 + d1) / 2));
     // his door, open onto the ring: gilt on the ring side, plain wood on his
     const leaf = box(0.06, 2.24, d1 - d0 - 0.04, wood, 0, 1.12, 0); leaf.position.set(xR + 0.02, 1.12, d0 + 0.02); leaf.geometry.translate(0, 0, (d1 - d0) / 2 - 0.02); leaf.rotation.y = 1.25; room.add(leaf); }
@@ -183,17 +184,17 @@ export function buildHub(renderer, opts = {}) {
   // Stair, it is empty: Aldane's lamp is out, the stall is shuttered. The things on it open the nights he remembers.
   const ring = new THREE.Group(); scene.add(ring);
   const x0 = xR + 0.3, zF = 1.0, zc = (zB + zF) / 2, BAY = 2.7, D0 = 4.7, NDOOR = 10, x1 = D0 + NDOOR * BAY + 0.7;
-  const doorX = (i) => D0 + i * BAY, lampX = (i) => doorX(i) + 1.15, winX = (i) => doorX(i) + 1.95;
-  { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, zF - zB + 0.3), marble); fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + x1) / 2, 0, zc + 0.15); fl.receiveShadow = true; ring.add(fl);
+  const doorX = (i) => D0 + i * BAY, lampX = (i) => doorX(i) + 0.82, winX = (i) => doorX(i) + 1.35;   // door, lamp, window, the next door's slate: nothing on top of anything
+  { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - xR, zF - zB + 3.3), marble); fl.rotation.x = -Math.PI / 2; fl.position.set((xR + x1) / 2, 0, zc + 1.65); fl.receiveShadow = true; ring.add(fl);
     const joint = std('#bdb6aa'), inlay = std('#a9a294', { roughness: 0.5 });
     for (let x = x0 + 0.45; x < x1; x += 0.9) ring.add(box(0.01, 0.003, zF - zB, joint, x, 0.002, zc));
     for (const z of [zB + 0.42, zF - 0.3]) ring.add(box(x1 - x0, 0.003, 0.07, inlay, (x0 + x1) / 2, 0.003, z));
-    ring.add(box(x1 - x0, 4.2, 0.2, white, (x0 + x1) / 2, 2.1, zB - 0.02));
+    ring.add(box(x1 - x0, 7.6, 0.2, white, (x0 + x1) / 2, 3.8, zB - 0.02));
     ring.add(box(x1 - x0, 0.14, 0.24, gilt, (x0 + x1) / 2, 3.2, zB + 0.1));               // the gilt string course
-    ring.add(box(x1 - x0, 0.05, 0.22, gilt, (x0 + x1) / 2, 0.98, zB + 0.09));              // a dado rail
-    ring.add(box(x1 - x0, 0.08, 0.22, std('#cfc8bb'), (x0 + x1) / 2, 0.04, zB + 0.1));     // the skirting
-    ring.add(box(0.3, 4.2, zF - zB + 0.3, white, x1 + 0.15, 2.1, zc + 0.15));
-    for (let i = 0; i <= NDOOR; i++) { const x = doorX(i) - 0.75; if (x > x1 - 0.3) break; ring.add(box(0.16, 3.1, 0.1, white, x, 1.6, zB + 0.12)); ring.add(box(0.2, 0.08, 0.14, gilt, x, 3.12, zB + 0.13)); ring.add(box(0.2, 0.1, 0.14, std('#cfc8bb'), x, 0.1, zB + 0.13)); } }
+    ring.add(box(x1 - x0, 0.05, 0.1, gilt, (x0 + x1) / 2, 0.98, zB + 0.07));              // a dado rail
+    ring.add(box(x1 - x0, 0.08, 0.1, std('#cfc8bb'), (x0 + x1) / 2, 0.04, zB + 0.07));     // the skirting
+    ring.add(box(0.3, 7.6, 7 - zB, white, x1 + 0.15, 3.8, (zB + 7) / 2));   // out to the camera, so there is no black past the end
+    for (let i = 0; i < 1; i++) { const x = doorX(i) - 1.1; ring.add(box(0.16, 3.1, 0.1, white, x, 1.6, zB + 0.12)); ring.add(box(0.2, 0.08, 0.14, gilt, x, 3.12, zB + 0.13)); ring.add(box(0.2, 0.1, 0.14, std('#cfc8bb'), x, 0.1, zB + 0.13)); } }
   // the ochre line: from the service stair to every lamp and every door, and nowhere else
   const ochre = std('#c48a2e', { roughness: 0.8 }), lineZ = -0.6, lw = 0.09;
   ring.add(box(x1 - 0.4 - (xR - 0.5), 0.004, lw, ochre, (x1 - 0.4 + xR - 0.5) / 2, 0.004, lineZ));
@@ -212,19 +213,19 @@ export function buildHub(renderer, opts = {}) {
     ring.add(box(1.0, 2.5, 0.06, gilt, x, 1.25, zB + 0.1)); ring.add(box(0.86, 2.36, 0.08, std('#e8e0cc', { roughness: 0.5 }), x, 1.2, zB + 0.12));
     for (const dy of [0.7, 1.7]) ring.add(box(0.66, 0.6, 0.02, gilt, x, dy, zB + 0.17));
     { const h = cyl(0.025, 0.025, 0.05, gilt, x + 0.33, 1.05, zB + 0.2); h.rotation.x = Math.PI / 2; ring.add(h); }
-    { const sl = SLATES[i] ? words(SLATES[i], 0.36, 0.13) : new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.13), std('#24262a')); sl.position.set(x - 0.72, 1.62, zB + 0.185); ring.add(sl); ring.add(box(0.4, 0.17, 0.02, gilt, x - 0.72, 1.62, zB + 0.17)); }
+    if (i !== STALL_BAY + 1) { const sl = SLATES[i] ? words(SLATES[i], 0.36, 0.13) : new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.13), std('#24262a')); sl.position.set(x - 0.72, 1.62, zB + 0.185); ring.add(sl); ring.add(box(0.4, 0.17, 0.02, gilt, x - 0.72, 1.62, zB + 0.17)); }
     if (i === 2) ring.add(box(0.02, 0.025, 0.004, std('#1a1612'), x + 0.33, 1.05, zB + 0.24));   // a thumbprint of grease on the handle
     spur(x, zB + 0.2);
     // the lamp
-    { const lx = lampX(i), l = new THREE.Group(); l.position.set(lx, 1.95, zB + 0.16); ring.add(l);
+    if (i !== STALL_BAY) { const lx = lampX(i), l = new THREE.Group(); l.position.set(lx, 1.95, zB + 0.16); ring.add(l);
       l.add(box(0.06, 0.3, 0.06, gilt, 0, -0.1, 0)); const g = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.2, 12), new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false })); g.position.set(0, 0.12, 0.05); l.add(g);
       const halo = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: '#4fd0c4', transparent: true, opacity: 0.13, depthWrite: false, toneMapped: false })); halo.position.set(0, 0.12, -0.03); l.add(halo);
       if (i % 3 === 1 || i === 9) { const pl = new THREE.PointLight('#4fd0c4', 2.0, 8, 1.6); pl.position.set(lx, 2.05, zB + 0.6); ring.add(pl); tealLights.push(pl); }
       spur(lx, zB + 0.2); }
     // the window, where the bay has one
     if (i !== BELL_BAY && i !== STALL_BAY && i !== WATCH_BAY && i !== 9) { const wx = winX(i);
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.6), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
-      ring.add(box(0.94, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.94, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.6), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
+      ring.add(box(0.74, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.74, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
   }
   spur(xR + 0.2, -1.05);   // and to his door
   // his own slate, on the ring side: a dead boy's name, in gilt
@@ -236,7 +237,7 @@ export function buildHub(renderer, opts = {}) {
     bell.add(cyl(0.012, 0.012, 0.1, dark, 0, -0.26, 0)); bell.add(cyl(0.004, 0.004, 0.5, dark, 0, -0.5, 0));
     const pl = words(['ONE · A CLERK', 'TWO · A HOUSE', 'THREE · A MARSHAL', ''], 0.5, 0.56, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.7, rough: 0.35, s1: 0.11, s2: 0.11, pad: 0.4 }); pl.position.set(bx, 1.5, zB + 0.13); ring.add(pl); ring.add(box(0.56, 0.62, 0.03, std('#8a6a2a', { metalness: 0.8, roughness: 0.4 }), bx, 1.5, zB + 0.1)); }
   // Sable's stall: a hatch in the wall, a counter, cold crates chalked F3. Shuttered at this hour
-  const stallX = lampX(STALL_BAY) + 0.4, stall = new THREE.Group(); stall.position.set(stallX, 0, zB); ring.add(stall);
+  const stallX = winX(STALL_BAY), stall = new THREE.Group(); stall.position.set(stallX, 0, zB); ring.add(stall);
   const shutter = new THREE.Group(), greens = new THREE.Group(); stall.add(shutter, greens);
   { const crate = std('#9a8a6a', { roughness: 0.9 }), leaf = [std('#3f6a3a', { roughness: 0.8 }), std('#5a8a3e', { roughness: 0.8 }), std('#7a3a4a', { roughness: 0.8 })];
     stall.add(box(1.5, 1.5, 0.06, std('#17130f'), 0, 1.65, 0.1));                                       // the dark of the hatch
@@ -273,9 +274,9 @@ export function buildHub(renderer, opts = {}) {
   const land = new THREE.Group(); scene.add(land);
   const Lx0 = 40, Lx1 = 52.6, wheelX = (k) => 44.2 + k * 0.6, SEIZED = 3, wheels = [];
   { const lst = std('#3a3840', { roughness: 0.92 }), lfl = std('#34323a', { roughness: 0.95 }), iron = std('#4a4a50', { metalness: 0.7, roughness: 0.5 }), red = std('#7a2a22', { metalness: 0.5, roughness: 0.5 });
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(Lx1 - Lx0, zF - zB + 0.3), lfl); fl.rotation.x = -Math.PI / 2; fl.position.set((Lx0 + Lx1) / 2, 0, zc + 0.15); fl.receiveShadow = true; land.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(Lx1 - Lx0, zF - zB + 3.3), lfl); fl.rotation.x = -Math.PI / 2; fl.position.set((Lx0 + Lx1) / 2, 0, zc + 1.65); fl.receiveShadow = true; land.add(fl);
     for (let x = Lx0 + 0.5; x < Lx1; x += 1.0) land.add(box(0.012, 0.003, zF - zB, std('#1e1c22'), x, 0.002, zc));
-    land.add(box(Lx1 - Lx0, 4.2, 0.2, lst, (Lx0 + Lx1) / 2, 2.1, zB - 0.02)); land.add(box(0.3, 4.2, zF - zB + 0.3, lst, Lx0 - 0.15, 2.1, zc + 0.15)); land.add(box(0.3, 4.2, zF - zB + 0.3, lst, Lx1 + 0.15, 2.1, zc + 0.15));
+    land.add(box(Lx1 - Lx0, 7.6, 0.2, lst, (Lx0 + Lx1) / 2, 3.8, zB - 0.02)); land.add(box(0.3, 7.6, 7 - zB, lst, Lx0 - 0.15, 3.8, (zB + 7) / 2)); land.add(box(0.3, 7.6, 7 - zB, lst, Lx1 + 0.15, 3.8, (zB + 7) / 2));
     land.add(box(0.84, 2.1, 0.07, std('#6a5a48', { roughness: 0.85 }), Lx0 + 0.95, 1.05, zB + 0.11));          // the door back to the ring
     land.add(box(0.14, 0.004, zF - zB, std('#e8dcc0', { roughness: 0.7 }), Lx0 + 1.9, 0.004, zc)); land.add(box(0.05, 0.004, zF - zB, ochre, Lx0 + 2.0, 0.0045, zc));   // the line across
     land.add(box(Lx1 - 0.3 - (Lx0 + 2.0), 0.004, lw, ochre, (Lx1 - 0.3 + Lx0 + 2.0) / 2, 0.004, lineZ));
@@ -308,6 +309,8 @@ export function buildHub(renderer, opts = {}) {
   // ---------------------------------------------------------------- the clerk
   const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.8 });   // dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
+  const blob = () => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.016; return b; };
+  c.root.add(blob());   // the ring has no shadow light: a soft dark under the feet
   const an = new Animator(c, { scene });
   an.rig.ground = () => 0;
   const n = (v) => { const l = Math.hypot(...v); return v.map(x => x / l); };
@@ -340,9 +343,9 @@ export function buildHub(renderer, opts = {}) {
   // where he can walk: the room, the doorway, the ring; and what is in the way
   const inRoom = (x, z) => x > -2.3 && x < xR - 0.25 && z > zB + 0.35 && z < 2.5;
   const inDoor = (x, z) => x >= xR - 0.3 && x <= x0 + 0.3 && z > doorZ[0] + 0.22 && z < doorZ[1] - 0.22;
-  const inRing = (x, z) => x > x0 - 0.05 && x < x1 - 0.35 && z > zB + 0.35 && z < zF - 0.05;
+  const inRing = (x, z) => x > x0 + 0.2 && x < x1 - 0.35 && z > zB + 0.35 && z < zF - 0.05;
   const inLand = (x, z) => x > Lx0 + 0.35 && x < Lx1 - 0.4 && z > zB + 0.5 && z < zF - 0.05;
-  const BLOCK = [[-0.5, 0.3, 0.5, 0.75], [0.62, 0.5, 0.86, 0.75], [-1.42, 0.33, -1.08, 0.67], [0.85, -2.25, 1.85, -1.65], [-2.3, -2.3, -1.95, 0.25], [copyAt[0] - 0.45, copyAt[1] - 0.28, copyAt[0] + 0.45, copyAt[1] + 0.28], [stallX - 0.85, zB, stallX + 0.85, zB + 0.95]];
+  const BLOCK = [[-0.5, 0.3, 0.5, 0.75], [0.62, 0.5, 0.86, 0.75], [-1.42, 0.33, -1.08, 0.67], [0.85, -2.25, 1.85, -1.65], [-2.3, -2.3, -1.95, 0.25], [copyAt[0] - 0.45, copyAt[1] - 0.28, copyAt[0] + 0.45, copyAt[1] + 0.28], [stallX - 0.85, zB, stallX + 0.85, zB + 0.95], [xR + 0.3, zB, xR + 0.85, doorZ[0] + 0.05]];   // the last is his open door leaf and the pocket behind it
   const free = (x, z) => (inRoom(x, z) || inDoor(x, z) || inRing(x, z) || inLand(x, z)) && !people.some(q => { if (!q.on) return false; const r = q.c.root.position, d = Math.hypot(r.x - x, r.z - z); return d < 0.5 && d < Math.hypot(r.x - pos.x, r.z - pos.z); }) && !BLOCK.some(([a, b, c2, d]) => x > a - 0.22 && x < c2 + 0.22 && z > b - 0.22 && z < d + 0.22);
   // the things he can stop at: where he stands, which way he faces, what it is
   const SPOTS = [
@@ -383,12 +386,12 @@ export function buildHub(renderer, opts = {}) {
   let facing = 0, mode = 'desk', lean = 0, want = 0, t = 0, glance = 6, near = null, seen = new Set(opts.seen || []);
   const wantCam = (p, a) => {
     if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.5, 1.52, 2.55])); a.set(...(lean > 0.5 ? book0[1] : [-0.12, 1.28, 0.2])); return; }
-    const inR = pos.x > xR - 0.2;
+    const inR = pos.x > xR + 0.15;
     const fx = inR ? pos.x : Math.max(-1.0, Math.min(1.4, pos.x * 0.6));
     if (inR && talkAt) { const mx = (pos.x + talkAt.x) / 2; p.set(mx + 0.6, 1.75, Math.max(pos.z, talkAt.z) + 4.1); a.set(mx, 1.3, Math.min(pos.z, talkAt.z) - 0.2); return; }
     const cx = inR ? Math.max(pos.x < Lx0 - 2 ? x0 + 1.2 : Lx0 + 2.6, Math.min(pos.x < Lx0 - 2 ? x1 - 2.4 : Lx1 - 2.6, pos.x)) : 0;
     p.set(inR ? cx : fx + 0.6, inR ? 2.3 : 2.75, inR ? 6.6 : Math.max(2.6, pos.z + 3.4));
-    a.set(inR ? cx * 0.25 + pos.x * 0.75 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.05, inR ? -1.2 : Math.min(pos.z, 0.6) - 0.4);
+    a.set(inR ? cx * 0.25 + Math.max(cx - 0.8, Math.min(cx + 0.8, pos.x)) * 0.75 : camera.aspect < 1 ? fx * 0.4 + pos.x * 0.6 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.05, inR ? -1.2 : Math.min(pos.z, 2.5) - 0.4);
   };
   const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3();
   // ---------------------------------------------------------------- the people he remembers on the ring
@@ -398,7 +401,7 @@ export function buildHub(renderer, opts = {}) {
   async function person(who) {
     let q = byWho.get(who); if (q) return q;
     const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.8 }, 30);
-    scene.add(pc.root); pc.root.visible = false;
+    scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     pc.expr?.ready([pc.def.rest || 'mask']);
     const P = posesFor(pc);
@@ -413,26 +416,26 @@ export function buildHub(renderer, opts = {}) {
     get near() { return near; }, get mode() { return mode; },
     // into the room at the desk, as before; walking starts on the first press
     enter(at) {
-      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
+      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; if (wallF) wallF.visible = true; svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
       const sp = at && SPOTS.find(q => q.id === at);
-      if (sp) { pos.set(sp.at[0], 0, sp.at[1]); facing = sp.face + Math.PI; mode = 'walk'; an.guard = WALK; an.look = null; }
+      if (sp) { pos.set(sp.at[0], 0, sp.at[1]); facing = sp.face; mode = 'walk'; an.guard = WALK; an.look = null; }
       else { pos.set(0, 0, 0); facing = 0; an.guard = DESK; an.look = pageAt.clone(); }
       c.root.rotation.y = facing; an.replant(); an.force = true;
       wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt);
     },
-    lean(v) { want = v ? 1 : 0; if (v) { mode = 'book'; pos.set(0, 0, 0); facing = 0; c.root.rotation.y = 0; an.guard = DESK; an.look = pageAt.clone(); an.replant(); } else if (mode === 'book') mode = 'desk'; },
+    lean(v) { want = v ? 1 : 0; if (v) { near = null; mode = 'book'; pos.set(0, 0, 0); facing = 0; c.root.rotation.y = 0; an.guard = DESK; an.look = pageAt.clone(); an.replant(); } else if (mode === 'book') mode = 'desk'; },
     // step off from the desk and walk
     walk(m, dt) {
       if (mode === 'book') return;
       const len = Math.min(1, m.length());
       if (mode === 'desk') { if (len < 0.2) return; mode = 'walk'; an.guard = WALK; an.look = null; an.force = true; }
       const sp = pos.x > xR ? 2.0 : 1.45, k = Math.min(1, dt * 10);   // a little brisker on the ring: it is a long one
-      vel.x += (m.x * sp * len - vel.x) * k; vel.z += (m.y * sp * len - vel.z) * k;
+      const ml = m.length() || 1; vel.x += (m.x / ml * sp * len - vel.x) * k; vel.z += (m.y / ml * sp * len - vel.z) * k;   // the stick's tilt once, not squared
       if (len < 0.08) { vel.multiplyScalar(Math.exp(-dt * 12)); }
       const nx = pos.x + vel.x * dt, nz = pos.z + vel.z * dt;
       if (free(nx, nz)) { pos.x = nx; pos.z = nz; } else if (free(nx, pos.z)) { pos.x = nx; vel.z = 0; } else if (free(pos.x, nz)) { pos.z = nz; vel.x = 0; } else vel.set(0, 0, 0);
       const spd = Math.hypot(vel.x, vel.z);
-      if (spd > 0.15) { const f = Math.atan2(vel.x, vel.z); let d = f - facing; d = Math.atan2(Math.sin(d), Math.cos(d)); facing += d * Math.min(1, dt * 9); c.root.rotation.y = facing; }
+      if (spd > 0.15 || len > 0.3) { const f = spd > 0.15 ? Math.atan2(vel.x, vel.z) : Math.atan2(m.x, m.y);   /* pushed against a wall he still turns to it */ let d = f - facing; d = Math.atan2(Math.sin(d), Math.cos(d)); facing += d * Math.min(1, dt * 9); c.root.rotation.y = facing; }
       an.walk = an.walk || new THREE.Vector3(); an.walk.set(vel.x, 0, vel.z); an.speed = spd;
       swing(spd, dt);
       // the nearest thing he is close to, and roughly facing
@@ -467,7 +470,7 @@ export function buildHub(renderer, opts = {}) {
     stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp.intensity = open ? 5.5 : 0; },
     wheel(a, needle) { wheels[SEIZED].rotation.z = a; if (needle != null) land.needle.rotation.z = needle; },
     // through the door no clerk uses, and back
-    go(where) { if (where === 'land') pos.set(Lx0 + 2.5, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
+    go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
     get inLand() { return svcOn; },
     place(x, z) { pos.set(x, 0, z); an.replant(); },
     seen: () => [...seen],
@@ -483,6 +486,7 @@ export function buildHub(renderer, opts = {}) {
         an.look = (glance < 0 ? away : pageAt);
       } else {
         wantCam(tmpP, tmpA); const k = Math.min(1, dt * 3.2);
+        if (wallF) wallF.visible = !(pos.x > xR - 0.45 && pos.x < x0 + 0.8);   // in his doorway the wall beside it would hide him from both cameras
         camPos.lerp(tmpP, k); camAt.lerp(tmpA, k);
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }

@@ -58,7 +58,8 @@ export class Input {
       #tknob i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(232,224,204,.35)}
       #tbtns{position:fixed;right:14px;bottom:14px;width:236px;height:236px;z-index:21;touch-action:none}
       #tbtns b{position:absolute;display:grid;place-items:center;border:1px solid rgba(232,224,204,.55);background:rgba(24,22,19,.45);color:#efe6cf;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;border-radius:50%;user-select:none;-webkit-user-select:none}
-      #tbtns b.on{background:rgba(210,163,74,.6)}`;
+      #tbtns b.on{background:rgba(210,163,74,.6)}
+      #tbtns.one{pointer-events:none}#tbtns.one b{pointer-events:auto}#tbtns.one b:not(:first-child){display:none}`;
     document.head.appendChild(css);
     const st = document.createElement('div'); st.id = 'tstick'; document.body.appendChild(st);
     const kn = document.createElement('div'); kn.id = 'tknob'; kn.innerHTML = '<i></i>'; document.body.appendChild(kn);
@@ -78,7 +79,7 @@ export class Input {
     st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
     this.touchEls = [st, kn, B];
   }
-  showTouch(v) { this.touchEls?.forEach(e => (e.style.visibility = v ? 'visible' : 'hidden')); }
+  showTouch(v, only) { this.touchEls?.forEach(e => (e.style.visibility = v ? 'visible' : 'hidden')); this.touchEls?.[2].classList.toggle('one', !!only); }   // only: the lobby, where CUT is the one button that does anything
   poll() {
     // keyboard
     const k = this.keys; let x = 0, y = 0;
