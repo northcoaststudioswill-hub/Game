@@ -19,7 +19,9 @@ import { welcome } from './welcome.js';
 import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
-import { makeRecall } from './recall.js';
+import { makeRecall, posesFor } from './recall.js';
+import { BOSSES } from './bosses.js';
+import { ASSAY2 } from '../char/assay2.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -436,6 +438,7 @@ function fresh(f) {
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
 function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
+  hideBosses();
   G.foes = []; G.ais = []; G.allies = [];
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
   if (G.kael) G.kael._att = null;
@@ -457,7 +460,7 @@ function resetFight(full) {
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
-  clearFoes(); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
+  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
@@ -505,7 +508,7 @@ function openBook() {
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
     about: () => { closeBook(); openWelcome(true); }, ring: ringTally(L),
-    open: () => startRun(), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
+    open: () => startRun(), part2: () => startRun(2), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: closeBook,
     forget: () => { G.ledger = clearLedger(); openBook(); },
   });
@@ -560,16 +563,22 @@ function meleeTick() {
 }
 
 // ------------------------------------------------------------------------------ a memory: the run
-async function startRun() {
+async function startRun(part = 1) {
   if (G.mode === 'load') { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (G.poolReady) await G.poolReady; }
-  else await toValley('THE ASSAY', 'Four years after the furnace');
+  else await toValley('THE ASSAY', part === 2 ? 'Four years after the furnace · after the Ford' : 'Four years after the furnace');
   const K = G.kael;
   const seed = Q.get('seed') ? +Q.get('seed') : undefined;
-  G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null); G.mods = newMods(); G.enc = 'room'; G.melee = false;
+  G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null, part); G.mods = newMods(); G.enc = 'room'; G.melee = false;
   G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.ease = 0; G.felled = 0; G.said.clear();
   K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45; fresh(K); freshWear(K); K.fury = 0;
   fresh(G.vant); freshWear(G.vant);
   await wait(1.1);
+  if (part === 2) {
+    // he comes to day twenty-six with what the first half gave him: two memories, if any have come back
+    ui.hideCard();
+    for (let k = 0; k < 2; k++) { const opts = offer(G.run, G.ledger); if (opts.length) carry(await choose('WHAT HE CARRIES', k ? 'And one more.' : 'Twenty-five days are behind him. Carry two memories into the rest.', opts)); }
+    return enterRoom(Math.max(0, Math.min(G.run.rooms.length - 1, +(Q.get('at') || 0))));
+  }
   if (!G.ledger.seen.opening || Q.get('opening')) await opening();
   await enterRoom(Q.get('day3') ? 1 : 0);   // dev: ?day3=1 opens on the camp
 }
@@ -628,6 +637,7 @@ function spawnFoe(ty, k = 0, n = 1) {
   const o = FOES[ty], side = A.from[R.side % A.from.length], ang = side + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12;
   const [x, z] = edge(A, ang);
   f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z);
+  if (G.house) housePool(G.house);
   f.kind = ty; dress(f, o); f.c.root.visible = true;
   fresh(f); freshWear(f); f.place();
   f.ai?.drop();
@@ -674,8 +684,10 @@ async function enterRoom(i) {
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
-  G.world.setInterior(room.kind === 'pairing');
-  setHour(room.time);
+  const SET = room.set ? BOSSES[room.set] : null;
+  housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn));
+  G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep ? 'keep' : false);
+  setHour(room.time); G.world.campFire(null);
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
@@ -684,7 +696,7 @@ async function enterRoom(i) {
   K.place(); K.anim.replant(); K.anim.cape?.teleport();
   G.time.slow = 0; G.time.hitstop = 0;
   ui.strip(run); showCarried();
-  const day = `${room.night ? 'NIGHT' : 'DAY'} ${dayWord(room.day).toUpperCase()}`;
+  const day = SET ? SET.cardDay : `${room.night ? 'NIGHT' : 'DAY'} ${dayWord(room.day).toUpperCase()}`;
   const note = (t) => `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">${t}</p>`;
   if (room.kind === 'fight') {
     G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0;
@@ -694,21 +706,37 @@ async function enterRoom(i) {
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
     room.side = 1;
-    ui.foe('House Teal', 'Cadets', 'Still standing'); ui.place(`Day ${dayWord(room.day)}`, A.name);
+    if (SET) { ui.foe(...SET.foe); ui.place(...SET.place); room.t0 = null; room.vi = 0; room.waved = false; for (const k of ['bfury', 'bhalf', 'bhurt']) G.said.delete(k); }
+    else { ui.foe('House Teal', 'Cadets', 'Still standing'); ui.place(`Day ${dayWord(room.day)}`, A.name); }
     await wait(0.25);
+    if (SET) {
+      // a set battle: its own card and the lines that open it
+      G.mode = 'intro'; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
+      G.cam.cut([[K.pos.x + 3, 6.5, K.pos.z + 10], [A.c[0], 0.8, A.c[1]]], [[K.pos.x + 1.5, 4, K.pos.z + 7], [A.c[0], 1, A.c[1]]], 7);
+      await wait(2.6);
+      for (const t of SET.intro) { ui.caption(t, 3.0); await wait(3.0); }
+      ui.flash(); G.cam.shake(0.3);
+      startFight(); room.t0 = G.t; return;
+    }
     ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     await wait(1.5);
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
   else if (room.kind === 'campday') campDay(day, A);
+  else if (room.kind === 'boss') bossRoom(room, A);
   else fordRoom();
 }
 // the day goes on: Teal keeps coming until its file is spent
 function roomTick(dt) {
   const R = G.room; if (!R || R.done) return;
   if (R.kind === 'pairing') { tutorTick(); const D = G.dorian; if (D.state === 'down' && D.hp > 0 && D.t > 1.2) D.getUp(); if (G.dorian.hp <= 0 && G.dorian.state === 'down' && G.mode === 'fight') { R.done = true; pairingOut(); } return; }
+  if (R.kind === 'boss') return bossTick(dt);
   if (R.kind !== 'fight') return;
+  if (R.set && R.t0 != null) {   // a set battle: his lines by the clock, and one as each new file comes on
+    const B = BOSSES[R.set], v = B.voice.at[R.vi]; if (v && G.t - R.t0 >= v[0]) { R.vi++; say(v[1], 3.6); }
+    if (B.voice.wave && !R.waved && R.spawned >= R.roster.length * 0.5) { R.waved = true; say(B.voice.wave, 3.2); G.kael.fury = 100; }   // canon: the second wave fills the reserve
+  }
   for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
   const up = standing(), left = R.roster.length - R.spawned;
   if (left > 0) {
@@ -732,8 +760,9 @@ async function roomCleared() {
   await wait(0.5);
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
-  ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(R))}.`, 1.9);
-  await wait(1.7);
+  const SET = R.set ? BOSSES[R.set] : null;
+  if (SET) { Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { ui.caption(t, 3.2); await wait(3.2); } ui.clearCaption(); G.cam.release(); }
+  else { ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(R))}.`, 1.9); await wait(1.7); }
   if (R.reward === 'bread') {
     const add = Math.round(K.maxHp * 0.34); K.hp = Math.min(K.maxHp, K.hp + add);
     ui.card('BREAD AND WATER', 'A third of his health comes back.', 1.7); await wait(1.6);
@@ -1196,9 +1225,9 @@ function endRun(result) {
   const out = closeRun(run, G.ledger, result, A.name, secs);
   G.mode = 'cine'; G.paused = false; ui.pause(false); ui.hud(false); input.showTouch(false); ui.setVeil(true); ui.hideCard(); ui.clearCaption();
   ui.summary({
-    n: run.n, title: taken ? TEXT.win : result === 'shut' ? 'THE BOOK SHUT' : 'THE MEMORY BROKE',
-    sub: taken ? 'Day nineteen · the Ford · Violet against Teal' : `${room.night ? 'Night' : 'Day'} ${dayWord(room.day)} · ${A.name}`, stamp: taken ? 'ENTERED' : 'UNFINISHED',
-    rows: [['Days', `${cleared} of ${run.rooms.length}`], ['House Teal felled', run.felled + (taken ? 1 : 0)], ['Cost', Math.round(run.cost)],
+    n: run.n, title: taken ? (run.part === 2 ? 'THE KEEP IS TAKEN' : TEXT.win) : result === 'shut' ? 'THE BOOK SHUT' : 'THE MEMORY BROKE',
+    sub: taken ? (run.part === 2 ? 'The last day · the Keep · her son on his knees' : 'Day nineteen · the Ford · Violet against Teal') : `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${A.name}`, stamp: taken ? 'ENTERED' : 'UNFINISHED',
+    rows: [['Days', `${cleared} of ${run.rooms.length}`], [run.part === 2 ? 'Felled' : 'House Teal felled', run.felled + (taken && run.part !== 2 ? 1 : 0)], ['Cost', Math.round(run.cost)],
       ['Carried', run.mem.length ? run.mem.map(id => memory(id).name).join(', ') : 'Nothing'], ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`], ['Lines written', out.lines]],
     note: out.recalled.length ? `A memory has come back to him: <b>${out.recalled.map(m => m.name).join(', ')}</b>.` : out.toNext ? `${out.toNext} more line${out.toNext === 1 ? '' : 's'} and another memory comes back.` : '',
   }, () => enterHub());
@@ -1367,6 +1396,7 @@ function strike(A, D) {
   // the hardest moments get a frame of chalk on soot
   const hard = res === 'parry' ? 0.8 : res === 'clash' ? 0.9 : res === 'break' ? 0.7 : res === 'thrown' ? 0.9 : res === 'stagger' ? 0.6 : res === 'down' ? (D === V ? 1.6 : D === K ? 1.2 : D.kind === 'd' ? 1 : G.room && G.room.type === 'battle' ? 0.45 : 0.8) : D === K && dmg >= 15 ? 0.7 : 0;
   if (hard) impact(r.point, hard);
+  if (res === 'parry' && r.turned && !G.said.has('turned')) { G.said.add('turned'); ui.sub(null, BOSSES.assayer.how, { hint: true }); setTimeout(() => ui.sub(null), 4200); }
   if (res === 'parry') { if (D === K) { K.fury = Math.min(100, K.fury + 14 * m.fury); K.riposte = m.riposte; if (m.turnDash) G.dashCool = 0; } return; }
   if (res === 'block') return;
   if (A === K) {
@@ -1393,6 +1423,13 @@ function strike(A, D) {
       if (K.fury >= 100 && !G.said.has('pfury')) { G.said.add('pfury'); say(PAIRING.fury, 3.4); }
       if (D.hp < D.maxHp * 0.5 && !G.said.has('phalf')) { G.said.add('phalf'); say(PAIRING.half, 3.4); }
     }
+    const BS = G.room?.set ? BOSSES[G.room.set] : null;
+    if (BS) {
+      if (K.fury >= 100 && !G.said.has('bfury')) { G.said.add('bfury'); say(BS.voice.fury, 3.4); }
+      if (BS.voice.half && D.boss && D.hp < D.maxHp * 0.5 && !G.said.has('bhalf')) { G.said.add('bhalf'); say(BS.voice.half, 3.4); }
+      // a kick (or anything that breaks a guard) opens the planted halberd for a moment
+      if (D.ai?.o?.stance && (r.kind !== 'blade' || r.clip.guardBreak) && D.openT <= 0) { D.openT = 2.6; D.stance = false; ENV.pop('OPEN', r.point, 'gold'); }
+    }
     if (duel) {
       for (const [n, t] of TEXT.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
       if (K.fury >= 100 && !G.said.has('fury')) { G.said.add('fury'); say(TEXT.fury, 3.4); }
@@ -1402,8 +1439,10 @@ function strike(A, D) {
     K.fury = Math.min(100, K.fury + 4 * m.fury * m.hurtFury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt(); G.hurtT = G.t;
     if (G.run) G.run.cost += dmg;
     if (duel && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
+    if (G.room?.set && dmg >= 10 && !G.said.has('bhurt')) { G.said.add('bhurt'); say(BOSSES[G.room.set].voice.hurt, 3.2); }
     if (G.room?.kind === 'pairing' && !G.tut && dmg >= 8 && !G.said.has('phurt')) { G.said.add('phurt'); say(PAIRING.hurt, 3.2); }
   }
+  if (D.breaks && !D.broken && D.hp < D.maxHp * 0.2) { D.hp = D.maxHp * 0.2; if (!G.said.has('floor')) { G.said.add('floor'); ui.sub(null, BOSSES.keep.how, { hint: true }); setTimeout(() => ui.sub(null), 5000); } }
   if (G.tut && D === G.dorian && D.hp < D.maxHp * 0.6) D.hp = D.maxHp * 0.6;
   if (G.tut && D === K && K.hp < K.maxHp * 0.5) K.hp = K.maxHp * 0.5;
   if (res === 'down') {
@@ -1446,6 +1485,7 @@ function soundScene() {
     if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
     else if (R.kind === 'pairing') { m = 'pairing'; a = null; }
     else if (R.kind === 'campday') { const lit = G.walk?.lit; m = lit ? 'fire' : 'valley'; a = lit ? 'fire' : 'river'; }
+    else if (R.kind === 'boss') { m = R.night ? 'night' : 'ford'; a = R.set === 'lamp' ? 'fire' : R.set === 'keep' ? null : 'river'; }
     else if (R.kind === 'camp' || R.night) { m = 'night'; a = 'fire'; }
     else if (R.kind === 'ford' || G.enc === 'duel') { m = 'ford'; a = 'river'; }
     else { m = 'battle'; a = 'river'; }
@@ -1457,6 +1497,8 @@ function putDown(D, by = G.kael) {
   const K = G.kael, m = G.mods;
   if (D === G.vant) { G.endT = G.t; victory(); return; }
   if (D === G.dorian) { D.ai?.drop?.(); G.time.slow = Math.max(G.time.slow, 1.0); return; }
+  if (D.breaks && !D.broken) return;   // he cannot be beaten down
+  if (D.boss && G.room?.kind === 'boss') { G.felled++; if (G.run) G.run.felled++; G.time.slow = Math.max(G.time.slow, G.foes.some(f => f.hp > 0) ? 0.5 : 1.2); return; }
   G.felled++; if (G.run) G.run.felled++;
   D.ai?.drop();
   if (by !== K) return;
@@ -1517,7 +1559,7 @@ function startEleven(D) {
   const K = G.kael, seen = G.ledger.seen.eleven || 0;
   G.ledger.seen.eleven = seen + 1; saveLedger(G.ledger);
   const ax = K.pos.clone().sub(D.pos).setY(0); if (ax.lengthSq() < 1e-4) ax.set(0, 0, 1); ax.normalize();
-  const E = G.el = { D, i: -1, phase: 'open', t: 0, until: 0.85, pace: seen ? 0.55 : 1, skip: false, t0: G.t, ax, sd: new THREE.Vector3(ax.z, 0, -ax.x), kts: 1, dts: 0, trail: false };
+  const E = G.el = { D, half: D.hp <= D.maxHp * 0.5, i: -1, phase: 'open', t: 0, until: 0.85, pace: seen ? 0.55 : 1, skip: false, t0: G.t, ax, sd: new THREE.Vector3(ax.z, 0, -ax.x), kts: 1, dts: 0, trail: false };
   E.until *= E.pace;
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.hitstop = 0; G.time.slow = 0; Audio.play('fury');
   K.fury = 0; K.state = 'cine'; K.action = null; K.queued = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.invuln = 99; K.orbit = null;
@@ -1590,7 +1632,7 @@ function elevenTick(dt) {
         // down through him: he is thrown, and anyone standing close goes back
         K.lift = 0; D.lift = 0; E.kts = E.dts = 0.3; E.trail = false;
         const toward = K.pos.clone().sub(D.pos).setY(0).normalize();
-        D.state = 'idle'; D.fall(toward, true, 6.5);
+        if (D.breaks && !D.broken && E.half) breakBlade(D); else { D.state = 'idle'; D.fall(toward, true, 6.5); }
         G.fx.dust(D.pos.clone().setY(D.pos.y + 0.1), 26);
         for (const f of G.foes) if (f !== D && f.alive() && f.state !== 'down' && f.pos.distanceTo(D.pos) < 3.4) { f.stagger(D.pos.clone().sub(f.pos).setY(0).normalize(), 4.5); }
       } else E.kts = E.dts = 0;
@@ -1607,11 +1649,141 @@ function elevenEnd() {
   K.lift = 0; D.lift = 0; K.invuln = 0.8; K.state = 'idle'; K.anim.stop(0.2); K.anim.replant();
   G.cam.release(); G.mode = 'fight'; ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.time.slow = 0.5;
-  if (D.hp <= 0) putDown(D); else if (D.boss) D.steadyT = 0;
+  if (D.breaks && !D.broken) D.hp = Math.max(D.hp, D.maxHp * 0.2);
+  if (D.broken) { D.hp = 0; D.state = 'cine'; }
+  else if (D.hp <= 0) putDown(D); else if (D.boss) D.steadyT = 0;
+}
+// the eleventh comes down on his blade: it breaks a hand above the hilt, and he is on his knees
+function breakBlade(D) {
+  D.broken = true; D.hp = 0; D.state = 'cine'; D.action = null; D.vel.set(0, 0, 0); D.move.set(0, 0);
+  const bl = D.c.sockets.blade; if (bl) { bl.group.scale.set(1, 1, 0.16); G.fx.sparks(D.blade ? D.blade.tip.getWorldPosition(new THREE.Vector3()) : D.chest(), [0, 1, 0], 60); }
+  D.poses = D.poses || posesFor(D.c); D.anim.stop(0.05); D.anim.override = D.poses.kneel; D.anim.force = true; if (D.trail) D.trail.on = false;
+  Audio.play('break', 1.2); Audio.play('parry', 1);
+}
+
+// ------------------------------------------------------------------------------ the set pieces after the Ford
+// Each of them is built the first time he is met.
+const BOSSF = {};
+async function bossFighter(id, name) {
+  if (BOSSF[id]) return BOSSF[id];
+  G.waiting = true;
+  const c = await buildCharacterAsync(id === 'lucan' ? LUCAN : ASSAY2[id], { quality: P.char * 0.85 }, SLICE);
+  G.waiting = false;
+  const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.6, team: id === 'corin' ? 'none' : 'teal', boss: true, name });
+  f.trail = G.fx.trail(c.sockets.blade, [0.85, 0.95, 1]); f.update(1 / 60); chalked(f); c.root.visible = false;
+  renderer.compile(scene, camera);
+  return BOSSF[id] = f;
+}
+function hideBosses() { for (const k in BOSSF) { const f = BOSSF[k]; f.c.root.visible = false; f.trail.on = false; f.state = 'cine'; f.c.wear.uTele.value = 0; f.anim.override = null; f.stance = false; } }
+// the other Houses wear their own colour: the line that comes on day forty is not Teal's
+function housePool(col) {
+  G.house = col || null;
+  const seen = new Set();
+  for (const f of G.pool) for (const k in f.c.mat) {
+    if (!(k === 'cloth' || k === 'accent' || k.startsWith('accent+') || k.startsWith('cloth+'))) continue;
+    const m = f.c.mat[k]; if (!m?.color || seen.has(m)) continue; seen.add(m);
+    if (!m.userData.c0) m.userData.c0 = m.color.clone(); if (!m.userData.teal) m.userData.teal = m.userData.c0.clone();
+    if (!col && m.userData.c0.equals(m.userData.teal)) continue;
+    m.userData.c0 = col ? new THREE.Color(col) : m.userData.teal.clone(); m.color.copy(m.userData.c0);
+  }
+  // the short cape is most of what a House's colour is, seen from above
+  for (const f of G.pool) {
+    const m = f.anim.cape?.mat; if (!m?.color) continue; const u = m.userData.capeU, d = m.userData;
+    if (!d.cape0) d.cape0 = { c: m.color.clone() };
+    if (u && !d.cape0.hem) { d.cape0.hem = u.hem.clone(); d.cape0.lining = u.lining.clone(); }
+    if (col) { const c = new THREE.Color(col); m.color.copy(c); u?.hem.copy(c).multiplyScalar(0.8); u?.lining.copy(c).multiplyScalar(0.55); }
+    else { m.color.copy(d.cape0.c); if (u && d.cape0.hem) { u.hem.copy(d.cape0.hem); u.lining.copy(d.cape0.lining); } }
+  }
+}
+// Voss's white cloak, worn from the night of day thirty-one
+function cloak(on) {
+  const m = G.kael?.anim.cape?.mat; if (!m?.color) return;
+  if (!m.userData.c0) m.userData.c0 = m.color.clone();
+  m.color.copy(on ? new THREE.Color('#f4f0e6') : m.userData.c0);
+}
+async function bossRoom(room, A) {
+  const B = BOSSES[room.set], K = G.kael, run = G.run;
+  G.enc = 'room'; room.done = false; room.felled0 = run.felled; room.spawned = 0; room.roster = []; room.t0 = null; room.vi = 0; room.phase = 0; room.gap = 0;
+  for (const k of ['bfury', 'bhalf', 'bhurt', 'turned', 'floor']) G.said.delete(k);
+  ui.card(B.title, 'Calling them up', 0);
+  const fs = []; for (const s of B.foes) fs.push(await bossFighter(s.id, s.name));
+  ui.hideCard();
+  const [cx, cz] = B.c || A.c;
+  if (B.at) { K.pos.set(cx + B.at[0], 0, cz + B.at[1]); }
+  if (B.r) G.world.arena = { x: cx, z: cz, r: B.r };
+  const dir = new THREE.Vector3(cx - K.pos.x, 0, cz - K.pos.z).normalize(), perp = new THREE.Vector3(dir.z, 0, -dir.x);
+  K.facing = Math.atan2(dir.x, dir.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  const pair = { cue: null, t: 0 };
+  fs.forEach((f, i) => {
+    const s = B.foes[i];
+    dress(f, { hp: s.hp, poise: s.poise, speed: s.speed, dmg: s.dmg, name: s.name, scale: s.scale, blade: s.blade, reach: s.reach });
+    fresh(f); freshWear(f); f.breaks = !!s.breaks; f.broken = false; f.stance = false; f.openT = 0; f.anim.override = null;
+    f.pos.copy(K.pos).addScaledVector(dir, B.gap || 5.6).addScaledVector(perp, s.at[1]); f.facing = Math.atan2(-dir.x, -dir.z);
+    f.c.root.visible = true; f.place(); f.anim.replant(); f.anim.cape?.teleport(); f.state = 'cine';
+    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = (n) => ui.taunt(B.taunt[n % B.taunt.length]);
+    if (s.ai.pincer) f.ai.pair = pair;
+  });
+  if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
+  G.foes = fs; G.allies = []; G.ais = fs.map(f => f.ai);
+  ui.foe(B.foe[0], B.foe[1], B.foe[2] || 'Guard'); ui.place(...B.place);
+  if (room.set === 'lamp') G.world.campFire('lit');
+  G.mode = 'intro';
+  const mid = K.pos.clone().lerp(fs[0].pos, 0.5), gy = G.world.height(mid.x, mid.z);
+  { const sy = Math.sin(A.cam), cy = Math.cos(A.cam), off = (d, h, sx) => [mid.x + sy * d + cy * sx, gy + h, mid.z + cy * d - sy * sx];
+    G.cam.cut([off(8.5, 5.2, 1.5), [mid.x, gy + 0.8, mid.z]], [off(6.2, 3.2, 0.6), [mid.x, gy + 1.0, mid.z]], 3.4); }
+  await wait(0.25);
+  ui.setVeil(false); ui.card(B.title, B.sub, 2.6, ui.cal(room.day, !!room.night));
+  await wait(2.6);
+  ui.caption(B.intro[0], 3.2); await wait(3.2);
+  G.cam.cut(closeUp(fs[0], 2.6, 0.9, 0.1), closeUp(fs[0], 2.0, 0.5, 0.04), 2.8);
+  ui.caption(B.intro[1], 3.0); await wait(2.9);
+  if (B.intro[2]) { G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4); ui.flash(); G.cam.shake(0.2); ui.caption(B.intro[2], 2.6); await wait(2.4); }
+  for (const f of fs) f.state = 'idle';
+  startFight(); room.t0 = G.t;
+  ui.sub(null, B.how, { hint: true }); setTimeout(() => { if (G.room === room) ui.sub(null); }, 5200);
+}
+function bossTick(dt) {
+  const R = G.room, B = BOSSES[R.set];
+  for (const f of G.foes) {
+    if (f.state === 'down' && f.hp > 0 && f.t > 1.2) f.getUp();
+    if (f.breaks && !f.broken && !G.el && f.hp < f.maxHp * 0.2) f.hp = f.maxHp * 0.2;
+  }
+  const v = B.voice.at[R.vi]; if (v && G.t - R.t0 >= v[0]) { R.vi++; say(v[1], 3.6); }
+  // On the Ground: at half his boots are cut. The halberd is no longer planted, and it comes in threes
+  const f0 = G.foes[0];
+  if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
+    R.phase = 1; f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
+    f0.ai.onTaunt = (n) => ui.taunt(B.ground.taunt[n % B.ground.taunt.length]); f0.ai.taunted = 0;
+    ui.card(...B.ground.card, 2.4); ui.foe('Assayer · on the ground', 'Halden Voss', 'Guard'); G.time.slow = Math.max(G.time.slow, 0.8); G.cam.shake(0.5);
+    B.ground.voice.forEach((t, i) => setTimeout(() => { if (G.room === R && !R.done && G.mode !== 'hub') say(t, 3.6); }, 1500 + i * 9000));
+  }
+  if (!G.foes.some(f => f.hp > 0)) { R.gap += dt; if (R.gap > 0.9) { R.done = true; bossOut(); } }
+}
+async function bossOut() {
+  const R = G.room, B = BOSSES[R.set], K = G.kael, run = G.run, F = G.foes[0];
+  G.mode = 'cine'; Audio.play('win'); K.move.set(0, 0); ui.hud(false); input.showTouch(false); ui.sub(null);
+  G.time.slow = 1.2;
+  if (B.fin) { ui.fin(...B.fin); await wait(2.4); }
+  G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
+  await wait(1.4);
+  ui.card(B.win, null, 2.4); await wait(2.6);
+  for (let i = 0; i < B.outro.length; i++) {
+    if (i === 0) G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4);
+    else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
+    ui.caption(B.outro[i], 3.2); await wait(3.2);
+  }
+  ui.clearCaption();
+  if (run.i >= run.rooms.length - 1) { ui.setVeil(true); await wait(0.7); return endRun('taken'); }
+  const opts = offer(run, G.ledger);
+  const pick = await choose('BETWEEN THE DAYS', 'One or the other.', [{ id: 'bread', name: 'Bread and water', line: null, text: 'Half his health comes back.' }, ...(opts.length ? [{ id: 'mem', name: 'What he carries', line: null, text: 'No rest. A memory comes back instead.' }] : [])]);
+  if (pick.id === 'bread') K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
+  else carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
+  await enterRoom(run.i + 1);
 }
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
 G.walkAct = (id) => { const o = G.walk?.spots.find(x => x.id === id) || G.walk?.folk.find(x => x.id === id); if (o) walkAct({ kind: o.f ? 'folk' : 'spot', o }); };   // dev: day three's things, by id
+G.dev = { startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -1808,8 +1980,8 @@ function togglePause() {
   const run = G.run, room = G.room, toDesk = () => { G.paused = false; ui.pause(false); if (run) endRun('shut'); else { ui.setVeil(true); setTimeout(enterHub, 650); } };
   ui.pause(G.paused, {
     quality: qName, resume: () => togglePause(), desk: toDesk, leave: run ? 'Shut the book' : 'Back to the desk',
-    title: run ? `${room.night ? 'Night' : 'Day'} ${dayWord(room.day)} · ${ARENAS[room.arena].name}` : G.enc === 'melee' ? 'The Ford · melee' : 'The Ford',
-    about: run ? (G.enc === 'duel' ? 'Take the crossing from House Teal.' : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
+    title: run ? `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${ARENAS[room.arena].name}` : G.enc === 'melee' ? 'The Ford · melee' : 'The Ford',
+    about: run ? (room.set ? BOSSES[room.set].how || 'Hold the valley.' : G.enc === 'duel' ? 'Take the crossing from House Teal.' : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
     carried: run ? run.mem.map(id => memory(id)) : [],
     quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); location.reload(); },
     sound: Audio.on, sound2: () => { Audio.toggle(); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },

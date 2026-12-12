@@ -210,6 +210,22 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
+## The back half (day twenty-six to the last day)
+
+A second run on the ledger's right page: the five set pieces after the Ford, in order, with bread or a memory between them. Text is in `src/game/bosses.js`, the people in `src/char/assay2.js`, the Keep in `src/world/keep.js`.
+
+| Day | Fight | How it is fought |
+| --- | --- | --- |
+| Twenty-six | The Standard: Ansa and Oria Vey | A pincer. Each keeps to the far side of him from her sister; when one cuts, the other's cut follows a beat later. |
+| Night twenty-eight | The Lamp: Corin Ashby | Quick and frightened. The circle by the fire. |
+| Thirty-one | The Assayer: Halden Voss | The halberd is planted: a cut from the front is turned and answered. A kick, a guard-breaker or the hook line opens him for a few seconds. At half he is On the Ground: no stance, and his blows come in threes. Kael wears the white cloak from here. |
+| Forty | The Valley | A battle: thirty of two other Houses (red sashes), five of Violet beside him. The reserve fills when the second half of their line comes on. |
+| The last day | The Keep: Lucan Aurel | He cannot be beaten down: his health stops at a fifth. ELEVEN, begun once he is at half or less, breaks his blade and puts him on his knees. |
+
+Canon: every title, caption, taunt and line of Kael's is quoted from the old game's fights, and each pattern is the old game's for that fight. Ours and provisional: the numbers, the staging, the Keep's look, and the looks of the Sisters Vey, Corin and Voss. Not in yet: the Island, the naming at the Lamp and its wrong-name branch, the boots (he flies from day thirty-one), the Dais, the Last Night, the Pinning.
+
+Dev: `GAME.dev.startRun(2)` starts it; `?at=N` opens it on fight N (0 to 4).
+
 ## Welcome note and sound
 
 **The welcome note** (`src/game/welcome.js`) opens before the desk takes any input. It has five tabs: Welcome (what this is), In this build (the scope: night one to day nineteen, eight memories, practice), Known bugs, The road ahead (the canon calendar's later pages, Now / Next / Later / Throughout, undated) and Controls (keyboard and Xbox pad side by side). The stick or A/D switches tabs, up and down scrolls, and A or Enter begins. **About this playtest** at the foot of the ledger opens it again. It is skipped under automation; `?welcome=1` forces it and `?welcome=0` hides it.

@@ -432,8 +432,8 @@ export class UI {
   // the calendar strip: one mark a day of this memory, the Ford last
   strip(run) {
     const e = this.C.querySelector('#strip'); if (!run) { e.innerHTML = ''; this.C.querySelector('#stripN').textContent = ''; return; }
-    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' ? ' last' : ''}"></i>`).join('');
-    this.C.querySelector('#stripN').textContent = `This run: ${Math.min(run.i + 1, run.rooms.length)} of ${run.rooms.length} · the Ford is last`;
+    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' || r.set === 'keep' ? ' last' : ''}"></i>`).join('');
+    this.C.querySelector('#stripN').textContent = `This run: ${Math.min(run.i + 1, run.rooms.length)} of ${run.rooms.length} · ${run.part === 2 ? 'the Keep' : 'the Ford'} is last`;
   }
   // what he is carrying, and how many times he can still get up
   carried(names, winds) { this.memEl.innerHTML = (winds > 0 || names.length ? '<span class="h">Carried:</span>' : '') + (winds > 0 ? `<span class="w" title="If he falls, he gets up">Second wind${winds > 1 ? ' ×' + winds : ''}</span>` : '') + names.map(n => `<span>${n}</span>`).join(''); }
@@ -486,7 +486,7 @@ export class UI {
   // L: the ledger; cal: the Assay's calendar; mems: [{ name, on }]; h: { open, melee, duel, close, forget }
   ledger(show, L, cal, mems, h) {
     const b = this.bookEl; b.classList.toggle('show', !!show); if (!show) return;
-    const word = (r) => r.result === 'taken' ? `<b>${String(r.n).padStart(3, '0')}</b>Day nineteen. The Ford taken. Cost ${r.cost}.` : `<b>${String(r.n).padStart(3, '0')}</b>${r.result === 'shut' ? 'The book shut' : 'The memory broke'} at ${r.at.toLowerCase().replace(/^the /, 'the ')}, day ${r.day}. Cost ${r.cost}.`;
+    const word = (r) => r.result === 'taken' ? `<b>${String(r.n).padStart(3, '0')}</b>${r.part === 2 ? 'The last day. The Keep taken.' : 'Day nineteen. The Ford taken.'} Cost ${r.cost}.` : `<b>${String(r.n).padStart(3, '0')}</b>${r.result === 'shut' ? 'The book shut' : 'The memory broke'} at ${r.at.toLowerCase().replace(/^the /, 'the ')}, ${r.day >= 50 ? 'the last day' : 'day ' + r.day}. Cost ${r.cost}.`;
     const runs = [...L.runs].reverse().slice(0, 7);
     const got = mems.filter(m => m.on).length;
     b.innerHTML = `<div class="pages">
@@ -503,14 +503,16 @@ export class UI {
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>Play</h2><hr class="rule">
         <button class="btn go" id="bOpen">Begin a run${this.mode === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'}</button>
         <p class="small">Night one to day nineteen: the Pairing, the camp, the war for the river, then Vant at the Ford. Between fights you choose a path, a memory to carry, or bread.</p>
+        <button class="btn go" id="bPart2" style="margin-top:6px">The back half<i>· day twenty-six to the last day</i></button>
+        <p class="small">After the Ford: the Sisters Vey at the Standard, Corin Ashby at the Lamp, the Assayer, the Valley, and Lucan Aurel on the Keep. Five fights in a row, a memory or bread between.${L.runs.some(r => r.result === 'taken' && (r.part || 1) === 1) ? '' : ' Open for the playtest before the Ford is taken.'}</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
         <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : '<span class="k m">C</span>'}</button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
       </div></div>`;
-    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about;
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bPart2').onclick = h.part2; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
     // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
-    this.bookBtns = ['#bOpen', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
+    this.bookBtns = ['#bOpen', '#bPart2', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
   }
   bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI)); }
   pauseSel(i) { const n = this.pauseBtns?.length || 0; if (!n) return; if (this.pauseI != null && i !== this.pauseI) this.sfx?.('move'); this.pauseI = ((i % n) + n) % n; this.pauseBtns.forEach((e, k) => e.classList.toggle('sel', k === this.pauseI)); }

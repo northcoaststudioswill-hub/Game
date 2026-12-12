@@ -45,6 +45,12 @@ export function resolve(A, D, env = {}) {
     }
     return { ...out, res: 'parry' };
   }
+  // the planted halberd (the Assayer's stance): a cut from the front is turned on the shaft and answered. A kick is not steel
+  if (D.stance && s.kind === 'blade' && frontal && D.composed() && !clip.guardBreak) {
+    A.state = 'hit'; A.t = 0; A.action = null; A.anim.play('hit', { fade: 0.03 }); A.vel.addScaledVector(to, -1.5);
+    D.act('answer', { force: true, target: A });
+    return { ...out, res: 'parry', turned: true };
+  }
   let dmg = clip.dmg * (A.riposte > 0 ? A.riposte : 1) * (env.scale?.(A, D) ?? 1);
   const behind = to.dot(D.forward()) > 0.4;
   if (behind) dmg *= 1.25;
@@ -138,7 +144,7 @@ export function hooked(A, D) {
   const clip0 = A.action.clip.hook;
   // canon: a man too heavy to move stays put, and the line takes Kael to him, inside his guard
   if (D.boss) {
-    D.facing = Math.atan2(to.x, to.z); D.poise = Math.min(D.poise, D.maxPoise * 0.5); D.guarding = false;
+    D.facing = Math.atan2(to.x, to.z); D.poise = Math.min(D.poise, D.maxPoise * 0.5); D.guarding = false; if (D.stance) { D.stance = false; D.openT = 2.2; }
     A.pull = { by: D, x0: A.pos.x, z0: A.pos.z, t: -(clip0.haul[0] - clip0.land), d: clip0.haul[1] - clip0.haul[0] };
     return 'in';
   }

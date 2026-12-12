@@ -33,6 +33,16 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - Teal cadets: an endless brawl.
 - **Not in this build:** the later pages of the book (the Island to the Keep).
 
+### The back half (new)
+
+On the ledger's right page, under Begin a run: **The back half**. Five fights in a row, from day twenty-six to the last day.
+
+- **The Standard.** Two sisters who attack from both sides, one a beat after the other.
+- **The Lamp.** Corin Ashby, at night by the fire.
+- **The Assayer.** His halberd is planted and turns your cuts. Kick him first. At half health he changes.
+- **The Valley.** A battle against two other Houses, with House Violet beside you.
+- **The Keep.** Lucan Aurel cannot be beaten down. Fill the reserve and use ELEVEN once he is at half health or less.
+
 ## Reading the screen
 
 | Where | What it is |

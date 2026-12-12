@@ -10,6 +10,7 @@
 // where is NOT canon, and the days carry no new lines in Kael's voice. Quoted lines are canon;
 // effect text is plain description.
 
+import { BOSSES, PART2 } from './bosses.js';
 const KEY = 'gar.ledger';
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -107,6 +108,8 @@ export const ARENAS = {
   camp:   { name: 'The camp', note: 'House Violet. The board stands at the edge of it.', c: [3, 9.5], r: 5.5, cam: -0.22, at: [-1.2, -1.6], from: [0] },
   ford:   { name: 'The Ford', note: 'Single combat for the crossing.', c: [0, -1], r: 0, cam: -0.22, at: [0.4, 3.6], from: [Math.PI] },
 };
+ARENAS.circle = { name: 'The circle', note: 'House Violet round the fire, standing. Teal at the edge of the light.', c: [1.4, 6.2], r: 3.8, cam: Math.PI - 0.25, at: [2.0, 0], from: [0] };
+ARENAS.keep = { name: 'The keep', note: 'The last day. Her son holds it.', c: [0, -90], r: 0, cam: 0, at: [3.2, 0.3], from: [-Math.PI / 2] };
 // Who House Teal sends. Forty on the roll, and most of them are heirs who were taught forms by a tutor:
 // the rank and file go down to a few cuts. The ones to respect are few.
 export const FOES = {
@@ -127,7 +130,7 @@ export const TYPES = {
   blade:    { name: 'A blade of Teal', word: 'a trained blade and his file', field: 4, group: 2, allies: 0, pressure: 1 },
 };
 const DAY_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
-  'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four', 'thirty-five', 'thirty-six'];
+  'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four', 'thirty-five', 'thirty-six', 'thirty-seven', 'thirty-eight', 'thirty-nine', 'forty'];
 export const dayWord = (d) => DAY_WORDS[d] || String(d);
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -157,8 +160,15 @@ function makeRoom(type, day, depth, r, reward, avoid) {
 // The Assay from the start: the Pairing on the first night (where the forms are learned), the camp on day
 // three, five days of the war for the river, the night before, and the Ford. The set pieces are the bosses.
 // Each slot of the run is one room, or two to choose between (a door each, as the ledger shows them).
-export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = null) {
+export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = null, part = 1) {
   const r = rng(seed);
+  // the back half: the five set pieces from day twenty-six to the last day, in order (see bosses.js)
+  if (part === 2) {
+    const slots = PART2.map(id => { const B = BOSSES[id]; return B.battle
+      ? { kind: 'fight', type: 'battle', set: id, arena: B.arena, day: B.day, time: B.time, roster: B.roster.split(''), reward: 'bread', ...TYPES.battle, field: B.field, group: B.group, allies: B.allies, pressure: B.pressure }
+      : { kind: 'boss', set: id, arena: B.arena, day: B.day, night: !!B.night, time: B.time, dayName: B.dayName }; });
+    return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: ledger.runs.length + 1 };
+  }
   const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
   const R = (type, k, reward, avoid) => makeRoom(type, days[k], k / 4, r, reward, avoid);
   const fork = (k, a, b) => { const A = R(a[0], k, a[1]); return { doors: [A, R(b[0], k, b[1], A.arena)] }; };
@@ -190,7 +200,7 @@ export function closeRun(run, ledger, result, at, secs) {
   const cleared = Math.max(0, run.i + (result === 'taken' ? 1 : 0));
   const lines = cleared + (result === 'taken' ? 3 : 0);
   const at0 = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))];
-  const entry = { n: run.n, memory: run.memory, result, at, day: (at0?.doors ? at0.doors[0] : at0)?.day ?? 0, cost: Math.round(run.cost), felled: run.felled, mem: [...run.mem], secs: Math.round(secs) };
+  const entry = { n: run.n, memory: run.memory, part: run.part || 1, result, at, day: (at0?.doors ? at0.doors[0] : at0)?.day ?? 0, cost: Math.round(run.cost), felled: run.felled, mem: [...run.mem], secs: Math.round(secs) };
   ledger.runs.push(entry); if (ledger.runs.length > 40) ledger.runs.shift();
   const before = Math.floor(ledger.lines / LINES_PER_RECALL);
   ledger.lines += lines;
@@ -206,6 +216,6 @@ export function closeRun(run, ledger, result, at, secs) {
 }
 // The Assay's calendar as the ledger lists it. Only day nineteen can be opened yet.
 export const CALENDAR = [
-  ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island'], ['Day twenty-six', 'The Standard'],
-  ['Night twenty-eight', 'The Lamp'], ['Day thirty-one', 'The Assayer'], ['Day forty', 'The Valley'], ['The last day', 'The Keep'],
+  ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island'], ['Day twenty-six', 'The Standard', 'standard'],
+  ['Night twenty-eight', 'The Lamp', 'lamp'], ['Day thirty-one', 'The Assayer', 'assayer'], ['Day forty', 'The Valley', 'valley'], ['The last day', 'The Keep', 'keep'],
 ];

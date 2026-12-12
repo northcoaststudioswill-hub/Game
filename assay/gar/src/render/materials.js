@@ -76,7 +76,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     sh.defines.GK = KD;
     if (k.ao !== false) sh.defines.GAO = 1;
     if (k.strand) sh.defines.GSTRAND = 1;
-    if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; sh.uniforms.uLining = { value: new THREE.Color(k.lining || k.color).multiplyScalar(k.lining ? 1 : 0.55) }; }
+    if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; sh.uniforms.uLining = { value: new THREE.Color(k.lining || k.color).multiplyScalar(k.lining ? 1 : 0.55) }; m.userData.capeU = { hem: sh.uniforms.uHem.value, lining: sh.uniforms.uLining.value }; }
     if (k.face && m.userData.face) { sh.defines.GFACE = 1; Object.assign(sh.uniforms, m.userData.face); }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader

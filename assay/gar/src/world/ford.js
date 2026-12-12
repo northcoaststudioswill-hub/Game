@@ -6,6 +6,7 @@ import { buildForest, FADE } from './forest.js';
 import { buildProps } from './props.js';
 import { makeDaylight } from '../render/stage.js';
 import { buildChamber, CHAMBER } from './chamber.js';
+import { buildKeep, KEEP } from './keep.js';
 
 export function buildFord(renderer, scene, q = {}) {
   const quality = q.world ?? 1;
@@ -27,7 +28,7 @@ export function buildFord(renderer, scene, q = {}) {
   let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
   function setTime(name) {
-    hourName = name; if (inside) return;
+    hourName = name; if (inside === 'pairing') return;
     const t = hour = TIMES[name] || TIMES.noon;
     light.sunDir.set(...t.sun).normalize();
     light.sun.color.set(t.col); light.sun.intensity = t.I; light.hemi.intensity = t.hemi; light.hemi.color.set(t.sky);
@@ -36,6 +37,7 @@ export function buildFord(renderer, scene, q = {}) {
     scene.environmentIntensity = t.env;
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
     setAir(t.air, t.thin ?? 1);
+    if (inside === 'keep') { scene.fog.near = 30; scene.fog.far = 160; }
   }
   const terrain = buildTerrain({ res: quality < 1 ? 0.8 : 0.55 });
   scene.add(terrain);
@@ -78,12 +80,14 @@ export function buildFord(renderer, scene, q = {}) {
   const blockers = [...forest.trees, ...props.blockers];
   // Indoors: the sealed room of the Pairing. While he is in it the valley is put away and the ground is the room's floor.
   const chamber = buildChamber(); scene.add(chamber.group);
-  let inside = false;
+  const keep = buildKeep(); scene.add(keep.group);
+  let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
   function setInterior(on) {
-    inside = !!on; chamber.group.visible = inside;
+    inside = on === 'keep' ? 'keep' : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep';
     for (const o of outdoor) o.visible = !inside;
-    if (inside) {
+    if (inside === 'keep') { scene.background = null; light.sky.visible = true; setTime(hourName); fireLight.intensity = 0; }
+    else if (inside) {
       light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.16; light.hemi.color.set('#6a6f88');
       scene.fog.color.set('#0b0a0c'); scene.fog.near = 9; scene.fog.far = 26; scene.environmentIntensity = 0.12; fireLight.intensity = 0;
       scene.background = new THREE.Color('#0b0a0c');
@@ -93,7 +97,7 @@ export function buildFord(renderer, scene, q = {}) {
     chamber, setInterior, get inside() { return inside; },
     light, water, terrain, forest, props,
     ground: height,
-    height: (x, z) => (inside ? chamber.floorY : height(x, z)),
+    height: (x, z) => (inside ? 0 : height(x, z)),
     waterDepth: (x, z) => (inside ? 0 : waterDepth(x, z)),
     riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
@@ -102,6 +106,7 @@ export function buildFord(renderer, scene, q = {}) {
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp,
     walkable(x, z) {
+      if (inside === 'keep') return Math.abs(x - KEEP.x) < KEEP.hw && Math.abs(z - KEEP.z) < KEEP.hd;
       if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;
       if (waterDepth(x, z) > 0.45) return false;
       const a = this.arena;
@@ -115,6 +120,7 @@ export function buildFord(renderer, scene, q = {}) {
     airy(v) { airDense = v ? 1 : 0; },
     get hour() { return hour; },
     update(t, dt) {
+      if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside) { chamber.update(t); return; }
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;

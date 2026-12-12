@@ -15,9 +15,36 @@ export class DuellistAI {
     this.ease = opts.ease ?? 0; // after a lost fight the restart is slightly easier
     this.seen = []; this.tele = 0; this.pending = null; this.cool = 1.0; this.follow = null;
     this.taunted = 0; this.wasHurt = false;
+    this.o = opts;   // { cool, quick, pincer, stance, long, triple }: see update
   }
   noteFoe(name) { this.seen.push(name); if (this.seen.length > 6) this.seen.shift(); }
+  // The patterns of the later fights sit round the Measure:
+  //  stance: the halberd is planted. While he is composed a cut is turned and answered (combat.js); a kick, a
+  //          guard-breaker or the hook line opens him for a few seconds. He holds no ordinary guard.
+  //  pincer: two of them. Each keeps to the far side of Kael from her sister, and when one cuts the other's
+  //          cut follows a beat later.
+  //  triple: his blows come in threes.
   update(dt) {
+    const me = this.me, o = this.o, foe = this.foe;
+    if (o.stance) { me.openT = Math.max(0, (me.openT || 0) - dt); me.stance = me.openT <= 0; }
+    const P = o.pincer && this.pair, sis = P && this.sister;
+    if (P && P.cue === this) { P.t -= dt; if (!sis.me.alive() || P.t < -1.2) P.cue = null; else if (P.t <= 0 && !me.busy() && me.pos.distanceTo(foe.pos) < 3.9 && foe.state !== 'down') { P.cue = null; this.cued = true; me.act(me.pos.distanceTo(foe.pos) > 2.2 ? 'lunge' : 'cut', { target: foe }); this.cool = 1.1; } }
+    const wasAct = me.state === 'action';
+    this._update(dt);
+    if (o.stance) me.guarding = false;
+    if (me.state === 'action' && !wasAct && me.action?.clip.hit) {
+      if (P && sis.me.alive() && !this.cued && !P.cue) { P.cue = sis; P.t = 0.42; sis.cool = Math.max(sis.cool, 0.5); }
+      this.cued = false;
+      if (o.triple && !this.follow && me.action.name !== 'answer') { this.follow = 'cut'; this.third = 'over'; }
+    }
+    if (o.triple && this.third && !this.follow && me.canCancel?.() && me.state === 'action') { const n = this.third; this.third = null; me.act(n, { target: foe }); }
+    // the pincer: drift round to the side of him her sister is not on
+    if (P && sis.me.alive() && !me.busy()) {
+      const a = sis.me.pos.clone().sub(foe.pos).setY(0), b = me.pos.clone().sub(foe.pos).setY(0);
+      if (a.lengthSq() > 0.01 && b.lengthSq() > 0.01) { a.normalize(); b.normalize(); if (a.dot(b) > -0.75) { let tx = -b.z, tz = b.x; if (tx * a.x + tz * a.z > 0) { tx = -tx; tz = -tz; } me.move.x += tx * 0.55; me.move.y += tz * 0.55; if (me.move.length() > 0.8) me.move.setLength(0.8); } }
+    }
+  }
+  _update(dt) {
     const me = this.me, foe = this.foe;
     const d = me.pos.distanceTo(foe.pos);
     const toFoe = foe.pos.clone().sub(me.pos).setY(0).normalize();
@@ -35,7 +62,7 @@ export class DuellistAI {
       if (this.pending.t <= 0) { const n = this.pending.name; this.pending = null; if (me.state === 'action') { me.anim.stop(0.06); me.state = 'idle'; me.action = null; me.act(n, { target: foe }); } }
     }
     const half = me.hp < me.maxHp * 0.5;
-    const aggr = (half ? 1.3 : 1) * (1 - this.ease * 0.25);
+    const aggr = (half ? 1.3 : 1) * (1 - this.ease * 0.25) * (this.o.quick || 1);
     if (me.busy()) {
       me.move.set(0, 0);
       if (me.state === 'hit' || me.state === 'stagger') this.wasHurt = true;
@@ -72,7 +99,7 @@ export class DuellistAI {
       if (me.guarding) return;
     }
     // the measure: just outside Kael's reach, circling, then in
-    const want = half ? 2.3 : 2.7;
+    const want = (half ? 2.3 : 2.7) + (this.o.long ? 0.5 : 0);
     const mv = new THREE.Vector3();
     if (d > want + 0.4) mv.add(toFoe);
     else if (d < want - 0.6) mv.addScaledVector(toFoe, -0.9);
@@ -80,8 +107,8 @@ export class DuellistAI {
     if (this.think < 0) { this.think = 1.0 + Math.random(); if (Math.random() < 0.35) this.circle *= -1; }
     me.move.set(mv.x, mv.z).multiplyScalar(0.58);
     me.guarding = d < 2.8 && me.struck === 0;
-    if (this.cool < 0 && d < 3.7 && foe.state !== 'down') {
-      this.cool = (0.75 + Math.random() * 0.7) / aggr + this.ease * 0.5;
+    if (this.cool < 0 && d < 3.7 + (this.o.long ? 0.5 : 0) && foe.state !== 'down') {
+      this.cool = (0.75 + Math.random() * 0.7) / aggr * (this.o.cool || 1) + this.ease * 0.5;
       const r = Math.random();
       if (r < 0.2 * aggr) { me.act('lunge', { target: foe }); this.pending = { t: 0.16, name: 'cut' }; }     // the feint
       else if (d > 2.1) { me.act('lunge', { target: foe }); if (half && Math.random() < 0.5) this.follow = 'cut'; }

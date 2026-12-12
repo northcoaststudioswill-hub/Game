@@ -12,6 +12,8 @@ const BUGS = [
   ['Faces', 'Some cadets share a face. Only the named people have their own.'],
   ['The ring', 'The people on the ring stand still while they talk, and the porters go down on both knees where the story says one.'],
   ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
+  ['The back half', 'New and rough. Voss\'s halberd is drawn as a long blade. Lucan\'s mother and her Wardens on the dais are plain robed figures. There is no storm yet on day thirty-one, and Kael does not fly.'],
+  ['The back half', 'The five fights run in a row with nothing between them but a choice. The Island, the naming at the Lamp, the Dais and the Last Night are not in.'],
   ['Camera', 'In a conversation the camera can clip into a tent, a tree or a shoulder for a moment.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. The screen goes dark while it builds.'],
   ['Sound', 'Browsers start sound only after a key, a click or a tap. A pad press alone may not be enough: click once if the room is silent.'],
@@ -20,9 +22,9 @@ const BUGS = [
 
 // the canon calendar: what is open now, then what is next and later. Nothing here is dated.
 const ROAD = [
-  { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
-  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Night twenty-five: the Island', 'Day twenty-six: the Standard'] },
-  { when: 'Later', what: 'The rest of the Assay', items: ['Night twenty-eight: the Lamp', 'Day thirty-one: the Assayer', 'Day forty: the Valley', 'The last day: the Keep'] },
+  { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'The back half, as five fights: the Standard, the Lamp, the Assayer, the Valley, the Keep', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
+  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Night twenty-five: the Island, by stealth', 'The naming at the Lamp, and what happens if he names the wrong one'] },
+  { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'Day thirty-one in full: the Assayer in the air, the boots, the vent stack', 'The Last Night, and the Pinning after the Keep'] },
   { when: 'Throughout', what: 'Alongside the pages', items: ['More memories from before, each bringing a power into the runs', 'A theme of its own for each new page', 'Rebinding keys and buttons', 'Lighter settings for older machines and phones'] },
 ];
 
