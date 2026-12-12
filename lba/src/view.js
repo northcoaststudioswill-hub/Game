@@ -163,6 +163,7 @@ class View{
     else if(B.st==='thrown'&&G.thr&&G.thr.t>0&&G.coverOf(G.thr.b)===f){nb=clamp((G.thr.t/G.thr.T-.5)/.4,0,1)}
     else if(B.st==='pickup'&&G.holder===i){nb=clamp(1-f.at/.2,0,1);low=true}}
    if(nb>0&&low){p.sp+=(.95-p.sp)*nb;p.by-=.2*nb;p.kL+=(1.0-p.kL)*nb;p.kR+=(1.0-p.kR)*nb;p.lL+=(-.7-p.lL)*nb;p.lR+=(-.7-p.lR)*nb;p.hd-=.3*nb}
+   /* he does not stop dead to pick it up: his weight carries him on a step over the ball and back as he comes up with it */if(live&&B.st==='pickup'&&G.holder===i&&f.face!==undefined){const u=clamp(f.at/.34,0,1),o=.3*Math.sin(u*Math.PI);cx+=Math.sin(f.face)*o;cz+=Math.cos(f.face)*o}
    {let fx2=f.x+cx,fz2=f.z+cz;const lj=live&&Math.hypot(fx2-m.root.position.x,fz2-m.root.position.z)>.45,g2=!live?this.goto(m,fx2,fz2,dt,3.5,5.2,2.6):lj?this.goto(m,fx2,fz2,dt,0,7,7):null;if(g2&&lj){/* stepping across to the bag for a throw: quick, but a step */fx2=g2.x;fz2=g2.z}else if(g2){/* back to the mound, or in from the wall to pitch, on foot */zr(p);m.ph+=dt*g2.v*3;if(g2.v>3)m.noLook=runPose(f.ch,m.ph,p)==='gallop';else gait(f.ch,m.ph,p);m.spd=g2.v;m.expr='n';fx2=g2.x;fz2=g2.z;face=g2.face;k=ease}
    applyPose(m,p,k);this.put(m,fx2,fz2,face,this.snap?1:.3)}m.root.position.y=lift;
    if(nb>.12){m.root.updateMatrixWorld(true);const H=m.J.hR.getWorldPosition(this._hv||(this._hv=new T3.Vector3())),T=this._tv||(this._tv=new T3.Vector3());T.set(bp0.x,Math.max(.07,bp0.y),bp0.z);H.lerp(T,nb);ikArm(m,'R',H);m.expr='g'}
@@ -192,6 +193,11 @@ class View{
       else if(fx==='petal'&&Math.random()<.2)this.burst(x+(Math.random()-.5)*.5,1.5*m.s,z,1,['#ff9ad8','#ffd0e8','#c0a8f0'],.5,1.4,.1,-.5);else if(fx==='dust'&&st)this.burst(x,.05,z,2,A.id==='sidelot'?'#b89868':'#c8c8c8',1,.4,.22,0);else if(fx==='spark'&&Math.random()<.2)this.burst(x,(1.2+Math.random()*.5)*m.s,z,1,'#ffffff',.8,.3,.1,0)}}
     else{S=batterPose(r.ch,t,p,sq,G.batAim/2,push,w?w.userData.hold.type:'none',ph==='flight'||ph==='delivery'||tap>0||(ph==='windup'&&G.meter>.5));if(tap>0){if(w){p.sp+=.42*tap;p.by-=.07*tap;p.aR+=(-.85-p.aR)*tap;p.eR+=(-.3-p.eR)*tap;p.hd-=.3*tap}else{zr(q);poseBy(CELEB,r.ch,'cheer')(t,q);for(const n of PK)p[n]+=(q[n]-p[n])*tap;m.exc=true}}face=Math.PI/2+((S.turn||0)*(1-sq)+sq)*Math.PI/2;if(bt||want)k=quick;m.expr=sq>.5?'g':(S.fx||'n');if(m.av&&p.aR<-1.5)p.aR+=(-1.2-p.aR)*m.av*(1-sq);if(BIT.k==='stepout'){x-=.42*BIT.e;z+=.14*BIT.e}
      if(this.supT&&t<this.supT){p.by-=.09;p.sp-=.24;p.hd=(p.hd||0)+.35;p.bx=(p.bx||0)+Math.sin(t*40)*.022;m.expr='g'}}
+    /* THE TAKE (thirty-second pass). A hitter who let one go did nothing at all. Now he does what the pitch asks: leans back off an inside one (and steps off a really inside one), ducks a high one, lifts the front foot over one in the dirt. */
+    {const tk=walkIn>=1&&!res&&!G.bunted&&sq<.3?(ph==='flight'&&G.u>.7?clamp((G.u-.7)/.3,0,1):ph==='call'&&G.pt<.45?1-G.pt/.45:0):0;if(tk>0&&G.F){const F=G.F,Z=G.zone,e=tk*tk*(3-2*tk);
+      if(F.x<-Z.x-.01){const d=clamp((-Z.x-F.x)/.25,0.25,1);p.sp-=.3*e*d;p.hd-=.12*e;p.by+=.02*e;x-=.16*e*d;m.expr='g'}
+      if(F.y>Z.y1+.1){p.by-=.11*e;p.hd+=.4*e;p.sp+=.16*e;p.kL+=.3*e;p.kR+=.3*e}
+      else if(F.y<Z.y0-.1){p.lL-=.5*e;p.kL+=.75*e;p.by+=.03*e}}}
     if(ph==='call'&&G.lastStrike==='look'&&G.pt<.9)p.hy+=Math.sin(t*15)*.45;BTW.k='';m.noLook=true;applyPose(m,p,k);this.put(m,x,z,face,walkIn<1?.3:.6);this.batPos={x,z,s:m.s};if(walkIn>=1&&sq<.1&&!BIT.k&&held&&!tap)m.bo+=(lean()-m.bo)*Math.min(1,dt*2.5);
     if(w&&!this.batDropped){if(held){BAV.k=carry?0:m.av||0;batterGrip(m,w,S,t,carry?0:sq,G.batAim/2,carry,tap);BAV.k=0;
       /* if it is across the pitcher's face from here, the stance changes for good: the item comes back and down, and they stand a little further off */

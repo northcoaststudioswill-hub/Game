@@ -304,7 +304,7 @@ function buildChar(c,o){
  /* legs */
  ['L','R'].forEach((sd,i)=>{const sg=i?-1:1,tr=.098*lean*(kind==='shell'?1.4:kind==='dog'?.9:1)*(metal?.7:1),sr=.077*lean*(kind==='shell'?1.4:kind==='dog'?.85:1)*(metal?.7:1);
   const hip=J['l'+sd]=grp(body,sg*hipW,0,0);mk(metal?gCap(tr,TH-tr):gLimb(tr*1.12,tr*.8,TH,.05,1),M(legc),hip,0,metal?-TH/2:0,0);
-  const knee=J['k'+sd]=grp(hip,0,-TH,0);if(metal)mk(gSph(),M(L.c2),knee,0,0,0,tr*1.1);
+  const knee=J['k'+sd]=grp(hip,0,-TH,0);if(metal)mk(gSph(),M(L.c2),knee,0,0,0,tr*1.1);else if(kind!=='eye')/* a knee (thirty-second pass): the thigh and the shin were two tubes that met at a seam, and a bent leg showed the gap. A round joint the colour of the leg closes it. */mk(gSph(),M(legc),knee,0,-.004,.002,tr*.795,tr*.82,tr*.8);
   mk(metal?gCap(sr,SHN-sr):gLimb(sr*1.02,sr*.7,SHN,.22),M(L.dress&&kind==='human'?bot:legc),knee,0,metal?-SHN/2:0,0);
   const sho=kind==='human'&&SHOE[c.id]||null,shc=sho?sho[1]:boot;
   const ft=mk(gBox(),sho&&sho[0]==='dress'?mat(shc,{sh:90}):M(shc),knee,0,-SHN-.03,.055,.125*(kind==='shell'?1.5:1),sho&&sho[0]==='slipper'?.075:.1,sho&&sho[0]==='clog'?.26:.29);ft.geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));if(kind==='human')mk(gBox(),sho?sho[2]:L.boot?shade(L.boot,.7):'#e8e8ec',knee,0,-SHN-.072,.055,.118,sho&&sho[0]==='boot'?.03:.02,.28);
@@ -364,7 +364,7 @@ function buildChar(c,o){
   const sh=J['a'+sd]=grp(spine,sg*shX,shY,0);mk(gSph(),M(kind==='human'||kind==='eye'?slv:skin),sh,sg*-.012,-.01,0,ur*1.08);
   mk(metal?gCap(ur,SK.upper-ur):gLimb(ur*1.1,ur*.84,SK.upper,.1),M(kind==='human'||kind==='eye'?slv:skin),sh,0,metal?-SK.upper/2:0,0);
   if(kind==='human'&&!long)mk(gCyl(1,1),mat(L.top2||shade(top,.8)),sh,0,-SK.upper+.05,0,ur*1.1,.035,ur*1.1);
-  const el=J['e'+sd]=grp(sh,0,-SK.upper,0);if(metal)mk(gSph(),M(L.c2),el,0,0,0,ur*1.15);
+  const el=J['e'+sd]=grp(sh,0,-SK.upper,0);if(metal)mk(gSph(),M(L.c2),el,0,0,0,ur*1.15);else /* and an elbow */mk(gSph(),M(kind==='human'||kind==='eye'?(long?slv:skin):skin),el,0,-.002,-.003,ur*.87,ur*.9,ur*.87);
   mk(metal?gCap(fr,SK.fore-fr):gLimb(fr*1.1,fr*.72,SK.fore,.13),M(metal?L.c:fore),el,0,metal?-SK.fore/2:0,0);
   const hd=J['h'+sd]=grp(el,0,-SK.fore-.03,0);
   if(c.wk==='fins'&&kind==='shell')mk(gSph(),mat(shade(L.c,.85)),hd,0,-.06,0,.12,.17,.035);
@@ -1107,6 +1107,8 @@ function animExtras(ch,t,dt,speed,excite){
 
 /* put a pose on the body. k = how fast to ease (1 = now) */
 function applyPose(ch,p,k){
+ /* WEIGHT (thirty-second pass). Nobody leaned: a man went from standing to flat out with his back straight, and stopped the same way. Now the body goes with the change of speed: forward into a start, back on the heels pulling up. sv is the speed he has settled into; the lean is how far the speed he is asked for is ahead of or behind it. */
+ {const sp=ch.spd||0;ch.sv=ch.sv===undefined?sp:ch.sv+(sp-ch.sv)*Math.min(1,k*.5);const ln=clamp((sp-ch.sv)*.11,-.2,.3);if(ln>.004||ln<-.004){p.sp+=ln;p.hd-=ln*.5;if(ln<0)p.by-=ln*.12}}
  const c=ch.cur||(ch.cur=zero());c.bt-=Math.round((c.bt-p.bt)/6.2832)*6.2832;c.aR-=Math.round((c.aR-p.aR)/6.2832)*6.2832;for(const n of PK)c[n]+=(p[n]-c[n])*k;const J=ch.J,S=ch.s;
  /* their own way of standing, on top of whatever the pose is, fading out as they go over (a dive, a slide) */
  const PO=POSTURE[ch.c.id]||POSTURE0,pu=clamp(1-Math.abs(c.br)/.6,0,1),ft0=performance.now()*.001*(PO.ff||1)+ch.c.ix*1.7,fa=(PO.fid||0)*pu,fx=Math.sin(ft0)*fa,fz=Math.sin(ft0*.63+1)*fa,/* and they breathe */bre=Math.sin(performance.now()*.0016+ch.c.ix)*.012*pu;

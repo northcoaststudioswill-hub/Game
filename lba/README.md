@@ -623,7 +623,25 @@ Will, Dec 12: "Keep adding missing animations and more like world building and p
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 30 71` (nothing found), `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, pitcher-only soak 100 games (no jams, 4.04 runs a team), `test/jumps.js 3 solo`. The places page was looked at on a phone screen and the neighbour's window from close up.
 
+## A nicer map, joints, weight, and the take (thirty-second pass)
+
+Will, Dec 12: "The where they are from is cool but I think it could be nicer can you keep working on animations and character models improving them."
+
+**WHERE THEY ARE FROM, again.** Each place now has a plan of itself drawn from the fighter's own numbers: its true proportions (or a circle for the round ones), a solid line where there is a wall and a broken one where you can go off. Each side has its own header, the places with people in the league come first with their faces, and the rest are listed smaller under "also on the map". Tap a face to read about them. Two columns on a wide screen. The shapes and edges come over in `HOMES` through `tools/extract-roster.js`; the regenerated `src/roster.js` was checked to differ from the last one only in that constant.
+
+**Models (ours).** Knees and elbows. The thigh and shin were two tubes meeting at a seam, and a bent leg showed the gap; the same at the arm. A round joint the colour of the limb closes both. The robots already had theirs.
+
+**Animations (ours).**
+- **Weight.** Nobody leaned: a man went from standing to flat out with his back straight and stopped the same way. The body now goes with the change of speed, forward into a start and back on the heels pulling up (`applyPose` in `src/models.js`). It applies to everyone, everywhere they run.
+- **The take.** A hitter who let a pitch go did nothing. Now he leans back off an inside one and steps off a really inside one, ducks a high one, and lifts the front foot over one in the dirt.
+- **The scoop.** A fielder no longer stops dead to pick the ball up: his weight carries him a step over it and back as he comes up with it. The rules still give him the same time.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 20 71` (nothing found), `test/jumps.js 3 solo` (no jumps in play), pitcher-only soak 60 games (no jams, 4.17 runs a team). The places page was looked at on a phone and a wide screen; the knees and elbows in stills of four people crouched and eight running.
+
 ## Not done yet
+
+- The lean, the take and the scoop were not watched moving. The lean is the one most likely to need its amount changed.
+- The knees and elbows were looked at on people. The dogs and the two big ones have them too and were only seen running, small.
 
 - The high-fives, the safe sign, the power bunt and the walk out to the field were not watched; they pass the jump test and throw no errors.
 - The between-halves read was confirmed in the page's text, not seen on the card.
