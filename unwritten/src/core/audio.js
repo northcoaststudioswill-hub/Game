@@ -6,6 +6,9 @@
 // resumed from the first touch, click or key. Until then every call is a cheap no-op.
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** Gain after the volume slider, before the compressor: measured with tools/mix.mjs to bring the output up
+ *  to a level a phone speaker carries (the compressor holds the peaks). */
+export const MAKEUP = 1.8;
 
 export class Sound {
   constructor() {
@@ -29,7 +32,7 @@ export class Sound {
     const b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
     this.comp = ctx.createDynamicsCompressor();
     this.comp.threshold.value = -14; this.comp.knee.value = 10; this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
-    this.master = ctx.createGain(); this.master.gain.value = this.volume;
+    this.master = ctx.createGain(); this.master.gain.value = this.volume * MAKEUP;
     this.master.connect(this.comp); this.comp.connect(ctx.destination);
     // two seconds of white noise, shared by every voice (each starts at a random offset)
     const n = ctx.sampleRate * 2, nb = this.noise = ctx.createBuffer(1, n, ctx.sampleRate), d = nb.getChannelData(0);
@@ -41,7 +44,7 @@ export class Sound {
     this.ready = true;
   }
 
-  setVolume(v) { this.volume = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  setVolume(v) { this.volume = v; if (this.master) this.master.gain.setTargetAtTime(v * MAKEUP, this.ctx.currentTime, 0.05); }
 
   // ------------------------------------------------------------------ building blocks
   /** A voice's output: distance falloff and stereo placement relative to the listener. */

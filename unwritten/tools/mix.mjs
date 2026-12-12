@@ -8,7 +8,7 @@
 // below. Exit code 1 if a target is missed.
 //
 // The targets (a quiet, listening game, heard mostly on a phone speaker or earbuds):
-//   - output RMS between -30 and -16 dBFS in every scene; output peaks below -1 dBFS
+//   - output RMS between -26 and -16 dBFS in every scene; output peaks below -1 dBFS
 //   - the score sits under the world: at least 4 dB below the rest wherever the rest is doing anything
 //     (ambience alone, at night, is allowed to be close to the score)
 //   - while someone is speaking, the voices at least 6 dB above the score
@@ -60,7 +60,7 @@ for (const S of scenes) {
     const from = PRE * sr, ch = (i) => buf.getChannelData(i).subarray(from);
     const meas = (d, k = 1) => { let s = 0, p = 0; for (let i = 0; i < d.length; i++) { const x = d[i] * k; s += x * x; p = Math.max(p, Math.abs(x)); } return { pow: s / d.length, peak: p }; };
     const db = (x) => (x > 1e-12 ? 10 * Math.log10(x) : -120);
-    const out = meas(ch(0)), score = meas(ch(2), g.sound.volume), master = meas(ch(3));
+    const out = meas(ch(0)), score = meas(ch(2), g.sound.master.gain.value), master = meas(ch(3));
     const rest = Math.max(1e-12, master.pow - score.pow);
     return { out: { rms: db(out.pow), peak: db(out.peak * out.peak) }, score: { rms: db(score.pow), peak: db(score.peak * score.peak) }, rest: { rms: db(rest) },
       hunt: g.score.hunt, mode: g.score.mode, talk: !!g.encounters.script };
@@ -74,7 +74,7 @@ for (const S of scenes) {
 // targets
 const R = Object.fromEntries(rows.map((r) => [r.id, r.m])), misses = [];
 for (const r of rows) {
-  if (r.m.out.rms > -16 || r.m.out.rms < -30) misses.push(`${r.id}: output RMS ${r.m.out.rms.toFixed(1)} outside -30..-16`);
+  if (r.m.out.rms > -16 || r.m.out.rms < -26) misses.push(`${r.id}: output RMS ${r.m.out.rms.toFixed(1)} outside -26..-16`);
   if (r.m.out.peak > -1) misses.push(`${r.id}: output peak ${r.m.out.peak.toFixed(1)} above -1`);
   if (!['hollow-night', 'blank', 'margin-calm', 'talk', 'hunt'].includes(r.id) && r.m.rest.rms - r.m.score.rms < 4) misses.push(`${r.id}: score only ${(r.m.rest.rms - r.m.score.rms).toFixed(1)} dB under the rest`);
 }

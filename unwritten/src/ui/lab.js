@@ -67,7 +67,10 @@ export class Lab {
     const io = {
       export: async () => {
         const text = JSON.stringify(cloneConfig(game.config), null, 2);
-        try { await navigator.clipboard.writeText(text); this.note('Configuration copied to clipboard'); } catch (e) { /* fall through to download */ }
+        try { await navigator.clipboard.writeText(text); this.note('Configuration copied to clipboard'); return; } catch (e) { /* no clipboard: below */ }
+        // inside a frame (the artifact viewer) a download does nothing: show the text to copy by hand instead
+        let framed = true; try { framed = window.top !== window; } catch (e) { /* cross-origin: framed */ }
+        if (framed) { prompt('Copy this configuration:', text); return; }
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'unwritten-config.json'; a.click();
       },
       restore: () => {
@@ -80,7 +83,7 @@ export class Lab {
       reset: () => { try { localStorage.removeItem('unwritten.config'); } catch (e) { /* no storage */ } game.restoreConfig(null); this.note('Defaults restored'); },
     };
     const fi = gui.addFolder('Configuration');
-    fi.add(io, 'export').name('Export (copy + file)');
+    fi.add(io, 'export').name('Export (copy)');
     fi.add(io, 'restore').name('Restore from file');
     fi.add(io, 'paste').name('Restore from text');
     fi.add(io, 'save').name('Keep for next visit');

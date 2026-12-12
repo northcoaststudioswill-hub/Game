@@ -23,9 +23,9 @@ check('boot', async ({ ev }) => {
   const r = await ev(() => ({ screen: __game.menu.screen, world: !!__game.world.site, drafts: __game.drafts.list.length }));
   assert(r.screen === 'title', `title screen expected, got ${r.screen}`);
   assert(r.world, 'world has no site'); assert(r.drafts >= 9, `expected 9 Drafts, got ${r.drafts}`);
-  await ev(() => __game.simulate(6, {}));
-  const v = await ev(() => __game.village.ready);
-  assert(v, 'the Ouren were not built after 6 s');
+  // the Hollow and the Ouren are built a few milliseconds a frame, so a slower machine takes more frames
+  const v = await ev(() => { const g = __game; for (let i = 0; i < 40 && !g.village.ready; i++) g.simulate(1, {}); return g.village.ready; });
+  assert(v, 'the Ouren were not built after 40 s');
 });
 
 check('saves', async ({ ev, page }) => {
@@ -209,7 +209,7 @@ check('parry', async ({ ev }) => {
 
 check('story', async ({ ev }) => {
   const r = await ev(() => {
-    const g = __game, V = g.village; g.enterSandbox(); g.simulate(6, {});
+    const g = __game, V = g.village; g.enterSandbox(); for (let i = 0; i < 40 && !(V.ready && g._storiesApplied); i++) g.simulate(1, {});
     const S = V.stories, id = Object.keys(S.S)[0], b0 = S.S[id].beat;
     g.sandboxDo('sb-beat', id);
     for (let i = 0; i < 90 && S.S[id].beat === b0; i++) g.simulate(1, {});

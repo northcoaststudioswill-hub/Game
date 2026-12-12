@@ -21,6 +21,9 @@ import * as THREE from 'three';
 import { draftMaterials, PARTS } from './draftMaterial.js';
 import { bakePlan, finishAt } from './body.js';
 
+const INK_COL = new THREE.Color('#1c1719'), FIRED_COL = new THREE.Color('#7a3420');   // a Draft's ink; a finished one's, like fired clay
+const FIRED_PAPER = new THREE.Color('#d39466');                                         // and its paper, warmed to terracotta
+
 const V = THREE.Vector3;
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -265,6 +268,13 @@ export class Draft {
     this.mesh.visible = this.hull.visible = visible && this.erase < 0.995;
     this.lines.visible = visible;
     this.lmat.opacity = this.mode === 'shatter' ? 0.92 * (1 - this.erase) : 0.92;
+    // finished by his hand: the ink warms to fired clay and the construction lines settle away under it
+    const fin = this.mode === 'finished' ? clamp(this.t / 2.4, 0, 1) : 0;
+    if (fin !== this._fin) {
+      if (!this._paper) this._paper = U.uPaper.value.clone();
+      this._fin = fin; U.uInkCol.value.copy(INK_COL).lerp(FIRED_COL, fin); U.uPaper.value.copy(this._paper).lerp(FIRED_PAPER, fin * 0.85);
+    }
+    if (fin) this.lmat.opacity = 0.92 - 0.62 * fin;
   }
 
   redraw(P, step, camera) {
