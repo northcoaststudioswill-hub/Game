@@ -140,6 +140,10 @@ function* buildSteps(def, opts = {}) {
   mk('cloth', 'cloth', { color: pal.cloth });
   mk('under', 'cloth', { color: pal.under || pal.cloth });
   mk('scarf', 'cloth', { color: pal.scarf || pal.under || pal.cloth });
+  // the layers of a man's clothes, each its own cloth: a coat, a mantle over it, trousers under it
+  mk('coat', 'cloth', { color: pal.coat || pal.cloth });
+  mk('mantle', 'cloth', { color: pal.mantle || pal.coat || pal.cloth });
+  mk('trouser', 'cloth', { color: pal.trouser || pal.under || pal.cloth });
   mk('boot', 'boot', { color: pal.boot || '#2f231b' });
   mk('glove', 'glove', { color: pal.glove || '#3a2a20' });
   mk('leather', 'leather', { color: pal.leather || '#3b2a1f' });

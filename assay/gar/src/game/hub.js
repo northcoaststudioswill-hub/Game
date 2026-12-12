@@ -306,7 +306,7 @@ export function buildHub(renderer, opts = {}) {
   scene.add(motes);
 
   // ---------------------------------------------------------------- the clerk
-  const c = buildCharacter(CLERK, { quality: opts.quality ?? 1 });
+  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.8 });   // dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
   const an = new Animator(c, { scene });
   an.rig.ground = () => 0;
@@ -318,13 +318,21 @@ export function buildHub(renderer, opts = {}) {
     L: { p: [0.25, -0.25, 0.3], aim: n([-0.25, -0.1, 0.96]), up: n([0, 0.95, 0.3]), pole: [0.7, -0.6, -0.2] },
     gripR: 0.15, gripL: 0.05,
     fR: { p: [-0.11, 0.086, 0.0], yaw: -10 }, fL: { p: [0.12, 0.086, 0.03], yaw: 10 } };
-  // walking the ring: upright, hands clasped at the small of the back, as a clerk walks
+  // walking the ring: easy and upright, the arms loose at his sides and swinging with the step, the weight a little on one leg
+  // when he stops (hands held behind the back read as stiff, and a robe hangs badly over them)
   const WALK = { ...an.guard,
-    hips: [0, -0.02, 0], hipRot: [0, 0, 0], spine: [-2, 0, 0], neck: [2, 0, 0], head: [2, 0, 0],
-    R: { p: [-0.07, -0.42, -0.2], aim: n([0.6, -0.1, -0.3]), up: n([0, 0.2, -1]), pole: [-0.8, 0.0, -0.2] },
-    L: { p: [0.07, -0.42, -0.21], aim: n([-0.6, -0.1, -0.3]), up: n([0, 0.2, -1]), pole: [0.8, 0.0, -0.2] },
-    gripR: 0.4, gripL: 0.4,
-    fR: { p: [-0.1, 0.086, 0.0], yaw: -6 }, fL: { p: [0.1, 0.086, 0.0], yaw: 6 } };
+    hips: [0.012, -0.015, 0], hipRot: [0, 3, 0], spine: [1, -2, 0], neck: [1, 0, 0], head: [1, 2, 0],
+    R: { p: [-0.215, -0.55, 0.05], aim: n([0.08, -1, 0.16]), up: n([1, 0, 0.1]), pole: [-0.5, 0, -0.9] },
+    L: { p: [0.215, -0.55, 0.03], aim: n([-0.08, -1, 0.16]), up: n([-1, 0, 0.1]), pole: [0.5, 0, -0.9] },
+    gripR: 0.32, gripL: 0.36,
+    fR: { p: [-0.095, 0.086, 0.03], yaw: -5 }, fL: { p: [0.105, 0.086, -0.02], yaw: 11 } };
+  const lookAt = new THREE.Vector3();
+  const ARM0 = { R: [...WALK.R.p], L: [...WALK.L.p] }; let swingPh = 0, swingA = 0;
+  const swing = (spd, dt) => {
+    swingPh += spd * dt * 4.4; swingA += (Math.min(1, spd / 1.3) - swingA) * Math.min(1, dt * 6);
+    const s = Math.sin(swingPh) * swingA;
+    for (const [k, sg] of [['R', 1], ['L', -1]]) { const a = WALK[k].p, o = ARM0[k], v = s * sg; a[0] = o[0]; a[1] = o[1] + Math.abs(v) * 0.035; a[2] = o[2] + v * 0.15; }
+  };
   an.guard = DESK; an.pose = DESK;
   const pageAt = new THREE.Vector3(-0.1, 1.16, 0.5), away = new THREE.Vector3(-0.95, 1.9, -2.4);
   an.look = pageAt.clone();
@@ -394,7 +402,7 @@ export function buildHub(renderer, opts = {}) {
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     pc.expr?.ready([pc.def.rest || 'mask']);
     const P = posesFor(pc);
-    P.clerk = { ...P.tall, R: WALK.R, L: WALK.L, gripR: 0.4, gripL: 0.4 }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
+    P.clerk = { ...P.tall, R: P.clasp.R, L: P.clasp.L, gripR: 0.5, gripL: 0.5 }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
     P.palm = { ...P.stand, spine: [4, 0, 0], R: { p: [-0.16, -0.08, 0.42], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 };
     P.work = { ...P.stand, spine: [10, 0, 0], head: [8, 0, 0], R: { p: [-0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [-0.7, -0.5, 0] }, L: { p: [0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [0.7, -0.5, 0] }, gripR: 0.8, gripL: 0.8 };
     q = { who, c: pc, an: pa, P, on: false }; people.push(q); byWho.set(who, q); return q;
@@ -426,10 +434,12 @@ export function buildHub(renderer, opts = {}) {
       const spd = Math.hypot(vel.x, vel.z);
       if (spd > 0.15) { const f = Math.atan2(vel.x, vel.z); let d = f - facing; d = Math.atan2(Math.sin(d), Math.cos(d)); facing += d * Math.min(1, dt * 9); c.root.rotation.y = facing; }
       an.walk = an.walk || new THREE.Vector3(); an.walk.set(vel.x, 0, vel.z); an.speed = spd;
+      swing(spd, dt);
       // the nearest thing he is close to, and roughly facing
       near = null; let best = 0.85;
       for (const q of SPOTS) { if (q.hide?.()) continue; const d = Math.hypot(q.at[0] - pos.x, q.at[1] - pos.z); if (d < best) { best = d; near = q; } }
-      an.look = near ? near.look : null;
+      // he glances at what is near, he does not crane at it: the point he looks at is kept at arm's length and near eye height
+      if (near) { const L = near.look, dx = L.x - pos.x, dz = L.z - pos.z, d = Math.hypot(dx, dz) || 1, k = Math.max(d, 2.2) / d; lookAt.set(pos.x + dx * k, Math.min(1.9, Math.max(1.3, 1.62 + (L.y - 1.62) * 0.35)), pos.z + dz * k); an.look = lookAt; } else an.look = null;
     },
     // face the thing and stand still
     stop() { vel.set(0, 0, 0); an.speed = 0; an.walk?.set(0, 0, 0); },

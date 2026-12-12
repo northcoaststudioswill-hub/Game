@@ -180,26 +180,35 @@ for (const [k, d] of Object.entries(BEFORE)) { d.expressive = true; if (REST[k])
 // Canon gives the old game's colours for each (sootborn CAST: porter1, porter2, clerk4, sable, wren, svc1 to
 // svc3) and a few marks: the service wears a scarf of Authority ochre; the Accredited wear a pale robe with a gilt
 // trim and a sash; Kestrel Dray's sash is blue. Builds, faces and the cut of the cloth are PROVISIONAL, ours.
-const svc = { ...civ, scarf: true, cuffs: true };
+// Dressed in layers (all ours): the service in a shirt with the sleeves rolled, a leather vest, loose trousers in
+// turned boots, and the leather a working day asks for (a carrying pad on one shoulder, knee cops); the Accredited in
+// the pale robe over a shirt, a mantle on the shoulders, and a little plate of office.
+const svc = { ...civ, scarf: true, cuffs: true, sleeves: { to: 0.2, band: false }, trousers: {}, boots: {}, vest: { trimMat: 'bronze' }, poleyn: { m: 'leather' } };
 export const PORTER1 = { ...IVO, name: 'A porter', canon: 'A porter on the fourth ring. Look provisional.', provisional: true, height: 1.74, skin: '#9a6448', lip: '#7a463a',
   face: { ...IVO.face, smile: -0.05, lidOpen: 0.6, iris: '#3a2418', browCol: '#2a1a14' }, hair: { style: 'crop', color: '#2a1a14', seed: 201 },
-  palette: { ...IVO.palette, cloth: '#8a8478', under: '#8a8478', leather: '#4a463e', scarf: '#c9a23a' }, gear: { ...svc }, move: { ...plain, confidence: 0.4, formal: 0.6 } };
+  palette: { ...IVO.palette, cloth: '#8a8478', under: '#a39c8c', trouser: '#5e594f', leather: '#4a3e30', scarf: '#c9a23a', plate: '#6a5a44' },
+  gear: { ...svc, pauldron: { side: 'R', mat: 'leather', lames: 0, size: 0.82 }, kit: ['pouch'] }, move: { ...plain, confidence: 0.4, formal: 0.6 } };
 export const PORTER2 = { ...PORTER1, name: 'A porter', height: 1.7, skin: '#c08a6a', lip: '#a06a52',
-  face: { ...IVO.face, smile: -0.1, lidOpen: 0.55, iris: '#4a3a2a', browCol: '#8a8a8a' }, hair: { style: 'crop', color: '#8a8a8a', seed: 202 } };
+  face: { ...IVO.face, smile: -0.1, lidOpen: 0.55, iris: '#4a3a2a', browCol: '#8a8a8a' }, hair: { style: 'crop', color: '#8a8a8a', seed: 202 },
+  gear: { ...svc, pauldron: { side: 'L', mat: 'leather', lames: 0, size: 0.82 }, apron: { bib: false, len: 0.1, w: 0.13 }, kit: ['keys'] } };
 export const CLERK4 = { ...VALE, name: 'A clerk of the fourth ring', canon: 'A clerk of the fourth ring. Look provisional.', provisional: true, height: 1.76, skin: '#e0c0a0',
-  hair: { style: 'swept', color: '#5a4a3a', seed: 203 }, palette: { ...VALE.palette, cloth: '#e8e0cc', under: '#9aa0aa', gilt: '#e8c25a' },
-  gear: { plate: false, belt: true, tabard: { len: 0.9, w: 0.14 } } };
+  hair: { style: 'swept', color: '#5a4a3a', seed: 203 }, palette: { ...VALE.palette, cloth: '#7a8496', coat: '#e8e0cc', mantle: '#d6ccb4', under: '#9aa0aa', trouser: '#6e7480', gilt: '#e8c25a', plate: '#efe8d6' },
+  gear: { plate: false, belt: true, trousers: {}, sleeves: { bell: 0.018, m: 'coat', trim: true, band: false, from: 0.02 }, robe: { len: 0.82, open: 0.07, pleats: 11, arm: 0.06 }, mantle: { point: 0.05, drop: 0.15 }, sash: { len: 0.2, w: 0.055 }, gorget: {}, kit: ['book'] } };
 export const SABLE = { ...SEREN, name: 'Sable', canon: 'Sable, who keeps a stall of greens on the fourth ring. Look provisional.', provisional: true, height: 1.66, skin: '#8a5a3e', lip: '#6e4436',
   face: { ...SEREN.face, smile: 0, eyeSharp: 0.7, lidOpen: 0.62, iris: '#2a1c14', browCol: '#1a1418' }, hair: { style: 'long', color: '#1a1418', seed: 204, line: 0.1, len: 0.2 },
-  palette: { ...SEREN.palette, cloth: '#3a4a3a', under: '#3a4a3a', leather: '#2a2a22', scarf: '#c8a45a' }, gear: { ...civ, scarf: true, cuffs: true, tabard: { len: 0.5, w: 0.13 } }, move: { ...plain, confidence: 0.9 } };
+  palette: { ...SEREN.palette, cloth: '#3a4a3a', coat: '#3a4a3a', mantle: '#c8a45a', under: '#b9ad94', trouser: '#2c342c', leather: '#5a4a34', scarf: '#c8a45a' },
+  gear: { ...civ, cuffs: true, sleeves: { to: 0.2, band: false }, robe: { len: 0.7, open: 0.05, buttons: 0, trim: false, pleats: 13 }, mantle: { drop: 0.12, trim: false, open: true }, apron: { len: 0.02, w: 0.14 }, kit: ['purse'] }, move: { ...plain, confidence: 0.9 } };
 export const KESTREL = { ...CELESTINE, name: 'Kestrel Dray', canon: 'Kestrel Dray, engineer, east manifold. Look provisional.', provisional: true, height: 1.7, skin: '#f0dcc8', lip: '#c08a80',
   face: { ...CELESTINE.face, eyeSharp: 0.4, lidOpen: 0.78, eyeSize: 1.08, smile: 0.05, iris: '#6a8aa8', browCol: '#a87038', browArch: 1.0 },
-  hair: { style: 'crop', color: '#c88a4a', seed: 205 }, palette: { ...CELESTINE.palette, cloth: '#e8e4dc', under: '#4a8ac8', gilt: '#e8c25a', glove: '#e8e4dc' },
-  gloved: false, gear: { plate: false, belt: true, tabard: { len: 0.8, w: 0.14 } }, move: { ...plain, formal: 0.5, confidence: 0.8 } };
+  hair: { style: 'crop', color: '#c88a4a', seed: 205 }, palette: { ...CELESTINE.palette, cloth: '#4a8ac8', coat: '#e8e4dc', under: '#4a8ac8', trouser: '#3c4a5c', gilt: '#e8c25a', glove: '#e8e4dc', leather: '#4a3a2a', bronze: '#a87a44' },
+  gloved: false, gear: { plate: false, belt: true, trousers: {}, boots: { trim: true }, sleeves: { m: 'coat', from: 0.02 }, robe: { len: 0.12, open: 0.2, buttons: 3, arm: 0.06 }, sash: { len: 0.16, w: 0.05 }, vambrace: { m: 'bronze' }, poleyn: { m: 'bronze' }, pauldron: { side: 'R', mat: 'bronze', lames: 1, size: 0.8 }, kit: ['tools', 'pouch'] }, move: { ...plain, formal: 0.5, confidence: 0.8 } };
 export const VALVEHAND = { ...PORTER1, name: 'A valve hand', canon: 'A valve hand, behind the painted line. Look provisional.', height: 1.78, skin: '#8a5a3e',
-  hair: { style: 'crop', color: '#1a1014', seed: 206 }, palette: { ...PORTER1.palette, cloth: '#5a5248', under: '#5a5248', leather: '#2a2420' }, gear: { ...svc, vest: true } };
+  hair: { style: 'crop', color: '#1a1014', seed: 206 }, palette: { ...PORTER1.palette, cloth: '#5a5248', under: '#8a8070', trouser: '#3e3a34', leather: '#2e2620', bronze: '#9a6c3c' },
+  gear: { ...svc, vambrace: { m: 'bronze' }, apron: { bib: false, len: 0.06 }, kit: ['tools'] } };
 export const PLATES = { ...MARA, name: 'A woman with plates', canon: 'A woman with plates, behind the painted line. Look provisional.', provisional: true, height: 1.62, skin: '#c08a6a',
-  hair: { style: 'pinned', color: '#6a3a1a', seed: 207 }, palette: { ...MARA.palette, cloth: '#8a8478', under: '#8a8478', leather: '#4a463e', scarf: '#c9a23a' }, gear: { ...svc, tabard: { len: 0.46, w: 0.12 } } };
+  hair: { style: 'pinned', color: '#6a3a1a', seed: 207 }, palette: { ...MARA.palette, cloth: '#8a8478', coat: '#7c766a', under: '#b4ac9a', trouser: '#5e594f', leather: '#d8d0bc', scarf: '#c9a23a' },
+  gear: { ...civ, scarf: true, cuffs: true, sleeves: { to: 0.2, band: false }, robe: { len: 0.6, open: 0.05, buttons: 0, trim: false }, apron: { len: 0.05, w: 0.14 } } };
 export const TRIMMER = { ...PORTER2, name: 'A lamp trimmer', canon: 'A lamp trimmer, behind the painted line. Look provisional.', height: 1.68, skin: '#b07a5a',
-  hair: { style: 'crop', color: '#d8d0c0', seed: 208 }, palette: { ...PORTER1.palette, cloth: '#6a5a48', under: '#6a5a48', leather: '#2a2420' } };
+  hair: { style: 'crop', color: '#d8d0c0', seed: 208 }, palette: { ...PORTER1.palette, cloth: '#6a5a48', under: '#9a8c74', trouser: '#4a4034', mantle: '#4a3e30', leather: '#2e2620' },
+  gear: { ...svc, mantle: { drop: 0.1, trim: false, clasp: false }, kit: ['tools', 'keys'] } };
 export const RING_CAST = { porter1: PORTER1, porter2: PORTER2, clerk4: CLERK4, sable: SABLE, kestrel: KESTREL, svc1: VALVEHAND, svc2: PLATES, svc3: TRIMMER };

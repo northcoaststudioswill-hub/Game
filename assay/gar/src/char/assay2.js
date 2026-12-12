@@ -33,7 +33,7 @@ export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the se
   hair: { style: 'crop', color: '#e8e4dc', crown: true, seed: 83, line: 0.06 },
   palette: { plate: '#fbf8f0', gilt: '#e8c25a', cloth: '#f4f0e6', under: '#e6dfd0', leather: '#cfc2a8', glove: '#b8a47a', boot: '#d8cfbe', bronze: '#c09a50', steel: '#e4e6e8', accent: '#7a5ac8' },
   gear: { cuirass: { sun: false }, gorget: { high: 0.05 }, fauld: 2, fauldMat: 'cloth', pauldron: { size: 1.2, lames: 2, mat: 'accent' }, tassetLen: 0.4,
-    sword: { len: 0.98, width: 0.03, guard: 0.22, guardMat: 'gilt', gripMat: 'cloth' }, tabard: { len: 0.5, w: 0.1 },
+    sword: { len: 0.98, width: 0.03, guard: 0.1, guardMat: 'gilt', gripMat: 'cloth', halberd: true }, tabard: { len: 0.5, w: 0.1 },
     cape: { w: 0.38, len: 1.0, color: '#f6f2e8', hem: '#e8c25a', lining: '#e8e0d0', flare: 1.4 } },
   move: { ...VANT.move, cadence: 0.85, formal: 1, confidence: 1, nerves: 0, bounce: 0.3, stance: 1.05 } };
 

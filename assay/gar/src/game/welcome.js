@@ -12,7 +12,7 @@ const BUGS = [
   ['Faces', 'Some cadets share a face. Only the named people have their own.'],
   ['The ring', 'The people on the ring stand still while they talk, and the porters go down on both knees where the story says one.'],
   ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
-  ['The back half', 'New and rough. Voss\'s halberd is drawn as a long blade. Lucan\'s mother and her Wardens on the dais are plain robed figures. There is no storm yet on day thirty-one, and Kael does not fly.'],
+  ['The back half', 'New and rough. Lucan\'s mother and her Wardens on the dais are plain robed figures, and Kael does not fly at the Keep.'],
   ['The back half', 'The five fights run in a row with nothing between them but a choice. The Island, the naming at the Lamp, the Dais and the Last Night are not in.'],
   ['Camera', 'In a conversation the camera can clip into a tent, a tree or a shoulder for a moment.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. The screen goes dark while it builds.'],

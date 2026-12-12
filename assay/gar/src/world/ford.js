@@ -69,6 +69,28 @@ export function buildFord(renderer, scene, q = {}) {
     const m = air.material; m.blending = kind === 'embers' ? THREE.AdditiveBlending : THREE.NormalBlending; m.size = kind === 'embers' ? 0.07 : 0.1; m.needsUpdate = true;
   }
   scene.add(fireLight);
+  // The storm (day thirty-one): rain driven on a slant round whoever the camera is on, and now and then the whole
+  // valley lit white for a moment.
+  const RAIN_N = quality < 1 ? 500 : 900, RBOX = [13, 9, 11];
+  const rain = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#b4bed4', transparent: true, opacity: 0.34, depthWrite: false }));
+  rain.frustumCulled = false; rain.renderOrder = 3; rain.visible = false;
+  const rainP = new Float32Array(RAIN_N * 3), rainV = new Float32Array(RAIN_N * 6);
+  for (let i = 0; i < RAIN_N; i++) { rainP[i * 3] = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 1] = Math.random() * RBOX[1]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
+  rain.geometry.setAttribute('position', new THREE.BufferAttribute(rainV, 3)); scene.add(rain);
+  const bolt = new THREE.AmbientLight('#cdd8ff', 0); scene.add(bolt);
+  let stormOn = false, boltT = 3, boltA = 0;
+  function stormTick(dt) {
+    for (let i = 0; i < RAIN_N; i++) {
+      let y = rainP[i * 3 + 1] - dt * 15, x = rainP[i * 3] + dt * 3.2;
+      if (y < 0) { y += RBOX[1]; x = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
+      rainP[i * 3] = x; rainP[i * 3 + 1] = y;
+      const o = i * 6, wx = airC.x + x, wz = airC.z + rainP[i * 3 + 2];
+      rainV[o] = wx; rainV[o + 1] = airC.y + y; rainV[o + 2] = wz; rainV[o + 3] = wx - 0.1; rainV[o + 4] = airC.y + y + 0.46; rainV[o + 5] = wz;
+    }
+    rain.geometry.attributes.position.needsUpdate = true;
+    boltT -= dt; if (boltT < 0) { boltT = 4 + Math.random() * 8; boltA = 1; }
+    boltA *= Math.exp(-dt * 6); bolt.intensity = boltA > 0.02 ? boltA * (1.6 + Math.sin(boltT * 90) * 0.8) : 0;
+  }
   // smoke from the camp fire: soft sprites
   const smoke = [];
   const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -83,6 +105,7 @@ export function buildFord(renderer, scene, q = {}) {
   const keep = buildKeep(); scene.add(keep.group);
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
+  const storm = (on) => { stormOn = !!on; rain.visible = stormOn && !inside; if (!stormOn) bolt.intensity = 0; };
   function setInterior(on) {
     inside = on === 'keep' ? 'keep' : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep';
     for (const o of outdoor) o.visible = !inside;
@@ -101,7 +124,7 @@ export function buildFord(renderer, scene, q = {}) {
     waterDepth: (x, z) => (inside ? 0 : waterDepth(x, z)),
     riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
-    arena: null, setTime,
+    arena: null, setTime, storm,
     // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp,
@@ -122,6 +145,7 @@ export function buildFord(renderer, scene, q = {}) {
     update(t, dt) {
       if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside) { chamber.update(t); return; }
+      if (stormOn) stormTick(dt);
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;
       fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);

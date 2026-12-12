@@ -460,7 +460,7 @@ function resetFight(full) {
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
-  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
+  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); } if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
@@ -530,7 +530,7 @@ async function practice(kind) {
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
   const K = G.kael, V = G.vant;
-  G.world.setInterior(false); if (G.dorian) G.dorian.c.root.visible = false;
+  G.world.setInterior(false); G.world.storm(false); if (G.dorian) G.dorian.c.root.visible = false;
   G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100; K.gdMax = 3; K.maxPoise = 45;
   G.enc = kind; G.melee = kind === 'melee';
@@ -586,7 +586,7 @@ async function startRun(part = 1) {
 async function opening() {
   const K = G.kael;
   G.mode = 'intro'; ui.hud(false); input.showTouch(false); clearFoes(); hideVant();
-  G.world.setInterior(false); G.world.arena = null; setHour('morning');
+  G.world.setInterior(false); G.world.storm(false); G.world.arena = null; setHour('morning');
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
   K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
@@ -688,6 +688,7 @@ async function enterRoom(i) {
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
+  G.world.storm(!!SET?.storm);
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
@@ -1970,7 +1971,7 @@ function loop(now) {
     else {
       const t = near || G.foes.find(f => f.hp > 0) || G.foes[0];
       if (G.enc === 'melee') { ui.bars(K, { hp: t ? t.hp : 0, maxHp: t ? t.maxHp : 1, poise: Math.min(10, G.felled), maxPoise: 10 }); ui.R.querySelector('.nm').textContent = `Cadets · ${G.felled}`; }
-      else { const R = G.room, total = roomTotal(R), left = Math.max(0, total - (G.run.felled - R.felled0)); ui.bars(K, { hp: t ? Math.max(0, t.hp) : 0, maxHp: t ? t.maxHp : 1, poise: left, maxPoise: total }); ui.R.querySelector('.nm').textContent = t && t.hp > 0 ? t.kindName : 'Cadets'; }
+      else { const R = G.room, total = roomTotal(R), left = Math.max(0, total - (G.run.felled - R.felled0)); ui.bars(K, { hp: t ? Math.max(0, t.hp) : 0, maxHp: t ? t.maxHp : 1, poise: left, maxPoise: total }); ui.R.querySelector('.nm').textContent = t && (t.hp > 0 || G.room?.kind === 'boss') ? t.kindName : 'Cadets'; }
     }
   }
   draw(dt);

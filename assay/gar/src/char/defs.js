@@ -75,8 +75,11 @@ export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet ca
 // Edric Sorrel, Clerk of the Count, fourth ring of the Spire, nine years after the furnace: the same man
 // out of plate. Canon gives the name, the post and the gloves. The clothes are PROVISIONAL.
 export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorrel, Clerk of the Count, the night before the Stair. Dress provisional.', provisional: true,
-  palette: { ...KAEL.palette, cloth: '#e6dcc4', under: '#1f1d24', glove: '#2a211b', boot: '#211a15' },
-  gear: { plate: false, belt: true, tabard: { len: 0.6, w: 0.13 }, washer: true },
+  // A clerk of the Accredited, dressed in layers (ours): a dark shirt and trousers, the pale gilt-trimmed robe canon gives
+  // the Accredited, an ink-blue mantle and sash, and the plate of an office, not a war: a gorget, one pauldron, bracers, greaves.
+  palette: { ...KAEL.palette, plate: '#efe8d6', cloth: '#2c3444', coat: '#e6dcc4', mantle: '#2c3444', under: '#1f1d24', trouser: '#24222a', glove: '#2a211b', boot: '#211a15', leather: '#3a2a1e' },
+  gear: { plate: false, belt: true, sleeves: { bell: 0.004 }, robe: { len: 0.4, open: 0.16 }, mantle: { point: 0.035 }, sash: { len: 0.14, w: 0.05 },
+    gorget: {}, pauldron: { side: 'L', size: 0.86, lames: 1 }, vambrace: {}, greave: {}, poleyn: {}, kit: ['book', 'keys', 'pouch'], washer: true },
   move: { ...KAEL.move, stance: 1.0, lean: 0, bounce: 0.5, formal: 0.2, nerves: 0.05 } };
 
 // Dorian Aldane, sixteen, the youngest in the Assay. Canon: he shared his bread on the lift; somebody loved him

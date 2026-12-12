@@ -8,8 +8,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeRenderer, skyMaterial, tick } from '../render/stage.js';
 import { GLOBAL } from '../render/materials.js';
 import { buildCharacter, buildHead } from '../char/builder.js';
-import { CHARACTERS as MAIN } from '../char/defs.js';
-import { BEFORE } from '../char/before.js';
+import { CHARACTERS as MAIN, CLERK } from '../char/defs.js';
+import { BEFORE, RING_CAST } from '../char/before.js';
 import { Animator } from '../anim/animator.js';
 import { Fighter } from '../game/fighter.js';
 import { resolve, feedback, HookLine, hooked } from '../game/combat.js';
@@ -17,7 +17,7 @@ import { FX } from '../game/fx.js';
 
 const Q = new URLSearchParams(location.search);
 // ?cast=before: the people from before the Spire (the memories) instead of the Assay's
-const CHARACTERS = Q.get('cast') === 'before' ? BEFORE : MAIN;
+const CHARACTERS = Q.get('cast') === 'before' ? BEFORE : Q.get('cast') === 'ring' ? { clerk: CLERK, ...RING_CAST } : MAIN;
 if (Q.get('noshape')) globalThis.NOSHAPE = 1;
 if (Q.get('shot')) document.body.classList.add('shot');
 const renderer = makeRenderer();
