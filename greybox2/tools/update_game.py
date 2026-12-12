@@ -16,7 +16,7 @@ was = re.search(r"const ENGINE = '([^']+)'", old)
 shutil.copy2(kit / 'greybox.js', game / 'greybox.js')
 if (game / 'vendor').exists(): shutil.rmtree(game / 'vendor')
 shutil.copytree(kit / 'vendor', game / 'vendor')
-for src, dst in (('KITS.md', 'KITS.md'), ('CATALOG.md', 'CATALOG.md'), ('tools/ship.py', 'ship.py'), ('tools/find.js', 'find.js'), ('catalogue/index.json', 'greybox-index.json')):
+for src, dst in (('KITS.md', 'KITS.md'), ('CATALOG.md', 'CATALOG.md'), ('tools/ship.py', 'ship.py'), ('tools/find.js', 'find.js'), ('catalogue/index.json', 'greybox-index.json'), ('catalogue/api.json', 'greybox-api.json')):
     if (kit / src).exists(): shutil.copy2(kit / src, game / dst)
 print('updated', game.name, 'to the current engine' + (' (was ' + was.group(1) + ')' if was else ''))
 gf = game / 'game.greybox.js'

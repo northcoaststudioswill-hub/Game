@@ -32,6 +32,7 @@ shutil.copy2(kit / 'KITS.md', out / 'KITS.md')   # the engine's kit reference, f
 shutil.copy2(kit / 'tools' / 'ship.py', out / 'ship.py')   # python3 ship.py . -> artifact.html, ready to publish as a Claude artifact
 shutil.copy2(kit / 'tools' / 'find.js', out / 'find.js')   # node find.js "wooden floor" -> the tools for it, offline
 if (kit / 'catalogue' / 'index.json').exists(): shutil.copy2(kit / 'catalogue' / 'index.json', out / 'greybox-index.json')
+if (kit / 'catalogue' / 'api.json').exists(): shutil.copy2(kit / 'catalogue' / 'api.json', out / 'greybox-api.json')   # node find.js --api <kit>
 shutil.copy2(kit / 'CATALOG.md', out / 'CATALOG.md')   # every piece there is to place
 page = (kit / 'index.html').read_text(encoding='utf8')
 page = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', page)
