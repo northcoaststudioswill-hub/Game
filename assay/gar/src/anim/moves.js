@@ -479,6 +479,15 @@ export function moveList(def, J) {
       ], { hold: true, name: 'Plunge', air: true, fade: 0.02 });
     }
     // The guard taken up: the ram forearm across in front like a buckler, the blade back and ready behind it.
+    // Sat on the ground, knees up, arms on them: the camp round the fire. (OURS)
+    stances.sit = { hips: [0, -0.74, -0.2], hipRot: [0, 0, 0], spine: [16, 0, 0], neck: [-4, 0, 0], head: [-6, 0, 0],
+      R: hand([-0.2, -0.3, 0.42], [0.1, -0.3, 0.95], [0, 1, 0.3], [-0.8, -0.5, 0]), L: hand([0.2, -0.3, 0.42], [-0.1, -0.3, 0.95], [0, 1, 0.3], [0.8, -0.5, 0]), gripR: 0.4, gripL: 0.4,
+      fL: { p: [0.16, 0.086, 0.42], yaw: 12 }, fR: { p: [-0.16, 0.086, 0.42], yaw: -12 } };
+    // Down on one knee over something on the ground, both hands to it: the fire ring on day three. (OURS)
+    stances.kneel = { hips: [0, -0.47, 0.03], hipRot: [0, 0, 0], spine: [30, 0, 0], neck: [6, 0, 0], head: [10, 0, 0],
+      R: hand([-0.12, -0.4, 0.42], [0.25, -0.55, 0.8], [0.3, 0.8, 0.5], [-0.8, -0.4, 0.2]),
+      L: hand([0.13, -0.43, 0.44], [-0.25, -0.55, 0.8], [-0.3, 0.8, 0.5], [0.8, -0.4, 0.2]), gripR: 0.85, gripL: 0.7,
+      fL: { p: [0.13, 0.086, 0.24], yaw: 6 }, fR: { p: [-0.13, 0.12, -0.44], yaw: -8, pitch: 58 } };
     // Standing among his own House with nothing in front of him: upright, the blade down at his side, the ram hanging. (OURS)
     stances.ease = { hips: [0, -0.02, 0], hipRot: [0, -8, 0], spine: [2, 6, 0], neck: [0, -2, 0], head: [0, -2, 0],
       R: blade([-0.28, -0.52, 0.07], [0.1, -0.55, 0.83], [0, 0.83, 0.55], [-0.7, -0.3, -0.6]),
@@ -547,6 +556,9 @@ export function moveList(def, J) {
         [end, REST, 'io'],
       ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.28, lunge: 1.1, lungeAt: [tw - 0.02, tc + 0.02], dmg: 12, poise: 18, push: 4, reach: 2.3, arc: 32, name: 'Answer', fade: 0.04 });
     }
+    stances.sit = { hips: [0, -0.74, -0.2], hipRot: [0, 0, 0], spine: [16, 0, 0], neck: [-4, 0, 0], head: [-6, 0, 0],
+      R: hand([-0.2, -0.3, 0.42], [0.1, -0.3, 0.95], [0, 1, 0.3], [-0.8, -0.5, 0]), L: hand([0.2, -0.3, 0.42], [-0.1, -0.3, 0.95], [0, 1, 0.3], [0.8, -0.5, 0]), gripR: 0.4, gripL: 0.4,
+      fL: { p: [0.16, 0.086, 0.42], yaw: 12 }, fR: { p: [-0.16, 0.086, 0.42], yaw: -12 } };
     // Standing about, as the school stands when nobody is in front of it. (OURS)
     stances.ease = { hips: [0, -0.02, 0], hipRot: [0, 6, 0], spine: [0, -4, 0], neck: [0, 2, 0], head: [0, 2, 0],
       R: blade([-0.27, -0.52, 0.06], [0.08, -0.6, 0.8], [0, 0.8, 0.6], [-0.7, -0.3, -0.6]),

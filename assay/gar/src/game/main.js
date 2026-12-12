@@ -449,7 +449,7 @@ async function victory() {
 function freshWear(f) { const w = f.c.wear; w.uWet.value = 0; w.uWetLine.value = 0; w.uMud.value = 0; w.uBlood.value = 1; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uScratch.value = 0.08; w.uDamage.value = 0; w.uDirt.value = 0.12; w.uTele.value = 0; }
 function fresh(f) {
   f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.t = 0; f.action = null; f.pull = null; f.orbit = null; f.hook = null; f.lying = null; f.struck = 0; f.steadyT = 0; f.invuln = 0; f.riposte = 0; f.guarding = false;
-  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0; f.atEase = false;
+  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0; f.atEase = false; f.sit = false;
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
@@ -711,7 +711,7 @@ async function enterRoom(i) {
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
-  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01); G.ease = false;
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01); G.ease = false; K.kneel = false; K.sit = false;
   K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]);
   { const [fx, fz] = edge(A, A.from[0]); K.facing = Math.atan2(fx - K.pos.x, fz - K.pos.z); }
   K.place(); K.anim.replant(); K.anim.cape?.teleport();
@@ -990,7 +990,7 @@ async function talkLines(lines, f) {
     f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
     const d = f.pos.clone().sub(K.pos).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x), hp = head(f);
     // over his shoulder, wide of it, on the face he is talking to
-    const p = K.pos.clone().addScaledVector(d, -1.7).addScaledVector(sd, 1.5).setY(K.pos.y + 1.7), at = hp.clone().lerp(head(K), 0.25).setY(hp.y - 0.05);
+    const p = K.pos.clone().addScaledVector(d, -1.25).addScaledVector(sd, 1.35).setY(head(K).y + 0.06), at = hp.clone().addScaledVector(sd, 0.22).setY(hp.y - 0.1);   /* the one speaking clear of his shoulder, he at the edge of the frame */
     G.cam.cut([p.toArray(), at.toArray()], [p.clone().addScaledVector(d, 0.3).toArray(), at.toArray()], 6);
   }
   for (const L of lines) {
@@ -1156,9 +1156,10 @@ async function pumpScene() {
   K.pos.set(-5.08, 0, 11.59); K.facing = Math.atan2(-5.54 - K.pos.x, 11.08 - K.pos.z); K.place(); K.anim.replant();
   G.mode = 'cine';
   // square on the door, wide of him: the lintel and the wheel
-  G.cam.cut([[-1.6, 1.9, 11.0], [-6.0, 1.5, 10.9]], [[-2.1, 1.8, 10.85], [-6.0, 1.4, 10.9]], 5);
+  G.cam.cut([[-1.2, 2.1, 14.9], [-5.5, 1.15, 11.2]], [[-1.6, 1.95, 14.4], [-5.5, 1.15, 11.2]], 8);   /* from the river side: the old place for the lens is where Corin stands */
   await talkLines([narrL('A pump house. Dressed stone, a wheel, a gauge. It is the only thing in this valley built like home.'), narrL('Names are cut into the lintel, a row for every Assay. Hundreds. A few have a small gold nail beside them. Most have a line scored through. They keep a Count even here.'), narrL('My hand is flat on the pipe before I think about it.')]);
   // work the wheel: held, it turns and the needle climbs; let go and it falls back
+  G.cam.cut([[-2.0, 1.8, 12.6], [-5.4, 1.3, 11.0]], [[-2.3, 1.7, 12.4], [-5.4, 1.3, 11.0]], 4);   /* in on the wheel and the gauge, where the work shows */
   let hm = '';
   const hint = () => { if (hm === input.mode) return; hm = input.mode; ui.sub(null, `Hold ${ui.keys('{strike}', input.mode)} to work the wheel.`, { hint: true }); };
   hint(); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); W.work = 0; let turn = 0, lt = G.t;
@@ -1180,7 +1181,8 @@ async function fireScene() {
   if (!(W.wood && W.pump)) { await talkLines([narrL(W.wood ? 'Wood, and no water to cook with. The pump first.' : 'Nine stones and no ash. Nobody here has ever had to light anything.')]); return walkOn(); }
   K.pos.set(2.35, 0, 9.5); K.facing = Math.PI / 2; K.place(); K.anim.replant();
   G.mode = 'cine';
-  G.cam.cut([[3.9, 1.3, 7.5], [3.2, 0.3, 9.6]], [[3.7, 1.05, 7.9], [3.2, 0.25, 9.6]], 6);
+  K.kneel = true; W.bare = true; if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false;   /* down on one knee to it, both hands free */
+  G.cam.cut([[4.1, 1.5, 6.0], [2.85, 0.72, 9.6]], [[3.9, 1.35, 6.5], [2.85, 0.68, 9.6]], 7);
   await talkLines([narrL('Flint off the pump housing. A curl of bark. Strike, strike, and breathe.')]);
   const SEQ = 'AABAAB', key = { A: 'strike', B: 'guard' };
   const show = (i) => ui.sub(null, `${[...SEQ].map((c, j) => `<span style="opacity:${j < i ? 1 : 0.4}">${ui.keys('{' + key[c] + '}', input.mode)}</span>`).join(' ')}<br><span style="font-size:.8em;letter-spacing:.2em">STRIKE · STRIKE · BREATHE</span>`, { hint: true });
@@ -1196,6 +1198,7 @@ async function fireScene() {
   ui.sub(null);
   G.world.campFire('lit'); W.lit = true; Audio.play('catch'); ui.flash(); G.fx.sparks(fa.clone().setY(fa.y + 0.3), [0, 1, 0], 30);
   await wait(0.9);
+  K.kneel = false; W.bare = false; if (K.c.sockets.blade) K.c.sockets.blade.group.visible = true;
   const P = W.folk.find(o => o.id === 'petra').f, O = W.folk.find(o => o.id === 'oswin').f;
   // they come to it
   for (const [o, at] of [[P, [1.7, 10.4]], [O, [4.9, 10.4]]]) { o.pos.set(at[0], 0, at[1]); o.facing = Math.atan2(fa.x - at[0], fa.z - at[1]); o.place(); o.anim.replant(); }
@@ -1206,10 +1209,10 @@ async function fireScene() {
   // forty of them, one at a time: everybody in the camp comes and stands at the fire
   ui.setVeil(true); await wait(0.6);
   const ring = W.folk.filter(o => !o.id.startsWith('vey'));
-  ring.forEach((o, k) => { const a = Math.PI * 0.15 + (k / ring.length) * Math.PI * 1.7, r = 2.0; o.f.pos.set(fa.x + Math.sin(a) * r, 0, fa.z + Math.cos(a) * r); o.f.facing = a + Math.PI; o.f.place(); o.f.anim.replant(); });
+  ring.forEach((o, k) => { const a = Math.PI * 0.15 + (k / ring.length) * Math.PI * 1.7, r = 2.0; o.f.pos.set(fa.x + Math.sin(a) * r, 0, fa.z + Math.cos(a) * r); o.f.facing = a + Math.PI; o.f.sit = true; o.f.place(); o.f.anim.replant(); });   /* and they sit, as the line says */
   for (const o of W.folk) if (o.id.startsWith('vey')) { o.f.c.root.visible = false; o.gone = true; }
-  K.pos.set(fa.x + Math.sin(-0.35) * 2, 0, fa.z - 2); K.facing = Math.atan2(fa.x - K.pos.x, fa.z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
-  G.cam.cut([[fa.x + 1.2, 3.4, fa.z - 6.6], [fa.x, 0.6, fa.z]], [[fa.x + 0.8, 2.6, fa.z - 5.4], [fa.x, 0.6, fa.z]], 9);
+  K.pos.set(fa.x + Math.sin(-0.35) * 2, 0, fa.z - 2); K.facing = Math.atan2(fa.x - K.pos.x, fa.z - K.pos.z); K.sit = true; if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  G.cam.cut([[fa.x + 0.4, 3.4, fa.z - 6.6], [fa.x, 0.6, fa.z]], [[fa.x + 0.2, 2.6, fa.z - 5.4], [fa.x, 0.6, fa.z]], 9);   /* a step west, so the back of the board is out of it */
   await wait(0.2); ui.setVeil(false);
   await talkLines([narrL('They came out of the tents one at a time and sat down. Forty of them. Nobody gave an order. By morning they were asking me where to put the pickets.'), narrL('I have thought about it since. They did not follow me because I walked out of the Pairing, or because I put Thorne on the grass. They followed me because I could light a fire. It is the cheapest thing I ever sold them.')]);
   // who he sat down with, after
@@ -1225,7 +1228,8 @@ async function fireScene() {
 }
 function campDone() {
   const W = G.walk; if (!W) return;
-  for (const o of W.folk) { o.f.c.root.visible = false; o.f.anim.look = null; o.f.hp = 0; o.f.folk = false; }
+  for (const o of W.folk) { o.f.c.root.visible = false; o.f.anim.look = null; o.f.hp = 0; o.f.folk = false; o.f.sit = false; }
+  G.kael.sit = false;
   W.undo(); for (const f of [G.kael]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);

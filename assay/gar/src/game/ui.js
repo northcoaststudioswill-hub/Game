@@ -78,7 +78,7 @@ export class UI {
       #lesson .now{display:block;height:0;overflow:hidden;font:700 13px/1 ui-monospace,monospace;letter-spacing:.3em;color:#8a5a10;transition:height .08s}
       #lesson.cue .now{height:18px;margin-top:4px}#lesson.cue{box-shadow:0 0 0 2px #e8c25a,0 0 22px rgba(232,194,90,.7)}
       #lesson.done .t:after{content:"  ✓";color:#5a7a2a}
-      #where{left:50%;top:16vh;transform:translateX(-50%);text-align:center;color:#f4ecd8;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+      #where{left:50%;top:7vh;transform:translateX(-50%);text-align:center;color:#f4ecd8;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(0,0,0,.9)}
       #where.show{opacity:1}
       #where .lbl{opacity:.85;color:#f4ecd8}#where .nm{font-size:22px;margin:4px 0 0;letter-spacing:.14em}
       #voice{left:16px;top:120px;max-width:340px;color:#f4ecd8;font-style:italic;font-size:14px;letter-spacing:.05em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
