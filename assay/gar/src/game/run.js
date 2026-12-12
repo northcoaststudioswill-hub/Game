@@ -97,6 +97,13 @@ export function recallBefore(L, beforeId) {
   const id = FROM_BEFORE[beforeId]; if (!id || L.recalled.includes(id)) return null;
   L.recalled.push(id); saveLedger(L); return BY_ID[id];
 }
+// how a memory that has not come back does come back, in plain words for the ledger
+export function howLocked(L, id, fromText) {
+  if (L.recalled.includes(id)) return '';
+  if (BY_ID[id]?.from) return fromText || 'Remember a thing in his room or on the ring.';
+  const wait = LATER.filter(k => !L.recalled.includes(k)), k = wait.indexOf(id), n = LINES_PER_RECALL - (L.lines % LINES_PER_RECALL) + Math.max(0, k) * LINES_PER_RECALL;
+  return `Play runs: every room cleared writes a line in the ledger. ${n} more line${n === 1 ? '' : 's'}.`;
+}
 export function saveLedger(L) { store.set(KEY, JSON.stringify(L)); }
 export function clearLedger() { store.set(KEY, 'null'); return loadLedger(); }
 

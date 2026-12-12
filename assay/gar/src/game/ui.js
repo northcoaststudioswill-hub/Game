@@ -176,6 +176,7 @@ export class UI {
       #book .ent.broken{opacity:.72}
       #book .mems span{display:inline-block;margin:0 5px 5px 0;padding:2px 7px;border:1px solid rgba(29,24,18,.6);font:600 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
       #book .mems span.no{opacity:.3;border-style:dashed}
+      #book .mrow{font-size:12.5px;line-height:1.4;margin:0 0 4px}#book .mrow b{font:600 10.5px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;margin-right:7px}#book .mrow.no{opacity:.7}#book .mrow.no b{border-bottom:1px dashed currentColor}
       #book .btn.go{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;background:var(--ink);color:var(--paper);padding:12px 14px;font-size:15px;letter-spacing:.16em;text-align:center}#book .btn.go:hover{background:#3a2f22}
       #pause .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}
       #book .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}#book .btn.go.sel{outline-color:#e8c25a}
@@ -207,7 +208,8 @@ export class UI {
       #rbar{right:16px;top:14px;color:#eadfc6;font:500 12px/1.9 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .3s;text-align:right}
       #rbar.show{opacity:.85}
       #rbar .nm{font:500 clamp(13px,1.5vw,16px) Georgia,serif;letter-spacing:.2em;text-transform:uppercase}
-      #hubp .seen{display:block;margin-top:6px;font:500 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.65;text-transform:uppercase}
+      #hubp .seen.new{opacity:1;color:#e8c25a}
+      #hubp .seen{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.95);display:block;margin-top:6px;font:500 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.65;text-transform:uppercase}
       #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
       @media (max-height:520px),(max-width:700px){
         #mem{top:8px;font-size:8px;max-width:calc(100vw - 2 * min(200px,28vw) - 72px)}
@@ -479,10 +481,11 @@ export class UI {
     e.classList.add('show');
   }
   // what he has stopped by: a name, and either a thing to do (a button) or a note. seen: remembered before
-  hubPrompt(spot, onAct, seen) {
+  // gives: null for a thing with nothing to remember, '' for a night on the ring, or the name of the power it brings to the runs
+  hubPrompt(spot, onAct, seen, gives = null) {
     const e = this.hubEl; if (!spot) { e.classList.remove('show'); this.hubSpot = null; return; }
     if (this.hubSpot === spot && !!seen === this.hubSeen && this.hubMode === this.mode) return; this.hubSpot = spot; this.hubSeen = !!seen; this.hubMode = this.mode;
-    e.innerHTML = `<div class="nm">${spot.label}</div>${spot.verb ? `<button id="hubAct">${this.btn('strike')}${spot.verb}</button>${seen ? '<span class="seen">Remembered</span>' : ''}` : `<div class="note">${spot.note || ''}</div>`}`;
+    e.innerHTML = `<div class="nm">${spot.label}</div>${spot.verb ? `<button id="hubAct">${this.btn('strike')}${spot.verb}</button>${gives == null ? '' : seen ? `<span class="seen">✓ Remembered${gives ? ` · ${gives} is with him in the runs` : ''}</span>` : `<span class="seen new">● Not yet remembered${gives ? ` · brings ${gives} to the runs` : ''}</span>`}` : `<div class="note">${spot.note || ''}</div>`}`;
     const b = e.querySelector('#hubAct'); if (b) b.onclick = (ev) => { ev.stopPropagation(); onAct(); };
     e.classList.add('show');
   }
@@ -496,8 +499,10 @@ export class UI {
       <div class="pg"><div class="lbl">The Count · kept by E. Sorrel, Clerk</div><h2>Your runs</h2><hr class="rule">
         ${runs.length ? runs.map(r => `<p class="ent ${r.result === 'taken' ? '' : 'broken'}">${word(r)}${r.mem.length ? `<br><span style="opacity:.7">Carried: ${r.mem.map(id => (mems.find(m => m.id === id) || { name: id }).name).join(', ')}.</span>` : ''}</p>`).join('') : '<p class="small">No runs yet. A run is one of Kael\'s memories of the Assay: open it and he is back there. If he falls, the memory breaks and he is back at this desk. Nothing is lost, and the next run can bring more back.</p>'}
         <div class="lbl" style="margin-top:12px">Memories · ${got} of ${mems.length} back</div><hr class="rule">
-        <div class="mems">${mems.map(m => `<span class="${m.on ? '' : 'no'}" title="${m.on ? m.text : 'Not yet recalled'}">${m.on ? m.name : 'Locked'}</span>`).join('')}</div>
-        <p class="small">${mems.some(m => !m.on) ? 'In a run you pick memories to carry: each one changes how he fights. More unlock as you play.' : 'All of them have come back.'}</p>
+        <p class="small" style="margin-top:2px">In a run you pick memories to carry: each one changes how he fights.</p>
+        <div class="lbl" style="margin-top:8px">✓ Unlocked</div>
+        ${mems.filter(m => m.on).map(m => `<p class="mrow"><b>${m.name}</b>${m.text}</p>`).join('')}
+        ${mems.some(m => !m.on) ? `<div class="lbl" style="margin-top:10px">✕ Locked · how each comes back</div>${mems.filter(m => !m.on).map(m => `<p class="mrow no"><b>${m.name}</b>${m.how}</p>`).join('')}` : '<p class="small">All of them have come back.</p>'}
         ${h.ring ? `<div class="lbl" style="margin-top:12px">The fourth ring</div><hr class="rule"><p class="small" style="margin:4px 0">Nights remembered: <b>${h.ring.got} of ${h.ring.all}</b> · Noticed: <b>${h.ring.noticed} of ${h.ring.max}</b><br>Found: <b>${h.ring.finds.length} of ${h.ring.findsAll}</b>${h.ring.finds.length ? ' (' + h.ring.finds.join(', ') + ')' : ''}<br>The Array board's copy: <b>${h.ring.book ? 'carried across, in black' : 'open on the table'}</b></p>` : ''}
         <div class="lbl" style="margin-top:14px">The pages in a run</div>
         <table>${cal.filter(c => c[2]).map(([d, n]) => `<tr class="open"><td>${d}</td><td>${n}</td></tr>`).join('')}</table>

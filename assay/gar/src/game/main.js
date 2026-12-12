@@ -24,7 +24,7 @@ import { BOSSES, PART2 } from './bosses.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
-import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, CALENDAR, dayWord } from './run.js';
+import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, howLocked, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
@@ -492,7 +492,7 @@ async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
   G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
   await wait(0.6);
-  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.8 * P.char, shadow: P.shadow, shadows: !P.noShadow });
+  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.45 * P.char, shadow: P.shadow, shadows: !P.noShadow });
   G.view = 'recall';
   const done = await G.recall.play(id);
   let brought = null;
@@ -510,7 +510,7 @@ function openBook() {
   if (G.mode !== 'hub') return;
   G.bookOpen = true; G.bookAt = G.t; G.hub.lean(true); ui.desk(false); input.showTouch(false); ui.mode = input.mode;   // its buttons wear the face of the device in hand
   const L = G.ledger;
-  ui.ledger(true, L, CALENDAR, MEMORIES.map(m => ({ id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id) })), {
+  ui.ledger(true, L, CALENDAR, MEMORIES.map(m => { const sp = m.from && G.hub.spots.find(q => q.memory === m.from); return { id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id), how: howLocked(L, m.id, sp && `Remember “${sp.label}”, ${sp.at[0] < 2.6 ? 'in his room' : 'out on the ring'}.`) }; }), {
     about: () => { closeBook(); openWelcome(true); }, ring: ringTally(L),
     open: () => startRun(), part2: () => startRun(2), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: closeBook,
@@ -2096,6 +2096,10 @@ async function bossOut() {
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
 G.walkAct = (id) => { const o = G.walk?.spots.find(x => x.id === id) || G.walk?.folk.find(x => x.id === id); if (o) walkAct({ kind: o.f ? 'folk' : 'spot', o }); };   // dev: day three's things, by id
+G.renderer = renderer;
+// the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
+renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
 G.dev = { startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
@@ -2151,7 +2155,8 @@ function loop(now) {
     }
     else if (G.mode === 'hub' && !G.bookOpen) {
       G.hub.walk(input.move, dt);
-      const near = G.hub.near; ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book) || (near?.svc === 'enter' && G.ledger.ring?.svc?.done));
+      const near = G.hub.near; const gives = near?.memory && MEMORIES.find(m => m.from === near.memory);
+      ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book) || (near?.svc === 'enter' && G.ledger.ring?.svc?.done), gives ? gives.name : near?.ring || near?.svc === 'enter' || near?.book ? '' : null);
       const inRoom = !G.hub.inLand && G.hub.clerk.root.position.x < 2.6;   // the ledger is on his desk: out on the ring Enter does not fetch him back to it
       if (inRoom !== G.hubRoom) { G.hubRoom = inRoom; if (!G.hub.inLand) ui.desk(true, !inRoom); }
       if (pressed.has('strike') && (near || G.hub.mode === 'desk')) hubAct(near || G.hub.spots[0]);

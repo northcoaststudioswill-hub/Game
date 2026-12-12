@@ -18,9 +18,30 @@ import { posesFor } from './recall.js';
 import { CLERK } from '../char/defs.js';
 import { Animator } from '../anim/animator.js';
 import { watcherTex } from '../world/before.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
+// The set is hundreds of small boxes. Drawn one by one they cost a draw call each, every frame, twice with shadows:
+// once it is built, the still pieces that look alike are joined into one mesh per look.
+const bake = (grp, keep = []) => {
+  const by = new Map(), inv = new THREE.Matrix4(), rel = new THREE.Matrix4(); grp.updateWorldMatrix(true, true); inv.copy(grp.matrixWorld).invert();
+  const held = (m) => { for (let q = m; q && q !== grp; q = q.parent) if (keep.includes(q) || q.visible === false) return true; return false; };
+  grp.traverse(m => {
+    if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.children.length || Array.isArray(m.material) || held(m)) return;
+    const a = m.material; if (!a.isMeshStandardMaterial || a.map || a.transparent || a.side !== THREE.FrontSide || !m.geometry.index) return;
+    const k = [a.color.getHex(), a.roughness, a.metalness, a.emissive.getHex(), m.castShadow, m.receiveShadow].join('|');
+    (by.get(k) || by.set(k, []).get(k)).push(m);
+  });
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    const gs = list.map(m => { const g = m.geometry.clone().applyMatrix4(rel.multiplyMatrices(inv, m.matrixWorld)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
+    let geo = null; try { geo = mergeGeometries(gs, false); } catch {}
+    gs.forEach(g => g.dispose()); if (!geo) continue;
+    const one = new THREE.Mesh(geo, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; grp.add(one);
+    for (const m of list) { m.parent.remove(m); m.geometry.dispose(); }
+  }
+};
 const cyl = (r0, r1, h, m, x = 0, y = 0, z = 0, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); c.castShadow = true; c.receiveShadow = true; return c; };
 
 // The window: night over the lower rings. Painted, not lit.
@@ -233,7 +254,7 @@ export function buildHub(renderer, opts = {}) {
   // the bell on its bracket, and the plate under it
   const bell = new THREE.Group(); { const bx = winX(BELL_BAY); bell.position.set(bx, 2.62, zB + 0.5); ring.add(bell);
     ring.add(box(0.05, 0.05, 0.5, gilt, bx, 2.66, zB + 0.3)); ring.add(box(0.05, 0.3, 0.05, gilt, bx, 2.52, zB + 0.12));
-    const body = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.05, -0.02], [0.075, -0.1], [0.085, -0.2], [0.115, -0.27], [0.125, -0.3]].map(([r, y]) => new THREE.Vector2(r, y)), 20), gilt); body.material.side = THREE.DoubleSide; body.castShadow = true; bell.add(body);
+    const body = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.05, -0.02], [0.075, -0.1], [0.085, -0.2], [0.115, -0.27], [0.125, -0.3]].map(([r, y]) => new THREE.Vector2(r, y)), 20), gilt.clone()); body.material.side = THREE.DoubleSide; body.castShadow = true; bell.add(body);
     bell.add(cyl(0.012, 0.012, 0.1, dark, 0, -0.26, 0)); bell.add(cyl(0.004, 0.004, 0.5, dark, 0, -0.5, 0));
     const pl = words(['ONE · A CLERK', 'TWO · A HOUSE', 'THREE · A MARSHAL', ''], 0.5, 0.56, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.7, rough: 0.35, s1: 0.11, s2: 0.11, pad: 0.4 }); pl.position.set(bx, 1.5, zB + 0.13); ring.add(pl); ring.add(box(0.56, 0.62, 0.03, std('#8a6a2a', { metalness: 0.8, roughness: 0.4 }), bx, 1.5, zB + 0.1)); }
   // Sable's stall: a hatch in the wall, a counter, cold crates chalked F3. Shuttered at this hour
@@ -294,6 +315,7 @@ export function buildHub(renderer, opts = {}) {
     land.add(box(0.1, 2.5, 1.2, std('#0c0e14'), Lx1 - 0.02, 1.25, -0.9)); for (let i = 0; i < 4; i++) land.add(box(0.4, 0.05, 1.1, std('#2a2830'), Lx1 - 0.3, -0.02 - i * 0.18, -0.9));
     const cold = new THREE.PointLight('#7a9ad8', 1.6, 6, 1.6); cold.position.set(Lx1 - 0.6, 1.4, -0.9); land.add(cold); }
 
+  bake(scene, [wallF, land.needle, shutter, greens, bell, ...wheels]); bake(shutter); { const v = greens.visible; greens.visible = true; bake(greens); greens.visible = v; }
   // light: the lamp from the front, night through the window from behind
   const moon = new THREE.DirectionalLight('#8ea6dc', 1.5); moon.position.set(-1.6, 3.2, -3.4); moon.target.position.set(0, 1.1, 0.2);
   if (opts.shadows !== false) { moon.castShadow = true; const c = moon.shadow.camera; c.left = c.bottom = -3.2; c.right = c.top = 3.2; c.near = 0.5; c.far = 12; moon.shadow.mapSize.set(opts.shadow ?? 1024, opts.shadow ?? 1024); moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.02; }
@@ -307,7 +329,7 @@ export function buildHub(renderer, opts = {}) {
   scene.add(motes);
 
   // ---------------------------------------------------------------- the clerk
-  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.8 });   // dressed in layers: a little coarser, or the door takes too long to open
+  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.42 });   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
   const blob = () => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.016; return b; };
   c.root.add(blob());   // the ring has no shadow light: a soft dark under the feet
@@ -400,7 +422,7 @@ export function buildHub(renderer, opts = {}) {
   const FACE = { wall: Math.PI, 'wall-': 0, ring: Math.PI / 2, 'ring-': -Math.PI / 2 };
   async function person(who) {
     let q = byWho.get(who); if (q) return q;
-    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.8 }, 30);
+    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.42 }, 30);
     scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     pc.expr?.ready([pc.def.rest || 'mask']);
@@ -416,7 +438,7 @@ export function buildHub(renderer, opts = {}) {
     get near() { return near; }, get mode() { return mode; },
     // into the room at the desk, as before; walking starts on the first press
     enter(at) {
-      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; if (wallF) wallF.visible = true; svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
+      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; if (wallF) wallF.visible = true; land.visible = false;   // its lamps cost every pixel of the room, and it cannot be seen from here svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
       const sp = at && SPOTS.find(q => q.id === at);
       if (sp) { pos.set(sp.at[0], 0, sp.at[1]); facing = sp.face; mode = 'walk'; an.guard = WALK; an.look = null; }
       else { pos.set(0, 0, 0); facing = 0; an.guard = DESK; an.look = pageAt.clone(); }
@@ -470,7 +492,7 @@ export function buildHub(renderer, opts = {}) {
     stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp.intensity = open ? 5.5 : 0; },
     wheel(a, needle) { wheels[SEIZED].rotation.z = a; if (needle != null) land.needle.rotation.z = needle; },
     // through the door no clerk uses, and back
-    go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
+    go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; land.visible = svcOn; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
     get inLand() { return svcOn; },
     place(x, z) { pos.set(x, 0, z); an.replant(); },
     seen: () => [...seen],
