@@ -92,7 +92,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#f0c860', transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
   const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom, k7: buildK7 }, sets = {};
-  const templates = new Map(), actors = {};
+  const templates = new Map(), actors = {}, shelf = {};
   let drilling = false, set = null, t = 0, skipping = false, nextHit = false, busy = false, ctl = null, shake = 0;
   const cam = { p: V([0, 2, 6]), a: V([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
   const pressed = new Set();
@@ -107,6 +107,9 @@ export function makeRecall(renderer, ui, opts = {}) {
   async function actor(id, keyName) {
     let a = actors[id];
     if (a && a.key === keyName) return a;
+    // the same name played by another body in an earlier memory: put that one by, and take it up again when it is wanted
+    if (a) { a.c.root.visible = false; if (a.halberd) a.halberd.visible = false; shelf[id + '|' + a.key] = a; }
+    if (shelf[id + '|' + keyName]) return (actors[id] = shelf[id + '|' + keyName]);
     let c;
     const tpl = templates.get(keyName);
     if (!tpl) { c = await buildCharacterAsync(BEFORE[keyName], { quality: opts.quality ?? 0.8 }, 30); templates.set(keyName, { c, used: false }); }
@@ -179,10 +182,10 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (which) b.visible = true;
   }
   async function cast(list) {
-    for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; }
+    for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; if (actors[k].lantern) actors[k].lantern.visible = actors[k].pool.visible = false; }
     for (const [id, keyName, x, z, face, pose] of list) {
       const a = await actor(id, keyName); check();
-      a.c.root.visible = true; place(id, x, z, face); a.walkTo = null; a.lookAt = null; a.an.look = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
+      a.c.root.visible = true; a.turnTo = null; a.face = a.c.def.rest || 'mask'; place(id, x, z, face); a.walkTo = null; a.lookAt = null; a.an.look = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
       a.an.override = null; a.an.guard = a.P[pose || 'stand']; a.an.prev = null; a.an.action = null; a.an.force = true; a.an.replant();
       a.fixedY = false; a.c.root.position.y = ground(x, z); a.c.root.rotation.x = 0; a.an.replant();
       if (keyName === 'warden') { halberd(a); a.tilt = a.tiltWant = 0; a.noHalberd = false; }
@@ -983,11 +986,11 @@ export function makeRecall(renderer, ui, opts = {}) {
 
   // the player walks Kael to a place (camera-relative), with a note of where to go
   async function control(id, to, r, tip) {
-    const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask';
+    const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask'; inpRef?.showTouch(!!inpRef.touch && (inpRef.mode === 'touch' || matchMedia('(pointer: coarse)').matches));
     marker.position.set(to[0], 0.02, to[1]); marker.visible = true;
     ui.sub(null, `${tip}`, { hint: true, stay: true, walk: true });
     const out = await new Promise((res, rej) => { ctl.res = res; ctl.rej = rej; });
-    ui.sub(null); ctl = null; marker.visible = false; a.walkVel = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
+    inpRef?.showTouch(false); ui.sub(null); ctl = null; marker.visible = false; a.walkVel = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
     return out;
   }
 
@@ -1091,7 +1094,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       try { await S[id](); } catch (e) { done = false; if (!(e instanceof Skip)) console.error(e); }
       ui.sub(null); ui.recallBar(null); ui.hideCard(); if (ui.choiceCb) { ui.choiceCb = null; ui.choiceEl.classList.remove('show'); }
       for (const k in sets) sets[k].reset?.();
-      drilling = false; busy = false; skipping = false;
+      drilling = false; busy = false; skipping = false; ctl = null; marker.visible = false; talking = null;
       return done;
     },
     // a tap on the screen: the next line; in the pit, the Turn

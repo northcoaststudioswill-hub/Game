@@ -40,7 +40,7 @@ export const BOSSES = {
     how: 'He is quick and frightened. He does not hold a guard for long.',
   },
   assayer: {
-    day: 31, night: true, storm: true, arena: 'bank', time: 'night', title: 'THE ASSAYER', sub: 'Halden Voss. Nobody touches an Assayer.', cardDay: 'DAY THIRTY-ONE',
+    day: 31, night: true, storm: true, arena: 'bank', time: 'night', title: 'THE ASSAYER', sub: 'Halden Voss. Nobody touches an Assayer.', cardDay: 'DAY THIRTY-ONE', dayName: 'Day thirty-one',
     foe: ['Assayer · the grading book', 'Halden Voss', 'Planted'], place: ['Day thirty-one', 'A storm over the valley'],
     foes: [{ id: 'voss', name: 'Assayer Voss', hp: 520, poise: 70, speed: 3.3, dmg: 1.1, scale: 1.1, blade: 1.5, reach: 0.75, at: [-2.8, 0.2], ai: { stance: true, cool: 1.1, long: true } }],
     intro: ['THE ASSAY. DAY THIRTY-ONE. A STORM OVER THE VALLEY.', 'ASSAYER VOSS CAME DOWN FROM THE DAIS TO FINISH HOUSE VIOLET HIMSELF.', 'NOBODY TOUCHES AN ASSAYER. IT IS THE FIRST RULE THEY TEACH YOU.'],

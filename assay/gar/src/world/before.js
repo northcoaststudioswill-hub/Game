@@ -132,7 +132,7 @@ const gratingTex = (rep) => canvasTex(128, 128, (g) => {
 function sagLine(a, b, sag, n = 16) { const P = []; for (let i = 0; i <= n; i++) { const u = i / n; P.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * sag, a[2] + (b[2] - a[2]) * u)); } return P; }
 const lineMesh = (P, col = '#1e1814') => new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: col }));
 // a vertical prop ring of chain links, hanging from the dark
-function chain(x, y0, z, len, m) { const g = new THREE.Group(); for (let y = 0; y < len; y += 0.09) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 4, 8), m); l.position.set(x, y0 - y, z); l.rotation.y = (y * 11) % 2 > 1 ? Math.PI / 2 : 0; g.add(l); } return g; }
+function chain(x, y0, z, len, m) { const n = Math.ceil(len / 0.09), im = new THREE.InstancedMesh(new THREE.TorusGeometry(0.03, 0.009, 4, 8), m, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { const y = i * 0.09; o.position.set(x, y0 - y, z); o.rotation.y = (y * 11) % 2 > 1 ? Math.PI / 2 : 0; o.updateMatrix(); im.setMatrixAt(i, o.matrix); } return im; }
 // is a point inside any of the rectangles (with a margin)
 // a seat knife (canon: "a hooked blade the length of your palm, for cutting a seized seat out of a valve body"), hung
 // by the ring in its grip: the grip up, the blade down, the hook at the bottom turned in toward the edge. Shape ours.

@@ -80,7 +80,11 @@ export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, rip
 export function loadLedger() {
   let L = null;
   try { L = JSON.parse(store.get(KEY) || 'null'); } catch {}
-  if (!L || L.v !== 1) L = { v: 1, runs: [], lines: 0, recalled: [...START], seen: {} };
+  if (!L || typeof L !== 'object' || L.v !== 1) L = { v: 1, runs: [], lines: 0, recalled: [...START], seen: {} };
+  if (!Array.isArray(L.recalled)) L.recalled = [];
+  L.runs = (Array.isArray(L.runs) ? L.runs : []).filter(r => r && typeof r === 'object').map(r => ({ ...r, at: String(r.at ?? ''), mem: Array.isArray(r.mem) ? r.mem : [] }));
+  if (!(L.lines >= 0)) L.lines = 0;
+  if (!L.seen || typeof L.seen !== 'object') L.seen = {};
   for (const id of START) if (!L.recalled.includes(id)) L.recalled.push(id);
   L.recalled = L.recalled.filter(id => BY_ID[id]);
   if (!Array.isArray(L.before)) L.before = [];   // the memories from before the Assay he has gone back to, in the room
@@ -170,7 +174,7 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
       : { kind: 'boss', set: id, arena: B.arena, day: B.day, night: !!B.night, time: B.time, dayName: B.dayName }; });
     // the nights between them: the dais before the Assayer, the cloak after him
     for (const id in NIGHT_BEFORE) { const k = slots.findIndex(q => q.set === id), nid = NIGHT_BEFORE[id], N = NIGHTS[nid]; if (k >= 0) slots.splice(k, 0, { kind: 'night', id: nid, arena: N.keep ? 'keep' : N.isle ? 'bank' : 'camp', day: N.day, night: true, time: 'night' }); }
-    return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: ledger.runs.length + 1 };
+    return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
   }
   const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
   const R = (type, k, reward, avoid) => makeRoom(type, days[k], k / 4, r, reward, avoid);
@@ -188,7 +192,7 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
     { kind: 'ford', arena: 'ford', day: 19, time: 'ford' },   // canon: the Ford is fought late, under a violet sky
   ];
   if (first) slots.splice(0, 3, R(first.type, Math.max(0, Math.min(4, first.at ?? 0)), 'memory'));   // dev: open on a given kind of day
-  return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'ford', n: ledger.runs.length + 1 };
+  return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'ford', n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
 }
 export const roomTotal = (room) => (room.roster || []).length;
 
@@ -212,7 +216,7 @@ export function closeRun(run, ledger, result, at, secs) {
     const next = LATER.find(id => !ledger.recalled.includes(id));
     if (next) { ledger.recalled.push(next); recalled.push(BY_ID[next]); }
   }
-  if (result === 'taken') ledger.seen.fordTaken = (ledger.seen.fordTaken || 0) + 1;
+  if (result === 'taken' && run.part !== 2) ledger.seen.fordTaken = (ledger.seen.fordTaken || 0) + 1;
   saveLedger(ledger);
   const toNext = LATER.some(id => !ledger.recalled.includes(id)) ? LINES_PER_RECALL - (ledger.lines % LINES_PER_RECALL) : 0;
   return { entry, lines, recalled, toNext };

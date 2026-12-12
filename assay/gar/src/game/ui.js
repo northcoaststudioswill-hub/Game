@@ -95,7 +95,7 @@ export class UI {
         #big h1{font-size:clamp(26px,6vw,60px)}
       }
       #rec{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(460px,88vw);padding:22px 26px 18px;opacity:0;transition:opacity .5s;pointer-events:none}
-      #rec.show{opacity:1;pointer-events:auto}
+      #rec:not(.show){visibility:hidden;transition:opacity .5s,visibility 0s .5s}#rec:not(.show) .btn{pointer-events:none}#rec.show{opacity:1;pointer-events:auto}
       #rec h2{margin:0 0 2px;font-weight:500;letter-spacing:.14em;font-size:22px}
       #rec table{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:14px}
       #rec td{padding:4px 0;border-bottom:1px dotted rgba(29,24,18,.45)}#rec td+td{text-align:right;font-family:ui-monospace,monospace}
@@ -189,7 +189,7 @@ export class UI {
       #deskhint .s{font-style:italic;font-size:clamp(12px,1.4vw,15px);letter-spacing:.04em;opacity:.85;margin:2px 0 8px}
       #deskhint .how{font:500 12px/1.9 ui-monospace,Menlo,monospace;letter-spacing:.06em;opacity:.85}
       #hubp{left:50%;bottom:7vh;transform:translateX(-50%);text-align:center;color:#f2ead6;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .2s}
-      #hubp.show{opacity:1}
+      #hubp.show{opacity:1}#hubp:not(.show){visibility:hidden;transition:opacity .2s,visibility 0s .2s}
       #hubp .nm{font-size:clamp(18px,2.4vw,24px);margin:0 0 6px;letter-spacing:.08em}
       #hubp .note{font-style:italic;font-size:15px;max-width:min(560px,86vw);margin:0 auto;line-height:1.45}
       #hubp button{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;background:rgba(20,15,10,.72);border:1px solid rgba(232,194,90,.6);color:#f2ead6;font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
@@ -208,11 +208,11 @@ export class UI {
       #hubp .seen{display:block;margin-top:6px;font:500 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.65;text-transform:uppercase}
       #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
       @media (max-height:520px),(max-width:700px){
-        #mem{top:8px;font-size:8px;max-width:38vw}
+        #mem{top:8px;font-size:8px;max-width:calc(100vw - 2 * min(200px,28vw) - 72px)}
         #slips{gap:8px}.slip{padding:8px 10px;width:min(200px,30vw)}.slip h4{font-size:14px;margin:0 0 3px}.slip q{font-size:10.5px;margin-bottom:4px}.slip p{font-size:10.5px;padding-top:4px}
         #choice{gap:6px}#book .pg{padding:10px 12px}#book h2{font-size:15px}#book table,#book .ent{font-size:11px}
       }
-      @media (max-width:700px) and (orientation:portrait){#book .pages{grid-template-columns:1fr;overflow:auto}#book .pg{max-height:none}#book .pg+.pg{border-left:1px solid #8d7f62;border-top:0}.slip{width:86vw}}
+      @media (max-width:700px) and (orientation:portrait){#book .pages{grid-template-columns:1fr;overflow:auto}#book .pg{max-height:none}#book .pg+.pg{order:-1;border-left:1px solid #8d7f62;border-bottom:0}.slip{width:86vw}}
       .thin.half{background-image:linear-gradient(90deg,transparent 49.4%,rgba(29,24,18,.75) 49.4% 50.6%,transparent 50.6%)}
       #elMark.on{background:var(--gilt);border-color:var(--gilt);color:var(--ink);animation:elp .7s ease-in-out infinite alternate}
       @keyframes elp{from{box-shadow:0 0 0 0 rgba(201,160,74,.0)}to{box-shadow:0 0 0 4px rgba(201,160,74,.45)}}
@@ -327,7 +327,7 @@ export class UI {
   // The Assay's calendar strip, as every Assay card carries it: nine beats. A day between two beats is a gilt tick on the line.
   cal(day, night = false) {
     const B = [[1, 1, 'NIGHT 1'], [3, 0, 'DAY 3'], [19, 0, 'DAY 19'], [25, 1, 'NIGHT 25'], [26, 0, 'DAY 26'], [28, 1, 'NIGHT 28'], [31, 0, 'DAY 31'], [40, 0, 'DAY 40'], [50, 0, 'LAST DAY']];
-    const k = B.findIndex(b => b[0] === day && !!b[1] === !!night);
+    let k = B.findIndex(b => b[0] === day && !!b[1] === !!night); if (k < 0) k = B.findIndex(b => b[0] === day);
     let tick = '';
     if (k < 0) { let j = 0; while (j < B.length - 2 && B[j + 1][0] <= day) j++; const f = Math.min(1, Math.max(0, (day + (night ? 0.5 : 0) - B[j][0]) / (B[j + 1][0] - B[j][0]))); tick = `<u style="left:${((j + 0.5 + f) / B.length * 100).toFixed(2)}%"></u>`; }
     return `<div class="acal">${B.map((b, i) => `<span class="${i === k ? 'on' : b[0] < day ? 'past' : ''}"><i></i>${b[2]}</span>`).join('')}${tick}</div>`;
@@ -368,7 +368,7 @@ export class UI {
     document.body.appendChild(d); setTimeout(() => { d.remove(); this.pops--; }, 720);
   }
   // sub: what the thin bar under his health means. 'Guard' is his guard; anything else is a count of men
-  foe(label, name, sub) { this.R.querySelector('.lbl').textContent = label; this.R.querySelector('.nm').textContent = name; this.R.querySelector('.sb').textContent = sub; this.subKind = /guard/i.test(sub) ? 'guard' : /fell/i.test(sub) ? 'felled' : 'count'; }
+  foe(label, name, sub) { this.R.querySelector('.lbl').textContent = label; this.R.querySelector('.nm').textContent = name; this.R.querySelector('.sb').textContent = sub; this.subKind = /guard/i.test(sub) ? 'guard' : /fell|plant/i.test(sub) ? 'felled' : 'count'; }
   place(a, b) { const l = this.C.querySelectorAll('.lbl'); l[0].textContent = a; l[1].textContent = b; }
   // A button as it looks on the device in hand. Six buttons (strike kick jump dodge guard hook); every other
   // move is one of them held, or guard held with another. Older names (chain, heavy, ram, parry) still work.
@@ -454,7 +454,7 @@ export class UI {
   choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); this.sfx?.('page'); cb(i); }
   // the desk: a prompt over the room, then the book itself
   desk(show) {
-    this.deskEl.classList.toggle('show', !!show); if (!show) { this.hubPrompt(null); return; }
+    this.deskEl.classList.toggle('show', !!show); this.hubSpot = null; if (!show) { this.hubPrompt(null); return; }
     const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
     this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
       <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;

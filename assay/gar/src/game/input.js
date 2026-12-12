@@ -25,14 +25,16 @@ export class Input {
     this.down = {};          // button -> Set of sources holding it
     this.holdAt = {};        // button -> { at, fired: Set }
     addEventListener('keydown', (e) => {
-      if (e.repeat) return; this.mode = 'keyboard';
+      if (e.repeat) { if (KEYS[e.code]) e.preventDefault(); return; } this.mode = 'keyboard';
       this.keys.add(e.code); const a = KEYS[e.code]; if (a) { this.press(a, 'k' + e.code); e.preventDefault(); }
       if (e.code === 'Space') { this.pressed.add('confirm'); e.preventDefault(); }
     });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); const a = KEYS[e.code]; if (a) this.release(a, 'k' + e.code); });
-    el.addEventListener('mousedown', (e) => { if (e.pointerType === 'touch') return; this.mode = 'keyboard'; this.press(e.button === 2 ? 'guard' : 'strike', 'm' + e.button); });
+    addEventListener('touchend', () => { this.touchAt = performance.now(); }, { passive: true, capture: true });
+    el.addEventListener('mousedown', (e) => { if (performance.now() - (this.touchAt || -1e9) > 800) this.mode = 'keyboard'; this.press(e.button === 2 ? 'guard' : 'strike', 'm' + e.button); });
     addEventListener('mouseup', (e) => this.release(e.button === 2 ? 'guard' : 'strike', 'm' + e.button));
     addEventListener('blur', () => { this.down = {}; this.holdAt = {}; this.keys.clear(); });
+    addEventListener('gamepaddisconnected', () => { for (const a in this.down) for (const s of [...this.down[a]]) if (s[0] === 'p') this.release(a, s); this.padPrev = []; });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.touch = null;
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) this.buildTouch();
@@ -85,7 +87,7 @@ export class Input {
     this.move.set(x, y); if (this.move.lengthSq() > 1) this.move.normalize();
     if (this.touch && this.touch.id !== null) this.move.set(this.touch.x, this.touch.y);
     // gamepad
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let pads = []; try { pads = (navigator.getGamepads && navigator.getGamepads()) || []; } catch {}
     for (const p of pads) {
       if (!p) continue;
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;

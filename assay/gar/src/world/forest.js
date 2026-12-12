@@ -172,6 +172,23 @@ function blade() {
 }
 
 // Where the field of play is: no trees there.
+// One InstancedMesh over the whole valley can never be culled: it is always in view. Instances are gathered here
+// and handed out by ground cell, so what is behind the camera (or outside the shadow box) is not drawn.
+class Cells {
+  constructor(geo, mat, cast, recv, size = 14) { this.geo = geo; this.mat = mat; this.cast = cast; this.recv = recv; this.size = size; this.m = []; this.c = []; this.count = 0; this.instanceMatrix = {}; }
+  setMatrixAt(i, m) { this.m[i] = m.clone(); }
+  setColorAt(i, c) { this.c[i] = c.clone(); }
+  into(group) {
+    const cells = new Map(), v = new THREE.Vector3();
+    for (let i = 0; i < this.count; i++) { v.setFromMatrixPosition(this.m[i]); const k = Math.floor(v.x / this.size) + ',' + Math.floor(v.z / this.size); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
+    for (const list of cells.values()) {
+      const im = new THREE.InstancedMesh(this.geo, this.mat, list.length); im.castShadow = this.cast; im.receiveShadow = this.recv;
+      list.forEach((i, j) => { im.setMatrixAt(j, this.m[i]); if (this.c[i]) im.setColorAt(j, this.c[i]); });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); group.add(im);
+    }
+    this.m = this.c = null;
+  }
+}
 export function inClearing(x, z) {
   const e = (x / 17) ** 2 + ((z - 1) / 14) ** 2;
   return e < 1 || inGlade(x, z);
@@ -190,8 +207,7 @@ export function buildForest(opts = {}) {
   const trees = [];  // for collision
   const tint = new THREE.Color();
   for (const sp of species) {
-    const im = new THREE.InstancedMesh(sp.geo, sp.mat, sp.n);
-    im.castShadow = true; im.receiveShadow = true;
+    const im = new Cells(sp.geo, sp.mat, true, true, 20);
     let made = 0, tries = 0;
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     while (made < sp.n && tries < sp.n * 60) {
@@ -210,15 +226,12 @@ export function buildForest(opts = {}) {
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
       if (sp !== species[3]) trees.push([x, z, 0.4 * s]);
     }
-    im.count = made;
-    im.instanceMatrix.needsUpdate = true;
-    group.add(im);
+    im.count = made; im.into(group);
   }
   // stones: on the banks and in the ford
   {
     const geo = stone(rnd), mat = patch(lit({ roughness: 0.75 }), { fade: false });
-    const n = Math.round(160 * q), im = new THREE.InstancedMesh(geo, mat, n);
-    im.castShadow = true; im.receiveShadow = true;
+    const n = Math.round(160 * q), im = new Cells(geo, mat, true, true, 20);
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
     let made = 0;
     for (let t = 0; t < n * 20 && made < n; t++) {
@@ -229,13 +242,12 @@ export function buildForest(opts = {}) {
       ps.set(x, height(x, z) - s * 0.15, z); qu.setFromEuler(new THREE.Euler(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4)); sc.set(s * (0.8 + rnd() * 0.5), s, s * (0.8 + rnd() * 0.5));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
     }
-    im.count = made; group.add(im);
+    im.count = made; im.into(group);
   }
   // grass
   {
     const geo = blade(), mat = patch(lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false });
-    const n = Math.round(90000 * q), im = new THREE.InstancedMesh(geo, mat, n);
-    im.receiveShadow = true;
+    const n = Math.round(90000 * q), im = new Cells(geo, mat, false, true, 12);
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let made = 0;
     for (let t = 0; t < n * 6 && made < n; t++) {
@@ -250,7 +262,7 @@ export function buildForest(opts = {}) {
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.05, 0.3, 0.45 + rnd() * 0.12).multiplyScalar(1.9));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
     }
-    im.count = made; group.add(im);
+    im.count = made; im.into(group);
   }
   return { group, trees };
 }

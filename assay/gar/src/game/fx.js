@@ -91,7 +91,7 @@ export class FX {
     for (const [pts, glow] of [[this.glow, 1], [this.soft, 0]]) {
       const P = pts.geometry.attributes.position.array, C = pts.geometry.attributes.color.array, S = pts.geometry.attributes.size.array, A = pts.geometry.attributes.alpha.array;
       for (let i = 0; i < this.N; i++) {
-        if (this.kind[i] !== glow || this.life[i] <= 0) { A[i] = 0; continue; }
+        if (this.kind[i] !== glow || this.life[i] <= 0) { A[i] = 0; S[i] = 0; continue; }
         const k = i * 3, u = this.life[i] / this.max[i];
         P[k] = p[k]; P[k + 1] = p[k + 1]; P[k + 2] = p[k + 2];
         C[k] = this.col[k]; C[k + 1] = this.col[k + 1]; C[k + 2] = this.col[k + 2];
@@ -108,6 +108,7 @@ export class FX {
       T.acc += dt;
       if (T.acc >= 1 / 110 || !T.hist.length) { T.acc = 0; T.hist.unshift([tb.clone(), tt.clone()]); if (T.hist.length > T.n) T.hist.pop(); }
       else { T.hist[0][0].copy(tb); T.hist[0][1].copy(tt); }
+      const U0 = T.mesh.material.uniforms.uOn; if (!T.on && U0.value < 0.004) { U0.value = 0; T.mesh.visible = false; continue; } T.mesh.visible = true;
       const P = T.mesh.geometry.attributes.position.array, A = T.mesh.geometry.attributes.a.array;
       for (let i = 0; i < T.n; i++) {
         const h = T.hist[Math.min(i, T.hist.length - 1)];

@@ -179,7 +179,7 @@ export class Fighter {
       if (this.gd <= 0) { this.guarding = false; this.stagger(toward, 1.2, 'broken'); return 'break'; }
       this.anim.hitReact(0, 0.3); return 'block';
     }
-    this.poise -= h.poise * 1.2; this.hp -= h.dmg * 0.1;
+    this.poise -= h.poise * 1.2; this.hp = Math.max(Math.min(this.hp, 1), this.hp - h.dmg * 0.1);
     if (this.poise <= 0) { this.stagger(toward, 1.2, 'broken'); return 'break'; }
     if (this.anim.moves.deflect) this.anim.play('deflect', { fade: 0.02 }); else this.anim.hitReact(0, 0.35);
     return 'block';
@@ -340,7 +340,7 @@ export class Fighter {
     // integrate and keep to the walkable ground
     const nx = this.pos.x + this.vel.x * sdt, nz = this.pos.z + this.vel.z * sdt;
     if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
-    else { this.vel.multiplyScalar(0.3); if (!W.walkable(this.pos.x, this.pos.z)) { /* pushed in by a hit: back out toward the ford */ this.pos.x *= 0.98; } }
+    else { this.vel.multiplyScalar(0.3); if (!W.walkable(this.pos.x, this.pos.z)) { /* pushed in by a hit: back out toward the ford */ const ar = W.arena; if (ar) { this.pos.x += (ar.x - this.pos.x) * 0.02; this.pos.z += (ar.z - this.pos.z) * 0.02; } else if (W.inside === 'keep') { this.pos.x *= 0.98; this.pos.z += (-90 - this.pos.z) * 0.02; } else this.pos.x *= 0.98; } }
     for (const [bx, bz, br] of W.blockers) {
       const dx = this.pos.x - bx, dz = this.pos.z - bz, d = Math.hypot(dx, dz), r = br + 0.35;
       if (d < r && d > 1e-4) { this.pos.x = bx + dx / d * r; this.pos.z = bz + dz / d * r; }

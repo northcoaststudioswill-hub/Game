@@ -80,7 +80,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
     }
   }
   const begin = () => { G.mode = 'ring'; T.busy = true; hub().stop(); ui.desk(false); ui.hubPrompt(null); input.showTouch(false); };
-  const end = () => { T.busy = false; T.era = null; T.wide = false; meter(false); ui.sub(null); hub().talk(null); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && input.mode === 'touch'); };
+  const end = () => { T.busy = false; T.era = null; T.wide = false; meter(false); ui.sub(null); hub().talk(null); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches)); };
 
   // ---- a thing on the ring: the next night it has not yet given
   async function scene(spot) {
@@ -145,7 +145,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   }
   // ---- back it a quarter, let it settle, then close: hold, let go, hold
   async function valve() {
-    const H = hub(); H.talk('svc1');
+    const H = hub(); H.talk('svc1'); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches));
     let ph = 0, a = 0, settle = 0, lt = G.t, hm = '', cl = 0;
     const NAMES = ['BACK IT A QUARTER', 'LET IT SETTLE', 'THEN CLOSE'], HOW = () => [`HOLD ${ui.keys('{strike}', input.mode)}`, 'LET GO', `HOLD ${ui.keys('{strike}', input.mode)}`];
     const draw = () => ui.sub(null, `${NAMES.map((nm, i) => `<span style="opacity:${i === ph ? 1 : i < ph ? 0.55 : 0.3};margin:0 8px;letter-spacing:.14em;font-size:.85em">${i < ph ? '✓ ' : ''}${nm}</span>`).join('')}<br><span style="font-size:.8em;letter-spacing:.16em">${HOW()[Math.min(ph, 2)]}</span>`, { hint: true });
@@ -159,7 +159,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
       else if (ph === 1) { settle = on ? 0 : settle + dt; H.wheel(a, -0.9 + Math.sin(G.t * 22) * 0.3 * Math.max(0, 1 - settle / 1.4) + settle * 0.25); if (settle > 1.5) { ph = 2; Audio.play('ok'); draw(); } }
       else { a = Math.min(Math.PI * 0.75, a + (on ? 1.9 : 0) * dt); H.wheel(a, -0.5 + (a + Math.PI / 2) * 0.22); if (a >= Math.PI * 0.75 - 0.01) return res(); }
       setTimeout(k, 16); }; k(); });
-    ui.sub(null); H.wheel(Math.PI * 0.75, 0.05); Audio.play('water'); await wait(0.5);
+    input.showTouch(false); ui.sub(null); H.wheel(Math.PI * 0.75, 0.05); Audio.play('water'); await wait(0.5);
   }
   // ---- the book: the Array board's copy. Carry the days across
   let bp = null;
@@ -178,7 +178,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
         <div><div class="lbl">Owed</div>${BOOK.tiers.map((t, k) => { const s = sum(k); return `<div class="tier ${s === t[1] ? 'ok' : s > t[1] ? 'over' : ''}"><span class="n">${s} / ${t[1]}</span>${t[2] && s !== t[1] ? `<s>${t[0]}</s><small>${t[2]}</small>` : `${t[0]}${t[2] && s === t[1] ? '<small>Written back in.</small>' : ''}`}</div>`; }).join('')}</div></div>
         <div class="last ${B.written ? 'black' : ''}">${BOOK.last}<div class="bar"><i style="width:${Math.round(B.hold * 100)}%"></i></div></div>
         <div class="how">${B.written ? `The banks turn to the new figures at first bell. · ${pad ? '<span class="k pa B">B</span>' : '<span class="k">C</span>'} close` : ok ? `The last red line is his own. Hold ${ui.keys('{strike}', input.mode)} to write it in black.` : `${pad ? '<span class="k st">L</span>' : '<span class="k w">W</span><span class="k w">S</span>'} a line · ${pad ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} carry it to the next tier · ${pad ? '<span class="k pa B">B</span>' : '<span class="k">C</span>'} close`}</div></div>`;
-      bp.querySelectorAll('.row').forEach(e => e.onclick = () => { B.i = +e.dataset.i; B.carry(); });
+      bp.querySelectorAll('.row').forEach(e => e.onclick = () => { B.i = +e.dataset.i; B.carry(); }); const la = bp.querySelector('.last'); la.style.touchAction = 'none'; la.style.userSelect = 'none'; la.onpointerdown = () => { B.press = true; }; la.onpointerup = la.onpointerleave = la.onpointercancel = () => { B.press = false; }; bp.querySelector('.how').onclick = () => B.close?.();
     };
     B.carry = () => { if (bal()) return; B.to[B.i] = B.to[B.i] >= BOOK.tiers.length - 1 ? -1 : B.to[B.i] + 1; Audio.play('page'); if (bal()) Audio.play('remember'); draw(); };
     B.move = (d) => { if (bal()) return; const n = BOOK.rings.length; B.i = (B.i + d + n) % n; Audio.play('move'); draw(); };
@@ -189,7 +189,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
       const now = performance.now(), dt = (now - lt) / 1000; lt = now;
       if (B.mode !== input.mode) { B.mode = input.mode; draw(); }
       if (T.auto && !bal()) { B.to = solve(); draw(); }
-      if (bal() && !B.written) { const on = input.held('strike') || input.held('jump') || T.auto; const h = Math.max(0, Math.min(1, B.hold + (on ? 0.55 : -0.4) * dt)); if (h !== B.hold) { B.hold = h; bp.querySelector('.bar i').style.width = Math.round(h * 100) + '%'; }
+      if (bal() && !B.written) { const on = input.held('strike') || input.held('jump') || T.auto || B.press; const h = Math.max(0, Math.min(1, B.hold + (on ? 0.55 : -0.4) * dt)); if (h !== B.hold) { B.hold = h; bp.querySelector('.bar i').style.width = Math.round(h * 100) + '%'; }
         if (h >= 1) { B.written = true; R.book = 1; Audio.play('remember'); draw(); if (T.auto) setTimeout(res, 500); } }
       setTimeout(k, 30); }; k(); });
     T.book = null; bp.classList.remove('show'); end();

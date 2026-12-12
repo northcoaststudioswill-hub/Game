@@ -49,7 +49,7 @@ export function makeDaylight(renderer, scene, opts = {}) {
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), skyMaterial(sunDir)));
   const pm = new THREE.PMREMGenerator(renderer);
-  const env = pm.fromScene(envScene, 0.02).texture;
+  const env = pm.fromScene(envScene, 0.02).texture; pm.dispose();
   scene.environment = env;
   scene.environmentIntensity = opts.envIntensity ?? 0.4;
   if (opts.background !== false) scene.add(sky);

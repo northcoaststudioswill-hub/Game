@@ -82,7 +82,8 @@ const LESSONS = [
   { id: 'breach', t: 'Breach', a: ['breach'], s: 'Blows fill the reserve. Half of it buys a Breach: guard and jump together.', ai: 'hold' },
   { id: 'fight', t: 'Now', a: null, s: 'A full reserve and the cut held {eleven} is ELEVEN. One of you leaves this room a cadet.', ai: null },
 ];
-const renderer = makeRenderer(P.r);
+let renderer;
+try { renderer = makeRenderer(P.r); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#f2ead6;font:16px/1.6 Georgia,serif">This game needs WebGL, and this browser could not start it. Turn on hardware acceleration or try another browser.</div>'); throw e; }
 if (P.noShadow) renderer.shadowMap.enabled = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
@@ -343,7 +344,7 @@ async function shortIntro() {
 }
 function startFight() {
   G.mode = 'fight'; if (!G.started) G.started = G.t;
-  ui.clearCaption(); ui.hideCard(); ui.hud(true); if (touchy && input.touch) input.mode = 'touch'; ui.hint(input.mode); input.showTouch(!!input.touch);
+  ui.clearCaption(); ui.hideCard(); ui.hud(true); if (touchy && input.touch) input.mode = 'touch'; ui.hint(input.mode); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.cam.release();
   if (G.enc === 'duel') G.vant.state = 'idle';
   G.kael.anim.replant();
@@ -372,7 +373,7 @@ async function secondWind() {
   if (G.enc === 'duel') { say(TEXT.fury, 3.4); G.said.add('fury'); }
   await wait(1.0);
   if (G.enc === 'duel') V.state = 'idle';
-  G.cam.release(); ui.hud(true); input.showTouch(true);
+  G.cam.release(); ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.mode = 'fight';
 }
 // the duel alone, lost twice: it is reset a little easier
@@ -383,7 +384,7 @@ async function lost() {
   ui.setVeil(true);
   ui.card('NO RESULT', 'The bout is reset. The Assayers write it down.', 2.6);
   await wait(2.8);
-  G.ease = Math.min(2, G.ease + 1); resetFight(); ui.setVeil(false);
+  if (G.room?.spar) { fresh(G.kael); sparSet(); } else { G.ease = Math.min(2, G.ease + 1); resetFight(); } ui.setVeil(false);
   startFight();
 }
 // in a memory there is no reset: it breaks, and he is back at the desk
@@ -522,7 +523,7 @@ async function toValley(title, sub) {
   await wait(0.7);
   G.view = 'valley'; G.bookOpen = false;
   if (title) ui.card(title, sub, 0);
-  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); G.waiting = true; await G.poolReady; G.waiting = false; if (title) ui.card(title, sub, 0); }
+  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); G.waiting = true; G.blind = true; await G.poolReady; G.waiting = false; G.blind = false; if (title) ui.card(title, sub, 0); }
 }
 
 // ------------------------------------------------------------------------------ not for the record: the duel alone, and the melee
@@ -961,7 +962,7 @@ async function talkLines(lines, f) {
   const K = G.kael, W = G.walk || {};
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
   if (W.mark) W.mark.visible = false;
-  if (W.night) { for (const g of W.guards) { g.f.move.set(0, 0); g.cone.visible = false; } for (const o of W.folk) o.f.move.set(0, 0); }   // nobody walks on while he reads
+  if (W.night) { if (W.pebF) { W.pebF = null; W.peb.visible = false; } for (const g of W.guards) { g.f.move.set(0, 0); g.cone.visible = false; } for (const o of W.folk) o.f.move.set(0, 0); }   // nobody walks on while he reads
   if (f) {
     K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
     f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
@@ -982,7 +983,7 @@ async function talkLines(lines, f) {
 const walkObj = () => { const W = G.walk; if (W.night) return nightObj(W); return !W.wood ? 'Fetch wood from the pile (east). Somebody is sitting on it' : !W.pump ? 'Raise water at the pump house (south-west)' : 'Light the fire'; };
 function walkOn() {
   const W = G.walk; if (!W) return; G.mode = 'fight'; W.busy = false; G.cam.zoom = W.night?.stealth ? 1.3 : 0.85; G.cam.yaw = W.night?.keep || W.night?.isle ? 0 : Math.PI - 0.22; G.cam.release(); ui.hud(false);   // the camera from the river side: open water behind the lens, the wood behind the tents
-  if (touchy && input.touch) input.mode = 'touch'; input.showTouch(!!input.touch);
+  if (touchy && input.touch) input.mode = 'touch'; input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   ui.where(walkObj(), W.night ? W.night.where : 'Day three · House Violet');
 }
 async function campDay(day, A) {
@@ -1057,7 +1058,7 @@ function walkTick(dt, pressed) {
   // a thing that takes both hands is held, not pressed: the wheel, the pole, the page (the old game's "hold A to work")
   const hs = n && n.kind === 'spot' && n.o.hold && !n.o.done?.(W) && (!n.o.need || n.o.need(W)) ? n.o : null;
   if (hs) {
-    const down = input.held('strike') || input.held('confirm') || (input.mode === 'pad' && input.held('jump'));
+    const down = input.held('strike') || input.keys.has('Enter') || (input.mode === 'pad' && input.held('jump'));
     pressed.delete('jump'); pressed.delete('strike'); pressed.delete('confirm');
     W.hold = down && W.holdId === hs.id ? W.hold + dt : down ? dt : Math.max(0, W.hold - dt * 2); W.holdId = hs.id;
     if (!W.bar) { W.bar = document.createElement('div'); W.bar.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(232,194,90,.18);pointer-events:none'; W.bar.innerHTML = '<i style="display:block;height:100%;width:0;background:#e8c25a"></i>'; }
@@ -1138,7 +1139,7 @@ async function pumpScene() {
   // work the wheel: held, it turns and the needle climbs; let go and it falls back
   let hm = '';
   const hint = () => { if (hm === input.mode) return; hm = input.mode; ui.sub(null, `Hold ${ui.keys('{strike}', input.mode)} to work the wheel.`, { hint: true }); };
-  hint(); W.work = 0; let turn = 0, lt = G.t;
+  hint(); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); W.work = 0; let turn = 0, lt = G.t;
   // by the clock, not by the tick: about two and a half seconds of holding, whatever the frame rate. X (or E) holds it; A held does too
   await new Promise(res => { const k = () => {
     const dt = Math.min(0.1, G.t - lt); lt = G.t;
@@ -1161,7 +1162,7 @@ async function fireScene() {
   await talkLines([narrL('Flint off the pump housing. A curl of bark. Strike, strike, and breathe.')]);
   const SEQ = 'AABAAB', key = { A: 'strike', B: 'guard' };
   const show = (i) => ui.sub(null, `${[...SEQ].map((c, j) => `<span style="opacity:${j < i ? 1 : 0.4}">${ui.keys('{' + key[c] + '}', input.mode)}</span>`).join(' ')}<br><span style="font-size:.8em;letter-spacing:.2em">STRIKE · STRIKE · BREATHE</span>`, { hint: true });
-  W.seq = 0; show(0); W.reshow = () => show(W.seq);
+  W.seq = 0; show(0); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy)); W.reshow = () => show(W.seq);
   await new Promise(res => { W.onKey = (a) => {
     const want = key[SEQ[W.seq]];
     if (a !== 'strike' && a !== 'guard') return;
@@ -1360,7 +1361,7 @@ function nightTick(dt, paused) {
       f.move.set(0, 0); g.wait += dt; const nx = g.route[(g.i + 1) % g.route.length];
       f.lockFace = (f.lockFace || new THREE.Vector3()).set(nx[0], 0, nx[1]);
       if (g.wait > hold) { g.wait = 0; g.i = (g.i + 1) % g.route.length; f.lockFace = null; }
-    } else f.move.set(dx / d * 0.42, dz / d * 0.42);
+    } else { f.move.set(dx / d * 0.42, dz / d * 0.42); g.stuck = Math.hypot(f.pos.x - (g.px ?? 1e9), f.pos.z - (g.pz ?? 1e9)) < dt * 0.3 ? (g.stuck || 0) + dt : 0; g.px = f.pos.x; g.pz = f.pos.z; if (g.stuck > 1.5) { g.stuck = 0; g.i = (g.i + 1) % g.route.length; } }
     const kx = K.pos.x - f.pos.x, kz = K.pos.z - f.pos.z, kd = Math.hypot(kx, kz) || 1e-4;
     const seen = W.grace < 0 && (kd < 0.85 || (kd < SEE && (kx * Math.sin(f.facing) + kz * Math.cos(f.facing)) / kd > Math.cos(SEE_HALF) && !covered(W, f.pos.x, f.pos.z, K.pos.x, K.pos.z)));
     g.alert = seen ? g.alert + dt : Math.max(0, g.alert - dt * 2);
@@ -1496,7 +1497,7 @@ async function fordRoom() {
 }
 // close the memory and write it down; then he is back at the desk
 function endRun(result) {
-  const run = G.run; if (!run) return;
+  const run = G.run; if (!run) return; vq.length = 0; vBusy = 0;
   campDone();
   let room = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))]; if (room.doors) room = room.doors[0];
   const A = ARENAS[room.arena];
@@ -1843,7 +1844,7 @@ function startEleven(D) {
   const E = G.el = { D, half: D.hp <= D.maxHp * 0.5, i: -1, phase: 'open', t: 0, until: 0.85, pace: seen ? 0.55 : 1, skip: false, t0: G.t, ax, sd: new THREE.Vector3(ax.z, 0, -ax.x), kts: 1, dts: 0, trail: false };
   E.until *= E.pace;
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.hitstop = 0; G.time.slow = 0; Audio.play('fury');
-  K.fury = 0; K.state = 'cine'; K.action = null; K.queued = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.invuln = 99; K.orbit = null;
+  K.fury = 0; K.state = 'cine'; K.action = null; K.queued = null; K.air = false; K.vy = 0; K.lift = 0; K.plunging = false; K.hover = false; K.vel.set(0, 0, 0); K.move.set(0, 0); K.invuln = 99; K.orbit = null;
   K.facing = Math.atan2(-ax.x, -ax.z);
   D.state = 'cine'; D.action = null; D.pull = null; D.orbit = null; D.hook = null; D.vel.set(0, 0, 0); D.move.set(0, 0); D.guarding = false; D.anim.stop(0.02);
   D.facing = Math.atan2(ax.x, ax.z); D.c.wear.uTele.value = 0;
@@ -2032,7 +2033,7 @@ async function bossRoom(room, A) {
     fresh(f); freshWear(f); f.breaks = !!s.breaks; f.broken = false; f.stance = false; f.openT = 0; f.anim.override = null;
     f.pos.copy(K.pos).addScaledVector(dir, B.gap || 5.6).addScaledVector(perp, s.at[1]); f.facing = Math.atan2(-dir.x, -dir.z);
     f.c.root.visible = true; f.place(); f.anim.replant(); f.anim.cape?.teleport(); f.state = 'cine';
-    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = (n) => ui.taunt(B.taunt[n % B.taunt.length]);
+    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) ui.taunt(B.taunt[n - 1]); };
     if (s.ai.pincer) f.ai.pair = pair;
   });
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
@@ -2162,7 +2163,7 @@ function loop(now) {
       if (pressed.has('kick') || pressed.has('back')) closeBook();
       else if (G.t - G.bookAt > 0.7 && (pressed.has('confirm') || pressed.has('dodge'))) ui.bookPick();
     }
-    if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) ui.desk(true); else { const i = ui.bookI, at = G.bookAt; openBook(); G.bookAt = at; ui.bookSel(i); } }
+    if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) { if (!G.hub.inLand) ui.desk(true); } else { const i = ui.bookI, at = G.bookAt; openBook(); G.bookAt = at; ui.bookSel(i); } }
     G.hub.update(dt);
     renderer.render(G.hub.scene, G.hub.camera);
     return;
@@ -2177,6 +2178,7 @@ function loop(now) {
     draw(dt); return;
   }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
+  if (ui.rec.classList.contains('show')) { G.recT = (G.recT || 0) + dt; if (G.recT > 0.8 && pressed.has('confirm')) ui.rec.querySelector('#again')?.click(); } else G.recT = 0;
   if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;
   // day three: a press moves the words on; the fire takes its own keys
   if (G.walk && G.mode === 'cine' && G.walk.reshow && G.walk.seqMode !== input.mode) { G.walk.seqMode = input.mode; G.walk.reshow(); }
@@ -2219,7 +2221,7 @@ function loop(now) {
     bowling(dt * ts);
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
-  } else if (G.mode !== 'intro') K.move.set(0, 0);
+  } else { K.hover = false; if (G.mode !== 'intro') K.move.set(0, 0); }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
@@ -2265,7 +2267,7 @@ function loop(now) {
     else if (V.state === 'down' && V.hp > 0 && V.t > 1.3) V.getUp();
   }
   // watchers: they breathe and watch
-  for (const w of G.watchers) { w.an.update(dt); const hp = K.pos; w.c.root.rotation.y += (Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y) * Math.min(1, dt * 0.8); }
+  for (const w of G.watchers) { const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
   pumpVoice();
   G.fx.update(dt * ts);
   // the camera holds Kael and whoever he is fighting
@@ -2290,26 +2292,27 @@ function loop(now) {
     else {
       const t = near || G.foes.find(f => f.hp > 0) || G.foes[0];
       if (G.enc === 'melee') { ui.bars(K, { hp: t ? t.hp : 0, maxHp: t ? t.maxHp : 1, poise: Math.min(10, G.felled), maxPoise: 10 }); ui.R.querySelector('.nm').textContent = `Cadets · ${G.felled}`; }
-      else { const R = G.room, total = roomTotal(R), left = Math.max(0, total - (G.run.felled - R.felled0)); ui.bars(K, { hp: t ? Math.max(0, t.hp) : 0, maxHp: t ? t.maxHp : 1, poise: left, maxPoise: total }); ui.R.querySelector('.nm').textContent = t && (t.hp > 0 || G.room?.kind === 'boss') ? t.kindName : 'Cadets'; }
+      else { const R = G.room, total = roomTotal(R), left = Math.max(0, total - (G.run.felled - R.felled0)); ui.bars(K, { hp: t ? Math.max(0, t.hp) : 0, maxHp: t ? t.maxHp : 1, poise: R.kind === 'boss' && t ? t.poise : left, maxPoise: R.kind === 'boss' && t ? t.maxPoise : total }); ui.R.querySelector('.nm').textContent = t && (t.hp > 0 || G.room?.kind === 'boss') ? t.kindName : 'Cadets'; }
     }
   }
-  draw(dt);
+  if (!G.blind) draw(dt);
 }
 function togglePause() {
   G.paused = !G.paused; ui.pauseI = 0; Audio.play(G.paused ? 'page' : 'back');
-  const run = G.run, room = G.room, toDesk = () => { G.paused = false; ui.pause(false); if (run) endRun('shut'); else { ui.setVeil(true); setTimeout(enterHub, 650); } };
+  const run = G.run, room = G.room, toDesk = () => { G.paused = false; ui.pause(false); if (run) endRun('shut'); else { G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true); setTimeout(enterHub, 650); } };
   ui.pause(G.paused, {
     quality: qName, resume: () => togglePause(), desk: toDesk, leave: run ? 'Shut the book' : 'Back to the desk',
     title: run ? `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${ARENAS[room.arena].name}` : G.enc === 'melee' ? 'The Ford · melee' : 'The Ford',
-    about: run ? (room.set ? BOSSES[room.set].how || 'Hold the valley.' : G.enc === 'duel' ? 'Take the crossing from House Teal.' : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
+    about: run ? (room.set ? BOSSES[room.set].how || 'Hold the valley.' : G.enc === 'duel' ? 'Take the crossing from House Teal.' : G.walk ? walkObj() : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
     carried: run ? run.mem.map(id => memory(id)) : [],
     quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); location.reload(); },
     sound: Audio.on, sound2: () => { Audio.toggle(); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
-    flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); G.paused = false; togglePause(); },
-    restart: run ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
+    flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
+    restart: run || room ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
   });
 }
-for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, () => Audio.unlock(), { passive: true });
+document.addEventListener('visibilitychange', () => { const c = Audio.ctx; if (!c) return; (document.hidden ? c.suspend() : c.resume()).catch(() => {}); });
+for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) addEventListener(ev, () => Audio.unlock(), { passive: true });
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { const on = Audio.toggle(); ui.pop(on ? 'SOUND ON' : 'SOUND OFF', innerWidth / 2, innerHeight * 0.22, 'dim'); } });
 ui.sfx = (n) => Audio.play(n);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); G.recall?.resize(); });

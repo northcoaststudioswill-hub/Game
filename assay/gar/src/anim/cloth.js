@@ -61,6 +61,8 @@ export class Cape {
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
     (scene || char.root).add(this.mesh);
+    // the cloth hangs in the scene, not under the body: it is drawn only while its wearer is
+    Object.defineProperty(this.mesh, 'visible', { get: () => char.root.visible, set() {}, configurable: true });
     this.scale = char.def.height / 1.86;
     this.skin();
     this.wind = new THREE.Vector3(0.25, 0, 0.1);
@@ -107,6 +109,8 @@ export class Cape {
     const bq = bone.getWorldQuaternion(new THREE.Quaternion()), bn = new THREE.Vector3(0, 0, 1).applyQuaternion(bq), bu = new THREE.Vector3(0, 1, 0).applyQuaternion(bq);
     const tmp = new THREE.Vector3(), A = new THREE.Vector3(), AB = new THREE.Vector3();
     const gust = 0.6 + 0.4 * Math.sin(this.time * 1.3) * Math.sin(this.time * 0.37);
+    const gyv = this._gy || (this._gy = new Float32Array(W * Hn));
+    for (let v = W; v < W * Hn; v++) gyv[v] = this.ground ? this.ground(p[v * 3], p[v * 3 + 2]) + 0.01 : 0.01;
     for (let s = 0; s < steps; s++) {
       // integrate
       for (let v = W; v < W * Hn; v++) {
@@ -138,7 +142,7 @@ export class Cape {
           }
           const dn = (tmp.x - a0.x) * bn.x + (tmp.y - a0.y) * bn.y + (tmp.z - a0.z) * bn.z; if (dn > 0.015) tmp.addScaledVector(bn, 0.015 - dn);
           const du = (tmp.x - a0.x) * bu.x + (tmp.y - a0.y) * bu.y + (tmp.z - a0.z) * bu.z; if (du > 0.03 && bu.y > 0.3) tmp.addScaledVector(bu, 0.03 - du);
-          const gy = this.ground ? this.ground(tmp.x, tmp.z) + 0.01 : 0.01;
+          const gy = gyv[v];
           if (tmp.y < gy) tmp.y = gy;
           p[k] = tmp.x; p[k + 1] = tmp.y; p[k + 2] = tmp.z;
         }
