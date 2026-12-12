@@ -67,11 +67,12 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 |---|---|---|---|
 | Move | WASD | Left stick (analog) | Left thumb — push past the ring to sprint |
 | Look / zoom | Mouse / wheel | Right stick / D-pad up (with LB: out) | Right thumb / pinch |
-| Sprint | Shift | LB, LT or L3 | (stick past the ring) |
+| Sprint | Shift | LB or L3 | (stick past the ring) |
 | Jump, ledge climb | Space | A | Jump |
 | Dodge | Q or right mouse | B | Dodge |
 | Crouch | C | R3 | Crouch |
-| Strike (3-hit chain) | Left mouse or J | X, RB or RT | Strike |
+| Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X, RB or RT | Strike |
+| Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT | Focus (appears with a Draft about) |
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |

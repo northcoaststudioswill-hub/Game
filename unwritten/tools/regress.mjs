@@ -207,6 +207,38 @@ check('parry', async ({ ev }) => {
   assert(r[1] === 2, 'two Gestures expected'); assert(r[0] >= 1, 'no parry in 20 s of timed counter-strikes');
 });
 
+check('melee', async ({ ev }) => {
+  // a blow has to touch: facing away hits nothing; facing near a Draft, soft targeting turns, lunges and lands it;
+  // Focus (held) locks on, the camera turns to it, a flick moves it, letting go clears it
+  const r = await ev(() => {
+    const g = __game, c = g.controller, D = g.drafts;
+    g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(3, {}); g.teleportTo(-3, -43); D.alarm = 1;
+    for (const s of D.list) if (s.mode === 'sketch') s.enter('draw');
+    g.simulate(2.5, {});
+    const near = () => { let b = null, bd = 1e9; for (const s of D.list) if (s.alive) { const d = Math.hypot(s.x - c.pos.x, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return [b, bd]; };
+    let [t, d] = near();
+    { const ux = (c.pos.x - t.x) / d, uz = (c.pos.z - t.z) / d; g.teleportTo(t.x + ux * 2.6, t.z + uz * 2.6); }
+    [t, d] = near();
+    const hp0 = D.list.map((s) => s.hp).join();
+    c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + Math.PI;
+    g.simulate(0.05, { press: ['attack'] }); g.simulate(0.7, {});
+    const away = D.list.map((s) => s.hp).join() === hp0;
+    [t, d] = near(); if (d > 3) { const ux = (c.pos.x - t.x) / d, uz = (c.pos.z - t.z) / d; g.teleportTo(t.x + ux * 2.6, t.z + uz * 2.6); [t, d] = near(); }
+    const before = t.hp; c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + 0.6;
+    g.simulate(0.05, { press: ['attack'] }); g.simulate(0.7, {});
+    const soft = before - t.hp;
+    g.simulate(0.3, { focus: true });
+    const L = c.lockTarget, cam = L ? Math.abs(Math.atan2(Math.sin(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)), Math.cos(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)))) : 9;
+    g.simulate(0.05, { focus: true, lookX: 0.4 }); const moved = c.lockTarget && c.lockTarget !== L;
+    g.simulate(0.1, {});
+    return { away, soft, locked: !!L, cam, moved: !!moved, released: !c.lockTarget, d, mode: t.mode, kind: t.kind };
+  });
+  assert(r.away, 'a swing facing away struck a Draft');
+  assert(r.soft > 0, 'a swing near a Draft (2.6 m, 35 deg off) did not land: ' + JSON.stringify(r));
+  assert(r.locked && r.cam < 0.35, 'Focus did not lock on and frame the target: ' + JSON.stringify(r));
+  assert(r.moved, 'a flick did not move Focus'); assert(r.released, 'letting go of Focus did not clear it');
+});
+
 check('story', async ({ ev }) => {
   const r = await ev(() => {
     const g = __game, V = g.village; g.enterSandbox(); for (let i = 0; i < 40 && !(V.ready && g._storiesApplied); i++) g.simulate(1, {});

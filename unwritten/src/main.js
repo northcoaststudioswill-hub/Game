@@ -54,6 +54,7 @@ import { PLACES } from './world/places.js';
 import { installSaves } from './core/saves.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
+import { Targeting } from './gameplay/targeting.js';
 
 // Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
 installSaves();
@@ -108,6 +109,7 @@ class Game {
     this.cam = new ThirdPersonCamera(this.camera, this.world.collision);
     this.cam.snapTo(this.controller, sp.yaw);
     this.cam.pitch = 0.16;
+    this.targeting = new Targeting(this); this.controller.targeter = this.targeting;
 
     // gameplay foundation
     this.player = new PlayerState();
@@ -730,6 +732,7 @@ class Game {
     this.time += dt;
     const c = this.controller, input = this.input, hud = this.hud;
     input.update(dt);
+    this.targeting.update(dt, input);
 
     // interaction
     const item = c.state === 'ground' ? this.interactions.update(c.pos, c.yaw) : null;
@@ -823,6 +826,7 @@ class Game {
       if (input.lastDevice === 'touch') this.touch.setVisible(true);
       this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
       this.touch.setWrite(!!(this.writing && this.writing.learned));
+      this.touch.setFocus(!!this.targeting.foeNear, !!c.lockTarget);
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
     }
     if (this.started) { this._watch(dt); this.journey.update(dt); this._finaleWatch(); this._flags(); }
@@ -861,34 +865,47 @@ class Game {
   /** Melee: the striking hand is tested against strikeable things while the blow is live. */
   combat(dt) {
     const c = this.controller, A = this.animator;
-    for (const e of c.events) if (e.type === 'attack') this._hitDone = false;
+    const struck = this._struck || (this._struck = new Set());
+    for (const e of c.events) if (e.type === 'attack') struck.clear();
     const attacking = c.state === 'attack', def = ATTACK_DEFS[c.attackIndex] || ATTACK_DEFS[0];
     const hand = A.handWorld[def.arm];
     const root = this._root || (this._root = new THREE.Vector3());
     root.set(c.pos.x, c.pos.y + 1.32, c.pos.z);
     const live = attacking && c.stateT > def.hit[0] - 0.1 && c.stateT < def.hit[1] + 0.04;
     this.trail.update(dt, hand, root, live, c.attackPower);
-    if (attacking && c.attackHitOpen && !this._hitDone) {
-      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-      const p = this._hp || (this._hp = new THREE.Vector3());
-      const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
-      // anything strikeable answers strike(point, dirX, dirZ, power) and has x, z
-      for (const target of [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])]) {
-        if (!target) continue;
-        p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
-        if (!target.strike(p, fx, fz, power)) continue;
-        if (target === this.stele && c.attackPower > 1 && !this.player.progress.flags.steleMason) this.player.setFlag('steleMason');
-        this._hitDone = true;
-        this.hitStop = 0.05 + 0.03 * power; this.cam.shake = 0.035 + 0.03 * power;
-        const n = this._hn || (this._hn = new THREE.Vector3()); n.set(-fx, 0.15, -fz).normalize();
-        p.set(target.x - fx * 0.4, hand.y, target.z - fz * 0.4);
-        this.rings.spawn(p, n, 0.4 + 0.14 * power);
-        this.sound.strike(p, power, c.attackPower > 1);
-        this.character.flash = Math.max(this.character.flash, 0.25 * power);
-        this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
-        break;
+    if (!attacking || !c.attackHitOpen) { this._lastHand = null; return; }
+    // the blow is where the hand actually goes: sample its path since last frame (and the forearm
+    // between shoulder and fist), and every target the path touches is struck once per swing
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
+    const tip = this._tip || (this._tip = new THREE.Vector3()), p = this._hp || (this._hp = new THREE.Vector3());
+    tip.copy(hand); tip.x += fx * 0.22; tip.z += fz * 0.22;
+    const prev = this._lastHand || (this._lastHand = tip.clone());
+    let first = null;
+    for (const target of [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])]) {
+      if (!target || struck.has(target)) continue;
+      let hit = false;
+      for (let i = 0; i <= 4 && !hit; i++) {
+        const k = i / 4;
+        p.lerpVectors(prev, tip, k);                       // along the hand's path this frame
+        if (target.strike(p, fx, fz, power)) hit = true;
+        else if (i === 4) { p.lerpVectors(root, tip, 0.55); hit = target.strike(p, fx, fz, power); }   // the forearm, for one close in
       }
+      if (!hit) continue;
+      struck.add(target);
+      if (target === this.stele && c.attackPower > 1 && !this.player.progress.flags.steleMason) this.player.setFlag('steleMason');
+      if (!first) first = target;
     }
+    prev.copy(tip);
+    if (!first) return;
+    const n = struck.size;
+    this.hitStop = Math.max(this.hitStop, 0.05 + 0.03 * power + 0.015 * (n - 1)); this.cam.shake = 0.035 + 0.03 * power;
+    const nv = this._hn || (this._hn = new THREE.Vector3()); nv.set(-fx, 0.15, -fz).normalize();
+    p.set(first.x - fx * 0.4, hand.y, first.z - fz * 0.4);
+    this.rings.spawn(p, nv, 0.4 + 0.14 * power);
+    this.sound.strike(p, power, c.attackPower > 1);
+    this.character.flash = Math.max(this.character.flash, 0.25 * power);
+    this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
   }
 
   /** The ray arm: assembled while armed; a 'fire' event starts the pulse, the beam leaves when it reaches the muzzle. */
@@ -916,6 +933,8 @@ class Game {
         const a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - c.yaw), Math.cos(Math.atan2(dx, dz) - c.yaw))) + Math.abs(Math.atan2(ty - R.muzzle.y, dh) + c.aimPitch) * 0.3;
         if (a < bestA) { bestA = a; best = [dx, ty - R.muzzle.y, dz]; }
       }
+      const L = c.lockTarget;
+      if (L && L.strike) best = [L.x - R.muzzle.x, ((L.y0 ?? 0) + (L.top ?? 1)) / 2 - R.muzzle.y, L.z - R.muzzle.z];   // Focus: the shot goes to the one held
       if (best) d.set(best[0], best[1], best[2]).normalize();
       const hit = R.shoot(d, this.world.collision, targets);
       c.recoil = 1; this.cam.shake = Math.max(this.cam.shake, 0.02); this.character.flash = Math.max(this.character.flash, 0.2);

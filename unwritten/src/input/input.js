@@ -48,7 +48,7 @@ export class Input {
       if (this._gameKey(e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this._mid = false; });
 
     // a tap also sends a made-up mousedown afterwards (iOS): ignore those, they are not a mouse
     this._touchT = -1e9;
@@ -59,7 +59,9 @@ export class Input {
       if (!this.locked) { this.requestLock(); if (e.button !== 0) return; if (this._lockSupported) return; }
       if (e.button === 0) press('attack');
       else if (e.button === 2) press('dodge');
+      else if (e.button === 1) { this._mid = true; e.preventDefault(); }
     });
+    addEventListener('mouseup', (e) => { if (e.button === 1) this._mid = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this._lockSupported = 'pointerLockElement' in document && !matchMedia('(pointer: coarse)').matches;
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
@@ -73,7 +75,7 @@ export class Input {
     canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
   }
 
-  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRGT]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRGTZ]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
 
   requestLock() {
     if (!this._lockSupported || this.locked) return;
@@ -87,7 +89,7 @@ export class Input {
   update(dt) {
     const k = this.keys, P = this._pressed, s = this.settings;
     let mx = 0, my = 0, lx = 0, ly = 0, zoom = 0;
-    let sprint = false, jumpHeld = false;
+    let sprint = false, jumpHeld = false, focus = false;
 
     // keyboard + mouse
     if (k.has('KeyW') || k.has('ArrowUp')) my += 1;
@@ -97,6 +99,7 @@ export class Input {
     const kl = Math.hypot(mx, my); if (kl > 1) { mx /= kl; my /= kl; }
     sprint = k.has('ShiftLeft') || k.has('ShiftRight');
     jumpHeld = k.has('Space');
+    focus = k.has('KeyZ') || this._mid;                      // Focus: hold Z or the middle mouse button
     lx -= this._mouseDX * 0.0023 * s.mouseSensitivity;
     ly += this._mouseDY * 0.0023 * s.mouseSensitivity;
     zoom += this._wheel * 0.7;
@@ -127,9 +130,10 @@ export class Input {
       if (edge(9)) P.add('menu');           // Start
       if (edge(8) || edge(14)) P.add('wave'); // Back / d-pad left
       if (edge(15)) P.add('arm');           // d-pad right
-      sprint = sprint || b(10) || b(4) || b(6);              // left stick click / LB / LT
+      sprint = sprint || b(10) || b(4);                      // left stick click / LB
+      focus = focus || b(6);                                 // LT: Focus (lock on)
       jumpHeld = jumpHeld || b(0);
-      if (b(12)) zoom += (b(4) || b(6) ? 3 : -3) * dt;   // d-pad up: zoom in; with LB / LT held, out
+      if (b(12)) zoom += (b(4) ? 3 : -3) * dt;           // d-pad up: zoom in; with LB held, out
       if (edge(13)) P.add('write');         // d-pad down: the writing hand
       this._padPrev[pad.index] = pad.buttons.map((x) => x.pressed || x.value > 0.5);
     }
@@ -139,18 +143,18 @@ export class Input {
     if (Math.hypot(t.moveX, t.moveY) > Math.hypot(mx, my)) { mx = t.moveX; my = t.moveY; this.lastDevice = 'touch'; }
     lx -= t.lookDX * 0.0052 * s.touchSensitivity; ly += t.lookDY * 0.0052 * s.touchSensitivity;
     zoom += t.zoom; t.lookDX = t.lookDY = t.zoom = 0;
-    sprint = sprint || t.sprint; jumpHeld = jumpHeld || t.jumpHeld;
+    sprint = sprint || t.sprint; jumpHeld = jumpHeld || t.jumpHeld; focus = focus || !!t.focus;
 
     // scripted input (automated playtests): { moveX, moveY, lookX, lookY, sprint, jumpHeld, press: [] }
     if (this.sim) {
       const m = this.sim;
-      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld;
+      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld; focus = !!m.focus;
       if (m.press) { for (const a of m.press) P.add(a); m.press = null; }
     }
-    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = false; }
+    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = focus = false; }
     this.moveX = mx; this.moveY = my;
     this.lookX = lx; this.lookY = s.invertY ? -ly : ly; this.zoom = zoom;
-    this.sprintHeld = sprint; this.jumpHeld = jumpHeld;
+    this.sprintHeld = sprint; this.jumpHeld = jumpHeld; this.focusHeld = focus;
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');

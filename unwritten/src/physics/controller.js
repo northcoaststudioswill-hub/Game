@@ -164,6 +164,9 @@ export class CharacterController {
   _startAttack(index) {
     this.attackIndex = index; this.attackQueued = false; this.attackHitOpen = false; this.attackHitDone = false;
     this.crouching = false;
+    // soft targeting: turn to the best target ahead and lunge far enough to reach it
+    const T = this.strikeTarget = this.targeter ? this.targeter.forStrike(this.yaw) : null;
+    if (T) { const dx = T.x - this.pos.x, dz = T.z - this.pos.z; if (Math.hypot(dx, dz) > 0.3) this.yaw = Math.atan2(dx, dz); }
     this.setState('attack');
   }
 
@@ -199,6 +202,8 @@ export class CharacterController {
       if (ns < P.walk || mag < 0.05) this.braking = 0;
     } else {
       this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), turnSpeed);
+      const L = this.lockTarget;
+      if (L && mag < 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(L.x - this.pos.x, L.z - this.pos.z)), -10 * dt, 10 * dt);
     }
     this._moveHorizontal(dt, P.stepUp);
 
@@ -236,7 +241,9 @@ export class CharacterController {
   /** The ray arm: the attack button fires instead of striking. Standing still, he turns to where the camera looks. */
   _fire(mag) {
     if (this.fireCd > 0 || this.aim < 0.6) return;
-    if (mag < 0.3) this.yaw = this.camYaw;
+    const L = this.lockTarget;
+    if (L) this.yaw = Math.atan2(L.x - this.pos.x, L.z - this.pos.z);
+    else if (mag < 0.3) this.yaw = this.camYaw;
     this.fireCd = 0.8;
     this.events.push({ type: 'fire' });
   }
@@ -344,9 +351,20 @@ export class CharacterController {
     this.stateT = clamp01(this.stateTime / def.duration);
     const t = this.stateT;
     if (input.attackPressed && t > 0.15) this.attackQueued = true;
-    // small steering early, then commit; lunge forward through the strike
-    if (mag > 0.3 && t < 0.3) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -9 * dt, 9 * dt);
-    const lunge = def.lunge * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
+    // small steering early (or tracking the target), then commit; lunge forward through the strike
+    const T = this.strikeTarget;
+    let close = false, dist = 0;
+    if (T) {
+      const dx = T.x - this.pos.x, dz = T.z - this.pos.z; dist = Math.hypot(dx, dz);
+      if (t < def.hit[1] && dist > 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -(t < def.hit[0] ? 12 : 5) * dt, (t < def.hit[0] ? 12 : 5) * dt);
+      close = dist < 0.9;                            // there already: no running through it
+    } else if (mag > 0.3 && t < 0.3) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -9 * dt, 9 * dt);
+    let lunge = close ? 0 : def.lunge * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
+    // with a target: close the rest of the gap by the end of the blow (a longer, faster lunge)
+    if (T && !close && t < def.hit[1]) {
+      const want = (dist - 0.85) / Math.max(0.08, (def.hit[1] - 0.06 - t) * def.duration);
+      lunge = Math.max(lunge, Math.min(want, 10) * smoothstep(def.hit[0] - 0.24, def.hit[0] - 0.06, t));
+    }
     this.vel.x = Math.sin(this.yaw) * lunge; this.vel.z = Math.cos(this.yaw) * lunge;
     this._moveHorizontal(dt, MOVE.stepUp);
     const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + MOVE.stepUp);

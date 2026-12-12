@@ -63,6 +63,7 @@ const P = {
   crouch: '<path d="M6 7 l6 6 l6 -6"/><path d="M5 18h14"/>',
   reach: '<path d="M8 13V6.5a1.5 1.5 0 013 0V12"/><path d="M11 11V5a1.5 1.5 0 013 0v6"/><path d="M14 11V6.5a1.5 1.5 0 013 0V14c0 4-2.5 6-5.5 6S7 18.5 5.6 16l-1.4-2.6a1.5 1.5 0 012.5-1.6L8 13"/>',
   wave: '<path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3.5-4 5-2"/><path d="M2 17c2.5-3 5-3 7.5 0" opacity=".5"/>',
+  focus: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2"/>',
   ray: '<path d="M3 15h8l2-3h5"/><path d="M13 12l2-3h4"/><path d="M18 12h3M19 9h2" opacity=".6"/><rect x="5" y="15" width="4" height="4" rx="1"/>',
   write: '<path d="M4 19l3-1 11-11-2-2L5 16z"/><path d="M14 7l2 2"/><path d="M4 21h9M15 21h5" opacity=".6"/>',
   pause: '<path d="M9 6v12M15 6v12"/>',

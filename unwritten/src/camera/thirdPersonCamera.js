@@ -31,6 +31,16 @@ export class ThirdPersonCamera {
       if (Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-this.autoAlign * dt * Math.min(1, ctrl.speed / 4)));
     }
 
+    // Focus (lockOn: the target held): swing round behind him to keep it framed, a touch higher
+    const L = this.lockOn;
+    this.lockW = damp(this.lockW || 0, L ? 1 : 0, 6, dt);
+    if (L) {
+      const dx = L.x - ctrl.pos.x, dz = L.z - ctrl.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.4) this.yaw += angleDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-7 * dt));
+      this.pitch = damp(this.pitch, clamp(0.34 - d * 0.02, 0.18, 0.34), 3, dt);
+      this.idleLook = 0;
+    }
+
     // in conversation (frame: the one speaking), unless the player is steering the camera: swing round
     // over his shoulder so the speaker is in view, and settle the pitch
     const F = this.frame;

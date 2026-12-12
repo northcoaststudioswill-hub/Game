@@ -58,6 +58,9 @@ export class TouchControls {
     this.bWrite = btn('Write', 'write', 50, 0, 178, () => input.pressAction('write'));
     this.bWrite.classList.add('hidden');
     this.bInteract = btn('Reach', 'reach', 62, 84, 160, () => input.pressAction('interact'));
+    // Focus: hold to lock onto the nearest Draft (shown only with one about)
+    this.bFocus = btn('Focus', 'focus', 46, 116, 64, () => { input.touch.focus = true; }, () => { input.touch.focus = false; });
+    this.bFocus.classList.add('hidden');
     this.bInteract.classList.add('hidden', 'glow');
     this._armed = null;
 
@@ -107,6 +110,8 @@ export class TouchControls {
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   }
 
+  /** Focus shows while a Draft is about; lit while held. */
+  setFocus(avail, on) { this.bFocus.classList.toggle('hidden', !avail && !on); this.bFocus.classList.toggle('on', !!on); }
   setInteract(on) { this.bInteract.classList.toggle('hidden', !on); }
   setVisible(on) { this.root.style.display = on ? '' : 'none'; }
   /** 'play' | 'talk' (choices on screen: actions step back) | 'off' (menus). */

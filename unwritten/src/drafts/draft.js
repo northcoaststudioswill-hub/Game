@@ -105,6 +105,7 @@ export class Draft {
   strike(point, dx, dz, power) {
     if (!this.alive) return false;
     const ray = power > 2, held = this.mode === 'bound';
+    if (!ray && !this.reaches(point)) return false;      // a blow has to touch it
     this.hp -= (ray ? 1.6 : power) * (held ? 1.6 : 1);   // bound in his line, it tears more easily
     this.flash = 1; this._ghostNow = true;
     const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
@@ -116,6 +117,12 @@ export class Draft {
     this.enter('stagger'); const k = ray ? 5.5 : 4 + power; this.vel.set(dx / l * k, 0, dz / l * k);
     this.ink = Math.max(this.ink, ray ? 0.45 : 0);
     return true;
+  }
+
+  /** Is a point (a fist) on or against the body? A loose capsule around its stance, a little generous. */
+  reaches(p, pad = 0) {
+    const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
+    return d < 0.4 * this.scale + 0.34 + pad && p.y > this.pos.y - 0.3 && p.y < this.top + 0.35;
   }
 
   nearestPart(p) {
