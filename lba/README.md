@@ -581,13 +581,37 @@ Pitcher-only, machine against machine, 200 games: 4.09 runs a team (3.82 before)
 
 Checked on this build, all headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js` (two seeds, 70 games, nothing found; it now knows about the third strike), `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, both soaks (no jams).
 
+## Getting there on foot, and a bunt you can see (thirtieth pass)
+
+Will, Dec 12: "Add missing animations." **Ours.**
+
+To find them, `node test/jumps.js [games] [solo|full]` (new) plays games in the page and writes down every time a drawn character moves further in one frame than anybody can run, or vanishes. Before this pass it found, in three games: the pitcher put back on the mound after every play (141 times, up to 7.7 m), the next hitter appearing at the start of his walk-up (143, up to 4.8 m, and 9.7 m when he had been standing on a base his ghost took over), runners put back on their base after a foul or a caught fly, put on second by a ground rule double, moved up by a walk or a wild pitch, and anybody who scored placed where the side gathers.
+
+All of those are one thing, and `goto()` in `src/view.js` is the fix: if he was somewhere else last frame, he takes a step toward where he belongs. So now:
+- the pitcher jogs back to the mound, and a new pitcher comes in from the wall on foot;
+- the next hitter walks up from wherever he is standing, at a run if it is a long way;
+- runners walk back to their base after a foul, jog to the base a call gives them, and jog off to the others when they score;
+- a fielder steps across to the bag for a throw.
+
+**The bunt.** A person's bunt happened on the frame the button went down and the hitter was running on the next, so there was never a bunt to see. For a quarter of a second he now squares and pushes it with the thing still in his hands, and lets go of it after. **The drag** has its own: turned up the line and striding as he does it.
+
+**The two new signatures have something to look at**: Zeke's SHIP IT throws bits of itself about while it hangs; Corbin's leaves petals.
+
+After: no jumps during play in three games with just the pitcher or three with fielders. What is left is at the cut between half innings, where both sides are simply in their new places when the camera comes back, the catcher being left out of the wide-screen batting view on purpose, and a lantern ghost going out when its man comes home.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 20 71` (nothing found), pitcher-only soak 60 games (no jams, 4.17 runs a team). The soft and drag bunts were looked at frame by frame from behind the plate.
+
 ## Not done yet
+
+- Between half innings nobody runs on or off: the two sides swap at the camera cut.
+- The jogging back was measured, not watched. A pitcher who is a long way from the mound can still be on his way when a quick pitch starts.
+- The power bunt uses the same square-and-push as the soft one, only harder; it has no swing of its own.
+- The start of the bunt is under the hit word that pops up on contact, so the first few frames are hard to see.
 
 - The running was checked by numbers (the hitter is drawn 0.75 m past first and comes back) and in two strips of small stills. Rounding the bags, the foot on the bag and the walk back were not watched moving, and not for every size of character.
 - Zeke's and Corbin's new signature flights were written from the maths and not watched.
 - **The with-fielders game got worse for hitters**: 2.39 runs a team, from 3.63. Fielders now stand where they can reach the bag and the drag bunt is easier for an infield to handle than the old aimed one. It is not the default and was not tuned.
 - Which three pitches each of the other 38 throws is a first go.
-- The drag bunt has no pose of its own yet: the hitter squares and then goes early.
 
 - **Fielding was not weakened.** Will said to do the field first and see. With the bases where they were, a bigger room does not by itself make a short hit safer: the pitcher still gets to it and to the bag at the same speed. If it still feels like the fielding wins too much, the next step is the pitcher's reaction time.
 - The slow-then-fast look: the cause was not certain. The fix is for the stop-and-go starts. If it still happens, the other candidate is the automatic replay of a close play at first, which shows a REPLAY badge.
