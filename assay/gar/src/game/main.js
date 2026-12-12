@@ -181,7 +181,11 @@ function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(
 
 const yieldFrame = () => new Promise(r => setTimeout(r, 16));
 // how long a figure is built for between frames: short while the desk is being looked at, long while a card waits on it
-const SLICE = () => (G.waiting ? 250 : 40);
+// how long a figure being built may hold the page before it lets a frame through: all it wants while a card says
+// to wait, a sliver per frame while the room is being walked (40 ms bites back to back left the desk at a crawl)
+// Some steps (a head) cannot be cut finer than a few hundred milliseconds, so while he is being walked about the
+// room nothing is built at all; it goes on when he stands, when the ledger is open, and behind the welcome note.
+const SLICE = () => (G.waiting ? 250 : G.view !== 'hub' || G.mode === 'welcome' ? 40 : G.mode === 'hub' && !G.bookOpen && G.t - (G.movedT ?? -9) < 1.5 ? -1 : 8);
 const CADET_DEF = (i) => ({ ...TEAL_CADET, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } });
 // where boot time goes, for ?prof=1 and window.GAME.bootT
 const bootT = [], bt0 = performance.now(); let btl = bt0;
@@ -2154,6 +2158,7 @@ function loop(now) {
       if (pressed.has('confirm') || pressed.has('back')) W.close();
     }
     else if (G.mode === 'hub' && !G.bookOpen) {
+      if (input.move.lengthSq() > 0.01) G.movedT = G.t;
       G.hub.walk(input.move, dt);
       const near = G.hub.near; const gives = near?.memory && MEMORIES.find(m => m.from === near.memory);
       ui.hubPrompt(near, () => hubAct(near), (near?.memory && G.ledger.before?.includes(near.memory)) || (near?.ring && ringDone(G.ledger, near.ring)) || (near?.book && G.ledger.ring?.book) || (near?.svc === 'enter' && G.ledger.ring?.svc?.done), gives ? gives.name : near?.ring || near?.svc === 'enter' || near?.book ? '' : null);

@@ -120,7 +120,14 @@ export async function buildCharacterAsync(def, opts = {}, slice = 40) {
   const it = buildSteps(def, opts); let t = performance.now();
   for (;;) {
     const r = it.next(); if (r.done) return r.value;
-    if (performance.now() - t > (typeof slice === 'function' ? slice() : slice)) { await new Promise(res => setTimeout(res, 0)); t = performance.now(); }
+    let ms = typeof slice === 'function' ? slice() : slice;
+    while (ms < 0) { await new Promise(res => setTimeout(res, 120)); ms = slice(); t = performance.now(); }   // held: the player is moving, and a build step would be a hitch
+    if (performance.now() - t > ms) {
+      // a short slice means something is on screen and must keep its frames: wait for the next frame to be drawn
+      // before taking another bite (and do not hang if the tab is hidden and frames stop)
+      await new Promise(res => { if (ms >= 20 || typeof requestAnimationFrame !== 'function') return setTimeout(res, 0); let done = false; const go = () => { if (!done) { done = true; res(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 200); });
+      t = performance.now();
+    }
   }
 }
 function* buildSteps(def, opts = {}) {
