@@ -360,8 +360,10 @@ export class UI {
     const f = this.still ? 0 : Math.floor(t * 12); if (f !== this.grainF) { this.grainF = f; this.gradeEl.querySelector('.grain').style.transform = `translate(${(f * 37) % 96}px,${(f * 61) % 96}px)`; }
   }
   fin(name, l1, l2) { this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
-  voice(t, d = 3.2) { this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
-  taunt(t, d = 2.4) { this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
+  // his line under his panel and the other man's under his, wherever the panels end on this screen
+  under(e, pan) { const r = pan.getBoundingClientRect(); if (r.height) e.style.top = Math.round(r.bottom + 8) + 'px'; }
+  voice(t, d = 3.2) { this.under(this.voiceEl, this.L); this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
+  taunt(t, d = 2.4) { this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
   hurt() { const f = this.flashEl; f.style.transition = 'none'; f.style.background = '#b3261a'; f.style.opacity = 0.22; requestAnimationFrame(() => { f.style.transition = 'opacity .3s'; f.style.opacity = 0; setTimeout(() => (f.style.background = ''), 320); }); }

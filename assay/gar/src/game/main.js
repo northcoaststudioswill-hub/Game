@@ -332,10 +332,9 @@ async function runIntro() {
   ui.card(TEXT.intro[0][0], null, 3.0); ui.caption(TEXT.intro[0][1], 3.2);
   await wait(3.4);
   // 2: Vant, the salute
-  G.cam.cut(closeUp(V, 2.6, 0.9, 0.1), closeUp(V, 2.1, 0.55, 0.04), 2.6);
+  G.cam.cut(closeUp(V, 2.6, -0.9, 0.1), closeUp(V, 2.1, -0.55, 0.04), 3.6);   /* from his other side: the watcher on the far bank was standing out of the top of his head */
   V.act('salute'); V.state = 'cine';
-  ui.caption(TEXT.intro[1][1], 3.4);
-  await wait(3.0);
+  { const t = TEXT.intro[1][1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   // 3: Kael, in the water to the shin
   K.move.set(0, 0); K.vel.set(0, 0, 0); K.facing = Math.PI;
   G.cam.cut(closeUp(K, 2.4, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
@@ -349,7 +348,7 @@ async function shortIntro() {
   G.mode = 'intro'; ui.hud(false); input.showTouch(false);
   const K = G.kael, V = G.vant;
   K.pos.set(0.4, 0, 3.4); K.facing = Math.PI; K.place(); K.anim.replant();
-  G.cam.cut(closeUp(V, 3.0, 1.0, 0.14), closeUp(V, 2.2, 0.6, 0.05), 2.4);
+  G.cam.cut(closeUp(V, 3.0, -1.0, 0.14), closeUp(V, 2.2, -0.6, 0.05), 2.4);
   V.act('salute'); V.state = 'cine';
   ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2, ui.cal(19));
   await wait(2.3);
@@ -2129,7 +2128,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { closeUp, startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
+G.dev = { closeUp, goRoom: (i) => enterRoom(i), startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
