@@ -592,6 +592,9 @@ class Game {
       hud.toast(v === 'bind' ? 'Bind a Draft' : 'After the song', v === 'bind'
         ? 'Raise the writing hand, face one as it comes, and strike: a line through it holds it still. Held, it tears more easily.'
         : 'The song has been sung. Hold one in a line, then write through it again while it is held: it is finished, for good.', 9);
+    } else if (v === 'fight') {
+      midday(); this.teleportTo(-3, -42.5, Math.PI); wake(-3, -48); if (D) D.alarm = 1;
+      hud.toast('A fight', 'Hold LT (Z) to Focus on one. Strike, hold for the heavy, strike from a jump for the plunge, dodge just as it swings and strike back at once.', 10);
     } else if (v === 'oru' && V) {
       const O = V.people.find((p) => p.id === 'oru'); if (!O || !O.ready) return;
       this.teleportTo(O.pos.x + 3, O.pos.z + 3);

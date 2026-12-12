@@ -147,7 +147,7 @@ check('sandbox-new', async ({ ev }) => {
     return out;
   });
   const keys = Object.keys(r);
-  assert(keys.length === 6, `expected 6 shortcuts, got ${keys.join(', ')}`);
+  assert(keys.length === 7, `expected 7 shortcuts, got ${keys.join(', ')}`);
   assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
 });
 
