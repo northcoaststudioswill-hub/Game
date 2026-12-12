@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { damp, clamp, clamp01, angleDiff, lerp, smoothstep, easeInOutSine, easeOutCubic } from '../core/math.js';
-import { ATTACK_DEFS } from '../animation/motions.js';
+import { ATTACK_DEFS, HEAVY, PLUNGE } from '../animation/motions.js';
 
 export const MOVE = {
   walk: 1.75, run: 4.6, sprint: 7.2, crouch: 1.7,
@@ -21,7 +21,7 @@ export const MOVE = {
 export const WAVE = { speed: 8.5, surge: 12.5, accel: 20, turn: 6.5, rise: 8.2, gravity: 15, maxFall: 7, stepUp: 0.55 };
 
 const _wish = new THREE.Vector3();
-const LOCKED = { moveX: 0, moveY: 0, sprintHeld: false, jumpHeld: false, jumpPressed: false, dodgePressed: false, crouchPressed: false, attackPressed: false, interactPressed: false, walkTogglePressed: false };
+const LOCKED = { moveX: 0, moveY: 0, attackHeld: false, heavyPressed: false, heavyHeld: false, sprintHeld: false, jumpHeld: false, jumpPressed: false, dodgePressed: false, crouchPressed: false, attackPressed: false, interactPressed: false, walkTogglePressed: false };
 
 export class CharacterController {
   constructor(world) {
@@ -38,6 +38,9 @@ export class CharacterController {
     this.coyote = 0; this.jumpBuffer = 0; this.dodgeCd = 0; this.jumpCut = false;
     this.attackIndex = 0; this.attackQueued = false; this.attackHitOpen = false;
     this.attackPower = 1;                    // gameplay hook (reinforced arm etc.)
+    this.charging = false; this.heavyCharge = 0; this.chargeT = 0; this.holdT = 0;   // the heavy
+    this.dash = false; this.riposte = false; this.riposteT = 0; this.plungeLanded = false;
+    this.rayHold = -1; this.rayCharge = 0;   // the ray, held to charge
     this.climb = { ledgeYLocal: 0, handsLocal: [new THREE.Vector3(), new THREE.Vector3()], from: new THREE.Vector3(), hang: new THREE.Vector3(), mid: new THREE.Vector3(), to: new THREE.Vector3(), handsWorld: [new THREE.Vector3(), new THREE.Vector3()], duration: 1 };
     this.interactLocal = new THREE.Vector3(); this.interactWorld = new THREE.Vector3(); this.interactDuration = 1.4; this.onInteractPeak = null;
     this.lookYaw = 0; this.lookPitch = 0; this.focus = null; this.focusAmt = 0;
@@ -87,6 +90,9 @@ export class CharacterController {
     this.jumpBuffer = input.jumpPressed ? P.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.hardLand = Math.max(0, this.hardLand - dt);
+    this.riposteT = Math.max(0, this.riposteT - dt);
+    if (input.attackHeld) this.holdT += dt; else this.holdT = 0;
+    if (!this.armed) this.rayHold = -1;
     if (input.walkTogglePressed) this.walkToggle = !this.walkToggle;
     this.stateTime += dt;
 
@@ -161,13 +167,27 @@ export class CharacterController {
 
   _startJump() { this.jumpT = MOVE.anticipation; this.jumpBuffer = 0; }
 
-  _startAttack(index) {
+  _startAttack(index, opts = {}) {
     this.attackIndex = index; this.attackQueued = false; this.attackHitOpen = false; this.attackHitDone = false;
     this.crouching = false;
+    this.dash = !!opts.dash; this.plungeLanded = false;
+    this.charging = !!ATTACK_DEFS[index].charge; this.chargeT = opts.charged || 0; this.heavyCharge = 0;
+    // a riposte: the first blow after a perfect dodge lands twice as hard
+    this.riposte = this.riposteT > 0; this.riposteT = 0;
     // soft targeting: turn to the best target ahead and lunge far enough to reach it
     const T = this.strikeTarget = this.targeter ? this.targeter.forStrike(this.yaw) : null;
     if (T) { const dx = T.x - this.pos.x, dz = T.z - this.pos.z; if (Math.hypot(dx, dz) > 0.3) this.yaw = Math.atan2(dx, dz); }
     this.setState('attack');
+  }
+
+  /** How hard the current blow lands (times the arm's own power): the move, a run-in, a riposte, the charge. */
+  get strikeMul() {
+    const def = ATTACK_DEFS[this.attackIndex];
+    let m = def.power || (this.attackIndex === 2 ? 1.5 : 1);
+    if (def.charge) m += 1.4 * this.heavyCharge;
+    if (this.dash) m *= 1.35;
+    if (this.riposte) m *= 2;
+    return m;
   }
 
   _startDodge(mag, wishYaw) {
@@ -235,17 +255,31 @@ export class CharacterController {
       }
     }
     if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
-    if (input.attackPressed) { if (this.armed) this._fire(mag); else { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(0); } }
+    if (this.armed) { this._rayInput(dt, input, mag); return; }
+    if (input.heavyPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(HEAVY); return; }
+    if (input.attackPressed) {
+      if (mag > 0.3) this.yaw = wishYaw;
+      this._startAttack(0, { dash: this.speed > MOVE.run + 0.8 });     // at a sprint: a running lunge
+    }
   }
 
   /** The ray arm: the attack button fires instead of striking. Standing still, he turns to where the camera looks. */
-  _fire(mag) {
+  /** Ray arm up: press starts a charge, letting go fires; held past a moment, the shot is charged. */
+  _rayInput(dt, input, mag) {
+    if (input.attackPressed && this.rayHold < 0 && this.fireCd <= 0) this.rayHold = 0;
+    if (this.rayHold < 0) return;
+    this.rayHold += dt;
+    this.rayCharge = clamp01((this.rayHold - 0.25) / 0.8);
+    if (!input.attackHeld || this.rayHold > 2.5) { const k = this.rayCharge; this.rayHold = -1; this.rayCharge = 0; this._fire(mag, k); }
+  }
+
+  _fire(mag, charge = 0) {
     if (this.fireCd > 0 || this.aim < 0.6) return;
     const L = this.lockTarget;
     if (L) this.yaw = Math.atan2(L.x - this.pos.x, L.z - this.pos.z);
     else if (mag < 0.3) this.yaw = this.camYaw;
     this.fireCd = 0.8;
-    this.events.push({ type: 'fire' });
+    this.events.push({ type: 'fire', charge });
   }
 
   _wave(dt, input, mag, wishYaw) {
@@ -269,7 +303,12 @@ export class CharacterController {
     // late jump just after walking off an edge
     if (this.coyote > 0 && this.jumpBuffer > 0) { this.vel.y = P.jumpSpeed; this.coyote = 0; this.jumpBuffer = 0; this.jumpCut = false; this.events.push({ type: 'jump' }); }
     if (!this.jumpCut && !input.jumpHeld && this.vel.y > 2.2) { this.vel.y *= 0.55; this.jumpCut = true; }
-    if (input.attackPressed && this.armed) this._fire(mag);
+    if (this.armed) this._rayInput(dt, input, mag);
+    else if (input.attackPressed || input.heavyPressed) {
+      // high enough above the ground: the plunge
+      const below = this.pos.y - W.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.25);
+      if (below > 0.75) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(PLUNGE); this.vel.y = Math.min(this.vel.y, 2.5); return; }
+    }
     this.vel.y -= (this.vel.y > 0 ? P.gravityUp : P.gravityDown) * dt;
     if (this.vel.y < -P.maxFall) this.vel.y = -P.maxFall;
 
@@ -305,7 +344,7 @@ export class CharacterController {
     if (this.pos.y - g > P.snapDown + 0.2) { this.airTime = 0; this.jumpCut = true; this.setState('air'); this.dodgeCd = P.dodgeCooldown; return; }
     this.pos.y = damp(this.pos.y, g, 24, dt);
     if (t >= 1) { this.dodgeCd = P.dodgeCooldown; this.setState('ground'); }
-    else if (t > 0.72 && input.attackPressed) { this.dodgeCd = P.dodgeCooldown; this._startAttack(0); }
+    else if ((t > 0.72 || (this.riposteT > 0 && t > 0.15)) && input.attackPressed) { this.dodgeCd = P.dodgeCooldown; this._startAttack(0); }
   }
 
   _climb(dt) {
@@ -347,7 +386,37 @@ export class CharacterController {
   }
 
   _attack(dt, input, mag, wishYaw) {
-    const def = ATTACK_DEFS[this.attackIndex];
+    const def = ATTACK_DEFS[this.attackIndex], hold = (def.hold || 0) * def.duration;
+    // the plunge: falling hard, held in the gather, until the ground
+    if (def.plunge && !this.plungeLanded) {
+      this.stateTime = Math.min(this.stateTime, hold);
+      this.stateT = this.stateTime / def.duration;
+      this.vel.y -= MOVE.gravityDown * 2.2 * dt; if (this.vel.y < -24) this.vel.y = -24;
+      const L = this.lockTarget || this.strikeTarget;
+      if (L) {                                   // drop onto it: drift to land just short of it
+        const dx = L.x - this.pos.x, dz = L.z - this.pos.z, d = Math.hypot(dx, dz) || 1, v = clamp((d - 0.9) * 5, 0, 8);
+        this.vel.x = damp(this.vel.x, dx / d * v, 12, dt); this.vel.z = damp(this.vel.z, dz / d * v, 12, dt);
+        this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -8 * dt, 8 * dt);
+      } else if (mag > 0.3) this._steer(dt, mag, wishYaw, MOVE.run * 0.6, MOVE.airAccel, 4);
+      else { this.vel.x *= Math.exp(-3 * dt); this.vel.z *= Math.exp(-3 * dt); }
+      this._moveHorizontal(dt, 0.12);
+      this.pos.y += this.vel.y * dt;
+      const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.25);
+      if (this.pos.y <= g) {
+        const impact = -this.vel.y;
+        this.pos.y = g; this.vel.set(0, 0, 0); this.plungeLanded = true; this.stateTime = hold + 0.001;
+        this.events.push({ type: 'land', impact: Math.min(impact, 14) }, { type: 'plunge', impact });
+      }
+      return;
+    }
+    // the heavy: the wind-up is held while the button is, and the charge grows
+    if (def.charge && this.charging) {
+      this.chargeT += dt;
+      this.heavyCharge = clamp01(this.chargeT / 0.9);
+      const held = input.attackHeld || input.heavyHeld;
+      if ((!held && this.stateTime >= hold * 0.8) || this.chargeT > 3) { this.charging = false; this.events.push({ type: 'release', charge: this.heavyCharge }); }
+      else this.stateTime = Math.min(this.stateTime, hold);
+    }
     this.stateT = clamp01(this.stateTime / def.duration);
     const t = this.stateT;
     if (input.attackPressed && t > 0.15) this.attackQueued = true;
@@ -358,25 +427,31 @@ export class CharacterController {
       const dx = T.x - this.pos.x, dz = T.z - this.pos.z; dist = Math.hypot(dx, dz);
       if (t < def.hit[1] && dist > 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -(t < def.hit[0] ? 12 : 5) * dt, (t < def.hit[0] ? 12 : 5) * dt);
       close = dist < 0.9;                            // there already: no running through it
-    } else if (mag > 0.3 && t < 0.3) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -9 * dt, 9 * dt);
-    let lunge = close ? 0 : def.lunge * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
+    } else if (mag > 0.3 && (t < 0.3 || this.charging)) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -(this.charging ? 4 : 9) * dt, (this.charging ? 4 : 9) * dt);
+    let lunge = close ? 0 : (def.lunge + (this.dash ? 1.6 : 0)) * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
     // with a target: close the rest of the gap by the end of the blow (a longer, faster lunge)
-    if (T && !close && t < def.hit[1]) {
+    if (T && !close && t < def.hit[1] && !this.charging) {
       const want = (dist - 0.85) / Math.max(0.08, (def.hit[1] - 0.06 - t) * def.duration);
       lunge = Math.max(lunge, Math.min(want, 10) * smoothstep(def.hit[0] - 0.24, def.hit[0] - 0.06, t));
     }
+    // a run-in carries his speed into the first frames of the blow
+    if (this.dash && t < def.hit[0]) lunge = Math.max(lunge, MOVE.run * (1 - t / def.hit[0]));
     this.vel.x = Math.sin(this.yaw) * lunge; this.vel.z = Math.cos(this.yaw) * lunge;
+    if (this.charging && mag > 0.3) { this.vel.x = Math.sin(wishYaw) * 0.9 * mag; this.vel.z = Math.cos(wishYaw) * 0.9 * mag; }   // a slow step while winding
     this._moveHorizontal(dt, MOVE.stepUp);
     const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + MOVE.stepUp);
-    if (this.pos.y - g > MOVE.snapDown + 0.2) { this.airTime = 0; this.jumpCut = true; this.setState('air'); return; }
+    if (this.pos.y - g > MOVE.snapDown + 0.2 && !def.plunge) { this.airTime = 0; this.jumpCut = true; this.charging = false; this.setState('air'); return; }
     this.pos.y = damp(this.pos.y, g, 24, dt);
 
     const wasOpen = this.attackHitOpen;
     this.attackHitOpen = t >= def.hit[0] && t <= def.hit[1];
     if (this.attackHitOpen && !wasOpen) this.events.push({ type: 'attack', index: this.attackIndex });
 
-    if (this.attackQueued && t >= def.chain && this.attackIndex < ATTACK_DEFS.length - 1) { this._startAttack(this.attackIndex + 1); return; }
-    if (input.dodgePressed && t > def.hit[1] && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
+    // holding Strike through a light blow winds straight into the heavy
+    if (this.attackIndex < HEAVY && this.holdT > 0.34 && t >= def.hit[1]) { this._startAttack(HEAVY, { charged: this.holdT - 0.34 }); return; }
+    if (this.attackQueued && t >= def.chain && this.attackIndex < 2) { this._startAttack(this.attackIndex + 1); return; }
+    if (input.dodgePressed && (t > def.hit[1] || this.charging) && this.dodgeCd <= 0) { this.charging = false; this._startDodge(mag, wishYaw); return; }
     if (t >= 1 || (t > 0.80 && mag > 0.3)) this.setState('ground');
   }
+
 }

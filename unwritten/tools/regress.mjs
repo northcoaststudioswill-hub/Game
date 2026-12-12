@@ -246,6 +246,42 @@ check('melee', async ({ ev }) => {
   assert(r.moved, 'a flick did not move Focus'); assert(r.released, 'letting go of Focus did not clear it');
 });
 
+check('moves', async ({ ev }) => {
+  // the repertoire: RT heavy (held: charges, shockwave), Strike held into the heavy, the plunge from a jump,
+  // a perfect dodge and its riposte, the ray held to charge
+  const r = await ev(() => {
+    const g = __game, c = g.controller, D = g.drafts, out = {};
+    g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(3, {}); g.teleportTo(-3, -43); D.alarm = 1;
+    for (const s of D.list) if (s.mode === 'sketch') s.enter('draw');
+    g.simulate(2.5, {});
+    const near = () => { let b = null, bd = 1e9; for (const s of D.list) if (s.alive) { const d = Math.hypot(s.x - c.pos.x, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return [b, bd]; };
+    const goNear = (k) => { let [t, d] = near(); g.teleportTo(t.x + (c.pos.x - t.x) / d * k, t.z + (c.pos.z - t.z) / d * k); [t, d] = near(); c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z); return t; };
+    const hp = () => D.list.reduce((a, s) => a + Math.max(0, s.hp), 0);
+    const run = (sec, sim) => { for (let t = 0; t < sec; t += 1 / 60) g.simulate(1 / 60, sim); };
+    let h = hp(); goNear(1.6);
+    run(0.02, { press: ['heavy'], heavyHeld: true }); run(1.0, { heavyHeld: true });
+    out.heavyCharged = c.attackIndex === 3 && c.charging && c.heavyCharge > 0.95;
+    run(0.9, {}); out.heavyDmg = h - hp();
+    goNear(1.6); run(0.02, { press: ['attack'], attackHeld: true }); run(0.9, { attackHeld: true });
+    out.holdToHeavy = c.attackIndex === 3 && c.charging; run(1.0, {});
+    for (let i = 0; i < 120 && c.state !== 'ground'; i++) run(1 / 60, {});
+    goNear(1.8); h = hp(); run(0.02, { press: ['jump'], jumpHeld: true });
+    for (let i = 0; i < 60 && !(c.state === 'air' && c.vel.y < 1.5); i++) run(1 / 60, { jumpHeld: true });
+    out.air = c.state; run(0.02, { press: ['attack'] });
+    out.plunge = c.state === 'attack' && c.attackIndex === 4; run(1.2, {}); out.plungeDmg = h - hp();
+    const t = goNear(1.6); run(0.02, { press: ['dodge'] }); run(0.05, {}); D.hurtPlayer(t, 1);
+    out.perfect = c.riposteT > 0 && g.slowMo > 0; run(0.15, {}); run(0.02, { press: ['attack'] }); out.riposte = c.riposte && c.strikeMul >= 2; run(0.8, {});
+    c.armed = true; run(2.3, {}); run(0.02, { press: ['attack'], attackHeld: true }); run(1.2, { attackHeld: true }); out.rayCharge = c.rayCharge; run(0.05, {}); out.rayK = g._rayK; c.armed = false;
+    return out;
+  });
+  const j = JSON.stringify(r);
+  assert(r.heavyCharged && r.heavyDmg > 1, 'RT heavy did not charge and land: ' + j);
+  assert(r.holdToHeavy, 'holding Strike did not wind into the heavy: ' + j);
+  assert(r.plunge && r.plungeDmg > 0, 'the plunge did not start or did not land: ' + j);
+  assert(r.perfect && r.riposte, 'perfect dodge / riposte: ' + j);
+  assert(r.rayCharge > 0.95 && r.rayK > 0.95, 'the held ray did not charge: ' + j);
+});
+
 check('story', async ({ ev }) => {
   const r = await ev(() => {
     const g = __game, V = g.village; g.enterSandbox(); for (let i = 0; i < 40 && !(V.ready && g._storiesApplied); i++) g.simulate(1, {});

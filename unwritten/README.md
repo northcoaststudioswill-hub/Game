@@ -71,7 +71,8 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Jump, ledge climb | Space | A | Jump |
 | Dodge | Q or right mouse | B | Dodge |
 | Crouch | C | R3 | Crouch |
-| Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X, RB or RT | Strike |
+| Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X or RB | Strike |
+| Heavy (hold to charge, release: a two-handed blow that breaks the ground in front) | K, or keep holding Strike | RT, or keep holding X | keep holding Strike |
 | Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT | Focus (appears with a Draft about) |
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
@@ -83,6 +84,16 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Laboratory | L or ` (or from the pause menu) | pause menu | pause menu |
 | First-steps card | H | — | — |
 | Answer (while choices are open) | 1 – 4 | A / X / Y / B | Tap the choice |
+
+**Fighting.** A blow lands only where the hand actually goes; each swing strikes everything it passes
+through once. A strike turns toward the best Draft in front and lunges to close the gap (Settings →
+Combat → Strike aim: Free turns this off). Strike at a sprint for a running lunge, in the air for the
+plunge (it drops onto the target and breaks the ground around him). Hold Strike, or RT / K, for the
+heavy: it charges while held and comes down on release, striking everything in front. Dodge just as a
+blow comes and time slows: strike at once for a riposte at twice the force. A reeling Draft takes more.
+With the ray arm up, hold Strike to charge a shot. Blows freeze for an instant by weight, push the
+camera along them, throw paper and graphite, and pulse the controller (Settings → Combat → rumble);
+a finishing blow slows the world for a breath.
 
 Things to try in **The First Stratum**: wake in the chamber, walk the passage, take the stairs down
 to the basin, cross the bridge, reach into the memory on the dais (your right arm rebuilds itself

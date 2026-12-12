@@ -354,7 +354,20 @@ export class Drafts {
 
   hurtPlayer(s, amount, push = 6) {
     const A = this.app, c = A.controller;
-    if (c.invulnerable) { A.sound.whoosh(c.pos, 0.5); return; }
+    if (c.invulnerable) {
+      A.sound.whoosh(c.pos, 0.5);
+      // a perfect dodge: out of the way just as it came, a breath of slow time and an opening
+      if (c.state === 'dodge' && c.stateT < 0.42 && !(this._perfectCd > 0)) {
+        this._perfectCd = 0.8; c.riposteT = 1.1;
+        A.slowMo = Math.max(A.slowMo || 0, 0.55); A.input.rumble(0.15, 0.6, 90);
+        A.character.flash = Math.max(A.character.flash, 0.5);
+        if (A.post) A.post.pulse('memory', 0.3);
+        if (s.enter && s.alive) { s.flash = 1; s.ink = Math.max(s.ink, 0.3); }
+        this.perfects = (this.perfects || 0) + 1;
+        if (this.perfects === 1) A.hud.toast('Untouched', '<i>It drew where you had been.</i><br><small>Dodge just as a blow comes, then strike at once: the riposte lands twice as hard.</small>', 6);
+      }
+      return;
+    }
     if (this.parried(s) && !s.enter) {                        // a thrown hatch-stroke, struck as it lands: batted away
       A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(0.2, 0.7, 70);
       return;
@@ -420,6 +433,7 @@ export class Drafts {
   }
 
   update(dt, time) {
+    this._perfectCd = Math.max(0, (this._perfectCd || 0) - dt);
     const A = this.app, c = A.controller;
     this.time = time;
     // where he last stood on written ground

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { ContourCharacter } from './character/character.js';
 import { REGION } from './character/anatomy.js';
 import { Animator } from './animation/animator.js';
-import { ATTACK_DEFS } from './animation/motions.js';
+import { ATTACK_DEFS, HEAVY, PLUNGE } from './animation/motions.js';
 import { CharacterController } from './physics/controller.js';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { Input } from './input/input.js';
@@ -869,18 +869,27 @@ class Game {
   combat(dt) {
     const c = this.controller, A = this.animator;
     const struck = this._struck || (this._struck = new Set());
-    for (const e of c.events) if (e.type === 'attack') struck.clear();
+    for (const e of c.events) {
+      if (e.type === 'attack' && e.index !== PLUNGE) struck.clear();
+      if (e.type === 'plunge') struck.clear();
+    }
+    this.chargeFeel(dt);
     const attacking = c.state === 'attack', def = ATTACK_DEFS[c.attackIndex] || ATTACK_DEFS[0];
     const hand = A.handWorld[def.arm];
     const root = this._root || (this._root = new THREE.Vector3());
     root.set(c.pos.x, c.pos.y + 1.32, c.pos.z);
     const live = attacking && c.stateT > def.hit[0] - 0.1 && c.stateT < def.hit[1] + 0.04;
     this.trail.update(dt, hand, root, live, c.attackPower);
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const power = c.attackPower * c.strikeMul;
+    // the heavy and the plunge also break the ground around them
+    for (const e of c.events) {
+      if (e.type === 'attack' && e.index === HEAVY) this.shockwave(struck, power, 2.3, 0.9, fx, fz);
+      else if (e.type === 'plunge') this.shockwave(struck, power * Math.min(1.3, 0.8 + e.impact / 40), 2.5, Math.PI, fx, fz);
+    }
     if (!attacking || !c.attackHitOpen) { this._lastHand = null; return; }
     // the blow is where the hand actually goes: sample its path since last frame (and the forearm
     // between shoulder and fist), and every target the path touches is struck once per swing
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-    const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
     const tip = this._tip || (this._tip = new THREE.Vector3()), p = this._hp || (this._hp = new THREE.Vector3());
     tip.copy(hand); tip.x += fx * 0.22; tip.z += fz * 0.22;
     const prev = this._lastHand || (this._lastHand = tip.clone());
@@ -911,9 +920,47 @@ class Game {
    * shoved along the blow, a ring, the sound, the arm's light, a pulse in the controller; a blow that
    * finishes one slows the world for a breath.
    */
+  /** The ground breaks around a heavy blow or a plunge: everything near (in front, for the heavy) is struck once. */
+  shockwave(struck, power, R, cone, fx, fz) {
+    const c = this.controller, p = this._swp || (this._swp = new THREE.Vector3());
+    const at = this._swa || (this._swa = new THREE.Vector3()); at.set(c.pos.x + fx * 0.9, c.pos.y + 0.05, c.pos.z + fz * 0.9);
+    if (cone > 3) at.set(c.pos.x, c.pos.y + 0.05, c.pos.z);
+    let kills = 0, n = 0;
+    for (const t of [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])]) {
+      if (!t || struck.has(t)) continue;
+      const dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz);
+      if (d > R || d < 0.01) continue;
+      if (cone < 3 && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) > cone) continue;
+      p.set(t.x - dx / d * 0.25, (t.y0 ?? c.pos.y) + 0.7, t.z - dz / d * 0.25);
+      if (!t.strike(p, dx / d, dz / d, power * (0.55 + 0.35 * (1 - d / R)))) continue;
+      struck.add(t); n++; if (t.mode === 'inked') kills++;
+      this.burst.spawn(p, dx / d, dz / d, 1.4, false);
+    }
+    const up = this._up || (this._up = new THREE.Vector3(0, 1, 0));
+    this.rings.spawn(at, up, R * 0.9); this.rings.spawn(at, up, R * 0.5);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; this.burst.spawn(at, Math.sin(a), Math.cos(a), 0.6, false); }
+    this.cam.kick(0, -0.11, 0, 3); this.cam.shake = Math.max(this.cam.shake, 0.09);
+    this.hitStop = Math.max(this.hitStop, n ? 0.12 : 0.07);
+    if (kills) this.slowMo = 0.5;
+    this.input.rumble(1, 0.7, 260);
+    if (this.post) this.post.pulse('erase', 0.4);
+  }
+
+  /** Winding the heavy, or holding the ray: the arm gathers light; full, it flashes once and the pad ticks. */
+  chargeFeel(dt) {
+    const c = this.controller, k = c.charging ? c.heavyCharge : c.rayHold >= 0 ? c.rayCharge : -1;
+    if (k < 0) { this._chargeFull = false; this._chargeT = 0; return; }
+    this._chargeT = (this._chargeT || 0) - dt;
+    if (this._chargeT <= 0) { this._chargeT = 0.22 - 0.1 * k; this.character.surge(REGION.ARM_R, 0.4 + 0.9 * k, 1.6); if (c.charging) this.character.surge(REGION.ARM_L, 0.3 + 0.7 * k, 1.6); }
+    if (k >= 1 && !this._chargeFull) {
+      this._chargeFull = true; this.character.flash = Math.max(this.character.flash, 0.6);
+      this.input.rumble(0.2, 0.8, 60); this.sound.charge(c.pos, 0.3);
+    }
+  }
+
   impact(def, index, power, n, kills, fx, fz, at, heavy) {
     const c = this.controller;
-    const stop = [0.055, 0.065, 0.11][index] ?? 0.06;
+    const stop = [0.055, 0.065, 0.11, 0.13, 0.12][index] ?? 0.06;
     this.hitStop = Math.max(this.hitStop, (stop + 0.012 * (n - 1)) * (heavy ? 1.25 : 1) + (kills ? 0.06 : 0));
     this.cam.shake = Math.max(this.cam.shake, 0.025 + 0.02 * power);
     const k = (index === 2 ? 0.075 : 0.045) * (heavy ? 1.3 : 1) * (kills ? 1.4 : 1);
@@ -934,7 +981,7 @@ class Game {
     this._fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
     // a shot: light gathers in his heart, runs through the chest and down the arm into the machine,
     // and leaves the fingertip R.leadTime seconds after the trigger
-    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this.character.chargeRay(1, GATHER); this.sound.charge(c.pos, R.leadTime - 0.05); }
+    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this._rayK = e.charge || 0; this.character.chargeRay(1 + this._rayK, GATHER); this.sound.charge(c.pos, R.leadTime - 0.05); }
     this.character.setArmed(R.ready ? c.aim : c.aim * 0.4);
     const shot = R.update(dt, this.character.bones, c.armed && this.character.group.visible, this._fwd, this.sound);
     if (shot) {
@@ -959,12 +1006,13 @@ class Game {
       this.input.rumble(0.15, 0.45, 70);
       c.recoil = 1; this.cam.shake = Math.max(this.cam.shake, 0.02); this.character.flash = Math.max(this.character.flash, 0.2);
       if (hit.target) {
-        const wasAlive = hit.target.alive;
-        hit.target.strike(hit.point, d.x, d.z, 2.2);
+        const wasAlive = hit.target.alive, rk = this._rayK || 0;
+        hit.target.strike(hit.point, d.x, d.z, 2.2 + 1.8 * rk, true);   // charged: harder
         const kill = wasAlive && hit.target.mode === 'inked';
         this.hitStop = kill ? 0.12 : 0.05; this.cam.shake = 0.05;
         this.sound.strike(hit.point, 2, true);
-        this.burst.spawn(hit.point, d.x, d.z, kill ? 3 : 1.6, true);
+        this.burst.spawn(hit.point, d.x, d.z, kill ? 3 : 1.6 + 1.4 * rk, true);
+        if (rk > 0.5) { this.hitStop = Math.max(this.hitStop, 0.09); this.cam.kick(d.x * 0.06, 0, d.z * 0.06, 2); }
         if (kill) this.slowMo = 0.4;
         this.input.rumble(kill ? 0.8 : 0.3, 0.6, kill ? 220 : 80);
       }
@@ -989,7 +1037,9 @@ class Game {
       if (e.type === 'land' && e.impact > 2.5) S.land(c.pos, e.impact, surf());
       else if (e.type === 'jump') S.whoosh(c.pos, 0.5, true);
       else if (e.type === 'dodge') S.whoosh(c.pos, 0.9);
-      else if (e.type === 'attack') S.whoosh(c.pos, 0.6 + 0.3 * c.attackPower);
+      else if (e.type === 'attack') S.whoosh(c.pos, Math.min(1.6, 0.5 + 0.3 * c.attackPower * c.strikeMul));
+      else if (e.type === 'release') S.whoosh(c.pos, 1.2 + 0.4 * e.charge, true);
+      else if (e.type === 'plunge') S.land(c.pos, 20, surf());
     }
     // how near the stream is: a coarse ring of terrain samples, a few times a second
     if ((S._waterT -= dt) <= 0 && this.world.water) {

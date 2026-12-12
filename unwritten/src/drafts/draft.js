@@ -101,20 +101,21 @@ export class Draft {
   get state() { return this.alive ? 'standing' : 'down'; }
   get ranged() { return false; }
 
-  /** A hit from the ray (power 2.2) or a blow (1 to 1.5). Returns true if it connected. */
-  strike(point, dx, dz, power) {
+  /** A hit from the ray (ray: true, power 2.2 and up) or a blow (power 1 to ~7). Returns true if it connected. */
+  strike(point, dx, dz, power, ray = false) {
     if (!this.alive) return false;
-    const ray = power > 2, held = this.mode === 'bound';
+    const held = this.mode === 'bound';
     if (!ray && !this.reaches(point)) return false;      // a blow has to touch it
-    this.hp -= (ray ? 1.6 : power) * (held ? 1.6 : 1);   // bound in his line, it tears more easily
+    const open = this.mode === 'stagger' ? 1.35 : 1;      // reeling (struck, or a stroke turned aside), it is open
+    this.hp -= (ray ? 1.6 * power / 2.2 : power) * (held ? 1.6 : 1) * open;   // bound in his line, it tears more easily
     this.flash = 1; this._ghostNow = true;
     const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
     if (ray) { this.wound.part = pi; this.wound.local.copy(local); this.mats.uniforms.uWound.value.copy(point); }
-    else this.tear(pi, local, 0.05 + 0.03 * power);
+    else this.tear(pi, local, Math.min(0.2, 0.05 + 0.03 * power));
     this.drafts.onHit(this, point, ray);
     const l = Math.hypot(dx, dz) || 1;
     if (this.hp <= 0.05) { this.enter('inked'); this.vel.set(dx / l * 1.5, 0, dz / l * 1.5); return true; }
-    this.enter('stagger'); const k = ray ? 5.5 : 4 + power; this.vel.set(dx / l * k, 0, dz / l * k);
+    this.enter('stagger'); const k = ray ? 5.5 : Math.min(8, 4 + power); this.vel.set(dx / l * k, 0, dz / l * k);
     this.ink = Math.max(this.ink, ray ? 0.45 : 0);
     return true;
   }

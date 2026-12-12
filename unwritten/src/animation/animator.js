@@ -65,7 +65,7 @@ export class Animator {
     if (W[2] > 0) mot.dodge(this.poses[2], { t: c.stateT });
     if (W[3] > 0) mot.climb(this.poses[3], { t: c.stateT, ledgeY: c.climb.ledgeYLocal, hands: c.climb.handsLocal });
     if (W[4] > 0) mot.interact(this.poses[4], { t: c.stateT, time: this.time, target: c.interactLocal });
-    if (W[5] > 0) mot.attack(this.poses[5], { index: c.attackIndex, t: c.stateT });
+    if (W[5] > 0) mot.attack(this.poses[5], { index: c.attackIndex, t: c.stateT, time: this.time, tremble: c.charging ? c.heavyCharge : 0 });
     const f = blendPoses(this.final, this.poses, W), v = f.v;
 
     // ---- secondary motion

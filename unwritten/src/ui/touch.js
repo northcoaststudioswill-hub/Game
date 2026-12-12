@@ -49,7 +49,7 @@ export class TouchControls {
       b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
       root.appendChild(b); return b;
     };
-    this.bAttack = btn('Strike', 'strike', 80, 0, 0, () => input.pressAction('attack'));
+    this.bAttack = btn('Strike', 'strike', 80, 0, 0, () => { input.pressAction('attack'); input.touch.attackHeld = true; }, () => { input.touch.attackHeld = false; });   // hold: the heavy
     this.bJump = btn('Jump', 'jump', 62, 0, 96, () => { input.pressAction('jump'); input.touch.jumpHeld = true; }, () => { input.touch.jumpHeld = false; });
     this.bDodge = btn('Dodge', 'dodge', 54, 42, 98, () => input.pressAction('dodge'));
     this.bCrouch = btn('Crouch', 'crouch', 48, 84, 92, () => input.pressAction('crouch'));
