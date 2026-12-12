@@ -14,7 +14,10 @@
 // the keep (the old game drew it as its own marble floor in the valley).
 // The old game's hint is kept as it read: a pebble to throw, a hold to work, and the lamps to watch. How far the pebble
 // goes, who hears it and for how long, and what hides him from a lamp (anything solid between) are ours.
-// Not here yet: the naming at the Lamp, the Last Night and the Pinning.
+// Night twenty-eight (the Lamp) is the old game's MISSIONS.lamp and its Circle (walkCircle): seven things to ask and look
+// at, then the fire, the Circle standing, and one name. Every line, objective, toast and choice is quoted. Ours: where
+// each thing stands in our camp (the ridge path is the east end of it), and the label "A cadet".
+// Not here yet: the Last Night and the Pinning.
 const n = (t) => [null, t], s = (who, t) => [who, t];
 
 export const NIGHTS = {
@@ -132,6 +135,93 @@ export const NIGHTS = {
     caughtNarr: ['A halberd butt between the shoulders, and the grass. Wardens above the rock hit exactly the way they do below it.',
       'They walk me to the edge of the marble and let go. A cadet out of bounds is a line in a book to them, not a threat. They do not even take my name. I go round again.'],
   },
+  // Night twenty-eight. Somebody in the camp is lighting a lamp on the ridge. He asks, and looks, and then calls them all to the fire.
+  lamp: {
+    day: 28, camp: true, stay: true, card: ['NIGHT TWENTY-EIGHT', 'The Assay. Night twenty-eight. Forty of them, and nobody sitting.'],
+    where: 'Night twenty-eight · House Violet', place: ['Night twenty-eight', 'House Violet'],
+    open: [], toast: 'Three raids in three nights. Each one came where the pickets were not.', hint: 'Ask questions · look at things · then name somebody at the fire',
+    clues: ['petra', 'merrow', 'oswin', 'corin', 'stores', 'ridge', 'tent'],
+    ready: (W) => W.read.has('stores') && W.read.has('ridge') && W.read.has('tent'),
+    obj: (W) => W.circle ? (W.circled ? 'They are waiting. The fire, when I am ready.' : 'Forty of them, and nobody sitting. Walk the circle, or go to the fire.')
+      : W.night.ready(W) ? 'You have seen enough. Name them at the fire' : `Somebody is signalling from the ridge. Ask, and look (${W.night.clues.filter(k => W.read.has(k)).length}/7)`,
+    mark: (W) => W.circle || W.night.ready(W) ? 'fire' : null,
+    spawn: [-4.6, 7.6], face: [3.3, 8.75],
+    folk: [
+      { id: 'petra', name: 'Petra Lune', body: 'v0', at: [-0.6, 8.0], face: [3.3, 8.75], ring: [1.0, 8.1], lines: [
+        s('Petra', 'Three nights. Each time they came where the line was thinnest. One set those pickets oneself, and told nobody but the council. That is four people, Sorrel. You are one of them.'),
+        s('Petra', 'I stood the ford with Merrow from dusk until the second watch. He will say so. One dislikes needing a Teal to say so.'),
+        n('Four people. Petra, Oswin, Corin who keeps the stores, and me. And thirty of House Teal under our standard, who were told nothing and hear everything.')] },
+      { id: 'merrow', name: 'Merrow', body: 't0', at: [7.3, 9.5], face: [3.3, 8.75], ring: [8.5, 8.9], lines: [
+        s('Merrow', 'You will want it to be one of the Teal. Thirty of them asleep under a Violet standard. Who else? One would think it too.'),
+        s('Merrow', 'I stood the ford with Lune from dusk to the second watch. Ask her. Then ask yourself who gains if Violet turns on its Teal three weeks before the keep.'),
+        n('He is right, and he knows I know it. That is the cleverest part of the whole thing. Whoever lit that lamp lit it knowing where everybody would look.')] },
+      { id: 'oswin', name: 'Oswin Hale', body: 'v1', at: [3.9, 10.7], face: [3.3, 8.75], ring: [6.1, 10.2], lines: [
+        s('Oswin', 'If you are looking at prints, it is not my leg you want. The Vey girl opened the right one, two days ago. I have been dragging the right ever since, and I should be obliged if you did not stare.'),
+        s('Oswin', 'I was on the council when the pickets were set. I know how that sounds. I have known you twenty-five days and it has been the best-fed month of my time. One does not sell that.')] },
+      { id: 'corin', name: 'Corin Ashby', body: 'corin', at: [-2.4, 10.9], face: [-0.8, 9.6], ring: [0.5, 10.3], lines: [
+        s('Corin', 'Stores are in order. One counts them twice a day. Lamp oil, eleven flasks. Salve, none. Bread, four days. Write it down if you like.'),
+        s('Corin', 'It will be one of the Teal. It is always the ones who came over. A man who changes his House once has learned how.'),
+        n('He does not look up from his slate. He has a clerk\'s hand. Neat sevens.')] },
+      { id: 'cadv1', name: 'A cadet', body: 'v0', at: [-0.4, 6.2], face: [-2.6, 4.0], ring: [2.9, 12.0], lines: [
+        n('She was on the ridge picket the first night. She saw a light, she says, and thought it was an Assayer. Everybody thinks everything is an Assayer.')] },
+      { id: 'c1', body: 'v1', at: [5.4, 10.0], face: [3.3, 8.75], ring: [2.4, 6.9] }, { id: 'c2', body: 'v1', at: [-5.4, 8.6], face: [0, 8], ring: [4.5, 6.8] },
+      { id: 'c3', body: 't0b', at: [8.2, 8.3], face: [3.3, 8.75], ring: [9.2, 10.0] },
+    ],
+    spots: [
+      { id: 'stores', at: [8.05, 6.75], label: 'The stores', verb: 'Count', lines: [
+        n('The stores, under an oilcloth beside the woodpile. Bread. Rope. Lamp oil.'), n('I count nine flasks. Corin\'s tally says eleven.')] },
+      { id: 'ridge', at: [10.2, 10.4], label: 'The ridge path', verb: 'Look', lines: [
+        n('The top of the ridge path, where it looks down on Teal\'s old allies across the valley. Bootprints in the wet. Narrow. The left heel drags a groove.'),
+        n('Beside them, a ring in the grass where a lamp stood, and three burnt matches. Three nights.')] },
+      { id: 'tent', at: [5.1, 11.4], label: 'The quartermaster\'s tent', verb: 'Look', heart: true, lines: [
+        n('The quartermaster\'s tent. Everything squared. Under the bedroll, a second slate: three strokes, and beside each a number in a neat hand.'),
+        n('They are our picket counts. Ford, ridge, river. All three nights.'),
+        n('And a boot, set to dry by the pole. The left heel is worn through on the outside.')] },
+      { id: 'cairns', at: [-2.2, 4.9], label: 'The cairns', verb: 'Look', lines: [
+        n('Six cairns. Two of them are from this week, from raids that came where the pickets were not.'), n('Whoever is selling the watch has walked past these every night to do it.')] },
+      { id: 'board', at: [5.75, 8.35], label: 'The Assayers\' board', verb: 'Read', lines: [
+        n('Violet: fourth. Three raids in three nights and we have dropped two places.'), n('Somebody is reading this board from the other side of the river and being paid by the bar.')] },
+      { id: 'stds', at: [7.0, 10.5], label: 'The standards', verb: 'Look', lines: [
+        n('Two standards, and a gap where the third will go if we live. Violet. Teal. Whoever is on the ridge at night would like there to be one.')],
+        ringLines: [n('Two standards, and a gap for a third. Below, nobody ever called forty people to a fire. They called us to a furnace. We stood in rows there as well, and nobody sat.'),
+          n('It is the same silence. I did not expect to find it up here. I had thought it was ours.')] },
+      { id: 'fire', at: [3.3, 8.75], label: 'The fire', verb: 'Call them to it', then: 'circle', need: (W) => W.night.ready(W),
+        early: [n('Not yet. If I name somebody at this fire and I am wrong, forty people will remember it longer than they remember the raids.')], lines: [] },
+    ],
+    // the Circle: all of them standing round the fire. What each says there; the first line is only for the one he sat with on day three
+    ringSpawn: [-1.6, 8.9],
+    ring: {
+      petra: (sat) => [...(sat === 'petra' ? [n('She shifts her slate so that I can read it over her shoulder. She has not done that for anybody else in twenty-five days.')] : []),
+        s('Petra', 'Forty of Violet, and nobody has sat down. One has seen that once before: the morning they read the pairings.'), n('She has her slate under her arm. She is the only one here who looked at the fire before she looked at me.')],
+      oswin: (sat) => [...(sat === 'oswin' ? [n('He gives me the smallest nod there is. I showed him where the grain runs, on day three.')] : []),
+        s('Oswin', 'One brought the water up before anybody asked. It seemed the night for it.'), n('He is standing on the leg. He will not let any of them see him favour it.')],
+      corin: (sat) => [...(sat === 'corin' ? [n('He does not quite look at me. On day three I did his sum for him and he wrote it down as his own.')] : []),
+        s('Corin', 'One has the tally here, should it be wanted. Eleven flasks.'), n('Eleven. He says it the way a man says his own name.')],
+      merrow: () => [s('Merrow', 'Thirty of Teal at the edge of your light, Sorrel. Notice that nobody has asked us to come nearer.'), n('Nobody has. That is mine to mend, and it will not be mended tonight.')],
+      cadv1: () => [s('A cadet in a borrowed cloak', 'Is it true that below the rock they burn their dead? One heard it from a porter. One did not believe it.'), n('They burn more than their dead. I told her I had heard the same.')],
+    },
+    // the name. One of three; what is said then, and which it was
+    name: [
+      n('Forty of them round the fire. Thirty Teal at the edge of the light, not sitting. Everybody knows why I have called them.'),
+      n('I get one name. If it is the right one, he is caught here in the light with nowhere to go. If it is the wrong one, the right one will be over the ridge before I can say a second.'),
+      { title: 'THE FIRE', sub: 'One name.', choice: [
+        { id: 'corin', name: 'Corin Ashby.', text: 'The oil, the slate, the left heel.', fx: (W) => { W.named = 'corin'; }, then: [
+          s('Corin', '...Nine flasks. You counted. Nobody counts.'),
+          s('Corin', 'My father owes an Assayer. One does not say which. The debt is struck if Violet finishes below Teal\'s patron. It is only arithmetic, Sorrel.'),
+          s('Kael', 'It is always only arithmetic.'),
+          n('He stood up, and he drew. I had not thought he would. He had been afraid for twenty-five days, and it had made him quick.')] },
+        { id: 'merrow', name: 'Merrow.', text: 'It is always the ones who came over.', fx: (W) => { W.named = 'merrow'; }, then: [
+          s('Merrow', 'There it is. One wondered how long a Violet standard would stay kind.'),
+          s('Petra', 'He was on the ford with me, Sorrel. From dusk. One said so.'),
+          n('I had said Corin\'s own words back to forty people, in my own mouth. Corin was looking at his slate. Then he was not. Then he was running for the ridge, and that was all the answer anybody needed.'),
+          n('Merrow took nine of the thirty and walked out before dawn. I did not stop them. I had no right left to.')] },
+        { id: 'oswin', name: 'Oswin Hale.', text: 'The prints drag.', fx: (W) => { W.named = 'oswin'; }, then: [
+          s('Oswin', 'The right, Sorrel. I told you. The right.'),
+          n('He said it quietly. He pulled the dressing off in front of all of them, and it was the right, and I have not forgotten his face.'),
+          n('In the quiet, somebody behind the stores put down a slate and began to walk, and then to run. Corin Ashby. That was all the answer anybody needed.'),
+          n('Oswin did not carry water for me again. He carried it. Not for me.')] }] }],
+    named: { right: 'The right name. He is caught at the fire: single combat.', wrong: 'The wrong name. Corin reaches his pickets: three to fight, and he cannot be kept.' },
+  },
   // Day thirty-one, after dark. He walks into the camp in the cloak, to see what it is.
   cloak: {
     day: 31, camp: true, cloakOn: true, card: ['THE CLOAK', 'The Assay. Day thirty-one, after dark.'],
@@ -164,4 +254,4 @@ export const NIGHTS = {
   },
 };
 // where the nights fall among the set pieces: before which of them
-export const NIGHT_BEFORE = { standard: 'island', assayer: 'dais', valley: 'cloak' };
+export const NIGHT_BEFORE = { standard: 'island', lamp: 'lamp', assayer: 'dais', valley: 'cloak' };

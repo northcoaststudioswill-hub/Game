@@ -1018,7 +1018,7 @@ async function talkLines(lines, f, shots) {
     G.cam.cut([p.toArray(), at.toArray()], [p.clone().addScaledVector(d, 0.3).toArray(), at.toArray()], 6);
   }
   for (const L of lines) {
-    if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); if (pick.then) await talkLines(pick.then); continue; }
+    if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); pick.fx?.(W, G.run); if (pick.then) await talkLines(pick.then, W.night?.stay ? W.folk?.find(o => o.id === pick.id)?.f : undefined); continue; }
     const [who, text] = L;
     shots?.[lines.indexOf(L)]?.();   /* a line can bring its own shot */
     ui.sub(who, text); W.tap = false;
@@ -1243,7 +1243,7 @@ async function fireScene() {
   // who he sat down with, after
   const run = G.run; ui.where(null); if (G.walk !== W) return;
   const pick = await choose('DAY THREE', 'He sits down with somebody.', CAMP_SAT);
-  run.sat = pick.id;
+  run.sat = pick.id; G.ledger.sat = pick.id; saveLedger(G.ledger);   /* remembered at the fire on night twenty-eight */
   await talkLines(pick.then, W.folk.find(o => o.id === pick.id)?.f);
   if (pick.id === 'oswin') { G.mods.maxHp += 10; K.maxHp += 10; K.hp += 10; }
   else if (pick.id === 'petra') { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the war.', opts)); }
@@ -1309,9 +1309,10 @@ async function nightRoom(room) {
   if (N.camp) {
     G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit');
     const B = campBodies(), use = { v0: 0, v1: 0 };
+    const CF = N.folk.some(o => o.body === 'corin') ? await bossFighter('corin', 'Corin Ashby') : null;   /* he has a face of his own */
     folk = N.folk.map(o => {
-      const f = o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
-      dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
+      const f = o.body === 'corin' ? CF : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
+      dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
       f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
       f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
@@ -1364,6 +1365,7 @@ async function nightRoom(room) {
   if (N.open.length) await talkLines(N.open, null, shots);
   walkOn();
   if (N.toast) { const W = G.walk, off = (ms) => setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, ms); ui.sub(null, N.toast, { hint: true }); off(5200);
+    if (N.hint) setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) { ui.sub(null, N.hint, { hint: true }); off(6000); } }, 5600);
     if (N.stealth) setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) { ui.mode = input.mode; ui.sub(null, `${ui.btn('kick')} throw a pebble · hold ${ui.btn('strike')} to work · watch the lamps turn`, { hint: true }); off(6500); } }, 5600); }
 }
 // him at the edge, and the Wardens at the head of their rounds
@@ -1451,7 +1453,8 @@ async function nightAct(n) {
   const W = G.walk, N = W.night, K = G.kael;
   if (n.kind === 'folk') {
     const o = n.o; await talkLines(o.lines, o.f); if (G.walk !== W) return;
-    o.gone = true; if (!o.fol) o.fol = ++W.joined;   // spoken to, they fall in behind him
+    o.gone = true; W.read.add(o.id); if (W.circle) W.circled = true;
+    if (!N.stay && !o.fol) o.fol = ++W.joined;   // spoken to, they fall in behind him (not on a night where they keep their places)
     return walkOn();
   }
   const s = n.o, back = () => G.walk === W && walkOn();
@@ -1464,9 +1467,42 @@ async function nightAct(n) {
   W.read.add(s.id);
   if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
   if (s.then === 'run') nightRun();
+  if (s.then === 'circle') return lampCircle();
+  if (s.then === 'name') return lampName();
   if (s.exit) return nightOut(s);
   walkOn();
   if (s.then === 'run') { ui.sub(null, 'RUN. The ford.', { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 2600); }
+}
+// night twenty-eight: he has seen enough, and calls them to the fire. All of them, standing
+async function lampCircle() {
+  const W = G.walk, N = W.night, K = G.kael, sat = G.run.sat ?? G.ledger.sat, FX = 3.3, FZ = 9.6;
+  G.mode = 'cine'; ui.where(null); ui.hubPrompt(null); ui.setVeil(true); await wait(0.6); if (G.walk !== W) return;
+  W.circle = true;
+  for (const o of W.folk) {
+    if (o.ring) { o.f.move.set(0, 0); o.f.vel.set(0, 0, 0); o.f.pos.set(o.ring[0], 0, o.ring[1]); o.f.facing = Math.atan2(FX - o.ring[0], FZ - o.ring[1]); o.f.place(); o.f.anim.replant(); }
+    const L = N.ring[o.id]; o.lines = L ? L(sat) : null; o.gone = !L;
+  }
+  for (const s of W.spots) { if (s.id === 'fire') { s.then = 'name'; s.verb = 'Say the name'; s.need = null; } else if (s.ringLines) s.lines = s.ringLines; else s.hidden = true; }
+  const [sx, sz] = N.ringSpawn; K.pos.set(sx, 0, sz); K.facing = Math.atan2(FX - sx, FZ - sz); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  // from behind him, wide: the fire, and everybody round it on their feet
+  const dx = FX - sx, dz = FZ - sz, l = Math.hypot(dx, dz), from = (b, sd, h) => [sx - dx / l * b + dz / l * sd, h, sz - dz / l * b - dx / l * sd];
+  G.cam.cut([from(6.6, 2.2, 4.6), [FX, 1.2, FZ]], [from(5.2, 1.8, 3.6), [FX, 1.2, FZ]], 8);
+  await wait(0.2); ui.setVeil(false); await wait(3.2); if (G.walk !== W) return;
+  walkOn();
+}
+// the name, said at the fire. The right one is fought there; a wrong one is fought on the ridge, against three
+async function lampName() {
+  const W = G.walk, N = W.night, K = G.kael, run = G.run, FX = 3.3, FZ = 9.6;
+  K.facing = Math.atan2(FX - K.pos.x, FZ - K.pos.z); K.place();
+  { const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (b, s2, h) => [K.pos.x - fw.x * b + sd.x * s2, h, K.pos.z - fw.z * b + sd.z * s2];
+    G.cam.cut([at(5.2, 1.3, 3.9), [FX, 1.1, FZ]], [at(4.4, 1.1, 3.4), [FX, 1.1, FZ]], 14); }   /* over the heads of whoever stands behind him */
+  await talkLines(N.name); if (G.walk !== W) return;
+  run.lamp = W.named || 'corin';
+  const wrong = run.lamp !== 'corin', nx = run.rooms[run.i + 1];
+  if (wrong && nx?.set === 'lamp') nx.arena = BOSSES.lamp.wrong.arena;
+  Audio.play(wrong ? 'lose' : 'heart');
+  ui.sub(null, wrong ? N.named.wrong : N.named.right, { hint: true }); await wait(3.4); ui.sub(null);
+  nightOut({});
 }
 // the wheel: his hand on the pipe first, and a voice behind him. He does not turn round
 function valveScene(s) {
@@ -2074,7 +2110,10 @@ function cloak(on) {
   m.color.copy(on ? new THREE.Color('#f4f0e6') : m.userData.c0);
 }
 async function bossRoom(room, A) {
-  const B = BOSSES[room.set], K = G.kael, run = G.run;
+  const B0 = BOSSES[room.set], K = G.kael, run = G.run;
+  // night twenty-eight, a wrong name: the same man, on the ridge, with the pickets he sold them to
+  const wrong = room.set === 'lamp' && run.lamp && run.lamp !== 'corin' ? B0.wrong : null, B = wrong ? { ...B0, ...wrong } : B0;
+  room.wrong = !!wrong; room.side = 0;
   G.enc = 'room'; room.done = false; room.felled0 = run.felled; room.spawned = 0; room.roster = []; room.t0 = null; room.vi = 0; room.phase = 0; room.gap = 0;
   for (const k of ['bfury', 'bhalf', 'bhurt', 'turned', 'floor']) G.said.delete(k);
   ui.card(B.title, 'Calling them up', 0);
@@ -2099,7 +2138,7 @@ async function bossRoom(room, A) {
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
   G.foes = fs; G.allies = []; G.ais = fs.map(f => f.ai);
   ui.foe(B.foe[0], B.foe[1], B.foe[2] || 'Guard'); ui.place(...B.place);
-  if (room.set === 'lamp') G.world.campFire('lit');
+  if (room.set === 'lamp' && !wrong) G.world.campFire('lit');
   G.mode = 'intro';
   const mid = K.pos.clone().lerp(fs[0].pos, 0.5), gy = G.world.height(mid.x, mid.z);
   { const sy = Math.sin(A.cam), cy = Math.cos(A.cam), off = (d, h, sx) => [mid.x + sy * d + cy * sx, gy + h, mid.z + cy * d - sy * sx];
@@ -2111,12 +2150,13 @@ async function bossRoom(room, A) {
   await wait(0.25);
   ui.setVeil(false); ui.card(B.title, B.sub, 2.6, ui.cal(room.day, !!room.night));
   await wait(2.6);
-  { const T = readT(B.intro[0], 3.2); ui.caption(B.intro[0], T); await wait(T); }
+  if (!(room.set === 'lamp' && run.lamp)) { const T = readT(B.intro[0], 3.2); ui.caption(B.intro[0], T); await wait(T); }   /* said at the fire already, if he came by the night */
   { const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(fs[0], 2.6, 0.9, 0.1), closeUp(fs[0], 2.0, 0.5, 0.04), T);
     ui.caption(B.intro[1], T + 0.1); await wait(T); }
   if (B.intro[2]) { G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4); ui.flash(); G.cam.shake(0.2); const T = readT(B.intro[2], 2.4); ui.caption(B.intro[2], T + 0.2); await wait(T); }
   for (const f of fs) f.state = 'idle';
   startFight(); room.t0 = G.t;
+  if (wrong) { G.ring.max = 2; wrong.pickets.forEach((ty, k) => spawnFoe(ty, k, wrong.pickets.length)); G.ring.all = G.foes.filter(f => f.ai instanceof CadetAI).map(f => f.ai); }
   ui.sub(null, B.how, { hint: true }); setTimeout(() => { if (G.room === room) ui.sub(null); }, 5200);
 }
 function bossTick(dt) {
@@ -2144,7 +2184,10 @@ async function bossOut() {
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.4);
   ui.card(B.win, null, 2.4); await wait(2.6);
-  for (let i = 0; i < B.outro.length; i++) {
+  if (B.after) {   /* said over him, with a choice in it */
+    if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 12); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 12);
+    await talkLines(B.after(!!R.wrong)); G.mode = 'cine';
+  } else for (let i = 0; i < B.outro.length; i++) {
     if (i === 0) { if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 5); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4); }
     else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
     { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }

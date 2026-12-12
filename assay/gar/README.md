@@ -227,7 +227,9 @@ Canon: every title, caption, taunt and line of Kael's is quoted from the old gam
 
 ### The nights between (`src/game/nights.js`)
 
-Three nights are walked, as day three is: only his feet answer, and a press near a thing is a look at it. A gold mark hangs over what the night wants next.
+**Night twenty-eight, the Lamp** (`NIGHTS.lamp`), is the old game's `MISSIONS.lamp` and its Circle, walked in our camp: seven things to ask and look at (Petra, Merrow, Oswin, Corin, the stores, the ridge path, the quartermaster's tent), then the fire, where everybody stands and he says one name. Corin is fought at the fire and may be kept or turned out (`run.corin`). Merrow or Oswin is the wrong name (`run.lamp`): Corin reaches his pickets and it is fought on the ridge against three, and he can only be turned out. The one he sat with on day three (now kept in the ledger) has a line of their own in the Circle. Every line, objective, toast and choice is quoted. Ours: where things stand, and that the wood line stands for the ridge. Not carried yet: the nine Teal who leave with Merrow, and Oswin's goodwill, change nothing later.
+
+The other three nights are walked, as day three is: only his feet answer, and a press near a thing is a look at it. A gold mark hangs over what the night wants next.
 
 | Night | Where | What he does |
 |---|---|---|

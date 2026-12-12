@@ -8,8 +8,8 @@
 //
 // OURS (provisional): the numbers, where each is staged in the valley, what the Keep looks like, and the
 // looks of the Sisters Vey, Corin Ashby and Voss (see char/assay2.js). The nights between them (the
-// Island, the Dais, the Cloak) are in nights.js. Not here yet: the naming at the Lamp and its wrong-name
-// branch on the ridge, the Last Night and the Pinning.
+// Island, the Lamp, the Dais, the Cloak) are in nights.js. The Lamp's naming decides which fight this is: the
+// Circle, or (a wrong name) the ridge, where which ground stands for the ridge is ours. Not here yet: the Last Night and the Pinning.
 export const BOSSES = {
   standard: {
     day: 26, arena: 'meadow', c: [-5.2, 5.9], at: [2.6, 0.9], r: 4.0, gap: 5.2, time: 'dusk', title: 'THE STANDARD', sub: 'The Sisters Vey. Two blades, one mind.', cardDay: 'DAY TWENTY-SIX',
@@ -38,6 +38,23 @@ export const BOSSES = {
     fin: null, win: 'THE LAMP IS OUT',
     outro: ['THEY ONLY LOOKED AT EACH OTHER, THAT NIGHT, A LITTLE LONGER THAN THEY USED TO. I HAD DONE THAT AS WELL, BY BEING RIGHT.', 'SOMEBODY PAID FOR THAT LAMP. A CADET\'S FATHER DOES NOT OWE A DEBT THAT SIZE TO ANOTHER CADET. HE OWES IT TO SOMEBODY WHO CAN WRITE IN THE GRADING BOOK.'],
     how: 'He is quick and frightened. He does not hold a guard for long.',
+    // the wrong name (the old game's THE RIDGE): he has reached his pickets, and it is fought where nobody sees
+    wrong: { title: 'THE RIDGE', sub: 'Corin Ashby, and the pickets he sold us to.', arena: 'wood', place: ['Night twenty-eight', 'The ridge'], pickets: ['c', 'l'] },
+    // what is said over him after (the old game's `aft`), with the one choice in it. `corin` = kept | out
+    after: (wrong) => [
+      [null, wrong ? 'It took the three of them down to do it, and it was up on the ridge in the dark, where nobody saw. That is what the wrong name cost: nobody saw.' : 'In front of all of them, at their own fire. That is what the right name bought.'],
+      [null, 'He is on his knees in the wet with his blade a yard from his hand. Nobody has moved. Forty of them, and the fire, and the rain starting.'],
+      ['Corin', 'It is not a betrayal. One wishes you would stop looking at it as one. A debt was called. One paid it with what one had. You were what one had.'],
+      [null, 'It is the most honest thing an Accredited has said to me. That is what I am going to be to all of them. What they had.'],
+      { title: 'CORIN ASHBY', sub: '', choice: [
+        ...(wrong ? [] : [{ id: 'kept', name: 'Keep him.', text: 'Let him light the lamp, and say what one tells him.', fx: (W, run) => { run.corin = 'kept'; }, then: [
+          [null, 'I gave him back his slate and told him what to write on it. Three false picket counts, three more nights. He wrote them in his neat hand. He was grateful. That was the worst of it.'],
+          [null, 'It is what Celestine would have done. I noticed that, and did it anyway.']] }]),
+        { id: 'out', name: 'Turn him out of the valley.', text: wrong ? 'Barefoot. (There is nothing else left to do with him.)' : 'Barefoot.', fx: (W, run) => { run.corin = 'out'; }, then: [
+          ...(wrong ? [[null, 'I could not keep him to write lies for me. Forty people had watched me name the wrong man; nobody would have believed a lamp I vouched for.']] : []),
+          [null, 'I took his boots and sent him up the ridge path he liked so well. A cadet who leaves the valley is struck from the Assay. His father\'s debt will stand. I did not ask what that means for his father.']] }] },
+      [null, wrong ? 'I had named the wrong one first. Nobody has said so since. They only looked at each other, that night, a little longer than they used to.' : 'They only looked at each other, that night, a little longer than they used to. I had done that as well, by being right.'],
+      [null, 'Somebody paid for that lamp. A cadet\'s father does not owe a debt that size to another cadet. He owes it to somebody who can write in the grading book.']],
   },
   assayer: {
     day: 31, night: true, storm: true, arena: 'bank', time: 'night', title: 'THE ASSAYER', sub: 'Halden Voss. Nobody touches an Assayer.', cardDay: 'DAY THIRTY-ONE', dayName: 'Day thirty-one',

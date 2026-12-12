@@ -31,11 +31,13 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The forms: the lessons on Dorian.
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
-- **Not in this build:** the naming at the Lamp, the Last Night and the Pinning.
+- **Not in this build:** the vent stack, the Last Night and the Pinning.
 
 ### The back half (new)
 
-On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with three nights walked between them.
+On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with four nights walked between them.
+
+- **Night twenty-eight, the Lamp (new).** Somebody in the camp is signalling from the ridge. Ask the four on the council and look at the stores, the ridge path and the quartermaster's tent, then go to the fire. Everybody stands; you say one name. The right one is fought at the fire and may be kept or turned out. A wrong one is fought on the ridge against three, and he can only be turned out. Whoever you sat with on day three remembers it here.
 
 - **The nights (new).** You only walk, as on day three: no attacks. Press the use button near a thing to look at it. A gold marker shows where the night wants you next.
   - **The Island** (first). Cross the ford. Pickets walk the island; the cone on the ground is what they see. Shut the valve at the pump house, take the standard at the east end, then run back to the ford before the clock runs out.
