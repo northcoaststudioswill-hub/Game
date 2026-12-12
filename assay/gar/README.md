@@ -239,6 +239,9 @@ A picket or a Warden sees about three metres ahead in a cone drawn on the ground
 
 Dev: `GAME.dev.startRun(2)` starts it; `?at=N` opens it on fight N (0 to 4); `?night=island`, `?night=dais` or `?night=cloak` opens it on that night; `GAME.walkAct(id)` acts on a spot or a person by id.
 
+
+On the Island and the Dais: kick throws a pebble the way he faces, and any lamp within earshot walks over to look, stands a moment, and goes back to its round. The valve, the standard and the roster are held, not pressed. Anything solid between a lamp and him (a tent, a crate, the stack, a lectern) hides him. The hint line is the old game's; the distances and timings are ours.
+
 ## Welcome note and sound
 
 **The welcome note** (`src/game/welcome.js`) opens before the desk takes any input. It has five tabs: Welcome (what this is), In this build (the scope: night one to day nineteen, eight memories, practice), Known bugs, The road ahead (the canon calendar's later pages, Now / Next / Later / Throughout, undated) and Controls (keyboard and Xbox pad side by side). The stick or A/D switches tabs, up and down scrolls, and A or Enter begins. **About this playtest** at the foot of the ledger opens it again. It is skipped under automation; `?welcome=1` forces it and `?welcome=0` hides it.

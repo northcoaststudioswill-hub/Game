@@ -1050,9 +1050,23 @@ function walkTick(dt, pressed) {
   if (W.busy || G.mode !== 'fight') return;
   const n = walkNear(); W.near = n;
   // one prompt object per thing and device, so the button is drawn once and shows the pad's face when a pad is in hand
-  const key = n ? n.label + '|' + input.mode : '';
-  if (key !== W.pk) { W.pk = key; ui.mode = input.mode; W.prompt = n ? { label: n.label, verb: n.verb } : null; }
+  const key = n ? n.label + '|' + input.mode + (W.dark ? 'd' : '') + (W.read?.size || 0) : '';
+  if (key !== W.pk) { W.pk = key; ui.mode = input.mode; W.prompt = n ? { label: n.label, verb: n.kind === 'spot' && n.o.hold && !n.o.done?.(W) && (!n.o.need || n.o.need(W)) ? 'Hold · ' + n.verb : n.verb } : null; }
   ui.hubPrompt(W.prompt, () => walkAct(W.near));
+  if (W.night?.stealth && !W.run && W.pebT <= 0 && pressed.has('kick')) throwPebble();
+  // a thing that takes both hands is held, not pressed: the wheel, the pole, the page (the old game's "hold A to work")
+  const hs = n && n.kind === 'spot' && n.o.hold && !n.o.done?.(W) && (!n.o.need || n.o.need(W)) ? n.o : null;
+  if (hs) {
+    const down = input.held('strike') || input.held('confirm') || (input.mode === 'pad' && input.held('jump'));
+    pressed.delete('jump'); pressed.delete('strike'); pressed.delete('confirm');
+    W.hold = down && W.holdId === hs.id ? W.hold + dt : down ? dt : Math.max(0, W.hold - dt * 2); W.holdId = hs.id;
+    if (!W.bar) { W.bar = document.createElement('div'); W.bar.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(232,194,90,.18);pointer-events:none'; W.bar.innerHTML = '<i style="display:block;height:100%;width:0;background:#e8c25a"></i>'; }
+    { const hb = document.getElementById('hubAct'); if (hb && W.bar.parentNode !== hb) { hb.style.position = 'relative'; hb.appendChild(W.bar); } }
+    W.bar.style.display = W.hold > 0 ? 'block' : 'none'; W.bar.firstChild.style.width = Math.min(100, W.hold / 1.0 * 100) + '%';
+    if (W.hold >= 1.0) { W.hold = 0; W.bar.style.display = 'none'; walkAct(n); }
+    walkMark(dt); return;
+  }
+  W.hold = 0; if (W.bar) W.bar.style.display = 'none';
   // X (or E) acts; A (or Enter) acts too, and then it is not also a jump
   if (n && (pressed.has('strike') || pressed.has('confirm'))) { pressed.delete('jump'); walkAct(n); }
   walkMark(dt);
@@ -1194,7 +1208,7 @@ function campDone() {
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
   if (W.mark) { scene.remove(W.mark); W.mark.geometry.dispose(); W.mark.material.dispose(); }
   for (const g of W.guards || []) { scene.remove(g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.f.lockFace = null; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; }
-  if (W.pole) scene.remove(W.pole);
+  if (W.pole) scene.remove(W.pole); if (W.peb) scene.remove(W.peb); W.bar?.remove();
   if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); }
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
@@ -1271,12 +1285,15 @@ async function nightRoom(room) {
       for (let k = 0; k <= S; k++) { const a = -SEE_HALF + (k / S) * SEE_HALF * 2; v.push(Math.sin(a) * SEE, 0, Math.cos(a) * SEE); if (k) ix.push(0, k, k + 1); }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(ix);
       const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffd08a', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); cone.renderOrder = 4; scene.add(cone);
+      { const lm = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe2a0' })); lm.position.set(0.3, 0.95, 0.22); cone.add(lm); }   // the lamp he carries: what it lights is what he sees
       return { f, route, i: 1, wait: 0, alert: 0, cone, guard0 };
     });
     folk.push(...guards.map((g, i) => ({ id: 'warden' + i, f: g.f, guard: true, gone: true })));
   }
   ui.hideCard();
   G.walk = { night: N, room, folk, guards, spots: N.spots.map(s => ({ ...s, at: at(s.at) })), blocks: (N.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]), spawn: at(N.spawn), look: at(N.face),
+    cover: [...(N.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]), ...(N.keep ? [] : G.world.blockers.filter(b => Math.hypot(b[0] - ox, b[1] - oz) < 18))].filter(b => b[2] >= 0.5),
+    pebT: 0, peb: null, hold: 0, holdId: null,
     read: new Set(), joined: 0, caught: 0, grace: 1.5, trail: [], dark: false, run: false, clock: 0, tries: 0, at, near: null, tap: false, busy: true, foe: null, bare: false, undo() {} };
   nightPlace();
   ui.place(...N.place);
@@ -1287,19 +1304,40 @@ async function nightRoom(room) {
   await wait(3.0);
   if (N.open.length) await talkLines(N.open);
   walkOn();
-  if (N.toast) { const W = G.walk; ui.sub(null, N.toast, { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 5200); }
+  if (N.toast) { const W = G.walk, off = (ms) => setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, ms); ui.sub(null, N.toast, { hint: true }); off(5200);
+    if (N.stealth) setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) { ui.mode = input.mode; ui.sub(null, `${ui.btn('kick')} throw a pebble · hold ${ui.btn('strike')} to work · watch the lamps turn`, { hint: true }); off(6500); } }, 5600); }
 }
 // him at the edge, and the Wardens at the head of their rounds
 function nightPlace() {
   const W = G.walk, K = G.kael;
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
   K.pos.set(W.spawn[0], 0, W.spawn[1]); K.facing = Math.atan2(W.look[0] - W.spawn[0], W.look[1] - W.spawn[1]); K.place(); K.anim.replant(); K.anim.cape?.teleport();
-  for (const g of W.guards) { const r = g.route; g.i = 1; g.wait = 0; g.alert = 0; g.f.lockFace = null; g.f.vel.set(0, 0, 0); g.f.pos.set(r[0][0], 0, r[0][1]); g.f.facing = Math.atan2(r[1][0] - r[0][0], r[1][1] - r[0][1]); g.f.place(); g.f.anim.replant(); }
+  for (const g of W.guards) { const r = g.route; g.i = 1; g.wait = 0; g.alert = 0; g.lure = null; g.f.lockFace = null; g.f.vel.set(0, 0, 0); g.f.pos.set(r[0][0], 0, r[0][1]); g.f.facing = Math.atan2(r[1][0] - r[0][0], r[1][1] - r[0][1]); g.f.place(); g.f.anim.replant(); }
+}
+// something solid between the lamp and him: a tent, a crate, the stack
+function covered(W, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-6;
+  for (const [cx, cz, r] of W.cover) { const t = Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / l2)); if (t > 0.05 && t < 0.95 && Math.hypot(ax + dx * t - cx, az + dz * t - cz) < r * 0.8) return true; }
+  return false;
+}
+// a pebble, thrown the way he is facing: whoever is near where it lands goes to look
+function throwPebble() {
+  const W = G.walk, K = G.kael, fw = [Math.sin(K.facing), Math.cos(K.facing)];
+  if (!W.peb) { W.peb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), new THREE.MeshStandardMaterial({ color: '#8d877a', roughness: 0.9 })); scene.add(W.peb); }
+  const y0 = K.pos.y + 1.3, tx = K.pos.x + fw[0] * 5.5, tz = K.pos.z + fw[1] * 5.5, ty = G.world.inside ? 0 : G.world.ground(tx, tz);
+  W.pebT = 2.5; W.pebF = { t: 0, from: [K.pos.x + fw[0] * 0.3, y0, K.pos.z + fw[1] * 0.3], to: [tx, ty + 0.04, tz] }; W.peb.visible = true; Audio.play('jump', 0.4);
+}
+function pebbleTick(dt) {
+  const W = G.walk, F = W.pebF; W.pebT -= dt; if (!F) return;
+  F.t += dt; const u = Math.min(1, F.t / 0.55);
+  W.peb.position.set(F.from[0] + (F.to[0] - F.from[0]) * u, F.from[1] + (F.to[1] - F.from[1]) * u + Math.sin(u * Math.PI) * 1.1, F.from[2] + (F.to[2] - F.from[2]) * u);
+  if (u >= 1) { W.pebF = null; Audio.play('hit', 0.35); G.fx.sparks(new THREE.Vector3(...F.to), [0, 1, 0], 4);
+    for (const g of W.guards) if (Math.hypot(g.f.pos.x - F.to[0], g.f.pos.z - F.to[2]) < 7.5) g.lure = { x: F.to[0], z: F.to[2], t: 0 }; }
 }
 function nightTick(dt, paused) {
   const W = G.walk, N = W.night, K = G.kael;
   for (const b of W.blocks) { const dx = K.pos.x - b[0], dz = K.pos.z - b[1], l = Math.hypot(dx, dz), r = b[2] + 0.28; if (l < r && l > 1e-4) { K.pos.x += dx / l * (r - l); K.pos.z += dz / l * (r - l); K.place(); } }
-  W.grace -= dt;
+  W.grace -= dt; if (!paused) pebbleTick(dt);
   if (W.run && !paused) {   // the standard in his hands, and the stack relighting
     const c0 = Math.ceil(W.clock); W.clock -= dt;
     if (Math.ceil(W.clock) !== c0) { ui.where(N.obj(W), N.where); if (W.clock < 3) Audio.play('heart'); }
@@ -1311,14 +1349,20 @@ function nightTick(dt, paused) {
     const f = g.f, c = g.cone;
     c.visible = !paused; c.position.set(f.pos.x, f.pos.y + 0.04, f.pos.z); c.rotation.y = f.facing;
     if (paused) { f.move.set(0, 0); continue; }
+    if (g.lure) {   // a pebble: he goes to see, stands over it a while, and goes back to his round
+      const L = g.lure, lx = L.x - f.pos.x, lz = L.z - f.pos.z, ld = Math.hypot(lx, lz); L.t += dt;
+      if (ld > 0.9 && L.t < 5 && !L.at) { f.lockFace = null; f.move.set(lx / ld * 0.5, lz / ld * 0.5); }
+      else { L.at = (L.at || 0) + dt; f.move.set(0, 0); f.lockFace = (f.lockFace || new THREE.Vector3()).set(L.x, 0, L.z); if (L.at > 2.4) { g.lure = null; f.lockFace = null; } }
+    }
     const [tx, tz, hold] = g.route[g.i], dx = tx - f.pos.x, dz = tz - f.pos.z, d = Math.hypot(dx, dz);
-    if (d < 0.25) {   // at a corner: a breath, already turning to the next leg
+    if (g.lure) { /* his round waits */ }
+    else if (d < 0.25) {   // at a corner: a breath, already turning to the next leg
       f.move.set(0, 0); g.wait += dt; const nx = g.route[(g.i + 1) % g.route.length];
       f.lockFace = (f.lockFace || new THREE.Vector3()).set(nx[0], 0, nx[1]);
       if (g.wait > hold) { g.wait = 0; g.i = (g.i + 1) % g.route.length; f.lockFace = null; }
     } else f.move.set(dx / d * 0.42, dz / d * 0.42);
     const kx = K.pos.x - f.pos.x, kz = K.pos.z - f.pos.z, kd = Math.hypot(kx, kz) || 1e-4;
-    const seen = W.grace < 0 && (kd < 0.85 || (kd < SEE && (kx * Math.sin(f.facing) + kz * Math.cos(f.facing)) / kd > Math.cos(SEE_HALF)));
+    const seen = W.grace < 0 && (kd < 0.85 || (kd < SEE && (kx * Math.sin(f.facing) + kz * Math.cos(f.facing)) / kd > Math.cos(SEE_HALF) && !covered(W, f.pos.x, f.pos.z, K.pos.x, K.pos.z)));
     g.alert = seen ? g.alert + dt : Math.max(0, g.alert - dt * 2);
     c.material.color.set(g.alert > 0 ? '#ff7a4a' : '#ffd08a'); c.material.opacity = g.alert > 0 ? 0.34 : 0.16;
     if (g.alert > 0.3) return nightCaught(g);

@@ -230,7 +230,7 @@ function cache() {
 export function buildProps() {
   const group = new THREE.Group(), anim = [], blockers = [];
   const ix = ISLE.x, iz = ISLE.z;
-  const vent = place(ventStack(), ix, iz); group.add(vent);
+  const vent = place(ventStack(), ix, iz); group.add(vent); blockers.push([ix, iz, 1.7]);
   const board = place(rankingBoard(), 6.2, 7.6); board.rotation.y = -0.5; group.add(board); blockers.push([6.2, 7.6, 1.0]);
   const t1 = place(tent(), 1.2, 12.2); t1.rotation.y = 0.3; group.add(t1); blockers.push([1.2, 12.2, 1.6]);
   const t2 = place(tent(), 5.6, 12.6); t2.rotation.y = -0.4; group.add(t2); blockers.push([5.6, 12.6, 1.6]);

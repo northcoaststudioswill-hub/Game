@@ -12,7 +12,9 @@
 // length of the run's clock (the old game's fifteen seconds were for its own ground), the compass words in an
 // objective where our ground differs, the label "The apprentice", and that the Assayers' dais is the top of
 // the keep (the old game drew it as its own marble floor in the valley).
-// Not here yet: the pebble he could throw, the naming at the Lamp, the Last Night and the Pinning.
+// The old game's hint is kept as it read: a pebble to throw, a hold to work, and the lamps to watch. How far the pebble
+// goes, who hears it and for how long, and what hides him from a lamp (anything solid between) are ours.
+// Not here yet: the naming at the Lamp, the Last Night and the Pinning.
 const n = (t) => [null, t], s = (who, t) => [who, t];
 
 export const NIGHTS = {
@@ -30,7 +32,7 @@ export const NIGHTS = {
     spawn: [4.0, 12.9], face: [2.6, 5.0], respawn: [-1.3, 0.5], arena: [1, 3.5, 11.5, 11.5],
     clock: (tries) => 6 + Math.min(4, tries * 1.5), home: (x, z) => z > 8.4,
     spots: [
-      { id: 'valve', at: [-1.9, -0.9], label: 'The lamp valve', verb: 'Work the wheel', scene: 'valve', then: 'dark', done: (W) => W.dark, doneLines: [n('Shut, and holding at two.')],
+      { id: 'valve', at: [-1.9, -0.9], label: 'The lamp valve', verb: 'Work the wheel', hold: true, scene: 'valve', then: 'dark', done: (W) => W.dark, doneLines: [n('Shut, and holding at two.')],
         lines: [
           n('The vent stack comes up out of the rock here and they have run a gas line off it for their lamps. Somebody who knew what they were doing set this wheel.'),
           s('The apprentice', 'Do not turn round.'),
@@ -45,7 +47,7 @@ export const NIGHTS = {
             { id: 'gauge', name: 'Then watch the gauge. It will drop to two and hold.', line: null, text: '', then: [n('I close it. The needle falls to two, shivers, and holds.'), s('The apprentice', '...Two. It held. How did you know it would hold?'), s('Kael', 'Somebody has to care whether it does.'), n('I heard her write that down.')] },
             { id: 'nothing', name: 'One saw nothing. Neither did you.', line: null, text: '', then: [n('I close it. The needle falls to two and holds.'), s('The apprentice', 'Granted. One is very good at seeing nothing. It is most of the training.')] }] }],
         after: [n('Across the island House Teal\'s lamps go amber, and then out, one after another, like a tier at last bell.')] },
-      { id: 'std', at: [6.3, 0.35], label: 'House Teal\'s standard', verb: 'Take it', then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
+      { id: 'std', at: [6.3, 0.35], label: 'House Teal\'s standard', verb: 'Take it', hold: true, then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
         early: [n('Four lamps and a picket standing on it. Not while they can see.')],
         lines: [n('I take the pole in both hands. It is lighter than a valve wheel.'),
           n('Thirty cadets asleep around it who would have killed me for it at noon. In the dark they are only breathing. Everybody breathes the same in the dark.'),
@@ -100,7 +102,7 @@ export const NIGHTS = {
         n('There is a note pinned to the frame, in a hand I know. I have a tin at home with that hand on an invoice inside it.'),
         n('"My son is to reach the last day. No further than he can walk. C.A."'),
         n('So she is watching. She watched the furnace the same way: from a little above, with the dull parts cut out.')] },
-      { id: 'roster', at: [3.6, -2.75], label: 'The roster', verb: 'Find your page', exit: true, need: (W) => W.read.has('book') && W.read.has('glass'),
+      { id: 'roster', at: [3.6, -2.75], label: 'The roster', verb: 'Find your page', exit: true, hold: true, need: (W) => W.read.has('book') && W.read.has('glass'),
         early: [n('The roster. Four hundred and eighty names. I should know what I am looking for before I look for mine.')],
         lines: [
           n('SORREL, E. House Violet.'),
