@@ -479,6 +479,11 @@ export function moveList(def, J) {
       ], { hold: true, name: 'Plunge', air: true, fade: 0.02 });
     }
     // The guard taken up: the ram forearm across in front like a buckler, the blade back and ready behind it.
+    // Standing among his own House with nothing in front of him: upright, the blade down at his side, the ram hanging. (OURS)
+    stances.ease = { hips: [0, -0.02, 0], hipRot: [0, -8, 0], spine: [2, 6, 0], neck: [0, -2, 0], head: [0, -2, 0],
+      R: blade([-0.28, -0.52, 0.07], [0.1, -0.55, 0.83], [0, 0.83, 0.55], [-0.7, -0.3, -0.6]),
+      L: hand([0.26, -0.53, 0.08], [0.05, -0.98, 0.2], [-1, 0, 0.1], [0.75, -0.3, -0.6]), gripR: 1, gripL: 0.55,
+      fL: { p: [0.11, 0.086, 0.07], yaw: 8 }, fR: { p: [-0.12, 0.086, -0.05], yaw: -16 } };
     stances.guardHigh = { hips: g('hips', [0, -0.03, -0.02]), spine: [8, 12, 0], head: [4, 2, 0],
       L: hand([0.06, 0.12, 0.34], [-0.92, 0.32, 0.2], [0.05, -0.2, -0.98], [0.85, -0.5, 0.1]),
       R: blade([-0.24, -0.12, 0.18], [0.3, 0.86, 0.4], [-0.4, -0.4, 0.82], [-0.75, -0.2, -0.6]) };
@@ -542,6 +547,11 @@ export function moveList(def, J) {
         [end, REST, 'io'],
       ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.28, lunge: 1.1, lungeAt: [tw - 0.02, tc + 0.02], dmg: 12, poise: 18, push: 4, reach: 2.3, arc: 32, name: 'Answer', fade: 0.04 });
     }
+    // Standing about, as the school stands when nobody is in front of it. (OURS)
+    stances.ease = { hips: [0, -0.02, 0], hipRot: [0, 6, 0], spine: [0, -4, 0], neck: [0, 2, 0], head: [0, 2, 0],
+      R: blade([-0.27, -0.52, 0.06], [0.08, -0.6, 0.8], [0, 0.8, 0.6], [-0.7, -0.3, -0.6]),
+      L: hand([0.25, -0.53, 0.06], [0.05, -0.98, 0.2], [-1, 0, 0.1], [0.75, -0.3, -0.6]), gripR: 1, gripL: 0.4,
+      fL: { p: [0.11, 0.086, 0.05], yaw: 10 }, fR: { p: [-0.11, 0.086, -0.04], yaw: -12 } };
     // The guard taken up: the forte across the line, the point high. A stance, not a move.
     stances.guardHigh = { spine: [4, -30, 0], hips: [0, -0.07, -0.02], R: blade([-0.1, -0.08, 0.4], [0.34, 0.9, 0.26], [-0.6, 0.1, 0.8], [-0.7, -0.6, 0]), head: [-2, 2, 0] };
     // A light cut turned aside on the forte, without leaving the guard

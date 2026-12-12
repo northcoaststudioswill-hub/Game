@@ -259,7 +259,7 @@ export class Fighter {
     this.jolt *= Math.exp(-dt * 16);
     if (this.spin) { const d = Math.sign(this.spin) * Math.min(Math.abs(this.spin), sdt * 9); this.facing += d; this.spin -= d; }
     if (this.skid > 0) { this.skid -= sdt; if (Math.hypot(this.vel.x, this.vel.z) > 2 && Math.random() < sdt * 40) this.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), 2); }
-    this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : null;
+    this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : this.atEase ? this.anim.moves.stances.ease || null : null;
 
     this.invuln = Math.max(0, this.invuln - sdt); this.steadyT = Math.max(0, this.steadyT - sdt);
     this.comboT -= sdt; if (this.comboT <= 0) this.combo = 0;

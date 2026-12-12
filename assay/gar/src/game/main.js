@@ -64,12 +64,12 @@ const PAIRING = {
 };
 // The opening: what the Assay is and where he is. Kael's own narration from the canon opening, quoted; the plates are place names from the bible.
 const OPENING = [
-  { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[10, 10, 16], [-6, 2, -4]], [[6, 8, 13], [-8, 2, -5]]] },
-  { cap: 'THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.', where: ['Teal\'s island', 'The vent stack · drawn from Riser Nine'], shot: [[[-14, 3.5, 9], [-26, 7, 0]], [[-16, 4.5, 8], [-26, 8, 0]]] },
-  { cap: 'TWELVE HOUSES. REAL STEEL. ASSAYERS ON THE DAIS WRITE DOWN WHO IS WORTH KEEPING. THEY CALL IT THE ASSAY.', where: ['The board', 'Positions are provisional. Debts are not.'], shot: [[[4.6, 1.9, 10.6], [6.2, 1.5, 7.6]], [[5.1, 1.7, 9.9], [6.2, 1.5, 7.6]]] },
-  { cap: 'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.', where: ['House Violet', 'Forty on the roll · no patron'], kael: [3.4, 0.6] },
+  { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[12, 9, 20], [-8, 1.5, 0]], [[10.5, 7.8, 18.6], [-8.5, 1.5, 0]]] },
+  { cap: 'THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.', where: ['Teal\'s island', 'The vent stack · drawn from Riser Nine'], shot: [[[-14, 6, 10], [-26, 5.5, 0]], [[-14.8, 6.6, 10], [-26, 7.2, 0]]] },
+  { cap: 'TWELVE HOUSES. REAL STEEL. ASSAYERS ON THE DAIS WRITE DOWN WHO IS WORTH KEEPING. THEY CALL IT THE ASSAY.', where: ['The board', 'Positions are provisional. Debts are not.'], shot: [[[3.6, 1.5, 11.2], [6.6, 1.95, 7.6]], [[4.0, 1.55, 10.6], [6.6, 1.9, 7.6]]] },
+  { cap: 'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.', where: ['House Violet', 'Forty on the roll · no patron'], kael: [3.0, 1.0] },
   { cap: 'SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.', kael: [2.2, -0.5] },
-  { cap: 'THEY THINK I AM ONE OF THEM.', kael: [1.5, 0.3] },
+  { cap: 'THEY THINK I AM ONE OF THEM.', kael: [1.35, 0.3] },
 ];
 // Lines he says once a fight, the first time he uses the move (canon: the old game's voice for the roar and the ram)
 const CANON_VOICE = { roar: 'THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.', ram: 'A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.' };
@@ -254,7 +254,8 @@ async function buildCast() {
     const an = new Animator(c, { scene });
     an.rig.ground = (xx, zz) => G.world.height(xx, zz);
     if (an.cape) an.cape.ground = (xx, zz) => G.world.height(xx, zz);
-    an.guard = { ...an.guard, R: { p: [-0.2, -0.42, 0.06], aim: [0.1, -0.95, 0.2], up: [0, 0.2, 0.95], blade: true, pole: [-0.6, -0.2, -0.6] }, spine: [0, 0, 0], hipRot: [0, 6, 0] };
+    an.guard = { ...an.guard, R: { p: [-0.2, -0.42, 0.06], aim: [0.1, -0.95, 0.2], up: [0, 0.2, 0.95], blade: true, pole: [-0.6, -0.2, -0.6] }, spine: [0, 0, 0], hipRot: [0, 6, 0], hips: [0, -0.02, 0], ...((def.move?.formal ?? 0) > 0.6 ? {} : { L: { p: [0.25, -0.52, 0.06], aim: [0.05, -0.98, 0.2], up: [-1, 0, 0.1], pole: [0.75, -0.3, -0.6] }, gripL: 0.4 }), fL: { p: [0.11, 0.086, 0.06], yaw: 8 }, fR: { p: [-0.12, 0.086, -0.05], yaw: -16 } };   /* standing and watching, not on guard */
+    an.replant?.();
     G.watchers.push({ c, an, def });
     await yieldFrame();
   }
@@ -315,7 +316,9 @@ function closeUp(f, dist = 1.9, side = 0.6, h = 0.05) {
   const pos = hp.clone().addScaledVector(fw, dist).addScaledVector(sd, side).add(new THREE.Vector3(0, h, 0));
   return [pos.toArray(), hp.clone().add(new THREE.Vector3(0, -0.06, 0)).toArray()];
 }
-const wait = (s) => new Promise(r => { const end = G.t + s; const chk = () => (G.t >= end || G.skipShot ? (G.skipShot = false, r()) : setTimeout(chk, 30)); chk(); });
+const wait = (s) => new Promise(r => { const end = G.t + s; const chk = () => ((G.t >= end && !G.dev?.hold) || G.skipShot ? (G.skipShot = false, r()) : setTimeout(chk, 30)); chk(); });
+// how long a line stays up: long enough to be read, and any button moves it on
+const readT = (t, min = 2.6) => Math.max(min, t.length * 0.045 + 0.7);
 async function runIntro() {
   G.mode = 'intro'; ui.hud(false); input.showTouch(false);
   const K = G.kael, V = G.vant;
@@ -446,7 +449,7 @@ async function victory() {
 function freshWear(f) { const w = f.c.wear; w.uWet.value = 0; w.uWetLine.value = 0; w.uMud.value = 0; w.uBlood.value = 1; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uScratch.value = 0.08; w.uDamage.value = 0; w.uDirt.value = 0.12; w.uTele.value = 0; }
 function fresh(f) {
   f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.t = 0; f.action = null; f.pull = null; f.orbit = null; f.hook = null; f.lying = null; f.struck = 0; f.steadyT = 0; f.invuln = 0; f.riposte = 0; f.guarding = false;
-  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0;
+  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0; f.atEase = false;
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
@@ -603,7 +606,7 @@ async function opening() {
   const K = G.kael;
   G.mode = 'intro'; ui.hud(false); input.showTouch(false); clearFoes(); hideVant();
   G.world.setInterior(false); G.world.storm(false); G.kael.boots = false; G.world.arena = null; setHour('morning');
-  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); G.ease = true;
   K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
   await wait(3.2);
@@ -708,7 +711,7 @@ async function enterRoom(i) {
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
-  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01); G.ease = false;
   K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]);
   { const [fx, fz] = edge(A, A.from[0]); K.facing = Math.atan2(fx - K.pos.x, fz - K.pos.z); }
   K.place(); K.anim.replant(); K.anim.cape?.teleport();
@@ -830,12 +833,12 @@ async function pairingRoom(day, A, first) {
   await wait(0.25);
   ui.setVeil(false); ui.card('NIGHT ONE', 'The Pairing', 2.6, ui.cal(1, true), first ? 'strip' : '');
   await wait(2.6);
-  ui.caption(PAIRING.intro[0], 3.2); await wait(3.2);
-  G.cam.cut(closeUp(D, 2.5, 0.8, 0.1), closeUp(D, 2.0, 0.5, 0.04), 2.8);
-  ui.caption(PAIRING.intro[1], 3.0); await wait(2.9);
-  const ch = G.world.chamber;
-  G.cam.cut([[cx + 1.2, 1.7, cz + 3.6], [cx, 2.9, cz - 6.2]], [[cx + 0.6, 1.9, cz + 3.0], [cx, 3.0, cz - 6.2]], 2.6);
-  ui.caption(PAIRING.intro[2], 2.8); await wait(2.6);
+  { const t = PAIRING.intro[0]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  G.cam.cut(closeUp(D, 1.75, 0.6, 0.06), closeUp(D, 1.4, 0.42, 0.02), 4.2);
+  { const t = PAIRING.intro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  // the gallery, seen from between the two of them
+  G.cam.cut([[cx, 1.5, cz + 1.6], [cx, 3.0, cz - 6.2]], [[cx, 1.6, cz + 0.9], [cx, 3.15, cz - 6.2]], 3.6);
+  { const t = PAIRING.intro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
   ui.flash(); G.cam.shake(0.2); ui.caption(PAIRING.intro[3], 2.6); await wait(2.4);
   D.state = 'idle';
@@ -890,16 +893,25 @@ async function pairingOut() {
   ui.hud(false);
   ui.card(PAIRING.win, null, 2.2);
   await wait(1.8);
-  G.cam.cut(closeUp(D, 2.6, 1.2, 0.9), closeUp(D, 2.2, 0.9, 0.6), 3.4);
-  ui.caption(PAIRING.outro[0], 3.2); await wait(3.2);
+  { // he is on the floor: from his side, his face nearest, the length of him going away (not up his legs)
+    const hp = head(D), [ax, az] = ARENAS.pairing.c, v = new THREE.Vector3(hp.x - D.pos.x, 0, hp.z - D.pos.z);
+    if (v.lengthSq() < 0.01) v.set(Math.sin(D.facing), 0, Math.cos(D.facing)); v.normalize();
+    const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * (ax - hp.x) + sd.z * (az - hp.z) < 0) sd.negate();
+    const at = (d, h, f) => [hp.clone().addScaledVector(sd, d).addScaledVector(v, f).setY(hp.y + h).toArray(), hp.clone().addScaledVector(v, -0.3).toArray()];
+    G.cam.cut(at(1.9, 1.15, 0.35), at(1.5, 0.9, 0.25), 5); }
+  { const t = PAIRING.outro[0]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   ui.setVeil(true); await wait(0.7);
   D.c.root.visible = false; D.trail.on = false;
   ui.setVeil(false);
   const [cx, cz] = ARENAS.pairing.c;
-  G.cam.cut([[cx, 2.2, cz + 2.4], [cx, 1.5, cz - 6.8]], [[cx, 2.4, cz + 1.8], [cx, 1.4, cz - 6.8]], 3.2);
-  ui.caption(PAIRING.outro[1], 3.0); await wait(3.0);
+  { // over his shoulder: he watches the door they took him through, and the gallery sits above it
+    G.ease = true; const dx = cx - K.pos.x, dz = cz - 6.8 - K.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+    K.facing = Math.atan2(ux, uz); K.place(); K.anim.replant();
+    const at = (b, sd, h) => [[K.pos.x - ux * b + uz * sd, h, K.pos.z - uz * b - ux * sd], [cx - uz * 0.5, 2.75, cz - 6.8]];
+    G.cam.cut(at(3.1, 1.15, 1.7), at(2.5, 1.0, 1.65), 5); }
+  { const t = PAIRING.outro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   G.cam.cut(closeUp(K, 2.2, 0.6, 0.12), closeUp(K, 1.7, 0.4, 0.04), 3.2);
-  ui.caption(PAIRING.outro[2], 3.0); await wait(3.2);
+  { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t) + 0.2); }
   ui.clearCaption();
   const opts = offer(run, G.ledger);
   if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the Assay.', opts));
@@ -1006,7 +1018,7 @@ async function campDay(day, A) {
     let f; if (o.body === 't0') f = B.t0; else if (o.body === 't0b') f = B.t0b; else f = B[o.body][use[o.body]++];
     dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
     f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
-    f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
+    f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
     return { ...o, f, n: 0 };
   });
   // the twins wear one face: the second sister's hair as the first's
@@ -1015,7 +1027,7 @@ async function campDay(day, A) {
   G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => { if (keep) for (const h of ['hair', 'hairS']) v2.c.mat[h]?.color.copy(keep); } };
   K.pos.set(0.4, 0, 7.6); K.facing = Math.atan2(3.3 - 0.4, 9.6 - 7.6); K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.place('Day three', A.name); ui.foe('House Violet', 'Thorne', 'Guard');
-  G.cam.cut([[0.4 - 2.6, 3.2, 7.6 + 5.4], [2.4, 0.9, 9.4]], [[0.4 - 1.6, 2.4, 7.6 + 4.2], [2.6, 0.9, 9.4]], 5);
+  G.cam.cut(closeUp(K, 4.6, 1.8, 0.5), closeUp(K, 3.3, 1.2, 0.2), 9);   /* on him, the river behind: the old shot had a tent across the lens */
   await wait(0.25);
   ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3));
   await wait(3.0);
@@ -1109,7 +1121,7 @@ async function woodScene() {
   W.bare = true; for (const f of [K, T]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
   dress(T, THORNE); fresh(T); T.ai?.drop();
   T.ai = new CadetAI(T, () => [K], G.ring, 0, THORNE);
-  G.foes = [T]; G.ais = [T.ai]; G.ring.all = [T.ai]; G.ring.max = 1; W.foe = T; T.folk = false;
+  G.foes = [T]; G.ais = [T.ai]; G.ring.all = [T.ai]; G.ring.max = 1; W.foe = T; T.folk = false; T.atEase = false;
   W.felled0 = G.run.felled;   // he is House Violet: not one of Teal's felled
   // the camp stands back to watch
   for (const o of W.folk) if (o.f !== T) { o.f.facing = Math.atan2(T.pos.x - o.f.pos.x, T.pos.z - o.f.pos.z); o.f.place(); }
@@ -1119,7 +1131,7 @@ async function woodScene() {
 async function thorneDown() {
   const W = G.walk, K = G.kael, T = W.foe;
   G.mode = 'cine'; K.move.set(0, 0); ui.hud(false);
-  G.foes = []; G.ais = []; G.ring.all = []; T.ai?.drop(); T.ai = null; W.foe = null; T.folk = true; G.run.felled = W.felled0;
+  G.foes = []; G.ais = []; G.ring.all = []; T.ai?.drop(); T.ai = null; W.foe = null; T.folk = true; T.atEase = true; G.run.felled = W.felled0;
   await wait(0.8);
   G.cam.cut(closeUp(T, 2.6, 1.0, 0.6), closeUp(T, 2.2, 0.8, 0.5), 4);
   await talkLines([narrL('He stays down. Not because he has to. Because nobody he knows has ever been knocked down, and he does not know what one does next.'), sayL('Petra', 'House Violet appears to have a new captain. He is the one bleeding less.')]);
@@ -1229,6 +1241,7 @@ async function campNight(day, A) {
   const run = G.run, K = G.kael;
   G.enc = 'room';
   K.pos.set(2.3, 0, 8.4); K.facing = Math.atan2(3.3 - 2.3, 9.6 - 8.4); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  G.ease = true;
   ui.place('Night eighteen', A.name);
   G.cam.cut(closeUp(K, 4.4, 1.6, 0.7), closeUp(K, 3.3, 1.1, 0.35), 9);
   await wait(0.25);
@@ -1271,7 +1284,7 @@ async function nightRoom(room) {
       const f = o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
       dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
       f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
-      f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+      f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
     });
   }
@@ -2112,7 +2125,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
+G.dev = { closeUp, startRun, eleven: () => doAction('eleven'), bosses: BOSSF };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -2243,6 +2256,8 @@ function loop(now) {
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else { K.hover = false; if (G.mode !== 'intro') K.move.set(0, 0); }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
+  // with nothing in front of him he stands as a man stands: in the camp, on the nights he walks, in the opening (OURS)
+  K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;

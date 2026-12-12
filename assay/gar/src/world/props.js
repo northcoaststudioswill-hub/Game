@@ -100,14 +100,42 @@ function rankingBoard() {
 
 function tent(house = 'violet') {
   const g = new THREE.Group();
-  const geo = new THREE.BufferGeometry();
-  const w = 1.3, L = 2.4, h = 1.35;
-  const P = [-w, 0, -L / 2, 0, h, -L / 2, w, 0, -L / 2, -w, 0, L / 2, 0, h, L / 2, w, 0, L / 2];
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 0, 2, 1]);
-  geo.computeVertexNormals();
+  const w = 1.3, L = 2.4, h = 1.35, NL = 6, NS = 4;
+  // two slopes that sag a little between the ridge and the pegs, as canvas does
+  const P = [], I = [];
+  for (const sx of [-1, 1]) {
+    const o = P.length / 3;
+    for (let i = 0; i <= NL; i++) for (let j = 0; j <= NS; j++) {
+      const u = i / NL, v = j / NS, sag = Math.sin(v * Math.PI) * (0.05 + 0.035 * Math.sin(u * Math.PI));
+      P.push(sx * (w * v - sag * 0.72), h * (1 - v) - sag * 0.69 + (v === 0 ? -Math.sin(u * Math.PI) * 0.035 : 0), -L / 2 + u * L);
+    }
+    for (let i = 0; i < NL; i++) for (let j = 0; j < NS; j++) { const a = o + i * (NS + 1) + j, b = a + NS + 1; if (sx < 0) I.push(a, b, a + 1, b, b + 1, a + 1); else I.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  // the back wall, and the two door flaps at the front, tied back to leave the way in
+  const o = P.length / 3;
+  P.push(-w, 0, -L / 2, 0, h, -L / 2, w, 0, -L / 2,   -w, 0, L / 2, 0, h, L / 2, -0.42, 0, L / 2 + 0.05,   w, 0, L / 2, 0, h, L / 2, 0.42, 0, L / 2 + 0.05);
+  I.push(o, o + 2, o + 1, o + 3, o + 4, o + 5, o + 6, o + 8, o + 7);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
   g.add(new THREE.Mesh(geo, M.canvas));
+  // the dark inside, seen through the door, and a groundsheet
+  const dark = new THREE.MeshBasicMaterial({ color: '#17140f', side: THREE.DoubleSide });
+  { const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute([-0.46, 0, L / 2 - 0.06, 0.46, 0, L / 2 - 0.06, 0, h * 0.96, L / 2 - 0.06], 3)); d.setIndex([0, 1, 2]); g.add(new THREE.Mesh(d, dark)); }
+  // seams down the slopes, a hem along the ground
+  const seam = makeMaterial('cloth', { color: '#8f866e' }, wear), slope = Math.atan2(h, w), sl = Math.hypot(w, h);
+  for (const sx of [-1, 1]) {
+    for (const z of [-L / 6, L / 6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(sl * 0.98, 0.012, 0.035), seam); b.position.set(sx * (w / 2 - 0.045), h / 2 - 0.03, z); b.rotation.z = -sx * slope; g.add(b); }
+    const hem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, L), seam); hem.position.set(sx * w, 0.025, 0); g.add(hem);
+  }
+  // ridge pole on two uprights
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L + 0.4, 6), M.woodDark); pole.rotation.x = Math.PI / 2; pole.position.y = h; g.add(pole);
-  // House Violet's pennant on the ridge
+  for (const z of [-L / 2 - 0.02, L / 2 + 0.02]) { const up = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, h, 6), M.woodDark); up.position.set(0, h / 2, z); g.add(up); }
+  // guy lines to pegs: one off each end of the ridge, one at each corner
+  const rope = new THREE.MeshStandardMaterial({ color: '#cfc4a4', roughness: 0.9 });
+  const line = (a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, A.distanceTo(B), 4), rope);
+    m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); g.add(m);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.01, 0.22, 5), M.woodDark); peg.position.set(b[0], 0.06, b[2]); peg.rotation.set((b[2] - a[2]) * 0.25, 0, -(b[0] - a[0]) * 0.25); g.add(peg); };
+  for (const sz of [-1, 1]) { line([0, h, sz * (L / 2 + 0.2)], [0, 0, sz * (L / 2 + 1.15)]); for (const sx of [-1, 1]) line([sx * w * 0.5, h * 0.5, sz * L / 2], [sx * (w + 0.55), 0, sz * (L / 2 + 0.45)]); }
+  // the House's pennant on the ridge
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), makeMaterial('cloth', { color: house === 'violet' ? '#4f3690' : HOUSE[house], side: THREE.DoubleSide }, wear)); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 5), M.woodDark); st.position.set(0, h + 0.3, L / 2 + 0.2); g.add(st);
   return shadow(g);
