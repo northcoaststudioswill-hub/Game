@@ -101,6 +101,13 @@ h3 b{background:var(--amber);color:var(--ink);width:1.65em;height:1.65em;display
 em.hot,i.hot{font-style:normal;background:var(--red);color:var(--cream);padding:0 4px;border-radius:3px}em.cold,i.cold{font-style:normal;background:#3a7ad8;color:#fff;padding:0 4px;border-radius:3px}
 /* the title's lower third: a cartridge label for the console's people, a caption for the show's */
 #tstage{width:100%;height:25vh;min-height:120px;position:relative;pointer-events:none}
+/* THE TITLE FITS THE PHONE (thirty-fourth pass). With five small buttons the title had grown taller than a phone screen, more so inside an app with its own bars: the bottom of the menu was off the screen.
+   The floor where the two of them stand now takes whatever room is left over instead of a fixed quarter of the screen, the five small buttons sit three and two, and on a short screen the logo and the big buttons give a little. */
+#menu.ttl .scr{min-height:100%;margin:0 auto}
+#menu.ttl #tstage{flex:1 1 auto;height:auto;min-height:clamp(86px,15vh,130px);max-height:34vh}
+#menu.ttl .row{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:7px 8px;width:auto;max-width:100%}
+#menu.ttl .row .big.sm{padding:9px 11px 6px;font-size:clamp(13px,3.5vw,19px)}
+@media (orientation:portrait) and (max-height:760px){#menu.ttl .lba{font-size:clamp(64px,min(27vw,14vh),196px)}#menu.ttl .big.wide{padding:10px 22px 7px}#menu.ttl .tagl{display:none}#menu.ttl .scr{gap:8px}}
 #tname{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:100%;display:flex;align-items:center;gap:8px;padding:5px 12px 4px;border:3px solid var(--ink);background:var(--night);white-space:nowrap;font-size:clamp(12px,3.2vw,16px);letter-spacing:.04em}
 #tname:empty{display:none}#tname i{font-style:normal;line-height:1}#tname b{font-family:var(--disp);font-weight:400;font-size:1.35em;letter-spacing:.04em;line-height:1;padding-top:.1em}#tname span{opacity:.9;overflow:hidden;text-overflow:ellipsis}
 #tname.PL{border-radius:5px;background:var(--pine)}#tname.PL i{font-family:var(--plf);font-weight:700;font-size:.8em;color:var(--pl)}#tname.PL b{color:var(--pl)}
@@ -285,7 +292,7 @@ body.pad [data-pad=A]::after{background:#6ad85a}body.pad [data-pad=B]::after{bac
 body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index:3;position:relative}#pp.blind #zonepad .d{display:none}#pp.blind #zonepad span{opacity:.0}
 #menu .row.own{align-items:center;justify-content:space-between;background:var(--plum);border:3px solid var(--ink);padding:6px 10px;margin-bottom:8px}#menu .row.own b{font-family:var(--disp);letter-spacing:.06em}
 #armb u{background:#7ae86a;transition:width .3s,background .3s}.relief{display:flex;flex-direction:column;gap:6px;margin:10px 0;text-align:center}.relief b{font-family:var(--disp);letter-spacing:.05em}.relief span{font-size:12px;opacity:.8;letter-spacing:.06em}
-#ptypes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1}#ptypes .cb{font-size:clamp(12px,3.2vw,17px);min-height:44px;padding:6px 3px 5px}#ptypes .cb small{font-size:clamp(8px,2.1vw,11px);letter-spacing:.02em}#ptypes .sg{grid-column:1/-1;min-height:40px}
+#ptypes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1;min-width:0}#ptypes .cb{min-width:0;overflow:hidden}#ptypes .cb{font-size:clamp(12px,3.2vw,17px);min-height:44px;padding:6px 3px 5px}#ptypes .cb small{font-size:clamp(8px,2.1vw,11px);letter-spacing:.02em}#ptypes .sg{grid-column:1/-1;min-height:40px}
 #throw{flex:0 0 clamp(84px,24vw,130px);position:relative;overflow:hidden}
 #meter{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ff7a1a,#ffe14a);opacity:.9;z-index:0}#meter.hide{display:none}
 #throw .sw{position:absolute;left:0;right:0;bottom:82%;height:12%;border-top:3px solid #7ae86a;border-bottom:3px solid #7ae86a;background:rgba(122,232,106,.25);z-index:1}
@@ -2814,7 +2821,7 @@ class View{
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
-  if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};if(e.e==='clank'&&e.house&&this.ar&&this.ar.poke)this.ar.poke(e.n);
+  if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};if(e.e==='flyout')this.showB={id:e.f.id,t:this.t};if(e.e==='clank'&&e.house&&this.ar&&this.ar.poke)this.ar.poke(e.n);
   if(e.e==='bunt'&&!e.whiff){/* a ring off the bat, bigger and whiter the squarer it was hit, and a knock to the camera on the hard ones */{const q=e.q||0,col=e.perfect?'#ffffff':q>.65?'#ffe9a8':q>.4?'#ffc860':'#c8a070';for(let i=0;i<10+Math.round(q*14);i++){const a=i*.62;this.burst(B.x+Math.cos(a)*.05,B.y+Math.sin(a)*.05,B.z,1,col,2.2+q*3,.22,.1+q*.1,0)}if(e.type!=='soft')this.shake=Math.max(this.shake,.08+q*.2*(e.type==='power'?1.4:.7))}this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};/* the bat is let go a moment after the bunt, not at the instant of it: there is a bunt to see first */this.buntT=this.t;this.buntTy=e.type;this.dropAt=this.t+.24}
   else if(e.e==='deflect'){this.burst(B.x,B.y,B.z,12,'#ffffff',3,.3,.2);this.shake=Math.max(this.shake,.2)}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
@@ -2908,6 +2915,7 @@ class View{
     else if(f.anim==='stomp'&&f.at<.9){POSE.stomp(t,p);k=quick;m.expr='g'}
     else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;step(m,f.x,f.z);m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
+    else if(this.showB&&this.showB.id===f.ch.id&&t-this.showB.t>.4&&t-this.showB.t<1.7&&f.has){/* caught it: up it goes, where everybody can see it */POSE.idle(t,p);p.aR=-2.7;p.eR=-.2;p.zR=-.1;p.hd=-.12;p.sp=-.05;m.expr='h'}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
     else if(f.has)POSE.idle(t,p);else readyOf(f.ch)(t+i,p);
@@ -3004,6 +3012,7 @@ class View{
     else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;step(m,x,z);m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else if(m.ovk){/* pulling up past first, then walking back to it */if(m.ovk===1){m.ph+=dt*m.ov.v*2.6;runPose(r.ch,m.ph,p);p.sp-=.12}else if(m.ovk===2)POSE.idle(t,p);else{m.ph+=dt*6;gait(r.ch,m.ph,p)}m.expr='g';if(this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t<1.3&&m.ovk>1){p.aL=p.aR=-1.5;p.zL=1.0;p.zR=-1.0;p.eL=p.eR=-.05;m.expr='h'}applyPose(m,p,ease);this.put(m,x,z,m.ovk===3?Math.atan2(-m.ov.dx,-m.ov.dz):Math.atan2(m.ov.dx,m.ov.dz),.2)}
     else{const sf=this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t>.12&&t-this.safeS.t<1.3;if(sf){/* a close one, and he is in: he says so himself, arms out */WATCH.safe(t*1.5,p);m.expr='h'}else if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
+    if(r.ch.ghost)/* a lantern ghost does not stand on the bag, it hangs over it */m.root.position.y=.07+Math.sin(t*2.1+r.origin*1.7)*.04;
     flame(r.ch,x,z,m)}
   }
   /* --- the bench: everyone on the hitting side who is not up or on --- */
@@ -3110,8 +3119,8 @@ class View{
   else if(this.mode==='replay'){/* low, down the third-base side, turning with the ball */const B=G?G.ball:{x:0,y:1,z:-4};fov=P?54:38;px=-2.5;py=2.0;pz=P?2.1:1.7;lx=clamp(B.x,-A.hw+2,A.hw-1);ly=clamp(B.y*.55+.5,.6,2.2);lz=clamp(B.z,-A.depth+1,0);ceil=true}
   else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4;
    /* on a wide screen the menus leave a box for whoever is on the floor: fit them into it, head to foot, instead of standing them in the middle of the screen behind the words */
-   const fe=!P&&this.fitEl?this.fitEl():null;if(fe){const r=fe.getBoundingClientRect(),cr=this.r.domElement.getBoundingClientRect();if(r.height>40&&cr.height>0){const hh=clamp(r.height/cr.height,.15,1),need=(this.duet?2.3:2.55)*Math.max(.8,sc),d0=Math.hypot(px-lx,py-ly,pz-lz);
-     ly=(this.duet?1.0:1.02)*sc;fov=clamp(2*Math.atan(Math.max(need/(hh*2*d0),(this.duet?3.1:2.0)*Math.max(.8,sc)/(2*d0*this.cam.aspect*clamp(r.width/cr.width,.1,1))))/DEG,12,62);this.fit=true;this.fx=.5-(r.left+r.width/2-cr.left)/cr.width;this.fy=.5-(r.top+r.height/2-cr.top)/cr.height}}}
+   const fe0=this.fitEl?this.fitEl():null,fe=fe0&&(!P||fe0.id==='tstage')?fe0:null;if(fe){const r=fe.getBoundingClientRect(),cr=this.r.domElement.getBoundingClientRect();if(r.height>40&&cr.height>0){const hh=clamp(r.height/cr.height,.15,1),need=(this.duet?2.3:2.55)*Math.max(.8,sc),d0=Math.hypot(px-lx,py-ly,pz-lz);
+     ly=(this.duet?1.0:1.02)*sc;fov=clamp(2*Math.atan(Math.max(need*(P?.82:1)/(hh*2*d0),(this.duet?3.1:2.0)*Math.max(.8,sc)/(2*d0*this.cam.aspect*clamp(r.width/cr.width,.1,1))))/DEG,P?34:12,P?54:62);this.fit=true;this.fx=.5-(r.left+r.width/2-cr.left)/cr.width;this.fy=.5-(r.top+r.height/2-cr.top)/cr.height}}}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}
   else{fov=P?66:52;const a=t*.16;px=Math.sin(a)*3.4;py=1.9;pz=-4+Math.cos(a)*3.9;lx=-Math.sin(a)*2;ly=1.1;lz=-4.4-Math.cos(a)*2}
@@ -3331,7 +3340,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   const end=Math.max(260+L.length*step+120,d.bar?1350:0,d.f?200+d.f.length*430:0);if(d.s)at(end,()=>{const q=el.querySelector('.stamp');if(q)q.classList.add('on');SND.play('perfect')});
   this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
- title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
+ title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;/* the game that just ended is not still going on behind the title */if(this.V.G){this.V.G=null;this.V.snap=true}$('#scard').className='';$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
   const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
    '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="record">YOUR RECORD</button><button class="big alt sm" data-act="controls">CONTROLS</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
@@ -3493,7 +3502,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.show(BB+'<h2>WHERE THEY ARE FROM</h2><div class="tagl">THE VALLEY WAS PROMISED TO THE SPROUTS AND THE BUDDIES 3,000 YEARS AGO, UNDER THE GREAT LANTERN AT SUNKEEP. MISTAKE BAY IS THE SHOW.</div><div class="tagl" style="opacity:.75;font-size:12px">A SOLID LINE IS A WALL. A BROKEN LINE IS AN EDGE YOU CAN GO OFF. TAP A FACE TO READ ABOUT THEM.</div><div class="plc">'+side('PL')+side('MB')+'</div><div class="dbar"><button class="big alt sm" data-act="league">BACK</button><span class="grow"></span></div>',true)},
  /* TIME OUT: the side in the field can send a hitter out to pitch. Their arms, and how tired the one out there is. */
  reliefHtml(){const G=this.G,T=G.def;if(!T.human||(G.phase!=='select'&&G.phase!=='intro'))return'';const P=T.roster[0],pct=c=>Math.round((1-G.arm(c))*100);
-  return'<div class="relief"><b>'+esc(P.n)+' HAS THROWN '+(G.pc[P.id]||0)+'. ARM AT '+pct(P)+'%.</b><span>SEND SOMEBODY ELSE OUT. '+esc(P.n.split(' ').pop())+' BATS IN THEIR PLACE.</span>'+T.roster.slice(1).map(c=>'<button class="big alt sm" data-act="relief" data-id="'+c.id+'">'+esc(c.n)+'<small>ARM '+statN(c.st.arm)+' · TOUCH '+statN(c.st.touch)+' · '+pct(c)+'% FRESH</small></button>').join('')+'</div>'},
+  return'<div class="relief"><b>'+esc(P.n)+' HAS THROWN '+(G.pc[P.id]||0)+'. ARM AT '+pct(P)+'%.</b><span>SEND SOMEBODY ELSE OUT. '+esc(P.n.split(' ').pop())+' BATS IN THEIR PLACE.</span>'+T.roster.slice(1).map(c=>'<button class="big alt sm" data-act="relief" data-id="'+c.id+'">'+esc(c.n)+' <small>ARM '+statN(c.st.arm)+' · TOUCH '+statN(c.st.touch)+' · '+pct(c)+'% FRESH</small></button>').join('')+'</div>'},
  pause(){if(!this.inGame||this.G.over)return;this.paused=true;const G=this.G;this.show(BB+'<div class="panel"><h2>TIME OUT</h2><div class="tagl">'+esc(G.t[0].short)+' '+G.t[0].runs+' · '+esc(G.t[1].short)+' '+G.t[1].runs+' · '+(G.half?'BOTTOM':'TOP')+' OF '+G.inning+'</div><button class="big" data-act="resume">BACK TO IT</button>'+this.reliefHtml()+'<button class="big alt sm" data-act="prules">HOUSE RULES</button><button class="big alt sm" data-act="pcontrols">CONTROLS</button><button class="big alt sm" data-act="quit">QUIT TO TITLE</button><div class="foot">'+this.sndPill()+'</div></div>',true)},
 
  /* ---------- buttons ---------- */
@@ -3634,7 +3643,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
     if(e.outs>=2){this.call(e.outs>2?'TRIPLE PLAY!':'DOUBLE PLAY!','red','TWO ON ONE BUNT',1);this.booth('Two for the price of one.','On a bunt. In a '+(A.id==='sidelot'?'side lot':A.id==='basement'?'basement':'living room')+'.')}
     else if(e.sq&&e.runs>0&&e.type!=='power'){this.call('SQUEEZE!','',(e.safe?'AND '+B.n+' IS SAFE':B.n+' GIVES HIMSELF UP')+' · THE RUN COMES HOME',1);this.booth('The squeeze is on, and it works.','That is the whole league in one play.')}
     else if(!e.safe&&e.adv&&e.outs===1)this.tim('SACRIFICE: THEY MOVE UP','#fff3d6');break;
-   case 'switch':this.bt('side');SND.play('side');this.brk(e);$('#wu').classList.remove('go');break;
+   case 'switch':this.bt('side');SND.play('side');/* a super card left up from the last hitter does not sit on top of the break */$('#scard').className='';{const tn=$('#tint');if(tn)tn.className=''}this.brk(e);$('#wu').classList.remove('go');break;
    case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}
     else if(G.inning>1||G.half){/* which half this is, and where things stand, as it starts */const o=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]);this.call((G.half?'BOTTOM':'TOP')+' OF THE '+o(G.inning),'wht',(G.inning>=G.innings?(G.half?'LAST UPS · ':'LAST INNING · '):'')+G.t[0].short+' '+G.t[0].runs+' · '+G.t[1].short+' '+G.t[1].runs)}break;
    case 'final':$('#brk').classList.remove('go');this.call(e.walkoff?'WALK-OFF!':'BALLGAME!','',e.walkoff?B.n+' ENDS IT':'',1);if(e.walkoff)SND.play('hr');break;

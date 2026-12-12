@@ -101,6 +101,13 @@ h3 b{background:var(--amber);color:var(--ink);width:1.65em;height:1.65em;display
 em.hot,i.hot{font-style:normal;background:var(--red);color:var(--cream);padding:0 4px;border-radius:3px}em.cold,i.cold{font-style:normal;background:#3a7ad8;color:#fff;padding:0 4px;border-radius:3px}
 /* the title's lower third: a cartridge label for the console's people, a caption for the show's */
 #tstage{width:100%;height:25vh;min-height:120px;position:relative;pointer-events:none}
+/* THE TITLE FITS THE PHONE (thirty-fourth pass). With five small buttons the title had grown taller than a phone screen, more so inside an app with its own bars: the bottom of the menu was off the screen.
+   The floor where the two of them stand now takes whatever room is left over instead of a fixed quarter of the screen, the five small buttons sit three and two, and on a short screen the logo and the big buttons give a little. */
+#menu.ttl .scr{min-height:100%;margin:0 auto}
+#menu.ttl #tstage{flex:1 1 auto;height:auto;min-height:clamp(86px,15vh,130px);max-height:34vh}
+#menu.ttl .row{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:7px 8px;width:auto;max-width:100%}
+#menu.ttl .row .big.sm{padding:9px 11px 6px;font-size:clamp(13px,3.5vw,19px)}
+@media (orientation:portrait) and (max-height:760px){#menu.ttl .lba{font-size:clamp(64px,min(27vw,14vh),196px)}#menu.ttl .big.wide{padding:10px 22px 7px}#menu.ttl .tagl{display:none}#menu.ttl .scr{gap:8px}}
 #tname{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:100%;display:flex;align-items:center;gap:8px;padding:5px 12px 4px;border:3px solid var(--ink);background:var(--night);white-space:nowrap;font-size:clamp(12px,3.2vw,16px);letter-spacing:.04em}
 #tname:empty{display:none}#tname i{font-style:normal;line-height:1}#tname b{font-family:var(--disp);font-weight:400;font-size:1.35em;letter-spacing:.04em;line-height:1;padding-top:.1em}#tname span{opacity:.9;overflow:hidden;text-overflow:ellipsis}
 #tname.PL{border-radius:5px;background:var(--pine)}#tname.PL i{font-family:var(--plf);font-weight:700;font-size:.8em;color:var(--pl)}#tname.PL b{color:var(--pl)}
@@ -285,7 +292,7 @@ body.pad [data-pad=A]::after{background:#6ad85a}body.pad [data-pad=B]::after{bac
 body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index:3;position:relative}#pp.blind #zonepad .d{display:none}#pp.blind #zonepad span{opacity:.0}
 #menu .row.own{align-items:center;justify-content:space-between;background:var(--plum);border:3px solid var(--ink);padding:6px 10px;margin-bottom:8px}#menu .row.own b{font-family:var(--disp);letter-spacing:.06em}
 #armb u{background:#7ae86a;transition:width .3s,background .3s}.relief{display:flex;flex-direction:column;gap:6px;margin:10px 0;text-align:center}.relief b{font-family:var(--disp);letter-spacing:.05em}.relief span{font-size:12px;opacity:.8;letter-spacing:.06em}
-#ptypes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1}#ptypes .cb{font-size:clamp(12px,3.2vw,17px);min-height:44px;padding:6px 3px 5px}#ptypes .cb small{font-size:clamp(8px,2.1vw,11px);letter-spacing:.02em}#ptypes .sg{grid-column:1/-1;min-height:40px}
+#ptypes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1;min-width:0}#ptypes .cb{min-width:0;overflow:hidden}#ptypes .cb{font-size:clamp(12px,3.2vw,17px);min-height:44px;padding:6px 3px 5px}#ptypes .cb small{font-size:clamp(8px,2.1vw,11px);letter-spacing:.02em}#ptypes .sg{grid-column:1/-1;min-height:40px}
 #throw{flex:0 0 clamp(84px,24vw,130px);position:relative;overflow:hidden}
 #meter{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ff7a1a,#ffe14a);opacity:.9;z-index:0}#meter.hide{display:none}
 #throw .sw{position:absolute;left:0;right:0;bottom:82%;height:12%;border-top:3px solid #7ae86a;border-bottom:3px solid #7ae86a;background:rgba(122,232,106,.25);z-index:1}

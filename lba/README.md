@@ -656,7 +656,27 @@ Will, Dec 12: "Keep working on animations and presentation." **Ours.**
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/foul.js`, `test/jumps.js 3 solo` (no jumps in play), pitcher-only soak 60 games (no jams, 4.17 runs a team). The end-of-game scene was looked at in one still (the winners at the mound).
 
+## The menu on a phone, and three more small motions (thirty-fourth pass)
+
+Will, Dec 12: "Can't see menu on mobile now keep animating."
+
+**The phone.** I could not make the menu disappear entirely on an emulated iPhone, so this fixes what was found there rather than a confirmed cause:
+- **The title had grown taller than a phone.** With five small buttons it needed 793 px on a 664 px screen (less inside an app with its own bars), so the bottom of the menu was off the screen. The floor where the two of them stand now takes whatever room is left instead of a fixed quarter of the screen, the small buttons sit three and two, and on a short screen the logo and big buttons give a little. It fits with nothing cut off at 760, 664, 560 and 520 px tall. The two on the floor are fitted into that space on a phone as well.
+- **After a game, the title had the finished game still going on behind it**, the end-of-game huddle close to the camera and across the logo. The title clears it now.
+- A super card left up from the last hitter sat on top of the between-halves card. It is taken down at the break.
+- WIND UP ran 6 px off the right edge of a phone. It does not now.
+- The names on the relief buttons ran into the numbers after them.
+
+**Animations (ours).**
+- A fielder who catches one on the fly holds it up where everybody can see it.
+- A lantern ghost holding a base hangs over the bag instead of standing on it.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/jumps.js 2 solo`. The title was looked at on an emulated iPhone at four heights and on a wide screen; the pitching and batting controls, TIME OUT, the break card and the end-of-game screen on the emulated iPhone.
+
 ## Not done yet
+
+- **The phone menu is not confirmed fixed.** The emulator never lost the menu, so if it is still missing on the real phone the cause is something an emulated iPhone does not show; which screen it is, and whether the phone is upright or on its side, would narrow it.
+- The catch held up and the ghost hovering were not looked at.
 
 - The losing side at the end, the walk off on the third out, the dust, the half-inning banner, the scorebug jump and the milestone lines were not looked at; they throw no errors.
 

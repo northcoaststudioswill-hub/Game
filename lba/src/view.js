@@ -67,7 +67,7 @@ class View{
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
-  if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};if(e.e==='clank'&&e.house&&this.ar&&this.ar.poke)this.ar.poke(e.n);
+  if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};if(e.e==='flyout')this.showB={id:e.f.id,t:this.t};if(e.e==='clank'&&e.house&&this.ar&&this.ar.poke)this.ar.poke(e.n);
   if(e.e==='bunt'&&!e.whiff){/* a ring off the bat, bigger and whiter the squarer it was hit, and a knock to the camera on the hard ones */{const q=e.q||0,col=e.perfect?'#ffffff':q>.65?'#ffe9a8':q>.4?'#ffc860':'#c8a070';for(let i=0;i<10+Math.round(q*14);i++){const a=i*.62;this.burst(B.x+Math.cos(a)*.05,B.y+Math.sin(a)*.05,B.z,1,col,2.2+q*3,.22,.1+q*.1,0)}if(e.type!=='soft')this.shake=Math.max(this.shake,.08+q*.2*(e.type==='power'?1.4:.7))}this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};/* the bat is let go a moment after the bunt, not at the instant of it: there is a bunt to see first */this.buntT=this.t;this.buntTy=e.type;this.dropAt=this.t+.24}
   else if(e.e==='deflect'){this.burst(B.x,B.y,B.z,12,'#ffffff',3,.3,.2);this.shake=Math.max(this.shake,.2)}
   else if(e.e==='land')this.burst(B.x,.05,B.z,5,this.ar.id==='sidelot'?'#b89868':'#c8c8c8',1.6,.5,.3,0);
@@ -161,6 +161,7 @@ class View{
     else if(f.anim==='stomp'&&f.at<.9){POSE.stomp(t,p);k=quick;m.expr='g'}
     else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;step(m,f.x,f.z);m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
+    else if(this.showB&&this.showB.id===f.ch.id&&t-this.showB.t>.4&&t-this.showB.t<1.7&&f.has){/* caught it: up it goes, where everybody can see it */POSE.idle(t,p);p.aR=-2.7;p.eR=-.2;p.zR=-.1;p.hd=-.12;p.sp=-.05;m.expr='h'}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
     else if(f.has)POSE.idle(t,p);else readyOf(f.ch)(t+i,p);
@@ -257,6 +258,7 @@ class View{
     else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;step(m,x,z);m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else if(m.ovk){/* pulling up past first, then walking back to it */if(m.ovk===1){m.ph+=dt*m.ov.v*2.6;runPose(r.ch,m.ph,p);p.sp-=.12}else if(m.ovk===2)POSE.idle(t,p);else{m.ph+=dt*6;gait(r.ch,m.ph,p)}m.expr='g';if(this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t<1.3&&m.ovk>1){p.aL=p.aR=-1.5;p.zL=1.0;p.zR=-1.0;p.eL=p.eR=-.05;m.expr='h'}applyPose(m,p,ease);this.put(m,x,z,m.ovk===3?Math.atan2(-m.ov.dx,-m.ov.dz):Math.atan2(m.ov.dx,m.ov.dz),.2)}
     else{const sf=this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t>.12&&t-this.safeS.t<1.3;if(sf){/* a close one, and he is in: he says so himself, arms out */WATCH.safe(t*1.5,p);m.expr='h'}else if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
+    if(r.ch.ghost)/* a lantern ghost does not stand on the bag, it hangs over it */m.root.position.y=.07+Math.sin(t*2.1+r.origin*1.7)*.04;
     flame(r.ch,x,z,m)}
   }
   /* --- the bench: everyone on the hitting side who is not up or on --- */
@@ -363,8 +365,8 @@ class View{
   else if(this.mode==='replay'){/* low, down the third-base side, turning with the ball */const B=G?G.ball:{x:0,y:1,z:-4};fov=P?54:38;px=-2.5;py=2.0;pz=P?2.1:1.7;lx=clamp(B.x,-A.hw+2,A.hw-1);ly=clamp(B.y*.55+.5,.6,2.2);lz=clamp(B.z,-A.depth+1,0);ceil=true}
   else if(this.mode==='stage'){const sc=this.stage.sc;fov=P?40:30;px=.6;py=1.1*sc;pz=3.3+sc*2.5;lx=0;ly=.92*sc;lz=-2.4;
    /* on a wide screen the menus leave a box for whoever is on the floor: fit them into it, head to foot, instead of standing them in the middle of the screen behind the words */
-   const fe=!P&&this.fitEl?this.fitEl():null;if(fe){const r=fe.getBoundingClientRect(),cr=this.r.domElement.getBoundingClientRect();if(r.height>40&&cr.height>0){const hh=clamp(r.height/cr.height,.15,1),need=(this.duet?2.3:2.55)*Math.max(.8,sc),d0=Math.hypot(px-lx,py-ly,pz-lz);
-     ly=(this.duet?1.0:1.02)*sc;fov=clamp(2*Math.atan(Math.max(need/(hh*2*d0),(this.duet?3.1:2.0)*Math.max(.8,sc)/(2*d0*this.cam.aspect*clamp(r.width/cr.width,.1,1))))/DEG,12,62);this.fit=true;this.fx=.5-(r.left+r.width/2-cr.left)/cr.width;this.fy=.5-(r.top+r.height/2-cr.top)/cr.height}}}
+   const fe0=this.fitEl?this.fitEl():null,fe=fe0&&(!P||fe0.id==='tstage')?fe0:null;if(fe){const r=fe.getBoundingClientRect(),cr=this.r.domElement.getBoundingClientRect();if(r.height>40&&cr.height>0){const hh=clamp(r.height/cr.height,.15,1),need=(this.duet?2.3:2.55)*Math.max(.8,sc),d0=Math.hypot(px-lx,py-ly,pz-lz);
+     ly=(this.duet?1.0:1.02)*sc;fov=clamp(2*Math.atan(Math.max(need*(P?.82:1)/(hh*2*d0),(this.duet?3.1:2.0)*Math.max(.8,sc)/(2*d0*this.cam.aspect*clamp(r.width/cr.width,.1,1))))/DEG,P?34:12,P?54:62);this.fit=true;this.fx=.5-(r.left+r.width/2-cr.left)/cr.width;this.fy=.5-(r.top+r.height/2-cr.top)/cr.height}}}
   else if(this.mode==='break'){fov=P?46:32;px=Math.sin(t*.4)*.35+(P?0:1.5);py=P?1.2:1.3;pz=P?3.7:2.4;lx=P?0:1.5;ly=P?.25:.9;lz=-1.5}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}
   else{fov=P?66:52;const a=t*.16;px=Math.sin(a)*3.4;py=1.9;pz=-4+Math.cos(a)*3.9;lx=-Math.sin(a)*2;ly=1.1;lz=-4.4-Math.cos(a)*2}
