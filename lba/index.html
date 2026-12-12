@@ -260,6 +260,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 .pcd.mt{grid-template-columns:auto 1fr;padding:6px 8px;box-shadow:none;opacity:.86}.pcd.mt .pln{width:clamp(48px,14vw,64px)}.pcd.mt h3{font-size:clamp(14px,3.8vw,18px)}.pcd.mt .sub{font-size:clamp(11px,3vw,13px);margin:2px 0 3px}
 .pal{font-size:clamp(10px,2.7vw,12px);letter-spacing:.12em;opacity:.7;margin-top:6px}
 @media (orientation:landscape) and (min-width:820px){.plc{grid-template-columns:1fr 1fr}}
+#tm0.bump,#tm1.bump{animation:bump .9s cubic-bezier(.2,1.6,.4,1)}@keyframes bump{0%{transform:scale(1);filter:brightness(1)}22%{transform:scale(1.13);filter:brightness(1.9)}100%{transform:none;filter:none}}
 #eyesaw{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(15px,4vw,24px);letter-spacing:.1em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}#eyesaw.go{opacity:1}
 #ptypes .cb{border-bottom-width:6px}
 /* with a controller plugged in every button on screen wears the pad button that does it, in that button's colour */
@@ -922,7 +923,7 @@ class Game{
  resetRunners(){for(const r of this.runners)if(!r.isBatter&&r.st!=='out'){r.from=r.origin;r.f=0;r.st='on';r.target=r.origin}}
  homer(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
-  this.emit('hr',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,3);this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
+  this.emit('hr',{ch:b,wall,d:hyp(this.ball.x,this.ball.z)});this.def.pit.h++;this.hs.h++;this.credit(b,3);this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
   this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(5.8)}
  grd(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,2);this.reach(b);
@@ -2852,11 +2853,13 @@ class View{
     Most were the same thing: the rules put a man somewhere (back on the mound, back on his base after a foul, on second after a ground rule double, up to bat) and he was simply there.
     goto() is the fix for all of them: if he was drawn somewhere else last frame, he takes a step toward where he belongs instead of being put there. It gives back the step, or null when he has arrived. */
  goto(m,tx,tz,dt,far,vf,vn){if(m.pf!==this.fn-1||this.swJ||!m.root.visible)return null;const ex=tx-m.root.position.x,ez=tz-m.root.position.z,ed=Math.hypot(ex,ez);if(ed<=.14)return null;const v=ed>(far||2.5)?(vf||4.4):(vn||2.4),st=Math.min(ed,v*dt);return{x:m.root.position.x+ex/ed*st,z:m.root.position.z+ez/ed*st,face:Math.atan2(ex,ez),v,d:ed}}
- syncGame(dt,G){this.fn=(this.fn||0)+1;/* after the break between halves they are not simply in their places either: the side in the field goes out to it and the others go to the wall, from where they stood during the break */this.swJ=this._lph==='final'||this._lph===undefined;this.hiP=this.hi||[];this.hi=[];this._lph=G.phase;if(this.dropAt&&this.t>=this.dropAt){this.dropAt=0;this.dropBat()}
+ syncGame(dt,G){this.fn=(this.fn||0)+1;/* after the break between halves they are not simply in their places either: the side in the field goes out to it and the others go to the wall, from where they stood during the break */this.swJ=this._lph===undefined;this.hiP=this.hi||[];this.hi=[];this._lph=G.phase;if(this.dropAt&&this.t>=this.dropAt){this.dropAt=0;this.dropBat()}
   const t=this.t,ph=G.phase,B=G.ball,live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup'||ph==='delivery',pitchy=pre||ph==='flight'||ph==='call';
   const di=1-G.half,oi=G.half,p=this._p||(this._p=zero()),q=this._q||(this._q=zero()),A=G.arena,res=ph==='dead'&&G.result?G.result.k:'';
   const zr=o=>{for(const k of PK)o[k]=0;return o},ease=Math.min(1,dt*14),quick=Math.min(1,dt*24);
   const defHappy=(res==='k'||res==='out'||res==='fly')&&G.pt>.25,defSad=res==='hr'||res==='grd',offHappy=res==='hr'||res==='grd'||res==='safe'||res==='walk',offSad=res==='k'||res==='out'||res==='fly';
+  /* every stride kicks something up: dust off the concrete, bits of grass off the lot. The living room floor is clean. */
+  const step=(m,x,z)=>{const s0=Math.sin(m.ph);if(s0>0&&(m._fs||0)<=0&&A.id!=='living')this.burst(x,.04,z,1,A.id==='sidelot'?['#7aa050','#b89868']:'#c8c8c8',.8,.32,.13,.6);m._fs=s0};
   const flame=(c,x,z,m)=>{if(G.fire[c.id]&&Math.random()<.5)this.burst(x+(Math.random()-.5)*.3,(.5+Math.random()*.9)*m.s,z+(Math.random()-.5)*.3,1,['#ff5a2a','#ffd23a','#ff8a1a'],.5,.55,.3,-2.4)};
   /* --- between innings: two of them out front having words, everybody else along the walls --- */
   if(ph==='switch'&&G.brk&&G.brk.a){const K=G.brk,front=[[K.a,K.at,-.55,1],[K.b,K.bt,.6,0]];
@@ -2869,6 +2872,17 @@ class View{
    this.ball.visible=false;this.bshadow.visible=false;this.trail.forEach(s2=>s2.material.opacity=0);this.zone.visible=false;this.ret.visible=false;this.arrowG.visible=false;
    const sc2=G.t[0].runs*1000+G.t[1].runs*10+G.outs+G.inning*100000+G.half*50000;if(sc2!==this.lastScore){this.lastScore=sc2;this.ar.board.draw(G)}
    if(this.mode!=='break')this.snap=true;this.mode='break';return}
+  /* --- THE LAST OUT (thirty-third pass). The game ended and everybody stood where they were while the camera went round. Now the side that won runs to the mound and jumps about on it, hands up on the way, and the side that lost goes and stands along its wall with its head down. A tie: nobody does anything, which is right. --- */
+  if(ph==='final'){const w=G.winner;[0,1].forEach(ti=>{const win=w===ti,tie=w<0;let k=0;for(const c of G.t[ti].roster){const m=this.model(ti+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
+     let tx,tz,tf;if(win){const a=k/4*6.283+ti*.7;tx=k?Math.sin(a)*1.3:0;tz=MOUND.z+1.0+(k?Math.cos(a)*1.3:0);tf=k?Math.atan2(-Math.sin(a),-Math.cos(a)):0}else{const sd=ti===G.half?1:-1;tx=sd*(A.hw-(sd>0?.62:1.7));tz=sd>0?-.7-k*.95:.3-k*.8;tf=-sd*(Math.PI/2+.35)}
+     const g2=tie?null:this.goto(m,tx,tz,dt,2.2,win?4.6:2.2,win?3.2:1.9);
+     if(tie){POSE.idle(t+k,p);applyPose(m,p,ease);this.put(m,m.root.position.x,m.root.position.z,undefined,.2)}
+     else if(g2){m.ph+=dt*g2.v*3;if(g2.v>3)runPose(c,m.ph,p);else gait(c,m.ph,p);if(win){p.aL=p.aR=-2.5;p.eL=p.eR=-.25;m.expr='h';m.exc=true}else{p.hd=.42;p.sp+=.08;m.expr='s'}m.spd=g2.v;applyPose(m,p,ease);this.put(m,g2.x,g2.z,g2.face,.3)}
+     else{if(win){poseBy(CELEB,c,k%2?'pump':'cheer')(t+k*1.3,p);m.expr='h';m.exc=true;m.root.position.y=Math.abs(Math.sin(t*6.5+k*1.9))*.13*m.s}else{poseBy(MOPE,c,'sad')(t+k,p);m.expr='s'}applyPose(m,p,ease);this.put(m,tx,tz,tf,.2)}
+     k++}});
+   if(w>=0&&Math.random()<.35)this.burst((Math.random()-.5)*2.6,2.3+Math.random()*.6,MOUND.z+1+(Math.random()-.5)*2.6,1,[G.t[w].col,'#ffd23a','#ffffff'],1.2,1.6,.16,2.2);
+   for(const k in this.models){const m=this.models[k];if(m.used)animExtras(m,t,dt,m.spd||0,m.exc)}
+   this.ball.visible=false;this.bshadow.visible=false;this.trail.forEach(s2=>s2.material.opacity=0);this.zone.visible=false;this.ret.visible=false;this.arrowG.visible=false;this.mode='final';return}
   /* --- fielders --- */
   G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),P=f.role==='P',C=f.role==='C',ws=windStyle(f.ch);zr(p);let face,k=ease,lift=0;m.expr='n';m.spd=0;m.exc=false;
    /* OFF THE MARK (twenty-eighth pass). Will: "it feels like everyone slows down and then they speed up." After contact a fielder stood dead still for his reaction time and then ran flat out from the first frame; the hitter did the same out of the box. The rules still time it that way, so nothing about who is safe changes.
@@ -2892,7 +2906,7 @@ class View{
     else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
     else if(f.anim==='tag'&&f.at<.5){POSE.tagp(t,p);k=quick}
     else if(f.anim==='stomp'&&f.at<.9){POSE.stomp(t,p);k=quick;m.expr='g'}
-    else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
+    else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;step(m,f.x,f.z);m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
@@ -2910,7 +2924,7 @@ class View{
     else if(B.st==='pickup'&&G.holder===i){nb=clamp(1-f.at/.2,0,1);low=true}}
    if(nb>0&&low){p.sp+=(.95-p.sp)*nb;p.by-=.2*nb;p.kL+=(1.0-p.kL)*nb;p.kR+=(1.0-p.kR)*nb;p.lL+=(-.7-p.lL)*nb;p.lR+=(-.7-p.lR)*nb;p.hd-=.3*nb}
    /* he does not stop dead to pick it up: his weight carries him on a step over the ball and back as he comes up with it */if(live&&B.st==='pickup'&&G.holder===i&&f.face!==undefined){const u=clamp(f.at/.34,0,1),o=.3*Math.sin(u*Math.PI);cx+=Math.sin(f.face)*o;cz+=Math.cos(f.face)*o}
-   {let fx2=f.x+cx,fz2=f.z+cz;const lj=live&&Math.hypot(fx2-m.root.position.x,fz2-m.root.position.z)>.45,g2=!live?this.goto(m,fx2,fz2,dt,3.5,5.2,2.6):lj?this.goto(m,fx2,fz2,dt,0,7,7):null;if(g2&&lj){/* stepping across to the bag for a throw: quick, but a step */fx2=g2.x;fz2=g2.z}else if(g2){/* back to the mound, or in from the wall to pitch, on foot */zr(p);m.ph+=dt*g2.v*3;if(g2.v>3)m.noLook=runPose(f.ch,m.ph,p)==='gallop';else gait(f.ch,m.ph,p);m.spd=g2.v;m.expr='n';fx2=g2.x;fz2=g2.z;face=g2.face;k=ease}
+   {let fx2=f.x+cx,fz2=f.z+cz;/* three out: he does not wait for the cut, he starts for the wall */if(ph==='dead'&&G.outs>=3&&G.pt>.7){fx2=-(A.hw-1.7);fz2=.3-i*.8}const lj=live&&Math.hypot(fx2-m.root.position.x,fz2-m.root.position.z)>.45,g2=!live?this.goto(m,fx2,fz2,dt,3.5,5.2,2.6):lj?this.goto(m,fx2,fz2,dt,0,7,7):null;if(g2&&lj){/* stepping across to the bag for a throw: quick, but a step */fx2=g2.x;fz2=g2.z}else if(g2){/* back to the mound, or in from the wall to pitch, on foot */zr(p);m.ph+=dt*g2.v*3;if(g2.v>3)m.noLook=runPose(f.ch,m.ph,p)==='gallop';else gait(f.ch,m.ph,p);m.spd=g2.v;m.expr='n';fx2=g2.x;fz2=g2.z;face=g2.face;k=ease}
    applyPose(m,p,k);this.put(m,fx2,fz2,face,this.snap?1:.3)}m.root.position.y=lift;
    if(nb>.12){m.root.updateMatrixWorld(true);const H=m.J.hR.getWorldPosition(this._hv||(this._hv=new T3.Vector3())),T=this._tv||(this._tv=new T3.Vector3());T.set(bp0.x,Math.max(.07,bp0.y),bp0.z);H.lerp(T,nb);ikArm(m,'R',H);m.expr='g'}
    /* On a wide screen the camera behind the plate sits right behind the catcher, and his back took up the middle of the picture: the plate, the aim arrow and half the zone. From there you are looking through his eyes, so he is not drawn. Every other camera shows him. */
@@ -2987,7 +3001,7 @@ class View{
      m.noLook=true;m.expr='g';applyPose(m,p,quick);const f0=Math.PI;this.put(m,x,z,f0+(fc-f0)*(drag?Math.min(1,bu*1.6):bu*bu*.6),.7);if(w)batterGrip(m,w,S2,t,1,G.batAim/2,false,0)}
     else if(g3){/* sent back to his base, or on to the next one, by a call: he goes there on foot */m.ph+=dt*g3.v*3;if(g3.v>3)m.noLook=runPose(r.ch,m.ph,p)==='gallop';else gait(r.ch,m.ph,p);m.spd=g3.v;m.expr='n';applyPose(m,p,ease);this.put(m,g3.x,g3.z,g3.face,.3);x=g3.x;z=g3.z}
     else if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
-    else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
+    else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;step(m,x,z);m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else if(m.ovk){/* pulling up past first, then walking back to it */if(m.ovk===1){m.ph+=dt*m.ov.v*2.6;runPose(r.ch,m.ph,p);p.sp-=.12}else if(m.ovk===2)POSE.idle(t,p);else{m.ph+=dt*6;gait(r.ch,m.ph,p)}m.expr='g';if(this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t<1.3&&m.ovk>1){p.aL=p.aR=-1.5;p.zL=1.0;p.zR=-1.0;p.eL=p.eR=-.05;m.expr='h'}applyPose(m,p,ease);this.put(m,x,z,m.ovk===3?Math.atan2(-m.ov.dx,-m.ov.dz):Math.atan2(m.ov.dx,m.ov.dz),.2)}
     else{const sf=this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t>.12&&t-this.safeS.t<1.3;if(sf){/* a close one, and he is in: he says so himself, arms out */WATCH.safe(t*1.5,p);m.expr='h'}else if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
     flame(r.ch,x,z,m)}
@@ -3420,7 +3434,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  play(){const o=this.opt,T=this.teams(),you={name:T[0].name,short:T[0].short,col:T[0].col,roster:T[0].ids,human:o.you!=='watch'},cpu={name:T[1].name,short:T[1].short,col:T[1].col,roster:T[1].ids,human:o.you==='2p'};
   if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,vip:VIP.book,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;this.frLive=null;DEVMOD={};this.startGame(G)},
  startGame(G){G.bk=[TRK.blank(),TRK.blank()];G.pbk={};G.blind=G.t[0].human&&G.t[1].human;
-  this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
+  this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;this.mst={};this._rn=null;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
   G.t.forEach((t,i)=>{const e=$('#tm'+i);e.querySelector('b').textContent=t.short;e.querySelector('i').style.background=t.col});
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
@@ -3537,7 +3551,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* THE TIMING BAR (ours, twenty-third pass; Will: "need more hit feedback, timing feedback"). After every bunt: where in the window you were, by how much, what you made of it and how hard it came off. */
  tbar(r){const el=$('#tbar'),ms=Math.round(Math.abs(r.dt)*1000),u=clamp(r.dt/r.ww,-1.25,1.25),gw=clamp(r.pw/r.ww,.04,.5),q=r.q||0;
   const word=r.whiff?(Math.abs(r.dt)>r.ww?(r.dt<0?'TOO EARLY':'TOO LATE'):'NOT A STRIKE: COULD NOT REACH IT'):r.perfect?'PERFECT':q>.8?'SQUARE':q>.6?'SOLID':q>.38?'GOT A PIECE':'WEAK',col=r.whiff?'#ff5a4a':r.perfect?'#7ae86a':q>.6?'#ffd23a':'#ffb060';
-  el.innerHTML='<div class="tw" style="color:'+col+'">'+word+(r.perfect?'':' · '+ms+' MS '+(r.dt<0?'EARLY':'LATE'))+'</div><div class="tb"><i class="g" style="left:'+(50-gw*40)+'%;right:'+(50-gw*40)+'%"></i><i class="m" style="left:'+(50+u*40)+'%;background:'+col+'"></i><span class="l">EARLY</span><span class="r">LATE</span></div>'+(r.whiff?'':'<div class="ts">'+Math.round(r.sp*2.237)+' MPH OFF THE '+(this.G.batter.wpn||'BAT').split(' ').pop()+(KINDN[r.kind]?' · '+KINDN[r.kind][0].replace('!',''):'')+(r.hz>0?' · HOT ZONE':r.hz<0?' · COLD ZONE':'')+'</div>');
+  el.innerHTML='<div class="tw" style="color:'+col+'">'+word+(r.perfect?'':' · '+ms+' MS '+(r.dt<0?'EARLY':'LATE'))+'</div><div class="tb"><i class="g" style="left:'+(50-gw*40)+'%;right:'+(50-gw*40)+'%"></i><i class="m" style="left:'+(50+u*40)+'%;background:'+col+'"></i><span class="l">EARLY</span><span class="r">LATE</span></div>'+(r.whiff?'':'<div class="ts">'+Math.round(r.sp*2.237)+' MPH OFF THE '+(this.G.batter.wpn||'BAT').split(' ').pop()+' · '+(r.la<-2?Math.round(-r.la)+'° DOWN':Math.round(Math.max(0,r.la))+'° UP')+(KINDN[r.kind]?' · '+KINDN[r.kind][0].replace('!',''):'')+(r.hz>0?' · HOT ZONE':r.hz<0?' · COLD ZONE':'')+'</div>');
   el.className='';void el.offsetWidth;el.className='go';clearTimeout(this.tbT);this.tbT=setTimeout(()=>el.className='',1700);if(!r.whiff&&q>.6&&!r.perfect)this.stop=Math.max(this.stop,.04)},
  goBtn(){const G=this.G;if(G&&G.off.human&&G.stretch())SND.play('charge')},
  fieldBtn(b){const G=this.G;if(!G||!G.def.human||G.phase!=='live')return;if(b==='tag')G.cmdTag();else G.cmdThrow(+b);SND.play('click');this.slow=0},
@@ -3586,7 +3600,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
     this.trkAdd(G,'s');if(e.strikes<G.smax())this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<G.smax())this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',G.balls===2?'TWO AND ONE: PAYOFF PITCH':e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
    case 'ball':if(G.off.human)this.eyeSaw(G);if(G.off.human&&!G.bunted){const Z=G.zone,d=Math.max(Math.abs(G.F.x)-Z.x,Z.y0-G.F.y,G.F.y-Z.y1);if(d<.09)this.tim('GOOD EYE','#7ae86a')}
     this.trkAdd(G,'b');SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn',e.balls===2&&G.strikes===1?'TWO AND ONE: PAYOFF PITCH':'');break;
-   case 'k':this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
+   case 'k':{const mk=this.mst||(this.mst={}),n=G.def.pit.k;if((n===5||n===8)&&!mk['k'+P.id+n]){mk['k'+P.id+n]=1;this.booth(P.n+' has struck out '+(n===5?'five':'eight')+'.',n===5?'Nobody has swung. Nobody is allowed to.':'That is most of the people who have come up.')}}this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
     if(RND()<.55)this.say(P,this.lineFor(P,'pk',B));else this.say(B,this.lineFor(B,'k',P));if(RND()<.3){const w=pick(G.def.roster.slice(1));this.say(w,this.lineFor(w,'bench'))}break;
    case 'walk':this.bt('walk',B);SND.play('walk');this.call('TAKE YOUR BASE','grn','BALL THREE');break;
    case 'foul':break;
@@ -3597,7 +3611,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
-   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
+   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(e.d?' · '+Math.round(e.d*3.28)+' FT':'')+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
    case 'grd':this.rpWant=true;this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
    case 'flyout':{const ff=G.fld.find(x=>x.ch===e.f);if(ff&&(ff.anim==='leap'||G.live.res.kind==='line'||G.live.res.kind==='bloop'))this.rpWant=true}this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,this.lineFor(B,'out',e.f));break;
    case 'pickup':SND.play('pop');if(G.def.human&&!watch&&!G.live.cmd){this.slow=.7;this.tim(G.solo?'RUN WHERE?':'THROW WHERE?','#ffd23a')}break;
@@ -3614,14 +3628,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'score':if(RND()<.5)this.bt('score',e.ch);SND.play('score');this.call(pick(['HE SCORES!','RUN!','THAT IS A RUN!']).replace('HE SCORES!',e.ch.n.split(' ').pop()+' SCORES!'),'',e.ch.ghost?'THE GHOST COUNTS':'');break;
    case 'stretch':this.call('GOING FOR '+['','','TWO','THREE','HOME'][e.to]+'!','wht');break;
    case 'coach':this.tim('THE COACH MADE THE CALL','#fff3d6');break;
-   case 'playend':if(e.safe){if(RND()<.55)this.say(B,this.lineFor(B,'hit',P));else if(RND()<.4)this.say(P,this.lineFor(P,'pg',B))}
+   case 'playend':{const bx=G.off.box[B.id],mk=this.mst||(this.mst={});/* things worth saying once */if(bx&&bx.h===3&&!mk['h'+B.id]){mk['h'+B.id]=1;this.booth(B.n+' has three hits.','Somebody might want to try something else.')}else if(bx&&bx.hr===2&&!mk['r'+B.id]){mk['r'+B.id]=1;this.booth('That is two home runs for '+B.n+'.','In a room this size.')}}if(e.safe){if(RND()<.55)this.say(B,this.lineFor(B,'hit',P));else if(RND()<.4)this.say(P,this.lineFor(P,'pg',B))}
     /* what kind of play that was, in the words a bunting league would have for it */
     if(e.outs>=2||(e.sq&&e.runs>0))this.rpWant=true;
     if(e.outs>=2){this.call(e.outs>2?'TRIPLE PLAY!':'DOUBLE PLAY!','red','TWO ON ONE BUNT',1);this.booth('Two for the price of one.','On a bunt. In a '+(A.id==='sidelot'?'side lot':A.id==='basement'?'basement':'living room')+'.')}
     else if(e.sq&&e.runs>0&&e.type!=='power'){this.call('SQUEEZE!','',(e.safe?'AND '+B.n+' IS SAFE':B.n+' GIVES HIMSELF UP')+' · THE RUN COMES HOME',1);this.booth('The squeeze is on, and it works.','That is the whole league in one play.')}
     else if(!e.safe&&e.adv&&e.outs===1)this.tim('SACRIFICE: THEY MOVE UP','#fff3d6');break;
    case 'switch':this.bt('side');SND.play('side');this.brk(e);$('#wu').classList.remove('go');break;
-   case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}break;
+   case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}
+    else if(G.inning>1||G.half){/* which half this is, and where things stand, as it starts */const o=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]);this.call((G.half?'BOTTOM':'TOP')+' OF THE '+o(G.inning),'wht',(G.inning>=G.innings?(G.half?'LAST UPS · ':'LAST INNING · '):'')+G.t[0].short+' '+G.t[0].runs+' · '+G.t[1].short+' '+G.t[1].runs)}break;
    case 'final':$('#brk').classList.remove('go');this.call(e.walkoff?'WALK-OFF!':'BALLGAME!','',e.walkoff?B.n+' ENDS IT':'',1);if(e.walkoff)SND.play('hr');break;
   }},
  /* THE TRACKER: where every pitch of this turn at the plate crossed, over the hitter's hot (red) and cold (blue) ninths. The same ninths tint the pad you aim with. */
@@ -3642,8 +3657,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
 
  /* ---------- every frame ---------- */
  hud(){const G=this.G,ph=G.phase,k=[G.t[0].runs,G.t[1].runs,G.inning,G.half,G.outs,G.balls,G.strikes,G.xs||0,G.onBase.map(b=>b?1:0).join(''),Math.round(G.t[0].hype),Math.round(G.t[1].hype)].join(',');
-  if(k!==this.lastKey){this.lastKey=k;[0,1].forEach(i=>{const e=$('#tm'+i);e.querySelector('span').textContent=G.t[i].runs;e.classList.toggle('up',G.half===i);const h=$('#hy'+i),v=G.t[i].hype;h.querySelector('u').style.width=v+'%';h.querySelector('span').textContent=G.t[i].short+' HYPE';h.classList.toggle('full',v>=100)});
-   $('#innA').textContent=G.half?'▼':'▲';$('#innN').textContent=G.inning;const d=(id,n)=>$$(id+' i').forEach((e,i)=>e.classList.toggle('on',i<n));d('#dB',G.balls);$('#dS').classList.toggle('x3',!!G.xs);d('#dS',G.strikes);d('#dO',G.outs);
+  if(k!==this.lastKey){this.lastKey=k;[0,1].forEach(i=>{const e=$('#tm'+i);/* the scorebug jumps when a run goes up */if(this._rn&&this._rn[i]!==G.t[i].runs){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}e.querySelector('span').textContent=G.t[i].runs;e.classList.toggle('up',G.half===i);const h=$('#hy'+i),v=G.t[i].hype;h.querySelector('u').style.width=v+'%';h.querySelector('span').textContent=G.t[i].short+' HYPE';h.classList.toggle('full',v>=100)});
+   this._rn=[G.t[0].runs,G.t[1].runs];$('#innA').textContent=G.half?'▼':'▲';$('#innN').textContent=G.inning;const d=(id,n)=>$$(id+' i').forEach((e,i)=>e.classList.toggle('on',i<n));d('#dB',G.balls);$('#dS').classList.toggle('x3',!!G.xs);d('#dS',G.strikes);d('#dO',G.outs);
    [1,2,3].forEach(b=>$('#bug .b'+b).classList.toggle('on',!!G.onBase[b]))}
   const live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup',pitchy=pre||ph==='delivery'||ph==='flight'||ph==='call';
   if(live){[1,2,3].forEach(b=>$('#bug .b'+b).classList.toggle('on',G.runners.some(r=>(r.st==='on'||r.st==='run')&&r.from===b)))}

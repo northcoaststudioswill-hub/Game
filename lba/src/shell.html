@@ -260,6 +260,7 @@ table.line .tot{color:var(--amber);font-family:var(--disp);font-weight:400}
 .pcd.mt{grid-template-columns:auto 1fr;padding:6px 8px;box-shadow:none;opacity:.86}.pcd.mt .pln{width:clamp(48px,14vw,64px)}.pcd.mt h3{font-size:clamp(14px,3.8vw,18px)}.pcd.mt .sub{font-size:clamp(11px,3vw,13px);margin:2px 0 3px}
 .pal{font-size:clamp(10px,2.7vw,12px);letter-spacing:.12em;opacity:.7;margin-top:6px}
 @media (orientation:landscape) and (min-width:820px){.plc{grid-template-columns:1fr 1fr}}
+#tm0.bump,#tm1.bump{animation:bump .9s cubic-bezier(.2,1.6,.4,1)}@keyframes bump{0%{transform:scale(1);filter:brightness(1)}22%{transform:scale(1.13);filter:brightness(1.9)}100%{transform:none;filter:none}}
 #eyesaw{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(15px,4vw,24px);letter-spacing:.1em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}#eyesaw.go{opacity:1}
 #ptypes .cb{border-bottom-width:6px}
 /* with a controller plugged in every button on screen wears the pad button that does it, in that button's colour */

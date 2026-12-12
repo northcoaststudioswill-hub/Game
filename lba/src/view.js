@@ -106,11 +106,13 @@ class View{
     Most were the same thing: the rules put a man somewhere (back on the mound, back on his base after a foul, on second after a ground rule double, up to bat) and he was simply there.
     goto() is the fix for all of them: if he was drawn somewhere else last frame, he takes a step toward where he belongs instead of being put there. It gives back the step, or null when he has arrived. */
  goto(m,tx,tz,dt,far,vf,vn){if(m.pf!==this.fn-1||this.swJ||!m.root.visible)return null;const ex=tx-m.root.position.x,ez=tz-m.root.position.z,ed=Math.hypot(ex,ez);if(ed<=.14)return null;const v=ed>(far||2.5)?(vf||4.4):(vn||2.4),st=Math.min(ed,v*dt);return{x:m.root.position.x+ex/ed*st,z:m.root.position.z+ez/ed*st,face:Math.atan2(ex,ez),v,d:ed}}
- syncGame(dt,G){this.fn=(this.fn||0)+1;/* after the break between halves they are not simply in their places either: the side in the field goes out to it and the others go to the wall, from where they stood during the break */this.swJ=this._lph==='final'||this._lph===undefined;this.hiP=this.hi||[];this.hi=[];this._lph=G.phase;if(this.dropAt&&this.t>=this.dropAt){this.dropAt=0;this.dropBat()}
+ syncGame(dt,G){this.fn=(this.fn||0)+1;/* after the break between halves they are not simply in their places either: the side in the field goes out to it and the others go to the wall, from where they stood during the break */this.swJ=this._lph===undefined;this.hiP=this.hi||[];this.hi=[];this._lph=G.phase;if(this.dropAt&&this.t>=this.dropAt){this.dropAt=0;this.dropBat()}
   const t=this.t,ph=G.phase,B=G.ball,live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup'||ph==='delivery',pitchy=pre||ph==='flight'||ph==='call';
   const di=1-G.half,oi=G.half,p=this._p||(this._p=zero()),q=this._q||(this._q=zero()),A=G.arena,res=ph==='dead'&&G.result?G.result.k:'';
   const zr=o=>{for(const k of PK)o[k]=0;return o},ease=Math.min(1,dt*14),quick=Math.min(1,dt*24);
   const defHappy=(res==='k'||res==='out'||res==='fly')&&G.pt>.25,defSad=res==='hr'||res==='grd',offHappy=res==='hr'||res==='grd'||res==='safe'||res==='walk',offSad=res==='k'||res==='out'||res==='fly';
+  /* every stride kicks something up: dust off the concrete, bits of grass off the lot. The living room floor is clean. */
+  const step=(m,x,z)=>{const s0=Math.sin(m.ph);if(s0>0&&(m._fs||0)<=0&&A.id!=='living')this.burst(x,.04,z,1,A.id==='sidelot'?['#7aa050','#b89868']:'#c8c8c8',.8,.32,.13,.6);m._fs=s0};
   const flame=(c,x,z,m)=>{if(G.fire[c.id]&&Math.random()<.5)this.burst(x+(Math.random()-.5)*.3,(.5+Math.random()*.9)*m.s,z+(Math.random()-.5)*.3,1,['#ff5a2a','#ffd23a','#ff8a1a'],.5,.55,.3,-2.4)};
   /* --- between innings: two of them out front having words, everybody else along the walls --- */
   if(ph==='switch'&&G.brk&&G.brk.a){const K=G.brk,front=[[K.a,K.at,-.55,1],[K.b,K.bt,.6,0]];
@@ -123,6 +125,17 @@ class View{
    this.ball.visible=false;this.bshadow.visible=false;this.trail.forEach(s2=>s2.material.opacity=0);this.zone.visible=false;this.ret.visible=false;this.arrowG.visible=false;
    const sc2=G.t[0].runs*1000+G.t[1].runs*10+G.outs+G.inning*100000+G.half*50000;if(sc2!==this.lastScore){this.lastScore=sc2;this.ar.board.draw(G)}
    if(this.mode!=='break')this.snap=true;this.mode='break';return}
+  /* --- THE LAST OUT (thirty-third pass). The game ended and everybody stood where they were while the camera went round. Now the side that won runs to the mound and jumps about on it, hands up on the way, and the side that lost goes and stands along its wall with its head down. A tie: nobody does anything, which is right. --- */
+  if(ph==='final'){const w=G.winner;[0,1].forEach(ti=>{const win=w===ti,tie=w<0;let k=0;for(const c of G.t[ti].roster){const m=this.model(ti+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
+     let tx,tz,tf;if(win){const a=k/4*6.283+ti*.7;tx=k?Math.sin(a)*1.3:0;tz=MOUND.z+1.0+(k?Math.cos(a)*1.3:0);tf=k?Math.atan2(-Math.sin(a),-Math.cos(a)):0}else{const sd=ti===G.half?1:-1;tx=sd*(A.hw-(sd>0?.62:1.7));tz=sd>0?-.7-k*.95:.3-k*.8;tf=-sd*(Math.PI/2+.35)}
+     const g2=tie?null:this.goto(m,tx,tz,dt,2.2,win?4.6:2.2,win?3.2:1.9);
+     if(tie){POSE.idle(t+k,p);applyPose(m,p,ease);this.put(m,m.root.position.x,m.root.position.z,undefined,.2)}
+     else if(g2){m.ph+=dt*g2.v*3;if(g2.v>3)runPose(c,m.ph,p);else gait(c,m.ph,p);if(win){p.aL=p.aR=-2.5;p.eL=p.eR=-.25;m.expr='h';m.exc=true}else{p.hd=.42;p.sp+=.08;m.expr='s'}m.spd=g2.v;applyPose(m,p,ease);this.put(m,g2.x,g2.z,g2.face,.3)}
+     else{if(win){poseBy(CELEB,c,k%2?'pump':'cheer')(t+k*1.3,p);m.expr='h';m.exc=true;m.root.position.y=Math.abs(Math.sin(t*6.5+k*1.9))*.13*m.s}else{poseBy(MOPE,c,'sad')(t+k,p);m.expr='s'}applyPose(m,p,ease);this.put(m,tx,tz,tf,.2)}
+     k++}});
+   if(w>=0&&Math.random()<.35)this.burst((Math.random()-.5)*2.6,2.3+Math.random()*.6,MOUND.z+1+(Math.random()-.5)*2.6,1,[G.t[w].col,'#ffd23a','#ffffff'],1.2,1.6,.16,2.2);
+   for(const k in this.models){const m=this.models[k];if(m.used)animExtras(m,t,dt,m.spd||0,m.exc)}
+   this.ball.visible=false;this.bshadow.visible=false;this.trail.forEach(s2=>s2.material.opacity=0);this.zone.visible=false;this.ret.visible=false;this.arrowG.visible=false;this.mode='final';return}
   /* --- fielders --- */
   G.fld.forEach((f,i)=>{const m=this.model(di+':'+f.ch.id,f.ch),P=f.role==='P',C=f.role==='C',ws=windStyle(f.ch);zr(p);let face,k=ease,lift=0;m.expr='n';m.spd=0;m.exc=false;
    /* OFF THE MARK (twenty-eighth pass). Will: "it feels like everyone slows down and then they speed up." After contact a fielder stood dead still for his reaction time and then ran flat out from the first frame; the hitter did the same out of the box. The rules still time it that way, so nothing about who is safe changes.
@@ -146,7 +159,7 @@ class View{
     else if(f.anim==='catch'&&f.at<.45)POSE.catching(t,p);
     else if(f.anim==='tag'&&f.at<.5){POSE.tagp(t,p);k=quick}
     else if(f.anim==='stomp'&&f.at<.9){POSE.stomp(t,p);k=quick;m.expr='g'}
-    else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
+    else if(live&&(f.moving&&f.react<=0||fl>.02)){const vd=f.react>0?f.spd*clamp(G.live.t/(2*f.r0),0,1):f.spd;m.ph+=dt*Math.max(1.2,vd)*3.2;step(m,f.x,f.z);m.noLook=runPose(f.ch,m.ph,p)==='gallop';m.spd=vd;m.expr='g'}
     else if(live&&this.sfx&&t-this.sfx.t0<.55&&!f.has){POSE.stun(t,p);m.expr='s';k=quick}
     else if(defHappy){poseBy(CELEB,f.ch,i%2?'pump':'cheer')(t+i,p);m.expr='h';m.exc=true}
     else if(defSad){poseBy(MOPE,f.ch,'sad')(t+i,p);m.expr='s'}
@@ -164,7 +177,7 @@ class View{
     else if(B.st==='pickup'&&G.holder===i){nb=clamp(1-f.at/.2,0,1);low=true}}
    if(nb>0&&low){p.sp+=(.95-p.sp)*nb;p.by-=.2*nb;p.kL+=(1.0-p.kL)*nb;p.kR+=(1.0-p.kR)*nb;p.lL+=(-.7-p.lL)*nb;p.lR+=(-.7-p.lR)*nb;p.hd-=.3*nb}
    /* he does not stop dead to pick it up: his weight carries him on a step over the ball and back as he comes up with it */if(live&&B.st==='pickup'&&G.holder===i&&f.face!==undefined){const u=clamp(f.at/.34,0,1),o=.3*Math.sin(u*Math.PI);cx+=Math.sin(f.face)*o;cz+=Math.cos(f.face)*o}
-   {let fx2=f.x+cx,fz2=f.z+cz;const lj=live&&Math.hypot(fx2-m.root.position.x,fz2-m.root.position.z)>.45,g2=!live?this.goto(m,fx2,fz2,dt,3.5,5.2,2.6):lj?this.goto(m,fx2,fz2,dt,0,7,7):null;if(g2&&lj){/* stepping across to the bag for a throw: quick, but a step */fx2=g2.x;fz2=g2.z}else if(g2){/* back to the mound, or in from the wall to pitch, on foot */zr(p);m.ph+=dt*g2.v*3;if(g2.v>3)m.noLook=runPose(f.ch,m.ph,p)==='gallop';else gait(f.ch,m.ph,p);m.spd=g2.v;m.expr='n';fx2=g2.x;fz2=g2.z;face=g2.face;k=ease}
+   {let fx2=f.x+cx,fz2=f.z+cz;/* three out: he does not wait for the cut, he starts for the wall */if(ph==='dead'&&G.outs>=3&&G.pt>.7){fx2=-(A.hw-1.7);fz2=.3-i*.8}const lj=live&&Math.hypot(fx2-m.root.position.x,fz2-m.root.position.z)>.45,g2=!live?this.goto(m,fx2,fz2,dt,3.5,5.2,2.6):lj?this.goto(m,fx2,fz2,dt,0,7,7):null;if(g2&&lj){/* stepping across to the bag for a throw: quick, but a step */fx2=g2.x;fz2=g2.z}else if(g2){/* back to the mound, or in from the wall to pitch, on foot */zr(p);m.ph+=dt*g2.v*3;if(g2.v>3)m.noLook=runPose(f.ch,m.ph,p)==='gallop';else gait(f.ch,m.ph,p);m.spd=g2.v;m.expr='n';fx2=g2.x;fz2=g2.z;face=g2.face;k=ease}
    applyPose(m,p,k);this.put(m,fx2,fz2,face,this.snap?1:.3)}m.root.position.y=lift;
    if(nb>.12){m.root.updateMatrixWorld(true);const H=m.J.hR.getWorldPosition(this._hv||(this._hv=new T3.Vector3())),T=this._tv||(this._tv=new T3.Vector3());T.set(bp0.x,Math.max(.07,bp0.y),bp0.z);H.lerp(T,nb);ikArm(m,'R',H);m.expr='g'}
    /* On a wide screen the camera behind the plate sits right behind the catcher, and his back took up the middle of the picture: the plate, the aim arrow and half the zone. From there you are looking through his eyes, so he is not drawn. Every other camera shows him. */
@@ -241,7 +254,7 @@ class View{
      m.noLook=true;m.expr='g';applyPose(m,p,quick);const f0=Math.PI;this.put(m,x,z,f0+(fc-f0)*(drag?Math.min(1,bu*1.6):bu*bu*.6),.7);if(w)batterGrip(m,w,S2,t,1,G.batAim/2,false,0)}
     else if(g3){/* sent back to his base, or on to the next one, by a call: he goes there on foot */m.ph+=dt*g3.v*3;if(g3.v>3)m.noLook=runPose(r.ch,m.ph,p)==='gallop';else gait(r.ch,m.ph,p);m.spd=g3.v;m.expr='n';applyPose(m,p,ease);this.put(m,g3.x,g3.z,g3.face,.3);x=g3.x;z=g3.z}
     else if(m.slT!==undefined&&t-m.slT<.42&&(r.st==='run'||r.st==='on')){(RUNK[r.ch.id]==='gallop'||RUNK[r.ch.id]==='toddle'?POSE.dive:POSE.slide)(t,p);m.noLook=true;m.expr='g';applyPose(m,p,quick);/* a slide reaches out ahead of the body; drawn from the hips it had the foot on the bag half a metre before the runner was there, which is how an out looked safe. The body is set back so what touches the bag is where the runner really is. */{const back=.5*m.s*clamp(r.f*4,0,1);this.put(m,x-Math.sin(fc)*back,z-Math.cos(fc)*back,fc,.5)}if(Math.random()<.5)this.burst(x,.05,z,1,A.id==='sidelot'?'#b89868':'#d8d8d8',1.2,.4,.3,0)}
-    else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
+    else if(r.st==='run'&&(r.delay<=0||rl>.004)){m.ph+=dt*Math.max(1.1,G.rspd(r)*rv)*3.3;step(m,x,z);m.noLook=runPose(r.ch,m.ph,p)==='gallop';if(r.dir<0)fc+=Math.PI;m.spd=G.rspd(r);m.expr='g';applyPose(m,p,ease);this.put(m,x,z,fc,.35)}
     else if(m.ovk){/* pulling up past first, then walking back to it */if(m.ovk===1){m.ph+=dt*m.ov.v*2.6;runPose(r.ch,m.ph,p);p.sp-=.12}else if(m.ovk===2)POSE.idle(t,p);else{m.ph+=dt*6;gait(r.ch,m.ph,p)}m.expr='g';if(this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t<1.3&&m.ovk>1){p.aL=p.aR=-1.5;p.zL=1.0;p.zR=-1.0;p.eL=p.eR=-.05;m.expr='h'}applyPose(m,p,ease);this.put(m,x,z,m.ovk===3?Math.atan2(-m.ov.dx,-m.ov.dz):Math.atan2(m.ov.dx,m.ov.dz),.2)}
     else{const sf=this.safeS&&this.safeS.id===r.ch.id&&t-this.safeS.t>.12&&t-this.safeS.t<1.3;if(sf){/* a close one, and he is in: he says so himself, arms out */WATCH.safe(t*1.5,p);m.expr='h'}else if(offHappy&&G.pt>.2){poseBy(CELEB,r.ch,'pump')(t+r.origin,p);m.expr='h';m.exc=true}else if(live||ph==='dead')POSE.idle(t,p);else if(ph==='call'&&!G.lastStrike&&G.pt<1.1){POSE.clap(t+r.origin,p);m.expr='h'}else POSE.lead(t+r.origin,p);applyPose(m,p,ease);const nb=bpos(r.from+1);this.put(m,x,z,Math.atan2(nb.x-x,nb.z-z),.2)}
     flame(r.ch,x,z,m)}

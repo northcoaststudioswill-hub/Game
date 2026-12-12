@@ -502,7 +502,7 @@ class Game{
  resetRunners(){for(const r of this.runners)if(!r.isBatter&&r.st!=='out'){r.from=r.origin;r.f=0;r.st='on';r.target=r.origin}}
  homer(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.box(b).hr++;this.off.hits++;
-  this.emit('hr',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,3);this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
+  this.emit('hr',{ch:b,wall,d:hyp(this.ball.x,this.ball.z)});this.def.pit.h++;this.hs.h++;this.credit(b,3);this.reach(b);for(const r of this.runners){if(r.st!=='out'){this.score(r.ch);r.st='scored'}}
   this.onBase=[null,null,null,null];this.addHype(this.off,30);this.off.bat++;this.result={k:'hr'};this.ball.st='gone';this.dead(5.8)}
  grd(wall){
   const b=this.batter;this.box(b).ab++;this.box(b).h++;this.off.hits++;this.emit('grd',{ch:b,wall});this.def.pit.h++;this.hs.h++;this.credit(b,2);this.reach(b);

@@ -638,7 +638,27 @@ Will, Dec 12: "The where they are from is cool but I think it could be nicer can
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 20 71` (nothing found), `test/jumps.js 3 solo` (no jumps in play), pitcher-only soak 60 games (no jams, 4.17 runs a team). The places page was looked at on a phone and a wide screen; the knees and elbows in stills of four people crouched and eight running.
 
+## The last out, off the field, dust, and more on the screen (thirty-third pass)
+
+Will, Dec 12: "Keep working on animations and presentation." **Ours.**
+
+**Animations.**
+- **The last out.** The game ended and everybody stood where they were while the camera went round. Now the side that won runs to the mound with its hands up and jumps about on it, and the side that lost walks to its wall and stands there with its head down. A tie: nobody does anything.
+- **Off the field.** On the third out the pitcher starts for the wall instead of waiting for the cut.
+- **Dust.** Every stride kicks something up: dust off the basement floor, bits of grass in the side lot. The living room floor is clean.
+
+**Presentation.**
+- **Which half it is.** Each half after the first opens with TOP or BOTTOM OF THE nth and the score, and LAST INNING or LAST UPS when it is.
+- **The scorebug jumps** when a run goes up.
+- **Home runs are measured**: the call carries how far it went, in feet.
+- **Off the bat**: the line under the timing bar already gave the speed; it gives the angle now too.
+- **Things worth saying once.** The booth notes a hitter's third hit, a second home run, and a pitcher's fifth and eighth strikeout.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/foul.js`, `test/jumps.js 3 solo` (no jumps in play), pitcher-only soak 60 games (no jams, 4.17 runs a team). The end-of-game scene was looked at in one still (the winners at the mound).
+
 ## Not done yet
+
+- The losing side at the end, the walk off on the third out, the dust, the half-inning banner, the scorebug jump and the milestone lines were not looked at; they throw no errors.
 
 - The lean, the take and the scoop were not watched moving. The lean is the one most likely to need its amount changed.
 - The knees and elbows were looked at on people. The dogs and the two big ones have them too and were only seen running, small.

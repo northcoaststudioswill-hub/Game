@@ -215,7 +215,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  play(){const o=this.opt,T=this.teams(),you={name:T[0].name,short:T[0].short,col:T[0].col,roster:T[0].ids,human:o.you!=='watch'},cpu={name:T[1].name,short:T[1].short,col:T[1].col,roster:T[1].ids,human:o.you==='2p'};
   if(this.G&&this.G.over)this.rollDays();const G=this.G=new Game({arena:o.arena,innings:+o.innings,diff:+o.diff,days:this.days,fielders:o.field,vip:VIP.book,teams:o.you==='last'?[cpu,you]:[you,cpu]});this.youIx=o.you==='last'?1:0;this.frLive=null;DEVMOD={};this.startGame(G)},
  startGame(G){G.bk=[TRK.blank(),TRK.blank()];G.pbk={};G.blind=G.t[0].human&&G.t[1].human;
-  this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
+  this.V.setGame(G);this.inGame=true;this.paused=false;this.seen={};$('#hud').classList.remove('brk');$('#brk').classList.remove('go');this.sayQ=[];this.finalShown=false;this.mst={};this._rn=null;$('#menu').classList.add('hide');$('#hud').classList.remove('hide');SND.music(false);
   G.t.forEach((t,i)=>{const e=$('#tm'+i);e.querySelector('b').textContent=t.short;e.querySelector('i').style.background=t.col});
   this.layout();$('#say').classList.remove('go');this.sayT=0;this.mode=null;this.call('PLAY BALL!','wht',G.arena.name);SND.play('charge');this.lastKey='';
   G.ev.forEach(e=>this.on(e));G.ev.length=0},
@@ -332,7 +332,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* THE TIMING BAR (ours, twenty-third pass; Will: "need more hit feedback, timing feedback"). After every bunt: where in the window you were, by how much, what you made of it and how hard it came off. */
  tbar(r){const el=$('#tbar'),ms=Math.round(Math.abs(r.dt)*1000),u=clamp(r.dt/r.ww,-1.25,1.25),gw=clamp(r.pw/r.ww,.04,.5),q=r.q||0;
   const word=r.whiff?(Math.abs(r.dt)>r.ww?(r.dt<0?'TOO EARLY':'TOO LATE'):'NOT A STRIKE: COULD NOT REACH IT'):r.perfect?'PERFECT':q>.8?'SQUARE':q>.6?'SOLID':q>.38?'GOT A PIECE':'WEAK',col=r.whiff?'#ff5a4a':r.perfect?'#7ae86a':q>.6?'#ffd23a':'#ffb060';
-  el.innerHTML='<div class="tw" style="color:'+col+'">'+word+(r.perfect?'':' · '+ms+' MS '+(r.dt<0?'EARLY':'LATE'))+'</div><div class="tb"><i class="g" style="left:'+(50-gw*40)+'%;right:'+(50-gw*40)+'%"></i><i class="m" style="left:'+(50+u*40)+'%;background:'+col+'"></i><span class="l">EARLY</span><span class="r">LATE</span></div>'+(r.whiff?'':'<div class="ts">'+Math.round(r.sp*2.237)+' MPH OFF THE '+(this.G.batter.wpn||'BAT').split(' ').pop()+(KINDN[r.kind]?' · '+KINDN[r.kind][0].replace('!',''):'')+(r.hz>0?' · HOT ZONE':r.hz<0?' · COLD ZONE':'')+'</div>');
+  el.innerHTML='<div class="tw" style="color:'+col+'">'+word+(r.perfect?'':' · '+ms+' MS '+(r.dt<0?'EARLY':'LATE'))+'</div><div class="tb"><i class="g" style="left:'+(50-gw*40)+'%;right:'+(50-gw*40)+'%"></i><i class="m" style="left:'+(50+u*40)+'%;background:'+col+'"></i><span class="l">EARLY</span><span class="r">LATE</span></div>'+(r.whiff?'':'<div class="ts">'+Math.round(r.sp*2.237)+' MPH OFF THE '+(this.G.batter.wpn||'BAT').split(' ').pop()+' · '+(r.la<-2?Math.round(-r.la)+'° DOWN':Math.round(Math.max(0,r.la))+'° UP')+(KINDN[r.kind]?' · '+KINDN[r.kind][0].replace('!',''):'')+(r.hz>0?' · HOT ZONE':r.hz<0?' · COLD ZONE':'')+'</div>');
   el.className='';void el.offsetWidth;el.className='go';clearTimeout(this.tbT);this.tbT=setTimeout(()=>el.className='',1700);if(!r.whiff&&q>.6&&!r.perfect)this.stop=Math.max(this.stop,.04)},
  goBtn(){const G=this.G;if(G&&G.off.human&&G.stretch())SND.play('charge')},
  fieldBtn(b){const G=this.G;if(!G||!G.def.human||G.phase!=='live')return;if(b==='tag')G.cmdTag();else G.cmdThrow(+b);SND.play('click');this.slow=0},
@@ -381,7 +381,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
     this.trkAdd(G,'s');if(e.strikes<G.smax())this.bt(e.how==='foul'?'foul':e.how==='whiff'?'whiff':'',B);SND.play(e.how==='foul'?'ball':'strike');if(e.strikes<G.smax())this.call(e.how==='foul'?'FOUL!':e.how==='look'?'STRIKE!':'WHIFF!','red',G.balls===2?'TWO AND ONE: PAYOFF PITCH':e.how==='foul'?'A FOUL IS ALWAYS A STRIKE':e.how==='look'?'CAUGHT LOOKING':'BUNTED AT AIR');break;
    case 'ball':if(G.off.human)this.eyeSaw(G);if(G.off.human&&!G.bunted){const Z=G.zone,d=Math.max(Math.abs(G.F.x)-Z.x,Z.y0-G.F.y,G.F.y-Z.y1);if(d<.09)this.tim('GOOD EYE','#7ae86a')}
     this.trkAdd(G,'b');SND.play('ball');if(e.balls<3)this.call('BALL '+e.balls,'grn',e.balls===2&&G.strikes===1?'TWO AND ONE: PAYOFF PITCH':'');break;
-   case 'k':this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
+   case 'k':{const mk=this.mst||(this.mst={}),n=G.def.pit.k;if((n===5||n===8)&&!mk['k'+P.id+n]){mk['k'+P.id+n]=1;this.booth(P.n+' has struck out '+(n===5?'five':'eight')+'.',n===5?'Nobody has swung. Nobody is allowed to.':'That is most of the people who have come up.')}}this.V.kT=this.V.t+.95;this.V.kF={x:G.F.x,y:G.F.y};this.stop=Math.max(this.stop,.95);this.bt('k',B);SND.play('k');this.call(pick(['SIT DOWN!','TWO STRIKES!','GOT '+B.n.split(' ').pop()+'!']),'red',e.how==='foul'?'FOULED OUT':e.how==='look'?'STRUCK OUT LOOKING':'STRUCK OUT BUNTING',1);
     if(RND()<.55)this.say(P,this.lineFor(P,'pk',B));else this.say(B,this.lineFor(B,'k',P));if(RND()<.3){const w=pick(G.def.roster.slice(1));this.say(w,this.lineFor(w,'bench'))}break;
    case 'walk':this.bt('walk',B);SND.play('walk');this.call('TAKE YOUR BASE','grn','BALL THREE');break;
    case 'foul':break;
@@ -392,7 +392,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
-   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
+   case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(e.d?' · '+Math.round(e.d*3.28)+' FT':'')+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
    case 'grd':this.rpWant=true;this.bt('grd',B);SND.play('grd');this.call('GROUND RULE DOUBLE!','',B.n+' TAKES SECOND');this.say(B,pick(B.q));break;
    case 'flyout':{const ff=G.fld.find(x=>x.ch===e.f);if(ff&&(ff.anim==='leap'||G.live.res.kind==='line'||G.live.res.kind==='bloop'))this.rpWant=true}this.bt('fly',B);SND.play('pop');SND.play('out');this.call('CAUGHT IT!','red',e.f.n+' PUTS '+B.n+' AWAY');if(RND()<.5)this.say(B,this.lineFor(B,'out',e.f));break;
    case 'pickup':SND.play('pop');if(G.def.human&&!watch&&!G.live.cmd){this.slow=.7;this.tim(G.solo?'RUN WHERE?':'THROW WHERE?','#ffd23a')}break;
@@ -409,14 +409,15 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'score':if(RND()<.5)this.bt('score',e.ch);SND.play('score');this.call(pick(['HE SCORES!','RUN!','THAT IS A RUN!']).replace('HE SCORES!',e.ch.n.split(' ').pop()+' SCORES!'),'',e.ch.ghost?'THE GHOST COUNTS':'');break;
    case 'stretch':this.call('GOING FOR '+['','','TWO','THREE','HOME'][e.to]+'!','wht');break;
    case 'coach':this.tim('THE COACH MADE THE CALL','#fff3d6');break;
-   case 'playend':if(e.safe){if(RND()<.55)this.say(B,this.lineFor(B,'hit',P));else if(RND()<.4)this.say(P,this.lineFor(P,'pg',B))}
+   case 'playend':{const bx=G.off.box[B.id],mk=this.mst||(this.mst={});/* things worth saying once */if(bx&&bx.h===3&&!mk['h'+B.id]){mk['h'+B.id]=1;this.booth(B.n+' has three hits.','Somebody might want to try something else.')}else if(bx&&bx.hr===2&&!mk['r'+B.id]){mk['r'+B.id]=1;this.booth('That is two home runs for '+B.n+'.','In a room this size.')}}if(e.safe){if(RND()<.55)this.say(B,this.lineFor(B,'hit',P));else if(RND()<.4)this.say(P,this.lineFor(P,'pg',B))}
     /* what kind of play that was, in the words a bunting league would have for it */
     if(e.outs>=2||(e.sq&&e.runs>0))this.rpWant=true;
     if(e.outs>=2){this.call(e.outs>2?'TRIPLE PLAY!':'DOUBLE PLAY!','red','TWO ON ONE BUNT',1);this.booth('Two for the price of one.','On a bunt. In a '+(A.id==='sidelot'?'side lot':A.id==='basement'?'basement':'living room')+'.')}
     else if(e.sq&&e.runs>0&&e.type!=='power'){this.call('SQUEEZE!','',(e.safe?'AND '+B.n+' IS SAFE':B.n+' GIVES HIMSELF UP')+' · THE RUN COMES HOME',1);this.booth('The squeeze is on, and it works.','That is the whole league in one play.')}
     else if(!e.safe&&e.adv&&e.outs===1)this.tim('SACRIFICE: THEY MOVE UP','#fff3d6');break;
    case 'switch':this.bt('side');SND.play('side');this.brk(e);$('#wu').classList.remove('go');break;
-   case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}break;
+   case 'side':$('#brk').classList.remove('go');$('#hud').classList.remove('brk');if(G.cond){this.call(G.cond.n,'wht',G.cond.d,1);this.booth(G.cond.n+'.',G.cond.d)}
+    else if(G.inning>1||G.half){/* which half this is, and where things stand, as it starts */const o=n=>n+(['TH','ST','ND','RD'][n%10>3||(n>10&&n<14)?0:n%10]);this.call((G.half?'BOTTOM':'TOP')+' OF THE '+o(G.inning),'wht',(G.inning>=G.innings?(G.half?'LAST UPS · ':'LAST INNING · '):'')+G.t[0].short+' '+G.t[0].runs+' · '+G.t[1].short+' '+G.t[1].runs)}break;
    case 'final':$('#brk').classList.remove('go');this.call(e.walkoff?'WALK-OFF!':'BALLGAME!','',e.walkoff?B.n+' ENDS IT':'',1);if(e.walkoff)SND.play('hr');break;
   }},
  /* THE TRACKER: where every pitch of this turn at the plate crossed, over the hitter's hot (red) and cold (blue) ninths. The same ninths tint the pad you aim with. */
@@ -437,8 +438,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
 
  /* ---------- every frame ---------- */
  hud(){const G=this.G,ph=G.phase,k=[G.t[0].runs,G.t[1].runs,G.inning,G.half,G.outs,G.balls,G.strikes,G.xs||0,G.onBase.map(b=>b?1:0).join(''),Math.round(G.t[0].hype),Math.round(G.t[1].hype)].join(',');
-  if(k!==this.lastKey){this.lastKey=k;[0,1].forEach(i=>{const e=$('#tm'+i);e.querySelector('span').textContent=G.t[i].runs;e.classList.toggle('up',G.half===i);const h=$('#hy'+i),v=G.t[i].hype;h.querySelector('u').style.width=v+'%';h.querySelector('span').textContent=G.t[i].short+' HYPE';h.classList.toggle('full',v>=100)});
-   $('#innA').textContent=G.half?'▼':'▲';$('#innN').textContent=G.inning;const d=(id,n)=>$$(id+' i').forEach((e,i)=>e.classList.toggle('on',i<n));d('#dB',G.balls);$('#dS').classList.toggle('x3',!!G.xs);d('#dS',G.strikes);d('#dO',G.outs);
+  if(k!==this.lastKey){this.lastKey=k;[0,1].forEach(i=>{const e=$('#tm'+i);/* the scorebug jumps when a run goes up */if(this._rn&&this._rn[i]!==G.t[i].runs){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}e.querySelector('span').textContent=G.t[i].runs;e.classList.toggle('up',G.half===i);const h=$('#hy'+i),v=G.t[i].hype;h.querySelector('u').style.width=v+'%';h.querySelector('span').textContent=G.t[i].short+' HYPE';h.classList.toggle('full',v>=100)});
+   this._rn=[G.t[0].runs,G.t[1].runs];$('#innA').textContent=G.half?'▼':'▲';$('#innN').textContent=G.inning;const d=(id,n)=>$$(id+' i').forEach((e,i)=>e.classList.toggle('on',i<n));d('#dB',G.balls);$('#dS').classList.toggle('x3',!!G.xs);d('#dS',G.strikes);d('#dO',G.outs);
    [1,2,3].forEach(b=>$('#bug .b'+b).classList.toggle('on',!!G.onBase[b]))}
   const live=ph==='live',pre=ph==='intro'||ph==='select'||ph==='windup',pitchy=pre||ph==='delivery'||ph==='flight'||ph==='call';
   if(live){[1,2,3].forEach(b=>$('#bug .b'+b).classList.toggle('on',G.runners.some(r=>(r.st==='on'||r.st==='run')&&r.from===b)))}
