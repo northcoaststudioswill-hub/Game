@@ -17,7 +17,7 @@ import { PlayerState } from './gameplay/playerState.js';
 import { InteractionSystem } from './gameplay/interaction.js';
 import { MemoryFragment } from './gameplay/memoryFragment.js';
 import { StrikeStele } from './gameplay/strikeStele.js';
-import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
+import { HandTrail, ImpactRings, ContactShadows, Footprints, HitBurst } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
 import { Echoes } from './gameplay/echoes.js';
@@ -117,6 +117,7 @@ class Game {
     this.interactions = new InteractionSystem();
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
     this.rings = new ImpactRings(8); this.scene.add(this.rings.group);
+    this.burst = new HitBurst(); this.scene.add(this.burst.mesh);
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
     this.sound = new Sound();
@@ -461,7 +462,8 @@ class Game {
       ch.setReinforced(!!(c.debug.reinforced || this.player.isActive('masons-arm')));
     }
     if (this.animator) this.animator.speedScale = c.anim.speed;
-    if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; }
+    if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; this.input.rumbleOn = c.combat.rumble !== false; }
+    if (this.targeting) this.targeting.assist = c.combat.assist !== false;
     if (this.cam) this.cam.baseFov = c.camera.fov;
     if (c.light.cycle) this.dayLight(0, true);
     if (this.sound) this.sound.setVolume(c.audio.volume);
@@ -729,6 +731,7 @@ class Game {
     if (this.menu.screen === 'title') this.cam.yaw += dt * 0.05;
     dt *= this.config.anim.timeScale;
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.06; }
+    else if (this.slowMo > 0) { this.slowMo -= dt; dt *= 0.3 + 0.7 * Math.min(1, Math.max(0, 1 - this.slowMo / 0.45)); }   // a finishing blow: time slows, then catches up
     this.time += dt;
     const c = this.controller, input = this.input, hud = this.hud;
     input.update(dt);
@@ -807,7 +810,7 @@ class Game {
     if (this.sherdlings) this.sherdlings.update(dt, this.time);
     this.dayLife(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
-    this.rings.update(dt);
+    this.rings.update(dt); this.burst.update(dt);
     this.listen(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.contact.prints.update(dt);
@@ -881,7 +884,7 @@ class Game {
     const tip = this._tip || (this._tip = new THREE.Vector3()), p = this._hp || (this._hp = new THREE.Vector3());
     tip.copy(hand); tip.x += fx * 0.22; tip.z += fz * 0.22;
     const prev = this._lastHand || (this._lastHand = tip.clone());
-    let first = null;
+    let first = null, kills = 0;
     for (const target of [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])]) {
       if (!target || struck.has(target)) continue;
       let hit = false;
@@ -894,18 +897,34 @@ class Game {
       if (!hit) continue;
       struck.add(target);
       if (target === this.stele && c.attackPower > 1 && !this.player.progress.flags.steleMason) this.player.setFlag('steleMason');
-      if (!first) first = target;
+      if (!first) { first = target; this._hitAt = (this._hitAt || new THREE.Vector3()).copy(p); }
+      if (target.mode === 'inked') kills++;
+      this.burst.spawn(p, fx, fz, power, false);
     }
     prev.copy(tip);
     if (!first) return;
-    const n = struck.size;
-    this.hitStop = Math.max(this.hitStop, 0.05 + 0.03 * power + 0.015 * (n - 1)); this.cam.shake = 0.035 + 0.03 * power;
+    this.impact(def, c.attackIndex, power, struck.size, kills, fx, fz, this._hitAt, c.attackPower > 1);
+  }
+
+  /**
+   * How a landed blow feels: the freeze (longer for the overhead and for a finishing blow), the camera
+   * shoved along the blow, a ring, the sound, the arm's light, a pulse in the controller; a blow that
+   * finishes one slows the world for a breath.
+   */
+  impact(def, index, power, n, kills, fx, fz, at, heavy) {
+    const c = this.controller;
+    const stop = [0.055, 0.065, 0.11][index] ?? 0.06;
+    this.hitStop = Math.max(this.hitStop, (stop + 0.012 * (n - 1)) * (heavy ? 1.25 : 1) + (kills ? 0.06 : 0));
+    this.cam.shake = Math.max(this.cam.shake, 0.025 + 0.02 * power);
+    const k = (index === 2 ? 0.075 : 0.045) * (heavy ? 1.3 : 1) * (kills ? 1.4 : 1);
+    this.cam.kick(fx * k, index === 2 ? -k * 0.8 : 0, fz * k, index === 2 || kills ? 2.5 : 1.2);
     const nv = this._hn || (this._hn = new THREE.Vector3()); nv.set(-fx, 0.15, -fz).normalize();
-    p.set(first.x - fx * 0.4, hand.y, first.z - fz * 0.4);
-    this.rings.spawn(p, nv, 0.4 + 0.14 * power);
-    this.sound.strike(p, power, c.attackPower > 1);
+    this.rings.spawn(at, nv, 0.4 + 0.14 * power + (kills ? 0.3 : 0));
+    this.sound.strike(at, power, heavy);
     this.character.flash = Math.max(this.character.flash, 0.25 * power);
     this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
+    if (kills) { this.slowMo = 0.45; this.burst.spawn(at, fx, fz, 3, false); }
+    this.input.rumble(kills ? 0.9 : index === 2 ? 0.7 : 0.35, kills ? 0.6 : 0.5, kills ? 260 : index === 2 ? 170 : 90);
   }
 
   /** The ray arm: assembled while armed; a 'fire' event starts the pulse, the beam leaves when it reaches the muzzle. */
@@ -937,11 +956,17 @@ class Game {
       if (L && L.strike) best = [L.x - R.muzzle.x, ((L.y0 ?? 0) + (L.top ?? 1)) / 2 - R.muzzle.y, L.z - R.muzzle.z];   // Focus: the shot goes to the one held
       if (best) d.set(best[0], best[1], best[2]).normalize();
       const hit = R.shoot(d, this.world.collision, targets);
+      this.input.rumble(0.15, 0.45, 70);
       c.recoil = 1; this.cam.shake = Math.max(this.cam.shake, 0.02); this.character.flash = Math.max(this.character.flash, 0.2);
       if (hit.target) {
+        const wasAlive = hit.target.alive;
         hit.target.strike(hit.point, d.x, d.z, 2.2);
-        this.hitStop = 0.05; this.cam.shake = 0.05;
+        const kill = wasAlive && hit.target.mode === 'inked';
+        this.hitStop = kill ? 0.12 : 0.05; this.cam.shake = 0.05;
         this.sound.strike(hit.point, 2, true);
+        this.burst.spawn(hit.point, d.x, d.z, kill ? 3 : 1.6, true);
+        if (kill) this.slowMo = 0.4;
+        this.input.rumble(kill ? 0.8 : 0.3, 0.6, kill ? 220 : 80);
       }
       if (!hit.far) {
         const n = this._hn2 || (this._hn2 = new THREE.Vector3()); n.copy(d).negate();

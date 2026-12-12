@@ -348,6 +348,9 @@ export class Menu {
       ${range('sens', 'Look sensitivity', 'mouse, stick and touch', 0.4, 2, 0.05, c.camera.sensitivity, 'x')}
       ${seg('invert', 'Vertical look', '', [[false, 'Normal'], [true, 'Inverted']], c.camera.invertY)}
       ${range('fov', 'Field of view', '', 40, 70, 1, c.camera.fov, 'deg')}
+      <div class="sec uw-label">Combat</div>
+      ${seg('assist', 'Strike aim', 'a strike turns to the nearest Draft ahead', [[true, 'Assisted'], [false, 'Free']], c.combat.assist)}
+      ${seg('rumble', 'Controller rumble', '', [[true, 'On'], [false, 'Off']], c.combat.rumble)}
       <div class="sec uw-label">Picture</div>
       ${seg('quality', 'Detail', 'rebuilds the world', [['mobile', 'Light'], ['balanced', 'Balanced'], ['high', 'Full']], c.render.quality)}
       ${seg('post', 'Atmosphere', 'haze, light shafts and colour of each place', [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], c.render.post)}
@@ -405,6 +408,8 @@ export class Menu {
     sg.dataset.val = raw; for (const b of sg.querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === raw);
     const g = this.g, c = g.config, k = sg.dataset.key;
     if (k === 'invert') c.camera.invertY = v;
+    else if (k === 'assist') c.combat.assist = v;
+    else if (k === 'rumble') c.combat.rumble = v;
     else if (k === 'adaptive') c.render.adaptive = v;
     else if (k === 'post') c.render.post = v;
     else if (k === 'hints') { g.hintsWanted = v; try { localStorage.setItem('unwritten.hints', v ? '1' : '0'); } catch (e) { /* */ } }

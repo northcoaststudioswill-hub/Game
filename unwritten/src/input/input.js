@@ -84,6 +84,15 @@ export class Input {
   releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); }
 
   /** Called by touch UI buttons. */
+  /** A pulse of the controller's motors (strong: low rumble, weak: high buzz, 0..1), while a pad is in use. */
+  rumble(strong, weak, ms) {
+    if (this.rumbleOn === false || this.lastDevice !== 'gamepad' || !navigator.getGamepads) return;
+    for (const pad of navigator.getGamepads()) {
+      const v = pad && pad.connected && pad.vibrationActuator;
+      if (v && v.playEffect) { try { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {}); } catch (e) { /* not supported */ } }
+    }
+    this.lastRumble = { strong, weak, ms };
+  }
   pressAction(a) { this._pressed.add(a); this.lastDevice = 'touch'; }
 
   update(dt) {

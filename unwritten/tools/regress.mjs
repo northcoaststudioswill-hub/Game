@@ -225,16 +225,23 @@ check('melee', async ({ ev }) => {
     const away = D.list.map((s) => s.hp).join() === hp0;
     [t, d] = near(); if (d > 3) { const ux = (c.pos.x - t.x) / d, uz = (c.pos.z - t.z) / d; g.teleportTo(t.x + ux * 2.6, t.z + uz * 2.6); [t, d] = near(); }
     const before = t.hp; c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + 0.6;
-    g.simulate(0.05, { press: ['attack'] }); g.simulate(0.7, {});
-    const soft = before - t.hp;
+    g.input.lastDevice = 'gamepad'; g.input.lastRumble = null;
+    g.simulate(0.05, { press: ['attack'] }); let burst = false; for (let i = 0; i < 42; i++) { g.simulate(1 / 60, {}); burst = burst || g.burst.live; }
+    const soft = before - t.hp, rumble = !!g.input.lastRumble;
+    // keep striking it to the end: the finishing blow slows the world
+    let slow = false;
+    for (let i = 0; i < 40 && t.alive; i++) { const dd = Math.hypot(t.x - c.pos.x, t.z - c.pos.z); if (dd > 3.5) g.teleportTo(t.x + (c.pos.x - t.x) / dd * 2, t.z + (c.pos.z - t.z) / dd * 2); c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z); g.simulate(0.02, { press: ['attack'] }); for (let f = 0; f < 30; f++) { g.simulate(1 / 60, {}); slow = slow || g.slowMo > 0; } }
+    const felled = !t.alive;
     g.simulate(0.3, { focus: true });
     const L = c.lockTarget, cam = L ? Math.abs(Math.atan2(Math.sin(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)), Math.cos(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)))) : 9;
     g.simulate(0.05, { focus: true, lookX: 0.4 }); const moved = c.lockTarget && c.lockTarget !== L;
     g.simulate(0.1, {});
-    return { away, soft, locked: !!L, cam, moved: !!moved, released: !c.lockTarget, d, mode: t.mode, kind: t.kind };
+    return { away, soft, burst, rumble, felled, slow, locked: !!L, cam, moved: !!moved, released: !c.lockTarget, d, mode: t.mode, kind: t.kind };
   });
   assert(r.away, 'a swing facing away struck a Draft');
   assert(r.soft > 0, 'a swing near a Draft (2.6 m, 35 deg off) did not land: ' + JSON.stringify(r));
+  assert(r.burst && r.rumble, 'a landed blow threw no burst or no rumble: ' + JSON.stringify(r));
+  assert(r.felled && r.slow, 'the finishing blow did not slow the world: ' + JSON.stringify(r));
   assert(r.locked && r.cam < 0.35, 'Focus did not lock on and frame the target: ' + JSON.stringify(r));
   assert(r.moved, 'a flick did not move Focus'); assert(r.released, 'letting go of Focus did not clear it');
 });

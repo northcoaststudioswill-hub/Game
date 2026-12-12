@@ -13,9 +13,13 @@ export class ThirdPersonCamera {
     this.baseFov = 52; this.autoAlign = 0.35;
     this.idleLook = 0;
     this.shake = 0;
+    this.kickV = new THREE.Vector3(); this.kickP = new THREE.Vector3(); this.fovPunch = 0;
     this.shoulder = 0;                           // 0 centred .. 1 over the right shoulder (aiming the ray arm)
     this._init = false;
   }
+
+  /** A blow's jolt: the camera is shoved along it (x, y, z, metres) and springs back; the view narrows a touch. */
+  kick(x, y, z, fov = 0) { this.kickV.x += x * 22; this.kickV.y += y * 22; this.kickV.z += z * 22; this.fovPunch = Math.min(this.fovPunch + fov, 6); }
 
   snapTo(ctrl, yaw) { this.yaw = yaw ?? ctrl.yaw; this._init = false; }
 
@@ -59,7 +63,7 @@ export class ThirdPersonCamera {
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
     // aiming: slide over his right shoulder and come a little closer, so the arm and the line of fire show
     this.shoulder = damp(this.shoulder, ctrl.aim > 0.5 ? 1 : 0, 5, dt);
-    const sh = this.shoulder * 0.85;
+    const sh = this.shoulder * 0.85 + (this.lockW || 0) * 0.6 * (1 - this.shoulder);   // Focus: over his right shoulder, so the one held shows past him
     const tx = ctrl.pos.x - Math.cos(this.yaw) * sh + fdx, ty = ctrl.pos.y + h - 0.06 * this.shoulder - 0.3 * (this.frameW || 0), tz = ctrl.pos.z + Math.sin(this.yaw) * sh + fdz;
     if (!this._init) { this.target.set(tx, ty, tz); this._init = true; }
     this.target.x = damp(this.target.x, tx, 16, dt); this.target.z = damp(this.target.z, tz, 16, dt);
@@ -80,9 +84,13 @@ export class ThirdPersonCamera {
       c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake;
       this.shake = damp(this.shake, 0, 14, dt);
     }
+    // the kick: a stiff spring, critically damped-ish
+    { const K = this.kickP, V = this.kickV; V.addScaledVector(K, -320 * dt); V.multiplyScalar(Math.exp(-24 * dt)); K.addScaledVector(V, dt);
+      if (K.lengthSq() > 1e-8) c.position.add(K); }
     c.lookAt(this.target.x, this.target.y, this.target.z);
-    const fov = this.baseFov + 5 * smoothstep(5.0, 7.2, ctrl.speed) + (ctrl.state === 'dodge' ? 3 : 0);
-    if (Math.abs(c.fov - fov) > 0.01) { c.fov = damp(c.fov, fov, 5, dt); c.updateProjectionMatrix(); }
+    this.fovPunch = damp(this.fovPunch, 0, 9, dt);
+    const fov = this.baseFov - this.fovPunch + 5 * smoothstep(5.0, 7.2, ctrl.speed) + (ctrl.state === 'dodge' ? 3 : 0);
+    if (Math.abs(c.fov - fov) > 0.01) { c.fov = damp(c.fov, fov, this.fovPunch > 0.05 ? 18 : 5, dt); c.updateProjectionMatrix(); }
     // let the character fade when the camera is forced very close
     this.closeFade = smoothstep(0.5, 1.0, this.current);
   }

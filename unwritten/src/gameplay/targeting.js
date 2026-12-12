@@ -10,15 +10,18 @@ import { angleDiff } from '../core/math.js';
 import { style } from '../ui/theme.js';
 
 const CSS = `
-.uw-focus { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 5; opacity: 0;
+.uw-focus { position: fixed; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px; pointer-events: none; z-index: 5; opacity: 0;
   transition: opacity .18s; }
 .uw-focus.on { opacity: 1; }
-.uw-focus i { position: absolute; width: 11px; height: 11px; border: 1.5px solid var(--uw-amber, #f2c56b); filter: drop-shadow(0 0 3px rgba(242,197,107,.6)); }
+.uw-focus.on:not(.soft) { animation: uw-focus-in .22s ease-out; }
+@keyframes uw-focus-in { from { transform-origin: center; scale: 1.6; } to { scale: 1; } }
+.uw-focus i { position: absolute; width: 14px; height: 14px; border: 2.5px solid var(--uw-amber, #f2c56b);
+  filter: drop-shadow(0 0 1px rgba(28,18,10,.95)) drop-shadow(0 0 4px rgba(242,197,107,.55)); }
 .uw-focus i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
 .uw-focus i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
 .uw-focus i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 .uw-focus i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-.uw-focus.soft i { border-color: rgba(244,232,207,.55); filter: none; }
+.uw-focus.soft i { border-color: rgba(250,242,226,.9); border-width: 2px; filter: drop-shadow(0 0 1px rgba(28,18,10,.9)); }
 `;
 
 const standing = (t) => t && (t.alive !== undefined ? t.alive : (!t.state || t.state === 'standing'));
@@ -67,6 +70,7 @@ export class Targeting {
       const c = this.app.controller.pos;
       if (Math.hypot(this.lock.x - c.x, this.lock.z - c.z) < 5.5) return this.lock;
     }
+    if (this.assist === false) return null;
     const t = this.pick(yaw, 4.0, 0.95);
     if (t) { this.soft = t; this.softT = 0.6; }
     return t;
@@ -81,10 +85,9 @@ export class Targeting {
         // the one held fell: move on to the nearest other, or let go
         this.lock = this.pick(cam.yaw, 12, Math.PI, this.lock);
       }
-      if (!this.lock && !this._tried) {
-        this._tried = true;
+      // nothing held yet (or the last one fell): keep looking while the button is down
+      if (!this.lock) {
         this.lock = this.pick(cam.yaw, 12, 0.9) || this.pick(c.yaw, 12, Math.PI);
-        if (this.lock && a.sound && a.sound.ui) a.sound.ui('focus');
       }
       // a flick of the stick or the mouse moves Focus to the next target on that side
       this._flickCd = Math.max(0, this._flickCd - dt);
@@ -105,7 +108,7 @@ export class Targeting {
       }
       input.lookX = 0;
       if (this.lock) input.lookY *= 0.3;
-    } else { this.lock = null; this._tried = false; this._flick = 0; }
+    } else { this.lock = null; this._flick = 0; }
 
     // is there a Draft about? (the touch Focus button shows then)
     this._nearT = (this._nearT || 0) - dt;
@@ -120,7 +123,7 @@ export class Targeting {
     // the reticle
     const show = this.lock || (this.softT > 0 && standing(this.soft) ? this.soft : null);
     if (show) {
-      const v = this._v.set(show.x, ((show.y0 ?? 0) + (show.top ?? 1.4)) * 0.5 + 0.1, show.z).project(a.camera);
+      const v = this._v.set(show.x, (show.top ?? (show.y0 ?? 0) + 1.4) - 0.15, show.z).project(a.camera);   // at its head, clear of his
       const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       this.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`;
       this.el.classList.toggle('on', on);

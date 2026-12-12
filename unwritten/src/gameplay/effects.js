@@ -76,6 +76,63 @@ export class ImpactRings {
 export { damp };
 
 /**
+ * A blow's burst: flakes of paper and chips of graphite thrown from where it landed, along the
+ * blow and up, spinning and fluttering down; a few long hatch-strokes snap off with them.
+ * One instanced mesh of small quads, recycled.
+ */
+export class HitBurst {
+  constructor(max = 180) {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, toneMapped: false });
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 28; this.mesh.count = 0;
+    this.p = []; this.next = 0; this.max = max;
+    for (let i = 0; i < max; i++) this.p.push({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 0.03, sy: 0.03, k: 0 });
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._s = new THREE.Vector3(); this._v = new THREE.Vector3();
+    this._paper = new THREE.Color('#f1e6cf'); this._lead = new THREE.Color('#2b2726'); this._hot = new THREE.Color('#ffe2a8'); this._c = new THREE.Color();
+    for (let i = 0; i < max; i++) this.mesh.setColorAt(i, this._paper);
+  }
+  /** point: where; dx, dz: the blow's direction; power ~1..3; hot: the ray's (warm flecks). */
+  spawn(point, dx, dz, power = 1, hot = false) {
+    const n = Math.round(12 + 10 * power);
+    for (let j = 0; j < n; j++) {
+      const P = this.p[this.next], i = this.next; this.next = (this.next + 1) % this.max;
+      const kind = j % 7 === 0 ? 2 : j % 3 === 0 ? 1 : 0;      // 0 paper flake, 1 graphite chip, 2 a long stroke
+      const sp = (1.6 + Math.random() * 3.2) * (0.7 + 0.3 * power), side = (Math.random() - 0.5) * 2.2;
+      P.x = point.x; P.y = point.y; P.z = point.z;
+      P.vx = dx * sp - dz * side + (Math.random() - 0.5); P.vz = dz * sp + dx * side + (Math.random() - 0.5); P.vy = 0.8 + Math.random() * 2.8;
+      P.rx = Math.random() * 6; P.ry = Math.random() * 6; P.rz = Math.random() * 6;
+      P.wx = (Math.random() - 0.5) * 22; P.wy = (Math.random() - 0.5) * 22; P.wz = (Math.random() - 0.5) * 22;
+      P.k = kind; P.t = 0; P.life = kind === 0 ? 0.9 + Math.random() * 0.6 : 0.45 + Math.random() * 0.35;
+      const s = (kind === 0 ? 0.075 : 0.045) * (0.7 + Math.random() * 0.8);
+      P.sx = kind === 2 ? 0.018 : s; P.sy = kind === 2 ? 0.22 + Math.random() * 0.18 : s * (0.6 + Math.random() * 0.6);
+      this.mesh.setColorAt(i, hot && Math.random() < 0.5 ? this._hot : kind === 0 ? this._paper : this._lead);
+    }
+    this.mesh.instanceColor.needsUpdate = true;
+    this.live = true;
+  }
+  update(dt) {
+    if (!this.live) return;
+    let any = false; const M = this._m, Q = this._q, E = this._e, S = this._s, V = this._v;
+    for (let i = 0; i < this.max; i++) {
+      const P = this.p[i];
+      if (P.t >= 1) { M.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, M); continue; }
+      any = true; P.t = Math.min(1, P.t + dt / P.life);
+      const drag = P.k === 0 ? 3.2 : 1.2;                       // paper floats, graphite drops
+      P.vx -= P.vx * drag * dt; P.vz -= P.vz * drag * dt; P.vy -= (P.k === 0 ? 3.5 : 9) * dt; if (P.k === 0) P.vy = Math.max(P.vy, -0.9);
+      P.x += P.vx * dt; P.y += P.vy * dt; P.z += P.vz * dt;
+      P.rx += P.wx * dt; P.ry += P.wy * dt; P.rz += P.wz * dt;
+      const f = P.t < 0.75 ? 1 : 1 - (P.t - 0.75) / 0.25;
+      Q.setFromEuler(E.set(P.rx, P.ry, P.rz)); S.set(P.sx * f, P.sy * f, 1); V.set(P.x, P.y, P.z);
+      M.compose(V, Q, S); this.mesh.setMatrixAt(i, M);
+    }
+    this.mesh.count = this.max; this.mesh.instanceMatrix.needsUpdate = true;
+    if (!any) { this.live = false; this.mesh.count = 0; }
+  }
+}
+
+/**
  * Contact shadows: soft occlusion where the body meets the ground, under each foot and under the
  * whole figure. They darken as a foot comes down and fade as it lifts, so steps and landings read
  * as weight on the ground. Three small quads, no extra shadow pass.

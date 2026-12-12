@@ -356,14 +356,16 @@ export class Drafts {
     const A = this.app, c = A.controller;
     if (c.invulnerable) { A.sound.whoosh(c.pos, 0.5); return; }
     if (this.parried(s) && !s.enter) {                        // a thrown hatch-stroke, struck as it lands: batted away
-      A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06);
+      A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(0.2, 0.7, 70);
       return;
     }
     if (this.parried(s)) {
       const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
       s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
       A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
-      A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04);
+      A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04); A.input.rumble(0.5, 0.9, 140);
+      if (A.burst) A.burst.spawn(this._p.set(s.pos.x, s.pos.y + 1.1, s.pos.z), dx / d, dz / d, 1.2, true);
+      A.slowMo = Math.max(A.slowMo || 0, 0.3);
       if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.1);
       if (A.post) A.post.pulse('memory', 0.4);
       this.parries = (this.parries || 0) + 1; this.note('parry');
@@ -375,7 +377,8 @@ export class Drafts {
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;
     this.kb.set(dx / d * push, 0, dz / d * push);
     A.sound.smudge(c.pos);
-    A.cam.shake = Math.max(A.cam.shake, 0.07); A.hitStop = Math.max(A.hitStop || 0, 0.06);
+    A.cam.shake = Math.max(A.cam.shake, 0.07); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(1, 0.4, 200);
+    A.cam.kick(dx / d * 0.09, 0.02, dz / d * 0.09, 0);
     A.character.flash = Math.max(A.character.flash, 0.7);
     if (A.post) A.post.pulse('erase', 0.75);
   }
