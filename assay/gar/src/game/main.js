@@ -739,7 +739,13 @@ async function enterRoom(i) {
       startFight(); room.t0 = G.t; return;
     }
     ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
-    await wait(1.5);
+    {   /* a breath at ground level before the day starts: over his shoulder, toward the file coming on */
+      let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
+      let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const at = (b, s, h) => [K.pos.x - dx * b - dz * s, h, K.pos.z - dz * b + dx * s], look = [K.pos.x + dx * l * 0.6, 1.25, K.pos.z + dz * l * 0.6];
+      G.cam.cut([at(5.4, 2.0, 2.3), look], [at(4.4, 1.6, 2.05), look], 2.6);
+    }
+    await wait(2.1);
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
