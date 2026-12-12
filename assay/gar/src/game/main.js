@@ -20,8 +20,10 @@ import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall, posesFor } from './recall.js';
-import { BOSSES } from './bosses.js';
-import { ASSAY2, AUDITOR, WARDEN_POST } from '../char/assay2.js';
+import { BOSSES, PART2 } from './bosses.js';
+import { NIGHTS } from './nights.js';
+import { KEEP } from '../world/keep.js';
+import { ASSAY2, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -578,7 +580,9 @@ async function startRun(part = 1) {
     // he comes to day twenty-six with what the first half gave him: two memories, if any have come back
     ui.hideCard();
     for (let k = 0; k < 2; k++) { const opts = offer(G.run, G.ledger); if (opts.length) carry(await choose('WHAT HE CARRIES', k ? 'And one more.' : 'Twenty-five days are behind him. Carry two memories into the rest.', opts)); }
-    return enterRoom(Math.max(0, Math.min(G.run.rooms.length - 1, +(Q.get('at') || 0))));
+    // dev: ?at=N opens on the Nth set piece, ?night=dais (or cloak) on that night
+    const at = Q.get('night') ? G.run.rooms.findIndex(r => r.id === Q.get('night')) : G.run.rooms.findIndex(r => r.set === PART2[Math.max(0, Math.min(PART2.length - 1, +(Q.get('at') || 0)))]);
+    return enterRoom(Math.max(0, at));
   }
   if (!G.ledger.seen.opening || Q.get('opening')) await opening();
   await enterRoom(Q.get('day3') ? 1 : 0);   // dev: ?day3=1 opens on the camp
@@ -685,11 +689,11 @@ async function enterRoom(i) {
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
-  const SET = room.set ? BOSSES[room.set] : null;
-  housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn));
-  G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep ? 'keep' : false);
+  const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
+  housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
+  G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
-  G.world.storm(!!SET?.storm); courtShow(false);
+  G.world.storm(!!SET?.storm); courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -728,6 +732,7 @@ async function enterRoom(i) {
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
   else if (room.kind === 'campday') campDay(day, A);
   else if (room.kind === 'boss') bossRoom(room, A);
+  else if (room.kind === 'night') nightRoom(room);
   else fordRoom();
 }
 // the day goes on: Teal keeps coming until its file is spent
@@ -956,6 +961,7 @@ async function talkLines(lines, f) {
   const K = G.kael, W = G.walk || {};
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
   if (W.mark) W.mark.visible = false;
+  if (W.night) { for (const g of W.guards) { g.f.move.set(0, 0); g.cone.visible = false; } for (const o of W.folk) o.f.move.set(0, 0); }   // nobody walks on while he reads
   if (f) {
     K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
     f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
@@ -973,11 +979,11 @@ async function talkLines(lines, f) {
     ui.sub(null); await wait(0.12);
   }
 }
-const walkObj = () => { const W = G.walk; return !W.wood ? 'Fetch wood from the pile (east). Somebody is sitting on it' : !W.pump ? 'Raise water at the pump house (south-west)' : 'Light the fire'; };
+const walkObj = () => { const W = G.walk; if (W.night) return nightObj(W); return !W.wood ? 'Fetch wood from the pile (east). Somebody is sitting on it' : !W.pump ? 'Raise water at the pump house (south-west)' : 'Light the fire'; };
 function walkOn() {
-  const W = G.walk; if (!W) return; G.mode = 'fight'; W.busy = false; G.cam.zoom = 0.85; G.cam.yaw = Math.PI - 0.22; G.cam.release(); ui.hud(false);   // the camera from the river side: open water behind the lens, the wood behind the tents
+  const W = G.walk; if (!W) return; G.mode = 'fight'; W.busy = false; G.cam.zoom = W.night?.stealth ? 1.3 : 0.85; G.cam.yaw = W.night?.keep || W.night?.isle ? 0 : Math.PI - 0.22; G.cam.release(); ui.hud(false);   // the camera from the river side: open water behind the lens, the wood behind the tents
   if (touchy && input.touch) input.mode = 'touch'; input.showTouch(!!input.touch);
-  ui.where(walkObj(), 'Day three · House Violet');
+  ui.where(walkObj(), W.night ? W.night.where : 'Day three · House Violet');
 }
 async function campDay(day, A) {
   const run = G.run, K = G.kael;
@@ -1009,7 +1015,8 @@ async function campDay(day, A) {
 function walkMark(dt) {
   const W = G.walk;
   if (!W.mark) { W.mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: '#e8c25a', transparent: true, opacity: 0.9, depthTest: false })); W.mark.scale.y = 1.6; W.mark.renderOrder = 5; scene.add(W.mark); }
-  const id = !W.wood ? 'wood' : !W.pump ? 'pump' : 'fire', s = W.spots.find(x => x.id === id), K = G.kael;
+  const id = W.night ? nightMark(W) : !W.wood ? 'wood' : !W.pump ? 'pump' : 'fire', s = W.spots.find(x => x.id === id), K = G.kael;
+  if (!s) { W.mark.visible = false; return; }
   const d = Math.hypot(s.at[0] - K.pos.x, s.at[1] - K.pos.z);
   W.mark.visible = G.mode === 'fight' && !W.foe && d > 1.6;
   W.mark.position.set(s.at[0], G.world.ground(s.at[0], s.at[1]) + 2.3 + Math.sin(G.t * 2.4) * 0.12, s.at[1]); W.mark.rotation.y += dt * 1.6;
@@ -1017,8 +1024,9 @@ function walkMark(dt) {
 // what is near him: the nearest of the people and the things, inside arm's length and a step
 function walkNear() {
   const W = G.walk, K = G.kael; let best = null, bd = 1e9;
+  if (W.run) return null;   // the pole is in both hands
   for (const o of W.folk) { if (o.gone) continue; const d = Math.hypot(o.f.pos.x - K.pos.x, o.f.pos.z - K.pos.z); if (d < 1.7 && d < bd) { bd = d; best = { kind: 'folk', o, label: o.name, verb: 'Talk' }; } }
-  for (const s of W.spots) { if (s.task && ((s.id === 'wood' && W.wood) || (s.id === 'pump' && W.pump))) continue; const d = Math.hypot(s.at[0] - K.pos.x, s.at[1] - K.pos.z); if (d < 1.5 && d - 0.25 < bd) { bd = d - 0.25; best = { kind: 'spot', o: s, label: s.label, verb: s.verb }; } }
+  for (const s of W.spots) { if (s.hidden) continue; if (s.task && ((s.id === 'wood' && W.wood) || (s.id === 'pump' && W.pump))) continue; const d = Math.hypot(s.at[0] - K.pos.x, s.at[1] - K.pos.z); if (d < 1.5 && d - 0.25 < bd) { bd = d - 0.25; best = { kind: 'spot', o: s, label: s.label, verb: s.verb }; } }
   return best;
 }
 function walkTick(dt, pressed) {
@@ -1028,8 +1036,9 @@ function walkTick(dt, pressed) {
     if (!o.f.c.root.visible || o.f === W.foe) continue;
     const d = K.pos.clone().sub(o.f.pos).setY(0), l = d.length();
     if (l < 0.66 && l > 1e-4) { K.pos.addScaledVector(d, (0.66 - l) / l); K.place(); }
-    const near = l < 4.5; o.f.anim.look = near ? K.headPos() : null;
+    const near = l < 4.5; o.f.anim.look = near && !o.guard ? K.headPos() : null;
   }
+  if (W.night) nightTick(dt, W.busy || G.mode !== 'fight');
   if (W.foe) {   // Thorne: blades down, the other way
     const T = W.foe;
     if (T.hp <= 0 && T.state === 'down' && T.t > 1.0 && !W.busy) { W.busy = true; thorneDown(); }
@@ -1051,6 +1060,7 @@ function walkTick(dt, pressed) {
 async function walkAct(n) {
   const W = G.walk; if (!n || W.busy) return; W.busy = true;
   const K = G.kael;
+  if (W.night) return nightAct(n);
   if (n.kind === 'folk') {
     const o = n.o, set = o.id === 'thorne' && W.wood ? o.after : o.lines[Math.min(o.n, o.lines.length - 1)]; o.n++;
     await talkLines(set, o.f);
@@ -1183,6 +1193,9 @@ function campDone() {
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
   if (W.mark) { scene.remove(W.mark); W.mark.geometry.dispose(); W.mark.material.dispose(); }
+  for (const g of W.guards || []) { scene.remove(g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.f.lockFace = null; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; }
+  if (W.pole) scene.remove(W.pole);
+  if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); }
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
 }
@@ -1202,6 +1215,226 @@ async function campNight(day, A) {
   ]);
   if (pick.id === 'fire') K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
   else { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one to the Ford.', opts)); }
+  await enterRoom(run.i + 1);
+}
+// ------------------------------------------------------------------------------ the nights between (nights.js)
+// He walks, as on day three: only the feet answer, and a press near a thing is a look at it. On the dais two
+// Wardens walk their rounds, and what they see they send back to the edge.
+const SEE = 3.3, SEE_HALF = 0.62;   // how far a Warden sees, and the half-angle of it (ours)
+let GUARDS = null;
+async function nightGuards(n) {
+  if (!GUARDS) {
+    G.waiting = true; const c0 = await buildCharacterAsync(WARDEN_POST, { quality: P.char * 0.7 }, SLICE); G.waiting = false;
+    GUARDS = [c0, cloneCharacter(c0)].map(c => {
+      const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.4, team: 'none', name: 'A Warden' });
+      f.trail = G.fx.trail(c.sockets.blade, [1, 1, 1]); f.anim.guard = posesFor(c).post; f.update(1 / 60); chalked(f); c.root.visible = false; return f; });
+    renderer.compile(scene, camera);
+  }
+  return GUARDS.slice(0, n);
+}
+const nightObj = (W) => W.night.obj(W), nightMark = (W) => W.night.mark(W);
+let KESTREL_F = null;
+async function nightRoom(room) {
+  const N = NIGHTS[room.id], K = G.kael, [ox, oz] = N.keep ? [KEEP.x, KEEP.z] : N.isle ? G.world.island.at : [0, 0], at = ([x, z]) => [x + ox, z + oz];
+  G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
+  ui.card(N.card[0], 'Calling them up', 0);
+  let folk = [], guards = [];
+  if (N.camp) {
+    G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit');
+    const B = campBodies(), use = { v0: 0, v1: 0 };
+    folk = N.folk.map(o => {
+      const f = o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
+      dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
+      f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
+      f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+      return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
+    });
+  }
+  if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
+  if (N.kestrel) {
+    if (!KESTREL_F) {
+      G.waiting = true; const c = await buildCharacterAsync(KESTREL_STACK, { quality: P.char * 0.75 }, SLICE); G.waiting = false;
+      const f = KESTREL_F = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3, team: 'none', name: 'The apprentice' });
+      f.trail = { on: false }; f.anim.guard = posesFor(c).stand; f.update(1 / 60); chalked(f); c.root.visible = false; renderer.compile(scene, camera);
+    }
+    const f = KESTREL_F; fresh(f); f.ai = null; f.state = 'idle'; f.folk = true; f.c.root.visible = false;
+    folk.push({ id: 'kestrel', name: 'The apprentice', f, gone: true, lines: N.kestrel.after });
+  }
+  if (N.guards) {
+    const fs = N.guardsFrom === 'teal' ? G.pool.slice(0, N.guards.length) : await nightGuards(N.guards.length);
+    guards = N.guards.map((g, i) => {
+      const f = fs[i], route = g.route.map(([x, z, w]) => [x + ox, z + oz, w]);
+      if (N.guardsFrom === 'teal') { dress(f, ALLY); freshWear(f); f.ai?.drop(); f.speedMax = 3.4; }
+      fresh(f); f.ai = null; f.state = 'idle'; f.folk = true; f.c.root.visible = true;
+      const guard0 = f.anim.guard; if (N.guardsFrom === 'teal') f.anim.guard = posesFor(f.c).post || guard0;
+      const geo = new THREE.BufferGeometry(), v = [0, 0, 0], ix = [], S = 14;
+      for (let k = 0; k <= S; k++) { const a = -SEE_HALF + (k / S) * SEE_HALF * 2; v.push(Math.sin(a) * SEE, 0, Math.cos(a) * SEE); if (k) ix.push(0, k, k + 1); }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(ix);
+      const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffd08a', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); cone.renderOrder = 4; scene.add(cone);
+      return { f, route, i: 1, wait: 0, alert: 0, cone, guard0 };
+    });
+    folk.push(...guards.map((g, i) => ({ id: 'warden' + i, f: g.f, guard: true, gone: true })));
+  }
+  ui.hideCard();
+  G.walk = { night: N, room, folk, guards, spots: N.spots.map(s => ({ ...s, at: at(s.at) })), blocks: (N.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]), spawn: at(N.spawn), look: at(N.face),
+    read: new Set(), joined: 0, caught: 0, grace: 1.5, trail: [], dark: false, run: false, clock: 0, tries: 0, at, near: null, tap: false, busy: true, foe: null, bare: false, undo() {} };
+  nightPlace();
+  ui.place(...N.place);
+  const sp = G.walk.spawn, lk = G.walk.look, dx = lk[0] - sp[0], dz = lk[1] - sp[1], dl = Math.hypot(dx, dz) || 1;
+  G.cam.cut([[sp[0] - dx / dl * 7, 5.5, sp[1] - dz / dl * 7], [lk[0], 1, lk[1]]], [[sp[0] - dx / dl * 4.5, 3.2, sp[1] - dz / dl * 4.5], [lk[0], 1, lk[1]]], 7);
+  await wait(0.25);
+  ui.setVeil(false); ui.card(N.card[0], N.card[1], 2.8, ui.cal(N.day, true));
+  await wait(3.0);
+  if (N.open.length) await talkLines(N.open);
+  walkOn();
+  if (N.toast) { const W = G.walk; ui.sub(null, N.toast, { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 5200); }
+}
+// him at the edge, and the Wardens at the head of their rounds
+function nightPlace() {
+  const W = G.walk, K = G.kael;
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0);
+  K.pos.set(W.spawn[0], 0, W.spawn[1]); K.facing = Math.atan2(W.look[0] - W.spawn[0], W.look[1] - W.spawn[1]); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  for (const g of W.guards) { const r = g.route; g.i = 1; g.wait = 0; g.alert = 0; g.f.lockFace = null; g.f.vel.set(0, 0, 0); g.f.pos.set(r[0][0], 0, r[0][1]); g.f.facing = Math.atan2(r[1][0] - r[0][0], r[1][1] - r[0][1]); g.f.place(); g.f.anim.replant(); }
+}
+function nightTick(dt, paused) {
+  const W = G.walk, N = W.night, K = G.kael;
+  for (const b of W.blocks) { const dx = K.pos.x - b[0], dz = K.pos.z - b[1], l = Math.hypot(dx, dz), r = b[2] + 0.28; if (l < r && l > 1e-4) { K.pos.x += dx / l * (r - l); K.pos.z += dz / l * (r - l); K.place(); } }
+  W.grace -= dt;
+  if (W.run && !paused) {   // the standard in his hands, and the stack relighting
+    const c0 = Math.ceil(W.clock); W.clock -= dt;
+    if (Math.ceil(W.clock) !== c0) { ui.where(N.obj(W), N.where); if (W.clock < 3) Audio.play('heart'); }
+    if (N.home(K.pos.x - W.at([0, 0])[0], K.pos.z - W.at([0, 0])[1])) return nightHome();
+    if (W.clock <= 0) return nightLate();
+  }
+  if (W.pole) { W.pole.position.set(K.pos.x + Math.sin(K.facing + 1.3) * 0.32, K.pos.y, K.pos.z + Math.cos(K.facing + 1.3) * 0.32); W.pole.rotation.y = K.facing + 1.6; }
+  for (const g of W.guards) {
+    const f = g.f, c = g.cone;
+    c.visible = !paused; c.position.set(f.pos.x, f.pos.y + 0.04, f.pos.z); c.rotation.y = f.facing;
+    if (paused) { f.move.set(0, 0); continue; }
+    const [tx, tz, hold] = g.route[g.i], dx = tx - f.pos.x, dz = tz - f.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) {   // at a corner: a breath, already turning to the next leg
+      f.move.set(0, 0); g.wait += dt; const nx = g.route[(g.i + 1) % g.route.length];
+      f.lockFace = (f.lockFace || new THREE.Vector3()).set(nx[0], 0, nx[1]);
+      if (g.wait > hold) { g.wait = 0; g.i = (g.i + 1) % g.route.length; f.lockFace = null; }
+    } else f.move.set(dx / d * 0.42, dz / d * 0.42);
+    const kx = K.pos.x - f.pos.x, kz = K.pos.z - f.pos.z, kd = Math.hypot(kx, kz) || 1e-4;
+    const seen = W.grace < 0 && (kd < 0.85 || (kd < SEE && (kx * Math.sin(f.facing) + kz * Math.cos(f.facing)) / kd > Math.cos(SEE_HALF)));
+    g.alert = seen ? g.alert + dt : Math.max(0, g.alert - dt * 2);
+    c.material.color.set(g.alert > 0 ? '#ff7a4a' : '#ffd08a'); c.material.opacity = g.alert > 0 ? 0.34 : 0.16;
+    if (g.alert > 0.3) return nightCaught(g);
+  }
+  if (N.camp) {
+    // those who have fallen in walk where he walked
+    const t = W.trail, l = t[t.length - 1];
+    if (!l || Math.hypot(K.pos.x - l[0], K.pos.z - l[1]) > 0.4) { t.push([K.pos.x, K.pos.z]); if (t.length > 200) t.shift(); }
+    for (const o of W.folk) {
+      if (!o.fol || paused) { o.f.move.set(0, 0); continue; }
+      const p = t[Math.max(0, t.length - 1 - o.fol * 3)], dx = p[0] - o.f.pos.x, dz = p[1] - o.f.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.45 && Math.hypot(K.pos.x - o.f.pos.x, K.pos.z - o.f.pos.z) > 1.1) { const m = Math.min(1, 0.3 + d * 0.35); o.f.speedMax = K.speedMax * 0.98; o.f.move.set(dx / d * m, dz / d * m); } else o.f.move.set(0, 0);
+    }
+  }
+}
+async function nightCaught(g) {
+  const W = G.walk, N = W.night, k = W.caught++;
+  W.busy = true; for (const q of W.guards) { q.f.move.set(0, 0); q.cone.visible = false; }
+  Audio.play('hit'); ui.flash(); G.cam.shake(0.25);
+  await talkLines([sayL(N.who, N.caught[k % N.caught.length]), narrL(N.caughtNarr[k >= 2 ? 1 : 0])], g.f);
+  if (G.walk !== W) return;
+  ui.setVeil(true); await wait(0.5);
+  nightPlace(); W.grace = 1.5;
+  ui.setVeil(false); walkOn();
+}
+async function nightAct(n) {
+  const W = G.walk, N = W.night, K = G.kael;
+  if (n.kind === 'folk') {
+    const o = n.o; await talkLines(o.lines, o.f); if (G.walk !== W) return;
+    o.gone = true; if (!o.fol) o.fol = ++W.joined;   // spoken to, they fall in behind him
+    return walkOn();
+  }
+  const s = n.o, back = () => G.walk === W && walkOn();
+  K.facing = Math.atan2(s.at[0] - K.pos.x, s.at[1] - K.pos.z); K.place();
+  if (s.done?.(W)) { if (s.doneLines.length) await talkLines(s.doneLines); return back(); }
+  if (s.need && !s.need(W)) { await talkLines(s.early); return back(); }
+  if (s.heart) Audio.play('heart');
+  if (s.scene === 'valve') valveScene(s);
+  await talkLines(s.lines); if (G.walk !== W) return;
+  W.read.add(s.id);
+  if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
+  if (s.then === 'run') nightRun();
+  if (s.exit) return nightOut(s);
+  walkOn();
+  if (s.then === 'run') { ui.sub(null, 'RUN. The ford.', { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 2600); }
+}
+// the wheel: his hand on the pipe first, and a voice behind him. He does not turn round
+function valveScene(s) {
+  const W = G.walk, N = W.night, K = G.kael, o = W.folk.find(x => x.id === 'kestrel'), v = G.world.island.pumpAt;
+  K.pos.set(s.at[0], 0, s.at[1]); K.facing = Math.atan2(v[0] - s.at[0], v[1] - s.at[1]); K.place(); K.anim.replant();
+  const fw = [Math.sin(K.facing), Math.cos(K.facing)], b = N.kestrel.behind, sd = [fw[1], -fw[0]];
+  o.f.pos.set(K.pos.x - fw[0] * b + sd[0] * 0.9, 0, K.pos.z - fw[1] * b + sd[1] * 0.9); o.f.facing = K.facing; o.f.c.root.visible = true; o.f.place(); o.f.anim.replant(); o.f.anim.look = K.headPos();
+  // over her shoulder, on his back and the wheel: he does not turn round
+  const y = K.pos.y, p = (d, w, h) => [K.pos.x - fw[0] * d + sd[0] * w, y + h, K.pos.z - fw[1] * d + sd[1] * w], at = [K.pos.x + fw[0] * 0.3, y + 1.2, K.pos.z + fw[1] * 0.3];
+  G.cam.cut([p(3.9, 0.15, 2.25), at], [p(3.5, 0.1, 2.1), at], 30);
+}
+// the lamps go out, one after another. The picket at the standard goes to see why; the others are tired
+function nightDark() {
+  const W = G.walk, K = G.kael, I = G.world.island;
+  W.dark = true; I.lamps(false); Audio.play('wheel'); W.grace = 3; W.spawn = W.at(W.night.respawn);
+  const g = W.guards.pop(); if (g) { g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
+  for (const q of W.guards) q.route = q.route.map(([x, z, w]) => [x, z, w * 1.6]);
+  const o = W.folk.find(x => x.id === 'kestrel'); if (o) o.gone = false;
+  const c = I.at;
+  G.cam.cut([[c[0] + 9, K.pos.y + 9, c[1] + 12], [c[0], 1, c[1]]], [[c[0] + 7, K.pos.y + 7.5, c[1] + 10], [c[0], 1, c[1]]], 9);
+}
+// the pole in both hands, and a quarter of a minute
+function nightRun() {
+  const W = G.walk, N = W.night;
+  W.run = true; W.clock = N.clock(W.tries); W.grace = 1e9;
+  for (const g of W.guards.splice(0)) { g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
+  G.world.island.standard(false);
+  if (!W.pole) {
+    const g = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: '#3c2d20', roughness: 0.9 });
+    const po = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.0, 6), pm); po.position.y = 1.6; po.castShadow = true; g.add(po);
+    const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshStandardMaterial({ color: '#23807a', side: THREE.DoubleSide, roughness: 0.85 })); cl.position.set(0.42, 2.6, 0); g.add(cl);
+    const bs = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: '#e8c25a', metalness: 0.8, roughness: 0.35 })); bs.position.y = 3.14; g.add(bs);
+    g.rotation.z = 0.12; scene.add(g); W.pole = g;
+  }
+}
+async function nightLate() {
+  const W = G.walk, N = W.night, K = G.kael, n = ++W.tries, s = W.spots.find(x => x.id === 'std');
+  W.busy = true; Audio.play('lose'); ui.flash(); G.world.island.lamps(true, true);
+  await talkLines([narrL(N.late[0]), narrL(N.late[n > 1 ? 2 : 1])]); if (G.walk !== W) return;
+  ui.setVeil(true); await wait(0.4);
+  G.world.island.lamps(false); K.state = 'idle'; K.vel.set(0, 0, 0); K.pos.set(s.at[0], 0, s.at[1]); K.facing = Math.atan2(W.spawn[0] - K.pos.x, W.spawn[1] - K.pos.z) ; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  W.clock = N.clock(n); ui.setVeil(false); walkOn();
+}
+async function nightHome() {
+  const W = G.walk, N = W.night, K = G.kael;
+  W.run = false; W.busy = true; K.move.set(0, 0);
+  G.world.island.lamps(true, true); Audio.play('water');
+  const c = G.world.island.at;
+  G.cam.cut([[K.pos.x + 2.6, K.pos.y + 2.0, K.pos.z + 3.4], [c[0] + 2, 1.4, c[1]]], [[K.pos.x + 2.0, K.pos.y + 1.8, K.pos.z + 2.8], [c[0] + 2, 1.4, c[1]]], 9);
+  await talkLines(N.homeLines); if (G.walk !== W) return;
+  nightOut({});
+}
+async function nightOut(s) {
+  const W = G.walk, N = W.night, K = G.kael, run = G.run;
+  G.mode = 'cine'; ui.where(null); ui.hubPrompt(null);
+  if (s.turn) {
+    // he turns round: all of them, behind him
+    ui.setVeil(true); await wait(0.5);
+    const back = Math.atan2(3.3 - K.pos.x, 8.75 - K.pos.z); K.facing = back; K.place(); K.anim.replant();
+    W.folk.forEach((o, k) => { const n = W.folk.length, row = k < 4 ? 0 : 1, a = ((row ? k - 4 : k) - (row ? (n - 5) / 2 : 1.5)) * 0.95, d = 2.4 + row * 1.1;
+      const x = K.pos.x + Math.sin(back) * d + Math.cos(back) * a, z = K.pos.z + Math.cos(back) * d - Math.sin(back) * a;
+      o.fol = o.fol || 1; o.f.move.set(0, 0); o.f.vel.set(0, 0, 0); o.f.pos.set(x, 0, z); o.f.facing = Math.atan2(K.pos.x - x, K.pos.z - z); o.f.place(); o.f.anim.replant(); o.f.anim.look = K.headPos(); });
+    W.trail.length = 0;
+    const b = [Math.sin(back), Math.cos(back)];
+    G.cam.cut([[K.pos.x - b[0] * 3.4 - b[1] * 1.6, 2.5, K.pos.z - b[1] * 3.4 + b[0] * 1.6], [K.pos.x + b[0] * 2.4, 1.2, K.pos.z + b[1] * 2.4]], [[K.pos.x - b[0] * 2.6 - b[1] * 1.2, 2.1, K.pos.z - b[1] * 2.6 + b[0] * 1.2], [K.pos.x + b[0] * 2.4, 1.2, K.pos.z + b[1] * 2.4]], 9);
+    await wait(0.2); ui.setVeil(false);
+    await talkLines(s.turn); if (G.walk !== W) return;
+  }
+  ui.setVeil(true); await wait(0.6);
+  campDone();
+  if (N.after) { ui.card(N.after[0], N.after[1], 2.6, ui.cal(N.day + 1)); await wait(2.8); }
   await enterRoom(run.i + 1);
 }
 // day nineteen: always the Ford, always Vant, always single combat
@@ -1488,6 +1721,7 @@ function soundScene() {
     if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
     else if (R.kind === 'pairing') { m = 'pairing'; a = null; }
     else if (R.kind === 'campday') { const lit = G.walk?.lit; m = lit ? 'fire' : 'valley'; a = lit ? 'fire' : 'river'; }
+    else if (R.kind === 'night') { m = 'night'; a = R.id === 'dais' ? null : 'fire'; }
     else if (R.kind === 'boss') { m = R.night ? 'night' : 'ford'; a = R.set === 'lamp' ? 'fire' : R.set === 'keep' ? null : 'river'; }
     else if (R.kind === 'camp' || R.night) { m = 'night'; a = 'fire'; }
     else if (R.kind === 'ford' || G.enc === 'duel') { m = 'ford'; a = 'river'; }

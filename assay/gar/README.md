@@ -223,9 +223,21 @@ A second run on the ledger's right page: the five set pieces after the Ford, in 
 | Forty | The Valley | A battle: thirty of two other Houses (red sashes), five of Violet beside him. The reserve fills when the second half of their line comes on. From here he wears the Assayers' boots: hold jump in the air to rise and hang there while the charge lasts (about two and a half seconds; it comes back on the ground). |
 | The last day | The Keep: Lucan Aurel | He cannot be beaten down: his health stops at a fifth. ELEVEN, begun once he is at half or less, breaks his blade and puts him on his knees, in front of his mother: the High Auditor sits on the dais with a Warden and his halberd either side (`court()` in `main.js`; her dress is ours). |
 
-Canon: every title, caption, taunt and line of Kael's is quoted from the old game's fights, and each pattern is the old game's for that fight. Ours and provisional: the numbers, the staging, the Keep's look, and the looks of the Sisters Vey, Corin and Voss. Not in yet: the Island, the naming at the Lamp and its wrong-name branch, the boots (he flies from day thirty-one), the Dais, the Last Night, the Pinning.
+Canon: every title, caption, taunt and line of Kael's is quoted from the old game's fights, and each pattern is the old game's for that fight. Ours and provisional: the numbers, the staging, the Keep's look, and the looks of the Sisters Vey, Corin and Voss. Not in yet: the naming at the Lamp and its wrong-name branch, the Last Night, the Pinning.
 
-Dev: `GAME.dev.startRun(2)` starts it; `?at=N` opens it on fight N (0 to 4).
+### The nights between (`src/game/nights.js`)
+
+Three nights are walked, as day three is: only his feet answer, and a press near a thing is a look at it. A gold mark hangs over what the night wants next.
+
+| Night | Where | What he does |
+|---|---|---|
+| Twenty-five | The Island (before the Standard) | Across the ford to Teal's island. Shut the lamp valve at the pump house, where the apprentice at the stack (Kestrel Dray, unnamed) speaks to his back; the lamps go out; take Teal's standard; run for the ford before the stack relights them. Three pickets walk the island while the lamps are lit, two once they are out. |
+| Thirty | The Dais (before the Assayer) | The top of the keep at night. Read the grading book and the viewing glass, then find his own page in the roster and tear it out. Two Wardens walk it. |
+| Thirty-one, after dark | The Cloak (after the Assayer) | He walks into the camp in the white cloak. Those he speaks to fall in behind him; at the far end he breaks the ribbon on the cache. |
+
+A picket or a Warden sees about three metres ahead in a cone drawn on the ground (it turns red as they notice him); being seen sends him back to where he came in, with the old game's lines. Canon: every card, objective and line is quoted from the old game's missions for those nights (`raid`, `dais`, the walk that opens THE CLOAK), and the order of each is the mission's. Ours and provisional: where things stand, sight ranges and patrol routes, the run's clock (six seconds and a little more each try), the label "The apprentice", her grey coat's cut, and that the Assayers' dais is the keep's top. The river now opens into a pool round Teal's island, with a ford to it from the south bank (`ISLE` in `world/terrain.js`); Teal's tents, lamps, standard, cairns and pump house stand on it in every scene.
+
+Dev: `GAME.dev.startRun(2)` starts it; `?at=N` opens it on fight N (0 to 4); `?night=island`, `?night=dais` or `?night=cloak` opens it on that night; `GAME.walkAct(id)` acts on a spot or a person by id.
 
 ## Welcome note and sound
 

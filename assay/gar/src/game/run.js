@@ -11,6 +11,7 @@
 // effect text is plain description.
 
 import { BOSSES, PART2 } from './bosses.js';
+import { NIGHTS, NIGHT_BEFORE } from './nights.js';
 const KEY = 'gar.ledger';
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -167,6 +168,8 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
     const slots = PART2.map(id => { const B = BOSSES[id]; return B.battle
       ? { kind: 'fight', type: 'battle', set: id, arena: B.arena, day: B.day, time: B.time, roster: B.roster.split(''), reward: 'bread', ...TYPES.battle, field: B.field, group: B.group, allies: B.allies, pressure: B.pressure }
       : { kind: 'boss', set: id, arena: B.arena, day: B.day, night: !!B.night, time: B.time, dayName: B.dayName }; });
+    // the nights between them: the dais before the Assayer, the cloak after him
+    for (const id in NIGHT_BEFORE) { const k = slots.findIndex(q => q.set === id), nid = NIGHT_BEFORE[id], N = NIGHTS[nid]; if (k >= 0) slots.splice(k, 0, { kind: 'night', id: nid, arena: N.keep ? 'keep' : N.isle ? 'bank' : 'camp', day: N.day, night: true, time: 'night' }); }
     return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: ledger.runs.length + 1 };
   }
   const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
@@ -216,6 +219,6 @@ export function closeRun(run, ledger, result, at, secs) {
 }
 // The Assay's calendar as the ledger lists it. Only day nineteen can be opened yet.
 export const CALENDAR = [
-  ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island'], ['Day twenty-six', 'The Standard', 'standard'],
+  ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island', 'island'], ['Day twenty-six', 'The Standard', 'standard'],
   ['Night twenty-eight', 'The Lamp', 'lamp'], ['Day thirty-one', 'The Assayer', 'assayer'], ['Day forty', 'The Valley', 'valley'], ['The last day', 'The Keep', 'keep'],
 ];

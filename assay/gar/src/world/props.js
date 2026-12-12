@@ -1,7 +1,7 @@
 // Landmarks and environmental storytelling at the Ford. Text on objects is canon and quoted exactly.
 import * as THREE from 'three';
 import { makeMaterial, wearState } from '../render/materials.js';
-import { height, RIVER } from './terrain.js';
+import { height, RIVER, ISLE } from './terrain.js';
 
 const wear = wearState(); wear.uDirt.value = 0.35; wear.uSoot.value = 0.25; wear.uScratch.value = 0.3;
 const M = {
@@ -98,7 +98,7 @@ function rankingBoard() {
   return shadow(g);
 }
 
-function tent() {
+function tent(house = 'violet') {
   const g = new THREE.Group();
   const geo = new THREE.BufferGeometry();
   const w = 1.3, L = 2.4, h = 1.35;
@@ -108,7 +108,7 @@ function tent() {
   g.add(new THREE.Mesh(geo, M.canvas));
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L + 0.4, 6), M.woodDark); pole.rotation.x = Math.PI / 2; pole.position.y = h; g.add(pole);
   // House Violet's pennant on the ridge
-  const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), makeMaterial('cloth', { color: '#4f3690', side: THREE.DoubleSide }, wear)); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
+  const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), makeMaterial('cloth', { color: house === 'violet' ? '#4f3690' : HOUSE[house], side: THREE.DoubleSide }, wear)); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 5), M.woodDark); st.position.set(0, h + 0.3, L / 2 + 0.2); g.add(st);
   return shadow(g);
 }
@@ -229,7 +229,7 @@ function cache() {
 
 export function buildProps() {
   const group = new THREE.Group(), anim = [], blockers = [];
-  const ix = -26, iz = RIVER.center(-26);
+  const ix = ISLE.x, iz = ISLE.z;
   const vent = place(ventStack(), ix, iz); group.add(vent);
   const board = place(rankingBoard(), 6.2, 7.6); board.rotation.y = -0.5; group.add(board); blockers.push([6.2, 7.6, 1.0]);
   const t1 = place(tent(), 1.2, 12.2); t1.rotation.y = 0.3; group.add(t1); blockers.push([1.2, 12.2, 1.6]);
@@ -250,6 +250,33 @@ export function buildProps() {
   for (const [x, z, k] of [[-7, -10.5, 'teal'], [-1.5, -12, 'watch'], [4.5, -11.5, 'teal'], [9.5, -9.5, 'teal']]) {
     const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
   }
+  // Teal's island (canon: the old game's island map). The only pump house in the valley, a gas line off the vent stack
+  // for their lamps, three tents, their standard at the east end, their dead behind the pump house, a patron's crate
+  // not yet unhooked, and their board on the south bank facing the ford, so that we can read it. Where each stands is ours.
+  const isle = new THREE.Group(); group.add(isle);
+  const on = (o, dx, dz, ry = 0) => { place(o, ix + dx, iz + dz); o.rotation.y = ry; isle.add(o); return o; };
+  const ipump = on(pumpHouse(), -2.6, -2.2, 0.5); blockers.push([ix - 2.6, iz - 2.2, 1.35]);
+  ipump.userData.water.visible = false;
+  { const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 8), M.bronze); gl.rotation.z = Math.PI / 2; gl.rotation.y = -0.9; gl.position.set(ix - 1.5, height(ix - 1.5, iz - 1.4) + 0.5, iz - 1.4); isle.add(gl); }
+  for (const [dx, dz, ry] of [[-5.4, 1.4, 1.2], [4.3, -2.6, -0.5], [5.0, 2.4, 0.4]]) { on(tent('teal'), dx, dz, ry); blockers.push([ix + dx, iz + dz, 1.5]); }
+  const istd = on(houseStandard('teal'), 7.0, -0.2, 2.2); blockers.push([ix + 7.0, iz - 0.2, 0.3]);
+  on(cairn('teal', false), 0.3, -3.9, 0.7); on(cairn('teal', false), -0.8, -4.3, 2.0).scale.setScalar(0.85); on(cairn('teal', false), 1.3, -4.3, 1.1).scale.setScalar(0.9); on(cairn('teal', false), 0.2, -4.9, 2.9).scale.setScalar(0.8); blockers.push([ix + 0.3, iz - 3.9, 0.5], [ix - 0.8, iz - 4.3, 0.4]);
+  { const cr = new THREE.Group(); const bx = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.55), M.white); bx.position.y = 0.25; cr.add(bx);
+    const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 9, 5), M.gilt); cd.position.y = 5; cr.add(cd);
+    const sl = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), M.gilt); sl.position.set(0, 0.3, 0.28); cr.add(sl); on(shadow(cr), 6.3, -2.4, 0.3); blockers.push([ix + 6.3, iz - 2.4, 0.55]); }
+  const tb = place(rankingBoard(), ISLE.ford[0] + 1.9, ISLE.ford[1] + 0.9); tb.rotation.y = 0.5; isle.add(tb); blockers.push([ISLE.ford[0] + 1.9, ISLE.ford[1] + 0.9, 1.0]);
+  // their lamps: a shade on a post, lit off the stack
+  const lampOn = new THREE.MeshStandardMaterial({ color: '#ffe090', emissive: '#ffcf70', emissiveIntensity: 2.4, roughness: 0.5 }), lamps = [], lampAt = [[-3.6, 2.9], [2.4, 2.2], [5.6, 0.2], [-4.6, -1.6]];
+  for (const [dx, dz] of lampAt) { const g = new THREE.Group(); const po = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.3, 6), M.iron); po.position.y = 1.15; g.add(po);
+    const sh = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 10, 1, true), M.bronze); sh.position.y = 2.42; g.add(sh);
+    const gb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lampOn); gb.position.y = 2.3; g.add(gb); on(shadow(g), dx, dz); gb.castShadow = false; blockers.push([ix + dx, iz + dz, 0.25]); lamps.push(gb); }
+  const lampL = [[-4.0, 0.6], [4.0, 0.9]].map(([dx, dz]) => { const l = new THREE.PointLight('#ffd890', 0, 13, 1.6); l.position.set(ix + dx, height(ix + dx, iz + dz) + 2.6, iz + dz); isle.add(l); return l; });
+  const island = {
+    at: [ix, iz], lampAt: lampAt.map(([dx, dz]) => [ix + dx, iz + dz]), stdAt: [ix + 7.0, iz - 0.2], pumpAt: [ix - 2.6, iz - 2.2],
+    // the lamps: lit as they always are, or out for an hour; the light they throw is only paid for on the night he is there
+    lamps(lit, night = false) { lampOn.emissiveIntensity = lit ? 2.4 : 0; lampOn.color.set(lit ? '#ffe090' : '#3a3830'); for (const l of lampL) l.intensity = lit && night ? 16 : 0; ipump.userData.needle.rotation.z = lit ? -0.6 : 0.9; },
+    standard(v) { istd.visible = v; },
+  };
   // cloth moves in the wind, from the pole out
   group.traverse(o => {
     const b = o.userData && o.userData.banner; if (!b) return; const W = o.userData.w, x0 = o.position.x, p0 = b.geometry.attributes.position.array.slice();
@@ -264,5 +291,5 @@ export function buildProps() {
     pump(t, f) { turn = t; flow = f; },
     fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 10.8],
   };
-  return { group, update: (t) => anim.forEach(f => f(t)), blockers, camp, ventTop: vent.localToWorld(vent.userData.top.clone()) };
+  return { group, update: (t) => anim.forEach(f => f(t)), blockers, camp, island, ventTop: vent.localToWorld(vent.userData.top.clone()) };
 }

@@ -15,12 +15,17 @@ export function fbm(x, y, o = 4) { let s = 0, a = 0.5; for (let i = 0; i < o; i+
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // River: flows west to east (+x) across the field of play, north of centre.
+// Upstream the river opens into a pool round Teal's island: the south shore stays where it was, the north one goes back.
+const pool = (x) => 7 * (1 - smooth(9, 17, Math.abs(x + 26)));
 export const RIVER = {
-  center: (x) => -2.2 + Math.sin(x * 0.045) * 2.6 + Math.sin(x * 0.11 + 1.3) * 0.8,
-  half: (x) => 4.2 + Math.sin(x * 0.07) * 0.8,
+  center: (x) => -2.2 + Math.sin(x * 0.045) * 2.6 + Math.sin(x * 0.11 + 1.3) * 0.8 - pool(x),
+  half: (x) => 4.2 + Math.sin(x * 0.07) * 0.8 + pool(x),
   level: -0.32,
   fordX: [-6.5, 6.5],     // the gravel bar
 };
+// Teal's island, in the middle of the pool: its centre, and the ford that reaches it [from x, z, to x, z]
+export const ISLE = { x: -26, z: RIVER.center(-26) };
+ISLE.ford = [-22.4, ISLE.z + 11.0, -23.4, ISLE.z + 5.0];
 // Other clearings along the south bank, where a day's fighting can happen: [x, z, radius].
 // East, the wood line; west, the bank opposite Teal's island and the vent stack.
 export const GLADES = [[24, 10.5, 8], [-21, 5.5, 7.5]];
@@ -46,8 +51,11 @@ export function height(x, z) {
   const cd = Math.hypot(x - 3, z - 9.5);
   if (cd < 6) h = h * smooth(2.5, 6, cd) + 0.42 * (1 - smooth(2.5, 6, cd));
   // Teal's island upstream
-  const id = Math.hypot((x + 26) * 0.8, z - RIVER.center(-26));
-  if (id < 6) h = Math.max(h, 0.5 - id * id * 0.03);
+  const id = Math.hypot((x - ISLE.x) * 0.5, (z - ISLE.z) * 0.85);
+  if (id < 6) h = Math.max(h, 0.45 - smooth(4.0, 6, id) * 1.2);
+  // and the ford to it from the south bank: cold to the knee
+  { const [ax, az, bx, bz] = ISLE.ford, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), fd = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (fd < 1.9) h = Math.max(h, (RIVER.level - 0.2) * (1 - smooth(1.0, 1.9, fd)) + Math.min(h, RIVER.level - 0.2) * smooth(1.0, 1.9, fd)); }
   return h;
 }
 export function waterDepth(x, z) { return Math.max(0, RIVER.level - height(x, z)); }

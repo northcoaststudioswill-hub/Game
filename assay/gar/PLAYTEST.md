@@ -31,11 +31,17 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The forms: the lessons on Dorian.
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
-- **Not in this build:** the later pages of the book (the Island to the Keep).
+- **Not in this build:** the naming at the Lamp, the Last Night and the Pinning.
 
 ### The back half (new)
 
-On the ledger's right page, under Begin a run: **The back half**. Five fights in a row, from day twenty-six to the last day.
+On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with three nights walked between them.
+
+- **The nights (new).** You only walk, as on day three: no attacks. Press the use button near a thing to look at it. A gold marker shows where the night wants you next.
+  - **The Island** (first). Cross the ford. Pickets walk the island; the cone on the ground is what they see. Shut the valve at the pump house, take the standard at the east end, then run back to the ford before the clock runs out.
+  - **The Dais** (before the Assayer). Two Wardens. Read the book, the glass, then the roster.
+  - **The Cloak** (after the Assayer). Nobody is against you. Talk to people; walk to the cache at the far end.
+  - Being seen only sends you back to where you came in.
 
 - **The Standard.** Two sisters who attack from both sides, one a beat after the other.
 - **The Lamp.** Corin Ashby, at night by the fire.

@@ -127,7 +127,7 @@ export function buildFord(renderer, scene, q = {}) {
     arena: null, setTime, storm,
     // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
-    camp: props.camp,
+    camp: props.camp, island: props.island,
     walkable(x, z) {
       if (inside === 'keep') return Math.abs(x - KEEP.x) < KEEP.hw && Math.abs(z - KEEP.z) < KEEP.hd;
       if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;

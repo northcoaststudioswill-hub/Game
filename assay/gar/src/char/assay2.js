@@ -5,7 +5,7 @@
 //  Corin Ashby, House Violet: keeps a slate; his father owes a debt; he lit the lamp on the ridge.
 //  Halden Voss, the senior Assayer: ivory, a violet stole, a small crown; a halberd; a white cloak.
 import { KAEL, VANT } from './defs.js';
-import { CELESTINE, WARDEN } from './before.js';
+import { CELESTINE, WARDEN, KESTREL } from './before.js';
 
 export const ANSA = { ...VANT, name: 'Ansa Vey', canon: 'Ansa Vey, House Teal, the older sister. Look provisional.', provisional: true,
   height: 1.8, skin: '#e6c6a8', lip: '#b47a70',
@@ -46,3 +46,9 @@ export const AUDITOR = { ...CELESTINE, name: 'The High Auditor', canon: 'High Au
   palette: { ...CELESTINE.palette, coat: '#f2ede4', mantle: '#e6dcc4', cloth: '#d4b060' },
   gear: { plate: false, belt: true, sleeves: { m: 'coat', bell: 0.02, from: -0.1, band: false, trim: true }, robe: { len: 0.9, open: 0.06, pleats: 11, arm: 0.06 }, mantle: { point: 0.05, drop: 0.15 }, sash: { len: 0.2, w: 0.055 }, gorget: {} } };
 export const WARDEN_POST = { ...WARDEN, name: 'A Warden', gear: { ...WARDEN.gear, sword: { len: 1.2, width: 0.03, guard: 0.08, guardMat: 'steel', halberd: true } } };
+
+// Kestrel Dray, four years before the fourth ring: the junior on the Array board who keeps the stack on Teal's island at
+// night. Canon: an apprentice, a grey coat, no House. She does not give her name. The cut of the coat is ours.
+export const KESTREL_STACK = { ...KESTREL, name: 'The apprentice', canon: 'Kestrel Dray as an apprentice at the vent stack, night twenty-five. Grey coat, no House. Look provisional.',
+  palette: { ...KESTREL.palette, cloth: '#6c7078', coat: '#8a8d92', under: '#5a5e66', trouser: '#3c4048', mantle: '#6c7078' },
+  gear: { plate: false, belt: true, trousers: {}, boots: {}, sleeves: { m: 'coat', from: -0.1 }, robe: { len: 0.3, open: 0.12, buttons: 4, arm: 0.06, trim: false }, kit: ['tools', 'book'] } };

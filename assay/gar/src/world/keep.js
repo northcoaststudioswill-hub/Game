@@ -64,16 +64,49 @@ export function buildKeep() {
   const can = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.08, 2.4), makeMaterial('cloth', { color: '#f2ede4' }, wearState())); can.position.set(0, dy + 3.4, dz + 0.4); can.castShadow = true; group.add(can);
   // ten grounded blades along the south edge, a ribbon on each hilt: the Houses that are out
   const RIB = ['#2aa6a0', '#a8343a', '#3a6ac8', '#58b848', '#c85a9a', '#e8c25a', '#8a8a92', '#c8452e', '#4fb0d8', '#b88a3a'];
-  const ribbons = [];
+  const ribbons = [], blades = [];
   RIB.forEach((col, i) => {
-    const x = -hw + 0.9 + i * ((hw * 2 - 1.8) / 9), z = hd + 0.55, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.set((Math.random() - 0.5) * 0.14, Math.random() * 3, (Math.random() - 0.5) * 0.14); group.add(g);
+    const x = -hw + 0.9 + i * ((hw * 2 - 1.8) / 9), z = hd + 0.55, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.set((Math.random() - 0.5) * 0.14, Math.random() * 3, (Math.random() - 0.5) * 0.14); group.add(g); blades.push(g); blades.push(g);
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.82, 0.008), M.steel); b.position.y = 0.41; b.castShadow = true; g.add(b);
     const gd = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.03), M.gilt); gd.position.y = 0.83; g.add(gd);
     const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 6), M.wood); gr.position.y = 0.93; g.add(gr);
     const rb = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.42), new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, roughness: 0.8 })); rb.position.set(0.03, 0.68, 0.02); g.add(rb); ribbons.push(rb);
   });
+  // The dais at night (night thirty): three lecterns under the canopy, the boots on their rack, a strongbox, the crates,
+  // the Assayers' own standard, and two lamps. Put out for that night only; the chair is empty and no blade is grounded yet.
+  const ng = new THREE.Group(); ng.visible = false; group.add(ng);
+  const glow = (c, k = 1.6) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.5 });
+  const paper = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.9 });
+  [-3.6, 0, 3.6].forEach((x, i) => {
+    const z = -hd + 0.3;
+    box(0.5, 0.08, 0.5, M.wood, x, 0.04, z, ng); box(0.12, 1.0, 0.12, M.wood, x, 0.55, z, ng);
+    const top = box(0.62, 0.05, 0.46, M.wood, x, 1.08, z + 0.02, ng); top.rotation.x = 0.42;
+    if (i === 1) { const fr = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 6, 20), M.gilt); fr.position.set(x, 1.36, z - 0.04); ng.add(fr); const gl = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), glow('#8fd8e4', 0.9)); gl.position.set(x, 1.36, z - 0.035); ng.add(gl); const note = box(0.07, 0.1, 0.004, paper, x + 0.2, 1.22, z - 0.02, ng); note.rotation.z = 0.2; }
+    else { const bk = box(i ? 0.5 : 0.44, 0.045, 0.32, i ? M.dark : M.gilt, x, 1.125, z + 0.03, ng); bk.rotation.x = 0.42; const pg = box(i ? 0.46 : 0.4, 0.012, 0.29, paper, x, 1.152, z + 0.045, ng); pg.rotation.x = 0.42; }
+  });
+  // the rack: four pairs, humming, on a line up from the vent stack
+  box(1.5, 0.06, 0.5, M.wood, 0.3, 0.42, 0.2, ng); for (const x of [-0.42, 1.02]) box(0.07, 0.42, 0.5, M.wood, x, 0.21, 0.2, ng);
+  const blue = glow('#59c8ff', 2.2);
+  for (let k = 0; k < 4; k++) for (const sx of [-0.07, 0.07]) { const x = -0.24 + k * 0.36 + sx; box(0.1, 0.34, 0.22, M.steel, x, 0.62, 0.2, ng); box(0.1, 0.07, 0.3, M.steel, x, 0.48, 0.24, ng); box(0.104, 0.02, 0.304, blue, x, 0.455, 0.24, ng); }
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 8), M.dark); pipe.position.set(1.12, 0.25, 0.2); ng.add(pipe);
+  const bl2 = new THREE.PointLight('#59c8ff', 2.2, 5, 1.6); bl2.position.set(0.3, 0.7, 0.5); ng.add(bl2);
+  // the strongbox, not locked
+  box(0.62, 0.36, 0.4, M.dark, -1.9, 0.18, -1.9, ng); box(0.64, 0.05, 0.42, M.gilt, -1.9, 0.38, -1.9, ng); { const lid = box(0.62, 0.04, 0.4, M.dark, -1.9, 0.56, -2.08, ng); lid.rotation.x = -1.2; }
+  // the crates, and the one for the victor
+  box(0.8, 0.6, 0.7, M.wood, -4.8, 0.3, -0.6, ng); box(0.7, 0.5, 0.6, M.wood, -4.2, 0.25, -0.1, ng); box(0.6, 0.45, 0.55, M.wood, -4.75, 0.82, -0.55, ng); box(0.5, 0.04, 0.2, M.robe, -4.2, 0.52, -0.1, ng);
+  box(0.6, 0.7, 0.6, M.wood, 2.4, 0.35, 1.5, ng); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.7, 12), M.wood); b.position.set(2.75, 0.35, 2.0); b.castShadow = true; ng.add(b); }
+  // their standard: a gold sun with an open eye
+  { const x = 5.9, z = -0.2; box(0.06, 3.0, 0.06, M.gilt, x, 1.5, z, ng); const cl = box(0.02, 1.3, 0.8, M.robe, x, 2.25, z + 0.44, ng);
+    const sn = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), M.gilt); sn.rotation.y = -Math.PI / 2; sn.position.set(x - 0.015, 2.35, z + 0.44); ng.add(sn);
+    const ey = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), paper); ey.scale.y = 0.55; ey.rotation.y = -Math.PI / 2; ey.position.set(x - 0.02, 2.35, z + 0.44); ng.add(ey);
+    const pu = new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), M.dark); pu.rotation.y = -Math.PI / 2; pu.position.set(x - 0.025, 2.35, z + 0.44); ng.add(pu); }
+  // two lamps on the dais posts
+  const amber = glow('#ffd88a', 2.4);
+  for (const x of [-4.2, 4.2]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), amber); l.position.set(x, dy + 2.5, dz - 0.3); ng.add(l); const pl = new THREE.PointLight('#ffd08a', 9, 14, 1.5); pl.position.set(x * 0.8, dy + 2.4, dz + 0.8); ng.add(pl); }
   group.visible = false;
   // where the court is, in the world: her chair (the floor under it, and how high the seat is), and a post either side
   const court = { y: dy, seatH: 0.55, seat: [KEEP.x, KEEP.z + dz + 0.06], posts: [[KEEP.x - 2.2, KEEP.z + dz + 0.2], [KEEP.x + 2.2, KEEP.z + dz + 0.2]], real(on) { for (const o of stand) o.visible = !on; } };
-  return { group, floorY: 0, court, update(t) { ribbons.forEach((r, i) => { r.rotation.z = 0.25 + Math.sin(t * 2.2 + i) * 0.22; r.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.5; }); } };
+  // night thirty: the lecterns and the rack are out, the chair is empty, and nothing is grounded at the edge yet
+  const night = (on) => { ng.visible = !!on; for (const b of blades) b.visible = !on; if (on) for (const o of stand) o.visible = false; };
+  return { group, floorY: 0, court, night, update(t) { ribbons.forEach((r, i) => { r.rotation.z = 0.25 + Math.sin(t * 2.2 + i) * 0.22; r.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.5; }); } };
 }

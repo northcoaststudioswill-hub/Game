@@ -7,9 +7,9 @@
 // by ELEVEN once he is half spent, when his blade breaks. Nothing here is new in Kael's voice.
 //
 // OURS (provisional): the numbers, where each is staged in the valley, what the Keep looks like, and the
-// looks of the Sisters Vey, Corin Ashby and Voss (see char/assay2.js). Not here yet: the Island (night
-// twenty-five, stealth), the naming at the Lamp and its wrong-name branch on the ridge, the boots (he flies
-// from day thirty-one), the Dais, the Last Night and the Pinning.
+// looks of the Sisters Vey, Corin Ashby and Voss (see char/assay2.js). The nights between them (the
+// Island, the Dais, the Cloak) are in nights.js. Not here yet: the naming at the Lamp and its wrong-name
+// branch on the ridge, the Last Night and the Pinning.
 export const BOSSES = {
   standard: {
     day: 26, arena: 'meadow', c: [-5.2, 5.9], at: [2.6, 0.9], r: 4.0, gap: 5.2, time: 'dusk', title: 'THE STANDARD', sub: 'The Sisters Vey. Two blades, one mind.', cardDay: 'DAY TWENTY-SIX',
