@@ -373,7 +373,17 @@ async function secondWind() {
   ui.hud(false); input.showTouch(false);
   for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; } }
   G.time.slow = 0;
-  G.cam.cut(closeUp(K, 2.2, 0.8, 0.5), closeUp(K, 1.6, 0.5, 0.25), 3.5);
+  { /* he is down: from his side, his face nearest, on whichever side the fight camera already stands */
+    const hp = head(K), v = new THREE.Vector3(hp.x - K.pos.x, 0, hp.z - K.pos.z);
+    if (v.lengthSq() < 0.01) v.set(Math.sin(K.facing), 0, Math.cos(K.facing)); v.normalize();
+    const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * Math.sin(G.cam.yaw) + sd.z * Math.cos(G.cam.yaw) < 0) sd.negate();
+    const gy = G.world.height(hp.x, hp.z), at = (d, h, f) => { const c = hp.clone().addScaledVector(sd, d).addScaledVector(v, f); return c.setY(Math.max(gy, G.world.height(c.x, c.z)) + h).toArray(); }, look = hp.clone().addScaledVector(v, -0.35).setY(gy + 0.3).toArray();
+    /* high enough to see him over long grass. three places to stand: either side of him, or past his head looking back down the length of him. Take the one nobody is standing in */
+    const opts = [[at(3.5, 2.5, 0.7), at(2.7, 1.75, 0.4)], [at(-3.5, 2.5, 0.7), at(-2.7, 1.75, 0.4)], [at(0.9, 2.7, 3.4), at(0.6, 1.95, 2.6)]];
+    const clear = ([a]) => { let m = 9; for (const f of [...G.foes, ...G.allies]) { if (!f.c.root.visible) continue; const ax = a[0] - hp.x, az = a[2] - hp.z, t = Math.max(0, Math.min(1, ((f.pos.x - hp.x) * ax + (f.pos.z - hp.z) * az) / (ax * ax + az * az))); m = Math.min(m, Math.hypot(f.pos.x - hp.x - ax * t, f.pos.z - hp.z - az * t)); } return m; };
+    let best = opts[0], bs = clear(opts[0]) + 0.3; for (const o of opts.slice(1)) { const c = clear(o); if (c > bs) { best = o; bs = c; } }
+    G.cam.cut([best[0], look], [best[1], look], 4.6); K.windShot = [best[1], hp.toArray(), gy];
+  }
   await wait(1.2);
   ui.setBloom(true); Audio.play('heart');
   ui.caption(TEXT.second, 3.6);
@@ -383,6 +393,10 @@ async function secondWind() {
   // he gets up into a crowd: whoever is standing over him is thrown back a step
   if (G.enc === 'room') for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); }
   if (G.enc === 'duel') { say(TEXT.fury, 3.4); G.said.add('fury'); }
+  { /* and up: the same place, drawn back, rising with him */
+    const [c, h0, gy] = K.windShot, back = (k, h) => { const x = h0[0] + (c[0] - h0[0]) * k, z = h0[2] + (c[2] - h0[2]) * k; return [x, Math.max(gy, G.world.height(x, z)) + h, z]; };
+    G.cam.cut([back(1.2, 1.85), [K.pos.x, gy + 0.9, K.pos.z]], [back(1.5, 2.0), [K.pos.x, gy + 1.35, K.pos.z]], 1.3);
+  }
   await wait(1.0);
   if (G.enc === 'duel') V.state = 'idle';
   G.cam.release(); ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
@@ -734,7 +748,7 @@ async function enterRoom(i) {
       G.mode = 'intro'; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
       G.cam.cut([[K.pos.x + 3, 6.5, K.pos.z + 10], [A.c[0], 0.8, A.c[1]]], [[K.pos.x + 1.5, 4, K.pos.z + 7], [A.c[0], 1, A.c[1]]], 7);
       await wait(2.6);
-      for (const t of SET.intro) { ui.caption(t, 3.0); await wait(3.0); }
+      for (const t of SET.intro) { const T = readT(t, 3.0); ui.caption(t, T); await wait(T); }
       ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
     }
@@ -2077,14 +2091,18 @@ async function bossRoom(room, A) {
   G.mode = 'intro';
   const mid = K.pos.clone().lerp(fs[0].pos, 0.5), gy = G.world.height(mid.x, mid.z);
   { const sy = Math.sin(A.cam), cy = Math.cos(A.cam), off = (d, h, sx) => [mid.x + sy * d + cy * sx, gy + h, mid.z + cy * d - sy * sx];
-    G.cam.cut([off(8.5, 5.2, 1.5), [mid.x, gy + 0.8, mid.z]], [off(6.2, 3.2, 0.6), [mid.x, gy + 1.0, mid.z]], 3.4); }
+    G.cam.cut([off(8.5, 5.2, 1.5), [mid.x, gy + 0.8, mid.z]], [off(6.2, 3.2, 0.6), [mid.x, gy + 1.0, mid.z]], 3.4);
+    if (room.set === 'standard') {   /* the meadow has a tent on that line: come in over his shoulder instead */
+      const at = (b, s, h) => [K.pos.x - dir.x * b + perp.x * s, gy + h, K.pos.z - dir.z * b + perp.z * s], look = [mid.x + dir.x * 1.2, gy + 1.2, mid.z + dir.z * 1.2];
+      G.cam.cut([at(6.4, 2.6, 2.9), look], [at(4.8, 1.9, 2.2), look], 6.2);
+    } }
   await wait(0.25);
   ui.setVeil(false); ui.card(B.title, B.sub, 2.6, ui.cal(room.day, !!room.night));
   await wait(2.6);
-  ui.caption(B.intro[0], 3.2); await wait(3.2);
-  G.cam.cut(closeUp(fs[0], 2.6, 0.9, 0.1), closeUp(fs[0], 2.0, 0.5, 0.04), 2.8);
-  ui.caption(B.intro[1], 3.0); await wait(2.9);
-  if (B.intro[2]) { G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4); ui.flash(); G.cam.shake(0.2); ui.caption(B.intro[2], 2.6); await wait(2.4); }
+  { const T = readT(B.intro[0], 3.2); ui.caption(B.intro[0], T); await wait(T); }
+  { const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(fs[0], 2.6, 0.9, 0.1), closeUp(fs[0], 2.0, 0.5, 0.04), T);
+    ui.caption(B.intro[1], T + 0.1); await wait(T); }
+  if (B.intro[2]) { G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4); ui.flash(); G.cam.shake(0.2); const T = readT(B.intro[2], 2.4); ui.caption(B.intro[2], T + 0.2); await wait(T); }
   for (const f of fs) f.state = 'idle';
   startFight(); room.t0 = G.t;
   ui.sub(null, B.how, { hint: true }); setTimeout(() => { if (G.room === room) ui.sub(null); }, 5200);
