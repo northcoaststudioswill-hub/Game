@@ -176,4 +176,11 @@ export const GESTURE = {
   annotate: false,
 };
 
-export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER, gesture: GESTURE };
+// ---------------------------------------------------------------- the Sitter
+// A life drawing: Ochre drew Gault standing on the model's stand, twice the size of life, "to show how
+// a person stands, so whoever comes next will know". The same body as a Scrawl (the hand worked, the rest
+// blocked in), only larger, and it has been holding still for a very long time.
+
+export const SITTER = { ...SCRAWL, kind: 'sitter', scale: 1.5, hp: 18, paper: '#f1e6cd', accent: '#b4532f', tone: 0.04 };
+
+export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER, gesture: GESTURE, sitter: SITTER };

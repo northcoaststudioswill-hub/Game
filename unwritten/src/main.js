@@ -595,6 +595,10 @@ class Game {
     } else if (v === 'fight') {
       midday(); this.teleportTo(-3, -42.5, Math.PI); wake(-3, -48); if (D) D.alarm = 1;
       hud.toast('A fight', 'Hold LT (Z) to Focus on one. Strike, hold for the heavy, strike from a jump for the plunge, dodge just as it swings and strike back at once.', 10);
+    } else if (v === 'sitter' && D) {
+      midday(); delete this.player.progress.flags.sitterFelled; D.sitter.reset(); D.sitter._woke = false;
+      this.teleportTo(14.5, -44, 2.16);
+      hud.toast('The Sitter', 'The large one on the model\'s stand, at the east end of the Margin. Walk up to it. Watch its knee: jump or dodge as the foot comes down, then strike while it kneels. Only a heavy (hold RT) makes it reel.', 10);
     } else if (v === 'oru' && V) {
       const O = V.people.find((p) => p.id === 'oru'); if (!O || !O.ready) return;
       this.teleportTo(O.pos.x + 3, O.pos.z + 3);
@@ -796,7 +800,7 @@ class Game {
     if (this.writing) this.writing.update(dt);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
-    if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
+    if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position, this.player.progress.flags);
     if (this.sherds) this.sherds.update(dt, c.pos);
     if (this.traces) this.traces.update(dt, c.pos);
     if (this.pool) this.pool.update(dt, c);

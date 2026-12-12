@@ -426,6 +426,7 @@ export class CharacterController {
     if (T) {
       const dx = T.x - this.pos.x, dz = T.z - this.pos.z; dist = Math.hypot(dx, dz);
       if (t < def.hit[1] && dist > 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -(t < def.hit[0] ? 12 : 5) * dt, (t < def.hit[0] ? 12 : 5) * dt);
+      const bR = T.bodyR || 0; dist -= bR;           // a large Draft: close to its edge, not its middle
       close = dist < 0.9;                            // there already: no running through it
     } else if (mag > 0.3 && (t < 0.3 || this.charging)) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -(this.charging ? 4 : 9) * dt, (this.charging ? 4 : 9) * dt);
     let lunge = close ? 0 : (def.lunge + (this.dash ? 1.6 : 0)) * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));

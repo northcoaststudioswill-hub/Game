@@ -36,6 +36,9 @@ const POSES = {
     shL: [0.2, 1.31, 0.3], elL: [0.26, 1.04, 0.42], haL: [0.17, 0.83, 0.6], shR: [-0.2, 1.31, 0.3], elR: [-0.26, 1.04, 0.42], haR: [-0.17, 0.83, 0.6],
     knL: [0.12, 0.5, 0.14], ftL: [0.13, 0.07, 0.05], knR: [-0.12, 0.5, 0.1], ftR: [-0.13, 0.07, -0.08] }),
   point: pose({ head: [0, 1.64, 0.04], elR: [-0.24, 1.42, 0.3], haR: [-0.26, 1.55, 0.6], elL: [0.23, 1.14, 0.02], haL: [0.22, 0.88, 0.07] }),
+  // standing at a board held in the crook of the left arm, the right hand up with the charcoal, looking up
+  draw: pose({ head: [0, 1.65, 0.05], neck: [0, 1.51, 0.02], elL: [0.27, 1.13, 0.14], haL: [0.08, 1.12, 0.33], elR: [-0.3, 1.22, 0.12], haR: [-0.16, 1.3, 0.36],
+    knL: [0.11, 0.5, 0.05], ftL: [0.13, 0.07, 0.12], knR: [-0.11, 0.5, -0.02], ftR: [-0.12, 0.07, -0.1] }),
   stand: pose({ head: [-0.02, 1.63, 0.02], elL: [0.22, 1.14, 0.04], haL: [0.12, 0.95, 0.14], elR: [-0.22, 1.14, 0.04], haR: [-0.12, 0.95, 0.15] }),
   sitknees: pose({ pelvis: [0, 0.18, -0.12], chest: [0, 0.56, -0.04], neck: [0, 0.72, 0.0], head: [0, 0.85, 0.04],
     shL: [0.18, 0.65, -0.02], elL: [0.26, 0.46, 0.2], haL: [0.06, 0.5, 0.33], shR: [-0.18, 0.65, -0.02], elR: [-0.26, 0.46, 0.2], haR: [-0.06, 0.5, 0.33],
@@ -68,6 +71,10 @@ export const ECHOES = [
   { id: 'kiln', at: [-19.7, 2.7], yaw: 0.6, figures: [['potter', 1]], props: [['jar', [0, 0.32, 0.31]]], name: 'Kaolin', title: 'Kaolin, potter of the low kiln',
     text: 'We fired the listening jars in the low kiln, to hear the stone settle. Hundreds of them, set in rows all down the valley. We never meant for them to listen back.',
     note: 'Here, where the Hollow is now, there was a kiln.' },
+  // only once the Sitter is undone (drafts.js): the drawing was holding still for whoever drew it
+  { id: 'ochre', at: [21.9, -53.3], yaw: 0.64, figures: [['draw', 1]], props: [['board', [0.04, 1.15, 0.36]]], name: 'Ochre', title: 'Ochre, who drew from life', needs: 'sitterFelled',
+    text: 'Hold still, Gault. Not at me: out there, where the land is still blank. I am drawing how a person stands, so whoever comes next will know how. ...There. Nearly. Keep still a little longer.',
+    note: 'The Sitter was Gault, drawn by Ochre on the model\'s stand, twice the size of life.' },
 ];
 
 // ------------------------------------------------------------------ figure geometry
@@ -114,6 +121,8 @@ function figureRings(P, s) {
 function propRings(kind, at) {
   const out = [], c0 = new V(...at), chain = 1000 + at[0] * 7 + at[2];
   if (kind === 'stone') for (let i = 0; i < 4; i++) out.push({ c: c0.clone().add(new V(0, -0.08 + i * 0.055, 0)), u: new V(0.17, 0, 0), v: new V(0, 0, 0.12), sq: true, chain });
+  // a drawing board, tilted back against the arm: a few flat squares stacked along its face
+  if (kind === 'board') for (let i = 0; i < 3; i++) out.push({ c: c0.clone().add(new V(0, i * 0.012, -i * 0.01)), u: new V(0.2, 0, 0), v: new V(0, 0.14, -0.1), sq: true, chain });
   if (kind === 'jar') for (const [y, r] of [[0, 0.07], [0.05, 0.11], [0.11, 0.13], [0.17, 0.115], [0.22, 0.07], [0.26, 0.05], [0.28, 0.06]]) out.push({ c: c0.clone().add(new V(0, y - 0.12, 0)), u: new V(r, 0, 0), v: new V(0, 0, r), chain });
   return out;
 }
@@ -214,6 +223,7 @@ export class Echoes {
   register(interactions, game) {
     for (const e of this.list) {
       e.item = interactions.add({ id: 'echo-' + e.def.id, position: e.focus, radius: 2.1, prompt: 'Reach into the echo',
+        enabled: !e.def.needs,
         onInteract: () => {
           game.controller.startInteract(e.focus, 1.7, () => {
             e.lit = 1;
@@ -226,6 +236,15 @@ export class Echoes {
     }
   }
 
-  update(dt, player, cam) { for (const e of this.list) e.update(dt, player, cam); }
+  update(dt, player, cam, flags) {
+    for (const e of this.list) {
+      if (e.def.needs) {              // waits for something he does (the Sitter's echo)
+        const open = !!(flags && flags[e.def.needs]);
+        if (e.item) e.item.enabled = open;
+        if (!open) { e.fade = 0; e.mesh.visible = false; e.glow.visible = false; continue; }
+      }
+      e.update(dt, player, cam);
+    }
+  }
   dispose() { this.scene.remove(this.group); for (const e of this.list) { e.lines.geo.dispose(); e.mat.dispose(); e.glow.geometry.dispose(); e.glow.material.dispose(); } }
 }

@@ -17,6 +17,7 @@ import { NOTES } from './notes.js';
 import { buildMargin } from './study.js';
 import { leaveLife } from './life.js';
 import { Crumbs } from './crumbs.js';
+import { Sitter } from './sitter.js';
 const SEEN_KEY = 'unwritten.drafts.seen';
 const DONE_KEY = 'unwritten.drafts.finished';        // the ones he finished: index -> [x, z, yaw]
 
@@ -34,7 +35,7 @@ const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n
 
 // where they sleep: [x, z, kind]
 const HABITS = ['measurer', 'face', 'tracer', 'copier', 'edge', 'groomer', 'ruler', 'copier', 'edge'];
-const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher'], [-7.5, -49, 'gesture'], [17.5, -49.5, 'gesture']];
+const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher'], [-7.5, -49, 'gesture'], [13.5, -53.5, 'gesture']];
 
 export class Drafts {
   /**
@@ -47,6 +48,8 @@ export class Drafts {
     // each its own habit (life.js): who they are when they are not hunting
     this.list.forEach((s, i) => { s.habit = HABITS[i]; });
     for (const s of this.list) this.group.add(s.group);
+    // the Sitter, on the model's stand: one large Draft, not one of the sleepers
+    this.sitter = new Sitter(this, 90); this.group.add(this.sitter.group);
     // thrown hatch-strokes: one shared buffer of graphite segments
     this.strokes = [];
     const g = new THREE.BufferGeometry();
@@ -95,7 +98,9 @@ export class Drafts {
   }
 
   /** What the ray and the melee test: only Drafts that are standing. */
-  get targets() { return this.list.filter((s) => s.alive); }
+  get targets() { const t = this.list.filter((s) => s.alive); if (this.sitter.alive) t.push(this.sitter); return t; }
+  /** Every Draft that walks: the sleepers and the Sitter. */
+  get all() { return this._all || (this._all = [...this.list, this.sitter]); }
 
   // ---- the leash: the last line
   leashNear(pos) { return smooth(lineZ(pos.x) - 3.2, lineZ(pos.x) - LEASH, pos.z); }
@@ -185,7 +190,12 @@ export class Drafts {
   /** They draw themselves up whenever he comes near the Margin (to hunt, or to live). */
   canWake(s, d) { return d < 24 && this.time > (this.calmUntil || 0); }
   /** Whether a Draft should be after him (the shared alarm, and him near enough to matter). */
-  hunting(s, d) { return this.alarm > 0.3 && d < 26; }
+  hunting(s, d) { return this.alarm > 0.3 && d < 26 && (s === this.sitter || !this.duel); }
+  /** While the Sitter is up and he is at its stand, the others hang back and watch: it is its fight. */
+  get duel() {
+    const S = this.sitter, c = this.app.controller.pos;
+    return S.alive && S.mode !== 'pose' && S.mode !== 'return' && Math.hypot(c.x - S.home.x, c.z - S.home.z) < 15;
+  }
 
   // ---- their own lives (life.js asks these)
   /** One Scrawl at a time copies him, when he stands across the line from them with empty hands. */
@@ -239,14 +249,16 @@ export class Drafts {
   /** How many Drafts are standing within r of (x, z): what the Ouren hear as scratching. */
   near(x, z, r) { let n = 0; for (const s of this.list) if (s.alive && Math.hypot(s.pos.x - x, s.pos.z - z) < r) n++; return n; }
   separate(s) {
-    for (const o of this.list) {
+    for (const o of this.all) {
       if (o === s || !(o.alive || o.mode === 'draw' || o.mode === 'finished')) continue;
       const dx = s.pos.x - o.pos.x, dz = s.pos.z - o.pos.z, d = Math.hypot(dx, dz);
-      if (d < 1.25 && d > 1e-4) { const k = (1.25 - d) * 0.5; s.pos.x += dx / d * k; s.pos.z += dz / d * k; }
+      const R = 1.25 + (o.bodyR || 0) + (s.bodyR || 0);
+      if (d < R && d > 1e-4) { const k = (R - d) * (o.bodyR ? 1 : 0.5); s.pos.x += dx / d * k; s.pos.z += dz / d * k; }
     }
     // and they do not stand inside him
     const c = this.app.controller.pos, dx = s.pos.x - c.x, dz = s.pos.z - c.z, d = Math.hypot(dx, dz);
-    if (d < 0.75 && d > 1e-4) { s.pos.x = c.x + dx / d * 0.75; s.pos.z = c.z + dz / d * 0.75; }
+    const pr = 0.75 + (s.bodyR || 0);
+    if (d < pr && d > 1e-4) { s.pos.x = c.x + dx / d * pr; s.pos.z = c.z + dz / d * pr; }
   }
 
   // ---- events from the Scrawls
@@ -267,7 +279,44 @@ export class Drafts {
     }
   }
   onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
-  onLunge(s) { this.app.sound.whoosh(s.pos, 0.8); }
+  onLunge(s) { this.app.sound.whoosh(s.pos, s.bodyR ? 1.3 : 0.8); }
+
+  // ---- the Sitter (sitter.js)
+  onSitterWake(s) {
+    const A = this.app; this.alarm = 1;
+    if (s._woke) return; s._woke = true;
+    A.sound.scratch(s.pos, 1); A.cam.shake = Math.max(A.cam.shake, 0.03); A.input.rumble(0.4, 0.2, 200);
+    this.note('sitter');
+    if (!this.seen.has('sitter-told')) { this.seen.add('sitter-told'); A.hud.toast('The Sitter', '<i>A figure drawn from life, twice the size of life, on a model\'s stand. It has been holding still a very long time.</i><br><small>Watch its knee: when it comes up, jump or dodge.</small>', 8); }
+  }
+  /** The foot comes down: the ground breaks round it. In the air, or dodging, he is clear. */
+  onStamp(s, d) {
+    const A = this.app, c = A.controller, up = this._up || (this._up = new V(0, 1, 0));
+    const foot = this._p.set(s.pos.x + Math.sin(s.yaw) * 0.6, s.pos.y + 0.05, s.pos.z + Math.cos(s.yaw) * 0.6);
+    A.rings.spawn(foot, up, 3.6); A.rings.spawn(foot, up, 2.0);
+    if (A.burst) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; A.burst.spawn(foot, Math.sin(a), Math.cos(a), 0.8, false); }
+    A.cam.shake = Math.max(A.cam.shake, 0.12); A.cam.kick(0, -0.06, 0, 1.5); A.input.rumble(0.8, 0.3, 240);
+    A.sound.land(foot, 22, 'stone'); A.sound.scratch(foot, 1);
+    if (A.post) A.post.pulse('erase', 0.3);
+    const gh = A.world.collision.groundHeight(c.pos.x, c.pos.z, c.pos.y + 0.3);
+    const grounded = c.state !== 'air' && !(c.state === 'attack' && c.attackIndex === 4 && !c.plungeLanded) && c.pos.y - gh < 0.35;
+    if (d < 3.9 && grounded) this.hurtPlayer(s, 16, 9);
+    else if (d < 3.9 && !c.invulnerable) this.note('sitter-jump');
+  }
+  onSitterRedraw(s) {
+    const A = this.app; A.sound.scratch(s.pos, 2);
+    if (!this.seen.has('sitter-redraw-told')) { this.seen.add('sitter-redraw-told'); A.hud.toast('Drawn again', '<i>It is rubbing itself out to draw itself again, and mending as it goes.</i><br><small>Strike it before it finishes, or hold it in a line.</small>', 6); }
+  }
+  onSitterBroken(s) { const A = this.app; A.sound.clack(s.pos, 1); A.hitStop = Math.max(A.hitStop || 0, 0.1); this.note('sitter-redraw'); }
+  sitterFelled(s) {
+    const A = this.app, first = !A.player.progress.flags.sitterFelled;
+    A.player.setFlag('sitterFelled', 1); this.note('sitter-felled');
+    A.slowMo = Math.max(A.slowMo || 0, 0.8); A.cam.shake = Math.max(A.cam.shake, 0.08);
+    if (A.post) A.post.pulse('memory', 0.9);
+    if (first) A.hud.toast('Undone', '<i>The pose goes at last. Where it stood, the light of someone stands: whoever drew it, still looking up at the stand.</i>', 8);
+    // it leaves more than one kept line: it was the most worked drawing in the Margin
+    for (let i = 0; i < 2; i++) this.kept.push({ x: s.pos.x + (i ? 1.2 : -1.2), y: s.pos.y, z: s.pos.z + 0.6, t: 0, seed: s.seed * 37 + i, got: -1 });
+  }
   /** The moment the stroke is decided: it flickers (the parry window opens with it). */
   onTell(s) { s.flash = Math.max(s.flash, 0.9); s.tellT = this.time; if (s.dist < 12) this.app.sound.tick(s.pos, 3); }
   onPluck(s) { this.app.sound.scratch(s.pos, 2); }
@@ -303,7 +352,8 @@ export class Drafts {
       A.hud.toast('Come apart', '<i>It goes to hatch-dust and the ground takes it. Whatever drew it is long gone; the drawing is still not done.</i>', 7);
       if (A.encounters && A.encounters.heardDraft) A.encounters.heardDraft();
     }
-    this.goneT.set(s, 0);
+    if (s === this.sitter) this.sitterFelled(s);
+    else this.goneT.set(s, 0);
     this.crumbs.spawn(s.pos.x, s.pos.y + 0.8, s.pos.z, 5, 0.85);
     if (this.kept.length >= MAX_KEPT) this.kept.shift();
     this.kept.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, t: 0, seed: s.seed * 31 + this.felled, got: -1 });
@@ -427,6 +477,7 @@ export class Drafts {
     this.sinceHurt = 0; this.kb.set(0, 0, 0); this.calmUntil = this.time + 8;   // a breath before they notice him again
     this.alarm = 0; this.mirrorer = null;
     for (const s of this.list) if (s.alive || s.mode === 'draw') { leaveLife(s); s.enter('unsketch'); }
+    if (this.sitter.alive) this.sitter.reset();
     this.strokes.length = 0;
     if (A.post) A.post.pulse('memory', 1);
     A.hud.toast('Rebuilt', '<i>You come apart, and the Bright Door’s lines draw you again where you last stood on written ground.</i>', 6);
@@ -462,6 +513,9 @@ export class Drafts {
       }
       s.update(dt, c, time, A.camera);
     }
+    { const S = this.sitter;
+      if (S.mode === 'pose' && A.player.progress.flags.sitterFelled) { S.enter('gone'); S.group.visible = false; }   // undone once, for good
+      if (S.mode !== 'gone' && Math.hypot(c.pos.x - S.pos.x, c.pos.z - S.pos.z) < 70) S.update(dt, c, time, A.camera); }
     for (const st of this.margin.studies) if (Math.hypot(c.pos.x - st.pos.x, c.pos.z - st.pos.z) < 70) st.update(dt, c, time, A.camera);
     if (Math.hypot(c.pos.x - 1, c.pos.z + 50) < 80) this.crumbs.update(dt, time);
     if (this.list.some((s) => s.alive && s.act && s.act.k === 'hush')) { const R = this.margin.studies[1]; for (let i = 0; i < R.prog.length; i++) R.traced(i, dt * 0.5); }
@@ -497,6 +551,7 @@ export class Drafts {
 
   dispose() {
     for (const s of this.list) s.dispose();
+    this.sitter.dispose();
     for (const s of this.margin.studies) s.dispose();
     this.margin.ruled.geometry.dispose(); this.margin.ruled.material.dispose();
     this.crumbs.dispose();

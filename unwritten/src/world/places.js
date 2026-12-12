@@ -4,6 +4,7 @@
 
 export const PLACES = [
   { id: 'study', title: 'The Still Life', sub: 'set up to be drawn, and never finished', x: -6.5, z: -47, r: 4 },
+  { id: 'stand', title: 'The Model\'s Stand', sub: 'drawn from life, and twice the size of it', x: 24, z: -50.5, r: 6 },
   { id: 'row', title: 'The Unfired Row', sub: 'jars set out past the last line', theirs: ['the Jars That Hear Only the Quiet', 0.66], x: 8.8, z: -57, r: 4.5 },
   { id: 'dais', title: 'The Dais of Memory', sub: 'where an arm remembers', theirs: ['the Warm Stone', 0.7], x: 6, z: -21.5, r: 5 },
   { id: 'arch', title: 'The Arch', sub: 'a doorway into nothing yet', theirs: ['the Mouth', 0.58], x: -1.5, z: -39, r: 5 },

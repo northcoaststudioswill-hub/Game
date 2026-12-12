@@ -175,8 +175,10 @@ they are heard only through the echoes and the sherds:
 | **Shale** | splits into thin leaves | stands with Scree | the arch |
 | **Marl** | lowland clay | watched the last lights go out | the edge |
 | **Kaolin** | the white clay that fires finest | the potter of the low kiln; marked the jars | the Hollow; the row 4 sherd |
+| **Ochre** | the earth pigment, red and yellow | drew from life; drew the Sitter | the Model's Stand (after the Sitter is undone) |
+| **Gault** | a heavy, stiff clay | stood for Ochre on the model's stand; the Sitter is Gault, twice the size | (only in Ochre's echo) |
 
-New Makers' names should be stones, clays and sediments (Flint, Ochre, Slate, Gault, Tuff, Breccia),
+New Makers' names should be stones, clays and sediments (Flint, Slate, Tuff, Breccia),
 used plain, without surnames. A Maker's craft often fits their stone (Ashlar the mason, Kaolin the
 potter), as if the name had decided it.
 
@@ -365,6 +367,13 @@ What else the Makers left drawn and unfinished past the last line:
 - **The ruled ground.** The Makers' perspective: lines ruled across the bare ground, fanning toward a
   vanishing point past the Edge, crossed by others that crowd together as they recede; past the Edge they
   lift off the ground and meet on a horizon line ruled across the empty air at the height of an eye.
+- **The Model's Stand.** At the east end, under the great banded wall: a low stand, a cloth thrown on its
+  corner, and on it the Sitter, the one Draft drawn from life. Ochre drew Gault standing there, twice the size
+  of life, "so whoever comes next will know how a person stands". Gault stepped down; the drawing did not. It
+  is the most worked drawing in the Margin and it has been holding the pose ever since. It does not correct
+  itself (it was drawn from a person, not from memory), and once torn past half it will rub itself out and
+  start again. While it is up, the other Drafts stand back and watch it. Undone, it leaves Ochre's echo: the
+  drawing was never holding still for him; it was holding still for Ochre.
 
 ### The Ouren and the Drafts
 
@@ -453,6 +462,7 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | Liri's Stones | *Rhu-Liri's mouth* | The east pool, where the stream ends. Six ringing stepping stones Liri set to teach the newly fired their notes: the water sings, you sing it back. |
 | The Chimneys | *Hiv's Steps* | Wind-cut pillars climbing to Hiv's Seat, where Hiv sat to hear which way the wind was going. One of Hiv's fallen stones lies at the top. |
 | The Still Life | — | Past the last line: a giant drafted plinth with a ball, a block, a cone and a jar, unevenly finished. The Scrawls trace it. |
+| The Model's Stand | — | The east end of the Margin: the Sitter, a life drawing of Gault by Ochre, twice life size. Undone, Ochre's echo. |
 | The Unfired Row | *the Jars That Hear Only the Quiet* | Past the last line: drafted jars in a row, each less drawn than the last. |
 | The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here. |
 

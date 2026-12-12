@@ -37,6 +37,17 @@ export const STILL_LIFE = {
   ],
 };
 
+// The model's stand, east in the Margin: a low drafted dais, a cloth thrown over one corner. The Sitter
+// stands on it (sitter.js), facing back over the line.
+export const STAND = { x: 24, z: -50.5, yaw: -2.55, h: 0.3 };
+export const STAND_PLAN = {
+  kind: 'stand', scale: 1, height: 0.6, hp: 1, paper: '#efe5cf', accent: '#c0613e', tone: 0.08, ...still,
+  joints: [
+    { n: 'dais', p: null, pos: [0, 0, 0], prims: [{ k: 'box', c: [0, STAND.h / 2, 0], s: [2.6, STAND.h, 2.6], fin: 0.9 }] },
+    { n: 'cloth', p: 'dais', pos: [0.9, STAND.h, 0.85], prims: [E([0, 0.02, 0], [0.55, 0.06, 0.5], [0.3, 1.1], { finAxis: 0, finRange: [-0.4, 0.3] })] },
+  ],
+};
+
 const ROW_N = 6, ROW_GAP = 1.45;
 export const ROW = {
   kind: 'row', scale: 1.3, height: 1.4, hp: 1, paper: '#efe6d0', accent: '#c0613e', tone: 0.05, ring: false, ...still,
@@ -62,6 +73,8 @@ export class Study extends Draft {
   }
   get alive() { return false; }
   get state() { return 'still'; }
+  /** Set on the ground once: it never moves, and must not climb onto its own collider. */
+  syncGround() { if (this._grounded) return; super.syncGround(); this._grounded = true; }
 
   /** Where a tracer stands and what it traces: each part's centre, in the world. */
   marks() {
@@ -196,6 +209,7 @@ export function buildMargin(drafts, lineZ) {
   const studies = [
     new Study(drafts, STILL_LIFE, -6.5, -47, 0.25, 100, [0, 0, 0, 0, 0]),
     new Study(drafts, ROW, 5.2, -57.2, -0.06, 101, [0, -0.18, -0.34, -0.5, -0.66, -0.86]),
+    new Study(drafts, STAND_PLAN, STAND.x, STAND.z, STAND.yaw, 102, [0, -0.2]),
   ];
   const shapes = [];
   const sl = studies[0], gy = sl.pos.y;
@@ -205,6 +219,8 @@ export function buildMargin(drafts, lineZ) {
     const c = new THREE.Vector3(i * ROW_GAP, 0, 0).applyMatrix4(row.root.matrixWorld);
     shapes.push(new CylinderShape({ x: c.x, z: c.z, r: 0.34 * 1.3, y0: gy - 1, y1: W.groundHeight(c.x, c.z, 30) + 1.25, walkable: false, tag: 'study' }));
   }
+  { const st = studies[2], y = st.pos.y;
+    shapes.push(new BoxShape({ x: st.pos.x, z: st.pos.z, hx: 1.3, hz: 1.3, yaw: st.yaw, y0: y - 1, y1: y + STAND.h, tag: 'stand' })); }
   for (const s of shapes) W.add(s);
   const ruled = ruledGround(drafts.world, lineZ);
   return { studies, shapes, ruled: ruled.lines, ground: ruled, marks: () => studies.flatMap((s) => s.marks()) };

@@ -223,6 +223,17 @@ the last a ring on the ground), and **the ruled ground** (the Makers' perspectiv
 ground toward a vanishing point past the Edge, lifting off it to meet a horizon line ruled across the empty
 air at the height of an eye). `drafts/study.js`.
 
+**The Model's Stand.** At the Margin's east end, against the great banded wall: a low stand of the kind a model
+stands on, and on it **the Sitter**, a life drawing twice the size of life, still holding the pose (weight on one
+leg, a hand on its hip, looking out over the blank). It wakes when you come up close and fights alone: the others
+hang back while it is up. It sweeps (it flickers first, so it can be parried); it lifts a knee high and stamps,
+breaking the ground round it (jump, or dodge as the foot comes down), and then kneels, open, taking blows
+harder. Light blows tear it without moving it: only a heavy, a plunge, a riposte, a parry or every fifth blow
+makes it reel. Once, past half torn, it rubs itself out to draw itself again, mending; strike it to break that
+off, or bind it in a line. If you leave, it walks back to the stand and takes up the pose again. Undone, it stays
+undone, and where it stood there is an echo: Ochre, who drew it, still looking up at the stand.
+`drafts/sitter.js`; sandbox shortcut "The Sitter".
+
 **The Ouren and the Drafts.** The Ouren cannot see them. Oru walks out to the Mouth each midday to listen to
 the quiet past it; when Drafts gather at the line, Oru hears a scratching where nothing should sound, and
 after a while leaves and does not go back that day. Fight Drafts where an Ouren can see you and they are
@@ -392,7 +403,8 @@ src/
     life.js               what they do when not hunting: tracing, mirroring, reaching, grooming, taking kept lines, watching the Ouren,
                           stamping on crumbs, re-ruling the eaten ground
     crumbs.js             eraser crumbs: shed by corrections, eat scuffs, ruled lines and kept lines, split, dry out
-    study.js              the Margin: the still life, the Unfired Row (Drafts that never wake), the ruled ground
+    study.js              the Margin: the still life, the Unfired Row (Drafts that never wake), the ruled ground, the model's stand
+    sitter.js             the Sitter: the large Draft on the model's stand (sweep, stamp, kneel, redraw, poise)
     notes.js              what he has seen them do, for the journal
     drafts.js             the rules around them: the shared alarm, the last-line leash, wake range, attack slots, thrown strokes,
                           kept lines, damage, knock-back, rebuilding him

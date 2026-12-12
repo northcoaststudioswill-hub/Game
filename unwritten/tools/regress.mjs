@@ -147,7 +147,7 @@ check('sandbox-new', async ({ ev }) => {
     return out;
   });
   const keys = Object.keys(r);
-  assert(keys.length === 7, `expected 7 shortcuts, got ${keys.join(', ')}`);
+  assert(keys.length === 8, `expected 8 shortcuts, got ${keys.join(', ')}`);
   assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
 });
 
@@ -280,6 +280,48 @@ check('moves', async ({ ev }) => {
   assert(r.plunge && r.plungeDmg > 0, 'the plunge did not start or did not land: ' + j);
   assert(r.perfect && r.riposte, 'perfect dodge / riposte: ' + j);
   assert(r.rayCharge > 0.95 && r.rayK > 0.95, 'the held ray did not charge: ' + j);
+});
+
+check('sitter', async ({ ev }) => {
+  // the large Draft on the model's stand: wakes on approach, a light blow does not make it reel and a
+  // heavy does, the stamp hurts him on the ground and not in the air, it can be undone, and Ochre's echo
+  // appears only then
+  const r = await ev(() => {
+    const g = __game, c = g.controller, D = g.drafts, S = D.sitter, out = {};
+    const run = (sec, sim) => { for (let t = 0; t < sec; t += 1 / 60) g.simulate(1 / 60, sim); };
+    g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(2, {});
+    g.menu.open('pause'); g.menu._activate({ dataset: { act: 'sandbox' } }); g.menu._activate({ dataset: { act: 'sb-new:sitter' } }); g.menu.close();
+    const echo = g.echoes.list.find((e) => e.def.id === 'ochre');
+    run(0.5, {}); out.posed = S.mode; out.echoHidden = !echo.mesh.visible && !echo.item.enabled;
+    g.teleportTo(S.pos.x - 5, S.pos.z - 2); run(2.2, {}); out.woke = S.mode;
+    out.inTargets = D.targets.includes(S);
+    const face = () => { c.yaw = Math.atan2(S.pos.x - c.pos.x, S.pos.z - c.pos.z); };
+    const near = (k) => { const dx = c.pos.x - S.pos.x, dz = c.pos.z - S.pos.z, d = Math.hypot(dx, dz) || 1; g.teleportTo(S.pos.x + dx / d * k, S.pos.z + dz / d * k); face(); };
+    // a light blow lands but does not make it reel
+    S.enter('stalk'); S.cd = 5; near(2.0); let h = S.hp; run(0.02, { press: ['attack'] }); run(0.5, {});
+    out.lightDmg = h - S.hp; out.lightMode = S.mode;
+    run(0.6, {}); S.enter('stalk'); S.cd = 5; near(2.0); h = S.hp;
+    run(0.02, { press: ['heavy'], heavyHeld: true }); run(0.5, { heavyHeld: true }); run(0.5, {});
+    out.heavyDmg = h - S.hp; out.heavyMode = S.mode;
+    // the stamp on the ground, then in the air
+    run(1.5, {}); near(2.2); let hp0 = g.player.health.current; S.enter('stamp'); S.stampCd = 99; run(1.2, {});
+    const hp1 = g.player.health.current; out.stampGround = hp0 - hp1;
+    run(1.5, {}); near(2.2); S.enter('stamp'); run(0.7, {}); run(0.02, { press: ['jump'], jumpHeld: true }); run(0.4, { jumpHeld: true }); run(0.6, {});
+    out.stampAir = hp1 - g.player.health.current;
+    // undo it: blows until it goes
+    for (let i = 0; i < 40 && S.alive; i++) { S.enter('open'); near(1.9); run(0.02, { press: ['heavy'], heavyHeld: true }); run(0.4, { heavyHeld: true }); run(0.6, {}); }
+    run(3, {}); out.felled = S.mode; out.flag = !!g.player.progress.flags.sitterFelled;
+    g.teleportTo(echo.pos.x + 3, echo.pos.z + 1); run(3, {}); out.echoShown = echo.mesh.visible && echo.item.enabled;
+    return out;
+  });
+  const j = JSON.stringify(r);
+  assert(r.posed === 'pose' && r.echoHidden, 'the Sitter was not posed on the stand with its echo hidden: ' + j);
+  assert(r.woke !== 'pose' && r.inTargets, 'the Sitter did not wake on approach: ' + j);
+  assert(r.lightDmg > 0 && r.lightMode !== 'stagger', 'a light blow should tear it without making it reel: ' + j);
+  assert(r.heavyDmg > 0 && r.heavyMode === 'stagger', 'a heavy should make it reel: ' + j);
+  assert(r.stampGround > 0, 'the stamp did not hurt him on the ground: ' + j);
+  assert(r.stampAir === 0, 'the stamp hurt him in the air: ' + j);
+  assert(r.flag && r.felled === 'gone' && r.echoShown, 'undoing it did not open Ochre\'s echo: ' + j);
 });
 
 check('story', async ({ ev }) => {

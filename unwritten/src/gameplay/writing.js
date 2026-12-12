@@ -166,18 +166,19 @@ export class Writing {
   /** Binds any Draft the drawn part of the line passes through. */
   _bind(L) {
     const D = this.app.drafts; if (!D) return;
-    for (const s of D.list) {
+    for (const s of (D.all || D.list)) {
       if (!s.alive || L.hit.has(s)) continue;
       const vx = s.pos.x - L.o.x, vz = s.pos.z - L.o.z, hl = Math.hypot(L.d.x, L.d.z) || 1;
       const along = (vx * L.d.x + vz * L.d.z) / hl;
       if (along < 0 || along > L.shown * hl) continue;
       const off = Math.abs(vx * L.d.z - vz * L.d.x) / hl;
       const y = L.o.y + L.d.y * (along / hl);
-      if (off < 0.95 && y > s.pos.y - 0.6 && y < s.pos.y + 2.2) {
+      const sc = s.plan ? s.plan.scale || 1 : 1;
+      if (off < 0.95 + (s.bodyR || 0) && y > s.pos.y - 0.6 && y < s.pos.y + 2.2 * sc) {
         L.hit.add(s);
         // after the song, a second line through one already held finishes it
         if (s.mode === 'bound' && this.app.player.progress.flags.finale) { D.finish(s); continue; }
-        s.boundFor = 5.5; s.enter('bound'); s.vel.set(0, 0, 0); s.flash = 1;
+        s.boundFor = s.bodyR ? 3 : 5.5; s.enter('bound'); s.vel.set(0, 0, 0); s.flash = 1;
         this.bound++;
         this.app.sound.ink(s.pos, false);
         D.note && D.note('bound');
