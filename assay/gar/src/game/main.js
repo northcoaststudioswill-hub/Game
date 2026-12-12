@@ -22,6 +22,9 @@ import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall, posesFor } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
+import { STACKDAY } from './stackday.js';
+import { STACK } from '../world/stack.js';
+import { ISLE } from '../world/terrain.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
@@ -473,7 +476,7 @@ function fresh(f) {
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
 function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
-  hideBosses();
+  hideBosses(); if (GUARDS && !G.walk) for (const f of GUARDS) { f.c.root.visible = false; f.trail.on = false; }
   G.foes = []; G.ais = []; G.allies = [];
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
   if (G.kael) G.kael._att = null;
@@ -771,6 +774,7 @@ async function enterRoom(i) {
   else if (room.kind === 'campday') campDay(day, A);
   else if (room.kind === 'boss') bossRoom(room, A);
   else if (room.kind === 'night') nightRoom(room);
+  else if (room.kind === 'stack') stackRoom(room);
   else fordRoom();
 }
 // the day goes on: Teal keeps coming until its file is spent
@@ -778,6 +782,7 @@ function roomTick(dt) {
   const R = G.room; if (!R || R.done) return;
   if (R.kind === 'pairing') { tutorTick(); const D = G.dorian; if (D.state === 'down' && D.hp > 0 && D.t > 1.2) D.getUp(); if (G.dorian.hp <= 0 && G.dorian.state === 'down' && G.mode === 'fight') { R.done = true; pairingOut(); } return; }
   if (R.kind === 'boss') return bossTick(dt);
+  if (R.kind === 'stack') return stackTick(dt);
   if (R.kind !== 'fight') return;
   if (R.set && R.t0 != null) {   // a set battle: his lines by the clock, and one as each new file comes on
     const B = BOSSES[R.set], v = B.voice.at[R.vi]; if (v && G.t - R.t0 >= v[0]) { R.vi++; say(v[1], 3.6); }
@@ -1399,6 +1404,7 @@ function nightTick(dt, paused) {
   const W = G.walk, N = W.night, K = G.kael;
   for (const b of W.blocks) { const dx = K.pos.x - b[0], dz = K.pos.z - b[1], l = Math.hypot(dx, dz), r = b[2] + 0.28; if (l < r && l > 1e-4) { K.pos.x += dx / l * (r - l); K.pos.z += dz / l * (r - l); K.place(); } }
   W.grace -= dt; if (!paused) pebbleTick(dt);
+  if (W.charged && !paused && Math.hypot(K.pos.x - STACK.x, K.pos.z - STACK.z) > STACK.edge - 0.45) return stackEnd();
   if (W.run && !paused) {   // the standard in his hands, and the stack relighting
     const c0 = Math.ceil(W.clock); W.clock -= dt;
     if (Math.ceil(W.clock) !== c0) { ui.where(N.obj(W), N.where); if (W.clock < 3) Audio.play('heart'); }
@@ -1461,6 +1467,7 @@ async function nightAct(n) {
   K.facing = Math.atan2(s.at[0] - K.pos.x, s.at[1] - K.pos.z); K.place();
   if (s.done?.(W)) { if (s.doneLines.length) await talkLines(s.doneLines); return back(); }
   if (s.need && !s.need(W)) { await talkLines(s.early); return back(); }
+  if (s.then === 'charge') return stackCharge(s);
   if (s.heart) Audio.play('heart');
   if (s.sit) {   /* he sits down at it: the fire between him and the lens, the camp behind */
     K.pos.set(s.at[0], 0, s.at[1] - 0.25); K.facing = Math.atan2(3.3 - K.pos.x, 9.6 - K.pos.z); K.sit = true; K.place(); K.anim.replant(); if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false;
@@ -1471,6 +1478,7 @@ async function nightAct(n) {
   W.read.add(s.id);
   if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
   if (s.then === 'run') nightRun();
+  if (s.then === 'climb') return stackClimb();
   if (s.then === 'circle') return lampCircle();
   if (s.then === 'name') return lampName();
   if (s.exit) return nightOut(s);
@@ -1579,6 +1587,147 @@ async function nightOut(s) {
   campDone();
   if (N.after) { ui.card(N.after[0], N.after[1], 2.6, ui.cal(N.day + 1)); await wait(2.8); }
   await enterRoom(run.i + 1);
+}
+// ------------------------------------------------------------------------------ day thirty-one: the vent stack
+// Canon: the old game's level (see stackday.js). The foot of the stack is the island as it stands; the two
+// turns of the stair and the crown are a set of their own (world/stack.js), like the keep.
+ARENAS.foot = { name: 'The foot of the stack', note: 'Teal\'s island. The stair is behind them.', c: [ISLE.x + 0.4, ISLE.z + 3.5], r: 4.3, rx: 4.3, rz: 2.4, cam: 0, at: [3.0, 0.5], from: [4.71, 4.5, 4.9] };   /* the open ground south of it, between the lamps: the island is narrow */
+ARENAS.turn = { name: 'A turn of the keeper\'s stair', note: 'A platform against the stack.', c: [STACK.x, STACK.z + 0.3], r: STACK.turn, cam: 0, at: [-2.3, 1.6], from: [1.25, 1.75] };
+ARENAS.crown = { name: 'The crown', note: 'Thirty-six metres.', c: [STACK.x, STACK.z], r: STACK.crown, cam: 0, at: [-3.2, -2.2], from: [0] };
+const stackSay = (t, d = 3.8) => { const R = G.room; setTimeout(() => { if (G.room === R && G.mode === 'fight') say(t, d); }, 900); };
+async function stackRoom(room) {
+  const K = G.kael, S = STACKDAY, [ix, iz] = G.world.island.at;
+  room.stage = 0; room.done = true; room.roster = []; room.spawned = 0; G.enc = 'room';
+  ui.place(...S.place);
+  stackSet(room);
+  G.mode = 'intro';
+  G.cam.cut([[ix + 13, 2.2, iz + 20], [ix, 7.5, iz]], [[ix + 11, 2.0, iz + 17], [ix, 8.5, iz]], 14);   /* the whole of it, from the far end of the island */
+  await wait(0.25); ui.setVeil(false); ui.card(S.card[0], S.card[1], 2.8, ui.cal(room.day)); await wait(3.0);
+  const shots = [null, null,
+    () => G.cam.cut(closeUp(K, 2.6, 0.9, 0.14), closeUp(K, 2.0, 0.55, 0.05), 6),
+    () => { const d = new THREE.Vector3(ix - K.pos.x, 0, iz - K.pos.z).normalize(), at = (b, sd, h) => [K.pos.x - d.x * b - d.z * sd, G.world.height(K.pos.x, K.pos.z) + h, K.pos.z - d.z * b + d.x * sd], look = [ix, 3.4, iz];
+      G.cam.cut([at(5.6, 2.2, 2.4), look], [at(4.4, 1.7, 2.0), look], 9); }];
+  for (let i = 0; i < S.intro.length; i++) { shots[i]?.(); const T = readT(S.intro[i], 3.0); ui.caption(S.intro[i], T); await wait(T); }
+  ui.clearCaption();
+  startFight(); stackSay(S.start, 3.2);
+}
+// a fight on the way up: who is standing on this stage of it
+function stackSet(R) {
+  const S = STACKDAY.stages[R.stage];
+  G.enc = 'room'; R.done = false; R.wave = 0; R.gap = 0; R.spawned = 0; R.side = 0; R.felled0 = G.run.felled; R.shout = 0;
+  R.roster = S.waves.join('').split(''); G.ring.max = 1;
+  ui.foe(...S.foe); ui.place(STACKDAY.place[0], S.name);
+  stackWave(R);
+}
+function stackWave(R) {
+  const S = STACKDAY.stages[R.stage], w = S.waves[R.wave], K = G.kael, A = ARENAS[R.arena];
+  if (w === 'W') {   /* a Warden of the dais, as he stands his post on the nights: one of them, with a blade out */
+    const f = GUARDS[0], o = STACKDAY.warden, [x, z] = edge(A, A.from[0]);
+    f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z); f.kind = 'W'; dress(f, o); f.c.root.visible = true; fresh(f); freshWear(f); f.anim.override = null; f.lockFace = null; f.folk = false; f.place(); f.anim.replant();
+    if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
+    f.ai?.drop?.(); f.ai = new CadetAI(f, () => [K], G.ring, R.spawned, o);
+    G.foes.push(f); G.ais = G.foes.map(a => a.ai); G.ring.all = G.foes.map(a => a.ai); R.spawned++;
+    return;
+  }
+  const ty = w.split(''); ty.forEach((t, i) => spawnFoe(t, i, ty.length)); R.side++;
+}
+function stackTick(dt) {
+  const R = G.room; if (R.done) return;
+  for (const c of G.foes) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
+  if (standing() > 0) { R.gap = 0; return; }
+  R.gap += dt; if (R.gap < 0.8) return;
+  if (R.wave + 1 < STACKDAY.stages[R.stage].waves.length) { R.wave++; R.gap = 0; stackWave(R); return; }
+  R.done = true; stackCleared();
+}
+async function stackCleared() {
+  const K = G.kael, R = G.room;
+  G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false);
+  await wait(0.5);
+  if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
+  ui.hud(false); await wait(1.1); if (G.room !== R) return;
+  stackWalk(R);
+}
+// nobody left on this stage: he looks about him, and the stair is open
+function stackWalk(R) {
+  const S = STACKDAY.stages[R.stage], [ox, oz] = R.stage ? [STACK.x, STACK.z] : G.world.island.at, at = ([x, z]) => [x + ox, z + oz];
+  const N = { day: 31, stay: true, isle: true, where: S.where, obj: (W) => (W.charged ? STACKDAY.edge : S.obj), mark: (W) => (W.charged ? null : R.stage === 3 ? 'collar' : 'stair') };
+  for (const f of G.foes) { f.ai?.drop?.(); f.ai = null; }
+  G.enc = 'walk'; G.foes = []; G.ais = [];
+  if (!R.stage) G.world.arena = { x: ox + 1, z: oz + 3.5, rx: 11.5, rz: 11.5 };   /* the island, as on the night he came for the standard */
+  const blocks = ((R.stage ? S.blocks : NIGHTS.island.blocks) || []).map(([x, z, r]) => [x + ox, z + oz, r]);
+  G.walk = { night: N, room: R, folk: [], guards: [], spots: S.spots.map(s => ({ ...s, at: at(s.at) })), blocks, spawn: at(S.spawn), look: at(S.face), cover: [],
+    pebT: 0, peb: null, hold: 0, holdId: null, read: new Set(), joined: 0, caught: 0, grace: 1.5, trail: [], dark: false, run: false, clock: 0, tries: 0, at, near: null, tap: false, busy: true, foe: null, bare: false, undo() {} };
+  walkOn();
+  const W = G.walk;
+  if (S.clear) { say(S.clear, 3.8); setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) say(S.murmur, 5.5); }, 9000); }
+}
+// up the keeper's stair to the next turn of it
+async function stackClimb() {
+  const R = G.room, K = G.kael;
+  G.mode = 'cine'; ui.where(null); ui.hubPrompt(null); K.move.set(0, 0);
+  ui.setVeil(true); await wait(0.6);
+  campDone(); clearFoes();
+  R.stage++; const S = STACKDAY.stages[R.stage], A = ARENAS[S.arena]; R.arena = S.arena;
+  G.world.setInterior('stack'); G.world.stack.level(R.stage); G.world.island.lamps(true);
+  G.world.arena = { x: A.c[0], z: A.c[1], r: A.r };
+  G.cam.yaw = A.cam; G.cam.zoom = 1; G.cam.release();
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.anim.stop(0.01);
+  K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]);
+  { const [fx, fz] = S.waves ? edge(A, A.from[0]) : [STACK.x, STACK.z + 3.0]; K.facing = Math.atan2(fx - K.pos.x, fz - K.pos.z); }
+  K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  if (!S.waves) {   /* the crown: nobody on it */
+    G.cam.cut([[STACK.x - 7.5, 3.4, STACK.z - 6.5], [STACK.x + 0.6, 0.9, STACK.z + 1.4]], [[STACK.x - 6.4, 2.6, STACK.z - 5.4], [STACK.x + 0.6, 0.9, STACK.z + 1.6]], 4.2);
+    await wait(0.3); ui.setVeil(false); ui.card(S.name.toUpperCase(), 'Thirty-six metres.', 2.4); await wait(3.4);
+    return stackWalk(R);
+  }
+  if (S.waves.includes('W')) { ui.card(S.name.toUpperCase(), 'Calling them up', 0); await nightGuards(1); ui.hideCard(); }
+  stackSet(R);
+  { let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
+    let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const at = (b, sd, h) => [K.pos.x - dx * b - dz * sd, h, K.pos.z - dz * b + dx * sd], look = [K.pos.x + dx * l * 0.6, 1.25, K.pos.z + dz * l * 0.6];
+    G.cam.cut([at(4.6, -2.2, 2.4), look], [at(3.8, -1.8, 2.05), look], 3.0); }
+  await wait(0.3); ui.setVeil(false); ui.card(S.name.toUpperCase(), R.stage === 1 ? 'Twelve metres.' : 'Twenty-four metres.', 2.2);
+  await wait(2.5);
+  startFight(); stackSay(S.fight, 3.8);
+}
+// the collar: the dead boots, and his own weight on them
+async function stackCharge(s) {
+  const W = G.walk, K = G.kael, [cx, cz] = s.at;
+  K.pos.set(cx, 0, cz); K.facing = 0; K.place(); K.anim.replant();
+  const shots = [
+    () => G.cam.cut([[cx + 1.7, 0.55, cz + 1.9], [cx, 0.5, cz]], [[cx + 1.3, 0.42, cz + 1.5], [cx, 0.4, cz]], 9),   /* inside the chain, down at the boots */
+    () => { G.world.stack.charged(true); ui.flash(); G.cam.shake(0.4); Audio.play('heart'); const p = K.pos.clone(); p.y += 0.1; G.fx.sparks(p, new THREE.Vector3(0, 1, 0), 26); G.fx.steam(p, new THREE.Vector3(0, 1, 0), 6);
+      G.cam.cut([[cx - 1.4, 1.0, cz + 4.6], [cx, 1.0, cz]], [[cx - 1.1, 1.2, cz + 3.6], [cx, 1.1, cz]], 8); },
+    () => G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.04), 6)];
+  await talkLines(s.lines, null, shots); if (G.walk !== W) return;
+  K.boots = true; K.fuel = 1; G.run.boots = true; W.charged = true; G.world.arena.r = STACK.edge;
+  for (const q of W.spots) q.hidden = true;
+  walkOn(); say(STACKDAY.live, 3.6);
+  ui.sub(null, BOOTS_HINT, { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 5200);
+}
+// the edge
+async function stackEnd() {
+  const W = G.walk, K = G.kael, R = G.room, E = STACKDAY.end, cx = STACK.x, cz = STACK.z;
+  W.busy = true; W.charged = false; G.mode = 'cine'; ui.where(null); ui.hubPrompt(null); ui.sub(null); K.move.set(0, 0); input.showTouch(false);
+  const d = new THREE.Vector3(K.pos.x - cx, 0, K.pos.z - cz).normalize(), p = new THREE.Vector3(d.z, 0, -d.x);
+  K.vel.set(0, 0, 0); K.facing = Math.atan2(d.x, d.z);
+  const off = (o, sd, h) => [K.pos.x + d.x * o + p.x * sd, h, K.pos.z + d.z * o + p.z * sd];
+  const cap = async (t) => { const T = readT(t, 3.0); ui.caption(t, T); await wait(T); };
+  /* at the edge, the valley under him */
+  G.cam.cut([off(4.4, 1.9, 1.6), [K.pos.x, 1.25, K.pos.z]], [off(3.5, 1.4, 1.45), [K.pos.x, 1.3, K.pos.z]], 8);
+  await cap(E[0]); await cap(E[1]);
+  /* off it */
+  G.world.arena.r = 60; R.fly = true;
+  const hold = setInterval(() => { if (!R.fly) return clearInterval(hold); K.fuel = 1; K.hover = true; if (K.state !== 'action' || K.air) K.move.set(d.x * 0.4, d.z * 0.4); }, 30);
+  K.jump(true); K.hover = true;
+  G.cam.cut([[cx - d.x * 1.5, 6.5, cz - d.z * 1.5], [K.pos.x + d.x * 3, 1.6, K.pos.z + d.z * 3]], [[cx, 5.5, cz], [K.pos.x + d.x * 6, 2.2, K.pos.z + d.z * 6]], 4);
+  await cap(E[2]);
+  { const k = K.pos; G.cam.cut([[k.x + d.x * 9 + p.x * 15, -5, k.z + d.z * 9 + p.z * 15], [k.x + d.x * 2, 2.4, k.z + d.z * 2]], [[k.x + d.x * 10 + p.x * 13, -4, k.z + d.z * 10 + p.z * 13], [k.x + d.x * 6, 2.6, k.z + d.z * 6]], 8); }
+  await cap(E[3]); await cap(E[4]);
+  ui.setVeil(true); await wait(0.7);
+  R.fly = false; clearInterval(hold); K.hover = false; K.air = false; K.lift = 0; K.vy = 0; K.move.set(0, 0); K.state = 'idle'; K.action = null; K.anim.stop(0.01); ui.clearCaption();
+  campDone();
+  await enterRoom(G.run.i + 1);
 }
 // day nineteen: always the Ford, always Vant, always single combat
 async function fordRoom() {
@@ -1864,6 +2013,7 @@ function soundScene() {
     if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
     else if (R.kind === 'pairing') { m = 'pairing'; a = null; }
     else if (R.kind === 'campday') { const lit = G.walk?.lit; m = lit ? 'fire' : 'valley'; a = lit ? 'fire' : 'river'; }
+    else if (R.kind === 'stack') { m = G.walk ? 'valley' : 'battle'; a = R.stage ? null : 'river'; }
     else if (R.kind === 'night') { m = 'night'; a = R.id === 'dais' ? null : 'fire'; }
     else if (R.kind === 'boss') { m = R.night ? 'night' : 'ford'; a = R.set === 'lamp' ? 'fire' : R.set === 'keep' ? null : 'river'; }
     else if (R.kind === 'camp' || R.night) { m = 'night'; a = 'fire'; }
@@ -2340,7 +2490,8 @@ function loop(now) {
     bowling(dt * ts);
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
-  } else { K.hover = false; if (G.mode !== 'intro') K.move.set(0, 0); }
+  } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
+  else { K.hover = false; if (G.mode !== 'intro') K.move.set(0, 0); }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
   // with nothing in front of him he stands as a man stands: in the camp, on the nights he walks, in the opening (OURS)
   K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);

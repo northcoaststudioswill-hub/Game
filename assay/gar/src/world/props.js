@@ -72,6 +72,15 @@ function ventStack() {
   };
   plate([['DRAWN FROM RISER NINE', 62]], 1.75);
   plate([['AUTHORITY VENT · SEALED BY THE COUNT', 50]], 1.25, 1.9, 0.36);
+  // the keeper's stair (canon: it goes up the stack in three turns): treads round the white, a rail outside them, and four steps down off the plinth on the east side
+  { const TURNS = 2.25, Y0 = 1.0, Y1 = H + 0.55, N = 52, ang = (t) => t * TURNS * Math.PI * 2, rad = (t) => 1.2 - 0.3 * t;
+    const pos = [], nor = [], uvs = [], idx = []; const add = (geo, m) => { geo.applyMatrix4(m); const o = pos.length / 3; pos.push(...geo.attributes.position.array); nor.push(...geo.attributes.normal.array); uvs.push(...geo.attributes.uv.array); for (const i of geo.index.array) idx.push(i + o); };
+    for (let k = 0; k < N; k++) { const t = k / N, a = ang(t), r = rad(t) + 0.42; add(new THREE.BoxGeometry(0.34, 0.05, 0.8), new THREE.Matrix4().makeRotationY(a + Math.PI / 2).setPosition(Math.cos(a) * r, Y0 + (Y1 - Y0) * t, -Math.sin(a) * r)); }
+    for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.34, 0.25, 0.8), new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(2.05 + k * 0.34, 0.86 - k * 0.25, 0.25));
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); tg.setIndex(idx);
+    g.add(new THREE.Mesh(tg, M.iron));
+    class Helix extends THREE.Curve { constructor(up) { super(); this.up = up; } getPoint(t, v = new THREE.Vector3()) { const a = ang(t), r = rad(t) + 0.84; return v.set(Math.cos(a) * r, Y0 + (Y1 - Y0) * t + this.up, -Math.sin(a) * r); } }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new Helix(0.95), 120, 0.028, 5), M.iron)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new Helix(-0.06), 120, 0.045, 5), M.iron)); }
   // heat shimmer and a thin plume would come from here
   g.userData.top = new THREE.Vector3(0, H + 0.7, 0);
   return shadow(g);

@@ -7,6 +7,7 @@ import { buildProps } from './props.js';
 import { makeDaylight } from '../render/stage.js';
 import { buildChamber, CHAMBER } from './chamber.js';
 import { buildKeep, KEEP } from './keep.js';
+import { buildStackSet, STACK } from './stack.js';
 
 export function buildFord(renderer, scene, q = {}) {
   const quality = q.world ?? 1;
@@ -103,13 +104,16 @@ export function buildFord(renderer, scene, q = {}) {
   // Indoors: the sealed room of the Pairing. While he is in it the valley is put away and the ground is the room's floor.
   const chamber = buildChamber(); scene.add(chamber.group);
   const keep = buildKeep(); scene.add(keep.group);
+  const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
   const storm = (on) => { stormOn = !!on; rain.visible = stormOn && !inside; if (!stormOn) bolt.intensity = 0; };
   function setInterior(on) {
-    inside = on === 'keep' ? 'keep' : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep';
+    inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
     for (const o of outdoor) o.visible = !inside;
-    if (inside === 'keep') { scene.background = null; light.sky.visible = true; setTime(hourName); fireLight.intensity = 0; }
+    light.sky.material.uniforms.uGround.value.set('#56604a');
+    if (inside === 'keep' || inside === 'stack') { scene.background = null; light.sky.visible = true; setTime(hourName); fireLight.intensity = 0;
+      if (inside === 'stack') light.sky.material.uniforms.uGround.value.copy(scene.fog.color); }   /* from that height the land goes off into the haze */
     else if (inside) {
       light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.16; light.hemi.color.set('#6a6f88');
       scene.fog.color.set('#0b0a0c'); scene.fog.near = 9; scene.fog.far = 26; scene.environmentIntensity = 0.12; fireLight.intensity = 0;
@@ -117,7 +121,7 @@ export function buildFord(renderer, scene, q = {}) {
     } else { scene.background = null; setTime(hourName); }
   }
   return {
-    chamber, keep, setInterior, get inside() { return inside; },
+    chamber, keep, stack, setInterior, get inside() { return inside; },
     light, water, terrain, forest, props,
     ground: height,
     height: (x, z) => (inside ? 0 : height(x, z)),
@@ -129,6 +133,7 @@ export function buildFord(renderer, scene, q = {}) {
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp, island: props.island,
     walkable(x, z) {
+      if (inside === 'stack') { const a = this.arena; return !!a && Math.hypot(x - a.x, z - a.z) < a.r; }
       if (inside === 'keep') return Math.abs(x - KEEP.x) < KEEP.hw && Math.abs(z - KEEP.z) < KEEP.hd;
       if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;
       if (waterDepth(x, z) > 0.45) return false;
@@ -144,6 +149,7 @@ export function buildFord(renderer, scene, q = {}) {
     get hour() { return hour; },
     update(t, dt) {
       if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
+      if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside) { chamber.update(t); return; }
       if (stormOn) stormTick(dt);
       props.update(t);

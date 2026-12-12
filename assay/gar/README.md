@@ -231,6 +231,8 @@ Canon: every title, caption, taunt and line of Kael's is quoted from the old gam
 
 **Night forty-nine, the Last Night** (`NIGHTS.last`), is the old game's `MISSIONS.eve`: no enemies, four who are awake (any three will do), a choice of two answers to Lucan, then the fire and Dorian's bread. Every line is quoted as written. Ours: where they stand, who is sitting, and that Lucan is at our end of the ford.
 
+**Day thirty-one, the vent stack** (`STACKDAY` in `src/game/stackday.js`; room kind `stack`, after the Assayer) is the old game's level `stack`: Voss's boots are dead, and an Assayer charges them at the top. Teal's pickets at the foot, the first turn at twelve metres, a Warden of the dais at the second, then the crown, the collar and the edge; things to look at on the way. Every line is quoted as written. The foot is the island as it stands (the stack there now has the keeper's stair on it); the two turns and the crown are a set of their own (`src/world/stack.js`), with the valley drawn below. Ours: how the platforms and the crown are built, who stands in for the old game's enemies (pickets, a cadet and a lancer, a Warden's body from the night rounds), the cameras, and the labels on the things he can look at. The boots are live from the collar on. `?night=stack` opens on it.
+
 The other three nights are walked, as day three is: only his feet answer, and a press near a thing is a look at it. A gold mark hangs over what the night wants next.
 
 | Night | Where | What he does |

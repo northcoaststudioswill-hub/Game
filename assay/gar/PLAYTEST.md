@@ -31,11 +31,11 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The forms: the lessons on Dorian.
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
-- **Not in this build:** the vent stack and the Pinning.
+- **Not in this build:** the Pinning.
 
 ### The back half (new)
 
-On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with five nights walked between them.
+On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with five nights walked between them, and the vent stack on day thirty-one: three fights up the keeper's stair, the collar on the crown, and the edge.
 
 - **Night twenty-eight, the Lamp (new).** Somebody in the camp is signalling from the ridge. Ask the four on the council and look at the stores, the ridge path and the quartermaster's tent, then go to the fire. Everybody stands; you say one name. The right one is fought at the fire and may be kept or turned out. A wrong one is fought on the ridge against three, and he can only be turned out. Whoever you sat with on day three remembers it here.
 - **Night forty-nine, the Last Night (new).** Nobody to fight. Walk the camp and speak to those who are awake (Petra, Oswin, a cadet of Teal, and Lucan Aurel under truce at the ford); any three will do. Then hold to sit down at the fire.

@@ -181,6 +181,8 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
       : { kind: 'boss', set: id, arena: B.arena, day: B.day, night: !!B.night, time: B.time, dayName: B.dayName }; });
     // the nights between them: the dais before the Assayer, the cloak after him
     for (const id in NIGHT_BEFORE) { const k = slots.findIndex(q => q.set === id), nid = NIGHT_BEFORE[id], N = NIGHTS[nid]; if (k >= 0) slots.splice(k, 0, { kind: 'night', id: nid, arena: N.keep ? 'keep' : N.isle ? 'bank' : 'camp', day: N.day, night: true, time: 'night' }); }
+    // day thirty-one, after the Assayer is down: the vent stack (see stackday.js). He flies from that afternoon
+    { const k = slots.findIndex(q => q.set === 'assayer'); if (k >= 0) slots.splice(k + 1, 0, { kind: 'stack', id: 'stack', arena: 'foot', day: 31, time: 'overcast' }); }
     return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
   }
   const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
