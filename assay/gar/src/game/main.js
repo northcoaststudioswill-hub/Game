@@ -365,6 +365,17 @@ function startFight() {
 }
 const windsLeft = () => (G.run ? G.run.winds : G.winds);
 const showCarried = () => ui.carried(G.run ? G.run.mem.map(id => memory(id).name) : [], G.enc === 'melee' ? 0 : windsLeft());
+// someone on the ground: from their side, the face nearest, or from past the head looking back down the length of them; whichever place nobody is standing in
+function downShot(F) {
+  const hp = head(F), v = new THREE.Vector3(hp.x - F.pos.x, 0, hp.z - F.pos.z);
+  if (v.lengthSq() < 0.01) v.set(Math.sin(F.facing), 0, Math.cos(F.facing)); v.normalize();
+  const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * Math.sin(G.cam.yaw) + sd.z * Math.cos(G.cam.yaw) < 0) sd.negate();
+  const gy = G.world.height(hp.x, hp.z), at = (d, h, f) => { const c = hp.clone().addScaledVector(sd, d).addScaledVector(v, f); return c.setY(Math.max(gy, G.world.height(c.x, c.z)) + h).toArray(); }, look = hp.clone().addScaledVector(v, -0.35).setY(gy + 0.3).toArray();
+  const opts = [[at(3.5, 2.5, 0.7), at(2.7, 1.75, 0.4)], [at(-3.5, 2.5, 0.7), at(-2.7, 1.75, 0.4)], [at(0.9, 2.7, 3.4), at(0.6, 1.95, 2.6)]];
+  const clear = ([a]) => { let m = 9; for (const f of [G.kael, ...G.foes, ...G.allies]) { if (f === F || !f.c.root.visible) continue; const ax = a[0] - hp.x, az = a[2] - hp.z, t = Math.max(0, Math.min(1, ((f.pos.x - hp.x) * ax + (f.pos.z - hp.z) * az) / (ax * ax + az * az))); m = Math.min(m, Math.hypot(f.pos.x - hp.x - ax * t, f.pos.z - hp.z - az * t)); } return m; };
+  let best = opts[0], bs = clear(opts[0]) + 0.3; for (const o of opts.slice(1)) { const c = clear(o); if (c > bs) { best = o; bs = c; } }
+  return { from: best[0], to: best[1], look, hp: hp.toArray(), gy };
+}
 async function secondWind() {
   G.mode = 'cine';
   if (G.run) G.run.winds--; else G.winds--;
@@ -377,17 +388,7 @@ async function secondWind() {
     const a = G.world.arena, h = head(K);
     if (a) { const rx = (a.rx || a.r) - 0.9, rz = (a.rz || a.r) - 0.9, dx = h.x - a.x, dz = h.z - a.z, n = Math.hypot(dx / rx, dz / rz);
       if (n > 1) { K.pos.x -= dx * (1 - 1 / n); K.pos.z -= dz * (1 - 1 / n); K.place(); K.c.root.updateMatrixWorld(true); } } }
-  { /* he is down: from his side, his face nearest, on whichever side the fight camera already stands */
-    const hp = head(K), v = new THREE.Vector3(hp.x - K.pos.x, 0, hp.z - K.pos.z);
-    if (v.lengthSq() < 0.01) v.set(Math.sin(K.facing), 0, Math.cos(K.facing)); v.normalize();
-    const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * Math.sin(G.cam.yaw) + sd.z * Math.cos(G.cam.yaw) < 0) sd.negate();
-    const gy = G.world.height(hp.x, hp.z), at = (d, h, f) => { const c = hp.clone().addScaledVector(sd, d).addScaledVector(v, f); return c.setY(Math.max(gy, G.world.height(c.x, c.z)) + h).toArray(); }, look = hp.clone().addScaledVector(v, -0.35).setY(gy + 0.3).toArray();
-    /* high enough to see him over long grass. three places to stand: either side of him, or past his head looking back down the length of him. Take the one nobody is standing in */
-    const opts = [[at(3.5, 2.5, 0.7), at(2.7, 1.75, 0.4)], [at(-3.5, 2.5, 0.7), at(-2.7, 1.75, 0.4)], [at(0.9, 2.7, 3.4), at(0.6, 1.95, 2.6)]];
-    const clear = ([a]) => { let m = 9; for (const f of [...G.foes, ...G.allies]) { if (!f.c.root.visible) continue; const ax = a[0] - hp.x, az = a[2] - hp.z, t = Math.max(0, Math.min(1, ((f.pos.x - hp.x) * ax + (f.pos.z - hp.z) * az) / (ax * ax + az * az))); m = Math.min(m, Math.hypot(f.pos.x - hp.x - ax * t, f.pos.z - hp.z - az * t)); } return m; };
-    let best = opts[0], bs = clear(opts[0]) + 0.3; for (const o of opts.slice(1)) { const c = clear(o); if (c > bs) { best = o; bs = c; } }
-    G.cam.cut([best[0], look], [best[1], look], 4.6); K.windShot = [best[1], hp.toArray(), gy];
-  }
+  { const d = downShot(K); G.cam.cut([d.from, d.look], [d.to, d.look], 4.6); K.windShot = [d.to, d.hp, d.gy]; }
   await wait(1.2);
   ui.setBloom(true); Audio.play('heart');
   ui.caption(TEXT.second, 3.6);
@@ -2144,9 +2145,9 @@ async function bossOut() {
   await wait(1.4);
   ui.card(B.win, null, 2.4); await wait(2.6);
   for (let i = 0; i < B.outro.length; i++) {
-    if (i === 0) G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4);
+    if (i === 0) { if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 5); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4); }
     else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
-    ui.caption(B.outro[i], 3.2); await wait(3.2);
+    { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }
   }
   ui.clearCaption();
   if (run.i >= run.rooms.length - 1) { ui.setVeil(true); await wait(0.7); return endRun('taken'); }
