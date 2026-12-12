@@ -106,21 +106,21 @@ const CONTROLS = {
   keyboard: [
     ['Moving', [[['W', 'A', 'S', 'D'], 'move'], [['Mouse'], 'look'], [['Wheel'], 'zoom'], [['Shift'], 'sprint (hold)'], [['X'], 'walk / run'], [['Space'], 'jump · climb a ledge'], [['C'], 'crouch'], [['Q', 'RMB'], 'dodge']]],
     ['Acting', [[['LMB', 'J'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['K'], 'heavy (hold to charge, let go to bring it down)'], [['Z', 'MMB'], 'Focus (hold): lock on · move the mouse to switch'], [['E'], 'interact · reach · listen'], [['R'], 'become a wave of light · return'], [['G'], 'ray arm on / off · strike fires'], [['T'], 'writing hand (past the Mouth) · strike lays a line']]],
-    ['Fighting', [[['Shift', 'LMB'], 'at a sprint: a running lunge'], [['Space', 'LMB'], 'in the air: the plunge'], [['Q'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['G', 'hold LMB'], 'the ray, held: a charged shot']]],
+    ['Fighting', [[['Shift', 'LMB'], 'at a sprint: a running lunge'], [['Space', 'LMB'], 'in the air: the plunge'], [['Q'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['G', 'hold LMB'], 'the ray, held: a charged shot'], [['hold E'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
     ['Talking', [[['1', '2', '3', '4'], 'answer'], [['walk away'], 'leave the conversation']]],
     ['Menus', [[['Esc'], 'pause'], [['Tab'], 'journal'], [['H'], 'first-steps card'], [['L'], 'laboratory']]],
   ],
   gamepad: [
     ['Moving', [[['L'], 'move (push further to run)'], [['R'], 'look'], [['▲'], 'zoom in · with LB, out'], [['LB', 'L3'], 'sprint (hold)'], [['A'], 'jump · climb a ledge'], [['R3'], 'crouch'], [['B'], 'dodge']]],
     ['Acting', [[['X', 'RB'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['RT'], 'heavy (hold to charge, let go to bring it down)'], [['LT'], 'Focus (hold): lock on · flick R to switch'], [['Y'], 'interact · reach · listen'], [['◀', '⧉'], 'become a wave of light · return'], [['▶'], 'ray arm on / off · strike fires'], [['▼'], 'writing hand (past the Mouth) · strike lays a line']]],
-    ['Fighting', [[['LB', 'X'], 'at a sprint: a running lunge'], [['A', 'X'], 'in the air: the plunge'], [['B'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['▶', 'hold X'], 'the ray, held: a charged shot']]],
+    ['Fighting', [[['LB', 'X'], 'at a sprint: a running lunge'], [['A', 'X'], 'in the air: the plunge'], [['B'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['▶', 'hold X'], 'the ray, held: a charged shot'], [['hold Y'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
     ['Talking', [[['A', 'X', 'Y', 'B'], 'answer (while choices are open)']]],
     ['Menus', [[['☰'], 'pause · journal · settings'], [['LB', 'RB'], 'change tab'], [['B'], 'back']]],
   ],
   touch: [
     ['Moving', [[['left thumb'], 'move: anywhere on the left, push past the ring to run'], [['right thumb'], 'look: drag anywhere else'], [['pinch'], 'zoom'], [['Jump'], 'jump · climb a ledge'], [['Crouch'], 'crouch'], [['Dodge'], 'dodge']]],
     ['Acting', [[['Strike'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['Focus'], 'hold to lock on (shows with a Draft about) · drag to switch'], [['Reach'], 'appears, lit, when something is in reach'], [['Wave'], 'become a wave of light · tap again to return'], [['Ray'], 'ray arm on / off · Strike becomes Fire'], [['Write'], 'writing hand, once learned · Strike becomes Lay']]],
-    ['Fighting', [[['run', 'Strike'], 'at a run: a running lunge'], [['Jump', 'Strike'], 'in the air: the plunge'], [['Dodge'], 'just as a blow comes: untouched · strike at once to riposte'], [['Ray', 'hold Fire'], 'a charged shot']]],
+    ['Fighting', [[['run', 'Strike'], 'at a run: a running lunge'], [['Jump', 'Strike'], 'in the air: the plunge'], [['Dodge'], 'just as a blow comes: untouched · strike at once to riposte'], [['Ray', 'hold Fire'], 'a charged shot'], [['hold Reach'], 'once remembered: hold a pose · strike out of it to ambush']]],
     ['Talking', [[['tap'], 'an answer'], [['walk away'], 'leave the conversation']]],
     ['Menus', [[['❚❚'], 'pause, top right'], [['▤'], 'journal, top right']]],
   ],
@@ -324,7 +324,7 @@ export class Menu {
       <h4 class="uw-label">Their stories</h4><p>Starts the next part now and puts you beside whoever leads it. Stay near them to see it through.</p>
       <div class="sb-row">${stories}</div>
       <h4 class="uw-label">New: fighting, writing and the Drafts</h4><p>Writing is open everywhere in the sandbox. Raise the writing hand, look where the line should go, and strike. A fight wakes the Drafts by the Mouth to try Focus and the new moves.</p>
-      <div class="sb-row">${b('sb-new:ladder', 'The high sherd', 'write a ladder up to it')}${b('sb-new:fight', 'A fight', 'wake the Drafts: try the new moves')}${b('sb-new:gesture', 'A Gesture', 'the quick one; try the parry')}${b('sb-new:sitter', 'The Sitter', 'the large one on the model\'s stand')}${b('sb-new:bind', 'Bind a Draft', 'write a line through one')}${b('sb-new:finish', 'After the song', 'finish a Draft: write through a held one')}${b('sb-new:oru', 'Show Oru', 'write near Oru, then talk')}${b('sb-new:light', 'Full light', 'enough to write again')}</div>
+      <div class="sb-row">${b('sb-new:ladder', 'The high sherd', 'write a ladder up to it')}${b('sb-new:fight', 'A fight', 'wake the Drafts: try the new moves')}${b('sb-new:gesture', 'A Gesture', 'the quick one; try the parry')}${b('sb-new:sitter', 'The Sitter', 'the large one on the model\'s stand')}${b('sb-new:pose', 'Hold a pose', 'sit for the Drafts; they draw you')}${b('sb-new:bind', 'Bind a Draft', 'write a line through one')}${b('sb-new:finish', 'After the song', 'finish a Draft: write through a held one')}${b('sb-new:oru', 'Show Oru', 'write near Oru, then talk')}${b('sb-new:light', 'Full light', 'enough to write again')}</div>
       <h4 class="uw-label">The arm and the body</h4>
       <div class="sb-row">${b('sb-mason', 'The Mason\u2019s Arm', 'for 45 seconds')}${b('sb-mend', 'Mend', 'whole again')}</div>
       <h4 class="uw-label">The ending</h4><p>They all walk out to the Mouth with you, and Oru sings over the last line.</p>

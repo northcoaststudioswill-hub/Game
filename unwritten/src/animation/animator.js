@@ -60,7 +60,7 @@ export class Animator {
     if (speed > 0.05) this.phase = (this.phase + dt / gaitTiming(speed).T) % 1;
 
     // ---- evaluate active layers
-    if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, crouch: c.crouchAmt });
+    if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, crouch: c.crouchAmt, model: c.poseAmt || 0 });
     if (W[1] > 0) mot.air(this.poses[1], { vy: c.vel.y, airTime: c.airTime });
     if (W[2] > 0) mot.dodge(this.poses[2], { t: c.stateT });
     if (W[3] > 0) mot.climb(this.poses[3], { t: c.stateT, ledgeY: c.climb.ledgeYLocal, hands: c.climb.handsLocal });

@@ -74,6 +74,7 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X or RB | Strike |
 | Heavy (hold to charge, release: a two-handed blow that breaks the ground in front) | K, or keep holding Strike | RT, or keep holding X | keep holding Strike |
 | Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT | Focus (appears with a Draft about) |
+| Hold a pose (once remembered, with nothing to reach) | hold E | hold Y | hold Reach |
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |
@@ -233,6 +234,16 @@ makes it reel. Once, past half torn, it rubs itself out to draw itself again, me
 off, or bind it in a line. If you leave, it walks back to the stand and takes up the pose again. Undone, it stays
 undone, and where it stood there is an echo: Ochre, who drew it, still looking up at the stand.
 `drafts/sitter.js`; sandbox shortcut "The Sitter".
+
+**Holding a pose (Ochre's memory).** Hearing Ochre's echo, he remembers how Gault stood. With nothing to reach,
+hold Interact and he takes the pose: weight on one leg, a hand on the hip, looking out. Past the last line, after
+a moment the hunt goes out of the Drafts: whatever they were winding up to, they let go, and they come and stand
+round him and draw him (the Scrawls measure him and trace his outline in the air; the Hatchers crouch and hatch).
+A blow breaks the pose; a crumb's nibble does not. When he moves they leave their drawing of him on the ground
+where he stood (further along the longer they drew: construction lines, then a figure with rings round every
+limb, then a hatched shadow), and let him be for a while, longer the longer they drew. A blow straight out of the
+pose at one that is drawing him is an **ambush**, twice as hard. The Sitter is not fooled. Darra copies the pose.
+`drafts/portrait.js`, `drafts/life.js` ('sit'); sandbox shortcut "Hold a pose".
 
 **The Ouren and the Drafts.** The Ouren cannot see them. Oru walks out to the Mouth each midday to listen to
 the quiet past it; when Drafts gather at the line, Oru hears a scratching where nothing should sound, and
@@ -405,6 +416,7 @@ src/
     crumbs.js             eraser crumbs: shed by corrections, eat scuffs, ruled lines and kept lines, split, dry out
     study.js              the Margin: the still life, the Unfired Row (Drafts that never wake), the ruled ground, the model's stand
     sitter.js             the Sitter: the large Draft on the model's stand (sweep, stamp, kneel, redraw, poise)
+    portrait.js           the drawings of him the Drafts leave when he holds a pose for them
     notes.js              what he has seen them do, for the journal
     drafts.js             the rules around them: the shared alarm, the last-line leash, wake range, attack slots, thrown strokes,
                           kept lines, damage, knock-back, rebuilding him

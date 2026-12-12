@@ -41,6 +41,8 @@ export class CharacterController {
     this.charging = false; this.heavyCharge = 0; this.chargeT = 0; this.holdT = 0;   // the heavy
     this.dash = false; this.riposte = false; this.riposteT = 0; this.plungeLanded = false;
     this.rayHold = -1; this.rayCharge = 0;   // the ray, held to charge
+    // holding a pose (Ochre's memory): hold Interact with nothing to reach; a blow straight out of it is an ambush
+    this.canPose = false; this.posing = false; this.poseHold = 0; this.poseT = 0; this.poseAmt = 0; this.ambushT = 0; this.ambush = false;
     this.climb = { ledgeYLocal: 0, handsLocal: [new THREE.Vector3(), new THREE.Vector3()], from: new THREE.Vector3(), hang: new THREE.Vector3(), mid: new THREE.Vector3(), to: new THREE.Vector3(), handsWorld: [new THREE.Vector3(), new THREE.Vector3()], duration: 1 };
     this.interactLocal = new THREE.Vector3(); this.interactWorld = new THREE.Vector3(); this.interactDuration = 1.4; this.onInteractPeak = null;
     this.lookYaw = 0; this.lookPitch = 0; this.focus = null; this.focusAmt = 0;
@@ -113,6 +115,9 @@ export class CharacterController {
     const sf = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
     this.accelFwd = damp(this.accelFwd, dt > 0 ? clamp((sf - prevSpeedF) / dt, -30, 30) : 0, 8, dt);
     this.crouchAmt = damp(this.crouchAmt, this.crouching && (this.state === 'ground') ? 1 : 0, 11, dt);
+    if (this.state !== 'ground' && this.posing) { this.posing = false; this.poseHold = 0; }
+    this.poseAmt = damp(this.poseAmt, this.posing ? 1 : 0, this.posing ? 4 : 9, dt);
+    if (this.ambushT > 0) this.ambushT -= dt;
     this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
     this.grounded = this.state !== 'air' && this.state !== 'climb';
     this.invulnerable = this.state === 'dodge' && this.stateT < 0.7;
@@ -177,6 +182,9 @@ export class CharacterController {
     // soft targeting: turn to the best target ahead and lunge far enough to reach it
     const T = this.strikeTarget = this.targeter ? this.targeter.forStrike(this.yaw) : null;
     if (T) { const dx = T.x - this.pos.x, dz = T.z - this.pos.z; if (Math.hypot(dx, dz) > 0.3) this.yaw = Math.atan2(dx, dz); }
+    // straight out of a pose, at one that was not after him: the model moves
+    this.ambush = this.ambushT > 0 && !!T && T.mode === 'life'; this.ambushT = 0;
+    if (this.ambush) this.events.push({ type: 'ambush' });
     this.setState('attack');
   }
 
@@ -187,6 +195,7 @@ export class CharacterController {
     if (def.charge) m += 1.4 * this.heavyCharge;
     if (this.dash) m *= 1.35;
     if (this.riposte) m *= 2;
+    if (this.ambush) m *= 2;
     return m;
   }
 
@@ -200,6 +209,7 @@ export class CharacterController {
   // ------------------------------------------------------------------ states
   _ground(dt, input, mag, wishYaw) {
     const P = MOVE, W = this.world;
+    if (this._pose(dt, input, mag)) mag = 0;
     if (input.crouchPressed) this.crouching = !this.crouching;
     const sprinting = input.sprintHeld && mag > 0.5 && !this.crouching;
     if (sprinting) this.walkToggle = false;
@@ -261,6 +271,25 @@ export class CharacterController {
       if (mag > 0.3) this.yaw = wishYaw;
       this._startAttack(0, { dash: this.speed > MOVE.run + 0.8 });     // at a sprint: a running lunge
     }
+  }
+
+  /** Holding a pose: Interact held, still, with nothing to reach. Any real move breaks it. Returns whether he holds it. */
+  _pose(dt, input, mag) {
+    const leave = mag > 0.3 || input.jumpPressed || input.dodgePressed || input.crouchPressed || input.attackPressed || input.heavyPressed || this.armed || !this.canPose;
+    if (!this.posing) {
+      if (this.canPose && input.interactHeld && mag < 0.2 && this.speed < 0.8 && !this.crouching && !this.armed) {
+        this.poseHold += dt;
+        if (this.poseHold > 0.45) { this.posing = true; this.poseT = 0; this.events.push({ type: 'pose' }); }
+      } else this.poseHold = 0;
+      return this.posing;
+    }
+    if (leave) {
+      this.posing = false; this.poseHold = 0; this.ambushT = 0.8;
+      this.events.push({ type: 'unpose', held: this.poseT });
+      return false;
+    }
+    this.poseT += dt; this.vel.x *= 0.5; this.vel.z *= 0.5;
+    return true;
   }
 
   /** The ray arm: the attack button fires instead of striking. Standing still, he turns to where the camera looks. */

@@ -374,6 +374,12 @@ What else the Makers left drawn and unfinished past the last line:
   itself (it was drawn from a person, not from memory), and once torn past half it will rub itself out and
   start again. While it is up, the other Drafts stand back and watch it. Undone, it leaves Ochre's echo: the
   drawing was never holding still for him; it was holding still for Ochre.
+- **Sitting for them.** From Ochre's echo he remembers how Gault stood, and he can hold it. Something holding
+  perfectly still is, to a Draft, a model: the hunt goes out of them and they gather round to draw him, the way
+  they gather round the still life at the turn of the day. Nobody has held still for them since the Makers left.
+  When he moves, they leave the drawing on the ground (rings round every limb, because that is how they know a
+  body is built, and it happens to be how he is built) and stay quiet a while, as if finishing it. The ones who
+  drew longest correct an arm afterwards. They are learning how a person stands, which is what Ochre wanted.
 
 ### The Ouren and the Drafts
 

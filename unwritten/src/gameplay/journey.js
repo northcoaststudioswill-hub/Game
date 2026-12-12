@@ -70,6 +70,8 @@ export const TRY = [
   { id: 'write', text: 'Write a line of your own', how: { keyboard: 'past the Mouth: T, look, then strike', gamepad: 'past the Mouth: d-pad down, look, then strike', touch: 'past the Mouth: Write, look, then Lay' }, test: (g) => flag(g, 'wrote') },
   { id: 'bind', text: 'Hold a Draft in your line', how: 'write a line through one', test: (g) => flag(g, 'bound') },
   { id: 'finish', text: 'Finish a Draft', how: 'after the song: write through one your line already holds', test: (g) => flag(g, 'finishedDraft') },
+  { id: 'sitter', text: 'Undo the Sitter', how: 'on the model\'s stand, at the east end past the last line', test: (g) => flag(g, 'sitterFelled') },
+  { id: 'pose', text: 'Hold a pose for the Drafts', how: { keyboard: 'once you know how: hold E past the line', gamepad: 'once you know how: hold Y past the line', touch: 'once you know how: hold Reach past the line' }, test: (g) => flag(g, 'drawn') },
   { id: 'draft', text: 'Tear a Draft', how: 'strike one, or fire on it, past the last line', test: (g) => !!(g.drafts && (g.drafts.seen.has('struck') || g.drafts.seen.has('felled'))) },
 ];
 

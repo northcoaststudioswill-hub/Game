@@ -34,6 +34,9 @@
 //    Scrawls measuring it in turn, the Hatchers crouched: as if someone were about to come and teach them.
 //  - HUSH. When Oru sings out over the line at the Mouth (stories.js), they stop, and face the song, and do not
 //    scratch at all; the Unfired Row fills in a little while it lasts.
+//  - SITTING FOR THEM (Ochre's memory). When he holds a pose, the hunt goes out of them: they come and
+//    stand round him and draw him, the Scrawls measuring and tracing his outline, the Hatchers crouched,
+//    hatching. When he moves they leave the drawing on the ground (portrait.js).
 //  - and wandering, standing about, correcting themselves, hunkering and looking at the horizon line.
 //
 // Anything that alarms them (he crosses onto blank ground, raises the arm near them, strikes or
@@ -70,6 +73,7 @@ const singing = (p) => !!(p && p.anim && p.anim.gest && !p.anim.gest.end && p.an
 function choose(s, player, d) {
   const D = s.drafts, scrawl = s.kind !== 'hatcher', r = rnd(), H = s.habit;   // gestures live as Scrawls do
   const Vp = D.visitor;
+  if (D.sitting && d < 22) return { k: 'sit', dur: 1e9, slot: D.sitN++, a: Math.atan2(s.pos.x - player.pos.x, s.pos.z - player.pos.z) };
   if (Vp && singing(Vp) && Math.hypot(Vp.pos.x - s.pos.x, Vp.pos.z - s.pos.z) < 34) return { k: 'hush', dur: 30 };
   if (classTime(D)) return { k: 'class', dur: 60 };
   if (Vp && Math.hypot(Vp.pos.x - s.pos.x, Vp.pos.z - s.pos.z) < 30 && D.watchN < 4) return { k: 'watch', dur: 18 + rnd() * 8, slot: D.watchN++ };
@@ -121,6 +125,7 @@ function valid(s, A, player, d) {
     case 'mirror': return D.canMirror(s, player, d);
     case 'take': return A.kept.got < 0 && A.kept.claim === s && D.kept.includes(A.kept);
     case 'watch': return !!D.visitor;
+    case 'sit': return D.sitting;
     case 'groom': return A.o.alive && A.o.mode === 'life' && A.o.act && A.o.act.k === 'groomed' && A.o.act.by === s;
     case 'groomed': return A.by.alive && A.by.mode === 'life' && A.by.act && A.by.act.k === 'groom' && A.by.act.o === s;
     case 'rule': return s.drafts.margin.ground.ruler === s;
@@ -383,6 +388,40 @@ const ACTS = {
     P.look = 0; P.tilt = -0.1;
     return false;
   },
+  /** He is holding a pose: round him in a loose ring, drawing him. The Scrawls measure, then trace his outline. */
+  sit(s, A, P, player) {
+    const D = s.drafts, pp = player.pos;
+    if (A.at == null) {                       // a place in the ring, near the side it came from, spread by slot
+      const a = A.a + ((A.slot % 2) ? 1 : -1) * Math.ceil(A.slot / 2) * 0.72;
+      A.ang = a; A.at = {};
+    }
+    const rr = s.kind === 'hatcher' ? 3.4 : s.kind === 'gesture' ? 3.9 : 4.5;
+    margin(D, pp.x + Math.sin(A.ang) * rr, pp.z + Math.cos(A.ang) * rr, A.at);
+    s.turn(A.dt, 4);
+    if (!walkTo(s, A.at.x, A.at.z, 0.9, 0.5)) { A.on = 0; return true; }
+    faceTo(s, pp.x, pp.z); s.turn(A.dt, 5);
+    A.on = Math.min(1, (A.on || 0) + A.dt * 2);
+    D.drawnT += A.dt; s.sat = (s.sat || 0) + A.dt;
+    if (s.kind === 'hatcher') { P.crouch = 0.5; P.redraw = 0.6 + 0.4 * Math.sin(A.t * 9); P.look = 0; return false; }
+    const cyc = (A.t + A.slot * 1.3) % 7;
+    if (cyc < 2.2) {                          // the thumb up: his measure, crown to heel
+      const m = clamp(cyc / 0.35, 0, 1) * clamp((2.2 - cyc) / 0.35, 0, 1), head = s._spp.set(pp.x, pp.y + 1.75, pp.z);
+      P.measure = m * A.on; P.aim = aimAt(s, head); P.tilt = 0.25;
+      if (m > 0.5) s.sight = { p: head, h: 1.85, at: pp };
+      s.trail.length = 0;
+    } else {                                  // the stylus going round his outline, as seen from here
+      A.ph = (A.ph || 0) + A.dt * 1.3;
+      const sx = Math.cos(s.yaw), sz = -Math.sin(s.yaw);
+      const p = s.stylus || (s.stylus = pp.clone());
+      const u = Math.cos(A.ph), w = Math.sin(A.ph);
+      p.set(pp.x + sx * u * 0.42, pp.y + 0.92 + w * 0.95, pp.z + sz * u * 0.42);
+      s.trailPush(p);
+      P.measure = 0.8 * A.on; P.aim = aimAt(s, p); P.sweep = 0.1 * u; P.tilt = 0.3;
+      s.sight = { p, h: 0 };
+    }
+    if (A.t > 3 && s.dist < 20) D.note('sat');
+    return false;
+  },
   scribble(s, A, P) { s.vel.multiplyScalar(0.8); P.redraw = Math.min(1, A.t * 3) * Math.min(1, (A.dur - A.t) * 3); return false; },
 };
 
@@ -394,7 +433,7 @@ export function live(s, dt, player, d, P) {
   if (!A || A.t > A.dur || !valid(s, A, player, d)) {
     if (A && A.k === 'mirror' && s.drafts.mirrorer === s) s.drafts.mirrorer = null;
     if (A && A.k === 'take' && A.kept.claim === s) A.kept.claim = null;
-    if (A && A.k === 'trace') s.trail.length = 0;
+    if (A && (A.k === 'trace' || A.k === 'sit')) s.trail.length = 0;
     if (A && A.k === 'rule' && s.drafts.margin.ground.ruler === s) s.drafts.margin.ground.ruler = null;
     A = s.act = choose(s, player, d); A.t = 0;
   }

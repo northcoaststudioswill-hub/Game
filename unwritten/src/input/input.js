@@ -99,7 +99,7 @@ export class Input {
   update(dt) {
     const k = this.keys, P = this._pressed, s = this.settings;
     let mx = 0, my = 0, lx = 0, ly = 0, zoom = 0;
-    let sprint = false, jumpHeld = false, focus = false, held = false, heavyHeld = false;
+    let sprint = false, jumpHeld = false, focus = false, held = false, heavyHeld = false, iHeld = false;
 
     // keyboard + mouse
     if (k.has('KeyW') || k.has('ArrowUp')) my += 1;
@@ -109,7 +109,7 @@ export class Input {
     const kl = Math.hypot(mx, my); if (kl > 1) { mx /= kl; my /= kl; }
     sprint = k.has('ShiftLeft') || k.has('ShiftRight');
     jumpHeld = k.has('Space');
-    held = k.has('KeyJ') || k.has('Enter') || !!this._lmb; heavyHeld = k.has('KeyK');
+    held = k.has('KeyJ') || k.has('Enter') || !!this._lmb; heavyHeld = k.has('KeyK'); iHeld = k.has('KeyE') || k.has('KeyF');
     focus = k.has('KeyZ') || this._mid;                      // Focus: hold Z or the middle mouse button
     lx -= this._mouseDX * 0.0023 * s.mouseSensitivity;
     ly += this._mouseDY * 0.0023 * s.mouseSensitivity;
@@ -144,7 +144,7 @@ export class Input {
       if (edge(15)) P.add('arm');           // d-pad right
       sprint = sprint || b(10) || b(4);                      // left stick click / LB
       focus = focus || b(6);
-      if (!this.choiceMode) { held = held || b(2) || b(5); heavyHeld = heavyHeld || b(7); }                                 // LT: Focus (lock on)
+      if (!this.choiceMode) { held = held || b(2) || b(5); heavyHeld = heavyHeld || b(7); iHeld = iHeld || b(3); }                                 // LT: Focus (lock on)
       jumpHeld = jumpHeld || b(0);
       if (b(12)) zoom += (b(4) ? 3 : -3) * dt;           // d-pad up: zoom in; with LB held, out
       if (edge(13)) P.add('write');         // d-pad down: the writing hand
@@ -156,18 +156,18 @@ export class Input {
     if (Math.hypot(t.moveX, t.moveY) > Math.hypot(mx, my)) { mx = t.moveX; my = t.moveY; this.lastDevice = 'touch'; }
     lx -= t.lookDX * 0.0052 * s.touchSensitivity; ly += t.lookDY * 0.0052 * s.touchSensitivity;
     zoom += t.zoom; t.lookDX = t.lookDY = t.zoom = 0;
-    sprint = sprint || t.sprint; jumpHeld = jumpHeld || t.jumpHeld; focus = focus || !!t.focus; held = held || !!t.attackHeld;
+    sprint = sprint || t.sprint; jumpHeld = jumpHeld || t.jumpHeld; focus = focus || !!t.focus; held = held || !!t.attackHeld; iHeld = iHeld || !!t.interactHeld;
 
     // scripted input (automated playtests): { moveX, moveY, lookX, lookY, sprint, jumpHeld, press: [] }
     if (this.sim) {
       const m = this.sim;
-      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld; focus = !!m.focus; held = !!m.attackHeld; heavyHeld = !!m.heavyHeld;
+      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld; focus = !!m.focus; held = !!m.attackHeld; heavyHeld = !!m.heavyHeld; iHeld = !!m.interactHeld;
       if (m.press) { for (const a of m.press) P.add(a); m.press = null; }
     }
-    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = focus = held = heavyHeld = false; }
+    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = focus = held = heavyHeld = iHeld = false; }
     this.moveX = mx; this.moveY = my;
     this.lookX = lx; this.lookY = s.invertY ? -ly : ly; this.zoom = zoom;
-    this.sprintHeld = sprint; this.jumpHeld = jumpHeld; this.focusHeld = focus; this.attackHeld = held; this.heavyHeld = heavyHeld;
+    this.sprintHeld = sprint; this.jumpHeld = jumpHeld; this.focusHeld = focus; this.attackHeld = held; this.heavyHeld = heavyHeld; this.interactHeld = iHeld;
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.heavyPressed = en && P.has('heavy'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');

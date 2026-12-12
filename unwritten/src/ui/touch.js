@@ -57,7 +57,7 @@ export class TouchControls {
     this.bArm = btn('Ray', 'ray', 50, 54, 170, () => input.pressAction('arm'));
     this.bWrite = btn('Write', 'write', 50, 0, 178, () => input.pressAction('write'));
     this.bWrite.classList.add('hidden');
-    this.bInteract = btn('Reach', 'reach', 62, 84, 160, () => input.pressAction('interact'));
+    this.bInteract = btn('Reach', 'reach', 62, 84, 160, () => { input.pressAction('interact'); input.touch.interactHeld = true; }, () => { input.touch.interactHeld = false; });   // held, with nothing to reach: a pose
     // Focus: hold to lock onto the nearest Draft (shown only with one about)
     this.bFocus = btn('Focus', 'focus', 46, 116, 64, () => { input.touch.focus = true; }, () => { input.touch.focus = false; });
     this.bFocus.classList.add('hidden');

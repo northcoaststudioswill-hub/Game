@@ -231,6 +231,29 @@ export class Motions {
         v[ar + A.curl] = lerp(v[ar + A.curl], 0.45, k);
       }
     }
+
+    // holding a pose (Ochre's memory): the way Gault stood on the stand. Weight on the left leg, the right
+    // hand on the hip with the elbow out, the free knee soft, the head turned out and up over the blank.
+    const m = s.model || 0;
+    if (m > 0.001) {
+      const br = 0.004 * Math.sin(s.time * TAU / 5.5);            // only the breath moves
+      const to = (k, x) => { v[k] = lerp(v[k], x, m); };
+      to(O.pelvis, 0.062); to(O.pelvis + 1, M.pelvisY - 0.03 + br); to(O.pelvis + 2, -0.01);
+      to(O.pelvisRot, 0.0); to(O.pelvisRot + 1, 0.12); to(O.pelvisRot + 2, 0.12);
+      to(O.spine, 0.0); to(O.spine + 1, -0.16); to(O.spine + 2, -0.17);
+      to(O.head, -0.12 + br * 2); to(O.head + 1, 0.55); to(O.head + 2, 0.08);
+      to(O.clav, 0.02); to(O.clav + 1, 0.07);
+      const aL = O.armL, aR = O.armR, lL = O.legL, lR = O.legR;
+      // left arm hangs, a little forward; right hand set on the hip, elbow out and back
+      to(aL + A.hand, 0.08); to(aL + A.hand + 1, -(M.armLen - 0.03)); to(aL + A.hand + 2, 0.07); to(aL + A.curl, 0.38);
+      to(aR + A.hand, -0.03); to(aR + A.hand + 1, -M.armLen * 0.6); to(aR + A.hand + 2, -0.05);
+      to(aR + A.pole, -1.0); to(aR + A.pole + 1, 0.15); to(aR + A.pole + 2, -0.75); to(aR + A.curl, 0.55);
+      to(aR + A.wrist, 0.0); to(aR + A.wrist + 2, 0.5);
+      // the standing leg straight under the pelvis; the free leg forward and out, heel up, knee in
+      to(lL + L.foot, M.hipX * 0.8); to(lL + L.foot + 1, M.ankleY); to(lL + L.foot + 2, -0.01); to(lL + L.knee, 0.0); to(lL + L.yaw, 0.18);
+      to(lR + L.foot, -(M.hipX + 0.06)); to(lR + L.foot + 1, M.ankleY + 0.025); to(lR + L.foot + 2, 0.12);
+      to(lR + L.pitch, 0.32); to(lR + L.yaw, -0.32); to(lR + L.knee, 0.12);
+    }
     return p;
   }
 

@@ -73,6 +73,7 @@ const CSS = `
 const SEEN = 'unwritten.journal.seen', VISITED = 'unwritten.places';
 const RECOVERED = {
   mason: { title: 'The Mason\'s Arm', text: 'Someone built these walls by hand. For a while, your arm remembered how.' },
+  pose: { title: 'How Gault stood', text: 'Ochre drew from life, so whoever came next would know how a person stands. You remember how: weight on one leg, a hand on the hip, looking out. Hold it past the last line and the Drafts come to draw you.' },
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 60 ? `${Math.round(m)} minutes ago` : m < 60 * 36 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };

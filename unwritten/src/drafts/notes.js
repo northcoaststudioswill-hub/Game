@@ -5,6 +5,7 @@ export const KINDS = [
   { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
   { id: 'gesture', name: 'Gestures', sub: 'the quick ones', notes: ['gesture', 'parry'] },
+  { id: 'sat', name: 'Sitting for them', sub: 'Ochre\'s way of standing', notes: ['sat', 'portrait'] },
   { id: 'sitter', name: 'The Sitter', sub: 'on the model\'s stand', notes: ['sitter', 'sitter-jump', 'sitter-redraw', 'sitter-felled'] },
   { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound', 'finished'] },
 ];
@@ -36,6 +37,8 @@ export const NOTES = {
   hush: 'Oru sang out over the last line, and they all stopped. They turned to the song and stood quite still, and did not scratch at all, and the row of jars out there filled in a little while it lasted.',
   bound: 'I drew a line of my own through one of them, and it held. For a few breaths it stood inside my line, more finished than it has ever been, half inked in and quite still. It did not look as if it minded. It looked as if it were waiting to see what I would draw next.',
   finished: 'After the song I drew through one I had already bound, and it did not wait this time. The ink went up it from the feet like water into dry clay, all the way to the crown, and the rings and the guide lines went under it. It turned and looked at me, and then out over the written land, and it has stood like that ever since. It has not corrected itself once.',
+  sat: 'I stood the way Gault stood, and held it. The hunt went out of them. They came and stood round me in a ring, and the tall ones held their thumbs up to my height, and then drew round my outline in the air, over and over. The small ones crouched and scratched at the ground. Nobody has ever held still for them.',
+  portrait: 'When I moved, they had a drawing of me, and they left it on the ground where I had stood: a line for my height ticked off in heads, rings round every limb, the head too big. For a while afterwards they let me be. One or two of them corrected an arm afterwards, as if they had learned something.',
   sitter: 'At the far east of the Margin there is a stand of the kind a model stands on, and a figure on it twice my height, drawn from life: weight on one leg, its good hand on its hip, looking out over the blank. When I came close it straightened up off the stand, slowly, as if its back ached, and took my measure.',
   'sitter-jump': 'Before it stamps, its knee comes up, high and slow. I jumped as the foot came down and the ground broke underneath me, not into me. Afterwards it was down on one knee for a moment, and open.',
   'sitter-redraw': 'Torn half through, it began to rub itself out and draw itself again. I struck it in the middle of it and it lost its place, the way you would if someone jogged your arm.',

@@ -242,6 +242,12 @@ export function react(p, dt, player, pd, toP, sees) {
     if (p.rx && p.rx.kind === 'mimic' && p.rx.t < p.rx.dur) { p.rx.dur = Math.max(p.rx.dur, p.rx.t + 0.5); p.rx.ex = { crouch: 0.5, hp: 0.15 }; }
     else begin('mimic', 0.8, { emotion: 'happiness', ex: { crouch: 0.5, hp: 0.15 } });
   }
+  // and holds the pose with him, chin up, as long as he does (Ochre's memory)
+  if (mimic && player.posing && sees && pd < 9 && !(p.rx && p.rx.kind === 'greet')) {
+    const ex = { hr: -0.28, hp: -0.2, lean: -0.05 };
+    if (p.rx && p.rx.kind === 'mimic' && p.rx.t < p.rx.dur) { p.rx.dur = Math.max(p.rx.dur, p.rx.t + 0.5); p.rx.ex = ex; }
+    else begin('mimic', 1.2, { emotion: 'happiness', ex, bark: p.mimicCd <= 0 ? 'mimic' : null });
+  }
   // the stone-greeting: crouched, still, facing them
   const faces = Math.cos(wrapA(player.yaw - wrapA(toP + Math.PI)));
   if (R.met && player.crouching && player.speed < 0.3 && pd < 3.8 && sees && faces > 0.6 && p.greetCd <= 0) {

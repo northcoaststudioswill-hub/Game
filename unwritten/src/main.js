@@ -334,7 +334,13 @@ class Game {
     this.echoes.onFound = (e, first) => {
       this.sound.memory(this.echoes.list.find((x) => x.def === e).focus); this.post.pulse('echo', 0.9);
       this.character.surge(REGION.HEAD, 1.2, 2.2); this.character.surge(REGION.TORSO, 0.8, 2.0);
-      this.hud.toast(e.title, `“${e.text}”`, Math.min(14, 5 + e.text.length * 0.045));
+      let extra = '';
+      if (e.id === 'ochre' && !this.player.progress.flags.pose) {     // Ochre's memory: how to hold still for them
+        this.player.setFlag('pose', 1); this.player.remember('pose');
+        const how = { keyboard: 'hold E', gamepad: 'hold Y', touch: 'hold Reach' }[this.input.lastDevice] || 'hold Y';
+        extra = `<br><br><small><b>You remember how to hold a pose.</b> Past the last line, with nothing to reach, ${how}. The Drafts stop hunting you and come to draw you instead. Move, and they let you be a while. Strike straight out of the pose at one that is drawing you, and it lands twice as hard.</small>`;
+      }
+      this.hud.toast(e.title, `“${e.text}”${extra}`, Math.min(18, 5 + e.text.length * 0.045 + (extra ? 7 : 0)));
       if (first) this.emitUi('echo', { title: e.title });
     };
     // what is still here of the Makers: the rows, the low kiln, their writing
@@ -595,6 +601,11 @@ class Game {
     } else if (v === 'fight') {
       midday(); this.teleportTo(-3, -42.5, Math.PI); wake(-3, -48); if (D) D.alarm = 1;
       hud.toast('A fight', 'Hold LT (Z) to Focus on one. Strike, hold for the heavy, strike from a jump for the plunge, dodge just as it swings and strike back at once.', 10);
+    } else if (v === 'pose' && D) {
+      midday(); this.player.setFlag('pose', 1); this.player.remember('pose');
+      this.teleportTo(-3, -44.5, Math.PI); wake(-3, -48); D.alarm = 1;
+      const how = { keyboard: 'Hold E', gamepad: 'Hold Y', touch: 'Hold Reach' }[this.input.lastDevice] || 'Hold Y';
+      hud.toast('Hold a pose', `${how} and keep still. They stop hunting you and come to draw you. Move, and they leave the drawing on the ground and let you be a while. Strike straight out of the pose for an ambush.`, 10);
     } else if (v === 'sitter' && D) {
       midday(); delete this.player.progress.flags.sitterFelled; D.sitter.reset(); D.sitter._woke = false;
       this.teleportTo(14.5, -44, 2.16);
@@ -763,6 +774,7 @@ class Game {
       this.sound.armUp(c.pos, c.armed);
       if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
     }
+    c.canPose = !!this.player.progress.flags.pose && !(item && item.prompt && !item.letPose) && !(Wr && Wr.aiming) && !this.phase.active && !this.cine && !c.armed;
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
     this.character.group.position.copy(c.pos);
     this.character.group.rotation.y = c.yaw;
@@ -834,7 +846,7 @@ class Game {
     hud.setDevice(input.lastDevice);
     if (this.touch) {
       if (input.lastDevice === 'touch') this.touch.setVisible(true);
-      this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
+      this.touch.setInteract(!!(item && item.prompt) || (c.canPose && (!!this.targeting.foeNear || c.posing))); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
       this.touch.setWrite(!!(this.writing && this.writing.learned));
       this.touch.setFocus(!!this.targeting.foeNear, !!c.lockTarget);
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
@@ -1047,6 +1059,11 @@ class Game {
       else if (e.type === 'attack') S.whoosh(c.pos, Math.min(1.6, 0.5 + 0.3 * c.attackPower * c.strikeMul));
       else if (e.type === 'release') S.whoosh(c.pos, 1.2 + 0.4 * e.charge, true);
       else if (e.type === 'plunge') S.land(c.pos, 20, surf());
+      else if (e.type === 'pose') { S.settle(c.pos, 1); this.character.surge(REGION.TORSO, 0.4, 1.6); }
+      else if (e.type === 'ambush') {
+        this.post.pulse('memory', 0.35); this.input.rumble(0.3, 0.5, 120);
+        if (!this.player.progress.flags.ambushed) { this.player.setFlag('ambushed', 1); this.hud.toast('The model moves', '<i>It was looking at the drawing, not at you.</i><br><small>Straight out of a pose, a blow at one that is drawing you lands twice as hard.</small>', 6); }
+      }
     }
     // how near the stream is: a coarse ring of terrain samples, a few times a second
     if ((S._waterT -= dt) <= 0 && this.world.water) {

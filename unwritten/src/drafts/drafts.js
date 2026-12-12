@@ -18,6 +18,7 @@ import { buildMargin } from './study.js';
 import { leaveLife } from './life.js';
 import { Crumbs } from './crumbs.js';
 import { Sitter } from './sitter.js';
+import { Portraits, portraitText } from './portrait.js';
 const SEEN_KEY = 'unwritten.drafts.seen';
 const DONE_KEY = 'unwritten.drafts.finished';        // the ones he finished: index -> [x, z, yaw]
 
@@ -79,6 +80,9 @@ export class Drafts {
     this._p = new V();
     // their own lives: the alarm, who is mirroring him, one of the Ouren at the Mouth, the moths
     this.lineZ = lineZ; this.alarm = 0; this.mirrorer = null; this.visitor = null; this.watchN = 0;
+    // holding a pose for them (Ochre's memory): whether they are drawing him, for how long, and the calm after
+    this.sitting = false; this.sitN = 0; this.drawnT = 0; this.calmT = 0;
+    this.portraits = new Portraits(app.world, app.scene);
     this.fauna = (this.world && this.world.fauna) || null;
     if (this.fauna) this.fauna.edge = lineZ;
     // the Margin's other unfinished things: the still life, the Unfired Row, the ruled ground
@@ -436,7 +440,7 @@ export class Drafts {
       return;
     }
     A.player.damage(amount, 'scrawl');
-    this.sinceHurt = 0;
+    this.sinceHurt = 0; this.sinceBlow = 0; c.posing = false;   // a blow breaks any pose
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;
     this.kb.set(dx / d * push, 0, dz / d * push);
     A.sound.smudge(c.pos);
@@ -496,11 +500,13 @@ export class Drafts {
       this.kb.multiplyScalar(Math.exp(-dt * 7));
     }
     // he mends slowly when left alone (faster on written ground); the Ouren and kept lines mend him properly
-    this.sinceHurt += dt;
+    this.sinceHurt += dt; this.sinceBlow = (this.sinceBlow ?? 99) + dt;
     const P = A.player.health, written = c.pos.z > lineZ(c.pos.x) + 0.6;
     if (this.sinceHurt > 6 && P.current < P.max && P.current > 0) A.player.heal(Math.min(P.max - P.current, dt * (written ? 1.6 : 0.5)));
     this.updateStrokes(dt);
+    this.updateSitting(dt);
     this.updateAlarm(dt);
+    this.portraits.update(dt);
     this.updateNeighbours();
     // held at the line, with him just across it
     if (!this.seen.has('leash') && c.pos.z > lineZ(c.pos.x) + 0.4) for (const s of this.list) if (s.alive && s.near > 0.85 && s.dist < 4.5) this.note('leash');
@@ -521,6 +527,48 @@ export class Drafts {
     if (this.list.some((s) => s.alive && s.act && s.act.k === 'hush')) { const R = this.margin.studies[1]; for (let i = 0; i < R.prog.length; i++) R.traced(i, dt * 0.5); }
   }
 
+  /** He holds a pose: after a moment the hunt goes out of them and they come to draw him (life.js 'sit').
+   *  When he moves, they leave their drawing where he stood and stay calm a while, finishing it in their heads. */
+  updateSitting(dt) {
+    const A = this.app, c = A.controller;
+    this.calmT = Math.max(0, this.calmT - dt);
+    const blank = c.pos.z < lineZ(c.pos.x) + 2;
+    const now = c.posing && c.poseT > 0.9 && blank && this.sinceBlow > 1.5;   // a blow, not a crumb's nibble
+    if (now && !this.sitting) {
+      this.sitting = true; this.sitN = 0; this.drawnT = 0;
+      // the hunt goes out of them: whatever they were winding up to, they let it go (a stroke already falling still falls)
+      for (const d of this.list) if (d.alive && ['stalk', 'measure', 'windup', 'recover', 'redraw'].includes(d.mode)) { d.enter('life'); d.act = null; d.flash = 0.4; }
+      this.alarm = Math.min(this.alarm, 0.25);
+      if (this.sitter.alive && this.sitter.mode !== 'pose' && this.sitter.mode !== 'return' && !this.seen.has('sitter-pose-told')) {
+        this.seen.add('sitter-pose-told');
+        A.hud.toast('Not this one', '<i>The Sitter has held a pose longer than you ever will. It is not fooled.</i>', 5);
+      }
+    } else if (!now && this.sitting) {
+      this.sitting = false;
+      const n = this.list.filter((s) => s.alive && s.mode === 'life' && s.act && s.act.k === 'sit' && (s.sat || 0) > 1).length;
+      if (this.drawnT > 2.5) {
+        // the calm: longer the longer they drew him
+        this.calmT = Math.min(24, 5 + this.drawnT * 0.7);
+        const amount = Math.min(1, this.drawnT / 22);
+        const P = this.portraits.leave(c.pos, c.yaw, amount);
+        P.n = this.portraits.count;
+        P.item = A.interactions.add({ id: 'portrait-' + P.n, position: P.pos.clone().setY(P.pos.y + 0.6), radius: 1.6, facing: false, letPose: true, prompt: 'Look at their drawing',
+          onInteract: () => { A.hud.toast('Their drawing of you', `<i>${portraitText(P.amount, P.n)}</i>`, 9); A.player.setFlag('sawPortrait', 1); } });
+        A.sound.scratch(c.pos, 1);
+        if (P.n === 1) A.hud.toast('They drew you', '<i>When you moved, they had a drawing of you, and they left it on the ground where you stood. For a while they let you be.</i>', 7);
+        this.note('portrait');
+        // the ones who drew longest learn something of how a person stands, and correct themselves by it
+        for (const s of this.list) {
+          if ((s.sat || 0) > 5 && s.kind === 'scrawl' && !s.corr) { s.corr = { ch: ['shL', 'elL', 'wrL'], t: 0, done: false }; s.flash = 0.5; }
+          s.sat = 0;
+        }
+        A.player.setFlag('drawn', 1);
+      }
+      this.sitN = 0;
+      if (n === 0) this.drawnT = 0;
+    }
+  }
+
   /** What alarms them: him on blank ground near them, the arm raised near them, a blow or a shot. */
   updateAlarm(dt) {
     const c = this.app.controller;
@@ -528,11 +576,11 @@ export class Drafts {
     for (const s of this.list) if (s.alive || s.mode === 'draw') nearest = Math.min(nearest, Math.hypot(s.pos.x - c.pos.x, s.pos.z - c.pos.z));
     const blank = c.pos.z < lineZ(c.pos.x) - 0.2;
     let raise = 0;
-    if (blank && nearest < 16) raise = 1;
+    if (blank && nearest < 16 && !this.sitting && this.calmT <= 0) raise = 1;   // not while he sits for them, nor while they finish
     for (const e of c.events) if ((e.type === 'fire' || e.type === 'attack') && nearest < 22) raise = 1;
     if (c.armed && nearest < 12) raise = Math.max(raise, 0.5);
     if (raise > this.alarm) this.alarm = raise;
-    else if (!raise || raise < this.alarm) this.alarm = Math.max(raise, this.alarm - dt / 16);
+    else if (!raise || raise < this.alarm) this.alarm = Math.max(raise, this.alarm - dt * (this.sitting ? 0.7 : 1 / 16));
   }
 
   /** Who else is about: one of the Ouren come to the Mouth, and the moths kept off the Drafts. */

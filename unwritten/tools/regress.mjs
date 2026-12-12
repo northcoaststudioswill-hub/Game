@@ -147,7 +147,7 @@ check('sandbox-new', async ({ ev }) => {
     return out;
   });
   const keys = Object.keys(r);
-  assert(keys.length === 8, `expected 8 shortcuts, got ${keys.join(', ')}`);
+  assert(keys.length === 9, `expected 9 shortcuts, got ${keys.join(', ')}`);
   assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
 });
 
@@ -322,6 +322,45 @@ check('sitter', async ({ ev }) => {
   assert(r.stampGround > 0, 'the stamp did not hurt him on the ground: ' + j);
   assert(r.stampAir === 0, 'the stamp hurt him in the air: ' + j);
   assert(r.flag && r.felled === 'gone' && r.echoShown, 'undoing it did not open Ochre\'s echo: ' + j);
+});
+
+check('pose', async ({ ev }) => {
+  // Ochre's memory: holding a pose past the line. The hunt goes out of them, they gather and draw him;
+  // when he moves they leave a drawing and stay calm; a blow straight out of the pose is an ambush
+  const r = await ev(() => {
+    const g = __game, c = g.controller, D = g.drafts, out = {};
+    const run = (sec, sim) => { for (let t = 0; t < sec; t += 1 / 60) g.simulate(1 / 60, sim); };
+    g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(2, {});
+    g.menu.open('pause'); g.menu._activate({ dataset: { act: 'sandbox' } }); g.menu._activate({ dataset: { act: 'sb-new:pose' } }); g.menu.close();
+    run(0.3, {}); out.alarmBefore = D.alarm;
+    g.player.health.current = g.player.health.max;
+    run(4, { interactHeld: true }); out.hunting = D.list.filter((s) => s.alive && ['stalk', 'windup', 'strike', 'measure'].includes(s.mode)).length;
+    run(6, { interactHeld: true });
+    out.posing = c.posing; out.sitting = D.sitting; out.alarm = +D.alarm.toFixed(2);
+    out.drawing = D.list.filter((s) => s.alive && s.mode === 'life' && s.act && s.act.k === 'sit').length;
+    out.drawnT = +D.drawnT.toFixed(1);
+    // he walks out of the pose: they leave a drawing, and let him be a while, though he is on blank ground
+    run(0.4, { moveX: 0.7 }); run(2.5, {});
+    out.calmAfter = +D.alarm.toFixed(2); out.calm = +D.calmT.toFixed(1);
+    out.portraits = D.portraits.count; out.drawn = !!g.player.progress.flags.drawn;
+    out.item = g.interactions.items.some((i) => i.id && i.id.startsWith('portrait-'));
+    // again, and this time he breaks the pose with a blow at one of them, close in front
+    run(7, { interactHeld: true }); out.again = D.sitting;
+    const t = D.list.find((s) => s.alive && s.mode === 'life' && s.act && s.act.k === 'sit' && s.kind === 'scrawl');
+    if (t) { t.pos.set(c.pos.x + Math.sin(c.yaw) * 1.5, t.pos.y, c.pos.z + Math.cos(c.yaw) * 1.5); t.vel.set(0, 0, 0); t.act = { k: 'stand', dur: 5, t: 0 }; }
+    const hp = () => D.list.reduce((a, s) => a + Math.max(0, s.hp), 0), h = hp();
+    run(0.02, { press: ['attack'] }); out.ambush = c.ambush; out.mul = c.strikeMul;
+    run(0.8, {}); out.dmg = +(h - hp()).toFixed(2);
+    return out;
+  });
+  const j = JSON.stringify(r);
+  assert(r.alarmBefore > 0.5, 'the Drafts were not alarmed to begin with: ' + j);
+  assert(r.posing && r.sitting && r.alarm < 0.3 && r.hunting === 0, 'holding a pose did not calm them: ' + j);
+  assert(r.drawing >= 2 && r.drawnT > 3, 'they did not come to draw him: ' + j);
+  assert(r.ambush && r.mul >= 2 && r.dmg > 0, 'a blow out of the pose was not an ambush: ' + j);
+  assert(r.portraits >= 1 && r.drawn && r.item && r.calm > 1, 'they left no drawing, or no calm: ' + j);
+  assert(r.calmAfter < 0.3, 'they hunted again at once after the pose: ' + j);
+  assert(r.again, 'a second pose did not bring them back to draw: ' + j);
 });
 
 check('story', async ({ ev }) => {
