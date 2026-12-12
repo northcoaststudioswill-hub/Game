@@ -299,7 +299,7 @@ class Game{
  launch(){
   const p=this.fld[0],pd=this.pdef,m=this.rel,fat=this.arm(p.ch),/* a tired arm: a smaller green, less on it, and it goes where it likes */e=clamp(Math.abs(m-.88)/(.5*(1-.4*fat)),0,1),over=m>.97;
   const ctl=(this.st(p.ch).touch+this.st(p.ch).arm)/2,er=(.035+e*.3+(over?.12:0))*(1.3-.55*ctl)*(QK(this.batter)==='flirt'?1.35:1)*(1+.7*fat);this.pcount++;this.pc[p.ch.id]=(this.pc[p.ch.id]||0)+1;const ak=AK(p.ch);let erk=1,tk=1;
-  if(ak==='copy'){if(this.lastPt[p.ch.id]===this.ptype)erk=.5}else if(ak==='broken'){erk=1.3;tk=.94}else if(ak==='gas'){if(this.ptype==='heat'){tk=.93;this.pc[p.ch.id]+=.5}}else if(ak==='ask')erk=Math.pow(.8,Math.min(3,this.asks||0));
+  if(ak==='copy'){if(this.lastPt[p.ch.id]===this.ptype){erk=.5;this.emit('perk',{k:'copy',ch:p.ch})}}else if(ak==='broken'){erk=1.3;tk=.94}else if(ak==='gas'){if(this.ptype==='heat'){tk=.93;this.pc[p.ch.id]+=.5}}else if(ak==='ask')erk=Math.pow(.8,Math.min(3,this.asks||0));
   this.lastPt[p.ch.id]=this.ptype;
   if(fat>=.5&&!this.tiredSaid[p.ch.id]){this.tiredSaid[p.ch.id]=1;this.emit('tired',{ch:p.ch,n:this.pc[p.ch.id]})}
   this.F={x:this.aim.x+gauss()*er*erk,y:clamp(this.aim.y+gauss()*er*erk,.08,1.75)};
@@ -401,7 +401,7 @@ class Game{
  /* ---------- between pitches ---------- */
  callPitch(){
   const F=this.F;
-  if(!this.bunted)this.asks=(this.asks||0)+1;
+  if(!this.bunted){this.asks=(this.asks||0)+1;if(AK(this.pitcher())==='ask'&&this.asks<=3)this.emit('perk',{k:'ask',ch:this.pitcher(),n:this.asks})}
   if(this.bunted){this.strike('whiff')}
   else if(this.inZone(F.x,F.y,.035))this.strike('look');
   else if(F.x<-.63&&F.y>.25&&F.y<1.75*this.batter.sc+.1){this.walk(true);return}
@@ -548,6 +548,7 @@ class Game{
    /* his foot is on the bag before the fielder's is: safe. With Brick on the hill the tie goes to the house, so the runner has to be all the way there. */
    const tie=AK(this.pitcher())==='gas'?BAG*.4:reachRun(r.ch);
    if(gap<tie){this.emit('close',{ch:r.ch,b,safe:true});continue}
+   if(tie<BAG&&gap<reachRun(r.ch))this.emit('perk',{k:'house',ch:this.pitcher()});
    if(gap<tie+.7)this.emit('close',{ch:r.ch,b,safe:false});
    if(r.isBatter){this.out(r,'base',b);did=true}
    else if(this.forced(r)){this.out(r,'force',b);did=true}

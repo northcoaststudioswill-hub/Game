@@ -240,10 +240,13 @@ sidelot(A){
  const plane=grp(g,-70,27,-84);mk(gBox(),'#f4f4f4',plane,0,0,0,2.6,.32,.32);mk(gBox(),'#f4f4f4',plane,.1,0,0,.55,.06,2.8);mk(gBox(),'#d84040',plane,-1.15,.32,0,.32,.55,.06);mk(gBox(),'#f4f4f4',plane,-1.1,0,0,.3,.05,1.0);
  const pool=grp(g,-4.3,0,-6.0);mk(gCyl(1,1,22),'#3aa0e0',pool,0,.14,0,.62,.28,.62);mk(gCyl(1,1,22),mat('#9fe8ff',{e:'#5ac8e8',ei:.3}),pool,0,.26,0,.56,.02,.56);
  const duck=grp(pool,.2,.3,0);mk(gSph(),'#ffd23a',duck,0,0,0,.09,.07,.12);mk(gSph(),'#ffd23a',duck,0,.09,.08,.055,.055,.055);mk(gBox(),'#ff8a1a',duck,0,.08,.14,.03,.015,.04);
+ /* THE NEIGHBOUR (thirty-first pass). It says on their house to ask them, and not to. When a ball comes off their siding the dark window lights and somebody stands in it with their arms folded for a while. Ours. */
+ const nb=new T3.Mesh(new T3.PlaneGeometry(1.16,1.26),new T3.MeshBasicMaterial({map:ctex(128,140,(c,W,H)=>{c.fillStyle='#ffe2a0';c.fillRect(0,0,W,H);c.fillStyle='#f4c870';c.fillRect(0,H*.7,W,H*.3);c.fillStyle='#241c2c';c.beginPath();c.arc(W*.5,H*.4,W*.15,0,6.3);c.fill();c.beginPath();c.moveTo(W*.24,H);c.lineTo(W*.28,H*.62);c.quadraticCurveTo(W*.5,H*.5,W*.72,H*.62);c.lineTo(W*.76,H);c.fill();c.strokeStyle='#ffe2a0';c.lineWidth=3;c.beginPath();c.moveTo(W*.3,H*.8);c.lineTo(W*.7,H*.78);c.stroke();c.fillStyle='#f4f4f0';c.fillRect(W*.485,0,W*.03,H);c.fillRect(0,H*.485,W,H*.03)}),transparent:true,opacity:0}));nb.position.set(A.hw-.068,1.95,-2.2);nb.rotation.y=-Math.PI/2;g.add(nb);let nbU=-99,nbNow=0;
  const lg2=[];[-2.0,-7.4].forEach(z=>[-3.2,0,3.2].forEach(x=>lg2.push(glow(g,x,2.85,z,2.6,'#ffd890',0))));
  const sun0=lights[1].color.clone(),dusk=new T3.Color('#7088d8'),skyN=new T3.Color('#4a4a78');
  return{g,ceil,lights,board,crowd,bg:'#f4b070',base:'yard',
-  tick(t){clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2);plane.position.x=((t*2.4)%170)-85;duck.position.set(Math.cos(t*.5)*.26,.3+Math.sin(t*3)*.008,Math.sin(t*.5)*.26);duck.rotation.y=-t*.5},
+  poke(n){if(/neighbour/.test(n||''))nbU=nbNow+5.5},
+  tick(t){nbNow=t;nb.material.opacity=clamp(Math.min((t-(nbU-5.5))*5,(nbU-t)*1.5),0,.96);clouds.forEach((c,i)=>c.position.x+=.004*(i+1)*.2);plane.position.x=((t*2.4)%170)-85;duck.position.set(Math.cos(t*.5)*.26,.3+Math.sin(t*3)*.008,Math.sin(t*.5)*.26);duck.rotation.y=-t*.5},
   mood(k){const e=k*k;sky.material.color.set('#ffffff').lerp(skyN,e);lights[1].intensity=1.0-.72*e;lights[1].color.copy(sun0).lerp(dusk,e);lights[0].intensity=.72-.26*e;fill.intensity=.3-.08*e;lg2.forEach(s=>s.material.opacity=e*.75);dome.material.opacity=.2+.35*e;clouds.forEach(c=>c.material.opacity=.85-.5*e)}}},
 
 /* ================= THE LIVING ROOM ================= */

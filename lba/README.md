@@ -601,11 +601,35 @@ After: no jumps during play in three games with just the pitcher or three with f
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/audit.js 1.5` (0 over), `test/fuzz.js 20 71` (nothing found), pitcher-only soak 60 games (no jams, 4.17 runs a team). The soft and drag bunts were looked at frame by frame from behind the plate.
 
+## More on foot, and more of the world (thirty-first pass)
+
+Will, Dec 12: "Keep adding missing animations and more like world building and presentation value."
+
+**Animations (ours).**
+- **Taking the field.** After the break between halves the two sides are no longer simply in their places: the pitcher jogs out to the mound and the rest walk to their walls from where they stood during the break. `test/jumps.js` now finds no jumps at the start of a half either; what is left is the one cut into the break.
+- **The power bunt** has its own motion: he steps into it and the shoulders come through.
+- **Safe.** On a close one that goes his way the runner puts his arms out and says so himself.
+- **High-fives.** Whoever has just scored walks down the line with a hand up, and each one he passes puts one up.
+- The hit word no longer lands on the hitter on a wide screen, and comes a beat after contact, so the bunt can be seen.
+
+**World building.**
+- **WHERE THEY ARE FROM**, from THE LEAGUE. Every place in the two casts' worlds, the line under its name, the word the fighter says when you go off its edge, and who in this league calls it home. All of it is the fighter's data as written (`STG` in `lanternbay/src/data.js`), carried into the generated `src/roster.js` as `HOMES` by `tools/extract-roster.js`. The regenerated file was checked to be the old one plus that one constant.
+- **The read.** Mistake Bay is the show, and between halves one of the Bay's own places gets its name read out with its own line: "THE TOP OF THE 1ST WAS BROUGHT TO YOU BY MORT'S CELLAR OF GOLD. THE FIGHTING PIT UNDER THE CELLAR. BY APPOINTMENT." The places and lines are canon; reading them out as sponsors is ours.
+- **The neighbour** (ours). When a ball comes off the neighbour's house the dark window lights and somebody stands in it with their arms folded for a few seconds. The booth says not to look.
+- **The four pitchers say their thing when it happens.** Will's CTRL C, CTRL V flashes when the repeat lands. Corbin asks "CAN I GET A KISS?" each time the hitter takes one, and "...CAN I GET A KISS?" the third time. Brick says "TIE GOES TO THE HOUSE. HOUSE RULES, BRO. I AM THE HOUSE." when a tie goes his way. The lines are theirs.
+
+**Presentation.**
+- **The gun.** After every pitch, with its name and colour, how fast it really went from the mound to the plate. It is a basement; the heater is in the teens.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 30 71` (nothing found), `test/franchise.js 3`, `test/owners.js 3`, `test/foul.js`, pitcher-only soak 100 games (no jams, 4.04 runs a team), `test/jumps.js 3 solo`. The places page was looked at on a phone screen and the neighbour's window from close up.
+
 ## Not done yet
 
-- Between half innings nobody runs on or off: the two sides swap at the camera cut.
+- The high-fives, the safe sign, the power bunt and the walk out to the field were not watched; they pass the jump test and throw no errors.
+- The between-halves read was confirmed in the page's text, not seen on the card.
+- The cut into the break is still a cut: nobody is seen leaving the field.
+
 - The jogging back was measured, not watched. A pitcher who is a long way from the mound can still be on his way when a quick pitch starts.
-- The power bunt uses the same square-and-push as the soft one, only harder; it has no swing of its own.
 - The start of the bunt is under the hit word that pops up on contact, so the first few frames are hard to see.
 
 - The running was checked by numbers (the hitter is drawn 0.75 m past first and comes back) and in two strips of small stills. Rounding the bags, the foot on the bag and the walk back were not watched moving, and not for every size of character.
