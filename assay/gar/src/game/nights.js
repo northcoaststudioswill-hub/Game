@@ -17,7 +17,11 @@
 // Night twenty-eight (the Lamp) is the old game's MISSIONS.lamp and its Circle (walkCircle): seven things to ask and look
 // at, then the fire, the Circle standing, and one name. Every line, objective, toast and choice is quoted. Ours: where
 // each thing stands in our camp (the ridge path is the east end of it), and the label "A cadet".
-// Not here yet: the Last Night and the Pinning.
+// Night forty-nine (the Last Night) is the old game's MISSIONS.eve: nobody to fight, four who are awake to speak to (any
+// three will do), then the fire and what is at the bottom of his pack. Every line, objective, toast and choice is quoted,
+// as written (the cadet oiling a blade is "he" and then "she" in the old game too). Ours: where each of them is in our
+// camp, and that Lucan Aurel stands at our end of the ford under his white cloth where the old game had him on the far bank.
+// Not here yet: the Pinning.
 const n = (t) => [null, t], s = (who, t) => [who, t];
 
 export const NIGHTS = {
@@ -252,6 +256,73 @@ export const NIGHTS = {
         turn: [n('When I turned round they were all behind me. I had not called anybody.'), n('They did not follow me because I won. They followed me because I came back.')] },
     ],
   },
+  // Night forty-nine. Tomorrow, the keep. Nobody is sleeping, and nobody is fighting.
+  last: {
+    day: 49, camp: true, stay: true, cloakOn: true, card: ['NIGHT FORTY-NINE', 'The Assay. The night before the last day.'], after: ['MORNING', 'The Assay. The last day.'],
+    where: 'Night forty-nine · House Violet', place: ['Night forty-nine', 'House Violet'],
+    open: [], toast: 'Tomorrow, the keep. Nobody is sleeping.', hint: 'Walk the camp · talk to whoever is awake',
+    awake: ['petra', 'oswin', 'cadt1', 'lucan'], ready: (W) => W.night.awake.filter(k => W.read.has(k)).length >= 3,
+    obj: (W) => W.night.ready(W) ? 'Sit down at the fire (hold)' : `Walk the camp. Speak to those who are awake (${W.night.awake.filter(k => W.read.has(k)).length}/4)`,
+    mark: (W) => W.night.ready(W) ? 'fire' : null,
+    spawn: [-4.6, 7.6], face: [3.3, 8.75], arena: [0, 7.6, 11, 5.6],
+    folk: [
+      { id: 'petra', name: 'Petra Lune', body: 'v0', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [
+        s('Petra', 'Pickets are set. Two on the ford, four on the ridge path. One checked them oneself.'),
+        s('Petra', 'Forty-six days ago I could not light a fire. I have killed two people since. One notes the order in which one learned things.'),
+        s('Kael', 'Which do you wish you had learned first?'),
+        s('Petra', '...The fire. One could have stopped there, and been somebody who knew how to make a fire.'),
+        n('She is eighteen. By winter she will keep a column of the Count, and she will be good at it, and I will sit two rows behind her and never once say I remember this.')] },
+      { id: 'oswin', name: 'Oswin Hale', body: 'v1', sit: true, at: [4.3, 10.9], face: [3.3, 9.6], lines: [
+        s('Oswin', 'Do not look at the leg. The Assayers have a salve. They will bring it down when the Assay is over and not before. It would not be a result otherwise.'),
+        s('Oswin', 'My father finished ninth. If you take the keep tomorrow I shall have finished second, behind a man who lit a fire. He will never recover from it.'),
+        s('Oswin', '...Noted, Sorrel. That is the word, is it not. I have said it all my time. I do not think I ever meant it before.'),
+        n('It is their only word for thanks, and it means: I have written down what you owe me. He meant the other thing. He did not have a word for it. None of them do.')] },
+      { id: 'cadt1', name: 'A cadet of House Teal', body: 't0', at: [7.4, 9.4], face: [3.3, 8.75], lines: [
+        s('A cadet of House Teal', 'You are wondering why thirty of Teal sleep under a Violet standard. One\'s House was bought before the first day. Three standards credited. The captain said so, to hearten one.'),
+        s('A cadet of House Teal', 'One found one did not want to win something already paid for. Yours was only hungry. Hungry is at least one\'s own.'),
+        n('He has no idea how close that is to something Mara would say. I do not tell him. He would have to be told who Mara is, and then what a tier is, and then why.')] },
+      { id: 'lucan', name: 'Lucan Aurel', body: 'lucan', at: [0.8, 2.9], face: [0.8, 6.0], lines: [
+        n('He is standing on the far bank under a white cloth, alone, with his blade left on the stones behind him. Lucan Aurel. The High Auditor\'s son.'),
+        s('Lucan', 'I asked for the truce. The Assayers are annoyed. They cannot grade a conversation.'),
+        s('Lucan', 'Tomorrow I hold the keep and you come up the ridge, and my mother watches. I should like, once, to have spoken to you where it does not count.'),
+        s('Lucan', 'You fight as if you hate the ground you are standing on. Nobody taught one that. Where does one learn it?'),
+        { title: 'LUCAN AUREL', sub: '', choice: [
+          { id: 'under', name: 'One learns it by being under it.', then: [s('Lucan', '...I do not understand that.'), s('Kael', 'No.'),
+            s('Lucan', 'I should like to. I think that is the difference between you and me, and I think it is not to my credit.'),
+            n('He is eighteen and he meant it. It is the most dangerous thing anybody said to me in fifty days. It is very hard to hate somebody who would like to understand.')] },
+          { id: 'teacher', name: 'One had a good teacher.', then: [s('Lucan', 'Mine told me the first cut is a question and the second is the answer. Yours seems to have skipped the question.'),
+            n('He smiled. He has his mother\'s mouth, and none of what she does with it.')] }] },
+        s('Lucan', 'She says I am kind. She says it the way one reports a fault in a casting. Until the morning, Sorrel.')] },
+      { id: 'cadv1', name: 'A cadet', body: 'v0', at: [-3.2, 10.0], face: [0, 9], lines: [
+        n('He is oiling a blade she will use tomorrow on somebody she sat beside at lessons. She is humming. I know it. It is the shift song, in a bright key, with a turn on the end I have never heard. She says it is the Count-Out, a nursery game. One, two, the line is true. Her nurse sang it, and her nurse before. They took it up the lift with them when they left us down there, and forgot whose it was.')] },
+      { id: 'cadv2', name: 'A cadet', body: 'v1', sit: true, at: [1.9, 10.4], face: [3.3, 9.6], lines: [
+        n('He is writing a letter by the fire. The Assayers read them all. He knows. He is writing it anyway.')] },
+      { id: 'c1', body: 'v1', at: [-5.6, 9.0], face: [0, 8] }, { id: 'c3', body: 't0b', at: [8.6, 8.2], face: [3.3, 8.75] },
+    ],
+    spots: [
+      { id: 'cairns', at: [-2.2, 4.9], label: 'The cairns', verb: 'Look', lines: [
+        n('Nine of ours now, and the row has been started again behind it for the thirty who came over from Teal. They build them properly. Petra showed them; I showed Petra.'),
+        n('Not one has BALANCED on it. I did not ask for that. They stopped by themselves around day thirty.')] },
+      { id: 'board', at: [5.75, 8.35], label: 'The Assayers\' board', verb: 'Read', lines: [
+        n('The board. Violet is first. It has been repainted so many times the wood has swollen.'),
+        n('POSITIONS ARE PROVISIONAL. After tomorrow they are not. Oswin\'s father has looked at a board like this one for thirty years.')] },
+      { id: 'wnote', at: [8.05, 6.75], label: 'The woodpile', verb: 'Look', lines: [
+        n('Tucked under the top log, where only somebody who builds the fire would look: a strip of gauge paper, in an engineer\'s square hand.'),
+        n('"Stack pressure, two. It has held twenty-four days. Whoever you are: why did you care whether it would? K.D."'),
+        n('I put it in my collar with the page and the washer. It is getting crowded in there.')] },
+      { id: 'stds', at: [7.0, 10.5], label: 'The standards', verb: 'Look', lines: [
+        n('Three standards now. Violet, Teal, and Amber, who came in on day thirty-four without a blade drawn. Each of them is a House that stopped existing because I picked up a pole.'),
+        n('It is exactly how the Count works. I am learning their trade by doing it to their children.')] },
+      { id: 'fire', at: [3.3, 8.75], label: 'The fire', verb: 'Sit down', hold: true, exit: true, sit: true, heart: true, need: (W) => W.night.ready(W),
+        early: [n('The fire I taught them. Somebody has kept it in for forty-six days. Not yet. Walk the lines first.')],
+        lines: [
+          n('I sit down. The pack is under my knees. I know what is at the bottom of it.'),
+          n('Dorian Aldane\'s bread. Half a heel, fifty days old. He broke it on the lift and gave me the larger piece, and said: one ought to go up on something.'),
+          n('It is a stone. I eat it. All of it. It takes most of an hour, and it is the worst thing I have ever done slowly.'),
+          n('Tomorrow I take the keep, and they pin the sun on me, and I go to work for the woman who burned my wife. That was always the plan. Tonight it is only a fire, and I am the one who knows how.'),
+          n('Hands, Kael. Everything is hands.')] },
+    ],
+  },
 };
 // where the nights fall among the set pieces: before which of them
-export const NIGHT_BEFORE = { standard: 'island', lamp: 'lamp', assayer: 'dais', valley: 'cloak' };
+export const NIGHT_BEFORE = { standard: 'island', lamp: 'lamp', assayer: 'dais', valley: 'cloak', keep: 'last' };

@@ -13,7 +13,7 @@ const BUGS = [
   ['The ring', 'The people on the ring stand still while they talk, and the porters go down on both knees where the story says one.'],
   ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
   ['The back half', 'New and rough. The boots (hold jump to fly, from day forty) are new: nobody but Kael wears them yet.'],
-  ['The back half', 'Four nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. The naming at the Lamp, the Last Night and the Pinning are not in.'],
+  ['The back half', 'Five nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak, the Last Night). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. The naming at the Lamp, the Last Night and the Pinning are not in.'],
   ['Camera', 'In a conversation the camera can clip into a tent, a tree or a shoulder for a moment.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. The screen goes dark while it builds.'],
   ['Sound', 'Browsers start sound only after a key, a click or a tap. A pad press alone may not be enough: click once if the room is silent.'],
@@ -23,8 +23,8 @@ const BUGS = [
 // the canon calendar: what is open now, then what is next and later. Nothing here is dated.
 const ROAD = [
   { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'The back half, as five fights: the Standard, the Lamp, the Assayer, the Valley, the Keep', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
-  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'The Last Night before the Keep'] },
-  { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'Day thirty-one in full: the Assayer in the air, the boots, the vent stack', 'The Last Night, and the Pinning after the Keep'] },
+  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Day thirty-one in full: the Assayer in the air, and the vent stack'] },
+  { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'Day thirty-one in full: the Assayer in the air, the boots, the vent stack', 'The Pinning after the Keep'] },
   { when: 'Throughout', what: 'Alongside the pages', items: ['More memories from before, each bringing a power into the runs', 'A theme of its own for each new page', 'Rebinding keys and buttons', 'Lighter settings for older machines and phones'] },
 ];
 
@@ -93,7 +93,7 @@ export function welcome(ui, { onBegin, again = false }) {
        <h3>Practice · not recorded</h3>
        <ul><li>The forms (the lessons on Dorian), the Ford alone (Vant), and an endless brawl with Teal cadets.</li></ul>
        <h3>Not in this build</h3>
-       <ul><li>The vent stack, the Last Night and the Pinning. See <b>The road ahead</b>.</li></ul>`,
+       <ul><li>The vent stack and the Pinning. See <b>The road ahead</b>.</li></ul>`,
       // 2: known bugs
       `<p>We know about these. No need to report them, unless one stops you playing.</p>
        <table>${BUGS.map(([w, t]) => `<tr><td>${w}</td><td>${t}</td></tr>`).join('')}</table>`,

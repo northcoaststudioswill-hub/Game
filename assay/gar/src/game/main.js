@@ -1309,12 +1309,12 @@ async function nightRoom(room) {
   if (N.camp) {
     G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit');
     const B = campBodies(), use = { v0: 0, v1: 0 };
-    const CF = N.folk.some(o => o.body === 'corin') ? await bossFighter('corin', 'Corin Ashby') : null;   /* he has a face of his own */
+    const own = {}; for (const o of N.folk) if (o.body === 'corin' || o.body === 'lucan') own[o.body] = await bossFighter(o.body, o.name);   /* those with a face of their own */
     folk = N.folk.map(o => {
-      const f = o.body === 'corin' ? CF : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
+      const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
       dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
       f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
-      f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+      f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
     });
   }
@@ -1462,6 +1462,10 @@ async function nightAct(n) {
   if (s.done?.(W)) { if (s.doneLines.length) await talkLines(s.doneLines); return back(); }
   if (s.need && !s.need(W)) { await talkLines(s.early); return back(); }
   if (s.heart) Audio.play('heart');
+  if (s.sit) {   /* he sits down at it: the fire between him and the lens, the camp behind */
+    K.pos.set(s.at[0], 0, s.at[1] - 0.25); K.facing = Math.atan2(3.3 - K.pos.x, 9.6 - K.pos.z); K.sit = true; K.place(); K.anim.replant(); if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false;
+    G.cam.cut([[3.1, 2.3, 12.9], [K.pos.x, 0.75, K.pos.z]], [[3.2, 1.5, 12.0], [K.pos.x, 0.8, K.pos.z]], 30);   /* from between the two tents */
+  }
   if (s.scene === 'valve') valveScene(s);
   await talkLines(s.lines); if (G.walk !== W) return;
   W.read.add(s.id);
