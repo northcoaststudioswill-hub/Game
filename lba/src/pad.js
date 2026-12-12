@@ -9,7 +9,7 @@ const PADHINT={pp:'STICK AIMS. A, X AND B ARE THEIR THREE PITCHES · Y IS THE SI
  bp:'A SOFT · X DRAG · B POWER AS THE BALL REACHES THE PLATE. LB AND RB AIM IT. Y IS THE SUPER.',fd:'B FIRST · Y SECOND · X THIRD · A HOME. RT TAGS.',fds:'B FIRST · Y SECOND · X THIRD · A HOME: RUN IT THERE. RT CHASES THE RUNNER.',rp:'A SENDS EVERYBODY ONE MORE.'};
 Object.assign(UI,{
  pprev:{},padN:0,pf:null,pfKey:'',navT:0,
- pads(){const a=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[],o=[];for(const g of a)if(g&&g.connected&&g.buttons&&g.buttons.length>=10)o.push(g);return o},
+ pads(){let a=[];/* some browsers refuse this inside a frame and throw: no controllers then, not a dead game */try{a=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads()||[]:[]}catch(e){a=[]}const o=[];for(const g of a)if(g&&g.connected&&g.buttons&&g.buttons.length>=10)o.push(g);return o},
  two(){const G=this.G;return!!(G&&this.inGame&&G.t[0].human&&G.t[1].human)},
  /* who holds which side. One player: the keyboard and the first pad are the same hands. Two players: a pad each if there are two, keyboard and pad if there is one, and a shared keyboard if there is none. */
  own(ti){const G=this.G;if(!G||!G.t[ti].human)return null;if(!this.two())return{kb:true,pad:0};const p1=ti===this.youIx,n=this.padN;return n>=2?{kb:p1,pad:p1?0:1}:n===1?{kb:p1,pad:p1?-1:0}:{kb:true,pad:-1}},

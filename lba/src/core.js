@@ -75,7 +75,7 @@ const QUIRK={
  corbin:['flirt','CAN I GET A KISS','Pitchers lose their aim when he is up.'],desmond:['flirt','YOU GONNA FINISH THAT?','Pitchers lose their aim when he is up.'],
  derek:['yep','PARKED IT IN ONE TRY','Never has a cold day. Drag bunts go exactly where pointed.'],gary:['yep','YEP','Never has a cold day. Drag bunts go exactly where pointed.'],
  gasguy:['two','TWO STARS','Better with two outs.'],vern:['two','WOULD NOT RECOMMEND','Better with two outs.'],
- nexx:['content','THIS IS CONTENT','Anything good he does earns double HYPE.'],volt:['content','FILMING IT','Anything good he does earns double HYPE.'],
+ nexx:['content','THIS IS CONTENT','Anything good they do earns double HYPE.'],volt:['content','FILMING IT','Anything good they do earns double HYPE.'],
  ranger:['roads','WATCHES THE ROADS','Quicker to the ball in the field.'],hank:['roads','ROAD CLOSED','Quicker to the ball in the field.'],
  thorn:['big','SHELL UP','A big strike zone and a big bat.'],merv:['big','ANCIENT. ENORMOUS.','A big strike zone and a big bat.'],
  gvir:['charge','WE ARE IN CHARGE HERE','Runners get a slower start when he pitches.'],todd:['unsure','NOT SURE ABOUT ANY OF IT','Hot or cold: a new coin flip every time up.'],
@@ -160,7 +160,10 @@ const ACE={
  brick:{names:{heat:'ALL GAS, BRO',sink:'FULL FLUSH',hook:'BACKFLOW'},perk:['gas','I AM THE HOUSE','The quickest heater in the league, and it costs his arm half again. A tie at the bag goes to the house.']},
  corbin:{names:{float:'FOR YOU',hook:'LEAN IN',change:'WINK'},perk:['ask','...CAN I GET A KISS?','Every pitch the hitter lets go by, the next one is closer to where he wants it. He keeps asking.'],sig:{k:'kiss',T:.92,arc:.24}}};
 const AK=c=>ACE[c.id]?ACE[c.id].perk[0]:'';
-const pitchName=(c,k)=>k==='sig'?sigOf(c).n:(ACE[c.id]&&ACE[c.id].names[k])||PITCH[k].n;
+/* EVERYBODY NAMES THEIR OWN (thirty-sixth pass). The four on the hill had their pitches named from their move lists by hand. The rest now take theirs from their own lists too:
+   three of the sixteen move names the fighter gives each of them, never the ones already on their bunts. The names are theirs; which name goes on which pitch is ours. PNI is where the usual three did not read as names. */
+const PNI={gvir:[3,2,14],edric:[3,7,10]};
+const pitchName=(c,k)=>{if(k==='sig')return sigOf(c).n;if(ACE[c.id]&&ACE[c.id].names[k])return ACE[c.id].names[k];const m=typeof MOVES!=='undefined'&&MOVES[c.id],i=repOf(c).indexOf(k);return m&&i>=0&&m[(PNI[c.id]||[3,9,13])[i]]||PITCH[k].n};
 function sigOf(c){const a=ACE[c.id]&&ACE[c.id].sig,s=a||SIGK[c.spk[0]]||SIGK.shot3;return{n:c.sp[0],k:s.k,T:s.T,arc:s.arc,brk:0}}
 /* THE DRAG (twenty-ninth pass). Will: "the aim bunt could be a different type of bunt action because the two other work with aim." The middle one is a drag bunt now: bunted on the run, so the hitter is already going. Inside it is still called 'aim' so the books, the moves and the saves keep working. */
 const BUNTS={soft:{n:'SOFT',d:'Kill it in front of the plate.'},aim:{n:'DRAG',d:'Bunt it on the run. A head start to first.'},power:{n:'POWER',d:'Punch it. The wall is right there.'}};

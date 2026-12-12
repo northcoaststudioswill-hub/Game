@@ -692,7 +692,30 @@ Will, Dec 12: "Keep animating and adding presentation." **Ours.**
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/jumps.js` (three games with just the pitcher, two with fielders: no jumps in play, ball included), pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## Looked at, and everybody names their own pitches (thirty-sixth pass)
+
+Will, Dec 12: "Keep developing."
+
+**Looking at what had only been measured.** A tool to look at a chosen moment from a chosen camera (kept in the scratchpad, not the repo) was pointed at things earlier passes added without watching:
+- the bunt and the lean out of the box: the hitter squares, lets go of the bat, and leans into the run; the pitcher leans into his;
+- a new ball being lobbed in from the wall and the pitcher turning to catch it;
+- the end of a game: the winners run to the mound with their hands up and jump about, the losers stand along their wall;
+- the hitter's take on an inside pitch (it is slight);
+- the between-halves card with the place being read out, and the end-of-game screen on a wide screen.
+Nothing needed fixing in those. The high-fives were not caught: nobody scored in the game the tool played.
+
+**Everybody names their own** (`pitchName`, `PNI` in `src/core.js`). The four on the hill had their pitches named from their move lists by hand; the other 38 now take theirs from their own lists too, three of the sixteen names the fighter gives each of them and never the ones already on their bunts. Erin throws WEEDING, TRANSPLANT and OFF MY BEDS; Bibi throws NO COMMENT, I ALWAYS COME BACK and MY OWN GUY. The plain name is still shown underneath and the colours are what you learn. The names are theirs, as written; which name goes on which pitch is ours.
+
+**Wording.** "THAT WAS X · HIS HEATER" said "his" of whoever was pitching; it says "THE HEATER". "GIVES HIMSELF UP" on a squeeze is "GIVES UP THE OUT". One quirk card said "he" of two characters whose pronouns are not stated; it says "they".
+
+**The controller check cannot take the game down.** Some browsers refuse to list controllers inside a frame and throw. That is caught now: no controllers, not a dead game.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
+
 ## Not done yet
+
+- Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
+- Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
 
 - Nothing in the thirty-fifth pass was looked at. It was measured by the jump test and runs without errors.
 - The ball that was lying on the floor after a play still just goes when the new one is thrown in.
