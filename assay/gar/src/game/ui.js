@@ -105,6 +105,18 @@ export class UI {
       #pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box;display:none}
       #pause .ctl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;align-items:center;margin:8px 0 10px;font:500 12.5px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em}#pause .ctl span:nth-child(odd){text-align:right}
       #pause.show{display:block;pointer-events:auto}
+      #roster{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);height:min(86vh,720px);box-sizing:border-box;display:none;z-index:45}
+      #roster.show{display:flex;flex-direction:column;pointer-events:auto}
+      #roster h2{margin:0 0 8px;font-weight:500;letter-spacing:.16em;font-size:18px}
+      #roster .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}#roster .tabs .btn{margin:0}#roster .tabs .btn.on{background:#2a2118;color:#f1e7cf}
+      #roster .list{flex:1;overflow:auto;padding-right:8px;border-top:1px solid rgba(42,33,24,.25);border-bottom:1px solid rgba(42,33,24,.25)}
+      #roster .sc{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin:16px 0 4px}
+      #roster .en{padding:8px 0 10px;border-bottom:1px dotted rgba(42,33,24,.3)}#roster .en h4{margin:0 0 3px;font-weight:600;font-size:16px;font-variant:small-caps;letter-spacing:.06em}
+      #roster .en .w{font:500 10.5px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin:5px 0 2px}
+      #roster .en p{margin:3px 0;font-size:14px;line-height:1.5}#roster .en p.n{font-style:italic}#roster .en p.c{font-size:12.5px;letter-spacing:.07em}
+      #roster .en p b{font:600 10.5px ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;margin-right:6px}
+      #roster .blank{opacity:.5}#roster .bl{letter-spacing:.08em}
+      #roster .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}#roster .foot .lbl{opacity:.7}
       #pause h2{margin:0 0 8px;font-weight:500;letter-spacing:.16em;font-size:18px}
       #pause p{font-size:14px;line-height:1.55;margin:8px 0}
       #load{inset:0;display:grid;place-items:center;align-content:center;gap:12px;background:#14110e;color:#e9e1cc;transition:opacity .6s;pointer-events:auto}
@@ -268,6 +280,7 @@ export class UI {
     this.voiceEl = el('voice', ''); this.tauntEl = el('taunt', '');
     this.rec = el('rec', '', 'card');
     this.pauseEl = el('pause', '', 'card');
+    this.rosterEl = el('roster', '', 'card');
     this.elEl = el('eleven', ''); this.countEl = el('count', ''); this.tallyEl = el('tally', Array.from({ length: 11 }, (_, i) => `<i class="${i % 5 === 4 ? 'gap' : ''}" style="--r:${(Math.sin(i * 7.3) * 7).toFixed(1)}deg;height:${30 + (i * 5) % 9}px"></i>`).join(''));
     // a rough edge for anything drawn in chalk
     const sv = document.createElement('div'); sv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
@@ -555,14 +568,30 @@ export class UI {
       <p style="font-size:13px;opacity:.85">A parry (guard tapped as his blow lands) puts you behind him. The boot, the ram, the heavy and the Wide Cut break a guard. The reserve fills as you hit and are hit: half buys a Breach, all of it ELEVEN.</p>
       ${opts.carried && opts.carried.length ? `<p style="font-size:13px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
       <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Sound: ${opts.sound ? 'on' : 'off'} (M) · Build ${BUILD}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pRo">Roster</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
     this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
     this.pauseEl.querySelector('#pF').onclick = opts.flashes2;
     this.pauseEl.querySelector('#pS').onclick = opts.sound2;
     if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
+    this.pauseEl.querySelector('#pRo').onclick = opts.roster;
     // the pad: the stick along the row, A to take one, B (or the Menu button again) to go back to the fight
     this.pauseBtns = [...this.pauseEl.querySelectorAll('.btn')]; this.pauseSel(this.pauseI ?? 0);
   }
+  // the roster, over the pause panel: three lists, blank until found. data: { tabs: [{ name, got, of, html }] }, or null to shut it
+  roster(data, onShut) {
+    const e = this.rosterEl; this.rosterOn = !!data; e.classList.toggle('show', !!data); this.pauseEl.style.visibility = data ? 'hidden' : ''; if (!data) return;
+    this.rosterData = data; this.rosterShut = onShut; this.rosterTab(this.rosterI ?? 0);
+  }
+  rosterTab(i) {
+    const d = this.rosterData, n = d.tabs.length; this.rosterI = i = ((i % n) + n) % n; const t = d.tabs[i], e = this.rosterEl;
+    e.innerHTML = `<div class="lbl">The roster · what he has heard and seen</div><h2>${t.name} · ${t.got} of ${t.of}</h2>
+      <div class="tabs">${d.tabs.map((x, k) => `<button class="btn${k === i ? ' on' : ''}" data-k="${k}">${x.name} <span style="opacity:.7">${x.got}/${x.of}</span></button>`).join('')}</div>
+      <div class="list">${t.html}</div>
+      <div class="foot"><span class="lbl">Talk to them and look at things: what is said is kept here, run to run.</span><button class="btn" id="roB">Back</button></div>`;
+    e.querySelectorAll('.tabs .btn').forEach(b => { b.onclick = () => { this.sfx?.('move'); this.rosterTab(+b.dataset.k); }; });
+    e.querySelector('#roB').onclick = () => this.rosterShut?.();
+  }
+  rosterScroll(d) { const l = this.rosterEl.querySelector('.list'); if (l) l.scrollTop += d; }
 }

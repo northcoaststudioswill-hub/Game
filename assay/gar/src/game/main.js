@@ -23,6 +23,7 @@ import { buildHub } from './hub.js';
 import { makeRecall, posesFor } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
+import { note as bookNote, story as bookStory, scene as bookScene, roster as bookRoster } from './book.js';
 import { STACK } from '../world/stack.js';
 import { ISLE } from '../world/terrain.js';
 import { NIGHTS } from './nights.js';
@@ -438,6 +439,7 @@ async function victory() {
   await wait(2.2);
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.6);
+  bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], TEXT.outro.slice(0, 3).map(x => x[1])); saveLedger(G.ledger);
   ui.card(TEXT.win, null, 2.4);
   await wait(2.6);
   // the outro (canon) plays in full the first time it is earned; after that the record is enough
@@ -719,7 +721,7 @@ async function enterRoom(i) {
     const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard));
     run.rooms[i] = pick.room;
   }
-  const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room;
+  const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room; G.bookCtx = null;
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
@@ -756,6 +758,7 @@ async function enterRoom(i) {
       G.mode = 'intro'; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
       G.cam.cut([[K.pos.x + 3, 6.5, K.pos.z + 10], [A.c[0], 0.8, A.c[1]]], [[K.pos.x + 1.5, 4, K.pos.z + 7], [A.c[0], 1, A.c[1]]], 7);
       await wait(2.6);
+      bookStory(G.ledger, room.set, SET.title, SET.sub, SET.intro); saveLedger(G.ledger);
       for (const t of SET.intro) { const T = readT(t, 3.0); ui.caption(t, T); await wait(T); }
       ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
@@ -812,7 +815,7 @@ async function roomCleared() {
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
   const SET = R.set ? BOSSES[R.set] : null;
-  if (SET) { Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { ui.caption(t, 3.2); await wait(3.2); } ui.clearCaption(); G.cam.release(); }
+  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { ui.caption(t, 3.2); await wait(3.2); } ui.clearCaption(); G.cam.release(); }
   else { ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(R))}.`, 1.9); await wait(1.7); }
   if (R.reward === 'bread') {
     const add = Math.round(K.maxHp * 0.34); K.hp = Math.min(K.maxHp, K.hp + add);
@@ -952,6 +955,7 @@ async function pairingOut() {
 // Every line here is quoted from the story; the order of the day and who stands where are ours.
 const sayL = (who, text) => [who, text], narrL = (text) => [null, text];
 const VEY = [narrL('Two cadets in teal, come up from the river to read our bar. Nobody stops them. A board is there to be read.'), sayL('Vey', 'Eleventh.'), sayL('Vey', 'One had heard twelfth. One is almost disappointed.'), narrL('They have the same face and the same way of standing, a hand apart. They do not look at me. They look at where I would have to put my feet to reach them both.')];
+const DAY3_WHERE = 'Day three · House Violet';
 const CAMP_FOLK = [
   { id: 'petra', name: 'Petra Lune', body: 'v0', at: [1.5, 10.7], face: [3.3, 9.6], lines: [
     [sayL('Petra', 'Forty on the roll. One keeps the column because nobody else will, and because sooner or later somebody will ask.'), narrL('At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.')],
@@ -983,6 +987,8 @@ const CAMP_SPOTS = [
   { id: 'pump', at: [-5.0, 11.4], label: 'The pump house', verb: 'Work the pump', task: true },
   { id: 'fire', at: [3.3, 8.75], label: 'The fire ring', verb: 'Light it', task: true },
 ];
+bookScene('day3', DAY3_WHERE, CAMP_FOLK, CAMP_SPOTS);
+bookScene('ford', 'Day nineteen · The Ford', [{ id: 'vant', name: 'Vant', lines: 1 }], []);
 const CAMP_SAT = [
   { id: 'oswin', name: 'Sit by Oswin and the wet wood.', tag: 'Oswin Hale', line: null, text: '<b>Ten more health for the rest of the Assay.</b>', then: [sayL('Oswin', 'One had rather hoped nobody would.'), narrL('We do not talk. I take the blunt blade off him and show him where the grain runs. Below, a child knows that. He watches my hands and not the wood, and says nothing about what he sees on them.')] },
   { id: 'petra', name: 'Sit by Petra and her slate.', tag: 'Petra Lune', line: null, text: '<b>A memory comes back.</b>', then: [sayL('Petra', 'You may sit. You may not read over one\'s shoulder.'), narrL('I read over her shoulder. Forty names, a column for bread, a column for water, and a third she has not headed yet. Below we would have headed it OWED.')] },
@@ -1025,6 +1031,7 @@ async function talkLines(lines, f, shots) {
   for (const L of lines) {
     if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); pick.fx?.(W, G.run); if (pick.then) await talkLines(pick.then, W.night?.stay ? W.folk?.find(o => o.id === pick.id)?.f : undefined); continue; }
     const [who, text] = L;
+    if (bookNote(G.ledger, G.bookCtx, who, text)) G.bookNew = (G.bookNew || 0) + 1;
     shots?.[lines.indexOf(L)]?.();   /* a line can bring its own shot */
     ui.sub(who, text); W.tap = false;
     const t0 = G.t, dur = Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055));
@@ -1037,6 +1044,7 @@ function walkOn() {
   const W = G.walk; if (!W) return; G.mode = 'fight'; W.busy = false; G.cam.zoom = W.night?.stealth ? 1.3 : 0.85; G.cam.yaw = W.night?.keep || W.night?.isle ? 0 : Math.PI - 0.22; G.cam.release(); ui.hud(false);   // the camera from the river side: open water behind the lens, the wood behind the tents
   if (touchy && input.touch) input.mode = 'touch'; input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   ui.where(walkObj(), W.night ? W.night.where : 'Day three · House Violet');
+  if (G.bookNew) { G.bookNew = 0; saveLedger(G.ledger); ui.pop('ENTERED IN THE ROSTER', innerWidth / 2, innerHeight * 0.3, 'dim'); }
 }
 async function campDay(day, A) {
   const run = G.run, K = G.kael;
@@ -1061,7 +1069,8 @@ async function campDay(day, A) {
   await wait(0.25);
   ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3));
   await wait(3.0);
-  await talkLines([narrL('I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.'), narrL('Forty of us in one House, and every one of them was sent by somebody.')]);
+  { const open = [narrL('I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.'), narrL('Forty of us in one House, and every one of them was sent by somebody.')];
+    bookStory(G.ledger, 'day3', day, `${A.name} · House Violet`, open); saveLedger(G.ledger); await talkLines(open); }
   walkOn();
 }
 // where the day wants him next: a gold mark over it, as the story's map marked WOOD, PUMP, FIRE
@@ -1128,6 +1137,7 @@ async function walkAct(n) {
   const W = G.walk; if (!n || W.busy) return; W.busy = true;
   const K = G.kael;
   if (W.night) return nightAct(n);
+  G.bookCtx = { key: `day3/${n.o.id}`, kind: n.kind === 'folk' ? 'folk' : 'spot', label: n.kind === 'folk' ? n.o.name : n.o.label, where: DAY3_WHERE };
   if (n.kind === 'folk') {
     const o = n.o, set = o.id === 'thorne' && W.wood ? o.after : o.lines[Math.min(o.n, o.lines.length - 1)]; o.n++;
     await talkLines(set, o.f);
@@ -1367,6 +1377,7 @@ async function nightRoom(room) {
   await wait(0.25);
   ui.setVeil(false); ui.card(N.card[0], N.card[1], 2.8, ui.cal(N.day, true));
   await wait(3.0);
+  bookStory(G.ledger, 'n:' + room.id, N.card[0], N.card[1], N.open); saveLedger(G.ledger);
   if (N.open.length) await talkLines(N.open, null, shots);
   walkOn();
   if (N.toast) { const W = G.walk, off = (ms) => setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, ms); ui.sub(null, N.toast, { hint: true }); off(5200);
@@ -1457,6 +1468,7 @@ async function nightCaught(g) {
 }
 async function nightAct(n) {
   const W = G.walk, N = W.night, K = G.kael;
+  { const o = n.o, sc = W.room.kind === 'stack' ? 'stack' : W.room.id; G.bookCtx = { key: `${sc}/${o.id}`, kind: n.kind === 'folk' ? 'folk' : 'spot', label: n.kind === 'folk' ? o.name : o.label, where: sc === 'stack' ? STACKDAY.card[1] : N.card[1] }; }
   if (n.kind === 'folk') {
     const o = n.o; await talkLines(o.lines, o.f); if (G.walk !== W) return;
     o.gone = true; W.read.add(o.id); if (W.circle) W.circled = true;
@@ -1607,6 +1619,7 @@ async function stackRoom(room) {
     () => G.cam.cut(closeUp(K, 2.6, 0.9, 0.14), closeUp(K, 2.0, 0.55, 0.05), 6),
     () => { const d = new THREE.Vector3(ix - K.pos.x, 0, iz - K.pos.z).normalize(), at = (b, sd, h) => [K.pos.x - d.x * b - d.z * sd, G.world.height(K.pos.x, K.pos.z) + h, K.pos.z - d.z * b + d.x * sd], look = [ix, 3.4, iz];
       G.cam.cut([at(5.6, 2.2, 2.4), look], [at(4.4, 1.7, 2.0), look], 9); }];
+  bookStory(G.ledger, 'stack', S.card[0], S.card[1], S.intro); saveLedger(G.ledger);
   for (let i = 0; i < S.intro.length; i++) { shots[i]?.(); const T = readT(S.intro[i], 3.0); ui.caption(S.intro[i], T); await wait(T); }
   ui.clearCaption();
   startFight(); stackSay(S.start, 3.2);
@@ -1715,6 +1728,7 @@ async function stackEnd() {
   const cap = async (t) => { const T = readT(t, 3.0); ui.caption(t, T); await wait(T); };
   /* at the edge, the valley under him */
   G.cam.cut([off(4.4, 1.9, 1.6), [K.pos.x, 1.25, K.pos.z]], [off(3.5, 1.4, 1.45), [K.pos.x, 1.3, K.pos.z]], 8);
+  bookStory(G.ledger, 'stack', STACKDAY.card[0], STACKDAY.card[1], E); saveLedger(G.ledger);
   await cap(E[0]); await cap(E[1]);
   /* off it */
   G.world.arena.r = 60; R.fly = true;
@@ -1740,6 +1754,8 @@ async function fordRoom() {
   ui.foe('Captain · House Teal', 'Vant', 'Guard'); ui.place('Day nineteen', 'The Ford');
   await wait(0.25);
   ui.setVeil(false);
+  bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], [TEXT.intro[1][1], TEXT.intro[2][1]]);
+  bookNote(G.ledger, { key: 'ford/vant', kind: 'folk', label: 'Vant', where: 'Day nineteen · The Ford' }, '', TEXT.intro[1][1]); saveLedger(G.ledger);
   if (!G.ledger.seen.fordIntro) { G.ledger.seen.fordIntro = 1; saveLedger(G.ledger); runIntro(); } else shortIntro();
 }
 // close the memory and write it down; then he is back at the desk
@@ -2302,6 +2318,9 @@ async function bossRoom(room, A) {
       G.cam.cut([at(6.4, 2.6, 2.9), look], [at(4.8, 1.9, 2.2), look], 6.2);
     } }
   await wait(0.25);
+  bookStory(G.ledger, room.set, B.title, B.sub, B.intro.filter(Boolean));
+  for (const q of B.foes) bookNote(G.ledger, { key: `set:${room.set}/${q.id}`, kind: 'folk', label: q.name, where: B.place.join(' · ') }, '', B.sub);
+  saveLedger(G.ledger);
   ui.setVeil(false); ui.card(B.title, B.sub, 2.6, ui.cal(room.day, !!room.night));
   await wait(2.6);
   if (!(room.set === 'lamp' && run.lamp)) { const T = readT(B.intro[0], 3.2); ui.caption(B.intro[0], T); await wait(T); }   /* said at the fire already, if he came by the night */
@@ -2340,8 +2359,9 @@ async function bossOut() {
   ui.card(B.win, null, 2.4); await wait(2.6);
   if (B.after) {   /* said over him, with a choice in it */
     if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 12); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 12);
-    await talkLines(B.after(!!R.wrong)); G.mode = 'cine';
-  } else for (let i = 0; i < B.outro.length; i++) {
+    G.bookCtx = { key: `set:${R.set}/${B.foes[0].id}`, kind: 'folk', label: B.foes[0].name, where: B.place.join(' · ') };
+    await talkLines(B.after(!!R.wrong)); G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
+  } else { bookStory(G.ledger, R.set, B.title, B.sub, B.outro); saveLedger(G.ledger); } if (!B.after) for (let i = 0; i < B.outro.length; i++) {
     if (i === 0) { if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 5); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4); }
     else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
     { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }
@@ -2438,8 +2458,15 @@ function loop(now) {
     return;
   }
   if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet
-  if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
+  if (pressed.has('pause') && (G.mode === 'fight') && !ui.rosterOn) togglePause();
   if (pressed.has('controls') && G.mode === 'fight' && !G.paused) ui.controls();
+  if (G.paused && ui.rosterOn) {   /* the roster: the stick across the headings and down the page, B back to the pause */
+    const mx = input.move.x, my = input.move.y;
+    if (Math.abs(mx) > 0.6) { if (!navHeld) { navHeld = true; Audio.play('move'); ui.rosterTab(ui.rosterI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
+    if (Math.abs(my) > 0.3) ui.rosterScroll(my * dt * 900);
+    if (pressed.has('back') || pressed.has('pause')) { Audio.play('back'); ui.roster(null); }
+    draw(dt); return;
+  }
   if (G.paused) {
     const mx = input.move.x;
     if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.pauseSel(ui.pauseI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
@@ -2582,7 +2609,9 @@ function togglePause() {
     sound: Audio.on, sound2: () => { Audio.toggle(); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
     flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
     restart: run || room ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
+    roster: () => { Audio.play('page'); ui.roster(bookRoster(G.ledger), () => { Audio.play('back'); ui.roster(null); }); },
   });
+  if (!G.paused) ui.roster(null);
 }
 document.addEventListener('visibilitychange', () => { const c = Audio.ctx; if (!c) return; (document.hidden ? c.suspend() : c.resume()).catch(() => {}); });
 for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) addEventListener(ev, () => Audio.unlock(), { passive: true });
