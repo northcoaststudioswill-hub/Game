@@ -5,6 +5,7 @@
 //  Corin Ashby, House Violet: keeps a slate; his father owes a debt; he lit the lamp on the ridge.
 //  Halden Voss, the senior Assayer: ivory, a violet stole, a small crown; a halberd; a white cloak.
 import { KAEL, VANT } from './defs.js';
+import { CELESTINE, WARDEN } from './before.js';
 
 export const ANSA = { ...VANT, name: 'Ansa Vey', canon: 'Ansa Vey, House Teal, the older sister. Look provisional.', provisional: true,
   height: 1.8, skin: '#e6c6a8', lip: '#b47a70',
@@ -38,3 +39,10 @@ export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the se
   move: { ...VANT.move, cadence: 0.85, formal: 1, confidence: 1, nerves: 0, bounce: 0.3, stance: 1.05 } };
 
 export const ASSAY2 = { ansa: ANSA, oria: ORIA, corin: CORIN, voss: VOSS };
+
+// The court on the dais at the Keep. Canon: High Auditor Celestine Aurel watches her son from the dais, with her
+// Wardens. Her dress here is OURS: the pale robe of the Accredited, long, with a mantle and a gorget, and her crown.
+export const AUDITOR = { ...CELESTINE, name: 'The High Auditor', canon: 'High Auditor Celestine Aurel, on the dais at the Keep. Dress provisional.', provisional: true,
+  palette: { ...CELESTINE.palette, coat: '#f2ede4', mantle: '#e6dcc4', cloth: '#d4b060' },
+  gear: { plate: false, belt: true, sleeves: { m: 'coat', bell: 0.02, from: -0.1, band: false, trim: true }, robe: { len: 0.9, open: 0.06, pleats: 11, arm: 0.06 }, mantle: { point: 0.05, drop: 0.15 }, sash: { len: 0.2, w: 0.055 }, gorget: {} } };
+export const WARDEN_POST = { ...WARDEN, name: 'A Warden', gear: { ...WARDEN.gear, sword: { len: 1.2, width: 0.03, guard: 0.08, guardMat: 'steel', halberd: true } } };

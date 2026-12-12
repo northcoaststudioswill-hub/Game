@@ -52,12 +52,13 @@ export function buildKeep() {
   box(0.9, 0.1, 0.8, M.wood, 0, dy + 0.5, dz, group); box(0.9, 1.5, 0.1, M.wood, 0, dy + 1.2, dz - 0.4, group);
   for (const x of [-0.42, 0.42]) box(0.08, 0.5, 0.8, M.gilt, x, dy + 0.3, dz, group);
   const sun = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), M.gilt); sun.position.set(0, dy + 2.05, dz - 0.34); group.add(sun);
-  const her = figure(M.robe, 1.0, true); her.position.set(0, dy + 0.5, dz + 0.02); group.add(her);
-  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 5, 16), M.gilt); crown.rotation.x = Math.PI / 2; crown.position.set(0, dy + 0.5 + 1.42, dz + 0.02); group.add(crown);
+  const stand = [];   // the plain figures that stand in until the people themselves are called up
+  const her = figure(M.robe, 1.0, true); her.position.set(0, dy + 0.5, dz + 0.02); group.add(her); stand.push(her);
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 5, 16), M.gilt); crown.rotation.x = Math.PI / 2; crown.position.set(0, dy + 0.5 + 1.42, dz + 0.02); group.add(crown); stand.push(crown);
   for (const x of [-2.2, 2.2]) {
-    const w = figure(M.warden, 1.18, false); w.position.set(x, dy, dz + 0.2); group.add(w);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.6, 6), M.wood); shaft.position.set(x + (x < 0 ? 0.36 : -0.36), dy + 1.3, dz + 0.3); group.add(shaft);
-    const bl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 4), M.steel); bl.scale.z = 0.25; bl.position.set(shaft.position.x, dy + 2.72, dz + 0.3); group.add(bl);
+    const w = figure(M.warden, 1.18, false); w.position.set(x, dy, dz + 0.2); group.add(w); stand.push(w);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.6, 6), M.wood); shaft.position.set(x + (x < 0 ? 0.36 : -0.36), dy + 1.3, dz + 0.3); group.add(shaft); stand.push(shaft);
+    const bl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 4), M.steel); bl.scale.z = 0.25; bl.position.set(shaft.position.x, dy + 2.72, dz + 0.3); group.add(bl); stand.push(bl);
   }
   for (const x of [-4.2, 4.2]) { box(0.16, 3.4, 0.16, M.gilt, x, dy + 1.7, dz - 0.6, group); }
   const can = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.08, 2.4), makeMaterial('cloth', { color: '#f2ede4' }, wearState())); can.position.set(0, dy + 3.4, dz + 0.4); can.castShadow = true; group.add(can);
@@ -72,5 +73,7 @@ export function buildKeep() {
     const rb = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.42), new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, roughness: 0.8 })); rb.position.set(0.03, 0.68, 0.02); g.add(rb); ribbons.push(rb);
   });
   group.visible = false;
-  return { group, floorY: 0, update(t) { ribbons.forEach((r, i) => { r.rotation.z = 0.25 + Math.sin(t * 2.2 + i) * 0.22; r.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.5; }); } };
+  // where the court is, in the world: her chair (the floor under it, and how high the seat is), and a post either side
+  const court = { y: dy, seatH: 0.55, seat: [KEEP.x, KEEP.z + dz + 0.06], posts: [[KEEP.x - 2.2, KEEP.z + dz + 0.2], [KEEP.x + 2.2, KEEP.z + dz + 0.2]], real(on) { for (const o of stand) o.visible = !on; } };
+  return { group, floorY: 0, court, update(t) { ribbons.forEach((r, i) => { r.rotation.z = 0.25 + Math.sin(t * 2.2 + i) * 0.22; r.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.5; }); } };
 }

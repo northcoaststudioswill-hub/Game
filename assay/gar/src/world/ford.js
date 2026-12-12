@@ -117,7 +117,7 @@ export function buildFord(renderer, scene, q = {}) {
     } else { scene.background = null; setTime(hourName); }
   }
   return {
-    chamber, setInterior, get inside() { return inside; },
+    chamber, keep, setInterior, get inside() { return inside; },
     light, water, terrain, forest, props,
     ground: height,
     height: (x, z) => (inside ? 0 : height(x, z)),

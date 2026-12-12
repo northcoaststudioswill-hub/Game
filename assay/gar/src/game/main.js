@@ -21,7 +21,7 @@ import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
 import { makeRecall, posesFor } from './recall.js';
 import { BOSSES } from './bosses.js';
-import { ASSAY2 } from '../char/assay2.js';
+import { ASSAY2, AUDITOR, WARDEN_POST } from '../char/assay2.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -461,7 +461,7 @@ function resetFight(full) {
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
-  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
+  clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); courtShow(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
@@ -689,7 +689,7 @@ async function enterRoom(i) {
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
-  G.world.storm(!!SET?.storm);
+  G.world.storm(!!SET?.storm); courtShow(false);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -1677,6 +1677,34 @@ async function bossFighter(id, name) {
   renderer.compile(scene, camera);
   return BOSSF[id] = f;
 }
+// The court on the dais (the Keep): the High Auditor in her chair, a Warden with a halberd either side. They watch;
+// nobody fights them. Built the first time the keep is reached, and put away with it.
+let COURT = null;
+async function court() {
+  const ct = G.world.keep.court, nv = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  if (!COURT) {
+    G.waiting = true;
+    const q = P.char * 0.7;
+    const her = await buildCharacterAsync(AUDITOR, { quality: q }, SLICE), w1 = await buildCharacterAsync(WARDEN_POST, { quality: q }, SLICE), w2 = cloneCharacter(w1);
+    G.waiting = false;
+    COURT = [her, w1, w2].map((c, i) => {
+      scene.add(c.root); const an = new Animator(c, { scene, cape: false }); an.rig.ground = () => ct.y;
+      const Ps = posesFor(c);
+      if (i === 0) {
+        // seated: the hips at the seat, the feet set down in front, a hand on each arm of the chair
+        an.override = { ...Ps.stand, hips: [0, -(c.J.pelvis[1] - (ct.seatH + 0.1)), -0.03], hipRot: [-3, 0, 0], spine: [-2, 0, 0], neck: [0, 0, 0], head: [5, 0, 0],
+          R: { p: [-0.29, -0.4, 0.2], aim: nv([0.1, -0.25, 1]), up: nv([0, 1, 0.2]), pole: [-0.7, -0.5, -0.3] }, L: { p: [0.29, -0.4, 0.2], aim: nv([-0.1, -0.25, 1]), up: nv([0, 1, 0.2]), pole: [0.7, -0.5, -0.3] }, gripR: 0.3, gripL: 0.3,
+          fR: { p: [-0.11, 0.086, 0.43], yaw: -5 }, fL: { p: [0.11, 0.086, 0.41], yaw: 5 } };
+        c.root.position.set(ct.seat[0], ct.y, ct.seat[1]);
+      } else { an.guard = Ps.post; an.pose = Ps.post; c.root.position.set(ct.posts[i - 1][0], ct.y, ct.posts[i - 1][1]); }
+      c.expr?.ready([c.def.rest || 'mask']); an.force = true; an.replant?.(); an.update(1 / 60);
+      return { c, an };
+    });
+    renderer.compile(scene, camera);
+  }
+  courtShow(true);
+}
+function courtShow(on) { if (!COURT) { G.world?.keep.court.real(false); return; } for (const q of COURT) q.c.root.visible = on; G.world.keep.court.real(on); if (on) for (const q of COURT) { q.an.look = null; q.an.update(1 / 60); } }
 function hideBosses() { for (const k in BOSSF) { const f = BOSSF[k]; f.c.root.visible = false; f.trail.on = false; f.state = 'cine'; f.c.wear.uTele.value = 0; f.anim.override = null; f.stance = false; } }
 // the other Houses wear their own colour: the line that comes on day forty is not Teal's
 // Canon (the Keep's card, and what he says of them): the boots are his from day forty.
@@ -1712,6 +1740,7 @@ async function bossRoom(room, A) {
   for (const k of ['bfury', 'bhalf', 'bhurt', 'turned', 'floor']) G.said.delete(k);
   ui.card(B.title, 'Calling them up', 0);
   const fs = []; for (const s of B.foes) fs.push(await bossFighter(s.id, s.name));
+  if (B.keep) await court();
   ui.hideCard();
   const [cx, cz] = B.c || A.c;
   if (B.at) { K.pos.set(cx + B.at[0], 0, cz + B.at[1]); }
@@ -1969,6 +1998,7 @@ function loop(now) {
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
   G.world.update(G.t, dt);
+  if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
   if (!G.el) { const w = K.c.wear, want = K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
