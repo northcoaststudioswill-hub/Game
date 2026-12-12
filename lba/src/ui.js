@@ -389,7 +389,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
    case 'pchange':SND.play('side');this.call('NEW PITCHER','wht',e.ch.n+' FOR '+e.old.n,1);this.say(e.ch,pick(e.ch.q),1);this.ptypes();break;
    case 'resume':this.tim(e.strikes?'STRIKE '+e.strikes+'. BACK IN THE BOX.':'BACK IN THE BOX','#fff3d6');this.ptypes();break;
    case 'deflect':this.rpWant=true;SND.play('pop');this.call('OFF THE PITCHER!','wht',e.f.n+' GETS A GLOVE ON IT. LIVE BALL.');break;
-   case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');break;
+   case 'close':this.rpWant=true;this.tim(e.safe?'BEAT IT BY A STEP':'BANG-BANG PLAY',e.safe?'#7ae86a':'#ff8a7a');/* a close one holds for a moment, so you can see who got there */this.stop=Math.max(this.stop,.22);break;
    case 'muff':this.rpWant=true;SND.play('pop');this.call('DROPPED IT!','grn',e.f.n+' PUTS IT ON THE FLOOR. LIVE BALL.');this.say(e.f,pick(e.f.hurt));break;
    case 'ghost':this.bt('ghost',e.ch);this.call('LANTERN GHOST','wht',e.ch.n+' IS UP. THE GHOST HOLDS '+BASEN[e.b]);break;
    case 'hr':{this.rpWant=true;this.bt('hr',B);if(TROTN[B.id])this.booth(B.n+' takes the trot.',TROTN[B.id]+'.');SND.play('hr');const n=G.runners.filter(r=>r.st!=='out').length;this.call('HOME RUN!','',(e.wall==='over'?'OVER THE FENCE':A.hrText)+(e.d?' · '+Math.round(e.d*3.28)+' FT':'')+(n>1?' · '+n+' RUNS':''),1);this.say(B,this.lineFor(B,'hr',P),1);if(RND()<.6)this.say(P,this.lineFor(P,'pg',B));break}
@@ -478,11 +478,11 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   else if(ph==='dead'){if(this.rf&&this.rf.length>40){this.rfLast=this.rf.slice(-210);this.rf=[];$('#rpm').classList.add('go')}if(this.rpWant&&this.opt.replay!=='off'&&G.pt>.8&&this.rfLast&&!G.over){this.rpWant=false;this.rpGo()}}
   else if(ph==='select'||ph==='intro'||ph==='switch'){if(this.rf&&this.rf.length)this.rf=[];if(this.rfLast){this.rfLast=null;$('#rpm').classList.remove('go')}this.rpWant=false}},
  /* watch the last play again: by itself after the big ones, or whenever you ask (the SEE IT AGAIN button, R, or X on a pad) while the ball is dead */
- rpGo(){if(this.rp||!this.rfLast||!this.G||this.G.phase!=='dead')return;SND.play('rewind');this.rp={f:this.rfLast,i:0,G:null};$('#rpb').classList.add('go');$('#rpm').classList.remove('go')},
+ rpGo(){if(this.rp||!this.rfLast||!this.G||this.G.phase!=='dead')return;SND.play('rewind');this.rp={f:this.rfLast,i:0,G:null};$('#rpb').classList.add('go');$('#hud').classList.add('lbx');$('#rpm').classList.remove('go')},
  rpStep(dt){const R=this.rp,G=this.G;R.i+=dt*60*.5;const s=R.f[Math.min(R.f.length-1,Math.floor(R.i))],P=R.G||(R.G=Object.create(G));
   P.replay=true;P.phase='live';P.result=null;P.pt=s.pt;P.time=s.time;P.ball=s.ball;P.holder=s.holder;P.bat=s.bat;P.thr=s.thr;P.fld=G.fld.map((f,i)=>Object.assign(Object.create(f),s.fld[i]||{}));P.runners=s.run;
   if(R.i>=R.f.length+28)this.rpEnd()},
- rpEnd(){this.rp=null;$('#rpb').classList.remove('go');this.V.snap=true;if(this.rfLast&&this.G&&this.G.phase==='dead')$('#rpm').classList.add('go')}
+ rpEnd(){this.rp=null;$('#rpb').classList.remove('go');$('#hud').classList.remove('lbx');this.V.snap=true;if(this.rfLast&&this.G&&this.G.phase==='dead')$('#rpm').classList.add('go')}
 };
 window.LBA=UI;
 if(typeof document!=='undefined')UI.boot();

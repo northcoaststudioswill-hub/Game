@@ -673,7 +673,29 @@ Will, Dec 12: "Can't see menu on mobile now keep animating."
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/jumps.js 2 solo`. The title was looked at on an emulated iPhone at four heights and on a wide screen; the pitching and batting controls, TIME OUT, the break card and the end-of-game screen on the emulated iPhone.
 
+## A new ball, a tired arm, and how it is shown (thirty-fifth pass)
+
+Will, Dec 12: "Keep animating and adding presentation." **Ours.**
+
+`test/jumps.js` watches the ball now as well as the people. It found two things: after every play that ended with the ball somewhere else, the ball was simply in the pitcher's hand again; and a pitch that was taken went from the plate to the floor behind it in no time.
+
+**Animations.**
+- **A new ball.** Somebody along the wall lobs one in after a play, with a throw of their own, and the pitcher catches it.
+- **Past the hitter.** A taken pitch carries on past him and bounces on the floor behind; with a catcher it goes into the glove from where it crossed.
+- **A tired arm shows.** As the pitcher's arm goes he blows between pitches, bent over, and when it is nearly gone his hands go to his knees.
+- **He looks the runner back.** With somebody on, the pitcher has a look at them before he goes.
+
+**Presentation.**
+- **The camera leans in** behind the plate as the windup builds, and further on the pitch that could be strike three.
+- **A close play holds for a moment** and leaves a ring on the bag, green if he beat it and red if he did not, so you can see who got there.
+- **Replays are shown between two black bars.**
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/jumps.js` (three games with just the pitcher, two with fielders: no jumps in play, ball included), pitcher-only soak 60 games (no jams, 4.17 runs a team).
+
 ## Not done yet
+
+- Nothing in the thirty-fifth pass was looked at. It was measured by the jump test and runs without errors.
+- The ball that was lying on the floor after a play still just goes when the new one is thrown in.
 
 - **The phone menu is not confirmed fixed.** The emulator never lost the menu, so if it is still missing on the real phone the cause is something an emulated iPhone does not show; which screen it is, and whether the phone is upright or on its side, would narrow it.
 - The catch held up and the ghost hovering were not looked at.

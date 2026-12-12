@@ -67,6 +67,7 @@ class View{
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
+  if(e.e==='close'){const bp3=bpos(e.b);for(let i=0;i<12;i++){const a=i*.524;this.burst(bp3.x+Math.cos(a)*.25,.06,bp3.z+Math.sin(a)*.25,1,e.safe?'#7ae86a':'#ff6a5a',1.6,.45,.14,0)}}
   if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};if(e.e==='flyout')this.showB={id:e.f.id,t:this.t};if(e.e==='clank'&&e.house&&this.ar&&this.ar.poke)this.ar.poke(e.n);
   if(e.e==='bunt'&&!e.whiff){/* a ring off the bat, bigger and whiter the squarer it was hit, and a knock to the camera on the hard ones */{const q=e.q||0,col=e.perfect?'#ffffff':q>.65?'#ffe9a8':q>.4?'#ffc860':'#c8a070';for(let i=0;i<10+Math.round(q*14);i++){const a=i*.62;this.burst(B.x+Math.cos(a)*.05,B.y+Math.sin(a)*.05,B.z,1,col,2.2+q*3,.22,.1+q*.1,0)}if(e.type!=='soft')this.shake=Math.max(this.shake,.08+q*.2*(e.type==='power'?1.4:.7))}this.cheer=Math.max(this.cheer||0,e.perfect?.8:.35);this.burst(B.x,B.y,B.z,e.perfect?16:7,e.sup?['#ff5a2a','#ffd23a']:'#fff2c0',e.perfect?5:3,.35,.22);if(e.perfect&&e.type==='power')this.wantFlip=true;this.flame=e.sup||(e.perfect&&e.type==='power');if(e.sup)this.sfx={k:G.batter.suk||'spark',col:G.batter.col,t0:this.t,id:G.batter.id,ch:G.batter};/* the bat is let go a moment after the bunt, not at the instant of it: there is a bunt to see first */this.buntT=this.t;this.buntTy=e.type;this.dropAt=this.t+.24}
   else if(e.e==='deflect'){this.burst(B.x,B.y,B.z,12,'#ffffff',3,.3,.2);this.shake=Math.max(this.shake,.2)}
@@ -147,9 +148,14 @@ class View{
     if(Math.random()<.2+G.meter*.7){const a=Math.random()*6.28,r=.22+Math.random()*.4;this.burst(f.x+Math.cos(a)*r,.05,f.z+Math.sin(a)*r,1,G.meter>.9?'#ffffff':f.ch.col,.25,.4+G.meter*.35,.1+G.meter*.16,-2.5-G.meter*3.5)}}
    else if(P&&ph==='delivery'){POSE.deliver(t,p,G.pt/.3,ws);face=0;k=quick;m.expr='g'}
    else if(P&&ph==='flight'&&G.pt<.5){POSE.deliver(t,p,1,ws);face=0;m.expr='g'}
+   else if(P&&pre&&this.tossB&&t>this.tossB.t+this.tossB.T*.35){POSE.catching(t,p);face=Math.atan2(this.tossB.x-f.x,this.tossB.z-f.z);m.expr='n'}
    else if(P&&ph==='select'&&G.pcount>0&&G.pt<1.7){/* between pitches: pleased with a strike, put out by a ball */const L=G.lastStrike?['fistp','toss','rub']:['huff','kickd','wipe','neck'],kk=L[(G.pitches+f.ch.ix)%L.length];POSE[kk](t,p);face=0;m.expr=G.lastStrike?'h':'n';if(kk==='kickd'&&Math.random()<.15)this.burst(f.x+.2,.05,f.z+.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1,.35,.25,0)}
    else if(P&&(ph==='intro'||ph==='select')){const mk2=MHAB[f.ch.id],mr=mk2==='dab'||mk2==='dust'?POSE[mk2]:(SIG[f.ch.id]||POSE[mk2]);if(mr&&(ph==='intro'||t%7<2.6)){mr(t,p);if(mk2==='dab'&&Math.sin(t*1.6)<-.75&&Math.random()<.35)this.burst(f.x,1.5*m.s,f.z+.25,1,'#d8ecd8',.5,1,.55,0);if(mk2==='dust'&&Math.random()<.3)this.burst(f.x,.05,f.z-.3,1,A.id==='sidelot'?'#b89868':'#c8c8c8',1.2,.4,.3,0)}else(ph==='intro'&&G.pt<1.2?POSE.rub:POSE.sign)(t,p);face=0}
    else if(P&&ph==='call'){if(G.pt>.7)POSE.catching(t,p);else POSE.idle(t,p);face=0}
+   /* a tired arm shows: he is blowing between pitches, hands going to his knees */
+   if(P&&(ph==='select'||ph==='intro'||ph==='call')&&!live){const tr=G.arm(f.ch);if(tr>.35){const k3=clamp((tr-.35)/.5,0,1),bz3=Math.sin(t*4.2)*.03*k3;p.sp+=.2*k3+bz3;p.by-=.03*k3;p.hd+=.14*k3;if(k3>.6&&ph==='select'&&G.pt<1.4){p.aL+=(-.5-p.aL)*.5;p.aR+=(-.5-p.aR)*.5;p.kL+=.3;p.kR+=.3}}
+    /* and with somebody on, he has a look at them before he goes */
+    if(ph==='select'&&G.pt>.5&&G.pt<1.5){const lr=G.runners.find(r=>!r.isBatter&&r.st==='on');if(lr){const bp2=bpos(lr.from);p.hy+=clamp(Math.atan2(bp2.x-f.x,bp2.z-f.z)*.6,-1.1,1.1)*Math.sin(clamp((G.pt-.5),0,1)*Math.PI)}}}
    else if(C&&pitchy){if(ph==='call'&&G.pt>.32&&G.pt<.66)throwOf(f.ch)(t,p,clamp((G.pt-.32)/.22,0,1));else{POSE.squat(t,p);if(ph==='select'&&G.pt>.25&&G.pt<1.4){/* puts the sign down */p.aR=.1;p.eR=-.35+Math.sin(t*14)*.22;p.zR=.25;p.hd=.15}}face=Math.PI}
    else if(live||ph==='dead'){
     if(f.anim==='throw'&&f.at<.34)throwOf(f.ch)(t,p,Math.min(1,f.at/.2));
@@ -278,6 +284,7 @@ class View{
    const wx=-(A.hw-1.7),wz=.3-i*.8;let wf=Math.PI/2+.35;
    if(defHappy){if(i%2)WATCH.out(t+i,p);else poseBy(CELEB,c,'cheer')(t+i*1.7,p);m.expr='h';m.exc=true}else if(defSad&&G.pt<1.4){poseBy(MOPE,c,'sad')(t+i,p);m.expr='s'}
    else{const k=watchPose(c,i+2,{side:'def',ph,live,fly:live&&B.y>1.5,run:false,n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':'n';wf=live?Math.atan2(B.x-wx,B.z-wz):Math.atan2(-wx,.3-wz)}}
+   if(this.tossB&&this.tossB.id===c.id&&t<this.tossB.t+.25){zr(p);throwOf(c)(t,p,clamp((t-this.tossB.t+.25)/.3,0,1));wf=Math.atan2(MOUND.x-wx,MOUND.z-wz)}
    {const g2=this.goto(m,wx,wz,dt,3.5,3.6,2.4);if(g2){zr(p);m.ph+=dt*g2.v*3;gait(c,m.ph,p);m.spd=g2.v;applyPose(m,p,ease);this.put(m,g2.x,g2.z,g2.face,.3)}else{applyPose(m,p,Math.min(1,dt*10));this.put(m,wx,wz,wf,this.snap?1:.12)}}flame(c,-(A.hw-1.7),.3-i*.8,m)});
   const lookB=live||ph==='flight'||ph==='dead',lx0=lookB?B.x:0,lz0=lookB?B.z:(ph==='windup'||ph==='delivery'?MOUND.z:-1.2);
   for(const k in this.models){const m=this.models[k];if(!m.used)continue;
@@ -288,14 +295,17 @@ class View{
   /* --- the ball --- */
   let bx=B.x,by=B.y,bz=B.z,vis=B.vis!==false&&B.st!=='gone';const V=this._v||(this._v=new T3.Vector3());
   const hand=(f)=>{const m=this.models[di+':'+f.ch.id];if(!m)return;m.J.hR.getWorldPosition(V);bx=V.x;by=V.y;bz=V.z};
-  if(pre)hand(G.fld[0]);
-  else if(ph==='call'){if(G.solo){bx=clamp(G.F.x,-.8,.8);by=.07;bz=1.5}else hand(G.fld[1]);if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
+  if(pre){hand(G.fld[0]);
+   /* A NEW BALL (thirty-fifth pass). The jump test was pointed at the ball as well: after every play that ended with it somewhere else, it was simply in the pitcher's hand again. Somebody along the wall lobs one in now, and he catches it. */
+   if(this._bph==='dead'||this._bph==='live'){const lp=this.ball.position,far=Math.hypot(lp.x-bx,lp.z-bz);if(far>1.2||!this.ball.visible){const wc=G.solo&&G.wall&&G.wall[0],wm=wc&&this.models[di+':'+wc.id],fr=wm&&wm.root.visible?{x:wm.root.position.x+.25,y:1.25*wm.s,z:wm.root.position.z}:{x:-(A.hw-1.7),y:1.2,z:.3},d0=Math.hypot(fr.x-bx,fr.z-bz);this.tossB={x:fr.x,y:fr.y,z:fr.z,t:t+.25,T:clamp(.38+d0*.05,.45,.85),id:wc?wc.id:''}}}
+   if(this.tossB){const tb=this.tossB,u=(t-tb.t)/tb.T;if(u>=1)this.tossB=null;else if(u<0){bx=tb.x;by=tb.y;bz=tb.z}else{bx=lerp(tb.x,bx,u);bz=lerp(tb.z,bz,u);by=lerp(tb.y,by,u)+Math.sin(u*Math.PI)*(.45+tb.T*.7)}}}
+  else if(ph==='call'){if(G.solo){/* past the hitter and onto the floor behind him, not from the plate to the floor in no time */const u0=clamp(G.pt/.26,0,1),tb2=Math.max(0,G.pt-.26);bx=clamp(G.F.x,-.8,.8);bz=lerp(0,1.5,u0);by=u0<1?lerp(G.F.y,.07,u0*u0):.07+Math.abs(Math.sin(tb2*10))*.1*Math.exp(-tb2*6)}else{/* into the catcher's glove from where it crossed, not straight there */const u1=clamp(G.pt/.1,0,1),fx0=G.F.x,fy0=G.F.y;hand(G.fld[1]);bx=lerp(fx0,bx,u1);by=lerp(fy0,by,u1);bz=lerp(0,bz,u1)}if(G.pt>.5){const cx=bx,cy=by,cz=bz;hand(G.fld[0]);const u=clamp((G.pt-.5)/.4,0,1);bx=lerp(cx,bx,u);bz=lerp(cz,bz,u);by=lerp(cy,by,u)+Math.sin(u*Math.PI)*.7}}
   else if((live||ph==='dead')&&B.st==='held'&&G.holder>=0)hand(G.fld[G.holder]);
   else if(live&&B.st==='pickup'&&G.holder>=0){/* off the floor and into the hand, not through the shins */const f=G.fld[G.holder],gx=bx,gz=bz;hand(f);const u=clamp(f.at/.2,0,1);bx=lerp(gx,bx,u);by=lerp(.07,by,u);bz=lerp(gz,bz,u)}
   else if(live&&B.st==='thrown'&&G.thr){/* it leaves from the hand that threw it */const T=G.thr,u=clamp(T.t/T.T,0,1);if(T.t<=0)hand(T.by);else if(u<.2){const ox=bx,oy=by,oz=bz;hand(T.by);const k2=u/.2;bx=lerp(bx,ox,k2);by=lerp(by,oy,k2);bz=lerp(bz,oz,k2)}}
   else if(ph==='switch'){vis=false}
   /* it turns as it goes, faster the harder it was hit */{const sp=live&&(B.st==='loose'||B.st==='thrown')?Math.hypot(bx-this.ball.position.x,bz-this.ball.position.z)/Math.max(dt,.001):ph==='flight'?9:0;this.ball.rotation.x-=sp*dt*7;this.ball.rotation.z+=sp*dt*2}
-  this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
+  this._bph=ph;this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
   /* hitter's eye: for a moment out of the hand the ball shows what it is */
   const pfire=!!G.fire[G.pitcher().id],eye=ph==='flight'&&G.off.human&&!(G.cond&&G.cond.dark)&&G.u<EYEWIN[G.diff]+(QK(G.batter)==='fore'?.2:0)?EYECOL[G.ptype]:null;
   const fl=this.flame||(pfire&&ph==='flight');
@@ -353,7 +363,7 @@ class View{
    animExtras(m,t,dt,0,false)})}
  camera(dt,G){
   const A=this.ar?this.ar.A:ARENAS[0],t=this.t,P=this.portrait;let px,py,pz,lx,ly,lz,fov,ceil=true;this.fit=false;
-  if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4}
+  if(this.mode==='plate'){fov=P?56:40;px=P?.02:.08;py=P?1.95:1.72;pz=P?4.3:3.5;lx=P?-.04:-.02;ly=P?.92:.98;lz=-3.4;/* it leans in as the windup builds, and more with two strikes */if(G&&G.phase==='windup')fov-=(G.meter||0)*(G.strikes>=G.smax()-1?3.4:2.2)}
   else if(this.mode==='field'){fov=P?64:48;const hf=Math.atan(Math.tan(fov*DEG/2)*this.cam.aspect),d=Math.max(P?12:13.6,(P?5.2:4.7)/Math.tan(hf)),el=(P?58:47)*DEG,B=G?G.ball:{x:0,z:-4};
    lx=clamp(B.x*.3,-1.9,1.9);ly=0;lz=clamp((P?-4.2:-3.9)+(B.z+4)*.34,-8.2,-3.2);px=lx*.6;py=Math.sin(el)*d;pz=lz+Math.cos(el)*d;ceil=false}
   else if(this.mode==='party'){fov=P?56:40;px=2.6+Math.sin(t*.7)*.6;py=1.5;pz=3.4;lx=1.3;ly=1.0;lz=.9}
