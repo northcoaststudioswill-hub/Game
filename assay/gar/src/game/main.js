@@ -2,6 +2,7 @@
 // A run is one memory of the Assay: days of the war, the night before, then a fixed fight (the Ford,
 // day nineteen: single combat for the crossing). Win or lose, it is written into the ledger.
 import * as THREE from 'three';
+import { faceFor } from '../char/expression.js';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
@@ -31,12 +32,12 @@ const touchy = matchMedia('(pointer: coarse)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
 const PRESET = {
-  high: { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 },
-  mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.72, shadow: 1024, watchers: false, line: [6, 2], crowd: 0.38 },
+  high: { r: QUALITY.high, world: 1, char: 0.75, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 },
+  mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.55, shadow: 1024, watchers: false, line: [6, 2], crowd: 0.38 },
   // headless checks: everything coarse, nothing soft
   test: { r: { pixelRatio: 0.5, shadow: 512, aa: false, shadowType: THREE.BasicShadowMap }, world: 0.3, char: 0.45, shadow: 512, watchers: false, noShadow: true, line: [6, 2], crowd: 0.6 },
 }[qName] || null;
-const P = PRESET || { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 };
+const P = PRESET || { r: QUALITY.high, world: 1, char: 0.75, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 };
 
 // canon text (sootborn/src/ff.js, the Ford; STORY_BIBLE v0.54 for the second wind)
 const TEXT = {
@@ -136,7 +137,7 @@ const LINE_FACE = {
   'A ring of stones somebody laid for them. Cold.': 'mask',
 };
 G.lineFace = null;   // { face, until }
-function lineFace(t, d) { const f = LINE_FACE[t]; G.lineFace = f ? { face: f, until: d ? G.t + d : 1e9 } : null; }
+function lineFace(t, d) { const f = LINE_FACE[t] || (t && t === String(t).toUpperCase() ? faceFor(t) : null);   /* his own lines are in capitals; one with no face written for it is read for one */ G.lineFace = f ? { face: f, until: d ? G.t + d : 1e9 } : null; }
 { const cap = ui.caption.bind(ui), clr = ui.clearCaption.bind(ui), voice = ui.voice.bind(ui);
   ui.caption = (t, d, ...r) => { lineFace(t, d); return cap(t, d, ...r); };
   ui.clearCaption = () => { if (G.lineFace?.until >= 1e9) G.lineFace = null; return clr(); };
@@ -166,6 +167,11 @@ function kaelFace() {
 // the faces of the two men he fights who are someone (ours, read from canon): Vant has never once been hungry and
 // never lost a single combat, so he fights amused until he is hurt; Dorian is sixteen, and frightened, and by the end
 // "HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST."
+// who is saying a taunt aloud, so that his mouth moves on it
+const tauntBy = (f, d = 1.7) => { G.talker = { f, until: G.t + d }; };
+const talking = (f) => !!G.talker && G.talker.f === f && G.talker.until > G.t;
+// the faces the people after the Ford rest in and wear when they are worn down (OURS)
+const BOSS_FACE = { ansa: ['stern', 'strain'], oria: ['set', 'strain'], corin: ['worry', 'grief'], voss: ['cool', 'stern'], lucan: ['cool', 'strain'] };
 const FOE_FACES = { vant: ['cool', 'stern', 'strike', 'shout', 'hurt', 'shut', 'strain'], dorian: ['worry', 'fear', 'strike', 'shout', 'hurt', 'shut', 'strain'] };
 function foeFace(f, rest, worn) {
   const a = f.state === 'action' ? f.action : null, c = a?.clip;
@@ -234,13 +240,13 @@ async function buildCast() {
   G.vant.trail = G.fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
   for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); chalked(f); }
   G.ai = new DuellistAI(G.vant, G.kael);
-  G.ai.onTaunt = (i) => ui.taunt(TEXT.taunt[i % 3]);
+  G.ai.onTaunt = (i) => { tauntBy(G.vant); ui.taunt(TEXT.taunt[i % 3]); };
   G.kael.onQueued = (n) => doAction(n);
   // the watchers in the tree line
   G.watchers = [];
   await yieldFrame();
-  const watch = [[LUCAN, [-1.8, -12.6], 0.0, 0.7]];
-  if (P.watchers) watch.push([TEAL_CADET, [5.5, -11.2], -0.3, 0.55], [VIOLET_CADET, [-6.2, 8.4], 2.6, 0.55]);
+  const watch = [[LUCAN, [-1.8, -12.6], 0.0, 0.36]];   // figures in the tree line, a thumb high: they were 700,000 triangles between them
+  if (P.watchers) watch.push([TEAL_CADET, [5.5, -11.2], -0.3, 0.3], [VIOLET_CADET, [-6.2, 8.4], 2.6, 0.3]);
   for (const [def, [x, z], f, q] of watch) {
     const c = await buildCharacterAsync(def, { quality: q * P.char }, SLICE);
     c.root.position.set(x, G.world.height(x, z), z); c.root.rotation.y = Math.atan2(0 - x, 0 - z) + f * 0;
@@ -273,7 +279,7 @@ async function buildPool() {
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
     if (dc.expr) for (const _ of dc.expr.warmSome(FOE_FACES.dorian, renderer)) await new Promise(r => setTimeout(r, 0));
-    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => ui.taunt(PAIRING.taunt[i % 3]);
+    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => { tauntBy(G.dorian); ui.taunt(PAIRING.taunt[i % 3]); };
   }
   const side = async (n, defOf, team, name, pool, trail) => {
     const base = [];
@@ -496,7 +502,7 @@ async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
   G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
   await wait(0.6);
-  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.45 * P.char, shadow: P.shadow, shadows: !P.noShadow });
+  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow });
   G.view = 'recall';
   const done = await G.recall.play(id);
   let brought = null;
@@ -1953,9 +1959,11 @@ const BOSSF = {};
 async function bossFighter(id, name) {
   if (BOSSF[id]) return BOSSF[id];
   G.waiting = true;
-  const c = await buildCharacterAsync(id === 'lucan' ? LUCAN : ASSAY2[id], { quality: P.char * 0.85 }, SLICE);
+  const c = await buildCharacterAsync({ ...(id === 'lucan' ? LUCAN : ASSAY2[id]), expressive: true }, { quality: P.char * 0.8 }, SLICE);
+  if (c.expr) for (const _ of c.expr.warmSome([...(BOSS_FACE[id] || ['stern', 'strain']), 'strike', 'shout', 'hurt', 'shut', 'strain'], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.6, team: id === 'corin' ? 'none' : 'teal', boss: true, name });
+  f.faces = BOSS_FACE[id] || ['stern', 'strain'];
   f.trail = G.fx.trail(c.sockets.blade, [0.85, 0.95, 1]); f.update(1 / 60); chalked(f); c.root.visible = false;
   renderer.compile(scene, camera);
   return BOSSF[id] = f;
@@ -2037,7 +2045,7 @@ async function bossRoom(room, A) {
     fresh(f); freshWear(f); f.breaks = !!s.breaks; f.broken = false; f.stance = false; f.openT = 0; f.anim.override = null;
     f.pos.copy(K.pos).addScaledVector(dir, B.gap || 5.6).addScaledVector(perp, s.at[1]); f.facing = Math.atan2(-dir.x, -dir.z);
     f.c.root.visible = true; f.place(); f.anim.replant(); f.anim.cape?.teleport(); f.state = 'cine';
-    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) ui.taunt(B.taunt[n - 1]); };
+    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) { tauntBy(f); ui.taunt(B.taunt[n - 1]); } };
     if (s.ai.pincer) f.ai.pair = pair;
   });
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
@@ -2070,7 +2078,7 @@ function bossTick(dt) {
   const f0 = G.foes[0];
   if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
     R.phase = 1; f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
-    f0.ai.onTaunt = (n) => ui.taunt(B.ground.taunt[n % B.ground.taunt.length]); f0.ai.taunted = 0;
+    f0.ai.onTaunt = (n) => { tauntBy(f0); ui.taunt(B.ground.taunt[n % B.ground.taunt.length]); }; f0.ai.taunted = 0;
     ui.card(...B.ground.card, 2.4); ui.foe('Assayer · on the ground', 'Halden Voss', 'Guard'); G.time.slow = Math.max(G.time.slow, 0.8); G.cam.shake(0.5);
     B.ground.voice.forEach((t, i) => setTimeout(() => { if (G.room === R && !R.done && G.mode !== 'hub') say(t, 3.6); }, 1500 + i * 9000));
   }
@@ -2100,7 +2108,7 @@ async function bossOut() {
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
 G.walkAct = (id) => { const o = G.walk?.spots.find(x => x.id === id) || G.walk?.folk.find(x => x.id === id); if (o) walkAct({ kind: o.f ? 'folk' : 'spot', o }); };   // dev: day three's things, by id
-G.renderer = renderer;
+G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
@@ -2239,8 +2247,9 @@ function loop(now) {
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;
   K.c.expr?.update(dt * ts, kaelFace());
-  if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, foeFace(G.vant, 'cool', 'strain'));
-  if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, foeFace(G.dorian, 'worry', 'fear'));
+  if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, foeFace(G.vant, 'cool', 'strain'), talking(G.vant));
+  if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, foeFace(G.dorian, 'worry', 'fear'), talking(G.dorian));
+  for (const f of G.foes) if (f.faces && f.c.expr && f.c.root.visible) f.c.expr.update(dt * ts, foeFace(f, f.faces[0], f.faces[1]), talking(f));
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   for (const f of all) {

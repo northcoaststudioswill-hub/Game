@@ -150,13 +150,15 @@ function stone(rnd) {
 function blade() {
   // a tuft: five thin blades that lean out from one root, bent at the tip; dry olive at the ends
   const P = [], N = [], S = [], I = [], col = [];
-  const segs = 3, base = C('#3e5220'), tipA = C('#8a9845'), tipB = C('#a9a060');
-  for (let b = 0; b < 5; b++) {
-    const a = b / 5 * Math.PI * 2 + b * 0.7, lean = 0.12 + (b % 3) * 0.07, h = 0.22 + ((b * 37) % 10) / 10 * 0.16;
+  // four blades of two segments: 16 triangles a tuft. At five blades of three it was 30, and ninety thousand tufts
+  // made 2.7 million triangles of grass, most of the valley's cost, for a difference nobody can see at a tuft's size
+  const segs = 2, NB = 4, base = C('#3e5220'), tipA = C('#8a9845'), tipB = C('#a9a060');
+  for (let b = 0; b < NB; b++) {
+    const a = b / NB * Math.PI * 2 + b * 0.7, lean = 0.12 + (b % 3) * 0.07, h = 0.22 + ((b * 37) % 10) / 10 * 0.16;
     const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx, o = P.length / 3;
     const tip = (b % 2 ? tipA : tipB);
     for (let i = 0; i <= segs; i++) {
-      const t = i / segs, w = 0.011 * (1 - t * 0.9), y = t * h, out = t * t * lean;
+      const t = i / segs, w = 0.0125 * (1 - t * 0.9), y = t * h, out = t * t * lean;
       P.push(dx * out - px * w, y, dz * out - pz * w, dx * out + px * w, y, dz * out + pz * w);
       N.push(dx * 0.3, 0.9, dz * 0.3, dx * 0.3, 0.9, dz * 0.3); S.push(t * t, t * t);
       const c = base.clone().lerp(tip, Math.pow(t, 0.8)); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
@@ -247,7 +249,7 @@ export function buildForest(opts = {}) {
   // grass
   {
     const geo = blade(), mat = patch(lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false });
-    const n = Math.round(90000 * q), im = new Cells(geo, mat, false, true, 12);
+    const n = Math.round(78000 * q), im = new Cells(geo, mat, false, true, 12);
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let made = 0;
     for (let t = 0; t < n * 6 && made < n; t++) {

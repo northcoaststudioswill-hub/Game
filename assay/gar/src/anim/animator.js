@@ -62,8 +62,11 @@ export class Animator {
     this.t += dt;
     const def = this.def, fps = this.fps;
     const cad = (def.move?.cadence ?? 1) * (1.1 + Math.min(this.speed, 6) * 0.2);
-    const runW = sstep(1.9, 3.3, this.speed);
-    if (runW > 0) this.phase = (this.phase + dt * cad * 0.85) % 1;
+    // a gait of its own (the clerk on the ring): a walk cycle whose phase follows the ground covered, so the feet do not slide
+    const gait = this.gait;
+    const runW = gait ? sstep(0.12, 0.5, this.speed) : sstep(1.9, 3.3, this.speed);
+    if (gait) this.phase = (this.phase + dt * this.speed / gait.cycle(this.speed)) % 1;
+    else if (runW > 0) this.phase = (this.phase + dt * cad * 0.85) % 1;
     // when to draw a new pose, and of which moment
     let draw = !fps || this.force || !this.held || !!this.override, at = null, ended = null;
     this.hold += dt;
@@ -86,7 +89,7 @@ export class Animator {
       // base: stance blending into the run. Below a jog the stance itself walks, on stepping feet.
       let base = this.guard;
       if (this.alt || this.altW > 0.01) { this.altW += ((this.alt ? 1 : 0) - this.altW) * (fps ? 0.6 : Math.min(1, dt * 14)); if (this.alt) this.altPose = this.alt; if (this.altPose) base = lerpPose(base, { ...base, ...this.altPose }, this.altW); }
-      if (runW > 0) base = lerpPose(base, runPose(def, this.phase, this.speed, this.guard), runW);
+      if (runW > 0) base = lerpPose(base, gait ? gait.pose(def, this.phase, this.speed, this.guard) : runPose(def, this.phase, this.speed, this.guard), runW);
       base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
       pose = base;
       if (ended) { this.prev = ended.clip.sample(ended.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = ended.clip.out ?? 0.14; }

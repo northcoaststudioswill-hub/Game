@@ -54,6 +54,17 @@ export const EXPR = {
   // fear: eyes wide, the brows up and drawn in, the mouth open
   fear:   { brow: 0.0022, browIn: 0.0048, knit: 0.7, lid: 1.18, low: 1.06, smile: -0.4, open: 0.0045, shape: 'oval', wide: 0.85, browOut: -0.0006 },
 };
+// A line with no face written for it still gets one. This reads the words for what is in them (OURS, and rough on
+// purpose: it only reaches for a face when the line plainly asks for it; otherwise the speaker keeps the face he rests in).
+export function faceFor(text) {
+  const t = String(text || '').toLowerCase();
+  if (/\b(scream|burn|burned|burnt|kill|blood|furnace took|take their world|hate|rage)\b/.test(t)) return 'fury';
+  if (/\b(dead|died|grave|buried|ash|ashes|wife|widow|mourn|carried (him|her) out|forgive|sorry|lost (him|her)|her eyes|never came|the last one was caught)\b/.test(t)) return 'grief';
+  if (/\b(laugh|laughed|grin|smile|smiled|disgusting|almost funny|joke)\b/.test(t)) return 'smirk';
+  if (/\b(afraid|fear|caught|looking at me|watching me|noticed|warned|careful|did not sleep|knees did not|hide|hid)\b/.test(t)) return 'worry';
+  if (/\b(get up|i will|i did not come|order|never again|i kept|i counted|no\.)\b/.test(t) || /!$/.test(t.trim())) return 'set';
+  return null;
+}
 // the faces he blinks from (a blink is the same face with the lids down)
 const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry'];
 // where the eyes go, as a share of their travel (x across, y up)

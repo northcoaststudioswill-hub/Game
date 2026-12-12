@@ -51,10 +51,11 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   const line = async (who, text) => {
     const id = WHO[who] || (who === 'A porter' ? (hub().who('porter1')?.on ? 'porter1' : 'porter2') : null);
     if (id && !T.wide) hub().talk(id);
+    hub().speak(id || (who === 'Kael' ? 'kael' : null), text);
     ui.sub(who, text); Audio.play('line'); T.tap = false;
     const t0 = G.t, dur = Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06));
     await new Promise(res => { const k = () => ((T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
-    ui.sub(null); await wait(0.1);
+    ui.sub(null); hub().speak(null); await wait(0.1);
   };
   const choose = (opts) => new Promise(res => { G.mode = 'ringchoice'; ui.mode = input.mode;
     ui.choice('THE FOURTH RING', 'What he did.', opts.map(o => ({ name: o.t, line: null, text: '' })), (i) => { G.mode = 'ring'; res(opts[i]); });

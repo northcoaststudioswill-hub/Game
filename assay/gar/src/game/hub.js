@@ -16,6 +16,7 @@ import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { RING_CAST } from '../char/before.js';
 import { posesFor } from './recall.js';
 import { CLERK } from '../char/defs.js';
+import { faceFor } from '../char/expression.js';
 import { Animator } from '../anim/animator.js';
 import { watcherTex } from '../world/before.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -329,7 +330,7 @@ export function buildHub(renderer, opts = {}) {
   scene.add(motes);
 
   // ---------------------------------------------------------------- the clerk
-  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.42 });   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
+  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.56 });   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
   const blob = () => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.016; return b; };
   c.root.add(blob());   // the ring has no shadow light: a soft dark under the feet
@@ -357,6 +358,28 @@ export function buildHub(renderer, opts = {}) {
     swingPh += spd * dt * 4.4; swingA += (Math.min(1, spd / 1.3) - swingA) * Math.min(1, dt * 6);
     const s = Math.sin(swingPh) * swingA;
     for (const [k, sg] of [['R', 1], ['L', -1]]) { const a = WALK[k].p, o = ARM0[k], v = s * sg; a[0] = o[0]; a[1] = o[1] + Math.abs(v) * 0.035; a[2] = o[2] + v * 0.15; }
+  };
+  // His walk. The fighters' stance shuffles on stepping feet below a run, which at a walking pace on a long ring read
+  // as something not human. This is a plain walk: heel down ahead, the foot still on the floor while the body passes
+  // over it, toe off behind; the pelvis turns with the leading leg, the shoulders against it, the arms with the
+  // opposite leg; the body rides highest over the standing foot.
+  an.gait = {
+    stride: (sp) => 0.46 + 0.13 * Math.min(2.2, sp),
+    cycle(sp) { return 2 * this.stride(sp); },
+    pose(def, ph, sp, guard) {
+      const k = Math.min(1, sp / 1.2), st = this.stride(sp) * k, c = Math.cos(ph * Math.PI * 2);
+      const foot = (p0, side) => {
+        const u = ((p0 % 1) + 1) % 1; let z, lift = 0, pitch = 0, toe = 0;
+        if (u < 0.5) { const q = u / 0.5; z = st / 2 - st * q; if (q < 0.14) pitch = -(1 - q / 0.14) * 9 * k; if (q > 0.72) toe = (q - 0.72) / 0.28 * 20 * k; }
+        else { const q = (u - 0.5) / 0.5, e = q * q * (3 - 2 * q); z = -st / 2 + st * e; lift = Math.sin(Math.PI * q) * 0.045 * k; pitch = (q < 0.5 ? 10 : -9) * Math.sin(Math.PI * q) * k; }
+        return { p: [side * 0.095, 0.086 + lift, z + 0.015], yaw: side * 5, pitch, toe };
+      };
+      const arm = (g, sg) => ({ ...g, p: [g.p[0], g.p[1] + Math.abs(c) * 0.018 * k, g.p[2] + sg * c * 0.13 * k] });
+      return { ...guard,
+        hips: [-Math.sin(ph * Math.PI * 2) * 0.012 * k, -0.012 - Math.cos(ph * Math.PI * 4) * 0.011 * k, 0], hipRot: [0, c * 4 * k, 0],
+        spine: [2.5, -c * 6 * k, 0], neck: [0, c * 2 * k, 0], head: [0, c * 1.5 * k, 0],
+        fR: foot(ph, -1), fL: foot(ph + 0.5, 1), R: arm(guard.R, -1), L: arm(guard.L, 1) };
+    },
   };
   an.guard = DESK; an.pose = DESK;
   const pageAt = new THREE.Vector3(-0.1, 1.16, 0.5), away = new THREE.Vector3(-0.95, 1.9, -2.4);
@@ -418,11 +441,11 @@ export function buildHub(renderer, opts = {}) {
   const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3();
   // ---------------------------------------------------------------- the people he remembers on the ring
   // Built the first time each is wanted, kept, and hidden between nights.
-  const people = [], byWho = new Map(); let talkAt = null, svcOn = false, bellT = 0, bellN = 0, bowed = false;
+  const people = [], byWho = new Map(); let clerkFace = null, clerkTalk = false, talkAt = null, svcOn = false, bellT = 0, bellN = 0, bowed = false;
   const FACE = { wall: Math.PI, 'wall-': 0, ring: Math.PI / 2, 'ring-': -Math.PI / 2 };
   async function person(who) {
     let q = byWho.get(who); if (q) return q;
-    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.42 }, 30);
+    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.56 }, 30);
     scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     pc.expr?.ready([pc.def.rest || 'mask']);
@@ -451,7 +474,7 @@ export function buildHub(renderer, opts = {}) {
       if (mode === 'book') return;
       const len = Math.min(1, m.length());
       if (mode === 'desk') { if (len < 0.2) return; mode = 'walk'; an.guard = WALK; an.look = null; an.force = true; }
-      const sp = pos.x > xR ? 2.0 : 1.45, k = Math.min(1, dt * 10);   // a little brisker on the ring: it is a long one
+      const sp = pos.x > xR ? 1.75 : 1.35, k = Math.min(1, dt * 10);   // a little brisker on the ring: it is a long one
       const ml = m.length() || 1; vel.x += (m.x / ml * sp * len - vel.x) * k; vel.z += (m.y / ml * sp * len - vel.z) * k;   // the stick's tilt once, not squared
       if (len < 0.08) { vel.multiplyScalar(Math.exp(-dt * 12)); }
       const nx = pos.x + vel.x * dt, nz = pos.z + vel.z * dt;
@@ -459,7 +482,6 @@ export function buildHub(renderer, opts = {}) {
       const spd = Math.hypot(vel.x, vel.z);
       if (spd > 0.15 || len > 0.3) { const f = spd > 0.15 ? Math.atan2(vel.x, vel.z) : Math.atan2(m.x, m.y);   /* pushed against a wall he still turns to it */ let d = f - facing; d = Math.atan2(Math.sin(d), Math.cos(d)); facing += d * Math.min(1, dt * 9); c.root.rotation.y = facing; }
       an.walk = an.walk || new THREE.Vector3(); an.walk.set(vel.x, 0, vel.z); an.speed = spd;
-      swing(spd, dt);
       // the nearest thing he is close to, and roughly facing
       near = null; let best = 0.85;
       for (const q of SPOTS) { if (q.hide?.()) continue; const d = Math.hypot(q.at[0] - pos.x, q.at[1] - pos.z); if (d < best) { best = d; near = q; } }
@@ -469,6 +491,13 @@ export function buildHub(renderer, opts = {}) {
     // face the thing and stand still
     stop() { vel.set(0, 0, 0); an.speed = 0; an.walk?.set(0, 0, 0); },
     mark(id) { seen.add(id); },
+    // a line is being said or thought: who (a ring person's id, 'kael' for him aloud, null for his thoughts), and its words.
+    // The speaker's mouth moves; the face is read from the line, or is the one they rest in. speak() with nothing clears it
+    speak(who, text) {
+      for (const q of people) { q.talk = false; q.face = null; }
+      clerkTalk = who === 'kael'; clerkFace = text && (who === 'kael' || !who) ? faceFor(text) : null;
+      const q = who && byWho.get(who); if (q) { q.talk = true; q.face = faceFor(text); }
+    },
     // ---- the nights he remembers: who stands where (see ring.js), and what the set does
     async cast(list, base) {
       for (const e of list) {
@@ -479,7 +508,7 @@ export function buildHub(renderer, opts = {}) {
         r.visible = true; q.on = true; q.an.replant(); q.an.update(0.016);
       }
     },
-    castClear() { for (const q of people) { q.on = false; q.c.root.visible = false; } talkAt = null; },
+    castClear() { for (const q of people) { q.on = false; q.c.root.visible = false; q.talk = false; q.face = null; } talkAt = null; clerkFace = null; clerkTalk = false; },
     castPose(re, pose) { for (const q of people) if (q.on && re.test(q.who)) setPose(q, pose ?? q.home); },
     who(id) { return byWho.get(id); },
     // frame him with somebody (or nobody: back to the walking camera)
@@ -513,7 +542,8 @@ export function buildHub(renderer, opts = {}) {
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }
       an.update(dt);
-      for (const q of people) if (q.on) { q.an.look = q.eyes === 'kael' ? tmpA.set(pos.x, 1.6, pos.z) : q.eyes === 'floor' ? tmpA.set(pos.x, 0, pos.z) : null; q.an.update(dt); }
+      c.expr?.update(dt, clerkFace || (bowed ? 'grief' : 'mask'), clerkTalk);
+      for (const q of people) if (q.on) { q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', !!q.talk); q.an.look = q.eyes === 'kael' ? tmpA.set(pos.x, 1.6, pos.z) : q.eyes === 'floor' ? tmpA.set(pos.x, 0, pos.z) : null; q.an.update(dt); }
       if (bellT > 0) { bellT += dt; const k = Math.max(0, 1 - bellT / (1.4 + bellN * 0.6)); bell.rotation.z = Math.sin(bellT * 9) * 0.35 * k; if (k <= 0) { bellT = 0; bell.rotation.z = 0; } }
       ringFill.position.x = Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2));
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
