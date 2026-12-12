@@ -373,6 +373,10 @@ async function secondWind() {
   ui.hud(false); input.showTouch(false);
   for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; } }
   G.time.slow = 0;
+  { /* if he fell against the edge of the ground, draw him in so his head is not in the wall */
+    const a = G.world.arena, h = head(K);
+    if (a) { const rx = (a.rx || a.r) - 0.9, rz = (a.rz || a.r) - 0.9, dx = h.x - a.x, dz = h.z - a.z, n = Math.hypot(dx / rx, dz / rz);
+      if (n > 1) { K.pos.x -= dx * (1 - 1 / n); K.pos.z -= dz * (1 - 1 / n); K.place(); K.c.root.updateMatrixWorld(true); } } }
   { /* he is down: from his side, his face nearest, on whichever side the fight camera already stands */
     const hp = head(K), v = new THREE.Vector3(hp.x - K.pos.x, 0, hp.z - K.pos.z);
     if (v.lengthSq() < 0.01) v.set(Math.sin(K.facing), 0, Math.cos(K.facing)); v.normalize();
@@ -999,7 +1003,7 @@ function campBodies() {
   const t0 = G.pool[0], t0b = G.pool.find((f, i) => i > 0 && i % 2 === 0) || G.pool[1];
   return { v0: want.v0, v1: want.v1, t0, t0b };
 }
-async function talkLines(lines, f) {
+async function talkLines(lines, f, shots) {
   const K = G.kael, W = G.walk || {};
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
   if (W.mark) W.mark.visible = false;
@@ -1015,6 +1019,7 @@ async function talkLines(lines, f) {
   for (const L of lines) {
     if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); if (pick.then) await talkLines(pick.then); continue; }
     const [who, text] = L;
+    shots?.[lines.indexOf(L)]?.();   /* a line can bring its own shot */
     ui.sub(who, text); W.tap = false;
     const t0 = G.t, dur = Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055));
     await new Promise(res => { const k = () => ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
@@ -1345,11 +1350,17 @@ async function nightRoom(room) {
   nightPlace();
   ui.place(...N.place);
   const sp = G.walk.spawn, lk = G.walk.look, dx = lk[0] - sp[0], dz = lk[1] - sp[1], dl = Math.hypot(dx, dz) || 1;
-  G.cam.cut([[sp[0] - dx / dl * 7, 5.5, sp[1] - dz / dl * 7], [lk[0], 1, lk[1]]], [[sp[0] - dx / dl * 4.5, 3.2, sp[1] - dz / dl * 4.5], [lk[0], 1, lk[1]]], 7);
+  { /* behind him and off his shoulder, far enough back that all of him is in it and the place he is looking at is beyond */
+    const from = (b, s, h) => [sp[0] - dx / dl * b + dz / dl * s, h, sp[1] - dz / dl * b - dx / dl * s];
+    G.cam.cut([from(9.5, 2.4, 5.2), [lk[0], 1.2, lk[1]]], [from(7.4, 1.9, 3.9), [lk[0], 1.2, lk[1]]], 13); }
+  // the island: the stack as he speaks of who keeps it, then his own face
+  const shots = room.id === 'island' ? [null,
+    () => G.cam.cut([[ox + 4.2, 2.3, oz + 7.4], [ox - 0.8, 2.6, oz - 0.6]], [[ox + 3.4, 2.2, oz + 6.2], [ox - 0.8, 2.9, oz - 0.6]], 9),
+    () => G.cam.cut(closeUp(K, 2.5, 0.85, 0.12), closeUp(K, 1.9, 0.5, 0.04), 5)] : null;
   await wait(0.25);
   ui.setVeil(false); ui.card(N.card[0], N.card[1], 2.8, ui.cal(N.day, true));
   await wait(3.0);
-  if (N.open.length) await talkLines(N.open);
+  if (N.open.length) await talkLines(N.open, null, shots);
   walkOn();
   if (N.toast) { const W = G.walk, off = (ms) => setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, ms); ui.sub(null, N.toast, { hint: true }); off(5200);
     if (N.stealth) setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) { ui.mode = input.mode; ui.sub(null, `${ui.btn('kick')} throw a pebble · hold ${ui.btn('strike')} to work · watch the lamps turn`, { hint: true }); off(6500); } }, 5600); }
