@@ -141,7 +141,7 @@ export class Lives {
   }
   carry(n, item, secs) {
     if (n.umb || n.ch.held) return; const o = createProp(item); o.scale.setScalar(1.1);
-    holdProp(n.ch, o, 'L'); n.carry = o; n.carryT = secs;
+    holdProp(n.ch, o, 'L'); n.carry = o; n.carryItem = item; n.carryT = secs;
   }
   drop(n) { if (n.carry) { if (n.ch.held === n.carry) holdProp(n.ch, null); n.carry = null; } }
   // ------------------------------------------------------------------ errands

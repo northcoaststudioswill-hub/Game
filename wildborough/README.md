@@ -700,3 +700,16 @@ Residents now have days of their own, and what you do shows in how they act (`sr
 * **The rhythm of the day.** Residents come out in the morning with a stretch and a yawn, and some water the plants by their
   door. Shopkeepers sweep their doorstep when they open up. When the rain starts, people dash for it with a shriek; late at
   night they walk slower, look sleepy and yawn. Good friends who are in high spirits come over to share their news.
+
+## Lending a hand (Dec 2026)
+
+Small things to do in town that you find by watching people, not from a list (`src/sim/helping.js`):
+
+* **Help with chores.** Walk up to someone sweeping their doorstep or watering their plants and pick up the broom or can.
+* **Carry it home.** Someone back from the shops with their arms full? Offer to carry it and walk them to their door; they
+  wait if you fall behind and give you a little thank-you when you get there.
+* **Lost and found.** Now and then a resident drops something on their rounds (Oona's wrench, Juno's trowel, the Mayor's paper).
+  It glints where it fell, and a while later they're scanning about asking if anyone has seen it. Pick it up and give it back.
+* **Join in.** Walk up to two neighbours having a natter and join them; they'll tell you what they were saying.
+
+Each kindness raises friendship, lifts the resident's mood and gets talked about around town.
