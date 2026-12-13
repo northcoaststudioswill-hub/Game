@@ -151,7 +151,7 @@ export class NPCs {
         const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
         if (n.detour && goalDist > 0.6) { tx = n.detour.x; tz = n.detour.z; }
         const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = n.detour ? goalDist : Math.hypot(dx, dz);
-        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1) * (n.boost > 1 ? 1 : 0.85 + (n.mood ?? 0.6) * 0.3); // a spring in the step when they're happy, a trudge when they're not
+        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1) * (n.boost > 1 ? 1 : n.pace || 1); // set by sim/lives.js: a spring in the step when happy, a trudge when low or late, a dash when it rains
         if (dist > 0.6) {
           moving = true;
           n.speed = damp(Number.isFinite(n.speed) && n.speed > 0 ? n.speed : 0, spd, 4, dt);

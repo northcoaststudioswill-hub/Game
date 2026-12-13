@@ -64,7 +64,7 @@ export class Dialogue {
     const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
     // how they feel today, and whether you're in their bad books, comes through in how they open
     const cross = g.lives && g.lives.waryLine(n, p); if (cross) line = cross;
-    else if (metMe && !bday && !ts && g.lives) { const ml = g.lives.moodLine(n, p, line); if (ml) line = ml; }
+    else if (metMe && !bday && !ts && g.lives) { const ml = g.lives.moodLine(n, p, line), hl = !ml && g.lives.heardLine(n, p); if (ml) line = ml; else if (hl) line = `${hl} ${line}`; }
     if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
     p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]) + (this.game.lives ? this.game.lives.icon(n) : ''), text: line, sel: 0 };
     this.npcOptions(p);

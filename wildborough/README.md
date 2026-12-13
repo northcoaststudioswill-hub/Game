@@ -694,3 +694,9 @@ Residents now have days of their own, and what you do shows in how they act (`sr
 * **Your deeds travel.** Someone you helped comes over the next time they see you to thank you; good friends walk up to say
   hello now and then. Bump into someone twice, or nearly run them over, and they keep their distance for the day until you
   wave sorry or stop to talk it over. What you've done turns up in the town's gossip, so you may overhear it.
+* **Word gets round.** Help someone (or knock them about) and their close friends hear of it: they warm to you (or cool a
+  little), mention it when you pass ("I hear you helped Rosalind…") and pass it on in their own chats.
+* **Moods rub off.** Two residents who stop to talk drift toward each other's mood; a good friend can cheer up a glum one.
+* **The rhythm of the day.** Residents come out in the morning with a stretch and a yawn, and some water the plants by their
+  door. Shopkeepers sweep their doorstep when they open up. When the rain starts, people dash for it with a shriek; late at
+  night they walk slower, look sleepy and yawn. Good friends who are in high spirits come over to share their news.

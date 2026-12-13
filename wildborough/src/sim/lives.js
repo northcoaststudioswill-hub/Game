@@ -25,22 +25,25 @@ const GLUM = ['worried', 'blunt', 'stubborn', 'wry', 'nostalgic', 'quiet', 'shy'
 const RAIN_LOVERS = { juno: 'the garden needed that rain', sable: 'the meadow smells wonderful after rain', rosalind: 'the fish bite in the wet' };
 // shops a resident might pop into: [building, what they come out with, words for it]
 const SHOPS = [['bakery', 'parcel', 'a loaf from Bettina'], ['store', 'newspaper', 'the paper'], ['store', 'honeyJar', 'a jar of honey'], ['depot', 'parcel', 'a parcel from the depot']];
+// opening up: shopkeepers sweep their doorstep when their working day starts
+const SWEEPERS = new Set(['bakery', 'store', 'cafe', 'inn', 'garage', 'depot', 'diner', 'museum']);
+const GRIP = { broom: [0.6, 0, 0], wateringCan: [0.8, 0, 0] };
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const lc1 = (s) => String(s || 'something').charAt(0).toLowerCase() + String(s || 'something').slice(1);
+const lc1 = (s) => String(s || 'something').replace(/^(The|A|An) /, (w) => w.toLowerCase()); // "The Moonscale Ray" → "the Moonscale Ray"
 
 export class Lives {
   constructor(game) {
     this.game = game; this.t = 0; this.tick = 0; this.glanceT = 0; this.passed = new Map();
     const b = game.bus, g = game;
     b.on('newDay', () => this.morning());
-    b.on('questDone', ({ p, npc, title }) => { this.lift(npc, 0.25, `you helped me with ${lc1(title)}`, `${p.name} helped me with ${lc1(title)}. Wasn't that kind?`); this.thank(npc, p, 'request', title); this.friendsOf(npc, 0.05, `you helped ${firstName(npc)}`); });
-    b.on('askDone', ({ p, npc }) => { this.lift(npc, 0.15, 'you brought just what I needed', `${p.name} brought me just what I needed today.`); this.thank(npc, p, 'ask'); });
-    b.on('giftGiven', ({ p, id, taste }) => { if (!g.npcs.byId[id]) return; if (taste === 'loved') { this.lift(id, 0.15, 'someone gave me exactly what I love', `${p.name} gave me a present – my favourite, too!`); this.thank(id, p, 'gift'); } else if (taste === 'nice') this.lift(id, 0.06); else this.lift(id, -0.02); });
+    b.on('questDone', ({ p, npc, title }) => { this.lift(npc, 0.25, `you helped me with ${lc1(title)}`, `${p.name} helped me with ${lc1(title)}. Wasn't that kind?`); this.thank(npc, p, 'request', title); this.friendsOf(npc, 0.05, `you helped ${firstName(npc)}`); this.spread(npc, p, true, `helped ${firstName(npc)} with ${lc1(title)}`); });
+    b.on('askDone', ({ p, npc }) => { this.lift(npc, 0.15, 'you brought just what I needed', `${p.name} brought me just what I needed today.`); this.thank(npc, p, 'ask'); this.spread(npc, p, true, `helped ${firstName(npc)} out`); });
+    b.on('giftGiven', ({ p, id, taste }) => { if (!g.npcs.byId[id]) return; if (taste === 'loved') { this.lift(id, 0.15, 'someone gave me exactly what I love', `${p.name} gave me a present – my favourite, too!`); this.thank(id, p, 'gift'); this.spread(id, p, true, `gave ${firstName(id)} a lovely present`); } else if (taste === 'nice') this.lift(id, 0.06); else this.lift(id, -0.02); });
     b.on('friendLevel', ({ id }) => this.lift(id, 0.08, 'I\'ve made a good friend'));
     b.on('projectBuilt', ({ name }) => { for (const n of g.npcs.list) this.lift(n.id, 0.1, `the new ${String(name || 'project').toLowerCase()}`, `Have you been to the new ${String(name || 'project').toLowerCase()} yet?`); });
-    b.on('residentBumped', ({ p, n, k }) => { this.lift(n.id, -0.04 * Math.min(3, k || 1), 'people keep barging into me', `${p.name} keeps barging into me. Honestly!`); if (k >= 2) this.wary(n, p); });
-    b.on('residentScared', ({ p, n }) => { this.lift(n.id, -0.08, 'someone nearly ran me over', `${p.name} nearly ran me over! I had to jump.`); this.wary(n, p); });
+    b.on('residentBumped', ({ p, n, k }) => { this.lift(n.id, -0.04 * Math.min(3, k || 1), 'people keep barging into me', `${p.name} keeps barging into me. Honestly!`); if (k >= 2) { this.wary(n, p); if (k === 2) this.spread(n.id, p, false, `keeps barging into ${firstName(n.id)}`); } });
+    b.on('residentScared', ({ p, n }) => { this.lift(n.id, -0.08, 'someone nearly ran me over', `${p.name} nearly ran me over! I had to jump.`); this.wary(n, p); this.spread(n.id, p, false, `nearly ran ${firstName(n.id)} over`); });
     b.on('residentForgave', ({ p, n }) => { const W = this.rec(n.id).wary; if (W && p) W[p.slot] = -1; this.lift(n.id, 0.03); });
   }
   get D() { const st = this.game.state; return st.lives || (st.lives = { day: -1, plans: {} }); }
@@ -64,6 +67,31 @@ export class Lives {
     if (!p || !this.game.npcs.byId[id]) return; const r = this.rec(id), T = r.thanks || (r.thanks = []);
     T.unshift({ slot: p.slot, kind, title: title || '', day: this.game.state.day }); T.length = Math.min(3, T.length);
   }
+  /** Word travels: a resident's close friends hear what you did for (or to) them, warm to you (or cool), and say so. */
+  spread(id, p, good, what) {
+    const g = this.game, B = g.bonds; if (!B || !p) return;
+    for (const o of g.npcs.list) {
+      if (o.id === id || B.get(id, o.id) < 30) continue;
+      g.npcs.remember(o.id, `${p.name} ${what}`);
+      const r = this.rec(o.id), H = r.heard || (r.heard = []); H.unshift({ slot: p.slot, what, good, day: g.state.day }); H.length = Math.min(3, H.length);
+      if (good) g.npcs.befriend(o.id, p.slot, 0.08); else g.npcs.befriend(o.id, p.slot, -0.03);
+    }
+  }
+  /** Someone who's heard about you (and hasn't said so yet) mentions it when you pass. */
+  heardLine(n, p) {
+    const r = this.rec(n.id), H = r.heard, day = this.game.state.day; if (!H) return null;
+    const i = H.findIndex((x) => x.slot === p.slot && day - x.day <= 3); if (i < 0) return null;
+    const x = H.splice(i, 1)[0];
+    return x.good ? pick([`I hear you ${x.what}. That was good of you.`, `You're the one who ${x.what}, aren't you? Thank you.`, `Word gets round – you ${x.what}!`])
+      : pick([`I hear you ${x.what}. Do be careful.`, `Hm. Someone told me you ${x.what}.`, `You're the one who ${x.what}? Gently does it.`]);
+  }
+  /** Two residents who chatted rub off on each other a little; a good friend can lift a low mood. */
+  chatted(a, b, secs) {
+    if (secs < 4) return; const ma = this.mood(a.id), mb = this.mood(b.id), B = this.game.bonds, bond = B ? B.get(a.id, b.id) : 0;
+    const k = bond > 30 ? 0.18 : bond < -25 ? -0.05 : 0.08;
+    this.lift(a.id, (mb - ma) * k); this.lift(b.id, (ma - mb) * k);
+    for (const [x, y, mx] of [[a, b, ma], [b, a, mb]]) if (mx < 0.42 && bond > 30) this.lift(x.id, 0.06, `a chat with ${firstName(y.id)} cheered me up`, `${firstName(y.id)} always cheers me up.`);
+  }
   wary(n, p) { if (!p) return; const r = this.rec(n.id), W = r.wary || (r.wary = [-1, -1]); W[p.slot] = this.game.state.day; }
   isWary(n, p) { const W = this.rec(n.id).wary; return !!W && W[p.slot] === this.game.state.day; }
   // ------------------------------------------------------------------ the morning
@@ -79,7 +107,7 @@ export class Lives {
   }
   /** Today's errands: an hour inside one of their free spells, and somewhere to go. */
   plan(day) {
-    const g = this.game, D = this.D; D.day = day; D.plans = {};
+    const g = this.game, D = this.D; D.day = day; D.plans = {}; D.swept = {};
     for (const n of g.npcs.list) {
       const r = rng(day * 131 + [...n.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 7), sch = n.def.schedule || [], wins = [];
       for (let i = 0; i < sch.length; i++) { const [h, place, act] = sch[i], h2 = sch[i + 1] ? sch[i + 1][0] : 24; if (FREE.has(act) && h2 - h >= 1) wins.push([h, h2, place]); }
@@ -155,6 +183,37 @@ export class Lives {
       if (!n.chatWith && E.k > 1) this.endErrand(n, true);
     }
   }
+  // ------------------------------------------------------------------ chores and rituals
+  morningRitual(n) {
+    const fr = this.front(n.def.home, 1.6); if (!fr || n.eventDest || n.chore) return;
+    const r = Math.random();
+    if (r < 0.45 && !n.umb && !n.ch.held && !(this.game.weather && this.game.weather.now.rain > 0.25)) this.startChore(n, { at: fr, yaw: fr.yaw + Math.PI * 0.6, prop: 'wateringCan', action: 'pour', dur: 6 + Math.random() * 4, pre: 'stretch' });
+    else if (r < 0.8) { n.anim.play('stretch', 1.6); n.ch.face.expression = 'sleepy'; n.exprT = 2; this.bubble(n, '🥱', 1.8); }
+  }
+  startChore(n, c) {
+    n.chore = { ...c, phase: 'go', t: 0 }; this.send(n, c.at.x, c.at.z, c.yaw, 'chore');
+  }
+  endChore(n) {
+    const C = n.chore; if (!C) return; n.chore = null;
+    if (C.obj && n.ch.held === C.obj) holdProp(n.ch, null);
+    if (n.anim.action === C.action) n.anim.stopAction(C.action);
+    this.release(n, 'chore');
+  }
+  runChore(n, dt) {
+    const C = n.chore; C.t += dt;
+    if (!n.eventDest || !n.eventDest.chore || n.talkingTo || n.away || n.companion || !n.visible || n.umb || C.t > 70) { this.endChore(n); return; }
+    if (C.phase === 'go') {
+      if (dist(n.pos.x, n.pos.z, C.at.x, C.at.z) < 1.1) {
+        C.phase = 'do'; C.k = C.dur + (C.pre ? 1.6 : 0);
+        if (C.pre) { n.anim.play(C.pre, 1.5); n.ch.face.expression = 'sleepy'; n.exprT = 1.6; }
+      }
+    } else {
+      C.k -= dt;
+      if (C.k <= C.dur && !C.obj && !n.ch.held) { const o = createProp(C.prop); const gr = GRIP[C.prop]; holdProp(n.ch, o, 'R'); if (gr) o.rotation.set(gr[0], gr[1], gr[2]); C.obj = o; }
+      if (C.obj) n.anim.keep(C.action, 0.6);
+      if (C.k <= 0) { this.endChore(n); this.lift(n.id, 0.01); }
+    }
+  }
   // ------------------------------------------------------------------ the player, as residents see them
   player(n, dt) {
     const g = this.game, ps = g.players.filter((p) => p && p.loc === 'world' && p.mode !== 'vehicle' && !p.dialog);
@@ -196,6 +255,7 @@ export class Lives {
         const name = p.name, th = G.th;
         const line = th ? (th.kind === 'request' ? pick([`${name}! Thank you again for ${th.title ? '“' + th.title + '”' : 'your help'}.`, `I told everyone what you did for me, ${name}.`, `There you are! I still can't believe you did that for me.`])
           : th.kind === 'ask' ? pick([`${name}! That was just what I needed. Thank you!`, `You saved my day yesterday, you know.`, 'Thanks again – you\'re a star.']) : pick([`${name}! I'm still smiling about that gift.`, 'I put it somewhere I\'ll see it every day.', 'You really know me, don\'t you?']))
+          : (n.mood > 0.7 && this.rec(n.id).moodWhy && this.rec(n.id).moodWhy.up && !/\byou\b/.test(this.rec(n.id).moodWhy.text) && this.rec(n.id).moodWhy.day >= g.state.day - 1) ? `${name}! Guess what – ${this.rec(n.id).moodWhy.text}!`
           : pick([`${name}! I was hoping I'd run into you.`, `There you are! How's Brightwater?`, `Hello, you! Got a minute later?`, `${name}! Fancy seeing you here.`]);
         n.anim.play(th ? 'celebrate' : 'wave', 1.3); n.ch.face.expression = 'happy'; n.exprT = 2; if (R) R.say(n, line, 3.2); this.bubble(n, th ? '💛' : '👋', 1.6);
         if (g.state.settings.captions) g.caption(p, `💬 ${firstName(n.def)}: “${line}”`);
@@ -242,6 +302,7 @@ export class Lives {
     // rain: most residents grumble a little when it starts; a few are glad of it
     const raining = !!(g.weather && g.weather.now.rain > 0.3);
     if (raining && !this.wasRain) for (const n of list) { if (RAIN_LOVERS[n.id]) this.lift(n.id, 0.06, RAIN_LOVERS[n.id]); else if (n.loc === 'world' && n.visible) this.lift(n.id, -0.04, 'I got caught in the rain'); }
+    if (raining && !this.wasRain) { let said = 0; for (const n of list) if (n.visible && n.loc === 'world' && n.lod === 0 && !n.talkingTo && !RAIN_LOVERS[n.id]) { n.rushT = 8 + Math.random() * 6; if (said < 2 && g.reactions && Math.random() < 0.6) { said++; g.reactions.say(n, pick(['Ooh – rain!', 'Here it comes!', 'Not on my hair!', 'Run for it!'])); n.ch.face.expression = 'surprised'; n.exprT = 1.2; } } }
     this.wasRain = raining;
     for (const n of list) {
       // per-frame bits: bubbles, carried things, the wary step-back, the errand and greeting walks
@@ -250,23 +311,37 @@ export class Lives {
       if (n.waryHold !== undefined) { n.waryHold -= dt; if (n.waryHold <= 0) { n.waryHold = undefined; this.release(n, 'wary'); } }
       if (n.errand) this.runErrand(n, dt);
       if (n.greet) this.runGreet(n, dt);
+      if (n.chore) this.runChore(n, dt);
       n.mood = this.mood(n.id);
+      // pace: a spring in the step when happy, a trudge when low or late at night, a dash when the rain starts
+      if (n.rushT > 0) n.rushT -= dt;
+      n.pace = (0.85 + n.mood * 0.3) * (h >= 21.5 || h < 6.5 ? 0.88 : 1) * (n.rushT > 0 ? 1.45 : 1);
     }
     if (this.tick > 0) return; this.tick = 0.25;
     for (const n of list) {
       // errands due now
       const pl = D.plans[n.id];
-      if (pl && !n.errand && !n.greet) for (const e of pl) { if (e.done || h < e.h) continue; if (h > e.h + 1.5) { e.done = true; continue; } if (this.free(n) && this.startErrand(n, e)) e.done = true; break; }
+      // the rhythm of the day: a stretch and a yawn (and the plants watered) on the way out in the morning,
+      // and the doorstep swept when the shop opens
+      const act = n.entry && n.entry[2];
+      if (n.prevAct === 'sleep' && act !== 'sleep' && n.visible && n.loc === 'world' && n.lod === 0) this.morningRitual(n);
+      n.prevAct = act;
+      if (act === 'work' && SWEEPERS.has(n.entry[1]) && h < n.entry[0] + 0.7 && !(D.swept || (D.swept = {}))[n.id] && n.visible && n.loc === 'world' && n.lod === 0 && !n.eventDest && !n.talkingTo && !n.chatWith && !n.umb && !n.ch.held && !n.chore) {
+        const fr = this.front(n.entry[1], 1.9); D.swept[n.id] = true;
+        if (fr) this.startChore(n, { at: fr, yaw: fr.yaw + Math.PI, prop: 'broom', action: 'sweep', dur: 10 + Math.random() * 6 });
+      }
+      if (pl && !n.errand && !n.greet && !n.chore) for (const e of pl) { if (e.done || h < e.h) continue; if (h > e.h + 1.5) { e.done = true; continue; } if (this.free(n) && this.startErrand(n, e)) e.done = true; break; }
       if (!n.visible || n.lod > 0) continue;
       this.player(n, 0.25);
       // mood shows on the face while they stand about, and in a hummed tune or a little dance
       const m = n.mood, still = n.speed < 0.2;
       if (n.exprT === undefined && !n.talkingTo && !n.chatWith) {
-        const ex = n.ch.face.expression, want = m > 0.72 ? 'happy' : m < 0.34 && still ? 'sad' : 'neutral';
-        if ((ex === 'neutral' || ex === 'happy' || ex === 'sad') && ex !== want) n.ch.face.expression = want;
+        const late = h >= 22 || h < 6, ex = n.ch.face.expression, want = late && still ? 'sleepy' : m > 0.72 ? 'happy' : m < 0.34 && still ? 'sad' : 'neutral';
+        if ((ex === 'neutral' || ex === 'happy' || ex === 'sad' || ex === 'sleepy') && ex !== want) n.ch.face.expression = want;
       }
       if (!n.talkingTo && !n.chatWith && !(n.say && n.say.visible) && n.lifeBT === undefined) {
-        if (m > 0.75 && Math.random() < 0.012) this.bubble(n, pick(['🎵', '🎶']), 2.2);
+        if ((h >= 22 || h < 6) && !n.anim.action && Math.random() < 0.008) { this.bubble(n, '🥱', 1.8); if (still && !n.umb) n.anim.play('stretch', 1.4); }
+        else if (m > 0.75 && Math.random() < 0.012) this.bubble(n, pick(['🎵', '🎶']), 2.2);
         else if (m < 0.3 && still && Math.random() < 0.01) { this.bubble(n, '💭', 2); n.anim.play('shrug', 1.4); }
         else if (m > 0.88 && still && !n.anim.action && !n.umb && Math.random() < 0.006) { n.anim.play('dance', 1.6); this.bubble(n, '✨', 1.6); }
       }

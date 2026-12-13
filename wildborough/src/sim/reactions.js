@@ -205,7 +205,9 @@ export class Reactions {
         R.cd = 6; n.yaw = moving ? n.yaw : this.face(n, p);
         const tod = h < 5 || h >= 22 ? 'late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
         let line;
-        if (tod === 'late') line = pick(['Up late, aren\'t you?', 'Can\'t sleep either?', 'Lovely night for it.']);
+        const heard = g.lives && g.lives.heardLine(n, p); // word gets round
+        if (heard) line = heard;
+        else if (tod === 'late') line = pick(['Up late, aren\'t you?', 'Can\'t sleep either?', 'Lovely night for it.']);
         else if (raining && Math.random() < 0.5) line = pick(['Wet one, isn\'t it?', 'Lovely weather for ducks!', 'Keep dry!']);
         else if (p.carry) line = pick(['Need a hand? …No? Alright!', 'That looks heavy!', 'Busy busy!']);
         else if (fr >= 6) line = pick([`${p.name}! My favourite!`, `There's ${p.name}! Come by later?`, `${tod}, ${p.name}! You look well!`]);

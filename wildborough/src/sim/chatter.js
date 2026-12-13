@@ -58,6 +58,7 @@ export class Chatter {
   }
   end(c) {
     if (this.g.bonds && c.t > 4) this.g.bonds.nudge(c.a.id, c.b.id, this.g.bonds.rivals(c.a.id, c.b.id) ? -1 : 1.2);
+    if (this.g.lives) this.g.lives.chatted(c.a, c.b, c.t);
     for (const n of [c.a, c.b]) { n.chatWith = null; n.chatCool = 35 + Math.random() * 50; n.chatTalk = false; }
     if (c.bub.parent) c.bub.parent.remove(c.bub); this.chats.splice(this.chats.indexOf(c), 1);
   }
