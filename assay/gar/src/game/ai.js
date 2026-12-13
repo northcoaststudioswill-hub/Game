@@ -31,7 +31,8 @@ export class DuellistAI {
     if (P && P.cue === this) { P.t -= dt; if (!sis.me.alive() || P.t < -1.2) P.cue = null; else if (P.t <= 0 && !me.busy() && me.pos.distanceTo(foe.pos) < 3.9 && foe.state !== 'down') { P.cue = null; this.cued = true; me.act(me.pos.distanceTo(foe.pos) > 2.2 ? 'lunge' : 'cut', { target: foe }); this.cool = 1.1; } }
     const wasAct = me.state === 'action';
     // boots: when Kael goes up, he goes up after him (the Pinning: "he has them too")
-    if (o.boots && this.air(dt)) return;
+    if (o.flier) { const r = this.fly(dt); if (me.air) me.stance = false; if (r) return; }
+    else if (o.boots && this.air(dt)) return;
     this._update(dt);
     if (o.stance) me.guarding = false;
     if (me.state === 'action' && !wasAct && me.action?.clip.hit) {
@@ -63,6 +64,43 @@ export class DuellistAI {
     if (d > 0.01 && me.state !== 'hit') { const k = Math.min(1, dt * 3), v = d > 1.7 ? me.speedMax * 0.9 : 0; me.vel.x += (dx / d * v - me.vel.x) * k; me.vel.z += (dz / d * v - me.vel.z) * k; me.facing = Math.atan2(dx, dz); }
     if (me.airN < 2 && d < 2.3 && Math.abs(foe.lift - me.lift) < 0.9 && (me.state !== 'action' || me.canCancel?.()) && me.state !== 'hit') {
       if (me.act('aircut', { target: foe, force: true })) me.airN++;
+    }
+    return true;
+  }
+  // The Assayer on his boots (day thirty-one, "in the air and then on the ground"): he hangs at a halberd's length
+  // over Kael's head and circles; when he is ready he comes down on him, cutting as he falls, and stands planted a
+  // moment where he lands (the ground fight, stance and all); then he goes up again. If Kael jumps to him he meets
+  // him in the air. The pattern is ours; the canon is that he is fought in the air first.
+  fly(dt) {
+    const me = this.me, foe = this.foe; me.boots = true; me.fuel = 1;
+    const dx = foe.pos.x - me.pos.x, dz = foe.pos.z - me.pos.z, d = Math.hypot(dx, dz) || 1e-3;
+    this.flyT = (this.flyT ?? 0) - dt;
+    if (!me.air) {
+      if (this.wasAir) { this.wasAir = false; this.dive = false; this.flyT = 1.6 + Math.random() * 0.8; }
+      me.hover = false;
+      if (this.flyT > 0 || me.busy() || foe.state === 'down') return false;
+      if (me.jump(true)) { me.hover = true; this.cool = 1.4 + Math.random(); this.wasAir = true; }
+      return true;
+    }
+    this.wasAir = true; this.cool -= dt; me.move.set(0, 0);
+    me.facing = Math.atan2(dx, dz);
+    const can = me.state !== 'hit' && (me.state !== 'action' || me.action?.name === 'jump' || me.canCancel?.());
+    const steer = (vx, vz, k) => { k = Math.min(1, dt * k); me.vel.x += (vx - me.vel.x) * k; me.vel.z += (vz - me.vel.z) * k; };
+    if (this.dive) {
+      me.hover = false; steer(dx / d * 5.5, dz / d * 5.5, 6);
+      if (me.airN < 1 && d < 2.3 && can && me.act('aircut', { target: foe, force: true })) me.airN++;
+      return true;
+    }
+    me.hover = me.lift < 1.2; if (me.lift > 1.5) me.vy = Math.min(me.vy, 0);
+    // round him, a halberd's length off
+    const want = 2.9, rx = -dz / d * this.circle, rz = dx / d * this.circle, inn = (d - want) * 1.4;
+    steer(dx / d * inn + rx * 1.6, dz / d * inn + rz * 1.6, 2.5);
+    if (this.think < 0) { this.think = 1.2 + Math.random(); if (Math.random() < 0.3) this.circle *= -1; } this.think -= dt;
+    // he comes up after him: Kael jumping to his height is met with the halberd
+    if (foe.air && d < 2.4 && Math.abs(foe.lift - me.lift) < 1.0 && me.airN < 2 && can) { if (me.act('aircut', { target: foe, force: true })) me.airN++; return true; }
+    if (this.cool <= 0 && d < 5 && foe.state !== 'down' && foe.alive()) {
+      this.dive = true; me.airN = 0; me.vy = Math.min(me.vy, -1.2);
+      if (Math.random() < 0.4 && this.taunted < 3) this.onTaunt?.(this.taunted++);
     }
     return true;
   }

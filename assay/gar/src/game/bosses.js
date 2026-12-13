@@ -59,7 +59,7 @@ export const BOSSES = {
   assayer: {
     day: 31, night: true, storm: true, arena: 'bank', time: 'night', title: 'THE ASSAYER', sub: 'Halden Voss. Nobody touches an Assayer.', cardDay: 'DAY THIRTY-ONE', dayName: 'Day thirty-one',
     foe: ['Assayer · the grading book', 'Halden Voss', 'Planted'], place: ['Day thirty-one', 'A storm over the valley'],
-    foes: [{ id: 'voss', name: 'Assayer Voss', hp: 520, poise: 70, speed: 3.3, dmg: 1.1, scale: 1.1, blade: 1.5, reach: 0.75, at: [-2.8, 0.2], ai: { stance: true, cool: 1.1, long: true } }],
+    foes: [{ id: 'voss', name: 'Assayer Voss', hp: 520, poise: 70, speed: 3.3, dmg: 1.1, scale: 1.1, blade: 1.5, reach: 0.75, at: [-2.8, 0.2], ai: { stance: true, cool: 1.1, long: true, flier: true } }],
     intro: ['THE ASSAY. DAY THIRTY-ONE. A STORM OVER THE VALLEY.', 'ASSAYER VOSS CAME DOWN FROM THE DAIS TO FINISH HOUSE VIOLET HIMSELF.', 'NOBODY TOUCHES AN ASSAYER. IT IS THE FIRST RULE THEY TEACH YOU.'],
     taunt: ['I GRADE YOU, BOY.', 'YOU WILL BE UNMADE FOR THIS.', 'WHAT ARE YOU?'],
     voice: { at: [[1, 'THE ASSAYERS ARE MEANT TO WATCH. THIS ONE HAS BEEN SELLING OUR POSITIONS TO HOUSE TEAL.'], [14, 'HE FIGHTS LIKE A MAN WHO HAS ONLY EVER HIT PEOPLE WHO WERE NOT ALLOWED TO HIT BACK.'], [30, 'I KNOW THAT KIND OF MAN. I GREW UP UNDER THEIR BOOTS.']],
@@ -69,7 +69,7 @@ export const BOSSES = {
       voice: ['HE IS ON THE GROUND WITH THE REST OF US. THE STRAPS ARE CUT. HE DOES NOT KNOW HOW TO STAND IN MUD.', 'THIRTY DAYS HE HOVERED UP THERE AND WROTE. NOW HE HAS TO LOOK UP TO SEE ME.', 'HE SWINGS LIKE BRAND. OF COURSE HE DOES. BRAND WAS TAUGHT BY MEN LIKE THIS.'] },
     fin: ['THE RECKONING', 'THEY CAME DOWN TO COUNT US', 'I AM STILL COUNTING'], win: 'HE BLEEDS',
     outro: ['HE BLEEDS. THE WHOLE VALLEY SEES IT. NOBODY KNEW THEY COULD.', 'I TOOK HIS WHITE CLOAK OFF HIM AND WORE IT BACK TO CAMP.', 'THAT WAS THE NIGHT THEY STOPPED FOLLOWING THE HOUSE AND STARTED FOLLOWING ME.'],
-    how: 'His halberd is planted: a cut is turned and answered. A kick opens him.', cloak: true,
+    how: 'He fights from the air on his boots: jump to cut him, or catch him where he lands. Planted, a cut is turned; a kick opens him.', cloak: true,
   },
   valley: {
     day: 40, arena: 'meadow', time: 'noon', title: 'THE VALLEY', sub: 'House Violet. Hold the valley.', cardDay: 'DAY FORTY', battle: true, boots: true,

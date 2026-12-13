@@ -2357,7 +2357,8 @@ function bossTick(dt) {
   // On the Ground: at half his boots are cut. The halberd is no longer planted, and it comes in threes
   const f0 = G.foes[0];
   if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
-    R.phase = 1; f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
+    R.phase = 1; if (f0.ai.o.flier) { f0.ai.o.flier = false; f0.hover = false; f0.boots = false; f0.vel.multiplyScalar(0.2); }   /* the straps cut: he comes down, and stays down */
+    f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
     f0.ai.onTaunt = (n) => { tauntBy(f0); ui.taunt(B.ground.taunt[n % B.ground.taunt.length]); }; f0.ai.taunted = 0;
     ui.card(...B.ground.card, 2.4); ui.foe('Assayer · on the ground', 'Halden Voss', 'Guard'); G.time.slow = Math.max(G.time.slow, 0.8); G.cam.shake(0.5);
     B.ground.voice.forEach((t, i) => setTimeout(() => { if (G.room === R && !R.done && G.mode !== 'hub') say(t, 3.6); }, 1500 + i * 9000));
@@ -2630,8 +2631,8 @@ function loop(now) {
   G.fx.update(dt * ts);
   // the camera holds Kael and whoever he is fighting
   let other = null;
-  if (G.mode === 'fight') { const t = pickTarget(12); other = t ? t.pos : null; }
-  G.cam.update(dt, K.pos, other);
+  if (G.mode === 'fight') { const t = pickTarget(12); other = t ? (t.lift ? t.pos.clone().setY(t.pos.y + t.lift * 0.75) : t.pos) : null; }   /* a man in the air is framed where he is */
+  G.cam.update(dt, K.lift ? K.pos.clone().setY(K.pos.y + K.lift * 0.75) : K.pos, other);
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
