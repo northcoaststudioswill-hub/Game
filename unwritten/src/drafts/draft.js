@@ -115,6 +115,8 @@ export class Draft {
     this.drafts.onHit(this, point, ray);
     const l = Math.hypot(dx, dz) || 1;
     if (this.hp <= 0.05) { this.enter('inked'); this.vel.set(dx / l * 1.5, 0, dz / l * 1.5); return true; }
+    // met during its tell by a blow that lands first: read, and turned, the same as a parry
+    if (!ray && this.mode === 'windup' && this.told) { this.drafts.parry(this); return true; }
     this.enter('stagger'); const k = ray ? 5.5 : Math.min(8, 4 + power); this.vel.set(dx / l * k, 0, dz / l * k);
     this.ink = Math.max(this.ink, ray ? 0.45 : 0);
     return true;

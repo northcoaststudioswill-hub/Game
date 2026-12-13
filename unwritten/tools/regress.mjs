@@ -224,10 +224,11 @@ check('melee', async ({ ev }) => {
     g.simulate(0.05, { press: ['attack'] }); g.simulate(0.7, {});
     const away = D.list.map((s) => s.hp).join() === hp0;
     [t, d] = near(); if (d > 3) { const ux = (c.pos.x - t.x) / d, uz = (c.pos.z - t.z) / d; g.teleportTo(t.x + ux * 2.6, t.z + uz * 2.6); [t, d] = near(); }
-    const before = t.hp; c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + 0.6;
+    const tot = () => D.list.reduce((a, s) => a + Math.max(0, s.hp), 0), before = tot(); c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + 0.6;
     g.input.lastDevice = 'gamepad'; g.input.lastRumble = null;
     g.simulate(0.05, { press: ['attack'] }); let burst = false; for (let i = 0; i < 42; i++) { g.simulate(1 / 60, {}); burst = burst || g.burst.live; }
-    const soft = before - t.hp, rumble = !!g.input.lastRumble;
+    const soft = before - tot(), rumble = !!g.input.lastRumble;   // soft aim may pick another in its cone: any of them torn counts
+    [t, d] = near();
     // keep striking it to the end: the finishing blow slows the world
     let slow = false;
     for (let i = 0; i < 40 && t.alive; i++) { const dd = Math.hypot(t.x - c.pos.x, t.z - c.pos.z); if (dd > 3.5) g.teleportTo(t.x + (c.pos.x - t.x) / dd * 2, t.z + (c.pos.z - t.z) / dd * 2); c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z); g.simulate(0.02, { press: ['attack'] }); for (let f = 0; f < 30; f++) { g.simulate(1 / 60, {}); slow = slow || g.slowMo > 0; } }
@@ -293,9 +294,9 @@ check('way', async ({ ev }) => {
     for (const [x, z] of W.slice(1)) {
       for (let i = 0; i < 60 * 25 && Math.hypot(x - c.pos.x, z - c.pos.z) > 1.2; i++) { g.cam.yaw = Math.atan2(x - c.pos.x, z - c.pos.z); g.simulate(1 / 60, { moveY: 1 }); }
     }
-    out.end = [c.pos.x, c.pos.z, c.pos.y]; out.gate = !!g.player.progress.flags.lowGate; out.down = !!g.player.progress.flags.wayDown;
+    out.end = [c.pos.x, c.pos.z, c.pos.y]; out.gate = !!g.player.progress.flags.lowGate;
     for (let i = 0; i < 240; i++) { g.cam.yaw = Math.PI / 2; g.simulate(1 / 60, { moveY: 1 }); }
-    out.lip = c.pos.x;
+    out.lip = c.pos.x; out.down = !!g.player.progress.flags.wayDown;   // the stair head registers at the lip itself
     for (const s of g.way.stones) g.way.sing(s);
     g.simulate(1, {}); out.kolu = !!g.player.progress.flags.koluStones; out.wet = g.contact.isWet(100, 0);
     out.place = g.place && g.place.id;

@@ -150,7 +150,7 @@ export class Sitter extends Scrawl {
     this.hits++;
     if (prev === 'pose') this.drafts.onSitterWake(this);
     const heavy = power >= 1.75 && !ray;              // the heavy, the plunge (hold), a riposte
-    const reel = prev === 'redraw' || prev === 'pose' || prev === 'return' || heavy || this.hits % 5 === 0;
+    const reel = (prev === 'windup' && prevTold) || prev === 'redraw' || prev === 'pose' || prev === 'return' || heavy || this.hits % 5 === 0;
     if (!reel) { this.mode = prev; this.t = prevT; this.hurtDone = prevHurt; this.told = prevTold; this.vel.multiplyScalar(0.12); }
     else {
       this.vel.multiplyScalar(0.35); this.staggerFor = prev === 'redraw' ? 1.5 : 0.8;

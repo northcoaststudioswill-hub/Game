@@ -406,6 +406,21 @@ export class Drafts {
     return (Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz) / d > 0.35;
   }
 
+  /** The stroke read and turned (hurtPlayer), or met during its tell by a blow that lands first (Draft.strike). */
+  parry(s) {
+    const A = this.app, c = A.controller;
+    const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+    s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
+    A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
+    A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04); A.input.rumble(0.5, 0.9, 140);
+    if (A.burst) A.burst.spawn(this._p.set(s.pos.x, s.pos.y + 1.1, s.pos.z), dx / d, dz / d, 1.2, true);
+    A.slowMo = Math.max(A.slowMo || 0, 0.3);
+    if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.1);
+    if (A.post) A.post.pulse('memory', 0.4);
+    this.parries = (this.parries || 0) + 1; this.note('parry');
+    if (this.parries === 1) A.hud.toast('Read', '<i>You saw the stroke before it was drawn, and turned it.</i><br><small>Strike back just as one strikes, facing it, and it reels open.</small>', 6);
+  }
+
   hurtPlayer(s, amount, push = 6) {
     const A = this.app, c = A.controller;
     if (c.invulnerable) {
@@ -426,19 +441,7 @@ export class Drafts {
       A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(0.2, 0.7, 70);
       return;
     }
-    if (this.parried(s)) {
-      const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
-      s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
-      A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
-      A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04); A.input.rumble(0.5, 0.9, 140);
-      if (A.burst) A.burst.spawn(this._p.set(s.pos.x, s.pos.y + 1.1, s.pos.z), dx / d, dz / d, 1.2, true);
-      A.slowMo = Math.max(A.slowMo || 0, 0.3);
-      if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.1);
-      if (A.post) A.post.pulse('memory', 0.4);
-      this.parries = (this.parries || 0) + 1; this.note('parry');
-      if (this.parries === 1) A.hud.toast('Read', '<i>You saw the stroke before it was drawn, and turned it.</i><br><small>Strike back just as one strikes, facing it, and it reels open.</small>', 6);
-      return;
-    }
+    if (this.parried(s)) { this.parry(s); return; }
     A.player.damage(amount, 'scrawl');
     this.sinceHurt = 0; this.sinceBlow = 0; c.posing = false;   // a blow breaks any pose
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;

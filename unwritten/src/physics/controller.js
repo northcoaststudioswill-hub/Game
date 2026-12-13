@@ -461,8 +461,9 @@ export class CharacterController {
     let lunge = close ? 0 : (def.lunge + (this.dash ? 1.6 : 0)) * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
     // with a target: close the rest of the gap by the end of the blow (a longer, faster lunge)
     if (T && !close && t < def.hit[1] && !this.charging) {
-      const want = (dist - 0.85) / Math.max(0.08, (def.hit[1] - 0.06 - t) * def.duration);
-      lunge = Math.max(lunge, Math.min(want, 10) * smoothstep(def.hit[0] - 0.24, def.hit[0] - 0.06, t));
+      // be there early in the hit window, not at its end: from three metres out a quick blow is over in a fifth of a second
+      const want = (dist - 0.85) / Math.max(0.06, (Math.min(def.hit[1] - 0.06, def.hit[0] + 0.1) - t) * def.duration);
+      lunge = Math.max(lunge, Math.min(want, 13) * smoothstep(Math.max(0, def.hit[0] - 0.34), def.hit[0] - 0.1, t));
     }
     // a run-in carries his speed into the first frames of the blow
     if (this.dash && t < def.hit[0]) lunge = Math.max(lunge, MOVE.run * (1 - t / def.hit[0]));
