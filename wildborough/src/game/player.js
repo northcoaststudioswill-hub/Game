@@ -93,6 +93,7 @@ export class Player {
     else if (this.game.state.settings.runMode === 'auto') run = !held.run;
     if (run && mag > 0.3 && !this.carry) top = 7.2 * (g.skills && g.skills.has(this, 'swift') ? 1.08 : 1);
     if (this.game.kitchen && this.game.kitchen.has(this, 'sealegs')) top *= 1.2;
+    if (this.game.together) top *= this.game.together.pace(this);
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
     if (this.mode === 'swim') top = Math.min(top, 2.6) * (run ? 1.3 : 1);

@@ -37,7 +37,7 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
    someone with their arms full, someone who's lost something, two neighbours chatting. Did you notice them on your own?
 4. **Make Brightwater House your own** – place some furniture with build mode.
 5. **Chase the mystery** for a while. Did you stumble into it (the letter, Professor Ilse, a clue)? If you chose *Follow the mystery* in the Journal, how far did you get?
-6. **If there are two of you:** split up, come back together, try a high five, and look for 👥 requests.
+6. **If there are two of you:** split up, hop back to each other from the map tab, try a high five and a hug, look for 👥 requests, and find a bench with a heart post to sit on together.
 
 ## Leaving notes (the most useful thing you can do)
 

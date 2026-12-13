@@ -7,7 +7,7 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer', 'hug'];
 /** Idle quirks: short personal gestures residents and players fall into when standing about. */
 export const QUIRKS = ['think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
 
@@ -418,6 +418,11 @@ export class Animator {
       const T = at / Math.max(0.4, this.actionDur), k = T < 0.45 ? smooth(T / 0.45) : 1, hit = T > 0.45 && T < 0.6 ? 1 : 0;
       p.set('shR', -1.2 - k * 1.25, 0, -ab - 0.25 - hit * 0.1); p.set('elR', -0.6 + k * 0.35, 0, 0); p.set('wrR', -0.3 * k, 0, 0);
       p.set('spine', 0.05 + hit * 0.08, -0.15 * k, 0); p.set('head', -0.15 * k, 0.1, 0);
+    } else if (a === 'hug') { // arms round each other, a little sway, head to one side
+      const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1))), sw = Math.sin(at * 2.6) * 0.1 * k;
+      p.set('shL', -1.35 * k, 0, ab * (1 - 0.7 * k)); p.set('shR', -1.35 * k, 0, -ab * (1 - 0.7 * k));
+      p.set('elL', -1.25 * k, 0, 0); p.set('elR', -1.25 * k, 0, 0); p.set('wrL', 0, 0, 0.2 * k); p.set('wrR', 0, 0, -0.2 * k);
+      p.set('spine', 0.1 * k, sw, 0); p.set('head', 0.06 * k, 0.4 * k, 0.12 * k);
     } else if (a === 'think') { // hand to chin, head tilted
       const k = smooth(Math.min(1, at / 0.4)) * (1 - smooth(clamp((at - this.actionDur + 0.4) / 0.4, 0, 1)));
       p.set('shR', -1.1 * k, 0, -ab - 0.35 * k); p.set('elR', -2.2 * k, 0, 0); p.set('wrR', 0.3 * k, 0, 0);

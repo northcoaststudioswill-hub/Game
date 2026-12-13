@@ -53,6 +53,7 @@ export class Wayposts {
     const g = this.game, w = WAYPOSTS[to], o = this.posts[to];
     if (p.mode === 'vehicle' || p.carry) { g.toast(p, 'Leave vehicles and cargo behind to travel by waypost.'); return; }
     g.tools.ring(p, '#9FF3E4', 5); g.tools.flash(p); g.audio.sfx('whoosh', p.pos);
+    if (g.together) g.together.travelling(p, w.x + 2.2, o.y + 0.3, w.z + 2.2);
     p.teleport(w.x + 2.2, o.y + 0.3, w.z + 2.2, 'world', Math.PI * 1.25);
     g.tools.ring(p, '#9FF3E4', 5);
     const comp = g.wildlife.companions && g.wildlife.companions[p.slot]; if (comp) comp.pos.set(w.x + 3.5, o.y, w.z + 2);

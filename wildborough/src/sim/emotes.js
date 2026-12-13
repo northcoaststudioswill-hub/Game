@@ -26,6 +26,7 @@ export class Emotes {
       { label: '🌿 Sit on the grass', fn: () => this.run(p, 'sit'), disabled: p.mode !== 'foot' || !p.grounded },
     ];
     if (g.pastimes && g.pastimes.data.kite) o.push({ label: '🪁 Fly your kite', hint: g.pastimes.flyWhy(p) || 'Hold the spool and tug when the line is taut', disabled: !!g.pastimes.flyWhy(p), fn: () => { g.dialogue.close(p); g.pastimes.fly(p); } });
+    if (q && g.together) o.unshift({ label: `🤗 Hug ${q.name}`, fn: () => { g.dialogue.close(p); g.together.hug(p, q); } });
     if (q) o.unshift({ label: `✋ High five ${q.name}`, fn: () => { g.dialogue.close(p); this.highFive(p, q); } });
     else if (n) o.unshift({ label: `✋ High five ${firstName(n.def)}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });

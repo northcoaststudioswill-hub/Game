@@ -721,3 +721,12 @@ On most fine nights when the band isn't playing, a few friends light a bonfire o
 may hear it mentioned in the afternoon, see the glow, or wander down at dusk. Whoever is free and gets on goes, so the circle
 is different each night, and rivals stay away from each other. Walk up to be welcomed in; their stories include the town's
 latest gossip, sometimes about you.
+
+## Better together (Dec 2026)
+
+Wildborough is made for two, and this round leans into that (`src/sim/together.js`).
+
+- **Partnership:** time spent near each other grows from *New partners* to *Kindred spirits*. Each step adds a gentle perk: a quicker stroll side by side, residents who greet you as a pair (and like you a bit more for it), and hearts that come back while you keep each other company.
+- **Places for two:** eight benches with a little heart post, tucked away around the valley (Lighthouse Point, Sunset Dunes, Poppy Knoll, Ruins Overlook, Cloudtop Meadow, Gull Ledge, Mossy Glade, Tidepool Rocks). Sit down together and the moment plays out: sunrise, an easy afternoon, sunset, stars or soft rain. The map tab keeps the ones you've shared and gives a hint for the next. Playing alone, you can still sit and take in the view.
+- **Hop to your partner** from the map tab when you've wandered far apart, and **travel by waypost together** when you're standing close.
+- **🤗 Hug** from the emote menu, beside the high five.

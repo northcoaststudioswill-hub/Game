@@ -126,6 +126,6 @@ export const HELP = [
   ['🍄', 'Gathering and making', 'Pick up wild finds, fish from the piers, grow things in garden beds, and craft furniture at the craft table from materials you gather.'],
   ['🐾', 'Pets and creatures', 'Strays learn to trust you with daily hellos and treats. Wild creatures can be befriended and given a home in the sanctuary.'],
   ['🧭', 'Finding your way', 'Nobody hands you a list. Talk to people, poke about and write things down: leads, rumours and requests collect in your Journal. Follow one there and the compass points the way, or follow none and simply potter.'],
-  ['👥', 'Playing together', 'A second player can join from the title screen with a controller or the second set of keys. The screen splits when you\'re apart. Some requests need you both.'],
+  ['👥', 'Playing together', 'A second player can join from the title screen with a controller or the second set of keys. The screen splits when you\'re apart. Some requests need you both. Spend time together to grow closer, hop to each other from the map, and look for benches with a heart post.'],
   ['📝', 'Playtesting', 'Spotted something odd or lovely? Settings › Leave a playtest note (F8 on a keyboard) marks the moment. Settings › Copy playtest report gathers your notes to send back.'],
 ];

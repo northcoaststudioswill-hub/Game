@@ -101,7 +101,8 @@ export class Device {
     rows.push({ label: '📍 You', sub: p.loc === 'world' ? `${Math.round(p.pos.x)}, ${Math.round(p.pos.z)}` : 'Indoors' });
     if (g.weather) rows.push({ label: `Today: ${g.weather.forecastText(g.weather.today)}`, sub: `Tomorrow: ${g.weather.forecastText()}` });
     rows.push({ label: p.rec.pin ? `📍 Pinned: ${p.rec.pin.name}` : '📍 Pin a place…', sub: p.rec.pin ? 'Choose to change or clear it.' : 'Mark a building, waypost, discovery, your vehicle or right here – it shows on the compass.', fn: () => { this.close(p); g.nav.menu(p); } });
-    const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` });
+    if (g.together) rows.push(...g.together.rows(p));
+    else { const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` }); }
     return rows;
   }
   t_journal(p) {
