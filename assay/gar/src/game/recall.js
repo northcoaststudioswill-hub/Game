@@ -524,21 +524,25 @@ export function makeRecall(renderer, ui, opts = {}) {
       await capt('THE STRAPS ARE NOT FOR THE PAIN.');
       await capt('"THEY ARE FOR THE GROWING. A BONE THAT IS BEING LENGTHENED WILL TRY TO GO BACK TO WHAT IT WAS. *SO WILL YOU.*"');
       shot([0.95, 2.25, 1.3], [0, 0.95, 0.05], 1.8); actors.kael.face = 'hurt';
+      walk('ilse', 0.68, 0.72, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.92, 0.75]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // to his shins
       await capt('FIRST THE BONES.');
       await capt('A CHILD\'S BONES ARE SOFT AND TAKE THE WIRE. MINE HAD TO BE OPENED. *I COUNTED THE PLACES. OF COURSE I COUNTED.*');
       await capt('A FINGER\'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. *IT GIVES THE BONE SOMETHING TO CLIMB.*');
       await capt('THERE WERE MORE THAN ELEVEN, AND I HAD TO START AGAIN. *THAT WAS THE FIRST MONTH.*');
       actors.kael.face = 'strain'; shot([1.2, 1.4, -0.9], [0, 1.0, -0.5], 1.6);
+      pose('ilse', 'stand', 0.5); walk('ilse', 0.66, -0.42, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.98, -0.38]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // to his throat
       await capt('THEN THE THROAT.');
       await capt('TWENTY YEARS OF FURNACE AIR COMES OUT OF IT IN BLACK THREAD.');
       await capt('I HAD NOT KNOWN THAT WAS WHY EVERYBODY ON MY TIER SOUNDED ALIKE. *I HAD THOUGHT IT WAS ONLY HOW PEOPLE SOUND.*');
       actors.kael.face = 'mask'; shot([0.9, 1.35, 0.9], [-0.2, 0.92, 0.3], 1.4);
+      pose('ilse', 'stand', 0.5); walk('ilse', 0.7, 0.18, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0.24, 0.9, 0.2]); pose('ilse', 'reach', 0.6); }).catch(() => {});   // his hand, turned up under the lamp
       await capt('THEN SHE TURNED MY HANDS OVER UNDER THE LAMP.');
       await capt('"AN HEIR HAS NO BURNS ON HIS PALMS. HE HAS NEVER HELD ANYTHING HOT."');
-      actors.kael.face = 'fury';
+      actors.kael.face = 'fury'; look('kael', actors.ilse.c.root.position.clone().setY(1.55));
       await capt('*NO.* "THEY WILL SEE THEM."');
       await capt('"THEN THEY\'LL SEE THEM. THOSE ARE BANK SEVEN. THOSE ARE THE NIGHT I KEPT FORTY BEDS BREATHING. *TAKE THE REST. NOT THOSE.*"');
-      actors.kael.face = 'shut'; shot([0.55, 1.55, -1.2], [0, 1.0, -0.55], 1.6);
+      actors.kael.face = 'shut'; shot([0.55, 1.55, -1.2], [0, 1.0, -0.55], 1.6); look('kael', [0, 2.05, 0.3]);
+      pose('ilse', 'stand', 0.4); walk('ilse', 0.6, -0.6, 0.5).then(() => { turn('ilse', -Math.PI / 2 - 0.3); look('ilse', [0, 1.02, -0.5]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // over his eyes
       await capt('LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.');
       await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.');
       set.dim(true); await wait(0.2);
@@ -811,6 +815,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await wait(0.6); look('nell', actors.kael.c.root.position.clone().setY(1.65));
       await say('nell', "I'll be honest, because you'd know if I wasn't. The fever isn't what kills them. It's the air.");
       await say('nell', "The Authority cut the clinic to ration pressure a month ago. Forty kids, breathing each other's breath. Tavi's lungs are filling.");
+      react(['seren'], { face: 'grief', look: actors.tavi.c.root.position.clone().setY(0.7) }); actors.kael.face = 'grief'; look('kael', actors.tavi.c.root.position.clone().setY(0.75));
       await narr('You have seen the ward. Six cots to a row. You can hear a room full of children working for every breath, and once you have heard it you cannot stop.');
       actors.kael.face = 'set';
       await say('kael', 'Then we get the clinic more air.');
@@ -823,6 +828,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('seren', "It's Authority, Kael. If they so much as see a needle twitch—");
       ots('kael', 'seren', -1);
       await say('kael', 'So we bleed it slow. A sliver, into the clinic line. And we balance the bank again before the morning audit. Nobody sees a thing.');
+      react(['seren'], { face: 'fear', from: 2.5 }); react(['nell'], { face: 'worry', look: actors.tavi.c.root.position.clone().setY(0.7), from: 1.2 });
       await narr('Stealing air is the one crime the Authority never forgives. They do not fine you for it. They do not jail you. They commit you to the Array, and the Array runs on fire.');
       look('nell', null); actors.nell.face = 'shut';
       await say('nell', "...I didn't hear any of this. I'll have the ward vents open at second bell.");
