@@ -529,19 +529,19 @@ export function makeRecall(renderer, ui, opts = {}) {
       await capt('A CHILD\'S BONES ARE SOFT AND TAKE THE WIRE. MINE HAD TO BE OPENED. *I COUNTED THE PLACES. OF COURSE I COUNTED.*');
       await capt('A FINGER\'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. *IT GIVES THE BONE SOMETHING TO CLIMB.*');
       await capt('THERE WERE MORE THAN ELEVEN, AND I HAD TO START AGAIN. *THAT WAS THE FIRST MONTH.*');
-      actors.kael.face = 'strain'; shot([1.2, 1.4, -0.9], [0, 1.0, -0.5], 1.6);
+      actors.kael.face = 'strain'; shot([-1.05, 1.5, -0.55], [0.1, 0.98, -0.4], 1.6);   /* from across the table: Ilse works facing us, not between us and him */
       pose('ilse', 'stand', 0.5); walk('ilse', 0.66, -0.42, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.98, -0.38]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // to his throat
       await capt('THEN THE THROAT.');
       await capt('TWENTY YEARS OF FURNACE AIR COMES OUT OF IT IN BLACK THREAD.');
       await capt('I HAD NOT KNOWN THAT WAS WHY EVERYBODY ON MY TIER SOUNDED ALIKE. *I HAD THOUGHT IT WAS ONLY HOW PEOPLE SOUND.*');
-      actors.kael.face = 'mask'; shot([0.9, 1.35, 0.9], [-0.2, 0.92, 0.3], 1.4);
+      actors.kael.face = 'mask'; shot([-0.75, 1.55, 1.2], [0.3, 0.95, 0.1], 1.4);
       pose('ilse', 'stand', 0.5); walk('ilse', 0.7, 0.18, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0.24, 0.9, 0.2]); pose('ilse', 'reach', 0.6); }).catch(() => {});   // his hand, turned up under the lamp
       await capt('THEN SHE TURNED MY HANDS OVER UNDER THE LAMP.');
       await capt('"AN HEIR HAS NO BURNS ON HIS PALMS. HE HAS NEVER HELD ANYTHING HOT."');
       actors.kael.face = 'fury'; look('kael', actors.ilse.c.root.position.clone().setY(1.55));
       await capt('*NO.* "THEY WILL SEE THEM."');
       await capt('"THEN THEY\'LL SEE THEM. THOSE ARE BANK SEVEN. THOSE ARE THE NIGHT I KEPT FORTY BEDS BREATHING. *TAKE THE REST. NOT THOSE.*"');
-      actors.kael.face = 'shut'; shot([0.55, 1.55, -1.2], [0, 1.0, -0.55], 1.6); look('kael', [0, 2.05, 0.3]);
+      actors.kael.face = 'shut'; shot([-0.35, 1.7, -1.4], [0.1, 1.0, -0.5], 1.6); look('kael', [0, 2.05, 0.3]);
       pose('ilse', 'stand', 0.4); walk('ilse', 0.6, -0.6, 0.5).then(() => { turn('ilse', -Math.PI / 2 - 0.3); look('ilse', [0, 1.02, -0.5]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // over his eyes
       await capt('LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.');
       await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.');
@@ -722,7 +722,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('warden', 'Hang it and step back.');
       await narr('He has the sheet and a stub of pencil. He does not look at faces. He looks at hooks. An empty one at first bell is a line struck by morning, and he would be the one to strike it.');
       // you hang yours
-      shot([-0.2, 2.6, 1.6], [-2.3, 0.6, -3.0], 1.2, 0);
+      shot([-0.2, 2.6, 1.6], [-2.3, 0.6, -3.0], 0, 0);   /* a cut to the walk: the glide began on the Warden's close-up */
       await control('kael', [-2.3, -4.72], 0.35, 'Walk your knife to the board');
       turn('kael', Math.PI); look('kael', [-2.3, 1.62, -5.07]);
       shot([-1.2, 1.75, -3.0], [-2.3, 1.62, -5.0], 1.0);
