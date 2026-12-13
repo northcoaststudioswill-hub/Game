@@ -1902,7 +1902,7 @@ const ROPES=[];
  for(let i=0;i<SEGS;i++){const a=i/SEGS*TAU+SOFF,g=new THREE.Group();g.position.set(Math.cos(a)*RR,0,Math.sin(a)*RR);g.rotation.y=-a;world.add(g);
   for(const z of[-RW-.3,RW+.3])add(RBOX(.6,4.2,.6,.12),vinyl('#9aa3ab'),g,[0,-.5,z]);add(RBOX(.5,.5,2*RW+1.2,.12),vinyl('#ffc83d'),g,[0,1.9,0])}
 }
-function updRopes(){const ins=ROPES.ins,m=ins.userData.m;for(const r of ROPES){const f=FILL[segOf(Math.cos(r.a),Math.sin(r.a))];const y=f>.02?lerp(-2.4,0,f)+.05:-2.1;
+function updRopes(){const ins=ROPES.ins,m=ins.userData.m,lf=ROPES.lf||(ROPES.lf=new Float32Array(SEGS).fill(-1));let ch=false;for(let i=0;i<SEGS;i++)if(lf[i]!==FILL[i]){lf[i]=FILL[i];ch=true}if(!ch)return;for(const r of ROPES){if(r.s===undefined)r.s=segOf(Math.cos(r.a),Math.sin(r.a));const f=FILL[r.s];const y=f>.02?lerp(-2.4,0,f)+.05:-2.1;
  m.makeTranslation(Math.cos(r.a)*r.rr,y,Math.sin(r.a)*r.rr);ins.setMatrixAt(r.k,m)}ins.instanceMatrix.needsUpdate=true}
 
 /* pool ladders on the outer bank */
@@ -2841,7 +2841,7 @@ function aiInit(){for(const n of TOWN){if(n.dog)continue;const h=HAB[n.id]||{r:0
  for(const c of CHARS)AI.actors.push(c)}
 function free(a){return a.ai&&!AI.busy.has(a)}
 function okSpot(a,x,z){if(inChannel(x,z,.6)||terrainH(x,z)<WATER+.25||roadD(x,z)<RW/2+.7&&!a.ai.cross)return false;if(Math.hypot(x-a.ai.hx,z-a.ai.hz)>a.ai.h.r+.5&&a.ai.mode!=='go')return false;
- const c=a.col3,y1=c.y1;c.y1=-98;const ok=!COLS.some(k=>!k.floorOnly&&!k.jet&&k.y1>a.y+.45&&k.y0<a.y+1.8&&over(k,x,z,.35));c.y1=y1;return ok}
+ const c=a.col3,y1=c.y1;c.y1=-98;let ok=true;const L=cgCell(x,z),M=CG.on?CG.mob:CG.none,nl=L.length;for(let i=0,n=nl+M.length;i<n;i++){const k=i<nl?L[i]:M[i-nl];if(i<nl&&k._mob)continue;if(!k.floorOnly&&!k.jet&&k.y1>a.y+.45&&k.y0<a.y+1.8&&over(k,x,z,.35)){ok=false;break}}c.y1=y1;return ok}
 function stepTo(a,tx,tz,dt,stop=.25){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);if(d<stop){a.moving=false;return true}
  const v=(a.ai.h.v||1.1)*(a.ai.mode==='go'?1.25:1),ang=Math.atan2(dx,dz);for(const off of[0,.7,-.7,1.4,-1.4]){const an=ang+off,nx=a.x+Math.sin(an)*v*dt,nz=a.z+Math.cos(an)*v*dt;
   if(okSpot(a,nx,nz)||a.ai.lob){a.x=nx;a.z=nz;a.face=angLerp(a.face,an,Math.min(1,dt*6));a.moving=true;a.ai.stuck=0;
@@ -6451,20 +6451,28 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;
  if(window.__opn||cine)return;const a=storyAct();if(a!==STORY.act){STORY.act=a;storyScis();
   if(STORY_CARDS[a]&&!STORY.carded.includes(a)){STORY.carded.push(a);dirty=.5;const c=STORY_CARDS[a];
    const go=()=>showCard(c[0],c[1],c[2],4.8);if(cardOn||CARDQ.length){const f=CARDQ.after;CARDQ.after=()=>{if(f)f();go()}}else go()}}}
-/* opening day, in the world: once the river is open, an arch over it by the road to Brickland, the cut ribbon still hanging */
-{const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
+/* opening day, in the world: once every section runs, an arch over the river by the road to Brickland with the ribbon tied across; after the cut, the halves hang from the posts */
+{const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;const cut=new THREE.Group(),pre=new THREE.Group();g.add(cut,pre);
  const W=RW+1.4,H=6.2,wh=vinyl('#ffffff',{roughness:.5}),bl=vinyl('#1f6fd0',{roughness:.45,clearcoat:.2}),yl=vinyl('#ffd23d',{roughness:.4,clearcoat:.2}),rd=vinyl('#e8382f',{roughness:.45});
  for(const sx of[-1,1]){add(CYL(.26,.3,H,14),wh,g,[sx*W,H/2,0]);for(const y of[1,2.6,4.2])add(CYL(.31,.31,.42,14),bl,g,[sx*W,y,0]);add(CYL(.42,.42,.3,14),yl,g,[sx*W,.15,0]);
   const bc=['#ff5fa2','#ffd23d','#2f6fdb'];for(let k=0;k<3;k++){const bx=sx*W+(k-1)*.45,by=H+1.5+(k%2)*.35;add(SPH(.34,12,9),vinyl(bc[k],{roughness:.3,clearcoat:.5}),g,[bx,by,(k-1)*.12],[0,0,0],[1,1.18,1]);
    add(CYL(.012,.012,by-H-.3,4),wh,g,[(sx*W+bx)/2,(H+.3+by-.34)/2,0],[0,0,(bx-sx*W)/(by-H)*-.9])}
-  /* the cut ribbon, one half on each post */
-  add(RBOX(.14,1.25,.03,.01),rd,g,[sx*(W-.32),1.15,0],[0,0,sx*-.32]);add(RBOX(.2,.2,.04,.02),rd,g,[sx*(W-.12),1.75,0],[0,0,.78])}
+  /* the cut ribbon, one half on each post (after) */
+  add(RBOX(.14,1.25,.03,.01),rd,cut,[sx*(W-.32),1.15,0],[0,0,sx*-.32]);add(RBOX(.2,.2,.04,.02),rd,cut,[sx*(W-.12),1.75,0],[0,0,.78]);
+  /* the whole ribbon's ends, tied round the posts (before) */
+  add(CYL(.33,.33,.24,14),rd,pre,[sx*W,1.55,0])}
  add(RBOX(W*2+.8,.7,.5,.08),bl,g,[0,H,0]);add(RBOX(W*2+.9,.16,.56,.04),yl,g,[0,H+.42,0]);add(RBOX(W*2+.9,.16,.56,.04),yl,g,[0,H-.42,0]);
- const t=signTex('NOW OPEN','BRICKLAND · THE LAZY RIVER','#1f6fd0','#ffd23d','#ffffff');signPlane(g,t,0,H-1.45,.27,5.4);signPlane(g,t,0,H-1.45,-.27,5.4,Math.PI);
+ const t=signTex('NOW OPEN','BRICKLAND · THE LAZY RIVER','#1f6fd0','#ffd23d','#ffffff');signPlane(cut,t,0,H-1.45,.27,5.4);signPlane(cut,t,0,H-1.45,-.27,5.4,Math.PI);
+ /* opening day, before the cut: the ribbon spans the river with a big bow in the middle */
+ add(RBOX(W*2,.26,.04,.02),rd,pre,[0,1.55,0]);
+ for(const sx of[-1,1]){add(SPH(.36,12,9),rd,pre,[sx*.42,1.62,0],[0,0,sx*.5],[1.25,.62,.32]);add(RBOX(.16,.72,.04,.02),rd,pre,[sx*.2,1.18,0],[0,0,sx*.35])}
+ add(SPH(.17,10,8),rd,pre,[0,1.58,0],[0,0,0],[1,1,.6]);
+ const t2=signTex('OPENING DAY','RIBBON CUTTING · BRING THE BIG SCISSORS','#e8382f','#ffffff','#ffd23d');signPlane(pre,t2,0,H-1.45,.27,5.4);signPlane(pre,t2,0,H-1.45,-.27,5.4,Math.PI);
  const cols=[...[-1,1].map(sx=>colCyl(cx+Math.cos(a)*sx*W,cz+Math.sin(a)*sx*W,.32,DECK,DECK+H)),colBox(cx,cz,W+.4,.25,DECK+H-.35,DECK+H+.5,-a)];
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
- STORY.arch={g,cols}}
-function storyArch(){const A=STORY.arch;if(!A)return;const on=!!finished;if(A.g.visible===on)return;A.g.visible=on;for(const c of A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
+ STORY.arch={g,cols,cut,pre,m:-1}}
+function storyArch(){const A=STORY.arch;if(!A)return;const m=finished?2:(riverDone()&&!STORY.dry)?1:0;if(A.m===m)return;A.m=m;const on=m>0;
+ A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;for(const c of A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
 /* act one, the hook: once nothing else is pointing anywhere, the phone points at the nearest garden on the ring */
 function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||typeof PHN==='undefined'||PHN.ping||playT<25)return;STORY.hooked=true;
  let b=null,bd=1e9;for(const q of RIV.secs){const d=Math.hypot(q.sx-P.x,q.sz-P.z);if(d<bd){bd=d;b=q}}if(!b)return;
@@ -6573,9 +6581,9 @@ function shadowTrim(){if(GFX0.preset==='high')return 0;const W=window.__bww,dyn=
  world.traverse(o=>{if(!o.isMesh||!o.castShadow||o.isSkinnedMesh||o.isInstancedMesh||(dyn&&dyn.has(o)))return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
   o.getWorldScale(v);if(g.boundingSphere.radius*Math.max(v.x,v.y,v.z)<.4){o.castShadow=false;n++}});return n}
 function freezeStatic(){const W=window.__bww;if(!W||!W.dynSet)return 0;let n=0;
- world.traverse(o=>{if(!o.isMesh||!o.matrixAutoUpdate||W.dynSet.has(o)||o.isInstancedMesh)return;for(let q=o.parent;q&&q!==world;q=q.parent)if(W.dynSet.has(q))return;
+ world.traverse(o=>{if(o===world||!(o.isMesh||o.type==='Group'||o.type==='Object3D')||o.isSkinnedMesh||o.userData.fzNo||!o.matrixAutoUpdate||W.dynSet.has(o)||o.isInstancedMesh)return;for(let q=o.parent;q&&q!==world;q=q.parent)if(W.dynSet.has(q))return;
   const p=o.position,r=o.rotation,sc=o.scale,s0=o.userData.fz;if(!s0){o.userData.fz=[p.x,p.y,p.z,r.x,r.y,r.z,sc.x,sc.y,sc.z];return}
-  if(s0[0]===p.x&&s0[1]===p.y&&s0[2]===p.z&&s0[3]===r.x&&s0[4]===r.y&&s0[5]===r.z&&s0[6]===sc.x&&s0[7]===sc.y&&s0[8]===sc.z){o.updateMatrix();o.matrixAutoUpdate=false;n++}else o.userData.fz=null});
+  if(s0[0]===p.x&&s0[1]===p.y&&s0[2]===p.z&&s0[3]===r.x&&s0[4]===r.y&&s0[5]===r.z&&s0[6]===sc.x&&s0[7]===sc.y&&s0[8]===sc.z){o.updateMatrix();o.matrixAutoUpdate=false;n++;FZL.push(o)}else o.userData.fz=null});
  return n}
 
 /* ---------- refinements (Will: "Keep developing").
@@ -6701,13 +6709,17 @@ function updLOD(dt){updLights();updDetails();updTLOD(dt);if((LOD.t-=dt)>0)return
 /* people, the close-up details (eyes, mouths, buttons, phones, little held things): past 30 m they are a pixel or two, so they
    go on the layer the camera doesn't draw, and come back as Brick gets near. Lil Cache's spawn bugs are tiny too: past the
    distance people are drawn at, they aren't drawn either (they keep hopping about). Nothing else about them changes. */
-function updLOD2(cx,cz){
+function updLOD2(cx,cz){fzWatch();
  if(!LOD.det){const V=new THREE.Vector3();for(const o of LOD.list){const d=[];o.r.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh)return;const g=m.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();m.getWorldScale(V);
    if(g.boundingSphere.radius*Math.max(V.x,V.y,V.z)<.2)d.push(m)});o.det=d;o.dfar=null}LOD.det=true;LOD.bugs=[];LOD.nb=-1}
  if(LOD.nb!==SPAWNS.length){LOD.nb=SPAWNS.length;const have=new Set(LOD.bugs.map(b=>b.s));for(const s of SPAWNS){if(!s.g||have.has(s))continue;const ms=[];s.g.traverse(m=>{if(m.isMesh)ms.push(m)});LOD.bugs.push({s,ms,far:null})}}
  const D2=30*30,R2=LOD.R*LOD.R,live=!INDOOR&&!cine;
  for(const o of LOD.list){if(o.far){o.dfar=null;continue}const dx=o.r.position.x-cx,dz=o.r.position.z-cz,f=live&&o.a!==ACT&&dx*dx+dz*dz>D2;if(f!==o.dfar){o.dfar=f;for(const m of o.det)m.layers.set(f?1:0)}}
  for(const b of LOD.bugs){const p=b.s.g.position,dx=p.x-cx,dz=p.z-cz,f=live&&dx*dx+dz*dz>R2;if(f!==b.far){b.far=f;for(const m of b.ms)m.layers.set(f?1:0)}}}
+/* frozen-matrix watch: a few frozen objects are checked each frame; one that has moved gets its matrix back on and is never frozen again */
+var FZL=[],FZI=0;
+function fzWatch(){const n=FZL.length;if(!n)return;const k=Math.ceil(n/8);for(let j=0;j<k&&FZL.length;j++){if(FZI>=FZL.length)FZI=0;const o=FZL[FZI],s=o.userData.fz,p=o.position,r=o.rotation,c=o.scale;
+ if(o.matrixAutoUpdate||!s||s[0]!==p.x||s[1]!==p.y||s[2]!==p.z||s[3]!==r.x||s[4]!==r.y||s[5]!==r.z||s[6]!==c.x||s[7]!==c.y||s[8]!==c.z){o.matrixAutoUpdate=true;o.userData.fzNo=1;o.userData.fz=null;FZL[FZI]=FZL[FZL.length-1];FZL.pop()}else FZI++}}
 
 /* merge meshes that differ only in colour: colour goes into the vertices, the material turns white. Same look, one draw. */
 const _obc=new WeakMap();let _obcN=0;const obcId=m=>{const f=m.onBeforeCompile;if(!f||f===THREE.Material.prototype.onBeforeCompile)return 0;if(!_obc.has(f))_obc.set(f,++_obcN);return _obc.get(f)};
