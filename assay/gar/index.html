@@ -49624,13 +49624,15 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     }
     const lamps = [];
     for (const [x, z] of [[-4.5, 0], [4.5, 1], [-4.5, 6], [4.5, 6], [0, 3]]) {
-      const L = new PointLight("#d0c0a8", 7, 16, 1.4);
-      L.position.set(x, 6, z);
-      g.add(L);
       g.add(cyl(0.12, 0.16, 0.24, glow("#f0e0c0", 0.9), x, 6.1, z, 10));
       const h = halo("#f0e0c0", 1.3, 0.3);
       h.position.set(x, 6, z);
       g.add(h);
+    }
+    for (const [x, z] of [[-4.5, 1.6], [4.5, 2], [0, 6]]) {
+      const L = new PointLight("#d0c0a8", 9.5, 19, 1.4);
+      L.position.set(x, 6, z);
+      g.add(L);
       lamps.push(L);
     }
     g.add(new HemisphereLight("#5a5460", "#2a1810", 1.2));
@@ -49676,7 +49678,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       // second bell: the working lamps low, the bay asleep
       night(v) {
         night = v;
-        lamps.forEach((L) => L.intensity = v ? 3.2 : 7);
+        lamps.forEach((L) => L.intensity = v ? 4.4 : 9.5);
         moon.intensity = v ? 1.6 : 0;
       },
       relay(on) {
@@ -51359,7 +51361,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         key.intensity = 0.35;
         key.position.set(3, 7, 5);
         key.target.position.set(-1, 0, -0.5);
-        await cast([["tavi", "tavi", -2.95, -0.25, 0], ["kael", "kael", 2.1, 1.6, -2.2], ["nell", "nell", -1.5, -2, -0.6], ["seren", "seren", 0.3, 1.9, 2.6]]);
+        await cast([["tavi", "tavi", -2.95, -0.25, 0], ["kael", "kael", 2.1, 1.6, -2.2], ["nell", "nell", -1.5, -2, -0.6], ["seren", "seren", -0.6, 2.3, 2.75]]);
         actors.tavi.fixedY = true;
         actors.tavi.c.root.position.y = 0.6;
         clips.length = 0;
@@ -51863,7 +51865,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       };
       try {
         for (; ; ) {
-          shot([1.5, 7.8, 9.2], [3, 0, 1.6], 1.2, 0);
+          shot([-3.2, 5, 8.4], [5.6, 0.7, 0.6], 1.2, 0);
           if (await control("kael", [9.25, 1], 0.6, "Walk to the relay on the east wall. Keep out of the lamplight.") === "caught") {
             await caught();
             continue;

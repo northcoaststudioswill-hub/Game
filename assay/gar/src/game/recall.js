@@ -756,7 +756,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     async theline() {
       await useSet('k7'); await wait(0);
       key.color.set('#8a9ac8'); key.intensity = 0.35; key.position.set(3, 7, 5); key.target.position.set(-1, 0, -0.5);
-      await cast([['tavi', 'tavi', -2.95, -0.25, 0], ['kael', 'kael', 2.1, 1.6, -2.2], ['nell', 'nell', -1.5, -2.0, -0.6], ['seren', 'seren', 0.3, 1.9, 2.6]]);
+      await cast([['tavi', 'tavi', -2.95, -0.25, 0], ['kael', 'kael', 2.1, 1.6, -2.2], ['nell', 'nell', -1.5, -2.0, -0.6], ['seren', 'seren', -0.6, 2.3, 2.75]]);   /* at 0.3, 1.9 she stood in the line of the opening shot, and the camera saw only her hair */
       actors.tavi.fixedY = true; actors.tavi.c.root.position.y = 0.6; clips.length = 0; seen.clear(); pose('tavi', 'rest', 0.01); look('tavi', [-2.9, 2.0, 0]); actors.tavi.face = 'sick';
       actors.kael.face = 'mask'; look('nell', actors.tavi.c.root.position.clone().setY(0.7)); look('seren', actors.tavi.c.root.position.clone().setY(0.7));
       shot([2.6, 1.9, 3.6], [-1.6, 0.9, -0.6]);
@@ -1063,7 +1063,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     try {
       // the relay first: east wall, the grey box with the red lamp
       for (;;) {
-        shot([1.5, 7.8, 9.2], [3.0, 0, 1.6], 1.2, 0);   /* inside the south wall: from z 11.5 the wall hid the whole walk to the relay */
+        shot([-3.2, 5.0, 8.4], [5.6, 0.7, 0.6], 1.2, 0);   /* inside the south wall (from z 11.5 the wall hid the walk), lower and turned on the east wall, so the relay and its red lamp are in the frame */
         if (await control('kael', [9.25, 1.0], 0.6, 'Walk to the relay on the east wall. Keep out of the lamplight.') === 'caught') { await caught(); continue; }
         // hold to cut it, in the open
         turn('kael', Math.PI / 2); look('kael', [9.9, 1.6, 1.0]); pose('kael', 'reach');
