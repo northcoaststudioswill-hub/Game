@@ -713,3 +713,11 @@ Small things to do in town that you find by watching people, not from a list (`s
 * **Join in.** Walk up to two neighbours having a natter and join them; they'll tell you what they were saying.
 
 Each kindness raises friendship, lifts the resident's mood and gets talked about around town.
+
+## Evenings by the fire (Dec 2026)
+
+On most fine nights when the band isn't playing, a few friends light a bonfire on the beach after supper (about 7:30 to
+10:30 pm) and sit round it telling stories, laughing and singing along (`src/sim/evenings.js`). Nobody announces it: you
+may hear it mentioned in the afternoon, see the glow, or wander down at dusk. Whoever is free and gets on goes, so the circle
+is different each night, and rivals stay away from each other. Walk up to be welcomed in; their stories include the town's
+latest gossip, sometimes about you.

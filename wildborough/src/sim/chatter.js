@@ -32,6 +32,7 @@ function topics(g) {
   ];
   if (wx.rain > 0.3) T.push([['🌧️', '☂️'], () => pick(['Proper soaker, this.', 'The Mossbacks love it, at least.', 'My roses needed this.'])]);
   if (h < 10) T.push([['🌅', '🥱'], () => pick(['Too early to be this awake.', 'Morning! Off to the market?'])]);
+  if (h >= 14 && h < 20 && g.evenings && g.evenings.tonight() && !(wx.rain > 0.3)) T.push([['🔥', '🌙'], () => pick(['Bonfire on the beach tonight, I heard.', 'Coming down to the beach after supper?', 'Someone said there\'s a fire on the sand tonight.'])]);
   if (h > 18) T.push([['🌙', '🏮'], () => pick(['Lanterns are lit at the inn.', 'Mind the fireflies on the way home.', 'Late one tonight.'])]);
   if (st.story < 5) T.push([['❓', '🗝️'], () => pick(['They say there\'s a sealed gate up past the ruins.', 'Old Marguerite always said the valley was humming.', 'Something under those hills, mark my words.'])]);
   else T.push([['✨', '💡'], () => pick(['The forge woke up and the whole valley feels brighter.', 'Did you see the fountain glow last night?', 'Since the Heart Lens, my lamps don\'t even flicker.'])]);
