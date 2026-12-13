@@ -22,10 +22,9 @@ export class Story {
       game.interactions.add({ id: 'disc_' + d.id, pos: () => (this.visible(d) ? { x: d.x, y: game.world.height(d.x, d.z), z: d.z } : null), r: d.kind === 'mineral' ? 4 : 3, prio: 0.6,
         label: (p) => this.discLabel(d, p), act: (p) => this.discover(d, p) });
     }
-    game.bus.on('enterVehicle', ({ p, seat }) => { if (seat === 0 && this.st.story === 2) this.advance(3, p); });
     game.bus.on('vehicleBought', () => { this.st.flags.ownCar = true; });
     game.bus.on('researchDone', (id) => { if (id === 'calibrate') this.advance(4); if (id === 'cartography') this.game.banner(null, 'Network Cartography', 'Faint signals pulse beyond the mountains – more nodes are waking. (The story continues in future regions.)'); });
-    game.bus.on('enter', ({ p, id }) => { if (id === 'home' && !this.st.flags.seenHome) { this.st.flags.seenHome = true; this.game.toast(p, 'Aunt Marguerite left a letter – it\'s the glowing envelope on the cabinet at the back. Walk up and press [act].', 'big'); } });
+    game.bus.on('enter', ({ id }) => { if (id === 'home') this.st.flags.seenHome = true; }); // no nudge: the glowing envelope speaks for itself
     game.bus.on('contractDone', () => { if (this.st.contracts.completed >= 2) this.st.flags.raceUnlocked = this.st.flags.raceUnlocked || this.st.flags.metDash; });
     const home = game.interiors.get('home');
     // a glowing envelope floats over Marguerite's cabinet until it's read, so it can't be missed
@@ -46,20 +45,21 @@ export class Story {
     if (this.st.flags.gateOpen) this.openGate(true);
     if (this.st.discovered.grotto) this.grottoEntrance();
     if (this.st.story >= 5) this.awaken(true);
+    // the old onboarding chapters (meet the mayor, ride the scooter) are gone: a save part-way through them simply picks up the mystery
+    if (this.st.story === 1 || this.st.story === 2) this.st.story = 3;
   }
   intro() {
     const g = this.game;
     g.banner(null, 'Welcome to Wildborough', 'You\'ve inherited Brightwater House. It needs… love.');
     this.st.flags.raceUnlocked = false;
-    setTimeout(() => g.toast(null, 'Press [act] near doors, people and things. [menu] opens your Brightwater device.', 'big'), 2500);
   }
   advance(stage, p) {
     if (this.st.story >= stage) return;
     this.st.story = stage;
     this.game.bus.emit('chapter', { stage, name: STAGES[stage] });
-    this.game.banner(null, `Chapter ${stage}: ${STAGES[stage]}`, '');
+    this.game.banner(null, STAGES[stage], 'New leads in your Journal.');
     this.game.audio.sfx('fanfare');
-    this.game.log(`Chapter ${stage} – ${STAGES[stage]}.`);
+    this.game.log(`${STAGES[stage]}.`);
   }
   letter(p) {
     this.st.flags.readLetter = true;
@@ -68,7 +68,7 @@ export class Story {
       'The valley hums. Beneath the hills runs something old: rings of stone and light that the Glasshorns sing to.',
       'Ilse Marrow at the Archive understands more than she admits. Agnes knows the mountain. Oona will fix whatever you break.',
       'Build something here. Let the creatures in. And when the fountain hums – follow it north.  – M.',
-    ], () => this.advance(1, p));
+    ], () => this.advance(3, p)); // the letter is one way into the mystery; any clue, the glowstone or Ilse are others
   }
   /** Called by dialogue when a player talks to someone. */
   onTalk(p, npcId) {
@@ -78,8 +78,7 @@ export class Story {
     if (npcId === 'ilse') f.metIlse = true;
     if (npcId === 'dash') { f.metDash = true; f.raceUnlocked = true; }
     if (npcId === 'sable') f.metSable = true;
-    if (this.st.story === 1 && f.metMayor && f.metIlse) this.advance(2, p);
-    if (this.st.story === 0 && (f.metMayor || f.metIlse)) this.advance(1, p);
+    if (npcId === 'ilse' && this.st.story < 3) this.advance(3, p); // she knows about the hum: talking to her opens the mystery
     if (npcId === 'ilse' && this.st.story === 6) { this.advance(7, p); this.game.toast(null, '🗼 Three spires to wake: the western meadow, the south beach and the north cliffs.', 'big'); }
   }
   visible(d) { if (d.hidden && !this.st.discovered[d.id]) return false; if (d.kind === 'creature') return false; if (this.st.discovered[d.id] && d.kind !== 'mineral') return false; return true; }
@@ -110,6 +109,7 @@ export class Story {
     const st = this.st;
     if (st.clues[id]) return;
     st.clues[id] = p.slot + 1;
+    if (st.story < 3) this.advance(3, p); // stumbling on a clue first is a perfectly good way in
     this.game.banner(null, `Clue: ${CLUES[id].name}`, CLUES[id].text);
     p.rec.journal.unshift({ day: st.day, text: `Clue – ${CLUES[id].name}: ${CLUES[id].text}` });
     this.game.log(`${p.name} found a clue: ${CLUES[id].name}.`, p);
@@ -177,7 +177,6 @@ export class Story {
   objective(p) { const s = this.pick(p); return s ? `<span class="obj-dot ${s[0]}"></span>${s[1]}` : ''; }
   /** World-space waypoint for the player's current objective (null when there's nothing to point at). */
   target(p) {
-    if (p.loc === 'home' && !this.st.flags.readLetter) { const d = this.game.interiors.get('home'); return [d.origin.x + 0.5, d.origin.z - 4.55, 4.15, 'home']; }
     const s = this.pick(p); return s && s[2] ? s[2] : null;
   }
   /** "Meet X" that follows them about: lunch at the café, an evening stroll – the marker goes where they actually are. */
@@ -189,15 +188,19 @@ export class Story {
     return ['a', `Meet ${who} ${e[2] === 'eat' ? spot + ' (lunch)' : spot}`, [n.pos.x, n.pos.z]];
   }
   pick(p) {
+    const steps = this.leads(p); if (!steps.length) return '';
+    const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
+    const pref = atHome ? 'm' : 'a';
+    return steps.find((x) => x[0] === pref) || steps[0];
+  }
+  /** Every open lead for the story so far: [kind, text, [x, z] | null]. Shown in the Journal; nothing is forced on the player. */
+  leads(p) {
     const st = this.st, f = st.flags, g = this.game;
     const W = [140, 30], hd = g.world.buildings.home && g.world.buildings.home.door, HOME = hd ? [hd.x, hd.z] : [124, 44], PLAZA = [6, 10];
-    const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
     const steps = [];
-    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : p.loc === 'home' ? 'Read Marguerite\'s letter – the glowing envelope on the back cabinet' : 'Go inside Brightwater House and read Marguerite\'s letter', f.readLetter ? PLAZA : HOME]);
-    if (st.story === 1) { if (!f.metMayor) steps.push(this.meetStep('hollis', 'Mayor Hollis', [0, -34])); if (!f.metIlse) steps.push(this.meetStep('ilse', 'Professor Ilse', [-40, 14])); }
-    if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)', this.scooterPos()]);
+    if (st.story === 0) { if (!f.readLetter) steps.push(['m', 'Aunt Marguerite left something for you at Brightwater House', HOME]); steps.push(['a', 'Townsfolk mutter about a hum under the valley. Professor Ilse at the Archive might know more', [-40, 14]]); }
     if (st.story === 3) {
-      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop ([menu] › Build tab)', W]);
+      if (!st.property.built.researchDesk) steps.push(['m', 'Marguerite\'s workshop has room for a Research Desk (Build tab in your device)', W]);
       if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)', [-66, -118]]);
       else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk', W]);
       else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner', W]);
@@ -210,10 +213,7 @@ export class Story {
     if (st.story === 4) steps.push(f.gateOpen ? (p.hasItem('heart_lens') ? ['a', 'Bring the Heart Lens home to the workshop', W] : ['a', 'Explore the Hollow Engine beneath the north ruins', [-132, -196]]) : ['a', 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner', [-132, -196]]);
     if (st.story >= 6 && g.chapter2) steps.push(...g.chapter2.steps(p));
     if (st.story === 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk', st.flags.island ? null : (p.vehicle && p.vehicle.veh.isMount) || dist(p.pos.x, p.pos.z, 30, 116) < 20 ? [40, 218] : [30, 112]]); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
-    if (!steps.length) return '';
-    const pref = atHome ? 'm' : 'a';
-    const s = steps.find((x) => x[0] === pref) || steps[0];
-    return s;
+    return steps;
   }
   scooterPos() { const v = this.game.vehicles && this.game.vehicles.list.find((x) => x.type === 'scooter'); return v ? [v.x, v.z] : null; }
   update(dt) {
@@ -228,7 +228,7 @@ export class Story {
     this.landmarkT -= dt;
     if (this.landmarkT < 0) {
       this.landmarkT = 1;
-      for (const d of DISCOVERIES) if (d.kind === 'landmark' && !this.st.discovered[d.id]) for (const p of g.players) if (p && p.loc === 'world' && dist(p.pos.x, p.pos.z, d.x, d.z) < 9) { this.st.discovered[d.id] = { by: p.slot, day: this.st.day }; g.banner(p, d.name, d.text); p.rec.journal.unshift({ day: this.st.day, text: `Visited ${d.name}.` }); g.audio.sfx('discover'); p.rec.xp.explorer += 3; }
+      for (const d of DISCOVERIES) if (d.kind === 'landmark' && !this.st.discovered[d.id]) for (const p of g.players) if (p && p.loc === 'world' && dist(p.pos.x, p.pos.z, d.x, d.z) < 9) { this.st.discovered[d.id] = { by: p.slot, day: this.st.day }; g.banner(p, d.name, d.text); p.rec.journal.unshift({ day: this.st.day, text: `Visited ${d.name}.` }); g.audio.sfx('discover'); p.rec.xp.explorer += 3; g.bus.emit('discovered', { d, p }); }
       // island obelisk (post-finale)
       if (this.st.story >= 5 && !this.st.flags.island) for (const p of g.players) if (p && dist(p.pos.x, p.pos.z, 40, 218) < 10) { this.st.flags.island = true; this.advance(6, p); g.banner(null, 'The Island Obelisk', 'It hums three notes, each pointing somewhere in the valley. Professor Ilse will want to hear this.'); p.give('alloy', 3); g.share(p, `${p.name} reached the island obelisk.`); }
       // horn shard appears near Glasshorns sometimes

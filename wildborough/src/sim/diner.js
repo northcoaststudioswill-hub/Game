@@ -150,19 +150,18 @@ export class Diner {
   // ------------------------------------------------------------------ podium
   welcome(p) {
     const g = this.game, d = this.data;
-    if (!d.owned) g.toast(p, this.game.state.story >= DINER.story ? `Tidewater Kitchen has been shut since the old cook retired. Ring the bell to take it over · ${fmtMoney(DINER.price)}.` : 'Tidewater Kitchen is shuttered for now. Come back once you\'ve met the town.');
+    if (!d.owned) g.toast(p, `Tidewater Kitchen has been shut since the old cook retired. Ring the bell to take it over · ${fmtMoney(DINER.price)}.`);
     else if (!this.shift) g.toast(p, `🔔 Ring the bell by the door to open for a shift. Today's special: ${DISHES[this.special()].emoji} ${DISHES[this.special()].name}.`);
   }
   bellLabel() {
     const d = this.data;
-    if (!d.owned) return this.game.state.story >= DINER.story ? `Take over Tidewater Kitchen · ${fmtMoney(DINER.price)}` : 'Tidewater Kitchen – shuttered';
+    if (!d.owned) return `Take over Tidewater Kitchen · ${fmtMoney(DINER.price)}`;
     if (this.shift) return this.shift.t > 0 ? 'Close early' : null;
     return '🔔 Tidewater Kitchen – open, upgrades, takings';
   }
   bellAct(p) {
     const g = this.game, d = this.data;
     if (!d.owned) {
-      if (g.state.story < DINER.story) { g.toast(p, 'Meet the town first – Tidewater is for sale once you\'ve settled in.'); return; }
       p.dialog = { kind: 'shop', title: 'Tidewater Kitchen', sub: fmtMoney(DINER.price), sel: 0, text: 'A little harbour restaurant with a griddle, a soup kettle, a bread oven, a tea urn and a cold case, all a bit dusty. Take it over and run shifts: guests order, you cook and serve, and they pay in coins and tips.', options: [
         { label: `Take it over · ${fmtMoney(DINER.price)}`, disabled: g.state.funds < DINER.price, fn: () => { g.state.funds -= DINER.price; d.owned = true; g.dialogue.close(p); g.audio.sfx('discover'); g.banner(p, '🍲 Tidewater Kitchen', 'It\'s yours! Ring the bell to open for a shift. Take orders, cook at the stations and serve before patience runs out.'); g.log && g.log(`${p.name} took over Tidewater Kitchen.`, p); g.bus.emit('dinerOwned', { p }); } },
         { label: 'Not yet', fn: () => g.dialogue.close(p) }] };

@@ -34,7 +34,7 @@ export class Playtest {
   get P() { const st = this.game.state; return st.playtest || (st.playtest = { notes: [], time: {} }); }
   // ---------------------------------------------------------------- coach
   learn(p) { return p.rec.learn || (p.rec.learn = {}); }
-  coachOn(p) { const l = this.learn(p); return !l.done && this.game.state.settings.coach !== false; }
+  coachOn(p) { const l = this.learn(p); return !l.done && this.game.state.settings.coach === true; } // off unless asked for in Settings
   /** Rows for the HUD card: [label, token, done]. */
   coachRows(p) { const l = this.learn(p); return COACH.map(([k, name, tok]) => [name, tok, !!l[k]]); }
   track(p, dt) {

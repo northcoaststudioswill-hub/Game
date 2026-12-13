@@ -670,11 +670,7 @@ export class HomeDecor {
   }
   update(dt) {
     const anyHome = this.game.players.some((p) => p && p.loc === this.id);
-    // after the letter, offer a ready-made arrangement for Brightwater once (or later, from the device)
-    if (this.id === 'home' && !this.data.arrangeAsked && this.game.state.story >= 1) {
-      const q = this.game.players.find((x) => x && x.loc === 'home' && !x.dialog && !x.menuOpen && !x.build && !x.photo);
-      if (q) { this.askT = (this.askT || 0) + dt; if (this.askT > 5) { this.data.arrangeAsked = true; this.arrangeMenu(q, true); } } else this.askT = 0;
-    }
+    // (no auto pop-up of ready-made arrangements: they stay in Build mode for whoever looks)
     for (const it of this.items.values()) {
       if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }
       if (anyHome && it.anim) for (const m of it.anim) {

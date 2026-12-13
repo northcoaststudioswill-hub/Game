@@ -104,7 +104,7 @@ export class Dialogue {
     if (ts) o.push({ label: `📜 ${ts.label}`, disabled: ts.kind === 'bring' && !ts.ok, fn: () => { if (ts.kind === 'bring' && !ts.ok) { p.dialog.text = 'Come back when you have everything – no rush.'; return; } const id = ts.id, last = g.quests.Q[id].step === g.quests.def(id).steps.length - 1; g.quests.doTalkStep(ts, p); const d = g.quests.def(id); if (last && d.npc === n.id) this.say(p, def.name, d.outro); else { p.dialog.text = 'Thank you! That\'s exactly it.'; this.npcOptions(p); } } });
     const offer = g.quests.offerFor(n, p);
     if (offer && !offer.locked) o.push({ label: '📜 Ask if they need a hand', fn: () => this.say(p, def.name, [...offer.d.intro, `“${offer.d.title}” – will you help?`], () => { g.quests.start(offer.id, p); }) });
-    else if (offer && offer.locked === true && (rec.friendship[p.slot] || 0) >= 1) o.push({ label: '📜 (Become better friends to hear their request)', fn: () => { p.dialog.text = 'Maybe one day I\'ll ask you a favour. Not yet.'; } });
+    else if (offer && offer.locked === 'equipment') o.push({ label: '📜 Ask if they need a hand', fn: () => { p.dialog.text = `${offer.d.intro[0]} …Not that you could help without the right gear.`; } });
     const F = g.friends, fl = F ? F.f(n.id, p.slot) : (rec.friendship[p.slot] || 0);
     if (F) {
       o.push({ label: '🎁 Give a gift…', fn: () => F.giftMenu(p, n.id, () => this.reopen(p, n)) });

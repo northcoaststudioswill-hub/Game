@@ -657,3 +657,22 @@ tools/        headless screenshot + automated playtest scripts, asset gallery + 
 ```
 
 See `docs/GENERATORS.md` for generator configs and how to add content.
+
+## Drop-in start (Dec 2026)
+
+The game no longer holds your hand. A new game opens on a single *Welcome to Wildborough* banner and leaves the rest to you.
+
+* **No tutorial, no coach.** The Welcome Walk and the controls coach are off by default (Device › How to Play and Settings can
+  turn them on). Every device tab is open from the start; nothing is drip-fed and there are no "new in your device" toasts.
+* **No objective unless you choose one.** The top-of-screen objective and the compass marker only appear for a request you track,
+  a place you pin, or the mystery if you pick *Follow the mystery* in the Journal. The Journal's **Leads** list holds every open
+  story lead; choose one to pin it.
+* **The mystery opens however you find it.** Reading Marguerite's letter, talking to Professor Ilse, finding the glowstone or
+  stumbling on any clue all start *The hum beneath the hills*. The old onboarding chapters (meet the mayor, ride the scooter) are
+  gone; saves part-way through them move straight on. Chapter banners show names, not numbers.
+* **Requests fit the world.** Anyone with a request will tell you if you ask, whatever your friendship. New requests go in the
+  Journal untracked. Steps you've already covered (a fish in your pack, a behaviour already in your field notes, a find you
+  carry) are skipped when you take the request on, so things can be done in any order. Finishing one raises town standing.
+* **Progression is standing and money, not chapters.** Homes, Tidewater Kitchen, town stories and the stray are no longer locked
+  behind story chapters; price and town standing are the gates. Standing now also grows from finished requests and from every
+  landmark you find.

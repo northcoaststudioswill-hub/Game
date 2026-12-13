@@ -29,12 +29,12 @@ Everything can be changed in *Device › Settings*, including keys, text size, c
 
 Please play for at least **20 minutes** – longer if you're enjoying it. Some things we'd love you to do:
 
-1. **The first ten minutes.** Follow the *Welcome Walk* card in the top-left corner without help. Did each step make sense?
+1. **The first ten minutes.** There's no tutorial any more: you're dropped in. Did you work out what to do? Where did you get stuck, and what made you curious?
    Did anything feel like homework?
 2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people?
 3. **Take on a request** (a 🧺 over a resident's head) and finish it.
 4. **Make Brightwater House your own** – place some furniture with build mode.
-5. **Follow the story** for a while (the objective at the top of the screen). How far did you get?
+5. **Chase the mystery** for a while. Did you stumble into it (the letter, Professor Ilse, a clue)? If you chose *Follow the mystery* in the Journal, how far did you get?
 6. **If there are two of you:** split up, come back together, try a high five, and look for 👥 requests.
 
 ## Leaving notes (the most useful thing you can do)
@@ -55,4 +55,4 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
 
 * The first load can take a few seconds on phones; the world appears after the title.
 * On slow devices the game lowers its own graphics. You can set *Graphics* in Settings if it looks blurry or runs slowly.
-* Older saves skip the Welcome Walk. Replay it any time from *Device › How to Play*.
+* Beginner tips are off by default. Turn them on from *Device › How to Play* if a tester wants a nudge.

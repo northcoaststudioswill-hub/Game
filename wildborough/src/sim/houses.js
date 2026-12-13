@@ -26,7 +26,7 @@ export class Houses {
   owns(id) { return id === 'home' || !!this.data.owned[id]; }
   ownedIds() { return ['home', ...HOUSE_IDS.filter((id) => this.data.owned[id])]; }
   rentedIds() { return HOUSE_IDS.filter((id) => this.data.owned[id] && this.data.rent[id]); }
-  unlocked(id) { return this.game.state.story >= HOUSES[id].story; }
+  unlocked() { return true; } // every home is on the market from day one: the price is the only gate
   decorAt(loc) { return this.decors[loc] || null; }
   name(id) { return id === 'home' ? 'Brightwater' : HOUSES[id] ? HOUSES[id].name : id; }
   load() { for (const id of HOUSE_IDS) this.decors[id].load(); this.refreshSigns(); }

@@ -20,7 +20,7 @@ const len = (o) => Object.keys(o || {}).length;
 /** Chapters: [id, name, icon, (game) → [have, total], hint]. */
 export const CHAPTERS = [
   ['discover', 'Discoveries', '✦', (g) => [DISCOVERIES.filter((d) => g.state.discovered[d.id]).length, DISCOVERIES.length], 'Scan with the Resonance Tuner and explore every corner.'],
-  ['clues', 'The Glowstone mystery', '🧩', (g) => [Object.keys(CLUES).filter((k) => g.state.clues[k]).length, len(CLUES)], 'Follow the story objective.'],
+  ['clues', 'The Glowstone mystery', '🧩', (g) => [Object.keys(CLUES).filter((k) => g.state.clues[k]).length, len(CLUES)], 'Ask Professor Ilse, follow the leads in your Journal, or just go looking.'],
   ['spires', 'The singing spires', '🗼', (g) => [Object.keys(SPIRES).filter((k) => ((g.state.ch2 || {}).spires || {})[k]).length + (g.state.flags.aerie ? 1 : 0) + (g.state.flags.windsong ? 1 : 0), len(SPIRES) + 2], 'Chapter 2: after the island obelisk, talk to Professor Ilse.'],
   ['notes', 'Field notes', '🔍', (g) => [Object.values(g.state.wildlife.observed).reduce((a, o) => a + len(o), 0), Object.values(SPECIES).reduce((a, s) => a + s.observe.length, 0)], 'Watch wildlife through the Field Lens in all weathers.'],
   ['fish', 'Fish', '🎣', (g) => [Object.keys(FISH).filter((k) => (g.state.fishLog || {})[k]).length, len(FISH)], 'Different water, hours and weather bring different fish.'],

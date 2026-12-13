@@ -22,10 +22,9 @@ export class Quests {
   active() { return Object.entries(this.Q).filter(([, q]) => !q.done).map(([id, q]) => ({ id, q, d: QUESTS[id], step: QUESTS[id].steps[q.step] })); }
   /** Quest a resident can offer this player right now. */
   offerFor(n, p) {
-    const rec = this.game.npcs.rec(n.id);
     for (const [id, d] of Object.entries(QUESTS)) {
       if (d.npc !== n.id || this.Q[id]) continue;
-      if ((rec.friendship[p.slot] || 0) < d.hearts) return { id, d, locked: true };
+      // no friendship gate: anyone you talk to will tell you what they need (hearts still grow when you help)
       if (d.needs && d.needs.equipment && !this.game.players.some((q) => q && q.rec.equipment.includes(d.needs.equipment))) return { id, d, locked: 'equipment' };
       return { id, d };
     }
@@ -34,10 +33,31 @@ export class Quests {
   start(id, p) {
     const g = this.game, d = QUESTS[id];
     this.Q[id] = { step: 0, day: g.state.day, by: p.slot };
-    p.rec.track = id;
-    g.toast(null, `📜 New request: ${d.title} (${firstName(g.npcs.byId[d.npc].def)})`, 'big');
+    // not tracked automatically: it goes in the Journal, and the compass only points if you choose to track it
+    g.toast(null, `📜 ${d.title} (${firstName(g.npcs.byId[d.npc].def)}) is in your Journal`, 'big');
     p.rec.journal.unshift({ day: g.state.day, text: `Agreed to help with “${d.title}”.` });
-    g.audio.sfx('chime'); this.refreshWorld();
+    g.audio.sfx('chime');
+    this.skipDone(id, p);
+    this.refreshWorld();
+  }
+  /** Steps can be done before anyone asks: skip any the player has already covered (a fish already in the pack, a behaviour
+   *  already in the field notes, a find already carried). Returns how many were skipped. */
+  skipDone(id, p) {
+    const g = this.game, d = QUESTS[id], q = this.Q[id], st = g.state; let n = 0;
+    const holds = (it) => g.players.some((o) => o && (o.rec.inv[it] || 0) > 0);
+    while (q.step < d.steps.length) {
+      const G = d.steps[q.step].goal;
+      const done = (G.type === 'fish' && holds(G.fish))
+        || (G.type === 'observe' && (() => { const o = st.wildlife && st.wildlife.observed && st.wildlife.observed[G.species]; return !!o && (G.beh ? !!o[G.beh] : Object.keys(o).length > 0); })())
+        || (G.type === 'visit' && G.find && holds(G.find));
+      if (!done) break;
+      q.step++; n++;
+    }
+    if (n) {
+      if (q.step >= d.steps.length) { this.finish(id, p); return n; }
+      g.toast(null, `📜 You're ahead of them: ${d.title} – ${d.steps[q.step].text}`);
+    }
+    return n;
   }
   /** Advance any active quest whose current step matches. */
   event(p, match) {
@@ -48,7 +68,8 @@ export class Quests {
     q.step++;
     g.audio.sfx('ping');
     if (q.step >= d.steps.length) return this.finish(id, p);
-    g.toast(null, `📜 ${d.title}: ${d.steps[q.step].text}`);
+    const skipped = this.skipDone(id, p); if (q.done) return;
+    if (!skipped) g.toast(null, `📜 ${d.title}: ${d.steps[q.step].text}`);
     this.refreshWorld();
   }
   finish(id, p) {
@@ -64,6 +85,7 @@ export class Quests {
     for (const pl of g.players) if (pl && pl.rec.track === id) pl.rec.track = null;
     g.banner(null, d.title, `Request complete${r.funds ? ` · ◈${r.funds}` : ''}`); g.audio.sfx('fanfare'); g.share(p, `${p.name} finished “${d.title}”.`);
     if (r.unlock) this.unlock(r.unlock);
+    g.bus.emit('questDone', { p, id, npc: d.npc, title: d.title }); // standing grows from helping, not from finishing chapters
     this.refreshWorld();
   }
   /** Lines + whether this talk completes a 'talk'/'bring' step. Called from dialogue when talking to n. */
@@ -92,7 +114,7 @@ export class Quests {
     if (step.goal.type === 'give') { const n = this.game.npcs.byId[step.goal.npc]; if (n && n.visible && n.loc === 'world') at = [n.pos.x, n.pos.z]; }
     return { id, text: `${QUESTS[id].title}: ${step.text}`, at };
   }
-  track(p, id) { p.rec.track = p.rec.track === id ? null : id; }
+  track(p, id) { p.rec.track = p.rec.track === id ? null : id; if (p.rec.track) p.rec.followStory = false; }
   update(dt) {
     this.t -= dt; if (this.t > 0) return; this.t = 0.5;
     const g = this.game, h = g.state.hour;

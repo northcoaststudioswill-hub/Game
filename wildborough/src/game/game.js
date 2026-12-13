@@ -233,8 +233,8 @@ class Game {
     const f = b.doorFace || 0, ox = Math.sin(f), oz = Math.cos(f), side = (slot % 2 ? 1.3 : -1.3) * (slot > 1 ? 2 : 1);
     return [b.door.x + ox * 7.5 + oz * side, b.door.z + oz * 7.5 - ox * side, f + Math.PI];
   }
-  objectiveFor(p) { const q = this.quests.tracked(p); return q ? `<span class="obj-dot q"></span>${q.text}` : this.story.objective(p); }
-  targetFor(p) { if (p.loc === 'home' && !this.state.flags.readLetter) return this.story.target(p); if (p.rec.pin) return [p.rec.pin.x, p.rec.pin.z]; const q = this.quests.tracked(p); return q ? q.at || null : this.story.target(p); }
+  objectiveFor(p) { const q = this.quests.tracked(p); return q ? `<span class="obj-dot q"></span>${q.text}` : p.rec.followStory ? this.story.objective(p) : ''; } // nothing on screen unless the player chose to follow something
+  targetFor(p) { if (p.rec.pin) return [p.rec.pin.x, p.rec.pin.z]; const q = this.quests.tracked(p); return q ? q.at || null : p.rec.followStory ? this.story.target(p) : null; }
   partnerOf(p) { return this.players.find((q) => q && q !== p); }
   saveNow(silent) {
     for (const p of this.players) if (p) { p.rec.pos = [p.pos.x, p.pos.y, p.pos.z]; p.rec.loc = p.mode === 'vehicle' ? 'world' : p.loc; p.rec.yaw = p.yaw; }

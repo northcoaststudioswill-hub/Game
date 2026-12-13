@@ -45,7 +45,7 @@ export class Tutorial {
   }
   get S() { const st = this.game.state; return st.tutorial || (st.tutorial = { tabsSeen: {}, coop: 0 }); }
   rec(p) { return p.rec.tut || (p.rec.tut = {}); }
-  on(p) { const r = this.rec(p); return !r.off && !r.fin && this.game.state.settings.tutorial !== false; }
+  on(p) { const r = this.rec(p); return !r.off && !r.fin && this.game.state.settings.tutorial === true; } // opt-in beginner tips: the game drops you straight in
   steps(p) { const two = this.game.players.filter(Boolean).length > 1; return two && !this.rec(p).coopFin ? [...STEPS, ...COOP] : STEPS; }
   /** The step this player should look at next (null when there's nothing left). */
   current(p) { const r = this.rec(p); return this.steps(p).find(([k]) => !r[k]) || null; }
@@ -67,7 +67,7 @@ export class Tutorial {
     p.rec.journal.unshift({ day: g.state.day, text: 'Finished the Welcome Walk – settled in at Brightwater.' });
   }
   skip(p) { const r = this.rec(p); r.off = 1; }
-  replay(p) { p.rec.tut = {}; this.game.state.settings.tutorial = true; this.game.toast(p, 'The Welcome Walk will show again in the corner.'); }
+  replay(p) { p.rec.tut = {}; this.game.state.settings.tutorial = true; this.game.toast(p, 'Beginner tips will show in the corner.'); }
   /** Rows for the HUD card (or null). */
   card(p) {
     if (!this.on(p)) return null;
@@ -77,12 +77,9 @@ export class Tutorial {
   }
   // ---------------------------------------------------------------- device tabs
   tabOpen(p, id) {
-    const u = UNLOCK[id]; if (!u) return true;
-    const S = this.S; if (S.tabsSeen[id]) return true;
-    if (this.game.state.story >= 4 || !this.on(p) && this.rec(p).fin) return true;
-    return !!u[0](this.game, p);
+    return true; // every tab is open from the start: nothing is drip-fed
   }
-  tabNew(id) { return UNLOCK[id] && this.S.tabsSeen[id] === 0; }
+  tabNew() { return false; }
   seen(id) { if (UNLOCK[id] && this.S.tabsSeen[id] !== undefined) this.S.tabsSeen[id] = 1; }
   // ---------------------------------------------------------------- per frame
   update(dt) {
@@ -106,14 +103,13 @@ export class Tutorial {
         if (this.S.tabsSeen[id] !== undefined || !UNLOCK[id][0](g, p)) continue;
         this.S.tabsSeen[id] = 0;
         const name = (g.device.tabName && g.device.tabName(id)) || id;
-        if (st.story < 4 && g.started) g.toast(null, `📱 New in your device: ${name} – ${UNLOCK[id][1]}`);
+        void name; // no 'new in your device' toasts: everything is there to find from the start
       }
     }
     // co-op hello, once per world
-    if (ps.length > 1 && !this.S.coop && g.started && st.flags.readLetter && !ps.some((p) => p.dialog)) { // after the letter, not on top of it
+    if (ps.length > 1 && !this.S.coop && g.started && (this.coopT = (this.coopT || 0) + 0.5) > 20 && !ps.some((p) => p.dialog)) { // after the letter, not on top of it
       this.S.coop = 1;
       g.banner(null, '👥 Two of you in Wildborough', 'Money, homes and the town are shared. Each of you has your own pack, skills and friendships.');
-      setTimeout(() => g.toast(null, 'Residents sometimes need both of you at once – look for 👥 requests.'), 4000);
     }
   }
   /** Called by emotes when a high five lands. */
@@ -129,7 +125,7 @@ export const HELP = [
   ['🏡', 'Your home', 'Press [down] inside a home and choose Build mode to place furniture. Rooms, wallpaper and floors are in there too. Buy more homes from the estate agent later.'],
   ['🍄', 'Gathering and making', 'Pick up wild finds, fish from the piers, grow things in garden beds, and craft furniture at the craft table from materials you gather.'],
   ['🐾', 'Pets and creatures', 'Strays learn to trust you with daily hellos and treats. Wild creatures can be befriended and given a home in the sanctuary.'],
-  ['🧭', 'The story', 'Your objective sits at the top of the screen and the compass points the way. Follow it to uncover what hums beneath the valley – or ignore it and potter. It waits for you.'],
+  ['🧭', 'Finding your way', 'Nobody hands you a list. Talk to people, poke about and write things down: leads, rumours and requests collect in your Journal. Follow one there and the compass points the way, or follow none and simply potter.'],
   ['👥', 'Playing together', 'A second player can join from the title screen with a controller or the second set of keys. The screen splits when you\'re apart. Some requests need you both.'],
   ['📝', 'Playtesting', 'Spotted something odd or lovely? Settings › Leave a playtest note (F8 on a keyboard) marks the moment. Settings › Copy playtest report gathers your notes to send back.'],
 ];

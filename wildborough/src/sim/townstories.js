@@ -97,7 +97,7 @@ export class TownStories {
       this.startBeat();
       return;
     }
-    if (st.day < d.next || st.story < 2) return;
+    if (st.day < d.next || st.day < 2) return; // town gossip starts once you've been around a day
     const open = ARCS.filter((a) => !d.done.includes(a.id) && g.npcs.byId[a.a] && g.npcs.byId[a.b]);
     if (!open.length) return;
     const a = open[Math.floor(Math.random() * open.length)];

@@ -44,7 +44,8 @@
         if (k === 'together' && q) return { x: q.pos.x, z: q.pos.z, near: 3, loc: q.loc };
         if (k === 'highfive' && q) { if (q.loc === p.loc && d2(p, q.pos) < 3) return { emote: /High five/ }; return { x: q.pos.x, z: q.pos.z, near: 2.2, loc: q.loc }; }
       }
-      // story objective: building something is done from the device's Build tab
+      // story objective: building something is done from the device's Build tab (bots choose to follow the mystery)
+      p.rec.followStory = true;
       const ob = String(g.objectiveFor(p) || '').replace(/<[^>]+>/g, ''), bm = ob.match(/^Build an? ([A-Z][\w ]+?) (in|to)\b/);
       if (bm && (this.devTried || 0) < 4 && g.device.tabs(p).some((t) => t[0] === 'build')) return { menu: 'build', device: 'build', row: new RegExp('^' + bm[1]) };
       const tg = g.story.target(p);

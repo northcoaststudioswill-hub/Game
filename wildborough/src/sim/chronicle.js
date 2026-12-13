@@ -62,7 +62,8 @@ export class Chronicle {
     on('dropIn', ({ p, id, tea }) => { S(1); XP(p, 'host', tea ? 5 : 3); this.note('🔔', `${first(id)} popped round to see ${who(p)}${tea ? ' for a cup of tea' : ''}.`, true); });
     on('cooked', ({ p, first: isFirst, name }) => { XP(p, 'host', 2); if (isFirst) this.note('🍳', `${who(p)} cooked ${name} for the first time.`, true); });
     on('projectBuilt', ({ name }) => { S(6, `${name} – a gift to the town`); this.note('🏛️', `The town project is finished: ${name}.`); gossip(`${name} is finished – the newcomers paid for most of it`, 0.6); });
-    on('chapter', ({ stage, name }) => { S(5, `chapter ${stage}`); this.note('📖', `Chapter ${stage}: ${name}.`); });
+    on('chapter', ({ name }) => { S(5, 'a step deeper into the mystery'); this.note('📖', `${name}.`); });
+    on('questDone', ({ p, npc, title }) => { S(4, `helped ${first(npc)}`); XP(p || actor(), 'explorer', 3); this.note('📜', `${who(p)} finished “${title}” for ${first(npc)}.`); });
     on('activity', ({ id, p }) => { const a = ACT[id]; if (!a) return; XP(p || actor(), a[0], a[1]); if (a[2]) S(a[2]); });
   }
   get data() { const st = this.game.state; return st.chronicle || (st.chronicle = { list: [] }); }

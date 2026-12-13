@@ -106,11 +106,17 @@ export class Device {
   }
   t_journal(p) {
     const g = this.game, st = g.state, rows = [];
-    rows.push({ head: `Chapter ${st.story}` , label: (g.objectiveFor(p) || 'Explore Wildborough').replace(/<[^>]+>/g, ''), sub: 'Current objective' });
+    // Leads: what you've picked up so far. Nothing is forced; follow the mystery, pin one lead, or ignore them all.
+    const leads = g.story.leads(p);
+    if (leads.length) {
+      const fol = !!p.rec.followStory;
+      rows.push({ head: 'Leads', label: fol ? '🧭 Following the mystery' : '🧭 Follow the mystery', sub: fol ? 'The next lead shows at the top of the screen and on the compass. Choose to stop.' : 'Show the nearest lead at the top of the screen and on the compass.', right: fol ? 'Stop' : 'Follow', fn: () => { p.rec.followStory = !fol; if (p.rec.followStory) p.rec.track = null; } });
+      for (const [, text, at] of leads) rows.push({ label: `🔎 ${text}`, sub: at ? 'Choose to pin it on your compass.' : '', fn: at ? () => g.nav.setPin(p, at[0], at[1], text.length > 40 ? text.slice(0, 38) + '…' : text) : null });
+    } else rows.push({ head: 'Leads', label: 'Nothing to chase just now', sub: 'Talk to people and look around. New leads turn up here.' });
     for (const [id, c] of Object.entries(CLUES)) rows.push({ label: `${st.clues[id] ? '🧩' : '◻'} ${st.clues[id] ? c.name : 'Unknown clue'}`, sub: st.clues[id] ? c.text : '' });
     const act = g.quests.active(), doneQ = Object.entries(st.quests || {}).filter(([, q]) => q.done).map(([id]) => g.quests.def(id).title);
     act.forEach(({ id, d, step }, i) => rows.push({ head: i === 0 ? `Requests${doneQ.length ? ` · ${doneQ.length} done` : ''}` : undefined, label: `📜 ${d.title}${p.rec.track === id ? ' · tracking' : ''}`, sub: `${NPC_BY_ID[d.npc].name}: ${step ? step.text : ''}`, right: p.rec.track === id ? 'Untrack' : 'Track', fn: () => g.quests.track(p, id) }));
-    if (!act.length) rows.push({ head: `Requests${doneQ.length ? ` · ${doneQ.length} done` : ''}`, label: doneQ.length ? doneQ.join(' · ') : 'No requests yet', sub: 'Residents ask for help once you\'re friends (♥). Talk to them often.' });
+    if (!act.length) rows.push({ head: `Requests${doneQ.length ? ` · ${doneQ.length} done` : ''}`, label: doneQ.length ? doneQ.join(' · ') : 'No requests yet', sub: 'Plenty of residents could use a hand. Talk to them and ask.' });
     const found = DISCOVERIES.filter((d) => st.discovered[d.id]);
     rows.push({ head: `Discoveries ${found.length}/${DISCOVERIES.length}`, label: found.map((d) => d.name).join(' · ') || 'None yet', sub: '' });
     const fl = st.fishLog || {}; rows.push({ head: `Fish ${Object.keys(fl).length}/${Object.keys(FISH).length}`, label: Object.keys(FISH).map((k) => fl[k] ? `${ITEMS[k].name} ×${fl[k]}` : '???').join(' · '), sub: fl.moonscale ? 'Even the Moonscale. Rosalind is speechless.' : 'Ask Rosalind at the pier for a rod and tips.' });
@@ -273,7 +279,7 @@ export class Device {
     if (c) rows.push({ head: c.title, label: `👉 ${c.head}`, sub: c.text });
     rows.push({ head: 'How to Play' });
     for (const [ic, name, text] of HELP) rows.push({ label: `${ic} ${name}`, sub: text });
-    if (T) rows.push({ head: 'Welcome Walk', label: T.on(p) ? 'Skip the Welcome Walk' : 'Replay the Welcome Walk', sub: T.on(p) ? 'Hide the step-by-step card in the corner. You can bring it back here.' : 'Show the first-steps card again, from the start.', fn: () => { if (T.on(p)) { T.skip(p); g.toast(p, 'Welcome Walk hidden. Replay it from How to Play.'); } else { T.replay(p); const l = g.playtest.learn(p); for (const k of Object.keys(l)) delete l[k]; g.state.settings.coach = true; } } });
+    if (T) rows.push({ head: 'Beginner tips', label: T.on(p) ? 'Hide the beginner tips' : 'Show beginner tips', sub: T.on(p) ? 'Hide the step-by-step card in the corner. You can bring it back here.' : 'Off by default. Shows a short card of first things to try, if you want a nudge.', fn: () => { if (T.on(p)) { T.skip(p); g.toast(p, 'Beginner tips hidden. Bring them back from How to Play.'); } else { T.replay(p); const l = g.playtest.learn(p); for (const k of Object.keys(l)) delete l[k]; g.state.settings.coach = true; } } });
     return rows;
   }
   t_settings(p) {
@@ -284,7 +290,7 @@ export class Device {
     rows.push({ head: 'Playtest', label: '📝 Leave a playtest note', sub: `Marks this moment with where you are and what you were doing.${srcKind(p.source) === 'kb1' ? ' Shortcut: F8.' : ''} ${nNotes} saved.`, fn: () => pt.open(p) });
     rows.push({ label: '📋 Copy playtest report', sub: `Your notes${pt.errors.length ? `, ${pt.errors.length} logged glitch${pt.errors.length > 1 ? 'es' : ''}` : ''} and play stats as text to send back.`, fn: () => { const t = pt.report(); this.codeBox(p, 'Playtest report', 'Copy this and send it to the team. Thank you for playing!', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Report copied to clipboard.'), () => {}); } catch (e) { /* the dialog shows it */ } } });
     rows.push({ label: '💾 Save playtest report (.txt)', sub: 'A text file you can attach to a message or email.', fn: async () => { const r = await saveFile(`wildborough-playtest-day${st.day}.txt`, pt.report()); g.toast(p, r === 'saved' ? 'Report saved.' : SAVE_MSG[r] || 'Not saved.'); } });
-    rows.push({ label: `Controls coach: ${pt.coachOn(p) ? 'showing' : 'hidden'}`, sub: 'The first-steps card in the corner of the screen.', fn: () => { const l = pt.learn(p); if (l.done) { for (const k of Object.keys(l)) delete l[k]; st.settings.coach = true; } else { l.done = 1; } } });
+    rows.push({ label: `Controls coach: ${pt.coachOn(p) ? 'showing' : 'hidden'}`, sub: 'The first-steps card in the corner of the screen.', fn: () => { const l = pt.learn(p); if (!pt.coachOn(p)) { for (const k of Object.keys(l)) delete l[k]; st.settings.coach = true; } else { l.done = 1; st.settings.coach = false; } } });
     const UI = [0.9, 1, 1.15, 1.3, 1.5];
     rows.push({ head: 'Accessibility', label: `Text & menu size: ${Math.round((st.settings.uiScale ?? 1) * 100)}%`, sub: 'Bigger is easier to read on a TV from the couch.', fn: () => { const i = UI.indexOf(st.settings.uiScale ?? 1); st.settings.uiScale = UI[(i + 1) % UI.length]; g.applyUiScale(); } });
     const A = st.settings, MT = [1, 1.5, 2.25];
