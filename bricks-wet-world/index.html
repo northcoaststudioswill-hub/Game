@@ -1308,7 +1308,8 @@ function segDist(x,z,a,b,c,d){const vx=c-a,vz=d-b,t=clamp(((x-a)*vx+(z-b)*vz)/(v
 const RING2=72,R2A=.436,R2B=.785,CUL=[56,36];   /* the outer road: all the way round except across Brickland's yard */
 const R2X=[Math.cos(R2A)*RING2,Math.sin(R2A)*RING2,Math.cos(R2B)*RING2,Math.sin(R2B)*RING2];
 function ring2D(x,z){const a=Math.atan2(z,x);if(a>R2A&&a<R2B)return 1e9;return Math.abs(Math.hypot(x,z)-RING2)}
-function roadD(x,z){let d=Math.min(Math.abs(Math.hypot(x,z)-RING),ring2D(x,z));for(let i=0;i<ROADS.length;i++){const r=ROADS[i];const q=segDist(x,z,r[0],r[1],r[2],r[3]);if(q<d)d=q}
+const RDG={m:new Map(),n:-1};
+function roadD(x,z){let d=Math.min(Math.abs(Math.hypot(x,z)-RING),ring2D(x,z));if(RDG.n!==ROADS.length){RDG.m.clear();RDG.n=ROADS.length}const gx=Math.floor(x/16),gz=Math.floor(z/16),gk=gx*65536+gz;let L=RDG.m.get(gk);if(!L){L=[];const qx=gx*16+8,qz=gz*16+8;for(const r of ROADS)if(segDist(qx,qz,r[0],r[1],r[2],r[3])<=36)L.push(r);RDG.m.set(gk,L)}for(let i=0;i<L.length;i++){const r=L[i];const q=segDist(x,z,r[0],r[1],r[2],r[3]);if(q<d)d=q}
  d=Math.min(d,segDist(x,z,R2X[0],R2X[1],CUL[0],CUL[1]),segDist(x,z,R2X[2],R2X[3],CUL[0],CUL[1]));
  d=Math.min(d,segDist(x,z,BL.x-30,BL.z-38,BL.x-10,BL.z-14));return d}
 function terrainH(x,z){
@@ -2260,7 +2261,7 @@ const billMat=vinyl('#ffffff',{map:billTex});
 const CASHI={mesh:null,cap:0};
 function cashMesh(cap){if(CASHI.mesh){world.remove(CASHI.mesh);CASHI.mesh.dispose()}const M=new THREE.InstancedMesh(billGeo,billMat,cap);M.castShadow=true;M.frustumCulled=false;M.count=0;
  M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);world.add(M);CASHI.mesh=M;CASHI.cap=cap}
-function cashSync(){const c=camera.position,D=Math.min(GFX.D||1e9,300)+12,D2=D*D;if(CASH.length>CASHI.cap)cashMesh(Math.max(512,CASH.length*2));
+function cashSync(){const c=camera.position,D=Math.min(GFX.D||1e9,300)+12,D2=D*D;CASHI.D2=(D+24)*(D+24);if(CASH.length>CASHI.cap)cashMesh(Math.max(512,CASH.length*2));
  const M=CASHI.mesh;let n=0;for(const w of CASH){const m=w.m;if(!m.visible||m.position.y<-100)continue;const dx=m.position.x-c.x,dz=m.position.z-c.z;if(dx*dx+dz*dz>D2)continue;
   m.updateMatrix();M.setMatrixAt(n++,m.matrix)}
  M.count=n;M.instanceMatrix.needsUpdate=true}
@@ -2924,7 +2925,7 @@ function updTown(dt){
   if(n.seat)Object.assign(t,SEATED,{elL:-1.2,elR:-1.2,shXL:-.7,shXR:-.7,curl:1});
   if(n.talkT>0){n.talkT-=dt;t.nkX=Math.sin(T*9)*.06;if(n.pose!=='baby'&&n.pose!=='cross'){t.shXL=-.5+Math.sin(T*5)*.25;t.elL=-1;t.shZL=.25}}
   if(n.sesh)Object.assign(t,n.sesh);if(n.high>0){t.bob+=Math.sin(T*1.3+n.x)*.025*n.high;t.nkX+=.12*n.high}
-  if(!R.root.parent)continue;   /* streamed out: nobody sees the pose, so it isn't worked out */
+  if(!R.root.parent||n.lodFar)continue;   /* streamed out (or too far to be drawn): nobody sees the pose, so it isn't worked out */
   applyRig(R,t);R.flip.position.y=R.fy;whacked(n,R);talkFace(R,talking);for(const e of R.eyes)e.scale.y=(T+n.x)%4.3<.12?.12:1-.5*(n.high||0)}}
 /* a plunger to the body: they rock back and stagger, then settle */
 function whacked(n,R){const h=T-(n.hitT||-9);if(h>.7){if(h<1.5){R.flip.rotation.z=0;R.body.scale.set(1,1,1)}return}const k=Math.pow(1-h/.7,2),wob=Math.sin(h*28)*k;
@@ -2954,7 +2955,7 @@ function updCast(dt){
    if(c.cheer&&cine){const h=Math.abs(Math.sin(T*7+c.x));Object.assign(t,{shXL:-2.75,shXR:-2.75,shZL:.3+h*.2,shZR:.3+h*.2,elL:-.2,elR:-.2,curl:.1,bob:h*.16,knL:.3-h*.25,knR:.3-h*.25,hipL:-.15+h*.12,hipR:-.15+h*.12,nkX:-.15})}
    c.col3.x=c.x;c.col3.z=c.z;c.col3.r=.5;c.col3.y0=c.y;c.col3.y1=c.y+2.3}
   if(c.sesh)Object.assign(t,c.sesh);if(c.high>0){t.nkX+=.12*c.high}
-  applyRig(R,t);R.body.scale.set(1,1,1);R.flip.rotation.set(0,0,0);R.flip.position.y=R.fy;if(R.phone)R.phone.visible=false;if(c.hitT&&!seated(c))whacked(c,R);
+  if(!c.lodFar)applyRig(R,t);R.body.scale.set(1,1,1);R.flip.rotation.set(0,0,0);R.flip.position.y=R.fy;if(R.phone)R.phone.visible=false;if(c.hitT&&!seated(c))whacked(c,R);
   if(R.mouth)talkFace(R,speakT>0&&speakWho===c.name);
   if(R.stache)R.stache.rotation.z=(speakT>0&&speakWho===c.name)?Math.sin(T*28)*.09:0;
   for(const e of R.eyes)e.scale.y=(T+c.x)%4<.12?.12:1-.5*(c.high||0)}}
@@ -4633,7 +4634,7 @@ function updateWorld(dt){
  for(let i=0;i<SEGS;i++)FILL[i]=FILL[i]<FILLT[i]?Math.min(FILLT[i],FILL[i]+dt*.22):FILL[i];
  updRopes();updWheel(dt);for(const f of LANTERN.fans)f.rotation.y+=dt*9;hum(dt);WHEEL.ball.scale.setScalar(1+Math.sin(T*3)*.08);
  for(const p of PARTS)if(!p.got){p.g.rotation.y=T*1.6;p.g.position.y=p.y+Math.sin(T*2+p.x)*.15}
- for(const w of CASH)if(!w.got){w.m.rotation.y=T*2.4+w.ph;w.m.position.set(w.x,w.y+Math.sin(T*2+w.ph)*.12,w.z)}
+ {const cp=camera.position,CD2=CASHI.D2||1e12;for(const w of CASH)if(!w.got){const ex=w.x-cp.x,ez=w.z-cp.z;if(ex*ex+ez*ez>CD2)continue;w.m.rotation.y=T*2.4+w.ph;w.m.position.set(w.x,w.y+Math.sin(T*2+w.ph)*.12,w.z)}}
  for(const j of JETS){j.cool-=dt;const s=j.cool>0?1.6:1+Math.sin(T*6+j.x)*.06;j.col.scale.set(s,s,s);if(Math.random()<dt*8)burst(j.x+rnd(-.5,.5),j.b+5+rnd(0,2),j.z+rnd(-.5,.5),1,'#e9fbff',1.5,2,.8,.8)}
  for(const c of CLOUDS){c.position.x+=dt*1.2;if(c.position.x>340)c.position.x=-340}
  for(const b of BALLS)b.rotation.y+=dt*.2;
@@ -6471,8 +6472,28 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;
  const cols=[...[-1,1].map(sx=>colCyl(cx+Math.cos(a)*sx*W,cz+Math.sin(a)*sx*W,.32,DECK,DECK+H)),colBox(cx,cz,W+.4,.25,DECK+H-.35,DECK+H+.5,-a)];
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
  STORY.arch={g,cols,cut,pre,m:-1}}
+/* opening day round the ring: poles on the outer bank with strings of flags between them, up once every section runs */
+{const rr=RR+RW+.9,N=48,H=3.1,good=[],tops=[];
+ for(let i=0;i<N;i++){const a=i/N*TAU,x=Math.cos(a)*rr,z=Math.sin(a)*rr;let ok=Math.abs(angDiff(a,.74))>.09&&roadD(x,z)>3,s=DECK;
+  for(let k=0;k<SEGS&&ok;k++)if(Math.abs(angDiff(a,k/SEGS*TAU+SOFF+.3))<.05)ok=false;
+  if(ok){s=supportAt(x,z,50)[0];ok=Math.abs(s-DECK)<.3&&!COLS.some(c=>!c.floorOnly&&c.y1>s+.2&&c.y0<s+3.5&&over(c,x,z,.3))}
+  good.push(ok);tops.push([x,s+H,z])}
+ const idx=good.map((g,i)=>g?i:-1).filter(i=>i>=0),g=new THREE.Group();g.visible=false;world.add(g);
+ const pm=new THREE.InstancedMesh(CYL(.05,.065,H,6),vinyl('#ffffff',{roughness:.5}),idx.length),cm=new THREE.InstancedMesh(SPH(.11,8,6),vinyl('#ffd23d',{roughness:.35,clearcoat:.3}),idx.length);
+ pm.castShadow=false;cm.castShadow=false;const M=new THREE.Matrix4(),cols=[];
+ idx.forEach((i,k)=>{const[x,y,z]=tops[i];M.makeTranslation(x,y-H/2,z);pm.setMatrixAt(k,M);M.makeTranslation(x,y+.08,z);cm.setMatrixAt(k,M);cols.push(colCyl(x,z,.12,y-H,y))});
+ g.add(pm,cm);
+ const pos=[],col=[],C=new THREE.Color(),pal=['#ef4b4b','#ffd23d','#2f6fdb','#ffffff','#3cc46a','#ff5fa2'],at=(p,q,t,sag)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-sag*4*t*(1-t),p[2]+(q[2]-p[2])*t];
+ const tri=(a,b,c,hex)=>{pos.push(...a,...b,...c);C.set(hex);for(let k=0;k<3;k++)col.push(C.r,C.g,C.b)};let fc=0;
+ for(const i of idx){const j=(i+1)%N;if(!good[j])continue;const p=tops[i],q=tops[j],sg=.55;
+  for(let k=0;k<10;k++){const a=at(p,q,k/10,sg),b=at(p,q,(k+1)/10,sg),a2=[a[0],a[1]-.04,a[2]],b2=[b[0],b[1]-.04,b[2]];tri(a,b,b2,'#f4f4f4');tri(a,b2,a2,'#f4f4f4')}
+  for(let k=0;k<9;k++){const t=(k+.5)/9,l=at(p,q,t-.035,sg),r=at(p,q,t+.035,sg),m=at(p,q,t,sg);tri(l,r,[m[0],m[1]-.42,m[2]],pal[fc++%pal.length])}}
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));fg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));fg.computeVertexNormals();fg.computeBoundingSphere();
+ const fm=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6}));fm.castShadow=false;g.add(fm);
+ for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
+ STORY.flags={g,cols,n:idx.length}}
 function storyArch(){const A=STORY.arch;if(!A)return;const m=finished?2:(riverDone()&&!STORY.dry)?1:0;if(A.m===m)return;A.m=m;const on=m>0;
- A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;for(const c of A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
+ A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;const F=STORY.flags;if(F)F.g.visible=on;for(const c of F?A.cols.concat(F.cols):A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
 /* act one, the hook: once nothing else is pointing anywhere, the phone points at the nearest garden on the ring */
 function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||typeof PHN==='undefined'||PHN.ping||playT<25)return;STORY.hooked=true;
  let b=null,bd=1e9;for(const q of RIV.secs){const d=Math.hypot(q.sx-P.x,q.sz-P.z);if(d<bd){bd=d;b=q}}if(!b)return;
@@ -6705,7 +6726,7 @@ function updLOD(dt){updLights();updDetails();updTLOD(dt);if((LOD.t-=dt)>0)return
  if(!LOD.list){LOD.list=[];for(const a of[...TOWN,...CHARS]){const r=a.rig&&a.rig.root;if(!r)continue;const ms=[];r.traverse(o=>{if(o.isMesh||o.isSprite)ms.push(o)});LOD.list.push({a,r,ms,far:false})}}
  const cx=camera.position.x,cz=camera.position.z;
  /* every point light in the scene costs every lit pixel, even switched off at zero, so only the ones that are on and near are kept */
- for(const o of LOD.list){const far=o.a!==ACT&&!INDOOR&&!cine&&Math.hypot(o.r.position.x-cx,o.r.position.z-cz)>LOD.R;if(far!==o.far){o.far=far;for(const m of o.ms)m.layers.set(far?1:0)}}updLOD2(cx,cz)}
+ for(const o of LOD.list){const far=o.a!==ACT&&!INDOOR&&!cine&&Math.hypot(o.r.position.x-cx,o.r.position.z-cz)>LOD.R;o.a.lodFar=far;if(far!==o.far){o.far=far;for(const m of o.ms)m.layers.set(far?1:0)}}updLOD2(cx,cz)}
 /* people, the close-up details (eyes, mouths, buttons, phones, little held things): past 30 m they are a pixel or two, so they
    go on the layer the camera doesn't draw, and come back as Brick gets near. Lil Cache's spawn bugs are tiny too: past the
    distance people are drawn at, they aren't drawn either (they keep hopping about). Nothing else about them changes. */
