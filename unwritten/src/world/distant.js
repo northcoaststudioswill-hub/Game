@@ -106,6 +106,29 @@ export function buildDistance(env) {
       radius: (t, th) => (4.2 - t * 2.6) * superSection(th, 3),
       coord: (p, i) => Math.floor(i / 10) * 0.2 + 3,
     }));
+    // the road the stair comes down to: the Makers' old way across the low country to Ahn-Meru, a raised
+    // bed of laid stone with a marker post every so often, the way they marked the valley's rows
+    {
+      const sx = 197.5, sz = 4.6, ex = A.x - 38, ez = A.z - 10, cx = 250, cz = 2, pts = [], posts = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24, u = 1 - t;
+        pts.push([u * u * sx + 2 * u * t * cx + t * t * ex, u * u * sz + 2 * u * t * cz + t * t * ez]);
+      }
+      // a short landing at the stair's foot, then the road
+      mon.push(butte(strata, { row: ROW.ARCH, x: sx - 1, z: sz, y0: lowY(sx, sz) - 3, height: 6.2, radius: 4.5, sx: 1.2, seed: 540, rowH: 0.7 / detail, segs: Math.round(16 * detail) + 4,
+        amp: 0.3, erosion: 0.2, fracture: 0.3, lobes: 0.02, profile: [[0, 1.08], [0.85, 1.0], [1, 0.96]], coord: (p) => p.y * 0.05 + 2, minBed: 0.03, fullH: true }));
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az);
+        mon.push(sweep(strata, {
+          row: ROW.ARCH, nu: 6, nv: 2, amp: 0.15, erosion: 0.1, erosionFreq: 0.1, seed: 541 + i,
+          path: (t, o) => { const x = lerp(ax, bx, t), z = lerp(az, bz, t); o.set(x, lowY(x, z) + 0.2, z); },
+          radius: (t, th) => 2.1 * superSection(th, 6) * (i === 23 ? 1 - 0.6 * t : 1), coord: () => 2.6 + i * 0.05,
+        }));
+        if (i % 3 === 1) posts.push([mx + (i % 2 ? 3.4 : -3.4) * (bz - az) / L, mz - (i % 2 ? 3.4 : -3.4) * (bx - ax) / L, i]);
+      }
+      for (const [x, z, i] of posts) mon.push(butte(strata, { row: ROW.ARCH, x, z, y0: lowY(x, z) - 1, height: i % 4 === 3 ? 1.6 : 4.2, radius: 0.75, seed: 570 + i,
+        rowH: 0.6 / detail, segs: 7, amp: 0.1, erosion: 0.1, fracture: i % 4 === 3 ? 0.4 : 0.05, lobes: 0, profile: [[0, 1.1], [0.9, 1.0], [1, 0.85]], coord: (p) => p.y * 0.1 + i, minBed: 0.03, fullH: true }));
+    }
     for (let k = 0; k < 9; k++) {
       const a = k / 9 * TAU + 0.3, R = 34 + (k % 3) * 6, x = A.x + Math.cos(a) * R, z = A.z + Math.sin(a) * R, broken = k % 3 === 1;
       mon.push(butte(strata, {

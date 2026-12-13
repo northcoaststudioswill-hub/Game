@@ -128,6 +128,25 @@ export class KolusWay {
     this.group.add(glass); this.glass = glass;
     const gx = (ROW18.x0 + ROW18.x1) / 2, gz = ROW18.z + 1.4;
     this.glassFocus = new THREE.Vector3(gx, ground(gx, gz) + 0.4, gz);
+    // shards: where the row's glaze cracked as it opened, flakes of it lie loose in the sand round the edges,
+    // half buried, catching the sun as he walks past
+    {
+      const rng = makeRng(1819), n = 64, geo = new THREE.TetrahedronGeometry(0.11, 0);
+      geo.scale(1, 0.16, 0.7);
+      const sh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#a8d4cb', roughness: 0.15, metalness: 0.1, emissive: '#16403c', emissiveIntensity: 0.3 }), n);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      this.shards = [];
+      for (let i = 0; i < n; i++) {
+        const side = rng() < 0.5 ? -1 : 1, x = ROW18.x0 - 1 + rng() * (ROW18.x1 - ROW18.x0 + 3);
+        const z = ROW18.z + side * (1.4 + rng() * 2.4) + (rng() - 0.5) * 0.6;
+        e.set((rng() - 0.5) * 0.9, rng() * 6.28, (rng() - 0.5) * 0.9); q.setFromEuler(e);
+        const k = 0.5 + rng() * 1.3; sc.set(k, k, k); v.set(x, ground(x, z) + 0.005, z);
+        m.compose(v, q, sc); sh.setMatrixAt(i, m); sh.setColorAt(i, new THREE.Color(1, 1, 1));
+        this.shards.push({ x, z, ph: rng() * 6.28, f: 0.6 + rng() * 1.4 });
+      }
+      sh.instanceColor.setUsage(THREE.DynamicDrawUsage); sh.receiveShadow = true; sh.name = 'row18-shards';
+      this.group.add(sh); this.shardMesh = sh; this._c = new THREE.Color();
+    }
     // where the stair begins: the lip of the First Stratum
     const W = S.waydown;
     this.lip = new THREE.Vector3(W.x + 1.8, C.groundHeight(W.x + 1.8, W.z, 200), W.z);
@@ -253,6 +272,7 @@ export class KolusWay {
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
     const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
+    if (gd < 40) this._shards(player);
     this.glass.material.emissiveIntensity = 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
   }
 
@@ -272,6 +292,16 @@ export class KolusWay {
       c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  _shards(player) {
+    // a glint is the sun's angle between shard and eye: it moves as he moves, so walking past sets them off
+    const M = this.shardMesh, c = this._c;
+    for (let i = 0; i < this.shards.length; i++) {
+      const s = this.shards[i], g = Math.pow(Math.max(0, Math.sin(s.ph + (player.x - s.x) * s.f * 1.3 + (player.z - s.z) * 0.7)), 24);
+      c.setScalar(1 + g * 6); M.setColorAt(i, c);
+    }
+    M.instanceColor.needsUpdate = true;
   }
 
   _devil(dt, player, east) {
