@@ -455,7 +455,7 @@ async function memoryBreaks() {
   for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: 'cool' }); }
   await wait(0.8);
   // under the cut, any swing still in the air is let go: they stand, blades down
-  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); }
+  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); if (f.anim) { f.anim.override = null; f.anim.stop(0.35); } }
   // on him where he fell, then up and away from him, the colour going out of it: the memory letting go
   { const d = downShot(K), h = d.hp, far = [h[0] + (d.from[0] - h[0]) * 2.1, d.gy + 5.8, h[2] + (d.from[2] - h[2]) * 2.1];
     G.cam.cut([d.to, d.look], [far, d.look], 5.2); }

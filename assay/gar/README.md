@@ -256,6 +256,12 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
   - The bay is lit by three lights instead of five.
   - Quick camera moves over long distances are cuts, so the camera never flies through a crowd.
 
+### The loop, start to desk (staging only)
+- **When the memory breaks:** the men he was fighting stop where they stand and look at him, and any swing still in the air is let go. The camera starts low on him where he fell, then cranes up and away while the colour drains out of the frame. The card and the record follow, and the colour comes back at the desk.
+- **Day three:** its card goes up before the camp is built and stays until the camp is ready, so there is no stretch of black between night one and the camp.
+- **The Pairing's end:** the last close-up on Kael is taken from below his eye line, so the lit gallery stands behind him rather than a dark wall. The Pairing's lessons and its health floor end with the Pairing, even when a run skips past it.
+- **The desk:** the room camera sits a little further back and higher, so Sorrel's head clears the place title.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.
