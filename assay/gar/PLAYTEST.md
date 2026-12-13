@@ -36,6 +36,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - **The Pinning** follows the Keep straight away (no rest between). Go up with the boots and see whether he follows.
 - **The Assayer** starts in the air on his boots. Jump to cut him, or catch him where he lands; at half the straps are cut.
 - **The Lamp:** when he calls them to the fire, the rest of Violet stands round it and Teal stands further out; they stay to watch the fight.
+- **The named have their own faces:** Petra, Oswin, Thorne, Corin and the Sisters Vey on day three, and Merrow on the Lamp night. Are they easy to tell apart from the crowd and from each other?
 - **Not in this build:** the arrival and the sorting.
 
 ### The back half (new)

@@ -29,7 +29,7 @@ import { STACK } from '../world/stack.js';
 import { ISLE } from '../world/terrain.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
-import { ASSAY2, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
+import { ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, howLocked, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -965,23 +965,23 @@ const sayL = (who, text) => [who, text], narrL = (text) => [null, text];
 const VEY = [narrL('Two cadets in teal, come up from the river to read our bar. Nobody stops them. A board is there to be read.'), sayL('Vey', 'Eleventh.'), sayL('Vey', 'One had heard twelfth. One is almost disappointed.'), narrL('They have the same face and the same way of standing, a hand apart. They do not look at me. They look at where I would have to put my feet to reach them both.')];
 const DAY3_WHERE = 'Day three · House Violet';
 const CAMP_FOLK = [
-  { id: 'petra', name: 'Petra Lune', body: 'v0', at: [1.5, 10.7], face: [3.3, 9.6], lines: [
+  { id: 'petra', name: 'Petra Lune', body: 'petra', at: [1.5, 10.7], face: [3.3, 9.6], lines: [
     [sayL('Petra', 'Forty on the roll. One keeps the column because nobody else will, and because sooner or later somebody will ask.'), narrL('At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.')],
     [sayL('Petra', 'Sorrel. You are the one who walked out of the Pairing with bread in your pack. Aldane\'s bread.'), sayL('Kael', 'One has not eaten it.'), sayL('Petra', 'No. Nobody could. ...There are forty in this House and a valley full of deer, and not one has ever lit a fire. At home one rings.'), sayL('Petra', 'The Assayers will not come down. They hover up there on their boots and write. A House that cannot feed itself is a result, to them. They note it and price it.'), narrL('Forty heirs of the people who ration my tier\'s air, and they are three days from starving beside a river. I ought to enjoy it more than I do.')],
     [sayL('Petra', 'One is watching you do it. One is not too proud to watch.')]] },
-  { id: 'oswin', name: 'Oswin Hale', body: 'v1', at: [-0.8, 9.6], face: [0.6, 8.6], lines: [
+  { id: 'oswin', name: 'Oswin Hale', body: 'oswin', at: [-0.8, 9.6], face: [0.6, 8.6], lines: [
     [sayL('Oswin', 'Father finished ninth at his Assay. He has been ninth for thirty years. One is not to finish ninth. That was the whole of the advice.'), narrL('He is trying to split wet wood with a practice blade. They are issued blunt, four for forty, on purpose. He has not worked out yet that it is on purpose.')],
     [sayL('Oswin', 'You know what this is for? The Assay. My father told me the night before the lift.'), sayL('Oswin', 'Twelve Houses send their heirs the year they come of age. One wins. The winner is given a post on the Spire. The rest go home and are told for the rest of their time exactly where they finished.'), sayL('Kael', 'And the ones who do not walk out of the Pairing?'), sayL('Oswin', '...One does not ask. Their lines are closed. There is a word for it. Balanced.'), narrL('The same word. They use it on their own children. I had thought it was only ours.')],
     [sayL('Oswin', 'If you get that pump to draw, I shall carry the water myself. Do not tell my mother.')]] },
-  { id: 'corin', name: 'Corin Ashby', body: 'v1', at: [-2.4, 10.9], face: [-0.8, 9.6], lines: [
+  { id: 'corin', name: 'Corin Ashby', body: 'corin', at: [-2.4, 10.9], face: [-0.8, 9.6], lines: [
     [sayL('Corin', 'One has counted the lamp oil. Twelve flasks, for forty, for a season. It is only arithmetic, Sorrel, but somebody ought to be doing it.'), narrL('He is right. He is also pleased to be right. I do not know yet which of those is going to matter.')]] },
   { id: 'cadv2', name: 'A cadet who has not slept', body: 'v0', at: [-0.4, 6.4], face: [-2.6, 4.0], lines: [
     [sayL('A cadet', 'They took the losers out by the other door. One watched for it to open again. It has not opened again.'), narrL('Nobody up here says where that door goes. They say a pairing "balanced". I have heard the word used that way before.')],
     [sayL('A cadet', 'One was told there would be servants. One was told a great many things. One was told the Assay is where a House learns what its heir is worth.'), sayL('A cadet', 'It is where the heir learns what the House is worth. Mine sent one cloak. It has the crest on it.'), narrL('She is wearing it. She has not taken it off in three days. It is very fine, and it is not warm.')]] },
-  { id: 'thorne', name: 'Thorne', body: 'v1', at: [7.9, 7.3], face: [3.3, 9.6], lines: [
+  { id: 'thorne', name: 'Thorne', body: 'thorne', at: [7.9, 7.3], face: [3.3, 9.6], lines: [
     [sayL('Thorne', 'That is the captain\'s wood. One was elected captain on the lift. By acclaim.'), sayL('Thorne', 'One is keeping it dry until one has decided what it is for.')]], after: [sayL('Thorne', '...Where does one put the pickets, Sorrel.'), narrL('He asks it to the ground. It is the bravest thing he has done in three days.')] },
-  { id: 'vey1', name: 'The Sisters Vey', body: 't0', at: [5.6, 8.9], face: [6.2, 7.6], lines: [VEY] },
-  { id: 'vey2', name: 'The Sisters Vey', body: 't0b', at: [6.4, 8.7], face: [6.2, 7.6], lines: [VEY] },
+  { id: 'vey1', name: 'The Sisters Vey', body: 'ansa', at: [5.6, 8.9], face: [6.2, 7.6], lines: [VEY] },
+  { id: 'vey2', name: 'The Sisters Vey', body: 'oria', at: [6.4, 8.7], face: [6.2, 7.6], lines: [VEY] },
 ];
 const CAMP_SPOTS = [
   { id: 'pack', at: [0.9, 7.3], label: 'My pack', verb: 'Look', lines: [narrL('Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.'), narrL('Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.')] },
@@ -1059,18 +1059,16 @@ async function campDay(day, A) {
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
   G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 };   // the camp, kept off the tree line
   G.world.campFire('cold'); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
-  const B = campBodies(), use = { v0: 0, v1: 0 };
+  const B = campBodies(), use = { v0: 0, v1: 0 }, own = await ownBodies(CAMP_FOLK);
   const folk = CAMP_FOLK.map(o => {
-    let f; if (o.body === 't0') f = B.t0; else if (o.body === 't0b') f = B.t0b; else f = B[o.body][use[o.body]++];
+    let f; if (own[o.body]) f = own[o.body]; else if (o.body === 't0') f = B.t0; else if (o.body === 't0b') f = B.t0b; else f = B[o.body][use[o.body]++];
     dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop(); f.ai = null; f.state = 'idle';
     f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
     f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
     return { ...o, f, n: 0 };
   });
-  // the twins wear one face: the second sister's hair as the first's
-  const v1 = folk.find(o => o.id === 'vey1').f, v2 = folk.find(o => o.id === 'vey2').f, keep = v2.c.mat.hair?.color.clone();
-  for (const h of ['hair', 'hairS']) if (v1.c.mat[h] && v2.c.mat[h]) v2.c.mat[h].color.copy(v1.c.mat[h].color);
-  G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => { if (keep) for (const h of ['hair', 'hairS']) v2.c.mat[h]?.color.copy(keep); } };
+  /* the twins are built as twins now (Ansa and Oria, char/assay2.js): one face, one dark hair */
+  G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => {} };
   K.pos.set(0.4, 0, 7.6); K.facing = Math.atan2(3.3 - 0.4, 9.6 - 7.6); K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.place('Day three', A.name); ui.foe('House Violet', 'Thorne', 'Guard');
   G.cam.cut(closeUp(K, 4.6, 1.8, 0.5), closeUp(K, 3.3, 1.2, 0.2), 9);   /* on him, the river behind: the old shot had a tent across the lens */
@@ -1332,7 +1330,7 @@ async function nightRoom(room) {
   if (N.camp) {
     G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit');
     const B = campBodies(), use = { v0: 0, v1: 0 };
-    const own = {}; for (const o of N.folk) if (o.body === 'corin' || o.body === 'lucan') own[o.body] = await bossFighter(o.body, o.name);   /* those with a face of their own */
+    const own = await ownBodies(N.folk);   /* those with a face of their own */
     folk = N.folk.map(o => {
       const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
       dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
@@ -2292,6 +2290,18 @@ function breakBlade(D) {
 // ------------------------------------------------------------------------------ the set pieces after the Ford
 // Each of them is built the first time he is met.
 const BOSSF = {};
+// The named of the camp wear their own faces (char/assay2.js, all provisional). Those who are also fought (the Sisters
+// Vey, Corin, Lucan) share the one fighter with their fight; the rest are built once, plainly, the first time they are met.
+const FOLKF = {}, OWN_BODY = new Set(['petra', 'oswin', 'thorne', 'merrow', 'ansa', 'oria', 'corin', 'lucan']);
+async function folkFighter(id, name) {
+  if (id === 'lucan' || ASSAY2[id]) return bossFighter(id, ASSAY2[id]?.name || name);
+  if (FOLKF[id]) return FOLKF[id];
+  G.waiting = true; const c = await buildCharacterAsync(FOLK_OWN[id], { quality: P.char * 0.75 }, SLICE); G.waiting = false;
+  const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 24, poise: 12, speed: 3.6, team: id === 'merrow' ? 'teal' : 'violet', name });
+  f.trail = G.fx.trail(c.sockets.blade, [1, 0.9, 0.8]); f.update(1 / 60); chalked(f); c.root.visible = false; renderer.compile(scene, camera);
+  return FOLKF[id] = f;
+}
+async function ownBodies(list) { const own = {}; for (const o of list) if (OWN_BODY.has(o.body) && !own[o.body]) own[o.body] = await folkFighter(o.body, o.name); return own; }
 async function bossFighter(id, name) {
   if (BOSSF[id]) return BOSSF[id];
   G.waiting = true;

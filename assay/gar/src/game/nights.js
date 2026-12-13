@@ -151,15 +151,15 @@ export const NIGHTS = {
     mark: (W) => W.circle || W.night.ready(W) ? 'fire' : null,
     spawn: [-4.6, 7.6], face: [3.3, 8.75],
     folk: [
-      { id: 'petra', name: 'Petra Lune', body: 'v0', at: [-0.6, 8.0], face: [3.3, 8.75], ring: [1.0, 8.1], lines: [
+      { id: 'petra', name: 'Petra Lune', body: 'petra', at: [-0.6, 8.0], face: [3.3, 8.75], ring: [1.0, 8.1], lines: [
         s('Petra', 'Three nights. Each time they came where the line was thinnest. One set those pickets oneself, and told nobody but the council. That is four people, Sorrel. You are one of them.'),
         s('Petra', 'I stood the ford with Merrow from dusk until the second watch. He will say so. One dislikes needing a Teal to say so.'),
         n('Four people. Petra, Oswin, Corin who keeps the stores, and me. And thirty of House Teal under our standard, who were told nothing and hear everything.')] },
-      { id: 'merrow', name: 'Merrow', body: 't0', at: [7.3, 9.5], face: [3.3, 8.75], ring: [8.5, 8.9], lines: [
+      { id: 'merrow', name: 'Merrow', body: 'merrow', at: [7.3, 9.5], face: [3.3, 8.75], ring: [8.5, 8.9], lines: [
         s('Merrow', 'You will want it to be one of the Teal. Thirty of them asleep under a Violet standard. Who else? One would think it too.'),
         s('Merrow', 'I stood the ford with Lune from dusk to the second watch. Ask her. Then ask yourself who gains if Violet turns on its Teal three weeks before the keep.'),
         n('He is right, and he knows I know it. That is the cleverest part of the whole thing. Whoever lit that lamp lit it knowing where everybody would look.')] },
-      { id: 'oswin', name: 'Oswin Hale', body: 'v1', at: [3.9, 10.7], face: [3.3, 8.75], ring: [6.1, 10.2], lines: [
+      { id: 'oswin', name: 'Oswin Hale', body: 'oswin', at: [3.9, 10.7], face: [3.3, 8.75], ring: [6.1, 10.2], lines: [
         s('Oswin', 'If you are looking at prints, it is not my leg you want. The Vey girl opened the right one, two days ago. I have been dragging the right ever since, and I should be obliged if you did not stare.'),
         s('Oswin', 'I was on the council when the pickets were set. I know how that sounds. I have known you twenty-five days and it has been the best-fed month of my time. One does not sell that.')] },
       { id: 'corin', name: 'Corin Ashby', body: 'corin', at: [-2.4, 10.9], face: [-0.8, 9.6], ring: [0.5, 10.3], lines: [
@@ -237,9 +237,9 @@ export const NIGHTS = {
     folk: [
       { id: 'cadt1', name: 'A cadet of House Teal', body: 't0', at: [6.5, 8.3], face: [9.4, 7.4], lines: [s('A cadet of House Teal', 'You are on Teal\'s side of the fire, Violet.'),
         n('Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.')] },
-      { id: 'oswin', name: 'Oswin Hale', body: 'v1', at: [3.9, 10.3], face: [3.3, 8.75], lines: [s('Oswin', 'Is that... one is not permitted to touch them. It is the only rule they have.'), s('Kael', 'One added a line.'),
+      { id: 'oswin', name: 'Oswin Hale', body: 'oswin', at: [3.9, 10.3], face: [3.3, 8.75], lines: [s('Oswin', 'Is that... one is not permitted to touch them. It is the only rule they have.'), s('Kael', 'One added a line.'),
         n('He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.')] },
-      { id: 'petra', name: 'Petra Lune', body: 'v0', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [s('Petra', 'One had you down as lost. One had ruled the line and everything.'),
+      { id: 'petra', name: 'Petra Lune', body: 'petra', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [s('Petra', 'One had you down as lost. One had ruled the line and everything.'),
         n('She rubbed something off her slate with her thumb. Then she put the slate under her arm and fell in a pace behind me, without being asked.')] },
       // the rest of the camp, Violet and Teal: they stand where they are until the ribbon is broken
       { id: 'c0', body: 'v0', at: [1.6, 10.6], face: [3.3, 8.75] }, { id: 'c1', body: 'v1', at: [5.4, 10.0], face: [3.3, 8.75] }, { id: 'c2', body: 'v1', at: [-3.4, 9.6], face: [0, 8] },
@@ -266,13 +266,13 @@ export const NIGHTS = {
     mark: (W) => W.night.ready(W) ? 'fire' : null,
     spawn: [-4.6, 7.6], face: [3.3, 8.75], arena: [0, 7.6, 11, 5.6],
     folk: [
-      { id: 'petra', name: 'Petra Lune', body: 'v0', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [
+      { id: 'petra', name: 'Petra Lune', body: 'petra', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [
         s('Petra', 'Pickets are set. Two on the ford, four on the ridge path. One checked them oneself.'),
         s('Petra', 'Forty-six days ago I could not light a fire. I have killed two people since. One notes the order in which one learned things.'),
         s('Kael', 'Which do you wish you had learned first?'),
         s('Petra', '...The fire. One could have stopped there, and been somebody who knew how to make a fire.'),
         n('She is eighteen. By winter she will keep a column of the Count, and she will be good at it, and I will sit two rows behind her and never once say I remember this.')] },
-      { id: 'oswin', name: 'Oswin Hale', body: 'v1', sit: true, at: [4.3, 10.9], face: [3.3, 9.6], lines: [
+      { id: 'oswin', name: 'Oswin Hale', body: 'oswin', sit: true, at: [4.3, 10.9], face: [3.3, 9.6], lines: [
         s('Oswin', 'Do not look at the leg. The Assayers have a salve. They will bring it down when the Assay is over and not before. It would not be a result otherwise.'),
         s('Oswin', 'My father finished ninth. If you take the keep tomorrow I shall have finished second, behind a man who lit a fire. He will never recover from it.'),
         s('Oswin', '...Noted, Sorrel. That is the word, is it not. I have said it all my time. I do not think I ever meant it before.'),
