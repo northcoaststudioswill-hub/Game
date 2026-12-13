@@ -216,7 +216,9 @@ export class Animator {
     // hips height & bob
     const crouch = ctx.crouch || 0;
     const nominal = d.legLen - 0.012 - run * 0.05 * P.bounce - crouch * 0.16 - (ctx.carry ? 0.02 : 0);
-    const bobAmp = (0.018 + run * 0.045) * P.bounce * moveW;
+    // mood (residents): a spring in the step and bigger arm swing when happy, a slump and a heavy head when low
+    const md = ctx.mood === undefined ? 0 : clamp((ctx.mood - 0.55) * 2.2, -1, 1), joy = Math.max(0, md), slump = Math.max(0, -md);
+    const bobAmp = (0.018 + run * 0.045) * P.bounce * moveW * (1 + joy * 0.4 - slump * 0.35);
     const bob = Math.cos(TAU * 2 * (ph - duty / 2)) * bobAmp;
     const gL = ctx.groundL || 0, gR = ctx.groundR || 0;
     const drop = Math.max(0, -Math.min(gL, gR)) * 0.85;
@@ -248,13 +250,13 @@ export class Animator {
     // pelvis/torso counter rotation
     const hy = Math.sin(TAU * ph) * 0.13 * P.sway * moveW;
     p.set('hips', 0, hy, Math.cos(TAU * ph) * 0.035 * P.sway * moveW + shift * 0.5);
-    const lean = P.posture + v * 0.025 + run * 0.12 + (ctx.accel || 0) * 0.02;
+    const lean = P.posture + v * 0.025 + run * 0.12 + (ctx.accel || 0) * 0.02 + slump * 0.1 - joy * 0.03;
     p.set('spine', lean * 0.6 + breathe * 0.4, -hy * 0.6, -shift * 0.8);
     p.set('chest', lean * 0.4 - breathe, -hy * 0.9, 0);
     const bank = clamp(-this.turnS * v * 0.035, -0.28, 0.28);
     p.rig(0, 0, bank);
     // arms swing opposite to legs
-    const amp = lerp(0.32, 0.85, run) * P.arm * moveW;
+    const amp = lerp(0.32, 0.85, run) * P.arm * moveW * (1 + joy * 0.3 - slump * 0.4);
     const elb = (P.elbow + 0.1) * (1 - run) + 1.35 * run;
     const ab = this.minAb + 0.05 + run * 0.08;
     const armIdle = Math.sin(t * 1.7 * P.tempo + 1) * 0.03 * idleW;
@@ -266,7 +268,7 @@ export class Animator {
     // head stabilisation + look
     const nod = Math.cos(TAU * 2 * ph) * 0.03 * P.headBob * moveW;
     p.set('neck', -lean * 0.5, 0, 0);
-    p.set('head', -lean * 0.3 + nod + this.look[1], this.look[0] - p.get('chest', 1) - p.get('spine', 1), bank * -0.4);
+    p.set('head', -lean * 0.3 + nod + this.look[1] + slump * 0.16 - joy * 0.04, this.look[0] - p.get('chest', 1) - p.get('spine', 1), bank * -0.4);
     if (ctx.carry) { /* handled as action */ }
   }
 

@@ -676,3 +676,21 @@ The game no longer holds your hand. A new game opens on a single *Welcome to Wil
 * **Progression is standing and money, not chapters.** Homes, Tidewater Kitchen, town stories and the stray are no longer locked
   behind story chapters; price and town standing are the gates. Standing now also grows from finished requests and from every
   landmark you find.
+
+## A town that lives (Dec 2026)
+
+Residents now have days of their own, and what you do shows in how they act (`src/sim/lives.js`).
+
+* **Moods.** Every resident has a mood that settles back toward their own temperament each morning and moves with their day:
+  a request or daily ask you helped with, a gift they love (or don't), their birthday, a festival, a new town project, getting
+  caught in the rain (Juno, Sable and Rosalind are glad of it), being bumped into or nearly run over. You can see it: happy
+  residents walk with a bounce and swing their arms, smile while they stand about, hum, and now and then do a little dance;
+  low residents slump, trudge and shrug. Their mood shows beside their name when you talk, and they'll tell you why once a day.
+* **Errands.** Most days each resident pops out between their usual haunts: a loaf from the bakery, the paper or honey from
+  Fennel & Co., a parcel from the depot, or a visit to a friend wherever that friend is. They step inside, come back out
+  carrying what they went for, or stop for a natter with the friend they went to see.
+* **Noticing each other.** Residents glance at whoever passes; friends who cross in the street nod or wave. Chats are livelier:
+  the talker gestures, the listener nods along or looks surprised at the juicy bits.
+* **Your deeds travel.** Someone you helped comes over the next time they see you to thank you; good friends walk up to say
+  hello now and then. Bump into someone twice, or nearly run them over, and they keep their distance for the day until you
+  wave sorry or stop to talk it over. What you've done turns up in the town's gossip, so you may overhear it.

@@ -151,7 +151,7 @@ export class NPCs {
         const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
         if (n.detour && goalDist > 0.6) { tx = n.detour.x; tz = n.detour.z; }
         const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = n.detour ? goalDist : Math.hypot(dx, dz);
-        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1);
+        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1) * (n.boost > 1 ? 1 : 0.85 + (n.mood ?? 0.6) * 0.3); // a spring in the step when they're happy, a trudge when they're not
         if (dist > 0.6) {
           moving = true;
           n.speed = damp(Number.isFinite(n.speed) && n.speed > 0 ? n.speed : 0, spd, 4, dt);
@@ -178,7 +178,7 @@ export class NPCs {
       // reactions to players
       n.reactT -= dt; n.greetT -= dt;
       if (nearP && near < 6 && n.reactT < 0) {
-        if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
+        if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); if (g.lives) g.lives.lift(n.id, -0.03, 'cars keep tearing past'); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
         else if (nearP.anim.action === 'wave' || nearP.anim.action === 'celebrate') { n.reactT = 5; n.anim.play(nearP.anim.action === 'wave' ? 'wave' : 'celebrate', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.6; }
         // passing hellos, bumps and the rest live in sim/reactions.js
       }
@@ -193,7 +193,8 @@ export class NPCs {
         else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
         let lookAt;
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
-        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb });
+        if (!lookAt && n.glance) lookAt = n.glance; // otherwise they glance at whoever's passing
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb, mood: n.mood });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
       }

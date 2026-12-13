@@ -62,8 +62,11 @@ export class Dialogue {
     else { const more = metMe && this.moment(n, p); line = more && Math.random() < 0.55 ? more : pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet); }
     const ts = metMe && g.townStories && g.townStories.line(n, p); if (ts) line = ts;
     const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
+    // how they feel today, and whether you're in their bad books, comes through in how they open
+    const cross = g.lives && g.lives.waryLine(n, p); if (cross) line = cross;
+    else if (metMe && !bday && !ts && g.lives) { const ml = g.lives.moodLine(n, p, line); if (ml) line = ml; }
     if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
-    p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: line, sel: 0 };
+    p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]) + (this.game.lives ? this.game.lives.icon(n) : ''), text: line, sel: 0 };
     this.npcOptions(p);
     p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
     g.audio.sfx('creature');
@@ -92,7 +95,7 @@ export class Dialogue {
   }
   hearts(f = 0) { return ' · ' + '♥'.repeat(Math.floor(f / 2)) + '♡'.repeat(Math.max(0, 5 - Math.floor(f / 2))); }
   /** Back to a resident's main dialogue after a sub-menu. */
-  reopen(p, n) { const rec = this.game.npcs.rec(n.id); n.talkingTo = p; p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: '', sel: 0 }; this.npcOptions(p); }
+  reopen(p, n) { const rec = this.game.npcs.rec(n.id); n.talkingTo = p; p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]) + (this.game.lives ? this.game.lives.icon(n) : ''), text: '', sel: 0 }; this.npcOptions(p); }
   npcOptions(p) {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];

@@ -31,7 +31,8 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
 
 1. **The first ten minutes.** There's no tutorial any more: you're dropped in. Did you work out what to do? Where did you get stuck, and what made you curious?
    Did anything feel like homework?
-2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people?
+2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people? Watch them for a while:
+   do their moods, errands and chats make the town feel lived in? Help someone, then see how they treat you next time.
 3. **Take on a request** (a 🧺 over a resident's head) and finish it.
 4. **Make Brightwater House your own** – place some furniture with build mode.
 5. **Chase the mystery** for a while. Did you stumble into it (the letter, Professor Ilse, a clue)? If you chose *Follow the mystery* in the Journal, how far did you get?

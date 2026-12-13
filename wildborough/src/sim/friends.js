@@ -117,6 +117,7 @@ export class Friends {
     const amt = ({ loved: 1.6, nice: 0.6, meh: 0.25 })[t] * (bd ? 3 : 1);
     this.gain(id, p.slot, amt); this.data.stats.gifts++;
     if (t === 'loved') this.learnLike(id, item);
+    if (!P.visitor) g.bus.emit('giftGiven', { p, id, item, taste: t });
     const name = ITEMS[item].name.toLowerCase();
     const say = { loved: [`${name}! How did you know? This is my favourite.`, `Oh, ${name} – you remembered. You really listen.`, `I\'ll treasure this. Thank you.`], nice: [`What a thoughtful gift. Thank you.`, `Lovely – I can always find a use for ${name}.`], meh: [`Oh… thank you. That\'s… something.`, `Well! I\'ll find a place for it.`] }[t];
     if (!P.visitor) g.npcs.remember(id, `${p.name} gave me ${ITEMS[item].name}${bd ? ' on my birthday' : ''}`);

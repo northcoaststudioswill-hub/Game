@@ -105,6 +105,7 @@ export class Reactions {
     R.bumpedAt[p.slot] = this.t;
     const day = g.state.day; if (R.bumpDay !== day) { R.bumpDay = day; R.bumps = [0, 0]; }
     const k = ++R.bumps[p.slot];
+    g.bus.emit('residentBumped', { p, n, k });
     // a stagger: shoved a step along your path, spun half round to look at you
     const seated = n.activity === 'sit' && !n.dest;
     if (!seated && !n.talkingTo) { const L = Math.hypot(p.vel.x, p.vel.z) || 1; n.dodge = { x: p.vel.x / L * 2.4, z: p.vel.z / L * 2.4, t: 0.25 }; n.yaw = this.face(n, p); }
@@ -132,7 +133,7 @@ export class Reactions {
         n.anim.play('celebrate', 0.5); n.ch.face.expression = 'surprised'; n.exprT = 1.4; n.reactT = 5;
         const R = this.rx(n);
         if (this.t - (R.carT || -99) > 8) { R.carT = this.t; this.say(n, pick(['Eek!', 'Whoa – mind the flowers!', 'Hey! Pavement\'s for people!', 'Yikes!', 'Beep beep yourself!'])); g.audio.sfx('gasp', n.pos); }
-        if (!R.carMem || R.carMem !== g.state.day) { R.carMem = g.state.day; g.npcs.remember(n.id, `${p.name} nearly ran me over`); }
+        if (!R.carMem || R.carMem !== g.state.day) { R.carMem = g.state.day; g.npcs.remember(n.id, `${p.name} nearly ran me over`); g.bus.emit('residentScared', { p, n }); }
       }
     }
   }
@@ -150,7 +151,7 @@ export class Reactions {
       // saying sorry: wave at someone you just bumped
       if (R.sorry && R.sorry.slot === s && this.t < R.sorry.until && p.anim.action === 'wave' && d < 9) {
         R.sorry = null; R.bumps[s] = Math.max(0, R.bumps[s] - 2); n.yaw = this.face(n, p);
-        n.anim.play('wave', 1.2); n.ch.face.expression = 'happy'; n.exprT = 1.5; this.say(n, pick(FORGIVE)); g.npcs.befriend(n.id, s, 0.05); R.cd = 4; continue;
+        n.anim.play('wave', 1.2); n.ch.face.expression = 'happy'; n.exprT = 1.5; this.say(n, pick(FORGIVE)); g.npcs.befriend(n.id, s, 0.05); g.bus.emit('residentForgave', { p, n }); R.cd = 4; continue;
       }
       if (R.cd > 0 || n.reactT > 0.5 || n.sayT > 0) continue;
       // up in the air, or up on the roofs: point and call out
@@ -197,6 +198,7 @@ export class Reactions {
         continue;
       }
       // passing hellos: friends call out, strangers give a nod
+      if (g.lives && g.lives.isWary(n, p)) continue; // still cross with you: no cheery hellos until you wave sorry
       if (d < 4.2 && d > 1 && sp < 6 && Math.cos(Math.atan2(dx, dz) - n.yaw) > -0.2 && this.t - R.greet[s] > 75) {
         R.greet[s] = this.t;
         const roll = Math.random(); if (fr < 1 && roll > 0.35) continue;

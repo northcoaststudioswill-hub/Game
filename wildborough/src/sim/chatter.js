@@ -50,7 +50,9 @@ export class Chatter {
   }
   free(n) { return n.visible && n.loc === 'world' && !n.talkingTo && !n.chatWith && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep'; }
   start(a, b) {
-    const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g), topic = pick(T);
+    const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g);
+    // sometimes they talk about you: what they heard you did lately, or what's put them in a good (or bad) mood
+    const news = !bad && this.g.lives && Math.random() < 0.55 ? this.g.lives.gossip(a) || this.g.lives.gossip(b) || this.g.lives.news(a) : null, topic = news || pick(T);
     const c = { a, b, t: 0, dur: 8 + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
@@ -82,8 +84,12 @@ export class Chatter {
       if (c.turn <= 0) {
         c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a;
         c.bub.material = this.sprite(pick(c.topic[0])).material;
-        if (Math.random() < 0.25) { c.speaker.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2); }
-        if (Math.random() < 0.2) { const o = c.speaker === a ? b : a; o.ch.face.expression = 'laugh'; o.exprT = 1.2; }
+        // the talker talks with their hands; the listener nods along, laughs, or looks surprised at the juicy bits
+        const o = c.speaker === a ? b : a;
+        if (Math.random() < 0.45 && !c.speaker.umb) c.speaker.anim.play(pick(['gesture', 'gesture', 'shrug', 'think', 'hips', 'wave']), 1.2);
+        const r = Math.random();
+        if (r < 0.3) o.anim.play('nod', 0.9);
+        else if (r < 0.5) { o.ch.face.expression = c.topic.gossip ? 'surprised' : 'laugh'; o.exprT = 1.2; }
       }
       a.chatTalk = c.speaker === a; b.chatTalk = c.speaker === b;
       const s = c.speaker; c.bub.position.set(s.pos.x, s.pos.y + 2.35 + Math.sin(this.t * 3) * 0.05, s.pos.z);
