@@ -1421,6 +1421,14 @@ function tileGround(g,ws,hs,nx,nz,mat){if(!GROUNDT)GROUNDT=[];const W1=ws+1,P=g.
   t.boundingBox=bb;t.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
   const m=new THREE.Mesh(t,mat);m.receiveShadow=true;m.userData.tc=t.boundingSphere.center.clone();m.userData.tr=t.boundingSphere.radius;scene.add(m);out.push(m);GROUNDT.push(m)}
  return out}
+/* the lazy river's channel is one ring-shaped mesh; split by angle the same way, so the part behind the camera is skipped */
+function tileLathe(lg,np,segs,nt,mat){if(!GROUNDT)GROUNDT=[];const P=lg.attributes.position,per=(np-1)*6,v=new THREE.Vector3(),out=[];
+ for(let t=0;t<nt;t++){const i0=Math.floor(segs*t/nt),i1=Math.floor(segs*(t+1)/nt),bb=new THREE.Box3();
+  for(let i=i0;i<=i1;i++)for(let j=0;j<np;j++){v.fromBufferAttribute(P,i*np+j);bb.expandByPoint(v)}
+  const g=new THREE.BufferGeometry();for(const k in lg.attributes)g.setAttribute(k,lg.attributes[k]);g.setIndex(lg.index);g.setDrawRange(i0*per,(i1-i0)*per);
+  g.boundingBox=bb;g.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
+  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=false;m.userData.tc=g.boundingSphere.center.clone();m.userData.tr=g.boundingSphere.radius;scene.add(m);out.push(m);GROUNDT.push(m)}
+ return out}
 
 {/* the Bayfront's ground */
  const g=new THREE.PlaneGeometry(560,362,280,181);g.rotateX(-Math.PI/2);g.translate(0,0,-323);const p=g.attributes.position;
@@ -1454,9 +1462,9 @@ vec3 poolCol(vec3 w,out float rough){
   if(st<1.5&&ad<${F(RW+.25)}&&w.y<${F(DECK-.26)}){vec3 dt=mix(${GL('#8a6040')},${GL('#6a4628')},vnoise(p*1.3+w.y*2.));dt=mix(dt,${GL('#a8845a')},smoothstep(.62,.9,vnoise(p*6.1+w.y*5.))*(1.-far));c=dt;rough=1.;}}
  return c;}
 `;
- const lg=new THREE.LatheGeometry(pr.map(q=>new THREE.Vector2(q[0],q[1])),360);
+ const LSEG=LITE?180:360,lg=new THREE.LatheGeometry(pr.map(q=>new THREE.Vector2(q[0],q[1])),LSEG);
  const pm=paintMat('poolCol',GLSL_POOL,{side:THREE.DoubleSide,envMapIntensity:.6});{const ob=pm.onBeforeCompile;pm.onBeforeCompile=sh=>{sh.uniforms.rstg={value:RSTG};ob(sh)}}
- const pool=new THREE.Mesh(lg,pm);pool.receiveShadow=true;pool.castShadow=false;scene.add(pool);
+ tileLathe(lg,pr.length,LSEG,8,pm);
 }
 
 /* water: the lazy river fills one section at a time as Brick brings parts back */
@@ -1563,9 +1571,10 @@ function chunkRay(M,gs){const ch=[];let off=0;const idx=!!M.geometry.index;
     out.push({distance:d,point:_cr.w.clone(),object:this})}}}}
 const BAKE=[];
 function matKey(m){return[m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile?0:m.uuid,m.type,m.color&&m.color.getHexString(),m.roughness,m.metalness,m.clearcoat,m.transparent,m.opacity,m.map&&m.map.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.side,m.envMapIntensity,m.toneMapped].join('|')}
+function bkCentre(m,V){const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();return V.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld)}
 function bakeStatic(){world.updateMatrixWorld(true);const bins=new Map(),V=new THREE.Vector3();let n=0;
  for(const list of BAKE)for(const o of list)o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||Array.isArray(m.material)||!m.geometry.index)return;const at=Object.keys(m.geometry.attributes).sort().join();if(at!=='normal,position,uv')return;
-  let v=true;for(let q=m;q;q=q.parent)if(!q.visible)v=false;if(!v)return;m.getWorldPosition(V);const k=Math.floor(V.x/64)+','+Math.floor(V.z/64)+'|'+matKey(m.material);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)});
+  let v=true;for(let q=m;q;q=q.parent)if(!q.visible)v=false;if(!v)return;bkCentre(m,V);const k=Math.floor(V.x/64)+','+Math.floor(V.z/64)+'|'+matKey(m.material);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)});
  for(const ms of bins.values()){if(ms.length<2)continue;const gs=ms.map(m=>{const g=m.geometry.clone();g.applyMatrix4(m.matrixWorld);return g});const mg=mergeGeometries(gs,false);if(!mg){gs.forEach(g=>g.dispose());continue}
   const M=new THREE.Mesh(mg,ms[0].material);M.userData.bk=1;chunkRay(M,gs);gs.forEach(g=>g.dispose());M.castShadow=M.receiveShadow=true;world.add(M);OCC.push(M);for(const m of ms){m.parent.remove(m);n++}}
  BAKE.length=0;return n}
@@ -1911,13 +1920,17 @@ const ROPES=[];
 {
  const n=Math.round(RR*TAU/1.4),ins=new THREE.InstancedMesh(LITE?new THREE.SphereGeometry(.17,6,4):SPH(.17,8,6),vinyl('#ffffff'),n*2);ins.castShadow=false;
  const m=new THREE.Matrix4(),c=new THREE.Color(),cols=['#ef4b4b','#ffffff','#2f6fdb','#ffffff'];let k=0;
- for(const rr of[RR-RW+.45,RR+RW-.45])for(let i=0;i<n;i++){const a=i/n*TAU;ROPES.push({a,rr,k});ins.setColorAt(k,c.set(cols[(i>>1)%4]));k++}
- ins.userData.m=m;world.add(ins);ROPES.ins=ins;
+ for(const rr of[RR-RW+.45,RR+RW-.45])for(let i=0;i<n;i++){const a=i/n*TAU;ROPES.push({a,rr,k,i});k++}
+ {const NB=8,cnt=new Array(NB).fill(0);for(const r of ROPES){r.b=Math.floor(r.i/n*NB);r.j=cnt[r.b]++}
+  ROPES.bk=cnt.map((q,b)=>{const im=new THREE.InstancedMesh(ins.geometry,ins.material,q);im.castShadow=false;const a0=b/NB*TAU,a1=(b+1)/NB*TAU,am=(a0+a1)/2,ch=2*RR*Math.sin((a1-a0)/2);
+   im.boundingSphere=new THREE.Sphere(new THREE.Vector3(Math.cos(am)*RR,-1.2,Math.sin(am)*RR),ch/2+RW+2);im.userData.tc=im.boundingSphere.center.clone();im.userData.tr=im.boundingSphere.radius;world.add(im);if(!GROUNDT)GROUNDT=[];GROUNDT.push(im);return im});
+  for(const r of ROPES)ROPES.bk[r.b].setColorAt(r.j,c.set(cols[(r.i>>1)%4]))}
+ ins.userData.m=m;ROPES.ins=ins;
  for(let i=0;i<SEGS;i++){const a=i/SEGS*TAU+SOFF,g=new THREE.Group();g.position.set(Math.cos(a)*RR,0,Math.sin(a)*RR);g.rotation.y=-a;world.add(g);
   for(const z of[-RW-.3,RW+.3])add(RBOX(.6,4.2,.6,.12),vinyl('#9aa3ab'),g,[0,-.5,z]);add(RBOX(.5,.5,2*RW+1.2,.12),vinyl('#ffc83d'),g,[0,1.9,0])}
 }
 function updRopes(){const ins=ROPES.ins,m=ins.userData.m,lf=ROPES.lf||(ROPES.lf=new Float32Array(SEGS).fill(-1));let ch=false;for(let i=0;i<SEGS;i++)if(lf[i]!==FILL[i]){lf[i]=FILL[i];ch=true}if(!ch)return;for(const r of ROPES){if(r.s===undefined)r.s=segOf(Math.cos(r.a),Math.sin(r.a));const f=FILL[r.s];const y=f>.02?lerp(-2.4,0,f)+.05:-2.1;
- m.makeTranslation(Math.cos(r.a)*r.rr,y,Math.sin(r.a)*r.rr);ins.setMatrixAt(r.k,m)}ins.instanceMatrix.needsUpdate=true}
+ m.makeTranslation(Math.cos(r.a)*r.rr,y,Math.sin(r.a)*r.rr);ROPES.bk[r.b].setMatrixAt(r.j,m)}for(const b of ROPES.bk)b.instanceMatrix.needsUpdate=true}
 
 /* pool ladders on the outer bank */
 for(let i=0;i<SEGS;i++){const a=i/SEGS*TAU+SOFF+.3,r=RR+RW-.1,g=new THREE.Group();g.position.set(Math.cos(a)*r,DECK-1.05,Math.sin(a)*r);g.rotation.y=-a+Math.PI/2;world.add(g);
@@ -2690,9 +2703,9 @@ const PM={on:false,sel:0};
 function openPatch(){PM.on=true;const L=$('vmList');L.innerHTML='';$('vanMenu').querySelector('h3').textContent="Zeke's updates · $"+money;
  PATCHES.forEach((p,i)=>{const b=document.createElement('button');const own=has(p.id),lock=p.need&&!has(p.need);b.textContent=p.name+(own?' · shipped':lock?' · needs '+PATCHES.find(q=>q.id===p.need).name:' · '+(p.cost?'$'+p.cost:'free'));if(own||lock)b.className='out';b.onclick=e=>{e.stopPropagation();buyPatch(i)};b.onmouseenter=()=>{PM.sel=i;[...L.children].forEach((x,j)=>x.classList.toggle('on',j===i));pmHint()};L.appendChild(b)});
  const o=document.createElement('button');o.textContent='Back to work';o.className='out';o.onclick=e=>{e.stopPropagation();closePatch()};L.appendChild(o);
- PM.sel=Math.min(PM.sel,PATCHES.length);$('vanMenu').hidden=false;$('vmHint').textContent=touchOn?'Tap an update':padOn?'Stick: choose · A: ship · Back: close':'W/S: choose · Space or E: ship · V: close';
+ PM.sel=Math.min(PM.sel,PATCHES.length);$('vanMenu').hidden=false;$('vmHint').textContent=touchOn?'Tap an update':padOn?'Stick: choose · A: ship · B: close':'W/S: choose · Space or E: ship · V: close';
  [...L.children].forEach((b,i)=>b.classList.toggle('on',i===PM.sel));pmHint()}
-function pmHint(){const p=PATCHES[PM.sel];$('vmHint').textContent=(p?p.txt+'  ':'')+(touchOn?'':padOn?'· A: ship · Back: close':'· Space/E: ship · V: close')}
+function pmHint(){const p=PATCHES[PM.sel];$('vmHint').textContent=(p?p.txt+'  ':'')+(touchOn?'':padOn?'· A: ship · B: close':'· Space/E: ship · V: close')}
 function closePatch(){PM.on=false;$('vanMenu').hidden=true;$('vanMenu').querySelector('h3').textContent='Where to?'}
 function buyPatch(i){const p=PATCHES[i];if(!p){closePatch();return}
  if(has(p.id)){say(pick(["Merged.","That was a feature, not a bug."]),'ZEKE');return}
@@ -2706,7 +2719,7 @@ function buyPatch(i){const p=PATCHES[i];if(!p){closePatch();return}
 function updPatchMenu(){if(!PM.on)return;const n=PATCHES.length+1;
  if(IN.dnP||IN.rtP)PM.sel=(PM.sel+1)%n;if(IN.upP||IN.lfP)PM.sel=(PM.sel+n-1)%n;
  if(IN.dnP||IN.upP||IN.lfP||IN.rtP){const L=$('vmList');[...L.children].forEach((b,i)=>b.classList.toggle('on',i===PM.sel));const b=L.children[PM.sel];if(b)b.scrollIntoView({block:'nearest'});pmHint()}
- if(IN.jumpP||IN.talkP){if(PM.sel<PATCHES.length)buyPatch(PM.sel);else closePatch()}else if(IN.vanP||ACT.id!=='zeke')closePatch();
+ if(IN.jumpP||IN.talkP){if(PM.sel<PATCHES.length)buyPatch(PM.sel);else closePatch()}else if(IN.vanP||IN.slamP||ACT.id!=='zeke')closePatch();
  IN.mx=IN.mz=0;IN.jumpP=IN.jumpH=IN.talkP=IN.vanP=IN.hitP=IN.snakeP=IN.slamP=IN.swapP=false}
 function shipJet(who){
  dirty=1;
@@ -3855,12 +3868,12 @@ const MK_IDLE=["Bro. Half up front.","Everything in the van is for sale. Except 
 function openMarket(){RIDE.menu=false;MK.on=true;const L=$('vmList');L.innerHTML='';$('vanMenu').querySelector('h3').textContent="Brick's Market · J "+JT.bank+(JT.tab?' · tab '+JT.tab:'');
  MARKET.forEach((it,i)=>{const b=document.createElement('button');const owned=it.id==='minute'&&MK.minute;b.textContent=it.name+' · '+it.j+' J'+(owned?' · got it':'');if(owned)b.className='out';b.onclick=e=>{e.stopPropagation();buyMarket(i)};L.appendChild(b)});
  const o=document.createElement('button');o.textContent='Back';o.className='out';o.onclick=e=>{e.stopPropagation();closeMarket()};L.appendChild(o);MK.sel=0;$('vanMenu').hidden=false;mkMark();say(pick(MK_IDLE))}
-function mkMark(){const L=$('vmList');[...L.children].forEach((b,i)=>b.classList.toggle('on',i===MK.sel));const it=MARKET[MK.sel];$('vmHint').textContent=(it?it.txt+'  ':'')+(touchOn?'':padOn?'· A: buy · Back: close':'· Space/E: buy · V: close')}
+function mkMark(){const L=$('vmList');[...L.children].forEach((b,i)=>b.classList.toggle('on',i===MK.sel));const it=MARKET[MK.sel];$('vmHint').textContent=(it?it.txt+'  ':'')+(touchOn?'':padOn?'· A: buy · B: close':'· Space/E: buy · V: close')}
 function closeMarket(){MK.on=false;$('vanMenu').hidden=true;$('vanMenu').querySelector('h3').textContent='Where to?'}
 function buyMarket(i){const it=MARKET[i];if(!it){closeMarket();return}if(it.id==='minute'&&MK.minute){say("You've got a minute already, bro. One minute. That's the rule. Mort's rule.");return}
  const up=Math.ceil(it.j/2),rest=it.j-up;if(JT.bank<up){say("J tokens only. Cash is for the swear jar.");return}if(JT.tab+rest>12){say("Bro. Half up front.");banner('TAB FULL','The tab tops out at 12 J. Find more Js.');return}
  JT.bank-=up;JT.tab+=rest;jHud();dirty=.5;SFX.win();closeMarket();say(it.line);it.buy();setTimeout(()=>banner(it.name.toUpperCase(),up+' J up front · '+rest+' J on the tab'),600)}
-function updMarket(){if(!MK.on)return;const n=MARKET.length+1;if(IN.dnP||IN.rtP)MK.sel=(MK.sel+1)%n;if(IN.upP||IN.lfP)MK.sel=(MK.sel+n-1)%n;if(IN.dnP||IN.upP||IN.lfP||IN.rtP)mkMark();if(IN.jumpP||IN.talkP)buyMarket(MK.sel);if(IN.vanP)closeMarket()}
+function updMarket(){if(!MK.on)return;const n=MARKET.length+1;if(IN.dnP||IN.rtP)MK.sel=(MK.sel+1)%n;if(IN.upP||IN.lfP)MK.sel=(MK.sel+n-1)%n;if(IN.dnP||IN.upP||IN.lfP||IN.rtP)mkMark();if(IN.jumpP||IN.talkP)buyMarket(MK.sel);else if(IN.vanP||IN.slamP){closeMarket();IN.slamP=IN.slamH=false}}
 function playAd(){const L=[["A PAID ADVERTISEMENT.",'NARRATOR'],["Clogged? Flooded? Haunted by an organ pipe? Bro. Call Drain Daddies.",'BRICK'],["(Gary unclogs a drain. Gary unclogs another drain. Gary unclogs the camera.)",'GARY'],
   ["I supervise every job personally. From the van. With the heat on.",'BRICK'],["Sorry. Is this live? I apologize. Drain Daddies sponsored my podcast. I apologize for that too.",'BIG KEITH'],["Drain Daddies. Half up front. Half up back. Bro, the back is where the money is.",'BRICK'],["(Gary looks into the camera. Gary nods once. That is the slogan.)",'GARY']];
  L.forEach(([t,w],k)=>setTimeout(()=>say(t,w),1400+k*3000))}
@@ -4232,8 +4245,8 @@ const DESTS=[['Brickland',{x:VAN.home[0],z:VAN.home[1]}],['City Hall',HALL.g.pos
  ['H.O.A.',HOA.g.position],['High Tide',TIDE.g.position],['Church',CHURCH.g.position],["June's stand",JUNE],["Mort's garden",{x:-42.8,z:-48.8}],['Lantern Hill',LANTERN],['The pier',{x:3.2,z:LAKE+3.6}],['Dog park',DOG],['The Mall',{x:62,z:-242}],['Lucky Dome Casino',{x:-60,z:-241}],['Gutter Lanes',{x:152,z:-252}],['The creek',BAYB.creek],['The boardwalk',{x:BAYB.pier.x,z:BAYB.pier.z-20}],['The edge of the Dome',{x:0,z:-462}],['Mistake Motel',{x:213,z:-252}]];
 let MENU=[];function openMenu(){RIDE.menu=true;const L=$('vmList');L.innerHTML='';MENU=[...rideEntries(),...mjEntries(),...callEntries(),...runEntries(),["Brick's Market · J "+JT.bank,null,()=>openMarket()],['Sell dabs (Brick drives)',null,()=>dabStart()],...JOBS.filter(j=>!j.done).map(j=>['Job: '+j.title,{x:j.door[0],z:j.door[2]}]),...DESTS];MENU.forEach(([n,d,f],i)=>{const b=document.createElement('button');b.textContent=n;if(f)b.className='run';b.onclick=e=>{e.stopPropagation();menuGo(i)};L.appendChild(b)});
  const o=document.createElement('button');o.textContent='Get out';o.className='out';o.onclick=e=>{e.stopPropagation();RIDE.menu=false;$('vanMenu').hidden=true;stopAndOut()};L.appendChild(o);
- RIDE.sel=Math.min(RIDE.sel,MENU.length);$('vanMenu').hidden=false;$('vmHint').textContent=touchOn?'Tap a place':padOn?'Stick: choose · A: go · Back: close':'W/S, A/D: choose · Space or E: go · V: close';menuMark()}
-function menuGo(i){const[nm,d,f]=MENU[i];if(f){f();RIDE.menu=false;$('vanMenu').hidden=true}else driveTo({x:d.x,z:d.z,name:nm})}
+ RIDE.sel=Math.min(RIDE.sel,MENU.length);$('vanMenu').hidden=false;$('vmHint').textContent=touchOn?'Tap a place':padOn?'Stick: choose · A: go · B: close':'W/S, A/D: choose · Space or E: go · V: close';menuMark()}
+function menuGo(i){const[nm,d,f]=MENU[i];if(f){RIDE.menu=false;$('vanMenu').hidden=true;f()}else driveTo({x:d.x,z:d.z,name:nm})}
 function menuMark(){[...$('vmList').children].forEach((b,i)=>b.classList.toggle('on',i===RIDE.sel));const b=$('vmList').children[RIDE.sel];if(b)b.scrollIntoView({block:'nearest'})}
 function stopAndOut(){if(VS.mode==='drive'){VS.path=[[VS.x+Math.cos(VS.ry)*Math.max(1,VS.speed*.5),VS.z-Math.sin(VS.ry)*Math.max(1,VS.speed*.5)]];VS.pi=0;VS.dest={out:true}}else unboardVan()}
 /* where Brick stands to get in or out: the passenger door if it's clear, else the front or the back of the van */
@@ -4258,7 +4271,8 @@ function updRide(dt){
  else if(R.st==='van'){seatBrick();
   if(R.menu){const n=MENU.length+1;if(IN.dnP||IN.rtP)R.sel=(R.sel+1)%n;if(IN.upP||IN.lfP)R.sel=(R.sel+n-1)%n;if(IN.dnP||IN.upP||IN.lfP||IN.rtP)menuMark();
    if(IN.jumpP||IN.talkP){if(R.sel<MENU.length)menuGo(R.sel);else{R.menu=false;$('vanMenu').hidden=true;stopAndOut()}}
-   else if(IN.vanP){R.menu=false;$('vanMenu').hidden=true}}
+   else if(IN.vanP||IN.slamP){R.menu=false;$('vanMenu').hidden=true}}
+  else if(MK.on){updMarket();IN.jumpP=IN.jumpH=IN.talkP=IN.vanP=IN.slamP=false}
   else if(typeof DAB!=='undefined'&&DAB.on){updDab(dt)}
   else{const rush=RUN_S&&RUN_S.rush&&VS.mode==='drive';VS.floor=rush&&IN.jumpH;if(VS.floor&&!RUN_S.fl){RUN_S.fl=1;say('Sure.','GARY')}
    $('prompt').hidden=false;$('prompt').textContent=(rush?(padOn?'Hold A':'Hold Space')+' · Floor it    ':'')+(padOn?'Y':'E')+' · Get out    '+(padOn?'Back':'V')+' · Where to?'+(VS.dest&&VS.dest.name&&VS.mode==='drive'?'    → '+VS.dest.name:'');
@@ -4702,7 +4716,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  if(false){DRES.acc+=dt;DRES.n++}if(DRES.acc>2){const avg=DRES.acc/DRES.n;DRES.acc=DRES.n=0;let pr=DRES.cur;if(avg>1/50&&pr>DRES.min)pr=Math.max(DRES.min,pr-.15);else if(avg<1/58&&pr<DRES.max)pr=Math.min(DRES.max,pr+.1);if(pr!==DRES.cur){DRES.cur=pr;renderer.setPixelRatio(pr);resize()}}}
 function sim(dt){
  if(!paused)T+=dt;
- if(state==='title'){readInput();tPadUpd(dt)}
+ if(state==='title'){readInput();padUI();tPadUpd(dt)}
  if(state==='play'){if(hitStop>0){hitStop-=dt;readInput();if(IN.hitP)P.hitBuf=.25}else update(dt);if((frameN++&3)===0)drawMap()}
  updMusic();if(!paused){updPhone();updateWorld(dt);updPlunge(dt);if(state==='play'){updVan(dt);updJobs(dt);updRuns(dt);updTV(dt);updStash();updSpawns(dt);updLinda(dt);updMotel(dt);updCall(dt);updRiver(dt);updJT(dt);updMinute(dt);updReed(dt);updAI(dt);updPlay(dt)}animate(dt,state==='title');updCast(dt);updTown(dt);if(state==='play')updJ(dt)}
 }
@@ -5743,11 +5757,13 @@ function padUI(){if(!padOn)return;let box=null,back=null;
  if(QZ.on)box=$('wtjB');else if(PHN.open){box=$('phone');back=()=>phoneOpen(false);
   if(IN.swapP||IN.jP){const ts=['home','map','people','jobs','today','ko'];let i=ts.indexOf(PHN.tab);i=(i+(IN.jP?1:5))%6;phoneTab(ts[i]);PADUI.el=null}}
  else if($('irBox')&&!$('irBox').hidden){box=$('irBox');back=()=>irClose()}
- else if(!$('pause').hidden){box=$('pause');back=()=>setPause(false)}else if(!$('fin').hidden)box=$('fin');
+ else if(!$('pause').hidden){box=$('pause');back=()=>{if(!menuClose())setPause(false)};
+  if(IN.swapP||IN.jP){const ts=[...document.querySelectorAll('.pmTab[data-pg]')].filter(b=>b.offsetParent!==null);if(ts.length){let i=ts.findIndex(b=>b.dataset.pg===MENU2.page);i=(i+(IN.jP?1:ts.length-1))%ts.length;menuPage(ts[i].dataset.pg);tone(520,700,.05,'square',.04)}}}else if(!$('fin').hidden)box=$('fin');
  if(!box){if(PADUI.el){PADUI.el.classList.remove('padf');PADUI.el=null}return}
  const els=[...box.querySelectorAll('button,input,select')].filter(e=>e.offsetParent!==null&&!e.disabled);if(!els.length)return;
  let i=els.indexOf(PADUI.el);if(i<0){i=Math.max(0,els.indexOf(document.activeElement));setF(els[i])}
  const cur=els[i],rng=cur&&cur.type==='range';
+ if(cur&&cur.tagName==='SELECT'&&(IN.lfP||IN.rtP||IN.jumpP)){const n=cur.options.length,k=cur.selectedIndex,j=IN.lfP?Math.max(0,k-1):IN.rtP?Math.min(n-1,k+1):(k+1)%n;if(j!==k){cur.selectedIndex=j;cur.dispatchEvent(new Event('change',{bubbles:true}));tone(520,700,.05,'square',.04);const nl=[...box.querySelectorAll('button,input,select')].filter(e=>e.offsetParent!==null&&!e.disabled);if(!nl.includes(cur)){const s2=nl.find(e=>e.tagName==='SELECT');if(s2)setF(s2)}}return}
  if(rng&&(IN.lfP||IN.rtP)){const st=+cur.step||((+cur.max-+cur.min)/20);cur.value=clamp(+cur.value+(IN.rtP?st:-st),+cur.min,+cur.max);cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}));return}
  if(IN.dnP||IN.rtP)setF(els[(i+1)%els.length]);else if(IN.upP||IN.lfP)setF(els[(i+els.length-1)%els.length]);
  else if(IN.jumpP&&cur){cur.click()}else if(IN.slamP&&back)back();
@@ -6457,7 +6473,16 @@ function storyFw(dt){if(!finished||INDOOR)return;const A=STORY.arch;if(!A)return
  if(!(STORY.fw>0))return;STORY.fw-=dt;if(d>170)return;if((STORY.fwT=(STORY.fwT||0)-dt)>0)return;STORY.fwT=rnd(.35,.9);
  const a=.74+rnd(-.3,.3),r=RR+rnd(-3,3),x=Math.cos(a)*r,z=Math.sin(a)*r,y=rnd(15,24),c=pick(['#ff5fa2','#ffd23d','#2f9bff','#58f0ff','#7dff6a','#ffffff','#ff7a1a']);
  burst(x,y,z,34,c,8,6,1.2,1.5,5);burst(x,y,z,24,c,8,-4,1.2,1.5,5);burst(x,y-.2,z,8,'#ffffff',2,2,.5,1,2);noise(.3,500,1,Math.max(.03,.2-d/900),'lowpass')}
-function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);
+/* the stage: step up behind the podium and Brick says a few words; once the river is open the speakers pop confetti */
+function storyStage(dt){const G=STORY.stage;if(!G||!G.g.visible)return;G.cool-=dt;if(G.cool>0||cine||INDOOR||!P.ground)return;
+ if(Math.abs(P.y-G.top)>.35||Math.hypot(P.x-G.spot[0],P.z-G.spot[1])>.9)return;G.cool=finished?25:15;
+ const pre=["Testing. Testing. Is this thing on, bro?","Ribbon's tied, river's full. Somebody bring me the Big Scissors.","Thank you all for coming. Mostly Gary. Gary came."],
+  post=["Mistake Bay! The lazy river is OPEN!","I'd like to thank the river. And the pump. And me.","No running. No diving. All gas.","Speech over. Everybody in the water, bro."];
+ const L=finished?post:pre;say(L[(finished?G.np++:G.n++)%L.length]);tone(880,660,.18,'square',.05);
+ if(finished){shake=.15;for(const z of[-2.05,2.05]){const a=.82,r=65.5+.15,x=Math.cos(a)*r-Math.sin(a)*z,zz=Math.sin(a)*r+Math.cos(a)*z;
+   burst(x,G.top+1.6,zz,30,pick(['#ff5fa2','#ffd23d','#2f9bff','#7dff6a']),4,7,1.4,1.1,6);burst(x,G.top+1.6,zz,20,'#ffffff',3,6,1.2,.9,6)}
+  noise(.6,1800,.6,.12);setTimeout(()=>noise(.9,1200,.5,.1),250)}}
+function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);storyStage(dt);
  /* the river drains while the valve is open, and refills (the usual way) once it's shut */
  if(STORY.dry)for(let i=0;i<SEGS;i++)if(FILL[i]>0)FILL[i]=Math.max(0,FILL[i]-dt*.3);
  const v=PARK.valve;
@@ -6515,7 +6540,7 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);
  for(let k=0;k<9;k++){const z=-HZ+.3+k*(HZ*2-.6)/8;add(new THREE.ConeGeometry(.13,.3,3),vinyl(['#ef4b4b','#ffd23d','#2f6fdb','#3cc46a','#ff5fa2'][k%5],{roughness:.6}),g,[-HX-.06,PH-.2,z],[Math.PI,0,0])}
  mergeKids(g,m=>m.material.isMeshBasicMaterial?null:m.material.roughness+'|'+m.material.clearcoat+'|'+(m.material.metalness||0)+'|'+!!m.geometry.index);
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
- STORY.stage={g,cols}}
+ const sp=L(.35,0);STORY.stage={g,cols,spot:sp,top:DECK+PH,cool:0,n:0,np:0}}
 /* act two, in the world: while the river stands drained, sawhorses on both banks and tape across the channel, with a sign that sends you to the pump house */
 {const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
  const W=RW+.9,rail=new THREE.MeshStandardMaterial({map:stripes('#ff7a1a'),roughness:.6}),wh=vinyl('#f4f4f4',{roughness:.6}),amb=new THREE.MeshStandardMaterial({color:'#ffb020',emissive:'#ff9a00',emissiveIntensity:1.2,roughness:.4}),
@@ -6749,7 +6774,8 @@ function bakeWorld(dry){const W=window.__bww,ref=new Set(),seen=new Set();
   const at=Object.keys(m.geometry.attributes).sort().join();if(at!=='normal,position,uv')return;if(m.material.isShaderMaterial||m.material.transparent&&m.material.opacity<1&&m.material.depthWrite===false)return;
   if(isDyn(m))return;cand.push(m)});
  if(dry)return cand;
- for(const m of cand){m.getWorldPosition(V);const k=Math.floor(V.x/48)+','+Math.floor(V.z/48)+'|'+(m.geometry.index?'i':'n')+(m.castShadow?1:0)+(m.receiveShadow?1:0)+'|'+matKeyNC(m.material);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)}
+ for(const m of cand){bkCentre(m,V);const k=Math.floor(V.x/48)+','+Math.floor(V.z/48)+'|'+(m.geometry.index?'i':'n')+(m.castShadow?1:0)+(m.receiveShadow?1:0)+'|'+matKeyNC(m.material);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)}
+ {const lo=new Map();for(const[k,ms]of bins)if(ms.length<2){bins.delete(k);const m=ms[0];bkCentre(m,V);const k2='L'+Math.floor(V.x/144)+','+Math.floor(V.z/144)+k.slice(k.indexOf('|'));if(!lo.has(k2))lo.set(k2,[]);lo.get(k2).push(m)}for(const[k,v]of lo)bins.set(k,v)}
  let n=0;for(const ms of bins.values()){if(ms.length<2)continue;const r=mergeMeshes(ms,false);if(!r)continue;const M=r.M;chunkRay(M,r.gs);r.gs.forEach(g=>g.dispose());world.add(M);OCC.push(M);for(const m of ms){m.parent.remove(m);n++}}
  return n}
 
