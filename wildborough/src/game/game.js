@@ -322,7 +322,12 @@ class Game {
     for (const v of views) {
       if (views.length > 1) SM.needsUpdate = shared ? vi === 0 && dueSM : true; // apart: each view needs its own map
       vi++;
-      v.cam.aspect = v.w / v.h; v.cam.updateProjectionMatrix();
+      v.cam.aspect = v.w / v.h;
+      // a tall view (phone held upright, or half of a split screen) would see a slim slice of the room: widen the
+      // lens until it sees at least as much side to side as a 6:5 view does, up to 75 degrees outside and 68 in a room, where a
+      // wider lens starts to see past the walls. Photo mode keeps its zoom.
+      if (!(v.player ? v.player.photo : v.players.some((q) => q.photo))) v.cam.fov = v.cam.aspect >= 1.2 ? 55 : Math.min((v.player || v.players[0]).loc === 'world' ? 75 : 68, 2 * Math.atan(0.6247 / v.cam.aspect) * 180 / Math.PI);
+      v.cam.updateProjectionMatrix();
       r.setViewport(v.x, v.y, v.w, v.h); r.setScissor(v.x, v.y, v.w, v.h);
       const focus = v.player ? v.player.pos : v.players[0].pos;
       const loc = v.player ? v.player.loc : v.players[0].loc;
@@ -330,7 +335,11 @@ class Game {
       this.light.setIndoor(loc === 'world' ? false : loc === 'dungeon' || loc === 'grotto' ? 'cave' : 'room');
       this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night, this.weather.snowing() ? 1 : 0);
       this.interiors.cutaway(loc, v.cam.position);
+      // a room or cave view skips the whole outdoor map (terrain, buildings, trees, ground cover). The rooms sit far
+      // off the map but still inside the camera's reach, so without this a phone drew the town behind the walls.
+      const wr = this.world.root, outside = wr.visible; if (loc !== 'world') wr.visible = false;
       r.render(this.scene, v.cam);
+      wr.visible = outside;
     }
     SM.autoUpdate = autoSM;
     this.photo.capture(views);

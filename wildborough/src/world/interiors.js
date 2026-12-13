@@ -53,7 +53,7 @@ export const INTERIORS = {
     furniture: [['plant', -7.2, 5.2, 0, { color: 'teal' }], ['plant', 7.2, 5.2, 0, {}], ['lamp', -7.2, 2.2, 0, {}]],
     spots: {} },
   museum: { name: 'Marrow Archive', w: 14, d: 11, h: 5, wall: 'lilac', floor: 'midnight', trim: 'mustard',
-    furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -3.3, -4.5, 0, {}], ['column', 3.3, -4.5, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
+    furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -3.3, -4.5, 0, { y: 0.05 }], ['column', 3.3, -4.5, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
     keepers: [[0, -2.9, PI]],
     spots: { desk: [0, -2.8], display: [5, 3.4] } },
   // the rest of the town's shopfronts, opened up (same buildings you could only knock at before)
@@ -68,8 +68,8 @@ export const INTERIORS = {
     furniture: [['counter', -4, -3.6, 0, { top: 'midnight', color: 'ivory' }], ['bookcase', 6.3, -5.7, 0, {}], ['fireplace', -7.6, 2, PI / 2, {}], ['roundRug', -5.4, 2, 0, { color: 'teal' }], ['diningTable', 3.5, 1.5, 0, {}], ['candles', 3.5, 1.5, 0, { y: 0.8 }],
       ['piano', 7.4, -2.4, -PI / 2, {}], ['coatRack', -7.2, 5.2, 0, {}], ['plant', 7.2, 5.2, 0, {}], ['wallClock', -4, -5.95, 0, { y: 3.1, color: 'midnight' }], ['artSea', 1.6, -5.95, 0, { y: 2.4 }], ['artHills', -0.8, -5.95, 0, { y: 2.4 }], ['stripeRug', 0, 4.2, 0, {}], ['lanternString', 0, -5.9, 0, { y: 4.2 }],
       ['windowSeat', 7.55, 3.5, -PI / 2, {}], ['sideTable', 7.4, 1.8, 0, {}], ['tableLamp', 7.4, 1.8, 0, { y: 0.63 }], ['barCart', 4.8, 5.4, PI, {}]],
-    keepers: [[-4, -4.55, 0]], seats: [[-5.6, 1.0, -PI / 2, 'armchair'], [-5.6, 3.0, -PI / 2, 'armchair'], [2.6, 0.55, 0], [4.4, 0.55, 0], [2.6, 2.45, PI], [4.4, 2.45, PI]],
-    sitLines: ['The fire pops. Marlo pretends not to listen to the travellers\' stories.', 'A long day, a soft chair, a crackling fire.', 'Somebody upstairs is practising the same three notes.'],
+    keepers: [[-4, -4.55, 0]], seats: [[-5.6, 1.0, -PI / 2, 'armchair'], [-5.6, 3.0, -PI / 2, 'armchair'], [2.6, 0.55, 0], [4.4, 0.55, 0], [2.6, 2.45, PI], [4.4, 2.45, PI], [7.35, 3.5, -PI / 2, null]],
+    sitLines: ['The fire pops. Marlo pretends not to listen to the travellers\' stories.', 'A long day, a soft chair, a crackling fire.', 'Somebody upstairs is practising the same three notes.', 'Rain on the window, and a cushion that fits just right.'],
     spots: { book: [-2.2, -2.7], counter: [-4, -2.6] } },
   garage: { name: "Oona's Motors", w: 16, d: 12, h: 5.5, wall: 'mustard', floor: 'slate', trim: 'midnight', open: [8, 19],
     furniture: [['workbench', -5, -5.0, 0, {}], ['workbench', 0.5, -5.0, 0, {}], ['radio', 1.2, -5.0, 0, { y: 0.95 }], ['crateShelf', 7.55, -4.2, -PI / 2, {}], ['crateShelf', 7.55, -2.8, -PI / 2, {}], ['board', 4.4, -5.6, 0, {}], ['trophyCase', -7.6, -1.5, PI / 2, {}],
@@ -139,7 +139,7 @@ export class Interiors {
     part(it.root, roundedBox(0.5, 0.05, 1.2, 0.03), M('wood', 'clay'), { p: [x + 0.4, 0.08, z + 1.35] }); // a creeper board, half under
     part(it.root, cyl(0.45, 0.45, 0.02, 20), M('darkMetal'), { p: [x - 0.6, 0.012, z], cast: false }); // oil drip tray
     g.world.col.add({ type: 'box', x: it.origin.x + x, z: it.origin.z + z, hx: 2.1, hz: 0.95, y0: -1, y1: 1.9, loc: 'garage' });
-    g.interactions.add({ id: 'garage_car', loc: 'garage', pos: { x: it.origin.x + x, y: 0, z: it.origin.z + z + 1.45 }, r: 1.6, prio: 0.3, label: () => '🔧 Look under the old coupe', act: (p) => g.caption(p, `🔧 ${pick(CAR)}`) });
+    g.interactions.add({ id: 'garage_car', loc: 'garage', pos: { x: it.origin.x + x, y: 0, z: it.origin.z + z + 1.45 }, r: 1.6, prio: 0.3, label: () => '🔧 Look under the old coupe', act: (p) => this.lookUnderCar(p) });
   }
   /** Somebody sleeps here (so a closed shop is still a door you can knock on). */
   livesIn(bid) { const N = this.game.npcs; return !!(N && N.list.some((n) => n.def.home === bid)); }
@@ -205,7 +205,7 @@ export class Interiors {
     for (const [type, x, z, rot, cfg] of def.furniture) {
       if ((id === 'home' || def.house) && ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'].includes(type)) continue; // arranged by HomeDecor
       const p = createProp(type, cfg);
-      const auto = !COLL[type] && cfg.y === undefined && !/rug|Rug|chair|stool/.test(type) && !(/bench|armchair|sofa|sectional/.test(type) && (def.seats || []).some((s) => Math.hypot(s[0] - x, s[1] - z) < 1.3));
+      const auto = !COLL[type] && cfg.y === undefined && !/rug|Rug|chair|stool/.test(type) && !(/bench|armchair|sofa|sectional|windowSeat/.test(type) && (def.seats || []).some((s) => Math.hypot(s[0] - x, s[1] - z) < 1.3));
       if (auto) { // measured in the piece's own frame, before it's turned and placed
         p.updateMatrixWorld(true); const bb = _bb.setFromObject(p), hx = (bb.max.x - bb.min.x) * 0.42, hz = (bb.max.z - bb.min.z) * 0.42, cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2;
         if (hx * hz * 4 > 0.1 && bb.max.y > 0.5) { const c = Math.cos(rot), s = Math.sin(rot); add({ type: 'box', x: x + cx * c + cz * s, z: z - cx * s + cz * c, hx, hz, rot, y0: -1, y1: bb.max.y, walkable: bb.max.y < 0.9 }); }
@@ -229,6 +229,16 @@ export class Interiors {
       g.interactions.add({ id: `iseat_${id}_${k}`, loc: id, pos: { x: seat.x + Math.sin(s[2]) * 0.55, y: 0, z: seat.z + Math.cos(s[2]) * 0.55 }, r: 1.0, prio: 0.3, label: (p) => this.seatLabel(p, seat), act: (p) => this.sit(p, seat) });
     });
     return it;
+  }
+  /** The coupe in Oona's garage remembers what you've done: your own car, the Garage Bay, and a daily nod from Oona. */
+  lookUnderCar(p) {
+    const g = this.game, st = g.state, lines = [...CAR];
+    if (st.flags.ownCar) lines.push('Oona: "Yours runs. This one just sits here looking proud. Same as me."');
+    if (g.economy && g.economy.isBuilt('bay')) lines.push('Oona: "Now you\'ve got a Bay at Brightwater, maybe one day we get her running. Maybe."');
+    g.caption(p, `🔧 ${pick(lines)}`);
+    const oona = g.npcs && g.npcs.list.find((n) => n.id === 'oona' && n.inside === 'garage');
+    const key = 'coupeNod' + p.slot;
+    if (oona && st.flags[key] !== st.day) { st.flags[key] = st.day; g.npcs.befriend('oona', p.slot, 0.25); }
   }
   /** Place a constructed module (research desk, fabricator, forge) into the workshop. */
   setModule(type, on = true) {

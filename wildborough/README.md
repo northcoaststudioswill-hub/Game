@@ -809,3 +809,11 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Every interior was audited for walk-through furniture, floating or sunk pieces, things poking through walls, walled-off floor and unreachable interactions. Most furniture now has a collider sized from its own shape. Sofas and sectionals got feet, paintings hang on the wall instead of sinking into the floor, the gramophone and several crates were pulled out of walls, and the workshop forge moved out of the doorway.
 - Indoors, the hanging lamps hide with the cutaway so they no longer block the camera.
 - Filled the emptiest rooms: an old coupe up on stands in Oona's garage (look under it), a bench and the projects board in the town hall, and a window seat, lamp and bar cart in the inn's front corner.
+
+## Lighter rooms for phones, and new pieces wired in (Dec 2026)
+- Small rounded parts (book spines, clock ticks, rug stripes, shelf trim) now use corner detail that matches their size. Rooms draw about 40% fewer triangles with no visible change, and the same saving applies to props across the whole map.
+- When you're in a room or a cave, the outdoor map is skipped for that view. Before, a phone still drew the town behind the walls.
+- A tall view (a phone held upright, or half of a split screen) widens the lens so you see the room, not a slim slice of it. Photo mode keeps its own zoom.
+- The coupe in Oona's garage knows about your own car and your Garage Bay, and Oona warms to you a little (once a day each) when she's there to see you take an interest.
+- The inn's window seat is a real seat: you, your partner and visiting regulars can sit there.
+- The museum's stone tablet no longer sinks into the floor.
