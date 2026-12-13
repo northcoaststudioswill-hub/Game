@@ -26,7 +26,8 @@ export class HUD {
       <div class="hud-way"><i></i><span></span></div>
       <div class="hud-compass"><div class="cmp"></div></div>
       <div class="hud-photo"><i class="pf-grid"></i><div class="pf-hint"></div></div>`;
-    this.q = (s) => this.el.querySelector(s);
+    // look-ups are remembered (the HUD's boxes stay put); a box that was replaced is found again
+    this._qc = {}; this.q = (s) => { const c = this._qc[s]; return c && c.isConnected ? c : (this._qc[s] = this.el.querySelector(s)); };
     this.cache = {};
   }
   set(key, sel, html) { if (this.cache[key] !== html) { this.cache[key] = html; this.q(sel).innerHTML = html; } }
@@ -37,6 +38,8 @@ export class HUD {
     this.el.classList.toggle('narrow', rect.w < 560);
   }
   update(game) {
+    // the text parts are rebuilt every other frame (staggered per player): building them each frame was string churn on phones
+    this._uf = ((this._uf === undefined ? this.p.slot : this._uf) + 1) % 2; if (this._uf) return;
     const p = this.p, st = game.state;
     const h = p.rec.health;
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));

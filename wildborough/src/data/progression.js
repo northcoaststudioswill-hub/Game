@@ -34,7 +34,7 @@ export const BLUEPRINTS = {
   spade: { name: 'Delver\'s Spade', cost: 60, mats: { brass: 1 } },
 };
 export const SHOP = {
-  store: [['berries', 12], ['bandage', 18], ['brass', 45], ['decor_plant', 35], ['decor_painting', 90], ['honey', 20]],
+  store: [['sapling', 20], ['berries', 12], ['bandage', 18], ['brass', 45], ['decor_plant', 35], ['decor_painting', 90], ['honey', 20]],
   cafe: [['tea', 10], ['pastry', 8]],
   merchant: [['alloy', 120], ['glowmoss', 25], ['decor_lamp', 70], ['brass', 38]],
 };

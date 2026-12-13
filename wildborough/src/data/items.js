@@ -24,6 +24,7 @@ export const ITEMS = {
   old_chart: { name: 'Old Chart', icon: ['scroll', '#E3CFA3', '#8A5A3C'], value: 0, desc: 'A faded, hand-drawn treasure chart. Decipher it at the research desk.' },
   decor_orrery: { name: 'Founders\' Orrery', icon: ['orb', '#A592B5', '#E8B84B'], value: 0, desc: 'A brass orrery from the founders\' cache. Its little worlds turn on their own.', decor: 'orrery' },
   decor_cog: { name: 'Ancient Cog', icon: ['gear', '#A592B5', '#9FF3E4'], value: 30, desc: 'Decoration that turns by itself.', decor: 'cog' },
+  sapling: { name: 'Sapling', icon: ['leaf', '#789C65', '#E8B84B'], value: 0, desc: 'A young tree in a pot. Plant it outdoors and water it each day; watered by both of you, it grows twice as fast.' },
   decor_plant: { name: 'Potted Fern', icon: ['leaf', '#5E8450', '#D46A4C'], value: 15, desc: 'Decoration for your home.', decor: 'plant' },
   decor_rosette: { name: 'Almanac Rosette', icon: ['star', '#D46A4C', '#C9A45A'], value: 0, desc: 'Awarded at 25% of the Valley Almanac.', decor: 'rosette' },
   decor_globe: { name: 'Valley Globe', icon: ['orb', '#8FB8C9', '#C9A45A'], value: 0, desc: 'Awarded at 50% of the Valley Almanac.', decor: 'globe' },
