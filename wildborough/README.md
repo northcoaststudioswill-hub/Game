@@ -440,9 +440,9 @@ without pausing the other. One simulation runs the whole world.
   unlock after 3 and 6 crafts: a tree-stump stool, log bench, reed basket, herb planter, pebble mosaic,
   hand-thrown vase, stone lantern, crate shelves, driftwood mobile and reed screen, plus glow bait and animal feed.
   Crafted furniture goes to that house's storage. The stool and bench can be sat on.
-* **Town projects** (`sim/projects.js`): a noticeboard beside the Town Hall with four community builds. Each needs
-  materials, forage and coins; residents chip in a little each morning. Once a build is funded, it goes up
-  overnight and adds a perk:
+* **Town projects** (`sim/projects.js`): a noticeboard beside the Town Hall with community builds. Each needs
+  materials, forage and coins; residents chip in a little each morning. Once a build is funded, the town raises it
+  together the next day (see Raising day below) and it adds a perk:
   * Plaza Flower Gardens: +10% friendship.
   * Harbour Lamps: pier lamps, and +10% diner tips.
   * Overlook Gazebo: meteor showers come more often.
@@ -741,3 +741,17 @@ Nine new pieces in build mode, most of them made for two (`src/sim/yard.js`, pro
 - **Wishing well** (◈180): toss in a coin (◈1) and make a wish. Sometimes a few coins come back.
 - **Wind chimes**, **birdbath**, **gazebo** (step inside, lights under the roof), **string lights** that glow after dark, and **stepping stones**.
 - **Building together:** when you're both in build mode near each other, everything is 10% off. If your partner is far away, they hear what you built.
+
+## Raising day and new town projects (Dec 2026)
+
+Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/projects.js`):
+
+- **Raising day:** the day after a project is fully funded, a work yard goes up in front of the Town Hall noticeboard.
+  Residents with a free morning walk over with hammers and get to work. Press "🔨 Help raise…" at a workbench to lend a hand.
+  Two of you hammering at the same time goes faster. When the last piece goes in, everyone cheers, the project appears,
+  and the residents who helped like you a little more. If you're busy elsewhere, the residents finish it by 6 pm anyway.
+  Progress shows on the map tab.
+- **Community Orchard** (new project): six fruit trees by the west meadow road. Each of you can pick a basket of
+  glowberries once a day, and picking together gets you an extra handful each.
+- **Forest Lookout** (new project): a treehouse in the east woods. Walk up the stairs to a platform with lanterns and a bench
+  for two at the top, with a different view by time of day.

@@ -9,6 +9,7 @@ import { part, group, roundedBox, cyl, sphere, lathe, torus } from '../gen/geo.j
 import { rng, pick, fmtMoney } from '../core/util.js';
 import { icon } from '../ui/icons.js';
 import { festivalOn } from './festivals.js';
+import { createTree } from '../gen/nature.js';
 
 export const PROJECTS = {
   gardens: { name: 'Plaza Flower Gardens', icon: '🌷', needs: { wildflower: 10, herb: 6, clay: 6 }, coins: 300, perk: 'Residents warm to you a little faster (+10% friendship).' },
@@ -17,6 +18,8 @@ export const PROJECTS = {
   promenade: { name: 'Seafront Promenade', icon: '🌊', grand: true, needs: { wood: 30, stone: 24, seaglass: 8 }, coins: 2500, perk: 'Benches, lamps and bunting all along the beach, lit up at night.' },
   clocktower: { name: 'Plaza Clock Tower', icon: '🕰️', grand: true, needs: { stone: 30, clay: 12, wood: 16 }, coins: 4000, perk: 'A clock tower that chimes the hours, and one more resident request each day.' },
   fountain: { name: 'Fountain Lights', icon: '⛲', needs: { stone: 10, clay: 6, seaglass: 4 }, coins: 600, perk: 'The plaza fountain glows at night, and travellers visit more often.' },
+  orchard: { name: 'Community Orchard', icon: '🍎', needs: { wood: 8, berries: 10, clay: 6 }, coins: 450, perk: 'Fruit trees by the west meadow road. Each of you can pick a basket every day, and a bit more if you pick together.' },
+  treehouse: { name: 'Forest Lookout', icon: '🌳', needs: { wood: 20, reeds: 8, stone: 6 }, coins: 700, perk: 'A treehouse in the east woods with stairs up and a bench for two at the top.' },
 };
 export const PROJECT_IDS = Object.keys(PROJECTS);
 const SPONSOR = 800;
@@ -48,17 +51,18 @@ export class Projects {
   isBuilt(id) { const d = this.data; return d.done[id] !== undefined && d.done[id] <= this.game.state.day; }
   funded(id) { const P = PROJECTS[id], pr = this.data.prog[id]; return Object.entries(P.needs).every(([k, n]) => (pr[k] || 0) >= n) && pr.coins >= P.coins; }
   frac(id) { const P = PROJECTS[id], pr = this.data.prog[id]; let a = 0, b = 0; for (const [k, n] of Object.entries(P.needs)) { a += Math.min(n, pr[k] || 0); b += n; } a += Math.min(1, pr.coins / P.coins) * b * 0.5; b += b * 0.5; return a / b; }
-  load() { for (const id of PROJECT_IDS) if (this.isBuilt(id)) this.build(id); }
+  load() { for (const id of PROJECT_IDS) if (this.isBuilt(id)) { if (this.game.raising && this.game.raising.resume(id)) continue; this.build(id); } }
+  raisingToday(id) { const R = this.game.state.raising; return !!(R && R.id === id && !R.done && R.day === this.game.state.day && !this.built[id]); }
   // ------------------------------------------------------------ the board
   board(p, sel = 0) {
     const g = this.game, d = this.data;
-    const opts = PROJECT_IDS.map((id) => { const P = PROJECTS[id], f = Math.round(this.frac(id) * 100), state = this.isBuilt(id) ? '✓ built' : d.done[id] !== undefined ? 'building overnight' : `${f}%`;
+    const opts = PROJECT_IDS.map((id) => { const P = PROJECTS[id], f = Math.round(this.frac(id) * 100), state = this.raisingToday(id) ? 'raising today' : this.isBuilt(id) ? '✓ built' : d.done[id] !== undefined ? 'raising day tomorrow' : `${f}%`;
       if (P.grand && !this.open(id)) return { label: `🔒 ${P.icon} ${P.name}`, disabled: true, hint: `A grand project – the town will only trust you with it once you're a Town Favourite. ${P.perk}`, fn: () => {} };
-      return { label: `${P.icon} ${P.name} · ${state}`, hint: P.perk, fn: () => (d.done[id] !== undefined ? g.toast(p, this.isBuilt(id) ? `${P.icon} Already built – ${P.perk}` : 'The builders start tonight. Come and see it tomorrow!') : this.project(p, id)) }; });
+      return { label: `${P.icon} ${P.name} · ${state}`, hint: P.perk, fn: () => (d.done[id] !== undefined ? g.toast(p, this.raisingToday(id) ? '🔨 It\'s raising day! Grab a hammer at the work yard right here.' : this.isBuilt(id) ? `${P.icon} Already built – ${P.perk}` : 'Raising day is tomorrow, right here. Come and lend a hand!') : this.project(p, id)) }; });
     const fd = this.nextFestival();
     if (fd && g.standing && g.standing.level() >= 4) { const sp = d.sponsor === fd.day; opts.push({ label: sp ? `🎪 You're sponsoring the ${fd.f.name} ✓` : `🎪 Sponsor the ${fd.f.name} · ${fmtMoney(SPONSOR)}`, disabled: sp || g.state.funds < SPONSOR, hint: 'Your name on the banners, a bigger spread for everyone, and the whole town remembers who paid for it.', fn: () => { g.state.funds -= SPONSOR; d.sponsor = fd.day; g.audio.sfx('coin'); g.toast(p, `🎪 Brightwater is sponsoring the ${fd.f.name}. The banners go up on the day.`, 'big'); this.board(p, p.dialog.sel); } }); }
     opts.push({ label: 'Done', fn: () => g.dialogue.close(p) });
-    p.dialog = { kind: 'shop', title: 'Town projects', sub: `${PROJECT_IDS.filter((id) => this.isBuilt(id)).length}/${PROJECT_IDS.length} built`, sel, options: opts, text: 'Pin a note, chip in what you can. When a project is fully funded the town builds it overnight. Residents add a little each night too.' };
+    p.dialog = { kind: 'shop', title: 'Town projects', sub: `${PROJECT_IDS.filter((id) => this.isBuilt(id)).length}/${PROJECT_IDS.length} built`, sel, options: opts, text: 'Pin a note, chip in what you can. When a project is fully funded, the next day is raising day: the town builds it together, and you can lend a hand. Residents add a little each night too.' };
   }
   project(p, id, sel = 0) {
     const g = this.game, P = PROJECTS[id], pr = this.data.prog[id];
@@ -74,19 +78,19 @@ export class Projects {
     const g = this.game, d = this.data, P = PROJECTS[id]; d.given++;
     g.audio.sfx('coin', p.pos); g.toast(p, `📋 You gave ${what} to ${P.name}.`);
     if (g.cozy) g.cozy.tick('donate');
-    if (this.funded(id) && d.done[id] === undefined) { d.done[id] = g.state.day + 1; g.audio.sfx('discover'); g.banner(null, `${P.icon} ${P.name} is fully funded!`, 'The builders start tonight. Come and see it in the morning.'); g.log && g.log(`${P.name} fully funded – thanks to ${p.name}.`); g.npcs.rememberAll(`${p.name} helped fund the ${P.name}`); }
+    if (this.funded(id) && d.done[id] === undefined) { d.done[id] = g.state.day + 1; g.audio.sfx('discover'); g.banner(null, `${P.icon} ${P.name} is fully funded!`, 'Raising day is tomorrow at the Town Hall. Come and lend a hand.'); g.log && g.log(`${P.name} fully funded – thanks to ${p.name}.`); g.npcs.rememberAll(`${p.name} helped fund the ${P.name}`); }
   }
   morning() {
     const g = this.game, d = this.data, r = rng(g.state.day * 53 + 11);
     this.sponsored();
     for (const id of PROJECT_IDS) {
-      if (d.done[id] !== undefined) { if (d.done[id] === g.state.day && !this.built[id]) { this.build(id); g.toast(null, `🎉 Town project complete: ${PROJECTS[id].name}! ${PROJECTS[id].perk}`, 'big'); } continue; }
+      if (d.done[id] !== undefined) { if (d.done[id] === g.state.day && !this.built[id]) { if (g.raising && g.raising.start(id)) continue; this.build(id); g.toast(null, `🎉 Town project complete: ${PROJECTS[id].name}! ${PROJECTS[id].perk}`, 'big'); } continue; }
       // residents chip in a little overnight, once anyone has started
       const P = PROJECTS[id], pr = d.prog[id], started = Object.keys(pr).some((k) => k !== 'coins' && pr[k] > 0) || pr.coins > 0; if (!started) continue;
       const open = Object.entries(P.needs).filter(([k, n]) => (pr[k] || 0) < n); if (!open.length) continue;
       const [k] = open[Math.floor(r() * open.length)]; pr[k] = (pr[k] || 0) + 1;
       if (r() < 0.5) pr.coins = Math.min(P.coins, pr.coins + 20);
-      if (this.funded(id)) { d.done[id] = g.state.day + 1; g.toast(null, `${P.icon} The town finished funding ${P.name} – it'll be built tonight.`, 'big'); }
+      if (this.funded(id)) { d.done[id] = g.state.day + 1; g.toast(null, `${P.icon} The town finished funding ${P.name}. Raising day is tomorrow at the Town Hall.`, 'big'); }
     }
   }
   // ------------------------------------------------------------ what gets built
@@ -140,12 +144,91 @@ export class Projects {
       const cols = ['coral', 'butter', 'teal', 'lilac', 'mint', 'rose', 'sky', 'mustard'];
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; part(root, sphere(0.16, 10, 8), glowM(cols[i % cols.length], 'fl' + (i % cols.length)), { p: [6 + Math.cos(a) * 3.55, H(6, 10) + 0.55, 10 + Math.sin(a) * 3.55], cast: false }); }
       part(root, sphere(0.35, 12, 10), glowM('butter', 'fltop'), { p: [6, H(6, 10) + 3.1, 10], cast: false });
+    } else if (id === 'orchard') this.orchard(root);
+    else if (id === 'treehouse') this.treehouse(root);
+  }
+  /** Open, fairly flat ground near (cx,cz), away from roads and other things; remembered so it stays put. */
+  site(id, cx, cz, R, clear) {
+    const d = this.data, W = this.game.world, H = (x, z) => W.height(x, z); d.sites = d.sites || {};
+    if (d.sites[id]) return d.sites[id];
+    let best = null, bs = Infinity;
+    for (let k = 0; k < 160; k++) {
+      const a = k * 2.39996, rr = Math.sqrt(k / 160) * R, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+      let lo = Infinity, hi = -Infinity, road = 0;
+      for (const [ox, oz] of [[0, 0], [clear, 0], [-clear, 0], [0, clear], [0, -clear], [clear * 0.7, clear * 0.7], [-clear * 0.7, -clear * 0.7]]) { const h = H(x + ox, z + oz); lo = Math.min(lo, h); hi = Math.max(hi, h); if (W.terrain.isRoad(x + ox, z + oz)) road++; }
+      if (lo < 0.6) continue;
+      const s = (hi - lo) + road * 3 + W.col.near(x, z, clear, 'world').filter((c) => !c.walkable).length * 2 + rr * 0.01;
+      if (s < bs) { bs = s; best = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }; }
     }
+    return (d.sites[id] = best || { x: cx, z: cz });
+  }
+  orchard(root) {
+    const g = this.game, W = g.world, H = (x, z) => W.height(x, z), col = W.col, S = this.site('orchard', -86, -4, 26, 7), r = rng(707);
+    const fruit = ['coral', 'butter', 'rose', 'terracotta'];
+    for (let i = 0; i < 6; i++) {
+      const x = S.x + (i % 3 - 1) * 4.2 + (r() - 0.5) * 0.6, z = S.z + (i < 3 ? -2.3 : 2.3) + (r() - 0.5) * 0.6, y = H(x, z);
+      const t = createTree({ kind: i % 2 ? 'round' : 'blossom', seed: 300 + i, size: 0.75, leaf: ['moss', 'fern', 'sage'][i % 3] }); t.position.set(x, y - 0.05, z); root.add(t);
+      for (let k = 0; k < 9; k++) { const a = r() * Math.PI * 2, rad = 0.8 + r() * 0.5; part(root, sphere(0.13, 8, 6), M('ceramic', fruit[i % 4]), { p: [x + Math.cos(a) * rad, y + 2.4 + r() * 1.2, z + Math.sin(a) * rad], cast: false }); }
+      col.add({ type: 'circle', x, z, r: 0.35, y0: y - 1, y1: y + 2.5, loc: 'world' });
+    }
+    const sy = H(S.x, S.z - 5.2), sign = createProp('signpost', { arrows: ['coral', 'mustard'] }); sign.position.set(S.x, sy - 0.05, S.z - 5.2); root.add(sign);
+    col.add({ type: 'circle', x: S.x, z: S.z - 5.2, r: 0.15, y0: sy - 1, y1: sy + 2.4, loc: 'world' });
+    const by = H(S.x + 1.2, S.z), basket = createProp('crate', { color: 'honey', label: 'coral' }); basket.position.set(S.x + 1.2, by - 0.05, S.z); basket.scale.setScalar(0.7); root.add(basket);
+    g.interactions.add({ id: 'orchard_pick', pos: { x: S.x, y: H(S.x, S.z), z: S.z }, r: 3.2, prio: 0.6,
+      label: (p) => { const D = this.orchardDay(); return D.picked[p.slot] ? null : '🧺 Pick fruit in the orchard'; }, act: (p) => this.pick(p) });
+    this.orchardAt = S;
+  }
+  orchardDay() { const d = this.data, day = this.game.state.day; if (!d.orchard || d.orchard.day !== day) d.orchard = { day, picked: [0, 0], both: false }; return d.orchard; }
+  pick(p) {
+    const g = this.game, D = this.orchardDay(); if (D.picked[p.slot]) return;
+    const now = g.state.day * 24 + g.state.hour, q = g.partnerOf(p), mate = q && D.picked[q.slot] && now - D.picked[q.slot] < 0.75 && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 15;
+    D.picked[p.slot] = now; p.anim.play('interact', 1.2); g.audio.sfx('pickup', p.pos);
+    const n = mate ? 4 : 3; p.give('berries', n); if (Math.random() < 0.35) p.give('wildflower', 1);
+    if (mate) { q.give('berries', 1); if (!D.both) { D.both = true; if (g.together) g.together.grow(25); } g.toast(null, '🧺 Picking together: an extra handful each.'); }
+    else g.toast(p, `🧺 A basket of fruit: ${n} glowberries${q ? `. Pick with ${q.name} for a bit more.` : '.'}`);
+  }
+  treehouse(root) {
+    const g = this.game, W = g.world, H = (x, z) => W.height(x, z), col = W.col, S = this.site('treehouse', 138, -38, 24, 6);
+    const x = S.x, z = S.z, y = Math.min(H(x, z), H(x + 2, z), H(x - 2, z), H(x, z + 2), H(x, z - 2)), top = y + 3.6, PR = 3.0;
+    const th = group(root, { p: [x, y, z] });
+    part(th, lathe([[0.95, 0], [0.7, 0.5], [0.6, 4], [0.5, 8], [0.3, 10]], 14, 'thtrunk'), M('wood', 'rust'));
+    for (const [px, py, pz, s] of [[0, 9.6, 0, 2.6], [1.8, 8.6, 0.6, 1.7], [-1.6, 8.8, -0.8, 1.8], [0.4, 8.4, -2, 1.6], [-0.6, 8.3, 1.9, 1.6], [0, 11, 0, 1.6]]) part(th, sphere(s, 18, 12), M('vegetation', 'fern'), { p: [px, py, pz] });
+    part(th, cyl(PR, PR, 0.22, 20), M('wood', 'honey'), { p: [0, 3.49, 0] });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; part(th, cyl(0.07, 0.09, 1.6, 6), M('wood', 'clay'), { p: [Math.sin(a) * 1.6, 2.7, Math.cos(a) * 1.6], r: [Math.cos(a) * 0.55, 0, -Math.sin(a) * 0.55] }); }
+    const gap = Math.PI, posts = [];
+    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; if (Math.abs(((a - gap + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.2) continue; posts.push(a); part(th, cyl(0.05, 0.05, 0.9, 6), M('wood', 'clay'), { p: [Math.sin(a) * (PR - 0.12), 4.05, Math.cos(a) * (PR - 0.12)] }); }
+    for (let i = 0; i < posts.length - 1; i++) { const a0 = posts[i], a1 = posts[i + 1]; if (a1 - a0 > 0.5) continue; const am = (a0 + a1) / 2, len = 2 * (PR - 0.12) * Math.sin((a1 - a0) / 2); part(th, roundedBox(len + 0.06, 0.07, 0.07, 0.02), M('wood', 'honey'), { p: [Math.sin(am) * (PR - 0.12) * Math.cos((a1 - a0) / 2), 4.48, Math.cos(am) * (PR - 0.12) * Math.cos((a1 - a0) / 2)], r: [0, am + Math.PI / 2, 0] }); }
+    // straight stairs down from the gap in the rail (local -z), 10 steps
+    const N = 10, run = 0.5, sz0 = -PR + 0.05;
+    for (let i = 0; i < N; i++) part(th, roundedBox(1.1, 0.12, 0.5, 0.03), M('wood', 'honey'), { p: [0, 3.6 - (i + 1) * 0.36, sz0 - (i + 0.5) * run] });
+    for (const sx of [-0.6, 0.6]) part(th, roundedBox(0.08, 0.1, N * run * 1.17, 0.02), M('wood', 'clay'), { p: [sx, 1.8, sz0 - N * run / 2], r: [-Math.atan2(3.6, N * run), 0, 0] });
+    // lanterns for the evening
+    for (const a of [0.9, 2.3, 4.0, 5.4]) { part(th, sphere(0.14, 8, 6), glowM('ember', 'street'), { p: [Math.sin(a) * (PR - 0.12), 4.6, Math.cos(a) * (PR - 0.12)], cast: false }); }
+    // a bench for two at the back, looking out over the woods
+    const bench = createProp('bench', { color: 'sage' }); bench.position.set(0, 3.6, 1.7); bench.rotation.y = 0; th.add(bench);
+    // colliders: trunk (ground to sky), platform (walkable, high so you can walk underneath), rail posts, stair ramp
+    col.add({ type: 'circle', x, z, r: 0.75, y0: y - 1, y1: y + 11, loc: 'world' });
+    col.add({ type: 'circle', x, z, r: PR, y0: top - 0.3, y1: top, walkable: true, loc: 'world' });
+    for (const a of posts) col.add({ type: 'circle', x: x + Math.sin(a) * (PR - 0.1), z: z + Math.cos(a) * (PR - 0.1), r: 0.22, y0: top, y1: top + 1, loc: 'world' });
+    col.add({ type: 'box', x, z: z + sz0 - N * run / 2, hx: 0.55, hz: N * run / 2, rot: 0, y0: y - 1, y1: top, walkable: true, ghost: true, ramp: { lo: y, hi: top, len: N * run } });
+    const seats = [-0.45, 0.45].map((sx) => ({ x: x + sx, z: z + 1.7, y: top + 0.02, rot: 0, out: -0.8, spot: 'treehouse' }));
+    g.interactions.add({ id: 'treehouse_sit', pos: { x, y: top, z: z + 1.0 }, r: 1.6, prio: 0.7,
+      label: (p) => (p.benchAt ? null : '🪑 Sit up in the treehouse'), act: (p) => this.perch(p, seats) });
+    this.treehouseAt = { x, z, top };
+  }
+  perch(p, seats) {
+    const g = this.game, taken = seats.filter((s) => g.players.some((q) => q && q.benchAt && q.benchAt.b === s)), seat = seats.find((s) => !taken.includes(s)); if (!seat) return;
+    g.cozy.sitAt(p, seat);
+    const d = this.data, q = g.partnerOf(p), day = g.state.day, h = g.state.hour;
+    if (!d.perched) { d.perched = true; p.rec.journal.unshift({ day, text: 'Sat at the top of the Forest Lookout.' }); }
+    const view = h >= 20 || h < 5 ? 'Fireflies drift between the trunks below, and the stars come out through the leaves.' : h < 8 ? 'Morning mist hangs in the woods below. A woodpecker starts up somewhere.' : h >= 17 ? 'The light goes gold through the leaves, and the whole forest glows.' : 'Treetops in every direction, and the sea glinting past them.';
+    g.caption(p, '🌳 ' + view);
+    if (q && q.benchAt && seats.includes(q.benchAt.b) && d.perchDay !== day) { d.perchDay = day; if (g.together) g.together.grow(40); g.toast(null, `🌳 ${p.name} and ${q.name}, up in the treehouse together.`); }
   }
   rows() {
     const d = this.data;
     return PROJECT_IDS.map((id, i) => { const P = PROJECTS[id], pr = d.prog[id], f = this.frac(id);
-      return { head: i === 0 ? `Town projects · ${PROJECT_IDS.filter((x) => this.isBuilt(x)).length}/${PROJECT_IDS.length} built` : undefined, label: `${P.icon} ${P.name}`, bar: this.isBuilt(id) ? 1 : f, right: this.isBuilt(id) ? '✓ built' : d.done[id] !== undefined ? 'tonight' : `${Math.round(f * 100)}%`,
-        sub: this.isBuilt(id) ? P.perk : `${Object.entries(P.needs).map(([k, n]) => `${ITEMS[k].name} ${Math.min(n, pr[k] || 0)}/${n}`).join(' · ')} · ${fmtMoney(pr.coins)}/${fmtMoney(P.coins)} — the board outside the Town Hall` }; });
+      return { head: i === 0 ? `Town projects · ${PROJECT_IDS.filter((x) => this.isBuilt(x)).length}/${PROJECT_IDS.length} built` : undefined, label: `${P.icon} ${P.name}`, bar: this.isBuilt(id) ? 1 : f, right: this.raisingToday(id) ? 'today' : this.isBuilt(id) ? '✓ built' : d.done[id] !== undefined ? 'tomorrow' : `${Math.round(f * 100)}%`,
+        sub: this.raisingToday(id) ? 'Raising day at the Town Hall: lend a hand!' : this.isBuilt(id) ? P.perk : `${Object.entries(P.needs).map(([k, n]) => `${ITEMS[k].name} ${Math.min(n, pr[k] || 0)}/${n}`).join(' · ')} · ${fmtMoney(pr.coins)}/${fmtMoney(P.coins)} — the board outside the Town Hall` }; });
   }
 }
