@@ -242,7 +242,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   function readTime(s) { return Math.min(9, Math.max(2.4, 1.0 + s.length * 0.052)); }
   async function line(who, text, o = {}) {
     check();
-    ui.sub(who, text, o);
+    ui.sub(who, text, o); opts.note?.(who, text);
     if (who && actors[o.id || who.toLowerCase()]) talking = actors[o.id || who.toLowerCase()];
     nextHit = false; const t0 = t, dur = o.dur ?? readTime(text);
     // the mouth moves for about as long as the words would take to say, not as long as they stay up

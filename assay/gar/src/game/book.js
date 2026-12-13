@@ -5,6 +5,7 @@
 import { NIGHTS } from './nights.js';
 import { STACKDAY } from './stackday.js';
 import { BOSSES } from './bosses.js';
+import { BEFORE_MEMORIES } from './recall.js';
 
 export function bookOf(L) { if (!L.book || typeof L.book !== 'object') L.book = {}; const B = L.book; if (!B.e || typeof B.e !== 'object') B.e = {}; if (!B.s || typeof B.s !== 'object') B.s = {}; return B; }
 // a line shown to him, under the person or thing it came from. True if it is new
@@ -27,8 +28,9 @@ export const STORY = [
 // everything there is to find: built from the scenes themselves, so a new scene is counted without being listed here
 const SCENES = [];
 export function scene(id, where, folk, spots) { SCENES.push({ id, where, folk: folk || [], spots: spots || [] }); }
-for (const id in NIGHTS) scene(id, NIGHTS[id].card[1], NIGHTS[id].folk, NIGHTS[id].spots);
-STACKDAY.stages.forEach((S) => scene('stack', STACKDAY.card[1], [], S.spots));
+export const nightWhere = (N) => (N.place ? N.place.join(' · ') : N.card[1]);
+for (const id in NIGHTS) scene(id, nightWhere(NIGHTS[id]), NIGHTS[id].folk, NIGHTS[id].spots);
+STACKDAY.stages.forEach((S) => scene('stack', STACKDAY.place.join(' · '), [], S.spots));
 function index() {
   const out = {};
   for (const S of SCENES) {
@@ -49,17 +51,22 @@ export function roster(L) {
   const cast = new Map(), named = (n) => { for (const k of cast.keys()) if (k === n || k.startsWith(n + ' ')) return k; return n; };
   const person = (n) => { if (!cast.has(n)) cast.set(n, { got: [], where: new Set() }); return cast.get(n); };
   for (const k in all) if (all[k].k === 'folk') { const p = person(all[k].l); p.where.add(all[k].w); if (B.e[k]) p.got.push(B.e[k]); }
-  for (const k in B.e) { const e = B.e[k]; if (e.k === 'folk') continue; for (const [w, x] of e.t) if (w && w !== 'Kael') { const p = person(named(w)); p.where.add(e.w); if (!p.got.some(g => g.t.some(y => y[1] === x))) p.got.push({ w: e.w, t: [[w, x]] }); } }
+  for (const k in B.e) { const e = B.e[k]; if (e.k === 'folk') continue; for (const [w, x] of e.t) if (w && w !== 'Kael') { const p = person(named(w)); p.where.add(e.w); if (!p.got.some(g => g.t.some(y => y[1] === x))) { const g = p.got.find(q => q.w === e.w && q.from === k); if (g) g.t.push([w, x]); else p.got.push({ w: e.w, from: k, t: [[w, x]] }); } } }
   const people = [...cast.entries()], met = people.filter(([, p]) => p.got.length);
   const castHtml = people.sort((a, b) => (b[1].got.length ? 1 : 0) - (a[1].got.length ? 1 : 0)).map(([n, p]) => p.got.length
     ? `<div class="en"><h4>${esc(n)}</h4>${p.got.map(g => `<div class="w">${esc(g.w)}</div>${linesHtml(g.t)}`).join('')}</div>`
     : `<div class="en blank"><h4>${bar(Math.max(4, Math.min(12, n.length)))}</h4><div class="w">${[...p.where].map(esc).join(' · ')}</div><p class="n">Not yet spoken to.</p></div>`).join('');
   // what he has learned: the things looked at, scene by scene
-  const spots = Object.keys(all).filter(k => all[k].k === 'spot'), seen = spots.filter(k => B.e[k]);
-  const wheres = [...new Set(spots.map(k => all[k].w))];
+  const spots = Object.keys(all).filter(k => all[k].k === 'spot' && !k.startsWith('mem:')), seen = spots.filter(k => B.e[k]);
+  const wheres = [...new Set(spots.map(k => all[k].w))].sort((a, b) => (seen.some(k => all[k].w === b) ? 1 : 0) - (seen.some(k => all[k].w === a) ? 1 : 0));
   const learnHtml = wheres.map(w => { const here = spots.filter(k => all[k].w === w).sort((a, b) => (B.e[b] ? 1 : 0) - (B.e[a] ? 1 : 0)); return `<div class="sc">${esc(w)} · ${here.filter(k => B.e[k]).length} of ${here.length}</div>` + here.map(k => B.e[k]
     ? `<div class="en"><h4>${esc(B.e[k].l)}</h4>${linesHtml(B.e[k].t)}</div>`
     : `<div class="en blank"><h4>${bar(Math.max(4, Math.min(12, all[k].l.length)))}</h4><p class="n">Not yet looked at.</p></div>`).join(''); }).join('');
+  // the memories from before: what he went back to, in the order it happened
+  const mems = BEFORE_MEMORIES;
+  const memHtml = mems.map(m => { const e = B.e['mem:' + m.id]; return e
+    ? `<div class="en"><div class="w">${esc(m.when)}</div><h4>${esc(m.name)}</h4>${linesHtml(e.t)}</div>`
+    : `<div class="en blank"><div class="w">${esc(m.when)}</div><h4>${bar(9)}</h4><p class="n">Not yet gone back to. Something in his room or on the ring will bring it.</p></div>`; }).join('');
   // the story, in order
   const reached = STORY.filter(([k]) => B.s[k]?.seen);
   const storyHtml = STORY.map(([k, day]) => { const e = B.s[k]; return e?.seen
@@ -68,5 +75,6 @@ export function roster(L) {
   return { tabs: [
     { name: 'The cast', got: met.length, of: people.length, html: castHtml },
     { name: 'What he has learned', got: seen.length, of: spots.length, html: learnHtml },
-    { name: 'The story', got: reached.length, of: STORY.length, html: storyHtml }] };
+    { name: 'The story', got: reached.length, of: STORY.length, html: storyHtml },
+    { name: 'Before the Assay', got: mems.filter(m => B.e['mem:' + m.id]).length, of: mems.length, html: memHtml }] };
 }

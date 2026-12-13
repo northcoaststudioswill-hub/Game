@@ -20,10 +20,11 @@ import { welcome } from './welcome.js';
 import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
-import { makeRecall, posesFor } from './recall.js';
+import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
-import { note as bookNote, story as bookStory, scene as bookScene, roster as bookRoster } from './book.js';
+import { note as bookNote, story as bookStory, scene as bookScene, roster as bookRoster, nightWhere as bookWhere } from './book.js';
+const rosterOf = (L) => { bookHubScenes(); return bookRoster(L); };
 import { STACK } from '../world/stack.js';
 import { ISLE } from '../world/terrain.js';
 import { NIGHTS } from './nights.js';
@@ -513,7 +514,7 @@ function openWelcome(again) {
 }
 G.welcome = () => openWelcome(true); G.audio = Audio;
 // the fourth ring as he remembers it, the landing behind the painted line, and the book (ringplay.js)
-const ringT = makeRing({ G, ui, input, Audio, wait: (s) => wait(s), save: () => saveLedger(G.ledger) }); G.fourth = ringT;
+const ringT = makeRing({ G, ui, input, Audio, wait: (s) => wait(s), save: () => saveLedger(G.ledger), note: (ctx, who, text) => bookNote(G.ledger, ctx, who, text) }); G.fourth = ringT;
 // he has stopped by something in the room: the ledger, or a thing that opens a memory from before
 function hubAct(spot) {
   if (!spot || G.mode !== 'hub' || G.bookOpen) return;
@@ -528,9 +529,10 @@ async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
   G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
   await wait(0.6);
-  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow });
+  if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow, note: (who, text) => bookNote(G.ledger, G.bookCtx, who, text) });
+  { const m = BEFORE_MEMORIES.find(x => x.id === id); G.bookCtx = m ? { key: 'mem:' + id, kind: 'mem', label: m.name, where: m.name } : null; }
   G.view = 'recall';
-  const done = await G.recall.play(id);
+  const done = await G.recall.play(id); G.bookCtx = null; saveLedger(G.ledger);
   let brought = null;
   if (done) { Audio.play('remember'); G.ledger.before = G.ledger.before || []; brought = recallBefore(G.ledger, id); saveLedger(G.ledger); G.hub.mark(id); }
   ui.setVeil(true); await wait(0.7);
@@ -541,6 +543,10 @@ async function recall(id, spotId) {
 // dev: stop at a thing in the room as if walked there (headless checks)
 G.act = (id) => hubAct(G.hub.spots.find(q => q.id === id)); G.openBook = () => openBook();
 G.carryId = (id) => { if (G.run && memory(id) && !G.run.mem.includes(id)) carry(memory(id)); };   // dev: carry a memory into the run
+let bookHub = false;   /* the ring's things and the service landing, counted in the roster once the room is built */
+function bookHubScenes() { if (bookHub || !G.hub?.spots) return; bookHub = true;
+  bookScene('ring', 'The fourth ring', [], G.hub.spots.filter(q => q.ring).map(q => ({ id: q.ring, label: q.label, lines: [1] })));
+  bookScene('svc', 'Behind the painted line', [], G.hub.spots.filter(q => q.svc && q.svc !== 'back').map(q => ({ id: q.svc, label: q.label, lines: [1] }))); }
 function closeBook() { G.bookOpen = false; G.hub.lean(false); ui.ledger(false); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true); }
 function openBook() {
   if (G.mode !== 'hub') return;
@@ -548,6 +554,7 @@ function openBook() {
   const L = G.ledger;
   ui.ledger(true, L, CALENDAR, MEMORIES.map(m => { const sp = m.from && G.hub.spots.find(q => q.memory === m.from); return { id: m.id, name: m.name, text: m.text, on: L.recalled.includes(m.id), how: howLocked(L, m.id, sp && `Remember “${sp.label}”, ${sp.at[0] < 2.6 ? 'in his room' : 'out on the ring'}.`) }; }), {
     about: () => { closeBook(); openWelcome(true); }, ring: ringTally(L),
+    roster: () => { Audio.play('page'); G.rosterDesk = true; ui.roster(rosterOf(G.ledger), () => { Audio.play('back'); G.rosterDesk = false; ui.roster(null); }); },
     open: () => startRun(), part2: () => startRun(2), duel: () => practice('duel'), melee: () => practice('melee'), spar: () => spar(),
     close: closeBook,
     forget: () => { G.ledger = clearLedger(); openBook(); },
@@ -1468,7 +1475,7 @@ async function nightCaught(g) {
 }
 async function nightAct(n) {
   const W = G.walk, N = W.night, K = G.kael;
-  { const o = n.o, sc = W.room.kind === 'stack' ? 'stack' : W.room.id; G.bookCtx = { key: `${sc}/${o.id}`, kind: n.kind === 'folk' ? 'folk' : 'spot', label: n.kind === 'folk' ? o.name : o.label, where: sc === 'stack' ? STACKDAY.card[1] : N.card[1] }; }
+  { const o = n.o, sc = W.room.kind === 'stack' ? 'stack' : W.room.id; G.bookCtx = { key: `${sc}/${o.id}`, kind: n.kind === 'folk' ? 'folk' : 'spot', label: n.kind === 'folk' ? o.name : o.label, where: sc === 'stack' ? STACKDAY.place.join(' · ') : bookWhere(N) }; }
   if (n.kind === 'folk') {
     const o = n.o; await talkLines(o.lines, o.f); if (G.walk !== W) return;
     o.gone = true; W.read.add(o.id); if (W.circle) W.circled = true;
@@ -2446,6 +2453,12 @@ function loop(now) {
     }
     else if (G.mode === 'ring' || G.mode === 'ringchoice' || G.mode === 'ringbook') ringT.tick(pressed);
     // the pad's B is dodge and back at once: on the ledger it shuts the book, it never begins a run
+    else if (G.mode === 'hub' && G.bookOpen && ui.rosterOn) {   /* the roster, opened from the ledger */
+      const mx = input.move.x, my = input.move.y;
+      if (Math.abs(mx) > 0.6) { if (!navHeld) { navHeld = true; Audio.play('move'); ui.rosterTab(ui.rosterI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
+      if (Math.abs(my) > 0.3) ui.rosterScroll(my * dt * 900);
+      if (pressed.has('kick') || pressed.has('back') || pressed.has('pause')) { Audio.play('back'); G.rosterDesk = false; ui.roster(null); }
+    }
     else if (G.mode === 'hub' && G.bookOpen) {
       const my = input.move.y;
       if (Math.abs(my) > 0.5) { if (!navHeld) { navHeld = true; ui.bookSel(ui.bookI + (my > 0 ? 1 : -1)); } } else navHeld = false;
@@ -2609,7 +2622,7 @@ function togglePause() {
     sound: Audio.on, sound2: () => { Audio.toggle(); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
     flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); const i = ui.pauseI; G.paused = false; togglePause(); ui.pauseSel(i); },
     restart: run || room ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
-    roster: () => { Audio.play('page'); ui.roster(bookRoster(G.ledger), () => { Audio.play('back'); ui.roster(null); }); },
+    roster: () => { Audio.play('page'); ui.roster(rosterOf(G.ledger), () => { Audio.play('back'); ui.roster(null); }); },
   });
   if (!G.paused) ui.roster(null);
 }

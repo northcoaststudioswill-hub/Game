@@ -22,7 +22,7 @@ export function ringTally(L) {
 }
 export const ringDone = (L, id) => (ringState(L).v[id] || 0) >= RING[id].visits.length;
 
-export function makeRing({ G, ui, input, Audio, wait, save }) {
+export function makeRing({ G, ui, input, Audio, wait, save, note }) {
   const hub = () => G.hub, st = () => ringState(G.ledger);
   const T = { tap: false, busy: false, key: null, auto: false };
   // ---- the meter: what the ring has noticed (canon's NOTICED, 0 to 6)
@@ -52,7 +52,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
     const id = WHO[who] || (who === 'A porter' ? (hub().who('porter1')?.on ? 'porter1' : 'porter2') : null);
     if (id && !T.wide) hub().talk(id);
     hub().speak(id || (who === 'Kael' ? 'kael' : null), text);
-    ui.sub(who, text); Audio.play('line'); T.tap = false;
+    ui.sub(who, text); Audio.play('line'); T.tap = false; note?.(T.ctx, who, text);
     const t0 = G.t, dur = Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06));
     await new Promise(res => { const k = () => ((T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
     ui.sub(null); hub().speak(null); await wait(0.1);
@@ -88,6 +88,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
     if (T.busy || G.mode !== 'hub') return;
     const def = RING[spot.ring], R = st(), n = R.v[spot.ring] || 0, H = hub();
     begin(); H.face(spot.face);
+    T.ctx = { key: `ring/${spot.ring}`, kind: 'spot', label: spot.label, where: 'The fourth ring' };
     if (n >= def.visits.length) {   // all given: what is there now
       const last = def.visits[def.visits.length - 1], ls = def.again || (typeof last.lines === 'function' ? last.lines(R.flags, R.noticed) : last.lines).filter(l => Array.isArray(l) && !l[0]).slice(-1);
       H.talk(true); await say(ls); return end();
@@ -100,6 +101,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
       if (!v.front) H.faceTo(cast[0].who);
       T.wide = !!v.wide; H.talk(v.wide ? null : cast[0].who); ui.setVeil(false);
     } else H.talk(true);
+    T.ctx = { key: `ring/${spot.ring}`, kind: 'spot', label: spot.label, where: 'The fourth ring' };
     T.spot = spot; meter(true); ui.where('The fourth ring', T.era); await wait(cast.length ? 0.9 : 0.4);
     await say(lines, { first: cast[0]?.who });
     R.v[spot.ring] = n + 1; ui.where(null);
@@ -110,6 +112,7 @@ export function makeRing({ G, ui, input, Audio, wait, save }) {
   async function service(spot) {
     if (T.busy || G.mode !== 'hub') return;
     const H = hub(), R = st(), k = spot.svc;
+    T.ctx = { key: `svc/${k}`, kind: 'spot', label: spot.label, where: 'Behind the painted line' };
     begin();
     if (k === 'enter') {
       T.era = 'Behind the painted line'; ui.setVeil(true); await wait(0.6);

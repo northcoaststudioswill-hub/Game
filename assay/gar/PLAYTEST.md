@@ -31,7 +31,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The forms: the lessons on Dorian.
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
-- **The roster** (pause, then Roster): the cast, what he has learned and the story, blank until found and kept between runs. Talking to people and looking at things fills it.
+- **The roster** (pause, then Roster; or The roster on the ledger): the cast, what he has learned, the story and the memories from before, blank until found and kept between runs. Talking to people and looking at things fills it.
 - **Not in this build:** the Pinning.
 
 ### The back half (new)

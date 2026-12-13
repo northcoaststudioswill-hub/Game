@@ -530,12 +530,12 @@ export class UI {
         <p class="small">After the Ford: the Sisters Vey at the Standard, Corin Ashby at the Lamp, the Assayer, the Valley, and Lucan Aurel on the Keep. Five fights in a row, a memory or bread between.${L.runs.some(r => r.result === 'taken' && (r.part || 1) === 1) ? '' : ' Open for the playtest before the Ford is taken.'}</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
-        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : this.mode === 'touch' ? '' : '<span class="k m">C</span>'}</button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
+        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : this.mode === 'touch' ? '' : '<span class="k m">C</span>'}</button><button class="btn" id="bRoster">The roster<i>· the cast, what he has learned, the story</i></button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
       </div></div>`;
-    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bPart2').onclick = h.part2; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about;
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bPart2').onclick = h.part2; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about; b.querySelector('#bRoster').onclick = h.roster;
     b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
     // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
-    this.bookBtns = ['#bOpen', '#bPart2', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
+    this.bookBtns = ['#bOpen', '#bPart2', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bRoster', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
   }
   bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI));
     const cur = this.bookBtns[this.bookI]; cur.scrollIntoView?.({ block: 'nearest' });
