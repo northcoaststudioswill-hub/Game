@@ -4996,7 +4996,7 @@ function clothesline(x0,z0,x1,z1,y,o={}){const dx=x1-x0,dz=z1-z0,len=Math.hypot(
    else{add(RBOX(.62,.72,.05,.04),vinyl(cw,{roughness:.9,clearcoat:0}),g,[lx,-.42,0]);add(RBOX(.95,.22,.05,.04),vinyl(cw,{roughness:.9,clearcoat:0}),g,[lx,-.16,0])}
    add(RBOX(.05,.1,.07,.01),vinyl('#c89858'),g,[lx-.18,.02,0]);add(RBOX(.05,.1,.07,.01),vinyl('#c89858'),g,[lx+.18,.02,0])}}
  if(o.cash)for(let u=o.cash[0];u<=o.cash[1]+1e-6;u+=o.cash[2]){cash(x0+dx*u,z0+dz*u,y+1.7)}
- WLINES.push({g,c,x0,z0,x1,z1,y,len,ph:0});return c}
+ mergeKids(g,m=>m.material.roughness+'|'+m.material.clearcoat+'|'+m.material.transparent);WLINES.push({g,c,x0,z0,x1,z1,y,len,ph:0});return c}
 {const a=[SPIN.g.position.x,SPIN.g.position.z],b=[TONY.g.position.x,TONY.g.position.z],L=(t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
  const hy=Math.max(SPIN.top,TONY.top)+.75;clothesline(a[0],a[1],b[0],b[1],hy,{wash:[.24,.74],cash:[.3,.7,.1]});
  const q=L(.42),dx=b[0]-a[0],dz=b[1]-a[1],dl=Math.hypot(dx,dz),px=-dz/dl,pz=dx/dl,ly=terrainH(q[0],q[1])+1.7;
@@ -6472,6 +6472,19 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;
  const cols=[...[-1,1].map(sx=>colCyl(cx+Math.cos(a)*sx*W,cz+Math.sin(a)*sx*W,.32,DECK,DECK+H)),colBox(cx,cz,W+.4,.25,DECK+H-.35,DECK+H+.5,-a)];
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
  STORY.arch={g,cols,cut,pre,m:-1}}
+/* act two, in the world: while the river stands drained, sawhorses on both banks and tape across the channel, with a sign that sends you to the pump house */
+{const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
+ const W=RW+.9,rail=new THREE.MeshStandardMaterial({map:stripes('#ff7a1a'),roughness:.6}),wh=vinyl('#f4f4f4',{roughness:.6}),amb=new THREE.MeshStandardMaterial({color:'#ffb020',emissive:'#ff9a00',emissiveIntensity:1.2,roughness:.4}),
+  tape=new THREE.MeshStandardMaterial({color:'#ffd23d',roughness:.7,side:THREE.DoubleSide}),cols=[];
+ for(const sx of[-1,1]){const h=new THREE.Group();h.position.set(sx*W,0,0);g.add(h);
+  for(const y of[.62,.98])add(RBOX(.08,.2,1.8,.02),rail,h,[0,y,0]);
+  for(const z of[-.75,.75])for(const lx of[-.18,.18])add(CYL(.035,.035,1.12,6),wh,h,[lx,.55,z],[0,0,lx>0?-.18:.18]);
+  add(SPH(.09,8,6),amb,h,[0,1.17,.75]);add(SPH(.09,8,6),amb,h,[0,1.17,-.75]);
+  const[ux,,uz]=[cx+Math.cos(a)*sx*W,0,cz+Math.sin(a)*sx*W];cols.push(colBox(ux,uz,.15,.95,DECK,DECK+1.1,-a))}
+ add(RBOX(W*2,.12,.01,.005),tape,g,[0,.9,0]);
+ const t=signTex('CLOSED','THE BIG DRAIN · VALVE AT THE PUMP HOUSE','#ff7a1a','#ffffff','#2a2a2a');signPlane(g,t,0,.45,.02,2.6);signPlane(g,t,0,.45,-.02,2.6,Math.PI);
+ for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
+ STORY.closed={g,cols,on:false}}
 /* opening day round the ring: poles on the outer bank with strings of flags between them, up once every section runs */
 {const rr=RR+RW+.9,N=48,H=3.1,good=[],tops=[];
  for(let i=0;i<N;i++){const a=i/N*TAU,x=Math.cos(a)*rr,z=Math.sin(a)*rr;let ok=Math.abs(angDiff(a,.74))>.09&&roadD(x,z)>3,s=DECK;
@@ -6492,7 +6505,7 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;
  const fm=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6}));fm.castShadow=false;g.add(fm);
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
  STORY.flags={g,cols,n:idx.length}}
-function storyArch(){const A=STORY.arch;if(!A)return;const m=finished?2:(riverDone()&&!STORY.dry)?1:0;if(A.m===m)return;A.m=m;const on=m>0;
+function storyArch(){const Q=STORY.closed;if(Q){const on=!!STORY.dry&&!finished;if(Q.on!==on){Q.on=on;Q.g.visible=on;for(const c of Q.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}}const A=STORY.arch;if(!A)return;const m=finished?2:(riverDone()&&!STORY.dry)?1:0;if(A.m===m)return;A.m=m;const on=m>0;
  A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;const F=STORY.flags;if(F)F.g.visible=on;for(const c of F?A.cols.concat(F.cols):A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
 /* act one, the hook: once nothing else is pointing anywhere, the phone points at the nearest garden on the ring */
 function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||typeof PHN==='undefined'||PHN.ping||playT<25)return;STORY.hooked=true;
@@ -6741,6 +6754,12 @@ function updLOD2(cx,cz){fzWatch();
 var FZL=[],FZI=0;
 function fzWatch(){const n=FZL.length;if(!n)return;const k=Math.ceil(n/8);for(let j=0;j<k&&FZL.length;j++){if(FZI>=FZL.length)FZI=0;const o=FZL[FZI],s=o.userData.fz,p=o.position,r=o.rotation,c=o.scale;
  if(o.matrixAutoUpdate||!s||s[0]!==p.x||s[1]!==p.y||s[2]!==p.z||s[3]!==r.x||s[4]!==r.y||s[5]!==r.z||s[6]!==c.x||s[7]!==c.y||s[8]!==c.z){o.matrixAutoUpdate=true;o.userData.fzNo=1;o.userData.fz=null;FZL[FZI]=FZL[FZL.length-1];FZL.pop()}else FZI++}}
+/* small fixed parts that share a look are joined into one piece in their own frame (the washing on a line), so each costs one draw instead of several. Moving joints stay separate. */
+function mergeKids(par,key){const bins=new Map();for(const m of par.children){if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||!m.geometry||!m.material||Array.isArray(m.material)||!m.visible)continue;
+  const k=key(m);if(k==null)continue;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)}
+ let n=0;for(const ms of bins.values()){if(ms.length<2)continue;const idx=ms.every(m=>!!m.geometry.index),at=ms.map(m=>Object.keys(m.geometry.attributes).sort().join());
+  if(ms.some(m=>!!m.geometry.index!==idx)||at.some(a=>a!==at[0]))continue;const r=mergeMeshes(ms,true);if(!r)continue;r.M.userData.bk=0;r.gs.forEach(g=>g.dispose());par.add(r.M);for(const m of ms)par.remove(m);n+=ms.length-1}
+ return n}
 
 /* merge meshes that differ only in colour: colour goes into the vertices, the material turns white. Same look, one draw. */
 const _obc=new WeakMap();let _obcN=0;const obcId=m=>{const f=m.onBeforeCompile;if(!f||f===THREE.Material.prototype.onBeforeCompile)return 0;if(!_obc.has(f))_obc.set(f,++_obcN);return _obc.get(f)};
