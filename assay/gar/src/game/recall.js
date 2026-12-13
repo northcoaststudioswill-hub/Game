@@ -38,14 +38,14 @@ const V = (a) => new THREE.Vector3(...a);
 // Everyone stood the same way: the same straight arms, the weight on both feet, mirror-true. A crowd of that reads as
 // mannequins. Each person gets their own stand from their name: the weight on one leg and the hip dropped to it, the
 // elbows a little bent and not alike, and some of them a wrist held in front or a thumb at the belt (OURS)
-function ownStand(st, id) {
+function ownStand(st, id, keepFeet = false) {
   let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const r = (k) => (((h >>> (k * 5)) & 1023) / 1023);
   const s = r(0) < 0.5 ? 1 : -1, w = 0.6 + r(1) * 0.4, kind = /^kael/.test(id) ? 0 : Math.floor(r(2) * 4);
   const o = { ...st, hips: [s * 0.024 * w, -0.016, 0], hipRot: [0, -s * 4 * w, s * 2.6 * w], spine: [2 + r(3) * 2, s * 2 * w, -s * 2 * w], head: [r(4) * 3 - 1, -s * 3 * w, s * 1.5] };
   // the free leg: out a little and forward, turned out more
   const free = s > 0 ? 'fL' : 'fR', fx = s > 0 ? 1 : -1;
-  o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
+  if (!keepFeet) o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
   const loose = (side, k) => { const sx = side === 'R' ? -1 : 1; return hand([sx * (0.19 + r(k) * 0.02), -0.52 - r(k + 1) * 0.05, 0.05 + r(k + 2) * 0.06], [-sx * 0.08, -1, 0.2 + r(k) * 0.15], [-sx, 0, 0], [sx * 0.4, 0, -0.9]); };
   o.R = loose('R', 8); o.L = loose('L', 11); o.gripR = 0.3 + r(14) * 0.2; o.gripL = 0.3 + r(15) * 0.2;
   if (kind === 1) {   // one wrist held in front, low
@@ -148,7 +148,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (an.cape) { an.cape.ground = ground; an.cape.wind?.set(0, 0, 0); }
     if (keyName === 'brand') baton(c);
     c.expr?.ready([c.def.rest || 'mask']);
-    const P = posesFor(c); P.stand = ownStand(P.stand, id);
+    const P = posesFor(c); P.stand2 = ownStand(P.stand, id + '#', true); P.stand = ownStand(P.stand, id);
     an.guard = P.stand; an.pose = P.stand;
     a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: c.def.rest || 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0 };
     return a;
@@ -233,6 +233,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   function look(id, at) {
     const a = actors[id];
     a.lookAt = at == null ? null : Array.isArray(at) ? V(at) : at;
+    a.lookSetT = t;
   }
   // walk to a place; resolves on arrival
   function walk(id, x, z, speed = 1.2) {
@@ -263,6 +264,8 @@ export function makeRecall(renderer, ui, opts = {}) {
   // fills more of the frame and the near shoulder less of it (OURS)
   function shot(p, at, dur = 0, drift = 0.04, lens = 1) {
     cam.lens = lens;
+    // a quick move across a long way flies through whatever stands between: cut instead (a slow push-in still glides)
+    if (dur && dur < 3 && cam.p.distanceTo(V(p)) > 5.5) dur = 0;
     if (!dur) { cam.p.set(...p); cam.a.set(...at); cam.to = null; }
     else { cam.from = [cam.p.clone(), cam.a.clone()]; cam.to = [V(p), V(at)]; cam.u = 0; cam.dur = dur; }
     cam.drift = drift;
@@ -274,6 +277,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     check(); dropLoad();
     ui.sub(who, text, o); opts.note?.(who, text);
     if (who && actors[o.id || who.toLowerCase()]) talking = actors[o.id || who.toLowerCase()];
+    lineT0 = t; lineN++;
     nextHit = false; const t0 = t, dur = o.dur ?? readTime(text);
     // the mouth moves for about as long as the words would take to say, not as long as they stay up
     if (talking) talking.talkUntil = t + Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, '').length * 0.055);
@@ -283,7 +287,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     ui.sub(null);
     await wait(0.12);
   }
-  let talking = null;
+  let talking = null, lineT0 = -9, lineN = 0;
   const NAMES = { kael: 'Kael', kael2: 'Kael', seren: 'Seren', mara: 'Mara', ivo: 'Ivo', tavi: 'Tavi', celestine: 'Celestine', brand: 'Brand', ilse: 'Ilse', nell: 'Nell', vale: 'Vale', tally: 'Tallyman' };
   const say = (id, text, o = {}) => line(NAMES[id] || id, text, { ...o, id });
   const narr = (text, o = {}) => line(null, text, o);
@@ -887,7 +891,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('vale', actors.kael.c.root.position.clone().setY(1.6)); shot([-3.6, 1.6, -0.4], [-1.9, 1.62, -2.6], 1.4);
       await say('vale', 'Kneel for High Auditor Celestine Aurel of the Array Authority.');
       for (const [id] of crowd) { pose(id, 'kneel', 0.5 + Math.random() * 0.5); await wait(0.04); }
-      shot([4.4, 3.4, 6.4], [0, 0.8, 0.6], 2.2);
+      shot([4.4, 3.4, 6.4], [0, 0.8, 0.6]);   /* a cut: the 2.2 s glide from the far side of the Pillar flew through the kneeling crowd, looking at the floor */
       await narr('Cinderwell kneels. It is very good at kneeling.');
       look('celestine', actors.kael.c.root.position.clone().setY(1.0));
       shot([-1.2, 1.4, -0.6], [0.4, 1.7, -3.0], 1.6);
@@ -1084,6 +1088,48 @@ export function makeRecall(renderer, ui, opts = {}) {
     } finally { stealth = null; }
   }
 
+  // ------------------------------------------------------------------ life: what people do between the lines (OURS: staging only, no words)
+  // A listener turns to whoever speaks (a beat late, each at their own pace) unless the script aimed their eyes during this
+  // line; friends nod now and then; with nobody speaking, eyes wander to whoever stands near; every few seconds a body
+  // settles its weight. When the Authority speaks, Cinders whose face the script left alone go to worry. Kael's eyes are
+  // the script's: he is the one remembering.
+  const AUTH = /^(celestine|vale|warden|wl|wr|w\d|tally|auditor)/, HERO = /^kael/;
+  const headOf = (b) => b.c.root.position.clone().setY(b.c.root.position.y + b.c.def.height * 0.93);
+  const hash = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
+  function life(a, dt) {
+    const L = a.life ||= { delay: 0.12 + hash(a.id) * 0.5, glance: null, until: 0, next: t + 1 + hash(a.id) * 4, settle: t + 5 + hash(a.id + 's') * 6, nodLine: -1, nodAt: 0 };
+    const auth = AUTH.test(a.id), hero = HERO.test(a.id);
+    let look = a.lookAt, face = a.face;
+    const sp = talking && talking !== a && talking.c.root.visible ? talking : null;
+    const near = sp && Math.hypot(sp.pos.x - a.pos.x, sp.pos.z - a.pos.z) < 7;
+    const fresh = a.lookAt && (a.lookSetT ?? -9) >= lineT0 - 0.05;   // aimed by the script for this very line
+    if (sp && near && t - lineT0 > L.delay && (!a.lookAt || (!fresh && !hero))) {
+      look = headOf(sp);
+      // a nod, once in a while, for one of your own
+      if (L.nodLine !== lineN) { L.nodLine = lineN; L.nodAt = (!auth && !AUTH.test(sp.id) && hash(a.id + lineN) < 0.35) ? t + 0.6 + hash(a.id + 'n' + lineN) * 1.2 : 0; }
+      if (L.nodAt && t > L.nodAt && t < L.nodAt + 0.9) look.y -= Math.sin((t - L.nodAt) / 0.9 * Math.PI) * 0.16;
+      if (AUTH.test(sp.id) && !auth && (a.face === (a.c.def.rest || 'mask') || a.face === 'mask')) face = 'worry';
+    } else if (!sp && !a.lookAt && !a.walkTo) {
+      // nobody speaking: the eyes wander
+      if (t > L.next) {
+        L.next = t + 2.5 + Math.random() * 4; L.until = t + 1.0 + Math.random() * 1.6; L.glance = null;
+        const others = Object.values(actors).filter(b => b !== a && b.c.root.visible && Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) < 4.5);
+        if (others.length && Math.random() < 0.75) L.glance = others[Math.floor(Math.random() * others.length)];
+        else { const f = a.facing + (Math.random() - 0.5) * 1.6; L.glance = { at: new THREE.Vector3(a.pos.x + Math.sin(f) * 4, a.pos.y + 1.2 + Math.random() * 0.8, a.pos.z + Math.cos(f) * 4) }; }
+      }
+      if (L.glance && t < L.until) look = L.glance.at ? L.glance.at : (L.glance.c?.root.visible ? headOf(L.glance) : null);
+    }
+    // the settle: weight and hands, on the feet that are already planted
+    if (t > L.settle) {
+      L.settle = t + 6 + Math.random() * 7;
+      const an = a.an, P = a.P;
+      if (!a.walkTo && !an.override && !an.action && (an.guard === P.stand || an.guard === P.stand2) && P.stand2) {
+        an.prev = an.pose; an.fade = 0; an.fadeDur = 1.3; an.guard = an.guard === P.stand ? P.stand2 : P.stand; an.force = true;
+      }
+    }
+    return { look, face };
+  }
+
   // ------------------------------------------------------------------ no clipping: spacing, the set's solid things, a dev log of anything that still goes through
   const MIN_GAP = 0.5, BODY = 0.22, CAM_GAP = 0.42;
   function pushOut(p, r, m) {
@@ -1196,9 +1242,10 @@ export function makeRecall(renderer, ui, opts = {}) {
         if (a.lantern) holdLantern(a);
         a.an.walk = a.an.walk || new THREE.Vector3(); a.an.walk.set(vx, 0, vz); a.an.speed = Math.hypot(vx, vz);
         if (a.turnTo != null) { let d = a.turnTo - a.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); a.facing += d * Math.min(1, dt * 7); a.c.root.rotation.y = a.facing; if (Math.abs(d) < 0.01) a.turnTo = null; }
-        a.an.look = a.lookAt || (talking && talking !== a && talking.c.root.visible ? talking.c.root.position.clone().setY(talking.c.root.position.y + talking.c.def.height * 0.93) : null);
+        const lf = life(a, dt);
+        a.an.look = lf.look;
         a.an.update(dt);
-        a.c.expr?.update(dt, a.face, (a.talkUntil || 0) > t);
+        a.c.expr?.update(dt, lf.face, (a.talkUntil || 0) > t);
       }
       // camera: eased moves between shots, a slow drift, a shake that dies away
       if (cam.to) { cam.u = Math.min(1, cam.u + dt / cam.dur); const e = ease(cam.u); cam.p.lerpVectors(cam.from[0], cam.to[0], e); cam.a.lerpVectors(cam.from[1], cam.to[1], e); if (cam.u >= 1) cam.to = null; }

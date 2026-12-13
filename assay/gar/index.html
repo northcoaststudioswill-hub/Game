@@ -50214,14 +50214,14 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
   var blade3 = (p, aim, up, pole) => ({ p, aim: nrm2(aim), up: nrm2(up), blade: true, pole });
   var ease = (u) => u * u * (3 - 2 * u);
   var V2 = (a) => new Vector3(...a);
-  function ownStand(st, id) {
+  function ownStand(st, id, keepFeet = false) {
     let h = 2166136261;
     for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const r = (k2) => (h >>> k2 * 5 & 1023) / 1023;
     const s2 = r(0) < 0.5 ? 1 : -1, w = 0.6 + r(1) * 0.4, kind = /^kael/.test(id) ? 0 : Math.floor(r(2) * 4);
     const o = { ...st, hips: [s2 * 0.024 * w, -0.016, 0], hipRot: [0, -s2 * 4 * w, s2 * 2.6 * w], spine: [2 + r(3) * 2, s2 * 2 * w, -s2 * 2 * w], head: [r(4) * 3 - 1, -s2 * 3 * w, s2 * 1.5] };
     const free = s2 > 0 ? "fL" : "fR", fx = s2 > 0 ? 1 : -1;
-    o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
+    if (!keepFeet) o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
     const loose = (side, k2) => {
       const sx = side === "R" ? -1 : 1;
       return hand2([sx * (0.19 + r(k2) * 0.02), -0.52 - r(k2 + 1) * 0.05, 0.05 + r(k2 + 2) * 0.06], [-sx * 0.08, -1, 0.2 + r(k2) * 0.15], [-sx, 0, 0], [sx * 0.4, 0, -0.9]);
@@ -50405,6 +50405,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       if (keyName === "brand") baton(c);
       c.expr?.ready([c.def.rest || "mask"]);
       const P2 = posesFor(c);
+      P2.stand2 = ownStand(P2.stand, id + "#", true);
       P2.stand = ownStand(P2.stand, id);
       an.guard = P2.stand;
       an.pose = P2.stand;
@@ -50595,6 +50596,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     function look(id, at) {
       const a = actors[id];
       a.lookAt = at == null ? null : Array.isArray(at) ? V2(at) : at;
+      a.lookSetT = t;
     }
     function walk(id, x, z, speed = 1.2) {
       const a = actors[id];
@@ -50627,6 +50629,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     }
     function shot(p, at, dur = 0, drift = 0.04, lens = 1) {
       cam.lens = lens;
+      if (dur && dur < 3 && cam.p.distanceTo(V2(p)) > 5.5) dur = 0;
       if (!dur) {
         cam.p.set(...p);
         cam.a.set(...at);
@@ -50648,6 +50651,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       ui2.sub(who, text, o);
       opts.note?.(who, text);
       if (who && actors[o.id || who.toLowerCase()]) talking2 = actors[o.id || who.toLowerCase()];
+      lineT0 = t;
+      lineN++;
       nextHit = false;
       const t0 = t, dur = o.dur ?? readTime(text);
       if (talking2) talking2.talkUntil = t + Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, "").length * 0.055);
@@ -50665,7 +50670,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       ui2.sub(null);
       await wait2(0.12);
     }
-    let talking2 = null;
+    let talking2 = null, lineT0 = -9, lineN = 0;
     const NAMES = { kael: "Kael", kael2: "Kael", seren: "Seren", mara: "Mara", ivo: "Ivo", tavi: "Tavi", celestine: "Celestine", brand: "Brand", ilse: "Ilse", nell: "Nell", vale: "Vale", tally: "Tallyman" };
     const say2 = (id, text, o = {}) => line(NAMES[id] || id, text, { ...o, id });
     const narr = (text, o = {}) => line(null, text, o);
@@ -51605,7 +51610,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
           pose(id, "kneel", 0.5 + Math.random() * 0.5);
           await wait2(0.04);
         }
-        shot([4.4, 3.4, 6.4], [0, 0.8, 0.6], 2.2);
+        shot([4.4, 3.4, 6.4], [0, 0.8, 0.6]);
         await narr("Cinderwell kneels. It is very good at kneeling.");
         look("celestine", actors.kael.c.root.position.clone().setY(1));
         shot([-1.2, 1.4, -0.6], [0.4, 1.7, -3], 1.6);
@@ -51950,6 +51955,55 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         stealth = null;
       }
     }
+    const AUTH = /^(celestine|vale|warden|wl|wr|w\d|tally|auditor)/, HERO = /^kael/;
+    const headOf = (b) => b.c.root.position.clone().setY(b.c.root.position.y + b.c.def.height * 0.93);
+    const hash2 = (id) => {
+      let h = 7;
+      for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+      return h / 9973;
+    };
+    function life(a, dt) {
+      const L = a.life || (a.life = { delay: 0.12 + hash2(a.id) * 0.5, glance: null, until: 0, next: t + 1 + hash2(a.id) * 4, settle: t + 5 + hash2(a.id + "s") * 6, nodLine: -1, nodAt: 0 });
+      const auth = AUTH.test(a.id), hero = HERO.test(a.id);
+      let look2 = a.lookAt, face = a.face;
+      const sp = talking2 && talking2 !== a && talking2.c.root.visible ? talking2 : null;
+      const near = sp && Math.hypot(sp.pos.x - a.pos.x, sp.pos.z - a.pos.z) < 7;
+      const fresh2 = a.lookAt && (a.lookSetT ?? -9) >= lineT0 - 0.05;
+      if (sp && near && t - lineT0 > L.delay && (!a.lookAt || !fresh2 && !hero)) {
+        look2 = headOf(sp);
+        if (L.nodLine !== lineN) {
+          L.nodLine = lineN;
+          L.nodAt = !auth && !AUTH.test(sp.id) && hash2(a.id + lineN) < 0.35 ? t + 0.6 + hash2(a.id + "n" + lineN) * 1.2 : 0;
+        }
+        if (L.nodAt && t > L.nodAt && t < L.nodAt + 0.9) look2.y -= Math.sin((t - L.nodAt) / 0.9 * Math.PI) * 0.16;
+        if (AUTH.test(sp.id) && !auth && (a.face === (a.c.def.rest || "mask") || a.face === "mask")) face = "worry";
+      } else if (!sp && !a.lookAt && !a.walkTo) {
+        if (t > L.next) {
+          L.next = t + 2.5 + Math.random() * 4;
+          L.until = t + 1 + Math.random() * 1.6;
+          L.glance = null;
+          const others = Object.values(actors).filter((b) => b !== a && b.c.root.visible && Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) < 4.5);
+          if (others.length && Math.random() < 0.75) L.glance = others[Math.floor(Math.random() * others.length)];
+          else {
+            const f = a.facing + (Math.random() - 0.5) * 1.6;
+            L.glance = { at: new Vector3(a.pos.x + Math.sin(f) * 4, a.pos.y + 1.2 + Math.random() * 0.8, a.pos.z + Math.cos(f) * 4) };
+          }
+        }
+        if (L.glance && t < L.until) look2 = L.glance.at ? L.glance.at : L.glance.c?.root.visible ? headOf(L.glance) : null;
+      }
+      if (t > L.settle) {
+        L.settle = t + 6 + Math.random() * 7;
+        const an = a.an, P2 = a.P;
+        if (!a.walkTo && !an.override && !an.action && (an.guard === P2.stand || an.guard === P2.stand2) && P2.stand2) {
+          an.prev = an.pose;
+          an.fade = 0;
+          an.fadeDur = 1.3;
+          an.guard = an.guard === P2.stand ? P2.stand2 : P2.stand;
+          an.force = true;
+        }
+      }
+      return { look: look2, face };
+    }
     const MIN_GAP = 0.5, BODY = 0.22, CAM_GAP = 0.42;
     function pushOut(p, r, m) {
       if (!(p.x > r[0] - m && p.x < r[2] + m && p.z > r[1] - m && p.z < r[3] + m)) return false;
@@ -52188,9 +52242,10 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
             a.c.root.rotation.y = a.facing;
             if (Math.abs(d) < 0.01) a.turnTo = null;
           }
-          a.an.look = a.lookAt || (talking2 && talking2 !== a && talking2.c.root.visible ? talking2.c.root.position.clone().setY(talking2.c.root.position.y + talking2.c.def.height * 0.93) : null);
+          const lf = life(a, dt);
+          a.an.look = lf.look;
           a.an.update(dt);
-          a.c.expr?.update(dt, a.face, (a.talkUntil || 0) > t);
+          a.c.expr?.update(dt, lf.face, (a.talkUntil || 0) > t);
         }
         if (cam.to) {
           cam.u = Math.min(1, cam.u + dt / cam.dur);
