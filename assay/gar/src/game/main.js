@@ -1277,6 +1277,16 @@ function walkTick(dt, pressed) {
     const d = K.pos.clone().sub(o.f.pos).setY(0), l = d.length();
     if (l < 0.66 && l > 1e-4) { K.pos.addScaledVector(d, (0.66 - l) / l); K.place(); }
     const near = l < 4.5, sp = G.mode === 'cine' && G.talkSp && G.talkSp !== o.f ? G.talkSp : K; o.f.anim.look = near && !o.guard ? nodAt(sp, o.f) : null;   /* each turns to whoever is talking, and nods on his own words */
+    if (!near && !o.guard && !W.foe) {   // out of his reach the camp is not a tableau: a look at a neighbour, at him passing, at nothing (OURS)
+      const A = o.amb || (o.amb = { next: G.t + 0.5 + Math.random() * 4, until: 0, at: null });
+      if (G.t > A.next) {
+        A.next = G.t + 3 + Math.random() * 5; A.until = G.t + 1.2 + Math.random() * 2.4; A.at = null;
+        const nb = W.folk.filter(x => x !== o && !x.gone && x.f.c.root.visible && Math.hypot(x.f.pos.x - o.f.pos.x, x.f.pos.z - o.f.pos.z) < 5), r = Math.random();
+        if (l < 9 && r < 0.3) A.at = K; else if (nb.length && r < 0.8) A.at = nb[Math.floor(Math.random() * nb.length)].f;
+        else A.at = o.f.pos.clone().add(new THREE.Vector3(Math.sin(o.f.facing + (Math.random() - 0.5) * 2.2) * 4, 1.0 + Math.random() * 0.6, Math.cos(o.f.facing + (Math.random() - 0.5) * 2.2) * 4));
+      }
+      if (G.t < A.until && A.at) o.f.anim.look = A.at.headPos ? A.at.headPos() : A.at;
+    }
   }
   if (W.night) nightTick(dt, W.busy || G.mode !== 'fight');
   if (W.foe) {   // Thorne: blades down, the other way

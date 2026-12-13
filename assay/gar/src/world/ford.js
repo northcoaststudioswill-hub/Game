@@ -270,7 +270,7 @@ export function buildFord(renderer, scene, q = {}) {
     update(t, dt) {
       if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
-      if (inside) { chamber.update(t); return; }
+      if (inside) { chamber.update(t, airC, dt); return; }
       if (stormOn || heat || strike) stormTick(dt);
       forest.update(FADE.uCamPos.value);
       props.update(t);

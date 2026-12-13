@@ -131,7 +131,12 @@ export function buildChamber() {
   group.visible = false;
   return {
     group, spot, watchers, floorY: 0,
-    update(t) {
+    update(t, focus, dt = 0.016) {
+      // the hoods follow the fight below, each a little late and not all the way: men watching, not statues (OURS)
+      if (focus) { const fx = focus.x - CHAMBER.x, fz = focus.z - CHAMBER.z;
+        for (const w of watchers) { const u = w.userData; if (u.base === undefined) { u.base = w.rotation.y; u.lag = 0.6 + (u.ph % 1) * 1.4; }
+          let d = Math.atan2(fx - w.position.x, fz - w.position.z) - u.base; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.max(-0.55, Math.min(0.55, d));
+          const want = u.base + d + Math.sin(t * 0.23 + u.ph) * 0.06; w.rotation.y += (want - w.rotation.y) * Math.min(1, dt * u.lag); } }
       for (const w of watchers) { const f = w.userData.flame, ph = w.userData.ph; f.material.opacity = 0.65 + Math.sin(t * 11 + ph) * 0.18 + Math.sin(t * 23 + ph * 2) * 0.1; f.scale.y = 0.4 + Math.sin(t * 9 + ph) * 0.05; w.position.y = BY + 0.19 + Math.sin(t * 0.9 + ph) * 0.03; }
       for (const l of small) l.intensity = 3 * (1 + Math.sin(t * 7 + l.position.z) * 0.06);
       lamp.rotation.y = Math.sin(t * 0.3) * 0.05;

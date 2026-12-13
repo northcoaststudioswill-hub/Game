@@ -439,6 +439,25 @@ export function buildHub(renderer, opts = {}) {
     a.set(inR ? cx * 0.25 + Math.max(cx - 0.8, Math.min(cx + 0.8, pos.x)) * 0.75 : camera.aspect < 1 ? fx * 0.4 + pos.x * 0.6 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.22, inR ? -1.2 : Math.min(pos.z, 2.5) - 0.4);
   };
   const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3();
+  // where a ring person's eyes are: on him, on the floor, or nowhere in particular, but never fixed like a painted
+  // figure. The one who stares looks away a moment; the one at the floor looks up at him; the rest look over when he
+  // comes close. Not while they are talking: then the eyes stay where the scene put them (OURS: staging)
+  const ringEyes = (q, t) => {
+    const at = q.c.root.position, d = Math.hypot(pos.x - at.x, pos.z - at.z);
+    const base = q.eyes === 'kael' ? 'kael' : q.eyes === 'floor' ? 'floor' : d < 3.2 ? 'near' : null;
+    const g = q.gl || (q.gl = { next: t + 2 + Math.random() * 4, until: 0, to: null });
+    if (!q.talk && t > g.next) {
+      g.next = t + 3.5 + Math.random() * 5; g.until = t + 0.7 + Math.random() * 1.1;
+      const a = q.c.root.rotation.y + (Math.random() - 0.5) * 1.6;
+      g.to = base === 'floor' ? 'up' : base === 'near' ? (Math.random() < 0.7 ? 'up' : null) : new THREE.Vector3(at.x + Math.sin(a) * 3, 1.0 + Math.random() * 0.8, at.z + Math.cos(a) * 3);
+    }
+    const alt = !q.talk && t < g.until ? g.to : undefined;
+    if (alt === 'up') return tmpA.set(pos.x, 1.6, pos.z);
+    if (alt) return tmpA.copy(alt);
+    if (base === 'kael') return tmpA.set(pos.x, 1.6, pos.z);
+    if (base === 'floor') return tmpA.set(pos.x, 0, pos.z);
+    return null;
+  };
   // ---------------------------------------------------------------- the people he remembers on the ring
   // Built the first time each is wanted, kept, and hidden between nights.
   const people = [], byWho = new Map(); let clerkFace = null, clerkTalk = false, talkAt = null, svcOn = false, bellT = 0, bellN = 0, bowed = false;
@@ -544,7 +563,7 @@ export function buildHub(renderer, opts = {}) {
       }
       an.update(dt);
       c.expr?.update(dt, clerkFace || (bowed ? 'grief' : 'mask'), clerkTalk);
-      for (const q of people) if (q.on) { q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', !!q.talk); q.an.look = q.eyes === 'kael' ? tmpA.set(pos.x, 1.6, pos.z) : q.eyes === 'floor' ? tmpA.set(pos.x, 0, pos.z) : null; q.an.update(dt); }
+      for (const q of people) if (q.on) { q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', !!q.talk); q.an.look = ringEyes(q, t); q.an.update(dt); }
       if (bellT > 0) { bellT += dt; const k = Math.max(0, 1 - bellT / (1.4 + bellN * 0.6)); bell.rotation.z = Math.sin(bellT * 9) * 0.35 * k; if (k <= 0) { bellT = 0; bell.rotation.z = 0; } }
       ringFill.position.x = Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2));
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
