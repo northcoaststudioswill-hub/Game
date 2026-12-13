@@ -20,16 +20,19 @@ export const INTERIORS = {
     slots: { researchDesk: [4, -1.5, 0], fabricator: [-5.5, 1.5, Math.PI / 2], forge: [0, 2, 0] },
     spots: { bench: [-4.5, -3.4], board: [0, -4.2], researchDesk: [4, -0.2], fabricator: [-4.1, 1.5], forge: [0, 3.6], staff: [2, 1] } },
   cafe: { name: 'The Teacup Café', w: 12, d: 9, h: 4, wall: 'cream', floor: 'teal', trim: 'terracotta',
-    furniture: [['counter', 0, -3, 0, { top: 'teal' }], ['table', -3.5, 1.5, 0, { color: 'cream' }], ['table', 3.5, 1.5, 0, { color: 'cream' }], ['chair', -4.5, 1.8, 1.2, {}], ['chair', -2.5, 1.8, -1.2, {}], ['chair', 4.5, 1.8, -1.2, {}], ['chair', 2.5, 1.8, 1.2, {}], ['shelf', 0, -4.2, 0, {}], ['plant', 5.2, -3.6, 0, {}], ['lamp', -5.2, -3.6, 0, {}]],
+    furniture: [['counter', 0, -3, 0, { top: 'teal' }], ['table', -3.5, 1.5, 0, { color: 'cream' }], ['table', 3.5, 1.5, 0, { color: 'cream' }], ['chair', -4.5, 1.8, 1.2, {}], ['chair', -2.5, 1.8, -1.2, {}], ['chair', 4.5, 1.8, -1.2, {}], ['chair', 2.5, 1.8, 1.2, {}], ['shelf', 0, -4.2, 0, {}], ['plant', 5.2, -3.6, 0, {}], ['lamp', -5.2, -3.6, 0, {}],
+      ['coldCase', -2.9, -3.0, 0, {}], ['teaUrn', 2.9, -3.0, 0, { color: 'teal' }], ['menuBoard', -2.6, -4.45, 0, { y: 2.5, color: 'teal' }], ['wallClock', 2.6, -4.45, 0, { y: 2.9, color: 'terracotta' }], ['candles', -3.5, 1.5, 0, { y: 0.78 }], ['teaSet', 3.5, 1.5, 0, { y: 0.78 }], ['roundRug', 0, 2, 0, { color: 'terracotta' }], ['coatRack', 5.3, 3.7, 0, {}], ['artSea', -5.95, 0.5, PI / 2, { y: 2.3 }]],
     keepers: [[0, -3.65, 0]], seats: [[-4.5, 1.8, 1.2, null], [-2.5, 1.8, -1.2, null], [2.5, 1.8, 1.2, null], [4.5, 1.8, -1.2, null]],
     sitLines: ['Two cups, one table, nowhere to be.', 'The café hums around you. Somebody laughs at the counter.', 'Teddy\'s radio plays something slow.'],
     spots: { counter: [0, -1.8] } },
   store: { name: 'Fennel & Co.', w: 12, d: 9, h: 4, wall: 'butter', floor: 'clay', trim: 'moss',
-    furniture: [['counter', 0, -2.6, 0, { top: 'moss' }], ['shelf', -4, -4.2, 0, { seed: 4 }], ['shelf', 4, -4.2, 0, { seed: 9 }], ['shelf', -5.5, 1, Math.PI / 2, { seed: 5 }], ['crate', 4.5, 2.5, 0.4, {}], ['barrel', 5.2, 3.6, 0, {}], ['plant', -5, 3.5, 0, {}]],
+    furniture: [['counter', 0, -2.6, 0, { top: 'moss' }], ['shelf', -4, -4.2, 0, { seed: 4 }], ['shelf', 4, -4.2, 0, { seed: 9 }], ['shelf', -5.5, 1, Math.PI / 2, { seed: 5 }], ['crate', 4.5, 2.5, 0.4, {}], ['barrel', 5.2, 3.6, 0, {}], ['plant', -5, 3.5, 0, {}],
+      ['crateShelf', 0, -4.2, 0, {}], ['harvestBasket', 2.3, -2.6, 0, {}], ['reedBasket', -2.2, -2.2, 0, {}], ['wallClock', 1.6, -4.45, 0, { y: 2.9, color: 'moss' }], ['menuBoard', -5.95, -1.6, PI / 2, { y: 2.4, color: 'moss' }], ['coatRack', -5.3, -3.6, 0, {}], ['stripeRug', 0, 1.5, 0, {}], ['pumpkinStack', 3.4, 3.4, 0, {}]],
     keepers: [[0, -3.3, 0]],
     spots: { counter: [0, -1.4] } },
   hall: { name: 'Town Hall', w: 14, d: 10, h: 5, wall: 'ivory', floor: 'midnight', trim: 'mustard',
-    furniture: [['counter', 0, -3.2, 0, { top: 'midnight', color: 'cream' }], ['painting', -4, -4.85, 0, { color: 'mustard' }], ['painting', 4, -4.85, 0, { color: 'moss' }], ['bench', -5, 2, Math.PI / 2, {}], ['bench', 5, 2, -Math.PI / 2, {}], ['plant', -6, -4, 0, {}], ['plant', 6, -4, 0, {}]],
+    furniture: [['counter', 0, -3.2, 0, { top: 'midnight', color: 'cream' }], ['painting', -4, -4.85, 0, { color: 'mustard' }], ['painting', 4, -4.85, 0, { color: 'moss' }], ['bench', -5, 2, Math.PI / 2, {}], ['bench', 5, 2, -Math.PI / 2, {}], ['plant', -6, -4, 0, {}], ['plant', 6, -4, 0, {}],
+      ['bookcase', -6.75, -1.4, PI / 2, {}], ['trophyCase', 6.75, -1.4, -PI / 2, {}], ['wallClock', 0, -4.95, 0, { y: 3.6, color: 'midnight' }], ['pennant', 0, -4.95, 0, { y: 4.4, color: 'mustard' }], ['roundRug', 0, 1.5, 0, { color: 'mustard' }], ['writingDesk', -2.9, -4.1, 0, {}], ['globeStand', 2.8, -4.2, 0, {}]],
     keepers: [[0, -3.9, 0]], seats: [[-5, 2, PI / 2, null], [5, 2, -PI / 2, null]],
     sitLines: ['The Town Hall clock ticks. Somewhere upstairs a stamp goes thunk.', 'You sit like two people waiting for the Mayor. Nobody is.'],
     spots: { desk: [0, -2] } },
@@ -75,8 +78,25 @@ export const INTERIORS = {
     keepers: [[0, -3.2, 0]], seats: [[-5.35, 1.0, PI / 2, 'bench']],
     sitLines: ['Parcels thump onto shelves. You both pretend to be waiting for one.'],
     spots: { board: [2.8, -3.7] } },
+  // the three homes in town: knock in the evening, and if you're on good terms (Neighbour or better), you're asked in
+  res1: { name: 'Holloway House', w: 12, d: 9, h: 4, wall: 'sage', floor: 'honey', trim: 'cream', visit: true,
+    furniture: [['fireplace', -5.6, 0.8, PI / 2, {}], ['roundRug', -3.8, 0.8, 0, { color: 'rust' }], ['bookcase', 3.6, -4.2, 0, {}], ['writingDesk', 0.6, -3.95, 0, {}], ['globeStand', -1.2, -4.0, 0, {}], ['deskTank', 0.2, -3.95, 0, { y: 0.78 }],
+      ['artHills', -2.8, -4.45, 0, { y: 2.3 }], ['wallClock', 1.6, -4.45, 0, { y: 2.9, color: 'rust' }], ['table', 3.3, 1.6, 0, { color: 'honey' }], ['teaSet', 3.3, 1.6, 0, { y: 0.78 }], ['coatRack', 5.3, 3.6, 0, {}], ['plant', -5.3, 3.6, 0, {}], ['photoFrame', 0.9, -3.95, 0, { y: 0.78 }]],
+    seats: [[-4.0, -0.4, -PI / 2 - 0.3, 'armchair'], [-4.0, 2.0, -PI / 2 + 0.3, 'armchair'], [2.3, 1.6, PI / 2], [4.3, 1.6, -PI / 2]],
+    sitLines: ['The Mayor\'s clock is five minutes fast. "On purpose," says Hollis.', 'Agnes unrolls an old survey map across your knees.', 'Rosalind\'s fish tank bubbles. One of them is definitely watching you.'] },
+  res2: { name: 'Pell Cottage', w: 12, d: 9, h: 4, wall: 'coral', floor: 'slate', trim: 'cream', visit: true,
+    furniture: [['workbench', -3.6, -3.95, 0, {}], ['radio', -3.0, -3.95, 0, { y: 0.95 }], ['trophyCase', 3.6, -4.2, 0, {}], ['pennant', 3.6, -4.45, 0, { y: 2.9, color: 'rust' }], ['birdcage', 5.3, -2.0, 0, {}], ['plantStand', -5.3, 3.5, 0, {}],
+      ['sectional', 3.2, 2.6, PI, { color: 'teal' }], ['stripeRug', 3.2, 1.2, 0, {}], ['crateShelf', -5.55, -1.2, PI / 2, {}], ['table', -2.6, 1.6, 0, { color: 'cream' }], ['fruitBowl', -2.6, 1.6, 0, { y: 0.78 }], ['artSea', 0.6, -4.45, 0, { y: 2.3 }]],
+    seats: [[-3.6, 1.6, PI / 2], [-1.6, 1.6, -PI / 2], [2.4, 2.25, PI, null], [4.0, 2.25, PI, null]],
+    sitLines: ['Oona has taken the toaster apart "to see". It is in several pieces on the table.', 'Dash tells you about the time he nearly won. Again.', 'Sable\'s bird hops along its perch and chirps at you, curious.'] },
+  res3: { name: 'Quill Row', w: 12, d: 9, h: 4, wall: 'teal', floor: 'clay', trim: 'cream', visit: true,
+    furniture: [['craftTable', -3.6, -3.9, 0, {}], ['bookcase', 3.6, -4.2, 0, {}], ['gramophone', 1.0, -4.1, 0, {}], ['monstera', -5.3, 3.5, 0, {}], ['wallPlanter', -1.4, -4.45, 0, { y: 2.2 }], ['clayPlanter', 5.3, 3.5, 0, {}], ['plantStand', 5.3, -1.6, 0, {}],
+      ['sofa', 2.8, 2.7, PI, { color: 'mustard' }], ['roundRug', 2.8, 1.4, 0, { color: 'teal' }], ['diningTable', -2.6, 1.4, 0, {}], ['teaSet', -2.6, 1.4, 0, { y: 0.8 }], ['wallClock', 3.6, -4.45, 0, { y: 2.9, color: 'mustard' }]],
+    seats: [[-3.4, 0.45, 0], [-1.8, 0.45, 0], [-3.4, 2.35, PI], [-1.8, 2.35, PI], [2.2, 2.3, PI, null], [3.4, 2.3, PI, null]],
+    sitLines: ['Teddy brought the good teapot home. "Don\'t tell the café."', 'Kit shows you a gadget that does nothing yet. "Yet," Kit says.', 'Everything in here is growing. Juno talks to the ferns.'] },
 };
 
+const WELCOME = ['Oh! Come in, come in. Mind the step.', 'You\'re just in time, the kettle\'s on.', 'Well, look who it is. In you come.', 'Shoes on is fine. Come and sit.'];
 const TROPHIES = ['Valley Cup, second place. Somebody has scratched out "second".', 'A dented hubcap labelled "my first crash". Dash\'s handwriting.', 'Junior Derby 1st place: K. Arden. It\'s polished more than the others.', 'A photo of Oona holding a wrench bigger than she is.'];
 
 export class Interiors {
@@ -88,7 +108,7 @@ export class Interiors {
     for (const b of BUILDINGS) {
       const ent = game.world.buildings[b.id];
       game.interactions.add({ id: 'door_' + b.id, pos: () => ({ x: ent.door.x, y: ent.y, z: ent.door.z }), r: 2.6,
-        label: (p) => (b.interior && this.isOpen(b.interior) ? `Enter ${b.name}` : b.interior && !this.livesIn(b.id) ? `${b.name} – closed` : p.knocked === b.id ? null : `Knock – ${b.name}`),
+        label: (p) => (b.interior && this.isOpen(b.interior) ? (this.list[b.interior].def.visit ? `Go in – ${firstName(this.visits[b.id].host)} asked you in` : `Enter ${b.name}`) : b.interior && !this.livesIn(b.id) ? `${b.name} – closed` : p.knocked === b.id ? null : `Knock – ${b.name}`),
         // a shop that's shut for the night is still somebody's home: knock, and whoever lives above it answers
         act: (p) => { if (b.interior && this.isOpen(b.interior)) this.enter(p, b.interior); else if (b.interior && !this.livesIn(b.id)) game.toast(p, `${b.name} opens at ${this.list[b.interior].open[0]}:00.`); else { p.knocked = b.id; game.npcs.knock(p, b.id); setTimeout(() => (p.knocked = null), 4000); } } });
       if (b.interior && this.list[b.interior]) this.list[b.interior].bid = b.id;
@@ -117,7 +137,15 @@ export class Interiors {
     g.caption(p, `📖 ${line}`);
   }
   get(id) { return this.list[id]; }
-  isOpen(id) { const it = this.list[id]; if (!it) return false; const h = this.game.state.hour; return it.always || it.def.house || (h >= it.open[0] && h < it.open[1]); }
+  isOpen(id) { const it = this.list[id]; if (!it) return false; const h = this.game.state.hour; if (it.def.visit) return this.visiting(it.bid); return it.always || it.def.house || (h >= it.open[0] && h < it.open[1]); }
+  /** An evening visit: asked in after a knock, good until 23:00 that day, for both of you. */
+  visiting(bid) { const v = this.visits && this.visits[bid], st = this.game.state; return !!(v && v.day === st.day && st.hour >= 6 && st.hour < 23); }
+  canVisit(bid) { const it = Object.values(this.list).find((x) => x.bid === bid), h = this.game.state.hour; return !!(it && it.def.visit && h >= 6 && h < 23); }
+  invite(p, bid, n) {
+    const g = this.game, st = g.state; (this.visits || (this.visits = {}))[bid] = { day: st.day, host: n.id };
+    g.toast(p, `${firstName(n)}: “${pick(WELCOME)}”`);
+    const it = Object.values(this.list).find((x) => x.bid === bid); this.enter(p, it.id);
+  }
   baseGround(loc) { const it = this.list[loc]; if (it) return it.floorY; return this.game.dungeon.baseGround(loc); }
   build(id, def, index) {
     const g = this.game;
@@ -223,6 +251,8 @@ export class Interiors {
     this.game.audio.sfx('door', p.pos);
     this.game.toast(p, it.def.name);
     this.game.bus.emit('enter', { p, id });
+    const v = it.def.visit && this.visits && this.visits[it.bid], g = this.game;
+    if (v && g.npcs) { const r = g.npcs.rec(v.host); r.visited = r.visited || [-1, -1]; if (r.visited[p.slot] !== g.state.day) { r.visited[p.slot] = g.state.day; g.npcs.befriend(v.host, p.slot, 0.3); if (g.npcs.remember) g.npcs.remember(v.host, `${p.name} came round for the evening`); } }
   }
   exit(p) {
     const b = Object.values(this.game.world.buildings).find((e) => e.def.interior === p.loc);
@@ -246,8 +276,9 @@ export class Interiors {
     for (const id in this.list) {
       const it = this.list[id], def = it.def; if (!it.bid || (!def.keepers && !def.seats)) continue;
       const on = occ.has(id) && this.isOpen(id);
+      if (def.visit && occ.has(id) && !on) for (const p of g.players) if (p && p.loc === id) { if (p.benchAt && g.cozy) g.cozy.standUp(p); g.toast(p, `${pick(['A big yawn from across the room.', 'The fire\'s burning low.', 'Somebody starts switching off lamps.'])} Time to head home.`); this.exit(p); }
       for (const n of N.list) if (n.inside === id) {
-        const e = n.entry, role = n.insideRole === 'keeper' ? 'work' : 'eat';
+        const e = n.entry, role = n.insideRole === 'keeper' ? 'work' : n.insideRole === 'host' ? 'sleep' : 'eat';
         if (!on || n.away || n.companion || n.eventDest || n.loc !== id || !e || e[1] !== it.bid || e[2] !== role) { if (!n.talkingTo || !on) this.sendOut(n, it); }
       }
       if (!on) continue;
@@ -258,12 +289,18 @@ export class Interiors {
         if (n.entry[2] === 'work') { const used = N.list.filter((m) => m.inside === id && m.insideRole === 'keeper').map((m) => m.insideSlot); const k = K.findIndex((_, i) => !used.includes(i)); if (k >= 0) this.bringIn(n, it, 'keeper', K[k], k); }
         else if (n.entry[2] === 'eat') { const s = it.seats.find((x) => !this.seatTaken(x)); if (s) this.bringIn(n, it, 'guest', [s.x - it.origin.x, s.z - it.origin.z, s.rot], s); }
       }
+      // whoever lives here and has come home for the night is in, sitting with you
+      if (def.visit) for (const n of N.list) {
+        if (n.inside || n.loc !== 'world' || n.away || n.companion || n.eventDest || n.def.home !== it.bid || !n.entry || n.entry[1] !== it.bid || n.entry[2] !== 'sleep') continue;
+        const s = it.seats.find((x) => !this.seatTaken(x)); if (s) { this.bringIn(n, it, 'host', [s.x - it.origin.x, s.z - it.origin.z, s.rot], s); n.visible = true; n.ch.root.visible = true; }
+      }
     }
   }
   bringIn(n, it, role, at, slot) {
     const g = this.game, x = it.origin.x + at[0], z = it.origin.z + at[1];
     n.inside = it.id; n.insideRole = role; n.loc = it.id; n.detour = null; n.wpt = null; n.speed = 0; n.stuck = 0;
     if (role === 'keeper') { n.insideSlot = slot; n.insideSeat = null; } else { n.insideSeat = slot; n.insideSlot = null; n.activity = 'sit'; }
+    if (role === 'host' && n.dest) n.dest.hide = false;
     n.pos.set(x, it.floorY, z); n.yaw = at[2]; n.dest = { x, z, loc: it.id, faceYaw: at[2] };
     n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
   }

@@ -28,9 +28,9 @@ export const BUILDINGS = [
   { id: 'bakery', name: 'Crumb Bakery', x: -12, z: 36, rot: Math.PI, cfg: { w: 7, d: 6, roof: 'gable', wall: 'blush', trim: 'cream', roofColor: 'terracotta', awning: 'terracotta', sign: 'cream', emblem: 'bread', counter: true, chimney: true }, interior: 'bakery' },
   { id: 'inn', name: 'Driftwood Inn', x: 16, z: 38, rot: Math.PI, cfg: { w: 10, d: 8, floors: 2, roof: 'gable', wall: 'sky', trim: 'ivory', roofColor: 'midnight', sign: 'midnight', emblem: 'bed', porch: true, chimney: true }, interior: 'inn' },
   { id: 'depot', name: 'Courier Depot', x: -48, z: -6, rot: Math.PI / 2, cfg: { w: 9, d: 8, roof: 'flat', wall: 'coral', trim: 'cream', roofColor: 'rust', sign: 'cream', emblem: 'parcel', window: 'rect', counter: true }, interior: 'depot' },
-  { id: 'res1', name: 'Holloway House', x: -64, z: 28, rot: 1.2, cfg: { w: 7, d: 6, roof: 'gable', wall: 'sage', trim: 'cream', roofColor: 'rust', chimney: true }, interior: null },
-  { id: 'res2', name: 'Pell Cottage', x: 70, z: 34, rot: -1.6, cfg: { w: 7, d: 6, floors: 2, roof: 'cone', wall: 'coral', trim: 'cream', roofColor: 'midnight', window: 'round' }, interior: null },
-  { id: 'res3', name: 'Quill Row', x: 40, z: -44, rot: -0.3, cfg: { w: 8, d: 6, roof: 'gable', wall: 'teal', trim: 'cream', roofColor: 'terracotta', chimney: true }, interior: null },
+  { id: 'res1', name: 'Holloway House', x: -64, z: 28, rot: 1.2, cfg: { w: 7, d: 6, roof: 'gable', wall: 'sage', trim: 'cream', roofColor: 'rust', chimney: true }, interior: 'res1' },
+  { id: 'res2', name: 'Pell Cottage', x: 70, z: 34, rot: -1.6, cfg: { w: 7, d: 6, floors: 2, roof: 'cone', wall: 'coral', trim: 'cream', roofColor: 'midnight', window: 'round' }, interior: 'res2' },
+  { id: 'res3', name: 'Quill Row', x: 40, z: -44, rot: -0.3, cfg: { w: 8, d: 6, roof: 'gable', wall: 'teal', trim: 'cream', roofColor: 'terracotta', chimney: true }, interior: 'res3' },
   // the inherited property
   { id: 'home', name: 'Brightwater House', x: 124, z: 44, rot: -2.3, cfg: { w: 10, d: 8, floors: 2, roof: 'gable', wall: 'teal', trim: 'cream', roofColor: 'rust', porch: true, chimney: true, seed: 5 }, interior: 'home', property: true },
   { id: 'workshop', name: 'Brightwater Workshop', x: 140, z: 30, rot: -2.0, cfg: { w: 9, d: 8, roof: 'barrel', wall: 'mustard', trim: 'midnight', roofColor: 'rust', window: 'round', sign: 'mustard', emblem: 'wrench', seed: 6 }, interior: 'workshop', property: true },
