@@ -20,7 +20,7 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 
 From the title screen:
 
-- **Wake** is the story: about 30 to 60 minutes, in three acts. A line at the top left always says
+- **Wake** is the story: about 30 to 60 minutes, in three acts, then a road out of the valley. A line at the top left always says
   what to do next, and a hint appears under it if a step takes a while. The journal's first page,
   *The way*, shows all three acts and a list of **Things to try**, one for each of the game's systems.
   - **I · Waking**: out of the Waking Chamber, up to the Clay Shelf, down to the Listening Hollow to
@@ -30,6 +30,9 @@ From the title screen:
   - **III · The Last Line**: walk to the Edge, cross the last line and face the Drafts, go back and
     tell Oru, then walk with all of them to the Mouth, where they sing out over the line. That is the
     ending: a closing card, then you can keep walking.
+  - **IV · The Way Down**: the way out. East past Liri's stones, through the Low Gate and down
+    Kolu's Way (three song-stones, the opened Row 18), to the head of the Makers' stair above Ahn-Meru.
+    It can be walked any time; after the ending it is what the line at the top left points to.
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.

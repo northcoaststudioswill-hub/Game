@@ -25,6 +25,7 @@ import { Sherds, SHERDS } from './gameplay/sherds.js';
 import { Traces } from './gameplay/traces.js';
 import { ChimePool } from './gameplay/pool.js';
 import { StandingStones } from './gameplay/standingStones.js';
+import { KolusWay } from './gameplay/way.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -126,7 +127,8 @@ class Game {
     this.ray = new RayArm(); this.scene.add(this.ray.group);
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
-    this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
+    // the water only lies in the valley (water.js): the low ground down Kolu's Way is dry
+    this.contact.isWet = (x, z) => !!(this.world && this.world.water) && x < 32 && z > -28 && z < 16 && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
     this.lives = new Lives(this);             // his notes on the small lives (they outlive a world rebuild)
     this.setupGameplay();
 
@@ -295,6 +297,7 @@ class Game {
     if (this.traces) { this.traces.dispose(); this.traces = null; }
     if (this.pool) { this.pool.dispose(); this.pool = null; }
     if (this.stones) { this.stones.dispose(); this.stones = null; }
+    if (this.way) { this.way.dispose(); this.way = null; }
     if (this.camp) { this.camp.dispose(); this.camp = null; }
     if (this.drafts) { this.scene.remove(this.drafts.group); this.drafts.dispose(); this.drafts = null; }
     if (this.writing) this.writing.clear();
@@ -394,6 +397,44 @@ class Game {
         P.setFlag('hivSeat'); this.character.surge(REGION.TORSO, 0.8, 2);
         this.hud.toast('The top of the Chimneys', 'The wind comes up out of the lowlands here, and you can see the whole valley it has carved.', 7);
       } });
+    }
+    // the way out: east from Liri's stones through the Low Gate, down Kolu's Way to the head of the stair
+    if (w.site.waydown) {
+      this.way = new KolusWay(w, this.scene);
+      this.way.register(I, this);
+      this.way.onGate = () => {
+        if (P.progress.flags.lowGate) return;
+        P.setFlag('lowGate'); this.journalNew = true;
+        this.hud.toast('The Low Gate', 'The river\'s old bed goes out through the valley wall here, and the Makers marked it like the end of a row. The road goes on, down.', 7);
+      };
+      this.way.onSong = (s, first, n, total) => {
+        this.character.surge(REGION.ARM_R, 0.7, 1.4); this.character.surge(REGION.HEAD, 0.6, 1.6);
+        if (this.post) this.post.pulse('song', 0.5);
+        const at = this._kp || (this._kp = new THREE.Vector3()); at.set(s.x, s.y + 0.02, s.z);
+        this.rings.spawn(at, UP, 1.3); setTimeout(() => { if (this.rings) this.rings.spawn(at, UP, 2.2); }, 550);   // out, and back
+        if (!first) { this.hud.toast('Kolu\'s song-stone', 'The note goes out, and comes back.', 3); return; }
+        this.journalNew = true;
+        if (n < total) this.hud.toast(`A song-stone · ${n} of ${total}`, n === 1
+          ? 'A small fired stone beside the road, cut with a groove that rings. It sings two notes: one that goes out, and one that comes back.<br><small>Someone set it here, going down the valley.</small>'
+          : 'Another, the same two notes. One for every spring someone went down this road.', 8);
+        else { P.setFlag('koluStones'); this.hud.toast('Kolu\'s road', 'Three springs, three stones, the same two notes. A note that goes out, and comes back.<br><small>The Ouren have a name for that.</small>', 9); }
+      };
+      this.way.onGlass = () => {
+        const first = !P.progress.flags.sawOpenedRow;
+        P.setFlag('sawOpenedRow'); this.character.surge(REGION.HEAD, 0.9, 2); this.sound.sherd(this.way.glassFocus, true);
+        this.hud.toast('Row 18', first
+          ? 'Every rim in this row is open, and none of them broke the way the others did: they were opened from inside. The sand round them ran like glaze and set. Pressed into the glass, going away down the valley, are prints. Long and narrow. Nobody here walks like that.'
+          : 'The glass is cool now. The prints go down the valley.', first ? 14 : 4);
+        if (first) this.journalNew = true;
+      };
+      this.way.onLip = (looked) => {
+        if (!P.progress.flags.wayDown) {
+          P.setFlag('wayDown'); this.journalNew = true; this.character.surge(REGION.TORSO, 0.8, 2.2);
+          this.hud.toast('The Way Down', 'The Makers\' stair goes all the way down to the low country. Far off in the haze: a broken spire, and a ring of low domes. Ahn-Meru, the lower hollow. Kolu\'s road went there.', 9);
+          return;
+        }
+        if (looked) this.hud.actCard('·', 'Ahn-Meru', 'The Second Stratum · not yet written');
+      };
     }
     this.clearFlora(); this._floraClear = false;
     const D = w.site.dais;
@@ -543,7 +584,7 @@ class Game {
     else if (k === 'sb-speed') { this.timeScale = +v; hud.toast('Their day', v === '1' ? 'At its own pace.' : `${v} times as fast.`, 3); }
     else if (k === 'sb-go') {
       const P = PLACES.find((p) => p.id === v); if (!P) return;
-      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6] }[v] || [0, 0];
+      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2] }[v] || [0, 0];
       this.teleportTo(P.x + off[0], P.z + off[1]);
     } else if (k === 'sb-beat' && V) {
       const S = V.stories, A = ARCS.find((a) => a.id === v); if (!A) return;
@@ -817,6 +858,7 @@ class Game {
     if (this.traces) this.traces.update(dt, c.pos);
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
+    if (this.way) this.way.update(dt, c.pos, this.sound);
     if (this.camp) this.camp.update(dt, c);
     if (this.village && this.hollow && this.hollow.ready && this.camp && !this._storiesApplied) {
       this._storiesApplied = true; this.village.stories.apply();

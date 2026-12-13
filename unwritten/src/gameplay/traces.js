@@ -18,6 +18,8 @@ export const ROWS = [
   { id: 'row9', label: 'Row 9', z: -13.4, x0: 3.5, x1: 11.0, n: 8 },
   { id: 'row12', label: 'Row 12', z: -45.2, x0: -4.5, x1: 3.5, n: 8 },
   { id: 'lowland', label: 'Lowland row', z: -51.6, x0: -6.0, x1: -0.5, n: 6 },
+  // down Kolu's Way, on the lowest shelf: every rim of this one opened, and the sand round it fused to glass
+  { id: 'row18', label: 'Row 18', z: -7.6, x0: 88.6, x1: 101.4, n: 14, dry: true, broken: 1 },
 ];
 
 /**
@@ -37,6 +39,10 @@ export const INSCRIPTIONS = [
     text: 'The writing ends at this line. Past it nothing has been laid down: no beds, no ground that will hold a name. Set no more jars out there. They only hear the quiet.' },
   { id: 'roll', kind: 'tablet', at: [-3.4, -49.4], yaw: Math.PI * 0.92, title: 'The roll of the First Stratum',
     text: 'We wrote the First Stratum. Chert. Loess. Ashlar. Kaolin. Marl. Scree. Shale. Tufa. And Mica, who was born in it. Read us, when you need to know how it was done.' },
+  { id: 'gate', kind: 'tablet', at: [41.6, 2.1], yaw: -1.2, title: 'At the Low Gate',
+    text: 'Here the river leaves the First Stratum, and here the road goes with it. Whoever goes down: carry nothing loud.', sign: 'Ashlar' },
+  { id: 'stair', kind: 'tablet', at: [117.4, 1.6], yaw: -1.45, title: 'At the head of the stair',
+    text: 'The stair to the low country, and the rows below. Whoever comes down: listen before you open anything.', sign: 'Chert' },
 ];
 
 /** Where the low kiln stood (now a broken ring of fired brick behind Kaolin's echo). */
@@ -140,8 +146,8 @@ export class Traces {
       for (let i = 0; i < R.n; i++) {
         const x = R.x0 + (R.x1 - R.x0) * (i / Math.max(1, R.n - 1)) + (r() - 0.5) * 0.12, z = R.z + (r() - 0.5) * 0.14;
         const t = W.terrain(x, z), y = ground(x, z);
-        if (Math.abs(y - t) > 0.12 || t < 0.9) continue;                                          // on a rock, or in the water: that one is gone
-        const broken = r() < 0.45, s = 0.85 + r() * 0.35;
+        if (Math.abs(y - t) > 0.12 || (t < 0.9 && !R.dry)) continue;                               // on a rock, or in the water: that one is gone
+        const broken = r() < (R.broken ?? 0.45), s = 0.85 + r() * 0.35;
         slots[broken ? 1 : 0].push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + 0.004 + r() * 0.02, z),
           new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.16, r() * 6.28, (r() - 0.5) * 0.16)), new THREE.Vector3(s, s, s)));
       }

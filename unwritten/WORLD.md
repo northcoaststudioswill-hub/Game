@@ -136,7 +136,8 @@ A said name is a first note put into a mouth, so names are built from sound, not
 
 - **The rows.** Glazed jar rims, broken off at the sand, in straight rows across the valley floor with
   a squared marker post at the west end of each: Row 4 (ruin ledges), Row 7 (the basin), Row 9 (by the
-  stream), Row 12 (past the arch), and the Lowland row at the edge. A rim on rock or in the water is
+  stream), Row 12 (past the arch), the Lowland row at the edge, and Row 18, down Kolu's Way (below).
+  A rim on rock or in the water is
   gone. The jars themselves are sherds now, or are the Ouren.
 - **The low kiln.** A broken ring of fired brick behind Kaolin's echo at the Hollow's west side,
   tallest at the back, its firing mouth toward the Hollow, ash still inside. The Ouren built their
@@ -154,6 +155,8 @@ A said name is a first note put into a mouth, so names are built from sound, not
 | At the low kiln | the Hollow | Fired 1,140; cracked in the cooling 63, ground back to clay and fired again, as Brann still does for any who crack; Brann guesses as much from the way he looks at them after reading it. (Kaolin) |
 | The last line | past the arch | "The writing ends at this line… Set no more jars out there. They only hear the quiet." |
 | The roll of the First Stratum | the edge | The names of those who wrote it, ending with Mica, "who was born in it". |
+| At the Low Gate | the Low Gate | "Here the river leaves the First Stratum, and here the road goes with it. Whoever goes down: carry nothing loud." (Ashlar) |
+| At the head of the stair | the Way Down | "The stair to the low country, and the rows below. Whoever comes down: listen before you open anything." (Chert) |
 
 - **Hiv's stones.** The pierced standing stones on the path to the Hollow whistle when the wind gusts
   through them, each at its own pitch: the way to the Hollow is something you hear.
@@ -470,7 +473,11 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | The Still Life | — | Past the last line: a giant drafted plinth with a ball, a block, a cone and a jar, unevenly finished. The Scrawls trace it. |
 | The Model's Stand | — | The east end of the Margin: the Sitter, a life drawing of Gault by Ochre, twice life size. Undone, Ochre's echo. |
 | The Unfired Row | *the Jars That Hear Only the Quiet* | Past the last line: drafted jars in a row, each less drawn than the last. |
-| The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here. |
+| The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here, to the north. |
+| The Low Gate | *Rhu-Liri's old road* | East of Liri's stones, where the stream used to leave the valley before it sank: its old dry bed goes out through a cleft in the east wall. The Makers marked it like the end of a row, with two dressed posts and a lintel, and a tablet (Ashlar). |
+| Kolu's Way | *Kolu-Meru*, where Kolu went down | The old bed beyond the gate, stepping down east in shelves between high walls. Every spring Kolu went down it to trade songs with Ahn-Meru, and set a small fired song-stone beside it each time. Three are left. Touched, each sings Kolu's name: a note that goes out, and one that comes back. |
+| The Opened Row | *the Row That Lost Its Voice* | Row 18, on the lowest shelf. Every rim opened from inside; the sand round them ran like glaze and set. Prints go away down the valley in the glass, long and narrow: "nobody here walks like that". Glaze moths come to its shine. What did it is not said (see below). |
+| The Way Down | *Meru-Tann*, the Stair to Ahn-Meru | The end of the valley: a landing, two posts and the Makers' stair, built out from the escarpment all the way to the low country. Far off in the haze, Ahn-Meru: a broken spire, its top lying beside it, and a ring of low domes, a third of them caved in. The First Stratum ends at the top step; the stair is for the Second. Hawks ride the warm air over the drop. |
 
 **Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 
@@ -504,7 +511,10 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 ## Threads for later strata
 
 - The rows still asleep down-valley, and what waking them would mean.
-- Ahn-Meru: what is left of it, and whether Brann will go back.
+- Ahn-Meru: what is left of it, and whether Brann will go back. The way there is built: the stair at
+  the end of Kolu's Way (`layout.js` SITE.waydown, `firstStratum.js`), with Ahn-Meru in view from its head
+  (`distant.js`, SITE.ahnMeru). The Second Stratum starts at its foot.
+- Row 18, the opened row: what opened it, and whose prints are in the glass.
 - The Makers' record: what the jars heard, and who wants it.
 - Writing past the arch: what he lays down, and whether the Ouren can hear it.
 

@@ -44,6 +44,11 @@ const MOODS = {
   arch: { sat: 0.9, con: 1.03, blank: 0.12, haze: 1.2 },
   study: { sat: 0.78, con: 0.97, blank: 0.2, haze: 1.3, hazeCol: [0.92, 0.9, 0.85] },
   row: { exp: 1.03, sat: 0.74, con: 0.97, blank: 0.24, haze: 1.5, hazeCol: [0.92, 0.9, 0.85], vig: 0.2 },
+  // the way out east: older dry stone, then the long warm haze of the low country opening up below
+  gate: { sat: 0.94, wb: [1.04, 1.0, 0.92], con: 1.06, haze: 1.1, vig: 0.3 },
+  kolu: { exp: 1.02, wb: [1.06, 1.0, 0.9], sat: 1.0, gain: [1.05, 1.0, 0.92], haze: 1.5, hazeCol: [0.96, 0.86, 0.7] },
+  row18: { sat: 0.82, con: 1.04, lift: [0.012, 0.03, 0.036], haze: 1.4, hazeCol: [0.86, 0.86, 0.8], vig: 0.3 },
+  waydown: { exp: 1.05, wb: [1.07, 1.0, 0.89], sat: 1.04, gain: [1.06, 1.0, 0.9], haze: 1.8, hazeCol: [0.98, 0.86, 0.7], vig: 0.16, shafts: 1.25 },
   overlook: { exp: 1.04, sat: 0.8, con: 0.98, blank: 0.18, haze: 1.4, hazeCol: [0.9, 0.88, 0.82], vig: 0.18 },
 };
 

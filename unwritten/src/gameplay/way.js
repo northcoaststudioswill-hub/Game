@@ -1,0 +1,260 @@
+// Kolu's Way: the road out of the First Stratum, east from Liri's stones along the river's old dry bed,
+// through the Low Gate and down a valley of shelves to the head of the Makers' stair (layout.js WAY).
+//
+//   - Kolu's song-stones: every spring Kolu went down this road to trade songs with Ahn-Meru, the lower
+//     hollow, and set a small fired stone beside it each time. Touched, each one sings Kolu's name, the
+//     note that goes out and comes back (lore.js QUIET 'kolu'). He can find all three.
+//   - The Opened Row: Row 18, on the lowest shelf. Every rim in it was opened, and the sand round them
+//     has run and set like glaze. What did it is not said here (WORLD.md: never said aloud in the First
+//     Stratum). Prints go away down the valley in the glass.
+//   - The Way Down: the head of the stair. Ahn-Meru is in sight below. The Second Stratum is not
+//     written yet, so the First Stratum ends at the top step (layout.js clampToBounds).
+
+import * as THREE from 'three';
+import { makeRng, fbm2 } from '../core/math.js';
+import { ROW, stratify } from '../world/strata.js';
+import { glowSprite } from './lightLines.js';
+import { WAY, terrainHeight } from '../world/layout.js';
+
+const STORE = 'unwritten.kolu';
+const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
+
+/** A song-stone: a squat fired marker, wider at the foot, with a groove round its shoulder for the note. */
+function songStoneGeometry(strata, seed) {
+  const rng = makeRng(seed), pts = [];
+  const r0 = 0.3 + rng() * 0.04, h = 0.62 + rng() * 0.12;
+  [[0, r0], [0.12, r0 * 1.02], [0.55, r0 * 0.84], [0.7, r0 * 0.74], [0.74, r0 * 0.66], [0.78, r0 * 0.74], [0.92, r0 * 0.6], [1, r0 * 0.18]]
+    .forEach(([v, r]) => pts.push(new THREE.Vector2(r, v * h)));
+  const g = new THREE.LatheGeometry(pts, 16);
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = 1 + (fbm2(x * 3 + seed, z * 3, 2) - 0.5) * 0.18; P.setX(i, x * k); P.setZ(i, z * k); }
+  g.computeVertexNormals();
+  return { geo: stratify(g, strata, { row: ROW.FLOOR, amp: 0.01, erosion: 0.02, fracture: 0.03, seed, coord: (p) => p.y * 2.2 + seed * 0.21 }), h };
+}
+
+/** The glass round the opened row: a long, ragged sheet laid on the ground. */
+function glassGeometry(ground) {
+  const nx = 56, nz = 9, pos = [], idx = [], rng = makeRng(1818);
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const u = i / nx, v = j / nz;
+    const x = ROW18.x0 + (ROW18.x1 - ROW18.x0) * u, w = 1.15 + 0.7 * fbm2(x * 0.4, 3.1, 2);
+    const z = ROW18.z + (v - 0.5) * 2 * w + (fbm2(x * 0.25, 9.0, 2) - 0.5) * 0.6;
+    pos.push(x, ground(x, z) + 0.018 + rng() * 0.004, z);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+    // ragged: drop cells near the edges at random, so it reads as runs of glaze, not a mat
+    const edge = Math.min(j, nz - 1 - j, i, nx - 1 - i);
+    if (edge < 2 && rng() < 0.55 - edge * 0.2) continue;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+/** A soft round dot for the blown sand. Built from numbers, so it needs no canvas. */
+function dotTexture(n = 16) {
+  const d = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const r = Math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) / (n / 2), a = Math.max(0, 1 - r * r);
+    d.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; return t;
+}
+
+/** Point on the Way's spine at s (0 at the pool end, 1 at the lip), with the side direction. */
+function spineAt(s, out) {
+  const f = Math.max(0, Math.min(0.9999, s)) * (WAY.length - 1), i = Math.floor(f), t = f - i, a = WAY[i], b = WAY[i + 1];
+  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.hw = a[2] + (b[2] - a[2]) * t;
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; out.sx = -dz / l; out.sz = dx / l;
+  return out;
+}
+
+// Blown sand: the wind comes up the valley and pours back down the Way in gusts, low over the shelves.
+// Each grain keeps to a track at a fixed distance off the spine; the track's ground heights are worked
+// out once, so a frame costs a lookup per grain.
+const SAND = { n: 420, samples: 160 };
+
+// Birds over the drop: a pair and a straggler, riding the warm air that comes up the escarpment.
+const BIRDS = [[146, 2, 19, -1.0, 0.11], [153, 9, 26, 3.5, -0.085], [140, -6, 13, 1.2, 0.14]];   // centre x, z, radius, height, turn rate
+
+function birdGeometry() {
+  const g = new THREE.BufferGeometry();
+  // a body and two wings in one: wings hinge at x = ±0.06 and are bent in the vertex positions per frame
+  const v = [
+    0, 0, 0.32, -0.06, 0, -0.1, 0.06, 0, -0.1,             // body
+    0, 0, -0.08, -0.12, 0, -0.34, 0.12, 0, -0.34,          // tail
+  ];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  return g;
+}
+function wingGeometry(side) {
+  const g = new THREE.BufferGeometry(), s = side;
+  const v = [0, 0, 0.16, s * 0.72, 0, -0.02, 0, 0, -0.12, s * 0.72, 0, -0.02, s * 0.98, 0, -0.16, 0, 0, -0.12];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  return g;
+}
+
+export class KolusWay {
+  constructor(world, scene) {
+    this.world = world; this.scene = scene;
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { /* */ }
+    this.found = new Set(saved.found || []);
+    this.group = new THREE.Group(); this.group.name = 'kolus-way';
+    const C = world.collision, S = world.site, ground = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 2.2);
+
+    // the song-stones
+    const mat = new THREE.MeshStandardMaterial({ color: '#b0643f', roughness: 0.82 });
+    this.stones = S.kolu.map(([x, z, yaw], k) => {
+      const y = ground(x, z), { geo, h } = songStoneGeometry(world.strata, 900 + k * 13);
+      const m = new THREE.Mesh(geo, world.mats ? world.mats.arch : mat);
+      m.position.set(x, y - 0.04, z); m.rotation.set(0.04 * (k - 1), yaw, -0.03 * k); m.castShadow = true; m.receiveShadow = true;
+      this.group.add(m);
+      C.addCylinder({ x, z, r: 0.3, y1: y + h - 0.05, walkable: false, climbable: false, blocksCamera: false, tag: 'kolu-stone' });
+      const focus = new THREE.Vector3(x, y + h * 0.75, z);
+      const glow = glowSprite('#fff1d0', '#e9a35a'); glow.scale.setScalar(0.5); glow.position.copy(focus); this.group.add(glow);
+      return { id: 'kolu' + k, k, x, y, z, focus, glow, t: k * 1.3, ring: 0 };
+    });
+
+    // the opened row's glass
+    const glass = new THREE.Mesh(glassGeometry(ground), new THREE.MeshStandardMaterial({
+      color: '#9cc9c0', roughness: 0.12, metalness: 0.05, emissive: '#1d4a46', emissiveIntensity: 0.35, transparent: true, opacity: 0.72, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+    glass.receiveShadow = true; glass.renderOrder = 2; glass.name = 'row18-glass';
+    this.group.add(glass); this.glass = glass;
+    const gx = (ROW18.x0 + ROW18.x1) / 2, gz = ROW18.z + 1.4;
+    this.glassFocus = new THREE.Vector3(gx, ground(gx, gz) + 0.4, gz);
+    // where the stair begins: the lip of the First Stratum
+    const W = S.waydown;
+    this.lip = new THREE.Vector3(W.x + 1.8, C.groundHeight(W.x + 1.8, W.z, 200), W.z);
+    this.gate = new THREE.Vector3(S.gate.x, ground(S.gate.x, S.gate.z), S.gate.z);
+
+    // blown sand
+    {
+      const N = SAND.n, M = SAND.samples, rng = makeRng(4040), sp = {};
+      this.sand = { off: new Float32Array(N), s: new Float32Array(N), v: new Float32Array(N), hop: new Float32Array(N), h: new Float32Array(N * M), xz: new Float32Array(N * M * 2) };
+      const S = this.sand;
+      for (let i = 0; i < N; i++) {
+        S.off[i] = (rng() * 2 - 1) * 0.85; S.s[i] = rng(); S.v[i] = 0.7 + rng() * 0.6; S.hop[i] = rng() * 6.28;
+        for (let k = 0; k < M; k++) {
+          spineAt(0.18 + 0.82 * (k / (M - 1)), sp);
+          const x = sp.x + sp.sx * S.off[i] * sp.hw, z = sp.z + sp.sz * S.off[i] * sp.hw;
+          S.xz[(i * M + k) * 2] = x; S.xz[(i * M + k) * 2 + 1] = z; S.h[i * M + k] = terrainHeight(x, z);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'blown-sand'; pts.visible = false;
+      this.group.add(pts); this.sandPts = pts;
+      this.gust = 0; this.gustT = 0;
+    }
+    // birds over the drop
+    {
+      const mat = new THREE.MeshStandardMaterial({ color: '#3d3029', roughness: 0.9, side: THREE.DoubleSide });
+      this.birds = BIRDS.map(([cx, cz, r, h, w], k) => {
+        const g = new THREE.Group(), body = new THREE.Mesh(birdGeometry(), mat), L = new THREE.Group(), R = new THREE.Group();
+        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
+        L.position.x = -0.05; R.position.x = 0.05; g.add(body, L, R);
+        g.scale.setScalar(1.25 + k * 0.15); g.name = 'bird'; this.group.add(g);
+        return { g, L, R, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
+      });
+    }
+
+    scene.add(this.group);
+    this.onSong = null; this.onGlass = null; this.onLip = null; this.onGate = null;
+    this._notes = [];
+  }
+
+  get count() { return this.found.size; }
+  get total() { return this.stones.length; }
+
+  register(interactions, game) {
+    for (const s of this.stones) {
+      s.item = interactions.add({ id: 'kolu-stone-' + s.k, position: s.focus, radius: 1.8, prompt: 'Touch the song-stone',
+        onInteract: () => game.controller.startInteract(s.focus, 1.0, () => this.sing(s)) });
+    }
+    interactions.add({ id: 'row18-glass', position: this.glassFocus, radius: 3.2, prompt: 'Look at the glass',
+      onInteract: () => game.controller.startInteract(this.glassFocus, 1.6, () => { if (this.onGlass) this.onGlass(); }) });
+    interactions.add({ id: 'way-down', position: this.lip, radius: 2.6, prompt: 'Look down the stair',
+      onEnter: () => { if (this.onLip) this.onLip(false); },
+      onInteract: () => game.controller.startInteract(this.lip, 1.2, () => { if (this.onLip) this.onLip(true); }) });
+    interactions.add({ id: 'low-gate', position: this.gate, radius: 3.4, onEnter: () => { if (this.onGate) this.onGate(); } });
+  }
+
+  /** Kolu's name: a note that goes out, and comes back (QUIET kolu, note [3, 1]). */
+  sing(s) {
+    const first = !this.found.has(s.id);
+    this.found.add(s.id); this.save();
+    s.ring = 1;
+    this._notes.push({ t: 0, at: s.focus, i: 3 }, { t: 0.55, at: s.focus, i: 1 });
+    if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
+  }
+
+  update(dt, player, sound) {
+    for (let i = this._notes.length - 1; i >= 0; i--) {
+      const n = this._notes[i]; n.t -= dt;
+      if (n.t <= 0) { if (sound) sound.settle(n.at, n.i); this._notes.splice(i, 1); }
+    }
+    for (const s of this.stones) {
+      s.t += dt; s.ring = Math.max(0, s.ring - dt * 0.4);
+      const d = Math.hypot(player.x - s.x, player.z - s.z), unsung = !this.found.has(s.id);
+      const near = Math.max(0, Math.min(1, (10 - d) / 7));
+      s.glow.material.uniforms.uA.value = Math.max(unsung ? near * (0.16 + 0.08 * Math.sin(s.t * 1.7)) : 0, s.ring * 0.6);
+      s.glow.visible = (unsung && d < 10.5) || s.ring > 0.01;
+    }
+    // out east only: the sand and the birds are not worth a frame anywhere else
+    const east = player.x > 36;
+    this.sandPts.visible = east;
+    for (const b of this.birds) b.g.visible = east;
+    if (east) { this._sand(dt, player); this._birds(dt); }
+    // the glass holds a little light, more when he is on it
+    const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
+    this.glass.material.emissiveIntensity = 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
+  }
+
+  _sand(dt, player) {
+    // gusts: long lulls, then a few seconds of wind pouring down the shelves
+    this.gustT += dt;
+    const g = this.gustT, target = Math.max(0, Math.sin(g * 0.21) * 0.6 + Math.sin(g * 0.53 + 1.3) * 0.5 + Math.sin(g * 1.7) * 0.12 - 0.15);
+    this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
+    const S = this.sand, N = SAND.n, M = SAND.samples, P = this.sandPts.geometry.attributes.position, C = this.sandPts.geometry.attributes.color;
+    const p = P.array, c = C.array, wind = 0.0025 + this.gust * 0.016;
+    for (let i = 0; i < N; i++) {
+      let s = S.s[i] + dt * wind * S.v[i];
+      if (s > 1) s -= 1;
+      S.s[i] = s;
+      const f = s * (M - 1), k = Math.min(M - 2, Math.floor(f)), t = f - k, j = i * M + k;
+      const x = S.xz[j * 2] + (S.xz[j * 2 + 2] - S.xz[j * 2]) * t, z = S.xz[j * 2 + 1] + (S.xz[j * 2 + 3] - S.xz[j * 2 + 1]) * t;
+      const y = S.h[j] + (S.h[j + 1] - S.h[j]) * t + 0.05 + Math.abs(Math.sin(S.hop[i] + s * 90 * S.v[i])) * (0.08 + 0.5 * this.gust);
+      p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+      // seen only in a gust, and only near him (it is the near grains that read as moving sand)
+      const d = Math.hypot(x - player.x, z - player.z), a = Math.min(1, this.gust * 1.6) * Math.max(0, 1 - d / 26) * Math.min(1, s * 12, (1 - s) * 12);
+      c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  _birds(dt) {
+    for (const b of this.birds) {
+      b.a += dt * b.w; b.ph += dt;
+      // now and then a few strong beats, then a long glide on held wings
+      b.flapT -= dt; if (b.flapT <= 0) { b.flap = 1.6 + Math.random() * 1.2; b.flapT = 5 + Math.random() * 7; }
+      b.flap = Math.max(0, b.flap - dt);
+      const beat = b.flap > 0 ? Math.sin(b.ph * 11) * 0.65 : 0.12 + Math.sin(b.ph * 0.9) * 0.05;
+      b.L.rotation.z = -beat; b.R.rotation.z = beat;
+      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8, y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2;
+      b.g.position.set(x, y, z);
+      // facing along the circle, banked into the turn
+      const dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w);
+      b.g.rotation.set(0, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35, 'YXZ');
+    }
+  }
+
+  save() { try { localStorage.setItem(STORE, JSON.stringify({ found: [...this.found] })); } catch (e) { /* */ } }
+  reset() { this.found.clear(); this.save(); }
+  dispose() { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose && m.dispose()); }); }
+}

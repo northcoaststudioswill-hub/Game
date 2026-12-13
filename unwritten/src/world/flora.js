@@ -6,7 +6,7 @@ import { TAU, lerp, clamp01, smoothstep, makeRng, fbm2, noise2 } from '../core/m
 import { ROW, stratify, mergeSed } from './strata.js';
 import { sedimentMaterial } from './sedimentMaterial.js';
 import { butte, sweep } from './sedgen.js';
-import { SITE, WATER_Y, pathDist, streamDist } from './layout.js';
+import { SITE, WATER_Y, WAY_END, pathDist, streamDist, wayDist } from './layout.js';
 
 const TREES = [
   [-7.5, -5.5, 1.1, 1], [-1.5, -15.5, 1.25, 2], [10.5, -9.5, 0.95, 3], [-7.3, 5.0, 1.0, 4], [9.5, 9.5, 1.15, 5],
@@ -138,6 +138,23 @@ export function buildFlora(env) {
     kinds[kind].push([x, h - 0.03, z, s, r() * TAU]);
     placed++;
   }
+  // down Kolu's Way: dry country, so sparse. Tufts at the foot of the walls and in patches on the
+  // shelves, a few reeds just past the Low Gate where the old bed still keeps some damp, none on the track
+  {
+    const o = {}, wantW = Math.round(380 * detail);
+    for (let tries = 0, placed = 0; tries < 24000 && placed < wantW; tries++) {
+      const x = r.range(44, WAY_END), z = r.range(-17, 17), d = wayDist(x, z, o);
+      if (d > o.hw + 0.8 || pathDist(x, z) < 1.3) continue;
+      const h = T(x, z), slope = Math.abs(T(x + 0.4, z) - h) + Math.abs(T(x, z + 0.4) - h);
+      if (slope > 0.42) continue;
+      const edge = smoothstep(o.hw - 2.6, o.hw, d), patch = smoothstep(0.5, 0.72, fbm2(x * 0.11 - 7, z * 0.11 + 2, 3));
+      const damp = (1 - smoothstep(47, 62, x)) * (1 - smoothstep(0.8, 2.6, d));
+      if (r() > Math.max(edge * 0.55, patch * 0.42, damp * 0.85) + 0.02) continue;
+      const kind = damp > 0.35 && r() < 0.8 ? 'reed' : 'rosette';
+      kinds[kind].push([x, h - 0.03, z, (kind === 'reed' ? 0.7 + r() * 0.7 : 0.5 + r() * 0.6) * (0.85 + 0.3 * patch), r() * TAU]);
+      placed++;
+    }
+  }
   const meshes = [], sets = [];
   for (const kind of ['reed', 'rosette']) {
     const list = kinds[kind];
@@ -168,6 +185,20 @@ export function buildFlora(env) {
       const big = pr() < 0.08 + 0.12 * talus;
       const sc = big ? 0.22 + pr() * 0.30 : 0.045 + pr() * 0.11;
       stones.push([x, h, z, sc, pr() * TAU, pr()]);
+    }
+    // down Kolu's Way: scree at the foot of every wall, gravel the river left on the shelves
+    {
+      const pw = makeRng(9393), o = {}, wantW = Math.round(360 * detail);
+      for (let tries = 0, put = 0; tries < 20000 && put < wantW; tries++) {
+        const x = pw.range(44, WAY_END), z = pw.range(-17, 17), d = wayDist(x, z, o);
+        if (d > o.hw + 0.8 || pathDist(x, z) < 0.9) continue;
+        const h = T(x, z), slope = Math.abs(T(x + 0.3, z) - h) + Math.abs(T(x, z + 0.3) - h);
+        if (slope > 0.5) continue;
+        const talus = smoothstep(o.hw - 3, o.hw + 0.4, d), gravel = smoothstep(0.55, 0.75, fbm2(x * 0.2 + 11, z * 0.2, 2));
+        if (pw() > 0.04 + 0.85 * talus + 0.4 * gravel) continue;
+        const big = pw() < 0.06 + 0.16 * talus, sc = big ? 0.2 + pw() * 0.34 : 0.045 + pw() * 0.1;
+        stones.push([x, h, z, sc, pw() * TAU, pw()]); put++;
+      }
     }
     const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position, n = P.count, sed = new Float32Array(n * 3);
     const gr = makeRng(77);

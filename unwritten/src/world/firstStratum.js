@@ -7,9 +7,9 @@ import { TAU, lerp, clamp, clamp01, smoothstep, makeRng, noise2, fbm2 } from '..
 import { Strata, ROW, stratify, gridSurface, mergeSed } from './strata.js';
 import { createSedimentShared, sedimentMaterial } from './sedimentMaterial.js';
 import { butte, sweep, superSection, prism, rect, circle, wallStrip, line, arc, revolve, disc, denseLoop } from './sedgen.js';
-import { buildTerrainGeometry } from './terrain.js';
+import { buildTerrainGeometry, terrainGrid } from './terrain.js';
 import { CollisionWorld } from '../physics/colliders.js';
-import { SITE, WATER_Y, terrainHeight, pathMask, pathDist, streamDist, stairY, clampToBounds } from './layout.js';
+import { SITE, WATER_Y, WAY, WAY_END, terrainHeight, pathMask, pathDist, streamDist, wayDist, stairY, clampToBounds } from './layout.js';
 import { buildFlora } from './flora.js';
 import { buildFauna } from './fauna.js';
 import { buildWater } from './water.js';
@@ -39,14 +39,25 @@ export function buildFirstStratum(opts = {}) {
     leaf: sedimentMaterial(shared, { row: ROW.LEAF, dust: 0.0, lam: 80, wobble: 0.4, side: THREE.DoubleSide }),
   };
   const bins = { stone: [], cliffs: [], arch: [], floor: [], wood: [], leaf: [] };
+  const binsEast = {};
   const E = (v) => v * erosionK;
 
   // ------------------------------------------------------------------ terrain
   const n = Math.round(300 * Math.sqrt(detail));
-  const terrainGeo = buildTerrainGeometry(strata, T, pathMask, { x0: -80, x1: 84, z0: -86, z1: 78, nx: n, nz: n, cx: 2, cz: -4, focus: 0.6 });
+  const grid = { x0: -80, x1: 84, z0: -86, z1: 78, nx: n, nz: n, cx: 2, cz: -4, focus: 0.6 };
+  const terrainGeo = buildTerrainGeometry(strata, T, pathMask, grid);
   const terrain = new THREE.Mesh(terrainGeo, mats.terrain);
   terrain.receiveShadow = true; terrain.castShadow = false; terrain.name = 'terrain';
   group.add(terrain);
+  // the land east of the valley, down Kolu's Way to the lip: a second patch that shares the first one's eastern
+  // edge sample for sample, so the two meet without a seam
+  {
+    const { zs } = terrainGrid(grid), z = Array.from(zs).filter((v) => v > -46 && v < 46);
+    const nE = Math.round(84 * Math.sqrt(detail)), x = []; for (let i = 0; i <= nE; i++) x.push(lerp(84, WAY_END + 11, i / nE));
+    const east = new THREE.Mesh(buildTerrainGeometry(strata, T, pathMask, { xs: x, zs: z }), mats.terrain);
+    east.receiveShadow = true; east.castShadow = false; east.name = 'terrain-east';
+    group.add(east);
+  }
 
   // ------------------------------------------------------------------ awakening chamber
   const C = SITE.chamber, F = C.floor, doorA = Math.PI, gapA = Math.asin(1.25 / 6.05);
@@ -354,11 +365,81 @@ export function buildFirstStratum(opts = {}) {
   // cliffs: mesa walls standing on the valley rim
   {
     const rim = [[-37, 34, 12, 24, 1.5, 0.2], [-45, 8, 14, 30, 1.6, 0.1], [-48, -22, 15, 26, 1.7, -0.1], [-42, -50, 13, 22, 1.4, 0.3],
-      [41, 30, 12, 26, 1.5, -0.2], [49, 4, 14, 31, 1.7, 0.1], [53, -24, 15, 27, 1.6, 0.2], [47, -52, 13, 23, 1.4, -0.3],
+      [41, 30, 12, 26, 1.5, -0.2], [53, 21, 11, 29, 1.3, 0.1], [61, -21, 12, 27, 1.3, 0.2], [48, -36, 11, 24, 1.3, 0.3], [47, -52, 13, 23, 1.4, -0.3],
+      // standing over Kolu's Way, back from its walls
+      [76, 27, 12, 26, 1.2, 0.4], [98, 29, 13, 28, 1.3, -0.2], [114, 22, 10, 22, 1.2, 0.7], [82, -27, 12, 25, 1.3, -0.4], [104, -25, 13, 27, 1.2, 0.3],
       [-17, 44, 8, 19, 1.5, 1.3], [18, 46, 8.5, 21, 1.4, 1.8], [-13, 66, 10, 24, 1.3, 0.4], [14, 69, 11, 27, 1.4, -0.3], [0, 75, 12, 30, 1.6, 1.57]];
     rim.forEach(([x, z, r, h, sx, yaw], k) => {
       rock({ x, z, radius: r, height: h, seed: 300 + k, sz: sx, yaw, y0: T(x, z) - 14, sink: 0, amp: 0.7, erosion: 0.22, erosionFreq: 0.5, fracture: 0.4, lobes: 0.2, lobeFreq: 1.6, rowH: q(0.6), segLen: q(1.4), profile: [[0, 1.32], [0.22, 1.08], [0.4, 1.0], [0.85, 0.93], [1, 0.84]], collide: false, capRise: 0.6 }, bins.cliffs);
     });
+  }
+
+  // ------------------------------------------------------------------ the way out: the Low Gate, Kolu's Way, the stair
+  {
+    const wr = makeRng(611);   // its own stream, so the rest of the valley is placed exactly as before
+    const from = { stone: bins.stone.length, arch: bins.arch.length, floor: bins.floor.length };
+    // the Low Gate: where the Long Voice's old bed goes through the valley wall, the Makers set two dressed
+    // posts and a lintel, the way they marked the end of a row
+    const G = SITE.gate, gy = T(G.x, G.z);
+    for (const s of [-1, 1]) {
+      const z = G.z + s * 3.05, y0 = T(G.x, z) - 0.8, h = s > 0 ? 5.6 : 5.9;
+      bins.arch.push(prism(strata, { outline: rect(G.x, z, 0.62, 0.55, 0.08), y0, y1: gy + h, rowH: q(0.1), amp: 0.035, erosion: E(0.03), seed: 600 + s,
+        scale: (v) => 1 + 0.18 * smoothstep(0.92, 1, v) + 0.14 * smoothstep(0.06, 0, v) }));
+      collision.addBox({ x: G.x, z, hx: 0.66, hz: 0.6, y0: y0 - 1, y1: gy + h, walkable: false });
+    }
+    bins.arch.push(slab(line(G.x - 0.1, G.z - 3.7, G.x + 0.1, G.z + 3.7, 0.25), 0.95, gy + 5.5, gy + 6.25, { seed: 603 }));
+    collision.addBox({ x: G.x, z: G.z, hx: 0.5, hz: 3.7, y0: gy + 5.5, y1: gy + 6.25, walkable: true, climbable: false });
+    // a fallen block from the lintel's end, half sunk in the bed
+    bins.arch.push(prism(strata, { outline: rect(G.x + 2.4, G.z + 1.4, 0.48, 0.9, 0.7), y0: gy - 0.5, y1: gy + 0.55, rowH: 0.1, amp: 0.03, erosion: E(0.04), seed: 604 }));
+    collision.addBox({ x: G.x + 2.4, z: G.z + 1.4, hx: 0.5, hz: 0.92, yaw: 0.7, y0: gy - 1, y1: gy + 0.55, walkable: true });
+
+    // down the Way: boulders on the shelves, hoodoos against the walls, rubble where the walls let go
+    const way = [[70, -3.5, 1.4, 1.0, 1.3], [77, 6.5, 1.7, 1.3, 1.1], [84.5, -8.5, 1.3, 0.9, 1.4], [90, 7.5, 1.9, 1.4, 1.2], [99, -6.5, 1.2, 0.8, 1.0], [104, 7, 1.5, 1.1, 1.3], [112, -1.5, 1.1, 0.8, 1.2], [74, -6.5, 1.0, 1.6, 1.0]];
+    way.forEach(([x, z, r, h, sx], k) => rock({ x, z, radius: r, height: h, seed: 610 + k, sx, yaw: k * 1.7, profile: BOULDER, amp: 0.16, lobes: 0.2, fracture: 0.1, rowH: q(0.1), segLen: q(0.26), sink: 0.5, capRise: 0.03, walk: true }));
+    for (const [x, z, r, h, s] of [[68.5, 7.5, 1.1, 6.8, 620], [80, -13, 1.3, 8.4, 621], [95, 12.5, 1.2, 7.6, 622], [108, -9.5, 1.0, 6.2, 623], [115, 9.5, 0.9, 5.4, 624]]) {
+      rock({ x, z, radius: r, height: h, seed: s, profile: HOODOO, amp: 0.24, lobes: 0.14, fracture: 0.06, rowH: q(0.13), segLen: q(0.3), walk: false, cr: 0.8, leanX: (wr() - 0.5) * 0.06, leanZ: (wr() - 0.5) * 0.06 });
+    }
+    for (let k = 0; k < 12; k++) {
+      const x = wr.range(66, 116), z = wr.range(-12, 12), r = wr.range(0.45, 0.95), d = wayDist(x, z);
+      if (pathDist(x, z) < 2.4 || d > 9) continue;
+      rock({ x, z, radius: r, height: r * wr.range(0.7, 1.3), seed: 630 + k, profile: BOULDER, amp: 0.12, lobes: 0.25, rowH: q(0.09), segLen: q(0.22), sink: 0.35, capRise: 0.05, sx: wr.range(1, 1.5), yaw: wr() * 6 });
+    }
+
+    // the stair: the Makers cut it down the escarpment to the low country. It is all still there; the First
+    // Stratum just does not go down it yet (the lip is the edge of the playable land, see clampToBounds)
+    const W = SITE.waydown, top = T(W.x, W.z), run = 0.78, rise = 0.5, N = 96, x0 = WAY_END + 0.15, x1 = x0 + N * run;
+    // the stair's body: a causeway of laid stone built out from the escarpment, down to the low country
+    bins.arch.push(wallStrip(strata, { path: line(x0 - 0.4, W.z, x1 + 0.4, W.z, q(1.4)), thickness: 2 * 2.5, y0: -72,
+      top: (t, x) => top - Math.max(0, (x - x0) / run) * rise - rise - 0.1, rowH: q(1.1), amp: 0.06, erosion: E(0.05), seed: 649 }));
+    // treads: one by one near the top where he stands, two to a block further down where only the eye goes
+    for (let i = 0; i < N;) {
+      const k = i < 24 ? 1 : 2, x = x0 + (i + k / 2) * run, y1 = top - (i + 0.6) * rise, wide = 1.9;
+      i += k;
+      bins.arch.push(prism(strata, { outline: rect(x, W.z, (run * k) / 2 + 0.03, wide), y0: y1 - 0.7, y1, rowH: q(0.12), amp: 0.03, erosion: E(0.02 + i * 0.0008), seed: 650 + i,
+        capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - W.z) * 1.1 + 0.3, dense: false }));
+      if (x < WAY_END + 0.6) collision.addBox({ x, z: W.z, hx: run / 2, hz: wide, y0: y1 - 1.2, y1, walkable: true, climbable: false, blocksCamera: false });
+    }
+    // low parapets either side, worn down further the lower they go
+    // in runs of eight treads, each its own course (a wall has to stand on something below its lowest top),
+    // with a gap here and there where a stretch has fallen
+    const stairTop = (x) => top - Math.max(0, (x - x0) / run) * rise;
+    for (const s of [-1, 1]) for (let a = 0, k = 0; a < N; a += 8, k++) {
+      if (k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0) continue;
+      const xa = x0 + a * run, xb = x0 + Math.min(N, a + 8) * run - 0.15, z = W.z + s * 2.25;
+      bins.arch.push(wallStrip(strata, { path: line(xa, z, xb, z, q(a < 24 ? 0.7 : 1.4)), thickness: 0.4, y0: stairTop(xb) - 1.6,
+        top: (t, x) => stairTop(x) + 0.62 - 0.4 * smoothstep(0.3, 1, (x - x0) / (x1 - x0)) * (0.6 + 0.4 * fbm2(x * 0.3, s * 5, 2)), rowH: q(a < 24 ? 0.16 : 0.5), amp: 0.04, erosion: E(0.04), seed: 760 + k * 2 + s }));
+    }
+    // the stair head: a landing of laid floor, two posts like the gate's
+    bins.floor.push(prism(strata, { outline: rect(W.x, W.z, 1.4, 2.5), y0: top - 0.5, y1: top + 0.04, rowH: 0.1, row: ROW.ARCH, amp: 0.02, erosion: E(0.01), capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - W.z) * 1.15 + 0.3, capRings: 2 }));
+    collision.addBox({ x: W.x, z: W.z, hx: 1.4, hz: 2.5, y0: top - 1, y1: top + 0.04, walkable: true, climbable: false, blocksCamera: false });
+    for (const s of [-1, 1]) {
+      const z = W.z + s * 2.85;
+      bins.arch.push(prism(strata, { outline: rect(W.x + 0.9, z, 0.42, 0.42), y0: top - 0.6, y1: top + (s > 0 ? 3.1 : 2.2), rowH: q(0.1), amp: 0.035, erosion: E(0.04), seed: 640 + s, scale: (v) => 1 + 0.16 * smoothstep(0.9, 1, v) }));
+      collision.addBox({ x: W.x + 0.9, z, hx: 0.46, hz: 0.46, y0: top - 1, y1: top + (s > 0 ? 3.1 : 2.2), walkable: false });
+    }
+    // all of this out east goes in batches of its own, so it is culled (and left out of the shadow pass)
+    // whenever he is in the valley looking anywhere else
+    for (const k in from) binsEast[k] = bins[k].splice(from[k]);
   }
 
   // ------------------------------------------------------------------ batches
@@ -370,6 +451,9 @@ export function buildFirstStratum(opts = {}) {
   addBatch('cliffs', bins.cliffs, mats.stone, false);
   addBatch('architecture', bins.arch, mats.arch);
   addBatch('floors', bins.floor, mats.floor, false);
+  addBatch('stone-east', binsEast.stone || [], mats.stone);
+  addBatch('architecture-east', binsEast.arch || [], mats.arch);
+  addBatch('floors-east', binsEast.floor || [], mats.floor, false);
 
   const env = { strata, shared, mats, group, collision, detail, rng, T, E, q };
   const flora = buildFlora(env);

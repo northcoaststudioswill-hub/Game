@@ -26,6 +26,9 @@ const SWARMS = [
   [23.5, -20.5, 7, 3.2],     // the ruin ledges
   [8.2, -18.6, 7, 2.6],      // below the dais
   [-11.0, -38.4, 7, 2.4],     // the foot of the Chimneys, on the written side of the last line
+  [45.8, 1.4, 6, 2.2],       // the Low Gate, in the shade of the posts
+  [61.8, 3.0, 5, 2.0],       // round Kolu's first song-stone
+  [95.0, -6.6, 9, 3.4],      // the glass of the opened row: they come to anything that shines like glaze
 ];
 const GLAZE = ['#f2e8d0', '#a9d3c6', '#e9c98f', '#d99a7a', '#c9d8e0', '#f4d9b0', '#8fbcb0'];
 

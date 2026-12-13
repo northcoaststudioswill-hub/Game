@@ -1,4 +1,4 @@
-// The shape of a first visit: three acts, each a few plain steps, read straight from what has actually
+// The shape of a first visit: three acts and a road out, each a few plain steps, read straight from what has actually
 // happened in the world (nothing here moves the story on by itself, except the ending). A thread line at
 // the top left says what to do next; a hint comes up under it if a step takes a while; the act's name
 // is shown when a new one begins. Alongside them: "Things to try", one for each of the game's systems,
@@ -8,6 +8,8 @@
 //   II · Belonging   their names, something the Hollow will remember him for, his spire name sung
 //   III · The Last Line   the Edge, what is past the last line, telling Oru, and walking with them to the
 //                    Mouth, where they sing out over it (the ending: encounter.js tellOru / finale)
+//   IV · The Way Down   after the ending (or before, if he wanders): out through the Low Gate, Kolu's
+//                    song-stones on the road, to the head of the Makers' stair above Ahn-Meru (way.js)
 
 import { lineZ } from '../drafts/drafts.js';
 
@@ -46,6 +48,14 @@ export const ACTS = [
       { id: 'sing', text: 'Walk with them to the Mouth', hint: 'They are all going to the Arch. Stand with them there.', test: (g) => flag(g, 'finale') },
     ],
   },
+  {
+    id: 'way', n: 'IV', title: 'The Way Down', sub: 'where Kolu went each spring',
+    steps: [
+      { id: 'gate', text: 'Find where the river used to leave the valley', hint: 'East, past Liri’s stones: follow the old dry bed out through the valley wall.', test: (g) => flag(g, 'lowGate') },
+      { id: 'kolu', text: 'Find the song-stones Kolu set on the road down', hint: 'Small fired stones beside the road, one on each stretch of it. Touch them.', test: (g) => flag(g, 'koluStones'), count: (g) => `${g.way ? g.way.count : 0} / 3` },
+      { id: 'down', text: 'Follow Kolu’s Way to the head of the stair', hint: 'Down the shelves, all the way to the end of the valley.', test: (g) => flag(g, 'wayDown') },
+    ],
+  },
 ];
 
 /** One for each thing the game can do: the journal lists them, ticked as they happen. */
@@ -72,6 +82,7 @@ export const TRY = [
   { id: 'finish', text: 'Finish a Draft', how: 'after the song: write through one your line already holds', test: (g) => flag(g, 'finishedDraft') },
   { id: 'sitter', text: 'Undo the Sitter', how: 'on the model\'s stand, at the east end past the last line', test: (g) => flag(g, 'sitterFelled') },
   { id: 'pose', text: 'Hold a pose for the Drafts', how: { keyboard: 'once you know how: hold E past the line', gamepad: 'once you know how: hold Y past the line', touch: 'once you know how: hold Reach past the line' }, test: (g) => flag(g, 'drawn') },
+  { id: 'glass', text: 'Look at the glass in the opened row', how: 'down Kolu’s Way, on the lowest shelf', test: (g) => flag(g, 'sawOpenedRow') },
   { id: 'draft', text: 'Tear a Draft', how: 'strike one, or fire on it, past the last line', test: (g) => !!(g.drafts && (g.drafts.seen.has('struck') || g.drafts.seen.has('felled'))) },
 ];
 
@@ -165,7 +176,7 @@ export class Journey {
   /** The journal's page: the three acts, and the things to try. */
   page(device) {
     const W = this.where(), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    let h = '<p class="jn-more">A first visit to the First Stratum, in three parts. Everything else is there to be found along the way, or not at all.</p>';
+    let h = '<p class="jn-more">A first visit to the First Stratum, in three parts, and a road out of it. Everything else is there to be found along the way, or not at all.</p>';
     ACTS.forEach((A, i) => {
       const open = i <= W.i || A.steps.some((s) => this.done.has(s.id));
       h += `<div class="jn-sec uw-label">${A.n} · ${esc(A.title)}${open ? '' : ' · later'}</div><ul class="jn-mem jn-way">`;
@@ -175,7 +186,7 @@ export class Journey {
       }
       h += '</ul>';
     });
-    if (this.finished) h += '<p class="jn-more">The First Stratum is written. The rest of it is still yours to walk.</p>';
+    if (this.finished) h += `<p class="jn-more">${this.done.has('down') ? 'The First Stratum is written, and you have seen the way down out of it. Ahn-Meru is not written yet.' : 'The First Stratum is written. The rest of it is still yours to walk.'}</p>`;
     h += `<div class="jn-sec uw-label">Things to try · ${this.tried.size} of ${TRY.length}</div><ul class="jn-mem jn-way">`;
     for (const t of TRY) { const how = typeof t.how === 'string' ? t.how : (t.how[device] || t.how.keyboard); h += `<li class="${this.tried.has(t.id) ? 'done' : ''}">${esc(t.text)}<small>${esc(how)}</small></li>`; }
     return h + '</ul>';

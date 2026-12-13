@@ -18,6 +18,10 @@ export const PLACES = [
   { id: 'pool', title: 'Liri\'s Stones', sub: 'stepping stones that answer a footstep', theirs: ['Rhu-Liri\'s mouth', 0.62], x: 22.2, z: 7.6, r: 5.5 },
   { id: 'chimneys', title: 'The Chimneys', sub: 'stone the wind is still carving', theirs: ['Hiv\'s Steps', 0.6], x: -16.5, z: -46.8, r: 8 },
   { id: 'shelf', title: 'The Clay Shelf', sub: 'where the clay is dug', theirs: ['Ahn-Hann', 0.55], x: 12, z: 30.5, r: 6 },
+  { id: 'gate', title: 'The Low Gate', sub: 'where the river used to leave the valley', theirs: ['Rhu-Liri\'s old road', 0.62], x: 44.2, z: -0.9, r: 5.5 },
+  { id: 'row18', title: 'The Opened Row', sub: 'every jar here was opened', theirs: ['the Row That Lost Its Voice', 0.7], x: 95, z: -7.5, r: 6.5 },
+  { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
+  { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
 ];
 

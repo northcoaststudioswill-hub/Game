@@ -219,5 +219,6 @@ export const DEEDS = [
   { id: 'home', for: 'for bringing the unwoken home, and setting them in rows', deed: 'Who Brought the Unwoken Home', test: (c) => c.laid >= 3 },
   { id: 'quiet', for: 'for listening to every one of the quiet', deed: 'Who Listens to the Quiet', test: (c) => (c.lore.quiet || 0) >= QUIET.length },
   { id: 'writing', for: 'for reading what the Makers cut into the stones', deed: 'Who Reads the Makers\' Hand', test: (c) => c.read >= 6 },
+  { id: 'kolu', for: 'for finding the stones Kolu set on the road down, and singing them back', deed: 'Who Went Down Kolu\'s Road', test: (c) => !!c.flags.koluStones },
   { id: 'struck', for: 'for being trusted by a struck stone that does not crack', test: (c) => c.trust('brann') >= 0.6 },
 ];

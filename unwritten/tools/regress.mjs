@@ -282,6 +282,32 @@ check('moves', async ({ ev }) => {
   assert(r.rayCharge > 0.95 && r.rayK > 0.95, 'the held ray did not charge: ' + j);
 });
 
+check('way', async ({ ev }) => {
+  // the road out: walk from Liri's stones through the Low Gate and down Kolu's Way to the head of the stair,
+  // on the controller (no teleports), then sing the song-stones and look down the stair; the lip holds
+  const r = await ev(() => {
+    const g = __game, c = g.controller, out = {};
+    g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(2, {});
+    const W = [[26.5, 5.2], [35, 1.2], [44, -0.9], [50, -1.4], [57, 0.2], [64, 1.8], [72, 1.5], [82, -1.2], [93, -2.5], [103, 0.5], [111, 3.2], [118.6, 4.6]];
+    g.teleportTo(W[0][0], W[0][1]); g.simulate(0.5, {});
+    for (const [x, z] of W.slice(1)) {
+      for (let i = 0; i < 60 * 25 && Math.hypot(x - c.pos.x, z - c.pos.z) > 1.2; i++) { g.cam.yaw = Math.atan2(x - c.pos.x, z - c.pos.z); g.simulate(1 / 60, { moveY: 1 }); }
+    }
+    out.end = [c.pos.x, c.pos.z, c.pos.y]; out.gate = !!g.player.progress.flags.lowGate; out.down = !!g.player.progress.flags.wayDown;
+    for (let i = 0; i < 240; i++) { g.cam.yaw = Math.PI / 2; g.simulate(1 / 60, { moveY: 1 }); }
+    out.lip = c.pos.x;
+    for (const s of g.way.stones) g.way.sing(s);
+    g.simulate(1, {}); out.kolu = !!g.player.progress.flags.koluStones; out.wet = g.contact.isWet(100, 0);
+    out.place = g.place && g.place.id;
+    return out;
+  });
+  const j = JSON.stringify(r);
+  assert(r.end[0] > 117 && Math.abs(r.end[1] - 4.6) < 2, 'did not walk down to the stair: ' + j);
+  assert(r.gate && r.down, 'the Low Gate or the stair head did not register: ' + j);
+  assert(r.lip < 121.6, 'walked off the lip: ' + j);
+  assert(r.kolu && !r.wet, 'song-stones or dry ground: ' + j);
+});
+
 check('sitter', async ({ ev }) => {
   // the large Draft on the model's stand: wakes on approach, a light blow does not make it reel and a
   // heavy does, the stamp hurts him on the ground and not in the air, it can be undone, and Ochre's echo

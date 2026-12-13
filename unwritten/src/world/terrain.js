@@ -5,14 +5,22 @@
 import * as THREE from 'three';
 import { clamp01 } from '../core/math.js';
 
-export function buildTerrainGeometry(strata, heightFn, maskFn, o) {
+/** The grid's sample positions: denser around (cx, cz), relaxing outward. */
+export function terrainGrid(o) {
   const { x0, x1, z0, z1, nx, nz, cx, cz } = o, focus = o.focus ?? 0.6;
+  const map = (t, a, c, b) => { const s = 2 * t - 1, w = focus * s + (1 - focus) * s * s * s; return w < 0 ? c + w * (c - a) : c + w * (b - c); };
+  const xs = new Float32Array(nx + 1), zs = new Float32Array(nz + 1);
+  for (let i = 0; i <= nx; i++) xs[i] = map(i / nx, x0, cx, x1);
+  for (let j = 0; j <= nz; j++) zs[j] = map(j / nz, z0, cz, z1);
+  return { xs, zs };
+}
+
+/** o: the grid (see terrainGrid), or explicit sample positions o.xs and o.zs (so two patches can share an edge exactly). */
+export function buildTerrainGeometry(strata, heightFn, maskFn, o) {
+  const { xs, zs } = o.xs && o.zs ? o : terrainGrid(o);
+  const nx = xs.length - 1, nz = zs.length - 1;
   const cols = nx + 1, rows = nz + 1, n = cols * rows;
   const pos = new Float32Array(n * 3), sed = new Float32Array(n * 3);
-  const map = (t, a, c, b) => { const s = 2 * t - 1, w = focus * s + (1 - focus) * s * s * s; return w < 0 ? c + w * (c - a) : c + w * (b - c); };
-  const xs = new Float32Array(cols), zs = new Float32Array(rows);
-  for (let i = 0; i < cols; i++) xs[i] = map(i / nx, x0, cx, x1);
-  for (let j = 0; j < rows; j++) zs[j] = map(j / nz, z0, cz, z1);
   const H = new Float32Array(n);
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) H[j * cols + i] = heightFn(xs[i], zs[j]);
   const K = 5;

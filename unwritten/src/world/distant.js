@@ -26,6 +26,17 @@ export function buildDistance(env) {
   stratify(low, strata, { row: ROW.STONE, amp: 0, erosion: 0, coord: (p) => p.y * 0.09 + 6 + (fbm2(p.x * 0.004, p.z * 0.004, 2) - 0.5) * 1.2 });
   { const nr = low.attributes.normal; let s = 0; for (let i = 0; i < nr.count; i++) s += nr.getY(i); if (s < 0) { const a = low.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } low.computeVertexNormals(); } }
   far.push(low);
+  // ... and the low country east, where the valley's stair goes down: the same ground, toward Ahn-Meru
+  {
+    const nE = Math.round(70 * detail), XE0 = 116, XE1 = 2100, ZE0 = -64, ZE1 = 1500;
+    const east = gridSurface(nE, nE, (u, v, p) => {
+      const px = lerp(XE0, XE1, Math.pow(u, 1.7)), pz = lerp(ZE0, ZE1, Math.pow(v, 1.5));
+      p.set(px, lowY(px, pz), pz);
+    });
+    stratify(east, strata, { row: ROW.STONE, amp: 0, erosion: 0, coord: (p) => p.y * 0.09 + 6 + (fbm2(p.x * 0.004, p.z * 0.004, 2) - 0.5) * 1.2 });
+    { const nr = east.attributes.normal; let s = 0; for (let i = 0; i < nr.count; i++) s += nr.getY(i); if (s < 0) { const a = east.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } east.computeVertexNormals(); } }
+    far.push(east);
+  }
 
   // mesas on the horizon
   const r = makeRng(77);
@@ -40,6 +51,20 @@ export function buildDistance(env) {
       rowH: 4.5 / detail, segLen: 14 / detail, amp: 4.5, erosion: 2.0, erosionFreq: 0.03, fracture: 3, lobes: 0.24, lobeFreq: 1.5, lobeV: 0.004,
       profile: [[0, 1.5], [0.25, 1.12], [0.4, 1.0], [0.9, 0.93], [1, 0.86]], capRise: 3,
       coord: (p) => p.y * 0.085 + 4.0 + k * 0.6, minBed: 0.3,
+    }));
+  }
+  // east of the stair: mesas standing out of the low country, kept off the line to Ahn-Meru
+  const A = SITE.ahnMeru;
+  for (let k = 0; k < 7; k++) {
+    const a = lerp(-0.95, 1.25, (k + r() * 0.6) / 7), dist = 300 + r() * 900;
+    const x = 120 + Math.cos(a) * dist, z = Math.sin(a) * dist;
+    if (Math.abs(Math.atan2(z - 4, x - 120) - Math.atan2(A.z - 4, A.x - 120)) < 0.22 && dist < Math.hypot(A.x - 120, A.z) + 260) continue;
+    const R = 40 + r() * 90, H = 45 + r() * 110 + dist * 0.05;
+    far.push(butte(strata, {
+      x, z, y0: lowY(x, z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.1, yaw: r() * TAU, seed: 430 + k,
+      rowH: 6 / detail, segLen: 20 / detail, amp: 4.5, erosion: 2.0, erosionFreq: 0.03, fracture: 3, lobes: 0.24, lobeFreq: 1.5, lobeV: 0.004,
+      profile: [[0, 1.5], [0.25, 1.12], [0.4, 1.0], [0.9, 0.93], [1, 0.86]], capRise: 3,
+      coord: (p) => p.y * 0.085 + 4.0 + k * 0.7, minBed: 0.3,
     }));
   }
   const farMesh = new THREE.Mesh(mergeSed(far), mats.stone); farMesh.name = 'distance'; farMesh.receiveShadow = false; farMesh.castShadow = false;
@@ -64,6 +89,31 @@ export function buildDistance(env) {
       row: ROW.ARCH, x: M.x + dx, z: M.z + dz, y0: lowY(M.x + dx, M.z + dz) - 8, height: h, radius: rr, seed: s, rowH: 1.4 / detail, segs: Math.round(40 * detail), amp: 1.4, erosion: 0.4, erosionFreq: 0.06, fracture: 0, lobes: 0.03,
       profile: [[0, 1.5], [0.1, 1.0], [0.6, 0.7], [0.9, 0.55], [1, 0.3]], coord: (p) => p.y * 0.022 + s, minBed: 0.03, fullH: true,
     }));
+  }
+  // Ahn-Meru, Brann's lower hollow, down the valley where Kolu went to trade songs: from the lip of the stair it
+  // is a broken spire and a ring of low chamber-domes, half of them caved. Nothing down there is written yet.
+  {
+    const by = lowY(A.x, A.z) - 4;
+    mon.push(butte(strata, {
+      row: ROW.ARCH, x: A.x, z: A.z, y0: by - 4, height: 58, radius: 7.5, seed: 520, rowH: 0.9 / detail, segs: Math.round(40 * detail), amp: 0.9, erosion: 0.4, erosionFreq: 0.08, fracture: 0.6, lobes: 0.05,
+      profile: [[0, 1.6], [0.08, 1.1], [0.5, 0.78], [0.78, 0.64], [0.84, 0.74], [0.9, 0.5], [0.96, 0.62], [1, 0.3]],
+      coord: (p) => (p.y - by) * 0.04 + 0.6, minBed: 0.03, fullH: true, capRise: -2,
+    }));
+    // the top of the spire, fallen and lying out on the ground
+    mon.push(sweep(strata, {
+      row: ROW.ARCH, nu: 10, nv: Math.round(24 * detail), amp: 0.5, erosion: 0.3, erosionFreq: 0.1, seed: 521,
+      path: (t, o) => { o.set(A.x + 9 + t * 34, by + 2.6 - t * 1.2, A.z + 6 + t * 13); },
+      radius: (t, th) => (4.2 - t * 2.6) * superSection(th, 3),
+      coord: (p, i) => Math.floor(i / 10) * 0.2 + 3,
+    }));
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * TAU + 0.3, R = 34 + (k % 3) * 6, x = A.x + Math.cos(a) * R, z = A.z + Math.sin(a) * R, broken = k % 3 === 1;
+      mon.push(butte(strata, {
+        row: ROW.ARCH, x, z, y0: lowY(x, z) - 3, height: broken ? 6 : 11, radius: 9, seed: 530 + k, rowH: 0.8 / detail, segs: Math.round(28 * detail), amp: 0.6, erosion: 0.3, erosionFreq: 0.1, fracture: broken ? 1.2 : 0.2, lobes: 0.04,
+        profile: broken ? [[0, 1.05], [0.5, 1.0], [0.8, 0.85], [1, 0.62]] : [[0, 1.0], [0.4, 0.94], [0.7, 0.74], [0.9, 0.42], [1, 0.08]],
+        coord: (p) => p.y * 0.05 + k * 0.3, minBed: 0.03, fullH: true,
+      }));
+    }
   }
   const monMesh = new THREE.Mesh(mergeSed(mon), mats.arch); monMesh.name = 'monument';
   group.add(monMesh);
