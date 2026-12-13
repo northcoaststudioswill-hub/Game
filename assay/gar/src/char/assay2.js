@@ -38,7 +38,19 @@ export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the se
     cape: { w: 0.38, len: 1.0, color: '#f6f2e8', hem: '#e8c25a', lining: '#e8e0d0', flare: 1.4 } },
   move: { ...VANT.move, cadence: 0.85, formal: 1, confidence: 1, nerves: 0, bounce: 0.3, stance: 1.05 } };
 
-export const ASSAY2 = { ansa: ANSA, oria: ORIA, corin: CORIN, voss: VOSS };
+// The Auditor's Blade (the Pinning): canon gives only that he has stood behind her chair for thirty years and killed for her
+// all that time. The look is OURS: older than every cadet, grey and close-cropped, in her ivory and gold, a long plain sword.
+export const BLADE = { ...WARDEN, name: "The Auditor's Blade", canon: "The Auditor's Blade, her own champion: thirty years behind her chair. Look provisional.", provisional: true,
+  height: 1.97, skin: '#d8b496', lip: '#a87a6a',
+  build: { ...WARDEN.build, shoulders: 0.205, chest: 1.02, waist: 0.98, muscle: 0.9, neckW: 1.02, head: 1.04 },
+  face: { ...WARDEN.face, jaw: 1.06, chin: 1.04, cheek: 0.94, faceLen: 1.06, eyeSize: 0.88, lidOpen: 0.4, eyeSharp: 1.0, nose: 1.1, mouth: 0.86, smile: -0.25, browAngle: 0.8, browThick: 1.0, iris: '#7a7a72', browCol: '#a8a49c' },
+  hair: { style: 'crop', color: '#a8a49c', seed: 113, line: 0.04 },
+  palette: { plate: '#ece6d8', gilt: '#d4b060', cloth: '#e6dcc4', under: '#cfc4ac', leather: '#8a7454', glove: '#6a5a44', boot: '#5a4c3c', bronze: '#b08a48', steel: '#d4d6d8', accent: '#d4b060' },
+  gear: { cuirass: { sun: true }, gorget: { high: 0.06 }, fauld: 2, pauldron: { size: 1.1, lames: 2, mat: 'accent' }, tassetLen: 0.38,
+    sword: { len: 1.02, width: 0.026, guard: 0.18, guardMat: 'gilt', gripMat: 'leather' } },
+  move: { ...WARDEN.move, cadence: 0.9, formal: 1, confidence: 1, nerves: 0, bounce: 0.2, stance: 1.0 } };
+
+export const ASSAY2 = { ansa: ANSA, oria: ORIA, corin: CORIN, voss: VOSS, blade: BLADE };
 
 // The court on the dais at the Keep. Canon: High Auditor Celestine Aurel watches her son from the dais, with her
 // Wardens. Her dress here is OURS: the pale robe of the Accredited, long, with a mantle and a gorget, and her crown.

@@ -53,6 +53,8 @@ export function posesFor(c) {
     raise: { ...stand, spine: [-2, 0, 0], head: [-4, 0, 0], R: hand([-0.18, 0.12, 0.26], [0, 1, 0.1], [0, 0, 1], [-0.7, -0.6, 0]), gripR: 0.1 },
     // reaching out to someone
     reach: { ...stand, spine: [6, 0, 0], R: hand([-0.12, -0.12, 0.48], [0, -0.1, 1], [0, 1, 0], [-0.7, -0.5, 0]), gripR: 0.2 },
+    // both hands up at someone's collar, the head bowed to it: pinning a thing on a man who kneels (the Pinning, ours)
+    pin: { ...stand, spine: [10, 0, 0], neck: [6, 0, 0], head: [16, 0, 0], R: hand([-0.07, -0.34, 0.4], [0.4, -0.3, 0.9], [0, 1, 0], [-0.7, -0.5, 0]), L: hand([0.07, -0.35, 0.39], [-0.4, -0.3, 0.9], [0, 1, 0], [0.7, -0.5, 0]), gripR: 0.6, gripL: 0.6 },
     // the halberd held upright at the side
     post: { ...stand, spine: [-2, 0, 0], R: blade([-0.24, -0.34, 0.1], [0, 1, 0.04], [0, 0, 1], [-0.7, -0.4, -0.3]), gripR: 1 },
     kneel: { hips: [0, ky, 0.06], hipRot: [8, 0, 0], spine: [14, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], R: hand([-0.2, -0.5, 0.2], [0, -0.6, 0.8], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.2, -0.5, 0.2], [0, -0.6, 0.8], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.4, gripL: 0.4, ...knees },

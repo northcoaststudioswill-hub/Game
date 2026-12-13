@@ -94,6 +94,21 @@ export const BOSSES = {
     outro: ['THE ELEVENTH COMES DOWN ON HIS BLADE. IT BREAKS A HAND ABOVE THE HILT.', 'HE GOES TO HIS KNEES IN FRONT OF HIS MOTHER. SHE RISES, AND LEANS FORWARD.', 'HIS CIRCLET RINGS ON THE STONE. NOBODY PICKS IT UP.', 'THE SUN IS ROUNDER THAN SHE PAINTED IT. AND NOT HALF AS WARM.', 'ONE CANDLE-HOUR, SEREN. WATCH HOW LONG I BURN.'],
     how: 'He cannot be beaten down. ELEVEN ends it, once he is half spent.', cloakOn: true,
   },
+  // The Pinning (FF.blade): the same day, after the keep. Every line below is canon; the staging is ours
+  pinning: {
+    day: 50, dayName: 'The last day', arena: 'keep', time: 'noon', title: 'THE PINNING', sub: 'The Auditor\'s Blade. Her own champion.', cardDay: 'THE LAST DAY', keep: true, boots: true,
+    foe: ['Her own champion · thirty years behind her chair', 'The Auditor\'s Blade'], place: ['The last day', 'The keep, after'],
+    foes: [{ id: 'blade', name: 'The Auditor\'s Blade', hp: 640, poise: 74, speed: 3.6, dmg: 1.15, blade: 1.2, reach: 0.4, at: [-3.0, 0], ai: { cool: 0.8, boots: true }, yields: true }],
+    intro: ['THE ASSAY IS OVER. LUCAN AUREL IS ON ONE KNEE. HIS MOTHER HAS NOT STOPPED LOOKING AT ME.', 'SHE SENDS DOWN THE MAN WHO HAS STOOD BEHIND HER CHAIR FOR THIRTY YEARS.', 'ONE MORE. FOR HER CURIOSITY. I HAVE BEEN THE OBJECT OF HER CURIOSITY BEFORE.'],
+    taunt: ['YOU WERE NOT RAISED TO THIS.', 'I CAN SMELL THE EFFORT.', 'WHO TAUGHT YOU THAT?'],
+    voice: { at: [[1, 'I PUT HER SON ON HIS KNEES. SHE SMILED, AND SENT HER OWN CHAMPION DOWN THE STEPS. ONE MORE, SHE SAID. FOR MY CURIOSITY.'], [13, 'HE HAS KILLED FOR HER FOR THIRTY YEARS. HE DOES IT THE WAY I USED TO CHANGE A SEAL.'], [27, 'SHE IS LEANING FORWARD. I HAVE SEEN THAT LOOK. SHE HAD IT AT THE FURNACE.']],
+      hurt: 'HE CUTS WHERE THE WIRE WENT IN. HE CAN SEE IT. SHE CANNOT.', fury: 'NOT ALL OF IT. NOT IN FRONT OF HER. ENOUGH.', half: 'HE HAS REALISED I AM NOT WHAT IS WRITTEN ON MY PAPERS. HE CANNOT WORK OUT WHAT I AM INSTEAD.',
+      eleven: 'ELEVEN. SHE COUNTS THEM TOO. SHE DOES NOT KNOW WHY THERE ARE ELEVEN.',
+      art: [0.68, 'SHE CALLED SEREN LITTLE EMBER. SHE IS ABOUT TO PIN HER SUN ON WHAT THE EMBER LIT.'] },
+    fin: ['THE PINNING', 'SHE WANTED TO SEE WHAT I WAS', 'I SHOWED HER MOST OF IT'], win: 'PIN IT ON HIM',
+    outro: ['HE YIELDED. I DO NOT THINK HE HAD EVER SAID THE WORD OUT LOUD.', 'SHE CAME DOWN THE STEPS HERSELF AND PINNED THE GOLD SUN TO MY COLLAR. HER HANDS WERE COLD. SHE LOOKED STRAIGHT INTO THE FACE ILSE MADE.', 'SHE SAID: YOU REMIND ME OF SOMEONE. THEN: NO. AND SHE GAVE ME A POST ON THE SPIRE, COUNTING WHO BREATHES.', 'THE KEYS. HANDED OVER, IN FRONT OF EVERYONE, BY THE WOMAN WHO BURNED MY WIFE.'],
+    how: 'He has the boots too: go up, and he comes up after you. He yields when he is spent.', cloakOn: true, pinned: true,
+  },
 };
 // the back half of the season, in order
-export const PART2 = ['standard', 'lamp', 'assayer', 'valley', 'keep'];
+export const PART2 = ['standard', 'lamp', 'assayer', 'valley', 'keep', 'pinning'];

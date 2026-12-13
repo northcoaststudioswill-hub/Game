@@ -30,6 +30,8 @@ export class DuellistAI {
     const P = o.pincer && this.pair, sis = P && this.sister;
     if (P && P.cue === this) { P.t -= dt; if (!sis.me.alive() || P.t < -1.2) P.cue = null; else if (P.t <= 0 && !me.busy() && me.pos.distanceTo(foe.pos) < 3.9 && foe.state !== 'down') { P.cue = null; this.cued = true; me.act(me.pos.distanceTo(foe.pos) > 2.2 ? 'lunge' : 'cut', { target: foe }); this.cool = 1.1; } }
     const wasAct = me.state === 'action';
+    // boots: when Kael goes up, he goes up after him (the Pinning: "he has them too")
+    if (o.boots && this.air(dt)) return;
     this._update(dt);
     if (o.stance) me.guarding = false;
     if (me.state === 'action' && !wasAct && me.action?.clip.hit) {
@@ -43,6 +45,26 @@ export class DuellistAI {
       const a = sis.me.pos.clone().sub(foe.pos).setY(0), b = me.pos.clone().sub(foe.pos).setY(0);
       if (a.lengthSq() > 0.01 && b.lengthSq() > 0.01) { a.normalize(); b.normalize(); if (a.dot(b) > -0.75) { let tx = -b.z, tz = b.x; if (tx * a.x + tz * a.z > 0) { tx = -tx; tz = -tz; } me.move.x += tx * 0.55; me.move.y += tz * 0.55; if (me.move.length() > 0.8) me.move.setLength(0.8); } }
     }
+  }
+  // In the air: rise to Kael's height, close, cut (two at most), then let the boots go and come down with him.
+  air(dt) {
+    const me = this.me, foe = this.foe; me.boots = true;
+    const dx = foe.pos.x - me.pos.x, dz = foe.pos.z - me.pos.z, d = Math.hypot(dx, dz);
+    this.airCool = Math.max(0, (this.airCool || 0) - dt);
+    if (!me.air) {
+      me.hover = false;
+      if (foe.air && (foe.hovering || foe.lift > 1.1) && d < 4.5 && !this.airCool && !me.busy() && foe.state !== 'down' && (me.state === 'idle' || me.state === 'move')) {
+        if (me.jump(true)) { me.hover = true; me.airN = 0; this.airCool = 2.6; me.faceTo?.(foe.pos, 20, 1); return true; }
+      }
+      return false;
+    }
+    me.move.set(0, 0);
+    me.hover = foe.air && foe.lift > me.lift - 0.25 && me.airN < 2;
+    if (d > 0.01 && me.state !== 'hit') { const k = Math.min(1, dt * 3), v = d > 1.7 ? me.speedMax * 0.9 : 0; me.vel.x += (dx / d * v - me.vel.x) * k; me.vel.z += (dz / d * v - me.vel.z) * k; me.facing = Math.atan2(dx, dz); }
+    if (me.airN < 2 && d < 2.3 && Math.abs(foe.lift - me.lift) < 0.9 && (me.state !== 'action' || me.canCancel?.()) && me.state !== 'hit') {
+      if (me.act('aircut', { target: foe, force: true })) me.airN++;
+    }
+    return true;
   }
   _update(dt) {
     const me = this.me, foe = this.foe;

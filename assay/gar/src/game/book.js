@@ -24,7 +24,7 @@ export function story(L, key, title, sub, lines = []) {
 // the order the story runs in, and what a beat is called before it has been reached
 export const STORY = [
   ['day3', 'Day three'], ['ford', 'Day nineteen'], ['n:island', 'Night twenty-five'], ['standard', 'Day twenty-six'], ['n:lamp', 'Night twenty-eight'], ['lamp', 'Night twenty-eight'],
-  ['n:dais', 'Night thirty'], ['assayer', 'Day thirty-one'], ['stack', 'Day thirty-one'], ['n:cloak', 'Day thirty-one, after dark'], ['valley', 'Day forty'], ['n:last', 'Night forty-nine'], ['keep', 'The last day']];
+  ['n:dais', 'Night thirty'], ['assayer', 'Day thirty-one'], ['stack', 'Day thirty-one'], ['n:cloak', 'Day thirty-one, after dark'], ['valley', 'Day forty'], ['n:last', 'Night forty-nine'], ['keep', 'The last day'], ['pinning', 'The last day, after']];
 // everything there is to find: built from the scenes themselves, so a new scene is counted without being listed here
 const SCENES = [];
 export function scene(id, where, folk, spots) { SCENES.push({ id, where, folk: folk || [], spots: spots || [] }); }

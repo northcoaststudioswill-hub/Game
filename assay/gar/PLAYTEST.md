@@ -32,7 +32,8 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
 - **The roster** (pause, then Roster; or The roster on the ledger): the cast, what he has learned, the story and the memories from before, blank until found and kept between runs. Talking to people and looking at things fills it.
-- **Not in this build:** the Pinning.
+- **The Pinning** follows the Keep straight away (no rest between). Go up with the boots and see whether he follows.
+- **Not in this build:** the Assayer fought in the air, the Lamp's crowd, the arrival and the sorting.
 
 ### The back half (new)
 

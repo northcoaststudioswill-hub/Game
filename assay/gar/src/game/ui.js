@@ -451,7 +451,7 @@ export class UI {
   // the calendar strip: one mark a day of this memory, the Ford last
   strip(run) {
     const e = this.C.querySelector('#strip'); if (!run) { e.innerHTML = ''; this.C.querySelector('#stripN').textContent = ''; return; }
-    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' || r.set === 'keep' ? ' last' : ''}"></i>`).join('');
+    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' || r.set === 'pinning' ? ' last' : ''}"></i>`).join('');
     this.C.querySelector('#stripN').textContent = `This run: ${Math.min(run.i + 1, run.rooms.length)} of ${run.rooms.length} · ${run.part === 2 ? 'the Keep' : 'the Ford'} is last`;
   }
   // what he is carrying, and how many times he can still get up

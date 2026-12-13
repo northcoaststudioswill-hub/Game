@@ -1776,8 +1776,8 @@ function endRun(result) {
   const out = closeRun(run, G.ledger, result, A.name, secs);
   G.mode = 'cine'; G.paused = false; ui.pause(false); ui.hud(false); input.showTouch(false); ui.setVeil(true); ui.hideCard(); ui.clearCaption();
   ui.summary({
-    n: run.n, title: taken ? (run.part === 2 ? 'THE KEEP IS TAKEN' : TEXT.win) : result === 'shut' ? 'THE BOOK SHUT' : 'THE MEMORY BROKE',
-    sub: taken ? (run.part === 2 ? 'The last day · the Keep · her son on his knees' : 'Day nineteen · the Ford · Violet against Teal') : `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${A.name}`, stamp: taken ? 'ENTERED' : 'UNFINISHED',
+    n: run.n, title: taken ? (run.part === 2 ? 'THE SUN IS PINNED' : TEXT.win) : result === 'shut' ? 'THE BOOK SHUT' : 'THE MEMORY BROKE',
+    sub: taken ? (run.part === 2 ? 'The last day · the keep · her sun on his collar' : 'Day nineteen · the Ford · Violet against Teal') : `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${A.name}`, stamp: taken ? 'ENTERED' : 'UNFINISHED',
     rows: [['Days', `${cleared} of ${run.rooms.length}`], [run.part === 2 ? 'Felled' : 'House Teal felled', run.felled + (taken && run.part !== 2 ? 1 : 0)], ['Cost', Math.round(run.cost)],
       ['Carried', run.mem.length ? run.mem.map(id => memory(id).name).join(', ') : 'Nothing'], ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`], ['Lines written', out.lines]],
     note: out.recalled.length ? `A memory has come back to him: <b>${out.recalled.map(m => m.name).join(', ')}</b>.` : out.toNext ? `${out.toNext} more line${out.toNext === 1 ? '' : 's'} and another memory comes back.` : '',
@@ -2038,7 +2038,7 @@ function soundScene() {
     else if (R.kind === 'campday') { const lit = G.walk?.lit; m = lit ? 'fire' : 'valley'; a = lit ? 'fire' : 'river'; }
     else if (R.kind === 'stack') { m = G.walk ? 'valley' : 'battle'; a = R.stage ? null : 'river'; }
     else if (R.kind === 'night') { m = 'night'; a = R.id === 'dais' ? null : 'fire'; }
-    else if (R.kind === 'boss') { m = R.night ? 'night' : 'ford'; a = R.set === 'lamp' ? 'fire' : R.set === 'keep' ? null : 'river'; }
+    else if (R.kind === 'boss') { m = R.night ? 'night' : 'ford'; a = R.set === 'lamp' ? 'fire' : R.set === 'keep' || R.set === 'pinning' ? null : 'river'; }
     else if (R.kind === 'camp' || R.night) { m = 'night'; a = 'fire'; }
     else if (R.kind === 'ford' || G.enc === 'duel') { m = 'ford'; a = 'river'; }
     else { m = 'battle'; a = 'river'; }
@@ -2205,6 +2205,7 @@ function elevenEnd() {
   if (D.breaks && !D.broken) D.hp = Math.max(D.hp, D.maxHp * 0.2);
   if (D.broken) { D.hp = 0; D.state = 'cine'; }
   else if (D.hp <= 0) putDown(D); else if (D.boss) D.steadyT = 0;
+  { const v = G.room?.set && BOSSES[G.room.set]?.voice?.eleven; if (v && !G.said.has('beleven')) { G.said.add('beleven'); setTimeout(() => say(v, 3.8), 700); } }
 }
 // the eleventh comes down on his blade: it breaks a hand above the hilt, and he is on his knees
 function breakBlade(D) {
@@ -2248,12 +2249,14 @@ async function court() {
           R: { p: [-0.29, -0.4, 0.2], aim: nv([0.1, -0.25, 1]), up: nv([0, 1, 0.2]), pole: [-0.7, -0.5, -0.3] }, L: { p: [0.29, -0.4, 0.2], aim: nv([-0.1, -0.25, 1]), up: nv([0, 1, 0.2]), pole: [0.7, -0.5, -0.3] }, gripR: 0.3, gripL: 0.3,
           fR: { p: [-0.11, 0.086, 0.43], yaw: -5 }, fL: { p: [0.11, 0.086, 0.41], yaw: 5 } };
         c.root.position.set(ct.seat[0], ct.y, ct.seat[1]);
+        an.seated = an.override;
       } else { an.guard = Ps.post; an.pose = Ps.post; c.root.position.set(ct.posts[i - 1][0], ct.y, ct.posts[i - 1][1]); }
       c.expr?.ready([c.def.rest || 'mask']); an.force = true; an.replant?.(); an.update(1 / 60);
       return { c, an };
     });
     renderer.compile(scene, camera);
   }
+  { const q = COURT[0], ct = G.world.keep.court; if (q.an.seated && q.an.override !== q.an.seated) { q.an.override = q.an.seated; q.an.rig.ground = () => ct.y; q.c.root.position.set(ct.seat[0], ct.y, ct.seat[1]); q.c.root.rotation.y = 0; q.an.force = true; q.an.replant?.(); } }
   courtShow(true);
 }
 function courtShow(on) { if (!COURT) { G.world?.keep.court.real(false); return; } for (const q of COURT) q.c.root.visible = on; G.world.keep.court.real(on); if (on) for (const q of COURT) { q.an.look = null; q.an.update(1 / 60); } }
@@ -2292,7 +2295,7 @@ async function bossRoom(room, A) {
   const wrong = room.set === 'lamp' && run.lamp && run.lamp !== 'corin' ? B0.wrong : null, B = wrong ? { ...B0, ...wrong } : B0;
   room.wrong = !!wrong; room.side = 0;
   G.enc = 'room'; room.done = false; room.felled0 = run.felled; room.spawned = 0; room.roster = []; room.t0 = null; room.vi = 0; room.phase = 0; room.gap = 0;
-  for (const k of ['bfury', 'bhalf', 'bhurt', 'turned', 'floor']) G.said.delete(k);
+  for (const k of ['bfury', 'bhalf', 'bhurt', 'turned', 'floor', 'beleven']) G.said.delete(k); room.art = false;
   ui.card(B.title, 'Calling them up', 0);
   const fs = []; for (const s of B.foes) fs.push(await bossFighter(s.id, s.name));
   if (B.keep) await court();
@@ -2314,6 +2317,10 @@ async function bossRoom(room, A) {
   });
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
   G.foes = fs; G.allies = []; G.ais = fs.map(f => f.ai);
+  if (B.pinned && BOSSF.lucan) {   /* "Lucan Aurel is on one knee": where he went down, off to the side, the blade broken */
+    const L = BOSSF.lucan; L.pos.copy(K.pos).addScaledVector(dir, 2.6).addScaledVector(perp, 4.2); L.facing = Math.atan2(-perp.x, -perp.z) + 0.5;
+    L.c.root.visible = true; L.state = 'cine'; L.poses = L.poses || posesFor(L.c); L.anim.override = L.poses.kneel; L.anim.force = true; L.place(); L.anim.replant();
+  }
   ui.foe(B.foe[0], B.foe[1], B.foe[2] || 'Guard'); ui.place(...B.place);
   if (room.set === 'lamp' && !wrong) G.world.campFire('lit');
   G.mode = 'intro';
@@ -2346,6 +2353,7 @@ function bossTick(dt) {
     if (f.breaks && !f.broken && !G.el && f.hp < f.maxHp * 0.2) f.hp = f.maxHp * 0.2;
   }
   const v = B.voice.at[R.vi]; if (v && G.t - R.t0 >= v[0]) { R.vi++; say(v[1], 3.6); }
+  { const a = B.voice.art, f = G.foes[0]; if (a && !R.art && f.hp > 0 && f.hp <= f.maxHp * a[0] && !G.el) { R.art = true; say(a[1], 4); } }
   // On the Ground: at half his boots are cut. The halberd is no longer planted, and it comes in threes
   const f0 = G.foes[0];
   if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
@@ -2368,18 +2376,55 @@ async function bossOut() {
     if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 12); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 12);
     G.bookCtx = { key: `set:${R.set}/${B.foes[0].id}`, kind: 'folk', label: B.foes[0].name, where: B.place.join(' · ') };
     await talkLines(B.after(!!R.wrong)); G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
-  } else { bookStory(G.ledger, R.set, B.title, B.sub, B.outro); saveLedger(G.ledger); } if (!B.after) for (let i = 0; i < B.outro.length; i++) {
+  } else { bookStory(G.ledger, R.set, B.title, B.sub, B.outro); saveLedger(G.ledger); }
+  if (B.pinned) await pinOut(B, F);
+  else if (!B.after) for (let i = 0; i < B.outro.length; i++) {
     if (i === 0) { if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 5); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4); }
     else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
     { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }
   }
   ui.clearCaption();
   if (run.i >= run.rooms.length - 1) { ui.setVeil(true); await wait(0.7); return endRun('taken'); }
+  if (run.rooms[run.i + 1]?.set === 'pinning') { K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5); return enterRoom(run.i + 1); }   /* the same hour: no night between */
   const opts = offer(run, G.ledger);
   const pick = await choose('BETWEEN THE DAYS', 'One or the other.', [{ id: 'bread', name: 'Bread and water', line: null, text: 'Half his health comes back.' }, ...(opts.length ? [{ id: 'mem', name: 'What he carries', line: null, text: 'No rest. A memory comes back instead.' }] : [])]);
   if (pick.id === 'bread') K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
   else carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
   await enterRoom(run.i + 1);
+}
+
+// The Pinning, after: he yields; she comes down the steps herself and pins the sun on Kael's collar, Kael on one knee
+// (canon has him kneel for it). The lines are canon (FF.blade); where everyone stands is ours.
+async function pinOut(B, F) {
+  const K = G.kael, ct = G.world.keep.court, her = COURT?.[0];
+  F.lift = 0; F.air = false; F.vy = 0; F.state = 'cine'; F.action = null; F.vel.set(0, 0, 0); F.anim.stop(0.05); F.poses = F.poses || posesFor(F.c); F.anim.override = F.poses.kneel; F.anim.force = true; F.place(); F.anim.replant();
+  K.lift = 0; K.air = false; K.hover = false; K.vy = 0; K.place();
+  const line = async (i, dt = 3.2) => { const T = readT(B.outro[i], dt); ui.caption(B.outro[i], T); await wait(T); };
+  { const look = F.pos.clone().lerp(K.pos, 0.35).setY(F.pos.y + 0.9), a = F.pos.clone().sub(K.pos).setY(0).normalize(), s = new THREE.Vector3(a.z, 0, -a.x);
+    const at = (b, w, h) => [look.x - a.x * b + s.x * w, look.y + h, look.z - a.z * b + s.z * w];
+    G.cam.cut([at(3.6, 2.2, 0.6), [look.x, look.y, look.z]], [at(3.0, 1.8, 0.4), [look.x, look.y - 0.1, look.z]], 5); }
+  await line(0);
+  // down the steps: she stands in front of him, and he is on one knee to her
+  const toDais = new THREE.Vector3(ct.seat[0] - K.pos.x, 0, ct.seat[1] - K.pos.z).normalize();
+  K.facing = Math.atan2(toDais.x, toDais.z); K.state = 'cine'; K.anim.stop(0.01); K.poses = K.poses || posesFor(K.c); K.anim.override = K.poses.kneel; K.anim.force = true; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  if (her) {
+    const Ps = posesFor(her.c), at = K.pos.clone().addScaledVector(toDais, 0.62);
+    her.an.override = Ps.pin; her.an.rig.ground = (x, z) => G.world.height(x, z); her.c.root.position.set(at.x, G.world.height(at.x, at.z), at.z);
+    her.c.root.rotation.y = Math.atan2(-toDais.x, -toDais.z); her.an.force = true; her.an.replant?.(); her.an.update(1 / 60);
+    her.c.expr?.set?.('cool');
+  }
+  K.update(1 / 60);
+  { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), m = h.clone().addScaledVector(toDais, 0.3).setY(h.y + 0.12);
+    G.cam.cut([[m.x + s.x * 2.7 - toDais.x * 0.7, m.y + 0.05, m.z + s.z * 2.7 - toDais.z * 0.7], [m.x, m.y, m.z]], [[m.x + s.x * 2.3 - toDais.x * 0.55, m.y, m.z + s.z * 2.3 - toDais.z * 0.55], [m.x, m.y - 0.02, m.z]], 9); }
+  await line(1, 4);
+  { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), hh = her ? head({ c: her.c }) : h;
+    G.cam.cut([[h.x - toDais.x * 0.9 - s.x * 0.7, h.y + 0.25, h.z - toDais.z * 0.9 - s.z * 0.7], [hh.x, hh.y - 0.05, hh.z]], [[h.x - toDais.x * 0.8 - s.x * 0.55, h.y + 0.2, h.z - toDais.z * 0.8 - s.z * 0.55], [hh.x, hh.y - 0.02, hh.z]], 9); }
+  await line(2, 4);
+  // the keys, in front of everyone: back and up, the whole keep
+  { const c = K.pos.clone().addScaledVector(toDais, 0.3), s = new THREE.Vector3(toDais.z, 0, -toDais.x);
+    G.cam.cut([[c.x - toDais.x * 4 + s.x * 2, c.y + 2.2, c.z - toDais.z * 4 + s.z * 2], [c.x, c.y + 1.1, c.z]], [[c.x - toDais.x * 8 + s.x * 3.5, c.y + 5.5, c.z - toDais.z * 8 + s.z * 3.5], [c.x + toDais.x * 2, c.y + 1.4, c.z + toDais.z * 2]], 7); }
+  await line(3);
+  K.anim.override = null;
 }
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)

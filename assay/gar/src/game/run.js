@@ -233,5 +233,5 @@ export function closeRun(run, ledger, result, at, secs) {
 // The Assay's calendar as the ledger lists it. Only day nineteen can be opened yet.
 export const CALENDAR = [
   ['Night one', 'The Pairing', 'pairing'], ['Day three', 'The Camp', 'camp'], ['Days four to eighteen', 'The war for the river', 'war'], ['Day nineteen', 'The Ford', 'ford'], ['Night twenty-five', 'The Island', 'island'], ['Day twenty-six', 'The Standard', 'standard'],
-  ['Night twenty-eight', 'The Lamp', 'lamp'], ['Day thirty-one', 'The Assayer', 'assayer'], ['Day forty', 'The Valley', 'valley'], ['The last day', 'The Keep', 'keep'],
+  ['Night twenty-eight', 'The Lamp', 'lamp'], ['Day thirty-one', 'The Assayer', 'assayer'], ['Day forty', 'The Valley', 'valley'], ['The last day', 'The Keep', 'keep'], ['The last day', 'The Pinning', 'pinning'],
 ];

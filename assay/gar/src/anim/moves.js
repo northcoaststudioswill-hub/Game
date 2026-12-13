@@ -441,43 +441,6 @@ export function moveList(def, J) {
         [end, REST, 'io'],
       ], { hit: [tc - 0.06, tc + 0.03], cancel: tc + 0.16, lunge: 0.4, lungeAt: [0, tw], dmg: 6, poise: 60, push: 7.5, reach: 1.4, arc: 60, name: 'Throw', guardBreak: true, kind: 'ram', launch: true, big: true });
     }
-    // ---- in the air. Without the boots he does not hang there: up, a blow or two, and down.
-    const AIR = { hips: g('hips', [0, 0.04, 0]), hipRot: [0, -16, 0], spine: [8, 6, 0], head: [-6, 4, 0],
-      R: blade([-0.26, -0.16, 0.12], [0.3, 0.5, 0.8], [0.05, -0.9, 0.4], [-0.75, -0.2, -0.6]),
-      L: hand([0.2, 0.0, 0.3], [-0.3, 0.82, 0.48], [-0.86, -0.12, -0.3], [0.75, -0.65, 0.05]),
-      fR: { p: [-0.13, 0.4, -0.04], yaw: -14, pitch: 34 }, fL: { p: [0.13, 0.48, 0.18], yaw: 6, pitch: -12 } };
-    {
-      L.jump = new Clip([
-        [0, { ...AIR, hips: g('hips', [0, -0.06, 0.02]), fR: { p: [-0.14, 0.2, -0.16], yaw: -20, pitch: 30 }, fL: { p: [0.13, 0.22, 0.2], yaw: 6, pitch: -10 } }],
-        [0.12, AIR, 'out'],
-        [0.4, { ...AIR, spine: [12, 6, 0], fR: { p: [-0.13, 0.3, 0.0], yaw: -14, pitch: 20 }, fL: { p: [0.13, 0.32, 0.2], yaw: 6, pitch: -6 } }, 'io'],
-      ], { hold: true, air: true, cancel: 0.05, name: 'Jump', fade: 0.04 });
-      L.land = new Clip([
-        [0, { hips: g('hips', [0, -0.17, 0.05]), spine: [24, 8, 0], head: [-10, 0, 0] }],
-        [0.2 + U(0.06), REST, 'io'],
-      ], { cancel: 0.04, name: 'Land', fade: 0.02 });
-      const tw = 0.05, tc = 0.1, tf = 0.17, end = 0.32;
-      L.aircut = new Clip([
-        [0, AIR],
-        [tw, { ...AIR, spine: [-8, -10, 0], hipRot: [0, -6, 0] }, 'out'],
-        ...cut(0, tc, tf, { at: [30, 10], f: [0, -0.4, 1], s: [-0.2, 1, 0.1], a0: 120, a1: -60, r0: 0.32, r1: 0.56, c: [-0.17, 0.12, 0.04], lag0: 60, lag1: -24 }),
-        [tc, { ...AIR, spine: [30, 8, 0], head: [-14, 0, 0], hipRot: [0, 10, 0] }, 'in'],
-        [end, AIR, 'io'],
-      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.07, lunge: 0.3, lungeAt: [0, tc], dmg: 8, poise: 12, push: 2.5, reach: 1.9, arc: 80, name: 'Air cut', air: true, high: true });
-      L.divekick = new Clip([
-        [0, AIR],
-        [0.07, { ...AIR, hips: g('hips', [0, 0.06, 0.02]), spine: [-22, 10, 0], head: [18, 0, 0],
-          fR: { p: [-0.05, 0.26, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'snap'],
-        [0.6, { ...AIR, spine: [-22, 10, 0], fR: { p: [-0.05, 0.24, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'lin'],
-      ], { hold: true, hit: [0.04, 0.6], lunge: 3.2, lungeAt: [0, 0.4], dmg: 7, poise: 26, push: 4.5, reach: 1.5, arc: 70, name: 'Dive kick', guardBreak: true, kind: 'kick', air: true, dash: true });
-      L.plunge = new Clip([
-        [0, AIR],
-        [0.08, { hips: g('hips', [0, 0.02, 0.04]), hipRot: [0, -10, 0], spine: [30, 4, 0], head: [-20, 0, 0],
-          R: blade([-0.08, -0.12, 0.3], [0.05, -1, 0.12], [0, 0.12, 1], [-0.7, -0.3, -0.6]),
-          L: hand([0.1, -0.1, 0.32], [-0.6, -0.2, 0.75], [-0.6, 0.4, -0.5], [0.8, -0.4, -0.2]), gripL: 1,
-          fR: { p: [-0.13, 0.34, -0.12], yaw: -14, pitch: 30 }, fL: { p: [0.13, 0.4, 0.1], yaw: 6, pitch: -4 } }, 'snap'],
-      ], { hold: true, name: 'Plunge', air: true, fade: 0.02 });
-    }
     // The guard taken up: the ram forearm across in front like a buckler, the blade back and ready behind it.
     // Sat on the ground, knees up, arms on them: the camp round the fire. (OURS)
     stances.sit = { hips: [0, -0.74, -0.2], hipRot: [0, 0, 0], spine: [16, 0, 0], neck: [-4, 0, 0], head: [-6, 0, 0],
@@ -593,6 +556,44 @@ export function moveList(def, J) {
   // ------------------------------------------------------------------------------ being hit, and falling
   // "Men fall faster than they rise." An ordinary blow puts a man on his knees and then over, forward or
   // back; a heavy one takes him off his feet onto his back, once.
+  // (both styles: the Blade at the Pinning has the boots too)
+    // ---- in the air. Without the boots he does not hang there: up, a blow or two, and down.
+    const AIR = { hips: g('hips', [0, 0.04, 0]), hipRot: [0, -16, 0], spine: [8, 6, 0], head: [-6, 4, 0],
+      R: blade([-0.26, -0.16, 0.12], [0.3, 0.5, 0.8], [0.05, -0.9, 0.4], [-0.75, -0.2, -0.6]),
+      L: hand([0.2, 0.0, 0.3], [-0.3, 0.82, 0.48], [-0.86, -0.12, -0.3], [0.75, -0.65, 0.05]),
+      fR: { p: [-0.13, 0.4, -0.04], yaw: -14, pitch: 34 }, fL: { p: [0.13, 0.48, 0.18], yaw: 6, pitch: -12 } };
+    {
+      L.jump = new Clip([
+        [0, { ...AIR, hips: g('hips', [0, -0.06, 0.02]), fR: { p: [-0.14, 0.2, -0.16], yaw: -20, pitch: 30 }, fL: { p: [0.13, 0.22, 0.2], yaw: 6, pitch: -10 } }],
+        [0.12, AIR, 'out'],
+        [0.4, { ...AIR, spine: [12, 6, 0], fR: { p: [-0.13, 0.3, 0.0], yaw: -14, pitch: 20 }, fL: { p: [0.13, 0.32, 0.2], yaw: 6, pitch: -6 } }, 'io'],
+      ], { hold: true, air: true, cancel: 0.05, name: 'Jump', fade: 0.04 });
+      L.land = new Clip([
+        [0, { hips: g('hips', [0, -0.17, 0.05]), spine: [24, 8, 0], head: [-10, 0, 0] }],
+        [0.2 + U(0.06), REST, 'io'],
+      ], { cancel: 0.04, name: 'Land', fade: 0.02 });
+      const tw = 0.05, tc = 0.1, tf = 0.17, end = 0.32;
+      L.aircut = new Clip([
+        [0, AIR],
+        [tw, { ...AIR, spine: [-8, -10, 0], hipRot: [0, -6, 0] }, 'out'],
+        ...cut(0, tc, tf, { at: [30, 10], f: [0, -0.4, 1], s: [-0.2, 1, 0.1], a0: 120, a1: -60, r0: 0.32, r1: 0.56, c: [-0.17, 0.12, 0.04], lag0: 60, lag1: -24 }),
+        [tc, { ...AIR, spine: [30, 8, 0], head: [-14, 0, 0], hipRot: [0, 10, 0] }, 'in'],
+        [end, AIR, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.07, lunge: 0.3, lungeAt: [0, tc], dmg: 8, poise: 12, push: 2.5, reach: 1.9, arc: 80, name: 'Air cut', air: true, high: true });
+      L.divekick = new Clip([
+        [0, AIR],
+        [0.07, { ...AIR, hips: g('hips', [0, 0.06, 0.02]), spine: [-22, 10, 0], head: [18, 0, 0],
+          fR: { p: [-0.05, 0.26, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'snap'],
+        [0.6, { ...AIR, spine: [-22, 10, 0], fR: { p: [-0.05, 0.24, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'lin'],
+      ], { hold: true, hit: [0.04, 0.6], lunge: 3.2, lungeAt: [0, 0.4], dmg: 7, poise: 26, push: 4.5, reach: 1.5, arc: 70, name: 'Dive kick', guardBreak: true, kind: 'kick', air: true, dash: true });
+      L.plunge = new Clip([
+        [0, AIR],
+        [0.08, { hips: g('hips', [0, 0.02, 0.04]), hipRot: [0, -10, 0], spine: [30, 4, 0], head: [-20, 0, 0],
+          R: blade([-0.08, -0.12, 0.3], [0.05, -1, 0.12], [0, 0.12, 1], [-0.7, -0.3, -0.6]),
+          L: hand([0.1, -0.1, 0.32], [-0.6, -0.2, 0.75], [-0.6, 0.4, -0.5], [0.8, -0.4, -0.2]), gripL: 1,
+          fR: { p: [-0.13, 0.34, -0.12], yaw: -14, pitch: 30 }, fL: { p: [0.13, 0.4, 0.1], yaw: 6, pitch: -4 } }, 'snap'],
+      ], { hold: true, name: 'Plunge', air: true, fade: 0.02 });
+    }
   const lie = J ? -(J.pelvis[1] - 0.13) : -0.95;         // pelvis on the ground
   const kneelY = J ? -(J.thighR[1] - 0.55) : -0.5;
   const supine = {
