@@ -189,7 +189,7 @@ class Game {
     if (JSON.stringify(r.look || {}) !== p.lookKey) p.restyle();
     if (!fresh && r.pos && r.loc === 'world') p.teleport(r.pos[0], r.pos[1] + 0.2, r.pos[2], 'world', r.yaw);
     else if (!fresh && r.pos && this.interiors.get(r.loc)) { const it = this.interiors.get(r.loc); p.teleport(it.spawn.x, it.floorY, it.spawn.z, r.loc, Math.PI); }
-    else { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z), z, 'world', -2.3); }
+    else { const [x, z, yaw] = this.spawnPoint(p.slot); p.teleport(x, this.world.height(x, z), z, 'world', yaw); }
     p.checkpoint = [p.pos.x, p.pos.y + 0.5, p.pos.z, p.loc];
   }
   removePlayer(slot) { const p = this.players[slot]; if (!p) return; this.scene.remove(p.ch.root); this.huds[slot].destroy(); this.players.splice(slot, 1); this.huds.splice(slot, 1); }
@@ -225,7 +225,14 @@ class Game {
     return Math.max(g, top);
   }
   killY(loc) { return loc === 'world' ? -30 : this.interiors.baseGround(loc) - 8; }
-  respawn(p) { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z) + 0.5, z, 'world'); }
+  respawn(p) { const [x, z] = this.spawnPoint(p.slot); p.teleport(x, this.world.height(x, z) + 0.5, z, 'world'); }
+  /** New players start on the path in front of Brightwater's porch, facing the door (the letter is the first thing to do). */
+  spawnPoint(slot) {
+    const b = this.world.buildings.home;
+    if (!b || !b.door) { const [x, z] = SPAWN.players[slot] || SPAWN.players[0]; return [x, z, -2.3]; }
+    const f = b.doorFace || 0, ox = Math.sin(f), oz = Math.cos(f), side = (slot % 2 ? 1.3 : -1.3) * (slot > 1 ? 2 : 1);
+    return [b.door.x + ox * 7.5 + oz * side, b.door.z + oz * 7.5 - ox * side, f + Math.PI];
+  }
   objectiveFor(p) { const q = this.quests.tracked(p); return q ? `<span class="obj-dot q"></span>${q.text}` : this.story.objective(p); }
   targetFor(p) { if (p.loc === 'home' && !this.state.flags.readLetter) return this.story.target(p); if (p.rec.pin) return [p.rec.pin.x, p.rec.pin.z]; const q = this.quests.tracked(p); return q ? q.at || null : this.story.target(p); }
   partnerOf(p) { return this.players.find((q) => q && q !== p); }
@@ -238,7 +245,7 @@ class Game {
 
   // ---------------------------------------------------------------- frame
   frame(now) {
-    const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw); this.last = now; this.time += dt;
+    const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(0.05, raw); // the first frame's timestamp can predate start-up: never step backwards this.last = now; this.time += dt;
     this.quality.update(raw);
     this.input.poll(dt);
     if (!this.started) { this.title.update(dt); this.renderTitle(dt); return; }

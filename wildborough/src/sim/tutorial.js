@@ -7,12 +7,12 @@
 export const STEPS = [
   ['letter', 'Read Aunt Marguerite\'s letter', 'It\'s the glowing envelope inside Brightwater House. Walk up and press [act].'],
   ['today', 'Open your device on the Today tab', 'Press [menu]. Today shows what\'s happening, who needs help and what\'s coming up. [swap] changes tabs.'],
+  ['furnish', 'Put something in your home', 'While you\'re inside: press [down], choose 🔨 Build mode and place a piece – or pick a ready-made arrangement.'],
+  ['stray', 'Make friends with the stray', 'A stray cat or dog hangs about near the house. Say hello with [act] – once a day, and treats help.'],
+  ['ride', 'Ride into town', 'The Skylark scooter is parked beside the house. Press [act] to hop on, [rt] to go, [lt] to brake – follow the road into town.'],
   ['forage', 'Pick up a wild find', 'Little sparkles in the grass and on the beach are things to gather. Walk over and press [act].'],
   ['talk', 'Say hello to a resident', 'Walk up to anyone in town and press [act]. Friends grow from small hellos.'],
-  ['stray', 'Make friends with the stray', 'A stray cat or dog hangs about near the house. Say hello with [act] – once a day, and treats help.'],
-  ['request', 'Take on a request', 'A 💬 over a resident means they need a hand. Talk to them, or pick one in Today to pin it on your compass.'],
-  ['furnish', 'Put something in your home', 'Inside your house, open [down] and choose Build mode, then place a piece of furniture.'],
-  ['ride', 'Go for a ride', 'The Skylark scooter is parked by the house. Press [act] to hop on, [rt] to go, [lt] to brake.'],
+  ['request', 'Take on a request', 'A 🧺 over a resident means they need a hand. Talk to them and pick the 🧺 option, or pin one from Today so your compass points the way.'],
 ];
 const COOP = [
   ['together', 'Find each other', 'The screen splits when you wander apart and joins back up when you\'re close. [view] keeps it split.'],
@@ -98,7 +98,7 @@ export class Tutorial {
         if (!r.request && p.rec.pin && g.asks && g.asks.data.list.length) this.done(p, 'request');
         if (ps.length > 1) {
           const q = ps.find((o) => o !== p);
-          if (!r.together && q && p.loc === q.loc && p.pos.distanceTo(q.pos) < 6) this.done(p, 'together');
+          const cur = this.current(p); if (!r.together && cur && cur[0] === 'together' && q && p.loc === q.loc && p.pos.distanceTo(q.pos) < 6) this.done(p, 'together');
         }
       }
       // tabs that have just opened
@@ -110,7 +110,7 @@ export class Tutorial {
       }
     }
     // co-op hello, once per world
-    if (ps.length > 1 && !this.S.coop && g.started) {
+    if (ps.length > 1 && !this.S.coop && g.started && st.flags.readLetter && !ps.some((p) => p.dialog)) { // after the letter, not on top of it
       this.S.coop = 1;
       g.banner(null, '👥 Two of you in Wildborough', 'Money, homes and the town are shared. Each of you has your own pack, skills and friendships.');
       setTimeout(() => g.toast(null, 'Residents sometimes need both of you at once – look for 👥 requests.'), 4000);
@@ -124,7 +124,7 @@ export class Tutorial {
 export const HELP = [
   ['🎮', 'The basics', 'Walk with [move], look with [look], jump with [jump] (hold it in the air to glide). [act] talks, opens doors and picks things up. [tool] uses what you\'re holding; [swap] changes it. [menu] opens your device.'],
   ['📅', 'A day in Wildborough', 'A day lasts about 24 minutes. Shops open in the morning, residents keep to their routines, and evenings bring concerts and fireflies. The Today tab says what\'s on.'],
-  ['💬', 'Residents and friends', 'Say hello every day, bring gifts they like, and help with requests (💬 over their heads). Friends invite you out, drop in, and remember what you did for them.'],
+  ['💬', 'Residents and friends', 'Say hello every day, bring gifts they like, and help with requests (🧺 over their heads). Friends invite you out, drop in, and remember what you did for them.'],
   ['⭐', 'Town standing', 'Everything you do for Wildborough raises your standing. Each step opens something new – more requests, discounts, grand projects – and the Mayor writes to tell you.'],
   ['🏡', 'Your home', 'Press [down] inside a home and choose Build mode to place furniture. Rooms, wallpaper and floors are in there too. Buy more homes from the estate agent later.'],
   ['🍄', 'Gathering and making', 'Pick up wild finds, fish from the piers, grow things in garden beds, and craft furniture at the craft table from materials you gather.'],

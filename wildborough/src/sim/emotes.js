@@ -7,7 +7,7 @@ export class Emotes {
   constructor(game) { this.game = game; this.timers = []; }
   later(t, fn) { this.timers.push({ t, fn }); }
   partner(p) {
-    return this.game.players.find((q) => q && q !== p && q.loc === p.loc && q.mode === 'foot' && !q.dialog && p.pos.distanceTo(q.pos) < 3.5) || null;
+    return this.game.players.find((q) => q && q !== p && q.loc === p.loc && q.mode === 'foot' && (!q.dialog || q.dialog.title === 'Emote') && p.pos.distanceTo(q.pos) < 3.5) || null; // both opening the menu at once is the natural thing to do
   }
   friend(p) {
     const g = this.game; let best = null, bd = 3.2;
@@ -50,6 +50,7 @@ export class Emotes {
   highFive(p, q) {
     const g = this.game;
     if (g.tutorial) g.tutorial.highFive(p, q);
+    if (q.dialog && q.dialog.title === 'Emote') g.dialogue.close(q); // your partner was choosing too – they're in on it
     for (const [a, b] of [[p, q], [q, p]]) { this.stop(a); a.yaw = this.face(a, b); a.anim.play('highfive', 1.1); a.ch.face.expression = 'laugh'; a.exprT = 1.6; }
     this.later(0.5, () => this.slap(p, q.pos));
     const day = g.state.day;

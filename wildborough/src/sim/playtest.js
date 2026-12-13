@@ -47,7 +47,9 @@ export class Playtest {
     if (s.pressed.jump && !p.menuOpen && !p.dialog) l.jump = 1;
     if (p.dialog || p.mode === 'vehicle' || p.loc !== 'world') l.act = 1;
     if (p.menuOpen) l.menu = 1;
-    if (COACH.every(([k]) => l[k])) { l.done = 1; this.game.toast(p, '✓ You\'ve got the controls. The full list lives in your device under Settings.'); this.game.audio.sfx('chime'); }
+    l.tt = (l.tt || 0) + dt;
+    // four of five after a little while is plenty: hand the corner card over to the Welcome Walk (not everyone touches the camera)
+    if (COACH.every(([k]) => l[k]) || (l.tt > 45 && COACH.filter(([k]) => l[k]).length >= 4)) { l.done = 1; this.game.toast(p, '✓ You\'ve got the controls. The full list lives in your device under Settings.'); this.game.audio.sfx('chime'); }
   }
   // ---------------------------------------------------------------- notes
   context(p) {

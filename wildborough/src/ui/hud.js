@@ -103,8 +103,20 @@ export class HUD {
     const c = this.q('.hud-caption'); c.textContent = text; c.classList.add('on'); clearTimeout(this.capT);
     const k = (this.p.game && this.p.game.state.settings.msgTime) || 1; this.capT = setTimeout(() => c.classList.remove('on'), 3200 * k);
   }
+  /** Banners queue: several at once (a chapter, a standing step, a co-op hello) each get their moment instead of wiping each other. */
   banner(title, sub) {
-    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${fmt(this.p.source, sub || '')}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering'); clearTimeout(this.bannerT); this.bannerT = setTimeout(() => this.el.classList.remove('bannering'), 4600);
+    const Q = this.bq || (this.bq = []);
+    if (Q.some((x) => x[0] === title) || (this.bannerNow === title && this.bannerBusy)) return;
+    if (/^Chapter/.test(title)) Q.unshift([title, sub]); else Q.push([title, sub]); if (Q.length > 4) Q.pop();
+    if (!this.bannerBusy) this.nextBanner();
+  }
+  nextBanner() {
+    const n = this.bq.shift(); if (!n) { this.bannerBusy = false; this.el.classList.remove('bannering'); return; }
+    this.bannerBusy = true; this.bannerNow = n[0];
+    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${n[0]}</h2><p>${fmt(this.p.source, n[1] || '')}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering');
+    clearTimeout(this.bannerT);
+    // with more waiting, move on once this one has been read; otherwise let it play out
+    this.bannerT = setTimeout(() => { if (this.bq.length) this.nextBanner(); else this.bannerT = setTimeout(() => this.nextBanner(), 1200); }, 3400);
   }
   destroy() { this.el.remove(); }
 }

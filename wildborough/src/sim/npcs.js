@@ -74,7 +74,7 @@ export class NPCs {
   place(n) {
     {
       const e = this.scheduleEntry(n); const d = this.destination(n, e);
-      n.entry = e; n.dest = d; n.activity = e[2];
+      n.entry = e; n.dest = d; n.activity = e[2]; n.speed = 0; n.stuck = 0; n.detour = null; n.wpt = null;
       const off = (n.id.charCodeAt(0) % 5 - 2) * 0.7;
       n.pos.set(d.x + off, 0, d.z + off * 0.5); n.loc = d.loc || 'world';
       n.pos.y = this.game.groundAt(n.pos.x, n.pos.z, 50, n.loc);
@@ -154,7 +154,7 @@ export class NPCs {
         const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1);
         if (dist > 0.6) {
           moving = true;
-          n.speed = damp(n.speed, spd, 4, dt);
+          n.speed = damp(Number.isFinite(n.speed) && n.speed > 0 ? n.speed : 0, spd, 4, dt);
           const dyaw = Math.atan2(dx, dz);
           n.yaw = dampAngle(n.yaw, dyaw + (n.stuck > 1 ? 1.2 : 0), 6, dt);
           const ox = n.pos.x, oz = n.pos.z;

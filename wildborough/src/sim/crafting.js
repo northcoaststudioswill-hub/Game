@@ -61,6 +61,7 @@ export class Crafting {
     const x = (i + 0.2 + hash(i, j, day, 1) * 0.6) * CELL, z = (j + 0.2 + hash(i, j, day, 2) * 0.6) * CELL;
     const kind = this.kindAt(x, z, hash(i, j, day, 3)); if (!kind) return null;
     const w = this.game.world; if (w.ground && w.ground.blocked && w.ground.blocked(x, z)) return null;
+    const q = { x, z }; if (w.col && w.col.resolve(q, 0.5, w.height(x, z), 1.7, 'world')) return null; // reachable spots only
     return { kind, x, z };
   }
   update(dt) {

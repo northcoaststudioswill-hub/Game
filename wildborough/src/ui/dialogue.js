@@ -97,7 +97,7 @@ export class Dialogue {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
-    const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) o.unshift(ask);
+    const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) { const fn0 = ask.fn; ask.fn = () => { if (g.tutorial) g.tutorial.done(p, 'request'); fn0(); }; o.unshift(ask); }
     const tso = g.townStories && g.townStories.option(p, n); if (tso) o.unshift(tso);
     const c3 = g.chapter3 && (g.chapter3.option(p, n) || g.chapter3.oonaOption(p, n)); if (c3) o.unshift(c3);
     const ts = g.quests.talkStep(n, p);

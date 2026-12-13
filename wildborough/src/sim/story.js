@@ -180,13 +180,21 @@ export class Story {
     if (p.loc === 'home' && !this.st.flags.readLetter) { const d = this.game.interiors.get('home'); return [d.origin.x + 0.5, d.origin.z - 4.55, 4.15, 'home']; }
     const s = this.pick(p); return s && s[2] ? s[2] : null;
   }
+  /** "Meet X" that follows them about: lunch at the café, an evening stroll – the marker goes where they actually are. */
+  meetStep(id, who, fallback) {
+    const g = this.game, n = g.npcs.byId[id];
+    if (!n || !n.visible || n.away) return ['a', `Meet ${who} – they're indoors just now, try again soon`, fallback];
+    const e = n.entry || [], b = g.world.buildings[e[1]], nm = (x) => (/^The |'s /.test(x) ? x : 'the ' + x), spot = b ? `at ${nm(b.def.name)}` : e[1] ? `near the ${String(e[1]).replace(/([A-Z])/g, ' $1').toLowerCase()}` : 'in town';
+    if (n.loc !== 'world') { const bb = Object.values(g.world.buildings).find((x) => x.def.interior === n.loc); return ['a', `Meet ${who} ${bb ? 'inside ' + nm(bb.def.name) : spot}`, bb ? [bb.door.x, bb.door.z] : fallback]; }
+    return ['a', `Meet ${who} ${e[2] === 'eat' ? spot + ' (lunch)' : spot}`, [n.pos.x, n.pos.z]];
+  }
   pick(p) {
     const st = this.st, f = st.flags, g = this.game;
     const W = [140, 30], hd = g.world.buildings.home && g.world.buildings.home.door, HOME = hd ? [hd.x, hd.z] : [124, 44], PLAZA = [6, 10];
     const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
     const steps = [];
     if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : p.loc === 'home' ? 'Read Marguerite\'s letter – the glowing envelope on the back cabinet' : 'Go inside Brightwater House and read Marguerite\'s letter', f.readLetter ? PLAZA : HOME]);
-    if (st.story === 1) { if (!f.metMayor) steps.push(['a', 'Meet Mayor Hollis at the Town Hall', [0, -34]]); if (!f.metIlse) steps.push(['a', 'Meet Professor Ilse at the Marrow Archive', [-40, 14]]); }
+    if (st.story === 1) { if (!f.metMayor) steps.push(this.meetStep('hollis', 'Mayor Hollis', [0, -34])); if (!f.metIlse) steps.push(this.meetStep('ilse', 'Professor Ilse', [-40, 14])); }
     if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)', this.scooterPos()]);
     if (st.story === 3) {
       if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop (☰ → Build)', W]);

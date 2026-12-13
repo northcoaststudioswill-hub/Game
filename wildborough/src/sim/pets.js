@@ -156,7 +156,10 @@ export class Pets {
     const st = this.data.strays[kind], what = 'stray ' + this.strayName(kind);
     if (st.trust >= TRUST) return `Take the ${what} home`;
     if (treatFor(kind, q.rec.inv) && st.treatDay !== this.game.state.day) return `Offer the ${what} a treat`;
-    return st.day === this.game.state.day ? `The ${what} watches you` : `Say hello to the ${what}`;
+    return this.greeted(st, q) ? `The ${what} watches you` : `Say hello to the ${what}`;
+  }
+  /** One hello a day each: in co-op your partner gets their own (it counts for a little less). */
+  greeted(st, q) { const day = this.game.state.day; return (st.by ? st.by[q.slot] : st.day) === day;
   }
   strayAct(kind, q) {
     const g = this.game, st = this.data.strays[kind], s = this.strays[kind], day = g.state.day, what = this.strayName(kind);
@@ -167,8 +170,9 @@ export class Pets {
       q.give(treat, -1); st.treatDay = day; st.trust = Math.min(TRUST, st.trust + (tr.includes('greedy') ? 3 : 2));
       s.state = 'eat'; s.stateT = 2.5; q.anim.play('interact', 0.6);
       g.toast(q, `The ${what} gobbles the ${itemName(treat)}. ${this.trustLine(st.trust, what)}`); g.audio.sfx('pickup');
-    } else if (st.day !== day) {
-      st.day = day; st.trust = Math.min(TRUST, st.trust + (social ? 2 : timid ? 0.5 : 1));
+    } else if (!this.greeted(st, q)) {
+      const second = st.day === day; st.day = day; (st.by || (st.by = {}))[q.slot] = day;
+      st.trust = Math.min(TRUST, st.trust + (social ? 2 : timid ? 0.5 : 1) * (second ? 0.5 : 1));
       s.state = timid && st.trust < 2 ? 'sit' : 'happy'; s.stateT = 2; q.anim.play('wave', 1);
       g.toast(q, `You crouch and hold out a hand. ${this.trustLine(st.trust, what)}${tr.length ? ` It seems ${tr.map((t) => TRAITS[t].name.toLowerCase()).join(' and ')}.` : ''}`);
       this.voice(kind, s.pos, 0.7);

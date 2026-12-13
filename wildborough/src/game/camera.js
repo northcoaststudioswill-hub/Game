@@ -36,6 +36,8 @@ export class CameraRig {
         if (this.liftK > 0.01) { want.lerp(alt, this.liftK); t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45); }
       } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
       if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
+      // squeezed right in (a tree or wall at your back): rise up over the head rather than ending up inside it
+      if (t < 0.4 && loc === 'world') want.y = Math.max(want.y, this.target.y + 1.3 + (0.4 - Math.max(0.15, t)) * 4);
       if (loc === 'world') { const top = world.col.topAt(want.x, want.z, this.target.y + 2, loc); const g = Math.max(world.height(want.x, want.z), top) + 0.6; if (want.y < g) want.y = g; }
       else if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4);
     }

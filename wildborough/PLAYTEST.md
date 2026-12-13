@@ -32,7 +32,7 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
 1. **The first ten minutes.** Follow the *Welcome Walk* card in the top-left corner without help. Did each step make sense?
    Did anything feel like homework?
 2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people?
-3. **Take on a request** (a 💬 over a resident's head) and finish it.
+3. **Take on a request** (a 🧺 over a resident's head) and finish it.
 4. **Make Brightwater House your own** – place some furniture with build mode.
 5. **Follow the story** for a while (the objective at the top of the screen). How far did you get?
 6. **If there are two of you:** split up, come back together, try a high five, and look for 👥 requests.

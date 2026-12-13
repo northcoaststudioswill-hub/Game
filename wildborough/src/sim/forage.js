@@ -83,6 +83,7 @@ export class Forage {
     const kind = this.kindAt(x, z, hash(i, j, day, 3), hash(i, j, day, 4)); if (!kind) return null;
     const w = g.world; if (w.ground && w.ground.blocked && w.ground.blocked(x, z)) return null;
     const n = w.terrain.normal(x, z, this._n || (this._n = new THREE.Vector3())); if (n.y < 0.78) return null;
+    const q = { x, z }; if (w.col && w.col.resolve(q, 0.7, w.height(x, z), 1.7, 'world')) return null; // never inside a house, fence or rock
     return { kind, x, z };
   }
   update(dt) {
