@@ -283,7 +283,7 @@ export function buildSquare() {
   lift.add(box(5.8, 0.4, 1.0, std('#c8a050', { roughness: 0.3, metalness: 0.9 }), 0, 7.4, -0.4));
   const liftWatch = flat(1.6, 1.6, std('#ffffff', { map: watcherTex('#d8d0bc', '#b08830'), roughness: 0.5 }), 0, 6.1, -0.18); lift.add(liftWatch);
   const lDoors = [-1, 1].map(s => { const d = box(1.6, 4.4, 0.12, std('#c8c0ac', { roughness: 0.35, metalness: 0.6 }), 0.8 * s, 2.2, -0.12); lift.add(d); return { d, s }; });
-  const liftLight = flat(3.2, 4.4, glow('#fff8e8', 2.0), 0, 2.2, -0.3); lift.add(liftLight);
+  const liftLight = flat(3.2, 4.4, glow('#f4e6c8', 1.15), 0, 2.2, -0.3); lift.add(liftLight);
   const beam = mesh(new THREE.CylinderGeometry(3.4, 1.6, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }), 0, 2.2, 5.2, false);
   beam.rotation.x = Math.PI / 2; lift.add(beam);
   const liftL = new THREE.SpotLight('#fff4dc', 0, 40, 0.7, 0.6, 1); liftL.position.set(0, 3, -12.4); liftL.target.position.set(0, 0, 0); g.add(liftL, liftL.target);
@@ -305,7 +305,7 @@ export function buildSquare() {
       warm.forEach((w, i) => { w.intensity = 5 * (0.9 + Math.sin(t * 3 + i * 2) * 0.07); });
       liftOpen += (liftWant - liftOpen) * Math.min(1, dt * 0.9);
       lDoors.forEach(({ d, s }) => (d.position.x = 0.8 * s + s * 1.7 * liftOpen));
-      liftLight.visible = liftOpen > 0.02; beam.material.opacity = 0.05 * liftOpen; liftL.intensity = 34 * liftOpen;   /* at 70 the pool on the walls blew out to flat cream panels */
+      liftLight.visible = liftOpen > 0.02; beam.material.opacity = 0.022 * liftOpen; liftL.intensity = 34 * liftOpen;   /* at 70 the pool on the walls blew out to flat cream panels */
     },
   };
 }
