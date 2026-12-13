@@ -696,7 +696,7 @@ async function opening() {
     if (o.kael) { const to = closeUp(K, o.kael[0] * 0.8, o.kael[1] * 0.7, 0.05); G.cam.cut(closeUp(K, o.kael[0], o.kael[1], 0.15), to, 6);
       // where his eyes go on each of his lines (OURS): out over the valley; up, the way the lift came; and, last, at us
       const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)), n = OPENING.indexOf(o) - 3;
-      cue(K, { look: n === 0 ? K.pos.clone().addScaledVector(fw, 9).setY(1.1) : n === 1 ? K.pos.clone().addScaledVector(fw, 5).setY(5.5) : new THREE.Vector3(...to[0]) }); }
+      cue(K, { look: n === 0 ? K.pos.clone().addScaledVector(fw, 9).setY(1.1) : n === 1 ? K.pos.clone().addScaledVector(fw, 6).setY(4.2) : new THREE.Vector3(...to[0]) }); }
     else G.cam.cut(o.shot[0], o.shot[1], 6);
     ui.where(o.where?.[0], o.where?.[1]);
     ui.caption(o.cap, 0);
