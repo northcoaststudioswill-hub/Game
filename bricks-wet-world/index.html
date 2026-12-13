@@ -6224,7 +6224,7 @@ function crateBoom(){for(const k of XT.crates)if(!k.broke&&Math.hypot(k.x-P.x,k.
    and Mario sunshine"). Mine, all three, borrowing only the feel: a climb you can see from far off, giant everyday things to hop across,
    and floats that drift in the sky. THE STANDPIPE: a spiral of steps round a tall pipe. LOST AND FOUND: a yard of giant lost pool toys.
    THE FLOATIE RUN: pool floats bobbing and sliding up into the sky off a bounce pad. Bills mark each way up; a ring of them waits at each top. ---------- */
-const PARK={mov:[],tops:[],t:0};
+const PARK={mov:[],tops:[],pist:[],t:0};
 {const pm=c=>vinyl(c,{roughness:.55,clearcoat:.35}),TEAL=pm('#2f8f8a'),WHITE=pm('#f2efe8'),RED=pm('#ef4b4b'),YEL=pm('#ffc83d'),BLUE=pm('#2a78d8'),PINK=pm('#ff8fb8'),ORNG=pm('#f08a24'),GRN=pm('#5fc44a'),DK=vinyl('#202028');
  const slab=(x,y,z,w,d,mat,ry=0,h=.45,r=.12)=>{add(RBOX(w,h,d,r),mat,world,[x,y-h/2,z],[0,ry,0]);return colBox(x,z,w/2,d/2,y-h,y,ry)};
  /* a solid block from the ground (wherever it is lowest under it) up to y */
@@ -6288,11 +6288,96 @@ const PARK={mov:[],tops:[],t:0};
    ring(x,z,y+1.1,1.5,6);PARK.tops.push({c,name:'THE FLOATIE RUN',line:"Floated the whole thing. Lazy river's going to be easy after this."})}
   board(sx+px*4,sz+pz*4,Math.atan2(-dx,-dz)+Math.PI,'THE FLOATIE RUN','BOUNCE. FLOAT. DO NOT FALL.','#1f6fd0','#ffffff');
   MARKS.push([{x:sx+dx*16,z:sz+dz*16},'The Floatie Run'])}}
+/* ---------- more of the map gets something to do (Will: "Keep making the world complete"). Same rules as the far-side climbs:
+   my own designs, borrowing only the feel. THE SPRINKLER GARDEN: lawn sprinklers launch Brick up giant flowers to a watering can.
+   THE PUMP HOUSE: pistons rise and fall; ride them up to the roof. THE BUOY LINE: hop buoys across the bay to a lookout and its high board.
+   Every top counts toward the tally the banner shows. ---------- */
+{const pm=c=>vinyl(c,{roughness:.55,clearcoat:.35}),WHITE=pm('#f2efe8'),RED=pm('#ef4b4b'),YEL=pm('#ffc83d'),BLUE=pm('#2a78d8'),PINK=pm('#ff8fb8'),ORNG=pm('#f08a24'),
+  GRN=pm('#5fc44a'),LEAF=pm('#3f9a3a'),PURP=pm('#9a6be0'),BRK=vinyl('#b5523b',{roughness:.8}),CONC=vinyl('#c9c4b8',{roughness:.9}),WOOD=vinyl('#a8754a',{roughness:.8}),
+  GLASS=vinyl('#2b3a4a',{roughness:.2,clearcoat:.6}),DK=vinyl('#202028');
+ const slab=(x,y,z,w,d,mat,ry=0,h=.45,r=.12)=>{add(RBOX(w,h,d,r),mat,world,[x,y-h/2,z],[0,ry,0]);return colBox(x,z,w/2,d/2,y-h,y,ry)};
+ const block=(x,z,w,d,top,mat,ry=0,r=.2)=>{const cs=Math.cos(ry),sn=Math.sin(ry);let lo=1e9;for(const a of[-.5,0,.5])for(const b of[-.5,0,.5]){const lx=a*w,lz=b*d;lo=Math.min(lo,terrainH(x+lx*cs+lz*sn,z-lx*sn+lz*cs))}
+  lo-=.15;add(RBOX(w,top-lo,d,r),mat,world,[x,(top+lo)/2,z],[0,ry,0]);return colBox(x,z,w/2,d/2,lo,top,ry)};
+ const lowAt=(x,z,r)=>Math.min(terrainH(x+r,z),terrainH(x-r,z),terrainH(x,z+r),terrainH(x,z-r),terrainH(x,z))-.15;
+ const post=(x,z,r,top,mat,s=16,lo=lowAt(x,z,r))=>{add(CYL(r,r,top-lo,s),mat,world,[x,(top+lo)/2,z]);return colCyl(x,z,r,lo,top)};
+ const board=(x,z,ry,a,b,bg,fg)=>{const g=grp(x,z,ry);for(const s of[-1,1])add(CYL(.06,.06,2.4,8),PLCM.steel,g,[s*1.3,1.2,0]);const t=signTex(a,b,bg,fg,'#ffffff');signPlane(g,t,0,1.9,.05,3);signPlane(g,t,0,1.9,-.05,3,Math.PI);return g};
+ const ring=(x,z,y,r,n)=>{for(let k=0;k<n;k++)cash(x+Math.cos(k/n*TAU)*r,z+Math.sin(k/n*TAU)*r,y)};
+ /* a lawn sprinkler that works like the town's hydro jets (same launch, same refill) */
+ const sprinkler=(x,z,b)=>{const g=new THREE.Group();g.position.set(x,b,z);world.add(g);
+  add(CYL(1.35,1.5,.3,32),vinyl('#2f6fdb'),g,[0,.15,0]);add(CYL(1.05,1.05,.06,32),chrome,g,[0,.31,0]);
+  for(let i=0;i<8;i++){const a=i/8*TAU;add(CYL(.1,.1,.08,8),DARK,g,[Math.cos(a)*.6,.34,Math.sin(a)*.6])}
+  const col=new THREE.Mesh(CYL(.55,.95,6,24,true),jetMat);col.position.y=3.3;col.renderOrder=2;g.add(col);
+  const c=colCyl(x,z,1.45,b,b+.34,{jet:true});JETS.push({x,z,b,col,c,cool:0});cash(x,z,b+8.5);return c};
+
+ /* 1. THE SPRINKLER GARDEN, on the slope east of the north road: a sprinkler, four giant flowers, a second sprinkler on the last flower,
+    and a giant watering can at the top */
+ {const cx=75,cz=-395;plcClear(cx,cz,16,16);const L=(lx,lz)=>[cx+lx,cz+lz];
+  const flower=(lx,lz,top,r,petal,stemR=.38)=>{const[x,z]=L(lx,lz),lo=lowAt(x,z,stemR);add(CYL(stemR,stemR*1.2,top-lo,10),LEAF,world,[x,(top+lo)/2,z]);
+   add(CYL(r,r*.8,.45,20),petal,world,[x,top-.22,z]);add(CYL(r*.42,r*.42,.12,16),YEL,world,[x,top+.04,z]);
+   for(let k=0;k<2;k++){const a=k*Math.PI+lx;add(RBOX(1.3,.12,.55,.06),LEAF,world,[x+Math.cos(a)*.7,lo+(top-lo)*.45,z+Math.sin(a)*.7],[0,-a,.35])}
+   colCyl(x,z,stemR,lo,top-.45);return colCyl(x,z,r,top-.45,top)};
+  const[j1x,j1z]=L(-8,6),b1=terrainH(j1x,j1z)-.05;sprinkler(j1x,j1z,b1);
+  const F=[[-4.6,3.4,b1+6.3,1.7,PINK],[-1.2,.6,b1+7.4,1.5,PURP],[2.2,-1.8,b1+8.5,1.5,ORNG],[5.4,-5,b1+9,2.1,WHITE]];
+  F.forEach(([lx,lz,t,r,m],k)=>{flower(lx,lz,t,r,m,k===3?.55:.38);if(k<3){const[x,z]=L(lx,lz);cash(x,z,t+1.1)}});
+  const[j2x,j2z]=L(5.4,-5),b2=b1+9;sprinkler(j2x,j2z,b2+.0);
+  /* the can: a solid tin body from the ground; spout and handle are for looks */
+  {const[x,z]=L(9.3,-9.6),top=b2+6.4,r=2.6,lo=lowAt(x,z,r);const TIN=vinyl('#5aa6c8',{roughness:.35,clearcoat:.5});
+   add(CYL(r,r+.15,top-lo,28),TIN,world,[x,(top+lo)/2,z]);add(CYL(r+.08,r+.08,.35,28),WHITE,world,[x,top-.17,z]);
+   const tc=colCyl(x,z,r,lo,top);
+   const sp=new THREE.Group();sp.position.set(x+1.9,top-3.2,z+1.9);sp.rotation.set(.9,Math.PI/4,0);world.add(sp);add(CYL(.35,.55,5,14),TIN,sp,[0,2.5,0]);add(CYL(.75,.4,.4,16),chrome,sp,[0,5.1,0]);
+   const hd=new THREE.Mesh(new THREE.TorusGeometry(1.7,.22,8,24,Math.PI),TIN);hd.position.set(x-.6,top,z-.6);hd.rotation.set(0,-Math.PI/4,0);world.add(hd);
+   ring(x,z,top+1.1,1.5,6);PARK.tops.push({c:tc,name:'THE SPRINKLER GARDEN',line:"Top of the watering can. Nobody's ever been up here. Except the guy who made it. Big guy."})}
+  /* small flowers along the lawn, each with a bill: something on the way in */
+  [[-12,-2,2.2,PINK],[-9,-7,2.9,YEL],[-3,-10,2.4,PURP],[1,9,2.6,ORNG],[8,4,3.1,PINK],[12,-2,2.3,PURP]].forEach(([lx,lz,h,m])=>{const[x,z]=L(lx,lz),t=terrainH(x,z)+h;flower(lx,lz,t,1.1,m,.28);cash(x,z,t+1.1)});
+  {const[x,z]=L(-13,9);board(x,z,Math.PI*.75,'THE SPRINKLER GARDEN','STAND ON THE SPRINKLER. TRUST IT.','#3f9a3a','#ffffff')}
+  MARKS.push([{x:cx,z:cz},'The Sprinkler Garden'])}
+
+ /* 2. THE PUMP HOUSE, west of the west road: five pistons in a row, each rising higher, and the roof at the end */
+ {const hx=-230,hz=-282,B=terrainH(hx,hz),W=7,top=B+12.5;plcClear(-218,hz,17,9);
+  block(hx,hz,W,W,top-.5,BRK,0,.15);const ht=slab(hx,top,hz,W+.6,W+.6,CONC,0,.5,.1);
+  for(const y of[4,8])add(RBOX(W+.12,.35,W+.12,.04),CONC,world,[hx,B+y,hz]);
+  for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const y of[2.4,6.4,10.2]){const g=new THREE.Mesh(RBOX(a?.1:1.4,1.6,a?1.4:.1,.04),GLASS);g.position.set(hx+a*(W/2+.03),B+y,hz+b*(W/2+.03));world.add(g)}
+  {const g=grp(hx,hz+W/2+.04,0);signPlane(g,signTex('PUMP HOUSE No. 2','RIDE THE PISTONS · ROOF ACCESS','#7a2e22','#ffffff','#ffffff'),0,B-g.position.y+5.3,.02,4.6)}
+  /* a fat pipe out of the wall into the ground, a valve wheel on the roof */
+  {const pp=new THREE.Mesh(CYL(.7,.7,6,16),PLCM.steel);pp.position.set(hx-W/2-1,B+2.2,hz-1.5);pp.rotation.z=.5;world.add(pp)}
+  {const vw=new THREE.Mesh(new THREE.TorusGeometry(.9,.12,8,22),RED);vw.position.set(hx-2,top+1.2,hz-2);world.add(vw);add(CYL(.12,.12,1.2,8),PLCM.steel,world,[hx-2,top+.6,hz-2])}
+  ring(hx,hz,top+1.1,2,8);
+  PARK.tops.push({c:ht,name:'THE PUMP HOUSE',line:"Rode the pistons. Didn't touch a single valve. That's restraint, bro."});
+  const R=1.5,ht0=B+1;[[-205.5,0,1.3,4.6],[-209.7,1.4,3.2,6.9],[-213.9,-1.2,5.2,9.1],[-218.1,1.2,7.3,11.3],[-222.3,-.6,9.4,13.3]].forEach(([x,dz,lo,hi],k)=>{
+   const z=hz+dz,g0=lowAt(x,z,R),hb=B+1;add(CYL(R+.15,R+.3,hb-g0,20),DK,world,[x,(hb+g0)/2,z]);add(CYL(R+.2,R+.2,.2,20),YEL,world,[x,hb-.1,z]);
+   const L=hi-lo+1.2,g=new THREE.Group();g.position.set(x,B+lo,z);world.add(g);add(CYL(R,R,.5,22),k%2?ORNG:YEL,g,[0,-.25,0]);add(CYL(R*.55,R*.55,.06,18),DK,g,[0,.02,0]);
+   add(CYL(.55,.55,L,14),chrome,g,[0,-.5-L/2,0]);
+   const c=colCyl(x,z,R,hb,B+lo);c.dx=0;c.dz=0;PARK.pist.push({g,c,lo:B+lo,hi:B+hi,ph:k*Math.PI/2});cash(x,z,B+hi+1.2)});
+  board(-203,hz-5,-Math.PI/2,'THE PUMP HOUSE','PISTONS GO UP. PISTONS GO DOWN.','#7a2e22','#ffffff');
+  MARKS.push([{x:hx,z:hz},'The Pump House'])}
+
+ /* 3. THE BUOY LINE: buoys bob in the bay west of the causeway, out to a lookout on stilts with a high board over the water */
+ {const W0=WATER,pts=[0,1,2,3,4,5,6].map(k=>[-113+14.5*k/6+Math.sin(k*1.1)*1.2,-190+32*k/6]);
+  pts.forEach(([x,z],k)=>{const y=W0+.62,g=new THREE.Group();g.position.set(x,y,z);world.add(g);
+   add(CYL(1.15,.95,1.3,18),k%2?WHITE:RED,g,[0,-.65,0]);add(CYL(1.2,1.2,.12,18),k%2?RED:WHITE,g,[0,-.06,0]);add(CYL(.08,.08,1,6),PLCM.steel,g,[0,.5,0]);add(SPH(.18,8,6),YEL,g,[0,1.05,0]);
+   const c=colCyl(x,z,1.15,y-.42,y);c.dx=0;c.dz=0;PARK.mov.push({g,c,x,y,z,kind:'bob',ph:k*.9,ax:0,az:0,amp:0});cash(x,z,y+1.3)});
+  /* the lookout: a raft at the bottom, crate steps up to a deck on stilts, two more up to the high board */
+  const lx=-95,lz=-146,deck=W0+7.6;
+  slab(lx-1,W0+.5,lz-6.6,5,3.4,WOOD,.1,.5,.08);
+  for(const[a,b,t]of[[-2.6,-3.4,W0+2.2],[-3.2,-.6,W0+3.9],[-3.4,2.4,W0+5.7]])block(lx+a,lz+b,1.9,1.9,t,CRATE,.2,.12);
+  for(const[a,b]of[[2.6,2.6],[2.6,-2.6],[-2.6,2.6],[-2.6,-2.6]].map(([a,b])=>[a+1.4,b+1.4]))post(lx+a,lz+b,.32,deck-.4,WOOD,10,terrainH(lx+a,lz+b)-.2);
+  slab(lx+1.4,deck,lz+1.4,6.2,6.2,WOOD,0,.45,.08);
+  add(CYL(.06,.06,3,8),PLCM.steel,world,[lx-.6,deck+1.5,lz+3.6]);add(new THREE.ConeGeometry(1.9,.7,16,1,true),RED,world,[lx-.6,deck+3.1,lz+3.6]);
+  add(RBOX(1.6,1.6,1.6,.1),CRATE,world,[lx+3.4,deck+.8,lz-.6],[0,.4,0]);colBox(lx+3.4,lz-.6,.8,.8,deck,deck+1.6,.4);post(lx+3.6,lz+1.6,.75,deck+3.1,WHITE,14,deck);
+  add(RBOX(1.4,1.25,1.4,.08),WHITE,world,[lx+3.7,deck+3.725,lz+3.6]);colBox(lx+3.7,lz+3.6,.7,.7,deck+3.1,deck+4.35,0);
+  const bd=slab(lx+5.74,deck+4.6,lz+6.32,1.2,5,BLUE,.6435,.3,.08);
+  cash(lx+3.6,lz+1.6,deck+4.3);ring(lx+6.9,lz+7.9,deck+5.7,1,4);
+  PARK.tops.push({c:bd,name:'THE BUOY LINE',line:"High board. Bro, I'm not diving. I'm going to dive. Give me a minute."});
+  board(-116,-203,Math.PI*.05,'THE BUOY LINE','HOP THE BUOYS · HIGH BOARD AT THE END','#1f6fd0','#ffffff');
+  MARKS.push([{x:lx,z:lz},'The Buoy Line'])}}
 /* floats bob and slide, and carry Brick while they do; reaching a top says so once */
 function updPark(dt){if(!dt)return;PARK.t+=dt;const t=PARK.t;
  for(const m of PARK.mov){const c=m.c,o=m.amp?Math.sin(t*(TAU/5)+m.ph)*m.amp:0,nx=m.x+m.ax*o,nz=m.z+m.az*o,ny=m.y+Math.sin(t*1.5+m.ph)*(m.amp?.08:.28);
   c.dx=nx-c.x;c.dz=nz-c.z;c.dy=ny-c.y1;c.x=nx;c.z=nz;c.y1=ny;c.y0=ny-.42;m.g.position.set(nx,ny,nz)}
- if(P.ground&&P.gcol)for(const q of PARK.tops)if(!q.done&&P.gcol===q.c){q.done=true;banner(q.name,'You made it to the top.');say(q.line)}}
+ for(const p of PARK.pist){const y=p.lo+(p.hi-p.lo)*(.5-.5*Math.cos(t*(TAU/4.5)-p.ph));p.c.dy=y-p.c.y1;p.c.y1=y;p.g.position.y=y}
+ if(P.ground&&P.gcol)for(const q of PARK.tops)if(!q.done&&P.gcol===q.c){q.done=true;const N=PARK.tops.length;let n=PARK.tops.filter(k=>k.done).length;
+  try{const s=new Set(JSON.parse(localStorage.getItem('bww_tops')||'[]'));s.add(q.name);localStorage.setItem('bww_tops',JSON.stringify([...s]));n=PARK.tops.filter(k=>s.has(k.name)).length}catch(e){}
+  banner(q.name,n>=N?'Every top in town. All '+N+' of them.':'Top '+n+' of '+N+'.');say(q.line)}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
