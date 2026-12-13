@@ -5,8 +5,11 @@ const gcache = new Map();
 /** Cache geometry by key so repeated parts share GPU buffers. */
 export function cached(key, make) { let g = gcache.get(key); if (!g) { g = make(); gcache.set(key, g); } return g; }
 
-/** Rounded box with analytic normals (seamless soft edges). */
-export function roundedBox(w, h, d, r = 0.1, seg = 3) {
+/** Rounded box with analytic normals (seamless soft edges). With no seg given, the corner detail follows the corner
+ *  radius: a few-millimetre round (book spines, clock ticks, rug stripes) can't show a curve from the game camera, so
+ *  it gets 1 step instead of 3, which is 108 triangles instead of 588. Phones draw the difference. */
+export function roundedBox(w, h, d, r = 0.1, seg) {
+  if (seg === undefined) seg = r < 0.02 ? 1 : r < 0.06 ? 2 : 3;
   return cached(`rb${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)},${seg}`, () => {
     r = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
     const g = new THREE.BoxGeometry(w, h, d, seg * 2 + 1, seg * 2 + 1, seg * 2 + 1);
