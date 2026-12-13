@@ -5472,7 +5472,7 @@ GFX.fa+=dt;GFX.fn++;if(GFX.fa>.5){GFX.fps=GFX.fn/GFX.fa;GFX.fa=GFX.fn=0;if(OPT.g
  /* everything else that stands in the world (bills, doors, signs, parked cars, props): past the fog it goes on a layer the camera doesn't draw */
  if(!GFX.small){GFX.small=[];const rigs=new Set();for(const n of[...TOWN,...CHARS])if(n.rig&&n.rig.root)rigs.add(n.rig.root);rigs.add(BRICK.root||null);
   const keep=new Set();for(const g of[...PARTS.map(p=>p.g),...JT.list.map(j=>j.g),...(typeof SIGNS!=='undefined'?SIGNS.map(q=>q.g):[])])if(g)g.traverse(o=>keep.add(o));const _s=new THREE.Vector3();
- const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false){GFX.small.push(o);let cut=1e9;const m=o.material,g=o.geometry;if(!keep.has(o)&&m&&!Array.isArray(m)&&!(m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()))try{if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(_s);const r=(o.boundingSphere||g.boundingSphere).radius*Math.max(_s.x,_s.y,_s.z);cut=Math.max(40,r*120)}catch(e){}o.userData._cut2=cut*cut}for(const c of o.children)walk(c)};walk(world)}
+ const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false){GFX.small.push(o);let cut=1e9;const m=o.material,g=o.geometry;if(!keep.has(o)&&m&&!Array.isArray(m)&&!(m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()))try{if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(_s);const r=(o.boundingSphere||g.boundingSphere).radius*Math.max(_s.x,_s.y,_s.z);cut=LITE?Math.max(35,r*80):Math.max(40,r*120)}catch(e){}o.userData._cut2=cut*cut}for(const c of o.children)walk(c)};walk(world)}
  const S=Math.min(D,300),S2=(S+12)*(S+12),e=_gv;for(const o of GFX.small){let far=false;if(!all){const m=o.matrixWorld.elements,dx=m[12]-cx,dz=m[14]-cz,d2=dx*dx+dz*dz;far=d2>S2||d2>o.userData._cut2}const cur=o.layers.mask===2;if(far!==cur)o.layers.set(far?1:0)}}
 
 /* ---------- streaming (Will: "maybe we work on draw and load different b[locks]"). Measured: three.js walked 11,000 objects every
@@ -6497,7 +6497,10 @@ function storyStage(dt){const G=STORY.stage;if(!G||!G.g.visible)return;G.cool-=d
  const L=finished?post:pre;say(L[(finished?G.np++:G.n++)%L.length]);tone(880,660,.18,'square',.05);
  if(finished){shake=.15;for(const z of[-2.05,2.05]){const a=.82,r=65.5+.15,x=Math.cos(a)*r-Math.sin(a)*z,zz=Math.sin(a)*r+Math.cos(a)*z;
    burst(x,G.top+1.6,zz,30,pick(['#ff5fa2','#ffd23d','#2f9bff','#7dff6a']),4,7,1.4,1.1,6);burst(x,G.top+1.6,zz,20,'#ffffff',3,6,1.2,.9,6)}
-  noise(.6,1800,.6,.12);setTimeout(()=>noise(.9,1200,.5,.1),250)}}
+  noise(.6,1800,.6,.12);setTimeout(()=>noise(.9,1200,.5,.1),250);
+  /* the speech is news: Channel Six runs it and the town likes him a little more, once */
+  if(!G.news){G.news=1;try{breaking('Brick addresses the crowd at the lazy river. Gary claps twice.')}catch(e){}try{repAdd(2,'speech')}catch(e){}}}
+ else if(!G.newsPre){G.newsPre=1;try{breaking('Man on unfinished stage tests microphone. Again.')}catch(e){}}}
 function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);storyStage(dt);
  /* the river drains while the valve is open, and refills (the usual way) once it's shut */
  if(STORY.dry)for(let i=0;i<SEGS;i++)if(FILL[i]>0)FILL[i]=Math.max(0,FILL[i]-dt*.3);
