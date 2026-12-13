@@ -480,7 +480,7 @@ function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cin
 function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
   hideBosses(); if (GUARDS && !G.walk) for (const f of GUARDS) { f.c.root.visible = false; f.trail.on = false; }
-  G.foes = []; G.ais = []; G.allies = [];
+  G.foes = []; G.ais = []; G.allies = []; lampCrowd(false);
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
   if (G.kael) G.kael._att = null;
 }
@@ -1514,12 +1514,46 @@ async function lampCircle() {
     const L = N.ring[o.id]; o.lines = L ? L(sat) : null; o.gone = !L;
   }
   for (const s of W.spots) { if (s.id === 'fire') { s.then = 'name'; s.verb = 'Say the name'; s.need = null; } else if (s.ringLines) s.lines = s.ringLines; else s.hidden = true; }
+  lampCrowd(true, { c: [FX, FZ], r: [5.1, 6.6], taken: W.folk.filter(o => o.ring && !o.gone).map(o => o.ring).concat([N.ringSpawn]) });
   const [sx, sz] = N.ringSpawn; K.pos.set(sx, 0, sz); K.facing = Math.atan2(FX - sx, FZ - sz); K.place(); K.anim.replant(); K.anim.cape?.teleport();
   // from behind him, wide: the fire, and everybody round it on their feet
   const dx = FX - sx, dz = FZ - sz, l = Math.hypot(dx, dz), from = (b, sd, h) => [sx - dx / l * b + dz / l * sd, h, sz - dz / l * b - dx / l * sd];
   G.cam.cut([from(6.6, 2.2, 4.6), [FX, 1.2, FZ]], [from(5.2, 1.8, 3.6), [FX, 1.2, FZ]], 8);
   await wait(0.2); ui.setVeil(false); await wait(3.2); if (G.walk !== W) return;
   walkOn();
+}
+// "Forty of them round the fire. Thirty Teal at the edge of the light, not sitting." The rest of House Violet stand round
+// it behind the ones he can speak to, and Teal stands further out. Clones of the cadet lines, posed once and left standing
+// (a draw each, nothing per frame). Ours: how many, and where; canon is the forty and the thirty, on their feet.
+let CROWD = null;
+function lampCrowd(on, ring) {
+  if (!on) { if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; return; }
+  const n = qName === 'mobile' ? 5 : 10;
+  if (!CROWD) {
+    CROWD = { v: [], t: [] };
+    for (const [key, pool, off] of [['v', G.vpool, 2], ['t', G.pool, 5]]) {
+      const base = pool.slice(0, 2).map(f => f.c).filter(Boolean); if (!base.length) continue;
+      for (let i = 0; i < n; i++) {
+        const c = cloneCharacter(base[i % base.length]), hc = new THREE.Color(HAIR[(i * 5 + off) % HAIR.length]);
+        for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+        for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
+        if (c.sockets.blade) c.sockets.blade.group.visible = false;
+        scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
+        CROWD[key].push({ c, an, pose: [Ps.stand, Ps.tall, Ps.clasp][i % 3] });
+      }
+    }
+  }
+  const [FX, FZ] = ring.c, use = { v: 0, t: 0 };
+  for (let i = 0; i < 48; i++) {
+    const row = i % 2, key = row ? 't' : 'v'; if (use[key] >= CROWD[key].length) continue;
+    const a = (i / 24) * Math.PI * 2 + row * 0.13 + Math.sin(i * 2.3) * 0.05, r = ring.r[row] + Math.sin(i * 1.7) * 0.25;
+    const x = FX + Math.sin(a) * r, z = FZ + Math.cos(a) * r;
+    if (ring.taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.3) || (!ring.edge && !G.world.walkable(x, z))) continue;
+    const q = CROWD[key][use[key]++]; q.c.root.visible = true;
+    q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = Math.atan2(FX - x, FZ - z) + Math.sin(i * 3.1) * 0.2;
+    q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60);
+  }
+  for (const key of ['v', 't']) for (let k = use[key]; k < CROWD[key].length; k++) CROWD[key][k].c.root.visible = false;
 }
 // the name, said at the fire. The right one is fought there; a wrong one is fought on the ridge, against three
 async function lampName() {
@@ -2322,7 +2356,7 @@ async function bossRoom(room, A) {
     L.c.root.visible = true; L.state = 'cine'; L.poses = L.poses || posesFor(L.c); L.anim.override = L.poses.kneel; L.anim.force = true; L.place(); L.anim.replant();
   }
   ui.foe(B.foe[0], B.foe[1], B.foe[2] || 'Guard'); ui.place(...B.place);
-  if (room.set === 'lamp' && !wrong) G.world.campFire('lit');
+  if (room.set === 'lamp' && !wrong) { G.world.campFire('lit'); lampCrowd(true, { c: [cx, cz], r: [(B.r || A.r) + 1.0, (B.r || A.r) + 2.3], taken: [], edge: true }); }   /* the circle: they watch it */
   G.mode = 'intro';
   const mid = K.pos.clone().lerp(fs[0].pos, 0.5), gy = G.world.height(mid.x, mid.z);
   { const sy = Math.sin(A.cam), cy = Math.cos(A.cam), off = (d, h, sx) => [mid.x + sy * d + cy * sx, gy + h, mid.z + cy * d - sy * sx];
