@@ -50256,6 +50256,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       clasp: { ...stand, R: hand2([-0.04, -0.42, 0.2], [0.8, -0.3, 0.2], [0, 0, 1], [-0.7, -0.3, -0.3]), L: hand2([0.04, -0.43, 0.19], [-0.8, -0.3, 0.2], [0, 0, 1], [0.7, -0.3, -0.3]), gripR: 0.5, gripL: 0.5 },
       // her hand up to the light, so you can see what is on it
       raise: { ...stand, spine: [-2, 0, 0], head: [-4, 0, 0], R: hand2([-0.18, 0.12, 0.26], [0, 1, 0.1], [0, 0, 1], [-0.7, -0.6, 0]), gripR: 0.1 },
+      // the ear laid to a pipe: leaning in, the palm still flat on it (Seren at Bank Seven, OURS)
+      ear: { ...stand, hips: [0, -0.02, -0.03], spine: [18, -6, 6], neck: [8, 0, 0], head: [6, 0, 14], R: hand2([-0.1, -0.02, 0.44], [0, -0.1, 1], [0, 1, 0], [-0.7, -0.5, 0]), gripR: 0.05 },
       // reaching out to someone
       reach: { ...stand, spine: [6, 0, 0], R: hand2([-0.12, -0.12, 0.48], [0, -0.1, 1], [0, 1, 0], [-0.7, -0.5, 0]), gripR: 0.2 },
       // both hands up at someone's collar, the head bowed to it: pinning a thing on a man who kneels (the Pinning, ours)
@@ -50606,6 +50608,18 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         a.arrive = res;
       });
     }
+    function react(ids, o = {}) {
+      ids.filter((id) => actors[id]?.c.root.visible).forEach((id, i) => {
+        wait2((o.from || 0) + i * (o.step ?? 0.22) + Math.random() * 0.12).then(() => {
+          const a = actors[id];
+          if (!a?.c.root.visible) return;
+          if (o.face) a.face = Array.isArray(o.face) ? o.face[i % o.face.length] : o.face;
+          if (o.flinch) a.an.hitReact?.(0, o.flinch * (0.7 + Math.random() * 0.5));
+          if (o.look !== void 0) look(id, o.look && o.look.isVector3 ? o.look.clone() : o.look);
+        }).catch(() => {
+        });
+      });
+    }
     function ots(to, from, side = 1, dur = 0, back = 1.3, off = 0.86) {
       const A = actors[to], B = actors[from], ha = A.pos.y + A.c.def.height * 0.93, hb = B.pos.y + B.c.def.height * 0.93;
       const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, l = Math.hypot(dx, dz) || 1, nx = dx / l, nz = dz / l;
@@ -50775,11 +50789,24 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         walk("c1", 2.2, 2, 1.2);
         walk("c2", -2.4, 2.2, 1.2);
         shot([-0.4, 2.4, 7.2], [-0.2, 1.3, 2.2], 3);
+        {
+          const mid = actors.kael.c.root.position.clone().lerp(actors.seren.c.root.position, 0.5).setY(1.45);
+          react(["mara", "c1", "c2"], { face: "warm", look: mid, from: 1.4, step: 0.35 });
+          react(["ivo"], { face: "grief", look: mid, from: 1.8 });
+          wait2(2.6).then(() => {
+            if (actors.mara.c.root.visible) pose("mara", "clasp");
+          }).catch(() => {
+          });
+        }
         await narr("Mara binds you at the Pillar, in front of the whole crew, with chalk on your hands and Ivo crying louder than anyone.");
         look("ivo", actors.kael.c.root.position.clone().setY(1.6));
         actors.ivo.face = "grief";
         await say2("ivo", "I'm not crying. The square is dusty. The square is VERY dusty.");
         shot([-1, 1.5, 3.3], [-0.2, 1.25, 2.3], 1.4);
+        pose("seren", "reach");
+        actors.seren.face = "warm";
+        look("kael", actors.kael.c.root.position.clone().lerp(actors.seren.c.root.position, 0.45).setY(1.05));
+        actors.kael.face = "warm";
         await narr(`Seren draws the last ray of her sun on your wrist with her finger. "There," she says. "Now you've seen it."`, { dur: 6 });
       },
       // LAST BELL: Bay Three, the heart-furnace. The Authority believes in witnesses.
@@ -50817,6 +50844,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         look("celestine", actors.kael.c.root.position.clone().setY(1.6));
         await say2("celestine", "Gratitude, Cinderwell, is not a feeling. It is a practice. One practises.");
         shot([2.6, 2, 6], [0, 1.3, 1.6], 2.2);
+        react(["c3", "c4", "c1", "c2", "ivo", "mara"], { face: "set", step: 0.7, from: 0.6 });
         await narr("Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.");
         actors.celestine.face = "stern";
         await say2("celestine", "Silence.");
@@ -50831,6 +50859,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         shake = 0.5;
         pose("c1", "fold", 0.12);
         actors.c1.an.hitReact(0, 1);
+        react(["c3", "mara", "ivo", "c2", "c4", "tavi"], { face: ["fear", "worry"], flinch: 0.35, look: actors.c1.c.root.position.clone().setY(0.6), step: 0.12 });
         actors.kael.face = "hurt";
         await wait2(0.5);
         actors.kael.face = "grief";
@@ -50845,6 +50874,9 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         set.roar(1);
         shake = 1;
         ui2.flash();
+        react(["c3", "c4", "c1", "c2"], { face: "strain", flinch: 0.6, step: 0.08 });
+        react(["mara", "ivo", "tavi"], { face: "strain", flinch: 0.4, step: 0.1, from: 0.15 });
+        react(["c3", "c4", "c1", "c2", "mara", "ivo"], { face: "grief", look: actors.seren.c.root.position.clone().setY(1.5), from: 2.2, step: 0.4 });
         await narr("The Wardens haul the furnace doors open. The heat hits the back row like a slap. The whole bay turns the color of a wound.");
         await narr("Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.");
         turn("seren", "kael");
@@ -50891,6 +50923,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         shake = 1.4;
         set.roar(1.5);
         ui2.flash();
+        react(["ivo", "tavi", "mara", "c1", "c2", "c3", "c4"], { face: "grief", flinch: 0.3, look: null, step: 0.18 });
         await narr("The doors close.", { dur: 2.6 });
         veil(true);
         await wait2(0.8);
@@ -51160,6 +51193,11 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         pose("seren", "reach");
         actors.seren.face = "set";
         shot([-4.9, 1.6, -3.9], [-6.2, 1.35, -5.4], 1.2);
+        wait2(1.9).then(() => {
+          pose("seren", "ear", 0.9);
+          look("seren", [-7.6, 1.3, -5.7]);
+        }).catch(() => {
+        });
         await narr("Her palm flat on the pipe, first. Then her ear. It is telling her something it has never told the gauge.");
         await narr("There is more going into this bank than comes out of it at the rack. Not much. A breath in every forty.");
         pose("seren", "stand");
@@ -51280,6 +51318,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         await say2("ivo", "Mine's the one with the bent tip. Don't look at it like that. It cuts.");
         look("ivo", [-2.05, 1.6, -5.07]);
         actors.ivo.face = "mask";
+        react(["orin", "mara"], { look: V2([-2.05, 1.6, -5.07]), from: 1.2, step: 1.1 });
+        react(["orin", "mara"], { look: null, from: 3.4, step: 0.9 });
         await narr("He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.");
         look("ivo", null);
         walk("ivo", -1, -3, 0.8);
@@ -51326,6 +51366,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         await say2("warden", "Tier Six, Crew Three. All seats in. Balanced.");
         look("kael", [-2.3, 1.62, -5.07]);
         actors.kael.face = "grief";
+        react(["mara", "ivo", "orin"], { face: "grief", look: V2([-2.3, 1.55, -5.07]), step: 0.5, from: 0.4 });
         shot([-1.6, 1.62, -3.2], [-2.3, 1.62, -5], 1.4);
         await narr("He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.");
         veil(true);
@@ -51620,6 +51661,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         await say2("celestine", "I confess I admire it. A thief who tidies. It is almost civilized.");
         await say2("celestine", "But the account must balance. And an account is not balanced by putting air back. It is balanced by taking something back.");
         await say2("vale", "The bleed was routed through Valve Bank Seven. Crew Three. Night shift.");
+        react(crowd.map((c) => c[0]).filter((id) => !/^(kael|seren|mara)$/.test(id)), { face: ["fear", "worry"], flinch: 0.25, step: 0.1 });
         actors.kael.face = "fury";
         shot([-1.6, 1.15, -0.2], [-0.6, 0.95, 1.4], 1);
         await narr("Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.");
@@ -51637,6 +51679,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         look("kael", actors.seren.c.root.position.clone().setY(1.5));
         look("ivo", actors.seren.c.root.position.clone().setY(1.5));
         look("tavi", actors.seren.c.root.position.clone().setY(1.5));
+        react(crowd.map((c) => c[0]).filter((id) => !/^(kael|ivo|tavi|seren)$/.test(id)).concat(["vale"]), { look: actors.seren.c.root.position.clone().setY(1.5), step: 0.09 });
         await narr("Every head in the square turns. She does not look at you. She is very, very careful not to look at you.");
         look("celestine", actors.seren.c.root.position.clone().setY(1.55));
         turn("celestine", "seren");
@@ -51675,6 +51718,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         look("seren", actors.celestine.c.root.position.clone().setY(1.8));
         shot([1.75, 1.72, 0.5], [0.3, 1.65, -3], 1.6);
         await say2("celestine", "Seren Holloway of Crew Three. For theft from the Array, you are committed to the Array. Your breath returns to the covenant.");
+        react(["tavi", "ivo", "mara", ...crowd.map((c) => c[0]).filter((id) => !/^(kael|seren|mara|ivo|tavi)$/.test(id))], { face: "grief", flinch: 0.2, step: 0.15 });
         await say2("celestine", "The heart-furnace, Bay Three, at last bell. Crew Three will attend. Gratitude is best learned up close.", { dur: 6 });
         veil(true);
         await wait2(0.8);

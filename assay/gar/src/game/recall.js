@@ -73,6 +73,8 @@ export function posesFor(c) {
     clasp: { ...stand, R: hand([-0.04, -0.42, 0.2], [0.8, -0.3, 0.2], [0, 0, 1], [-0.7, -0.3, -0.3]), L: hand([0.04, -0.43, 0.19], [-0.8, -0.3, 0.2], [0, 0, 1], [0.7, -0.3, -0.3]), gripR: 0.5, gripL: 0.5 },
     // her hand up to the light, so you can see what is on it
     raise: { ...stand, spine: [-2, 0, 0], head: [-4, 0, 0], R: hand([-0.18, 0.12, 0.26], [0, 1, 0.1], [0, 0, 1], [-0.7, -0.6, 0]), gripR: 0.1 },
+    // the ear laid to a pipe: leaning in, the palm still flat on it (Seren at Bank Seven, OURS)
+    ear: { ...stand, hips: [0, -0.02, -0.03], spine: [18, -6, 6], neck: [8, 0, 0], head: [6, 0, 14], R: hand([-0.1, -0.02, 0.44], [0, -0.1, 1], [0, 1, 0], [-0.7, -0.5, 0]), gripR: 0.05 },
     // reaching out to someone
     reach: { ...stand, spine: [6, 0, 0], R: hand([-0.12, -0.12, 0.48], [0, -0.1, 1], [0, 1, 0], [-0.7, -0.5, 0]), gripR: 0.2 },
     // both hands up at someone's collar, the head bowed to it: pinning a thing on a man who kneels (the Pinning, ours)
@@ -241,6 +243,17 @@ export function makeRecall(renderer, ui, opts = {}) {
     return new Promise((res) => { a.arrive = res; });
   }
 
+  // a group reacting, one after another and not as one (OURS): a face, a flinch, a look, each a beat apart
+  function react(ids, o = {}) {
+    ids.filter(id => actors[id]?.c.root.visible).forEach((id, i) => {
+      wait((o.from || 0) + i * (o.step ?? 0.22) + Math.random() * 0.12).then(() => {
+        const a = actors[id]; if (!a?.c.root.visible) return;
+        if (o.face) a.face = Array.isArray(o.face) ? o.face[i % o.face.length] : o.face;
+        if (o.flinch) a.an.hitReact?.(0, o.flinch * (0.7 + Math.random() * 0.5));
+        if (o.look !== undefined) look(id, o.look && o.look.isVector3 ? o.look.clone() : o.look);
+      }).catch(() => {});
+    });
+  }
   // ------------------------------------------------------------------ the camera
   // over the shoulder (a cut, as shot and reverse shot are cut): the camera behind `from`'s shoulder (side 1 = his right as he faces), on `to`'s face, worked out
   // from where they actually stand (a walk the player made can end anywhere in its circle)
@@ -349,11 +362,16 @@ export function makeRecall(renderer, ui, opts = {}) {
       // the crew come over
       walk('ivo', -1.6, 3.4, 1.6); walk('mara', 1.4, 3.0, 1.1); walk('c1', 2.2, 2.0, 1.2); walk('c2', -2.4, 2.2, 1.2);
       shot([-0.4, 2.4, 7.2], [-0.2, 1.3, 2.2], 3);
+      { const mid = actors.kael.c.root.position.clone().lerp(actors.seren.c.root.position, 0.5).setY(1.45);
+        react(['mara', 'c1', 'c2'], { face: 'warm', look: mid, from: 1.4, step: 0.35 }); react(['ivo'], { face: 'grief', look: mid, from: 1.8 });
+        wait(2.6).then(() => { if (actors.mara.c.root.visible) pose('mara', 'clasp'); }).catch(() => {}); }   // Mara, for the binding: hands together
       await narr('Mara binds you at the Pillar, in front of the whole crew, with chalk on your hands and Ivo crying louder than anyone.');
       look('ivo', actors.kael.c.root.position.clone().setY(1.6));
       actors.ivo.face = 'grief';
       await say('ivo', "I'm not crying. The square is dusty. The square is VERY dusty.");
       shot([-1.0, 1.5, 3.3], [-0.2, 1.25, 2.3], 1.4);
+      // her finger on his wrist; his eyes go down to it, and hers stay on him (OURS)
+      pose('seren', 'reach'); actors.seren.face = 'warm'; look('kael', actors.kael.c.root.position.clone().lerp(actors.seren.c.root.position, 0.45).setY(1.05)); actors.kael.face = 'warm';
       await narr('Seren draws the last ray of her sun on your wrist with her finger. "There," she says. "Now you\'ve seen it."', { dur: 6 });
     },
 
@@ -380,6 +398,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('celestine', actors.kael.c.root.position.clone().setY(1.6));
       await say('celestine', 'Gratitude, Cinderwell, is not a feeling. It is a practice. One practises.');
       shot([2.6, 2.0, 6.0], [0, 1.3, 1.6], 2.2);
+      react(['c3', 'c4', 'c1', 'c2', 'ivo', 'mara'], { face: 'set', step: 0.7, from: 0.6 });   // the hum goes through them from the back
       await narr('Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.');
       actors.celestine.face = 'stern';
       await say('celestine', 'Silence.');
@@ -388,6 +407,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('wl', actors.c1.c.root.position.clone().setY(1.4));
       await walk('wl', -1.75, 2.2, 2.4); turn('wl', 'c1');
       await wait(0.25); actors.wl.tiltWant = 1.1; await wait(0.12); ui.flash(); shake = 0.5; pose('c1', 'fold', 0.12); actors.c1.an.hitReact(0, 1);
+      react(['c3', 'mara', 'ivo', 'c2', 'c4', 'tavi'], { face: ['fear', 'worry'], flinch: 0.35, look: actors.c1.c.root.position.clone().setY(0.6), step: 0.12 });
       actors.kael.face = 'hurt'; await wait(0.5); actors.kael.face = 'grief';
       await narr('A Warden drives a halberd butt into Hollis the welder. He folds without a sound. The humming stops. The silence after is worse.');
       actors.wl.tiltWant = 0; walk('wl', -0.85, -2.9, 1.0);
@@ -396,6 +416,8 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([0, 1.7, 3.4], [0, 1.6, -3.6], 3);
       await wait(2.6);
       set.open(true); set.roar(1); shake = 1.0; ui.flash();
+      react(['c3', 'c4', 'c1', 'c2'], { face: 'strain', flinch: 0.6, step: 0.08 }); react(['mara', 'ivo', 'tavi'], { face: 'strain', flinch: 0.4, step: 0.1, from: 0.15 });
+      react(['c3', 'c4', 'c1', 'c2', 'mara', 'ivo'], { face: 'grief', look: actors.seren.c.root.position.clone().setY(1.5), from: 2.2, step: 0.4 });
       await narr('The Wardens haul the furnace doors open. The heat hits the back row like a slap. The whole bay turns the color of a wound.');
       await narr('Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.');
       turn('seren', 'kael'); look('seren', actors.kael.c.root.position.clone().setY(1.65));
@@ -424,6 +446,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('She walks the last of it herself. They do not have to push her. She would not give them that.');
       await walk('seren', 0, -5.85, 0.5);
       set.open(false); await wait(1.0); actors.seren.c.root.visible = false; shake = 1.4; set.roar(1.5); ui.flash();
+      react(['ivo', 'tavi', 'mara', 'c1', 'c2', 'c3', 'c4'], { face: 'grief', flinch: 0.3, look: null, step: 0.18 });
       await narr('The doors close.', { dur: 2.6 });
       veil(true); await wait(0.8);
       // the eleven
@@ -596,6 +619,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await control('seren', [-6.2, -5.0], 0.4, 'Bank Seven is telling her something. Put a hand on it.');
       turn('seren', Math.PI); look('seren', [-6.2, 1.3, -5.8]); pose('seren', 'reach'); actors.seren.face = 'set';
       shot([-4.9, 1.6, -3.9], [-6.2, 1.35, -5.4], 1.2);
+      wait(1.9).then(() => { pose('seren', 'ear', 0.9); look('seren', [-7.6, 1.3, -5.7]); }).catch(() => {});   // then her ear
       await narr('Her palm flat on the pipe, first. Then her ear. It is telling her something it has never told the gauge.');
       await narr('There is more going into this bank than comes out of it at the rack. Not much. A breath in every forty.');
       pose('seren', 'stand');
@@ -677,6 +701,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-2.6, 1.7, -1.0], [-2.0, 1.65, -4.2], 1.0);
       await say('ivo', "Mine's the one with the bent tip. Don't look at it like that. It cuts.");
       look('ivo', [-2.05, 1.6, -5.07]); actors.ivo.face = 'mask';
+      react(['orin', 'mara'], { look: V([-2.05, 1.6, -5.07]), from: 1.2, step: 1.1 }); react(['orin', 'mara'], { look: null, from: 3.4, step: 0.9 });   // everybody on the crew does it
       await narr('He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.');
       look('ivo', null); walk('ivo', -1.0, -3.0, 0.8);
       // Orin
@@ -711,6 +736,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('warden', [-2.3, 1.5, -5.0]); shot([-1.9, 1.7, -2.8], [-0.95, 1.6, -4.15], 1.0);
       await say('warden', 'Tier Six, Crew Three. All seats in. Balanced.');
       look('kael', [-2.3, 1.62, -5.07]); actors.kael.face = 'grief';
+      react(['mara', 'ivo', 'orin'], { face: 'grief', look: V([-2.3, 1.55, -5.07]), step: 0.5, from: 0.4 });
       shot([-1.6, 1.62, -3.2], [-2.3, 1.62, -5.0], 1.4);
       await narr('He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.');
       veil(true); await wait(0.9);
@@ -901,6 +927,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('celestine', 'I confess I admire it. A thief who tidies. It is almost civilized.');
       await say('celestine', 'But the account must balance. And an account is not balanced by putting air back. It is balanced by taking something back.');
       await say('vale', 'The bleed was routed through Valve Bank Seven. Crew Three. Night shift.');
+      react(crowd.map(c => c[0]).filter(id => !/^(kael|seren|mara)$/.test(id)), { face: ['fear', 'worry'], flinch: 0.25, step: 0.1 });   // the name of the crew lands on all of them
       actors.kael.face = 'fury';
       shot([-1.6, 1.15, -0.2], [-0.6, 0.95, 1.4], 1.0);
       await narr('Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.');
@@ -914,6 +941,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       actors.seren.face = 'set';
       await say('seren', 'I turned the valve. Alone. Every night.');
       look('kael', actors.seren.c.root.position.clone().setY(1.5)); look('ivo', actors.seren.c.root.position.clone().setY(1.5)); look('tavi', actors.seren.c.root.position.clone().setY(1.5));
+      react(crowd.map(c => c[0]).filter(id => !/^(kael|ivo|tavi|seren)$/.test(id)).concat(['vale']), { look: actors.seren.c.root.position.clone().setY(1.5), step: 0.09 });   // every head, not three
       await narr('Every head in the square turns. She does not look at you. She is very, very careful not to look at you.');
       look('celestine', actors.seren.c.root.position.clone().setY(1.55)); turn('celestine', 'seren');
       ots('celestine', 'seren', 1);
@@ -933,6 +961,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('seren', actors.celestine.c.root.position.clone().setY(1.8));
       shot([1.75, 1.72, 0.5], [0.3, 1.65, -3.0], 1.6);
       await say('celestine', 'Seren Holloway of Crew Three. For theft from the Array, you are committed to the Array. Your breath returns to the covenant.');
+      react(['tavi', 'ivo', 'mara', ...crowd.map(c => c[0]).filter(id => !/^(kael|seren|mara|ivo|tavi)$/.test(id))], { face: 'grief', flinch: 0.2, step: 0.15 });
       await say('celestine', 'The heart-furnace, Bay Three, at last bell. Crew Three will attend. Gratitude is best learned up close.', { dur: 6 });
       veil(true); await wait(0.8);
     },
