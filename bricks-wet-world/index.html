@@ -1909,7 +1909,7 @@ for(const[cx,cz,ry,len]of BRIDGES){
 /* lane-rope buoys and sluice gates: each gate marks a section of the river */
 const ROPES=[];
 {
- const n=Math.round(RR*TAU/1.4),ins=new THREE.InstancedMesh(SPH(.17,8,6),vinyl('#ffffff'),n*2);ins.castShadow=false;
+ const n=Math.round(RR*TAU/1.4),ins=new THREE.InstancedMesh(LITE?new THREE.SphereGeometry(.17,6,4):SPH(.17,8,6),vinyl('#ffffff'),n*2);ins.castShadow=false;
  const m=new THREE.Matrix4(),c=new THREE.Color(),cols=['#ef4b4b','#ffffff','#2f6fdb','#ffffff'];let k=0;
  for(const rr of[RR-RW+.45,RR+RW-.45])for(let i=0;i<n;i++){const a=i/n*TAU;ROPES.push({a,rr,k});ins.setColorAt(k,c.set(cols[(i>>1)%4]));k++}
  ins.userData.m=m;world.add(ins);ROPES.ins=ins;
@@ -2294,13 +2294,13 @@ const _wp=new THREE.Vector3();
 const PN=260,parts=[],pIns=new THREE.InstancedMesh(SPH(.12,8,6),new THREE.MeshStandardMaterial({color:'#fff',roughness:.25}),PN);pIns.castShadow=false;
 pIns.instanceMatrix.setUsage(THREE.DynamicDrawUsage);pIns.frustumCulled=false;scene.add(pIns);
 for(let i=0;i<PN;i++){parts.push({l:0});pIns.setColorAt(i,new THREE.Color('#fff'))}
-let pNext=0;const _m=new THREE.Matrix4(),_c=new THREE.Color();
+let pNext=0;const _m=new THREE.Matrix4(),_c=new THREE.Color(),PCOL=new Float32Array(PN*3).fill(1);
 function burst(x,y,z,n,col,sp=5,up=4,life=.7,size=1,grav=18){for(let i=0;i<n;i++){const p=parts[pNext];pNext=(pNext+1)%PN;const a=rnd(0,TAU),s=rnd(.3,1)*sp;
- Object.assign(p,{x,y,z,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:rnd(.4,1)*up,l:life*rnd(.6,1),ml:life,sz:size*rnd(.6,1.2),g:grav});pIns.setColorAt(parts.indexOf(p),_c.set(col))}pIns.instanceColor.needsUpdate=true}
+ Object.assign(p,{x,y,z,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:rnd(.4,1)*up,l:life*rnd(.6,1),ml:life,sz:size*rnd(.6,1.2),g:grav});_c.set(col).toArray(PCOL,((pNext+PN-1)%PN)*3)}}
 /* a directed stream of water drops (the hydro jet) */
 function stream(n,x,y,z,dx,dy,dz,spd,life=.55){for(let i=0;i<n;i++){const k=pNext,p=parts[k];pNext=(pNext+1)%PN;const j=rnd(.85,1.1);
- Object.assign(p,{x:x+rnd(-.05,.05),y:y+rnd(-.05,.05),z:z+rnd(-.05,.05),vx:(dx+rnd(-.06,.06))*spd*j,vy:(dy+rnd(-.06,.06))*spd*j,vz:(dz+rnd(-.06,.06))*spd*j,l:life*rnd(.7,1),ml:life,sz:rnd(.7,1.15),g:14});pIns.setColorAt(k,_c.set(Math.random()<.5?'#e9fbff':'#9fe6ff'))}pIns.instanceColor.needsUpdate=true}
-function updParts(dt){for(let i=0;i<PN;i++){const p=parts[i];if(p.l>0){p.l-=dt;p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const s=Math.max(p.l/p.ml,0)*p.sz;_m.makeScale(s,s,s).setPosition(p.x,p.y,p.z)}else _m.makeScale(0,0,0);pIns.setMatrixAt(i,_m)}pIns.instanceMatrix.needsUpdate=true}
+ Object.assign(p,{x:x+rnd(-.05,.05),y:y+rnd(-.05,.05),z:z+rnd(-.05,.05),vx:(dx+rnd(-.06,.06))*spd*j,vy:(dy+rnd(-.06,.06))*spd*j,vz:(dz+rnd(-.06,.06))*spd*j,l:life*rnd(.7,1),ml:life,sz:rnd(.7,1.15),g:14});_c.set(Math.random()<.5?'#e9fbff':'#9fe6ff').toArray(PCOL,k*3)}}
+function updParts(dt){let j=0;const ca=pIns.instanceColor.array;for(let i=0;i<PN;i++){const p=parts[i];if(p.l>0){p.l-=dt;p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const s=Math.max(p.l/p.ml,0)*p.sz;_m.makeScale(s,s,s).setPosition(p.x,p.y,p.z);pIns.setMatrixAt(j,_m);ca[j*3]=PCOL[i*3];ca[j*3+1]=PCOL[i*3+1];ca[j*3+2]=PCOL[i*3+2];j++}}const was=pIns.userData.pc|0;pIns.userData.pc=j;pIns.count=j;if(j||was){pIns.instanceMatrix.needsUpdate=true;pIns.instanceColor.needsUpdate=true}}
 const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.12,8,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0}));ring.rotation.x=Math.PI/2;scene.add(ring);let ringT=1;
 
 /* ---------- sound (all synthesized) ---------- */
@@ -6492,6 +6492,30 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);
  const cols=[...[-1,1].map(sx=>colCyl(cx+Math.cos(a)*sx*W,cz+Math.sin(a)*sx*W,.32,DECK,DECK+H)),colBox(cx,cz,W+.4,.25,DECK+H-.35,DECK+H+.5,-a)];
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
  STORY.arch={g,cols,cut,pre,m:-1}}
+/* opening day, by the arch: a little stage on the outer bank where Mayor Glenn gives the speech, up with the arch */
+{const a=.82,r=65.5,cx=Math.cos(a)*r,cz=Math.sin(a)*r,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
+ const wd=vinyl('#d9a066',{roughness:.7}),bl=vinyl('#1f6fd0',{roughness:.45,clearcoat:.2}),yl=vinyl('#ffd23d',{roughness:.4,clearcoat:.2}),wh=vinyl('#ffffff',{roughness:.5}),dk=vinyl('#26282c',{roughness:.6}),gr=vinyl('#5b6068',{roughness:.5,metalness:.3}),rd=vinyl('#e8382f',{roughness:.45});
+ const HX=1.5,HZ=2.5,PH=.5,cols=[],L=(lx,lz)=>[cx+Math.cos(a)*lx-Math.sin(a)*lz,cz+Math.sin(a)*lx+Math.cos(a)*lz];
+ const box=(w,h,d,m,x,y,z)=>add(RBOX(w,h,d,Math.min(.04,h*.2)),m,g,[x,y,z]),col=(lx,lz,hx,hz,y0,y1)=>{const[x,z]=L(lx,lz);cols.push(colBox(x,z,hx,hz,DECK+y0,DECK+y1,-a))};
+ /* the deck, its blue skirt and yellow trim, and a step up on the river side */
+ box(HX*2,PH-.08,HZ*2,bl,0,(PH-.08)/2,0);box(HX*2+.1,.08,HZ*2+.1,wd,0,PH-.04,0);box(.06,.07,HZ*2+.14,yl,-HX-.05,PH-.16,0);
+ box(.5,.24,1.4,wd,-HX-.25,.12,-1.4);col(0,0,HX,HZ,0,PH);col(-HX-.25,-1.4,.25,.7,0,.24);
+ /* the backdrop on the far side, with its sign facing the river */
+ for(const z of[-HZ+.15,HZ-.15]){add(CYL(.08,.09,2.9,8),wh,g,[HX-.15,PH+1.45,z]);add(SPH(.13,8,6),yl,g,[HX-.15,PH+2.95,z])}
+ box(.12,1.5,HZ*2-.2,bl,HX-.15,PH+2.05,0);box(.14,.12,HZ*2-.1,yl,HX-.15,PH+2.84,0);box(.14,.12,HZ*2-.1,yl,HX-.15,PH+1.26,0);col(HX-.15,0,.1,HZ,PH,PH+3);
+ const t=signTex('OPENING DAY','MAYOR GLENN · THE LAZY RIVER','#1f6fd0','#ffd23d','#ffffff');signPlane(g,t,HX-.23,PH+2.05,0,4.4,-Math.PI/2);
+ /* balloons on the posts */
+ const bc=['#ff5fa2','#ffd23d','#2f6fdb'];for(const z of[-HZ+.15,HZ-.15])for(let k=0;k<3;k++){const by=PH+3.5+(k%2)*.3,bz=z+(k-1)*.36;add(SPH(.26,10,7),vinyl(bc[k],{roughness:.3,clearcoat:.5}),g,[HX-.15,by,bz],[0,0,0],[1,1.18,1]);add(CYL(.01,.01,by-PH-3.1,4),wh,g,[HX-.15,(PH+3.05+by-.26)/2,(z+bz)/2],[(bz-z)*1.1,0,0])}
+ /* the podium with its microphone */
+ box(.62,1.05,.75,bl,-.35,PH+.525,0);box(.7,.08,.83,yl,-.35,PH+1.09,0);box(.02,.36,.5,rd,-.67,PH+.68,0);col(-.35,0,.31,.38,PH,PH+1.13);
+ add(CYL(.015,.015,.42,5),gr,g,[-.52,PH+1.32,0],[0,0,.45]);add(SPH(.055,8,6),dk,g,[-.63,PH+1.52,0]);
+ /* a speaker each side, cones facing the river */
+ for(const z of[-HZ+.45,HZ-.45]){box(.6,1.3,.62,dk,.15,PH+.65,z);for(const y of[.38,.95]){add(CYL(y<.5?.21:.13,y<.5?.21:.13,.04,12),gr,g,[-.17,PH+y,z],[0,0,Math.PI/2])}col(.15,z,.3,.31,PH,PH+1.3)}
+ /* bunting along the front edge */
+ for(let k=0;k<9;k++){const z=-HZ+.3+k*(HZ*2-.6)/8;add(new THREE.ConeGeometry(.13,.3,3),vinyl(['#ef4b4b','#ffd23d','#2f6fdb','#3cc46a','#ff5fa2'][k%5],{roughness:.6}),g,[-HX-.06,PH-.2,z],[Math.PI,0,0])}
+ mergeKids(g,m=>m.material.isMeshBasicMaterial?null:m.material.roughness+'|'+m.material.clearcoat+'|'+(m.material.metalness||0)+'|'+!!m.geometry.index);
+ for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
+ STORY.stage={g,cols}}
 /* act two, in the world: while the river stands drained, sawhorses on both banks and tape across the channel, with a sign that sends you to the pump house */
 {const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
  const W=RW+.9,rail=new THREE.MeshStandardMaterial({map:stripes('#ff7a1a'),roughness:.6}),wh=vinyl('#f4f4f4',{roughness:.6}),amb=new THREE.MeshStandardMaterial({color:'#ffb020',emissive:'#ff9a00',emissiveIntensity:1.2,roughness:.4}),
@@ -6526,7 +6550,7 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);
  for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
  STORY.flags={g,cols,n:idx.length}}
 function storyArch(){const Q=STORY.closed;if(Q){const on=!!STORY.dry&&!finished;if(Q.on!==on){Q.on=on;Q.g.visible=on;for(const c of Q.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}}const A=STORY.arch;if(!A)return;const m=finished?2:(riverDone()&&!STORY.dry)?1:0;if(A.m===m)return;A.m=m;const on=m>0;
- A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;const F=STORY.flags;if(F)F.g.visible=on;for(const c of F?A.cols.concat(F.cols):A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
+ A.g.visible=on;A.cut.visible=m===2;A.pre.visible=m===1;const F=STORY.flags,G=STORY.stage;if(F)F.g.visible=on;if(G)G.g.visible=on;for(const c of A.cols.concat(F?F.cols:[],G?G.cols:[])){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
 /* act one, the hook: once nothing else is pointing anywhere, the phone points at the nearest garden on the ring */
 function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||typeof PHN==='undefined'||PHN.ping||playT<25)return;STORY.hooked=true;
  let b=null,bd=1e9;for(const q of RIV.secs){const d=Math.hypot(q.sx-P.x,q.sz-P.z);if(d<bd){bd=d;b=q}}if(!b)return;
