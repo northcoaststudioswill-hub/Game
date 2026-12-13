@@ -6,9 +6,16 @@
 //  • Wind chimes and a birdbath: they just make the place nicer (chimes in the breeze, birds stopping by).
 import { fmtMoney } from '../core/util.js';
 import { ITEMS } from '../data/items.js';
+import { firstName } from '../core/names.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath', 'bench']);
+const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath', 'bench', 'hammock', 'produceStall']);
+// what a market stall can sell: food, catches, pickings and crafts (not tools, keepsakes, research or decor)
+export const SELLABLE = (k) => { const I = ITEMS[k]; return !!I && I.value > 0 && !I.key && !I.research && !I.decor && !['bait', 'parcel', 'lost_parcel', 'bandage', 'feed', 'wood', 'stone', 'clay', 'reeds', 'brass', 'alloy'].includes(k); };
+const HAMMOCK = ['The sky goes by, one cloud at a time.', 'Somebody\'s foot is in somebody\'s face. Nobody minds.', 'The hammock creaks. Neither of you moves.', 'A leaf drifts down and lands on you both.'];
+const HAMMOCK_NIGHT = ['Stars, more of them every minute you look.', 'A shooting star. You both point at once.', 'The lanterns in town go out one by one.'];
+const BUY = ['Oh, these look lovely.', 'Fresh? Wonderful. I\'ll take one.', 'Just what I came out for.', 'Don\'t mind if I do.', 'I\'ve been hoping someone would sell these.'];
+const BUY_TWO = ['You two make a good team behind there.', 'Service with two smiles!', 'Best stall in town, and the friendliest.'];
 const STARS = [
   'The Kettle: four bright stars and a curl of steam.', 'The Sleepy Fox, nose tucked under its tail.', 'The Lantern Bearer, walking west all night.',
   'The Two Boats, side by side on a sea of dark.', 'The Little Bell, which seems to twinkle in time.', 'A smudge of light that turns out to be a whole cloud of stars.',
@@ -39,6 +46,14 @@ export class Yard {
     } else if (t === 'bench') { // a bench you put down: anyone can sit, residents included
       it.seats = [-0.45, 0.45].map((lx) => { const [sx, sz] = at(lx, 0.1); return { x: sx, z: sz, y: y - 0.05, rot, out: 0.9, yard: it }; });
       g.interactions.add({ id, pos: { x, y: y + 0.5, z }, r: 1.9, prio: 0.6, noAnim: true, label: (p) => this.seatLabel(p, it, '🪑 Sit on the bench'), act: (p) => this.sit(p, it) });
+    } else if (t === 'hammock') {
+      it.ham = { obj: it.obj.getObjectByName('bed'), amp: 0, a: 0, both: 0 };
+      it.seats = [-0.42, 0.42].map((lx) => { const [sx, sz] = at(lx, 0); return { x: sx, z: sz, y: y + 0.82, rot, out: 0.95, yard: it }; });
+      g.interactions.add({ id, pos: { x, y: y + 0.8, z }, r: 2.1, prio: 0.6, noAnim: true, label: (p) => this.seatLabel(p, it, '🏝️ Lie in the hammock'), act: (p) => this.sit(p, it) });
+    } else if (t === 'produceStall') {
+      it.rec.stock = it.rec.stock || {}; it.stallT = { day: -1, sold: 0, coins: 0, both: -1 };
+      const [fx, fz] = at(0, 1.45); it.front = { x: fx, z: fz };
+      g.interactions.add({ id, pos: { x, y: y + 0.9, z }, r: 2.4, prio: 0.6, label: (p) => this.stallLabel(p, it), act: (p) => this.stock(p, it) });
     } else if (t === 'telescope') {
       it.scope = { by: [-99, -99] };
       g.interactions.add({ id, pos: { x, y: y + 1, z }, r: 1.8, prio: 0.6, label: () => '🔭 Look through the telescope', act: (p) => this.look(p, it) });
@@ -56,6 +71,7 @@ export class Yard {
   removed(it) {
     const g = this.game; if (!it.yard) return;
     if (g.townLife) g.townLife.removeBuilt(it);
+    if (it.rec.stock) { const o = g.players.find((p) => p && p.slot === it.rec.by) || g.players.find(Boolean); for (const [k, n] of Object.entries(it.rec.stock)) if (o && n > 0) o.give(k, n); it.rec.stock = {}; } // unsold goods come back
     for (const p of g.players) if (p && p.benchAt && p.benchAt.b.yard === it && g.cozy) { p.emote = null; g.cozy.standUp(p); }
     if (it.roost && g.life && g.life.extraRoosts) g.life.extraRoosts = g.life.extraRoosts.filter((r) => r !== it.roost);
     this.list = this.list.filter((x) => x !== it);
@@ -113,6 +129,7 @@ export class Yard {
     for (const it of this.list) {
       if (it.seats) { const on = this.sitters(it).length > 0; for (const c of it.cols) if (c.seat) c.enabled = !on; }
       if (it.swing) this.swing(it, dt, day);
+      else if (it.ham) this.hammock(it, dt, day);
       else if (it.pic) this.picnic(it, dt, day);
       else if (it.chimes) {
         const w = 0.5 + 0.5 * Math.sin(this.t * 0.37 + it.rec.id);
@@ -136,6 +153,61 @@ export class Yard {
         if (g.together) g.together.grow(40);
       }
     } else S.both = 0;
+  }
+  hammock(it, dt, day) {
+    const g = this.game, S = it.ham, who = this.sitters(it), want = who.length ? (who.length > 1 ? 0.07 : 0.05) : 0.015;
+    S.amp += (want - S.amp) * Math.min(1, dt * 0.8); S.a += dt * 1.1;
+    const ang = Math.sin(S.a) * S.amp; if (S.obj) S.obj.rotation.x = ang;
+    for (const s of it.seats) s.y = it.y + 0.82 - Math.abs(ang) * 0.3;
+    for (const p of who) if (p.rec.health < p.rec.maxHealth && Math.random() < dt / 20) p.rec.health += 1; // a slow rest
+    if (who.length > 1) {
+      S.both += dt;
+      if (S.both > 5 && it.yard.day !== day) {
+        it.yard.day = day; const h = g.state.hour, night = h >= 20 || h < 5;
+        g.toast(null, `🏝️ ${who[0].name} and ${who[1].name} squeeze into the hammock together.`); g.caption(null, pick(night ? HAMMOCK_NIGHT : HAMMOCK));
+        if (g.together) g.together.grow(40);
+      }
+    } else S.both = 0;
+  }
+  // ------------------------------------------------------------ market stall
+  stockCount(it) { let n = 0; for (const v of Object.values(it.rec.stock || {})) n += v; return n; }
+  bestSellable(p) { let best = null, bn = 0; for (const [k, n] of Object.entries(p.rec.inv)) if (n > bn && SELLABLE(k)) { best = k; bn = n; } return best; }
+  minders(it) { return this.game.players.filter((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - it.rec.x, p.pos.z - it.rec.z) < 4.5); }
+  stallLabel(p, it) {
+    const n = this.stockCount(it), k = this.bestSellable(p);
+    if (k) return `🧺 Put ${ITEMS[k].name} on the stall${n ? ` · ${n} for sale` : ''}`;
+    return n ? `🧺 ${n} for sale · ${fmtMoney(it.stallT.coins)} taken today` : null;
+  }
+  /** Move up to ten of whatever you have most of onto the stall. */
+  stock(p, it) {
+    const g = this.game, k = this.bestSellable(p); if (!k) return;
+    const n = Math.min(10, p.rec.inv[k]); p.give(k, -n); it.rec.stock[k] = (it.rec.stock[k] || 0) + n;
+    p.anim.play('interact', 0.6); g.audio.sfx('pickup', it.obj.position);
+    g.toast(p, `🧺 ${n} ${ITEMS[k].name} out on the stall. Residents passing by will stop to buy.`);
+  }
+  /** A resident at the counter buys one thing. Minding the stall gets a better price; minding it together, better still. */
+  sell(n, it) {
+    const g = this.game, S = it.stallT, day = g.state.day, keys = Object.keys(it.rec.stock).filter((k) => it.rec.stock[k] > 0);
+    if (S.day !== day) { S.day = day; S.sold = 0; S.coins = 0; }
+    const who = this.minders(it), two = who.length > 1;
+    if (!keys.length) { if (g.reactions && who.length) g.reactions.say(n, 'Sold out? Next time, then!', 3); return false; }
+    const k = keys.sort((a, b) => ITEMS[b].value - ITEMS[a].value)[Math.floor(Math.random() * Math.min(3, keys.length))];
+    it.rec.stock[k] -= 1; if (it.rec.stock[k] <= 0) delete it.rec.stock[k];
+    const price = Math.max(3, Math.round(ITEMS[k].value * (two ? 1.5 : who.length ? 1.25 : 1)));
+    g.addFunds(price, 'Market stall'); S.sold += 1; S.coins += price;
+    g.audio.sfx('coin', it.obj.position); n.anim.play('nod', 1.2);
+    if (who.length) {
+      if (g.reactions) g.reactions.say(n, two && Math.random() < 0.5 ? pick(BUY_TWO) : pick(BUY), 3);
+      g.toast(null, `🧺 ${firstName(n)} bought ${ITEMS[k].name} · +${fmtMoney(price)}${two ? ' · together' : ''}`);
+      for (const p of who) g.npcs.befriend(n.id, p.slot, two ? 0.08 : 0.05);
+      if (two && S.both !== day && S.sold >= 3) { S.both = day; g.toast(null, '🧺 Three sales already. Running a stall is more fun with two.'); if (g.together) g.together.grow(30); }
+    }
+    if (!this.stockCount(it) && who.length) setTimeout(() => g.toast(null, '🧺 Sold out!'), 1200);
+    return true;
+  }
+  rows() {
+    const r = []; for (const it of this.list) if (it.rec.t === 'produceStall') { const n = this.stockCount(it); r.push({ label: `🧺 Your market stall: ${n ? `${n} for sale` : 'empty'}`, sub: it.stallT.day === this.game.state.day && it.stallT.sold ? `${it.stallT.sold} sold today for ${fmtMoney(it.stallT.coins)}.` : 'Stock it from your bag. Stand by it together for better prices.' }); }
+    return r;
   }
   picnic(it, dt, day) {
     const g = this.game, P = it.pic, who = this.sitters(it), all = g.players.filter(Boolean);

@@ -52,6 +52,8 @@ export const PLACEABLES = {
   birdFeeder: { name: 'Bird feeder', icon: '🐦', cost: 30, prop: 'birdFeeder', r: 0.7, toy: true, desc: 'Sparrows come and settle around it.' },
   swingSeat: { name: 'Garden swing', icon: '🪢', cost: 140, prop: 'swingSeat', r: 1.6, toy: true, desc: 'A swing seat for two. Sit side by side and sway.' },
   picnicTable: { name: 'Picnic table', icon: '🧺', cost: 90, prop: 'picnicTable', r: 1.25, toy: true, desc: 'Seats four. Sit down together and share whatever snacks you\'ve brought.' },
+  hammock: { name: 'Hammock', icon: '🏝️', cost: 120, prop: 'hammock', r: 1.9, toy: true, desc: 'Room for two. Lie back together and watch the sky go by.' },
+  produceStall: { name: 'Market stall', icon: '🧺', cost: 150, prop: 'stall', cfg: { color: 'sage' }, r: 1.4, toy: true, desc: 'Stock it with your catch and pickings. Residents stop by to buy; mind it together for better prices.' },
   telescope: { name: 'Telescope', icon: '🔭', cost: 160, prop: 'telescope', r: 0.7, toy: true, desc: 'Look at the stars after dark, or spy on the valley by day.' },
   wishingWell: { name: 'Wishing well', icon: '🪙', cost: 180, prop: 'wishingWell', r: 1.1, toy: true, desc: 'Toss in a coin and make a wish (◈1). Sometimes wishes come true.' },
   windChime: { name: 'Wind chimes', icon: '🎐', cost: 30, prop: 'windChime', r: 0.6, toy: true, desc: 'Tinkles in the breeze.' },

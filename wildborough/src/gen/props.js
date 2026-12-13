@@ -129,6 +129,15 @@ P.songCrystal = (g) => { part(g, lathe([[0.001, 0], [0.22, 0.25], [0.18, 0.6], [
 P.glider = (g) => { part(g, cyl(0.02, 0.02, 1.0, 8), M('brass'), { r: [0, 0, Math.PI / 2] }); const w = part(g, sphere(1, 20, 8), M('frosted', 'butter'), { p: [0, 0.5, -0.1], s: [1.3, 0.12, 0.6] }); for (const s of [-1, 1]) part(g, cyl(0.01, 0.01, 0.6, 4), M('darkMetal'), { p: [s * 0.45, 0.25, 0], r: [0, 0, s * 0.5] }); };
 P.cargoBox = (g, c) => { part(g, roundedBox(0.55, 0.45, 0.45, 0.08), M('wood', 'sand')); part(g, roundedBox(0.57, 0.08, 0.47, 0.03), M('enamel', c.color || 'terracotta')); };
 
+P.hammock = (g, c) => { // two posts and a striped cloth slung between them; the cloth group sways (sim/yard.js)
+  const wood = M('wood', c.wood || 'clay');
+  for (const sx of [-1.75, 1.75]) { part(g, cyl(0.08, 0.1, 1.9, 8), wood, { p: [sx, 0.95, 0] }); part(g, sphere(0.1, 8, 6), wood, { p: [sx, 1.92, 0] }); }
+  const bed = group(g, { p: [0, 1.55, 0] }); bed.name = 'bed';
+  const N = 9, cols = [c.color || 'coral', 'cream'];
+  for (let i = 0; i < N; i++) { const t = (i + 0.5) / N - 0.5, x = t * 2.9, y = -0.75 + (t * 2) ** 2 * 0.62, x2 = ((i + 1.5) / N - 0.5) * 2.9, y2 = -0.75 + ((x2 / 2.9) * 2) ** 2 * 0.62; part(bed, roundedBox(2.9 / N + 0.04, 0.05, 0.85, 0.02), M('enamel', cols[i % 2]), { p: [x, y, 0], r: [0, 0, Math.atan2(y2 - y, x2 - x) * (i < N / 2 ? 1 : 1)] }); }
+  for (const sx of [-1, 1]) part(bed, cyl(0.012, 0.012, 0.5, 4), M('darkMetal'), { p: [sx * 1.6, -0.12, 0], r: [0, 0, sx * 0.9] });
+  mergeProp(bed);
+};
 P.liftEnd = () => {}; // an empty hand-hold: the thing being carried is placed by sim/moving.js
 export const PROP_TYPES = Object.keys(P);
 // ---------- task props (held while working odd jobs, pastimes and crafts; origin = the grip, +Y = out of the fist) ----------

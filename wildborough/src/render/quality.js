@@ -15,7 +15,7 @@ export class Quality {
     const lvl = m === 'high' ? 0 : m === 'low' ? this.steps.length - 1 : this.level;
     r.setPixelRatio(this.steps[lvl]);
     if (g.W) r.setSize(g.W, g.H, false);
-    this.shadowEvery = lvl >= 3 ? 3 : lvl >= 2 ? 2 : 1;
+    this.shadowEvery = lvl >= 3 ? 3 : lvl >= 2 || (mobile && lvl >= 1 && m === 'auto') ? 2 : 1; // phones redraw shadows every other frame from the start
     r.shadowMap.autoUpdate = this.shadowEvery === 1;
     this.applied = lvl;
   }
