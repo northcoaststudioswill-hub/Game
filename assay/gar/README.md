@@ -229,6 +229,15 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
+### Memories: the look pass
+
+- Each memory opens on a title card with its name and when it happened, so the screen is never black while the people load.
+- Over-the-shoulder shots use a longer lens, so faces are larger and the background is softer.
+- The square: the puddles look wet (a ragged edge, a dull reflection) instead of black discs. The Lumen Pillar is glass panes in mullions instead of a flat glow. The dust motes are soft and fade when close to the camera.
+- The Line: the two cameras that sat outside the bay wall are now inside, so the walk to the relay is no longer black.
+- Lift Zero: the light from the open lift is halved, so the walls no longer go flat cream. The Table: the tabletop and lamps are toned down, so the table is no longer pure white.
+- A caption from the last scene no longer carries over into the next memory.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.

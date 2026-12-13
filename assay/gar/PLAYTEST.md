@@ -94,6 +94,8 @@ There is no separate start for the back half any more: a run goes on past the Fo
 
 17. The opening, the Pairing and the day-three camp: did the people read as people? Watch the mouths when someone speaks, whether the others turn to them, the faces, and the folded arms and slumps. Note anything stiff, odd or clipping (a hand through armour, a head turned too far).
 
+18. The memories (the things in Sorrel's room): did each one look finished? Note any shot where you could not see the people, a black or flat-white screen, or a set that looked unfinished next to the rest of the game.
+
 ## What to write down
 
 - **Lost:** any moment you did not know what was happening, what to press, or what a word or number meant. Note where it was and what the screen showed.
