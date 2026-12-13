@@ -435,8 +435,8 @@ export function buildHub(renderer, opts = {}) {
     const fx = inR ? pos.x : Math.max(-1.0, Math.min(1.4, pos.x * 0.6));
     if (inR && talkAt) { const mx = (pos.x + talkAt.x) / 2; p.set(mx + 0.6, 1.75, Math.max(pos.z, talkAt.z) + 4.1); a.set(mx, 1.3, Math.min(pos.z, talkAt.z) - 0.2); return; }
     const cx = inR ? Math.max(pos.x < Lx0 - 2 ? x0 + 1.2 : Lx0 + 2.6, Math.min(pos.x < Lx0 - 2 ? x1 - 2.4 : Lx1 - 2.6, pos.x)) : 0;
-    p.set(inR ? cx : fx + 0.6, inR ? 2.3 : 2.75, inR ? 6.6 : Math.max(2.6, pos.z + 3.4));
-    a.set(inR ? cx * 0.25 + Math.max(cx - 0.8, Math.min(cx + 0.8, pos.x)) * 0.75 : camera.aspect < 1 ? fx * 0.4 + pos.x * 0.6 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.05, inR ? -1.2 : Math.min(pos.z, 2.5) - 0.4);
+    p.set(inR ? cx : fx + 0.6, inR ? 2.3 : 2.75, inR ? 6.6 : Math.max(2.9, pos.z + 3.8));
+    a.set(inR ? cx * 0.25 + Math.max(cx - 0.8, Math.min(cx + 0.8, pos.x)) * 0.75 : camera.aspect < 1 ? fx * 0.4 + pos.x * 0.6 : fx * 0.8 + pos.x * 0.2, inR ? 1.5 : 1.22, inR ? -1.2 : Math.min(pos.z, 2.5) - 0.4);
   };
   const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3();
   // ---------------------------------------------------------------- the people he remembers on the ring
