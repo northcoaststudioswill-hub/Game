@@ -31,6 +31,22 @@ function flagTexture() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// the wall: dressed courses, darker joints, soot rising from the floor and grime where hands have leaned (ours)
+function wallTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#4a463f'; g.fillRect(0, 0, 512, 256);
+  const rows = 9, h = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = (r % 2) * -36;
+    while (x < 512) { const w = 54 + Math.random() * 48, k = 0.82 + Math.random() * 0.3; g.fillStyle = `rgb(${120 * k | 0},${113 * k | 0},${100 * k | 0})`; g.fillRect(x + 2, r * h + 2, w - 4, h - 4);
+      g.fillStyle = 'rgba(255,240,215,0.06)'; g.fillRect(x + 2, r * h + 2, w - 4, 2); x += w; }
+  }
+  const soot = g.createLinearGradient(0, 256, 0, 120); soot.addColorStop(0, 'rgba(18,14,10,0.55)'); soot.addColorStop(1, 'rgba(18,14,10,0)'); g.fillStyle = soot; g.fillRect(0, 120, 512, 136);
+  for (let i = 0; i < 26; i++) { const x = Math.random() * 512, w = 6 + Math.random() * 22, top = 40 + Math.random() * 120, gr = g.createLinearGradient(0, 256, 0, top); gr.addColorStop(0, 'rgba(20,15,10,0.28)'); gr.addColorStop(1, 'rgba(20,15,10,0)'); g.fillStyle = gr; g.fillRect(x, top, w, 256 - top); }
+  for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(25,20,15,${Math.random() * 0.14})`; g.fillRect(Math.random() * 512, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(7, 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 const flameTex = (() => {
   let t = null;
   return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(16, 48, 1, 16, 40, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(160,200,255,.9)'); gr.addColorStop(1, 'rgba(60,110,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 64); t = new THREE.CanvasTexture(c); return t; };
@@ -62,7 +78,7 @@ export function buildChamber() {
   const flag = flagTexture();
   const floorM = M.floor.clone(); floorM.map = flag; floorM.color.set('#a39c8f');
   const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 0.2, 48), floorM); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 40, 1, true), M.wall); wall.material = M.wall.clone(); wall.material.side = THREE.BackSide; wall.position.y = H / 2; wall.receiveShadow = true; group.add(wall);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 40, 1, true), M.wall); wall.material = M.wall.clone(); wall.material.map = wallTexture(); wall.material.color.set('#c9c0b0'); wall.material.side = THREE.BackSide; wall.position.y = H / 2; wall.receiveShadow = true; group.add(wall);
   const ceil = new THREE.Mesh(new THREE.CircleGeometry(R, 40), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; group.add(ceil);
   // a worn step at the foot of the wall
   const step = new THREE.Mesh(new THREE.TorusGeometry(R - 0.15, 0.22, 4, 48), M.dark); step.rotation.x = Math.PI / 2; step.scale.z = 0.6; step.position.y = 0.05; group.add(step);
@@ -104,6 +120,14 @@ export function buildChamber() {
   for (const z of [R - 1.2, -(R - 1.2)]) { const l = new THREE.PointLight('#ffb070', 3, 6, 2); l.position.set(1.2, 2.6, z); group.add(l); small.push(l); const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), glowM); b.position.copy(l.position); group.add(b); }
   // the Assayers' own light: the blue under the hems, a little on the balcony
   const blue = new THREE.PointLight('#6f9cff', 4, 7, 2); blue.position.set(0, BY + 0.4, -(R - 1.0)); group.add(blue);
+  // brackets on the bare south wall, their flames no more than a glow: the room is lit from above (ours)
+  { const brM = new THREE.MeshBasicMaterial({ color: '#ffcf8a' }), brG = new THREE.BoxGeometry(0.08, 0.34, 0.1), cupG = new THREE.CylinderGeometry(0.09, 0.05, 0.1, 8), flG = new THREE.SphereGeometry(0.055, 8, 6);
+    for (const a of [0.55, 1.15, 1.75, -0.55, -1.15, -1.75]) {
+      const b = new THREE.Group(); b.rotation.y = a; group.add(b);   /* angle 0 is the south door: the balcony is opposite */
+      const arm = new THREE.Mesh(brG, M.iron); arm.position.set(0, 2.05, R - 0.06); b.add(arm);
+      const cup = new THREE.Mesh(cupG, M.iron); cup.position.set(0, 2.25, R - 0.16); b.add(cup);
+      const fl = new THREE.Mesh(flG, brM); fl.position.set(0, 2.34, R - 0.16); fl.scale.y = 1.5; b.add(fl);
+    } }
   group.visible = false;
   return {
     group, spot, watchers, floorY: 0,
