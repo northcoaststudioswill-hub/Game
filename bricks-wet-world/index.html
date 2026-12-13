@@ -2992,7 +2992,7 @@ function titleButtons(){const d=readSave(),has=!!d;$('btnPlay').querySelector('b
  else t='Brick wants a lazy river. Tonight.';$('tSave').textContent=t;if(typeof tFocus==='function')setTimeout(()=>tFocus(0),0)}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function chips(el,list){el.textContent='';for(const t of list){const sp=document.createElement('span');sp.textContent=t;el.append(sp)}}
-function drawBoard(){const b=$('board');b.textContent='';
+function drawBoard(){const b=$('board');b.textContent='';try{let sn=$('storyNow');if(!sn){sn=document.createElement('p');sn.id='storyNow';sn.style.cssText='font-weight:900;color:var(--deep);margin:0 0 10px;padding:6px 12px;background:#fff8ea;border-radius:12px';const host=b.closest('.pmToday')||b.parentNode;host.insertBefore(sn,host.firstChild)}sn.textContent=storyLine()}catch(e){}
  for(const p of PARTS){const li=document.createElement('li');if(p.got)li.className='got';const i=document.createElement('i');i.textContent=p.got?'\u2713':'';i.setAttribute('aria-hidden','true');
   const t=document.createElement('span');t.textContent=p.where[0].toUpperCase()+p.where.slice(1)+(p.got?' (got it)':'');li.append(i,t);b.append(li)}
  const jb=$('jobs');jb.textContent='';for(const j of JOBS){const li=document.createElement('li');if(j.done)li.className='got';const i=document.createElement('i');i.textContent=j.done?'\u2713':'';i.setAttribute('aria-hidden','true');const t=document.createElement('span');t.textContent=j.title+' · $'+j.pay+(j.done?' (done)':'');li.append(i,t);jb.append(li)}
@@ -6399,7 +6399,12 @@ function storyLine(){const a=storyAct(),f=storyFilled();
  if(a===1)return RIV.idea?'Act One · The Big Idea: get two sections of the river running ('+f+' of 2)':'Act One · The Big Idea: go and look at the gardens round the ring';
  if(a===2)return STORY.dry?'Act Two · The river went dry: shut the valve on top of Pump House No. 2':'Act Two · Under Construction: '+f+' of '+SEGS+' sections running';
  if(a===3)return 'Act Three · Opening Day: get the Big Scissors from the top of the Standpipe';
- return 'The End · Brickland is open. The town is yours.'}
+ return storyEncore()}
+/* after the ending: the next thing still left to find, so the town keeps something to do */
+function storyEncore(){let tops=0;try{const s=new Set(JSON.parse(localStorage.getItem('bww_tops')||'[]'));tops=PARK.tops.filter(q=>q.done||s.has(q.name)).length}catch(e){tops=PARK.tops.filter(q=>q.done).length}
+ const left=[['every top in town',tops,PARK.tops.length],['Glenn signs down',SIGNS.filter(q=>q.down).length,SIGNS.length],['spawns filed',SPB().filter(q=>q.filed).length,SPB().length],
+  ['J tokens',JT.list.filter(j=>j.got).length,JT.list.length],['basements cleared',JOBS.filter(j=>j.done).length,JOBS.length]].find(x=>x[2]>0&&x[1]<x[2]);
+ return left?'Encore · Brickland is open. Next: '+left[0]+' ('+left[1]+' of '+left[2]+')':'The End · Brickland is open, and every last thing in town is done.'}
 function storyPing(x,y,z,label){if(typeof PHN==='undefined')return;PHN.ping={loc:true,key:'story',label,x,y,z,s:1}}
 /* the Big Scissors: gold blades, red handles, a ribbon bow, turning slowly over the top of the Standpipe */
 {const sp=PARK.tops.find(q=>q.name==='THE STANDPIPE');if(sp){const c=sp.c,g=new THREE.Group();g.position.set(c.x,c.y1+3.4,c.z);world.add(g);g.visible=false;
@@ -6441,11 +6446,29 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;
  if(STORY.sc&&STORY.sc.visible){const g=STORY.sc;g.rotation.y+=dt*1.4;g.position.y=STORY.scY+Math.sin(T*2)*.2;
   if(!cine&&Math.hypot(g.position.x-P.x,g.position.y-(P.y+1.2),g.position.z-P.z)<2.4){g.visible=false;STORY.scis=false;SFX.win();shake=.3;burst(g.position.x,g.position.y,g.position.z,40,'#ffd23d',6,8,1.2,1.2,10);
    banner('THE BIG SCISSORS','Mayor Glenn has a ribbon. Brick has scissors.');say("Got 'em. Somebody call Glenn. We're opening, bro.");if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null;setTimeout(startFinale,2600)}}
- if((STORY.t-=dt)>0)return;STORY.t=.5;
+ if((STORY.t-=dt)>0)return;STORY.t=.5;storyArch();if(state==='play'&&storyAct()===1)storyHook();
  if(!STORY.drained&&!finished&&storyFilled()>=4&&!RIV.busy&&!INDOOR&&!cine&&!(typeof RIDE!=='undefined'&&RIDE.on)){STORY.dt0+=.5;if(STORY.dt0>20)storyDrain()}
  if(window.__opn||cine)return;const a=storyAct();if(a!==STORY.act){STORY.act=a;storyScis();
   if(STORY_CARDS[a]&&!STORY.carded.includes(a)){STORY.carded.push(a);dirty=.5;const c=STORY_CARDS[a];
    const go=()=>showCard(c[0],c[1],c[2],4.8);if(cardOn||CARDQ.length){const f=CARDQ.after;CARDQ.after=()=>{if(f)f();go()}}else go()}}}
+/* opening day, in the world: once the river is open, an arch over it by the road to Brickland, the cut ribbon still hanging */
+{const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;
+ const W=RW+1.4,H=6.2,wh=vinyl('#ffffff',{roughness:.5}),bl=vinyl('#1f6fd0',{roughness:.45,clearcoat:.2}),yl=vinyl('#ffd23d',{roughness:.4,clearcoat:.2}),rd=vinyl('#e8382f',{roughness:.45});
+ for(const sx of[-1,1]){add(CYL(.26,.3,H,14),wh,g,[sx*W,H/2,0]);for(const y of[1,2.6,4.2])add(CYL(.31,.31,.42,14),bl,g,[sx*W,y,0]);add(CYL(.42,.42,.3,14),yl,g,[sx*W,.15,0]);
+  const bc=['#ff5fa2','#ffd23d','#2f6fdb'];for(let k=0;k<3;k++){const bx=sx*W+(k-1)*.45,by=H+1.5+(k%2)*.35;add(SPH(.34,12,9),vinyl(bc[k],{roughness:.3,clearcoat:.5}),g,[bx,by,(k-1)*.12],[0,0,0],[1,1.18,1]);
+   add(CYL(.012,.012,by-H-.3,4),wh,g,[(sx*W+bx)/2,(H+.3+by-.34)/2,0],[0,0,(bx-sx*W)/(by-H)*-.9])}
+  /* the cut ribbon, one half on each post */
+  add(RBOX(.14,1.25,.03,.01),rd,g,[sx*(W-.32),1.15,0],[0,0,sx*-.32]);add(RBOX(.2,.2,.04,.02),rd,g,[sx*(W-.12),1.75,0],[0,0,.78])}
+ add(RBOX(W*2+.8,.7,.5,.08),bl,g,[0,H,0]);add(RBOX(W*2+.9,.16,.56,.04),yl,g,[0,H+.42,0]);add(RBOX(W*2+.9,.16,.56,.04),yl,g,[0,H-.42,0]);
+ const t=signTex('NOW OPEN','BRICKLAND · THE LAZY RIVER','#1f6fd0','#ffd23d','#ffffff');signPlane(g,t,0,H-1.45,.27,5.4);signPlane(g,t,0,H-1.45,-.27,5.4,Math.PI);
+ const cols=[...[-1,1].map(sx=>colCyl(cx+Math.cos(a)*sx*W,cz+Math.sin(a)*sx*W,.32,DECK,DECK+H)),colBox(cx,cz,W+.4,.25,DECK+H-.35,DECK+H+.5,-a)];
+ for(const c of cols){c._y=[c.y0,c.y1];c.y0=-99;c.y1=-98}
+ STORY.arch={g,cols}}
+function storyArch(){const A=STORY.arch;if(!A)return;const on=!!finished;if(A.g.visible===on)return;A.g.visible=on;for(const c of A.cols){if(on){c.y0=c._y[0];c.y1=c._y[1]}else{c.y0=-99;c.y1=-98}}}
+/* act one, the hook: once nothing else is pointing anywhere, the phone points at the nearest garden on the ring */
+function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||typeof PHN==='undefined'||PHN.ping||playT<25)return;STORY.hooked=true;
+ let b=null,bd=1e9;for(const q of RIV.secs){const d=Math.hypot(q.sx-P.x,q.sz-P.z);if(d<bd){bd=d;b=q}}if(!b)return;
+ storyPing(b.sx,DECK-1.2,b.sz,'the gardens');say("Bro. Those gardens round the ring. Something about them is bugging me.")}
 STORY.ready=true;if(STORY_SAVED)storyApply();
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
@@ -6674,7 +6697,18 @@ function updLOD(dt){updLights();updDetails();updTLOD(dt);if((LOD.t-=dt)>0)return
  if(!LOD.list){LOD.list=[];for(const a of[...TOWN,...CHARS]){const r=a.rig&&a.rig.root;if(!r)continue;const ms=[];r.traverse(o=>{if(o.isMesh||o.isSprite)ms.push(o)});LOD.list.push({a,r,ms,far:false})}}
  const cx=camera.position.x,cz=camera.position.z;
  /* every point light in the scene costs every lit pixel, even switched off at zero, so only the ones that are on and near are kept */
- for(const o of LOD.list){const far=o.a!==ACT&&!INDOOR&&!cine&&Math.hypot(o.r.position.x-cx,o.r.position.z-cz)>LOD.R;if(far!==o.far){o.far=far;for(const m of o.ms)m.layers.set(far?1:0)}}}
+ for(const o of LOD.list){const far=o.a!==ACT&&!INDOOR&&!cine&&Math.hypot(o.r.position.x-cx,o.r.position.z-cz)>LOD.R;if(far!==o.far){o.far=far;for(const m of o.ms)m.layers.set(far?1:0)}}updLOD2(cx,cz)}
+/* people, the close-up details (eyes, mouths, buttons, phones, little held things): past 30 m they are a pixel or two, so they
+   go on the layer the camera doesn't draw, and come back as Brick gets near. Lil Cache's spawn bugs are tiny too: past the
+   distance people are drawn at, they aren't drawn either (they keep hopping about). Nothing else about them changes. */
+function updLOD2(cx,cz){
+ if(!LOD.det){const V=new THREE.Vector3();for(const o of LOD.list){const d=[];o.r.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh)return;const g=m.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();m.getWorldScale(V);
+   if(g.boundingSphere.radius*Math.max(V.x,V.y,V.z)<.2)d.push(m)});o.det=d;o.dfar=null}LOD.det=true;LOD.bugs=[];LOD.nb=-1}
+ if(LOD.nb!==SPAWNS.length){LOD.nb=SPAWNS.length;const have=new Set(LOD.bugs.map(b=>b.s));for(const s of SPAWNS){if(!s.g||have.has(s))continue;const ms=[];s.g.traverse(m=>{if(m.isMesh)ms.push(m)});LOD.bugs.push({s,ms,far:null})}}
+ const D2=30*30,R2=LOD.R*LOD.R,live=!INDOOR&&!cine;
+ for(const o of LOD.list){if(o.far){o.dfar=null;continue}const dx=o.r.position.x-cx,dz=o.r.position.z-cz,f=live&&o.a!==ACT&&dx*dx+dz*dz>D2;if(f!==o.dfar){o.dfar=f;for(const m of o.det)m.layers.set(f?1:0)}}
+ for(const b of LOD.bugs){const p=b.s.g.position,dx=p.x-cx,dz=p.z-cz,f=live&&dx*dx+dz*dz>R2;if(f!==b.far){b.far=f;for(const m of b.ms)m.layers.set(f?1:0)}}}
+
 /* merge meshes that differ only in colour: colour goes into the vertices, the material turns white. Same look, one draw. */
 const _obc=new WeakMap();let _obcN=0;const obcId=m=>{const f=m.onBeforeCompile;if(!f||f===THREE.Material.prototype.onBeforeCompile)return 0;if(!_obc.has(f))_obc.set(f,++_obcN);return _obc.get(f)};
 function matKeyNC(m){return[obcId(m),m.type,m.roughness,m.metalness,m.clearcoat,m.clearcoatRoughness,m.sheen,m.transparent,m.opacity,m.map&&m.map.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.side,m.envMapIntensity,m.toneMapped,m.flatShading,m.vertexColors,m.alphaTest,m.depthWrite,m.polygonOffset].join('|')}
