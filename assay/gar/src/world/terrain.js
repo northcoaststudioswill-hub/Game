@@ -28,7 +28,7 @@ export const ISLE = { x: -26, z: RIVER.center(-26) };
 ISLE.ford = [-22.4, ISLE.z + 11.0, -23.4, ISLE.z + 5.0];
 // Other clearings along the south bank, where a day's fighting can happen: [x, z, radius].
 // East, the wood line; west, the bank opposite Teal's island and the vent stack.
-export const GLADES = [[24, 10.5, 8], [-21, 5.5, 7.5]];
+export const GLADES = [[24, 10.5, 8], [-21, 5.5, 7.5], [27, -11.5, 7.5]];   // and on the far side, downstream: the bend
 export function inGlade(x, z, pad = 0) { for (const [gx, gz, r] of GLADES) if (Math.hypot(x - gx, z - gz) < r + pad) return true; return false; }
 export function riverDist(x, z) { return Math.abs(z - RIVER.center(x)); }
 export function inFord(x) { return x > RIVER.fordX[0] && x < RIVER.fordX[1]; }

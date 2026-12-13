@@ -31,7 +31,7 @@ import { ISLE } from '../world/terrain.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
-import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, checkpoint, dropCheckpoint, resumeRun, accounts, currentAccount, useAccount, makeAccount, renameAccount, deleteAccount, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, howLocked, CALENDAR, dayWord } from './run.js';
+import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, checkpoint, dropCheckpoint, resumeRun, accounts, currentAccount, useAccount, makeAccount, renameAccount, deleteAccount, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, howLocked, CALENDAR, dayWord, HOUR_WORD } from './run.js';
 
 const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
@@ -96,7 +96,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
 const ui = new UI(); ui.attach(renderer.domElement);
 // the hour of the day, and the grade that goes with it. ?hour=noon holds one hour everywhere, to compare.
-const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night' };
+const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night', golden: 'ford', mist: 'grey', rain: 'grey' };
 function setHour(name) { const h = Q.get('hour') || name; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
@@ -750,7 +750,7 @@ const kindWords = (room) => { const c = {}; for (const t of room.roster) c[t] = 
 function doorCard(room) {
   const A = ARENAS[room.arena], c = kindWords(room), n = room.roster.length;
   const who = [c.l ? `${dayWord(c.l)} lancer${c.l > 1 ? 's' : ''}` : '', c.p ? `${dayWord(c.p)} picket${c.p > 1 ? 's' : ''}` : '', c.d ? 'a trained blade' : ''].filter(Boolean).join(', ');
-  return { room, tag: `Day ${dayWord(room.day)} · ${A.name}`, name: room.name,
+  return { room, tag: `Day ${dayWord(room.day)} · ${A.name}${HOUR_WORD[room.time] ? ' · ' + HOUR_WORD[room.time] : ''}`, name: room.name,
     line: null,
     text: `House Teal, ${dayWord(n)}${who ? ` (${who})` : ''}.${room.allies ? ' House Violet stands with him.' : ' He goes alone.'}<br><b>${room.reward === 'bread' ? 'Bread and water: a third of his health back.' : 'A memory comes back.'}</b>` };
 }
@@ -766,6 +766,8 @@ async function enterRoom(i, resumed = false) {
   }
   // written down at the start of every day: a run shut here, or a tab closed, is taken up again from this day
   run.secs = G.t - run.started; checkpoint(G.ledger, run, { hp: K.hp, max: K.maxHp });
+  if (Q.get('arena') && run.rooms[i].kind === 'fight' && ARENAS[Q.get('arena')]) run.rooms[i].arena = Q.get('arena');   /* dev: ?arena=bend */
+  if (Q.get('hour') && run.rooms[i].kind === 'fight') run.rooms[i].time = Q.get('hour');
   const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room; G.bookCtx = null;
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
@@ -775,7 +777,7 @@ async function enterRoom(i, resumed = false) {
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
-  G.world.storm(!!SET?.storm); courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
+  G.world.storm(!!SET?.storm || room.time === 'rain', !!SET?.storm); courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -808,7 +810,7 @@ async function enterRoom(i, resumed = false) {
       ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
     }
-    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
+    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}${HOUR_WORD[room.time] ? ', ' + HOUR_WORD[room.time] : ''}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     {   /* a breath at ground level before the day starts: over his shoulder, toward the file coming on */
       let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
       let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;

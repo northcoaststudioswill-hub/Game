@@ -190,6 +190,11 @@ export const ARENAS = {
   camp:   { name: 'The camp', note: 'House Violet. The board stands at the edge of it.', c: [3, 9.5], r: 5.5, cam: -0.22, at: [-1.2, -1.6], from: [0] },
   ford:   { name: 'The Ford', note: 'Single combat for the crossing.', c: [0, -1], r: 0, cam: -0.22, at: [0.4, 3.6], from: [Math.PI] },
 };
+// more ground for the war days (ours): the gravel bar before it is fought for, Teal's own bank across it, and the
+// clearing at the bend downstream on the far side
+ARENAS.shallows = { name: 'The shallows', note: 'The gravel bar, ankle deep, before anybody has fought for the crossing.', c: [-1.5, -1.8], r: 5.4, rx: 6.4, rz: 4.6, cam: -0.22, at: [0.6, 3.2], from: [Math.PI, Math.PI * 0.62, -Math.PI * 0.62], ally: [-1.8, 3.0] };
+ARENAS.farbank = { name: 'Teal’s bank', note: 'Across the ford. Their tree line, their ground.', c: [-1.2, -11.6], r: 4.6, rx: 7.4, rz: 4.4, cam: 0.08, at: [0.4, 3.4], from: [Math.PI, Math.PI * 0.55, -Math.PI * 0.55], ally: [-2.0, 3.2] };
+ARENAS.bend = { name: 'The bend', note: 'Downstream on the far side, where the river turns.', c: [27, -11.5], r: 6.2, cam: 0.35, at: [-3.6, 3.4], from: [Math.PI * 0.9, -Math.PI * 0.6, Math.PI * 0.45], ally: [-4.2, 1.6] };
 ARENAS.circle = { name: 'The circle', note: 'House Violet round the fire, standing. Teal at the edge of the light.', c: [1.4, 6.2], r: 3.8, cam: Math.PI - 0.25, at: [2.0, 0], from: [0] };
 ARENAS.keep = { name: 'The keep', note: 'The last day. Her son holds it.', c: [0, -90], r: 0, cam: 0, at: [3.2, 0.3], from: [-Math.PI / 2] };
 // Who House Teal sends. Forty on the roll, and most of them are heirs who were taught forms by a tutor:
@@ -232,11 +237,13 @@ function roster(type, depth, r) {
   if (blade) out.splice(type === 'blade' ? Math.min(2, out.length) : out.length - 3, 0, 'd');       // a blade leads his own file; in the line he comes late
   return out;
 }
-const PLACES = { skirmish: ['wood', 'bank', 'ribbon', 'meadow'], battle: ['meadow', 'wood', 'bank'], blade: ['ribbon', 'bank', 'wood'] };
-const TIMES = ['morning', 'overcast', 'noon'];
+const PLACES = { skirmish: ['wood', 'bank', 'ribbon', 'meadow', 'shallows', 'farbank', 'bend'], battle: ['meadow', 'wood', 'bank', 'farbank', 'bend', 'shallows'], blade: ['ribbon', 'bank', 'wood', 'shallows', 'bend', 'farbank'] };
+// the hour (and weather) of a war day: early days lean to the morning, later ones to the end of the day and the weather
+const TIMES = [['morning', 'noon', 'overcast', 'mist', 'golden', 'morning'], ['noon', 'overcast', 'golden', 'mist', 'rain', 'dusk'], ['golden', 'dusk', 'rain', 'overcast', 'noon', 'mist']];
+export const HOUR_WORD = { dawn: 'at dawn', morning: 'in the morning', noon: 'at noon', overcast: 'under cloud', golden: 'late in the afternoon', mist: 'in the mist', rain: 'in the rain', dusk: 'at dusk' };
 function makeRoom(type, day, depth, r, reward, avoid) {
   const places = PLACES[type].filter(p => p !== avoid);
-  return { kind: 'fight', type, arena: pickOf(places.length ? places : PLACES[type], r), day, time: depth < 0.1 ? 'dawn' : pickOf(TIMES, r), roster: roster(type, depth, r), reward, ...TYPES[type] };
+  return { kind: 'fight', type, arena: pickOf(places.length ? places : PLACES[type], r), day, time: depth < 0.1 && r() < 0.5 ? 'dawn' : pickOf(TIMES[Math.min(2, Math.floor(depth * 3))], r), roster: roster(type, depth, r), reward, ...TYPES[type] };
 }
 
 // The Assay from the start: the Pairing on the first night (where the forms are learned), the camp on day

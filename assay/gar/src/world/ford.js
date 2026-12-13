@@ -23,6 +23,10 @@ export function buildFord(renderer, scene, q = {}) {
     overcast: { sun: [0.3, 0.86, 0.32], col: '#e6eaee', I: 1.25, hemi: 0.95, sky: '#d6dbe0', zen: '#98a3ae', hor: '#c6cccf', fog: '#b6bfc3', near: 14, far: 72, env: 0.7, cloud: '#e4e7ea', glow: '#e9e9e4', river: '#aab4bb', glint: '#eef0f0', spread: 0.15, air: 'petals', thin: 0.5 },
     dusk:     { sun: [-0.84, 0.2, 0.42], col: '#ffae6c', I: 2.5, hemi: 0.32, sky: '#d9bcc4', zen: '#4a4f94', hor: '#f0aa7c', fog: '#d6ad96', near: 18, far: 95, env: 0.3, cloud: '#ffbd9e', glow: '#ffb066', river: '#b79aa6', glint: '#ffdbb3', spread: 0.5, air: 'embers' },
     ford:     { sun: [-0.62, 0.3, -0.5], col: '#ffb476', I: 2.7, hemi: 0.42, sky: '#dcbcc6', zen: '#3a3577', hor: '#e8ae8e', fog: '#d9ab92', near: 20, far: 100, env: 0.32, cloud: '#ffc4a8', glow: '#f2b07a', river: '#c39c9c', glint: '#ffdbb3', spread: 0.6, air: 'embers' },
+    // more hours for the war days (ours): the low gold of late afternoon, a morning mist off the river, and rain
+    golden:   { sun: [-0.66, 0.36, 0.6], col: '#ffd08a', I: 2.8, hemi: 0.34, sky: '#e2d2bc', zen: '#4c78bf', hor: '#f2d3a6', fog: '#e0cdb0', near: 22, far: 105, env: 0.36, cloud: '#fff0d8', glow: '#ffd58e', river: '#b4b8c4', glint: '#ffe6b0', spread: 0.45, air: 'petals' },
+    mist:     { sun: [0.6, 0.42, 0.5], col: '#f0ece2', I: 1.5, hemi: 0.8, sky: '#dfe3e4', zen: '#b3bcc4', hor: '#dde2e3', fog: '#d3d9db', near: 4, far: 34, env: 0.6, cloud: '#eceff0', glow: '#f4f0e4', river: '#b8c2c8', glint: '#f0f0ee', spread: 0.12, air: 'petals', thin: 0.3 },
+    rain:     { sun: [0.3, 0.86, 0.32], col: '#c9d0d8', I: 0.95, hemi: 0.85, sky: '#aeb6bf', zen: '#6c7680', hor: '#a3abb2', fog: '#959ea5', near: 10, far: 55, env: 0.55, cloud: '#b6bcc2', glow: '#cfd2d2', river: '#8e9aa3', glint: '#dfe4e8', spread: 0.12, air: 'petals', thin: 0.15 },
     night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
   };
   let water = null, hour = TIMES.noon, hourName = 'noon';
@@ -79,7 +83,7 @@ export function buildFord(renderer, scene, q = {}) {
   for (let i = 0; i < RAIN_N; i++) { rainP[i * 3] = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 1] = Math.random() * RBOX[1]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
   rain.geometry.setAttribute('position', new THREE.BufferAttribute(rainV, 3)); scene.add(rain);
   const bolt = new THREE.AmbientLight('#cdd8ff', 0); scene.add(bolt);
-  let stormOn = false, boltT = 3, boltA = 0;
+  let stormOn = false, boltT = 3, boltA = 0, bolts = true;
   function stormTick(dt) {
     for (let i = 0; i < RAIN_N; i++) {
       let y = rainP[i * 3 + 1] - dt * 15, x = rainP[i * 3] + dt * 3.2;
@@ -89,6 +93,7 @@ export function buildFord(renderer, scene, q = {}) {
       rainV[o] = wx; rainV[o + 1] = airC.y + y; rainV[o + 2] = wz; rainV[o + 3] = wx - 0.1; rainV[o + 4] = airC.y + y + 0.46; rainV[o + 5] = wz;
     }
     rain.geometry.attributes.position.needsUpdate = true;
+    if (!bolts) return;
     boltT -= dt; if (boltT < 0) { boltT = 4 + Math.random() * 8; boltA = 1; }
     boltA *= Math.exp(-dt * 6); bolt.intensity = boltA > 0.02 ? boltA * (1.6 + Math.sin(boltT * 90) * 0.8) : 0;
   }
@@ -107,7 +112,7 @@ export function buildFord(renderer, scene, q = {}) {
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
-  const storm = (on) => { stormOn = !!on; rain.visible = stormOn && !inside; if (!stormOn) bolt.intensity = 0; };
+  const storm = (on, light = true) => { stormOn = !!on; bolts = light; rain.visible = stormOn && !inside; if (!stormOn || !bolts) bolt.intensity = 0; };   /* light false: rain without the lightning */
   function setInterior(on) {
     inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
     for (const o of outdoor) o.visible = !inside;
