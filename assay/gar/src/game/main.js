@@ -309,7 +309,7 @@ async function buildPool() {
     for (let i = 0; i < n; i++) {
       await pause();
       let c;
-      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char }, SLICE)); base.push(c); }
+      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); base.push(c); }
       else {
         c = cloneCharacter(base[i % base.length]);
         // not the same man twice: his own hair, a shade of skin, a little height

@@ -225,7 +225,7 @@ function* buildSteps(def, opts = {}) {
   yield;
 
   // ---- head
-  const hp = headParts(def, J, mat, wear, q);
+  const hp = headParts(def, J, mat, wear, q, opts.coarse || 1);
   const hs = hp.hs, hg = hp.geo, O = J.head, s = hs.s;
   const hw = weightsFor(hs.S, hg.attributes.position.array, sk.index, 0.01 * s);
   hg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hw.si, 4));
@@ -281,7 +281,7 @@ function* buildSteps(def, opts = {}) {
 
   // ---- hair locks
   if (def.hair.locks !== false) {
-    const hair = buildHair(def, J, hs, mat, { quality: q });
+    const hair = buildHair(def, J, hs, mat, { quality: q / (opts.coarse || 1) });
     hair.position.set(-O[0], -O[1], -O[2]);
     const hg2 = new THREE.Group(); hg2.add(hair); headBone.add(hg2);
     hair.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -297,11 +297,11 @@ function* buildSteps(def, opts = {}) {
 
 // The head on its own: sculpted face and hair mass, eyes, lids, brows and the mouth line.
 // Shared by the full build and the suite's face bench. Extras are positioned in head-joint space.
-export function headParts(def, J, mat, wear, q = 1) {
+export function headParts(def, J, mat, wear, q = 1, coarse = 1) {
   const hs = headSculpt(def, J);
   const O = J.head, s = hs.s;
   const hb = [O[0] - 0.12 * s, O[1] - 0.1 * s, O[2] - 0.14 * s, O[0] + 0.12 * s, O[1] + 0.225 * s, O[2] + 0.13 * s];
-  const headH = 0.002 * s / Math.sqrt(q);
+  const headH = 0.002 * s / Math.sqrt(q) * coarse;   // coarse: the rank and file, seen from the fight camera, not in close-up
   const hg = geomFrom((x, y, z) => hs.S.d(x, y, z), hb, headH, { aoScale: 0.008 });
   // lips are a smooth vertex tint on the skin; the face's drawn features are laid over it by
   // projection straight onto the front of the head (uv = position across the face)
