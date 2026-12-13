@@ -580,6 +580,7 @@ function hubAct(spot) {
 async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
   G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); ui.clearCaption(); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
+  { const m = BEFORE_MEMORIES.find(x => x.id === id); if (m) ui.card(m.name.toUpperCase(), m.when, 0); }   /* the name is up before the first memory's engine is built, not a black wait */
   await wait(0.6);
   if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow, note: (who, text) => bookNote(G.ledger, G.bookCtx, who, text) });
   { const m = BEFORE_MEMORIES.find(x => x.id === id); G.bookCtx = m ? { key: 'mem:' + id, kind: 'mem', label: m.name, where: m.name } : null; }
