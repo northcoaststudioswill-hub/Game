@@ -279,6 +279,8 @@ export function makeRecall(renderer, ui, opts = {}) {
     cam.lens = lens;
     // a quick move across a long way flies through whatever stands between: cut instead (a slow push-in still glides)
     if (dur && dur < 3 && cam.p.distanceTo(V(p)) > 5.5) dur = 0;
+    // and so does a quick swing of the view: half way round, the camera looks at whatever lies between (a crowd at the waist)
+    if (dur && dur < 3) { const d0 = cam.a.clone().sub(cam.p).normalize(), d1 = V(at).sub(V(p)).normalize(); if (d0.angleTo(d1) > 1.05) dur = 0; }
     if (!dur) { cam.p.set(...p); cam.a.set(...at); cam.to = null; }
     else { cam.from = [cam.p.clone(), cam.a.clone()]; cam.to = [V(p), V(at)]; cam.u = 0; cam.dur = dur; }
     cam.drift = drift;
