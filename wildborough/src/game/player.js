@@ -94,6 +94,7 @@ export class Player {
     if (run && mag > 0.3 && !this.carry) top = 7.2 * (g.skills && g.skills.has(this, 'swift') ? 1.08 : 1);
     if (this.game.kitchen && this.game.kitchen.has(this, 'sealegs')) top *= 1.2;
     if (this.game.together) top *= this.game.together.pace(this);
+    if (this.game.moving) top *= this.game.moving.pace(this);
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
     if (this.mode === 'swim') top = Math.min(top, 2.6) * (run ? 1.3 : 1);
@@ -161,7 +162,10 @@ export class Player {
   }
   updateActions(pressed, frozen, p) {
     const g = this.game;
-    this.prompt = frozen ? null : g.interactions.nearest(this);
+    // the nearest prompt is looked up every third frame (staggered per player), and always on a press: on phones the
+    // full scan of every interactable each frame for each player added up
+    this._pf = ((this._pf === undefined ? this.slot : this._pf) + 1) % 3;
+    if (frozen) this.prompt = null; else if (pressed.act || this._pf === 0) this.prompt = g.interactions.nearest(this);
     if (pressed.act) {
       if (this.carry && (!this.prompt || !this.prompt.it.acceptsCarry)) this.dropCarry();
       else if (this.prompt) { if (!this.prompt.it.noAnim) this.anim.play('interact', 0.5); this.prompt.it.act(this); g.audio.sfx('click', p); }

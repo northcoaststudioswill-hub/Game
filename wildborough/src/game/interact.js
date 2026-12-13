@@ -10,7 +10,8 @@ export class Interactions {
     for (const it of this.items.values()) {
       if (it.loc !== p.loc) continue;
       const q = typeof it.pos === 'function' ? it.pos() : it.pos; if (!q) continue;
-      const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz);
+      const dx = q.x - p.pos.x, dz = q.z - p.pos.z; if (dx > it.r || dx < -it.r || dz > it.r || dz < -it.r) continue;
+      const d = Math.hypot(dx, dz);
       if (d > it.r || Math.abs((q.y ?? p.pos.y) - p.pos.y) > 3.5) continue;
       const label = it.label(p); if (!label) continue;
       const facing = d > 0.01 ? (dx * fx + dz * fz) / d : 1;

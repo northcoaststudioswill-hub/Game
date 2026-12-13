@@ -129,6 +129,7 @@ P.songCrystal = (g) => { part(g, lathe([[0.001, 0], [0.22, 0.25], [0.18, 0.6], [
 P.glider = (g) => { part(g, cyl(0.02, 0.02, 1.0, 8), M('brass'), { r: [0, 0, Math.PI / 2] }); const w = part(g, sphere(1, 20, 8), M('frosted', 'butter'), { p: [0, 0.5, -0.1], s: [1.3, 0.12, 0.6] }); for (const s of [-1, 1]) part(g, cyl(0.01, 0.01, 0.6, 4), M('darkMetal'), { p: [s * 0.45, 0.25, 0], r: [0, 0, s * 0.5] }); };
 P.cargoBox = (g, c) => { part(g, roundedBox(0.55, 0.45, 0.45, 0.08), M('wood', 'sand')); part(g, roundedBox(0.57, 0.08, 0.47, 0.03), M('enamel', c.color || 'terracotta')); };
 
+P.liftEnd = () => {}; // an empty hand-hold: the thing being carried is placed by sim/moving.js
 export const PROP_TYPES = Object.keys(P);
 // ---------- task props (held while working odd jobs, pastimes and crafts; origin = the grip, +Y = out of the fist) ----------
 P.broom = (g) => {

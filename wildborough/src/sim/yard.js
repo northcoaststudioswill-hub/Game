@@ -8,7 +8,7 @@ import { fmtMoney } from '../core/util.js';
 import { ITEMS } from '../data/items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath']);
+const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath', 'bench']);
 const STARS = [
   'The Kettle: four bright stars and a curl of steam.', 'The Sleepy Fox, nose tucked under its tail.', 'The Lantern Bearer, walking west all night.',
   'The Two Boats, side by side on a sea of dark.', 'The Little Bell, which seems to twinkle in time.', 'A smudge of light that turns out to be a whole cloud of stars.',
@@ -36,6 +36,9 @@ export class Yard {
       for (const lz of [-0.7, 0.7]) for (const lx of [-0.45, 0.45]) { const [sx, sz] = at(lx, lz); it.seats.push({ x: sx, z: sz, y: y + 0.0, rot: lz < 0 ? rot : rot + Math.PI, out: -0.55, yard: it }); }
       it.pic = { both: 0, solo: 0 };
       g.interactions.add({ id, pos: { x, y: y + 0.6, z }, r: 2.3, prio: 0.6, noAnim: true, label: (p) => this.seatLabel(p, it, '🧺 Sit at the picnic table'), act: (p) => this.sit(p, it) });
+    } else if (t === 'bench') { // a bench you put down: anyone can sit, residents included
+      it.seats = [-0.45, 0.45].map((lx) => { const [sx, sz] = at(lx, 0.1); return { x: sx, z: sz, y: y - 0.05, rot, out: 0.9, yard: it }; });
+      g.interactions.add({ id, pos: { x, y: y + 0.5, z }, r: 1.9, prio: 0.6, noAnim: true, label: (p) => this.seatLabel(p, it, '🪑 Sit on the bench'), act: (p) => this.sit(p, it) });
     } else if (t === 'telescope') {
       it.scope = { by: [-99, -99] };
       g.interactions.add({ id, pos: { x, y: y + 1, z }, r: 1.8, prio: 0.6, label: () => '🔭 Look through the telescope', act: (p) => this.look(p, it) });
@@ -47,17 +50,23 @@ export class Yard {
       it.roost = [x, z, 2.4, 'sparrow']; if (g.life) (g.life.extraRoosts || (g.life.extraRoosts = [])).push(it.roost);
     }
     this.list.push(it);
+    if (g.townLife) g.townLife.addBuilt(it);
     return true;
   }
   removed(it) {
     const g = this.game; if (!it.yard) return;
+    if (g.townLife) g.townLife.removeBuilt(it);
     for (const p of g.players) if (p && p.benchAt && p.benchAt.b.yard === it && g.cozy) { p.emote = null; g.cozy.standUp(p); }
     if (it.roost && g.life && g.life.extraRoosts) g.life.extraRoosts = g.life.extraRoosts.filter((r) => r !== it.roost);
     this.list = this.list.filter((x) => x !== it);
   }
   // ------------------------------------------------------------ seats
   sitters(it) { return this.game.players.filter((p) => p && p.benchAt && p.benchAt.b.yard === it); }
-  free(it) { const taken = this.game.players.filter((q) => q && q.benchAt).map((q) => q.benchAt.b); return it.seats.filter((s) => !taken.includes(s)); }
+  free(it) {
+    const g = this.game, taken = g.players.filter((q) => q && q.benchAt).map((q) => q.benchAt.b);
+    if (g.townLife) for (const s of g.townLife.busy.keys()) if (s.it === it && s.seat) taken.push(s.seat); // a resident is sitting there (or on the way)
+    return it.seats.filter((s) => !taken.includes(s));
+  }
   seatLabel(p, it, text) {
     if (p.benchAt && p.benchAt.b.yard === it) return null;
     if (!this.free(it).length) return null;

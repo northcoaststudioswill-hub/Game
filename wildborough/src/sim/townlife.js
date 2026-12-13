@@ -11,7 +11,39 @@ const FREE_ACTS = new Set(['stroll', 'sit']);
 const RANGE = 32;
 
 export class TownLife {
-  constructor(game) { this.game = game; this.t = 0; this.scanT = 0; this.spots = null; this.busy = new Map(); }
+  constructor(game) { this.game = game; this.t = 0; this.scanT = 0; this.spots = null; this.busy = new Map(); this.built = new Set(); }
+  // ---------------------------------------------------------------- things players built
+  /** Benches, picnic tables, telescopes, wishing wells and birdbaths you put up become places residents go too. */
+  addBuilt(it) { this.built.add(it); if (this.spots) this.spots.push(...this.builtSpots(it)); }
+  removeBuilt(it) {
+    this.built.delete(it); if (!this.spots) return;
+    for (const [s, n] of [...this.busy]) if (s.it === it) this.stop(n, true);
+    let before = 0; this.spots.forEach((s, i) => { if (s.it === it && i < this.probeI) before++; });
+    this.spots = this.spots.filter((s) => s.it !== it); this.probeI = Math.max(0, (this.probeI || 0) - before);
+  }
+  builtSpots(it) {
+    const t = it.rec.t, { x, z } = it.rec, S = [], base = { it, built: true };
+    if ((t === 'bench' || t === 'picnicTable') && it.seats) for (const st of it.seats) {
+      const out = Math.sign(st.out || 1) * Math.max(0.7, Math.abs(st.out || 0.9));
+      S.push({ ...base, kind: 'bench', x: st.x + Math.sin(st.rot) * out, z: st.z + Math.cos(st.rot) * out, seat: st, yaw: st.rot, dur: [16, 36] });
+    }
+    const ring = (kind, r, nSp, dur) => { for (let i = 0; i < nSp; i++) { const a = it.rec.rot + Math.PI + i * (Math.PI * 2 / nSp); S.push({ ...base, kind, x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, yaw: a + Math.PI, dur }); } };
+    if (t === 'telescope') ring('telescope', 0.95, 1, [8, 14]);
+    if (t === 'wishingWell') ring('well', 1.35, 2, [6, 10]);
+    if (t === 'birdbath') ring('birdbath', 1.5, 2, [8, 16]);
+    return S;
+  }
+  /** Someone used a thing you built: now and then they say thanks, once a day per piece. */
+  thank(n, s) {
+    const g = this.game, it = s.it, day = g.state.day; if (!it || it.thanked === day) return;
+    const near = g.players.filter((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 25); if (!near.length) return;
+    it.thanked = day;
+    const owner = g.players.find((p) => p && p.slot === it.rec.by) || near[0], here = near.includes(owner), t = it.rec.t;
+    const what = { bench: 'bench', picnicTable: 'picnic table', telescope: 'telescope', wishingWell: 'wishing well', birdbath: 'birdbath' }[t] || 'spot';
+    const line = !here ? `Tell ${owner.name} thanks for the ${what}. I love it.` : { bench: `Lovely bench, ${owner.name}. Just what this spot needed.`, picnicTable: `Thank you for the picnic table, ${owner.name}!`, telescope: `I could see the mill from here! Thanks, ${owner.name}.`, wishingWell: `Made a wish at your well, ${owner.name}. Can't tell you what.`, birdbath: `Two finches had a bath while I watched. Thanks for that, ${owner.name}.` }[t] || `Thanks for this, ${owner.name}.`;
+    if (g.reactions) g.reactions.say(n, line, 4); else g.toast(near[0], `${firstName(n)}: ${line}`);
+    g.npcs.befriend(n.id, owner.slot, 0.12); g.npcs.remember(n.id, `enjoyed the ${what} ${owner.name} put up`);
+  }
   build() {
     const g = this.game, W = g.world, H = W.height, S = [];
     const free = (x, z) => !W.col.resolve({ x, z }, 0.4, H(x, z), 1.5, 'world');
@@ -39,6 +71,7 @@ export class TownLife {
       for (const s of [-0.5, 0.5]) { const x = bx + Math.sin(yaw) * 1.5 + Math.cos(yaw) * s, z = bz + Math.cos(yaw) * 1.5 - Math.sin(yaw) * s; if (free(x, z)) S.push({ kind: 'board', x, z, yaw: yaw + Math.PI, dur: [6, 10] }); }
     }
     this.spots = S;
+    for (const it of this.built) S.push(...this.builtSpots(it));
   }
   raining() { const w = this.game.weather; return !!(w && w.now && w.now.rain > 0.35); }
   eligible(n) {
@@ -74,9 +107,9 @@ export class TownLife {
     s.probed = true; s.reach = tried.length ? good >= Math.min(2, tried.length) : false;
     return s.reach;
   }
-  pick(n, kinds) {
+  pick(n, kinds, builtOnly) {
     const c = n.dest && n.dest.wander ? n.dest : n.pos;
-    const ok = this.spots.filter((s) => kinds.includes(s.kind) && s.probed && s.reach && !((s.bad || 0) >= 2) && !this.taken(s) && Math.hypot(s.x - c.x, s.z - c.z) < RANGE && !(n.lastSpot === s));
+    const ok = this.spots.filter((s) => (!builtOnly || s.built) && kinds.includes(s.kind) && s.probed && s.reach && !((s.bad || 0) >= 2) && !this.taken(s) && Math.hypot(s.x - c.x, s.z - c.z) < RANGE && !(n.lastSpot === s));
     if (!ok.length) return null;
     if (kinds[0] === 'shelter') return ok.sort((a, b) => Math.hypot(a.x - n.pos.x, a.z - n.pos.z) - Math.hypot(b.x - n.pos.x, b.z - n.pos.z))[0];
     return ok[Math.floor(Math.random() * ok.length)];
@@ -88,6 +121,7 @@ export class TownLife {
   }
   stop(n, restore = true) {
     const P = n.poi; if (!P) return; n.poi = null; this.busy.delete(P.s); n.lastSpot = P.s; n.poiCd = this.t + 12 + Math.random() * 20;
+    if (P.s.built && P.phase === 'do' && P.t > 5) this.thank(n, P.s);
     if (n.activity === 'sit' && P.s.kind === 'bench') { // stand up off the seat, in front of the bench
       n.pos.set(P.s.x, this.game.world.height(P.s.x, P.s.z), P.s.z);
     }
@@ -153,6 +187,7 @@ export class TownLife {
         if (n.entry !== P.entry || n.eventDest || n.companion || n.away || !n.visible || n.loc !== 'world' || (!seated && n.dest !== P.d) || (seated && n.dest)) { this.stop(n, false); continue; }
         P.t += dt;
         if (P.phase === 'go') {
+          if (P.s.seat && this.game.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - P.s.seat.x, p.pos.z - P.s.seat.z) < 0.6)) { this.stop(n); continue; } // a player sat down first
           if (Math.hypot(n.pos.x - P.s.x, n.pos.z - P.s.z) < 0.75) {
             P.phase = 'do'; P.t = 0;
             if (P.s.kind === 'bench') { n.dest = null; n.activity = 'sit'; n.pos.set(P.s.seat.x, P.s.seat.y, P.s.seat.z); n.yaw = P.s.yaw; }
@@ -167,7 +202,7 @@ export class TownLife {
           P.actT -= dt;
           if (P.actT <= 0 && !n.anim.action && !n.talkingTo) {
             P.actT = 3 + Math.random() * 4;
-            const A = { fountain: ['watch', 'scan', 'stretch', 'nod'], window: ['think', 'nod', 'gesture'], board: ['think', 'nod', 'scan'], shelter: ['watch', 'shrug', 'scan'], bench: ['stretch', 'nod', 'think', 'watch'] }[P.s.kind];
+            const A = { fountain: ['watch', 'scan', 'stretch', 'nod'], window: ['think', 'nod', 'gesture'], board: ['think', 'nod', 'scan'], shelter: ['watch', 'shrug', 'scan'], bench: ['stretch', 'nod', 'think', 'watch'], telescope: ['lens', 'think', 'nod'], well: ['toss', 'nod', 'think'], birdbath: ['watch', 'nod', 'think'] }[P.s.kind];
             if (P.s.kind !== 'bench' || Math.random() < 0.5) n.anim.play(A[Math.floor(Math.random() * A.length)], 1.8);
           }
           const done = P.s.kind === 'shelter' ? !wet && P.t > 3 : P.t > P.dur || (wet && P.s.kind !== 'bench' ? false : wet && P.t > 2);
@@ -179,7 +214,7 @@ export class TownLife {
       if (wet) { const s = this.pick(n, ['shelter']); if (s) this.start(n, s); continue; }
       if ((n.poiCd || 0) > this.t || Math.random() > 0.12) continue;
       const kinds = n.entry[2] === 'sit' ? ['bench', 'bench', 'fountain'] : ['bench', 'fountain', 'window', 'window', 'board'];
-      const s = this.pick(n, [kinds[Math.floor(Math.random() * kinds.length)]]); if (s) this.start(n, s);
+      const s = (this.built.size && Math.random() < 0.5 && this.pick(n, ['bench', 'telescope', 'well', 'birdbath'], true)) || this.pick(n, [kinds[Math.floor(Math.random() * kinds.length)]]); if (s) this.start(n, s);
     }
   }
 }

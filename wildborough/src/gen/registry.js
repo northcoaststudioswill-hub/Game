@@ -40,7 +40,7 @@ register('vehicles', ['car', 'van', 'scooter'].map((t, i) => ({ name: t, make: (
 register('nature', [...TREE_KINDS.map((k) => ({ name: k + ' tree', make: (s) => createTree({ kind: k, seed: s }) })),
   { name: 'shrub', make: (s) => createShrub({ seed: s, flowers: 'coral' }) }, { name: 'rock', make: (s) => createRock({ seed: s, kind: 'cluster' }) },
   { name: 'glowstone', make: (s) => createCrystal({ seed: s }) }, { name: 'flowers', make: (s) => createFlowers({ seed: s }) }], { spacing: 6, focusY: 2 });
-register('props', PROP_TYPES.filter((t) => !['pier', 'lighthouse', 'gate'].includes(t)).map((t) => ({ name: t, make: (s) => createProp(t, { seed: s }) })), { spacing: 3.2, focusY: 0.8 });
+register('props', PROP_TYPES.filter((t) => !['pier', 'lighthouse', 'gate', 'liftEnd'].includes(t)).map((t) => ({ name: t, make: (s) => createProp(t, { seed: s }) })), { spacing: 3.2, focusY: 0.8 });
 const PET_SHOW = [['dog', 'shiba', 'idle'], ['dog', 'shiba', 'sit'], ['dog', 'corgi', 'walk'], ['dog', 'corgi', 'happy'], ['dog', 'retriever', 'idle'], ['dog', 'beagle', 'sit'], ['dog', 'mutt', 'beg'], ['dog', 'shiba', 'dead'],
   ['cat', 'maineCoon', 'idle'], ['cat', 'maineCoon', 'sit'], ['cat', 'siamese', 'idle'], ['cat', 'tuxedo', 'groom'], ['cat', 'calico', 'loaf'], ['cat', 'tabby', 'stalk'], ['cat', 'maineCoon', 'hiss'], ['cat', 'siamese', 'paw']];
 register('pets', PET_SHOW.map(([k, br, state], i) => ({ name: `${br} · ${state}`, make: (s) => {
