@@ -2632,7 +2632,7 @@ async function bossStage(room, B, A, fs, dir, perp) {
   // the second line: on them
   if (set === 'standard' && fs[1]) {   /* one person with four arms: both in one frame, and the same courtesy at the same instant */
     const m2 = fs[0].pos.clone().lerp(fs[1].pos, 0.5), hy = head(fs[0]).y - 0.15;
-    G.cam.cut([at(m2, 3.3, 0.5, 1.45).map((v, i) => i === 1 ? hy : v), [m2.x, hy - 0.05, m2.z]], [at(m2, 2.7, -0.3, 1.4).map((v, i) => i === 1 ? hy + 0.05 : v), [m2.x, hy - 0.05, m2.z]], 3.4);
+    G.cam.cut([at(m2, 4.9, 0.6, 1.5).map((v, i) => i === 1 ? hy : v), [m2.x, hy - 0.05, m2.z]], [at(m2, 4.3, -0.2, 1.45).map((v, i) => i === 1 ? hy + 0.05 : v), [m2.x, hy - 0.05, m2.z]], 3.4);
     for (const f of fs) { f.act('salute'); f.state = 'cine'; cue(f, { look: () => K.headPos(), face: 'cool' }); }
     await say1(1);
   } else if (set === 'lamp') {   /* across the fire: he is lit from below, and he is looking at the man he owes */
