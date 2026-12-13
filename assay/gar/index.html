@@ -48832,6 +48832,18 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     s2.scale.set(size, size, 1);
     return s2;
   }
+  var moteTex = null;
+  var MOTE = () => moteTex || (moteTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d"), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, "#fff");
+    r.addColorStop(0.45, "#888");
+    r.addColorStop(1, "#000");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 32, 32);
+    return new CanvasTexture(c);
+  })());
   function motes(n3, boxMin, boxMax, o) {
     const P2 = new Float32Array(n3 * 3), V3 = [];
     for (let i = 0; i < n3; i++) {
@@ -48843,6 +48855,12 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     const geo = new BufferGeometry();
     geo.setAttribute("position", new BufferAttribute(P2, 3));
     const pts = new Points(geo, new PointsMaterial({ color: o.color, size: o.size, transparent: true, opacity: o.opacity ?? 0.6, depthWrite: false, blending: o.add ? AdditiveBlending : NormalBlending, sizeAttenuation: true, toneMapped: !o.add }));
+    pts.material.alphaMap = MOTE();
+    pts.material.alphaTest = 0.01;
+    pts.material.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("void main() {", "varying float vFade;\nvoid main() {").replace("#include <fog_vertex>", "#include <fog_vertex>\n  vFade = smoothstep(0.9, 2.6, -mvPosition.z);\n  gl_PointSize = min(gl_PointSize, 7.0);");
+      sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying float vFade;\nvoid main() {").replace("#include <alphatest_fragment>", "diffuseColor.a *= vFade;\n#include <alphatest_fragment>");
+    };
     pts.frustumCulled = false;
     let t = 0;
     pts.tick = (dt) => {
@@ -49063,6 +49081,30 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     k2.add(hook);
     return k2;
   }
+  var puddleM = null;
+  var PUDDLE = () => puddleM || (puddleM = std("#231d17", {
+    roughness: 0.16,
+    metalness: 0.12,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    alphaMap: canvasTex2(128, 128, (g, w, h) => {
+      const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+      r.addColorStop(0, "#ddd");
+      r.addColorStop(0.55, "#aaa");
+      r.addColorStop(1, "#000");
+      g.fillStyle = r;
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) {
+        const a = Math.random() * 6.28, d = w * (0.3 + Math.random() * 0.18);
+        g.fillStyle = "#000";
+        g.beginPath();
+        g.arc(w / 2 + Math.cos(a) * d * 1.1, h / 2 + Math.sin(a) * d * 1.1, 4 + Math.random() * 9, 0, 6.28);
+        g.fill();
+      }
+    })
+  }));
   function buildSquare() {
     const g = new Group();
     seed = 5;
@@ -49072,7 +49114,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     floor.rotation.x = -Math.PI / 2;
     g.add(floor);
     for (const [x, z, r] of [[-3.2, 3.4, 0.7], [4.2, -1.6, 0.9], [-1.4, -2.6, 0.5], [2.8, 4.8, 0.6]]) {
-      const p = mesh2(new CircleGeometry(r, 24), std("#0e0c0b", { roughness: 0.08, metalness: 0.6 }), x, 6e-3, z, false);
+      const p = mesh2(new CircleGeometry(r, 24), PUDDLE(), x, 6e-3, z, false);
+      p.scale.set(1, 0.62 + x * 7 % 3 * 0.12, 1);
       p.rotation.x = -Math.PI / 2;
       p.scale.y = 0.6 + rnd() * 0.3;
       g.add(p);
@@ -49143,7 +49186,28 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     rowK.add(flat(2.8, 3.8, std("#0a0807"), 0, 1.9, -0.4, 0));
     rowK.add(box3(1.4, 0.4, 0.06, std("#c8bca4"), 0, 4.4, 0.52));
     const PX = 0, PZ = -6;
-    const pillar = cyl(0.62, 0.72, 16, glow("#fff2cc", 1.3), PX, 8, PZ, 32);
+    const pillarTex = canvasTex2(256, 512, (g2, w, h) => {
+      g2.fillStyle = "#c89a58";
+      g2.fillRect(0, 0, w, h);
+      for (let i = 0; i < 8; i++) {
+        const x0 = i * w / 8;
+        const gr = g2.createLinearGradient(x0, 0, x0 + w / 8, 0);
+        gr.addColorStop(0, "#e6b878");
+        gr.addColorStop(0.5, "#fff4d8");
+        gr.addColorStop(1, "#e6b878");
+        g2.fillStyle = gr;
+        g2.fillRect(x0 + 3, 0, w / 8 - 6, h);
+      }
+      g2.fillStyle = "rgba(90,60,30,.55)";
+      for (let y = 0; y < h; y += h / 10) g2.fillRect(0, y, w, 4);
+      for (let i = 0; i < 260; i++) {
+        g2.fillStyle = `rgba(80,50,20,${Math.random() * 0.12})`;
+        g2.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 18);
+      }
+    });
+    pillarTex.repeat.set(2, 1);
+    pillarTex.wrapS = RepeatWrapping;
+    const pillar = cyl(0.62, 0.72, 16, new MeshBasicMaterial({ map: pillarTex, color: new Color("#fff6e0").multiplyScalar(1.05), toneMapped: false }), PX, 8, PZ, 32);
     pillar.castShadow = false;
     g.add(pillar);
     for (let y = 0.8; y < 16; y += 1.6) g.add(cyl(0.76, 0.76, 0.12, ironM, PX, y, PZ, 32));
@@ -49340,7 +49404,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         lDoors.forEach(({ d, s: s2 }) => d.position.x = 0.8 * s2 + s2 * 1.7 * liftOpen);
         liftLight.visible = liftOpen > 0.02;
         beam.material.opacity = 0.05 * liftOpen;
-        liftL.intensity = 70 * liftOpen;
+        liftL.intensity = 34 * liftOpen;
       }
     };
   }
@@ -49711,8 +49775,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     }) }), 0, 1.2, 0.07));
     const gild = new Group();
     g.add(gild);
-    const gilt = std("#c8a050", { metalness: 0.85, roughness: 0.3 }), plate = std("#8a8e94", { metalness: 0.8, roughness: 0.35 });
-    gild.add(box3(0.8, 0.08, 1.3, std("#e8dcc4", { roughness: 0.5 }), 0, 0.78, -0.35));
+    const gilt = std("#c8a050", { metalness: 0.85, roughness: 0.3 }), plate = std("#6e7278", { metalness: 0.8, roughness: 0.45 });
+    gild.add(box3(0.8, 0.08, 1.3, std("#a89878", { roughness: 0.72 }), 0, 0.78, -0.35));
     gild.add(box3(0.84, 0.03, 1.34, gilt, 0, 0.73, -0.35));
     for (const [x, z] of [[-0.34, -0.95], [0.34, -0.95], [-0.34, 0.25], [0.34, 0.25]]) gild.add(cyl(0.035, 0.025, 0.72, gilt, x, 0.36, z, 10));
     gild.add(box3(0.8, 0.05, 0.8, plate, 0, 0.795, 0.7));
@@ -49740,7 +49804,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       const h = halo("#ffe8c0", 0.5, 0.5);
       h.position.set(x, 1.99, z);
       gild.add(h);
-      const L = new SpotLight("#ffe8c8", 14, 6, 0.8, 0.6, 1.4);
+      const L = new SpotLight("#ffe8c8", 9, 6, 0.8, 0.6, 1.4);
       L.position.set(x, 1.98, z);
       L.target.position.set(x * 0.4, 0.8, z);
       gild.add(L, L.target);
@@ -50230,7 +50294,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom, k7: buildK7 }, sets = {};
     const templates = /* @__PURE__ */ new Map(), actors = {}, shelf = {};
     let drilling = false, set = null, t = 0, skipping = false, nextHit = false, busy = false, ctl = null, shake = 0;
-    const cam = { p: V2([0, 2, 6]), a: V2([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
+    let baseFov = 36;
+    const cam = { lens: 1, p: V2([0, 2, 6]), a: V2([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
     const pressed = /* @__PURE__ */ new Set();
     const held = { guard: false };
     const timers = [];
@@ -50467,7 +50532,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         a.arrive = res;
       });
     }
-    function ots(to, from, side = 1, dur = 0, back = 1.05, off = 0.68) {
+    function ots(to, from, side = 1, dur = 0, back = 1.3, off = 0.86) {
       const A = actors[to], B = actors[from], ha = A.pos.y + A.c.def.height * 0.93, hb = B.pos.y + B.c.def.height * 0.93;
       const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, l = Math.hypot(dx, dz) || 1, nx = dx / l, nz = dz / l;
       const at = (sd, bk) => [B.pos.x + nx * bk + nz * sd * off, hb + 0.06, B.pos.z + nz * bk - nx * sd * off];
@@ -50482,13 +50547,14 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       };
       let p = [at(side, back), at(-side, back), at(side, back * 0.7), at(-side, back * 0.7)].find((q) => room(q) > 0.55);
       if (!p) p = at(side, back * 0.6);
-      shot(p, [A.pos.x, ha - 0.04, A.pos.z], dur);
+      shot(p, [A.pos.x, ha - 0.06, A.pos.z], dur, 0.03, 0.74);
     }
     function close(id, dist = 1.3, side = 0.4, dur = 1.2) {
       const A = actors[id], h = A.pos.y + A.c.def.height * 0.93, f = A.facing, fx = Math.sin(f), fz = Math.cos(f);
       shot([A.pos.x + fx * dist + fz * side, h - 0.02, A.pos.z + fz * dist - fx * side], [A.pos.x, h - 0.05, A.pos.z], dur);
     }
-    function shot(p, at, dur = 0, drift = 0.04) {
+    function shot(p, at, dur = 0, drift = 0.04, lens = 1) {
+      cam.lens = lens;
       if (!dur) {
         cam.p.set(...p);
         cam.a.set(...at);
@@ -50506,6 +50572,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     }
     async function line(who, text, o = {}) {
       check();
+      dropLoad();
       ui2.sub(who, text, o);
       opts.note?.(who, text);
       if (who && actors[o.id || who.toLowerCase()]) talking2 = actors[o.id || who.toLowerCase()];
@@ -50531,8 +50598,16 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     const say2 = (id, text, o = {}) => line(NAMES[id] || id, text, { ...o, id });
     const narr = (text, o = {}) => line(null, text, o);
     const capt = (text, o = {}) => line(null, text, { ...o, caps: true });
+    let loadCard = false;
+    const dropLoad = () => {
+      if (loadCard) {
+        loadCard = false;
+        ui2.hideCard();
+      }
+    };
     async function card(title, sub, dur = 3.2) {
       check();
+      loadCard = false;
       ui2.sub(null);
       ui2.card(title, sub, 0);
       nextHit = false;
@@ -50551,6 +50626,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     }
     async function choose2(title, options) {
       check();
+      dropLoad();
       ui2.sub(null);
       return new Promise((res, rej) => {
         ctl = { choice: true, rej };
@@ -51355,7 +51431,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         await cast([["kael", "kael", -8.6, 4.5, Math.PI / 2], ["tally", "tallyman", -3.6, 6.4, Math.PI / 2], ["seren", "seren", -8.9, 5.6, Math.PI / 2]]);
         lantern(actors.tally);
         actors.kael.face = "set";
-        shot([-4, 4.2, 10.5], [-3, 0.6, 2]);
+        shot([-4, 4.6, 9.3], [-3, 0.6, 1.6]);
         await card("Bay Three \xB7 Second bell", `Stay out of the lamplight. Cut the relay (east wall, hold ${ui2.keys("{strike}")}), then reach Bank Seven.`, 4.5);
         veil(false);
         await sneak();
@@ -51678,6 +51754,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       await wait2(0);
     }
     async function control(id, to, r, tip) {
+      dropLoad();
       const a = actors[id];
       ctl = { walk: a, to: V2([to[0], 0, to[1]]), r };
       a.face = "mask";
@@ -51756,7 +51833,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       };
       try {
         for (; ; ) {
-          shot([-1, 7.5, 11.5], [0.5, 0, 2], 1.2, 0);
+          shot([1.5, 7.8, 9.2], [3, 0, 1.6], 1.2, 0);
           if (await control("kael", [9.25, 1], 0.6, "Walk to the relay on the east wall. Keep out of the lamplight.") === "caught") {
             await caught();
             continue;
@@ -51874,6 +51951,10 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         curId2 = id;
         const m = BEFORE_MEMORIES.find((q) => q.id === id);
         ui2.recallBar(m?.name, m?.when);
+        if (m) {
+          ui2.card(m.name.toUpperCase(), m.when, 0);
+          loadCard = true;
+        }
         let done = true;
         try {
           await S2[id]();
@@ -51884,6 +51965,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
         ui2.sub(null);
         ui2.recallBar(null);
         ui2.hideCard();
+        loadCard = false;
         if (ui2.choiceCb) {
           ui2.choiceCb = null;
           ui2.choiceEl.classList.remove("show");
@@ -52059,6 +52141,13 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
             camera2.position.z = a.pos.z + dz / d * CAM_GAP;
           }
         }
+        {
+          const f = baseFov * (cam.lens || 1);
+          if (Math.abs(camera2.fov - f) > 0.01) {
+            camera2.fov += (f - camera2.fov) * (cam.to ? Math.min(1, dt * 6) : 1);
+            camera2.updateProjectionMatrix();
+          }
+        }
         camera2.lookAt(cam.a);
         if (opts.clipCheck !== false) {
           clipT -= dt;
@@ -52070,7 +52159,8 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
       },
       resize() {
         camera2.aspect = innerWidth / innerHeight;
-        camera2.fov = innerWidth / innerHeight < 1 ? 52 : 36;
+        baseFov = innerWidth / innerHeight < 1 ? 52 : 36;
+        camera2.fov = baseFov * (cam.lens || 1);
         camera2.updateProjectionMatrix();
       }
     };
@@ -54645,6 +54735,7 @@ ${NOISE}`).replace("#include <clipping_planes_fragment>", `#include <clipping_pl
     G.mode = "recall";
     ui.desk(false);
     ui.hubPrompt(null);
+    ui.clearCaption();
     input.showTouch(false);
     G.hub.stop();
     ui.setVeil(true);

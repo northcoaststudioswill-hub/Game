@@ -96,7 +96,8 @@ export function makeRecall(renderer, ui, opts = {}) {
   const SETS = { square: buildSquare, bay: buildBay, pump: buildPumpRoom, k7: buildK7 }, sets = {};
   const templates = new Map(), actors = {}, shelf = {};
   let drilling = false, set = null, t = 0, skipping = false, nextHit = false, busy = false, ctl = null, shake = 0;
-  const cam = { p: V([0, 2, 6]), a: V([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
+  let baseFov = 36;
+  const cam = { lens: 1, p: V([0, 2, 6]), a: V([0, 1, 0]), from: null, to: null, u: 1, dur: 0, drift: 0.04 };
   const pressed = new Set();
   const held = { guard: false };
 
@@ -218,7 +219,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   // ------------------------------------------------------------------ the camera
   // over the shoulder (a cut, as shot and reverse shot are cut): the camera behind `from`'s shoulder (side 1 = his right as he faces), on `to`'s face, worked out
   // from where they actually stand (a walk the player made can end anywhere in its circle)
-  function ots(to, from, side = 1, dur = 0, back = 1.05, off = 0.68) {
+  function ots(to, from, side = 1, dur = 0, back = 1.3, off = 0.86) {
     const A = actors[to], B = actors[from], ha = A.pos.y + A.c.def.height * 0.93, hb = B.pos.y + B.c.def.height * 0.93;
     const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, l = Math.hypot(dx, dz) || 1, nx = dx / l, nz = dz / l;
     // B faces A, along -n: his right hand is (n.z, -n.x)
@@ -227,14 +228,17 @@ export function makeRecall(renderer, ui, opts = {}) {
     const room = (p) => { let m = 9; for (const k in actors) { const o = actors[k]; if (o === A || o === B || !o.c.root.visible) continue; m = Math.min(m, Math.hypot(o.pos.x - p[0], o.pos.z - p[2]) - (o.fixedY ? 0.6 : 0)); } return m; };   // (someone lying down takes more room)
     let p = [at(side, back), at(-side, back), at(side, back * 0.7), at(-side, back * 0.7)].find(q => room(q) > 0.55);
     if (!p) p = at(side, back * 0.6);
-    shot(p, [A.pos.x, ha - 0.04, A.pos.z], dur);
+    shot(p, [A.pos.x, ha - 0.06, A.pos.z], dur, 0.03, 0.74);
   }
   // a close shot from in front of someone, a little off their nose (side > 0: their left)
   function close(id, dist = 1.3, side = 0.4, dur = 1.2) {
     const A = actors[id], h = A.pos.y + A.c.def.height * 0.93, f = A.facing, fx = Math.sin(f), fz = Math.cos(f);
     shot([A.pos.x + fx * dist + fz * side, h - 0.02, A.pos.z + fz * dist - fx * side], [A.pos.x, h - 0.05, A.pos.z], dur);
   }
-  function shot(p, at, dur = 0, drift = 0.04) {
+  // lens: a share of the base field of view. Shot and reverse shot are on a longer lens, so the face being spoken to
+  // fills more of the frame and the near shoulder less of it (OURS)
+  function shot(p, at, dur = 0, drift = 0.04, lens = 1) {
+    cam.lens = lens;
     if (!dur) { cam.p.set(...p); cam.a.set(...at); cam.to = null; }
     else { cam.from = [cam.p.clone(), cam.a.clone()]; cam.to = [V(p), V(at)]; cam.u = 0; cam.dur = dur; }
     cam.drift = drift;
@@ -243,7 +247,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   // ------------------------------------------------------------------ words on the screen
   function readTime(s) { return Math.min(9, Math.max(2.4, 1.0 + s.length * 0.052)); }
   async function line(who, text, o = {}) {
-    check();
+    check(); dropLoad();
     ui.sub(who, text, o); opts.note?.(who, text);
     if (who && actors[o.id || who.toLowerCase()]) talking = actors[o.id || who.toLowerCase()];
     nextHit = false; const t0 = t, dur = o.dur ?? readTime(text);
@@ -261,13 +265,15 @@ export function makeRecall(renderer, ui, opts = {}) {
   const narr = (text, o = {}) => line(null, text, o);
   // Kael's captions, as canon sets them: capitals, the stressed part in italics
   const capt = (text, o = {}) => line(null, text, { ...o, caps: true });
+  let loadCard = false;
+  const dropLoad = () => { if (loadCard) { loadCard = false; ui.hideCard(); } };
   async function card(title, sub, dur = 3.2) {
-    check(); ui.sub(null); ui.card(title, sub, 0); nextHit = false; const t0 = t;
+    check(); loadCard = false; ui.sub(null); ui.card(title, sub, 0); nextHit = false; const t0 = t;
     await new Promise((res, rej) => { const k = () => { if (skipping) return rej(new Skip()); if ((nextHit && t - t0 > 0.6) || t - t0 > dur) return res(); requestAnimationFrame(k); }; k(); });
     ui.hideCard(); nextHit = false; await wait(0.4);
   }
   async function choose(title, options) {
-    check(); ui.sub(null);
+    check(); dropLoad(); ui.sub(null);
     return new Promise((res, rej) => {
       ctl = { choice: true, rej };
       ui.choice(title, '', options.map((o, i) => ({ name: o, line: '' })), (i) => { ctl = null; res(i); }, false);
@@ -790,7 +796,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await cast([['kael', 'kael', -8.6, 4.5, Math.PI / 2], ['tally', 'tallyman', -3.6, 6.4, Math.PI / 2], ['seren', 'seren', -8.9, 5.6, Math.PI / 2]]);
       lantern(actors.tally);
       actors.kael.face = 'set';
-      shot([-4.0, 4.2, 10.5], [-3.0, 0.6, 2.0]);
+      shot([-4.0, 4.6, 9.3], [-3.0, 0.6, 1.6]);   /* inside the south wall (z 10): from outside it the wall filled the frame */
       await card('Bay Three · Second bell', `Stay out of the lamplight. Cut the relay (east wall, hold ${ui.keys('{strike}')}), then reach Bank Seven.`, 4.5);
       veil(false);
       await sneak();
@@ -988,7 +994,7 @@ export function makeRecall(renderer, ui, opts = {}) {
 
   // the player walks Kael to a place (camera-relative), with a note of where to go
   async function control(id, to, r, tip) {
-    const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask'; inpRef?.showTouch(!!inpRef.touch && (inpRef.mode === 'touch' || matchMedia('(pointer: coarse)').matches));
+    dropLoad(); const a = actors[id]; ctl = { walk: a, to: V([to[0], 0, to[1]]), r }; a.face = 'mask'; inpRef?.showTouch(!!inpRef.touch && (inpRef.mode === 'touch' || matchMedia('(pointer: coarse)').matches));
     marker.position.set(to[0], 0.02, to[1]); marker.visible = true;
     ui.sub(null, `${tip}`, { hint: true, stay: true, walk: true });
     const out = await new Promise((res, rej) => { ctl.res = res; ctl.rej = rej; });
@@ -1033,7 +1039,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     try {
       // the relay first: east wall, the grey box with the red lamp
       for (;;) {
-        shot([-1.0, 7.5, 11.5], [0.5, 0, 2.0], 1.2, 0);
+        shot([1.5, 7.8, 9.2], [3.0, 0, 1.6], 1.2, 0);   /* inside the south wall: from z 11.5 the wall hid the whole walk to the relay */
         if (await control('kael', [9.25, 1.0], 0.6, 'Walk to the relay on the east wall. Keep out of the lamplight.') === 'caught') { await caught(); continue; }
         // hold to cut it, in the open
         turn('kael', Math.PI / 2); look('kael', [9.9, 1.6, 1.0]); pose('kael', 'reach');
@@ -1092,9 +1098,10 @@ export function makeRecall(renderer, ui, opts = {}) {
     async play(id) {
       busy = true; skipping = false; nextHit = false; pressed.clear(); ui.grade('before'); curId = id;
       const m = BEFORE_MEMORIES.find(q => q.id === id); ui.recallBar(m?.name, m?.when);
+      if (m) { ui.card(m.name.toUpperCase(), m.when, 0); loadCard = true; }   /* while the people are built: the memory's name on the dark, not a black screen */
       let done = true;
       try { await S[id](); } catch (e) { done = false; if (!(e instanceof Skip)) console.error(e); }
-      ui.sub(null); ui.recallBar(null); ui.hideCard(); if (ui.choiceCb) { ui.choiceCb = null; ui.choiceEl.classList.remove('show'); }
+      ui.sub(null); ui.recallBar(null); ui.hideCard(); loadCard = false; if (ui.choiceCb) { ui.choiceCb = null; ui.choiceEl.classList.remove('show'); }
       for (const k in sets) sets[k].reset?.();
       drilling = false; busy = false; skipping = false; ctl = null; marker.visible = false; talking = null;
       return done;
@@ -1180,10 +1187,11 @@ export function makeRecall(renderer, ui, opts = {}) {
         const dx = camera.position.x - a.pos.x, dz = camera.position.z - a.pos.z, d = Math.hypot(dx, dz);
         if (d < CAM_GAP && camera.position.y < a.pos.y + a.c.def.height + 0.1 && d > 1e-4) { camera.position.x = a.pos.x + dx / d * CAM_GAP; camera.position.z = a.pos.z + dz / d * CAM_GAP; }
       }
+      { const f = baseFov * (cam.lens || 1); if (Math.abs(camera.fov - f) > 0.01) { camera.fov += (f - camera.fov) * (cam.to ? Math.min(1, dt * 6) : 1); camera.updateProjectionMatrix(); } }
       camera.lookAt(cam.a);
       if (opts.clipCheck !== false) { clipT -= dt; if (clipT <= 0) { clipT = 0.2; clipCheck(); } }
     },
-    resize() { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth / innerHeight < 1 ? 52 : 36; camera.updateProjectionMatrix(); },
+    resize() { camera.aspect = innerWidth / innerHeight; baseFov = innerWidth / innerHeight < 1 ? 52 : 36; camera.fov = baseFov * (cam.lens || 1); camera.updateProjectionMatrix(); },
   };
   R.resize();
   return R;

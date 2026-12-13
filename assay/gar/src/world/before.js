@@ -46,11 +46,20 @@ function halo(color, size, op = 0.5) {
   s.scale.set(size, size, 1); return s;
 }
 // motes in a box: soot falling, steam and embers rising, ash
+let moteTex = null;
+const MOTE = () => moteTex || (moteTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#888'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
 function motes(n, boxMin, boxMax, o) {
   const P = new Float32Array(n * 3), V = [];
   for (let i = 0; i < n; i++) { P[i * 3] = boxMin[0] + rnd() * (boxMax[0] - boxMin[0]); P[i * 3 + 1] = boxMin[1] + rnd() * (boxMax[1] - boxMin[1]); P[i * 3 + 2] = boxMin[2] + rnd() * (boxMax[2] - boxMin[2]); V.push(0.6 + rnd() * 0.8); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: o.color, size: o.size, transparent: true, opacity: o.opacity ?? 0.6, depthWrite: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true, toneMapped: !o.add }));
+  // round and soft, never bigger than a few pixels, and gone before it reaches the lens: drawn square and attenuated,
+  // a mote a metre from the camera was a cream disc the size of a head
+  pts.material.alphaMap = MOTE(); pts.material.alphaTest = 0.01;
+  pts.material.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vFade;\nvoid main() {').replace('#include <fog_vertex>', '#include <fog_vertex>\n  vFade = smoothstep(0.9, 2.6, -mvPosition.z);\n  gl_PointSize = min(gl_PointSize, 7.0);');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vFade;\nvoid main() {').replace('#include <alphatest_fragment>', 'diffuseColor.a *= vFade;\n#include <alphatest_fragment>');
+  };
   pts.frustumCulled = false;
   let t = 0;
   pts.tick = (dt) => {
@@ -151,13 +160,19 @@ const inRect = (x, z, r, m = 0) => x > r[0] - m && x < r[2] + m && z > r[1] - m 
 // ============================================================================ Ashgate Square
 // Tier Six's square. The Lumen Pillar at its north end, galleries of the tiers above going up into the dark, Row K
 // off the west side, the east arch, the noodle stall and Ivo's cart. Lift Zero comes down north of the Pillar.
+// wet stone, not a hole: dark and glossy in the middle, fading out at a ragged edge (a mirror-black disc read as a pit,
+// and caught the key light as a white blot)
+let puddleM = null;
+const PUDDLE = () => puddleM || (puddleM = std('#231d17', { roughness: 0.16, metalness: 0.12, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+  alphaMap: canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, '#ddd'); r.addColorStop(0.55, '#aaa'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, d = w * (0.3 + Math.random() * 0.18); g.fillStyle = '#000'; g.beginPath(); g.arc(w / 2 + Math.cos(a) * d * 1.1, h / 2 + Math.sin(a) * d * 1.1, 4 + Math.random() * 9, 0, 6.28); g.fill(); } }) }));
 export function buildSquare() {
   const g = new THREE.Group(); seed = 5;
   const rockM = grimy('#3c342e', { size: 30, streaks: 30, rep: [6, 3] }), wallM = grimy('#56493e', { joints: 6, streaks: 18, rep: [3, 1] }), ironM = grimy('#2e2a26', { rivets: 32, rough: 0.6, metal: 0.4 });
   const woodM = grimy('#4a3222', { size: 10, rough: 0.7 }), clothM = (c) => std(c, { side: THREE.DoubleSide, roughness: 0.95 });
   const floor = mesh(new THREE.CircleGeometry(16, 64), std('#ffffff', { map: flagTex([5, 5]), roughness: 0.82 }), 0, 0, 0, false); floor.rotation.x = -Math.PI / 2; g.add(floor);
   // puddles: dark, glossy
-  for (const [x, z, r] of [[-3.2, 3.4, 0.7], [4.2, -1.6, 0.9], [-1.4, -2.6, 0.5], [2.8, 4.8, 0.6]]) { const p = mesh(new THREE.CircleGeometry(r, 24), std('#0e0c0b', { roughness: 0.08, metalness: 0.6 }), x, 0.006, z, false); p.rotation.x = -Math.PI / 2; p.scale.y = 0.6 + rnd() * 0.3; g.add(p); }
+  for (const [x, z, r] of [[-3.2, 3.4, 0.7], [4.2, -1.6, 0.9], [-1.4, -2.6, 0.5], [2.8, 4.8, 0.6]]) { const p = mesh(new THREE.CircleGeometry(r, 24), PUDDLE(), x, 0.006, z, false); p.scale.set(1, 0.62 + (x * 7 % 3) * 0.12, 1); p.rotation.x = -Math.PI / 2; p.scale.y = 0.6 + rnd() * 0.3; g.add(p); }
   // the cavern and the tiers above: galleries with railings, lit doorways, chains and laundry between them
   const wall = mesh(new THREE.CylinderGeometry(15.5, 15.5, 30, 48, 1, true), rockM, 0, 14, 0, false); wall.material.side = THREE.BackSide; g.add(wall);
   const doorLit = [glow('#ffb468', 0.85), glow('#f0c890', 0.7), glow('#e0904a', 0.6)];
@@ -195,7 +210,13 @@ export function buildSquare() {
   rowK.add(box(1.4, 0.4, 0.06, std('#c8bca4'), 0, 4.4, 0.52));   // ROW K, painted
   // the Lumen Pillar: what Cinderwell has instead of a sun
   const PX = 0, PZ = -6;
-  const pillar = cyl(0.62, 0.72, 16, glow('#fff2cc', 1.3), PX, 8, PZ, 32); pillar.castShadow = false; g.add(pillar);
+  const pillarTex = canvasTex(256, 512, (g, w, h) => {   /* glass panes in iron mullions, hottest in the middle of each pane, so it reads as a lamp and not a white slab */
+    g.fillStyle = '#c89a58'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) { const x0 = i * w / 8; const gr = g.createLinearGradient(x0, 0, x0 + w / 8, 0); gr.addColorStop(0, '#e6b878'); gr.addColorStop(0.5, '#fff4d8'); gr.addColorStop(1, '#e6b878'); g.fillStyle = gr; g.fillRect(x0 + 3, 0, w / 8 - 6, h); }
+    g.fillStyle = 'rgba(90,60,30,.55)'; for (let y = 0; y < h; y += h / 10) g.fillRect(0, y, w, 4);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(80,50,20,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 18); } });
+  pillarTex.repeat.set(2, 1); pillarTex.wrapS = THREE.RepeatWrapping;
+  const pillar = cyl(0.62, 0.72, 16, new THREE.MeshBasicMaterial({ map: pillarTex, color: new THREE.Color('#fff6e0').multiplyScalar(1.05), toneMapped: false }), PX, 8, PZ, 32); pillar.castShadow = false; g.add(pillar);
   for (let y = 0.8; y < 16; y += 1.6) g.add(cyl(0.76, 0.76, 0.12, ironM, PX, y, PZ, 32));
   g.add(cyl(1.25, 1.45, 0.6, wallM, PX, 0.3, PZ, 32)); g.add(cyl(1.0, 1.1, 0.3, ironM, PX, 0.75, PZ, 32));
   const pHalo = halo('#fff0c8', 9, 0.32); pHalo.position.set(PX, 4, PZ + 0.6); g.add(pHalo);
@@ -284,7 +305,7 @@ export function buildSquare() {
       warm.forEach((w, i) => { w.intensity = 5 * (0.9 + Math.sin(t * 3 + i * 2) * 0.07); });
       liftOpen += (liftWant - liftOpen) * Math.min(1, dt * 0.9);
       lDoors.forEach(({ d, s }) => (d.position.x = 0.8 * s + s * 1.7 * liftOpen));
-      liftLight.visible = liftOpen > 0.02; beam.material.opacity = 0.05 * liftOpen; liftL.intensity = 70 * liftOpen;
+      liftLight.visible = liftOpen > 0.02; beam.material.opacity = 0.05 * liftOpen; liftL.intensity = 34 * liftOpen;   /* at 70 the pool on the walls blew out to flat cream panels */
     },
   };
 }
@@ -473,8 +494,8 @@ export function buildPumpRoom() {
   door.add(flat(0.7, 0.16, std('#ffffff', { map: canvasTex(256, 64, (c) => { c.fillStyle = '#d8ccb0'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#2a1c14'; c.font = 'bold 22px Georgia'; c.textAlign = 'center'; c.fillText('SEALED BY THE COUNT', 128, 40); }) }), 0, 1.2, 0.07));
   // ---------------- the Gilding: the table, lengthened with a welded plate
   const gild = new THREE.Group(); g.add(gild);
-  const gilt = std('#c8a050', { metalness: 0.85, roughness: 0.3 }), plate = std('#8a8e94', { metalness: 0.8, roughness: 0.35 });
-  gild.add(box(0.8, 0.08, 1.3, std('#e8dcc4', { roughness: 0.5 }), 0, 0.78, -0.35));      // the child's table: pale, gilt-edged
+  const gilt = std('#c8a050', { metalness: 0.85, roughness: 0.3 }), plate = std('#6e7278', { metalness: 0.8, roughness: 0.45 });
+  gild.add(box(0.8, 0.08, 1.3, std('#a89878', { roughness: 0.72 }), 0, 0.78, -0.35));      // the child's table: pale, gilt-edged (darker than it reads: three lamps sit 1.2 m over it)
   gild.add(box(0.84, 0.03, 1.34, gilt, 0, 0.73, -0.35));
   for (const [x, z] of [[-0.34, -0.95], [0.34, -0.95], [-0.34, 0.25], [0.34, 0.25]]) gild.add(cyl(0.035, 0.025, 0.72, gilt, x, 0.36, z, 10));
   gild.add(box(0.8, 0.05, 0.8, plate, 0, 0.795, 0.7));                                    // the welded plate
@@ -491,7 +512,7 @@ export function buildPumpRoom() {
     const sh = mesh(new THREE.ConeGeometry(0.13, 0.12, 14, 1, true), std('#2a2622', { side: THREE.DoubleSide, metalness: 0.5 }), x, 2.04, z, false); gild.add(sh);
     const b = mesh(new THREE.SphereGeometry(0.035, 10, 8), glow('#fff0d0', 1.8), x, 1.99, z, false); gild.add(b); lampHeads.push(b);
     const h = halo('#ffe8c0', 0.5, 0.5); h.position.set(x, 1.99, z); gild.add(h);
-    const L = new THREE.SpotLight('#ffe8c8', 14, 6, 0.8, 0.6, 1.4); L.position.set(x, 1.98, z); L.target.position.set(x * 0.4, 0.8, z); gild.add(L, L.target); lampLights.push(L);
+    const L = new THREE.SpotLight('#ffe8c8', 9, 6, 0.8, 0.6, 1.4); L.position.set(x, 1.98, z); L.target.position.set(x * 0.4, 0.8, z); gild.add(L, L.target); lampLights.push(L);
   });
   lampLights[1].castShadow = true; lampLights[1].shadow.mapSize.set(1024, 1024); lampLights[1].shadow.bias = -0.0004;
   // the tray, and the spool of gold wire on it; the drip of gold in oil on its stand

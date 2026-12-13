@@ -569,7 +569,7 @@ function hubAct(spot) {
 // a memory from before the Spire, opened from a thing in the room; back to that thing after
 async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
-  G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
+  G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); ui.clearCaption(); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
   await wait(0.6);
   if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow, note: (who, text) => bookNote(G.ledger, G.bookCtx, who, text) });
   { const m = BEFORE_MEMORIES.find(x => x.id === id); G.bookCtx = m ? { key: 'mem:' + id, kind: 'mem', label: m.name, where: m.name } : null; }
