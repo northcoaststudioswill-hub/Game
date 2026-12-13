@@ -238,6 +238,24 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - Lift Zero: the light from the open lift is halved, so the walls no longer go flat cream. The Table: the tabletop and lamps are toned down, so the table is no longer pure white.
 - A caption from the last scene no longer carries over into the next memory.
 
+### Memories: people between the lines (staging only; no words changed)
+
+- **Each person stands their own way.** Weight on one leg, uneven arms, and for some a wrist held in front or a thumb at the belt. Every few seconds they resettle.
+- **Listeners turn to whoever speaks, each at their own pace.** Friends sometimes nod. When nobody speaks, eyes wander to whoever stands near. Kael's eyes stay where the script puts them.
+- **Faces follow who is talking.** When the Authority speaks, Cinders whose face the script left alone show worry.
+- **Story beats are acted out:**
+  - Last Bell: the hum goes through Crew Three from the back row, fear when Hollis falls, the heat hits the back row, grief when the doors close.
+  - First Fire: Mara and Ivo at the binding, and Seren's finger on Kael's wrist.
+  - Lift Zero: the square reacts to Crew Three being named, and every head turns to Seren.
+  - Seat Knife: the crew's eyes go to the empty hook.
+  - Seren and the Line: Seren lays her ear to the pipe.
+  - The Table: Ilse works her way along the table (shins, throat, hands, eyes), shot from across so she faces us.
+  - The Line: the bunk room looks to Tavi.
+- **Speed:**
+  - Background people (the crews and the Wardens) are built with fewer triangles, about 13% less to draw in Lift Zero.
+  - The bay is lit by three lights instead of five.
+  - Quick camera moves over long distances are cuts, so the camera never flies through a crowd.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.

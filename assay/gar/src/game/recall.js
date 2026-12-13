@@ -578,8 +578,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('kael2', 'Ilse said a year.');
       shot([-1.7, 1.66, 1.5], [0.4, 1.6, -0.5], 1.2);
       await say('brand', 'Ilse is teaching you to pass. I am teaching you to live. Every heir you meet has been handed a blade since he was six and has never once been hit. You have been hit all your breath. That is the only thing you have that they do not. Take them off and use it.');
+      { const K = actors.kael2, f = K.facing; look('kael2', V([K.pos.x + Math.sin(f) * 0.45, 1.0, K.pos.z + Math.cos(f) * 0.45])); K.face = 'shut'; }   // he looks at his hands (OURS)
       gear('kael2', false, false); shot([0.0, 1.35, 2.3], [-0.2, 1.05, 1.3], 1.0);
       await wait(1.2);
+      look('kael2', actors.brand.c.root.position.clone().setY(1.75)); actors.kael2.face = 'set';
       shot([2.4, 1.6, 2.4], [0.1, 1.4, 0.4], 1.2);
       await say('brand', 'I am going to swing at your head. Do not stop it. You cannot. Step into it and let it go past, and be standing behind me when it lands. They call it the Turn. I call it not being where the halberd is.');
       veil(true); await wait(0.7);
