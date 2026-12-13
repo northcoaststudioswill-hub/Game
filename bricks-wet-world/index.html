@@ -1407,12 +1407,25 @@ function paintMat(fn,code,o={}){const m=new THREE.MeshStandardMaterial(Object.as
   /* the mesh drops away under the pool, which is built separately below */
   p.setY(i,d<RW+3.05?lerp(-2.7,DECK-.14,sstep(RW+1.7,RW+3.05,d)):terrainH(x,z))}
  g.computeVertexNormals();
- const ground=new THREE.Mesh(g,paintMat('groundCol',groundGLSL(-S/2,-S/2,S/2,S/2)));ground.receiveShadow=true;scene.add(ground);
+ tileGround(g,N,N,4,4,paintMat('groundCol',groundGLSL(-S/2,-S/2,S/2,S/2)));
 }
+/* ground tiles: one big ground mesh is drawn whole even when most of it is behind the camera or past the fog. The same vertices are
+   kept, shared, and split into tiles by index, so the camera skips the tiles it can't see and far tiles drop out with the fog. Same look. */
+var GROUNDT;
+function tileGround(g,ws,hs,nx,nz,mat){if(!GROUNDT)GROUNDT=[];const W1=ws+1,P=g.attributes.position,out=[];
+ for(let tz=0;tz<nz;tz++)for(let tx=0;tx<nx;tx++){const x0=Math.floor(ws*tx/nx),x1=Math.floor(ws*(tx+1)/nx),z0=Math.floor(hs*tz/nz),z1=Math.floor(hs*(tz+1)/nz);
+  const ix=[];const bb=new THREE.Box3();const v=new THREE.Vector3();
+  for(let iz=z0;iz<z1;iz++)for(let i=x0;i<x1;i++){const a=i+W1*iz,b=i+W1*(iz+1),c=i+1+W1*(iz+1),d=i+1+W1*iz;ix.push(a,b,d,b,c,d)}
+  for(let iz=z0;iz<=z1;iz++)for(let i=x0;i<=x1;i++){v.fromBufferAttribute(P,i+W1*iz);bb.expandByPoint(v)}
+  const t=new THREE.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(P.count>65535?new THREE.Uint32BufferAttribute(ix,1):new THREE.Uint16BufferAttribute(ix,1));
+  t.boundingBox=bb;t.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
+  const m=new THREE.Mesh(t,mat);m.receiveShadow=true;m.userData.tc=t.boundingSphere.center.clone();m.userData.tr=t.boundingSphere.radius;scene.add(m);out.push(m);GROUNDT.push(m)}
+ return out}
+
 {/* the Bayfront's ground */
  const g=new THREE.PlaneGeometry(560,362,280,181);g.rotateX(-Math.PI/2);g.translate(0,0,-323);const p=g.attributes.position;
  for(let i=0;i<p.count;i++)p.setY(i,terrainH(p.getX(i),p.getZ(i)));g.computeVertexNormals();
- const ground=new THREE.Mesh(g,paintMat('groundCol',groundGLSL(-280,-504,280,-142)));ground.receiveShadow=true;scene.add(ground)}
+ tileGround(g,280,181,8,4,paintMat('groundCol',groundGLSL(-280,-504,280,-142)))}
 /* the lazy river channel: one lathe for deck, coping, walls and floor, tiled in the shader */
 {
  const a=RR-RW,b=RR+RW,pr=[[a-3.75,DECK-.3],[a-3.4,DECK-.02],[a-3.25,DECK],[a-.2,DECK],[a+.1,DECK],[a+.19,DECK-.05],[a+.2,DECK-.14],[a+.12,DECK-.24],[a+.02,DECK-.25],[a+.02,-2],
@@ -5423,7 +5436,7 @@ function gfxCull(dt){{const cut=state!=='play'||window.__opn||!!cine;const f=cut
 if(state==='play'&&!GFX.fz){const now=performance.now();if(!GFX.fz0)GFX.fz0=now;if(now-GFX.fz0>3000&&!GFX.fz1){GFX.fz1=1;freezeStatic();window.__bww.SHTRIM=shadowTrim()}if(now-GFX.fz0>9000){GFX.fz=1;window.__bww.FROZEN=freezeStatic()}}
 GFX.fa+=dt;GFX.fn++;if(GFX.fa>.5){GFX.fps=GFX.fn/GFX.fa;GFX.fa=GFX.fn=0;if(OPT.gfx.fps&&GFX.el)GFX.el.textContent=Math.round(GFX.fps)+' FPS · '+renderer.info.render.calls+' draws · '+Math.round(DRES.cur*100)+'%'}
  if((GFX.t-=dt)>0)return;GFX.t=.25;
- if(!GFX.chunks){GFX.chunks=[];for(const o of world.children)if(o.isMesh&&o.userData.bk&&o.visible){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere;if(b.radius<120)GFX.chunks.push({o,c:b.center.clone().applyMatrix4(o.matrixWorld),r:b.radius})}}
+ if(!GFX.chunks){GFX.chunks=(GROUNDT||[]).map(o=>({o,c:o.userData.tc,r:o.userData.tr}));for(const o of world.children)if(o.isMesh&&o.userData.bk&&o.visible){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere;if(b.radius<120)GFX.chunks.push({o,c:b.center.clone().applyMatrix4(o.matrixWorld),r:b.radius})}}
  const D=GFX.D||1e9,cx=camera.position.x,cz=camera.position.z,all=D>1e8||INDOOR||!!cine||window.__opn||state!=='play';
  for(const k of GFX.chunks){const v=all||Math.hypot(k.c.x-cx,k.c.z-cz)-k.r<D;if(k.o.visible!==v)k.o.visible=v}
  /* everything else that stands in the world (bills, doors, signs, parked cars, props): past the fog it goes on a layer the camera doesn't draw */
@@ -6437,7 +6450,14 @@ function storyFix(){STORY.dry=false;STORY.fixed=true;STORY.spin=1.6;dirty=.5;riv
 const STORY_CARDS={1:['ACT ONE','The Big Idea','Brickland is missing something, and Brick has an idea. Dig it, tile it, fill it.'],
  2:['ACT TWO','Under Construction','The river is running in places. The whole town is watching the rest.'],
  3:['ACT THREE','Opening Day','Every section runs. All that is left is a ribbon, and the Big Scissors.']};
-function updStory(dt){if(!STORY.ready||state!=='play')return;
+/* after the ribbon: fireworks over the river by the arch. A minute of them when it opens, and a short show whenever Brick comes back to the arch */
+function storyFw(dt){if(!finished||INDOOR)return;const A=STORY.arch;if(!A)return;const ax=A.g.position.x,az=A.g.position.z,d=Math.hypot(P.x-ax,P.z-az);
+ if(STORY.fwStart===undefined){STORY.fwStart=true;STORY.fw=playT>10?60:0}
+ STORY.fwCool=(STORY.fwCool||0)-dt;if(d<20&&!(STORY.fw>0)&&STORY.fwCool<=0){STORY.fw=20;STORY.fwCool=120}
+ if(!(STORY.fw>0))return;STORY.fw-=dt;if(d>170)return;if((STORY.fwT=(STORY.fwT||0)-dt)>0)return;STORY.fwT=rnd(.35,.9);
+ const a=.74+rnd(-.3,.3),r=RR+rnd(-3,3),x=Math.cos(a)*r,z=Math.sin(a)*r,y=rnd(15,24),c=pick(['#ff5fa2','#ffd23d','#2f9bff','#58f0ff','#7dff6a','#ffffff','#ff7a1a']);
+ burst(x,y,z,34,c,8,6,1.2,1.5,5);burst(x,y,z,24,c,8,-4,1.2,1.5,5);burst(x,y-.2,z,8,'#ffffff',2,2,.5,1,2);noise(.3,500,1,Math.max(.03,.2-d/900),'lowpass')}
+function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);
  /* the river drains while the valve is open, and refills (the usual way) once it's shut */
  if(STORY.dry)for(let i=0;i<SEGS;i++)if(FILL[i]>0)FILL[i]=Math.max(0,FILL[i]-dt*.3);
  const v=PARK.valve;
