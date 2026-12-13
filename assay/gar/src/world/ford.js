@@ -43,6 +43,7 @@ export function buildFord(renderer, scene, q = {}) {
     scene.environmentIntensity = t.env;
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
     setAir(t.air, t.thin ?? 1); tintRidges(t);
+    forest?.light(t, light.sunDir);
     if (inside === 'keep') { scene.fog.near = 30; scene.fog.far = 160; }
   }
   // The far country (ours): two rings of ridges beyond the valley's slopes, the near one wooded and ragged at the
@@ -271,6 +272,7 @@ export function buildFord(renderer, scene, q = {}) {
       if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside) { chamber.update(t); return; }
       if (stormOn || heat || strike) stormTick(dt);
+      forest.update(FADE.uCamPos.value);
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;
       fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);

@@ -176,6 +176,12 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 **The valley's backdrop.** The firs on the slopes are drawn whole: a bug in how their tiers were welded (an indexed cone read vertex by vertex) had left most of each fir's needles missing, so they stood as bare poles. Beyond the slopes, two rings of ridges (ours) fill the horizon: a near, wooded one and a far, higher, paler one, both going into haze at the foot and coloured from the hour. In mist the far country is gone, and in rain and storm it is faint (`src/world/ford.js`).
 
+**Background tricks, for looks and for cost** (`src/world/forest.js`):
+- *Two crowns per broadleaf.* Each oak and birch is built twice from the same random numbers: whole, and with its lobes at a quarter of the faces. Ground cells more than 30 m from the camera draw the light one, so the shape does not change, only the cost (in the fight view, broadleaf triangles are roughly halved).
+- *Grass only where it is seen.* Grass cells past 36 m from the camera are not drawn; inside that, tufts shrink to nothing toward the edge, and past the middle distance a growing share of them (picked by a hash of where they stand) are dropped, so the far grass thins out before it ends.
+- *A painted far forest.* Past the last real trees, one ring of about three hundred cards (two firs and a broadleaf painted once on a canvas) stands round the valley's edge, each turned to the camera in the vertex shader, alpha-tested, fogged and coloured from the hour. About seven hundred triangles in all.
+- *Light in the leaves.* Two terms in the foliage shader: the sun through the leaves when it is behind them, and the sky along the edge of a crown. No extra pass.
+
 **Light, air and the grade, from the story.** The look of each hour is taken from what the story and the first game already fixed, restated for this renderer:
 
 - *The war by day* is the valley's own sky: deep blue overhead, pale at the horizon, a warm white sun, cool air, white cloud. The first day of a run is at dawn; the others are morning, noon or overcast.
