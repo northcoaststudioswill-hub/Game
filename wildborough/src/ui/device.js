@@ -385,7 +385,7 @@ export class Device {
     const g = this.game, S = WORLD.size, toP = (x, z) => [((x + S / 2) / S) * 100, ((z + S / 2) / S) * 100];
     const pin = (x, z, cls, t = '') => { const [a, b] = toP(x, z); return `<i class="pin ${cls}" style="left:${a}%;top:${b}%" title="${esc(t)}">${t && cls.includes('lbl') ? `<em>${esc(t)}</em>` : ''}</i>`; };
     let pins = '';
-    for (const b of BUILDINGS) if (['hall', 'home', 'museum', 'garage', 'cafe', 'store'].includes(b.id)) pins += pin(b.x, b.z, 'bld lbl', b.name.replace('Brightwater ', ''));
+    for (const b of BUILDINGS) if (['hall', 'home', 'museum', 'garage', 'cafe', 'store', 'bakery', 'inn', 'depot'].includes(b.id)) pins += pin(b.x, b.z, 'bld lbl', b.name.replace('Brightwater ', ''));
     for (const d of DISCOVERIES) if (g.state.discovered[d.id]) pins += pin(d.x, d.z, 'disc');
     pins += mapPins(g, (x, z, cls, icon, name) => { const [a, b] = toP(x, z); return `<i class="pin ${cls}" style="left:${a}%;top:${b}%" title="${esc(name)}">${icon}</i>`; });
     if (g.state.flags.gateOpen || g.state.story >= 4) pins += pin(-132, -196, 'gate lbl', 'Sealed Gate');

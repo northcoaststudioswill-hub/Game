@@ -5,6 +5,9 @@ import { M, glowM } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, torus, bakeStatic, lathe } from '../gen/geo.js';
 import { createProp } from '../gen/props.js';
 import { INTERIOR_ORIGIN, BUILDINGS } from './layout.js';
+import { firstName } from '../core/names.js';
+
+const PI = Math.PI, pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Interior definitions: size, palette and furniture [type, x, z, rot, cfg]. Slots are filled by construction/decor.
 export const INTERIORS = {
@@ -18,12 +21,17 @@ export const INTERIORS = {
     spots: { bench: [-4.5, -3.4], board: [0, -4.2], researchDesk: [4, -0.2], fabricator: [-4.1, 1.5], forge: [0, 3.6], staff: [2, 1] } },
   cafe: { name: 'The Teacup Café', w: 12, d: 9, h: 4, wall: 'cream', floor: 'teal', trim: 'terracotta',
     furniture: [['counter', 0, -3, 0, { top: 'teal' }], ['table', -3.5, 1.5, 0, { color: 'cream' }], ['table', 3.5, 1.5, 0, { color: 'cream' }], ['chair', -4.5, 1.8, 1.2, {}], ['chair', -2.5, 1.8, -1.2, {}], ['chair', 4.5, 1.8, -1.2, {}], ['chair', 2.5, 1.8, 1.2, {}], ['shelf', 0, -4.2, 0, {}], ['plant', 5.2, -3.6, 0, {}], ['lamp', -5.2, -3.6, 0, {}]],
+    keepers: [[0, -3.65, 0]], seats: [[-4.5, 1.8, 1.2, null], [-2.5, 1.8, -1.2, null], [2.5, 1.8, 1.2, null], [4.5, 1.8, -1.2, null]],
+    sitLines: ['Two cups, one table, nowhere to be.', 'The café hums around you. Somebody laughs at the counter.', 'Teddy\'s radio plays something slow.'],
     spots: { counter: [0, -1.8] } },
   store: { name: 'Fennel & Co.', w: 12, d: 9, h: 4, wall: 'butter', floor: 'clay', trim: 'moss',
     furniture: [['counter', 0, -2.6, 0, { top: 'moss' }], ['shelf', -4, -4.2, 0, { seed: 4 }], ['shelf', 4, -4.2, 0, { seed: 9 }], ['shelf', -5.5, 1, Math.PI / 2, { seed: 5 }], ['crate', 4.5, 2.5, 0.4, {}], ['barrel', 5.2, 3.6, 0, {}], ['plant', -5, 3.5, 0, {}]],
+    keepers: [[0, -3.3, 0]],
     spots: { counter: [0, -1.4] } },
   hall: { name: 'Town Hall', w: 14, d: 10, h: 5, wall: 'ivory', floor: 'midnight', trim: 'mustard',
     furniture: [['counter', 0, -3.2, 0, { top: 'midnight', color: 'cream' }], ['painting', -4, -4.85, 0, { color: 'mustard' }], ['painting', 4, -4.85, 0, { color: 'moss' }], ['bench', -5, 2, Math.PI / 2, {}], ['bench', 5, 2, -Math.PI / 2, {}], ['plant', -6, -4, 0, {}], ['plant', 6, -4, 0, {}]],
+    keepers: [[0, -3.9, 0]], seats: [[-5, 2, PI / 2, null], [5, 2, -PI / 2, null]],
+    sitLines: ['The Town Hall clock ticks. Somewhere upstairs a stamp goes thunk.', 'You sit like two people waiting for the Mayor. Nobody is.'],
     spots: { desk: [0, -2] } },
   seaview: { name: 'Seaview Cottage', w: 16, d: 12, h: 4.4, wall: 'sky', floor: 'sand', trim: 'teal', house: true, wallPat: 'stripes', floorPat: 'planks',
     furniture: [['bed', -6, -4.3, 0, { color: 'sky' }], ['bed', -3.4, -4.3, 0, { color: 'coral' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'teal' }], ['rug', 3.5, 0, 0, { color: 'teal' }], ['lamp', 6.8, 4.6, 0, {}], ['plant', -7.1, 5.2, 0, {}]],
@@ -39,8 +47,37 @@ export const INTERIORS = {
     spots: {} },
   museum: { name: 'Marrow Archive', w: 14, d: 11, h: 5, wall: 'lilac', floor: 'midnight', trim: 'mustard',
     furniture: [['researchDesk', 0, -4, 0, {}], ['shelf', -5.5, -4.6, 0, {}], ['shelf', 5.5, -4.6, 0, {}], ['tablet', -3.3, -4.5, 0, {}], ['column', 3.3, -4.5, 0, { h: 2 }], ['lamp', -6, 4.5, 0, {}], ['rug', 0, 1, 0, { color: 'plum', color2: 'mustard' }]],
+    keepers: [[0, -2.9, PI]],
     spots: { desk: [0, -2.8], display: [5, 3.4] } },
+  // the rest of the town's shopfronts, opened up (same buildings you could only knock at before)
+  bakery: { name: 'Crumb Bakery', w: 12, d: 9, h: 4, wall: 'blush', floor: 'honey', trim: 'cream', open: [6, 18],
+    furniture: [['counter', 0, -1.6, 0, { top: 'cream', color: 'blush' }], ['coldCase', -2.9, -1.6, 0, {}], ['teaUrn', 2.7, -1.6, 0, { color: 'terracotta' }], ['breadOven', -3.4, -3.95, 0, {}], ['crateShelf', 2.6, -4.2, 0, {}], ['crateShelf', 3.5, -4.2, 0, {}], ['harvestBasket', 4.6, -4.0, 0, {}],
+      ['menuBoard', 0, -4.45, 0, { y: 2.4, color: 'terracotta' }], ['wallClock', 2.9, -4.45, 0, { y: 2.9, color: 'terracotta' }], ['pennant', -0.4, -4.45, 0, { y: 3.4 }],
+      ['table', -3, 2, 0, { color: 'cream' }], ['table', 2.8, 2.2, 0, { color: 'cream' }], ['fruitBowl', -3, 2, 0, { y: 0.78 }], ['candles', 2.8, 2.2, 0, { y: 0.78 }], ['plant', 5.2, 3.6, 0, {}], ['reedBasket', -5.2, 3.6, 0, {}], ['roundRug', 0, 2.3, 0, { color: 'terracotta' }]],
+    keepers: [[0, -2.55, 0]], seats: [[-4, 2, PI / 2], [-2, 2, -PI / 2], [1.8, 2.2, PI / 2], [3.8, 2.2, -PI / 2]],
+    sitLines: ['Warm bread smell. Crumbs everywhere. Nobody minds.', 'Bettina hums at the oven. The window steams up.', 'You split a bun down the middle, very fairly.'],
+    spots: { counter: [0, -0.6] } },
+  inn: { name: 'Driftwood Inn', w: 16, d: 12, h: 5, wall: 'sky', floor: 'honey', trim: 'ivory', always: true,
+    furniture: [['counter', -4, -3.6, 0, { top: 'midnight', color: 'ivory' }], ['bookcase', 6.3, -5.7, 0, {}], ['fireplace', -7.6, 2, PI / 2, {}], ['roundRug', -5.4, 2, 0, { color: 'teal' }], ['diningTable', 3.5, 1.5, 0, {}], ['candles', 3.5, 1.5, 0, { y: 0.8 }],
+      ['piano', 7.4, -2.4, -PI / 2, {}], ['coatRack', -7.2, 5.2, 0, {}], ['plant', 7.2, 5.2, 0, {}], ['wallClock', -4, -5.95, 0, { y: 3.1, color: 'midnight' }], ['artSea', 1.6, -5.95, 0, { y: 2.4 }], ['artHills', -0.8, -5.95, 0, { y: 2.4 }], ['stripeRug', 0, 4.2, 0, {}], ['lanternString', 0, -5.9, 0, { y: 4.2 }]],
+    keepers: [[-4, -4.55, 0]], seats: [[-5.6, 1.0, -PI / 2, 'armchair'], [-5.6, 3.0, -PI / 2, 'armchair'], [2.6, 0.55, 0], [4.4, 0.55, 0], [2.6, 2.45, PI], [4.4, 2.45, PI]],
+    sitLines: ['The fire pops. Marlo pretends not to listen to the travellers\' stories.', 'A long day, a soft chair, a crackling fire.', 'Somebody upstairs is practising the same three notes.'],
+    spots: { book: [-2.2, -2.7], counter: [-4, -2.6] } },
+  garage: { name: "Oona's Motors", w: 16, d: 12, h: 5.5, wall: 'mustard', floor: 'slate', trim: 'midnight', open: [8, 19],
+    furniture: [['workbench', -5, -5.0, 0, {}], ['workbench', 0.5, -5.0, 0, {}], ['radio', 1.2, -5.0, 0, { y: 0.95 }], ['crateShelf', 7.55, -4.2, -PI / 2, {}], ['crateShelf', 7.55, -3.3, -PI / 2, {}], ['board', 4.4, -5.6, 0, {}], ['trophyCase', -7.6, -1.5, PI / 2, {}],
+      ['barrel', -7.2, 4.8, 0, {}], ['barrel', -6.4, 5.2, 0, {}], ['crate', 6.8, 4.4, 0.3, {}], ['crate', 6.2, 5.0, 0, { label: 'mustard' }], ['wallClock', -2.2, -5.95, 0, { y: 3.4, color: 'rust' }], ['pennant', 4.4, -5.95, 0, { y: 4.1, color: 'rust' }], ['coatRack', 7.2, 2.2, 0, {}]],
+    keepers: [[-5, -3.85, PI], [0.5, -3.85, PI], [-6.4, -1.5, -PI / 2]], seats: [[6.9, 0.8, -PI / 2, 'bench']],
+    sitLines: ['The smell of oil and old tea. Oona whistles under a car that isn\'t there.', 'A spanner drops somewhere. Somebody says a word.'],
+    spots: { board: [4.4, -4.6], trophies: [-6.4, -1.5] } },
+  depot: { name: 'Courier Depot', w: 12, d: 10, h: 4.4, wall: 'coral', floor: 'clay', trim: 'cream', open: [7, 19],
+    furniture: [['counter', 0, -2.2, 0, { top: 'rust', color: 'cream' }], ['parcel', 0.7, -2.2, 0, { y: 1.0 }], ['parcel', -0.6, -2.2, 0.4, { y: 1.0 }], ['crateShelf', -4.9, -4.6, 0, {}], ['crateShelf', 4.9, -4.6, 0, {}], ['board', 2.8, -4.7, 0, {}],
+      ['crate', -5, 3.6, 0.2, {}], ['crate', -4.3, 4.1, 0, { label: 'mustard' }], ['barrel', 5.2, 3.8, 0, {}], ['wallClock', -1.6, -4.95, 0, { y: 2.9, color: 'rust' }], ['artHills', -3.2, -4.95, 0, { y: 2.3 }], ['pennant', 0.2, -4.95, 0, { y: 3.5, color: 'coral' }], ['plant', 5.3, 2.0, 0, {}]],
+    keepers: [[0, -3.2, 0]], seats: [[-5.35, 1.0, PI / 2, 'bench']],
+    sitLines: ['Parcels thump onto shelves. You both pretend to be waiting for one.'],
+    spots: { board: [2.8, -3.7] } },
 };
+
+const TROPHIES = ['Valley Cup, second place. Somebody has scratched out "second".', 'A dented hubcap labelled "my first crash". Dash\'s handwriting.', 'Junior Derby 1st place: K. Arden. It\'s polished more than the others.', 'A photo of Oona holding a wrench bigger than she is.'];
 
 export class Interiors {
   constructor(game) {
@@ -51,16 +88,41 @@ export class Interiors {
     for (const b of BUILDINGS) {
       const ent = game.world.buildings[b.id];
       game.interactions.add({ id: 'door_' + b.id, pos: () => ({ x: ent.door.x, y: ent.y, z: ent.door.z }), r: 2.6,
-        label: (p) => (b.interior ? (this.isOpen(b.interior) ? `Enter ${b.name}` : `${b.name} – closed`) : (p.knocked === b.id ? null : `Knock – ${b.name}`)),
-        act: (p) => { if (b.interior) { if (this.isOpen(b.interior)) this.enter(p, b.interior); else game.toast(p, `${b.name} opens at ${this.list[b.interior].open[0]}:00.`); } else { p.knocked = b.id; game.npcs.knock(p, b.id); setTimeout(() => (p.knocked = null), 4000); } } });
+        label: (p) => (b.interior && this.isOpen(b.interior) ? `Enter ${b.name}` : b.interior && !this.livesIn(b.id) ? `${b.name} – closed` : p.knocked === b.id ? null : `Knock – ${b.name}`),
+        // a shop that's shut for the night is still somebody's home: knock, and whoever lives above it answers
+        act: (p) => { if (b.interior && this.isOpen(b.interior)) this.enter(p, b.interior); else if (b.interior && !this.livesIn(b.id)) game.toast(p, `${b.name} opens at ${this.list[b.interior].open[0]}:00.`); else { p.knocked = b.id; game.npcs.knock(p, b.id); setTimeout(() => (p.knocked = null), 4000); } } });
+      if (b.interior && this.list[b.interior]) this.list[b.interior].bid = b.id;
     }
+    // things to do inside, each handing off to a system that already exists
+    const at = (id, k) => () => this.list[id].spot(k);
+    game.interactions.add({ id: 'inn_book', loc: 'inn', pos: at('inn', 'book'), r: 1.5, prio: 0.4, label: () => '📖 Read the guest book', act: (p) => this.guestBook(p) });
+    game.interactions.add({ id: 'depot_board', loc: 'depot', pos: at('depot', 'board'), r: 1.8, prio: 0.4, label: () => '📦 Delivery board', act: (p) => game.device.open(p, 'contracts') });
+    game.interactions.add({ id: 'garage_board', loc: 'garage', pos: at('garage', 'board'), r: 1.8, prio: 0.4, label: () => '📋 Oona\'s job board', act: (p) => (game.economy && game.economy.isBuilt('bay') ? game.device.open(p, 'garage') : game.caption(p, '📋 Oona\'s jobs, chalked up in a neat hand. Build a Garage Bay at Brightwater and you can do your own tuning.')) });
+    game.interactions.add({ id: 'garage_trophies', loc: 'garage', pos: at('garage', 'trophies'), r: 1.6, prio: 0.3, label: () => '🏆 Look at the trophy case', act: (p) => game.caption(p, `🏆 ${pick(TROPHIES)}`) });
+    game.interactions.add({ id: 'hall_projects', loc: 'hall', pos: () => { const it = this.list.hall; return { x: it.origin.x + 4, y: 0, z: it.origin.z - 3.9 }; }, r: 1.8, prio: 0.4, label: () => '📋 Town projects board', act: (p) => game.projects && game.projects.board(p) });
+  }
+  /** Somebody sleeps here (so a closed shop is still a door you can knock on). */
+  livesIn(bid) { const N = this.game.npcs; return !!(N && N.list.some((n) => n.def.home === bid)); }
+  keeperIn(id) { const N = this.game.npcs; return N ? N.list.find((n) => n.inside === id && n.insideRole === 'keeper') : null; }
+  seatTaken(seat) { const g = this.game; return g.players.some((q) => q && q.benchAt && q.benchAt.b === seat) || (g.npcs && g.npcs.list.some((n) => n.insideSeat === seat)); }
+  seatLabel(p, seat) {
+    if (p.benchAt || p.carry || this.seatTaken(seat)) return null;
+    const q = this.game.partnerOf(p); return q && q.benchAt && q.benchAt.b.iseat === seat.iseat ? `🪑 Sit with ${q.name}` : '🪑 Sit down';
+  }
+  sit(p, seat) { const g = this.game; if (!g.cozy || p.mode !== 'foot' || p.carry || this.seatTaken(seat)) return; g.cozy.sitAt(p, seat); }
+  guestBook(p) {
+    const g = this.game, S = g.settlers && g.settlers.list ? g.settlers.list : [], st = g.state;
+    const names = S.map((d) => firstName(d.name)).slice(-4);
+    const line = names.length ? `Signed in a dozen hands. The newest names: ${names.join(', ')}. ${S.length > 1 ? 'They all stayed.' : 'They stayed.'}` : 'Mostly travellers passing through. A few have written "might come back". Marlo has underlined those.';
+    g.caption(p, `📖 ${line}`);
   }
   get(id) { return this.list[id]; }
   isOpen(id) { const it = this.list[id]; if (!it) return false; const h = this.game.state.hour; return it.always || it.def.house || (h >= it.open[0] && h < it.open[1]); }
   baseGround(loc) { const it = this.list[loc]; if (it) return it.floorY; return this.game.dungeon.baseGround(loc); }
   build(id, def, index) {
     const g = this.game;
-    const ox = INTERIOR_ORIGIN[0] + index * 40, oz = INTERIOR_ORIGIN[2];
+    // ten rooms in the first row (the dungeon starts at x 1400), the shopfronts opened later in a second row behind it
+    const row = index < 10 ? 0 : 1, ox = INTERIOR_ORIGIN[0] + (row ? index - 10 : index) * 40, oz = INTERIOR_ORIGIN[2] + row * 60;
     const root = group(g.scene, { p: [ox, 0, oz], name: 'interior_' + id });
     const { w, d, h } = def;
     const surf = { wall: [], floor: [], trim: [], lines: [] };
@@ -94,17 +156,24 @@ export class Interiors {
     const fx = new THREE.Group(); root.add(fx);
     for (const [type, x, z, rot, cfg] of def.furniture) {
       if ((id === 'home' || def.house) && ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'].includes(type)) continue; // arranged by HomeDecor
-      const p = createProp(type, cfg); p.position.set(x, 0, z); p.rotation.y = rot; fx.add(p);
-      const r = { bed: [0.85, 1.15, 0.7], sofa: [1.05, 0.5, 0.9], table: [0.75, 0.75, 0.85], shelf: [0.75, 0.25, 2], stove: [0.55, 0.4, 1], cabinet: [0.65, 0.35, 1.9], counter: [1.25, 0.4, 1.1], workbench: [1.15, 0.55, 1.1], board: [1.1, 0.3, 2.5], crate: [0.45, 0.45, 0.75], barrel: [0.45, 0.45, 0.95], researchDesk: [0.95, 0.5, 1.2], tablet: [0.8, 0.3, 2.3], column: [0.55, 0.55, 3] }[type];
+      const p = createProp(type, cfg); p.position.set(x, cfg.y || 0, z); p.rotation.y = rot; fx.add(p);
+      const r = { bed: [0.85, 1.15, 0.7], sofa: [1.05, 0.5, 0.9], table: [0.75, 0.75, 0.85], shelf: [0.75, 0.25, 2], stove: [0.55, 0.4, 1], cabinet: [0.65, 0.35, 1.9], counter: [1.25, 0.4, 1.1], workbench: [1.15, 0.55, 1.1], board: [1.1, 0.3, 2.5], crate: [0.45, 0.45, 0.75], barrel: [0.45, 0.45, 0.95], researchDesk: [0.95, 0.5, 1.2], tablet: [0.8, 0.3, 2.3], column: [0.55, 0.55, 3], breadOven: [0.75, 0.48, 1.6], coldCase: [0.7, 0.4, 1.2], teaUrn: [0.55, 0.35, 1.2], fireplace: [0.85, 0.32, 1.6], piano: [0.8, 0.32, 1.4], diningTable: [1.2, 0.55, 0.8], crateShelf: [0.34, 0.24, 1.6], bookcase: [0.68, 0.24, 2], trophyCase: [0.68, 0.24, 1.6], harvestBasket: [0.35, 0.35, 0.6] }[type];
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
     }
+    for (const s of def.seats || []) if (s[3] !== null) { const c = createProp(s[3] || 'chair', {}); c.position.set(s[0], 0, s[1]); c.rotation.y = s[2]; fx.add(c); }
     bakeStatic(fx);
-    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop', 'diner'].includes(id), surf, sides };
+    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: def.open || [7, 22], always: def.always || ['home', 'workshop', 'diner'].includes(id), surf, sides, seats: [] };
     if (id === 'museum') it.open = [8, 21]; if (id === 'hall') it.open = [7, 18]; if (id === 'cafe') it.open = [6, 22]; if (id === 'store') it.open = [8, 20];
     this.list[id] = it;
     g.interactions.add({ id: 'exit_' + id, loc: id, pos: { x: ox, y: 0, z: oz + d / 2 - 0.2 }, r: 1.7, label: () => 'Go outside', act: (p) => this.exit(p) });
     const spot = (k) => { const s = def.spots && def.spots[k]; return s ? { x: ox + s[0], y: 0, z: oz + s[1] } : null; };
     it.spot = spot;
+    // seats: chairs at the tables, armchairs by the fire. You sit in them; regulars take the free ones while you're in
+    (def.seats || []).forEach((s, k) => {
+      const seat = { x: ox + s[0], z: oz + s[1], y: 0, rot: s[2], out: 0.8, iseat: id };
+      it.seats.push(seat);
+      g.interactions.add({ id: `iseat_${id}_${k}`, loc: id, pos: { x: seat.x + Math.sin(s[2]) * 0.55, y: 0, z: seat.z + Math.cos(s[2]) * 0.55 }, r: 1.0, prio: 0.3, label: (p) => this.seatLabel(p, seat), act: (p) => this.sit(p, seat) });
+    });
     return it;
   }
   /** Place a constructed module (research desk, fabricator, forge) into the workshop. */
@@ -163,6 +232,54 @@ export class Interiors {
     this.game.audio.sfx('door', p.pos);
   }
   update(dt) {
+    const g = this.game, a = g.players[0], b = g.players[1];
+    // a room nobody is standing in isn't drawn at all (they sit far off the map, but their lamps, shadows and
+    // furniture still cost draw calls on a phone)
+    for (const id in this.list) { const it = this.list[id], on = (a && a.loc === id) || (b && b.loc === id); if (it.root.visible !== on) it.root.visible = !!on; }
+    this._stT = (this._stT || 0) - dt;
+    if (this._stT <= 0 && g.npcs && g.started) { this._stT = 0.5; this.staff(); this.together(); }
+    this.spin(dt);
+  }
+  /** While you're inside, the people who'd be there are there: the shopkeeper behind the counter, regulars at the tables. */
+  staff() {
+    const g = this.game, N = g.npcs, occ = new Set(g.players.filter(Boolean).map((p) => p.loc));
+    for (const id in this.list) {
+      const it = this.list[id], def = it.def; if (!it.bid || (!def.keepers && !def.seats)) continue;
+      const on = occ.has(id) && this.isOpen(id);
+      for (const n of N.list) if (n.inside === id) {
+        const e = n.entry, role = n.insideRole === 'keeper' ? 'work' : 'eat';
+        if (!on || n.away || n.companion || n.eventDest || n.loc !== id || !e || e[1] !== it.bid || e[2] !== role) { if (!n.talkingTo || !on) this.sendOut(n, it); }
+      }
+      if (!on) continue;
+      const free = (n) => n.visible && n.loc === 'world' && !n.inside && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.errand && n.entry && n.entry[1] === it.bid;
+      const K = def.keepers || [];
+      for (const n of N.list) {
+        if (!free(n)) continue;
+        if (n.entry[2] === 'work') { const used = N.list.filter((m) => m.inside === id && m.insideRole === 'keeper').map((m) => m.insideSlot); const k = K.findIndex((_, i) => !used.includes(i)); if (k >= 0) this.bringIn(n, it, 'keeper', K[k], k); }
+        else if (n.entry[2] === 'eat') { const s = it.seats.find((x) => !this.seatTaken(x)); if (s) this.bringIn(n, it, 'guest', [s.x - it.origin.x, s.z - it.origin.z, s.rot], s); }
+      }
+    }
+  }
+  bringIn(n, it, role, at, slot) {
+    const g = this.game, x = it.origin.x + at[0], z = it.origin.z + at[1];
+    n.inside = it.id; n.insideRole = role; n.loc = it.id; n.detour = null; n.wpt = null; n.speed = 0; n.stuck = 0;
+    if (role === 'keeper') { n.insideSlot = slot; n.insideSeat = null; } else { n.insideSeat = slot; n.insideSlot = null; n.activity = 'sit'; }
+    n.pos.set(x, it.floorY, z); n.yaw = at[2]; n.dest = { x, z, loc: it.id, faceYaw: at[2] };
+    n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
+  }
+  sendOut(n, it) {
+    const g = this.game; n.inside = null; n.insideSeat = null; n.insideSlot = null; n.insideRole = null;
+    if (n.loc === it.id) g.npcs.resume(n, it.bid);
+  }
+  /** Sitting down together indoors: once a day it counts as time spent together. */
+  together() {
+    const g = this.game, [a, b] = g.players, id = a && b && a.benchAt && b.benchAt && a.benchAt.b.iseat;
+    if (!id || b.benchAt.b.iseat !== id || a.loc !== id) { this._togT = 0; return; }
+    this._togT = (this._togT || 0) + 0.5; if (this._togT < 6) return; this._togT = 0;
+    const st = g.state; if (st.sitInDay === st.day) return; st.sitInDay = st.day;
+    const L = this.list[id].def.sitLines; if (L) g.caption(null, `🪑 ${pick(L)}`); if (g.together) g.together.grow(15);
+  }
+  spin(dt) {
     const deco = this.list.home.decorG; if (!deco) return;
     // the spinning pieces are gathered once a second rather than walking the whole room every frame
     this._spinT = (this._spinT || 0) - dt;

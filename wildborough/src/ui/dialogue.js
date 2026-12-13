@@ -12,7 +12,7 @@ import { firstName } from '../core/names.js';
 import { MORE_LINES } from '../data/lines.js';
 import { seasonOf } from '../sim/seasons.js';
 
-const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
+const NPC_SHOP = { teddy: 'cafe', bettina: 'bakery', marlo: 'inn', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
 const ROLE_BIZ = { mechanic: 'repair', keeper: 'sanctuary', driver: 'courier', researcher: 'lab' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

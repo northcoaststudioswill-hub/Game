@@ -36,6 +36,8 @@ export const BLUEPRINTS = {
 export const SHOP = {
   store: [['sapling', 20], ['berries', 12], ['bandage', 18], ['brass', 45], ['decor_plant', 35], ['decor_painting', 90], ['honey', 20]],
   cafe: [['tea', 10], ['pastry', 8]],
+  bakery: [['pastry', 7], ['honey', 14], ['tea', 10]],
+  inn: [['tea', 10], ['pastry', 9], ['bait', 5], ['bandage', 20]],
   merchant: [['alloy', 120], ['glowmoss', 25], ['decor_lamp', 70], ['brass', 38]],
 };
 

@@ -125,7 +125,7 @@ export class NPCs {
           n.visible = true;
         }
         if (n.dest.loc && n.dest.loc !== 'world') { n.loc = n.dest.loc; n.pos.set(n.dest.x, g.groundAt(n.dest.x, n.dest.z, 10, n.loc), n.dest.z); }
-        else if (n.loc !== 'world') { const bb = g.world.buildings.workshop; n.loc = 'world'; n.pos.set(bb.door.x, H(bb.door.x, bb.door.z), bb.door.z); }
+        else if (n.loc !== 'world') { const bb = Object.values(g.world.buildings).find((x) => x.def.interior === n.loc) || g.world.buildings.workshop; n.loc = 'world'; n.inside = null; n.insideSeat = null; n.pos.set(bb.door.x, H(bb.door.x, bb.door.z), bb.door.z); } // out the door of the building they were in
       }
       // LOD: distance to nearest player sharing the location
       let near = Infinity, nearP = null;
