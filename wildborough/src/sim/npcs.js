@@ -170,7 +170,7 @@ export class NPCs {
           if (d.face && g.world.places[n.entry[1]]) { const b = g.world.buildings[n.entry[1]]; if (b) n.yaw = dampAngle(n.yaw, b.doorFace, 3, dt); }
           if (d.faceYaw !== undefined) n.yaw = dampAngle(n.yaw, d.faceYaw, 3, dt);
         }
-        n.pos.y = n.loc === 'world' ? Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world')) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
+        n.pos.y = n.loc === 'world' ? (n.lod === 2 ? H(n.pos.x, n.pos.z) : Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world'))) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
       }
       // rain: residents out of doors open an umbrella (resting on the shoulder, so any pose works)
       const wantUmb = n.loc === 'world' && g.weather && g.weather.now.rain > 0.25 && n.lod < 2 && !(n.poi && n.poi.phase === 'do' && (n.poi.s.kind === 'shelter' || n.poi.s.kind === 'window')); // folded away under an awning
@@ -185,7 +185,7 @@ export class NPCs {
       if (n.exprT !== undefined) { n.exprT -= dt; if (n.exprT < 0) { n.ch.face.expression = 'neutral'; n.exprT = undefined; } }
       // animate (LOD 0 every frame, LOD 1 at ~15fps)
       n.acc += dt;
-      if (n.lod === 0 || (n.lod === 1 && n.acc > 0.066)) {
+      if ((n.lod === 0 && (near < 28 || n.acc > 0.03)) || (n.lod === 1 && n.acc > 0.066)) { // close: every frame; across the plaza: 30fps; further: 15fps
         const adt = n.acc; n.acc = 0;
         const sitting = n.activity === 'sit' && !moving && !n.talkingTo;
         if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play(n.def.quirks && Math.random() < 0.4 ? n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)] : 'gesture', 2.5);

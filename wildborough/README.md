@@ -755,3 +755,15 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
   glowberries once a day, and picking together gets you an extra handful each.
 - **Forest Lookout** (new project): a treehouse in the east woods. Walk up the stairs to a platform with lanterns and a bench
   for two at the top, with a different view by time of day.
+
+## Echo stones, invitations and a phone pass (Dec 2026)
+
+- **Echo stones** (`src/sim/twins.js`): six pairs of old standing stones out in the wilds, each pair with the same
+  glowing mark. Stand on one each at the same moment and they sing: coins, a find each, and you grow closer. On your
+  own, a stone keeps humming for 25 seconds after you step off, so run to its twin. Each pair hints at the nearest
+  quiet one, and the map tab tracks them all.
+- **Invitations** (`src/sim/invites.js`): a resident who likes you both may walk up while you're out together and invite
+  you to one of the places for two: a sunset, a misty morning, stargazing, or a quiet chat. At the hour they wait by the
+  bench. Turn up and they share a few words and a small gift; come as two and it means more. Nobody minds a no-show.
+- **Phone pass:** town projects merge into one mesh per material (far fewer draw calls), residents across the plaza
+  animate at 30fps and far ones skip the fine ground check, and the camera no longer makes garbage every frame.

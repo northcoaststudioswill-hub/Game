@@ -3,7 +3,7 @@
 // fully funded it's built overnight and appears in the world for good, with a lasting perk.
 import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
-import { createProp } from '../gen/props.js';
+import { createProp, mergeProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, lathe, torus } from '../gen/geo.js';
 import { rng, pick, fmtMoney } from '../core/util.js';
@@ -146,6 +146,7 @@ export class Projects {
       part(root, sphere(0.35, 12, 10), glowM('butter', 'fltop'), { p: [6, H(6, 10) + 3.1, 10], cast: false });
     } else if (id === 'orchard') this.orchard(root);
     else if (id === 'treehouse') this.treehouse(root);
+    mergeProp(root); // static: one mesh per material keeps phones happy
   }
   /** Open, fairly flat ground near (cx,cz), away from roads and other things; remembered so it stays put. */
   site(id, cx, cz, R, clear) {

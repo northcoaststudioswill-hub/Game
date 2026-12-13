@@ -22,7 +22,7 @@ export class CameraRig {
     if (this.first) { this.target.copy(focus); this.first = false; }
     this.target.x = damp(this.target.x, focus.x, 14, dt); this.target.z = damp(this.target.z, focus.z, 14, dt); this.target.y = damp(this.target.y, focus.y, 8, dt);
     const cp = Math.cos(this.pitch);
-    const want = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
+    const want = (this._want || (this._want = new THREE.Vector3())).set(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
     // collision: shorten the boom when something solid is in the way; never below terrain
     if (world && opts.room) { if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4); } // rooms cut away the walls in front instead
     else if (world) {
@@ -30,7 +30,7 @@ export class CameraRig {
       // boxed in (wall right behind): try swinging the boom higher over the obstacle before pulling it in
       if (t < 0.6 && loc === 'world') {
         const hp = Math.min(1.15, this.pitch + 0.65), cq = Math.cos(hp);
-        const alt = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cq * this.dist, this.target.y + Math.sin(hp) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cq * this.dist);
+        const alt = (this._alt || (this._alt = new THREE.Vector3())).set(this.target.x + Math.sin(this.yaw) * cq * this.dist, this.target.y + Math.sin(hp) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cq * this.dist);
         const ta = world.col.raycast(this.target.x, this.target.y, this.target.z, alt.x, alt.y, alt.z, loc, 0.45);
         if (ta > t + 0.15) { this.liftK = damp(this.liftK || 0, 1, 5, dt); } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
         if (this.liftK > 0.01) { want.lerp(alt, this.liftK); t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45); }
@@ -80,7 +80,7 @@ export class ViewManager {
     // shared camera follows the midpoint
     if (s < 1) {
       const [a, b] = players;
-      const mid = new THREE.Vector3().addVectors(a.focusPoint(), b.focusPoint()).multiplyScalar(0.5);
+      const mid = (this._mid || (this._mid = new THREE.Vector3())).addVectors(a.focusPoint(), b.focusPoint()).multiplyScalar(0.5);
       const sep = a.pos.distanceTo(b.pos);
       const lx = a.input.lx + b.input.lx, ly = (a.input.ly + b.input.ly);
       const lim = a.camLimits ? a.camLimits() : {};

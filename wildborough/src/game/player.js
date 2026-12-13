@@ -36,7 +36,7 @@ export class Player {
     this.heldType = undefined; this.equipProps = {}; this.lookKey = JSON.stringify(this.rec.look || {});
   }
   get name() { return this.def.name.split(' ')[0]; }
-  focusPoint() { return new THREE.Vector3(this.pos.x, this.pos.y + (this.mode === 'vehicle' ? 1.6 : 1.45), this.pos.z); }
+  focusPoint() { return (this._focus || (this._focus = new THREE.Vector3())).set(this.pos.x, this.pos.y + (this.mode === 'vehicle' ? 1.6 : 1.45), this.pos.z); }
   equipped() { const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive); return list[this.rec.equip % Math.max(1, list.length)] || null; }
   hasItem(id, n = 1) { return (this.rec.inv[id] || 0) >= n; }
   give(id, n = 1) { this.rec.inv[id] = (this.rec.inv[id] || 0) + n; if (this.rec.inv[id] <= 0) delete this.rec.inv[id]; }

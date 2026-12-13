@@ -103,6 +103,8 @@ export class Device {
     rows.push({ label: p.rec.pin ? `📍 Pinned: ${p.rec.pin.name}` : '📍 Pin a place…', sub: p.rec.pin ? 'Choose to change or clear it.' : 'Mark a building, waypost, discovery, your vehicle or right here – it shows on the compass.', fn: () => { this.close(p); g.nav.menu(p); } });
     if (g.together) rows.push(...g.together.rows(p));
     if (g.raising) rows.push(...g.raising.rows());
+    if (g.invites) rows.push(...g.invites.rows());
+    if (g.twins) rows.push(...g.twins.rows(p));
     else { const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` }); }
     return rows;
   }
