@@ -420,7 +420,9 @@ export function buildBay() {
   for (const x of [-3.6, 3.6]) { const l = mesh(new THREE.SphereGeometry(0.08, 10, 8), glow('#ff3010', 1.4), x, 5.0, -5.6, false); g.add(l); const h = halo('#ff2810', 0.9, 0.5); h.position.copy(l.position); g.add(h); warn.push([l, h]); }
   // working light: caged lamps, cold
   const lamps = [];
-  for (const [x, z] of [[-4.5, 0], [4.5, 1], [-4.5, 6], [4.5, 6], [0, 3]]) { const L = new THREE.PointLight('#d0c0a8', 7, 16, 1.4); L.position.set(x, 6, z); g.add(L); g.add(cyl(0.12, 0.16, 0.24, glow('#f0e0c0', 0.9), x, 6.1, z, 10)); const h = halo('#f0e0c0', 1.3, 0.3); h.position.set(x, 6.0, z); g.add(h); lamps.push(L); }
+  // five caged lamps hang, but three lights do the work (each light costs every pixel of the bay): one either side, one at the back
+  for (const [x, z] of [[-4.5, 0], [4.5, 1], [-4.5, 6], [4.5, 6], [0, 3]]) { g.add(cyl(0.12, 0.16, 0.24, glow('#f0e0c0', 0.9), x, 6.1, z, 10)); const h = halo('#f0e0c0', 1.3, 0.3); h.position.set(x, 6.0, z); g.add(h); }
+  for (const [x, z] of [[-4.5, 1.6], [4.5, 2.0], [0, 6.0]]) { const L = new THREE.PointLight('#d0c0a8', 9.5, 19, 1.4); L.position.set(x, 6, z); g.add(L); lamps.push(L); }
   g.add(new THREE.HemisphereLight('#5a5460', '#2a1810', 1.2));
   // at night: a cold light from the vents over the whole floor, so the bay can be read from above
   const moon = new THREE.DirectionalLight('#6a7aa8', 0); moon.position.set(-3, 12, 6); g.add(moon, moon.target);
@@ -442,7 +444,7 @@ export function buildBay() {
     roar(k = 1) { heat = Math.max(heat, 1.4 * k); },
     ash(v) { ashWant = v ? 0.75 : 0; },
     // second bell: the working lamps low, the bay asleep
-    night(v) { night = v; lamps.forEach(L => (L.intensity = v ? 3.2 : 7)); moon.intensity = v ? 1.6 : 0; },
+    night(v) { night = v; lamps.forEach(L => (L.intensity = v ? 4.4 : 9.5)); moon.intensity = v ? 1.6 : 0; },
     relay(on) { relayLamp.visible = rH.visible = on; },
     // his own knife on 307 (off until he hangs it)
     knife(on) { mine.visible = on; },

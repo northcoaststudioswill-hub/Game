@@ -35,6 +35,28 @@ const blade = (p, aim, up, pole) => ({ p, aim: nrm(aim), up: nrm(up), blade: tru
 const ease = (u) => u * u * (3 - 2 * u);
 const V = (a) => new THREE.Vector3(...a);
 
+// Everyone stood the same way: the same straight arms, the weight on both feet, mirror-true. A crowd of that reads as
+// mannequins. Each person gets their own stand from their name: the weight on one leg and the hip dropped to it, the
+// elbows a little bent and not alike, and some of them a wrist held in front or a thumb at the belt (OURS)
+function ownStand(st, id) {
+  let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const r = (k) => (((h >>> (k * 5)) & 1023) / 1023);
+  const s = r(0) < 0.5 ? 1 : -1, w = 0.6 + r(1) * 0.4, kind = /^kael/.test(id) ? 0 : Math.floor(r(2) * 4);
+  const o = { ...st, hips: [s * 0.024 * w, -0.016, 0], hipRot: [0, -s * 4 * w, s * 2.6 * w], spine: [2 + r(3) * 2, s * 2 * w, -s * 2 * w], head: [r(4) * 3 - 1, -s * 3 * w, s * 1.5] };
+  // the free leg: out a little and forward, turned out more
+  const free = s > 0 ? 'fL' : 'fR', fx = s > 0 ? 1 : -1;
+  o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
+  const loose = (side, k) => { const sx = side === 'R' ? -1 : 1; return hand([sx * (0.19 + r(k) * 0.02), -0.52 - r(k + 1) * 0.05, 0.05 + r(k + 2) * 0.06], [-sx * 0.08, -1, 0.2 + r(k) * 0.15], [-sx, 0, 0], [sx * 0.4, 0, -0.9]); };
+  o.R = loose('R', 8); o.L = loose('L', 11); o.gripR = 0.3 + r(14) * 0.2; o.gripL = 0.3 + r(15) * 0.2;
+  if (kind === 1) {   // one wrist held in front, low
+    o.R = hand([-0.03, -0.45, 0.15], [0.7, -0.6, 0.2], [0, 0, 1], [-0.7, -0.3, -0.3]); o.L = hand([0.05, -0.48, 0.13], [-0.6, -0.7, 0.2], [0, 0, 1], [0.7, -0.3, -0.3]); o.gripR = 0.55; o.gripL = 0.4;
+  } else if (kind === 2) {   // a thumb at the belt, on the side the weight is on
+    const sd = s > 0 ? 'R' : 'L', sx = sd === 'R' ? -1 : 1;
+    o[sd] = hand([sx * 0.17, -0.34, 0.09], [-sx * 0.3, -0.9, 0.3], [-sx * 0.8, 0, 0.5], [sx * 0.9, -0.1, -0.2]); o['grip' + sd] = 0.6;
+  }
+  return o;
+}
+
 // poses for people who are not fighting: standing, kneeling, lying on the table, a hand raised
 export function posesFor(c) {
   const J = c.J, ky = -J.thighR[1] * 0.42 + 0.045,   // knees on the floor, not in it
@@ -107,6 +129,8 @@ export function makeRecall(renderer, ui, opts = {}) {
   const check = () => { if (skipping) throw new Skip(); };
 
   // ------------------------------------------------------------------ the people
+  // the rank and file of a crowd (the crews, the Wardens) are seldom close: built coarser (0.6 against 0.8), so a full square costs less to draw and to load
+  const EXTRAS = new Set(['crewA', 'crewB', 'crewC', 'crewD', 'warden']);
   async function actor(id, keyName) {
     let a = actors[id];
     if (a && a.key === keyName) return a;
@@ -115,7 +139,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (shelf[id + '|' + keyName]) return (actors[id] = shelf[id + '|' + keyName]);
     let c;
     const tpl = templates.get(keyName);
-    if (!tpl) { c = await buildCharacterAsync(BEFORE[keyName], { quality: opts.quality ?? 0.8 }, 30); templates.set(keyName, { c, used: false }); }
+    if (!tpl) { c = await buildCharacterAsync(BEFORE[keyName], { quality: (opts.quality ?? 0.8) * (EXTRAS.has(keyName) ? 0.75 : 1) }, 30); templates.set(keyName, { c, used: false }); }
     if (tpl && tpl.used) c = cloneCharacter(tpl.c); else c = c || tpl.c;
     templates.get(keyName).used = true;
     scene.add(c.root);
@@ -124,7 +148,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (an.cape) { an.cape.ground = ground; an.cape.wind?.set(0, 0, 0); }
     if (keyName === 'brand') baton(c);
     c.expr?.ready([c.def.rest || 'mask']);
-    const P = posesFor(c);
+    const P = posesFor(c); P.stand = ownStand(P.stand, id);
     an.guard = P.stand; an.pose = P.stand;
     a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: c.def.rest || 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0 };
     return a;
