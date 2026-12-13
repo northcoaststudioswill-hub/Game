@@ -27,6 +27,7 @@ export function buildFord(renderer, scene, q = {}) {
     golden:   { sun: [-0.66, 0.36, 0.6], col: '#ffd08a', I: 2.8, hemi: 0.34, sky: '#e2d2bc', zen: '#4c78bf', hor: '#f2d3a6', fog: '#e0cdb0', near: 22, far: 105, env: 0.36, cloud: '#fff0d8', glow: '#ffd58e', river: '#b4b8c4', glint: '#ffe6b0', spread: 0.45, air: 'petals' },
     mist:     { sun: [0.6, 0.42, 0.5], col: '#f0ece2', I: 1.5, hemi: 0.8, sky: '#dfe3e4', zen: '#b3bcc4', hor: '#dde2e3', fog: '#d3d9db', near: 4, far: 34, env: 0.6, cloud: '#eceff0', glow: '#f4f0e4', river: '#b8c2c8', glint: '#f0f0ee', spread: 0.12, air: 'petals', thin: 0.3 },
     rain:     { sun: [0.3, 0.86, 0.32], col: '#c9d0d8', I: 0.95, hemi: 0.85, sky: '#aeb6bf', zen: '#6c7680', hor: '#a3abb2', fog: '#959ea5', near: 10, far: 55, env: 0.55, cloud: '#b6bcc2', glow: '#cfd2d2', river: '#8e9aa3', glint: '#dfe4e8', spread: 0.12, air: 'petals', thin: 0.15 },
+    thunder:  { sun: [0.2, 0.9, 0.3], col: '#a9b4c6', I: 0.7, hemi: 0.7, sky: '#7d8794', zen: '#3b4450', hor: '#6f7a82', fog: '#5f6a72', near: 9, far: 50, env: 0.42, cloud: '#6e7680', glow: '#a2abb6', river: '#5f6d78', glint: '#c9d2dc', spread: 0.12, air: 'petals', thin: 0.1 },
     night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
   };
   let water = null, hour = TIMES.noon, hourName = 'noon';
@@ -83,19 +84,105 @@ export function buildFord(renderer, scene, q = {}) {
   for (let i = 0; i < RAIN_N; i++) { rainP[i * 3] = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 1] = Math.random() * RBOX[1]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
   rain.geometry.setAttribute('position', new THREE.BufferAttribute(rainV, 3)); scene.add(rain);
   const bolt = new THREE.AmbientLight('#cdd8ff', 0); scene.add(bolt);
-  let stormOn = false, boltT = 3, boltA = 0, bolts = true;
-  function stormTick(dt) {
-    for (let i = 0; i < RAIN_N; i++) {
-      let y = rainP[i * 3 + 1] - dt * 15, x = rainP[i * 3] + dt * 3.2;
-      if (y < 0) { y += RBOX[1]; x = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
-      rainP[i * 3] = x; rainP[i * 3 + 1] = y;
-      const o = i * 6, wx = airC.x + x, wz = airC.z + rainP[i * 3 + 2];
-      rainV[o] = wx; rainV[o + 1] = airC.y + y; rainV[o + 2] = wz; rainV[o + 3] = wx - 0.1; rainV[o + 4] = airC.y + y + 0.46; rainV[o + 5] = wz;
+  let stormOn = false, boltT = 3, boltA = 0, bolts = true, heat = false;
+  // Lightning: a forked channel drawn as a ribbon turned to the camera, a glow in the cloud it came out of,
+  // three or four strokes down the same channel, and the light of it on the whole valley. Ours.
+  const BMAX = 420, bPos = new Float32Array(BMAX * 12), bUv = new Float32Array(BMAX * 8), bA = new Float32Array(BMAX * 4), bIdx = [];
+  for (let i = 0; i < BMAX; i++) { const o = i * 4; bIdx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
+  const boltGeo = new THREE.BufferGeometry();
+  boltGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); boltGeo.setAttribute('uv', new THREE.BufferAttribute(bUv, 2)); boltGeo.setAttribute('a', new THREE.BufferAttribute(bA, 1)); boltGeo.setIndex(bIdx);
+  const boltTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 64, 0);
+    [[0, 'rgba(110,140,255,0)'], [0.25, 'rgba(130,160,255,.12)'], [0.4, 'rgba(170,195,255,.35)'], [0.47, 'rgba(235,242,255,.95)'], [0.5, 'rgba(255,255,255,1)'], [0.53, 'rgba(235,242,255,.95)'], [0.6, 'rgba(170,195,255,.35)'], [0.75, 'rgba(130,160,255,.12)'], [1, 'rgba(110,140,255,0)']].forEach(([k, v]) => gr.addColorStop(k, v));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 4); return new THREE.CanvasTexture(c); })();
+  const boltMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+    uniforms: { map: { value: boltTex }, uI: { value: 0 } },
+    vertexShader: 'attribute float a; varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D map; uniform float uI; varying vec2 vUv; varying float vA; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * c.a * uI * vA * 1.6, 1.0); }' });
+  const boltMesh = new THREE.Mesh(boltGeo, boltMat); boltMesh.frustumCulled = false; boltMesh.renderOrder = 4; boltMesh.visible = false; scene.add(boltMesh);
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31); gr.addColorStop(0, 'rgba(235,240,255,1)'); gr.addColorStop(0.35, 'rgba(170,190,255,.45)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const cloudGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#dfe6ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
+  cloudGlow.renderOrder = 4; cloudGlow.visible = false; scene.add(cloudGlow);
+  const groundGlow = new THREE.PointLight('#c8d4ff', 0, 40, 1.6); scene.add(groundGlow);
+  // the channel: a jagged walk down from the cloud, and a few forks that die out on the way
+  const strokes = [];   // [[a, b, w]] segments in world space
+  function channel(a, b, w, depth, fork) {
+    const pts = [a.clone()], n = Math.max(4, Math.round(a.distanceTo(b) / (depth ? 2.2 : 3.4)));
+    for (let i = 1; i < n; i++) { const t = i / n, p = a.clone().lerp(b, t), j = a.distanceTo(b) * 0.055; p.x += (Math.random() - 0.5) * j * 2; p.z += (Math.random() - 0.5) * j * 2; p.y += (Math.random() - 0.5) * j * 0.6; pts.push(p); }
+    pts.push(b.clone());
+    for (let i = 0; i < pts.length - 1; i++) {
+      const ww = w * (depth ? 1 - i / pts.length * 0.8 : 1);
+      strokes.push([pts[i], pts[i + 1], ww]);
+      if (fork && depth < 2 && Math.random() < (depth ? 0.12 : 0.3) && i > 0 && i < pts.length - 2) {
+        const from = pts[i], len = a.distanceTo(b) * (0.18 + Math.random() * 0.22), dir = pts[i + 1].clone().sub(from).normalize();
+        dir.x += (Math.random() - 0.5) * 1.6; dir.z += (Math.random() - 0.5) * 1.6; dir.y -= 0.2; dir.normalize();
+        channel(from, from.clone().addScaledVector(dir, len), ww * 0.5, depth + 1, true);
+      }
     }
-    rain.geometry.attributes.position.needsUpdate = true;
-    if (!bolts) return;
-    boltT -= dt; if (boltT < 0) { boltT = 4 + Math.random() * 8; boltA = 1; }
-    boltA *= Math.exp(-dt * 6); bolt.intensity = boltA > 0.02 ? boltA * (1.6 + Math.sin(boltT * 90) * 0.8) : 0;
+  }
+  const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3();
+  function layBolt() {
+    const cam = FADE.uCamPos.value; let q = 0;
+    for (const [a, b, w] of strokes) {
+      if (q >= BMAX) break;
+      _d.subVectors(b, a); _v.subVectors(a, cam); _s.crossVectors(_d, _v).normalize().multiplyScalar(w);
+      const o = q * 12;
+      bPos.set([a.x - _s.x, a.y - _s.y, a.z - _s.z, a.x + _s.x, a.y + _s.y, a.z + _s.z, b.x - _s.x, b.y - _s.y, b.z - _s.z, b.x + _s.x, b.y + _s.y, b.z + _s.z], o);
+      bUv.set([0, 0, 1, 0, 0, 1, 1, 1], q * 8); const al = Math.min(1, w / 0.9) * 0.65 + 0.35; bA.set([al, al, al, al], q * 4); q++;
+    }
+    boltGeo.setDrawRange(0, q * 6);
+    for (const k of ['position', 'uv', 'a']) boltGeo.attributes[k].needsUpdate = true;
+  }
+  // one strike. near: on the field's edge, with its own light on the ground. Returns where it came down and how far off.
+  let strike = null, onBolt = null;
+  function lightning(o = {}) {
+    if (inside) return null;
+    const near = o.near ?? Math.random() < 0.16;
+    const fwd = Math.atan2(airC.x - FADE.uCamPos.value.x, airC.z - FADE.uCamPos.value.z), ang = o.ang ?? fwd + (Math.random() - 0.5) * (near ? 2.2 : 1.8);   /* the far side of the field, as the camera sees it */
+    const R = o.r ?? (near ? 7 + Math.random() * 3 : 12 + Math.random() * 22);
+    const gx = airC.x + Math.sin(ang) * R, gz = airC.z + Math.cos(ang) * R;
+    const to = o.at ? new THREE.Vector3(...o.at) : new THREE.Vector3(gx, height(gx, gz), gz);
+    const top = to.clone().add(new THREE.Vector3((Math.random() - 0.5) * 18, 52 + Math.random() * 22, (Math.random() - 0.5) * 18));
+    strokes.length = 0; channel(top, to, near ? 0.9 : 1.1 + R * 0.025, 0, true); layBolt();
+    // the strokes down the one channel: the first, then two or three return strokes, the last the longest
+    const n = 2 + (Math.random() * 3 | 0), at = [0]; for (let i = 1; i < n; i++) at.push(at[i - 1] + 0.05 + Math.random() * 0.11);
+    strike = { t: 0, at, end: o.hold ? 1e9 : at[n - 1] + 0.32, near, to, dist: R, hold: !!o.hold };
+    cloudGlow.position.copy(top); cloudGlow.scale.setScalar(near ? 36 : 46); cloudGlow.visible = true; boltMesh.visible = true;
+    groundGlow.position.copy(to).setY(to.y + 3);
+    light.sky.material.uniforms.uFlashDir.value.copy(top).sub(FADE.uCamPos.value).normalize();
+    onBolt?.({ near, dist: R, at: to });
+    return strike;
+  }
+  // heat lightning: far off in the cloud, no channel to see and nothing to hear
+  let heatT = 6, heatA = 0;
+  function stormTick(dt) {
+    if (stormOn) {
+      for (let i = 0; i < RAIN_N; i++) {
+        let y = rainP[i * 3 + 1] - dt * 15, x = rainP[i * 3] + dt * 3.2;
+        if (y < 0) { y += RBOX[1]; x = (Math.random() - 0.5) * 2 * RBOX[0]; rainP[i * 3 + 2] = (Math.random() - 0.5) * 2 * RBOX[2]; }
+        rainP[i * 3] = x; rainP[i * 3 + 1] = y;
+        const o = i * 6, wx = airC.x + x, wz = airC.z + rainP[i * 3 + 2];
+        rainV[o] = wx; rainV[o + 1] = airC.y + y; rainV[o + 2] = wz; rainV[o + 3] = wx - 0.1; rainV[o + 4] = airC.y + y + 0.46; rainV[o + 5] = wz;
+      }
+      rain.geometry.attributes.position.needsUpdate = true;
+    }
+    let I = 0;
+    if (stormOn && bolts) { boltT -= dt; if (boltT < 0 && !strike) { boltT = 3.5 + Math.random() * 7; lightning(); } }
+    if (strike) {
+      const S = strike; S.t += dt;
+      let k = S.hold ? 1 : 0; if (!S.hold) for (const a of S.at) { const u = S.t - a; if (u >= 0) k = Math.max(k, u < 0.02 ? 1 : Math.exp(-(u - 0.02) * 26)); }
+      const tail = Math.max(0, 1 - S.t / S.end);
+      boltMat.uniforms.uI.value = k; cloudGlow.material.opacity = Math.min(1, k * 0.9 + tail * 0.25);
+      const flick = (1 + Math.sin(S.t * 95) * 0.25);
+      I = (k * (S.near ? 0.8 : 0.6) + tail * 0.1) * flick;   /* kept low: the crowd's plate goes to chalk under a strong ambient */
+      groundGlow.intensity = S.near ? k * 28 : 0;
+      if (S.t > S.end) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; }
+    }
+    if (heat) {
+      heatT -= dt; if (heatT < 0) { heatT = 2.5 + Math.random() * 6; heatA = 0.5 + Math.random() * 0.5; }
+      heatA *= Math.exp(-dt * 9); I = Math.max(I, heatA * 0.45 * (1 + Math.sin(heatT * 70) * 0.5));
+    }
+    bolt.intensity = I > 0.02 ? I : 0;
+    light.sky.material.uniforms.uFlash.value = I;
   }
   // smoke from the camp fire: soft sprites
   const smoke = [];
@@ -112,7 +199,7 @@ export function buildFord(renderer, scene, q = {}) {
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
-  const storm = (on, light = true) => { stormOn = !!on; bolts = light; rain.visible = stormOn && !inside; if (!stormOn || !bolts) bolt.intensity = 0; };   /* light false: rain without the lightning */
+  const storm = (on, light = true, warm = false) => { stormOn = !!on; bolts = light; heat = !on && !!warm; rain.visible = stormOn && !inside; if (!stormOn || !bolts) { bolt.intensity = 0; } if (!stormOn && !heat) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; } };   /* light false: rain without the lightning; warm: heat lightning on a dry evening */   /* light false: rain without the lightning */
   function setInterior(on) {
     inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
     for (const o of outdoor) o.visible = !inside;
@@ -133,7 +220,7 @@ export function buildFord(renderer, scene, q = {}) {
     waterDepth: (x, z) => (inside ? 0 : waterDepth(x, z)),
     riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
-    arena: null, setTime, storm,
+    arena: null, setTime, storm, lightning: (o) => lightning(o), _bolt: () => ({ boltMesh, cloudGlow, strokes }), set onBolt(f) { onBolt = f; },
     // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp, island: props.island,
@@ -156,7 +243,7 @@ export function buildFord(renderer, scene, q = {}) {
       if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
       if (inside) { chamber.update(t); return; }
-      if (stormOn) stormTick(dt);
+      if (stormOn || heat || strike) stormTick(dt);
       props.update(t);
       light.sky.material.uniforms.uDrift.value = t * 0.004;
       fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);

@@ -123,6 +123,21 @@ export class UI {
       #load{inset:0;display:grid;place-items:center;align-content:center;gap:12px;background:#14110e;color:#e9e1cc;transition:opacity .6s;pointer-events:auto}
       #load .bar{width:min(320px,70vw);border-color:#e9e1cc}#load .bar i{background:#e9e1cc}
       #flash{inset:0;background:#fff8e8;opacity:0;transition:opacity .25s}
+      #bolt{inset:0;background:radial-gradient(ellipse at 50% 20%,#eef2ff,#b9c6f0 70%);opacity:0;mix-blend-mode:screen}
+      #entry{right:max(4vw,18px);top:50%;width:min(330px,78vw);padding:16px 20px 14px;opacity:0;transform:translateY(-50%) translateX(26px) rotate(1.2deg);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1.2)}
+      #entry.show{opacity:1;transform:translateY(-50%) rotate(-.8deg)}
+      #entry .lbl{font:600 10px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.65}
+      #entry h3{margin:2px 0 2px;font-weight:500;font-size:22px;letter-spacing:.14em}
+      #entry .pl{font-style:italic;font-size:14px;opacity:.85;margin-bottom:8px;border-bottom:1px solid rgba(29,24,18,.45);padding-bottom:7px}
+      #entry .r{display:flex;justify-content:space-between;gap:14px;font-size:15px;line-height:1.75;border-bottom:1px dotted rgba(29,24,18,.35);opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .2s}
+      #entry .r.on{opacity:1;transform:none}#entry .r b{font-weight:600;font-variant-numeric:tabular-nums}
+      #entry .seal{position:absolute;right:14px;bottom:-16px;width:84px;height:84px;border-radius:50%;border:3px double rgba(142,42,30,.85);color:rgba(142,42,30,.9);display:grid;place-items:center;text-align:center;font:700 10px/1.15 ui-monospace,monospace;letter-spacing:.12em;opacity:0;transform:scale(1.9) rotate(-24deg);background:radial-gradient(circle,rgba(142,42,30,.08),rgba(142,42,30,0) 70%)}
+      #entry .seal.on{animation:seal .32s cubic-bezier(.3,1.6,.5,1) forwards}
+      @keyframes seal{0%{opacity:0;transform:scale(1.9) rotate(-24deg)}70%{opacity:1;transform:scale(.94) rotate(-13deg)}100%{opacity:.92;transform:scale(1) rotate(-14deg)}}
+      .hpfill{width:100%;height:10px;margin:12px auto 2px;border:1px solid var(--ink);position:relative;background:rgba(255,255,255,.35)}
+      .hpfill i{position:absolute;inset:0 auto 0 0;width:var(--a);background:linear-gradient(90deg,#c9a04a,#f1d58a);animation:hpup 1.3s .35s cubic-bezier(.3,.8,.3,1) forwards}
+      @keyframes hpup{to{width:var(--b)}}
+      #choice.stage{background:linear-gradient(0deg,rgba(13,11,9,.78) 0%,rgba(13,11,9,.4) 38%,rgba(13,11,9,0) 62%);align-content:end;padding-bottom:6vh}
       .ui.hide{opacity:0!important}
       #strip{display:flex;gap:5px;justify-content:center;margin-top:6px}
       #stripN{margin-top:5px;font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;opacity:.85}
@@ -264,7 +279,7 @@ export class UI {
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.veil = el('veil', '');
     this.bloom = el('bloom', '');
-    this.flashEl = el('flash', '');
+    this.flashEl = el('flash', ''); this.boltEl = el('bolt', ''); this.entryEl = el('entry', '', 'card');
     this.L = el('hudL', `<div class="lbl">You · Cadet · House Violet</div><div class="nm">Sorrel</div><div class="row2"><span>Health</span><b class="hpN"></b></div><div class="bar ticks"><u></u><i></i></div><div class="row2"><span>Reserve</span><em class="rsN"></em></div><div class="bar thin half"><i></i></div>`, 'card');
     this.R = el('hudR', `<div class="lbl">Captain · House Teal</div><div class="nm">Vant</div><div class="row2"><b class="hpN"></b><span>Health</span></div><div class="bar ticks"><u></u><i></i></div><div class="row2"><em class="sbN"></em><span class="sb">Guard</span></div><div class="bar thin"><i></i></div>`, 'card');
     this.C = el('hudC', `<div class="lbl">The Ford</div><div class="lbl" style="font-size:10px;opacity:.8">Single combat for the crossing</div><div id="strip"></div><div id="stripN"></div>`);
@@ -356,6 +371,7 @@ export class UI {
   grade(name) {
     const G = { assay: ['saturate(1.1) contrast(1.03)', '24,16,8', 0.3, 0.045, 1], grey: ['saturate(.98) contrast(1.04)', '18,18,20', 0.36, 0.055, 1],
       ford: ['sepia(.08) saturate(1.16) contrast(1.05)', '30,10,28', 0.46, 0.05, 1], night: ['saturate(.92) contrast(1.08)', '3,5,16', 0.6, 0.055, 1],
+      storm: ['saturate(.86) contrast(1.12)', '6,10,18', 0.52, 0.06, 1],
       spire: ['saturate(.82) brightness(1.05) contrast(1.02)', '10,16,30', 0.3, 0, 0],
       before: ['sepia(.16) saturate(.92) contrast(1.06)', '22,10,4', 0.5, 0.06, 1] }[name];
     if (!G || this.gradeName === name) return; this.gradeName = name; this.G = G;
@@ -382,6 +398,20 @@ export class UI {
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
   hurt() { const f = this.flashEl; f.style.transition = 'none'; f.style.background = '#b3261a'; f.style.opacity = 0.22; requestAnimationFrame(() => { f.style.transition = 'opacity .3s'; f.style.opacity = 0; setTimeout(() => (f.style.background = ''), 320); }); }
+  // lightning on the screen: the first stroke, then the return strokes after it
+  bolt(k = 0.4) {
+    if (this.still) k *= 0.4; const e = this.boltEl, n = 2 + (Math.random() * 2 | 0);
+    for (let i = 0; i < n; i++) setTimeout(() => { e.style.transition = 'none'; e.style.opacity = (k * (i ? 0.55 + Math.random() * 0.35 : 1)).toFixed(3); requestAnimationFrame(() => { e.style.transition = 'opacity .16s'; e.style.opacity = 0; }); }, i * (60 + Math.random() * 90));
+  }
+  // the clerk's entry for a day: rows written in one by one, then the seal. o null puts it away
+  tally(o) {
+    const e = this.entryEl; if (!o) { e.classList.remove('show'); clearInterval(this.entryI); return; }
+    e.innerHTML = `<div class="lbl">The Count · ${o.day}</div><h3>${o.title}</h3><div class="pl">${o.place}${o.hour ? ', ' + o.hour : ''}</div>${o.rows.map(([a, b]) => `<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}${o.bar ? `<div class="hpfill"><i style="--a:${(o.bar[0] * 100).toFixed(1)}%;--b:${(o.bar[1] * 100).toFixed(1)}%"></i></div>` : ''}${o.seal === false ? '' : '<div class="seal">ENTERED<br>· E.S. ·</div>'}`;
+    void e.offsetWidth; e.classList.add('show');
+    const rows = [...e.querySelectorAll('.r')]; let i = 0; clearInterval(this.entryI);
+    this.entryI = setInterval(() => { if (i < rows.length) rows[i++].classList.add('on'); else clearInterval(this.entryI); }, 220);
+  }
+  tallyStamp() { this.entryEl.querySelectorAll('.r').forEach(r => r.classList.add('on')); this.entryEl.querySelector('.seal')?.classList.add('on'); }
   flash() { const f = this.flashEl; f.style.transition = 'none'; f.style.opacity = 0.85; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
   pop(text, x, y, cls = '') {
     if ((this.pops = (this.pops || 0) + 1) > 28) { this.pops--; return; }
@@ -459,20 +489,20 @@ export class UI {
   // what he is carrying, and how many times he can still get up
   carried(names, winds) { this.memEl.innerHTML = (winds > 0 || names.length ? '<span class="h">Carried:</span>' : '') + (winds > 0 ? `<span class="w" title="If he falls, he gets up">Second wind${winds > 1 ? ' ×' + winds : ''}</span>` : '') + names.map(n => `<span>${n}</span>`).join(''); }
   // slips of paper to choose between. opts: [{ name, line, text }]
-  choice(title, sub, opts, onPick, ash = false) {
-    const c = this.choiceEl; c.classList.toggle('ash', !!ash);
+  choice(title, sub, opts, onPick, ash = false, onSel = null) {
+    const c = this.choiceEl; c.classList.toggle('stage', ash === 'stage'); if (ash === 'stage') ash = false; c.classList.toggle('ash', !!ash); this.choiceOnSel = onSel;
     const flakes = ash && !this.still ? `<div id="ash">${Array.from({ length: 26 }, (_, i) => { const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, z = 2 + r(1) * 3; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(0.25 + r(3) * 0.5).toFixed(2)};--dx:${((r(4) - 0.3) * 9).toFixed(1)}vw;animation-duration:${(7 + r(5) * 9).toFixed(1)}s;animation-delay:-${(r(6) * 14).toFixed(1)}s"></i>`; }).join('')}</div>` : '';
     c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k no">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.use ? `<span class="use">${this.keys(o.use)}</span>` : ''}</button>`).join('')}</div>`;
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick; this.choiceAt = performance.now();
     // on a pad the first slip is marked from the start (A takes it), and its number is not a button there
-    c.classList.toggle('pad', this.mode === 'pad'); if (this.mode === 'pad') this.choiceSel(0);
+    c.classList.toggle('pad', this.mode === 'pad'); if (this.mode === 'pad') this.choiceSel(0); else onSel?.(0);
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
     if (!this.choiceKeys) { this.choiceKeys = true; addEventListener('keydown', (e) => { if (!this.choiceCb) return; const n = +e.key; if (n >= 1 && n <= this.choiceN) this.choicePick(n - 1); }); }
   }
-  choiceSel(i) { if (!this.choiceCb) return; if (i !== this.choiceI) this.sfx?.('move'); this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
+  choiceSel(i) { if (!this.choiceCb) return; if (i !== this.choiceI) this.sfx?.('move'); this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); this.choiceOnSel?.(this.choiceI); }
   // a pick in the first moments is the press that was moving the words on, not a choice
-  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); this.sfx?.('page'); cb(i); }
+  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN || performance.now() - (this.choiceAt || 0) < 450) return; this.choiceCb = null; this.choiceOnSel = null; this.choiceEl.classList.remove('show'); this.sfx?.('page'); cb(i); }
   // the desk: a prompt over the room, then the book itself
   desk(show, out) {
     if (out !== undefined) this.deskOut = out;   // out on the ring: the ledger is back in his room

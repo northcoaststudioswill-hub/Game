@@ -117,6 +117,17 @@ export const Audio = {
       case 'pulse': this.tone(52, t, 0.16, 'sine', 0.4, this.sfx, 38); this.noise(t, 0.05, 0.08, 300, 1, 'lowpass'); break;
       case 'hitch': this.noise(t, 0.12, 0.1, 1800, 2, 'bandpass'); this.tone(46, t + 0.08, 0.1, 'sine', 0.12, this.sfx, 40); break;
       case 'bell': for (let i = 0; i < 3; i++) this.bell(74, t + i * 0.6, 0.08, 1.6, this.sfx); break;
+      // weather and the days between (ours)
+      case 'thunder': {   /* k: 1 overhead, 0 far off. A crack when it is close, then the roll */
+        const near = Math.max(0, Math.min(1, k)), len = 2.2 + (1 - near) * 2.2;
+        if (near > 0.5) { this.noise(t, 0.12, 0.9 * near, 4200, 0.6, 'highpass'); this.noise(t, 0.35, 0.7 * near, 900, 0.7); this.tone(48, t, 0.5, 'sine', 0.6 * near, this.sfx, 26); }
+        for (let i = 0; i < 6; i++) { const d = (near > 0.5 ? 0.08 : 0) + i * len * 0.13 + Math.random() * 0.2; this.noise(t + d, len * (0.5 + Math.random() * 0.4), (0.55 - i * 0.06) * (0.45 + near * 0.6), 120 + Math.random() * 110 + near * 140, 0.5, 'lowpass'); }
+        this.tone(36, t + 0.05, len * 0.8, 'sine', 0.32 * (0.5 + near * 0.5), this.sfx, 28);
+        break; }
+      case 'stamp': this.noise(t, 0.09, 0.6, 260, 0.8, 'lowpass'); this.tone(62, t, 0.16, 'sine', 0.5, this.sfx, 36); this.noise(t + 0.01, 0.05, 0.22, 2400, 1.5); break;
+      case 'horn': { const n = 38 + (k | 0); this.pad(n, t, 2.4, 'sawtooth', 0.07, this.sfx, 0.25, 700); this.pad(n + 7, t + 0.05, 2.2, 'sawtooth', 0.035, this.sfx, 0.3, 600); this.pad(n - 12, t, 2.6, 'triangle', 0.08, this.sfx, 0.3, 400); this.noise(t, 2.2, 0.05, 500, 0.8, 'lowpass'); break; }
+      case 'dawn': [50, 57, 62, 66].forEach((n, i) => this.pad(n, t + i * 0.22, 2.4 - i * 0.2, 'sawtooth', 0.03, this.sfx, 0.5, 1300)); this.bell(74, t + 0.9, 0.04, 2.6, this.sfx); break;
+      case 'tally': this.tone(86 + (k | 0), t, 0.05, 'triangle', 0.035); this.noise(t, 0.03, 0.06, 3200, 1.5); break;
     }
   },
   // ------------------------------------------------------------ the bed under a place

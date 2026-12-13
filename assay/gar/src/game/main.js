@@ -96,7 +96,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
 const ui = new UI(); ui.attach(renderer.domElement);
 // the hour of the day, and the grade that goes with it. ?hour=noon holds one hour everywhere, to compare.
-const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night', golden: 'ford', mist: 'grey', rain: 'grey' };
+const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night', golden: 'ford', mist: 'grey', rain: 'grey', thunder: 'storm' };
 function setHour(name) { const h = Q.get('hour') || name; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
@@ -210,6 +210,14 @@ async function boot() {
   G.world = world; mark('world');
   const fx = new FX(scene, { max: qName === 'high' ? 900 : 500 }); fx.ground = (x, z) => Math.max(world.height(x, z), -0.32);
   G.fx = fx;
+  // a strike: the light on the screen, the thunder after it (sooner the nearer), and a close one felt in the ground
+  world.onBolt = ({ near, dist, at }) => {
+    if (G.view !== 'valley') return;
+    ui.bolt(near ? 0.55 : Math.max(0.12, 0.34 - dist * 0.003));
+    const d = near ? 0.04 : Math.min(2.6, 0.35 + dist * 0.028), r = G.room;
+    setTimeout(() => { if (G.view === 'valley' && G.room === r) { Audio.play('thunder', near ? 1 : Math.max(0, 1 - dist / 95)); if (!near && dist < 50) G.cam.shake(0.08); } }, d * 1000);
+    if (near) { G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
+  };
   ui.progress(0.5, 'the desk'); await yieldFrame();
   G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize(); mark('hub');
   // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
@@ -689,8 +697,8 @@ async function opening() {
   ui.setVeil(true); await wait(0.7);
 }
 // one of two or three things, on slips of paper
-function choose(title, sub, opts) {
-  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; res(opts[i]); }, /MEMORY/.test(title)); });
+function choose(title, sub, opts, onSel = null, look = null) {
+  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; res(opts[i]); }, look || /MEMORY/.test(title), onSel); });
 }
 function carry(m) {
   const K = G.kael, run = G.run, hp0 = G.mods.maxHp;
@@ -761,7 +769,8 @@ async function enterRoom(i, resumed = false) {
   if (run.rooms[i].doors) {
     ui.strip(run);
     await wait(0.45);   // a beat, so the last choice is not carried into this one
-    const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard));
+    const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard), (k) => preview(run.rooms[i].doors[k]), 'stage');
+    G.preview = null;
     run.rooms[i] = pick.room;
   }
   // written down at the start of every day: a run shut here, or a tab closed, is taken up again from this day
@@ -777,7 +786,7 @@ async function enterRoom(i, resumed = false) {
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
-  G.world.storm(!!SET?.storm || room.time === 'rain', !!SET?.storm); courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
+  G.world.storm(!!SET?.storm || room.time === 'rain' || room.time === 'thunder', !!SET?.storm || room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);   /* a dry dusk, most days: lightning far off in the cloud */ courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -792,6 +801,7 @@ async function enterRoom(i, resumed = false) {
   if (room.kind === 'fight') {
     G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0;
     G.ring.max = room.pressure || 1;
+    room.began = G.t; room.hp0 = K.hp;
     if (G.mods.dawnFury) K.fury = Math.max(K.fury, G.mods.dawnFury);
     if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
@@ -810,6 +820,7 @@ async function enterRoom(i, resumed = false) {
       ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
     }
+    Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
     ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}${HOUR_WORD[room.time] ? ', ' + HOUR_WORD[room.time] : ''}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     {   /* a breath at ground level before the day starts: over his shoulder, toward the file coming on */
       let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
@@ -863,16 +874,75 @@ async function roomCleared() {
   ui.hud(false);
   const SET = R.set ? BOSSES[R.set] : null;
   if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { ui.caption(t, 3.2); await wait(3.2); } ui.clearCaption(); G.cam.release(); }
-  else { ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(R))}.`, 1.9); await wait(1.7); }
-  if (R.reward === 'bread') {
-    const add = Math.round(K.maxHp * 0.34); K.hp = Math.min(K.maxHp, K.hp + add);
-    ui.card('BREAD AND WATER', 'A third of his health comes back.', 1.7); await wait(1.6);
-  } else {
+  else await aftermath(R, A);
+  if (R.reward === 'bread') await bread(0.34, 'A third of his health comes back.');
+  else {
     const opts = offer(run, G.ledger);
-    if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
+    if (opts.length) carry(await remembers(opts));
     else { K.hp = Math.min(K.maxHp, K.hp + Math.round(K.maxHp * 0.2)); }
   }
   await enterRoom(run.i + 1);
+}
+// ------------------------------------------------------------------------------ the moments between (ours: shots, cards, sound; no new words of his)
+// The day is over: low on him with the field behind, then up and back over everything lying on it, while the
+// clerk's entry for the day is written up and stamped.
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+async function aftermath(R, A) {
+  const K = G.kael, run = G.run;
+  G.mode = 'intro';
+  const felled = Math.max(0, run.felled - (R.felled0 ?? run.felled)), secs = Math.max(1, G.t - (R.began ?? G.t)), lost = Math.max(0, Math.round((R.hp0 ?? K.hp) - K.hp));
+  const yaw = A.cam, bx = Math.sin(yaw), bz = Math.cos(yaw), gy = G.world.height(K.pos.x, K.pos.z), cy = G.world.height(A.c[0], A.c[1]);
+  G.cam.cut(closeUp(K, 2.5, 0.9, -0.62), closeUp(K, 2.1, 0.6, -0.5), 2.2);
+  if (R.time === 'thunder') G.world.lightning({ near: false });
+  await wait(1.5);
+  const far = Math.max(A.rx || A.r, A.rz || A.r);
+  G.cam.cut([[K.pos.x + bx * 3.2 + bz * 1.2, gy + 1.9, K.pos.z + bz * 3.2 - bx * 1.2], [K.pos.x, gy + 1.3, K.pos.z]],
+            [[A.c[0] + bx * (far + 8), cy + 8.5, A.c[1] + bz * (far + 8)], [A.c[0], cy + 0.4, A.c[1]]], 4.2);
+  ui.tally({ title: 'RESULT ENTERED', day: `Day ${dayWord(R.day)}`, place: A.name, hour: HOUR_WORD[R.time] || '', rows: [['House Teal', dayWord(roomTotal(R))], ['Felled', String(felled)], ['The day took', clock(secs)], ['Blood given', lost ? String(lost) : 'none']] });
+  for (let i = 0; i < 4; i++) { await wait(0.22); Audio.play('tally', i * 2); }
+  await wait(0.35); ui.tallyStamp(); Audio.play('stamp'); G.cam.shake(0.06);
+  await wait(1.9);
+  ui.tally(null); G.mode = 'cine';
+}
+// bread and water: he goes down on one knee where he stands, and it comes back into him
+async function bread(frac, sub) {
+  const K = G.kael, from = K.hp / K.maxHp;
+  G.mode = 'intro'; K.kneel = true; K.move.set(0, 0);
+  await wait(0.45);
+  { const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z);
+    const at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
+    const look = K.pos.clone().addScaledVector(sd, -0.7).setY(gy + 0.85).toArray();   /* him kneeling on the left, the slip on the right */
+    G.cam.cut([at(2.9, 1.6, 1.35), look], [at(2.4, 1.2, 1.15), look], 3.4); }
+  Audio.play('water');
+  const hp0 = Math.round(K.hp); K.hp = Math.min(K.maxHp, K.hp + K.maxHp * frac);
+  ui.tally({ title: 'BREAD AND WATER', day: `Day ${dayWord(G.room?.day || 0)}`, place: sub, rows: [['Health', `${hp0} → ${Math.round(K.hp)}`]], bar: [from, K.hp / K.maxHp], seal: false });
+  await wait(2.8);
+  ui.tally(null); K.kneel = false; G.mode = 'cine';
+}
+// a memory comes back: in on his face, the colour going to the colour of before, then the slips
+async function remembers(opts) {
+  const K = G.kael, g0 = ui.gradeName;
+  G.mode = 'intro'; ui.grade('before'); Audio.play('remember');
+  G.cam.cut(closeUp(K, 2.3, 0.75, 0.06), closeUp(K, 1.15, 0.3, 0.02), 4.5);
+  await wait(1.4);
+  const m = await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts);
+  ui.grade(g0);
+  return m;
+}
+// two doors: each one shown as it would be, the ground and the hour, while it is looked at
+function preview(room) {
+  if (!room || G.preview === room) return; G.preview = room;
+  const A = ARENAS[room.arena], K = G.kael;
+  clearFoes(); hideVant(); G.world.setInterior(false); G.world.campFire(null); courtShow(false);
+  setHour(room.time);
+  G.world.storm(room.time === 'rain' || room.time === 'thunder', room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);
+  K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.kneel = false; K.sit = false; K.boots = false;
+  K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]); K.facing = Math.atan2(A.c[0] - K.pos.x, A.c[1] - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  const R = Math.max(A.rx || A.r, A.rz || A.r) + 6, gy = G.world.height(A.c[0], A.c[1]), y = A.cam;
+  const p = (a, r, h) => [A.c[0] + Math.sin(a) * r, gy + h, A.c[1] + Math.cos(a) * r];
+  const look = (a) => [A.c[0] + Math.sin(a) * 5, gy - 0.6, A.c[1] + Math.cos(a) * 5];   /* short of the middle, so the ground sits above the slips */
+  G.cam.cut([p(y - 0.4, R + 2, 10.5), look(y - 0.4)], [p(y + 0.4, R - 1, 7.4), look(y + 0.4)], 10);
+  if (room.time === 'thunder') setTimeout(() => { if (G.preview === room) G.world.lightning({ near: false }); }, 700);
 }
 // Sparring, not for the record: the sealed room, Dorian, and the forms one at a time, as often as wanted.
 async function spar() {
@@ -2516,8 +2586,8 @@ async function bossOut() {
 async function betweenDays(title = 'BETWEEN THE DAYS', sub = 'One or the other.') {
   const run = G.run, K = G.kael, opts = offer(run, G.ledger);
   const pick = await choose(title, sub, [{ id: 'bread', name: 'Bread and water', line: null, text: 'Half his health comes back.' }, ...(opts.length ? [{ id: 'mem', name: 'What he carries', line: null, text: 'No rest. A memory comes back instead.' }] : [])]);
-  if (pick.id === 'bread') K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
-  else carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
+  if (pick.id === 'bread') await bread(0.5, 'Half his health comes back.');
+  else carry(await remembers(opts));
   await enterRoom(run.i + 1);
 }
 

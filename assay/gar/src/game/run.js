@@ -239,8 +239,8 @@ function roster(type, depth, r) {
 }
 const PLACES = { skirmish: ['wood', 'bank', 'ribbon', 'meadow', 'shallows', 'farbank', 'bend'], battle: ['meadow', 'wood', 'bank', 'farbank', 'bend', 'shallows'], blade: ['ribbon', 'bank', 'wood', 'shallows', 'bend', 'farbank'] };
 // the hour (and weather) of a war day: early days lean to the morning, later ones to the end of the day and the weather
-const TIMES = [['morning', 'noon', 'overcast', 'mist', 'golden', 'morning'], ['noon', 'overcast', 'golden', 'mist', 'rain', 'dusk'], ['golden', 'dusk', 'rain', 'overcast', 'noon', 'mist']];
-export const HOUR_WORD = { dawn: 'at dawn', morning: 'in the morning', noon: 'at noon', overcast: 'under cloud', golden: 'late in the afternoon', mist: 'in the mist', rain: 'in the rain', dusk: 'at dusk' };
+const TIMES = [['morning', 'noon', 'overcast', 'mist', 'golden', 'morning'], ['noon', 'overcast', 'golden', 'mist', 'rain', 'dusk', 'thunder'], ['golden', 'dusk', 'rain', 'thunder', 'overcast', 'noon', 'mist', 'thunder']];
+export const HOUR_WORD = { dawn: 'at dawn', morning: 'in the morning', noon: 'at noon', overcast: 'under cloud', golden: 'late in the afternoon', mist: 'in the mist', rain: 'in the rain', thunder: 'under the storm', dusk: 'at dusk' };
 function makeRoom(type, day, depth, r, reward, avoid) {
   const places = PLACES[type].filter(p => p !== avoid);
   return { kind: 'fight', type, arena: pickOf(places.length ? places : PLACES[type], r), day, time: depth < 0.1 && r() < 0.5 ? 'dawn' : pickOf(TIMES[Math.min(2, Math.floor(depth * 3))], r), roster: roster(type, depth, r), reward, ...TYPES[type] };

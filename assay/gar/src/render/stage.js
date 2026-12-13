@@ -27,9 +27,9 @@ export function skyMaterial(sunDir) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: { uSun: { value: sunDir.clone().normalize() }, uZen: { value: new THREE.Color('#5d86b8') }, uHor: { value: new THREE.Color('#cfd9d8') }, uGround: { value: new THREE.Color('#56604a') },
-      uCloud: { value: new THREE.Color(0.93, 0.94, 0.95) }, uGlow: { value: new THREE.Color(1.0, 0.86, 0.62) }, uDrift: { value: 0 } },
+      uCloud: { value: new THREE.Color(0.93, 0.94, 0.95) }, uGlow: { value: new THREE.Color(1.0, 0.86, 0.62) }, uDrift: { value: 0 }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(0, 1, 0) } },
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `varying vec3 vD; uniform vec3 uSun, uZen, uHor, uGround, uCloud, uGlow; uniform float uDrift;
+    fragmentShader: `varying vec3 vD; uniform vec3 uSun, uZen, uHor, uGround, uCloud, uGlow, uFlashDir; uniform float uDrift, uFlash;
       void main(){ vec3 d = normalize(vD); float h = d.y;
         vec3 c = mix(uHor, uZen, pow(clamp(h, 0.0, 1.0), 0.55));
         c = mix(c, uGround, smoothstep(0.0, -0.08, h));
@@ -38,6 +38,7 @@ export function skyMaterial(sunDir) {
         // soft cloud banding, drifting; the cloud takes the hour's colour
         float cl = sin((d.x + uDrift) * 7.0 + d.z * 3.0) * sin(d.z * 5.0 - (d.x + uDrift) * 2.0);
         c = mix(c, uCloud, smoothstep(0.35, 0.9, cl) * smoothstep(0.05, 0.3, h) * 0.4);
+        c += vec3(0.62, 0.68, 0.9) * uFlash * (0.3 + pow(max(dot(d, uFlashDir), 0.0), 5.0) * 1.3) * smoothstep(-0.02, 0.2, h);   /* lightning in the cloud, brightest where it came from */
         gl_FragColor = vec4(c, 1.0); }`,
   });
 }
