@@ -23,7 +23,8 @@ export class Fighter {
     this.anim = new Animator(char, { scene: opts.scene });
     this.style = this.anim.style;
     if (this.anim.cape) this.anim.cape.ground = (x, z) => this.world.height(x, z);
-    this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift;   // in the air the feet go with him
+    this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift + this.tiltDY + this.bob;   // in the air the feet go with him
+    char.root.rotation.order = 'YXZ'; this.tiltP = 0; this.tiltR = 0; this.tiltDY = 0; this.bob = 0; this.peak = 0; this.landPeak = 0; this.turnRate = 0;
     this.anim.walk = new THREE.Vector3();
     this.anim.onStep = (s, x, z, h) => this.footfall(x, z, h);
     this.pos = new THREE.Vector3(...(opts.pos || [0, 0, 0]));
@@ -65,6 +66,21 @@ export class Fighter {
     // struck: the body shudders on the spot while the frame is stopped
     if (this.jolt > 0.002) { const s = Math.sin(this.real * 95) * this.jolt; this.c.root.position.x += Math.cos(this.facing) * s; this.c.root.position.z -= Math.sin(this.facing) * s; }
     this.c.root.rotation.y = this.facing;
+    // flying: the whole body laid forward and banked, turned about the hips (so the hips stay where they are)
+    const p = this.tiltP, r = this.tiltR;
+    if (Math.abs(p) > 1e-3 || Math.abs(r) > 1e-3) {
+      const hp = 0.95 * (this.def.height ?? 1.86) / 1.86, sf = Math.sin(this.facing), cf = Math.cos(this.facing);
+      const dz = -hp * Math.sin(p), dx = hp * Math.sin(r), dy = hp * (2 - Math.cos(p) - Math.cos(r));
+      this.c.root.position.x += sf * dz + cf * dx; this.c.root.position.z += cf * dz - sf * dx; this.c.root.position.y += dy;
+      this.tiltDY = dy; this.c.root.rotation.x = p; this.c.root.rotation.z = r;
+    } else if (this.tiltDY) { this.tiltDY = 0; this.c.root.rotation.x = 0; this.c.root.rotation.z = 0; }
+    this.c.root.position.y += this.bob;
+  }
+  // what he looks like in the air between blows: the jump, or with the boots burning, hanging or flying
+  airPose() {
+    const hs = Math.hypot(this.vel.x, this.vel.z), M = this.anim.moves;
+    if (!this.boots || !(this.hovering || hs > 4.5) || !M.hover) return 'jump';
+    return hs > 3.2 ? 'fly' : 'hover';
   }
   forward() { return new THREE.Vector3(Math.sin(this.facing), 0, Math.cos(this.facing)); }
   faceTo(p, rate = 1, dt = 1) {
@@ -223,16 +239,49 @@ export class Fighter {
     this.vy -= g * dt;
     if (this.boots && this.hover && this.fuel > 0 && !this.plunging && this.state !== 'hit' && this.state !== 'down') {
       if (this.vy < 3.4) this.vy = Math.min(3.4, this.vy + 48 * dt);
-      if (this.lift > 2.5) this.vy = Math.min(this.vy, 0);
-      this.fuel -= dt / 2.6; this.hovering = true;
+      if (this.lift > (this.liftCap || 2.5)) this.vy = Math.min(this.vy, 0);
+      this.fuel -= dt / (this.fuelSec || 2.6); this.hovering = true;
     }
-    this.lift += this.vy * dt;
+    this.lift += this.vy * dt; if (this.lift > this.peak) this.peak = this.lift;
     if (this.lift > 0 || this.vy > 0) return;
-    this.lift = 0; this.air = false; this.vy = 0;
+    this.lift = 0; this.air = false; this.vy = 0; this.landPeak = this.peak; this.peak = 0;
     const how = this.plunging ? 'plunge' : 'land'; this.plunging = false;
     const a = this.action;
     if (this.state === 'action' && a && (a.clip.air || a.name === 'jump')) { this.anim.play('land', { fade: 0.02 }); this.action = this.anim.action; this.t = 0; this.hitDone.clear(); this.lungeDone = 0; }
     this.onLand?.(how);
+  }
+
+  // At the edge of the ground the fight is held to, a flying man does not stop dead: the part of his speed that goes
+  // out is taken off and the rest carries him round the edge, the way a bird turns along a wall.
+  edgeSkim(dt) {
+    const W = this.world, v = this.vel, sp = Math.hypot(v.x, v.z); if (sp < 0.5) return false;
+    // the way out: probe round him for the direction that leaves the ground
+    let ox = 0, oz = 0; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); if (!W.walkable(this.pos.x + x * 0.35, this.pos.z + z * 0.35)) { ox += x; oz += z; } }
+    const ol = Math.hypot(ox, oz); if (ol < 1e-3) return false; ox /= ol; oz /= ol;
+    const out = v.x * ox + v.z * oz; if (out > 0) { v.x -= ox * out; v.z -= oz * out; }
+    const tl = Math.hypot(v.x, v.z); if (tl > 0.3) { v.x *= sp * 0.92 / tl; v.z *= sp * 0.92 / tl; }   /* the speed kept, turned along the edge */
+    const nx = this.pos.x + v.x * dt, nz = this.pos.z + v.z * dt; if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
+    return true;
+  }
+  // The lean of flight: laid forward with the speed, banked into the turn, the face to where he is going. Hanging
+  // still he stands upright and bobs on the burn. In a blow the lean comes mostly out, so the cut reads.
+  tilt(dt) {
+    let tp = 0, tr = 0;
+    if (this.boots && this.air && this.state !== 'down') {
+      const hs = Math.hypot(this.vel.x, this.vel.z), fast = Math.max(0, Math.min(1, (hs - 1.6) / 5));
+      const nm = this.action?.name, still = nm === 'jump' || nm === 'hover' || nm === 'fly' || nm === 'burst';
+      if (hs > 0.8) {
+        const h = Math.atan2(this.vel.x, this.vel.z); let dh = h - (this.head0 ?? h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); this.head0 = h;
+        this.turnRate += (dh / Math.max(dt, 1e-3) - this.turnRate) * Math.min(1, dt * 6);
+        if (still && fast > 0.25) { let d = h - this.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); this.facing += d * Math.min(1, dt * 7); }
+      } else this.turnRate *= Math.exp(-dt * 6);
+      tp = fast * (still ? (nm === 'burst' ? 1.25 : 1.0) : 0.3);
+      tr = Math.max(-0.6, Math.min(0.6, -this.turnRate * 0.22 * fast));
+      this.bob = this.hovering && hs < 2 ? Math.sin(this.real * 3.4) * 0.04 : this.bob * Math.exp(-dt * 6);
+    } else { this.bob = 0; this.turnRate = 0; this.head0 = null; }
+    const k = Math.min(1, dt * (this.air ? 5 : 12));
+    this.tiltP += (tp - this.tiltP) * k; this.tiltR += (tr - this.tiltR) * k;
+    if (Math.abs(this.tiltP) < 1e-3 && Math.abs(this.tiltR) < 1e-3) { this.tiltP = 0; this.tiltR = 0; }
   }
 
   // The Turn: his parry does not stop the blow, it goes round it. He ends behind the man who struck.
@@ -268,8 +317,12 @@ export class Fighter {
     this.poise = Math.min(this.maxPoise, this.poise + sdt * (this.composed() ? 9 : 3));
     if (this.gdMax && this.gd < this.gdMax && (this.gdT += sdt) > 2.2) { this.gd++; this.gdT = 0; }
     this.airborne(sdt);
-    // between blows in the air he is still in the air
-    if (this.air && (this.state === 'idle' || this.state === 'move')) { const a = this.anim.play('jump', { at: 0.16, fade: 0.05 }); if (a) { this.state = 'action'; this.action = a; this.hitDone.clear(); this.lungeDone = 0; this.aimAt = null; this.actDir = this.forward(); } }
+    // between blows in the air he is still in the air: jumping, or with the boots, hanging there or flying
+    if (this.air && (this.state === 'idle' || this.state === 'move')) { const n = this.airPose(); const a = this.anim.play(n, n === 'jump' ? { at: 0.16, fade: 0.05 } : { fade: 0.14 }); if (a) { this.state = 'action'; this.action = a; this.hitDone.clear(); this.lungeDone = 0; this.aimAt = null; this.actDir = this.forward(); } }
+    else if (this.air && this.state === 'action' && (this.action?.name === 'jump' || this.action?.name === 'hover' || this.action?.name === 'fly')) {
+      const n = this.airPose(); if (n !== this.action.name) { const a = this.anim.play(n, { fade: n === 'fly' ? 0.2 : 0.16 }); if (a) this.action = a; }
+    }
+    this.tilt(sdt);
     const W = this.world;
     // locomotion
     let spd = 0;
@@ -289,7 +342,12 @@ export class Fighter {
     } else {
       const fr = this.air ? 0.4 : this.state === 'down' ? 5 : 7.5;
       this.vel.x *= Math.exp(-sdt * fr); this.vel.z *= Math.exp(-sdt * fr);
-      if (this.air && this.player && this.state === 'action' && !this.action?.clip.dash) {
+      if (this.air && this.player && this.state === 'action' && !this.action?.clip.dash && this.boots && this.hovering) {
+        // the boots burning: real flight, with weight to it. He builds speed, carries it through a turn, and brakes when let go
+        const m = this.move, ml = Math.min(1, m.length()), top = this.speedMax * 1.95, k = Math.min(1, sdt * 2.2);
+        if (ml > 0.1) { this.vel.x += (m.x / (m.length() || 1) * top * ml - this.vel.x) * k; this.vel.z += (m.y / (m.length() || 1) * top * ml - this.vel.z) * k; }
+        else { this.vel.x *= Math.exp(-sdt * 2.2); this.vel.z *= Math.exp(-sdt * 2.2); }
+      } else if (this.air && this.player && this.state === 'action' && !this.action?.clip.dash) {
         // a little steering in the air
         const m = this.move, k = Math.min(1, sdt * 4);
         this.vel.x += (m.x * this.speedMax * 0.8 - this.vel.x) * k * Math.min(1, m.length()); this.vel.z += (m.y * this.speedMax * 0.8 - this.vel.z) * k * Math.min(1, m.length());
@@ -340,6 +398,7 @@ export class Fighter {
     // integrate and keep to the walkable ground
     const nx = this.pos.x + this.vel.x * sdt, nz = this.pos.z + this.vel.z * sdt;
     if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
+    else if (this.air && this.boots && W.walkable(this.pos.x, this.pos.z) && this.edgeSkim(sdt)) { /* flying into the edge: he turns along it and keeps his speed */ }
     else { this.vel.multiplyScalar(0.3); if (!W.walkable(this.pos.x, this.pos.z)) { /* pushed in by a hit: back out toward the ford */ const ar = W.arena; if (ar) { this.pos.x += (ar.x - this.pos.x) * 0.02; this.pos.z += (ar.z - this.pos.z) * 0.02; } else if (W.inside === 'keep') { this.pos.x *= 0.98; this.pos.z += (-90 - this.pos.z) * 0.02; } else this.pos.x *= 0.98; } }
     for (const [bx, bz, br] of W.blockers) {
       const dx = this.pos.x - bx, dz = this.pos.z - bz, d = Math.hypot(dx, dz), r = br + 0.35;

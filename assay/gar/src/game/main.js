@@ -239,6 +239,7 @@ async function buildCast() {
   const vc = await buildCharacterAsync({ ...VANT, expressive: true }, { quality: P.char }, SLICE); mark('vant');
   G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true, guardBlocks: 3 });
   G.kael.onLand = (how) => { if (how === 'plunge' && G.mode === 'fight') plungeLand(); };
+  G.kael.fuelSec = 6; G.kael.liftCap = 3.0;   /* his boots: a longer burn and a higher ceiling than the jump ever gave */
   G.vant = new Fighter(vc, { scene, world: G.world, fx: G.fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
   G.line = new HookLine(scene);
   G.kael.trail = G.fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
@@ -1853,8 +1854,9 @@ function doAction(b) {
     if (air || !(K.composed() || a?.name === 'kick1' || a?.name === 'kick2')) return;
     n = 'boot'; force = true;
   } else if (air) {
-    if (b === 'strike') { if (K.airN >= 3) return; K.airN++; n = 'aircut'; force = true; }
+    if (b === 'strike') { if (K.airN >= 3) return; K.airN++; n = K.boots && Math.hypot(K.vel.x, K.vel.z) > 4.6 ? 'passcut' : 'aircut'; force = true; }
     else if (b === 'kick') { n = 'divekick'; force = true; }
+    else if (b === 'dodge' && K.boots && moving && K.fuel > 0.12 && (C.burst || 0) <= 0 && !K.plunging) { bootBurst(m); return; }
     else if (b === 'dodge') { if (K.plunging) return; n = 'plunge'; force = true; }
     else if (b === 'hook') { if (G.hookCool > 0) return; n = 'hook'; force = true; }
     else return;
@@ -1929,15 +1931,53 @@ function roar() {
   for (const f of G.allies) if (f.alive()) ENV.pop('WITH HIM!', head(f), '');
 }
 // The plunge lands: everyone within a stride and a half, heavy, through a guard
+// The boots, one hard shove: a burst along the stick, the body laid flat behind it. It spends charge, and for a breath
+// nothing touches him.
+function bootBurst(m) {
+  const K = G.kael, d = new THREE.Vector3(m.x, 0, m.y).normalize();
+  K.facing = Math.atan2(d.x, d.z);
+  const a = K.act('burst', { force: true, dir: d }); if (!a) return;
+  K.vel.copy(d).multiplyScalar(13.5); K.vy = Math.max(K.vy, 0.8); K.fuel = Math.max(0, K.fuel - 0.18); K.invuln = Math.max(K.invuln, 0.22);
+  G.cool.burst = 0.42; Audio.play('dash', 1.1); G.cam.kick?.(0.5);
+  jetPlume(K, d.clone().negate(), 26);
+  for (const ai of G.ais) ai.noteFoe?.('dodge');
+}
+// the burn at both soles: blue-white, thrown down when he hangs, back when he flies
+function jetPlume(f, dir, n) {
+  for (const s of ['footR', 'footL']) {
+    const b = f.c.bones[s]; if (!b) continue; const p = b.getWorldPosition(new THREE.Vector3());
+    G.fx.emit('spark', p, n, { dir: [dir.x, dir.y, dir.z], spread: 0.28, speed: 5.5, life: 0.22, color: [0.6, 0.85, 1], size: 0.04, glow: true, gravity: 0, drag: 2 });
+    G.fx.emit('flash', p, 1, { speed: 0, life: 0.06, color: [0.7, 0.9, 1], size: 0.22, glow: true, gravity: 0 });
+  }
+}
+function bootJets(dt) {
+  G.jetT = (G.jetT || 0) - dt; if (G.jetT > 0) return; G.jetT = 0.04;
+  for (const f of [G.kael, ...G.foes]) {
+    if (!f?.boots || !f.air || !f.c.root.visible) continue;
+    const burst = f.action?.name === 'burst' && f.action.t < 0.2; if (!f.hovering && !burst) continue;
+    const hs = Math.hypot(f.vel.x, f.vel.z), back = hs > 0.5 ? new THREE.Vector3(-f.vel.x / hs, 0, -f.vel.z / hs) : new THREE.Vector3();
+    const w = Math.min(1, hs / 7), dir = new THREE.Vector3(0, -1, 0).lerp(back, w * 0.8).normalize();
+    jetPlume(f, dir, burst ? 6 : 2 + Math.round(w * 2));
+    if (hs > 6 && Math.random() < 0.5) G.fx.steam(f.chest(), back, 1);   /* the air he leaves behind */
+  }
+}
+// Down out of the air with the blade first. The higher he came from, the harder it lands and the wider it throws them.
 function plungeLand() {
-  const K = G.kael; G.cam.shake(0.6); G.cam.kick?.(0.8); G.time.hitstop = Math.max(G.time.hitstop, 0.1);
-  G.fx.dust(K.pos.clone().setY(K.pos.y + 0.05), 24); if (G.world.waterDepth(K.pos.x, K.pos.z) > 0.02) { G.fx.splash(K.pos.clone(), 40, 1.2); G.world.water?.splash(K.pos.x, K.pos.z, 1); }
+  const K = G.kael, h = Math.max(0.6, Math.min(3.2, K.landPeak || 1)), big = h > 1.6;
+  G.cam.shake(0.45 + h * 0.18); G.cam.kick?.(0.6 + h * 0.2); G.time.hitstop = Math.max(G.time.hitstop, 0.08 + h * 0.03);
+  G.fx.dust(K.pos.clone().setY(K.pos.y + 0.05), 24);
+  if (big) {   /* the ring of it, thrown out across the ground */
+    const o = K.pos.clone().setY(K.pos.y + 0.08);
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; G.fx.emit('dust', o, 2, { dir: [Math.cos(a), 0.1, Math.sin(a)], spread: 0.05, speed: 5 + h * 1.5, life: 0.9, color: [0.62, 0.56, 0.46], size: 0.34, alpha: 0.6, gravity: -0.3, drag: 2.6, grow: 1.4, jitter: 0.1 }); }
+    G.fx.emit('flash', o, 1, { speed: 0, life: 0.12, color: [0.75, 0.9, 1], size: 1.6 + h * 0.4, glow: true, gravity: 0 });
+    G.fx.sparks(o, new THREE.Vector3(0, 1, 0), 30); Audio.play('break', 0.8);
+  } if (G.world.waterDepth(K.pos.x, K.pos.z) > 0.02) { G.fx.splash(K.pos.clone(), 40, 1.2); G.world.water?.splash(K.pos.x, K.pos.z, 1); }
   ENV.pop('PLUNGE', K.chest(), 'gold');
   for (const f of G.foes) {
     if (!f.alive() || f.state === 'down' || f.state === 'cine' || f.inIframes()) continue;
-    const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); if (d > 1.4) continue;
-    f.guarding = false;
-    const res = f.takeHit({ from: K, dmg: 14 * ENV.scale(K, f), poise: 50, push: 5, kind: 'blade', point: f.chest(), big: true, high: true, dir: to.normalize().setY(0.3) });
+    const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(), R = 1.3 + h * 0.45; if (d > R) continue;
+    f.guarding = false; const near = d < 1.4;
+    const res = f.takeHit({ from: K, dmg: (near ? 14 : 7) * (0.8 + h * 0.22) * ENV.scale(K, f), poise: near ? 50 + h * 10 : 30 + h * 12, push: 5 + h * 1.5, kind: near ? 'blade' : 'blunt', point: f.chest(), big: true, high: true, dir: to.normalize().setY(0.3) });
     K.fury = Math.min(100, K.fury + 9 * G.mods.fury); K.stats.hits++;
     if (res === 'down') putDown(f);
   }
@@ -2297,7 +2337,7 @@ function courtShow(on) { if (!COURT) { G.world?.keep.court.real(false); return; 
 function hideBosses() { for (const k in BOSSF) { const f = BOSSF[k]; f.c.root.visible = false; f.trail.on = false; f.state = 'cine'; f.c.wear.uTele.value = 0; f.anim.override = null; f.stance = false; } }
 // the other Houses wear their own colour: the line that comes on day forty is not Teal's
 // Canon (the Keep's card, and what he says of them): the boots are his from day forty.
-const BOOTS_LINE = 'THEY BUILT THESE TO KEEP THEIR FEET OUT OF THE DIRT.', BOOTS_HINT = 'New: the boots. Hold jump to fly; cut, kick or dash from the air.';
+const BOOTS_LINE = 'THEY BUILT THESE TO KEEP THEIR FEET OUT OF THE DIRT.', BOOTS_HINT = 'New: the boots. Hold jump to fly and steer. In the air: dodge with a direction bursts, a cut at speed cuts as you pass, dodge alone drops you onto them.';
 function housePool(col) {
   G.house = col || null;
   const seen = new Set();
@@ -2596,12 +2636,8 @@ function loop(now) {
     // guard held: three blows taken on the ram arm, walking slowly, square to the nearest man
     K.guarding = input.held('guard') && !K.air && K.gd > 0 && K.composed();
     K.hover = K.boots && input.held('jump');
-    if (K.hovering) {
-      // the boots burn under him
-      G.jetT = (G.jetT || 0) - dt;
-      if (G.jetT < 0) { G.jetT = 0.045; const p = K.pos.clone(); p.y += K.lift + 0.05; G.fx.sparks(p, new THREE.Vector3(0, -1, 0), 3); G.fx.steam(p, new THREE.Vector3(0, -1, 0), 1); }
-      if (!G.said.has('boots')) { G.said.add('boots'); ui.caption(BOOTS_LINE, 3.4); }
-    }
+    bootJets(dt);
+    if (K.hovering && !G.said.has('boots')) { G.said.add('boots'); ui.caption(BOOTS_LINE, 3.4); }
     if (K.guarding) { K.move.multiplyScalar(0.35); const nt = pickTarget(5); if (nt) K.lockFace = nt.pos; }
     // walking the camp, his hands are his own: only the feet answer, and a press near somebody is a word with them
     const walking = G.enc === 'walk' && !G.walk?.foe;

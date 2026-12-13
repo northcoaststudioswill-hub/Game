@@ -32,6 +32,7 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
   - The Ford alone: the Vant duel.
   - Teal cadets: an endless brawl.
 - **The roster** (pause, then Roster; or The roster on the ledger): the cast, what he has learned, the story and the memories from before, blank until found and kept between runs. Talking to people and looking at things fills it.
+- **Flight:** from the Valley, hold jump and steer. Try the burst (dodge with a direction in the air), a cut at full speed, and dropping onto a group from the top of a climb.
 - **The Pinning** follows the Keep straight away (no rest between). Go up with the boots and see whether he follows.
 - **The Assayer** starts in the air on his boots. Jump to cut him, or catch him where he lands; at half the straps are cut.
 - **The Lamp:** when he calls them to the fire, the rest of Violet stands round it and Teal stands further out; they stay to watch the fight.

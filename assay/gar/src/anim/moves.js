@@ -586,6 +586,40 @@ export function moveList(def, J) {
           fR: { p: [-0.05, 0.26, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'snap'],
         [0.6, { ...AIR, spine: [-22, 10, 0], fR: { p: [-0.05, 0.24, 0.66], yaw: -4, pitch: -46 }, fL: { p: [0.13, 0.52, -0.08], yaw: 10, pitch: 40 } }, 'lin'],
       ], { hold: true, hit: [0.04, 0.6], lunge: 3.2, lungeAt: [0, 0.4], dmg: 7, poise: 26, push: 4.5, reach: 1.5, arc: 70, name: 'Dive kick', guardBreak: true, kind: 'kick', air: true, dash: true });
+      // ---- the boots. Hanging: upright, the legs let down together under him, the blade ready. Flying: the body is laid
+      // forward by the fighter (the root pitched about the hips), so here the legs are straight and together and the arms
+      // go back along the sides, the blade trailing; the head comes up to see where he is going.
+      const HOV = { ...AIR, hipRot: [2, -8, 0], spine: [6, 4, 0], head: [-4, 2, 0],
+        fR: { p: [-0.09, 0.2, 0.0], yaw: -8, pitch: 34, knee: [0, 0, 1] }, fL: { p: [0.08, 0.27, 0.1], yaw: 6, pitch: 26, knee: [0, 0, 1] } };
+      L.hover = new Clip([
+        [0, { ...HOV, fR: { ...HOV.fR, p: [-0.1, 0.16, -0.04] }, fL: { ...HOV.fL, p: [0.09, 0.2, 0.06] } }],
+        [0.5, HOV, 'io'],
+      ], { hold: true, air: true, cancel: 0.02, name: 'Hover', fade: 0.14 });
+      const FLY = { hips: g('hips', [0, 0.0, 0]), hipRot: [0, 0, 0], spine: [-10, 0, 0], neck: [-16, 0, 0], head: [-30, 0, 0],
+        R: blade([-0.3, -0.38, -0.1], [0.12, -0.42, -0.9], [0.05, -0.9, 0.42], [-0.8, 0, -0.3]), gripR: 1,
+        L: hand([0.28, -0.4, -0.1], [0.08, -0.5, -0.86], [-0.9, 0, -0.3], [0.8, 0, -0.3]), gripL: 0.6,
+        fR: { p: [-0.065, 0.09, -0.04], yaw: -3, pitch: 72, knee: [0, 0, -0.4] }, fL: { p: [0.065, 0.13, -0.1], yaw: 3, pitch: 66, knee: [0, 0, -0.4] } };
+      L.fly = new Clip([
+        [0, { ...FLY, spine: [-4, 0, 0], fL: { ...FLY.fL, p: [0.065, 0.2, -0.2] } }],
+        [0.4, FLY, 'io'],
+      ], { hold: true, air: true, cancel: 0.02, name: 'Fly', fade: 0.18 });
+      // the burst: everything pulled in behind one shove of the boots
+      L.burst = new Clip([
+        [0, { ...FLY, spine: [6, 0, 0], head: [-36, 0, 0], fR: { ...FLY.fR, p: [-0.06, 0.32, -0.18], pitch: 40 }, fL: { ...FLY.fL, p: [0.06, 0.4, -0.26], pitch: 36 } }],
+        [0.06, { ...FLY, spine: [-16, 0, 0], head: [-34, 0, 0] }, 'snap'],
+        [0.34, FLY, 'io'],
+      ], { air: true, dash: true, cancel: 0.18, name: 'Burst', fade: 0.03 });
+      // the passing cut: flat and wide at the height of a man, the flight carrying it through
+      {
+        const tw = 0.06, tc = 0.13, tf = 0.22, end = 0.42;
+        L.passcut = new Clip([
+          [0, { ...AIR, hipRot: [0, -24, 0], spine: [4, -20, 0] }],
+          [tw, { ...AIR, spine: [-6, -28, 0], hipRot: [0, -20, 0] }, 'out'],
+          ...cut(0, tc, tf, { at: [6, -4], f: [0, -0.1, 1], s: [-0.1, 1, 0.05], a0: 150, a1: -100, r0: 0.34, r1: 0.62, c: [-0.17, 0.08, 0.06], lag0: 70, lag1: -30 }),
+          [tc, { ...AIR, spine: [14, 30, 0], head: [-10, -10, 0], hipRot: [0, 22, 0] }, 'in'],
+          [end, AIR, 'io'],
+        ], { hit: [tc - 0.04, tc + 0.07], cancel: tc + 0.12, dmg: 11, poise: 30, push: 5, reach: 2.3, arc: 130, name: 'Passing cut', air: true, high: true });
+      }
       L.plunge = new Clip([
         [0, AIR],
         [0.08, { hips: g('hips', [0, 0.02, 0.04]), hipRot: [0, -10, 0], spine: [30, 4, 0], head: [-20, 0, 0],
