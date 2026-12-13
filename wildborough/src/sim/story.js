@@ -184,7 +184,7 @@ export class Story {
   meetStep(id, who, fallback) {
     const g = this.game, n = g.npcs.byId[id];
     if (!n || !n.visible || n.away) return ['a', `Meet ${who} – they're indoors just now, try again soon`, fallback];
-    const e = n.entry || [], b = g.world.buildings[e[1]], nm = (x) => (/^The |'s /.test(x) ? x : 'the ' + x), spot = b ? `at ${nm(b.def.name)}` : e[1] ? `near the ${String(e[1]).replace(/([A-Z])/g, ' $1').toLowerCase()}` : 'in town';
+    const e = n.entry || [], b = g.world.buildings[e[1]], nm = (x) => (/^The /.test(x) ? x.replace(/^The /, 'the ') : /'s /.test(x) ? x : 'the ' + x), spot = b ? `at ${nm(b.def.name)}` : e[1] ? `near the ${String(e[1]).replace(/([A-Z])/g, ' $1').toLowerCase()}` : 'in town';
     if (n.loc !== 'world') { const bb = Object.values(g.world.buildings).find((x) => x.def.interior === n.loc); return ['a', `Meet ${who} ${bb ? 'inside ' + nm(bb.def.name) : spot}`, bb ? [bb.door.x, bb.door.z] : fallback]; }
     return ['a', `Meet ${who} ${e[2] === 'eat' ? spot + ' (lunch)' : spot}`, [n.pos.x, n.pos.z]];
   }
@@ -197,7 +197,7 @@ export class Story {
     if (st.story === 1) { if (!f.metMayor) steps.push(this.meetStep('hollis', 'Mayor Hollis', [0, -34])); if (!f.metIlse) steps.push(this.meetStep('ilse', 'Professor Ilse', [-40, 14])); }
     if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)', this.scooterPos()]);
     if (st.story === 3) {
-      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop (☰ → Build)', W]);
+      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop ([menu] › Build tab)', W]);
       if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)', [-66, -118]]);
       else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk', W]);
       else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner', W]);

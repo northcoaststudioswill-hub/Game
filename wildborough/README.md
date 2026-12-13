@@ -621,7 +621,7 @@ without pausing the other. One simulation runs the whole world.
 * **Accessibility** (Settings): captions for residents' chatter and important sounds, longer message time, colour-safe markers (shapes as well as colours), high contrast panels, and reduced motion (no sliding or flashing, and a calmer auto-camera) – alongside text size, rebindable keys, run mode, camera speed and invert.
 * **UI pass before the playtest:** the device menu keeps its scroll position (it used to jump back to the top on phones whenever the clock ticked); pop-ups are narrower, capped at three (two on phones), and a repeated message replaces itself; the controls / Welcome Walk card fades while you're on the move and hides while driving; device tabs sit in one scrolling row (mouse wheel works). Phones get a compact HUD, a full-screen device with the button hint hidden, and touch buttons that no longer overlap. Driving on touch works: Gas and Brake replace Jump and Run while you're at the wheel, and the move stick drives too (push up to go, pull back to brake or reverse).
 * **Playtest kit:** a tester guide in `PLAYTEST.md`; the playtest report now carries the build stamp, players and devices, accessibility settings, how long each Welcome Walk step took, and town-story progress.
-* **Split-screen bot playtest of the first 20 minutes:** two scripted players drove real stick and button input through a fresh co-op game, following the Welcome Walk and the story like new players. What they found, now fixed:
+* **Split-screen bot playtest of the first 20 minutes:** two scripted players drove real stick and button input through a fresh co-op game, following the Welcome Walk and the story like new players (`tools/coop-bots.mjs`). After the fixes they finish the whole Welcome Walk, co-op lesson included, in about four minutes and reach Chapter 3 inside five. What they found, now fixed:
   * **Residents were flung across the map at start-up.** The first frame's clock could run backwards, and the negative step blew every resident's walking speed up to hundreds of metres a second – so the Mayor wasn't at the Town Hall and Ilse wasn't at the Archive when Chapter 1 sent you to meet them. Time now never steps backwards, and residents start each placement standing still.
   * **"Meet the Mayor / Ilse" follows them.** The marker and text go where they actually are (lunch at the café, inside a building) instead of an empty Town Hall.
   * **You start in front of the porch**, facing the door, instead of behind the house where walking at the marker meant walking into a wall.
@@ -631,6 +631,9 @@ without pausing the other. One simulation runs the whole world.
   * **High five when you both reach for it:** the card tells both players to press [down] – and the menu used to hide the option whenever your partner had a menu open, so pressing together meant neither could. Now it's offered, and closes your partner's menu as you slap hands.
   * **The stray says hello to each of you:** one hello a day *each* (the second counts for half), instead of the second player being told it's had enough fuss.
   * **No unreachable sparkles:** wild finds and materials no longer spawn inside houses, fences or rocks.
+  * **A crash at the Meadow Tablet** (an interaction vanishing in the frame you looked at it) – guarded.
+  * **Decorating starts on a modest chair**, not the ◈320 sofa – two players each placing the default piece used to spend most of the starting money in the Welcome Walk.
+  * **Chapter 3's first hint** names your real menu button instead of ☰.
   * **Camera:** backed against a tree or wall, it rises over your head instead of ending up inside it.
 
 ## Code map

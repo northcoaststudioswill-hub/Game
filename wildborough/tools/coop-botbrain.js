@@ -28,8 +28,8 @@
       if (k !== this.step) { if (this.step) log('P' + (p.slot + 1), 'stepTime', `${this.step} took ${(now() - this.stepT).toFixed(0)}s wall`); this.step = k; this.stepT = now(); if (k) log('P' + (p.slot + 1), 'step', `${k}: ${step[1]}`); }
       const q = g.players.find((o) => o && o !== p);
       const tries = (this.tries[k] = (this.tries[k] || 0));
-      if (k && now() - this.stepT > 240 && !this.skipped) { this.skipped = {}; }
-      if (k && now() - this.stepT > 240 && !this.skipped[k]) { this.skipped[k] = 1; log('P' + (p.slot + 1), 'GIVEUP', `step ${k} not done after 240s – skipping to story`); }
+      if (k && now() - this.stepT > 300 && !this.skipped) { this.skipped = {}; }
+      if (k && now() - this.stepT > 300 && !this.skipped[k]) { this.skipped[k] = 1; log('P' + (p.slot + 1), 'GIVEUP', `step ${k} not done after 300s – skipping to story`); }
       const sk = k && this.skipped && this.skipped[k];
       const sg = k && !sk ? this.stepGoal(p, k, q) : null; if (sg) return sg;
       if (false) {
@@ -44,7 +44,9 @@
         if (k === 'together' && q) return { x: q.pos.x, z: q.pos.z, near: 3, loc: q.loc };
         if (k === 'highfive' && q) { if (q.loc === p.loc && d2(p, q.pos) < 3) return { emote: /High five/ }; return { x: q.pos.x, z: q.pos.z, near: 2.2, loc: q.loc }; }
       }
-      // story objective
+      // story objective: building something is done from the device's Build tab
+      const ob = String(g.objectiveFor(p) || '').replace(/<[^>]+>/g, ''), bm = ob.match(/^Build an? ([A-Z][\w ]+?) (in|to)\b/);
+      if (bm && (this.devTried || 0) < 4 && g.device.tabs(p).some((t) => t[0] === 'build')) return { menu: 'build', device: 'build', row: new RegExp('^' + bm[1]) };
       const tg = g.story.target(p);
       if (tg) {
         const loc = tg[3] || 'world';
@@ -98,7 +100,16 @@
       if (!p.dialog && p.menuOpen) {
         this.menuT += dt;
         const u = g.device.ui && g.device.ui[p.slot];
-        if (this.menuT > 2.5 && this.tapCD <= 0) { press.menu = true; this.tapCD = 0.5; log(W, 'device', `closed device on tab ${u && u.tab}`); }
+        const G = this.goal || {};
+        if (G.device && u && this.tapCD <= 0 && this.menuT < 12) {
+          if (u.tab !== G.device) { press.rb = true; this.tapCD = 0.25; }
+          else {
+            const rows = g.device.rows(p, u.tab), want = rows.findIndex((r) => G.row.test(r.label));
+            if (want < 0) { press.menu = true; this.tapCD = 0.6; this.devTried = (this.devTried || 0) + 1; log(W, 'device', `no row ${G.row} on ${u.tab}`); }
+            else if ((u.sel || 0) !== want) { press.down = true; this.tapCD = 0.2; }
+            else { press.act = true; this.tapCD = 1.2; this.devTried = (this.devTried || 0) + 1; log(W, 'device', `chose ${rows[want].label}${rows[want].disabled ? ' (disabled: ' + rows[want].disabled + ')' : ''}`); this.goal = null; }
+          }
+        } else if (this.menuT > (G.device ? 12 : 2.5) && this.tapCD <= 0) { press.menu = true; this.tapCD = 0.5; log(W, 'device', `closed device on tab ${u && u.tab}`); }
       } else if (!p.menuOpen) this.menuT = 0;
       const decor = p.build && p.loc !== 'world';
       if (!p.dialog && !p.menuOpen && decor) {

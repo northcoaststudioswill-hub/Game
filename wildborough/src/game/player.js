@@ -188,7 +188,7 @@ export class Player {
       ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);
       ctx.groundR = clamp(world.height(p.x - c * w, p.z + sn * w) - p.y, -0.3, 0.3);
     }
-    if (this.prompt && !frozen) { const q = typeof this.prompt.it.pos === 'function' ? this.prompt.it.pos() : this.prompt.it.pos; const a = wrapAngle(Math.atan2(q.x - p.x, q.z - p.z) - this.yaw); if (Math.abs(a) < 1.3) ctx.lookAt = [a, 0]; }
+    if (this.prompt && !frozen) { const q = typeof this.prompt.it.pos === 'function' ? this.prompt.it.pos() : this.prompt.it.pos; if (q) { const a = wrapAngle(Math.atan2(q.x - p.x, q.z - p.z) - this.yaw); if (Math.abs(a) < 1.3) ctx.lookAt = [a, 0]; } }
     // left standing for a while, each character falls into their own little habits
     if (ctx.state === 'loco' && this.grounded && hs < 0.2 && !this.carry && !this.dialog && !this.emote && !this.anim.action) {
       this.stillT = (this.stillT || 0) + dt;

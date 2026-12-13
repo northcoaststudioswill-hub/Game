@@ -324,7 +324,7 @@ export class HomeDecor {
     if (!this.owned()) { g.toast(p, 'This house isn\'t yours yet – it\'s listed on Borneo.'); return; }
     if (p.dialog) g.dialogue.close(p); if (p.menuOpen) g.device.close(p);
     const last = this.data.last && this.data.last[p.slot];
-    p.build = { home: true, house: this.id, idx: Math.max(0, FURN_ORDER.indexOf(last)), rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, y: 0, wy: null, why: null, target: null, held: null, fine: !!this.data.fine };
+    p.build = { home: true, house: this.id, idx: last && FURN_ORDER.includes(last) ? FURN_ORDER.indexOf(last) : Math.max(0, FURN_ORDER.indexOf('chair')), /* first time: a modest chair, not the ◈320 sofa */ rot: Math.round(p.yaw / STEP) * STEP, ci: 0, ghost: null, x: 0, z: 0, y: 0, wy: null, why: null, target: null, held: null, fine: !!this.data.fine };
     p.uiGrace = 0.25;
     this.makeGhost(p); g.audio.sfx('click');
     if (!this.data.seen) { this.data.seen = true; g.banner(p, '🛋️ Decorating', 'Place furniture anywhere in the house. Point at a piece to move it, copy it or reglaze it. Paintings snap to walls; vases and lamps go on tables.'); }

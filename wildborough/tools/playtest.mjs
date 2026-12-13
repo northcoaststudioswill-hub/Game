@@ -211,7 +211,7 @@ await step('chapter2', async () => {
     return 'ok';
   });
   if (r !== 'ok') throw new Error(r);
-  await page.waitForFunction(() => WB.state.story === 8, null, { timeout: 60000 });
+  await page.waitForFunction(() => WB.state.story === 8, null, { timeout: 180000 }); // ~6 game-seconds of timers: slow software-GL machines need the headroom
   const r2 = await ev(() => {
     const g = WB, p = g.players[0], C = g.chapter2;
     if (!p.rec.equipment.includes('glider')) p.rec.equipment.push('glider');
