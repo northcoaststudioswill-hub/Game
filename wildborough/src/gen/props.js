@@ -242,6 +242,77 @@ P.raceRing = (g, c) => {
   part(g, torus(2.2, 0.16, 10, 40), M('enamel', c.color || 'teal'), { p: [0, 3.2, 0], name: 'ring' });
   for (let i = 0; i < 12; i++) { const a = i * TAU / 12; part(g, sphere(0.1, 8, 6), glowM('butter', 'ring'), { p: [Math.cos(a) * 2.2, 3.2 + Math.sin(a) * 2.2, 0.16], cast: false }); }
 };
+// ---------- garden and town pieces for two (build mode) ----------
+P.swingSeat = (g, c) => {
+  const wood = M('wood', c.wood || 'clay'), paint = M('enamel', c.color || 'sage');
+  for (const sx of [-1.35, 1.35]) for (const sz of [-1, 1]) part(g, cyl(0.06, 0.07, 2.45, 8), wood, { p: [sx, 1.17, sz * 0.42], r: [sz * 0.2, 0, 0] });
+  part(g, cyl(0.07, 0.07, 2.9, 10), wood, { p: [0, 2.32, 0], r: [0, 0, Math.PI / 2] });
+  const seat = group(g, { p: [0, 2.3, 0] }); seat.name = 'seat';
+  for (const sx of [-0.85, 0.85]) part(seat, cyl(0.012, 0.012, 1.72, 4), M('darkMetal'), { p: [sx, -0.86, 0] });
+  part(seat, roundedBox(1.9, 0.08, 0.5, 0.03), paint, { p: [0, -1.78, 0] });
+  part(seat, roundedBox(1.9, 0.36, 0.06, 0.03), paint, { p: [0, -1.52, -0.24], r: [-0.18, 0, 0] });
+  for (const sx of [-0.92, 0.92]) part(seat, roundedBox(0.06, 0.06, 0.48, 0.02), wood, { p: [sx, -1.6, 0] });
+};
+P.picnicTable = (g, c) => {
+  const wood = M('wood', c.wood || 'honey');
+  for (let i = 0; i < 4; i++) part(g, roundedBox(1.8, 0.06, 0.19, 0.02), wood, { p: [0, 0.74, -0.3 + i * 0.2] });
+  for (const sz of [-0.68, 0.68]) for (let i = 0; i < 2; i++) part(g, roundedBox(1.8, 0.05, 0.14, 0.02), wood, { p: [0, 0.44, sz - 0.08 + i * 0.16] });
+  for (const sx of [-0.72, 0.72]) for (const k of [-1, 1]) part(g, roundedBox(0.08, 0.95, 0.08, 0.02), M('wood', 'clay'), { p: [sx, 0.38, k * 0.36], r: [k * 0.65, 0, 0] });
+  for (const sx of [-0.72, 0.72]) part(g, roundedBox(0.08, 0.06, 1.6, 0.02), M('wood', 'clay'), { p: [sx, 0.4, 0] });
+  part(g, roundedBox(0.7, 0.012, 0.5, 0.005), M('ceramic', c.cloth || 'coral'), { p: [0, 0.775, 0], cast: false });
+};
+P.telescope = (g) => {
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3; part(g, cyl(0.025, 0.03, 1.35, 6), M('wood', 'rust'), { p: [Math.sin(a) * 0.22, 0.62, Math.cos(a) * 0.22], r: [-Math.cos(a) * 0.32, 0, Math.sin(a) * 0.32] }); }
+  part(g, sphere(0.06, 10, 8), M('brass'), { p: [0, 1.28, 0] });
+  part(g, cyl(0.07, 0.09, 1.0, 16), M('brass'), { p: [0, 1.42, 0.12], r: [-1.15, 0, 0] });
+  part(g, cyl(0.1, 0.1, 0.14, 16), M('enamel', 'midnight'), { p: [0, 1.62, 0.56], r: [-1.15, 0, 0] });
+  part(g, cyl(0.035, 0.035, 0.12, 10), M('darkMetal'), { p: [0, 1.22, -0.33], r: [-1.15, 0, 0] });
+};
+P.stringLights = (g) => {
+  for (const sx of [-2.2, 2.2]) { part(g, cyl(0.05, 0.06, 2.5, 8), M('wood', 'clay'), { p: [sx, 1.25, 0] }); part(g, sphere(0.07, 8, 6), M('brass'), { p: [sx, 2.52, 0] }); }
+  const cols = ['butter', 'coral', 'mint', 'butter', 'lilac', 'butter', 'sky'];
+  const N = 13; let prev = null;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), x = -2.2 + t * 4.4, y = 2.45 - Math.sin(t * Math.PI) * 0.45;
+    if (prev) { const dx = x - prev[0], dy = y - prev[1], L = Math.hypot(dx, dy); part(g, cyl(0.008, 0.008, L, 3), M('darkMetal'), { p: [(x + prev[0]) / 2, (y + prev[1]) / 2, 0], r: [0, 0, Math.atan2(dy, dx) - Math.PI / 2], cast: false }); }
+    prev = [x, y];
+    if (i > 0 && i < N - 1) part(g, sphere(0.055, 8, 6), glowM(cols[i % cols.length], 'street'), { p: [x, y - 0.07, 0], s: [1, 1.3, 1], cast: false });
+  }
+};
+P.wishingWell = (g) => {
+  part(g, lathe([[0.62, 0], [0.82, 0], [0.86, 0.72], [0.78, 0.78], [0.66, 0.72], [0.62, 0.1]], 24, 'wellring'), M('stone', 'stone'));
+  for (let i = 0; i < 10; i++) { const a = i * TAU / 10; part(g, roundedBox(0.34, 0.16, 0.12, 0.04), M('stone', i % 2 ? 'slate' : 'stone'), { p: [Math.sin(a) * 0.84, 0.3 + (i % 3) * 0.16, Math.cos(a) * 0.84], r: [0, a, 0] }); }
+  part(g, cyl(0.64, 0.64, 0.02, 24), M('enamel', 'lagoon'), { p: [0, 0.38, 0], cast: false });
+  for (const sx of [-0.78, 0.78]) part(g, roundedBox(0.1, 1.5, 0.1, 0.03), M('wood', 'clay'), { p: [sx, 1.35, 0] });
+  part(g, cyl(0.05, 0.05, 1.7, 8), M('wood', 'rust'), { p: [0, 1.75, 0], r: [0, 0, Math.PI / 2] });
+  part(g, cone(1.15, 0.62, 4), M('enamel', 'terracotta'), { p: [0, 2.4, 0], r: [0, Math.PI / 4, 0], s: [1, 1, 0.75] });
+  part(g, cyl(0.12, 0.1, 0.2, 10), M('wood', 'honey'), { p: [0.25, 1.2, 0] });
+  part(g, cyl(0.006, 0.006, 0.5, 3), M('darkMetal'), { p: [0.25, 1.5, 0], cast: false });
+};
+P.gazebo = (g, c) => {
+  part(g, cyl(2.35, 2.45, 0.18, 8), M('wood', 'sand'), { p: [0, 0.09, 0], r: [0, Math.PI / 8, 0] });
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8; part(g, cyl(0.07, 0.08, 2.5, 8), M('enamel', 'ivory'), { p: [Math.sin(a) * 2.1, 1.43, Math.cos(a) * 2.1] }); if (i !== 0) part(g, roundedBox(1.55, 0.06, 0.06, 0.02), M('enamel', 'ivory'), { p: [Math.sin(a + TAU / 16) * 1.95, 0.85, Math.cos(a + TAU / 16) * 1.95], r: [0, a + TAU / 16 + Math.PI / 2, 0] }); }
+  part(g, cone(2.85, 1.35, 8), M('enamel', c.color || 'teal'), { p: [0, 3.35, 0], r: [0, Math.PI / 8, 0] });
+  part(g, cyl(2.3, 2.3, 0.12, 8), M('enamel', 'ivory'), { p: [0, 2.68, 0], r: [0, Math.PI / 8, 0] });
+  part(g, sphere(0.14, 10, 8), M('brass'), { p: [0, 4.1, 0] });
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; part(g, sphere(0.06, 8, 6), glowM('butter', 'street'), { p: [Math.sin(a) * 2.05, 2.55, Math.cos(a) * 2.05], cast: false }); }
+};
+P.birdbath = (g) => {
+  part(g, lathe([[0.3, 0], [0.32, 0.08], [0.12, 0.2], [0.09, 0.7], [0.14, 0.82], [0.001, 0.82]], 16, 'bathstem'), M('stone', 'stone'));
+  part(g, lathe([[0.001, 0.78], [0.2, 0.8], [0.5, 0.92], [0.52, 0.98], [0.46, 0.96], [0.001, 0.9]], 20, 'bathbowl'), M('stone', 'stone'));
+  part(g, cyl(0.45, 0.45, 0.01, 20), M('enamel', 'sky'), { p: [0, 0.94, 0], cast: false });
+};
+P.steppingStones = (g) => {
+  for (const [x, z, r] of [[-0.6, 0.55, 0.32], [0.15, 0.1, 0.36], [-0.25, -0.55, 0.3], [0.62, -0.4, 0.26]]) part(g, cyl(r, r * 1.05, 0.06, 10), M('stone', 'stone'), { p: [x, 0.03, z], s: [1, 1, 0.85] });
+};
+P.windChime = (g) => {
+  part(g, cyl(0.04, 0.05, 2.1, 8), M('wood', 'clay'), { p: [0, 1.05, 0] });
+  part(g, roundedBox(0.7, 0.05, 0.05, 0.02), M('wood', 'clay'), { p: [0.3, 2.05, 0] });
+  const ch = group(g, { p: [0.55, 2.0, 0] }); ch.name = 'chimes';
+  part(ch, cyl(0.16, 0.16, 0.03, 12), M('wood', 'honey'), { p: [0, -0.06, 0] });
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5, L = 0.32 + (i % 3) * 0.1; part(ch, cyl(0.016, 0.016, L, 6), M('brass'), { p: [Math.sin(a) * 0.11, -0.14 - L / 2, Math.cos(a) * 0.11] }); }
+  part(ch, sphere(0.04, 8, 6), M('ceramic', 'coral'), { p: [0, -0.45, 0] });
+};
 export function createProp(type, cfg = {}) {
   const g = new THREE.Group(); g.name = type;
   (P[type] || F[type] || P.crate)(g, cfg);

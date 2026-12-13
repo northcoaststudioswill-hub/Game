@@ -72,7 +72,15 @@ export class Builder {
       case 'campfire': out.push({ type: 'circle', x, z, r: 0.75, y0: y - 1, y1: y + 0.5 }); for (const sx of [-1.55, 1.55]) { const [px, pz] = at(sx, 0); out.push({ type: 'box', x: px, z: pz, hx: 0.2, hz: 0.65, rot, y0: y - 1, y1: y + 0.36, walkable: true }); } break;
       case 'birdFeeder': out.push({ type: 'circle', x, z, r: 0.16, y0: y - 1, y1: y + 2.3 }); break;
       case 'fireworks': out.push({ type: 'box', x, z, hx: 0.56, hz: 0.42, rot, y0: y - 1, y1: y + 0.45, walkable: true }); break;
-      case 'ball': break;
+      case 'ball': case 'steppingStones': break;
+      case 'swingSeat': for (const sx of [-1.35, 1.35]) { const [px, pz] = at(sx, 0); out.push({ type: 'box', x: px, z: pz, hx: 0.1, hz: 0.75, rot, y0: y - 1, y1: y + 2.4 }); } out.push({ type: 'box', x, z, hx: 1.2, hz: 0.35, rot, y0: y - 1, y1: y + 0.6, seat: true }); break;
+      case 'picnicTable': out.push({ type: 'box', x, z, hx: 0.95, hz: 0.95, rot, y0: y - 1, y1: y + 0.8, seat: true }); break;
+      case 'telescope': out.push({ type: 'circle', x, z, r: 0.3, y0: y - 1, y1: y + 1.7 }); break;
+      case 'wishingWell': out.push({ type: 'circle', x, z, r: 0.88, y0: y - 1, y1: y + 0.8 }); break;
+      case 'windChime': out.push({ type: 'circle', x, z, r: 0.1, y0: y - 1, y1: y + 2.1 }); break;
+      case 'birdbath': out.push({ type: 'circle', x, z, r: 0.5, y0: y - 1, y1: y + 0.98 }); break;
+      case 'stringLights': for (const sx of [-2.2, 2.2]) { const [px, pz] = at(sx, 0); out.push({ type: 'circle', x: px, z: pz, r: 0.1, y0: y - 1, y1: y + 2.5 }); } break;
+      case 'gazebo': out.push({ type: 'circle', x, z, r: 2.4, y0: y - 1, y1: y + 0.18, walkable: true }); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, b = a + Math.PI / 8; out.push({ type: 'circle', x: x + Math.sin(a + rot) * 2.1, z: z + Math.cos(a + rot) * 2.1, r: 0.12, y0: y - 1, y1: y + 2.7 }); if (i) out.push({ type: 'box', x: x + Math.sin(b + rot) * 1.95, z: z + Math.cos(b + rot) * 1.95, hx: 0.75, hz: 0.06, rot: rot + b + Math.PI / 2, y0: y - 1, y1: y + 0.9 }); } break;
       default: {
         const pc0 = PROP_COLLIDE[def.prop]; if (!pc0) break;
         const cfg = def.cfg || {};
@@ -119,7 +127,9 @@ export class Builder {
   }
   def(p) { return PLACEABLES[ORDER[p.build.idx]]; }
   /** Price after perks (one Builder with Bulk buyer discounts for both). */
-  cost(def) { const g = this.game; return Math.round(def.cost * (g.skills && g.skills.any('bulk') ? 0.85 : 1)); }
+  cost(def) { const g = this.game; return Math.round(def.cost * (g.skills && g.skills.any('bulk') ? 0.85 : 1) * (this.duo() ? 0.9 : 1)); }
+  /** Both of you in build mode, close together: building together takes 10% off. */
+  duo() { const ps = this.game.players.filter((p) => p && p.build && !p.build.home && p.loc === 'world'); return ps.length === 2 && Math.hypot(ps[0].pos.x - ps[1].pos.x, ps[0].pos.z - ps[1].pos.z) < 15; }
   makeGhost(p) {
     const b = p.build, t = ORDER[b.idx], def = PLACEABLES[t];
     if (b.ghost) b.ghost.parent.remove(b.ghost);
@@ -207,6 +217,7 @@ export class Builder {
     g.toast(p, `${def.icon} ${def.name} placed · −${fmtMoney(price)}`, 'money');
     const firsts = data.firsts || (data.firsts = {}); p.rec.xp.builder = (p.rec.xp.builder || 0) + (firsts[t] ? 1 : 3); firsts[t] = 1;
     g.bus.emit('placed', t);
+    const q = g.partnerOf && g.partnerOf(p); if (q && (q.loc !== 'world' || Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 40)) g.toast(q, `🔨 ${p.name} built a ${def.name.toLowerCase()}.`);
   }
   pickUp(p, it) {
     const g = this.game, data = this.data;
@@ -222,7 +233,7 @@ export class Builder {
     const b = p.build, def = this.def(p);
     const head = b.target ? `<span class="bm-item">✋ ${b.target.def.name}</span> [tool] pick up (+${fmtMoney(b.target.rec.paid ?? b.target.def.cost)})`
       : `<span class="bm-item">${def.icon} ${def.name} · ${fmtMoney(this.cost(def))}</span>${b.why ? ` <span class="bm-why">${b.why}</span>` : ' [act] place'}`;
-    return `${head}<small>[swap] change · [left][right] turn · [down] catalogue · [back] done</small>`;
+    return `${head}<small>${this.duo() ? '🤝 Building together: 10% off · ' : ''}[swap] change · [left][right] turn · [down] catalogue · [back] done</small>`;
   }
   update(dt) {
     for (const it of this.items.values()) if (it.pop !== undefined) { it.pop = Math.min(1, it.pop + dt * 4); const t = it.pop - 1; it.obj.scale.setScalar(Math.max(0.01, 1 + 2.7 * t * t * t + 1.7 * t * t)); if (it.pop >= 1) it.pop = undefined; }

@@ -730,3 +730,14 @@ Wildborough is made for two, and this round leans into that (`src/sim/together.j
 - **Places for two:** eight benches with a little heart post, tucked away around the valley (Lighthouse Point, Sunset Dunes, Poppy Knoll, Ruins Overlook, Cloudtop Meadow, Gull Ledge, Mossy Glade, Tidepool Rocks). Sit down together and the moment plays out: sunrise, an easy afternoon, sunset, stars or soft rain. The map tab keeps the ones you've shared and gives a hint for the next. Playing alone, you can still sit and take in the view.
 - **Hop to your partner** from the map tab when you've wandered far apart, and **travel by waypost together** when you're standing close.
 - **🤗 Hug** from the emote menu, beside the high five.
+
+## Things to buy for your town (Dec 2026)
+
+Nine new pieces in build mode, most of them made for two (`src/sim/yard.js`, props in `src/gen/props.js`):
+
+- **Garden swing** (◈140): a seat for two that sways while you sit. Swing side by side once a day to grow closer.
+- **Picnic table** (◈90): seats four. Sit down together and share whatever snacks you're carrying for full hearts.
+- **Telescope** (◈160): constellations after dark, little sights around the valley by day. Take turns for a shared moment.
+- **Wishing well** (◈180): toss in a coin (◈1) and make a wish. Sometimes a few coins come back.
+- **Wind chimes**, **birdbath**, **gazebo** (step inside, lights under the roof), **string lights** that glow after dark, and **stepping stones**.
+- **Building together:** when you're both in build mode near each other, everything is 10% off. If your partner is far away, they hear what you built.

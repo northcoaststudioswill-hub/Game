@@ -60,6 +60,7 @@ export class Toys {
   load() { this.race = {}; }
   added(it) {
     const g = this.game, t = it.rec.t, id = 'toy_' + it.rec.id, o = it.obj, y = it.y;
+    if (g.yard && g.yard.added(it)) return;
     if (t === 'bouncePad') { it.pad = o.getObjectByName('pad'); it.squash = 0; this.pads.push(it); }
     else if (t === 'ball') {
       it.ball = { x: it.rec.x, y: y + 0.45, z: it.rec.z, vx: 0, vy: 0, vz: 0, last: -1, lost: 0, cool: 0 };
@@ -83,7 +84,7 @@ export class Toys {
     }
   }
   removed(it) {
-    const g = this.game; g.interactions.remove('toy_' + it.rec.id);
+    const g = this.game; g.interactions.remove('toy_' + it.rec.id); if (g.yard) g.yard.removed(it);
     for (const k of ['pads', 'balls', 'goals', 'rings', 'fires', 'racks', 'feeders']) this[k] = this[k].filter((x) => x !== it);
     if (it.roost && g.life && g.life.extraRoosts) g.life.extraRoosts = g.life.extraRoosts.filter((r) => r !== it.roost);
     if (it.rec.t === 'raceRing') this.race = {};
@@ -92,7 +93,7 @@ export class Toys {
   // ---------------------------------------------------------------- per-frame
   update(dt) {
     const g = this.game; this.t += dt;
-    this.updatePads(dt); this.updateBalls(dt); this.updateRings(dt);
+    this.updatePads(dt); this.updateBalls(dt); this.updateRings(dt); if (g.yard) g.yard.update(dt);
     for (const f of this.fires) {
       const fl = f.flames; if (fl) { fl.scale.set(1 + Math.sin(this.t * 13 + f.rec.id) * 0.08, 1 + Math.sin(this.t * 9.3 + f.rec.id * 2) * 0.14 + Math.sin(this.t * 23) * 0.05, 1 + Math.cos(this.t * 11) * 0.08); fl.rotation.y += dt * 0.8; }
       if (this.near(f.rec.x, f.rec.z, 60) && Math.random() < dt * 9) this.fx.emit(f.rec.x + (Math.random() - 0.5) * 0.4, f.y + 0.6, f.rec.z + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.5, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 0.5, 1.2 + Math.random(), Math.random() < 0.5 ? 'ember' : 'butter', -0.4, 1.2);
