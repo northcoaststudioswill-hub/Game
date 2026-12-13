@@ -393,6 +393,30 @@ export function buildFirstStratum(opts = {}) {
     bins.arch.push(prism(strata, { outline: rect(G.x + 2.4, G.z + 1.4, 0.48, 0.9, 0.7), y0: gy - 0.5, y1: gy + 0.55, rowH: 0.1, amp: 0.03, erosion: E(0.04), seed: 604 }));
     collision.addBox({ x: G.x + 2.4, z: G.z + 1.4, hx: 0.5, hz: 0.92, yaw: 0.7, y0: gy - 1, y1: gy + 0.55, walkable: true });
 
+    // the gate's sill: one long dressed stone set across the bed between the posts, worn hollow in the middle
+    // where everyone who went down the road stepped over it
+    bins.arch.push(prism(strata, { outline: rect(G.x, G.z, 0.34, 2.5), y0: gy - 0.45, y1: gy + 0.16, rowH: q(0.08), amp: 0.02, erosion: E(0.03), seed: 605,
+      capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - G.z) * 1.3 + 0.2, scale: (v) => 1 - 0.05 * smoothstep(0.7, 1, v) }));
+    collision.addBox({ x: G.x, z: G.z, hx: 0.36, hz: 2.5, y0: gy - 1, y1: gy + 0.16, walkable: true, climbable: false, blocksCamera: false });
+
+    // cairns: whoever walked the road each spring set a stone on the last pile they passed, so the way
+    // is told in small stacks at its bends, the newest stones the least weathered
+    {
+      const cr = makeRng(612), o = {};
+      for (const [x, z, side, n] of [[52, -1.1, 1, 3], [63, 1.6, -1, 4], [71.5, 1.5, 1, 3], [81.5, -1.3, -1, 5], [92.5, -2.4, 1, 4], [102.5, 0.4, -1, 3], [110.5, 3.0, 1, 4]]) {
+        wayDist(x, z, o);
+        const cx = x, cz = z + side * Math.min(o.hw - 0.9, 2.2);
+        let y = T(cx, cz) - 0.12;
+        for (let k = 0; k < n; k++) {
+          const r = 0.42 - k * 0.065 + cr.range(-0.03, 0.03), h = r * cr.range(0.55, 0.75);
+          rock({ x: cx + cr.range(-0.05, 0.05), z: cz + cr.range(-0.05, 0.05), y0: y, radius: r, height: h, sink: 0, seed: 680 + k * 7 + Math.round(x),
+            profile: BOULDER, amp: 0.1, lobes: 0.3, fracture: 0.05, rowH: q(0.07), segLen: q(0.16), capRise: 0.08, sx: cr.range(1.05, 1.35), yaw: cr() * 6,
+            erosion: 0.02 + 0.05 * (1 - k / n), collide: k === 0, cr: 1, walk: false });
+          y += h * 0.86;
+        }
+      }
+    }
+
     // down the Way: boulders on the shelves, hoodoos against the walls, rubble where the walls let go
     const way = [[70, -3.5, 1.4, 1.0, 1.3], [77, 6.5, 1.7, 1.3, 1.1], [84.5, -8.5, 1.3, 0.9, 1.4], [90, 7.5, 1.9, 1.4, 1.2], [99, -6.5, 1.2, 0.8, 1.0], [104, 7, 1.5, 1.1, 1.3], [112, -1.5, 1.1, 0.8, 1.2], [74, -6.5, 1.0, 1.6, 1.0]];
     way.forEach(([x, z, r, h, sx], k) => rock({ x, z, radius: r, height: h, seed: 610 + k, sx, yaw: k * 1.7, profile: BOULDER, amp: 0.16, lobes: 0.2, fracture: 0.1, rowH: q(0.1), segLen: q(0.26), sink: 0.5, capRise: 0.03, walk: true }));
@@ -424,7 +448,15 @@ export function buildFirstStratum(opts = {}) {
     // with a gap here and there where a stretch has fallen
     const stairTop = (x) => top - Math.max(0, (x - x0) / run) * rise;
     for (const s of [-1, 1]) for (let a = 0, k = 0; a < N; a += 8, k++) {
-      if (k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0) continue;
+      if (k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0) {
+        // where a stretch has fallen, its blocks lie tumbled on the treads below it and off the causeway's edge
+        if (a < 56) for (let b = 0; b < 3; b++) {
+          const t = (b + 0.5) / 3, x = x0 + (a + 2 + t * 6) * run + (b === 1 ? 0.4 : 0), z = W.z + s * (b === 2 ? 2.9 : 1.55 - b * 0.25);
+          const yb = stairTop(x) - (b === 2 ? 1.3 : 0.05);
+          bins.arch.push(prism(strata, { outline: rect(x, z, 0.34, 0.2, 0.4 + b * 0.9 + s), y0: yb - 0.25, y1: yb + 0.36, rowH: q(0.12), amp: 0.03, erosion: E(0.05), seed: 790 + k * 5 + b + (s > 0 ? 50 : 0) }));
+        }
+        continue;
+      }
       const xa = x0 + a * run, xb = x0 + Math.min(N, a + 8) * run - 0.15, z = W.z + s * 2.25;
       bins.arch.push(wallStrip(strata, { path: line(xa, z, xb, z, q(a < 24 ? 0.7 : 1.4)), thickness: 0.4, y0: stairTop(xb) - 1.6,
         top: (t, x) => stairTop(x) + 0.62 - 0.4 * smoothstep(0.3, 1, (x - x0) / (x1 - x0)) * (0.6 + 0.4 * fbm2(x * 0.3, s * 5, 2)), rowH: q(a < 24 ? 0.16 : 0.5), amp: 0.04, erosion: E(0.04), seed: 760 + k * 2 + s }));

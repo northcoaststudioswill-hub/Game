@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { makeRng, fbm2 } from '../core/math.js';
 import { ROW, stratify } from '../world/strata.js';
 import { glowSprite } from './lightLines.js';
-import { WAY, terrainHeight } from '../world/layout.js';
+import { WAY, terrainHeight, wayDist } from '../world/layout.js';
 
 const STORE = 'unwritten.kolu';
 const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
@@ -70,6 +70,8 @@ function spineAt(s, out) {
   const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; out.sx = -dz / l; out.sz = dx / l;
   return out;
 }
+
+const DEVIL = { n: 220, life: 11, height: 9 };   // a dust devil: grains, seconds alive, metres tall
 
 // Blown sand: the wind comes up the valley and pours back down the Way in gusts, low over the shelves.
 // Each grain keeps to a track at a fixed distance off the spine; the track's ground heights are worked
@@ -182,6 +184,20 @@ export class KolusWay {
     }
     this.cryT = 6;
 
+    // a dust devil: in the strongest gusts one stands up off a shelf, walks a little way down the Way
+    // leaning with the wind, and falls apart
+    {
+      const N = DEVIL.n, geo = new THREE.BufferGeometry(), rng = makeRng(4141);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.16, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'dust-devil'; pts.visible = false;
+      this.group.add(pts); this.devilPts = pts;
+      const hgt = new Float32Array(N), ang = new Float32Array(N), spd = new Float32Array(N);
+      for (let i = 0; i < N; i++) { hgt[i] = Math.pow(rng(), 1.6); ang[i] = rng() * 6.283; spd[i] = 0.6 + rng() * 0.8; }
+      this.devil = { hgt, ang, spd, sp: {}, life: 0, cool: 14, s: 0, x: 0, z: 0, y: 0, off: 0 };
+    }
+
     scene.add(this.group);
     this.onSong = null; this.onGlass = null; this.onLip = null; this.onGate = null;
     this._notes = [];
@@ -234,6 +250,7 @@ export class KolusWay {
     for (const b of this.birds) b.g.visible = east;
     if (east) { this._sand(dt, player); this._birds(dt, player, sound); }
     if (player.x > 18) this._chimes(dt, player, sound);
+    this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
     const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
     this.glass.material.emissiveIntensity = 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
@@ -255,6 +272,36 @@ export class KolusWay {
       c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  _devil(dt, player, east) {
+    const D = this.devil, P = this.devilPts;
+    if (D.life <= 0) {
+      P.visible = false;
+      D.cool -= dt;
+      // only in a real gust, and only somewhere ahead of him on the Way that he can see
+      if (!east || D.cool > 0 || this.gust < 0.62) return;
+      const o = {}; wayDist(player.x, player.z, o);
+      D.s = Math.min(0.92, Math.max(0.12, o.s + 0.06 + Math.random() * 0.12));
+      D.off = (Math.random() * 2 - 1) * 0.5; D.life = DEVIL.life; D.cool = 24 + Math.random() * 30;
+    }
+    D.life -= dt;
+    // it drifts east, down the shelves, with the wind
+    D.s = Math.min(0.99, D.s + dt * (0.004 + this.gust * 0.006));
+    const sp = spineAt(D.s, D.sp);
+    D.x = sp.x + sp.sx * D.off * sp.hw * 0.8; D.z = sp.z + sp.sz * D.off * sp.hw * 0.8; D.y = terrainHeight(D.x, D.z);
+    const age = DEVIL.life - D.life, grow = Math.min(1, age / 2.5) * Math.min(1, D.life / 3);
+    const p = P.geometry.attributes.position.array, c = P.geometry.attributes.color.array, H = DEVIL.height * (0.55 + 0.45 * grow);
+    for (let i = 0; i < DEVIL.n; i++) {
+      D.hgt[i] += dt * 0.09 * D.spd[i]; if (D.hgt[i] > 1) D.hgt[i] -= 1;
+      const h = D.hgt[i], r = 0.25 + h * h * 2.6 + 0.15 * Math.sin(age * 3 + i);
+      D.ang[i] += dt * (5.5 - h * 3) * D.spd[i];
+      const lean = h * h * 1.6;   // the top trails behind, down-wind
+      p[i * 3] = D.x + Math.cos(D.ang[i]) * r + lean; p[i * 3 + 1] = D.y + h * H + 0.05; p[i * 3 + 2] = D.z + Math.sin(D.ang[i]) * r;
+      c[i * 4] = 0.84; c[i * 4 + 1] = 0.74; c[i * 4 + 2] = 0.6; c[i * 4 + 3] = grow * (1 - h) * (0.25 + 0.5 * (1 - h)) * Math.min(1, h * 10);
+    }
+    P.geometry.attributes.position.needsUpdate = true; P.geometry.attributes.color.needsUpdate = true;
+    P.visible = true;
   }
 
   _chimes(dt, player, sound) {
