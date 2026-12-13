@@ -335,6 +335,7 @@ F.sectional = (g, c) => {
   for (let i = 0; i < 3; i++) part(g, roundedBox(0.72, 0.14, 0.7, 0.07), m2, { p: [-0.8 + i * 0.75, 0.55, 0.05] });
   part(g, roundedBox(0.7, 0.14, 0.8, 0.07), m2, { p: [0.65, 0.55, 0.95] });
   part(g, roundedBox(0.4, 0.3, 0.12, 0.06), M('ceramic', c.accent || 'mustard'), { p: [-0.9, 0.75, -0.18], r: [-0.25, 0, 0.1] });
+  for (const [x, z] of [[-1.1, -0.36], [1.1, -0.36], [-1.1, 0.36], [0.4, 1.32], [1.1, 1.32]]) part(g, cyl(0.05, 0.035, 0.11, 8), M('wood', '#6B4A34'), { p: [x, 0.055, z] }); // feet
   for (const ch of g.children) ch.position.z -= 0.45; // centre the L on its footprint
 };
 F.barCart = (g, c) => {

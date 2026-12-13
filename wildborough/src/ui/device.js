@@ -65,20 +65,23 @@ export class Device {
     for (const p of g.players) {
       if (!p) continue;
       const s = p.input;
+      if (this.boxInput(p, dt)) { if (p.menuOpen) this.render(p); continue; }
       if (s.pressed.view && !p.menuOpen && !p.dialog && !p.photo) { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; g.state.settings.split = g.views.mode; g.toast(p, g.views.mode === 'split' ? 'Split screen: always' : 'Split screen: dynamic'); }
       if (!p.menuOpen) { if (s.pressed.menu && !p.dialog && !(p.uiGrace > 0)) this.open(p); continue; }
       const u = this.el(p);
       u.grace -= dt;
       if (u.grace <= 0) {
         if (s.pressed.menu) { this.close(p); continue; }
-        if (s.pressed.lb || s.pressed.rb || s.pressed.left || s.pressed.right) {
-          const d = (s.pressed.lb || s.pressed.left) ? -1 : 1, TS = this.tabs(p), i = Math.max(0, TS.findIndex((t) => t[0] === u.tab));
-          u.tab = TS[(i + d + TS.length) % TS.length][0]; u.sel = 0; g.audio.sfx('tick');
-        }
         const rows = this.rows(p, u.tab);
         const r = navigate(p, u, Math.max(1, rows.length), dt);
-        if (r === 'ok') this.activate(p);
+        // LB / RB, the D-pad's left / right or a sideways flick of the stick change tab
+        if (s.pressed.lb || s.pressed.rb || r === 'left' || r === 'right') {
+          const d = (s.pressed.lb || r === 'left') ? -1 : 1, TS = this.tabs(p), i = Math.max(0, TS.findIndex((t) => t[0] === u.tab));
+          u.tab = TS[(i + d + TS.length) % TS.length][0]; u.sel = 0; g.audio.sfx('tick');
+        }
+        else if (r === 'ok') this.activate(p);
         else if (r === 'back') { this.close(p); continue; }
+        else if (s.pressed.tool) { const sel = rows[u.sel]; if (sel && sel.alt) sel.alt(); }
       }
       this.render(p);
     }
@@ -272,14 +275,29 @@ export class Device {
     el.innerHTML = `<div class="cb-card"><h3></h3><p></p><textarea spellcheck="false"></textarea><div class="cb-err"></div><div class="cb-row">${onOk ? `${opts.paste === false ? '' : '<button class="cb-paste">Paste</button>'}<button class="cb-ok">${opts.ok || 'Import'}</button>` : '<button class="cb-copy">Copy</button>'}<button class="cb-close">Close</button></div></div>`;
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = blurb;
     const ta = el.querySelector('textarea'); ta.value = text; ta.readOnly = !onOk;
-    const done = () => { el.remove(); this.box = null; p.uiGrace = 0.3; };
+    const done = () => { el.remove(); if (this.box === el) this.box = null; p.uiBox = false; p.uiGrace = 0.3; };
+    // a controller can't click: B closes, A copies (or confirms), and the player stands still while it's up
+    el.owner = p; el.grace = 0.2; el.done = done; p.uiBox = true;
     const btn = (c, fn) => { const b = el.querySelector(c); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); };
     btn('.cb-close', done);
     btn('.cb-copy', () => { ta.select(); try { document.execCommand('copy'); } catch (e) { /* select is enough */ } try { navigator.clipboard.writeText(ta.value).catch(() => {}); } catch (e) { /* ignore */ } g.toast(p, 'Copied.'); });
     btn('.cb-paste', async () => { try { ta.value = await navigator.clipboard.readText(); } catch (e) { ta.focus(); el.querySelector('.cb-err').textContent = 'Long-press the box and choose Paste.'; } });
     btn('.cb-ok', () => { const r = ta.value.trim() ? onOk(ta.value) : opts.ok ? 'Write something first.' : 'Paste a code first.'; if (r === true) done(); else el.querySelector('.cb-err').textContent = r; });
     for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation());
+    const pad = srcKind(p.source) === 'pad', hint = document.createElement('div'); hint.className = 'cb-hint';
+    hint.innerHTML = fmt(p.source, onOk ? (pad ? '[jump] ' + (opts.ok || 'Import') + ' · [back] close · a controller can\'t type, so use the keyboard or touch to fill it in' : '') : '[jump] copy · [back] close');
+    if (hint.innerHTML) el.querySelector('.cb-card').appendChild(hint);
+    el.ok = () => { const b = el.querySelector(onOk ? '.cb-ok' : '.cb-copy'); if (b && b.click) b.click(); };
     g.ui.appendChild(el); if (!onOk) { ta.focus(); ta.select(); } else if (opts.ok) ta.focus();
+  }
+  /** Controller handling for the open code box. Returns true while it has this player's attention. */
+  boxInput(p, dt) {
+    const el = this.box; if (!el || el.owner !== p) return false;
+    el.grace -= dt; if (el.grace > 0) return true;
+    const s = p.input;
+    if (s.pressed.back || s.pressed.menu) el.done();
+    else if (s.pressed.jump || s.pressed.act) el.ok();
+    return true;
   }
   t_help(p) {
     const g = this.game, T = g.tutorial, rows = [];
@@ -366,7 +384,7 @@ export class Device {
     body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${r.html ? r.label : fmt(p.source, esc(r.label))}</div>${r.sub ? `<div class="dev-sub">${fmt(p.source, esc(r.sub))}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${r.html ? r.right : fmt(p.source, esc(r.right))}</span>` : ''}</div>` : ''}`).join('');
     const html = `<div class="dev-top">${CREST}<b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}${g.paused ? '<em class="paused">PAUSED</em>' : ''}</span><span class="dev-close">✕</span></div>
       <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
-      <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close`)}</div>`;
+      <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close${rows.length > 8 && srcKind(p.source) === 'pad' ? ' · [lt] [rt] page' : ''}`)}</div>`;
     if (u._html !== html) {
       // keep where the player had scrolled to: rebuilding the menu (the clock ticks in the header) must not jump it back to the top
       const ob = u.el.querySelector('.dev-body'), ot = u.el.querySelector('.dev-tabs'), top = ob ? ob.scrollTop : 0, left = ot ? ot.scrollLeft : 0, moved = u._sel !== u.sel || u._tab !== u.tab;
@@ -377,7 +395,6 @@ export class Device {
       if (moved && !u.touchSel) { const sr = u.el.querySelector('.dev-row.sel'); if (sr) sr.scrollIntoView({ block: 'nearest' }); }
       u._sel = u.sel; u._tab = u.tab; u.touchSel = false;
     }
-    if (p.input.pressed.tool && sel && sel.alt) sel.alt();
     u.el.classList.add('on');
   }
   mapHTML(p) {

@@ -120,7 +120,7 @@ export class Title {
       if (Math.abs(s.my) < 0.3) this.navT = 0;
       if ((s.pressed.act || s.pressed.jump || s.pressed.menu) && this.ready) this.choose(items[this.sel][0]);
       if (s.pressed.back && this.page !== 'main') this.choose('back');
-      else if (s.pressed.back && this.joined.length > 1) { this.joined.pop(); this.render(); }
+      else if ((s.pressed.back || (this.joined[1] && inp.state(this.joined[1]).pressed.back)) && this.joined.length > 1) { this.joined.pop(); g.audio.sfx('tick'); this.render(); } // either player's B lets player 2 step back out
       this.ready = true;
     }
   }

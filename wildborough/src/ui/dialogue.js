@@ -24,10 +24,16 @@ export function navigate(p, box, count, dt) {
   else if (Math.abs(s.my) > 0.55 && box.navT <= 0) d = s.my > 0 ? -1 : 1;
   if (d) { box.navT = 0.22; box.sel = ((box.sel || 0) + d + count) % Math.max(1, count); p.game.audio.sfx('tick'); }
   if (Math.abs(s.my) < 0.3 && !s.pressed.up && !s.pressed.down) box.navT = 0;
+  // the triggers jump a page through a long list (no wrap, so you can't overshoot back to the top)
+  if ((s.pressed.lt || s.pressed.rt) && count > 1) { const to = Math.max(0, Math.min(count - 1, (box.sel || 0) + (s.pressed.rt ? 6 : -6))); if (to !== box.sel) { box.sel = to; p.game.audio.sfx('tick'); } }
   if (s.pressed.act || s.pressed.jump) return 'ok';
   if (s.pressed.back) return 'back';
   if (s.pressed.left) return 'left';
   if (s.pressed.right) return 'right';
+  // a firm sideways flick of the left stick works like the D-pad's left / right (once per flick)
+  const fx = s.analog && Math.abs(s.mx) > 0.75 && Math.abs(s.mx) > Math.abs(s.my) * 1.6;
+  if (!fx && Math.abs(s.mx) < 0.35) box.flick = false;
+  if (fx && !box.flick) { box.flick = true; return s.mx < 0 ? 'left' : 'right'; }
   return null;
 }
 
@@ -230,7 +236,11 @@ export class Dialogue {
     if (d.prev && d.prev.npc) { d.prev.npc.talkingTo = null; }
     p.dialog = null; p.uiGrace = 0.25;
   }
-  confirm(p) { const d = p.dialog; const o = d.options[d.sel]; if (o && !o.disabled) { this.game.audio.sfx('click'); o.fn(); } }
+  confirm(p) {
+    const d = p.dialog; const o = d.options[d.sel]; if (!o) return;
+    if (o.disabled) { this.game.audio.sfx('tick'); if (typeof o.disabled === 'string') this.game.toast(p, o.disabled); else if (o.hint) this.game.toast(p, o.hint); return; }
+    this.game.audio.sfx('click'); o.fn();
+  }
   // ------------------------------------------------------------------ per frame
   update(dt) {
     for (const p of this.game.players) {

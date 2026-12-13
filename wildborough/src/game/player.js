@@ -69,7 +69,7 @@ export class Player {
     const controlRig = g.views.controlRig(this);
     this.toolCooldown -= dt; this.invuln -= dt;
     this.uiGrace = (this.uiGrace || 0) - dt;
-    const frozen = this.menuOpen || !!this.dialog || !!this.photo || g.cutscene || this.uiGrace > 0;
+    const frozen = this.menuOpen || !!this.dialog || !!this.photo || this.uiBox || g.cutscene || this.uiGrace > 0;
     const mx = frozen ? 0 : s.mx, my = frozen ? 0 : s.my;
     const pressed = frozen ? {} : s.pressed, held = frozen ? {} : s.held;
 
