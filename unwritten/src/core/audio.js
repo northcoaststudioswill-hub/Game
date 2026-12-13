@@ -184,6 +184,26 @@ export class Sound {
     this._noise(o, { dur: 0.05, type: 'bandpass', freq: 1500, q: 1.5, gain: 0.12 });
   }
 
+  /** A hawk over the drop: a thin falling whistle, twice, far off. */
+  cry(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.5); if (!o) return;
+    const f = 2350 + Math.random() * 300;
+    this._tone(o, { freq: f, dur: 0.42, gain: 0.05, attack: 0.03, glide: 0.62 });
+    this._tone(o, { freq: f * 1.5, dur: 0.3, gain: 0.012, attack: 0.03, glide: 0.62 });
+    this._tone(o, { t: 0.55, freq: f * 0.96, dur: 0.6, gain: 0.04, attack: 0.04, glide: 0.55 });
+  }
+
+  /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
+  windChime(pos, index) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.35); if (!o) return;
+    const scale = [0, 3, 5, 7, 10], f = 523.3 * Math.pow(2, scale[index % scale.length] / 12) * (0.995 + Math.random() * 0.01);
+    this._noise(o, { dur: 0.015, type: 'bandpass', freq: f * 4, q: 2, gain: 0.05, attack: 0.001 });
+    this._tone(o, { freq: f, dur: 1.8, gain: 0.05, attack: 0.004 });
+    this._tone(o, { freq: f * 2.76, dur: 0.6, gain: 0.012, attack: 0.004 });
+  }
+
   /** A sherd of a listening jar, touched or struck: a thin, high ceramic ring with nothing behind it. */
   sherd(pos, struck = false) {
     if (!this.ready) return;

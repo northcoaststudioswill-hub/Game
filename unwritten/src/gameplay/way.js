@@ -164,6 +164,24 @@ export class KolusWay {
       });
     }
 
+    // under the Low Gate's lintel: three tubes of fired clay on cords, hung by someone going down the road,
+    // so the wind coming up the valley would say who had passed. They swing in the gusts and knock.
+    {
+      const G = S.gate, ly = C.terrain(G.x, G.z) + 5.5;
+      const clay = new THREE.MeshStandardMaterial({ color: '#b5714c', roughness: 0.7 });
+      const cord = new THREE.LineBasicMaterial({ color: '#5a4636' });
+      this.chimes = [[-1.05, 0.62, 0], [0.05, 0.78, 2], [1.0, 0.54, 4]].map(([dz, len, note], k) => {
+        const pivot = new THREE.Group(); pivot.position.set(G.x + (k - 1) * 0.06, ly, G.z + dz);
+        const drop = 0.7 + k * 0.18;
+        pivot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -drop, 0)]), cord));
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, len, 10, 1, true), clay);
+        tube.material.side = THREE.DoubleSide; tube.position.y = -drop - len / 2; tube.castShadow = true;
+        pivot.add(tube); this.group.add(pivot);
+        return { pivot, note, ph: k * 1.9, a: 0, v: 0, at: new THREE.Vector3(pivot.position.x, ly - drop - len / 2, pivot.position.z) };
+      });
+    }
+    this.cryT = 6;
+
     scene.add(this.group);
     this.onSong = null; this.onGlass = null; this.onLip = null; this.onGate = null;
     this._notes = [];
@@ -206,21 +224,22 @@ export class KolusWay {
       s.glow.material.uniforms.uA.value = Math.max(unsung ? near * (0.16 + 0.08 * Math.sin(s.t * 1.7)) : 0, s.ring * 0.6);
       s.glow.visible = (unsung && d < 10.5) || s.ring > 0.01;
     }
-    // out east only: the sand and the birds are not worth a frame anywhere else
+    // the wind: long lulls, then a few seconds of it pouring down the shelves
+    this.gustT += dt;
+    const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
+    this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
+    // out east only: the sand, the birds and the chimes are not worth a frame anywhere else
     const east = player.x > 36;
     this.sandPts.visible = east;
     for (const b of this.birds) b.g.visible = east;
-    if (east) { this._sand(dt, player); this._birds(dt); }
+    if (east) { this._sand(dt, player); this._birds(dt, player, sound); }
+    if (player.x > 18) this._chimes(dt, player, sound);
     // the glass holds a little light, more when he is on it
     const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
     this.glass.material.emissiveIntensity = 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
   }
 
   _sand(dt, player) {
-    // gusts: long lulls, then a few seconds of wind pouring down the shelves
-    this.gustT += dt;
-    const g = this.gustT, target = Math.max(0, Math.sin(g * 0.21) * 0.6 + Math.sin(g * 0.53 + 1.3) * 0.5 + Math.sin(g * 1.7) * 0.12 - 0.15);
-    this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
     const S = this.sand, N = SAND.n, M = SAND.samples, P = this.sandPts.geometry.attributes.position, C = this.sandPts.geometry.attributes.color;
     const p = P.array, c = C.array, wind = 0.0025 + this.gust * 0.016;
     for (let i = 0; i < N; i++) {
@@ -238,7 +257,29 @@ export class KolusWay {
     P.needsUpdate = true; C.needsUpdate = true;
   }
 
-  _birds(dt) {
+  _chimes(dt, player, sound) {
+    // each tube a pendulum pushed by the gust; neighbours knock when they swing into each other
+    const g = this.gust, near = Math.hypot(player.x - this.chimes[1].at.x, player.z - this.chimes[1].at.z) < 40;
+    for (const c of this.chimes) {
+      c.ph += dt;
+      const push = g * 0.9 * (Math.sin(c.ph * 1.3) * 0.6 + Math.sin(c.ph * 3.1 + c.note) * 0.4);
+      c.v += (push - c.a * 9 - c.v * 0.9) * dt; c.a += c.v * dt;
+      c.pivot.rotation.x = c.a; c.pivot.rotation.z = c.a * 0.3;
+    }
+    for (let k = 0; k < 2; k++) {
+      const A = this.chimes[k], B = this.chimes[k + 1], rel = A.v - B.v;
+      if (A.a - B.a > 0.12 && rel > 0.25 && !A.hit) { A.hit = true; if (near && sound) { sound.windChime(A.at, A.note); sound.windChime(B.at, B.note); } }
+      if (A.a - B.a < 0.06) A.hit = false;
+    }
+  }
+
+  _birds(dt, player, sound) {
+    // now and then one of them calls, if he is near enough the drop to hear it
+    if ((this.cryT -= dt) <= 0) {
+      this.cryT = 9 + Math.random() * 14;
+      const b = this.birds[Math.floor(Math.random() * this.birds.length)];
+      if (sound && player.x > 96) sound.cry(b.g.position);
+    }
     for (const b of this.birds) {
       b.a += dt * b.w; b.ph += dt;
       // now and then a few strong beats, then a long glide on held wings
