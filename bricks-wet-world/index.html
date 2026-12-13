@@ -1266,7 +1266,7 @@ const LQ=n=>LITE?Math.max(6,Math.round(n/2)):n;
 const SPH=(r,w=18,h=13)=>new THREE.SphereGeometry(r,LQ(w),LQ(h));
 const CAP=(r,l)=>new THREE.CapsuleGeometry(r,l,LITE?4:8,LITE?10:16);
 const CYL=(a,b,h,s=18,open=false)=>new THREE.CylinderGeometry(a,b,h,LQ(s),1,open);
-const RBOX=(w,h,d,r=.2)=>new RoundedBoxGeometry(w,h,d,LITE?2:3,r);
+const RBOX=(w,h,d,r=.2)=>new RoundedBoxGeometry(w,h,d,r<=.06?1:(LITE||r<=.15)?2:3,r);
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 
@@ -1895,7 +1895,7 @@ for(const[cx,cz,ry,len]of BRIDGES){
 /* lane-rope buoys and sluice gates: each gate marks a section of the river */
 const ROPES=[];
 {
- const n=Math.round(RR*TAU/1.4),ins=new THREE.InstancedMesh(SPH(.17,12,8),vinyl('#ffffff'),n*2);ins.castShadow=false;
+ const n=Math.round(RR*TAU/1.4),ins=new THREE.InstancedMesh(SPH(.17,8,6),vinyl('#ffffff'),n*2);ins.castShadow=false;
  const m=new THREE.Matrix4(),c=new THREE.Color(),cols=['#ef4b4b','#ffffff','#2f6fdb','#ffffff'];let k=0;
  for(const rr of[RR-RW+.45,RR+RW-.45])for(let i=0;i<n;i++){const a=i/n*TAU;ROPES.push({a,rr,k});ins.setColorAt(k,c.set(cols[(i>>1)%4]));k++}
  ins.userData.m=m;world.add(ins);ROPES.ins=ins;
@@ -2964,10 +2964,10 @@ let state='load',paused=false,T=0,got=0,partsGot=0,money=0;
 /* progress is kept in this browser: the parts, the cash, Zeke's update and the clock. You always start the day at Brickland. */
 const SAVE_KEY='bww-save-1';let playT=0,finished=false,dirty=0,cine=null;
 function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null}catch(e){return null}}
-function saveGame(){dirty=0;try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,rep:REP.pts,ck:[CLK.day,Math.round(CLK.h*100)/100],ord:[ORD.day,ORD.list.map(o=>[o.k,o.n,o.have,o.done?1:0])],parts:PARTS.filter(p=>p.got).map(p=>p.id),cash:CASH.filter(w=>w.got).map(w=>w.id),jet:JET_ON,t:Math.round(playT),fin:finished,jobs:JOBS.filter(j=>j.done).map(j=>j.id),runs:RUNS.filter(r=>r.done).map(r=>[r.id,r.bonus||0]),upg:[...UPG],spent,dia:DIANE.open,spw:SPAWNS.filter(q=>q.filed).map(q=>q.id),cl:[CALL.done,CALL.total],rs:RSTG.slice(),idea:RIV.idea,jt:JT.list.filter(j=>j.got).map(j=>j.id),jb:JT.bank,jtab:JT.tab,jq:[...JT.quiz],jp:JT.prize||0,mk:[MK.cans,MK.minute?1:0],rk:[RK.seen,RK.stomped,RK.fork],sl:[...SESHLOG],sg:SIGNS.filter(q=>q.down).map(q=>q.id),mo:money,ext:typeof extSave==='function'?extSave():null}))}catch(e){}}
+function saveGame(){dirty=0;try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,rep:REP.pts,ck:[CLK.day,Math.round(CLK.h*100)/100],ord:[ORD.day,ORD.list.map(o=>[o.k,o.n,o.have,o.done?1:0])],parts:PARTS.filter(p=>p.got).map(p=>p.id),cash:CASH.filter(w=>w.got).map(w=>w.id),jet:JET_ON,t:Math.round(playT),fin:finished,jobs:JOBS.filter(j=>j.done).map(j=>j.id),runs:RUNS.filter(r=>r.done).map(r=>[r.id,r.bonus||0]),upg:[...UPG],spent,dia:DIANE.open,spw:SPAWNS.filter(q=>q.filed).map(q=>q.id),cl:[CALL.done,CALL.total],rs:RSTG.slice(),idea:RIV.idea,jt:JT.list.filter(j=>j.got).map(j=>j.id),jb:JT.bank,jtab:JT.tab,jq:[...JT.quiz],jp:JT.prize||0,mk:[MK.cans,MK.minute?1:0],rk:[RK.seen,RK.stomped,RK.fork],sl:[...SESHLOG],sg:SIGNS.filter(q=>q.down).map(q=>q.id),mo:money,ext:typeof extSave==='function'?Object.assign(extSave(),{story:storySave()}):null}))}catch(e){}}
 function applyProgress(d){if(CLK){CLK.day=d&&d.ck?d.ck[0]:0;CLK.h=d&&d.ck?d.ck[1]:10;LIFE.snap=true;LIFE.lastH=-1}if(REP){REP.pts=d&&d.rep||0;REP.lv=repLevel(REP.pts)}if(DAYST){DAYST.day=-1;DAYST.shown=CLK.h>=21.5?CLK.day:-1}if(MJ){for(const o of MJ.list.slice())mjDone(o,'gone');MJ.t=20}if(ORD){ORD.seen=new Set();if(d&&d.ord&&d.ord[0]===CLK.day){ORD.day=d.ord[0];ORD.list=d.ord[1].map(([k,n,have,dn])=>({k,n,have,done:!!dn}))}else{ORD.day=-1;ORD.list=[]}}
  SESHLOG.clear();for(const id of (d&&d.sl)||[])SESHLOG.add(id);
- try{extLoad(d)}catch(e){}
+ try{extLoad(d)}catch(e){}try{storyLoad(d&&d.ext&&d.ext.story)}catch(e){}
  {const sg=new Set(d&&d.sg||[]);for(const q of SIGNS){q.down=sg.has(q.id);q.t=1;q.g.rotation.x=q.down?1.45:0}}
  const ps=new Set(d?d.parts:[]),cs=new Set(d?d.cash:[]);partsGot=0;got=0;
  for(const p of PARTS){p.got=ps.has(p.id);p.g.visible=!p.got;if(p.got)partsGot++}
@@ -3750,7 +3750,7 @@ const rivCount=k=>RSTG.filter(v=>v>=k).length;
 const tileStock=()=>RUNS.filter(r=>r.done).length*2-rivCount(2);
 const spareParts=()=>partsGot-rivCount(3);
 const riverDone=()=>rivCount(3)===SEGS;
-function riverRefresh(){for(const q of RIV.secs){const v=RSTG[q.i];q.g.visible=v===0;q.mound.visible=v===1;q.stake.visible=v<3;if(v<3)q.sign.material.map=STAKE_T[v];FILLT[q.i]=v===3?1:0}}
+function riverRefresh(){for(const q of RIV.secs){const v=RSTG[q.i];q.g.visible=v===0;q.mound.visible=v===1;q.stake.visible=v<3;if(v<3)q.sign.material.map=STAKE_T[v];FILLT[q.i]=v===3?1:0}if(typeof STORY==='object'&&STORY&&STORY.dry)for(let i=0;i<SEGS;i++)FILLT[i]=0}
 /* put any parts that are waiting into tiled sections */
 function riverFill(){let n=0;while(spareParts()>0){const i=FILL_ORDER.find(k=>RSTG[k]===2);if(i===undefined)break;RSTG[i]=3;n++}riverRefresh();return n}
 function riverPrompt(){if(INDOOR||RIV.busy)return null;for(const q of RIV.secs){const v=RSTG[q.i];if(v>2||Math.hypot(P.x-q.sx,P.z-q.sz)>2.6||Math.abs(P.y-DECK)>1.2)continue;
@@ -3767,7 +3767,7 @@ function tileSec(q){RIV.busy=true;say(pick(["(Gary tiles. Every tile. Brick read
  const iv=setInterval(()=>{const a=am+rnd(-.35,.35),r=RR+rnd(-RW,RW);burst(Math.cos(a)*r,-1.6,Math.sin(a)*r,8,pick(['#22a6d8','#1f6fd0','#eef9fb']),3,4,.5,.9,10);tone(rnd(900,1400),rnd(700,900),.05,'square',.04);if(++k>9){clearInterval(iv);
   RSTG[q.i]=2;RIV.busy=false;SFX.win();dirty=.5;breaking('Section '+rivCount(2)+' of the lazy river is tiled');const f=riverFill();
   banner('SECTION TILED · '+rivCount(2)+' / '+SEGS,f?'A part was waiting: it fills right up.':'Now it needs a lazy river part.');if(f)afterFill()}},220)}
-function afterFill(){SFX.win();shake=.3;dirty=.5;if(riverDone()&&!finished){banner("BRICK'S WET WORLD",'A lazy river, a van, and respect.');setTimeout(startFinale,3200)}}
+function afterFill(){SFX.win();shake=.3;dirty=.5;if(riverDone()&&!finished){banner("BRICK'S WET WORLD",'A lazy river, a van, and respect.');setTimeout(storyEnd,3200)}}
 /* the big idea: Brick looks at the gardens */
 function bigIdea(){if(RIV.idea)return;RIV.idea=true;dirty=.5;const L=[["You know what this town needs? A lazy river.",'BRICK'],["Bro. These gardens are stupid.",'BRICK'],["A lazy river. Best idea ever. It's going to make so much money.",'BRICK'],
   ["(Gary looks at the gardens. Gary looks at Brick. Gary gets the shovel.)",'GARY'],["It'll always be business for Drain Daddies. We're going to be rich, bro.",'BRICK'],["Anyone who thinks otherwise is just J-lighting. And a J.",'BRICK']];
@@ -4366,7 +4366,7 @@ let crawlX=0,crawlW=0;
 function canonCrawl(){const q=["H.O.A. REMINDER: NO AUDIBLE JOY AFTER 9 P.M.","TONY'S: EAT HERE. OR DON'T.","SWEAR JAR: $250 A SWEAR","KEVIN THE HOT DOG: KEVIN TWO, SINCE 2017","THE GOOSE HAS RETIRED. THE LAKE MONSTER WAS CUT.","MAYOR GLENN TAKES QUESTIONS: “EXCELLENT QUESTION. NEXT QUESTION.”"];
  const n=pick(TOWN);q.push(n.name+': “'+pick(n.lines)+'”');return q}
 const BREAK=[];function breaking(t){BREAK.push('BREAKING: '+t.toUpperCase())}
-function buildCrawl(){const pg=PARTS.filter(p=>p.got).length,items=[...BREAK.splice(0),'LAZY RIVER: '+pg+' OF '+PARTS.length+' PARTS IN','DRAIN DADDIES: '+JOBS.filter(j=>j.done).length+' OF '+JOBS.length+' BASEMENTS CLEARED','SUPPLY RUNS: '+RUNS.filter(r=>r.done).length+' OF '+RUNS.length+' DELIVERED','BRICK: $'+money+' EARNED'];
+function buildCrawl(){const pg=PARTS.filter(p=>p.got).length,items=[...BREAK.splice(0),storyLine().toUpperCase(),'LAZY RIVER: '+pg+' OF '+PARTS.length+' PARTS IN','DRAIN DADDIES: '+JOBS.filter(j=>j.done).length+' OF '+JOBS.length+' BASEMENTS CLEARED','SUPPLY RUNS: '+RUNS.filter(r=>r.done).length+' OF '+RUNS.length+' DELIVERED','BRICK: $'+money+' EARNED'];
  const c=canonCrawl();for(let i=0;i<4;i++)items.splice(1+i*2,0,c.splice(Math.floor(Math.random()*c.length),1)[0]);
  const el=$('crawlIn');el.textContent='';items.filter(Boolean).forEach((t,i)=>{const sp=document.createElement('span');sp.textContent=t;el.append(sp);const d=document.createElement('i');d.textContent='◆';el.append(d)});
  crawlW=el.scrollWidth;crawlX=$('crawl').clientWidth}
@@ -4617,7 +4617,7 @@ function update(dt){
  for(const p of PARTS){if(p.got)continue;if(Math.hypot(p.x-P.x,p.y-(P.y+1.2),p.z-P.z)<1.8){p.got=true;p.g.visible=false;partsGot++;$('pcnt').textContent=partsGot;
   const filled=riverFill();SFX.win();shake=.3;burst(p.x,p.y,p.z,40,'#ffd23d',6,8,1.2,1.2,10);
   breaking('Lazy river part '+partsGot+' found at '+p.where);if(!riverDone()){banner('LAZY RIVER PART '+partsGot+' / '+PARTS.length,'From '+p.where+'. '+(filled?'Another section of the river fills up.':'No tiled section yet: it waits at Brickland.'));setTimeout(()=>ACT.id==='brick'?say(PART_LINES[(partsGot-1)%PART_LINES.length]):say(pick(ACT.brag),ACT.name),1200)}
-  else{banner("BRICK'S WET WORLD",'A lazy river, a van, and respect.');setTimeout(startFinale,3200)}
+  else{banner("BRICK'S WET WORLD",'A lazy river, a van, and respect.');setTimeout(storyEnd,3200)}
   saveGame()}}
  /* cash */
  const mag=UPG.has('magnet')&&ACT.id==='brick'&&!RIDE.on;
@@ -4863,7 +4863,7 @@ function distOf(x,z){if(x>195&&z<-235)return'motel';if(z<-150)return'bay';return
 function updDistrict(dt){if(INDOOR)return;const d=distOf(P.x,P.z);if(d===DIST.cur){DIST.hold=0;return}DIST.hold+=dt;if(DIST.hold<2.5)return;DIST.hold=0;const prev=DIST.cur;DIST.cur=d;if(!prev)return;
  if(T-(DIST.seen[d]||-999)<90)return;DIST.seen[d]=T;const cs=CASH.filter(w=>distOf(w.ox,w.oz)===d),g=cs.filter(w=>w.got).length,js=JT.list.filter(j=>distOf(j.x,j.z)===d);
  banner({town:'MISTAKE BAY · TOWN',bay:'THE BAYFRONT',motel:'THE MISTAKE MOTEL'}[d],g+' of '+cs.length+' bills'+(js.length?' · '+js.filter(j=>j.got).length+' of '+js.length+' J':''))}
-function updPlay(dt){updLife(dt);updManholes(dt);updLeak(dt);updDistrict(dt);updSesh(dt);updLines(dt);updRed(dt);updPOI(dt);updPlaces(dt);updFeel(dt);updXT(dt);updRefine(dt);updPark(dt);updRcpt(dt);updDabFx(dt);updIR(dt)}
+function updPlay(dt){updLife(dt);updManholes(dt);updLeak(dt);updDistrict(dt);updSesh(dt);updLines(dt);updRed(dt);updPOI(dt);updPlaces(dt);updFeel(dt);updXT(dt);updRefine(dt);updPark(dt);updStory(dt);updRcpt(dt);updDabFx(dt);updIR(dt)}
 /* ===== THE SESH. Canon: LE.RITUAL (light, hit, send, after), LE.SESH (the three amigos), Brick's call ("Bro. It's time. See one, send one."),
    the dabs topic (LE.TOPICS dabs). Brick sends one with everybody he can; the log is the collectathon. ===== */
 const SD={"sesh": [["brick: Bro. See one, send one.", "*BRICK rips it. The room fills. A smoke detector gives up.", "zeke: I can hear my teeth.", "june: This is an OSHA violation. I'm filing it. Tomorrow. Pass it. ^", "brick: Bro, the Mayor's setting something up. Nobody announces a plan on a Tuesday unless it's a narrative, bro.", "zeke: I wrote the plan.", "brick: THAT'S what a narrative WOULD say, bro. ^^"], ["june: As H.R., I have to say this is inappropriate.", "*JUNE rips one the size of a weather system. ^", "june: As a person: holy shit.", "zeke: You okay?", "june: I can see the handbook. All four hundred pages. They're all just the word 'no'. ^^", "brick: Bro, that's the most honest it's ever been, bro."], ["brick: Bro, think about it, bro. Mort knows how everything ends. So who's he working for?", "zeke: Nobody. He sells minutes out of a cellar.", "brick: That's the cover, bro. Follow the minutes. ^", "june: Brick, you thought the goose was a drone.", "brick: I STILL think the goose is a drone, bro. I've never seen it charge. ^^", "zeke: ...He's got a point about the charging."], ["zeke: I need the whole town to vote for Glenn.", "brick: Bro, you're J-lighting the whole town, bro.", "zeke: That's not a thing.", "brick: It's when you tell people a thing was their idea, bro. You did it to me with the van.", "zeke: The van WAS your idea.", "brick: SEE, bro?! ^^", "june: I'm too high to mediate this. I'm filing it under 'boys'. ^"], ["*A torch. A rig. Three people who have made a decision.", "brick: Bro. How high are you, bro?", "zeke: I just apologized to the cupholder. ^", "june: I wrote myself up.", "brick: For what, bro?", "june: I don't remember. It's a strong write-up, though. ^^"], ["brick: Bro, who's setting up the narrative that I'm 'bad with money', bro?", "zeke: Your bank.", "june: Your mom.", "zeke: A lake monster.", "brick: Exactly, bro. Three sources. That's a COORDINATED narrative. ^^", "june: Or it's true.", "brick: That's what they want you to think, bro. Who's 'they'? I'll tell you when I come down. ^"], ["zeke: Do you guys ever think we're in a show?", "brick: Bro.", "june: Zeke, honey, hit it again or stop talking. ^", "zeke: I'm serious. Somebody's writing this. There's a couch somewhere.", "brick: Bro, if somebody was writing this, I'd have a lazy river by now, bro. ^^", "june: And I'd have a different fiance.", "zeke: ...Hey."], ["june: I've been thinking about the Mayor.", "brick: Bro, don't, bro.", "june: He raised a dome over a town to avoid a Wendy's.", "zeke: It's a little more nuanced than--", "june: It's a lid, Zeke. You're running a campaign for a man who put a lid on us. ^", "zeke: He pays in cash.", "june: ...Pass the rig. ^^"], ["brick: Bro, I've got a theory about Mort, Glenn and Zeke, bro.", "zeke: I'm right here.", "brick: I know, bro. That's part of the theory. ^", "june: Go on.", "brick: One knows the future, one runs the town, one runs the campaign. Bro. That's a triangle. ^^", "zeke: That's three guys.", "brick: A TRIANGLE of guys, bro. Wake up."], ["*Smoke. So much smoke. A cough from somewhere inside it.", "zeke: Is everyone still here?", "june: Present. For the record.", "brick: Bro. I can't feel my 'bro', bro. ^", "zeke: You just said it twice.", "brick: Those were reflexes, bro. ^^"], ["brick: Bro, you ever notice the Mayor has an election every week, bro?", "zeke: I notice. I print the signs.", "brick: And Mort always knows who wins. And YOU always run it. Bro. Who's counting the votes?", "zeke: ...A goose.", "june: I'm sorry, a WHAT? ^", "zeke: He's very thorough. He has a system.", "brick: The goose is in on it, bro. I've been SAYING. ^^"], ["june: This is a safe space.", "*JUNE passes the rig to ZEKE.", "june: And in this safe space, I'd like to say: every one of you has an open file.", "zeke: Even me?", "june: Yours is one page, sweetie. It says 'means well'. ^", "brick: What's mine say, bro?", "june: It's a shed, Brick. Your file is a shed. ^^"]], "call": ["brick: Bro. Group call, bro. Emergency.", "june: Is someone hurt?", "brick: Worse, bro. We're out.", "zeke: Out of what?", "brick: OUT, bro. ^", "june: ...I'm putting my shoes on.", "zeke: I'm already in the car.", "brick: This is why you're my people, bro. ^^"], "rit": {"light": [["!do {a} torch", "*{A} heats the nail until it glows. Everybody watches it like a campfire."], ["!do {a} torch", "*{A} clicks the torch. Blue flame. The room gets quiet and respectful."], ["!do {a} torch", "*{A} lights the torch on the third try and acts like it was the first."]], "hit": [["!do {a} dab", "*{A} rips it. Holds it. Regrets holding it.", "!do {a} cough"], ["!do {a} dab", "*{A} rips it. The rig bubbles like a small, angry aquarium.", "!do {a} cough"], ["!do {a} dab", "*{A} takes a hit the size of a weather system. ^"], ["!do {a} dab", "*{A} rips it, and for a second nobody is sure {A} is coming back."]], "send": [["!do {a} send {b}", "{a}: See one, send one."], ["!do {a} send {b}", "*{A} passes the rig to {B}, with the care of somebody handing over a baby."], ["!do {a} send {b}", "{a}: Yours. Don't look at it. Just send it."]], "after": {"brick": ["Bro. BRO. I can see sideways, bro.", "That one had a personality, bro.", "Bro, my teeth are humming, bro.", "See one, send one. That's the whole constitution, bro."], "zeke": ["I can hear my teeth.", "Is the van breathing?", "I just forgot my own PIN. Out loud.", "Okay. I'm fine. I'm a cloud. I'm fine."], "june": ["As H.R., I didn't see that. As June: again.", "That's going in the file. Under 'medicine'.", "Oh, that's a write-up. For my lungs.", "I'm documenting how good that was."], "gary": ["Yep.", "...Huh.", "Good one."], "mort": ["I foresaw that. It was better in the vision.", "Four thousand years, and that still gets me."], "linda": ["Darling, I've had Vikings hit softer.", "Oh, that's lovely. Somebody top off my pool."], "volt": ["Bro, film that. No, don't. Yes. Film it."], "trish": ["I felt nothing. Give it back.", "That's the first quiet I've had since March."], "vern": ["Two stars. One for each lung."], "glenn": ["I did not inhale. Next question.", "That was a temporary lapse."], "cache": ["bzzt. Simulating being high. Simulation is very good."]}}, "dabs": {"n": ["the rig", "that last dab", "the torch"], "c": ["is the only thing holding this friendship together", "has seen things", "was a mistake and also the best part of my day", "is why nobody finishes a sentence in this town", "needs to be cleaned and nobody is brave enough"]}};
@@ -5427,8 +5427,9 @@ GFX.fa+=dt;GFX.fn++;if(GFX.fa>.5){GFX.fps=GFX.fn/GFX.fa;GFX.fa=GFX.fn=0;if(OPT.g
  for(const k of GFX.chunks){const v=all||Math.hypot(k.c.x-cx,k.c.z-cz)-k.r<D;if(k.o.visible!==v)k.o.visible=v}
  /* everything else that stands in the world (bills, doors, signs, parked cars, props): past the fog it goes on a layer the camera doesn't draw */
  if(!GFX.small){GFX.small=[];const rigs=new Set();for(const n of[...TOWN,...CHARS])if(n.rig&&n.rig.root)rigs.add(n.rig.root);rigs.add(BRICK.root||null);
-  const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false)GFX.small.push(o);for(const c of o.children)walk(c)};walk(world)}
- const S=Math.min(D,300),S2=(S+12)*(S+12),e=_gv;for(const o of GFX.small){let far=false;if(!all){const m=o.matrixWorld.elements,dx=m[12]-cx,dz=m[14]-cz;far=dx*dx+dz*dz>S2}const cur=o.layers.mask===2;if(far!==cur)o.layers.set(far?1:0)}}
+  const keep=new Set();for(const g of[...PARTS.map(p=>p.g),...JT.list.map(j=>j.g),...(typeof SIGNS!=='undefined'?SIGNS.map(q=>q.g):[])])if(g)g.traverse(o=>keep.add(o));const _s=new THREE.Vector3();
+ const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false){GFX.small.push(o);let cut=1e9;const m=o.material,g=o.geometry;if(!keep.has(o)&&m&&!Array.isArray(m)&&!(m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()))try{if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(_s);const r=(o.boundingSphere||g.boundingSphere).radius*Math.max(_s.x,_s.y,_s.z);cut=Math.max(40,r*120)}catch(e){}o.userData._cut2=cut*cut}for(const c of o.children)walk(c)};walk(world)}
+ const S=Math.min(D,300),S2=(S+12)*(S+12),e=_gv;for(const o of GFX.small){let far=false;if(!all){const m=o.matrixWorld.elements,dx=m[12]-cx,dz=m[14]-cz,d2=dx*dx+dz*dz;far=d2>S2||d2>o.userData._cut2}const cur=o.layers.mask===2;if(far!==cur)o.layers.set(far?1:0)}}
 
 /* ---------- streaming (Will: "maybe we work on draw and load different b[locks]"). Measured: three.js walked 11,000 objects every
    frame (posing, testing, drawing) and that, not the game, was most of the frame. So the town is handled in pieces: every piece
@@ -6340,7 +6341,7 @@ const PARK={mov:[],tops:[],pist:[],t:0};
   {const g=grp(hx,hz+W/2+.04,0);signPlane(g,signTex('PUMP HOUSE No. 2','RIDE THE PISTONS · ROOF ACCESS','#7a2e22','#ffffff','#ffffff'),0,B-g.position.y+5.3,.02,4.6)}
   /* a fat pipe out of the wall into the ground, a valve wheel on the roof */
   {const pp=new THREE.Mesh(CYL(.7,.7,6,16),PLCM.steel);pp.position.set(hx-W/2-1,B+2.2,hz-1.5);pp.rotation.z=.5;world.add(pp)}
-  {const vw=new THREE.Mesh(new THREE.TorusGeometry(.9,.12,8,22),RED);vw.position.set(hx-2,top+1.2,hz-2);world.add(vw);add(CYL(.12,.12,1.2,8),PLCM.steel,world,[hx-2,top+.6,hz-2])}
+  {const vw=new THREE.Mesh(new THREE.TorusGeometry(.9,.12,8,22),RED);vw.position.set(hx-2,top+1.2,hz-2);world.add(vw);PARK.valve=vw;add(CYL(.12,.12,1.2,8),PLCM.steel,world,[hx-2,top+.6,hz-2])}
   ring(hx,hz,top+1.1,2,8);
   PARK.tops.push({c:ht,name:'THE PUMP HOUSE',line:"Rode the pistons. Didn't touch a single valve. That's restraint, bro."});
   const R=1.5,ht0=B+1;[[-205.5,0,1.3,4.6],[-209.7,1.4,3.2,6.9],[-213.9,-1.2,5.2,9.1],[-218.1,1.2,7.3,11.3],[-222.3,-.6,9.4,13.3]].forEach(([x,dz,lo,hi],k)=>{
@@ -6378,6 +6379,74 @@ function updPark(dt){if(!dt)return;PARK.t+=dt;const t=PARK.t;
  if(P.ground&&P.gcol)for(const q of PARK.tops)if(!q.done&&P.gcol===q.c){q.done=true;const N=PARK.tops.length;let n=PARK.tops.filter(k=>k.done).length;
   try{const s=new Set(JSON.parse(localStorage.getItem('bww_tops')||'[]'));s.add(q.name);localStorage.setItem('bww_tops',JSON.stringify([...s]));n=PARK.tops.filter(k=>s.has(k.name)).length}catch(e){}
   banner(q.name,n>=N?'Every top in town. All '+N+' of them.':'Top '+n+' of '+N+'.');say(q.line)}}
+/* ---------- the story in three acts (Will: "start, middle, end, in our own world and universe").
+   ACT ONE · THE BIG IDEA: Brick looks at the gardens round the ring and decides the town needs a lazy river. Dig it, tile it,
+     fill it, until two sections run.
+   ACT TWO · UNDER CONSTRUCTION: the rest of the ring. Half way (four sections running) the river drains: the big valve on top
+     of Pump House No. 2 has been opened. Brick rides the pistons up to the roof and shuts it, and the water comes back.
+   ACT THREE · OPENING DAY: every section runs, but Mayor Glenn won't open anything without the Big Scissors, and the Big
+     Scissors are at the top of the Standpipe. Reaching them starts the grand opening (the finale that was already here).
+   Saved with the rest of the game. A save from before this keeps its progress and simply lands in the right act. ---------- */
+var STORY_SAVED=null;
+var STORY={dry:false,drained:false,fixed:false,scis:false,carded:[],act:0,t:0,dt0:0,gush:0,spin:0,sc:null,scY:0,ready:false};
+function storySave(){return{dr:STORY.drained?1:0,dy:STORY.dry?1:0,fx:STORY.fixed?1:0,cd:STORY.carded.slice()}}
+function storyLoad(s){STORY_SAVED=s||{};if(STORY&&STORY.ready)storyApply()}
+function storyApply(){const s=STORY_SAVED||{};STORY.drained=!!s.dr;STORY.dry=!!s.dy&&!s.fx;STORY.fixed=!!s.fx;STORY.carded=Array.isArray(s.cd)?s.cd.slice():[];STORY.dt0=0;STORY.act=0;
+ storyScis();if(STORY.dry)for(let i=0;i<SEGS;i++)FILLT[i]=0}
+const storyFilled=()=>rivCount(3);
+function storyAct(){if(finished)return 4;if(riverDone()&&!STORY.dry)return 3;if(storyFilled()>=2||STORY.drained)return 2;return 1}
+function storyLine(){const a=storyAct(),f=storyFilled();
+ if(a===1)return RIV.idea?'Act One · The Big Idea: get two sections of the river running ('+f+' of 2)':'Act One · The Big Idea: go and look at the gardens round the ring';
+ if(a===2)return STORY.dry?'Act Two · The river went dry: shut the valve on top of Pump House No. 2':'Act Two · Under Construction: '+f+' of '+SEGS+' sections running';
+ if(a===3)return 'Act Three · Opening Day: get the Big Scissors from the top of the Standpipe';
+ return 'The End · Brickland is open. The town is yours.'}
+function storyPing(x,y,z,label){if(typeof PHN==='undefined')return;PHN.ping={loc:true,key:'story',label,x,y,z,s:1}}
+/* the Big Scissors: gold blades, red handles, a ribbon bow, turning slowly over the top of the Standpipe */
+{const sp=PARK.tops.find(q=>q.name==='THE STANDPIPE');if(sp){const c=sp.c,g=new THREE.Group();g.position.set(c.x,c.y1+3.4,c.z);world.add(g);g.visible=false;
+  const gold=vinyl('#ffd23d',{roughness:.3,metalness:.6,clearcoat:.4}),red=vinyl('#e8382f',{roughness:.45,clearcoat:.3});
+  for(const s of[-1,1]){const h=new THREE.Group();h.rotation.z=s*.32;g.add(h);add(RBOX(.34,2.6,.08,.04),gold,h,[0,.9,0]);add(new THREE.ConeGeometry(.17,.42,4),gold,h,[0,2.4,0],[0,Math.PI/4,0],[1,1,.24]);
+   add(new THREE.TorusGeometry(.42,.11,10,22),red,h,[0,-.85,0])}
+  add(CYL(.16,.16,.22,14),chrome,g,[0,.1,0],[Math.PI/2,0,0]);
+  for(const s of[-1,1])add(new THREE.SphereGeometry(.32,12,9),red,g,[s*.34,.3,.1],[0,0,0],[1.3,.7,.5]);add(SPH(.16,10,8),red,g,[0,.3,.14]);
+  for(const s of[-1,1])add(RBOX(.16,.9,.04,.02),red,g,[s*.18,-.2,.12],[0,0,s*.35]);
+  const beam=new THREE.Mesh(CYL(.5,.5,60,16,true),beamMat);beam.position.y=30;g.add(beam);
+  STORY.sc=g;STORY.scY=g.position.y}}
+function storyScis(){STORY.scis=riverDone()&&!finished&&!STORY.dry;if(STORY.sc)STORY.sc.visible=STORY.scis}
+/* after the last section fills: the grand opening waits for the scissors (and for the water, if the valve is still open) */
+function storyEnd(){if(finished||cine)return;
+ if(STORY.dry){banner('NOT YET','The river is dry. Shut the valve on top of Pump House No. 2 first.');const v=PARK.valve;if(v)storyPing(v.position.x,v.position.y-1.2,v.position.z,'the valve');return}
+ storyScis();if(!STORY.scis)return;banner('OPENING DAY','Mayor Glenn wants a ribbon cut. The Big Scissors are at the top of the Standpipe.');
+ setTimeout(()=>say("Big Scissors. Top of the Standpipe. Of course they are, bro."),2600);if(STORY.sc)storyPing(STORY.sc.position.x,STORY.sc.position.y-3,STORY.sc.position.z,'the Big Scissors')}
+/* half way: the river drains */
+function storyDrain(){STORY.drained=true;STORY.dry=true;dirty=.5;for(let i=0;i<SEGS;i++)FILLT[i]=0;storyScis();
+ breaking('Lazy river goes dry. The big valve at Pump House No. 2 found wide open');
+ showCard('ACT TWO · HALF WAY','The Big Drain','The river went dry. Somebody opened the big valve on top of Pump House No. 2.',5);
+ const L=[["Bro. Bro. Where's the water?",'BRICK'],["(Gary looks at the empty river. Gary looks west, at the pump house.)",'GARY'],["Somebody turned the big valve. Somebody small. With little legs.",'BRICK']];
+ L.forEach(([t,w],k)=>setTimeout(()=>say(t,w),1200+k*2900));setTimeout(()=>banner('THE BIG DRAIN','Ride the pistons up Pump House No. 2 and shut the valve on the roof.'),1200+L.length*2900);
+ const v=PARK.valve;if(v)storyPing(v.position.x,v.position.y-1.2,v.position.z,'the valve')}
+function storyFix(){STORY.dry=false;STORY.fixed=true;STORY.spin=1.6;dirty=.5;riverRefresh();SFX.win();shake=.25;
+ breaking('Brick shuts the big valve. The lazy river runs again');banner('VALVE SHUT','The water is on its way back to the river.');
+ setTimeout(()=>say("Righty tighty. Who taught me that? Nobody. I just knew."),900);if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null;
+ if(riverDone()&&!finished)setTimeout(storyEnd,3200)}
+const STORY_CARDS={1:['ACT ONE','The Big Idea','Brickland is missing something, and Brick has an idea. Dig it, tile it, fill it.'],
+ 2:['ACT TWO','Under Construction','The river is running in places. The whole town is watching the rest.'],
+ 3:['ACT THREE','Opening Day','Every section runs. All that is left is a ribbon, and the Big Scissors.']};
+function updStory(dt){if(!STORY.ready||state!=='play')return;
+ /* the river drains while the valve is open, and refills (the usual way) once it's shut */
+ if(STORY.dry)for(let i=0;i<SEGS;i++)if(FILL[i]>0)FILL[i]=Math.max(0,FILL[i]-dt*.3);
+ const v=PARK.valve;
+ if(v){if(STORY.spin>0){STORY.spin-=dt;v.rotation.z-=dt*9}
+  if(STORY.dry&&(STORY.gush-=dt)<=0){STORY.gush=.12;if(Math.hypot(v.position.x-P.x,v.position.z-P.z)<90)burst(v.position.x+rnd(-.2,.2),v.position.y+.2,v.position.z+rnd(-.2,.2),3,'#bfeaff',2.5,5,.5,.8,6)}
+  if(STORY.dry&&!cine&&P.ground&&Math.abs(P.y-(v.position.y-1.2))<1.2&&Math.hypot(v.position.x-P.x,v.position.z-P.z)<2.6)storyFix()}
+ if(STORY.sc&&STORY.sc.visible){const g=STORY.sc;g.rotation.y+=dt*1.4;g.position.y=STORY.scY+Math.sin(T*2)*.2;
+  if(!cine&&Math.hypot(g.position.x-P.x,g.position.y-(P.y+1.2),g.position.z-P.z)<2.4){g.visible=false;STORY.scis=false;SFX.win();shake=.3;burst(g.position.x,g.position.y,g.position.z,40,'#ffd23d',6,8,1.2,1.2,10);
+   banner('THE BIG SCISSORS','Mayor Glenn has a ribbon. Brick has scissors.');say("Got 'em. Somebody call Glenn. We're opening, bro.");if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null;setTimeout(startFinale,2600)}}
+ if((STORY.t-=dt)>0)return;STORY.t=.5;
+ if(!STORY.drained&&!finished&&storyFilled()>=4&&!RIV.busy&&!INDOOR&&!cine&&!(typeof RIDE!=='undefined'&&RIDE.on)){STORY.dt0+=.5;if(STORY.dt0>20)storyDrain()}
+ if(window.__opn||cine)return;const a=storyAct();if(a!==STORY.act){STORY.act=a;storyScis();
+  if(STORY_CARDS[a]&&!STORY.carded.includes(a)){STORY.carded.push(a);dirty=.5;const c=STORY_CARDS[a];
+   const go=()=>showCard(c[0],c[1],c[2],4.8);if(cardOn||CARDQ.length){const f=CARDQ.after;CARDQ.after=()=>{if(f)f();go()}}else go()}}}
+STORY.ready=true;if(STORY_SAVED)storyApply();
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
@@ -6448,7 +6517,7 @@ function koStop(){if(!KO.watch)return;const W=KO.watch;cancelAnimationFrame(KO.r
 /* the home screen */
 function phoneHome(){const L=$('ph_home');L.textContent='';const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!==undefined)e.textContent=txt;return e};
  const ck=clockStr();L.append(el('div','hmTime',ck.replace(/^[A-Z]{3} /,'')));L.append(el('div','hmDate',(ck.match(/^[A-Z]{3}/)||[''])[0]+' · DAY 1468 · '+(typeof WX!=='undefined'&&WX.on?'RAIN':'CLEAR')+' UNDER THE DOME'));
- const w=el('div','hmWidget');w.append(el('b','','Reminders'));const open=ORD.list.filter(o=>!o.done).length;w.append(el('span','',open?open+' work order'+(open>1?'s':'')+' today':'Work orders done'));
+ const w=el('div','hmWidget');w.append(el('b','','Reminders'));w.append(el('span','',storyLine()));const open=ORD.list.filter(o=>!o.done).length;w.append(el('span','',open?open+' work order'+(open>1?'s':'')+' today':'Work orders done'));
  koCard();const live=KO.card.filter(m=>!m.res).length;w.append(el('span','',live?'Knockout: '+live+' fight'+(live>1?'s':'')+' on tonight':'Knockout: card is over'));L.append(w);
  const grid=el('div','hmGrid');for(const[t,n,c,ic]of[['map','Map','#3f9fc0','◎'],['people','People','#e86a5a','☻'],['jobs','Jobs','#20a0a8','✔'],['today','Today','#ffc83d','☀'],['ko','Knockout','#ef4b4b','✊']]){
   const b=el('button','hmApp');const i=el('i','',ic);i.style.background=c;b.append(i);b.append(el('span','',n));b.onclick=e=>{e.stopPropagation();phoneTab(t)};grid.append(b)}L.append(grid)}
@@ -6584,7 +6653,7 @@ const MERGE_IN=()=>[SIGNS.map(q=>q.g),JT.list.map(j=>j.g),PARTS.map(p=>p.g),PLC.
 function mergeInGroups(){const W=window.__bww,ref=W.dynRef;if(!ref)return 0;
  const keep=new Set(ref);world.traverse(o=>{for(const v of Object.values(o.userData||{})){if(v&&v.isObject3D)keep.add(v);else if(Array.isArray(v))for(const x of v)if(x&&x.isObject3D)keep.add(x)}});
  const parents=new Set();for(const g of MERGE_IN())g.traverse(o=>{if(o.isMesh&&o.parent)parents.add(o.parent)});
- let n=0;for(const par of parents){const bins=new Map();
+ let n=0;for(const par of parents){if(par===world||par===scene)continue;const bins=new Map();
   for(const m of par.children){if(!m.isMesh||m.children.length||keep.has(m)||!m.visible||m.isSkinnedMesh||m.isInstancedMesh||Array.isArray(m.material)||m.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||m.material.isShaderMaterial)continue;
    const at=Object.keys(m.geometry.attributes).sort().join();if(at!=='normal,position,uv')continue;
    const k=m.material.uuid+'|'+(m.geometry.index?'i':'n')+(m.castShadow?1:0)+(m.receiveShadow?1:0)+m.renderOrder+(m.frustumCulled?1:0)+m.layers.mask;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(m)}
@@ -6601,7 +6670,7 @@ function updLights(){if(!LOD.lights){LOD.lights=[];scene.traverse(o=>{if(o.isPoi
  const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,on=[];
  for(const L of LOD.lights){if(L.intensity<=.001)continue;L.getWorldPosition(_lp);const d=Math.hypot(_lp.x-cx,_lp.y-cy,_lp.z-cz);if(d<(L.distance||40)+20)on.push([d,L,_lp.clone()])}
  on.sort((a,b)=>a[0]-b[0]);LOD.slots.forEach((S,i)=>{const o=on[i];if(!o){S.intensity=0;return}const L=o[1];S.position.copy(o[2]);S.color.copy(L.color);S.intensity=L.intensity;S.distance=L.distance;S.decay=L.decay})}
-function updLOD(dt){updLights();updDetails();if((LOD.t-=dt)>0)return;LOD.t=.2;
+function updLOD(dt){updLights();updDetails();updTLOD(dt);if((LOD.t-=dt)>0)return;LOD.t=.2;
  if(!LOD.list){LOD.list=[];for(const a of[...TOWN,...CHARS]){const r=a.rig&&a.rig.root;if(!r)continue;const ms=[];r.traverse(o=>{if(o.isMesh||o.isSprite)ms.push(o)});LOD.list.push({a,r,ms,far:false})}}
  const cx=camera.position.x,cz=camera.position.z;
  /* every point light in the scene costs every lit pixel, even switched off at zero, so only the ones that are on and near are kept */
@@ -6675,15 +6744,62 @@ function mergeRigs(){const W=window.__bww,ref=new Set(),seen=new Set();
    for(const ms of bins.values()){if(ms.length<2)continue;const r=mergeMeshes(ms,true);if(!r)continue;r.gs.forEach(g=>g.dispose());const M=r.M;
     par.add(M);for(const m of ms){par.remove(m);n++}made++}}}
  return{n,made}}
-window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
-if(!/[?&]nobake/.test(location.search)){const t0=performance.now();window.__bww.RIGM=mergeRigs();window.__bww.SKIN=skinRigs();{let k=0;scene.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=Math.min(m.opacity,.38);m.depthWrite=false;m.needsUpdate=true;k++}});window.__bww.NOTRANS=k}window.__bww.SIMPLIFIED=simplifyWorld();window.__bww.BAKED2=bakeWorld();window.__bww.INGROUP=mergeInGroups();window.__bww.BAKE_MS=Math.round(performance.now()-t0)}
+window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.STORY=STORY;window.__bww.storyLine=storyLine;window.__bww.storyDrain=storyDrain;window.__bww.storyEnd=storyEnd;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
+/* ---------- trees, the old way (Will: "Mario 64 used some interesting techniques for graphics to optimize, like the trees").
+   Near trees are drawn round, as before. Past a set distance each tree's crown turns into a flat painted card that always faces
+   the camera: two triangles instead of several hundred, and from that far the round crown and the card look the same.
+   Crowns are drawn as one instanced mesh per leaf colour, and every quarter second the near ones are packed to the front so
+   only those are drawn round. Trunks stay as they were. Colliders, shaking a tree and the bill in it don't change. ---------- */
+const TLOD={R:LITE?48:66,t:0,cx:1e9,cz:1e9,sets:[],cards:null,trees:[],ok:false};
+try{(()=>{const V=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),M4=new THREE.Matrix4(),C=new THREE.Color();
+ /* 1. town trees: lift the round crowns out of each tree's group into instanced meshes, one per leaf material */
+ const town=new Map();
+ for(const t of TREES){if(!t.g||!t.g.parent)continue;t.g.updateMatrixWorld(true);const cs=t.g.children.filter(m=>m.isMesh&&m.geometry&&m.geometry.type==='SphereGeometry');if(!cs.length)continue;
+  const tr={x:t.c.x,z:t.c.z,cr:[],lo:1e9,hi:-1e9,w:0,col:null};
+  for(const m of cs){m.getWorldPosition(V);const r=m.geometry.parameters.radius;if(!town.has(m.material))town.set(m.material,[]);const list=town.get(m.material);
+   const mat=new THREE.Matrix4().compose(V.clone(),Q.identity(),S.set(r,r,r));list.push({tr,m:mat});tr.cr.push(list.length-1);
+   tr.lo=Math.min(tr.lo,V.y-r);tr.hi=Math.max(tr.hi,V.y+r);tr.w=Math.max(tr.w,Math.hypot(V.x-tr.x,V.z-tr.z)+r);tr.col=m.material.color;m.parent.remove(m);m.geometry.dispose()}
+  TLOD.trees.push(tr)}
+ const unit=SPH(1,14,10);
+ for(const[mat,list]of town){const im=new THREE.InstancedMesh(unit,mat,list.length);im.castShadow=true;im.receiveShadow=false;im.frustumCulled=false;
+  list.forEach((e,i)=>im.setMatrixAt(i,e.m));world.add(im);TLOD.sets.push({im,list})}
+ /* 2. woods trees: their crowns are already instanced; keep a copy of every matrix so the near ones can be packed to the front */
+ const wood=new Map();
+ for(const t of WOODT){if(t.gone)continue;if(!wood.has(t.cr))wood.set(t.cr,[]);const list=wood.get(t.cr);
+  const tr={x:t.x,z:t.z,lo:1e9,hi:-1e9,w:0,col:t.cr.material.color};
+  for(const j of[t.j,t.j+1]){const m=new THREE.Matrix4();t.cr.getMatrixAt(j,m);m.decompose(V,Q,S);const r=1.7*Math.max(S.x,S.z),ry=1.7*S.y;
+   list.push({tr,m});tr.lo=Math.min(tr.lo,V.y-ry);tr.hi=Math.max(tr.hi,V.y+ry);tr.w=Math.max(tr.w,Math.hypot(V.x-tr.x,V.z-tr.z)+r)}
+  TLOD.trees.push(tr)}
+ for(const[im,list]of wood){im.frustumCulled=false;TLOD.sets.push({im,list})}
+ /* 3. the cards: one painted crown, tinted per tree, turned to the camera in the vertex shader */
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext&&cv.getContext('2d');
+ if(x){x.clearRect(0,0,128,128);const blob=(cx,cy,r,l)=>{const g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'rgb('+l[0]+','+l[0]+','+l[0]+')');g.addColorStop(1,'rgb('+l[1]+','+l[1]+','+l[1]+')');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill()};
+  blob(64,74,44,[255,150]);blob(88,52,30,[255,165]);blob(40,54,28,[245,150]);blob(66,40,26,[255,175])}
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=1;
+ const cm=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,side:THREE.DoubleSide,roughness:.75,metalness:0});
+ cm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader
+  .replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n{vec3 bc=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vec3 tc=normalize(cameraPosition-bc);transformedNormal=normalize((viewMatrix*vec4(normalize(tc*.55+vec3(0.,.85,0.)),0.)).xyz);}')
+  .replace('#include <project_vertex>','vec4 bbI=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float bbS=length((instanceMatrix*vec4(1.,0.,0.,0.)).xyz),bbH=length((instanceMatrix*vec4(0.,1.,0.,0.)).xyz);\nvec3 bbR=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]));\nvec4 mvPosition=viewMatrix*vec4(bbI.xyz+bbR*position.x*bbS+vec3(0.,position.y*bbH,0.),1.);\ngl_Position=projectionMatrix*mvPosition;')};
+ cm.customProgramCacheKey=()=>'treecard';
+ const cards=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),cm,TLOD.trees.length);cards.castShadow=false;cards.receiveShadow=false;cards.frustumCulled=false;cards.count=0;
+ TLOD.trees.forEach((tr,i)=>{const w=tr.w*2*1.04,h=(tr.hi-tr.lo)*1.04;tr.card=new THREE.Matrix4().compose(new THREE.Vector3(tr.x,(tr.lo+tr.hi)/2,tr.z),Q.identity(),new THREE.Vector3(w,h,1));cards.setMatrixAt(i,tr.card);cards.setColorAt(i,C.copy(tr.col))});
+ world.add(cards);TLOD.cards=cards;TLOD.ok=true;window.__TLOD={trees:TLOD.trees.length,sets:TLOD.sets.length}})()}catch(e){window.__TLOD_ERR=String(e&&e.message||e)}
+function updTLOD(dt,force){if(!TLOD.ok||INDOOR||((TLOD.t-=dt)>0&&!force))return;TLOD.t=.25;const cx=camera.position.x,cz=camera.position.z;
+ if(!force&&Math.abs(cx-TLOD.cx)<3&&Math.abs(cz-TLOD.cz)<3)return;TLOD.cx=cx;TLOD.cz=cz;
+ const R2=TLOD.R*TLOD.R;
+ for(const tr of TLOD.trees){const dx=tr.x-cx,dz=tr.z-cz;tr.near=dx*dx+dz*dz<R2}
+ for(const s of TLOD.sets){let n=0;for(const e of s.list)if(e.tr.near)s.im.setMatrixAt(n++,e.m);s.im.count=n;s.im.instanceMatrix.needsUpdate=true}
+ const c=TLOD.cards;let n=0;for(const tr of TLOD.trees)if(!tr.near){c.setMatrixAt(n,tr.card);c.setColorAt(n,_tlc.copy(tr.col));n++}
+ c.count=n;c.instanceMatrix.needsUpdate=true;if(c.instanceColor)c.instanceColor.needsUpdate=true}
+const _tlc=new THREE.Color();
+if(!/[?&]nobake/.test(location.search)){const t0=performance.now();window.__bww.RIGM=mergeRigs();window.__bww.SKIN=skinRigs();{let k=0;scene.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=Math.min(m.opacity,.38);m.depthWrite=false;m.needsUpdate=true;k++}});window.__bww.NOTRANS=k}window.__bww.SIMPLIFIED=simplifyWorld();window.__bww.BAKED2=bakeWorld();window.__bww.INGROUP=mergeInGroups();window.__bww.BAKE_MS=Math.round(performance.now()-t0)}window.__bww.TLOD=TLOD;window.__bww.updTLOD=updTLOD;
 gfxApply();
 CG.on=true;
 
 /* ---------- menus (Will: "Build out real branded menus and full options suites user friendly playtest options").
    One branded menu for pause and title: Today, Options (Graphics, Audio, Controls, Gameplay, Accessibility), Controls, Playtest.
    Every option does something and is saved on this device. All of it is mine (VISION). ---------- */
-const BUILD='Build 2026-12-11';
+const BUILD='Build 2026-12-13';
 const OPTD={fov:55,invX:false,camFollow:true,muteBg:true,tips:true,bubbles:true,places:true,ticker:true,minimap:true,text:1,shake:1,noFlash:false};
 for(const k in OPTD)if(OPT[k]===undefined)OPT[k]=OPTD[k];
 window.__PT={god:false,fast:false,rain:null,perf:false,air:false};
