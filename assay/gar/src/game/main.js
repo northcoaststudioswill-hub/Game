@@ -782,7 +782,7 @@ function doorCard(room) {
 }
 async function enterRoom(i, resumed = false) {
   const run = G.run, K = G.kael, V = G.vant;
-  run.i = i;
+  run.i = i; if (run.rooms[i].kind !== 'pairing' && G.tut) { G.tut = null; ui.lesson(null); }   // the Pairing's lessons never follow him out of it
   // two doors: he chooses the day
   if (run.rooms[i].doors) {
     ui.strip(run);
