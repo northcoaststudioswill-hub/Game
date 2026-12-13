@@ -430,7 +430,7 @@ export function buildHub(renderer, opts = {}) {
   const pos = c.root.position, vel = new THREE.Vector3();
   let facing = 0, mode = 'desk', lean = 0, want = 0, t = 0, glance = 6, near = null, seen = new Set(opts.seen || []);
   const wantCam = (p, a) => {
-    if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.5, 1.52, 2.55])); a.set(...(lean > 0.5 ? book0[1] : [-0.12, 1.28, 0.2])); return; }
+    if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.85, 1.6, 3.1])); a.set(...(lean > 0.5 ? book0[1] : [-0.15, 1.3, 0.15])); return; }
     const inR = pos.x > xR + 0.15;
     const fx = inR ? pos.x : Math.max(-1.0, Math.min(1.4, pos.x * 0.6));
     if (inR && talkAt) { const mx = (pos.x + talkAt.x) / 2; p.set(mx + 0.6, 1.75, Math.max(pos.z, talkAt.z) + 4.1); a.set(mx, 1.3, Math.min(pos.z, talkAt.z) - 0.2); return; }

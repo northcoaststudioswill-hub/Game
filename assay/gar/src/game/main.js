@@ -450,7 +450,15 @@ async function lost() {
 // in a memory there is no reset: it breaks, and he is back at the desk
 async function memoryBreaks() {
   Audio.play('lose'); G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.slow = 1.2;
-  await wait(1.8); ui.setVeil(true); await wait(0.7);
+  // the men stop where they are and look at him: nobody cheers in the Assay (OURS: staging)
+  const K = G.kael; cue(K, { face: 'shut' });
+  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: 'cool' }); }
+  await wait(0.8);
+  // on him where he fell, then up and away from him, the colour going out of it: the memory letting go
+  { const d = downShot(K), h = d.hp, far = [h[0] + (d.from[0] - h[0]) * 2.1, d.gy + 5.8, h[2] + (d.from[2] - h[2]) * 2.1];
+    G.cam.cut([d.to, d.look], [far, d.look], 5.2); }
+  ui.drain(true);
+  await wait(2.9); ui.setVeil(true); await wait(0.9);
   ui.card('THE MEMORY BREAKS', 'He is back at the desk. The thread is lost for now.', 0);
   await wait(2.8); ui.hideCard();
   endRun('broken');
@@ -532,7 +540,7 @@ function resetFight(full) {
 function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); courtShow(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
-  ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
+  ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false); ui.drain(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); if (touchy && input.touch) input.mode = 'touch'; ui.mode = input.mode; G.hubRoom = undefined; ui.desk(true, false); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true);
 }
@@ -1080,7 +1088,7 @@ async function pairingOut() {
     G.cam.cut(at(3.1, 1.15, 1.7), at(2.5, 1.0, 1.65), 5); }
   cue(K, { look: new THREE.Vector3(cx - 0.5, 1.5, cz - 6.8) });   /* on the door they took him out by */
   { const t = PAIRING.outro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
-  G.cam.cut(closeUp(K, 2.2, 0.6, 0.12), closeUp(K, 1.7, 0.4, 0.04), 3.2);
+  G.cam.cut(closeUp(K, 2.3, 0.75, -0.32), closeUp(K, 1.8, 0.55, -0.26), 3.2);   /* from below his eyeline, so the gallery stands behind him, not the dark */
   { const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)); cue(K, { look: K.pos.clone().addScaledVector(fw, 2.6).setY(0.85) }); }   /* and then at nothing, at the floor */
   { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t) + 0.2); }
   ui.clearCaption(); G.cue.clear();
@@ -1217,6 +1225,9 @@ async function campDay(day, A) {
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
   G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 };   // the camp, kept off the tree line
   G.world.campFire('cold'); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
+  // the day's card goes up before the camp's people are built, not after (that was ten seconds of black)
+  const dayCard = `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3);
+  ui.card(day, `${A.name} · House Violet`, 0, dayCard);
   const B = campBodies(), use = { v0: 0, v1: 0 }, own = await ownBodies(CAMP_FOLK);
   const folk = CAMP_FOLK.map(o => {
     let f; if (own[o.body]) f = own[o.body]; else if (o.body === 't0') f = B.t0; else if (o.body === 't0b') f = B.t0b; else f = B[o.body][use[o.body]++];
@@ -1232,8 +1243,7 @@ async function campDay(day, A) {
   ui.place('Day three', A.name); ui.foe('House Violet', 'Thorne', 'Guard');
   G.cam.cut(closeUp(K, 4.6, 1.8, 0.5), closeUp(K, 3.3, 1.2, 0.2), 9);   /* on him, the river behind: the old shot had a tent across the lens */
   await wait(0.25);
-  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.8, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3));
-  await wait(3.0);
+  ui.setVeil(false); await wait(2.8); ui.hideCard(); await wait(0.2);
   { const open = [narrL('I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.'), narrL('Forty of us in one House, and every one of them was sent by somebody.')];
     bookStory(G.ledger, 'day3', day, `${A.name} · House Violet`, open); saveLedger(G.ledger); await talkLines(open); }
   walkOn();

@@ -397,6 +397,12 @@ export class UI {
   taunt(t, d = 2.4) { this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
+  // the colour going out of the world as a memory breaks (and back when the desk is lit again)
+  drain(v) {
+    const c = this.canvas; if (!c) return; const base = this.G?.[0] || '';
+    c.style.transition = v ? 'filter 2.6s ease-in' : 'none'; c.style.filter = v ? `${base} grayscale(.9) brightness(.7) contrast(1.1)` : base;
+    if (!v) requestAnimationFrame(() => { c.style.transition = ''; });
+  }
   hurt() { const f = this.flashEl; f.style.transition = 'none'; f.style.background = '#b3261a'; f.style.opacity = 0.22; requestAnimationFrame(() => { f.style.transition = 'opacity .3s'; f.style.opacity = 0; setTimeout(() => (f.style.background = ''), 320); }); }
   // lightning on the screen: the first stroke, then the return strokes after it
   bolt(k = 0.4) {
