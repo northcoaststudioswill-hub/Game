@@ -279,10 +279,26 @@ export function buildSquare() {
   blocks.push([0.3, 0.9, 0.9, 1.5]);
   // Lift Zero: the Authority's lift, north of the Pillar. Its doors open once in eleven years.
   const lift = new THREE.Group(); lift.position.set(0, 0, -13.2); g.add(lift);
-  lift.add(box(5.4, 7.4, 0.8, std('#d8d0bc', { roughness: 0.4, metalness: 0.3 }), 0, 3.7, -0.6));
+  // its face: dressed stone in tall panels, grimed at the foot where the square's ash settles (a flat cream slab glared under the Pillar)
+  const liftFace = canvasTex(256, 352, (x, w, h) => {
+    x.fillStyle = '#9c9482'; x.fillRect(0, 0, w, h);
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,248,230,0.10)'); gr.addColorStop(0.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,22,14,0.45)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(40,32,24,0.55)'; x.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke(); }
+    for (const y of [0.18, 0.62, 0.86]) { x.beginPath(); x.moveTo(0, y * h); x.lineTo(w, y * h); x.stroke(); }
+    x.strokeStyle = 'rgba(255,246,226,0.18)'; x.lineWidth = 1;
+    for (let i = 0; i < 4; i++) x.strokeRect(i * w / 4 + 7, 0.18 * h + 7, w / 4 - 14, 0.44 * h - 14);
+    for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '20,16,12' : '255,250,235'},${Math.random() * 0.06})`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 1 + Math.random() * 2); }
+  });
+  lift.add(box(5.4, 7.4, 0.8, std('#ffffff', { map: liftFace, roughness: 0.7, metalness: 0.1 }), 0, 3.7, -0.6));
+  const bronze = std('#6a5434', { roughness: 0.45, metalness: 0.8 }), giltB = std('#b89048', { roughness: 0.3, metalness: 0.9 });
+  for (const s of [-1, 1]) { lift.add(box(0.46, 7.6, 1.0, bronze, s * 2.92, 3.8, -0.5)); lift.add(box(0.6, 0.3, 1.1, giltB, s * 2.92, 0.15, -0.5)); lift.add(box(0.56, 0.18, 1.06, giltB, s * 2.92, 7.0, -0.5)); }
+  lift.add(box(5.4, 0.12, 0.86, giltB, 0, 4.9, -0.56));                      // a gilt band over the doors
+  for (const s of [-1, 1]) lift.add(box(0.16, 4.6, 0.3, std('#2a241c', { roughness: 0.6, metalness: 0.5 }), s * 1.68, 2.3, 0.07));   // the door frame, proud of the doors: they slide behind it
+  lift.add(box(3.5, 0.18, 0.3, std('#2a241c', { roughness: 0.6, metalness: 0.5 }), 0, 4.5, 0.07));
   lift.add(box(5.8, 0.4, 1.0, std('#c8a050', { roughness: 0.3, metalness: 0.9 }), 0, 7.4, -0.4));
-  const liftWatch = flat(1.6, 1.6, std('#ffffff', { map: watcherTex('#d8d0bc', '#b08830'), roughness: 0.5 }), 0, 6.1, -0.18); lift.add(liftWatch);
-  const lDoors = [-1, 1].map(s => { const d = box(1.6, 4.4, 0.12, std('#c8c0ac', { roughness: 0.35, metalness: 0.6 }), 0.8 * s, 2.2, -0.12); lift.add(d); return { d, s }; });
+  const liftWatch = flat(1.6, 1.6, std('#ffffff', { map: watcherTex('#9c9482', '#b08830'), roughness: 0.5 }), 0, 6.1, -0.18); lift.add(liftWatch);
+  const lDoors = [-1, 1].map(s => { const d = box(1.6, 4.4, 0.12, std('#a49c88', { roughness: 0.4, metalness: 0.65 }), 0.8 * s, 2.2, -0.12); lift.add(d); return { d, s }; });
   const liftLight = flat(3.2, 4.4, glow('#f4e6c8', 1.15), 0, 2.2, -0.3); lift.add(liftLight);
   const beam = mesh(new THREE.CylinderGeometry(3.4, 1.6, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }), 0, 2.2, 5.2, false);
   beam.rotation.x = Math.PI / 2; lift.add(beam);
