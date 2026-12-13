@@ -136,6 +136,12 @@ export function buildDistance(env) {
         profile: broken ? [[0, 1.05], [0.5, 1.0], [0.8, 0.85], [1, 0.62]] : [[0, 1.0], [0.4, 0.94], [0.7, 0.74], [0.9, 0.42], [1, 0.08]],
         coord: (p) => p.y * 0.05 + k * 0.3, minBed: 0.03, fullH: true,
       }));
+      // a caved dome's shell lies round it in heaps where it came down
+      if (broken) for (let j = 0; j < 4; j++) {
+        const b = a + (j - 1.5) * 0.45, rr = 10.5 + (j % 2) * 2.5, hx = x + Math.cos(b) * rr, hz = z + Math.sin(b) * rr;
+        mon.push(butte(strata, { row: ROW.ARCH, x: hx, z: hz, y0: lowY(hx, hz) - 1, height: 2.2 + (j % 3) * 0.9, radius: 2.2 + (j % 2), sx: 1.4, yaw: b, seed: 590 + k * 4 + j,
+          rowH: 0.7 / detail, segs: 9, amp: 0.4, erosion: 0.3, fracture: 0.8, lobes: 0.2, profile: [[0, 1.2], [0.5, 0.9], [1, 0.35]], coord: (p) => p.y * 0.06 + k * 0.3 + 1, minBed: 0.03, fullH: true }));
+      }
     }
   }
   const monMesh = new THREE.Mesh(mergeSed(mon), mats.arch); monMesh.name = 'monument';

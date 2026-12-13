@@ -381,10 +381,12 @@ export function buildFirstStratum(opts = {}) {
     // the Low Gate: where the Long Voice's old bed goes through the valley wall, the Makers set two dressed
     // posts and a lintel, the way they marked the end of a row
     const G = SITE.gate, gy = T(G.x, G.z);
+    const band = (v, c) => smoothstep(0.03, 0.012, Math.abs(v - c));
     for (const s of [-1, 1]) {
       const z = G.z + s * 3.05, y0 = T(G.x, z) - 0.8, h = s > 0 ? 5.6 : 5.9;
       bins.arch.push(prism(strata, { outline: rect(G.x, z, 0.62, 0.55, 0.08), y0, y1: gy + h, rowH: q(0.1), amp: 0.035, erosion: E(0.03), seed: 600 + s,
-        scale: (v) => 1 + 0.18 * smoothstep(0.92, 1, v) + 0.14 * smoothstep(0.06, 0, v) }));
+        // a flared head and foot, and two cut bands below the head, the way the Makers dressed a row's end-post
+        scale: (v) => 1 + 0.18 * smoothstep(0.92, 1, v) + 0.14 * smoothstep(0.06, 0, v) - 0.07 * (band(v, 0.8) + band(v, 0.86)) }));
       collision.addBox({ x: G.x, z, hx: 0.66, hz: 0.6, y0: y0 - 1, y1: gy + h, walkable: false });
     }
     bins.arch.push(slab(line(G.x - 0.1, G.z - 3.7, G.x + 0.1, G.z + 3.7, 0.25), 0.95, gy + 5.5, gy + 6.25, { seed: 603 }));
