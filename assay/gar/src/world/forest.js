@@ -80,7 +80,9 @@ function blob(r, detail, rnd, squash = 0.8, rough = 0.28) {
 }
 function mergeVerts(g) {
   const p = g.attributes.position.array, map = new Map(), P = [], idx = [];
-  for (let i = 0; i < p.length / 3; i++) {
+  const order = g.index ? g.index.array : null, n = order ? order.length : p.length / 3;   /* an indexed geometry (a cone) is read through its index, not vertex by vertex */
+  for (let j = 0; j < n; j++) {
+    const i = order ? order[j] : j;
     const key = `${p[i * 3].toFixed(4)},${p[i * 3 + 1].toFixed(4)},${p[i * 3 + 2].toFixed(4)}`;
     let v = map.get(key); if (v === undefined) { v = P.length / 3; map.set(key, v); P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); }
     idx.push(v);

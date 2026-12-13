@@ -39,6 +39,7 @@ Build **2026-12-13**. The pause card shows the build date, so put it at the top 
 - **The Lamp:** when he calls them to the fire, the rest of Violet stands round it and Teal stands further out; they stay to watch the fight.
 - **The named have their own faces:** Petra, Oswin, Thorne, Corin and the Sisters Vey on day three, and Merrow on the Lamp night. Are they easy to tell apart from the crowd and from each other?
 - **War days vary** in place and hour: three new grounds (the shallows, Teal's bank, the bend) and new light and weather (river mist, late-afternoon gold, dusk, rain, a thunderstorm with lightning). Does any of them make the fight hard to read?
+- **The valley's backdrop**: the firs are whole now (they were bare poles before) and there are ridges on the horizon. Does anything in the background still look unfinished?
 - **Between the days**: the aftermath shot and the clerk's sealed entry, bread and water, the push-in when a memory comes back, and the next-day doors that show their ground and hour. Do they feel like a payoff, or too slow? (Enter or A skips each shot.)
 - **Not in this build:** the arrival and the sorting.
 

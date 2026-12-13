@@ -174,6 +174,8 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 **The crowd.** A House has forty on its roll. Two cadets are sculpted for each House at a lower detail, their pieces merged into a few meshes, and the rest of the line are copies that share that geometry and own only their bones, materials and wear (`src/char/crowd.js`). A copy takes a few milliseconds to make. Eight of Teal and three of Violet are built on a desktop, six and two on a phone, and a fallen body is reused once it has lain a moment.
 
+**The valley's backdrop.** The firs on the slopes are drawn whole: a bug in how their tiers were welded (an indexed cone read vertex by vertex) had left most of each fir's needles missing, so they stood as bare poles. Beyond the slopes, two rings of ridges (ours) fill the horizon: a near, wooded one and a far, higher, paler one, both going into haze at the foot and coloured from the hour. In mist the far country is gone, and in rain and storm it is faint (`src/world/ford.js`).
+
 **Light, air and the grade, from the story.** The look of each hour is taken from what the story and the first game already fixed, restated for this renderer:
 
 - *The war by day* is the valley's own sky: deep blue overhead, pale at the horizon, a warm white sun, cool air, white cloud. The first day of a run is at dawn; the others are morning, noon or overcast.

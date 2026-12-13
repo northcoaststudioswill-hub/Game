@@ -42,8 +42,35 @@ export function buildFord(renderer, scene, q = {}) {
     scene.fog.color.set(t.fog); scene.fog.near = t.near; scene.fog.far = t.far;
     scene.environmentIntensity = t.env;
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
-    setAir(t.air, t.thin ?? 1);
+    setAir(t.air, t.thin ?? 1); tintRidges(t);
     if (inside === 'keep') { scene.fog.near = 30; scene.fog.far = 160; }
+  }
+  // The far country (ours): two rings of ridges beyond the valley's slopes, the near one wooded and ragged at the
+  // top, the far one higher and paler, both going into the haze at the foot. Coloured from the hour.
+  const ridgeMat = (seed, R, lo, hi, rough) => {
+    const N = 160, P = [], H = [], I = [];
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+      let h = 0; for (let o = 0, f = 1, w = 1; o < 4; o++, f *= 2.1, w *= 0.5) h += Math.sin(a * 3 * f + seed * (o + 1) * 1.7) * Math.cos(a * 2 * f - seed * 0.9 * (o + 1)) * w;
+      h = lo + (h * 0.5 + 0.5) * (hi - lo) + (rough ? (Math.sin(a * 211 + seed) * 0.5 + Math.sin(a * 397) * 0.5) * rough : 0);
+      P.push(x * R, -14, z * R, x * R, h, z * R); H.push(0, 1, 0, 1);
+      if (i < N) { const k = i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I);
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() } },
+      vertexShader: 'attribute float h; varying float vH; void main(){ vH = h; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uTop, uBase; varying float vH; void main(){ gl_FragColor = vec4(mix(uBase, uTop, smoothstep(0.35, 1.0, vH)), 1.0); }' });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; return mesh;
+  };
+  const ridges = [ridgeMat(4.1, 330, 30, 95, 0), ridgeMat(1.3, 200, 14, 42, 2.2)];
+  for (const r of ridges) scene.add(r);
+  function tintRidges(t) {
+    const fog = new THREE.Color(t.fog), hor = new THREE.Color(t.hor), zen = new THREE.Color(t.zen), wood = new THREE.Color('#2c3f2c');
+    const [far, near] = ridges;
+    far.material.uniforms.uTop.value.copy(hor).lerp(zen, 0.28).lerp(fog, 0.25); far.material.uniforms.uBase.value.copy(hor).lerp(fog, 0.6);
+    near.material.uniforms.uTop.value.copy(fog).lerp(wood, t === TIMES.night ? 0.3 : t.near < 12 ? 0.18 : 0.42); near.material.uniforms.uBase.value.copy(fog);
+    const k = Math.min(1, Math.max(0, (t.far - 40) / 50));   /* where the air is thick (mist, rain) the far country goes into it */
+    for (const r of ridges) { r.material.uniforms.uTop.value.lerp(fog, 1 - k); r.material.uniforms.uBase.value.lerp(fog, 1 - k); r.visible = k > 0.02 && !inside; }
   }
   const terrain = buildTerrain({ res: quality < 1 ? 0.8 : 0.55 });
   scene.add(terrain);
@@ -198,7 +225,7 @@ export function buildFord(renderer, scene, q = {}) {
   const keep = buildKeep(); scene.add(keep.group);
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
-  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke];
+  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges];
   const storm = (on, light = true, warm = false) => { stormOn = !!on; bolts = light; heat = !on && !!warm; rain.visible = stormOn && !inside; if (!stormOn || !bolts) { bolt.intensity = 0; } if (!stormOn && !heat) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; } };   /* light false: rain without the lightning; warm: heat lightning on a dry evening */   /* light false: rain without the lightning */
   function setInterior(on) {
     inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
