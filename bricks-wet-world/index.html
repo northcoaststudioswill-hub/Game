@@ -2374,7 +2374,22 @@ function banner(h,p){BANLOG.push(h);if(BANLOG.length>60)BANLOG.shift();
  const q=BANQ.find(x=>x[0]===h);if(q){q[1]=p;return}
  if(window.__opn||bannerT>0||bannerGap>0||(typeof cardOn!=='undefined'&&cardOn)){BANQ.push([h,p]);if(BANQ.length>5)BANQ.shift();return}
  bannerShow(h,p)}
-function updBanner(dt){if(bannerT>0){bannerT-=dt;if(bannerT<=0){$('banner').hidden=true;bannerCur='';bannerGap=1.6}return}
+/* HUD columns: the left column (meters and reports) and the top-centre column (timers, the baked meter, what Brick carries,
+   banners) used to be pinned to fixed heights, so two of them that showed at once landed on each other (the spawn report sat right
+   on the hydro jet meter, the service-call tag on the buffed meter, the carried-item chip on the banner). Every 0.2 s each column
+   is laid out top to bottom from what is actually showing, so nothing overlaps and nothing hangs in mid-screen. */
+let hudStackT=0;const _hsLast=new Map();
+function _hsSet(e,y){const v=Math.round(y)+'px';if(_hsLast.get(e)!==v){_hsLast.set(e,v);e.style.setProperty('top',v,'important')}}
+function _hsVis(e){if(!e||e.hidden||!e.getClientRects().length)return false;const cs=getComputedStyle(e);return cs.display!=='none'&&cs.visibility!=='hidden'}
+function hudStack(){if(state!=='play'||window.__opn)return;const B=document.body,touch=B.classList.contains('touch'),portrait=!!(window.matchMedia&&matchMedia('(max-aspect-ratio:1/1)').matches);
+ const cb=$('count').getBoundingClientRect(),top0=cb.height?cb.top:10;let y=(cb.height?cb.bottom:top0)+6;
+ const L=['tank','buff','callRep','spRep'];if(touch)L.push('areaCard');
+ for(const id of L){const e=$(id);if(!_hsVis(e))continue;if(id==='areaCard'&&!(parseFloat(e.style.opacity)>0))continue;const z=parseFloat(getComputedStyle(e).zoom)||1;_hsSet(e,y/z);const h=e.getBoundingClientRect().height;if(h)y+=h+6}
+ const t=$('tut');if(_hsVis(t)&&!(touch&&portrait)){const ty=Math.max(touch?120:196,y);if(ty+t.getBoundingClientRect().height<innerHeight-10)_hsSet(t,ty)}
+ let c=touch?(portrait?y:top0):14;const M=['rush','leakHUD','highHUD'];if(touch)M.push('xtChip','banner');if(touch&&portrait)M.push('say');
+ for(const id of M){const e=$(id);if(!_hsVis(e))continue;if(id==='say'){if(c>182)_hsSet(e,c);else{_hsLast.delete(e);e.style.removeProperty('top')}continue}_hsSet(e,c);const h=e.getBoundingClientRect().height;if(h)c+=h+6}}
+
+function updBanner(dt){if((hudStackT-=dt)<=0){hudStackT=.2;try{hudStack()}catch(e){}}if(bannerT>0){bannerT-=dt;if(bannerT<=0){$('banner').hidden=true;bannerCur='';bannerGap=1.6}return}
  if(bannerGap>0){bannerGap-=dt;return}
  if(BANQ.length&&!window.__opn&&!cardOn){const[h,p]=BANQ.shift();bannerShow(h,p)}}
 
@@ -6122,7 +6137,7 @@ const _ftm=new THREE.Matrix4(),_ftq=new THREE.Quaternion(),_fts=new THREE.Vector
 function printStep(){const i=FEEL.pi++%48,side=(FEEL.pi%2?1:-1)*.14,cx=Math.cos(P.face),sx=Math.sin(P.face);
  FEEL.pt[i]=Math.min(1,FEEL.wetT/4);_ftp.set(P.x+cx*side,P.y+.04,P.z-sx*side);_ftq.setFromAxisAngle(_fty,P.face);_fts.setScalar(FEEL.pt[i]);_ftm.compose(_ftp,_ftq,_fts);FEEL.prints.setMatrixAt(i,_ftm);FEEL.prints.instanceMatrix.needsUpdate=true}
 /* the place-name card, low on the left, out of the way */
-{const d=document.createElement('div');d.id='areaCard';d.style.cssText='position:fixed;left:26px;bottom:74px;font:900 30px Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #063a52,0 0 14px rgba(0,0,0,.35);opacity:0;transition:opacity .6s;pointer-events:none;z-index:6;font-style:italic';document.body.appendChild(d);FEEL.areaEl=d}
+{const d=document.createElement('div');d.id='areaCard';d.style.cssText='position:fixed;left:26px;bottom:150px;font:900 30px Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #063a52,0 0 14px rgba(0,0,0,.35);opacity:0;transition:opacity .6s;pointer-events:none;z-index:6;font-style:italic';document.body.appendChild(d);FEEL.areaEl=d}
 /* trails of bills leading out to the new places in the south field (Jak's orbs, laid like breadcrumbs) */
 {const trail=(x0,z0,x1,z1,n,bend)=>{for(let i=1;i<=n;i++){const t=i/(n+1),px=-(z1-z0),pz=x1-x0,L=Math.hypot(px,pz)||1,b=Math.sin(t*Math.PI)*bend;
    const x=lerp(x0,x1,t)+px/L*b,z=lerp(z0,z1,t)+pz/L*b;if(!spotFree(x,z)||inChannel(x,z,1))continue;cashOn(x,z,1.1)}};
@@ -6171,7 +6186,7 @@ addEventListener('pointerdown',e=>{if(state!=='play'||!OPN.on||padOn)return;if(e
      about four minutes of a faster, higher Brick, and the glitch blocks hold still and the void holds him. Then it stops working. ---------- */
 const XT={fly:[],flyGot:new Set(),stk:0,stkPick:[],air:0,airPump:null,airCool:0,p48:0,pk48:[],chip:null,msgT:0};
 /* the little line of what Brick is carrying */
-{const d=document.createElement('div');d.id='xtChip';d.style.cssText='position:fixed;left:22px;bottom:40px;font:900 13px Nunito,system-ui,sans-serif;color:#063a52;background:#fff8ea;border:3px solid #063a52;border-radius:999px;padding:3px 12px;pointer-events:none;z-index:6;display:none;white-space:nowrap';document.body.appendChild(d);XT.chip=d}
+{const d=document.createElement('div');d.id='xtChip';d.style.cssText='position:fixed;left:22px;bottom:112px;font:900 13px Nunito,system-ui,sans-serif;color:#063a52;background:#fff8ea;border:3px solid #063a52;border-radius:999px;padding:3px 12px;pointer-events:none;z-index:6;display:none;white-space:nowrap';document.body.appendChild(d);XT.chip=d}
 function xtChip(){const a=[];if(XT.flyGot.size)a.push('FLYERS '+XT.flyGot.size+'/'+XT.fly.length);if(XT.stk)a.push('STICKERS '+XT.stk);if(XT.air)a.push('AIR '+XT.air);if(XT.p48>0)a.push('0.48 · '+Math.ceil(XT.p48)+'s');if(typeof IR!=='undefined'&&IR.got.size&&!IR.filed)a.push('REPORTS '+IR.got.size+'/8'+(IR.got.size===8?' (take to June)':''));if(typeof RCPT!=='undefined'&&RCPT.got.size>RCPT.sold.size)a.push('RECEIPTS '+(RCPT.got.size-RCPT.sold.size)+' (sell to Vern)');
  XT.chip.textContent=a.join('  ·  ');XT.chip.style.display=a.length&&!window.__opn?'block':'none'}
 function xtSay(t){if(FEEL&&FEEL.areaEl){FEEL.areaEl.textContent=t;FEEL.areaEl.style.opacity=1;FEEL.areaT=2.2}}
