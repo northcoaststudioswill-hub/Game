@@ -907,11 +907,11 @@ async function aftermath(R, A) {
 // bread and water: he goes down on one knee where he stands, and it comes back into him
 async function bread(frac, sub) {
   const K = G.kael, from = K.hp / K.maxHp;
-  G.mode = 'intro'; K.kneel = true; K.move.set(0, 0);
+  G.mode = 'intro'; K.guarding = false; K.atEase = false; K.action = null; K.state = 'idle'; K.anim.stop(0.12); K.kneel = true; K.move.set(0, 0);
   await wait(0.45);
   { const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z);
     const at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
-    const look = K.pos.clone().addScaledVector(sd, -0.7).setY(gy + 0.85).toArray();   /* him kneeling on the left, the slip on the right */
+    const look = K.pos.clone().addScaledVector(sd, 0.75).setY(gy + 0.85).toArray();   /* him kneeling on the left, the slip on the right */
     G.cam.cut([at(2.9, 1.6, 1.35), look], [at(2.4, 1.2, 1.15), look], 3.4); }
   Audio.play('water');
   const hp0 = Math.round(K.hp); K.hp = Math.min(K.maxHp, K.hp + K.maxHp * frac);
