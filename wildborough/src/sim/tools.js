@@ -106,11 +106,12 @@ export class Tools {
       const w = this.waterAhead(p);
       if (!w) { g.toast(p, 'Face open water – the pier, the beach or the coast – to cast.'); return; }
       const bob = createProp('bobber', {}); bob.position.set(w.x, WORLD.seaLevel, w.z); g.scene.add(bob);
-      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 10 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#F4EBD6', transparent: true, opacity: 0.85 }));
+      const lineM = this._lineM || (this._lineM = new THREE.LineBasicMaterial({ color: '#F4EBD6', transparent: true, opacity: 0.85 })); // one shared material, not a new one per cast
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 10 }, () => new THREE.Vector3())), lineM);
       line.frustumCulled = false; g.scene.add(line);
       const bait = p.hasItem('bait'), wx = g.weather, h = g.state.hour;
       const dawnDusk = (h > 5 && h < 8) || (h > 17.5 && h < 20.5);
-      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1) * (g.skills && g.skills.has(p, 'patience') ? 0.75 : 1) * (g.chapter3 && g.chapter3.tideLuck() ? 0.7 : 1);
+      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1) * (g.skills && g.skills.has(p, 'patience') ? 0.75 : 1) * (g.chapter3 && g.chapter3.tideLuck() ? 0.7 : 1) * (g.anglers ? g.anglers.waitMul(p, w) : 1);
       p.fishing = { phase: 'cast', t: 0, wait, bob, line, x: w.x, z: w.z, bait };
       p.anim.play('fish', Infinity); g.audio.sfx('swing', p.pos);
       p.toolCooldown = 0.35;

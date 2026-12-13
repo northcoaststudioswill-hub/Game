@@ -163,7 +163,10 @@ export class Interiors {
     this.game.audio.sfx('door', p.pos);
   }
   update(dt) {
-    const deco = this.list.home.decorG;
-    if (deco) deco.traverse((o) => { if (o.userData.spin) o.rotation.z += dt * 0.5; });
+    const deco = this.list.home.decorG; if (!deco) return;
+    // the spinning pieces are gathered once a second rather than walking the whole room every frame
+    this._spinT = (this._spinT || 0) - dt;
+    if (this._spinT <= 0 || !this._spin) { this._spinT = 1; const L = (this._spin = []); deco.traverse((o) => { if (o.userData.spin) L.push(o); }); }
+    for (const o of this._spin) o.rotation.z += dt * 0.5;
   }
 }

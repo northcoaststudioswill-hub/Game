@@ -782,3 +782,10 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - **Saplings** (`sim/groves.js`): you each start with one, and Fennel sells more at the store (◈20). With a sapling in your bag, a "🌱 Plant a sapling here" prompt appears on open ground (not on roads, in water, against buildings or right next to another tree). It becomes a little blossom tree, oak, pine or cherry tree.
 - **Water it every day** and it grows overnight. Watered by both of you on the same day, it grows twice as fast and you grow a little closer. A full tree takes three to four waterings and earns a small green-town grant and some town standing. Residents who like you water a thirsty one now and then. The map tab shows how many are growing and how many still want water today.
 - **Phone pass**: the HUD's text (hearts, time, prompt, objectives) is rebuilt every other frame instead of every frame, and its element look-ups are remembered.
+
+## Fishing side by side (Dec 2026)
+- **Company helps** (`sim/anglers.js`): cast within about 14m of each other and the fish bite quicker (the wait is cut by 30%).
+- **Double catch**: land a fish within 30 seconds of each other and you share a ◈15 bonus and a little angling practice.
+- **A quiet moment**: fish side by side for a while and, once a day, a short caption plays and you grow a little closer.
+- **Catch-off**: each day the most valuable fish each of you lands is kept, shown on the map tab, and announced at dusk. Residents standing nearby sometimes call out when you land one.
+- **Phone pass**: the camera target for each player is worked out four times a second instead of every frame, both fishing lines share one material, and the spinning decorations at home are looked up once a second instead of every frame.
