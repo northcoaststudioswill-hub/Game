@@ -92,6 +92,8 @@ There is no separate start for the back half any more: a run goes on past the Fo
 15. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
 16. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
 
+17. The opening, the Pairing and the day-three camp: did the people read as people? Watch the mouths when someone speaks, whether the others turn to them, the faces, and the folded arms and slumps. Note anything stiff, odd or clipping (a hand through armour, a head turned too far).
+
 ## What to write down
 
 - **Lost:** any moment you did not know what was happening, what to press, or what a word or number meant. Note where it was and what the screen showed.

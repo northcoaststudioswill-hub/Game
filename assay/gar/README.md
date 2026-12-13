@@ -182,6 +182,13 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 - *A painted far forest.* Past the last real trees, one ring of about three hundred cards (two firs and a broadleaf painted once on a canvas) stands round the valley's edge, each turned to the camera in the vertex shader, alpha-tested, fogged and coloured from the hour. About seven hundred triangles in all.
 - *Light in the leaves.* Two terms in the foliage shader: the sun through the leaves when it is behind them, and the sky along the edge of a crown. No extra pass.
 
+**The people in the opening scenes** (OURS: how they are staged; every line is still quoted from the story):
+- *Conversations.* Whoever is speaking moves their mouth on the line, and their face goes with what the line says (read from the words, as Kael's narration is). The people standing near turn their heads to the speaker, and a speaker nods a little on their words. The camera cuts between a medium close-up over Kael's shoulder and the reverse shot onto him, both from the same side; a narrated line holds whichever shot is up.
+- *Faces at rest.* Petra, Oswin and Thorne now have faces that change. Petra is level, Oswin worried, Corin pleased with himself, Thorne stern; after Kael beats him, Thorne stands slumped with a worried face.
+- *Stances.* New poses for standing about: arms folded, one hand out while talking, a slump, and a blade held low. Petra, Corin and Thorne fold their arms, the cadet who has not slept slumps, and a speaker opens a hand on the longer lines. One stance passes into the next instead of snapping.
+- *The Pairing.* Dorian holds his blade low until the fight starts. Both of them look up at the gallery when the voice speaks, then back at each other. Afterwards, Dorian says his last line from the floor with his face turned up to Kael, while Kael stands over him with his blade down. Kael then watches the door they carry Dorian out by, and on the last line he looks down.
+- *The opening.* On his three lines Kael looks out over the valley, then up the way the lift came, and on "THEY THINK I AM ONE OF THEM." at the camera.
+
 **Light, air and the grade, from the story.** The look of each hour is taken from what the story and the first game already fixed, restated for this renderer:
 
 - *The war by day* is the valley's own sky: deep blue overhead, pale at the horizon, a warm white sun, cool air, white cloud. The first day of a run is at dawn; the others are morning, noon or overcast.

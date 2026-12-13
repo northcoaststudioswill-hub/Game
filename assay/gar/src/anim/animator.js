@@ -88,7 +88,11 @@ export class Animator {
     if (draw) {
       // base: stance blending into the run. Below a jog the stance itself walks, on stepping feet.
       let base = this.guard;
-      if (this.alt || this.altW > 0.01) { this.altW += ((this.alt ? 1 : 0) - this.altW) * (fps ? 0.6 : Math.min(1, dt * 14)); if (this.alt) this.altPose = this.alt; if (this.altPose) base = lerpPose(base, { ...base, ...this.altPose }, this.altW); }
+      if (this.alt || this.altW > 0.01) { this.altW += ((this.alt ? 1 : 0) - this.altW) * (fps ? 0.6 : Math.min(1, dt * 14)); if (this.alt && this.altPose && this.alt !== this.altPose && this.altW > 0.3) { this.altFrom = this.altCur || this.altPose; this.altK = 0; }   /* one stance into another (folded arms to a hand out) passes through, it does not snap */
+        if (this.alt) this.altPose = this.alt;
+        let ap = this.altPose ? { ...base, ...this.altPose } : null;
+        if (ap && this.altFrom) { this.altK = Math.min(1, this.altK + (dt || 1 / 60) * 3.2); const k = this.altK * this.altK * (3 - 2 * this.altK); ap = lerpPose({ ...base, ...this.altFrom }, ap, k); if (this.altK >= 1) this.altFrom = null; }
+        this.altCur = ap; if (ap) base = lerpPose(base, ap, this.altW); }
       if (runW > 0) base = lerpPose(base, gait ? gait.pose(def, this.phase, this.speed, this.guard) : runPose(def, this.phase, this.speed, this.guard), runW);
       base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
       pose = base;

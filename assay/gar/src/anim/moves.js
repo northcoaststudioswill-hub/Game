@@ -788,6 +788,23 @@ export function moveList(def, J) {
   ], { name: 'Rise', pin: false, look: 0.5, fade: 0.01 });
   // the old names, for anything that still asks for them
   L.down = L.fallB; L.getup = L.getupB;
+  // Stances for the moments between fights, the same for every body (OURS): arms folded across the chest; one hand
+  // open and out while the other talks; the weight gone out of the shoulders; and the blade held low, not raised.
+  if (!stances.fold) {
+    const ft0 = (s, d, yaw) => ({ p: add(s === 'L' ? [0.11, 0.086, 0.05] : [-0.11, 0.086, -0.04], d), yaw });   /* feet as the school stands at ease */
+    stances.fold = { hips: [0, -0.02, 0], hipRot: [0, 4, 0], spine: [-2, -3, 0], neck: [2, 0, 0], head: [-2, 0, 0],
+      R: hand([0.11, -0.13, 0.19], [1, 0.15, 0.05], [0, 0.4, 1], [-0.8, -0.5, -0.2]), L: hand([-0.1, -0.09, 0.23], [-1, 0.12, -0.05], [0, 0.4, 1], [0.8, -0.5, -0.2]), gripR: 0.6, gripL: 0.6,
+      fL: ft0('L', [0.02, 0, 0.04], 6), fR: ft0('R', [-0.02, 0, -0.03], -10) };
+    stances.talk = { hips: [0, -0.02, 0], hipRot: [0, -4, 0], spine: [4, -6, 0], neck: [0, 3, 0], head: [2, 4, 0],
+      R: hand([-0.26, -0.52, 0.08], [0.05, -0.98, 0.2], [1, 0, 0.1], [-0.75, -0.3, -0.6]), L: hand([0.13, -0.2, 0.42], [-0.05, 0.2, 1], [0.15, 0.95, -0.2], [0.45, -0.85, -0.2]), gripR: 0.5, gripL: 0.05,
+      fL: ft0('L', [0.01, 0, 0.06], 4), fR: ft0('R', [-0.01, 0, -0.04], -12) };
+    stances.slump = { hips: [0, -0.04, -0.03], hipRot: [0, 6, 0], spine: [12, 4, 0], neck: [10, 0, 0], head: [12, -4, 0],
+      R: hand([-0.24, -0.58, 0.04], [0.02, -1, 0.05], [1, 0, 0], [-0.7, -0.3, -0.6]), L: hand([0.24, -0.58, 0.04], [-0.02, -1, 0.05], [-1, 0, 0], [0.7, -0.3, -0.6]), gripR: 0.3, gripL: 0.3,
+      fL: ft0('L', [0.02, 0, 0.02], 8), fR: ft0('R', [-0.02, 0, 0.0], -8) };
+    stances.low = { hips: [0, -0.06, 0], hipRot: [0, -10, 0], spine: [8, 8, 0], neck: [4, -4, 0], head: [6, -4, 0],
+      R: blade([-0.24, -0.46, 0.22], [0.05, -0.8, 0.6], [0, 0.6, 0.8], [-0.7, -0.4, -0.5]), L: hand([0.2, -0.46, 0.12], [-0.1, -0.95, 0.3], [-1, 0, 0.1], [0.7, -0.4, -0.5]), gripR: 1, gripL: 0.45,
+      fL: ft0('L', [0.02, 0, 0.06], 6), fR: ft0('R', [-0.02, 0, -0.06], -14) };
+  }
   return L;
 }
 
