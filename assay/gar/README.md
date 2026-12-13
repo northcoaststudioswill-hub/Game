@@ -262,6 +262,14 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - **The Pairing's end:** the last close-up on Kael is taken from below his eye line, so the lit gallery stands behind him rather than a dark wall. The Pairing's lessons and its health floor end with the Pairing, even when a run skips past it.
 - **The desk:** the room camera sits a little further back and higher, so Sorrel's head clears the place title.
 
+### The bosses, each met their own way (staging only; canon words unchanged)
+- **The Sisters Vey:** both in one frame, the same salute at the same instant; then Kael, with the empty meadow at his back.
+- **Corin Ashby at the circle:** the camera goes round the ring of them with the fire in the middle, then finds Corin's face low across the fire; Kael's line is quiet, no flash.
+- **Halden Voss:** the storm first, low with the sky in frame and lightning; the camera comes down onto him; thunder on "Nobody touches an Assayer".
+- **Lucan Aurel:** from under the court, his mother's chair first; then Lucan close and closer on "his mother's smile", and her, the same smile, up in the court.
+- **Life:** day-three folk out of his reach glance at each other and at him passing; the ring people break their fixed gaze; the Assayers' hoods follow the Pairing.
+- **Lighter rank and file:** the pool cadets carry a coarser head and hair (77k to 59k triangles each); named people keep theirs.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.

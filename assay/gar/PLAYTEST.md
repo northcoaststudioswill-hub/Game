@@ -105,6 +105,7 @@ There is no separate start for the back half any more: a run goes on past the Fo
 - **Kael:** did his face and his lines read as him? Was there a moment that felt out of character?
 - **Faces:** in the memories, did anyone's face read wrong for the line they were saying? Did the talking mouths help or distract?
 - **The people from before:** can you tell Crew Three apart at a glance (Ivo's goggles, Seren's long hair, Brand's beard, Celestine's crown)? Does anyone's clothing look wrong for Tier Six, or pass through their body?
+- **The bosses:** did each boss (the Sisters Vey, Corin at the circle, Voss in the storm, Lucan at the keep) feel like its own moment as you met them? Was any shot confusing or too long?
 - **When he falls:** did the memory breaking (the men stopping, the camera pulling away, the colour going) feel like an ending, or did it drag? Was it clear you were back at the desk?
 - **Sound:** a cue that was too loud or missing, or music that wore thin.
 - **Bugs:** what you pressed and what happened. A screenshot with the pause card open shows the build and what he carries.
