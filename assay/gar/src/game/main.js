@@ -2640,7 +2640,7 @@ async function bossStage(room, B, A, fs, dir, perp) {
     const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 2.8, 0.75, -0.22), closeUp(F, 2.1, 0.5, -0.12), T + 0.6); await say1(1);
   } else if (set === 'assayer') {   /* he came down from the dais: from the sky above him down onto his face */
     const hp = head(F), T = readT(B.intro[1], 2.9);
-    G.cam.cut([at(F.pos, 3.4, 1.2, 0.7), [hp.x, hp.y + 2.4, hp.z]], closeUp(F, 2.4, 0.8, 0.05), Math.min(T + 0.4, 3.2));
+    { const cu = closeUp(F, 2.4, 0.8, 0.05); G.cam.cut([cu[0], [hp.x, hp.y + 2.4, hp.z]], cu, Math.min(T + 0.4, 3.2)); }   /* from where the close-up stands, the eyes coming down onto him */
     setTimeout(() => { if (G.mode === 'intro') G.world.lightning({ near: false, at: [F.pos.x + dir.x * 14, G.world.height(F.pos.x + dir.x * 14, F.pos.z + dir.z * 14), F.pos.z + dir.z * 14] }); }, T * 450);
     await say1(1);
   } else { const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 2.6, 0.9, 0.1), closeUp(F, 2.0, 0.5, 0.04), T); await say1(1); }
