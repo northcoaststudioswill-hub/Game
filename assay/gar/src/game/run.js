@@ -193,7 +193,7 @@ export const ARENAS = {
 // more ground for the war days (ours): the gravel bar before it is fought for, Teal's own bank across it, and the
 // clearing at the bend downstream on the far side
 ARENAS.shallows = { name: 'The shallows', note: 'The gravel bar, ankle deep, before anybody has fought for the crossing.', c: [-1.5, -1.8], r: 5.4, rx: 6.4, rz: 4.6, cam: -0.22, at: [0.6, 3.2], from: [Math.PI, Math.PI * 0.62, -Math.PI * 0.62], ally: [-1.8, 3.0] };
-ARENAS.farbank = { name: 'Teal’s bank', note: 'Across the ford. Their tree line, their ground.', c: [-1.2, -11.6], r: 4.6, rx: 7.4, rz: 4.4, cam: 0.08, at: [0.4, 3.4], from: [Math.PI, Math.PI * 0.55, -Math.PI * 0.55], ally: [-2.0, 3.2] };
+ARENAS.farbank = { name: 'Teal’s bank', note: 'Across the ford, in front of their standards. Their ground.', c: [-1.2, -9.3], r: 3.2, rx: 7.4, rz: 3.2, cam: 0.08, at: [0.4, 2.3], from: [Math.PI, Math.PI * 0.6, -Math.PI * 0.6], ally: [-2.4, 2.0] };
 ARENAS.bend = { name: 'The bend', note: 'Downstream on the far side, where the river turns.', c: [27, -11.5], r: 6.2, cam: 0.35, at: [-3.6, 3.4], from: [Math.PI * 0.9, -Math.PI * 0.6, Math.PI * 0.45], ally: [-4.2, 1.6] };
 ARENAS.circle = { name: 'The circle', note: 'House Violet round the fire, standing. Teal at the edge of the light.', c: [1.4, 6.2], r: 3.8, cam: Math.PI - 0.25, at: [2.0, 0], from: [0] };
 ARENAS.keep = { name: 'The keep', note: 'The last day. Her son holds it.', c: [0, -90], r: 0, cam: 0, at: [3.2, 0.3], from: [-Math.PI / 2] };
