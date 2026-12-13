@@ -7,23 +7,23 @@ const TABS = ['Welcome', 'In this build', 'Known bugs', 'The road ahead', 'Contr
 
 // honest, and short enough to read
 const BUGS = [
-  ['Day three', 'The people in the camp stand in a fighting stance while they talk, instead of at ease.'],
   ['Day three', 'In the fight with Thorne, Kael\'s bare-handed swing still uses the sword\'s timing and arc.'],
-  ['Faces', 'Some cadets share a face. Only the named people have their own.'],
+  ['Faces', 'The rank and file share a handful of faces. The named people (Petra, Oswin, Thorne, Merrow, Corin, the Sisters Vey, Lucan and the rest) have their own.'],
   ['The ring', 'The people on the ring stand still while they talk, and the porters go down on both knees where the story says one.'],
   ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
-  ['The back half', 'New and rough. The boots (hold jump to fly, from day forty) are new: nobody but Kael wears them yet.'],
-  ['The back half', 'Five nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak, the Last Night). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. Straight after the Keep, the Pinning: her own champion, who has the boots too.'],
+  ['After the Ford', 'Newer and rougher than the first half. The boots (hold jump to fly, from the vent stack on) are new; the Assayer and the Auditor\'s Blade wear them too.'],
+  ['After the Ford', 'Five nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak, the Last Night). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. Straight after the Keep, the Pinning: her own champion, who has the boots too.'],
   ['Camera', 'In a conversation the camera can clip into a tent, a tree or a shoulder for a moment.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. The screen goes dark while it builds.'],
   ['Sound', 'Browsers start sound only after a key, a click or a tap. A pad press alone may not be enough: click once if the room is silent.'],
-  ['Saves', 'Progress lives in this browser only. A private window, or clearing site data, starts the ledger over.'],
+  ['Saves', 'Accounts and runs live in this browser only. A private window, or clearing site data, starts over. A run saves at the start of each day: leaving mid-fight replays that day.'],
+  ['Length', 'A whole run, night one to the Pinning, is long (an hour or more). Save and leave from the pause menu, and continue from the ledger.'],
 ];
 
 // the canon calendar: what is open now, then what is next and later. Nothing here is dated.
 const ROAD = [
-  { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'The back half, as five fights: the Standard, the Lamp, the Assayer, the Valley, the Keep', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
-  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Day thirty-one in full: the Assayer fought in the air'] },
+  { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'After the Ford, in the same run: five nights walked, the Standard, the Lamp, the Assayer, the vent stack, the Valley, the Keep and the Pinning', 'Accounts on this device, and a run that saves each day', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
+  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Oswin\'s leg on the night of the Lamp'] },
   { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'The arrival and the sorting'] },
   { when: 'Throughout', what: 'Alongside the pages', items: ['More memories from before, each bringing a power into the runs', 'A theme of its own for each new page', 'Rebinding keys and buttons', 'Lighter settings for older machines and phones'] },
 ];
@@ -75,14 +75,23 @@ export function welcome(ui, { onBegin, again = false }) {
       // 0: welcome
       `<p><b>Thank you for playing.</b> This is an early, playable slice of <i>Sootborn: The Assay</i>, a fighting roguelite with a story told between the fights.</p>
        <p>The Assay is fifty days of war games in a valley, fought by the children of the Houses for rank. Kael comes from Cinderwell, the city under the rock, and he is in the Assay under another man's name: Edric Sorrel, Clerk of the Count, House Violet.</p>
-       <p>You start in Sorrel's room on the fourth ring of the Spire. Walk it. Things in the room open <b>memories from before</b>, of Cinderwell and the people he left there. Each one you finish brings a power back into the fights. When you are ready, open the <b>ledger</b> on the desk and begin a run: from the Pairing on night one to the Ford on day nineteen. If Kael falls for good, the run ends and you are back at the desk with what you unlocked.</p>
+       <p>You start in Sorrel's room on the fourth ring of the Spire. Walk it. Things in the room open <b>memories from before</b>, of Cinderwell and the people he left there. Each one you finish brings a power back into the fights. When you are ready, open the <b>ledger</b> on the desk and begin a run: one memory of the whole Assay, from the Pairing on night one, through Vant at the Ford on day nineteen, to the Pinning on the last day. It saves at the start of every day. If Kael falls for good, the run ends and you are back at the desk with what you unlocked.</p>
        <p>It is a playtest, so things are rough. The <b>Known bugs</b> tab lists what we already know about. Anything else you find, or any moment you were lost, is exactly what we want to hear. <code>PLAYTEST.md</code> beside the game lists what to try and what to write down.</p>`,
       // 1: scope
-      `<h3>The run · night one to day nineteen</h3>
+      `<h3>The run · night one to the last day</h3>
        <ul><li><b>Night one, the Pairing.</b> Dorian teaches the moves one at a time, then you fight him for real.</li>
        <li><b>Day three, the camp.</b> Walked, not fought: talk to House Violet, take the wood off Thorne, work the pump, light the fire.</li>
        <li><b>Days four to eighteen, the war for the river.</b> A choice of path each day: battles, raids and duels against House Teal.</li>
-       <li><b>Day nineteen, the Ford.</b> Vant, the boss duel.</li></ul>
+       <li><b>Day nineteen, the Ford.</b> Vant, the boss duel.</li>
+       <li><b>Night twenty-five, the Island.</b> Crept: the vent stack on Teal's island.</li>
+       <li><b>Day twenty-six, the Standard.</b> The Sisters Vey.</li>
+       <li><b>Night twenty-eight, the Lamp.</b> Ask and look round the camp, then name one of them at the fire. Corin Ashby.</li>
+       <li><b>Day thirty-one, the Assayer.</b> Halden Voss, on his boots, after a night on the dais. Then the vent stack, and the boots are Kael's.</li>
+       <li><b>Day forty, the Valley.</b> Flight, in the battle for the valley.</li>
+       <li><b>The last day, the Keep and the Pinning.</b> Lucan Aurel, then the Auditor's Blade, with the night of the cloak and the last night before them.</li></ul>
+       <h3>Saving</h3>
+       <ul><li>Accounts: each person playing on this device can keep their own ledger (switch, rename or delete them from the ledger's Accounts button).</li>
+       <li>The run saves at the start of every day. Pause, then <b>Save and leave</b>, and pick it up later with <b>Continue the run</b> in the ledger.</li></ul>
        <h3>Between the fights</h3>
        <ul><li>A memory to carry, which changes how Kael fights, or bread to heal. Two doors where the war can go.</li></ul>
        <h3>The room and the ring</h3>
@@ -98,7 +107,7 @@ export function welcome(ui, { onBegin, again = false }) {
       `<p>We know about these. No need to report them, unless one stops you playing.</p>
        <table>${BUGS.map(([w, t]) => `<tr><td>${w}</td><td>${t}</td></tr>`).join('')}</table>`,
       // 3: roadmap
-      `<p>The Assay is fifty days long. This build covers the first nineteen. The rest of the book, in order, and what we are working on alongside it:</p>
+      `<p>The Assay is fifty days long. This build covers the season from the first night to the last day, set piece by set piece. What is still to come, and what we are working on alongside it:</p>
        <div class="road">${ROAD.map((r, k) => `<div class="${k ? '' : 'now'}"><b>${r.when}</b><i>${r.what}</i><ul>${r.items.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
        <p style="margin-top:12px;font-size:13px;opacity:.75">Nothing here is dated, and the order can change after a playtest.</p>`,
       // 4: controls, keyboard and Xbox side by side

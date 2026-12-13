@@ -12,8 +12,9 @@
 
 import { BOSSES, PART2 } from './bosses.js';
 import { NIGHTS, NIGHT_BEFORE } from './nights.js';
-const KEY = 'gar.ledger';
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const KEY = 'gar.ledger';   // the one ledger of older builds, moved into the first account
+const PKEY = 'gar.profiles', LKEY = (id) => 'gar.ledger.' + id;
+const store = { del(k) { try { localStorage.removeItem(k); } catch {} }, get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
 // ------------------------------------------------------------------------------ memories (powers)
 // Each is something he carried up the lift. `line` is canon where given; `text` says what it does.
@@ -79,7 +80,7 @@ export function newMods() { return { dmg: {}, launch: {}, fury: 1, taken: 1, rip
 // ------------------------------------------------------------------------------ the ledger (persists)
 export function loadLedger() {
   let L = null;
-  try { L = JSON.parse(store.get(KEY) || 'null'); } catch {}
+  try { L = JSON.parse(store.get(LKEY(curId())) || 'null'); } catch {}
   if (!L || typeof L !== 'object' || L.v !== 1) L = { v: 1, runs: [], lines: 0, recalled: [...START], seen: {} };
   if (!Array.isArray(L.recalled)) L.recalled = [];
   L.runs = (Array.isArray(L.runs) ? L.runs : []).filter(r => r && typeof r === 'object').map(r => ({ ...r, at: String(r.at ?? ''), mem: Array.isArray(r.mem) ? r.mem : [] }));
@@ -104,8 +105,77 @@ export function howLocked(L, id, fromText) {
   const wait = LATER.filter(k => !L.recalled.includes(k)), k = wait.indexOf(id), n = LINES_PER_RECALL - (L.lines % LINES_PER_RECALL) + Math.max(0, k) * LINES_PER_RECALL;
   return `Play runs: every room cleared writes a line in the ledger. ${n} more line${n === 1 ? '' : 's'}.`;
 }
-export function saveLedger(L) { store.set(KEY, JSON.stringify(L)); }
-export function clearLedger() { store.set(KEY, 'null'); return loadLedger(); }
+export function saveLedger(L) { const id = curId(); store.set(LKEY(id), JSON.stringify(L)); touch(id); }
+export function clearLedger() { store.set(LKEY(curId()), 'null'); return loadLedger(); }
+
+// ------------------------------------------------------------------------------ accounts
+// Each account is its own ledger: its runs, the memories back, the roster, the ring, a run left open. The list
+// and which one is in use are kept under gar.profiles; a ledger from an older build becomes the first account.
+const now = () => Date.now();
+function readPro() {
+  let P = null; try { P = JSON.parse(store.get(PKEY) || 'null'); } catch {}
+  if (!P || typeof P !== 'object' || !Array.isArray(P.list)) {
+    P = { v: 1, cur: null, list: [] };
+    const old = store.get(KEY);
+    if (old && old !== 'null') { const id = 'a' + now().toString(36); store.set(LKEY(id), old); P.list.push({ id, name: 'Ledger 1', made: now(), last: now() }); P.cur = id; }
+  }
+  P.list = P.list.filter(a => a && typeof a.id === 'string').map(a => ({ id: a.id, name: String(a.name || 'Ledger').slice(0, 24), made: +a.made || now(), last: +a.last || 0 }));
+  if (!P.list.length) { const id = 'a' + now().toString(36); P.list.push({ id, name: 'Ledger 1', made: now(), last: now() }); }
+  if (!P.list.some(a => a.id === P.cur)) P.cur = P.list[0].id;
+  return P;
+}
+let PRO = null;
+const pro = () => PRO || (PRO = readPro(), savePro(), PRO);
+const savePro = () => store.set(PKEY, JSON.stringify(PRO));
+const curId = () => pro().cur;
+function touch(id) { const a = pro().list.find(x => x.id === id); if (a) { a.last = now(); savePro(); } }
+const cleanName = (n, fb) => String(n || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || fb;
+export const accounts = () => pro().list.map(a => ({ ...a, cur: a.id === PRO.cur, ...accountSummary(a.id) }));
+export const currentAccount = () => pro().list.find(a => a.id === PRO.cur);
+export function useAccount(id) { if (!pro().list.some(a => a.id === id)) return loadLedger(); PRO.cur = id; touch(id); return loadLedger(); }
+export function makeAccount(name) {
+  const P = pro(), id = 'a' + now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  P.list.push({ id, name: cleanName(name, `Ledger ${P.list.length + 1}`), made: now(), last: now() }); P.cur = id; savePro();
+  return loadLedger();
+}
+export function renameAccount(id, name) { const a = pro().list.find(x => x.id === id); if (a) { a.name = cleanName(name, a.name); savePro(); } }
+// gone for good: its ledger and its place in the list. If it was the one in use, the next one is; if it was the last, a fresh one
+export function deleteAccount(id) {
+  const P = pro(); if (!P.list.some(a => a.id === id)) return loadLedger();
+  store.del(LKEY(id)); P.list = P.list.filter(a => a.id !== id);
+  if (!P.list.length) P.list.push({ id: 'a' + now().toString(36), name: 'Ledger 1', made: now(), last: now() });
+  if (P.cur === id) P.cur = [...P.list].sort((a, b) => b.last - a.last)[0].id;
+  savePro(); return loadLedger();
+}
+// what the list shows for an account, read from its ledger without making it the one in use
+function accountSummary(id) {
+  let L = null; try { L = JSON.parse(store.get(LKEY(id)) || 'null'); } catch {}
+  const runs = Array.isArray(L?.runs) ? L.runs : [];
+  const best = runs.reduce((m, r) => Math.max(m, r.result === 'taken' && r.memory !== 'ford' ? 99 : +r.day || 0), 0);
+  return { runs: runs.length, pinned: runs.filter(r => r.result === 'taken' && r.memory !== 'ford').length, best,
+    mems: new Set([...START, ...(Array.isArray(L?.recalled) ? L.recalled : []), ...(Array.isArray(L?.before) ? L.before.map(b => FROM_BEFORE[b]).filter(Boolean) : [])].filter(id => BY_ID[id])).size, before: Array.isArray(L?.before) ? L.before.length : 0,
+    cont: L?.cont ? { day: L.cont.day, place: L.cont.place } : null, empty: !L || !runs.length && !(L.before || []).length && !L.cont };
+}
+
+// ------------------------------------------------------------------------------ a run left open
+// At the start of each day the run is written down, so a run shut with "save and leave" (or a closed tab) can be
+// taken up again at that day: the rooms as drawn, what he carries, his second winds and his health.
+export function checkpoint(L, run, hp) {
+  const room = run.rooms[run.i];
+  L.cont = { v: 1, seed: run.seed, i: run.i, rooms: run.rooms, mem: [...run.mem], winds: run.winds, cost: run.cost, felled: run.felled, count: run.count, n: run.n,
+    part: run.part, memory: run.memory, cloak: !!run.cloak, corin: run.corin ?? null, lamp: run.lamp ?? null, sat: run.sat ?? null, boots: run.boots ?? null,
+    hp, secs: run.secs || 0, day: room?.day ?? 0, place: room ? (room.dayName || `${room.night ? 'Night' : 'Day'} ${dayWord(room.day)}`) : '' };
+  saveLedger(L);
+}
+export function dropCheckpoint(L) { if (L.cont) { delete L.cont; saveLedger(L); } }
+export function resumeRun(L) {
+  const c = L.cont; if (!c || c.v !== 1 || !Array.isArray(c.rooms) || !(c.i >= 0 && c.i < c.rooms.length)) return null;
+  const run = { seed: c.seed, r: rng((c.seed ^ (c.i * 7919)) >>> 0), rooms: c.rooms, i: c.i, mem: (c.mem || []).filter(id => BY_ID[id]), winds: c.winds | 0, cost: +c.cost || 0, felled: c.felled | 0, count: c.count | 0,
+    started: 0, memory: c.memory || 'keep', part: c.part || 3, n: c.n || 1, secs: +c.secs || 0 };
+  for (const k of ['corin', 'lamp', 'sat', 'boots']) if (c[k] != null) run[k] = c[k];
+  if (c.cloak) run.cloak = true;
+  return { run, hp: c.hp };
+}
 
 // ------------------------------------------------------------------------------ places and people
 // Where a day can be fought. c: centre, r: the ground a man can stand on (rx, rz where it is not round),
@@ -174,8 +244,9 @@ function makeRoom(type, day, depth, r, reward, avoid) {
 // Each slot of the run is one room, or two to choose between (a door each, as the ledger shows them).
 export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = null, part = 1) {
   const r = rng(seed);
-  // the back half: the five set pieces from day twenty-six to the last day, in order (see bosses.js)
-  if (part === 2) {
+  // the back half: the five set pieces from day twenty-six to the last day, in order (see bosses.js), with the
+  // nights between. A run walks straight on into it after the Ford; `part === 2` (dev only, ?at= and ?night=) opens on it.
+  const backHalf = () => {
     const slots = PART2.map(id => { const B = BOSSES[id]; return B.battle
       ? { kind: 'fight', type: 'battle', set: id, arena: B.arena, day: B.day, time: B.time, roster: B.roster.split(''), reward: 'bread', ...TYPES.battle, field: B.field, group: B.group, allies: B.allies, pressure: B.pressure }
       : { kind: 'boss', set: id, arena: B.arena, day: B.day, night: !!B.night, time: B.time, dayName: B.dayName }; });
@@ -183,8 +254,9 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
     for (const id in NIGHT_BEFORE) { const k = slots.findIndex(q => q.set === id), nid = NIGHT_BEFORE[id], N = NIGHTS[nid]; if (k >= 0) slots.splice(k, 0, { kind: 'night', id: nid, arena: N.keep ? 'keep' : N.isle ? 'bank' : 'camp', day: N.day, night: true, time: 'night' }); }
     // day thirty-one, after the Assayer is down: the vent stack (see stackday.js). He flies from that afternoon
     { const k = slots.findIndex(q => q.set === 'assayer'); if (k >= 0) slots.splice(k + 1, 0, { kind: 'stack', id: 'stack', arena: 'foot', day: 31, time: 'overcast' }); }
-    return { seed, r, rooms: slots, i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
-  }
+    return slots;
+  };
+  if (part === 2) return { seed, r, rooms: backHalf(), i: -1, mem: [], winds: 2, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 2, n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
   const days = shuffle([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], r).slice(0, 5).sort((a, b) => a - b);
   const R = (type, k, reward, avoid) => makeRoom(type, days[k], k / 4, r, reward, avoid);
   const fork = (k, a, b) => { const A = R(a[0], k, a[1]); return { doors: [A, R(b[0], k, b[1], A.arena)] }; };
@@ -201,7 +273,8 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
     { kind: 'ford', arena: 'ford', day: 19, time: 'ford' },   // canon: the Ford is fought late, under a violet sky
   ];
   if (first) slots.splice(0, 3, R(first.type, Math.max(0, Math.min(4, first.at ?? 0)), 'memory'));   // dev: open on a given kind of day
-  return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'ford', n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
+  slots.push(...backHalf());   // and on, past the Ford, to the last day
+  return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'keep', part: 3, n: (ledger.runs[ledger.runs.length - 1]?.n || 0) + 1 };
 }
 export const roomTotal = (room) => (room.roster || []).length;
 
@@ -225,7 +298,6 @@ export function closeRun(run, ledger, result, at, secs) {
     const next = LATER.find(id => !ledger.recalled.includes(id));
     if (next) { ledger.recalled.push(next); recalled.push(BY_ID[next]); }
   }
-  if (result === 'taken' && run.part !== 2) ledger.seen.fordTaken = (ledger.seen.fordTaken || 0) + 1;
   saveLedger(ledger);
   const toNext = LATER.some(id => !ledger.recalled.includes(id)) ? LINES_PER_RECALL - (ledger.lines % LINES_PER_RECALL) : 0;
   return { entry, lines, recalled, toNext };

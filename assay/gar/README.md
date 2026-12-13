@@ -211,9 +211,13 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. The Pairing (line, Dorian, the sealed room, the fifteen, the other door), the camp's board, roll and fire ring, and Oswin, Petra and Corin are canon; Dorian's look, the room's shape and lamps, the lessons, and the camp's rewards are ours. Using the Valley narration as this game's opening is provisional. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
-## The back half (day twenty-six to the last day)
+## Accounts and saving
 
-A second run on the ledger's right page: the five set pieces after the Ford, in order, with bread or a memory between them. Text is in `src/game/bosses.js`, the people in `src/char/assay2.js`, the Keep in `src/world/keep.js`.
+`src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.
+
+## After the Ford (day twenty-six to the last day)
+
+The run goes on past the Ford (there is no separate start for it any more; `?at=N` and `?night=id` still open on it for development): the five set pieces after the Ford, in order, with the nights between and bread or a memory between them. Taking the Ford gives a second wind for the rest. Text is in `src/game/bosses.js`, the people in `src/char/assay2.js`, the Keep in `src/world/keep.js`.
 
 | Day | Fight | How it is fought |
 | --- | --- | --- |

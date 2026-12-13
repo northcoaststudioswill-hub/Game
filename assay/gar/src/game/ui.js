@@ -1,7 +1,7 @@
 // The Assay's interface is paperwork: ledger cards, ruled bars, stamped results, captions set like a
 // clerk's record. Ivory stock, iron-gall ink, a gilt rule. Nothing glows that the world would not.
 // shown on the pause card, so a playtest note can say which build it was
-export const BUILD = '2026-12-06';
+export const BUILD = '2026-12-13';
 export class UI {
   constructor() {
     const css = document.createElement('style');
@@ -118,6 +118,7 @@ export class UI {
       #roster .blank{opacity:.5}#roster .bl{letter-spacing:.08em}
       #roster .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}#roster .foot .lbl{opacity:.7}
       #pause h2{margin:0 0 8px;font-weight:500;letter-spacing:.16em;font-size:18px}
+      #pause .btn i{font-style:normal;opacity:.65;margin-left:6px;letter-spacing:.04em;text-transform:none}#pause .btn.warn,#acc .btn.warn{border-color:var(--red);color:var(--red)}
       #pause p{font-size:14px;line-height:1.55;margin:8px 0}
       #load{inset:0;display:grid;place-items:center;align-content:center;gap:12px;background:#14110e;color:#e9e1cc;transition:opacity .6s;pointer-events:auto}
       #load .bar{width:min(320px,70vw);border-color:#e9e1cc}#load .bar i{background:#e9e1cc}
@@ -125,8 +126,8 @@ export class UI {
       .ui.hide{opacity:0!important}
       #strip{display:flex;gap:5px;justify-content:center;margin-top:6px}
       #stripN{margin-top:5px;font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;opacity:.85}
-      #strip i{width:22px;height:5px;border:1px solid rgba(242,234,214,.75);box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.4)}
-      #strip i.done{background:rgba(242,234,214,.85)}#strip i.now{background:var(--gold);border-color:var(--gold)}#strip i.last{width:30px}
+      #strip i{width:13px;height:5px;border:1px solid rgba(242,234,214,.75);box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+      #strip i.done{background:rgba(242,234,214,.85)}#strip i.now{background:var(--gold);border-color:var(--gold)}#strip i.last{width:24px}#strip i.set{width:18px}
       /* the grade: one look for each place, laid over the picture. A vignette and grain that tighten in the big moments; a gilt line round a memory of the Assay */
       #grade{position:fixed;inset:0;pointer-events:none;z-index:5}
       #grade b{position:absolute;inset:0;display:block}
@@ -193,6 +194,7 @@ export class UI {
       #pause .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}
       #book .btn.sel{outline:2px solid #c9a23a;outline-offset:2px}#book .btn.go.sel{outline-color:#e8c25a}
       #book .btn .k{margin:0 0 0 8px;height:20px;min-width:20px;font-size:10px}
+      #book .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:13px}#book .acct .btn{margin:0 0 0 auto;font-size:10.5px;padding:5px 9px}#book .acct .btn i,#book .btn.go i{font-style:normal;opacity:.6;margin-left:6px;text-transform:none;letter-spacing:.04em}
       #book .prac{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 8px}#book .prac .btn{margin:0;text-align:left;font-size:12px;padding:7px 10px;text-transform:none;letter-spacing:.06em}#book .prac .btn i{font-style:normal;opacity:.6;margin-left:6px}
       #book .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
       #book .small{font-size:13.5px;line-height:1.5;opacity:.85;margin:6px 0}
@@ -451,8 +453,8 @@ export class UI {
   // the calendar strip: one mark a day of this memory, the Ford last
   strip(run) {
     const e = this.C.querySelector('#strip'); if (!run) { e.innerHTML = ''; this.C.querySelector('#stripN').textContent = ''; return; }
-    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' || r.set === 'pinning' ? ' last' : ''}"></i>`).join('');
-    this.C.querySelector('#stripN').textContent = `This run: ${Math.min(run.i + 1, run.rooms.length)} of ${run.rooms.length} · ${run.part === 2 ? 'the Keep' : 'the Ford'} is last`;
+    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' || r.set === 'pinning' ? ' last' : r.kind === 'boss' ? ' set' : ''}"></i>`).join('');
+    this.C.querySelector('#stripN').textContent = `This run: ${Math.min(run.i + 1, run.rooms.length)} of ${run.rooms.length} · ${run.rooms.at(-1)?.set === 'pinning' ? 'the Pinning' : run.rooms.at(-1)?.set === 'keep' ? 'the Keep' : 'the Ford'} is last`;
   }
   // what he is carrying, and how many times he can still get up
   carried(names, winds) { this.memEl.innerHTML = (winds > 0 || names.length ? '<span class="h">Carried:</span>' : '') + (winds > 0 ? `<span class="w" title="If he falls, he gets up">Second wind${winds > 1 ? ' ×' + winds : ''}</span>` : '') + names.map(n => `<span>${n}</span>`).join(''); }
@@ -507,7 +509,7 @@ export class UI {
   // L: the ledger; cal: the Assay's calendar; mems: [{ name, on }]; h: { open, melee, duel, close, forget }
   ledger(show, L, cal, mems, h) {
     const b = this.bookEl; b.classList.toggle('show', !!show); if (!show) return;
-    const word = (r) => r.result === 'taken' ? `<b>${String(r.n).padStart(3, '0')}</b>${r.part === 2 ? 'The last day. The Keep taken.' : 'Day nineteen. The Ford taken.'} Cost ${r.cost}.` : `<b>${String(r.n).padStart(3, '0')}</b>${r.result === 'shut' ? 'The book shut' : 'The memory broke'} at ${r.at.toLowerCase().replace(/^the /, 'the ')}, ${r.day >= 50 ? 'the last day' : 'day ' + r.day}. Cost ${r.cost}.`;
+    const word = (r) => r.result === 'taken' ? `<b>${String(r.n).padStart(3, '0')}</b>${r.memory === 'ford' ? 'Day nineteen. The Ford taken.' : 'The last day. The sun is pinned.'} Cost ${r.cost}.` : `<b>${String(r.n).padStart(3, '0')}</b>${r.result === 'shut' ? 'The book shut' : 'The memory broke'} at ${r.at.toLowerCase().replace(/^the /, 'the ')}, ${r.day >= 50 ? 'the last day' : 'day ' + r.day}. Cost ${r.cost}.`;
     const runs = [...L.runs].reverse().slice(0, 7);
     const got = mems.filter(m => m.on).length;
     b.innerHTML = `<div class="pages">
@@ -524,18 +526,18 @@ export class UI {
         ${cal.some(c => !c[2]) ? `<p class="small" style="opacity:.6;margin-top:-4px">Later pages (${cal.filter(c => !c[2]).map(c => c[1].replace(/^The /, '')).join(', ')}) are not in this build.</p>` : ''}
       </div>
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>Play</h2><hr class="rule">
-        <button class="btn go" id="bOpen">Begin a run</button>
-        <p class="small">Night one to day nineteen: the Pairing, the camp, the war for the river, then Vant at the Ford. Between fights you choose a path, a memory to carry, or bread.</p>
-        <button class="btn go" id="bPart2" style="margin-top:6px">The back half<i>· day twenty-six to the last day</i></button>
-        <p class="small">After the Ford: the Sisters Vey at the Standard, Corin Ashby at the Lamp, the Assayer, the Valley, and Lucan Aurel on the Keep. Five fights in a row, a memory or bread between.${L.runs.some(r => r.result === 'taken' && (r.part || 1) === 1) ? '' : ' Open for the playtest before the Ford is taken.'}</p>
+        <p class="acct">Account: <b>${h.account?.name || 'Ledger'}</b><button class="btn" id="bAcct">Accounts<i>· switch, new, rename, delete</i></button></p>
+        ${L.cont ? `<button class="btn go" id="bCont">Continue the run<i>· ${L.cont.place}${L.cont.day ? '' : ''}</i></button><p class="small">Taken up again at the start of that day, with what he carried.</p>` : ''}
+        <button class="btn go" id="bOpen" style="margin-top:6px">${L.cont ? 'Begin a new run<i>· gives up the open one</i>' : 'Begin a run'}</button>
+        <p class="small">One memory of the Assay from the first night to the last day: the Pairing, the camp, the war for the river and Vant at the Ford; then the Island, the Standard, the Lamp, the Assayer, the vent stack, the Valley, the Keep and the Pinning. Between fights you choose a path, a memory to carry, or bread. The run is saved at the start of every day.</p>
         <div class="lbl" style="margin-top:10px">Practice · not recorded</div>
         <div class="prac"><button class="btn" id="bSpar">The forms<i>· learn the moves on Dorian</i></button><button class="btn" id="bDuel">The Ford alone<i>· Vant, the boss duel</i></button><button class="btn" id="bMelee">Teal cadets<i>· an endless brawl</i></button></div>
-        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : this.mode === 'touch' ? '' : '<span class="k m">C</span>'}</button><button class="btn" id="bRoster">The roster<i>· the cast, what he has learned, the story</i></button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot the ledger (erase progress on this device)</a></div>
+        <div class="foot"><button class="btn" id="bClose">Close the book${this.mode === 'pad' ? '<span class="k pa B">B</span>' : this.mode === 'touch' ? '' : '<span class="k m">C</span>'}</button><button class="btn" id="bRoster">The roster<i>· the cast, what he has learned, the story</i></button><button class="btn" id="bAbout">About this playtest<i>· bugs, the road ahead</i></button><a href="#" id="bForget" class="small" style="color:inherit;opacity:.6">Blot this account's ledger (erase its progress)</a></div>
       </div></div>`;
-    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bPart2').onclick = h.part2; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about; b.querySelector('#bRoster').onclick = h.roster;
-    b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bAcct').onclick = h.accounts; if (L.cont) b.querySelector('#bCont').onclick = h.cont; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bSpar').onclick = h.spar; b.querySelector('#bClose').onclick = h.close; b.querySelector('#bAbout').onclick = h.about; b.querySelector('#bRoster').onclick = h.roster;
+    { const f = b.querySelector('#bForget'); f.onclick = (e) => { e.preventDefault(); if (f.dataset.sure) return h.forget(); f.dataset.sure = 1; f.style.opacity = 1; f.style.color = 'var(--red)'; f.textContent = 'Click again to erase everything in this account. It cannot be undone.'; }; }
     // the stick (or the arrows) walks a mark down the page's buttons; A or Enter takes the one marked
-    this.bookBtns = ['#bOpen', '#bPart2', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bRoster', '#bAbout'].map(q => b.querySelector(q)); this.bookSel(0);
+    this.bookBtns = ['#bCont', '#bOpen', '#bAcct', '#bSpar', '#bDuel', '#bMelee', '#bClose', '#bRoster', '#bAbout'].map(q => b.querySelector(q)).filter(Boolean); this.bookSel(0);
   }
   bookSel(i) { const n = this.bookBtns?.length || 0; if (!n) return; if (this.bookI != null && i !== this.bookI) this.sfx?.('move'); this.bookI = ((i % n) + n) % n; this.bookBtns.forEach((e, k) => e.classList.toggle('sel', k === this.bookI));
     const cur = this.bookBtns[this.bookI]; cur.scrollIntoView?.({ block: 'nearest' });
@@ -568,13 +570,14 @@ export class UI {
       <p style="font-size:13px;opacity:.85">A parry (guard tapped as his blow lands) puts you behind him. The boot, the ram, the heavy and the Wide Cut break a guard. The reserve fills as you hit and are hit: half buys a Breach, all of it ELEVEN.</p>
       ${opts.carried && opts.carried.length ? `<p style="font-size:13px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
       <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Sound: ${opts.sound ? 'on' : 'off'} (M) · Build ${BUILD}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pRo">Roster</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pRo">Roster</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>${opts.giveUp ? '<button class="btn" id="pG">Give up the run<i>· written in the ledger as unfinished</i></button>' : ''}`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
     this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
     this.pauseEl.querySelector('#pF').onclick = opts.flashes2;
     this.pauseEl.querySelector('#pS').onclick = opts.sound2;
     if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
+    if (opts.giveUp) { const g = this.pauseEl.querySelector('#pG'); g.onclick = () => { if (g.dataset.sure) return opts.giveUp(); g.dataset.sure = 1; g.innerHTML = 'Give up: press again<i>· the run ends here</i>'; g.classList.add('warn'); }; }
     this.pauseEl.querySelector('#pRo').onclick = opts.roster;
     // the pad: the stick along the row, A to take one, B (or the Menu button again) to go back to the fight
     this.pauseBtns = [...this.pauseEl.querySelectorAll('.btn')]; this.pauseSel(this.pauseI ?? 0);

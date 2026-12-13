@@ -491,6 +491,7 @@ export function buildHub(renderer, opts = {}) {
     // face the thing and stand still
     stop() { vel.set(0, 0, 0); an.speed = 0; an.walk?.set(0, 0, 0); },
     mark(id) { seen.add(id); },
+    reseen(ids) { seen.clear(); for (const id of ids || []) seen.add(id); },
     // a line is being said or thought: who (a ring person's id, 'kael' for him aloud, null for his thoughts), and its words.
     // The speaker's mouth moves; the face is read from the line, or is the one they rest in. speak() with nothing clears it
     speak(who, text) {

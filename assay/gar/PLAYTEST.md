@@ -1,12 +1,13 @@
 # Playtest: The Assay slice
 
-Build **2026-12-06**. The pause card shows the build date, so put it at the top of your notes.
+Build **2026-12-13**. The pause card shows the build date, so put it at the top of your notes.
 
 ## Opening it
 
 - Open `index.html` in Chrome, Edge or Safari, or use the published page. A gamepad works, and so does touch.
 - If it runs slowly, pause (Esc) and press **Quality** to switch to the lighter setting. **Impact frames** turns the white flash frames off.
-- Progress is saved in the browser. **Blot the ledger**, at the bottom of the book, erases it to start fresh.
+- **Accounts.** After the welcome note you pick who is keeping the ledger. Each account is its own save: runs, memories, the roster, the ring and a run left open. **New account**, **Rename** and **Delete** (press twice) are on the same screen, and the ledger's **Accounts** button brings it back. Progress lives in this browser only.
+- **Saving a run.** A run saves at the start of every day. Pause, then **Save and leave**: the ledger shows **Continue the run**, which starts that day again with what Kael carried and the health he had. **Give up the run** (press twice) writes it in the ledger as unfinished. **Blot this account's ledger** (press twice), at the bottom of the book, erases one account.
 - The game opens on a **welcome note**: what this is, what is in the build, the known bugs, the road ahead and the controls for keyboard and Xbox pad. Begin (Enter, or A) goes to the room. **About this playtest**, at the foot of the ledger, opens it again.
 - **Sound.** There is music and sound throughout. Browsers start it only after a key, a click or a tap, so if the room is silent, click once. **M** (or **Sound** on the pause card) turns it off and on.
 
@@ -39,9 +40,9 @@ Build **2026-12-06**. The pause card shows the build date, so put it at the top 
 - **The named have their own faces:** Petra, Oswin, Thorne, Corin and the Sisters Vey on day three, and Merrow on the Lamp night. Are they easy to tell apart from the crowd and from each other?
 - **Not in this build:** the arrival and the sorting.
 
-### The back half (new)
+### After the Ford (same run)
 
-On the ledger's right page, under Begin a run: **The back half**. Five fights from day twenty-six to the last day, with five nights walked between them, and the vent stack on day thirty-one: three fights up the keeper's stair, the collar on the crown, and the edge.
+There is no separate start for the back half any more: a run goes on past the Ford, with a second wind and a choice of bread or a memory. Five fights from day twenty-six to the last day, with five nights walked between them, and the vent stack on day thirty-one: three fights up the keeper's stair, the collar on the crown, and the edge. A whole run is long; use Save and leave.
 
 - **Night twenty-eight, the Lamp (new).** Somebody in the camp is signalling from the ridge. Ask the four on the council and look at the stores, the ridge path and the quartermaster's tent, then go to the fire. Everybody stands; you say one name. The right one is fought at the fire and may be kept or turned out. A wrong one is fought on the ridge against three, and he can only be turned out. Whoever you sat with on day three remembers it here.
 - **Night forty-nine, the Last Night (new).** Nobody to fight. Walk the camp and speak to those who are awake (Petra, Oswin, a cadet of Teal, and Lucan Aurel under truce at the ford); any three will do. Then hold to sit down at the fire.
@@ -65,7 +66,7 @@ On the ledger's right page, under Begin a run: **The back half**. Five fights fr
 |---|---|
 | Top left | Kael: health (with the number), and the **reserve**. Half a reserve buys a Breach; a full one is ELEVEN. The label says when either is ready. |
 | Top right | Who you are fighting: their health, and their **guard** (break it to stagger him). In a cadet fight it shows how many are still standing. |
-| Top middle | Where and when, and a strip of marks for this run (*This run: 3 of 9 · the Ford is last*). Under it, what Kael carries. *Second wind* means he gets up once more. |
+| Top middle | Where and when, and a strip of marks for this run (*This run: 3 of 20 · the Keep is last*). Under it, what Kael carries. *Second wind* means he gets up once more. |
 | Left | **Tab** (or View on a pad) opens the controls list. It starts shut, and the pause card always shows it. |
 | Bottom left | Lights up when Breach or ELEVEN is ready, with the buttons to press. |
 
@@ -76,15 +77,17 @@ On the ledger's right page, under Begin a run: **The back half**. Five fights fr
 3. Parry (tap guard as his blow lands) and the riposte.
 4. Breach at half a reserve, and ELEVEN at a full one.
 5. A memory pick: did you understand what the card would do in a fight?
-6. Reach Vant at the Ford, or fall trying.
-7. One practice mode.
-8. If you have one, a gamepad (an Xbox pad is what it was checked with): A opens the ledger, the stick moves through its buttons and the pause card's, B closes. On day three, X or A talks, hold X at the pump, X X RB X X RB lights the fire. In a memory, Menu leaves. On a phone, the touch controls.
-9. Walk the room and the ring. Did you find all eight memories? Was it clear which things could be looked at?
-10. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
-11. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.
-12. Walk the whole ring. Was it clear the people were remembered and not there? Did the choices read? Could you do the pipe, the wheel and the book without help?
-13. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
-14. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
+6. Reach Vant at the Ford, or fall trying. Then keep going: how far into the back half do you get?
+7. Save and leave mid-run, close the tab, come back and Continue. Did you start where you expected?
+8. Make a second account, switch between them, and delete one.
+9. One practice mode.
+10. If you have one, a gamepad (an Xbox pad is what it was checked with): A opens the ledger, the stick moves through its buttons and the pause card's, B closes. On day three, X or A talks, hold X at the pump, X X RB X X RB lights the fire. In a memory, Menu leaves. On a phone, the touch controls.
+11. Walk the room and the ring. Did you find all eight memories? Was it clear which things could be looked at?
+12. Play Last Bell to the end. Did the lines read at a comfortable pace? In No Gloves, could you time the Turn? In The Line, was it clear where the lamplight reached? In Seren and the Line, was it clear where to go next each time? In The Seat Knife, did the hook visibly grow as Brand struck, and was it clear to keep holding E?
+13. Did anyone walk through anyone, or through a wall or a table? Note the memory and the moment.
+14. Walk the whole ring. Was it clear the people were remembered and not there? Did the choices read? Could you do the pipe, the wheel and the book without help?
+15. Listen. Did the music fit each place (the room, a memory, the Pairing, the camp, the war, the Ford)? Was any sound too loud, too quiet, missing or annoying after a while?
+16. Read the welcome note. Was anything on it unclear, and did the known-bugs list match what you saw?
 
 ## What to write down
 

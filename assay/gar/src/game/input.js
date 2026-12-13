@@ -25,6 +25,7 @@ export class Input {
     this.down = {};          // button -> Set of sources holding it
     this.holdAt = {};        // button -> { at, fired: Set }
     addEventListener('keydown', (e) => {
+      if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;   /* a name being typed is not a move */
       if (e.repeat) { if (KEYS[e.code]) e.preventDefault(); return; } this.mode = 'keyboard';
       this.keys.add(e.code); const a = KEYS[e.code]; if (a) { this.press(a, 'k' + e.code); e.preventDefault(); }
       if (e.code === 'Space') { this.pressed.add('confirm'); e.preventDefault(); }

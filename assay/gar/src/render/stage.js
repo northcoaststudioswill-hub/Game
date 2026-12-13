@@ -10,6 +10,7 @@ export const QUALITY = {
 
 export function makeRenderer(q = QUALITY.high) {
   const r = new THREE.WebGLRenderer({ antialias: q.aa, powerPreference: 'high-performance' });
+  r.debug.checkShaderErrors = /[?&]shaders=1/.test(location.search);   /* reading each program's log back stalls the GPU; ?shaders=1 to check them */
   r.setPixelRatio(Math.min(devicePixelRatio || 1, q.pixelRatio));
   r.setSize(innerWidth, innerHeight);
   r.outputColorSpace = THREE.SRGBColorSpace;
