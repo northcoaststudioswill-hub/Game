@@ -7510,10 +7510,55 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  {const B=TIDE,g=B.g;let sp=null;for(const[lx,lz]of[[B.W/2+1.3,B.D/2+1.3],[-B.W/2-1.3,B.D/2+1.3]]){const[cx,,cz]=toWorld(g,lx,0,lz);if(plFree(cx,cz,.5)){sp=[cx,cz];break}}
   if(sp){const[x,z]=sp,y=plG(x,z);const s=new THREE.Group();s.position.set(x,y,z);world.add(s);const wh=vinyl('#ffffff',{roughness:.5});add(CYL(.07,.09,2.9,10),wh,s,[0,1.45,0]);add(new THREE.TorusGeometry(.35,.04,6,18),wh,s,[0,2.9,0],[Math.PI/2,0,0]);
    for(let i=0;i<4;i++)add(SPH(.06,8,6),vinyl('#3db35a'),s,[Math.cos(i*Math.PI/2)*.35,2.86,Math.sin(i*Math.PI/2)*.35]);colCyl(x,z,.1,y,y+2.9);plEm({k:'mist',n:18,x,y:y+2.85,z,per:2.4,area:'High Tide',sm:1})}}
- let tot={sm:0,bg:0};for(const e of PLACE.em){const key=e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
+ /* round 24: more places show their water.
+    Church: a stone font by the walk, a thin spout dripping into it. City Hall: a downspout fills a city rain barrel that spills
+    onto the lawn. The Mall: the canopy drips onto the sidewalk (indoor fountain, outdoor puddles). Lucky Dome: water seeps under
+    the front door between two short sandbag walls. Gutter Lanes: a downspout pours into a storm grate with a bowling ball stuck in it.
+    Cemetery: low ground mist after dark. */
+ PLACE.r24={};
+ const stone=stucco('#d6d1c6'),wat=new THREE.MeshStandardMaterial({color:'#6aa6c6',roughness:.05,metalness:.1,transparent:true,opacity:.85});
+ const plOK=(x,z,r)=>{if(inChannel(x,z,1))return false;const pts=[[x,z]];for(let a=0;a<6;a++)pts.push([x+Math.cos(a)*r,z+Math.sin(a)*r]);
+  for(const[px,pz]of pts){const h=terrainH(px,pz);for(const c of COLS){if(c.floorOnly||c===VAN.col||c.jet)continue;if(c.y1>h+.25&&c.y0<h+2&&over(c,px,pz,.08))return false}}return true};
+ const roofH=(g,d)=>{const h=supportAt(g.position.x,g.position.z,g.position.y+40)[0]-g.position.y;return h>3&&h<14?h-.45:d};
+ const tryL=(B,list,r)=>{for(const q of list){const[cx,,cz]=toWorld(B.g,q[0],0,q[1]);if(plOK(cx,cz,r))return[cx,cz,q]}return null};
+ const grp=(x,z,ry)=>{const s=new THREE.Group();s.position.set(x,plG(x,z),z);s.rotation.y=ry||0;world.add(s);return s};
+ /* Church font */
+ {const B=CHURCH,sp=tryL(B,[[B.W/2+1.5,B.D/2+1.4],[-B.W/2-1.5,B.D/2+1.4],[B.W/2+1.5,B.D/2-1],[-B.W/2-1.5,B.D/2-1]],.7);
+  if(sp){const[x,z]=sp,s=grp(x,z,B.g.rotation.y),y=s.position.y;add(CYL(.5,.6,.16,16),stone,s,[0,.08,0]);add(CYL(.16,.22,.7,12),stone,s,[0,.5,0]);
+   add(new THREE.LatheGeometry([[.08,0],[.55,.06],[.62,.24],[.56,.28],[.5,.1],[0,.1]].map(q=>new THREE.Vector2(q[0],q[1])),20),stone,s,[0,.85,0]);
+   add(new THREE.CircleGeometry(.5,20).rotateX(-Math.PI/2),wat,s,[0,1.07,0]);add(CYL(.05,.06,.9,8),stone,s,[.42,1.3,0]);add(CYL(.025,.025,.3,6),vinyl('#b08a48',{metalness:.6}),s,[.29,1.72,0],[0,0,Math.PI/2]);
+   colCyl(x,z,.62,y,y+1.15);const[dx,dy,dz]=toWorld(s,.15,1.7,0);plEm({k:'drip',n:2,x:dx,y:dy,z:dz,gy:y+1.07,per:1.1,ring:1,area:'Church',sm:1});PLACE.r24.font=[x,z]}}
+ /* City Hall rain barrel */
+ {const B=HALL,sp=tryL(B,[[B.W/2+.75,B.D/2-1.2],[-B.W/2-.75,B.D/2-1.2]],.55);
+  if(sp){const[x,z,q]=sp,sd=Math.sign(q[0]),g=B.g,y=plG(x,z),ly=y-g.position.y;const wood=vinyl('#8a5a32',{roughness:.7}),hoop=vinyl('#5a6068',{metalness:.5});
+   const s=grp(x,z,g.rotation.y);add(CYL(.45,.4,1.1,14),wood,s,[0,.55,0]);for(const hy of[.2,.9])add(new THREE.TorusGeometry(.44,.025,5,18),hoop,s,[0,hy,0],[Math.PI/2,0,0]);add(new THREE.CircleGeometry(.4,16).rotateX(-Math.PI/2),wat,s,[0,1.05,0]);
+   signPlane(s,signTex('CITY RAIN','PROPERTY OF THE PLAN','#3e3270','#ffffff'),0,.6,.452,.62);
+   const tin=vinyl('#8d96a0',{roughness:.45,metalness:.3});add(CYL(.08,.08,B.H-1.2,8),tin,g,[sd*(B.W/2+.06),(B.H+1.6)/2+ly*0,B.D/2-1.2]);add(CYL(.08,.08,.75,8),tin,g,[sd*(B.W/2+.36),1.52+ly,B.D/2-1.2],[0,0,sd*Math.PI/2.4]);
+   const[ox,oy,oz]=toWorld(g,sd*(B.W/2+.62),1.36+ly,B.D/2-1.2);plEm({k:'drip',n:3,x:ox,y:oy,z:oz,gy:y+1.05,per:.7,ring:1,area:'City Hall',sm:1});
+   const[px,,pz]=toWorld(g,sd*(B.W/2+1.55),0,B.D/2-1.2),py=plG(px,pz),[lx,ly2,lz]=toWorld(s,.42*sd,1.08,0);
+   plEm({k:'arc',n:8,x:lx,y:ly2,z:lz,v:.9,up:.2,sweep:0,base:g.rotation.y+sd*Math.PI/2,per:.6,area:'City Hall',sm:1,gy:py,pud:[px,py,pz,.55,0]});colCyl(x,z,.46,y,y+1.1);PLACE.r24.barrel=[x,z]}}
+ /* The Mall canopy drips */
+ {const B=BAYB.mall,M=B,W=34,D=19,H=roofH(M,8);PLACE.r24.mallH=H;let n=0;for(const lx of[-11,6,13]){const[x,y,z]=toWorld(M,lx,H-.2,D/2+.2),[px,,pz]=toWorld(M,lx,0,D/2+.2),[qx,,qz]=toWorld(M,lx,0,D/2+.7);if(!plOK(qx,qz,.25))continue;const py=plG(px,pz);
+   plEm({k:'drip',n:3,x,y,z,gy:py+.04,per:1.3+n*.2,ring:1,pud:[px,py,pz,.6+n*.1,0],area:'The Mall',sm:1});n++}
+  for(const[lx,lz,r]of[[-6,D/2+4,.9],[9,D/2+6,1.1]]){const[px,,pz]=toWorld(M,lx,0,lz);if(plOK(px,pz,.3))PLACE.pud.push([px,plG(px,pz),pz,r,0])}PLACE.r24.mall=n}
+ /* Lucky Dome: seep under the door, sandbag walls */
+ {const g=BAYB.casino,D=15,bag=vinyl('#b8a272',{roughness:.9});let bags=0;
+  for(const sx of[-1,1]){let cx,cz,ok=false;for(const ox of[3,2.4,3.9,4.6]){[cx,,cz]=toWorld(g,sx*ox,0,D/2+.55);if(plOK(cx,cz,.35)){ok=true;break}}if(!ok)continue;const s=grp(cx,cz,g.rotation.y);
+   for(let i=0;i<3;i++)add(RBOX(.55,.22,.36,.1),bag,s,[(i-1)*.56,.11,0],[0,(i%2)*.08,0]);for(let i=0;i<2;i++)add(RBOX(.55,.22,.36,.1),bag,s,[(i-.5)*.56,.33,0],[0,.05,0]);colCyl(cx,cz,.85,s.position.y,s.position.y+.45);bags++}
+  for(const[lx,lz,r]of[[0,D/2+1.3,1.15],[1.6,D/2+2.9,.6]]){const[px,,pz]=toWorld(g,lx,0,lz);PLACE.pud.push([px,plG(px,pz),pz,r,0])}PLACE.r24.bags=bags}
+ /* Gutter Lanes: downspout into a storm grate, a ball stuck in it */
+ {const B=BAYB.lanes,W=20,D=14,H=roofH(BAYB.lanes,6);PLACE.r24.lanesH=H;let sp=null;for(const sx of[1,-1]){const[cx,,cz]=toWorld(B,sx*(W/2+.9),0,D/2-1.5);if(plOK(cx,cz,.6)){sp=[cx,cz,sx];break}}
+  if(sp){const[x,z,sx]=sp,y=plG(x,z),ly=y-B.position.y,tin=vinyl('#8d96a0',{roughness:.45,metalness:.3});add(CYL(.09,.09,H-.6,8),tin,B,[sx*(W/2+.07),(H+.6)/2,D/2-1.5]);add(CYL(.09,.09,.6,8),tin,B,[sx*(W/2+.3),.75+ly,D/2-1.5],[0,0,sx*Math.PI/2.6]);
+   const s=grp(x,z,B.rotation.y);add(RBOX(1,.04,1,.02),DARK,s,[0,.02,0]);for(let i=-2;i<=2;i++)add(RBOX(.06,.05,.9,.01),vinyl('#5a6068',{metalness:.6}),s,[i*.18,.045,0]);
+   const ball=add(SPH(.32,18,12),vinyl('#2a3a8a',{roughness:.15,clearcoat:1}),s,[.12,.2,.08]);for(const[a,b]of[[.0,.32],[.12,.3],[-.1,.3]])add(SPH(.045,8,6),DARK,s,[.12+a*.6,.2+b*.6,.08+.18],[0,0,0]);
+   const[ox,oy,oz]=toWorld(B,sx*(W/2+.55),.6+ly,D/2-1.5);plEm({k:'arc',n:8,x:ox,y:oy,z:oz,v:.7,up:.1,sweep:0,base:B.rotation.y+sx*Math.PI/2,per:.55,area:'Gutter Lanes',sm:1,gy:y+.05,ring:0});
+   colCyl(x+0,z,.35,y,y+.5);PLACE.r24.grate=[x,z]}}
+ /* Cemetery: low mist after dark */
+ {const cp=MARKS.find(m=>m[1]==='Cemetery');if(cp){const p=cp[0];plEm({k:'fog',n:26,x:p.x,y:terrainH(p.x,p.z),z:p.z,per:26,R:11,area:'Cemetery',fg:1});PLACE.r24.fog=1}}
+ let tot={sm:0,bg:0,fg:0};for(const e of PLACE.em){const key=e.fg?'fg':e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
  const mk=(n,size,tex,op)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-999),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));
   const m=new THREE.Points(geo,new THREE.PointsMaterial({size,map:tex,vertexColors:true,transparent:true,opacity:op,depthWrite:false,sizeAttenuation:true}));m.frustumCulled=false;m.visible=false;world.add(m);return m};
- PLACE.sm=mk(tot.sm,.13,plSprite(),.9);PLACE.bg=mk(tot.bg,.34,plBubTex(),.85);
+ PLACE.sm=mk(tot.sm,.13,plSprite(),.9);PLACE.bg=mk(tot.bg,.34,plBubTex(),.85);PLACE.fg=mk(Math.max(1,tot.fg),2.6,plSprite(),.22);
  for(const e of PLACE.em)if(e.pud)PLACE.pud.push(e.pud);
  /* puddles: plain and oil-rainbow, two instanced sets */
  const ptex=canvasTex(128,128,(c,w,h)=>{const r=c.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(70,110,140,.75)');r.addColorStop(.8,'rgba(90,140,170,.6)');r.addColorStop(1,'rgba(90,140,170,0)');c.fillStyle=r;c.fillRect(0,0,w,h);c.strokeStyle='rgba(220,240,255,.5)';c.lineWidth=3;c.beginPath();c.ellipse(52,50,22,12,-.4,0,Math.PI*2);c.stroke()});
@@ -7524,20 +7569,21 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  /* ripples where drips land */
  const rmat=()=>new THREE.MeshBasicMaterial({color:'#e8f6ff',transparent:true,opacity:0,depthWrite:false});
  for(const e of PLACE.em)if(e.ring){const r=new THREE.Mesh(new THREE.RingGeometry(.12,.17,24).rotateX(-Math.PI/2),rmat());r.position.set(e.x,e.gy+.03,e.z);r.visible=false;world.add(r);e.rg=r}}
-function plUpd(dt){if(!PLACE.sm)return;let smOn=false,bgOn=false;const sp=PLACE.sm.geometry.attributes.position.array,bp=PLACE.bg.geometry.attributes.position.array,sc=PLACE.sm.geometry.attributes.color.array,bc=PLACE.bg.geometry.attributes.color.array;let smDirty=false,bgDirty=false;
+function plUpd(dt){if(!PLACE.sm)return;let smOn=false,bgOn=false;let fgOn=false,fgDirty=false;const fp=PLACE.fg.geometry.attributes.position.array,fc=PLACE.fg.geometry.attributes.color.array;const sp=PLACE.sm.geometry.attributes.position.array,bp=PLACE.bg.geometry.attributes.position.array,sc=PLACE.sm.geometry.attributes.color.array,bc=PLACE.bg.geometry.attributes.color.array;let smDirty=false,bgDirty=false;
  const night=dayK()<.4,G=9.8;
- for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=d<60&&!INDOOR,arr=e.bg?bp:sp,col=e.bg?bc:sc;
-  if(!on){if(e.on){for(let i=0;i<e.n;i++)arr[(e.i0+i)*3+1]=-999;e.on=false;if(e.bg)bgDirty=true;else smDirty=true;if(e.rg)e.rg.visible=false}continue}
-  e.on=true;if(e.bg){bgOn=true;bgDirty=true}else{smOn=true;smDirty=true}
+ for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=d<(e.fg?80:60)&&!INDOOR&&(!e.fg||dayK()<.5),arr=e.fg?fp:e.bg?bp:sp,col=e.fg?fc:e.bg?bc:sc;
+  if(!on){if(e.on){for(let i=0;i<e.n;i++)arr[(e.i0+i)*3+1]=-999;e.on=false;if(e.fg)fgDirty=true;else if(e.bg)bgDirty=true;else smDirty=true;if(e.rg)e.rg.visible=false}continue}
+  e.on=true;if(e.fg){fgOn=true;fgDirty=true}else if(e.bg){bgOn=true;bgDirty=true}else{smOn=true;smDirty=true}
   for(let i=0;i<e.n;i++){const j=(e.i0+i)*3,p=((T/e.per+i/e.n)%1+1)%1,tt=p*e.per;let x=e.x,y=e.y,z=e.z,b=1;
    if(e.k==='drip'){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G);if(tt<ft){y=e.y-.5*G*tt*tt}else y=-999;b=.9}
    else if(e.k==='arc'){const a=e.base+(e.sweep?Math.sin(T*.7)*e.sweep:0),s=(i%3)*.12+1;const fx=Math.sin(a),fz=Math.cos(a);x+=fx*e.v*s*tt;z+=fz*e.v*s*tt;y+=e.up*e.v*tt-.5*G*tt*tt;if(e.gy===undefined)e.gy=plG(e.x,e.z);if(y<e.gy+.02)y=-999;if(e.head&&i===0)e.head.rotation.y=a-e.head.parent.rotation.y+Math.PI/2;b=.95}
    else if(e.k==='bub'){const w=Math.sin(i*2.3)*.4;x+=e.dx*p*.45+Math.sin(T*1.3+i)*.25+w*p;z+=e.dz*p*.45+Math.cos(T*1.1+i)*.25;y+=p*2.6+Math.sin(T*2+i)*.1;b=1}
    else if(e.k==='steam'){x+=Math.sin(i*1.7+T*.5)*p*.6;z+=Math.cos(i*2.1+T*.4)*p*.6;y+=p*2.4;b=1-p*.5}
    else if(e.k==='mist'){const hr=CLK.h%1<.05?1.6:1,a=i/e.n*Math.PI*2;x+=Math.cos(a)*(.35+p*.9*hr);z+=Math.sin(a)*(.35+p*.9*hr);y-=p*1.6;b=.85*(1-p*.6)}
+   else if(e.k==='fog'){const a=i*2.399,r=e.R*Math.sqrt((i+.5)/e.n);x+=Math.cos(a)*r+Math.sin(T*.05+i)*1.5+(p-.5)*3;z+=Math.sin(a)*r+Math.cos(T*.04+i*1.3)*1.5;y=terrainH(x,z)+.45+Math.sin(T*.3+i)*.12;b=.9*Math.sin(p*Math.PI)}
    arr[j]=x;arr[j+1]=y;arr[j+2]=z;const c=night?.55:1;col[j]=b*c*(e.bg?.95:.8);col[j+1]=b*c*(e.bg?1:.9);col[j+2]=b*c}
   if(e.rg){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G),age=((((T/e.per-ft/e.per)*e.n)%1)+1)%1*(e.per/e.n);e.rg.visible=true;const s=1+age*5;e.rg.scale.set(s,1,s);e.rg.material.opacity=Math.max(0,.6-age*1.1)}}
- PLACE.sm.visible=smOn;PLACE.bg.visible=bgOn;if(smDirty){PLACE.sm.geometry.attributes.position.needsUpdate=true;PLACE.sm.geometry.attributes.color.needsUpdate=true}if(bgDirty){PLACE.bg.geometry.attributes.position.needsUpdate=true;PLACE.bg.geometry.attributes.color.needsUpdate=true}}
+ PLACE.sm.visible=smOn;PLACE.bg.visible=bgOn;PLACE.fg.visible=fgOn;if(fgDirty){PLACE.fg.geometry.attributes.position.needsUpdate=true;PLACE.fg.geometry.attributes.color.needsUpdate=true}if(smDirty){PLACE.sm.geometry.attributes.position.needsUpdate=true;PLACE.sm.geometry.attributes.color.needsUpdate=true}if(bgDirty){PLACE.bg.geometry.attributes.position.needsUpdate=true;PLACE.bg.geometry.attributes.color.needsUpdate=true}}
 function placeUpd(dt){if(state!=='play')return;plUpd(dt);plMusic()}
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
