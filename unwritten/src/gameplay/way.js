@@ -989,8 +989,16 @@ export class KolusWay {
     if (east && day && this.brokenTallies && player.x > 60 && player.x < 120) for (const [bx, bz] of this.brokenTallies) if (Math.abs(bx - player.x) < 1.2 && Math.hypot(bx - player.x, bz - player.z) < 1.2) { this._note('tally-broken', bx, bz, 4); break; }
     const crawl = east && night > 0.55;
     // the heaves over the buried tallies: only redrawn when how far up they are changes
-    { const u = this._tallyUp ?? 0, k = Math.round((1 - u) * 40) / 40;
-      this.heaves.visible = east && k > 0;
+    // (each tally has its own time for it, so they break the surface one here, one there, and the heaves go
+    // one by one)
+    { const u = this._tallyUp ?? 0; let any = false;
+      for (const B of this.beetles) {
+        B.tup = Math.max(0, Math.min(1, (u - (B.upOff ?? (B.upOff = Math.random() * 0.45))) / 0.55));
+        const kb = Math.round((1 - B.tup) * 40) / 40; if (kb !== B.hk) { B.hk = kb; this._heaveDirty = true; }
+        if (kb > 0) { any = true; if (Math.abs(B.g.position.x - (B.hdx ?? 1e9)) + Math.abs(B.g.position.z - (B.hdz ?? 1e9)) > 0.03) this._heaveDirty = true; }   // and it follows a tally that shifts under it
+      }
+      const k = any ? 1 : 0;
+      this.heaves.visible = east && any;
       // tread on a heave by day and the tally under it gives a small muffled tock, and the heave sinks a little
       // (it comes back up slowly)
       let flatDirty = false;
@@ -998,7 +1006,7 @@ export class KolusWay {
         const mv = Math.hypot(player.x - (this._hvx ?? player.x), player.z - (this._hvz ?? player.z)) > 1e-3;
         for (const B of this.beetles) {
           if (B.flat > 0) { B.flat = Math.max(0, B.flat - dt / 25); flatDirty = true; }
-          if (mv && !(B.flat > 0.4) && Math.abs(player.x - B.g.position.x) < 0.2 && Math.hypot(player.x - B.g.position.x, player.z - B.g.position.z) < 0.08 * B.g.scale.x + 0.1) {
+          if (mv && B.hk > 0.9 && !(B.flat > 0.4) && Math.abs(player.x - B.g.position.x) < 0.2 && Math.hypot(player.x - B.g.position.x, player.z - B.g.position.z) < 0.08 * B.g.scale.x + 0.1) {
             B.flat = 1; flatDirty = true;
             if (sound && sound.tallyCount) sound.tallyCount(this._hvp = (this._hvp || new THREE.Vector3()).set(B.g.position.x, terrainHeight(B.g.position.x, B.g.position.z) - 0.1, B.g.position.z), 1, true);
             this._note('tally-heave', B.g.position.x, B.g.position.z, 3);
@@ -1006,9 +1014,9 @@ export class KolusWay {
         }
       }
       this._hvx = player.x; this._hvz = player.z;
-      if (east && (k !== this._heaveT || flatDirty)) {
-        this._heaveT = k; const m = this._hm || (this._hm = new THREE.Matrix4());
-        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x * (1 + 0.2 * (B.flat || 0)), fy = 1 - 0.7 * (B.flat || 0); m.makeScale(r * k, 0.012 * k * fy, r * k).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
+      if (east && (this._heaveDirty || this._heaveT < 0 || flatDirty)) {
+        this._heaveT = 0; this._heaveDirty = false; const m = this._hm || (this._hm = new THREE.Matrix4());
+        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x * (1 + 0.2 * (B.flat || 0)), fy = 1 - 0.7 * (B.flat || 0), k = B.hk; B.hdx = x; B.hdz = z; m.makeScale(r * k + 1e-5, 0.012 * k * fy + 1e-5, r * k + 1e-5).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
         this.heaves.instanceMatrix.needsUpdate = true;
       } }
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
@@ -1447,7 +1455,7 @@ export class KolusWay {
         }
         B.turn += (Math.random() - 0.5) * dt * 3; B.turn *= Math.max(0, 1 - dt);
         g.rotation.y += B.turn * dt;
-        speed = hunk ? 0 : 0.09;
+        speed = hunk || (B.tup ?? 1) < 0.35 ? 0 : 0.09;
         // and when it drops they stand up again, nearly all at once
         if (was && !hunk) B.pause = 1.2 + Math.random() * 0.8;
       }
@@ -1458,7 +1466,7 @@ export class KolusWay {
         if (wd > o.hw * 0.9 || Math.hypot(x - B.hx, z - B.hz) > 7) { g.rotation.y = Math.atan2(B.hx - g.position.x, B.hz - g.position.z); x = g.position.x; z = g.position.z; }
         g.position.set(x, terrainHeight(x, z), z);
       }
-      if (speed > 0 && d < 25 && (this._tallyUp ?? 1) > 0.5) {
+      if (speed > 0 && d < 25 && (B.tup ?? 1) > 0.5) {
         B.trk = (B.trk || 0) + speed * dt;
         if (B.trk > 0.045) { B.trk = 0; B.ts = -(B.ts || 1); this._stitch(g.position.x, g.position.z, g.rotation.y, B.ts, g.scale.x); }
       }
@@ -1474,7 +1482,7 @@ export class KolusWay {
       const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
       // laid down by the gust, it rocks on its back a moment, the way a dropped dish does
       g.rotation.x = B.wob > 0 ? Math.sin(B.t * 19) * 0.16 * B.wob * B.wob : 0; g.rotation.z = -tilt;
-      const up2 = this._tallyUp ?? 1;
+      const up2 = B.tup ?? this._tallyUp ?? 1;
       g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
       // a little sand thrown up as each one breaks the surface
       if (up2 > 0.3 && !B.surfaced) { B.surfaced = true; if (d < 20) this._puff(g.position.x, g.position.y + 0.04, g.position.z, 0, 0, 0.6); }
@@ -1520,7 +1528,7 @@ export class KolusWay {
     // a spall at rest is a chip among the dead chips, which have none: it only gets one while it is off the ground
     for (const h of this.hoppers) if ((h.hop || h.skid) && near(h.g)) { const g = h.g, gy = this._top(g.position.x, g.position.z); put(g.position.x, gy, g.position.z, g.rotation.y, 0.05, 0.06, g.position.y - gy); }
     const tUp = this._tallyUp ?? 1;
-    for (const T of this.beetles) if (near(T.g) && tUp > 0.05) { const g = T.g, gy = terrainHeight(g.position.x, g.position.z), e = T.edge || 0; put(g.position.x, gy, g.position.z, g.rotation.y, 0.046 * tUp * (1 - 0.5 * e), 0.046 * tUp, 0); }
+    for (const T of this.beetles) if (near(T.g) && (T.tup ?? tUp) > 0.05) { const tUp = T.tup ?? this._tallyUp ?? 1, g = T.g, gy = terrainHeight(g.position.x, g.position.z), e = T.edge || 0; put(g.position.x, gy, g.position.z, g.rotation.y, 0.046 * tUp * (1 - 0.5 * e), 0.046 * tUp, 0); }
     const pb = this.birds[0];
     if (pb.perch && pb.perch.phase === 'sit' && this._perchAt) put(this._perchAt.x, this._perchAt.y - 0.035, this._perchAt.z, pb.g.rotation.y, 0.06, 0.2, 0);
     for (let i = n; i < (B.used || B.N); i++) B.mesh.setMatrixAt(i, B.z0);

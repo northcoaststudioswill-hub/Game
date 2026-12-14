@@ -493,7 +493,7 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
   (A Draft draws whatever keeps still; a tally counts it.) They leave fine
   stitched tracks the wind fills by morning. Two that meet stand up face to face and count each other, a tock
   each in turn, then turn their backs and go on. A cinder lying open on a stone keeps still, so a tally goes
-  over, stands at the foot of the stone facing it and gives it one tock. A footprint of his that one comes across a while after he made it is counted the same way, from the heel. By day a low heave in the sand shows where each went down,
+  over, stands at the foot of the stone facing it and gives it one tock. A footprint of his that one comes across a while after he made it is counted the same way, from the heel. They come up out of the sand one here, one there as it gets dark, and go back under the same way at first light. By day a low heave in the sand shows where each went down,
   and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same. Stand still till they ring him and then move, and they count him back down, one lower tock each, before they go. None of them will stand on edge in a strong gust: they lie down flat, rocking a moment like dropped dishes, wait it out, and stand again nearly together when it drops.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night (one at a time: a crack glows a while, then one breaks out of it with a crackle and a spit of sparks, small, growing as it climbs; at first light they go back down the same way) and tumble
   over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash;
