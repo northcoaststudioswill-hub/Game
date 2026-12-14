@@ -6,7 +6,7 @@ for(const [nm,w,h] of [['desk1440',1440,900],['desk1920',1920,1080],['phone',430
  await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(1200);
  const shot=async s=>{await p.waitForTimeout(450);await p.screenshot({path:`${OUT}/${nm}-${s}.png`})};
  await shot('title');
- await p.evaluate(()=>{__ls.SV().seen=1});await p.keyboard.press('Enter');await shot('pick');
+ await p.evaluate(()=>{const S=__ls.SV();S.seen=1;for(const q of GOALS)S.done[q.id]=1});await p.keyboard.press('Enter');await shot('pick');
  await p.evaluate(()=>{__ls.G.si=__ls.HERO.findIndex(h=>h.id==='fenty')});await shot('pick2');
  await p.keyboard.press('KeyZ');await shot('map');
  await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await shot('map2');

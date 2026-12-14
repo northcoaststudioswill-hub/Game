@@ -130,6 +130,19 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### A longer Keeper's Trail (`src/trail.js`)
+
+The newer places and keepers are earned now instead of all open from the start. The trail has 58 steps (was 30).
+- **Places:** Crooked Hollow, the Block and the Ember Wastes are open from the start. Squire's Woods, the Clanker Yard
+  and the Ohio Badlands keep their own steps. Every other place opens when you light a place next to it on the map, so
+  you choose your own way across.
+- **Keepers:** the 29 newer keepers join two or three at a time: for 5, 10 and 20 expeditions, for lighting 2, 3, 4, 5,
+  6, 8 and 10 different places, for 1500 and 3500 buddies calmed, 10 big ones, 25 supers and 5 Guardians lit. The
+  Keeper Before is last, for lighting every place. The cartridge's own keepers keep their own steps.
+- **Saves from before keep everything.** A profile that had already played when this came in gets the new steps marked
+  done, so nobody loses a keeper or a place. New profiles start at the start.
+- Holding SUPER for two seconds on the trail screen still opens everything.
+
 ### Places
 
 | Place | Opens when | Buddies | Elites | Guardian |
@@ -183,10 +196,13 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
   models, grounds and props) and `src/chaos.js` (see CHAOS above): new.
 - `src/sig.js` (auto weapons), `src/talk.js` (bios, lines, conversations), `src/worlds.js` (the eight newest places,
   their foes, models, grounds and props) and `src/map.js` (the world map): new.
+- `src/trail.js` (the longer Keeper's Trail: places open along the map, the newer keepers join for milestones): new.
 - `src/menus.js` (profiles, settings, collection, records, credits, the new title and pause menus): new.
 - `src/places.js` (the new places, their buddies and Guardians, the new keepers and trail goals) and
   `src/models2.js` (their models, ground and props): new.
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
+- `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
+  milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
 - `test/balance.js` (a bot plays whole expeditions; `node balance.js will,fenty hollow,yard 0,1,2 2` for keepers,
   places, difficulties and runs each; prints who did the damage in each place).
 - `test/menus.js` (first launch, making, switching, renaming and deleting profiles, every settings tab, settings
@@ -262,7 +278,6 @@ Known rough edges:
 - Some buddies (Clover Imps especially) read as dark shapes; they may need more colour.
 - The emoji over the hallucinations use the device's emoji font, so they look different on each phone.
 - The Clanker Yard ground is bright; the keeper's light pool is hard to see there.
-- New keepers and places are open from the start rather than earned on the Keeper's Trail.
 - The map's region labels at the edge of the screen are cut off until the camera pans over.
 - The auto weapons are first guesses: some (auras, beams) are likely much stronger than others.
 - The newest foes are static figures that slide; they do not walk or swing.
