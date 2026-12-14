@@ -505,7 +505,7 @@ export class KolusWay {
     {
       const G = S.gate, ly = C.terrain(G.x, G.z) + 5.5;
       const clay = new THREE.MeshStandardMaterial({ color: '#b5714c', roughness: 0.7 });
-      const cord = new THREE.LineBasicMaterial({ color: '#5a4636' });
+      const cord = new THREE.LineBasicMaterial({ color: '#5a4636' }); this._cordMat = cord;
       this.chimes = [[-1.05, 0.62, 0], [0.05, 0.78, 2], [1.0, 0.54, 4]].map(([dz, len, note], k) => {
         const pivot = new THREE.Group(); pivot.position.set(G.x + (k - 1) * 0.06, ly, G.z + dz);
         const drop = 0.7 + k * 0.18;
@@ -980,6 +980,7 @@ export class KolusWay {
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
     const east = player.x > 36, day = night < 0.6; this._night = night;
+    this._dimUnlit(night);
     this.sandPts.visible = east;
     // the kites go down off the drop to the face as the light goes, and the cinders come up out of its
     // cracks after: one hands the air over the stair head to the other instead of the sky just changing
@@ -1588,6 +1589,23 @@ export class KolusWay {
 
   /** The ground under a creature, remembered against where it was asked for: one that has not moved costs nothing
    *  (and the same spot asked again in one frame, by its heave or its shadow, is not worked out twice). */
+  /** Dust, sand, brush and cord take no light of their own (they are drawn flat), so they would stay day-bright in
+   *  the dark: as night comes on they are dimmed with the land, down to what the moon leaves of them. The glows
+   *  (sparks, embers, pools) are not touched. */
+  _dimUnlit(night) {
+    const lit = 1 - 0.8 * Math.min(1, Math.max(0, (night - 0.4) / 0.32));
+    if (this._dimLit !== undefined && Math.abs(lit - this._dimLit) < 0.004) return;
+    this._dimLit = lit;
+    if (!this._dims) {
+      const L = [this.grainPts, this.plume && this.plume.pts, this.spill && this.spill.pts, this.puffs && this.puffs.pts, this.sandPts, this.devilPts]
+        .filter(Boolean).map((o) => o.material);
+      if (this.brush && this.brush[0]) L.push(this.brush[0].m.material);
+      if (this._cordMat) L.push(this._cordMat);
+      this._dims = [...new Set(L)].map((m) => ({ m, c: m.color.clone() }));
+    }
+    for (const d of this._dims) d.m.color.copy(d.c).multiplyScalar(lit);
+  }
+
   /** The same, for things that only need the ground roughly (a glow on it, a soft lift): looked at afresh only once
    *  the point has moved `tol` metres from where it was last looked at. `fn` is the height to use. */
   _gNear(o, x, z, tol, fn) {
