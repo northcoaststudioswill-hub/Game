@@ -550,7 +550,9 @@ export class KolusWay {
         const hx = atMarks ? G.x - 0.85 : ROW18.x0 + 0.8 + rng() * (ROW18.x1 - ROW18.x0 - 1.6);
         const hz = atMarks ? G.z - 0.2 + (rng() - 0.5) * 0.8 : ROW18.z + (rng() - 0.5) * 1.2;
         const hy = atMarks ? gy + 5.88 : terrainHeight(hx, hz) + 0.35 + rng() * 0.3;
-        this.moths.push({ atMarks, hx, hy, hz, r: 0.18 + rng() * 0.35, a: rng() * 6.283, fa: (rng() < 0.5 ? -1 : 1) * (2.2 + rng() * 1.6), ph: rng() * 9, bump: 0, cool: rng() * 3 });
+        this.moths.push({ atMarks, hx, hy, hz, r: 0.18 + rng() * 0.35, a: rng() * 6.283, fa: (rng() < 0.5 ? -1 : 1) * (2.2 + rng() * 1.6), ph: rng() * 9, bump: 0, cool: rng() * 3, lookT: i * 0.03, lureB: null,
+          // every field it will ever carry, set now, so they all keep one shape
+          sit: 0, lure: 0, lp: null, lx: null, ly: null, lz: null, yaw: null, pitch: 0, noted: false, day: null, ox: undefined, oy: 0, oz: 0 });
       }
     }
 
@@ -1825,7 +1827,12 @@ export class KolusWay {
       // a cinder lying open on a stone or a pipe nearby is a light too: a glass moth goes over and works the air
       // round it till it leaves
       let cx = m.hx, cy = m.hy, cz = m.hz, lure = null;
-      if (!m.atMarks && this.bats) for (const bt of this.bats) if (bt.lit && bt.g.visible && Math.abs(bt.g.position.x - m.hx) < 18 && Math.hypot(bt.g.position.x - m.hx, bt.g.position.z - m.hz) < 18) { lure = bt.g.position; break; }
+      // (a cinder settles for seconds at a time: looking a few times a second is plenty)
+      if ((m.lookT = (m.lookT ?? i * 0.03) - dt) <= 0) {
+        m.lookT = 0.3; m.lureB = null;
+        if (!m.atMarks && this.bats) for (const bt of this.bats) if (bt.lit && bt.g.visible && Math.abs(bt.g.position.x - m.hx) < 18 && Math.hypot(bt.g.position.x - m.hx, bt.g.position.z - m.hz) < 18) { m.lureB = bt; break; }
+      }
+      if (m.lureB && m.lureB.lit && m.lureB.g.visible) lure = m.lureB.g.position;
       m.lure = Math.max(0, Math.min(1, (m.lure || 0) + dt * (lure ? 0.22 : -0.3)));
       if (lure) m.lp = (m.lp || new THREE.Vector3()).copy(lure);
       if (m.lure > 0 && m.lp) { const e = m.lure * m.lure * (3 - 2 * m.lure); cx += (m.lp.x - cx) * e; cy += (m.lp.y + 0.18 - cy) * e; cz += (m.lp.z - cz) * e; if (m.lure > 0.95 && Math.hypot(player.x - cx, player.z - cz) < 6) this._note('moth-cinder', cx, cz, 7); }
@@ -1849,9 +1856,15 @@ export class KolusWay {
         if (m.sit >= 1) m.pitch = 0;
         m.lx = x; m.ly = y; m.lz = z;
         const flap = m.sit >= 1 ? 0.25 + 0.55 * Math.max(0, Math.sin(m.ph * 1.6 + i)) ** 3 : 0.25 + 0.95 * (0.5 + 0.5 * Math.sin(m.ph * (26 + i) + i));
-        _v.set(x, y, z);
-        for (let side = 0; side < 2; side++) { _e.set(m.pitch || 0, m.yaw || 0, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
-        _e.set(m.pitch || 0, m.yaw || 0, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m); }
+        // one rotation for the body; each wing is the body's turned about its own z by the flap (YXZ order:
+        // body·z(flap)), so three matrices cost one Euler conversion and two cheap products
+        _v.set(x, y, z); _e.set(m.pitch || 0, m.yaw || 0, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
+        const qx = _q.x, qy = _q.y, qz = _q.z, qw = _q.w, hs = Math.sin(flap / 2), hc = Math.cos(flap / 2), _q2 = this._mq2 || (this._mq2 = new THREE.Quaternion());
+        for (let side = 0; side < 2; side++) {
+          const bz = side ? -hs : hs;
+          _q2.set(qx * hc + qy * bz, qy * hc - qx * bz, qz * hc + qw * bz, qw * hc - qz * bz);
+          _m.compose(_v, _q2, _s); this.mothWings[side].setMatrixAt(i, _m);
+        } }
       // wingbeat as a flicker of pale light (slow, and steadier, once it has settled)
       const beat = m.sit >= 1 ? 0.75 + 0.25 * Math.sin(m.ph * 2.5) : 0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i));
       const b = lamp * (0.25 + 0.75 * Math.max(pull, m.sit)) * beat;
