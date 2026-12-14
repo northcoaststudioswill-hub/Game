@@ -67,7 +67,7 @@ export function buildDistance(env) {
       coord: (p) => p.y * 0.085 + 4.0 + k * 0.7, minBed: 0.3,
     }));
   }
-  const farMesh = new THREE.Mesh(mergeSed(far), mats.stone); farMesh.name = 'distance'; farMesh.receiveShadow = false; farMesh.castShadow = false;
+  const farMesh = new THREE.Mesh(mergeSed(far), mats.far || mats.stone); farMesh.name = 'distance'; farMesh.receiveShadow = false; farMesh.castShadow = false;
   group.add(farMesh);
 
   // the monument: a banded needle threaded through a broken ring

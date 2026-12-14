@@ -48,6 +48,7 @@ export function createSedimentShared(strata) {
     uTime: { value: 0 },
     uPlayer: { value: new THREE.Vector4(0, -99, 0, 0) },
     uGust: { value: 0 },   // the valley wind's gusts down Kolu's Way (gameplay/way.js): plants out east lean with them
+    uCloud: { value: 0 },  // how hard the high cloud's shadows lie on the far country (day, and the sun well up)
   };
 }
 
@@ -57,6 +58,7 @@ const ROWS = 5;
  * opts: row, tint (Color), dust (0..1 dust on upward faces), mask (0..1 strength of aSed.z lightening),
  *       glow (emissive strength of marker beds), haze (0..1 manual aerial perspective, disables scene fog),
  *       lam (lamination frequency per metre), wobble (scale of band-edge irregularity), side,
+ *       cloud (true: the high cloud's shadows drift over it; only the far country has them)
  *       sway (metres of wind motion, weighted by aSed.z; also lets the player brush instanced plants aside)
  */
 export function sedimentMaterial(shared, opts = {}) {
@@ -72,6 +74,7 @@ export function sedimentMaterial(shared, opts = {}) {
     uTime: shared.uTime, uPlayer: shared.uPlayer, uGust: shared.uGust || { value: 0 },
     uRipple: { value: opts.ripple ?? 0 },
     uVarnish: { value: opts.varnish ?? 0 },
+    uCloud: shared.uCloud || { value: 0 },
   };
   mat.userData.sed = u;
   mat.onBeforeCompile = (sh) => {
@@ -223,7 +226,22 @@ export function sedimentMaterial(shared, opts = {}) {
         }
         #endif`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeColor, uSedA.w);\n#include <tonemapping_fragment>');
+    if (opts.cloud) {
+      // the high cloud's shadows: broad soft patches drifting slowly east over the far country, taking the
+      // sun off it (not the sky's light). Kept off the valley and the foot of its walls, where the near ground
+      // takes over and has none.
+      sh.fragmentShader = sh.fragmentShader
+        .replace('varying vec3 vSed; varying vec3 vWPos;', 'uniform float uTime; uniform float uCloud;\n        varying vec3 vSed; varying vec3 vWPos;')
+        .replace('vec3 outgoingLight =', `if (uCloud > 0.001) {
+          vec2 cq = (vWPos.xz - vec2(uTime * 2.6, uTime * 0.45)) * 0.00042;
+          float cn = texture2D(uNoise, cq).r * 0.82 + texture2D(uNoise, cq * 2.1 + 0.31).g * 0.18;
+          vec2 cb = max(abs(vWPos.xz - vec2(22.0, 0.0)) - vec2(104.0, 66.0), 0.0);
+          float cs = smoothstep(0.56, 0.68, cn) * smoothstep(6.0, 40.0, length(cb));
+          reflectedLight.directDiffuse *= 1.0 - 0.62 * uCloud * cs;
+        }
+        vec3 outgoingLight =`);
+    }
   };
-  mat.customProgramCacheKey = () => 'sediment';
+  mat.customProgramCacheKey = () => opts.cloud ? 'sediment-cloud' : 'sediment';
   return mat;
 }

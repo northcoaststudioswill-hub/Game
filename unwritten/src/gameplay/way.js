@@ -1107,6 +1107,12 @@ export class KolusWay {
     const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
     this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
     if (this.world.shared && this.world.shared.uGust) this.world.shared.uGust.value = this.gust;
+    // and the high cloud's shadows on the far country below the lip (and north of the valley): only by day,
+    // deepest with the sun well up, gone into the long light
+    if (this.world.shared && this.world.shared.uCloud) {
+      const sy = this.world.sun ? this.world.sun.dir.y : 0.6, up = Math.max(0, Math.min(1, (sy - 0.08) / 0.27));
+      this.world.shared.uCloud.value = Math.max(0, Math.min(1, (0.6 - night) / 0.15)) * up * up * (3 - 2 * up);
+    }
     // and in the ears: the wind's body swells with the gusts once he is out on the Way
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
     // and in the body: he leans into the gusts out on the open Way, and at the lip into the air coming up the
