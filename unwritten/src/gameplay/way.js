@@ -120,6 +120,47 @@ export class KolusWay {
       return { id: 'kolu' + k, k, x, y, z, focus, glow, t: k * 1.3, ring: 0 };
     });
 
+    // round each stone a ring of flat set stones, worn where people stood to sing, and a few pebbles left on
+    // the ring's west side by whoever came up the road
+    {
+      const rng = makeRng(933), flat = stratify(new THREE.DodecahedronGeometry(0.13, 0).scale(1, 0.32, 0.8), world.strata, { row: ROW.STONE, amp: 0.01, erosion: 0.02, seed: 933, coord: (p) => p.y * 3 + 2 });
+      const peb = stratify(new THREE.DodecahedronGeometry(0.05, 0).scale(1, 0.75, 0.9), world.strata, { row: ROW.FLOOR, amp: 0.005, erosion: 0.01, seed: 934, coord: (p) => p.y * 5 + 4 });
+      const nR = 9, nP = 5, mat = world.mats ? world.mats.stone : new THREE.MeshStandardMaterial({ color: '#a08668' });
+      const ring = new THREE.InstancedMesh(flat, mat, nR * this.stones.length), pebs = new THREE.InstancedMesh(peb, world.mats ? world.mats.arch : mat, nP * this.stones.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      let ri = 0, pi = 0;
+      for (const st of this.stones) {
+        for (let k = 0; k < nR; k++) {
+          // a gap on the east side, where the singer stands facing the road
+          const a = Math.PI * 0.3 + (k / nR) * Math.PI * 1.55 + (rng() - 0.5) * 0.12, r = 0.78 + rng() * 0.1;
+          const x = st.x + Math.cos(a) * r, z = st.z + Math.sin(a) * r;
+          e.set((rng() - 0.5) * 0.12, a + (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.12); q.setFromEuler(e);
+          const k2 = 0.85 + rng() * 0.4; sc.set(k2, k2, k2); v.set(x, ground(x, z) - 0.015, z);
+          m.compose(v, q, sc); ring.setMatrixAt(ri++, m);
+        }
+        let y = 0; const px = st.x - 0.62, pz = st.z + (rng() - 0.5) * 0.3, py = ground(px, pz) + 0.02;
+        for (let k = 0; k < nP; k++) {
+          // a little stack, the lowest stones the largest; the top one may have fallen off beside it
+          const off = k === nP - 1 && rng() < 0.6, s2 = 1.25 - k * 0.15;
+          e.set(rng() * 0.3, rng() * 6.28, rng() * 0.3); q.setFromEuler(e); sc.set(s2, s2, s2);
+          v.set(px + (off ? 0.14 : (rng() - 0.5) * 0.02), off ? py : py + y, pz + (off ? 0.08 : (rng() - 0.5) * 0.02));
+          m.compose(v, q, sc); pebs.setMatrixAt(pi++, m); y += 0.065 * s2;
+        }
+      }
+      ring.receiveShadow = pebs.receiveShadow = true; ring.castShadow = true; ring.name = 'song-rings'; pebs.name = 'song-offerings';
+      this.group.add(ring, pebs);
+    }
+    // when a stone is sung the ground round it answers: the loose grains jump
+    {
+      const N = 54 * this.stones.length, geo = new THREE.BufferGeometry(), rng = makeRng(935);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.05, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false }));
+      pts.frustumCulled = false; pts.visible = false; pts.name = 'song-grains'; this.group.add(pts); this.grainPts = pts;
+      this.grains = { a: Float32Array.from({ length: N }, () => rng() * 6.283), r: Float32Array.from({ length: N }, () => 0.35 + rng() * 0.9), h: Float32Array.from({ length: N }, () => 0.1 + rng() * 0.3) };
+      for (const st of this.stones) st.burst = 9;
+    }
+
     // the opened row's glass
     const glass = new THREE.Mesh(glassGeometry(ground), new THREE.MeshStandardMaterial({
       color: '#9cc9c0', roughness: 0.12, metalness: 0.05, emissive: '#1d4a46', emissiveIntensity: 0.35, transparent: true, opacity: 0.72, depthWrite: false,
@@ -236,6 +277,28 @@ export class KolusWay {
       });
     }
 
+    // rock lizards: they bask on the warm tops of the Way's boulders and the gate's sill, bob now and then,
+    // and dart off to the next rock when he comes too close
+    {
+      const skin = new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.85 }), dark = new THREE.MeshStandardMaterial({ color: '#6e5238', roughness: 0.9 });
+      const top = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 4);
+      const G = S.gate;
+      const spots = [[70, -3.5], [77, 6.5], [90, 7.5], [104, 7], [112, -1.5], [84.5, -8.5], [99, -6.5], [G.x, G.z - 1.2], [G.x, G.z + 1.6], [74, -6.5], [63, 3.4], [95, 4.5], [108, 2.5]]
+        .map(([x, z]) => ({ x, z, y: top(x, z) }));
+      this.lizSpots = spots; this._top = top;
+      this.lizards = [0, 2, 4, 5, 7, 9].map((si, k) => {
+        const g = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin);
+        body.scale.set(0.045, 0.022, 0.1); body.position.y = 0.024;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin); head.scale.set(0.028, 0.02, 0.04); head.position.set(0, 0.03, 0.12);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.2, 6).rotateX(-Math.PI / 2), dark); tail.position.set(0, 0.02, -0.18);
+        g.add(body, head, tail);
+        for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 0.012), dark); l.position.set(lx * 0.045, 0.01, lz * 0.05); l.rotation.y = lx * lz * 0.5; g.add(l); }
+        const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'lizard';
+        this.group.add(g);
+        return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k };
+      });
+    }
+
     // at night the hawks are gone and bats come out of the cracks in the escarpment, flitting over the
     // stair head and through the gate
     {
@@ -291,7 +354,7 @@ export class KolusWay {
   sing(s) {
     const first = !this.found.has(s.id);
     this.found.add(s.id); this.save();
-    s.ring = 1;
+    s.ring = 1; s.burst = 0;
     this._notes.push({ t: 0, at: s.focus, i: 3 }, { t: 0.55, at: s.focus, i: 1 });
     if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
   }
@@ -309,6 +372,7 @@ export class KolusWay {
       s.glow.material.uniforms.uA.value = Math.max(unsung ? near * (0.16 + 0.08 * Math.sin(s.t * 1.7)) : 0, s.ring * 0.6);
       s.glow.visible = (unsung && d < 10.5) || s.ring > 0.01;
     }
+    this._grains(dt);
     // the wind: long lulls, then a few seconds of it pouring down the shelves
     this.gustT += dt;
     const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
@@ -321,6 +385,8 @@ export class KolusWay {
     this.sandPts.visible = east;
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
+    for (const L of this.lizards) L.g.visible = east && day;
+    if (east && day) this._lizards(dt, player);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
@@ -379,6 +445,69 @@ export class KolusWay {
       b.m.visible = true;
       // gone over the lip, or stalled when the wind died
       if (b.s > 0.995 || (speed < 0.25 && b.y === 0)) { b.live = false; b.wait = 6 + Math.random() * 18; }
+    }
+  }
+
+  _grains(dt) {
+    let any = false;
+    const p = this.grainPts.geometry.attributes.position.array, c = this.grainPts.geometry.attributes.color.array, G = this.grains, per = 54;
+    this.stones.forEach((st, k) => {
+      st.burst += dt;
+      // two hops, one for each note (3, then 1)
+      const live = st.burst < 1.6;
+      for (let j = 0; j < per; j++) {
+        const i = k * per + j;
+        if (!live) { c[i * 4 + 3] = 0; continue; }
+        any = true;
+        const t = st.burst, hop = (u) => (u > 0 && u < 0.45 ? Math.sin(u / 0.45 * Math.PI) : 0);
+        const y = (hop(t) + 0.6 * hop(t - 0.55)) * G.h[j], r = G.r[j] * (0.85 + 0.25 * Math.min(1, t));
+        const x = st.x + Math.cos(G.a[j]) * r, z = st.z + Math.sin(G.a[j]) * r;
+        p[i * 3] = x; p[i * 3 + 1] = st.y + 0.03 + y; p[i * 3 + 2] = z;
+        c[i * 4] = 0.86; c[i * 4 + 1] = 0.76; c[i * 4 + 2] = 0.62; c[i * 4 + 3] = Math.min(1, (1.6 - t) * 1.5) * 0.9;
+      }
+    });
+    this.grainPts.visible = any;
+    if (any) { this.grainPts.geometry.attributes.position.needsUpdate = true; this.grainPts.geometry.attributes.color.needsUpdate = true; }
+  }
+
+  _lizards(dt, player) {
+    for (const L of this.lizards) {
+      L.t += dt;
+      const g = L.g;
+      if (L.run) {
+        // a dash: low and quick, the body swinging side to side
+        const R = L.run; R.t += dt;
+        const u = Math.min(1, R.t / R.dur), x = R.x0 + (R.x1 - R.x0) * u, z = R.z0 + (R.z1 - R.z0) * u;
+        const y = this._top(x, z) + Math.sin(u * Math.PI) * R.arc;
+        g.position.set(x, y, z); g.rotation.set(0, R.yaw + Math.sin(L.t * 38) * 0.25, 0);
+        L.tail.rotation.y = -Math.sin(L.t * 38) * 0.5;
+        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.tail.rotation.y = 0; }
+        continue;
+      }
+      const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
+      if (d < 4.5) {
+        // off to the spot that takes it furthest from him, not too far to run
+        let best = -1, bs = -1e9;
+        this.lizSpots.forEach((s, i) => {
+          if (i === L.spot || this.lizards.some((o) => o !== L && o.spot === i)) return;
+          const run = Math.hypot(s.x - g.position.x, s.z - g.position.z);
+          if (run > 16) return;
+          const score = Math.hypot(s.x - player.x, s.z - player.z) - run * 0.35;
+          if (score > bs) { bs = score; best = i; }
+        });
+        if (best >= 0) {
+          const s2 = this.lizSpots[best], x1 = s2.x + (Math.random() - 0.5) * 0.4, z1 = s2.z + (Math.random() - 0.5) * 0.4;
+          const len = Math.hypot(x1 - g.position.x, z1 - g.position.z);
+          L.run = { x0: g.position.x, z0: g.position.z, x1, z1, t: 0, dur: len / 6.5, arc: Math.min(0.5, len * 0.04), yaw: Math.atan2(x1 - g.position.x, z1 - g.position.z) };
+          L.spot = best;
+          continue;
+        }
+      }
+      // basking: still, then a few quick push-ups
+      L.bob -= dt;
+      const b = L.bob < 0 && L.bob > -0.6 ? Math.abs(Math.sin(-L.bob * 16)) * 0.018 : 0;
+      if (L.bob < -0.6) L.bob = 3 + Math.random() * 5;
+      g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
     }
   }
 
