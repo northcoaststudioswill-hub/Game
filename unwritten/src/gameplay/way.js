@@ -2546,6 +2546,22 @@ export class KolusWay {
         w.last.copy(w.rest);
       }
       P.t = -1;
+      // laid end to end the way they were laid to carry the water, their bores make one long flue: the first hard
+      // push of a gust down the old bed sounds the whole line, one low soft note, and blows a little sand out of
+      // the last one's open end. Kick one out of line and the line has no note (the sand still runs).
+      { const hard = this.gust > 0.68, was = this._bedHard || false; this._bedHard = was ? this.gust > 0.5 : hard;
+        const S = this.swifts, a = S[0].rest, b = S[S.length - 1].rest, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, d2 = (player.x - mx) ** 2 + (player.z - mz) ** 2;
+        if (hard && !was && d2 < 30 * 30) {
+          let true_ = true; for (const w of S) if (w.rest0 && (w.rest.x - w.rest0.x) ** 2 + (w.rest.z - w.rest0.z) ** 2 > 0.006) { true_ = false; break; }
+          this._bedBlow = 1.4 + Math.random() * 0.8; this.bedSounded = (this.bedSounded || 0) + (true_ ? 1 : 0);
+          if (true_ && sound && sound.pipeLine) sound.pipeLine(this._plP = (this._plP || new THREE.Vector3()).set(mx, a.y + 0.05, mz), Math.min(1, 0.65 + (this.gust - 0.5) * 2));
+          if (true_ && d2 < 12 * 12) this._note('pipe-voice', mx, mz, 12);
+        }
+        if (this._bedBlow > 0 && d2 < 40 * 40) {
+          this._bedBlow -= dt; this._bedAcc = (this._bedAcc || 0) + dt * 5;
+          const e = b.x > a.x ? b : a, sg = b.x > a.x ? 1 : -1;
+          while (this._bedAcc >= 1) { this._bedAcc -= 1; this._puff(e.x + sg * 0.14, e.y, e.z + (Math.random() - 0.5) * 0.04, -sg, 0, 0.4); }
+        } }
       const r0 = this.swifts[3].rest;
       if (Math.abs(player.x - r0.x) < 3 && Math.hypot(player.x - r0.x, player.z - r0.z) < 3) this._note('pipe-rest', r0.x, r0.z, 4);
       return;

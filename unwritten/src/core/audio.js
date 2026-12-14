@@ -318,6 +318,18 @@ export class Sound {
     this._noise(o, { dur: d * 0.9, type: 'bandpass', freq: 1800, q: 0.8, gain: 0.012 * k, attack: d * 0.3 });
   }
 
+  /** The pipes lying end to end in the old bed, sounded together by a gust: one low, soft, breathy note along
+   *  the whole line, swelling and going. */
+  pipeLine(pos, k = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.35); if (!o) return;
+    const f = 96 + Math.random() * 18, d = 2.2 + Math.random() * 0.9;
+    this._noise(o, { dur: d, type: 'bandpass', freq: f * 2, q: 22, gain: 0.07 * k, attack: d * 0.4, sweep: 1.04 });
+    this._tone(o, { t: d * 0.12, freq: f, dur: d * 0.8, gain: 0.02 * k, attack: d * 0.38 });
+    this._tone(o, { t: d * 0.15, freq: f * 3.02, dur: d * 0.6, gain: 0.004 * k, attack: d * 0.3 });
+    this._noise(o, { dur: d * 0.8, type: 'bandpass', freq: 900, q: 0.9, gain: 0.01 * k, attack: d * 0.35 });
+  }
+
   /** A resting pipe knocked with a foot: a dull hollow clay knock, a breath through its bore, a small roll on grit. */
   pipeKnock(pos) {
     if (!this.ready) return;
