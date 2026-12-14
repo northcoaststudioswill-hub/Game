@@ -635,12 +635,16 @@ export class KolusWay {
       const legAt = (sx, sz) => [legG, new THREE.Matrix4().makeTranslation(sx * 0.014, 0.004, sz)];
       const tripods = [bakeParts([legAt(-1, -0.01), legAt(1, 0), legAt(-1, 0.01)]), bakeParts([legAt(1, -0.01), legAt(-1, 0), legAt(1, 0.01)])];
       const beetleBody = bakeParts([[new THREE.CylinderGeometry(0.019, 0.02, 0.011, 12), new THREE.Matrix4().makeTranslation(0, 0.0095, 0)]]);
-      const stampG = bakeParts([[new THREE.TorusGeometry(0.0095, 0.0018, 3, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)],
-        [new THREE.BoxGeometry(0.0022, 0.001, 0.014), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)]]);
+      // the marks stamped in them differ, the way a count is kept in ones and fives: a ring with a stroke, a
+      // ring with a dot, two strokes, three strokes, a ring alone
+      const Y = 0.0152, ringP = () => [new THREE.TorusGeometry(0.0095, 0.0018, 3, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, Y, 0)];
+      const bar = (x) => [new THREE.BoxGeometry(0.0022, 0.001, 0.014), new THREE.Matrix4().makeTranslation(x, Y, 0)];
+      const stamps = [bakeParts([ringP(), bar(0)]), bakeParts([ringP(), [new THREE.CylinderGeometry(0.0025, 0.0025, 0.001, 6), new THREE.Matrix4().makeTranslation(0, Y, 0)]]),
+        bakeParts([bar(-0.004), bar(0.004)]), bakeParts([bar(-0.006), bar(0), bar(0.006)]), bakeParts([ringP()])];
       // they keep in three little colonies along the Way, three to each, the way tokens are kept in a pile
       this.beetles = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'tally';
-        g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stampG, mark));
+        g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stamps[k % stamps.length], mark));
         // six legs walked as two tripods (front and back on one side with the middle on the other), each
         // tripod one mesh
         const legs = tripods.map((t) => { const l = new THREE.Mesh(t, shell); g.add(l); return l; });
