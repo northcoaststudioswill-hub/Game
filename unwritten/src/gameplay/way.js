@@ -1695,6 +1695,8 @@ export class KolusWay {
       // a ball of dry brush bowling down on it sends it off as he does
       let tx = player.x, tz = player.z, scared = d < 4.5;
       if (!scared) for (const b of this.brush) if (b.live && b.y < 0.4) { const bx = b.m.position.x - g.position.x, bz = b.m.position.z - g.position.z; if (bx * bx + bz * bz < 4.4) { scared = true; tx = b.m.position.x; tz = b.m.position.z; if (d < 14) this._note('shim-brush', g.position.x, g.position.z, 14); break; } }
+      // and so does a dust devil walking over its stone
+      { const D = this.devil; if (!scared && D.life > 0 && D.life < DEVIL.life - 1 && Math.abs(D.x - g.position.x) < 2.4 && Math.hypot(D.x - g.position.x, D.z - g.position.z) < 2.4) { scared = true; tx = D.x; tz = D.z; } }
       if (scared) {
         // off to the spot that takes it furthest from him (or from the brush), not too far to run
         let best = -1, bs = -1e9;
