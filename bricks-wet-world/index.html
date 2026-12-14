@@ -207,7 +207,7 @@ body.opn #opnSkip{display:block}
 #tut .tp{font-weight:800;font-size:.92rem;line-height:1.35}
 #tut .tl{display:grid;gap:1px;font-weight:800;font-size:.78rem;margin-top:4px}
 #tut .tl span{opacity:.55}#tut .tl span.cur{opacity:1;color:#13a3ad}#tut .tl span.ok{opacity:.8;color:#3db35a}
-#tut.pop{animation:tutin .35s cubic-bezier(.2,1.5,.4,1)}@keyframes tutin{from{transform:scale(.9);opacity:0}}
+#tut.pop{animation:tutin .35s cubic-bezier(.2,1.5,.4,1)}#tut{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}#tut .tk::after{content:' \25BE';opacity:.8}#tut.mini .tk::after{content:' \25B8'}#tut.mini .tp,#tut.mini .tl{display:none}#tut.mini .tile{padding:6px 12px 7px;gap:1px}#tut.mini .th{font-size:1rem}#tut .tl span[data-i]{cursor:pointer}@keyframes tutin{from{transform:scale(.9);opacity:0}}
 body.touch #tut{transform:scale(.8);transform-origin:top left;top:120px}
 .gb{display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;padding:0 .2em;box-sizing:border-box;border-radius:999px;font:900 .78em/1 sans-serif;color:#fff;background:#2a3038;border:2px solid #fff;margin:0 .12em;vertical-align:.08em;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .gb.gA{background:#3db35a}.gb.gB{background:#e0412f}.gb.gX{background:#2f6fdb}.gb.gY{background:#e8b820;color:#1d1d1d}
@@ -235,6 +235,11 @@ body.touch #opnSkip{pointer-events:auto;font-size:1rem;padding:10px 14px;backgro
  body.touch #banner{left:max(10px,env(safe-area-inset-left));transform:none;top:calc(max(10px,env(safe-area-inset-top)) + 40px);width:calc(100vw - 140px);text-align:left}
  body.touch #say{left:max(10px,env(safe-area-inset-left));right:70px;bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 172px);width:auto;min-width:0}
  body.touch #tut{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 250px);transform:scale(.7);transform-origin:bottom left}
+ body.touch #tut:not(.mini){width:min(300px,62vw)}
+ body.touch #tut.mini{width:auto;max-width:62vw}
+ body.touch #count .tile{gap:6px;padding:5px 12px 5px 8px}
+ body.touch #count .sep{margin:0 2px}
+ body.touch #count #clk{font-size:1.15rem}
  body.touch #tbtns{grid-template-areas:". . rig" "j talk swap" "jet snake pound" "van hit jump"}
  body.touch #areaCard{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}
 }
@@ -5885,10 +5890,25 @@ function tutStep(first){const el=$('tut');el.hidden=false;el.classList.remove('p
  if(TUT.stage==='missions'){for(const m of MISS)if(!TUT.done.includes(m.id)&&m.go)try{m.go()}catch(e){}tutTrack(0)}
  tutDraw()}
 function tutDraw(){const el=$('tut');if(TUT.stage==='basic'){const s=BASICS[TUT.step];if(!s)return;
-  el.querySelector('.tk').textContent='FIRST SHIFT · THE BASICS · '+(TUT.step+1)+' / '+BASICS.length;el.querySelector('.th').textContent=s.h;el.querySelector('.tp').innerHTML=padOn?gly(s.t()):esc(s.t());el.querySelector('.tl').innerHTML=''}
+  el.querySelector('.tk').textContent='FIRST SHIFT · THE BASICS · '+(TUT.step+1)+' / '+BASICS.length;el.querySelector('.th').textContent=s.h;el.querySelector('.tp').innerHTML=padOn?gly(s.t()):esc((document.body.classList.contains('touch')&&!padOn&&typeof TUT_TOUCH!=='undefined'&&TUT_TOUCH[s.id])||s.t());el.querySelector('.tl').innerHTML=''}
  else if(TUT.stage==='missions'){const m=MISS[TUT.track];el.querySelector('.tk').textContent='FIRST SHIFT · ONE OF EVERYTHING · '+TUT.done.length+' / '+MISS.length;
-  el.querySelector('.th').textContent=m?m.h:'';el.querySelector('.tp').innerHTML=m?esc(m.t)+'<br><small style="opacity:.7">'+(padOn?gly('D-pad ◀ ▶ · switch mission'):'[ and ] · switch mission')+'</small>':'';
-  el.querySelector('.tl').innerHTML=MISS.map((q,i)=>'<span class="'+(TUT.done.includes(q.id)?'ok':i===TUT.track?'cur':'')+'">'+(TUT.done.includes(q.id)?'✓ ':i===TUT.track?'▸ ':'· ')+esc(q.h)+'</span>').join('')}}
+  el.querySelector('.th').textContent=m?m.h:'';el.querySelector('.tp').innerHTML=m?esc((document.body.classList.contains('touch')&&!padOn&&typeof TUT_TOUCH_M!=='undefined'&&TUT_TOUCH_M[m.id])||m.t)+'<br><small style="opacity:.7">'+(padOn?gly('D-pad ◀ ▶ · switch mission'):document.body.classList.contains('touch')?'Tap a job to track it · tap the title to fold':'[ and ] · switch mission')+'</small>':'';
+  el.querySelector('.tl').innerHTML=MISS.map((q,i)=>'<span data-i="'+i+'" class="'+(TUT.done.includes(q.id)?'ok':i===TUT.track?'cur':'')+'">'+(TUT.done.includes(q.id)?'✓ ':i===TUT.track?'▸ ':'· ')+esc(q.h)+'</span>').join('')}if(typeof tutMini==='function')tutMini()}
+/* ---------- the first-shift panel: folded to one line on phones and small screens, opens on tap.
+   Folded shows the step count and the job being tracked; open shows the how-to and the list (tap a job to track it).
+   The choice sticks once the player taps it. Touch wording replaces keyboard keys in the basics. ---------- */
+var TUT_TOUCH={move:'Drag on the left side of the screen to run around.',look:'Drag on the right side to swing the camera.',jump:'Tap Jump. Tap it again in the air: double jump.',
+ pound:'Tap Jump, then Pound in the air. Pounds open drains and flatten spawns.',plunger:'Tap Plunger. Three taps for the full combo.',talk:'Walk up to Gary (the pink pin) and tap Talk.',
+ j:'Next to Zeke, Mort or Mayor Glenn, tap Call a J. It buffs Brick.',cash:'Grab 3 bills. Rooftops, ledges, the river.',phone:'Tap II, then Phone: map, people, jobs, today.',van:'Tap Van. Pick a place, then go. Gary drives.'};
+function tutMiniWant(){let v=null;try{v=localStorage.getItem('bww_tutMini')}catch(e){}if(v==='1')return true;if(v==='0')return false;
+ return document.body.classList.contains('touch')||innerWidth<760||innerHeight<520}
+function tutMini(){const el=$('tut');if(!el)return;const m=tutMiniWant();el.classList.toggle('mini',m);
+ if(m){const tk=el.querySelector('.tk');if(TUT.stage==='missions')tk.textContent='FIRST SHIFT · '+TUT.done.length+' / '+MISS.length;else if(TUT.stage==='basic')tk.textContent='THE BASICS · '+(TUT.step+1)+' / '+BASICS.length}}
+{const el=$('tut');if(el)el.addEventListener('click',e=>{e.stopPropagation();const sp=e.target.closest&&e.target.closest('.tl span[data-i]');
+  if(sp&&!el.classList.contains('mini')&&TUT.stage==='missions'){const i=+sp.dataset.i;if(!TUT.done.includes(MISS[i].id)){TUT.track=i;tutTrack(0);return}}
+  const m=!el.classList.contains('mini');try{localStorage.setItem('bww_tutMini',m?'1':'0')}catch(err){}if(typeof tutDraw==='function')tutDraw()});
+ for(const ev of['touchstart','touchend','pointerdown'])el&&el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})}
+var TUT_TOUCH_M={run:'Tap Van and pick a supply run. Carry it back to the passenger door.',sesh:'Tap Rig next to anybody. Light it, rip it, send it.'};
 function tutTrack(d){const open=MISS.map((m,i)=>i).filter(i=>!TUT.done.includes(MISS[i].id));if(!open.length)return;let k=open.indexOf(TUT.track);if(k<0)k=0;else k=(k+d+open.length)%open.length;TUT.track=open[k];
  const m=MISS[TUT.track];let t=null;try{t=m.tg()}catch(e){}if(t)PHN.ping=t.rig?t:{loc:true,key:'m'+m.id,label:m.h,x:t.x,y:(t.y!==undefined?t.y:terrainH(t.x,t.z)),z:t.z,s:1};else PHN.ping=null;tutDraw()}
 function updTut(dt){if(OPN.on||!TUT.stage||TUT.stage==='done'||state!=='play'||cine)return;
