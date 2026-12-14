@@ -1944,6 +1944,25 @@ export class KolusWay {
       c.v += (push - c.a * 9 - c.v * 0.9) * dt; c.a += c.v * dt;
       c.pivot.rotation.x = c.a; c.pivot.rotation.z = c.a * 0.3;
     }
+    // after dark a cinder tumbling in under the lintel brushes a tube now and then: it swings, a small note,
+    // and a few sparks come off the cinder
+    if (this._cinderOn > 0.5 && near) {
+      const v = this._chv || (this._chv = new THREE.Vector3()), S = this.sparks;
+      for (const c of this.chimes) {
+        if ((c.cinT = (c.cinT || 0) - dt) > 0) continue;
+        c.pivot.children[1].getWorldPosition(v);
+        for (const b of this.bats) {
+          if (!b.g.visible || b.lit) continue; const q = b.g.position;
+          if (Math.abs(q.x - v.x) < 0.3 && q.distanceTo(v) < 0.3) {
+            c.cinT = 3; c.v += (q.z < v.z ? 1 : -1) * 0.4;
+            if (sound && sound.windChime) sound.windChime(v, c.note, 0.45);
+            if (S) for (let k = 0; k < 5; k++) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = q.x + (Math.random() - 0.5) * 0.08; S.y[i] = q.y; S.z[i] = q.z + (Math.random() - 0.5) * 0.08; S.vy[i] = -0.1 - Math.random() * 0.3; S.age[i] = 0; }
+            if (Math.hypot(player.x - v.x, player.z - v.z) < 12) this._note('cinder-chime', v.x, v.z, 12);
+            break;
+          }
+        }
+      }
+    }
     this._chq = this._chq || []; if (this.kChT > 0) this.kChT -= dt;
     for (let i = this._chq.length - 1; i >= 0; i--) { const q = this._chq[i]; if ((q.t -= dt) <= 0) { if (sound) sound.windChime(q.at, q.i); this._chq.splice(i, 1); } }
     for (let k = 0; k < 2; k++) {

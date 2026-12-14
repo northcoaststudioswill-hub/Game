@@ -497,7 +497,8 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
   over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash;
-  one low over the ground throws a faint warm round on it.
+  one low over the ground throws a faint warm round on it. One tumbling in under the Low Gate's lintel
+  sometimes brushes a hanging clay tube, which swings and gives a small note.
   Now and then one lies open on the top of a stone he has sung, where the song left a little warmth, or
   across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
   the same kilns. Glass moths come over to work the air round it.

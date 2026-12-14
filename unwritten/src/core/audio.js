@@ -313,9 +313,9 @@ export class Sound {
   }
 
   /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
-  windChime(pos, index) {
+  windChime(pos, index, soft = 1) {
     if (!this.ready) return;
-    const o = this._out(pos, 0.35); if (!o) return;
+    const o = this._out(pos, 0.35 * soft); if (!o) return;
     const scale = [0, 3, 5, 7, 10], f = 523.3 * Math.pow(2, scale[index % scale.length] / 12) * (0.995 + Math.random() * 0.01);
     this._noise(o, { dur: 0.015, type: 'bandpass', freq: f * 4, q: 2, gain: 0.05, attack: 0.001 });
     this._tone(o, { freq: f, dur: 1.8, gain: 0.05, attack: 0.004 });
