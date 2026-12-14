@@ -570,6 +570,8 @@ export class KolusWay {
       const headG = new THREE.BoxGeometry(0.096, 0.056, 0.05);
       const tipG = new THREE.BoxGeometry(0.06, 0.006, 0.06);
       const pinG = new THREE.BoxGeometry(0.014, 0.014, 0.03);
+      // the four pins never move against the body, so they are one mesh
+      const pinsG = bakeParts([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([lx, lz]) => [pinG, new THREE.Matrix4().compose(new THREE.Vector3(lx * 0.05, 0.006, lz * 0.06), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), lx * lz * 0.6), new THREE.Vector3(1, 1, 1))]));
       this.lizards = [0, 2, 13, 5, 7, 9].map((si, k) => {
         const g = new THREE.Group(), body = new THREE.Mesh(wedgeG, skin);
         body.position.y = 0.012;
@@ -579,7 +581,7 @@ export class KolusWay {
         const tail = new THREE.Mesh(tipG, dark); tail.position.set(0, 0.008, -0.13);
         g.add(body, head, tail);
         // four stone pins under it for legs, short, set splayed
-        for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = new THREE.Mesh(pinG, dark); l.position.set(lx * 0.05, 0.006, lz * 0.06); l.rotation.y = lx * lz * 0.6; g.add(l); }
+        g.add(new THREE.Mesh(pinsG, dark));
         const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'shim';
         this.group.add(g);
         return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k, baseY: sp.y };
@@ -756,6 +758,8 @@ export class KolusWay {
       const inner = new THREE.MeshStandardMaterial({ color: '#2b1912', roughness: 1, side: THREE.BackSide });
       const tubeG = new THREE.CylinderGeometry(0.075, 0.085, 0.62, 10, 1, true).rotateX(Math.PI / 2);
       const collarG = new THREE.TorusGeometry(0.088, 0.014, 4, 10);
+      // the outside of the tube and its collar are one mesh
+      const shellG = bakeParts([[tubeG, new THREE.Matrix4()], [collarG, new THREE.Matrix4().makeTranslation(0, 0, 0.29)]]);
       const finG = (s) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.2, s * 0.62, 0, -0.18, 0, 0, -0.26], 3)); g.computeVertexNormals(); return g; };
       const G = S.gate, rng = makeRng(808), gy = C.terrain(G.x, G.z);
       // their loops go round high over the Low Gate's cut, above the walls either side of it (about 25 m up)
@@ -765,9 +769,9 @@ export class KolusWay {
         // two thin fins of clay along its sides, swept back; the tube spins on its length between them
         L.add(new THREE.Mesh(finG(-1), mat)); R.add(new THREE.Mesh(finG(1), mat));
         L.position.x = -0.07; R.position.x = 0.07;
-        const tube = new THREE.Group(), collar = new THREE.Mesh(collarG, mat); collar.position.z = 0.29;
+        const tube = new THREE.Group();
         const innerMat = inner.clone(); innerMat.emissive = new THREE.Color('#ff5a1e'); innerMat.emissiveIntensity = 0;
-        tube.add(new THREE.Mesh(tubeG, mat), new THREE.Mesh(tubeG, innerMat), collar);
+        tube.add(new THREE.Mesh(shellG, mat), new THREE.Mesh(tubeG, innerMat));
         g.add(tube, L, R);
         g.scale.setScalar(0.42); g.visible = false; g.name = 'pipe'; this.group.add(g);
         return { g, L, R, tube, innerMat, glow: 0, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
@@ -875,7 +879,8 @@ export class KolusWay {
     const dusk = night > 0.1 && night < 0.62 && player.x > 24;
     // they get up out of the bed as the light goes, and come back down into it when the cinders come out
     this._pipeFly = Math.max(0, Math.min(1, this._pipeFly + (dusk ? 1 : -1) * dt * 0.22));
-    const pipesOn = player.x > 24 && player.x < 130;
+    // lying in the bed they are small things: only drawn when he is near enough to see them
+    const pipesOn = player.x > 24 && player.x < 130 && (this._pipeFly > 0 || Math.abs(player.x - this.swifts[3].rest.x) < 45);
     for (const w of this.swifts) w.g.visible = pipesOn;
     if (pipesOn) this._swifts(dt, player, sound, night);
     // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
