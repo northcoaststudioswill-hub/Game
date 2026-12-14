@@ -6859,7 +6859,7 @@ function insOffice1(C){const s=C.name;
 function insOffice2(C){const s=C.name;
  if(s==='H.O.A.'){insBuy(5,()=>{if(!insDayDone(C.key+':due')){INSIDE.st.day[C.key+':due']=CLK.day;repAdd(1,'inside')}say('Dues received. Please stop smiling.','MS. PRUNELLA')});return}
  if(s==='POLLING PLACE'){say(insLine(["Four days out. Glenn is running against nobody. Nobody is polling well.","Write-ins are allowed. Last year Gary got three votes. He didn't run.","Polls open at seven. Doors open at eight. That's democracy."],C.talk=(C.talk||0)+1),C.info.who);return}
- if(s==='COURTROOM'){say(insLine(["The judge is in recess. Recess means lunch.","Approach slowly. Judge Moody bites. Legally.","No cameras, no phones, no plungers. Fine, one plunger."],C.talk=(C.talk||0)+1),C.info.who);return}
+ if(s==='COURTROOM'){for(let i=0;i<3;i++)setTimeout(()=>tone(200,150,.07,'square',.09),i*170);say(insLine(["Approach slowly. I bite. Legally.","Mr. Brick. Your case is the People versus a puddle. Sit down.","Court fines you one dollar for a wet hat. Suspended. Dry off.","Lazy river? This court has no objection. This court owns a float."],C.talk=(C.talk||0)+1),'JUDGE MOODY');return}
  insTalk(C)}
 function insSlot(bet){const r=Math.random();let win=0;if(r<.02)win=bet*20;else if(r<.1)win=bet*4;else if(r<.3)win=bet*2;
  for(let i=0;i<6;i++)setTimeout(()=>tone(400+i*90,400+i*90,.06,'square',.04),i*90);
@@ -6954,7 +6954,7 @@ const IBX={
    insP(-3.6,-1.9,'Peek in the ballot box',C=>say(insLine(["Empty. Just a gum wrapper and somebody's hope.","There's a note: 'GARY FOR MAYOR'. In Gary's handwriting.","It's locked. It's also cardboard. I respect the effort."],(C.bb=(C.bb||0)+1))))]},
  'COURTROOM':(R,t,g)=>{for(const x of[-4,4])for(const z of[-2.2,-3.6]){insBox(R,g,x,0,z,3,.45,.5,'#6a3a2a',true);insBox(R,g,x,.45,z-.22,3,.55,.08,'#5a3020')}
   insBox(R,g,6.6,0,.6,1,1.1,1,'#6a3a2a',true);insBox(R,g,6.6,1.1,.6,1.1,.06,1.1,'#3a2018');insCyl(g,6.6,1.16,.6,.02,.35,'#222');
-  insPlane(g,1,1,canvasTex(128,128,(c,w,h)=>{c.fillStyle='#d8b060';c.beginPath();c.arc(64,64,60,0,7);c.fill();c.fillStyle='#3a2018';c.font='bold 22px serif';c.textAlign='center';c.fillText('MISTAKE',64,58);c.fillText('BAY',64,84)}),[0,3,5.43],Math.PI);
+  insPlane(g,1,1,canvasTex(128,128,(c,w,h)=>{c.fillStyle='#d8b060';c.beginPath();c.arc(64,64,60,0,7);c.fill();c.fillStyle='#3a2018';c.font='bold 22px serif';c.textAlign='center';c.fillText('MISTAKE',64,58);c.fillText('BAY',64,84)}),[-4.5,2.6,5.43],Math.PI);
   t.pts=[insP(-4,-1.3,'Sit in the gallery',()=>{P.buffT=Math.max(P.buffT||0,6);say(pick(["Court is boring. I love it.","Case 112: The People versus a puddle. The puddle's winning."]))}),
    insP(5.45,.3,'Take the witness stand',C=>insOnce(C,'ws',()=>{repAdd(1,'inside');say(insLine(["I swear to tell the truth, the whole truth, and nothing but the plumbing.","Where was I on the night of the flood? Under a sink. Always under a sink.","Objection! Wait, I'm the witness. Sorry. Carry on."],CLK.day));setTimeout(()=>say("The witness may step down. Please.",'BAILIFF KNOX'),2400)},"You've testified today. The jury needs a break from you."))]},
  'GAS-N-GO':(R,t,g)=>{insBox(R,g,-3.8,0,-3,1,.9,.8,'#2a2a30',true);add(RBOX(.9,.8,.7,.04),GLASS,g,[-3.8,1.3,-3]);insCyl(g,-3.8,.9,-3,.2,.2,'#d8b060');
@@ -6968,6 +6968,43 @@ const IBX={
     if(!insDayDone(C.key+':ws')){INSIDE.st.day[C.key+':ws']=CLK.day;P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+10)}say(pick(["I wished for a lazy river. And a pretzel.","Wished for low rent. Fountain laughed. Fountains can't laugh. This one did."]))})),
    insP(-3.8,-2.1,'Read the mall map',()=>banner('MALL MAP','Open: pretzels, shoes, the fountain. Closed: everything grey. You are here, which is the open half.'))]}
 };
+
+const insJobsDone=()=>{try{return JOBS.filter(j=>j.done).length}catch(e){return 0}};
+Object.assign(IBX,{
+ "TONY'S":(R,t,g)=>{insBox(R,g,3.4,0,-3.9,1.6,.9,.8,'#fbf8f0',true);add(RBOX(1.5,.6,.7,.04),GLASS,g,[3.4,1.2,-3.9]);for(let i=0;i<3;i++){add(CYL(.2,.2,.1,14),insM(['#e8a040','#c84a3a','#f0d080'][i]),g,[2.95+i*.45,1.0,-3.9])}
+  const ph=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#3a2a20';c.fillRect(0,0,w,h);for(let i=0;i<6;i++){c.fillStyle=['#fbf8f0','#ffe9a8','#bfeaf5'][i%3];c.fillRect(12+(i%3)*82,10+(i>>1&1)*58,70,50)}c.fillStyle='#d8282f';c.font='bold 16px sans-serif';c.fillText('BANNED',90,124)});
+  insPlane(g,2.2,1.1,ph,[-3.5,2,-5.44]);
+  t.pts=[insP(3.4,-2.7,'Buy a slice of pie · $4',C=>insBuy(4,()=>{P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+30);say(pick(["Cherry. Or beet. Tony won't say.","Pie. The real reason anybody comes here."]));setTimeout(()=>say("Plate goes back. Fork goes back. You go away.",'TONY'),2300)})),
+   insP(-3.5,-4.2,'Read the Wall of Banned',C=>say(insLine(["Banned: Gary. Reason: 'asked for ketchup on pie'.","Banned: Mayor Glenn. Reason: 'tipped in coupons'.","Banned: a seagull. Reason: 'knows what it did'."],(C.wb=(C.wb||0)+1))))]},
+ 'SPIN CITY':(R,t,g)=>{insBox(R,g,5.5,0,-4.8,1,1.9,.8,'#3ac8ff',true);for(let i=0;i<6;i++)insBox(R,g,5.25+(i%2)*.5,.8+(i>>1)*.3,-4.39,.35,.2,.03,['#ffd23d','#ff5fa2','#7ad860'][i%3]);
+  insBox(R,g,-3.5,1.1,-5.42,1.8,1.2,.06,'#c89a5a');for(let i=0;i<5;i++)insBox(R,g,-4.1+(i%3)*.6,1.35+(i>3?0:(i>>1&1))*.5,-5.37,.4,.35,.02,['#fff','#ffe9a8','#bfeaf5'][i%3]);
+  t.pts=[insP(5.5,-3.6,'Buy soap from the machine · $1',()=>insBuy(1,()=>{tone(500,300,.15,'square',.05);say(pick(["Lemon Thunder detergent. Smells like a lightning storm in a fruit stand.","The machine gave me two. It likes me."]))})),
+   insP(-3.5,-4.3,'Read the lost pets board',C=>say(insLine(["LOST: one iguana, answers to Kevin. Not that Kevin.","FOUND: a cat in washer four. Cat is fine. Washer is haunted.","LOST: my will to fold. Reward: none."],(C.lp=(C.lp||0)+1))))]},
+ 'THE GUTTER':(R,t,g)=>{insBox(R,g,4.6,0,-4.2,2.2,.8,1.2,'#5a3a28',true);insBox(R,g,4.6,.8,-4.2,2,.05,1,'#2a7a4a');for(let i=0;i<6;i++)add(SPH(.06,8,6),insM(['#ffd23d','#d8282f','#2f6fdb','#ff9a3a','#7a62d8','#fbf8f0'][i]),g,[4.1+(i%3)*.2,.9,-4.3+(i>>1&1)*.15]);
+  insCyl(g,4.6,1.9,-4.2,.25,.15,'#2a2a2a');add(CYL(.2,.2,.05,12),mglow('#fff2c0'),g,[4.6,1.85,-4.2]);
+  t.pts=[insP(4.6,-2.9,'Shoot pool',C=>{noise(.08,2000,1,.15,'highpass',1500);const n=Math.random()*4|0;setTimeout(()=>{if(n)tone(300,200,.06,'square',.06);say(n?n+' ball'+(n>1?'s':'')+' down. Lou says that counts as a run.':"Scratched. The cue ball went in the drink. Like everything here.")},300)})]},
+ 'HIGH TIDE':(R,t,g)=>{for(const[x,c]of[[-4.6,'#7a62d8'],[-3,'#3fd0c0']])add(SPH(.6,14,10),insM(c,.95),g,[x,.35,-3],[0,0,0],[1,.6,1]);
+  insCyl(g,-3.8,0,-4.6,.12,.2,'#2a2a30');add(CYL(.1,.16,.5,12),mglow('#ff7ad8'),g,[-3.8,.45,-4.6]);
+  insPlane(g,1.6,1.2,insPoster('ON THE|MENU','Low Tide|Riptide|Puddle Haze',"#0a5a4a","#c8ffd0"),[4,2,-5.44]);
+  t.pts=[insP(-3.8,-2,'Sink into a beanbag',()=>{P.buffT=Math.max(P.buffT||0,12);noise(.6,200,1,.05,'lowpass',300);say(pick(["Oh no. I live here now.","This beanbag knows things about me."]))}),
+   insP(4,-4.3,'Read the menu board',()=>banner('HIGH TIDE MENU','Low Tide: mellow. Riptide: not mellow. Puddle Haze: tastes like rain. Ask Sky, not Gary.'))]},
+ 'DRAIN DADDIES':(R,t,g)=>{insBox(R,g,-4,0,-5.05,2,1.6,.5,'#6a4a30',true);for(let i=0;i<4;i++){insCyl(g,-4.6+i*.4,1.6,-5.05,.08,.12,'#d8b060');add(CYL(.1,.04,.25,10),insM('#d8b060',.3),g,[-4.6+i*.4,1.85,-5.05])}
+  insPlane(g,1,1.3,insPoster('EMPLOYEE|OF THE|MONTH','Gary|(again)',"#fbf8f0","#2f6fdb"),[-1.8,2.2,-5.44]);
+  insBox(R,g,4,0,-4.9,1,.9,.7,'#4a4a50',true);insCyl(g,4,.9,-4.9,.18,.35,'#2a2a2a');add(CYL(.12,.12,.25,10),insM('#5a3a20'),g,[4,1.15,-4.9]);
+  t.pts=[insP(-4,-4,'Look at the trophy shelf',()=>{const n=insJobsDone();say(n?n+' basement jobs done. Each one gets a gold plunger. Gary polishes them. Weird, but okay.':"No trophies yet. Gary made one out of a can. It says 'SOON'.")}),
+   insP(4,-3.8,'Pour a cup of shop coffee',C=>insOnce(C,'cf',()=>{P.tank=1;P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+15);say("Burnt. Perfect. Tank's full.");setTimeout(()=>say("I made it Tuesday. Which Tuesday? Yes.",'GARY'),2300)},"Pot's empty. Gary drank the rest out of the pot."))]},
+ 'LUCKY DOME CASINO':(R,t,g)=>{insPlane(g,2.4,1.2,canvasTex(256,128,(c,w,h)=>{c.fillStyle='#7a1f2b';c.fillRect(0,0,w,h);c.fillStyle='#ffd23d';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('BIG WINNERS',w/2,26);for(let i=0;i<4;i++){c.fillStyle='#fbf8f0';c.fillRect(14+i*60,40,50,70)}}),[-4,2.1,-5.44]);
+  add(new THREE.TorusGeometry(.35,.07,8,16,Math.PI),insM('#d8b060',.3),g,[4,1.9,-5.42],[0,0,Math.PI]);
+  t.pts=[insP(-4,-4.3,'Look at the Big Winners wall',()=>{say(pick(["Four photos. All Vince. Vince won Vince's casino four times.","One frame says 'YOUR PHOTO HERE'. It's a mirror. Clever, Vince."]));setTimeout(()=>say("Win big and I'll hang you up. The photo, I mean.",'PIT BOSS VINCE'),2300)}),
+   insP(4,-4.3,'Rub the lucky horseshoe',C=>insOnce(C,'hs',()=>{P.buffT=Math.max(P.buffT||0,10);tone(880,1320,.25,'sine',.05);say("Feeling lucky. The horseshoe feels used.")},"Already rubbed it today. It's getting shiny in a weird way."))]},
+ 'GUTTER LANES':(R,t,g)=>{insBox(R,g,-6.5,0,-3.9,1.2,.9,1,'#ff5fa2',true);add(RBOX(1.1,1,.9,.03),GLASS,g,[-6.5,1.4,-3.9]);insBox(R,g,-6.5,1.9,-3.9,1.2,.3,1,'#ff5fa2');
+  for(let i=0;i<5;i++)add(SPH(.12,8,6),insM(['#ffd23d','#3ac8ff','#7ad860','#ff9a3a','#fbf8f0'][i]),g,[-6.8+(i%3)*.25,1.05,-4.1+(i>>1)*.2]);insCyl(g,-6.5,1.5,-3.9,.02,.35,'#c8c8c8');
+  t.pts=[insP(-6.5,-2.7,'Try the claw machine · $1',C=>insBuy(1,()=>{tone(400,500,.4,'triangle',.04);setTimeout(()=>{if(Math.random()<.2){SFX.win();P.buffT=Math.max(P.buffT||0,10);say(pick(["Got a rubber duck! His name is Captain Drain.","A tiny plunger keychain. I'm going to cry."]))}else say(pick(["Claw dropped it. Claw is weak. Like my bowling.","So close. The claw is lying to me."]))},500)}))]},
+ 'ST. DOME':(R,t,g)=>{insBox(R,g,-6.8,0,3.6,1.3,2.3,1.2,'#5a3020',true);insBox(R,g,-6.8,.7,2.98,.8,1.2,.05,'#7a2a2a');add(new THREE.ConeGeometry(.6,.5,4),insM('#5a3020'),g,[-6.8,2.55,3.6],[0,Math.PI/4,0]);
+  t.pts=[insP(-6.8,2.3,'Confess something',C=>insOnce(C,'cf',()=>{repAdd(1,'inside');say(insLine(["I once used duct tape on a gas line. Kidding. Mostly.","I told Gary the van was haunted so he'd wash it.","I like the sound of a clogged drain. Is that a sin?"],CLK.day));setTimeout(()=>say("Say three Hail Plumbers and fix my gutter.",'FATHER BAXTER'),2400)},"You confessed today already. Father Baxter needs a nap."))]}
+});
+IBX.COURTROOM=(old=>(R,t,g)=>{old(R,t,g);const jm=insM('#16161a',.8);add(CAP(.38,.6),jm,g,[0,1.05,5.05]);add(SPH(.3,14,10),insM('#d8a878',.6),g,[0,1.85,5.05]);
+ add(new THREE.BoxGeometry(.7,.1,.4),insM('#fbf8f0'),g,[0,2.17,5.05]);add(new THREE.BoxGeometry(.12,.12,.3),insM('#6a3a20'),g,[.4,1.2,4.5]);colCyl(R.ox,5.05,.4,FY,FY+2.2)})(IBX.COURTROOM);
 function insExtra(R,name){if(!IBX[name])return null;if(!R.extras[name])R.extras[name]=insGroup(R,(t,g)=>IBX[name](R,t,g));return R.extras[name]}
 const IHX=[(R,t,g)=>{insBox(R,g,4.4,0,-4.05,1.4,.7,.6,'#3a2a20',true);add(RBOX(1.3,.75,.5,.03),GLASS,g,[4.4,1.08,-4.05]);add(new THREE.BoxGeometry(1.2,.6,.42),insM('#2a8ac8',.1),g,[4.4,1.03,-4.05]);
    t.fish=[];for(let i=0;i<3;i++){const f=add(SPH(.07,8,6),insM(['#ff9a3a','#ffd23d','#ff5fa2'][i]),g,[4.4,1,-4.05],[0,0,0],[1.6,1,1]);f.userData.keep=1;t.fish.push(f)}
