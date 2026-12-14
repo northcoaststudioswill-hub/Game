@@ -3006,10 +3006,10 @@ let state='load',paused=false,T=0,got=0,partsGot=0,money=0;
 /* progress is kept in this browser: the parts, the cash, Zeke's update and the clock. You always start the day at Brickland. */
 const SAVE_KEY='bww-save-1';let playT=0,finished=false,dirty=0,cine=null;
 function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null}catch(e){return null}}
-function saveGame(){dirty=0;try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,rep:REP.pts,ck:[CLK.day,Math.round(CLK.h*100)/100],ord:[ORD.day,ORD.list.map(o=>[o.k,o.n,o.have,o.done?1:0])],parts:PARTS.filter(p=>p.got).map(p=>p.id),cash:CASH.filter(w=>w.got).map(w=>w.id),jet:JET_ON,t:Math.round(playT),fin:finished,jobs:JOBS.filter(j=>j.done).map(j=>j.id),runs:RUNS.filter(r=>r.done).map(r=>[r.id,r.bonus||0]),upg:[...UPG],spent,dia:DIANE.open,spw:SPAWNS.filter(q=>q.filed).map(q=>q.id),cl:[CALL.done,CALL.total],rs:RSTG.slice(),idea:RIV.idea,jt:JT.list.filter(j=>j.got).map(j=>j.id),jb:JT.bank,jtab:JT.tab,jq:[...JT.quiz],jp:JT.prize||0,mk:[MK.cans,MK.minute?1:0],rk:[RK.seen,RK.stomped,RK.fork],sl:[...SESHLOG],sg:SIGNS.filter(q=>q.down).map(q=>q.id),mo:money,ext:typeof extSave==='function'?Object.assign(extSave(),{story:storySave()}):null}))}catch(e){}}
+function saveGame(){dirty=0;try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,rep:REP.pts,ck:[CLK.day,Math.round(CLK.h*100)/100],ord:[ORD.day,ORD.list.map(o=>[o.k,o.n,o.have,o.done?1:0])],parts:PARTS.filter(p=>p.got).map(p=>p.id),cash:CASH.filter(w=>w.got).map(w=>w.id),jet:JET_ON,t:Math.round(playT),fin:finished,jobs:JOBS.filter(j=>j.done).map(j=>j.id),runs:RUNS.filter(r=>r.done).map(r=>[r.id,r.bonus||0]),upg:[...UPG],spent,dia:DIANE.open,spw:SPAWNS.filter(q=>q.filed).map(q=>q.id),cl:[CALL.done,CALL.total],rs:RSTG.slice(),idea:RIV.idea,jt:JT.list.filter(j=>j.got).map(j=>j.id),jb:JT.bank,jtab:JT.tab,jq:[...JT.quiz],jp:JT.prize||0,mk:[MK.cans,MK.minute?1:0],rk:[RK.seen,RK.stomped,RK.fork],sl:[...SESHLOG],sg:SIGNS.filter(q=>q.down).map(q=>q.id),mo:money,ext:typeof extSave==='function'?Object.assign(extSave(),{story:storySave(),inside:insideSave()}):null}))}catch(e){}}
 function applyProgress(d){if(CLK){CLK.day=d&&d.ck?d.ck[0]:0;CLK.h=d&&d.ck?d.ck[1]:10;LIFE.snap=true;LIFE.lastH=-1}if(REP){REP.pts=d&&d.rep||0;REP.lv=repLevel(REP.pts)}if(DAYST){DAYST.day=-1;DAYST.shown=CLK.h>=21.5?CLK.day:-1}if(MJ){for(const o of MJ.list.slice())mjDone(o,'gone');MJ.t=20}if(ORD){ORD.seen=new Set();if(d&&d.ord&&d.ord[0]===CLK.day){ORD.day=d.ord[0];ORD.list=d.ord[1].map(([k,n,have,dn])=>({k,n,have,done:!!dn}))}else{ORD.day=-1;ORD.list=[]}}
  SESHLOG.clear();for(const id of (d&&d.sl)||[])SESHLOG.add(id);
- try{extLoad(d)}catch(e){}try{storyLoad(d&&d.ext&&d.ext.story)}catch(e){}
+ try{extLoad(d)}catch(e){}try{storyLoad(d&&d.ext&&d.ext.story)}catch(e){}try{insideLoad(d&&d.ext&&d.ext.inside)}catch(e){}
  {const sg=new Set(d&&d.sg||[]);for(const q of SIGNS){q.down=sg.has(q.id);q.t=1;q.g.rotation.x=q.down?1.45:0}}
  const ps=new Set(d?d.parts:[]),cs=new Set(d?d.cash:[]);partsGot=0;got=0;
  for(const p of PARTS){p.got=ps.has(p.id);p.g.visible=!p.got;if(p.got)partsGot++}
@@ -4128,15 +4128,15 @@ function fixValves(){const R=MROOMS.boiler;R.spin=1.2;noise(.9,1800,1,.18,'highp
 function motelPound(){const R=INDOOR;if(R.id!=='boiler')return;for(const[x,z]of R.drains){if(Math.hypot(P.x-(R.ox+x),P.z-z)<1.3){const[name,p]=pick(DESTS.filter(d=>d[0]!=='Mistake Motel'));
    noise(1.2,400,1,.35,'lowpass',90);burst(P.x,FY+.3,P.z,26,'#7ab8d8',4,6,.7,1.1,14);P.busy=true;
    setTimeout(()=>{P.busy=false;exitOut(p.x+2,p.z+2,0);setTimeout(()=>banner('THE DRAINS GO WHEREVER THEY WANT','This time: '+name),900)},500);return}}}
-function updRoom(dt){const R=INDOOR;if(R.id==='boiler'){R.boilerL.intensity=14+Math.sin(T*9)*2+Math.random()*2;if(R.spin>0){R.spin-=dt;R.valves.forEach((v,i)=>v.rotation.z+=dt*(8+i*3))}}
+function updRoom(dt){const R=INDOOR;if(R.inside){insideUpd(dt,R);return}if(R.id==='boiler'){R.boilerL.intensity=14+Math.sin(T*9)*2+Math.random()*2;if(R.spin>0){R.spin-=dt;R.valves.forEach((v,i)=>v.rotation.z+=dt*(8+i*3))}}
  if(R.id==='gutter'){R.wheel.rotation.z+=dt*.4;R.die.rotation.y+=dt*.6}}
 
 function jobPrompt(){if(ACT.id!=='brick'||!P.ground||P.mode!=='walk')return null;
  {const mp=motelPrompt();if(mp)return mp;if(INDOOR&&INDOOR.motel)return null;const rp=riverPrompt();if(rp)return rp}
  if(INDOOR){const J=INDOOR.job,[lx,ly,lz]=J.land;if(Math.hypot(P.x-lx,P.z-lz)<1.8&&Math.abs(P.y-ly)<.8)return{t:'Back upstairs',f:leaveJob};return null}
- for(const J of JOBS){if(Math.hypot(P.x-J.door[0],P.z-J.door[2])<2.4&&Math.abs(P.y-J.door[1])<2)return{t:J.done?J.title+' (done) · go down anyway':'Take the job: '+J.title+' · $'+J.pay,f:()=>enterJob(J)}}return null}
+ for(const J of JOBS){if(Math.hypot(P.x-J.door[0],P.z-J.door[2])<2.4&&Math.abs(P.y-J.door[1])<2)return{t:J.done?J.title+' (done) · go down anyway':'Take the job: '+J.title+' · $'+J.pay,f:()=>enterJob(J)}}return insidePrompt()}
 function fadeDo(f){$('fade').style.background='#000';$('fade').style.opacity=1;setTimeout(()=>{f();setTimeout(()=>{$('fade').style.opacity=0;setTimeout(()=>{$('fade').style.background=''},450)},120)},420)}
-function roomOn(J){roomOff();INDOOR=J.room;J.room.g.visible=true;J.light.intensity=40;if(typeof LOD!=="undefined")LOD.t=0}
+function roomOn(J){roomOff();if(J.lpos){J.light.position.copy(J.lpos);if(J.lcol)J.light.color.copy(J.lcol)}if(J.room.xpos)J.room.extra.forEach((l,i)=>{if(J.room.xpos[i])l.position.copy(J.room.xpos[i])});INDOOR=J.room;J.room.g.visible=true;J.light.intensity=40;if(typeof LOD!=="undefined")LOD.t=0}
 function roomOff(){if(INDOOR){INDOOR.g.visible=false;INDOOR.job.light.intensity=0;if(INDOOR.extra)INDOOR.extra.forEach(l=>l.intensity=0);INDOOR=null}}
 function toLanding(){const[x,y,z]=INDOOR.job.land;P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;P.face=Math.PI/2;P.mode='walk';P.ground=true}
 function enterJob(J){if(P.busy)return;P.busy=true;SFX.land();tone(200,120,.25,'square',.05);
@@ -4655,7 +4655,7 @@ function update(dt){
   if(IN.talkP)talkTo(other);else if(IN.swapP)playAs(other)}
  else if(ACT.id==='zeke'&&P.ground&&Math.hypot(P.x-DESK.seat[0],P.z-DESK.seat[2])<1.8){pr=(padOn?'Y':'E')+' · Push an update to Brick';if(IN.talkP&&!PM.on)openPatch()}
  if(touchOn){$('tTalk').hidden=!pr;$('tSwap').hidden=!(other&&!other.npc&&P.ground);if(other)$('tSwap').textContent='Play as '+other.label;$('tJet').hidden=!(JET_ON&&ACT.id==='brick');
-  $('tJ').hidden=!jOk;$('tHit').hidden=$('tSnake').hidden=$('tVan').hidden=ACT.id!=='brick';$('tTalk').textContent=vIn?'Get in':jp?(INDOOR?'Upstairs':'Job'):'Talk';}
+  $('tJ').hidden=!jOk;$('tHit').hidden=$('tSnake').hidden=$('tVan').hidden=ACT.id!=='brick';$('tTalk').textContent=vIn?'Get in':jp?(jp.b||(INDOOR?(INDOOR.motel?'Use':'Upstairs'):'Job')):'Talk';}
  $('prompt').hidden=!pr;if(pr)$('prompt').textContent=pr;
  /* lazy river parts */
  for(const p of PARTS){if(p.got)continue;if(Math.hypot(p.x-P.x,p.y-(P.y+1.2),p.z-P.z)<1.8){p.got=true;p.g.visible=false;partsGot++;$('pcnt').textContent=partsGot;
@@ -6600,6 +6600,310 @@ function storyHook(){if(STORY.hooked||RIV.idea||INDOOR||cine||!$('tut').hidden||
  let b=null,bd=1e9;for(const q of RIV.secs){const d=Math.hypot(q.sx-P.x,q.sz-P.z);if(d<bd){bd=d;b=q}}if(!b)return;
  storyPing(b.sx,DECK-1.2,b.sz,'the gardens');say("Bro. Those gardens round the ring. Something about them is bugging me.")}
 STORY.ready=true;if(STORY_SAVED)storyApply();
+/* ---------- inside every building (Will: "making all the buildings enterable and usable").
+   Two shared rooms do all the work, so the town costs nothing extra while you are outside:
+   a HOME room for every house (each one gets its own colours, its own resident and its own sink to fix),
+   and a SHOP room that dresses itself for the building you walked into (store, diner, laundromat, office, bar,
+   dispensary, church, Drain Daddies HQ, casino, bowling alley). The rooms borrow the motel bar's two lights,
+   so no light is added to the scene. Saved with the rest of the game. ---------- */
+var INS_SAVED=null;
+var INSIDE={ready:false,doors:[],home:null,shop:null,cur:null,st:null,dripT:0};
+function insFresh(s){s=s||{};return{fix:Object.assign({},s.fix||{}),day:Object.assign({},s.day||{}),vis:Object.assign({},s.vis||{}),reg:s.reg?1:0,all:s.all?1:0}}
+function insideSave(){return INSIDE.st||insFresh(INS_SAVED)}
+function insideLoad(s){INS_SAVED=s||{};if(INSIDE)INSIDE.st=insFresh(INS_SAVED)}
+INSIDE.st=insFresh(INS_SAVED);
+const insCash=()=>{$('cash').textContent='$'+money;dirty=.5};
+const insLine=(a,k)=>a[((k%a.length)+a.length)%a.length];
+/* materials shared by both rooms, one per colour */
+const INSM={};const insM=(c,r=.55)=>INSM[c+r]||(INSM[c+r]=vinyl(c,{roughness:r}));
+function insBox(R,par,x,y,z,w,h,d,c,col,r=.06){const m=add(RBOX(w,h,d,Math.min(r,w/2-.01,h/2-.01,d/2-.01)),typeof c==='string'?insM(c):c,par,[x,y+h/2,z]);if(col)colBox(R.ox+x,z,w/2,d/2,FY+y,FY+y+h);return m}
+function insCyl(par,x,y,z,r,h,c,s=14){return add(CYL(r,r,h,s),typeof c==='string'?insM(c):c,par,[x,y+h/2,z])}
+function insMerge(g){g.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false}});
+ for(const k of[g,...g.children.filter(c=>c.isGroup)])mergeKids(k,m=>(m.userData.keep||m.material.map||m.material.isMeshBasicMaterial||m.material.transparent)?null:m.material.type+'|'+m.material.roughness+'|'+(m.material.metalness||0)+'|'+!!m.geometry.index)}
+/* a plain-walled room at FY with the motel bar's lights borrowed */
+function insRoom(id,ox,W,D,H){
+ const g=new THREE.Group();g.position.set(ox,FY,0);world.add(g);OCC.push(g);
+ const wallM=new THREE.MeshStandardMaterial({color:'#efe4cf',roughness:.92}),floorM=new THREE.MeshStandardMaterial({color:'#8a5a3a',roughness:.65});
+ const fl=add(new THREE.BoxGeometry(W,1,D),floorM,g,[0,-.5,0]);fl.userData.keep=1;colBox(ox,0,W/2,D/2,FY-1,FY,0,{floorOnly:true});
+ for(const[x,z,w,d]of[[0,-D/2-.3,W+1.2,.6],[0,D/2+.3,W+1.2,.6],[-W/2-.3,0,.6,D],[W/2+.3,0,.6,D]]){add(new THREE.BoxGeometry(w,H+.2,d),wallM,g,[x,H/2,z]).userData.keep=1;colBox(ox+x,z,w/2,d/2,FY-1,FY+H+3)}
+ add(new THREE.BoxGeometry(W+1.2,.4,D+1.2),insM('#2a2228',.9),g,[0,H+.2,0]);colBox(ox,0,W/2,D/2,FY+H,FY+H+1);
+ for(const[x,z,w,d]of[[0,-D/2+.05,W,.1],[0,D/2-.05,W,.1],[-W/2+.05,0,.1,D],[W/2-.05,0,.1,D]])add(new THREE.BoxGeometry(w,.32,d),insM('#3a2a20',.6),g,[x,.16,z]);
+ const GL=MROOMS.gutter;
+ if(!GL.job.lpos){GL.job.lpos=GL.job.light.position.clone();GL.job.lcol=GL.job.light.color.clone();GL.xpos=GL.extra.map(l=>l.position.clone())}
+ const J={id:'in_'+id,title:'',who:'',gunk:[],drips:[[0,-999,0]],goo:['#888','#888'],dx:1e5,dz:1e5,done:true,cleared:true,light:GL.job.light,
+  lpos:new THREE.Vector3(ox,FY+H-.6,0),lcol:new THREE.Color('#ffe2b8'),land:[ox,FY+.1,0],door:[0,0,0],ry:0};
+ const R={ox,fy:FY,w:W,d:D,h:H,g,job:J,motel:true,inside:true,id:'in_'+id,title:'',doors:[],extra:[GL.extra[0]],xpos:[new THREE.Vector3(ox-W/4,FY+H-1,D/4)],wallM,floorM};J.room=R;
+ R.exit=rdoor(R,'n',0,'',null,{label:'Back outside',col:'#6a4a32'});
+ g.visible=false;return R}
+/* ---------- the people at home ---------- */
+const INS_FN=['Doris','Marv','Pauline','Lyle','Bev','Otis','Rhonda','Gus','Wanda','Sal','Trish','Earl','Nadine','Cliff','Peg','Dwayne','Lorna','Hank','Joy','Vern','Fern','Duke','Opal','Rusty'];
+const INS_LN=['Pell','Kettle','Snodd','Brine','Muckle','Tarp','Fizzard','Gloam','Plunkett','Wedge','Crumb','Spigot','Drabb','Hollis','Pilk','Sump','Whorl'];
+const INS_HOME_PAL=[['#f6e7c8','#8a5a3a'],['#d8ecf2','#5a6a78'],['#f6d8de','#7a4a3a'],['#e2f0d6','#6a5038'],['#f3efc0','#8a6a4a'],['#e4dcf4','#4a4a5a']];
+const INS_HOME_LINES=["You're the plumber off the van. The one with the song.","I voted for Glenn. Twice. Once by accident.","The H.O.A. fined me for laughing. In my own kitchen.","My husband says the drains talk at night. My husband is a liar.","Don't sit on that couch. It's for looking at.","Is it true about the lazy river? I've been floating in my bath to practise.","Channel Six said it'd rain. It's always raining. That's the joke, Brick.","Wipe your boots. I just cleaned the dirt.","My cousin tried to fix his own pipes. We don't talk about my cousin.","I keep a bucket under every sink. It's a lifestyle.","Gary waved at me once. I think about it a lot.","You can take a yogurt. Not that one. That one's Dale's."];
+const INS_LEAK_LINES=["The sink's been crying all week. I named the drip. It's called Dennis.","That sink drips in a rhythm. I've started dancing to it.","Fix the sink and I'll tell everyone on the block. Loudly."];
+const INS_FIXED_LINES=["The sink's quiet now. I miss Dennis a little.","Best plumber in Mistake Bay. I'd vote for you.","My water bill went down. I don't trust it."];
+/* ---------- each building: its theme, its people and what you can do there ---------- */
+const IBLD={
+ 'CITY HALL':{th:'office',who:'CLERK RHODA',blurb:'Mayor Glenn is "in a meeting". The meeting is a nap.',sbg:'#3e3270',
+  lines:["Permits are on the left. The left is closed.","The mayor's door is locked from the inside. He's fine. Probably.","You want to dig a river? There's a form. The form is also a river."],
+  p1:'Read the notice board',p2:'Talk to the clerk',fix:'the water fountain',pay:15},
+ 'GAS-N-GO':{th:'store',who:'KEVIN TWO',blurb:'Kevin Two has run this place since 2017. Kevin One is a legend.',sbg:'#ef4b4b',
+  lines:["Hot dogs rotate. That's how you know they're alive.","Pump four takes exact change and bad feelings.","Kevin One left in a hurry. He left his hat. I wear the hat."],fix:'the slushie drain',pay:15},
+ "TONY'S":{th:'diner',who:'TONY',blurb:"EAT HERE. OR DON'T. Tony is fine with either.",sbg:'#ff5fa2',
+  lines:["The special is whatever's left. It's always special.","I don't do reviews. I do soup.","You touch my grease trap, you treat it with respect."],fix:'the grease trap',pay:15},
+ 'SPIN CITY':{th:'wash',who:'DOT',blurb:'Six washers. Five work. Number four floods for fun.',sbg:'#2f6fdb',
+  lines:["The lost and found has a sock older than me.","Number four floods every day. It's not broken, it's committed.","Dryers are a quarter. Feelings are free."],fix:'washer number four',pay:25},
+ 'THE GUTTER':{th:'bar',who:'BARKEEP LOU',blurb:'The town bar. Dark, damp and proud of both.',sbg:'#140e1e',
+  lines:["The tap's been pouring foam since Tuesday. Foam is half a beer.","Gary comes in, orders water, tips twenty. Legend.","Jukebox only plays one song. It's a good song."],fix:'the beer tap',pay:20},
+ 'H.O.A.':{th:'office',who:'MS. PRUNELLA',blurb:'NO AUDIBLE JOY AFTER 9 P.M. Also before.',sbg:'#5d636b',
+  lines:["Your van is a color. We have notes.","Joy is permitted between 2 and 2:15. Quietly.","The lazy river needs a permit. The permit needs a meeting. The meeting needs a river."],
+  p1:'Read the rules',p2:'Pay your dues · $5',fix:'the break-room sink',pay:15},
+ 'HIGH TIDE':{th:'dispensary',who:'BUDTENDER SKY',blurb:'High Tide. Everything is fine in here. Everything is so fine.',sbg:'#2c8a43',
+  lines:["This strain is called Lazy River. It doesn't flow anywhere.","The humidifier hums in B flat. I tuned it.","Gary bought a candle. He just holds it."],fix:'the humidifier',pay:15},
+ 'DRAIN DADDIES':{th:'hq',who:'GARY',blurb:"Brick's own shop. ALL GAS, BRO. The coffee is a crime scene.",sbg:'#13a3ad',
+  lines:["(Gary sorts the wrenches by mood.)","(Gary points at the job board, then at you.)","(Gary drinks the coffee. Nobody should drink the coffee.)"]},
+ 'LUCKY DOME CASINO':{th:'casino',who:'PIT BOSS VINCE',blurb:'THE HOUSE ALWAYS WINS. THE HOUSE IS BRICK. (It is not Brick.)',sbg:'#7a1f2b',
+  lines:["Slot four is lucky. Slot four is also broken.","We comp drinks for high rollers. You get a napkin.","The roulette wheel leaks. Don't ask what."],fix:'the roulette pump',pay:20},
+ 'MISTAKE BAY MALL':{th:'store',who:'MALL COP DALE',blurb:'HALF OPEN. The half that is open is the half with the fountain.',sbg:'#2f6fdb',
+  lines:["The food court has one food. It's a pretzel.","The fountain eats coins and gives back attitude.","I patrol on foot. The Segway got lazy-rivered."],p1:'Buy a mall pretzel · $3',fix:'the food court sink',pay:20},
+ 'GUTTER LANES':{th:'lanes',who:'LANE MANAGER BEA',blurb:"Bowling, shoes, a ball return that's mostly a ball keep.",sbg:'#ef4b4b',
+  lines:["Shoes are mandatory. Socks are a mystery.","Lane two leans. Lean with it.","The ball return eats one a day. It's a pet now."],fix:'the ball return',pay:15},
+ 'POLLING PLACE':{th:'office',who:'POLL WORKER MAE',blurb:'ELECTION IN 4 DAYS. Bring ID, a pen and a good attitude.',sbg:'#3a5a98',
+  lines:["Glenn's on the ballot. Glenn is also the ballot.","The booths are for voting. Not for napping, Gary.","Turnout last time was nine. Seven were Glenn."],
+  p1:'Register to vote',p2:'Practise in a booth',fix:'the water cooler',pay:15},
+ 'ST. DOME':{th:'church',who:'FATHER BAXTER',blurb:'St. Dome, on the rise. The font has a leak and a congregation.',sbg:'#7a4a3a',
+  lines:["Bless this drain, and all who unclog it.","Confession is Tuesdays. Plumbing confessions, any day.","The bells ring when the boiler does. We don't fix it. It's holy."],fix:'the holy water font',pay:15},
+ 'COURTROOM':{th:'office',who:'BAILIFF KNOX',blurb:'Judge Moody presides. Everyone else just sits.',sbg:'#3a4a5a',
+  lines:["All rise. Not you. You're fine.","The judge fined a raccoon last week. It paid.","Order in the court. The court has never had order."],
+  p1:'Read the docket',p2:'Sit in the gallery',fix:"the judge's sink",pay:15}
+};
+const INS_SAY_POOR=["I'm short. My wallet is mostly receipts.","Can't afford it. I'm cash poor, vibe rich.","No money. Do a job first, bro."];
+function insBuy(cost,f){if(money<cost){say(pick(INS_SAY_POOR));tone(160,120,.2,'square',.05);return}money-=cost;insCash();tone(700,900,.08,'triangle',.06);f()}
+function insDayDone(k){return INSIDE.st.day[k]===CLK.day}
+function insFix(C){const k=C.key+':fix';if(insDayDone(k)){say(pick(["Already fixed it today. Pipes need their rest.","Done for today. It'll break again tomorrow. Job security."]));return}
+ INSIDE.st.day[k]=CLK.day;money+=C.info.pay;insCash();repAdd(2,'inside');SFX.win();shake=.15;
+ const p=C.fixAt;if(p)burst(p[0],FY+1,p[2],22,'#9fe6ff',4,5,.6,1,12);say(pick(["Fixed. Tell your friends. Tell your enemies.","Sealed tight. That's the Drain Daddies way.","Done. Good as new. Better, honestly."]));
+ insLeak();if(!INSIDE.st.day.news||INSIDE.st.day.news!==CLK.day){INSIDE.st.day.news=CLK.day;breaking('Local plumber fixes '+C.info.fix+' at '+C.name+'. Area dripping less.')}}
+function insSleep(where){if(isNight()){if(CLK.h>=21.5)CLK.day++;CLK.h=7;try{LIFE.hudT=0}catch(e){}banner('GOOD MORNING','Brick slept at '+where+'. Deep, loud, plumber sleep.');P.buffT=Math.max(P.buffT||0,20);tone(330,660,.4,'sine',.07)}
+ else{CLK.h=Math.min(21.4,CLK.h+1);try{LIFE.hudT=0}catch(e){}say(pick(["Power nap. One hour. Feel like a new pipe.","Napped. Dreamed about grout.","Quick snooze. Gary covered for me."]))}}
+function insTalk(C){say(insLine(C.info.lines,(C.talk=(C.talk||0)+1)+C.idx),C.info.who)}
+/* ---------- the home room ---------- */
+function insBuildHome(){
+ const R=insRoom('home',1100,12,9,4.2),g=R.g;
+ /* kitchen on the west wall: counter, sink, fridge */
+ insBox(R,g,-5.4,0,-1.2,1.2,1,3.2,'#fbf8f0',true);insBox(R,g,-5.4,1,-1.2,1.3,.12,3.3,'#6a7480');
+ add(CYL(.38,.3,.18,16),insM('#c8d0d8',.3),g,[-5.3,1.06,-1]);insCyl(g,-5.75,1.1,-1,.05,.5,'#c8d0d8');add(RBOX(.4,.06,.06,.02),insM('#c8d0d8',.3),g,[-5.55,1.6,-1]);
+ R.puddle=add(new THREE.CylinderGeometry(.7,.7,.02,18),new THREE.MeshStandardMaterial({color:'#4aa8e8',roughness:.1,transparent:true,opacity:.7}),g,[-4.5,.02,-1]);
+ insBox(R,g,-5.3,0,2.2,1.3,2.6,1.2,'#e8f0f2',true);insBox(R,g,-4.62,1.2,2.6,.06,.06,.4,'#8a9aa8');insBox(R,g,-4.62,1.9,2.6,.06,.06,.4,'#8a9aa8');
+ /* the dining table and two chairs */
+ insBox(R,g,-1.8,0,-2.2,1.8,.9,1.2,'#a8744a',true);for(const x of[-2.5,-1.1])insBox(R,g,x,0,-1.3,.5,.5,.5,'#7a5030');
+ /* living room on the east wall: TV, couch, rug, lamp */
+ insBox(R,g,5.5,0,-1.2,.8,.7,2.2,'#4a3a30',true);insBox(R,g,5.55,.7,-1.2,.12,1.1,1.9,'#18181c');
+ const tvc=document.createElement('canvas');tvc.width=256;tvc.height=144;const tvt=new THREE.CanvasTexture(tvc);tvt.colorSpace=THREE.SRGBColorSpace;
+ const scr=add(new THREE.PlaneGeometry(1.7,.96),new THREE.MeshBasicMaterial({map:tvt,toneMapped:false}),g,[5.48,1.25,-1.2],[0,-Math.PI/2,0]);scr.userData.keep=1;R.tv={c:tvc,t:tvt,m:scr};
+ R.couch=new THREE.Group();R.couch.position.set(2.2,0,-1.2);g.add(R.couch);const cm=new THREE.MeshStandardMaterial({color:'#6a7ab8',roughness:.85});R.couchM=cm;
+ for(const[x,y,z,w,h,d]of[[0,0,0,1,.55,2.6],[-.4,.55,0,.25,.7,2.6],[0,.55,-1.25,.9,.35,.2],[0,.55,1.25,.9,.35,.2]]){const m=add(RBOX(w,h,d,.08),cm,R.couch,[x,y+h/2,z]);m.userData.keep=1}
+ colBox(R.ox+2.2,-1.2,.5,1.35,FY,FY+.9);
+ const rug=add(new THREE.CylinderGeometry(1.6,1.6,.02,24),new THREE.MeshStandardMaterial({color:'#c84a3a',roughness:.95}),g,[3.6,.01,-1.2]);rug.userData.keep=1;R.rugM=rug.material;
+ insCyl(g,4.9,0,1.6,.22,.1,'#3a3030');insCyl(g,4.9,.1,1.6,.04,1.5,'#c8b070');add(new THREE.ConeGeometry(.4,.45,12,1,true),mglow('#ffe8b0'),g,[4.9,1.8,1.6]);
+ /* the bed in the south-east corner, a dresser, a framed photo */
+ insBox(R,g,3.8,0,3.3,2.4,.5,2,'#7a5a3a',true);const bm=new THREE.MeshStandardMaterial({color:'#f0e8ff',roughness:.9});R.bedM=bm;const bd=add(RBOX(2.2,.25,1.8,.08),bm,g,[3.8,.62,3.3]);bd.userData.keep=1;
+ insBox(R,g,4.6,.75,3.3,.5,.18,1.4,'#ffffff');insBox(R,g,5.05,0,3.3,.2,1.4,2,'#5a3a2a');
+ insBox(R,g,-2,0,4,1.6,1,.7,'#8a6040',true);insBox(R,g,-2,1,4,.5,.6,.08,'#d8b060');
+ const ph=document.createElement('canvas');ph.width=128;ph.height=96;const pht=new THREE.CanvasTexture(ph);pht.colorSpace=THREE.SRGBColorSpace;
+ const pm=add(new THREE.PlaneGeometry(.42,.32),new THREE.MeshBasicMaterial({map:pht,toneMapped:false}),g,[-2,1.32,3.95],[0,Math.PI,0]);pm.userData.keep=1;R.photo={c:ph,t:pht};
+ /* a window that looks out on the rain */
+ const wv=add(new THREE.PlaneGeometry(1.8,1.1),mglow('#5a7aa8'),g,[0,2.2,4.44],[0,Math.PI,0]);insBox(R,g,0,1.55,4.4,2,.1,.12,'#fbf8f0');
+ /* the resident */
+ R.res=new THREE.Group();R.res.position.set(-1.5,0,1.2);g.add(R.res);const rb=new THREE.MeshStandardMaterial({color:'#e86a5a',roughness:.7});R.resM=rb;
+ add(CAP(.32,.7),rb,R.res,[0,.75,0]).userData.keep=1;const hd=add(SPH(.3,16,12),insM('#f0c8a0',.6),R.res,[0,1.6,0]);hd.userData.keep=1;R.resHead=hd;
+ for(const x of[-.11,.11])add(SPH(.05,8,6),insM('#18181c'),hd,[x,.05,.26]).userData.keep=1;
+ colCyl(R.ox-1.5,1.2,.4,FY,FY+2);
+ insMerge(g);
+ /* what you can do here */
+ const pt=(x,z,label,act)=>{const d={x:R.ox+x,z,face:0,act};Object.defineProperty(d,'label',{get:label});R.doors.push(d);return d};
+ R.exit.act=()=>insExit();R.doors.push(R.exit);
+ pt(-4.1,-1,()=>{const C=INSIDE.cur;return C&&C.leak?'Fix the leaky sink · $20':'Wash your hands'},()=>insHomeSink());
+ pt(-4.1,2.3,()=>{const C=INSIDE.cur;return C&&insDayDone(C.key+':fr')?'Look in the fridge (empty)':'Raid the fridge'},()=>insFridge());
+ pt(4.3,1.3,()=>'Watch Channel Six',()=>insWatch());
+ pt(1.7,3.3,()=>isNight()?'Sleep till morning':'Nap for an hour',()=>{const C=INSIDE.cur;insSleep(C?C.res+"'s":'a stranger\'s')});
+ pt(-1.5,.1,()=>{const C=INSIDE.cur;return 'Talk to '+(C?C.res:'them')},()=>insHomeTalk());
+ R.fixAt=[R.ox-5.3,0,-1];
+ return R}
+function insTV(R,lines){const c=R.tv.c.getContext('2d');c.fillStyle='#0e1a3a';c.fillRect(0,0,256,144);c.fillStyle='#d8282f';c.fillRect(0,0,256,30);
+ c.fillStyle='#fff';c.font='22px "Lilita One"';c.textBaseline='middle';c.fillText('CHANNEL SIX',10,16);c.font='12px Nunito';c.fillText(clockStr(),180,16);
+ c.font='bold 14px Nunito';let y=46;for(const L of lines){const ws=String(L).split(' ');let ln='';for(const w of ws){if(c.measureText(ln+w).width>236){c.fillText(ln,10,y);y+=17;ln=''}ln+=w+' '}c.fillText(ln,10,y);y+=21;if(y>140)break}
+ R.tv.t.needsUpdate=true}
+function insPhoto(R,col,k){const c=R.photo.c.getContext('2d');c.fillStyle='#8ac8f0';c.fillRect(0,0,128,96);c.fillStyle='#3db35a';c.fillRect(0,64,128,32);
+ for(let i=0;i<1+k%3;i++){c.fillStyle=col;c.fillRect(24+i*32,36,18,30);c.fillStyle='#f0c8a0';c.beginPath();c.arc(33+i*32,30,9,0,7);c.fill()}R.photo.t.needsUpdate=true}
+function insHomeSink(){const C=INSIDE.cur;if(!C)return;if(!C.leak){say(pick(["Clean hands. Clean pipes. Clean conscience.","Washing up. Professional courtesy."]));return}
+ C.leak=false;INSIDE.st.fix[C.key]=1;money+=20;insCash();repAdd(2,'inside');SFX.win();shake=.15;burst(INSIDE.home.ox-5.3,FY+1.1,-1,26,'#9fe6ff',4,5,.6,1,12);
+ say(pick(["New washer, new life. Sink's fixed.","No more drip. Dennis is at peace.","Fixed. That'll be twenty bucks and a good review."]));insLeak();
+ const n=Object.keys(INSIDE.st.fix).length;if(n%5===0)breaking(n+' leaky sinks fixed around town. Brick says they were all his idea.')}
+function insFridge(){const C=INSIDE.cur;if(!C)return;const k=C.key+':fr';if(insDayDone(k)){say(pick(["Just a lemon and a mystery jar. I'll pass.","Already cleaned them out today. Even I have limits."]));return}
+ INSIDE.st.day[k]=CLK.day;P.tank=1;P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+20);tone(420,620,.15,'triangle',.07);
+ say(pick(["Leftover lasagna. Tank's full, legs are fast.","A juice box. Brick is hydrated and unstoppable.","Cold pizza. The breakfast of plumbers."]))}
+function insWatch(){const R=INSIDE.home;let s='';try{s=storyLine()}catch(e){}const h=BREAK.length?BREAK[BREAK.length-1].replace('BREAKING: ',''):'NOTHING HAPPENED. MORE AT ELEVEN.';
+ insTV(R,['TONIGHT: '+h.toLowerCase(),s]);tone(520,520,.06,'square',.04);
+ say(pick(["Channel Six. They spelled my name wrong again.","Weather: wet. Sports: wet. News: me.","They're talking about the river. I'm basically famous."]));
+ if(!insDayDone('tv')){INSIDE.st.day.tv=CLK.day;breaking('Channel Six asks: is Brick a plumber or a lifestyle?')}}
+function insHomeTalk(){const C=INSIDE.cur;if(!C)return;C.talk=(C.talk||0)+1;
+ const a=C.leak&&C.talk%2===1?INS_LEAK_LINES:INSIDE.st.fix[C.key]&&C.talk%2===1?INS_FIXED_LINES:INS_HOME_LINES;say(insLine(a,C.idx*3+C.talk),C.res.toUpperCase());
+ if(C.talk===1&&!insDayDone(C.key+':hi')){INSIDE.st.day[C.key+':hi']=CLK.day;repAdd(1,'inside')}}
+/* ---------- the shop room and its themes ---------- */
+function insBuildShop(){
+ const R=insRoom('shop',1160,16,11,4.8),g=R.g;R.themes={};
+ const sg=signPlane(g,signTex(' ',''),0,3.7,5.4,4.6,Math.PI);sg.userData.keep=1;R.sign=sg;
+ R.puddle=add(new THREE.CylinderGeometry(.8,.8,.02,18),new THREE.MeshStandardMaterial({color:'#4aa8e8',roughness:.1,transparent:true,opacity:.7}),g,[0,.02,0]);
+ R.exit.act=()=>insExit();
+ return R}
+/* theme builders: props in a group, interaction points p1 p2 p3 (+ a fix point), all in room-local metres */
+const INS_TH={
+ store:(R,t)=>{const g=t.g;insBox(R,g,0,0,3.4,9,1.1,1,'#fbf8f0',true);insBox(R,g,0,1.1,3.4,9.1,.08,1.1,'#d8282f');insBox(R,g,.6,1.18,3.4,.6,.4,.5,'#2a2a30');
+  for(const sx of[-1,1]){insBox(R,g,sx*7,0,-.8,1,2.2,4.4,'#c8ccd4',true);for(let r=0;r<3;r++)for(let i=0;i<5;i++)insBox(R,g,sx*6.4,.35+r*.7,-2.5+i*.85,.3,.4,.6,['#ef4b4b','#ffd23d','#2f6fdb','#3db35a','#ff5fa2'][(i+r)%5])}
+  insBox(R,g,4.5,1.18,3.4,1,.5,.6,'#e8e8e8');add(CYL(.22,.22,.6,12),mglow('#3ac8ff'),g,[4.25,1.98,3.4]);add(CYL(.22,.22,.6,12),mglow('#ff4a6a'),g,[4.75,1.98,3.4]);
+  insBox(R,g,-4.5,1.18,3.4,1.2,.25,.6,'#9aa3ab');for(let i=0;i<5;i++)add(CYL(.06,.06,1,8),insM('#c8643c'),g,[-4.5,1.5,3.15+i*.12],[0,0,Math.PI/2]);
+  t.pts=[{x:-4.5,z:1.9,l:C=>C.info.p1||'Buy a hot dog · $2',a:C=>insBuy(C.info.p1?3:2,()=>{P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+15);say(pick(["Rotating meat. Peak cuisine.","Salty. Warm. Kind of alive. Love it."]))})},
+   {x:0,z:1.9,l:C=>'Talk to '+C.info.who.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()),a:insTalk},
+   {x:4.5,z:1.9,l:()=>'Blue slushie · $3',a:()=>insBuy(3,()=>{P.tank=1;P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+25);say("Brain freeze. Worth it. Tank's topped up.")})},
+   {x:-6.4,z:2.4,fix:1}];t.drip=[-6.6,2.2,4.6]},
+ diner:(R,t)=>{const g=t.g;insBox(R,g,0,0,3.6,10,1.05,.9,'#9fe3d9',true);insBox(R,g,0,1.05,3.6,10.1,.08,1,'#fbf8f0');
+  for(let x=-4;x<=4;x+=2){insCyl(g,x,0,2.6,.06,.7,'#c8d0d8');add(CYL(.3,.3,.12,14),insM('#ff5fa2'),g,[x,.76,2.6])}
+  for(const sx of[-1,1]){insBox(R,g,sx*6.6,0,-1.8,2,.5,1.2,'#ff5fa2',true);insBox(R,g,sx*6.6,0,-3.6,2,1.3,.4,'#ff5fa2',true);insBox(R,g,sx*6.6,0,-.2,2,1.3,.4,'#ff5fa2',true);insBox(R,g,sx*6.6,0,-1.9,1.2,.85,.9,'#fbf8f0')}
+  add(RBOX(1.4,.6,.6,.05),GLASS,g,[2.5,1.4,3.6]);for(let i=0;i<3;i++)add(CYL(.18,.18,.08,12),insM('#e8a040'),g,[2.1+i*.4,1.2,3.6]);
+  t.pts=[{x:-4.5,z:1.6,l:()=>'Order the special · $6',a:()=>insBuy(6,()=>{P.tank=1;P.buffT=Math.min(BUFF_MAX,Math.max(0,P.buffT||0)+40);say(pick(["Meatloaf. Or a brick. Either way, delicious.","Soup of the day. The day was rough."]))})},
+   {x:0,z:1.6,l:C=>'Talk to Tony',a:insTalk},
+   {x:4.5,z:1.6,l:()=>'Leave Tony a review',a:C=>{if(insDayDone(C.key+':rv')){say("Already left one today. Tony read it out loud. Twice.");return}INSIDE.st.day[C.key+':rv']=CLK.day;repAdd(1,'inside');say(pick(["Five stars. Would get yelled at again.","Four stars. Lost one for eye contact."]));setTimeout(()=>say("A review? I'll frame it. Then ignore it.",'TONY'),2200)}},
+   {x:-6.6,z:1.2,fix:1}];t.drip=[-7,1,4.4]},
+ wash:(R,t)=>{const g=t.g;for(let i=0;i<6;i++){const x=-6.25+i*2.5;insBox(R,g,x,0,4.5,1.6,1.6,1,'#f4f6f8',true);add(CYL(.45,.45,.05,18),GLASS,g,[x,.9,3.98],[Math.PI/2,0,0]);insBox(R,g,x,1.4,4.0,1.2,.12,.06,'#2f6fdb')}
+  insBox(R,g,0,0,.4,3.6,.9,1.4,'#c8b8a0',true);for(let i=0;i<4;i++)insBox(R,g,-1.2+i*.8,.9,.4,.6,.12+i%2*.1,.5,['#ef4b4b','#ffd23d','#2f6fdb','#ffffff'][i]);
+  insBox(R,g,-7.2,0,-2.5,.9,1.2,2,'#9aa3ab',true);
+  t.pts=[{x:-5,z:2.8,l:()=>'Do a load · $2',a:()=>insBuy(2,()=>{noise(.6,300,1,.2,'lowpass',90);say(pick(["Fresh shirt. Smells like a lemon that's been through something.","Clean clothes. New Brick, same bro."]))})},
+   {x:1.25,z:2.8,fix:1,l:C=>insDayDone(C.key+':fix')?'Washer four (fixed today)':'Fix washer four · $25',a:insFix},
+   {x:5,z:2.8,l:()=>'Check the lost and found',a:C=>{if(insDayDone(C.key+':lf')){say("Just the old sock. It's watching me.");return}INSIDE.st.day[C.key+':lf']=CLK.day;const n=1+(Math.random()*6|0);money+=n;insCash();say('Found $'+n+' in a jacket. Finders keepers, bro.')}},
+   {x:-6,z:-2.5,l:()=>'Talk to Dot',a:insTalk}];t.drip=[1.25,.3,3.6];t.pud=[1.25,2.6]},
+ office:(R,t)=>{const g=t.g;insBox(R,g,0,0,2.8,9,1.1,.9,'#d8cdb8',true);insBox(R,g,0,1.1,2.8,9.1,.06,1,'#6a5a48');
+  for(const x of[-4,0,4]){insBox(R,g,x,0,4.4,1.8,.8,.9,'#8a6a4a',true);insBox(R,g,x,.8,4.6,.6,.45,.08,'#22262c')}
+  for(const x of[-7.2,7.2]){insBox(R,g,x,0,3.8,.8,1.6,.9,'#8a9098',true);insBox(R,g,x,0,-3.8,.8,1.6,.9,'#8a9098',true)}
+  insBox(R,g,-7.6,1.2,-.5,.1,1.4,2.6,'#c89a5a');for(let i=0;i<6;i++)insBox(R,g,-7.52,1.4+(i%2)*.55,-1.4+(i>>1)*.8,.04,.4,.5,['#fff','#ffe9a8','#bfeaf5'][i%3]);
+  insCyl(g,6.5,0,-1,.04,2.6,'#c8b070');add(new THREE.PlaneGeometry(.9,.6),insM('#3a5a98'),g,[6.95,2.25,-1]);
+  t.pts=[{x:-4.5,z:1.6,l:C=>C.info.p1||'Read the notice board',a:C=>insOffice1(C)},
+   {x:0,z:1.6,l:C=>C.info.p2||'Talk to the clerk',a:C=>insOffice2(C)},
+   {x:4.5,z:1.6,l:C=>'Talk to '+C.info.who.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()),a:insTalk},
+   {x:6.3,z:3.3,fix:1}];t.drip=[7.2,1.6,4.3]},
+ bar:(R,t)=>{const g=t.g;insBox(R,g,0,0,3.5,10,1.15,.9,'#3a2418',true);insBox(R,g,0,1.15,3.5,10.1,.08,1,'#1c1410');
+  for(let i=0;i<12;i++)add(CYL(.08,.08,.38,8),mglow(['#3fd0c0','#ff4f8b','#ffd23d','#7ad860'][i%4]),g,[-3.3+i*.6,2.3,5.2]);insBox(R,g,0,2.06,5.2,8,.06,.4,'#5a3a28');
+  for(let x=-4;x<=4;x+=2){insCyl(g,x,0,2.5,.06,.75,'#8a8a90');add(CYL(.28,.28,.1,14),insM('#ff4f8b'),g,[x,.8,2.5])}
+  insBox(R,g,-7,0,-2.2,1,1.8,.8,'#7a2a6a',true);add(CYL(.3,.3,.1,16),mglow('#ffb238'),g,[-6.55,1.3,-2.2],[0,0,Math.PI/2]);
+  add(CYL(.45,.45,.06,20),insM('#e8d8b0'),g,[7.5,1.8,-1.5],[0,0,Math.PI/2]);add(CYL(.15,.15,.08,16),insM('#d8282f'),g,[7.45,1.8,-1.5],[0,0,Math.PI/2]);
+  for(const[x,z]of[[-3,-2],[3,-2]]){insCyl(g,x,0,z,.08,1,'#3a3030');add(CYL(.55,.55,.06,16),insM('#5a3a28'),g,[x,1,z])}
+  t.pts=[{x:-4.5,z:1.6,l:()=>'Buy a round · $10',a:C=>insBuy(10,()=>{SFX.win();if(!insDayDone(C.key+':rd')){INSIDE.st.day[C.key+':rd']=CLK.day;repAdd(2,'inside')}say("A round on Brick! Nobody asked. Everybody's happy.");setTimeout(()=>say('To the plumber!','BARKEEP LOU'),2200)})},
+   {x:0,z:1.6,fix:1,l:C=>insDayDone(C.key+':fix')?'The tap (fixed today)':'Fix the beer tap · $20',a:insFix},
+   {x:-6,z:-.6,l:()=>'Play the jukebox · $1',a:()=>insBuy(1,()=>{const n=[262,330,392,523,392,330];n.forEach((f,i)=>setTimeout(()=>tone(f,f,.18,'square',.05),i*160));say(pick(["My jam. It's the only jam.","Song's about a guy who loses his wrench. Relatable."]))})},
+   {x:4.5,z:1.6,l:()=>'Talk to Lou',a:insTalk}];t.drip=[0,1.3,3.5]},
+ dispensary:(R,t)=>{const g=t.g;for(const x of[-4,0,4]){insBox(R,g,x,0,3.3,3.2,.9,1,'#e6f6ea',true);add(RBOX(3.2,.5,1,.04),GLASS,g,[x,1.15,3.3]);for(let i=0;i<4;i++)add(CYL(.14,.14,.3,10),insM('#3db35a'),g,[x-1.1+i*.73,1.05,3.3])}
+  for(const sx of[-1,1]){add(CYL(.35,.28,.6,12),insM('#c8643c'),g,[sx*7,.3,-3.5]);add(SPH(.6,12,10),insM('#3fb82c'),g,[sx*7,1.1,-3.5])}
+  insBox(R,g,7.2,0,1,.8,1.3,.8,'#d8e0e8',true);
+  t.pts=[{x:-4.5,z:1.8,l:()=>'Buy a pre-roll · $8',a:()=>insBuy(8,()=>{try{getHigh(P,.35)}catch(e){}say(pick(["The walls are breathing. Good walls.","Wow. The floor is so floory, bro."]))})},
+   {x:0,z:1.8,l:()=>'Ask the budtender',a:insTalk},
+   {x:6.2,z:1.1,fix:1,l:C=>insDayDone(C.key+':fix')?'The humidifier (fixed today)':'Fix the humidifier · $15',a:insFix}];t.drip=[7.2,1.3,1]},
+ church:(R,t)=>{const g=t.g;for(const sx of[-1,1])for(let i=0;i<4;i++){const z=-2.6+i*1.5;insBox(R,g,sx*3.4,0,z,4.2,.5,.6,'#7a4a3a',true);insBox(R,g,sx*3.4,.5,z+.28,4.2,.6,.1,'#6a3a2a')}
+  insBox(R,g,0,0,4.3,3.4,1.1,1,'#fbf7ef',true);insBox(R,g,0,1.1,4.3,3.5,.06,1.1,'#d8b060');
+  for(let i=0;i<5;i++){insCyl(g,-1.2+i*.6,1.16,4.3,.05,.3,'#fff8e0');add(new THREE.ConeGeometry(.05,.14,8),mglow('#ffb238'),g,[-1.2+i*.6,1.55,4.3])}
+  const sw=canvasTex(128,192,(c,w,h)=>{const C=['#d8282f','#2f6fdb','#ffd23d','#3db35a','#7a62d8'];for(let y=0;y<6;y++)for(let x=0;x<4;x++){c.fillStyle=C[(x+y*2)%5];c.fillRect(x*32+2,y*32+2,28,28)}});
+  for(const x of[-5,5])add(new THREE.PlaneGeometry(1.2,1.8),new THREE.MeshBasicMaterial({map:sw,toneMapped:false}),g,[x,2.6,5.44],[0,Math.PI,0]);
+  insCyl(g,6.8,0,-1,.5,1,'#d8d0c0');add(CYL(.42,.42,.04,16),insM('#6ab8e8',.1),g,[6.8,1.02,-1]);
+  t.pts=[{x:0,z:3.1,l:()=>'Light a candle · $1',a:C=>insBuy(1,()=>{if(!insDayDone(C.key+':cd')){INSIDE.st.day[C.key+':cd']=CLK.day;repAdd(1,'inside')}tone(660,880,.3,'sine',.05);say(pick(["One for the lazy river. One for Gary.","For every drain that ever forgave me."]))})},
+   {x:-6.6,z:-1,l:()=>'Sit in a pew',a:()=>{P.buffT=Math.max(P.buffT||0,8);say(pick(["Quiet in here. Even my thoughts whisper.","I'm praying for low water pressure. On my enemies."]))}},
+   {x:5.6,z:-1,fix:1,l:C=>insDayDone(C.key+':fix')?'The font (fixed today)':'Fix the holy water font · $15',a:insFix},
+   {x:2.6,z:3.1,l:()=>'Talk to Father Baxter',a:insTalk}];t.drip=[6.8,1,-1];t.pud=[6,-2.2]},
+ hq:(R,t)=>{const g=t.g;insBox(R,g,0,0,4.4,6,1,1,'#7a5a3a',true);for(let i=0;i<7;i++)insBox(R,g,-2.4+i*.8,1,4.5,.12,.5+i%3*.15,.12,['#c8d0d8','#ef4b4b','#ffd23d'][i%3]);
+  insBox(R,g,0,1.6,5.4,3,1.6,.08,'#c89a5a');for(let i=0;i<6;i++)insBox(R,g,-1+(i%3)*1,1.85+(i>>1&1)*.7,5.35,.7,.5,.04,['#fff','#ffe9a8','#bfeaf5'][i%3]);
+  for(let i=0;i<5;i++)add(CYL(.09,.09,3,10),insM('#9aa3ab',.3),g,[-7.2,.4+i*.35,-1],[Math.PI/2,0,0]);insBox(R,g,-7.2,0,-1,.6,.25,3.2,'#4a4a50',true);
+  insBox(R,g,6.9,0,-1,1.1,.45,2.4,'#5a6a48',true);insBox(R,g,6.9,.45,-1.9,.9,.15,.5,'#f0e8d8');
+  insBox(R,g,4.5,0,3.6,.9,.9,.7,'#2a2a30',true);insCyl(g,4.5,.9,3.6,.12,.3,'#fff');
+  t.pts=[{x:-1,z:3,l:()=>'Check the job board',a:()=>{const L=JOBS.filter(j=>!j.done);banner('JOB BOARD',L.length?L.slice(0,3).map(j=>j.title+' $'+j.pay).join(' · ')+(L.length>3?' · +'+(L.length-3)+' more':''):'Every basement job is done. Gary is printing a certificate.');say(pick(LINES.gary),'GARY')}},
+   {x:4.5,z:2.5,l:()=>'Count the cash drawer',a:()=>{say('$'+money+' in the drawer. '+(money>200?"We're rich. Don't tell Gary.":"We're fine. Gary, stop looking at me."))}},
+   {x:5.7,z:-1,l:()=>isNight()?'Sleep on the cot':'Nap on the cot',a:()=>insSleep('the shop')}]},
+ casino:(R,t)=>{const g=t.g;for(let i=0;i<5;i++){const x=-6+i*3;insBox(R,g,x,0,4.4,1.3,2,.9,'#7a1f2b',true);add(new THREE.PlaneGeometry(.9,.6),mglow(['#ffd23d','#3fd0c0','#ff4f8b'][i%3]),g,[x,1.45,3.94],[0,0,0]);insCyl(g,x+.6,1.2,4.1,.04,.5,'#d8d8d8')}
+  add(CYL(1.3,1.3,.9,24),insM('#2a6a3a'),g,[0,.45,1]);add(CYL(.6,.6,.12,20),insM('#c8a040',.3),g,[0,.96,1]);colCyl(R.ox,1,1.3,FY,FY+.9);
+  t.pts=[{x:-4.5,z:3,l:()=>'Pull a slot · $5',a:()=>insBuy(5,()=>insSlot(5))},
+   {x:1.5,z:3,l:()=>'Pull the big slot · $25',a:()=>insBuy(25,()=>insSlot(25))},
+   {x:5.5,z:1,l:()=>'Talk to Vince',a:insTalk},
+   {x:-2.4,z:1,fix:1,l:C=>insDayDone(C.key+':fix')?'Roulette pump (fixed today)':'Fix the roulette pump · $20',a:insFix}];t.drip=[-1.2,.4,1];t.pud=[-2,-.9]},
+ lanes:(R,t)=>{const g=t.g;for(const x of[-3,3]){insBox(R,g,x,0,1.3,2,.08,7.2,'#e8c088');for(const sx of[-1,1])insBox(R,g,x+sx*1.2,0,1.3,.35,.05,7.2,'#4a4a50');
+   for(let r=0;r<4;r++)for(let i=0;i<=r;i++)insCyl(g,x-r*.18+i*.36,.08,4+r*.3,.07,.4,'#ffffff',10)}
+  insBox(R,g,0,0,1.5,1,.8,3,'#ef4b4b',true);for(let i=0;i<3;i++)add(SPH(.22,12,10),insM(['#2f6fdb','#3a3a40','#ff5fa2'][i],.2),g,[0,1,.8+i*.7]);
+  insBox(R,g,7,0,-2.5,1,1.1,2.4,'#fbf8f0',true);for(let i=0;i<4;i++)insBox(R,g,7,1.1,-3.4+i*.6,.5,.2,.35,['#ef4b4b','#2f6fdb'][i%2]);
+  t.pts=[{x:-3,z:-2.6,l:()=>'Bowl a frame · $4',a:C=>insBuy(4,()=>insBowl(C))},{x:3,z:-2.6,l:()=>'Bowl a frame · $4',a:C=>insBuy(4,()=>insBowl(C))},
+   {x:1.4,z:-.4,fix:1,l:C=>insDayDone(C.key+':fix')?'Ball return (fixed today)':'Fix the ball return · $15',a:insFix},
+   {x:6,z:-1,l:()=>'Talk to Bea',a:insTalk}];t.drip=[0,.8,2.6];t.pud=[.9,-.6]}
+};
+function insOffice1(C){const s=C.name;
+ if(s==='POLLING PLACE'){if(INSIDE.st.reg){say("Already registered. I'm the most registered guy in town.");return}INSIDE.st.reg=1;repAdd(3,'inside');SFX.win();banner('REGISTERED TO VOTE','Brick can vote in four days. Mayor Glenn has been told. He is worried.');breaking('Plumber registers to vote. Mayor Glenn: "Who?"');return}
+ if(s==='H.O.A.'){say(insLine(["Rule 41: lawns may not look happy.","Rule 7: no vans with feelings.","Rule 112: rain is a privilege, not a right.","Rule 3: rules may be added by staring."],C.talk=(C.talk||0)+1));return}
+ if(s==='COURTROOM'){say(insLine(["The People v. a raccoon. Continued.","Glenn v. the H.O.A. over a lawn flamingo.","Gary v. nobody. He just likes to sit in."],C.talk=(C.talk||0)+1),C.info.who);return}
+ let st='';try{st=storyLine()}catch(e){}banner('NOTICE BOARD',st||'Lost: one mayor. Answers to Glenn.')}
+function insOffice2(C){const s=C.name;
+ if(s==='H.O.A.'){insBuy(5,()=>{if(!insDayDone(C.key+':due')){INSIDE.st.day[C.key+':due']=CLK.day;repAdd(1,'inside')}say('Dues received. Please stop smiling.','MS. PRUNELLA')});return}
+ if(s==='POLLING PLACE'){say(pick(["Practice vote: me. For everything.","I voted for the lazy river. It's not on the ballot. I wrote it in."]));return}
+ if(s==='COURTROOM'){P.buffT=Math.max(P.buffT||0,6);say(pick(["Court is boring. I love it.","Judge Moody just fined the clock."]));return}
+ insTalk(C)}
+function insSlot(bet){const r=Math.random();let win=0;if(r<.02)win=bet*20;else if(r<.1)win=bet*4;else if(r<.3)win=bet*2;
+ for(let i=0;i<6;i++)setTimeout(()=>tone(400+i*90,400+i*90,.06,'square',.04),i*90);
+ setTimeout(()=>{if(win){money+=win;insCash();SFX.win();say(win>=bet*20?'JACKPOT! $'+win+'! The house is me now!':'Won $'+win+'. I knew it. I always know it.');if(win>=bet*20)breaking('Brick hits the jackpot at the Lucky Dome. Vince denies it.')}else say(pick(["Lost. The machine owes me. Spiritually.","Nothing. The house always wins. The house is a jerk."]))},600)}
+function insBowl(C){const n=Math.random()<.18?10:Math.random()*10|0;noise(.8,200,1,.25,'lowpass',80);
+ setTimeout(()=>{tone(300,150,.2,'square',.06);if(n===10){money+=10;insCash();SFX.win();if(!insDayDone(C.key+':st')){INSIDE.st.day[C.key+':st']=CLK.day;repAdd(1,'inside')}say("STRIKE! Ten pins, ten bucks back. Bea's crying.")}else say(n+' pins. '+pick(["The lane leans. It's the lane.","Practice round. Obviously.","That was a warm-up. For my career."]))},800)}
+/* ---------- going in and coming out ---------- */
+function insTheme(R,th){let t=R.themes[th];if(t)return t;t={g:new THREE.Group()};R.g.add(t.g);const c0=COLS.length;INS_TH[th](R,t);t.g.visible=false;insMerge(t.g);
+ /* colliders for a theme's props only count while that theme is showing */
+ t.cols=COLS.slice(c0);for(const c of t.cols){c._y0=c.y0;c._y1=c.y1}R.themes[th]=t;return t}
+function insLeak(){const C=INSIDE.cur;if(!C)return;const R=C.R;
+ if(C.home){C.leak=C.leakyHouse&&!INSIDE.st.fix[C.key];R.puddle.visible=!!C.leak;return}
+ const t=C.t;C.leak=!!(t.drip&&C.info.fix&&!insDayDone(C.key+':fix'));R.puddle.visible=C.leak;if(C.leak&&t.pud)R.puddle.position.set(t.pud[0],.02,t.pud[1]);else if(C.leak&&t.drip)R.puddle.position.set(t.drip[0]-.6,.02,t.drip[2]-.8)}
+function insideEnter(d){if(P.busy)return;P.busy=true;tone(260,200,.15,'triangle',.06);
+ fadeDo(()=>{P.busy=false;const C={key:'b'+d.i,i:d.i,idx:d.i,name:d.name,home:d.home,door:d,talk:0};
+  if(d.home){const R=INSIDE.home||(INSIDE.home=insBuildHome());C.R=R;const pal=INS_HOME_PAL[d.i%6];R.wallM.color.set(pal[0]);R.floorM.color.set(pal[1]);
+   R.couchM.color.setHSL((d.i*.137)%1,.4,.55);R.rugM.color.setHSL((d.i*.271+.5)%1,.55,.5);R.bedM.color.setHSL((d.i*.19)%1,.35,.85);R.resM.color.setHSL((d.i*.31)%1,.6,.55);
+   C.res=d.res;C.leakyHouse=d.i%3!==1;insPhoto(R,'#'+R.resM.color.getHexString(),d.i);insTV(R,['Wet. Then wetter.',clockStr()]);
+   R.title=C.res+"'s house";C.info={who:C.res.toUpperCase(),lines:INS_HOME_LINES}}
+  else{const R=INSIDE.shop||(INSIDE.shop=insBuildShop());C.R=R;const info=IBLD[d.name]||{th:'office',who:'CLERK',lines:['Hello.'],blurb:''};C.info=info;
+   const t=insTheme(R,info.th);
+   for(const k in R.themes){R.themes[k].g.visible=false;for(const c of R.themes[k].cols){c.y1=c._y1-1e3;c.y0=c._y0-1e3}}
+   t.g.visible=true;C.t=t;for(const c of t.cols){c.y1=c._y1;c.y0=c._y0}
+   R.wallM.color.set({office:'#ece4d4',store:'#f4f1ea',diner:'#fbe7ef',wash:'#e2ecfb',bar:'#3a3040',dispensary:'#e6f4e8',church:'#fbf7ef',hq:'#e2eef2',casino:'#5a1a24',lanes:'#ffe3ea'}[info.th]||'#efe4cf');
+   R.floorM.color.set({bar:'#2a1e18',casino:'#3a2a50',lanes:'#c8a070',church:'#8a6a4a',wash:'#d8dce4',store:'#d8d4cc'}[info.th]||'#8a5a3a');
+   const old=R.sign.material.map;R.sign.material.map=signTex(d.name,'',info.sbg||'#063a52','#ffffff','#ffe9a8');R.sign.material.needsUpdate=true;if(old)old.dispose();
+   R.doors.length=0;R.doors.push(R.exit);C.fixAt=null;
+   for(const p of t.pts){if(p.fix&&!info.fix)continue;const q={x:R.ox+p.x,z:p.z,face:0};
+    if(p.fix&&!p.l){q.act=()=>insFix(C);Object.defineProperty(q,'label',{get:()=>insDayDone(C.key+':fix')?'Fixed '+info.fix+' today':'Fix '+info.fix+' · $'+info.pay})}
+    else{q.act=()=>p.a(C);Object.defineProperty(q,'label',{get:()=>p.l(C)})}
+    if(p.fix)C.fixAt=[R.ox+(t.drip?t.drip[0]:p.x),0,t.drip?t.drip[2]:p.z];R.doors.push(q)}
+   R.title=d.name}
+  const R=C.R;INSIDE.cur=C;R.cur=C;insLeak();
+  R.job.lcol.set(C.home?'#ffe2b8':{bar:'#ff9ab8',casino:'#ffc070',dispensary:'#c8ffd0',church:'#fff0c8'}[C.info.th]||'#fff4e0');
+  roomOn(R.job);R.extra.forEach(l=>l.intensity=14);atDoor(R.exit);
+  if(!INSIDE.st.vis[C.key]){INSIDE.st.vis[C.key]=1;const n=Object.keys(INSIDE.st.vis).length,N=INSIDE.doors.length;
+   banner(C.home?R.title.toUpperCase():d.name,(C.home?'A home in Mistake Bay.':(C.info.blurb||''))+' · Inside '+n+' of '+N);
+   if(n>=N&&!INSIDE.st.all){INSIDE.st.all=1;repAdd(5,'inside');setTimeout(()=>{banner('EVERY DOOR IN TOWN','Brick has been inside every building in Mistake Bay. Nobody asked him to.');breaking('Plumber has now entered every building in town. Police "looking into it".')},2600)}}
+  if(C.home)setTimeout(()=>{if(INSIDE.cur===C&&INDOOR===R)say(C.leak?insLine(INS_LEAK_LINES,C.idx):insLine(INS_HOME_LINES,C.idx),C.res.toUpperCase())},900)})}
+function insExit(){const C=INSIDE.cur,d=C&&C.door;if(!d){roomOff();return}INSIDE.cur=null;exitOut(d.ex,d.ez,d.face,d.y+2.6)}
+function insidePrompt(){if(INDOOR||!INSIDE.ready)return null;let best=null,bd=1.5;
+ for(const d of INSIDE.doors){const k=Math.hypot(P.x-d.x,P.z-d.z);if(k<bd&&Math.abs(P.y-d.y)<2.3){bd=k;best=d}}
+ return best?{t:best.t,b:'Go in',f:()=>insideEnter(best)}:null}
+function insideUpd(dt,R){const C=R.cur;if(!C)return;
+ if(C.leak&&(INSIDE.dripT-=dt)<0){INSIDE.dripT=.35+Math.random()*.4;const p=C.home?[R.ox-5.3,1.05,-1]:C.t.drip?[R.ox+C.t.drip[0],C.t.drip[1],C.t.drip[2]]:null;if(p)burst(p[0],FY+p[1],p[2],1,'#9fe6ff',.3,0,.6,.7,14)}
+ if(C.home){if(R.resHead){R.resHead.rotation.y=Math.sin(T*.7+C.idx)*.5;const a=Math.atan2(P.x-R.ox+1.5,P.z-1.2);R.res.rotation.y+=(a-R.res.rotation.y)*Math.min(1,dt*2)}
+  R.tv.m.material.color.setScalar(.85+Math.sin(T*13)*.05+Math.random()*.08)}}
+/* the doors, worked out once: the step in front of each building's door, and where Brick comes back out */
+{const HN=new Map();HOUSES.forEach((h,k)=>HN.set(h.g,k));
+ for(let i=0;i<BLDS.length;i++){const b=BLDS[i],g=b.g;g.updateMatrixWorld(true);const[x,,z]=toWorld(g,b.dx,0,b.D/2+1.15),[ex,,ez]=toWorld(g,b.dx,0,b.D/2+1.9);
+  let name=b.sign,home=false;if(!name){if(typeof CHURCH!=='undefined'&&g===CHURCH.g)name='ST. DOME';else if(typeof COURT!=='undefined'&&g===COURT.g)name='COURTROOM';else home=true}
+  const d={i,x,z,y:g.position.y,ex,ez,face:g.rotation.y,name,home};
+  if(home){const k=HN.has(g)?HN.get(g):i;d.res=INS_FN[(k*5+1)%INS_FN.length]+' '+INS_LN[(k*7+3)%INS_LN.length];d.t='Knock: '+d.res+"'s house"}
+  else d.t='Go inside: '+name;
+  INSIDE.doors.push(d)}
+ INSIDE.ready=true}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
@@ -6919,7 +7223,7 @@ function mergeRigs(){const W=window.__bww,ref=new Set(),seen=new Set();
    for(const ms of bins.values()){if(ms.length<2)continue;const r=mergeMeshes(ms,true);if(!r)continue;r.gs.forEach(g=>g.dispose());const M=r.M;
     par.add(M);for(const m of ms){par.remove(m);n++}made++}}}
  return{n,made}}
-window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.STORY=STORY;window.__bww.storyLine=storyLine;window.__bww.storyDrain=storyDrain;window.__bww.storyEnd=storyEnd;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
+window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.STORY=STORY;window.__bww.INSIDE=INSIDE;window.__bww.storyLine=storyLine;window.__bww.storyDrain=storyDrain;window.__bww.storyEnd=storyEnd;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
 /* ---------- trees, the old way (Will: "Mario 64 used some interesting techniques for graphics to optimize, like the trees").
    Near trees are drawn round, as before. Past a set distance each tree's crown turns into a flat painted card that always faces
    the camera: two triangles instead of several hundred, and from that far the round crown and the card look the same.
