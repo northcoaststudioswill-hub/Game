@@ -25,3 +25,9 @@ phone: `W=390 H=844 node --import ./reg.mjs run5.mjs`, free play: `SECS=240 node
 ## Round 29
 - `t28.mjs` (8 checks): emote menu with your partner (high five, hug), no hug or high five while either of you is busy (carrying, fishing, mid-match, on a bench, in a menu, taking a photo, in the balloon), picnic for two sits side by side, view bench for two.
 - `run14.mjs`: logged hangout session (emotes, dancing, view bench at sunset, photo mode).
+
+## Round 30
+- `t29.mjs` (6 checks): Player 2 leaving from Settings while a passenger, mid tennis match, on a view bench or mid balloon ride, then joining again with Start.
+- `run15.mjs`: logged version of the same, plus leaving while carrying a moving-day end.
+- `run16a.mjs` then `run16b.mjs`: save with Player 2 inside the café, then Continue in a fresh run; both players, funds and packs come back. `setupDom` now takes `opts.store` (saved localStorage entries) for this.
+- The moving-day check in t27 missed 2 of 10 runs: the two test bots took different ways round a corner and the dresser slipped, which is the game's own rule for walking too far apart.

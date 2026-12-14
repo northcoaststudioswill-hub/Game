@@ -203,7 +203,21 @@ class Game {
     else { const [x, z, yaw] = this.spawnPoint(p.slot); p.teleport(x, this.world.height(x, z), z, 'world', yaw); }
     p.checkpoint = [p.pos.x, p.pos.y + 0.5, p.pos.z, p.loc];
   }
-  removePlayer(slot) { const p = this.players[slot]; if (!p) return; this.scene.remove(p.ch.root); this.huds[slot].destroy(); this.players.splice(slot, 1); this.huds.splice(slot, 1); }
+  /** Player 2 leaving: let go of everything first, so no seat, carry, match, bench or ride is left holding on to them. */
+  letGo(p) {
+    const tidy = (f) => { try { f(); } catch (e) { console.warn('letGo', e); } };
+    if (p.dialog) tidy(() => this.dialogue.close(p));
+    if (p.photo) tidy(() => this.photo.close(p));
+    if (p.mode === 'vehicle' && p.vehicle) tidy(() => this.vehicles.exit(p));
+    if (p.carry) tidy(() => p.dropCarry());
+    if (p.court) tidy(() => p.court.end('left'));
+    if (p.fishing) tidy(() => this.tools.endFishing(p));
+    if (p.benchAt) tidy(() => this.cozy.standUp(p));
+    if (p.emote === 'balloon' && this.park && this.park.balloon) tidy(() => { const B = this.park.balloon, r = B.ride; if (r && r.riders.length > 1) { r.riders = r.riders.filter((o) => o !== p); p.emote = null; } else B.land(); }); // the other rider stays up
+    if (this.pastimes) tidy(() => { if (this.pastimes.kites[p.slot]) this.pastimes.land(p.slot, true); if (this.pastimes.paint[p.slot]) { const P = this.pastimes.paint[p.slot]; if (P.ea && P.ea.o) P.ea.o.visible = true; p.ch.root.visible = true; delete this.pastimes.paint[p.slot]; } });
+    if (p.emote) tidy(() => this.emotes.stop(p));
+  }
+  removePlayer(slot) { const p = this.players[slot]; if (!p) return; this.letGo(p); this.scene.remove(p.ch.root); this.huds[slot].destroy(); this.players.splice(slot, 1); this.huds.splice(slot, 1); }
   onPad(type, idx) {
     const src = 'pad' + idx;
     const owner = this.players.find((p) => p && p.source === src);

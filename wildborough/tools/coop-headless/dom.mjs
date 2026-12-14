@@ -1,6 +1,6 @@
 // A small stand-in for the browser: enough DOM for the game's UI to build itself, two virtual Xbox controllers,
 // a phone- or desktop-sized window, and a manual clock.
-export function setupDom({ W = 1280, H = 720, mobile = false } = {}) {
+export function setupDom(opts = {}) { const { W = 1280, H = 720, mobile = false } = opts;
   const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : k === 'canvas' ? { width: 64, height: 64 } : (k in t ? t[k] : () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } });
   const styleProxy = () => new Proxy({ setProperty() {}, removeProperty() {}, getPropertyValue: () => '' }, { get: (t, k) => (k in t ? t[k] : ''), set: (t, k, v) => { t[k] = v; return true; } });
   class El {
@@ -34,7 +34,7 @@ export function setupDom({ W = 1280, H = 720, mobile = false } = {}) {
   const ids = {};
   const document = { createElement: (t) => new El(t), createElementNS: (ns, t) => new El(t), createTextNode: (t) => { const e = new El('#text'); e._text = t; return e; }, createDocumentFragment: () => new El('frag'),
     body, head, documentElement: html, getElementById: (id) => ids[id] || (ids[id] = new El(id === 'view' ? 'canvas' : 'div')), querySelector: () => new El('div'), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, hidden: false, visibilityState: 'visible', pointerLockElement: null, exitPointerLock() {}, fonts: { ready: Promise.resolve(), load: () => Promise.resolve() }, activeElement: null, fullscreenElement: null, exitFullscreen() {} };
-  const store = new Map();
+  const store = new Map(opts.store || []);
   const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear(), key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } };
   const pads = [null, null, null, null];
   const mkPad = (i) => ({ index: i, id: 'Xbox Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: () => Promise.resolve() } });
@@ -51,5 +51,5 @@ export function setupDom({ W = 1280, H = 720, mobile = false } = {}) {
     getComputedStyle: () => new Proxy({ getPropertyValue: () => '' }, { get: (t, k) => (k in t ? t[k] : '') }), alert() {}, confirm: () => true, prompt: () => null, open() {}, fetch: () => Promise.reject(new Error('no network')), Blob: class { constructor() {} }, URL: Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL() {} }) });
   Object.defineProperty(G, 'navigator', { value: { userAgent: mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile' : 'Mozilla/5.0 (Windows NT 10.0) Chrome/140', getGamepads: () => pads, vibrate() {}, maxTouchPoints: mobile ? 5 : 0, language: 'en-US', languages: ['en-US'], onLine: true, clipboard: { writeText: () => Promise.resolve() }, serviceWorker: undefined, share: undefined }, configurable: true });
   Object.defineProperty(G, 'performance', { value: { now: () => clock.now }, configurable: true });
-  return { document, listeners, pads, mkPad, clock, El };
+  return { document, listeners, pads, mkPad, clock, El, store };
 }

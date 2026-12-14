@@ -1,0 +1,22 @@
+// Round 30: Player 2 leaving (from Settings) mid-activity, then joining again with Start.
+import { start } from './common.mjs';
+const S = await start({}); const g = S.g, out = S.out;
+let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };
+g.state.hour = 10; g.state.funds = 2000; S.step(5);
+const leave = () => { g.saveNow(true); g.removePlayer(1); S.step(30); };
+const rejoin = () => { S.press(1, 'menu'); S.step(30); return !!S.P(1); };
+const v = g.vehicles.list.filter((o) => !o.traffic && o.seats && o.seats.length >= 2 && o.type !== 'scooter')[0]; v.owned = true; v.auto = null; v.x = 40; v.z = -80; v.y = g.world.height(40, -80); v.yaw = 0; g.vehicles.place(v);
+S.place(0, v.x + 2.5, v.z, -Math.PI / 2); S.place(1, v.x - 2.5, v.z, Math.PI / 2); S.step(5); S.press(0, 'x'); S.step(20); S.press(1, 'x'); S.step(20);
+leave(); ck(v.occ[1] === null && g.players.filter(Boolean).length === 1 && S.views().split('+').length === 1, 'leaving as a passenger frees the seat and goes back to one full view');
+ck(rejoin() && S.P(1).mode === 'foot', 'Start on the second controller brings Player 2 back');
+S.press(0, 'x'); S.step(30);
+const cs = g.interactions.items.get('court_tennis').pos; S.place(0, cs.x + 1, cs.z + 0.5, 0); S.place(1, cs.x + 2, cs.z + 1, 0); S.step(5);
+g.park.courts.tennis.start(S.P(0), S.P(1)); S.step(30); leave(); ck(!g.park.courts.tennis.match && !S.P(0).court, 'leaving mid tennis match ends it cleanly for Player 1'); rejoin();
+const B = g.together.benches.dunes; S.place(0, B.x + Math.sin(B.rot) * 1.6, B.z + Math.cos(B.rot) * 1.6, B.rot + Math.PI); S.place(1, B.x + Math.sin(B.rot) * 1.6 + 1, B.z + Math.cos(B.rot) * 1.6, B.rot + Math.PI); S.step(5);
+S.press(0, 'x'); S.step(30); S.press(1, 'x'); S.step(60); leave(); rejoin(); S.step(10);
+ck(g.together.free('dunes').length === 1, 'leaving from a bench frees that seat for whoever joins next');
+S.stick(0, 0, 1); S.step(30); S.stick(0, 0, 0); S.step(10);
+const bl = g.interactions.items.get('balloon').pos; S.place(0, bl.x + 1.4, bl.z, -Math.PI / 2); S.place(1, bl.x + 2.6, bl.z + 1, 0); S.step(5); S.press(0, 'x'); S.step(60 * 4);
+leave(); S.step(60); ck(!!g.park.balloon.ride && g.park.balloon.ride.riders.length === 1 && S.P(0).emote === 'balloon', 'leaving mid balloon ride lets Player 1 finish the ride');
+ck(g.playtest.errors.length === 0 && S.errors.length === 0, 'no errors (' + JSON.stringify(g.playtest.errors.concat(S.errors).slice(0, 2)) + ')');
+out(`${pass} pass ${fail} fail`);
