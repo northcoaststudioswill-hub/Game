@@ -2457,16 +2457,23 @@ export class KolusWay {
       b.g.position.set(x, y, z);
       b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1) + Math.sin(b.ph * 2.3 + b.cz) * 0.18 * kg, 'YXZ');
     }
-    // at dusk they fold and drop away down the face to wherever they keep the night, and come up again at dawn
+    // at dusk they fold and drop away down the face to wherever they keep the night, and come up again at dawn;
+    // one at a time, not all together, and each calls once, low, as it goes, and the others answer
     const kon = this._kiteOn ?? 1;
     if (kon < 1) {
-      const e = kon * kon * (3 - 2 * kon);
       if (pb.perch && pb.perch.phase !== 'out') { pb.perch.phase = 'out'; pb.perch.t = 0; }
-      for (const b of this.birds) {
+      this.birds.forEach((b, k) => {
+        const kb = Math.max(0, Math.min(1, (kon - [0, 0.18, 0.32][k % 3]) / 0.68)), e = kb * kb * (3 - 2 * kb);
+        if (kb < 0.97 && (b.kon ?? 1) >= 0.97 && b.g.position.y - player.y < 60 && Math.hypot(b.g.position.x - player.x, b.g.position.z - player.z) < 70) {
+          if (sound && sound.kiteCall) sound.kiteCall(b.g.position, 0.78);
+          if (k > 0 || this.birds.length < 2) this._note('kite-dusk', player.x, player.z, 99);
+        }
+        b.kon = kb;
+        if (kb >= 1) return;
         b.g.position.y -= (1 - e) * 30; b.stoop = null;
         const f = Math.min(1, (1 - e) * 3); b.L.rotation.z += (-1.42 - b.L.rotation.z) * f; b.R.rotation.z += (1.42 - b.R.rotation.z) * f;
-      }
-    }
+      });
+    } else for (const b of this.birds) b.kon = 1;
   }
 
   _note(id, x, z, r) { if (this.onNote) this.onNote(id, x, z, r); }

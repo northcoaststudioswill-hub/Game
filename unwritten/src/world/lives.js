@@ -25,7 +25,7 @@ export const LIVES = [
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-wind', 'spall-devil', 'spall-still'] },
-  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near'] },
+  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-dusk'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-heave', 'tally-broken', 'tally-wind', 'tally-uncount'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy', 'cinder-wind', 'cinder-still', 'cinder-rise'] },
@@ -74,6 +74,7 @@ export const LIFE_NOTES = {
   'spall-bask': 'Some way off, one chip among the dead ones flashed, and went on flashing. Its two mica flakes were half open and held up to the sun, shivering a little. When I came near it folded them away and was only a chip again.',
   'spall-first': 'A chip of stone on the Way went up as I walked by, with a little knap and a flash of something bright, turned over once in the air and came down a few strides off, a chip again. It keeps two flakes of mica folded under it.',
   'spall-tick': 'In the heat the scrub ticks: spalls knocking against each other, faster and faster, then all of them stopping at once.',
+  'kite-dusk': 'At dusk they do not all go down together. One calls, lower than in the day, folds and drops away down the face; a while after, the next, calling the same; then the last. In the morning they come up again one by one.',
   'kite-near': 'I sat out on the landing a long while without moving. One came down anyway, onto the tall post a few strides from me, folded shut and turned on it to look along the face. It stayed as long as I kept still.',
   'kite-song': 'I sang the last of Kolu\'s stones, the one nearest the stair head, and when the notes had gone one of the kites out over the drop answered it, the wind through its hole a little higher than when they call to each other.',
   'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
