@@ -123,7 +123,7 @@
   /* put the cursor back where it was after a menu redraws itself, or on the main button of a new one */
   function refocus() {
     const L = focusables(); if (!L.length) { U.focEl = null; return; }
-    setFocus(L.find(e => fkey(e) === U.focKey) || L.find(e => e.classList.contains('cd')) || L.find(e => e.classList.contains('y') && !e.classList.contains('choice')) || L[0], true);
+    setFocus(L.find(e => fkey(e) === U.focKey) || L.find(e => e.classList.contains('cd')) || L.find(e => e.classList.contains('pf')) || L.find(e => e.classList.contains('y') && !e.classList.contains('choice')) || L[0], true);
   }
   U.nav = function (dx, dy) {
     // a page that scrolls (How to Play): up and down on the d-pad or stick scroll it
@@ -453,12 +453,13 @@
     el.style.left = x + 'px'; el.style.top = (below ? r.bottom + 14 : r.top - 14) + 'px'; el.classList.toggle('up', !below);
     el.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px'); U.callT = 4.8;
   }
-  U.choosePath = function (cb, cur, head) {
+  U.choosePath = function (cb, cur, head, back) {
     let h = '<div><div class="phead">' + (head || 'HOW WILL YOU COLLECT?') + '</div><div id="paths">';
     Object.keys(SC.PATHS).forEach(id => { const p = SC.PATHS[id];
       h += '<div class="pcard" data-go="' + id + '"><canvas width="160" height="160" data-s="' + id + '" style="background:' + p.css + '"></canvas><h3 style="color:' + p.css + '">' + p.name + '</h3><em>' + p.title + (cur === id ? ' &middot; YOURS NOW' : '') + '</em><p>' + p.blurb + '</p><u>' + p.power + '</u><p>' + p.passive + '</p></div>'; });
-    h += '</div></div>';
+    h += '</div>' + (back ? '<div class="row pback"><div class="mbtn s" data-go="b">BACK</div></div>' : '') + '</div>';
     const fns = {}; Object.keys(SC.PATHS).forEach(id => { fns[id] = () => { closeMenu(); cb(id); }; });
+    if (back) fns.b = () => { closeMenu(); back(); };
     openMenu(h, fns); U.freeze = true;
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };

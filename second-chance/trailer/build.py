@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Second Chance trailer page into a folder ready to publish.
 
-    python3 second-chance/trailer/build.py --play <game link> --arcade <arcade link> --out <dir>
+    python3 second-chance/trailer/build.py --play <game link> --out <dir>
 
 The links are passed in, not kept here: this repository is public. The stills come from playtest/.
 """
@@ -15,11 +15,10 @@ HERO = ('60-ferry-street.jpg', (150, 185, 1010, 560))  # cropped clear of the HU
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--play', required=True)
-    ap.add_argument('--arcade', required=True)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
     html = open(os.path.join(HERE, 'page.html'), encoding='utf-8').read()
-    html = html.replace('{{PLAY_URL}}', a.play).replace('{{ARCADE_URL}}', a.arcade)
+    html = html.replace('{{PLAY_URL}}', a.play)
     os.makedirs(os.path.join(a.out, 'shots'), exist_ok=True)
     for name in sorted(set(re.findall(r'shots/([\w.-]+\.jpg)', html))):
         dst = os.path.join(a.out, 'shots', name)

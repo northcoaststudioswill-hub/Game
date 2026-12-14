@@ -232,18 +232,28 @@
     Object.keys(MAPA).forEach(k => { if (k === 'diner' && (!F.sunday || F.monday)) return; if (k === 'hill' && !F.midnight) return; if (k === 'block' && ((!F.tuesday && F.monday) || F.wednesday)) return; if (k === 'court' && !F.wednesday) return; const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
       g.fillStyle = k === here ? '#2c2a26' : seen ? '#56524a' : '#9a958a'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeStyle = '#15161a'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]);
       if (k === 'canal') { g.fillStyle = '#3e4a56'; g.fillRect(r[0] + 3, r[1] + 92, r[2] - 6, 26); g.fillStyle = '#9aa8b6'; g.font = '600 13px sans-serif'; g.fillText('THE CANAL · LOCK 4 · LIFT BRIDGE', r[0] + r[2] / 2, r[1] + 110); }
-      g.fillStyle = '#efe9da'; let fs = 24; do { g.font = '700 ' + fs + 'px Georgia, serif'; } while (g.measureText(seen ? r[4] : '?').width > r[2] - 18 && --fs > 11); g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
+      // what's waiting here tonight: a case (open, or somebody with a problem) and the big case's leads
+      let L = null; if (seen) { const cs = SC.casesOn ? SC.casesOn().filter(c => c.areas.indexOf(k) >= 0) : [], ld = SC.bigCase && SC.bigCase.spots ? SC.bigCase.spots().filter(a => a === k).length : 0; const tags = [];
+        const tag = (txt, fill, ink) => tags.push([txt, fill, ink]);
+        cs.forEach(c => tag(c.state === 'new' ? '? ' + c.title : 'CASE: ' + c.title, c.state === 'new' ? '#efe9da' : '#c9a44a', '#15161a'));
+        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da');
+        if (SC.extras && SC.extras.tags) SC.extras.tags(k).forEach(x => tag(x, '#3a5a44', '#efe9da'));
+        // the tags stay inside their own box: two rows at most, smaller type if need be, and +N for what will not fit
+        const x0 = r[0] + 36, x1 = r[0] + r[2] - (k === gA ? 34 : 8), fit = fs => { g.font = '700 ' + fs + 'px sans-serif'; const out = []; let x = x0, row = 0;
+          for (let i = 0; i < tags.length; i++) { const w = g.measureText(tags[i][0]).width + 12; if (x + w > x1 && x > x0) { row++; x = r[0] + 8; } if (row > 1 || x + w > x1) return { out, rest: tags.length - i, fs }; out.push([x, row, w, tags[i]]); x += w + 5; }
+          return { out, rest: 0, fs }; };
+        L = fit(12); if (L.rest) L = fit(11); if (L.rest) L = fit(10);
+        if (L.rest) { const more = '+' + L.rest; g.font = '700 10px sans-serif'; const mw = g.measureText(more).width + 12; let last = L.out[L.out.length - 1];
+          while (last && last[0] + last[2] + 5 + mw > x1) { L.out.pop(); L.rest++; last = L.out[L.out.length - 1]; } const t = '+' + L.rest;
+          L.out.push([last ? last[0] + last[2] + 5 : x0, last ? last[1] : 0, g.measureText(t).width + 12, [t, '#15161a', '#efe9da']]); } }
+      const dy = k !== 'canal' && L && L.out.some(o => o[1] === 1) ? 12 : 0;   // two rows of tags: the name moves down to clear them
+      g.fillStyle = '#efe9da'; let fs = 24; do { g.font = '700 ' + fs + 'px Georgia, serif'; } while (g.measureText(seen ? r[4] : '?').width > r[2] - 18 && --fs > 11); g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8) + dy));
       if (k === 'canal' && F.sunday) { g.font = '600 13px sans-serif'; g.fillText(F.hask_done ? 'THE POUND RUN DOWN' : 'LOCK 4 →', r[0] + r[2] * 0.82, r[1] + 82); }
-      if (r[5] && seen) { g.font = '600 14px sans-serif'; g.fillText(r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 20); }
+      if (r[5] && seen) { g.font = '600 14px sans-serif'; g.fillText(r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 20 + dy); }
       const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
       if (ious.length && seen) { g.font = '600 13px sans-serif'; g.fillText('IOUS ' + got + '/' + ious.length, r[0] + r[2] / 2, r[1] + r[3] - 10); }
       if (k === here) { g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(r[0] + 18, r[1] + 18, 8, 0, 7); g.fill(); }
-      // what's waiting here tonight: a case (open, or somebody with a problem) and the big case's leads
-      if (seen) { const cs = SC.casesOn ? SC.casesOn().filter(c => c.areas.indexOf(k) >= 0) : [], ld = SC.bigCase && SC.bigCase.spots ? SC.bigCase.spots().filter(a => a === k).length : 0; let bx = r[0] + 36;
-        const tag = (txt, fill, ink) => { g.font = '700 12px sans-serif'; const w = g.measureText(txt).width + 14; g.fillStyle = fill; g.fillRect(bx, r[1] + 8, w, 20); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(txt, bx + 7, r[1] + 22); g.textAlign = 'center'; bx += w + 6; };
-        cs.forEach(c => tag(c.state === 'new' ? '? ' + c.title : 'CASE: ' + c.title, c.state === 'new' ? '#efe9da' : '#c9a44a', '#15161a'));
-        if (ld) tag('LEAD' + (ld > 1 ? 'S ' + ld : ''), '#8a1f24', '#efe9da');
-        if (SC.extras && SC.extras.tags) SC.extras.tags(k).forEach(x => tag(x, '#3a5a44', '#efe9da')); }
+      if (L) L.out.forEach(([x, row, w, t]) => { const y = r[1] + 8 + row * 23; g.font = '700 ' + L.fs + 'px sans-serif'; g.fillStyle = t[1]; g.fillRect(x, y, w, 20); g.fillStyle = t[2]; g.textAlign = 'left'; g.fillText(t[0], x + 6, y + 14); g.textAlign = 'center'; });
       if (k === gA) { g.save(); g.translate(r[0] + r[2] - 20, r[1] + 20); g.rotate(PI / 4); g.fillStyle = '#efe9da'; g.strokeStyle = '#15161a'; g.lineWidth = 3; g.fillRect(-9, -9, 18, 18); g.strokeRect(-9, -9, 18, 18); g.restore(); } });
     g.fillStyle = '#15161a'; g.font = '600 14px sans-serif'; g.textAlign = 'left'; g.fillText('N ↑', 14, 24);
   };
@@ -354,7 +364,7 @@
     const open = () => U.crossing({
       buy(uid) { const u = SC.UPGRADES.find(q => q.id === uid), lv = SC.up[uid], cost = u.cost[lv]; if (lv >= u.max || pl.scrip < cost) { SC.audio.sfx('deny'); return; }
         pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
-      path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
+      path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT', open); },
       leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
       ask: F.dawn_done ? () => askTally(open) : null,
       wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market' || W.areaId === 'block') ? () => openWagers(open) : null

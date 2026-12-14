@@ -1,5 +1,14 @@
 # Second Chance: changelog
 
+## v1.0.1 (Dec 14 2026): small fixes
+
+- **Chapter select on a controller** starts the cursor on the newest chapter you have reached, not on BACK.
+- **Choosing a power has a way back.** From chapter select, BACK returns to the list; at a crossing, it keeps your
+  power and returns to the crossing. Your first choice on a new game still has to be made.
+- **The maps fit.** With a keyboard or a controller, the hint bar at the bottom no longer sits on the map's BACK
+  button. On the weekend map, the labels for cases, leads and side jobs stay inside their own place's box (two rows at
+  most, then a +N), and the place's name moves down to make room.
+
 ## v1.0.0 (Dec 10 2026): the whole week, tested end to end
 
 Four testers played the game through, each on a different part (the title, the prologue and Friday; Saturday to

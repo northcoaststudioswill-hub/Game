@@ -478,6 +478,13 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 @media (orientation:portrait){.nb .cols{grid-template-columns:1fr}}
 .card.amap{max-width:min(96vw,860px)}
 .card.amap canvas{width:min(88vw,800px);max-height:62vh;object-fit:contain;height:auto;border:1px solid var(--ink);display:block;margin:4px auto}
+/* the maps are the tallest cards: with a keyboard or a pad, leave the hint bar its own strip below them */
+#menu .row.pback{justify-content:center;width:min(50vw,260px);margin:10px auto 0}
+#menu .row.pback .mbtn{flex:none;width:auto;min-width:min(50vw,240px)}
+body.dev-pad #menu:has(.mapcard,.amap),body.dev-keys #menu:has(.mapcard,.amap){padding-bottom:calc(44px + var(--sb))}
+body.dev-pad .card.amap canvas,body.dev-keys .card.amap canvas{max-height:calc(62vh - 44px)}
+body.dev-pad .mapcard,body.dev-keys .mapcard{max-height:calc(100vh - 64px)}
+body.dev-pad .mapcard canvas,body.dev-keys .mapcard canvas{max-height:calc(100vh - 164px)}
 /* cinematics: a caption card in the top bar, subtitles over the bottom one, Dez's narration in italic */
 #cine{position:absolute;inset:0;z-index:14;pointer-events:auto;cursor:pointer}
 #cine.hide{display:none}

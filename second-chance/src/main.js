@@ -103,12 +103,14 @@
   SC.openChapters = function (back) {
     const U = SC.ui, bak = !!ls.get(BAK);
     let h = '<div class="card chapters"><h2>CHAPTERS</h2><p class="sub">Replay any chapter you have reached; finish the story and every chapter opens. Starting one puts your own game aside; ' + (bak ? '<b>it is kept</b>, and BACK TO MY OWN GAME brings it back.' : 'it is kept, and you can have it back from here.') + '</p><div class="chlist">';
-    let night = ''; CH.forEach((c, i) => { if (c.night !== night) { night = c.night; h += '<div class="chnight">' + night + '</div>'; }
-      h += SC.chapterOpen(i) ? '<div class="mbtn s ch" data-go="c' + i + '"><b>' + c.n + ' &middot; ' + c.title + '</b><small>' + c.where + '</small></div>'
+    // a controller's cursor starts on the newest chapter reached, not on BACK
+    let night = '', last = -1; CH.forEach((c, i) => { if (SC.chapterOpen(i)) last = i; });
+    CH.forEach((c, i) => { if (c.night !== night) { night = c.night; h += '<div class="chnight">' + night + '</div>'; }
+      h += SC.chapterOpen(i) ? '<div class="mbtn s ch' + (i === last ? ' pf' : '') + '" data-go="c' + i + '"><b>' + c.n + ' &middot; ' + c.title + '</b><small>' + c.where + '</small></div>'
         : '<div class="mbtn s ch locked" aria-disabled="true"><b>' + c.n + ' &middot; &#9679;&#9679;&#9679;</b><small>Not reached yet</small></div>'; });
     h += '</div><div class="row">' + (bak ? '<div class="mbtn s" data-go="own">BACK TO MY OWN GAME</div>' : '') + '<div class="mbtn y" data-go="b">BACK</div></div></div>';
     const fns = { b: () => { U.closeMenu(); back(); }, own: () => SC.restoreOwnGame() };
-    CH.forEach((c, i) => { if (SC.chapterOpen(i)) fns['c' + i] = () => { U.closeMenu(); U.choosePath(pick => SC.startChapter(c, pick), null, c.n + ' \u00b7 ' + c.title + ': HOW WILL YOU COLLECT?'); }; });
+    CH.forEach((c, i) => { if (SC.chapterOpen(i)) fns['c' + i] = () => { U.closeMenu(); U.choosePath(pick => SC.startChapter(c, pick), null, c.n + ' \u00b7 ' + c.title + ': HOW WILL YOU COLLECT?', () => SC.openChapters(back)); }; });
     U.openMenu(h, fns); U.freeze = true;
     const hd = document.querySelector('#menu .chapters h2'); let taps = [];
     if (hd) hd.addEventListener('click', () => { const t = Date.now(); taps = taps.filter(x => t - x < 2500).concat(t); if (taps.length < 5) return; taps = [];
