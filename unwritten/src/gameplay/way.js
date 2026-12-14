@@ -486,17 +486,27 @@ export class KolusWay {
       const leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 });
       const seam = new THREE.MeshStandardMaterial({ color: '#4a2f22', roughness: 0.9 });
       const halfL = kiteHalf(-1), halfR = kiteHalf(1), spine = kiteSpine();
+      // (the three are drawn together, one draw for the spines and one for each side's halves; each keeps its
+      // own glaze, so each can catch the sun on its own as it banks: a per-kite number lights its glaze)
+      const glazeMat = leaf.clone(); glazeMat.emissive = new THREE.Color('#e9fff4'); glazeMat.emissiveIntensity = 1;
+      glazeMat.customProgramCacheKey = () => 'kite-glaze-flash';
+      glazeMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlaze; varying float vGlaze;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlaze = aGlaze;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlaze;').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vGlaze;');
+      };
+      const flashA = new THREE.InstancedBufferAttribute(new Float32Array(KITES.length), 1).setUsage(THREE.DynamicDrawUsage);
+      const hL = halfL.clone(), hR = halfR.clone(); hL.setAttribute('aGlaze', flashA); hR.setAttribute('aGlaze', flashA);
+      this._kiteIM = this._instSet('kiln-kite', KITES.length, [[spine, seam], [hL, glazeMat], [hR, glazeMat]]);
+      // they throw a real shadow: in the early part of the day it comes back off the drop and goes over the
+      // stair head and the last of the Way, a quick shape sliding over the stone and over him
+      for (const im of this._kiteIM.ims) im.castShadow = true;
+      this._kiteIM.flash = flashA;
       this.birds = KITES.map(([cx, cz, r, h, w], k) => {
-        const g = new THREE.Group(), body = new THREE.Mesh(spine, seam), L = new THREE.Group(), R = new THREE.Group();
-        // each its own glaze, so each can catch the sun on its own as it banks
-        const own = leaf.clone(); own.emissive = new THREE.Color('#e9fff4'); own.emissiveIntensity = 0;
-        L.add(new THREE.Mesh(halfL, own)); R.add(new THREE.Mesh(halfR, own));
-        // they throw a real shadow: in the early part of the day it comes back off the drop and goes over the
-        // stair head and the last of the Way, a quick shape sliding over the stone and over him
-        L.children[0].castShadow = R.children[0].castShadow = body.castShadow = true;
+        const g = new THREE.Group(), body = new THREE.Object3D(), L = new THREE.Group(), R = new THREE.Group();
+        const own = { emissiveIntensity: 0 };
         L.position.x = -0.012; R.position.x = 0.012; g.add(body, L, R);
         g.scale.setScalar(1.35 + k * 0.15); g.name = 'kiln-kite'; this.group.add(g);
-        return { g, L, R, glaze: own, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
+        return { g, L, R, ip: [[g, body], [g, L], [g, R]], glaze: own, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
       });
     }
 
@@ -1095,6 +1105,8 @@ export class KolusWay {
     if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     this._instSync(this._cinderIM, this.bats);
+    this._instSync(this._kiteIM, this.birds);
+    if (this._kiteIM.on) { const f = this._kiteIM.flash; this.birds.forEach((b, k) => { f.array[k] = b.glaze.emissiveIntensity; }); f.needsUpdate = true; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
