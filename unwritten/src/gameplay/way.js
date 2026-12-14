@@ -2297,6 +2297,8 @@ export class KolusWay {
       T.t = 0.3 + Math.random() * 0.15; const i = T.next; T.next = (T.next + 1) % T.N;
       T.x[i] = D.x + (Math.random() - 0.5) * 0.3; T.z[i] = D.z + (Math.random() - 0.5) * 0.3; T.y[i] = terrainHeight(T.x[i], T.z[i]) + 0.012;
       T.r[i] = 0.7 + 0.6 * grow + Math.random() * 0.3; T.rot[i] = Math.random() * 6.283; T.age[i] = 0;
+      // and any footprint of his it walks over is scoured off with the rest (it shrinks out in a moment)
+      const P = this.prints; if (P) for (let k = 0; k < P.N; k++) if (P.age[k] < 40 && Math.abs(P.x[k] - T.x[i]) < T.r[i] && Math.hypot(P.x[k] - T.x[i], P.z[k] - T.z[i]) < T.r[i]) P.age[k] = 40 + Math.random() * 1.5;
     }
     let live = false; const m = this._dtm || (this._dtm = new THREE.Matrix4()), q = this._dtq || (this._dtq = new THREE.Quaternion()), v = this._dtv || (this._dtv = new THREE.Vector3()), sc = this._dts || (this._dts = new THREE.Vector3()), up = this._dtu || (this._dtu = new THREE.Vector3(0, 1, 0)), c = this._pc || (this._pc = new THREE.Color());
     const lit = 1 - 0.85 * Math.min(1, Math.max(0, ((this._night ?? 0) - 0.4) / 0.3));

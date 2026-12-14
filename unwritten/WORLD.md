@@ -465,7 +465,7 @@ shims ──slide from── him;  spalls ──scatter from── his feet;  ta
 shim sliding ──sets off── spalls;  a dust devil ──puts up── spalls, ──sends off── shims and tallies;  pipes passing ──knock── the gate's chimes;  cinders ──warm on── sung stones, pipe mouths
 ```
 
-- **Dust devils** (weather, not a life). In the strongest gusts one stands up off a shelf and walks a little way down the Way, leaning with the wind, and falls apart. Where it walks it scours the loose sand off the shelf in pale rounds that the wind fills in again over a minute or so.
+- **Dust devils** (weather, not a life). In the strongest gusts one stands up off a shelf and walks a little way down the Way, leaning with the wind, and falls apart. Where it walks it scours the loose sand off the shelf in pale rounds that the wind fills in again over a minute or so, and any footprints of his it crosses go with it.
 - **Shims.** Wedges of dressed stone, tooled along their length, with four short stone pins under them.
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
