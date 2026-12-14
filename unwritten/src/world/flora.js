@@ -155,6 +155,20 @@ export function buildFlora(env) {
       placed++;
     }
   }
+  // the stair: tufts rooted in the joints between treads and along the foot of the parapets, thicker where
+  // fewer feet go, toward the sides and further down
+  {
+    const sr = makeRng(1313), W = SITE.waydown, top = T(W.x, W.z), run = 0.78, rise = 0.5, x0 = WAY_END + 0.15;
+    for (let i = 1; i < 30; i++) {
+      const n = Math.round((1 + i * 0.12) * Math.min(1, detail * 1.4));
+      for (let k = 0; k < n; k++) {
+        const side = sr() < 0.5 ? -1 : 1, edge = sr() < 0.7, z = W.z + side * (edge ? 1.5 + sr() * 0.5 : sr() * 1.4);
+        const x = x0 + i * run + 0.06 + sr() * 0.06, y = top - (i + 0.6) * rise - 0.02;   // in the back of tread i, against the riser above
+        if (!edge && sr() > i / 30) continue;
+        kinds.rosette.push([x, y, z, 0.35 + sr() * 0.4, sr() * TAU]);
+      }
+    }
+  }
   const meshes = [], sets = [];
   for (const kind of ['reed', 'rosette']) {
     const list = kinds[kind];
