@@ -19,7 +19,7 @@
 const KEY = 'unwritten.lives.seen';
 
 export const LIVES = [
-  { id: 'moths', name: 'Glaze moths', sub: 'everywhere something is warm', notes: ['moth-line', 'moth-perch', 'moth-darra', 'moth-warm', 'moth-drink', 'moth-kiln', 'moth-light'] },
+  { id: 'moths', name: 'Glaze moths', sub: 'everywhere something is warm', notes: ['moth-line', 'moth-perch', 'moth-darra', 'moth-warm', 'moth-drink', 'moth-kiln', 'moth-light', 'moth-sit-east'] },
   { id: 'sherdlings', name: 'Sherdlings', sub: 'the little rows, the Ouren call them', notes: ['sherd-first', 'sherd-hide', 'sherd-tap', 'sherd-follow', 'sherd-listen', 'sherd-shoo', 'sherd-swap', 'sherd-line', 'sherd-rows', 'sherd-knock', 'sherd-young', 'sherd-hiv', 'sherd-crumb'] },
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
@@ -39,6 +39,7 @@ export const LIFE_NOTES = {
   'moth-drink': 'At midday the moths by the stream come down low over the water and stay there, wings almost touching it. Drinking, I think.',
   'moth-kiln': 'When Hann opened the kiln a cloud of moths came up out of it. Hann does not know whether the warm calls them or they are fired with the glaze. Neither do I.',
   'moth-light': 'I held the arm up, lit, and kept still, and the moths came to it and went round and round it, close, the way they go round the kiln.',
+  'moth-sit-east': 'By the opened row after dark I kept still a while, and one of the moths from the glass came and settled on my shoulder, opening and closing its wings, and stayed until I moved. Out here too, then.',
   'sherd-first': 'Something small walking about under a piece of broken jar, the glazed side up, like a shell. Six legs, two eyes on stalks. It wears a piece of the old rows.',
   'sherd-hide': 'Come at one too quickly and it pulls everything in under its sherd and is only a sherd again, lying on the ground. Then, slowly, two eyes.',
   'sherd-tap': 'I crouched and kept still, and one came right up to me and tapped my foot with its leg, twice, as if knocking. Then it looked up at me for a long time.',

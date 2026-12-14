@@ -1306,8 +1306,16 @@ export class KolusWay {
     const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
     this.mothPts.visible = on; if (!on) return;
     const p = this.mothPts.geometry.attributes.position.array, c = this.mothPts.geometry.attributes.color.array;
+    // keep still near the glass long enough and one of them comes and settles on him, as they do on anyone
+    // keeping still, and stays till he moves
+    const mv = Math.hypot(player.x - (this._mpx ?? player.x), player.z - (this._mpz ?? player.z));
+    this._mpx = player.x; this._mpz = player.z;
+    this._mStill = mv < 0.004 ? (this._mStill || 0) + dt : 0;
+    const sitter = this._mStill > 6 ? this._sitter(player) : -1;
     for (let i = 0; i < this.moths.length; i++) {
       const m = this.moths[i];
+      const wantSit = i === sitter && Math.hypot(player.x - m.hx, player.z - m.hz) < 4;
+      m.sit = Math.max(0, Math.min(1, (m.sit || 0) + dt * (wantSit ? 0.5 : -1.5)));
       // the marks only draw them once they hold light; the glass always glows a little after dark
       const pull = Math.min(1, m.atMarks ? this.markGlow * lamp : lamp * 0.8);
       m.ph += dt; m.a += dt * m.fa * (0.8 + 0.4 * Math.sin(m.ph * 1.7));
@@ -1320,12 +1328,26 @@ export class KolusWay {
       if (m.atMarks) x -= (1 - k) * 0.1; // the lintel face is west: they work the air in front of it
       // a drifting fallback when the light is weak: they wander, thinner
       x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
+      if (m.sit > 0) {
+        // on his shoulder, wings opening and closing slowly
+        const e = m.sit * m.sit * (3 - 2 * m.sit), sx = player.x + 0.14, sy = player.y + 1.52, sz = player.z - 0.1;
+        x += (sx - x) * e; y += (sy - y) * e + Math.sin(e * Math.PI) * 0.25; z += (sz - z) * e;
+        if (m.sit >= 1 && !m.noted) { m.noted = true; this._note('moth-sit-east', player.x, player.z, 3); }
+      }
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
-      // wingbeat as a flicker of pale light
-      const b = lamp * (0.25 + 0.75 * pull) * (0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i)));
+      // wingbeat as a flicker of pale light (slow, and steadier, once it has settled)
+      const beat = m.sit >= 1 ? 0.75 + 0.25 * Math.sin(m.ph * 2.5) : 0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i));
+      const b = lamp * (0.25 + 0.75 * Math.max(pull, m.sit)) * beat;
       c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
     }
     this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
+  }
+
+  /** Which glass moth (the nearest to him) is the one that comes to sit. */
+  _sitter(player) {
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < this.moths.length; i++) { const m = this.moths[i]; if (m.atMarks) continue; const d = Math.hypot(player.x - m.hx, player.z - m.hz); if (d < bd) { bd = d; best = i; } }
+    return best;
   }
 
   _swifts(dt, player, sound, night) {
