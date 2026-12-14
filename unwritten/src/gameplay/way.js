@@ -1730,9 +1730,11 @@ export class KolusWay {
           // a long glide down to it, then a flare with the wings thrown forward
           const u = Math.min(1, Pc.t / 4.5); k = u * u * (3 - 2 * u);
           if (u > 0.85) { const f = (u - 0.85) / 0.15; b.L.rotation.z = -0.15 - 1.27 * f; b.R.rotation.z = 0.15 + 1.27 * f; } else { b.L.rotation.z = -0.15; b.R.rotation.z = 0.15; }
-          if (u >= 1) { Pc.phase = 'sit'; Pc.t = 0; }
+          if (u >= 1) { Pc.phase = 'sit'; Pc.t = 0; Pc.land = 1; }
         } else if (Pc.phase === 'sit') {
           k = 1;
+          // a little rock on the post as it comes down on its keel and finds its balance
+          Pc.land = Math.max(0, (Pc.land || 0) - dt * 0.9);
           // folded, still, the head and body turning now and then to look along the face
           if ((Pc.look -= dt) < 0) { Pc.look = 2 + Math.random() * 4; Pc.yaw = Math.PI / 2 + (Math.random() - 0.5) * 1.6; }
         } else {
@@ -1742,11 +1744,19 @@ export class KolusWay {
           if (u >= 1) { b.perch = null; k = 0; }
         }
         const fold = b.perch && b.perch.phase === 'sit' ? 1 : 0;
-        if (fold) { b.L.rotation.z = -1.42; b.R.rotation.z = 1.42; }
+        if (fold) {
+          // folded shut, but in a gust the halves crack open a little and shiver, trimming to it, and the wind
+          // through the pierced hole sounds low, once, as long as the gust holds
+          const g = Math.max(0, this.gust - 0.35) / 0.65, op = 0.22 * g + Math.sin(b.ph * 23) * 0.05 * g;
+          b.L.rotation.z = -1.42 + op; b.R.rotation.z = 1.42 - op;
+          if (g > 0.4 && !Pc.hummed) { Pc.hummed = true; if (sound && sound.kiteCall && pd < 22) sound.kiteCall(P, 0.62); }
+          if (g < 0.1) Pc.hummed = false;
+        }
         x += (px - x) * k; z += (pz - z) * k; y += (py - y) * k + Math.sin(k * Math.PI) * (b.perch && b.perch.phase === 'out' ? 0.8 : 1.5) * (1 - k);
         b.g.position.set(x, y, z);
         const yaw = fold ? (b.g.rotation.y + (Pc.yaw - b.g.rotation.y) * Math.min(1, dt * 3)) : Math.atan2(dx, dz) * (1 - k) + (Math.PI / 2) * k;
-        b.g.rotation.set(fold ? 0.15 : pitch * (1 - k), yaw, fold ? 0 : -Math.sign(b.w) * 0.35 * (1 - k), 'YXZ');
+        const wob = fold ? (Pc.land || 0) ** 2 * Math.sin(Pc.t * 11) * 0.22 : 0;
+        b.g.rotation.set(fold ? 0.15 + wob * 0.4 : pitch * (1 - k), yaw, fold ? wob : -Math.sign(b.w) * 0.35 * (1 - k), 'YXZ');
         continue;
       }
       b.g.position.set(x, y, z);
