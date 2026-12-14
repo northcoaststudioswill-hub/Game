@@ -2375,7 +2375,8 @@ export class KolusWay {
       const wake = m.wake ?? (m.wake = 0.03 + Math.random() * 0.2);
       if (m.day && lamp < wake && !m.atMarks) {
         const D = m.day; m.ph += dt; if (D.y === undefined) D.y = terrainHeight(D.x, D.z) + 0.026;
-        const flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+        let flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+        if (D.sk > 0) { D.sk = Math.max(0, D.sk - dt * 3.2); flap += 0.85 * Math.sin(D.sk * Math.PI) * D.sk; }
         _v.set(D.x, D.y, D.z);
         for (let side = 0; side < 2; side++) { _e.set(0, D.yaw, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
         _e.set(0, D.yaw, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
@@ -2485,8 +2486,10 @@ export class KolusWay {
         const want = Math.atan2(D.x - D.fx, D.z - D.fz) + Math.sin(m.ph * 6) * 0.5; let d = want - D.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); D.yaw += d * Math.min(1, dt * 8);
         flap = u > 0.92 ? 0.15 : 0.25 + 0.95 * (0.5 + 0.5 * Math.sin(m.ph * 28 + i));
       } else {
-        // flat out on the glass, now and then a slow fan of the wings
+        // flat out on the glass, now and then a slow fan of the wings (and a quick snap of them, half up and
+        // down again, when the glass ticks under it as it cools)
         flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+        if (D.sk > 0) { D.sk = Math.max(0, D.sk - dt * 3.2); flap += 0.85 * Math.sin(D.sk * Math.PI) * D.sk; }
         if (!force && D.still && Math.abs(flap - (D.wf ?? -1)) < 0.004) continue;
       }
       D.still = D.fl <= 0; D.wf = flap; dirty = true;
@@ -2869,6 +2872,8 @@ export class KolusWay {
       const S = this.shards, s = S[Math.floor(Math.random() * S.length)];
       x = s.x; y = s.y; z = s.z; s.tk = 1; s.ph += (Math.random() - 0.5) * 0.6;   // it settles a little differently
     } else { x = ROW18.x0 + Math.random() * (ROW18.x1 - ROW18.x0); z = ROW18.z + (Math.random() - 0.5) * 1.6; y = terrainHeight(x, z) + 0.05; }
+    // a moth lying on the glass right by it snaps its wings half up and lets them down again
+    if (this.moths) for (const m of this.moths) { const D = m.day; if (D && !m.atMarks && !(D.fl > 0) && (D.x - x) ** 2 + (D.z - z) ** 2 < 0.5) { D.sk = 1; this.mothStartled = (this.mothStartled || 0) + 1; } }
     if (sound && sound.glassTick && (x - player.x) ** 2 + (z - player.z) ** 2 < 260) sound.glassTick(this._gtP = (this._gtP || new THREE.Vector3()).set(x, y, z), Math.random() < 0.2);
     this.glassTicked = (this.glassTicked || 0) + 1;
   }
