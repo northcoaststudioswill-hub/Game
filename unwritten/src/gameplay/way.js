@@ -142,6 +142,8 @@ export class KolusWay {
     this.found = new Set(saved.found || []);
     this.group = new THREE.Group(); this.group.name = 'kolus-way';
     const C = world.collision, S = world.site, ground = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 2.2);
+    // where the stair begins (needed by the stair's drifts and wear, built before the rest of the lip)
+    this.stairTopY = terrainHeight(S.waydown.x, S.waydown.z);
 
     // the song-stones
     const mat = new THREE.MeshStandardMaterial({ color: '#b0643f', roughness: 0.82 });
@@ -284,6 +286,37 @@ export class KolusWay {
       }
       dr.count = n; dr.receiveShadow = true; dr.castShadow = false; dr.name = 'stair-drifts';
       this.group.add(dr); this.drifts = dr;
+    }
+
+    // wear on the stair: a thousand years of feet going down the middle have polished a shallow dish into each
+    // tread, darker and smoother than the stone around it, and rounded the nosing where the heel came down;
+    // two lanes near the top where people passed each other, one further down where they went in file
+    {
+      const rng = makeRng(2525), top = this.stairTopY, x0 = WAY_END + 0.15, run = 0.78, rise = 0.5, W = S.waydown, n = 32;
+      const d = new Uint8Array(n * n * 4);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, r = Math.hypot(u, v);
+        const grain = 0.75 + 0.25 * Math.sin(i * 1.7 + Math.sin(j * 0.9) * 2) * Math.sin(j * 1.3 + i * 0.4);
+        const a = Math.max(0, 1 - r * r) ** 1.4 * grain; d.fill(Math.round(255 * a), (j * n + i) * 4, (j * n + i) * 4 + 4);
+      }
+      const tex = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); tex.needsUpdate = true;
+      const mat = new THREE.MeshStandardMaterial({ color: '#2e2620', roughness: 0.32, metalness: 0, alphaMap: tex, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      const M = 24 * 3 + 2, wear = new THREE.InstancedMesh(geo, mat, M);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      let k = 0;
+      const put = (x, y, z, sx, sz, yaw = 0) => { q.setFromAxisAngle(v.set(0, 1, 0), yaw); m.compose(v.set(x, y, z), q, sc.set(sx, 1, sz)); wear.setMatrixAt(k++, m); };
+      // the landing, worn where they stood before the first step
+      put(W.x + 0.75, top + 0.045, W.z + 0.1, 1.0, 1.9, 0.1);
+      for (let i = 0; i < 24; i++) {
+        const xc = x0 + (i + 0.5) * run, y = top - (i + 0.6) * rise + 0.004, t = i / 24;
+        const lanes = i < 10 ? [-0.55, 0.5] : [(rng() - 0.5) * 0.3];
+        for (const lz of lanes) put(xc + 0.05, y, W.z + lz + (rng() - 0.5) * 0.12, 0.5 + rng() * 0.12, (i < 10 ? 0.75 : 1.15) * (1 - t * 0.25), (rng() - 0.5) * 0.15);
+        // the nosing: a thin dark rounded strip along the front edge where the heels came down
+        put(xc + run / 2 - 0.035, y, W.z + (rng() - 0.5) * 0.1, 0.07, 2.4 - t * 0.4);
+      }
+      wear.count = k; wear.receiveShadow = true; wear.castShadow = false; wear.name = 'stair-wear'; wear.renderOrder = 1;
+      wear.computeBoundingSphere(); this.group.add(wear); this.wear = wear;
     }
 
     // wind shadows: in the lee of everything that stands on the Way the sand lies in a low tail pointing
