@@ -30,9 +30,9 @@ const SWARMS = [
   [61.8, 3.0, 5, 2.0],       // round Kolu's first song-stone
   [95.0, -6.6, 9, 3.4],      // the glass of the opened row: they come to anything that shines like glaze
 ];
-const GLAZE = ['#f2e8d0', '#a9d3c6', '#e9c98f', '#d99a7a', '#c9d8e0', '#f4d9b0', '#8fbcb0'];
+export const GLAZE = ['#f2e8d0', '#a9d3c6', '#e9c98f', '#d99a7a', '#c9d8e0', '#f4d9b0', '#8fbcb0'];
 
-function wingGeometry() {
+export function wingGeometry() {
   // a rounded forewing and hindwing in one, hinged on the body along local z, reaching +x
   const s = new THREE.Shape();
   s.moveTo(0, 0.012);

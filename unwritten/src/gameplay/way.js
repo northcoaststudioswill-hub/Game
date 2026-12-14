@@ -16,6 +16,7 @@ import { ROW, stratify } from '../world/strata.js';
 import { glowSprite } from './lightLines.js';
 import { WAY, WAY_END, terrainHeight, wayDist } from '../world/layout.js';
 import { lowY } from '../world/distant.js';
+import { wingGeometry, GLAZE } from '../world/fauna.js';
 
 const STORE = 'unwritten.kolu';
 const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
@@ -517,6 +518,20 @@ export class KolusWay {
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.05, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.visible = false; pts.name = 'moths'; this.group.add(pts); this.mothPts = pts;
+      // and the moths themselves round the glow: the same glaze moths as everywhere, wings and a small body
+      {
+        const geo = wingGeometry(), geoL = geo.clone(); geoL.scale(-1, 1, 1);
+        { const ix = geoL.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
+        const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: new THREE.Color('#6a5844'), emissiveIntensity: 0.6 });
+        const crng = makeRng(1920);
+        this.mothWings = [geo, geoL].map((g) => { const im = new THREE.InstancedMesh(g, mat, N); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.name = 'moth-wings'; this.group.add(im); return im; });
+        const col = Array.from({ length: N }, () => new THREE.Color(GLAZE[Math.floor(crng() * GLAZE.length)]));
+        for (const im of this.mothWings) col.forEach((c, i) => im.setColorAt(i, c));
+        const bodyG = new THREE.CapsuleGeometry(0.0075, 0.03, 2, 6); bodyG.rotateX(Math.PI / 2); bodyG.translate(0, 0.002, -0.004);
+        this.mothBodies = new THREE.InstancedMesh(bodyG, new THREE.MeshLambertMaterial({ color: '#5a4636' }), N);
+        this.mothBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mothBodies.frustumCulled = false; this.mothBodies.name = 'moth-bodies'; this.group.add(this.mothBodies);
+        this.mothWingMat = mat;
+      }
       this.moths = [];
       for (let i = 0; i < N; i++) {
         const atMarks = i < 5;
@@ -1585,7 +1600,10 @@ export class KolusWay {
 
   _moths(dt, player, night) {
     const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
-    this.mothPts.visible = on; if (!on) return;
+    this.mothPts.visible = on; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = on; if (!on) return;
+    const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
+    // the glaze on their wings gives back the light they are at
+    this.mothWingMat.emissiveIntensity = 0.25 + 0.6 * lamp;
     const p = this.mothPts.geometry.attributes.position.array, c = this.mothPts.geometry.attributes.color.array;
     // keep still near the glass long enough and one of them comes and settles on him, as they do on anyone
     // keeping still, and stays till he moves
@@ -1623,12 +1641,22 @@ export class KolusWay {
         if (m.sit >= 1 && !m.noted) { m.noted = true; this._note('moth-sit-east', player.x, player.z, 3); }
       }
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+      // the body faces the way it is going, nosing up a little as it climbs; on his shoulder it faces where he faces
+      { const dx = x - (m.lx ?? x), dy = y - (m.ly ?? y), dz = z - (m.lz ?? z), h = Math.hypot(dx, dz);
+        if (h > 1e-4) { const want = Math.atan2(dx, dz); let d = want - (m.yaw ?? want); d = Math.atan2(Math.sin(d), Math.cos(d)); m.yaw = (m.yaw ?? want) + d * Math.min(1, dt * 12); if (m.yaw > 3.1416 || m.yaw < -3.1416) m.yaw = Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)); m.pitch = -Math.max(-0.6, Math.min(0.6, dy / h)) * 0.6; }
+        if (m.sit >= 1) m.pitch = 0;
+        m.lx = x; m.ly = y; m.lz = z;
+        const flap = m.sit >= 1 ? 0.25 + 0.55 * Math.max(0, Math.sin(m.ph * 1.6 + i)) ** 3 : 0.25 + 0.95 * (0.5 + 0.5 * Math.sin(m.ph * (26 + i) + i));
+        _v.set(x, y, z);
+        for (let side = 0; side < 2; side++) { _e.set(m.pitch || 0, m.yaw || 0, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
+        _e.set(m.pitch || 0, m.yaw || 0, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m); }
       // wingbeat as a flicker of pale light (slow, and steadier, once it has settled)
       const beat = m.sit >= 1 ? 0.75 + 0.25 * Math.sin(m.ph * 2.5) : 0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i));
       const b = lamp * (0.25 + 0.75 * Math.max(pull, m.sit)) * beat;
       c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
     }
     this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
+    this.mothWings[0].instanceMatrix.needsUpdate = this.mothWings[1].instanceMatrix.needsUpdate = this.mothBodies.instanceMatrix.needsUpdate = true;
   }
 
   /** Which glass moth (the nearest to him) is the one that comes to sit. */
