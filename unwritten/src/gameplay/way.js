@@ -535,9 +535,11 @@ export class KolusWay {
       const cut = new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 1, emissive: '#ffb066', emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const geo = new THREE.CircleGeometry(0.09, 10); geo.rotateY(-Math.PI / 2);
       this.marks = new THREE.Group(); this.marks.name = 'kolu-marks'; this.markMat = cut;
-      for (const dz of [-0.75, -0.42, -0.09, 0.62]) { const m = new THREE.Mesh(geo, cut); m.position.set(x, y, G.z + dz); this.marks.add(m); }
+      // (the four marks and the groove under them are one mesh: they never move, and they light together)
+      const parts = [-0.75, -0.42, -0.09, 0.62].map((dz) => [geo, new THREE.Matrix4().makeTranslation(x, y, G.z + dz)]);
       // a groove under them, the way a row's name is underlined on its end-post
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.035).rotateY(-Math.PI / 2), cut); g.position.set(x, y - 0.2, G.z - 0.06); this.marks.add(g);
+      parts.push([new THREE.PlaneGeometry(1.75, 0.035).rotateY(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, y - 0.2, G.z - 0.06)]);
+      this.marks.add(new THREE.Mesh(bakeParts(parts), cut));
       this.group.add(this.marks); this.markGlow = 0;
     }
 
