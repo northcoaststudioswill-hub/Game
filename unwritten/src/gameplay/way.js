@@ -1068,7 +1068,11 @@ export class KolusWay {
       const x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw, ground = terrainHeight(x, z);
       // bounce: hops when it is moving well, settling as the gust drops
       b.vy -= 9.8 * dt; b.y += b.vy * dt;
-      if (b.y <= 0) { b.y = 0; b.vy = speed > 1.5 ? (0.8 + Math.random() * 1.6) * Math.min(1, speed / 4) : 0; }
+      if (b.y <= 0) {
+        // a hard landing knocks a breath of grey dust out of the dead twigs, blown on down the Way with it
+        if (b.vy < -2.2 && (x - player.x) ** 2 + (z - player.z) ** 2 < 625) { const fl = Math.hypot(sp.sx, sp.sz) || 1; this._puff(x, ground + 0.03, z, -sp.sz / fl, sp.sx / fl, Math.min(1.2, -b.vy / 5)); }
+        b.y = 0; b.vy = speed > 1.5 ? (0.8 + Math.random() * 1.6) * Math.min(1, speed / 4) : 0;
+      }
       b.roll += dt * speed / b.R;
       b.m.position.set(x, ground + b.R * 0.85 + b.y, z);
       b.m.rotation.set(0, Math.atan2(sp.sz, -sp.sx), 0); b.m.rotateX(b.roll);   // local +z faces down the Way: roll over forwards
