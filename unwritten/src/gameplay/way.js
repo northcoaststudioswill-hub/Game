@@ -1068,7 +1068,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._spill(dt, player); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
+    if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -2313,7 +2313,7 @@ export class KolusWay {
     M.instanceColor.needsUpdate = true;
   }
 
-  _spill(dt, player) {
+  _spill(dt, player, sound) {
     const S = this.spill; if (!S) return;
     const near = Math.abs(player.x - S.x0) < 22 && Math.hypot(player.x - S.x0, player.z - S.wz) < 22;
     const g = Math.max(0, (this.gust - 0.5) / 0.5);
@@ -2321,7 +2321,12 @@ export class KolusWay {
     // a pour starts off one tread's nose and runs a second or two, then another somewhere else
     S.acc += dt * (near ? g * g * 90 : 0);
     while (S.acc >= 1) {
-      S.acc -= 1; if (!S.run0 || (S.run0.t -= 1 / 90) <= 0) S.run0 = { i: 1 + Math.floor(Math.random() * 7), z: S.wz + (Math.random() * 2 - 1) * 1.45, t: 0.8 + Math.random() * 1.4 };
+      S.acc -= 1; if (!S.run0 || (S.run0.t -= 1 / 90) <= 0) {
+        S.run0 = { i: 1 + Math.floor(Math.random() * 7), z: S.wz + (Math.random() * 2 - 1) * 1.45, t: 0.8 + Math.random() * 1.4 };
+        // close by, you hear it run: a thin dry hiss off the nose of the tread
+        const R0 = S.run0, nx = S.x0 + (R0.i + 1) * S.run, ny = S.top - (R0.i + 1) * S.rise;
+        if (sound && sound.sandPour && (nx - player.x) ** 2 + (R0.z - player.z) ** 2 < 196) sound.sandPour(this._spp = (this._spp || new THREE.Vector3()).set(nx, ny, R0.z), R0.t);
+      }
       const R = S.run0, k = S.next; S.next = (S.next + 1) % S.N;
       S.x[k] = S.x0 + (R.i + 1) * S.run - 0.03; S.y[k] = S.top - (R.i + 0.6) * S.rise + 0.005 + 0.015 * Math.random(); S.z[k] = R.z + (Math.random() - 0.5) * 0.12;
       S.vx[k] = 0.15 + 0.35 * this.gust + Math.random() * 0.1; S.vy[k] = -0.05 * Math.random(); S.floor[k] = S.top - (R.i + 1.6) * S.rise + 0.004; S.age[k] = 0;

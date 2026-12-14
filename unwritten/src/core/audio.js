@@ -227,6 +227,16 @@ export class Sound {
     this._noise(o, { dur: 0.12, type: 'lowpass', freq: 700, q: 0.7, gain: 0.04, attack: 0.004, brown: true });
   }
 
+  /** Sand pouring off a stair tread's nose: a thin dry hiss for as long as it runs, and a few grains ticking below. */
+  sandPour(pos, dur = 1.2) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.22); if (!o) return;
+    this._noise(o, { dur, type: 'bandpass', freq: 4200 + Math.random() * 1500, q: 0.9, gain: 0.03, attack: 0.25, sweep: 0.8 });
+    this._noise(o, { dur: dur * 0.8, type: 'bandpass', freq: 1800, q: 1.2, gain: 0.012, attack: 0.3 });
+    const n = 4 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) this._noise(o, { t: 0.15 + Math.random() * dur, dur: 0.003, type: 'highpass', freq: 5000 + Math.random() * 2500, q: 1, gain: 0.012 + Math.random() * 0.012, attack: 0.0005 });
+  }
+
   cinderCrackle(pos) {
     if (!this.ready) return;
     const o = this._out(pos, 0.15); if (!o) return;
