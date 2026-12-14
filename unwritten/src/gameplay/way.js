@@ -1986,7 +1986,7 @@ export class KolusWay {
         }
         w.g.position.copy(w.rest); w.g.quaternion.copy(w.restQ); w.L.rotation.z = w.R.rotation.z = 0;
         w.tube.rotation.z += dt * this.gust * 0.6 * Math.sign(w.spin);
-        if (w.glow > 0) { w.glow = Math.max(0, w.glow - dt * 0.35); w.innerMat.emissiveIntensity = w.glow * w.glow * 0.9 * (0.85 + 0.15 * Math.sin(this.gustT * 5 + w.ph)); }
+        if (w.glow > 0) { w.glow = Math.max(0, w.glow - dt * 0.35); w.innerMat.emissiveIntensity = w.glow * w.glow * 0.9 * (0.85 + 0.15 * Math.sin(this.gustT * 5 + w.ph)) * (1 + 0.7 * (this._cfan || 0)); }
         w.last.copy(w.rest);
       }
       P.t = -1;
@@ -2173,7 +2173,8 @@ export class KolusWay {
     this.bats.forEach((b, i) => {
       const p = b.g.position, V = b.visit, onPipe = V && V.s.w && b.vw > 0.3;
       const gy = V && !V.s.w && b.vw > 0.5 ? V.s.y : this._top(p.x, p.z), h = Math.max(0, p.y - gy);
-      let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * con * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i));
+      // fanned by a gust, the round on the ground under it brightens with it
+      let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * con * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i)) * (1 + 0.6 * (this._cfan || 0));
       const r = 0.5 + h * 0.35;
       m.makeScale(r, 1, r).setPosition(p.x, gy + 0.03, p.z); M.setMatrixAt(i, m);
       M.setColorAt(i, c.setRGB(0.42 * a, 0.16 * a, 0.05 * a));
