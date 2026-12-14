@@ -5755,7 +5755,7 @@ const MJT={
  nest:{name:'Spawn nest',need:3,pay:28,col:'#ff2aa8'}};
 const MJM={pvc:vinyl('#eeeeea',{roughness:.4}),gunk:vinyl('#6a4a20',{roughness:.2,clearcoat:1}),lid:vinyl('#3a3c42',{roughness:.5,metalness:.4}),grease:vinyl('#c8a040',{roughness:.15,clearcoat:1}),
  grate:vinyl('#26282c',{roughness:.6,metalness:.5}),flood:new THREE.MeshStandardMaterial({color:'#5a8ab0',roughness:.05,metalness:.1,transparent:true,opacity:.7})};
-function mjSpot(x,z,face,dist){for(const d of[dist,dist+1,dist-1,dist+2]){for(const off of[0,.6,-.6,1.2,-1.2]){const a=face+off,px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(spotFree(px,pz)&&roadD(px,pz)>RW/2+.8&&!inChannel(px,pz,1))return[px,pz]}}return null}
+function mjSpot(x,z,face,dist){for(const d of[dist,dist+1,dist-1,dist+2]){for(const off of[0,.6,-.6,1.2,-1.2]){const a=face+off,px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(spotFree(px,pz)&&roadD(px,pz)>RW/2+.8&&!inChannel(px,pz,1)&&Math.abs(supportAt(px,pz)[0]-terrainH(px,pz))<.15&&[0,1.57,3.14,4.71].every(q=>spotFree(px+Math.cos(q)*.9,pz+Math.sin(q)*.9)))return[px,pz]}}return null}
 function mjMake(type){const far=n=>{const d=Math.hypot(n.x-P.x,n.z-P.z);return d>30&&d<190};let o=null;
  if(type==='clog'||type==='nest'){const c=LIFE.folk.filter(n=>n.sc.home.house&&!MJ.list.some(m=>m.who===n)&&far(n.sc.home));if(!c.length)return null;const n=pick(c),h=n.sc.home;
   const s=mjSpot(h.x,h.z,h.face+Math.PI*.75,2.2);if(!s)return null;o={type,who:n,x:s[0],z:s[1],where:n.label+"'s house"}}
@@ -6060,6 +6060,45 @@ function jobFxUpd(dt){for(const f of JOBFX.list.slice()){f.t+=dt;const k=f.t/1.2
   if(o.type==='clog')jobFinale(o.x,o.y,o.z,'#c8a878',{cap:o.cap,capY:.6,r:1});else if(o.type==='grease')jobFinale(o.x,o.y,o.z,'#f0d890',{r:1.2});else if(o.type==='storm')jobFinale(o.x,o.y,o.z,'#bfe0ff',{r:1.6,cap:o.cap,capY:.05})}}
 {const _cc=capCall;capCall=function(){const c=CALL.on;_cc.apply(this,arguments);if(c&&!CALL.on){jobCheer();jobFinale(c.x,c.y,c.z,'#bfeaff',{r:1.1})}}}
 {const _u=updStory;updStory=function(dt){_u(dt);try{jobFxUpd(dt)}catch(e){if(!JOBFX.err){JOBFX.err=1;console.warn(e)}}}}
+/* ---------- round 35.1: the dispatch jobs get dressed. Each one is a proper little mess now: a wet stain with ragged edges,
+   and per type, a threaded cleanout with gunk bubbling up past the cap and a cone somebody left; a bolted grease trap lid with
+   fat globs drifting in the slick; a barred storm grate in a puddle with leaves and ripples; a nest of cable and a chewed box
+   glowing pink. The puddle shrinks as Brick works it, so you can see the job going down. ---------- */
+var MJX={m:null,t:0};
+function mjxMats(){if(MJX.m)return MJX.m;return MJX.m={
+ wet:new THREE.MeshStandardMaterial({color:'#2a2620',roughness:.1,transparent:true,opacity:.35,depthWrite:false}),
+ orange:vinyl('#f26a1b',{roughness:.5}),white:vinyl('#f4f2ec',{roughness:.5}),bolt:vinyl('#8a8c90',{roughness:.4,metalness:.6}),
+ fat:vinyl('#efe2b0',{roughness:.3,clearcoat:.6}),bar:vinyl('#4a4c52',{roughness:.5,metalness:.6}),
+ leafA:vinyl('#c8701e',{roughness:.8}),leafB:vinyl('#8a5a22',{roughness:.8}),leafC:vinyl('#b89a2a',{roughness:.8}),
+ card:vinyl('#b88a52',{roughness:.9}),cable:vinyl('#1e1e24',{roughness:.6}),glow:new THREE.MeshBasicMaterial({color:'#ff2aa8',transparent:true,opacity:.35,depthWrite:false})}}
+function mjDress(o){const M=mjxMats(),g=o.g,fx=o.fx={t:Math.random()*5,bub:[],fat:[],leaf:[],rip:[]};
+ /* the stain round it, and a few blobs off the edge so the puddle isn't a perfect circle */
+ if(o.type!=='nest'){add(CYL(1.35,1.35,.012,28),M.wet,g,[0,.008,0]);const pm=o.pud&&o.pud.material;
+  if(pm)for(let i=0;i<4;i++){const a=i*1.7+Math.random(),r=.8+Math.random()*.25,s=.3+Math.random()*.25;const b=add(CYL(s,s,.03,16),pm,g,[Math.cos(a)*r,.02,Math.sin(a)*r]);fx.blobs=(fx.blobs||[]);fx.blobs.push(b)}}
+ if(o.type==='clog'){add(CYL(.24,.24,.07,14),MJM.pvc,g,[0,.5,0]);
+  for(let i=0;i<3;i++){const b=add(SPH(.09,10,8),MJM.gunk,g,[Math.cos(i*2.1)*.32,.05,Math.sin(i*2.1)*.32]);b.userData.ph=i/3;fx.bub.push(b)}
+  const a=Math.random()*6.28,cx=Math.cos(a)*1.55,cz=Math.sin(a)*1.55;add(CYL(.035,.2,.5,12),M.orange,g,[cx,.27,cz]);add(CYL(.1,.13,.08,12),M.white,g,[cx,.3,cz]);add(RBOX(.44,.04,.44,.02),M.orange,g,[cx,.02,cz])}
+ if(o.type==='grease'){for(const[x,z]of[[-.38,-.38],[.38,-.38],[-.38,.38],[.38,.38]])add(CYL(.035,.035,.03,8),M.bolt,g,[x,.115,z]);
+  for(let i=0;i<4;i++){const f=add(SPH(.11,10,6),M.fat,g,[0,.04,0]);f.scale.set(1,.35,1.3);f.userData.a=i*1.57+Math.random();f.userData.r=.62+Math.random()*.25;fx.fat.push(f)}}
+ if(o.type==='storm'){if(o.cap)for(let i=-2;i<=2;i++)add(RBOX(.05,.03,.46,.01),M.bar,o.cap,[i*.17,.035,0]);
+  const L=[M.leafA,M.leafB,M.leafC];for(let i=0;i<7;i++){const a=Math.random()*6.28,r=.45+Math.random()*.6,l=add(RBOX(.16,.012,.1,.005),L[i%3],g,[Math.cos(a)*r,.05,Math.sin(a)*r],[0,Math.random()*3,0]);l.userData.ph=Math.random()*6;fx.leaf.push(l)}
+  for(let i=0;i<2;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.9,.97,28),new THREE.MeshBasicMaterial({color:'#e8f4ff',transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.045;m.userData.ph=i*.5;g.add(m);fx.rip.push(m)}}
+ if(o.type==='nest'){const b=new THREE.Group();b.position.set(.2,0,-.1);b.rotation.set(0,Math.random()*6,-.25);g.add(b);
+  add(RBOX(.7,.04,.55,.01),M.card,b,[0,.02,0]);add(RBOX(.7,.4,.04,.01),M.card,b,[0,.22,-.26]);add(RBOX(.04,.4,.55,.01),M.card,b,[-.34,.22,0]);add(RBOX(.04,.4,.55,.01),M.card,b,[.34,.22,0]);add(RBOX(.7,.04,.3,.01),M.card,b,[0,.44,-.4],[-.6,0,0]);
+  for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.28+i*.07,.025,6,18),M.cable);t.position.set(-.35+i*.15,.06+i*.03,.3);t.rotation.set(Math.PI/2+i*.3,i*.8,0);g.add(t)}
+  fx.glow=add(CYL(1.1,1.1,.01,24),M.glow,g,[0,.015,0])}}
+function mjxUpd(dt){if(!MJ||!MJ.list.length)return;for(const o of MJ.list){const fx=o.fx;if(!fx)continue;fx.t+=dt;const t=fx.t;
+ /* the mess goes down as the job does */
+ const want=1-.55*(o.hits||0)/(o.need||1);fx.k=fx.k===undefined?want:fx.k+(want-fx.k)*Math.min(1,dt*4);
+ if(o.pud)o.pud.scale.set(fx.k,1,fx.k);if(fx.blobs)for(const b of fx.blobs)b.visible=fx.k>.7;
+ if(Math.hypot(o.x-P.x,o.z-P.z)>60)continue;
+ for(const b of fx.bub){const u=(t*.55+b.userData.ph)%1,s=.25+u*.9;b.scale.setScalar(u>.92?.01:s);b.position.y=.04+u*.05}
+ for(const f of fx.fat){f.userData.a+=dt*.25;const a=f.userData.a,r=f.userData.r*fx.k;f.position.set(Math.cos(a)*r,.04,Math.sin(a)*r);f.rotation.y=-a}
+ for(const l of fx.leaf){l.position.y=.05+Math.sin(t*1.6+l.userData.ph)*.008;l.rotation.y+=dt*.15}
+ for(const m of fx.rip){const u=(t*.6+m.userData.ph)%1,s=.25+u*.95*fx.k;m.scale.set(s,s,1);m.material.opacity=.45*(1-u)}
+ if(fx.glow)fx.glow.material.opacity=.22+.14*Math.sin(t*3)}}
+{const _mm=mjMake;mjMake=function(type){const o=_mm(type);if(o)try{mjDress(o)}catch(e){console.warn(e)}return o}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{mjxUpd(dt)}catch(e){if(!MJX.err){MJX.err=1;console.warn(e)}}}}
 /* ---------- Brick moves, round 32: a real ground pound (tuck, then a fists-first drop, then a one-fist landing), landings that bend his
    knees by how far he fell, a carry with a strained waddle, and a wet-dog shake to dry off when he stands still soaked. ---------- */
 var BMV={pound:0,land:0,landD:0,landK:0,shake:0,shakes:0,lands:0};
@@ -7389,6 +7428,47 @@ function insideUpd(dt,R){const C=R.cur;if(!C)return;
  INSIDE.ready=true;
  const mk=add(new THREE.ConeGeometry(.45,.9,4),mglow('#ffd23d'),scene,[0,-999,0],[Math.PI,0,0]);mk.castShadow=mk.receiveShadow=false;mk.visible=false;mk.userData.y0=0;
  mk.onBeforeRender=()=>{mk.position.y=mk.userData.y0+Math.sin(T*3)*.25;mk.rotation.y=T*1.5};INSIDE.mark=mk;insMark()}
+
+/* ---------- round 35.1: the plainest rooms get their walls dressed, and each gets a piece of the town's story to read.
+   Spin City: the sock wall (every sock lost since the Dome went up) and a house-rules sign. Drain Daddies: the first dollar,
+   the Day One photo and Gary's employee-of-the-month streak. Gutter Lanes: scoreboards over the lanes and lane one's
+   memorial shelf. The Polling Place: every past result, framed. All wall-mounted, nothing to walk into. ---------- */
+const LORE_TX={};
+function loreTex(k,w,h,draw){return LORE_TX[k]||(LORE_TX[k]=canvasTex(w,h,draw))}
+function loreFrame(R,g,wall,u,y,w,h,tex,col='#5a3a28'){/* wall: 'back' (z+), 'front' (z-), 'west' (x-), 'east' (x+); u runs along the wall */
+ const D=5.5,Wx=8;let bx,bz,px,pz,ry,bw,bd;
+ if(wall==='back'){bx=px=u;bz=D-.04;pz=D-.075;ry=Math.PI;bw=w+.12;bd=.04}else if(wall==='front'){bx=px=u;bz=-D+.04;pz=-D+.075;ry=0;bw=w+.12;bd=.04}
+ else if(wall==='west'){bz=pz=u;bx=-Wx+.04;px=-Wx+.075;ry=Math.PI/2;bw=.04;bd=w+.12}else{bz=pz=u;bx=Wx-.04;px=Wx-.075;ry=-Math.PI/2;bw=.04;bd=w+.12}
+ add(RBOX(bw,h+.12,bd,.01),insM(col),g,[bx,y,bz]);return insPlane(g,w,h,tex,[px,y,pz],ry)}
+function loreSay(C,k,lines,who){C[k]=(C[k]||0)+1;say(insLine(lines,C[k]-1),who)}
+const LORE={
+ wash(R,t){const g=t.g;
+  loreFrame(R,g,'east',0,2.1,3.2,1.8,loreTex('sockwall',512,288,(c,w,h)=>{c.fillStyle='#c89a5a';c.fillRect(0,0,w,h);c.fillStyle='#3a2a1a';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('THE SOCK WALL',w/2,38);
+   c.font='16px sans-serif';c.fillText('Lost since the Dome went up. Count kept by Dot.',w/2,62);const cols=['#ef4b4b','#ffd23d','#2f6fdb','#ffffff','#7ad860','#ff5fa2','#3a3a40'];
+   for(let i=0;i<22;i++){const x=34+(i%11)*44,y=96+(i/11|0)*78;c.save();c.translate(x,y);c.rotate((i*37%20-10)/40);c.fillStyle=cols[i%cols.length];c.fillRect(-8,-18,16,30);c.fillRect(-8,6,22,12);c.fillStyle='#d83a3a';c.beginPath();c.arc(0,-20,3,0,7);c.fill();c.restore()}
+   c.fillStyle='#fffbe8';c.fillRect(150,250,212,30);c.fillStyle='#3a2a1a';c.font='bold 18px sans-serif';c.fillText('TOTAL: 4,112 AND ONE TINY ONE',w/2,272)}),'#6a4a30');
+  loreFrame(R,g,'back',-6.25,2.85,1.2,1.4,insPoster('HOUSE|RULES','No dyeing.|No sleeping in #3.|No fish. Again.',"#2f6fdb","#ffffff"),'#e8e8ec');
+  loreFrame(R,g,'back',6.25,2.85,1.2,1.4,insPoster('SINCE|THE FLOOD','Open 24 hours.|Dot does not|go home.',"#fbe7ef","#c83a6a"),'#e8e8ec');
+  t.pts.push({x:6.9,z:-.4,l:()=>'Read the sock wall',a:C=>loreSay(C,'sw',["Every sock this place lost since the Dome went up. Dot pins them all. Four thousand one hundred and twelve, bro.","Dot says the machines don't eat socks. The town does. Sit with that.","There's a card under one: LOST, ONE SOCK, VERY SMALL. NOT A BABY'S. Dot checked. Weird, bro.","The red one's mine. I'm not taking it back. It's part of history now."])})},
+ hq(R,t){const g=t.g;
+  loreFrame(R,g,'back',-4.6,2.5,.9,.7,loreTex('dollar',192,150,(c,w,h)=>{c.fillStyle='#f4efe0';c.fillRect(0,0,w,h);c.fillStyle='#7ab07a';c.fillRect(22,30,148,70);c.fillStyle='#2a5a2a';c.font='bold 30px serif';c.textAlign='center';c.fillText('$1',w/2,76);c.fillStyle='#3a2a1a';c.font='14px sans-serif';c.fillText('FIRST DOLLAR · DO NOT SPEND',w/2,126)}),'#d8b060');
+  loreFrame(R,g,'back',4.6,2.5,1.1,.8,loreTex('dayone',224,160,(c,w,h)=>{c.fillStyle='#8ac8f0';c.fillRect(0,0,w,h);c.fillStyle='#7ab060';c.fillRect(0,100,w,60);c.fillStyle='#f4f4f0';c.fillRect(110,62,96,46);c.fillStyle='#2f9fd8';c.fillRect(110,80,96,8);c.fillStyle='#222';for(const x of[128,188]){c.beginPath();c.arc(x,110,9,0,7);c.fill()}
+   c.fillStyle='#f26a1b';c.fillRect(40,58,18,8);c.fillStyle='#1fa0a0';c.fillRect(38,66,22,34);c.fillStyle='#5a7a9a';c.fillRect(70,64,22,36);c.fillStyle='#e8b890';for(const x of[49,81]){c.beginPath();c.arc(x,52,8,0,7);c.fill()}
+   c.fillStyle='#fff';c.fillRect(0,140,w,20);c.fillStyle='#3a2a1a';c.font='12px sans-serif';c.textAlign='center';c.fillText('DAY ONE · BRICK, GARY, THE VAN',w/2,154)}),'#3a2a20');
+  loreFrame(R,g,'east',2.6,2.4,1.6,1,loreTex('eotm',256,160,(c,w,h)=>{c.fillStyle='#ffd23d';c.fillRect(0,0,w,h);c.fillStyle='#202028';c.textAlign='center';c.font='bold 22px sans-serif';c.fillText('EMPLOYEE OF THE MONTH',w/2,34);c.font='bold 44px sans-serif';c.fillText('GARY',w/2,90);
+   c.font='13px sans-serif';c.fillText('Every month since we opened.',w/2,118);c.fillText('Brick is management. Brick does not qualify.',w/2,138)}),'#202028');
+  t.pts.push({x:-4.4,z:3.3,l:()=>'Look at the wall of fame',a:C=>loreSay(C,'wf',["First dollar Drain Daddies ever made. Gary wanted to spend it on a pretzel. I framed it. He still looks at it.","Day One. Me, Gary and the van. The van was already making that noise, bro.","Employee of the month: Gary. Every month. It's not a contest, it's a lifestyle.","Kevin One gave us our first job. A grease trap at the Gas-N-Go. Paid us in slushies. Blue ones."])})},
+ lanes(R,t){const g=t.g;
+  for(const x of[-3,3])loreFrame(R,g,'back',x,2.35,1.8,.7,loreTex('score'+x,256,100,(c,w,h)=>{c.fillStyle='#14141c';c.fillRect(0,0,w,h);c.fillStyle='#ffd23d';c.font='bold 20px monospace';c.textAlign='left';c.fillText(x<0?'LANE 1':'LANE 2',12,26);
+   c.fillStyle='#3fd0c0';c.font='16px monospace';c.fillText(x<0?'OLD TIMER   300':'BEA         212',12,56);c.fillText(x<0?'BRICK         4':'GARY        ---',12,82)}),'#2a2a30');
+  add(RBOX(.35,.06,3.2,.02),insM('#6a4a30'),g,[-7.8,1.5,-1]);const bc=['#2f6fdb','#3a3a40','#ff5fa2','#7ad860','#ef4b4b','#ffd23d','#8a5ad8'];for(let i=0;i<7;i++)add(SPH(.17,12,10),insM(bc[i],.2),g,[-7.75,1.7,-2.35+i*.45]);
+  loreFrame(R,g,'west',-1,2.45,1.5,.6,loreTex('memorial',256,100,(c,w,h)=>{c.fillStyle='#2a2a30';c.fillRect(0,0,w,h);c.fillStyle='#d8b060';c.textAlign='center';c.font='bold 22px serif';c.fillText('IN MEMORIAM',w/2,36);c.font='15px serif';c.fillText('Balls eaten by Lane One: 38',w/2,62);c.fillText('Bea\'s, \'09. Still in there.',w/2,84)}),'#d8b060');
+  t.pts.push({x:-6.8,z:-1,l:()=>"Look at lane one's shelf",a:C=>loreSay(C,'mem',["Every ball lane one ever ate. They fish them out at Christmas. Some of them come out warm, bro.","Bea's ball went in back in '09. She still bowls on lane two. She won't look at lane one.","Old Timer bowled a three hundred the night the Lantern went dark. Four years. Nobody's beaten it. Nobody's tried.","The Gutter's named after the leak. The lanes are named after the Gutter. It's leaks all the way down."])})}};
+for(const th in LORE){const f=INS_TH[th];if(f)INS_TH[th]=(R,t)=>{f(R,t);try{LORE[th](R,t)}catch(e){console.warn(e)}}}
+{const f=IBX['POLLING PLACE'];if(f)IBX['POLLING PLACE']=(R,t,g)=>{f(R,t,g);
+  loreFrame(R,g,'west',2.2,2.35,1.6,1.25,loreTex('results',256,200,(c,w,h)=>{c.fillStyle='#f4f1ea';c.fillRect(0,0,w,h);c.fillStyle='#2f6fdb';c.fillRect(0,0,w,34);c.fillStyle='#fff';c.font='bold 20px sans-serif';c.textAlign='center';c.fillText('PAST RESULTS',w/2,24);
+   c.fillStyle='#202028';c.font='16px monospace';c.textAlign='left';const L=[['2010','GLENN'],['2014','GLENN'],['2018','GLENN'],['2022','GLENN*']];L.forEach(([y,n],i)=>c.fillText(y+'  ....  '+n,30,66+i*28));c.font='italic 13px sans-serif';c.fillText('*unopposed      "again?" (pencil)',30,186)}),'#3a3a40');
+  t.pts.push(insP(-6.6,2.2,'Read the past results',C=>loreSay(C,'pr',["Past results. Glenn. Glenn. Glenn. Glenn, unopposed. Somebody wrote 'again?' in pencil. Respect, whoever you are.","Turnout last time was sixty-one. Mae says forty of them were Glenn's cousins. Mae counts everything.","There's a framed ballot from the year the Dome went up. One question: DOME? YES OR NO. Somebody circled both, bro.","Glenn's first campaign slogan is on the back: GLENN. HE'S HERE. He was, I guess."])))}}
 /* ---------- beginning, middle and end, borrowing structure (only structure) from the golden-era 3D platformers.
    Their hub towns change as you make progress, they give you a screen of totals and say what's open to you next, and
    the hub keeps rewarding you after the ending. In Brickland:
@@ -8107,7 +8187,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.0 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.0'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.1 · NICER JOBS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.1'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
