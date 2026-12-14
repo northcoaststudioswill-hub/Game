@@ -618,19 +618,23 @@ export class KolusWay {
       const pinG = new THREE.BoxGeometry(0.014, 0.014, 0.03);
       // the four pins never move against the body, so they are one mesh
       const pinsG = bakeParts([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([lx, lz]) => [pinG, new THREE.Matrix4().compose(new THREE.Vector3(lx * 0.05, 0.006, lz * 0.06), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), lx * lz * 0.6), new THREE.Vector3(1, 1, 1))]));
-      this.lizards = [0, 2, 13, 5, 7, 9].map((si, k) => {
-        const g = new THREE.Group(), body = new THREE.Mesh(wedgeG, skin);
+      // (all six are drawn together, five draws for the lot rather than five apiece: each shim keeps empty parts
+      // to move about, and their places are copied into the shared meshes after they move)
+      const SHIMS = [0, 2, 13, 5, 7, 9], NS = SHIMS.length, inst = (geo, m) => { const im = new THREE.InstancedMesh(geo, m, NS); im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = 'shim'; this.group.add(im); return im; };
+      this._shimIM = { body: inst(wedgeG, skin), head: inst(headG, skin), tool: inst(new THREE.BoxGeometry(0.098, 0.004, 0.004), dark), tail: inst(tipG, dark), pins: inst(pinsG, dark), m: new THREE.Matrix4(), m2: new THREE.Matrix4(), zero: new THREE.Matrix4().makeScale(0, 0, 0), on: false };
+      this.lizards = SHIMS.map((si, k) => {
+        const g = new THREE.Group(), body = new THREE.Object3D();
         body.position.y = 0.012;
         // the head is the struck end: it lifts and turns to look; the chisel edge is what flicks
-        const head = new THREE.Mesh(headG, skin); head.position.set(0, 0.034, 0.1);
-        const tool = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.004, 0.004), dark); tool.position.set(0, 0.029, 0.0); head.add(tool);   // a tool line across the struck face
-        const tail = new THREE.Mesh(tipG, dark); tail.position.set(0, 0.008, -0.13);
+        const head = new THREE.Object3D(); head.position.set(0, 0.034, 0.1);
+        const tool = new THREE.Object3D(); tool.position.set(0, 0.029, 0.0); head.add(tool);   // a tool line across the struck face
+        const tail = new THREE.Object3D(); tail.position.set(0, 0.008, -0.13);
         g.add(body, head, tail);
         // four stone pins under it for legs, short, set splayed
-        g.add(new THREE.Mesh(pinsG, dark));
+        g.add(new THREE.Object3D());
         const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'shim';
         this.group.add(g);
-        return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k, baseY: sp.y };
+        return { g, body, head, tool, tail, pins: g.children[3], spot: si, run: null, bob: 2 + k, t: k, baseY: sp.y };
       });
     }
 
@@ -1082,6 +1086,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
+    this._shimDraw();
     if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
@@ -2314,6 +2319,25 @@ export class KolusWay {
       C.setXYZ(i, k * 1.0, k * k * 0.5, k * k * k * 0.12);
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  /** Copy each shim's place and the set of its head, edge and body into the shared meshes they are drawn with. */
+  _shimDraw() {
+    const P = this._shimIM; if (!P) return;
+    let any = false; for (const L of this.lizards) if (L.g.visible) { any = true; break; }
+    if (any !== P.on) { P.on = any; P.body.visible = P.head.visible = P.tool.visible = P.tail.visible = P.pins.visible = any; }
+    if (!any) return;
+    const m = P.m, m2 = P.m2;
+    this.lizards.forEach((L, k) => {
+      if (!L.g.visible) { for (const im of [P.body, P.head, P.tool, P.tail, P.pins]) im.setMatrixAt(k, P.zero); return; }
+      L.g.updateMatrix(); L.body.updateMatrix(); L.head.updateMatrix(); L.tool.updateMatrix(); L.tail.updateMatrix(); L.pins.updateMatrix();
+      m.multiplyMatrices(L.g.matrix, L.body.matrix); P.body.setMatrixAt(k, m);
+      m.multiplyMatrices(L.g.matrix, L.head.matrix); P.head.setMatrixAt(k, m);
+      m2.multiplyMatrices(m, L.tool.matrix); P.tool.setMatrixAt(k, m2);
+      m.multiplyMatrices(L.g.matrix, L.tail.matrix); P.tail.setMatrixAt(k, m);
+      m.multiplyMatrices(L.g.matrix, L.pins.matrix); P.pins.setMatrixAt(k, m);
+    });
+    for (const im of [P.body, P.head, P.tool, P.tail, P.pins]) im.instanceMatrix.needsUpdate = true;
   }
 
   /** Copy each pipe's place, its fins' trim and its bore's glow into the shared meshes they are drawn with. */
