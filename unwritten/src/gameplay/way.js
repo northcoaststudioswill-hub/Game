@@ -522,6 +522,16 @@ export class KolusWay {
       this.swiftParty = { t: -1, cool: 12, gy, G };
     }
 
+    // out here the sky is the whole sky: on a clear night now and then a meteor scratches across it
+    {
+      const N = 16, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      pts.frustumCulled = false; pts.visible = false; pts.name = 'meteor'; pts.renderOrder = 2; this.group.add(pts);
+      this.meteor = { pts, N, t: -1, life: 1, cool: 20, o: new THREE.Vector3(), d: new THREE.Vector3(), speed: 0, bright: 1 };
+    }
+
     // a dust devil: in the strongest gusts one stands up off a shelf, walks a little way down the Way
     // leaning with the wind, and falls apart
     {
@@ -617,6 +627,7 @@ export class KolusWay {
     }
     this._haze(dt, player, night);
     this._mist(dt, player, night);
+    this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
     else for (const b of this.brush) b.m.visible = false;
@@ -746,6 +757,34 @@ export class KolusWay {
     });
     this.grainPts.visible = any;
     if (any) { this.grainPts.geometry.attributes.position.needsUpdate = true; this.grainPts.geometry.attributes.color.needsUpdate = true; }
+  }
+
+  _meteor(dt, player, night) {
+    const M = this.meteor;
+    if (night < 0.7 || player.x < 36) { M.pts.visible = false; M.t = -1; return; }
+    if (M.t < 0) {
+      if ((M.cool -= dt) > 0) return;
+      M.cool = 40 + Math.random() * 60; M.t = 0; M.life = 0.5 + Math.random() * 0.7; M.bright = 0.6 + Math.random() * 0.6;
+      // somewhere up the sky, mostly out over the low country, running down at a slant
+      const az = (Math.random() - 0.5) * 2.4, el = 0.45 + Math.random() * 0.5, R = 1200;
+      M.o.set(player.x + Math.cos(az) * Math.cos(el) * R, player.y + Math.sin(el) * R, player.z + Math.sin(az) * Math.cos(el) * R);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      M.d.set(-Math.sin(az) * side, -0.45 - Math.random() * 0.4, Math.cos(az) * side).normalize();
+      M.speed = 260 + Math.random() * 200;
+    }
+    M.t += dt;
+    if (M.t > M.life) { M.t = -1; M.pts.visible = false; return; }
+    M.pts.visible = true;
+    const p = M.pts.geometry.attributes.position.array, c = M.pts.geometry.attributes.color.array, u = M.t / M.life;
+    const env = Math.sin(Math.min(1, u * 1.15) * Math.PI) * M.bright * Math.min(1, (night - 0.7) / 0.15);
+    for (let i = 0; i < M.N; i++) {
+      // the trail: points behind the head, fading back along it
+      const back = i * 5.5, k = 1 - i / M.N, dist = M.speed * M.t - back;
+      if (dist < 0) { c[i * 4 + 3] = 0; continue; }
+      p[i * 3] = M.o.x + M.d.x * dist; p[i * 3 + 1] = M.o.y + M.d.y * dist; p[i * 3 + 2] = M.o.z + M.d.z * dist;
+      c[i * 4] = 0.85 * k + 0.15; c[i * 4 + 1] = 0.9 * k + 0.1; c[i * 4 + 2] = 1; c[i * 4 + 3] = env * k * k;
+    }
+    M.pts.geometry.attributes.position.needsUpdate = true; M.pts.geometry.attributes.color.needsUpdate = true;
   }
 
   _mist(dt, player, night) {
