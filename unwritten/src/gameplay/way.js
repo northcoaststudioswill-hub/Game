@@ -270,6 +270,28 @@ export class KolusWay {
       this.group.add(dr); this.drifts = dr;
     }
 
+    // wind shadows: in the lee of everything that stands on the Way the sand lies in a low tail pointing
+    // east, the way the wind goes; the cairns, the gate's posts and sill, the block fallen from the lintel
+    {
+      const rng = makeRng(2424), G = S.gate, o = {}, list = [];
+      for (const [x, z, side] of [[52, -1.1, 1], [63, 1.6, -1], [71.5, 1.5, 1], [81.5, -1.3, -1], [92.5, -2.4, 1], [102.5, 0.4, -1], [110.5, 3.0, 1]]) {
+        wayDist(x, z, o); const cz = z + side * Math.min(o.hw - 0.9, 2.2);
+        list.push([x + 0.42, cz, 0.32, 0.38, 0.1], [x + 0.95, cz + (rng() - 0.5) * 0.1, 0.6, 0.22, 0.05]);
+      }
+      for (const s2 of [-1, 1]) list.push([G.x + 0.78, G.z + s2 * 3.05, 0.35, 0.55, 0.14], [G.x + 1.3, G.z + s2 * 3.0, 0.6, 0.35, 0.06]);
+      list.push([G.x + 0.42, G.z, 0.16, 2.1, 0.06], [G.x + 3.15, G.z + 1.85, 0.42, 0.75, 0.13], [G.x + 3.8, G.z + 2.1, 0.6, 0.4, 0.05]);
+      const sandCol = (world.strata && world.strata.colors && world.strata.colors.sand) ? world.strata.colors.sand.clone().multiplyScalar(0.97) : new THREE.Color('#cdb48f');
+      const geo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      const ws = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: sandCol, roughness: 1 }), list.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      list.forEach(([x, z, rx, rz, h], i) => {
+        e.set(0, (rng() - 0.5) * 0.15, 0); q.setFromEuler(e); sc.set(rx, h, rz);
+        v.set(x, Math.min(terrainHeight(x - rx * 0.5, z), terrainHeight(x + rx * 0.5, z), terrainHeight(x, z)) - 0.015, z);
+        m.compose(v, q, sc); ws.setMatrixAt(i, m);
+      });
+      ws.receiveShadow = true; ws.castShadow = false; ws.name = 'wind-shadows'; this.group.add(ws); this.windShadows = ws;
+    }
+
     // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
     {
       const N = 96, geo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
