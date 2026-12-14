@@ -1117,7 +1117,16 @@ export class KolusWay {
     if ((this.stoopT = (this.stoopT ?? 14) - dt) <= 0 && player.x > 100) {
       this.stoopT = 22 + Math.random() * 25;
       const b = this.birds[Math.floor(Math.random() * this.birds.length)];
-      if (!b.stoop) b.stoop = { t: 0 };
+      if (!b.stoop && !b.perch) b.stoop = { t: 0 };
+    }
+    // one of them likes the taller post at the stair head: while he is well away it comes down and sits there,
+    // looking out over the drop, and it goes up again when he walks close
+    const W0 = this.world.site.waydown, perchAt = this._perchAt || (this._perchAt = new THREE.Vector3(W0.x + 0.9, this.stairTopY + 3.1 + 0.03, W0.z + 2.85));
+    const pb = this.birds[0], pd = Math.hypot(player.x - perchAt.x, player.z - perchAt.z);
+    if (!pb.perch && !pb.stoop && pd > 26 && (this.perchT = (this.perchT ?? 20) - dt) < 0) { pb.perch = { phase: 'in', t: 0, sit: 40 + Math.random() * 50, look: 0, yaw: Math.PI / 2 }; }
+    if (pb.perch && pb.perch.phase === 'sit' && (pd < 11 || (pb.perch.sit -= dt) < 0)) {
+      pb.perch.phase = 'out'; pb.perch.t = 0; this.perchT = 30 + Math.random() * 40;
+      if (sound && player.x > 96) sound.cry(perchAt);
     }
     for (const b of this.birds) {
       b.a += dt * b.w * (b.stoop ? 0.5 : 1); b.ph += dt;
@@ -1126,7 +1135,7 @@ export class KolusWay {
       b.flap = Math.max(0, b.flap - dt);
       const beat = b.flap > 0 ? Math.sin(b.ph * 11) * 0.65 : 0.12 + Math.sin(b.ph * 0.9) * 0.05;
       b.L.rotation.z = -beat; b.R.rotation.z = beat;
-      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
+      let x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
       let y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
       if (b.stoop) {
         // 2 s down (wings tucked), then 7 s climbing back with hard beats
@@ -1140,9 +1149,37 @@ export class KolusWay {
         const W = this.world.site.waydown;
         if (Math.abs(z - W.z) < 5 && x > WAY_END) y = Math.max(y, this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3);
       }
-      b.g.position.set(x, y, z);
       // facing along the circle, banked into the turn
       const dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w);
+      if (b.perch) {
+        const Pc = b.perch, P = perchAt; Pc.t += dt;
+        let k, px = P.x, py = P.y, pz = P.z;
+        if (Pc.phase === 'in') {
+          // a long glide down to it, then a flare with the wings thrown forward
+          const u = Math.min(1, Pc.t / 4.5); k = u * u * (3 - 2 * u);
+          if (u > 0.85) { b.L.rotation.z = -1.2; b.R.rotation.z = 1.2; } else { b.L.rotation.z = -0.15; b.R.rotation.z = 0.15; }
+          if (u >= 1) { Pc.phase = 'sit'; Pc.t = 0; }
+        } else if (Pc.phase === 'sit') {
+          k = 1;
+          // folded, still, the head and body turning now and then to look along the face
+          if ((Pc.look -= dt) < 0) { Pc.look = 2 + Math.random() * 4; Pc.yaw = Math.PI / 2 + (Math.random() - 0.5) * 1.6; }
+        } else {
+          // hard beats away off the post and back up into its circle
+          const u = Math.min(1, Pc.t / 3.5); k = 1 - u * u * (3 - 2 * u);
+          const beat = Math.sin(b.ph * 13) * 0.8; b.L.rotation.z = -beat; b.R.rotation.z = beat;
+          if (u >= 1) { b.perch = null; k = 0; }
+        }
+        const fold = b.perch && b.perch.phase === 'sit' ? 1 : 0;
+        b.L.scale.x = b.R.scale.x = 1 - 0.62 * fold;
+        if (fold) { b.L.rotation.z = 0.25; b.R.rotation.z = -0.25; }
+        x += (px - x) * k; z += (pz - z) * k; y += (py - y) * k + Math.sin(k * Math.PI) * (b.perch && b.perch.phase === 'out' ? 0.8 : 1.5) * (1 - k);
+        b.g.position.set(x, y, z);
+        const yaw = fold ? (b.g.rotation.y + (Pc.yaw - b.g.rotation.y) * Math.min(1, dt * 3)) : Math.atan2(dx, dz) * (1 - k) + (Math.PI / 2) * k;
+        b.g.rotation.set(fold ? 0.15 : pitch * (1 - k), yaw, fold ? 0 : -Math.sign(b.w) * 0.35 * (1 - k), 'YXZ');
+        continue;
+      }
+      b.L.scale.x = b.R.scale.x = 1;
+      b.g.position.set(x, y, z);
       b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1), 'YXZ');
     }
   }
