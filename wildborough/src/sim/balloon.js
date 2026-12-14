@@ -49,7 +49,7 @@ export class Balloon {
     if (g.state.funds < FARE) { g.toast(p, `A ride is ${fmtMoney(FARE)}.`); return; }
     g.state.funds -= FARE;
     const riders = [p], q = g.partnerOf && g.partnerOf(p);
-    if (q && q.loc === 'world' && q.mode === 'foot' && q.pos.distanceTo(p.pos) < 7) riders.push(q);
+    if (q && q.loc === 'world' && q.mode === 'foot' && !q.dialog && !q.menuOpen && q.pos.distanceTo(p.pos) < 7) riders.push(q); // not someone mid-shop or in their menu
     for (const r of riders) { if (g.emotes) g.emotes.stop(r); if (r.court) r.court.end('left'); r.emote = 'balloon'; r.vel.set(0, 0, 0); }
     this.ride = { riders, d: 0, said: {} };
     g.audio.sfx('chime'); g.banner(null, '🎈 Up we go', 'Hold on to the basket. Look around with the camera – the whole valley is down there.');

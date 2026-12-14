@@ -107,7 +107,7 @@ export class Tutorial {
       }
     }
     // co-op hello, once per world
-    if (ps.length > 1 && !this.S.coop && g.started && (this.coopT = (this.coopT || 0) + 0.5) > 20 && !ps.some((p) => p.dialog)) { // after the letter, not on top of it
+    if (ps.length > 1 && !this.S.coop && g.started && (this.coopT = (this.coopT || 0) + 0.5) > 20 && !ps.some((p) => p.dialog || p.menuOpen || p.court || p.carry || p.mode !== 'foot')) { // after the letter, and not in the middle of a match, a carry or a drive
       this.S.coop = 1;
       g.banner(null, '👥 Two of you in Wildborough', 'Money, homes and the town are shared. Each of you has your own pack, skills and friendships.');
     }

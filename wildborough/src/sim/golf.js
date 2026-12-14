@@ -52,7 +52,7 @@ export class Golf {
     W.col.add({ type: 'circle', x: sx, z: sz, r: 0.2, y0: y - 1, y1: y + 2 });
     game.interactions.add({ id: 'golf_sign', pos: { x: sx - 0.8, y, z: sz }, r: 2.3, prio: 0.4, label: (p) => (this.rounds[p.slot] ? '⛳ Hand in your putter (end the round)' : `⛳ Play mini-golf · ${fmtMoney(FEE)}`), act: (p) => (this.rounds[p.slot] ? this.end(p, true) : this.menu(p)) });
     for (const slot of [0, 1]) game.interactions.add({ id: 'golf_putt' + slot, pos: () => { const r = this.rounds[slot]; return r && !r.moving ? { x: ox + r.x, y, z: oz + r.z } : null; }, r: 2.4, prio: 3,
-      label: (p) => (p.slot !== slot ? null : this.rounds[slot].charge !== null ? 'Hit!' : 'Putt (stand behind the ball)'), act: (p) => this.putt(p) });
+      label: (p) => { const r = this.rounds[slot]; return p.slot !== slot || !r ? null : r.charge !== null ? 'Hit!' : 'Putt (stand behind the ball)'; }, act: (p) => this.putt(p) });
   }
   get data() { const st = this.game.state; const d = st.park || (st.park = {}); d.golf = d.golf || { best: 0, rounds: 0, aces: 0, paid: -1 }; return d.golf; }
   menu(p) {

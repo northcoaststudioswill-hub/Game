@@ -303,6 +303,7 @@ export class Reactions {
       H.t += dt;
       const n = H.n;
       if (H.done) continue;
+      if (p.helped && p.helped !== n) { H.done = true; this.release(n); continue; } // their partner got there first
       if (H.t > 12 || !n.eventDest) { H.done = true; this.release(n); continue; }
       p.koT = Math.max(p.koT, 0.8); // stay down until they get there
       if (Math.hypot(n.pos.x - n.eventDest.x, n.pos.z - n.eventDest.z) < 0.9) {

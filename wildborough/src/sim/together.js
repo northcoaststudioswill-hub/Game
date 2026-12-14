@@ -52,6 +52,12 @@ export class Together {
     this.game = game; this.t = 0; this.scanT = 0.5; this.greetCd = 8; this.timers = []; this.seated = {};
     this.benches = {};
     for (const [id, s] of Object.entries(SPOTS)) this.placeBench(id, s);
+    // knocked flat: the toast says your partner can help you up, so they can. Walk over and press Interact.
+    for (const slot of [0, 1]) game.interactions.add({ id: 'helpup' + slot, prio: 5, r: 2.2,
+      pos: () => { const o = game.players[slot]; return o && o.mode === 'ko' && !o.helped ? o.pos : null; },
+      label: (p) => { const o = game.players[slot]; return p.slot === slot || !o || p.loc !== o.loc || p.mode !== 'foot' ? null : `🤝 Help ${o.name} up`; },
+      act: (p) => { const o = game.players[slot]; if (!o || o.mode !== 'ko' || o.helped) return;
+        o.helped = p; o.koT = Math.min(o.koT, 0.9); p.vel.set(0, 0, 0); p.yaw = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.anim.play('interact', 1.0); game.audio.sfx('chime', o.pos); } });
   }
   get D() {
     const st = this.game.state;
@@ -179,7 +185,7 @@ export class Together {
   /** A waypost trip takes a partner standing nearby along too. Called by the wayposts. */
   travelling(p, x, y, z) {
     const g = this.game, q = g.partnerOf(p);
-    if (!q || q.loc !== p.loc || q.mode !== 'foot' || q.carry || q.dialog || q.benchAt) return;
+    if (!q || q.loc !== p.loc || q.mode !== 'foot' || q.carry || q.dialog || q.menuOpen || q.benchAt) return;
     if (Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 8) return;
     if (g.emotes) g.emotes.stop(q);
     q.teleport(x + 1.4, y, z - 0.8, 'world', p.yaw);

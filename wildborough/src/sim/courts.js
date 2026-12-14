@@ -67,7 +67,7 @@ export class Court {
 
   menu(p) {
     const g = this.game, c = this.c; if (this.match) return;
-    const q = g.partnerOf && g.partnerOf(p), near = q && q.loc === 'world' && q.mode === 'foot' && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < 40;
+    const q = g.partnerOf && g.partnerOf(p), near = q && q.loc === 'world' && q.mode === 'foot' && !q.dialog && !q.menuOpen && !q.court && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < 40;
     const w = this.data.wins[this.id] || 0, opts = [{ label: `${c.emoji} Play ${c.opp} · first to ${c.points}`, hint: `Win for ${fmtMoney(this.data.paid[this.id] === g.state.day ? Math.round(c.pay * 0.3) : c.pay)}.`, fn: () => { g.dialogue.close(p); this.start(p, null); } }];
     if (near) opts.push({ label: `🤝 Play against ${q.name}`, hint: 'Your partner takes the far side.', fn: () => { g.dialogue.close(p); this.start(p, q); } });
     opts.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
