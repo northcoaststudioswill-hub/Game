@@ -17,6 +17,13 @@ export const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], picnicTable: ['box
 // the middle), so its legs touch the ground on the low side and dig in a little on the high side. Seats, the
 // colliders and the people who sit on it all use the same height.
 const NO_SEAT = new Set(['pier', 'fountain', 'fountainWater', 'gate', 'lighthouse', 'bunting', 'washline', 'ruinArch']);
+// The lowest ground in a ring of radius r round (x, z), never more than cap below the middle: for a round base (a
+// plinth, a brazier) set on a slope, so its edge rests on the ground instead of hanging over the low side.
+export function groundUnder(H, x, z, r, cap = 0.5) {
+  const y0 = H(x, z); let lo = y0;
+  for (let k = 0; k < 8; k++) lo = Math.min(lo, H(x + Math.sin(k * 0.785) * r, z + Math.cos(k * 0.785) * r));
+  return Math.max(lo, y0 - cap);
+}
 // old standing stones may sink as deep as the slope needs: on a hillside they read as half-buried, not floating
 const BURY = new Set(['obelisk', 'column', 'tablet']);
 export function propBaseY(H, type, x, z, rot = 0, cfg = {}) {

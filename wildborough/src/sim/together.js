@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { firstName } from '../core/names.js';
+import { propBaseY } from '../world/world.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const LEVELS = [
@@ -105,6 +106,7 @@ export class Together {
     if (!best) best = { x: s.x, z: s.z, y: H(s.x, s.z) };
     let rot = 0, low = Infinity;
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; let h = 0; for (const d of [14, 26, 40]) h += H(best.x + Math.sin(a) * d, best.z + Math.cos(a) * d); if (h < low) { low = h; rot = a; } }
+    best.y = propBaseY(H, 'bench', best.x, best.z, rot) + 0.02; // sits on its lowest leg, like every other bench
     const o = createProp('bench', { color: 'sage' }); o.position.set(best.x, best.y - 0.03, best.z); o.rotation.y = rot; g.scene.add(o);
     // a little carved heart on a post beside it, so you know it's one of the special ones
     const post = new THREE.Group(), wood = M('wood', 'clay');

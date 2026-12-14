@@ -7,6 +7,7 @@ import { M } from '../render/materials.js';
 import { part, group, cyl, roundedBox } from '../gen/geo.js';
 import { createRock } from '../gen/nature.js';
 import { fmtMoney } from '../core/util.js';
+import { groundUnder } from '../world/world.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const PAIRS = {
@@ -44,7 +45,7 @@ export class Twins {
     for (const id of IDS) {
       const P = PAIRS[id], sp = this.spots(id), stones = [];
       for (const [i, [x, z]] of sp.entries()) {
-        const y = H(x, z), o = group(g.scene, { p: [x, y - 0.1, z] }), other = sp[1 - i];
+        const y = H(x, z), o = group(g.scene, { p: [x, groundUnder(H, x, z, 1.2, 0.7) - 0.06, z] }), other = sp[1 - i]; // the plinth's low edge rests on the slope
         o.rotation.y = Math.atan2(other[0] - x, other[1] - z);
         part(o, roundedBox(0.9, 2.1, 0.55, 0.22), M('stone', 'stone'), { p: [0, 1.0, 0], r: [0.04, 0, 0.05] });
         part(o, cyl(1.25, 1.35, 0.12, 14), M('stone', 'ivory'), { p: [0, 0.06, 0], cast: false });

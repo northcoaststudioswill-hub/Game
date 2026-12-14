@@ -143,3 +143,13 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   - Both players sit on the Ridge Overlook bench and get up again.
   - The moved signposts and crates are off the paving.
 - `t36.mjs` now finds the beach umbrella at its new spot.
+
+## Round 42: round bases on slopes
+
+- `scenefloat.mjs` (env MIN) lists every grounded piece the running game put in the valley whose footprint hangs over a slope. It catches pieces outside the baked town props.
+- `plotcheck.mjs` measures how far each sandcastle plot's rim sits above or below the sand.
+- `t43.mjs` (8 checks):
+  - The twin-stone plinths, the braziers and the sandcastle plots rest on the ground.
+  - Both players stand on the sand at a plot's low edge. Before this round they stood 0.7 m in the air on its walk-on top.
+  - The plot's prompt still works.
+  - The bench you find together sits on its lowest leg.

@@ -7,6 +7,7 @@
 //    camera sees and repaints it in brush strokes, stroke by stroke on the easel. Paintings go to storage to hang.
 import * as THREE from 'three';
 import { BUILDINGS } from '../world/layout.js';
+import { groundUnder } from '../world/world.js';
 import { FURNITURE } from './homedecor.js';
 import { PICS } from '../gen/furniture.js';
 import { M } from '../render/materials.js';
@@ -52,11 +53,14 @@ export class Pastimes {
     }
     // ---- sandcastle plots
     PLOTS.forEach(([x, z], i) => {
-      const y = H(x, z), mark = group(game.scene, { p: [x, y, z], name: 'castle_plot' + i });
+      // the beach slopes to the sea: the plot lies along the sand (it used to hang half a metre over the low side,
+      // and its walk-on top held people up in the air there), and a castle sits down into the sand at its lowest corner
+      const y = groundUnder(H, x, z, 0.45, 0.25), mark = group(game.scene, { p: [x, H(x, z), z], name: 'castle_plot' + i });
+      mark.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), game.world.terrain.normal(x, z));
       part(mark, cyl(1.2, 1.25, 0.04, 20), wetM(), { p: [0, 0.01, 0], cast: false });
       const pail = group(mark, { p: [1.3, 0, 0.6] }); part(pail, cyl(0.16, 0.12, 0.25, 12), M('enamel', ['coral', 'teal', 'mustard'][i]), { p: [0, 0.125, 0] }); part(pail, torus(0.15, 0.01, 4, 12, Math.PI), M('brass'), { p: [0, 0.25, 0] });
       part(mark, roundedBox(0.08, 0.02, 0.4, 0.01), M('enamel', 'butter'), { p: [1.6, 0.12, 0.3], r: [0.4, 0.3, 0] });
-      col.add({ type: 'circle', x, z, r: 2.1, y0: y - 1, y1: y + 0.04, walkable: true }); // keeps the grass off the plot
+      col.add({ type: 'circle', x, z, r: 2.1, y0: groundUnder(H, x, z, 2.1, 0.9) - 1, y1: groundUnder(H, x, z, 2.1, 0.9) + 0.02, walkable: true }); // keeps the grass off the plot; its top stays under the sand so it never holds anyone up
       this.castles[i] = { i, x, z, y, root: null, built: null };
       game.interactions.add({ id: 'castle' + i, pos: { x, y, z: z - 1.5 }, r: 2.2, prio: 0.3, label: () => { const c = this.castles[i]; return c.building ? null : c.built ? `🏰 ${c.built.rank} · ${c.built.score} pts` : '🏰 Build a sandcastle'; }, act: (p) => this.castleMenu(p, i) });
     });

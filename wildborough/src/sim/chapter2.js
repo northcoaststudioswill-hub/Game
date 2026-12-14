@@ -12,6 +12,7 @@ import { createTree, createRock, createShrub } from '../gen/nature.js';
 import { createCreature } from '../gen/creature.js';
 import { WAYPOSTS } from './wayposts.js';
 import { dist } from '../core/util.js';
+import { groundUnder } from '../world/world.js';
 
 export const SPIRES = {
   echo: { name: 'Echo Spire', where: 'in the western meadow', x: -116, z: -6, color: 'teal' },
@@ -72,7 +73,7 @@ export class Chapter2 {
       label: (p) => (p.carry && p.carry.crystal !== undefined ? `Set the song crystal (${this.placedCount() + 1}/3)` : null), act: (p) => this.socket(p) });
     // ---- wind braziers
     this.braziers = BRAZIERS.map(([x, z], i) => {
-      const y = H(x, z), g = group(game.scene, { p: [x, y, z] });
+      const y = groundUnder(H, x, z, 0.45), g = group(game.scene, { p: [x, y, z] }); // its foot rests on the slope
       part(g, lathe([[0.5, 0], [0.3, 0.2], [0.2, 0.9], [0.55, 1.2], [0.6, 1.35], [0.001, 1.3]], 14, 'brazier'), M('brass'));
       const fire = group(g, { p: [0, 1.45, 0] }); part(fire, sphere(0.32, 12, 8), glowM('ember', 'flame'), { s: [1, 1.6, 1] }); part(fire, sphere(0.18, 10, 8), glowM('butter', 'flamecore'), { p: [0, 0.15, 0], s: [1, 1.5, 1] }); fire.visible = false;
       game.world.col.add({ type: 'circle', x, z, r: 0.6, y0: y - 1, y1: y + 1.4 });
