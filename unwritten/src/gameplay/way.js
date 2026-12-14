@@ -1499,6 +1499,16 @@ export class KolusWay {
         h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
         if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
       }
+      // at night a spall is asleep: walk onto one and it only skitters off his foot like any chip, a click and a
+      // hand's width over the stone, and lies where it stops without opening
+      if (!this._spallAwake && moving && !h.skid && h.rest <= 0 && d < 0.24) {
+        const ax = dx / (d || 1) + pdx * 4, az = dz / (d || 1) + pdz * 4, al = Math.hypot(ax, az) || 1, sl = 0.07 + Math.random() * 0.08;
+        h.skid = { t: 0, x0: g.position.x, z0: g.position.z, x1: g.position.x + ax / al * sl, z1: g.position.z + az / al * sl, w: (Math.random() < 0.5 ? -1 : 1) };
+        g.rotation.y += (Math.random() - 0.5) * 1.2; h.rest = 1.2;
+        if (sound && sound.spallLand) sound.spallLand(g.position);
+        this._note('spall-night', g.position.x, g.position.z, 2);
+        continue;
+      }
       if (h.rest > 0 || !moving || d > 1.7 || !this._spallAwake) continue;
       this._startHop(h, player.x, player.z, sound);
       this._note('spall-first', g.position.x, g.position.z, 5);
