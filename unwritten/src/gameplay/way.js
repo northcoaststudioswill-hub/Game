@@ -976,7 +976,8 @@ export class KolusWay {
     if (pipesOn) this._swifts(dt, player, sound, night);
     // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
     this._shimUp = Math.max(0, Math.min(1, (0.6 - night) / 0.1));
-    for (const L of this.lizards) L.g.visible = east && day;
+    // a shim is a hand's length of stone: past 35 m it is under a pixel, so it is not drawn (it still lives)
+    for (const L of this.lizards) L.g.visible = east && day && Math.abs(L.g.position.x - player.x) < 35 && Math.hypot(L.g.position.x - player.x, L.g.position.z - player.z) < 35;
     // a spall at night is just a chip: it lies where it came down, and won't spring till the sun is on it
     for (const h of this.hoppers) h.g.visible = east && Math.abs(h.g.position.x - player.x) < 30;
     // at first light each spall stretches its flakes once, briefly, as the sun reaches it
