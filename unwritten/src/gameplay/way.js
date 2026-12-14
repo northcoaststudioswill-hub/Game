@@ -1140,9 +1140,19 @@ export class KolusWay {
       c.v += (push - c.a * 9 - c.v * 0.9) * dt; c.a += c.v * dt;
       c.pivot.rotation.x = c.a; c.pivot.rotation.z = c.a * 0.3;
     }
+    this._chq = this._chq || []; if (this.kChT > 0) this.kChT -= dt;
+    for (let i = this._chq.length - 1; i >= 0; i--) { const q = this._chq[i]; if ((q.t -= dt) <= 0) { if (sound) sound.windChime(q.at, q.i); this._chq.splice(i, 1); } }
     for (let k = 0; k < 2; k++) {
       const A = this.chimes[k], B = this.chimes[k + 1], rel = A.v - B.v;
-      if (A.a - B.a > 0.12 && rel > 0.25 && !A.hit) { A.hit = true; if (near && sound) { sound.windChime(A.at, A.note); sound.windChime(B.at, B.note); } }
+      if (A.a - B.a > 0.12 && rel > 0.25 && !A.hit) {
+        A.hit = true;
+        if (near && sound) {
+          // once Kolu's three stones have been sung, the tubes now and then fall into his note, out and back
+          const kolu = this.found.size >= this.stones.length && (this.kChT = this.kChT ?? 0) <= 0 && Math.random() < 0.3;
+          if (kolu) { this.kChT = 25 + Math.random() * 20; sound.windChime(A.at, 3); this._chq.push({ t: 0.55, at: B.at, i: 1 }); }
+          else { sound.windChime(A.at, A.note); sound.windChime(B.at, B.note); }
+        }
+      }
       if (A.a - B.a < 0.06) A.hit = false;
     }
   }
