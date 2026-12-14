@@ -84,6 +84,14 @@ function cloudTexture(n = 128) {
   t.needsUpdate = true; return t;
 }
 
+/** As bakeParts, with a colour for each part (for a material with vertexColors). */
+function bakeColoured(parts) {
+  const out = bakeParts(parts.map(([g, m]) => [g, m])), col = [];
+  for (const [geo, , c] of parts) { const n = geo.attributes.position.count; for (let i = 0; i < n; i++) col.push(c[0], c[1], c[2]); }
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+
 /** Bake a few small parts into one geometry (position and normal only), so a critter is one draw, not six. */
 function bakeParts(parts) {
   const pos = [], nor = [], idx = []; let base = 0;
@@ -514,16 +522,27 @@ export class KolusWay {
     // so the wind coming up the valley would say who had passed. They swing in the gusts and knock.
     {
       const G = S.gate, ly = C.terrain(G.x, G.z) + 5.5;
-      const clay = new THREE.MeshStandardMaterial({ color: '#b5714c', roughness: 0.7 });
+      const clay = new THREE.MeshStandardMaterial({ color: '#b5714c', roughness: 0.7, vertexColors: true });
       const cord = new THREE.LineBasicMaterial({ color: '#5a4636' }); this._cordMat = cord;
       this.chimes = [[-1.05, 0.62, 0], [0.05, 0.78, 2], [1.0, 0.54, 4]].map(([dz, len, note], k) => {
-        const pivot = new THREE.Group(); pivot.position.set(G.x + (k - 1) * 0.06, ly, G.z + dz);
+        const pivot = new THREE.Group(); pivot.position.set(G.x + (k - 1) * 0.06, ly, G.z + dz); pivot.rotation.order = 'XZY';
         const drop = 0.7 + k * 0.18;
         pivot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -drop, 0)]), cord));
-        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, len, 10, 1, true), clay);
+        // each tube carries a sign cut into its side by whoever hung it, rubbed dark: two strokes, a ring and a
+        // stroke, three dots; they turn slowly on their cords, so the sign comes round and goes away again
+        const cutC = [0.42, 0.36, 0.33], sign = [
+          [[0.005, 0.11, 0.004, 0, 0.02, -0.012], [0.005, 0.11, 0.004, 0, 0.02, 0.012]],
+          [[0.005, 0.004, 0.032, 0, 0.07, 0], [0.005, 0.1, 0.004, 0, -0.01, 0]],
+          [[0.005, 0.012, 0.012, 0, 0.06, 0], [0.005, 0.012, 0.012, 0, 0.02, 0], [0.005, 0.012, 0.012, 0, -0.02, 0]],
+        ][k];
+        const tubeGeo = bakeColoured([[new THREE.CylinderGeometry(0.04, 0.045, len, 10, 1, true), new THREE.Matrix4(), [1, 1, 1]],
+          ...sign.map(([sx, sy, sz, , y, z]) => [new THREE.BoxGeometry(sx, sy, sz), new THREE.Matrix4().makeTranslation(0.0425, y + len * 0.12, z), cutC]),
+          // and a groove right round near the top, where the cord's knot sits
+          [new THREE.TorusGeometry(0.0405, 0.0022, 3, 12).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, len / 2 - 0.03, 0), cutC]]);
+        const tube = new THREE.Mesh(tubeGeo, clay);
         tube.material.side = THREE.DoubleSide; tube.position.y = -drop - len / 2; tube.castShadow = true;
         pivot.add(tube); this.group.add(pivot);
-        return { pivot, note, ph: k * 1.9, a: 0, v: 0, at: new THREE.Vector3(pivot.position.x, ly - drop - len / 2, pivot.position.z) };
+        return { pivot, note, ph: k * 1.9, a: 0, v: 0, tw: 0, tv: 0, at: new THREE.Vector3(pivot.position.x, ly - drop - len / 2, pivot.position.z) };
       });
     }
     this.cryT = 6;
@@ -2727,6 +2746,10 @@ export class KolusWay {
       const push = g * 0.9 * (Math.sin(c.ph * 1.3) * 0.6 + Math.sin(c.ph * 3.1 + c.note) * 0.4);
       c.v += (push - c.a * 9 - c.v * 0.9) * dt; c.a += c.v * dt;
       c.pivot.rotation.x = c.a; c.pivot.rotation.z = c.a * 0.3;
+      // and each turns slowly on its cord: the wind winds it a little way round, the cord winds back, and it
+      // swings slowly through and back the other way, the sign cut in it coming round and going again
+      c.tv += ((g * 0.45 + 0.05) * Math.sin(c.ph * 0.37 + c.note * 1.7) - c.tw * 0.35 - c.tv * 0.25) * dt;
+      c.tw += c.tv * dt; c.pivot.rotation.y = c.tw;
     }
     // after dark a cinder tumbling in under the lintel brushes a tube now and then: it swings, a small note,
     // and a few sparks come off the cinder
