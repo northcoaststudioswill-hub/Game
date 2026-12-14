@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { makeRng, fbm2 } from '../core/math.js';
 import { ROW, stratify } from '../world/strata.js';
 import { glowSprite } from './lightLines.js';
-import { WAY, terrainHeight, wayDist } from '../world/layout.js';
+import { WAY, WAY_END, terrainHeight, wayDist } from '../world/layout.js';
 
 const STORE = 'unwritten.kolu';
 const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
@@ -161,6 +161,29 @@ export class KolusWay {
       for (const st of this.stones) st.burst = 9;
     }
 
+    // the Long Voice's old bed, where it ran out through the Low Gate: river cobbles, rounded and pale, still
+    // lying where the water left them, thick along the banks and thinning where the road wore them down
+    {
+      const rng = makeRng(1501), N = 150;
+      const geo = stratify(new THREE.IcosahedronGeometry(0.1, 1).scale(1.2, 0.55, 0.9), world.strata, { row: ROW.FLOOR, amp: 0.004, erosion: 0.005, seed: 1501, coord: (p) => p.y * 4 + 6 });
+      const cob = new THREE.InstancedMesh(geo, world.mats ? world.mats.floor : new THREE.MeshStandardMaterial({ color: '#cbb89a' }), N);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), o = {};
+      let n = 0;
+      for (let t = 0; t < 900 && n < N; t++) {
+        const x = 34 + rng() * 20, side = rng() < 0.5 ? -1 : 1;
+        wayDist(x, 0, o);
+        // a bank is a band either side of the bed's middle; a few lie out in the middle too
+        const across = rng() < 0.82 ? side * (0.9 + rng() * 1.1) : (rng() - 0.5) * 1.2, z = o.z + across;
+        if (Math.abs(x - S.gate.x) < 0.5 && Math.abs(z - S.gate.z) < 2.6) continue;   // the sill
+        const k = Math.abs(across) < 0.7 ? 0.55 + rng() * 0.5 : 0.8 + rng() * 1.2;
+        e.set((rng() - 0.5) * 0.3, rng() * 6.28, (rng() - 0.5) * 0.3); q.setFromEuler(e); sc.set(k, k, k);
+        v.set(x, ground(x, z) - 0.02 * k, z);
+        m.compose(v, q, sc); cob.setMatrixAt(n++, m);
+      }
+      cob.count = n; cob.receiveShadow = true; cob.castShadow = false; cob.name = 'old-bed-cobbles';
+      this.group.add(cob); this.cobbles = cob;
+    }
+
     // the opened row's glass
     const glass = new THREE.Mesh(glassGeometry(ground), new THREE.MeshStandardMaterial({
       color: '#9cc9c0', roughness: 0.12, metalness: 0.05, emissive: '#1d4a46', emissiveIntensity: 0.35, transparent: true, opacity: 0.72, depthWrite: false,
@@ -191,6 +214,7 @@ export class KolusWay {
     }
     // where the stair begins: the lip of the First Stratum
     const W = S.waydown;
+    this.stairTopY = terrainHeight(W.x, W.z);
     this.lip = new THREE.Vector3(W.x + 1.8, C.groundHeight(W.x + 1.8, W.z, 200), W.z);
     this.gate = new THREE.Vector3(S.gate.x, ground(S.gate.x, S.gate.z), S.gate.z);
 
@@ -618,18 +642,37 @@ export class KolusWay {
       const b = this.birds[Math.floor(Math.random() * this.birds.length)];
       if (sound && player.x > 96) sound.cry(b.g.position);
     }
+    // now and then one folds its wings and drops down the face past the stair, then beats back up to its circle
+    if ((this.stoopT = (this.stoopT ?? 14) - dt) <= 0 && player.x > 100) {
+      this.stoopT = 22 + Math.random() * 25;
+      const b = this.birds[Math.floor(Math.random() * this.birds.length)];
+      if (!b.stoop) b.stoop = { t: 0 };
+    }
     for (const b of this.birds) {
-      b.a += dt * b.w; b.ph += dt;
+      b.a += dt * b.w * (b.stoop ? 0.5 : 1); b.ph += dt;
       // now and then a few strong beats, then a long glide on held wings
       b.flapT -= dt; if (b.flapT <= 0) { b.flap = 1.6 + Math.random() * 1.2; b.flapT = 5 + Math.random() * 7; }
       b.flap = Math.max(0, b.flap - dt);
       const beat = b.flap > 0 ? Math.sin(b.ph * 11) * 0.65 : 0.12 + Math.sin(b.ph * 0.9) * 0.05;
       b.L.rotation.z = -beat; b.R.rotation.z = beat;
-      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8, y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2;
+      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
+      let y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
+      if (b.stoop) {
+        // 2 s down (wings tucked), then 7 s climbing back with hard beats
+        const S = b.stoop; S.t += dt;
+        const down = Math.min(1, S.t / 2), up = Math.max(0, Math.min(1, (S.t - 2.4) / 7));
+        y -= 22 * (down * down) * (1 - up * up * (3 - 2 * up));
+        if (S.t < 2) { b.L.rotation.z = -1.1; b.R.rotation.z = 1.1; pitch = 0.9 * Math.min(1, S.t * 2); }
+        else if (S.t < 9.4) { const beat = Math.sin(b.ph * 13) * 0.75; b.L.rotation.z = -beat; b.R.rotation.z = beat; pitch = -0.35 * (1 - up); }
+        else b.stoop = null;
+        // never through the stair's causeway
+        const W = this.world.site.waydown;
+        if (Math.abs(z - W.z) < 5 && x > WAY_END) y = Math.max(y, this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3);
+      }
       b.g.position.set(x, y, z);
       // facing along the circle, banked into the turn
       const dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w);
-      b.g.rotation.set(0, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35, 'YXZ');
+      b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1), 'YXZ');
     }
   }
 
