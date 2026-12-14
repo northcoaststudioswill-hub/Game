@@ -947,6 +947,19 @@ export class KolusWay {
       this.group.add(pts); this.devilPts = pts;
     }
 
+    // at the lip, in the heat of the day, fine grit comes up the face on the warm air: a few flecks at a time
+    // rising out of the drop beside the stair, some carried up over the edge and let down on the lip, some
+    // pushed back out over the drop when a gust comes down the Way against it; now and then one catches the sun
+    {
+      const N = 120, geo = new THREE.BufferGeometry(), rng = makeRng(7373);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      { const c = geo.attributes.color.array; for (let i = 0; i < N; i++) { const t = rng(); c[i * 4] = 0.86 + 0.08 * t; c[i * 4 + 1] = 0.79 + 0.06 * t; c[i * 4 + 2] = 0.66 + 0.04 * t; } }
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.075, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'lip-grit'; pts.visible = false; this.group.add(pts);
+      this.lipGrit = { pts, N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), age: new Float32Array(N).fill(99), life: new Float32Array(N).fill(1), ph: Float32Array.from({ length: N }, () => rng() * 6.283), glint: Float32Array.from({ length: N }, () => rng()), acc: 0, next: 0, clear: true };
+    }
+
     // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
     // lip they are tall thin columns leaning down-wind, slow at that distance, that stand a while and fall apart
     {
@@ -1140,7 +1153,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night); this._farDevils(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1525,6 +1538,52 @@ export class KolusWay {
       }
     });
     if (dirty) { P.needsUpdate = true; C.needsUpdate = true; }
+  }
+
+  _lipGrit(dt, player, night) {
+    const G = this.lipGrit; if (!G) return;
+    const sy = this.world.sun ? this.world.sun.dir.y : 0.6, heat = Math.max(0, Math.min(1, (sy - 0.25) / 0.45));
+    const dayK = Math.max(0, Math.min(1, (0.6 - night) / 0.15)), near = player.x > 104 && player.x < 140 && Math.abs(player.z - 4.6) < 30;
+    const show = near && (dayK > 0 || !G.clear);
+    if (G.pts.visible !== show) G.pts.visible = show;
+    if (!show) return;
+    const p = G.pts.geometry.attributes.position.array, c = G.pts.geometry.attributes.color.array, N = G.N;
+    // how many come up: more in the heat, a few even in the long light; gusts down the Way hold them back
+    const rate = dayK * (2 + 9 * heat) * (1 - 0.5 * Math.max(0, this.gust - 0.4));
+    G.acc += dt * rate;
+    while (G.acc >= 1) {
+      G.acc -= 1; const i = G.next; G.next = (G.next + 1) % N;
+      const x = 122.4 + Math.random() * 4.5, z = 1 + Math.random() * 8, g = terrainHeight(x, z);
+      G.x[i] = x; G.z[i] = z; G.y[i] = Math.min(g + 0.3 + Math.random() * 6, -6.2);
+      if (G.y[i] < g + 0.2) G.y[i] = g + 0.2;
+      G.vx[i] = -0.1 - Math.random() * 0.2; G.vy[i] = (0.7 + 1.5 * heat) * (0.7 + Math.random() * 0.6);
+      G.age[i] = 0; G.life[i] = 5 + Math.random() * 5;
+    }
+    const sun = this.world.sun ? this.world.sun.dir : null, t = this.gustT;
+    let live = false;
+    for (let i = 0; i < N; i++) {
+      const q = i * 3;
+      if (G.age[i] >= G.life[i]) { if (c[i * 4 + 3] !== 0) { c[i * 4 + 3] = 0; live = true; } continue; }
+      live = true; G.age[i] += dt;
+      const lipY = -5.9, above = G.y[i] - lipY;
+      // the warm air carries them up the face and, once over the edge, in over the lip, slowing as it spreads;
+      // a gust pours down the Way the other way and sends them back out over the drop
+      const lift = above < 0 ? 1 : Math.max(0, 1 - above / 2.5);
+      G.vy[i] += ((0.9 + 1.4 * heat) * lift - 0.35 - G.vy[i]) * Math.min(1, dt * 0.8);
+      G.vx[i] += ((above > -1 ? -0.6 - 0.5 * heat : -0.15) + this.gust * 1.6 - G.vx[i]) * Math.min(1, dt * 1.2);
+      G.x[i] += (G.vx[i] + Math.sin(t * 1.3 + G.ph[i]) * 0.15) * dt;
+      G.y[i] += G.vy[i] * dt;
+      G.z[i] += Math.sin(t * 0.9 + G.ph[i] * 1.7) * 0.25 * dt;
+      const g = terrainHeight(G.x[i], G.z[i]);
+      if (G.y[i] < g + 0.03) { G.y[i] = g + 0.03; G.vy[i] = 0; G.vx[i] *= 0.5; if (G.age[i] < G.life[i] - 0.8) G.age[i] = G.life[i] - 0.8; }   // let down: it settles and is gone
+      p[q] = G.x[i]; p[q + 1] = G.y[i]; p[q + 2] = G.z[i];
+      const a = G.age[i], fade = Math.min(1, a / 0.8) * Math.min(1, (G.life[i] - a) / 1.2);
+      // a fleck turns and flashes in the sun, now and then
+      const gl = sun && sun.y > 0.05 && G.glint[i] > 0.75 ? Math.pow(Math.max(0, Math.sin(a * (3 + G.glint[i] * 4) + G.ph[i])), 24) : 0;
+      c[i * 4 + 3] = dayK * fade * (0.45 + 0.55 * gl);
+    }
+    if (live) { G.pts.geometry.attributes.position.needsUpdate = true; G.pts.geometry.attributes.color.needsUpdate = true; }
+    G.clear = !live;
   }
 
   _haze(dt, player, night) {
