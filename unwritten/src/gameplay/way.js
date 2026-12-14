@@ -2009,7 +2009,7 @@ export class KolusWay {
     { const hard = this.gust > 0.7, was = this._pHard || false; this._pHard = was ? this.gust > 0.5 : hard;
       if (hard && !was && f > 0.9 && sound && sound.pipeHoot) {
         let best = null, bd = 30;
-        for (const w of this.swifts) { const d = w.g.position.distanceTo(player) ; if (d < bd) { bd = d; best = w; } }
+        for (const w of this.swifts) { const d = Math.hypot(w.g.position.x - player.x, w.g.position.y - player.y, w.g.position.z - player.z); if (d < bd) { bd = d; best = w; } }
         if (best) { sound.pipeHoot(best.g.position, 0.7 + 0.3 * pg); best.hoot = 1; if (bd < 20) this._note('pipe-hoot', best.g.position.x, best.g.position.z, 20); }
       } }
     for (let i = 0; i < this.swifts.length; i++) {
@@ -2307,6 +2307,16 @@ export class KolusWay {
       this._klift = (this._klift ?? want) + (want - (this._klift ?? want)) * Math.min(1, dt * 0.05); }
     // the glaze flashes when a kite's top tips into the line between the sun and his eye
     const sun = this.world.sun ? this.world.sun.dir : null, up = this._kup || (this._kup = new THREE.Vector3()), hv = this._khv || (this._khv = new THREE.Vector3());
+    // the first hard push of a gust goes through the pierced hole of the nearest one flying: its call, pulled
+    // a little flat by the wind
+    { const hard = this.gust > 0.72, was = this._kHard || false; this._kHard = was ? this.gust > 0.5 : hard;
+      this._kHardCool = (this._kHardCool || 0) - dt;
+      if (hard && !was && this._kHardCool <= 0 && (this._kiteOn ?? 1) > 0.9 && sound && sound.kiteCall && player.x > 90) {
+        this._kHardCool = 40 + Math.random() * 30;
+        let best = null, bd = 45;
+        for (const b of this.birds) { if (b.perch || b.stoop) continue; const d = Math.hypot(b.g.position.x - player.x, b.g.position.y - player.y, b.g.position.z - player.z); if (d < bd) { bd = d; best = b; } }
+        if (best) sound.kiteCall(best.g.position, 0.88);
+      } }
     for (const b of this.birds) {
       if (sun) {
         up.set(0, 1, 0).applyQuaternion(b.g.quaternion);
