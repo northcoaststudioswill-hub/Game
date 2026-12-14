@@ -926,6 +926,18 @@ export class KolusWay {
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.16, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.name = 'dust-devil'; pts.visible = false;
       this.group.add(pts); this.devilPts = pts;
+    }
+
+    // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
+    // lip they are tall thin columns leaning down-wind, slow at that distance, that stand a while and fall apart
+    {
+      const n = 160, N = 2 * n, geo = new THREE.BufferGeometry(), rng = makeRng(5151);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      { const c = geo.attributes.color.array; for (let i = 0; i < N; i++) { c[i * 4] = 0.84; c[i * 4 + 1] = 0.76; c[i * 4 + 2] = 0.62; } }
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'far-devils'; pts.visible = false; this.group.add(pts);
+      this.farDev = { pts, n, D: [0, 1].map((j) => ({ life: 0, L: 1, cool: 4 + j * 14 + rng() * 10, x: 0, y: 0, z: 0, H: 30, w: 0, hgt: Float32Array.from({ length: n }, () => rng()), ang: Float32Array.from({ length: n }, () => rng() * 6.283), spd: Float32Array.from({ length: n }, () => 0.6 + rng() * 0.8), clear: true })) };
       // where it walks it scours the loose sand off the shelf in rounds, paler than the sand round about,
       // that the wind fills in again over a minute or so (one draw for all)
       {
@@ -1100,7 +1112,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1444,6 +1456,47 @@ export class KolusWay {
       m.sp.material.opacity = m.o * amt * ends * (0.85 + 0.15 * Math.sin(m.ph * 0.7));
       const d = 1 - 0.55 * night; m.sp.material.color.setRGB(0.8 * d, 0.82 * d, 0.86 * d);
     }
+  }
+
+  _farDevils(dt, player, night) {
+    const F = this.farDev; if (!F) return;
+    const show = player.x > 96 && night < 0.6;
+    if (F.pts.visible !== show) F.pts.visible = show;
+    if (!show) return;
+    const P = F.pts.geometry.attributes.position, C = F.pts.geometry.attributes.color, p = P.array, c = C.array, n = F.n;
+    // they come with the heat: most at midday, none in the long light of morning and evening
+    const sy = this.world.sun ? this.world.sun.dir.y : 0.6, heat = Math.max(0, Math.min(1, (sy - 0.3) / 0.35)), dayK = Math.max(0, Math.min(1, (0.6 - night) / 0.15));
+    let dirty = false;
+    F.D.forEach((D, j) => {
+      const o = j * n;
+      if (D.life <= 0) {
+        if (!D.clear) { for (let i = 0; i < n; i++) c[(o + i) * 4 + 3] = 0; D.clear = true; dirty = true; }
+        D.cool -= dt * (0.2 + heat);
+        if (D.cool <= 0 && heat > 0.15) {
+          D.cool = 35 + Math.random() * 45;
+          // (out on the open plain only, never up against the foot of the escarpment)
+          const x = 165 + Math.random() * 125, z = 4.6 + (Math.random() - 0.5) * 120;
+          if (lowY(x, z) > -45) return;
+          D.L = D.life = 18 + Math.random() * 18; D.clear = false;
+          D.x = x; D.z = z; D.y = lowY(x, z); D.H = 22 + Math.random() * 22; D.w = (Math.random() - 0.5) * 0.5;
+        }
+        return;
+      }
+      D.life -= dt; dirty = true;
+      // it walks east with the wind, wandering a little across it
+      D.x += dt * (1.1 + this.gust * 1.8); D.z += dt * Math.sin(D.life * 0.23 + j) * 0.5 + dt * D.w; D.y = lowY(D.x, D.z);
+      if (D.y > -45 && D.life > 6) D.life = 6;   // (walking up onto rising ground it falls apart)
+      const age = D.L - D.life, grow = Math.min(1, age / 5) * Math.min(1, Math.max(0, D.life) / 6), k = grow * dayK, H = D.H * (0.5 + 0.5 * grow);
+      for (let i = 0; i < n; i++) {
+        let h = D.hgt[i] + dt * 0.05 * D.spd[i]; if (h > 1) h -= 1; D.hgt[i] = h;
+        D.ang[i] += dt * (2.2 - h * 1.2) * D.spd[i];
+        const r = 0.6 + h * h * 7 + 0.4 * Math.sin(age * 2 + i), lean = h * h * 7;
+        const q = (o + i) * 3;
+        p[q] = D.x + Math.cos(D.ang[i]) * r + lean; p[q + 1] = D.y + h * H; p[q + 2] = D.z + Math.sin(D.ang[i]) * r;
+        c[(o + i) * 4 + 3] = k * (1 - h) * (0.25 + 0.45 * (1 - h)) * Math.min(1, h * 8);
+      }
+    });
+    if (dirty) { P.needsUpdate = true; C.needsUpdate = true; }
   }
 
   _haze(dt, player, night) {
