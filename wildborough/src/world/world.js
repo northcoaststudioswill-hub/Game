@@ -134,7 +134,15 @@ export function createWorld(scene) {
   const crystal = createCrystal({ seed: 4, size: 1.3 }); crystal.position.set(-66, H(-66, -118), -118); staticG.add(crystal);
   for (let i = 0; i < 4; i++) { const c2 = createCrystal({ seed: 9 + i, size: 0.6 }); const a = i * 1.7; c2.position.set(-66 + Math.cos(a) * 3, H(-66 + Math.cos(a) * 3, -118 + Math.sin(a) * 3), -118 + Math.sin(a) * 3); staticG.add(c2); }
   col.add({ type: 'circle', x: -66, z: -118, r: 1.2, y0: H(-66, -118) - 1, y1: H(-66, -118) + 2 });
-  bakeStatic(staticG);
+  // merged per square of ground rather than as one piece for the whole valley, so the camera and the sun's shadow
+  // pass can skip the squares they can't see. As one piece, a phone drew every shop and fence in the valley, twice.
+  const CH = 32, chunks = new Map();
+  for (const ch of [...staticG.children]) {
+    const k = Math.floor(ch.position.x / CH) + ',' + Math.floor(ch.position.z / CH);
+    let cg = chunks.get(k); if (!cg) { cg = group(staticG, { name: 'chunk ' + k }); chunks.set(k, cg); }
+    cg.add(ch);
+  }
+  for (const cg of chunks.values()) bakeStatic(cg);
 
   // ---- vegetation scatter (deterministic), rendered as instances
   const r = rng(WORLD.seed);

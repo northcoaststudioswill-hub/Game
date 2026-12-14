@@ -41,4 +41,5 @@ const ws = inn.seats.find((s) => Math.abs(s.x - inn.origin.x - 7.35) < 0.01), q 
 const ia = IA.items.get('iseat_inn_6'); T('window seat can be sat in', !!ia);
 const hall = I.list.hall; T('hall bench seats there', hall.seats.length >= 4);
 T('garage car prompt exists', !!IA.items.get('garage_car'));
+for (const [h, n] of [['seaview', 1], ['meadow', 1], ['manor', 2]]) T(h + ' has its seats and prompts', I.list[h].seats.length === n && IA.items.get(`iseat_${h}_0`));
 console.log(ok, 'pass', bad, 'fail');

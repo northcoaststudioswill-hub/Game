@@ -817,3 +817,7 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - The coupe in Oona's garage knows about your own car and your Garage Bay, and Oona warms to you a little (once a day each) when she's there to see you take an interest.
 - The inn's window seat is a real seat: you, your partner and visiting regulars can sit there.
 - The museum's stone tablet no longer sinks into the floor.
+
+## Shadows that only draw what's near, and houses worth viewing (Dec 2026)
+- The town's fixed scenery (shops, fences, benches, flowerbeds) is now merged per 32 m square instead of as one piece for the whole valley. The camera and the sun's shadow skip the squares they can't see, so a phone's shadow work drops to about a third.
+- The three houses for sale were mostly bare floor. Seaview Cottage now has a bedside table and lamp, a bookcase, a sea painting, a clock, a window seat under the back window and a coat rack. Meadowlark Farmhouse gets the same comforts plus a harvest basket by the stove and a barrel. Hilltop Manor gets a fireplace with two armchairs, a piano, two bookcases, a globe and a clock. The window seats and the armchairs are real seats.

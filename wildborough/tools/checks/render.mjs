@@ -12,14 +12,14 @@ const { Interiors, INTERIORS } = await import(W + '/world/interiors.js');
 const { Interactions } = await import(W + '/game/interact.js');
 const { BUILDINGS } = await import(W + '/world/layout.js');
 const { createProp } = await import(W + '/gen/props.js');
-const state = { day: 7, hour: 12, flags: {}, npcs: {} };
+const state = { day: 7, hour: 12, flags: {}, npcs: {}, property: { decor: {} } };
 const buildings = {}; for (const b of BUILDINGS) buildings[b.id] = { def: b, door: { x: b.x, z: b.z + 5 }, doorFace: 0, y: 0 };
 const scene = new THREE.Scene(), col = new CollisionWorld(), IA = new Interactions();
 const g = { state, started: true, scene, players: [], world: { col, buildings, height: () => 0 }, interactions: IA, audio: { sfx() {} }, toast() {}, caption() {}, bus: { emit() {}, on() {} },
   npcs: { list: [], rec: () => ({ friendship: [0, 0] }), befriend() {}, remember() {}, resume() {} }, cozy: { sitAt() {}, standUp() {} }, together: { grow() {} }, partnerOf: () => null, device: { open() {} } };
 const I = new Interiors(g); g.interiors = I;
 // the rooms other systems furnish themselves: galleries in the museum, the diner's dining room, the house's furniture, workshop machines
-for (const [file, cls, after] of [['/sim/galleries.js', 'Galleries'], ['/sim/diner.js', 'Diner', (o) => o.load && o.load()], ['/sim/homedecor.js', 'HomeDecor', (o) => o.load && o.load()]]) {
+for (const [file, cls, after] of [['/sim/galleries.js', 'Galleries'], ['/sim/diner.js', 'Diner', (o) => o.load && o.load()], ['/sim/homedecor.js', 'HomeDecor', (o) => o.load && o.load()], ['/sim/houses.js', 'Houses', (o) => o.load && o.load()]]) {
   try { const m = await import(W + file); const o = new m[cls](g); g[cls[0].toLowerCase() + cls.slice(1)] = o; if (after) after(o); console.log('built', cls); } catch (e) { console.log('skipped', cls, '-', String(e.message).slice(0, 90)); }
 }
 for (const t of ['researchDesk', 'fabricator', 'forge']) I.setModule(t, true);

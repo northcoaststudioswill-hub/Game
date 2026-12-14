@@ -23,7 +23,7 @@ for (const t of ['researchDesk', 'fabricator', 'forge']) I.setModule(t, true);
 const { F } = await import(W + '/gen/furniture.js');
 const known = (t) => props.PROP_TYPES.includes(t) || !!F[t] || new RegExp('P\\.' + t + ' = ').test(src);
 const FLAT = /rug|Rug|mat$/;
-const SUPPORT = new Set(['table', 'counter', 'workbench', 'diningTable', 'writingDesk', 'craftTable', 'researchDesk', 'shelf', 'crateShelf', 'cabinet', 'coldCase']);
+const SUPPORT = new Set(['table', 'counter', 'workbench', 'diningTable', 'writingDesk', 'craftTable', 'researchDesk', 'shelf', 'crateShelf', 'cabinet', 'coldCase', 'sideTable']);
 const problems = []; const P = (room, msg) => problems.push(`${room}: ${msg}`);
 const HOUSE_SKIP = ['sofa', 'rug', 'table', 'lamp', 'plant', 'chair'];
 let pieces = 0;
