@@ -608,6 +608,20 @@ export class KolusWay {
         this.group.add(g);
         return { g, wl, wr, hx: x, hz: z, hop: null, rest: 0 };
       });
+      // the dead chips they lie among, scattered about each one's patch, so a live one is only a chip till it moves
+      {
+        const N = 9 * 14, chips = new THREE.InstancedMesh(hopBody, body, N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), o = {};
+        let n = 0;
+        for (const h of this.hoppers) for (let i = 0; i < 14; i++) {
+          const a = rng() * 6.283, r = 0.2 + rng() * 2.2, x = h.hx + Math.cos(a) * r, z = h.hz + Math.sin(a) * r;
+          if (wayDist(x, z, o) > o.hw * 0.95) continue;
+          e.set((rng() - 0.5) * 0.3, rng() * 6.283, (rng() - 0.5) * 0.3); q.setFromEuler(e);
+          const k = 1.1 + rng() * 0.9; sc.set(k * (0.8 + rng() * 0.4), k, k * (0.8 + rng() * 0.4));
+          m.compose(v.set(x, this._top(x, z) - 0.004, z), q, sc); chips.setMatrixAt(n++, m);
+        }
+        chips.count = n; chips.castShadow = false; chips.receiveShadow = true; chips.name = 'dead-spalls'; chips.computeBoundingSphere();
+        this.group.add(chips); this.deadChips = chips;
+      }
     }
 
     // tallies: the Makers counted everything, and counted it in fired clay tokens, a stamped mark on each.
@@ -618,6 +632,8 @@ export class KolusWay {
       const rng = makeRng(2525), shell = new THREE.MeshStandardMaterial({ color: '#a8603e', roughness: 0.6 });
       const mark = new THREE.MeshStandardMaterial({ color: '#4b2a1c', roughness: 0.9 });
       const legG = new THREE.BoxGeometry(0.03, 0.003, 0.003);
+      const legAt = (sx, sz) => [legG, new THREE.Matrix4().makeTranslation(sx * 0.014, 0.004, sz)];
+      const tripods = [bakeParts([legAt(-1, -0.01), legAt(1, 0), legAt(-1, 0.01)]), bakeParts([legAt(1, -0.01), legAt(-1, 0), legAt(1, 0.01)])];
       const beetleBody = bakeParts([[new THREE.CylinderGeometry(0.019, 0.02, 0.011, 12), new THREE.Matrix4().makeTranslation(0, 0.0095, 0)]]);
       const stampG = bakeParts([[new THREE.TorusGeometry(0.0095, 0.0018, 3, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)],
         [new THREE.BoxGeometry(0.0022, 0.001, 0.014), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)]]);
@@ -625,8 +641,9 @@ export class KolusWay {
       this.beetles = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'tally';
         g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stampG, mark));
-        const legs = [];
-        for (const sz of [-0.01, 0, 0.01]) for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, shell); l.position.set(sx * 0.014, 0.004, sz); g.add(l); legs.push(l); }
+        // six legs walked as two tripods (front and back on one side with the middle on the other), each
+        // tripod one mesh
+        const legs = tripods.map((t) => { const l = new THREE.Mesh(t, shell); g.add(l); return l; });
         const sp = {}; spineAt([0.38, 0.6, 0.82][k % 3] + (rng() - 0.5) * 0.04, sp);
         const off = (rng() - 0.5) * 1.4, x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
         g.position.set(x, terrainHeight(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.7); g.visible = false;
@@ -1096,7 +1113,7 @@ export class KolusWay {
         g.position.set(x, terrainHeight(x, z), z);
       }
       const gait = speed > 0 ? Math.sin(B.t * (speed > 0.2 ? 40 : 18)) : 0;
-      for (let i = 0; i < B.legs.length; i++) B.legs[i].rotation.y = gait * 0.5 * (i % 2 ? 1 : -1) * ((i >> 1) % 2 ? -1 : 1);
+      B.legs[0].rotation.y = gait * 0.35; B.legs[1].rotation.y = -gait * 0.35;
       // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
       const up = speed === 0 && B.pause > 0.3 ? 1 : 0;
       B.edge = (B.edge || 0) + (up - (B.edge || 0)) * Math.min(1, dt * (up ? 3 : 10));
