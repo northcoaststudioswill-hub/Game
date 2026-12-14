@@ -1667,8 +1667,11 @@ export class KolusWay {
       if (y < P.gy + 29) { const tg = terrainHeight(x, z) + 2.2; if (y < tg) y = tg; }   // the cut's rims are under 28 m: above that, no need to look
       if (f < 1) {
         // getting up out of the bed, or coming back down to it: a slow rise first, then into the loop
-        const lift = Math.sin(f * Math.PI) * 1.2;
-        x = w.rest.x + (x - w.rest.x) * f; y = w.rest.y + (y - w.rest.y) * f + lift * (1 - f); z = w.rest.z + (z - w.rest.z) * f;
+        // straight up out of the bed first, then across to the loop (and back over the bed before coming down
+        // into it), so the way up never goes through the cut's walls
+        const lift = Math.sin(f * Math.PI) * 1.2, fv0 = Math.min(1, f * 2), fh0 = Math.max(0, f * 2 - 1);
+        const fv = fv0 * fv0 * (3 - 2 * fv0), fh = fh0 * fh0 * (3 - 2 * fh0);
+        x = w.rest.x + (x - w.rest.x) * fh; y = w.rest.y + (y - w.rest.y) * fv + lift * (1 - f); z = w.rest.z + (z - w.rest.z) * fh;
       }
       w.g.position.set(x, y, z);
       const dx = x - w.last.x, dz = z - w.last.z;
