@@ -193,7 +193,7 @@ export class KolusWay {
       C.addCylinder({ x, z, r: 0.3, y1: y + h - 0.05, walkable: false, climbable: false, blocksCamera: false, tag: 'kolu-stone' });
       const focus = new THREE.Vector3(x, y + h * 0.75, z);
       const glow = glowSprite('#fff1d0', '#e9a35a'); glow.scale.setScalar(0.5); glow.position.copy(focus); this.group.add(glow);
-      return { id: 'kolu' + k, k, x, y, z, focus, glow, t: k * 1.3, ring: 0 };
+      return { id: 'kolu' + k, k, x, y, z, top: y + h - 0.07, focus, glow, t: k * 1.3, ring: 0 };
     });
 
     // round each stone a ring of flat set stones, worn where people stood to sing, and a few pebbles left on
@@ -1464,12 +1464,37 @@ export class KolusWay {
     // the heat in their edges breathes, brighter when they tumble
     if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
     for (const b of this.bats) {
-      b.ph += dt; b.a += dt * b.fa; b.b += dt * b.fb;
+      // ash drifts: a slow loop, a couple of strides a second, quicker only in a dart
+      b.ph += dt; b.a += dt * b.fa * 0.32; b.b += dt * b.fb * 0.5;
       // a jinking figure of eight about its home, with a dart now and then
       if ((b.dart -= dt) < -2 - (b.ph % 3)) b.dart = 0.35;
       const k = b.dart > 0 ? 2.2 : 1;
-      b.a += dt * b.fa * (k - 1) * 2;
-      const x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
+      b.a += dt * b.fa * 0.32 * (k - 1) * 0.9;
+      let x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
+      // heat goes to heat: now and then one leaves its circling for a sung stone that still holds a little of
+      // the song's warmth, lies open on its top a while, breathing, and goes back
+      if (!b.visit && this.found.size && Math.random() < dt / 28) {
+        let best = null, bd = 22;
+        for (const st of this.stones) if (this.found.has(st.id)) { const dd = Math.hypot(st.x - b.hx, st.z - b.hz); if (dd < bd) { bd = dd; best = st; } }
+        if (best) { const tr = Math.max(2.2, bd / 2.4); b.visit = { s: best, t: 0, tr, dur: tr + 4 + Math.random() * 5 }; }
+      }
+      if (b.visit) {
+        const V = b.visit; V.t += dt;
+        const w0 = V.t < V.dur ? Math.min(1, V.t / V.tr) : Math.max(0, 1 - (V.t - V.dur) / V.tr);
+        const w = w0 * w0 * (3 - 2 * w0);
+        x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.top + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
+        b.vw = w;
+        if (w > 0.97) {
+          b.g.position.set(x, y, z); b.last.set(x, y, z);
+          b.g.rotation.set(0, b.g.rotation.y + dt * 0.08, 0);
+          const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
+          const S = this.sparks;
+          if (S && Math.random() < dt * 1.2) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.06; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.06; S.vy[i] = 0.35 + Math.random() * 0.2; S.age[i] = 0; }
+          if (player && Math.hypot(x - player.x, z - player.z) < 7) this._note('cinder-stone', x, z, 8);
+          continue;
+        }
+        if (V.t > V.dur && w <= 0) { b.visit = null; b.vw = 0; }
+      }
       b.g.position.set(x, y, z);
       // a flake does not fly so much as flutter and tumble: it rolls over and over as it goes
       const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
