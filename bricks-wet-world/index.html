@@ -7932,9 +7932,10 @@ function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plSlick(dt);pl
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* the hole in the middle of town, explained (Will: "the hole in the middle of town is also never explained. It should be or happen
    after the game starts"). A new game opens with the lake full under the pier, and the sign says IT'S RIGHT THERE. A few seconds into
-   play the plug at the bottom pops, the lake spins down the drain, and the town has a hole in the middle: THE BIG GLUG. Somebody
-   small pulled that plug, the same little legs that open the valve at Pump House No. 2 later on, and a town with no water is why
-   Brick looks at the gardens round the ring. Saved; an old save that already played starts with the lake gone. Mine (flagged). */
+   play the plug at the bottom pops, the lake spins down the drain, and the town has a hole in the middle: THE BIG GLUG. Brick
+   pulls it himself (Will: "the pond draining should be something we do, not it just happens"): a red float bobs off the end of the
+   pier with a chain running down to the plug, next to a sign that says DO NOT PULL. Brick pulls. A town with no water, his fault,
+   is why he looks at the gardens round the ring. Saved; an old save that already played starts with the lake gone. Mine (flagged). */
 var LAKEEV={st:0,t:0,y:.3,done:false,said:0};
 {const g=new THREE.Group();world.add(g);LAKEEV.g=g;const dx=-2.5,dz=-1.5,by=-3;LAKEEV.dx=dx;LAKEEV.dz=dz;
  const wm=new THREE.MeshStandardMaterial({color:'#2a8fc0',emissive:'#0a3a55',emissiveIntensity:.35,roughness:.12,metalness:.1,transparent:true,opacity:.9,side:THREE.DoubleSide});
@@ -7961,8 +7962,18 @@ var LAKEEV={st:0,t:0,y:.3,done:false,said:0};
  /* puddles left behind */
  const pm=new THREE.MeshStandardMaterial({color:'#3a7a9a',roughness:.08,metalness:.2,transparent:true,opacity:0});LAKEEV.pm=pm;
  for(const[x,z,r]of[[dx+2.6,dz+1.4,1.3],[dx-1.8,dz+2.6,.9],[dx+.6,dz-2.4,1.1],[4.5,6,1.6]]){const p=new THREE.Mesh(new THREE.CircleGeometry(r,18),pm);p.rotation.x=-Math.PI/2;p.position.set(x,terrainH(x,z)+.03,z);p.scale.set(1,1.4,1);g.add(p)}
+ /* the chain to pull: a red float off the end of the pier, a long chain down to the plug, and a sign that asks you not to */
+ const fx=-2.1,fz=4.3;LAKEEV.fx=fx;LAKEEV.fz=fz;const fl=new THREE.Group();fl.position.set(fx,LAKEEV.y,fz);g.add(fl);LAKEEV.float=fl;
+ add(SPH(.42,14,10),rub,fl,[0,.1,0]);add(CYL(.44,.44,.12,16),vinyl('#ffffff',{roughness:.5}),fl,[0,.08,0]);add(new THREE.TorusGeometry(.22,.06,8,16),cm,fl,[0,.62,0],[0,0,0]);
+ const NL=22,lc=new THREE.InstancedMesh(new THREE.TorusGeometry(.13,.04,5,10),cm,NL);g.add(lc);LAKEEV.lchain=lc;
+ LAKEEV.lchainAt=(ax,ay,az)=>{const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E2=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3(1,1,1),bx=dx,by2=-2.15,bz=dz;
+  for(let k=0;k<NL;k++){const t=k/(NL-1);V.set(lerp(bx,ax,t),lerp(by2,ay,t)-Math.sin(t*Math.PI)*.35,lerp(bz,az,t));E2.set(Math.atan2(ay-by2,Math.hypot(ax-bx,az-bz))*0+Math.PI/2*(k%2),Math.atan2(ax-bx,az-bz),0);Q.setFromEuler(E2);M.compose(V,Q,S);lc.setMatrixAt(k,M)}lc.instanceMatrix.needsUpdate=true;lc.computeBoundingSphere()};
+ LAKEEV.lchainAt(fx,LAKEEV.y-.05,fz);
+ const sg=new THREE.Group();sg.position.set(-1.2,1.66,4.35);g.add(sg);add(CYL(.06,.06,1.5,8),vinyl('#8a5a32',{roughness:.7}),sg,[0,.75,0]);
+ LAKEEV.nosign=signPlane(sg,signTex('DO NOT PULL','THE CHAIN. SERIOUSLY.','#c8262c','#ffffff','#ffe0e0'),0,1.55,.05,1.2,0);LAKEEV.nosignG=sg;
  LAKEEV.texFull=signTex('THE LAKE',"(IT'S RIGHT THERE)",'#0f6b8c','#ffffff','#bfeaf5');LAKEEV.texGone=signTex('THE LAKE',"(IT ISN'T THERE)",'#0f6b8c','#ffffff','#bfeaf5')}
-function lakeSet(full){const E=LAKEEV;E.done=!full;E.st=full?0:3;E.y=full?.3:-3.2;E.water.position.y=E.y;E.shape(E.y);E.water.visible=full;E.whirl.material.opacity=0;E.pm.opacity=full?0:.75;
+function lakeSet(full){const E=LAKEEV;if(E.float){E.float.visible=E.lchain.visible=full;if(full){E.float.position.set(E.fx,.3,E.fz);E.lchainAt(E.fx,.25,E.fz)}}
+ E.done=!full;E.st=full?0:3;E.y=full?.3:-3.2;E.water.position.y=E.y;E.shape(E.y);E.water.visible=full;E.whirl.material.opacity=0;E.pm.opacity=full?0:.75;
  if(full)E.plugAt(E.dx,-3.05,E.dz,0);else E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2);
  if(window.LAKESIGN){LAKESIGN.material.map=full?E.texFull:E.texGone;LAKESIGN.material.needsUpdate=true}}
 function lakeApply(){const s=STORY_SAVED||{};const played=!!(s.gl||s.dr||s.fx||(s.cd&&s.cd.length));lakeSet(!played)}
@@ -7970,23 +7981,32 @@ lakeSet(true);
 {const _sv=storySave;storySave=function(){const o=_sv();o.gl=LAKEEV.done?1:0;return o}}
 {const _ap=storyApply;storyApply=function(){_ap();lakeApply()}}
 function lakeGlug(){const E=LAKEEV;if(E.st)return;E.st=1;E.t=0;E.said=0;shake=Math.max(shake,.3);if(typeof rumble==='function')rumble(.6,.4,400);
- noise(.7,160,2,.35,'lowpass');tone(140,60,.5,'sine',.3);storyPing(E.dx,-2,E.dz,'the lake')}
-const LAKE_LINES=[[.6,"Bro. Is the lake... gurgling?",'BRICK'],[3.2,"That's the plug. Somebody pulled the plug on the whole lake.",'ZEKE'],
- [6.4,"Forty years that lake sat there. Now it's going down a drain the size of a hot tub.",'JUNE'],[9.6,"(Gary looks at the hole. Gary looks at the little footprints in the mud.)",'GARY'],
- [12.4,"Somebody small did this. With little legs. And now the whole town's got no water.",'BRICK']];
+ noise(.7,160,2,.35,'lowpass');tone(140,60,.5,'sine',.3);if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null;
+ if(typeof P!=='undefined'){P.busy=true;setTimeout(()=>{P.busy=false},900);P.face=Math.atan2(E.fx-P.x,E.fz-P.z)}}
+/* the prompt: stand at the end of the pier, next to the float */
+function lakePrompt(){const E=LAKEEV;if(E.st!==0||INDOOR||state!=='play')return null;if(Math.hypot(P.x+.6,P.z-5)>2.3||P.y<1.2)return null;
+ return{t:'Pull the chain',f:lakeGlug}}
+{const _rp=riverPrompt;riverPrompt=function(){const lp=lakePrompt();if(lp)return lp;const r=_rp();
+  if(r&&r.f===bigIdea&&LAKEEV.st!==3)return{t:'Look at these gardens',f:()=>say(pick(["Nice gardens. Somebody waters these a LOT.","Bro, there's a lake right there. Why's everybody watering gardens?","Gardens. Cool. Hey, what's that chain by the pier?"]))};return r}}
+const LAKE_LINES=[[0,"Bro. A sign that says don't pull it. That's how you know it's the good chain.",'BRICK'],[1.6,"Oh no. Oh no, it's gurgling.",'BRICK'],
+ [3.8,"That's the plug, Brick. You pulled the plug on the whole lake.",'ZEKE'],[6.6,"Forty years that lake sat there. Now it's going down a drain the size of a hot tub.",'JUNE'],
+ [9.6,"(Gary looks at the hole. Gary looks at Brick. Gary looks at the hole again.)",'GARY'],[12.4,"Okay. So the town's got no water. That's on me. I'll fix it, bro. I'll fix it big.",'BRICK']];
 function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
  if(E.st===0){if(RIV.idea||rivCount(1)>0){lakeSet(false);return}
   const r=Math.hypot(P.x,P.z);if(!INDOOR&&r<LAKE+1.5&&P.y<E.y+.2){P.soak=Math.max(P.soak||0,.9);sayOnce('lakeWet',"Lake's wet. Good lake.")}
-  if(playT>16&&!cine&&!INDOOR&&(!cardOn||playT>40)&&(($('tut')||{}).hidden!==false||playT>90))lakeGlug();return}
+  E.float.position.y=E.y+Math.sin(T*1.7)*.05;E.float.rotation.z=Math.sin(T*1.3)*.08;
+  if(!E.nudged&&playT>25&&!cine&&!INDOOR&&(!cardOn||playT>40)&&(($('tut')||{}).hidden!==false||playT>90)&&typeof PHN!=='undefined'&&!PHN.ping){E.nudged=true;
+   storyPing(E.fx,1.2,E.fz,'the chain by the pier');say("Bro. There's a chain sticking out of the lake by the pier. With a sign. I gotta see.")}return}
  if(E.st!==1)return;E.t+=dt;const t=E.t;
  const k=sstep(1.2,11,t);E.y=lerp(.3,-3.2,k);E.water.position.y=E.y;E.shape(E.y);E.whirl.position.y=E.y+.03;E.whirl.rotation.z+=dt*(2+k*5);E.whirl.material.opacity=Math.min(1,t/1.5)*(1-sstep(9.5,11.2,t))*.85;E.whirl.scale.setScalar(1+k*.4);
+ if(t<1.8){const u=sstep(0,1.8,t);E.float.position.set(lerp(E.fx,E.dx,u),lerp(.3,-2.2,u),lerp(E.fz,E.dz,u));E.lchainAt(E.float.position.x,E.float.position.y-.05,E.float.position.z)}else{E.float.visible=E.lchain.visible=false}
  if(t<1.4){const u=t/1.4;E.plugAt(E.dx+2.4*u,lerp(-3.05,-2.95,u)+2.6*Math.sin(u*Math.PI),E.dz-.6*u,Math.PI/2*u)}else if(!E.landed){E.landed=true;E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2)}
  if((E.gl=(E.gl||0)-dt)<0&&t<10.5){E.gl=.45+Math.random()*.3;tone(180+Math.random()*80,70,.25,'sine',.18);if(Math.random()<.5)burst(E.dx+rnd(-1,1),E.y+.1,E.dz+rnd(-1,1),6,'#bfeaf5',2,3,.5,.8)}
  while(E.said<LAKE_LINES.length&&t>=LAKE_LINES[E.said][0]){const[,tx,w]=LAKE_LINES[E.said++];say(tx,w)}
  E.pm.opacity=.75*sstep(9,12,t);if(t>11.2)E.water.visible=false;
- if(t>15.5){E.st=3;E.done=true;dirty=.5;lakeSet(false);breaking('The lake goes down the drain. Somebody pulled the plug');
-  showCard('ACT ONE · DAY ONE','The Big Glug','Somebody pulled the plug on the lake. Mistake Bay has a hole in the middle and no water, and Brick has an idea.',5);
-  setTimeout(()=>banner("THE LAKE ISN'T THERE","The town lost its water. Brick thinks the ring of gardens round town could hold a river."),5400);
+ if(t>15.5){E.st=3;E.done=true;dirty=.5;lakeSet(false);breaking('Local plumber pulls the plug on the town lake. "There was a sign," says everybody');
+  showCard('ACT ONE · DAY ONE','The Big Glug','Brick pulled the plug on the lake. Mistake Bay has a hole in the middle and no water, and Brick has an idea.',5);
+  setTimeout(()=>banner("THE LAKE ISN'T THERE","The town lost its water, thanks to Brick. He thinks the ring of gardens round town could hold a river."),5400);
   if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null}}
 {const _h=storyHook;storyHook=function(){if(LAKEEV.st!==3)return;_h()}}
 {const _u=updStory;updStory=function(dt){_u(dt);updLake(dt)}}
