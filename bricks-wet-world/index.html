@@ -2428,6 +2428,7 @@ function firstMove(k){if(once.has('mv'+k))return;once.add('mv'+k);banner(...MOVE
 /* banner2: news that can wait its turn (dispatch, orders) — it shows once the current banner is done */
 /* one toast at a time, a breath between them, none over a title card or the opening. Repeats of a heading already waiting just update it. */
 /* while the basics are being taught, the town doesn't phone in new work */
+function quietStart(){if(window.__opn)return true;const t=window.__bww&&window.__bww.TUT;if(!t||t.stage==='missions'||t.stage==='done')return false;return(typeof playT!=='undefined'?playT:0)<300}
 function learning(){const t=window.__bww&&window.__bww.TUT;return!!t&&t.stage==='basic'}
 const BANQ=[],BANLOG=[];let bannerT=0,bannerGap=0,bannerCur='';
 function banner2(h,p){banner(h,p)}
@@ -4099,7 +4100,7 @@ function callPound(){const c=CALL.on;if(c&&Math.hypot(c.x-P.x,c.z-P.z)<1.8&&Math
 function callEntries(){return CALL.on?[['Call: burst pipe near '+CALL.on.where+' · $'+callPay(),{x:CALL.on.x,z:CALL.on.z}]]:[]}
 function clearCall(){if(CALL.on){world.remove(CALL.on.g);CALL.on=null}$('callRep').hidden=true;CALL.next=45}
 function updCall(dt){const c=CALL.on;if(c&&!c.rk&&!INDOOR&&Math.hypot(c.x-P.x,c.z-P.z)<18){c.rk=1;if(CALL.done>=1&&Math.random()<.5)reedOut(c.x,c.y,c.z)}
- if(!c){if(INDOOR||RUN_S||learning())return;CALL.next-=dt;if(CALL.next<0&&!newCall())CALL.next=10;return}
+ if(!c){if(INDOOR||RUN_S||learning()||quietStart())return;CALL.next-=dt;if(CALL.next<0&&!newCall())CALL.next=10;return}
  const h=3.2+Math.sin(T*9)*.5+Math.sin(T*23)*.25;c.jet.scale.set(1,h,1);if(Math.random()<dt*30)burst(c.x+rnd(-.2,.2),c.y+.8+h,c.z+rnd(-.2,.2),1,'#e9fbff',2.5,1.5,.5,.9);
  if(!RIDE.on&&Math.hypot(P.x-c.x,P.z-c.z)<.75&&P.y<c.y+h&&P.y>c.y-.5&&P.vy<6){P.vy=15;P.ground=false;burst(P.x,P.y,P.z,12,'#bfeaff',4,3,.4);SFX.dj();sayOnce('geyser',"Bro! BRO.")}
  const pay=callPay();if(pay!==c.lp){c.lp=pay;$('callRep').textContent='CALL · BURST PIPE · '+c.where.toUpperCase()+' · $'+pay}}
@@ -4664,7 +4665,7 @@ function update(dt){
  if((P.mode==='dive'||P.mode==='slide')&&sp>1)P.face=angLerp(P.face,Math.atan2(P.vx,P.vz),Math.min(1,dt*10));
  if(wl>.05&&(P.mode==='walk'||P.mode==='swim')){const want=Math.atan2(wx,wz),old=P.face;P.face=angLerp(P.face,want,Math.min(1,dt*(P.ground?14:7)));P.turn=((P.face-old)/dt)}else P.turn=0;
  P.idle=(wl<.05&&P.ground&&P.mode==='walk')?P.idle+dt:0;
- if(P.idle>9&&!once.has('idle'+Math.floor(P.idle/14))){once.add('idle'+Math.floor(P.idle/14));say(pick([...LINES.yes,...LINES.aside.slice(2),"The boss is here. I supervise."]))}
+ if(P.idle<.1)P.quipN=0;if(P.idle>20+(P.quipN|0)*45&&(P.quipN|0)<3&&!window.__opn&&!(typeof cardOn!=='undefined'&&cardOn)&&!cine){P.quipN=(P.quipN|0)+1;const q=[...LINES.aside.slice(1),...LINES.brag,"The boss is here. I supervise."].filter(l=>l!==P.lastQuip);P.lastQuip=pick(q);say(P.lastQuip)}
  /* jumps, the Bro Flip and the Drain Pound */
  if(IN.jumpP)P.buf=.13;else P.buf-=dt;
  if(P.ground){P.coyote=.1;P.dj=false;P.airT=0}else{P.coyote-=dt;P.airT+=dt}
@@ -5532,7 +5533,7 @@ const ORDK={
 function ordNew(){const R=rngOf(CLK.day*7741+3),ks=Object.keys(ORDK).filter(k=>!ORDK[k].ok||ORDK[k].ok());const pickd=[];
  if(ks.includes('event')&&R()<.7)pickd.push(ks.splice(ks.indexOf('event'),1)[0]);while(pickd.length<3&&ks.length)pickd.push(ks.splice(Math.floor(R()*ks.length),1)[0]);
  ORD.day=CLK.day;ORD.seen=new Set();ORD.list=pickd.map(k=>{const[a,b]=ORDK[k].n,n=a+Math.floor(R()*(b-a+1));return{k,n:k==='cash'?Math.round(n/10)*10:n,have:0,done:false}});dirty=.5;
- if(state==='play')setTimeout(()=>banner2("TODAY'S WORK ORDERS",ORD.list.map(o=>ORDK[o.k].t(o.n)).join(' · ')),1200)}
+ if(state==='play'){const f=()=>{if(quietStart()){setTimeout(f,3000);return}if(ORD.list.length)banner2("TODAY'S WORK ORDERS",ORD.list.map(o=>ORDK[o.k].t(o.n)).join(' · '))};setTimeout(f,1200)}}
 function ordHit(k,v=1,who){if(!ORD.list.length)return;if(who){const key=k+':'+who;if(ORD.seen.has(key))return;ORD.seen.add(key)}
  for(const o of ORD.list){if(o.k!==k||o.done)continue;o.have=Math.min(o.n,o.have+v);dirty=.5;
   if(o.have>=o.n){o.done=true;money+=25;repAdd(1,'order');$('cash').textContent='$'+money;SFX.win&&SFX.win();
@@ -5771,7 +5772,7 @@ function mjMake(type){const far=n=>{const d=Math.hypot(n.x-P.x,n.z-P.z);return d
  MJ.list.push(o);
  banner2('DISPATCH · '+MJT[type].name.toUpperCase(),o.where+' · $'+o.pay+'. On your phone and the van.');tone(988,988,.08,'square',.05);tone(1319,1319,.1,'square',.05,.1);return o}
 function mjDone(o,how){const i=MJ.list.indexOf(o);if(i<0)return;MJ.list.splice(i,1);world.remove(o.g);for(const c of COLS)if(c.mj===o){c.y0=-99;c.y1=-98}
- if(how!=='done'){if(o.spawns)for(const s of o.spawns){const k=SPAWNS.indexOf(s);if(k>=0&&!s.filed){world.remove(s.g);SPAWNS.splice(k,1)}}if(how==='late')breaking('Drain Daddies missed one: '+MJT[o.type].name.toLowerCase()+' at '+o.where+'. Nobody learned anything.');return}
+ if(how!=='done'){if(o.spawns)for(const s of o.spawns){const k=SPAWNS.indexOf(s);if(k>=0&&!s.filed){world.remove(s.g);SPAWNS.splice(k,1)}}if(how==='late'&&MJ.missDay!==CLK.day&&(MJ.missDay=CLK.day,1))breaking('Drain Daddies missed one: '+MJT[o.type].name.toLowerCase()+' at '+o.where+'. Nobody learned anything.');return}
  money+=o.pay;$('cash').textContent='$'+money;dirty=.5;MJ.done++;SFX.win&&SFX.win();burst(o.x,o.y+1,o.z,26,'#bfeaff',5,5,.6,1);
  banner('MINI JOB DONE · +$'+o.pay,MJT[o.type].name+' · '+o.where+'. Drain Daddies. We go deep.');repAdd(2,'mini');ordHit('mini');
  if(o.who&&!o.who.inside&&Math.hypot(o.who.x-P.x,o.who.z-P.z)<25)setTimeout(()=>speak(o.who,line(o.who,['yes','huh','brag'])),700)}
@@ -5781,7 +5782,7 @@ function mjHit(r,arc,fx,fz){let any=false;for(const o of MJ.list.slice()){const 
 function mjPound(){for(const o of MJ.list.slice()){if(Math.hypot(o.x-P.x,o.z-P.z)<1.9&&Math.abs(o.y-P.y)<1.6&&o.type!=='nest'){mjWork(o,2);return true}}return false}
 function mjEntries(){return MJ.list.map(o=>['Mini job: '+MJT[o.type].name+' · '+o.where+' · $'+o.pay,{x:o.x,z:o.z}])}
 function updMini(dt){if(state!=='play'||!LIFE.ready)return;
- if((MJ.t-=dt)<0){MJ.t=rnd(35,70);if(MJ.list.length<3&&!INDOOR&&!learning()){const types=['clog','clog','grease','nest'];if(WX.on)types.push('storm','storm','storm');for(let k=0;k<4;k++)if(mjMake(pick(types)))break}}
+ if((MJ.t-=dt)<0){MJ.t=rnd(35,70);if(MJ.list.length<3&&!INDOOR&&!learning()&&!quietStart()){const types=['clog','clog','grease','nest'];if(WX.on)types.push('storm','storm','storm');for(let k=0;k<4;k++)if(mjMake(pick(types)))break}}
  for(const o of MJ.list.slice()){o.t-=dt;if(o.t<0){mjDone(o,'late');continue}const near=Math.hypot(o.x-P.x,o.z-P.z)<60;
   if(o.type==='nest'){if(o.spawns.every(s=>s.filed||!SPAWNS.includes(s)))mjDone(o,'done');continue}
   if(near){const k=1-o.hits/o.need,s=(o.type==='storm'?2.6:1.4)*(.4+.6*k)*(1+Math.sin(T*2+o.id)*.05);o.pud.scale.set(s,1,s);
@@ -6696,7 +6697,7 @@ function storyApply(){const s=STORY_SAVED||{};STORY.drained=!!s.dr;STORY.dry=!!s
 const storyFilled=()=>rivCount(3);
 function storyAct(){if(finished)return 4;if(riverDone()&&!STORY.dry)return 3;if(storyFilled()>=2||STORY.drained)return 2;return 1}
 function storyLine(){const a=storyAct(),f=storyFilled();
- if(a===1)return RIV.idea?'Act One · The Big Idea: get two sections of the river running ('+f+' of 2)':'Act One · The Big Idea: go and look at the gardens round the ring';
+ if(a===1)return RIV.idea?'Act One · The Big Idea: get two sections of the river running ('+f+' of 2)':(window.__bww&&window.__bww.LAKEEV&&window.__bww.LAKEEV.st!==3?'Act One · Something is off at the lake: go and look at the end of the pier':'Act One · The Big Idea: go and look at the gardens round the ring');
  if(a===2)return STORY.dry?'Act Two · The river went dry: shut the valve on top of Pump House No. 2':'Act Two · Under Construction: '+f+' of '+SEGS+' sections running';
  if(a===3)return 'Act Three · Opening Day: get the Big Scissors from the top of the Standpipe';
  return storyEncore()}
@@ -6768,7 +6769,7 @@ function updStory(dt){if(!STORY.ready||state!=='play')return;storyFw(dt);storySt
  if((STORY.t-=dt)>0)return;STORY.t=.5;storyArch();if(state==='play'&&storyAct()===1)storyHook();
  if(!STORY.drained&&!finished&&storyFilled()>=4&&!RIV.busy&&!INDOOR&&!cine&&!(typeof RIDE!=='undefined'&&RIDE.on)){STORY.dt0+=.5;if(STORY.dt0>20)storyDrain()}
  if(window.__opn||cine)return;const a=storyAct();if(a!==STORY.act){STORY.act=a;storyScis();
-  if(STORY_CARDS[a]&&!STORY.carded.includes(a)){STORY.carded.push(a);dirty=.5;const c=STORY_CARDS[a];
+  if(STORY_CARDS[a]&&!STORY.carded.includes(a)&&!(a===1&&window.__bww&&window.__bww.LAKEEV)){STORY.carded.push(a);dirty=.5;const c=STORY_CARDS[a];
    const go=()=>showCard(c[0],c[1],c[2],4.8);if(cardOn||CARDQ.length){const f=CARDQ.after;CARDQ.after=()=>{if(f)f();go()}}else go()}}}
 /* opening day, in the world: once every section runs, an arch over the river by the road to Brickland with the ribbon tied across; after the cut, the halves hang from the posts */
 {const a=.74,cx=Math.cos(a)*RR,cz=Math.sin(a)*RR,g=new THREE.Group();g.position.set(cx,DECK,cz);g.rotation.y=-a;world.add(g);g.visible=false;const cut=new THREE.Group(),pre=new THREE.Group();g.add(cut,pre);
@@ -7550,7 +7551,7 @@ function detUpd(dt){if(state!=='play'||!STORY.ready)return;const out=!INDOOR;
    The arrows are worked out from where things really are, so they stay right if a place moves. One shared texture, one mesh. ---------- */
 {const posts=[],TOWNMARKS=MARKS.filter(([p])=>Math.hypot(p.x,p.z)<ISL+20);
  for(const[bx,bz]of BRIDGES){const L=Math.hypot(bx,bz)||1,ux=bx/L,uz=bz/L;let spot=null;
-  for(const r of[RR-RW-4,RR-RW-6,RR-RW-2.5])for(const s of[1,-1]){if(spot)break;const x=ux*r-uz*3*s,z=uz*r+ux*3*s;if(spotFree(x,z)&&!inChannel(x,z,.8)&&roadD(x,z)>1.2)spot=[x,z]}
+  for(const r of[RR-RW-4,RR-RW-6,RR-RW-2.5])for(const s of[1,-1]){if(spot)break;const x=ux*r-uz*4.1*s,z=uz*r+ux*4.1*s;if(spotFree(x,z)&&!inChannel(x,z,.8)&&roadD(x,z)>3.7)spot=[x,z]}
   if(!spot)continue;const[x,z]=spot,near=TOWNMARKS.map(([p,n])=>[n,p.x,p.z,Math.hypot(p.x-x,p.z-z)]).filter(m=>m[3]>18).sort((a,b)=>a[3]-b[3]);
   /* one board for what's close, two for the big places further off */
   const BIG=['Brickland','Lantern Hill',"Mort's Wheel","June's",'The Dome gate','City Hall'];
@@ -8106,7 +8107,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.9 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.9'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.0 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.0'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
