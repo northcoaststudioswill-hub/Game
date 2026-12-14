@@ -10,6 +10,11 @@
 //   the Drafts' corrections ──shed── crumbs ──eat── scuffs, ruled lines, kept lines ──grow, split──▶ more crumbs
 //   Scrawls ──stamp on── crumbs;  Hatchers ──re-rule── the lines the crumbs ate
 //   moths, crumbs, sherdlings: none of them cross the last line
+//
+// Down Kolu's Way (gameplay/way.js) the same rule: shims (masons' wedges) on the warm stones, spalls
+// (dressing chips) in the scrub, kiln-kites over the drop, pipes through the gate at dusk, tallies (counting
+// tokens) on the Way at night, cinders (kiln ash) at the stair head after dark, and the glaze moths at the
+// marks and the glass.
 
 const KEY = 'unwritten.lives.seen';
 
@@ -17,6 +22,13 @@ export const LIVES = [
   { id: 'moths', name: 'Glaze moths', sub: 'everywhere something is warm', notes: ['moth-line', 'moth-perch', 'moth-darra', 'moth-warm', 'moth-drink', 'moth-kiln', 'moth-light'] },
   { id: 'sherdlings', name: 'Sherdlings', sub: 'the little rows, the Ouren call them', notes: ['sherd-first', 'sherd-hide', 'sherd-tap', 'sherd-follow', 'sherd-listen', 'sherd-shoo', 'sherd-swap', 'sherd-line', 'sherd-rows', 'sherd-knock', 'sherd-young', 'sherd-hiv', 'sherd-crumb'] },
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
+  // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
+  { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square'] },
+  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick'] },
+  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-drop', 'kite-post'] },
+  { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed'] },
+  { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge'] },
+  { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first'] },
 ];
 
 export const LIFE_NOTES = {
@@ -50,6 +62,20 @@ export const LIFE_NOTES = {
   'crumb-follow': 'With nothing to eat they go after the Scrawls, rolling along a little behind, the way birds follow a plough. A Scrawl sheds them, and leaves footprints to eat.',
   'crumb-swat': 'A Hatcher re-ruling a line kept looking back: the crumbs were coming along behind it to eat the line again. It swiped at them with its free hand. They came back.',
   'crumb-heap': 'At the turn of the day the crumbs all roll home under the still life\'s plinth and lie in a heap, curled up together, until first light.',
+  'shim-first': 'A wedge of dressed stone lying out on a boulder lifted its thick end and looked at me. It is a shim, the kind a mason taps into a joint to true a course. This one has four little pins under it to walk on.',
+  'shim-slide': 'Come too close and a shim goes: flat and fast over the sand, like a stone sent skimming, straight to the next rock, where it turns itself square and lies still.',
+  'shim-square': 'They lie square to the Way, every one of them. One that came down crooked turned itself, slowly, until it was true, and then tapped itself home, twice.',
+  'spall-first': 'A chip of stone on the Way went up as I walked by, with a little knap and a flash of something bright, turned over once in the air and came down a few strides off, a chip again. It keeps two flakes of mica folded under it.',
+  'spall-tick': 'In the heat the scrub ticks: spalls knocking against each other, faster and faster, then all of them stopping at once.',
+  'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
+  'kite-call': 'One went over and the wind sounded it. There is a hole pierced in the fore end of each, and the note it makes falls away, twice, like a song-stone a long way off.',
+  'kite-drop': 'A kite folded shut and dropped down the face past the stair like a tile knocked off a roof. Near the bottom it opened again and rowed itself back up, slowly.',
+  'kite-post': 'One of them likes the tall post at the head of the stair. It comes down while no one is near and sits folded shut, edge up, turning now and then to face somewhere else over the drop.',
+  'pipe-first': 'At dusk short lengths of clay pipe fly over the gate in wide loops, spinning on their length, with two thin fins to steer by. Then they all came down the old bed in a line and through the gate, hooting with the wind in them.',
+  'pipe-bed': 'They always go through the gate the same way: east, low, down the old bed. The way the Long Voice went, before it sank.',
+  'tally-first': 'After dark small clay tokens come up out of the sand and walk the Way on six thin legs. Each has a mark stamped in its back. The Makers counted with tokens like these.',
+  'tally-edge': 'A tally stopped, stood itself up on its edge and turned round slowly where it stood, the way you turn a token in your fingers to count it. When I came close it dropped flat and hurried off.',
+  'cinder-first': 'At night flakes of ash come out of the cracks in the escarpment and tumble over the stair head, curling and uncurling. Their edges still hold a little heat. I do not know where they keep it.',
   'crumb-kept': 'The crumbs found a kept line and gathered under it, nibbling, and it went thin and short. They do not know it is the one line that was right.',
 };
 

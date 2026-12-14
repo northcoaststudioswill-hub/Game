@@ -115,24 +115,62 @@ const DEVIL = { n: 220, life: 11, height: 9 };   // a dust devil: grains, second
 // out once, so a frame costs a lookup per grain.
 const SAND = { n: 420, samples: 160 };
 
-// Birds over the drop: a pair and a straggler, riding the warm air that comes up the escarpment.
-const BIRDS = [[146, 2, 19, -1.0, 0.11], [153, 9, 26, 3.5, -0.085], [140, -6, 13, 1.2, 0.14]];   // centre x, z, radius, height, turn rate
+// Kiln-kites over the drop: a pair and a straggler, riding the warm air that comes up the escarpment.
+// (centre x, z, radius, height, turn rate). The field names below (birds, lizards, hoppers, beetles, swifts,
+// bats) are older than the creatures: they hold kites, shims, spalls, tallies, pipes and cinders.
+const KITES = [[146, 2, 19, -1.0, 0.11], [153, 9, 26, 3.5, -0.085], [140, -6, 13, 1.2, 0.14]];
 
-function birdGeometry() {
+/**
+ * One half of a kiln-kite: a thin curved leaf of fired clay, celadon glaze on top running pale at the
+ * edge, bare terracotta under, hinged at x = 0 on the mended crack down its middle. Vertex colours.
+ */
+function kiteHalf(side) {
+  const pos = [], col = [], idx = [], NU = 6, NV = 5, s = side;
+  const glaze = new THREE.Color('#4f8a80'), pale = new THREE.Color('#b9d8cc'), clay = new THREE.Color('#9b5a3b'), c = new THREE.Color();
+  const P = (u, v) => {
+    const ch = 0.5 * (1 - u * u) + 0.05, zc = 0.05 - 0.14 * u;
+    return [s * 0.82 * u, 0.07 * u * u + 0.018 * Math.sin(Math.PI * v) * (1 - u), zc + (v - 0.5) * ch];
+  };
+  for (const face of [0, 1]) {
+    const base = pos.length / 3;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const u = i / NU, v = j / NV, [x, y, z] = P(u, v);
+      pos.push(x, y - face * 0.007, z);
+      if (face) c.copy(clay).multiplyScalar(0.85 + 0.15 * Math.sin(u * 9 + v * 4));
+      else c.copy(glaze).lerp(pale, Math.min(1, Math.max(u, Math.abs(v - 0.5) * 2) ** 3 * 0.9 + 0.05 * Math.sin(u * 13 + v * 7)));
+      col.push(c.r, c.g, c.b);
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+      const a = base + j * (NU + 1) + i, b = a + 1, d = a + NU + 1, e = d + 1;
+      // upper face up, lower face down, whichever side the half is on
+      const up = (face === 0) === (s > 0);
+      if (up) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d);
+    }
+  }
   const g = new THREE.BufferGeometry();
-  // a body and two wings in one: wings hinge at x = ±0.06 and are bent in the vertex positions per frame
-  const v = [
-    0, 0, 0.32, -0.06, 0, -0.1, 0.06, 0, -0.1,             // body
-    0, 0, -0.08, -0.12, 0, -0.34, 0.12, 0, -0.34,          // tail
-  ];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-  return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;
 }
-function wingGeometry(side) {
-  const g = new THREE.BufferGeometry(), s = side;
-  const v = [0, 0, 0.16, s * 0.72, 0, -0.02, 0, 0, -0.12, s * 0.72, 0, -0.02, s * 0.98, 0, -0.16, 0, 0, -0.12];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-  return g;
+
+/** The mended crack a kiln-kite folds on, with the hole pierced through its fore end that the wind sounds. */
+function kiteSpine() {
+  return bakeParts([[new THREE.BoxGeometry(0.03, 0.022, 0.52), new THREE.Matrix4().makeTranslation(0, 0.004, 0.02)],
+    [new THREE.TorusGeometry(0.03, 0.012, 4, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, 0.016, 0.16)]]);
+}
+
+/** A cinder's curl: a flake of kiln ash, cupped, its outer edge still holding a little heat (vertex colours). */
+function cinderHalf(side) {
+  const pos = [0, 0, 0], col = [], idx = [], N = 6, s = side, ash = new THREE.Color('#2c2725'), ember = new THREE.Color('#ff7a32'), c = new THREE.Color();
+  col.push(ash.r, ash.g, ash.b);
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI, r = 0.42 + 0.12 * Math.sin(i * 2.7);
+    pos.push(s * Math.sin(a) * r, 0.12 * Math.sin(a) ** 2, Math.cos(a) * r * 0.55);
+    c.copy(ash).lerp(ember, i === 0 || i === N ? 0.15 : 0.55 + 0.2 * Math.sin(i * 1.9)); col.push(c.r, c.g, c.b);
+  }
+  for (let i = 1; i <= N; i++) idx.push(...(s > 0 ? [0, i + 1, i] : [0, i, i + 1]));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;
 }
 
 export class KolusWay {
@@ -419,14 +457,18 @@ export class KolusWay {
       this.group.add(pts); this.sandPts = pts;
       this.gust = 0; this.gustT = 0;
     }
-    // birds over the drop
+    // kiln-kites over the drop: thin curved leaves of fired clay, glazed on top, that ride the warm air coming
+    // up the escarpment. Each is mended down the middle and folds on the mend; the hole pierced in its fore
+    // end sounds when the wind goes through it. Made of something the Makers left, like every small life here
     {
-      const mat = new THREE.MeshStandardMaterial({ color: '#3d3029', roughness: 0.9, side: THREE.DoubleSide });
-      this.birds = BIRDS.map(([cx, cz, r, h, w], k) => {
-        const g = new THREE.Group(), body = new THREE.Mesh(birdGeometry(), mat), L = new THREE.Group(), R = new THREE.Group();
-        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
-        L.position.x = -0.05; R.position.x = 0.05; g.add(body, L, R);
-        g.scale.setScalar(1.25 + k * 0.15); g.name = 'bird'; this.group.add(g);
+      const leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 });
+      const seam = new THREE.MeshStandardMaterial({ color: '#4a2f22', roughness: 0.9 });
+      const halfL = kiteHalf(-1), halfR = kiteHalf(1), spine = kiteSpine();
+      this.birds = KITES.map(([cx, cz, r, h, w], k) => {
+        const g = new THREE.Group(), body = new THREE.Mesh(spine, seam), L = new THREE.Group(), R = new THREE.Group();
+        L.add(new THREE.Mesh(halfL, leaf)); R.add(new THREE.Mesh(halfR, leaf));
+        L.position.x = -0.012; R.position.x = 0.012; g.add(body, L, R);
+        g.scale.setScalar(1.35 + k * 0.15); g.name = 'kiln-kite'; this.group.add(g);
         return { g, L, R, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
       });
     }
@@ -500,40 +542,61 @@ export class KolusWay {
       });
     }
 
-    // rock lizards: they bask on the warm tops of the Way's boulders and the gate's sill, bob now and then,
-    // and dart off to the next rock when he comes too close
+    // shims: the little wedges of dressed stone the Makers knocked into a joint to true a course. Some of
+    // them got up. They lie out on the warm tops of the Way's boulders, the gate's sill and the stair-head
+    // bench, square themselves to the lines of the Way, tap themselves home now and then, lift their thick
+    // end to watch him, and slide off to the next stone when he comes too close
     {
-      const skin = new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.85 }), dark = new THREE.MeshStandardMaterial({ color: '#6e5238', roughness: 0.9 });
+      const skin = new THREE.MeshStandardMaterial({ color: '#cbb89c', roughness: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: '#8b7458', roughness: 0.9 });
       const top = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 4);
       const G = S.gate;
       const spots = [[70, -3.5], [77, 6.5], [90, 7.5], [104, 7], [112, -1.5], [84.5, -8.5], [99, -6.5], [G.x, G.z - 1.2], [G.x, G.z + 1.6], [74, -6.5], [63, 3.4], [95, 4.5], [108, 2.5], [S.waydown.x + 0.5, S.waydown.z - 1.9], [S.waydown.x - 0.2, S.waydown.z - 1.85]]
         .map(([x, z]) => ({ x, z, y: top(x, z) }));
       this.lizSpots = spots; this._top = top;
+      // the wedge: thick and square at the head end, tapering to a chisel edge, tooled along its length
+      const wedgeG = (() => {
+        const g = new THREE.BoxGeometry(0.09, 0.05, 0.22, 1, 1, 4), P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const z = P.getZ(i), t = (0.11 - z) / 0.22;   // 0 at the head, 1 at the edge
+          P.setY(i, P.getY(i) * (1 - 0.86 * t) + 0.025 * (1 - 0.86 * t) - 0.003 * t);
+          P.setX(i, P.getX(i) * (1 - 0.18 * t));
+        }
+        g.computeVertexNormals(); return g;
+      })();
+      const headG = new THREE.BoxGeometry(0.096, 0.056, 0.05);
+      const tipG = new THREE.BoxGeometry(0.06, 0.006, 0.06);
+      const pinG = new THREE.BoxGeometry(0.014, 0.014, 0.03);
       this.lizards = [0, 2, 13, 5, 7, 9].map((si, k) => {
-        const g = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin);
-        body.scale.set(0.045, 0.022, 0.1); body.position.y = 0.024;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin); head.scale.set(0.028, 0.02, 0.04); head.position.set(0, 0.03, 0.12);
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.2, 6).rotateX(-Math.PI / 2), dark); tail.position.set(0, 0.02, -0.18);
+        const g = new THREE.Group(), body = new THREE.Mesh(wedgeG, skin);
+        body.position.y = 0.012;
+        // the head is the struck end: it lifts and turns to look; the chisel edge is what flicks
+        const head = new THREE.Mesh(headG, skin); head.position.set(0, 0.034, 0.1);
+        const tool = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.004, 0.004), dark); tool.position.set(0, 0.029, 0.0); head.add(tool);   // a tool line across the struck face
+        const tail = new THREE.Mesh(tipG, dark); tail.position.set(0, 0.008, -0.13);
         g.add(body, head, tail);
-        for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 0.012), dark); l.position.set(lx * 0.045, 0.01, lz * 0.05); l.rotation.y = lx * lz * 0.5; g.add(l); }
-        const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'lizard';
+        // four stone pins under it for legs, short, set splayed
+        for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = new THREE.Mesh(pinG, dark); l.position.set(lx * 0.05, 0.006, lz * 0.06); l.rotation.y = lx * lz * 0.6; g.add(l); }
+        const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'shim';
         this.group.add(g);
         return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k };
       });
     }
 
-    // grasshoppers in the shelf scrub: still and the colour of the sand till he walks up on one, then a
-    // whirr and a flash of red wing and it lands a few strides off, mostly away from him
+    // spalls: the chips struck off when the Makers dressed their stone, lying all along the Way. Some of them
+    // are alive. Each keeps two flakes of mica folded under it; walk up on one and it springs with a knap
+    // and a flash of mica and comes down a few strides off, a chip again
     {
-      const rng = makeRng(2121), body = new THREE.MeshStandardMaterial({ color: '#7a6447', roughness: 0.9 });
-      const wing = new THREE.MeshStandardMaterial({ color: '#c4573a', roughness: 0.7, side: THREE.DoubleSide, emissive: '#3a1008', emissiveIntensity: 0.3 });
-      const bG = new THREE.CapsuleGeometry(0.011, 0.05, 2, 6).rotateX(Math.PI / 2), wG = new THREE.PlaneGeometry(0.06, 0.03).rotateX(-Math.PI / 2);
-      const legG = new THREE.BoxGeometry(0.006, 0.006, 0.045);
-      // body and the two big hind legs in one piece
-      const hopBody = bakeParts([[bG, new THREE.Matrix4().makeTranslation(0, 0.016, 0)],
-        ...[-1, 1].map((sx) => [legG, new THREE.Matrix4().compose(new THREE.Vector3(sx * 0.013, 0.018, -0.012), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, 0, 0)), new THREE.Vector3(1, 1, 1))])]);
+      const rng = makeRng(2121), body = new THREE.MeshStandardMaterial({ color: '#b9a385', roughness: 0.9, flatShading: true });
+      const wing = new THREE.MeshStandardMaterial({ color: '#dfe6e4', roughness: 0.2, metalness: 0.55, side: THREE.DoubleSide, emissive: '#5a6466', emissiveIntensity: 0.25, transparent: true, opacity: 0.85 });
+      const wG = new THREE.CircleGeometry(0.026, 5).scale(1.2, 0.75, 1).rotateX(-Math.PI / 2);
+      // a chip: a flattened, faceted lump with one face broken flat
+      const hopBody = (() => {
+        const g = new THREE.IcosahedronGeometry(0.03, 0).scale(1.25, 0.42, 0.9), P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) P.setY(i, P.getY(i) * 0.3);
+        g.translate(0, 0.011, 0); g.computeVertexNormals(); return g;
+      })();
       this.hoppers = Array.from({ length: 9 }, (_, k) => {
-        const g = new THREE.Group(); g.name = 'grasshopper';
+        const g = new THREE.Group(); g.name = 'spall';
         g.add(new THREE.Mesh(hopBody, body));
         const wl = new THREE.Mesh(wG, wing), wr = new THREE.Mesh(wG, wing);
         wl.position.set(-0.03, 0.02, 0); wr.position.set(0.03, 0.02, 0); wl.visible = wr.visible = false; g.add(wl, wr);
@@ -545,16 +608,20 @@ export class KolusWay {
       });
     }
 
-    // darkling beetles: after dark they come up out of the sand and walk the Way, slowly, stopping to feel
-    // the air, and they turn aside when he comes close
+    // tallies: the Makers counted everything, and counted it in fired clay tokens, a stamped mark on each.
+    // After dark the tallies come up out of the sand and walk the Way on six thin legs, slowly, and now and
+    // then one stops and stands up on its edge and turns, slowly, as if it were being counted; close to
+    // him they drop flat and hurry off
     {
-      const rng = makeRng(2525), shell = new THREE.MeshStandardMaterial({ color: '#1c1916', roughness: 0.35, metalness: 0.1 });
-      const bodyG = new THREE.SphereGeometry(1, 8, 6), legG = new THREE.BoxGeometry(0.03, 0.003, 0.003);
-      const beetleBody = bakeParts([[bodyG, new THREE.Matrix4().compose(new THREE.Vector3(0, 0.009, 0), new THREE.Quaternion(), new THREE.Vector3(0.012, 0.008, 0.02))],
-        [bodyG, new THREE.Matrix4().compose(new THREE.Vector3(0, 0.008, 0.022), new THREE.Quaternion(), new THREE.Vector3(0.007, 0.006, 0.006))]]);
+      const rng = makeRng(2525), shell = new THREE.MeshStandardMaterial({ color: '#a8603e', roughness: 0.6 });
+      const mark = new THREE.MeshStandardMaterial({ color: '#4b2a1c', roughness: 0.9 });
+      const legG = new THREE.BoxGeometry(0.03, 0.003, 0.003);
+      const beetleBody = bakeParts([[new THREE.CylinderGeometry(0.019, 0.02, 0.011, 12), new THREE.Matrix4().makeTranslation(0, 0.0095, 0)]]);
+      const stampG = bakeParts([[new THREE.TorusGeometry(0.0095, 0.0018, 3, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)],
+        [new THREE.BoxGeometry(0.0022, 0.001, 0.014), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)]]);
       this.beetles = Array.from({ length: 6 }, () => {
-        const g = new THREE.Group(); g.name = 'beetle';
-        g.add(new THREE.Mesh(beetleBody, shell));
+        const g = new THREE.Group(); g.name = 'tally';
+        g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stampG, mark));
         const legs = [];
         for (const sz of [-0.01, 0, 0.01]) for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, shell); l.position.set(sx * 0.014, 0.004, sz); g.add(l); legs.push(l); }
         const sp = {}; spineAt(0.3 + rng() * 0.6, sp);
@@ -591,36 +658,46 @@ export class KolusWay {
       });
     }
 
-    // at night the hawks are gone and bats come out of the cracks in the escarpment, flitting over the
-    // stair head and through the gate
+    // at night the kites are gone and cinders come out of the cracks in the escarpment: curled flakes of the
+    // ash of the Makers' kilns, still holding a little of the heat at their edges, flickering and tumbling
+    // over the stair head and through the gate
     {
-      const mat = new THREE.MeshStandardMaterial({ color: '#2a221f', roughness: 1, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, emissive: '#ff6a24', emissiveIntensity: 0 });
+      this.cinderMat = mat;
       const W = S.waydown, G = S.gate, rng = makeRng(707);
       const homes = [[W.x + 2, C.terrain(W.x, W.z) + 3.2, W.z], [W.x - 4, C.terrain(W.x - 4, W.z) + 4, W.z - 3], [G.x + 1, C.terrain(G.x, G.z) + 3.6, G.z],
         [107, C.terrain(107, -8) + 4, -8], [W.x + 5, C.terrain(W.x, W.z) + 1, W.z + 3]];
       this.bats = homes.map(([hx, hy, hz], k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
-        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
-        g.add(new THREE.Mesh(birdGeometry(), mat), L, R); g.scale.setScalar(0.42); g.visible = false; g.name = 'bat';
+        L.add(new THREE.Mesh(cinderHalf(-1), mat)); R.add(new THREE.Mesh(cinderHalf(1), mat));
+        g.add(L, R); g.scale.setScalar(0.4); g.visible = false; g.name = 'cinder';
         this.group.add(g);
         return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: 2.5 + rng() * 2.5, ph: k, dart: 0, last: new THREE.Vector3(hx, hy, hz) };
       });
     }
 
-    // swifts at dusk: between the hawks going and the bats coming they hunt high over the gate in wide fast
-    // loops, and every so often the whole party comes screaming down through the gate in a line
+    // pipes at dusk: lengths of the clay pipe the Makers laid to carry the Long Voice, the stream that left by
+    // the gate. Between the kites going and the cinders coming they fly high over the gate in wide fast loops,
+    // spinning on their length as they go, and every so often the whole party comes down the old bed and
+    // through the gate in a line, hooting with the wind in their bores, the way the water went
     {
-      const mat = new THREE.MeshStandardMaterial({ color: '#1f1b1d', roughness: 0.9, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ color: '#8f5536', roughness: 0.75, side: THREE.DoubleSide });
+      const inner = new THREE.MeshStandardMaterial({ color: '#2b1912', roughness: 1, side: THREE.BackSide });
+      const tubeG = new THREE.CylinderGeometry(0.075, 0.085, 0.62, 10, 1, true).rotateX(Math.PI / 2);
+      const collarG = new THREE.TorusGeometry(0.088, 0.014, 4, 10);
+      const finG = (s) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.2, s * 0.62, 0, -0.18, 0, 0, -0.26], 3)); g.computeVertexNormals(); return g; };
       const G = S.gate, rng = makeRng(808), gy = C.terrain(G.x, G.z);
       this.swiftC = new THREE.Vector3(G.x + 12, gy + 10, G.z + 1);
       this.swifts = Array.from({ length: 7 }, (_, k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
-        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
-        g.add(new THREE.Mesh(birdGeometry(), mat), L, R);
-        L.scale.set(1.25, 1, 0.55); R.scale.set(1.25, 1, 0.55);   // long, narrow, swept wings
-        L.rotation.y = 0.35; R.rotation.y = -0.35;
-        g.scale.setScalar(0.3); g.visible = false; g.name = 'swift'; this.group.add(g);
-        return { g, L, R, a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
+        // two thin fins of clay along its sides, swept back; the tube spins on its length between them
+        L.add(new THREE.Mesh(finG(-1), mat)); R.add(new THREE.Mesh(finG(1), mat));
+        L.position.x = -0.07; R.position.x = 0.07;
+        const tube = new THREE.Group(), collar = new THREE.Mesh(collarG, mat); collar.position.z = 0.29;
+        tube.add(new THREE.Mesh(tubeG, mat), new THREE.Mesh(tubeG, inner), collar);
+        g.add(tube, L, R);
+        g.scale.setScalar(0.42); g.visible = false; g.name = 'pipe'; this.group.add(g);
+        return { g, L, R, tube, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
       });
       this.swiftParty = { t: -1, cool: 12, gy, G };
     }
@@ -706,7 +783,7 @@ export class KolusWay {
     if (this.world.shared && this.world.shared.uGust) this.world.shared.uGust.value = this.gust;
     // and in the ears: the wind's body swells with the gusts once he is out on the Way
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
-    // out east only: the sand, the birds and the chimes are not worth a frame anywhere else
+    // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
     const east = player.x > 36, day = night < 0.6;
     this.sandPts.visible = east;
     for (const b of this.birds) b.g.visible = east && day;
@@ -720,15 +797,16 @@ export class KolusWay {
     const crawl = east && night > 0.55;
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player);
-    // in the heat of the day a cicada starts up somewhere in the shelf scrub now and then
-    if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.cicada) {
+    // in the heat of the day the spalls start ticking somewhere in the shelf scrub now and then
+    if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.spallTick) {
       if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
         this.cicT = 12 + Math.random() * 20;
         const a = Math.random() * 6.283, r = 8 + Math.random() * 10, o = {};
         let x = player.x + Math.cos(a) * r, z = player.z + Math.sin(a) * r;
         wayDist(x, z, o); const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz) || 1, lim = o.hw * 0.95;
         if (d > lim) { x = o.x + dx / d * lim; z = o.z + dz / d * lim; }
-        sound.cicada(this._cicP = (this._cicP || new THREE.Vector3()).set(x, terrainHeight(x, z) + 0.3, z), 2.5 + Math.random() * 2.5);
+        sound.spallTick(this._cicP = (this._cicP || new THREE.Vector3()).set(x, terrainHeight(x, z) + 0.3, z), 2.5 + Math.random() * 2.5);
+        this._note('spall-tick', x, z, 20);
       }
     }
     this._haze(dt, player, night);
@@ -736,7 +814,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt, player); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -972,7 +1050,7 @@ export class KolusWay {
       } else if ((B.pause -= dt) > 0) {
         speed = 0;
       } else {
-        // a slow amble with a wandering heading; now and then it stops and stands with its rear up
+        // a slow amble with a wandering heading; now and then it stops and stands up on its edge to be counted
         if (Math.random() < dt * 0.25) B.pause = 1 + Math.random() * 2.5;
         B.turn += (Math.random() - 0.5) * dt * 3; B.turn *= Math.max(0, 1 - dt);
         g.rotation.y += B.turn * dt;
@@ -987,7 +1065,14 @@ export class KolusWay {
       }
       const gait = speed > 0 ? Math.sin(B.t * (speed > 0.2 ? 40 : 18)) : 0;
       for (let i = 0; i < B.legs.length; i++) B.legs[i].rotation.y = gait * 0.5 * (i % 2 ? 1 : -1) * ((i >> 1) % 2 ? -1 : 1);
-      g.rotation.x = speed === 0 && B.pause > 0 ? -0.25 : 0;   // the headstand
+      // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
+      const up = speed === 0 && B.pause > 0.3 ? 1 : 0;
+      B.edge = (B.edge || 0) + (up - (B.edge || 0)) * Math.min(1, dt * (up ? 3 : 10));
+      if (up) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
+      if (d < 4) this._note('tally-first', g.position.x, g.position.z, 5);
+      const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
+      g.rotation.x = 0; g.rotation.z = -tilt;
+      g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x;
     }
   }
 
@@ -999,10 +1084,11 @@ export class KolusWay {
       if (h.hop) {
         const H = h.hop; H.t += dt; const u = Math.min(1, H.t / H.dur);
         g.position.set(H.x0 + (H.x1 - H.x0) * u, H.y0 + (H.y1 - H.y0) * u + Math.sin(u * Math.PI) * H.arc, H.z0 + (H.z1 - H.z0) * u);
-        // wings open and buzz through the hop
+        // the mica flakes open and flutter through the leap, and the chip turns over once in the air
         const open = Math.sin(u * Math.PI), beat = 0.4 + 0.6 * Math.abs(Math.sin(H.t * 70));
         h.wl.rotation.z = open * beat * 1.1; h.wr.rotation.z = -open * beat * 1.1;
-        if (u >= 1) { h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; }
+        g.rotation.z = H.roll * u * Math.PI * 2;
+        if (u >= 1) { h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; g.rotation.z = 0; }
         continue;
       }
       h.rest -= dt;
@@ -1018,10 +1104,11 @@ export class KolusWay {
       let x1 = g.position.x + ax / al * len, z1 = g.position.z + az / al * len;
       // stay on the Way's ground: if the landing would be off it, come down short, by the patch
       const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
-      h.hop = { t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
+      h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
       g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
       h.wl.visible = h.wr.visible = true;
-      if (sound && sound.whirr) sound.whirr(g.position);
+      if (sound && sound.spallFlick) sound.spallFlick(g.position);
+      this._note('spall-first', g.position.x, g.position.z, 5);
     }
   }
 
@@ -1030,13 +1117,14 @@ export class KolusWay {
       L.t += dt;
       const g = L.g;
       if (L.run) {
-        // a dash: low and quick, the body swinging side to side
+        // a slide: flat and fast and dead straight, the way a stone goes over sand, with a little hop from
+        // stone to stone and the head down; it stops with a turn to set itself square
         const R = L.run; R.t += dt;
-        const u = Math.min(1, R.t / R.dur), x = R.x0 + (R.x1 - R.x0) * u, z = R.z0 + (R.z1 - R.z0) * u;
+        const u = Math.min(1, R.t / R.dur), e = 1 - (1 - u) * (1 - u), x = R.x0 + (R.x1 - R.x0) * e, z = R.z0 + (R.z1 - R.z0) * e;
         const y = this._top(x, z) + Math.sin(u * Math.PI) * R.arc;
-        g.position.set(x, y, z); g.rotation.set(0, R.yaw + Math.sin(L.t * 38) * 0.25, 0);
-        L.tail.rotation.y = -Math.sin(L.t * 38) * 0.5;
-        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.tail.rotation.y = 0; }
+        g.position.set(x, y, z); g.rotation.set(0, R.yaw + (u > 0.85 ? (u - 0.85) / 0.15 * R.settle : 0), 0);
+        L.head.rotation.set(0.12, 0, 0); L.tail.rotation.y = 0;
+        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; }
         continue;
       }
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
@@ -1053,21 +1141,28 @@ export class KolusWay {
         if (best >= 0) {
           const s2 = this.lizSpots[best], x1 = s2.x + (Math.random() - 0.5) * 0.4, z1 = s2.z + (Math.random() - 0.5) * 0.4;
           const len = Math.hypot(x1 - g.position.x, z1 - g.position.z);
-          L.run = { x0: g.position.x, z0: g.position.z, x1, z1, t: 0, dur: len / 6.5, arc: Math.min(0.5, len * 0.04), yaw: Math.atan2(x1 - g.position.x, z1 - g.position.z) };
+          L.run = { settle: (Math.random() - 0.5) * 0.6, x0: g.position.x, z0: g.position.z, x1, z1, t: 0, dur: len / 6.5, arc: Math.min(0.3, len * 0.025), yaw: Math.atan2(x1 - g.position.x, z1 - g.position.z) };
           L.spot = best; L.head.rotation.y = 0;
-          if (sound && sound.skitter && d < 10) sound.skitter(g.position, L.run.dur);
+          if (sound && sound.shimSlide && d < 10) sound.shimSlide(g.position, L.run.dur);
+          this._note('shim-slide', g.position.x, g.position.z, 9);
           continue;
         }
       }
-      // he is near but not yet too near: it goes still and watches him, head turned his way, tail tip flicking
+      // he is near but not yet too near: it goes still and watches him, its struck end lifted and turned his
+      // way, the chisel edge twitching
       const want = d < 8 ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y), Math.cos(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y)))) : 0;
       L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
+      L.head.rotation.x += ((d < 8 ? -0.32 : 0) - L.head.rotation.x) * Math.min(1, dt * 6);
+      if (d < 6) this._note('shim-first', g.position.x, g.position.z, 7);
       if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.024; L.head.position.y = 0.03; continue; }
       L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
-      // basking: still, then a few quick push-ups
+      // lying out: it squares itself, slowly, to the run of the Way (a shim is for truing), and now and then
+      // taps itself home, two quick knocks of its struck end
+      const sq = Math.round(g.rotation.y / (Math.PI / 2)) * (Math.PI / 2);
+      g.rotation.y += (sq - g.rotation.y) * Math.min(1, dt * 0.4);
       L.bob -= dt;
-      const b = L.bob < 0 && L.bob > -0.6 ? Math.abs(Math.sin(-L.bob * 16)) * 0.018 : 0;
-      if (L.bob < -0.6) L.bob = 3 + Math.random() * 5;
+      const b = L.bob < 0 && L.bob > -0.4 ? Math.abs(Math.sin(-L.bob * 15.7)) * 0.016 : 0;
+      if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
       g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
     }
   }
@@ -1175,7 +1270,8 @@ export class KolusWay {
       P.cool -= dt;
       if (P.cool < 0 && Math.abs(player.x - G.x) < 40) {
         P.t = 0; P.cool = 22 + Math.random() * 25;
-        if (sound && sound.scream) { sound.scream(this.gate); }
+        if (sound && sound.pipeRush) { sound.pipeRush(this.gate); }
+        this._note(this.lives_pipe ? 'pipe-bed' : 'pipe-first', G.x, G.z, 40); this.lives_pipe = true;
       }
     } else if ((P.t += dt) > 5.5) P.t = -1;
     for (let i = 0; i < this.swifts.length; i++) {
@@ -1199,13 +1295,16 @@ export class KolusWay {
         w.lastYaw = yaw;
       }
       w.last.set(x, y, z);
-      // mostly gliding; a flicker of quick beats now and then
-      const flick = Math.sin(w.ph * 0.9 + i * 1.7) > 0.55 ? Math.sin(w.ph * 34) * 0.7 : 0.08 * Math.sin(w.ph * 3);
-      w.L.rotation.z = -flick; w.R.rotation.z = flick;
+      // the fins hold steady; the tube spins on its length, faster down the line through the gate
+      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1);
+      const trim = 0.1 * Math.sin(w.ph * 2.3 + i);
+      w.L.rotation.z = -trim; w.R.rotation.z = trim;
     }
   }
 
-  _bats(dt) {
+  _bats(dt, player) {
+    // the heat in their edges breathes, brighter when they tumble
+    if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
     for (const b of this.bats) {
       b.ph += dt; b.a += dt * b.fa; b.b += dt * b.fb;
       // a jinking figure of eight about its home, with a dart now and then
@@ -1214,9 +1313,11 @@ export class KolusWay {
       b.a += dt * b.fa * (k - 1) * 2;
       const x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
       b.g.position.set(x, y, z);
-      const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(0, Math.atan2(dx, dz), Math.sin(b.a * 2) * 0.5, 'YXZ');
+      // a flake does not fly so much as flutter and tumble: it rolls over and over as it goes
+      const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
       b.last.set(x, y, z);
-      const beat = Math.sin(b.ph * 26) * 0.9; b.L.rotation.z = -beat; b.R.rotation.z = beat;
+      if (player && Math.abs(x - player.x) < 9 && Math.abs(z - player.z) < 9) this._note('cinder-first', x, z, 10);
+      const curl = 0.35 + Math.sin(b.ph * 15) * 0.45; b.L.rotation.z = -curl; b.R.rotation.z = curl;
     }
   }
 
@@ -1287,34 +1388,38 @@ export class KolusWay {
   }
 
   _birds(dt, player, sound) {
-    // now and then one of them calls, if he is near enough the drop to hear it
+    // now and then the wind sounds the hole in one of them, if he is near enough the drop to hear it
     if ((this.cryT -= dt) <= 0) {
       this.cryT = 9 + Math.random() * 14;
       const b = this.birds[Math.floor(Math.random() * this.birds.length)];
-      if (sound && player.x > 96) sound.cry(b.g.position);
+      if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(b.g.position); this._note('kite-call', player.x, player.z, 99); }
     }
-    // now and then one folds its wings and drops down the face past the stair, then beats back up to its circle
+    // now and then one folds shut on its mend and drops down the face past the stair like a dropped tile, opens
+    // at the bottom and rows itself back up to its circle
     if ((this.stoopT = (this.stoopT ?? 14) - dt) <= 0 && player.x > 100) {
       this.stoopT = 22 + Math.random() * 25;
       const b = this.birds[Math.floor(Math.random() * this.birds.length)];
-      if (!b.stoop && !b.perch) b.stoop = { t: 0 };
+      if (!b.stoop && !b.perch) { b.stoop = { t: 0 }; if (player.x > 112) this._note('kite-drop', player.x, player.z, 99); }
     }
-    // one of them likes the taller post at the stair head: while he is well away it comes down and sits there,
-    // looking out over the drop, and it goes up again when he walks close
+    // one of them likes the taller post at the stair head: while he is well away it comes down and sits there
+    // folded shut, edge up, turning now and then on the post, and it goes up again when he walks close
     const W0 = this.world.site.waydown, perchAt = this._perchAt || (this._perchAt = new THREE.Vector3(W0.x + 0.9, this.stairTopY + 3.1 + 0.03, W0.z + 2.85));
     const pb = this.birds[0], pd = Math.hypot(player.x - perchAt.x, player.z - perchAt.z);
     if (!pb.perch && !pb.stoop && pd > 26 && (this.perchT = (this.perchT ?? 20) - dt) < 0) { pb.perch = { phase: 'in', t: 0, sit: 40 + Math.random() * 50, look: 0, yaw: Math.PI / 2 }; }
     if (pb.perch && pb.perch.phase === 'sit' && (pd < 11 || (pb.perch.sit -= dt) < 0)) {
       pb.perch.phase = 'out'; pb.perch.t = 0; this.perchT = 30 + Math.random() * 40;
-      if (sound && player.x > 96) sound.cry(perchAt);
+      if (sound && sound.kiteCall && player.x > 96) sound.kiteCall(perchAt);
     }
+    if (player.x > 108) this._note('kite-first', player.x, player.z, 99);
+    if (pb.perch && pb.perch.phase === 'sit' && pd < 32) this._note('kite-post', perchAt.x, perchAt.z, 34);
     for (const b of this.birds) {
       b.a += dt * b.w * (b.stoop ? 0.5 : 1); b.ph += dt;
-      // now and then a few strong beats, then a long glide on held wings
+      // now and then a few slow rowing folds on the mend, then a long glide held open, the halves lifted a
+      // little and rocking as the air under them changes
       b.flapT -= dt; if (b.flapT <= 0) { b.flap = 1.6 + Math.random() * 1.2; b.flapT = 5 + Math.random() * 7; }
       b.flap = Math.max(0, b.flap - dt);
-      const beat = b.flap > 0 ? Math.sin(b.ph * 11) * 0.65 : 0.12 + Math.sin(b.ph * 0.9) * 0.05;
-      b.L.rotation.z = -beat; b.R.rotation.z = beat;
+      const rock = Math.sin(b.ph * 0.9) * 0.06, beat = b.flap > 0 ? 0.15 + Math.sin(b.ph * 4.4) * 0.45 : 0.14 + Math.sin(b.ph * 0.7) * 0.04;
+      b.L.rotation.z = -beat - rock; b.R.rotation.z = beat - rock;
       let x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
       let y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
       if (b.stoop) {
@@ -1322,8 +1427,8 @@ export class KolusWay {
         const S = b.stoop; S.t += dt;
         const down = Math.min(1, S.t / 2), up = Math.max(0, Math.min(1, (S.t - 2.4) / 7));
         y -= 22 * (down * down) * (1 - up * up * (3 - 2 * up));
-        if (S.t < 2) { b.L.rotation.z = -1.1; b.R.rotation.z = 1.1; pitch = 0.9 * Math.min(1, S.t * 2); }
-        else if (S.t < 9.4) { const beat = Math.sin(b.ph * 13) * 0.75; b.L.rotation.z = -beat; b.R.rotation.z = beat; pitch = -0.35 * (1 - up); }
+        if (S.t < 2) { b.L.rotation.z = -1.42; b.R.rotation.z = 1.42; pitch = 0.9 * Math.min(1, S.t * 2); }
+        else if (S.t < 9.4) { const beat = (S.t < 2.25 ? -0.25 : 0.2) + Math.sin(b.ph * 5) * 0.55; b.L.rotation.z = -beat; b.R.rotation.z = beat; pitch = -0.35 * (1 - up); }
         else b.stoop = null;
         // never through the stair's causeway
         const W = this.world.site.waydown;
@@ -1337,7 +1442,7 @@ export class KolusWay {
         if (Pc.phase === 'in') {
           // a long glide down to it, then a flare with the wings thrown forward
           const u = Math.min(1, Pc.t / 4.5); k = u * u * (3 - 2 * u);
-          if (u > 0.85) { b.L.rotation.z = -1.2; b.R.rotation.z = 1.2; } else { b.L.rotation.z = -0.15; b.R.rotation.z = 0.15; }
+          if (u > 0.85) { const f = (u - 0.85) / 0.15; b.L.rotation.z = -0.15 - 1.27 * f; b.R.rotation.z = 0.15 + 1.27 * f; } else { b.L.rotation.z = -0.15; b.R.rotation.z = 0.15; }
           if (u >= 1) { Pc.phase = 'sit'; Pc.t = 0; }
         } else if (Pc.phase === 'sit') {
           k = 1;
@@ -1346,23 +1451,23 @@ export class KolusWay {
         } else {
           // hard beats away off the post and back up into its circle
           const u = Math.min(1, Pc.t / 3.5); k = 1 - u * u * (3 - 2 * u);
-          const beat = Math.sin(b.ph * 13) * 0.8; b.L.rotation.z = -beat; b.R.rotation.z = beat;
+          const beat = 0.2 + Math.sin(b.ph * 5) * 0.6; b.L.rotation.z = -beat; b.R.rotation.z = beat;
           if (u >= 1) { b.perch = null; k = 0; }
         }
         const fold = b.perch && b.perch.phase === 'sit' ? 1 : 0;
-        b.L.scale.x = b.R.scale.x = 1 - 0.62 * fold;
-        if (fold) { b.L.rotation.z = 0.25; b.R.rotation.z = -0.25; }
+        if (fold) { b.L.rotation.z = -1.42; b.R.rotation.z = 1.42; }
         x += (px - x) * k; z += (pz - z) * k; y += (py - y) * k + Math.sin(k * Math.PI) * (b.perch && b.perch.phase === 'out' ? 0.8 : 1.5) * (1 - k);
         b.g.position.set(x, y, z);
         const yaw = fold ? (b.g.rotation.y + (Pc.yaw - b.g.rotation.y) * Math.min(1, dt * 3)) : Math.atan2(dx, dz) * (1 - k) + (Math.PI / 2) * k;
         b.g.rotation.set(fold ? 0.15 : pitch * (1 - k), yaw, fold ? 0 : -Math.sign(b.w) * 0.35 * (1 - k), 'YXZ');
         continue;
       }
-      b.L.scale.x = b.R.scale.x = 1;
       b.g.position.set(x, y, z);
       b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1), 'YXZ');
     }
   }
+
+  _note(id, x, z, r) { if (this.onNote) this.onNote(id, x, z, r); }
 
   save() { try { localStorage.setItem(STORE, JSON.stringify({ found: [...this.found] })); } catch (e) { /* */ } }
   reset() { this.found.clear(); this.save(); }

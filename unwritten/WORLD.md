@@ -448,6 +448,42 @@ moths, crumbs, sherdlings: none of them cross the last line
 - What he sees of all this goes into the journal under *Small lives*, and each of the Ouren has
   something to say about the little rows, once he has watched them.
 
+### Down Kolu's Way
+
+The same rule holds past the Low Gate: nothing there is an animal from anywhere else. Each small life is
+something the Makers left, woken, and it does what the thing it was made of was for:
+
+```
+masons' wedges ──▶ shims: lie out on the warm stones, square themselves to the Way, tap themselves home
+dressing chips ──▶ spalls: lie among the dead chips, spring with a knap and a flash of mica; tick in the heat
+kiln shelves   ──▶ kiln-kites: ride the warm air over the drop, fold on their mend, sound through a pierced hole
+water pipe     ──▶ pipes: fly the old bed at dusk and through the gate, east, the way the Long Voice went
+counting tokens──▶ tallies: walk the Way at night, stand on edge and turn, as if being counted
+kiln ash       ──▶ cinders: tumble over the stair head after dark, their edges still holding a little heat
+glaze moths    ──come to── Kolu's marks once they warm, and the glass of the opened row
+shims ──slide from── him;  spalls ──scatter from── his feet;  tallies ──drop flat for── him
+```
+
+- **Shims.** Wedges of dressed stone, tooled along their length, with four short stone pins under them.
+  They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
+  the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
+  lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone.
+- **Spalls.** The chips struck off when the Makers dressed their stone; a few of them are alive. Each
+  keeps two flakes of mica folded under it. Walked up on, it springs with a knap, turns over once in the
+  air and comes down a few strides off, a chip again. In the heat of the day they tick against each other.
+- **Kiln-kites.** Thin curved leaves of fired clay, celadon on top, bare terracotta under, mended down the
+  middle. They fold on the mend to fly, glide on the warm air coming up the escarpment, drop down the face
+  folded shut like a tile, and row themselves back up. The wind through the hole in each one's fore end
+  makes a hollow falling note. One sits folded on the tall post at the stair head when no one is near.
+- **Pipes.** Lengths of the clay pipe laid along the Long Voice's bed, with two thin fins, spinning on their
+  length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
+  through it, hooting with the wind in their bores, always east.
+- **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
+  stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off.
+- **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
+  over the stair head, curling and uncurling, their edges glowing faintly.
+- His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
@@ -477,7 +513,7 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | The Low Gate | *Rhu-Liri's old road* | East of Liri's stones, where the stream used to leave the valley before it sank: its old dry bed goes out through a cleft in the east wall. The Makers marked it like the end of a row, with two dressed posts and a lintel, and a tablet (Ashlar). |
 | Kolu's Way | *Kolu-Meru*, where Kolu went down | The old bed beyond the gate, stepping down east in shelves between high walls. Every spring Kolu went down it to trade songs with Ahn-Meru, and set a small fired song-stone beside it each time. Three are left. Touched, each sings Kolu's name: a note that goes out, and one that comes back. |
 | The Opened Row | *the Row That Lost Its Voice* | Row 18, on the lowest shelf. Every rim opened from inside; the sand round them ran like glaze and set. Prints go away down the valley in the glass, long and narrow: "nobody here walks like that". Glaze moths come to its shine. What did it is not said (see below). |
-| The Way Down | *Meru-Tann*, the Stair to Ahn-Meru | The end of the valley: a landing, two posts and the Makers' stair, built out from the escarpment all the way to the low country. Far off in the haze, Ahn-Meru: a broken spire, its top lying beside it, and a ring of low domes, a third of them caved in. The First Stratum ends at the top step; the stair is for the Second. Hawks ride the warm air over the drop. |
+| The Way Down | *Meru-Tann*, the Stair to Ahn-Meru | The end of the valley: a landing, two posts and the Makers' stair, built out from the escarpment all the way to the low country. Far off in the haze, Ahn-Meru: a broken spire, its top lying beside it, and a ring of low domes, a third of them caved in. The First Stratum ends at the top step; the stair is for the Second. Kiln-kites ride the warm air over the drop. |
 
 **Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 

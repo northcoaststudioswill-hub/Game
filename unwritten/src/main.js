@@ -402,6 +402,7 @@ class Game {
     if (w.site.waydown) {
       this.way = new KolusWay(w, this.scene);
       this.way.register(I, this);
+      this.way.onNote = (id, x, z, r) => this.lives.note(id, x, z, r || 12);
       this.way.onGate = () => {
         if (P.progress.flags.lowGate) return;
         P.setFlag('lowGate'); this.journalNew = true;

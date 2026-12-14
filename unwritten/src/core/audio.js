@@ -192,54 +192,54 @@ export class Sound {
     this._noise(o, { dur: 0.05, type: 'bandpass', freq: 1500, q: 1.5, gain: 0.12 });
   }
 
-  /** A hawk over the drop: a thin falling whistle, twice, far off. */
-  cry(pos) {
+  /** A kiln-kite over the drop: wind through the hole pierced in its clay, a hollow falling note, twice. */
+  kiteCall(pos) {
     if (!this.ready) return;
     const o = this._out(pos, 0.5); if (!o) return;
-    const f = 2350 + Math.random() * 300;
-    this._tone(o, { freq: f, dur: 0.42, gain: 0.05, attack: 0.03, glide: 0.62 });
-    this._tone(o, { freq: f * 1.5, dur: 0.3, gain: 0.012, attack: 0.03, glide: 0.62 });
-    this._tone(o, { t: 0.55, freq: f * 0.96, dur: 0.6, gain: 0.04, attack: 0.04, glide: 0.55 });
+    const f = 1180 + Math.random() * 160;
+    for (const [t, m, d] of [[0, 1, 0.5], [0.62, 0.94, 0.75]]) {
+      this._tone(o, { t, freq: f * m, dur: d, gain: 0.045, attack: 0.06, glide: 0.8 });
+      this._tone(o, { t, freq: f * m * 2.01, dur: d * 0.5, gain: 0.006, attack: 0.06, glide: 0.8 });
+      this._noise(o, { t, dur: d * 0.9, type: 'bandpass', freq: f * m, q: 9, gain: 0.05, attack: 0.08 });
+    }
   }
 
   /** The gust as the world shows it (0..1+), and how much it should rule the wind you hear (0..1). */
   setGust(g, weight) { this.gustExt = g; this.gustW = weight; }
 
-  /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
-  /** A grasshopper going up: a short dry rattle of wing, a few quick ticks. */
-  whirr(pos) {
+  /** A spall springing up: the knap of a chip let go, and the thin glassy flutter of its mica. */
+  spallFlick(pos) {
     if (!this.ready) return;
     const o = this._out(pos, 0.3); if (!o) return;
-    const n = 5 + Math.floor(Math.random() * 4), f = 5200 + Math.random() * 1400;
-    for (let i = 0; i < n; i++) this._noise(o, { t: i * 0.028, dur: 0.012, type: 'bandpass', freq: f, q: 3, gain: 0.09 * (1 - i / (n + 2)), attack: 0.001 });
+    this._noise(o, { dur: 0.01, type: 'bandpass', freq: 3200 + Math.random() * 600, q: 2.5, gain: 0.16, attack: 0.0005 });
+    this._tone(o, { freq: 2600 + Math.random() * 300, dur: 0.06, gain: 0.02, attack: 0.001 });
+    const n = 6 + Math.floor(Math.random() * 4), f = 7600 + Math.random() * 1200;
+    for (let i = 0; i < n; i++) this._tone(o, { t: 0.02 + i * 0.024, freq: f * (1 + 0.04 * Math.sin(i * 1.7)), dur: 0.01, gain: 0.012 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
-  /** Swifts screaming past: thin, high, rasping trills, three or four birds a little apart. */
-  scream(pos) {
+  /** Pipes going through the gate at dusk: the wind in each one's bore, a hollow rushing hoot that falls as it passes. */
+  pipeRush(pos) {
     if (!this.ready) return;
     const o = this._out(pos, 0.4); if (!o) return;
-    const birds = 3 + Math.floor(Math.random() * 2);
-    for (let b = 0; b < birds; b++) {
-      const t0 = b * (0.22 + Math.random() * 0.25), f = 3600 + Math.random() * 900, n = 6 + Math.floor(Math.random() * 5);
-      for (let i = 0; i < n; i++) this._tone(o, { t: t0 + i * 0.045, freq: f * (1 + 0.06 * Math.sin(i * 2.1)), dur: 0.035, gain: 0.03, attack: 0.003, glide: 0.88, type: 'sawtooth' });
+    const n = 4 + Math.floor(Math.random() * 3);
+    for (let b = 0; b < n; b++) {
+      const t = b * (0.16 + Math.random() * 0.2), f = 620 + Math.random() * 520, d = 0.55 + Math.random() * 0.3;
+      this._noise(o, { t, dur: d, type: 'bandpass', freq: f, q: 14, gain: 0.07, attack: d * 0.4, sweep: 0.72 });
+      this._tone(o, { t: t + d * 0.15, freq: f, dur: d * 0.7, gain: 0.012, attack: d * 0.3, glide: 0.72 });
     }
   }
 
-  /** A cicada in the scrub in the heat of the day: a dry rasp that swells, holds and stops. */
-  cicada(pos, dur = 3) {
+  /** Spalls in the heat of the day: chips ticking against each other in the scrub, quickening, holding, stopping. */
+  spallTick(pos, dur = 3) {
     if (!this.ready) return;
     const o = this._out(pos, 0.22); if (!o) return;
-    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
-    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5600 + Math.random() * 1200; f.Q.value = 5;
-    const am = ctx.createGain(); am.gain.value = 0.5;
-    const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 38 + Math.random() * 14;
-    const depth = ctx.createGain(); depth.gain.value = 0.5; lfo.connect(depth); depth.connect(am.gain);
-    const env = ctx.createGain(); env.gain.value = 0;
-    env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.16, t0 + dur * 0.3);
-    env.gain.setValueAtTime(0.16, t0 + dur * 0.75); env.gain.linearRampToValueAtTime(0, t0 + dur);
-    src.connect(f); f.connect(am); am.connect(env); env.connect(o);
-    src.start(t0, Math.random() * 1.5); lfo.start(t0); src.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+    const ring = 2100 + Math.random() * 500;
+    for (let t = 0; t < dur;) {
+      const u = t / dur, rate = 6 + 22 * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5) * (u < 0.8 ? 1 : (1 - u) * 5);
+      this._noise(o, { t, dur: 0.008, type: 'bandpass', freq: 3600 + Math.random() * 900, q: 3, gain: 0.07, attack: 0.0005 });
+      if (Math.random() < 0.3) this._tone(o, { t, freq: ring * (0.98 + Math.random() * 0.04), dur: 0.05, gain: 0.006, attack: 0.001 });
+      t += (0.6 + Math.random() * 0.8) / Math.max(4, rate);
+    }
   }
 
   /** Wind across the broken edges of Row 18's glass: a few thin, breathy tones that swell and fade. */
@@ -251,14 +251,17 @@ export class Sound {
     this._noise(o, { dur: 1.2, type: 'bandpass', freq: base * 1.2, q: 6, gain: 0.05, attack: 0.5 });
   }
 
-  /** A lizard's dash: a quick dry patter of small feet over grit. */
-  skitter(pos, dur = 0.6) {
+  /** A shim going: dressed stone sliding fast over grit, and the small click as it stops in its new place. */
+  shimSlide(pos, dur = 0.6) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;
-    const n = Math.max(4, Math.min(16, Math.round(dur / 0.045)));
-    for (let i = 0; i < n; i++) this._noise(o, { t: i * 0.045 + Math.random() * 0.012, dur: 0.018, type: 'bandpass', freq: 2600 + Math.random() * 1600, q: 1.4, gain: 0.11 * (1 - 0.5 * i / n), attack: 0.001 });
+    this._noise(o, { dur, type: 'bandpass', freq: 1100 + Math.random() * 400, q: 1.2, gain: 0.07, attack: 0.02 });
+    this._noise(o, { dur: dur * 0.8, type: 'highpass', freq: 4200, q: 0.7, gain: 0.025, attack: 0.03 });
+    this._noise(o, { t: dur, dur: 0.012, type: 'bandpass', freq: 2400, q: 3, gain: 0.12, attack: 0.0005 });
+    this._tone(o, { t: dur, freq: 1650 + Math.random() * 200, dur: 0.08, gain: 0.015, attack: 0.001 });
   }
 
+  /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;
