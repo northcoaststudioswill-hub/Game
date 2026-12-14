@@ -1673,6 +1673,10 @@ export class KolusWay {
 
   _lizards(dt, player, sound) {
     if (this._songLook) this._songLook.t -= dt;
+    // keep still long enough and they stop minding him: they let him much closer, and stop watching
+    const lmv = Math.hypot(player.x - (this._lpx ?? player.x), player.z - (this._lpz ?? player.z)); this._lpx = player.x; this._lpz = player.z;
+    this._lStill = lmv < 0.004 ? (this._lStill || 0) + dt : 0;
+    const calm = Math.min(1, Math.max(0, (this._lStill - 20) / 10)), scareR = 4.5 - 2.7 * calm, watchR = 8 - 5.5 * calm;
     for (const L of this.lizards) {
       L.t += dt;
       const g = L.g;
@@ -1697,7 +1701,7 @@ export class KolusWay {
       }
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
       // a ball of dry brush bowling down on it sends it off as he does
-      let tx = player.x, tz = player.z, scared = d < 4.5;
+      let tx = player.x, tz = player.z, scared = d < scareR;
       if (!scared) for (const b of this.brush) if (b.live && b.y < 0.4) { const bx = b.m.position.x - g.position.x, bz = b.m.position.z - g.position.z; if (bx * bx + bz * bz < 4.4) { scared = true; tx = b.m.position.x; tz = b.m.position.z; if (d < 14) this._note('shim-brush', g.position.x, g.position.z, 14); break; } }
       // and so does a dust devil walking over its stone
       { const D = this.devil; if (!scared && D.life > 0 && D.life < DEVIL.life - 1 && Math.abs(D.x - g.position.x) < 2.4 && Math.hypot(D.x - g.position.x, D.z - g.position.z) < 2.4) { scared = true; tx = D.x; tz = D.z; } }
@@ -1725,12 +1729,13 @@ export class KolusWay {
       // way, the chisel edge twitching
       const SL = this._songLook, hear = SL && SL.t > 0 && d >= 8 && Math.hypot(SL.x - g.position.x, SL.z - g.position.z) < 16;
       const lx = hear ? SL.x : player.x, lz = hear ? SL.z : player.z, rel = Math.atan2(lx - g.position.x, lz - g.position.z) - g.rotation.y;
-      const want = d < 8 || hear ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(rel), Math.cos(rel)))) : 0;
+      const want = d < watchR || hear ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(rel), Math.cos(rel)))) : 0;
       L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
       const tuck = Math.min(1, Math.max(0, (this.gust - 0.55) / 0.3));
-      L.head.rotation.x += ((d < 8 || hear ? -0.32 : tuck * 0.17) - L.head.rotation.x) * Math.min(1, dt * (tuck > 0 ? 4 : 6));
+      L.head.rotation.x += ((d < watchR || hear ? -0.32 : tuck * 0.17) - L.head.rotation.x) * Math.min(1, dt * (tuck > 0 ? 4 : 6));
       if (d < 6) this._note('shim-first', g.position.x, g.position.z, 7);
-      if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.012; L.head.position.y = 0.034; g.position.y = L.baseY; continue; }
+      if (calm >= 1 && d < 7 && L.bob < 0 && L.bob > -0.05) this._note('shim-still', g.position.x, g.position.z, 8);
+      if (d < watchR) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.012; L.head.position.y = 0.034; g.position.y = L.baseY; continue; }
       L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
       // in a hard gust it puts its struck end down flat on the stone, out of the blown grit, and waits it out
       // (no tapping while it blows)

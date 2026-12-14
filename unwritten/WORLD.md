@@ -469,13 +469,13 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
   lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone,
-  setting off any spall it passes. In a hard gust they put their struck ends down flat and wait it out. A ball of dry brush bowling down on one sends it off the same way. At dusk they go down into the joints of their stones, head first, grinding
+  setting off any spall it passes. In a hard gust they put their struck ends down flat and wait it out. A ball of dry brush bowling down on one sends it off the same way, and so does a dust devil. Keep still near one long enough and it stops watching, squares itself and goes back to tapping. At dusk they go down into the joints of their stones, head first, grinding
   out a little dust, and come up again in the morning.
 - **Spalls.** The chips struck off when the Makers dressed their stone; a few of them are alive. Each
   keeps two flakes of mica folded under it. Walked up on, it springs with a knap, turns over once in the
   air and comes down a few strides off, a chip again, with a click and a short skitter. In the heat of the
   day they tick against each other. Left alone in the sun one will hold its flakes half open to the light,
-  a flash among the dead chips, and fold them when he comes near. A spall at rest casts no more shadow than the dead chips round it. At night they are only chips: one trodden on skitters off his foot with a click and lies where it stops, flakes shut. Put up in a strong gust, its open flakes catch the wind like a sail and it is carried long, off down the Way; in a gust the basking ones fold flat and hold on.
+  a flash among the dead chips, and fold them when he comes near. A spall at rest casts no more shadow than the dead chips round it. Stand still among them long enough and they forget him and bask right by his feet. At night they are only chips: one trodden on skitters off his foot with a click and lies where it stops, flakes shut. Put up in a strong gust, its open flakes catch the wind like a sail and it is carried long, off down the Way; in a gust the basking ones fold flat and hold on.
 - **Kiln-kites.** Thin curved leaves of fired clay, celadon on top, bare terracotta under, mended down the
   middle. They fold on the mend to fly, glide on the warm air coming up the escarpment, drop down the face
   folded shut like a tile, and row themselves back up. The wind through the hole in each one's fore end
