@@ -2072,22 +2072,22 @@ add(CYL(.072,.072,.5,16),chrome,WAND,[.05,-.46,.09]);
 add(CYL(.078,.078,.08,16),vinyl('#ffd23d'),WAND,[.05,-.3,.09]);
 add(CYL(.05,.095,.14,16),chrome,WAND,[.05,-.77,.09]);
 /* the plunger in his hand, while he swings it */
-const HPL=new THREE.Group();BRICK.arms[0].wr.add(HPL);HPL.visible=false;
-add(CYL(.042,.042,1.05,10),vinyl('#c98a52',{roughness:.6}),HPL,[0,-.17,.25],[Math.PI/2,0,0]);
-add(new THREE.SphereGeometry(.23,20,12,0,TAU,0,Math.PI/2),vinyl('#d8282f',{side:THREE.DoubleSide}),HPL,[0,-.17,.86],[-Math.PI/2,0,0],[1,.85,1]);
-add(new THREE.TorusGeometry(.225,.025,8,24),vinyl('#b81e24'),HPL,[0,-.17,.86]);
-const HTIP=new THREE.Object3D();HTIP.position.set(0,-.17,.95);HPL.add(HTIP);
+const HPL=new THREE.Group();BRICK.arms[0].wr.add(HPL);HPL.visible=false;const HPLG=new THREE.Group();HPLG.position.set(.078,-.19,0);HPL.add(HPLG);const HPLI=new THREE.Group();HPLG.add(HPLI);
+add(CYL(.042,.042,1.05,10),vinyl('#c98a52',{roughness:.6}),HPLI,[0,0,.25],[Math.PI/2,0,0]);
+add(new THREE.SphereGeometry(.23,20,12,0,TAU,0,Math.PI/2),vinyl('#d8282f',{side:THREE.DoubleSide}),HPLI,[0,0,.86],[-Math.PI/2,0,0],[1,.85,1]);
+add(new THREE.TorusGeometry(.225,.025,8,24),vinyl('#b81e24'),HPLI,[0,0,.86]);
+const HTIP=new THREE.Object3D();HTIP.position.set(0,0,.95);HPLI.add(HTIP);
 const WTIP=new THREE.Object3D();WTIP.position.set(.05,-.86,.09);WAND.add(WTIP);
 /* ---------- Brick, between jobs (Will: "ripping a dab and doing Brick things and playing with the plunger").
    Standing still he cycles through bits: hands on his hips (his rest pose, arms clear of his body), a hit off a dab pen and a
    long exhale, twirling the plunger like a baton, leaning on it. On the title screen too. No new lines of dialogue. ---------- */
 const PEN=new THREE.Group();BRICK.arms[1].wr.add(PEN);PEN.visible=false;
-add(CYL(.024,.024,.16,10),vinyl('#22252c',{metalness:.5,roughness:.3}),PEN,[0,-.15,.1],[Math.PI/2,0,0]);
-const PENTIP=add(CYL(.02,.02,.035,10),vinyl('#4a4a4a',{emissive:'#ff7a20',emissiveIntensity:0}),PEN,[0,-.15,.195],[Math.PI/2,0,0]);
+add(CYL(.024,.024,.16,10),vinyl('#22252c',{metalness:.5,roughness:.3}),PEN,[-.07,-.18,.1],[Math.PI/2,0,0]);
+const PENTIP=add(CYL(.02,.02,.035,10),vinyl('#4a4a4a',{emissive:'#ff7a20',emissiveIntensity:0}),PEN,[-.07,-.18,.195],[Math.PI/2,0,0]);
 const BIT={on:false,bit:'hips',t:0,dur:4,last:'',puff:0,pl:false,snd:0};
 const BITS={dab:6,twirl:2.6,lean:4.5};
 const _mp=new THREE.Vector3(),_mq=new THREE.Vector3();
-function bitReset(){PEN.visible=false;BIT.pl=false;HPL.rotation.set(0,0,0);HPL.position.set(0,0,0);PENTIP.material.emissiveIntensity=0}
+function bitReset(){PEN.visible=false;BIT.pl=false;HPL.rotation.set(0,0,0);HPL.position.set(0,0,0);HPLG.rotation.set(0,0,0);HPLI.position.set(0,0,0);PENTIP.material.emissiveIntensity=0}
 function bitOff(){if(!BIT.on)return;BIT.on=false;bitReset()}
 const HIPS={shXL:.32,shXR:.32,shZL:.62,shZR:.62,shYL:-.55,shYR:-.55,elL:-1.75,elR:-1.75,wrL:.35,wrR:.35,curl:1.3,knL:.08,knR:.08,hipL:-.05,hipR:.05,spX:-.05,nkX:.02};
 function brickBit(dt,title,look){
@@ -2109,13 +2109,13 @@ function brickBit(dt,title,look){
   /* the plunger comes off his back and spins in his hand like a baton, then a catch */
   BIT.pl=true;const sp=sstep(.25,2.1,u);
   Object.assign(o,{shXL:-1.05,shZL:.3,shYL:.2,elL:-.55,wrL:0,curl:1.4,spY:-.1,hdY:-.25});
-  HPL.rotation.x=-sp*TAU*3;if(BIT.snd===0&&u>.25){BIT.snd=1;for(let i=0;i<5;i++)noise(.06,1400,1,.04,'bandpass',900)}
+  {const mid=sstep(.1,.35,u)*(1-sstep(2.05,2.35,u));HPLI.position.z=-.36*mid;HPLG.rotation.x=-sp*TAU*3}if(BIT.snd===0&&u>.25){BIT.snd=1;for(let i=0;i<5;i++)noise(.06,1400,1,.04,'bandpass',900)}
   if(BIT.snd===1&&u>2.15){BIT.snd=2;tone(520,780,.08,'triangle',.08);anim.sq=-.08}}
  else if(b==='lean'){
   /* plants it cup-down and leans on the handle, ankles crossed */
   BIT.pl=true;const k=sstep(.2,.7,u)*(1-sstep(4,4.5,u));
   Object.assign(o,{shXL:lerp(.32,-.25,k),shZL:lerp(.62,.42,k),shYL:lerp(-.55,0,k),elL:lerp(-1.75,-.35,k),wrL:lerp(.35,0,k),curl:1.5,spZ:.1*k,hipR:.05-.18*k,knR:.08+.25*k,hdY:o.hdY*.6});
-  HPL.rotation.x=Math.PI/2*k;HPL.position.y=.32*k;if(BIT.snd===0&&k>.9){BIT.snd=1;tone(160,110,.07,'sine',.1)}}
+  HPLG.rotation.x=Math.PI/2*k;HPLI.position.z=.03*k;if(BIT.snd===0&&k>.9){BIT.snd=1;tone(160,110,.07,'sine',.1)}}
  return o}
 
 /* ---------- the plunger at work: whatever Brick clears, he plunges. The cup goes on, pumps, and comes off with a SHLOOP.
