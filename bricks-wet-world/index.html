@@ -5591,9 +5591,9 @@ GFX.fa+=dt;GFX.fn++;if(GFX.fa>.5){GFX.fps=GFX.fn/GFX.fa;GFX.fa=GFX.fn=0;if(OPT.g
  const D=GFX.D||1e9,cx=camera.position.x,cz=camera.position.z,all=D>1e8||INDOOR||!!cine||window.__opn||state!=='play';
  for(const k of GFX.chunks){const v=all||Math.hypot(k.c.x-cx,k.c.z-cz)-k.r<D;if(k.o.visible!==v)k.o.visible=v}
  /* everything else that stands in the world (bills, doors, signs, parked cars, props): past the fog it goes on a layer the camera doesn't draw */
- if(!GFX.small){GFX.small=[];const rigs=new Set();for(const n of[...TOWN,...CHARS])if(n.rig&&n.rig.root)rigs.add(n.rig.root);rigs.add(BRICK.root||null);
+ if(!GFX.small){if(performance.now()-(GFX.ini||0)<60)return;GFX.small=[];const rigs=new Set();for(const n of[...TOWN,...CHARS])if(n.rig&&n.rig.root)rigs.add(n.rig.root);rigs.add(BRICK.root||null);
   const keep=new Set();for(const g of[...PARTS.map(p=>p.g),...JT.list.map(j=>j.g),...(typeof SIGNS!=='undefined'?SIGNS.map(q=>q.g):[])])if(g)g.traverse(o=>keep.add(o));const _s=new THREE.Vector3();
- const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false){GFX.small.push(o);let cut=1e9;const m=o.material,g=o.geometry;if(!keep.has(o)&&m&&!Array.isArray(m)&&!(m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()))try{if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(_s);const r=(o.boundingSphere||g.boundingSphere).radius*Math.max(_s.x,_s.y,_s.z);cut=LITE?Math.max(35,r*80):Math.max(40,r*120)}catch(e){}o.userData._cut2=cut*cut}for(const c of o.children)walk(c)};walk(world)}
+ const walk=o=>{if(rigs.has(o)||o.isSprite||o.isInstancedMesh||o.isPoints)return;if(o.isMesh&&!o.userData.bk&&o.frustumCulled!==false){GFX.small.push(o);let cut=1e9;const m=o.material,g=o.geometry;if(!keep.has(o)&&m&&!Array.isArray(m)&&!(m.emissive&&m.emissiveIntensity>0&&m.emissive.getHex()))try{if(!g.boundingSphere)g.computeBoundingSphere();_s.setFromMatrixScale(o.matrixWorld);const r=(o.boundingSphere||g.boundingSphere).radius*Math.max(_s.x,_s.y,_s.z);cut=LITE?Math.max(35,r*80):Math.max(40,r*120)}catch(e){}o.userData._cut2=cut*cut}for(const c of o.children)walk(c)};walk(world);GFX.ini=performance.now()}
  const S=Math.min(D,300),S2=(S+12)*(S+12),e=_gv;for(const o of GFX.small){let far=false;if(!all){const m=o.matrixWorld.elements,dx=m[12]-cx,dz=m[14]-cz,d2=dx*dx+dz*dz;far=d2>S2||d2>o.userData._cut2}const cur=o.layers.mask===2;if(far!==cur)o.layers.set(far?1:0)}}
 
 /* ---------- streaming (Will: "maybe we work on draw and load different b[locks]"). Measured: three.js walked 11,000 objects every
@@ -5605,7 +5605,7 @@ function streamInit(){STRM.items=[];const b=new THREE.Box3(),sp=new THREE.Sphere
  for(const o of world.children.slice()){if(o.isLight||o===sun.target)continue;b.setFromObject(o);if(b.isEmpty())continue;b.getBoundingSphere(sp);if(sp.radius>150)continue;
   STRM.items.push({o,home:world,off:sp.center.clone().sub(o.position),r:sp.radius,rig:false})}
  for(const L of LOD.list||[])STRM.items.push({o:L.r,home:L.r.parent||scene,off:new THREE.Vector3(),r:3,rig:true,a:L.a})}
-function streamUpd(dt){if((STRM.t-=dt)>0)return;STRM.t=.25;if(!STRM.items){if(!LOD.list||!GFX.small)return;streamInit()}
+function streamUpd(dt){if((STRM.t-=dt)>0)return;STRM.t=.25;if(!STRM.items){if(!LOD.list||!GFX.small||performance.now()-(GFX.ini||0)<60)return;streamInit();GFX.ini=performance.now()}
  const all=state!=='play'||window.__opn||!!cine||(typeof OPN!=='undefined'&&OPN.on)||PHN.cam&&false,D=GFX.D>1e8?470:GFX.D,DR=Math.min(D,Math.max(LOD.R,60,scene.fog.near+(scene.fog.far-scene.fog.near)*.25)),cx=camera.position.x,cz=camera.position.z;let out=0;
  for(const it of STRM.items){const o=it.o;let far=false;if(!all&&!(it.rig&&it.a===ACT)){const x=o.position.x+it.off.x-cx,z=o.position.z+it.off.z-cz;far=Math.sqrt(x*x+z*z)-it.r>(it.rig?DR:D)}
   if(far){if(o.parent===it.home){it.home.remove(o);it.outd=true}}else if(it.outd&&!o.parent){it.home.add(o);it.outd=false}if(it.outd)out++}STRM.out=out}
@@ -5839,7 +5839,7 @@ const BAKED=bakeStatic();
 [...$('wtjB').children].forEach((b,i)=>b.onclick=e=>{e.stopPropagation();quizPick(i)});
 /* rooms out past the Dome are only drawn while Brick is in one */
 for(const J of JOBS)J.room.g.visible=false;for(const k in MROOMS)MROOMS[k].g.visible=false;
-state='title';$('load').hidden=true;$('title').hidden=false;titleButtons();resize();requestAnimationFrame(frame);
+try{world.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()})}catch(e){}state='title';$('load').hidden=true;$('title').hidden=false;titleButtons();resize();requestAnimationFrame(frame);
 
 
 /* ===================================================================================================================
@@ -7551,6 +7551,28 @@ for(const k in LORE3){const f=IBX[k];IBX[k]=(R,t,g)=>{if(f)f(R,t,g);try{LORE3[k]
   const lamp=add(SPH(.13,12,10),mglow('#ff3a3a'),g,[0,2.75,5.3]);add(RBOX(.7,.2,.06,.02),insM('#2a2a30'),g,[0,2.45,5.42]);insPlane(g,.62,.14,signTex('IN SESSION','','#2a2a30','#ff6a6a','#ffffff'),[0,2.45,5.38],Math.PI);
   t.pts.push(insP(2.4,3.3,'Read the famous cases',C=>loreSay(C,'fc',["The People versus a Puddle. Still going. The puddle hasn't missed a day, bro.","Town versus a raccoon. Fined twelve bucks. Paid in quarters. From the fountain.","City versus the Lantern. Four years. The Lantern hasn't shown up once. Can't blame it.","Glenn versus Glenn. Knox says it was about a parking spot. Glenn won. Glenn also lost."])));
  }catch(e){console.warn(e)}}}
+/* round 35.6: Denise. Brick's wife is canon and never seen (the show only ever hears her on the phone, calm and terrifying). The
+   Drain Daddies shop gets their wedding photo, cropped the way she likes it, and the shop phone: Brick calls home and you hear his half. */
+{const f=IBX['DRAIN DADDIES'];IBX['DRAIN DADDIES']=(R,t,g)=>{if(f)f(R,t,g);try{
+  loreFrame(R,g,'west',2.7,2.4,.95,1.15,loreTex('wed',150,182,(c,w,h)=>{c.fillStyle='#f4efe6';c.fillRect(0,0,w,h);c.fillStyle='#bfe0f0';c.fillRect(10,10,130,128);
+   c.fillStyle='#202028';c.fillRect(30,74,40,64);c.fillStyle='#fff';c.fillRect(44,76,12,30);c.fillStyle='#d8282f';c.fillRect(47,78,6,6);loreFace(c,50,58,15,'#f26a1b');
+   c.fillStyle='#f4efe6';c.beginPath();c.moveTo(84,10);c.lineTo(78,40);c.lineTo(88,66);c.lineTo(80,98);c.lineTo(90,138);c.lineTo(140,138);c.lineTo(140,10);c.fill();
+   c.fillStyle='#e8b890';c.fillRect(72,92,12,8);c.fillStyle='#fbf8f0';c.beginPath();c.arc(78,104,7,0,7);c.fill();c.fillStyle='#ff8ab0';c.beginPath();c.arc(75,102,3,0,7);c.arc(81,105,3,0,7);c.fill();
+   c.fillStyle='#3a2a20';c.textAlign='center';c.font='bold 12px sans-serif';c.fillText('BRICK & D.',w/2,156);c.font='10px sans-serif';c.fillText("She doesn't do photos.",w/2,172)}),'#d8b060');
+  const ph=new THREE.Group();ph.position.set(-2,1,4.12);g.add(ph);add(RBOX(.34,.08,.24,.02),insM('#d8282f'),ph,[0,.04,0]);add(RBOX(.36,.07,.09,.03),insM('#b81f26'),ph,[0,.13,-.04]);
+  for(let i=0;i<9;i++)add(CYL(.018,.018,.012,6),insM('#fbf8f0'),ph,[-.07+(i%3)*.07,.085,.03+(i/3|0)*.045]);
+  add(SPH(.03,8,6),mglow('#ffd23d'),ph,[.14,.09,.08]);
+  t.pts.push({x:-6.9,z:2.7,l:()=>'Look at the wedding photo',a:C=>loreSay(C,'wd',["Me and Denise. Best day of my life. She cut herself out of the picture the next morning. She doesn't do photos, bro.","That's her hand. With the flowers. That's all she allows. I respect a boundary.","Gary asked once what she looks like. I said 'calm'. He hasn't asked again.","She's real, bro. Mort's met her. Mort says 'hello, Denise' like he owes her money."])});
+  t.pts.push({x:-2,z:3.3,l:()=>'Call home',a:C=>{const D=[
+    ["Babe. Bro. Babe. I'm at work.","...No, I'm not at the Gutter. ...How do you know Mort's voice?"],
+    ["Hey, it's me. ...The van? Parked. ...With joy, yes. The H.O.A. wrote that, not me."],
+    ["Babe, I got a job. A real one. A basement. ...No, not our basement. Our basement's fine. ...Mostly fine."],
+    ["She asked if I'm eating. I said Gas-N-Go. She said 'Brick.' Just my name. Bro, I felt that in my spine."],
+    ["Calling to say I'm gonna be late. ...She already knew. She always already knows."],
+    ["I told her about the lazy river. She was quiet for a long time. Then she said 'okay'. Bro, that's the best I've ever done."]];
+   const k=C.dh=(C.dh||0)+1,L=D[(k-1)%D.length];tone(440,440,.12,'sine',.04);setTimeout(()=>tone(440,440,.12,'sine',.04),260);
+   say(L[0]);if(L[1])setTimeout(()=>say(L[1]),3200);setTimeout(()=>say(pick(["Was that Denise? Tell her Gary says hi. Don't tell her anything else.","Boss, you stood up straighter on that call.","I've never heard her voice. I hear it in my dreams anyway."]),'GARY'),L[1]?6600:3600)}});
+ }catch(e){console.warn(e)}}}
 /* ---------- beginning, middle and end, borrowing structure (only structure) from the golden-era 3D platformers.
    Their hub towns change as you make progress, they give you a screen of totals and say what's open to you next, and
    the hub keeps rewarding you after the ending. In Brickland:
@@ -8269,7 +8291,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.5 · TOWN HISTORY';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.5'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.6 · CALL HOME';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.6'}
 /* ---------- 35.5 · THE TOWN'S HISTORY ----------
    Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
    town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
@@ -8557,8 +8579,8 @@ function updLOD(dt){updLights();updDetails();updTLOD(dt);if((LOD.t-=dt)>0)return
    go on the layer the camera doesn't draw, and come back as Brick gets near. Lil Cache's spawn bugs are tiny too: past the
    distance people are drawn at, they aren't drawn either (they keep hopping about). Nothing else about them changes. */
 function updLOD2(cx,cz){fzWatch();
- if(!LOD.det){const V=new THREE.Vector3();for(const o of LOD.list){const d=[];o.r.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh)return;const g=m.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();m.getWorldScale(V);
-   if(g.boundingSphere.radius*Math.max(V.x,V.y,V.z)<.2)d.push(m)});o.det=d;o.dfar=null}LOD.det=true;LOD.bugs=[];LOD.nb=-1}
+ if(!LOD.det){if(performance.now()-(GFX.ini||0)<60)return;const V=new THREE.Vector3(),_t0=performance.now();LOD.di=LOD.di||0;while(LOD.di<LOD.list.length&&performance.now()-_t0<8){const o=LOD.list[LOD.di++];const d=[];o.r.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh)return;const g=m.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();V.setFromMatrixScale(m.matrixWorld);
+   if(g.boundingSphere.radius*Math.max(V.x,V.y,V.z)<.2)d.push(m)});o.det=d;o.dfar=null}if(LOD.di<LOD.list.length)return;LOD.det=true;GFX.ini=performance.now();LOD.bugs=[];LOD.nb=-1}
  if(LOD.nb!==SPAWNS.length){LOD.nb=SPAWNS.length;const have=new Set(LOD.bugs.map(b=>b.s));for(const s of SPAWNS){if(!s.g||have.has(s))continue;const ms=[];s.g.traverse(m=>{if(m.isMesh)ms.push(m)});LOD.bugs.push({s,ms,far:null})}}
  const D2=30*30,R2=LOD.R*LOD.R,live=!INDOOR&&!cine;
  for(const o of LOD.list){if(o.far){o.dfar=null;continue}const dx=o.r.position.x-cx,dz=o.r.position.z-cz,f=live&&o.a!==ACT&&dx*dx+dz*dz>D2;if(f!==o.dfar){o.dfar=f;for(const m of o.det)m.layers.set(f?1:0)}}
