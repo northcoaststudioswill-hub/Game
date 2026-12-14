@@ -242,6 +242,15 @@ export class Sound {
     src.start(t0, Math.random() * 1.5); lfo.start(t0); src.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
   }
 
+  /** Wind across the broken edges of Row 18's glass: a few thin, breathy tones that swell and fade. */
+  glassSing(pos, strength = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.25 * strength); if (!o) return;
+    const base = 1700 + Math.random() * 500;
+    for (const [m, g] of [[1, 0.035], [1.5, 0.02], [2.24, 0.012]]) this._tone(o, { t: Math.random() * 0.3, freq: base * m * (0.99 + Math.random() * 0.02), dur: 1.4 + Math.random() * 0.8, gain: g, attack: 0.45 });
+    this._noise(o, { dur: 1.2, type: 'bandpass', freq: base * 1.2, q: 6, gain: 0.05, attack: 0.5 });
+  }
+
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;

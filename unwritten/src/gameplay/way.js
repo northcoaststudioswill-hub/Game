@@ -638,6 +638,12 @@ export class KolusWay {
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
     const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
+    // and in a strong gust the wind across its broken edges makes it sing, faintly
+    if (sound && sound.glassSing && gd < 14 && (this.singT = (this.singT ?? 4) - dt) < 0 && this.gust > 0.6) {
+      this.singT = 6 + Math.random() * 7;
+      const sx = ROW18.x0 + Math.random() * (ROW18.x1 - ROW18.x0);
+      sound.glassSing(this._sgP = (this._sgP || new THREE.Vector3()).set(sx, terrainHeight(sx, ROW18.z) + 0.3, ROW18.z), Math.min(1, (this.gust - 0.5) * 2));
+    }
     if (gd < 40) this._shards(player);
     // the glaze holds light the way the jars' does, and more of it after dark
     this.glass.material.emissiveIntensity = night * 0.55 + 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
