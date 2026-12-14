@@ -62,6 +62,7 @@ export class Device {
   close(p) { p.menuOpen = false; p.uiGrace = 0.25; const u = this.ui[p.slot]; if (u) u.el.classList.remove('on'); }
   update(dt) {
     const g = this.game;
+    if (this.box && this.box.owner && !g.players.includes(this.box.owner) && this.box.done) this.box.done(); // its owner left the game: nobody else could close it
     for (const p of g.players) {
       if (!p) continue;
       const s = p.input;
@@ -270,7 +271,11 @@ export class Device {
   }
   /** In-page text dialog (the artifact sandbox blocks prompt()). onOk(text) → true to close, or an error string. */
   codeBox(p, title, blurb, text, onOk, opts = {}) {
-    const g = this.game; if (this.box) this.box.remove();
+    const g = this.game;
+    // one text box at a time: don't snatch it from your partner mid-sentence, and close your own old one properly
+    // (just removing it used to leave its owner standing frozen for good)
+    if (this.box && this.box.owner && this.box.owner !== p && this.box.owner.uiBox && g.players.includes(this.box.owner)) { g.toast(p, `${this.box.owner.name || 'Your partner'} is typing in a box right now. Try again when they're done.`); return; }
+    if (this.box) { if (this.box.done) this.box.done(); else this.box.remove(); }
     const el = this.box = document.createElement('div'); el.className = 'codebox';
     el.innerHTML = `<div class="cb-card"><h3></h3><p></p><textarea spellcheck="false"></textarea><div class="cb-err"></div><div class="cb-row">${onOk ? `${opts.paste === false ? '' : '<button class="cb-paste">Paste</button>'}<button class="cb-ok">${opts.ok || 'Import'}</button>` : '<button class="cb-copy">Copy</button>'}<button class="cb-close">Close</button></div></div>`;
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = blurb;

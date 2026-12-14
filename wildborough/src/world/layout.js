@@ -78,6 +78,11 @@ export const PROPS = [
   ['bench', 90, 134.5, 0.59, { color: 'teal' }], ['barrel', 78.5, 139, 0, { color: 'clay' }], ['crate', 91, 138.5, 0.3, { label: 'teal' }], ['crate', 90, 131, 1.1, {}],
   ['crate', 91.5, -37, 0.5, { label: 'moss' }], ['barrel', 94.5, -40.5, 0, { color: 'moss' }], ['signpost', 92.5, -39, 2.4, { arrows: ['moss', 'terracotta'] }],
   ['picnicTable', -117.5, 45, 0.9, {}], ['birdbath', -120.5, 46, 0, {}],
+  // the top of the beach (sun parasols and deck chairs looking out to sea), a seat on the coast path, and a lookout on the island
+  ['umbrella', -13, 103, 0, { color: 'coral' }], ['deckChair', -10, 102, 0.2, { color: 'coral' }], ['deckChair', -16, 104, -0.2, { color: 'teal' }], ['umbrella', -27, 107, 0, { color: 'teal' }],
+  ['barrel', -31, 107, 0, { color: 'clay' }], ['crate', -23.5, 106.5, 0.4, { label: 'coral' }],
+  ['bench', -67.5, 110.5, 6.09, { color: 'teal' }], ['signpost', -60.5, 111.5, 0.6, { arrows: ['sky', 'mustard'] }],
+  ['bench', 40.5, 211, 2.62, {}], ['telescope', 37.5, 212, 2.59, {}], ['birdbath', 37, 214.5, 0, {}],
 ];
 // Town life: terraces, gardens, market, bunting and street trees, placed relative to the buildings they belong to.
 {

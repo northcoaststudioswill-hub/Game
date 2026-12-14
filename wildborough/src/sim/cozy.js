@@ -77,10 +77,11 @@ export class Cozy {
     // ---- benches
     this.benches = [];
     PROPS.forEach(([type, x, z, rot], i) => {
-      if (type !== 'bench') return;
-      const b = { i, x, z, rot, y: H(x, z) - 0.05 }; this.benches.push(b);
+      if (type !== 'bench' && type !== 'deckChair') return;
+      const solo = type === 'deckChair'; // a deck chair holds one: the other of you takes the next one along
+      const b = { i, x, z, rot, y: H(x, z) - 0.05 + (solo ? 0.05 : 0), solo }; this.benches.push(b);
       game.interactions.add({ id: 'bench' + i, pos: { x: x + Math.sin(rot) * 0.9, y: b.y, z: z + Math.cos(rot) * 0.9 }, r: 1.7, prio: 0.15,
-        label: (p) => (p.emote === 'bench' || p.mode !== 'foot' || p.carry ? null : 'Sit on the bench'), act: (p) => this.sit(p, b) });
+        label: (p) => (p.emote === 'bench' || p.mode !== 'foot' || p.carry || (solo && game.players.some((q) => q && q !== p && q.emote === 'bench' && q.benchAt && q.benchAt.b === b)) ? null : solo ? 'Lie back in the deck chair' : 'Sit on the bench'), act: (p) => this.sit(p, b) });
     });
     // ---- duck pond
     const pg = group(game.scene, { p: [POND.x, H(POND.x, POND.z) - 0.02, POND.z], name: 'pond' });
@@ -164,7 +165,7 @@ export class Cozy {
     const c = g.world.col.near(b.x, b.z, 0.5, 'world').find((k) => k.type === 'box' && Math.abs(k.x - b.x) < 0.05 && Math.abs(k.z - b.z) < 0.05);
     if (c) g.world.col.remove(c);
     // the bench is long enough for two: if your partner is already sitting here, they shuffle along and you sit beside them
-    const q = g.partnerOf(p), mate = q && q.emote === 'bench' && q.benchAt && (q.benchAt.b === b || q.benchAt.b.of === b) ? q : null;
+    const q = g.partnerOf(p), mate = !b.solo && q && q.emote === 'bench' && q.benchAt && (q.benchAt.b === b || q.benchAt.b.of === b) ? q : null;
     let seat = b;
     if (mate) {
       const sx = Math.cos(b.rot), sz = -Math.sin(b.rot), side = (p.pos.x - b.x) * sx + (p.pos.z - b.z) * sz >= 0 ? 1 : -1;

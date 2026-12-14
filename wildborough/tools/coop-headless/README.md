@@ -85,3 +85,18 @@ meadow, the ruins and cliff lookouts, the lighthouse yard, the forest edge and t
 telescopes show a sight by day and stars at night, and nobody gets wedged among the pieces.
 Spots came from `checks/pickspots.mjs` (clear of roads, trees, water and discoveries) and `checks/placeden.mjs`
 (props and colliders around each named place).
+
+## Round 35
+
+`t35.mjs` (10 checks): the shared text box (playtest notes, save codes, the playtest report). If your partner opened
+one while yours was up, yours was removed without being closed and you stayed frozen for the rest of the session.
+Now a partner's box can't be snatched (they get a "try again when they're done" toast), your own old box closes
+properly, and a box whose owner leaves the game closes itself.
+
+`d35.mjs`: probe of which prompt wins in front of every door at eight hours of the day. Only a resident's doorstep
+chore (a few seconds) ever beats a door; no lasting takeovers like the meteor shower.
+
+`t36.mjs` (11 checks): the top of the beach (sun parasols, deck chairs, a barrel and crate), a bench and signpost on
+the coast path, and a bench, birdbath and lookout telescope on the island facing the lighthouse. Deck chairs hold one
+each: the other player gets no seat prompt and takes the next chair. Checked with `checks/pickspots2.mjs` and
+`checks/hprof.mjs` (a text height map: the beach is all slope, so the chairs sit on the flat at its top).
