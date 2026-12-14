@@ -462,7 +462,7 @@ counting tokens──▶ tallies: walk the Way at night, stand on edge and turn,
 kiln ash       ──▶ cinders: tumble over the stair head after dark, their edges still holding a little heat
 glaze moths    ──come to── Kolu's marks once they warm, the glass of the opened row, and a resting cinder
 shims ──slide from── him;  spalls ──scatter from── his feet;  tallies ──drop flat for── him
-shim sliding ──sets off── spalls;  pipes passing ──knock── the gate's chimes;  cinders ──warm on── sung stones, pipe mouths
+shim sliding ──sets off── spalls;  a dust devil ──puts up── spalls, ──sends off── shims and tallies;  pipes passing ──knock── the gate's chimes;  cinders ──warm on── sung stones, pipe mouths
 ```
 
 - **Shims.** Wedges of dressed stone, tooled along their length, with four short stone pins under them.
@@ -485,7 +485,7 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
   through it, hooting with the wind in their bores, always east, knocking the chimes under the lintel as
   they pass. Between dusk and dusk they lie end to end in the old bed west of the gate, the way they were laid.
-  Kicked, one rolls a hand's width with a hollow knock and lies where it stops; it never gets up by day. Each puffs up a little of the bed's dust as it lifts out and as it comes back down.
+  Kicked, one rolls a hand's width with a hollow knock and lies where it stops; it never gets up by day. Each puffs up a little of the bed's dust as it lifts out and as it comes back down. A gust carries their dusk loop off east and spins them faster; the first hard push of one sounds across the nearest bore, a long low hoot.
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
   stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep
   in three small colonies. Stand still long enough among them and they come and stand round him in a ring,
@@ -494,7 +494,7 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   stitched tracks the wind fills by morning. Two that meet stand up face to face and count each other, a tock
   each in turn, then turn their backs and go on. A cinder lying open on a stone keeps still, so a tally goes
   over, stands at the foot of the stone facing it and gives it one tock. A footprint of his that one comes across a while after he made it is counted the same way, from the heel. By day a low heave in the sand shows where each went down,
-  and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same. None of them will stand on edge in a strong gust: they lie down flat, rocking a moment like dropped dishes, wait it out, and stand again nearly together when it drops.
+  and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same. Stand still till they ring him and then move, and they count him back down, one lower tock each, before they go. None of them will stand on edge in a strong gust: they lie down flat, rocking a moment like dropped dishes, wait it out, and stand again nearly together when it drops.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
   over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash;
   one low over the ground throws a faint warm round on it. One tumbling in under the Low Gate's lintel
