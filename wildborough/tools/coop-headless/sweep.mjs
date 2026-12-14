@@ -2,7 +2,7 @@
 // Player 1 uses it, Player 2 uses it while Player 1 is still busy, then both let go and walk away.
 // Reports script errors and anyone left unable to walk. START/COUNT pick a slice, LOC=world|all.
 import { start } from './common.mjs';
-const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];
+const S = await start({}); const g = S.g, out = S.out; const P = process.env.SWAP ? [S.P(1), S.P(0)] : [S.P(0), S.P(1)];
 const items = process.env.DYN ? [...g.interactions.items.values()].filter((it) => typeof it.pos === 'function') : [...g.interactions.items.values()].filter((it) => it.pos && typeof it.pos !== 'function' && Number.isFinite(it.pos.x) && (process.env.LOC === 'all' || !it.loc || it.loc === 'world') && (process.env.LOC === 'all' ? it.loc && it.loc !== 'world' : Math.abs(it.pos.x) < 600));
 const a = +process.env.START || 0, n = +process.env.COUNT || items.length; const list = items.slice(a, a + n);
 out(`interactions ${items.length}, testing ${a}..${a + list.length - 1}`);
@@ -14,7 +14,7 @@ for (const it of list) {
   if (g.interactions.items.get(it.id) !== it) continue;
   const q = typeof it.pos === 'function' ? it.pos() : it.pos; if (!q || !Number.isFinite(q.x) || Math.abs(q.x) > 600) continue; const e0 = g.playtest.errors.length + S.errors.length;
   try {
-    const put = (i, x, z) => (it.loc && it.loc !== 'world' ? P[i].teleport(x, g.groundAt(x, z, (q.y || 0) + 3, it.loc), z, it.loc, 0) : S.place(i, x, z, 0));
+    const put = (i, x, z) => (it.loc && it.loc !== 'world' ? P[i].teleport(x, g.groundAt(x, z, (q.y || 0) + 3, it.loc), z, it.loc, 0) : S.place(P[i].slot, x, z, 0));
     put(0, q.x, q.z); put(1, q.x + 0.7, q.z); S.step(2);
     let used = 0;
     const l0 = it.label && it.label(P[0]); if (l0) { it.act(P[0]); used++; S.step(20); }

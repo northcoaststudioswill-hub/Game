@@ -117,3 +117,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   - `LOC=all` covers rooms indoors, `DYN=1` covers prompts that move (people, pets, vehicles), `HOUR=22` runs it at night, `START`/`COUNT` pick a slice.
   - Round 38 result: 418 prompts by day and by night, no errors, nobody stuck.
 - Also: a stray's prompt does nothing if the stray has just wandered off at nightfall.
+
+## Round 39: cliffs, pier and park; sweep with Player 2 first
+
+- `t40.mjs` (7 checks): a signpost and birdbath at the cliff-top lookout, a signpost and bench at the pier's landward end, and a picnic table, birdbath and signpost on the park lawn between the flower beds. The bench seats two, all 12 signposts read, no sign steals a prompt, nobody gets wedged.
+- `sweep.mjs` now takes `SWAP=1` to let Player 2 go first. Result: no errors, nobody stuck, by day and night.
+- `d40.mjs`: a probe that watches a few hours of town life and counts residents standing inside each other and residents who hop when stuck.
