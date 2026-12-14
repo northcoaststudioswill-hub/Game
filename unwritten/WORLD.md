@@ -460,30 +460,41 @@ kiln shelves   ──▶ kiln-kites: ride the warm air over the drop, fold on th
 water pipe     ──▶ pipes: fly the old bed at dusk and through the gate, east, the way the Long Voice went
 counting tokens──▶ tallies: walk the Way at night, stand on edge and turn, as if being counted
 kiln ash       ──▶ cinders: tumble over the stair head after dark, their edges still holding a little heat
-glaze moths    ──come to── Kolu's marks once they warm, and the glass of the opened row
+glaze moths    ──come to── Kolu's marks once they warm, the glass of the opened row, and a resting cinder
 shims ──slide from── him;  spalls ──scatter from── his feet;  tallies ──drop flat for── him
+shim sliding ──sets off── spalls;  pipes passing ──knock── the gate's chimes;  cinders ──warm on── sung stones, pipe mouths
 ```
 
 - **Shims.** Wedges of dressed stone, tooled along their length, with four short stone pins under them.
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
-  lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone.
+  lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone,
+  setting off any spall it passes. At dusk they go down into the joints of their stones, head first, grinding
+  out a little dust, and come up again in the morning.
 - **Spalls.** The chips struck off when the Makers dressed their stone; a few of them are alive. Each
   keeps two flakes of mica folded under it. Walked up on, it springs with a knap, turns over once in the
-  air and comes down a few strides off, a chip again. In the heat of the day they tick against each other.
+  air and comes down a few strides off, a chip again, with a click and a short skitter. In the heat of the
+  day they tick against each other. A spall at rest casts no more shadow than the dead chips round it.
 - **Kiln-kites.** Thin curved leaves of fired clay, celadon on top, bare terracotta under, mended down the
   middle. They fold on the mend to fly, glide on the warm air coming up the escarpment, drop down the face
   folded shut like a tile, and row themselves back up. The wind through the hole in each one's fore end
-  makes a hollow falling note. One sits folded on the tall post at the stair head when no one is near.
+  makes a hollow falling note, and another often answers from further round, lower. One sits folded on the
+  tall post at the stair head when no one is near; in a gust it cracks open a little and hums.
 - **Pipes.** Lengths of the clay pipe laid along the Long Voice's bed, with two thin fins, spinning on their
   length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
-  through it, hooting with the wind in their bores, always east.
+  through it, hooting with the wind in their bores, always east, knocking the chimes under the lintel as
+  they pass. Between dusk and dusk they lie end to end in the old bed west of the gate, the way they were laid.
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
   stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep
   in three small colonies. Stand still long enough among them and they come and stand round him in a ring,
-  on edge, turning: counting him. (A Draft draws whatever keeps still; a tally counts it.)
+  on edge, turning: counting him. (A Draft draws whatever keeps still; a tally counts it.) They leave fine
+  stitched tracks the wind fills by morning. By day all that shows of a colony is its broken tallies, half
+  sunk, pale on top: counts that cracked, kept with the others all the same.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
-  over the stair head, curling and uncurling, their edges glowing faintly.
+  over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash.
+  Now and then one lies open on the top of a stone he has sung, where the song left a little warmth, or
+  across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
+  the same kilns. Glass moths come over to work the air round it.
 - His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.
 
 ### If he comes apart
