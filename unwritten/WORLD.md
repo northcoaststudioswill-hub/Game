@@ -502,6 +502,9 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   Now and then one lies open on the top of a stone he has sung, where the song left a little warmth, or
   across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
   the same kilns. Glass moths come over to work the air round it.
+- **Glaze moths, out here.** After dark they work the air at the opened row's glass and, once his stones
+  have sung, at Kolu's marks. By day they lie flat on the glass with their wings spread, hard to tell from
+  the glaze; walk too near and one goes up, flutters a little way along and settles flat again.
 - His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.
 
 ### If he comes apart

@@ -1640,7 +1640,9 @@ export class KolusWay {
 
   _moths(dt, player, night) {
     const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
-    this.mothPts.visible = on; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = on; if (!on) return;
+    this.mothPts.visible = on;
+    if (!on) { const dayOn = player.x > 30 && Math.abs(player.x - (ROW18.x0 + ROW18.x1) / 2) < 45; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = dayOn; if (dayOn) this._mothsDay(dt, player); return; }
+    this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = true;
     const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
     // the glaze on their wings gives back the light they are at
     this.mothWingMat.emissiveIntensity = 0.25 + 0.6 * lamp;
@@ -1674,6 +1676,9 @@ export class KolusWay {
       if (m.atMarks) x -= (1 - k) * 0.1; // the lintel face is west: they work the air in front of it
       // a drifting fallback when the light is weak: they wander, thinner
       x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
+      // getting up off the glass as it gets dark: from where it lay by day, not from nowhere
+      if (m.day) { m.ox = m.day.x - x; m.oz = m.day.z - z; m.oy = terrainHeight(m.day.x, m.day.z) + 0.026 - y; m.day = null; }
+      if (m.ox !== undefined) { const f = Math.exp(-dt * 0.8); m.ox *= f; m.oy *= f; m.oz *= f; x += m.ox; y += m.oy; z += m.oz; if (Math.abs(m.ox) + Math.abs(m.oy) + Math.abs(m.oz) < 0.005) m.ox = undefined; }
       if (m.sit > 0) {
         // on his shoulder, wings opening and closing slowly
         const e = m.sit * m.sit * (3 - 2 * m.sit), sx = player.x + 0.14, sy = player.y + 1.52, sz = player.z - 0.1;
@@ -1696,6 +1701,42 @@ export class KolusWay {
       c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
     }
     this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
+    this.mothWings[0].instanceMatrix.needsUpdate = this.mothWings[1].instanceMatrix.needsUpdate = this.mothBodies.instanceMatrix.needsUpdate = true;
+  }
+
+  /** By day the moths of the glass lie flat on it with their wings spread, hard to tell from the glaze; walk too
+   *  near and one goes up, flutters a little way along the row and settles flat again. */
+  _mothsDay(dt, player) {
+    const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
+    const zero = this._mz || (this._mz = new THREE.Matrix4().makeScale(0, 0, 0));
+    this.mothWingMat.emissiveIntensity = 0.25;
+    for (let i = 0; i < this.moths.length; i++) {
+      const m = this.moths[i];
+      if (m.atMarks) { this.mothWings[0].setMatrixAt(i, zero); this.mothWings[1].setMatrixAt(i, zero); this.mothBodies.setMatrixAt(i, zero); continue; }
+      const D = m.day || (m.day = { x: m.hx, z: m.hz, yaw: m.ph * 2.3, fl: 0, dur: 1, fx: 0, fz: 0 });
+      m.ph += dt;
+      let x = D.x, z = D.z, y = terrainHeight(x, z) + 0.026, flap, pitch = 0;
+      if (D.fl <= 0 && Math.abs(player.x - D.x) < 1.5 && Math.hypot(player.x - D.x, player.z - D.z) < 1.4) {
+        D.fx = D.x; D.fz = D.z; D.dur = D.fl = 1.8 + Math.random() * 1.6;
+        D.x = Math.max(ROW18.x0 + 0.6, Math.min(ROW18.x1 - 0.6, D.x + (D.x > player.x ? 1 : -1) * (1.5 + Math.random() * 2.5)));
+        D.z = ROW18.z + (Math.random() - 0.5) * 1.2;
+        this._note('moth-glass-day', D.fx, D.fz, 4);
+      }
+      if (D.fl > 0) {
+        D.fl -= dt; const u = 1 - Math.max(0, D.fl) / D.dur, e = u * u * (3 - 2 * u);
+        x = D.fx + (D.x - D.fx) * e + Math.sin(m.ph * 9 + i) * 0.12 * Math.sin(u * Math.PI);
+        z = D.fz + (D.z - D.fz) * e + Math.cos(m.ph * 8 + i) * 0.12 * Math.sin(u * Math.PI);
+        y = terrainHeight(x, z) + 0.026 + Math.sin(u * Math.PI) * 0.7 + Math.sin(m.ph * 7 + i) * 0.06 * Math.sin(u * Math.PI);
+        const want = Math.atan2(D.x - D.fx, D.z - D.fz) + Math.sin(m.ph * 6) * 0.5; let d = want - D.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); D.yaw += d * Math.min(1, dt * 8);
+        flap = u > 0.92 ? 0.15 : 0.25 + 0.95 * (0.5 + 0.5 * Math.sin(m.ph * 28 + i));
+      } else {
+        // flat out on the glass, now and then a slow fan of the wings
+        flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+      }
+      _v.set(x, y, z);
+      for (let side = 0; side < 2; side++) { _e.set(pitch, D.yaw, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
+      _e.set(pitch, D.yaw, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
+    }
     this.mothWings[0].instanceMatrix.needsUpdate = this.mothWings[1].instanceMatrix.needsUpdate = this.mothBodies.instanceMatrix.needsUpdate = true;
   }
 
