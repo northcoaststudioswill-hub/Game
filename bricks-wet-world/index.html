@@ -7550,7 +7550,7 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  {const B=BAYB.lanes,W=20,D=14,H=roofH(BAYB.lanes,6);PLACE.r24.lanesH=H;let sp=null;for(const sx of[1,-1]){const[cx,,cz]=toWorld(B,sx*(W/2+.9),0,D/2-1.5);if(plOK(cx,cz,.6)){sp=[cx,cz,sx];break}}
   if(sp){const[x,z,sx]=sp,y=plG(x,z),ly=y-B.position.y,tin=vinyl('#8d96a0',{roughness:.45,metalness:.3});add(CYL(.09,.09,H-.6,8),tin,B,[sx*(W/2+.07),(H+.6)/2,D/2-1.5]);add(CYL(.09,.09,.6,8),tin,B,[sx*(W/2+.3),.75+ly,D/2-1.5],[0,0,sx*Math.PI/2.6]);
    const s=grp(x,z,B.rotation.y);add(RBOX(1,.04,1,.02),DARK,s,[0,.02,0]);for(let i=-2;i<=2;i++)add(RBOX(.06,.05,.9,.01),vinyl('#5a6068',{metalness:.6}),s,[i*.18,.045,0]);
-   const ball=add(SPH(.32,18,12),vinyl('#2a3a8a',{roughness:.15,clearcoat:1}),s,[.12,.2,.08]);for(const[a,b]of[[.0,.32],[.12,.3],[-.1,.3]])add(SPH(.045,8,6),DARK,s,[.12+a*.6,.2+b*.6,.08+.18],[0,0,0]);
+   const ball=add(SPH(.32,18,12),vinyl('#2a3a8a',{roughness:.15,clearcoat:1}),s,[.12,.2,.08]);PLACE.r24.ballM=ball;for(const[a,b]of[[.0,.32],[.12,.3],[-.1,.3]])add(SPH(.045,8,6),DARK,s,[.12+a*.6,.2+b*.6,.08+.18],[0,0,0]);
    const[ox,oy,oz]=toWorld(B,sx*(W/2+.55),.6+ly,D/2-1.5);plEm({k:'arc',n:8,x:ox,y:oy,z:oz,v:.7,up:.1,sweep:0,base:B.rotation.y+sx*Math.PI/2,per:.55,area:'Gutter Lanes',sm:1,gy:y+.05,ring:0});
    colCyl(x+0,z,.35,y,y+.5);PLACE.r24.grate=[x,z]}}
  /* Cemetery: low mist after dark */
@@ -7582,6 +7582,13 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  {const g=LANTERN;let sp=null;for(let i=0;i<10;i++){const a=i*2.399,r=2.6+i*.3,x=g.x+Math.cos(a)*r,z=g.z+Math.sin(a)*r;if(plOK(x,z,.5)){sp=[x,z];break}}
   if(sp){const[x,z]=sp,s=grp(x,z,0);add(RBOX(.7,.06,.7,.02),DARK,s,[0,.03,0]);for(let i=-2;i<=2;i++)add(RBOX(.05,.05,.62,.01),vinyl('#5a6068',{metalness:.6}),s,[i*.13,.06,0]);
    plEm({k:'steam',n:10,x,y:s.position.y+.08,z,per:4,area:'Lantern Hill',bg:1});PLACE.r26.vent=[x,z]}}
+ /* round 27: the new water spots answer a ground pound, like the ballot box does */
+ PLACE.r27={hits:{}};const pnd=(id,x,z,y,r,cool,fn)=>{POUNDS.push({x,z,y,r,cool:0,id:'w_'+id,fn:p=>{PLACE.r27.hits[id]=(PLACE.r27.hits[id]||0)+1;fn(p);return cool}})};
+ const once=(id,line)=>{if(PLACE.r27.hits[id]===1)try{say(line)}catch(e){}};
+ if(PLACE.r24.grate){const[x,z]=PLACE.r24.grate;pnd('grate',x,z,plG(x,z)-.5,1.3,90,p=>{PLACE.pop={t:T};tone(220,80,.35,'triangle',.1);tone(140,60,.5,'sine',.08,.15);burst(x,p.y+.6,z,14,'#cfe8ff',3,3,.5,.8);for(let k=0;k<2;k++)cash(x+rnd(-1,1),z+rnd(-1,1),p.y+1.4);once('grate',"Strike. Drain's clear.")})}
+ if(PLACE.r24.barrel){const[x,z]=PLACE.r24.barrel;pnd('barrel',x,z,plG(x,z)-1.1,1.6,45,p=>{burst(x,p.y+1.2,z,26,'#bfe6ff',4,5,.7,1);tone(600,200,.25,'sine',.1);cash(x+rnd(-1,1),z+rnd(-1,1),p.y+1.6);PLACE.boost={t:T,area:'City Hall'};once('barrel','City property. Mostly water.')})}
+ if(PLACE.r24.font){const[x,z]=PLACE.r24.font;pnd('font',x,z,plG(x,z)-1.15,1.6,45,p=>{burst(x,p.y+1.2,z,16,'#ffffff',2.5,3,.6,.8);for(const[f,d]of[[784,0],[988,.18],[1175,.36]])tone(f,f*.995,.9,'sine',.07,d);cash(x+rnd(-1,1),z+rnd(-1,1),p.y+1.6);once('font','That counts as church, right?')})}
+ if(PLACE.r26.fount){const f=MOTEL.fount;pnd('fount',f[0],f[2],MOTEL.y,2.4,60,p=>{PLACE.boost={t:T,area:'Mistake Motel'};tone(300,900,.4,'sine',.08);for(let k=0;k<2;k++)cash(f[0]+rnd(-1.5,1.5),f[2]+rnd(-1.5,1.5),MOTEL.y+1.6);once('fount','Big wish. Tiny fountain.')})}
  /* the splash: one small spray reused wherever Brick lands a step in a puddle */
  PLACE.spl=plEm({k:'splash',n:14,x:0,y:-50,z:0,per:1,t:-9,mud:0,sm:1,area:'splash'});
  let tot={sm:0,bg:0,fg:0};for(const e of PLACE.em){const key=e.fg?'fg':e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
@@ -7604,6 +7611,7 @@ function plUpd(dt){if(!PLACE.sm)return;let smOn=false,bgOn=false;let fgOn=false,
  for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=(e.k==='splash'?T-e.t<.6:d<(e.fg?80:60)&&(!e.fg||dayK()<.5))&&!INDOOR,arr=e.fg?fp:e.bg?bp:sp,col=e.fg?fc:e.bg?bc:sc;
   if(!on){if(e.on){for(let i=0;i<e.n;i++)arr[(e.i0+i)*3+1]=-999;e.on=false;if(e.fg)fgDirty=true;else if(e.bg)bgDirty=true;else smDirty=true;if(e.rg)e.rg.visible=false}continue}
   e.on=true;if(e.fg){fgOn=true;fgDirty=true}else if(e.bg){bgOn=true;bgDirty=true}else{smOn=true;smDirty=true}
+  const bo=PLACE.boost&&PLACE.boost.area===e.area&&T-PLACE.boost.t<4?1:0;if(e.k==='fount')e.v=bo?4.6:1.9;if(e.k==='arc'&&e.area==='City Hall')e.v=bo?2.6:.9;
   for(let i=0;i<e.n;i++){const j=(e.i0+i)*3,p=((T/e.per+i/e.n)%1+1)%1,tt=p*e.per;let x=e.x,y=e.y,z=e.z,b=1;
    if(e.k==='drip'){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G);if(tt<ft){y=e.y-.5*G*tt*tt}else y=-999;b=.9}
    else if(e.k==='arc'){const a=e.base+(e.sweep?Math.sin(T*.7)*e.sweep:0),s=(i%3)*.12+1;const fx=Math.sin(a),fz=Math.cos(a);x+=fx*e.v*s*tt;z+=fz*e.v*s*tt;y+=e.up*e.v*tt-.5*G*tt*tt;if(e.gy===undefined)e.gy=plG(e.x,e.z);if(y<e.gy+.02)y=-999;if(e.head&&i===0)e.head.rotation.y=a-e.head.parent.rotation.y+Math.PI/2;b=.95}
@@ -7633,7 +7641,10 @@ function plFoot(dt){const F=PLACE.fp,M=new THREE.Matrix4(),Q=new THREE.Quaternio
  for(let i=0;i<F.n;i++){if(F.t[i]<0)continue;const age=T-F.t[i],k=age<4?1:Math.max(0,1-(age-4)/2.5);if(k<=0){F.t[i]=-99;M.makeScale(0,0,0);F.im.setMatrixAt(i,M);dirty=true;continue}
   if(age>=4||dirty){const p=F.pos[i];Q.setFromAxisAngle(Y,p[3]);S.set(.085*k,1,.14*k);M.compose(V.set(p[0],p[1],p[2]),Q,S);F.im.setMatrixAt(i,M);dirty=true}}
  if(dirty)F.im.instanceMatrix.needsUpdate=true}
-function placeUpd(dt){if(state!=='play')return;plSplash();plWet(dt);plFoot(dt);plUpd(dt);plMusic()}
+function plPop(){const b=PLACE.r24.ballM;if(!b||!PLACE.pop)return;const g=POUNDS.find(q=>q.id==='w_grate'),u=T-PLACE.pop.t;
+ if(g&&g.cool<=0){b.position.set(.12,.2,.08);b.rotation.set(0,0,0);PLACE.pop=null;return}
+ const k=Math.min(1,u/.7);b.position.set(.12+1.5*k,.2+.12*k+Math.sin(k*Math.PI)*1.1,.08+.3*k);b.rotation.z=-k*7}
+function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plWet(dt);plFoot(dt);plUpd(dt);plMusic()}
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
