@@ -662,16 +662,18 @@ export class KolusWay {
         for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) P.setY(i, P.getY(i) * 0.3);
         g.translate(0, 0.011, 0); g.computeVertexNormals(); return g;
       })();
+      // (all nine are drawn together: one draw for the chips and one for each side's flakes)
+      this._spallIM = this._instSet('spall', 9, [[hopBody, body], [wG, wing], [wG, wing]]);
       this.hoppers = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'spall';
-        g.add(new THREE.Mesh(hopBody, body));
-        const wl = new THREE.Mesh(wG, wing), wr = new THREE.Mesh(wG, wing);
+        const bo = new THREE.Object3D(); g.add(bo);
+        const wl = new THREE.Object3D(), wr = new THREE.Object3D();
         wl.position.set(-0.03, 0.02, 0); wr.position.set(0.03, 0.02, 0); wl.visible = wr.visible = false; g.add(wl, wr);
         const sp = {}; spineAt(0.25 + rng() * 0.62, sp);
         const off = (rng() < 0.5 ? -1 : 1) * (0.45 + rng() * 0.45), x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
         g.position.set(x, this._top(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.6); g.visible = false;
         this.group.add(g);
-        return { g, wl, wr, hx: x, hz: z, hop: null, rest: 0 };
+        return { g, wl, wr, ip: [[g, bo], [g, wl], [g, wr]], hx: x, hz: z, hop: null, rest: 0 };
       });
       // the dead chips they lie among, scattered about each one's patch, so a live one is only a chip till it moves
       {
@@ -1105,6 +1107,7 @@ export class KolusWay {
     if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     this._instSync(this._cinderIM, this.bats);
+    this._instSync(this._spallIM, this.hoppers);
     this._instSync(this._kiteIM, this.birds);
     if (this._kiteIM.on) { const f = this._kiteIM.flash; this.birds.forEach((b, k) => { f.array[k] = b.glaze.emissiveIntensity; }); f.needsUpdate = true; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
@@ -2357,7 +2360,7 @@ export class KolusWay {
       if (vis) { it.g.updateMatrix(); for (const c of it.g.children) c.updateMatrix(); }
       for (let j = 0; j < ims.length; j++) {
         const path = it.ip[j];
-        if (!vis || !path) { ims[j].setMatrixAt(k, zero); continue; }
+        if (!vis || !path || !path[path.length - 1].visible) { ims[j].setMatrixAt(k, zero); continue; }
         use[j] = 1; m.copy(path[0].matrix);
         for (let q = 1; q < path.length; q++) { if (q > 1) path[q].updateMatrix(); m.multiply(path[q].matrix); }
         ims[j].setMatrixAt(k, m);
