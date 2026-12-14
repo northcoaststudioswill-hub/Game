@@ -264,6 +264,10 @@ export class Economy {
   }
   sleep(p) {
     const g = this.game, st = this.st;
+    // the clock is shared: don't skip hours out from under your partner in the middle of something
+    const q = g.partnerOf(p);
+    const doing = !q ? null : q.court ? 'a match' : q.fishing ? 'fishing' : q.mode === 'vehicle' ? 'a drive' : q.emote === 'balloon' ? 'a balloon ride' : q.carry ? 'carrying something' : q.photo ? 'taking a photo' : q.dialog ? 'a conversation' : null;
+    if (doing) { g.toast(p, `${q.name} is in the middle of ${doing}. Sleep once they're done.`); g.toast(q, `${p.name} is ready for bed.`); return; }
     if (g.houses) g.houses.sleptIn = p.loc;
     const where = g.houses ? g.houses.name(p.loc) : 'Brightwater';
     const night = st.hour > 19 || st.hour < 5;

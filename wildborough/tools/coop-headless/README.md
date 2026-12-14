@@ -47,3 +47,13 @@ What it found and what was fixed:
 - a resident working beside the café patio could pin you between a table and a planter (you now squeeze past when there is nowhere to step)
 
 `t30.mjs` covers all three (9 checks).
+
+## Round 32: the shared clock
+
+`fuzz.mjs` now takes `ROOMS=1` to hop both players into random buildings instead of to doors. `spot.mjs x,z ...` walks
+eight ways from each spot, to tell a real trap from a wall. Seven more two-player runs (phone landscape and portrait,
+1080p, inside every building) gave no errors and no real traps.
+
+Fixed: going to bed (or a nap) skipped the shared clock even while your partner was fishing, driving, mid-match, in the
+balloon, carrying, taking a photo or talking. Now the bed tells you to wait and lets your partner know you're ready.
+`t31.mjs` covers it, plus the "nod and you're next" when both talk to the same resident (6 checks).

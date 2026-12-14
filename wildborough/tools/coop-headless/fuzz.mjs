@@ -21,7 +21,8 @@ for (let f = 0; f < mins * 3600; f++) {
   }
   if (f % 600 === 0) { // every 10 s, maybe hop somewhere
     const r = rnd();
-    if (r < 0.35) { const d = spots[Math.floor(rnd() * spots.length)]; S.place(0, d.x + 2, d.z + 2); if (S.P(1)) S.place(1, d.x + 3, d.z + 2.5); }
+    if (process.env.ROOMS && r < 0.5) { const ids = Object.keys(g.interiors.list); const id = ids[Math.floor(rnd() * ids.length)]; for (const k of [0, 1]) if (S.P(k) && (k === 0 || rnd() < 0.8)) { try { g.interiors.enter(S.P(k), id); } catch (e) { out('enter ' + id + ' ' + e.message); } } }
+    else if (r < 0.35) { const d = spots[Math.floor(rnd() * spots.length)]; S.place(0, d.x + 2, d.z + 2); if (S.P(1)) S.place(1, d.x + 3, d.z + 2.5); }
     else if (r < 0.5) { const d = spots[Math.floor(rnd() * spots.length)], k = Math.floor(rnd() * 2); if (S.P(k)) S.place(k, d.x + 2, d.z + 2); }
     if (rnd() < 0.2) g.state.hour = (g.state.hour + rnd() * 6) % 24;
   }
