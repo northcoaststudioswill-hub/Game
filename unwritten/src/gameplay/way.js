@@ -295,6 +295,25 @@ export class KolusWay {
       this.group.add(this.marks); this.markGlow = 0;
     }
 
+    // moths: after dark a few pale ones find the only lights out here, Kolu's marks once they warm and the
+    // glass along the opened row, and flutter at them, bumping in and falling off
+    {
+      const G = S.gate, gy = C.terrain(G.x, G.z), rng = makeRng(1919), N = 11;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.05, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.visible = false; pts.name = 'moths'; this.group.add(pts); this.mothPts = pts;
+      this.moths = [];
+      for (let i = 0; i < N; i++) {
+        const atMarks = i < 5;
+        const hx = atMarks ? G.x - 0.85 : ROW18.x0 + 0.8 + rng() * (ROW18.x1 - ROW18.x0 - 1.6);
+        const hz = atMarks ? G.z - 0.2 + (rng() - 0.5) * 0.8 : ROW18.z + (rng() - 0.5) * 1.2;
+        const hy = atMarks ? gy + 5.88 : terrainHeight(hx, hz) + 0.35 + rng() * 0.3;
+        this.moths.push({ atMarks, hx, hy, hz, r: 0.18 + rng() * 0.35, a: rng() * 6.283, fa: (rng() < 0.5 ? -1 : 1) * (2.2 + rng() * 1.6), ph: rng() * 9, bump: 0, cool: rng() * 3 });
+      }
+    }
+
     // dry brush: balls of dead shrub the gusts break loose and roll down the shelves, bouncing, till they
     // fetch up against a rock or go over the lip
     {
@@ -454,6 +473,7 @@ export class KolusWay {
     if (night > 0.05) for (const s of this.stones) if (this.found.has(s.id)) {
       s.glow.visible = true; s.glow.material.uniforms.uA.value = Math.max(s.glow.material.uniforms.uA.value, 0.1 * night * (0.85 + 0.15 * Math.sin(s.t * 0.9)));
     }
+    this._moths(dt, player, night);
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
@@ -609,6 +629,32 @@ export class KolusWay {
       if (L.bob < -0.6) L.bob = 3 + Math.random() * 5;
       g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
     }
+  }
+
+  _moths(dt, player, night) {
+    const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
+    this.mothPts.visible = on; if (!on) return;
+    const p = this.mothPts.geometry.attributes.position.array, c = this.mothPts.geometry.attributes.color.array;
+    for (let i = 0; i < this.moths.length; i++) {
+      const m = this.moths[i];
+      // the marks only draw them once they hold light; the glass always glows a little after dark
+      const pull = Math.min(1, m.atMarks ? this.markGlow * lamp : lamp * 0.8);
+      m.ph += dt; m.a += dt * m.fa * (0.8 + 0.4 * Math.sin(m.ph * 1.7));
+      // now and then one flies straight in at the light, knocks against it and drops away
+      if ((m.cool -= dt) < 0 && m.bump <= 0) { m.bump = 0.5; m.cool = 1.5 + Math.random() * 3; }
+      if (m.bump > 0) m.bump -= dt;
+      const k = m.bump > 0 ? Math.sin((m.bump / 0.5) * Math.PI) : 0, r = m.r * (1 - 0.8 * k);
+      const jit = 0.05 * Math.sin(m.ph * 23 + i) + 0.03 * Math.sin(m.ph * 37 + i * 2);
+      let x = m.hx + Math.cos(m.a) * r * 0.6 + jit, z = m.hz + Math.sin(m.a) * r, y = m.hy + Math.sin(m.a * 1.6 + i) * r * 0.5 + jit;
+      if (m.atMarks) x -= (1 - k) * 0.1; // the lintel face is west: they work the air in front of it
+      // a drifting fallback when the light is weak: they wander, thinner
+      x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
+      p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+      // wingbeat as a flicker of pale light
+      const b = lamp * (0.25 + 0.75 * pull) * (0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i)));
+      c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
+    }
+    this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
   }
 
   _bats(dt) {
