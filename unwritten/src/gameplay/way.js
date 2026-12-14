@@ -958,6 +958,7 @@ export class KolusWay {
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.075, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.name = 'lip-grit'; pts.visible = false; this.group.add(pts);
       this.lipGrit = { pts, N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), age: new Float32Array(N).fill(99), life: new Float32Array(N).fill(1), ph: Float32Array.from({ length: N }, () => rng() * 6.283), glint: Float32Array.from({ length: N }, () => rng()), acc: 0, next: 0, clear: true };
+      const G = this.lipGrit; G.pc = G.ph.map(Math.cos); G.ps = G.ph.map(Math.sin); G.pc2 = G.ph.map((v) => Math.cos(v * 1.7)); G.ps2 = G.ph.map((v) => Math.sin(v * 1.7));
     }
 
     // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
@@ -1540,6 +1541,20 @@ export class KolusWay {
     if (dirty) { P.needsUpdate = true; C.needsUpdate = true; }
   }
 
+  /** The ground at the lip and down the face beside the stair, bilinear from a table. */
+  _gritFloor(x, z) {
+    let T = this._gfT;
+    if (!T) {
+      const x0 = 110, z0 = -3, st = 0.25, nx = 89, nz = 65, h = new Float32Array(nx * nz);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = terrainHeight(x0 + i * st, z0 + j * st);
+      T = this._gfT = { x0, z0, st, nx, nz, h };
+    }
+    // (a fleck that has wandered off the table's edge is fading anyway: it takes the ground at the edge)
+    const fx = Math.min(T.nx - 1.001, Math.max(0, (x - T.x0) / T.st)), fz = Math.min(T.nz - 1.001, Math.max(0, (z - T.z0) / T.st));
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * T.nx + i, H = T.h;
+    return (H[o] * (1 - u) + H[o + 1] * u) * (1 - v) + (H[o + T.nx] * (1 - u) + H[o + T.nx + 1] * u) * v;
+  }
+
   _lipGrit(dt, player, night) {
     const G = this.lipGrit; if (!G) return;
     const sy = this.world.sun ? this.world.sun.dir.y : 0.6, heat = Math.max(0, Math.min(1, (sy - 0.25) / 0.45));
@@ -1553,13 +1568,14 @@ export class KolusWay {
     G.acc += dt * rate;
     while (G.acc >= 1) {
       G.acc -= 1; const i = G.next; G.next = (G.next + 1) % N;
-      const x = 122.4 + Math.random() * 4.5, z = 1 + Math.random() * 8, g = terrainHeight(x, z);
+      const x = 122.4 + Math.random() * 4.5, z = 1 + Math.random() * 8, g = this._gritFloor(x, z);
       G.x[i] = x; G.z[i] = z; G.y[i] = Math.min(g + 0.3 + Math.random() * 6, -6.2);
       if (G.y[i] < g + 0.2) G.y[i] = g + 0.2;
       G.vx[i] = -0.1 - Math.random() * 0.2; G.vy[i] = (0.7 + 1.5 * heat) * (0.7 + Math.random() * 0.6);
       G.age[i] = 0; G.life[i] = 5 + Math.random() * 5;
     }
     const sun = this.world.sun ? this.world.sun.dir : null, t = this.gustT;
+    const s1 = Math.sin(t * 1.3), c1 = Math.cos(t * 1.3), s2 = Math.sin(t * 0.9), c2 = Math.cos(t * 0.9);   // (each fleck's sway is these turned by its own phase)
     let live = false;
     for (let i = 0; i < N; i++) {
       const q = i * 3;
@@ -1571,10 +1587,11 @@ export class KolusWay {
       const lift = above < 0 ? 1 : Math.max(0, 1 - above / 2.5);
       G.vy[i] += ((0.9 + 1.4 * heat) * lift - 0.35 - G.vy[i]) * Math.min(1, dt * 0.8);
       G.vx[i] += ((above > -1 ? -0.6 - 0.5 * heat : -0.15) + this.gust * 1.6 - G.vx[i]) * Math.min(1, dt * 1.2);
-      G.x[i] += (G.vx[i] + Math.sin(t * 1.3 + G.ph[i]) * 0.15) * dt;
+      G.x[i] += (G.vx[i] + (s1 * G.pc[i] + c1 * G.ps[i]) * 0.15) * dt;
       G.y[i] += G.vy[i] * dt;
-      G.z[i] += Math.sin(t * 0.9 + G.ph[i] * 1.7) * 0.25 * dt;
-      const g = terrainHeight(G.x[i], G.z[i]);
+      G.z[i] += (s2 * G.pc2[i] + c2 * G.ps2[i]) * 0.25 * dt;
+      // (the ground under each fleck, from a small table of the lip and the face built when they are first seen)
+      const g = this._gritFloor(G.x[i], G.z[i]);
       if (G.y[i] < g + 0.03) { G.y[i] = g + 0.03; G.vy[i] = 0; G.vx[i] *= 0.5; if (G.age[i] < G.life[i] - 0.8) G.age[i] = G.life[i] - 0.8; }   // let down: it settles and is gone
       p[q] = G.x[i]; p[q + 1] = G.y[i]; p[q + 2] = G.z[i];
       const a = G.age[i], fade = Math.min(1, a / 0.8) * Math.min(1, (G.life[i] - a) / 1.2);
