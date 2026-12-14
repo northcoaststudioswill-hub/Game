@@ -1043,6 +1043,13 @@ export class KolusWay {
     if (this.world.shared && this.world.shared.uGust) this.world.shared.uGust.value = this.gust;
     // and in the ears: the wind's body swells with the gusts once he is out on the Way
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
+    // and in the body: he leans into the gusts out on the open Way, and at the lip into the air coming up the
+    // face (read by the animator, a frame late; a world direction the wind blows toward, and how hard)
+    { const out = Math.max(0, Math.min(1, (player.x - 40) / 10)), g = Math.max(0, this.gust - 0.35) / 0.65 * out;
+      const lip = Math.max(0, Math.min(1, (player.x - 113) / 7)) * (0.35 + 0.65 * Math.max(0, Math.min(1, (this._klift ?? 0) / 7))) * (1 - 0.7 * Math.max(0, Math.min(1, (night - 0.4) / 0.3)));
+      const wx = g - lip * 0.8, k = Math.min(1, Math.hypot(wx, 0.12 * g) );
+      const B = this.brace || (this.brace = { x: 1, z: 0, k: 0 });
+      B.x = wx >= 0 ? 1 : -1; B.z = 0.15 * Math.sin(this.gustT * 0.07); B.k = k; }
     // (and the air coming up the face, heard only near the lip; it is strongest when the sun is high)
     if (sound && sound.setDrop) sound.setDrop(Math.max(0, Math.min(1, (player.x - 108) / 12)) * (1 - 0.6 * Math.max(0, Math.min(1, (night - 0.4) / 0.3))), Math.max(0, Math.min(1, (this._klift ?? 0) / 7)));
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else

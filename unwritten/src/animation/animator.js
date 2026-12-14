@@ -30,6 +30,8 @@ export class Animator {
     this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0;
     this.trail = new THREE.Vector3(); this.trailV = new THREE.Vector3(); this.tip = new THREE.Vector3(); this.tipV = new THREE.Vector3();
     this.lookYaw = 0; this.lookPitch = 0;
+    this.wind = null;                          // { x, z, k }: a world direction the wind blows toward and how hard (set by the world)
+    this.brF = 0; this.brR = 0; this.brK = 0;  // bracing into it, eased
     this.lastAttackKey = -1;
     this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
   }
@@ -75,6 +77,26 @@ export class Animator {
     v[O.pelvisRot + 2] += this.lean * 0.55; v[O.spine + 2] += this.lean * 0.55; v[O.head + 2] -= this.lean * 0.6;
     v[O.pelvis] -= this.lean * 0.10;
     v[O.pelvisRot] += this.pitchLean * 0.6; v[O.spine] += this.pitchLean * 0.5; v[O.head] -= this.pitchLean * 0.6;
+
+    // a strong wind: he leans into it, the head lowered and the eyes narrowed when it is in his face; less when
+    // he is moving fast (the stride already carries him forward), none off the ground
+    { const w = this.wind, on = grounded ? W[0] * (1 - 0.6 * smoothstep(3.5, 6.5, speed)) : 0;
+      let wf = 0, wr = 0, wk = 0;
+      if (w && w.k > 0.01 && on > 0) {
+        const n = Math.hypot(w.x, w.z) || 1, sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
+        wf = (w.x * sx + w.z * sz) / n; wr = (w.x * -sz + w.z * sx) / n; wk = w.k * on;
+      }
+      this.brK = damp(this.brK, wk, wk > this.brK ? 2.2 : 1.2, dt);
+      this.brF = damp(this.brF, wf, 3, dt); this.brR = damp(this.brR, wr, 3, dt);
+      const k = this.brK;
+      if (k > 0.002) {
+        const into = Math.max(0, -this.brF) * k, buff = Math.sin(this.time * 13.1) * Math.sin(this.time * 4.3 + 1) * 0.012 * k;
+        v[O.pelvisRot] -= this.brF * k * 0.08; v[O.spine] -= this.brF * k * 0.10 - buff; v[O.head] += into * 0.10;
+        v[O.pelvisRot + 2] -= this.brR * k * 0.05; v[O.spine + 2] -= this.brR * k * 0.07 + buff * 0.6; v[O.head + 2] += this.brR * k * 0.05;
+        for (const a of [O.armL, O.armR]) v[a + A.hand] *= 1 - 0.08 * k;   // the arms drawn in a little
+        this.brSquint = into;
+      } else this.brSquint = 0;
+    }
 
     // landing spring (critically damped-ish), kicked by controller events
     for (const e of c.events) {
@@ -128,7 +150,7 @@ export class Animator {
     const lead = calm * 0.9;   // the eyes run ahead of the head toward where it is turning
     ch.eye.gaze.set(clamp(this.lookYaw * 0.5 + (wantYaw * calm - this.lookYaw) * lead + sac.gx, -1, 1),
       clamp(-this.lookPitch * 0.8 - (wantPitch * calm - this.lookPitch) * lead * 0.8 + sac.gy, -1, 1));
-    ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : 0, 10, dt);
+    ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : Math.min(0.5, (this.brSquint || 0) * 0.6), 10, dt);
     // face: effort draws the brows down and together and sets the mouth
     // the same strokes run the other way for alarm and wonder: brows lift and part, the mouth opens
     const effort = Math.max(W[5], W[3] * 0.8, W[2] * 0.6, smoothstep(5.0, 7.5, speed) * 0.55);

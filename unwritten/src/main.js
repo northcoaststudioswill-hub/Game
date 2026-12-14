@@ -860,6 +860,7 @@ class Game {
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
     if (this.way) this.way.update(dt, c.pos, this.sound, this.dayL ? this.dayL.night : 0);
+    if (this.animator) this.animator.wind = this.way ? this.way.brace || null : null;
     if (this.camp) this.camp.update(dt, c);
     if (this.village && this.hollow && this.hollow.ready && this.camp && !this._storiesApplied) {
       this._storiesApplied = true; this.village.stories.apply();
