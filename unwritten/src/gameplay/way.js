@@ -598,6 +598,8 @@ export class KolusWay {
       const skin = new THREE.MeshStandardMaterial({ color: '#cbb89c', roughness: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: '#8b7458', roughness: 0.9 });
       const top = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 4);
       const G = S.gate;
+      // the gate's sill, where two of the shims' stones are: its ends butt against the posts' inner faces
+      this._sill = { x: G.x, z: G.z, half: 2.5 };
       const spots = [[70, -3.5], [77, 6.5], [90, 7.5], [104, 7], [112, -1.5], [84.5, -8.5], [99, -6.5], [G.x, G.z - 1.2], [G.x, G.z + 1.6], [74, -6.5], [63, 3.4], [95, 4.5], [108, 2.5], [S.waydown.x + 0.5, S.waydown.z - 1.9], [S.waydown.x - 0.2, S.waydown.z - 1.85]]
         .map(([x, z]) => ({ x, z, y: top(x, z) }));
       this.lizSpots = spots; this._top = top;
@@ -1808,8 +1810,52 @@ export class KolusWay {
         // a shim going through a spall patch sets the spalls off
         for (const h of this.hoppers) if (!h.hop && h.rest <= 0 && Math.abs(h.g.position.x - x) < 0.9 && Math.hypot(h.g.position.x - x, h.g.position.z - z) < 0.9) this._startHop(h, x, z, sound);
         L.head.rotation.set(0.12, 0, 0); L.tail.rotation.y = 0;
-        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; L.baseY = this._top(R.x1, R.z1); }
+        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; L.baseY = this._top(R.x1, R.z1);
+          if (R.then) L.tru = { ph: 'turn', t: 0, s: R.s, y0: g.rotation.y, z0: R.z1, n: 0, kick: 0, blows: 4 + (Math.random() < 0.5 ? 1 : 0) }; }
         continue;
+      }
+      // truing: one lying on the gate's sill goes along to where the sill butts against a post, turns, backs its
+      // chisel edge into the joint and knocks itself in, four or five blows of its struck end, harder than its
+      // tapping; grit runs out of the joint; it lies there a moment, and goes back to its place on the sill
+      if (L.tru) {
+        const T = L.tru, SI = this._sill, dp = Math.hypot(player.x - g.position.x, player.z - g.position.z);
+        if (dp < scareR) { L.tru = null; this._truing = null; L.baseY = this._top(g.position.x, g.position.z); L.head.rotation.x = 0; g.children[0].position.y = 0.012; }
+        else {
+          T.t += dt;
+          const yw = T.s > 0 ? Math.PI : 0, tipR = 0.16 * g.scale.x, zj = SI.z + T.s * (SI.half - tipR + 0.03);
+          let z = g.position.z, x = SI.x + (g.position.x - SI.x) * Math.max(0, 1 - dt * 3);
+          if (T.ph === 'turn') {
+            const u = Math.min(1, T.t / 1.1), e = u * u * (3 - 2 * u); let dy = yw - T.y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+            g.rotation.y = T.y0 + dy * e; L.head.rotation.x += (0.1 - L.head.rotation.x) * Math.min(1, dt * 6);
+            if (u >= 1) { T.ph = 'back'; T.t = 0; T.z0 = z; }
+          } else if (T.ph === 'back') {
+            const u = Math.min(1, T.t / 0.8), e = u * u * (3 - 2 * u); z = T.z0 + (zj - T.z0) * e; g.rotation.y = yw;
+            if (u >= 1) { T.ph = 'drive'; T.t = 0.3; }
+          } else if (T.ph === 'drive') {
+            g.rotation.y = yw;
+            // each blow drives it a little further in; the last is followed by the grit running out
+            if (T.t >= 0.5 && T.n < T.blows) {
+              T.t = 0; T.n++; T.kick = 1; z += T.s * 0.006;
+              if (sound && sound.shimTap && dp < 14) sound.shimTap(g.position);
+              if (dp < 16) this._puff(SI.x, g.position.y + 0.02, SI.z + T.s * SI.half, 0, -T.s * 0.3, T.n === T.blows ? 0.7 : 0.3);
+              if (T.n === T.blows) this._note('shim-true', g.position.x, g.position.z, 14);
+            }
+            if (T.n >= T.blows && T.t > 0.6) { T.ph = 'rest'; T.t = 0; }
+          } else if (T.ph === 'rest') {
+            g.rotation.y = yw; L.head.rotation.x += (-0.18 - L.head.rotation.x) * Math.min(1, dt * 3);
+            if (T.t > 2.6) {
+              // and back to its place on the sill, at a creep, head first
+              const sp = this.lizSpots[L.spot], x1 = sp.x + (Math.random() - 0.5) * 0.2, z1 = sp.z + (Math.random() - 0.5) * 0.2, len = Math.hypot(x1 - x, z1 - z);
+              L.run = { settle: (Math.random() - 0.5) * 0.4, x0: x, z0: z, x1, z1, t: 0, dur: Math.max(0.6, len / 0.8), arc: 0, yaw: Math.atan2(x1 - x, z1 - z) };
+              L.tru = null; this._truing = null; L.head.rotation.x = 0;
+            }
+          }
+          // a blow jolts it: the body drops and the struck end jumps
+          T.kick = Math.max(0, T.kick - dt * 7); const kb = T.kick * T.kick * 0.012;
+          g.children[0].position.y = 0.012 - kb * 0.5; L.head.position.y = 0.034 + kb;
+          L.baseY = this._top(x, z); g.position.set(x, L.baseY, z);
+          continue;
+        }
       }
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
       // a ball of dry brush bowling down on it sends it off as he does
@@ -1866,6 +1912,17 @@ export class KolusWay {
         if (d < 12) { const hx = g.position.x + Math.sin(g.rotation.y) * 0.05 * g.scale.x, hz = g.position.z + Math.cos(g.rotation.y) * 0.05 * g.scale.x; this._puff(hx, g.position.y + 0.03, hz, 0, 0, 0.35); }
       }
       if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; L.tapped = false; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
+      // now and then, by day and in still air, one lying on the gate's sill goes to true the joint at a post
+      if ((L.spot === 7 || L.spot === 8) && this._sill && !this._truing && L.up >= 1 && tuck === 0 && this.gust < 0.4 && d < 30) {
+        L.truT = (L.truT ?? 40 + Math.random() * 80) - dt;
+        if (L.truT <= 0 && L.bob > 1) {
+          const SI = this._sill, sgn = g.position.z > SI.z ? 1 : -1, tipR = 0.16 * g.scale.x, zt = SI.z + sgn * (SI.half - tipR - 0.12), x1 = SI.x, len = Math.hypot(x1 - g.position.x, zt - g.position.z);
+          L.truT = 90 + Math.random() * 120; this._truing = L;
+          L.run = { then: true, s: sgn, settle: 0, x0: g.position.x, z0: g.position.z, x1, z1: zt, t: 0, dur: Math.max(0.8, len / 0.7), arc: 0, yaw: Math.atan2(x1 - g.position.x, zt - g.position.z) };
+          L.head.rotation.y = 0;
+          continue;
+        }
+      }
       g.children[0].position.y = 0.012 + b; L.head.position.y = 0.034 + b * 1.3;
       // down into the joint at dusk (head first), up out of it in the morning
       const up = L.up;
