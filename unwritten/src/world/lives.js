@@ -24,7 +24,7 @@ export const LIVES = [
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still', 'shim-true'] },
-  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-wind', 'spall-devil', 'spall-still'] },
+  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-ember', 'spall-wind', 'spall-devil', 'spall-still'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-dusk'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot', 'pipe-line'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-heave', 'tally-broken', 'tally-wind', 'tally-uncount'] },
@@ -94,6 +94,7 @@ export const LIFE_NOTES = {
   'spall-wind': 'I put one up in the middle of a gust and the wind took it. Its flakes went open like a sail and it went twice as far as they ever do, off down the Way, and came down skittering. The ones lying out in the sun had folded flat and were holding on.',
   'spall-devil': 'A dust devil came walking down the Way through a patch of chips, and the chips went up in front of it one after another, flashing, each knap a little after the last, and were carried off on its wind. Not all chips. Spalls.',
   'spall-still': 'I stood a long time without moving among the chips. After a while one by my foot opened its flakes to the sun, as if I were only another stone.',
+  'spall-ember': 'At night a cinder came down low over the chips, and where its warm light lay on the stone one of them opened its flakes a little, the way they open to the sun. It held them to the glow while the cinder hung there, and shut them when it drifted on. So it is not the dark that shuts them. It is the cold.',
   'spall-night': 'After dark I trod on a spall without seeing it. It skittered off my foot with a click, the way any chip does, and lay where it stopped. It did not open its flakes. At night they are only chips.',
   'tally-heave': 'By day I trod on one of the low heaves in the sand where a tally went down. Something under it gave a small tock, muffled, and the heave sank a little. It was back up when I passed again.',
   'tally-wind': 'A gust came down the Way and none of them would stand in it. The ones up on their edges lay down flat at once and rocked a moment like dropped dishes, and the walking ones stopped where they were. When it dropped they all stood up again, nearly together.',

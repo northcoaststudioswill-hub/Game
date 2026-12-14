@@ -1693,6 +1693,13 @@ export class KolusWay {
     if (sound && sound.spallFlick) sound.spallFlick(g.position);
   }
 
+  /** Is a cinder's warm round lying over this spot? */
+  _emberOn(q) {
+    if (!(this._cinderOn > 0)) return false;
+    for (const b of this.bats) if ((b.poolA || 0) > 0.3) { const dx = b.g.position.x - q.x, dz = b.g.position.z - q.z; if (dx * dx + dz * dz < (b.poolR * 0.85) ** 2) return true; }
+    return false;
+  }
+
   _hoppers(dt, player, sound) {
     if (this._tick && (this._tick.t += dt) > this._tick.dur + 0.2) this._tick = null;
     const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
@@ -1748,19 +1755,27 @@ export class KolusWay {
         g.rotation.z = k * 0.12 * (h.hx % 2 > 1 ? 1 : -1); g.rotation.x = k * 0.05;
       } else if (!h.skid && g.rotation.z !== 0) { g.rotation.z = 0; g.rotation.x = 0; }
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
+      // (warmth lingers in a stone a moment after a cinder's light passes off it, so one tumbling round close by keeps it warm)
+      const warm = !this._spallAwake && d < 30 && (h.warm = this._emberOn(g.position) ? 1.6 : Math.max(0, (h.warm || 0) - dt)) > 0;
       // basking: left alone in the sun, a spall eases its mica flakes half open and holds them to the light,
       // trembling a little, then folds them down; the flash is the only thing that gives it away among the dead chips.
       // It folds them at once if he comes close, or when the light goes.
       if (h.bask) {
         const B = h.bask; B.t += dt;
         // and a strong gust makes it fold them down flat and hold on, rather than be lifted
-        if ((d < foldAt || moving && d < 3 || !this._spallAwake || this.gust > 0.8) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
+        if ((d < foldAt || moving && d < 3 || (B.night ? !warm : !this._spallAwake) || this.gust > 0.8) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
+        if (B.night && B.t > B.dur - 1 && warm && d >= foldAt && this.gust <= 0.8) { B.hold = (B.hold || 0) + dt; B.t = B.dur - 1; }   // held open while the glow stays on it
         const up = Math.min(1, B.t / 0.9), down = Math.min(1, Math.max(0, (B.dur - B.t) / 0.5));
-        const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * (0.06 + 0.14 * Math.max(0, this.gust - 0.3)));
+        const k = (B.night ? 0.3 : 0.55) * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin((B.t + (B.hold || 0)) * 23 + h.hx) * (0.06 + 0.14 * Math.max(0, this.gust - 0.3)));
         B.k = k; h.wl.rotation.z = k; h.wr.rotation.z = -k;
-        if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; }
+        if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; if (B.night) h.rest = 4 + Math.random() * 4; }
       } else if (h.dawnT > 0 && (h.dawnT -= dt) <= 0 && this._spallAwake && !h.skid && d > 3) {
         h.bask = { t: 0, dur: 1.3 + Math.random() * 0.6, k: 0 }; h.wl.visible = h.wr.visible = true;
+      } else if (!this._spallAwake && !h.skid && h.rest <= 0 && d > 1.2 && d < 30 && this.gust < 0.6 && Math.random() < dt * 0.6 && warm && h.warm > 1.5) {
+        // at night they are only chips; but let a cinder's warm round slide over one and it opens its mica a
+        // little to the glow, the way it does to the sun, and shuts it again when the light moves off
+        h.bask = { t: 0, dur: 4, k: 0, night: true }; h.wl.visible = h.wr.visible = true;
+        if (d < 8) this._note('spall-ember', g.position.x, g.position.z, 8);
       } else if (this._spallAwake && !h.skid && !T && d > near && d < 30 && this.gust < 0.6 && Math.random() < dt * (d < 4 ? 0.12 : 0.045)) {
         h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
         if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
@@ -2439,6 +2454,7 @@ export class KolusWay {
       // fanned by a gust, the round on the ground under it brightens with it
       let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * Math.min(con, b.con ?? 1) * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i)) * (1 + 0.6 * (this._cfan || 0));
       const r = 0.5 + h * 0.35;
+      b.poolA = b.g.visible ? a : 0; b.poolR = r;   // (a spall lying in it feels it: see the spalls)
       m.makeScale(r, 1, r).setPosition(p.x, gy + 0.03, p.z); M.setMatrixAt(i, m);
       M.setColorAt(i, c.setRGB(0.42 * a, 0.16 * a, 0.05 * a));
     });
