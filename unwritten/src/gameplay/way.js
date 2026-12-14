@@ -578,7 +578,7 @@ export class KolusWay {
         for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = new THREE.Mesh(pinG, dark); l.position.set(lx * 0.05, 0.006, lz * 0.06); l.rotation.y = lx * lz * 0.6; g.add(l); }
         const sp = spots[si]; g.position.set(sp.x + 0.1, sp.y, sp.z); g.rotation.y = k * 1.3; g.scale.setScalar(1.3); g.visible = false; g.name = 'shim';
         this.group.add(g);
-        return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k };
+        return { g, head, tail, spot: si, run: null, bob: 2 + k, t: k, baseY: sp.y };
       });
     }
 
@@ -791,10 +791,14 @@ export class KolusWay {
     const dusk = night > 0.1 && night < 0.62 && player.x > 24;
     for (const w of this.swifts) w.g.visible = dusk;
     if (dusk) this._swifts(dt, player, sound, night);
+    // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
+    this._shimUp = Math.max(0, Math.min(1, (0.6 - night) / 0.1));
     for (const L of this.lizards) L.g.visible = east && day;
     for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
     if (east && day) this._hoppers(dt, player, sound);
     const crawl = east && night > 0.55;
+    // the tallies come up out of the sand as it gets dark, and go back down into it at first light
+    this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player);
     // in the heat of the day the spalls start ticking somewhere in the shelf scrub now and then
@@ -1072,7 +1076,11 @@ export class KolusWay {
       if (d < 4) this._note('tally-first', g.position.x, g.position.z, 5);
       const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
       g.rotation.x = 0; g.rotation.z = -tilt;
-      g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x;
+      const up2 = this._tallyUp ?? 1;
+      g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
+      // a little sand thrown up as each one breaks the surface
+      if (up2 > 0.3 && !B.surfaced) { B.surfaced = true; if (d < 20) this._puff(g.position.x, g.position.y + 0.04, g.position.z, 0, 0, 0.6); }
+      if (up2 === 0) B.surfaced = false;
     }
   }
 
@@ -1124,7 +1132,7 @@ export class KolusWay {
         const y = this._top(x, z) + Math.sin(u * Math.PI) * R.arc;
         g.position.set(x, y, z); g.rotation.set(0, R.yaw + (u > 0.85 ? (u - 0.85) / 0.15 * R.settle : 0), 0);
         L.head.rotation.set(0.12, 0, 0); L.tail.rotation.y = 0;
-        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; }
+        if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; L.baseY = this._top(R.x1, R.z1); }
         continue;
       }
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
@@ -1154,7 +1162,7 @@ export class KolusWay {
       L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
       L.head.rotation.x += ((d < 8 ? -0.32 : 0) - L.head.rotation.x) * Math.min(1, dt * 6);
       if (d < 6) this._note('shim-first', g.position.x, g.position.z, 7);
-      if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.024; L.head.position.y = 0.03; continue; }
+      if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.012; L.head.position.y = 0.034; g.position.y = L.baseY; continue; }
       L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
       // lying out: it squares itself, slowly, to the run of the Way (a shim is for truing), and now and then
       // taps itself home, two quick knocks of its struck end
@@ -1163,7 +1171,10 @@ export class KolusWay {
       L.bob -= dt;
       const b = L.bob < 0 && L.bob > -0.4 ? Math.abs(Math.sin(-L.bob * 15.7)) * 0.016 : 0;
       if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
-      g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
+      g.children[0].position.y = 0.012 + b; L.head.position.y = 0.034 + b * 1.3;
+      // down into the joint at dusk (head first), up out of it in the morning
+      const up = this._shimUp ?? 1;
+      g.position.y = L.baseY - 0.09 * (1 - up); g.rotation.x = 0.5 * (1 - up) * (up > 0 ? 1 : 0);
     }
   }
 
