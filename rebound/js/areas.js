@@ -12,7 +12,7 @@
 //     pipe run and a skylight hip to link. The tallest roof has a mini ramp at the top of the world.
 // Everything here is part of the merged city meshes; the hidden spots, gaps and stories that go with these
 // places are listed in js/spots.js, js/gaps.js and js/lore.js.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 import { Builder } from './builder.js';
 import { carGeos, carMats } from './detail.js';

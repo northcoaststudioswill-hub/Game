@@ -4,7 +4,7 @@
 // you get two tries. Tricks are what you land in one air on the board: flips, grabs and spins (fakie
 // doesn't matter). Fig sets flatground tricks first and funbox tricks later; Fig's own makes and misses are
 // rolled from how hard the trick is.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { glyph } from './glyphs.js';
 

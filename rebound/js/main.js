@@ -1,5 +1,5 @@
 // REBOUND: Concrete Kingdom — boot, loop, game state, menus, saving.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { CollisionWorld } from './collision.js';
 import { buildWorld } from './world.js';
 import { addPoleColliders } from './poles.js';
@@ -766,7 +766,8 @@ class Game {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+// js/three.js waits for the CDN, so this module can run after DOMContentLoaded has already fired: start either way
+const boot = () => {
   try {
     window.game = new Game();
     window.__reboundStarted?.();
@@ -786,4 +787,5 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window.__reboundFail) window.__reboundFail(webgl ? 'Couldn\'t start 3D graphics' : 'The game hit an error while starting', (webgl ? 'The browser refused a WebGL 2 context (low memory, battery saver, or an old browser). ' : '') + e.message);
     else { const l = $('#loading'); if (l) { l.classList.remove('done'); l.querySelector('p').textContent = 'Could not start: ' + e.message; } }
   }
-});
+};
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();

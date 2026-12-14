@@ -4,7 +4,7 @@
 // secrets of their own patch: the nearest tape you haven't found, or a gap nobody's landed yet. Meeting a
 // local for the first time pays 10 bolts; Records counts how many you've met.
 import { npcLife, turnTo, breathe, wrapPi } from './npclife.js';
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 import { GAPS } from './gaps.js';

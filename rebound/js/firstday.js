@@ -11,7 +11,7 @@
 //      line, bolts and the map.) The trail ends where Moe shouts for Kip, and the story starts.
 // Each step has an objective with a marker, a hint that names the button, and a few bolts. Nana is counted
 // as met. Skate School waits until the First Day is over. Saves made before it existed skip it.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const FOUNTAIN = V3(0, 0.78, 4);

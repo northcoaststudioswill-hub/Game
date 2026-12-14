@@ -5,7 +5,7 @@
 //   R1 straight: stand in the beam row and turn to face the photocell past the wall gap.
 //   R2 mirror:   turn the mirror (Y) until it bounces the beam west behind the shed.
 //   R3 slot:     a 1 m slot in the long wall; hold LT and aim through it at the far photocell.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder, bakeGroup, railMaterial } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';

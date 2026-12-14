@@ -3,7 +3,7 @@
 // on at full strength. After that, Pause → Style & Records picks Dusk or Night.
 // Until Grimlamp is beaten its drain shows: the street lamps run dim and brown out now and then.
 // Everything here is a blend between two presets, so a transition is one number going from 0 to 1.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { rimUniform } from './materials.js';
 import * as TX from './textures.js';
 

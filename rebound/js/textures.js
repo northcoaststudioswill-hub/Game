@@ -1,5 +1,5 @@
 // Handcrafted-looking procedural textures painted on canvases at startup.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { rng } from './util.js';
 
 const cache = {};

@@ -37,10 +37,7 @@
   setTimeout(function () { show('Still loading after 25 seconds…', 'The connection may be slow, or this browser may be blocking part of the game. Reload to try again.'); }, 25000);
 })();
 </script>
-<!-- import maps arrived in Safari 16.4: this shim fills in on older iPhones (does nothing elsewhere) -->
-<script async data-optional src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
-<!-- three.js r170 (MIT) from the CDN: the published page has no vendor/ folder. vendor/ holds the same file for build.py and the QA bots (qa/cdn.js) -->
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+<!-- three.js r170 comes from a CDN through js/three.js (jsdelivr, then unpkg): no import map needed -->
 </head>
 <body>
 <div id="game"></div>

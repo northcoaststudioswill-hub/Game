@@ -1,6 +1,6 @@
 // Third-person orbit camera: auto-follows momentum, avoids walls with an
 // analytic ray against the collision world, and adds speed/shake feedback.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { clamp, damp, dampAngle, wrapAngle } from './util.js';
 
 export class CamRig {

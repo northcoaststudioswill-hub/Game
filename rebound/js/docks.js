@@ -2,7 +2,7 @@
 // a loading ramp up onto one-high boxes, a tilted container up to the two-high stacks, two gaps across
 // the middle, and the same down the other side. Behind the middle stands a three-high tower with a tape
 // on top. A gantry crane rolls slowly up and down the yard; its hook is a moving goo hook for Sticky.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder, railMaterial } from './builder.js';
 import { toon, world as wmat } from './materials.js';
 import * as TX from './textures.js';

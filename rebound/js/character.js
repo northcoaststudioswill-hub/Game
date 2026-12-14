@@ -2,7 +2,7 @@
 // four-fingered hands, chunky high-tops and a ratty tail.
 // Built as a real skinned mesh on an articulated skeleton, with procedural
 // clips blended by weight, then secondary springs and squash/stretch on top.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, Spring } from './util.js';

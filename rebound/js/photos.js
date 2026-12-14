@@ -8,7 +8,7 @@
 //   · Over the Fountain (plaza): big air over the fountain, tripod on the south side.
 //   · Bridge Drop (canal): down off the bridge deck into the dry canal, tripod on the canal floor.
 //   · Boxcar Hop (rail yard): across the boxcar roofs, tripod up on the first boxcar's roof.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const TIME = 40;

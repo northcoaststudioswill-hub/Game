@@ -9,7 +9,7 @@
 // Nobody blocks a line: they have no collision, and the bot townsfolk.txt checks every path and spot is
 // clear of anything solid. Everything is instanced (six meshes for everyone), and people far from the
 // camera aren't drawn.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 import { mergeGeos } from './builder.js';
 

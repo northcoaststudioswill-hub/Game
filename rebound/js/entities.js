@@ -1,6 +1,6 @@
 // Interactive things: collectibles, breakables, the plate/crate/shutter puzzle,
 // springs, moving platforms, the wrecking ball, Clank bots and the NPCs.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import * as TX from './textures.js';

@@ -12,7 +12,7 @@
 //      Moe shouting across the plaza; the story begins.
 // The narration and dialogue are one dialogue sequence (A advances, Start or "Skip intro" skips to the line).
 // Save: missions.s.intro is 0 (not started), 0.5 (on the Opening Line) or 1 (done).
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const NEST = V3(18.6, 8.4, -48.8);

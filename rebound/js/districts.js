@@ -3,7 +3,7 @@
 // through). The tunnel is Z-shaped and built identically at both ends; its middle leg is a portal.
 // Crossing the midpoint moves Kip, Moxie and the camera by the district's offset, and the turns at
 // either end mean you never see the far end of the copy you're in. Nothing pops.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 export const TUNNEL = { x0: 130, x1: 138, zMid: 123 }; // the middle leg, in each copy's local coords
 // sz: which way the tunnel runs (+1 south, -1 north; mirrored in z), sx: which edge (+1 east, -1 west),

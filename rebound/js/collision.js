@@ -2,7 +2,7 @@
 // pits in the base ground, and grind rails. Predictable by design: everything is
 // a footprint with a height function, so ground, walls, ceilings and camera rays
 // all come from the same data.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { clamp } from './util.js';
 
 const _n = new THREE.Vector3();

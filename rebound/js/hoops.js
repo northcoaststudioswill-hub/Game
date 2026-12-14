@@ -16,7 +16,7 @@
 //   3-Point Contest     five racks of five, the last ball of a rack (the money ball, Moxie if she's the ball) is 2; 60 s
 //   Dunk Contest        five dunks, five judges out of 10: new packages, speed and a long takeoff score
 // In a contest grab ends it (back to the card); on the card, or in Open Shoot, grab leaves the court.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, dampAngle, wrapAngle } from './util.js';
 import { glyph } from './glyphs.js';

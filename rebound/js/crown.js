@@ -5,7 +5,7 @@
 // land). Seven locals skate too: Dot, Vex, Penny, Gully, Bramble, Fig and Cal each post a heat score, rolled
 // around their strength at that spot. Points add up over the three heats; first place after the last heat
 // takes the Crown. The first win pays bolts and puts a scrap crown on Kip (Style can take it off).
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 import { SPOTS, placeAt } from './runs.js';

@@ -3,7 +3,7 @@
 // catwalk out to the valve tower, the Last Chance gas station, a sandstone spine, and the Sundown Motel
 // with a drained pool under its balcony. Built at its real far-off coordinates (x 1758..1902,
 // z -202..-58); fog hides it from everywhere else.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat } from './materials.js';

@@ -5,7 +5,7 @@
 //   2. Sticky:  both feet cracked, it drops to its knees for a while. Climb its back and yank the fuse.
 //   3. Crystal: its lamp head opens and fires a tracking beam. Ride the gem, face the eye, and the beam
 //               bounces back into it. Three overloads and it's done.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { damp, clamp, wrapAngle } from './util.js';
 

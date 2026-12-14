@@ -2,7 +2,7 @@
 // plaza → stairs & handrails → terrace → fire escape → rooftops & pipe rails
 // → drainage canal skatepark; west to the Gutterglow Galleria; east to the
 // construction tower; south to the Clank junkyard and the Playground lot.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder, mergeGeos, bakeGroup, railMaterial } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';

@@ -10,7 +10,7 @@
 //     straight back into the canal: canal → pipe → reservoir → quay → canal is one loop (RESEARCH.md: "make a
 //     tight gameplay loop, and then another").
 // The basin is a hidden spot (js/spots.js), has three gaps (js/gaps.js), a City Story and a hint from Puddle.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

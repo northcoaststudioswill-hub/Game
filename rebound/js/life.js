@@ -3,7 +3,7 @@
 // ollies and kickflips at marked points, and duck out of your way. Passing one fast in a combo
 // scores a Close Call; scattering a flock mid-combo scores a Scatter. All of it is cosmetic: no
 // collision, no state saved. Pigeons are three instanced meshes in total.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 

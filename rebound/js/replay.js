@@ -3,7 +3,7 @@
 // frozen city with cinematic cameras; pausing the replay turns it into a free photo camera.
 // Pad: A play/pause · X camera · Y hide UI · B / Menu back. Touch: the buttons on screen,
 // drag to orbit, pinch to zoom.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { clamp, lerp } from './util.js';
 import { rich } from './glyphs.js';
 

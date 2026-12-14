@@ -4,7 +4,7 @@
 // a wall (drainpipes, shelter posts) are left alone: the wall already stops Kip, and drainpipes are climbed;
 // so are the uprights of a scaffold or stage, whose climb weaves between them.
 // QA: node qa/env-poles.js lists any pole still without one.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { POLES } from './builder.js';
 
 export function addPoleColliders(cw) {

@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 JS = os.path.join(HERE, 'js')
 OUT = os.path.join(HERE, 'rebound.html')
 
-IMPORT = re.compile(r"^import\s+(\{[^}]*\}|\*\s+as\s+[A-Za-z_$][\w$]*)\s+from\s+'([^']+)';?[ \t]*$", re.M)
+IMPORT = re.compile(r"^import\s+(\{[^}]*\}|\*\s+as\s+[A-Za-z_$][\w$]*|[A-Za-z_$][\w$]*)\s+from\s+'([^']+)';?[ \t]*$", re.M)
 EXPORT = re.compile(r"^export\s+(class|const|function|async function)\s+([A-Za-z_$][\w$]*)", re.M)
 
 
@@ -54,13 +54,13 @@ def convert(name, src):
 
     def imp(m):
         what, frm = m.group(1), m.group(2)
-        if frm == 'three':
+        if frm in ('three', './three.js'):  # js/three.js fetches three from a CDN; the build inlines vendor/ instead
             target = '__three'
         elif frm.startswith('./') and frm.endswith('.js') and '/' not in frm[2:]:
             deps.append(frm[2:]); target = mod_var(frm[2:])
         else:
             fail(f'{name}: import from {frm!r} is not a sibling module or three')
-        if what.startswith('*'):
+        if what.startswith('*') or re.match(r'^[A-Za-z_$][\w$]*$', what):
             return f'const {what.split()[-1]} = {target};'
         parts = []
         for p in what.strip('{} \n').split(','):
@@ -131,7 +131,7 @@ def main():
     html = read(os.path.join(HERE, 'index.html'))
     css = read(os.path.join(HERE, 'css', 'style.css'))
     order, app = bundle()
-    unused = sorted(set(f for f in os.listdir(JS) if f.endswith('.js')) - set(order))
+    unused = sorted(set(f for f in os.listdir(JS) if f.endswith('.js')) - set(order) - {'three.js'})
     script = three_js() + '\n\n' + app
     if '</script' in script.lower():
         fail('a module contains "</script", which would end the inline script early')
@@ -143,9 +143,7 @@ def main():
             fail(f'index.html: expected exactly one {what}, found {n}')
 
     swap(r'<link rel="stylesheet" href="css/style.css">', '<style>\n' + css + '\n</style>', 'stylesheet link')
-    swap(r'[ \t]*<!-- import maps arrived[^\n]*-->\n', '', 'import-map shim comment')
-    swap(r'[ \t]*<script async data-optional src="[^"]*es-module-shims[^"]*"></script>\n', '', 'es-module-shims tag')
-    swap(r'[ \t]*<script type="importmap">.*?</script>\n', '', 'import map')
+    swap(r'[ \t]*<!-- three.js r170 comes from a CDN[^\n]*-->\n', '', 'three.js CDN comment')
     swap(r'<script type="module" src="js/main.js"></script>',
          '<script>\n// Kip & Moxie: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
          + script + '\n</script>', 'main.js module tag')

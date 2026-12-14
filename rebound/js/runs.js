@@ -4,7 +4,7 @@
 // the first time at each spot, and the best score per spot is saved. Each spot also has two SPOT GOALS
 // (land these gaps, hold this grind, air this high over the coping), checked only during a run there and
 // paying bolts the first time.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 export const TIERS = [['Bronze', 15000, 20], ['Silver', 50000, 40], ['Gold', 120000, 80]];
 export const SPOTS = [

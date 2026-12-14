@@ -2,7 +2,7 @@
 // walls (vertical at the coping) face each other across a 6 m flat bottom, with decks on both sides you
 // can drop in from. It's the place for long vert lines: airs, lip tricks on both copings, specials.
 // The decks are reached by a roll-up ramp at the south end of each one.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder, railMaterial } from './builder.js';
 import { toon, world as wmat } from './materials.js';
 import * as TX from './textures.js';

@@ -5,7 +5,7 @@
 // Rustway), the Skyview Drive-In, the Freeway to Nowhere, the Box Yard and the Spillway storm ditch.
 // They keep their old layout: the code below still speaks city coordinates, and every call goes through
 // a builder that shifts it by (DX, DZ). gaps.js, goals.js, entities.js and the bots use the same shift.
-import * as THREE from 'three';
+import THREE from './three.js';
 import * as TX from './textures.js';
 import { world as wmat } from './materials.js';
 import { rng } from './util.js';

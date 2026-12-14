@@ -2,7 +2,7 @@
 // A boardwalk plaza with a sunk Sea Bowl and a raised boardwalk, a curling sea-wall wave with a beach
 // access cut through it, sand, a long pier over the water with a broken span to gap, a T-head and a
 // lighthouse. Built at its real far-off coordinates (x 958..1102, z 58..202); fog hides it from the city.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat } from './materials.js';

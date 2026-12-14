@@ -7,7 +7,7 @@
 // roundhouse in the north-west corner. South of the road: the station with a bank along its front, and
 // the loading dock. Lines: Platform Edge → Platform to Platform → island → Boxcar Hop down the train;
 // footbridge rail over the tracks → drop to the canopy; hump rail over the crest; carve the turntable.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';

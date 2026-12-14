@@ -1,6 +1,6 @@
 // Story beats, NPC dialogue, objectives and the canal trick challenge.
 import { MOUTHS } from './districts.js';
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const POOL_GAPS = ['spine', 'dive', 'poolrail'];

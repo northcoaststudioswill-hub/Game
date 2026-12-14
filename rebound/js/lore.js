@@ -5,7 +5,7 @@
 // Together they say where the city came from: the Ironworks and its forty-foot tin mascot Clanky, the canal
 // that dried up, Moxie Cola, the Concrete Crown, the Galleria's opening day, the Clank gang, the night the
 // lights started going out in the south lots, and why a kid lives behind a billboard.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

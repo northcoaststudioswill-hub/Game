@@ -6,7 +6,7 @@
 //      renderer's ACES) and converts to sRGB.
 // Off on Low quality and where the GPU can't render to float targets: then the scene draws straight to the
 // canvas, as before.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEVELS = 4;

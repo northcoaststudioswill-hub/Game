@@ -6,7 +6,7 @@
 //   · Rail Yard: the whole length of the loading platform's steel edge.
 //   · Starlite Drive-In: over the parking humps, row after row, to the screen.
 //   · Rooftop Run: across the 10 m roof, up the plank and onto the 14 m roof.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const WORD = 'COMBO';

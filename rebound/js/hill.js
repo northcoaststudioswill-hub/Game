@@ -4,7 +4,7 @@
 // down to the plaza, and the ravine between them is the Switchback Gap. From the hairpin a grand
 // stair set drops south to Mission Plaza and its bell tower, and an aqueduct runs north over the
 // courtyard. A mule track climbs back to the top. Built at x -1102..-958, z -202..-58, floor y -14.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';

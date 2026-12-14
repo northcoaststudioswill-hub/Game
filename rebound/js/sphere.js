@@ -1,7 +1,7 @@
 // MOXIE — the living sphere. One mesh, one body, many physical natures.
 // The geometry morphs between ball, deck and iron forms so it never "swaps"
 // objects; physics properties change with the form.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { outline, rimUniform } from './materials.js';
 import { clamp, lerp, damp, Spring } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';

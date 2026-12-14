@@ -6,7 +6,7 @@
 //   Loose sheets of newspaper tumble down the streets on the wind; ride through them and they kick up.
 //   A couple of neon signs stutter now and then.
 // Everything is instanced: three meshes for the birds, one for steam, one for litter.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { mergeGeos } from './builder.js';
 import { toon } from './materials.js';
 

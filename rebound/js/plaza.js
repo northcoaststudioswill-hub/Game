@@ -9,7 +9,7 @@
 //   · more benches round the edges.
 // Everything here is noted in cw.streetProps, so streets.txt checks it stays off pickups, locals and
 // starts, and a piece only goes down if its footprint is clear of anything already solid.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

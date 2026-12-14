@@ -1,7 +1,7 @@
 // The Playground: a neglected lot that becomes your own park. Recovered and
 // starter pieces are placed, rotated and removed on a grid; every piece is
 // fully physical (colliders + grind rails) the moment it lands.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { rampGeo, boxGeo, bakeGroup } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';

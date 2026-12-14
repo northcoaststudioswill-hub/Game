@@ -2,7 +2,7 @@
 // Street, turns round at each end, and comes back. It's solid (and its roof carries you), and from behind,
 // on the board, the grab button grabs the bumper: a SKITCH. Kip is towed with a balance needle to keep
 // centred; let go (grab again or jump) to slingshot off at the van's speed plus a kick.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 import * as TX from './textures.js';
 import { rbox, wheelGeos } from './detail.js';

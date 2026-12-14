@@ -4,7 +4,7 @@
 // trim in 3D (window sills and hoods, floor bands, corner quoins, drainpipes, window AC units) that
 // lines up with the windows painted on the facade textures; and signs with a body, a frame, bolts and,
 // on lit signs, a neon tube round the edge. Everything here is looks only: colliders stay as they were.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 import * as TX from './textures.js';
 

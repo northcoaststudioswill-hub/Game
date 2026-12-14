@@ -5,7 +5,7 @@
 // Spoke & Spatula diner by the construction site, a half-court in the south-east corner, bollards
 // and loading doors along the quay, and shopfronts round the edge of town.
 // Nothing here sits on a route, a goal, a pickup or a puzzle lane: the qa bot streets.txt checks it.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { boxGeo, mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { toon } from './materials.js';

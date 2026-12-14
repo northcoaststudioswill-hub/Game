@@ -5,7 +5,7 @@
 //   green in a pocket behind a partition: ride up the beam and turn east into it;
 //   blue  on the south wall behind a crate stack: only the sliding mirror can reach it, so time it.
 // All three light the LUX sign over the bench; the reward is a Neon Rail for The Playground.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';

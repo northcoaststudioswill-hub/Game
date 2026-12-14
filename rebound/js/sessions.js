@@ -10,7 +10,7 @@
 //   Ozzie (Junction Yard) · Rail Tour: grind four different named yard rails before the whistle.
 // District rivals only show on the tracker once their district has been visited.
 // They share the Canal Session's HUD timer. Only one timed run is live at a time.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 

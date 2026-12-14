@@ -5,7 +5,7 @@
 // Sticky: Kip is on foot with gooey Moxie on his back. Walls and ceilings grab,
 // and B in the air swings from a rail or goo hook overhead. Goo runs out while
 // clinging and refills on the ground.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { clamp, lerp, damp, dampAngle, wrapAngle, approach, smooth } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';
 import { FORMS } from './sphere.js';

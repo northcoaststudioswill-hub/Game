@@ -5,7 +5,7 @@
 //   out of the sunroof, says hello to Kip and, pointedly, to Moxie, and drives away.
 // Both are timed, voiced scenes (js/cine.js); the voice ids are in VOICE.md. Saves: missions.s.giltCard
 // and missions.s.giltMet.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { carGeos, carMats, wheelGeos } from './detail.js';
 import { ARENA } from './boss.js';

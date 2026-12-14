@@ -8,7 +8,7 @@
 //   Pour 2, the Pyramid (and a flatbar): christen the quarter: bank a 2,500 combo in the DIY.
 //   Pour 3, the Spine: the council sent a man with a clipboard. Land the Overpass Gap while he watches.
 // Each pour is a short scene and pays bolts; the third names the spot. All of it is saved.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { Builder } from './builder.js';
 import { toon, outline } from './materials.js';
 

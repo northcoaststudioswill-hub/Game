@@ -1,7 +1,7 @@
 // Geometry + collider builder. Every visible structure is created together
 // with its collision so nothing looks solid but isn't (or vice versa).
 // Static meshes are merged per material at the end for mobile-friendly draw calls.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 import * as TXB from './textures.js';
 

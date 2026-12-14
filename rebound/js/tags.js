@@ -3,7 +3,7 @@
 // Roll past one with a combo going (a trick in it, within a few metres) and Kip sprays his tag there, in one
 // pass, without stopping. The tag stays for good, so the city slowly fills up with his marks. Each one is
 // worth a few bolts and a bump to the combo, and all ten together make a City Goal-sized bonus.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const REACH = 3.6;

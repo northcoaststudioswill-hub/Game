@@ -3,7 +3,7 @@
 // 13-joint rig (hips, spine, chest, neck; shoulder/elbow/wrist; hip/knee/ankle, R and L), radians, three.js
 // XYZ Euler, x < 0 swings a limb forward. js/character.js maps those joints onto Kip's bones (the 'hoop' clip).
 // poseOf(anim, t, opts): idle, dribble, run, shoot, fake, floater, layup, hop, dunk, jump, move, celeb, ...
-import * as THREE from 'three';
+import THREE from './three.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 // ---- poses. Angles in radians; x<0 swings a limb forward. Unlisted joints relax to zero. ----
 const POSE = { zero: [0, 0, 0] };

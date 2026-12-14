@@ -1,6 +1,6 @@
 // Shared stylised materials: a toon ramp with a soft rim light (the
 // "lost GameCube game" look), plus an inverted-hull outline material.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { gradientMap } from './textures.js';
 
 export const rimUniform = { value: new THREE.Color(0xffd6a8) };

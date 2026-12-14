@@ -1,5 +1,5 @@
 // Particles (one instanced pool), debris chunks, sparks and camera shake.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const MAX = 600;
 export class FX {

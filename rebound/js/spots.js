@@ -16,7 +16,7 @@
 //     billboard.
 // The world pieces are built into the city's merged meshes (buildSpots, from js/world.js); the skylight and
 // the shed door are their own meshes because they change.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon } from './materials.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

@@ -7,7 +7,7 @@
 // Lines with empty text show no caption: they're for action beats. Lines move on by themselves once the
 // voice (or the reading time) runs out; A moves on sooner; Start or the Skip button skips the scene.
 // The picture is letterboxed, the HUD is hidden and Kip can't move until the scene ends.
-import * as THREE from 'three';
+import THREE from './three.js';
 
 const ACTS = {
   1: ['Nobody\'s Kid', 'Odd jobs for a city that never noticed you.'],

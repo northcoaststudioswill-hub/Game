@@ -4,7 +4,7 @@
 // Kip bails. Arrive inside the limit and the customer pays; a quick drop earns bronze, silver or gold
 // (paid once per tier per job, like the runs), and the best time per job is saved. Talk to Ladle for the
 // next job, or pick any job from Pause → Rush Deliveries.
-import * as THREE from 'three';
+import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 
