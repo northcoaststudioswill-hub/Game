@@ -106,3 +106,7 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `t37.mjs` (12 checks): the music stand and the bandstand share one tune at a time. Joining the band no longer cuts your partner off mid-busk, walking off stage frees it with no stuck "Play" prompt, and a player who leaves mid-tune frees the stand.
 - `t38.mjs` (6 checks): a pet agility run is called off when its owner leaves the game, instead of carrying on for whoever is left.
 - Also: the pottery wheel is freed if the potter leaves the game.
+
+## Round 37: the deep forest, the old ruins and readable signposts
+
+- `t39.mjs` (7 checks): a woodland rest stop in the deep forest (bench, picnic table, signpost, crate, barrel) and a seat at the old ruins. Every wayside signpost can be read: it names the two nearest places, how far, and which way from where you stand. Signs never take over a nearby prompt, and nobody gets wedged among the new pieces.

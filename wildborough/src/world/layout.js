@@ -78,6 +78,9 @@ export const PROPS = [
   ['bench', 90, 134.5, 0.59, { color: 'teal' }], ['barrel', 78.5, 139, 0, { color: 'clay' }], ['crate', 91, 138.5, 0.3, { label: 'teal' }], ['crate', 90, 131, 1.1, {}],
   ['crate', 91.5, -37, 0.5, { label: 'moss' }], ['barrel', 94.5, -40.5, 0, { color: 'moss' }], ['signpost', 92.5, -39, 2.4, { arrows: ['moss', 'terracotta'] }],
   ['picnicTable', -117.5, 45, 0.9, {}], ['birdbath', -120.5, 46, 0, {}],
+  // a woodland rest stop in the deep forest by the road, and a seat at the ruins looking up at the arch
+  ['bench', 147, -50.5, 1.41, { color: 'moss' }], ['picnicTable', 149, -47, 0.3, {}], ['signpost', 152, -47.5, 3.6, { arrows: ['moss', 'mustard'] }], ['crate', 153, -49.5, 0.8, { label: 'moss' }], ['barrel', 151, -53, 0, { color: 'moss' }],
+  ['bench', -119.5, -179, 5.33, { color: 'lilac' }], ['signpost', -117, -175, 0.9, { arrows: ['lilac', 'teal'] }],
   // the top of the beach (sun parasols and deck chairs looking out to sea), a seat on the coast path, and a lookout on the island
   ['umbrella', -13, 103, 0, { color: 'coral' }], ['deckChair', -10, 102, 0.2, { color: 'coral' }], ['deckChair', -16, 104, -0.2, { color: 'teal' }], ['umbrella', -27, 107, 0, { color: 'teal' }],
   ['barrel', -31, 107, 0, { color: 'clay' }], ['crate', -23.5, 106.5, 0.4, { label: 'coral' }],

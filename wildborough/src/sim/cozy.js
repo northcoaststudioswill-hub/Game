@@ -115,6 +115,11 @@ export class Cozy {
       if (type !== 'telescope') return;
       game.interactions.add({ id: 'scope' + i, pos: { x: x - Math.sin(rot) * 0.9, y: H(x, z), z: z - Math.cos(rot) * 0.9 }, r: 1.6, prio: 0.4, label: () => (this.night() ? 'Look through the telescope' : 'Look through the telescope · stars after dark'), act: (p) => (this.night() ? this.stargaze(p) : this.lookout(p, x, z, rot)) });
     });
+    // the wayside signposts can be read: the nearest places, which way and how far
+    PROPS.forEach(([type, x, z], i) => {
+      if (type !== 'signpost') return;
+      game.interactions.add({ id: 'sign' + i, pos: { x, y: H(x, z), z }, r: 1.4, prio: 0.05, label: () => 'Read the signpost', act: (p) => this.readSign(p, x, z) });
+    });
     // ---- flowerbeds in town
     this.beds = [];
     PROPS.forEach(([type, x, z, rot], i) => {
@@ -224,6 +229,14 @@ export class Cozy {
     this.tick('picnic');
   }
   // ------------------------------------------------------------ stars
+  /** A wayside signpost: the two nearest places worth walking to, told from where you stand. */
+  readSign(p, x, z) {
+    const NAMES = { plaza: 'Town square', park: 'The park', beach: 'The beach', pier: 'The pier', meadow: 'Old meadow', forestEdge: 'Forest edge', ruinsView: 'Ruins lookout', highmeadow: 'High meadow', cliffs: 'The cliffs', forest: 'Deep forest', coast: 'West coast', ruins: 'Old ruins', home: 'Home', lighthouse: 'Lighthouse Point', commons: 'Community park' };
+    const near = Object.entries(PLACES).filter(([k]) => NAMES[k]).map(([k, [px, pz]]) => ({ k, dx: px - x, dz: pz - z, d: Math.hypot(px - x, pz - z) })).filter((o) => o.d > 25).sort((a, b) => a.d - b.d).slice(0, 2);
+    const way = (o) => { let a = Math.atan2(o.dx, o.dz) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.8 ? '↑ ahead' : Math.abs(a) > 2.35 ? '↓ behind you' : a > 0 ? '← to your left' : '→ to your right'; };
+    const m = (d) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`);
+    this.game.toast(p, `🪧 ${near.map((o) => `${NAMES[o.k]} ${m(o.d)}, ${way(o)}`).join(' · ')}`);
+  }
   /** Daytime at a lookout telescope: whatever lies that way, in a line. */
   lookout(p, x, z, rot) {
     const g = this.game, fx = Math.sin(rot), fz = Math.cos(rot);
