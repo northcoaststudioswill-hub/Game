@@ -103,6 +103,7 @@ export class Sound {
     this.waterHi = loop(this.noise, 'bandpass', 2600, 1.4);     // its fine chatter
     this.updraft = loop(this.brown, 'bandpass', 240, 0.7);      // the air coming up the escarpment's face, at the lip
     this.dropK = 0; this.dropHeat = 0;
+    this.grit = loop(this.noise, 'bandpass', 4200, 1.3);         // out on the Way, sand driven against him in a gust
     this.ambT = 0;
   }
 
@@ -122,6 +123,12 @@ export class Sound {
     this.whistle.f.frequency.setTargetAtTime(760 + 340 * Math.sin(a * 0.17), t, 0.6);
     // at the lip, a deep soft roar of air coming up the face out of the low country, breathing slowly; stronger
     // in the heat of the day, when the kites ride it highest, and swelling with the gusts
+    // out on the open Way the strongest gusts carry sand: a fine dry hiss of it against him, in bursts
+    if (this.grit) {
+      const gw = this.gustW || 0, ge = Math.max(0, (this.gustExt || 0) - 0.5) * 2;
+      this.grit.g.gain.setTargetAtTime(gw * ge * ge * 0.035 * (0.75 + 0.25 * Math.sin(a * 5.3) * Math.sin(a * 2.1 + 1)), t, 0.25);
+      this.grit.f.frequency.setTargetAtTime(3600 + 1400 * ge, t, 0.4);
+    }
     if (this.updraft) {
       const k = this.dropK || 0, h = this.dropHeat || 0, br = 0.8 + 0.2 * Math.sin(a * 0.31) * Math.sin(a * 0.13 + 2);
       this.updraft.g.gain.setTargetAtTime(k * (0.035 + 0.05 * h + 0.03 * Math.max(0, gust - 0.5)) * br, t, 0.8);
