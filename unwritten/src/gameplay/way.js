@@ -302,8 +302,9 @@ export class KolusWay {
           e.set(0, (rng() - 0.5) * 0.12, 0); q.setFromEuler(e);
           sc.set(0.11 + rng() * 0.07, h * fade, len * (0.8 + rng() * 0.4));
           v.set(xb + 0.02, y - 0.012, z);
-          m.compose(v, q, sc); dr.setMatrixAt(n++, m);
-          (this.driftAt || (this.driftAt = [])).push({ x: xb + 0.02, y: y - 0.012, z, r: sc.x, len: sc.z, h: sc.y });
+          m.compose(v, q, sc); dr.setMatrixAt(n, m);
+          (this.driftAt || (this.driftAt = [])).push({ i: n, x: xb + 0.02, y: y - 0.012, z, r: sc.x, len: sc.z, h: sc.y, h0: sc.y, q: q.clone() });
+          n++;
         }
       }
       dr.count = n; dr.receiveShadow = true; dr.castShadow = false; dr.name = 'stair-drifts';
@@ -1039,12 +1040,29 @@ export class KolusWay {
 
   /** A foot set down on the stair: if it lands in one of the drifts at the back of a tread it sinks a little, the
    *  sand hisses instead of the stone knocking, and a little of it is kicked off down the stair. */
+  _driftsRebuild(dt) {
+    const L = this._driftLow; if (!L || !L.size) return;
+    // the wind fills a trodden drift back in, quicker in a gust
+    const k = dt * (0.012 + this.gust * 0.05), M = this.drifts, m = this._drM || (this._drM = new THREE.Matrix4()), v = this._drV || (this._drV = new THREE.Vector3()), sc = this._drS || (this._drS = new THREE.Vector3());
+    this._drAcc = (this._drAcc || 0) + 1;
+    for (const D of L) {
+      D.h = Math.min(D.h0, D.h + D.h0 * k);
+      if (D.h >= D.h0) L.delete(D);
+      // (the matrix only needs writing when the height has moved enough to see, or the step just happened)
+      if (!this._driftDirty && this._drAcc % 6 && D.h < D.h0) continue;
+      m.compose(v.set(D.x, D.y, D.z), D.q, sc.set(D.r, D.h, D.len)); M.setMatrixAt(D.i, m); M.instanceMatrix.needsUpdate = true;
+    }
+    this._driftDirty = false;
+  }
+
   stairSand(x, y, z) {
     if (!this.driftAt || x < WAY_END || x > WAY_END + 20) return false;
     for (const D of this.driftAt) {
       if (Math.abs(y - D.y) > 0.25 || Math.abs(x - D.x) > D.r + 0.06 || Math.abs(z - D.z) > D.len + 0.05) continue;
       // (a little of the drift goes off the tread's nose with the step, down toward the next one)
       this._puff(x + 0.04, D.y + 0.02, z, -1, 0, 0.5 + D.h * 3);
+      // and the foot treads it down: the drift is left lower, and the wind builds it back up over a minute or so
+      D.h = Math.max(D.h0 * 0.3, D.h * 0.55); this._driftDirty = true; (this._driftLow || (this._driftLow = new Set())).add(D);
       return true;
     }
     return false;
@@ -1183,6 +1201,7 @@ export class KolusWay {
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
     this._shimDraw();
+    this._driftsRebuild(dt);
     if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     this._instSync(this._cinderIM, this.bats);
