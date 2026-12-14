@@ -25,7 +25,7 @@ export const LIVES = [
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-night'] },
-  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post'] },
+  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-count', 'tally-broken'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy'] },
@@ -72,6 +72,7 @@ export const LIFE_NOTES = {
   'spall-bask': 'Some way off, one chip among the dead ones flashed, and went on flashing. Its two mica flakes were half open and held up to the sun, shivering a little. When I came near it folded them away and was only a chip again.',
   'spall-first': 'A chip of stone on the Way went up as I walked by, with a little knap and a flash of something bright, turned over once in the air and came down a few strides off, a chip again. It keeps two flakes of mica folded under it.',
   'spall-tick': 'In the heat the scrub ticks: spalls knocking against each other, faster and faster, then all of them stopping at once.',
+  'kite-song': 'I sang the last of Kolu\'s stones, the one nearest the stair head, and when the notes had gone one of the kites out over the drop answered it, the wind through its hole a little higher than when they call to each other.',
   'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
   'kite-call': 'One went over and the wind sounded it. There is a hole pierced in the fore end of each, and the note it makes falls away, twice, like a song-stone a long way off.',
   'kite-answer': 'When one sounds, another often sounds back from further round the drop, a little lower. A note that goes out, and one that comes back. Kolu would have liked that.',

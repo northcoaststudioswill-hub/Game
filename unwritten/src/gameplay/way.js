@@ -906,6 +906,13 @@ export class KolusWay {
       for (const b of this.bats) if (!b.visit) { const d = Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z); if (d < bd) { bd = d; best = b; } }
       if (best) { const tr = Math.max(2.5, bd / 2.4); best.visit = { s: { x: s.x, y: s.top, z: s.z }, t: 0, tr, dur: tr + 8 + Math.random() * 4 }; }
     }
+    // by day the stone nearest the stair head carries out over the drop, and a kite answers it once the last
+    // note has gone, the wind through its hole a little higher than when it calls on its own
+    if (s.x > 100 && (this._kiteOn ?? 0) > 0.5 && this.birds) {
+      let kb = this.birds[0], kd = 1e9;
+      for (const b of this.birds) { if (b.perch || b.stoop) continue; const d = Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z); if (d < kd) { kd = d; kb = b; } }
+      (this._kq = this._kq || []).push({ t: 1.6 + Math.random() * 0.5, b: kb, song: true });
+    }
     if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
   }
 
@@ -942,6 +949,7 @@ export class KolusWay {
     // the kites go down off the drop to the face as the light goes, and the cinders come up out of its
     // cracks after: one hands the air over the stair head to the other instead of the sky just changing
     this._kiteOn = Math.max(0, Math.min(1, (0.6 - night) / 0.15));
+    if (this._kiteOn === 0 && this._kq && this._kq.length) this._kq.length = 0;   // calls still waiting when they went down for the night are dropped
     this._cinderOn = Math.max(0, Math.min(1, (night - 0.6) / 0.12));
     for (const b of this.birds) b.g.visible = east && this._kiteOn > 0;
     for (const b of this.bats) b.g.visible = east && this._cinderOn > 0;
@@ -2107,7 +2115,7 @@ export class KolusWay {
     if (this._kq) for (let i = this._kq.length - 1; i >= 0; i--) {
       const q = this._kq[i]; if ((q.t -= dt) > 0) continue;
       this._kq.splice(i, 1);
-      if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(q.b.g.position, 0.9); this._note('kite-answer', player.x, player.z, 99); }
+      if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(q.b.g.position, q.song ? 1.12 : 0.9); this._note(q.song ? 'kite-song' : 'kite-answer', player.x, player.z, 99); }
     }
     // the glaze flashes when a kite's top tips into the line between the sun and his eye
     const sun = this.world.sun ? this.world.sun.dir : null, up = this._kup || (this._kup = new THREE.Vector3()), hv = this._khv || (this._khv = new THREE.Vector3());
