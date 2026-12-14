@@ -419,7 +419,7 @@ export class KolusWay {
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.05, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.visible = false; pts.name = 'step-puffs'; this.group.add(pts);
-      this.puffs = { pts, N, next: 0, age: new Float32Array(N).fill(9), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
+      this.puffs = { pts, N, next: 0, age: new Float32Array(N).fill(9), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N), fl: new Float32Array(N) };
     }
 
     // the opened row's glass
@@ -1241,6 +1241,8 @@ export class KolusWay {
       if (hit > 2 && sound && sound.brushKnock && (O.x - player.x) ** 2 + (O.z - player.z) ** 2 < 625 && (this._boT || 0) <= 0) {
         sound.brushKnock(this._bkp = (this._bkp || new THREE.Vector3()).set(O.x, O.y + b.R, O.z)); this._boT = 0.15;
       }
+      // and a breath of the tread's sand (or the face's grit) knocked up where it lands, blown on east with it
+      if (hit > 2.4 && (O.x - player.x) ** 2 + (O.z - player.z) ** 2 < 900) this._puff(O.x, O.y + 0.03, O.z, 0, 0, Math.min(0.9, hit / 6));
     }
     this._boT = (this._boT || 0) - dt;
     b.roll += dt * Math.hypot(O.vx, O.vz) / b.R;
@@ -1312,7 +1314,7 @@ export class KolusWay {
     for (let k = 0; k < n; k++) {
       const i = F.next; F.next = (F.next + 1) % F.N;
       const a = Math.random() * 6.283, sp = 0.15 + Math.random() * 0.3 * pace;
-      F.x[i] = x; F.y[i] = y + 0.02; F.z[i] = z;
+      F.x[i] = x; F.y[i] = y + 0.02; F.z[i] = z; F.fl[i] = y - 0.02;   // it settles back to the ground it rose from
       // mostly backward off the heel, and a little to the sides
       F.vx[i] = -fx * sp * 0.8 + Math.cos(a) * sp * 0.5; F.vz[i] = -fz * sp * 0.8 + Math.sin(a) * sp * 0.5; F.vy[i] = 0.3 + Math.random() * 0.4 * pace;
       F.age[i] = 0;
@@ -1326,7 +1328,7 @@ export class KolusWay {
       const a = F.age[i]; if (a >= LIFE) { c[i * 4 + 3] = 0; continue; }
       any = true; F.age[i] = a + dt;
       F.vy[i] -= 2.2 * dt; F.vx[i] += this.gust * 1.6 * dt;
-      F.x[i] += F.vx[i] * dt; F.y[i] = Math.max(F.y[i] + F.vy[i] * dt, terrainHeight(F.x[i], F.z[i]) + 0.01); F.z[i] += F.vz[i] * dt;
+      F.x[i] += F.vx[i] * dt; F.y[i] = Math.max(F.y[i] + F.vy[i] * dt, F.fl[i]); F.z[i] += F.vz[i] * dt;
       p[i * 3] = F.x[i]; p[i * 3 + 1] = F.y[i]; p[i * 3 + 2] = F.z[i];
       c[i * 4] = 0.84 * sh; c[i * 4 + 1] = 0.75 * sh; c[i * 4 + 2] = 0.62 * sh; c[i * 4 + 3] = 0.6 * (1 - a / LIFE);
     }
@@ -1599,7 +1601,8 @@ export class KolusWay {
     if (this._dimLit !== undefined && Math.abs(lit - this._dimLit) < 0.004) return;
     this._dimLit = lit;
     if (!this._dims) {
-      const L = [this.grainPts, this.plume && this.plume.pts, this.spill && this.spill.pts, this.puffs && this.puffs.pts, this.sandPts, this.devilPts]
+      // (the step puffs and the lip plume shade themselves already)
+      const L = [this.grainPts, this.spill && this.spill.pts, this.sandPts, this.devilPts]
         .filter(Boolean).map((o) => o.material);
       if (this.brush && this.brush[0]) L.push(this.brush[0].m.material);
       if (this._cordMat) L.push(this._cordMat);
