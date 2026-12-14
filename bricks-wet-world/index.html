@@ -7609,6 +7609,16 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  if(PLACE.r24.barrel){const[x,z]=PLACE.r24.barrel;pnd('barrel',x,z,plG(x,z)-1.1,1.6,45,p=>{burst(x,p.y+1.2,z,26,'#bfe6ff',4,5,.7,1);tone(600,200,.25,'sine',.1);cash(x+rnd(-1,1),z+rnd(-1,1),p.y+1.6);PLACE.boost={t:T,area:'City Hall'};once('barrel','City property. Mostly water.')})}
  if(PLACE.r24.font){const[x,z]=PLACE.r24.font;pnd('font',x,z,plG(x,z)-1.15,1.6,45,p=>{burst(x,p.y+1.2,z,16,'#ffffff',2.5,3,.6,.8);for(const[f,d]of[[784,0],[988,.18],[1175,.36]])tone(f,f*.995,.9,'sine',.07,d);cash(x+rnd(-1,1),z+rnd(-1,1),p.y+1.6);once('font','That counts as church, right?')})}
  if(PLACE.r26.fount){const f=MOTEL.fount;pnd('fount',f[0],f[2],MOTEL.y,2.4,60,p=>{PLACE.boost={t:T,area:'Mistake Motel'};tone(300,900,.4,'sine',.08);for(let k=0;k<2;k++)cash(f[0]+rnd(-1.5,1.5),f[2]+rnd(-1.5,1.5),MOTEL.y+1.6);once('fount','Big wish. Tiny fountain.')})}
+ /* round 29: the water already around town starts talking to Brick.
+    Brick gets soaked: run through the H.O.A. sprinkler, the dog park hydrant, June's hose, the High Tide mister, a fountain, a puddle,
+    the river or plain rain, and he drips and leaves wet prints for a while. Spin City's dryer bubbles pop when he jumps through them
+    (six pops drop a bill). Pound the hydrant to open it full blast; pound the H.O.A. sprinkler to shut it off for a minute. */
+ PLACE.r29={pops:0,soaks:0};
+ PLACE.drop=plEm({k:'drop',n:10,x:0,y:-50,z:0,per:.55,sm:1,area:'soak'});
+ for(const e of PLACE.em)if((e.k==='arc'&&e.area!=='City Hall'&&e.area!=='Gutter Lanes')||e.k==='mist'||e.k==='fount')e.wets=1;
+ {const e=PLACE.em.find(q=>q.k==='bub'&&q.area==='Spin City');if(e){e.pc=new Array(e.n).fill(-1);PLACE.r29.bub=1}}
+ {const x=DOG.x+3,z=DOG.z+2,y=plG(x,z),hy=PLACE.em.find(q=>q.k==='arc'&&q.area==='Dog park');if(hy){pnd('hydrant',x,z,y,1.9,45,p=>{PLACE.boost={t:T,area:'Dog park'};tone(180,520,.35,'sawtooth',.06);burst(x,y+1.1,z,22,'#cfe8ff',4,4,.6,.9);cash(x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),y+1.4);once('hydrant',"Hydrant's open. The dogs approve")});PLACE.r29.hydrant=[x,z]}}
+ {const sp=PLACE.em.find(q=>q.k==='arc'&&q.area==='H.O.A.');if(sp){pnd('hoa',sp.x,sp.z,sp.y-.45,1.6,60,p=>{sp.off=T+60;tone(500,120,.3,'square',.05);burst(sp.x,sp.y,sp.z,10,'#bfe6ff',2,2,.4,.6);cash(sp.x+rnd(-1.2,1.2),sp.z+rnd(-1.2,1.2),sp.y+1.2);once('hoa',"Sprinkler's off. Nobody tell the H.O.A. about this")});PLACE.r29.hoa=[sp.x,sp.z]}}
  /* the splash: one small spray reused wherever Brick lands a step in a puddle */
  PLACE.spl=plEm({k:'splash',n:14,x:0,y:-50,z:0,per:1,t:-9,mud:0,sm:1,area:'splash'});
  let tot={sm:0,bg:0,fg:0};for(const e of PLACE.em){const key=e.fg?'fg':e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
@@ -7628,25 +7638,37 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  for(const e of PLACE.em)if(e.ring){const r=new THREE.Mesh(new THREE.RingGeometry(.12,.17,24).rotateX(-Math.PI/2),rmat());r.position.set(e.x,e.gy+.03,e.z);r.visible=false;world.add(r);e.rg=r}}
 function plUpd(dt){if(!PLACE.sm)return;let smOn=false,bgOn=false;let fgOn=false,fgDirty=false;const fp=PLACE.fg.geometry.attributes.position.array,fc=PLACE.fg.geometry.attributes.color.array;const sp=PLACE.sm.geometry.attributes.position.array,bp=PLACE.bg.geometry.attributes.position.array,sc=PLACE.sm.geometry.attributes.color.array,bc=PLACE.bg.geometry.attributes.color.array;let smDirty=false,bgDirty=false;
  const night=dayK()<.4,G=9.8;
- for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=(e.k==='splash'?T-e.t<.6:d<(e.fg?80:60)&&(!e.fg||dayK()<.5))&&!INDOOR,arr=e.fg?fp:e.bg?bp:sp,col=e.fg?fc:e.bg?bc:sc;
+ for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=(e.k==='splash'?T-e.t<.6:e.k==='drop'?PLACE.soak>.04:d<(e.fg?80:60)&&(!e.fg||dayK()<.5))&&!INDOOR&&!(e.off>T),arr=e.fg?fp:e.bg?bp:sp,col=e.fg?fc:e.bg?bc:sc;
   if(!on){if(e.on){for(let i=0;i<e.n;i++)arr[(e.i0+i)*3+1]=-999;e.on=false;if(e.fg)fgDirty=true;else if(e.bg)bgDirty=true;else smDirty=true;if(e.rg)e.rg.visible=false}continue}
   e.on=true;if(e.fg){fgOn=true;fgDirty=true}else if(e.bg){bgOn=true;bgDirty=true}else{smOn=true;smDirty=true}
-  const bo=PLACE.boost&&PLACE.boost.area===e.area&&T-PLACE.boost.t<4?1:0;if(e.k==='fount')e.v=bo?4.6:1.9;if(e.k==='arc'&&e.area==='City Hall')e.v=bo?2.6:.9;
+  const bo=PLACE.boost&&PLACE.boost.area===e.area&&T-PLACE.boost.t<4?1:0;if(e.k==='fount')e.v=bo?4.6:1.9;if(e.k==='arc'&&e.area==='City Hall')e.v=bo?2.6:.9;if(e.k==='arc'&&e.area==='Dog park'){e.v=bo?3.4:1.1;e.up=bo?.9:.3}
   for(let i=0;i<e.n;i++){const j=(e.i0+i)*3,p=((T/e.per+i/e.n)%1+1)%1,tt=p*e.per;let x=e.x,y=e.y,z=e.z,b=1;
    if(e.k==='drip'){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G);if(tt<ft){y=e.y-.5*G*tt*tt}else y=-999;b=.9}
    else if(e.k==='arc'){const a=e.base+(e.sweep?Math.sin(T*.7)*e.sweep:0),s=(i%3)*.12+1;const fx=Math.sin(a),fz=Math.cos(a);x+=fx*e.v*s*tt;z+=fz*e.v*s*tt;y+=e.up*e.v*tt-.5*G*tt*tt;if(e.gy===undefined)e.gy=plG(e.x,e.z);if(y<e.gy+.02)y=-999;if(e.head&&i===0)e.head.rotation.y=a-e.head.parent.rotation.y+Math.PI/2;b=.95}
    else if(e.k==='bub'){const w=Math.sin(i*2.3)*.4;x+=e.dx*p*.45+Math.sin(T*1.3+i)*.25+w*p;z+=e.dz*p*.45+Math.cos(T*1.1+i)*.25;y+=p*2.6+Math.sin(T*2+i)*.1;b=1}
+   else if(e.k==='drop'){const r=.18+(i%3)*.08,a=i*2.399;x=P.x+Math.cos(a)*r;z=P.z+Math.sin(a)*r;const ft=Math.sqrt(2*1.1/G);y=tt<ft?P.y+1.15-.5*G*tt*tt:-999;if(i/e.n>PLACE.soak)y=-999;b=.95}
    else if(e.k==='steam'){x+=Math.sin(i*1.7+T*.5)*p*.6;z+=Math.cos(i*2.1+T*.4)*p*.6;y+=p*2.4;b=1-p*.5}
    else if(e.k==='mist'){const hr=CLK.h%1<.05?1.6:1,a=i/e.n*Math.PI*2;x+=Math.cos(a)*(.35+p*.9*hr);z+=Math.sin(a)*(.35+p*.9*hr);y-=p*1.6;b=.85*(1-p*.6)}
    else if(e.k==='fount'){const a=i*2.399,tt3=tt;x+=Math.cos(a)*.35*tt3;z+=Math.sin(a)*.35*tt3;y+=e.v*tt3-.5*G*tt3*tt3;if(y<e.gy)y=-999;b=1}
    else if(e.k==='splash'){const a=i*2.399,sp=1.2+(i%4)*.35,tt2=T-e.t;x+=Math.cos(a)*sp*tt2;z+=Math.sin(a)*sp*tt2;y+=(2.4+(i%3)*.5)*tt2-.5*G*tt2*tt2;if(y<e.y-.02||tt2>.6)y=-999;b=1}
    else if(e.k==='fog'){const a=i*2.399,r=e.R*Math.sqrt((i+.5)/e.n);x+=Math.cos(a)*r+Math.sin(T*.05+i)*1.5+(p-.5)*3;z+=Math.sin(a)*r+Math.cos(T*.04+i*1.3)*1.5;y=terrainH(x,z)+.45+Math.sin(T*.3+i)*.12;b=.9*Math.sin(p*Math.PI)}
+   if(e.pc&&y>-900){const cyc=Math.floor(T/e.per+i/e.n);if(e.pc[i]===cyc)y=-999;else if(!P.ground&&Math.abs(x-P.x)<.6&&Math.abs(z-P.z)<.6&&Math.abs(y-P.y-.9)<.7){e.pc[i]=cyc;y=-999;plBubPop(x,y,z)}}
+   if(e.wets&&y>-900&&!PLACE.wh&&Math.abs(x-P.x)<.5&&Math.abs(z-P.z)<.5&&y>P.y-.1&&y<P.y+1.9){PLACE.wh=e.area}
    arr[j]=x;arr[j+1]=y;arr[j+2]=z;const c=night?.55:1;if(e.mud){col[j]=.62*c;col[j+1]=.45*c;col[j+2]=.3*c}else{col[j]=b*c*(e.bg?.95:.8);col[j+1]=b*c*(e.bg?1:.9);col[j+2]=b*c}}
   if(e.rg){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G),age=((((T/e.per-ft/e.per)*e.n)%1)+1)%1*(e.per/e.n);e.rg.visible=true;const s=1+age*5;e.rg.scale.set(s,1,s);e.rg.material.opacity=Math.max(0,.6-age*1.1)}}
  PLACE.sm.visible=smOn;PLACE.bg.visible=bgOn;PLACE.fg.visible=fgOn;if(fgDirty){PLACE.fg.geometry.attributes.position.needsUpdate=true;PLACE.fg.geometry.attributes.color.needsUpdate=true}if(smDirty){PLACE.sm.geometry.attributes.position.needsUpdate=true;PLACE.sm.geometry.attributes.color.needsUpdate=true}if(bgDirty){PLACE.bg.geometry.attributes.position.needsUpdate=true;PLACE.bg.geometry.attributes.color.needsUpdate=true}}
+function plBubPop(x,y,z){const R=PLACE.r29;R.pops++;tone(1300+Math.random()*500,2200,.06,'sine',.05);try{burst(P.x,P.y+1,P.z,5,'#ffffff',1.5,1.5,.25,.3)}catch(e){}
+ if(R.pops===1)try{say('Spin cycle')}catch(e){}if(R.pops%6===0)cash(P.x+rnd(-1,1),P.z+rnd(-1,1),P.y+1.6)}
+/* soaked: rises under spray, in puddles, rain and the river; dries off slowly (faster indoors) */
+PLACE.soak=0;
+function plSoak(dt){const R=PLACE.r29;if(!R)return;let want=0;const wh=PLACE.wh;PLACE.wh=null;
+ if(P.mode==='swim')want=1;else if(wh){want=1;if(!R.soaked){R.soaked=1;try{say(wh==='H.O.A.'?'Got sprinkled by the H.O.A. again':'Soaked. Worth it')}catch(e){}}}
+ else if(!INDOOR&&typeof WX!=='undefined'&&WX.k>.25)want=Math.min(.8,WX.k);
+ if(want>PLACE.soak){PLACE.soak=Math.min(1,PLACE.soak+dt*(P.mode==='swim'?3:1.4));if(PLACE.soak>.5&&!R.was)R.soaks++;R.was=PLACE.soak>.5}else PLACE.soak=Math.max(want,PLACE.soak-dt*(INDOOR?.25:.1));if(PLACE.soak<.3)R.was=false;
+ const D=PLACE.drop;if(D){D.x=P.x;D.z=P.z}const F=PLACE.fp;if(F&&PLACE.soak>.4&&P.ground&&P.mode!=='swim'&&F.left<1){F.left=1;F.mud=0}}
 function plSplash(){const e=PLACE.spl;if(!e||INDOOR||!P.ground||P.mode==='swim'||P.mode==='van')return;const sp=Math.hypot(P.vx,P.vz);if(sp<2.2||T-e.t<.3)return;
  for(const q of PLACE.pud){const dx=(P.x-q[0])/q[3],dz=(P.z-q[2])/(q[3]*.8);if(dx*dx+dz*dz>.8)continue;if(Math.abs(P.y-q[1])>.35)continue;
-  e.t=T;e.x=P.x;e.z=P.z;e.y=q[1]+.05;e.mud=q[4]===2?1:0;PLACE.splashes=(PLACE.splashes||0)+1;{const F=PLACE.fp;if(F){F.left=8;F.mud=e.mud;F.lx=P.x;F.lz=P.z}}tone(e.mud?320:820,e.mud?140:260,.09,'sine',.05);if(e.mud)tone(180,90,.12,'triangle',.04,.03);return}}
+  e.t=T;e.x=P.x;e.z=P.z;e.y=q[1]+.05;e.mud=q[4]===2?1:0;PLACE.splashes=(PLACE.splashes||0)+1;PLACE.soak=Math.min(1,PLACE.soak+.3);{const F=PLACE.fp;if(F){F.left=8;F.mud=e.mud;F.lx=P.x;F.lz=P.z}}tone(e.mud?320:820,e.mud?140:260,.09,'sine',.05);if(e.mud)tone(180,90,.12,'triangle',.04,.03);return}}
 /* rain swells the puddles, a dry spell shrinks them back */
 PLACE.wet=0;PLACE.wf=-1;
 function plWet(dt){const want=typeof WX!=='undefined'?WX.k:0;PLACE.wet=clamp(PLACE.wet+clamp(want-PLACE.wet,-dt*.02,dt*.05),0,1);const f=.8+.5*PLACE.wet;if(Math.abs(f-PLACE.wf)<.01||!PLACE.pim)return;PLACE.wf=f;
@@ -7664,7 +7686,7 @@ function plFoot(dt){const F=PLACE.fp,M=new THREE.Matrix4(),Q=new THREE.Quaternio
 function plPop(){const b=PLACE.r24.ballM;if(!b||!PLACE.pop)return;const g=POUNDS.find(q=>q.id==='w_grate'),u=T-PLACE.pop.t;
  if(g&&g.cool<=0){b.position.set(.12,.2,.08);b.rotation.set(0,0,0);PLACE.pop=null;return}
  const k=Math.min(1,u/.7);b.position.set(.12+1.5*k,.2+.12*k+Math.sin(k*Math.PI)*1.1,.08+.3*k);b.rotation.z=-k*7}
-function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plWet(dt);plFoot(dt);plUpd(dt);plMusic()}
+function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plWet(dt);plSoak(dt);plFoot(dt);plUpd(dt);plMusic()}
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
