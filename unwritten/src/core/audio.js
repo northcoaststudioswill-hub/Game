@@ -279,6 +279,17 @@ export class Sound {
     }
   }
 
+  /** A flying pipe caught by a gust: the wind across its open bore, one long low breathy hoot that swells and
+   *  falls away, a little lower than the party's. */
+  pipeHoot(pos, k = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.3); if (!o) return;
+    const f = 300 + Math.random() * 90, d = 1.1 + Math.random() * 0.5;
+    this._noise(o, { dur: d, type: 'bandpass', freq: f * 2, q: 16, gain: 0.05 * k, attack: d * 0.45, sweep: 1.12 });
+    this._tone(o, { t: d * 0.1, freq: f, dur: d * 0.8, gain: 0.014 * k, attack: d * 0.4, glide: 1.08 });
+    this._noise(o, { dur: d * 0.9, type: 'bandpass', freq: 1800, q: 0.8, gain: 0.012 * k, attack: d * 0.3 });
+  }
+
   /** A resting pipe knocked with a foot: a dull hollow clay knock, a breath through its bore, a small roll on grit. */
   pipeKnock(pos) {
     if (!this.ready) return;

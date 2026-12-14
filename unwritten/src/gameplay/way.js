@@ -1981,10 +1981,20 @@ export class KolusWay {
         this._note(this.lives_pipe ? 'pipe-bed' : 'pipe-first', G.x, G.z, 40); this.lives_pipe = true;
       }
     } else if ((P.t += dt) > 9.4) P.t = -1;
+    // a gust carries their loop off east a way and back, and the first hard push of one sounds across the
+    // open bore of the nearest, a long low hoot
+    const pg = Math.max(0, (this.gust - 0.45) / 0.55);
+    this._pgx = (this._pgx || 0) + (pg * pg * 4 - (this._pgx || 0)) * Math.min(1, dt * 0.6);
+    { const hard = this.gust > 0.7, was = this._pHard || false; this._pHard = was ? this.gust > 0.5 : hard;
+      if (hard && !was && f > 0.9 && sound && sound.pipeHoot) {
+        let best = null, bd = 30;
+        for (const w of this.swifts) { const d = w.g.position.distanceTo(player) ; if (d < bd) { bd = d; best = w; } }
+        if (best) { sound.pipeHoot(best.g.position, 0.7 + 0.3 * pg); best.hoot = 1; if (bd < 20) this._note('pipe-hoot', best.g.position.x, best.g.position.z, 20); }
+      } }
     for (let i = 0; i < this.swifts.length; i++) {
       const w = this.swifts[i];
       w.ph += dt; w.a += dt * w.fa * (1 + 0.25 * Math.sin(w.ph * 0.7 + i));
-      let x = C0.x + Math.cos(w.a) * w.r, z = C0.z + Math.sin(w.a) * w.r * w.ry, y = C0.y + w.hy + Math.sin(w.a * 2 + i) * 1.5;
+      let x = C0.x + Math.cos(w.a) * w.r + this._pgx * (0.7 + 0.3 * Math.sin(i * 1.7)), z = C0.z + Math.sin(w.a) * w.r * w.ry, y = C0.y + w.hy + Math.sin(w.a * 2 + i) * 1.5;
       if (P.t >= 0) {
         // each joins the line a beat after the one before; it is a smooth swing down and back up
         // a long swoop down out of the loop, onto the line well before the gate, and back up after it
@@ -2021,8 +2031,10 @@ export class KolusWay {
       }
       w.last.set(x, y, z);
       // the fins hold steady; the tube spins on its length, faster down the line through the gate
-      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1) * f;
-      const trim = 0.1 * Math.sin(w.ph * 2.3 + i) * f;
+      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1) * (1 + pg * 1.5) * f;
+      // the fins work harder to hold it in a gust, and the one that hooted shudders along its length a moment
+      w.hoot = Math.max(0, (w.hoot || 0) - dt * 0.8);
+      const trim = (0.1 + 0.18 * pg) * Math.sin(w.ph * (2.3 + 3 * pg) + i) * f + w.hoot * w.hoot * Math.sin(w.ph * 31) * 0.08;
       w.L.rotation.z = -trim; w.R.rotation.z = trim;
       // settle level and in line with the bed over the last of the way down
       if (f < 0.35) w.g.quaternion.slerp(w.restQ, 1 - f / 0.35);
