@@ -1568,6 +1568,11 @@ export class KolusWay {
           const near = Math.hypot(player.x - H.x1, player.z - H.z1) < 10;
           if (near && sound && sound.spallLand) sound.spallLand(g.position);
           if (near) this._puff(H.x1, H.y1, H.z1, -fx, -fz, 0.3);
+          // coming down hard by another that is lying still, it sets that one off too, now and then
+          if (this._spallAwake) for (const h2 of this.hoppers) {
+            if (h2 === h || h2.hop || h2.rest > 0 || Math.abs(h2.g.position.x - H.x1) > 1.1) continue;
+            if (Math.hypot(h2.g.position.x - H.x1, h2.g.position.z - H.z1) < 1.1 && Math.random() < 0.55) { this._startHop(h2, H.x1, H.z1, sound); if (near) this._note('spall-chain', H.x1, H.z1, 8); break; }
+          }
         }
         continue;
       }

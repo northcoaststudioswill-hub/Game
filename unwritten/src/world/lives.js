@@ -24,7 +24,7 @@ export const LIVES = [
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush'] },
-  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-night'] },
+  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-heave', 'tally-broken'] },
@@ -84,6 +84,7 @@ export const LIFE_NOTES = {
   'pipe-first': 'At dusk short lengths of clay pipe fly over the gate in wide loops, spinning on their length, with two thin fins to steer by. Then they all came down the old bed in a line and through the gate, hooting with the wind in them.',
   'pipe-bed': 'They always go through the gate the same way: east, low, down the old bed. The way the Long Voice went, before it sank.',
   'pipe-chime': 'As the pipes went under the lintel one after another, the clay tubes hanging there swung and knocked in the wind of them, clay calling to clay, and went on knocking after they had gone.',
+  'spall-chain': 'One I put up came down right beside another lying still, and that one went up too, the knap and the flash of mica all over again, and came down a few strides further on.',
   'spall-night': 'After dark I trod on a spall without seeing it. It skittered off my foot with a click, the way any chip does, and lay where it stopped. It did not open its flakes. At night they are only chips.',
   'tally-heave': 'By day I trod on one of the low heaves in the sand where a tally went down. Something under it gave a small tock, muffled, and the heave sank a little. It was back up when I passed again.',
   'tally-broken': 'By day, where the tallies go down, there are halves of tokens lying in the sand, pale on top, the marks on them nearly gone. Counts that broke. They are kept with the others all the same.',
