@@ -46,7 +46,8 @@ export class Pastimes {
     col.add({ type: 'box', x: kx, z: kz, hx: 0.75, hz: 0.4, rot: 0.4, y0: ky - 1, y1: ky + 1 });
     game.interactions.add({ id: 'kite_stand', pos: { x: kx + Math.sin(0.4) * 1.1, y: ky, z: kz + Math.cos(0.4) * 1.1 }, r: 2.0, prio: 0.4, label: () => (this.data.kite ? '🪁 Kite stand · tips and a new tail' : `🪁 Buy a kite · ${fmtMoney(KITE_PRICE)}`), act: (p) => this.stand(p) });
     for (const slot of [0, 1]) {
-      game.interactions.add({ id: 'kite_fly' + slot, pos: () => { const p = game.players[slot]; return p && this.canFly(p) ? p.pos : null; }, r: 1.5, prio: 0.02, label: (p) => (p.slot === slot ? '🪁 Fly your kite' : null), act: (p) => this.fly(p) });
+      // kite: prio -4, like a meteor wish, so it only offers itself when nothing else is in reach
+      game.interactions.add({ id: 'kite_fly' + slot, pos: () => { const p = game.players[slot]; return p && this.canFly(p) ? p.pos : null; }, r: 1.5, prio: -4, label: (p) => (p.slot === slot ? '🪁 Fly your kite' : null), act: (p) => this.fly(p) });
       game.interactions.add({ id: 'kite_tug' + slot, noAnim: true, pos: () => { const p = game.players[slot]; return p && this.kites[slot] ? p.pos : null; }, r: 3, prio: 4, label: (p) => (p.slot === slot ? (this.kites[slot].prompt ? '🌀 Loop!' : '🪁 Tug') : null), act: (p) => this.tug(p) });
     }
     // ---- sandcastle plots

@@ -125,6 +125,16 @@ export const FURNITURE = {
   harvestBasket: { cat: 'decor', archive: true, name: 'Prize harvest basket', icon: '🧺', cost: 200, r: 0.45, box: [0.42, 0.32, 0.7], colors: ['honey', 'clay', 'sand'] },
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['canvas' + i, { cat: 'wall', mount: 'wall', painted: true, name: `Your painting ${i + 1}`, icon: '🎨', cost: 0, y: 1.8, hw: 0.5, hh: 0.36, colors: ['cream'] }])),
   reedScreen: { cat: 'rooms', crafted: true, name: 'Reed screen', icon: '🎋', cost: 90, r: 0.6, box: [1.0, 0.15, 1.95], colors: ['honey', 'sand', 'clay'] },
+  // shop fittings the town's cafés and bakery use, now for sale for your own kitchen
+  teaUrn: { cat: 'kitchen', name: 'Tea station', icon: '🫖', cost: 280, r: 0.75, box: [0.7, 0.4, 1.6], colors: ['mustard', 'teal', 'terracotta', 'sage', 'cream'] },
+  breadOven: { cat: 'kitchen', name: 'Brick bread oven', icon: '🍞', cost: 460, r: 0.75, box: [0.7, 0.46, 1.9], colors: ['clay', 'rust', 'sand', 'cream'] },
+  coldCase: { cat: 'kitchen', name: 'Glass cake case', icon: '🍰', cost: 260, r: 0.75, box: [0.7, 0.4, 1.5], colors: ['sky', 'mint', 'blush', 'butter', 'cream'] },
+  binCrock: { cat: 'kitchen', name: 'Flour crock', icon: '🏺', cost: 45, r: 0.34, box: [0.3, 0.3, 0.66], round: true, colors: ['moss', 'teal', 'terracotta', 'cream'] },
+  larder: { cat: 'storage', name: 'Larder cupboard', icon: '🥫', cost: 210, r: 0.7, box: [0.66, 0.22, 1.4], colors: ['honey', 'sage', 'cream', 'rust', 'teal'] },
+  cabinet: { cat: 'storage', name: 'Tall cabinet', icon: '🗄️', cost: 240, r: 0.62, box: [0.6, 0.33, 1.8], colors: ['teal', 'cream', 'rust', 'midnight', 'sage'] },
+  barrel: { cat: 'storage', name: 'Oak barrel', icon: '🛢️', cost: 70, r: 0.42, box: [0.39, 0.39, 0.9], round: true, colors: ['rust', 'clay', 'honey'] },
+  crate: { cat: 'storage', name: 'Wooden crate', icon: '📦', cost: 35, r: 0.44, box: [0.42, 0.42, 0.7], walk: true, colors: ['clay', 'honey', 'rust', 'sand'] },
+  menuBoard: { cat: 'wall', mount: 'wall', name: 'Chalkboard', icon: '📝', cost: 70, y: 1.8, hw: 0.85, hh: 0.55, colors: ['midnight', 'moss', 'teal', 'rust'] },
   catTree: { cat: 'pets', name: 'Cat tree', icon: '🐈', cost: 150, r: 0.5, box: [0.4, 0.4, 0.5], walk: true, colors: ['sand', 'cream', 'sage', 'blush', 'sky'] },
 };
 export const CATS = [['seating', '🛋️ Seating'], ['beds', '🛏️ Beds'], ['tech', '💻 Tech & games'], ['tables', '🍽️ Tables & desks'], ['kitchen', '🍳 Kitchen'], ['bath', '🛁 Bath'], ['rooms', '🧱 Walls & doorways'], ['storage', '🗄️ Storage'], ['decor', '🌿 Decor'], ['wall', '🖼️ On the walls'], ['top', '💐 On tables'], ['music', '🎺 Music'], ['rugs', '🟠 Rugs'], ['figs', '🗿 Figurines'], ['pets', '🐾 For pets']];

@@ -66,3 +66,22 @@ system averages well under 1 ms. Rendering isn't measured here (WebGL is stubbed
 
 Detail pass with existing furniture only: the workshop (wall shelf, clock, pennant, painting, coat rack, basket, stool,
 rug, crate shelf) and the three residents' homes (dresser, potted trees, wall shelves, rugs, clocks, a pouf, art).
+
+## Round 34
+
+`t33.mjs` (11 checks): meteor-shower nights. A playtest found that once a shower started (9 pm to 2 am) neither player
+could open doors, talk to anyone or get in a car: the "Make a wish" prompt sat on each player at distance 0 and
+outscored every other interaction. The wish (and the kite prompt, built the same way) now has priority -4, so it only
+shows where nothing else is in reach. Checks doors, residents, a vehicle, a real chat, both players still catching a
+star fragment out in the open, the shower ending, and frame times through the night.
+
+`t32.mjs` (15 checks): the new things to buy. Nine indoor pieces the game already drew but never sold (tea station,
+bread oven, cake case, flour crock, larder, tall cabinet, oak barrel, wooden crate, chalkboard) and four yard pieces
+(mailbox, signpost, washing line, sun parasol). Both players place each one; each costs money, solid ones get colliders,
+the chalkboard hangs on a wall, yard pieces refund in full.
+
+`t34.mjs` (8 checks): quiet corners. Benches, lookout telescopes, picnic tables, birdbaths and signposts at the high
+meadow, the ruins and cliff lookouts, the lighthouse yard, the forest edge and the old meadow. Benches seat both players,
+telescopes show a sight by day and stars at night, and nobody gets wedged among the pieces.
+Spots came from `checks/pickspots.mjs` (clear of roads, trees, water and discoveries) and `checks/placeden.mjs`
+(props and colliders around each named place).

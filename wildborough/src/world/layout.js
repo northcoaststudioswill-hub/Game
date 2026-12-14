@@ -70,6 +70,14 @@ export const PROPS = [
   ['tablet', -150, 34, 0.3, {}], ['column', -158, 40, 0, { h: 3, broken: true }], ['column', -142, 44, 0, { h: 4 }], ['column', -146, 28, 0, { h: 2.4, broken: true }], ['ruinArch', -154, 46, 0.4, {}],
   ['gate', -132, -198, 0, { lit: false }], ['column', -144, -184, 0, { h: 5 }], ['column', -120, -184, 0, { h: 5 }], ['column', -150, -172, 0, { h: 3, broken: true }], ['obelisk', -114, -170, 0.4, {}], ['ruinArch', -132, -170, 0, {}],
   ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -100, -156, 0.6, {}],
+  // quiet corners: a shepherd's rest on the high meadow, lookouts over the ruins and the cliffs, the lighthouse yard,
+  // a woodcutter's pile at the forest edge and a picnic spot in the old meadow (spots checked clear of roads, trees and paths)
+  ['bench', -169.5, -113, 5.69, { color: 'moss' }], ['picnicTable', -173, -111, 0.4, {}], ['telescope', -172.5, -108, 5.69, {}], ['signpost', -170.5, -107, 0.3, { arrows: ['moss', 'teal'] }], ['birdbath', -168, -107.5, 0, {}],
+  ['bench', -59.5, -103, 0, {}], ['telescope', -62.5, -102, 5.3, {}], ['signpost', -62.5, -98, 0.2, { arrows: ['lilac', 'mustard'] }],
+  ['bench', -53, -136.5, 6.09, { color: 'teal' }], ['telescope', -50, -135.5, 6.09, {}],
+  ['bench', 90, 134.5, 0.59, { color: 'teal' }], ['barrel', 78.5, 139, 0, { color: 'clay' }], ['crate', 91, 138.5, 0.3, { label: 'teal' }], ['crate', 90, 131, 1.1, {}],
+  ['crate', 91.5, -37, 0.5, { label: 'moss' }], ['barrel', 94.5, -40.5, 0, { color: 'moss' }], ['signpost', 92.5, -39, 2.4, { arrows: ['moss', 'terracotta'] }],
+  ['picnicTable', -117.5, 45, 0.9, {}], ['birdbath', -120.5, 46, 0, {}],
 ];
 // Town life: terraces, gardens, market, bunting and street trees, placed relative to the buildings they belong to.
 {

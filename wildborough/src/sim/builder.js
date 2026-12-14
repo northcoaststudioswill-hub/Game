@@ -74,6 +74,7 @@ export class Builder {
       case 'fireworks': out.push({ type: 'box', x, z, hx: 0.56, hz: 0.42, rot, y0: y - 1, y1: y + 0.45, walkable: true }); break;
       case 'ball': case 'steppingStones': break;
       case 'swingSeat': for (const sx of [-1.35, 1.35]) { const [px, pz] = at(sx, 0); out.push({ type: 'box', x: px, z: pz, hx: 0.1, hz: 0.75, rot, y0: y - 1, y1: y + 2.4 }); } out.push({ type: 'box', x, z, hx: 1.2, hz: 0.35, rot, y0: y - 1, y1: y + 0.6, seat: true }); break;
+      case 'washline': for (const sx of [-2, 2]) { const [px, pz] = at(sx, 0); out.push({ type: 'circle', x: px, z: pz, r: 0.08, y0: y - 1, y1: y + 2.1 }); } break;
       case 'hammock': for (const sx of [-1.75, 1.75]) { const [px, pz] = at(sx, 0); out.push({ type: 'circle', x: px, z: pz, r: 0.12, y0: y - 1, y1: y + 2 }); } break;
       case 'picnicTable': out.push({ type: 'box', x, z, hx: 0.95, hz: 0.95, rot, y0: y - 1, y1: y + 0.8, seat: true }); break;
       case 'telescope': out.push({ type: 'circle', x, z, r: 0.3, y0: y - 1, y1: y + 1.7 }); break;

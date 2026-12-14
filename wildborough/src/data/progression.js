@@ -74,5 +74,9 @@ export const PLACEABLES = {
   mast: { name: 'Flag mast', icon: '🚩', cost: 25, prop: 'mast', cfg: { color: 'teal' }, r: 0.4 },
   barrel: { name: 'Barrel', icon: '🛢️', cost: 8, prop: 'barrel', r: 0.5 },
   crate: { name: 'Crate', icon: '📦', cost: 8, prop: 'crate', r: 0.5 },
+  mailbox: { name: 'Mailbox', icon: '📮', cost: 25, prop: 'mailbox', r: 0.5, desc: 'A little red mailbox for your gate.' },
+  signpost: { name: 'Signpost', icon: '🪧', cost: 20, prop: 'signpost', r: 0.8, desc: 'Two painted arrows. Point the way to somewhere nice.' },
+  washline: { name: 'Washing line', icon: '👕', cost: 40, prop: 'washline', r: 2.3, desc: 'Laundry flapping between two posts. Very homely.' },
+  parasol: { name: 'Sun parasol', icon: '⛱️', cost: 30, prop: 'umbrella', cfg: { color: 'coral' }, r: 0.7, desc: 'A bit of shade by the water or the picnic spot.' },
 };
 export const BUILD_LIMIT = 150;

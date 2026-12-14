@@ -37,7 +37,7 @@ export class Collect {
     // ---- meteor showers
     const sm = this.starMat = new THREE.MeshBasicMaterial({ color: '#FFF6D8', transparent: true, opacity: 1, depthWrite: false, fog: false });
     this.streakGeo = new THREE.CylinderGeometry(0.0, 0.75, 32, 6, 1, true); this.streakGeo.rotateZ(Math.PI / 2);
-    for (const slot of [0, 1]) game.interactions.add({ id: 'wish' + slot, pos: () => { const p = game.players[slot]; return this.active() && p && p.loc === 'world' && !p.vehicle ? p.pos : null; }, r: 2, prio: 0.05,
+    for (const slot of [0, 1]) game.interactions.add({ id: 'wish' + slot, pos: () => { const p = game.players[slot]; return this.active() && p && p.loc === 'world' && !p.vehicle ? p.pos : null; }, r: 2, prio: -4, // only when nothing else is in reach: a shower must never take over doors, people or anything else you press Interact on
       label: (p) => (p.slot === slot && this.active() ? (this.streaks.some((s) => s.t < 1.1) ? '🌠 Make a wish!' : '🌠 Watch the sky…') : null), act: (p) => this.wish(p) });
     game.bus.on('newDay', () => { this.announced = false; });
   }

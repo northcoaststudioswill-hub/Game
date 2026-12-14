@@ -6,7 +6,7 @@
 //  • Water the town's flowerbeds (Town Hall pays a small thank-you).
 // Each morning the Cozy Card offers four little things to do; finish the card for a reward and a streak.
 import * as THREE from 'three';
-import { PROPS } from '../world/layout.js';
+import { PROPS, PLACES } from '../world/layout.js';
 import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { part, group, sphere, cyl, roundedBox, lathe, cone } from '../gen/geo.js';
@@ -109,6 +109,11 @@ export class Cozy {
     const sc = createProp('telescope', {}); sc.position.set(SCOPE.x, H(SCOPE.x, SCOPE.z) - 0.05, SCOPE.z); sc.rotation.y = SCOPE.rot; game.scene.add(sc);
     W.col.add({ type: 'circle', x: SCOPE.x, z: SCOPE.z, r: 0.45, y0: H(SCOPE.x, SCOPE.z) - 1, y1: H(SCOPE.x, SCOPE.z) + 1.6 });
     game.interactions.add({ id: 'telescope', pos: { x: SCOPE.x - Math.sin(SCOPE.rot) * 0.9, y: H(SCOPE.x, SCOPE.z), z: SCOPE.z - Math.cos(SCOPE.rot) * 0.9 }, r: 1.6, prio: 0.4, label: () => (this.night() ? 'Look through the telescope' : 'Brass telescope (best after dark)'), act: (p) => this.stargaze(p) });
+    // the lookout telescopes in quiet corners of the valley work the same way
+    PROPS.forEach(([type, x, z, rot], i) => {
+      if (type !== 'telescope') return;
+      game.interactions.add({ id: 'scope' + i, pos: { x: x - Math.sin(rot) * 0.9, y: H(x, z), z: z - Math.cos(rot) * 0.9 }, r: 1.6, prio: 0.4, label: () => (this.night() ? 'Look through the telescope' : 'Look through the telescope · stars after dark'), act: (p) => (this.night() ? this.stargaze(p) : this.lookout(p, x, z, rot)) });
+    });
     // ---- flowerbeds in town
     this.beds = [];
     PROPS.forEach(([type, x, z, rot], i) => {
@@ -218,6 +223,15 @@ export class Cozy {
     this.tick('picnic');
   }
   // ------------------------------------------------------------ stars
+  /** Daytime at a lookout telescope: whatever lies that way, in a line. */
+  lookout(p, x, z, rot) {
+    const g = this.game, fx = Math.sin(rot), fz = Math.cos(rot);
+    let best = null, bd = -1;
+    for (const [k, [px, pz]] of Object.entries(PLACES)) { const dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d < 30) continue; const dot = (dx * fx + dz * fz) / d; if (dot > bd) { bd = dot; best = k; } }
+    p.anim.play('lens', 1.4);
+    const SEEN = { plaza: 'the fountain in the plaza, and someone waving from the café', park: 'the park, with a dog chasing its own tail', beach: 'the beach, gulls lined up along the tide line', pier: 'the end of the pier and a fishing line glinting', meadow: 'the old meadow stones in the long grass', forestEdge: 'the dark edge of the forest', ruinsView: 'the ruins, much bigger than they look from the path', raceStart: 'the start line, flags stirring', highmeadow: 'goats on the high meadow, unbothered', cliffs: 'the cliffs and the white water below', forest: 'treetops, and a hawk circling over them', coast: 'waves rolling in along the coast', ruins: 'the gate in the ruins, standing on its own', island: 'the obelisk on the island, catching the light', home: 'Brightwater, looking tidy from up here', lighthouse: 'the lighthouse, and its keeper on the gallery', commons: 'the commons, where somebody is having a picnic' };
+    g.toast(p, `🔭 You can see ${best && bd > 0.3 ? SEEN[best] || 'a long way' : 'a long way across the valley'}.`);
+  }
   stargaze(p) {
     const g = this.game, d = this.data;
     if (!this.night()) { g.toast(p, 'Too bright to see any stars. Come back after 8 in the evening.'); return; }
