@@ -7941,7 +7941,7 @@ var LAKEEV={st:0,t:0,y:.3,done:false,said:0};window.__bww.LAKEEV=LAKEEV;window._
  /* the water's edge follows the bowl at every level, so it never hangs over a lower street */
  const N=LITE?32:64,LV=[];for(let y=-3.25;y<=LAKEEV.y+.26;y+=.25){const row=[];for(let i=0;i<N;i++){const a=i/N*TAU,c=Math.cos(a),s=Math.sin(a);let r=0;while(r<18&&terrainH(c*r,s*r)<=y)r+=.1;row.push(Math.min(18,r+.35))}LV.push([y,row])}LAKEEV.LV=LV;
  const wg=new THREE.BufferGeometry(),wp=new Float32Array((1+2*N)*3),wi=[];for(let i=0;i<N;i++){const j=(i+1)%N;wi.push(0,1+j,1+i,1+i,1+j,1+N+i,1+j,1+N+j,1+N+i)}wg.setAttribute('position',new THREE.BufferAttribute(wp,3));wg.setIndex(wi);
- const water=new THREE.Mesh(wg,wm);water.position.y=LAKEEV.y;water.receiveShadow=true;g.add(water);LAKEEV.water=water;
+ const water=new THREE.Mesh(wg,wm);water.position.y=LAKEEV.y;water.receiveShadow=true;water.frustumCulled=false;water.renderOrder=1;water.userData.fzNo=1;g.add(water);LAKEEV.water=water;
  LAKEEV.shape=y=>{let k=0;while(k<LV.length-2&&LV[k+1][0]<y)k++;const[y0,r0]=LV[k],[y1,r1]=LV[k+1],t=clamp((y-y0)/(y1-y0),0,1);
   for(let i=0;i<N;i++){const a=i/N*TAU,c=Math.cos(a),s=Math.sin(a),r=lerp(r0[i],r1[i],t);wp.set([c*r*.5,0,s*r*.5],(1+i)*3);wp.set([c*r,0,s*r],(1+N+i)*3)}wg.attributes.position.needsUpdate=true;wg.computeVertexNormals();wg.computeBoundingSphere()};
  const wt=canvasTex(256,256,(c,w,h)=>{c.translate(w/2,h/2);for(let k=0;k<5;k++){c.strokeStyle=`rgba(255,255,255,${.55-k*.08})`;c.lineWidth=7-k;c.beginPath();for(let t=0;t<1;t+=.01){const a=t*TAU*1.6+k*TAU/5,r=6+t*118;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.stroke()}
@@ -8035,6 +8035,9 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
   if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null}}
 {const _h=storyHook;storyHook=function(){if(LAKEEV.st!==3)return;_h()}}
 {const _u=updStory;updStory=function(dt){_u(dt);updLake(dt)}}
+
+/* a build number on the title screen, so it's easy to tell which copy of the game a device has loaded */
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.4 · FULL LAKE';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.4'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
