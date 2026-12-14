@@ -184,6 +184,18 @@ export class KolusWay {
       this.group.add(cob); this.cobbles = cob;
     }
 
+    // the lip crumbles: now and then a few pebbles break off the edge either side of the causeway and go
+    // clicking and bouncing down the face to the low country
+    {
+      const rng = makeRng(1717), N = 14;
+      const geo = stratify(new THREE.DodecahedronGeometry(0.07, 0).scale(1, 0.75, 0.9), world.strata, { row: ROW.STONE, amp: 0.006, erosion: 0.01, seed: 1717, coord: (p) => p.y * 5 + 3 });
+      const pb = new THREE.InstancedMesh(geo, world.mats ? world.mats.stone : new THREE.MeshStandardMaterial({ color: '#a08a70' }), N);
+      pb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pb.frustumCulled = false; pb.castShadow = false; pb.name = 'lip-pebbles';
+      const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) pb.setMatrixAt(i, z0);
+      this.group.add(pb);
+      this.pebbles = { mesh: pb, N, rng, live: [], cool: 8, clickT: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), sc: new THREE.Vector3() };
+    }
+
     // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
     {
       const N = 96, geo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
@@ -474,6 +486,7 @@ export class KolusWay {
       s.glow.visible = true; s.glow.material.uniforms.uA.value = Math.max(s.glow.material.uniforms.uA.value, 0.1 * night * (0.85 + 0.15 * Math.sin(s.t * 0.9)));
     }
     this._moths(dt, player, night);
+    this._pebbles(dt, player, sound);
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
@@ -629,6 +642,43 @@ export class KolusWay {
       if (L.bob < -0.6) L.bob = 3 + Math.random() * 5;
       g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
     }
+  }
+
+  _pebbles(dt, player, sound) {
+    const P = this.pebbles, M = P.mesh;
+    if (player.x < 96) { if (P.live.length) { P.live.length = 0; for (let i = 0; i < P.N; i++) M.setMatrixAt(i, P.m.makeScale(0, 0, 0)); M.instanceMatrix.needsUpdate = true; } return; }
+    P.cool -= dt; P.clickT -= dt;
+    if (P.cool < 0 && !P.live.length) {
+      // a small fall: three to six from one spot on the edge, in a gust more often
+      P.cool = 22 + P.rng() * 34 - this.gust * 8;
+      const side = P.rng() < 0.5 ? -1 : 1, zc = 4.6 + side * (3.8 + P.rng() * 4.5), xc = 121.8 + P.rng() * 1.2, n = 3 + Math.floor(P.rng() * 4);
+      for (let i = 0; i < n && i < P.N; i++) {
+        const x = xc + (P.rng() - 0.5) * 0.5, z = zc + (P.rng() - 0.5) * 0.7;
+        P.live.push({ i, x, z, y: terrainHeight(x, z) + 0.06, vx: 0.4 + P.rng() * 1.1, vz: side * (0.05 + P.rng() * 0.3), vy: 0, delay: i * (0.08 + P.rng() * 0.25), s: 0.6 + P.rng() * 0.9, rx: 0, rz: 0, spin: 4 + P.rng() * 8 });
+      }
+    }
+    for (let k = P.live.length - 1; k >= 0; k--) {
+      const b = P.live[k];
+      if (b.delay > 0) { b.delay -= dt; continue; }
+      b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      b.rx += b.spin * dt; b.rz += b.spin * 0.6 * dt;
+      const g = terrainHeight(b.x, b.z);
+      if (b.y < g) {
+        // a knock off the face: bounce up and out, losing some each time
+        const hit = -b.vy; b.y = g + 0.01;
+        b.vy = hit * 0.38 + 0.6; b.vx = b.vx * 0.75 + 0.9; b.vz *= 0.8; b.spin *= 0.85;
+        if (sound && sound.step && hit > 2.5 && P.clickT < 0) {
+          const d = Math.hypot(b.x - player.x, b.z - player.z);
+          if (d < 40) { sound.step(P.v.set(b.x, b.y, b.z), 'stone', 1.2 + Math.min(3, hit * 0.2)); P.clickT = 0.06; }
+        }
+        // down on the low country and come to rest: gone
+        if (g < -28 && hit < 3) { M.setMatrixAt(b.i, P.m.makeScale(0, 0, 0)); P.live.splice(k, 1); continue; }
+      }
+      if (b.y < -60) { M.setMatrixAt(b.i, P.m.makeScale(0, 0, 0)); P.live.splice(k, 1); continue; }
+      P.e.set(b.rx, 0, b.rz); P.q.setFromEuler(P.e); P.sc.setScalar(b.s);
+      M.setMatrixAt(b.i, P.m.compose(P.v.set(b.x, b.y, b.z), P.q, P.sc));
+    }
+    M.instanceMatrix.needsUpdate = true;
   }
 
   _moths(dt, player, night) {
