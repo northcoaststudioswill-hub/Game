@@ -895,8 +895,12 @@ export class KolusWay {
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
     const east = player.x > 36, day = night < 0.6;
     this.sandPts.visible = east;
-    for (const b of this.birds) b.g.visible = east && day;
-    for (const b of this.bats) b.g.visible = east && !day;
+    // the kites go down off the drop to the face as the light goes, and the cinders come up out of its
+    // cracks after: one hands the air over the stair head to the other instead of the sky just changing
+    this._kiteOn = Math.max(0, Math.min(1, (0.6 - night) / 0.15));
+    this._cinderOn = Math.max(0, Math.min(1, (night - 0.6) / 0.12));
+    for (const b of this.birds) b.g.visible = east && this._kiteOn > 0;
+    for (const b of this.bats) b.g.visible = east && this._cinderOn > 0;
     const dusk = night > 0.1 && night < 0.62 && player.x > 24;
     // they get up out of the bed as the light goes, and come back down into it when the cinders come out
     this._pipeFly = Math.max(0, Math.min(1, this._pipeFly + (dusk ? 1 : -1) * dt * 0.22));
@@ -907,8 +911,10 @@ export class KolusWay {
     // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
     this._shimUp = Math.max(0, Math.min(1, (0.6 - night) / 0.1));
     for (const L of this.lizards) L.g.visible = east && day;
-    for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
-    if (east && day) this._hoppers(dt, player, sound);
+    // a spall at night is just a chip: it lies where it came down, and won't spring till the sun is on it
+    for (const h of this.hoppers) h.g.visible = east && Math.abs(h.g.position.x - player.x) < 30;
+    this._spallAwake = day;
+    if (east) this._hoppers(dt, player, sound);
     if (east && day && this.brokenTallies && player.x > 60 && player.x < 120) for (const [bx, bz] of this.brokenTallies) if (Math.abs(bx - player.x) < 1.2 && Math.hypot(bx - player.x, bz - player.z) < 1.2) { this._note('tally-broken', bx, bz, 4); break; }
     const crawl = east && night > 0.55;
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
@@ -941,7 +947,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt, player); this._sparks(dt, east && !day); }
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player); this._sparks(dt, east && !day); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -1356,7 +1362,7 @@ export class KolusWay {
         g.rotation.z = k * 0.12 * (h.hx % 2 > 1 ? 1 : -1); g.rotation.x = k * 0.05;
       } else if (!h.skid && g.rotation.z !== 0) { g.rotation.z = 0; g.rotation.x = 0; }
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
-      if (h.rest > 0 || !moving || d > 1.7) continue;
+      if (h.rest > 0 || !moving || d > 1.7 || !this._spallAwake) continue;
       this._startHop(h, player.x, player.z, sound);
       this._note('spall-first', g.position.x, g.position.z, 5);
     }
@@ -1661,7 +1667,7 @@ export class KolusWay {
       // the song's warmth, lies open on its top a while, breathing, and goes back
       // the old pipes lying in the bed after dark do as well: one comes down across a pipe's open mouth, and
       // the bore glows dull red a moment, the way a flue does
-      if (!b.visit && Math.random() < dt / 28) {
+      if (!b.visit && (this._cinderOn ?? 1) >= 1 && Math.random() < dt / 28) {
         let best = null, bd = 22, pipe = null;
         for (const st of this.stones) if (this.found.has(st.id)) { const dd = Math.hypot(st.x - b.hx, st.z - b.hz); if (dd < bd) { bd = dd; best = { x: st.x, y: st.top, z: st.z }; } }
         if (this._pipeFly === 0 && (!best || Math.random() < 0.5)) for (const w of this.swifts) {
@@ -1673,6 +1679,7 @@ export class KolusWay {
       }
       if (b.visit) {
         const V = b.visit; V.t += dt;
+        if ((this._cinderOn ?? 1) < 0.999 && V.t < V.dur) V.t = V.dur;   // first light: off the stone and away
         const w0 = V.t < V.dur ? Math.min(1, V.t / V.tr) : Math.max(0, 1 - (V.t - V.dur) / V.tr);
         const w = w0 * w0 * (3 - 2 * w0);
         x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.y + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
@@ -1701,6 +1708,10 @@ export class KolusWay {
         S.x[i] = x + (Math.random() - 0.5) * 0.12; S.y[i] = y; S.z[i] = z + (Math.random() - 0.5) * 0.12; S.vy[i] = -0.15 - Math.random() * 0.3; S.age[i] = 0;
       }
       const curl = 0.35 + Math.sin(b.ph * 15) * 0.45; b.L.rotation.z = -curl; b.R.rotation.z = curl;
+      // coming up out of the cracks as the dark comes, small at first, and back into them at first light
+      const con = this._cinderOn ?? 1;
+      if (con < 1) { const e = con * con * (3 - 2 * con); b.g.position.y -= (1 - e) * 4; b.g.scale.setScalar(0.4 * (0.25 + 0.75 * e)); }
+      else if (b.g.scale.x !== 0.4) b.g.scale.setScalar(0.4);
     }
   }
 
@@ -1874,6 +1885,16 @@ export class KolusWay {
       }
       b.g.position.set(x, y, z);
       b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1), 'YXZ');
+    }
+    // at dusk they fold and drop away down the face to wherever they keep the night, and come up again at dawn
+    const kon = this._kiteOn ?? 1;
+    if (kon < 1) {
+      const e = kon * kon * (3 - 2 * kon);
+      if (pb.perch && pb.perch.phase !== 'out') { pb.perch.phase = 'out'; pb.perch.t = 0; }
+      for (const b of this.birds) {
+        b.g.position.y -= (1 - e) * 30; b.stoop = null;
+        const f = Math.min(1, (1 - e) * 3); b.L.rotation.z += (-1.42 - b.L.rotation.z) * f; b.R.rotation.z += (1.42 - b.R.rotation.z) * f;
+      }
     }
   }
 
