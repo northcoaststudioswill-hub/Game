@@ -2474,6 +2474,12 @@ export class KolusWay {
           if (sound && sound.kiteCall) sound.kiteCall(b.g.position, 0.78);
           if (k > 0 || this.birds.length < 2) this._note('kite-dusk', player.x, player.z, 99);
         }
+        // and coming up in the morning, each calls once as it clears the lip, a little higher than at dusk
+        if (kb < (b.kon ?? 1)) b.dawnCall = false;
+        else if (kb > 0.55 && kb > (b.kon ?? 0) && !b.dawnCall) {
+          b.dawnCall = true;
+          if (sound && sound.kiteCall && Math.hypot(b.g.position.x - player.x, b.g.position.z - player.z) < 70) sound.kiteCall(b.g.position, 1.06);
+        }
         b.kon = kb;
         if (kb >= 1) return;
         b.g.position.y -= (1 - e) * 30; b.stoop = null;
