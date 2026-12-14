@@ -33,6 +33,8 @@ export class Animator {
     this.wind = null;                          // { x, z, k }: a world direction the wind blows toward and how hard (set by the world)
     this.brF = 0; this.brR = 0; this.brK = 0;  // bracing into it, eased
     this.shield = 0;                           // a forearm up across the eyes against blown grit, eased
+    this.shHold = 0; this.shakeT = -1;         // how long the arm has been up; the shake-off after (seconds in, -1 none)
+    this.shed = 0; this.shedHand = 0;          // a count of grit shed (each stroke and the flick), and from which hand
     this.lastAttackKey = -1;
     this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
   }
@@ -110,6 +112,46 @@ export class Animator {
         v[o + A.curl] += (0.45 - v[o + A.curl]) * k; v[o + A.lock] *= 1 - k;
         v[O.clav] += 0.04 * k;                                   // the shoulder comes up with it
         v[O.head] += 0.12 * k; v[O.head + 1] -= 0.22 * k * (this.brR >= 0 ? 1 : -1);   // face down and turned away
+      }
+      // when the gust has gone by, if the arm was up a while, he shakes the grit off: the right hand brushes down
+      // the left forearm twice, then a flick of that arm and a shake of the head (cut short by anything else)
+      if (this.shield > 0.5) this.shHold += dt;
+      else if (this.shield < 0.15) {
+        if (this.shHold > 0.7 && this.shakeT < 0 && speed < 1.8 && on > 0.5) { this.shakeT = 0; this.shStroke = 0; }
+        this.shHold = 0;
+      }
+      if (this.shakeT >= 0) {
+        const busy = c.aim > 0.05 || (c.gesture && c.gesture.w > 0.05) || speed > 3.2 || on < 0.3 || wantS > 0.3;
+        this.shakeT = busy ? -1 : this.shakeT + dt;
+        if (this.shakeT > 1.35) this.shakeT = -1;
+      }
+      if (this.shakeT >= 0) {
+        const t = this.shakeT, sx = M.shoulderX, slow = 1 - smoothstep(1.2, 3.2, speed);
+        const sm = (x) => x * x * (3 - 2 * x);
+        const wB = sm(clamp01(t / 0.16)) * (1 - sm(clamp01((t - 0.62) / 0.2))) * slow;   // brushing
+        const wF = sm(clamp01((t - 0.62) / 0.12)) * (1 - sm(clamp01((t - 1.0) / 0.3))) * slow;   // the flick and shake
+        const lerpArm = (o, T, P, curl, w) => {
+          for (let i = 0; i < 3; i++) { v[o + A.hand + i] += (T[i] - v[o + A.hand + i]) * w; v[o + A.pole + i] += (P[i] - v[o + A.pole + i]) * w; v[o + A.wrist + i] *= 1 - w; }
+          v[o + A.curl] += (curl - v[o + A.curl]) * w; v[o + A.lock] *= 1 - w;
+        };
+        if (wB > 0.002) {
+          // the left forearm held across in front, low; the right hand runs from its elbow to its wrist and back
+          lerpArm(O.armL, [-(sx + 0.04), -0.30, 0.29], [1, -0.6, -0.2], 0.3, wB);
+          const u = 0.5 - 0.5 * Math.cos(Math.min(t - 0.05, 0.56) / 0.28 * Math.PI * 2);   // 0 at the elbow, 1 at the wrist
+          const ex = sx - 0.03, ez = 0.1, wx = -0.04, wz = 0.29;   // chest space, centre between the shoulders
+          lerpArm(O.armR, [ex + (wx - ex) * u + sx, -0.25, ez + (wz - ez) * u + 0.02], [-1, -0.6, -0.3], 0.15, wB);
+          v[O.head] += 0.2 * wB; v[O.spine] += 0.04 * wB;    // looking down at it
+          const st = t < 0.33 ? 0 : t < 0.61 ? 1 : 2;      // each stroke reaching the wrist sheds a little
+          if (st > this.shStroke) { this.shStroke = st; this.shed++; this.shedHand = 1; }
+        }
+        if (wF > 0.002) {
+          // the left arm dropped and shaken out at the side, the head shaken short and hard
+          const ph = (t - 0.62) * 22, dec = Math.exp(-(t - 0.62) * 3.2);
+          lerpArm(O.armL, [0.04, -M.armLen * 0.88 + Math.sin(ph) * 0.035 * dec, 0.06], [0, 0, -1], 0.1, wF);
+          v[O.head + 1] += Math.sin((t - 0.62) * 19) * 0.55 * dec * wF; v[O.head] += 0.06 * wF;
+          v[O.clav] += Math.sin(ph * 0.5) * 0.02 * dec * wF;
+          if (this.shStroke < 3 && t > 0.7) { this.shStroke = 3; this.shed++; this.shedHand = 0; }
+        }
       }
     }
 

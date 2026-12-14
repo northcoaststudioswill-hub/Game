@@ -1460,6 +1460,17 @@ export class KolusWay {
     }
   }
 
+  /** a pinch of sand shed off him (brushed off the forearm, or shaken out of it) at a hand, falling to his feet */
+  shedGrit(h, floorY) {
+    const F = this.puffs;
+    for (let k = 0; k < 5; k++) {
+      const i = F.next, a = Math.random() * 6.283; F.next = (F.next + 1) % F.N;
+      F.x[i] = h.x + Math.cos(a) * 0.04; F.y[i] = h.y; F.z[i] = h.z + Math.sin(a) * 0.04; F.fl[i] = floorY + 0.01;
+      F.vx[i] = Math.cos(a) * 0.12; F.vz[i] = Math.sin(a) * 0.12; F.vy[i] = -0.1 - Math.random() * 0.35;
+      F.age[i] = Math.random() * 0.15;
+    }
+  }
+
   _puffs(dt, night) {
     const F = this.puffs, LIFE = 0.8, p = F.pts.geometry.attributes.position.array, c = F.pts.geometry.attributes.color.array, sh = 1 - 0.6 * night;
     let any = false;
