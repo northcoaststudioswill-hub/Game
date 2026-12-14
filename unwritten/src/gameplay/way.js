@@ -491,6 +491,24 @@ export class KolusWay {
       });
     }
 
+    // swifts at dusk: between the hawks going and the bats coming they hunt high over the gate in wide fast
+    // loops, and every so often the whole party comes screaming down through the gate in a line
+    {
+      const mat = new THREE.MeshStandardMaterial({ color: '#1f1b1d', roughness: 0.9, side: THREE.DoubleSide });
+      const G = S.gate, rng = makeRng(808), gy = C.terrain(G.x, G.z);
+      this.swiftC = new THREE.Vector3(G.x + 12, gy + 10, G.z + 1);
+      this.swifts = Array.from({ length: 7 }, (_, k) => {
+        const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
+        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
+        g.add(new THREE.Mesh(birdGeometry(), mat), L, R);
+        L.scale.set(1.25, 1, 0.55); R.scale.set(1.25, 1, 0.55);   // long, narrow, swept wings
+        L.rotation.y = 0.35; R.rotation.y = -0.35;
+        g.scale.setScalar(0.3); g.visible = false; g.name = 'swift'; this.group.add(g);
+        return { g, L, R, a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
+      });
+      this.swiftParty = { t: -1, cool: 12, gy, G };
+    }
+
     // a dust devil: in the strongest gusts one stands up off a shelf, walks a little way down the Way
     // leaning with the wind, and falls apart
     {
@@ -567,6 +585,9 @@ export class KolusWay {
     this.sandPts.visible = east;
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
+    const dusk = night > 0.1 && night < 0.62 && player.x > 24;
+    for (const w of this.swifts) w.g.visible = dusk;
+    if (dusk) this._swifts(dt, player, sound, night);
     for (const L of this.lizards) L.g.visible = east && day;
     for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
     if (east && day) this._hoppers(dt, player, sound);
@@ -873,6 +894,43 @@ export class KolusWay {
       c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
     }
     this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
+  }
+
+  _swifts(dt, player, sound, night) {
+    const P = this.swiftParty, C0 = this.swiftC, G = P.G;
+    // the screaming party: a low pass east through the gate, one after another
+    if (P.t < 0) {
+      P.cool -= dt;
+      if (P.cool < 0 && Math.abs(player.x - G.x) < 40) {
+        P.t = 0; P.cool = 22 + Math.random() * 25;
+        if (sound && sound.scream) { sound.scream(this.gate); }
+      }
+    } else if ((P.t += dt) > 5.5) P.t = -1;
+    for (let i = 0; i < this.swifts.length; i++) {
+      const w = this.swifts[i];
+      w.ph += dt; w.a += dt * w.fa * (1 + 0.25 * Math.sin(w.ph * 0.7 + i));
+      let x = C0.x + Math.cos(w.a) * w.r, z = C0.z + Math.sin(w.a) * w.r * w.ry, y = C0.y + w.hy + Math.sin(w.a * 2 + i) * 1.5;
+      if (P.t >= 0) {
+        // each joins the line a beat after the one before; it is a smooth swing down and back up
+        const u = (P.t - i * 0.18) / 3.6, k = u > 0 && u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.8) : 0;   // fully on the line well before the gate
+        if (k > 0) {
+          const lx = G.x - 12 + 34 * u, lz = G.z + Math.sin(u * 5 + i) * 1.2 * (1 - k * 0.6), ly = P.gy + 3.2 + (1 - k) * 6;
+          x += (lx - x) * k; y += (ly - y) * k; z += (lz - z) * k;
+        }
+      }
+      w.g.position.set(x, y, z);
+      const dx = x - w.last.x, dz = z - w.last.z;
+      if (dx * dx + dz * dz > 1e-6) {
+        const yaw = Math.atan2(dx, dz); let dy = yaw - w.lastYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        // bank into the turn
+        w.g.rotation.set(-Math.max(-0.5, Math.min(0.5, (y - w.last.y) / Math.max(1e-3, Math.hypot(dx, dz)))), yaw, Math.max(-0.9, Math.min(0.9, -dy / Math.max(1e-3, dt) * 0.25)), 'YXZ');
+        w.lastYaw = yaw;
+      }
+      w.last.set(x, y, z);
+      // mostly gliding; a flicker of quick beats now and then
+      const flick = Math.sin(w.ph * 0.9 + i * 1.7) > 0.55 ? Math.sin(w.ph * 34) * 0.7 : 0.08 * Math.sin(w.ph * 3);
+      w.L.rotation.z = -flick; w.R.rotation.z = flick;
+    }
   }
 
   _bats(dt) {

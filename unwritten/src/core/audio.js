@@ -214,6 +214,17 @@ export class Sound {
     for (let i = 0; i < n; i++) this._noise(o, { t: i * 0.028, dur: 0.012, type: 'bandpass', freq: f, q: 3, gain: 0.09 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
+  /** Swifts screaming past: thin, high, rasping trills, three or four birds a little apart. */
+  scream(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.4); if (!o) return;
+    const birds = 3 + Math.floor(Math.random() * 2);
+    for (let b = 0; b < birds; b++) {
+      const t0 = b * (0.22 + Math.random() * 0.25), f = 3600 + Math.random() * 900, n = 6 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) this._tone(o, { t: t0 + i * 0.045, freq: f * (1 + 0.06 * Math.sin(i * 2.1)), dur: 0.035, gain: 0.03, attack: 0.003, glide: 0.88, type: 'sawtooth' });
+    }
+  }
+
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;
