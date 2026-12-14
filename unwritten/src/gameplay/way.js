@@ -911,11 +911,16 @@ export class KolusWay {
     if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.spallTick) {
       if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
         this.cicT = 12 + Math.random() * 20;
+        // it comes from a patch of them: the sound is where they are, and up close they can be seen at it,
+        // rocking against each other on their edges
         const a = Math.random() * 6.283, r = 8 + Math.random() * 10, o = {};
         let x = player.x + Math.cos(a) * r, z = player.z + Math.sin(a) * r;
-        wayDist(x, z, o); const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz) || 1, lim = o.hw * 0.95;
-        if (d > lim) { x = o.x + dx / d * lim; z = o.z + dz / d * lim; }
-        sound.spallTick(this._cicP = (this._cicP || new THREE.Vector3()).set(x, terrainHeight(x, z) + 0.3, z), 2.5 + Math.random() * 2.5);
+        const cand = this.hoppers.filter((h) => !h.hop) .map((h) => [h, Math.hypot(h.g.position.x - player.x, h.g.position.z - player.z)]).filter(([, d]) => d > 5 && d < 20);
+        if (cand.length) { const h = cand[Math.floor(Math.random() * cand.length)][0]; x = h.g.position.x; z = h.g.position.z; }
+        else { wayDist(x, z, o); const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz) || 1, lim = o.hw * 0.95; if (d > lim) { x = o.x + dx / d * lim; z = o.z + dz / d * lim; } }
+        const dur = 2.5 + Math.random() * 2.5;
+        this._tick = { x, z, t: 0, dur };
+        sound.spallTick(this._cicP = (this._cicP || new THREE.Vector3()).set(x, terrainHeight(x, z) + 0.3, z), dur);
         this._note('spall-tick', x, z, 20);
       }
     }
@@ -1280,6 +1285,7 @@ export class KolusWay {
   }
 
   _hoppers(dt, player, sound) {
+    if (this._tick && (this._tick.t += dt) > this._tick.dur + 0.2) this._tick = null;
     const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
     this._hpx = player.x; this._hpz = player.z;
     for (const h of this.hoppers) {
@@ -1310,6 +1316,13 @@ export class KolusWay {
         if (u >= 1) { h.skid = null; g.rotation.z = 0; }
       }
       h.rest -= dt;
+      const T = this._tick;
+      if (T && !h.skid && Math.abs(g.position.x - T.x) < 3.5 && Math.hypot(g.position.x - T.x, g.position.z - T.z) < 3.5) {
+        // ticking: little rocking knocks on its edge, in bursts, quickening and then stopping as the sound does
+        const on = T.t < T.dur && Math.sin(T.t * 6 + h.hx * 3) > -0.2, f = 1 + T.t / T.dur * 1.5;
+        const k = on ? Math.max(0, Math.sin(T.t * 38 * f + h.hz * 7)) : 0;
+        g.rotation.z = k * 0.12 * (h.hx % 2 > 1 ? 1 : -1); g.rotation.x = k * 0.05;
+      } else if (!h.skid && g.rotation.z !== 0) { g.rotation.z = 0; g.rotation.x = 0; }
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
       if (h.rest > 0 || !moving || d > 1.7) continue;
       this._startHop(h, player.x, player.z, sound);
