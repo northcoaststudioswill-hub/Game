@@ -60,7 +60,7 @@ export class Moving {
   release(p) { this.held = this.held.filter((q) => q !== p); if (p.carry && p.carry.prop === 'liftEnd') { p.carry = null; p.anim.stopAction('carry'); } }
   /** Someone let go (or a pair stretched too far): the thing goes down where it is. */
   setDown(p, slipped) {
-    const g = this.game; for (const q of this.held.slice()) this.release(q); if (this.npcHold) this.npcLetGo();
+    const g = this.game; this.slipT = 0; this.slipWarned = false; for (const q of this.held.slice()) this.release(q); if (this.npcHold) this.npcLetGo();
     this.place(); if (slipped) { g.audio.sfx('thud', this.obj.position); g.toast(null, '🛋️ ' + pick(SLIP)); } else if (p) g.toast(p, `🛋️ You set the ${ITEMS[this.J.item].name} down.`);
   }
   npcTake() {
@@ -73,6 +73,15 @@ export class Moving {
   }
   npcLetGo() { const n = this.npcHold; this.npcHold = null; if (!n) return; n.boost = 0; if (this.game.lives) this.game.lives.release(n, 'moving'); }
   /** Carrying is slow, and slower still when the ends pull apart. Hooked into the player's top speed. */
+  // Two of you on one piece of furniture: when you drift apart, the piece pulls each end gently towards the other, so
+  // one of you snagging a fence post or a lamp at a corner is tugged round it instead of the sofa crashing down at once.
+  // Heading deliberately away from your partner isn't tugged: pulling apart on purpose still sets it down.
+  tug(p, tx = 0, tz = 0) {
+    if (this.held.length < 2 || !this.held.includes(p)) return null;
+    const o = this.held.find((q) => q !== p); const dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz);
+    if (d < 2.4) return null; const sp = Math.hypot(tx, tz); if (sp > 0.5 && (tx * dx + tz * dz) / (sp * d) < -0.3) return null;
+    const k = Math.min(2.6, (d - 2.4) * 2.2) / d; return [dx * k, dz * k];
+  }
   pace(p) {
     if (!this.held.includes(p)) return 1;
     const other = this.held.find((q) => q !== p) || this.npcHold; if (!other) return 0.4;
@@ -121,7 +130,12 @@ export class Moving {
       if (n2.lod === 0) n2.anim.keep('carry', 0.3);
     }
     const ex = Bq.pos.x - A.pos.x, ez = Bq.pos.z - A.pos.z, d = Math.hypot(ex, ez);
-    if (d > STRETCH + (this.npcHold ? 2.5 : 0)) { this.setDown(null, true); return; }
+    // past the stretch it starts to slip: a second to close up again (with a warning) before it falls
+    if (d > STRETCH + (this.npcHold ? 2.5 : 0)) {
+      this.slipT = (this.slipT || 0) + dt;
+      if (!this.slipWarned && !this.npcHold) { this.slipWarned = true; g.toast(null, '🛋️ It\'s slipping! Close up!'); for (const q of this.held) g.input && g.input.rumble && g.input.rumble(q.source, 0.2, 80); }
+      if (this.slipT > 1.1) { this.slipT = 0; this.slipWarned = false; this.setDown(null, true); return; }
+    } else { this.slipT = 0; if (d < STRETCH - 0.8) this.slipWarned = false; }
     J.x = (A.pos.x + Bq.pos.x) / 2; J.z = (A.pos.z + Bq.pos.z) / 2; if (d > 0.3) J.yaw = Math.atan2(ex, ez) + Math.PI / 2;
     this.place();
     if (Math.hypot(J.x - J.tx, J.z - J.tz) < 3) this.deliver();

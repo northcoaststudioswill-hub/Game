@@ -109,6 +109,7 @@ export class Player {
     let tx = dir[0] * top * (mag > 0.01 ? 1 : 0), tz = dir[1] * top * (mag > 0.01 ? 1 : 0);
     if (this.mode === 'glide' && mag < 0.01) { tx = Math.sin(this.yaw) * 7; tz = Math.cos(this.yaw) * 7; }
     if (this.windup > 0) { tx *= 0.3; tz *= 0.3; }
+    if (this.game.moving) { const t = this.game.moving.tug(this, tx, tz); if (t) { tx += t[0]; tz += t[1]; } } // carrying a sofa with your partner: they pull you along
     this.vel.x = damp(this.vel.x, tx, accel, dt); this.vel.z = damp(this.vel.z, tz, accel, dt);
     const hs = Math.hypot(this.vel.x, this.vel.z);
     const prevYaw = this.yaw;

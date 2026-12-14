@@ -153,3 +153,12 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   - Both players stand on the sand at a plot's low edge. Before this round they stood 0.7 m in the air on its walk-on top.
   - The plot's prompt still works.
   - The bench you find together sits on its lowest leg.
+
+## Round 43 (last pass): carrying together
+
+- `t44.mjs` (7 checks):
+  - When one of you walks on, the other is pulled along.
+  - A sudden stretch warns that it's slipping, and closing up saves it.
+  - Pulling apart on purpose still sets it down.
+  - One of you can lead it all the way to the door while the other only holds on.
+- `t27`'s moving-day carry still fails now and then: a test bot walking straight at its target can get stuck behind a fence. It failed 1 in 6 runs this round, down from 3 in 5.
