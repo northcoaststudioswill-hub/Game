@@ -27,7 +27,7 @@ export const LIVES = [
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-night'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick'] },
-  { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-count', 'tally-broken'] },
+  { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-broken'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy'] },
 ];
 
@@ -86,6 +86,7 @@ export const LIFE_NOTES = {
   'spall-night': 'After dark I trod on a spall without seeing it. It skittered off my foot with a click, the way any chip does, and lay where it stopped. It did not open its flakes. At night they are only chips.',
   'tally-broken': 'By day, where the tallies go down, there are halves of tokens lying in the sand, pale on top, the marks on them nearly gone. Counts that broke. They are kept with the others all the same.',
   'tally-cinder': 'A cinder lay open on one of Kolu\'s stones, and a tally came over from the Way, stood up on its edge at the foot of the stone facing it, and gave one tock. Counting it. Lying there, a cinder keeps still.',
+  'tally-print': 'A tally came across one of my footprints in the sand, a while after I had made it. It went round to the heel, stood up on its edge facing the print and gave one tock, and went on. It counted where I had been.',
   'tally-meet': 'Two tallies met on the Way in the dark. They stood up on their edges face to face and tocked in turn, each a step higher than the last, as if they were counting each other. Then they turned their backs and went on.',
   'tally-first': 'After dark small clay tokens come up out of the sand and walk the Way on six thin legs. Each has a mark stamped in its back. The Makers counted with tokens like these.',
   'tally-edge': 'A tally stopped, stood itself up on its edge and turned round slowly where it stood, the way you turn a token in your fingers to count it. When I came close it dropped flat and hurried off.',

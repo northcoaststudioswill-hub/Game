@@ -1309,10 +1309,10 @@ export class KolusWay {
           const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
           g.position.set(x, terrainHeight(x, z), z); B.pause = 0;
         } else {
-          if (!Q.at) { Q.at = true; Q.t = 0; if (sound && sound.tallyCount && d < 14) sound.tallyCount(g.position, 1); if (d < 8) this._note('tally-cinder', g.position.x, g.position.z, 8); }
+          if (!Q.at) { Q.at = true; Q.t = 0; if (sound && sound.tallyCount && d < 14) sound.tallyCount(g.position, 1); if (d < (Q.p ? 14 : 8)) this._note(Q.p ? 'tally-print' : 'tally-cinder', g.position.x, g.position.z, Q.p ? 14 : 8); }
           const want = Math.atan2(Q.sx - g.position.x, Q.sz - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
           g.rotation.y += dy * Math.min(1, dt * 4); B.pause = 1;
-          if (Q.t > 6 || !bt.lit) { B.goCount = null; B.cinCool = 40 + Math.random() * 30; B.pause = 0; g.rotation.y += Math.PI * (0.6 + Math.random() * 0.8); }
+          if (Q.p ? Q.t > 3.2 : (Q.t > 6 || !bt.lit)) { B.goCount = null; if (Q.p) B.prCool = 50 + Math.random() * 40; else B.cinCool = 40 + Math.random() * 30; B.pause = 0; g.rotation.y += Math.PI * (0.6 + Math.random() * 0.8); }
         }
       } else if ((B.pause -= dt) > 0) {
         speed = 0;
@@ -1321,6 +1321,18 @@ export class KolusWay {
           const bt = this.bats[qi]; if (!bt.lit || !bt.visit || bt.visit.s.w) continue;
           const st = bt.visit.s, dd = Math.hypot(st.x - g.position.x, st.z - g.position.z);
           if (dd < 6 && Math.hypot(st.x - B.hx, st.z - B.hz) < 8) { const a = Math.atan2(g.position.x - st.x, g.position.z - st.z); B.goCount = { b: qi, x: st.x + Math.sin(a) * 0.62, z: st.z + Math.cos(a) * 0.62, sx: st.x, sz: st.z, t: 0, at: false }; break; }
+        }
+        // and a footprint of his it comes across on its own stretch, left a little while ago, gets counted too:
+        // it goes to the heel of it, stands up facing it, one tock, and goes on
+        if (!B.goCount && (B.prCool = (B.prCool ?? 10 + bi * 7) - dt) <= 0) {
+          const PR = this.prints; let pi = -1, pd = 2.2;
+          for (let i = 0; i < PR.N; i++) {
+            if (PR.age[i] > 35 || PR.age[i] < 4 || Math.abs(PR.x[i] - g.position.x) > pd) continue;
+            const dd = Math.hypot(PR.x[i] - g.position.x, PR.z[i] - g.position.z);
+            if (dd < pd && Math.hypot(PR.x[i] - B.hx, PR.z[i] - B.hz) < 7 && Math.hypot(PR.x[i] - player.x, PR.z[i] - player.z) > 2.5) { pd = dd; pi = i; }
+          }
+          if (pi >= 0) { const yw = PR.yaw[pi]; B.goCount = { p: true, b: -1, x: PR.x[pi] - Math.sin(yw) * 0.2, z: PR.z[pi] - Math.cos(yw) * 0.2, sx: PR.x[pi], sz: PR.z[pi], t: 0, at: false }; }
+          else B.prCool = 2 + Math.random() * 2;
         }
         // a slow amble with a wandering heading; now and then it stops and stands up on its edge to be counted
         if (Math.random() < dt * 0.25) B.pause = 1 + Math.random() * 2.5;
