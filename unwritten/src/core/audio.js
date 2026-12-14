@@ -217,6 +217,14 @@ export class Sound {
     for (let i = 0; i < n; i++) this._tone(o, { t: 0.02 + i * 0.024, freq: f * (1 + 0.04 * Math.sin(i * 1.7)), dur: 0.01, gain: 0.012 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
+  /** A cinder going by close: the faint dry crackle of a flake of ash with a little heat still in it. */
+  cinderCrackle(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.15); if (!o) return;
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) this._noise(o, { t: i * (0.03 + Math.random() * 0.07), dur: 0.004, type: 'highpass', freq: 3500 + Math.random() * 3000, q: 1, gain: 0.025 + Math.random() * 0.025, attack: 0.0005 });
+  }
+
   /** A tally taking its place round him and standing: a small hollow clay tock, a step higher each time. */
   tallyCount(pos, n = 1) {
     if (!this.ready) return;

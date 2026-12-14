@@ -947,7 +947,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player); this._sparks(dt, east && !day); }
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this._sparks(dt, east && !day); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -1651,7 +1651,7 @@ export class KolusWay {
     P.needsUpdate = true; C.needsUpdate = true;
   }
 
-  _bats(dt, player) {
+  _bats(dt, player, sound) {
     for (const b of this.bats) b.lit = false;
     // the heat in their edges breathes, brighter when they tumble
     if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
@@ -1701,6 +1701,8 @@ export class KolusWay {
       const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
       b.last.set(x, y, z);
       if (player && Math.abs(x - player.x) < 9 && Math.abs(z - player.z) < 9) this._note('cinder-first', x, z, 10);
+      // close by, now and then, the faint crackle of it
+      if (sound && sound.cinderCrackle && player && Math.random() < dt * 0.7) { const dd = Math.hypot(x - player.x, y - player.y - 1.2, z - player.z); if (dd < 4) sound.cinderCrackle(b.g.position); }
       // a dart shakes sparks off it
       const S = this.sparks;
       if (S && Math.random() < dt * (b.dart > 0 ? 14 : 0.8)) {
