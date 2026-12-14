@@ -1849,8 +1849,8 @@ export class KolusWay {
   _moths(dt, player, night) {
     const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
     this.mothPts.visible = on;
-    if (!on) { const dayOn = player.x > 30 && Math.abs(player.x - (ROW18.x0 + ROW18.x1) / 2) < 45; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = dayOn; if (dayOn) this._mothsDay(dt, player); else this._mDayOk = false; return; }
-    this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = true; this._mDayOk = false;
+    if (!on) { if (!this._mMarksIn) { this._mMarksIn = true; for (const m of this.moths) if (m.atMarks) m.land = 1; } const dayOn = player.x > 30 && Math.abs(player.x - (ROW18.x0 + ROW18.x1) / 2) < 45; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = dayOn; if (dayOn) this._mothsDay(dt, player); else this._mDayOk = false; return; }
+    this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = true; this._mDayOk = false; this._mMarksIn = false;
     const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
     // the glaze on their wings gives back the light they are at
     this.mothWingMat.emissiveIntensity = 0.25 + 0.6 * lamp;
@@ -1876,7 +1876,12 @@ export class KolusWay {
         m.lx = D.x; m.ly = D.y; m.lz = D.z; m.yaw = D.yaw; m.pitch = 0; m.sit = 0;
         continue;
       }
-      m.land = !m.atMarks && lamp < wake ? Math.min(1, (m.land || 0) + dt * (0.45 + 2 * Math.max(0, (0.06 - lamp) / 0.04))) : Math.max(0, (m.land || 0) - dt * 0.6);
+      // (the ones at Kolu's marks come out of the lintel's joints at dusk, small, and creep back into them at dawn)
+      if (m.atMarks && m.land >= 1 && lamp < wake) {
+        const z0 = this._mz || (this._mz = new THREE.Matrix4().makeScale(0, 0, 0)); this.mothWings[0].setMatrixAt(i, z0); this.mothWings[1].setMatrixAt(i, z0); this.mothBodies.setMatrixAt(i, z0);
+        c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 0; m.ph += dt; continue;
+      }
+      m.land = lamp < wake ? Math.min(1, (m.land || 0) + dt * (0.45 + 2 * Math.max(0, (0.06 - lamp) / 0.04))) : Math.max(0, (m.land || 0) - dt * 0.6);
       const wantSit = i === sitter && Math.hypot(player.x - m.hx, player.z - m.hz) < 4;
       m.sit = Math.max(0, Math.min(1, (m.sit || 0) + dt * (wantSit ? 0.5 : -1.5)));
       // the marks only draw them once they hold light; the glass always glows a little after dark
@@ -1905,7 +1910,9 @@ export class KolusWay {
       x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
       // getting up off the glass as it gets dark: from where it lay by day, not from nowhere
       if (m.day) { m.ox = m.day.x - x; m.oz = m.day.z - z; m.oy = terrainHeight(m.day.x, m.day.z) + 0.026 - y; m.day = null; }
-      if (m.land > 0) {
+      const mk = m.atMarks && m.land > 0 ? m.land * m.land * (3 - 2 * m.land) : 0;
+      if (mk > 0) { x += (m.hx - x) * mk; y += (m.hy - y) * mk; z += (m.hz - z) * mk; }
+      if (m.land > 0 && !m.atMarks) {
         const e = m.land * m.land * (3 - 2 * m.land), gy = terrainHeight(m.hx, m.hz) + 0.026;
         x += (m.hx - x) * e; y += (gy - y) * e; z += (m.hz - z) * e;
         if (m.land >= 1) { m.day = { x: m.hx, z: m.hz, y: gy, yaw: m.yaw ?? 0, fl: 0, dur: 1, fx: 0, fz: 0 }; m.land = 0; m.ox = undefined; }
@@ -1926,16 +1933,16 @@ export class KolusWay {
         const flap = m.sit >= 1 ? 0.25 + 0.55 * Math.max(0, Math.sin(m.ph * 1.6 + i)) ** 3 : 0.25 + 0.95 * (0.5 + 0.5 * Math.sin(m.ph * (26 + i) + i));
         // one rotation for the body; each wing is the body's turned about its own z by the flap (YXZ order:
         // body·z(flap)), so three matrices cost one Euler conversion and two cheap products
-        _v.set(x, y, z); _e.set(m.pitch || 0, m.yaw || 0, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
+        const sc = mk > 0 ? (this._ms2 || (this._ms2 = new THREE.Vector3())).setScalar(1.5 * Math.max(0.001, 1 - mk)) : _s; _v.set(x, y, z); _e.set(m.pitch || 0, m.yaw || 0, 0); _q.setFromEuler(_e); _m.compose(_v, _q, sc); this.mothBodies.setMatrixAt(i, _m);
         const qx = _q.x, qy = _q.y, qz = _q.z, qw = _q.w, hs = Math.sin(flap / 2), hc = Math.cos(flap / 2), _q2 = this._mq2 || (this._mq2 = new THREE.Quaternion());
         for (let side = 0; side < 2; side++) {
           const bz = side ? -hs : hs;
           _q2.set(qx * hc + qy * bz, qy * hc - qx * bz, qz * hc + qw * bz, qw * hc - qz * bz);
-          _m.compose(_v, _q2, _s); this.mothWings[side].setMatrixAt(i, _m);
+          _m.compose(_v, _q2, sc); this.mothWings[side].setMatrixAt(i, _m);
         } }
       // wingbeat as a flicker of pale light (slow, and steadier, once it has settled)
       const beat = m.sit >= 1 ? 0.75 + 0.25 * Math.sin(m.ph * 2.5) : 0.55 + 0.45 * Math.abs(Math.sin(m.ph * 31 + i));
-      const b = lamp * (0.25 + 0.75 * Math.max(pull, m.sit)) * beat;
+      const b = lamp * (0.25 + 0.75 * Math.max(pull, m.sit)) * beat * (1 - mk);
       c[i * 3] = 0.95 * b; c[i * 3 + 1] = 0.9 * b; c[i * 3 + 2] = 0.78 * b;
     }
     this.mothPts.geometry.attributes.position.needsUpdate = true; this.mothPts.geometry.attributes.color.needsUpdate = true;
@@ -1952,7 +1959,7 @@ export class KolusWay {
     const force = !this._mDayOk; this._mDayOk = true; let dirty = force;
     for (let i = 0; i < this.moths.length; i++) {
       const m = this.moths[i];
-      if (m.atMarks) { if (force) { this.mothWings[0].setMatrixAt(i, zero); this.mothWings[1].setMatrixAt(i, zero); this.mothBodies.setMatrixAt(i, zero); } continue; }
+      if (m.atMarks) { m.land = 1; if (force) { this.mothWings[0].setMatrixAt(i, zero); this.mothWings[1].setMatrixAt(i, zero); this.mothBodies.setMatrixAt(i, zero); } continue; }
       const D = m.day || (m.day = { x: m.hx, z: m.hz, yaw: m.ph * 2.3, fl: 0, dur: 1, fx: 0, fz: 0 });
       m.ph += dt;
       if (D.y === undefined) D.y = terrainHeight(D.x, D.z) + 0.026;

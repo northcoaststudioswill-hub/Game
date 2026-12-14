@@ -503,7 +503,7 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
   across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
   the same kilns. Glass moths come over to work the air round it. Walk right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and goes back up. Keep still out there long enough after dark and the nearest comes over and tumbles slowly round him, a stride off, till he moves. A gust fans them all like coals: they glow up together and are carried a little way down-wind; one lying open on a stone holds on and streams its sparks off sideways.
 - **Glaze moths, out here.** After dark they work the air at the opened row's glass and, once his stones
-  have sung, at Kolu's marks. By day they lie flat on the glass with their wings spread (getting up off it at dusk one at a time, and coming down onto it again one by one at first light), hard to tell from
+  have sung, at Kolu's marks. By day they lie flat on the glass with their wings spread (getting up off it at dusk one at a time, and coming down onto it again one by one at first light; the ones at Kolu's marks come out of the lintel's joints at dusk, small, and creep back into them at dawn), hard to tell from
   the glaze; walk too near and one goes up, flutters a little way along and settles flat again.
 - His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.
 
