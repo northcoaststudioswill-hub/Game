@@ -1643,8 +1643,16 @@ function doorSteps(g,x,zf,dir,w,mat,th0=.2,flr=null){const gy=g.position.y,gh=(x
   add(RBOX(w-.1*(i+1)*.5,y-bot,.46,.04),mat,g,[x,(y+bot)/2,z+dir*.23]);z+=dir*.46}
  return th}
 const BDOOR_LAMP=new THREE.MeshStandardMaterial({color:'#fff3c8',emissive:'#ffd97a',emissiveIntensity:1.1,roughness:.3});
-function backDoor(B,o){const g=B.g,D=B.D,W=B.W,H=B.H||4.4,x=-W/4,zf=-D/2;
- const th=doorSteps(g,x,zf,-1,1.9,doorMat('stoop','#c8c4bc',{roughness:.8}),.2,B.lotTop);
+function doorStepsSide(g,x,zf,w,mat,th0,flr,sd,dd=1.15){const gy=g.position.y,gh=(x,z)=>Math.max(terrainH(x,z),flr??-99),zc=zf-dd/2-.02,[wx,,wz]=toWorld(g,x,0,zc),tl=gh(wx,wz)-gy,th=Math.max(th0,tl+.1);
+ const bot=Math.min(tl,th)-1.2;add(RBOX(w,th-bot,dd,.05),mat,g,[x,(th+bot)/2,zc]);
+ let y=th,xs=x+sd*w/2;for(let i=0;i<8;i++){const[sx,,sz]=toWorld(g,xs+sd*.23,0,zc),gl=gh(sx,sz)-gy;if(y-gl<.26)break;y-=.2;
+  const d2=Math.max(.4,dd-.1*(i+1)*.5);add(RBOX(.46,y-bot,d2,.04),mat,g,[xs+sd*.23,(y+bot)/2,zf-d2/2-.02]);xs+=sd*.46}
+ return th}
+function backStepFoot(g,x,zf,flr){const gy=g.position.y,gh=(x,z)=>Math.max(terrainH(x,z),flr??-99),[wx,,wz]=toWorld(g,x,0,zf-.6),tl=gh(wx,wz)-gy;let y=Math.max(.2,tl+.1),z=zf-1.17;
+ for(let i=0;i<8;i++){const[sx,,sz]=toWorld(g,x,0,z-.23),gl=gh(sx,sz)-gy;if(y-gl<.26)break;y-=.2;z-=.46}const[fx,,fz]=toWorld(g,x,0,z);return roadD(fx,fz)}
+function backDoor(B,o){const g=B.g,D=B.D,W=B.W,H=B.H||4.4,zf=-D/2,wr=t=>{const[a,,b]=toWorld(g,t,0,zf);return roadD(a,b)};
+ let x=-W/4;if(wr(-W/4)<3.6&&wr(W/4)>wr(-W/4)+.8)x=W/4;B.bdx=x;
+ const stm=doorMat('stoop','#c8c4bc',{roughness:.8}),th=backStepFoot(g,x,zf,B.lotTop)<4?doorStepsSide(g,x,zf,1.9,stm,.2,B.lotTop,x<0?1:-1,Math.max(.6,Math.min(1.15,wr(x)-3.3))):doorSteps(g,x,zf,-1,1.9,stm,.2,B.lotTop);
  const frame=doorMat('bframe','#4a5258',{roughness:.5,metalness:.3}),slab=doorMat('bslab','#7a8288',{roughness:.5,metalness:.3}),pan=doorMat('bpan','#8a9298',{roughness:.45,metalness:.3});
  for(const s of[-1,1])add(RBOX(.17,2.64,.27,.03),frame,g,[x+s*.735,th+1.32,zf-.095]);
  add(RBOX(1.64,.2,.29,.03),frame,g,[x,th+2.7,zf-.1]);
@@ -4909,7 +4917,7 @@ function crate(g,x,y,z,r){add(RBOX(.8,.7,.8,.05),vinyl('#c8925a',{roughness:.8})
 function backSide(B,o){const g=B.g,ry=g.rotation.y,D=B.D,W=B.W;
  /* the service side of the building itself */
  const bk=-D/2-.04;backDoor(B,o);
- add(RBOX(1.2,1,.8,.08),vinyl('#d8dde0',{roughness:.5}),g,[W/4,.5,bk-.45]);add(CYL(.3,.3,.05,16),DARK,g,[W/4,1.02,bk-.45]);
+ {const ax=B.bdx>0?-W/4:W/4;add(RBOX(1.2,1,.8,.08),vinyl('#d8dde0',{roughness:.5}),g,[ax,.5,bk-.45]);add(CYL(.3,.3,.05,16),DARK,g,[ax,1.02,bk-.45])}
  add(CYL(.09,.09,B.H||4.4,8),vinyl('#c8ccd0'),g,[W/2-.3,(B.H||4.4)/2,bk-.1]);
  /* a cash trail up the pipe to a bill on the roof: the route reads, and the climb pays (research: never reward a climb with nothing) */
  for(const h of[1.3,2.6,3.9]){const[cx,,cz]=toWorld(g,W/2-.3,0,bk-.7);if(h<(B.H||4.4))cash(cx,cz,g.position.y+h)}{const[cx,,cz]=toWorld(g,W/4,0,0);cash(cx,cz,B.top+1.2)}
@@ -8098,7 +8106,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.8 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.8'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.9 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.9'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
