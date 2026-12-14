@@ -221,7 +221,7 @@ function endMission(quote, stats) {
 function endChapter() {
   G.phase = 'end'; $('end').hidden = false;
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
-  const s = Math.round((performance.now() - G.started) / 1000);
+  const s = Math.round(G.t - (G.t0 || 0)); /* game time, so the pause menu or a locked phone doesn't count */
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
   $('endstats').textContent = `Down: ${G.count} · Time aboard: ${Math.floor(s / 60)}m ${s % 60}s · Quill, 19, read onto the Roll tomorrow.`;
 }
