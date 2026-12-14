@@ -26,7 +26,7 @@ export const LIVES = [
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still', 'shim-true'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-wind', 'spall-devil', 'spall-still'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-dusk'] },
-  { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot'] },
+  { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot', 'pipe-line'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-heave', 'tally-broken', 'tally-wind', 'tally-uncount'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy', 'cinder-wind', 'cinder-still', 'cinder-rise'] },
 ];
@@ -83,6 +83,7 @@ export const LIFE_NOTES = {
   'kite-answer': 'When one sounds, another often sounds back from further round the drop, a little lower. A note that goes out, and one that comes back. Kolu would have liked that.',
   'kite-drop': 'A kite folded shut and dropped down the face past the stair like a tile knocked off a roof. Near the bottom it opened again and rowed itself back up, slowly.',
   'kite-post': 'One of them likes the tall post at the head of the stair. It comes down while no one is near and sits folded shut, edge up, turning now and then to face somewhere else over the drop.',
+  'pipe-line': 'The pipe I had kicked lay a hand\'s width out of line in the bed all day. At dusk it got up with the others. In the morning they came down one by one, and it came down true, end to end with the rest, as if it had never been moved.',
   'pipe-hoot': 'At dusk, with the pipes up in their loop over the gate, a hard gust came down the valley. It carried the whole loop off east, and the nearest pipe gave one long low hoot as the wind went across its bore, and shook along its length.',
   'pipe-kick': 'I put my foot against one of the pipes lying in the old bed. It rolled a hand\'s width with a hollow knock and a breath through its bore, and lay where it stopped. It did not get up.',
   'pipe-rest': 'By day the pipes lie in the old bed west of the gate, end to end, the way they were laid to carry the water. In a gust the wind goes over their open ends and one of them rolls a little. As if the water might still come.',

@@ -2250,7 +2250,11 @@ export class KolusWay {
         const fv = fv0 * fv0 * (3 - 2 * fv0), fh = fh0 * fh0 * (3 - 2 * fh0);
         x = w.rest.x + (x - w.rest.x) * fh; y = w.rest.y + (y - w.rest.y) * fv + lift * (1 - fp); z = w.rest.z + (z - w.rest.z) * fh;
       }
+      // one he kicked out of line lies crooked all day; once it is up in the loop its place is its old one again,
+      // so in the morning it comes down true, end to end with the rest
+      if (fp >= 1 && w.rest0) { w.rest.copy(w.rest0); w.rest0 = null; w.trued = true; }
       w.g.position.set(x, y, z);
+      if (w.trued && fp < 0.03 && w.wasUp) { w.trued = false; if (Math.abs(player.x - w.rest.x) < 20 && Math.hypot(player.x - w.rest.x, player.z - w.rest.z) < 20) this._note('pipe-line', w.rest.x, w.rest.z, 20); }
       // lifting off the bed at dusk, and coming down into it at dawn, it puffs up a little of the bed's dust
       { const on = fp > 0.03; if (w.wasUp !== undefined && on !== w.wasUp && Math.abs(player.x - w.rest.x) < 25 && Math.hypot(player.x - w.rest.x, player.z - w.rest.z) < 25) this._puff(w.rest.x, w.rest.y - 0.03, w.rest.z, 0, 0, on ? 0.9 : 0.6); w.wasUp = on; }
       const dx = x - w.last.x, dz = z - w.last.z;
