@@ -1229,9 +1229,10 @@ export class KolusWay {
     for (let bi = 0; bi < this.beetles.length; bi++) {
       const B = this.beetles[bi], g = B.g; B.t += dt;
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
-      let speed = 0;
+      let speed = 0, own = false;
       const counting = this._stillT > 4 && d < 13 && Math.hypot(player.x - B.hx, player.z - B.hz) < 16;
       B.metCool = (B.metCool || 0) - dt;
+      if (B.goCount && (counting || d < 1.4)) { B.goCount = null; B.cinCool = 20; }
       if (B.meet && (counting || d < 1.4)) { const O = this.beetles[B.meet.o]; if (O.meet && O.meet.o === bi) O.meet = null; B.meet = null; B.metCool = 8; }
       if (B.meet) {
         // two that meet stand up face to face and count each other, a tock each in turn, a step higher every
@@ -1264,9 +1265,31 @@ export class KolusWay {
         // he is close: turn away from him and hurry
         const away = Math.atan2(dx, dz); let dy = away - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         g.rotation.y += dy * Math.min(1, dt * 6); speed = 0.32; B.pause = 0;
+      } else if (B.goCount) {
+        // a cinder lying open on a stone keeps still, and a tally counts what keeps still: it goes over, stands
+        // up on its edge at the foot of the stone facing it, and gives it one tock
+        const Q = B.goCount, bt = this.bats[Q.b]; Q.t += dt; own = true;
+        const tx = Q.x - g.position.x, tz = Q.z - g.position.z, td = Math.hypot(tx, tz);
+        if (!Q.at && Q.t > 50) { B.goCount = null; B.cinCool = 30; }
+        else if (!Q.at && td > 0.05) {
+          const want = Math.atan2(tx, tz); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          g.rotation.y += dy * Math.min(1, dt * 5); speed = Math.min(0.13, td * 2 + 0.02);
+          const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
+          g.position.set(x, terrainHeight(x, z), z); B.pause = 0;
+        } else {
+          if (!Q.at) { Q.at = true; Q.t = 0; if (sound && sound.tallyCount && d < 14) sound.tallyCount(g.position, 1); if (d < 8) this._note('tally-cinder', g.position.x, g.position.z, 8); }
+          const want = Math.atan2(Q.sx - g.position.x, Q.sz - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          g.rotation.y += dy * Math.min(1, dt * 4); B.pause = 1;
+          if (Q.t > 6 || !bt.lit) { B.goCount = null; B.cinCool = 40 + Math.random() * 30; B.pause = 0; g.rotation.y += Math.PI * (0.6 + Math.random() * 0.8); }
+        }
       } else if ((B.pause -= dt) > 0) {
         speed = 0;
       } else {
+        if ((B.cinCool = (B.cinCool || 0) - dt) <= 0 && this._cinderOn > 0) for (let qi = 0; qi < this.bats.length; qi++) {
+          const bt = this.bats[qi]; if (!bt.lit || !bt.visit || bt.visit.s.w) continue;
+          const st = bt.visit.s, dd = Math.hypot(st.x - g.position.x, st.z - g.position.z);
+          if (dd < 6 && Math.hypot(st.x - B.hx, st.z - B.hz) < 8) { const a = Math.atan2(g.position.x - st.x, g.position.z - st.z); B.goCount = { b: qi, x: st.x + Math.sin(a) * 0.62, z: st.z + Math.cos(a) * 0.62, sx: st.x, sz: st.z, t: 0, at: false }; break; }
+        }
         // a slow amble with a wandering heading; now and then it stops and stands up on its edge to be counted
         if (Math.random() < dt * 0.25) B.pause = 1 + Math.random() * 2.5;
         if (B.metCool <= 0) for (let oj = 0; oj < this.beetles.length; oj++) {
@@ -1278,7 +1301,7 @@ export class KolusWay {
         g.rotation.y += B.turn * dt;
         speed = 0.09;
       }
-      if (speed > 0 && !counting) {
+      if (speed > 0 && !counting && !own) {
         let x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
         // keep to the Way, and to its own stretch of it: turn back toward home past either
         const wd = wayDist(x, z, o);
@@ -1294,7 +1317,7 @@ export class KolusWay {
       // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
       const up = speed === 0 && B.pause > 0.3 ? 1 : 0;
       B.edge = (B.edge || 0) + (up - (B.edge || 0)) * Math.min(1, dt * (up ? 3 : 10));
-      if (up && !B.meet) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
+      if (up && !B.meet && !B.goCount) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
       if (d < 4) this._note('tally-first', g.position.x, g.position.z, 5);
       const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
       g.rotation.x = 0; g.rotation.z = -tilt;

@@ -492,7 +492,8 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   on edge, turning: counting him, each giving a small clay tock a step higher than the last as it takes its place.
   (A Draft draws whatever keeps still; a tally counts it.) They leave fine
   stitched tracks the wind fills by morning. Two that meet stand up face to face and count each other, a tock
-  each in turn, then turn their backs and go on. By day a low heave in the sand shows where each went down,
+  each in turn, then turn their backs and go on. A cinder lying open on a stone keeps still, so a tally goes
+  over, stands at the foot of the stone facing it and gives it one tock. By day a low heave in the sand shows where each went down,
   and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
   over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash;
