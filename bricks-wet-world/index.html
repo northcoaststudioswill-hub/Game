@@ -6099,6 +6099,24 @@ function mjxUpd(dt){if(!MJ||!MJ.list.length)return;for(const o of MJ.list){const
  if(fx.glow)fx.glow.material.opacity=.22+.14*Math.sin(t*3)}}
 {const _mm=mjMake;mjMake=function(type){const o=_mm(type);if(o)try{mjDress(o)}catch(e){console.warn(e)}return o}}
 {const _u=updStory;updStory=function(dt){_u(dt);try{mjxUpd(dt)}catch(e){if(!MJX.err){MJX.err=1;console.warn(e)}}}}
+/* round 35.2: a burst pipe looks like one. The ground around it is dug up and soaked, the broken elbow lies where it
+   blew off, a utility flag marks the spot, and rings of water spread out from the spout. Pure decoration, no colliders. */
+function callDress(c){if(!c||!c.g||c.fx)return;const M=mjxMats(),g=c.g,fx=c.fx={t:0,rip:[]};
+ add(CYL(1.6,1.6,.02,24),M.wet,g,[0,.025,0]);
+ for(let i=0;i<5;i++){const a=i*1.3+.4,r=1.1+(i%2)*.45;add(CYL(.55,.55,.02,12),M.wet,g,[Math.cos(a)*r,.026,Math.sin(a)*r])}
+ const dirt=vinyl('#6a4a30',{roughness:.95}),slab=vinyl('#9a9a96',{roughness:.9});
+ for(let i=0;i<7;i++){const a=i/7*TAU+.2;add(new THREE.DodecahedronGeometry(.13+(i%3)*.04,0),dirt,g,[Math.cos(a)*.78,.06,Math.sin(a)*.78],[i,i*2,0])}
+ for(let i=0;i<3;i++){const a=i*2.1+1;add(RBOX(.42,.07,.32,.02),slab,g,[Math.cos(a)*1.15,.06,Math.sin(a)*1.15],[(i-1)*.25,a,(i%2)*.2])}
+ const el=new THREE.Group();el.position.set(.95,.13,-.55);el.rotation.set(0,.7,Math.PI/2);g.add(el);
+ add(CYL(.13,.13,.36,12),chrome,el,[0,0,0]);add(new THREE.TorusGeometry(.16,.13,8,12,Math.PI/2),chrome,el,[.16,.18,0]);add(CYL(.17,.17,.06,12),chrome,el,[0,-.18,0]);
+ const fl=new THREE.Group();fl.position.set(-.85,0,.75);g.add(fl);add(CYL(.012,.012,.85,6),M.white,fl,[0,.42,0]);
+ const flag=add(new THREE.PlaneGeometry(.24,.17),new THREE.MeshStandardMaterial({color:'#2f6fdb',side:THREE.DoubleSide,roughness:.7}),fl,[.12,.76,0]);fx.flag=flag;
+ for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.9,.97,28),new THREE.MeshBasicMaterial({color:'#e8f4ff',transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.05;m.userData.ph=i/3;g.add(m);fx.rip.push(m)}}
+function callFxUpd(dt){const c=typeof CALL!=='undefined'&&CALL.on;if(!c||!c.fx||Math.hypot(c.x-P.x,c.z-P.z)>70)return;const fx=c.fx;fx.t+=dt;const t=fx.t;
+ for(const m of fx.rip){const u=(t*.5+m.userData.ph)%1,s=.3+u*1.4;m.scale.set(s,s,1);m.material.opacity=.5*(1-u)}
+ if(fx.flag)fx.flag.rotation.y=Math.sin(t*3.1)*.35}
+{const _n=newCall;newCall=function(){const r=_n.apply(this,arguments);if(r&&CALL.on)try{callDress(CALL.on)}catch(e){console.warn(e)}return r}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{callFxUpd(dt)}catch(e){if(!MJX.cerr){MJX.cerr=1;console.warn(e)}}}}
 /* ---------- Brick moves, round 32: a real ground pound (tuck, then a fists-first drop, then a one-fist landing), landings that bend his
    knees by how far he fell, a carry with a strained waddle, and a wet-dog shake to dry off when he stands still soaked. ---------- */
 var BMV={pound:0,land:0,landD:0,landK:0,shake:0,shakes:0,lands:0};
@@ -7469,6 +7487,31 @@ for(const th in LORE){const f=INS_TH[th];if(f)INS_TH[th]=(R,t)=>{f(R,t);try{LORE
   loreFrame(R,g,'west',2.2,2.35,1.6,1.25,loreTex('results',256,200,(c,w,h)=>{c.fillStyle='#f4f1ea';c.fillRect(0,0,w,h);c.fillStyle='#2f6fdb';c.fillRect(0,0,w,34);c.fillStyle='#fff';c.font='bold 20px sans-serif';c.textAlign='center';c.fillText('PAST RESULTS',w/2,24);
    c.fillStyle='#202028';c.font='16px monospace';c.textAlign='left';const L=[['2010','GLENN'],['2014','GLENN'],['2018','GLENN'],['2022','GLENN*']];L.forEach(([y,n],i)=>c.fillText(y+'  ....  '+n,30,66+i*28));c.font='italic 13px sans-serif';c.fillText('*unopposed      "again?" (pencil)',30,186)}),'#3a3a40');
   t.pts.push(insP(-6.6,2.2,'Read the past results',C=>loreSay(C,'pr',["Past results. Glenn. Glenn. Glenn. Glenn, unopposed. Somebody wrote 'again?' in pencil. Respect, whoever you are.","Turnout last time was sixty-one. Mae says forty of them were Glenn's cousins. Mae counts everything.","There's a framed ballot from the year the Dome went up. One question: DOME? YES OR NO. Somebody circled both, bro.","Glenn's first campaign slogan is on the back: GLENN. HE'S HERE. He was, I guess."])))}}
+/* round 35.2: four more rooms. Tony's keeps the flood line on the wall and menu boards over the counter; High Tide has
+   wave murals and the photo it got its name from; St. Dome has its painting of the Dome and the plaque from the week it
+   opened; the casino has neon on the walls and Vince's case of firsts. */
+const LORE2={
+ diner(R,t){const g=t.g;
+  add(RBOX(.03,.06,10.6,.01),insM('#2f6fdb',.4),g,[7.95,1.15,0]);
+  loreFrame(R,g,'east',1.4,1.45,.9,.32,loreTex('floodtag',192,64,(c,w,h)=>{c.fillStyle='#fbf8f0';c.fillRect(0,0,w,h);c.fillStyle='#2f6fdb';c.font='bold 18px sans-serif';c.textAlign='center';c.fillText('THE FLOOD',w/2,26);c.font='13px sans-serif';c.fillText('came up to here',w/2,48)}),'#2f6fdb');
+  for(const[x,k,a,b]of[[-4.5,'m1','PIE','Cherry · Beet · ???'],[4.5,'m2','TODAY','Meatloaf · Soup · Regret']])loreFrame(R,g,'back',x,2.65,1.9,1,loreTex('menu'+k,256,136,(c,w,h)=>{c.fillStyle='#1c2a24';c.fillRect(0,0,w,h);c.fillStyle='#fbf8f0';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(a,w/2,46);c.font='18px sans-serif';b.split(' · ').forEach((l,i)=>c.fillText(l,w/2,78+i*22))}),'#6a4a30');
+  loreFrame(R,g,'west',1.6,2.2,.9,1.1,insPoster('BEST|PIE','Mistake Bay|county fair|runner-up',"#ff5fa2","#ffffff"),'#d8b060');
+  t.pts.push({x:6.9,z:1.4,l:()=>'Look at the flood line',a:C=>loreSay(C,'fl',["The blue line's how high the flood came. Tony painted it the next morning so nobody could say it wasn't that bad.","Tony stayed open through the flood. Served soup out the window to people in canoes. Charged them, too.","Everybody in this town has a flood story. Mine's under a sink. Always under a sink, bro.","The line's over the booths. Tony says the pie survived. Tony says a lot of things."])})},
+ dispensary(R,t){const g=t.g;
+  for(const x of[-5.4,5.4])loreFrame(R,g,'back',x,2.6,2.2,1,loreTex('wave'+(x<0?'a':'b'),256,116,(c,w,h)=>{c.fillStyle='#0a5a4a';c.fillRect(0,0,w,h);for(let k=0;k<4;k++){c.strokeStyle=['#3fd0c0','#c8ffd0','#7ad8b0','#2a9a8a'][k];c.lineWidth=6;c.beginPath();for(let i=0;i<=w;i+=8)c.lineTo(i,70+k*12+Math.sin(i/22+k+(x<0?0:2))*10);c.stroke()}c.fillStyle='#c8ffd0';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText(x<0?'HIGH':'TIDE',w/2,36)}),'#c8ffd0');
+  loreFrame(R,g,'west',.4,2.1,1.3,.95,loreTex('htphoto',192,140,(c,w,h)=>{c.fillStyle='#e8e0c8';c.fillRect(0,0,w,h);c.fillStyle='#6a7a70';c.fillRect(12,12,168,92);c.fillStyle='#3a6a8a';c.fillRect(12,62,168,42);c.fillStyle='#e8e0c8';c.fillRect(60,30,70,34);c.fillStyle='#3a2a20';c.font='12px sans-serif';c.textAlign='center';c.fillText('THE WEEK OF THE FLOOD.',w/2,122);c.fillText('OUR NAME, EARNED.',w/2,136)}),'#3a2a20');
+  t.pts.push({x:-6.9,z:.4,l:()=>'Look at the old photo',a:C=>loreSay(C,'ht',["That's this shop the week of the flood. Water up to the windows. Sky says that's how it got the name.","Before the flood this place sold bait. Now it sells calm. Same customers, bro.","There's a tide mark on the photo and a tide mark on the floor. Sky won't paint over either one.","Sky says the water came in slow and left slow. Like a customer."])})},
+ church(R,t){const g=t.g;
+  loreFrame(R,g,'east',1.8,2.5,2.2,1.4,loreTex('domepaint',256,164,(c,w,h)=>{c.fillStyle='#2a3a6a';c.fillRect(0,0,w,h);c.fillStyle='#ffd23d';for(let i=0;i<30;i++)c.fillRect((i*53)%w,(i*29)%70,2,2);c.fillStyle='#7ab060';c.fillRect(0,124,w,40);
+   c.strokeStyle='#bfeaf5';c.lineWidth=4;c.beginPath();c.arc(w/2,130,96,Math.PI,0);c.stroke();c.fillStyle='rgba(191,234,245,.18)';c.fill();c.fillStyle='#f4efe0';c.fillRect(110,98,36,28);c.beginPath();c.moveTo(106,98);c.lineTo(128,78);c.lineTo(150,98);c.fill()}),'#d8b060');
+  loreFrame(R,g,'west',-1,2.2,1.2,.75,loreTex('domeplaque',192,120,(c,w,h)=>{c.fillStyle='#d8b060';c.fillRect(0,0,w,h);c.fillStyle='#3a2018';c.textAlign='center';c.font='bold 18px serif';c.fillText('ST. DOME',w/2,30);c.font='13px serif';['Blessed the week','the Dome went up.','Towels at the door.'].forEach((l,i)=>c.fillText(l,w/2,58+i*18))}),'#5a3020');
+  t.pts.push({x:6.9,z:1.8,l:()=>'Look at the painting',a:C=>loreSay(C,'dp',["Painting of the Dome over the town. Father Baxter says it was a gift. From who, he won't say.","Look close and the church is in it. Under the Dome. Like it's in a snow globe, bro.","The plaque says this place was blessed the week the Dome went up. Somebody wanted it blessed fast.","Father Baxter says the Dome's temporary. Glenn says so too. Neither of them looks up when they say it."])})},
+ casino(R,t){const g=t.g;
+  for(const x of[-7.95,7.95])for(const y of[3.9,.25])add(RBOX(.03,.05,10.6,.01),mglow(y>1?'#ffd23d':'#ff4f8b'),g,[x,y,0]);
+  add(RBOX(.35,.8,1.6,.03),insM('#3a1018'),g,[-7.8,1.4,1.4]);add(RBOX(.3,.7,1.5,.03),GLASS,g,[-7.62,1.45,1.4]);for(let i=0;i<5;i++)add(CYL(.1,.1,.05,14),insM(['#ffd23d','#ef4b4b','#2f6fdb','#3a3a40','#3db35a'][i]),g,[-7.6,1.3+(i%2)*.25,.9+i*.25],[0,0,Math.PI/2]);
+  loreFrame(R,g,'west',1.4,2.3,1.4,.45,loreTex('firsts',224,72,(c,w,h)=>{c.fillStyle='#2a0a10';c.fillRect(0,0,w,h);c.fillStyle='#ffd23d';c.textAlign='center';c.font='bold 20px serif';c.fillText("VINCE'S FIRSTS",w/2,30);c.font='13px serif';c.fillText('Do not tap the glass. It taps back.',w/2,56)}),'#d8b060');
+  t.pts.push({x:-6.8,z:1.4,l:()=>"Look in Vince's case",a:C=>loreSay(C,'vc',["First chip this casino ever paid out. Vince won it. It's Vince's casino. He framed it anyway.","Gold one's from opening night. The Dome had been up a week. Vince called it a captive audience.","Red one's Glenn's. He lost it on purpose, Vince says, so he'd owe Vince a favor. Or the other way round.","There's a gap in the case with a little card: RESERVED FOR BRICK'S LUCKY NIGHT. Pressure, bro."])})}};
+for(const th in LORE2){const f=INS_TH[th];if(f)INS_TH[th]=(R,t)=>{f(R,t);try{LORE2[th](R,t)}catch(e){console.warn(e)}}}
 /* ---------- beginning, middle and end, borrowing structure (only structure) from the golden-era 3D platformers.
    Their hub towns change as you make progress, they give you a screen of totals and say what's open to you next, and
    the hub keeps rewarding you after the ending. In Brickland:
@@ -8187,7 +8230,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.1 · NICER JOBS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.1'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.2 · MORE LORE';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.2'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
