@@ -101,6 +101,8 @@ export class Sound {
     this.whistle = loop(this.noise, 'bandpass', 900, 9);        // air finding an edge of rock
     this.water = loop(this.brown, 'bandpass', 700, 0.9);        // the stream
     this.waterHi = loop(this.noise, 'bandpass', 2600, 1.4);     // its fine chatter
+    this.updraft = loop(this.brown, 'bandpass', 240, 0.7);      // the air coming up the escarpment's face, at the lip
+    this.dropK = 0; this.dropHeat = 0;
     this.ambT = 0;
   }
 
@@ -118,6 +120,13 @@ export class Sound {
     this.wind.f.frequency.setTargetAtTime(300 + 260 * gust + 30 * speed, t, 0.4);
     this.whistle.g.gain.setTargetAtTime(0.006 + 0.018 * Math.max(0, gust - 0.55) * (0.5 + high), t, 0.5);
     this.whistle.f.frequency.setTargetAtTime(760 + 340 * Math.sin(a * 0.17), t, 0.6);
+    // at the lip, a deep soft roar of air coming up the face out of the low country, breathing slowly; stronger
+    // in the heat of the day, when the kites ride it highest, and swelling with the gusts
+    if (this.updraft) {
+      const k = this.dropK || 0, h = this.dropHeat || 0, br = 0.8 + 0.2 * Math.sin(a * 0.31) * Math.sin(a * 0.13 + 2);
+      this.updraft.g.gain.setTargetAtTime(k * (0.035 + 0.05 * h + 0.03 * Math.max(0, gust - 0.5)) * br, t, 0.8);
+      this.updraft.f.frequency.setTargetAtTime(190 + 90 * h + 60 * gust, t, 0.8);
+    }
     const w = this.waterNear, lap = 0.75 + 0.25 * Math.sin(a * 1.7) * Math.sin(a * 0.53);
     this.water.g.gain.setTargetAtTime(0.7 * w * lap, t, 0.2);
     this.waterHi.g.gain.setTargetAtTime(0.06 * w * (0.6 + 0.4 * Math.sin(a * 3.1 + Math.sin(a * 1.3))), t, 0.15);
@@ -206,6 +215,8 @@ export class Sound {
 
   /** The gust as the world shows it (0..1+), and how much it should rule the wind you hear (0..1). */
   setGust(g, weight) { this.gustExt = g; this.gustW = weight; }
+  /** How near the lip he is (0..1) and how strongly the warm air is coming up the face (0..1). */
+  setDrop(k, heat) { this.dropK = k; this.dropHeat = heat; }
 
   /** A spall springing up: the knap of a chip let go, and the thin glassy flutter of its mica. */
   spallFlick(pos) {

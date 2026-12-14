@@ -1043,6 +1043,8 @@ export class KolusWay {
     if (this.world.shared && this.world.shared.uGust) this.world.shared.uGust.value = this.gust;
     // and in the ears: the wind's body swells with the gusts once he is out on the Way
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
+    // (and the air coming up the face, heard only near the lip; it is strongest when the sun is high)
+    if (sound && sound.setDrop) sound.setDrop(Math.max(0, Math.min(1, (player.x - 108) / 12)) * (1 - 0.6 * Math.max(0, Math.min(1, (night - 0.4) / 0.3))), Math.max(0, Math.min(1, (this._klift ?? 0) / 7)));
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
     const east = player.x > 36, day = night < 0.6; this._night = night;
     this._dimUnlit(night);
