@@ -244,6 +244,32 @@ export class KolusWay {
       this.group.add(m); this.clouds = { mesh: m, tex, mat };
     }
 
+    // sand in the stair: the wind off the Way drops what it carries in the lee of each riser, so every tread
+    // near the top holds a low drift along its back edge, deepest in the corners against the parapets
+    {
+      const rng = makeRng(2323), top = this.stairTopY, x0 = WAY_END + 0.15, run = 0.78, rise = 0.5, W = S.waydown, N = 24 * 4;
+      const sandCol = (world.strata && world.strata.colors && world.strata.colors.sand) ? world.strata.colors.sand.clone().multiplyScalar(0.95) : new THREE.Color('#cdb48f');
+      const geo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      const dr = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: sandCol, roughness: 1 }), N);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      let n = 0;
+      for (let i = 1; i < 24; i++) {
+        const xb = x0 + i * run, y = top - (i + 0.6) * rise, fade = 1 - i / 30;
+        // a ridge along the riser foot, broken in two or three, and a heap in each corner
+        const parts = [[W.z - 1.55, 0.42, 0.13], [W.z + 1.55, 0.42, 0.13]];
+        for (let k = 0, c = rng() < 0.5 ? 2 : 3; k < c; k++) parts.push([W.z - 1.1 + (k + 0.3 + rng() * 0.4) * (2.2 / c), 0.3 + rng() * 0.35, 0.06 + rng() * 0.04]);
+        for (const [z, len, h] of parts) {
+          if (n >= N || rng() > 0.92 * fade + 0.2) continue;
+          e.set(0, (rng() - 0.5) * 0.12, 0); q.setFromEuler(e);
+          sc.set(0.11 + rng() * 0.07, h * fade, len * (0.8 + rng() * 0.4));
+          v.set(xb + 0.02, y - 0.012, z);
+          m.compose(v, q, sc); dr.setMatrixAt(n++, m);
+        }
+      }
+      dr.count = n; dr.receiveShadow = true; dr.castShadow = false; dr.name = 'stair-drifts';
+      this.group.add(dr); this.drifts = dr;
+    }
+
     // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
     {
       const N = 96, geo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
