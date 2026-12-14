@@ -283,6 +283,16 @@ export class KolusWay {
       this.prints = { mesh: pr, N, age: new Float32Array(N).fill(99), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), yaw: new Float32Array(N), next: 0, side: 1, lx: 0, lz: 0, has: false, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
     }
 
+    // a little sand kicked up at each footfall out on the Way, carried off down-wind
+    {
+      const N = 72, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.05, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.visible = false; pts.name = 'step-puffs'; this.group.add(pts);
+      this.puffs = { pts, N, next: 0, age: new Float32Array(N).fill(9), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
+    }
+
     // the opened row's glass
     const glass = new THREE.Mesh(glassGeometry(ground), new THREE.MeshStandardMaterial({
       color: '#9cc9c0', roughness: 0.12, metalness: 0.05, emissive: '#1d4a46', emissiveIntensity: 0.35, transparent: true, opacity: 0.72, depthWrite: false,
@@ -627,6 +637,7 @@ export class KolusWay {
     }
     this._haze(dt, player, night);
     this._mist(dt, player, night);
+    this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
@@ -711,18 +722,20 @@ export class KolusWay {
 
   _prints(dt, player) {
     const P = this.prints, LIFE = 45;
+    P.tAcc = (P.tAcc || 0) + dt;
     if (player.x > 30 && player.y !== undefined) {
       const g = terrainHeight(player.x, player.z), onSand = Math.abs(player.y - g) < 0.14;
       if (!P.has) { P.lx = player.x; P.lz = player.z; P.has = true; }
       const dx = player.x - P.lx, dz = player.z - P.lz, d = Math.hypot(dx, dz);
-      if (d > 3) { P.lx = player.x; P.lz = player.z; }            // a jump, a teleport: start a new trail
+      if (d > 3) { P.lx = player.x; P.lz = player.z; P.tAcc = 0; }            // a jump, a teleport: start a new trail
       else if (d > 0.62) {
         if (onSand) {
           const yaw = Math.atan2(dx, dz), i = P.next; P.next = (P.next + 1) % P.N; P.side = -P.side;
           P.x[i] = player.x + Math.cos(yaw) * 0.11 * P.side; P.z[i] = player.z - Math.sin(yaw) * 0.11 * P.side;
           P.y[i] = terrainHeight(P.x[i], P.z[i]) + 0.012; P.yaw[i] = yaw; P.age[i] = 0;
+          this._puff(P.x[i], P.y[i], P.z[i], dx / (d || 1), dz / (d || 1), Math.max(0.6, Math.min(2, d / Math.max(P.tAcc, 1e-3) / 3.2)));
         }
-        P.lx = player.x; P.lz = player.z;
+        P.lx = player.x; P.lz = player.z; P.tAcc = 0;
       }
     }
     // age them (faster in a gust), shrinking out over the last part of their life
@@ -735,6 +748,34 @@ export class KolusWay {
       P.m.compose(P.v, P.q, P.s); P.mesh.setMatrixAt(i, P.m);
     }
     if (dirty) P.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Kick a few grains up from a footfall; `pace` is about 1 walking and 2 running. */
+  _puff(x, y, z, fx, fz, pace) {
+    const F = this.puffs, n = 3 + Math.round(pace * 2);
+    for (let k = 0; k < n; k++) {
+      const i = F.next; F.next = (F.next + 1) % F.N;
+      const a = Math.random() * 6.283, sp = 0.15 + Math.random() * 0.3 * pace;
+      F.x[i] = x; F.y[i] = y + 0.02; F.z[i] = z;
+      // mostly backward off the heel, and a little to the sides
+      F.vx[i] = -fx * sp * 0.8 + Math.cos(a) * sp * 0.5; F.vz[i] = -fz * sp * 0.8 + Math.sin(a) * sp * 0.5; F.vy[i] = 0.3 + Math.random() * 0.4 * pace;
+      F.age[i] = 0;
+    }
+  }
+
+  _puffs(dt, night) {
+    const F = this.puffs, LIFE = 0.8, p = F.pts.geometry.attributes.position.array, c = F.pts.geometry.attributes.color.array, sh = 1 - 0.6 * night;
+    let any = false;
+    for (let i = 0; i < F.N; i++) {
+      const a = F.age[i]; if (a >= LIFE) { c[i * 4 + 3] = 0; continue; }
+      any = true; F.age[i] = a + dt;
+      F.vy[i] -= 2.2 * dt; F.vx[i] += this.gust * 1.6 * dt;
+      F.x[i] += F.vx[i] * dt; F.y[i] = Math.max(F.y[i] + F.vy[i] * dt, terrainHeight(F.x[i], F.z[i]) + 0.01); F.z[i] += F.vz[i] * dt;
+      p[i * 3] = F.x[i]; p[i * 3 + 1] = F.y[i]; p[i * 3 + 2] = F.z[i];
+      c[i * 4] = 0.84 * sh; c[i * 4 + 1] = 0.75 * sh; c[i * 4 + 2] = 0.62 * sh; c[i * 4 + 3] = 0.6 * (1 - a / LIFE);
+    }
+    F.pts.visible = any;
+    if (any) { F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true; }
   }
 
   _grains(dt) {
