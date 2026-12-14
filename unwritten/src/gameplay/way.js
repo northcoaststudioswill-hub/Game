@@ -1943,7 +1943,15 @@ export class KolusWay {
     o.x = x; o.z = z; return (o.y = fn(x, z));
   }
 
-  _gAt(o, x, z) { if (o.hmx === x && o.hmz === z) return o.hmy; o.hmx = x; o.hmz = z; return (o.hmy = terrainHeight(x, z)); }
+  /** The ground under a small walker, looked up again once it has gone far enough for the height to have moved
+   *  more than `err` (half a centimetre unless asked; going by how steep the ground was between the last two looks). */
+  _gAt(o, x, z, err = 0.005) {
+    const dx = x - o.hmx, dz = z - o.hmz, d2 = dx * dx + dz * dz, tol = Math.min(err * 4, err / Math.max(0.05, o.hms || 0));
+    if (d2 < tol * tol) return o.hmy;
+    const y = terrainHeight(x, z);
+    if (d2 > 1e-8 && d2 < 0.04 && o.hmy !== undefined) o.hms = Math.abs(y - o.hmy) / Math.sqrt(d2); else o.hms = 1;
+    o.hmx = x; o.hmz = z; return (o.hmy = y);
+  }
 
   _blobs(player) {
     const B = this.blobs; let n = 0;
@@ -2791,7 +2799,7 @@ export class KolusWay {
       // and where the ground falls away under it, off the escarpment's lip, it glides down after it rather than
       // dropping down the face like a stone; and coming to a rise it looks a little way ahead and starts up early,
       // so the face is climbed, not jumped
-      { const air = 0.8 * (1 - (b.visit ? b.vw : 0)), g0 = terrainHeight(x, z), gt = g0 + air; b.g0 = g0;
+      { const air = 0.8 * (1 - (b.visit ? b.vw : 0)), g0 = this._gAt(b.gq || (b.gq = {}), x, z, 0.015), gt = g0 + air; b.g0 = g0;
         const mx = x - (b.px ?? x), mz = z - (b.pz ?? z), m = Math.hypot(mx, mz), reach = b.visit ? Math.min(2.5, Math.hypot(b.visit.s.x - x, b.visit.s.z - z)) : 2.5, ahead = m > 1e-4 ? Math.min(reach, m / Math.max(dt, 1e-3) * 1.2) / m : 0;
         // (it climbs only as fast as it must to clear what is ahead by the time it gets there)
         const f = b.fl ?? gt, sp = m / Math.max(dt, 1e-3); let rise = 0, top = f;
