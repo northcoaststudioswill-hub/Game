@@ -1479,7 +1479,14 @@ export class KolusWay {
       if (m.bump > 0) m.bump -= dt;
       const k = m.bump > 0 ? Math.sin((m.bump / 0.5) * Math.PI) : 0, r = m.r * (1 - 0.8 * k);
       const jit = 0.05 * Math.sin(m.ph * 23 + i) + 0.03 * Math.sin(m.ph * 37 + i * 2);
-      let x = m.hx + Math.cos(m.a) * r * 0.6 + jit, z = m.hz + Math.sin(m.a) * r, y = m.hy + Math.sin(m.a * 1.6 + i) * r * 0.5 + jit;
+      // a cinder lying open on a stone or a pipe nearby is a light too: a glass moth goes over and works the air
+      // round it till it leaves
+      let cx = m.hx, cy = m.hy, cz = m.hz, lure = null;
+      if (!m.atMarks && this.bats) for (const bt of this.bats) if (bt.lit && bt.g.visible && Math.abs(bt.g.position.x - m.hx) < 18 && Math.hypot(bt.g.position.x - m.hx, bt.g.position.z - m.hz) < 18) { lure = bt.g.position; break; }
+      m.lure = Math.max(0, Math.min(1, (m.lure || 0) + dt * (lure ? 0.22 : -0.3)));
+      if (lure) m.lp = (m.lp || new THREE.Vector3()).copy(lure);
+      if (m.lure > 0 && m.lp) { const e = m.lure * m.lure * (3 - 2 * m.lure); cx += (m.lp.x - cx) * e; cy += (m.lp.y + 0.18 - cy) * e; cz += (m.lp.z - cz) * e; if (m.lure > 0.95 && Math.hypot(player.x - cx, player.z - cz) < 6) this._note('moth-cinder', cx, cz, 7); }
+      let x = cx + Math.cos(m.a) * r * 0.6 + jit, z = cz + Math.sin(m.a) * r, y = cy + Math.sin(m.a * 1.6 + i) * r * 0.5 + jit;
       if (m.atMarks) x -= (1 - k) * 0.1; // the lintel face is west: they work the air in front of it
       // a drifting fallback when the light is weak: they wander, thinner
       x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
@@ -1588,6 +1595,7 @@ export class KolusWay {
   }
 
   _bats(dt, player) {
+    for (const b of this.bats) b.lit = false;
     // the heat in their edges breathes, brighter when they tumble
     if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
     for (const b of this.bats) {
@@ -1619,7 +1627,7 @@ export class KolusWay {
         x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.y + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
         b.vw = w;
         if (w > 0.97) {
-          b.g.position.set(x, y, z); b.last.set(x, y, z);
+          b.g.position.set(x, y, z); b.last.set(x, y, z); b.lit = true;
           b.g.rotation.set(0, b.g.rotation.y + dt * 0.08, 0);
           const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
           const S = this.sparks;
