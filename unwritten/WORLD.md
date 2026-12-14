@@ -469,23 +469,23 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
   lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone,
-  setting off any spall it passes. In a hard gust they put their struck ends down flat and wait it out. At dusk they go down into the joints of their stones, head first, grinding
+  setting off any spall it passes. In a hard gust they put their struck ends down flat and wait it out. A ball of dry brush bowling down on one sends it off the same way. At dusk they go down into the joints of their stones, head first, grinding
   out a little dust, and come up again in the morning.
 - **Spalls.** The chips struck off when the Makers dressed their stone; a few of them are alive. Each
   keeps two flakes of mica folded under it. Walked up on, it springs with a knap, turns over once in the
   air and comes down a few strides off, a chip again, with a click and a short skitter. In the heat of the
   day they tick against each other. Left alone in the sun one will hold its flakes half open to the light,
-  a flash among the dead chips, and fold them when he comes near. A spall at rest casts no more shadow than the dead chips round it.
+  a flash among the dead chips, and fold them when he comes near. A spall at rest casts no more shadow than the dead chips round it. At night they are only chips: one trodden on skitters off his foot with a click and lies where it stops, flakes shut.
 - **Kiln-kites.** Thin curved leaves of fired clay, celadon on top, bare terracotta under, mended down the
   middle. They fold on the mend to fly, glide on the warm air coming up the escarpment, drop down the face
   folded shut like a tile, and row themselves back up. The wind through the hole in each one's fore end
   makes a hollow falling note, and another often answers from further round, lower. One sits folded on the
-  tall post at the stair head when no one is near; in a gust it cracks open a little and hums.
+  tall post at the stair head when no one is near; in a gust it cracks open a little and hums. Their shadows are real; in the morning they come back off the drop and slide over the stair head. Sing the Kolu stone nearest the stair head by day and one answers once the notes have gone, a little higher than its own call.
 - **Pipes.** Lengths of the clay pipe laid along the Long Voice's bed, with two thin fins, spinning on their
   length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
   through it, hooting with the wind in their bores, always east, knocking the chimes under the lintel as
   they pass. Between dusk and dusk they lie end to end in the old bed west of the gate, the way they were laid.
-  Kicked, one rolls a hand's width with a hollow knock and lies where it stops; it never gets up by day.
+  Kicked, one rolls a hand's width with a hollow knock and lies where it stops; it never gets up by day. Each puffs up a little of the bed's dust as it lifts out and as it comes back down.
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
   stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep
   in three small colonies. Stand still long enough among them and they come and stand round him in a ring,
@@ -493,7 +493,7 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   (A Draft draws whatever keeps still; a tally counts it.) They leave fine
   stitched tracks the wind fills by morning. Two that meet stand up face to face and count each other, a tock
   each in turn, then turn their backs and go on. A cinder lying open on a stone keeps still, so a tally goes
-  over, stands at the foot of the stone facing it and gives it one tock. By day a low heave in the sand shows where each went down,
+  over, stands at the foot of the stone facing it and gives it one tock. A footprint of his that one comes across a while after he made it is counted the same way, from the heel. By day a low heave in the sand shows where each went down,
   and a colony's broken tallies lie half sunk, pale on top: counts that cracked, kept with the others all the same.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
   over the stair head, curling and uncurling, their edges glowing faintly, drifting no faster than ash;
@@ -501,7 +501,7 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   sometimes brushes a hanging clay tube, which swings and gives a small note.
   Now and then one lies open on the top of a stone he has sung, where the song left a little warmth, or
   across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
-  the same kilns. Glass moths come over to work the air round it.
+  the same kilns. Glass moths come over to work the air round it. Walk right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and goes back up.
 - **Glaze moths, out here.** After dark they work the air at the opened row's glass and, once his stones
   have sung, at Kolu's marks. By day they lie flat on the glass with their wings spread, hard to tell from
   the glaze; walk too near and one goes up, flutters a little way along and settles flat again.
