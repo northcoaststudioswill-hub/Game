@@ -26,7 +26,7 @@ export const LIVES = [
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-drop', 'kite-post'] },
-  { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed'] },
+  { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-count'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first'] },
 ];
@@ -73,6 +73,7 @@ export const LIFE_NOTES = {
   'kite-post': 'One of them likes the tall post at the head of the stair. It comes down while no one is near and sits folded shut, edge up, turning now and then to face somewhere else over the drop.',
   'pipe-first': 'At dusk short lengths of clay pipe fly over the gate in wide loops, spinning on their length, with two thin fins to steer by. Then they all came down the old bed in a line and through the gate, hooting with the wind in them.',
   'pipe-bed': 'They always go through the gate the same way: east, low, down the old bed. The way the Long Voice went, before it sank.',
+  'pipe-chime': 'As the pipes went under the lintel one after another, the clay tubes hanging there swung and knocked in the wind of them, clay calling to clay, and went on knocking after they had gone.',
   'tally-first': 'After dark small clay tokens come up out of the sand and walk the Way on six thin legs. Each has a mark stamped in its back. The Makers counted with tokens like these.',
   'tally-edge': 'A tally stopped, stood itself up on its edge and turned round slowly where it stood, the way you turn a token in your fingers to count it. When I came close it dropped flat and hurried off.',
   'tally-count': 'I stood still a long while on the Way after dark, and the tallies came and stood round me in a ring, each one up on its edge and turning. Counting me, I think. When I moved they dropped flat and scattered.',

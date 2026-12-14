@@ -1338,6 +1338,9 @@ export class KolusWay {
       if (P.t >= 0) {
         // each joins the line a beat after the one before; it is a smooth swing down and back up
         const u = (P.t - i * 0.18) / 3.6, k = u > 0 && u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.8) : 0;   // fully on the line well before the gate
+        // the wind of each one going under the lintel sets the hanging tubes swinging, clay against clay
+        const gu = 12 / 34, pu = (P.t - dt - i * 0.18) / 3.6;
+        if (pu < gu && u >= gu) { for (const c of this.chimes) c.v += (0.35 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1); if (i === 3) this._note('pipe-chime', G.x, G.z, 25); }
         if (k > 0) {
           const lx = G.x - 12 + 34 * u, lz = G.z + Math.sin(u * 5 + i) * 1.2 * (1 - k * 0.6), ly = P.gy + 3.2 + (1 - k) * 6;
           x += (lx - x) * k; y += (ly - y) * k; z += (lz - z) * k;
