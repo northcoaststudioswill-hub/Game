@@ -419,7 +419,7 @@ export class KolusWay {
         e.set((rng() - 0.5) * 0.9, rng() * 6.28, (rng() - 0.5) * 0.9); q.setFromEuler(e);
         const k = 0.5 + rng() * 1.3; sc.set(k, k, k); v.set(x, ground(x, z) + 0.005, z);
         m.compose(v, q, sc); sh.setMatrixAt(i, m); sh.setColorAt(i, new THREE.Color(1, 1, 1));
-        this.shards.push({ x, z, ph: rng() * 6.28, f: 0.6 + rng() * 1.4 });
+        this.shards.push({ x, y: v.y, z, ph: rng() * 6.28, f: 0.6 + rng() * 1.4, tk: 0 });
       }
       sh.instanceColor.setUsage(THREE.DynamicDrawUsage); sh.receiveShadow = true; sh.name = 'row18-shards';
       this.group.add(sh); this.shardMesh = sh; this._c = new THREE.Color();
@@ -1210,7 +1210,11 @@ export class KolusWay {
       const sx = ROW18.x0 + Math.random() * (ROW18.x1 - ROW18.x0);
       sound.glassSing(this._sgP = (this._sgP || new THREE.Vector3()).set(sx, terrainHeight(sx, ROW18.z) + 0.3, ROW18.z), Math.min(1, (this.gust - 0.5) * 2));
     }
-    if (gd < 40) this._shards(player);
+    // as the light goes the glass gives up the day's heat and ticks: small sharp pings from the sheet and its
+    // loose flakes, quick at first and slowing into the dark; fewer, as it warms, in the morning. A flake that
+    // ticks shifts a hair and catches what light there is.
+    this._glassTicks(dt, player, sound, night, gd);
+    if (gd < 40) this._shards(player, dt);
     // the glaze holds light the way the jars' does, and more of it after dark
     this.glass.material.emissiveIntensity = night * 0.55 + 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
   }
@@ -2850,12 +2854,32 @@ export class KolusWay {
     M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
   }
 
-  _shards(player) {
+  _glassTicks(dt, player, sound, night, gd) {
+    const M = this.lowMist, fall = M ? M.fall : 0;
+    // evening: cooling from the last of the light well into the dark; morning: only while it warms
+    const cool = fall < -0.2 ? Math.max(0, Math.min(1, (night - 0.08) / 0.2, (0.97 - night) / 0.25)) : 0;
+    const warm = fall > 0.2 ? Math.max(0, Math.min(1, (0.75 - night) / 0.2, (night - 0.05) / 0.1)) * 0.35 : 0;
+    const k = Math.max(cool, warm);
+    if (k <= 0 || gd > 18) { this.tickT = Math.min(this.tickT ?? 2, 2); return; }
+    if ((this.tickT = (this.tickT ?? 1) - dt * k) > 0) return;
+    this.tickT = 0.5 + Math.random() * 2.2;
+    let x, y, z;
+    if (Math.random() < 0.4 && this.shards) {
+      // one of the loose flakes, near him if any are
+      const S = this.shards, s = S[Math.floor(Math.random() * S.length)];
+      x = s.x; y = s.y; z = s.z; s.tk = 1; s.ph += (Math.random() - 0.5) * 0.6;   // it settles a little differently
+    } else { x = ROW18.x0 + Math.random() * (ROW18.x1 - ROW18.x0); z = ROW18.z + (Math.random() - 0.5) * 1.6; y = terrainHeight(x, z) + 0.05; }
+    if (sound && sound.glassTick && (x - player.x) ** 2 + (z - player.z) ** 2 < 260) sound.glassTick(this._gtP = (this._gtP || new THREE.Vector3()).set(x, y, z), Math.random() < 0.2);
+    this.glassTicked = (this.glassTicked || 0) + 1;
+  }
+
+  _shards(player, dt = 0) {
     // a glint is the sun's angle between shard and eye: it moves as he moves, so walking past sets them off
     const M = this.shardMesh, c = this._c;
     for (let i = 0; i < this.shards.length; i++) {
       const s = this.shards[i], g = Math.pow(Math.max(0, Math.sin(s.ph + (player.x - s.x) * s.f * 1.3 + (player.z - s.z) * 0.7)), 24);
-      c.setScalar(1 + g * 6); M.setColorAt(i, c);
+      if (s.tk > 0) s.tk = Math.max(0, s.tk - dt * 5);
+      c.setScalar(1 + Math.max(g * 6, s.tk * s.tk * 4)); M.setColorAt(i, c);
     }
     M.instanceColor.needsUpdate = true;
   }

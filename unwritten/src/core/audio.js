@@ -343,6 +343,18 @@ export class Sound {
     }
   }
 
+  /** Row 18's glass giving up the day's heat: one small, sharp, glassy ping (now and then two, close together). */
+  glassTick(pos, twice = false) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.3); if (!o) return;
+    for (let i = 0, n = twice ? 2 : 1; i < n; i++) {
+      const t = i * (0.05 + Math.random() * 0.08), f = 2900 + Math.random() * 1500;
+      this._noise(o, { t, dur: 0.006, type: 'highpass', freq: 5200, q: 0.7, gain: 0.09 - i * 0.03, attack: 0.0004 });
+      this._tone(o, { t, freq: f, dur: 0.09, gain: 0.018, attack: 0.0008 });
+      this._tone(o, { t, freq: f * 2.71, dur: 0.04, gain: 0.007, attack: 0.0008 });
+    }
+  }
+
   /** Wind across the broken edges of Row 18's glass: a few thin, breathy tones that swell and fade. */
   glassSing(pos, strength = 1) {
     if (!this.ready) return;
