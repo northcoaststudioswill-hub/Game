@@ -849,14 +849,24 @@ export class KolusWay {
       const G = S.gate, rng = makeRng(808), gy = C.terrain(G.x, G.z);
       // their loops go round high over the Low Gate's cut, above the walls either side of it (about 25 m up)
       this.swiftC = new THREE.Vector3(G.x + 12, gy + 30, G.z + 1);
-      this.swifts = Array.from({ length: 7 }, (_, k) => {
+      // (all seven are drawn together: four draws for the lot, not four apiece. Each pipe keeps its own empty
+      // groups to move about, and their places are copied into the shared meshes after they move)
+      const NP = 7, inst = (geo, m) => { const im = new THREE.InstancedMesh(geo, m, NP); im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = 'pipe'; this.group.add(im); return im; };
+      const glowMat = inner.clone(); glowMat.emissive = new THREE.Color('#ff5a1e'); glowMat.emissiveIntensity = 1;
+      // (the glow in each bore is its own: a per-pipe number scales the bore's red)
+      glowMat.customProgramCacheKey = () => 'pipe-bore-glow';
+      glowMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vGlow;');
+      };
+      const boreG = tubeG.clone(); boreG.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(NP), 1).setUsage(THREE.DynamicDrawUsage));
+      this._pipeIM = { shell: inst(shellG, mat), bore: inst(boreG, glowMat), finL: inst(finG(-1), mat), finR: inst(finG(1), mat), glow: boreG.attributes.aGlow, m: new THREE.Matrix4(), on: false };
+      this.swifts = Array.from({ length: NP }, (_, k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
         // two thin fins of clay along its sides, swept back; the tube spins on its length between them
-        L.add(new THREE.Mesh(finG(-1), mat)); R.add(new THREE.Mesh(finG(1), mat));
         L.position.x = -0.07; R.position.x = 0.07;
         const tube = new THREE.Group();
-        const innerMat = inner.clone(); innerMat.emissive = new THREE.Color('#ff5a1e'); innerMat.emissiveIntensity = 0;
-        tube.add(new THREE.Mesh(shellG, mat), new THREE.Mesh(tubeG, innerMat));
+        const innerMat = { emissiveIntensity: 0 };
         g.add(tube, L, R);
         g.scale.setScalar(0.42); g.visible = false; g.name = 'pipe'; this.group.add(g);
         return { g, L, R, tube, innerMat, glow: 0, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
@@ -998,6 +1008,7 @@ export class KolusWay {
     const pipesOn = player.x > 24 && player.x < 130 && (this._pipeFly > 0 || Math.abs(player.x - this.swifts[3].rest.x) < 45);
     for (const w of this.swifts) w.g.visible = pipesOn;
     if (pipesOn) this._swifts(dt, player, sound, night);
+    this._pipeDraw(pipesOn);
     // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
     this._shimUp = Math.max(0, Math.min(1, (0.6 - night) / 0.1));
     // a shim is a hand's length of stone: past 35 m it is under a pixel, so it is not drawn (it still lives)
@@ -2303,6 +2314,23 @@ export class KolusWay {
       C.setXYZ(i, k * 1.0, k * k * 0.5, k * k * k * 0.12);
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  /** Copy each pipe's place, its fins' trim and its bore's glow into the shared meshes they are drawn with. */
+  _pipeDraw(on) {
+    const P = this._pipeIM; if (!P) return;
+    if (on !== P.on) { P.on = on; P.shell.visible = P.bore.visible = P.finL.visible = P.finR.visible = on; }
+    if (!on) return;
+    const m = P.m;
+    this.swifts.forEach((w, k) => {
+      w.g.updateMatrix(); w.tube.updateMatrix(); w.L.updateMatrix(); w.R.updateMatrix();
+      m.multiplyMatrices(w.g.matrix, w.tube.matrix); P.shell.setMatrixAt(k, m); P.bore.setMatrixAt(k, m);
+      m.multiplyMatrices(w.g.matrix, w.L.matrix); P.finL.setMatrixAt(k, m);
+      m.multiplyMatrices(w.g.matrix, w.R.matrix); P.finR.setMatrixAt(k, m);
+      P.glow.array[k] = w.innerMat.emissiveIntensity;
+    });
+    P.shell.instanceMatrix.needsUpdate = P.bore.instanceMatrix.needsUpdate = P.finL.instanceMatrix.needsUpdate = P.finR.instanceMatrix.needsUpdate = true;
+    P.glow.needsUpdate = true;
   }
 
   _bats(dt, player, sound) {
