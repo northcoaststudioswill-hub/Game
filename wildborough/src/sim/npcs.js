@@ -140,7 +140,19 @@ export class NPCs {
       if (!n.visible) continue;
       // movement
       const d = n.dest; let moving = false;
-      if (n.chatWith && !n.talkingTo) { n.speed = damp(n.speed, 0, 8, dt); }
+      if (n.waitT > 0 && !n.talkingTo && !n.chatWith) { n.waitT -= dt; n.speed = damp(n.speed, 0, 8, dt); } // their friend got pulled aside: wait politely a moment
+      else if (n.chatWith && !n.talkingTo) {
+        // close the gap to an easy talking distance (no calling across the square), or ease back from someone right
+        // under your nose; then stand and talk
+        const o = n.chatWith, dx = o.pos.x - n.pos.x, dz = o.pos.z - n.pos.z, dd = Math.hypot(dx, dz);
+        const want = dd > 1.8 ? 0.95 : dd < 1.05 ? -0.3 : 0;
+        n.speed = damp(n.speed, Math.abs(want), 6, dt);
+        if (want && dd > 0.01 && n.speed > 0.05) {
+          const s = Math.sign(want) * n.speed * dt; n.pos.x += dx / dd * s; n.pos.z += dz / dd * s; moving = want > 0;
+          if (n.lod < 2) g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, n.loc);
+          if (n.loc === 'world') n.pos.y = Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world'));
+        }
+      }
       else if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
       else if (d) {
         let tx = d.x, tz = d.z;
@@ -197,10 +209,29 @@ export class NPCs {
         else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
         let lookAt;
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
-        if (!lookAt && n.glance) lookAt = n.glance; // otherwise they glance at whoever's passing
+        // otherwise they glance at whoever's passing (or the player who pulled their friend aside), following them
+        // with their eyes as both move rather than staring at the spot where they first noticed them
+        if (!lookAt && n.glanceAt && n.glanceAt.pos) { const o = n.glanceAt, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.5) lookAt = [a, -0.03]; }
         n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb, mood: n.mood });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
+      }
+    }
+    this.separate();
+  }
+  /** Residents out walking step round each other instead of passing through. Only whoever is moving gives way, so
+   *  nobody seated on a bench or standing at a counter gets nudged off their spot. */
+  separate() {
+    const L = this.list, R = 0.66;
+    for (let i = 0; i < L.length; i++) {
+      const a = L[i]; if (!a.visible || a.lod !== 0) continue;
+      for (let j = i + 1; j < L.length; j++) {
+        const b = L[j]; if (!b.visible || b.lod !== 0 || b.loc !== a.loc || a.chatWith === b) continue;
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d >= R || d < 1e-4) continue;
+        const am = a.speed > 0.2, bm = b.speed > 0.2; if (!am && !bm) continue;
+        const push = (R - d) * (am && bm ? 0.5 : 1), ux = dx / d, uz = dz / d;
+        if (am) { a.pos.x -= ux * push; a.pos.z -= uz * push; }
+        if (bm) { b.pos.x += ux * push; b.pos.z += uz * push; }
       }
     }
   }

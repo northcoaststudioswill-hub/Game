@@ -54,13 +54,18 @@ export class Chatter {
     const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g);
     // sometimes they talk about you: what they heard you did lately, or what's put them in a good (or bad) mood
     const news = !bad && this.g.lives && Math.random() < 0.55 ? this.g.lives.gossip(a) || this.g.lives.gossip(b) || this.g.lives.news(a) : null, topic = news || pick(T);
-    const c = { a, b, t: 0, dur: 8 + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
+    const c = { rivals: !!bad, a, b, t: 0, dur: (bad ? 4 : 8) + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
   end(c) {
     if (this.g.bonds && c.t > 4) this.g.bonds.nudge(c.a.id, c.b.id, this.g.bonds.rivals(c.a.id, c.b.id) ? -1 : 1.2);
     if (this.g.lives) this.g.lives.chatted(c.a, c.b, c.t);
     for (const n of [c.a, c.b]) { n.chatWith = null; n.chatCool = 35 + Math.random() * 50; n.chatTalk = false; }
+    // a proper goodbye: friends wave each other off, rivals turn away with a shrug. If a player pulled one of them
+    // aside, the other waits a moment and watches, then gets on with their day.
+    const pulled = c.a.talkingTo ? c.a : c.b.talkingTo ? c.b : null;
+    if (pulled) { const o = pulled === c.a ? c.b : c.a; if (o.visible) { o.waitT = 2 + Math.random() * 1.5; o.glanceAt = pulled.talkingTo; if (!o.anim.action) o.anim.play('nod', 0.9); } }
+    else if (c.t > 4) for (const n of [c.a, c.b]) if (n.visible && !n.anim.action && !n.umb) { n.anim.play(c.rivals ? 'shrug' : Math.random() < 0.6 ? 'wave' : 'nod', 1); if (!c.rivals) { n.ch.face.expression = 'happy'; n.exprT = 1; } }
     if (c.bub.parent) c.bub.parent.remove(c.bub); this.chats.splice(this.chats.indexOf(c), 1);
   }
   update(dt) {
@@ -84,11 +89,11 @@ export class Chatter {
       b.yaw = dampAngle(b.yaw, Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z), 5, dt);
       c.turn -= dt;
       if (c.turn <= 0) {
-        c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a;
+        c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a; const bad = c.rivals;
         c.bub.material = this.sprite(pick(c.topic[0])).material;
         // the talker talks with their hands; the listener nods along, laughs, or looks surprised at the juicy bits
         const o = c.speaker === a ? b : a;
-        if (Math.random() < 0.45 && !c.speaker.umb) c.speaker.anim.play(pick(['gesture', 'gesture', 'shrug', 'think', 'hips', 'wave']), 1.2);
+        if (Math.random() < 0.45 && !c.speaker.umb) c.speaker.anim.play(pick(bad ? ['hips', 'shrug', 'gesture'] : ['gesture', 'gesture', 'shrug', 'think', 'hips']), 1.2);
         const r = Math.random();
         if (r < 0.3) o.anim.play('nod', 0.9);
         else if (r < 0.5) { o.ch.face.expression = c.topic.gossip ? 'surprised' : 'laugh'; o.exprT = 1.2; }

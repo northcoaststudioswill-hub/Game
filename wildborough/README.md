@@ -844,3 +844,12 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Each resident is about 21k triangles in 45 pieces. Residents are now built with a second, lighter set of shapes (same joints and materials, fewer segments), and anyone more than about 28 m from every player is drawn from it: about 38% of the triangles. Players are always full detail, and photo mode keeps everyone full in case the lens zooms. `tools/checks/chcmp.mjs` draws both versions side by side at phone pixel density.
 - `nWord(n, word)` in `core/util.js` keeps a count and its word in step, so a single one never reads as plural: party guests, the diner's shifts and guests, the guide's party line, decor piece counts, sanctuary residents and festival points.
 - `tools/checks/t21.mjs` covers both.
+
+## Residents who keep a sociable distance and say goodbye (Dec 2026)
+
+- Two residents who stop to chat now walk up to an easy talking distance (about 1.1 to 1.8 m) instead of talking from wherever they happened to be, up to 4.5 m apart. Someone right under the other's nose eases back a step.
+- Residents out walking step round each other instead of passing through. Only whoever is moving gives way, so nobody seated or standing at a counter is nudged.
+- Chats end with a goodbye: friends wave or nod with a smile, rivals shrug and turn away, and rival chats are shorter, with sharper gestures. If a player pulls one of them aside, the other waits a moment, nods and watches before getting on with their day.
+- When you finish talking with a resident, they linger and watch you go: a polite nod from someone new, a wave from a friend, and a smile from a good friend. Someone seated just watches.
+- Passing glances now follow the person they're looking at as both move, instead of staring at the spot where they first noticed them.
+- `tools/checks/t22.mjs` covers these.

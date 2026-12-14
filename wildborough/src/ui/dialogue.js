@@ -232,9 +232,18 @@ export class Dialogue {
   }
   close(p) {
     const d = p.dialog; if (!d) return;
-    if (d.npc) { d.npc.talkingTo = null; d.npc.talkLine = 0; }
+    if (d.npc) { d.npc.talkingTo = null; d.npc.talkLine = 0; this.farewell(p, d.npc); }
     if (d.prev && d.prev.npc) { d.prev.npc.talkingTo = null; }
     p.dialog = null; p.uiGrace = 0.25;
+  }
+  /** Saying goodbye: the resident lingers a beat and watches you go instead of turning on their heel, with a nod
+   *  for an acquaintance, a wave for a friend and a smile for a good one. */
+  farewell(p, n) {
+    const g = this.game; if (!n.visible || n.companion || n.chatWith) return;
+    const f = g.friends ? g.friends.f(n.id, p.slot) : (g.npcs.rec(n.id).friendship[p.slot] || 0);
+    n.waitT = 1.2 + Math.min(1, f / 8); n.glanceAt = p;
+    if (!n.anim.action && !n.umb && n.activity !== 'sit') n.anim.play(f >= 3 ? 'wave' : 'nod', 1);
+    if (f >= 5 && n.exprT === undefined) { n.ch.face.expression = 'happy'; n.exprT = 1.4; }
   }
   confirm(p) {
     const d = p.dialog; const o = d.options[d.sel]; if (!o) return;

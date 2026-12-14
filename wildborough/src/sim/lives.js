@@ -352,7 +352,7 @@ export class Lives {
     for (const n of vis) {
       let best = null, bd = 5;
       for (const o of vis) { if (o === n) continue; const d = dist(n.pos.x, n.pos.z, o.pos.x, o.pos.z); if (d < bd) { const a = Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw, w = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(w) < 1.3) { bd = d; best = [o, w]; } } }
-      n.glance = best && !n.chatWith && !n.talkingTo ? [best[1], -0.03] : null;
+      if (!(n.waitT > 0)) n.glanceAt = best && !n.chatWith && !n.talkingTo ? best[0] : null;
       if (best && bd < 3 && g.bonds && n.speed > 0.4 && !n.chatWith) {
         const o = best[0], k = n.id < o.id ? n.id + o.id : o.id + n.id, last = this.passed.get(k) || -99;
         if (this.t - last > 90 && g.bonds.get(n.id, o.id) > 15 && !n.anim.action && !o.anim.action) {
