@@ -471,6 +471,15 @@ export function buildFirstStratum(opts = {}) {
       bins.arch.push(prism(strata, { outline: rect(W.x + 0.9, z, 0.42, 0.42), y0: top - 0.6, y1: top + (s > 0 ? 3.1 : 2.2), rowH: q(0.1), amp: 0.035, erosion: E(0.04), seed: 640 + s, scale: (v) => 1 + 0.16 * smoothstep(0.9, 1, v) }));
       collision.addBox({ x: W.x + 0.9, z, hx: 0.46, hz: 0.46, y0: top - 1, y1: top + (s > 0 ? 3.1 : 2.2), walkable: false });
     }
+    // a resting stone on the landing's north side, set facing the drop: a long dressed block on two short
+    // ones, its top worn smooth, where whoever was going down sat a while first and looked at where they were going
+    {
+      const bz = W.z - 1.9, bx = W.x + 0.2, by = top + 0.04;
+      for (const dx of [-0.55, 0.55]) bins.arch.push(prism(strata, { outline: rect(bx + dx, bz, 0.16, 0.22), y0: by - 0.1, y1: by + 0.36, rowH: q(0.06), amp: 0.02, erosion: E(0.03), seed: 645 + dx * 10 }));
+      bins.arch.push(prism(strata, { outline: rect(bx, bz, 0.82, 0.26, 0.02), y0: by + 0.36, y1: by + 0.5, rowH: q(0.07), amp: 0.015, erosion: E(0.02), seed: 647,
+        capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.x - bx) * 0.9 + 0.4, scale: (v) => 1 - 0.04 * smoothstep(0.6, 1, v) }));
+      collision.addBox({ x: bx, z: bz, hx: 0.82, hz: 0.26, y0: by - 0.2, y1: by + 0.5, walkable: true, climbable: false, blocksCamera: false });
+    }
     // all of this out east goes in batches of its own, so it is culled (and left out of the shadow pass)
     // whenever he is in the valley looking anywhere else
     for (const k in from) binsEast[k] = bins[k].splice(from[k]);
