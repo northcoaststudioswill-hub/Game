@@ -243,6 +243,24 @@ body.touch #opnSkip{pointer-events:auto;font-size:1rem;padding:10px 14px;backgro
  body.touch #tbtns{grid-template-areas:". . rig" "j talk swap" "jet snake pound" "van hit jump"}
  body.touch #areaCard{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}
 }
+/* round 33: phone buttons in an arc round Jump, so the right thumb rolls between them and the left side stays clear */
+body.touch #tbtns{display:block;width:232px;height:250px}
+body.touch #tbtns .tb{position:absolute;min-width:0;padding:0 4px;width:58px;height:58px;font-size:.78rem;line-height:1.05;white-space:normal}
+body.touch #tJump{right:0;bottom:0;width:86px;height:86px;font-size:1.2rem}
+body.touch #tHit{right:96px;bottom:4px;width:64px;height:64px;font-size:.8rem}
+body.touch #tPound{right:10px;bottom:96px;width:64px;height:64px;font-size:.85rem}
+body.touch #tSnake{right:88px;bottom:86px;width:54px;height:54px;font-size:.72rem}
+body.touch #tVan{right:0;bottom:168px;height:38px;font-size:.78rem}
+body.touch #tRig{right:0;bottom:210px;height:38px;font-size:.78rem}
+body.touch #tTalk{right:146px;bottom:76px}
+body.touch #tJ{right:146px;bottom:142px;font-size:.7rem}
+body.touch #tSwap{right:78px;bottom:146px;font-size:.7rem}
+body.touch #tJet{right:168px;bottom:8px}
+.tb.hint{animation:tbglow 1s ease-in-out infinite}
+@keyframes tbglow{50%{box-shadow:0 5px 0 rgba(6,58,82,.35),0 0 0 6px rgba(255,214,64,.85)}}
+#stickGhost{display:none;position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 26px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 40px);width:110px;height:110px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.08);pointer-events:none;align-items:center;justify-content:center;font-family:'Lilita One',sans-serif;color:rgba(255,255,255,.85);font-size:1rem;text-shadow:0 2px 0 rgba(6,58,82,.5)}
+body.touch #stickGhost.on{display:flex}
+@media (min-aspect-ratio:1/1){body.touch #tbtns{width:294px;height:206px}body.touch #tRig{right:234px;bottom:4px}body.touch #tVan{right:234px;bottom:50px}}
 body.touch #xtChip{bottom:auto!important;left:50%!important;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 46px);font-size:11px!important}
 @media (max-aspect-ratio:1/1){body.touch #xtChip{top:calc(max(10px,env(safe-area-inset-top)) + 32px)}}
 
@@ -2591,6 +2609,7 @@ function animate(dt,titleMode){
    spX:(-.2*w*(1-k)+.55*k)*(1-rc),nkX:-.35*k*(1-rc),hipL:(-1.1*k)*(1-rc),hipR:(-1.1*k)*(1-rc),knL:(1.6*k+.3*w)*(1-rc)+t.knL*rc,knR:(1.6*k+.3*w)*(1-rc)+t.knR*rc,anL:-.5*k*(1-rc),anR:-.5*k*(1-rc),bob:-.25*k*(1-rc)})}
  if(!titleMode&&ACT.id==='brick'&&typeof jobPose==='function')jobPose(t,dt);
  if(!titleMode&&ACT.id==='brick'&&typeof brickMove==='function')brickMove(t,dt,k,sp);
+ if(!titleMode&&ACT.id==='brick'&&typeof brickMove2==='function')brickMove2(t,dt,k,sp);
  if(!titleMode&&P.snake){if(P.snake.ph==='pull')Object.assign(t,{shXL:-2.7,shXR:-2.6,shZL:.2,shZR:.2,elL:-.15,elR:-.3,curl:1.5,hipL:-.6,hipR:-.2,knL:1,knR:.5,spX:-.1});
   else Object.assign(t,{shXL:-1.75,shZL:.1,elL:-.1,wrL:0,curl:1.5,shXR:-.4,shZR:.5,elR:-.8,spX:.1})}
  if(!titleMode&&P.mode==='bonk'){const wb=Math.sin(T*7);if(P.ground)Object.assign(t,{hipL:-1.45,hipR:-1.4,knL:.35,knR:.25,anL:.3,anR:.3,spX:-.1,nkX:.15,hdY:wb*.35,shXL:.55,shXR:.55,shZL:.45,shZR:.45,elL:-.2,elR:-.2,curl:.2,bob:-.62});
@@ -5976,6 +5995,51 @@ function brickMove(t,dt,k,sp){if(!isFinite(P.face))P.face=0;
   t.spY=(t.spY||0)+f*.5*e;t.pvY=(t.pvY||0)-f*.35*e;t.hdY=f*.6*e;t.shZL=.6*e+(t.shZL||0);t.shZR=.6*e+(t.shZR||0);t.knL=(t.knL||0)+.35*e;t.knR=(t.knR||0)+.35*e;t.bob=(t.bob||0)-.1*e;
   if(Math.random()<dt*40)burst(P.x+rnd(-.4,.4),P.y+1+rnd(-.3,.4),P.z+rnd(-.4,.4),2,'#d8f0ff',3.5,1.5,.35,.6);
   if(typeof PLACE!=='undefined')PLACE.soak=Math.max(.1,PLACE.soak-dt*1.1)}}
+/* ---------- round 33: he leans into turns at a run, flails on a long drop, squats to lift a load and sets it down with a hand dust-off ---------- */
+Object.assign(BMV,{air:0,lf:null,bank:0,pc:false,lift:0,drop:0,flails:0,lifts:0,drops:0});
+function brickMove2(t,dt,k,sp){
+ if(!isFinite(BMV.bank))BMV.bank=0;
+ /* turning at a run: the body rolls into the turn, the head leads */
+ const f=P.face;let df=0;if(BMV.lf!==null&&dt>0)df=angDiff(f,BMV.lf)/dt;BMV.lf=f;
+ const want=(P.ground&&P.mode==='walk'&&!P.carry)?clamp(df*.075,-.34,.34)*sstep(.35,.9,k):0;BMV.bank=lerp(BMV.bank,want,Math.min(1,dt*7));
+ if(Math.abs(BMV.bank)>.004){t.spZ=(t.spZ||0)-BMV.bank;t.hdY=(t.hdY||0)+BMV.bank*.9;t.pvY=(t.pvY||0)+BMV.bank*.3}
+ /* a long way down: arms windmill, legs pedal */
+ BMV.air=P.ground||P.mode!=='walk'?0:BMV.air+dt;
+ if(P.mode==='walk'&&!P.ground&&P.vy<-13&&BMV.air>.55&&!P.carry&&!P.wslide&&!P.hover&&!P.atk&&!RIDE.pose&&!P.spray){const w=Math.min(1,(BMV.air-.55)*3),a=T*13;
+  const fl={shXL:-1.4+Math.sin(a)*1.5,shXR:-1.4+Math.sin(a+Math.PI)*1.5,shZL:.85,shZR:.85,elL:-.35,elR:-.35,curl:0,hipL:-.7+Math.sin(a*.7)*.55,hipR:-.7-Math.sin(a*.7)*.55,knL:1+Math.cos(a*.7)*.5,knR:1-Math.cos(a*.7)*.5,spX:-.15,nkX:-.3};
+  for(const n in fl)t[n]=lerp(t[n]||0,fl[n],w);
+  if(BMV.air>1.1&&BMV.flails===0){BMV.flails=1;try{sayOnce('bmvFall','Whoa. Long way down')}catch(e){}}}
+ /* picking a load up and setting it down */
+ const c=!!P.carry;if(c!==BMV.pc){if(P.ground&&P.mode==='walk'){if(c){BMV.lift=.36;BMV.lifts++}else{BMV.drop=.6;BMV.drops++}}BMV.pc=c}
+ if(BMV.lift>0){BMV.lift-=dt;const w=Math.max(0,BMV.lift/.36);const lp={hipL:-1.15,hipR:-1.15,knL:1.5,knR:1.5,anL:-.35,anR:-.35,spX:.45,bob:-.32,shXL:-1.1,shXR:-1.1,shZL:.3,shZR:.3,elL:-.2,elR:-.2,nkX:-.15};
+  for(const n in lp)t[n]=lerp(t[n]||0,lp[n],w)}
+ if(BMV.drop>0){BMV.drop-=dt;const u=1-BMV.drop/.6;
+  if(u<.5){const w=Math.sin(u/.5*Math.PI);const dp={hipL:-1,hipR:-1,knL:1.3,knR:1.3,anL:-.3,anR:-.3,spX:.5,bob:-.28,shXL:-1.2,shXR:-1.2,shZL:.25,shZR:.25,elL:-.15,elR:-.15,curl:.6};for(const n in dp)t[n]=lerp(t[n]||0,dp[n],w)}
+  else{const w=Math.sin((u-.5)/.5*Math.PI),cl=Math.sin(T*30)*.28;Object.assign(t,{shXL:lerp(t.shXL||0,-1.05,w),shXR:lerp(t.shXR||0,-1.05,w),shZL:lerp(t.shZL||0,-.25+cl,w),shZR:lerp(t.shZR||0,-.25-cl,w),elL:lerp(t.elL||0,-.9,w),elR:lerp(t.elR||0,-.9,w),curl:lerp(t.curl||0,0,w)});
+   if(w>.6&&Math.random()<dt*20)burst(P.x+Math.sin(P.face)*.45,P.y+1,P.z+Math.cos(P.face)*.45,1,'#eadcc0',1,1,.25,.5)}}}
+/* ---------- round 33, phones: a compact button arc round Jump, buttons that glow when they'd do something right here,
+   a faint stick ring showing where the left thumb goes until you've got it, and a short buzz on the big hits (Android). ---------- */
+var MUX={glowT:0,learn:0,learned:false,buzzT:0,buzzes:0,ghost:null};
+try{MUX.learned=localStorage.getItem('bww_stickOK')==='1'}catch(e){}
+(function(){const g=document.createElement('div');g.id='stickGhost';g.innerHTML='<span>Move</span>';const tc=$('touch');if(tc)tc.insertBefore(g,tc.firstChild);MUX.ghost=g})();
+{const _rb=rumble;rumble=function(strong,weak,ms){_rb(strong,weak,ms);
+ if(!touchOn||!OPT.rum||!navigator.vibrate)return;const n=performance.now();if(n-MUX.buzzT<140)return;MUX.buzzT=n;MUX.buzzes++;
+ try{navigator.vibrate(Math.round(Math.min(45,8+ms*.12*Math.min(1,strong))))}catch(e){}}}
+function muxNearPound(){if(INDOOR)return false;
+ for(const p of POUNDS)if(p.cool<=0&&Math.hypot(P.x-p.x,P.z-p.z)<p.r+1.2&&Math.abs(P.y-p.y)<3)return true;
+ for(const m of MANH)if(m.t<=0&&m.cool<=0&&Math.hypot(P.x-m.x,P.z-m.z)<2.4&&Math.abs(P.y-m.y)<3)return true;
+ return false}
+function muxNearClog(){if(typeof jobPlg==='function'&&jobPlg())return true;if(INDOOR)return false;for(const o of MJ.list)if(o.type!=='nest'&&Math.hypot(o.x-P.x,o.z-P.z)<2.8&&Math.abs(o.y-P.y)<2.5)return true;return false}
+function muxUpd(dt){if(!touchOn)return;
+ /* the ring shows until the stick has been used for a while */
+ if(stk.id!==null&&!MUX.learned){MUX.learn+=dt;if(MUX.learn>25){MUX.learned=true;try{localStorage.setItem('bww_stickOK','1')}catch(e){}}}
+ if(MUX.ghost)MUX.ghost.classList.toggle('on',!MUX.learned&&stk.id===null&&state==='play'&&!paused&&!(typeof cine!=='undefined'&&cine));
+ if((MUX.glowT-=dt)>0)return;MUX.glowT=.2;
+ const brick=ACT.id==='brick'&&state==='play'&&!RIDE.on;
+ $('tPound').classList.toggle('hint',brick&&P.mode!=='swim'&&muxNearPound());
+ $('tHit').classList.toggle('hint',brick&&!P.carry&&P.mode!=='swim'&&muxNearClog());
+ $('tTalk').classList.toggle('hint',!$('tTalk').hidden);$('tJ').classList.toggle('hint',!$('tJ').hidden)}
+{const _up=updPOI;updPOI=function(dt){_up(dt);try{muxUpd(dt)}catch(e){MUX.err=String(e)}}}
 function tutTrack(d){const open=MISS.map((m,i)=>i).filter(i=>!TUT.done.includes(MISS[i].id));if(!open.length)return;let k=open.indexOf(TUT.track);if(k<0)k=0;else k=(k+d+open.length)%open.length;TUT.track=open[k];
  const m=MISS[TUT.track];let t=null;try{t=m.tg()}catch(e){}if(t)PHN.ping=t.rig?t:{loc:true,key:'m'+m.id,label:m.h,x:t.x,y:(t.y!==undefined?t.y:terrainH(t.x,t.z)),z:t.z,s:1};else PHN.ping=null;tutDraw()}
 function updTut(dt){if(OPN.on||!TUT.stage||TUT.stage==='done'||state!=='play'||cine)return;
