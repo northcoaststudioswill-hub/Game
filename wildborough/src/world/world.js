@@ -12,6 +12,26 @@ import { rng, dist, segDist, smoothstep } from '../core/util.js';
 import { M } from '../render/materials.js';
 
 export const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], picnicTable: ['box', 0.95, 0.95, 0.8], telescope: ['circle', 0.3, 1.7], birdbath: ['circle', 0.5, 0.98], deckChair: ['box', 0.32, 0.55, 0.9], board: ['box', 1.1, 0.3, 2.5], bench: ['box', 1.0, 0.35, 0.9], lamppost: ['circle', 0.25, 4], planter: ['box', 1.0, 0.5, 0.7], mailbox: ['circle', 0.3, 1.3], stall: ['box', 1.2, 0.6, 1.0], signpost: ['circle', 0.15, 2.5], crate: ['box', 0.42, 0.42, 0.72], barrel: ['circle', 0.42, 0.9], fence: ['box', 1.55, 0.1, 1.1], tablet: ['box', 0.8, 0.25, 2.3], column: ['circle', 0.55, 5], ruinArch: null, obelisk: ['box', 1.2, 1.2, 8], gate: ['box', 5.5, 1.0, 9], lighthouse: ['circle', 3.2, 20], raceFlag: ['circle', 0.1, 3], pier: null, cafeTable: ['circle', 1.0, 0.95], hedge: ['box', 1.5, 0.45, 1.0], flowerbed: ['box', 1.25, 0.55, 0.32], mast: ['circle', 0.14, 5.3], streetTree: ['circle', 0.8, 0.5], washline: null, bunting: null, fountainWater: null };
+// Round 41: a prop on a slope used to sit at the ground height under its middle, so on a hillside one end of a bench
+// or picnic table hung in the air. It now sits at the lowest ground under its footprint (never more than 0.35 m below
+// the middle), so its legs touch the ground on the low side and dig in a little on the high side. Seats, the
+// colliders and the people who sit on it all use the same height.
+const NO_SEAT = new Set(['pier', 'fountain', 'fountainWater', 'gate', 'lighthouse', 'bunting', 'washline', 'ruinArch']);
+// old standing stones may sink as deep as the slope needs: on a hillside they read as half-buried, not floating
+const BURY = new Set(['obelisk', 'column', 'tablet']);
+export function propBaseY(H, type, x, z, rot = 0, cfg = {}) {
+  const y0 = H(x, z);
+  const c = !NO_SEAT.has(type) && PROP_COLLIDE[type]; if (!c) return y0 - 0.05;
+  const pts = [];
+  if (c[0] === 'circle') { const r = c[1] * 0.85; for (let k = 0; k < 8; k++) pts.push([x + Math.sin(k * 0.785) * r, z + Math.cos(k * 0.785) * r]); }
+  else {
+    let hx = c[1], hz = c[2]; if (cfg && cfg.len && (type === 'hedge' || type === 'flowerbed')) { hx = cfg.len / 2; if (type === 'flowerbed') hz = (cfg.wid || 1.1) / 2; }
+    const co = Math.cos(rot), si = Math.sin(rot); hx *= 0.9; hz *= 0.9;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1], [1, 0], [-1, 0]]) { const ax = a * hx, az = b * hz; pts.push([x + ax * co + az * si, z - ax * si + az * co]); }
+  }
+  let lo = y0; for (const [px, pz] of pts) lo = Math.min(lo, H(px, pz));
+  return Math.max(lo, y0 - (BURY.has(type) ? 9 : 0.35)) - 0.05;
+}
 
 /** Turn a prototype Group into InstancedMeshes for many transforms. */
 export function instanceProto(proto, transforms, parent) {
@@ -124,7 +144,7 @@ export function createWorld(scene) {
   const dynamicProps = {};
   for (const [type, x, z, rot, cfg] of PROPS) {
     const p = lowPoly(() => createProp(type, cfg), 0.8);
-    const y = type === 'pier' ? 1.0 : H(x, z) - 0.05;
+    const y = type === 'pier' ? 1.0 : propBaseY(H, type, x, z, rot, cfg);
     p.position.set(x, y, z); p.rotation.y = rot;
     const keep = ['fountain', 'gate'].includes(type);
     (keep ? root : staticG).add(p);

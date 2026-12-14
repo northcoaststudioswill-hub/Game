@@ -8,6 +8,7 @@ import { fmtMoney } from '../core/util.js';
 import { ITEMS } from '../data/items.js';
 import { firstName } from '../core/names.js';
 import { PROPS } from '../world/layout.js';
+import { propBaseY } from '../world/world.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath', 'bench', 'hammock', 'produceStall']);
@@ -128,7 +129,7 @@ export class Yard {
     const g = this.game; this.pubDone = true;
     PROPS.forEach(([t, x, z, rot], i) => {
       if (t !== 'picnicTable') return;
-      this.added({ rec: { t, x, z, rot, id: 'pub' + i }, y: g.world.height(x, z) - 0.02, obj: null, cols: [], pub: true });
+      this.added({ rec: { t, x, z, rot, id: 'pub' + i }, y: propBaseY((a, b) => g.world.height(a, b), t, x, z, rot) + 0.03, obj: null, cols: [], pub: true });
     });
   }
   update(dt) {

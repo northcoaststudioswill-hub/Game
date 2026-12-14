@@ -7,6 +7,7 @@
 // Each morning the Cozy Card offers four little things to do; finish the card for a reward and a streak.
 import * as THREE from 'three';
 import { PROPS, PLACES } from '../world/layout.js';
+import { propBaseY } from '../world/world.js';
 import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { part, group, sphere, cyl, roundedBox, lathe, cone } from '../gen/geo.js';
@@ -79,7 +80,7 @@ export class Cozy {
     PROPS.forEach(([type, x, z, rot], i) => {
       if (type !== 'bench' && type !== 'deckChair') return;
       const solo = type === 'deckChair'; // a deck chair holds one: the other of you takes the next one along
-      const b = { i, x, z, rot, y: H(x, z) - 0.05 + (solo ? 0.05 : 0), solo }; this.benches.push(b);
+      const b = { i, x, z, rot, y: propBaseY(H, type, x, z, rot) + (solo ? 0.05 : 0), solo }; this.benches.push(b);
       game.interactions.add({ id: 'bench' + i, pos: { x: x + Math.sin(rot) * 0.9, y: b.y, z: z + Math.cos(rot) * 0.9 }, r: 1.7, prio: 0.15,
         label: (p) => (p.emote === 'bench' || p.mode !== 'foot' || p.carry || (solo && game.players.some((q) => q && q !== p && q.emote === 'bench' && q.benchAt && q.benchAt.b === b)) ? null : solo ? 'Lie back in the deck chair' : 'Sit on the bench'), act: (p) => this.sit(p, b) });
     });

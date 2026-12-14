@@ -128,3 +128,18 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `t41.mjs` (15 checks): the picnic tables out in the valley (meadows, forest, park lawn) now seat four, players and residents alike, with the shared-picnic moment for two players. Residents sit at them too and nobody is thanked for a table that was always there. Deck chairs hold one resident. Residents stop at the lookout telescopes and birdbaths on their walks.
 - `sweep.mjs` with the new table prompts: no errors, nobody stuck.
+
+## Round 41: props that sit on the ground
+
+- `floatprobe.mjs` checks every outdoor prop for a corner in the air (over 0.2 m), for digging in (over 0.35 m), for standing on a road, for overlapping another prop and for standing inside a building's box.
+- `rotprobe.mjs 47,48` gives a prop's ground spread at its current turn and at the turn facing downhill. Benches on a hillside sit level when they face down the slope.
+- `flatspot.mjs 49,68` finds the nearest level spot that is off the road and clear of colliders (env MAXS, DMAX).
+- `roaddist.mjs` gives the exact gap between each prop's edge and the paving. Use it instead of the coarse road mask.
+- `offroad.mjs 22,23` gives the spot just past the road's edge for each listed prop.
+- `spotrender.mjs "x,z,yaw;..."` (env DIST, PITCH) draws close-up views with the software rasterizer. `spotpng.py` turns them into one sheet.
+- `t42.mjs` (10 checks):
+  - No seat has a leg in the air.
+  - Seats, public picnic tables and residents all use the drawn height.
+  - Both players sit on the Ridge Overlook bench and get up again.
+  - The moved signposts and crates are off the paving.
+- `t36.mjs` now finds the beach umbrella at its new spot.

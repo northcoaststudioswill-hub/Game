@@ -7,7 +7,7 @@ const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };
 const err = () => g.playtest.errors.length + S.errors.length; const e0 = err();
 g.state.hour = 11; S.step(10);
-const start0 = PROPS.findIndex((p) => p[0] === 'umbrella' && p[1] === -13);
+const start0 = PROPS.findIndex((p) => p[0] === 'umbrella' && (p[1] === -13 || p[1] === -14.5)); // moved to level sand in round 41
 const mine = PROPS.map((p, i) => [p, i]).filter(([, i]) => i >= start0 && i < start0 + 11);
 ck(start0 > 0 && mine.length === 11, 'the 11 new pieces are in the valley');
 // benches seat you and your partner

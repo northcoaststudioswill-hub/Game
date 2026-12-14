@@ -63,32 +63,32 @@ export const PROPS = [
   ['fountain', 6, 10, 0, {}], ['board', -8, -22, 0.1, {}], ['bench', -8, 22, Math.PI, {}], ['bench', 20, 22, Math.PI, {}], ['bench', -22, 54, 0.4, {}], ['bench', -16, 46, 2.4, { color: 'teal' }],
   ['lamppost', -14, 4, 0, {}], ['lamppost', 26, 4, Math.PI, {}], ['lamppost', 6, -12, 0, {}], ['lamppost', 6, 30, 0, {}], ['lamppost', 50, 6, 0, {}], ['lamppost', -46, 6, 0, {}], ['lamppost', 86, 14, 0, {}], ['lamppost', 4, 64, 0, {}], ['lamppost', 112, 40, 0, {}],
   ['planter', -4, -16, 0, { color: 'teal' }], ['planter', 18, -14, 0, { flower: 'butter' }], ['mailbox', 118, 36, 0, {}], ['mailbox', -6, -28, 0, {}],
-  ['stall', -20, 14, 0.5, { color: 'mustard' }], ['raceFlag', 56, 12, 0, {}], ['signpost', -58, 10, 0, { arrows: ['moss', 'midnight', 'teal'] }], ['signpost', 62, -2, 0, {}], ['signpost', -20, -24, 0, { arrows: ['lilac', 'teal'] }],
-  ['crate', -54, -2, 0, {}], ['crate', -53, 0, 0.3, { label: 'terracotta' }], ['barrel', -55, 2.5, 0, {}], ['barrel', 38, 28, 0, {}], ['crate', 52, 24, 0.5, {}],
+  ['stall', -20, 14, 0.5, { color: 'mustard' }], ['raceFlag', 56, 12, 0, {}], ['signpost', -58, 10, 0, { arrows: ['moss', 'midnight', 'teal'] }], ['signpost', 61, -3, 0, {}], ['signpost', -17, -24.5, 0, { arrows: ['lilac', 'teal'] }],
+  ['crate', -54, -2, 0, {}], ['crate', -53, -1, 0.3, { label: 'terracotta' }], ['barrel', -55.5, -1, 0, {}], ['barrel', 38, 28, 0, {}], ['crate', 52, 24, 0.5, {}],
   ['fence', 112, 58, -0.7, {}], ['fence', 116, 62, -0.7, {}], ['fence', 136, 58, 0.9, {}],
   ['pier', 30, 112, 0, { length: 22 }], ['lighthouse', 86, 140, 0, {}],
   ['tablet', -150, 34, 0.3, {}], ['column', -158, 40, 0, { h: 3, broken: true }], ['column', -142, 44, 0, { h: 4 }], ['column', -146, 28, 0, { h: 2.4, broken: true }], ['ruinArch', -154, 46, 0.4, {}],
   ['gate', -132, -198, 0, { lit: false }], ['column', -144, -184, 0, { h: 5 }], ['column', -120, -184, 0, { h: 5 }], ['column', -150, -172, 0, { h: 3, broken: true }], ['obelisk', -114, -170, 0.4, {}], ['ruinArch', -132, -170, 0, {}],
-  ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -100, -156, 0.6, {}],
+  ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -103, -157, 6.18, {}],
   // quiet corners: a shepherd's rest on the high meadow, lookouts over the ruins and the cliffs, the lighthouse yard,
   // a woodcutter's pile at the forest edge and a picnic spot in the old meadow (spots checked clear of roads, trees and paths)
-  ['bench', -169.5, -113, 5.69, { color: 'moss' }], ['picnicTable', -173, -111, 0.4, {}], ['telescope', -172.5, -108, 5.69, {}], ['signpost', -170.5, -107, 0.3, { arrows: ['moss', 'teal'] }], ['birdbath', -168, -107.5, 0, {}],
+  ['bench', -169.5, -113, 1.07, { color: 'moss' }], ['picnicTable', -165.5, -112.5, 0.4, {}], ['telescope', -172.5, -108, 5.69, {}], ['signpost', -170.5, -107, 0.3, { arrows: ['moss', 'teal'] }], ['birdbath', -168, -107.5, 0, {}],
   ['bench', -59.5, -103, 0, {}], ['telescope', -62.5, -102, 5.3, {}], ['signpost', -62.5, -98, 0.2, { arrows: ['lilac', 'mustard'] }],
-  ['bench', -53, -136.5, 6.09, { color: 'teal' }], ['telescope', -50, -135.5, 6.09, {}],
+  ['bench', -53, -136.5, 5.82, { color: 'teal' }], ['telescope', -50, -135.5, 6.09, {}],
   ['bench', 90, 134.5, 0.59, { color: 'teal' }], ['barrel', 78.5, 139, 0, { color: 'clay' }], ['crate', 91, 138.5, 0.3, { label: 'teal' }], ['crate', 90, 131, 1.1, {}],
   ['crate', 91.5, -37, 0.5, { label: 'moss' }], ['barrel', 94.5, -40.5, 0, { color: 'moss' }], ['signpost', 92.5, -39, 2.4, { arrows: ['moss', 'terracotta'] }],
   ['picnicTable', -117.5, 45, 0.9, {}], ['birdbath', -120.5, 46, 0, {}],
   // a woodland rest stop in the deep forest by the road, and a seat at the ruins looking up at the arch
-  ['bench', 147, -50.5, 1.41, { color: 'moss' }], ['picnicTable', 149, -47, 0.3, {}], ['signpost', 152, -47.5, 3.6, { arrows: ['moss', 'mustard'] }], ['crate', 153, -49.5, 0.8, { label: 'moss' }], ['barrel', 151, -53, 0, { color: 'moss' }],
+  ['bench', 147, -50.5, 6.22, { color: 'moss' }], ['picnicTable', 143, -47, 0.3, {}], ['signpost', 152, -47.5, 3.6, { arrows: ['moss', 'mustard'] }], ['crate', 153, -49.5, 0.8, { label: 'moss' }], ['barrel', 151, -53, 0, { color: 'moss' }],
   ['bench', -119.5, -179, 5.33, { color: 'lilac' }], ['signpost', -117, -175, 0.9, { arrows: ['lilac', 'teal'] }],
   // the cliff-top lookout, the pier's landward end and a picnic spot on the park lawn between the beds
-  ['signpost', -51.5, -134, 2.8, { arrows: ['teal', 'butter'] }], ['birdbath', -44, -138.5, 0, {}],
-  ['signpost', 22, 103, 0.4, { arrows: ['teal', 'coral'] }], ['bench', 40.5, 103.5, 0.2, { color: 'teal' }],
+  ['signpost', -51.5, -134, 2.8, { arrows: ['teal', 'butter'] }], ['birdbath', -42, -138.5, 0, {}],
+  ['signpost', 22, 103, 0.4, { arrows: ['teal', 'coral'] }], ['bench', 40.5, 103.5, 6.14, { color: 'teal' }],
   ['picnicTable', -19.5, 49, 0.2, {}], ['birdbath', -23, 51, 0, {}], ['signpost', -19, 55, 5.9, { arrows: ['coral', 'moss'] }],
   // the top of the beach (sun parasols and deck chairs looking out to sea), a seat on the coast path, and a lookout on the island
-  ['umbrella', -13, 103, 0, { color: 'coral' }], ['deckChair', -10, 102, 0.2, { color: 'coral' }], ['deckChair', -16, 104, -0.2, { color: 'teal' }], ['umbrella', -27, 107, 0, { color: 'teal' }],
-  ['barrel', -31, 107, 0, { color: 'clay' }], ['crate', -23.5, 106.5, 0.4, { label: 'coral' }],
-  ['bench', -67.5, 110.5, 6.09, { color: 'teal' }], ['signpost', -60.5, 111.5, 0.6, { arrows: ['sky', 'mustard'] }],
+  ['umbrella', -14.5, 101, 0, { color: 'coral' }], ['deckChair', -12, 100, 0.2, { color: 'coral' }], ['deckChair', -17, 102, -0.2, { color: 'teal' }], ['umbrella', -27, 107, 0, { color: 'teal' }],
+  ['barrel', -31, 107, 0, { color: 'clay' }], ['crate', -24, 104, 0.4, { label: 'coral' }],
+  ['bench', -67, 110, 6.15, { color: 'teal' }], ['signpost', -60.5, 111.5, 0.6, { arrows: ['sky', 'mustard'] }],
   ['bench', 40.5, 211, 2.62, {}], ['telescope', 37.5, 212, 2.59, {}], ['birdbath', 37, 214.5, 0, {}],
 ];
 // Town life: terraces, gardens, market, bunting and street trees, placed relative to the buildings they belong to.
@@ -129,7 +129,7 @@ export const PROPS = [
   for (const [x, z, kind, seed] of [[-30, -7.5, 'round', 7], [-30, 7.5, 'blossom', 3], [34, -7.5, 'blossom', 9], [36, 8, 'round', 5], [46, -8, 'round', 11], [-5, 44, 'blossom', 13], [8, 46, 'round', 2], [-3, 58, 'round', 4], [10, 58, 'blossom', 6]]) PROPS.push(['streetTree', x, z, x * 0.7, { kind, seed, size: 0.7 }]);
   // the park and the pier
   PROPS.push(['flowerbed', -25, 48, 0.4, { len: 3, colors: ['coral', 'lilac', 'butter'] }], ['flowerbed', -14, 57, 0.4, { len: 3, colors: ['sky', 'white', 'butter'] }], ['hedge', -27, 56, 1.9, { len: 5, flower: 'coral' }]);
-  PROPS.push(['barrel', 26.6, 108.5, 0, {}], ['barrel', 27.3, 107.6, 0, { color: 'clay' }], ['crate', 33.5, 108, 0.4, { label: 'teal' }], ['bench', 23.5, 106, 0.2, { color: 'teal' }]);
+  PROPS.push(['barrel', 26.6, 108.5, 0, {}], ['barrel', 27.3, 107.6, 0, { color: 'clay' }], ['crate', 30.5, 110.5, 0.4, { label: 'teal' }], ['bench', 23.5, 106, 5.92, { color: 'teal' }]);
 }
 // Points of interest (discoveries). kind drives sim/discoveries.js.
 export const DISCOVERIES = [
