@@ -251,6 +251,14 @@ export class Sound {
     this._noise(o, { dur: 1.2, type: 'bandpass', freq: base * 1.2, q: 6, gain: 0.05, attack: 0.5 });
   }
 
+  /** A lizard's dash: a quick dry patter of small feet over grit. */
+  skitter(pos, dur = 0.6) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.35); if (!o) return;
+    const n = Math.max(4, Math.min(16, Math.round(dur / 0.045)));
+    for (let i = 0; i < n; i++) this._noise(o, { t: i * 0.045 + Math.random() * 0.012, dur: 0.018, type: 'bandpass', freq: 2600 + Math.random() * 1600, q: 1.4, gain: 0.11 * (1 - 0.5 * i / n), attack: 0.001 });
+  }
+
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;

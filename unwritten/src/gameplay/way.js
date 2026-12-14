@@ -683,7 +683,7 @@ export class KolusWay {
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
-    if (east && day) this._lizards(dt, player);
+    if (east && day) this._lizards(dt, player, sound);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
@@ -973,7 +973,7 @@ export class KolusWay {
     }
   }
 
-  _lizards(dt, player) {
+  _lizards(dt, player, sound) {
     for (const L of this.lizards) {
       L.t += dt;
       const g = L.g;
@@ -1003,6 +1003,7 @@ export class KolusWay {
           const len = Math.hypot(x1 - g.position.x, z1 - g.position.z);
           L.run = { x0: g.position.x, z0: g.position.z, x1, z1, t: 0, dur: len / 6.5, arc: Math.min(0.5, len * 0.04), yaw: Math.atan2(x1 - g.position.x, z1 - g.position.z) };
           L.spot = best; L.head.rotation.y = 0;
+          if (sound && sound.skitter && d < 10) sound.skitter(g.position, L.run.dur);
           continue;
         }
       }
