@@ -6608,9 +6608,9 @@ STORY.ready=true;if(STORY_SAVED)storyApply();
    so no light is added to the scene. Saved with the rest of the game. ---------- */
 var INS_SAVED=null;
 var INSIDE={ready:false,doors:[],home:null,shop:null,cur:null,st:null,dripT:0};
-function insFresh(s){s=s||{};return{fix:Object.assign({},s.fix||{}),day:Object.assign({},s.day||{}),vis:Object.assign({},s.vis||{}),reg:s.reg?1:0,all:s.all?1:0}}
+function insFresh(s){s=s||{};return{fix:Object.assign({},s.fix||{}),day:Object.assign({},s.day||{}),vis:Object.assign({},s.vis||{}),reg:s.reg?1:0,all:s.all?1:0,err:s.err&&typeof s.err.to==='string'&&typeof s.err.from==='string'?{from:s.err.from,to:s.err.to}:null,errN:s.errN|0}}
 function insideSave(){return INSIDE.st||insFresh(INS_SAVED)}
-function insideLoad(s){INS_SAVED=s||{};if(INSIDE)INSIDE.st=insFresh(INS_SAVED)}
+function insideLoad(s){INS_SAVED=s||{};if(INSIDE){INSIDE.st=insFresh(INS_SAVED);if(INSIDE.ready)insMark()}}
 INSIDE.st=insFresh(INS_SAVED);
 const insCash=()=>{$('cash').textContent='$'+money;dirty=.5};
 const insLine=(a,k)=>a[((k%a.length)+a.length)%a.length];
@@ -6914,6 +6914,7 @@ function insideEnter(d){if(P.busy)return;P.busy=true;tone(260,200,.15,'triangle'
   if(!INSIDE.st.vis[C.key]){INSIDE.st.vis[C.key]=1;const n=Object.keys(INSIDE.st.vis).length,N=INSIDE.doors.length;
    banner(C.home?R.title.toUpperCase():d.name,(C.home?'A home in Mistake Bay.':(C.info.blurb||''))+' · Inside '+n+' of '+N);
    if(n>=N&&!INSIDE.st.all){INSIDE.st.all=1;repAdd(5,'inside');setTimeout(()=>{banner('EVERY DOOR IN TOWN','Brick has been inside every building in Mistake Bay. Nobody asked him to.');breaking('Plumber has now entered every building in town. Police "looking into it".')},2600)}}
+  if(!C.home&&INSIDE.st.err&&INSIDE.st.err.to===C.name)setTimeout(()=>{if(INSIDE.cur===C)insErrDone(C)},1600);
   if(C.home)setTimeout(()=>{if(INSIDE.cur===C&&INDOOR===R)say(R.asleep?'(Snoring.)':C.leak?insLine(INS_LEAK_LINES,C.idx):insLine(INS_HOME_LINES,C.idx),C.res.toUpperCase())},900);
   else if(R.staff.visible)setTimeout(()=>{if(INSIDE.cur===C&&INDOOR===R)say(insLine(INS_HI_B[C.name]||INS_HI[C.info.th]||INS_HI.office,C.idx+(INSIDE.st.vis[C.key]|0)+CLK.day),C.info.who)},900)})}
 function insExit(){const C=INSIDE.cur,d=C&&C.door;if(!d){roomOff();return}INSIDE.cur=null;exitOut(d.ex,d.ez,d.face,d.y+2.6)}
@@ -7036,7 +7037,7 @@ const INS_PAT={
  'H.O.A.':{n:'Neighbor Doug',c:'#7ad860',l:["I'm here to appeal my flamingo fine. Third appeal.","Prunella measured my grass with a ruler. A ruler, Brick."]},
  'POLLING PLACE':{n:'Voter Gladys',c:'#e8a0a0',l:["I vote every year. Nobody's ever on the ballot but Glenn.","I'm writing in the lazy river. For mayor."]},
  'COURTROOM':{n:'Defendant Raccoon Guy',c:'#5a5a60',hat:1,l:["The raccoon started it. I'm counter-suing.","Judge Moody fined me for a wet hat. I'm wearing a dry one now."]}};
-function insPatTalk(C){const p=C.pat;if(!p)return;C.pt=(C.pt||0)+1;
+function insPatTalk(C){const p=C.pat;if(!p)return;C.pt=(C.pt||0)+1;if(insErrTalk(C))return;
  if(C.pt%3===0){say(insLine(INS_ACT[insAct()]||INS_ACT[1],C.idx+C.pt),p.n.toUpperCase());return}
  say(insLine(p.l,C.pt+C.idx),p.n.toUpperCase());if(C.pt===1&&!insDayDone(C.key+':pat')){INSIDE.st.day[C.key+':pat']=CLK.day;repAdd(1,'inside')}}
 function insArt(R,k){const c=R.art.c.getContext('2d'),v=k%5;
@@ -7048,6 +7049,38 @@ function insArt(R,k){const c=R.art.c.getContext('2d'),v=k%5;
  else if(v===3){c.fillStyle='#2a8a3a';c.beginPath();c.moveTo(0,96);c.lineTo(40,40);c.lineTo(80,96);c.fill();c.beginPath();c.moveTo(50,96);c.lineTo(92,50);c.lineTo(128,96);c.fill()}
  else{c.fillStyle='#d8282f';c.fillRect(44,30,40,46);c.fillStyle='#f0c8a0';c.beginPath();c.arc(64,24,12,0,7);c.fill();c.fillStyle='#18181c';c.font='bold 11px sans-serif';c.fillText('BRICK',46,90)}
  R.art.t.needsUpdate=true}
+
+/* round 17: errands between buildings. A customer asks Brick to carry something to another building; a marker hangs over that door */
+const INS_ERR={'GAS-N-GO':["DRAIN DADDIES","a crate of road flares","Take these flares to Gary. He ordered them 'for emergencies'. He means fun."],
+ 'MISTAKE BAY MALL':["SPIN CITY","Edna's umbrella","Dot's holding my umbrella's twin. Swap them back for me, would you?"],
+ "TONY'S":["THE GUTTER","Frank's bar tab money","Take this to Lou. Tell him it's everything. It's not everything."],
+ 'SPIN CITY':["CITY HALL","a pressed shirt for Rhoda","Rhoda's got a job interview at her own job. Run her this shirt?"],
+ 'THE GUTTER':["ST. DOME","an old photo of the ditch","Father Baxter keeps the town history. Give him this. Back when the river was a ditch."],
+ 'HIGH TIDE':["GUTTER LANES","a tin of surf wax","Barb waxes her bowling ball with this. Don't ask. Take it to her."],
+ 'DRAIN DADDIES':["H.O.A.","Mrs. Ferris's lake complaint","File this with the H.O.A. My basement lake needs a permit, apparently."],
+ 'LUCKY DOME CASINO':["GAS-N-GO","Sid's lucky chip","Kevin Two holds my chip when I'm on a losing streak. So, always."],
+ 'GUTTER LANES':["MISTAKE BAY MALL","the league trophy","Mall's got the only engraver left. Take the trophy. Spell it 'Gutter Girls'."],
+ 'ST. DOME':["COURTROOM","a casserole for the judge","Judge Moody hasn't eaten since the raccoon trial. Bring her this."],
+ 'CITY HALL':["POLLING PLACE","a lazy river petition","Mae needs this petition. Two hundred names. Most are mine."],
+ 'H.O.A.':["COURTROOM","Doug's flamingo appeal","The court has to see this. It's eleven pages. Flamingo's on every one."],
+ 'POLLING PLACE':["HIGH TIDE","a 'VOTE RIVER' sign","Sky wants a sign for the window. Here. It's still wet. Everything is."],
+ 'COURTROOM':["TONY'S","a peace offering for Tony","Tony banned the raccoon. And me. This is a pie I made. From trash. Respectfully."]};
+const INS_THX={"DRAIN DADDIES":"Flares! For emergencies. Like boredom.","SPIN CITY":"The umbrella! I knew it had a twin. Thanks, hon.","THE GUTTER":"Frank's money. It's four dollars. It's a start.",
+ "CITY HALL":"A shirt? For me? I'll wear it to hold.","ST. DOME":"The old ditch. Bless it. I'll hang it by the font.","GUTTER LANES":"My wax! The ball is going to be so slippery.",
+ "H.O.A.":"A complaint about a lake. We'll fine the lake.","GAS-N-GO":"Sid's chip again. I'll put it with Kevin One's hat.","MISTAKE BAY MALL":"Gutter Girls. Two T's? Three. Done.",
+ "COURTROOM":"Casserole received. This court is in recess. Forever.","POLLING PLACE":"Two hundred names. One hundred ninety are Hal. Still counts.",
+ "HIGH TIDE":"VOTE RIVER. That's a vibe. It's going up.","TONY'S":"Trash pie. From the raccoon guy. ...It's not bad. Don't tell him."};
+function insMark(){const m=INSIDE.mark;if(!m)return;const e=INSIDE.st&&INSIDE.st.err,d=e&&INSIDE.doors.find(q=>q.name===e.to);
+ if(!d){m.visible=false;return}m.visible=true;m.position.set(d.x,d.y+4,d.z);m.userData.y0=d.y+4}
+function insErrTalk(C){const st=INSIDE.st,e=st.err,o=INS_ERR[C.name];
+ if(e&&e.from===C.name){say("Still got "+(INS_ERR[e.from]||['',''])[1]+"? It goes to "+e.to+". Look for the yellow marker.",C.pat.n.toUpperCase());return true}
+ if(e||!o||insDayDone(C.key+':err'))return false;
+ INSIDE.st.day[C.key+':err']=CLK.day;st.err={from:C.name,to:o[0]};say(o[2],C.pat.n.toUpperCase());
+ setTimeout(()=>banner('ERRAND','Take '+o[1]+' to '+o[0]+'. A yellow marker hangs over the door. $15 when you get there.'),2200);tone(520,780,.15,'triangle',.06);insMark();return true}
+function insErrDone(C){const st=INSIDE.st,e=st.err;if(!e||e.to!==C.name)return;const o=INS_ERR[e.from]||['','a package'];st.err=null;st.errN=(st.errN|0)+1;
+ money+=15;insCash();repAdd(2,'inside');SFX.win();say(INS_THX[C.name]||'Thanks, plumber.',C.info.who);
+ banner('DELIVERED',o[1].replace(/^./,m=>m.toUpperCase())+' made it to '+C.name+'. +$15 · errands run: '+st.errN);insMark();
+ if(st.errN===5)setTimeout(()=>breaking('Plumber now also a courier. Town confused. Packages arriving dry.'),2600)}
 function insExtra(R,name){if(!IBX[name])return null;if(!R.extras[name])R.extras[name]=insGroup(R,(t,g)=>IBX[name](R,t,g));return R.extras[name]}
 const IHX=[(R,t,g)=>{insBox(R,g,4.4,0,-4.05,1.4,.7,.6,'#3a2a20',true);add(RBOX(1.3,.75,.5,.03),GLASS,g,[4.4,1.08,-4.05]);add(new THREE.BoxGeometry(1.2,.6,.42),insM('#2a8ac8',.1),g,[4.4,1.03,-4.05]);
    t.fish=[];for(let i=0;i<3;i++){const f=add(SPH(.07,8,6),insM(['#ff9a3a','#ffd23d','#ff5fa2'][i]),g,[4.4,1,-4.05],[0,0,0],[1.6,1,1]);f.userData.keep=1;t.fish.push(f)}
@@ -7078,7 +7111,7 @@ function insResUpd(dt,R){if(isNight()!==R.asleep)insResPlace(R);const r=R.res;
  R.resHead.rotation.y=Math.sin(T*.7)*.3;R.resCol.x=R.ox+r.position.x;R.resCol.z=r.position.z;R.talkPt.x=R.resCol.x;R.talkPt.z=r.position.z-.9}
 function insidePrompt(){if(INDOOR||!INSIDE.ready)return null;let best=null,bd=1.5;
  for(const d of INSIDE.doors){const k=Math.hypot(P.x-d.x,P.z-d.z);if(k<bd&&Math.abs(P.y-d.y)<2.3){bd=k;best=d}}
- return best?{t:best.t,b:'Go in',f:()=>insideEnter(best)}:null}
+ return best?{t:best.t+(INSIDE.st.err&&INSIDE.st.err.to===best.name?' · errand here':''),b:'Go in',f:()=>insideEnter(best)}:null}
 function insideUpd(dt,R){const C=R.cur;if(!C)return;
  if(C.leak&&(INSIDE.dripT-=dt)<0){INSIDE.dripT=.35+Math.random()*.4;const p=C.home?[R.ox-5.3,1.05,-1]:C.t.drip?[R.ox+C.t.drip[0],C.t.drip[1],C.t.drip[2]]:null;if(p)burst(p[0],FY+p[1],p[2],1,'#9fe6ff',.3,0,.6,.7,14)}
  if(C.home){R.tv.m.material.color.setScalar(.85+Math.sin(T*13)*.05+Math.random()*.08);insResUpd(dt,R);
@@ -7098,7 +7131,9 @@ function insideUpd(dt,R){const C=R.cur;if(!C)return;
   if(home){const k=HN.has(g)?HN.get(g):i;d.res=INS_FN[(k*5+1)%INS_FN.length]+' '+INS_LN[(k*7+3)%INS_LN.length];d.t='Knock: '+d.res+"'s house"}
   else d.t='Go inside: '+name;
   INSIDE.doors.push(d)}
- INSIDE.ready=true}
+ INSIDE.ready=true;
+ const mk=add(new THREE.ConeGeometry(.45,.9,4),mglow('#ffd23d'),scene,[0,-999,0],[Math.PI,0,0]);mk.castShadow=mk.receiveShadow=false;mk.visible=false;mk.userData.y0=0;
+ mk.onBeforeRender=()=>{mk.position.y=mk.userData.y0+Math.sin(T*3)*.25;mk.rotation.y=T*1.5};INSIDE.mark=mk;insMark()}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
