@@ -472,6 +472,9 @@ export class KolusWay {
         // each its own glaze, so each can catch the sun on its own as it banks
         const own = leaf.clone(); own.emissive = new THREE.Color('#e9fff4'); own.emissiveIntensity = 0;
         L.add(new THREE.Mesh(halfL, own)); R.add(new THREE.Mesh(halfR, own));
+        // they throw a real shadow: in the early part of the day it comes back off the drop and goes over the
+        // stair head and the last of the Way, a quick shape sliding over the stone and over him
+        L.children[0].castShadow = R.children[0].castShadow = body.castShadow = true;
         L.position.x = -0.012; R.position.x = 0.012; g.add(body, L, R);
         g.scale.setScalar(1.35 + k * 0.15); g.name = 'kiln-kite'; this.group.add(g);
         return { g, L, R, glaze: own, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
