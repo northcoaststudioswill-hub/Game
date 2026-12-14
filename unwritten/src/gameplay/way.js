@@ -610,6 +610,7 @@ export class KolusWay {
       const rng = makeRng(2121), body = new THREE.MeshStandardMaterial({ color: '#b9a385', roughness: 0.9, flatShading: true });
       const wing = new THREE.MeshStandardMaterial({ color: '#dfe6e4', roughness: 0.2, metalness: 0.55, side: THREE.DoubleSide, emissive: '#5a6466', emissiveIntensity: 0.25, transparent: true, opacity: 0.85 });
       const wG = new THREE.CircleGeometry(0.026, 5).scale(1.2, 0.75, 1).rotateX(-Math.PI / 2);
+      this.spallWing = wing;
       // a chip: a flattened, faceted lump with one face broken flat
       const hopBody = (() => {
         const g = new THREE.IcosahedronGeometry(0.03, 0).scale(1.25, 0.42, 0.9), P = g.attributes.position;
@@ -1416,6 +1417,13 @@ export class KolusWay {
     if (this._tick && (this._tick.t += dt) > this._tick.dur + 0.2) this._tick = null;
     const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
     this._hpx = player.x; this._hpz = player.z;
+    // a basking spall's flakes catch the sun as he moves, the way the glass shards do: now and then a hard flash
+    let flash = 0;
+    for (const h of this.hoppers) if (h.bask && h.g.visible) {
+      const B = h.bask, a = Math.sin(h.hx * 3.1 + player.x * 1.7 + player.z * 0.9 + B.t * 0.7);
+      flash = Math.max(flash, Math.pow(Math.max(0, a), 14) * Math.min(1, B.k / 0.5));
+    }
+    this.spallWing.emissiveIntensity = 0.25 + 2.4 * flash;
     for (const h of this.hoppers) {
       const g = h.g;
       if (h.hop) {
