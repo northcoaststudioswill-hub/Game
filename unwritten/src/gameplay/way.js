@@ -769,13 +769,21 @@ export class KolusWay {
       }
       const W = S.waydown, G = S.gate, rng = makeRng(707);
       const homes = [[W.x + 2, C.terrain(W.x, W.z) + 3.2, W.z], [W.x - 4, C.terrain(W.x - 4, W.z) + 4, W.z - 3], [G.x + 1, C.terrain(G.x, G.z) + 3.6, G.z],
-        [107, C.terrain(107, -8) + 4, -8], [W.x + 5, C.terrain(W.x, W.z) + 1, W.z + 3]];
+        [104, C.terrain(104, -5) + 4, -5], [W.x + 5, C.terrain(W.x, W.z) + 2, W.z + 1]];
+      // the little warm pool each one throws on the ground under it when it comes down low (one draw for all)
+      {
+        const pm = new THREE.MeshBasicMaterial({ map: dotTexture(32), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pm, homes.length);
+        pools.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(homes.length * 3), 3);
+        pools.frustumCulled = false; pools.visible = false; pools.name = 'cinder-pools'; pools.renderOrder = 2;
+        this.group.add(pools); this.pools = pools;
+      }
       this.bats = homes.map(([hx, hy, hz], k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
         L.add(new THREE.Mesh(cinderHalf(-1), mat)); R.add(new THREE.Mesh(cinderHalf(1), mat));
         g.add(L, R); g.scale.setScalar(0.4); g.visible = false; g.name = 'cinder';
         this.group.add(g);
-        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: 2.5 + rng() * 2.5, ph: k, dart: 0, last: new THREE.Vector3(hx, hy, hz) };
+        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: (2.5 + rng() * 2.5) * (k === 2 ? 0.6 : 1), ph: k, dart: 0, last: new THREE.Vector3(hx, hy, hz) };
       });
     }
 
@@ -972,8 +980,8 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this._sparks(dt, east && !day); }
-    else for (const b of this.brush) b.m.visible = false;
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
+    else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
@@ -1704,7 +1712,11 @@ export class KolusWay {
       if ((b.dart -= dt) < -2 - (b.ph % 3)) b.dart = 0.35;
       const k = b.dart > 0 ? 2.2 : 1;
       b.a += dt * b.fa * 0.32 * (k - 1) * 0.9;
-      let x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
+      const x0 = b.hx + Math.sin(b.a) * b.r, z0 = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55;
+      // where its loop runs over rising ground it lifts with the ground, still bobbing
+      const base = b.hy + Math.sin(b.b) * 0.6, want = Math.max(0, terrainHeight(x0, z0) + 1.3 + Math.sin(b.b) * 0.4 - base);
+      b.lift = (b.lift ?? want) + Math.max(-dt * 2.5, Math.min(dt * 3, want - (b.lift ?? want)));
+      let x = x0, z = z0, y = base + b.lift + Math.sin(b.ph * 7.3) * 0.12;
       // heat goes to heat: now and then one leaves its circling for a sung stone that still holds a little of
       // the song's warmth, lies open on its top a while, breathing, and goes back
       // the old pipes lying in the bed after dark do as well: one comes down across a pipe's open mouth, and
@@ -1738,6 +1750,9 @@ export class KolusWay {
         }
         if (V.t > V.dur && w <= 0) { b.visit = null; b.vw = 0; }
       }
+      // never through the rock: over the slopes and the escarpment's face it rides up and keeps a little air
+      // under it (less as it settles onto a stone or a pipe mouth)
+      { const gt = terrainHeight(x, z) + 0.8 * (1 - (b.visit ? b.vw : 0)); if (y < gt) y = gt; }
       b.g.position.set(x, y, z);
       // a flake does not fly so much as flutter and tumble: it rolls over and over as it goes
       const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
@@ -1757,6 +1772,22 @@ export class KolusWay {
       if (con < 1) { const e = con * con * (3 - 2 * con); b.g.position.y -= (1 - e) * 4; b.g.scale.setScalar(0.4 * (0.25 + 0.75 * e)); }
       else if (b.g.scale.x !== 0.4) b.g.scale.setScalar(0.4);
     }
+    this._pools();
+  }
+
+  // a cinder low over the ground lights a faint warm round on it that swells and dims as it rises and falls,
+  // and breathes with its heat; one lying on a sung stone warms the stone's top the same way
+  _pools() {
+    const M = this.pools, m = this._pm || (this._pm = new THREE.Matrix4()), c = this._pc || (this._pc = new THREE.Color()), con = this._cinderOn ?? 1;
+    this.bats.forEach((b, i) => {
+      const p = b.g.position, V = b.visit, onPipe = V && V.s.w && b.vw > 0.3;
+      const gy = V && !V.s.w && b.vw > 0.5 ? V.s.y : this._top(p.x, p.z), h = Math.max(0, p.y - gy);
+      let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * con * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i));
+      const r = 0.5 + h * 0.35;
+      m.makeScale(r, 1, r).setPosition(p.x, gy + 0.03, p.z); M.setMatrixAt(i, m);
+      M.setColorAt(i, c.setRGB(0.42 * a, 0.16 * a, 0.05 * a));
+    });
+    M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
   }
 
   _shards(player) {
