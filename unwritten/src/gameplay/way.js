@@ -697,17 +697,20 @@ export class KolusWay {
       const stamps = [bakeParts([ringP(), bar(0)]), bakeParts([ringP(), [new THREE.CylinderGeometry(0.0025, 0.0025, 0.001, 6), new THREE.Matrix4().makeTranslation(0, Y, 0)]]),
         bakeParts([bar(-0.004), bar(0.004)]), bakeParts([bar(-0.006), bar(0), bar(0.006)]), bakeParts([ringP()])];
       // they keep in three little colonies along the Way, three to each, the way tokens are kept in a pile
+      // (all nine are drawn together, one draw for each part and each kind of mark, not four apiece)
+      this._tallyIM = this._instSet('tally', 9, [[beetleBody, shell], [tripods[0], shell], [tripods[1], shell], ...stamps.map((st) => [st, mark])]);
       this.beetles = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'tally';
-        g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stamps[k % stamps.length], mark));
+        const body = new THREE.Object3D(), stamp = new THREE.Object3D(); g.add(body, stamp);
         // six legs walked as two tripods (front and back on one side with the middle on the other), each
         // tripod one mesh
-        const legs = tripods.map((t) => { const l = new THREE.Mesh(t, shell); g.add(l); return l; });
+        const legs = tripods.map(() => { const l = new THREE.Object3D(); g.add(l); return l; });
+        const ip = [[g, body], [g, legs[0]], [g, legs[1]], ...stamps.map((_, j) => j === k % stamps.length ? [g, stamp] : null)];
         const sp = {}; spineAt([0.38, 0.6, 0.82][k % 3] + (rng() - 0.5) * 0.04, sp);
         const off = (rng() - 0.5) * 1.4, x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
         g.position.set(x, terrainHeight(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.7); g.visible = false;
         this.group.add(g);
-        return { g, legs, hx: x, hz: z, pause: rng() * 3, turn: 0, t: rng() * 9 };
+        return { g, legs, ip, hx: x, hz: z, pause: rng() * 3, turn: 0, t: rng() * 9 };
       });
     }
 
@@ -829,12 +832,13 @@ export class KolusWay {
         pools.frustumCulled = false; pools.visible = false; pools.name = 'cinder-pools'; pools.renderOrder = 2;
         this.group.add(pools); this.pools = pools;
       }
+      // (all five are drawn together: two draws for the lot, one for each half)
+      this._cinderIM = this._instSet('cinder', homes.length, [[cinderHalf(-1), mat], [cinderHalf(1), mat]]);
       this.bats = homes.map(([hx, hy, hz], k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
-        L.add(new THREE.Mesh(cinderHalf(-1), mat)); R.add(new THREE.Mesh(cinderHalf(1), mat));
-        g.add(L, R); g.scale.setScalar(0.4); g.visible = false; g.name = 'cinder';
+        g.add(L, R); g.ip = [[g, L], [g, R]]; g.scale.setScalar(0.4); g.visible = false; g.name = 'cinder';
         this.group.add(g);
-        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: (2.5 + rng() * 2.5) * (k === 2 ? 0.6 : 1), ph: k, dart: 0, up: [0.05, 0.3, 0.15, 0.4, 0][k] ?? 0.2, under: true, con: 0, last: new THREE.Vector3(hx, hy, hz) };
+        return { g, L, R, ip: g.ip, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: (2.5 + rng() * 2.5) * (k === 2 ? 0.6 : 1), ph: k, dart: 0, up: [0.05, 0.3, 0.15, 0.4, 0][k] ?? 0.2, under: true, con: 0, last: new THREE.Vector3(hx, hy, hz) };
       });
     }
 
@@ -1060,6 +1064,7 @@ export class KolusWay {
     this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player, sound);
+    this._instSync(this._tallyIM, this.beetles);
     if (east) this._tracks(dt);
     if (east) this._scrapes(dt);
     this.blobs.mesh.visible = east;
@@ -1089,6 +1094,7 @@ export class KolusWay {
     this._shimDraw();
     if (east) { this._sand(dt, player); this._spill(dt, player, sound); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
+    this._instSync(this._cinderIM, this.bats);
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
@@ -2319,6 +2325,33 @@ export class KolusWay {
       C.setXYZ(i, k * 1.0, k * k * 0.5, k * k * k * 0.12);
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  /** Shared instanced meshes for a kind of small life drawn all together: one per part, n instances each. */
+  _instSet(name, n, parts) {
+    const ims = parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = name; this.group.add(im); return im; });
+    return { ims, m: new THREE.Matrix4(), zero: new THREE.Matrix4().makeScale(0, 0, 0), use: new Uint8Array(parts.length) };
+  }
+
+  /** Copy each one's parts into the shared meshes: item.ip[j] is the chain of empty parts from its group down
+   *  to part j (or null where it has none); hidden ones are scaled to nothing, and a mesh nobody needs is not drawn. */
+  _instSync(S, items) {
+    const { ims, m, zero, use } = S;
+    let any = false; for (const it of items) if (it.g.visible) { any = true; break; }
+    if (!any && !S.on) return;
+    S.on = any; use.fill(0);
+    items.forEach((it, k) => {
+      const vis = it.g.visible;
+      if (vis) { it.g.updateMatrix(); for (const c of it.g.children) c.updateMatrix(); }
+      for (let j = 0; j < ims.length; j++) {
+        const path = it.ip[j];
+        if (!vis || !path) { ims[j].setMatrixAt(k, zero); continue; }
+        use[j] = 1; m.copy(path[0].matrix);
+        for (let q = 1; q < path.length; q++) { if (q > 1) path[q].updateMatrix(); m.multiply(path[q].matrix); }
+        ims[j].setMatrixAt(k, m);
+      }
+    });
+    for (let j = 0; j < ims.length; j++) { ims[j].visible = !!use[j]; if (use[j]) ims[j].instanceMatrix.needsUpdate = true; }
   }
 
   /** Copy each shim's place and the set of its head, edge and body into the shared meshes they are drawn with. */
