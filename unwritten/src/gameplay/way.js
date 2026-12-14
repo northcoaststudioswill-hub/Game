@@ -184,6 +184,19 @@ export class KolusWay {
       this.group.add(cob); this.cobbles = cob;
     }
 
+    // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
+    {
+      const N = 96, geo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
+      geo.scale(0.065, 1, 0.13);
+      const mat = new THREE.MeshStandardMaterial({ color: '#8f7558', roughness: 1, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const pr = new THREE.InstancedMesh(geo, mat, N);
+      pr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pr.frustumCulled = false; pr.receiveShadow = true; pr.name = 'footprints';
+      const z0 = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let i = 0; i < N; i++) pr.setMatrixAt(i, z0);
+      this.group.add(pr);
+      this.prints = { mesh: pr, N, age: new Float32Array(N).fill(99), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), yaw: new Float32Array(N), next: 0, side: 1, lx: 0, lz: 0, has: false, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+    }
+
     // the opened row's glass
     const glass = new THREE.Mesh(glassGeometry(ground), new THREE.MeshStandardMaterial({
       color: '#9cc9c0', roughness: 0.12, metalness: 0.05, emissive: '#1d4a46', emissiveIntensity: 0.35, transparent: true, opacity: 0.72, depthWrite: false,
@@ -398,6 +411,8 @@ export class KolusWay {
 
   update(dt, player, sound, night = 0) {
     this.night = night;
+    // from back in the valley none of this can be seen: skip drawing it at all
+    this.group.visible = player.x > 12;
     for (let i = this._notes.length - 1; i >= 0; i--) {
       const n = this._notes[i]; n.t -= dt;
       if (n.t <= 0) { if (sound) sound.settle(n.at, n.i); this._notes.splice(i, 1); }
@@ -410,6 +425,7 @@ export class KolusWay {
       s.glow.visible = (unsung && d < 10.5) || s.ring > 0.01;
     }
     this._grains(dt);
+    this._prints(dt, player);
     // the wind: long lulls, then a few seconds of it pouring down the shelves
     this.gustT += dt;
     const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
@@ -484,6 +500,34 @@ export class KolusWay {
       // gone over the lip, or stalled when the wind died
       if (b.s > 0.995 || (speed < 0.25 && b.y === 0)) { b.live = false; b.wait = 6 + Math.random() * 18; }
     }
+  }
+
+  _prints(dt, player) {
+    const P = this.prints, LIFE = 45;
+    if (player.x > 30 && player.y !== undefined) {
+      const g = terrainHeight(player.x, player.z), onSand = Math.abs(player.y - g) < 0.14;
+      if (!P.has) { P.lx = player.x; P.lz = player.z; P.has = true; }
+      const dx = player.x - P.lx, dz = player.z - P.lz, d = Math.hypot(dx, dz);
+      if (d > 3) { P.lx = player.x; P.lz = player.z; }            // a jump, a teleport: start a new trail
+      else if (d > 0.62) {
+        if (onSand) {
+          const yaw = Math.atan2(dx, dz), i = P.next; P.next = (P.next + 1) % P.N; P.side = -P.side;
+          P.x[i] = player.x + Math.cos(yaw) * 0.11 * P.side; P.z[i] = player.z - Math.sin(yaw) * 0.11 * P.side;
+          P.y[i] = terrainHeight(P.x[i], P.z[i]) + 0.012; P.yaw[i] = yaw; P.age[i] = 0;
+        }
+        P.lx = player.x; P.lz = player.z;
+      }
+    }
+    // age them (faster in a gust), shrinking out over the last part of their life
+    let dirty = false;
+    for (let i = 0; i < P.N; i++) {
+      if (P.age[i] >= LIFE) continue;
+      P.age[i] += dt * (1 + this.gust * 2.5); dirty = true;
+      const k = Math.max(0, Math.min(1, (LIFE - P.age[i]) / (LIFE * 0.3)));
+      P.q.setFromAxisAngle(P.up, P.yaw[i]); P.v.set(P.x[i], P.y[i], P.z[i]); P.s.set(k, 1, 0.6 + 0.4 * k);
+      P.m.compose(P.v, P.q, P.s); P.mesh.setMatrixAt(i, P.m);
+    }
+    if (dirty) P.mesh.instanceMatrix.needsUpdate = true;
   }
 
   _grains(dt) {
