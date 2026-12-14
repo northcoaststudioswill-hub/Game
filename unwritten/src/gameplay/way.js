@@ -988,9 +988,24 @@ export class KolusWay {
     // the heaves over the buried tallies: only redrawn when how far up they are changes
     { const u = this._tallyUp ?? 0, k = Math.round((1 - u) * 40) / 40;
       this.heaves.visible = east && k > 0;
-      if (east && k !== this._heaveT) {
+      // tread on a heave by day and the tally under it gives a small muffled tock, and the heave sinks a little
+      // (it comes back up slowly)
+      let flatDirty = false;
+      if (east && k > 0.9) {
+        const mv = Math.hypot(player.x - (this._hvx ?? player.x), player.z - (this._hvz ?? player.z)) > 1e-3;
+        for (const B of this.beetles) {
+          if (B.flat > 0) { B.flat = Math.max(0, B.flat - dt / 25); flatDirty = true; }
+          if (mv && !(B.flat > 0.4) && Math.abs(player.x - B.g.position.x) < 0.2 && Math.hypot(player.x - B.g.position.x, player.z - B.g.position.z) < 0.08 * B.g.scale.x + 0.1) {
+            B.flat = 1; flatDirty = true;
+            if (sound && sound.tallyCount) sound.tallyCount(this._hvp = (this._hvp || new THREE.Vector3()).set(B.g.position.x, terrainHeight(B.g.position.x, B.g.position.z) - 0.1, B.g.position.z), 1, true);
+            this._note('tally-heave', B.g.position.x, B.g.position.z, 3);
+          }
+        }
+      }
+      this._hvx = player.x; this._hvz = player.z;
+      if (east && (k !== this._heaveT || flatDirty)) {
         this._heaveT = k; const m = this._hm || (this._hm = new THREE.Matrix4());
-        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x; m.makeScale(r * k, 0.012 * k, r * k).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
+        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x * (1 + 0.2 * (B.flat || 0)), fy = 1 - 0.7 * (B.flat || 0); m.makeScale(r * k, 0.012 * k * fy, r * k).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
         this.heaves.instanceMatrix.needsUpdate = true;
       } }
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light

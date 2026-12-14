@@ -235,10 +235,12 @@ export class Sound {
   }
 
   /** A tally taking its place round him and standing: a small hollow clay tock, a step higher each time. */
-  tallyCount(pos, n = 1) {
+  tallyCount(pos, n = 1, muffled = false) {
     if (!this.ready) return;
     const o = this._out(pos, 0.3); if (!o) return;
     const f = 520 * Math.pow(2, Math.min(9, n - 1) * 2 / 12);
+    // from under the sand: the body of the tock only, softer, with no click on it
+    if (muffled) { this._tone(o, { freq: f * 0.8, dur: 0.12, gain: 0.035, attack: 0.006 }); return; }
     this._tone(o, { freq: f, dur: 0.09, gain: 0.05, attack: 0.002 });
     this._tone(o, { freq: f * 2.76, dur: 0.03, gain: 0.012, attack: 0.001 });
     this._noise(o, { dur: 0.006, type: 'bandpass', freq: f * 3, q: 3, gain: 0.04, attack: 0.0005 });
