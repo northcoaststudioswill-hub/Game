@@ -682,6 +682,17 @@ export class KolusWay {
       this.group.add(im);
     }
 
+    // shim scrapes: a sliding shim's tooled underside scores the dust where it goes, a pale line that the
+    // wind wipes out again
+    {
+      const N = 90, geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshStandardMaterial({ color: '#e2d6bf', roughness: 1, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const sc = new THREE.InstancedMesh(geo, mat, N); sc.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sc.frustumCulled = false; sc.name = 'shim-scrapes';
+      const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) sc.setMatrixAt(i, z0);
+      this.group.add(sc);
+      this.scrapes = { mesh: sc, N, next: 0, any: false, age: new Float32Array(N).fill(99), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), yaw: new Float32Array(N), m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+    }
+
     // contact shadows: a soft dark patch under each small life that sits on the ground, so they sit in the
     // sand and on the stones instead of floating over them; the sun's shadow map is too coarse to give them one
     {
@@ -905,6 +916,7 @@ export class KolusWay {
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player, sound);
     if (east) this._tracks(dt);
+    if (east) this._scrapes(dt);
     this.blobs.mesh.visible = east;
     if (east) this._blobs(player);
     // in the heat of the day the spalls start ticking somewhere in the shelf scrub now and then
@@ -1224,6 +1236,19 @@ export class KolusWay {
     if (this._stillT === 0) { this._countN = 0; for (const B of this.beetles) B.placed = false; }
   }
 
+  _scrapes(dt) {
+    const C = this.scrapes; if (!C.any) return;
+    const LIFE = 25; let live = false;
+    for (let i = 0; i < C.N; i++) {
+      if (C.age[i] >= LIFE) continue;
+      C.age[i] += dt * (1 + this.gust * 3); live = true;
+      const k = Math.max(0, Math.min(1, (LIFE - C.age[i]) / (LIFE * 0.4)));
+      C.q.setFromAxisAngle(C.up, C.yaw[i]); C.v.set(C.x[i], C.y[i], C.z[i]); C.s.set(0.05 * k, 1, 0.085);
+      C.m.compose(C.v, C.q, C.s); C.mesh.setMatrixAt(i, C.m);
+    }
+    C.mesh.instanceMatrix.needsUpdate = true; C.any = live;
+  }
+
   _blobs(player) {
     const B = this.blobs; let n = 0;
     const put = (x, gy, z, yaw, sx, sz, h) => {
@@ -1348,6 +1373,12 @@ export class KolusWay {
         const u = Math.min(1, R.t / R.dur), e = 1 - (1 - u) * (1 - u), x = R.x0 + (R.x1 - R.x0) * e, z = R.z0 + (R.z1 - R.z0) * e;
         const y = this._top(x, z) + Math.sin(u * Math.PI) * R.arc;
         g.position.set(x, y, z); g.rotation.set(0, R.yaw + (u > 0.85 ? (u - 0.85) / 0.15 * R.settle : 0), 0);
+        // down on the surface (not in a hop between stones) it scores a line
+        const gy = y - Math.sin(u * Math.PI) * R.arc;
+        if (y - gy < 0.025 && Math.hypot(x - (R.sx ?? R.x0), z - (R.sz ?? R.z0)) > 0.07) {
+          const C = this.scrapes, i = C.next; C.next = (C.next + 1) % C.N;
+          C.x[i] = x; C.y[i] = gy + 0.005; C.z[i] = z; C.yaw[i] = R.yaw; C.age[i] = 0; C.any = true; R.sx = x; R.sz = z;
+        }
         // a shim going through a spall patch sets the spalls off
         for (const h of this.hoppers) if (!h.hop && h.rest <= 0 && Math.abs(h.g.position.x - x) < 0.9 && Math.hypot(h.g.position.x - x, h.g.position.z - z) < 0.9) this._startHop(h, x, z, sound);
         L.head.rotation.set(0.12, 0, 0); L.tail.rotation.y = 0;
