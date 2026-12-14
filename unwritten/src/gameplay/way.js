@@ -101,10 +101,19 @@ function bakeParts(parts) {
 }
 
 /** Point on the Way's spine at s (0 at the pool end, 1 at the lip), with the side direction. */
-function spineAt(s, out) {
+function spineAt(s, out, smooth = false) {
   const f = Math.max(0, Math.min(0.9999, s)) * (WAY.length - 1), i = Math.floor(f), t = f - i, a = WAY[i], b = WAY[i + 1];
   out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.hw = a[2] + (b[2] - a[2]) * t;
   const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; out.sx = -dz / l; out.sz = dx / l;
+  if (smooth) {
+    // the side direction turned gradually through each bend instead of all at once at the corner, for
+    // things that move along at an offset from the spine (else they would jump sideways at every corner)
+    const seg = (j) => { const p = WAY[Math.max(0, Math.min(WAY.length - 2, j))], q = WAY[Math.max(0, Math.min(WAY.length - 2, j)) + 1], ll = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / ll, (q[0] - p[0]) / ll]; };
+    const [px, pz] = seg(i - 1), [nx, nz] = seg(i + 1);
+    const ax = out.sx + px, az = out.sz + pz, bx = out.sx + nx, bz = out.sz + nz;
+    let sx = ax * (1 - t) / (Math.hypot(ax, az) || 1) + bx * t / (Math.hypot(bx, bz) || 1), sz = az * (1 - t) / (Math.hypot(ax, az) || 1) + bz * t / (Math.hypot(bx, bz) || 1);
+    const sl = Math.hypot(sx, sz) || 1; out.sx = sx / sl; out.sz = sz / sl;
+  }
   return out;
 }
 
@@ -1074,13 +1083,43 @@ export class KolusWay {
         const o = {}; wayDist(player.x, player.z, o);
         b.s = Math.max(0.12, o.s - 0.08 - Math.random() * 0.05); b.off = (Math.random() * 2 - 1) * 0.6; b.live = true; b.y = 0; b.vy = 0;
       }
-      const sp = spineAt(b.s, this._bsp || (this._bsp = {}));
+      // a dust devil walking down the Way picks up a ball of brush it meets: it goes round and up in the
+      // whirl, spinning, a few times, and is dropped again a little further on to bounce and roll on
+      const D = this.devil; b.capCool = (b.capCool || 0) - dt;
+      if (b.cap) {
+        const C = b.cap; C.t += dt;
+        if (D.life > 0 && C.t < C.dur) {
+          const up = Math.min(1, C.t / 1.1), e = up * up * (3 - 2 * up), h = C.h * e * (0.85 + 0.15 * Math.sin(C.t * 2.3));
+          C.a += dt * (5.2 - 1.6 * e);
+          const r = C.r0 + (0.45 + e * 0.9 - C.r0) * Math.min(1, C.t / 0.5) + 0.1 * Math.sin(C.t * 3) * e, hh = h / DEVIL.height, lean = hh * hh * 1.6;
+          b.m.position.set(D.x + Math.cos(C.a) * r + lean, D.y + b.R + h, D.z + Math.sin(C.a) * r);
+          b.m.rotation.set(C.t * 6.5, C.t * 4.1, C.t * 2.7); b.m.visible = true;
+          continue;
+        }
+        // let go: where it is now becomes its place on the Way again, and it falls from there
+        const q = b.m.position, o = this._bco || (this._bco = {}); wayDist(q.x, q.z, o);
+        const sp2 = spineAt(Math.min(0.99, Math.max(0.12, o.s)), this._bsp2 || (this._bsp2 = {}), true);
+        b.s = Math.min(0.99, Math.max(0.12, o.s)); b.off = Math.max(-0.95, Math.min(0.95, ((q.x - sp2.x) * sp2.sx + (q.z - sp2.z) * sp2.sz) / Math.max(0.5, sp2.hw)));
+        b.y = Math.max(0, q.y - terrainHeight(q.x, q.z) - b.R * 0.85); b.vy = 0; b.cap = null; b.capCool = 10; b.dOff = 0; b.relX = q.x; b.relZ = q.z;
+      } else if (D.life > 0 && b.capCool <= 0 && b.y < 0.6) {
+        const cx = b.m.position.x - D.x, cz = b.m.position.z - D.z;
+        if (cx * cx + cz * cz < 2.6) {
+          b.cap = { t: 0, dur: 2.4 + Math.random() * 1.8, a: Math.atan2(cz, cx), h: 1.6 + Math.random() * 1.6, r0: Math.hypot(cx, cz) };
+          if (sound && sound.whoosh && Math.hypot(D.x - player.x, D.z - player.z) < 20) sound.whoosh(b.m.position, 0.5, true);
+          continue;
+        }
+      }
+      const sp = spineAt(b.s, this._bsp || (this._bsp = {}), true);
       // after it has knocked against his legs it goes on slower for a moment, and comes back up to the wind's pace
       b.slow = Math.min(1, (b.slow ?? 1) + dt * 0.6);
       const speed = this.gust * 5.5 * b.slow;   // metres a second
       b.s += dt * speed / (WAY_LEN);
       if (b.dOff) { b.off = Math.max(-0.95, Math.min(0.95, b.off + b.dOff * dt)); b.dOff *= Math.max(0, 1 - dt * 1.8); if (Math.abs(b.dOff) < 0.01) b.dOff = 0; }
-      const x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw, ground = terrainHeight(x, z);
+      let x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw;
+      // just let go by a devil: ease from where it was dropped onto its line on the Way, no jump
+      if (b.relX !== undefined) { b.fx = b.relX - x; b.fz = b.relZ - z; b.relX = undefined; }
+      if (b.fx) { const f = Math.exp(-dt * 4); b.fx *= f; b.fz *= f; x += b.fx; z += b.fz; if (Math.abs(b.fx) + Math.abs(b.fz) < 0.01) b.fx = b.fz = 0; }
+      const ground = terrainHeight(x, z);
       // walk into one and it knocks against his legs: a dry crackle of twigs, a hop, and it goes on past him to
       // one side, the side it struck him on
       b.knock = Math.max(0, (b.knock ?? 0) - dt);
@@ -2040,7 +2079,7 @@ export class KolusWay {
     D.life -= dt;
     // it drifts east, down the shelves, with the wind
     D.s = Math.min(0.99, D.s + dt * (0.004 + this.gust * 0.006));
-    const sp = spineAt(D.s, D.sp);
+    const sp = spineAt(D.s, D.sp, true);
     D.x = sp.x + sp.sx * D.off * sp.hw * 0.8; D.z = sp.z + sp.sz * D.off * sp.hw * 0.8; D.y = terrainHeight(D.x, D.z);
     const age = DEVIL.life - D.life, grow = Math.min(1, age / 2.5) * Math.min(1, D.life / 3);
     const p = P.geometry.attributes.position.array, c = P.geometry.attributes.color.array, H = DEVIL.height * (0.55 + 0.45 * grow);
