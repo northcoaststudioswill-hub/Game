@@ -1629,8 +1629,38 @@ function shopFront(g,k,W,D,dx){const white=vinyl('#fbf8f0',{roughness:.55,clearc
   for(const t of[-.5,0,.5])if(pw>2.2||t===0)add(RBOX(.07,1.6,.06,.02),white,g,[cx+t*pw*.66,1.45,D/2+.14]);
   add(RBOX(pw+.4,.14,.36,.04),white,g,[cx,.6,D/2+.16])}}
 const WINREC=[],BLDS=[];
+/* doors and entries (Will: "a lot of doors and entries and buildings along the road are so messed up"). Every door now stands on a
+   landing at its own threshold, with steps down to the ground where the ground falls away, and the back doors are real service
+   doors: jambs and a header proud of the wall, an inset panel, a push bar, a kick plate, a lamp and the sign on a plate above.
+   A building whose front ground rises over its door is lifted so the door clears it. Mine (flagged). */
+function bldBase(o,ry){const b=terrainH(o.x,o.z)-.25,z=o.d/2+.8,dx=o.doorX||0,c=Math.cos(ry),s=Math.sin(ry),ft=terrainH(o.x+dx*c+z*s,o.z-dx*s+z*c);
+ return ft-.25-b>.3?ft-.42:b}
+const DOORM={};function doorMat(k,c,o){return DOORM[k]||(DOORM[k]=vinyl(c,o||{roughness:.7}))}
+/* a landing at the threshold and as many steps down as the ground needs, out from the wall face zf (dir 1 front, -1 back) */
+function doorSteps(g,x,zf,dir,w,mat,th0=.2,flr=null){const gy=g.position.y,gh=(x,z)=>Math.max(terrainH(x,z),flr??-99),[wx,,wz]=toWorld(g,x,0,zf+dir*.6),tl=gh(wx,wz)-gy,th=Math.max(th0,tl+.1);
+ const bot=Math.min(tl,th)-1.2;add(RBOX(w,th-bot,1.15,.05),mat,g,[x,(th+bot)/2,zf+dir*.6]);
+ let y=th,z=zf+dir*1.17;for(let i=0;i<8;i++){const[sx,,sz]=toWorld(g,x,0,z+dir*.23,0),gl=gh(sx,sz)-gy;if(y-gl<.26)break;y-=.2;
+  add(RBOX(w-.1*(i+1)*.5,y-bot,.46,.04),mat,g,[x,(y+bot)/2,z+dir*.23]);z+=dir*.46}
+ return th}
+const BDOOR_LAMP=new THREE.MeshStandardMaterial({color:'#fff3c8',emissive:'#ffd97a',emissiveIntensity:1.1,roughness:.3});
+function backDoor(B,o){const g=B.g,D=B.D,W=B.W,H=B.H||4.4,x=-W/4,zf=-D/2;
+ const th=doorSteps(g,x,zf,-1,1.9,doorMat('stoop','#c8c4bc',{roughness:.8}),.2,B.lotTop);
+ const frame=doorMat('bframe','#4a5258',{roughness:.5,metalness:.3}),slab=doorMat('bslab','#7a8288',{roughness:.5,metalness:.3}),pan=doorMat('bpan','#8a9298',{roughness:.45,metalness:.3});
+ for(const s of[-1,1])add(RBOX(.17,2.64,.27,.03),frame,g,[x+s*.735,th+1.32,zf-.095]);
+ add(RBOX(1.64,.2,.29,.03),frame,g,[x,th+2.7,zf-.1]);
+ add(RBOX(1.3,2.56,.08,.03),slab,g,[x,th+1.28,zf-.13]);
+ for(const py of[.82,1.92])add(RBOX(.98,.8,.03,.02),pan,g,[x,th+py,zf-.18]);
+ add(RBOX(1.18,.28,.02,.01),chrome,g,[x,th+.2,zf-.18]);
+ add(RBOX(.92,.06,.06,.02),chrome,g,[x,th+1.14,zf-.25]);for(const s of[-1,1])add(RBOX(.05,.1,.08,.02),chrome,g,[x+s*.42,th+1.14,zf-.2]);
+ add(RBOX(.2,.28,.18,.04),DARK,g,[x+1.05,th+2.35,zf-.09]);add(SPH(.1,10,8),BDOOR_LAMP,g,[x+1.05,th+2.27,zf-.2]);
+ const sy=Math.min(th+3.12,H-.5);add(RBOX(1.46,.78,.05,.02),doorMat('bplate','#2a3038',{roughness:.6}),g,[x,sy,zf-.04]);
+ signPlane(g,signTex(o.back||'DELIVERIES','KNOCK. NOBODY WILL COME.','#2a3038','#ffd23d','#c8d0d8'),x,sy,zf-.075,1.3,Math.PI);
+ B.backTh=th}
+/* porch lamps keep out of a doorway: a pole on the line into a door moves to the side of the step */
+function porchClear(x,z){for(const b of BLDS){const g=b.g,ry=g.rotation.y,c=Math.cos(ry),s=Math.sin(ry),X=x-g.position.x,Z=z-g.position.z,lx=X*c-Z*s,lz=X*s+Z*c;
+  if(Math.abs(lx-b.dx)<1.15&&lz>b.D/2-.2&&lz<b.D/2+3.4){const nx=b.dx+(lx>=b.dx?1:-1)*1.75,nz=b.D/2+1;const[wx,,wz]=toWorld(g,nx,0,nz);return[wx,wz]}}return[x,z]}
 function building(o){
- const ry=o.ry??facing(o.x,o.z),b=terrainH(o.x,o.z)-.25,g=new THREE.Group();g.position.set(o.x,b,o.z);g.rotation.y=ry;world.add(g);
+ const ry=o.ry??facing(o.x,o.z),b=bldBase(o,ry),g=new THREE.Group();g.position.set(o.x,b,o.z);g.rotation.y=ry;world.add(g);
  /* doors are 3.1 tall (Brick is 2.45); a sign sits above the door, so short buildings grow to fit it */
  const SH=Math.min(o.w-.8,6.4)*.3125,SY=Math.max(o.h-.95,3.75+SH/2);
  const H=o.sign?Math.max(o.h,SY+SH/2+.3):Math.max(o.h,3.9),W=o.w,D=o.d,dx=o.doorX||0,trim=vinyl(shade(o.roof,1.0),{roughness:.5,clearcoat:.4}),white=vinyl('#fbf8f0',{roughness:.55,clearcoat:.3}),base=stucco(shade(o.wall,.72));
@@ -1642,8 +1672,9 @@ function building(o){
  add(RBOX(1.3,.8,1,.1),vinyl('#e8ecef',{roughness:.5}),g,[W/2-1.4,H+.65,-D/2+1.2]);add(CYL(.38,.38,.06,20),DARK,g,[W/2-1.4,H+1.07,-D/2+1.2]);   /* rooftop AC */
  add(CYL(.12,.12,.9,10),chrome,g,[-W/2+1,H+.7,-D/2+1]);
  /* door: a frame, a glass panel, a step */
- add(RBOX(2.3,3.4,.16,.05),white,g,[dx,1.7,D/2+.04]);add(RBOX(1.9,3.15,.2,.06),vinyl(o.door||'#f08a24'),g,[dx,1.58,D/2+.08]);add(RBOX(1,1.1,.05,.04),GLASS,g,[dx,2.25,D/2+.19]);
- add(RBOX(2.8,.2,1.1,.06),vinyl('#d9d3c6',{roughness:.7}),g,[dx,.1,D/2+.6]);add(SPH(.08),chrome,g,[dx+.68,1.55,D/2+.22]);
+ {const th=doorSteps(g,dx,D/2,1,2.8,doorMat('step','#d9d3c6'),.12),dy=Math.max(0,th-.35);
+ add(RBOX(2.3,3.3,.2,.05),white,g,[dx,1.65+dy,D/2+.04]);add(RBOX(1.9,3.1,.2,.06),vinyl(o.door||'#f08a24'),g,[dx,1.57+dy,D/2+.08]);add(RBOX(1,1.1,.05,.04),GLASS,g,[dx,2.25+dy,D/2+.19]);
+ add(SPH(.08),chrome,g,[dx+.68,1.55+dy,D/2+.23]);g.userData.doorTh=th}
  const win=(x,y,z,rot)=>{const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=rot;g.add(w);WINREC.push({g,x,y,z,rot});add(RBOX(1.7,1.55,.12,.05),white,w,[0,0,0]);add(RBOX(1.42,1.27,.1,.04),GLASS,w,[0,0,.04]);add(RBOX(.06,1.27,.06,.02),white,w,[0,0,.1]);add(RBOX(1.42,.06,.06,.02),white,w,[0,.1,.1]);add(RBOX(1.9,.12,.3,.04),white,w,[0,-.82,.1])};
  if(!o.shop)for(let x=-W/2+1.6;x<=W/2-1.5;x+=2.6)if(Math.abs(x-dx)>2.2)win(x,2.05,D/2+.02,0);
  for(const sx of[-1,1])for(let z=-D/2+1.6;z<=D/2-1.4;z+=2.6)win(sx*(W/2+.02),2.05,z,sx*Math.PI/2);
@@ -1664,7 +1695,7 @@ function building(o){
  for(const x of[-1.4,1.4])for(let z=LAKE+1-10.5;z<=LAKE+1;z+=3.5)add(CYL(.18,.18,5,10),vinyl('#8a5a32',{roughness:.7}),g,[x,-1,z]);
  colBox(0,LAKE+1-5,1.5,6,1.3,1.66,0,{floorOnly:true});
  const st=new THREE.Group();st.position.set(4.5,terrainH(4.5,LAKE+4),LAKE+4);st.rotation.y=Math.PI;world.add(st);
- add(CYL(.09,.09,2.6,8),chrome,st,[0,1.3,0]);signPlane(st,signTex('THE LAKE',"(IT ISN'T THERE)",'#0f6b8c','#ffffff','#bfeaf5'),0,2.6,.06,2.6);
+ add(CYL(.09,.09,2.6,8),chrome,st,[0,1.3,0]);window.LAKESIGN=signPlane(st,signTex('THE LAKE',"(IT ISN'T THERE)",'#0f6b8c','#ffffff','#bfeaf5'),0,2.6,.06,2.6);
 }
 
 /* City Hall: Mayor Glenn. Again. And again. Two podiums. */
@@ -1949,7 +1980,7 @@ const ROPES=[];
    im.boundingSphere=new THREE.Sphere(new THREE.Vector3(Math.cos(am)*RR,-1.2,Math.sin(am)*RR),ch/2+RW+2);im.userData.tc=im.boundingSphere.center.clone();im.userData.tr=im.boundingSphere.radius;world.add(im);if(!GROUNDT)GROUNDT=[];GROUNDT.push(im);return im});
   for(const r of ROPES)ROPES.bk[r.b].setColorAt(r.j,c.set(cols[(r.i>>1)%4]))}
  ins.userData.m=m;ROPES.ins=ins;
- for(let i=0;i<SEGS;i++){const a=i/SEGS*TAU+SOFF,g=new THREE.Group();g.position.set(Math.cos(a)*RR,0,Math.sin(a)*RR);g.rotation.y=-a;world.add(g);
+ for(let i=0;i<SEGS;i++){const a=i/SEGS*TAU+SOFF,g=new THREE.Group();g.position.set(Math.cos(a)*RR,0,Math.sin(a)*RR);g.rotation.y=-a;world.add(g);(ROPES.gates=ROPES.gates||[]).push({g,i});
   for(const z of[-RW-.3,RW+.3])add(RBOX(.6,4.2,.6,.12),vinyl('#9aa3ab'),g,[0,-.5,z]);add(RBOX(.5,.5,2*RW+1.2,.12),vinyl('#ffc83d'),g,[0,1.9,0])}
 }
 function updRopes(){const ins=ROPES.ins,m=ins.userData.m,lf=ROPES.lf||(ROPES.lf=new Float32Array(SEGS).fill(-1));let ch=false;for(let i=0;i<SEGS;i++)if(lf[i]!==FILL[i]){lf[i]=FILL[i];ch=true}if(!ch)return;for(const r of ROPES){if(r.s===undefined)r.s=segOf(Math.cos(r.a),Math.sin(r.a));const f=FILL[r.s];const y=f>.02?lerp(-2.4,0,f)+.05:-2.1;
@@ -2596,9 +2627,9 @@ function animate(dt,titleMode){
  else if(P.spray)Object.assign(t,{shXL:-1.45,shZL:.02,shYL:0,elL:-.06,wrL:0,shXR:-1.15,shZR:-.35,shYR:0,elR:-.85,curl:1.3,spX:.06});
  if(P.carry&&!titleMode&&!RIDE.pose){const w=Math.sin(A.ph)*.08;Object.assign(t,{shXL:-2.95+w,shXR:-2.95-w,shZL:.42,shZR:.42,elL:-.55,elR:-.55,wrL:-.3,wrR:-.3,curl:1.1,spX:-.08,nkX:.12})}
  /* Brick's tools */
- {const show=ACT.id==='brick'&&(!titleMode&&(!!P.atk||P.hplT>0)||BIT.pl&&!P.atk);HPL.visible=show&&!(PLG.out>0);BRICK.pl.visible=!show&&!(PLG.out>0);if(P.atk&&BIT.on)bitReset()}
+ {const show=ACT.id==='brick'&&(!titleMode&&!P.carry&&(!!P.atk||P.hplT>0)||BIT.pl&&!P.atk);HPL.visible=show&&!(PLG.out>0);BRICK.pl.visible=!show&&!(PLG.out>0);if(P.atk&&BIT.on)bitReset()}
  /* between swings he holds the plunger out in front of him, so it never swings back into his face */
- if(ACT.id==='brick'&&!titleMode&&!P.atk&&P.hplT>0&&!RIDE.pose)Object.assign(t,{shXL:-.35+Math.sin(A.ph)*.12,shZL:.38,elL:-1.0,wrL:.9,curl:1.4})
+ if(ACT.id==='brick'&&!titleMode&&!P.atk&&P.hplT>0&&!RIDE.pose&&!P.carry)Object.assign(t,{shXL:-.35+Math.sin(A.ph)*.12,shZL:.38,elL:-1.0,wrL:.9,curl:1.4})
  if(!titleMode&&P.atk&&ACT.id==='brick'){const a=P.atk,D=a.air?.42:ATK[a.n].d,u=a.t/D,w=sstep(0,.38,u),k=sstep(.34,.5,u),rc=sstep(.72,1,u);
   if(a.air)Object.assign(t,{shXL:-1.5,shZL:1.45,elL:-.1,shXR:-.6,shZR:1.2,elR:-.3,curl:1.4,hipL:-.6,hipR:-.2,knL:1.1,knR:.6});
   else if(a.n===1)Object.assign(t,{shXL:lerp(lerp(-.4,-3.05,w),-.55,k)*(1-rc)+t.shXL*rc,elL:(-1.3*w*(1-k)-.12)*(1-rc)+t.elL*rc,shZL:.25+.35*w*(1-k),wrL:.4*k+.9*w*(1-k),curl:1.4,
@@ -3814,6 +3845,61 @@ const STAKE_T=[signTex('DIG HERE','GARY DIGS · BRICK SUPERVISES','#7a4a24','#ff
   const mound=new THREE.Group();mound.position.set(Math.cos(am)*(RR-RW-3.6),DECK,Math.sin(am)*(RR-RW-3.6));scene.add(mound);
   add(new THREE.SphereGeometry(1.3,LITE?8:14,LITE?5:8,0,TAU,0,Math.PI/2),dirtM,mound,[0,0,0],[0,0,0],[1,.6,1.2]);add(CYL(.04,.04,1.6,6),vinyl('#a07040'),mound,[.4,1,0],[0,0,.4]);add(RBOX(.32,.42,.04,.02),chrome,mound,[.75,.25,0],[0,0,.4]);
   RIV.secs.push({i,g,stake:st,sign:sp,mound,sx,sz})}}
+/* the river's route before it's dug (Will: "the area where the lazy river goes needs serious work"). The gardens now read as a
+   river waiting to happen: the grass sits inside the white coping, so the channel's edge shows all the way round; the hedges are
+   clipped rows with rounded tops, not cubes; the flowers grow on stems in planted beds either side of the path, in colour drifts;
+   and surveyor's stakes with an orange string and flags mark both banks. The sluice gates only stand once a section next to them
+   is dug. Its own random numbers, so nothing else in town moves. Mine (flagged). */
+var RIVLOOK={hedges:0,flowers:0,stakes:0};
+{let sd=90917;const R=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646};
+ /* one draw per material per section: the hedge runs, timber edges, soil beds and string all merge into one mesh each */
+ const rivMerge=g=>{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),by=new Map(),mm=new THREE.Matrix4();
+  g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&[hedgeM,edgeM,soilM,orangeM].includes(m.material)){if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)}});
+  for(const[mat,ms]of by){if(ms.length<2)continue;const gs=ms.map(m=>{const q=m.geometry.clone();q.applyMatrix4(mm.multiplyMatrices(inv,m.matrixWorld));return q});const mg=mergeGeometries(gs,false);gs.forEach(q=>q.dispose());if(!mg)continue;
+   const M=new THREE.Mesh(mg,mat);M.castShadow=ms[0].castShadow;M.receiveShadow=ms.some(m=>m.receiveShadow);g.add(M);
+   for(const m of ms){const pa=m.parent;pa.remove(m);m.geometry.dispose();if(pa!==g&&!pa.children.length)g.remove(pa)}}};
+ const hedgeM=new THREE.MeshStandardMaterial({color:'#2f8a3a',roughness:.85,side:THREE.DoubleSide}),soilM=new THREE.MeshStandardMaterial({color:'#6a4a30',roughness:1}),
+  stemM=new THREE.MeshStandardMaterial({color:'#3f8f36',roughness:.8}),leafM=new THREE.MeshStandardMaterial({color:'#3a9a3e',roughness:.8}),headM=new THREE.MeshStandardMaterial({roughness:.55}),
+  stakeM=new THREE.MeshStandardMaterial({color:'#c9a06a',roughness:.8}),orangeM=new THREE.MeshStandardMaterial({color:'#ff7a1a',roughness:.5,side:THREE.DoubleSide}),edgeM=new THREE.MeshStandardMaterial({color:'#8a6a4a',roughness:.9});
+ const FCOL=['#ff5fa2','#ffd23d','#ffffff','#ef4b4b','#b87aff','#ff9a3a'].map(c=>new THREE.Color(c));
+ const ok=(x,z)=>roadD(x,z)>4.2,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+ /* the stretches of an arc at radius r that no road crosses, trimmed back from each road */
+ const runs=(r,a0,a1,trim)=>{const out=[],n=Math.ceil(r*(a1-a0)/.25);let s=null;for(let k=0;k<=n;k++){const a=a0+(a1-a0)*k/n,o=ok(Math.cos(a)*r,Math.sin(a)*r);
+   if(o&&s===null)s=a;if((!o||k===n)&&s!==null){const e=o?a:a-(a1-a0)/n,t=trim/r,ss=s>a0+.001?s+t:s,ee=e<a1-.001?e-t:e;if((ee-ss)*r>1)out.push([ss,ee]);s=null}}return out};
+ const PROF=[[-.36,0],[-.42,.28],[-.39,.52],[-.27,.68],[-.1,.75],[.1,.75],[.27,.68],[.39,.52],[.42,.28],[.36,0]];
+ function hedgeRun(g,r,aS,aE){const n=Math.max(3,Math.ceil(r*(aE-aS)/.45)),P=PROF.length,pos=[],idx=[],L=r*(aE-aS);
+  for(let k=0;k<=n;k++){const a=aS+(aE-aS)*k/n,ca=Math.cos(a),sa=Math.sin(a),d=Math.min(k,n-k)/n*L,cap=Math.min(1,.45+d/.7);
+   for(let j=0;j<P;j++){const[px,py]=PROF[j],b=1+.05*Math.sin(a*r*2.3+j*1.9)+.03*Math.sin(a*r*.7);const rr=r+px*cap*b;pos.push(ca*rr,DECK+py*(.62+.38*cap)*b,sa*rr)}}
+  for(let k=0;k<n;k++)for(let j=0;j<P-1;j++){const A=k*P+j,B=A+1,C=A+P,D=C+1;idx.push(A,C,B,B,C,D)}
+  for(const k of[0,n]){const c=pos.length/3,a=aS+(aE-aS)*k/n;pos.push(Math.cos(a)*r,DECK+.3,Math.sin(a)*r);for(let j=0;j<P-1;j++)idx.push(c,k*P+j,k*P+j+1)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mid=(Math.floor(n/2)*P+4)*3+1;if(geo.attributes.normal.array[mid]<0){for(let t=0;t<idx.length;t+=3){const x=idx[t+1];idx[t+1]=idx[t+2];idx[t+2]=x}geo.setIndex(idx);geo.computeVertexNormals()}
+  const m=new THREE.Mesh(geo,hedgeM);m.castShadow=true;m.receiveShadow=true;g.add(m);RIVLOOK.hedges++}
+ for(const q of RIV.secs){const i=q.i,a0=SOFF+i*TAU/SEGS,a1=a0+TAU/SEGS,g=q.g;
+  for(const c of g.children.slice()){const t=c.geometry&&c.geometry.type;
+   if(c.isInstancedMesh&&t==='BoxGeometry')g.remove(c);
+   else if(c.isInstancedMesh&&t==='SphereGeometry'&&c.geometry.parameters.radius<.2)g.remove(c);
+   else if(t==='RingGeometry'&&c.geometry.parameters.innerRadius<RR-RW){c.geometry.dispose();c.geometry=new THREE.RingGeometry(RR-RW+.3,RR+RW-.3,LITE?24:48,1,-a1,TAU/SEGS)}}
+  /* clipped hedges along both banks, with a low timber edge at their feet */
+  for(const r of[RR-RW+.78,RR+RW-.78])for(const[s,e]of runs(r,a0,a1,.6)){hedgeRun(g,r,s,e);
+   const ed=new THREE.Mesh(new THREE.RingGeometry(r+(r<RR?.44:-.56),r+(r<RR?.56:-.44),Math.max(6,Math.ceil((e-s)*r/1.5)),1,-e,e-s),edgeM);ed.rotation.x=-Math.PI/2;ed.position.y=DECK+.04;g.add(ed)}
+  /* planted beds either side of the path */
+  const fl=[];const sp=LITE?.8:.46;
+  for(const side of[-1,1]){const rin=RR+side*1.25,rout=RR+side*2.55,rm=(rin+rout)/2;
+   for(const[s,e]of runs(rm,a0,a1,.5)){const bed=new THREE.Mesh(new THREE.RingGeometry(Math.min(rin,rout),Math.max(rin,rout),Math.max(6,Math.ceil((e-s)*rm/1.2)),1,-e,e-s),soilM);bed.rotation.x=-Math.PI/2;bed.position.y=DECK+.05;bed.receiveShadow=true;g.add(bed);
+    for(let row=0;row<3;row++){const r=rin+side*(.32+row*.33),n=Math.floor((e-s)*r/sp);for(let k=0;k<n;k++){const a=s+(k+.5+(row%2)*.5)/n*(e-s);if(a>e)continue;const drift=Math.floor(a*r/2.4+side*3.1);fl.push([Math.cos(a)*r+(R()-.5)*.1,Math.sin(a)*r+(R()-.5)*.1,FCOL[((drift%6)+6)%6],.8+R()*.45])}}}}
+  if(fl.length){const stem=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.024,.36,4),stemM,fl.length),leaf=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,LITE?5:7,LITE?3:5,0,TAU,0,Math.PI/2),leafM,fl.length),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,LITE?5:7,LITE?4:5),headM,fl.length);
+   fl.forEach(([x,z,c,h],k)=>{Q.identity();M.compose(V.set(x,DECK+.06+.18*h,z),Q,S.set(1,h,1));stem.setMatrixAt(k,M);M.compose(V.set(x,DECK+.06,z),Q,S.set(1.1,.7,1.1));leaf.setMatrixAt(k,M);
+    M.compose(V.set(x,DECK+.06+.37*h,z),Q,S.set(1,.72,1));head.setMatrixAt(k,M);head.setColorAt(k,c)});head.castShadow=true;g.add(stem,leaf,head);RIVLOOK.flowers+=fl.length}
+  /* the survey: stakes on both banks, an orange string between them, a flag on every third stake */
+  const st=[];for(const r of[RR-RW-.4,RR+RW+.4])for(const[s,e]of runs(r,a0,a1,.4)){const n=Math.max(1,Math.round((e-s)*r/3));for(let k=0;k<=n;k++)st.push([s+(e-s)*k/n,r,k%3===0]);
+   const pv=new THREE.Group();pv.rotation.y=-s;pv.position.y=DECK+.46;g.add(pv);const tor=new THREE.Mesh(new THREE.TorusGeometry(r,.016,4,Math.max(8,Math.ceil((e-s)*r/1.2)),e-s),orangeM);tor.rotation.x=Math.PI/2;pv.add(tor)}
+  if(st.length){const sm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.045,.6,5),stakeM,st.length),fc=st.filter(x=>x[2]).length,fm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.16),orangeM,fc);let f=0;
+   st.forEach(([a,r,fg],k)=>{const x=Math.cos(a)*r,z=Math.sin(a)*r;M.compose(V.set(x,DECK+.3,z),Q.identity(),S.set(1,1,1));sm.setMatrixAt(k,M);
+    if(fg){Q.setFromAxisAngle(UP,-a);M.compose(V.set(x+Math.sin(a)*.14,DECK+.52,z-Math.cos(a)*.14),Q,S.set(1,1,1));fm.setMatrixAt(f++,M)}});g.add(sm,fm);RIVLOOK.stakes+=st.length}rivMerge(g)}}
+/* the sluice gates stand once a section beside them has been dug */
+function rivGates(){if(!ROPES.gates)return;for(const q of ROPES.gates)q.g.visible=Math.max(RSTG[q.i],RSTG[(q.i+SEGS-1)%SEGS])>=1}
+{const _rr=riverRefresh;riverRefresh=function(){_rr();rivGates()}}
 const rivCount=k=>RSTG.filter(v=>v>=k).length;
 const tileStock=()=>RUNS.filter(r=>r.done).length*2-rivCount(2);
 const spareParts=()=>partsGot-rivCount(3);
@@ -4413,7 +4499,7 @@ function updRuns(dt){
   if(r.popT!==undefined&&r.popT<dt*1.5)burst(r.piece.x,DECK+1,r.piece.z,30,'#ffffff',5,6,.9,1.1)}
  if(!RUN_S)return;const r=RUN_S.r;
  if(RUN_S.st==='pick'&&r.crate.visible){r.crate.rotation.y+=dt*.6}
- if(RUN_S.st==='carry'){const a=P.face;r.crate.position.set(P.x+Math.sin(a)*.05,P.y+2.52*CS+anim.sq*-.3,P.z+Math.cos(a)*.05);r.crate.rotation.set(0,a,0);
+ if(RUN_S.st==='carry'){const a=P.face;r.crate.position.set(P.x+Math.sin(a)*.05,P.y+(typeof carryY==='function'?carryY():2.52*CS)+anim.sq*-.3,P.z+Math.cos(a)*.05);r.crate.rotation.set(0,a,0);
   if(P.mode==='swim')dropCrate("That's reportable, bro.");else if(P.mode==='bonk')dropCrate("I'm fine. I'm great. I'm sweating through my coveralls.")}
  if(RUN_S.rush){RUN_S.t+=dt;$('rush').textContent=r.short+' → Brickland  '+clock(RUN_S.t)+'  /  par '+clock(RUN_S.par);$('rush').classList.toggle('over',RUN_S.t>RUN_S.par)}}
 /* ---------- the broadcast: the game airs as an episode of the Mistake Bay show on Channel Six.
@@ -4821,8 +4907,7 @@ function crate(g,x,y,z,r){add(RBOX(.8,.7,.8,.05),vinyl('#c8925a',{roughness:.8})
    an AC box and a gutter pipe. Mine (flagged); the research says "no false fronts". */
 function backSide(B,o){const g=B.g,ry=g.rotation.y,D=B.D,W=B.W;
  /* the service side of the building itself */
- const bk=-D/2-.04;add(RBOX(1.3,2.6,.14,.05),vinyl('#7a8288',{roughness:.5,metalness:.3}),g,[-W/4,1.3,bk]);add(RBOX(.12,.06,.12,.03),chrome,g,[-W/4+.45,1.25,bk-.1]);
- signPlane(g,signTex(o.back||'DELIVERIES','KNOCK. NOBODY WILL COME.','#2a3038','#ffd23d','#c8d0d8'),-W/4,2.95,bk-.02,1.3,Math.PI);
+ const bk=-D/2-.04;backDoor(B,o);
  add(RBOX(1.2,1,.8,.08),vinyl('#d8dde0',{roughness:.5}),g,[W/4,.5,bk-.45]);add(CYL(.3,.3,.05,16),DARK,g,[W/4,1.02,bk-.45]);
  add(CYL(.09,.09,B.H||4.4,8),vinyl('#c8ccd0'),g,[W/2-.3,(B.H||4.4)/2,bk-.1]);
  /* a cash trail up the pipe to a bill on the roof: the route reads, and the climb pays (research: never reward a climb with nothing) */
@@ -4833,10 +4918,10 @@ function backSide(B,o){const g=B.g,ry=g.rotation.y,D=B.D,W=B.W;
 }
 function backLot(B,o={}){const g=B.g,ry=g.rotation.y,D=B.D,W=B.W;let L=0;
  for(let t=D/2+.3;t<D/2+20;t+=.3){const[x,,z]=toWorld(g,0,0,-t);if(roadD(x,z)<RW/2+.2)break;L=t-D/2}
- backSide(B,o);if(L<4.5)return null;const lw=W+(o.extra??5),y0=terrainH(g.position.x,g.position.z);
+ B.lotTop=L>=4.5?terrainH(g.position.x,g.position.z)+.06:null;backSide(B,o);if(L<4.5)return null;const lw=W+(o.extra??5),y0=terrainH(g.position.x,g.position.z);
  const fg=new THREE.Group();fg.position.set(g.position.x,y0,g.position.z);fg.rotation.y=ry;world.add(fg);
  const asph=vinyl('#3a3c42',{roughness:.95}),paint=new THREE.MeshBasicMaterial({color:'#f4f0e4'}),stop=vinyl('#c8c0b0'),mid=-(D/2+L/2)-.15;
- add(new THREE.BoxGeometry(lw,.06,L+.6),asph,fg,[o.dx||0,.03,mid]);
+ add(new THREE.BoxGeometry(lw,1.06,L+.6),asph,fg,[o.dx||0,-.47,mid]);
  const n=Math.floor((lw-1)/2.8),x0=(o.dx||0)-(n*2.8)/2,bd=Math.min(5,L-1.2),cars=[];
  for(let i=0;i<=n;i++)add(new THREE.BoxGeometry(.12,.02,bd),paint,fg,[x0+i*2.8,.07,-(D/2+.3+bd/2)]);
  for(let i=0;i<n;i++){const x=x0+i*2.8+1.4;add(RBOX(1.3,.14,.22,.05),stop,fg,[x,.1,-(D/2+.75)]);cars.push(x)}
@@ -5340,7 +5425,7 @@ const PORCH_ON=new THREE.MeshStandardMaterial({color:'#ffe0a0',emissive:'#ffb040
 function aliveInit(){ALIVE.ready=true;const seen=new Set(),warm=['ffe9a8','ffd97a','fff6c8','fff6ea'];
  scene.traverse(o=>{const ms=o.isMesh?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if(m&&m.emissive&&!seen.has(m)&&warm.includes(m.emissive.getHexString())&&m!==PORCH_ON){seen.add(m);ALIVE.lamps.push([m,m.emissiveIntensity])}});
  const pole=vinyl('#3a3a40',{roughness:.5});
- for(const n of LIFE.folk){const h=n.sc.home;if(!h.house)continue;const a=h.face+Math.PI/2,x=h.x+Math.sin(a)*1.1,z=h.z+Math.cos(a)*1.1;if(!spotFree(x,z))continue;
+ for(const n of LIFE.folk){const h=n.sc.home;if(!h.house)continue;const a=h.face+Math.PI/2;let x=h.x+Math.sin(a)*1.1,z=h.z+Math.cos(a)*1.1;[x,z]=porchClear(x,z);if(!spotFree(x,z))continue;
   const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);world.add(g);add(CYL(.05,.06,1.7,8),pole,g,[0,.85,0]);const gl=add(SPH(.17,12,10),PORCH_OFF,g,[0,1.8,0]);const ha=new THREE.Sprite(HALO);ha.scale.set(1.6,1.6,1);ha.position.set(0,1.8,0);ha.visible=false;g.add(ha);gl.userData.halo=ha;colCyl(x,z,.12,y,y+1.9);ALIVE.porch.push([gl,n])}
  const gm=vinyl('#f4f4f0',{roughness:.6}),tip=vinyl('#3a3a40',{roughness:.6});
  for(let i=0;i<(LITE?3:9);i++){const g=new THREE.Group(),wl=new THREE.Group(),wr=new THREE.Group();add(RBOX(.22,.16,.6,.06),gm,g,[0,0,0]);g.add(wl,wr);
@@ -6011,12 +6096,22 @@ function brickMove2(t,dt,k,sp){
   if(BMV.air>1.1&&BMV.flails===0){BMV.flails=1;try{sayOnce('bmvFall','Whoa. Long way down')}catch(e){}}}
  /* picking a load up and setting it down */
  const c=!!P.carry;if(c!==BMV.pc){if(P.ground&&P.mode==='walk'){if(c){BMV.lift=.36;BMV.lifts++}else{BMV.drop=.6;BMV.drops++}}BMV.pc=c}
+ /* round 34: a load overhead sits in both hands, arms straight under it, not floating over his head */
+ if(c&&!RIDE.pose&&BMV.lift<=0){const w=Math.sin(anim.ph)*.04;t.shXL=-3.08+w;t.shXR=-3.08-w;t.elL=t.elR=-.04;t.wrL=t.wrR=-.4;t.shZL=t.shZR=.1}
  if(BMV.lift>0){BMV.lift-=dt;const w=Math.max(0,BMV.lift/.36);const lp={hipL:-1.15,hipR:-1.15,knL:1.5,knR:1.5,anL:-.35,anR:-.35,spX:.45,bob:-.32,shXL:-1.1,shXR:-1.1,shZL:.3,shZR:.3,elL:-.2,elR:-.2,nkX:-.15};
   for(const n in lp)t[n]=lerp(t[n]||0,lp[n],w)}
  if(BMV.drop>0){BMV.drop-=dt;const u=1-BMV.drop/.6;
   if(u<.5){const w=Math.sin(u/.5*Math.PI);const dp={hipL:-1,hipR:-1,knL:1.3,knR:1.3,anL:-.3,anR:-.3,spX:.5,bob:-.28,shXL:-1.2,shXR:-1.2,shZL:.25,shZR:.25,elL:-.15,elR:-.15,curl:.6};for(const n in dp)t[n]=lerp(t[n]||0,dp[n],w)}
   else{const w=Math.sin((u-.5)/.5*Math.PI),cl=Math.sin(T*30)*.28;Object.assign(t,{shXL:lerp(t.shXL||0,-1.05,w),shXR:lerp(t.shXR||0,-1.05,w),shZL:lerp(t.shZL||0,-.25+cl,w),shZR:lerp(t.shZR||0,-.25-cl,w),elL:lerp(t.elL||0,-.9,w),elR:lerp(t.elR||0,-.9,w),curl:lerp(t.curl||0,0,w)});
    if(w>.6&&Math.random()<dt*20)burst(P.x+Math.sin(P.face)*.45,P.y+1,P.z+Math.cos(P.face)*.45,1,'#eadcc0',1,1,.25,.5)}}}
+
+/* where a carried load sits: on top of his gloves, never inside his head */
+const _cbx=new THREE.Box3();
+function carryY(){const R=ACT.rig&&ACT.rig.root;if(!R||ACT.id!=='brick')return 2.52*CS;
+ if(!BMV.glv){BMV.glv=[];R.traverse(n=>{const c=n.isMesh&&n.material&&n.material.color;if(c&&c.getHexString()==='ffd23d')BMV.glv.push(n)})}
+ R.updateMatrixWorld(true);let m=-99,hd=-99;for(const n of BMV.glv){if(!n.visible)continue;_cbx.setFromObject(n);m=Math.max(m,_cbx.max.y)}
+ if(ACT.rig.head)ACT.rig.head.traverse(n=>{if(!n.isMesh)return;let p=n;while(p&&p!==R){if(!p.visible)return;p=p.parent}_cbx.setFromObject(n,true);if(_cbx.max.y>hd)hd=_cbx.max.y});
+ if(hd<-90)return 2.52*CS;return clamp(hd+.05-P.y,1.6,2.2)}
 /* ---------- round 33, phones: a compact button arc round Jump, buttons that glow when they'd do something right here,
    a faint stick ring showing where the left thumb goes until you've got it, and a short buzz on the big hits (Android). ---------- */
 var MUX={glowT:0,learn:0,learned:false,buzzT:0,buzzes:0,ghost:null};
@@ -7835,6 +7930,66 @@ function plPop(){const b=PLACE.r24.ballM;if(!b||!PLACE.pop)return;const g=POUNDS
  const k=Math.min(1,u/.7);b.position.set(.12+1.5*k,.2+.12*k+Math.sin(k*Math.PI)*1.1,.08+.3*k);b.rotation.z=-k*7}
 function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plSlick(dt);plWet(dt);plSoak(dt);plSteam(dt);plRain(dt);plFoot(dt);plUpd(dt);plMusic()}
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
+/* the hole in the middle of town, explained (Will: "the hole in the middle of town is also never explained. It should be or happen
+   after the game starts"). A new game opens with the lake full under the pier, and the sign says IT'S RIGHT THERE. A few seconds into
+   play the plug at the bottom pops, the lake spins down the drain, and the town has a hole in the middle: THE BIG GLUG. Somebody
+   small pulled that plug, the same little legs that open the valve at Pump House No. 2 later on, and a town with no water is why
+   Brick looks at the gardens round the ring. Saved; an old save that already played starts with the lake gone. Mine (flagged). */
+var LAKEEV={st:0,t:0,y:.3,done:false,said:0};
+{const g=new THREE.Group();world.add(g);LAKEEV.g=g;const dx=-2.5,dz=-1.5,by=-3;LAKEEV.dx=dx;LAKEEV.dz=dz;
+ const wm=new THREE.MeshStandardMaterial({color:'#2a8fc0',emissive:'#0a3a55',emissiveIntensity:.35,roughness:.12,metalness:.1,transparent:true,opacity:.9,side:THREE.DoubleSide});
+ /* the water's edge follows the bowl at every level, so it never hangs over a lower street */
+ const N=LITE?32:64,LV=[];for(let y=-3.25;y<=LAKEEV.y+.26;y+=.25){const row=[];for(let i=0;i<N;i++){const a=i/N*TAU,c=Math.cos(a),s=Math.sin(a);let r=0;while(r<18&&terrainH(c*r,s*r)<=y)r+=.1;row.push(Math.min(18,r+.35))}LV.push([y,row])}LAKEEV.LV=LV;
+ const wg=new THREE.BufferGeometry(),wp=new Float32Array((1+2*N)*3),wi=[];for(let i=0;i<N;i++){const j=(i+1)%N;wi.push(0,1+j,1+i,1+i,1+j,1+N+i,1+j,1+N+j,1+N+i)}wg.setAttribute('position',new THREE.BufferAttribute(wp,3));wg.setIndex(wi);
+ const water=new THREE.Mesh(wg,wm);water.position.y=LAKEEV.y;water.receiveShadow=true;g.add(water);LAKEEV.water=water;
+ LAKEEV.shape=y=>{let k=0;while(k<LV.length-2&&LV[k+1][0]<y)k++;const[y0,r0]=LV[k],[y1,r1]=LV[k+1],t=clamp((y-y0)/(y1-y0),0,1);
+  for(let i=0;i<N;i++){const a=i/N*TAU,c=Math.cos(a),s=Math.sin(a),r=lerp(r0[i],r1[i],t);wp.set([c*r*.5,0,s*r*.5],(1+i)*3);wp.set([c*r,0,s*r],(1+N+i)*3)}wg.attributes.position.needsUpdate=true;wg.computeVertexNormals();wg.computeBoundingSphere()};
+ const wt=canvasTex(256,256,(c,w,h)=>{c.translate(w/2,h/2);for(let k=0;k<5;k++){c.strokeStyle=`rgba(255,255,255,${.55-k*.08})`;c.lineWidth=7-k;c.beginPath();for(let t=0;t<1;t+=.01){const a=t*TAU*1.6+k*TAU/5,r=6+t*118;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.stroke()}
+  const gr=c.createRadialGradient(0,0,0,0,0,40);gr.addColorStop(0,'rgba(5,30,50,.9)');gr.addColorStop(1,'rgba(5,30,50,0)');c.fillStyle=gr;c.beginPath();c.arc(0,0,40,0,TAU);c.fill()});
+ const whirl=new THREE.Mesh(new THREE.CircleGeometry(5.5,32),new THREE.MeshBasicMaterial({map:wt,transparent:true,opacity:0,depthWrite:false}));whirl.rotation.x=-Math.PI/2;whirl.position.set(dx,.33,dz);g.add(whirl);LAKEEV.whirl=whirl;
+ /* the drain at the bottom: an iron ring and a grate */
+ const iron=vinyl('#4a4e54',{roughness:.6,metalness:.4});const dg=new THREE.Group();dg.position.set(dx,by,dz);g.add(dg);
+ add(new THREE.TorusGeometry(1.15,.16,8,28),iron,dg,[0,.04,0],[Math.PI/2,0,0]);add(CYL(1.05,1.05,.04,24),DARK,dg,[0,.02,0]);
+ for(let k=-3;k<=3;k++)add(RBOX(.1,.08,Math.sqrt(Math.max(.05,1.1-(k*.3)**2))*2,.02),iron,dg,[k*.3,.07,0]);
+ /* the plug: a red rubber stopper on a big chain. It sits in the drain until the glug, then lies beside it */
+ const plug=new THREE.Group();g.add(plug);LAKEEV.plug=plug;const rub=vinyl('#d8282f',{roughness:.5});
+ add(CYL(1.25,.95,.7,24),rub,plug,[0,.35,0]);add(new THREE.TorusGeometry(.35,.08,8,16),vinyl('#c8ccd0',{roughness:.3,metalness:.7}),plug,[0,.85,0]);
+ const ch=new THREE.Group();g.add(ch);LAKEEV.chain=ch;const cm=vinyl('#c8ccd0',{roughness:.3,metalness:.7});for(let k=0;k<9;k++)add(new THREE.TorusGeometry(.16,.045,6,12),cm,ch,[0,0,0]);
+ LAKEEV.plugAt=(x,y,z,rx)=>{plug.position.set(x,y,z);plug.rotation.set(rx,0,0);plug.updateMatrixWorld();const[px,py,pz]=[x,y+.85*Math.cos(rx),z+.85*Math.sin(rx)];
+  ch.children.forEach((l,k)=>{const t=k/8,cx=lerp(px,dx+1.2,t),cz=lerp(pz,dz,t),cy=lerp(py,by+.08,t)+Math.sin(t*Math.PI)*.15;l.position.set(cx,cy,cz);l.rotation.set(k%2?Math.PI/2:0,Math.atan2(dx+1.2-px,dz-pz),0)})};
+ LAKEEV.plugAt(dx,by-.05,dz,0);
+ /* puddles left behind */
+ const pm=new THREE.MeshStandardMaterial({color:'#3a7a9a',roughness:.08,metalness:.2,transparent:true,opacity:0});LAKEEV.pm=pm;
+ for(const[x,z,r]of[[dx+2.6,dz+1.4,1.3],[dx-1.8,dz+2.6,.9],[dx+.6,dz-2.4,1.1],[4.5,6,1.6]]){const p=new THREE.Mesh(new THREE.CircleGeometry(r,18),pm);p.rotation.x=-Math.PI/2;p.position.set(x,terrainH(x,z)+.03,z);p.scale.set(1,1.4,1);g.add(p)}
+ LAKEEV.texFull=signTex('THE LAKE',"(IT'S RIGHT THERE)",'#0f6b8c','#ffffff','#bfeaf5');LAKEEV.texGone=signTex('THE LAKE',"(IT ISN'T THERE)",'#0f6b8c','#ffffff','#bfeaf5')}
+function lakeSet(full){const E=LAKEEV;E.done=!full;E.st=full?0:3;E.y=full?.3:-3.2;E.water.position.y=E.y;E.shape(E.y);E.water.visible=full;E.whirl.material.opacity=0;E.pm.opacity=full?0:.75;
+ if(full)E.plugAt(E.dx,-3.05,E.dz,0);else E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2);
+ if(window.LAKESIGN){LAKESIGN.material.map=full?E.texFull:E.texGone;LAKESIGN.material.needsUpdate=true}}
+function lakeApply(){const s=STORY_SAVED||{};const played=!!(s.gl||s.dr||s.fx||(s.cd&&s.cd.length));lakeSet(!played)}
+lakeSet(true);
+{const _sv=storySave;storySave=function(){const o=_sv();o.gl=LAKEEV.done?1:0;return o}}
+{const _ap=storyApply;storyApply=function(){_ap();lakeApply()}}
+function lakeGlug(){const E=LAKEEV;if(E.st)return;E.st=1;E.t=0;E.said=0;shake=Math.max(shake,.3);if(typeof rumble==='function')rumble(.6,.4,400);
+ noise(.7,160,2,.35,'lowpass');tone(140,60,.5,'sine',.3);storyPing(E.dx,-2,E.dz,'the lake')}
+const LAKE_LINES=[[.6,"Bro. Is the lake... gurgling?",'BRICK'],[3.2,"That's the plug. Somebody pulled the plug on the whole lake.",'ZEKE'],
+ [6.4,"Forty years that lake sat there. Now it's going down a drain the size of a hot tub.",'JUNE'],[9.6,"(Gary looks at the hole. Gary looks at the little footprints in the mud.)",'GARY'],
+ [12.4,"Somebody small did this. With little legs. And now the whole town's got no water.",'BRICK']];
+function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
+ if(E.st===0){if(RIV.idea||rivCount(1)>0){lakeSet(false);return}
+  const r=Math.hypot(P.x,P.z);if(!INDOOR&&r<LAKE+1.5&&P.y<E.y+.2){P.soak=Math.max(P.soak||0,.9);sayOnce('lakeWet',"Lake's wet. Good lake.")}
+  if(playT>16&&!cine&&!INDOOR&&(!cardOn||playT>40)&&(($('tut')||{}).hidden!==false||playT>90))lakeGlug();return}
+ if(E.st!==1)return;E.t+=dt;const t=E.t;
+ const k=sstep(1.2,11,t);E.y=lerp(.3,-3.2,k);E.water.position.y=E.y;E.shape(E.y);E.whirl.position.y=E.y+.03;E.whirl.rotation.z+=dt*(2+k*5);E.whirl.material.opacity=Math.min(1,t/1.5)*(1-sstep(9.5,11.2,t))*.85;E.whirl.scale.setScalar(1+k*.4);
+ if(t<1.4){const u=t/1.4;E.plugAt(E.dx+2.4*u,lerp(-3.05,-2.95,u)+2.6*Math.sin(u*Math.PI),E.dz-.6*u,Math.PI/2*u)}else if(!E.landed){E.landed=true;E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2)}
+ if((E.gl=(E.gl||0)-dt)<0&&t<10.5){E.gl=.45+Math.random()*.3;tone(180+Math.random()*80,70,.25,'sine',.18);if(Math.random()<.5)burst(E.dx+rnd(-1,1),E.y+.1,E.dz+rnd(-1,1),6,'#bfeaf5',2,3,.5,.8)}
+ while(E.said<LAKE_LINES.length&&t>=LAKE_LINES[E.said][0]){const[,tx,w]=LAKE_LINES[E.said++];say(tx,w)}
+ E.pm.opacity=.75*sstep(9,12,t);if(t>11.2)E.water.visible=false;
+ if(t>15.5){E.st=3;E.done=true;dirty=.5;lakeSet(false);breaking('The lake goes down the drain. Somebody pulled the plug');
+  showCard('ACT ONE · DAY ONE','The Big Glug','Somebody pulled the plug on the lake. Mistake Bay has a hole in the middle and no water, and Brick has an idea.',5);
+  setTimeout(()=>banner("THE LAKE ISN'T THERE","The town lost its water. Brick thinks the ring of gardens round town could hold a river."),5400);
+  if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null}}
+{const _h=storyHook;storyHook=function(){if(LAKEEV.st!==3)return;_h()}}
+{const _u=updStory;updStory=function(dt){_u(dt);updLake(dt)}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
