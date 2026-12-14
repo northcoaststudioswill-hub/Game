@@ -1672,8 +1672,8 @@ export class KolusWay {
   _moths(dt, player, night) {
     const lamp = Math.min(1, Math.max(0, (night - 0.3) / 0.5)), on = player.x > 30 && lamp > 0.02;
     this.mothPts.visible = on;
-    if (!on) { const dayOn = player.x > 30 && Math.abs(player.x - (ROW18.x0 + ROW18.x1) / 2) < 45; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = dayOn; if (dayOn) this._mothsDay(dt, player); return; }
-    this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = true;
+    if (!on) { const dayOn = player.x > 30 && Math.abs(player.x - (ROW18.x0 + ROW18.x1) / 2) < 45; this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = dayOn; if (dayOn) this._mothsDay(dt, player); else this._mDayOk = false; return; }
+    this.mothWings[0].visible = this.mothWings[1].visible = this.mothBodies.visible = true; this._mDayOk = false;
     const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
     // the glaze on their wings gives back the light they are at
     this.mothWingMat.emissiveIntensity = 0.25 + 0.6 * lamp;
@@ -1741,16 +1741,19 @@ export class KolusWay {
     const _m = this._mm || (this._mm = new THREE.Matrix4()), _q = this._mq || (this._mq = new THREE.Quaternion()), _e = this._me || (this._me = new THREE.Euler(0, 0, 0, 'YXZ')), _v = this._mv || (this._mv = new THREE.Vector3()), _s = this._ms || (this._ms = new THREE.Vector3(1.5, 1.5, 1.5));
     const zero = this._mz || (this._mz = new THREE.Matrix4().makeScale(0, 0, 0));
     this.mothWingMat.emissiveIntensity = 0.25;
+    // a moth lying still is only rewritten when its slow fan of the wings has moved enough to see
+    const force = !this._mDayOk; this._mDayOk = true; let dirty = force;
     for (let i = 0; i < this.moths.length; i++) {
       const m = this.moths[i];
-      if (m.atMarks) { this.mothWings[0].setMatrixAt(i, zero); this.mothWings[1].setMatrixAt(i, zero); this.mothBodies.setMatrixAt(i, zero); continue; }
+      if (m.atMarks) { if (force) { this.mothWings[0].setMatrixAt(i, zero); this.mothWings[1].setMatrixAt(i, zero); this.mothBodies.setMatrixAt(i, zero); } continue; }
       const D = m.day || (m.day = { x: m.hx, z: m.hz, yaw: m.ph * 2.3, fl: 0, dur: 1, fx: 0, fz: 0 });
       m.ph += dt;
-      let x = D.x, z = D.z, y = terrainHeight(x, z) + 0.026, flap, pitch = 0;
+      if (D.y === undefined) D.y = terrainHeight(D.x, D.z) + 0.026;
+      let x = D.x, z = D.z, y = D.y, flap, pitch = 0;
       if (D.fl <= 0 && Math.abs(player.x - D.x) < 1.5 && Math.hypot(player.x - D.x, player.z - D.z) < 1.4) {
         D.fx = D.x; D.fz = D.z; D.dur = D.fl = 1.8 + Math.random() * 1.6;
         D.x = Math.max(ROW18.x0 + 0.6, Math.min(ROW18.x1 - 0.6, D.x + (D.x > player.x ? 1 : -1) * (1.5 + Math.random() * 2.5)));
-        D.z = ROW18.z + (Math.random() - 0.5) * 1.2;
+        D.z = ROW18.z + (Math.random() - 0.5) * 1.2; D.y = terrainHeight(D.x, D.z) + 0.026;
         this._note('moth-glass-day', D.fx, D.fz, 4);
       }
       if (D.fl > 0) {
@@ -1763,12 +1766,14 @@ export class KolusWay {
       } else {
         // flat out on the glass, now and then a slow fan of the wings
         flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+        if (!force && D.still && Math.abs(flap - (D.wf ?? -1)) < 0.004) continue;
       }
+      D.still = D.fl <= 0; D.wf = flap; dirty = true;
       _v.set(x, y, z);
       for (let side = 0; side < 2; side++) { _e.set(pitch, D.yaw, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
       _e.set(pitch, D.yaw, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
     }
-    this.mothWings[0].instanceMatrix.needsUpdate = this.mothWings[1].instanceMatrix.needsUpdate = this.mothBodies.instanceMatrix.needsUpdate = true;
+    if (dirty) this.mothWings[0].instanceMatrix.needsUpdate = this.mothWings[1].instanceMatrix.needsUpdate = this.mothBodies.instanceMatrix.needsUpdate = true;
   }
 
   /** Which glass moth (the nearest to him) is the one that comes to sit. */
