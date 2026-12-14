@@ -453,6 +453,8 @@ export class KolusWay {
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      // the grains' colour never changes: set it once, and each frame only the alpha is written
+      { const c = geo.attributes.color.array; for (let i = 0; i < N; i++) { c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; } }
       pts.frustumCulled = false; pts.name = 'blown-sand'; pts.visible = false;
       this.group.add(pts); this.sandPts = pts;
       this.gust = 0; this.gustT = 0;
@@ -656,6 +658,28 @@ export class KolusWay {
       });
     }
 
+    // round each colony, broken tallies: halves and thirds of tokens that cracked and never got up again,
+    // half sunk in the sand and bleached on top, the stamps on them worn faint. By day they are all that
+    // shows of the colony
+    {
+      const rng = makeRng(2626);
+      const half = bakeParts([[new THREE.CylinderGeometry(0.019, 0.02, 0.011, 8, 1, false, 0, Math.PI), new THREE.Matrix4().makeTranslation(0, 0.0055, 0)],
+        [new THREE.BoxGeometry(0.039, 0.011, 0.0012), new THREE.Matrix4().makeTranslation(0, 0.0055, 0)]]);
+      const mat = new THREE.MeshStandardMaterial({ color: '#b98a6c', roughness: 0.92 });
+      const N = 24, im = new THREE.InstancedMesh(half, mat, N); im.name = 'broken-tallies'; im.receiveShadow = true;
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      this.brokenTallies = [];
+      for (let i = 0; i < N; i++) {
+        const B = this.beetles[(i % 3) + 3 * Math.floor(rng() * 3)], a = rng() * 6.28, r = 0.3 + rng() * 1.6;
+        const x = B.hx + Math.cos(a) * r, z = B.hz + Math.sin(a) * r, s = 1.5 + rng() * 0.4;
+        e.set((rng() - 0.5) * 0.5, rng() * 6.28, (rng() - 0.5) * 0.5); q.setFromEuler(e);
+        v.set(x, terrainHeight(x, z) - 0.004 - rng() * 0.01, z); sc.set(s, s, s * (rng() < 0.35 ? 0.6 : 1));
+        m.compose(v, q, sc); im.setMatrixAt(i, m);
+        this.brokenTallies.push([x, z]);
+      }
+      this.group.add(im);
+    }
+
     // tally tracks: where a tally walks the sand at night it stitches two fine rows of pin-pricks behind it,
     // the way a beetle would if anything here were a beetle; the gusts fill them in by morning
     {
@@ -843,6 +867,7 @@ export class KolusWay {
     for (const L of this.lizards) L.g.visible = east && day;
     for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
     if (east && day) this._hoppers(dt, player, sound);
+    if (east && day && this.brokenTallies && player.x > 60 && player.x < 120) for (const [bx, bz] of this.brokenTallies) if (Math.abs(bx - player.x) < 1.2 && Math.hypot(bx - player.x, bz - player.z) < 1.2) { this._note('tally-broken', bx, bz, 4); break; }
     const crawl = east && night > 0.55;
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
     this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
@@ -917,7 +942,7 @@ export class KolusWay {
       const y = S.h[j] + (S.h[j + 1] - S.h[j]) * t + 0.05 + Math.abs(Math.sin(S.hop[i] + s * 90 * S.v[i])) * (0.08 + 0.5 * this.gust);
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
       const a = ga * Math.max(0, 1 - Math.sqrt(d2) / 26) * Math.min(1, s * 12, (1 - s) * 12);
-      c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
+      c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
   }
