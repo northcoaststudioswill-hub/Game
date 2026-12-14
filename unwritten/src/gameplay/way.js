@@ -830,12 +830,12 @@ export class KolusWay {
     // pale banks either side of the gate, drifting with the air and torn away by a gust
     {
       const tex = dotTexture(32), rng = makeRng(1414);
-      this.mist = Array.from({ length: 10 }, () => {
+      this.mist = Array.from({ length: 10 }, (_, i) => {
         const m = new THREE.SpriteMaterial({ map: tex, color: '#cdd0d6', transparent: true, opacity: 0, depthWrite: false, fog: true });
         const sp = new THREE.Sprite(m), w = 5 + rng() * 6;
         sp.scale.set(w, w * (0.11 + rng() * 0.05), 1); sp.visible = false; sp.name = 'bed-mist'; sp.renderOrder = 1;
         this.group.add(sp);
-        return { sp, u: rng(), v: 0.004 + rng() * 0.004, off: (rng() - 0.5) * 1.4, o: 0.16 + rng() * 0.12, ph: rng() * 6.28, h: 0.25 + rng() * 0.3 };
+        return { sp, i, u: rng(), v: 0.004 + rng() * 0.004, off: (rng() - 0.5) * 1.4, o: 0.16 + rng() * 0.12, ph: rng() * 6.28, h: 0.25 + rng() * 0.3 };
       });
     }
 
@@ -1523,15 +1523,18 @@ export class KolusWay {
     const tw = Math.max(0, 1 - Math.abs(night - 0.5) / 0.32), amt = tw * Math.max(0, 1 - this.gust * 0.9);
     const show = amt > 0.01 && player.x > 20 && player.x < 80;
     const sp = this._msp || (this._msp = {});
+    this._mistF = ((this._mistF || 0) + 1) | 0;
     for (const m of this.mist) {
       m.sp.visible = show;
       if (!show) continue;
       // along the bed from just inside the valley to where the shelves begin (s 0.05 to 0.42 of the Way)
-      m.u += dt * m.v * (1 + this.gust * 3); if (m.u > 1) m.u -= 1;
+      m.u += dt * m.v * (1 + this.gust * 3); if (m.u > 1) { m.u -= 1; m.gy = undefined; }
       m.ph += dt * 0.3;
       spineAt(0.05 + 0.37 * m.u, sp, true);
       const x = sp.x + sp.sx * m.off * sp.hw * 0.6, z = sp.z + sp.sz * m.off * sp.hw * 0.6;
-      m.sp.position.set(x, terrainHeight(x, z) + m.h + Math.sin(m.ph) * 0.05, z);
+      // (the bed's floor under each sheet is looked up every few frames, in turn; it moves only a little between)
+      if (m.gy === undefined || ((this._mistF + m.i) & 7) === 0) m.gy = terrainHeight(x, z);
+      m.sp.position.set(x, m.gy + m.h + Math.sin(m.ph) * 0.05, z);
       const ends = Math.min(1, m.u * 6, (1 - m.u) * 6);
       m.sp.material.opacity = m.o * amt * ends * (0.85 + 0.15 * Math.sin(m.ph * 0.7));
       const d = 1 - 0.55 * night; m.sp.material.color.setRGB(0.8 * d, 0.82 * d, 0.86 * d);
