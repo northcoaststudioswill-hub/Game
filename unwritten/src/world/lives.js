@@ -23,7 +23,7 @@ export const LIVES = [
   { id: 'sherdlings', name: 'Sherdlings', sub: 'the little rows, the Ouren call them', notes: ['sherd-first', 'sherd-hide', 'sherd-tap', 'sherd-follow', 'sherd-listen', 'sherd-shoo', 'sherd-swap', 'sherd-line', 'sherd-rows', 'sherd-knock', 'sherd-young', 'sherd-hiv', 'sherd-crumb'] },
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
-  { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still', 'shim-true'] },
+  { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still', 'shim-true', 'shim-shake'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-ember', 'spall-wind', 'spall-devil', 'spall-still'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-devil', 'kite-dusk'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot', 'pipe-line'] },
@@ -66,6 +66,7 @@ export const LIFE_NOTES = {
   'crumb-swat': 'A Hatcher re-ruling a line kept looking back: the crumbs were coming along behind it to eat the line again. It swiped at them with its free hand. They came back.',
   'crumb-heap': 'At the turn of the day the crumbs all roll home under the still life\'s plinth and lie in a heap, curled up together, until first light.',
   'shim-true': 'One of the shims on the gate\'s sill went along it, slowly, to where the sill butts against the post. There it turned round, backed its thin edge into the joint, and knocked itself in, four or five blows of its thick end, harder than I have heard them tap. Grit ran out of the joint. It lay there a while, then went back to its place. It was truing the post.',
+  'shim-shake': 'In the heat of the day the fine grit that comes up the face settles on the shims lying out on the bench at the stair head. Now and then one gives a quick shiver along its length, and the grit runs off it.',
   'shim-still': 'I kept still a long while near one lying out on a boulder. It stopped watching me, turned itself square again, and went back to tapping itself home, two quick knocks, a few strides from my feet.',
   'shim-brush': 'A ball of dry brush came bowling down the Way in a gust, straight at a shim lying out on a stone, and the shim went off across the sand flat and fast, the way it goes when I come too near. It does not know the brush is dead.',
   'shim-wind': 'In a hard gust the shims lying out on their stones put their struck ends down flat and stayed that way till it dropped. None of them tapped while it blew.',

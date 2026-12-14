@@ -1561,6 +1561,7 @@ export class KolusWay {
     const dayK = Math.max(0, Math.min(1, (0.6 - night) / 0.15)), near = player.x > 104 && player.x < 140 && Math.abs(player.z - 4.6) < 30;
     const show = near && (dayK > 0 || !G.clear);
     if (G.pts.visible !== show) G.pts.visible = show;
+    this._gritHeat = show ? dayK * heat : 0;
     if (!show) return;
     const p = G.pts.geometry.attributes.position.array, c = G.pts.geometry.attributes.color.array, N = G.N;
     // how many come up: more in the heat, a few even in the long light; gusts down the Way hold them back
@@ -2006,6 +2007,8 @@ export class KolusWay {
     for (const L of this.lizards) {
       L.t += dt;
       const g = L.g;
+      // (a shiver, once started, runs its half second whatever else it is doing: a fast roll along its length, dying away)
+      if (L.shv) { const S = L.shv; S.t += dt; const u = S.t / 0.55; L.body.rotation.z = u < 1 ? Math.sin(S.t * 55) * 0.1 * (1 - u) * (1 - u) : 0; if (u >= 1) L.shv = null; }
       // at dusk they go down into their joints not all together but one here, one there, the way lamps go out;
       // and in the morning they come up the same way
       L.up = Math.max(0, Math.min(1, ((this._shimUp ?? 1) - (L.upOff ?? (L.upOff = Math.random() * 0.45))) / 0.55));
@@ -2136,6 +2139,16 @@ export class KolusWay {
           L.run = { then: true, s: sgn, settle: 0, x0: g.position.x, z0: g.position.z, x1, z1: zt, t: 0, dur: Math.max(0.8, len / 0.7), arc: 0, yaw: Math.atan2(x1 - g.position.x, zt - g.position.z) };
           L.head.rotation.y = 0;
           continue;
+        }
+      }
+      // on the bench at the stair head, in the heat of the day, the grit coming up the face is let down on it;
+      // now and then it gives a quick shiver along its length and the grit runs off it
+      if (L.spot >= 13 && (this._gritHeat || 0) > 0.3 && L.up >= 1 && tuck === 0 && !L.shv && d > scareR) {
+        L.shvT = (L.shvT ?? 12 + Math.random() * 20) - dt * this._gritHeat;
+        if (L.shvT <= 0 && L.bob > 0.6) {
+          L.shv = { t: 0 }; L.shvT = 18 + Math.random() * 30;
+          if (d < 12) { this._puff(g.position.x + 0.05, g.position.y + 0.03, g.position.z, 0.15, 0, 0.3); this._puff(g.position.x - 0.05, g.position.y + 0.03, g.position.z, -0.15, 0, 0.25); }
+          if (d < 10) this._note('shim-shake', g.position.x, g.position.z, 11);
         }
       }
       g.children[0].position.y = 0.012 + b; L.head.position.y = 0.034 + b * 1.3;
