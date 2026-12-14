@@ -193,10 +193,10 @@ export class Sound {
   }
 
   /** A kiln-kite over the drop: wind through the hole pierced in its clay, a hollow falling note, twice. */
-  kiteCall(pos) {
+  kiteCall(pos, pitch = 1) {
     if (!this.ready) return;
     const o = this._out(pos, 0.5); if (!o) return;
-    const f = 1180 + Math.random() * 160;
+    const f = (1180 + Math.random() * 160) * pitch;
     for (const [t, m, d] of [[0, 1, 0.5], [0.62, 0.94, 0.75]]) {
       this._tone(o, { t, freq: f * m, dur: d, gain: 0.045, attack: 0.06, glide: 0.8 });
       this._tone(o, { t, freq: f * m * 2.01, dur: d * 0.5, gain: 0.006, attack: 0.06, glide: 0.8 });

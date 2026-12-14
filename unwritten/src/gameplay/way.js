@@ -1505,7 +1505,11 @@ export class KolusWay {
     if ((this.cryT -= dt) <= 0) {
       this.cryT = 9 + Math.random() * 14;
       const b = this.birds[Math.floor(Math.random() * this.birds.length)];
-      if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(b.g.position); this._note('kite-call', player.x, player.z, 99); }
+      if (sound && sound.kiteCall && player.x > 96) {
+        sound.kiteCall(b.g.position); this._note('kite-call', player.x, player.z, 99);
+        // and often another answers it from further round the drop, a beat later and a little lower
+        if (Math.random() < 0.55) { const o2 = this.birds[(this.birds.indexOf(b) + 1 + Math.floor(Math.random() * 2)) % this.birds.length]; (this._kq = this._kq || []).push({ t: 1 + Math.random() * 0.8, b: o2 }); }
+      }
     }
     // now and then one folds shut on its mend and drops down the face past the stair like a dropped tile, opens
     // at the bottom and rows itself back up to its circle
@@ -1525,6 +1529,11 @@ export class KolusWay {
     }
     if (player.x > 108) this._note('kite-first', player.x, player.z, 99);
     if (pb.perch && pb.perch.phase === 'sit' && pd < 32) this._note('kite-post', perchAt.x, perchAt.z, 34);
+    if (this._kq) for (let i = this._kq.length - 1; i >= 0; i--) {
+      const q = this._kq[i]; if ((q.t -= dt) > 0) continue;
+      this._kq.splice(i, 1);
+      if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(q.b.g.position, 0.9); this._note('kite-answer', player.x, player.z, 99); }
+    }
     // the glaze flashes when a kite's top tips into the line between the sun and his eye
     const sun = this.world.sun ? this.world.sun.dir : null, up = this._kup || (this._kup = new THREE.Vector3()), hv = this._khv || (this._khv = new THREE.Vector3());
     for (const b of this.birds) {

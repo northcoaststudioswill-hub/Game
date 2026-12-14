@@ -25,7 +25,7 @@ export const LIVES = [
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick'] },
-  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-drop', 'kite-post'] },
+  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-count'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first'] },
@@ -70,6 +70,7 @@ export const LIFE_NOTES = {
   'spall-tick': 'In the heat the scrub ticks: spalls knocking against each other, faster and faster, then all of them stopping at once.',
   'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
   'kite-call': 'One went over and the wind sounded it. There is a hole pierced in the fore end of each, and the note it makes falls away, twice, like a song-stone a long way off.',
+  'kite-answer': 'When one sounds, another often sounds back from further round the drop, a little lower. A note that goes out, and one that comes back. Kolu would have liked that.',
   'kite-drop': 'A kite folded shut and dropped down the face past the stair like a tile knocked off a roof. Near the bottom it opened again and rowed itself back up, slowly.',
   'kite-post': 'One of them likes the tall post at the head of the stair. It comes down while no one is near and sits folded shut, edge up, turning now and then to face somewhere else over the drop.',
   'pipe-first': 'At dusk short lengths of clay pipe fly over the gate in wide loops, spinning on their length, with two thin fins to steer by. Then they all came down the old bed in a line and through the gate, hooting with the wind in them.',
