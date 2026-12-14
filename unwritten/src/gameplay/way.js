@@ -2132,7 +2132,8 @@ export class KolusWay {
           if (dd < 22 && (!pipe || Math.random() < 0.3)) { const e = new THREE.Vector3(0, 0, 0.13).applyQuaternion(w.restQ); pipe = { x: w.rest.x + e.x, y: w.rest.y + 0.035, z: w.rest.z + e.z, w }; bd = dd; }
         }
         if (pipe) best = pipe;
-        if (best) { const tr = Math.max(2.2, bd / 2.4); b.visit = { s: best, t: 0, tr, dur: tr + 4 + Math.random() * 5 }; }
+        // (the way there counts the drop too: a stone well below its circle is a long slow sink, not a dive)
+        if (best) { const dy = Math.abs(b.g.position.y - best.y), tr = Math.max(2.2, Math.hypot(bd, dy) / 2.4); b.visit = { s: best, t: 0, tr, dur: tr + 4 + Math.random() * 5 }; }
       }
       if (b.visit) {
         const V = b.visit; V.t += dt;
@@ -2142,7 +2143,7 @@ export class KolusWay {
         x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.y + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
         b.vw = w;
         if (w > 0.97) {
-          b.g.position.set(x, y, z); b.last.set(x, y, z); b.lit = true;
+          b.g.position.set(x, y, z); b.last.set(x, y, z); b.lit = true; b.fl = y; b.px = x; b.pz = z;
           b.g.rotation.set(0, b.g.rotation.y + dt * 0.08, 0);
           const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
           const S = this.sparks;
@@ -2166,7 +2167,18 @@ export class KolusWay {
       }
       // never through the rock: over the slopes and the escarpment's face it rides up and keeps a little air
       // under it (less as it settles onto a stone or a pipe mouth)
-      { const gt = terrainHeight(x, z) + 0.8 * (1 - (b.visit ? b.vw : 0)); if (y < gt) y = gt; }
+      // and where the ground falls away under it, off the escarpment's lip, it glides down after it rather than
+      // dropping down the face like a stone; and coming to a rise it looks a little way ahead and starts up early,
+      // so the face is climbed, not jumped
+      { const air = 0.8 * (1 - (b.visit ? b.vw : 0)), gt = terrainHeight(x, z) + air;
+        const mx = x - (b.px ?? x), mz = z - (b.pz ?? z), m = Math.hypot(mx, mz), reach = b.visit ? Math.min(2.5, Math.hypot(b.visit.s.x - x, b.visit.s.z - z)) : 2.5, ahead = m > 1e-4 ? Math.min(reach, m / Math.max(dt, 1e-3) * 1.2) / m : 0;
+        // (it climbs only as fast as it must to clear what is ahead by the time it gets there)
+        const f = b.fl ?? gt, sp = m / Math.max(dt, 1e-3); let rise = 0, top = f;
+        if (ahead) for (const q of [0.35, 0.7, 1]) { const dq = m * ahead * q, h = terrainHeight(x + mx * ahead * q, z + mz * ahead * q) + air; if (h > f) { top = Math.max(top, h); rise = Math.max(rise, (h - f) * sp / dq); } }
+        b.fl = Math.max(gt, rise > 0 ? Math.min(top, f + dt * Math.min(14, Math.max(1.5, rise))) : f - dt * 3); b.px = x; b.pz = z;
+        // (settling onto its stone it lets go of the held height bit by bit, so it never drops the last of it at once)
+        const vk = b.visit ? Math.max(0, Math.min(1, (b.vw - 0.6) / 0.37)) : 0, fl = b.fl + (gt - b.fl) * vk * vk * (3 - 2 * vk);
+        if (y < fl) y = fl; }
       b.g.position.set(x, y, z);
       // a flake does not fly so much as flutter and tumble: it rolls over and over as it goes
       const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
