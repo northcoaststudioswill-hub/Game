@@ -469,7 +469,7 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one
   lifts its struck end to watch; too near and it goes, flat and straight over the sand like a skimmed stone,
-  setting off any spall it passes. At dusk they go down into the joints of their stones, head first, grinding
+  setting off any spall it passes. In a hard gust they put their struck ends down flat and wait it out. At dusk they go down into the joints of their stones, head first, grinding
   out a little dust, and come up again in the morning.
 - **Spalls.** The chips struck off when the Makers dressed their stone; a few of them are alive. Each
   keeps two flakes of mica folded under it. Walked up on, it springs with a knap, turns over once in the

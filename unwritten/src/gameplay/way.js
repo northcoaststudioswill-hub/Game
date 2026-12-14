@@ -1531,10 +1531,15 @@ export class KolusWay {
       const lx = hear ? SL.x : player.x, lz = hear ? SL.z : player.z, rel = Math.atan2(lx - g.position.x, lz - g.position.z) - g.rotation.y;
       const want = d < 8 || hear ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(rel), Math.cos(rel)))) : 0;
       L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
-      L.head.rotation.x += ((d < 8 || hear ? -0.32 : 0) - L.head.rotation.x) * Math.min(1, dt * 6);
+      const tuck = Math.min(1, Math.max(0, (this.gust - 0.55) / 0.3));
+      L.head.rotation.x += ((d < 8 || hear ? -0.32 : tuck * 0.17) - L.head.rotation.x) * Math.min(1, dt * (tuck > 0 ? 4 : 6));
       if (d < 6) this._note('shim-first', g.position.x, g.position.z, 7);
       if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.012; L.head.position.y = 0.034; g.position.y = L.baseY; continue; }
       L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
+      // in a hard gust it puts its struck end down flat on the stone, out of the blown grit, and waits it out
+      // (no tapping while it blows)
+      if (tuck > 0.3 && L.bob < 1 && L.bob > -0.01) L.bob = 1;
+      if (tuck > 0.8 && d < 12) this._note('shim-wind', g.position.x, g.position.z, 12);
       // lying out: it squares itself, slowly, to the run of the Way (a shim is for truing), and now and then
       // taps itself home, two quick knocks of its struck end
       const sq = Math.round(g.rotation.y / (Math.PI / 2)) * (Math.PI / 2);
