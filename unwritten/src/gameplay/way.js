@@ -1582,6 +1582,9 @@ export class KolusWay {
     if (this._tick && (this._tick.t += dt) > this._tick.dur + 0.2) this._tick = null;
     const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
     this._hpx = player.x; this._hpz = player.z;
+    // keep still long enough and they forget him: they bask right by his feet
+    this._hStill = moving ? 0 : (this._hStill || 0) + dt;
+    const near = this._hStill > 20 ? 1.2 : 4, foldAt = this._hStill > 20 ? 0 : 3;
     // a basking spall's flakes catch the sun as he moves, the way the glass shards do: now and then a hard flash
     let flash = 0;
     for (const h of this.hoppers) if (h.bask && h.g.visible) {
@@ -1636,16 +1639,17 @@ export class KolusWay {
       if (h.bask) {
         const B = h.bask; B.t += dt;
         // and a strong gust makes it fold them down flat and hold on, rather than be lifted
-        if ((d < 3 || !this._spallAwake || this.gust > 0.8) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
+        if ((d < foldAt || moving && d < 3 || !this._spallAwake || this.gust > 0.8) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
         const up = Math.min(1, B.t / 0.9), down = Math.min(1, Math.max(0, (B.dur - B.t) / 0.5));
         const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * (0.06 + 0.14 * Math.max(0, this.gust - 0.3)));
         B.k = k; h.wl.rotation.z = k; h.wr.rotation.z = -k;
         if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; }
       } else if (h.dawnT > 0 && (h.dawnT -= dt) <= 0 && this._spallAwake && !h.skid && d > 3) {
         h.bask = { t: 0, dur: 1.3 + Math.random() * 0.6, k: 0 }; h.wl.visible = h.wr.visible = true;
-      } else if (this._spallAwake && !h.skid && !T && d > 4 && d < 30 && this.gust < 0.6 && Math.random() < dt * 0.045) {
+      } else if (this._spallAwake && !h.skid && !T && d > near && d < 30 && this.gust < 0.6 && Math.random() < dt * (d < 4 ? 0.12 : 0.045)) {
         h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
         if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
+        if (d < 2.5) this._note('spall-still', g.position.x, g.position.z, 3);
       }
       // at night a spall is asleep: walk onto one and it only skitters off his foot like any chip, a click and a
       // hand's width over the stone, and lies where it stops without opening
