@@ -840,10 +840,15 @@ export class KolusWay {
           const s2 = this.lizSpots[best], x1 = s2.x + (Math.random() - 0.5) * 0.4, z1 = s2.z + (Math.random() - 0.5) * 0.4;
           const len = Math.hypot(x1 - g.position.x, z1 - g.position.z);
           L.run = { x0: g.position.x, z0: g.position.z, x1, z1, t: 0, dur: len / 6.5, arc: Math.min(0.5, len * 0.04), yaw: Math.atan2(x1 - g.position.x, z1 - g.position.z) };
-          L.spot = best;
+          L.spot = best; L.head.rotation.y = 0;
           continue;
         }
       }
+      // he is near but not yet too near: it goes still and watches him, head turned his way, tail tip flicking
+      const want = d < 8 ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y), Math.cos(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y)))) : 0;
+      L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
+      if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.024; L.head.position.y = 0.03; continue; }
+      L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
       // basking: still, then a few quick push-ups
       L.bob -= dt;
       const b = L.bob < 0 && L.bob > -0.6 ? Math.abs(Math.sin(-L.bob * 16)) * 0.018 : 0;
