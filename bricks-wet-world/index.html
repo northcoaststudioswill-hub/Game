@@ -4741,7 +4741,7 @@ function sim(dt){
    some parked cars you can stand on. They stop short of the square, roads and anything in the way. Mine (flagged). ---------- */
 const CARCOL=[['#6a3ac8','#1a1424'],['#ece4ee','#2a3038'],['#9ab82a','#141414'],['#3a90e0','#1a2030'],['#ef4b4b','#20181c'],['#f4d040','#202020'],['#2a8a5a','#141a18']];
 /* parkedCar(): shelved (Will: no car without a cast member in it). See shelf/generic-cars.js */
-function lampPost(x,z){const b=terrainH(x,z),g=new THREE.Group();g.position.set(x,b,z);world.add(g);add(CYL(.09,.12,4.6,8),vinyl('#2a3038'),g,[0,2.3,0]);add(RBOX(.9,.14,.32,.05),vinyl('#2a3038'),g,[.4,4.6,0]);
+function lampPost(x,z){const b=terrainH(x,z);(window.__LP||(window.__LP=[])).push([x,b,z]);const g=new THREE.Group();g.position.set(x,b,z);world.add(g);add(CYL(.09,.12,4.6,8),vinyl('#2a3038'),g,[0,2.3,0]);add(RBOX(.9,.14,.32,.05),vinyl('#2a3038'),g,[.4,4.6,0]);
  add(RBOX(.5,.06,.22,.03),new THREE.MeshBasicMaterial({color:'#fff2c8'}),g,[.55,4.52,0]);colCyl(x,z,.14,b,b+4.6);BAKE.push(g.children.slice())}
 function forecourt(B,o={}){const g=B.g,ry=g.rotation.y,D=B.D,W=B.W,fx=Math.sin(ry),fz=Math.cos(ry);
  let L=0;for(let t=D/2+.4;t<D/2+16;t+=.4){const[x,,z]=toWorld(g,0,0,t);const far=t>D/2+3.2;let ok=Math.hypot(x,z)>LAKE+6&&roadD(x,z)>RW/2+.9&&(!far||spotFree(x,z));for(const s of[-1,1]){const[x2,,z2]=toWorld(g,s*(W/2+.6),0,t);if((far&&!spotFree(x2,z2))||roadD(x2,z2)<RW/2+.9||Math.hypot(x2,z2)<LAKE+6)ok=false}if(!ok)break;L=t-D/2}
@@ -7134,6 +7134,81 @@ function insideUpd(dt,R){const C=R.cur;if(!C)return;
  INSIDE.ready=true;
  const mk=add(new THREE.ConeGeometry(.45,.9,4),mglow('#ffd23d'),scene,[0,-999,0],[Math.PI,0,0]);mk.castShadow=mk.receiveShadow=false;mk.visible=false;mk.userData.y0=0;
  mk.onBeforeRender=()=>{mk.position.y=mk.userData.y0+Math.sin(T*3)*.25;mk.rotation.y=T*1.5};INSIDE.mark=mk;insMark()}
+/* ---------- beginning, middle and end, borrowing structure (only structure) from the golden-era 3D platformers.
+   Their hub towns change as you make progress, they give you a screen of totals and say what's open to you next, and
+   the hub keeps rewarding you after the ending. In Brickland:
+   1. The town decorates for Opening Day as the river fills: bunting goes up between the lamp posts, a little in Act One,
+      more with every section in Act Two, all of it in Act Three. After the ribbon, its bulbs light up at night.
+   2. City Hall gets a progress board: the three acts, what's done, what to do now, and every collection in town.
+   3. The town reacts when an act turns over (breaking news, a word from the bunting crew), and the Encore counts errands.
+   About three draw calls in all, built once. ---------- */
+var ACTS={g:null,n:0,ends:[],bulbs:null,lastShow:-1,lastA:0,board:null,t:0};
+{const L=(window.__LP||[]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1])&&Number.isFinite(p[2])),pairs=[],seen=new Set();
+ for(let i=0;i<L.length;i++){let best=-1,bd=1e9;for(let j=0;j<L.length;j++){if(j===i)continue;const d=Math.hypot(L[i][0]-L[j][0],L[i][2]-L[j][2]);
+   if(d>4&&d<15&&d<bd&&Math.abs(L[i][1]-L[j][1])<2.2){bd=d;best=j}}
+  if(best>=0){const k=Math.min(i,best)+'_'+Math.max(i,best);if(!seen.has(k)){seen.add(k);pairs.push([L[i],L[best]])}}}
+ /* and along the lazy river itself: thin poles on alternate banks, so the strings zig-zag across the water */
+ const RP=[],NP=44;for(let i=0;i<NP;i++){const th=i/NP*Math.PI*2,r=RR+(i%2?-1:1)*(RW+1.2),x=Math.cos(th)*r,z=Math.sin(th)*r;
+  let da=Math.abs(((th-.74)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);RP.push(da*RR>7&&!inChannel(x,z,.4)&&spotFree(x,z)?[x,terrainH(x,z),z,1]:null)}
+ for(let i=0;i<NP;i++){const a=RP[i],b=RP[(i+1)%NP];if(a&&b&&Math.hypot(a[0]-b[0],a[2]-b[2])<16&&Math.abs(a[1]-b[1])<2.2)pairs.push([a,b])}
+ const ax=Math.cos(.74)*RR,az=Math.sin(.74)*RR;pairs.sort((p,q)=>Math.hypot((p[0][0]+p[1][0])/2-ax,(p[0][2]+p[1][2])/2-az)-Math.hypot((q[0][0]+q[1][0])/2-ax,(q[0][2]+q[1][2])/2-az));
+ const P3=[],C3=[],LP=[],BP=[],cols=['#ff5fa2','#ffd23d','#2f6fdb','#ffffff','#3fcf8e','#ff8a3d'].map(c=>new THREE.Color(c)),ends=[];let ci=0;
+ const at=(a,b,t)=>{const y=a[1]+4.3+(b[1]-a[1])*t-.7*4*t*(1-t);return[a[0]+(b[0]-a[0])*t,y,a[2]+(b[2]-a[2])*t]};
+ const poles=[],pidx=new Map();for(const[a,b]of pairs){for(const q of[a,b])if(q[3]&&!pidx.has(q)){pidx.set(q,poles.length);poles.push(q)}const len=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(3,Math.floor(len/.75)),w=.26/len;
+  for(let s=0;s<=16;s++){if(s<16)LP.push(...at(a,b,s/16),...at(a,b,(s+1)/16))}
+  for(let k=1;k<n;k++){const t=k/n,p0=at(a,b,t-w),p1=at(a,b,t+w),m=at(a,b,t);P3.push(...p0,...p1,m[0],m[1]-.46,m[2]);const c=cols[ci++%cols.length];for(let v=0;v<3;v++)C3.push(c.r,c.g,c.b);
+   if(k%3===1)BP.push(m[0],m[1]+.04,m[2])}
+  ends.push({tri:P3.length/3,line:LP.length/3,bulb:BP.length/3,pole:poles.length})}
+ if(ends.length){const g=new THREE.Group();world.add(g);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P3,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C3,3));geo.computeVertexNormals();geo.computeBoundingSphere();
+  const flags=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));flags.userData.keep=1;g.add(flags);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));lg.computeBoundingSphere();
+  const line=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#3a3f48'}));g.add(line);
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));bg.computeBoundingSphere();
+  const bulbs=new THREE.Points(bg,new THREE.PointsMaterial({color:'#ffe9a8',size:.32,sizeAttenuation:true,toneMapped:false}));bulbs.visible=false;g.add(bulbs);
+  let pm=null;if(poles.length){pm=new THREE.InstancedMesh(CYL(.07,.09,4.6,6),vinyl('#f4f1ea',{roughness:.5}),poles.length);const M=new THREE.Matrix4();
+   poles.forEach((q,i)=>{M.makeTranslation(q[0],q[1]+2.3,q[2]);pm.setMatrixAt(i,M)});pm.instanceMatrix.needsUpdate=true;pm.computeBoundingSphere&&pm.computeBoundingSphere();pm.count=0;g.add(pm)}
+  Object.assign(ACTS,{g,flags,line,bulbs,ends,poles:pm,n:ends.length});actsShow(0)}}
+/* how much of the bunting is up: by act, and in Act Two by how many sections run */
+function actsShare(){const a=storyAct(),f=typeof storyFilled==='function'?storyFilled():0;
+ if(a>=3)return 1;if(a===2)return Math.min(.9,.2+.7*f/SEGS);return RIV&&RIV.idea?Math.min(.15,.07*f+.04):0}
+function actsShow(k){const A=ACTS;if(!A.n)return;k=Math.max(0,Math.min(A.n,k));if(k===A.lastShow)return;A.lastShow=k;const e=k?A.ends[k-1]:{tri:0,line:0,bulb:0,pole:0};
+ A.flags.geometry.setDrawRange(0,e.tri);A.line.geometry.setDrawRange(0,e.line);A.bulbs.geometry.setDrawRange(0,e.bulb);if(A.poles)A.poles.count=e.pole||0;A.g.visible=k>0}
+function actsUpd(dt){if(state!=='play'||!STORY.ready)return;if((ACTS.t-=dt)>0)return;ACTS.t=1;
+ if(ACTS.n){actsShow(Math.round(actsShare()*ACTS.n));ACTS.bulbs.visible=!!finished&&!INDOOR&&dayK()<.5}
+ const a=storyAct();if(!ACTS.lastA){ACTS.lastA=a;return}
+ if(a!==ACTS.lastA){const was=ACTS.lastA;ACTS.lastA=a;if(a<=was||cine||window.__opn)return;
+  const N={2:['Bunting crew spotted on Main Street. "For the opening," says a man on a ladder',"(A man on a ladder ties a flag to a lamp post. He gives Brick a thumbs up.)"],
+   3:['Every lamp post in town now has bunting. Opening Day "basically confirmed"',"The whole town's decorated, bro. Glenn better have a ribbon."],
+   4:['Lazy river officially open. Bunting to stay up "until it falls down"',"They're leaving the flags up. Forever, probably. Good."]}[a];
+  if(N){setTimeout(()=>{try{breaking(N[0])}catch(e){}},a===4?14000:7000);setTimeout(()=>{try{say(N[1],a===2?'TOWN':'BRICK')}catch(e){}},a===4?17000:10500)}}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{actsUpd(dt)}catch(e){if(!ACTS.err){ACTS.err=1;console.warn(e)}}}}
+/* every collection in town, for the board and the Encore */
+function actsTally(){const T=[];const q=(n,h,o)=>{try{const v=o();if(v&&v[1]>0)T.push([n,v[0],v[1]])}catch(e){}};
+ q('River sections',0,()=>[storyFilled(),SEGS]);
+ q('Rooftops reached',0,()=>{let s=new Set();try{s=new Set(JSON.parse(localStorage.getItem('bww_tops')||'[]'))}catch(e){}return[PARK.tops.filter(t=>t.done||s.has(t.name)).length,PARK.tops.length]});
+ q('Glenn signs down',0,()=>[SIGNS.filter(t=>t.down).length,SIGNS.length]);
+ q('Spawns filed',0,()=>[SPB().filter(t=>t.filed).length,SPB().length]);
+ q('J tokens',0,()=>[JT.list.filter(j=>j.got).length,JT.list.length]);
+ q('Basements cleared',0,()=>[JOBS.filter(j=>j.done).length,JOBS.length]);
+ q('Rooms visited',0,()=>[Object.keys(INSIDE.st.vis).length,INSIDE.doors.length]);
+ q('Errands run',0,()=>[Math.min(INSIDE.st.errN|0,14),14]);return T}
+/* the Encore keeps the old order and adds errands at the end */
+{const _e=storyEncore;storyEncore=function(){const s=_e();if(!/^The End/.test(s))return s;try{const n=INSIDE.st.errN|0;if(n<14)return 'Encore · Brickland is open. Next: errands for the town ('+n+' of 14)'}catch(e){}return s}}
+/* City Hall's board: a totals screen you walk up to */
+function actsBoardDraw(){const B=ACTS.board;if(!B)return;const c=B.image,x=c.getContext('2d'),W=c.width,H=c.height,a=storyAct();
+ x.fillStyle='#1f2a3a';x.fillRect(0,0,W,H);x.fillStyle='#ffd23d';x.fillRect(0,0,W,70);x.fillStyle='#1f2a3a';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText('BRICKLAND · THE LAZY RIVER PLAN',W/2,50);
+ const acts=[['ACT ONE','The Big Idea','Two sections of river running'],['ACT TWO','Under Construction','The whole ring running, the valve shut'],['ACT THREE','Opening Day','The Big Scissors, then the ribbon']];
+ x.textAlign='left';acts.forEach(([n,t,g],i)=>{const y=110+i*78,done=a>i+1,now=a===i+1;x.fillStyle=done?'#3fcf8e':now?'#ffd23d':'#4a5668';x.fillRect(30,y-38,14,62);
+  x.fillStyle=done||now?'#ffffff':'#8a96a8';x.font='bold 30px sans-serif';x.fillText(n+' · '+t,60,y-6);x.font='24px sans-serif';x.fillStyle=done?'#9fe8c4':now?'#ffe9a8':'#6a7688';x.fillText((done?'DONE · ':now?'NOW · ':'LATER · ')+g,60,y+22)});
+ x.fillStyle='#ffd23d';x.font='bold 24px sans-serif';let line='';try{line=storyLine()}catch(e){}x.fillText(line.length>62?line.slice(0,60)+'…':line,30,370);
+ const T=actsTally();x.font='22px sans-serif';T.forEach(([n,v,m],i)=>{const cx=30+(i%2)*(W/2),cy=418+Math.floor(i/2)*36;x.fillStyle=v>=m?'#3fcf8e':'#c8d2e0';x.fillText(n,cx,cy);x.textAlign='right';x.fillText(v+' / '+m,cx+W/2-60,cy);x.textAlign='left'});
+ B.needsUpdate=true}
+{const _cityHall=IBX['CITY HALL'];IBX['CITY HALL']=(R,t,g)=>{_cityHall(R,t,g);const tex=canvasTex(1024,576,()=>{});ACTS.board=tex;
+  insBox(R,g,7.9,1.05,0,.12,2.3,3.5,'#5a3a28');insPlane(g,3.2,1.8,tex,[7.82,2.2,0],-Math.PI/2);actsBoardDraw();
+  t.pts.push(insP(6.7,0,'Read the progress board',C=>{actsBoardDraw();tone(520,600,.08,'triangle',.05);const T=actsTally(),left=T.filter(r=>r[1]<r[2]).length;
+   say(storyAct()>=4?(left?"Opening Day's done. "+left+" things on the board still aren't, bro.":"Every line on the board is green. Every single one."):"The board says: "+(storyLine().split(': ')[1]||storyLine())+'.','BRICK')}))}}
+{const _ie=insideEnter;insideEnter=function(d){const r=_ie.apply(this,arguments);setTimeout(()=>{try{if(INSIDE.cur&&INSIDE.cur.name==='CITY HALL')actsBoardDraw()}catch(e){}},900);return r}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
