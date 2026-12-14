@@ -472,6 +472,25 @@ export class KolusWay {
       });
     }
 
+    // darkling beetles: after dark they come up out of the sand and walk the Way, slowly, stopping to feel
+    // the air, and they turn aside when he comes close
+    {
+      const rng = makeRng(2525), shell = new THREE.MeshStandardMaterial({ color: '#1c1916', roughness: 0.35, metalness: 0.1 });
+      const bodyG = new THREE.SphereGeometry(1, 8, 6), legG = new THREE.BoxGeometry(0.03, 0.003, 0.003);
+      this.beetles = Array.from({ length: 6 }, () => {
+        const g = new THREE.Group(); g.name = 'beetle';
+        const b = new THREE.Mesh(bodyG, shell); b.scale.set(0.012, 0.008, 0.02); b.position.y = 0.009; g.add(b);
+        const h = new THREE.Mesh(bodyG, shell); h.scale.set(0.007, 0.006, 0.006); h.position.set(0, 0.008, 0.022); g.add(h);
+        const legs = [];
+        for (const sz of [-0.01, 0, 0.01]) for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, shell); l.position.set(sx * 0.014, 0.004, sz); g.add(l); legs.push(l); }
+        const sp = {}; spineAt(0.3 + rng() * 0.6, sp);
+        const off = (rng() - 0.5) * 1.4, x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
+        g.position.set(x, terrainHeight(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.7); g.visible = false;
+        this.group.add(g);
+        return { g, legs, hx: x, hz: z, pause: rng() * 3, turn: 0, t: rng() * 9 };
+      });
+    }
+
     // haze over the low country: long soft banks of lifted dust drifting slowly east past Ahn-Meru, so the
     // view from the lip has air in it
     {
@@ -624,6 +643,9 @@ export class KolusWay {
     for (const L of this.lizards) L.g.visible = east && day;
     for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
     if (east && day) this._hoppers(dt, player, sound);
+    const crawl = east && night > 0.55;
+    for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
+    if (crawl) this._beetles(dt, player);
     // in the heat of the day a cicada starts up somewhere in the shelf scrub now and then
     if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.cicada) {
       if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
@@ -860,6 +882,38 @@ export class KolusWay {
       h.sp.position.set(h.x, h.y + Math.sin(h.ph) * 1.5, h.z);
       h.sp.material.opacity = h.o * fade * Math.max(0, ends) * (1 - 0.55 * night);
       h.sp.material.color.setRGB(0.85 - 0.45 * night, 0.78 - 0.38 * night, 0.66 - 0.2 * night);
+    }
+  }
+
+  _beetles(dt, player) {
+    const o = this._bo || (this._bo = {});
+    for (const B of this.beetles) {
+      const g = B.g; B.t += dt;
+      const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
+      let speed = 0;
+      if (d < 1.4) {
+        // he is close: turn away from him and hurry
+        const away = Math.atan2(dx, dz); let dy = away - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        g.rotation.y += dy * Math.min(1, dt * 6); speed = 0.32; B.pause = 0;
+      } else if ((B.pause -= dt) > 0) {
+        speed = 0;
+      } else {
+        // a slow amble with a wandering heading; now and then it stops and stands with its rear up
+        if (Math.random() < dt * 0.25) B.pause = 1 + Math.random() * 2.5;
+        B.turn += (Math.random() - 0.5) * dt * 3; B.turn *= Math.max(0, 1 - dt);
+        g.rotation.y += B.turn * dt;
+        speed = 0.09;
+      }
+      if (speed > 0) {
+        let x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
+        // keep to the Way, and to its own stretch of it: turn back toward home past either
+        const wd = wayDist(x, z, o);
+        if (wd > o.hw * 0.9 || Math.hypot(x - B.hx, z - B.hz) > 7) { g.rotation.y = Math.atan2(B.hx - g.position.x, B.hz - g.position.z); x = g.position.x; z = g.position.z; }
+        g.position.set(x, terrainHeight(x, z), z);
+      }
+      const gait = speed > 0 ? Math.sin(B.t * (speed > 0.2 ? 40 : 18)) : 0;
+      for (let i = 0; i < B.legs.length; i++) B.legs[i].rotation.y = gait * 0.5 * (i % 2 ? 1 : -1) * ((i >> 1) % 2 ? -1 : 1);
+      g.rotation.x = speed === 0 && B.pause > 0 ? -0.25 : 0;   // the headstand
     }
   }
 
