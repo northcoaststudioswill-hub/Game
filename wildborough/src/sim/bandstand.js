@@ -63,7 +63,7 @@ export class Bandstand {
     this.root = root;
     const atSteps = { x: BX + sx * (R0 + 1.4), y, z: BZ + sz * (R0 + 1.4) };
     game.interactions.add({ id: 'bandstand', pos: atSteps, r: 3.2, prio: 0.45, label: (p) => this.label(p), act: (p) => this.menu(p) });
-    game.interactions.add({ id: 'bandstand_hit', pos: () => (this.gig ? this.gig.p.pos : null), r: 3, prio: 4, label: (p) => (this.gig && this.gig.p === p ? 'Play ♪' : null), act: (p) => this.hit(p) });
+    game.interactions.add({ id: 'bandstand_hit', pos: () => (this.playing() ? this.gig.p.pos : null), r: 3, prio: 4, label: (p) => (this.playing() && this.gig.p === p ? 'Play ♪' : null), act: (p) => this.hit(p) });
   }
   get data() { const st = this.game.state, d = st.park || (st.park = {}); d.show = d.show || { entries: {}, wins: 0, ribbons: 0, best: 0 }; d.concerts = d.concerts || { danced: 0, requests: 0, gigs: 0 }; return d; }
   isConcertTime() { const g = this.game, w = weekday(g.state.day), h = g.state.hour; return (w === 4 || w === 6) && h >= 18 && h < 21 && !(g.weather && g.weather.now.rain > 0.6); }
@@ -79,7 +79,7 @@ export class Bandstand {
     if (this.show) { this.enter(p); return; }
     if (!this.concert) { g.toast(p, 'The Harbour Players play here every Fireday and Sunday evening, 6 to 9. Every Starday the Valley Pet Show takes the stage, 10 till 4.'); return; }
     const opts = SONGS.map(([n], i) => ({ label: `🎵 Request “${n}” · ${fmtMoney(5)}`, disabled: g.state.funds < 5 || this.concert.req, fn: () => { g.state.funds -= 5; this.concert.song = i; this.concert.i = 0; this.concert.req = true; this.data.concerts.requests++; g.dialogue.close(p); g.toast(null, `🎶 The band strikes up “${n}” – by request!`); for (const a of this.concert.crowd) { a.n.anim.play('celebrate', 1.2); for (const q of g.players) if (q) g.npcs.befriend(a.n.id, q.slot, 0.2); } } }));
-    opts.push({ label: '🎻 Join the band on stage', disabled: !!this.gig, hint: 'Play a tune for the whole park. The better you play, the bigger the cheer.', fn: () => { g.dialogue.close(p); this.startGig(p); } });
+    opts.push({ label: '🎻 Join the band on stage', disabled: this.playing(), hint: this.playing() ? 'Someone is on stage right now.' : 'Play a tune for the whole park. The better you play, the bigger the cheer.', fn: () => { g.dialogue.close(p); this.startGig(p); } });
     opts.push({ label: 'Just listen', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'The Harbour Players', sub: 'Bandstand evening', sel: 0, options: opts, text: 'Dance near the residents who came to listen (emote › Dance) – they love a dance partner.' };
   }
@@ -102,11 +102,13 @@ export class Bandstand {
   // a tune on stage: the Busk rhythm game, with a crowd
   startGig(p) {
     const g = this.game, B = g.park.busk, i = this.concert ? this.concert.song : 0;
+    if (B.play && B.play.p !== p && g.players.includes(B.play.p)) { B.start(p, i % 3, { x: BX, z: BZ, mult: 2, gig: true }); return; } // says who's mid-tune
     p.teleport(BX, this.y + STAGE + 0.05, BZ + 0.6, 'world', Math.PI);
-    B.start(p, i % 3, { x: BX, z: BZ, mult: 2, gig: true });
-    this.gig = { p };
+    if (B.start(p, i % 3, { x: BX, z: BZ, mult: 2, gig: true })) this.gig = { p };
   }
   hit(p) { this.game.park.busk.hit(p); }
+  /** A gig is only live while its tune is actually playing. */
+  playing() { const B = this.game.park && this.game.park.busk; return !!(this.gig && B && B.play && B.play.p === this.gig.p); }
   // ------------------------------------------------------------ pet show
   petFor(p) { return this.game.park.agility.petFor(p); }
   startShow() {

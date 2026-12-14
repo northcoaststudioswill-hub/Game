@@ -77,7 +77,7 @@ export class Agility {
   drive(q, o, dt) {
     const g = this.game, R = this.run; if (!R || R.pet !== q) { q.agil = null; return; }
     const r = q.rec, cat = r.look.kind === 'cat', y = this.y, z = this.z;
-    if (o.loc !== 'world' || Math.hypot(o.pos.x - 70, o.pos.z - z) > 45) { this.end('abandoned'); return; }
+    if (!g.isHere(R.owner) || o.loc !== 'world' || Math.hypot(o.pos.x - 70, o.pos.z - z) > 45) { this.end('abandoned'); return; }
     R.t += dt; R.cd = Math.max(0, R.cd - dt); R.boost = Math.max(0, R.boost - dt);
     let state = 'sit', speed = 0, lift = 0, zOff = 0;
     if (R.phase === 'ready') {

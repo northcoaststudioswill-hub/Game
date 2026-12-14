@@ -100,3 +100,9 @@ chore (a few seconds) ever beats a door; no lasting takeovers like the meteor sh
 the coast path, and a bench, birdbath and lookout telescope on the island facing the lighthouse. Deck chairs hold one
 each: the other player gets no seat prompt and takes the next chair. Checked with `checks/pickspots2.mjs` and
 `checks/hprof.mjs` (a text height map: the beach is all slope, so the chairs sit on the flat at its top).
+
+## Round 36: shared activities when one player walks off or leaves
+
+- `t37.mjs` (12 checks): the music stand and the bandstand share one tune at a time. Joining the band no longer cuts your partner off mid-busk, walking off stage frees it with no stuck "Play" prompt, and a player who leaves mid-tune frees the stand.
+- `t38.mjs` (6 checks): a pet agility run is called off when its owner leaves the game, instead of carrying on for whoever is left.
+- Also: the pottery wheel is freed if the potter leaves the game.

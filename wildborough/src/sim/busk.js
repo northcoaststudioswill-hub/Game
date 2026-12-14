@@ -35,10 +35,13 @@ export class Busk {
       options: [...SONGS.map(([name], i) => ({ label: `🎵 ${name}`, fn: () => { g.dialogue.close(p); this.start(p, i); } })), { label: 'Not now', fn: () => g.dialogue.close(p) }] };
   }
   start(p, i, at) {
+    // one tune at a time across the stand and the bandstand stage: never cut off your partner mid-song
+    if (this.play && this.play.p !== p && this.game.players.includes(this.play.p)) { this.game.toast(p, `${this.play.p.name || 'Your partner'} is in the middle of a tune. Listen for a bit, then it's your turn.`); return false; }
     const [name, tempo, notes] = SONGS[i]; let t = LEAD + 0.6;
     this.play = { p, name, at: at || null, cx: at ? at.x : this.x, cz: at ? at.z : this.z, t: 0, hits: 0, perfect: 0, miss: 0, flash: '', flashT: 0, notes: notes.map(([s, b]) => { const n = { s, at: t, done: false }; t += b * tempo; return n; }), end: t + 0.8 };
     if (!at) { p.pos.set(this.x - 0.5, p.pos.y, this.z + 0.75); p.yaw = 2.4; }
     this.game.toast(p, `🎵 ${name} – here we go.`);
+    return true;
   }
   hit(p) {
     const P = this.play, A = this.game.audio; if (!P || P.p !== p) return;
@@ -65,7 +68,11 @@ export class Busk {
   update(dt) {
     const P = this.play; if (!P) return;
     const p = P.p; P.t += dt; P.flashT -= dt;
-    if (p.loc !== 'world' || Math.hypot(p.pos.x - P.cx, p.pos.z - P.cz) > 5) { this.play = null; this.game.toast(p, 'You pack up mid-tune.'); return; }
+    if (p.loc !== 'world' || Math.hypot(p.pos.x - P.cx, p.pos.z - P.cz) > 5 || !this.game.players.includes(p)) {
+      this.play = null; if (this.game.players.includes(p)) this.game.toast(p, 'You pack up mid-tune.');
+      const B = this.game.park && this.game.park.band; if (P.at && P.at.gig && B && B.gig && B.gig.p === p) B.gig = null; // leaving the stage frees it (and your Interact button)
+      return;
+    }
     for (const n of P.notes) if (!n.done && P.t - n.at > 0.3) { n.done = true; n.missed = true; P.miss += 0.4; }
     if (P.t > P.end) this.finish();
   }

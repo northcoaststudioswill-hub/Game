@@ -166,7 +166,8 @@ export class Cottage {
       W.x = Math.sin(W.t * sp * 1.6) * 0.5 + Math.sin(W.t * sp * 0.7 + 1) * 0.12;
       W.wob = Math.max(0, (W.wob || 0) - dt);
       this.lump.position.x = W.wob > 0 ? Math.sin(this.t * 40) * 0.03 * W.wob : 0;
-      if (W.p.loc !== 'workshop' || W.p.emote !== 'stool') {
+      if (!g.players.includes(W.p)) { this.wheel = null; this.lump.visible = false; this.lump.position.x = 0; } // they left the game: free the wheel
+      else if (W.p.loc !== 'workshop' || W.p.emote !== 'stool') {
         // stood up mid-throw: scoop the clay back into the bin for another go
         this.wheel = null; this.lump.visible = false; this.lump.position.x = 0;
         W.p.give('clay', 2); if (W.p.emote === 'stool') W.p.emote = null; g.toast(W.p, '🏺 You stand up and the clay slumps. You scoop it back up for another go.');
