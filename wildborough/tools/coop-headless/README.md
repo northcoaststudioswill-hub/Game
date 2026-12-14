@@ -17,3 +17,7 @@ phone: `W=390 H=844 node --import ./reg.mjs run5.mjs`, free play: `SECS=240 node
 - `t27.mjs` (11 checks): partner helps a knocked-out player up; the balloon, wayposts and the tennis "play against" option leave out a partner who is busy in a shop or their menu; moving day carried by two; mini-golf prompt safe with no round.
 - `run9.mjs`, `run10.mjs`, `run11.mjs`: logged two-player sessions (picnic, tennis, balloon, menus, knock-out, home stove, moving day, wayposts, mini-golf). `PARTS=ko,moving node --import ./reg.mjs run10.mjs` runs a subset.
 - The moving-day check passed 7 of 8 runs; the one miss looked like the test bot getting stuck on a corner, not the game.
+
+## Round 28
+- `run12.mjs`: driving together (driver + passenger, passenger opens their menu and hops out mid-ride) and fishing side by side (double catches). `run13.mjs` traces car speed with a passenger.
+- Fix found: a double catch showed two toasts for the same +◈15.

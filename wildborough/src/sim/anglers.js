@@ -25,7 +25,7 @@ export class Anglers {
     const close = q && q.loc === p.loc && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < NEAR;
     if (close && this.last[q.slot] !== undefined && this.t - this.last[q.slot] < DOUBLE && this.last[q.slot] !== this.t) {
       this.last[q.slot] = -999; this.last[p.slot] = -999; // one double per pair of catches
-      g.addFunds(15, 'Double catch'); g.audio.sfx('cheer', p.pos);
+      g.addFunds(15); g.audio.sfx('cheer', p.pos); // the toast below already says +◈15, so no second money toast
       g.toast(null, `🎣 Double catch! ${q.name} and ${p.name} both landed one. +◈15`);
       if (g.skills) { g.skills.gain(p, 'angler', 1); g.skills.gain(q, 'angler', 1); }
     }
