@@ -1813,6 +1813,7 @@ export class KolusWay {
       const pmv = Math.hypot(player.x - (this._ppx ?? player.x), player.z - (this._ppz ?? player.z)) > 1e-3;
       this._ppx = player.x; this._ppz = player.z;
       for (const w of this.swifts) {
+        w.wasUp = false;
         // walked into, one rolls a hand's width out of his way with a hollow clay knock, and stays where it stops
         // (never far out of its line in the bed)
         if (w.kickCool > 0) w.kickCool -= dt;
@@ -1882,6 +1883,8 @@ export class KolusWay {
         x = w.rest.x + (x - w.rest.x) * fh; y = w.rest.y + (y - w.rest.y) * fv + lift * (1 - f); z = w.rest.z + (z - w.rest.z) * fh;
       }
       w.g.position.set(x, y, z);
+      // lifting off the bed at dusk, and coming down into it at dawn, it puffs up a little of the bed's dust
+      { const on = f > 0.03; if (w.wasUp !== undefined && on !== w.wasUp && Math.abs(player.x - w.rest.x) < 25 && Math.hypot(player.x - w.rest.x, player.z - w.rest.z) < 25) this._puff(w.rest.x, w.rest.y - 0.03, w.rest.z, 0, 0, on ? 0.9 : 0.6); w.wasUp = on; }
       const dx = x - w.last.x, dz = z - w.last.z;
       if (dx * dx + dz * dz > 1e-6) {
         const yaw = Math.atan2(dx, dz); let dy = yaw - w.lastYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
