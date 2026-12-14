@@ -660,6 +660,15 @@ export class KolusWay {
       });
     }
 
+    // where each tally went down at first light the sand is lifted in a low round heave, like a coin under a
+    // cloth; it is gone again when it comes up at dusk
+    {
+      const geo = new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+      const mat = world.mats ? world.mats.terrain : new THREE.MeshStandardMaterial({ color: '#cdb38e', roughness: 1 });   // the ground's own material, so the heave reads as the sand itself
+      const hv = new THREE.InstancedMesh(geo, mat, this.beetles.length); hv.instanceMatrix.setUsage(THREE.DynamicDrawUsage); hv.receiveShadow = true; hv.name = 'tally-heaves';
+      this.group.add(hv); this.heaves = hv; this._heaveT = -1;
+    }
+
     // round each colony, broken tallies: halves and thirds of tokens that cracked and never got up again,
     // half sunk in the sand and bleached on top, the stamps on them worn faint. By day they are all that
     // shows of the colony
@@ -925,6 +934,14 @@ export class KolusWay {
     if (east) this._hoppers(dt, player, sound);
     if (east && day && this.brokenTallies && player.x > 60 && player.x < 120) for (const [bx, bz] of this.brokenTallies) if (Math.abs(bx - player.x) < 1.2 && Math.hypot(bx - player.x, bz - player.z) < 1.2) { this._note('tally-broken', bx, bz, 4); break; }
     const crawl = east && night > 0.55;
+    // the heaves over the buried tallies: only redrawn when how far up they are changes
+    { const u = this._tallyUp ?? 0, k = Math.round((1 - u) * 40) / 40;
+      this.heaves.visible = east && k > 0;
+      if (east && k !== this._heaveT) {
+        this._heaveT = k; const m = this._hm || (this._hm = new THREE.Matrix4());
+        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x; m.makeScale(r * k, 0.012 * k, r * k).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
+        this.heaves.instanceMatrix.needsUpdate = true;
+      } }
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
     this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
