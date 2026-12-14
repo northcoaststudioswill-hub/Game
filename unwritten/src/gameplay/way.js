@@ -766,10 +766,11 @@ export class KolusWay {
         L.add(new THREE.Mesh(finG(-1), mat)); R.add(new THREE.Mesh(finG(1), mat));
         L.position.x = -0.07; R.position.x = 0.07;
         const tube = new THREE.Group(), collar = new THREE.Mesh(collarG, mat); collar.position.z = 0.29;
-        tube.add(new THREE.Mesh(tubeG, mat), new THREE.Mesh(tubeG, inner), collar);
+        const innerMat = inner.clone(); innerMat.emissive = new THREE.Color('#ff5a1e'); innerMat.emissiveIntensity = 0;
+        tube.add(new THREE.Mesh(tubeG, mat), new THREE.Mesh(tubeG, innerMat), collar);
         g.add(tube, L, R);
         g.scale.setScalar(0.42); g.visible = false; g.name = 'pipe'; this.group.add(g);
-        return { g, L, R, tube, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
+        return { g, L, R, tube, innerMat, glow: 0, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
       });
       this.swiftParty = { t: -1, cool: 12, gy, G };
       // between dusk and dusk they lie in the Long Voice's old bed west of the gate, end to end along its
@@ -1475,6 +1476,7 @@ export class KolusWay {
       for (const w of this.swifts) {
         w.g.position.copy(w.rest); w.g.quaternion.copy(w.restQ); w.L.rotation.z = w.R.rotation.z = 0;
         w.tube.rotation.z += dt * this.gust * 0.6 * Math.sign(w.spin);
+        if (w.glow > 0) { w.glow = Math.max(0, w.glow - dt * 0.35); w.innerMat.emissiveIntensity = w.glow * w.glow * 0.9 * (0.85 + 0.15 * Math.sin(this.gustT * 5 + w.ph)); }
         w.last.copy(w.rest);
       }
       P.t = -1;
@@ -1559,16 +1561,23 @@ export class KolusWay {
       let x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
       // heat goes to heat: now and then one leaves its circling for a sung stone that still holds a little of
       // the song's warmth, lies open on its top a while, breathing, and goes back
-      if (!b.visit && this.found.size && Math.random() < dt / 28) {
-        let best = null, bd = 22;
-        for (const st of this.stones) if (this.found.has(st.id)) { const dd = Math.hypot(st.x - b.hx, st.z - b.hz); if (dd < bd) { bd = dd; best = st; } }
+      // the old pipes lying in the bed after dark do as well: one comes down across a pipe's open mouth, and
+      // the bore glows dull red a moment, the way a flue does
+      if (!b.visit && Math.random() < dt / 28) {
+        let best = null, bd = 22, pipe = null;
+        for (const st of this.stones) if (this.found.has(st.id)) { const dd = Math.hypot(st.x - b.hx, st.z - b.hz); if (dd < bd) { bd = dd; best = { x: st.x, y: st.top, z: st.z }; } }
+        if (this._pipeFly === 0 && (!best || Math.random() < 0.5)) for (const w of this.swifts) {
+          const dd = Math.hypot(w.rest.x - b.hx, w.rest.z - b.hz);
+          if (dd < 22 && (!pipe || Math.random() < 0.3)) { const e = new THREE.Vector3(0, 0, 0.13).applyQuaternion(w.restQ); pipe = { x: w.rest.x + e.x, y: w.rest.y + 0.035, z: w.rest.z + e.z, w }; bd = dd; }
+        }
+        if (pipe) best = pipe;
         if (best) { const tr = Math.max(2.2, bd / 2.4); b.visit = { s: best, t: 0, tr, dur: tr + 4 + Math.random() * 5 }; }
       }
       if (b.visit) {
         const V = b.visit; V.t += dt;
         const w0 = V.t < V.dur ? Math.min(1, V.t / V.tr) : Math.max(0, 1 - (V.t - V.dur) / V.tr);
         const w = w0 * w0 * (3 - 2 * w0);
-        x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.top + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
+        x += (V.s.x - x) * w; z += (V.s.z - z) * w; y += (V.s.y + Math.sin(Math.min(1, V.t / V.tr) * Math.PI) * 0.5 * (1 - w) - y) * w;
         b.vw = w;
         if (w > 0.97) {
           b.g.position.set(x, y, z); b.last.set(x, y, z);
@@ -1576,7 +1585,8 @@ export class KolusWay {
           const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
           const S = this.sparks;
           if (S && Math.random() < dt * 1.2) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.06; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.06; S.vy[i] = 0.35 + Math.random() * 0.2; S.age[i] = 0; }
-          if (player && Math.hypot(x - player.x, z - player.z) < 7) this._note('cinder-stone', x, z, 8);
+          if (player && Math.hypot(x - player.x, z - player.z) < 7) this._note(V.s.w ? 'cinder-pipe' : 'cinder-stone', x, z, 8);
+          if (V.s.w) V.s.w.glow = 1;
           continue;
         }
         if (V.t > V.dur && w <= 0) { b.visit = null; b.vw = 0; }
