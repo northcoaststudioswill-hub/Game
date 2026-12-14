@@ -1863,6 +1863,20 @@ export class KolusWay {
     const sitter = this._mStill > 6 ? this._sitter(player) : -1;
     for (let i = 0; i < this.moths.length; i++) {
       const m = this.moths[i];
+      // as the light goes they do not all get up off the glass together: one lifts, then another, and at first
+      // light they come down onto it again one by one (each lies flat till its own time comes)
+      const wake = m.wake ?? (m.wake = 0.03 + Math.random() * 0.2);
+      if (m.day && lamp < wake && !m.atMarks) {
+        const D = m.day; m.ph += dt; if (D.y === undefined) D.y = terrainHeight(D.x, D.z) + 0.026;
+        const flap = 0.08 + 0.4 * Math.max(0, Math.sin(m.ph * 0.9 + i * 1.7)) ** 6;
+        _v.set(D.x, D.y, D.z);
+        for (let side = 0; side < 2; side++) { _e.set(0, D.yaw, (side ? -1 : 1) * flap); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothWings[side].setMatrixAt(i, _m); }
+        _e.set(0, D.yaw, 0); _q.setFromEuler(_e); _m.compose(_v, _q, _s); this.mothBodies.setMatrixAt(i, _m);
+        p[i * 3] = D.x; p[i * 3 + 1] = D.y; p[i * 3 + 2] = D.z; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 0;
+        m.lx = D.x; m.ly = D.y; m.lz = D.z; m.yaw = D.yaw; m.pitch = 0; m.sit = 0;
+        continue;
+      }
+      m.land = !m.atMarks && lamp < wake ? Math.min(1, (m.land || 0) + dt * (0.45 + 2 * Math.max(0, (0.06 - lamp) / 0.04))) : Math.max(0, (m.land || 0) - dt * 0.6);
       const wantSit = i === sitter && Math.hypot(player.x - m.hx, player.z - m.hz) < 4;
       m.sit = Math.max(0, Math.min(1, (m.sit || 0) + dt * (wantSit ? 0.5 : -1.5)));
       // the marks only draw them once they hold light; the glass always glows a little after dark
@@ -1891,6 +1905,11 @@ export class KolusWay {
       x += (1 - pull) * Math.sin(m.ph * 0.4 + i) * 0.9; y += (1 - pull) * Math.sin(m.ph * 0.3 + i * 2) * 0.5;
       // getting up off the glass as it gets dark: from where it lay by day, not from nowhere
       if (m.day) { m.ox = m.day.x - x; m.oz = m.day.z - z; m.oy = terrainHeight(m.day.x, m.day.z) + 0.026 - y; m.day = null; }
+      if (m.land > 0) {
+        const e = m.land * m.land * (3 - 2 * m.land), gy = terrainHeight(m.hx, m.hz) + 0.026;
+        x += (m.hx - x) * e; y += (gy - y) * e; z += (m.hz - z) * e;
+        if (m.land >= 1) { m.day = { x: m.hx, z: m.hz, y: gy, yaw: m.yaw ?? 0, fl: 0, dur: 1, fx: 0, fz: 0 }; m.land = 0; m.ox = undefined; }
+      }
       if (m.ox !== undefined) { const f = Math.exp(-dt * 0.8); m.ox *= f; m.oy *= f; m.oz *= f; x += m.ox; y += m.oy; z += m.oz; if (Math.abs(m.ox) + Math.abs(m.oy) + Math.abs(m.oz) < 0.005) m.ox = undefined; }
       if (m.sit > 0) {
         // on his shoulder, wings opening and closing slowly
