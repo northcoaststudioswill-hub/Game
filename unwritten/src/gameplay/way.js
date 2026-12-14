@@ -1560,14 +1560,17 @@ export class KolusWay {
         continue;
       }
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
-      if (d < 4.5) {
-        // off to the spot that takes it furthest from him, not too far to run
+      // a ball of dry brush bowling down on it sends it off as he does
+      let tx = player.x, tz = player.z, scared = d < 4.5;
+      if (!scared) for (const b of this.brush) if (b.live && b.y < 0.4) { const bx = b.m.position.x - g.position.x, bz = b.m.position.z - g.position.z; if (bx * bx + bz * bz < 4.4) { scared = true; tx = b.m.position.x; tz = b.m.position.z; if (d < 14) this._note('shim-brush', g.position.x, g.position.z, 14); break; } }
+      if (scared) {
+        // off to the spot that takes it furthest from him (or from the brush), not too far to run
         let best = -1, bs = -1e9;
         this.lizSpots.forEach((s, i) => {
           if (i === L.spot || this.lizards.some((o) => o !== L && o.spot === i)) return;
           const run = Math.hypot(s.x - g.position.x, s.z - g.position.z);
           if (run > 16) return;
-          const score = Math.hypot(s.x - player.x, s.z - player.z) - run * 0.35;
+          const score = Math.hypot(s.x - tx, s.z - tz) - run * 0.35 + (tx !== player.x ? Math.hypot(s.x - player.x, s.z - player.z) * 0.2 : 0);
           if (score > bs) { bs = score; best = i; }
         });
         if (best >= 0) {
