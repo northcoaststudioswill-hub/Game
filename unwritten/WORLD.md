@@ -466,6 +466,7 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
 ```
 
 - **Dust devils** (weather, not a life). In the strongest gusts one stands up off a shelf and walks a little way down the Way, leaning with the wind, and falls apart. Where it walks it scours the loose sand off the shelf in pale rounds that the wind fills in again over a minute or so, and any footprints of his it crosses go with it.
+- **Sand in the stair** (weather). The wind off the Way drops what it carries in the lee of each riser near the top, a low drift along the back of every tread. In a strong gust the drifts spill: a thin pour of sand runs off a tread's nose onto the one below, a second or two, then another somewhere else.
 - **Shims.** Wedges of dressed stone, tooled along their length, with four short stone pins under them.
   They bask on the boulders, the gate's sill and the stair-head bench. Every one lies square to the run of
   the Way, and one that comes down crooked turns itself true and taps itself home, twice. Near him one

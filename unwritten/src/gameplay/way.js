@@ -334,6 +334,16 @@ export class KolusWay {
       }
       dr.count = n; dr.receiveShadow = true; dr.castShadow = false; dr.name = 'stair-drifts';
       this.group.add(dr); this.drifts = dr;
+      // and in a gust the drifts spill: a thin pour of sand runs off each tread's nose onto the one below
+      {
+        const SN = 160, sg = new THREE.BufferGeometry();
+        sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SN * 3), 3).setUsage(THREE.DynamicDrawUsage));
+        sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SN * 4), 4).setUsage(THREE.DynamicDrawUsage));
+        { const c = sg.attributes.color.array; for (let i = 0; i < SN; i++) { c[i * 4] = 0.84; c[i * 4 + 1] = 0.75; c[i * 4 + 2] = 0.61; } }
+        const sp = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.035, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+        sp.frustumCulled = false; sp.visible = false; sp.name = 'stair-spill'; this.group.add(sp);
+        this.spill = { pts: sp, N: SN, next: 0, x0, top, run, rise, wz: W.z, x: new Float32Array(SN), y: new Float32Array(SN), z: new Float32Array(SN), vx: new Float32Array(SN), vy: new Float32Array(SN), floor: new Float32Array(SN), age: new Float32Array(SN).fill(9), acc: 0 };
+      }
     }
 
     // wear on the stair: a thousand years of feet going down the middle have polished a shallow dish into each
@@ -1058,8 +1068,8 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
-    else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; }
+    if (east) { this._sand(dt, player); this._spill(dt, player); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
+    else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; if (this.spill) this.spill.pts.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
@@ -2289,6 +2299,34 @@ export class KolusWay {
       c.setScalar(1 + g * 6); M.setColorAt(i, c);
     }
     M.instanceColor.needsUpdate = true;
+  }
+
+  _spill(dt, player) {
+    const S = this.spill; if (!S) return;
+    const near = Math.abs(player.x - S.x0) < 22 && Math.hypot(player.x - S.x0, player.z - S.wz) < 22;
+    const g = Math.max(0, (this.gust - 0.5) / 0.5);
+    if (!near && !S.live) { S.pts.visible = false; return; }
+    // a pour starts off one tread's nose and runs a second or two, then another somewhere else
+    S.acc += dt * (near ? g * g * 90 : 0);
+    while (S.acc >= 1) {
+      S.acc -= 1; if (!S.run0 || (S.run0.t -= 1 / 90) <= 0) S.run0 = { i: 1 + Math.floor(Math.random() * 7), z: S.wz + (Math.random() * 2 - 1) * 1.45, t: 0.8 + Math.random() * 1.4 };
+      const R = S.run0, k = S.next; S.next = (S.next + 1) % S.N;
+      S.x[k] = S.x0 + (R.i + 1) * S.run - 0.03; S.y[k] = S.top - (R.i + 0.6) * S.rise + 0.005 + 0.015 * Math.random(); S.z[k] = R.z + (Math.random() - 0.5) * 0.12;
+      S.vx[k] = 0.15 + 0.35 * this.gust + Math.random() * 0.1; S.vy[k] = -0.05 * Math.random(); S.floor[k] = S.top - (R.i + 1.6) * S.rise + 0.004; S.age[k] = 0;
+    }
+    const p = S.pts.geometry.attributes.position.array, c = S.pts.geometry.attributes.color.array; let live = false;
+    for (let i = 0; i < S.N; i++) {
+      if (S.age[i] >= 1.6) { c[i * 4 + 3] = 0; continue; }
+      live = true; S.age[i] += dt;
+      S.vy[i] -= 9.8 * dt * 0.8; S.vx[i] *= 1 - dt * 0.6;
+      S.x[i] += S.vx[i] * dt; S.y[i] += S.vy[i] * dt;
+      // it lands on the tread below and lies there a moment before it is part of the drift again
+      if (S.y[i] < S.floor[i]) { S.y[i] = S.floor[i]; S.vy[i] = 0; S.vx[i] = 0; if (S.age[i] < 1.2) S.age[i] = 1.2; }
+      p[i * 3] = S.x[i]; p[i * 3 + 1] = S.y[i]; p[i * 3 + 2] = S.z[i];
+      c[i * 4 + 3] = 0.8 * Math.min(1, S.age[i] * 10) * Math.min(1, (1.6 - S.age[i]) * 2.5);
+    }
+    S.live = live; S.pts.visible = live;
+    if (live) { S.pts.geometry.attributes.position.needsUpdate = true; S.pts.geometry.attributes.color.needsUpdate = true; }
   }
 
   _devilTrack(dt, D, grow) {
