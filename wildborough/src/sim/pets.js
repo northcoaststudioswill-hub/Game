@@ -163,6 +163,7 @@ export class Pets {
   }
   strayAct(kind, q) {
     const g = this.game, st = this.data.strays[kind], s = this.strays[kind], day = g.state.day, what = this.strayName(kind);
+    if (!s || !st) return; // wandered off (nightfall) between the prompt and the press
     const tr = st.traits || [], timid = tr.includes('timid'), social = tr.includes('social') || tr.includes('cuddly');
     if (st.trust >= TRUST) return this.adopt(kind, q);
     const treat = treatFor(kind, q.rec.inv);

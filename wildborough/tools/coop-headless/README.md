@@ -110,3 +110,10 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 37: the deep forest, the old ruins and readable signposts
 
 - `t39.mjs` (7 checks): a woodland rest stop in the deep forest (bench, picnic table, signpost, crate, barrel) and a seat at the old ruins. Every wayside signpost can be read: it names the two nearest places, how far, and which way from where you stand. Signs never take over a nearby prompt, and nobody gets wedged among the new pieces.
+
+## Round 38: every prompt, both players at once
+
+- `sweep.mjs`: for every interaction in the game, Player 1 uses it, Player 2 uses it while Player 1 is still busy (picking the first menu option for each), then both let go and walk away. Reports script errors and anyone left unable to walk.
+  - `LOC=all` covers rooms indoors, `DYN=1` covers prompts that move (people, pets, vehicles), `HOUR=22` runs it at night, `START`/`COUNT` pick a slice.
+  - Round 38 result: 418 prompts by day and by night, no errors, nobody stuck.
+- Also: a stray's prompt does nothing if the stray has just wandered off at nightfall.
