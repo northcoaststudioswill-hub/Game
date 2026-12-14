@@ -338,6 +338,7 @@ export class KolusWay {
           sc.set(0.11 + rng() * 0.07, h * fade, len * (0.8 + rng() * 0.4));
           v.set(xb + 0.02, y - 0.012, z);
           m.compose(v, q, sc); dr.setMatrixAt(n++, m);
+          (this.driftAt || (this.driftAt = [])).push({ x: xb + 0.02, y: y - 0.012, z, r: sc.x, len: sc.z, h: sc.y });
         }
       }
       dr.count = n; dr.receiveShadow = true; dr.castShadow = false; dr.name = 'stair-drifts';
@@ -1070,6 +1071,19 @@ export class KolusWay {
 
   /** True when a foot comes down on Row 18's fused glass (for the step sound). */
   isGlass(x, z) { return x > ROW18.x0 && x < ROW18.x1 && Math.abs(z - ROW18.z) < 1.2; }
+
+  /** A foot set down on the stair: if it lands in one of the drifts at the back of a tread it sinks a little, the
+   *  sand hisses instead of the stone knocking, and a little of it is kicked off down the stair. */
+  stairSand(x, y, z) {
+    if (!this.driftAt || x < WAY_END || x > WAY_END + 20) return false;
+    for (const D of this.driftAt) {
+      if (Math.abs(y - D.y) > 0.25 || Math.abs(x - D.x) > D.r + 0.06 || Math.abs(z - D.z) > D.len + 0.05) continue;
+      // (a little of the drift goes off the tread's nose with the step, down toward the next one)
+      this._puff(x + 0.04, D.y + 0.02, z, -1, 0, 0.5 + D.h * 3);
+      return true;
+    }
+    return false;
+  }
 
   update(dt, player, sound, night = 0) {
     this.night = night;

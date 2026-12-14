@@ -126,7 +126,7 @@ class Game {
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
     this.ray = new RayArm(); this.scene.add(this.ray.group);
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
-    this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); if (surface !== 'wet' && this.way && this.way.isGlass(x, z)) surface = 'glass'; this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
+    this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); if (surface !== 'wet' && this.way && this.way.isGlass(x, z)) surface = 'glass'; else if (this.way && this.way.stairSand(x, y, z)) surface = 'sand'; this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     // the water only lies in the valley (water.js): the low ground down Kolu's Way is dry
     this.contact.isWet = (x, z) => !!(this.world && this.world.water) && x < 32 && z > -28 && z < 16 && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
     this.lives = new Lives(this);             // his notes on the small lives (they outlive a world rebuild)
