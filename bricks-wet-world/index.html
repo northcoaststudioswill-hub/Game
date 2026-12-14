@@ -1721,12 +1721,12 @@ const GAS=building({x:29.4,z:11.6,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',s
  for(const x of[-2.2,2.2]){gbox(g,x,0,11,1,1.8,.7,vinyl('#ffffff'),.12);add(RBOX(.7,.4,.05,.04),GLASS,g,[x,1.35,11.37])}
  gbox(g,6.9,0,9.5,1.4,1.5,1.4,vinyl('#2f6fdb'),.3);   /* the blue slushie machine, as a step */
  /* Kevin on his pole */
- const kx=6.5,kz=16.5;add(CYL(.2,.2,9,12),chrome,g,[kx,4.5,kz]);
- const kev=new THREE.Group();kev.position.set(kx,9.6,kz);g.add(kev);
+ const kx=10,kz=10.5,KR=(()=>{const[x,,z]=toWorld(g,kx,0,kz);return terrainH(x,z)+4.1-g.position.y})(),KY=KR+3.7;GAS.kevY=KY;add(CYL(.2,.2,3.2,12),chrome,g,[kx,KR+1.6,kz]);
+ const kev=new THREE.Group();kev.position.set(kx,KY,kz);g.add(kev);
  add(CAP(1.05,3.4),vinyl('#e8b46a',{roughness:.5}),kev,[0,0,0],[0,0,Math.PI/2],[1,1,.85]);
  add(CAP(.62,4.1),vinyl('#c8402e'),kev,[0,.55,0],[0,0,Math.PI/2]);
  for(let i=-3;i<=3;i++)add(SPH(.09),vinyl('#ffd23d'),kev,[i*.5,1.17,0]);
- const[wx,wy,wz]=toWorld(g,kx,0,kz);colBox(wx,wz,2.6,1,wy+8.7,wy+10.75,g.rotation.y);
+ const[wx,wy,wz]=toWorld(g,kx,0,kz);colBox(wx,wz,2.6,1,wy+KY-.9,wy+KY+1.15,g.rotation.y);
 }
 
 /* Tony's: EAT HERE. OR DON'T. */
@@ -2323,7 +2323,7 @@ function makePart(x,y,z,where,id){
 makePart(TOWER.x,TOWER.base+15.8,TOWER.z,'the water tower','tower');
 makePart(...toWorld(CHURCH.g,0,15.4+1.4,-3.2),'the church steeple','steeple');
 makePart(0,3.3,-.5,'the lake that isn’t there','lake');
-makePart(...toWorld(GAS.g,6.5,10.75+1.4,16.5),'Kevin, at the Gas-N-Go','gas');
+makePart(...toWorld(GAS.g,10,GAS.kevY+1.15+1.4,10.5),'Kevin, on the Gas-N-Go car wash','gas');
 makePart(...toWorld(HALL.g,0,10.55+1.4,0),'the top of City Hall','hall');
 makePart(JUNE.top[0],JUNE.top[1]+1.4,JUNE.top[2],'June’s county-winning zucchini','june');
 makePart(WHEEL.x,WHEEL.cy+WHEEL.R+.6,WHEEL.z,'the top of Mort’s Wheel','wheel');
@@ -4989,7 +4989,7 @@ function updManholes(dt){for(const m of MANH){m.cool-=dt;if(m.t<=0){if(m.lid.pos
 /* leak rounds: hit the main valve and eight drips spring up around the district, on roofs and pipes and the street. Get them all before the
    clock runs out. Red-coin rounds, Drain Daddies style. */
 const LEAK={on:null,best:{}};
-const LEAKS=[{id:'town',name:'TOWN',x:6,z:-14,time:50,drips:()=>{const r=[];for(const B of[GAS,TIDE,GUT,HOA,SPIN])r.push([B.g.position.x,B.g.position.z]);
+const LEAKS=[{id:'town',name:'TOWN',x:7.1,z:-16.7,time:50,drips:()=>{const r=[];for(const B of[GAS,TIDE,GUT,HOA,SPIN])r.push([B.g.position.x,B.g.position.z]);
   for(const a of[.5,2.1,3.7])r.push([Math.cos(a)*24,Math.sin(a)*24]);return r}},
  {id:'bay',name:'BAYFRONT',x:-2,z:-212,time:65,drips:()=>{const r=[];for(const[g,lx,lz]of[[BAYB.lanes,6,2],[BAYB.mall,-10,0],[BAYB.mall,10,0],[BAYB.casino,6,8.4]]){const p=toWorld(g,lx,0,lz);r.push([p[0],p[2]])}
   r.push([BAYB.pier.x,BAYB.pier.z],[-34,-196],[34,-196],[100,-214]);return r}}];
@@ -8039,7 +8039,55 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
 {const _u=updStory;updStory=function(dt){_u(dt);updLake(dt)}}
 
 /* a build number on the title screen, so it's easy to tell which copy of the game a device has loaded */
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.5 · FULL LAKE';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.5'}
+/* 34.6: the lake square, tidied (Will: "that whole immediate area needs to be cleaned up and look nice"). A stone kerb runs round the
+   water with a gap where the pier lands, three benches and four lamps face the lake from the paving, and once the lake is drained the
+   town finds out what it has been dropping in there for forty years. Kevin moved to the car wash roof so he no longer stands in the
+   way at the water's edge. Mine. */
+{const E=LAKEEV,th=terrainH,stone=vinyl('#ddd2bb',{roughness:.85}),cap=vinyl('#cbbfa6',{roughness:.8});
+ /* the kerb: one smooth band round the water, broken at the pier */
+ const R0=16.35,R1=17.05,N=LITE?120:200,inGap=a=>{const x=Math.cos(a)*16.7,z=Math.sin(a)*16.7;return z>0&&Math.abs(x)<2.2};
+ const prof=a=>{const c=Math.cos(a),s=Math.sin(a),ti=th(c*R0,s*R0),to=th(c*R1,s*R1),top=Math.max(ti,to)+.17;
+  return[[R0,ti-.4],[R0,top-.04],[R0+.12,top],[R1-.12,top],[R1,top-.04],[R1,to-.08]].map(([r,y])=>[c*r,y,s*r])};
+ const pos=[],idx=[];let run=-1,prev=null;const ends=[];
+ for(let i=0;i<=N;i++){const a=i/N*TAU,g=inGap(a);if(g){if(prev!==null)ends.push(prev);prev=null;continue}
+  const base=pos.length/3;for(const p of prof(a))pos.push(...p);if(prev!==null){const b=prev;for(let k=0;k<5;k++)idx.push(b+k,base+k,b+k+1,b+k+1,base+k,base+k+1)}else ends.push(a);prev=base}
+ const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));kg.setIndex(idx);kg.computeVertexNormals();
+ const kerb=new THREE.Mesh(kg,stone);kerb.receiveShadow=true;world.add(kerb);E.kerb=kerb;
+ /* two stone posts where the pier meets the square */
+ for(const sx of[-1,1]){const x=sx*2.05,z=Math.sqrt(16.7*16.7-x*x),y=th(x,z);add(RBOX(.55,.75,.55,.08),stone,world,[x,y+.375,z]);add(RBOX(.68,.12,.68,.05),cap,world,[x,y+.8,z]);colBox(x,z,.28,.28,y,y+.86)}
+ /* benches on the paving, facing the water */
+ const wood=vinyl('#b8865a',{roughness:.7}),ironM=vinyl('#33403f',{roughness:.5,metalness:.3});
+ for(const a of[2.62,3.55,4.42]){const x=Math.cos(a)*18.3,z=Math.sin(a)*18.3,y=th(x,z),b=new THREE.Group();b.position.set(x,y,z);b.rotation.y=facing(x,z);world.add(b);
+  for(const k of[-.13,.07])add(RBOX(1.9,.07,.17,.03),wood,b,[0,.46,k]);add(RBOX(1.9,.07,.17,.03),wood,b,[0,.46,-.33]);
+  for(const yy of[.72,.92])add(RBOX(1.9,.12,.05,.02),wood,b,[0,yy,-.44]);
+  for(const sx of[-.82,.82]){add(RBOX(.07,.46,.5,.02),ironM,b,[sx,.23,-.13]);add(RBOX(.07,.62,.06,.02),ironM,b,[sx,.68,-.45],[-.1,0,0]);add(RBOX(.07,.06,.4,.02),ironM,b,[sx,.62,-.1])}
+  colBox(x,z,1,.32,y,y+.5,b.rotation.y)}
+ /* lamps between them */
+ const glow=new THREE.MeshStandardMaterial({color:'#fff6dc',emissive:'#ffdf9a',emissiveIntensity:.7,roughness:.3});E.lampM=glow;
+ for(const a of[2.4,3.8,4.68,5.35]){const x=Math.cos(a)*19,z=Math.sin(a)*19,y=th(x,z),l=new THREE.Group();l.position.set(x,y,z);world.add(l);
+  add(CYL(.13,.16,.22,10),ironM,l,[0,.11,0]);add(CYL(.055,.07,3,8),ironM,l,[0,1.6,0]);add(CYL(.16,.1,.14,10),ironM,l,[0,3.12,0]);add(SPH(.24,12,10),glow,l,[0,3.38,0]);add(CYL(.06,.17,.1,10),ironM,l,[0,3.62,0]);colCyl(x,z,.14,y,y+3.6)}
+ /* what the lake was hiding: on the bed, only seen once it is drained */
+ const jk=new THREE.Group();world.add(jk);E.junk=jk;jk.visible=false;
+ const tire=vinyl('#2a2c30',{roughness:.9}),chrome=vinyl('#c8ccd0',{roughness:.3,metalness:.6}),ora=vinyl('#f07a24',{roughness:.6}),wh=vinyl('#f4f4f4',{roughness:.6});
+ {const t=add(new THREE.TorusGeometry(.42,.17,8,LQ(18)),tire,jk,[4.6,-2.82,-3.8],[Math.PI/2-.12,0,.3]);}
+ {const c=new THREE.Group();c.position.set(-5.6,-2.98,2.2);c.rotation.set(0,.7,.32);jk.add(c);E.cart=c;
+  for(const[w,h,d,x,y,z]of[[1,.04,.04,0,.95,.32],[1,.04,.04,0,.95,-.32],[.04,.04,.68,.5,.95,0],[.04,.04,.68,-.5,.95,0],[1,.04,.04,0,.35,.3],[1,.04,.04,0,.35,-.3],[.04,.6,.04,.48,.65,.3],[.04,.6,.04,.48,.65,-.3],[.04,.6,.04,-.48,.65,.3],[.04,.6,.04,-.48,.65,-.3],[.04,.04,.7,-.62,1.05,0]])add(new THREE.BoxGeometry(w,h,d),chrome,c,[x,y,z]);
+  for(const k of[-.3,-.1,.1,.3])add(new THREE.BoxGeometry(.95,.02,.02),chrome,c,[0,.65,k]);for(const[x,z]of[[.4,.26],[.4,-.26],[-.4,.26],[-.4,-.26]])add(CYL(.08,.08,.05,10),tire,c,[x,.1,z],[Math.PI/2,0,0])}
+ {const k=new THREE.Group();k.position.set(1.8,-3,-6.2);k.rotation.set(0,0,1.25);jk.add(k);add(new THREE.ConeGeometry(.26,.75,12),ora,k,[0,.42,0]);add(CYL(.17,.21,.12,12),wh,k,[0,.45,0]);add(new THREE.BoxGeometry(.6,.05,.6),ora,k,[0,.03,0])}
+ {const b=new THREE.Group();b.position.set(-1.2,-2.97,6.4);b.rotation.y=2.2;jk.add(b);add(RBOX(.28,.5,.3,.08),vinyl('#5a3a22',{roughness:.8}),b,[0,.25,0]);add(RBOX(.3,.16,.52,.07),vinyl('#5a3a22',{roughness:.8}),b,[0,.08,.12])}
+ {const tv=new THREE.Group();tv.position.set(6.6,-2.92,2.6);tv.rotation.set(-.35,-.9,0);jk.add(tv);add(RBOX(1,.8,.75,.1),vinyl('#6a6e74',{roughness:.6}),tv,[0,.4,0]);add(new THREE.BoxGeometry(.78,.58,.02),vinyl('#1c2226',{roughness:.2}),tv,[0,.42,.38])}
+ /* one draw per material for the junk */
+ {jk.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(jk.matrixWorld).invert(),mm=new THREE.Matrix4(),by=new Map();jk.traverse(o=>{if(o.isMesh){if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(o)}});
+  for(const[mat,ms]of by){const gs=ms.map(o=>{let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();for(const k of Object.keys(q.attributes))if(!['position','normal','uv'].includes(k))q.deleteAttribute(k);q.applyMatrix4(mm.multiplyMatrices(inv,o.matrixWorld));return q});
+   const mg=mergeGeometries(gs,false);gs.forEach(q=>q.dispose());if(!mg)continue;for(const o of ms)o.parent.remove(o);const one=new THREE.Mesh(mg,mat);one.castShadow=true;jk.add(one)}
+  for(const c of jk.children.slice())if(c.isGroup&&!c.children.length)jk.remove(c)}
+ E.junkAt=[[4.6,-3.8,"Somebody threw a whole tire in the lake. Respect the commitment."],[-5.6,2.2,"A shopping cart. Forty years underwater and the wheel still wobbles."],
+  [1.8,-6.2,"A traffic cone. So that's where the roadworks went."],[-1.2,6.4,"One boot. I don't wanna know where the other one is, bro."],[6.6,2.6,"A TV. Bet it still gets channel four."]];
+ {const _ls=lakeSet;lakeSet=function(full){_ls(full);if(E.junk)E.junk.visible=!full}}
+ {const _ul=updLake;updLake=function(dt){_ul(dt);if(state!=='play'||!E.junk)return;if(E.st===1&&E.t>8.5)E.junk.visible=true;
+  if(E.st===3&&!INDOOR&&P.y<-1)for(const[x,z,line]of E.junkAt)if(Math.hypot(P.x-x,P.z-z)<2.6){sayOnce('junk'+x,line);break}}}
+}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.6 · LAKE SQUARE';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.6'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
