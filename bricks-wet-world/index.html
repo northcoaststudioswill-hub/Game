@@ -1724,7 +1724,7 @@ const HALL=building({x:0,z:-31,w:16,d:10,h:7,wall:'#f3ead8',roof:'#8a78d8',door:
 const GAS=building({x:29.4,z:11.6,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',shop:'gas',sign:'GAS-N-GO',sub:'KEVIN TWO · SINCE 2017',sbg:'#ef4b4b',sfg:'#ffffff',ssc:'#ffe9a8'});
 {
  const g=GAS.g;
- for(const x of[-5,5])for(const z of[8,11.8])add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z]);
+ for(const x of[-5,5])for(const z of[8,11.8]){if(x===-5&&z===11.8)continue;/* 35.9: this corner post stood in the street */add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z])}
  gbox(g,0,5.3,9.9,12.5,.6,6.3,vinyl('#ef4b4b'),.2);
  for(const x of[-2.2,2.2]){gbox(g,x,0,11,1,1.8,.7,vinyl('#ffffff'),.12);add(RBOX(.7,.4,.05,.04),GLASS,g,[x,1.35,11.37])}
  gbox(g,6.9,0,9.5,1.4,1.5,1.4,vinyl('#2f6fdb'),.3);   /* the blue slushie machine, as a step */
@@ -1823,10 +1823,10 @@ const YUKON={x:-27,z:-6.8};
 /* Mort's golden garden and the cellar door, below the Wheel */
 const MGARD={x:-46,z:-52};let GROW=-1.5;
 /* the beds start as far back as they can while staying off the road (the ring road clips the back of the plot) */
-{const gg=new THREE.Group();gg.position.set(-46,0,-52);gg.rotation.y=facing(-46,-52);gg.updateMatrixWorld();let bestN=-1;for(const z0 of[-1.5,-.5,.5,1.5,2.5]){let n=0;for(let rI=0;rI<3;rI++)for(let i=0;i<6;i++){const[x,,z]=toWorld(gg,-3.5+i*1.4,0,z0+rI*1.5);if(roadD(x,z)>=RW/2+.5)n++}if(n>bestN){bestN=n;GROW=z0}}}
+{const gg=new THREE.Group();gg.position.set(-46,0,-52);gg.rotation.y=facing(-46,-52);gg.updateMatrixWorld();let bestN=-1;for(const z0 of[-1.5,-.5,.5,1.5,2.5]){let n=0;for(let rI=0;rI<3;rI++)for(let i=0;i<6;i++){const[x,,z]=toWorld(gg,-3.5+i*1.4,0,z0+rI*1.5);if(roadD(x,z)>=3.7)n++}if(n>bestN){bestN=n;GROW=z0}}}
 {
  const gx=-46,gz=-52,gg=new THREE.Group();gg.position.set(gx,terrainH(gx,gz),gz);gg.rotation.y=facing(gx,gz);world.add(gg);gg.updateMatrixWorld();
- for(let rI=0;rI<3;rI++)for(let i=0;i<6;i++){const[x,,z]=toWorld(gg,-3.5+i*1.4,0,GROW+rI*1.5),y=terrainH(x,z);if(roadD(x,z)<RW/2+.5)continue;add(CYL(.03,.04,.7,6),vinyl('#8a6a1e'),world,[x,y+.35,z]);add(SPH(.26,12,10),goldM,world,[x,y+.85,z],[0,0,0],[1,1.15,1]);add(SPH(.14,10,8),goldM,world,[x+.2,y+.5,z],[0,0,0],[1.4,.4,.8])}
+ for(let rI=0;rI<3;rI++)for(let i=0;i<6;i++){const[x,,z]=toWorld(gg,-3.5+i*1.4,0,GROW+rI*1.5),y=terrainH(x,z);if(roadD(x,z)<3.7)continue;add(CYL(.03,.04,.7,6),vinyl('#8a6a1e'),world,[x,y+.35,z]);add(SPH(.26,12,10),goldM,world,[x,y+.85,z],[0,0,0],[1,1.15,1]);add(SPH(.14,10,8),goldM,world,[x+.2,y+.5,z],[0,0,0],[1.4,.4,.8])}
  const cx=-37.5,cz=-54.5,cg=new THREE.Group();cg.position.set(cx,terrainH(cx,cz)-.15,cz);cg.rotation.y=facing(cx+58,cz+64)+Math.PI;world.add(cg);
  {const k=sink(cg,0,0,3,2.6);gbox(cg,0,-k,0,3,.9+k,2.6,vinyl('#b8bcc2',{roughness:.7}),.1)}
  for(const s of[-1,1])add(RBOX(1.3,.1,2.3,.04),vinyl('#7a4a3a',{roughness:.6}),cg,[s*.68,1.05,0],[0,0,-s*.12]);
@@ -8291,7 +8291,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.8 · BAYWALK';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.8'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.9 · CLEAN STREETS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.9'}
 /* ---------- 35.5 · THE TOWN'S HISTORY ----------
    Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
    town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
@@ -8350,6 +8350,15 @@ window.__bww&&(window.__bww.HIST=HIST);
    no car without a cast member in it). They get what a lot in a wet town has instead: puddles that Brick can squeegee for a few bucks,
    storm drains, a row of trees along each edge, a sign at each entrance, two stray carts at the Mall, the Mall's west wing boarded up
    since the 2017 flood (canon: "the west wing lasted till the flood"), and a valet stand at the Lucky Dome. Mine (flagged). */
+/* 35.9: the drives up to the Lucky Dome, the Mall and Gutter Lanes ran their asphalt right into the front doors (and the Mall's canopy
+   post stood in the drive). Each drive now ends where its turning circle and the sidewalk round it stay clear of the building, so
+   the sidewalk meets the front. The bayfront ground is repainted from the trimmed roads. (Will: "the buildings and how they meet the
+   street should look good"; "we don't need poles sticking out of the street".) */
+{let ch=0;const XB=[];try{const M=BAYB.mall;M.updateMatrixWorld(true);for(const lx of[-5.6,5.6]){const[a,,b]=toWorld(M,lx,0,12.5);XB.push([a,b])}}catch(e){}   /* the Mall's canopy posts carry no collider */
+ for(const[x,ze]of[[-60,-241],[62,-242],[152,-240]]){const R=ROADS.find(r=>r[0]===x&&r[2]===x&&r[3]===ze);if(!R)continue;
+  let z=ze;for(;z<ze+14;z+=.25){let ok=true;for(let k=0;k<16&&ok;k++){const a=k/16*TAU,px=x+Math.cos(a)*4.8,pz=z+Math.sin(a)*4.8;if(Math.sin(a)>.2)continue;if(!spotFree(px,pz))ok=false}for(const[bx,bz]of XB)if(Math.hypot(bx-x,bz-z)<4.9)ok=false;if(ok)break}
+  if(z!==ze){R[3]=z;ch++}}
+ if(ch){RDG.n=-1;try{const old=GROUNDT.find(m=>m.userData.tc.z<-150).material,nm=paintMat('groundCol',groundGLSL(-280,-504,280,-142));for(const m of GROUNDT)if(m.material===old)m.material=nm;old.dispose()}catch(e){}}}
 var LOTX={pud:[],lots:[]};
 {const H=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
  const pudM=new THREE.MeshStandardMaterial({color:'#4f6f8f',roughness:.04,metalness:.35,transparent:true,opacity:.82,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -8377,7 +8386,7 @@ var LOTX={pud:[],lots:[]};
    const s=.8+H(x,z)*.35;add(CYL(.1*s,.13*s,1.6*s,8),trunk,world,[x,y+.25+.8*s,z]);add(SPH(.85*s,10,8),leaf,world,[x,y+.25+2*s,z]);add(SPH(.6*s,10,8),leaf,world,[x+.35*s,y+.25+2.5*s,z-.2*s]);
    colCyl(x,z,.25,y,y+2.6)}
   /* the entrance sign, set at the boulevard end of the drive */
-  {const x=cx-4.2,z=z0-1.2;if(spotFree(x,z)){const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);world.add(g);
+  {const x=cx-6.6,z=z0-1.8;if(spotFree(x,z)){const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);world.add(g);
    for(const s of[-1,1])add(CYL(.06,.06,2.2,8),post,g,[s*1.15,1.1,0]);signPlane(g,signTex(sg[0],sg[1],sg[2],sg[3]),0,1.75,.04,2.6);signPlane(g,signTex(sg[0],sg[1],sg[2],sg[3]),0,1.75,-.04,2.6,Math.PI);colBox(x,z,1.3,.2,y,y+2.3,0)}}
  });
  /* the Mall: two stray carts, and the west wing boarded up since the flood */
@@ -8488,6 +8497,41 @@ function bayPrompt(){if(INDOOR||state!=='play')return null;
  if(!b)return null;return{t:'Pick up the litter'+(detFound('bl'+b.i)?'':' · $1'),f:()=>bayPick(b)}}
 {const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return bayPrompt()}}
 window.__bww&&(window.__bww.BAYX=BAYX);
+/* 35.9: collision for things you could walk through (Will: "we need things to have proper collision detection").
+   1. The river bridges' railings had no collider at all: Brick could walk off the side of any bridge. Each railing gets a thin wall,
+      except where a railing end pokes into a road (the slanted Brickland bridge), so traffic isn't blocked.
+   2. Thin upright posts and columns (City Hall's portico, the Gas-N-Go canopy, lamp and sign posts, fence and rail posts...) were
+      drawn with no collider. Once play starts, every upright cylinder that stands on the ground, hasn't moved for two seconds and
+      has no collider round it gets one. Posts in the traffic lane are left alone. */
+{for(const[bi,[cx,cz,ry,len]]of BRIDGES.entries()){const lim=bi===4?3.4:RW/2+.4;const c=Math.cos(ry),s=Math.sin(ry),half=(len-.4)/2;
+  for(const zl of[-3.15,3.15]){const pts=[];for(let u=-half;u<=half+.01;u+=.5){const x=cx+u*c+zl*s,z=cz-u*s+zl*c;pts.push([u,roadD(x,z)>=lim])}
+   /* runs of railing that stay out of the traffic lane */
+   let a=null;for(let i=0;i<=pts.length;i++){const ok=i<pts.length&&pts[i][1];if(ok&&a===null)a=pts[i][0];if((!ok||i===pts.length)&&a!==null){const b=pts[Math.max(0,i-1)][0];if(b-a>.4){const m=(a+b)/2;
+     colBox(cx+m*c+zl*s,cz-m*s+zl*c,(b-a)/2,.09,DECK-.1,DECK+1.35,ry)}a=null}}}}}
+/* the slanted Brickland bridge ends in the Brickland junction: the railing ran on into the road there. Trim the rails and drop the
+   posts that stood in the junction, so the railing stops at the kerb. */
+{const[cx,cz,ry,len]=BRIDGES[4]||[];const g=world.children.find(o=>o.isGroup&&Math.abs(o.position.x-cx)<.01&&Math.abs(o.position.z-cz)<.01);
+ if(g){g.updateMatrixWorld(true);const c=Math.cos(ry),s=Math.sin(ry),half=(len-.4)/2,V=new THREE.Vector3();
+  for(const m of g.children.slice()){if(!m.isMesh||m.geometry.type!=='CylinderGeometry')continue;const zl=m.position.z;if(Math.abs(Math.abs(zl)-3.15)>.01)continue;
+   if(Math.abs(m.rotation.z-Math.PI/2)<.01){let a=null,b=null;for(let u=-half;u<=half+.01;u+=.25){const x=cx+u*c+zl*s,z=cz-u*s+zl*c;if(roadD(x,z)>=3.4){if(a===null)a=u;b=u}}
+     if(a!==null&&b-a<2*half-.2){m.scale.y=(b-a)/(2*half);m.position.x=(a+b)/2}}
+   else{m.getWorldPosition(V);if(roadD(V.x,V.z)<3.4)m.visible=false}}}}
+var POSTX={done:false,t:0,cand:null,added:0};
+function postScan(){const B=new THREE.Box3(),out=[];world.updateMatrixWorld(true);
+ world.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||m.geometry.type!=='CylinderGeometry')return;let n=m;while(n){if(!n.visible||(n.userData&&n.userData.legs))return;n=n.parent}
+  const p=m.geometry.parameters,r=Math.max(p.radiusTop,p.radiusBottom);if(r<.05||r>.6)return;
+  const e=m.matrixWorld.elements,ux=e[4],uy=e[5],uz=e[6],ul=Math.hypot(ux,uy,uz);if(ul<1e-6||uy/ul<.96)return;   /* upright only */
+  B.setFromObject(m);const h=B.max.y-B.min.y;if(h<1.2)return;const x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;if(Math.abs(x)>600||Math.abs(z)>600)return;
+  const rr=r*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[8],e[9],e[10]));
+  const g=Math.max(terrainH(x,z),supportAt(x,z,B.min.y+.5)[0]);if(Math.abs(B.min.y-g)>.45)return;if(roadD(x,z)<RW/2+.3)return;
+  out.push({m,x,z,r:rr,y0:B.min.y,y1:B.max.y})});return out}
+function postPass(dt){if(POSTX.done||state!=='play')return;POSTX.t+=dt;if(POSTX.t<1.5)return;
+ if(!POSTX.cand){POSTX.cand=postScan();POSTX.t=0;return}if(POSTX.t<2)return;POSTX.done=true;const V=new THREE.Vector3();
+ for(const q of POSTX.cand){q.m.getWorldPosition(V);if(Math.abs(V.x-q.x)>.6||Math.abs(V.z-q.z)>.6)continue;   /* it moved: not a fixture */
+  let hit=false;for(const c of COLS){if(c.floorOnly||c.jet)continue;const d=c.k==='cyl'?Math.hypot(c.x-q.x,c.z-q.z)-c.r:over(c,q.x,q.z,0)?-1:9;if(d<q.r+.05&&(c.y1??99)>q.y0+.3&&(c.y0??-99)<q.y0+1.5){hit=true;break}}
+  if(hit)continue;colCyl(q.x,q.z,q.r+.02,q.y0,q.y1,{post:1});POSTX.added++}POSTX.cand=null}
+{const _u=updStory;updStory=function(dt){_u(dt);try{postPass(dt)}catch(e){POSTX.done=true}}}
+window.__bww&&(window.__bww.POSTX=POSTX);
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
