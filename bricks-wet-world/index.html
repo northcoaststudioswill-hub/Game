@@ -4516,7 +4516,7 @@ function cardNext(){nextCard();if(!cardOn&&CARDQ.after){const f=CARDQ.after;CARD
 function openingCards(){const done=[];const pg=PARTS.filter(p=>p.got).length;if(pg)done.push(pg+' of '+PARTS.length+' lazy river parts in.');
  for(const j of JOBS)if(j.done)done.push('Drain Daddies cleared '+j.title+'.');for(const r of RUNS)if(r.done)done.push(r.short+' brought in from '+r.shop+'.');
  if(done.length)showCard('PREVIOUSLY ON MISTAKE BAY','Previously…',done.slice(-4).join('\n'),4.6);
- showCard('● LIVE · CHANNEL SIX','TONIGHT: Brick wants to build a lazy river.','“'+pick(EPISODES)+'”',4.4);CARDQ.after=()=>setTimeout(()=>say(pick(LINES.hi)),400)}
+ showCard('● LIVE · CHANNEL SIX','TONIGHT: Brick is back in Mistake Bay.','“'+pick(EPISODES)+'”',4.4);CARDQ.after=()=>setTimeout(()=>say(pick(LINES.hi)),400)}
 /* the news crawl */
 let crawlX=0,crawlW=0;
 function canonCrawl(){const q=["H.O.A. REMINDER: NO AUDIBLE JOY AFTER 9 P.M.","TONY'S: EAT HERE. OR DON'T.","SWEAR JAR: $250 A SWEAR","KEVIN THE HOT DOG: KEVIN TWO, SINCE 2017","THE GOOSE HAS RETIRED. THE LAKE MONSTER WAS CUT.","MAYOR GLENN TAKES QUESTIONS: “EXCELLENT QUESTION. NEXT QUESTION.”"];
@@ -5950,9 +5950,8 @@ function updOpen(dt){const sh=OPN.shots[OPN.i];if(!sh)return;
  if(OPN.t>=sh.dur)nextShot()}
 function endOpening(){OPN.on=false;window.__opn=false;OPN.cam=null;document.body.classList.remove('opn');$('say').hidden=true;sayT=0;TUT.intro=true;tutSave();
  CAM.yaw=P.face+Math.PI;CAM.pitch=.32;CAM.tx=P.x;CAM.ty=P.y+1.7;CAM.tz=P.z;
- showCard('● LIVE · CHANNEL SIX','TONIGHT: Brick wants to build a lazy river.','“'+pick(EPISODES)+'”',4.4);
- showCard('HOW IT WORKS','Drain Daddies.','Jobs, service calls and supply runs make money. Money pays Gary to dig the river. Supply runs bring the tile. Eight lazy river parts fill it.',6.5);
- CARDQ.after=()=>tutBegin()}
+ showCard('● LIVE · CHANNEL SIX','TONIGHT: Brick is back in Mistake Bay.','“'+pick(EPISODES)+'”',4.4);
+ CARDQ.after=()=>{TUT.breathe=1;setTimeout(()=>{TUT.breathe=0;if(state==='play')tutBegin()},15000)}}
 
 /* ---------- the tutorial: the basics, one at a time, then the first shift: one of every main job, any order ---------- */
 const TUT={intro:false,stage:'',step:0,base:{},done:[],track:0,acc:0,dist:0,yaw:0,lx:0,lz:0,t:0};
@@ -7936,7 +7935,7 @@ function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plSlick(dt);pl
    pulls it himself (Will: "the pond draining should be something we do, not it just happens"): a red float bobs off the end of the
    pier with a chain running down to the plug, next to a sign that says DO NOT PULL. Brick pulls. A town with no water, his fault,
    is why he looks at the gardens round the ring. Saved; an old save that already played starts with the lake gone. Mine (flagged). */
-var LAKEEV={st:0,t:0,y:.3,done:false,said:0};
+var LAKEEV={st:0,t:0,y:.3,done:false,said:0};window.__bww.LAKEEV=LAKEEV;window.__bww.LAKESIGN=window.LAKESIGN;
 {const g=new THREE.Group();world.add(g);LAKEEV.g=g;const dx=-2.5,dz=-1.5,by=-3;LAKEEV.dx=dx;LAKEEV.dz=dz;
  const wm=new THREE.MeshStandardMaterial({color:'#2a8fc0',emissive:'#0a3a55',emissiveIntensity:.35,roughness:.12,metalness:.1,transparent:true,opacity:.9,side:THREE.DoubleSide});
  /* the water's edge follows the bowl at every level, so it never hangs over a lower street */
@@ -7971,12 +7970,38 @@ var LAKEEV={st:0,t:0,y:.3,done:false,said:0};
  LAKEEV.lchainAt(fx,LAKEEV.y-.05,fz);
  const sg=new THREE.Group();sg.position.set(-1.2,1.66,4.35);g.add(sg);add(CYL(.06,.06,1.5,8),vinyl('#8a5a32',{roughness:.7}),sg,[0,.75,0]);
  LAKEEV.nosign=signPlane(sg,signTex('DO NOT PULL','THE CHAIN. SERIOUSLY.','#c8262c','#ffffff','#ffe0e0'),0,1.55,.05,1.2,0);LAKEEV.nosignG=sg;
+ /* life on the lake (Will: "keep detailing the world"): a rowboat tied off the pier, three ducks, lily pads and cattails round the
+    rim. When the lake goes, the boat and the ducks are left sitting on the mud and the lily pads go down the drain with the water. */
+ {let sd=41017;const R=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646};
+  const wood=vinyl('#9a6236',{roughness:.7}),woodD=vinyl('#6e4424',{roughness:.8});
+  const boat=new THREE.Group();g.add(boat);LAKEEV.boat=boat;boat.userData.at=[2.75,9.2];
+  add(RBOX(1.25,.42,2.7,.16),wood,boat,[0,.12,0]);add(RBOX(1.02,.36,2.42,.12),woodD,boat,[0,.2,0]);add(RBOX(1.1,.08,.32,.03),wood,boat,[0,.36,.25]);
+  add(RBOX(.7,.32,.5,.12),wood,boat,[0,.12,1.42]);for(const sx of[-1,1])add(RBOX(.06,.05,1.9,.02),wood,boat,[sx*.42,.42,-.3],[0,sx*.12,sx*.18]);
+  const rope=add(CYL(.025,.025,1.5,5),vinyl('#d8c8a0',{roughness:.9}),boat,[-.62,.55,1.25],[0,0,Math.PI/2.6]);
+  const duckW=vinyl('#f4f1e8',{roughness:.6}),duckO=vinyl('#f08a24',{roughness:.5}),duckG=vinyl('#2e6b46',{roughness:.5});LAKEEV.ducks=[];
+  for(const[x,z,f]of[[-5.4,6.2,.6],[-6.6,4.6,1.2],[5.2,-4.8,-2]]){const d=new THREE.Group();d.userData.at=[x,z];d.rotation.y=f;g.add(d);LAKEEV.ducks.push(d);
+   add(SPH(.26,10,8),duckW,d,[0,.12,0],[0,0,0],[1,.75,1.35]);add(SPH(.14,10,8),duckG,d,[0,.36,.26]);add(RBOX(.1,.05,.14,.02),duckO,d,[0,.34,.42]);add(SPH(.1,8,6),duckW,d,[0,.2,-.32],[.5,0,0],[1,.7,1.2])}
+  const padM=new THREE.MeshStandardMaterial({color:'#3f9a4a',roughness:.6,side:THREE.DoubleSide}),pads=[];
+  for(let k=0;k<26&&pads.length<20;k++){const a=R()*TAU,r=5+R()*7.5,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<2.4&&z>2.5)continue;if(Math.hypot(x-LAKEEV.dx,z-LAKEEV.dz)<3.5)continue;pads.push([x,z,.25+R()*.3,R()*TAU])}
+  const pad=new THREE.InstancedMesh(new THREE.CircleGeometry(1,12,.35,TAU-.7),padM,pads.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3();
+  pads.forEach(([x,z,r,a],k)=>{Q.setFromEuler(new THREE.Euler(-Math.PI/2,0,a));M.compose(V.set(x,0,z),Q,S.set(r,r,r));pad.setMatrixAt(k,M)});pad.position.y=LAKEEV.y+.02;g.add(pad);LAKEEV.pads=pad;
+  /* cattails in clumps where the water meets the bank */
+  let kk=0,bd=9;LAKEEV.LV.forEach(([y],i)=>{if(Math.abs(y-.25)<bd){bd=Math.abs(y-.25);kk=i}});const rim=LAKEEV.LV[kk][1],NN=rim.length,ct=[];
+  for(let c=0;c<11;c++){const a=R()*TAU;if(Math.abs(Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2)))<.32)continue;const r0=rim[Math.round(a/TAU*NN)%NN]-.2;
+   for(let j=0;j<7;j++){const aa=a+(R()-.5)*.14,rr=r0+(R()-.5)*1.1,x=Math.cos(aa)*rr,z=Math.sin(aa)*rr;ct.push([x,terrainH(x,z),z,.8+R()*.6,(R()-.5)*.25,(R()-.5)*.25])}}
+  if(ct.length){const st=new THREE.InstancedMesh(new THREE.CylinderGeometry(.02,.03,1,4),vinyl('#5c8a3a',{roughness:.8}),ct.length),hd=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,.3,6),vinyl('#6b3e22',{roughness:.9}),ct.length),bl=new THREE.InstancedMesh(new THREE.ConeGeometry(.05,1,3),vinyl('#4f8f3a',{roughness:.8}),ct.length);
+   ct.forEach(([x,y,z,h,rx,rz],k)=>{Q.setFromEuler(new THREE.Euler(rx,0,rz));M.compose(V.set(x,y+h/2,z),Q,S.set(1,h,1));st.setMatrixAt(k,M);M.compose(V.set(x+rz*-h,y+h+.05,z+rx*h),Q,S.set(1,1,1));hd.setMatrixAt(k,M);
+    Q.setFromEuler(new THREE.Euler(-rx*2,k,rz*2+.3));M.compose(V.set(x+.05,y+h*.4,z),Q,S.set(1,h*.8,1));bl.setMatrixAt(k,M)});[st,hd,bl].forEach(m=>{m.castShadow=true;world.add(m)})}}
  LAKEEV.texFull=signTex('THE LAKE',"(IT'S RIGHT THERE)",'#0f6b8c','#ffffff','#bfeaf5');LAKEEV.texGone=signTex('THE LAKE',"(IT ISN'T THERE)",'#0f6b8c','#ffffff','#bfeaf5')}
+function lakeRide(t){const E=LAKEEV;if(!E.boat)return;const bob=E.st===0?Math.sin(T*1.4):0;
+ {const[x,z]=E.boat.userData.at,gh=terrainH(x,z),wet=E.y>gh+.15;E.boat.position.set(x,Math.max(E.y,gh+.08)+bob*.04,z);E.boat.rotation.set(wet?bob*.03:-.06,.18,wet?0:.22)}
+ E.ducks.forEach((d,k)=>{const[x,z]=d.userData.at,gh=terrainH(x,z);d.position.set(x,Math.max(E.y,gh)+(E.st===0?Math.sin(T*2+k*2)*.03:0),z)});
+ E.pads.position.y=E.y+.02;E.pads.visible=E.water.visible&&E.y>-2.6}
 function lakeSet(full){const E=LAKEEV;if(E.float){E.float.visible=E.lchain.visible=full;if(full){E.float.position.set(E.fx,.3,E.fz);E.lchainAt(E.fx,.25,E.fz)}}
  E.done=!full;E.st=full?0:3;E.y=full?.3:-3.2;E.water.position.y=E.y;E.shape(E.y);E.water.visible=full;E.whirl.material.opacity=0;E.pm.opacity=full?0:.75;
  if(full)E.plugAt(E.dx,-3.05,E.dz,0);else E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2);
- if(window.LAKESIGN){LAKESIGN.material.map=full?E.texFull:E.texGone;LAKESIGN.material.needsUpdate=true}}
-function lakeApply(){const s=STORY_SAVED||{};const played=!!(s.gl||s.dr||s.fx||(s.cd&&s.cd.length));lakeSet(!played)}
+ if(window.LAKESIGN){LAKESIGN.material.map=full?E.texFull:E.texGone;LAKESIGN.material.needsUpdate=true}lakeRide()}
+function lakeApply(){const s=STORY_SAVED||{};lakeSet(!s.gl)}
 lakeSet(true);
 {const _sv=storySave;storySave=function(){const o=_sv();o.gl=LAKEEV.done?1:0;return o}}
 {const _ap=storyApply;storyApply=function(){_ap();lakeApply()}}
@@ -7995,7 +8020,7 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
  if(E.st===0){if(RIV.idea||rivCount(1)>0){lakeSet(false);return}
   const r=Math.hypot(P.x,P.z);if(!INDOOR&&r<LAKE+1.5&&P.y<E.y+.2){P.soak=Math.max(P.soak||0,.9);sayOnce('lakeWet',"Lake's wet. Good lake.")}
   E.float.position.y=E.y+Math.sin(T*1.7)*.05;E.float.rotation.z=Math.sin(T*1.3)*.08;
-  if(!E.nudged&&playT>25&&!cine&&!INDOOR&&(!cardOn||playT>40)&&(($('tut')||{}).hidden!==false||playT>90)&&typeof PHN!=='undefined'&&!PHN.ping){E.nudged=true;
+  lakeRide();if(!E.nudged&&!cine&&!INDOOR&&!cardOn&&((playT>45&&($('tut')||{}).hidden!==false&&!(typeof TUT!=='undefined'&&TUT.breathe))||playT>170)&&typeof PHN!=='undefined'&&!PHN.ping){E.nudged=true;
    storyPing(E.fx,1.2,E.fz,'the chain by the pier');say("Bro. There's a chain sticking out of the lake by the pier. With a sign. I gotta see.")}return}
  if(E.st!==1)return;E.t+=dt;const t=E.t;
  const k=sstep(1.2,11,t);E.y=lerp(.3,-3.2,k);E.water.position.y=E.y;E.shape(E.y);E.whirl.position.y=E.y+.03;E.whirl.rotation.z+=dt*(2+k*5);E.whirl.material.opacity=Math.min(1,t/1.5)*(1-sstep(9.5,11.2,t))*.85;E.whirl.scale.setScalar(1+k*.4);
@@ -8003,10 +8028,10 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
  if(t<1.4){const u=t/1.4;E.plugAt(E.dx+2.4*u,lerp(-3.05,-2.95,u)+2.6*Math.sin(u*Math.PI),E.dz-.6*u,Math.PI/2*u)}else if(!E.landed){E.landed=true;E.plugAt(E.dx+2.4,-2.95,E.dz-.6,Math.PI/2)}
  if((E.gl=(E.gl||0)-dt)<0&&t<10.5){E.gl=.45+Math.random()*.3;tone(180+Math.random()*80,70,.25,'sine',.18);if(Math.random()<.5)burst(E.dx+rnd(-1,1),E.y+.1,E.dz+rnd(-1,1),6,'#bfeaf5',2,3,.5,.8)}
  while(E.said<LAKE_LINES.length&&t>=LAKE_LINES[E.said][0]){const[,tx,w]=LAKE_LINES[E.said++];say(tx,w)}
- E.pm.opacity=.75*sstep(9,12,t);if(t>11.2)E.water.visible=false;
+ E.pm.opacity=.75*sstep(9,12,t);lakeRide();if(t>11.2)E.water.visible=false;
  if(t>15.5){E.st=3;E.done=true;dirty=.5;lakeSet(false);breaking('Local plumber pulls the plug on the town lake. "There was a sign," says everybody');
   showCard('ACT ONE · DAY ONE','The Big Glug','Brick pulled the plug on the lake. Mistake Bay has a hole in the middle and no water, and Brick has an idea.',5);
-  setTimeout(()=>banner("THE LAKE ISN'T THERE","The town lost its water, thanks to Brick. He thinks the ring of gardens round town could hold a river."),5400);
+  showCard('HOW IT WORKS','Drain Daddies.','Jobs, service calls and supply runs make money. Money pays Gary to dig the river. Supply runs bring the tile. Eight lazy river parts fill it.',6.5);
   if(typeof PHN!=='undefined'&&PHN.ping&&PHN.ping.key==='story')PHN.ping=null}}
 {const _h=storyHook;storyHook=function(){if(LAKEEV.st!==3)return;_h()}}
 {const _u=updStory;updStory=function(dt){_u(dt);updLake(dt)}}
