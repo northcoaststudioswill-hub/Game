@@ -2279,7 +2279,13 @@ export class KolusWay {
       b.flap = Math.max(0, b.flap - dt);
       const rock = Math.sin(b.ph * 0.9) * 0.06, beat = b.flap > 0 ? 0.15 + Math.sin(b.ph * 4.4) * 0.45 : 0.14 + Math.sin(b.ph * 0.7) * 0.04;
       b.L.rotation.z = -beat - rock; b.R.rotation.z = beat - rock;
-      let x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
+      // a gust shoves the whole circle off down-wind a few strides and rocks the halves; it works back up into
+      // the wind in the lull with a few beats
+      const kg = Math.max(0, (this.gust - 0.4) / 0.6);
+      b.gx = (b.gx || 0) + (kg * kg * 3.2 - (b.gx || 0)) * Math.min(1, dt * (kg * kg * 3.2 > (b.gx || 0) ? 0.8 : 0.25));
+      if (b.gx > 0.6 && kg < 0.2 && !b.perch && b.flap <= 0) { b.flap = 1.2; b.flapT = 5 + Math.random() * 4; }
+      if (kg > 0.3) { const sh = Math.sin(b.ph * 13 + b.cx) * 0.12 * kg; b.L.rotation.z -= sh; b.R.rotation.z -= sh; }
+      let x = b.cx + Math.cos(b.a) * b.r + b.gx, z = b.cz + Math.sin(b.a) * b.r * 0.8;
       let y = b.h + (this._klift || 0) + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
       if (b.stoop) {
         // 2 s down (wings tucked), then 7 s climbing back with hard beats
@@ -2341,7 +2347,7 @@ export class KolusWay {
         continue;
       }
       b.g.position.set(x, y, z);
-      b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1), 'YXZ');
+      b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1) + Math.sin(b.ph * 2.3 + b.cz) * 0.18 * kg, 'YXZ');
     }
     // at dusk they fold and drop away down the face to wherever they keep the night, and come up again at dawn
     const kon = this._kiteOn ?? 1;
