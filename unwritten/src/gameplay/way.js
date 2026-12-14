@@ -1516,7 +1516,7 @@ export class KolusWay {
     };
     const near = (g) => g.visible && Math.abs(g.position.x - player.x) < 22 && Math.hypot(g.position.x - player.x, g.position.z - player.z) < 22;
     const sUp = this._shimUp ?? 1;
-    for (const L of this.lizards) if (near(L.g) && sUp > 0.05) { const g = L.g, gy = L.run ? this._top(g.position.x, g.position.z) : L.baseY; put(g.position.x, gy, g.position.z, g.rotation.y, 0.075 * sUp, 0.16 * sUp, g.position.y - gy); }
+    for (const L of this.lizards) if (near(L.g) && (L.up ?? sUp) > 0.05) { const g = L.g, sUp = L.up ?? this._shimUp ?? 1, gy = L.run ? this._top(g.position.x, g.position.z) : L.baseY; put(g.position.x, gy, g.position.z, g.rotation.y, 0.075 * sUp, 0.16 * sUp, g.position.y - gy); }
     // a spall at rest is a chip among the dead chips, which have none: it only gets one while it is off the ground
     for (const h of this.hoppers) if ((h.hop || h.skid) && near(h.g)) { const g = h.g, gy = this._top(g.position.x, g.position.z); put(g.position.x, gy, g.position.z, g.rotation.y, 0.05, 0.06, g.position.y - gy); }
     const tUp = this._tallyUp ?? 1;
@@ -1680,6 +1680,9 @@ export class KolusWay {
     for (const L of this.lizards) {
       L.t += dt;
       const g = L.g;
+      // at dusk they go down into their joints not all together but one here, one there, the way lamps go out;
+      // and in the morning they come up the same way
+      L.up = Math.max(0, Math.min(1, ((this._shimUp ?? 1) - (L.upOff ?? (L.upOff = Math.random() * 0.45))) / 0.55));
       if (L.run) {
         // a slide: flat and fast and dead straight, the way a stone goes over sand, with a little hop from
         // stone to stone and the head down; it stops with a turn to set itself square
@@ -1748,7 +1751,7 @@ export class KolusWay {
       L.bob -= dt;
       const b = L.bob < 0 && L.bob > -0.4 ? Math.abs(Math.sin(-L.bob * 15.7)) * 0.016 : 0;
       // the knocks themselves: a click for each, and a breath of stone dust off the struck end
-      if (L.bob < 0 && !L.tapped && (this._shimUp ?? 1) > 0.9) {
+      if (L.bob < 0 && !L.tapped && L.up > 0.9) {
         L.tapped = true;
         if (d < 9 && sound && sound.shimTap) sound.shimTap(g.position);
         if (d < 12) { const hx = g.position.x + Math.sin(g.rotation.y) * 0.05 * g.scale.x, hz = g.position.z + Math.cos(g.rotation.y) * 0.05 * g.scale.x; this._puff(hx, g.position.y + 0.03, hz, 0, 0, 0.35); }
@@ -1756,7 +1759,7 @@ export class KolusWay {
       if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; L.tapped = false; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
       g.children[0].position.y = 0.012 + b; L.head.position.y = 0.034 + b * 1.3;
       // down into the joint at dusk (head first), up out of it in the morning
-      const up = this._shimUp ?? 1;
+      const up = L.up;
       g.position.y = L.baseY - 0.09 * (1 - up); g.rotation.x = 0.5 * (1 - up) * (up > 0 ? 1 : 0);
       // going down into the joint, and coming up out of it, it grinds out a little stone dust
       const half = up > 0.5;
