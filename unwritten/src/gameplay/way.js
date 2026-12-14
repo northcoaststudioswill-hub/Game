@@ -818,7 +818,7 @@ export class KolusWay {
         L.add(new THREE.Mesh(cinderHalf(-1), mat)); R.add(new THREE.Mesh(cinderHalf(1), mat));
         g.add(L, R); g.scale.setScalar(0.4); g.visible = false; g.name = 'cinder';
         this.group.add(g);
-        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: (2.5 + rng() * 2.5) * (k === 2 ? 0.6 : 1), ph: k, dart: 0, last: new THREE.Vector3(hx, hy, hz) };
+        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: (2.5 + rng() * 2.5) * (k === 2 ? 0.6 : 1), ph: k, dart: 0, up: [0.05, 0.3, 0.15, 0.4, 0][k] ?? 0.2, under: true, con: 0, last: new THREE.Vector3(hx, hy, hz) };
       });
     }
 
@@ -2188,15 +2188,30 @@ export class KolusWay {
       if (sound && sound.cinderCrackle && player && Math.random() < dt * 0.35) { const dd = Math.hypot(x - player.x, y - player.y - 1.2, z - player.z); if (dd < 4) sound.cinderCrackle(b.g.position); }
       // a dart shakes sparks off it
       const S = this.sparks;
-      if (S && Math.random() < dt * (b.dart > 0 ? 14 : 0.8)) {
+      if (S && !b.under && Math.random() < dt * (b.dart > 0 ? 14 : 0.8)) {
         const i = S.next; S.next = (S.next + 1) % S.N;
         S.x[i] = x + (Math.random() - 0.5) * 0.12; S.y[i] = y; S.z[i] = z + (Math.random() - 0.5) * 0.12; S.vy[i] = -0.15 - Math.random() * 0.3; S.age[i] = 0;
       }
       const curl = 0.35 + Math.sin(b.ph * 15) * 0.45; b.L.rotation.z = -curl; b.R.rotation.z = curl;
-      // coming up out of the cracks as the dark comes, small at first, and back into them at first light
-      const con = this._cinderOn ?? 1;
-      if (con < 1) { const e = con * con * (3 - 2 * con); b.g.position.y -= (1 - e) * 4; b.g.scale.setScalar(0.4 * (0.25 + 0.75 * e)); }
+      // coming up out of the cracks as the dark comes, small at first, and back into them at first light; not all
+      // at once but one and then another, the crack glowing under each a while before it breaks out of it in a
+      // little burst of sparks and a crackle (and at first light they go back down the same way, one by one)
+      const con = Math.max(0, Math.min(1, ((this._cinderOn ?? 1) - b.up) / 0.55)), rising = con > b.con; b.con = con;
+      const q = b.g.position, gq = terrainHeight(q.x, q.z);
+      // (it sinks a stride below the ground whatever height it was flying at, so none is left hanging in the air)
+      if (con < 1) { const e = con * con * (3 - 2 * con); q.y -= (1 - e) * (Math.max(0, q.y - gq) + 1); b.g.scale.setScalar(0.4 * (0.25 + 0.75 * e)); }
       else if (b.g.scale.x !== 0.4) b.g.scale.setScalar(0.4);
+      const under = q.y < gq - 0.02;
+      // (once out, it is out: bobbing back across the lip as it climbs does not set it off again)
+      if (con <= 0) b.out = false; else if (con >= 1) b.out = true;
+      if (under !== b.under && con > 0 && con < 1 && (under ? b.out && !rising : !b.out && rising)) {
+        b.out = !under;
+        if (S) for (let k = 0, n = under ? 4 : 10; k < n; k++) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = q.x + (Math.random() - 0.5) * 0.2; S.y[i] = terrainHeight(q.x, q.z) + 0.03; S.z[i] = q.z + (Math.random() - 0.5) * 0.2; S.vy[i] = under ? -0.1 : 0.4 + Math.random() * 0.6; S.age[i] = 0; }
+        const pd = player ? Math.hypot(q.x - player.x, q.z - player.z) : 99;
+        if (pd < 22 && sound && sound.cinderCrackle) sound.cinderCrackle(q);
+        if (!under && rising && pd < 12) this._note('cinder-rise', q.x, q.z, 13);
+      }
+      b.under = under;
     }
     this._pools();
   }
@@ -2209,7 +2224,7 @@ export class KolusWay {
       const p = b.g.position, V = b.visit, onPipe = V && V.s.w && b.vw > 0.3;
       const gy = V && !V.s.w && b.vw > 0.5 ? V.s.y : this._top(p.x, p.z), h = Math.max(0, p.y - gy);
       // fanned by a gust, the round on the ground under it brightens with it
-      let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * con * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i)) * (1 + 0.6 * (this._cfan || 0));
+      let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * Math.min(con, b.con ?? 1) * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i)) * (1 + 0.6 * (this._cfan || 0));
       const r = 0.5 + h * 0.35;
       m.makeScale(r, 1, r).setPosition(p.x, gy + 0.03, p.z); M.setMatrixAt(i, m);
       M.setColorAt(i, c.setRGB(0.42 * a, 0.16 * a, 0.05 * a));
