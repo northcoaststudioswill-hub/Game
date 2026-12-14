@@ -6964,8 +6964,8 @@ const IBLD={
  'CITY HALL':{th:'office',who:'CLERK RHODA',blurb:'Mayor Glenn is "in a meeting". The meeting is a nap.',sbg:'#3e3270',
   lines:["Permits are on the left. The left is closed.","The mayor's door is locked from the inside. He's fine. Probably.","You want to dig a river? There's a form. The form is also a river."],
   p1:'Read the notice board',p2:'Talk to the clerk',fix:'the water fountain',pay:15},
- 'GAS-N-GO':{th:'store',who:'KEVIN TWO',blurb:'Kevin Two has run this place since 2017. Kevin One is a legend.',sbg:'#ef4b4b',
-  lines:["Hot dogs rotate. That's how you know they're alive.","Pump four takes exact change and bad feelings.","Kevin One left in a hurry. He left his hat. I wear the hat."],fix:'the slushie drain',pay:15},
+ 'GAS-N-GO':{th:'store',who:'VERN',blurb:'Kevin Two has stood on the pole since 2017. Kevin One is a legend. Vern is unimpressed by both.',sbg:'#ef4b4b',
+  lines:["Hot dogs rotate. That's how you know they're alive.","Pump four takes exact change and bad feelings.","Kevin One's cap is in the case. Kevin One was a hot dog. Don't make it weird.","Employee of the month. Nineteen ninety-eight. Nobody took the photo down. Nobody wanted it."],fix:'the slushie drain',pay:15},
  "TONY'S":{th:'diner',who:'TONY',blurb:"EAT HERE. OR DON'T. Tony is fine with either.",sbg:'#ff5fa2',
   lines:["The special is whatever's left. It's always special.","I don't do reviews. I do soup.","You touch my grease trap, you treat it with respect."],fix:'the grease trap',pay:15},
  'SPIN CITY':{th:'wash',who:'DOT',blurb:'Six washers. Five work. Number four floods for fun.',sbg:'#2f6fdb',
@@ -7288,7 +7288,7 @@ const IBX={
  'GAS-N-GO':(R,t,g)=>{insBox(R,g,-3.8,0,-3,1,.9,.8,'#2a2a30',true);add(RBOX(.9,.8,.7,.04),GLASS,g,[-3.8,1.3,-3]);insCyl(g,-3.8,.9,-3,.2,.2,'#d8b060');
   add(CYL(.32,.32,.06,16),insM('#ef4b4b'),g,[-3.8,1.13,-3]);add(new THREE.SphereGeometry(.22,12,8,0,6.3,0,1.6),insM('#ef4b4b'),g,[-3.8,1.15,-3]);
   insBox(R,g,3.8,0,-3,1.4,1.6,.4,'#ffd23d',true);for(let i=0;i<8;i++)insBox(R,g,3.3+(i%4)*.33,.75+(i>>2)*.45,-2.78,.28,.36,.03,['#ff5fa2','#3ac8ff','#7ad860','#ff9a3a'][i%4]);
-  t.pts=[insP(-3.8,-1.9,"Look at Kevin One's hat",()=>{say(pick(["Kevin One wore this hat for thirty years. It's mostly sweat now. Sacred sweat.","Legend says Kevin One fixed the pumps in '98 with this hat and a straw."]));setTimeout(()=>say("Don't breathe on the glass. He'd know.",'KEVIN TWO'),2400)}),
+  t.pts=[insP(-3.8,-1.9,"Look at Kevin One's hat",()=>{say(pick(["Kevin One wore this cap on top of the pole for nineteen years. It's mostly weather now. Sacred weather.","Legend says Kevin One fixed the pumps in '98 with this hat and a straw."]));setTimeout(()=>say("Don't breathe on the glass. He'd know.",'VERN'),2400)}),
    insP(3.8,-1.9,'Buy a scratch ticket · $1',C=>insBuy(1,()=>{noise(.25,2000,1,.05,'highpass',3000);const r=Math.random(),w=r<.02?20:r<.12?5:r<.35?2:0;if(w){money+=w;insCash();SFX.win();say('Won $'+w+'! '+(w>=20?'Kevin Two is crying.':"I'm basically rich."))}else say(pick(["Nothing. The ticket said 'try again'. Rude.","Three lemons. Lemons don't count. Apparently."]))}))]},
  'MISTAKE BAY MALL':(R,t,g)=>{insCyl(g,3.8,0,-2.4,1.1,.5,'#c8ccd4',20);add(CYL(.95,.95,.04,20),insM('#4aa8e8',.1),g,[3.8,.48,-2.4]);insCyl(g,3.8,.5,-2.4,.15,1,'#c8ccd4');add(SPH(.3,12,10),insM('#4aa8e8',.1),g,[3.8,1.6,-2.4]);colCyl(R.ox+3.8,-2.4,1.1,FY,FY+.6);
   insBox(R,g,-3.8,0,-3.2,1.2,1.8,.2,'#2f6fdb',true);insPlane(g,1,1.3,canvasTex(128,160,(c,w,h)=>{c.fillStyle='#fbf8f0';c.fillRect(0,0,w,h);const S=['#ef4b4b','#9aa3ab','#3db35a','#9aa3ab','#ffd23d','#9aa3ab'];S.forEach((s,i)=>{c.fillStyle=s;c.fillRect(10+(i%2)*58,14+(i>>1)*46,50,38)});c.fillStyle='#d8282f';c.beginPath();c.arc(64,82,6,0,7);c.fill()}),[-3.8,1.15,-3.09]);
@@ -7340,7 +7340,7 @@ const INS_PACE={store:1.2,diner:1.4,bar:1,dispensary:1};
 const INS_PATP={store:[5.6,-1,0,Math.PI/2,4.7,-.5],diner:[-2,2.6,.45,0,-2,1.6],wash:[-3.75,3.2,0,0,-3.2,2],office:[-2.2,1.9,0,0,-2.2,.9],
  bar:[-2,2.5,.5,0,-2,1.5],dispensary:[-2,1.8,0,0,-2,.8],church:[-3.4,.2,.35,0,-.8,.4],hq:[1.5,3.2,0,0,1.5,2.2],casino:[3,3.3,0,0,3,2.3],lanes:[5.2,-3.6,0,-.3,5.2,-2.6]};
 const INS_PAT={
- 'GAS-N-GO':{n:'Trucker Lou Jr.',c:'#c84a3a',hat:1,l:["Fifty gallons of diesel and a hot dog. Breakfast of champions.","Kevin Two won't sell me Kevin One's hat. I asked nicely. Twice."]},
+ 'GAS-N-GO':{n:'Trucker Lou Jr.',c:'#c84a3a',hat:1,l:["Fifty gallons of diesel and a hot dog. Breakfast of champions.","Vern won't sell me Kevin One's cap. I asked nicely. Twice."]},
  'MISTAKE BAY MALL':{n:'Mall Walker Edna',c:'#ff9ac8',l:["Three laps of the open half is a mile. I counted.","The fountain took my wedding ring in '04. I still wish on it."]},
  "TONY'S":{n:'Regular Frank',c:'#6a7ab8',hat:1,l:["Tony yelled at me in 1991. I've come back every day since.","The pie is fine. The yelling is the reason."]},
  'SPIN CITY':{n:'Dorm Kid Theo',c:'#3fd0c0',l:["I own one shirt. I wash it here. Daily.","Washer four ate my sock. Dot says it's a toll."]},
@@ -7480,7 +7480,7 @@ const LORE={
    c.fillStyle='#fff';c.fillRect(0,140,w,20);c.fillStyle='#3a2a1a';c.font='12px sans-serif';c.textAlign='center';c.fillText('DAY ONE · BRICK, GARY, THE VAN',w/2,154)}),'#3a2a20');
   loreFrame(R,g,'east',2.6,2.4,1.6,1,loreTex('eotm',256,160,(c,w,h)=>{c.fillStyle='#ffd23d';c.fillRect(0,0,w,h);c.fillStyle='#202028';c.textAlign='center';c.font='bold 22px sans-serif';c.fillText('EMPLOYEE OF THE MONTH',w/2,34);c.font='bold 44px sans-serif';c.fillText('GARY',w/2,90);
    c.font='13px sans-serif';c.fillText('Every month since we opened.',w/2,118);c.fillText('Brick is management. Brick does not qualify.',w/2,138)}),'#202028');
-  t.pts.push({x:-4.4,z:3.3,l:()=>'Look at the wall of fame',a:C=>loreSay(C,'wf',["First dollar Drain Daddies ever made. Gary wanted to spend it on a pretzel. I framed it. He still looks at it.","Day One. Me, Gary and the van. The van was already making that noise, bro.","Employee of the month: Gary. Every month. It's not a contest, it's a lifestyle.","Kevin One gave us our first job. A grease trap at the Gas-N-Go. Paid us in slushies. Blue ones."])})},
+  t.pts.push({x:-4.4,z:3.3,l:()=>'Look at the wall of fame',a:C=>loreSay(C,'wf',["First dollar Drain Daddies ever made. Gary wanted to spend it on a pretzel. I framed it. He still looks at it.","Day One. Me, Gary and the van. The van was already making that noise, bro.","Employee of the month: Gary. Every month. It's not a contest, it's a lifestyle.","The Gas-N-Go gave us our first job. A grease trap right under Kevin's pole. Paid us in slushies. Blue ones."])})},
  lanes(R,t){const g=t.g;
   for(const x of[-3,3])loreFrame(R,g,'back',x,2.35,1.8,.7,loreTex('score'+x,256,100,(c,w,h)=>{c.fillStyle='#14141c';c.fillRect(0,0,w,h);c.fillStyle='#ffd23d';c.font='bold 20px monospace';c.textAlign='left';c.fillText(x<0?'LANE 1':'LANE 2',12,26);
    c.fillStyle='#3fd0c0';c.font='16px monospace';c.fillText(x<0?'OLD TIMER   300':'BEA         212',12,56);c.fillText(x<0?'BRICK         4':'GARY        ---',12,82)}),'#2a2a30');
@@ -7522,9 +7522,9 @@ for(const th in LORE2){const f=INS_TH[th];if(f)INS_TH[th]=(R,t)=>{f(R,t);try{LOR
 function loreFace(c,x,y,s,hair,tie){c.fillStyle='#e8b890';c.beginPath();c.arc(x,y,s,0,7);c.fill();c.fillStyle=hair;c.fillRect(x-s,y-s,s*2,s*.45);c.fillStyle='#222';c.fillRect(x-s*.45,y-s*.1,s*.18,s*.18);c.fillRect(x+s*.27,y-s*.1,s*.18,s*.18);c.fillRect(x-s*.35,y+s*.45,s*.7,s*.1);c.fillStyle='#2a2a40';c.fillRect(x-s*1.3,y+s,s*2.6,s*1.4);c.fillStyle=tie;c.fillRect(x-s*.12,y+s,s*.24,s*1.1)}
 const LORE3={
  'GAS-N-GO':(R,t,g)=>{
-  loreFrame(R,g,'back',2.95,2.4,1.1,1.25,loreTex('kev1',160,180,(c,w,h)=>{c.fillStyle='#bfeaf5';c.fillRect(0,0,w,h);loreFace(c,80,70,30,'#6a4a30','#ef4b4b');c.fillStyle='#ef4b4b';c.fillRect(46,30,68,16);c.fillRect(40,42,80,6);c.fillStyle='#fbf8f0';c.fillRect(0,140,w,40);c.fillStyle='#3a2a20';c.textAlign='center';c.font='bold 17px sans-serif';c.fillText('KEVIN ONE',w/2,160);c.font='12px sans-serif';c.fillText('1998 · NEVER FORGET',w/2,175)}),'#d8b060');
-  insPlane(g,1.2,.32,signTex('BLUE SINCE THE DOME','','#2f6fdb','#ffffff','#bfeaf5'),[4.5,2.85,5.42],Math.PI);
-  t.pts.push(insP(2.9,2.4,"Look at Kevin One's photo",C=>loreSay(C,'k1',["Kevin One. Ran this place in '98. His hat's in the glass case by the door. Kevin Two dusts it every morning.","Kevin One made the slushies red. The week the Dome went up, they came out blue. Nobody changed the syrup.","Kevin Two says Kevin One didn't leave. He just went to get ice. In 2017.","There's a candle under the photo. It's a hot dog. It's still rotating, bro."])))},
+  loreFrame(R,g,'back',2.95,2.4,1.1,1.25,loreTex('kev1',160,180,(c,w,h)=>{c.fillStyle='#bfeaf5';c.fillRect(0,0,w,h);c.fillStyle='#7ab060';c.fillRect(0,112,w,28);c.fillStyle='#d8b060';c.fillRect(58,40,44,16);c.fillStyle='#8a8a90';c.fillRect(76,56,8,60);c.fillStyle='#e8a050';c.beginPath();c.ellipse(80,52,12,40,0,0,7);c.fill();c.fillStyle='#c8502a';c.beginPath();c.ellipse(80,52,7,36,0,0,7);c.fill();c.fillStyle='#ef4b4b';c.fillRect(64,8,32,10);c.fillRect(60,16,40,4);c.fillStyle='#fbf8f0';c.fillRect(0,140,w,40);c.fillStyle='#3a2a20';c.textAlign='center';c.font='bold 17px sans-serif';c.fillText('KEVIN ONE',w/2,160);c.font='12px sans-serif';c.fillText('1998 to 2017 · NEVER FORGET',w/2,175)}),'#d8b060');
+  insPlane(g,1.2,.32,signTex('BLUE SINCE THE FLOOD','','#2f6fdb','#ffffff','#bfeaf5'),[4.5,2.85,5.42],Math.PI);
+  t.pts.push(insP(2.9,2.4,"Look at Kevin One's photo",C=>loreSay(C,'k1',["Kevin One. The hot dog on the pole out front, 1998 to 2017. His cap's in the glass case by the door.","The slushies were red before the flood. The flood got in the syrup. They've been blue ever since. Nobody changed the syrup.","Vern says Kevin One didn't leave. He just went to get ice. In the flood. Without his cap.","There's a candle under the photo. It's a hot dog. It's still rotating, bro."])))},
  'MISTAKE BAY MALL':(R,t,g)=>{
   loreFrame(R,g,'back',-2.3,2.5,1.5,.85,loreTex('mallplq',224,128,(c,w,h)=>{c.fillStyle='#c8a050';c.fillRect(0,0,w,h);c.strokeStyle='#7a5a20';c.lineWidth=4;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#3a2a10';c.textAlign='center';c.font='bold 18px serif';c.fillText('MISTAKE BAY MALL',w/2,36);c.font='13px serif';['Opened 1999. Built to last.','West wing: closed (flood).','East wing: open (mostly).'].forEach((l,i)=>c.fillText(l,w/2,62+i*19))}),'#7a5a20');
   insPlane(g,1.3,.36,signTex('FOOD COURT >','','#ffd23d','#2a2a30','#fbf8f0'),[3.9,2.7,5.42],Math.PI);
@@ -7637,7 +7637,7 @@ function actsBoardDraw(){const B=ACTS.board;if(!B)return;const c=B.image,x=c.get
    Light on phones: one shared texture, small meshes, no new lights. ---------- */
 var DET={pc:[],sock:null,prints:null,t:0,amb:0,beac:null,lan:null,lanOn:false};
 const DET_PC=[['City Hall',-9.1,-26.8,'#3e3270','Built 1971. Mayor Glenn has been "right back" since 1972.'],
- ['Gas-N-Go',28.3,17.5,'#2f6fdb','The slushie has been blue since the Dome went up. Nobody knows what flavor blue is.'],
+ ['Gas-N-Go',28.3,17.5,'#2f6fdb','The slushie has been blue since the 2017 flood. Nobody knows what flavor blue is.'],
  ['Spin City',-24.6,-19.8,'#13a3ad','Spin City: where socks go to start a new life.'],
  ['the Dog Park',11.8,-34.2,'#3db35a','Est. the day the first dog showed up and refused to leave.'],
  ['Lantern Hill',69.7,-57.7,'#063a52','The Lantern lit the whole town once. Ask anyone over forty. Then ask them to stop.'],
@@ -8269,7 +8269,61 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.4 · CASE CLOSED';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.4'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.5 · TOWN HISTORY';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.5'}
+/* ---------- 35.5 · THE TOWN'S HISTORY ----------
+   Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
+   town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
+   (1998), June's stand, the flood of 2017, the night the Lantern cracked (2022), the Dome (Day 1, 2022) and the dog park.
+   Each marker is a post with a plaque; walk up and read it. Found markers count toward the full set.
+   Placed late, on open level ground off the road, so the seeded town layout does not move. */
+var HIST={list:[],near:-1};
+const HIST_M=[
+ ['CITY HALL','1971',-9.1,-26.8,"Built to keep the town's records. Mayor Glenn moved in in 1972 to check on something. He is still checking.",
+  ["Bro. Glenn's been checking on something for fifty years. That's commitment.","The records flooded in '17. So did the basement. Glenn says that's where the old mayors are. All of them. Also Glenn."]],
+ ['THE LAKE','1986',-4.5,9,"Dug by hand and filled by rain. Forty years without one swim advisory. Locals report something large and friendly in the deep end. Her name is Linda. She is divorced. She is thriving.",
+  ["Linda. I knew it. I KNEW something was down there, bro.","Forty years that lake sat there. Then I showed up. That's not on the plaque. Good."]],
+ ['THE WATER PARK THAT WASN\'T','1988',-45.8,-403.5,"In 1988 the town voted for a lazy river. The money went to a study. The study said no. The study is buried here, next to the plan.",
+  ["They wanted a lazy river in '88, bro. I'm not crazy. I'm late.","A study said no. Bro, studies say no to everything. That's why you don't do studies."]],
+ ['KEVIN','1998',23.5,-11.5,"The first Kevin went up on the Gas-N-Go pole in the spring of 1998: a hot dog in a red cap, smiling at traffic. The flood took him in 2017. Only the cap came back. Kevin Two went up that fall.",
+  ["Only the cap came back. Bro. That's the saddest thing I've ever read on a pole.","Kevin Two's good. Kevin Two's real good. But you never forget your first hot dog."]],
+ ["JUNE'S",'',-75,45.7,"The oldest business in Mistake Bay that still opens on time. The week of the flood, June fed the whole town out of a wheelbarrow and filed a report on every meal.",
+  ["June fed the whole town out of a wheelbarrow. I couldn't feed Gary out of a fridge.","She filed a report on every meal. That's June, bro. That's the whole June."]],
+ ['THE FLOOD','2017',-230,-282,"The water came up through the drains on a Tuesday. Pump House No. 2 ran for nine days without a break. It saved the town, mostly. It has made a noise ever since. Do not touch the valve.",
+  ["Do not touch the valve. Bro. They put it on a plaque. And I still touched the chain.","Nine days straight. That pump house is the hardest worker in town. Sorry, Gary."]],
+ ['THE LANTERN','2022',69.7,-57.7,"For years the Lantern on the hill lit the whole town. One night in 2022 it cracked. The lights went out, and in the morning Mistake Bay had a lot of new neighbors. Nobody agrees on where they came from.",
+  ["New neighbors. Bro. That explains the robot. And Mort. Mostly Mort.","The Lantern cracked and the whole town got weird overnight. Honestly? It was already weird."]],
+ ['THE DOME','Day 1',5.9,-98,"Raised by Mayor Glenn the week the Lantern cracked, to keep the town safe from whatever was out there. Temporarily. It says so on the permit. The permit is under the Dome.",
+  ["Temporarily. Day fourteen sixty-something, bro. That's a long temporarily.","The permit's under the Dome. Glenn locked the permit inside the thing the permit is for. Genius, kind of."]],
+ ['THE DOG PARK','',11.8,-34.2,"Opened the day the first dog showed up and refused to leave. Beef runs it now. No mayors allowed. This rule is enforced.",
+  ["No mayors. Beef doesn't play. I respect it.","Beef runs this place, bro. Glenn tried to cut a ribbon here once. Beef ate the ribbon."]]];
+function histTex(i){const[t,y,,,txt]=HIST_M[i];return canvasTex(512,360,(c,w,h)=>{c.fillStyle='#4a3a1e';c.fillRect(0,0,w,h);c.fillStyle='#8a6a2a';c.fillRect(10,10,w-20,h-20);c.fillStyle='#3a2a12';c.fillRect(22,22,w-44,h-44);
+ c.fillStyle='#e8c860';c.textAlign='center';c.font='bold 22px serif';c.fillText('MISTAKE BAY HISTORICAL SOCIETY',w/2,58);c.fillRect(70,72,w-140,3);
+ let fs=46;c.font='bold '+fs+'px serif';while(c.measureText(t).width>w-80&&fs>24){fs-=2;c.font='bold '+fs+'px serif'}c.fillText(t,w/2,126);
+ if(y){c.font='bold 28px serif';c.fillText(y,w/2,166)}
+ c.font='19px serif';const words=txt.split(' ');let line='',yy=y?206:180,n=0;for(const wd of words){const tt=line?line+' '+wd:wd;if(c.measureText(tt).width>w-80){c.fillText(line,w/2,yy);yy+=24;line=wd;if(++n>5)break}else line=tt}if(line&&n<=5)c.fillText(line,w/2,yy)})}
+function histSpot(ax,az){let best=null,bs=1e9;
+ for(let r=2;r<=12&&!best;r+=.5)for(let k=0;k<20;k++){const a=k/20*TAU+r*.37,x=ax+Math.cos(a)*r,z=az+Math.sin(a)*r;
+  if(!spotFree(x,z)||inChannel(x,z,1.2))continue;const rd=roadD(x,z);if(rd<3.9)continue;const y=supportAt(x,z,terrainH(x,z)+3)[0];if(Math.abs(y-terrainH(x,z))>.08)continue;if(y<.5||Math.hypot(x,z)<LAKE+1.2)continue;if(Math.abs(supportAt(x,z,y+30)[0]-y)>.3)continue;if(GAS&&GAS.wash&&Math.hypot(x-GAS.wash.x,z-GAS.wash.z)<5.5)continue;
+  let ok=true;for(let j=0;j<6&&ok;j++){const b=j/6*TAU,qx=x+Math.cos(b)*.9,qz=z+Math.sin(b)*.9;if(!spotFree(qx,qz)||Math.abs(supportAt(qx,qz,terrainH(qx,qz)+3)[0]-y)>.25)ok=false}if(!ok)continue;
+  const s=r+Math.abs(rd-5)*.6;if(s<bs){bs=s;best=[x,z,y,rd]}}
+ return best}
+{const post=vinyl('#3a2a12',{roughness:.6}),base=vinyl('#8a8a86',{roughness:.9}),brz=vinyl('#6a5226',{roughness:.35,metalness:.6});
+ HIST_M.forEach((m,i)=>{const s=histSpot(m[2],m[3]);if(!s)return;const[x,z,y]=s;const g=new THREE.Group();g.position.set(x,y,z);
+  const ry=Math.atan2(m[2]-x,m[3]-z)+Math.PI;g.rotation.y=ry;world.add(g);
+  add(CYL(.32,.36,.14,10),base,g,[0,.07,0]);add(RBOX(.12,1.05,.12,.03),post,g,[0,.6,0]);
+  const pl=new THREE.Group();pl.position.set(0,1.18,0);pl.rotation.x=-.5;g.add(pl);add(RBOX(.86,.62,.06,.02),brz,pl,[0,0,0]);
+  add(new THREE.PlaneGeometry(.78,.55),new THREE.MeshBasicMaterial({map:histTex(i),toneMapped:false}),pl,[0,0,.035]);
+  colCyl(x,z,.2,y,y+1.4);HIST.list.push({i,x,z,y,g})})}
+function histCount(){return HIST.list.filter(h=>detFound('hm'+h.i)).length}
+function histRead(i){const m=HIST_M[i];say(m[0]+(m[1]?' · '+m[1]:'')+'. '+m[4],'HISTORICAL MARKER');
+ const first=!detFound('hm'+i);if(first)detMark('hm'+i);
+ setTimeout(()=>{say(first?m[5][0]:pick(m[5]),'BRICK');if(first){const n=histCount();
+  if(n>=HIST.list.length){money+=50;$('cash').textContent='$'+money;SFX.win();banner('THE WHOLE HISTORY OF MISTAKE BAY','All '+n+' markers read. +$50. The Historical Society is one lady. She is thrilled.')}
+  else banner('HISTORY · '+n+' OF '+HIST.list.length,'The Historical Society has more markers around town.')}},5200)}
+function histPrompt(){if(INDOOR||state!=='play')return null;let b=-1,bd=1.7;for(const h of HIST.list){const d=Math.hypot(P.x-h.x,P.z-h.z);if(d<bd&&Math.abs(P.y-h.y)<1.6){bd=d;b=h.i}}
+ if(b<0)return null;return{t:'Read the marker'+(detFound('hm'+b)?'':' · new'),f:()=>histRead(b)}}
+{const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return histPrompt()}}
+window.__bww&&(window.__bww.HIST=HIST);
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
