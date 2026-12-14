@@ -682,6 +682,16 @@ export class KolusWay {
       this.group.add(im);
     }
 
+    // contact shadows: a soft dark patch under each small life that sits on the ground, so they sit in the
+    // sand and on the stones instead of floating over them; the sun's shadow map is too coarse to give them one
+    {
+      const N = 26, geo = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: '#24180f', map: dotTexture(32), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const bl = new THREE.InstancedMesh(geo, mat, N); bl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); bl.frustumCulled = false; bl.name = 'contact-shadows';
+      this.group.add(bl);
+      this.blobs = { mesh: bl, N, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), z0: new THREE.Matrix4().makeScale(0, 0, 0) };
+    }
+
     // tally tracks: where a tally walks the sand at night it stitches two fine rows of pin-pricks behind it,
     // the way a beetle would if anything here were a beetle; the gusts fill them in by morning
     {
@@ -895,6 +905,8 @@ export class KolusWay {
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player);
     if (east) this._tracks(dt);
+    this.blobs.mesh.visible = east;
+    if (east) this._blobs(player);
     // in the heat of the day the spalls start ticking somewhere in the shelf scrub now and then
     if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.spallTick) {
       if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
@@ -1198,6 +1210,28 @@ export class KolusWay {
       if (up2 < 0.3 && B.surfaced) { B.surfaced = false; if (d < 20) this._puff(g.position.x, g.position.y + 0.02, g.position.z, 0, 0, 0.5); }
     }
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
+  }
+
+  _blobs(player) {
+    const B = this.blobs; let n = 0;
+    const put = (x, gy, z, yaw, sx, sz, h) => {
+      if (n >= B.N) return;
+      const k = Math.max(0, 1 - h / 0.7), f = 0.45 + 0.55 * k;
+      B.q.setFromAxisAngle(B.up, yaw); B.v.set(x, gy + 0.004, z); B.s.set(sx * f, 1, sz * f);
+      B.m.compose(B.v, B.q, B.s); B.mesh.setMatrixAt(n++, B.m);
+    };
+    const near = (g) => g.visible && Math.abs(g.position.x - player.x) < 22 && Math.hypot(g.position.x - player.x, g.position.z - player.z) < 22;
+    const sUp = this._shimUp ?? 1;
+    for (const L of this.lizards) if (near(L.g) && sUp > 0.05) { const g = L.g, gy = L.run ? this._top(g.position.x, g.position.z) : L.baseY; put(g.position.x, gy, g.position.z, g.rotation.y, 0.075 * sUp, 0.16 * sUp, g.position.y - gy); }
+    // a spall at rest is a chip among the dead chips, which have none: it only gets one while it is off the ground
+    for (const h of this.hoppers) if ((h.hop || h.skid) && near(h.g)) { const g = h.g, gy = this._top(g.position.x, g.position.z); put(g.position.x, gy, g.position.z, g.rotation.y, 0.05, 0.06, g.position.y - gy); }
+    const tUp = this._tallyUp ?? 1;
+    for (const T of this.beetles) if (near(T.g) && tUp > 0.05) { const g = T.g, gy = terrainHeight(g.position.x, g.position.z), e = T.edge || 0; put(g.position.x, gy, g.position.z, g.rotation.y, 0.046 * tUp * (1 - 0.5 * e), 0.046 * tUp, 0); }
+    const pb = this.birds[0];
+    if (pb.perch && pb.perch.phase === 'sit' && this._perchAt) put(this._perchAt.x, this._perchAt.y - 0.035, this._perchAt.z, pb.g.rotation.y, 0.06, 0.2, 0);
+    for (let i = n; i < (B.used || B.N); i++) B.mesh.setMatrixAt(i, B.z0);
+    B.used = n; B.mesh.count = Math.max(n, 1); if (!n) B.mesh.setMatrixAt(0, B.z0);
+    B.mesh.instanceMatrix.needsUpdate = true;
   }
 
   /** One stitch of a tally's track: a pin-prick either side of its line, staggered by `side`. */
@@ -1516,7 +1550,7 @@ export class KolusWay {
         }
       }
       // and never through the rock: where a loop swings out over the cut's rim it rides up over it
-      { const tg = terrainHeight(x, z) + 2.2; if (y < tg) y = tg; }
+      if (y < P.gy + 29) { const tg = terrainHeight(x, z) + 2.2; if (y < tg) y = tg; }   // the cut's rims are under 28 m: above that, no need to look
       if (f < 1) {
         // getting up out of the bed, or coming back down to it: a slow rise first, then into the loop
         const lift = Math.sin(f * Math.PI) * 1.2;
