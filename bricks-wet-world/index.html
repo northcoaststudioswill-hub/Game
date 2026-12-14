@@ -2589,6 +2589,7 @@ function animate(dt,titleMode){
    shXR:-.5,shZR:.6,elR:-.7,spX:.12*(1-rc),hipR:-.35*k*(1-rc),knR:.4*k*(1-rc)+t.knR*rc});
   else Object.assign(t,{shXL:lerp(lerp(-.5,-3.0,w),-.75,k)*(1-rc)+t.shXL*rc,shXR:lerp(lerp(-.5,-3.0,w),-.75,k)*(1-rc)+t.shXR*rc,shZL:.1,shZR:-.05,elL:-.25,elR:-.25,shYR:-.5,curl:1.5,
    spX:(-.2*w*(1-k)+.55*k)*(1-rc),nkX:-.35*k*(1-rc),hipL:(-1.1*k)*(1-rc),hipR:(-1.1*k)*(1-rc),knL:(1.6*k+.3*w)*(1-rc)+t.knL*rc,knR:(1.6*k+.3*w)*(1-rc)+t.knR*rc,anL:-.5*k*(1-rc),anR:-.5*k*(1-rc),bob:-.25*k*(1-rc)})}
+ if(!titleMode&&ACT.id==='brick'&&typeof jobPose==='function')jobPose(t,dt);
  if(!titleMode&&P.snake){if(P.snake.ph==='pull')Object.assign(t,{shXL:-2.7,shXR:-2.6,shZL:.2,shZR:.2,elL:-.15,elR:-.3,curl:1.5,hipL:-.6,hipR:-.2,knL:1,knR:.5,spX:-.1});
   else Object.assign(t,{shXL:-1.75,shZL:.1,elL:-.1,wrL:0,curl:1.5,shXR:-.4,shZR:.5,elR:-.8,spX:.1})}
  if(!titleMode&&P.mode==='bonk'){const wb=Math.sin(T*7);if(P.ground)Object.assign(t,{hipL:-1.45,hipR:-1.4,knL:.35,knR:.25,anL:.3,anR:.3,spX:-.1,nkX:.15,hdY:wb*.35,shXL:.55,shXR:.55,shZL:.45,shZR:.45,elL:-.2,elR:-.2,curl:.2,bob:-.62});
@@ -5909,6 +5910,42 @@ function tutMini(){const el=$('tut');if(!el)return;const m=tutMiniWant();el.clas
   const m=!el.classList.contains('mini');try{localStorage.setItem('bww_tutMini',m?'1':'0')}catch(err){}if(typeof tutDraw==='function')tutDraw()});
  for(const ev of['touchstart','touchend','pointerdown'])el&&el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})}
 var TUT_TOUCH_M={run:'Tap Van and pick a supply run. Carry it back to the passenger door.',sesh:'Tap Rig next to anybody. Light it, rip it, send it.'};
+/* ---------- the jobs, round 31: Brick works the plunger himself.
+   Whenever the plunger goes on a drain (a mini job, a burst pipe, a basement drain, a spawn), Brick turns to it, bends over with both
+   hands on the handle and pumps in time with it, then hauls back on the SHLOOP. When a job finishes he gets a fist pump, and the drain
+   itself finishes: the gunk swirls down with a gurgle, a cleanout cap pops off and spins, a storm grate burps. ---------- */
+var JOBFX={list:[],cheer:0,works:0,cheers:0,fin:0};
+function jobPlg(){let best=null,bd=2.6;for(const p of PLG.list){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd&&Math.abs(p.y-P.y)<1.6){bd=d;best=p}}return best}
+function jobPose(t,dt){if(P.mode!=='walk'||RIDE.pose||P.carry||P.snake)return;
+ const p=P.ground&&Math.hypot(P.vx,P.vz)<3.2?jobPlg():null;
+ if(p){const drop=.07,pt=.17,yd=p.v?.6:.4,yank=drop+p.pumps*pt,end=yank+yd,u=p.t;if(u<end+.05){JOBFX.works++;
+   const want=Math.atan2(p.x-P.x,p.z-P.z);if(!(IN.mx||IN.mz))P.face=angLerp(P.face,want,Math.min(1,dt*18));
+   let sq=0,k=0;if(u>=drop&&u<yank){const f=((u-drop)/pt)%1;sq=Math.sin(f*Math.PI)}else if(u>=yank)k=sstep(0,1,(u-yank)/yd);
+   const lean=.3*(1-k)-.14*k;if(p.g.rotation.order!=='YXZ'){p.g.rotation.order='YXZ';p.g.rotation.y=Math.atan2(p.x-P.x,p.z-P.z)}if(u<yank)p.g.rotation.x=-.2*Math.min(1,u/.07);
+   const d=Math.hypot(p.x-P.x,p.z-P.z);if(d>.9&&!(IN.mx||IN.mz)){const m=Math.min(d-.9,dt*2.5);P.x+=(p.x-P.x)/d*m;P.z+=(p.z-P.z)/d*m}
+   Object.assign(t,{spX:lean+.12*sq,nkX:-.18*(1-k)+.14*k,hdY:0,
+    shXL:-1.78+.3*sq-.95*k,shXR:-1.78+.3*sq-.95*k,shZL:.1,shZR:.1,shYL:-.3,shYR:-.3,elL:-.42+.2*k,elR:-.42+.2*k,wrL:.2,wrR:.2,curl:1.6,
+    hipL:-.3-.2*sq+.2*k,hipR:-.3-.2*sq+.2*k,knL:.35+.3*sq-.25*k,knR:.35+.3*sq-.25*k,anL:-.12,anR:-.12,bob:-.05-.07*sq+.04*k});
+   if(k>0&&k<.2&&!p.jbk){p.jbk=1;anim.sq=-.12}return}}
+ if(JOBFX.cheer>0){JOBFX.cheer-=dt;const u=1-JOBFX.cheer/1.1,h=Math.abs(Math.sin(u*Math.PI*2));
+  Object.assign(t,{shXR:-2.85+Math.sin(u*Math.PI*4)*.28,shZR:.28,elR:-.35,shXL:.15,shZL:.62,elL:-1.55,wrL:.4,curl:1.7,nkX:-.22,spX:-.08,hdY:.2,bob:h*.05,knL:.12+h*.12,knR:.12+h*.12,hipL:-.1,hipR:-.1})}}
+function jobCheer(){JOBFX.cheer=1.1;JOBFX.cheers++;anim.sq=.14;tone(660,990,.12,'triangle',.06);tone(990,1320,.14,'triangle',.05,.12)}
+/* a swirl texture for the drain going down */
+const JSWT=canvasTex(128,128,(c,w,h)=>{c.translate(64,64);for(let i=0;i<5;i++){c.rotate(Math.PI*2/5);c.strokeStyle='rgba(235,248,255,.85)';c.lineWidth=7;c.beginPath();for(let a=0;a<3.2;a+=.1){const r=6+a*17;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.stroke()}
+ const g=c.createRadialGradient(0,0,4,0,0,62);g.addColorStop(0,'rgba(20,30,40,.9)');g.addColorStop(.25,'rgba(40,70,90,.5)');g.addColorStop(1,'rgba(40,70,90,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,62,0,Math.PI*2);c.fill()});
+function jobFinale(x,y,z,col,o={}){const g=new THREE.Group();g.position.set(x,y+.05,z);scene.add(g);
+ const m=new THREE.MeshBasicMaterial({map:JSWT,color:col||'#ffffff',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});const sw=new THREE.Mesh(new THREE.CircleGeometry(o.r||1.1,28).rotateX(-Math.PI/2),m);g.add(sw);
+ let cap=null;if(o.cap){cap=o.cap.clone();cap.position.set(0,o.capY||.6,0);g.add(cap)}
+ JOBFX.list.push({g,sw,cap,t:0,r:o.r||1.1});JOBFX.fin++;
+ tone(320,90,.5,'sine',.07);noise(.45,600,1,.05,'lowpass');tone(180,60,.35,'sine',.05,.25);if(o.cap)tone(700,1400,.1,'square',.05)}
+function jobFxUpd(dt){for(const f of JOBFX.list.slice()){f.t+=dt;const k=f.t/1.2;f.sw.rotation.y-=dt*(6+f.t*10);const s=Math.max(.01,1-k*k);f.sw.scale.set(s,1,s);f.sw.material.opacity=Math.min(1,(1-k)*2);
+  if(f.cap){const u=Math.min(1,f.t/.9);f.cap.position.set(.9*u,.6+3.2*u-4.2*u*u,.3*u);f.cap.rotation.set(u*9,0,u*6)}
+  if(f.t>1.2){scene.remove(f.g);f.sw.geometry.dispose();f.sw.material.dispose();JOBFX.list.splice(JOBFX.list.indexOf(f),1)}}
+ if(INDOOR&&INDOOR.job&&!INDOOR.motel){const J=INDOOR.job;if(J.done&&J.cheerOK===undefined)J.cheerOK=0;if(!J.done)J.cheerOK=1;if(J.done&&J.cheerOK===1){J.cheerOK=2;jobCheer()}}}
+{const _md=mjDone;mjDone=function(o,how){const live=MJ.list.includes(o);_md(o,how);if(!live||how!=='done')return;jobCheer();
+  if(o.type==='clog')jobFinale(o.x,o.y,o.z,'#c8a878',{cap:o.cap,capY:.6,r:1});else if(o.type==='grease')jobFinale(o.x,o.y,o.z,'#f0d890',{r:1.2});else if(o.type==='storm')jobFinale(o.x,o.y,o.z,'#bfe0ff',{r:1.6,cap:o.cap,capY:.05})}}
+{const _cc=capCall;capCall=function(){const c=CALL.on;_cc.apply(this,arguments);if(c&&!CALL.on){jobCheer();jobFinale(c.x,c.y,c.z,'#bfeaff',{r:1.1})}}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{jobFxUpd(dt)}catch(e){if(!JOBFX.err){JOBFX.err=1;console.warn(e)}}}}
 function tutTrack(d){const open=MISS.map((m,i)=>i).filter(i=>!TUT.done.includes(MISS[i].id));if(!open.length)return;let k=open.indexOf(TUT.track);if(k<0)k=0;else k=(k+d+open.length)%open.length;TUT.track=open[k];
  const m=MISS[TUT.track];let t=null;try{t=m.tg()}catch(e){}if(t)PHN.ping=t.rig?t:{loc:true,key:'m'+m.id,label:m.h,x:t.x,y:(t.y!==undefined?t.y:terrainH(t.x,t.z)),z:t.z,s:1};else PHN.ping=null;tutDraw()}
 function updTut(dt){if(OPN.on||!TUT.stage||TUT.stage==='done'||state!=='play'||cine)return;
