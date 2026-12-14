@@ -117,8 +117,9 @@ export class Chatter {
       c.bub.visible = s.ch.root.visible && c.t > 0.4;
       // overhearing: a player standing close catches one line (not too often)
       if (!c.heard && c.t > 1.2 && this.overT <= 0) {
-        const p = g.players.find((q) => q && q.loc === s.loc && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
-        if (p) { c.heard = true; const cap = g.state.settings.captions; this.overT = cap ? 6 : 22; const line = `${firstName(s.def)}: “${c.topic[1]()}”`; if (cap) g.caption(p, `💬 ${line}`); else g.toast(p, line); }
+        // both of you standing there hear the same line (one line, so you can talk about it)
+        const P = g.players.filter((q) => q && q.loc === s.loc && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
+        if (P.length) { c.heard = true; const cap = g.state.settings.captions; this.overT = cap ? 6 : 22; const line = `${firstName(s.def)}: “${c.topic[1]()}”`; for (const p of P) { if (cap) g.caption(p, `💬 ${line}`); else g.toast(p, line); } }
       }
     }
   }

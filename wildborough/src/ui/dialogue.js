@@ -53,7 +53,12 @@ export class Dialogue {
   // ------------------------------------------------------------------ entry points
   open(p, n) {
     const g = this.game, rec = g.npcs.rec(n.id), st = g.state;
-    if (n.talkingTo && n.talkingTo !== p) { g.toast(p, `${firstName(n.def)} is talking with ${n.talkingTo.name}.`); return; }
+    if (n.talkingTo && n.talkingTo !== p) {
+      // busy with your partner: a quick nod to say they've seen you, and they'll turn to you when they're done
+      n.nextUp = p; if (!n.anim.action) n.anim.play('nod', 0.9);
+      g.toast(p, `${firstName(n.def)} gives you a nod. They're talking with ${n.talkingTo.name}, and they'll turn to you next.`); return;
+    }
+    n.nextUp = null;
     n.talkingTo = p; n.talkLine = 2;
     if (g.tutorial) g.tutorial.done(p, 'talk');
     if (g.story.onTalk(p, n.id) === true) { n.talkingTo = null; return; } // a story scene took over
@@ -240,6 +245,12 @@ export class Dialogue {
    *  for an acquaintance, a wave for a friend and a smile for a good one. */
   farewell(p, n) {
     const g = this.game; if (!n.visible || n.companion || n.chatWith) return;
+    // the other player was waiting their turn: say goodbye to one of you, then turn to the other
+    const q = n.nextUp; n.nextUp = null;
+    if (q && q !== p && !q.dialog && q.loc === n.loc && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 6) {
+      n.waitT = 4; n.glanceAt = q; if (!n.anim.action && !n.umb) n.anim.play('wave', 1);
+      g.toast(q, `${firstName(n.def)} turns to you. Your turn to talk.`); return;
+    }
     const f = g.friends ? g.friends.f(n.id, p.slot) : (g.npcs.rec(n.id).friendship[p.slot] || 0);
     n.waitT = 1.2 + Math.min(1, f / 8); n.glanceAt = p;
     if (!n.anim.action && !n.umb) n.anim.play(f >= 3 ? 'wave' : 'nod', 1);

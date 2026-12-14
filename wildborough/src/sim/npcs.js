@@ -146,7 +146,7 @@ export class NPCs {
       if (!n.visible) continue;
       // movement
       const d = n.dest; let moving = false;
-      if (n.waitT > 0 && !n.talkingTo && !n.chatWith) { n.waitT -= dt; n.speed = damp(n.speed, 0, 8, dt); } // their friend got pulled aside: wait politely a moment
+      if (n.waitT > 0 && !n.talkingTo && !n.chatWith) { n.waitT -= dt; n.speed = damp(n.speed, 0, 8, dt); const o = n.glanceAt; if (o && o.pos && o.loc === n.loc && !seated(n)) n.yaw = dampAngle(n.yaw, Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z), 3, dt); } // their friend got pulled aside: wait politely a moment
       else if (n.chatWith && !n.talkingTo) {
         // close the gap to an easy talking distance (no calling across the square), or ease back from someone right
         // under your nose; then stand and talk
@@ -201,7 +201,10 @@ export class NPCs {
       n.reactT -= dt; n.greetT -= dt;
       if (nearP && near < 6 && n.reactT < 0) {
         if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); if (g.lives) g.lives.lift(n.id, -0.03, 'cars keep tearing past'); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
-        else if (nearP.anim.action === 'wave' || nearP.anim.action === 'celebrate') { n.reactT = 5; n.anim.play(nearP.anim.action === 'wave' ? 'wave' : 'celebrate', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.6; }
+        else { // whichever of you waves (or cheers) nearby gets one back, not just whoever happens to be closest
+          const wv = players.find((q) => q.loc === n.loc && (q.anim.action === 'wave' || q.anim.action === 'celebrate') && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 6);
+          if (wv) { n.reactT = 5; n.glanceAt = wv; if (!seated(n) && !n.talkingTo && !n.chatWith) n.yaw = dampAngle(n.yaw, Math.atan2(wv.pos.x - n.pos.x, wv.pos.z - n.pos.z), 1, 0.6); n.anim.play(wv.anim.action === 'wave' ? 'wave' : 'celebrate', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.6; }
+        }
         // passing hellos, bumps and the rest live in sim/reactions.js
       }
       if (n.exprT !== undefined) { n.exprT -= dt; if (n.exprT < 0) { n.ch.face.expression = 'neutral'; n.exprT = undefined; } }
@@ -215,7 +218,9 @@ export class NPCs {
         // their own habits: the Mayor checks his watch, Sable scans the horizon, Kit tinkers…
         else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
         let lookAt;
-        if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
+        // whoever they're talking with holds their eye, even if the other player is standing closer
+        const lp = n.talkingTo && n.talkingTo.loc === n.loc ? n.talkingTo : near < 5 ? nearP : null;
+        if (lp) { const a = wrapAngle(Math.atan2(lp.pos.x - n.pos.x, lp.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < (seated(n) ? 1.6 : 1.4)) lookAt = [a, -0.05]; }
         // otherwise they glance at whoever's passing (or the player who pulled their friend aside), following them
         // with their eyes as both move rather than staring at the spot where they first noticed them
         if (!lookAt && n.chatWith && seated(n)) { const o = n.chatWith, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.6) lookAt = [a, -0.04]; }

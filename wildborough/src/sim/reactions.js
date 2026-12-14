@@ -180,8 +180,13 @@ export class Reactions {
         R.phase[s] = 2; R.follow[s] = 0; R.cd = 30; n.ch.face.expression = fr >= 3 ? 'laugh' : 'surprised'; n.exprT = 2;
         this.hold(n, n.pos.x, n.pos.z, this.face(n, p)); setTimeout(() => this.release(n), 3500);
         n.anim.play(fr >= 3 ? 'celebrate' : 'hips', 1.6);
-        this.say(n, fr >= 3 ? pick(['Out for a walk together, are we? Lovely!', 'Ha! You\'re my shadow today!']) : pick(['Are you… following me?! 😄', 'Alright, what is it? Ha!', 'You\'re a funny one!']), 3.4);
-        const day = g.state.day; if (fr >= 3 && R.walkDay !== day) { R.walkDay = day; g.npcs.befriend(n.id, s, 0.15); g.toast(p, `🚶 A little walk with ${first(n)}. Friendship +`); }
+        // both of you trailing along behind: they've got two shadows today
+        const q = g.partnerOf ? g.partnerOf(p) : null, both = q && R.follow[q.slot] > 6;
+        if (both) { R.phase[q.slot] = 2; R.follow[q.slot] = 0; }
+        this.say(n, both ? (fr >= 3 ? pick(['A little parade! Come on then, both of you!', 'Two shadows today! Lovely.']) : pick(['Are you two… following me?! 😄', 'Alright, you two, what is it? Ha!']))
+          : fr >= 3 ? pick(['Out for a walk together, are we? Lovely!', 'Ha! You\'re my shadow today!']) : pick(['Are you… following me?! 😄', 'Alright, what is it? Ha!', 'You\'re a funny one!']), 3.4);
+        const day = g.state.day;
+        if (R.walkDay !== day) for (const w of both ? [p, q] : [p]) if (this.friendship(n, w) >= 3) { R.walkDay = day; g.npcs.befriend(n.id, w.slot, 0.15); g.toast(w, `🚶 A little walk with ${first(n)}. Friendship +`); }
         continue;
       }
       if (R.follow[s] === 0) R.phase[s] = 0;
@@ -201,19 +206,27 @@ export class Reactions {
       if (g.lives && g.lives.isWary(n, p)) continue; // still cross with you: no cheery hellos until you wave sorry
       if (d < 4.2 && d > 1 && sp < 6 && Math.cos(Math.atan2(dx, dz) - n.yaw) > -0.2 && this.t - R.greet[s] > 75) {
         R.greet[s] = this.t;
-        const roll = Math.random(); if (fr < 1 && roll > 0.35) continue;
-        R.cd = 6; n.yaw = moving ? n.yaw : this.face(n, p);
+        // walking along together: one hello for the pair of you, not one each a few seconds apart
+        const q = g.partnerOf ? g.partnerOf(p) : null;
+        const two = q && q.loc === 'world' && (q.mode === 'foot' || q.mode === 'swim') && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 5 && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 6
+          && this.t - R.greet[q.slot] > 75 && !(g.lives && g.lives.isWary(n, q)) ? q : null;
+        const roll = Math.random(); if (Math.max(fr, two ? this.friendship(n, two) : 0) < 1 && roll > 0.35) continue;
+        if (two) R.greet[two.slot] = this.t;
+        R.cd = 6; n.yaw = moving ? n.yaw : two ? Math.atan2((p.pos.x + two.pos.x) / 2 - n.pos.x, (p.pos.z + two.pos.z) / 2 - n.pos.z) : this.face(n, p);
         const tod = h < 5 || h >= 22 ? 'late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
         let line;
         const heard = g.lives && g.lives.heardLine(n, p); // word gets round
         if (heard) line = heard;
+        else if (two && g.together) line = g.together.pairHello(n, p, two);
+        else if (two) line = pick(['Hello, you two!', `Hi ${p.name}, hi ${two.name}!`]);
         else if (tod === 'late') line = pick(['Up late, aren\'t you?', 'Can\'t sleep either?', 'Lovely night for it.']);
         else if (raining && Math.random() < 0.5) line = pick(['Wet one, isn\'t it?', 'Lovely weather for ducks!', 'Keep dry!']);
         else if (p.carry) line = pick(['Need a hand? …No? Alright!', 'That looks heavy!', 'Busy busy!']);
         else if (fr >= 6) line = pick([`${p.name}! My favourite!`, `There's ${p.name}! Come by later?`, `${tod}, ${p.name}! You look well!`]);
         else if (fr >= 2) line = pick([`${tod}, ${p.name}!`, `Hi ${p.name}!`, `Hello, ${p.name}!`, 'Hey you!']);
         else line = pick([`${tod}.`, 'Hello.', 'Nice day.', 'Hi there.']);
-        n.anim.play(fr >= 2 ? 'wave' : 'nod', 1.2); n.ch.face.expression = fr >= 2 ? 'happy' : 'neutral'; n.exprT = 1.2; this.say(n, line, 2.4);
+        const warm = fr >= 2 || (two && this.friendship(n, two) >= 2);
+        n.anim.play(warm ? 'wave' : 'nod', 1.2); n.ch.face.expression = warm ? 'happy' : 'neutral'; n.exprT = 1.2; this.say(n, line, two ? 2.8 : 2.4);
       }
     }
     // hurt yourself near someone (a hard landing, a bump from a critter): they wince for you

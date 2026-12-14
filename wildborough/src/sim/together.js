@@ -38,7 +38,14 @@ const MOMENT = {
   night: ['Stars, more than you can count. One of them shoots across and you both point at once.', 'The valley is dark and quiet. Windows glow far below, and the sea whispers.'],
   rain: ['Rain patters on the bench and the leaves. It\'s oddly lovely, sitting out in it.', 'Soft rain, grey hills, a cosy kind of wet. You stay a while anyway.'],
 };
-const PAIR = ['Hello, you two!', 'There\'s the pair of you!', 'Morning, both of you!', 'Ah, my two favourite visitors.', 'Always together, you two!', 'Look who it is – both of you!'];
+const PAIR = ['Hello, you two!', 'There\'s the pair of you!', 'Ah, my two favourite visitors.', 'Always together, you two!', 'Look who it is – both of you!'];
+/** A hello for the two of you that fits the hour (no 'morning' at midnight). */
+export function pairLine(h, a, b) {
+  const tod = h < 5 || h >= 22 ? null : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
+  const L = [...PAIR, tod ? `${tod}, both of you!` : 'Out late, you two?'];
+  if (a && b) L.push(`${tod || 'Hello'}, ${a.name} and ${b.name}!`);
+  return pick(L);
+}
 
 export class Together {
   constructor(game) {
@@ -224,10 +231,21 @@ export class Together {
     const n = g.npcs.list.find((n) => n.visible && n.loc === a.loc && !n.away && !n.companion && !n.talkingTo && !n.chatWith && !n.eventDest && !(g.lives && (g.lives.isWary(n, a) || g.lives.isWary(n, b))) && !D.greet.ids.includes(n.id)
       && Math.hypot(n.pos.x - mx, n.pos.z - mz) < 7 && (g.npcs.rec(n.id).friendship[0] || 0) + (g.npcs.rec(n.id).friendship[1] || 0) >= 1);
     if (!n) return;
-    D.greet.ids.push(n.id); this.greetCd = 25;
+    this.greetCd = 25;
     n.yaw = Math.atan2(mx - n.pos.x, mz - n.pos.z); n.anim.play('wave', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.8;
-    if (g.reactions) g.reactions.say(n, pick(PAIR), 3);
-    if (lv >= 2) { for (const s of [0, 1]) g.npcs.befriend(n.id, s, 0.08); g.npcs.remember(n.id, `${a.name} and ${b.name}, out together again`); }
+    const line = this.pairHello(n, a, b);
+    if (g.reactions) { g.reactions.say(n, line, 3); if (g.reactions.rx) { const R = g.reactions.rx(n); for (const q of pair) R.greet[q.slot] = g.reactions.t; } } // no second hello a moment later
+  }
+  /** Saying hello to the two of you at once (the street hellos use this too, so you get one hello, not two in a row).
+   *  The first one each day from each resident counts towards being close pals. */
+  pairHello(n, a, b) {
+    const g = this.game, D = this.D, day = g.state.day;
+    if (D.greet.day !== day) D.greet = { day, ids: [] };
+    if (!D.greet.ids.includes(n.id)) {
+      D.greet.ids.push(n.id);
+      if (this.level() >= 2) { for (const s of [0, 1]) g.npcs.befriend(n.id, s, 0.08); g.npcs.remember(n.id, `${a.name} and ${b.name}, out together again`); }
+    }
+    return pairLine(g.state.hour, a, b);
   }
   // ------------------------------------------------------------ device rows (map tab)
   rows(p) {

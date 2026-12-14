@@ -863,3 +863,13 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - "Lovely day" talk only comes up on a dry day, in daylight.
 - Fix: stopping for a long chat, a talk with a player or a goodbye on the way to a bench or spot used to count as being stuck, and two of those wrote the spot off for good. The give-up timer now waits while they're stopped.
 - Test: `tools/checks/t23.mjs` (18 checks).
+
+## Round 24: townsfolk with two players
+
+- One hello for the pair: walking past someone together gets one greeting for both of you ("Morning, Will and Erin!", "Hello, you two!"), not one each a few seconds apart. It uses the same pair hello as the Together system, so it counts towards being close pals once a day per resident, and pair hellos fit the time of day.
+- Waiting your turn: if one player tries to talk to someone already talking with the other, they give a nod and say they'll turn to you next. When the first chat ends, they turn to the player who was waiting.
+- The person you're talking to keeps their eyes on you, even when your partner is standing closer.
+- Either player can wave or cheer at someone nearby and get a wave back, not only whoever is closest. Residents turn toward whoever they're watching while they wait.
+- Overheard chats reach both players standing nearby, with the same line.
+- Both of you following someone along gets one "two shadows" reaction, and the friendship bump reaches both.
+- Test: `tools/checks/t24.mjs` (11 checks).
