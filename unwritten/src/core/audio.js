@@ -217,6 +217,15 @@ export class Sound {
     for (let i = 0; i < n; i++) this._tone(o, { t: 0.02 + i * 0.024, freq: f * (1 + 0.04 * Math.sin(i * 1.7)), dur: 0.01, gain: 0.012 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
+  /** A spall coming down a chip again: the small flat click of a stone flake landing, and a softer skip after. */
+  spallLand(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.2); if (!o) return;
+    const f = 4200 + Math.random() * 900;
+    this._noise(o, { dur: 0.006, type: 'bandpass', freq: f, q: 3, gain: 0.07, attack: 0.0005 });
+    this._noise(o, { t: 0.09 + Math.random() * 0.03, dur: 0.005, type: 'bandpass', freq: f * 1.1, q: 3, gain: 0.03, attack: 0.0005 });
+  }
+
   /** A shim tapping itself home: two small dry knocks of stone on stone, the second softer. */
   shimTap(pos) {
     if (!this.ready) return;

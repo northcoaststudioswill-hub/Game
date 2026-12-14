@@ -1194,7 +1194,7 @@ export class KolusWay {
     const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
     h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
     g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
-    h.wl.visible = h.wr.visible = true;
+    h.wl.visible = h.wr.visible = true; h.skid = null; g.rotation.z = 0;
     if (sound && sound.spallFlick) sound.spallFlick(g.position);
   }
 
@@ -1210,8 +1210,23 @@ export class KolusWay {
         const open = Math.sin(u * Math.PI), beat = 0.4 + 0.6 * Math.abs(Math.sin(H.t * 70));
         h.wl.rotation.z = open * beat * 1.1; h.wr.rotation.z = -open * beat * 1.1;
         g.rotation.z = H.roll * u * Math.PI * 2;
-        if (u >= 1) { h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; g.rotation.z = 0; }
+        if (u >= 1) {
+          // it comes down a chip again, and like any chip that lands it skips once and skitters a hand's width on
+          h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; g.rotation.z = 0;
+          const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), sl = 0.08 + Math.random() * 0.1;
+          h.skid = { t: 0, x0: H.x1, z0: H.z1, x1: H.x1 + fx * sl, z1: H.z1 + fz * sl, w: (Math.random() < 0.5 ? -1 : 1) };
+          const near = Math.hypot(player.x - H.x1, player.z - H.z1) < 10;
+          if (near && sound && sound.spallLand) sound.spallLand(g.position);
+          if (near) this._puff(H.x1, H.y1, H.z1, -fx, -fz, 0.3);
+        }
         continue;
+      }
+      if (h.skid) {
+        const K = h.skid; K.t += dt; const u = Math.min(1, K.t / 0.22), e = 1 - (1 - u) * (1 - u);
+        const x = K.x0 + (K.x1 - K.x0) * e, z = K.z0 + (K.z1 - K.z0) * e;
+        g.position.set(x, this._top(x, z) + Math.sin(Math.min(1, u * 2.2) * Math.PI) * 0.025, z);
+        g.rotation.z = Math.sin(u * 18) * 0.25 * (1 - u) * K.w;
+        if (u >= 1) { h.skid = null; g.rotation.z = 0; }
       }
       h.rest -= dt;
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
