@@ -961,6 +961,20 @@ export class KolusWay {
       const G = this.lipGrit; G.pc = G.ph.map(Math.cos); G.ps = G.ph.map(Math.sin); G.pc2 = G.ph.map((v) => Math.cos(v * 1.7)); G.ps2 = G.ph.map((v) => Math.sin(v * 1.7));
     }
 
+    // and far out over the low country, by day, a few more kites turn on the warm air going up off the plain, two
+    // loose circles of specks well below the lip, drifting slowly east with the wind; seen from above they are
+    // their glazed backs, and one flashes now and then as it banks and the sun takes the glaze
+    {
+      const N = 9, geo = new THREE.BufferGeometry(), rng = makeRng(8181);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.55, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'far-kites'; pts.visible = false; this.group.add(pts);
+      const seed = (C, first) => { C.x = first ? 160 + rng() * 90 : 150 + rng() * 20; C.z = 4.6 + (rng() - 0.5) * 80; C.h = 24 + rng() * 18; };
+      const C = [0, 1].map((j) => { const c = { j }; seed(c, true); return c; });
+      this.farKites = { pts, N, C, seed, k: Array.from({ length: N }, (_, i) => ({ c: i < 5 ? 0 : 1, r: 5 + rng() * 5, w: (0.22 + rng() * 0.16) * (rng() < 0.8 ? 1 : -1), a: rng() * 6.283, dy: rng() * 6, ph: rng() * 6.283 })) };
+    }
+
     // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
     // lip they are tall thin columns leaning down-wind, slow at that distance, that stand a while and fall apart
     {
@@ -1154,7 +1168,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1553,6 +1567,28 @@ export class KolusWay {
     const fx = Math.min(T.nx - 1.001, Math.max(0, (x - T.x0) / T.st)), fz = Math.min(T.nz - 1.001, Math.max(0, (z - T.z0) / T.st));
     const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * T.nx + i, H = T.h;
     return (H[o] * (1 - u) + H[o + 1] * u) * (1 - v) + (H[o + T.nx] * (1 - u) + H[o + T.nx + 1] * u) * v;
+  }
+
+  _farKites(dt, player, night) {
+    const F = this.farKites; if (!F) return;
+    const dayK = Math.max(0, Math.min(1, (0.55 - night) / 0.15)), show = player.x > 98 && dayK > 0;
+    if (F.pts.visible !== show) F.pts.visible = show;
+    if (!show) return;
+    const p = F.pts.geometry.attributes.position.array, c = F.pts.geometry.attributes.color.array, sun = this.world.sun ? this.world.sun.dir : null;
+    for (const C of F.C) { C.x += dt * (0.25 + this.gust * 0.6); C.z += dt * Math.sin(this.gustT * 0.05 + C.j * 2) * 0.12; if (C.x > 290) F.seed(C, false); C.y = lowY(C.x, C.z) + C.h; }
+    for (let i = 0; i < F.N; i++) {
+      const K = F.k[i], C = F.C[K.c];
+      K.a += K.w * dt;
+      const x = C.x + Math.cos(K.a) * K.r, z = C.z + Math.sin(K.a) * K.r, y = C.y + K.dy + Math.sin(K.a * 0.5 + K.ph) * 1.2;
+      p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+      // seen from the lip he looks down on their glazed backs; banked into its turn, each one's back tips toward
+      // the middle of its circle, and on the side of the circle where that faces the sun the glaze flashes
+      let fl = 0;
+      if (sun && sun.y > 0.05) { const hz = Math.hypot(sun.x, sun.z) || 1; fl = Math.pow(Math.max(0, -(Math.cos(K.a) * sun.x + Math.sin(K.a) * sun.z) / hz), 10); }
+      c[i * 4] = 0.4 + 0.45 * fl; c[i * 4 + 1] = 0.5 + 0.45 * fl; c[i * 4 + 2] = 0.44 + 0.44 * fl;
+      c[i * 4 + 3] = dayK * (0.7 + 0.3 * fl) * Math.min(1, (290 - C.x) / 20, (C.x - 148) / 12);
+    }
+    F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true;
   }
 
   _lipGrit(dt, player, night) {
