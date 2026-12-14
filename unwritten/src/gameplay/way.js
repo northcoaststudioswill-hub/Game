@@ -1035,7 +1035,7 @@ export class KolusWay {
       this._hvx = player.x; this._hvz = player.z;
       if (east && (this._heaveDirty || this._heaveT < 0 || flatDirty)) {
         this._heaveT = 0; this._heaveDirty = false; const m = this._hm || (this._hm = new THREE.Matrix4());
-        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x * (1 + 0.2 * (B.flat || 0)), fy = 1 - 0.7 * (B.flat || 0), k = B.hk; B.hdx = x; B.hdz = z; m.makeScale(r * k + 1e-5, 0.012 * k * fy + 1e-5, r * k + 1e-5).setPosition(x, terrainHeight(x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
+        this.beetles.forEach((B, i) => { const x = B.g.position.x, z = B.g.position.z, r = 0.05 * B.g.scale.x * (1 + 0.2 * (B.flat || 0)), fy = 1 - 0.7 * (B.flat || 0), k = B.hk; B.hdx = x; B.hdz = z; m.makeScale(r * k + 1e-5, 0.012 * k * fy + 1e-5, r * k + 1e-5).setPosition(x, this._gAt(B, x, z) - 0.003, z); this.heaves.setMatrixAt(i, m); });
         this.heaves.instanceMatrix.needsUpdate = true;
       } }
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
@@ -1465,7 +1465,7 @@ export class KolusWay {
           const want = Math.atan2(tx - g.position.x, tz - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
           g.rotation.y += dy * Math.min(1, dt * 5); speed = Math.min(0.14, td * 2); B.pause = 0;
           const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
-          g.position.set(x, terrainHeight(x, z), z);
+          g.position.set(x, this._gAt(B, x, z), z);
         } else {
           B.pause = 2; ringN++;
           // each one, as it takes its place and stands, gives a small clay tock, a step higher than the one
@@ -1491,7 +1491,7 @@ export class KolusWay {
           const want = Math.atan2(tx, tz); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
           g.rotation.y += dy * Math.min(1, dt * 5); speed = Math.min(0.13, td * 2 + 0.02);
           const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
-          g.position.set(x, terrainHeight(x, z), z); B.pause = 0;
+          g.position.set(x, this._gAt(B, x, z), z); B.pause = 0;
         } else {
           if (!Q.at) { Q.at = true; Q.t = 0; if (sound && sound.tallyCount && d < 14) sound.tallyCount(g.position, 1); if (d < (Q.p ? 14 : 8)) this._note(Q.p ? 'tally-print' : 'tally-cinder', g.position.x, g.position.z, Q.p ? 14 : 8); }
           const want = Math.atan2(Q.sx - g.position.x, Q.sz - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -1536,7 +1536,7 @@ export class KolusWay {
         // keep to the Way, and to its own stretch of it: turn back toward home past either
         const wd = wayDist(x, z, o);
         if (wd > o.hw * 0.9 || Math.hypot(x - B.hx, z - B.hz) > 7) { g.rotation.y = Math.atan2(B.hx - g.position.x, B.hz - g.position.z); x = g.position.x; z = g.position.z; }
-        g.position.set(x, terrainHeight(x, z), z);
+        g.position.set(x, this._gAt(B, x, z), z);
       }
       if (speed > 0 && d < 25 && (B.tup ?? 1) > 0.5) {
         B.trk = (B.trk || 0) + speed * dt;
@@ -1555,7 +1555,7 @@ export class KolusWay {
       // laid down by the gust, it rocks on its back a moment, the way a dropped dish does
       g.rotation.x = B.wob > 0 ? Math.sin(B.t * 19) * 0.16 * B.wob * B.wob : 0; g.rotation.z = -tilt;
       const up2 = B.tup ?? this._tallyUp ?? 1;
-      g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
+      g.position.y = this._gAt(B, g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
       // a little sand thrown up as each one breaks the surface
       if (up2 > 0.3 && !B.surfaced) { B.surfaced = true; if (d < 20) this._puff(g.position.x, g.position.y + 0.04, g.position.z, 0, 0, 0.6); }
       // and again as it works its way back under at first light
@@ -1586,6 +1586,17 @@ export class KolusWay {
     C.mesh.instanceMatrix.needsUpdate = true; C.any = live;
   }
 
+  /** The ground under a creature, remembered against where it was asked for: one that has not moved costs nothing
+   *  (and the same spot asked again in one frame, by its heave or its shadow, is not worked out twice). */
+  /** The same, for things that only need the ground roughly (a glow on it, a soft lift): looked at afresh only once
+   *  the point has moved `tol` metres from where it was last looked at. `fn` is the height to use. */
+  _gNear(o, x, z, tol, fn) {
+    const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz < tol * tol) return o.y;
+    o.x = x; o.z = z; return (o.y = fn(x, z));
+  }
+
+  _gAt(o, x, z) { if (o.hmx === x && o.hmz === z) return o.hmy; o.hmx = x; o.hmz = z; return (o.hmy = terrainHeight(x, z)); }
+
   _blobs(player) {
     const B = this.blobs; let n = 0;
     const put = (x, gy, z, yaw, sx, sz, h) => {
@@ -1600,7 +1611,7 @@ export class KolusWay {
     // a spall at rest is a chip among the dead chips, which have none: it only gets one while it is off the ground
     for (const h of this.hoppers) if ((h.hop || h.skid) && near(h.g)) { const g = h.g, gy = this._top(g.position.x, g.position.z); put(g.position.x, gy, g.position.z, g.rotation.y, 0.05, 0.06, g.position.y - gy); }
     const tUp = this._tallyUp ?? 1;
-    for (const T of this.beetles) if (near(T.g) && (T.tup ?? tUp) > 0.05) { const tUp = T.tup ?? this._tallyUp ?? 1, g = T.g, gy = terrainHeight(g.position.x, g.position.z), e = T.edge || 0; put(g.position.x, gy, g.position.z, g.rotation.y, 0.046 * tUp * (1 - 0.5 * e), 0.046 * tUp, 0); }
+    for (const T of this.beetles) if (near(T.g) && (T.tup ?? tUp) > 0.05) { const tUp = T.tup ?? this._tallyUp ?? 1, g = T.g, gy = this._gAt(T, g.position.x, g.position.z), e = T.edge || 0; put(g.position.x, gy, g.position.z, g.rotation.y, 0.046 * tUp * (1 - 0.5 * e), 0.046 * tUp, 0); }
     const pb = this.birds[0];
     if (pb.perch && pb.perch.phase === 'sit' && this._perchAt) put(this._perchAt.x, this._perchAt.y - 0.035, this._perchAt.z, pb.g.rotation.y, 0.06, 0.2, 0);
     for (let i = n; i < (B.used || B.N); i++) B.mesh.setMatrixAt(i, B.z0);
@@ -2198,6 +2209,7 @@ export class KolusWay {
 
   _bats(dt, player, sound) {
     for (const b of this.bats) b.lit = false;
+    this._laF = ((this._laF || 0) + 1) % 3;
     // the heat in their edges breathes, brighter when they tumble
     // and a gust fans it: in the strong part of one they all glow up at once, the way coals do in a draught
     const fan = Math.max(0, (this.gust - 0.45) / 0.55), fan2 = fan * fan;
@@ -2226,7 +2238,7 @@ export class KolusWay {
       if (b.cw > 0.95 && Math.hypot(x0 - player.x, z0 - player.z) < 3) this._note('cinder-still', player.x, player.z, 4);
       if (b.cw <= 0) b.anc = null;
       // where its loop runs over rising ground it lifts with the ground, still bobbing
-      const base = b.hy + (A ? A.y + 1.3 - b.hy : 0) * cw + Math.sin(b.b) * 0.6 * (1 - 0.6 * cw), want = Math.max(0, terrainHeight(x0, z0) + 1.3 + Math.sin(b.b) * 0.4 - base);
+      const base = b.hy + (A ? A.y + 1.3 - b.hy : 0) * cw + Math.sin(b.b) * 0.6 * (1 - 0.6 * cw), want = Math.max(0, this._gNear(b.wg || (b.wg = { x: 1e9, z: 0, y: 0 }), x0, z0, 0.2, terrainHeight) + 1.3 + Math.sin(b.b) * 0.4 - base);
       b.lift = (b.lift ?? want) + Math.max(-dt * 2.5, Math.min(dt * 3, want - (b.lift ?? want)));
       // a flake of ash has no weight to hold its place: a gust carries the whole loop off down-wind a little,
       // and it works its way back in the lull
@@ -2282,11 +2294,17 @@ export class KolusWay {
       // and where the ground falls away under it, off the escarpment's lip, it glides down after it rather than
       // dropping down the face like a stone; and coming to a rise it looks a little way ahead and starts up early,
       // so the face is climbed, not jumped
-      { const air = 0.8 * (1 - (b.visit ? b.vw : 0)), gt = terrainHeight(x, z) + air;
+      { const air = 0.8 * (1 - (b.visit ? b.vw : 0)), g0 = terrainHeight(x, z), gt = g0 + air; b.g0 = g0;
         const mx = x - (b.px ?? x), mz = z - (b.pz ?? z), m = Math.hypot(mx, mz), reach = b.visit ? Math.min(2.5, Math.hypot(b.visit.s.x - x, b.visit.s.z - z)) : 2.5, ahead = m > 1e-4 ? Math.min(reach, m / Math.max(dt, 1e-3) * 1.2) / m : 0;
         // (it climbs only as fast as it must to clear what is ahead by the time it gets there)
         const f = b.fl ?? gt, sp = m / Math.max(dt, 1e-3); let rise = 0, top = f;
-        if (ahead) for (const q of [0.35, 0.7, 1]) { const dq = m * ahead * q, h = terrainHeight(x + mx * ahead * q, z + mz * ahead * q) + air; if (h > f) { top = Math.max(top, h); rise = Math.max(rise, (h - f) * sp / dq); } }
+        // (the ground ahead is looked at afresh one frame in three, each cinder on its own frame; in between the
+        // last look stands, a few centimetres stale)
+        if (ahead) { const LA = b.la || (b.la = new Float32Array(3)), fresh = ((this._laF || 0) + (b.laPh ?? (b.laPh = Math.floor(Math.random() * 3)))) % 3 === 0 || !b.laOk; b.laOk = true;
+          for (let qi = 0; qi < 3; qi++) { const q = (qi + 1) * 0.35 - (qi === 2 ? 0.05 : 0), dq = m * ahead * q;
+            if (fresh) LA[qi] = terrainHeight(x + mx * ahead * q, z + mz * ahead * q);
+            const h = LA[qi] + air; if (h > f) { top = Math.max(top, h); rise = Math.max(rise, (h - f) * sp / dq); } } }
+        else b.laOk = false;
         b.fl = Math.max(gt, rise > 0 ? Math.min(top, f + dt * Math.min(14, Math.max(1.5, rise))) : f - dt * 3); b.px = x; b.pz = z;
         // (settling onto its stone it lets go of the held height bit by bit, so it never drops the last of it at once)
         const vk = b.visit ? Math.max(0, Math.min(1, (b.vw - 0.6) / 0.37)) : 0, fl = b.fl + (gt - b.fl) * vk * vk * (3 - 2 * vk);
@@ -2309,7 +2327,7 @@ export class KolusWay {
       // at once but one and then another, the crack glowing under each a while before it breaks out of it in a
       // little burst of sparks and a crackle (and at first light they go back down the same way, one by one)
       const con = Math.max(0, Math.min(1, ((this._cinderOn ?? 1) - b.up) / 0.55)), rising = con > b.con; b.con = con;
-      const q = b.g.position, gq = terrainHeight(q.x, q.z);
+      const q = b.g.position, gq = b.g0 ?? terrainHeight(q.x, q.z);
       // (it sinks a stride below the ground whatever height it was flying at, so none is left hanging in the air)
       if (con < 1) { const e = con * con * (3 - 2 * con); q.y -= (1 - e) * (Math.max(0, q.y - gq) + 1); b.g.scale.setScalar(0.4 * (0.25 + 0.75 * e)); }
       else if (b.g.scale.x !== 0.4) b.g.scale.setScalar(0.4);
@@ -2334,7 +2352,7 @@ export class KolusWay {
     const M = this.pools, m = this._pm || (this._pm = new THREE.Matrix4()), c = this._pc || (this._pc = new THREE.Color()), con = this._cinderOn ?? 1;
     this.bats.forEach((b, i) => {
       const p = b.g.position, V = b.visit, onPipe = V && V.s.w && b.vw > 0.3;
-      const gy = V && !V.s.w && b.vw > 0.5 ? V.s.y : this._top(p.x, p.z), h = Math.max(0, p.y - gy);
+      const gy = V && !V.s.w && b.vw > 0.5 ? V.s.y : this._gNear(b.pg || (b.pg = { x: 1e9, z: 0, y: 0 }), p.x, p.z, 0.15, this._top), h = Math.max(0, p.y - gy);
       // fanned by a gust, the round on the ground under it brightens with it
       let a = onPipe ? 0 : Math.max(0, 1 - h / 3.5); a = a * a * Math.min(con, b.con ?? 1) * (0.8 + 0.2 * Math.sin(b.ph * 1.7 + i)) * (1 + 0.6 * (this._cfan || 0));
       const r = 0.5 + h * 0.35;
