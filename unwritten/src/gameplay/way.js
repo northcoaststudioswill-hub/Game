@@ -435,10 +435,10 @@ export class KolusWay {
       const skin = new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.85 }), dark = new THREE.MeshStandardMaterial({ color: '#6e5238', roughness: 0.9 });
       const top = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 4);
       const G = S.gate;
-      const spots = [[70, -3.5], [77, 6.5], [90, 7.5], [104, 7], [112, -1.5], [84.5, -8.5], [99, -6.5], [G.x, G.z - 1.2], [G.x, G.z + 1.6], [74, -6.5], [63, 3.4], [95, 4.5], [108, 2.5]]
+      const spots = [[70, -3.5], [77, 6.5], [90, 7.5], [104, 7], [112, -1.5], [84.5, -8.5], [99, -6.5], [G.x, G.z - 1.2], [G.x, G.z + 1.6], [74, -6.5], [63, 3.4], [95, 4.5], [108, 2.5], [S.waydown.x + 0.5, S.waydown.z - 1.9], [S.waydown.x - 0.2, S.waydown.z - 1.85]]
         .map(([x, z]) => ({ x, z, y: top(x, z) }));
       this.lizSpots = spots; this._top = top;
-      this.lizards = [0, 2, 4, 5, 7, 9].map((si, k) => {
+      this.lizards = [0, 2, 13, 5, 7, 9].map((si, k) => {
         const g = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin);
         body.scale.set(0.045, 0.022, 0.1); body.position.y = 0.024;
         const head = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin); head.scale.set(0.028, 0.02, 0.04); head.position.set(0, 0.03, 0.12);
