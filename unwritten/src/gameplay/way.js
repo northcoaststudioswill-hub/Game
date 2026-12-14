@@ -571,6 +571,11 @@ export class KolusWay {
         const m = new THREE.LineSegments(g, mat); m.visible = false; m.name = 'dry-brush'; this.group.add(m);
         return { m, R, s: 0, off: 0, live: false, hop: 0, vy: 0, y: 0, roll: 0, wait: 3 + k * 7 };
       });
+      // a hard bounce snaps a twig or two off: they lie where they fell, crooked, till the wind takes them
+      const TN = 30, tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TN * 6), 3).setUsage(THREE.DynamicDrawUsage));
+      const tw = new THREE.LineSegments(tg, mat); tw.frustumCulled = false; tw.visible = false; tw.name = 'brush-twigs'; this.group.add(tw);
+      this.twigs = { mesh: tw, N: TN, next: 0, age: new Float32Array(TN).fill(99), x: new Float32Array(TN), y: new Float32Array(TN), z: new Float32Array(TN), a: new Float32Array(TN), l: new Float32Array(TN), any: false };
     }
 
     // shims: the little wedges of dressed stone the Makers knocked into a joint to true a course. Some of
@@ -1018,8 +1023,8 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player, sound); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
-    else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; }
+    if (east) { this._sand(dt, player); this._brush(dt, player, sound); this._twigs(dt); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
+    else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; this.twigs.mesh.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
@@ -1134,7 +1139,10 @@ export class KolusWay {
       b.vy -= 9.8 * dt; b.y += b.vy * dt;
       if (b.y <= 0) {
         // a hard landing knocks a breath of grey dust out of the dead twigs, blown on down the Way with it
-        if (b.vy < -2.2 && (x - player.x) ** 2 + (z - player.z) ** 2 < 625) { const fl = Math.hypot(sp.sx, sp.sz) || 1; this._puff(x, ground + 0.03, z, -sp.sz / fl, sp.sx / fl, Math.min(1.2, -b.vy / 5)); }
+        if (b.vy < -2.2 && (x - player.x) ** 2 + (z - player.z) ** 2 < 625) {
+          const fl = Math.hypot(sp.sx, sp.sz) || 1; this._puff(x, ground + 0.03, z, -sp.sz / fl, sp.sx / fl, Math.min(1.2, -b.vy / 5));
+          if (Math.random() < (b.vy < -4 ? 0.9 : 0.3)) this._twig(x + (Math.random() - 0.5) * b.R, z + (Math.random() - 0.5) * b.R);
+        }
         b.y = 0; b.vy = speed > 1.5 ? (0.8 + Math.random() * 1.6) * Math.min(1, speed / 4) : 0;
       }
       b.roll += dt * speed / b.R;
@@ -1144,6 +1152,27 @@ export class KolusWay {
       // gone over the lip, or stalled when the wind died
       if (b.s > 0.995 || (speed < 0.25 && b.y === 0)) { b.live = false; b.wait = 6 + Math.random() * 18; }
     }
+  }
+
+  _twig(x, z) {
+    const T = this.twigs, i = T.next; T.next = (T.next + 1) % T.N;
+    T.x[i] = x; T.z[i] = z; T.y[i] = terrainHeight(x, z) + 0.012; T.a[i] = Math.random() * 6.283; T.l[i] = 0.1 + Math.random() * 0.14; T.age[i] = 0; T.any = true;
+  }
+
+  /** The snapped twigs: they lie still, and a gust slides them down the Way a little and in the end takes them. */
+  _twigs(dt) {
+    const T = this.twigs; if (!T.any) { T.mesh.visible = false; return; }
+    const p = T.mesh.geometry.attributes.position.array, LIFE = 70; let live = false;
+    for (let i = 0; i < T.N; i++) {
+      if (T.age[i] >= LIFE) { p.fill(0, i * 6, i * 6 + 6); continue; }
+      T.age[i] += dt * (1 + this.gust * 2); live = true;
+      // in a strong gust they skate a little, east, turning
+      if (this.gust > 0.55) { const k = (this.gust - 0.55) * dt; T.x[i] += k * 1.6; T.a[i] += k * 2 * (i % 2 ? 1 : -1); T.y[i] = terrainHeight(T.x[i], T.z[i]) + 0.012; }
+      const l = T.l[i] * Math.min(1, (LIFE - T.age[i]) / 10), cx = Math.cos(T.a[i]) * l * 0.5, cz = Math.sin(T.a[i]) * l * 0.5;
+      p[i * 6] = T.x[i] - cx; p[i * 6 + 1] = T.y[i]; p[i * 6 + 2] = T.z[i] - cz;
+      p[i * 6 + 3] = T.x[i] + cx; p[i * 6 + 4] = T.y[i] + 0.01; p[i * 6 + 5] = T.z[i] + cz;
+    }
+    T.mesh.geometry.attributes.position.needsUpdate = true; T.mesh.visible = live; T.any = live;
   }
 
   _prints(dt, player) {
