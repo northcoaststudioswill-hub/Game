@@ -203,6 +203,35 @@ export class KolusWay {
     }
     this.cryT = 6;
 
+    // Kolu's note cut in the lintel's west face, the side you see coming up the road: three marks, a space,
+    // and one, "a note that goes out, and comes back". Once his three stones have been sung they hold light.
+    {
+      const G = S.gate, gy = C.terrain(G.x, G.z), y = gy + 5.88, x = G.x - 0.5;
+      const cut = new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 1, emissive: '#ffb066', emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const geo = new THREE.CircleGeometry(0.09, 10); geo.rotateY(-Math.PI / 2);
+      this.marks = new THREE.Group(); this.marks.name = 'kolu-marks'; this.markMat = cut;
+      for (const dz of [-0.75, -0.42, -0.09, 0.62]) { const m = new THREE.Mesh(geo, cut); m.position.set(x, y, G.z + dz); this.marks.add(m); }
+      // a groove under them, the way a row's name is underlined on its end-post
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.035).rotateY(-Math.PI / 2), cut); g.position.set(x, y - 0.2, G.z - 0.06); this.marks.add(g);
+      this.group.add(this.marks); this.markGlow = 0;
+    }
+
+    // at night the hawks are gone and bats come out of the cracks in the escarpment, flitting over the
+    // stair head and through the gate
+    {
+      const mat = new THREE.MeshStandardMaterial({ color: '#2a221f', roughness: 1, side: THREE.DoubleSide });
+      const W = S.waydown, G = S.gate, rng = makeRng(707);
+      const homes = [[W.x + 2, C.terrain(W.x, W.z) + 3.2, W.z], [W.x - 4, C.terrain(W.x - 4, W.z) + 4, W.z - 3], [G.x + 1, C.terrain(G.x, G.z) + 3.6, G.z],
+        [107, C.terrain(107, -8) + 4, -8], [W.x + 5, C.terrain(W.x, W.z) + 1, W.z + 3]];
+      this.bats = homes.map(([hx, hy, hz], k) => {
+        const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
+        L.add(new THREE.Mesh(wingGeometry(-1), mat)); R.add(new THREE.Mesh(wingGeometry(1), mat));
+        g.add(new THREE.Mesh(birdGeometry(), mat), L, R); g.scale.setScalar(0.42); g.visible = false; g.name = 'bat';
+        this.group.add(g);
+        return { g, L, R, hx, hy, hz, a: rng() * 6.28, b: rng() * 6.28, fa: 1.3 + rng() * 0.9, fb: 2.1 + rng() * 1.1, r: 2.5 + rng() * 2.5, ph: k, dart: 0, last: new THREE.Vector3(hx, hy, hz) };
+      });
+    }
+
     // a dust devil: in the strongest gusts one stands up off a shelf, walks a little way down the Way
     // leaning with the wind, and falls apart
     {
@@ -247,7 +276,8 @@ export class KolusWay {
     if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
   }
 
-  update(dt, player, sound) {
+  update(dt, player, sound, night = 0) {
+    this.night = night;
     for (let i = this._notes.length - 1; i >= 0; i--) {
       const n = this._notes[i]; n.t -= dt;
       if (n.t <= 0) { if (sound) sound.settle(n.at, n.i); this._notes.splice(i, 1); }
@@ -264,16 +294,26 @@ export class KolusWay {
     const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
     this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
     // out east only: the sand, the birds and the chimes are not worth a frame anywhere else
-    const east = player.x > 36;
+    const east = player.x > 36, day = night < 0.6;
     this.sandPts.visible = east;
-    for (const b of this.birds) b.g.visible = east;
-    if (east) { this._sand(dt, player); this._birds(dt, player, sound); }
+    for (const b of this.birds) b.g.visible = east && day;
+    for (const b of this.bats) b.g.visible = east && !day;
+    if (east) { this._sand(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
+    // Kolu's marks: warm once all three of his stones have sung, brighter at night
+    const lit = this.found.size >= this.stones.length ? 1 : 0;
+    this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
+    this.markMat.emissiveIntensity = this.markGlow * (0.25 + 1.1 * night) * (0.85 + 0.15 * Math.sin(this.gustT * 1.3));
+    // sung stones keep a little of their light after dark
+    if (night > 0.05) for (const s of this.stones) if (this.found.has(s.id)) {
+      s.glow.visible = true; s.glow.material.uniforms.uA.value = Math.max(s.glow.material.uniforms.uA.value, 0.1 * night * (0.85 + 0.15 * Math.sin(s.t * 0.9)));
+    }
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
     const gd = Math.abs(player.z - ROW18.z) + Math.max(0, ROW18.x0 - player.x, player.x - ROW18.x1);
     if (gd < 40) this._shards(player);
-    this.glass.material.emissiveIntensity = 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
+    // the glaze holds light the way the jars' does, and more of it after dark
+    this.glass.material.emissiveIntensity = night * 0.55 + 0.3 + 0.25 * Math.max(0, 1 - gd / 6) * (0.75 + 0.25 * Math.sin(performance.now() * 0.0011));
   }
 
   _sand(dt, player) {
@@ -292,6 +332,21 @@ export class KolusWay {
       c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  _bats(dt) {
+    for (const b of this.bats) {
+      b.ph += dt; b.a += dt * b.fa; b.b += dt * b.fb;
+      // a jinking figure of eight about its home, with a dart now and then
+      if ((b.dart -= dt) < -2 - (b.ph % 3)) b.dart = 0.35;
+      const k = b.dart > 0 ? 2.2 : 1;
+      b.a += dt * b.fa * (k - 1) * 2;
+      const x = b.hx + Math.sin(b.a) * b.r, z = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55, y = b.hy + Math.sin(b.b) * 0.6 + Math.sin(b.ph * 7.3) * 0.12;
+      b.g.position.set(x, y, z);
+      const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(0, Math.atan2(dx, dz), Math.sin(b.a * 2) * 0.5, 'YXZ');
+      b.last.set(x, y, z);
+      const beat = Math.sin(b.ph * 26) * 0.9; b.L.rotation.z = -beat; b.R.rotation.z = beat;
+    }
   }
 
   _shards(player) {
