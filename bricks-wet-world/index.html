@@ -5949,19 +5949,20 @@ function jobFxUpd(dt){for(const f of JOBFX.list.slice()){f.t+=dt;const k=f.t/1.2
 {const _u=updStory;updStory=function(dt){_u(dt);try{jobFxUpd(dt)}catch(e){if(!JOBFX.err){JOBFX.err=1;console.warn(e)}}}}
 /* ---------- Brick moves, round 32: a real ground pound (tuck, then a fists-first drop, then a one-fist landing), landings that bend his
    knees by how far he fell, a carry with a strained waddle, and a wet-dog shake to dry off when he stands still soaked. ---------- */
-var BMV={land:0,landD:0,landK:0,shake:0,shakes:0,lands:0};
-{const _ld=landed;landed=function(impact,sc){const slam=P.mode==='slam',m=P.mode;_ld(impact,sc);
+var BMV={pound:0,land:0,landD:0,landK:0,shake:0,shakes:0,lands:0};
+{const _ld=landed;landed=function(impact,sc){const slam=P.mode==='slam',m=P.mode;_ld(impact,sc);if(slam)BMV.pound=.32;
   if(!slam&&m!=='dive'&&m!=='bonk'&&impact>6&&P.mode==='walk'){BMV.landK=Math.min(1,(impact-6)/18);BMV.landD=.16+.22*BMV.landK;BMV.land=BMV.landD;BMV.lands++;
    if(impact>20){burst(P.x,P.y+.05,P.z,16,'#eadcc0',5,1.2,.45,1);tone(110,60,.12,'sine',.12)}}}}
 function brickMove(t,dt,k,sp){if(!isFinite(P.face))P.face=0;
  /* ground pound: the spin-tuck holds; once he drops, legs come under him and the fists lead */
  if(P.mode==='slam'&&P.slamT<=0)Object.assign(t,{hipL:-.75,hipR:-.75,knL:1.45,knR:1.45,anL:.5,anR:.5,shXL:.35,shXR:.35,shZL:.55,shZR:.55,elL:-.25,elR:-.25,curl:1.6,spX:.5,nkX:-.4,bob:.05});
  /* the pound landing: down on one fist, the other arm out, then he springs back up */
- if(P.poundT>0&&P.ground&&P.mode==='walk'){const w=Math.min(1,P.poundT/.2);
+ if(BMV.pound>0)BMV.pound-=dt;
+ if(BMV.pound>0&&P.ground&&P.mode==='walk'){const w=Math.min(1,BMV.pound/.2);
   const pp={hipL:-1.45,hipR:-.95,knL:2.15,knR:1.5,anL:-.45,anR:-.2,spX:.62,nkX:-.42,shXR:-1.05,shZR:.22,elR:-.08,wrR:.3,shXL:.35,shZL:1.05,elL:-.35,curl:1.7,bob:-.46,hdY:0};
   for(const n in pp)t[n]=lerp(t[n]||0,pp[n],w)}
  /* landing: knees take it */
- if(BMV.land>0){BMV.land-=dt;if(P.ground&&P.mode==='walk'&&!(P.poundT>0)){const u=1-BMV.land/BMV.landD,w=Math.sin(Math.min(1,u)*Math.PI)*(.45+.55*BMV.landK);
+ if(BMV.land>0){BMV.land-=dt;if(P.ground&&P.mode==='walk'&&!(BMV.pound>0)){const u=1-BMV.land/BMV.landD,w=Math.sin(Math.min(1,u)*Math.PI)*(.45+.55*BMV.landK);
    t.hipL=(t.hipL||0)-.85*w;t.hipR=(t.hipR||0)-.85*w;t.knL=(t.knL||0)+1.45*w;t.knR=(t.knR||0)+1.45*w;t.anL=(t.anL||0)-.4*w;t.anR=(t.anR||0)-.4*w;t.spX=(t.spX||0)+.32*w;t.bob=(t.bob||0)-.3*w;
    if(!P.carry){t.shZL=(t.shZL||0)+.55*w;t.shZR=(t.shZR||0)+.55*w;t.elL=(t.elL||0)-.3*w;t.elR=(t.elR||0)-.3*w}}}
  /* carrying: a heavy waddle side to side, knees soft, head pushed forward */
