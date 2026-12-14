@@ -882,6 +882,15 @@ export class KolusWay {
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.16, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.name = 'dust-devil'; pts.visible = false;
       this.group.add(pts); this.devilPts = pts;
+      // where it walks it scours the loose sand off the shelf in rounds, paler than the sand round about,
+      // that the wind fills in again over a minute or so (one draw for all)
+      {
+        const TN = 64, tm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const tg = new THREE.RingGeometry(0.42, 0.62, 18, 1, 0, Math.PI * 1.55).rotateX(-Math.PI / 2);
+        const tr = new THREE.InstancedMesh(tg, tm, TN); tr.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(TN * 3), 3);
+        tr.frustumCulled = false; tr.visible = false; tr.name = 'devil-track'; tr.renderOrder = 2; this.group.add(tr);
+        this.devilTrack = { mesh: tr, N: TN, next: 0, t: 0, age: new Float32Array(TN).fill(999), x: new Float32Array(TN), y: new Float32Array(TN), z: new Float32Array(TN), r: new Float32Array(TN), rot: new Float32Array(TN) };
+      }
       const hgt = new Float32Array(N), ang = new Float32Array(N), spd = new Float32Array(N);
       for (let i = 0; i < N; i++) { hgt[i] = Math.pow(rng(), 1.6); ang[i] = rng() * 6.283; spd[i] = 0.6 + rng() * 0.8; }
       this.devil = { hgt, ang, spd, sp: {}, life: 0, cool: 14, s: 0, x: 0, z: 0, y: 0, off: 0 };
@@ -960,7 +969,7 @@ export class KolusWay {
     // and in the ears: the wind's body swells with the gusts once he is out on the Way
     if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
-    const east = player.x > 36, day = night < 0.6;
+    const east = player.x > 36, day = night < 0.6; this._night = night;
     this.sandPts.visible = east;
     // the kites go down off the drop to the face as the light goes, and the cinders come up out of its
     // cracks after: one hands the air over the stair head to the other instead of the sky just changing
@@ -2282,9 +2291,31 @@ export class KolusWay {
     M.instanceColor.needsUpdate = true;
   }
 
+  _devilTrack(dt, D, grow) {
+    const T = this.devilTrack; if (!T) return;
+    if (D && D.life > 0 && grow > 0.35 && (T.t -= dt) <= 0) {
+      T.t = 0.3 + Math.random() * 0.15; const i = T.next; T.next = (T.next + 1) % T.N;
+      T.x[i] = D.x + (Math.random() - 0.5) * 0.3; T.z[i] = D.z + (Math.random() - 0.5) * 0.3; T.y[i] = terrainHeight(T.x[i], T.z[i]) + 0.012;
+      T.r[i] = 0.7 + 0.6 * grow + Math.random() * 0.3; T.rot[i] = Math.random() * 6.283; T.age[i] = 0;
+    }
+    let live = false; const m = this._dtm || (this._dtm = new THREE.Matrix4()), q = this._dtq || (this._dtq = new THREE.Quaternion()), v = this._dtv || (this._dtv = new THREE.Vector3()), sc = this._dts || (this._dts = new THREE.Vector3()), up = this._dtu || (this._dtu = new THREE.Vector3(0, 1, 0)), c = this._pc || (this._pc = new THREE.Color());
+    const lit = 1 - 0.85 * Math.min(1, Math.max(0, ((this._night ?? 0) - 0.4) / 0.3));
+    for (let i = 0; i < T.N; i++) {
+      const a0 = T.age[i]; if (a0 > 60) continue;
+      const a = (T.age[i] += dt), f = Math.min(1, a / 0.6) * Math.max(0, 1 - a / 60) ** 2; live = true;
+      // it spins as it is scoured, and the round widens and softens as it fills
+      q.setFromAxisAngle(up, T.rot[i] + Math.min(a, 1.2) * 2.5); sc.setScalar(T.r[i] * (1 + a * 0.006)); v.set(T.x[i], T.y[i], T.z[i]);
+      m.compose(v, q, sc); T.mesh.setMatrixAt(i, m);
+      T.mesh.setColorAt(i, c.setRGB(0.075 * f * lit, 0.062 * f * lit, 0.045 * f * lit));
+    }
+    T.mesh.visible = live;
+    if (live) { T.mesh.instanceMatrix.needsUpdate = true; T.mesh.instanceColor.needsUpdate = true; }
+  }
+
   _devil(dt, player, east) {
     const D = this.devil, P = this.devilPts;
     if (D.life <= 0) {
+      this._devilTrack(dt, null, 0);
       P.visible = false;
       D.cool -= dt;
       // only in a real gust, and only somewhere ahead of him on the Way that he can see
@@ -2310,6 +2341,7 @@ export class KolusWay {
     }
     P.geometry.attributes.position.needsUpdate = true; P.geometry.attributes.color.needsUpdate = true;
     P.visible = true;
+    this._devilTrack(dt, D, grow);
   }
 
   _chimes(dt, player, sound) {
