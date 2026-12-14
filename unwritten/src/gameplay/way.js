@@ -862,6 +862,14 @@ export class KolusWay {
     this.found.add(s.id); this.save();
     s.ring = 1; s.burst = 0;
     this._notes.push({ t: 0, at: s.focus, i: 3 }, { t: 0.55, at: s.focus, i: 1 });
+    // the small lives near it notice: by day the shims lift their struck ends and turn to it; after dark the
+    // nearest cinder comes straight down to the warmth the song has just put in the stone
+    this._songLook = { x: s.x, z: s.z, t: 5 };
+    if ((this._cinderOn ?? 0) >= 1) {
+      let best = null, bd = 30;
+      for (const b of this.bats) if (!b.visit) { const d = Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z); if (d < bd) { bd = d; best = b; } }
+      if (best) { const tr = Math.max(2.5, bd / 2.4); best.visit = { s: { x: s.x, y: s.top, z: s.z }, t: 0, tr, dur: tr + 8 + Math.random() * 4 }; }
+    }
     if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
   }
 
@@ -1369,6 +1377,7 @@ export class KolusWay {
   }
 
   _lizards(dt, player, sound) {
+    if (this._songLook) this._songLook.t -= dt;
     for (const L of this.lizards) {
       L.t += dt;
       const g = L.g;
@@ -1414,9 +1423,11 @@ export class KolusWay {
       }
       // he is near but not yet too near: it goes still and watches him, its struck end lifted and turned his
       // way, the chisel edge twitching
-      const want = d < 8 ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y), Math.cos(Math.atan2(player.x - g.position.x, player.z - g.position.z) - g.rotation.y)))) : 0;
+      const SL = this._songLook, hear = SL && SL.t > 0 && d >= 8 && Math.hypot(SL.x - g.position.x, SL.z - g.position.z) < 16;
+      const lx = hear ? SL.x : player.x, lz = hear ? SL.z : player.z, rel = Math.atan2(lx - g.position.x, lz - g.position.z) - g.rotation.y;
+      const want = d < 8 || hear ? Math.max(-0.85, Math.min(0.85, Math.atan2(Math.sin(rel), Math.cos(rel)))) : 0;
       L.head.rotation.y += (want - L.head.rotation.y) * Math.min(1, dt * 9);
-      L.head.rotation.x += ((d < 8 ? -0.32 : 0) - L.head.rotation.x) * Math.min(1, dt * 6);
+      L.head.rotation.x += ((d < 8 || hear ? -0.32 : 0) - L.head.rotation.x) * Math.min(1, dt * 6);
       if (d < 6) this._note('shim-first', g.position.x, g.position.z, 7);
       if (d < 8) { L.tail.rotation.y = Math.sin(L.t * 9) * 0.12 * (Math.sin(L.t * 1.3) > 0.4 ? 1 : 0); g.children[0].position.y = 0.012; L.head.position.y = 0.034; g.position.y = L.baseY; continue; }
       L.tail.rotation.y *= Math.max(0, 1 - dt * 4);
