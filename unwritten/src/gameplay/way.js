@@ -15,6 +15,7 @@ import { makeRng, fbm2 } from '../core/math.js';
 import { ROW, stratify } from '../world/strata.js';
 import { glowSprite } from './lightLines.js';
 import { WAY, WAY_END, terrainHeight, wayDist } from '../world/layout.js';
+import { lowY } from '../world/distant.js';
 
 const STORE = 'unwritten.kolu';
 const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
@@ -61,6 +62,25 @@ function dotTexture(n = 16) {
     d.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
   }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; return t;
+}
+
+/** Soft, tileable cloud blots for the shadows sliding over the low country (alpha in every channel). */
+function cloudTexture(n = 128) {
+  const rng = makeRng(2727), blobs = [];
+  for (let k = 0; k < 13; k++) blobs.push([rng() * n, rng() * n, n * (0.07 + rng() * 0.13), 0.55 + rng() * 0.45, 0.6 + rng() * 0.8]);
+  const d = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (const [bx, by, r, w, sx] of blobs) {
+      let dx = Math.abs(i - bx), dy = Math.abs(j - by); dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy);   // wraps
+      const q = (dx * dx / sx + dy * dy * sx) / (r * r); v += w * Math.exp(-q * 1.6);
+    }
+    const a = Math.round(255 * Math.min(1, Math.max(0, (v - 0.25) * 1.5)));
+    d.set([a, a, a, 255], (j * n + i) * 4);
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.needsUpdate = true; return t;
 }
 
 /** Point on the Way's spine at s (0 at the pool end, 1 at the lip), with the side direction. */
@@ -205,6 +225,23 @@ export class KolusWay {
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.09, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
       pts.frustumCulled = false; pts.visible = false; pts.name = 'lip-plume'; this.group.add(pts);
       this.plume = { pts, N, acc: 0, next: 0, age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
+    }
+
+    // cloud shadows: from the lip the low country is never quite still; big soft shadows slide across it
+    // with the wind, over the road and the domes, toward Ahn-Meru
+    {
+      const nx = 44, nz = 36, pos = [], uv = [], idx = [], X0 = 136, X1 = 1500, Z0 = -520, Z1 = 900, TILE = 520;
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        const x = X0 + (X1 - X0) * Math.pow(i / nx, 1.6), z = Z0 + (Z1 - Z0) * (j / nz), d = Math.hypot(x - WAY_END, z - 4.6);
+        pos.push(x, lowY(x, z) + 0.5 + d * 0.004, z); uv.push(x / TILE, z / TILE);
+      }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+      const tex = cloudTexture();
+      const mat = new THREE.MeshBasicMaterial({ color: '#1e1c26', alphaMap: tex, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      const m = new THREE.Mesh(geo, mat); m.name = 'cloud-shadows'; m.renderOrder = 1; m.visible = false; m.frustumCulled = false;
+      this.group.add(m); this.clouds = { mesh: m, tex, mat };
     }
 
     // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
@@ -499,6 +536,9 @@ export class KolusWay {
     this._moths(dt, player, night);
     this._pebbles(dt, player, sound);
     this._plume(dt, player, night);
+    // the shadows drift east with the wind, quicker in a gust; only worth drawing from where the drop shows
+    { const Cl = this.clouds, on = player.x > 88; Cl.mesh.visible = on;
+      if (on) { Cl.tex.offset.x -= dt * (4 + this.gust * 5) / 520; Cl.tex.offset.y -= dt * 0.9 / 520; Cl.mat.opacity = 0.3 * (1 - 0.8 * night); } }
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
@@ -705,17 +745,19 @@ export class KolusWay {
       if (b.delay > 0) { b.delay -= dt; continue; }
       b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       b.rx += b.spin * dt; b.rz += b.spin * 0.6 * dt;
-      const g = terrainHeight(b.x, b.z);
+      // the near face is the valley's own ground; past its edge the low country is the distant sheet
+      const g = b.x < WAY_END + 11 ? terrainHeight(b.x, b.z) : lowY(b.x, b.z);
       if (b.y < g) {
         // a knock off the face: bounce up and out, losing some each time
         const hit = -b.vy; b.y = g + 0.01;
-        b.vy = hit * 0.38 + 0.6; b.vx = b.vx * 0.75 + 0.9; b.vz *= 0.8; b.spin *= 0.85;
+        const face = b.x < WAY_END + 11;   // off the face they kick outward; on the flat below they skid and stop
+        b.vy = hit * (face ? 0.38 : 0.25) + (face ? 0.6 : 0); b.vx = face ? b.vx * 0.75 + 0.9 : b.vx * 0.45; b.vz *= face ? 0.8 : 0.45; b.spin *= 0.85;
         if (sound && sound.step && hit > 2.5 && P.clickT < 0) {
           const d = Math.hypot(b.x - player.x, b.z - player.z);
           if (d < 40) { sound.step(P.v.set(b.x, b.y, b.z), 'stone', 1.2 + Math.min(3, hit * 0.2)); P.clickT = 0.06; }
         }
         // down on the low country and come to rest: gone
-        if (g < -28 && hit < 3) { M.setMatrixAt(b.i, P.m.makeScale(0, 0, 0)); P.live.splice(k, 1); continue; }
+        if (!face && hit < 3) { M.setMatrixAt(b.i, P.m.makeScale(0, 0, 0)); P.live.splice(k, 1); continue; }
       }
       if (b.y < -60) { M.setMatrixAt(b.i, P.m.makeScale(0, 0, 0)); P.live.splice(k, 1); continue; }
       P.e.set(b.rx, 0, b.rz); P.q.setFromEuler(P.e); P.sc.setScalar(b.s);
