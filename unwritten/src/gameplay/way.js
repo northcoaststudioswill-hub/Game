@@ -954,6 +954,8 @@ export class KolusWay {
     for (const L of this.lizards) L.g.visible = east && day;
     // a spall at night is just a chip: it lies where it came down, and won't spring till the sun is on it
     for (const h of this.hoppers) h.g.visible = east && Math.abs(h.g.position.x - player.x) < 30;
+    // at first light each spall stretches its flakes once, briefly, as the sun reaches it
+    if (day && this._spallAwake === false) for (const h of this.hoppers) h.dawnT = 2 + Math.random() * 16;
     this._spallAwake = day;
     if (east) this._hoppers(dt, player, sound);
     if (east && day && this.brokenTallies && player.x > 60 && player.x < 120) for (const [bx, bz] of this.brokenTallies) if (Math.abs(bx - player.x) < 1.2 && Math.hypot(bx - player.x, bz - player.z) < 1.2) { this._note('tally-broken', bx, bz, 4); break; }
@@ -1470,6 +1472,8 @@ export class KolusWay {
         const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * 0.06);
         B.k = k; h.wl.rotation.z = k; h.wr.rotation.z = -k;
         if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; }
+      } else if (h.dawnT > 0 && (h.dawnT -= dt) <= 0 && this._spallAwake && !h.skid && d > 3) {
+        h.bask = { t: 0, dur: 1.3 + Math.random() * 0.6, k: 0 }; h.wl.visible = h.wr.visible = true;
       } else if (this._spallAwake && !h.skid && !T && d > 4 && d < 30 && Math.random() < dt * 0.045) {
         h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
         if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
