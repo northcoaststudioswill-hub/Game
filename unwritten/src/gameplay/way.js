@@ -2340,16 +2340,21 @@ export class KolusWay {
     }
     let live = false; const m = this._dtm || (this._dtm = new THREE.Matrix4()), q = this._dtq || (this._dtq = new THREE.Quaternion()), v = this._dtv || (this._dtv = new THREE.Vector3()), sc = this._dts || (this._dts = new THREE.Vector3()), up = this._dtu || (this._dtu = new THREE.Vector3(0, 1, 0)), c = this._pc || (this._pc = new THREE.Color());
     const lit = 1 - 0.85 * Math.min(1, Math.max(0, ((this._night ?? 0) - 0.4) / 0.3));
+    const fr = (this._dtf = ((this._dtf || 0) + 1) % 6); let mDirty = false, cDirty = false;
     for (let i = 0; i < T.N; i++) {
       const a0 = T.age[i]; if (a0 > 60) continue;
-      const a = (T.age[i] += dt), f = Math.min(1, a / 0.6) * Math.max(0, 1 - a / 60) ** 2; live = true;
-      // it spins as it is scoured, and the round widens and softens as it fills
-      q.setFromAxisAngle(up, T.rot[i] + Math.min(a, 1.2) * 2.5); sc.setScalar(T.r[i] * (1 + a * 0.006)); v.set(T.x[i], T.y[i], T.z[i]);
-      m.compose(v, q, sc); T.mesh.setMatrixAt(i, m);
-      T.mesh.setColorAt(i, c.setRGB(0.075 * f * lit, 0.062 * f * lit, 0.045 * f * lit));
+      const a = (T.age[i] += dt); live = true;
+      // it spins as it is scoured (after that the round lies where it is: only its fading is rewritten, and that
+      // slowly, a sixth of them a frame)
+      if (a0 < 1.3) {
+        q.setFromAxisAngle(up, T.rot[i] + Math.min(a, 1.2) * 2.5); sc.setScalar(T.r[i]); v.set(T.x[i], T.y[i], T.z[i]);
+        m.compose(v, q, sc); T.mesh.setMatrixAt(i, m); mDirty = true;
+      } else if ((i % 6) !== fr && a < 59.5) continue;
+      const f = Math.min(1, a / 0.6) * Math.max(0, 1 - a / 60) ** 2;
+      T.mesh.setColorAt(i, c.setRGB(0.075 * f * lit, 0.062 * f * lit, 0.045 * f * lit)); cDirty = true;
     }
     T.mesh.visible = live;
-    if (live) { T.mesh.instanceMatrix.needsUpdate = true; T.mesh.instanceColor.needsUpdate = true; }
+    if (mDirty) T.mesh.instanceMatrix.needsUpdate = true; if (cDirty) T.mesh.instanceColor.needsUpdate = true;
   }
 
   _devil(dt, player, east) {
