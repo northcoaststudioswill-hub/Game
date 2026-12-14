@@ -17,7 +17,7 @@ import { ITEMS } from '../data/items.js';
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { levelName } from './friends.js';
 import { makeBubble, setBubble } from './bubbles.js';
-import { clamp, dampAngle, rng, pick, fmtMoney } from '../core/util.js';
+import { clamp, dampAngle, rng, pick, fmtMoney, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
 export const PARTY_TYPES = {
@@ -353,7 +353,7 @@ export class Parties {
     g.audio.sfx(stars >= 2 ? 'discover' : 'chime');
     const text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}   ${rows.join('   ')}   —   ${['A quiet one. Guests were polite.', 'A decent evening.', 'A lovely night – people stayed late.', 'The talk of the town!'][stars]}${gifts.length ? `  Gifts: ${gifts.join(' · ')}.` : ''}${furn.length ? `  Housewarming presents are in storage: ${furn.join(', ')}.` : ''}  Everyone who came is a little closer to you.`;
     for (const p of g.players) if (p && p.loc === P.loc) p.dialog = { kind: 'shop', title: `${P.T.icon} ${P.T.name}`, sub: 'The guests head home', sel: 0, text, options: [{ label: 'What a night', fn: () => g.dialogue.close(p) }] };
-    g.toast(null, `${P.T.icon} ${P.T.name} over: ${'★'.repeat(stars) || 'a quiet one'}. ${P.guests.length} guests.`, 'big');
+    g.toast(null, `${P.T.icon} ${P.T.name} over: ${'★'.repeat(stars) || 'a quiet one'}. ${nWord(P.guests.length, 'guest')}.`, 'big');
     g.log && g.log(`${P.T.name} at ${g.houses.name(P.loc)}: ${stars} stars.`);
     if (g.cozy) g.cozy.tick('party');
     if (g.bonds) for (const a of P.guests) for (const b of P.guests) if (a.id < b.id && !g.friends.isVisitor(a.id) && !g.friends.isVisitor(b.id)) g.bonds.nudge(a.id, b.id, 1 + stars * 1.5, 'a party');

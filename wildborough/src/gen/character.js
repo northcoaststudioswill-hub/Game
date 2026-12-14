@@ -3,7 +3,7 @@
 // See docs/GENERATORS.md for every accepted parameter.
 import * as THREE from 'three';
 import { M } from '../render/materials.js';
-import { part, group, sphere, capsule, cyl, torus, lathe, dome, roundedBox, cone, mergeGeometries } from './geo.js';
+import { part, group, sphere, capsule, cyl, torus, lathe, dome, roundedBox, cone, mergeGeometries, lowPoly } from './geo.js';
 import { rng } from '../core/util.js';
 
 export const BODY_TYPES = {
@@ -80,7 +80,27 @@ function limbGeo(r0, r1, len, bulge = 0, bf = 0.35) {
   return lathe(pts.map(([x, y]) => [Math.max(x, 0.001), y]), 18, key);
 }
 
-export function createCharacter(cfg = {}) {
+/** A resident. With { far: true } a second, lighter set of shapes is built as well (fewer segments, same joints and
+ *  materials), so setFar() can swap a resident seen across the square onto it: about a third of the triangles,
+ *  for someone a phone shows a few dozen pixels tall. */
+export function createCharacter(cfg = {}, opt = {}) {
+  const ch = buildCharacter(cfg);
+  if (opt.far) {
+    const lo = lowPoly(() => buildCharacter(cfg), 0.5), a = [], b = [];
+    ch.root.traverse((o) => { if (o.isMesh) a.push(o); }); lo.root.traverse((o) => { if (o.isMesh) b.push(o); });
+    if (a.length === b.length && a.every((m, i) => m.material === b[i].material)) {
+      a.forEach((m, i) => { m.userData.geoHi = m.geometry; m.userData.geoLo = b[i].geometry; });
+      ch.lods = a; ch.far = false;
+    }
+  }
+  return ch;
+}
+/** Draw this resident from the lighter shapes (true) or the full ones (false). A no-op without { far: true }. */
+export function setFar(ch, on) {
+  if (!ch.lods || ch.far === on) return;
+  ch.far = on; for (const m of ch.lods) m.geometry = on ? m.userData.geoLo : m.userData.geoHi;
+}
+function buildCharacter(cfg = {}) {
   const c = Object.assign({
     name: 'Resident', bodyType: 'slender', faceType: 'oval', skinTone: 'porcelain', hairStyle: 'crop', hairColor: 'ink',
     outfit: 'casual', primaryColor: 'teal', secondaryColor: 'ivory', accentColor: 'mustard', jointMaterial: 'brass',

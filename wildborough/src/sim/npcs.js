@@ -2,7 +2,7 @@
 // Simulation LOD: near residents animate fully; distant ones are updated abstractly and hidden.
 import * as THREE from 'three';
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
-import { createCharacter, holdProp } from '../gen/character.js';
+import { createCharacter, holdProp, setFar } from '../gen/character.js';
 import { createProp } from '../gen/props.js';
 import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
@@ -18,7 +18,7 @@ export class NPCs {
   }
   spawn(def) {
     const game = this.game, r = this.r;
-    const ch = createCharacter({ ...def.look, name: def.name });
+    const ch = createCharacter({ ...def.look, name: def.name }, { far: true });
     const n = { def, id: def.id, ch, anim: new Animator(ch), pos: new THREE.Vector3(), yaw: r() * 6, target: null, activity: 'idle', speed: 0, visible: true, lod: 0, acc: 0, stuck: 0, wanderT: 0, greetT: 0, reactT: 0, talkingTo: null, startT: 0 };
     game.scene.add(ch.root);
     this.list.push(n); this.byId[def.id] = n;
@@ -135,6 +135,8 @@ export class NPCs {
       if (!g.started) near = Math.hypot(n.pos.x - g.title.cam.position.x, n.pos.z - g.title.cam.position.z);
       n.lod = near < 55 ? 0 : near < 110 ? 1 : 2;
       n.ch.root.visible = n.visible && n.lod < 2;
+      // past about 28 m (or with nobody near) a resident is drawn from the lighter shapes; a camera lens can zoom, so not in photo mode
+      setFar(n.ch, near > 28 && !players.some((p) => p && p.photo));
       if (!n.visible) continue;
       // movement
       const d = n.dest; let moving = false;

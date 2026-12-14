@@ -10,7 +10,7 @@ import { PROPS } from '../world/layout.js';
 import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { part, group, sphere, cyl, roundedBox, lathe, cone } from '../gen/geo.js';
-import { rng, fmtMoney, dampAngle } from '../core/util.js';
+import { rng, fmtMoney, dampAngle, nWord } from '../core/util.js';
 
 const POND = { x: -31, z: 40, r: 3.4 };
 const PICNIC = { x: -13, z: 64, rot: 0.5 };
@@ -265,7 +265,7 @@ export class Cozy {
     const D = g.diner;
     if (D) {
       const dd = D.data;
-      rows.push({ head: 'Tidewater Kitchen', label: dd.owned ? `${D.levelName()} · reputation ${dd.rep}` : `For sale by the harbour road · ${fmtMoney(800)}`, sub: dd.owned ? `${dd.shifts} shifts · ${dd.served} guests · ${fmtMoney(dd.earned)} taken · larder ${dd.larder.fresh} fresh` : 'Take it over and run order-rush shifts for coins and tips.', fn: () => { p_pin(g, D); } });
+      rows.push({ head: 'Tidewater Kitchen', label: dd.owned ? `${D.levelName()} · reputation ${dd.rep}` : `For sale by the harbour road · ${fmtMoney(800)}`, sub: dd.owned ? `${nWord(dd.shifts, 'shift')} · ${nWord(dd.served, 'guest')} · ${fmtMoney(dd.earned)} taken · larder ${dd.larder.fresh} fresh` : 'Take it over and run order-rush shifts for coins and tips.', fn: () => { p_pin(g, D); } });
     }
     if (g.park) rows.push(...g.park.rows());
     rows.push({ head: 'Around town', label: '🪑 Benches · 🦆 Park pond · 🧺 Picnic blanket · 🔭 Overlook telescope · 🌷 Flowerbeds', sub: 'Little things to do whenever you like.' });

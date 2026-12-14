@@ -7,7 +7,7 @@ import { BUSINESSES } from '../data/progression.js';
 import { icon } from './icons.js';
 import { SCENES, SCENES2 } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
-import { fmtMoney, pick } from '../core/util.js';
+import { fmtMoney, pick, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
 import { MORE_LINES } from '../data/lines.js';
 import { seasonOf } from '../sim/seasons.js';
@@ -155,7 +155,7 @@ export class Dialogue {
     const rel = Object.entries(n.def.relations || {}); if (rel.length) { const [who, how] = pick(Math.random, rel); const other = g.npcs.byId[who]; if (other) { const nm = other.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0], b = g.bonds ? g.bonds.get(n.id, who) : (how.includes('rival') ? -40 : 40), was = g.bonds ? g.bonds.base(n.id, who) : b;
       pool.push(b < -25 ? `${nm}? Don't get me started.` : was < -25 ? `${nm} and I are getting on, believe it or not. Took us long enough.` : b >= 50 ? `${nm}? My ${how}. I'd be lost without them.` : `${nm}? My ${how}. Say hello for me.`); } }
     if (g.bonds) { const w = g.bonds.worst(n.id); if (w && g.npcs.byId[w] && !rel.some(([x]) => x === w)) pool.push(`I don't know what it is about ${g.npcs.byId[w].def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0]}. We just rub each other up the wrong way.`); }
-    if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${st.wildlife.residents.length} residents now, I hear.`);
+    if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${nWord(st.wildlife.residents.length, 'resident')} now, I hear.`);
     if (g.weather) { const wr = g.weather.remark(); if (wr.length) pool.push(...wr, ...wr); }
     p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
     p.dialog.sub = n.def.role + this.hearts(rec.friendship[p.slot]);

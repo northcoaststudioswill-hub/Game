@@ -7,7 +7,7 @@ import { createProp } from '../gen/props.js';
 import { M } from '../render/materials.js';
 import { INTERIORS } from '../world/interiors.js';
 import { patternMat, WALL_PATTERNS, FLOOR_PATTERNS } from '../render/patterns.js';
-import { clamp, fmtMoney, fmtTime, pick } from '../core/util.js';
+import { clamp, fmtMoney, fmtTime, pick, nWord } from '../core/util.js';
 import { createCharacter } from '../gen/character.js';
 import { Animator } from '../anim/animator.js';
 import { NPCS } from '../data/npcs.js';
@@ -672,7 +672,7 @@ export class HomeDecor {
       recs.push(rec); if (rec) ok++; else skipped++;
     }
     d.arranged = key; d.arrangeAsked = true;
-    g.audio.sfx('build'); if (p) { p.anim.play('celebrate', 1.2); g.toast(p, `${A.icon} ${A.name}: ${ok} pieces arranged${skipped ? ` (${skipped} didn't fit and stayed in storage)` : ''}. Undo or switch any time from the decorate menu.`, 'big'); }
+    g.audio.sfx('build'); if (p) { p.anim.play('celebrate', 1.2); g.toast(p, `${A.icon} ${A.name}: ${nWord(ok, 'piece')} arranged${skipped ? ` (${skipped} didn't fit and stayed in storage)` : ''}. Undo or switch any time from the decorate menu.`, 'big'); }
     this.changed('');
     if (this.id === 'home') this.game.interiors.setDecor(this.game.state.property.decor);
   }

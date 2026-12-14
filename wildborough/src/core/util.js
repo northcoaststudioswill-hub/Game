@@ -1,6 +1,8 @@
 // Small shared math + randomness helpers. Everything deterministic goes through rng()/hash().
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** "1 guest", "3 guests": a count with its word, so a single one never reads as plural. */
+export const nWord = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
 export const smooth = (t) => t * t * (3 - 2 * t);

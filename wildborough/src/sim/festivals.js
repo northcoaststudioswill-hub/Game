@@ -14,7 +14,7 @@ import { RECIPES } from '../data/recipes.js';
 import { NPC_BY_ID } from '../data/npcs.js';
 import { icon } from '../ui/icons.js';
 import { dateOf, MONTHS, MONTH_LEN } from './calendar.js';
-import { rng, dist, fmtMoney } from '../core/util.js';
+import { rng, dist, fmtMoney, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
 export const FEST_DATE = 14, FEST_HOURS = [9, 18];
@@ -152,8 +152,8 @@ export class Festivals {
       }
     } else if (f.id === 'derby') {
       if (!st.joined) o.push({ label: '🎣 Register team Brightwater for the derby', fn: () => { st.joined = true; g.toast(null, '🎣 Registered! Every fish either of you lands before 6pm counts.', 'big'); D.close(p); } });
-      else text += ` Your catch so far: ${st.entries.length} fish, ${st.score} points.`;
-    } else if (f.id === 'frost') text += ` Found so far: ${Object.keys(st.found).length}/12 (${st.score} points).`;
+      else text += ` Your catch so far: ${st.entries.length} fish, ${nWord(st.score, 'point')}.`;
+    } else if (f.id === 'frost') text += ` Found so far: ${Object.keys(st.found).length}/12 (${nWord(st.score, 'point')}).`;
     if (!st.result) text += ` Standings: ${board}. Results at 6pm.`;
     o.push({ label: 'Thanks!', fn: () => D.close(p) });
     p.dialog = { kind: 'shop', title: `${f.icon} ${f.name}`, sub: `${judge} · judge`, text, sel: 0, options: o };

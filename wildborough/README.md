@@ -838,3 +838,9 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Shop fronts and street props use two corner steps instead of three, which looks the same from the doorstep and trims about 25% of their triangles.
 - Small fixes: two identical picnic snacks read as "two honey buns", three or more people dancing along are listed with commas, and the ground cover no longer prints console warnings.
 - `tools/checks/t20.mjs` covers all of the above; `tools/checks/vcost.mjs` measures vegetation cost from a few spots.
+
+## Lighter residents across the square, and counted words (Dec 2026)
+
+- Each resident is about 21k triangles in 45 pieces. Residents are now built with a second, lighter set of shapes (same joints and materials, fewer segments), and anyone more than about 28 m from every player is drawn from it: about 38% of the triangles. Players are always full detail, and photo mode keeps everyone full in case the lens zooms. `tools/checks/chcmp.mjs` draws both versions side by side at phone pixel density.
+- `nWord(n, word)` in `core/util.js` keeps a count and its word in step, so a single one never reads as plural: party guests, the diner's shifts and guests, the guide's party line, decor piece counts, sanctuary residents and festival points.
+- `tools/checks/t21.mjs` covers both.

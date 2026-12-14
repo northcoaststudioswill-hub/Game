@@ -21,7 +21,7 @@ import { saveFile, SAVE_MSG } from '../core/files.js';
 import { REBIND, kb1Code, keyLabel as codeLabel, bindKb1, applyKb1 } from '../input/input.js';
 import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyphs.js';
 import { navigate } from './dialogue.js';
-import { fmtMoney, fmtTime } from '../core/util.js';
+import { fmtMoney, fmtTime, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
 import { HELP } from '../sim/tutorial.js';
 
@@ -193,7 +193,7 @@ export class Device {
     const hd = g.houses && g.houses.decorAt(p.loc);
     const own = g.houses ? g.houses.ownedIds() : ['home'];
     rows.push({ label: '🏡 Furniture arrangements', sub: 'Five ready-made looks for your house (Cosy Cottage, Reading Nook, Garden Room, Entertainer, Pet Paradise). Switch or undo any time.', fn: () => { g.device.close(p); const pickH = (id) => g.houses.decorAt(id).arrangeMenu(p, false); if (hd && hd.owned()) pickH(p.loc); else if (own.length < 2) pickH('home'); else p.dialog = { kind: 'shop', title: 'Furniture arrangements', sub: 'Which house?', sel: 0, text: 'You can rearrange from anywhere.', options: [...own.map((id) => ({ label: g.houses.name(id), fn: () => pickH(id) })), { label: 'Cancel', fn: () => g.dialogue.close(p) }] }; } });
-    if (hd && hd.owned()) rows.push({ label: '🛋️ Decorate the house', sub: `Furniture, rugs, lamps and pet beds; wallpaper, floors and trim · ${hd.data.items.length} pieces · comfort ${g.comfort()}`, fn: () => { g.device.close(p); hd.open(p); } });
+    if (hd && hd.owned()) rows.push({ label: '🛋️ Decorate the house', sub: `Furniture, rugs, lamps and pet beds; wallpaper, floors and trim · ${nWord(hd.data.items.length, 'piece')} · comfort ${g.comfort()}`, fn: () => { g.device.close(p); hd.open(p); } });
     else rows.push({ label: '🔨 Enter build mode', sub: `Bounce pads, ramps, race rings, a ball and goals, fireworks, campfires and decorations · ${(st.build ? st.build.placed.length : 0)} placed`, right: p.loc === 'world' ? '' : 'Outdoors or at home', disabled: p.loc !== 'world' ? 'Go outside first' : null, fn: () => { g.device.close(p); g.builder.open(p); } });
     rows.push({ head: `Brightwater projects · ${fmtMoney(st.funds)}` });
     for (const [id, b] of Object.entries(BUILD)) {
