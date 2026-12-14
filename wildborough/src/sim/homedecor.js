@@ -159,6 +159,11 @@ export class HomeDecor {
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), okMat); this.ring.rotation.x = -Math.PI / 2;
     const home = game.interiors.get(id);
     this.home = home; this.root = new THREE.Group(); home.root.add(this.root);
+    if (game.bus) game.bus.on('enter', ({ p, id: at }) => {
+      if (at !== this.id || !this.bumped || !this.owned()) return;
+      const n = this.bumped; this.bumped = 0;
+      game.toast(p, `📦 ${n === 1 ? 'One piece of your furniture was' : `${n} pieces of your furniture were`} in the way of the house's own, so ${n === 1 ? 'it\'s' : 'they\'re'} in storage. Decorate to put ${n === 1 ? 'it' : 'them'} somewhere new.`);
+    });
     game.interactions.add({ id: 'decorate_' + id, loc: id, pos: { x: home.origin.x - 1.9, y: 0, z: home.origin.z + D.d / 2 - 1.3 }, r: 1.6, prio: 0.2, label: () => (this.owned() ? '🛋️ Decorate the house' : null), act: (p) => this.open(p) });
   }
   owned() { return this.id === 'home' || !!(this.game.houses && this.game.houses.owns(this.id)); }
@@ -175,6 +180,7 @@ export class HomeDecor {
   load() {
     for (const id of [...this.items.keys()]) this.despawn(id);
     for (const rec of this.data.items) if (FURNITURE[rec.t]) this.spawn(rec);
+    this.clearFixed();
     this.applySurfaces();
     const d = this.data;
     if (this.id === 'home' && !d.gotComputer) { // Marguerite's old Borneo terminal, by the front wall
@@ -213,6 +219,56 @@ export class HomeDecor {
     this.game.interactions.remove('hf' + this.id + id);
     it.obj.parent && it.obj.parent.remove(it.obj);
     this.items.delete(id);
+  }
+  /** The room's own fixed pieces (beds, bookcases, the show-house clocks and window seats), measured once from their
+   *  shapes, so a piece you place, or one kept from an older save, never ends up inside them. */
+  fixedPieces() {
+    if (this._fixed) return this._fixed;
+    const out = this._fixed = [], bb = new THREE.Box3();
+    const add = (t, x, z, rot, cfg) => {
+      const p = createProp(t, cfg); p.updateMatrixWorld(true); bb.setFromObject(p);
+      const c = Math.cos(rot), s = Math.sin(rot), cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2, y = cfg.y || 0;
+      const hx = (bb.max.x - bb.min.x) / 2, hz = (bb.max.z - bb.min.z) / 2;
+      out.push({ t, x: x + cx * c + cz * s, z: z - cx * s + cz * c, hx, hz, c, s, ex: Math.abs(c) * hx + Math.abs(s) * hz, ez: Math.abs(s) * hx + Math.abs(c) * hz, wall: cfg.y !== undefined, y0: y + bb.min.y, y1: y + bb.max.y });
+    };
+    for (const [t, x, z, rot, cfg] of this.D.furniture) if (!MOVABLE.has(t) && !/rug|Rug/.test(t)) add(t, x, z, rot, cfg || {});
+    for (const s of this.D.seats || []) if (s[3] !== null) add(s[3] || 'chair', s[0], s[1], s[2], {});
+    return out;
+  }
+  /** What's in the way among the fixed pieces, by name, or null. */
+  fixedClash(t, x, z, rot, y, loose = 1) {
+    const def = FURNITURE[t]; if (!def || def.rug || def.mount === 'top') return null;
+    const nm = (fp) => { const n = (FURNITURE[fp.t] ? FURNITURE[fp.t].name : fp.t.replace(/([A-Z])/g, ' $1')).toLowerCase().replace('painting: ', ''); return n.startsWith('the ') ? n : 'the ' + n; };
+    if (def.mount === 'wall') {
+      const [side, u] = this.wallOf({ x, z }), lo = y - def.hh, hi = y + def.hh, W2 = this.D.w / 2, D2 = this.D.d / 2;
+      for (const fp of this.fixedPieces()) {
+        if (lo >= fp.y1 || hi <= fp.y0) continue;
+        // hung on that wall, or standing tall against it
+        const near = side === 'back' ? fp.z - fp.ez < -D2 + 0.2 : side === 'front' ? fp.z + fp.ez > D2 - 0.2 : side === 'left' ? fp.x - fp.ex < -W2 + 0.2 : fp.x + fp.ex > W2 - 0.2;
+        if (!near) continue;
+        const u2 = side === 'back' || side === 'front' ? fp.x : fp.z, hw2 = side === 'back' || side === 'front' ? fp.ex : fp.ez;
+        if (Math.abs(u - u2) < def.hw + hw2 * loose) return `That's where ${nm(fp)} is`;
+      }
+      return null;
+    }
+    const r = def.r * 0.75;
+    for (const fp of this.fixedPieces()) {
+      if (fp.wall || fp.y1 < 0.05) continue;
+      const dx = x - fp.x, dz = z - fp.z, lx = dx * fp.c - dz * fp.s, lz = dx * fp.s + dz * fp.c;
+      if (Math.hypot(lx - clamp(lx, -fp.hx * loose, fp.hx * loose), lz - clamp(lz, -fp.hz * loose, fp.hz * loose)) < r * loose) return `Too close to ${nm(fp)}`;
+    }
+    return null;
+  }
+  /** After loading: a piece that now overlaps one of the room's fixed pieces goes into storage, with anything standing
+   *  on it, and you hear about it the next time you walk in. */
+  clearFixed() {
+    const d = this.data, out = [];
+    for (const rec of d.items) { const def = FURNITURE[rec.t]; if (def && this.fixedClash(rec.t, rec.x, rec.z, rec.rot, rec.y || def.y || 0, 0.8)) out.push(rec); } // a little give, so a piece that was fine before stays put
+    if (!out.length) return;
+    const gone = d.items.filter((r) => out.includes(r) || out.some((o) => r.on === o.id));
+    for (const rec of gone) { this.despawn(rec.id); d.stored[rec.t] = (d.stored[rec.t] || 0) + 1; }
+    d.items = d.items.filter((r) => !gone.includes(r));
+    this.bumped = (this.bumped || 0) + gone.length;
   }
   /** Where the first table stands (decor sits on it), in room coordinates. */
   tableAt() { for (const it of this.items.values()) if (it.rec.t === 'table') return it.rec; return null; }
@@ -434,6 +490,7 @@ export class HomeDecor {
     const ex = def.box ? c0 * def.box[0] + s0 * def.box[1] : def.r * 0.8, ez = def.box ? s0 * def.box[0] + c0 * def.box[1] : def.r * 0.8;
     if (Math.abs(x) > this.D.w / 2 - ex - 0.05 || Math.abs(z) > this.D.d / 2 - ez - 0.05) return 'Against the wall';
     if (!def.rug || t === 'petBed' || t === 'petBowl') for (const [cx, cz, cr] of this.keep) if (Math.hypot(x - cx, z - cz) < cr + def.r * 0.7) return cz > this.D.d / 2 - 2 ? 'Keep the doorway clear' : 'Keep that spot clear';
+    { const why = this.fixedClash(t, x, z, rot, 0); if (why) return why; }
     if (def.rug) {
       if (t === 'petBed' || t === 'petBowl') for (const it of this.items.values()) if (it.rec !== ignore && (it.rec.t === 'petBed' || it.rec.t === 'petBowl') && Math.hypot(it.rec.x - x, it.rec.z - z) < (def.r + it.def.r) * 0.8) return 'Too close to the other one';
       return null; // rugs go under things
@@ -458,6 +515,7 @@ export class HomeDecor {
     if (side === 'front' && Math.abs(u) < 1.4 + def.hw) return 'Keep the doorway clear';
     if ((side === 'left' || side === 'right') && lo < 2.9 && hi > 1.1) for (const wz of [-this.D.d / 4, this.D.d / 4]) if (Math.abs(u - wz) < 0.85 + def.hw) return 'That\'s a window';
     if (this.id === 'home' && side === 'back' && Math.abs(u + 4) < 0.6 + def.hw && lo < 2.6 && hi > 1.1) return 'Marguerite\'s painting hangs there';
+    { const why = this.fixedClash(FURN_ORDER.find((k) => FURNITURE[k] === def) || '', x, z, 0, y); if (why) return why; }
     for (const it of this.items.values()) {
       if (it.rec === ignore || it.def.mount !== 'wall') continue;
       const [s2, u2] = this.wallOf(it.rec);

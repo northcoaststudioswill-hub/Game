@@ -305,7 +305,7 @@ class Game {
   }
   render(dt) {
     const ps = this.players.filter(Boolean);
-    { const pts = ps.filter((p) => p.loc === 'world').map((p) => p.pos); if (pts.length) this.world.vegCull.update(pts); this.life.update(this.paused ? 0 : dt, pts); }
+    { const pts = ps.filter((p) => p.loc === 'world').map((p) => p.pos); if (pts.length) { this.world.vegCull.update(pts); this.world.cullStatic(pts, this.scene.fog ? this.scene.fog.far : 900); } this.life.update(this.paused ? 0 : dt, pts); }
     const views = this.views.update(dt, ps, this.world, this.W, this.H);
     const r = this.renderer;
     const pr = r.getPixelRatio();

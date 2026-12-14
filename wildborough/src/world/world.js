@@ -143,6 +143,9 @@ export function createWorld(scene) {
     cg.add(ch);
   }
   for (const cg of chunks.values()) bakeStatic(cg);
+  // squares lost in the haze (past the fog's far edge from everyone outside) are skipped: in rain or mist that's most of the valley
+  const squares = [...chunks].map(([k, cg]) => { const [i, j] = k.split(',').map(Number); return { cg, x: (i + 0.5) * CH, z: (j + 0.5) * CH }; });
+  const cullStatic = (pts, far) => { const lim = far + CH * 0.75; for (const q of squares) { let on = false; for (const p of pts) if (Math.hypot(p.x - q.x, p.z - q.z) < lim) { on = true; break; } if (q.cg.visible !== on) q.cg.visible = on; } };
 
   // ---- vegetation scatter (deterministic), rendered as instances
   const r = rng(WORLD.seed);
@@ -211,5 +214,5 @@ export function createWorld(scene) {
   for (const [id, b] of Object.entries(buildings)) places[id] = { x: b.work.x, z: b.work.z, door: b.door, building: id };
 
   console.log('[WB] world built in', Math.round(performance.now() - t0), 'ms');
-  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES, vegCull: cull, ground };
+  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES, vegCull: cull, ground, cullStatic };
 }

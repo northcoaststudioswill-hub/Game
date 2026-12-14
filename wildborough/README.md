@@ -821,3 +821,10 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 ## Shadows that only draw what's near, and houses worth viewing (Dec 2026)
 - The town's fixed scenery (shops, fences, benches, flowerbeds) is now merged per 32 m square instead of as one piece for the whole valley. The camera and the sun's shadow skip the squares they can't see, so a phone's shadow work drops to about a third.
 - The three houses for sale were mostly bare floor. Seaview Cottage now has a bedside table and lamp, a bookcase, a sea painting, a clock, a window seat under the back window and a coat rack. Meadowlark Farmhouse gets the same comforts plus a harvest basket by the stove and a barrel. Hilltop Manor gets a fireplace with two armchairs, a piano, two bookcases, a globe and a clock. The window seats and the armchairs are real seats.
+
+## Your furniture and the house's own pieces (Dec 2026)
+
+- When a house you own gains fixed furniture (the show-house bookcases, window seats, clocks and paintings from the last round), any piece of yours that sat inside one is moved into storage on load, along with anything standing on it. The first time you walk in, a one-line note says so.
+- Decorating now refuses spots inside the house's own pieces: "Too close to the bookcase" on the floor, "That's where the clock is" on a wall.
+- Outdoors, town scenery squares that sit wholly beyond the haze for every player are skipped. In clear weather this changes little; in rain and far from town it saves drawing.
+- `tools/checks/t19.mjs` covers the storage move, the one-time note and the placement refusals. `tools/checks/wrender.mjs` draws each building's front from the street in software, for a quick look without a browser.
