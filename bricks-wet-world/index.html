@@ -2478,7 +2478,7 @@ let shake=0;const POOLEDGE={y1:DECK};
 function step(dt,wx,wz){
  if(P.mode==='hang'||P.mode==='climb'||P.mode==='zip'||P.mode==='van')return;
  const wl=waterAt(P.x,P.z);P.wl=wl;
- const swim=P.mode==='swim',maxSp=swim?5.4*(P.buffT>0?1.2:1):P.crouch?1.6:P.atk?2.2:(IN.walk||P.spray?4:RUN*(window.__PT&&__PT.fast?1.6:1)*(P.buffT>0?1.25:1)*(P.carry?.74:1)*(P.allGas?1.13:1)),acc=swim?16:P.ground?72:(P.wjT>0?5:30);P.inx=wx;P.inz=wz;
+ const swim=P.mode==='swim',maxSp=swim?5.4*(P.buffT>0?1.2:1):P.crouch?1.6:P.atk?2.2:(IN.walk||P.spray?4:RUN*(window.__PT&&__PT.fast?1.6:1)*(P.buffT>0?1.25:1)*(P.carry?.74:1)*(P.allGas?1.13:1)),acc=swim?16:P.ground?(typeof PLACE!=='undefined'&&PLACE.slick>T?9:72):(P.wjT>0?5:30);P.inx=wx;P.inz=wz;
  if(P.mode==='dive'||P.mode==='bonk'){/* committed: no steering */if(P.mode==='bonk'&&P.ground){P.vx*=Math.max(0,1-dt*8);P.vz*=Math.max(0,1-dt*8)}}
  else if(P.mode==='slide'){const sp=Math.hypot(P.vx,P.vz);if(P.ground){const f=Math.max(0,sp-7.5*dt);if(sp>.01){/* lean to steer a little */const sx=-P.vz/sp,sz=P.vx/sp,st=(wx*sx+wz*sz)*5*dt;P.vx=(P.vx+sx*st)/sp*f;P.vz=(P.vz+sz*st)/sp*f}}
   if(P.ground&&sp<2){P.mode='walk'}}
@@ -7619,6 +7619,10 @@ function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
  {const e=PLACE.em.find(q=>q.k==='bub'&&q.area==='Spin City');if(e){e.pc=new Array(e.n).fill(-1);PLACE.r29.bub=1}}
  {const x=DOG.x+3,z=DOG.z+2,y=plG(x,z),hy=PLACE.em.find(q=>q.k==='arc'&&q.area==='Dog park');if(hy){pnd('hydrant',x,z,y,1.9,45,p=>{PLACE.boost={t:T,area:'Dog park'};tone(180,520,.35,'sawtooth',.06);burst(x,y+1.1,z,22,'#cfe8ff',4,4,.6,.9);cash(x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),y+1.4);once('hydrant',"Hydrant's open. The dogs approve")});PLACE.r29.hydrant=[x,z]}}
  {const sp=PLACE.em.find(q=>q.k==='arc'&&q.area==='H.O.A.');if(sp){pnd('hoa',sp.x,sp.z,sp.y-.45,1.6,60,p=>{sp.off=T+60;tone(500,120,.3,'square',.05);burst(sp.x,sp.y,sp.z,10,'#bfe6ff',2,2,.4,.6);cash(sp.x+rnd(-1.2,1.2),sp.z+rnd(-1.2,1.2),sp.y+1.2);once('hoa',"Sprinkler's off. Nobody tell the H.O.A. about this")});PLACE.r29.hoa=[sp.x,sp.z]}}
+ /* round 30: oil at the Gas-N-Go is slick (Brick skates), drips soak him too, steam dries him off, and rain rings the puddles */
+ PLACE.r30={slips:0,dried:0,rings:0};
+ for(const e of PLACE.em)if(e.k==='drip'||(e.k==='arc'&&(e.area==='City Hall'||e.area==='Gutter Lanes')))e.wets=1;
+ {const rm=new THREE.MeshBasicMaterial({color:'#e8f6ff',transparent:true,opacity:0,depthWrite:false});PLACE.rr=[];for(let i=0;i<8;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.1,.14,20).rotateX(-Math.PI/2),rm.clone());r.visible=false;r.userData.t=-9;world.add(r);PLACE.rr.push(r)}}
  /* the splash: one small spray reused wherever Brick lands a step in a puddle */
  PLACE.spl=plEm({k:'splash',n:14,x:0,y:-50,z:0,per:1,t:-9,mud:0,sm:1,area:'splash'});
  let tot={sm:0,bg:0,fg:0};for(const e of PLACE.em){const key=e.fg?'fg':e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
@@ -7666,6 +7670,18 @@ function plSoak(dt){const R=PLACE.r29;if(!R)return;let want=0;const wh=PLACE.wh;
  else if(!INDOOR&&typeof WX!=='undefined'&&WX.k>.25)want=Math.min(.8,WX.k);
  if(want>PLACE.soak){PLACE.soak=Math.min(1,PLACE.soak+dt*(P.mode==='swim'?3:1.4));if(PLACE.soak>.5&&!R.was)R.soaks++;R.was=PLACE.soak>.5}else PLACE.soak=Math.max(want,PLACE.soak-dt*(INDOOR?.25:.1));if(PLACE.soak<.3)R.was=false;
  const D=PLACE.drop;if(D){D.x=P.x;D.z=P.z}const F=PLACE.fp;if(F&&PLACE.soak>.4&&P.ground&&P.mode!=='swim'&&F.left<1){F.left=1;F.mud=0}}
+/* round 30: slick oil, steam that dries, rain rings in the puddles */
+function plSlick(dt){if(INDOOR||!P.ground||P.mode!=='walk'&&P.mode!=='run')return;const R=PLACE.r30;if(!R)return;
+ for(const q of PLACE.pud){if(q[4]!==1)continue;const dx=(P.x-q[0])/q[3],dz=(P.z-q[2])/(q[3]*.8);if(dx*dx+dz*dz>.9||Math.abs(P.y-q[1])>.35)continue;
+  if(PLACE.slick<T-.3){R.slips++;tone(900,500,.18,'sine',.035);if(R.slips===1)try{say('Oil. Classic Gas-N-Go')}catch(e){}}PLACE.slick=T+.2;return}}
+PLACE.slick=-9;
+function plSteam(dt){const R=PLACE.r30;if(!R||PLACE.soak<.05)return;for(const e of PLACE.em){if(e.k!=='steam'||!e.on)continue;if(Math.hypot(P.x-e.x,P.z-e.z)>1)continue;
+  if(P.y<e.y-.6||P.y>e.y+2.4)continue;PLACE.soak=Math.max(0,PLACE.soak-dt*1.6);if(T-(R.ht||0)>.5){R.ht=T;noise(.25,3000,1,.04)}if(PLACE.soak<.05){R.dried++;if(R.dried===1)try{say('Steam dried. Fresh')}catch(e){}}return}}
+function plRain(dt){const L=PLACE.rr;if(!L||INDOOR)return;const k=typeof WX!=='undefined'?WX.k:0;
+ for(const r of L){const a=T-r.userData.t;if(a<.9){r.visible=true;const s=1+a*4;r.scale.set(s,1,s);r.material.opacity=Math.max(0,.55-a*.62)}else if(r.visible)r.visible=false}
+ if(k<.2||Math.random()>k*dt*14)return;const near=PLACE.pud.filter(q=>Math.abs(q[0]-P.x)<30&&Math.abs(q[2]-P.z)<30);if(!near.length)return;
+ const q=near[(Math.random()*near.length)|0],r=L.find(r=>T-r.userData.t>.9);if(!r)return;const f=.8+.5*PLACE.wet,a=Math.random()*6.28,d=Math.sqrt(Math.random())*q[3]*f*.75;
+ r.position.set(q[0]+Math.cos(a)*d,q[1]+.05,q[2]+Math.sin(a)*d*.8);r.userData.t=T;PLACE.r30.rings++}
 function plSplash(){const e=PLACE.spl;if(!e||INDOOR||!P.ground||P.mode==='swim'||P.mode==='van')return;const sp=Math.hypot(P.vx,P.vz);if(sp<2.2||T-e.t<.3)return;
  for(const q of PLACE.pud){const dx=(P.x-q[0])/q[3],dz=(P.z-q[2])/(q[3]*.8);if(dx*dx+dz*dz>.8)continue;if(Math.abs(P.y-q[1])>.35)continue;
   e.t=T;e.x=P.x;e.z=P.z;e.y=q[1]+.05;e.mud=q[4]===2?1:0;PLACE.splashes=(PLACE.splashes||0)+1;PLACE.soak=Math.min(1,PLACE.soak+.3);{const F=PLACE.fp;if(F){F.left=8;F.mud=e.mud;F.lx=P.x;F.lz=P.z}}tone(e.mud?320:820,e.mud?140:260,.09,'sine',.05);if(e.mud)tone(180,90,.12,'triangle',.04,.03);return}}
@@ -7686,7 +7702,7 @@ function plFoot(dt){const F=PLACE.fp,M=new THREE.Matrix4(),Q=new THREE.Quaternio
 function plPop(){const b=PLACE.r24.ballM;if(!b||!PLACE.pop)return;const g=POUNDS.find(q=>q.id==='w_grate'),u=T-PLACE.pop.t;
  if(g&&g.cool<=0){b.position.set(.12,.2,.08);b.rotation.set(0,0,0);PLACE.pop=null;return}
  const k=Math.min(1,u/.7);b.position.set(.12+1.5*k,.2+.12*k+Math.sin(k*Math.PI)*1.1,.08+.3*k);b.rotation.z=-k*7}
-function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plWet(dt);plSoak(dt);plFoot(dt);plUpd(dt);plMusic()}
+function placeUpd(dt){if(state!=='play')return;plPop();plSplash();plSlick(dt);plWet(dt);plSoak(dt);plSteam(dt);plRain(dt);plFoot(dt);plUpd(dt);plMusic()}
 {const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
