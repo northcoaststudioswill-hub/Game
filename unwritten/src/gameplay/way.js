@@ -1930,7 +1930,16 @@ export class KolusWay {
           const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
           const S = this.sparks;
           if (S && Math.random() < dt * 1.2) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.06; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.06; S.vy[i] = 0.35 + Math.random() * 0.2; S.age[i] = 0; }
-          if (player && Math.hypot(x - player.x, z - player.z) < 7) this._note(V.s.w ? 'cinder-pipe' : 'cinder-stone', x, z, 8);
+          const pd = player ? Math.hypot(x - player.x, z - player.z) : 99;
+          if (pd < 7) this._note(V.s.w ? 'cinder-pipe' : 'cinder-stone', x, z, 8);
+          // come right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and
+          // lifts off the stone early, back to its circling
+          if (pd < 1.3 && V.t < V.dur) {
+            V.t = V.dur; b.dart = Math.max(b.dart || 0, 0.5);
+            if (sound && sound.cinderCrackle) sound.cinderCrackle(b.g.position);
+            if (S) for (let k = 0; k < 6; k++) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.08; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.08; S.vy[i] = 0.2 + Math.random() * 0.4; S.age[i] = 0; }
+            this._note('cinder-shy', x, z, 3);
+          }
           if (V.s.w) V.s.w.glow = 1;
           continue;
         }

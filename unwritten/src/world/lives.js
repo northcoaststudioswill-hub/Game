@@ -28,7 +28,7 @@ export const LIVES = [
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-count', 'tally-broken'] },
-  { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime'] },
+  { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy'] },
 ];
 
 export const LIFE_NOTES = {
@@ -92,6 +92,7 @@ export const LIFE_NOTES = {
   'cinder-pipe': 'At night one came down across the mouth of a pipe lying in the old bed, and the inside of the pipe went dull red, like a flue, and stayed warm a while after it went. The pipes and the ash were made in the same kilns.',
   'cinder-chime': 'After dark a cinder came tumbling in under the lintel of the Low Gate and brushed one of the hanging clay tubes. The tube swung and gave a small note, and a few sparks fell off the cinder. The tubes are kiln clay too.',
   'cinder-stone': 'One left the others and came down on a stone I had sung, and lay open on top of it, breathing, for a while. The song leaves a little warmth in the stone. They know where it is better than I do.',
+  'cinder-shy': 'I went right up to one lying on a stone. It would not stay for me. It curled, crackled, shook off a few sparks and went back up to the others, and left the stone to cool.',
   'cinder-first': 'At night flakes of ash come out of the cracks in the escarpment and tumble over the stair head, curling and uncurling. Their edges still hold a little heat. I do not know where they keep it.',
   'crumb-kept': 'The crumbs found a kept line and gathered under it, nibbling, and it went thin and short. They do not know it is the one line that was right.',
 };
