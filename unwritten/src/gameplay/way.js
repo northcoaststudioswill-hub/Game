@@ -1381,6 +1381,10 @@ export class KolusWay {
           // before: they are counting him
           if (!B.placed) { B.placed = true; this._countN = (this._countN || 0) + 1; if (sound && sound.tallyCount) sound.tallyCount(g.position, this._countN); }
         }
+      } else if (this.devil.life > 0 && Math.abs(g.position.x - this.devil.x) < 1.6 && Math.hypot(g.position.x - this.devil.x, g.position.z - this.devil.z) < 1.6) {
+        // a dust devil coming over them: up and away from it at a scuttle, flat, the way they go from him
+        const away = Math.atan2(g.position.x - this.devil.x, g.position.z - this.devil.z); let dy = away - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        g.rotation.y += dy * Math.min(1, dt * 6); speed = 0.3; B.pause = 0;
       } else if (d < 1.4) {
         B.placed = false;
         // he is close: turn away from him and hurry
@@ -1634,6 +1638,10 @@ export class KolusWay {
         this._note('spall-night', g.position.x, g.position.z, 2);
         continue;
       }
+      // a dust devil walking over their stretch puts them up as it comes, one after another, each carried off
+      // on the wind it brings
+      { const D = this.devil; if (this._spallAwake && D.life > 0 && D.life < DEVIL.life - 1.5 && h.rest <= 0 && !h.skid && Math.abs(g.position.x - D.x) < 3.2 && Math.hypot(g.position.x - D.x, g.position.z - D.z) < 1.5 + 1.7 * Math.min(1, this.gust)) {
+        this._startHop(h, D.x, D.z, d < 20 ? sound : null); h.rest = 2; if (d < 16) this._note('spall-devil', g.position.x, g.position.z, 16); continue; } }
       if (h.rest > 0 || !moving || d > 1.7 || !this._spallAwake) continue;
       this._startHop(h, player.x, player.z, sound);
       this._note('spall-first', g.position.x, g.position.z, 5);
