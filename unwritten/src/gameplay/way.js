@@ -988,6 +988,17 @@ export class KolusWay {
       this.farCin = { pts, N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), age: new Float32Array(N).fill(99), life: new Float32Array(N).fill(1), hold: new Float32Array(N), vy: new Float32Array(N), ph: new Float32Array(N), acc: 0, next: 0, clear: true };
     }
 
+    // at first light the low country lies under mist: pale sheets on the plain below the lip, long and thin,
+    // drifting a little east, that thin and go as the sun gets up (the cold air of the night pooled down there)
+    {
+      const N = 9, rng = makeRng(9191), tex = dotTexture(64); tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.95, 0.9, 0.88), transparent: true, opacity: 0, depthWrite: false });
+      const im = new THREE.InstancedMesh(geo, mat, N); im.frustumCulled = false; im.visible = false; im.name = 'low-mist'; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im);
+      this.lowMist = { im, mat, N, k: 0, lastN: 0, fall: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(),
+        S: Array.from({ length: N }, () => ({ x: 140 + rng() * 120, z: 4.6 + (rng() - 0.5) * 110, L: 40 + rng() * 45, W: 12 + rng() * 14, h: 2 + rng() * 4, a: (rng() - 0.5) * 0.5, ph: rng() * 6.283, v: 0.3 + rng() * 0.4 })) };
+    }
+
     // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
     // lip they are tall thin columns leaning down-wind, slow at that distance, that stand a while and fall apart
     {
@@ -1181,7 +1192,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night); this._farCinders(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night); this._farCinders(dt, player, night); this._lowMist(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1634,6 +1645,32 @@ export class KolusWay {
     }
     if (live) { F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true; }
     F.clear = !live;
+  }
+
+  _lowMist(dt, player, night) {
+    const M = this.lowMist; if (!M) return;
+    // the night going (night falling toward day) means morning; the mist gathers in the last of the dark and
+    // goes slowly once it is light, faster in a gust
+    const dn = night - M.lastN; M.lastN = night;
+    if (Math.abs(dn) > 1e-6) M.fall += ((dn < 0 ? 1 : -1) - M.fall) * Math.min(1, 0.3);   // (it holds while the light holds)
+    const want = M.fall > 0.2 && night > 0.12 && night < 0.95 ? 1 : 0;
+    M.k += (want - M.k) * Math.min(1, dt * (want > M.k ? 0.05 : 0.012 * (1 + this.gust * 2)));
+    if (M.k < 0.003 && want === 0) M.k = 0;
+    const show = player.x > 100 && M.k > 0;
+    if (M.im.visible !== show) M.im.visible = show;
+    if (!show) return;
+    M.mat.opacity = 0.32 * M.k;
+    const d = 0.55 + 0.45 * (1 - Math.min(1, night)); M.mat.color.setRGB(0.95 * d, 0.9 * d, 0.88 * d);
+    for (let i = 0; i < M.N; i++) {
+      const S = M.S[i];
+      S.x += dt * S.v * (0.4 + this.gust); S.ph += dt * 0.05;
+      if (S.x > 270) { S.x = 135; }
+      const ends = Math.min(1, (S.x - 132) / 15, (272 - S.x) / 15);
+      M.v.set(S.x, lowY(S.x, S.z) + S.h + Math.sin(S.ph) * 0.6, S.z); M.q.setFromAxisAngle(this._up || (this._up = new THREE.Vector3(0, 1, 0)), S.a);
+      const k = Math.max(0, ends) * (0.6 + 0.4 * M.k);
+      M.s.set(S.L * k * (1 + 0.08 * Math.sin(S.ph * 1.3)), 1, S.W * k); M.m.compose(M.v, M.q, M.s); M.im.setMatrixAt(i, M.m);
+    }
+    M.im.instanceMatrix.needsUpdate = true;
   }
 
   _lipGrit(dt, player, night) {
