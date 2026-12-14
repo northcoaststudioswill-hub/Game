@@ -217,6 +217,18 @@ export class Sound {
     for (let i = 0; i < n; i++) this._tone(o, { t: 0.02 + i * 0.024, freq: f * (1 + 0.04 * Math.sin(i * 1.7)), dur: 0.01, gain: 0.012 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
+  /** A shim tapping itself home: two small dry knocks of stone on stone, the second softer. */
+  shimTap(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.25); if (!o) return;
+    const f = 1900 + Math.random() * 500;
+    for (let i = 0; i < 2; i++) {
+      const t = i * 0.065, g = i ? 0.55 : 1;
+      this._noise(o, { t, dur: 0.008, type: 'bandpass', freq: f, q: 4, gain: 0.09 * g, attack: 0.0005 });
+      this._tone(o, { t, freq: f * 0.62, dur: 0.035, gain: 0.012 * g, attack: 0.001 });
+    }
+  }
+
   /** Pipes going through the gate at dusk: the wind in each one's bore, a hollow rushing hoot that falls as it passes. */
   pipeRush(pos) {
     if (!this.ready) return;

@@ -1273,7 +1273,13 @@ export class KolusWay {
       g.rotation.y += (sq - g.rotation.y) * Math.min(1, dt * 0.4);
       L.bob -= dt;
       const b = L.bob < 0 && L.bob > -0.4 ? Math.abs(Math.sin(-L.bob * 15.7)) * 0.016 : 0;
-      if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
+      // the knocks themselves: a click for each, and a breath of stone dust off the struck end
+      if (L.bob < 0 && !L.tapped && (this._shimUp ?? 1) > 0.9) {
+        L.tapped = true;
+        if (d < 9 && sound && sound.shimTap) sound.shimTap(g.position);
+        if (d < 12) { const hx = g.position.x + Math.sin(g.rotation.y) * 0.05 * g.scale.x, hz = g.position.z + Math.cos(g.rotation.y) * 0.05 * g.scale.x; this._puff(hx, g.position.y + 0.03, hz, 0, 0, 0.35); }
+      }
+      if (L.bob < -0.4) { L.bob = 3 + Math.random() * 5; L.tapped = false; if (d < 14) this._note('shim-square', g.position.x, g.position.z, 15); }
       g.children[0].position.y = 0.012 + b; L.head.position.y = 0.034 + b * 1.3;
       // down into the joint at dusk (head first), up out of it in the morning
       const up = this._shimUp ?? 1;
