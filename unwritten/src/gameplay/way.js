@@ -604,6 +604,17 @@ export class KolusWay {
     for (const L of this.lizards) L.g.visible = east && day;
     for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
     if (east && day) this._hoppers(dt, player, sound);
+    // in the heat of the day a cicada starts up somewhere in the shelf scrub now and then
+    if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.cicada) {
+      if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
+        this.cicT = 12 + Math.random() * 20;
+        const a = Math.random() * 6.283, r = 8 + Math.random() * 10, o = {};
+        let x = player.x + Math.cos(a) * r, z = player.z + Math.sin(a) * r;
+        wayDist(x, z, o); const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz) || 1, lim = o.hw * 0.95;
+        if (d > lim) { x = o.x + dx / d * lim; z = o.z + dz / d * lim; }
+        sound.cicada(this._cicP = (this._cicP || new THREE.Vector3()).set(x, terrainHeight(x, z) + 0.3, z), 2.5 + Math.random() * 2.5);
+      }
+    }
     this._haze(dt, player, night);
     this._mist(dt, player, night);
     if (east && day) this._lizards(dt, player);

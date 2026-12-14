@@ -225,6 +225,23 @@ export class Sound {
     }
   }
 
+  /** A cicada in the scrub in the heat of the day: a dry rasp that swells, holds and stops. */
+  cicada(pos, dur = 3) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.22); if (!o) return;
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5600 + Math.random() * 1200; f.Q.value = 5;
+    const am = ctx.createGain(); am.gain.value = 0.5;
+    const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 38 + Math.random() * 14;
+    const depth = ctx.createGain(); depth.gain.value = 0.5; lfo.connect(depth); depth.connect(am.gain);
+    const env = ctx.createGain(); env.gain.value = 0;
+    env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.16, t0 + dur * 0.3);
+    env.gain.setValueAtTime(0.16, t0 + dur * 0.75); env.gain.linearRampToValueAtTime(0, t0 + dur);
+    src.connect(f); f.connect(am); am.connect(env); env.connect(o);
+    src.start(t0, Math.random() * 1.5); lfo.start(t0); src.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  }
+
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;
