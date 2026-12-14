@@ -6117,6 +6117,11 @@ function callFxUpd(dt){const c=typeof CALL!=='undefined'&&CALL.on;if(!c||!c.fx||
  if(fx.flag)fx.flag.rotation.y=Math.sin(t*3.1)*.35}
 {const _n=newCall;newCall=function(){const r=_n.apply(this,arguments);if(r&&CALL.on)try{callDress(CALL.on)}catch(e){console.warn(e)}return r}}
 {const _u=updStory;updStory=function(dt){_u(dt);try{callFxUpd(dt)}catch(e){if(!MJX.cerr){MJX.cerr=1;console.warn(e)}}}}
+/* round 35.4: every dispatch job ends with a proper finish. The nest gets its own swirl and a pink pop, grease throws gold. */
+{const _md=mjDone;mjDone=function(o,how){const live=MJ.list.includes(o);_md(o,how);if(!live||how!=='done')return;try{
+  if(o.type==='nest'){jobFinale(o.x,o.y,o.z,'#ff7ac8',{r:1.3});burst(o.x,o.y+.5,o.z,18,'#ff7ac8',3,4,.35,.9)}
+  else if(o.type==='grease')burst(o.x,o.y+.3,o.z,14,'#f0d890',3.5,3,.35,.8);
+  else if(o.type==='clog')burst(o.x,o.y+.7,o.z,10,'#c8a878',3,4,.3,.7)}catch(e){}}}
 /* ---------- Brick moves, round 32: a real ground pound (tuck, then a fists-first drop, then a one-fist landing), landings that bend his
    knees by how far he fell, a carry with a strained waddle, and a wet-dog shake to dry off when he stands still soaked. ---------- */
 var BMV={pound:0,land:0,landD:0,landK:0,shake:0,shakes:0,lands:0};
@@ -7539,6 +7544,13 @@ const LORE3={
   insCyl(g,-6.2,0,.4,.24,.34,'#8a8c90',14);add(CYL(.21,.21,.02,14),insM('#4a7a9a',.2),g,[-6.2,.28,.4]);add(CYL(.5,.5,.01,16),insM('#2a2018'),g,[-6.2,4.79,.4]);
   t.pts.push(insP(-6.8,1.6,'Read the chalkboard',C=>loreSay(C,'gl',["Days since the roof leaked: zero. The record's three. That was 2011. Lou bought a round.","They named the bar after the leak. The leak was here first. Lou just put a sign on it.","There's a bucket under the drip. Lou says it's the oldest regular. Never pays, never leaves.","I could fix that roof. Lou says if I fix it, it's just a bar. Fair, bro."])))}};
 for(const k in LORE3){const f=IBX[k];IBX[k]=(R,t,g)=>{if(f)f(R,t,g);try{LORE3[k](R,t,g)}catch(e){console.warn(e)}}}
+/* round 35.4: the courtroom gets its board of famous cases and a red IN SESSION light over the bench. */
+{const f=IBX['COURTROOM'];IBX['COURTROOM']=(R,t,g)=>{if(f)f(R,t,g);try{
+  loreFrame(R,g,'back',4.5,2.3,1.6,1.15,loreTex('cases',240,172,(c,w,h)=>{c.fillStyle='#1e2a24';c.fillRect(0,0,w,h);c.fillStyle='#d8b060';c.textAlign='center';c.font='bold 16px serif';c.fillText('FAMOUS CASES',w/2,24);
+   c.textAlign='left';c.font='12px serif';[['People v. A Puddle','ongoing'],['Town v. Raccoon','fined, paid'],['City v. The Lantern','4 yrs, pending'],['H.O.A. v. The Lake','lake no-show'],['Glenn v. Glenn','settled']].forEach(([a,b],i)=>{c.fillStyle='#e8f0e8';c.fillText(a,12,52+i*24);c.fillStyle='#ffd23d';c.textAlign='right';c.fillText(b,w-12,52+i*24);c.textAlign='left'})}),'#6a4a30');
+  const lamp=add(SPH(.13,12,10),mglow('#ff3a3a'),g,[0,2.75,5.3]);add(RBOX(.7,.2,.06,.02),insM('#2a2a30'),g,[0,2.45,5.42]);insPlane(g,.62,.14,signTex('IN SESSION','','#2a2a30','#ff6a6a','#ffffff'),[0,2.45,5.38],Math.PI);
+  t.pts.push(insP(2.4,3.3,'Read the famous cases',C=>loreSay(C,'fc',["The People versus a Puddle. Still going. The puddle hasn't missed a day, bro.","Town versus a raccoon. Fined twelve bucks. Paid in quarters. From the fountain.","City versus the Lantern. Four years. The Lantern hasn't shown up once. Can't blame it.","Glenn versus Glenn. Knox says it was about a parking spot. Glenn won. Glenn also lost."])));
+ }catch(e){console.warn(e)}}}
 /* ---------- beginning, middle and end, borrowing structure (only structure) from the golden-era 3D platformers.
    Their hub towns change as you make progress, they give you a screen of totals and say what's open to you next, and
    the hub keeps rewarding you after the ending. In Brickland:
@@ -8257,7 +8269,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.3 · TOWN HISTORY';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.3'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.4 · CASE CLOSED';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.4'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
