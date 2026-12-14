@@ -2289,8 +2289,14 @@ export class KolusWay {
     // folded shut, edge up, turning now and then on the post, and it goes up again when he walks close
     const W0 = this.world.site.waydown, perchAt = this._perchAt || (this._perchAt = new THREE.Vector3(W0.x + 0.9, this.stairTopY + 3.1 + 0.03, W0.z + 2.85));
     const pb = this.birds[0], pd = Math.hypot(player.x - perchAt.x, player.z - perchAt.z);
-    if (!pb.perch && !pb.stoop && pd > 26 && (this.perchT = (this.perchT ?? 20) - dt) < 0) { pb.perch = { phase: 'in', t: 0, sit: 40 + Math.random() * 50, look: 0, yaw: Math.PI / 2 }; }
-    if (pb.perch && pb.perch.phase === 'sit' && (pd < 11 || (pb.perch.sit -= dt) < 0)) {
+    // but sit out on the landing a long while without moving, and it comes down onto the post anyway, a few
+    // strides from him, and stays as long as he keeps still
+    const kmv = Math.hypot(player.x - (this._kpx ?? player.x), player.z - (this._kpz ?? player.z)); this._kpx = player.x; this._kpz = player.z;
+    this._kStill = kmv < 0.004 ? (this._kStill || 0) + dt : 0;
+    const trust = pd < 11 && this._kStill > 25 && player.x > WAY_END - 4;
+    if (!pb.perch && !pb.stoop && (pd > 26 || trust) && (this.perchT = (this.perchT ?? 20) - (trust ? dt * 4 : dt)) < 0) { pb.perch = { phase: 'in', t: 0, sit: 40 + Math.random() * 50, look: 0, yaw: Math.PI / 2, near: trust }; }
+    if (pb.perch && pb.perch.near && pb.perch.phase === 'sit') { pb.perch.sit = Math.max(pb.perch.sit, 5); if (pd < 6) this._note('kite-near', perchAt.x, perchAt.z, 7); }
+    if (pb.perch && pb.perch.phase === 'sit' && ((pd < 11 && !(pb.perch.near && this._kStill > 0)) || (pb.perch.sit -= dt) < 0)) {
       pb.perch.phase = 'out'; pb.perch.t = 0; this.perchT = 30 + Math.random() * 40;
       if (sound && sound.kiteCall && player.x > 96) sound.kiteCall(perchAt);
     }
