@@ -1188,7 +1188,8 @@ export class KolusWay {
       g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
       // a little sand thrown up as each one breaks the surface
       if (up2 > 0.3 && !B.surfaced) { B.surfaced = true; if (d < 20) this._puff(g.position.x, g.position.y + 0.04, g.position.z, 0, 0, 0.6); }
-      if (up2 === 0) B.surfaced = false;
+      // and again as it works its way back under at first light
+      if (up2 < 0.3 && B.surfaced) { B.surfaced = false; if (d < 20) this._puff(g.position.x, g.position.y + 0.02, g.position.z, 0, 0, 0.5); }
     }
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
   }
@@ -1339,6 +1340,10 @@ export class KolusWay {
       // down into the joint at dusk (head first), up out of it in the morning
       const up = this._shimUp ?? 1;
       g.position.y = L.baseY - 0.09 * (1 - up); g.rotation.x = 0.5 * (1 - up) * (up > 0 ? 1 : 0);
+      // going down into the joint, and coming up out of it, it grinds out a little stone dust
+      const half = up > 0.5;
+      if (L.wasUp !== undefined && half !== L.wasUp && d < 14) this._puff(g.position.x, L.baseY + 0.01, g.position.z, 0, 0, 0.45);
+      L.wasUp = half;
     }
   }
 
