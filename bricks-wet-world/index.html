@@ -8291,7 +8291,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.7 · DRY LOTS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.7'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.8 · BAYWALK';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.8'}
 /* ---------- 35.5 · THE TOWN'S HISTORY ----------
    Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
    town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
@@ -8412,6 +8412,82 @@ function lotPrompt(){if(INDOOR||state!=='play')return null;let b=null,bd=9;for(c
  if(!b)return null;return{t:'Squeegee the puddle'+(detFound('pd'+b.i)?'':' · $2'),f:()=>lotSqueegee(b)}}
 {const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return lotPrompt()}}
 window.__bww&&(window.__bww.LOTX=LOTX);
+/* round 35.8: the grass band between the beach boardwalk and the bay boulevard was a bare green ribbon the whole way across. It gets
+   what a seaside walk in a wet town has: benches facing the water, bins, flower beds, picnic tables, litter for Brick to pick up
+   (blue Gas-N-Go slushie cups, Glenn flyers, cans), two coin binoculars jammed free since the flood that look back at town, and a
+   high-water post by the pier marking the 2017 flood (canon: Kevin One lost, only the cap came back; slushies came out blue after;
+   the mall's west wing closed). No cars. No random at build time. Mine (flagged). */
+var BAYX={lit:[],bin:[],post:null};
+{const H=(a,b)=>{let h=Math.sin(a*91.7+b*233.3)*43758.5453;return h-Math.floor(h)};
+ const ZP=(x,d)=>BAY.zs(x)-d,RY=x=>Math.atan2(x/550,1);
+ const wood=vinyl('#9a6a3e',{roughness:.85}),iron=vinyl('#2b3a44',{roughness:.45,metalness:.4}),binM=vinyl('#2f7a4a',{roughness:.5}),lidM=vinyl('#245c38',{roughness:.5});
+ const curb=vinyl('#b8b2a6',{roughness:.95}),soil=vinyl('#5a4430',{roughness:1}),leaf=vinyl('#3f8a3a',{roughness:.8});
+ const FL=['#ff5fa2','#ffd23d','#ffffff','#b46cff','#ff7a3d'].map(c=>vinyl(c,{roughness:.6}));
+ const ok=(x,z,m)=>{if(roadD(x,z)<RW/2+(m||.8)||!spotFree(x,z))return false;const y=terrainH(x,z);if(y<.25)return false;return Math.abs(supportAt(x,z,y+3)[0]-y)<.12};
+ const used=[];const room=(x,z,r)=>!used.some(u=>Math.hypot(u[0]-x,u[1]-z)<u[2]+r);const take=(x,z,r)=>used.push([x,z,r]);
+ /* benches facing the water, along the inland edge of the boardwalk, with a bin beside every other one */
+ let bi=0;for(let x=-104;x<=104;x+=13){if(Math.abs(x)<10||Math.abs(x-40)<5)continue;const z=ZP(x,11.2);if(!ok(x,z)||!ok(x+1.2,z)||!ok(x-1.2,z))continue;
+  const y=terrainH(x,z),ry=RY(x),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;world.add(g);
+  add(RBOX(2.2,.08,.5,.02),wood,g,[0,.48,0]);add(RBOX(2.2,.42,.06,.02),wood,g,[0,.82,-.24],[-.12,0,0]);
+  for(const s of[-.95,.95]){add(RBOX(.07,.48,.5,.01),iron,g,[s,.24,0]);add(RBOX(.07,.5,.07,.01),iron,g,[s,.8,-.25])}
+  colBox(x,z,1.15,.32,y,y+1.05,ry);take(x,z,1.6);
+  if(bi++%2===0){const[cx,,cz]=toWorld(g,1.75,0,.05);if(ok(cx,cz,.5)){add(CYL(.3,.26,.85,12),binM,world,[cx,y+.43,cz]);add(CYL(.33,.33,.08,12),lidM,world,[cx,y+.89,cz]);
+    add(CYL(.13,.13,.02,10),vinyl('#141518'),world,[cx,y+.94,cz]);colCyl(cx,cz,.32,y,y+.95);BAYX.bin.push({x:cx,z:cz});take(cx,cz,.6)}}}
+ /* flower beds between the benches, nearer the boulevard */
+ for(let x=-97.5;x<=104;x+=13){if(Math.abs(x)<10)continue;const z=ZP(x,15.4);if(!ok(x,z)||!ok(x+1.4,z)||!ok(x-1.4,z)||!room(x,z,1.6))continue;
+  const y=terrainH(x,z),ry=RY(x),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;world.add(g);
+  add(RBOX(3,.24,1.2,.04),curb,g,[0,.12,0]);add(new THREE.BoxGeometry(2.76,.05,.96),soil,g,[0,.25,0]);
+  for(let i=0;i<14;i++){const u=-1.2+H(x,i)*2.4,v=-.36+H(i,x)*.72,c=FL[(i+((x/13)|0)+20)%FL.length];add(CYL(.015,.015,.22,4),leaf,g,[u,.37,v]);add(SPH(.07,6,5),c,g,[u,.5,v])}
+  for(const s of[-1.1,1.1])add(SPH(.32,8,6),leaf,g,[s,.45,0]);colBox(x,z,1.5,.6,y,y+.3,ry);take(x,z,1.8)}
+ /* picnic tables */
+ for(const x of[-84,-21,57,95]){const z=ZP(x,16.2);if(!ok(x,z)||!ok(x+1,z+1)||!ok(x-1,z-1)||!room(x,z,1.7))continue;const y=terrainH(x,z),ry=RY(x)+.25,g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;world.add(g);
+  add(RBOX(1.9,.07,.8,.02),wood,g,[0,.76,0]);for(const s of[-.68,.68])add(RBOX(1.9,.06,.28,.02),wood,g,[0,.45,s]);
+  for(const s of[-.75,.75]){add(RBOX(.06,.78,1.5,.01),wood,g,[s,.38,0],[0,0,0]);}colBox(x,z,1,.8,y,y+.8,ry);take(x,z,1.9)}
+ /* two coin binoculars on the water edge of the boardwalk, jammed free since 2017 */
+ for(const x of[-34,74]){const z=ZP(x,5.3),y0=terrainH(x,z),y=supportAt(x,z,y0+4)[0];if(roadD(x,z)<RW/2+.5)continue;
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=RY(x);world.add(g);
+  add(CYL(.07,.09,1.05,10),iron,g,[0,.52,0]);add(RBOX(.34,.3,.3,.06),vinyl('#e8c23a',{roughness:.35,metalness:.3}),g,[0,1.15,0]);
+  for(const s of[-.09,.09])add(CYL(.07,.08,.26,10),iron,g,[s,1.2,.2],[Math.PI/2,0,0]);add(RBOX(.16,.08,.02,.01),vinyl('#141518'),g,[0,1.08,-.16]);
+  colCyl(x,z,.2,y,y+1.35);BAYX[x<0?'binoW':'binoE']={x,z,y,n:x<0?0:3}}
+ /* the high-water post by the pier */
+ {const x=46.5,z=ZP(x,5.4),y=supportAt(x,z,terrainH(x,z)+4)[0],g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=RY(x);world.add(g);
+  const tx=canvasTex(64,512,(c,w,h)=>{for(let i=0;i<16;i++){c.fillStyle=i%2?'#ffffff':'#2f6fdb';c.fillRect(0,i*32,w,32)}c.fillStyle='#d8282f';c.fillRect(0,96,w,14)});
+  add(new THREE.CylinderGeometry(.11,.11,3.6,12,1),new THREE.MeshStandardMaterial({map:tx,roughness:.6}),g,[0,1.8,0]);
+  add(CYL(.16,.16,.05,12),vinyl('#d8282f'),g,[0,2.95,0]);signPlane(g,signTex('2017','THE WATER CAME UP TO HERE','#d8282f','#ffffff'),0,3.25,.14,.9);
+  signPlane(g,signTex('2017','THE WATER CAME UP TO HERE','#d8282f','#ffffff'),0,3.25,-.14,.9,Math.PI);colCyl(x,z,.16,y,y+3.7);BAYX.post={x,z,y,n:0}}
+ /* litter, the ugly part Brick fixes */
+ const cupM=vinyl('#3fa7ff',{roughness:.4}),strawM=vinyl('#ffffff'),flyM=vinyl('#f4f0e2',{roughness:.95}),canM=vinyl('#d02828',{roughness:.3,metalness:.5});
+ let tries=0;while(BAYX.lit.length<14&&tries<300){tries++;const x=-112+H(tries,7)*224,d=10.6+H(7,tries)*8.2,z=ZP(x,d);if(Math.abs(x)<10)continue;
+  if(!ok(x,z,.6)||!room(x,z,.7)||BAYX.lit.some(l=>Math.hypot(l.x-x,l.z-z)<9))continue;
+  const k=BAYX.lit.length%3,y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=H(x,z)*6.28;world.add(g);
+  if(k===0){add(CYL(.07,.05,.2,8),cupM,g,[0,.06,0],[Math.PI/2,0,0]);add(CYL(.012,.012,.18,4),strawM,g,[0,.08,.15],[1.2,0,0])}
+  else if(k===1){add(new THREE.IcosahedronGeometry(.11,0),flyM,g,[0,.06,0]);add(RBOX(.24,.01,.3,.002),flyM,g,[.28,.02,.1],[0,.4,0])}
+  else add(CYL(.045,.045,.15,8),canM,g,[0,.05,0],[0,0,Math.PI/2]);
+  take(x,z,.5);BAYX.lit.push({i:BAYX.lit.length,k,x,z,y,g,gone:false,t:0})}
+}
+function bayLitCount(){return BAYX.lit.filter(l=>l.gone||l.t>0).length}
+function bayPick(l){if(l.gone||l.t>0)return;l.t=.001;SFX&&tone(520,760,.18,'triangle',.05);burst(l.x,l.y+.2,l.z,8,'#e8f0d8',2,2.4,.5,.6);
+ const first=!detFound('bl'+l.i);if(first){detMark('bl'+l.i);money+=1;$('cash').textContent='$'+money}
+ const L=[["Blue slushie cup. Gas-N-Go. They've been blue since the flood, bro. Nobody asks why.","Another blue cup. Vern moves a lot of these."],
+  ["A Glenn flyer. Temporarily yours. Now temporarily in my bag.","Glenn again. The man prints."],["Soda can. Crushed. Somebody had feelings about it.","Can. Into the bin. Circle of life."]][l.k];
+ setTimeout(()=>{const n=bayLitCount();if(n>=BAYX.lit.length){if(!detFound('baywalk')){detMark('baywalk');money+=20;$('cash').textContent='$'+money;SFX.win();banner('BAYWALK CLEAN','Not one cup left on the water walk. +$20. The gulls are furious.')}else say("Clean walk. Leave it like that, Mistake Bay.")}
+  else say(L[(n>3)|0]+(first?' +$1':'')+' ('+n+'/'+BAYX.lit.length+')')},700)}
+const BINO=["It says a quarter. It's been jammed open since 2017. Free view, bro.","Across the water: town. From out here it almost looks finished.",
+ "That's the Lantern up on the hill. Cracked since '22. Still glows. Kind of.","I can see Kevin on his pole at the car wash. Kevin Two. Hi, Kevin.",
+ "City Hall. Up since 1971. Still standing. Low bar, but still.","A gull. Looking right back at me. Respect.",
+ "The Dome's behind me. You don't need binoculars for the Dome. Nobody does."];
+function bayLook(b){say(BINO[b.n%BINO.length],'Brick');b.n++;SFX&&tone(880,660,.12,'sine',.03);detMark('bino')}
+const FLOODP=["2017. The water came up to here. Over my head, bro, and I'm a big guy.","That's the night Kevin One went. Only the cap came back.",
+ "The slushies came out blue after that. They stayed blue.","The mall's west wing never opened again. The mannequins are still in there.","Somebody keeps the paint fresh on this post. Good. People forget."];
+function bayRead(p){say(FLOODP[p.n%FLOODP.length],'Brick');p.n++;detMark('floodpost')}
+function updBay(dt){if(state!=='play'||INDOOR)return;for(const l of BAYX.lit){if(l.t>0&&!l.gone){l.t+=dt;l.g.position.y=l.y+l.t*2.4;l.g.rotation.y+=dt*9;const k=Math.max(0,1-l.t/.5);l.g.scale.setScalar(k);if(k<=0){l.gone=true;l.g.visible=false}}}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{updBay(dt)}catch(e){}}}
+function bayPrompt(){if(INDOOR||state!=='play')return null;
+ for(const b of[BAYX.binoW,BAYX.binoE,BAYX.post])if(b&&Math.abs(P.y-b.y)<1.2&&Math.hypot(P.x-b.x,P.z-b.z)<1.5)return b===BAYX.post?{t:'Read the flood post',f:()=>bayRead(b)}:{t:'Look through the binoculars',f:()=>bayLook(b)};
+ let b=null,bd=1.3;for(const l of BAYX.lit){if(l.gone||l.t>0||Math.abs(P.y-l.y)>1)continue;const d=Math.hypot(P.x-l.x,P.z-l.z);if(d<bd){bd=d;b=l}}
+ if(!b)return null;return{t:'Pick up the litter'+(detFound('bl'+b.i)?'':' · $1'),f:()=>bayPick(b)}}
+{const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return bayPrompt()}}
+window.__bww&&(window.__bww.BAYX=BAYX);
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
