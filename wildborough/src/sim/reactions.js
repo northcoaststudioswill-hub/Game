@@ -49,6 +49,12 @@ export class Reactions {
     if (!n.say) { n.say = new THREE.Sprite(); n.say.renderOrder = 7; n.say.visible = false; n.ch.root.add(n.say); }
     const b = balloon(text); n.say.material = b.m; n.say.scale.set(0.3 * b.aspect, 0.3, 1); n.say.position.set(0, 2.42, 0); n.say.visible = true; n.sayT = secs;
   }
+  /** Called just before each split-screen view is drawn: a speech balloon is hidden only in the view whose camera is
+   *  right up against that resident, so it isn't in your face, while your partner's view still shows it. */
+  perView(cam) {
+    if (!cam) return;
+    for (const n of this.game.npcs ? this.game.npcs.list : []) if (n.say && n.sayT > 0 && n.visible) n.say.visible = cam.position.distanceTo(n.pos) >= 2.6;
+  }
   rx(n) { return n.rx || (n.rx = { cd: 0, bumpDay: -1, bumps: [0, 0], follow: [0, 0], close: [0, 0], greet: [-999, -999], bumpedAt: [-99, -99], phase: [0, 0] }); }
   /** A resident free to react (not mid-event, not talking, not working inside a job). */
   free(n) { return n.visible && n.loc === 'world' && !n.away && !n.talkingTo && !n.chatWith && n.lod === 0 && !n.eventDest; }
@@ -68,7 +74,7 @@ export class Reactions {
       if (n.eventDest && n.eventDest.react) { n.dest = n.eventDest; if (n.companion && n.boost < 1.5) n.boost = 1.8; } // companions too (their outing steers them otherwise)
       if (n.sayT > 0) {
         n.sayT -= dt; if (n.sayT <= 0 || !n.visible) n.say.visible = false;
-        else { let close = false; for (const v of (g.views && g.views.views) || []) if (v.cam && v.cam.position.distanceTo(n.pos) < 2.6) close = true; n.say.visible = !close; } // not in your face when the camera swings round
+        else n.say.visible = true; // hidden per view in perView() when a camera is right up against them
       }
       if (n.dodge) { // hop clear of a car
         n.dodge.t -= dt; n.pos.x += n.dodge.x * dt; n.pos.z += n.dodge.z * dt; g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, 'world');

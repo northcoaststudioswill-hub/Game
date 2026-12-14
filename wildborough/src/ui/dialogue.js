@@ -80,6 +80,11 @@ export class Dialogue {
     p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]) + (this.game.lives ? this.game.lives.icon(n) : ''), text: line, sel: 0 };
     this.npcOptions(p);
     p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
+    // your partner standing right there gets a hello too (in a balloon, so they see it on their own screen), once a day
+    const q = g.partnerOf ? g.partnerOf(p) : null;
+    if (q && q.loc === n.loc && !q.dialog && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 4.5 && g.reactions && rec.byStander !== st.day && !(g.lives && g.lives.isWary(n, q))) {
+      rec.byStander = st.day; g.reactions.say(n, pick(Math.random, [`Oh, and hello ${q.name}!`, `Hi ${q.name}, you too!`, 'Both of you! Lovely.']), 2.6);
+    }
     g.audio.sfx('creature');
   }
   /** A line that fits right now: the hour, the weather, the season, or how close you are. */

@@ -168,6 +168,9 @@ export class Friends {
     g.dialogue.close(p); g.audio.sfx('chime');
     g.toast(p, `${O.icon} ${first(n.def.name)}: “${O.line}” Head for ${O.pin} – ${first(n.def.name)} will follow. (Pinned on your compass.)`, 'big');
     n.anim.play('wave', 1.2); n.ch.face.expression = 'happy'; n.exprT = 2;
+    // let your partner know, so they can tag along (it counts for them too if they're there at the end)
+    const q = g.partnerOf ? g.partnerOf(p) : null;
+    if (q && q.loc === 'world' && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 40) g.toast(q, `${O.icon} ${first(n.def.name)} is off to ${O.pin} with ${p.name}. Come along if you like!`);
   }
   end(c, why) {
     const g = this.game, n = c.n, p = c.p, O = OUTINGS[c.key];
@@ -176,12 +179,24 @@ export class Friends {
     if (why === 'done') {
       const base = 0.6 + (O.int.some((i) => this.person(n.id).ints.includes(i)) ? 0.4 : 0) + c.gain;
       this.gain(n.id, p.slot, base); this.data.stats.hangs++;
-      g.npcs.remember(n.id, `${p.name} and I went out: ${O.name.toLowerCase()}`);
+      // your partner came along too: the outing counts for them as well (a little less – it wasn't their invite)
+      const q = this.along(c);
+      if (q) {
+        this.gain(n.id, q.slot, base * 0.6); this.data.hang[n.id + ':' + q.slot] = g.state.day;
+        q.rec.journal.unshift({ day: g.state.day, text: `${O.name} with ${first(n.def.name)} and ${p.name}.` });
+        g.banner(q, `${O.icon} ${first(n.def.name)}`, `${pick(Math.random, ['Thanks for coming along too!', 'The more the merrier.', 'That was even better with the both of you.'])} ${hearts(this.f(n.id, q.slot))}`);
+      }
+      g.npcs.remember(n.id, q ? `${p.name}, ${q.name} and I went out: ${O.name.toLowerCase()}` : `${p.name} and I went out: ${O.name.toLowerCase()}`);
       g.banner(p, `${O.icon} ${first(n.def.name)}`, `${pick(Math.random, ['What a lovely time.', 'We should do that again.', 'I needed that. Thank you.'])} ${hearts(this.f(n.id, p.slot))}`);
       p.rec.journal.unshift({ day: g.state.day, text: `${O.name} with ${first(n.def.name)}.` });
       if (g.cozy) g.cozy.tick('hangout');
       const pn = O.pin[0].toUpperCase() + O.pin.slice(1); if (p.rec.pin && p.rec.pin.name === pn) p.rec.pin = null;
     } else g.toast(p, why === 'late' ? `${first(n.def.name)}: “It\'s getting late – I\'d better head home. Thanks for today!”` : `${first(n.def.name)}: “Oh, I lost you! Another time.”`);
+  }
+  /** The other player, if they've come along on this outing (close by, outdoors, not busy in a menu). */
+  along(c) {
+    const g = this.game, q = g.partnerOf ? g.partnerOf(c.p) : null, n = c.n;
+    return q && q.loc === 'world' && q.mode !== 'ko' && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 9 ? q : null;
   }
   moment(p, n, c) {
     const g = this.game, O = OUTINGS[c.key], P = this.person(n.id), f = this.f(n.id, p.slot);
@@ -198,7 +213,7 @@ export class Friends {
       if (c.round < 2) { g.dialogue.close(p); setTimeout(() => this.moment(p, n, c), 900); g.toast(p, `${first(n.def.name)}: “${reply}”`); }
       else { g.dialogue.close(p); g.toast(p, `${first(n.def.name)}: “${reply}”`); this.end(c, 'done'); }
     } }));
-    p.dialog = { kind: 'shop', title: P.name, sub: `${O.icon} ${O.name} · ${hearts(f)}`, sel: 0, options: opts, text: c.round === 1 ? `You\'ve arrived at ${O.pin}. ${P.first} looks at you expectantly. What do you talk about?` : 'A comfortable pause… and then?' };
+    p.dialog = { kind: 'shop', title: P.name, sub: `${O.icon} ${O.name} · ${hearts(f)}`, sel: 0, options: opts, text: c.round === 1 ? `You\'ve arrived at ${O.pin}. ${P.first} looks at ${this.along(c) ? `you and ${this.along(c).name}` : 'you'} expectantly. What do you talk about?` : 'A comfortable pause… and then?' };
   }
   update(dt) {
     const g = this.game, h = g.state.hour;

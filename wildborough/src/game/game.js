@@ -335,6 +335,7 @@ class Game {
       this.light.setIndoor(loc === 'world' ? false : loc === 'dungeon' || loc === 'grotto' ? 'cave' : 'room');
       this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night, this.weather.snowing() ? 1 : 0);
       this.interiors.cutaway(loc, v.cam.position);
+      if (this.reactions && this.reactions.perView) this.reactions.perView(v.cam);
       // a room or cave view skips the whole outdoor map (terrain, buildings, trees, ground cover). The rooms sit far
       // off the map but still inside the camera's reach, so without this a phone drew the town behind the walls.
       const wr = this.world.root, outside = wr.visible; if (loc !== 'world') wr.visible = false;

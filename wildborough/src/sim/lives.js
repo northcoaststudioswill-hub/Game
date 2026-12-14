@@ -339,7 +339,7 @@ export class Lives {
         const late = h >= 22 || h < 6, ex = n.ch.face.expression, want = late && still ? 'sleepy' : m > 0.72 ? 'happy' : m < 0.34 && still ? 'sad' : 'neutral';
         if ((ex === 'neutral' || ex === 'happy' || ex === 'sad' || ex === 'sleepy') && ex !== want) n.ch.face.expression = want;
       }
-      if (!n.talkingTo && !n.chatWith && !(n.say && n.say.visible) && n.lifeBT === undefined) {
+      if (!n.talkingTo && !n.chatWith && !(n.say && n.sayT > 0) && n.lifeBT === undefined) {
         if ((h >= 22 || h < 6) && !n.anim.action && Math.random() < 0.008) { this.bubble(n, '🥱', 1.8); if (still && !n.umb) n.anim.play('stretch', 1.4); }
         else if (m > 0.75 && Math.random() < 0.012) this.bubble(n, pick(['🎵', '🎶']), 2.2);
         else if (m < 0.3 && still && Math.random() < 0.01) { this.bubble(n, '💭', 2); n.anim.play('shrug', 1.4); }

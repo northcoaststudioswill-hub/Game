@@ -237,7 +237,7 @@ export class Asks {
       const n = g.npcs.byId[id]; if (!n || !n.ch) continue;
       let m = this.marks[id]; if (!m || m.parent !== n.ch.root) { m = this.marks[id] = makeBubble(0.55); m.position.set(0, 2.85, 0); n.ch.root.add(m); }
       const near = g.players.some((p) => p && p.loc === n.loc && Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 30);
-      setBubble(m, n.visible && !n.away && near && !(n.say && n.say.visible) ? icon : null, tone);
+      setBubble(m, n.visible && !n.away && near && !(n.say && n.sayT > 0) ? icon : null, tone);
     }
   }
   /** Umbrella errands: a pick-up point at the resident's front door. */

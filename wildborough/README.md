@@ -873,3 +873,10 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Overheard chats reach both players standing nearby, with the same line.
 - Both of you following someone along gets one "two shadows" reaction, and the friendship bump reaches both.
 - Test: `tools/checks/t24.mjs` (11 checks).
+
+## Round 25: co-op touches on outings, hellos and split screen
+
+- Outings with a resident: when one player asks someone out, the other player gets a note and can come along. If they're there at the end, the outing counts for them too, at a bit less friendship than for the one who asked. It goes in both journals, both get a thank-you, and the resident remembers all three of you. The arrival line says the resident looks at "you and Erin".
+- Starting a talk while your partner stands right there: the resident gives the partner a hello in a speech balloon (once a day), so it shows on their screen too.
+- Split screen: a resident's speech balloon used to hide in both views whenever either camera was right up against that resident. Now it hides only in that view. Life and errand systems check whether someone is talking instead of whether the last view showed the balloon.
+- Test: `tools/checks/t25.mjs` (9 checks).
