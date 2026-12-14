@@ -57,3 +57,12 @@ eight ways from each spot, to tell a real trap from a wall. Seven more two-playe
 Fixed: going to bed (or a nap) skipped the shared clock even while your partner was fishing, driving, mid-match, in the
 balloon, carrying, taking a photo or talking. Now the bed tells you to wait and lets your partner know you're ready.
 `t31.mjs` covers it, plus the "nod and you're next" when both talk to the same resident (6 checks).
+
+## Round 33: hitches and detail
+
+`PROF=1` on `fuzz.mjs` times every system's update each frame (real clock) and lists frames over 33 ms and each
+system's average and worst time. Two timed runs (town and room-hopping) showed no slow frames after start-up; every
+system averages well under 1 ms. Rendering isn't measured here (WebGL is stubbed).
+
+Detail pass with existing furniture only: the workshop (wall shelf, clock, pennant, painting, coat rack, basket, stool,
+rug, crate shelf) and the three residents' homes (dresser, potted trees, wall shelves, rugs, clocks, a pouf, art).

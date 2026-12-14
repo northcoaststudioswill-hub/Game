@@ -7,6 +7,9 @@ const mins = +(process.env.MINS || 4);
 const BTN = ['a', 'b', 'x', 'y', 'lb', 'rb', 'down', 'left', 'right', 'up', 'menu', 'view', 'lt', 'rt'];
 const spots = Object.values(g.world.buildings).filter((b) => b.door).map((b) => b.door);
 let lastErrN = 0;
+const prof = {}; let frameSys = [];
+if (process.env.PROF) for (const [k, o] of Object.entries(g)) { if (!o || typeof o !== 'object' || typeof o.update !== 'function' || o === g) continue; const f = o.update; o.update = function (...a) { const t0 = Number(process.hrtime.bigint()) / 1e6; try { return f.apply(this, a); } finally { const dt = Number(process.hrtime.bigint()) / 1e6 - t0; const r = prof[k] || (prof[k] = { n: 0, tot: 0, max: 0, over: 0 }); r.n++; r.tot += dt; if (dt > r.max) r.max = dt; if (dt > 8) { r.over++; frameSys.push(k + ':' + dt.toFixed(0)); } } }; }
+const slow = [];
 for (let f = 0; f < mins * 3600; f++) {
   if (f % 1800 === 900) { // every 30 s: can each player back out of everything and walk away?
     for (const slot of [0, 1]) { const p = S.P(slot); if (!p) continue; S.stick(slot, 0, 0); }
@@ -33,8 +36,9 @@ for (let f = 0; f < mins * 3600; f++) {
     if (rnd() < 0.05) { const b = BTN[Math.floor(rnd() * BTN.length)]; if (b === 'menu' && rnd() < 0.7) continue; S.press(slot, b, 2 + Math.floor(rnd() * 6)); }
     if (rnd() < 0.002 && slot === 1 && g.players.filter(Boolean).length > 1) { g.saveNow(true); g.removePlayer(1); }
   }
-  S.step(1);
+  { const t0 = Number(process.hrtime.bigint()) / 1e6; frameSys = []; S.step(1); const ft = Number(process.hrtime.bigint()) / 1e6 - t0; if (process.env.PROF && ft > 33) slow.push(`${(f / 60).toFixed(0)}s ${ft.toFixed(0)}ms ${frameSys.join(' ')} | P1 ${S.st(0).slice(0, 60)}`); }
   const n = g.playtest.errors.length + S.errors.length;
   if (n > lastErrN) { lastErrN = n; out(`ERROR at ${(f / 60).toFixed(0)}s: ${JSON.stringify(g.playtest.errors.concat(S.errors).slice(-1)).slice(0, 600)} | P1 ${S.st(0)} | P2 ${S.P(1) ? S.st(1) : '-'}`); }
 }
+if (process.env.PROF) { out('slow frames: ' + slow.length); for (const l of slow.slice(0, 25)) out('  ' + l); for (const [k, r] of Object.entries(prof).sort((a, b) => b[1].max - a[1].max).slice(0, 15)) out(`  ${k}: avg ${(r.tot / r.n).toFixed(2)} max ${r.max.toFixed(1)} over8 ${r.over}`); }
 out(`done seed ${seed}: ${lastErrN} errors; players ${g.players.filter(Boolean).length}; ${S.views()}`);
