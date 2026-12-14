@@ -1342,6 +1342,9 @@ export class KolusWay {
     this._bpx = player.x; this._bpz = player.z;
     this._stillT = mv < 0.004 ? (this._stillT || 0) + dt : 0;
     let ringN = 0;
+    // a strong gust lays them all down flat: none of them will stand on its edge in it (a thin round of clay
+    // up on end would go rolling), and the ones walking stop and hunker till it drops
+    const was = this._tHunk || false, hunk = this._tHunk = was ? this.gust > 0.55 : this.gust > 0.72;
     for (let bi = 0; bi < this.beetles.length; bi++) {
       const B = this.beetles[bi], g = B.g; B.t += dt;
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
@@ -1427,7 +1430,9 @@ export class KolusWay {
         }
         B.turn += (Math.random() - 0.5) * dt * 3; B.turn *= Math.max(0, 1 - dt);
         g.rotation.y += B.turn * dt;
-        speed = 0.09;
+        speed = hunk ? 0 : 0.09;
+        // and when it drops they stand up again, nearly all at once
+        if (was && !hunk) B.pause = 1.2 + Math.random() * 0.8;
       }
       if (speed > 0 && !counting && !own) {
         let x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
@@ -1443,12 +1448,15 @@ export class KolusWay {
       const gait = speed > 0 ? Math.sin(B.t * (speed > 0.2 ? 40 : 18)) : 0;
       B.legs[0].rotation.y = gait * 0.35; B.legs[1].rotation.y = -gait * 0.35;
       // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
-      const up = speed === 0 && B.pause > 0.3 ? 1 : 0;
+      const up = speed === 0 && B.pause > 0.3 && !hunk ? 1 : 0;
+      if (hunk && !was && B.edge > 0.5) { B.wob = 1; if (d < 9) this._note('tally-wind', g.position.x, g.position.z, 9); }
+      B.wob = Math.max(0, (B.wob || 0) - dt * 1.4);
       B.edge = (B.edge || 0) + (up - (B.edge || 0)) * Math.min(1, dt * (up ? 3 : 10));
       if (up && !B.meet && !B.goCount) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
       if (d < 4) this._note('tally-first', g.position.x, g.position.z, 5);
       const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
-      g.rotation.x = 0; g.rotation.z = -tilt;
+      // laid down by the gust, it rocks on its back a moment, the way a dropped dish does
+      g.rotation.x = B.wob > 0 ? Math.sin(B.t * 19) * 0.16 * B.wob * B.wob : 0; g.rotation.z = -tilt;
       const up2 = this._tallyUp ?? 1;
       g.position.y = terrainHeight(g.position.x, g.position.z) + Math.sin(tilt) * 0.019 * g.scale.x - 0.04 * (1 - up2);
       // a little sand thrown up as each one breaks the surface
