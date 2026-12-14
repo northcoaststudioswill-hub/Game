@@ -1343,6 +1343,14 @@ export class KolusWay {
     const mv = Math.hypot(player.x - (this._bpx ?? player.x), player.z - (this._bpz ?? player.z));
     this._bpx = player.x; this._bpz = player.z;
     this._stillT = mv < 0.004 ? (this._stillT || 0) + dt : 0;
+    // when he moves, the ring comes down off its edges one after another, each tock a step lower than the
+    // last: counting back down to nothing before they go
+    if (this._stillT === 0 && (this._countN || 0) >= 2) {
+      const N = this._countN; this._countN = 0;
+      const q = this._uncount || (this._uncount = []); let k = 0;
+      for (const B of this.beetles) if (B.placed) { q.push({ t: 0.15 + k * 0.16, B, n: N - k }); B.unc = true; k++; }
+      if (k >= 2) this._note('tally-uncount', player.x, player.z, 30);
+    }
     let ringN = 0;
     // a strong gust lays them all down flat: none of them will stand on its edge in it (a thin round of clay
     // up on end would go rolling), and the ones walking stop and hunker till it drops
@@ -1355,7 +1363,10 @@ export class KolusWay {
       B.metCool = (B.metCool || 0) - dt;
       if (B.goCount && (counting || d < 1.4)) { B.goCount = null; B.cinCool = 20; }
       if (B.meet && (counting || d < 1.4)) { const O = this.beetles[B.meet.o]; if (O.meet && O.meet.o === bi) O.meet = null; B.meet = null; B.metCool = 8; }
-      if (B.meet) {
+      if (B.unc) {
+        // still up on its edge in the ring, waiting its turn to be counted back down
+        B.pause = 1;
+      } else if (B.meet) {
         // two that meet stand up face to face and count each other, a tock each in turn, a step higher every
         // time, then turn their backs on each other and go on
         const M = B.meet, O = this.beetles[M.o]; M.t += dt;
@@ -1471,6 +1482,14 @@ export class KolusWay {
       if (up2 < 0.3 && B.surfaced) { B.surfaced = false; if (d < 20) this._puff(g.position.x, g.position.y + 0.02, g.position.z, 0, 0, 0.5); }
     }
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
+    if (this._uncount && this._uncount.length) {
+      for (let i = this._uncount.length - 1; i >= 0; i--) {
+        const U = this._uncount[i]; if ((U.t -= dt) > 0) continue;
+        if (sound && sound.tallyCount && U.n > 0) sound.tallyCount(U.B.g.position, U.n);
+        U.B.unc = false;   // that one drops flat with its tock, and goes
+        this._uncount.splice(i, 1);
+      }
+    }
     if (this._stillT === 0) { this._countN = 0; for (const B of this.beetles) B.placed = false; }
   }
 
