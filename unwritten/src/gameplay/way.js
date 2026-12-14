@@ -645,17 +645,24 @@ export class KolusWay {
 
   _sand(dt, player) {
     const S = this.sand, N = SAND.n, M = SAND.samples, P = this.sandPts.geometry.attributes.position, C = this.sandPts.geometry.attributes.color;
-    const p = P.array, c = C.array, wind = 0.0025 + this.gust * 0.016;
+    const p = P.array, c = C.array, wind = 0.0025 + this.gust * 0.016, ga = Math.min(1, this.gust * 1.6);
+    // in still air nothing shows: just keep the grains moving along and skip the rest
+    if (ga < 0.01) {
+      for (let i = 0; i < N; i++) { const s = S.s[i] + dt * wind * S.v[i]; S.s[i] = s > 1 ? s - 1 : s; }
+      this.sandPts.visible = false; return;
+    }
     for (let i = 0; i < N; i++) {
       let s = S.s[i] + dt * wind * S.v[i];
       if (s > 1) s -= 1;
       S.s[i] = s;
       const f = s * (M - 1), k = Math.min(M - 2, Math.floor(f)), t = f - k, j = i * M + k;
       const x = S.xz[j * 2] + (S.xz[j * 2 + 2] - S.xz[j * 2]) * t, z = S.xz[j * 2 + 1] + (S.xz[j * 2 + 3] - S.xz[j * 2 + 1]) * t;
+      // seen only in a gust, and only near him (it is the near grains that read as moving sand)
+      const dx = x - player.x, dz = z - player.z, d2 = dx * dx + dz * dz;
+      if (d2 > 676) { c[i * 4 + 3] = 0; continue; }   // past 26 m: invisible, leave it where it was
       const y = S.h[j] + (S.h[j + 1] - S.h[j]) * t + 0.05 + Math.abs(Math.sin(S.hop[i] + s * 90 * S.v[i])) * (0.08 + 0.5 * this.gust);
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
-      // seen only in a gust, and only near him (it is the near grains that read as moving sand)
-      const d = Math.hypot(x - player.x, z - player.z), a = Math.min(1, this.gust * 1.6) * Math.max(0, 1 - d / 26) * Math.min(1, s * 12, (1 - s) * 12);
+      const a = ga * Math.max(0, 1 - Math.sqrt(d2) / 26) * Math.min(1, s * 12, (1 - s) * 12);
       c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
