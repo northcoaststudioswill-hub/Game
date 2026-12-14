@@ -7342,6 +7342,74 @@ function detCulprit(dt){const C=DET.cul;if(!C)return;const show=detFound('sock')
   L.forEach(([t,w],k)=>setTimeout(()=>{try{say(t,w)}catch(e){}},300+k*2600));setTimeout(()=>{try{breaking('Valve mystery solved: a spawn wanted "more splash". Lil Cache "not surprised"')}catch(e){}},8600)}}
 {const _d=detUpd;detUpd=function(dt){_d(dt);if(state==='play'&&STORY.ready)detCulprit(dt)}}
 {const _t=actsTally;actsTally=function(){const T=_t();if(detFound('sock'))T.push(['Mystery solved',detFound('caught')?1:0,1]);return T}}
+/* ---------- town life and things to poke at, in the golden-era spirit of worlds that react when you touch them (ideas only).
+   Ducks on the pond by the van that scoot away and quack when Brick comes close; butterflies over June's stand, Mort's garden and
+   the dog park by day; fireflies on Lantern Hill and in the churchyard by night; a bell up the St. Dome steeple that Brick can ring
+   from the top ledge (it tolls the hour after that); a weather vane on City Hall's cupola that spins when he bumps it.
+   Light on phones: instanced ducks (3 draws), two point clouds, a few small meshes; nothing moves unless Brick is near. ---------- */
+var LIFE2={ducks:[],dk:null,bf:null,ff:null,bell:null,vane:null,lastH:-1,t:0};
+/* ducks: three, circling, each its own speed */
+{const px=BL.x+12,pz=BL.z-6,pb=terrainH(px,pz)+.12,n=3;
+ const body=new THREE.InstancedMesh(new THREE.SphereGeometry(.32,12,9),vinyl('#f4f1ea',{roughness:.6}),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,10,8),vinyl('#2e8a4a',{roughness:.5}),n),
+  beak=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.2,6),vinyl('#f0a020',{roughness:.5}),n);
+ for(const m of[body,head,beak]){m.frustumCulled=false;world.add(m)}
+ for(let i=0;i<n;i++)LIFE2.ducks.push({a:i*2.1,r:1.6+i*.9,w:.25+i*.07,flee:0,y:pb});
+ LIFE2.dk={px,pz,pb,body,head,beak,M:new THREE.Matrix4(),Q:new THREE.Quaternion(),S:new THREE.Vector3(),V:new THREE.Vector3(),E:new THREE.Euler()}}
+function lifeDucks(dt){const D=LIFE2.dk;if(!D)return;const near=Math.hypot(P.x-D.px,P.z-D.pz);if(near>70||INDOOR)return;
+ D.ducks=LIFE2.ducks;LIFE2.ducks.forEach((d,i)=>{const x0=D.px+Math.cos(d.a)*d.r,z0=D.pz+Math.sin(d.a)*d.r,bd=Math.hypot(P.x-x0,P.z-z0);
+  if(bd<3.2&&d.flee<=0){d.flee=1.6;if(Math.random()<.7){tone(520,380,.09,'square',.04);tone(500,360,.08,'square',.035,.12)}}
+  const sp=d.w*(d.flee>0?4:1);if(d.flee>0){d.flee-=dt;d.r=Math.min(3.9,d.r+dt*.6)}else d.r+=((1.6+i*.9)-d.r)*dt*.2;d.a+=sp*dt;
+  const x=D.px+Math.cos(d.a)*d.r,z=D.pz+Math.sin(d.a)*d.r,face=-d.a,bob=Math.sin(T*3+i)*.025,y=D.pb+.12+bob;
+  D.E.set(0,face,0);D.Q.setFromEuler(D.E);D.S.set(1,.72,1.35);D.V.set(x,y,z);D.M.compose(D.V,D.Q,D.S);D.body.setMatrixAt(i,D.M);
+  const fx=Math.sin(face+Math.PI/2)*0,hx=x+Math.cos(d.a+Math.PI/2)*.34,hz=z+Math.sin(d.a+Math.PI/2)*.34;D.S.set(1,1,1);D.V.set(hx,y+.3,hz);D.M.compose(D.V,D.Q,D.S);D.head.setMatrixAt(i,D.M);
+  D.E.set(Math.PI/2,0,0);const q2=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-d.a).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-Math.PI/2));
+  D.V.set(hx+Math.cos(d.a+Math.PI/2)*.2,y+.28,hz+Math.sin(d.a+Math.PI/2)*.2);D.M.compose(D.V,q2,D.S);D.beak.setMatrixAt(i,D.M)});
+ for(const m of[D.body,D.head,D.beak])m.instanceMatrix.needsUpdate=true}
+/* butterflies (day) and fireflies (night): small point clouds that drift round a few spots */
+{const spr=(draw)=>canvasTex(64,64,draw);
+ const wing=spr((c,w,h)=>{c.clearRect(0,0,w,h);for(const s of[-1,1]){c.fillStyle='#ffffff';c.beginPath();c.ellipse(w/2+s*13,h/2-6,13,16,s*.5,0,7);c.fill();c.beginPath();c.ellipse(w/2+s*10,h/2+12,8,10,s*-.4,0,7);c.fill()}c.fillStyle='#3a2a20';c.fillRect(w/2-2,h/2-14,4,30)});
+ const glow=spr((c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,220,1)');g.addColorStop(.3,'rgba(220,255,120,.7)');g.addColorStop(1,'rgba(160,255,80,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+ const cloud=(spots,per,tex,size,cols,blend)=>{const n=spots.length*per,pos=new Float32Array(n*3),col=new Float32Array(n*3),seed=[];
+   spots.forEach(([x,z,r],s)=>{for(let k=0;k<per;k++){const i=s*per+k,c=new THREE.Color(cols[(i*7)%cols.length]);col.set([c.r,c.g,c.b],i*3);seed.push({x,z,r,y:terrainH(x,z),a:Math.random()*7,b:Math.random()*7,s:.6+Math.random()*.8,c})}});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+   const m=new THREE.Points(g,new THREE.PointsMaterial({map:tex,size,sizeAttenuation:true,transparent:true,depthWrite:false,vertexColors:true,alphaTest:blend?0:.4,blending:blend?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false}));
+   m.frustumCulled=false;m.visible=false;world.add(m);return{m,seed,spots}};
+ LIFE2.bf=cloud([[JUNE.x+3,JUNE.z-3,5],[WHEEL.x+4,WHEEL.z+12,6],[19,-18,7]],6,wing,.42,['#ffd23d','#ff8a3d','#ff5fa2','#58f0ff','#ffffff'],false);
+ LIFE2.ff=cloud([[LANTERN.x-4,LANTERN.z+5,9],[CHURCH.g.position.x-7,CHURCH.g.position.z+2,7],[TOWER.x+6,TOWER.z-4,6]],10,glow,.55,['#e8ff9a','#ffffb0'],true)}
+function lifeClouds(dt){const day=dayK(),out=!INDOOR;
+ for(const[C,on,flut]of[[LIFE2.bf,out&&day>.6&&!(typeof WX!=='undefined'&&WX.on),1],[LIFE2.ff,out&&day<.3,0]]){if(!C)continue;
+  const near=on&&C.spots.some(([x,z,r])=>Math.hypot(P.x-x,P.z-z)<60+r);C.m.visible=near;if(!near)continue;
+  const pa=C.m.geometry.attributes.position,ca=C.m.geometry.attributes.color;
+  C.seed.forEach((q,i)=>{q.a+=dt*.5*q.s;q.b+=dt*(flut?3:.7)*q.s;let x=q.x+Math.cos(q.a)*q.r*.7+Math.sin(q.b*.3)*1.2,z=q.z+Math.sin(q.a*1.3)*q.r*.7,y=q.y+(flut?.9+Math.abs(Math.sin(q.b))*.5:.6+Math.sin(q.b)*.8+1);
+   /* butterflies lift off when Brick walks through them */
+   const dx=x-P.x,dz=z-P.z,dd=Math.hypot(dx,dz);if(dd<2.2){y+=(2.2-dd)*.9}
+   pa.setXYZ(i,x,y,z);if(!flut){const k=.25+.75*Math.max(0,Math.sin(q.b*1.7+i));ca.setXYZ(i,q.c.r*k,q.c.g*k,q.c.b*k)}});
+  pa.needsUpdate=true;if(!flut)ca.needsUpdate=true}}
+/* the St. Dome bell, hung beside the top ledge of the steeple */
+{const g=CHURCH.g,[x,y,z]=toWorld(g,1.05,14.95,-5.15),bg=new THREE.Group();bg.position.set(x,y,z);world.add(bg);
+ const bronze=vinyl('#c8963a',{roughness:.3,metalness:.7,clearcoat:.3}),iron=vinyl('#2a3038',{roughness:.5});
+ const[ax,,az]=toWorld(g,1.05,0,-4.75);add(RBOX(.12,.12,.5,.03),iron,world,[(x+ax)/2,y+.42,(z+az)/2],[0,CHURCH.ry,0]);
+ const sw=new THREE.Group();sw.position.y=.38;bg.add(sw);
+ const prof=[[0,.0],[.12,.02],[.16,-.1],[.2,-.35],[.3,-.55],[.34,-.6],[0,-.6]].map(([r,h])=>new THREE.Vector2(r,h));add(new THREE.LatheGeometry(prof,16),bronze,sw,[0,0,0]);
+ add(SPH(.06,8,6),iron,sw,[0,-.62,0]);LIFE2.bell={g:bg,sw,x,y,z,swing:0,ry:CHURCH.ry}}
+function lifeBell(dt){const B=LIFE2.bell;if(!B)return;if(B.swing>0){B.swing-=dt;B.sw.rotation.x=Math.sin(B.swing*9)*.5*B.swing}
+ const ding=(n,v)=>{for(let k=0;k<n;k++){tone(392,388,1.4,'sine',v,k*1.1);tone(784,780,.9,'sine',v*.35,k*1.1);tone(1175,1170,.5,'triangle',v*.12,k*1.1)}};
+ if(!INDOOR&&!cine&&B.swing<=.2&&Math.hypot(P.x-B.x,P.z-B.z)<1.6&&Math.abs(P.y+1.4-B.y)<1.8){B.swing=1.6;ding(1,.12);burst(B.x,B.y,B.z,10,'#ffe9a8',2,2,.6,1,4);
+  if(!detFound('bell')){detMark('bell');money+=10;try{insCash()}catch(e){}try{repAdd(2,'bell')}catch(e){}banner('THE ST. DOME BELL','Rung for the first time since the Dome went up. +$10');
+   setTimeout(()=>{try{say("Bong. That's for you, Brickland.")}catch(e){}},900);setTimeout(()=>{try{breaking('Somebody rang the St. Dome bell. Pastor calls it "a sign". Of what, unclear')}catch(e){}},5000)}}
+ /* once it has been rung, it tolls the hour for anyone in town */
+ const h=Math.floor(CLK.h);if(h!==LIFE2.lastH){const was=LIFE2.lastH;LIFE2.lastH=h;if(was>=0&&detFound('bell')&&!INDOOR&&h>=8&&h<=21){const d=Math.hypot(P.x-B.x,P.z-B.z);if(d<140){B.swing=1.6;ding(Math.min(3,(h%12)||12),.1*Math.max(.15,1-d/140))}}}}
+/* the weather vane on City Hall's cupola */
+{const g=HALL.g,[x,y,z]=toWorld(g,0,10.55,0),vg=new THREE.Group();vg.position.set(x,y,z);world.add(vg);const iron=vinyl('#2a3038',{roughness:.45,metalness:.4}),gold=goldM;
+ add(CYL(.05,.06,1.7,8),iron,vg,[0,.85,0]);for(const[a,l]of[[0,'N'],[Math.PI/2,'E']])add(RBOX(.9,.04,.04,.01),iron,vg,[0,1.15,0],[0,a,0]);
+ const arrow=new THREE.Group();arrow.position.y=1.55;vg.add(arrow);add(RBOX(1.3,.05,.05,.01),gold,arrow,[0,0,0]);add(new THREE.ConeGeometry(.12,.3,4),gold,arrow,[.75,0,0],[0,0,-Math.PI/2]);
+ add(RBOX(.04,.34,.36,.01),gold,arrow,[-.62,0,0]);add(SPH(.11,10,8),gold,vg,[0,1.75,0]);colCyl(x,z,.12,y,y+1.7);LIFE2.vane={arrow,x,y,z,spin:0,dir:Math.random()*7}}
+function lifeVane(dt){const V=LIFE2.vane;if(!V)return;const d=Math.hypot(P.x-V.x,P.z-V.z);if(d>90||INDOOR)return;
+ if(d<1.1&&Math.abs(P.y-V.y)<1.5&&V.spin<=.3){V.spin=3;tone(300,900,.25,'triangle',.05);if(!detFound('vane')){detMark('vane');setTimeout(()=>{try{say("Wind's coming from... everywhere. Brickland weather.")}catch(e){}},500)}}
+ if(V.spin>0){V.spin-=dt;V.arrow.rotation.y+=dt*V.spin*6}else{V.dir+=Math.sin(T*.13)*dt*.15;V.arrow.rotation.y+=(V.dir-V.arrow.rotation.y)*dt*.8+Math.sin(T*1.7)*dt*.05}}
+function lifeUpd(dt){if(state!=='play')return;lifeDucks(dt);lifeClouds(dt);lifeBell(dt);lifeVane(dt)}
+{const _u=updStory;updStory=function(dt){_u(dt);try{lifeUpd(dt)}catch(e){if(!LIFE2.err){LIFE2.err=1;console.warn(e)}}}}
+{const _t=actsTally;actsTally=function(){const T=_t();T.push(['High places',(detFound('bell')?1:0)+(detFound('vane')?1:0),2]);return T}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
