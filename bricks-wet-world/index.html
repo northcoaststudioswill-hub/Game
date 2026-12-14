@@ -1721,12 +1721,13 @@ const GAS=building({x:29.4,z:11.6,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',s
  for(const x of[-2.2,2.2]){gbox(g,x,0,11,1,1.8,.7,vinyl('#ffffff'),.12);add(RBOX(.7,.4,.05,.04),GLASS,g,[x,1.35,11.37])}
  gbox(g,6.9,0,9.5,1.4,1.5,1.4,vinyl('#2f6fdb'),.3);   /* the blue slushie machine, as a step */
  /* Kevin on his pole */
- const kx=10,kz=10.5,KR=(()=>{const[x,,z]=toWorld(g,kx,0,kz);return terrainH(x,z)+4.1-g.position.y})(),KY=KR+3.7;GAS.kevY=KY;add(CYL(.2,.2,3.2,12),chrome,g,[kx,KR+1.6,kz]);
- const kev=new THREE.Group();kev.position.set(kx,KY,kz);g.add(kev);
+ const WSH=GAS.wash={x:23.5,z:-11.5,ry:0},_kc=Math.cos(g.rotation.y),_ks=Math.sin(g.rotation.y),_kdx=WSH.x-g.position.x,_kdz=WSH.z-g.position.z,kx=_kdx*_kc-_kdz*_ks,kz=_kdx*_ks+_kdz*_kc;GAS.kevL=[kx,kz];
+ const KR=terrainH(WSH.x,WSH.z)+4.1-g.position.y,KY=KR+3.7;GAS.kevY=KY;add(CYL(.2,.2,3.2,12),chrome,g,[kx,KR+1.6,kz]);
+ const kev=new THREE.Group();kev.position.set(kx,KY,kz);kev.rotation.y=WSH.ry-g.rotation.y;g.add(kev);
  add(CAP(1.05,3.4),vinyl('#e8b46a',{roughness:.5}),kev,[0,0,0],[0,0,Math.PI/2],[1,1,.85]);
  add(CAP(.62,4.1),vinyl('#c8402e'),kev,[0,.55,0],[0,0,Math.PI/2]);
  for(let i=-3;i<=3;i++)add(SPH(.09),vinyl('#ffd23d'),kev,[i*.5,1.17,0]);
- const[wx,wy,wz]=toWorld(g,kx,0,kz);colBox(wx,wz,2.6,1,wy+KY-.9,wy+KY+1.15,g.rotation.y);
+ const[wx,wy,wz]=toWorld(g,kx,0,kz);{const[ox,oy,oz]=toWorld(g,10,0,10.5),oKY=terrainH(ox,oz)+4.1-g.position.y+3.7;GAS.kevCol=colBox(ox,oz,2.6,1,oy+oKY-.9,oy+oKY+1.15,g.rotation.y);GAS.kevColY=[wy+KY-.9,wy+KY+1.15]}
 }
 
 /* Tony's: EAT HERE. OR DON'T. */
@@ -2323,7 +2324,7 @@ function makePart(x,y,z,where,id){
 makePart(TOWER.x,TOWER.base+15.8,TOWER.z,'the water tower','tower');
 makePart(...toWorld(CHURCH.g,0,15.4+1.4,-3.2),'the church steeple','steeple');
 makePart(0,3.3,-.5,'the lake that isn’t there','lake');
-makePart(...toWorld(GAS.g,10,GAS.kevY+1.15+1.4,10.5),'Kevin, on the Gas-N-Go car wash','gas');
+makePart(...toWorld(GAS.g,GAS.kevL[0],GAS.kevY+1.15+1.4,GAS.kevL[1]),'Kevin, on the Gas-N-Go car wash','gas');
 makePart(...toWorld(HALL.g,0,10.55+1.4,0),'the top of City Hall','hall');
 makePart(JUNE.top[0],JUNE.top[1]+1.4,JUNE.top[2],'June’s county-winning zucchini','june');
 makePart(WHEEL.x,WHEEL.cy+WHEEL.R+.6,WHEEL.z,'the top of Mort’s Wheel','wheel');
@@ -6315,7 +6316,7 @@ const plcClear=(x,z,hx,hz,ry=0)=>{try{clearTrees(x,z,hx,hz,ry,1.5);woodsClear(x,
 
 MARKS.push([{x:26,z:-494},'Dome scaffolding'],[{x:-34,z:-462},'Glitch blocks'],[{x:-62,z:-432},'The Back Forty']);
 /* 4. THE GAS-N-GO CAR WASH: drive the van through, or walk Brick through. Brushes, soap, a rinse. */
-{const[cx,,cz]=toWorld(GAS.g,10,0,10.5),ry=GAS.g.rotation.y,cy=terrainH(cx,cz),k=new THREE.Group();k.position.set(cx,cy,cz);k.rotation.y=ry;world.add(k);
+{const cx=GAS.wash.x,cz=GAS.wash.z,ry=GAS.wash.ry,cy=terrainH(cx,cz),k=new THREE.Group();k.position.set(cx,cy,cz);k.rotation.y=ry;world.add(k);
  const wh=vinyl('#fff6e0',{roughness:.7}),rd=vinyl('#ef4b4b',{roughness:.6});
  for(const s of[-1,1]){gbox(k,s*2.15,0,0,.4,3.6,6.4,wh,.06)}gbox(k,0,3.6,0,4.7,.5,6.6,rd,.08);
  signPlane(k,signTex('CAR WASH','GAS-N-GO','#ef4b4b','#ffffff','#ffe9a8'),0,3.85,3.32,3.6);signPlane(k,signTex('CAR WASH','GAS-N-GO','#ef4b4b','#ffffff','#ffe9a8'),0,3.85,-3.32,3.6,Math.PI);
@@ -8092,7 +8093,12 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
   const inPath=(x,z)=>{const ax=x-gx,az=z-gz,lx=ax*cs-az*sn,lz=ax*sn+az*cs;return Math.abs(lx-dx)<2.8&&lz>D/2-.3&&lz<D/2+6};
   for(let i=TREES.length-1;i>=0;i--){const t=TREES[i];if(inPath(t.c.x,t.c.z)){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('doorpath tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}
   for(const t of WOODT)if(!t.gone&&inPath(t.x,t.z))woodsDrop(t)}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.7 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.7'}
+/* 34.8: the car wash's new lot across from the Gas-N-Go: no tree inside it or on its drive to the road */
+if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=Math.cos(W2.ry);c.sn=Math.sin(W2.ry);c.y0=GAS.kevColY[0];c.y1=GAS.kevColY[1]}
+/* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
+if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
+ for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.8 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.8'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
