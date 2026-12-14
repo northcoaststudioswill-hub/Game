@@ -242,7 +242,7 @@ export class Dialogue {
     const g = this.game; if (!n.visible || n.companion || n.chatWith) return;
     const f = g.friends ? g.friends.f(n.id, p.slot) : (g.npcs.rec(n.id).friendship[p.slot] || 0);
     n.waitT = 1.2 + Math.min(1, f / 8); n.glanceAt = p;
-    if (!n.anim.action && !n.umb && n.activity !== 'sit') n.anim.play(f >= 3 ? 'wave' : 'nod', 1);
+    if (!n.anim.action && !n.umb) n.anim.play(f >= 3 ? 'wave' : 'nod', 1);
     if (f >= 5 && n.exprT === undefined) { n.ch.face.expression = 'happy'; n.exprT = 1.4; }
   }
   confirm(p) {

@@ -8,6 +8,12 @@ import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
+/** Sitting down somewhere and staying put: on a bench they picked in town, or in a seat indoors. Chats and goodbyes
+ *  never pull someone like this to their feet; they turn their head instead. */
+export const seated = (n) => !!n && n.activity === 'sit' && (n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat);
+/** Settled at a spot they mean to stay at for now: seated, or waiting out the rain under an awning. */
+export const settled = (n) => seated(n) || !!(n && n.poi && n.poi.phase === 'do' && n.poi.s.kind === 'shelter');
+
 const SPEED = { energetic: 1.75, bouncy: 1.7, bold: 1.55, calm: 1.35, shy: 1.3, sly: 1.45, elderly: 1.0 };
 export class NPCs {
   constructor(game) {
@@ -145,7 +151,7 @@ export class NPCs {
         // close the gap to an easy talking distance (no calling across the square), or ease back from someone right
         // under your nose; then stand and talk
         const o = n.chatWith, dx = o.pos.x - n.pos.x, dz = o.pos.z - n.pos.z, dd = Math.hypot(dx, dz);
-        const want = dd > 1.8 ? 0.95 : dd < 1.05 ? -0.3 : 0;
+        const want = settled(n) ? 0 : dd > 1.8 ? 0.95 : dd < 1.05 ? -0.3 : 0;
         n.speed = damp(n.speed, Math.abs(want), 6, dt);
         if (want && dd > 0.01 && n.speed > 0.05) {
           const s = Math.sign(want) * n.speed * dt; n.pos.x += dx / dd * s; n.pos.z += dz / dd * s; moving = want > 0;
@@ -153,7 +159,7 @@ export class NPCs {
           if (n.loc === 'world') n.pos.y = Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world'));
         }
       }
-      else if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
+      else if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; if (!seated(n)) n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
       else if (d) {
         let tx = d.x, tz = d.z;
         if (d.wander && Math.hypot(n.pos.x - d.x, n.pos.z - d.z) < d.wander + 2) {
@@ -203,7 +209,8 @@ export class NPCs {
       n.acc += dt;
       if ((n.lod === 0 && (near < 28 || n.acc > 0.03)) || (n.lod === 1 && n.acc > 0.066)) { // close: every frame; across the plaza: 30fps; further: 15fps
         const adt = n.acc; n.acc = 0;
-        const sitting = n.activity === 'sit' && !moving && !n.talkingTo;
+        // seated residents stay seated while they talk; anyone else with 'sit' on their schedule stands to chat
+        const sitting = !moving && (seated(n) || (n.activity === 'sit' && !n.talkingTo && !n.chatWith));
         if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play(n.def.quirks && Math.random() < 0.4 ? n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)] : 'gesture', 2.5);
         // their own habits: the Mayor checks his watch, Sable scans the horizon, Kit tinkers…
         else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
@@ -211,6 +218,7 @@ export class NPCs {
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
         // otherwise they glance at whoever's passing (or the player who pulled their friend aside), following them
         // with their eyes as both move rather than staring at the spot where they first noticed them
+        if (!lookAt && n.chatWith && seated(n)) { const o = n.chatWith, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.6) lookAt = [a, -0.04]; }
         if (!lookAt && n.glanceAt && n.glanceAt.pos) { const o = n.glanceAt, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.5) lookAt = [a, -0.03]; }
         n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb, mood: n.mood });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);

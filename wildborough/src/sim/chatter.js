@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { dist, dampAngle } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { seated, settled } from './npcs.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TEX = new Map();
@@ -23,13 +24,14 @@ function bubbleTex(emoji) {
 function topics(g) {
   const st = g.state, h = st.hour, wx = g.weather ? g.weather.now : {}, ps = g.players.filter(Boolean), you = ps.length ? ps[Math.floor(Math.random() * ps.length)].name : 'the newcomer';
   const T = [
-    [['🌤️', '☀️'], () => pick(['Lovely day for it.', 'Not a cloud over the ridge this morning.', 'Warm enough for the pier, I reckon.'])],
     [['🍞', '☕'], () => pick(['Bettina\'s buns are out – I could smell them from the hall.', 'The café ran out of honey cake again.', 'One more cup and I\'ll be fit for anything.'])],
     [['🐟', '🎣'], () => pick(['Rosalind swears she saw a Moonscale off the pier.', 'Fish are biting out past the lighthouse.', 'Nothing bites at noon. Everyone knows that.'])],
     [['🏡', '🔧'], () => pick([`Have you seen what ${you} has done with Brightwater?`, `${you} fixed up Marguerite's workshop. She'd be proud.`, `I hear ${you} keeps the lights on late up at Brightwater.`])],
     [['🦌', '🐢', '🦋'], () => pick(['A herd of Glasshorns came right down to the road.', 'The Mossbacks are napping in the meadow again.', 'Driftwings were singing over the cliffs at dawn.'])],
     [['😂', '🎵'], () => pick(['…and then the goat ate the whole map!', 'Ha! You didn\'t.', 'Hum it again – how does the rest go?'])],
   ];
+  // fine-weather talk only when it is fine, and daytime (nobody says 'lovely day' in a downpour or at midnight)
+  if (!(wx.rain > 0.3) && h >= 7 && h < 19) T.push([['🌤️', '☀️'], () => pick(['Lovely day for it.', h < 12 ? 'Not a cloud over the ridge this morning.' : 'Not a cloud over the ridge all day.', 'Warm enough for the pier, I reckon.'])]);
   if (wx.rain > 0.3) T.push([['🌧️', '☂️'], () => pick(['Proper soaker, this.', 'The Mossbacks love it, at least.', 'My roses needed this.'])]);
   if (h < 10) T.push([['🌅', '🥱'], () => pick(['Too early to be this awake.', 'Morning! Off to the market?'])]);
   if (h >= 14 && h < 20 && g.evenings && g.evenings.tonight() && !(wx.rain > 0.3)) T.push([['🔥', '🌙'], () => pick(['Bonfire on the beach tonight, I heard.', 'Coming down to the beach after supper?', 'Someone said there\'s a fire on the sand tonight.'])]);
@@ -49,12 +51,24 @@ export class Chatter {
     let m = this.mat.get(emoji); if (!m) { m = new THREE.SpriteMaterial({ map: bubbleTex(emoji), depthWrite: false, transparent: true }); this.mat.set(emoji, m); }
     const s = new THREE.Sprite(m); s.scale.set(0.62, 0.62, 1); s.renderOrder = 5; return s;
   }
-  free(n) { return n.visible && n.loc === 'world' && !n.talkingTo && !n.chatWith && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep'; }
+  free(n) {
+    if (!(n.visible && !n.talkingTo && !n.chatWith && !(n.waitT > 0) && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep')) return false;
+    // indoors: regulars sitting at the same table talk among themselves while you're in there with them
+    if (n.loc !== 'world') return seated(n) && n.inside === n.loc && this.g.players.some((p) => p && p.loc === n.loc);
+    // in the rain nobody stops in the open for a natter; neighbours waiting under the same awning do
+    return !this.wet() || this.dry(n);
+  }
+  /** Under an awning, out of the rain. */
+  dry(n) { return !!n.poi && n.poi.phase === 'do' && n.poi.s.kind === 'shelter'; }
+  wet() { const w = this.g.weather; return !!(w && w.now && w.now.rain > 0.35); }
+  /** Can these two talk from where they are? Someone settled on a bench or under an awning doesn't get up for it,
+   *  so if both are settled they have to be within easy talking distance already. */
+  reach(a, b) { if (a.loc !== b.loc) return false; const d = dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z); return settled(a) && settled(b) ? d < 2.4 : d < 4.5; }
   start(a, b) {
     const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g);
     // sometimes they talk about you: what they heard you did lately, or what's put them in a good (or bad) mood
     const news = !bad && this.g.lives && Math.random() < 0.55 ? this.g.lives.gossip(a) || this.g.lives.gossip(b) || this.g.lives.news(a) : null, topic = news || pick(T);
-    const c = { rivals: !!bad, a, b, t: 0, dur: (bad ? 4 : 8) + Math.random() * 6, speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
+    const c = { rivals: !!bad, a, b, t: 0, dur: ((bad ? 4 : 8) + Math.random() * 6) * (this.wet() ? 0.7 : 1), speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
   end(c) {
@@ -78,15 +92,15 @@ export class Chatter {
       const cand = g.npcs.list.filter((n) => this.free(n) && n.lod === 0);
       outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
         const a = cand[i], b = cand[j];
-        if (dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) < 4.5 && Math.random() < (g.bonds ? Math.min(0.9, Math.max(0.06, (g.bonds.get(a.id, b.id) + 45) / 110)) : 0.5)) { this.start(a, b); break outer; }
+        if (this.reach(a, b) && Math.random() < (g.bonds ? Math.min(0.9, Math.max(0.06, (g.bonds.get(a.id, b.id) + 45) / 110)) : 0.5)) { this.start(a, b); break outer; }
       }
     }
     for (const c of this.chats.slice()) {
       const { a, b } = c; c.t += dt;
-      if (c.t > c.dur || a.talkingTo || b.talkingTo || !a.visible || !b.visible || a.loc !== 'world' || b.loc !== 'world' || dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) > 7) { this.end(c); continue; }
+      if (c.t > c.dur || a.talkingTo || b.talkingTo || !a.visible || !b.visible || a.loc !== b.loc || (a.loc !== 'world' && !(seated(a) && seated(b))) || dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) > 7 || (a.loc === 'world' && this.wet() && !(this.dry(a) && this.dry(b)))) { this.end(c); continue; }
       // face each other; take turns talking
-      a.yaw = dampAngle(a.yaw, Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), 5, dt);
-      b.yaw = dampAngle(b.yaw, Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z), 5, dt);
+      if (!seated(a)) a.yaw = dampAngle(a.yaw, Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), 5, dt);
+      if (!seated(b)) b.yaw = dampAngle(b.yaw, Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z), 5, dt);
       c.turn -= dt;
       if (c.turn <= 0) {
         c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a; const bad = c.rivals;
@@ -99,11 +113,11 @@ export class Chatter {
         else if (r < 0.5) { o.ch.face.expression = c.topic.gossip ? 'surprised' : 'laugh'; o.exprT = 1.2; }
       }
       a.chatTalk = c.speaker === a; b.chatTalk = c.speaker === b;
-      const s = c.speaker; c.bub.position.set(s.pos.x, s.pos.y + 2.35 + Math.sin(this.t * 3) * 0.05, s.pos.z);
+      const s = c.speaker; c.bub.position.set(s.pos.x, s.pos.y + (seated(s) ? 1.95 : 2.35) + Math.sin(this.t * 3) * 0.05, s.pos.z);
       c.bub.visible = s.ch.root.visible && c.t > 0.4;
       // overhearing: a player standing close catches one line (not too often)
       if (!c.heard && c.t > 1.2 && this.overT <= 0) {
-        const p = g.players.find((q) => q && q.loc === 'world' && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
+        const p = g.players.find((q) => q && q.loc === s.loc && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
         if (p) { c.heard = true; const cap = g.state.settings.captions; this.overT = cap ? 6 : 22; const line = `${firstName(s.def)}: “${c.topic[1]()}”`; if (cap) g.caption(p, `💬 ${line}`); else g.toast(p, line); }
       }
     }

@@ -853,3 +853,13 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - When you finish talking with a resident, they linger and watch you go: a polite nod from someone new, a wave from a friend, and a smile from a good friend. Someone seated just watches.
 - Passing glances now follow the person they're looking at as both move, instead of staring at the spot where they first noticed them.
 - `tools/checks/t22.mjs` covers these.
+
+## Round 23: sitting, rain and indoor chats
+
+- People seated on a bench or at an indoor table stay seated when someone stops to chat or a player talks to them. They turn their head instead of swivelling on the seat or standing up inside the bench. Only the person on foot walks over, and the speech bubble sits lower over a seated head.
+- Two people on separate benches no longer chat from 3 or 4 m apart; seated pairs need to be within about 2.4 m.
+- In the rain, nobody stops in the open for a chat. Neighbours waiting under the same awning do, with shorter chats, and a chat out in the open breaks up when the rain starts so they can get under cover.
+- Indoors, regulars at the same table chat while a player is in the room. Keepers keep working.
+- "Lovely day" talk only comes up on a dry day, in daylight.
+- Fix: stopping for a long chat, a talk with a player or a goodbye on the way to a bench or spot used to count as being stuck, and two of those wrote the spot off for good. The give-up timer now waits while they're stopped.
+- Test: `tools/checks/t23.mjs` (18 checks).

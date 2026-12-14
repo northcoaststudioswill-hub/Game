@@ -186,6 +186,10 @@ export class TownLife {
         // somebody else took this resident over: let go quietly
         const seated = P.phase === 'do' && P.s.kind === 'bench';
         if (n.entry !== P.entry || n.eventDest || n.companion || n.away || !n.visible || n.loc !== 'world' || (!seated && n.dest !== P.d) || (seated && n.dest)) { this.stop(n, false); continue; }
+        // stopped on the way for a chat, a word with a player or a goodbye: that isn't being stuck, so the clock that
+        // gives up on unreachable spots waits too (otherwise a long natter marked a perfectly good bench as bad)
+        const held = P.phase === 'go' && (n.chatWith || n.talkingTo || n.waitT > 0);
+        if (held) continue;
         P.t += dt;
         if (P.phase === 'go') {
           if (P.s.seat && this.game.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - P.s.seat.x, p.pos.z - P.s.seat.z) < 0.6)) { this.stop(n); continue; } // a player sat down first

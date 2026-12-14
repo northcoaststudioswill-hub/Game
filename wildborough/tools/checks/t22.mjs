@@ -33,5 +33,5 @@ const pal = fix(mk('pal', 0, 0)), stranger = fix(mk('stranger', 0, 0));
 D.farewell(p, pal); D.farewell(p, stranger);
 ok(pal.played[0] === 'wave' && pal.ch.face.expression === 'happy' && pal.waitT > 1.9 && pal.glanceAt === p, 'a good friend waves, smiles and watches you go');
 ok(stranger.played[0] === 'nod' && stranger.ch.face.expression === 'neutral' && stranger.waitT >= 1.2, 'a newcomer gets a polite nod and a short pause');
-const sitter = fix(mk('pal', 0, 0)); sitter.activity = 'sit'; D.farewell(p, sitter); ok(!sitter.played.length && sitter.waitT > 0, 'someone seated just watches you go, no standing wave');
+const sitter = fix(mk('pal', 0, 0)); sitter.activity = 'sit'; D.farewell(p, sitter); ok(sitter.played[0] === 'wave' && sitter.waitT > 0, 'someone seated waves from their seat (an upper-body wave) and watches you go');
 console.log(pass, 'pass', fail, 'fail');
