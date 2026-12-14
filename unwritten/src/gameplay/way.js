@@ -1130,6 +1130,25 @@ export class KolusWay {
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
   }
 
+  /** A spall springs away from whatever came at it (him, or a shim sliding past). */
+  _startHop(h, fx, fz, sound) {
+    const g = h.g, dx = g.position.x - fx, dz = g.position.z - fz, d = Math.hypot(dx, dz);
+    // away from him, swung a little to one side, and pulled back toward its patch if it has strayed
+    const back = Math.hypot(h.hx - g.position.x, h.hz - g.position.z) > 6 ? 0.8 : 0;
+    let ax = dx / (d || 1), az = dz / (d || 1);
+    const sw = (Math.random() - 0.5) * 1.4, c = Math.cos(sw), s = Math.sin(sw);
+    [ax, az] = [ax * c - az * s, ax * s + az * c];
+    ax = ax * (1 - back) + (h.hx - g.position.x) * back * 0.2; az = az * (1 - back) + (h.hz - g.position.z) * back * 0.2;
+    const al = Math.hypot(ax, az) || 1, len = 1.6 + Math.random() * 1.8;
+    let x1 = g.position.x + ax / al * len, z1 = g.position.z + az / al * len;
+    // stay on the Way's ground: if the landing would be off it, come down short, by the patch
+    const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
+    h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
+    g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
+    h.wl.visible = h.wr.visible = true;
+    if (sound && sound.spallFlick) sound.spallFlick(g.position);
+  }
+
   _hoppers(dt, player, sound) {
     const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
     this._hpx = player.x; this._hpz = player.z;
@@ -1148,20 +1167,7 @@ export class KolusWay {
       h.rest -= dt;
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
       if (h.rest > 0 || !moving || d > 1.7) continue;
-      // away from him, swung a little to one side, and pulled back toward its patch if it has strayed
-      const back = Math.hypot(h.hx - g.position.x, h.hz - g.position.z) > 6 ? 0.8 : 0;
-      let ax = dx / (d || 1), az = dz / (d || 1);
-      const sw = (Math.random() - 0.5) * 1.4, c = Math.cos(sw), s = Math.sin(sw);
-      [ax, az] = [ax * c - az * s, ax * s + az * c];
-      ax = ax * (1 - back) + (h.hx - g.position.x) * back * 0.2; az = az * (1 - back) + (h.hz - g.position.z) * back * 0.2;
-      const al = Math.hypot(ax, az) || 1, len = 1.6 + Math.random() * 1.8;
-      let x1 = g.position.x + ax / al * len, z1 = g.position.z + az / al * len;
-      // stay on the Way's ground: if the landing would be off it, come down short, by the patch
-      const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
-      h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
-      g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
-      h.wl.visible = h.wr.visible = true;
-      if (sound && sound.spallFlick) sound.spallFlick(g.position);
+      this._startHop(h, player.x, player.z, sound);
       this._note('spall-first', g.position.x, g.position.z, 5);
     }
   }
@@ -1177,6 +1183,8 @@ export class KolusWay {
         const u = Math.min(1, R.t / R.dur), e = 1 - (1 - u) * (1 - u), x = R.x0 + (R.x1 - R.x0) * e, z = R.z0 + (R.z1 - R.z0) * e;
         const y = this._top(x, z) + Math.sin(u * Math.PI) * R.arc;
         g.position.set(x, y, z); g.rotation.set(0, R.yaw + (u > 0.85 ? (u - 0.85) / 0.15 * R.settle : 0), 0);
+        // a shim going through a spall patch sets the spalls off
+        for (const h of this.hoppers) if (!h.hop && h.rest <= 0 && Math.abs(h.g.position.x - x) < 0.9 && Math.hypot(h.g.position.x - x, h.g.position.z - z) < 0.9) this._startHop(h, x, z, sound);
         L.head.rotation.set(0.12, 0, 0); L.tail.rotation.y = 0;
         if (u >= 1) { L.run = null; L.bob = 1.5 + Math.random() * 3; L.head.rotation.x = 0; L.baseY = this._top(R.x1, R.z1); }
         continue;
