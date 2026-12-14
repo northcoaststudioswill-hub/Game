@@ -656,6 +656,20 @@ export class KolusWay {
       });
     }
 
+    // tally tracks: where a tally walks the sand at night it stitches two fine rows of pin-pricks behind it,
+    // the way a beetle would if anything here were a beetle; the gusts fill them in by morning
+    {
+      const N = 160, geo = new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2);
+      geo.scale(0.007, 1, 0.011);
+      const mat = new THREE.MeshStandardMaterial({ color: '#7d6448', roughness: 1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const tr = new THREE.InstancedMesh(geo, mat, N);
+      tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tr.frustumCulled = false; tr.name = 'tally-tracks';
+      const z0 = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let i = 0; i < N; i++) tr.setMatrixAt(i, z0);
+      this.group.add(tr);
+      this.ttracks = { mesh: tr, N, age: new Float32Array(N).fill(99), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), yaw: new Float32Array(N), next: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), any: false };
+    }
+
     // haze over the low country: long soft banks of lifted dust drifting slowly east past Ahn-Meru, so the
     // view from the lip has air in it
     {
@@ -834,6 +848,7 @@ export class KolusWay {
     this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
     if (crawl) this._beetles(dt, player);
+    if (east) this._tracks(dt);
     // in the heat of the day the spalls start ticking somewhere in the shelf scrub now and then
     if (east && night < 0.2 && player.x > 56 && player.x < 117 && sound && sound.spallTick) {
       if ((this.cicT = (this.cicT ?? 6) - dt) < 0 && this.gust < 0.7) {
@@ -1116,6 +1131,10 @@ export class KolusWay {
         if (wd > o.hw * 0.9 || Math.hypot(x - B.hx, z - B.hz) > 7) { g.rotation.y = Math.atan2(B.hx - g.position.x, B.hz - g.position.z); x = g.position.x; z = g.position.z; }
         g.position.set(x, terrainHeight(x, z), z);
       }
+      if (speed > 0 && d < 25 && (this._tallyUp ?? 1) > 0.5) {
+        B.trk = (B.trk || 0) + speed * dt;
+        if (B.trk > 0.045) { B.trk = 0; B.ts = -(B.ts || 1); this._stitch(g.position.x, g.position.z, g.rotation.y, B.ts, g.scale.x); }
+      }
       const gait = speed > 0 ? Math.sin(B.t * (speed > 0.2 ? 40 : 18)) : 0;
       B.legs[0].rotation.y = gait * 0.35; B.legs[1].rotation.y = -gait * 0.35;
       // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
@@ -1132,6 +1151,32 @@ export class KolusWay {
       if (up2 === 0) B.surfaced = false;
     }
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
+  }
+
+  /** One stitch of a tally's track: a pin-prick either side of its line, staggered by `side`. */
+  _stitch(x, z, yaw, side, sc) {
+    const T = this.ttracks, c = Math.cos(yaw), sn = Math.sin(yaw), off = 0.022 * sc;
+    for (const k of [side, -side * 0.6]) {
+      const i = T.next; T.next = (T.next + 1) % T.N;
+      const along = k === side ? 0 : 0.016;
+      T.x[i] = x + c * off * Math.sign(k) - sn * along; T.z[i] = z - sn * off * Math.sign(k) - c * along;
+      T.y[i] = terrainHeight(T.x[i], T.z[i]) + 0.008; T.yaw[i] = yaw + k * 0.5; T.age[i] = 0;
+    }
+    T.any = true;
+  }
+
+  _tracks(dt) {
+    const T = this.ttracks; if (!T.any) return;
+    const LIFE = 30; let live = false;
+    for (let i = 0; i < T.N; i++) {
+      if (T.age[i] >= LIFE) continue;
+      T.age[i] += dt * (1 + this.gust * 3); live = true;
+      const k = Math.max(0, Math.min(1, (LIFE - T.age[i]) / (LIFE * 0.35)));
+      T.q.setFromAxisAngle(T.up, T.yaw[i]); T.v.set(T.x[i], T.y[i], T.z[i]); T.s.set(k, 1, k);
+      T.m.compose(T.v, T.q, T.s); T.mesh.setMatrixAt(i, T.m);
+    }
+    T.mesh.instanceMatrix.needsUpdate = true;
+    T.any = live;
   }
 
   /** A spall springs away from whatever came at it (him, or a shim sliding past). */
