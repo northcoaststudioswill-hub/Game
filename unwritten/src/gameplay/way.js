@@ -83,6 +83,22 @@ function cloudTexture(n = 128) {
   t.needsUpdate = true; return t;
 }
 
+/** Bake a few small parts into one geometry (position and normal only), so a critter is one draw, not six. */
+function bakeParts(parts) {
+  const pos = [], nor = [], idx = []; let base = 0;
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const [geo, m] of parts) {
+    const g = geo.index ? geo : geo.toNonIndexed(), P = g.attributes.position, N = g.attributes.normal;
+    nm.getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); else for (let i = 0; i < P.count; i++) idx.push(base + i);
+    base += P.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setIndex(idx);
+  return out;
+}
+
 /** Point on the Way's spine at s (0 at the pool end, 1 at the lip), with the side direction. */
 function spineAt(s, out) {
   const f = Math.max(0, Math.min(0.9999, s)) * (WAY.length - 1), i = Math.floor(f), t = f - i, a = WAY[i], b = WAY[i + 1];
@@ -480,12 +496,14 @@ export class KolusWay {
       const wing = new THREE.MeshStandardMaterial({ color: '#c4573a', roughness: 0.7, side: THREE.DoubleSide, emissive: '#3a1008', emissiveIntensity: 0.3 });
       const bG = new THREE.CapsuleGeometry(0.011, 0.05, 2, 6).rotateX(Math.PI / 2), wG = new THREE.PlaneGeometry(0.06, 0.03).rotateX(-Math.PI / 2);
       const legG = new THREE.BoxGeometry(0.006, 0.006, 0.045);
+      // body and the two big hind legs in one piece
+      const hopBody = bakeParts([[bG, new THREE.Matrix4().makeTranslation(0, 0.016, 0)],
+        ...[-1, 1].map((sx) => [legG, new THREE.Matrix4().compose(new THREE.Vector3(sx * 0.013, 0.018, -0.012), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, 0, 0)), new THREE.Vector3(1, 1, 1))])]);
       this.hoppers = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'grasshopper';
-        const b = new THREE.Mesh(bG, body); b.position.y = 0.016; g.add(b);
+        g.add(new THREE.Mesh(hopBody, body));
         const wl = new THREE.Mesh(wG, wing), wr = new THREE.Mesh(wG, wing);
         wl.position.set(-0.03, 0.02, 0); wr.position.set(0.03, 0.02, 0); wl.visible = wr.visible = false; g.add(wl, wr);
-        for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, body); l.position.set(sx * 0.013, 0.018, -0.012); l.rotation.x = 0.55; g.add(l); }
         const sp = {}; spineAt(0.25 + rng() * 0.62, sp);
         const off = (rng() < 0.5 ? -1 : 1) * (0.45 + rng() * 0.45), x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
         g.position.set(x, this._top(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.6); g.visible = false;
@@ -499,10 +517,11 @@ export class KolusWay {
     {
       const rng = makeRng(2525), shell = new THREE.MeshStandardMaterial({ color: '#1c1916', roughness: 0.35, metalness: 0.1 });
       const bodyG = new THREE.SphereGeometry(1, 8, 6), legG = new THREE.BoxGeometry(0.03, 0.003, 0.003);
+      const beetleBody = bakeParts([[bodyG, new THREE.Matrix4().compose(new THREE.Vector3(0, 0.009, 0), new THREE.Quaternion(), new THREE.Vector3(0.012, 0.008, 0.02))],
+        [bodyG, new THREE.Matrix4().compose(new THREE.Vector3(0, 0.008, 0.022), new THREE.Quaternion(), new THREE.Vector3(0.007, 0.006, 0.006))]]);
       this.beetles = Array.from({ length: 6 }, () => {
         const g = new THREE.Group(); g.name = 'beetle';
-        const b = new THREE.Mesh(bodyG, shell); b.scale.set(0.012, 0.008, 0.02); b.position.y = 0.009; g.add(b);
-        const h = new THREE.Mesh(bodyG, shell); h.scale.set(0.007, 0.006, 0.006); h.position.set(0, 0.008, 0.022); g.add(h);
+        g.add(new THREE.Mesh(beetleBody, shell));
         const legs = [];
         for (const sz of [-0.01, 0, 0.01]) for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, shell); l.position.set(sx * 0.014, 0.004, sz); g.add(l); legs.push(l); }
         const sp = {}; spineAt(0.3 + rng() * 0.6, sp);
