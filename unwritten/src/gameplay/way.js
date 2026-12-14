@@ -1172,6 +1172,7 @@ export class KolusWay {
       // after it has knocked against his legs it goes on slower for a moment, and comes back up to the wind's pace
       b.slow = Math.min(1, (b.slow ?? 1) + dt * 0.6);
       const speed = this.gust * 5.5 * b.slow;   // metres a second
+      b.spd = speed;   // (one lying still is no threat to a shim; only one bowling along is)
       b.s += dt * speed / (WAY_LEN);
       if (b.dOff) { b.off = Math.max(-0.95, Math.min(0.95, b.off + b.dOff * dt)); b.dOff *= Math.max(0, 1 - dt * 1.8); if (Math.abs(b.dOff) < 0.01) b.dOff = 0; }
       let x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw;
@@ -1863,7 +1864,7 @@ export class KolusWay {
       const d = Math.hypot(player.x - g.position.x, player.z - g.position.z);
       // a ball of dry brush bowling down on it sends it off as he does
       let tx = player.x, tz = player.z, scared = d < scareR;
-      if (!scared) for (const b of this.brush) if (b.live && b.y < 0.4) { const bx = b.m.position.x - g.position.x, bz = b.m.position.z - g.position.z; if (bx * bx + bz * bz < 4.4) { scared = true; tx = b.m.position.x; tz = b.m.position.z; if (d < 14) this._note('shim-brush', g.position.x, g.position.z, 14); break; } }
+      if (!scared) for (const b of this.brush) if (b.live && b.y < 0.4 && (b.over || (b.spd ?? 1) > 0.8)) { const bx = b.m.position.x - g.position.x, bz = b.m.position.z - g.position.z; if (bx * bx + bz * bz < 4.4) { scared = true; tx = b.m.position.x; tz = b.m.position.z; if (d < 14) this._note('shim-brush', g.position.x, g.position.z, 14); break; } }
       // and so does a dust devil walking over its stone
       { const D = this.devil; if (!scared && D.life > 0 && D.life < DEVIL.life - 1 && Math.abs(D.x - g.position.x) < 2.4 && Math.hypot(D.x - g.position.x, D.z - g.position.z) < 2.4) { scared = true; tx = D.x; tz = D.z; } }
       if (scared) {
