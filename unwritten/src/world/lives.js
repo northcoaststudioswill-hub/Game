@@ -25,7 +25,7 @@ export const LIVES = [
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square', 'shim-wind', 'shim-brush', 'shim-still', 'shim-true'] },
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask', 'spall-chain', 'spall-night', 'spall-ember', 'spall-wind', 'spall-devil', 'spall-still'] },
-  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-dusk'] },
+  { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post', 'kite-song', 'kite-near', 'kite-devil', 'kite-dusk'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest', 'pipe-kick', 'pipe-hoot', 'pipe-line'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-meet', 'tally-cinder', 'tally-print', 'tally-count', 'tally-heave', 'tally-broken', 'tally-wind', 'tally-uncount'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first', 'cinder-stone', 'cinder-pipe', 'cinder-chime', 'cinder-shy', 'cinder-wind', 'cinder-still', 'cinder-rise'] },
@@ -78,6 +78,7 @@ export const LIFE_NOTES = {
   'kite-dusk': 'At dusk they do not all go down together. One calls, lower than in the day, folds and drops away down the face; a while after, the next, calling the same; then the last. In the morning they come up again one by one, each with one call as it clears the lip, a little higher than at dusk.',
   'kite-near': 'I sat out on the landing a long while without moving. One came down anyway, onto the tall post a few strides from me, folded shut and turned on it to look along the face. It stayed as long as I kept still.',
   'kite-song': 'I sang the last of Kolu\'s stones, the one nearest the stair head, and when the notes had gone one of the kites out over the drop answered it, the wind through its hole a little higher than when they call to each other.',
+  'kite-devil': 'A dust devil came walking down the last of the Way toward the lip, and one of the kites left its circle and came in over it. It turned tight round the column on open halves, not one beat, going up with the grit, and when it stood over the top the hole in it sounded, high. Then the devil fell apart and it glided back out to where it had been. Anything going up is the same to them as the face in the sun.',
   'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
   'kite-call': 'One went over and the wind sounded it. There is a hole pierced in the fore end of each, and the note it makes falls away, twice, like a song-stone a long way off.',
   'kite-answer': 'When one sounds, another often sounds back from further round the drop, a little lower. A note that goes out, and one that comes back. Kolu would have liked that.',

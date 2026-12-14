@@ -2665,6 +2665,16 @@ export class KolusWay {
         for (const b of this.birds) { if (b.perch || b.stoop) continue; const d = Math.hypot(b.g.position.x - player.x, b.g.position.y - player.y, b.g.position.z - player.z); if (d < bd) { bd = d; best = b; } }
         if (best) sound.kiteCall(best.g.position, 0.88);
       } }
+    // a dust devil walking near the lip is warm air going up, and the nearest kite leaves its circle for it
+    { const D = this.devil; this._kDevCool = (this._kDevCool || 0) - dt;
+      if (this._kDev && !this._kDev.dv) this._kDev = null;
+      if (!this._kDev && this._kDevCool <= 0 && D.life > 5 && D.x > WAY_END - 18 && DEVIL.life - D.life > 1.5 && (this._kiteOn ?? 1) >= 1) {
+        let best = null, bd = 32;
+        // (only one with open air between it and the column comes: none flies in through the high walls beside the lip)
+        const clear = (q) => { for (let k = 1; k < 12; k++) { const u = k / 12; if (terrainHeight(q.x + (D.x - q.x) * u, q.z + (D.z - q.z) * u) + 6 > q.y + (D.y + 7 - q.y) * u) return false; } return true; };
+        for (const b of this.birds) { if (b.perch || b.stoop) continue; const d = Math.hypot(b.g.position.x - D.x, b.g.position.z - D.z); if (d < bd && clear(b.g.position)) { bd = d; best = b; } }
+        if (best && Math.random() < 0.6) { best.dv = { w: 0, a: Math.atan2(best.g.position.z - D.z, best.g.position.x - D.x), climb: 0, x: D.x, y: D.y, z: D.z, called: false }; this._kDev = best; this._kDevCool = 25; } else this._kDevCool = 15;
+      } }
     for (const b of this.birds) {
       if (sun) {
         up.set(0, 1, 0).applyQuaternion(b.g.quaternion);
@@ -2672,7 +2682,8 @@ export class KolusWay {
         const c = Math.max(0, up.dot(hv)), gl = c > 0.78 ? ((c - 0.78) / 0.22) ** 2 : 0;
         b.glaze.emissiveIntensity += (gl * 1.4 - b.glaze.emissiveIntensity) * Math.min(1, dt * 12);
       }
-      b.a += dt * b.w * (b.stoop ? 0.5 : 1); b.ph += dt;
+      // (while it rides a devil its place on its circle waits for it, so it goes back out the way it came in)
+      b.a += dt * b.w * (b.stoop ? 0.5 : 1) * (b.dv ? 1 - Math.min(1, b.dv.w * 3) : 1); b.ph += dt;
       // now and then a few slow rowing folds on the mend, then a long glide held open, the halves lifted a
       // little and rocking as the air under them changes
       b.flapT -= dt; if (b.flapT <= 0) { b.flap = 1.6 + Math.random() * 1.2; b.flapT = 5 + Math.random() * 7; }
@@ -2709,7 +2720,38 @@ export class KolusWay {
         if (ew > 0) { const fl = this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3; if (y < fl) y += (fl - y) * ew; }
       }
       // facing along the circle, banked into the turn
-      const dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w);
+      let dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w), dvw = 0;
+      if (b.dv) {
+        // it swings in over the column and turns tight round it on held-open halves, not a beat, climbing with
+        // the grit, to stand a while over the top of it; when the devil falls apart it glides back out
+        const V = b.dv, D = this.devil, on = D.life > 1.5 && !b.stoop && !b.perch && (this._kiteOn ?? 1) >= 1;
+        V.w = Math.max(0, Math.min(1, V.w + dt * (on ? 0.2 : -0.15)));
+        if (!on && V.w <= 0) b.dv = null;
+        else {
+          if (on) { V.x = D.x; V.y = D.y; V.z = D.z; V.climb = Math.min(8, V.climb + dt * 1.2 * V.w); }
+          const sg = Math.sign(b.w) || 1; V.a += dt * 0.95 * sg;
+          const rr = 4.5 - 1.2 * V.climb / 8, cx = V.x + 1.3, tx = cx + Math.cos(V.a) * rr, tz = V.z + Math.sin(V.a) * rr;
+          // (the walls stand high beside the Way at the lip: the turns round the column keep above whatever ground
+          // is under them, looked at twice a second, and the height eases to it)
+          if ((V.fT = (V.fT || 0) - dt) <= 0) { V.fT = 0.5; let f = -1e9; for (let k = 0; k < 8; k++) f = Math.max(f, terrainHeight(cx + Math.cos(k * 0.785) * rr, V.z + Math.sin(k * 0.785) * rr)); V.f = f; }
+          V.fy = V.fy ?? V.f; V.fy += (V.f - V.fy) * Math.min(1, dt * 1.5);
+          const ty = Math.max(V.y + 7, V.fy + 3.5) + V.climb;
+          dvw = V.w * V.w * (3 - 2 * V.w);
+                    x += (tx - x) * dvw; z += (tz - z) * dvw; y += (ty - y) * dvw;
+          // (looking half a second along its way, it lifts early over any rise it is coming to, as at the stoop)
+          const ax = x + (x - (V.px ?? x)) * 30, az = z + (z - (V.pz ?? z)) * 30; V.px = x; V.pz = z;
+          const need = Math.max(0, Math.max(terrainHeight(ax, az), terrainHeight(x, z)) + 3.5 - y);
+          V.lift = (V.lift || 0) + (need - (V.lift || 0)) * Math.min(1, dt * (need > (V.lift || 0) ? 4 : 1)); y += V.lift;
+          const gr = terrainHeight(x, z) + 2.5; if (y < gr) y = gr;
+          const tdx = -Math.sin(V.a) * sg, tdz = Math.cos(V.a) * sg, l0 = Math.hypot(dx, dz) || 1;
+          dx = dx / l0 * (1 - dvw) + tdx * dvw; dz = dz / l0 * (1 - dvw) + tdz * dvw;
+          if (dvw > 0.3) { b.flap = 0; b.flapT = Math.max(b.flapT, 3); const hold = -0.1 - Math.sin(b.ph * 1.1) * 0.05; b.L.rotation.z += (hold - b.L.rotation.z) * dvw; b.R.rotation.z += (-hold - b.R.rotation.z) * dvw; }
+          const pd = Math.hypot(x - player.x, z - player.z);
+          if (dvw > 0.85 && pd < 45) this._note('kite-devil', player.x, player.z, 99);
+          // at the top of its climb the grit going up through the hole sounds it, once, higher than its call
+          if (!V.called && V.climb > 5 && sound && sound.kiteCall && pd < 50) { V.called = true; sound.kiteCall(b.g.position, 1.18); }
+        }
+      }
       if (b.perch) {
         const Pc = b.perch, P = perchAt; Pc.t += dt;
         let k, px = P.x, py = P.y, pz = P.z;
@@ -2747,7 +2789,15 @@ export class KolusWay {
         continue;
       }
       b.g.position.set(x, y, z);
-      b.g.rotation.set(pitch, Math.atan2(dx, dz), -Math.sign(b.w) * 0.35 * (b.stoop ? 0.3 : 1) + Math.sin(b.ph * 2.3 + b.cz) * 0.18 * kg, 'YXZ');
+      // (it turns to its new line at a kite's pace, going in to the column and coming away from it)
+      let yaw = Math.atan2(dx, dz);
+      if (b.dv || b.yS != null) {
+        if (b.yS == null) b.yS = yaw;
+        const dy = Math.atan2(Math.sin(yaw - b.yS), Math.cos(yaw - b.yS)), mx = 1.6 * dt;
+        b.yS += Math.max(-mx, Math.min(mx, dy)); yaw = b.yS;
+        if (!b.dv && Math.abs(dy) < 0.01) b.yS = null;
+      }
+      b.g.rotation.set(pitch, yaw, -Math.sign(b.w) * (0.35 + 0.3 * dvw) * (b.stoop ? 0.3 : 1) + Math.sin(b.ph * 2.3 + b.cz) * 0.18 * kg, 'YXZ');
     }
     // at dusk they fold and drop away down the face to wherever they keep the night, and come up again at dawn;
     // one at a time, not all together, and each calls once, low, as it goes, and the others answer
