@@ -501,7 +501,7 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
   sometimes brushes a hanging clay tube, which swings and gives a small note.
   Now and then one lies open on the top of a stone he has sung, where the song left a little warmth, or
   across the mouth of a resting pipe, which glows dull red inside like a flue: pipes and ash came out of
-  the same kilns. Glass moths come over to work the air round it. Walk right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and goes back up. A gust fans them all like coals: they glow up together and are carried a little way down-wind; one lying open on a stone holds on and streams its sparks off sideways.
+  the same kilns. Glass moths come over to work the air round it. Walk right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and goes back up. Keep still out there long enough after dark and the nearest comes over and tumbles slowly round him, a stride off, till he moves. A gust fans them all like coals: they glow up together and are carried a little way down-wind; one lying open on a stone holds on and streams its sparks off sideways.
 - **Glaze moths, out here.** After dark they work the air at the opened row's glass and, once his stones
   have sung, at Kolu's marks. By day they lie flat on the glass with their wings spread, hard to tell from
   the glaze; walk too near and one goes up, flutters a little way along and settles flat again.

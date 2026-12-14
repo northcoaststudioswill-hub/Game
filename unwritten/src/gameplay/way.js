@@ -2091,16 +2091,30 @@ export class KolusWay {
     const fan = Math.max(0, (this.gust - 0.45) / 0.55), fan2 = fan * fan;
     this._cfan = (this._cfan ?? fan2) + (fan2 - (this._cfan ?? fan2)) * Math.min(1, dt * 2);
     if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3) + 0.5 * this._cfan;
+    // keep still out here long enough after dark and the nearest comes over and tumbles slowly round him,
+    // a stride off, its warm round on the ground beside him; it drifts back the moment he moves
+    const cmv = Math.hypot(player.x - (this._cpx ?? player.x), player.z - (this._cpz ?? player.z)); this._cpx = player.x; this._cpz = player.z;
+    this._cStill = cmv < 0.004 ? (this._cStill || 0) + dt : 0;
+    if (this._cStill > 25 && (this._cinderOn ?? 1) >= 1 && !this._cNear) {
+      let best = null, bd = 16; for (const b of this.bats) { if (b.visit) continue; const dd = Math.hypot(b.hx - player.x, b.hz - player.z); if (dd < bd) { bd = dd; best = b; } }
+      this._cNear = best; if (best) best.anc = { x: player.x, y: player.y, z: player.z };
+    }
+    if (this._cStill === 0) this._cNear = null;
     for (const b of this.bats) {
+      b.cw = Math.max(0, Math.min(1, (b.cw || 0) + dt * (this._cNear === b ? 0.12 : -0.35)));
       // ash drifts: a slow loop, a couple of strides a second, quicker only in a dart
       b.ph += dt; b.a += dt * b.fa * 0.32; b.b += dt * b.fb * 0.5;
       // a jinking figure of eight about its home, with a dart now and then
       if ((b.dart -= dt) < -2 - (b.ph % 3)) b.dart = 0.35;
       const k = b.dart > 0 ? 2.2 : 1;
       b.a += dt * b.fa * 0.32 * (k - 1) * 0.9;
-      const x0 = b.hx + Math.sin(b.a) * b.r, z0 = b.hz + Math.sin(b.a * 2 + 0.7) * b.r * 0.55;
+      // round where he stood still, not wherever he is now: when he walks off it stays and drifts home
+      const A = b.anc, cw = A ? b.cw * b.cw * (3 - 2 * b.cw) : 0, cxh = A ? b.hx + (A.x - b.hx) * cw : b.hx, czh = A ? b.hz + (A.z - b.hz) * cw : b.hz, rr = b.r * (1 - 0.75 * cw);
+      const x0 = cxh + Math.sin(b.a) * rr, z0 = czh + Math.sin(b.a * 2 + 0.7) * rr * 0.55;
+      if (b.cw > 0.95 && Math.hypot(x0 - player.x, z0 - player.z) < 3) this._note('cinder-still', player.x, player.z, 4);
+      if (b.cw <= 0) b.anc = null;
       // where its loop runs over rising ground it lifts with the ground, still bobbing
-      const base = b.hy + Math.sin(b.b) * 0.6, want = Math.max(0, terrainHeight(x0, z0) + 1.3 + Math.sin(b.b) * 0.4 - base);
+      const base = b.hy + (A ? A.y + 1.3 - b.hy : 0) * cw + Math.sin(b.b) * 0.6 * (1 - 0.6 * cw), want = Math.max(0, terrainHeight(x0, z0) + 1.3 + Math.sin(b.b) * 0.4 - base);
       b.lift = (b.lift ?? want) + Math.max(-dt * 2.5, Math.min(dt * 3, want - (b.lift ?? want)));
       // a flake of ash has no weight to hold its place: a gust carries the whole loop off down-wind a little,
       // and it works its way back in the lull
@@ -2110,7 +2124,7 @@ export class KolusWay {
       // the song's warmth, lies open on its top a while, breathing, and goes back
       // the old pipes lying in the bed after dark do as well: one comes down across a pipe's open mouth, and
       // the bore glows dull red a moment, the way a flue does
-      if (!b.visit && (this._cinderOn ?? 1) >= 1 && Math.random() < dt / 28) {
+      if (!b.visit && b.cw <= 0 && (this._cinderOn ?? 1) >= 1 && Math.random() < dt / 28) {
         let best = null, bd = 22, pipe = null;
         for (const st of this.stones) if (this.found.has(st.id)) { const dd = Math.hypot(st.x - b.hx, st.z - b.hz); if (dd < bd) { bd = dd; best = { x: st.x, y: st.top, z: st.z }; } }
         if (this._pipeFly === 0 && (!best || Math.random() < 0.5)) for (const w of this.swifts) {
