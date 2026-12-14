@@ -71,6 +71,7 @@ function spineAt(s, out) {
   return out;
 }
 
+const WAY_LEN = WAY.reduce((L, p, i) => i ? L + Math.hypot(p[0] - WAY[i - 1][0], p[1] - WAY[i - 1][1]) : 0, 0);   // metres, pool to lip
 const DEVIL = { n: 220, life: 11, height: 9 };   // a dust devil: grains, seconds alive, metres tall
 
 // Blown sand: the wind comes up the valley and pours back down the Way in gusts, low over the shelves.
@@ -216,6 +217,25 @@ export class KolusWay {
       this.group.add(this.marks); this.markGlow = 0;
     }
 
+    // dry brush: balls of dead shrub the gusts break loose and roll down the shelves, bouncing, till they
+    // fetch up against a rock or go over the lip
+    {
+      const mat = new THREE.LineBasicMaterial({ color: '#8a6f4f', transparent: true, opacity: 0.9 });
+      const rng = makeRng(919);
+      this.brush = [0, 1, 2].map((k) => {
+        const v = [], R = 0.34 + k * 0.07;
+        for (let i = 0; i < 70; i++) {
+          // twigs: short crooked strokes over a rough sphere
+          const a = rng() * 6.283, b = Math.acos(rng() * 2 - 1), r = R * (0.75 + rng() * 0.3);
+          const x = Math.sin(b) * Math.cos(a) * r, y = Math.cos(b) * r, z = Math.sin(b) * Math.sin(a) * r, l = 0.12 + rng() * 0.16;
+          v.push(x, y, z, x + (rng() - 0.5) * l, y + (rng() - 0.5) * l, z + (rng() - 0.5) * l);
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        const m = new THREE.LineSegments(g, mat); m.visible = false; m.name = 'dry-brush'; this.group.add(m);
+        return { m, R, s: 0, off: 0, live: false, hop: 0, vy: 0, y: 0, roll: 0, wait: 3 + k * 7 };
+      });
+    }
+
     // at night the hawks are gone and bats come out of the cracks in the escarpment, flitting over the
     // stair head and through the gate
     {
@@ -293,12 +313,16 @@ export class KolusWay {
     this.gustT += dt;
     const gt = this.gustT, target = Math.max(0, Math.sin(gt * 0.21) * 0.6 + Math.sin(gt * 0.53 + 1.3) * 0.5 + Math.sin(gt * 1.7) * 0.12 - 0.15);
     this.gust += (target - this.gust) * Math.min(1, dt * 1.5);
+    if (this.world.shared && this.world.shared.uGust) this.world.shared.uGust.value = this.gust;
+    // and in the ears: the wind's body swells with the gusts once he is out on the Way
+    if (sound && sound.setGust) sound.setGust(this.gust, Math.max(0, Math.min(1, (player.x - 34) / 14)));
     // out east only: the sand, the birds and the chimes are not worth a frame anywhere else
     const east = player.x > 36, day = night < 0.6;
     this.sandPts.visible = east;
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
-    if (east) { this._sand(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
+    else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
     this.markGlow += (lit - this.markGlow) * Math.min(1, dt * 0.6);
@@ -332,6 +356,30 @@ export class KolusWay {
       c[i * 4] = 0.86; c[i * 4 + 1] = 0.77; c[i * 4 + 2] = 0.63; c[i * 4 + 3] = a * 0.85;
     }
     P.needsUpdate = true; C.needsUpdate = true;
+  }
+
+  _brush(dt, player) {
+    for (const b of this.brush) {
+      if (!b.live) {
+        b.m.visible = false;
+        if ((b.wait -= dt) > 0 || this.gust < 0.4) continue;
+        // breaks loose a little up-wind of him, so it comes past
+        const o = {}; wayDist(player.x, player.z, o);
+        b.s = Math.max(0.12, o.s - 0.08 - Math.random() * 0.05); b.off = (Math.random() * 2 - 1) * 0.6; b.live = true; b.y = 0; b.vy = 0;
+      }
+      const sp = spineAt(b.s, this._bsp || (this._bsp = {})), speed = this.gust * 5.5;   // metres a second
+      b.s += dt * speed / (WAY_LEN);
+      const x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw, ground = terrainHeight(x, z);
+      // bounce: hops when it is moving well, settling as the gust drops
+      b.vy -= 9.8 * dt; b.y += b.vy * dt;
+      if (b.y <= 0) { b.y = 0; b.vy = speed > 1.5 ? (0.8 + Math.random() * 1.6) * Math.min(1, speed / 4) : 0; }
+      b.roll += dt * speed / b.R;
+      b.m.position.set(x, ground + b.R * 0.85 + b.y, z);
+      b.m.rotation.set(0, Math.atan2(sp.sz, -sp.sx), 0); b.m.rotateX(b.roll);   // local +z faces down the Way: roll over forwards
+      b.m.visible = true;
+      // gone over the lip, or stalled when the wind died
+      if (b.s > 0.995 || (speed < 0.25 && b.y === 0)) { b.live = false; b.wait = 6 + Math.random() * 18; }
+    }
   }
 
   _bats(dt) {

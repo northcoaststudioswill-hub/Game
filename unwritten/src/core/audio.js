@@ -110,7 +110,9 @@ export class Sound {
     const L = this.listener; L.x = cam.x; L.y = cam.y; L.z = cam.z; L.yaw = camYaw; this.speed = speed;
     const t = this.ctx.currentTime, a = (this.ambT += dt);
     // gusts: two slow beats, a little more wind in the ears when running
-    const gust = 0.5 + 0.3 * Math.sin(a * 0.23) + 0.2 * Math.sin(a * 0.61 + 1.3);
+    let gust = 0.5 + 0.3 * Math.sin(a * 0.23) + 0.2 * Math.sin(a * 0.61 + 1.3);
+    // out on Kolu's Way the gust you hear is the one you see in the sand (setGust, from gameplay/way.js)
+    if (this.gustW > 0) gust = gust * (1 - this.gustW) + Math.min(1.2, 0.25 + this.gustExt * 1.1) * this.gustW;
     const high = clamp((cam.y - 2) / 14, 0, 1);
     this.wind.g.gain.setTargetAtTime((0.08 + 0.065 * gust + 0.05 * high) * (1 + 0.04 * speed), t, 0.3);
     this.wind.f.frequency.setTargetAtTime(300 + 260 * gust + 30 * speed, t, 0.4);
@@ -193,6 +195,9 @@ export class Sound {
     this._tone(o, { freq: f * 1.5, dur: 0.3, gain: 0.012, attack: 0.03, glide: 0.62 });
     this._tone(o, { t: 0.55, freq: f * 0.96, dur: 0.6, gain: 0.04, attack: 0.04, glide: 0.55 });
   }
+
+  /** The gust as the world shows it (0..1+), and how much it should rule the wind you hear (0..1). */
+  setGust(g, weight) { this.gustExt = g; this.gustW = weight; }
 
   /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
   windChime(pos, index) {

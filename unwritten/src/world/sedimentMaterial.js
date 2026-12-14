@@ -47,6 +47,7 @@ export function createSedimentShared(strata) {
     uHazeColor: { value: new THREE.Color('#d9d2bd') },
     uTime: { value: 0 },
     uPlayer: { value: new THREE.Vector4(0, -99, 0, 0) },
+    uGust: { value: 0 },   // the valley wind's gusts down Kolu's Way (gameplay/way.js): plants out east lean with them
   };
 }
 
@@ -68,7 +69,7 @@ export function sedimentMaterial(shared, opts = {}) {
     uTint: { value: opts.tint ? opts.tint.clone() : new THREE.Color(1, 1, 1) },
     uSedA: { value: new THREE.Vector4(opts.dust ?? 0.25, opts.mask ?? 0, opts.glow ?? 0, opts.haze ?? 0) },
     uSedB: { value: new THREE.Vector4(opts.lam ?? 46, opts.wobble ?? 1, opts.grain ?? 1, opts.sway ?? 0) },
-    uTime: shared.uTime, uPlayer: shared.uPlayer,
+    uTime: shared.uTime, uPlayer: shared.uPlayer, uGust: shared.uGust || { value: 0 },
     uRipple: { value: opts.ripple ?? 0 },
     uVarnish: { value: opts.varnish ?? 0 },
   };
@@ -76,7 +77,7 @@ export function sedimentMaterial(shared, opts = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aSed;\nvarying vec3 vSed;\nvarying vec3 vWPos;\nvarying float vWNy;\nuniform vec4 uSedB; uniform float uTime; uniform vec4 uPlayer;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aSed;\nvarying vec3 vSed;\nvarying vec3 vWPos;\nvarying float vWNy;\nuniform vec4 uSedB; uniform float uTime; uniform vec4 uPlayer; uniform float uGust;')
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
         #ifdef USE_INSTANCING
           vWNy = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;
@@ -96,6 +97,9 @@ export function sedimentMaterial(shared, opts = {}) {
         if (uSedB.w > 0.0) {
           float ph = sedOrigin.x * 0.61 + sedOrigin.z * 0.47;
           vec3 wind = vec3(sin(uTime * 1.25 + ph) + 0.5 * sin(uTime * 2.9 + ph * 1.7), 0.0, cos(uTime * 1.05 + ph * 1.3)) * uSedB.w * aSed.z;
+          // out on the Way a gust lays everything over eastward, down the shelves, and lets it spring back
+          float gustLean = uGust * smoothstep(38.0, 50.0, sedOrigin.x) * uSedB.w * aSed.z * (2.0 + 0.7 * sin(uTime * 3.3 + ph * 2.1));
+          wind.x += gustLean; wind.y -= gustLean * 0.18;
           #ifdef USE_INSTANCING
             vec3 wp0 = (sedM * vec4(transformed, 1.0)).xyz;
             vec2 away = wp0.xz - uPlayer.xz; float ad = length(away) + 1e-4;
