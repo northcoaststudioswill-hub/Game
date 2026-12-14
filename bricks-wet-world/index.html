@@ -6167,7 +6167,7 @@ function updFeel(dt){
  LOOKY=lerp(LOOKY,ly,Math.min(1,dt*5));
  /* the name of the place, as you arrive */
  if(!window.__opn&&!INDOOR&&!(typeof cardOn!=='undefined'&&cardOn)){let near=null,nd=1e9;for(const[p,n]of MARKS){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<nd){nd=d;near=n}}
-  if(nd<16&&near!==FEEL.area){FEEL.area=near;FEEL.areaT=2.8;FEEL.areaEl.textContent=near.toUpperCase();FEEL.areaEl.style.opacity=1;tone(392,392,.18,'triangle',.05);tone(587,587,.3,'triangle',.05,.12)}
+  if(nd<16&&near!==FEEL.area){FEEL.area=near;FEEL.areaT=2.8;FEEL.areaEl.innerHTML=near.toUpperCase()+(typeof areaTagH==='function'?areaTagH(near):'');FEEL.areaEl.style.opacity=1;tone(392,392,.18,'triangle',.05);tone(587,587,.3,'triangle',.05,.12)}
   else if(nd>30&&FEEL.area===near)FEEL.area=null}
  if(FEEL.areaT>0&&(FEEL.areaT-=dt)<=0)FEEL.areaEl.style.opacity=0}
 
@@ -7410,6 +7410,136 @@ function lifeVane(dt){const V=LIFE2.vane;if(!V)return;const d=Math.hypot(P.x-V.x
 function lifeUpd(dt){if(state!=='play')return;lifeDucks(dt);lifeClouds(dt);lifeBell(dt);lifeVane(dt)}
 {const _u=updStory;updStory=function(dt){_u(dt);try{lifeUpd(dt)}catch(e){if(!LIFE2.err){LIFE2.err=1;console.warn(e)}}}}
 {const _t=actsTally;actsTally=function(){const T=_t();T.push(['High places',(detFound('bell')?1:0)+(detFound('vane')?1:0),2]);return T}}
+/* ---------- every place its own voice, in the golden-era spirit (ideas only, nothing copied):
+   1. Each landmark adds its own little tune on top of the town loop as Brick walks up to it, fading in and out like extra
+      instruments joining the band: an organ at the church, a music box at June's, slot-machine bleeps at Lucky Dome, and so on.
+   2. Each place card gets a one-line tag that ties the spot to the water story (place cards are in our own words).
+   3. The water shows itself at the places it belongs: The Gutter's roof gutter leaks into a puddle, Spin City's dryer vent puffs
+      soap bubbles, Gas-N-Go's forecourt has oil-rainbow puddles, Tony's kitchen stack steams, the H.O.A. lawn sprinkler sweeps
+      on a strict schedule, the dog park hydrant dribbles, High Tide runs a misting post.
+   Light on phones: two point clouds, two instanced puddle sets and a few ripples; nothing animates unless Brick is near,
+   and the tunes are a handful of oscillators per bar, only within 32 m. ---------- */
+var PLACE={em:[],sm:null,bg:null,pud:[],rings:[],near:null,bar:-1,tags:{},voice:{},pos:{},err:0,checked:0};
+PLACE.tags={'City Hall':'Where the river plan got signed. Twice.','Gas-N-Go':'Every puddle has a rainbow in it',"Tony's":'Pizza above the old flood line',
+ 'Spin City':'The dryers breathe bubbles','The Gutter':'Named after the leak. Still leaking.','H.O.A.':'Lawn moisture: compliant','Church':'St. Dome. Bring a towel.',
+ 'Brickland':'Home base. The van parks by the pond.',"June's":'Prize zucchini, watered daily',"Mort's Wheel":'It turns. Mort insists.','The Dome gate':'Past here, everything is the Bay',
+ 'Dog park':'The hydrant leaks on purpose','High Tide':'Misted on the hour','Lantern Hill':'Something under the hill hums','The Mall':'Indoor fountain, outdoor puddles',
+ 'Lucky Dome':'The house always floods','Gutter Lanes':'Every ball finds the gutter','The creek':'Behind Row K. Mind your socks.','The edge of the Dome':'As far as the water goes',
+ 'Mistake Motel':'The pool was the first mistake','Polling place':'Vote yes on drains','The court':'Order in the court. Mop in the basement.','The field':'Muddy since the flood',
+ 'Cemetery':'Quiet, and a little damp','Dome scaffolding':'Still being built','Glitch blocks':"Don't trust the blocks",'The Back Forty':'Forty acres of puddle'};
+function areaTagH(n){const t=PLACE.tags[n];return t?'<br><small style="font-size:.42em;letter-spacing:.04em;font-weight:700;opacity:.95;font-style:normal;text-transform:none">'+t+'</small>':''}
+/* the tunes. p: [step 0-7, chord tone 0-3, length in steps, octave shift]; w: wave; o: octave offset; v: volume; g: glide up (semitones);
+   dr: a held chord under the bar. Written fresh for this game. */
+PLACE.voice={
+ 'City Hall':{w:'sawtooth',o:0,v:.022,cut:1500,p:[[0,0,1,0],[1,0,1,0],[2,2,2,0],[4,3,1,0],[5,2,1,0],[6,0,2,1]]},
+ 'Gas-N-Go':{w:'square',o:0,v:.018,cut:1800,p:[[0,0,.6,0],[1,2,.6,0],[2,1,.6,0],[3,2,.6,0],[4,0,.6,0],[5,2,.6,0],[6,3,.6,0],[7,2,.6,0]]},
+ "Tony's":{w:'triangle',o:1,v:.03,trem:1,p:[[0,2,2,0],[2,1,2,0],[4,0,3,0],[7,2,1,0]]},
+ 'Spin City':{w:'sine',o:2,v:.035,g:7,p:[[0,0,.5,0],[1,1,.5,0],[2,2,.5,0],[3,3,.5,0],[5,2,.5,0],[6,1,.5,0]]},
+ 'The Gutter':{w:'triangle',o:-1,v:.05,p:[[0,0,1.5,0],[2,1,1.5,0],[4,2,1.5,0],[6,1,1.5,0]],sw:1},
+ 'H.O.A.':{w:'square',o:1,v:.012,cut:2500,p:[[0,0,.2,0],[2,0,.2,0],[4,0,.2,0],[6,0,.2,0],[4,2,1.5,0]]},
+ 'Church':{w:'sine',o:0,v:.03,dr:1,p:[[0,0,8,1],[0,2,8,1],[4,3,4,1]]},
+ 'Brickland':{w:'sine',o:1,v:.03,vib:1,p:[[0,2,2,0],[2,3,1,0],[3,2,1,0],[4,0,3,0]]},
+ "June's":{w:'sine',o:2,v:.03,p:[[0,0,1,1],[1,2,1,0],[2,1,1,1],[3,3,1,0],[4,2,1,1],[6,0,1,1]]},
+ "Mort's Wheel":{w:'square',o:0,v:.016,cut:1600,p:[[0,0,1,-1],[1,2,.6,0],[2,2,.6,0],[3,0,1,-1],[4,3,.6,0],[5,3,.6,0],[6,0,1,-1],[7,1,.6,0]]},
+ 'The Dome gate':{w:'sawtooth',o:-1,v:.02,cut:500,dr:1,p:[[0,0,8,0],[0,2,8,0]]},
+ 'Dog park':{w:'sine',o:2,v:.03,g:12,p:[[0,0,.6,0],[4,2,.6,0]]},
+ 'High Tide':{w:'triangle',o:0,v:.03,p:[[1,1,.4,0],[1,2,.4,0],[3,1,.4,0],[3,2,.4,0],[5,1,.4,0],[5,2,.4,0],[7,1,.4,0],[7,2,.4,0]]},
+ 'Lantern Hill':{w:'sine',o:-1,v:.04,dr:1,p:[[0,0,8,0],[3,3,1,3],[6,2,1,3]]},
+ 'The Mall':{w:'sine',o:1,v:.03,p:[[0,0,2,0],[0,2,2,0],[3,1,2,0],[3,3,2,0],[6,2,2,0]]},
+ 'Lucky Dome':{w:'square',o:2,v:.012,cut:3000,p:[[0,0,.3,0],[1,1,.3,0],[2,2,.3,0],[3,3,.3,0],[4,3,.3,1],[5,2,.3,1],[6,1,.3,1],[7,0,.3,1]]},
+ 'Gutter Lanes':{w:'triangle',o:-1,v:.045,g:-12,p:[[0,3,3,1],[6,0,.5,0],[7,2,.5,0]]},
+ 'The creek':{w:'sine',o:2,v:.025,rnd:1,p:[[0,0,.4,0],[3,2,.4,0],[5,3,.4,0]]},
+ 'The edge of the Dome':{w:'sine',o:0,v:.03,det:18,dr:1,p:[[0,0,8,0],[4,2,4,1]]},
+ 'Mistake Motel':{w:'triangle',o:0,v:.03,det:-35,p:[[0,0,2,0],[2,2,2,0],[4,1,3,0]]},
+ 'Polling place':{w:'sawtooth',o:0,v:.018,cut:1300,p:[[0,0,2,0],[2,2,2,0],[4,3,4,0]]},
+ 'The court':{w:'square',o:-1,v:.02,cut:900,p:[[0,0,.3,0],[1,0,.3,0],[4,2,2,0]]},
+ 'The field':{w:'square',o:1,v:.012,cut:2200,p:[[0,0,.3,0],[1,0,.3,0],[2,0,.3,0],[4,2,.3,0],[6,3,1,0]]},
+ 'Cemetery':{w:'sine',o:-1,v:.035,dr:1,minor:1,p:[[0,0,8,0],[4,2,4,1]]},
+ 'Dome scaffolding':{w:'square',o:1,v:.012,cut:2500,p:[[0,0,.2,1],[3,0,.2,1],[5,2,.2,1]]},
+ 'Glitch blocks':{w:'square',o:2,v:.01,rnd:1,det:40,p:[[0,0,.3,0],[1,3,.3,0],[3,1,.3,0],[6,2,.3,0]]},
+ 'The Back Forty':{w:'triangle',o:1,v:.035,p:[[0,0,.6,0],[1,2,.6,0],[2,0,.6,1],[4,1,.6,0],[5,3,.6,0],[6,1,.6,1]]}};
+function plMid(m){return 440*Math.pow(2,(m-69)/12)}
+function plNote(V,m,t,d,k){if(!AC||!MUS.f)return;const o=AC.createOscillator(),g=AC.createGain(),vol=V.v*k;o.type=V.w;const f=plMid(m);o.frequency.setValueAtTime(f,t);
+ if(V.g)o.frequency.exponentialRampToValueAtTime(f*Math.pow(2,V.g/12),t+d*.9);if(V.det)o.detune.value=V.det;
+ if(V.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=f*.012;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+d+.1)}
+ g.gain.setValueAtTime(0,t);if(V.trem){for(let i=0;i<d*14;i++){g.gain.setValueAtTime(vol,t+i/14);g.gain.setValueAtTime(vol*.25,t+i/14+.035)}}
+ else{g.gain.linearRampToValueAtTime(vol,t+(V.dr?.25:.015));g.gain.exponentialRampToValueAtTime(.0006,t+d)}
+ let dst=MUS.f;if(V.cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=V.cut;fl.connect(MUS.f);dst=fl}
+ o.connect(g).connect(dst);o.start(t);o.stop(t+d+.08)}
+function plPos(n){if(PLACE.pos[n])return PLACE.pos[n];const m=MARKS.find(q=>q[1]===n);return m?(PLACE.pos[n]=m[0]):null}
+/* each new bar of the town loop, the nearest place within 32 m plays its bar, louder the closer Brick is */
+function plMusic(){if(!AC||!MUS.g||OPT.mus<=0||INDOOR||cine)return;let best=null,bd=32;
+ for(const n in PLACE.voice){const p=plPos(n);if(!p)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=n}}
+ PLACE.near=best;if(!best)return;
+ const night=isNight()||dayK()<.35,wet=typeof WX!=='undefined'&&WX.on,bpm=night?72:wet?80:92,beat=60/bpm/2,ahead=(8-MUS.step%8)%8,bar=(MUS.step+ahead)/8;
+ if(bar===PLACE.bar)return;PLACE.bar=bar;PLACE.plays=(PLACE.plays||0)+1;PLACE.last=best;
+ const t0=MUS.t+ahead*beat;const nb=bar%4,ch=(night?MCH.night:MCH.day)[nb].slice(),V=PLACE.voice[best],k=Math.min(1,Math.max(0,(32-bd)/20))*(P.mode==='swim'?.5:1);
+ if(V.minor)ch[1]-=1;if(k<=0)return;
+ for(const[s,i,len,oc]of V.p){if(V.rnd&&Math.random()<.4)continue;let st=s;if(V.sw&&s%2===1)st+=.3;plNote(V,ch[i%4]+12*(V.o+(oc||0)),t0+st*beat,len*beat,k)}}
+/* --- water at the places --- */
+function plSprite(){return canvasTex(64,64,(c,w,h)=>{const r=c.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.55,'rgba(255,255,255,.8)');r.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=r;c.fillRect(0,0,w,h)})}
+function plBubTex(){return canvasTex(64,64,(c,w,h)=>{c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=4;c.beginPath();c.arc(32,32,24,0,Math.PI*2);c.stroke();c.fillStyle='rgba(200,235,255,.25)';c.fill();c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.arc(23,23,6,0,Math.PI*2);c.fill()})}
+function plFree(x,z,r){if(inChannel(x,z,1))return false;for(let a=0;a<6;a++){if(!spotFree(x+Math.cos(a)*r,z+Math.sin(a)*r))return false}return spotFree(x,z)}
+/* an emitter: kind drip|arc|bub|steam|mist, n particles, a world origin; params per kind */
+function plG(x,z){return supportAt(x,z,terrainH(x,z)+1.2)[0]}
+function plEm(o){o.i0=0;o.on=false;PLACE.em.push(o);return o}
+{const SM=[],BG=[];
+ /* The Gutter: a gutter trough along the front roof edge with a broken end; drips fall into a puddle */
+ {const B=GUT,g=B.g,H=B.H,D=B.D,W=B.W,tin=vinyl('#8d96a0',{roughness:.45,metalness:.3});
+  add(RBOX(W/2-1.2,.22,.3,.04),tin,g,[(W/2+1.2)/2+.15,H+.15,D/2+.42]);add(RBOX(W/2-2.6,.22,.3,.04),tin,g,[-(W/2+2.6)/2+.05,H+.15,D/2+.42]);
+  add(CYL(.1,.1,H,8),tin,g,[W/2+.05,H/2,D/2+.42]);add(CYL(.13,.1,.35,8),tin,g,[W/2+.05,.22,D/2+.62],[Math.PI/2.6,0,0]);
+  const[x,y,z]=toWorld(g,1.3,H+.05,D/2+.42),[px,,pz]=toWorld(g,1.45,0,D/2+.5);const gy=plG(px,pz);
+  plEm({k:'drip',n:3,x,y,z,gy:gy+.04,per:1.5,ring:1,pud:[px,gy,pz,.55,0],area:'The Gutter',sm:1});
+  const[sx,sy,sz]=toWorld(g,W/2+.05,.25,D/2+.85),[qx,,qz]=toWorld(g,W/2+.05,0,D/2+1.15);const qy=plG(qx,qz);plEm({k:'drip',n:2,x:sx,y:Math.max(sy,qy+.3),z:sz,gy:qy+.04,per:.9,ring:1,pud:[qx,qy,qz,.6,0],area:'The Gutter',sm:1})}
+ /* Spin City: a round dryer vent on the side wall that puffs soap bubbles */
+ {const B=SPIN,g=B.g,W=B.W,D=B.D;let side=1;for(const s of[1,-1]){const[cx,,cz]=toWorld(g,s*(W/2+1.2),0,-D/2+1.6);if(plFree(cx,cz,.6)){side=s;break}}
+  const ch=vinyl('#cfd6de',{roughness:.35,metalness:.4});add(CYL(.38,.38,.3,16),ch,g,[side*(W/2+.12),1.6,-D/2+1.6],[0,0,Math.PI/2]);add(CYL(.3,.3,.32,16),DARK,g,[side*(W/2+.14),1.6,-D/2+1.6],[0,0,Math.PI/2]);
+  const[x,y,z]=toWorld(g,side*(W/2+.3),1.6,-D/2+1.6),[ox,,oz]=toWorld(g,side*(W/2+3),0,-D/2+1.6);plEm({k:'bub',n:14,x,y,z,dx:ox-x,dz:oz-z,per:5,area:'Spin City',bg:1})}
+ /* Gas-N-Go: oil-rainbow puddles on the forecourt between the pumps */
+ {const g=GAS.g;for(const[lx,lz,r]of[[-.2,10.2,.9],[3.4,12.6,.7],[-3.7,9.3,.55]]){const[x,,z]=toWorld(g,lx,0,lz);PLACE.pud.push([x,plG(x,z),z,r,1])}}
+ /* Tony's: the kitchen vent stack steams */
+ {const B=TONY,g=B.g;const[x,y,z]=toWorld(g,-B.W/2+1,B.H+1.2,-B.D/2+1);plEm({k:'steam',n:10,x,y,z,per:3.2,area:"Tony's",bg:1})}
+ /* H.O.A.: a lawn sprinkler that sweeps back and forth, exactly on schedule */
+ {const B=HOA,g=B.g;let sp=null;for(const[lx,lz]of[[-B.W/2-2.4,B.D/2-1.2],[B.W/2+2.4,B.D/2-1.2],[-B.W/2-2.4,0],[B.W/2+2.4,0]]){const[cx,,cz]=toWorld(g,lx,0,lz);if(plFree(cx,cz,1.2)){sp=[cx,cz,lx];break}}
+  if(sp){const[x,z,lx]=sp,y=plG(x,z);const s=new THREE.Group();s.position.set(x,y,z);world.add(s);add(CYL(.18,.22,.12,12),vinyl('#2e7d46'),s,[0,.06,0]);add(CYL(.04,.04,.32,8),vinyl('#b8bcc2',{metalness:.4}),s,[0,.24,0]);
+   const head=new THREE.Group();head.position.y=.42;s.add(head);add(RBOX(.5,.06,.06,.02),vinyl('#b8bcc2',{metalness:.4}),head,[0,0,0]);
+   plEm({k:'arc',n:22,x,y:y+.45,z,v:3.6,up:.8,sweep:1.2,base:g.rotation.y+(lx<0?-Math.PI/2:Math.PI/2),head,per:1.4,area:'H.O.A.',sm:1})}}
+ /* the dog park hydrant dribbles from its side cap */
+ {const x=DOG.x+3.38,z=DOG.z+2,y=terrainH(DOG.x,DOG.z)+.72;plEm({k:'arc',n:10,x,y,z,v:1.1,up:.3,sweep:0,base:Math.PI/2,per:.8,area:'Dog park',sm:1,pud:[x+.55,plG(x+.55,z),z,.5,0]})}
+ /* High Tide: a misting post by the door, puffing on the hour and softly in between */
+ {const B=TIDE,g=B.g;let sp=null;for(const[lx,lz]of[[B.W/2+1.3,B.D/2+1.3],[-B.W/2-1.3,B.D/2+1.3]]){const[cx,,cz]=toWorld(g,lx,0,lz);if(plFree(cx,cz,.5)){sp=[cx,cz];break}}
+  if(sp){const[x,z]=sp,y=plG(x,z);const s=new THREE.Group();s.position.set(x,y,z);world.add(s);const wh=vinyl('#ffffff',{roughness:.5});add(CYL(.07,.09,2.9,10),wh,s,[0,1.45,0]);add(new THREE.TorusGeometry(.35,.04,6,18),wh,s,[0,2.9,0],[Math.PI/2,0,0]);
+   for(let i=0;i<4;i++)add(SPH(.06,8,6),vinyl('#3db35a'),s,[Math.cos(i*Math.PI/2)*.35,2.86,Math.sin(i*Math.PI/2)*.35]);colCyl(x,z,.1,y,y+2.9);plEm({k:'mist',n:18,x,y:y+2.85,z,per:2.4,area:'High Tide',sm:1})}}
+ let tot={sm:0,bg:0};for(const e of PLACE.em){const key=e.bg?'bg':'sm';e.i0=tot[key];tot[key]+=e.n}
+ const mk=(n,size,tex,op)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-999),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));
+  const m=new THREE.Points(geo,new THREE.PointsMaterial({size,map:tex,vertexColors:true,transparent:true,opacity:op,depthWrite:false,sizeAttenuation:true}));m.frustumCulled=false;m.visible=false;world.add(m);return m};
+ PLACE.sm=mk(tot.sm,.13,plSprite(),.9);PLACE.bg=mk(tot.bg,.34,plBubTex(),.85);
+ for(const e of PLACE.em)if(e.pud)PLACE.pud.push(e.pud);
+ /* puddles: plain and oil-rainbow, two instanced sets */
+ const ptex=canvasTex(128,128,(c,w,h)=>{const r=c.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(70,110,140,.75)');r.addColorStop(.8,'rgba(90,140,170,.6)');r.addColorStop(1,'rgba(90,140,170,0)');c.fillStyle=r;c.fillRect(0,0,w,h);c.strokeStyle='rgba(220,240,255,.5)';c.lineWidth=3;c.beginPath();c.ellipse(52,50,22,12,-.4,0,Math.PI*2);c.stroke()});
+ const otex=canvasTex(128,128,(c,w,h)=>{c.fillStyle='rgba(40,40,50,.0)';c.fillRect(0,0,w,h);const cols=['#ff4fd0','#ffd23d','#3fe0a0','#3f8bff','#b04fff'];for(let i=5;i>0;i--){c.strokeStyle=cols[i%5];c.globalAlpha=.55;c.lineWidth=9;c.beginPath();c.ellipse(64+Math.sin(i)*6,64+Math.cos(i*1.7)*5,i*11,i*8,i*.5,0,Math.PI*2);c.stroke()}
+  c.globalAlpha=1;const r=c.createRadialGradient(64,64,40,64,64,63);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=r;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';const m=c.createRadialGradient(64,64,30,64,64,63);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=m;c.fillRect(0,0,w,h)});
+ for(const[kind,tex]of[[0,ptex],[1,otex]]){const L=PLACE.pud.filter(q=>q[4]===kind);if(!L.length)continue;const im=new THREE.InstancedMesh(new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.08,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),L.length);
+  const M=new THREE.Matrix4();L.forEach((q,i)=>{M.makeScale(q[3],1,q[3]*.8);M.setPosition(q[0],q[1]+.035,q[2]);im.setMatrixAt(i,M)});im.computeBoundingSphere();world.add(im);im.userData.keep=1}
+ /* ripples where drips land */
+ const rmat=()=>new THREE.MeshBasicMaterial({color:'#e8f6ff',transparent:true,opacity:0,depthWrite:false});
+ for(const e of PLACE.em)if(e.ring){const r=new THREE.Mesh(new THREE.RingGeometry(.12,.17,24).rotateX(-Math.PI/2),rmat());r.position.set(e.x,e.gy+.03,e.z);r.visible=false;world.add(r);e.rg=r}}
+function plUpd(dt){if(!PLACE.sm)return;let smOn=false,bgOn=false;const sp=PLACE.sm.geometry.attributes.position.array,bp=PLACE.bg.geometry.attributes.position.array,sc=PLACE.sm.geometry.attributes.color.array,bc=PLACE.bg.geometry.attributes.color.array;let smDirty=false,bgDirty=false;
+ const night=dayK()<.4,G=9.8;
+ for(const e of PLACE.em){const d=Math.hypot(P.x-e.x,P.z-e.z),on=d<60&&!INDOOR,arr=e.bg?bp:sp,col=e.bg?bc:sc;
+  if(!on){if(e.on){for(let i=0;i<e.n;i++)arr[(e.i0+i)*3+1]=-999;e.on=false;if(e.bg)bgDirty=true;else smDirty=true;if(e.rg)e.rg.visible=false}continue}
+  e.on=true;if(e.bg){bgOn=true;bgDirty=true}else{smOn=true;smDirty=true}
+  for(let i=0;i<e.n;i++){const j=(e.i0+i)*3,p=((T/e.per+i/e.n)%1+1)%1,tt=p*e.per;let x=e.x,y=e.y,z=e.z,b=1;
+   if(e.k==='drip'){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G);if(tt<ft){y=e.y-.5*G*tt*tt}else y=-999;b=.9}
+   else if(e.k==='arc'){const a=e.base+(e.sweep?Math.sin(T*.7)*e.sweep:0),s=(i%3)*.12+1;const fx=Math.sin(a),fz=Math.cos(a);x+=fx*e.v*s*tt;z+=fz*e.v*s*tt;y+=e.up*e.v*tt-.5*G*tt*tt;if(e.gy===undefined)e.gy=plG(e.x,e.z);if(y<e.gy+.02)y=-999;if(e.head&&i===0)e.head.rotation.y=a-e.head.parent.rotation.y+Math.PI/2;b=.95}
+   else if(e.k==='bub'){const w=Math.sin(i*2.3)*.4;x+=e.dx*p*.45+Math.sin(T*1.3+i)*.25+w*p;z+=e.dz*p*.45+Math.cos(T*1.1+i)*.25;y+=p*2.6+Math.sin(T*2+i)*.1;b=1}
+   else if(e.k==='steam'){x+=Math.sin(i*1.7+T*.5)*p*.6;z+=Math.cos(i*2.1+T*.4)*p*.6;y+=p*2.4;b=1-p*.5}
+   else if(e.k==='mist'){const hr=CLK.h%1<.05?1.6:1,a=i/e.n*Math.PI*2;x+=Math.cos(a)*(.35+p*.9*hr);z+=Math.sin(a)*(.35+p*.9*hr);y-=p*1.6;b=.85*(1-p*.6)}
+   arr[j]=x;arr[j+1]=y;arr[j+2]=z;const c=night?.55:1;col[j]=b*c*(e.bg?.95:.8);col[j+1]=b*c*(e.bg?1:.9);col[j+2]=b*c}
+  if(e.rg){const ft=Math.sqrt(2*Math.max(.05,e.y-e.gy)/G),age=((((T/e.per-ft/e.per)*e.n)%1)+1)%1*(e.per/e.n);e.rg.visible=true;const s=1+age*5;e.rg.scale.set(s,1,s);e.rg.material.opacity=Math.max(0,.6-age*1.1)}}
+ PLACE.sm.visible=smOn;PLACE.bg.visible=bgOn;if(smDirty){PLACE.sm.geometry.attributes.position.needsUpdate=true;PLACE.sm.geometry.attributes.color.needsUpdate=true}if(bgDirty){PLACE.bg.geometry.attributes.position.needsUpdate=true;PLACE.bg.geometry.attributes.color.needsUpdate=true}}
+function placeUpd(dt){if(state!=='play')return;plUpd(dt);plMusic()}
+{const _u=updStory;updStory=function(dt){_u(dt);try{placeUpd(dt)}catch(e){if(!PLACE.err){PLACE.err=1;console.warn(e)}}}}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
@@ -7420,7 +7550,7 @@ function leftAt(p){let n=0;for(const w of CASH)if(!w.got&&!w.dyn&&w.y>-100&&Math
 XT.clean=new Set();XT.lt=0;XT.spk=0;
 function updRefine(dt){
  /* the place card's second line, and "cleaned out" */
- if((XT.lt-=dt)<=0){XT.lt=.7;const m=MARKS.find(([p,n])=>n===FEEL.area);if(m){const n=leftAt(m[0]);if(FEEL.areaT>0&&FEEL.areaEl.textContent.indexOf(m[1].toUpperCase())===0)FEEL.areaEl.innerHTML=m[1].toUpperCase()+'<br><small style="font-size:.5em;letter-spacing:.12em;opacity:.9">'+(n?'$'+n*10+' LEFT':'CLEANED OUT')+'</small>';
+ if((XT.lt-=dt)<=0){XT.lt=.7;const m=MARKS.find(([p,n])=>n===FEEL.area);if(m){const n=leftAt(m[0]);if(FEEL.areaT>0&&FEEL.areaEl.textContent.indexOf(m[1].toUpperCase())===0)FEEL.areaEl.innerHTML=m[1].toUpperCase()+'<br><small style="font-size:.5em;letter-spacing:.12em;opacity:.9">'+(n?'$'+n*10+' LEFT':'CLEANED OUT')+'</small>'+(typeof areaTagH==='function'?areaTagH(m[1]):'');
    if(m.left>0&&n===0&&!XT.clean.has(m[1])){XT.clean.add(m[1]);FEEL.areaEl.innerHTML=m[1].toUpperCase()+'<br><small style="font-size:.5em;letter-spacing:.12em">CLEANED OUT</small>';FEEL.areaEl.style.opacity=1;FEEL.areaT=3;[523,659,784].forEach((f,i)=>tone(f,f,.16,'triangle',.07,i*.09))}m.left=n}}
  /* sparkles on what the plunger works on */
  if((XT.spk-=dt)<=0&&!INDOOR){XT.spk=.35;for(const k of XT.crates)if(!k.broke&&Math.abs(k.x-P.x)<14&&Math.abs(k.z-P.z)<14)burst(k.x+rnd(-.5,.5),k.y+1.2,k.z+rnd(-.5,.5),1,'#bfeaff',.2,.6,.5,.55,0);
@@ -7729,7 +7859,7 @@ function mergeRigs(){const W=window.__bww,ref=new Set(),seen=new Set();
    for(const ms of bins.values()){if(ms.length<2)continue;const r=mergeMeshes(ms,true);if(!r)continue;r.gs.forEach(g=>g.dispose());const M=r.M;
     par.add(M);for(const m of ms){par.remove(m);n++}made++}}}
  return{n,made}}
-window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.STORY=STORY;window.__bww.INSIDE=INSIDE;window.__bww.storyLine=storyLine;window.__bww.storyDrain=storyDrain;window.__bww.storyEnd=storyEnd;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
+window.__bww.bakeWorld=bakeWorld;window.__bww.findSite=findSite;window.__bww.siteOK=siteOK;window.__bww.DW=DW;window.__bww.PLC=PLC;window.__bww.PARK=PARK;window.__bww.STORY=STORY;window.__bww.INSIDE=INSIDE;window.__bww.ACTS=ACTS;window.__bww.DET=DET;window.__bww.LIFE2=LIFE2;window.__bww.PLACE=PLACE;window.__bww.storyLine=storyLine;window.__bww.storyDrain=storyDrain;window.__bww.storyEnd=storyEnd;window.__bww.updPark=updPark;window.__bww.FEEL=FEEL;window.__bww.XT=XT;window.__bww.IR=IR;window.__bww.irOpen=irOpen;window.__bww.RCPT=RCPT;window.__bww.koCart=koCart;window.__bww.DAB=DAB;window.__bww.boardVan=boardVan;window.__bww.dabStart=dabStart;window.__bww.VS=VS;window.__bww.RIDE=RIDE;window.__bww.STRM=STRM;window.__bww.camera=camera;window.__bww.GFX=GFX;window.__bww.gfxApply=gfxApply;window.__bww.OPT=OPT;window.__bww.sim=sim;window.__bww.KO=KO;window.__bww.koWatch=koWatch;window.__bww.phoneOpen=phoneOpen;window.__bww.phoneTab=phoneTab;window.__bww.PHPROP=PHPROP;window.__bww.aiEvent=aiEvent;window.__bww.AIEV=AIEV;window.__bww.traitOf=traitOf;window.__bww.saveGame=saveGame;window.__bww.applyProgress=applyProgress;window.__bww.treeHit=treeHit;window.__bww.surfaceAt=surfaceAt;Object.assign(window.__bww,{plunge,PLG,BIT,plungerHit,brickBit});window.__bww.BANQ=BANQ;window.__bww.BANLOG=BANLOG;window.__bww.learning=learning;window.__bww.LOD=LOD;window.__bww.mergeRigs=mergeRigs;
 /* ---------- trees, the old way (Will: "Mario 64 used some interesting techniques for graphics to optimize, like the trees").
    Near trees are drawn round, as before. Past a set distance each tree's crown turns into a flat painted card that always faces
    the camera: two triangles instead of several hundred, and from that far the round crown and the card look the same.
