@@ -219,7 +219,9 @@ export class Yard {
     for (const p of who) { const k = snack(p); if (k) { p.give(k, -1); shared.push(ITEMS[k].name.toLowerCase()); } }
     if (shared.length) {
       for (const p of who) p.rec.health = p.rec.maxHealth;
-      g.toast(null, `🧺 ${who.length > 1 ? 'You share a picnic' : 'A picnic for one'}: ${shared.join(' and ')}. Hearts full.`);
+      // two of the same snack read as "two honey buns", not "honey bun and honey bun"
+      const said = shared.length === 2 && shared[0] === shared[1] ? `two ${/(s|sh|ch|x)$/.test(shared[0]) ? shared[0] + 'es' : /[^aeiou]y$/.test(shared[0]) ? shared[0].slice(0, -1) + 'ies' : shared[0] + 's'}` : shared.join(' and ');
+      g.toast(null, `🧺 ${who.length > 1 ? 'You share a picnic' : 'A picnic for one'}: ${said}. Hearts full.`);
       if (g.cozy) g.cozy.tick('picnic');
     } else { for (const p of who) p.rec.health = Math.min(p.rec.maxHealth, p.rec.health + 1); g.toast(null, who.length > 1 ? '🧺 You sit and chat a while. Next time, bring snacks!' : '🧺 A quiet sit. Bring a snack next time.'); }
     if (who.length > 1 && g.together) g.together.grow(60);

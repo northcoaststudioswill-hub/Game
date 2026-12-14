@@ -828,3 +828,13 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Decorating now refuses spots inside the house's own pieces: "Too close to the bookcase" on the floor, "That's where the clock is" on a wall.
 - Outdoors, town scenery squares that sit wholly beyond the haze for every player are skipped. In clear weather this changes little; in rain and far from town it saves drawing.
 - `tools/checks/t19.mjs` covers the storage move, the one-time note and the placement refusals. `tools/checks/wrender.mjs` draws each building's front from the street in software, for a quick look without a browser.
+
+## Far trees and lighter merges for phones (Dec 2026)
+
+- Trees, bushes and rocks more than 78 m away are drawn from a far copy with fewer segments (`lowPoly()` in `gen/geo.js`). From the town square that takes the scattered vegetation from about 528k triangles to 212k. At phone pixel density the two copies look the same at that distance (`tools/checks/lodcmp.mjs` draws them side by side).
+- Each tree's parts are merged per material before instancing, so vegetation went from about 340 draws to about 100.
+- Vegetation past the haze is skipped too, as the town scenery already was. In rain, from the square, 440 trees drop to about 100.
+- Merged geometry now keeps its index. The town scenery, props and characters shade each shared corner once, which cut the outdoor town from about 2.0 million vertices to 540k.
+- Shop fronts and street props use two corner steps instead of three, which looks the same from the doorstep and trims about 25% of their triangles.
+- Small fixes: two identical picnic snacks read as "two honey buns", three or more people dancing along are listed with commas, and the ground cover no longer prints console warnings.
+- `tools/checks/t20.mjs` covers all of the above; `tools/checks/vcost.mjs` measures vegetation cost from a few spots.

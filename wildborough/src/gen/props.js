@@ -352,7 +352,7 @@ export function mergeProp(g) {
     if (list.length < 2) continue;
     const gs = [];
     for (const m of list) {
-      let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      let geo = m.geometry.clone();
       if (!geo.attributes.normal) geo.computeVertexNormals();
       if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
       _mm.multiplyMatrices(_inv, m.matrixWorld); geo.applyMatrix4(_mm); gs.push(geo); take.push(m);

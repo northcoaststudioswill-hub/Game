@@ -10,6 +10,7 @@ export function cached(key, make) { let g = gcache.get(key); if (!g) { g = make(
  *  it gets 1 step instead of 3, which is 108 triangles instead of 588. Phones draw the difference. */
 export function roundedBox(w, h, d, r = 0.1, seg) {
   if (seg === undefined) seg = r < 0.02 ? 1 : r < 0.06 ? 2 : 3;
+  if (segK < 0.75) seg = 1; else if (segK < 1 && seg > 2) seg = 2;
   return cached(`rb${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)},${seg}`, () => {
     r = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
     const g = new THREE.BoxGeometry(w, h, d, seg * 2 + 1, seg * 2 + 1, seg * 2 + 1);
@@ -30,18 +31,25 @@ export function roundedBox(w, h, d, r = 0.1, seg) {
     return g;
   });
 }
-export const sphere = (r = 1, ws = 20, hs = 14) => cached(`sp${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs));
-export const capsule = (r, len, cs = 6, rs = 14) => cached(`cap${r.toFixed(3)},${len.toFixed(3)},${cs},${rs}`, () => new THREE.CapsuleGeometry(r, len, cs, rs));
-export const cyl = (rt, rb, h, s = 18, open = false) => cached(`cy${rt},${rb},${h},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, s, 1, open));
-export const torus = (r, t, rs = 10, ts = 24, arc = Math.PI * 2) => cached(`to${r},${t},${rs},${ts},${arc.toFixed(3)}`, () => new THREE.TorusGeometry(r, t, rs, ts, arc));
-export const cone = (r, h, s = 16) => cached(`co${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
+/** Segment counts are scaled while lowPoly() runs, for copies only ever seen from far off. */
+let segK = 1;
+const lp = (n, min) => (segK === 1 ? n : Math.max(min, Math.round(n * segK)));
+/** Build with fewer segments: the far copy of a tree or bush, 80 m and more away, where a phone can't show a
+ *  curve finer than a few steps. Geometry made inside is cached under its own segment counts. */
+export function lowPoly(fn, k = 0.5) { const was = segK; segK = k; try { return fn(); } finally { segK = was; } }
+export const sphere = (r = 1, ws = 20, hs = 14) => { ws = lp(ws, 6); hs = lp(hs, 4); return cached(`sp${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs)); };
+export const capsule = (r, len, cs = 6, rs = 14) => { cs = lp(cs, 1); rs = lp(rs, 5); return cached(`cap${r.toFixed(3)},${len.toFixed(3)},${cs},${rs}`, () => new THREE.CapsuleGeometry(r, len, cs, rs)); };
+export const cyl = (rt, rb, h, s = 18, open = false) => { s = lp(s, 5); return cached(`cy${rt},${rb},${h},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, s, 1, open)); };
+export const torus = (r, t, rs = 10, ts = 24, arc = Math.PI * 2) => { rs = lp(rs, 3); ts = lp(ts, 6); return cached(`to${r},${t},${rs},${ts},${arc.toFixed(3)}`, () => new THREE.TorusGeometry(r, t, rs, ts, arc)); };
+export const cone = (r, h, s = 16) => { s = lp(s, 4); return cached(`co${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s)); };
 /** Lathe from [[radius, y], ...]. */
-export const lathe = (pts, seg = 24, key) => cached('la' + (key || JSON.stringify(pts)) + seg, () =>
-  new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.0001), y)), seg));
+export const lathe = (pts, seg = 24, key) => { seg = lp(seg, 5); return cached('la' + (key || JSON.stringify(pts)) + seg, () =>
+  new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.0001), y)), seg)); };
 /** Partial sphere (domes, hair caps). */
-export const dome = (r, phiStart = 0, phiLen = Math.PI * 2, thStart = 0, thLen = Math.PI / 2, ws = 24, hs = 12) =>
-  cached(`do${r},${phiStart.toFixed(2)},${phiLen.toFixed(2)},${thStart.toFixed(2)},${thLen.toFixed(2)}`, () =>
-    new THREE.SphereGeometry(r, ws, hs, phiStart, phiLen, thStart, thLen));
+export const dome = (r, phiStart = 0, phiLen = Math.PI * 2, thStart = 0, thLen = Math.PI / 2, ws = 24, hs = 12) => {
+  ws = lp(ws, 6); hs = lp(hs, 3);
+  return cached(`do${r},${phiStart.toFixed(2)},${phiLen.toFixed(2)},${thStart.toFixed(2)},${thLen.toFixed(2)},${ws},${hs}`, () =>
+    new THREE.SphereGeometry(r, ws, hs, phiStart, phiLen, thStart, thLen)); };
 
 /** Rounded rectangle shape for extrusions (vehicle bodies, panels, signs). */
 export function roundRectShape(w, h, r) {
@@ -97,24 +105,32 @@ export function group(parent, o = {}) {
 
 // ---- Merging ----------------------------------------------------------------------------
 function prepGeo(g) {
-  let out = g.index ? g.toNonIndexed() : g.clone();
+  const out = g.clone(); // indices kept: shared corners are shaded once instead of once per triangle
   for (const k of Object.keys(out.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') out.deleteAttribute(k);
   if (!out.attributes.uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
   if (!out.attributes.normal) out.computeVertexNormals();
   return out;
 }
+/** Merge position/normal/uv geometries into one. Indexed input stays indexed (a non-indexed piece gets a plain
+ *  0,1,2... index), because a phone's GPU shades each shared corner once. Unrolled, a sphere shades every corner
+ *  about five times over, and the merged town and trees carry that on every frame. */
 export function mergeGeometries(list) {
-  let n = 0; for (const g of list) n += g.attributes.position.count;
+  let n = 0, ni = 0; const indexed = list.some((g) => g.index);
+  for (const g of list) { n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-  let o = 0;
+  const idx = indexed ? (n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null;
+  let o = 0, io = 0;
   for (const g of list) {
+    const c = g.attributes.position.count;
     pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2);
-    o += g.attributes.position.count;
+    if (idx) { if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + o; io += a.length; } else { for (let i = 0; i < c; i++) idx[io + i] = i + o; io += c; } }
+    o += c;
   }
   const m = new THREE.BufferGeometry();
   m.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   m.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   m.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (idx) m.setIndex(new THREE.BufferAttribute(idx, 1));
   m.computeBoundingSphere();
   return m;
 }

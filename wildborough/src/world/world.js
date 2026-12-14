@@ -7,7 +7,7 @@ import { BUILDINGS, PROPS, PLACES, ZONES, WORLD, PADS, DISCOVERIES, COMMONS } fr
 import { createBuilding } from '../gen/building.js';
 import { createProp } from '../gen/props.js';
 import { createTree, createShrub, createRock, createFlowers, createGrass, createCrystal } from '../gen/nature.js';
-import { bakeStatic, group } from '../gen/geo.js';
+import { bakeStatic, group, lowPoly } from '../gen/geo.js';
 import { rng, dist, segDist, smoothstep } from '../core/util.js';
 import { M } from '../render/materials.js';
 
@@ -34,34 +34,45 @@ export function instanceProto(proto, transforms, parent) {
  *  Instanced meshes can't be frustum-culled per instance, so without this every tree in the valley is drawn
  *  in every view and every shadow pass. */
 const SHADOW_R2 = 64 * 64;
+/** Past this, a tree or bush is drawn from its far copy (fewer segments). From the town square only about one
+ *  triangle in fifteen of the scattered trees lies nearer than this, so the far copies carry most of the load. */
+const FAR_R2 = 78 * 78;
 export class VegetationCull {
   constructor() { this.sets = []; this.last = []; this.m = new THREE.Matrix4(); }
-  add(ims, transforms, R) {
+  add(ims, transforms, R, far) {
     const xz = new Float32Array(transforms.length * 2);
     transforms.forEach((t, i) => { xz[i * 2] = t.elements[12]; xz[i * 2 + 1] = t.elements[14]; });
-    this.sets.push({ ims, transforms, xz, R2: R * R, n: transforms.length, key: '' });
+    if (far) for (const im of far) { im.userData.shadowCount = 0; im.castShadow = false; }
+    this.sets.push({ ims, far, transforms, xz, R2: R * R, n: transforms.length, key: '' });
   }
+  /** Most instances drawn this frame, near and far copies together (for tests and the quality meter). */
+  drawn() { let n = 0; for (const s of this.sets) n += s.ims[0].count + (s.far ? s.far[0].count : 0); return n; }
   /** points: [{x, z}] of viewers in the world. Cheap enough to run a few times a second. */
-  update(points, force) {
-    const moved = force || points.length !== this.last.length || points.some((p, i) => Math.hypot(p.x - this.last[i].x, p.z - this.last[i].z) > 6);
+  update(points, force, far = Infinity) {
+    far = Math.ceil(far / 25) * 25; // weather eases the haze in and out; recount only when it crosses a 25 m step
+    const lim2 = (far + 12) * (far + 12);
+    const moved = force || far !== this.lastFar || points.length !== this.last.length || points.some((p, i) => Math.hypot(p.x - this.last[i].x, p.z - this.last[i].z) > 6);
     if (!moved) return false;
-    this.last = points.map((p) => ({ x: p.x, z: p.z }));
+    this.last = points.map((p) => ({ x: p.x, z: p.z })); this.lastFar = far;
     for (const s of this.sets) {
       // nearest first, so the shadow pass can draw just the first few (shadows only exist near the players)
       const keep = [], d2s = [];
       for (let i = 0; i < s.n; i++) {
         const x = s.xz[i * 2], z = s.xz[i * 2 + 1]; let best = Infinity;
         for (const p of points) { const dx = x - p.x, dz = z - p.z, d = dx * dx + dz * dz; if (d < best) best = d; }
-        if (best < s.R2) { keep.push(i); d2s[i] = best; }
+        // and past the haze's far edge nothing shows anyway (rain and mist pull it to under 100 m)
+        if (best < s.R2 && best < lim2) { keep.push(i); d2s[i] = best; }
       }
       keep.sort((a, b) => d2s[a] - d2s[b]);
       let near = 0; while (near < keep.length && d2s[keep[near]] < SHADOW_R2) near++;
-      for (const im of s.ims) {
-        keep.forEach((i, j) => im.setMatrixAt(j, this.m.multiplyMatrices(s.transforms[i], im.userData.local)));
-        im.count = keep.length; im.visible = keep.length > 0; im.instanceMatrix.needsUpdate = true;
-        im.userData.shadowCount = near;
-        if (keep.length) im.computeBoundingSphere();
-      }
+      let split = keep.length; if (s.far) { split = near; while (split < keep.length && d2s[keep[split]] < FAR_R2) split++; }
+      const fill = (ims, from, to) => { for (const im of ims) {
+        for (let j = from; j < to; j++) im.setMatrixAt(j - from, this.m.multiplyMatrices(s.transforms[keep[j]], im.userData.local));
+        im.count = to - from; im.visible = to > from; im.instanceMatrix.needsUpdate = true;
+        if (to > from) im.computeBoundingSphere();
+      } };
+      fill(s.ims, 0, split); for (const im of s.ims) im.userData.shadowCount = near;
+      if (s.far) fill(s.far, split, keep.length);
     }
     return true;
   }
@@ -82,7 +93,8 @@ export function createWorld(scene) {
   function placeBuilding(def, overrides = {}) {
     const old = buildings[def.id];
     if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); for (const k of old.extra || []) col.remove(k); }
-    const b = createBuilding({ seed: def.id.length * 13, ...def.cfg, ...overrides });
+    // street detail: a shop front is never seen closer than its doorstep, where two corner steps read as round as three
+    const b = lowPoly(() => createBuilding({ seed: def.id.length * 13, ...def.cfg, ...overrides }), 0.8);
     const gy = Math.min(H(def.x, def.z), H(def.x + 3, def.z + 3), H(def.x - 3, def.z - 3)) - 0.1;
     b.root.position.set(def.x, gy, def.z); b.root.rotation.y = def.rot;
     bakeStatic(b.root);
@@ -111,7 +123,7 @@ export function createWorld(scene) {
   // ---- props (static, baked) + dynamic ones kept separately
   const dynamicProps = {};
   for (const [type, x, z, rot, cfg] of PROPS) {
-    const p = createProp(type, cfg);
+    const p = lowPoly(() => createProp(type, cfg), 0.8);
     const y = type === 'pier' ? 1.0 : H(x, z) - 0.05;
     p.position.set(x, y, z); p.rotation.y = rot;
     const keep = ['fountain', 'gate'].includes(type);
@@ -190,7 +202,13 @@ export function createWorld(scene) {
   const veg = group(root, { name: 'vegetation' });
   const cull = new VegetationCull();
   const RANGE = { tree: 330, rock: 230, shrub: 170, flowers: 95, grass: 85 };
-  for (const [key, k] of Object.entries(kinds)) cull.add(instanceProto(k.make(), k.list, veg), k.list, RANGE[Object.keys(RANGE).find((r) => key.startsWith(r))] || 200);
+  // each kind's parts are merged per material first (a round tree was six spheres and a trunk, each its own draw),
+  // and anything that reaches past the near ring also gets a far copy with fewer segments
+  const proto = (make) => { const g = make(); g.updateMatrixWorld(true); return bakeStatic(g); };
+  for (const [key, k] of Object.entries(kinds)) {
+    const R = RANGE[Object.keys(RANGE).find((r) => key.startsWith(r))] || 200;
+    cull.add(instanceProto(proto(k.make), k.list, veg), k.list, R, R > 120 ? instanceProto(lowPoly(() => proto(k.make)), k.list, veg) : null);
+  }
 
   // ---- ground cover: dense grass + wildflowers near players, kept off buildings, props, plaza and paving
   const blocked = (x, z) => {

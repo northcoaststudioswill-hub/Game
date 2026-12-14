@@ -261,7 +261,7 @@ export class Reactions {
       if (at && !w.on) { w.on = true; n.anim.play('dance', Infinity); n.ch.face.expression = 'happy'; n.exprT = 1e9; }
       if (w.on && n.anim.action !== 'dance') n.anim.play('dance', Infinity);
     }
-    for (const p of P) if (p.emote !== 'dance') { p.danceT = 0; const T = this.thanks && this.thanks[p.slot]; if (T && T.length) { g.toast(p, `💃 ${T.join(' and ')} danced along with you! Friendship +`); this.thanks[p.slot] = []; } }
+    for (const p of P) if (p.emote !== 'dance') { p.danceT = 0; const T = this.thanks && this.thanks[p.slot]; if (T && T.length) { g.toast(p, `💃 ${T.length > 2 ? T.slice(0, -1).join(', ') + ' and ' + T[T.length - 1] : T.join(' and ')} danced along with you! Friendship +`); this.thanks[p.slot] = []; } }
     for (const w of this.dancers) if (w.gone && w.n.exprT > 100) w.n.exprT = 0.01;
     this.dancers = this.dancers.filter((w) => !w.gone);
   }

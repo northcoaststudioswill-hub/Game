@@ -58,7 +58,7 @@ function mergeJoint(j) {
   for (const o of j.children) {
     if (!o.isMesh || o.userData.keep) continue;
     o.updateMatrix();
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    let g = o.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     g.applyMatrix4(o.matrix);
     if (!byMat.has(o.material)) byMat.set(o.material, []);

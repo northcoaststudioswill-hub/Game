@@ -48,8 +48,8 @@ function flowerGeo(colour, seed) {
   for (let i = 0; i < count; i++) {
     const x = (r() - 0.5) * 0.45, z = (r() - 0.5) * 0.45, h = 0.22 + r() * 0.26;
     const s = new THREE.CylinderGeometry(0.008, 0.012, h, 3, 1, true); s.translate(x, h / 2, z); parts.push(paint(s.toNonIndexed(), stem));
-    const p = new THREE.IcosahedronGeometry(0.06, 0); p.scale(1, 0.45, 1); p.translate(x, h, z); parts.push(paint(p.toNonIndexed(), head));
-    const e = new THREE.IcosahedronGeometry(0.024, 0); e.translate(x, h + 0.024, z); parts.push(paint(e.toNonIndexed(), eye));
+    const p = new THREE.IcosahedronGeometry(0.06, 0); p.scale(1, 0.45, 1); p.translate(x, h, z); parts.push(paint(p.index ? p.toNonIndexed() : p, head));
+    const e = new THREE.IcosahedronGeometry(0.024, 0); e.translate(x, h + 0.024, z); parts.push(paint(e.index ? e.toNonIndexed() : e, eye));
   }
   let n = 0; for (const p of parts) n += p.attributes.position.count;
   const P = new Float32Array(n * 3), C = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0;
