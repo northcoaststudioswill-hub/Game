@@ -206,6 +206,14 @@ export class Sound {
   setGust(g, weight) { this.gustExt = g; this.gustW = weight; }
 
   /** A hanging tube of fired clay, knocked by the wind: soft, hollow, a little out of tune. */
+  /** A grasshopper going up: a short dry rattle of wing, a few quick ticks. */
+  whirr(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.3); if (!o) return;
+    const n = 5 + Math.floor(Math.random() * 4), f = 5200 + Math.random() * 1400;
+    for (let i = 0; i < n; i++) this._noise(o, { t: i * 0.028, dur: 0.012, type: 'bandpass', freq: f, q: 3, gain: 0.09 * (1 - i / (n + 2)), attack: 0.001 });
+  }
+
   windChime(pos, index) {
     if (!this.ready) return;
     const o = this._out(pos, 0.35); if (!o) return;

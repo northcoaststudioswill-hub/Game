@@ -415,6 +415,27 @@ export class KolusWay {
       });
     }
 
+    // grasshoppers in the shelf scrub: still and the colour of the sand till he walks up on one, then a
+    // whirr and a flash of red wing and it lands a few strides off, mostly away from him
+    {
+      const rng = makeRng(2121), body = new THREE.MeshStandardMaterial({ color: '#7a6447', roughness: 0.9 });
+      const wing = new THREE.MeshStandardMaterial({ color: '#c4573a', roughness: 0.7, side: THREE.DoubleSide, emissive: '#3a1008', emissiveIntensity: 0.3 });
+      const bG = new THREE.CapsuleGeometry(0.011, 0.05, 2, 6).rotateX(Math.PI / 2), wG = new THREE.PlaneGeometry(0.06, 0.03).rotateX(-Math.PI / 2);
+      const legG = new THREE.BoxGeometry(0.006, 0.006, 0.045);
+      this.hoppers = Array.from({ length: 9 }, (_, k) => {
+        const g = new THREE.Group(); g.name = 'grasshopper';
+        const b = new THREE.Mesh(bG, body); b.position.y = 0.016; g.add(b);
+        const wl = new THREE.Mesh(wG, wing), wr = new THREE.Mesh(wG, wing);
+        wl.position.set(-0.03, 0.02, 0); wr.position.set(0.03, 0.02, 0); wl.visible = wr.visible = false; g.add(wl, wr);
+        for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, body); l.position.set(sx * 0.013, 0.018, -0.012); l.rotation.x = 0.55; g.add(l); }
+        const sp = {}; spineAt(0.25 + rng() * 0.62, sp);
+        const off = (rng() < 0.5 ? -1 : 1) * (0.45 + rng() * 0.45), x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
+        g.position.set(x, this._top(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.6); g.visible = false;
+        this.group.add(g);
+        return { g, wl, wr, hx: x, hz: z, hop: null, rest: 0 };
+      });
+    }
+
     // haze over the low country: long soft banks of lifted dust drifting slowly east past Ahn-Meru, so the
     // view from the lip has air in it
     {
@@ -521,6 +542,8 @@ export class KolusWay {
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
     for (const L of this.lizards) L.g.visible = east && day;
+    for (const h of this.hoppers) h.g.visible = east && day && Math.abs(h.g.position.x - player.x) < 30;
+    if (east && day) this._hoppers(dt, player, sound);
     this._haze(dt, player, night);
     if (east && day) this._lizards(dt, player);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
@@ -652,6 +675,40 @@ export class KolusWay {
       h.sp.position.set(h.x, h.y + Math.sin(h.ph) * 1.5, h.z);
       h.sp.material.opacity = h.o * fade * Math.max(0, ends) * (1 - 0.55 * night);
       h.sp.material.color.setRGB(0.85 - 0.45 * night, 0.78 - 0.38 * night, 0.66 - 0.2 * night);
+    }
+  }
+
+  _hoppers(dt, player, sound) {
+    const pdx = player.x - (this._hpx ?? player.x), pdz = player.z - (this._hpz ?? player.z), moving = pdx * pdx + pdz * pdz > 1e-6;
+    this._hpx = player.x; this._hpz = player.z;
+    for (const h of this.hoppers) {
+      const g = h.g;
+      if (h.hop) {
+        const H = h.hop; H.t += dt; const u = Math.min(1, H.t / H.dur);
+        g.position.set(H.x0 + (H.x1 - H.x0) * u, H.y0 + (H.y1 - H.y0) * u + Math.sin(u * Math.PI) * H.arc, H.z0 + (H.z1 - H.z0) * u);
+        // wings open and buzz through the hop
+        const open = Math.sin(u * Math.PI), beat = 0.4 + 0.6 * Math.abs(Math.sin(H.t * 70));
+        h.wl.rotation.z = open * beat * 1.1; h.wr.rotation.z = -open * beat * 1.1;
+        if (u >= 1) { h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; }
+        continue;
+      }
+      h.rest -= dt;
+      const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
+      if (h.rest > 0 || !moving || d > 1.7) continue;
+      // away from him, swung a little to one side, and pulled back toward its patch if it has strayed
+      const back = Math.hypot(h.hx - g.position.x, h.hz - g.position.z) > 6 ? 0.8 : 0;
+      let ax = dx / (d || 1), az = dz / (d || 1);
+      const sw = (Math.random() - 0.5) * 1.4, c = Math.cos(sw), s = Math.sin(sw);
+      [ax, az] = [ax * c - az * s, ax * s + az * c];
+      ax = ax * (1 - back) + (h.hx - g.position.x) * back * 0.2; az = az * (1 - back) + (h.hz - g.position.z) * back * 0.2;
+      const al = Math.hypot(ax, az) || 1, len = 1.6 + Math.random() * 1.8;
+      let x1 = g.position.x + ax / al * len, z1 = g.position.z + az / al * len;
+      // stay on the Way's ground: if the landing would be off it, come down short, by the patch
+      const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
+      h.hop = { t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
+      g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
+      h.wl.visible = h.wr.visible = true;
+      if (sound && sound.whirr) sound.whirr(g.position);
     }
   }
 
