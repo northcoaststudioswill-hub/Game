@@ -975,6 +975,19 @@ export class KolusWay {
       this.farKites = { pts, N, C, seed, k: Array.from({ length: N }, (_, i) => ({ c: i < 5 ? 0 : 1, r: 5 + rng() * 5, w: (0.22 + rng() * 0.16) * (rng() < 0.8 ? 1 : -1), a: rng() * 6.283, dy: rng() * 6, ph: rng() * 6.283 })) };
     }
 
+    // and at night, all along the escarpment away to either side of the stair, the far cracks give up their cinders
+    // too: a point of glow on the face that brightens a while, then a spark that climbs away from it, slowly, out
+    // over the drop, flickering, and goes out (seen from the lip and the stair head, too far off to be more)
+    {
+      const N = 36, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      { const c = geo.attributes.color.array; for (let i = 0; i < N; i++) { c[i * 4] = 1; c[i * 4 + 1] = 0.45; c[i * 4 + 2] = 0.16; } }
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.4, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.name = 'far-cinders'; pts.visible = false; this.group.add(pts);
+      this.farCin = { pts, N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), age: new Float32Array(N).fill(99), life: new Float32Array(N).fill(1), hold: new Float32Array(N), vy: new Float32Array(N), ph: new Float32Array(N), acc: 0, next: 0, clear: true };
+    }
+
     // far off on the low country, in the heat of the day, dust devils walk across the plain too: seen from the
     // lip they are tall thin columns leaning down-wind, slow at that distance, that stand a while and fall apart
     {
@@ -1168,7 +1181,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night); this._farCinders(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1589,6 +1602,38 @@ export class KolusWay {
       c[i * 4 + 3] = dayK * (0.7 + 0.3 * fl) * Math.min(1, (290 - C.x) / 20, (C.x - 148) / 12);
     }
     F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true;
+  }
+
+  _farCinders(dt, player, night) {
+    const F = this.farCin; if (!F) return;
+    const nk = Math.max(0, Math.min(1, (night - 0.6) / 0.12)), near = player.x > 104 && player.x < 140;
+    const show = near && (nk > 0 || !F.clear);
+    if (F.pts.visible !== show) F.pts.visible = show;
+    if (!show) return;
+    const p = F.pts.geometry.attributes.position.array, c = F.pts.geometry.attributes.color.array, N = F.N;
+    F.acc += dt * nk * 0.7;
+    while (F.acc >= 1) {
+      F.acc -= 1; const i = F.next; F.next = (F.next + 1) % N;
+      // anywhere along the face but the stretch by the stair, where the near ones come out
+      let z = -60 + Math.random() * 130; if (Math.abs(z - 4.6) < 12) z += z > 4.6 ? 12 : -12;
+      const x = 123.2 + Math.random() * 3.5;
+      F.x[i] = x; F.z[i] = z; F.y[i] = terrainHeight(x, z) + 0.4;
+      F.age[i] = 0; F.hold[i] = 1.5 + Math.random() * 3; F.life[i] = F.hold[i] + 10 + Math.random() * 14; F.vy[i] = 0.25 + Math.random() * 0.35; F.ph[i] = Math.random() * 6.283;
+    }
+    let live = false; const t = this.gustT;
+    for (let i = 0; i < N; i++) {
+      if (F.age[i] >= F.life[i]) { if (c[i * 4 + 3] !== 0) { c[i * 4 + 3] = 0; live = true; } continue; }
+      live = true; F.age[i] += dt;
+      const a = F.age[i], h = F.hold[i], up = a > h;
+      if (up) { F.y[i] += F.vy[i] * dt; F.x[i] += (0.18 + this.gust * 0.5) * dt; F.z[i] += Math.sin(t * 0.7 + F.ph[i]) * 0.2 * dt; }
+      p[i * 3] = F.x[i]; p[i * 3 + 1] = F.y[i]; p[i * 3 + 2] = F.z[i];
+      // the crack: a glow coming up slowly; then the spark, flickering and dimming as it climbs, and out
+      const fl = 0.7 + 0.3 * Math.sin(a * 9 + F.ph[i]) * Math.sin(a * 3.7 + F.ph[i] * 2);
+      const k = up ? Math.min(1, (F.life[i] - a) / 3) * (1 - 0.5 * (a - h) / (F.life[i] - h)) * fl : (a / h) * (a / h) * 0.8;
+      c[i * 4 + 3] = nk * k; c[i * 4 + 1] = up ? 0.42 : 0.3;
+    }
+    if (live) { F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true; }
+    F.clear = !live;
   }
 
   _lipGrit(dt, player, night) {
