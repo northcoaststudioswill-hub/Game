@@ -299,6 +299,19 @@ export class KolusWay {
       });
     }
 
+    // haze over the low country: long soft banks of lifted dust drifting slowly east past Ahn-Meru, so the
+    // view from the lip has air in it
+    {
+      const tex = dotTexture(32), rng = makeRng(1201), A = S.ahnMeru;
+      this.haze = Array.from({ length: 11 }, (_, k) => {
+        const m = new THREE.SpriteMaterial({ map: tex, color: '#d9c7a8', transparent: true, opacity: 0, depthWrite: false, fog: true });
+        const sp = new THREE.Sprite(m), w = 50 + rng() * 60;
+        sp.scale.set(w, w * (0.16 + rng() * 0.1), 1); sp.visible = false; sp.name = 'low-haze'; sp.renderOrder = 1;
+        this.group.add(sp);
+        return { sp, x: 150 + rng() * 230, z: A.z - 70 + rng() * 150, y: -52 + rng() * 14, v: 0.6 + rng() * 0.9, o: 0.1 + rng() * 0.12, ph: rng() * 6.28 };
+      });
+    }
+
     // at night the hawks are gone and bats come out of the cracks in the escarpment, flitting over the
     // stair head and through the gate
     {
@@ -386,6 +399,7 @@ export class KolusWay {
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
     for (const L of this.lizards) L.g.visible = east && day;
+    this._haze(dt, player, night);
     if (east && day) this._lizards(dt, player);
     if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt); }
     else for (const b of this.brush) b.m.visible = false;
@@ -468,6 +482,21 @@ export class KolusWay {
     });
     this.grainPts.visible = any;
     if (any) { this.grainPts.geometry.attributes.position.needsUpdate = true; this.grainPts.geometry.attributes.color.needsUpdate = true; }
+  }
+
+  _haze(dt, player, night) {
+    const show = player.x > 88, fade = Math.max(0, Math.min(1, (player.x - 88) / 14));
+    for (const h of this.haze) {
+      h.sp.visible = show;
+      if (!show) continue;
+      h.x += dt * h.v * (1 + this.gust * 1.5); if (h.x > 400) h.x -= 260;
+      h.ph += dt * 0.05;
+      // fade in at the up-wind end and out at the down-wind end, so nothing pops when it wraps
+      const ends = Math.min(1, (h.x - 140) / 40, (400 - h.x) / 40);
+      h.sp.position.set(h.x, h.y + Math.sin(h.ph) * 1.5, h.z);
+      h.sp.material.opacity = h.o * fade * Math.max(0, ends) * (1 - 0.55 * night);
+      h.sp.material.color.setRGB(0.85 - 0.45 * night, 0.78 - 0.38 * night, 0.66 - 0.2 * night);
+    }
   }
 
   _lizards(dt, player) {
