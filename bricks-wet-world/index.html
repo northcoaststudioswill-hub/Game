@@ -1721,15 +1721,17 @@ const HALL=building({x:0,z:-31,w:16,d:10,h:7,wall:'#f3ead8',roof:'#8a78d8',door:
 }
 
 /* the Gas-N-Go: Kevin the hot dog (Kevin Two since 2017), the blue slushie */
-const GAS=building({x:29.4,z:11.6,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',shop:'gas',sign:'GAS-N-GO',sub:'KEVIN TWO · SINCE 2017',sbg:'#ef4b4b',sfg:'#ffffff',ssc:'#ffe9a8'});
+/* 36.0: the Gas-N-Go and its car wash moved out of the crowded town ring to the bayfront, on the corner by the causeway and the Lucky Dome (Will: the ring is too cluttered). Colliders made near the new site while the seeded town is laid out also get a ghost at the old site, so the seeded layout does not move; the ghosts go once the layout is done. */
+const GASN={x:-24,z:-229},GASO={x:29.4,z:11.6,ry:facing(29.4,11.6)},GHOST=[];{const P0=COLS.push,dy=terrainH(GASO.x,GASO.z)-terrainH(GASN.x,GASN.z),c0=Math.cos(GASO.ry),s0=Math.sin(GASO.ry);COLS.push=function(...a){const r=P0.apply(this,a);for(const c of a){if(!c||c.ghost||!(Math.hypot(c.x-GASN.x,c.z-GASN.z)<19))continue;const lx=c.x-GASN.x,lz=c.z-GASN.z,o=Object.assign({},c,{ghost:1,x:GASO.x+lx*c0+lz*s0,z:GASO.z-lx*s0+lz*c0,y0:c.y0+dy,y1:c.y1+dy});if(c.k==='box'){o.ry=(c.ry||0)+GASO.ry;o.cs=Math.cos(o.ry);o.sn=Math.sin(o.ry)}GHOST.push(o);P0.call(this,o)}return r};GHOST.stop=()=>{delete COLS.push}}
+const GAS=building({x:GASN.x,z:GASN.z,ry:0,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',shop:'gas',sign:'GAS-N-GO',sub:'KEVIN TWO · SINCE 2017',sbg:'#ef4b4b',sfg:'#ffffff',ssc:'#ffe9a8'});
 {
  const g=GAS.g;
- for(const x of[-5,5])for(const z of[8,11.8]){if(x===-5&&z===11.8)continue;/* 35.9: this corner post stood in the street */add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z])}
+ for(const x of[-5,5])for(const z of[8,11.8])add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z]);
  gbox(g,0,5.3,9.9,12.5,.6,6.3,vinyl('#ef4b4b'),.2);
  for(const x of[-2.2,2.2]){gbox(g,x,0,11,1,1.8,.7,vinyl('#ffffff'),.12);add(RBOX(.7,.4,.05,.04),GLASS,g,[x,1.35,11.37])}
  gbox(g,6.9,0,9.5,1.4,1.5,1.4,vinyl('#2f6fdb'),.3);   /* the blue slushie machine, as a step */
  /* Kevin on his pole */
- const WSH=GAS.wash={x:23.5,z:-11.5,ry:0},_kc=Math.cos(g.rotation.y),_ks=Math.sin(g.rotation.y),_kdx=WSH.x-g.position.x,_kdz=WSH.z-g.position.z,kx=_kdx*_kc-_kdz*_ks,kz=_kdx*_ks+_kdz*_kc;GAS.kevL=[kx,kz];
+ const WSH=GAS.wash={x:GASN.x+14,z:GASN.z+5,ry:0},_kc=Math.cos(g.rotation.y),_ks=Math.sin(g.rotation.y),_kdx=WSH.x-g.position.x,_kdz=WSH.z-g.position.z,kx=_kdx*_kc-_kdz*_ks,kz=_kdx*_ks+_kdz*_kc;GAS.kevL=[kx,kz];
  const KR=terrainH(WSH.x,WSH.z)+4.1-g.position.y,KY=KR+3.7;GAS.kevY=KY;add(CYL(.2,.2,3.2,12),chrome,g,[kx,KR+1.6,kz]);
  const kev=new THREE.Group();kev.position.set(kx,KY,kz);kev.rotation.y=WSH.ry-g.rotation.y;g.add(kev);
  add(CAP(1.05,3.4),vinyl('#e8b46a',{roughness:.5}),kev,[0,0,0],[0,0,Math.PI/2],[1,1,.85]);
@@ -4973,7 +4975,7 @@ const TRAF={cars:[],routes:[]};
    rounds, rooftops within a hop of each other, never reward a climb with nothing, a count per district). All mine (VISION). ---------- */
 /* pipe bridges: the strip's roofs joined by a run of pipe you can walk, with red flanges and a cash trail */
 {const pm=vinyl('#9aa3ab',{roughness:.35,metalness:.4}),fl=vinyl('#c8282a',{roughness:.4});
- const chain=[GAS,TIDE,GUT,HOA];for(let i=0;i<chain.length-1;i++){const A=chain[i],B=chain[i+1],ax=A.g.position.x,az=A.g.position.z,bx=B.g.position.x,bz=B.g.position.z;
+ const chain=[TIDE,GUT,HOA];for(let i=0;i<chain.length-1;i++){const A=chain[i],B=chain[i+1],ax=A.g.position.x,az=A.g.position.z,bx=B.g.position.x,bz=B.g.position.z;
   const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),ry=Math.atan2(dx,dz),ya=A.top+.4,yb=B.top+.4,mx=(ax+bx)/2,mz=(az+bz)/2;
   const pipe=add(CYL(.38,.38,L,LQ(14)),pm,world,[mx,(ya+yb)/2,mz]);pipe.rotation.set(Math.PI/2-Math.atan2(yb-ya,L)*0,0,0);pipe.rotation.order='YXZ';pipe.rotation.y=ry;pipe.rotation.x=Math.PI/2+Math.atan2(ya-yb,L);
   for(let t=0;t<=L;t+=3.2){const k=t/L,x=ax+dx*k,z=az+dz*k,y=ya+(yb-ya)*k;const f=add(CYL(.5,.5,.16,LQ(14)),fl,world,[x,y,z]);f.rotation.order='YXZ';f.rotation.y=ry;f.rotation.x=Math.PI/2}
@@ -4999,7 +5001,7 @@ function updManholes(dt){for(const m of MANH){m.cool-=dt;if(m.t<=0){if(m.lid.pos
 /* leak rounds: hit the main valve and eight drips spring up around the district, on roofs and pipes and the street. Get them all before the
    clock runs out. Red-coin rounds, Drain Daddies style. */
 const LEAK={on:null,best:{}};
-const LEAKS=[{id:'town',name:'TOWN',x:7.1,z:-16.7,time:50,drips:()=>{const r=[];for(const B of[GAS,TIDE,GUT,HOA,SPIN])r.push([B.g.position.x,B.g.position.z]);
+const LEAKS=[{id:'town',name:'TOWN',x:7.1,z:-16.7,time:50,drips:()=>{const r=[];for(const B of[TIDE,GUT,HOA,SPIN])r.push([B.g.position.x,B.g.position.z]);
   for(const a of[.5,2.1,3.7])r.push([Math.cos(a)*24,Math.sin(a)*24]);return r}},
  {id:'bay',name:'BAYFRONT',x:-2,z:-212,time:65,drips:()=>{const r=[];for(const[g,lx,lz]of[[BAYB.lanes,6,2],[BAYB.mall,-10,0],[BAYB.mall,10,0],[BAYB.casino,6,8.4]]){const p=toWorld(g,lx,0,lz);r.push([p[0],p[2]])}
   r.push([BAYB.pier.x,BAYB.pier.z],[-34,-196],[34,-196],[100,-214]);return r}}];
@@ -8286,12 +8288,13 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
   const inPath=(x,z)=>{const ax=x-gx,az=z-gz,lx=ax*cs-az*sn,lz=ax*sn+az*cs;return Math.abs(lx-dx)<2.8&&lz>D/2-.3&&lz<D/2+6};
   for(let i=TREES.length-1;i>=0;i--){const t=TREES[i];if(inPath(t.c.x,t.c.z)){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('doorpath tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}
   for(const t of WOODT)if(!t.gone&&inPath(t.x,t.z))woodsDrop(t)}}
+{window.__bww.GHOSTN=GHOST.length;for(const o of GHOST){const k=COLS.indexOf(o);if(k>=0)COLS.splice(k,1)}GHOST.length=0;GHOST.stop()}
 /* 34.8: the car wash's new lot across from the Gas-N-Go: no tree inside it or on its drive to the road */
 if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=Math.cos(W2.ry);c.sn=Math.sin(W2.ry);c.y0=GAS.kevColY[0];c.y1=GAS.kevColY[1]}
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.9 · CLEAN STREETS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.9'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 36.0 · THE GAS-N-GO MOVES';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='36.0'}
 /* ---------- 35.5 · THE TOWN'S HISTORY ----------
    Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
    town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
@@ -8306,7 +8309,7 @@ const HIST_M=[
   ["Linda. I knew it. I KNEW something was down there, bro.","Forty years that lake sat there. Then I showed up. That's not on the plaque. Good."]],
  ['THE WATER PARK THAT WASN\'T','1988',-45.8,-403.5,"In 1988 the town voted for a lazy river. The money went to a study. The study said no. The study is buried here, next to the plan.",
   ["They wanted a lazy river in '88, bro. I'm not crazy. I'm late.","A study said no. Bro, studies say no to everything. That's why you don't do studies."]],
- ['KEVIN','1998',23.5,-11.5,"The first Kevin went up on the Gas-N-Go pole in the spring of 1998: a hot dog in a red cap, smiling at traffic. The flood took him in 2017. Only the cap came back. Kevin Two went up that fall.",
+ ['KEVIN','1998',-15.5,-219,"The first Kevin went up on the Gas-N-Go pole in the spring of 1998: a hot dog in a red cap, smiling at traffic. The flood took him in 2017. Only the cap came back. Kevin Two went up that fall.",
   ["Only the cap came back. Bro. That's the saddest thing I've ever read on a pole.","Kevin Two's good. Kevin Two's real good. But you never forget your first hot dog."]],
  ["JUNE'S",'',-75,45.7,"The oldest business in Mistake Bay that still opens on time. The week of the flood, June fed the whole town out of a wheelbarrow and filed a report on every meal.",
   ["June fed the whole town out of a wheelbarrow. I couldn't feed Gary out of a fridge.","She filed a report on every meal. That's June, bro. That's the whole June."]],
@@ -8346,6 +8349,10 @@ function histPrompt(){if(INDOOR||state!=='play')return null;let b=-1,bd=1.7;for(
  if(b<0)return null;return{t:'Read the marker'+(detFound('hm'+b)?'':' · new'),f:()=>histRead(b)}}
 {const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return histPrompt()}}
 window.__bww&&(window.__bww.HIST=HIST);
+/* 36.0: drives in to the Gas-N-Go pumps and the car wash at the new bayfront site, so the pumps stand on asphalt and the
+   drive ends in a sidewalk at the shop door; the bayfront ground is redrawn with them. */
+{for(const x of[GASN.x,GAS.wash.x])ROADS.push([x,zbv(x),x,GASN.z+8]);RDG.n=-1;
+ try{const old=GROUNDT.find(m=>m.userData.tc.z<-150).material,nm=paintMat('groundCol',groundGLSL(-280,-504,280,-142));for(const m of GROUNDT)if(m.material===old)m.material=nm;old.dispose()}catch(e){}}
 /* round 35.7: the three big lots across the bay (Lucky Dome, the Mall, Gutter Lanes) were acres of empty asphalt. No parked cars (Will:
    no car without a cast member in it). They get what a lot in a wet town has instead: puddles that Brick can squeegee for a few bucks,
    storm drains, a row of trees along each edge, a sign at each entrance, two stray carts at the Mall, the Mall's west wing boarded up
