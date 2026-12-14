@@ -1673,7 +1673,31 @@ export class KolusWay {
     if (fly === 0) {
       // lying in the bed: still, but a gust rolls one over a little in its place, and he hears the wind across
       // their open ends
+      const pmv = Math.hypot(player.x - (this._ppx ?? player.x), player.z - (this._ppz ?? player.z)) > 1e-3;
+      this._ppx = player.x; this._ppz = player.z;
       for (const w of this.swifts) {
+        // walked into, one rolls a hand's width out of his way with a hollow clay knock, and stays where it stops
+        // (never far out of its line in the bed)
+        if (w.kickCool > 0) w.kickCool -= dt;
+        if (!w.nudge && !(w.kickCool > 0) && pmv && Math.abs(player.x - w.rest.x) < 0.5) {
+          const ax = Math.sin(w.yaw0 ?? (w.yaw0 = new THREE.Euler().setFromQuaternion(w.restQ, 'YXZ').y)), az = Math.cos(w.yaw0);
+          const rx = player.x - w.rest.x, rz = player.z - w.rest.z, along = rx * ax + rz * az, side = rx * az - rz * ax;
+          if (Math.abs(along) < 0.18 && Math.abs(side) < 0.28) {
+            w.rest0 = w.rest0 || w.rest.clone();
+            const sg = side > 0 ? -1 : 1, dist = 0.08 + Math.random() * 0.07;
+            let tx = w.rest.x + az * sg * dist, tz = w.rest.z - ax * sg * dist;
+            const ox = tx - w.rest0.x, oz = tz - w.rest0.z, od = Math.hypot(ox, oz); if (od > 0.35) { tx = w.rest0.x + ox / od * 0.35; tz = w.rest0.z + oz / od * 0.35; }
+            w.nudge = { t: 0, x0: w.rest.x, z0: w.rest.z, x1: tx, z1: tz, r0: w.tube.rotation.z, r1: w.tube.rotation.z + sg * Math.hypot(tx - w.rest.x, tz - w.rest.z) / 0.034 };
+            if (sound && sound.pipeKnock) sound.pipeKnock(w.rest);
+            this._note('pipe-kick', w.rest.x, w.rest.z, 3);
+          }
+        }
+        if (w.nudge) {
+          const N = w.nudge; N.t += dt; const u = Math.min(1, N.t / 0.55), e = 1 - (1 - u) * (1 - u) * (1 - u);
+          const x = N.x0 + (N.x1 - N.x0) * e, z = N.z0 + (N.z1 - N.z0) * e;
+          w.rest.set(x, terrainHeight(x, z) + 0.03, z); w.tube.rotation.z = N.r0 + (N.r1 - N.r0) * e;
+          if (u >= 1) { w.nudge = null; w.kickCool = 0.9; }
+        }
         w.g.position.copy(w.rest); w.g.quaternion.copy(w.restQ); w.L.rotation.z = w.R.rotation.z = 0;
         w.tube.rotation.z += dt * this.gust * 0.6 * Math.sign(w.spin);
         if (w.glow > 0) { w.glow = Math.max(0, w.glow - dt * 0.35); w.innerMat.emissiveIntensity = w.glow * w.glow * 0.9 * (0.85 + 0.15 * Math.sin(this.gustT * 5 + w.ph)); }

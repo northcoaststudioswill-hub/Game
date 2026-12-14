@@ -268,6 +268,18 @@ export class Sound {
     }
   }
 
+  /** A resting pipe knocked with a foot: a dull hollow clay knock, a breath through its bore, a small roll on grit. */
+  pipeKnock(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.35); if (!o) return;
+    const f = 210 + Math.random() * 60;
+    this._noise(o, { dur: 0.02, type: 'bandpass', freq: f * 5, q: 2, gain: 0.08, attack: 0.001 });
+    this._tone(o, { freq: f, dur: 0.35, gain: 0.05, attack: 0.002 });
+    this._tone(o, { freq: f * 2.3, dur: 0.12, gain: 0.015, attack: 0.002 });
+    this._noise(o, { t: 0.02, dur: 0.4, type: 'bandpass', freq: 640 + Math.random() * 200, q: 10, gain: 0.03, attack: 0.08, sweep: 0.8 });
+    this._noise(o, { t: 0.03, dur: 0.45, type: 'bandpass', freq: 2600, q: 1, gain: 0.02, attack: 0.02 });
+  }
+
   /** Spalls in the heat of the day: chips ticking against each other in the scrub, quickening, holding, stopping. */
   spallTick(pos, dur = 3) {
     if (!this.ready) return;
