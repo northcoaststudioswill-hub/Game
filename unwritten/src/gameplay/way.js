@@ -249,7 +249,7 @@ export class KolusWay {
     {
       const rng = makeRng(2323), top = this.stairTopY, x0 = WAY_END + 0.15, run = 0.78, rise = 0.5, W = S.waydown, N = 24 * 4;
       const sandCol = (world.strata && world.strata.colors && world.strata.colors.sand) ? world.strata.colors.sand.clone().multiplyScalar(0.95) : new THREE.Color('#cdb48f');
-      const geo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      const geo = new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
       const dr = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: sandCol, roughness: 1 }), N);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
       let n = 0;
@@ -281,7 +281,7 @@ export class KolusWay {
       for (const s2 of [-1, 1]) list.push([G.x + 0.78, G.z + s2 * 3.05, 0.35, 0.55, 0.14], [G.x + 1.3, G.z + s2 * 3.0, 0.6, 0.35, 0.06]);
       list.push([G.x + 0.42, G.z, 0.16, 2.1, 0.06], [G.x + 3.15, G.z + 1.85, 0.42, 0.75, 0.13], [G.x + 3.8, G.z + 2.1, 0.6, 0.4, 0.05]);
       const sandCol = (world.strata && world.strata.colors && world.strata.colors.sand) ? world.strata.colors.sand.clone().multiplyScalar(0.97) : new THREE.Color('#cdb48f');
-      const geo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      const geo = new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
       const ws = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: sandCol, roughness: 1 }), list.length);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
       list.forEach(([x, z, rx, rz, h], i) => {
