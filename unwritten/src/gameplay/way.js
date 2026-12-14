@@ -2000,7 +2000,7 @@ export class KolusWay {
     const P = S.pts.geometry.attributes.position, C = S.pts.geometry.attributes.color;
     for (let i = 0; i < S.N; i++) {
       const a = (S.age[i] += dt), k = a < 0.9 ? 1 - a / 0.9 : 0;
-      S.vy[i] -= dt * 0.6; S.y[i] += S.vy[i] * dt; S.x[i] += Math.sin(a * 9 + i) * dt * 0.05;
+      S.vy[i] -= dt * 0.6; S.y[i] += S.vy[i] * dt; S.x[i] += Math.sin(a * 9 + i) * dt * 0.05 + this.gust * this.gust * dt * 1.4;
       P.setXYZ(i, S.x[i], k > 0 ? S.y[i] : -999, S.z[i]);
       C.setXYZ(i, k * 1.0, k * k * 0.5, k * k * k * 0.12);
     }
@@ -2010,7 +2010,10 @@ export class KolusWay {
   _bats(dt, player, sound) {
     for (const b of this.bats) b.lit = false;
     // the heat in their edges breathes, brighter when they tumble
-    if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
+    // and a gust fans it: in the strong part of one they all glow up at once, the way coals do in a draught
+    const fan = Math.max(0, (this.gust - 0.45) / 0.55), fan2 = fan * fan;
+    this._cfan = (this._cfan ?? fan2) + (fan2 - (this._cfan ?? fan2)) * Math.min(1, dt * 2);
+    if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3) + 0.5 * this._cfan;
     for (const b of this.bats) {
       // ash drifts: a slow loop, a couple of strides a second, quicker only in a dart
       b.ph += dt; b.a += dt * b.fa * 0.32; b.b += dt * b.fb * 0.5;
@@ -2022,7 +2025,10 @@ export class KolusWay {
       // where its loop runs over rising ground it lifts with the ground, still bobbing
       const base = b.hy + Math.sin(b.b) * 0.6, want = Math.max(0, terrainHeight(x0, z0) + 1.3 + Math.sin(b.b) * 0.4 - base);
       b.lift = (b.lift ?? want) + Math.max(-dt * 2.5, Math.min(dt * 3, want - (b.lift ?? want)));
-      let x = x0, z = z0, y = base + b.lift + Math.sin(b.ph * 7.3) * 0.12;
+      // a flake of ash has no weight to hold its place: a gust carries the whole loop off down-wind a little,
+      // and it works its way back in the lull
+      b.gx = (b.gx || 0) + ((this._cfan || 0) * 1.8 - (b.gx || 0)) * Math.min(1, dt * (this._cfan > (b.gx || 0) / 1.8 ? 0.9 : 0.35));
+      let x = x0 + b.gx * (1 - (b.vw || 0)), z = z0, y = base + b.lift + Math.sin(b.ph * 7.3) * 0.12 + b.gx * 0.12;
       // heat goes to heat: now and then one leaves its circling for a sung stone that still holds a little of
       // the song's warmth, lies open on its top a while, breathing, and goes back
       // the old pipes lying in the bed after dark do as well: one comes down across a pipe's open mouth, and
@@ -2049,7 +2055,9 @@ export class KolusWay {
           b.g.rotation.set(0, b.g.rotation.y + dt * 0.08, 0);
           const br = 0.18 + 0.08 * Math.sin(b.ph * 1.7); b.L.rotation.z = -br; b.R.rotation.z = br;
           const S = this.sparks;
-          if (S && Math.random() < dt * 1.2) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.06; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.06; S.vy[i] = 0.35 + Math.random() * 0.2; S.age[i] = 0; }
+          if (S && Math.random() < dt * (1.2 + 5 * (this._cfan || 0))) { const i = S.next; S.next = (S.next + 1) % S.N; S.x[i] = x + (Math.random() - 0.5) * 0.06; S.y[i] = y + 0.02; S.z[i] = z + (Math.random() - 0.5) * 0.06; S.vy[i] = 0.35 + Math.random() * 0.2; S.age[i] = 0; }
+          // lying open in a gust, it brightens and streams sparks away down-wind; it holds on to the stone
+          if ((this._cfan || 0) > 0.5 && player && Math.hypot(x - player.x, z - player.z) < 6) this._note('cinder-wind', x, z, 7);
           const pd = player ? Math.hypot(x - player.x, z - player.z) : 99;
           if (pd < 7) this._note(V.s.w ? 'cinder-pipe' : 'cinder-stone', x, z, 8);
           // come right up to one lying there and it will not stay: it curls, crackles, sheds a few sparks and
