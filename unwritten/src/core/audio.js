@@ -217,6 +217,16 @@ export class Sound {
     for (let i = 0; i < n; i++) this._tone(o, { t: 0.02 + i * 0.024, freq: f * (1 + 0.04 * Math.sin(i * 1.7)), dur: 0.01, gain: 0.012 * (1 - i / (n + 2)), attack: 0.001 });
   }
 
+  /** A tally taking its place round him and standing: a small hollow clay tock, a step higher each time. */
+  tallyCount(pos, n = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.3); if (!o) return;
+    const f = 520 * Math.pow(2, Math.min(9, n - 1) * 2 / 12);
+    this._tone(o, { freq: f, dur: 0.09, gain: 0.05, attack: 0.002 });
+    this._tone(o, { freq: f * 2.76, dur: 0.03, gain: 0.012, attack: 0.001 });
+    this._noise(o, { dur: 0.006, type: 'bandpass', freq: f * 3, q: 3, gain: 0.04, attack: 0.0005 });
+  }
+
   /** A spall coming down a chip again: the small flat click of a stone flake landing, and a softer skip after. */
   spallLand(pos) {
     if (!this.ready) return;

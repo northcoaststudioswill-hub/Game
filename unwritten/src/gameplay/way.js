@@ -903,7 +903,7 @@ export class KolusWay {
     // the tallies come up out of the sand as it gets dark, and go back down into it at first light
     this._tallyUp = Math.max(0, Math.min(1, (night - 0.55) / 0.1));
     for (const b of this.beetles) b.g.visible = crawl && Math.abs(b.g.position.x - player.x) < 25;
-    if (crawl) this._beetles(dt, player);
+    if (crawl) this._beetles(dt, player, sound);
     if (east) this._tracks(dt);
     this.blobs.mesh.visible = east;
     if (east) this._blobs(player);
@@ -1152,7 +1152,7 @@ export class KolusWay {
     }
   }
 
-  _beetles(dt, player) {
+  _beetles(dt, player, sound) {
     const o = this._bo || (this._bo = {});
     // a tally counts what keeps still: stand still long enough near them after dark and they come and stand
     // round him in a ring, each up on its edge, turning, the way they stand to be counted themselves
@@ -1173,8 +1173,14 @@ export class KolusWay {
           g.rotation.y += dy * Math.min(1, dt * 5); speed = Math.min(0.14, td * 2); B.pause = 0;
           const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
           g.position.set(x, terrainHeight(x, z), z);
-        } else { B.pause = 2; ringN++; }
+        } else {
+          B.pause = 2; ringN++;
+          // each one, as it takes its place and stands, gives a small clay tock, a step higher than the one
+          // before: they are counting him
+          if (!B.placed) { B.placed = true; this._countN = (this._countN || 0) + 1; if (sound && sound.tallyCount) sound.tallyCount(g.position, this._countN); }
+        }
       } else if (d < 1.4) {
+        B.placed = false;
         // he is close: turn away from him and hurry
         const away = Math.atan2(dx, dz); let dy = away - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         g.rotation.y += dy * Math.min(1, dt * 6); speed = 0.32; B.pause = 0;
@@ -1215,6 +1221,7 @@ export class KolusWay {
       if (up2 < 0.3 && B.surfaced) { B.surfaced = false; if (d < 20) this._puff(g.position.x, g.position.y + 0.02, g.position.z, 0, 0, 0.5); }
     }
     if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
+    if (this._stillT === 0) { this._countN = 0; for (const B of this.beetles) B.placed = false; }
   }
 
   _blobs(player) {

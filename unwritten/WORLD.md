@@ -487,7 +487,8 @@ shim sliding ──sets off── spalls;  pipes passing ──knock── the g
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
   stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep
   in three small colonies. Stand still long enough among them and they come and stand round him in a ring,
-  on edge, turning: counting him. (A Draft draws whatever keeps still; a tally counts it.) They leave fine
+  on edge, turning: counting him, each giving a small clay tock a step higher than the last as it takes its place.
+  (A Draft draws whatever keeps still; a tally counts it.) They leave fine
   stitched tracks the wind fills by morning. By day all that shows of a colony is its broken tallies, half
   sunk, pale on top: counts that cracked, kept with the others all the same.
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
