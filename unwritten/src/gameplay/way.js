@@ -1702,7 +1702,7 @@ export class KolusWay {
       b.last.set(x, y, z);
       if (player && Math.abs(x - player.x) < 9 && Math.abs(z - player.z) < 9) this._note('cinder-first', x, z, 10);
       // close by, now and then, the faint crackle of it
-      if (sound && sound.cinderCrackle && player && Math.random() < dt * 0.7) { const dd = Math.hypot(x - player.x, y - player.y - 1.2, z - player.z); if (dd < 4) sound.cinderCrackle(b.g.position); }
+      if (sound && sound.cinderCrackle && player && Math.random() < dt * 0.35) { const dd = Math.hypot(x - player.x, y - player.y - 1.2, z - player.z); if (dd < 4) sound.cinderCrackle(b.g.position); }
       // a dart shakes sparks off it
       const S = this.sparks;
       if (S && Math.random() < dt * (b.dart > 0 ? 14 : 0.8)) {
