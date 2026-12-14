@@ -131,6 +131,12 @@ export class Sound {
     if (surface === 'sand') {
       this._noise(o, { dur: 0.09, type: 'lowpass', freq: 1300 * r, q: 0.7, gain: 0.45, attack: 0.008 });
       this._noise(o, { t: 0.012, dur: 0.05, type: 'highpass', freq: 3200 * r, q: 0.5, gain: 0.05 });
+    } else if (surface === 'glass') {
+      // Row 18's fused glass: a dry grit underfoot with a small, thin ring and a crumb of crackle.
+      this._noise(o, { dur: 0.07, type: 'lowpass', freq: 1500 * r, q: 0.7, gain: 0.3, attack: 0.006 });
+      this._noise(o, { t: 0.008, dur: 0.06, type: 'bandpass', freq: 5200 * r, q: 2.2, gain: 0.07, attack: 0.002 });
+      this._tone(o, { t: 0.01, freq: 2900 * r, dur: 0.22, gain: 0.018, attack: 0.002 });
+      if (Math.random() < 0.4) this._tone(o, { t: 0.03, freq: 4100 * r, dur: 0.14, gain: 0.011, attack: 0.002 });
     } else if (surface === 'wet') {
       this._noise(o, { dur: 0.13, type: 'bandpass', freq: 1300 * r, q: 1.2, gain: 0.32, attack: 0.01, sweep: 0.55 });
       this._noise(o, { t: 0.03, dur: 0.18, type: 'highpass', freq: 2800 * r, q: 0.7, gain: 0.08, attack: 0.02 });

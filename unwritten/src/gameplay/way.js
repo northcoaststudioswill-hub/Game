@@ -409,6 +409,9 @@ export class KolusWay {
     if (this.onSong) this.onSong(s, first, this.found.size, this.stones.length);
   }
 
+  /** True when a foot comes down on Row 18's fused glass (for the step sound). */
+  isGlass(x, z) { return x > ROW18.x0 && x < ROW18.x1 && Math.abs(z - ROW18.z) < 1.2; }
+
   update(dt, player, sound, night = 0) {
     this.night = night;
     // from back in the valley none of this can be seen: skip drawing it at all
