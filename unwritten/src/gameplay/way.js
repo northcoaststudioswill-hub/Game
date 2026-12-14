@@ -1192,7 +1192,7 @@ export class KolusWay {
         this._note('spall-tick', x, z, 20);
       }
     }
-    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night); this._farCinders(dt, player, night); this._lowMist(dt, player, night);
+    this._haze(dt, player, night); this._farDevils(dt, player, night); this._lipGrit(dt, player, night); this._farKites(dt, player, night, sound); this._farCinders(dt, player, night); this._lowMist(dt, player, night);
     this._mist(dt, player, night);
     this._puffs(dt, night);
     this._meteor(dt, player, night);
@@ -1596,7 +1596,7 @@ export class KolusWay {
     return (H[o] * (1 - u) + H[o + 1] * u) * (1 - v) + (H[o + T.nx] * (1 - u) + H[o + T.nx + 1] * u) * v;
   }
 
-  _farKites(dt, player, night) {
+  _farKites(dt, player, night, sound) {
     const F = this.farKites; if (!F) return;
     const dayK = Math.max(0, Math.min(1, (0.55 - night) / 0.15)), show = player.x > 98 && dayK > 0;
     if (F.pts.visible !== show) F.pts.visible = show;
@@ -1616,6 +1616,12 @@ export class KolusWay {
       c[i * 4 + 3] = dayK * (0.7 + 0.3 * fl) * Math.min(1, (290 - C.x) / 20, (C.x - 148) / 12);
     }
     F.pts.geometry.attributes.position.needsUpdate = true; F.pts.geometry.attributes.color.needsUpdate = true;
+    // now and then, standing out at the lip, he hears one of them call from far off below, thin with the distance
+    if (sound && sound.kiteCall && player.x > 112 && dayK > 0.5 && (F.callT = (F.callT ?? 15) - dt) <= 0) {
+      F.callT = 18 + Math.random() * 30;
+      const i = Math.floor(Math.random() * F.N), a = F.pts.geometry.attributes.position.array;
+      if (a[i * 3 + 0] < 280) sound.kiteCall(F.cp = (F.cp || new THREE.Vector3()).set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), 0.96 + Math.random() * 0.06);
+    }
   }
 
   _farCinders(dt, player, night) {
