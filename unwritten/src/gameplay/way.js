@@ -2224,6 +2224,10 @@ export class KolusWay {
       this._kq.splice(i, 1);
       if (sound && sound.kiteCall && player.x > 96) { sound.kiteCall(q.b.g.position, q.song ? 1.12 : 0.9); this._note(q.song ? 'kite-song' : 'kite-answer', player.x, player.z, 99); }
     }
+    // in the warmest part of the day the air coming up the face is stronger and they ride it higher, and come
+    // down again toward evening
+    { const sy = this.world.sun ? this.world.sun.dir.y : 0.5, want = Math.max(0, Math.min(1, (sy - 0.3) / 0.5)) * 7;
+      this._klift = (this._klift ?? want) + (want - (this._klift ?? want)) * Math.min(1, dt * 0.05); }
     // the glaze flashes when a kite's top tips into the line between the sun and his eye
     const sun = this.world.sun ? this.world.sun.dir : null, up = this._kup || (this._kup = new THREE.Vector3()), hv = this._khv || (this._khv = new THREE.Vector3());
     for (const b of this.birds) {
@@ -2241,7 +2245,7 @@ export class KolusWay {
       const rock = Math.sin(b.ph * 0.9) * 0.06, beat = b.flap > 0 ? 0.15 + Math.sin(b.ph * 4.4) * 0.45 : 0.14 + Math.sin(b.ph * 0.7) * 0.04;
       b.L.rotation.z = -beat - rock; b.R.rotation.z = beat - rock;
       let x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.8;
-      let y = b.h + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
+      let y = b.h + (this._klift || 0) + Math.sin(b.a * 0.5 + b.ph * 0.2) * 2.2, pitch = 0;
       if (b.stoop) {
         // 2 s down (wings tucked), then 7 s climbing back with hard beats
         const S = b.stoop; S.t += dt;
@@ -2259,7 +2263,9 @@ export class KolusWay {
         }
         // never through the stair's causeway
         const W = this.world.site.waydown;
-        if (Math.abs(z - W.z) < 5 && x > WAY_END) y = Math.max(y, this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3);
+        // (eased in over the zone's edge, so a kite falling across it is pushed up smoothly, not snapped)
+        const ez = Math.max(0, Math.min(1, (7 - Math.abs(z - W.z)) / 2)), ex = Math.max(0, Math.min(1, (x - WAY_END + 2) / 2)), ew = ez * ez * (3 - 2 * ez) * ex * ex * (3 - 2 * ex);
+        if (ew > 0) { const fl = this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3; if (y < fl) y += (fl - y) * ew; }
       }
       // facing along the circle, banked into the turn
       const dx = -Math.sin(b.a) * b.r * Math.sign(b.w), dz = Math.cos(b.a) * b.r * 0.8 * Math.sign(b.w);
