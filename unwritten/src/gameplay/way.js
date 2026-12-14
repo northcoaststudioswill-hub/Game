@@ -2245,6 +2245,13 @@ export class KolusWay {
         if (S.t < 2) { b.L.rotation.z = -1.42; b.R.rotation.z = 1.42; pitch = 0.9 * Math.min(1, S.t * 2); }
         else if (S.t < 9.4) { const beat = (S.t < 2.25 ? -0.25 : 0.2) + Math.sin(b.ph * 5) * 0.55; b.L.rotation.z = -beat; b.R.rotation.z = beat; pitch = -0.35 * (1 - up); }
         else b.stoop = null;
+        // heard from the stair head: the air tearing past it as it falls, and the clay clap of its halves thrown
+        // open at the bottom
+        if (b.stoop && sound && player.x > 100) {
+          const near = Math.hypot(b.g.position.x - player.x, b.g.position.y - player.y, b.g.position.z - player.z) < 34;
+          if (!S.wh && S.t > 1.2) { S.wh = true; if (near && sound.whoosh) sound.whoosh(b.g.position, 0.7, false); }
+          if (!S.cl && S.t > 2.25) { S.cl = true; if (near && sound.clack) sound.clack(b.g.position, 1.6); }
+        }
         // never through the stair's causeway
         const W = this.world.site.waydown;
         if (Math.abs(z - W.z) < 5 && x > WAY_END) y = Math.max(y, this.stairTopY - Math.max(0, (x - WAY_END) / 0.78) * 0.5 + 3);
