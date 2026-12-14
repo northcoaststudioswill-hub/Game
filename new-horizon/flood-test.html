@@ -172,6 +172,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 .ok { color: var(--safe); } .bad { color: var(--danger); } .fam { color: var(--family); }
 .note { font-size: .78rem !important; }
 .unk{columns:2;column-gap:18px}.unk li{break-inside:avoid;color:var(--muted)}
+/* upright phone: the top buttons take the first row, so the clock card and everything under it steps down a row;
+   the place prompt sits above the buttons instead of under them */
+@media (orientation: portrait) {
+  body.touchui .hud.tl { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 54px); }
+  body.touchui #compass { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 162px); }
+  body.touchui #breathBox { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 204px); }
+  body.touchui #party { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 162px); }
+  body.touchui #pleas { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 214px); }
+  body.touchui #toast { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 262px); }
+  body.touchui .prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 232px); max-width: 80vw; }
+}
 </style>
 
 <canvas id="scene" aria-label="Third-person view of Ezra aboard the flooding New Horizon"></canvas>
@@ -227,7 +238,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <div class="sheet">
     <div class="eyebrow">New Horizon · Decks A to E · Flood test · 55 people aboard these decks</div>
     <h1>Three Minutes After</h1>
-    <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Everyone knows what it means: the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
+    <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Someone planted bombs on this ship, and not all of them have gone off yet. Everyone thinks of the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
     <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
     <p class="note touchonly" style="color:var(--gold)">On a phone: put your left thumb down anywhere to move, drag on the right to look. The big round button does whatever is lit up next to you: lead, climb, board.</p>
     <div class="ctrlgrid">
