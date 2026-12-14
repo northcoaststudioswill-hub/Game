@@ -297,8 +297,9 @@ export class Chapter2 {
   // ------------------------------------------------------------------ per frame
   update(dt) {
     this.t += dt;
-    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
-    this.timers = this.timers.filter((t) => t.t > 0);
+    const due = [];
+    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) due.push(t); }
+    if (due.length) { this.timers = this.timers.filter((t) => t.t > 0); for (const t of due) { try { t.fn(); } catch (e) { console.warn(e); } } }
     for (const s of this.stones) if (s.flashT > 0) { s.flashT -= dt; if (s.flashT <= 0) s.cap.material = s.off; }
     if (this.wind.until && !this.windRunning() && this.wind.lit.some(Boolean) && !this.awake('wind')) {
       this.wind.lit = [false, false, false]; this.braziers.forEach((b) => { b.fire.visible = false; });

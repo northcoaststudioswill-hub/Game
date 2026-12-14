@@ -99,7 +99,11 @@ export class Reactions {
         const dx = p.pos.x - n.pos.x, dz = p.pos.z - n.pos.z, d = Math.hypot(dx, dz);
         if (d > 0.72 || d < 0.01 || Math.abs(p.pos.y - n.pos.y) > 1.2) continue;
         const sp = Math.hypot(p.vel.x, p.vel.z);
+        const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += dx / d * (0.72 - d); p.pos.z += dz / d * (0.72 - d);
+        // a resident with their back to a table or a wall can't pin you there: if the nudge only shoves you into something solid, you squeeze past them instead
+        g.world.col.resolve(p.pos, 0.36, p.pos.y, 1.7, 'world');
+        if (Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 0.66) { p.pos.x = ox; p.pos.z = oz; continue; }
         const into = (p.vel.x * -dx + p.vel.z * -dz) / d; // speed toward them
         if (sp > 3.4 && into > 2.4) this.bump(p, n, sp);
         if (into > 0) { p.vel.x += dx / d * into * 0.6; p.vel.z += dz / d * into * 0.6; }

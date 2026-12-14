@@ -234,8 +234,10 @@ class Game {
   // ---------------------------------------------------------------- helpers used by systems
   get hour() { return this.state.hour; }
   isNight() { const h = this.state.hour; return h < 6 || h >= 19.5; }
-  toast(p, text, kind) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].toast(text, kind); }
-  banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (q) { this.huds[q.slot].banner(title, sub); this.input.rumble(q.source, 0.35, 220); } }
+  toast(p, text, kind) { const targets = p ? [p] : this.players; for (const q of targets) if (this.isHere(q)) this.huds[q.slot].toast(text, kind); }
+  /** True if q is still a joined player with a HUD (timers and ambient code can hold a player who has left). */
+  isHere(q) { return !!q && this.players[q.slot] === q && !!this.huds[q.slot]; }
+  banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (this.isHere(q)) { this.huds[q.slot].banner(title, sub); this.input.rumble(q.source, 0.35, 220); } }
   /** Home comfort: displayed decor plus renovation. 2+ means a restful night. */
   comfort() { const pr = this.state.property; return Math.min(10, pr.decor.length) + 2 * (pr.house || 0) + (this.homeDecor ? this.homeDecor.comfortBonus() : 0) + (this.pets ? this.pets.comfortBonus() : 0); }
   log(text, by) { this.state.log.unshift({ day: this.state.day, hour: this.state.hour, text, by: by ? by.slot : null }); this.state.log.length = Math.min(this.state.log.length, 60); }

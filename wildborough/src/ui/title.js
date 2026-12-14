@@ -88,6 +88,8 @@ export class Title {
       if (id === 'kb2' || (!pad && !inp.kbUsedSince(this.swapT || 0))) continue;
       if (pad ? used(s) : used(s) || inp.mouseMoved) {
         if (!pad && p1.source === 'touch') continue;
+        // Player 1 is already on a working controller: a bump on another pad (say, the one Player 2 just put down) must not steal their character
+        if (pad && p1.source.startsWith('pad') && !p1.lostController) { const now = performance.now(); if (now - (this.padHintT || -1e9) > 20000) { this.padHintT = now; g.toast(p1, 'Another controller · press Start on it to join as Player 2'); } continue; }
         p1.source = id; p1.lostController = false; this.swapT = performance.now();
         g.toast(p1, pad ? 'Using controller · Start lets Player 2 join' : 'Using keyboard & mouse · click the view to steer the camera with the mouse');
         if (pad) inp.releasePointer(); else inp.mouseMoved = false;

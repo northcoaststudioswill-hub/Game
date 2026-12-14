@@ -31,3 +31,19 @@ phone: `W=390 H=844 node --import ./reg.mjs run5.mjs`, free play: `SECS=240 node
 - `run15.mjs`: logged version of the same, plus leaving while carrying a moving-day end.
 - `run16a.mjs` then `run16b.mjs`: save with Player 2 inside the café, then Continue in a fresh run; both players, funds and packs come back. `setupDom` now takes `opts.store` (saved localStorage entries) for this.
 - The moving-day check in t27 missed 2 of 10 runs: the two test bots took different ways round a corner and the dresser slipped, which is the game's own rule for walking too far apart.
+
+## Round 31: button-mash runs
+
+`fuzz.mjs` is a seeded random button-masher for two players. It hops players to building doors, changes the hour, has
+Player 2 leave and rejoin, and every 30 s checks that each player can back out of everything with B and walk away.
+Settings: `SEED`, `MINS`, `W`, `H`, `MOBILE`, and `DIAG=1` for extra detail when a player looks stuck.
+A STUCK line from a single 2 s push can just be a wall in that direction; check the spot by walking all eight ways.
+
+    SEED=4 MINS=6 W=844 H=390 node --import ./reg.mjs fuzz.mjs
+
+What it found and what was fixed:
+- a toast, banner or high-five timer for Player 2 after they left threw every frame (toasts now skip anyone who has left; timers are removed before they run)
+- after Player 2 left, a bump on their controller took over Player 1's character, so Player 1's own controller stopped working (now it shows a hint to press Start to join)
+- a resident working beside the café patio could pin you between a table and a planter (you now squeeze past when there is nowhere to step)
+
+`t30.mjs` covers all three (9 checks).

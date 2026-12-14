@@ -26,7 +26,7 @@ export function setupDom(opts = {}) { const { W = 1280, H = 720, mobile = false 
     addEventListener(t, f) { (this.listeners[t] || (this.listeners[t] = [])).push(f); } removeEventListener() {} dispatchEvent() { return true; }
     setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return this.attrs[k] ?? null; } removeAttribute(k) { delete this.attrs[k]; } hasAttribute(k) { return k in this.attrs; } toggleAttribute() {}
     getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 }; } getClientRects() { return []; }
-    focus() {} blur() {} click() {} scrollIntoView() {} scrollTo() {} animate() { return { finished: Promise.resolve(), cancel() {}, onfinish: null }; }
+    focus() {} blur() {} select() {} setSelectionRange() {} click() {} scrollIntoView() {} scrollTo() {} animate() { return { finished: Promise.resolve(), cancel() {}, onfinish: null }; }
     getContext(k) { return k === '2d' ? ctx2d : null; } toDataURL() { return 'data:image/png;base64,'; } toBlob(cb) { cb && cb(null); }
     requestPointerLock() {} setPointerCapture() {} releasePointerCapture() {} play() { return Promise.resolve(); } pause() {} load() {}
   }

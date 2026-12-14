@@ -210,8 +210,9 @@ export class Together {
   // ------------------------------------------------------------ per frame
   update(dt) {
     const g = this.game;
-    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
-    if (this.timers.length) this.timers = this.timers.filter((t) => t.t > 0);
+    const due = [];
+    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) due.push(t); }
+    if (due.length) { this.timers = this.timers.filter((t) => t.t > 0); for (const t of due) { try { t.fn(); } catch (e) { console.warn(e); } } }
     if (g.paused) return;
     this.t += dt; this.scanT -= dt; this.greetCd -= dt;
     const pair = this.close(10), lv = this.level();

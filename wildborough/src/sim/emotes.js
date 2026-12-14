@@ -80,8 +80,9 @@ export class Emotes {
   }
   /** Per frame: timers, and sitting/dancing ends when the player moves or acts. */
   update(dt) {
-    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
-    this.timers = this.timers.filter((t) => t.t > 0);
+    const due = [];
+    for (const t of this.timers) { t.t -= dt; if (t.t <= 0) due.push(t); }
+    if (due.length) { this.timers = this.timers.filter((t) => t.t > 0); for (const t of due) { try { t.fn(); } catch (e) { console.warn(e); } } }
     for (const p of this.game.players) {
       if (!p) continue;
       // the press that sat you down (on a bench, a sofa, a stool) is still "pressed" on the frame it happened: it
