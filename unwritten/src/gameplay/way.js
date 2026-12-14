@@ -454,7 +454,7 @@ export class KolusWay {
       for (let i = 0; i < N; i++) {
         S.off[i] = (rng() * 2 - 1) * 0.85; S.s[i] = rng(); S.v[i] = 0.7 + rng() * 0.6; S.hop[i] = rng() * 6.28;
         for (let k = 0; k < M; k++) {
-          spineAt(0.18 + 0.82 * (k / (M - 1)), sp);
+          spineAt(0.18 + 0.82 * (k / (M - 1)), sp, true);
           const x = sp.x + sp.sx * S.off[i] * sp.hw, z = sp.z + sp.sz * S.off[i] * sp.hw;
           S.xz[(i * M + k) * 2] = x; S.xz[(i * M + k) * 2 + 1] = z; S.h[i * M + k] = terrainHeight(x, z);
         }
@@ -1265,7 +1265,7 @@ export class KolusWay {
       // along the bed from just inside the valley to where the shelves begin (s 0.05 to 0.42 of the Way)
       m.u += dt * m.v * (1 + this.gust * 3); if (m.u > 1) m.u -= 1;
       m.ph += dt * 0.3;
-      spineAt(0.05 + 0.37 * m.u, sp);
+      spineAt(0.05 + 0.37 * m.u, sp, true);
       const x = sp.x + sp.sx * m.off * sp.hw * 0.6, z = sp.z + sp.sz * m.off * sp.hw * 0.6;
       m.sp.position.set(x, terrainHeight(x, z) + m.h + Math.sin(m.ph) * 0.05, z);
       const ends = Math.min(1, m.u * 6, (1 - m.u) * 6);
