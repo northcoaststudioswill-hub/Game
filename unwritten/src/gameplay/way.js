@@ -196,6 +196,17 @@ export class KolusWay {
       this.pebbles = { mesh: pb, N, rng, live: [], cool: 8, clickT: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), sc: new THREE.Vector3() };
     }
 
+    // in a hard gust the wind lifts sand off the lip itself and streams it out over the drop, where the
+    // updraft off the face holds it a moment before it thins away
+    {
+      const N = 110, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.09, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true }));
+      pts.frustumCulled = false; pts.visible = false; pts.name = 'lip-plume'; this.group.add(pts);
+      this.plume = { pts, N, acc: 0, next: 0, age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
+    }
+
     // footprints: out on the Way's loose sand he leaves a trail, which the gusts fill in again
     {
       const N = 96, geo = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
@@ -487,6 +498,7 @@ export class KolusWay {
     }
     this._moths(dt, player, night);
     this._pebbles(dt, player, sound);
+    this._plume(dt, player, night);
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it
@@ -642,6 +654,37 @@ export class KolusWay {
       if (L.bob < -0.6) L.bob = 3 + Math.random() * 5;
       g.children[0].position.y = 0.024 + b; L.head.position.y = 0.03 + b * 1.3;
     }
+  }
+
+  _plume(dt, player, night) {
+    const P = this.plume, N = P.N;
+    if (player.x < 95) { P.pts.visible = false; return; }
+    // spawning goes with how hard it is blowing; below a stiff gust, none
+    P.acc += dt * Math.max(0, this.gust - 0.45) * 40;
+    while (P.acc >= 1) {
+      P.acc -= 1;
+      const i = P.next; P.next = (P.next + 1) % N;
+      let z = -1.5 + Math.random() * 12; if (Math.abs(z - 4.6) < 2.7) z += z < 4.6 ? -2.7 : 2.7;   // not off the causeway's stone
+      const x = 121.2 + Math.random() * 1.4;
+      P.x[i] = x; P.z[i] = z; P.y[i] = terrainHeight(x, z) + 0.05;
+      P.vx[i] = 2 + this.gust * 4 + Math.random() * 1.5; P.vy[i] = 0.5 + Math.random() * 1.3; P.vz[i] = (Math.random() - 0.5) * 0.8;
+      P.age[i] = 0; P.life[i] = 2.4 + Math.random() * 2.2;
+    }
+    const p = P.pts.geometry.attributes.position.array, c = P.pts.geometry.attributes.color.array;
+    const shade = 1 - 0.65 * night, drag = Math.max(0, 1 - 0.35 * dt);
+    let any = false;
+    for (let i = 0; i < N; i++) {
+      const a = P.age[i] += dt, L = P.life[i];
+      if (a >= L) { c[i * 4 + 3] = 0; continue; }
+      any = true;
+      P.vy[i] -= 1.4 * dt; P.vx[i] *= drag; P.vz[i] += Math.sin(a * 3 + i) * 0.6 * dt;
+      P.x[i] += P.vx[i] * dt; P.y[i] += P.vy[i] * dt; P.z[i] += P.vz[i] * dt;
+      p[i * 3] = P.x[i]; p[i * 3 + 1] = P.y[i]; p[i * 3 + 2] = P.z[i];
+      const f = Math.min(1, a * 4, (L - a) / (L * 0.6));
+      c[i * 4] = 0.86 * shade; c[i * 4 + 1] = 0.77 * shade; c[i * 4 + 2] = 0.63 * shade; c[i * 4 + 3] = f * 0.7;
+    }
+    P.pts.visible = any;
+    if (any) { P.pts.geometry.attributes.position.needsUpdate = true; P.pts.geometry.attributes.color.needsUpdate = true; }
   }
 
   _pebbles(dt, player, sound) {
