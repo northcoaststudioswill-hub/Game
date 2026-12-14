@@ -1153,7 +1153,7 @@ export class KolusWay {
         const sp2 = spineAt(Math.min(0.99, Math.max(0.12, o.s)), this._bsp2 || (this._bsp2 = {}), true);
         b.s = Math.min(0.99, Math.max(0.12, o.s)); b.off = Math.max(-0.95, Math.min(0.95, ((q.x - sp2.x) * sp2.sx + (q.z - sp2.z) * sp2.sz) / Math.max(0.5, sp2.hw)));
         b.y = Math.max(0, q.y - terrainHeight(q.x, q.z) - b.R * 0.85); b.vy = 0; b.cap = null; b.capCool = 10; b.dOff = 0; b.relX = q.x; b.relZ = q.z;
-      } else if (D.life > 0 && b.capCool <= 0 && b.y < 0.6) {
+      } else if (D.life > 0 && b.capCool <= 0 && b.y < 0.6 && !b.over) {
         const cx = b.m.position.x - D.x, cz = b.m.position.z - D.z;
         if (cx * cx + cz * cz < 2.6) {
           // taken up from the height it lay at, which need not be the ground under the whirl's foot
@@ -1162,6 +1162,9 @@ export class KolusWay {
           continue;
         }
       }
+      // gone over the lip at the head of the stair: it does not stop there, it goes on down, bouncing from tread
+      // to tread (or down the bare face beside it), and is let go only once it is far below him
+      if (b.over) { this._brushOver(dt, b, player, sound); continue; }
       const sp = spineAt(b.s, this._bsp || (this._bsp = {}), true);
       // after it has knocked against his legs it goes on slower for a moment, and comes back up to the wind's pace
       b.slow = Math.min(1, (b.slow ?? 1) + dt * 0.6);
@@ -1203,12 +1206,50 @@ export class KolusWay {
       const sc = b.sc >= 1 ? 1 : Math.max(0, b.sc) * (2 - Math.max(0, b.sc));
       b.m.scale.setScalar(Math.max(0.001, sc));
       b.m.position.set(x, ground + b.R * 0.85 * sc + b.y, z);
-      b.m.rotation.set(0, Math.atan2(sp.sz, -sp.sx), 0); b.m.rotateX(b.roll);
+      b.yaw = Math.atan2(sp.sz, -sp.sx); b.m.rotation.set(0, b.yaw, 0); b.m.rotateX(b.roll);
       if (speed < 0.6 && b.y === 0 && this.gust > 0.04) { b.rk = (b.rk || 0) + dt * (2.4 + b.R); b.m.rotateX(Math.sin(b.rk) * Math.min(0.12, this.gust * 0.35) * (1 - speed / 0.6)); }   // local +z faces down the Way: roll over forwards
       b.m.visible = true;
       // gone over the lip, or let go once he is far from it
-      if (b.s > 0.995 || b.sc <= 0) { b.live = false; b.gone = false; b.sc = 1; b.wait = 6 + Math.random() * 18; }
+      if (b.sc <= 0) { b.live = false; b.gone = false; b.sc = 1; b.wait = 6 + Math.random() * 18; }
+      else if (b.s > 0.995) b.over = { x, z, y: b.m.position.y - b.R * 0.85 * sc, vx: Math.max(1.4, speed), vz: (Math.random() - 0.5) * 0.4, vy: Math.max(0.6, b.vy), t: 0 };
     }
+  }
+
+  /** A ball of brush that has gone over the lip: down the stair, or the face beside it. */
+  _brushOver(dt, b, player, sound) {
+    const O = b.over, S = this.spill; O.t += dt;
+    O.vy -= 9.8 * dt; O.x += O.vx * dt; O.z += O.vz * dt; O.y += O.vy * dt;
+    // the ground under it: a tread of the stair if it is over the stair, else the face, else the low country
+    // which it takes is settled at the lip: over the causeway it stays between the parapets, beside it, off the
+    // causeway's flank
+    if (O.stair === undefined) O.stair = !!S && Math.abs(O.z - S.wz) < 2.5;
+    // (eased in while it is still short of the first tread, where the Way is wider than the causeway)
+    if (S) { const dz = O.z - S.wz, hard = O.x >= S.x0, lim = 3 * dt;
+      let t = O.stair ? (Math.abs(dz) > 1.45 ? S.wz + Math.sign(dz) * 1.45 : O.z) : (Math.abs(dz) < 2.7 ? S.wz + (dz < 0 ? -2.7 : 2.7) : O.z);
+      if (t !== O.z) { O.vz = (t > O.z ? 1 : -1) * Math.abs(O.vz) * 0.6; O.z = hard && Math.abs(t - O.z) < 0.15 ? t : O.z + Math.max(-lim, Math.min(lim, t - O.z)); } }
+    let g;
+    if (O.stair && O.x >= S.x0) g = S.top - (Math.floor((O.x - S.x0) / S.run) + 0.6) * S.rise;
+    else g = O.x < WAY_END + 11 ? terrainHeight(O.x, O.z) : lowY(O.x, O.z);
+    if (O.y < g) {
+      const hit = -O.vy; O.y = g;
+      // each tread knocks it up and on; on the flat below it bounces lower and slows
+      const flat = !O.stair && O.x >= WAY_END + 11;
+      O.vy = flat ? hit * 0.3 : Math.max(0.9, hit * 0.42); O.vx = flat ? O.vx * 0.6 : Math.min(3.2, O.vx * 0.85 + 0.45); O.vz *= 0.8;
+      if (hit > 2 && sound && sound.brushKnock && (O.x - player.x) ** 2 + (O.z - player.z) ** 2 < 625 && (this._boT || 0) <= 0) {
+        sound.brushKnock(this._bkp = (this._bkp || new THREE.Vector3()).set(O.x, O.y + b.R, O.z)); this._boT = 0.15;
+      }
+    }
+    this._boT = (this._boT || 0) - dt;
+    b.roll += dt * Math.hypot(O.vx, O.vz) / b.R;
+    // far below him, or long gone: it is let go, shrinking out at that distance
+    const pd2 = (O.x - player.x) ** 2 + (O.z - player.z) ** 2;
+    if (pd2 > 2025 || O.t > 30) b.gone = true;
+    b.sc = b.gone ? b.sc - dt * 0.8 : Math.min(1, b.sc + dt / 0.6);
+    const sc = b.sc >= 1 ? 1 : Math.max(0, b.sc) * (2 - Math.max(0, b.sc));
+    b.m.scale.setScalar(Math.max(0.001, sc));
+    b.m.position.set(O.x, O.y + b.R * 0.85 * sc, O.z);
+    b.m.rotation.set(0, b.yaw ?? 0, 0); b.m.rotateX(b.roll); b.m.visible = true;
+    if (b.sc <= 0) { b.live = false; b.gone = false; b.sc = 1; b.over = null; b.wait = 6 + Math.random() * 18; }
   }
 
   _twig(x, z) {
