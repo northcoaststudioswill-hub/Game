@@ -123,3 +123,8 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `t40.mjs` (7 checks): a signpost and birdbath at the cliff-top lookout, a signpost and bench at the pier's landward end, and a picnic table, birdbath and signpost on the park lawn between the flower beds. The bench seats two, all 12 signposts read, no sign steals a prompt, nobody gets wedged.
 - `sweep.mjs` now takes `SWAP=1` to let Player 2 go first. Result: no errors, nobody stuck, by day and night.
 - `d40.mjs`: a probe that watches a few hours of town life and counts residents standing inside each other and residents who hop when stuck.
+
+## Round 40: residents and the valley's own seats and lookouts
+
+- `t41.mjs` (15 checks): the picnic tables out in the valley (meadows, forest, park lawn) now seat four, players and residents alike, with the shared-picnic moment for two players. Residents sit at them too and nobody is thanked for a table that was always there. Deck chairs hold one resident. Residents stop at the lookout telescopes and birdbaths on their walks.
+- `sweep.mjs` with the new table prompts: no errors, nobody stuck.

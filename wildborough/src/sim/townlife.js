@@ -4,7 +4,7 @@
 // When it rains, anyone outdoors heads for the nearest shop awning and waits it out, then carries on.
 // Any other system that takes a resident over (an event, the market, onlookers, a schedule change) wins: the
 // resident simply drops what they were doing.
-import { BUILDINGS } from '../world/layout.js';
+import { BUILDINGS, PROPS } from '../world/layout.js';
 import { firstName } from '../core/names.js';
 
 const FREE_ACTS = new Set(['stroll', 'sit']);
@@ -22,7 +22,7 @@ export class TownLife {
     this.spots = this.spots.filter((s) => s.it !== it); this.probeI = Math.max(0, (this.probeI || 0) - before);
   }
   builtSpots(it) {
-    const t = it.rec.t, { x, z } = it.rec, S = [], base = { it, built: true };
+    const t = it.rec.t, { x, z } = it.rec, S = [], base = { it, built: !it.pub }; // the valley's own tables are nobody's to thank for
     if ((t === 'bench' || t === 'picnicTable' || t === 'hammock') && it.seats) for (const st of it.seats) {
       const out = Math.sign(st.out || 1) * Math.max(0.7, Math.abs(st.out || 0.9));
       S.push({ ...base, kind: 'bench', x: st.x + Math.sin(st.rot) * out, z: st.z + Math.cos(st.rot) * out, seat: st, yaw: st.rot, dur: [16, 36] });
@@ -49,7 +49,7 @@ export class TownLife {
     const g = this.game, W = g.world, H = W.height, S = [];
     const free = (x, z) => !W.col.resolve({ x, z }, 0.4, H(x, z), 1.5, 'world');
     // public benches (two places each); the bench collider stays, residents are placed on the seat directly
-    if (g.cozy) for (const b of g.cozy.benches) for (const s of [-1, 1]) {
+    if (g.cozy) for (const b of g.cozy.benches) for (const s of b.solo ? [0] : [-1, 1]) { // a deck chair holds one
       const ax = Math.cos(b.rot) * 0.45 * s, az = -Math.sin(b.rot) * 0.45 * s;
       S.push({ kind: 'bench', b, x: b.x + Math.sin(b.rot) * 0.95 + ax, z: b.z + Math.cos(b.rot) * 0.95 + az, seat: { x: b.x + Math.sin(b.rot) * 0.1 + ax, z: b.z + Math.cos(b.rot) * 0.1 + az, y: b.y }, yaw: b.rot, dur: [18, 40] });
     }
@@ -70,6 +70,11 @@ export class TownLife {
     // notice boards: Help Wanted, the town projects board, the hall board
     for (const [bx, bz, yaw] of [[17.6, 13.1, Math.atan2(6 - 17.6, 10 - 13.1)], [9, -25, -0.15], [-8, -22, 0.1]]) {
       for (const s of [-0.5, 0.5]) { const x = bx + Math.sin(yaw) * 1.5 + Math.cos(yaw) * s, z = bz + Math.cos(yaw) * 1.5 - Math.sin(yaw) * s; if (free(x, z)) S.push({ kind: 'board', x, z, yaw: yaw + Math.PI, dur: [6, 10] }); }
+    }
+    // the valley's own lookout telescopes and birdbaths: somewhere to pause on a walk
+    for (const [t, x, z, rot] of PROPS) {
+      if (t === 'telescope') S.push({ kind: 'telescope', x: x - Math.sin(rot) * 0.95, z: z - Math.cos(rot) * 0.95, yaw: rot, dur: [8, 14] });
+      if (t === 'birdbath') for (const a of [0.6, 0.6 + Math.PI]) S.push({ kind: 'birdbath', x: x + Math.sin(a) * 1.5, z: z + Math.cos(a) * 1.5, yaw: a + Math.PI, dur: [8, 16] });
     }
     this.spots = S;
     for (const it of this.built) S.push(...this.builtSpots(it));
@@ -219,7 +224,7 @@ export class TownLife {
       if (!scan || !this.eligible(n)) continue;
       if (wet) { const s = this.pick(n, ['shelter']); if (s) this.start(n, s); continue; }
       if ((n.poiCd || 0) > this.t || Math.random() > 0.12) continue;
-      const kinds = n.entry[2] === 'sit' ? ['bench', 'bench', 'fountain'] : ['bench', 'fountain', 'window', 'window', 'board'];
+      const kinds = n.entry[2] === 'sit' ? ['bench', 'bench', 'fountain'] : ['bench', 'fountain', 'window', 'window', 'board', 'telescope', 'birdbath'];
       const s = (this.built.size && Math.random() < 0.35 && this.pick(n, ['stall'], true)) || (this.built.size && Math.random() < 0.5 && this.pick(n, ['bench', 'telescope', 'well', 'birdbath', 'stall'], true)) || this.pick(n, [kinds[Math.floor(Math.random() * kinds.length)]]); if (s) this.start(n, s);
     }
   }

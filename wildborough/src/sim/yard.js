@@ -7,6 +7,7 @@
 import { fmtMoney } from '../core/util.js';
 import { ITEMS } from '../data/items.js';
 import { firstName } from '../core/names.js';
+import { PROPS } from '../world/layout.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TYPES = new Set(['swingSeat', 'picnicTable', 'telescope', 'wishingWell', 'windChime', 'birdbath', 'bench', 'hammock', 'produceStall']);
@@ -122,8 +123,17 @@ export class Yard {
     }
   }
   // ------------------------------------------------------------ per frame
+  /** The valley's own picnic tables (the meadows, the forest, the park lawn) seat four, like the ones you build. */
+  addPublic() {
+    const g = this.game; this.pubDone = true;
+    PROPS.forEach(([t, x, z, rot], i) => {
+      if (t !== 'picnicTable') return;
+      this.added({ rec: { t, x, z, rot, id: 'pub' + i }, y: g.world.height(x, z) - 0.02, obj: null, cols: [], pub: true });
+    });
+  }
   update(dt) {
     const g = this.game; this.t += dt; this.chimeT -= dt;
+    if (!this.pubDone) this.addPublic();
     const day = g.state.day, players = g.players.filter(Boolean);
     let nearChime = null;
     for (const it of this.list) {
