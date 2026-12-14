@@ -1343,7 +1343,7 @@ export class KolusWay {
     const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
     h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
     g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
-    h.wl.visible = h.wr.visible = true; h.skid = null; g.rotation.z = 0;
+    h.wl.visible = h.wr.visible = true; h.skid = null; h.bask = null; g.rotation.z = 0;
     if (sound && sound.spallFlick) sound.spallFlick(g.position);
   }
 
@@ -1387,6 +1387,20 @@ export class KolusWay {
         g.rotation.z = k * 0.12 * (h.hx % 2 > 1 ? 1 : -1); g.rotation.x = k * 0.05;
       } else if (!h.skid && g.rotation.z !== 0) { g.rotation.z = 0; g.rotation.x = 0; }
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
+      // basking: left alone in the sun, a spall eases its mica flakes half open and holds them to the light,
+      // trembling a little, then folds them down; the flash is the only thing that gives it away among the dead chips.
+      // It folds them at once if he comes close, or when the light goes.
+      if (h.bask) {
+        const B = h.bask; B.t += dt;
+        if ((d < 3 || !this._spallAwake) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
+        const up = Math.min(1, B.t / 0.9), down = Math.min(1, Math.max(0, (B.dur - B.t) / 0.5));
+        const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * 0.06);
+        B.k = k; h.wl.rotation.z = k; h.wr.rotation.z = -k;
+        if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; }
+      } else if (this._spallAwake && !h.skid && !T && d > 4 && d < 30 && Math.random() < dt * 0.045) {
+        h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
+        if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
+      }
       if (h.rest > 0 || !moving || d > 1.7 || !this._spallAwake) continue;
       this._startHop(h, player.x, player.z, sound);
       this._note('spall-first', g.position.x, g.position.z, 5);

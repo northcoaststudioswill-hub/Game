@@ -24,7 +24,7 @@ export const LIVES = [
   { id: 'crumbs', name: 'Crumbs', sub: 'past the last line', notes: ['crumb-first', 'crumb-born', 'crumb-eat', 'crumb-split', 'crumb-stamp', 'crumb-rule', 'crumb-kept', 'crumb-feet', 'crumb-follow', 'crumb-swat', 'crumb-heap'] },
   // down Kolu's Way: the same rule holds out there, every small life is made of something the Makers left
   { id: 'shims', name: 'Shims', sub: "on the warm stones of Kolu's Way", notes: ['shim-first', 'shim-slide', 'shim-square'] },
-  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick'] },
+  { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick', 'spall-bask'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-answer', 'kite-drop', 'kite-post'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed', 'pipe-chime', 'pipe-rest'] },
   { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-count', 'tally-broken'] },
@@ -67,6 +67,7 @@ export const LIFE_NOTES = {
   'shim-first': 'A wedge of dressed stone lying out on a boulder lifted its thick end and looked at me. It is a shim, the kind a mason taps into a joint to true a course. This one has four little pins under it to walk on.',
   'shim-slide': 'Come too close and a shim goes: flat and fast over the sand, like a stone sent skimming, straight to the next rock, where it turns itself square and lies still.',
   'shim-square': 'They lie square to the Way, every one of them. One that came down crooked turned itself, slowly, until it was true, and then tapped itself home, twice.',
+  'spall-bask': 'Some way off, one chip among the dead ones flashed, and went on flashing. Its two mica flakes were half open and held up to the sun, shivering a little. When I came near it folded them away and was only a chip again.',
   'spall-first': 'A chip of stone on the Way went up as I walked by, with a little knap and a flash of something bright, turned over once in the air and came down a few strides off, a chip again. It keeps two flakes of mica folded under it.',
   'spall-tick': 'In the heat the scrub ticks: spalls knocking against each other, faster and faster, then all of them stopping at once.',
   'kite-first': 'Over the drop there are things riding the warm air: thin curved leaves of fired clay, glazed on top and bare underneath. Each one is mended down the middle, and it folds on the mend to fly.',
