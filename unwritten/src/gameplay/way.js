@@ -466,10 +466,12 @@ export class KolusWay {
       const halfL = kiteHalf(-1), halfR = kiteHalf(1), spine = kiteSpine();
       this.birds = KITES.map(([cx, cz, r, h, w], k) => {
         const g = new THREE.Group(), body = new THREE.Mesh(spine, seam), L = new THREE.Group(), R = new THREE.Group();
-        L.add(new THREE.Mesh(halfL, leaf)); R.add(new THREE.Mesh(halfR, leaf));
+        // each its own glaze, so each can catch the sun on its own as it banks
+        const own = leaf.clone(); own.emissive = new THREE.Color('#e9fff4'); own.emissiveIntensity = 0;
+        L.add(new THREE.Mesh(halfL, own)); R.add(new THREE.Mesh(halfR, own));
         L.position.x = -0.012; R.position.x = 0.012; g.add(body, L, R);
         g.scale.setScalar(1.35 + k * 0.15); g.name = 'kiln-kite'; this.group.add(g);
-        return { g, L, R, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
+        return { g, L, R, glaze: own, cx, cz, r, h, w, a: k * 2.1, flap: 0, flapT: 2 + k * 3.1, ph: k };
       });
     }
 
@@ -1441,7 +1443,15 @@ export class KolusWay {
     }
     if (player.x > 108) this._note('kite-first', player.x, player.z, 99);
     if (pb.perch && pb.perch.phase === 'sit' && pd < 32) this._note('kite-post', perchAt.x, perchAt.z, 34);
+    // the glaze flashes when a kite's top tips into the line between the sun and his eye
+    const sun = this.world.sun ? this.world.sun.dir : null, up = this._kup || (this._kup = new THREE.Vector3()), hv = this._khv || (this._khv = new THREE.Vector3());
     for (const b of this.birds) {
+      if (sun) {
+        up.set(0, 1, 0).applyQuaternion(b.g.quaternion);
+        hv.set(player.x - b.g.position.x, player.y + 1.6 - b.g.position.y, player.z - b.g.position.z).normalize().add(sun).normalize();
+        const c = Math.max(0, up.dot(hv)), gl = c > 0.78 ? ((c - 0.78) / 0.22) ** 2 : 0;
+        b.glaze.emissiveIntensity += (gl * 1.4 - b.glaze.emissiveIntensity) * Math.min(1, dt * 12);
+      }
       b.a += dt * b.w * (b.stoop ? 0.5 : 1); b.ph += dt;
       // now and then a few slow rowing folds on the mend, then a long glide held open, the halves lifted a
       // little and rocking as the air under them changes
