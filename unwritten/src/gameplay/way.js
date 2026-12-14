@@ -998,7 +998,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
+    if (east) { this._sand(dt, player); this._brush(dt, player, sound); if (this._kiteOn > 0) this._birds(dt, player, sound); if (this._cinderOn > 0) this._bats(dt, player, sound); this.pools.visible = this._cinderOn > 0; this._sparks(dt, east && !day); }
     else { for (const b of this.brush) b.m.visible = false; this.pools.visible = false; }
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -1054,7 +1054,7 @@ export class KolusWay {
     P.needsUpdate = true; C.needsUpdate = true;
   }
 
-  _brush(dt, player) {
+  _brush(dt, player, sound) {
     for (const b of this.brush) {
       if (!b.live) {
         b.m.visible = false;
@@ -1063,9 +1063,23 @@ export class KolusWay {
         const o = {}; wayDist(player.x, player.z, o);
         b.s = Math.max(0.12, o.s - 0.08 - Math.random() * 0.05); b.off = (Math.random() * 2 - 1) * 0.6; b.live = true; b.y = 0; b.vy = 0;
       }
-      const sp = spineAt(b.s, this._bsp || (this._bsp = {})), speed = this.gust * 5.5;   // metres a second
+      const sp = spineAt(b.s, this._bsp || (this._bsp = {}));
+      // after it has knocked against his legs it goes on slower for a moment, and comes back up to the wind's pace
+      b.slow = Math.min(1, (b.slow ?? 1) + dt * 0.6);
+      const speed = this.gust * 5.5 * b.slow;   // metres a second
       b.s += dt * speed / (WAY_LEN);
+      if (b.dOff) { b.off = Math.max(-0.95, Math.min(0.95, b.off + b.dOff * dt)); b.dOff *= Math.max(0, 1 - dt * 1.8); if (Math.abs(b.dOff) < 0.01) b.dOff = 0; }
       const x = sp.x + sp.sx * b.off * sp.hw, z = sp.z + sp.sz * b.off * sp.hw, ground = terrainHeight(x, z);
+      // walk into one and it knocks against his legs: a dry crackle of twigs, a hop, and it goes on past him to
+      // one side, the side it struck him on
+      b.knock = Math.max(0, (b.knock ?? 0) - dt);
+      { const dx = x - player.x, dz = z - player.z;
+        if (b.knock <= 0 && b.y < 0.5 && dx * dx + dz * dz < (b.R + 0.22) ** 2) {
+          const lat = dx * sp.sx + dz * sp.sz, side = lat === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(lat);
+          b.dOff = side * (2.6 + Math.random() * 0.8) / Math.max(1, sp.hw * 0.5); b.vy = 1.4 + Math.random() * 0.8; b.y = Math.max(b.y, 0.01); b.slow = 0.2; b.knock = 1.4;
+          if (sound && sound.brushKnock) sound.brushKnock(this._bkp = (this._bkp || new THREE.Vector3()).set(x, ground + b.R, z));
+          this._puff(x, ground + 0.03, z, 0, 0, 0.5);
+        } }
       // bounce: hops when it is moving well, settling as the gust drops
       b.vy -= 9.8 * dt; b.y += b.vy * dt;
       if (b.y <= 0) {

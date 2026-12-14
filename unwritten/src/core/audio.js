@@ -218,6 +218,15 @@ export class Sound {
   }
 
   /** A cinder going by close: the faint dry crackle of a flake of ash with a little heat still in it. */
+  /** A ball of dead brush knocking against his legs: a dry rattle of twigs, lower and fuller than a cinder's. */
+  brushKnock(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.5); if (!o) return;
+    const n = 6 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < n; i++) this._noise(o, { t: i * (0.012 + Math.random() * 0.03), dur: 0.008 + Math.random() * 0.01, type: 'bandpass', freq: 1600 + Math.random() * 2400, q: 1.6, gain: 0.05 + Math.random() * 0.05, attack: 0.001 });
+    this._noise(o, { dur: 0.12, type: 'lowpass', freq: 700, q: 0.7, gain: 0.04, attack: 0.004, brown: true });
+  }
+
   cinderCrackle(pos) {
     if (!this.ready) return;
     const o = this._out(pos, 0.15); if (!o) return;
