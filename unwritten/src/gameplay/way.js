@@ -65,25 +65,6 @@ function dotTexture(n = 16) {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; return t;
 }
 
-/** Soft, tileable cloud blots for the shadows sliding over the low country (alpha in every channel). */
-function cloudTexture(n = 128) {
-  const rng = makeRng(2727), blobs = [];
-  for (let k = 0; k < 13; k++) blobs.push([rng() * n, rng() * n, n * (0.07 + rng() * 0.13), 0.55 + rng() * 0.45, 0.6 + rng() * 0.8]);
-  const d = new Uint8Array(n * n * 4);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    let v = 0;
-    for (const [bx, by, r, w, sx] of blobs) {
-      let dx = Math.abs(i - bx), dy = Math.abs(j - by); dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy);   // wraps
-      const q = (dx * dx / sx + dy * dy * sx) / (r * r); v += w * Math.exp(-q * 1.6);
-    }
-    const a = Math.round(255 * Math.min(1, Math.max(0, (v - 0.25) * 1.5)));
-    d.set([a, a, a, 255], (j * n + i) * 4);
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
-  t.needsUpdate = true; return t;
-}
-
 /** As bakeParts, with a colour for each part (for a material with vertexColors). */
 function bakeColoured(parts) {
   const out = bakeParts(parts.map(([g, m]) => [g, m])), col = [];
@@ -301,22 +282,6 @@ export class KolusWay {
       this.plume = { pts, N, acc: 0, next: 0, age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
     }
 
-    // cloud shadows: from the lip the low country is never quite still; big soft shadows slide across it
-    // with the wind, over the road and the domes, toward Ahn-Meru
-    {
-      const nx = 44, nz = 36, pos = [], uv = [], idx = [], X0 = 136, X1 = 1500, Z0 = -520, Z1 = 900, TILE = 520;
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-        const x = X0 + (X1 - X0) * Math.pow(i / nx, 1.6), z = Z0 + (Z1 - Z0) * (j / nz), d = Math.hypot(x - WAY_END, z - 4.6);
-        pos.push(x, lowY(x, z) + 0.5 + d * 0.004, z); uv.push(x / TILE, z / TILE);
-      }
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-      const tex = cloudTexture();
-      const mat = new THREE.MeshBasicMaterial({ color: '#1e1c26', alphaMap: tex, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      const m = new THREE.Mesh(geo, mat); m.name = 'cloud-shadows'; m.renderOrder = 1; m.visible = false; m.frustumCulled = false;
-      this.group.add(m); this.clouds = { mesh: m, tex, mat };
-    }
 
     // sand in the stair: the wind off the Way drops what it carries in the lee of each riser, so every tread
     // near the top holds a low drift along its back edge, deepest in the corners against the parapets
@@ -1235,9 +1200,6 @@ export class KolusWay {
     this._moths(dt, player, night);
     this._pebbles(dt, player, sound);
     this._plume(dt, player, night);
-    // the shadows drift east with the wind, quicker in a gust; only worth drawing from where the drop shows
-    { const Cl = this.clouds, on = player.x > 88; Cl.mesh.visible = on;
-      if (on) { Cl.tex.offset.x -= dt * (4 + this.gust * 5) / 520; Cl.tex.offset.y -= dt * 0.9 / 520; Cl.mat.opacity = 0.3 * (1 - 0.8 * night); } }
     if (player.x > 18) this._chimes(dt, player, sound);
     this._devil(dt, player, east);
     // the glass holds a little light, more when he is on it

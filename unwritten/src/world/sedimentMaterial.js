@@ -233,7 +233,7 @@ export function sedimentMaterial(shared, opts = {}) {
       sh.fragmentShader = sh.fragmentShader
         .replace('varying vec3 vSed; varying vec3 vWPos;', 'uniform float uTime; uniform float uCloud;\n        varying vec3 vSed; varying vec3 vWPos;')
         .replace('vec3 outgoingLight =', `if (uCloud > 0.001) {
-          vec2 cq = (vWPos.xz - vec2(uTime * 2.6, uTime * 0.45)) * 0.00042;
+          vec2 cq = (vWPos.xz - vec2(uTime * 4.2, uTime * 0.9)) * 0.00042;
           float cn = texture2D(uNoise, cq).r * 0.82 + texture2D(uNoise, cq * 2.1 + 0.31).g * 0.18;
           vec2 cb = max(abs(vWPos.xz - vec2(22.0, 0.0)) - vec2(104.0, 66.0), 0.0);
           float cs = smoothstep(0.56, 0.68, cn) * smoothstep(6.0, 40.0, length(cb));
