@@ -667,6 +667,15 @@ export class KolusWay {
     {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, emissive: '#ff6a24', emissiveIntensity: 0 });
       this.cinderMat = mat;
+      // the sparks they shed when they tumble hard: a few orange motes that drop and go out
+      {
+        const N = 40, geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.035, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+        pts.frustumCulled = false; pts.visible = false; pts.name = 'cinder-sparks'; this.group.add(pts);
+        this.sparks = { pts, N, next: 0, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vy: new Float32Array(N), age: new Float32Array(N).fill(9) };
+      }
       const W = S.waydown, G = S.gate, rng = makeRng(707);
       const homes = [[W.x + 2, C.terrain(W.x, W.z) + 3.2, W.z], [W.x - 4, C.terrain(W.x - 4, W.z) + 4, W.z - 3], [G.x + 1, C.terrain(G.x, G.z) + 3.6, G.z],
         [107, C.terrain(107, -8) + 4, -8], [W.x + 5, C.terrain(W.x, W.z) + 1, W.z + 3]];
@@ -821,7 +830,7 @@ export class KolusWay {
     this._puffs(dt, night);
     this._meteor(dt, player, night);
     if (east && day) this._lizards(dt, player, sound);
-    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt, player); }
+    if (east) { this._sand(dt, player); this._brush(dt, player); if (day) this._birds(dt, player, sound); else this._bats(dt, player); this._sparks(dt, east && !day); }
     else for (const b of this.brush) b.m.visible = false;
     // Kolu's marks: warm once all three of his stones have sung, brighter at night
     const lit = this.found.size >= this.stones.length ? 1 : 0;
@@ -1333,6 +1342,19 @@ export class KolusWay {
     }
   }
 
+  _sparks(dt, on) {
+    const S = this.sparks; if (!S) return;
+    S.pts.visible = on; if (!on) return;
+    const P = S.pts.geometry.attributes.position, C = S.pts.geometry.attributes.color;
+    for (let i = 0; i < S.N; i++) {
+      const a = (S.age[i] += dt), k = a < 0.9 ? 1 - a / 0.9 : 0;
+      S.vy[i] -= dt * 0.6; S.y[i] += S.vy[i] * dt; S.x[i] += Math.sin(a * 9 + i) * dt * 0.05;
+      P.setXYZ(i, S.x[i], k > 0 ? S.y[i] : -999, S.z[i]);
+      C.setXYZ(i, k * 1.0, k * k * 0.5, k * k * k * 0.12);
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
+
   _bats(dt, player) {
     // the heat in their edges breathes, brighter when they tumble
     if (this.cinderMat) this.cinderMat.emissiveIntensity = 0.55 + 0.25 * Math.sin(this.bats[0].ph * 1.3);
@@ -1348,6 +1370,12 @@ export class KolusWay {
       const dx = x - b.last.x, dz = z - b.last.z; if (dx * dx + dz * dz > 1e-6) b.g.rotation.set(Math.sin(b.ph * 2.1) * 0.6, Math.atan2(dx, dz), b.ph * (b.dart > 0 ? 9 : 3.5) * (b.ph % 2 > 1 ? 1 : -1) * 0.3 + Math.sin(b.a * 2) * 0.5, 'YXZ');
       b.last.set(x, y, z);
       if (player && Math.abs(x - player.x) < 9 && Math.abs(z - player.z) < 9) this._note('cinder-first', x, z, 10);
+      // a dart shakes sparks off it
+      const S = this.sparks;
+      if (S && Math.random() < dt * (b.dart > 0 ? 14 : 0.8)) {
+        const i = S.next; S.next = (S.next + 1) % S.N;
+        S.x[i] = x + (Math.random() - 0.5) * 0.12; S.y[i] = y; S.z[i] = z + (Math.random() - 0.5) * 0.12; S.vy[i] = -0.15 - Math.random() * 0.3; S.age[i] = 0;
+      }
       const curl = 0.35 + Math.sin(b.ph * 15) * 0.45; b.L.rotation.z = -curl; b.R.rotation.z = curl;
     }
   }
