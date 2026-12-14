@@ -263,7 +263,7 @@ class Game {
 
   // ---------------------------------------------------------------- frame
   frame(now) {
-    const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(0.05, raw); // the first frame's timestamp can predate start-up: never step backwards this.last = now; this.time += dt;
+    const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(0.05, raw); this.last = now; this.time += dt; // the first frame's timestamp can predate start-up: never step backwards
     this.quality.update(raw);
     this.input.poll(dt);
     if (!this.started) { this.title.update(dt); this.renderTitle(dt); return; }
@@ -349,6 +349,15 @@ class Game {
     else for (const v of views) this.huds[v.player.slot].layout(v, undefined, this.H);
     for (const p of ps) { this.huds[p.slot].update(this); this.huds[p.slot].waypoint(this, views.find((v) => v.player === p) || views[0]); }
     this.device.layout(views, this.H); this.dialogue.layout(views, this.H);
+    // phone/tablet: the touch controls show only while someone plays by touch (two controllers: no thumbsticks drawn
+    // over the split screen), and with a partner on a controller they sit over the touch player's own half
+    if (this.touch) {
+      const tp = ps.find((q) => q.source === 'touch'), w = this.touch.wrap;
+      if (w.classList.contains('on') !== !!tp) w.classList.toggle('on', !!tp);
+      const v = tp && views.length > 1 ? views.find((x) => x.player === tp) : null;
+      const r = v ? { x: v.x, y: this.H - v.y - v.h, w: v.w, h: v.h } : { x: 0, y: 0, w: this.W, h: this.H }, key = `${r.x},${r.y},${r.w},${r.h}`;
+      if (this.touch.key !== key) { this.touch.key = key; this.touch.rect = v ? r : null; Object.assign(w.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', right: 'auto', bottom: 'auto' }); }
+    }
     if (this.splitLine) {
       const on = views.length === 2;
       this.splitLine.style.display = on ? 'block' : 'none';

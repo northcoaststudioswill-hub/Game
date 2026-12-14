@@ -82,7 +82,9 @@ export class Dialogue {
     p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
     // your partner standing right there gets a hello too (in a balloon, so they see it on their own screen), once a day
     const q = g.partnerOf ? g.partnerOf(p) : null;
-    if (q && q.loc === n.loc && !q.dialog && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 4.5 && g.reactions && rec.byStander !== st.day && !(g.lives && g.lives.isWary(n, q))) {
+    // (not if they've just said hello to the two of you as you walked up: that balloon would be wiped before it was read)
+    const R = g.reactions && g.reactions.rx ? g.reactions.rx(n) : null, justGreeted = R && g.reactions.t - R.greet[q ? q.slot : 0] < 15;
+    if (q && q.loc === n.loc && !q.dialog && !justGreeted && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 4.5 && g.reactions && rec.byStander !== st.day && !(g.lives && g.lives.isWary(n, q))) {
       rec.byStander = st.day; g.reactions.say(n, pick(Math.random, [`Oh, and hello ${q.name}!`, `Hi ${q.name}, you too!`, 'Both of you! Lovely.']), 2.6);
     }
     g.audio.sfx('creature');

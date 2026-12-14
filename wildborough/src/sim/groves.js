@@ -31,7 +31,9 @@ export class Groves {
   /** Each player gets a "plant here" prompt that follows them while they carry a sapling and stand on good ground. */
   planter(slot) {
     const g = this.game, id = 'plant_' + slot; if (g.interactions.items && g.interactions.items.has(id)) return;
-    g.interactions.add({ id, prio: -0.6, r: 1.5, noAnim: true,
+    // a low priority: anything else in reach (a scooter, a bench, a resident) keeps your [act] press, and the spade only
+    // comes out when there's nothing else to do right where you stand
+    g.interactions.add({ id, prio: -2, r: 1.5, noAnim: true,
       pos: () => { const p = g.players[slot]; return p && p.rec.inv.sapling > 0 && p.loc === 'world' && p.mode === 'foot' && !p.carry ? { x: p.pos.x + Math.sin(p.yaw) * 0.9, y: p.pos.y, z: p.pos.z + Math.cos(p.yaw) * 0.9 } : null; },
       label: (p) => (p.slot === slot && this.canPlant(p) === true ? `🌱 Plant a sapling here (${p.rec.inv.sapling} left)` : null),
       act: (p) => this.plant(p) });

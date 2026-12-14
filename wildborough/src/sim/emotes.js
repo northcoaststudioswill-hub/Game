@@ -80,7 +80,11 @@ export class Emotes {
     for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
     this.timers = this.timers.filter((t) => t.t > 0);
     for (const p of this.game.players) {
-      if (!p || !p.emote || p.photo || p.emote === 'balloon') continue;
+      if (!p) continue;
+      // the press that sat you down (on a bench, a sofa, a stool) is still "pressed" on the frame it happened: it
+      // mustn't also count as the press that gets you up again, or you'd stand the instant you sat
+      const fresh = p._em !== p.emote; p._em = p.emote;
+      if (!p.emote || p.photo || p.emote === 'balloon' || fresh) continue;
       const s = p.input;
       const seat = p.emote === 'stool' || p.emote === 'kneel'; // task seats: Interact is the task's own button
       if (Math.hypot(s.mx, s.my) > 0.25 || s.pressed.jump || (!seat && (s.pressed.act || s.pressed.tool)) || p.mode !== 'foot' || p.carry || p.menuOpen) this.stop(p);

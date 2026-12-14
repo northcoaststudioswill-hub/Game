@@ -83,6 +83,8 @@ export class Vehicles {
       if (!blocked || side === -1) { p.teleport(test.x, this.game.groundAt(test.x, test.z, v.y + 2, 'world'), test.z, 'world', v.yaw); break; }
     }
     this.game.audio.sfx('door', p.pos);
+    // the driver hopped out with you still aboard: so you're not left wondering why nothing moves
+    if (seat === 0) for (const q of v.occ) if (q && q !== p && q.mode === 'vehicle') this.game.toast(q, `${p.name} hopped out. Press [act] to get out too.`);
     if (seat === 0 && !this.list.some((o) => o.occ[0] && o.occ[0].mode === 'vehicle')) this.game.audio.engine(false);
   }
   refreshCargo(v) {

@@ -289,7 +289,8 @@ export class Interiors {
     const it = this.list[id];
     if (p.carry && id !== 'workshop') { this.game.toast(p, 'Put the cargo down first.'); return; }
     p.outside = { x: p.pos.x, z: p.pos.z, yaw: p.yaw };
-    p.teleport(it.spawn.x, it.floorY, it.spawn.z, id, Math.PI);
+    const [sx, sz] = this.beside(p, it.spawn.x, it.spawn.z, id, Math.PI);
+    p.teleport(sx, it.floorY, sz, id, Math.PI);
     this.game.audio.sfx('door', p.pos);
     this.game.toast(p, it.def.name);
     this.game.bus.emit('enter', { p, id });
@@ -300,8 +301,17 @@ export class Interiors {
     const b = Object.values(this.game.world.buildings).find((e) => e.def.interior === p.loc);
     const d = b ? b.door : { x: 0, z: 0 };
     const yaw = b ? b.doorFace : 0;
-    p.teleport(d.x + Math.sin(yaw) * 0.8, this.game.world.height(d.x, d.z) + 0.3, d.z + Math.cos(yaw) * 0.8, 'world', yaw);
+    const [ex, ez] = this.beside(p, d.x + Math.sin(yaw) * 0.8, d.z + Math.cos(yaw) * 0.8, 'world', yaw);
+    p.teleport(ex, this.game.world.height(ex, ez) + 0.3, ez, 'world', yaw);
     this.game.audio.sfx('door', p.pos);
+  }
+  /** Two of you through the same door: if your partner is still standing on the spot you'd arrive at, you step in
+   *  beside them instead of on top of them. */
+  beside(p, x, z, loc, yaw) {
+    const q = this.game.partnerOf(p);
+    if (!q || q.loc !== loc || Math.hypot(q.pos.x - x, q.pos.z - z) > 0.9) return [x, z];
+    const sx = Math.cos(yaw), sz = -Math.sin(yaw), side = (q.pos.x - x) * sx + (q.pos.z - z) * sz > 0 ? -1 : 1;
+    return [x + sx * 0.9 * side, z + sz * 0.9 * side];
   }
   update(dt) {
     const g = this.game, a = g.players[0], b = g.players[1];

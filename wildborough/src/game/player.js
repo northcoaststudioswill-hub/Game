@@ -82,7 +82,12 @@ export class Player {
       this.place(); return;
     }
     // ---- desired horizontal velocity, camera relative
-    const f = controlRig.forward();
+    // when the camera you steer by changes (two views merging into one shared view as you meet up, or parting again),
+    // the way you're holding the stick keeps meaning the same direction until you let go, so nobody veers off mid-stride
+    let f = controlRig.forward();
+    if (this._rig !== controlRig) { if (this._rig && this._fw && Math.hypot(mx, my) > 0.2) this._hold = this._fw; this._rig = controlRig; }
+    if (this._hold) { if (Math.hypot(mx, my) < 0.2) this._hold = null; else f = this._hold; }
+    this._fw = this._hold || { x: f.x, z: f.z };
     const rx = -f.z, rz = f.x;
     let wx = rx * mx + f.x * my, wz = rz * mx + f.z * my;
     const mag = Math.min(1, Math.hypot(wx, wz));
@@ -132,6 +137,16 @@ export class Player {
     if (this.loc === 'world') { p.x = clamp(p.x, -246, 246); p.z = clamp(p.z, -246, 246); }
     world.col.resolve(p, 0.36, p.y, 1.7, this.loc);
     if (g.colliderHook) g.colliderHook(this);
+    // two of you never stand inside each other: walk into your partner and you each give way a little (a hug, a bench
+    // or a game of tennis puts you close on purpose and is left alone)
+    const q = g.partnerOf(this);
+    if (q && q.loc === this.loc && this.mode === 'foot' && q.mode === 'foot' && !this.emote && !q.emote && !this.court && !q.court && this.anim.action !== 'hug' && q.anim.action !== 'hug') {
+      const dx = p.x - q.pos.x, dz = p.z - q.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.6 && Math.abs(p.y - q.pos.y) < 1.2) {
+        if (d < 0.01) p.x += this.slot ? 0.3 : -0.3; else { const k = (0.6 - d) * 0.5 / d; p.x += dx * k; p.z += dz * k; }
+        world.col.resolve(p, 0.36, p.y, 1.7, this.loc);
+      }
+    }
     const ground = g.groundAt(p.x, p.z, p.y, this.loc);
     const waterDepth = this.loc === 'world' ? -world.height(p.x, p.z) : 0;
     const wasGrounded = this.grounded;

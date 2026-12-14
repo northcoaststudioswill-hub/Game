@@ -154,9 +154,14 @@ export function createTouchUI(input, ui) {
     const up = () => { t.buttons[name] = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
+  // the controls cover the touch player's own view (the whole screen, or their half of a split screen with a partner on
+  // a controller), so a thumb on the partner's half doesn't steer you
+  const api = { wrap, rect: null, setDriving(on) { wrap.classList.toggle('driving', on); } };
   addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || e.target.closest('.tb') || e.target.closest('.interactive')) return;
-    if (e.clientX < innerWidth * 0.45 && t.stick.id === null) { Object.assign(t.stick, { id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY }); stick.style.left = e.clientX - 60 + 'px'; stick.style.top = e.clientY - 60 + 'px'; stick.classList.add('on'); }
+    const r = api.rect || { x: 0, y: 0, w: innerWidth, h: innerHeight };
+    if (e.clientX < r.x || e.clientX > r.x + r.w || e.clientY < r.y || e.clientY > r.y + r.h) return;
+    if (e.clientX < r.x + r.w * 0.45 && t.stick.id === null) { Object.assign(t.stick, { id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY }); stick.style.left = e.clientX - r.x - 60 + 'px'; stick.style.top = e.clientY - r.y - 60 + 'px'; stick.classList.add('on'); }
     else if (t.look.id === null) Object.assign(t.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
   });
   addEventListener('pointermove', (e) => {
@@ -165,5 +170,5 @@ export function createTouchUI(input, ui) {
   });
   const end = (e) => { if (e.pointerId === t.stick.id) { t.stick.id = null; knob.style.transform = ''; stick.classList.remove('on'); } if (e.pointerId === t.look.id) t.look.id = null; };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
-  return { wrap, setDriving(on) { wrap.classList.toggle('driving', on); } };
+  return api;
 }

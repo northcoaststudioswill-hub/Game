@@ -158,8 +158,17 @@ export class Cozy {
     if (g.emotes) g.emotes.stop(p);
     const c = g.world.col.near(b.x, b.z, 0.5, 'world').find((k) => k.type === 'box' && Math.abs(k.x - b.x) < 0.05 && Math.abs(k.z - b.z) < 0.05);
     if (c) g.world.col.remove(c);
-    p.vel.set(0, 0, 0); p.emote = 'bench'; p.benchAt = { b, c, t: 0, healT: 0 };
-    p.pos.set(b.x + Math.sin(b.rot) * 0.1, b.y, b.z + Math.cos(b.rot) * 0.1); p.yaw = b.rot;
+    // the bench is long enough for two: if your partner is already sitting here, they shuffle along and you sit beside them
+    const q = g.partnerOf(p), mate = q && q.emote === 'bench' && q.benchAt && (q.benchAt.b === b || q.benchAt.b.of === b) ? q : null;
+    let seat = b;
+    if (mate) {
+      const sx = Math.cos(b.rot), sz = -Math.sin(b.rot), side = (p.pos.x - b.x) * sx + (p.pos.z - b.z) * sz >= 0 ? 1 : -1;
+      mate.benchAt.b = { ...b, x: b.x - sx * 0.48 * side, z: b.z - sz * 0.48 * side, of: b };
+      seat = { ...b, x: b.x + sx * 0.48 * side, z: b.z + sz * 0.48 * side, of: b };
+    }
+    p.vel.set(0, 0, 0); p.emote = 'bench'; p.benchAt = { b: seat, c, t: 0, healT: 0 };
+    p.pos.set(seat.x + Math.sin(b.rot) * 0.1, b.y, seat.z + Math.cos(b.rot) * 0.1); p.yaw = b.rot;
+    if (mate) { p.ch.face.expression = mate.ch.face.expression = 'happy'; p.exprT = mate.exprT = 2; return; }
     p.ch.face.expression = 'happy'; p.exprT = 2;
   }
   /** Sit on a seat indoors or out: b = { x, z, rot, y, out }. The seat's collider is switched off while you sit. */
