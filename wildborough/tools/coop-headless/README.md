@@ -21,3 +21,7 @@ phone: `W=390 H=844 node --import ./reg.mjs run5.mjs`, free play: `SECS=240 node
 ## Round 28
 - `run12.mjs`: driving together (driver + passenger, passenger opens their menu and hops out mid-ride) and fishing side by side (double catches). `run13.mjs` traces car speed with a passenger.
 - Fix found: a double catch showed two toasts for the same +◈15.
+
+## Round 29
+- `t28.mjs` (8 checks): emote menu with your partner (high five, hug), no hug or high five while either of you is busy (carrying, fishing, mid-match, on a bench, in a menu, taking a photo, in the balloon), picnic for two sits side by side, view bench for two.
+- `run14.mjs`: logged hangout session (emotes, dancing, view bench at sunset, photo mode).

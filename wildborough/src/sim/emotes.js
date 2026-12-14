@@ -7,7 +7,10 @@ export class Emotes {
   constructor(game) { this.game = game; this.timers = []; }
   later(t, fn) { this.timers.push({ t, fn }); }
   partner(p) {
-    return this.game.players.find((q) => q && q !== p && q.loc === p.loc && q.mode === 'foot' && (!q.dialog || q.dialog.title === 'Emote') && p.pos.distanceTo(q.pos) < 3.5) || null; // both opening the menu at once is the natural thing to do
+    // not while either of you is busy: carrying, fishing, mid-match, on a bench, in the balloon, in a menu or taking a photo
+    const busy = (o) => o.carry || o.fishing || o.court || o.benchAt || o.photo || o.menuOpen || o.emote === 'balloon';
+    if (busy(p)) return null;
+    return this.game.players.find((q) => q && q !== p && q.loc === p.loc && q.mode === 'foot' && !busy(q) && (!q.dialog || q.dialog.title === 'Emote') && p.pos.distanceTo(q.pos) < 3.5) || null; // both opening the menu at once is the natural thing to do
   }
   friend(p) {
     const g = this.game; let best = null, bd = 3.2;

@@ -205,7 +205,12 @@ export class Cozy {
   picnic(p) {
     const g = this.game;
     if (g.emotes) g.emotes.stop(p);
-    p.pos.set(PICNIC.x + (Math.random() - 0.5) * 1.2, g.world.height(PICNIC.x, PICNIC.z) + 0.03, PICNIC.z + (Math.random() - 0.5) * 0.8); p.vel.set(0, 0, 0);
+    // if your partner is already on the blanket, sit down beside them rather than on top of them
+    const mate = g.partnerOf && g.partnerOf(p), on = mate && mate.emote === 'sit' && Math.hypot(mate.pos.x - PICNIC.x, mate.pos.z - PICNIC.z) < 2.5;
+    const ax = Math.cos(PICNIC.rot), az = -Math.sin(PICNIC.rot), side = on && ((mate.pos.x - PICNIC.x) * ax + (mate.pos.z - PICNIC.z) * az) > 0 ? -1 : 1;
+    const px = on ? PICNIC.x + ax * 0.5 * side : PICNIC.x + (Math.random() - 0.5) * 0.4, pz = on ? PICNIC.z + az * 0.5 * side : PICNIC.z + (Math.random() - 0.5) * 0.3;
+    if (on) { mate.pos.x = PICNIC.x - ax * 0.5 * side; mate.pos.z = PICNIC.z - az * 0.5 * side; }
+    p.pos.set(px, g.world.height(PICNIC.x, PICNIC.z) + 0.03, pz); p.vel.set(0, 0, 0);
     p.emote = 'sit'; p.yaw = PICNIC.rot + Math.PI; p.ch.face.expression = 'happy'; p.exprT = 3;
     p.rec.health = p.rec.maxHealth;
     const q = g.partnerOf && g.partnerOf(p), both = q && q.emote === 'sit' && Math.hypot(q.pos.x - PICNIC.x, q.pos.z - PICNIC.z) < 2.5;
