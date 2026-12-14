@@ -758,7 +758,8 @@ export class KolusWay {
       const collarG = new THREE.TorusGeometry(0.088, 0.014, 4, 10);
       const finG = (s) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.2, s * 0.62, 0, -0.18, 0, 0, -0.26], 3)); g.computeVertexNormals(); return g; };
       const G = S.gate, rng = makeRng(808), gy = C.terrain(G.x, G.z);
-      this.swiftC = new THREE.Vector3(G.x + 12, gy + 10, G.z + 1);
+      // their loops go round high over the Low Gate's cut, above the walls either side of it (about 25 m up)
+      this.swiftC = new THREE.Vector3(G.x + 12, gy + 30, G.z + 1);
       this.swifts = Array.from({ length: 7 }, (_, k) => {
         const g = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group();
         // two thin fins of clay along its sides, swept back; the tube spins on its length between them
@@ -771,6 +772,17 @@ export class KolusWay {
         return { g, L, R, tube, spin: (rng() < 0.5 ? -1 : 1) * (5 + rng() * 4), a: rng() * 6.28, fa: (k % 2 ? 1 : -1) * (0.45 + rng() * 0.3), r: 8 + rng() * 9, ry: 0.5 + rng() * 0.4, hy: rng() * 4, ph: rng() * 9, last: new THREE.Vector3(), lastYaw: 0 };
       });
       this.swiftParty = { t: -1, cool: 12, gy, G };
+      // between dusk and dusk they lie in the Long Voice's old bed west of the gate, end to end along its
+      // middle, the way they were laid to carry the water, a little out of true where each came down
+      { const o = {}, e = new THREE.Euler();
+        this.swifts.forEach((w, k) => {
+          const x = G.x - 6.2 + k * 0.275 + (rng() - 0.5) * 0.03; wayDist(x, 0, o);
+          const z = o.z + (rng() - 0.5) * 0.06, x2 = x + 1; wayDist(x2, 0, o);
+          const yaw = Math.atan2(x2 - x, o.z - z) + (rng() - 0.5) * 0.12;
+          w.rest = new THREE.Vector3(x, C.terrain(x, z) + 0.03, z);
+          w.restQ = new THREE.Quaternion().setFromEuler(e.set(0, yaw, 0, 'YXZ'));
+        }); }
+      this._pipeFly = 0;
     }
 
     // out here the sky is the whole sky: on a clear night now and then a meteor scratches across it
@@ -860,8 +872,11 @@ export class KolusWay {
     for (const b of this.birds) b.g.visible = east && day;
     for (const b of this.bats) b.g.visible = east && !day;
     const dusk = night > 0.1 && night < 0.62 && player.x > 24;
-    for (const w of this.swifts) w.g.visible = dusk;
-    if (dusk) this._swifts(dt, player, sound, night);
+    // they get up out of the bed as the light goes, and come back down into it when the cinders come out
+    this._pipeFly = Math.max(0, Math.min(1, this._pipeFly + (dusk ? 1 : -1) * dt * 0.22));
+    const pipesOn = player.x > 24 && player.x < 130;
+    for (const w of this.swifts) w.g.visible = pipesOn;
+    if (pipesOn) this._swifts(dt, player, sound, night);
     // at dusk the shims go down into the joints of the stones they lie on, and come up again in the morning
     this._shimUp = Math.max(0, Math.min(1, (0.6 - night) / 0.1));
     for (const L of this.lizards) L.g.visible = east && day;
@@ -1448,28 +1463,52 @@ export class KolusWay {
   _swifts(dt, player, sound, night) {
     const P = this.swiftParty, C0 = this.swiftC, G = P.G;
     // the screaming party: a low pass east through the gate, one after another
+    const fly = this._pipeFly, f = fly * fly * (3 - 2 * fly);
+    if (fly === 0) {
+      // lying in the bed: still, but a gust rolls one over a little in its place, and he hears the wind across
+      // their open ends
+      for (const w of this.swifts) {
+        w.g.position.copy(w.rest); w.g.quaternion.copy(w.restQ); w.L.rotation.z = w.R.rotation.z = 0;
+        w.tube.rotation.z += dt * this.gust * 0.6 * Math.sign(w.spin);
+        w.last.copy(w.rest);
+      }
+      P.t = -1;
+      const r0 = this.swifts[3].rest;
+      if (Math.abs(player.x - r0.x) < 3 && Math.hypot(player.x - r0.x, player.z - r0.z) < 3) this._note('pipe-rest', r0.x, r0.z, 4);
+      return;
+    }
     if (P.t < 0) {
       P.cool -= dt;
-      if (P.cool < 0 && Math.abs(player.x - G.x) < 40) {
+      if (P.cool < 0 && fly > 0.98 && Math.abs(player.x - G.x) < 40) {
         P.t = 0; P.cool = 22 + Math.random() * 25;
         if (sound && sound.pipeRush) { sound.pipeRush(this.gate); }
         this._note(this.lives_pipe ? 'pipe-bed' : 'pipe-first', G.x, G.z, 40); this.lives_pipe = true;
       }
-    } else if ((P.t += dt) > 5.5) P.t = -1;
+    } else if ((P.t += dt) > 9.4) P.t = -1;
     for (let i = 0; i < this.swifts.length; i++) {
       const w = this.swifts[i];
       w.ph += dt; w.a += dt * w.fa * (1 + 0.25 * Math.sin(w.ph * 0.7 + i));
       let x = C0.x + Math.cos(w.a) * w.r, z = C0.z + Math.sin(w.a) * w.r * w.ry, y = C0.y + w.hy + Math.sin(w.a * 2 + i) * 1.5;
       if (P.t >= 0) {
         // each joins the line a beat after the one before; it is a smooth swing down and back up
-        const u = (P.t - i * 0.18) / 3.6, k = u > 0 && u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.8) : 0;   // fully on the line well before the gate
+        // a long swoop down out of the loop, onto the line well before the gate, and back up after it
+        const u = (P.t - i * 0.18) / 8, k0 = u > 0 && u < 1 ? Math.min(1, u / 0.4, (1 - u) / 0.4) : 0, k = k0 * k0 * (3 - 2 * k0);
         // the wind of each one going under the lintel sets the hanging tubes swinging, clay against clay
-        const gu = 12 / 34, pu = (P.t - dt - i * 0.18) / 3.6;
+        const gu = 20 / 42, pu = (P.t - dt - i * 0.18) / 8;
         if (pu < gu && u >= gu) { for (const c of this.chimes) c.v += (0.35 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1); if (i === 3) this._note('pipe-chime', G.x, G.z, 25); }
         if (k > 0) {
-          const lx = G.x - 12 + 34 * u, lz = G.z + Math.sin(u * 5 + i) * 1.2 * (1 - k * 0.6), ly = P.gy + 3.2 + (1 - k) * 6;
-          x += (lx - x) * k; y += (ly - y) * k; z += (lz - z) * k;
+          const lx = G.x - 20 + 42 * u, lz = G.z + Math.sin(u * 5 + i) * 1.2 * (1 - k * 0.6), ly = P.gy + 3.2 + (1 - k) * 6;
+          // over the cut first, then down into it (and on the way out, up out of it first): never through its walls
+          const kh = Math.min(1, k * 2), kv = Math.max(0, k * 2 - 1);
+          x += (lx - x) * kh; z += (lz - z) * kh; y += (ly - y) * kv;
         }
+      }
+      // and never through the rock: where a loop swings out over the cut's rim it rides up over it
+      { const tg = terrainHeight(x, z) + 2.2; if (y < tg) y = tg; }
+      if (f < 1) {
+        // getting up out of the bed, or coming back down to it: a slow rise first, then into the loop
+        const lift = Math.sin(f * Math.PI) * 1.2;
+        x = w.rest.x + (x - w.rest.x) * f; y = w.rest.y + (y - w.rest.y) * f + lift * (1 - f); z = w.rest.z + (z - w.rest.z) * f;
       }
       w.g.position.set(x, y, z);
       const dx = x - w.last.x, dz = z - w.last.z;
@@ -1481,9 +1520,11 @@ export class KolusWay {
       }
       w.last.set(x, y, z);
       // the fins hold steady; the tube spins on its length, faster down the line through the gate
-      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1);
-      const trim = 0.1 * Math.sin(w.ph * 2.3 + i);
+      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1) * f;
+      const trim = 0.1 * Math.sin(w.ph * 2.3 + i) * f;
       w.L.rotation.z = -trim; w.R.rotation.z = trim;
+      // settle level and in line with the bed over the last of the way down
+      if (f < 0.35) w.g.quaternion.slerp(w.restQ, 1 - f / 0.35);
     }
   }
 
