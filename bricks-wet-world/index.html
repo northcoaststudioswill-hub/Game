@@ -1716,8 +1716,8 @@ const HALL=building({x:0,z:-31,w:16,d:10,h:7,wall:'#f3ead8',roof:'#8a78d8',door:
 const GAS=building({x:29.4,z:11.6,w:10,d:7,h:4.6,wall:'#fff6e0',roof:'#ef4b4b',shop:'gas',sign:'GAS-N-GO',sub:'KEVIN TWO · SINCE 2017',sbg:'#ef4b4b',sfg:'#ffffff',ssc:'#ffe9a8'});
 {
  const g=GAS.g;
- for(const x of[-5,5])for(const z of[8,14])add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z]);
- gbox(g,0,5.3,11,12.5,.6,8.5,vinyl('#ef4b4b'),.2);
+ for(const x of[-5,5])for(const z of[8,11.8])add(CYL(.22,.22,5.3,12),vinyl('#ffffff'),g,[x,2.65,z]);
+ gbox(g,0,5.3,9.9,12.5,.6,6.3,vinyl('#ef4b4b'),.2);
  for(const x of[-2.2,2.2]){gbox(g,x,0,11,1,1.8,.7,vinyl('#ffffff'),.12);add(RBOX(.7,.4,.05,.04),GLASS,g,[x,1.35,11.37])}
  gbox(g,6.9,0,9.5,1.4,1.5,1.4,vinyl('#2f6fdb'),.3);   /* the blue slushie machine, as a step */
  /* Kevin on his pole */
@@ -8087,7 +8087,12 @@ function updLake(dt){const E=LAKEEV;if(!E.water||state!=='play')return;
  {const _ul=updLake;updLake=function(dt){_ul(dt);if(state!=='play'||!E.junk)return;if(E.st===1&&E.t>8.5)E.junk.visible=true;
   if(E.st===3&&!INDOOR&&P.y<-1)for(const[x,z,line]of E.junkAt)if(Math.hypot(P.x-x,P.z-z)<2.6){sayOnce('junk'+x,line);break}}}
 }
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.6 · LAKE SQUARE';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.6'}
+/* 34.7: keep every front door's path clear of trees (a tree stood on the path of the columned house by the H.O.A.) */
+{const S=window.__SETTLE=(window.__SETTLE||[]);for(const b of BLDS){const g=b.g,ry=g.rotation.y,cs=Math.cos(ry),sn=Math.sin(ry),gx=g.position.x,gz=g.position.z,dx=b.dx||0,D=b.D||6;
+  const inPath=(x,z)=>{const ax=x-gx,az=z-gz,lx=ax*cs-az*sn,lz=ax*sn+az*cs;return Math.abs(lx-dx)<2.8&&lz>D/2-.3&&lz<D/2+6};
+  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i];if(inPath(t.c.x,t.c.z)){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('doorpath tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}
+  for(const t of WOODT)if(!t.gone&&inPath(t.x,t.z))woodsDrop(t)}}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 34.7 · TIDY TOWN';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='34.7'}
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
