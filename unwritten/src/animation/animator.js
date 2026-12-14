@@ -32,6 +32,7 @@ export class Animator {
     this.lookYaw = 0; this.lookPitch = 0;
     this.wind = null;                          // { x, z, k }: a world direction the wind blows toward and how hard (set by the world)
     this.brF = 0; this.brR = 0; this.brK = 0;  // bracing into it, eased
+    this.shield = 0;                           // a forearm up across the eyes against blown grit, eased
     this.lastAttackKey = -1;
     this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
   }
@@ -96,6 +97,20 @@ export class Animator {
         for (const a of [O.armL, O.armR]) v[a + A.hand] *= 1 - 0.08 * k;   // the arms drawn in a little
         this.brSquint = into;
       } else this.brSquint = 0;
+      // and when the wind in his face is carrying grit (w.grit) he puts his left forearm up across his eyes and
+      // turns his face a little from it, standing or going slowly; the arm comes down as the gust drops
+      const intoRaw = Math.max(0, -this.brF) * this.brK, gr = w && w.grit ? w.grit : 0;
+      const wantS = gr > 0 && !(c.aim > 0.05) && !(c.gesture && c.gesture.w > 0.05) ? smoothstep(0.25, 0.55, intoRaw) * gr * (1 - smoothstep(1.8, 3.2, speed)) * on : 0;
+      this.shield = damp(this.shield, wantS, wantS > this.shield ? 4 : 2.2, dt);
+      if (this.shield > 0.002) {
+        const k = this.shield * this.shield * (3 - 2 * this.shield), o = O.armL, sx = M.shoulderX;
+        const hy = (M.headY - M.shoulderY) + 0.03, tr = Math.sin(this.time * 9.7) * 0.004 * k;   // (a little tremor, holding it there)
+        const T = [-(sx + 0.1), hy + 0.05 + tr, 0.17], P = [1, -0.25, 0.35];
+        for (let i = 0; i < 3; i++) { v[o + A.hand + i] += (T[i] - v[o + A.hand + i]) * k; v[o + A.pole + i] += (P[i] - v[o + A.pole + i]) * k; v[o + A.wrist + i] *= 1 - k; }
+        v[o + A.curl] += (0.45 - v[o + A.curl]) * k; v[o + A.lock] *= 1 - k;
+        v[O.clav] += 0.04 * k;                                   // the shoulder comes up with it
+        v[O.head] += 0.12 * k; v[O.head + 1] -= 0.22 * k * (this.brR >= 0 ? 1 : -1);   // face down and turned away
+      }
     }
 
     // landing spring (critically damped-ish), kicked by controller events

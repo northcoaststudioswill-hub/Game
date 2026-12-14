@@ -1104,7 +1104,9 @@ export class KolusWay {
       const lip = Math.max(0, Math.min(1, (player.x - 113) / 7)) * (0.35 + 0.65 * Math.max(0, Math.min(1, (this._klift ?? 0) / 7))) * (1 - 0.7 * Math.max(0, Math.min(1, (night - 0.4) / 0.3)));
       const wx = g - lip * 0.8, k = Math.min(1, Math.hypot(wx, 0.12 * g) );
       const B = this.brace || (this.brace = { x: 1, z: 0, k: 0 });
-      B.x = wx >= 0 ? 1 : -1; B.z = 0.15 * Math.sin(this.gustT * 0.07); B.k = k; }
+      B.x = wx >= 0 ? 1 : -1; B.z = 0.15 * Math.sin(this.gustT * 0.07); B.k = k;
+      // what the wind is carrying: sand, in the hardest gusts out on the Way (the fine grit at the lip is only flecks)
+      B.grit = Math.min(1, Math.max(0, (this.gust - 0.68) / 0.25) * out); }
     // (and the air coming up the face, heard only near the lip; it is strongest when the sun is high)
     if (sound && sound.setDrop) sound.setDrop(Math.max(0, Math.min(1, (player.x - 108) / 12)) * (1 - 0.6 * Math.max(0, Math.min(1, (night - 0.4) / 0.3))), Math.max(0, Math.min(1, (this._klift ?? 0) / 7)));
     // out east only: the sand, the small lives and the chimes are not worth a frame anywhere else
