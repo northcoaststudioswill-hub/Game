@@ -6,7 +6,10 @@ import * as THREE from 'three';
 import { FACE } from './anatomy.js';
 
 const D2R = Math.PI / 180;
-const N = 1024;
+// the face's drawn layer, per expression: 1024 square on a desk, 512 on a phone, where six named people painted at
+// 1024 (a line layer and a mask for each face they wear) were enough to make the browser drop the page
+let N = 1024;
+export const setFaceRes = (n) => { N = n; };
 
 const bez = (p0, c1, c2, p3, t) => {
   const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;

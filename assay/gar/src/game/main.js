@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { faceFor } from '../char/expression.js';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
+import { setFaceRes } from '../char/face.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
@@ -37,6 +38,7 @@ const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
+setFaceRes(qName === 'mobile' || qName === 'test' ? 512 : 1024);   // see char/face.js
 const PRESET = {
   high: { r: QUALITY.high, world: 1, char: 0.75, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 },
   mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.55, shadow: 1024, watchers: false, line: [6, 2], crowd: 0.38 },
@@ -2481,7 +2483,7 @@ async function folkFighter(id, name) {
   if (id === 'lucan' || ASSAY2[id]) return bossFighter(id, ASSAY2[id]?.name || name);
   if (FOLKF[id]) return FOLKF[id];
   G.waiting = true; const c = await buildCharacterAsync({ ...FOLK_OWN[id], expressive: true }, { quality: P.char * 0.75 }, SLICE);   /* a face that moves when they speak (char/expression.js) */
-  if (c.expr) for (const _ of c.expr.warmSome(['mask', 'stern', 'worry', 'set', 'grief', 'smirk', 'fury'], renderer)) await new Promise(r => setTimeout(r, 0));
+  if (c.expr) for (const _ of c.expr.warmSome(qName === 'mobile' ? ['mask', 'stern'] : ['mask', 'stern', 'worry', 'set', 'grief', 'smirk', 'fury'], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 24, poise: 12, speed: 3.6, team: id === 'merrow' ? 'teal' : 'violet', name });
   f.trail = G.fx.trail(c.sockets.blade, [1, 0.9, 0.8]); f.update(1 / 60); chalked(f); c.root.visible = false; warmAll();
@@ -2492,7 +2494,7 @@ async function bossFighter(id, name) {
   if (BOSSF[id]) return BOSSF[id];
   G.waiting = true;
   const c = await buildCharacterAsync({ ...(id === 'lucan' ? LUCAN : ASSAY2[id]), expressive: true }, { quality: P.char * 0.8 }, SLICE);
-  if (c.expr) for (const _ of c.expr.warmSome([...(BOSS_FACE[id] || ['stern', 'strain']), 'strike', 'shout', 'hurt', 'shut', 'strain'], renderer)) await new Promise(r => setTimeout(r, 0));
+  if (c.expr) for (const _ of c.expr.warmSome(qName === 'mobile' ? (BOSS_FACE[id] || ['stern', 'strain']) : [...(BOSS_FACE[id] || ['stern', 'strain']), 'strike', 'shout', 'hurt', 'shut', 'strain'], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.6, team: id === 'corin' ? 'none' : 'teal', boss: true, name });
   f.faces = BOSS_FACE[id] || ['stern', 'strain'];
