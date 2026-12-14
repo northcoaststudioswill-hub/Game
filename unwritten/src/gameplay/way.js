@@ -1132,6 +1132,8 @@ export class KolusWay {
         // breaks loose a little up-wind of him, so it comes past
         const o = {}; wayDist(player.x, player.z, o);
         b.s = Math.max(0.12, o.s - 0.08 - Math.random() * 0.05); b.off = (Math.random() * 2 - 1) * 0.6; b.live = true; b.y = 0; b.vy = 0;
+        // torn loose from the dry ground: it comes up out of a little puff of dust, not out of nothing
+        b.sc = 0; b.born = true; b.gone = false;
       }
       // a dust devil walking down the Way picks up a ball of brush it meets: it goes round and up in the
       // whirl, spinning, a few times, and is dropped again a little further on to bounce and roll on
@@ -1142,7 +1144,7 @@ export class KolusWay {
           const up = Math.min(1, C.t / 1.1), e = up * up * (3 - 2 * up), h = C.h * e * (0.85 + 0.15 * Math.sin(C.t * 2.3));
           C.a += dt * (5.2 - 1.6 * e);
           const r = C.r0 + (0.45 + e * 0.9 - C.r0) * Math.min(1, C.t / 0.5) + 0.1 * Math.sin(C.t * 3) * e, hh = h / DEVIL.height, lean = hh * hh * 1.6;
-          b.m.position.set(D.x + Math.cos(C.a) * r + lean, D.y + b.R + h, D.z + Math.sin(C.a) * r);
+          b.m.position.set(D.x + Math.cos(C.a) * r + lean, D.y + b.R + h + C.dy * (1 - e), D.z + Math.sin(C.a) * r);
           b.m.rotation.set(C.t * 6.5, C.t * 4.1, C.t * 2.7); b.m.visible = true;
           continue;
         }
@@ -1154,7 +1156,8 @@ export class KolusWay {
       } else if (D.life > 0 && b.capCool <= 0 && b.y < 0.6) {
         const cx = b.m.position.x - D.x, cz = b.m.position.z - D.z;
         if (cx * cx + cz * cz < 2.6) {
-          b.cap = { t: 0, dur: 2.4 + Math.random() * 1.8, a: Math.atan2(cz, cx), h: 1.6 + Math.random() * 1.6, r0: Math.hypot(cx, cz) };
+          // taken up from the height it lay at, which need not be the ground under the whirl's foot
+          b.cap = { t: 0, dur: 2.4 + Math.random() * 1.8, a: Math.atan2(cz, cx), h: 1.6 + Math.random() * 1.6, r0: Math.hypot(cx, cz), dy: b.m.position.y - D.y - b.R };
           if (sound && sound.whoosh && Math.hypot(D.x - player.x, D.z - player.z) < 20) sound.whoosh(b.m.position, 0.5, true);
           continue;
         }
@@ -1191,11 +1194,20 @@ export class KolusWay {
         b.y = 0; b.vy = speed > 1.5 ? (0.8 + Math.random() * 1.6) * Math.min(1, speed / 4) : 0;
       }
       b.roll += dt * speed / b.R;
-      b.m.position.set(x, ground + b.R * 0.85 + b.y, z);
-      b.m.rotation.set(0, Math.atan2(sp.sz, -sp.sx), 0); b.m.rotateX(b.roll);   // local +z faces down the Way: roll over forwards
+      // once the wind has dropped it lies where it stopped, and only rocks a little in a breeze, till a gust
+      // takes it on again; it is let go only when he is well away from it
+      const pdx = x - player.x, pdz = z - player.z;
+      if (b.born) { b.born = false; this._puff(x, ground + 0.03, z, 0, 0, 0.7); }
+      { const pd2 = pdx * pdx + pdz * pdz; if (!b.gone && pd2 > 2025) b.gone = true; else if (b.gone && pd2 < 1600) b.gone = false; }
+      b.sc = b.gone ? (b.sc ?? 1) - dt * 0.8 : Math.min(1, (b.sc ?? 1) + dt / 0.6);
+      const sc = b.sc >= 1 ? 1 : Math.max(0, b.sc) * (2 - Math.max(0, b.sc));
+      b.m.scale.setScalar(Math.max(0.001, sc));
+      b.m.position.set(x, ground + b.R * 0.85 * sc + b.y, z);
+      b.m.rotation.set(0, Math.atan2(sp.sz, -sp.sx), 0); b.m.rotateX(b.roll);
+      if (speed < 0.6 && b.y === 0 && this.gust > 0.04) { b.rk = (b.rk || 0) + dt * (2.4 + b.R); b.m.rotateX(Math.sin(b.rk) * Math.min(0.12, this.gust * 0.35) * (1 - speed / 0.6)); }   // local +z faces down the Way: roll over forwards
       b.m.visible = true;
-      // gone over the lip, or stalled when the wind died
-      if (b.s > 0.995 || (speed < 0.25 && b.y === 0)) { b.live = false; b.wait = 6 + Math.random() * 18; }
+      // gone over the lip, or let go once he is far from it
+      if (b.s > 0.995 || b.sc <= 0) { b.live = false; b.gone = false; b.sc = 1; b.wait = 6 + Math.random() * 18; }
     }
   }
 
