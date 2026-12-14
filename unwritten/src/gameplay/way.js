@@ -1532,9 +1532,14 @@ export class KolusWay {
     ax = ax * (1 - back) + (h.hx - g.position.x) * back * 0.2; az = az * (1 - back) + (h.hz - g.position.z) * back * 0.2;
     const al = Math.hypot(ax, az) || 1, len = 1.6 + Math.random() * 1.8;
     let x1 = g.position.x + ax / al * len, z1 = g.position.z + az / al * len;
+    // in the strong part of a gust the open flakes catch it like a sail: the leap goes long, carried off
+    // down-wind, and comes down skittering further
+    const gw = Math.max(0, this.gust - 0.5) * 2, blown = gw > 0.35;
+    if (gw > 0) { x1 += gw * 1.6; }
     // stay on the Way's ground: if the landing would be off it, come down short, by the patch
     const o = {}; const wd = wayDist(x1, z1, o); if (wd > o.hw * 0.92) { x1 = (x1 + h.hx) / 2; z1 = (z1 + h.hz) / 2; }
-    h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 };
+    h.hop = { roll: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 0.32 + len * 0.06 + gw * 0.12, x0: g.position.x, y0: g.position.y, z0: g.position.z, x1, z1, y1: this._top(x1, z1), arc: 0.25 + len * 0.12 + gw * 0.15, blown };
+    if (blown && Math.hypot(fx - g.position.x, fz - g.position.z) < 3) this._note('spall-wind', g.position.x, g.position.z, 6);
     g.rotation.y = Math.atan2(x1 - g.position.x, z1 - g.position.z);
     h.wl.visible = h.wr.visible = true; h.skid = null; h.bask = null; g.rotation.z = 0;
     if (sound && sound.spallFlick) sound.spallFlick(g.position);
@@ -1563,7 +1568,7 @@ export class KolusWay {
         if (u >= 1) {
           // it comes down a chip again, and like any chip that lands it skips once and skitters a hand's width on
           h.hop = null; h.wl.visible = h.wr.visible = false; h.rest = 0.6 + Math.random() * 0.8; g.rotation.z = 0;
-          const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), sl = 0.08 + Math.random() * 0.1;
+          const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), sl = (0.08 + Math.random() * 0.1) * (H.blown ? 2.2 : 1);
           h.skid = { t: 0, x0: H.x1, z0: H.z1, x1: H.x1 + fx * sl, z1: H.z1 + fz * sl, w: (Math.random() < 0.5 ? -1 : 1) };
           const near = Math.hypot(player.x - H.x1, player.z - H.z1) < 10;
           if (near && sound && sound.spallLand) sound.spallLand(g.position);
@@ -1597,14 +1602,15 @@ export class KolusWay {
       // It folds them at once if he comes close, or when the light goes.
       if (h.bask) {
         const B = h.bask; B.t += dt;
-        if ((d < 3 || !this._spallAwake) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
+        // and a strong gust makes it fold them down flat and hold on, rather than be lifted
+        if ((d < 3 || !this._spallAwake || this.gust > 0.8) && B.t < B.dur - 0.5) B.t = B.dur - 0.5 * Math.min(1, B.k / 0.55);
         const up = Math.min(1, B.t / 0.9), down = Math.min(1, Math.max(0, (B.dur - B.t) / 0.5));
-        const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * 0.06);
+        const k = 0.55 * Math.min(up * up * (3 - 2 * up), down) * (1 + Math.sin(B.t * 23 + h.hx) * (0.06 + 0.14 * Math.max(0, this.gust - 0.3)));
         B.k = k; h.wl.rotation.z = k; h.wr.rotation.z = -k;
         if (B.t >= B.dur) { h.bask = null; h.wl.visible = h.wr.visible = false; h.wl.rotation.z = h.wr.rotation.z = 0; }
       } else if (h.dawnT > 0 && (h.dawnT -= dt) <= 0 && this._spallAwake && !h.skid && d > 3) {
         h.bask = { t: 0, dur: 1.3 + Math.random() * 0.6, k: 0 }; h.wl.visible = h.wr.visible = true;
-      } else if (this._spallAwake && !h.skid && !T && d > 4 && d < 30 && Math.random() < dt * 0.045) {
+      } else if (this._spallAwake && !h.skid && !T && d > 4 && d < 30 && this.gust < 0.6 && Math.random() < dt * 0.045) {
         h.bask = { t: 0, dur: 2.6 + Math.random() * 2.4, k: 0 }; h.wl.visible = h.wr.visible = true;
         if (d < 18) this._note('spall-bask', g.position.x, g.position.z, 4);
       }
