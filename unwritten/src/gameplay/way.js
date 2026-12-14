@@ -619,12 +619,13 @@ export class KolusWay {
       const beetleBody = bakeParts([[new THREE.CylinderGeometry(0.019, 0.02, 0.011, 12), new THREE.Matrix4().makeTranslation(0, 0.0095, 0)]]);
       const stampG = bakeParts([[new THREE.TorusGeometry(0.0095, 0.0018, 3, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)],
         [new THREE.BoxGeometry(0.0022, 0.001, 0.014), new THREE.Matrix4().makeTranslation(0, 0.0152, 0)]]);
-      this.beetles = Array.from({ length: 6 }, () => {
+      // they keep in three little colonies along the Way, three to each, the way tokens are kept in a pile
+      this.beetles = Array.from({ length: 9 }, (_, k) => {
         const g = new THREE.Group(); g.name = 'tally';
         g.add(new THREE.Mesh(beetleBody, shell)); g.add(new THREE.Mesh(stampG, mark));
         const legs = [];
         for (const sz of [-0.01, 0, 0.01]) for (const sx of [-1, 1]) { const l = new THREE.Mesh(legG, shell); l.position.set(sx * 0.014, 0.004, sz); g.add(l); legs.push(l); }
-        const sp = {}; spineAt(0.3 + rng() * 0.6, sp);
+        const sp = {}; spineAt([0.38, 0.6, 0.82][k % 3] + (rng() - 0.5) * 0.04, sp);
         const off = (rng() - 0.5) * 1.4, x = sp.x + sp.sx * off * sp.hw, z = sp.z + sp.sz * off * sp.hw;
         g.position.set(x, terrainHeight(x, z), z); g.rotation.y = rng() * 6.28; g.scale.setScalar(1.7); g.visible = false;
         this.group.add(g);
@@ -1043,11 +1044,27 @@ export class KolusWay {
 
   _beetles(dt, player) {
     const o = this._bo || (this._bo = {});
-    for (const B of this.beetles) {
-      const g = B.g; B.t += dt;
+    // a tally counts what keeps still: stand still long enough near them after dark and they come and stand
+    // round him in a ring, each up on its edge, turning, the way they stand to be counted themselves
+    const mv = Math.hypot(player.x - (this._bpx ?? player.x), player.z - (this._bpz ?? player.z));
+    this._bpx = player.x; this._bpz = player.z;
+    this._stillT = mv < 0.004 ? (this._stillT || 0) + dt : 0;
+    let ringN = 0;
+    for (let bi = 0; bi < this.beetles.length; bi++) {
+      const B = this.beetles[bi], g = B.g; B.t += dt;
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
       let speed = 0;
-      if (d < 1.4) {
+      const counting = this._stillT > 4 && d < 13 && Math.hypot(player.x - B.hx, player.z - B.hz) < 16;
+      if (counting) {
+        const a = bi * 1.047 + 0.4, tx = player.x + Math.sin(a) * 0.95, tz = player.z + Math.cos(a) * 0.95;
+        const td = Math.hypot(tx - g.position.x, tz - g.position.z);
+        if (td > 0.06) {
+          const want = Math.atan2(tx - g.position.x, tz - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          g.rotation.y += dy * Math.min(1, dt * 5); speed = Math.min(0.14, td * 2); B.pause = 0;
+          const x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
+          g.position.set(x, terrainHeight(x, z), z);
+        } else { B.pause = 2; ringN++; }
+      } else if (d < 1.4) {
         // he is close: turn away from him and hurry
         const away = Math.atan2(dx, dz); let dy = away - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         g.rotation.y += dy * Math.min(1, dt * 6); speed = 0.32; B.pause = 0;
@@ -1060,7 +1077,7 @@ export class KolusWay {
         g.rotation.y += B.turn * dt;
         speed = 0.09;
       }
-      if (speed > 0) {
+      if (speed > 0 && !counting) {
         let x = g.position.x + Math.sin(g.rotation.y) * speed * dt, z = g.position.z + Math.cos(g.rotation.y) * speed * dt;
         // keep to the Way, and to its own stretch of it: turn back toward home past either
         const wd = wayDist(x, z, o);
@@ -1082,6 +1099,7 @@ export class KolusWay {
       if (up2 > 0.3 && !B.surfaced) { B.surfaced = true; if (d < 20) this._puff(g.position.x, g.position.y + 0.04, g.position.z, 0, 0, 0.6); }
       if (up2 === 0) B.surfaced = false;
     }
+    if (ringN >= 2) this._note('tally-count', player.x, player.z, 3);
   }
 
   _hoppers(dt, player, sound) {

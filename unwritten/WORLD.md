@@ -479,7 +479,9 @@ shims ──slide from── him;  spalls ──scatter from── his feet;  ta
   length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
   through it, hooting with the wind in their bores, always east.
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
-  stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off.
+  stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep
+  in three small colonies. Stand still long enough among them and they come and stand round him in a ring,
+  on edge, turning: counting him. (A Draft draws whatever keeps still; a tally counts it.)
 - **Cinders.** Curled flakes of kiln ash that come out of the cracks in the escarpment at night and tumble
   over the stair head, curling and uncurling, their edges glowing faintly.
 - His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.

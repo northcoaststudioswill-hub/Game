@@ -27,7 +27,7 @@ export const LIVES = [
   { id: 'spalls', name: 'Spalls', sub: 'among the chips on the Way', notes: ['spall-first', 'spall-tick'] },
   { id: 'kites', name: 'Kiln-kites', sub: 'over the drop at the end of the Way', notes: ['kite-first', 'kite-call', 'kite-drop', 'kite-post'] },
   { id: 'pipes', name: 'Pipes', sub: 'over the Low Gate at dusk', notes: ['pipe-first', 'pipe-bed'] },
-  { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge'] },
+  { id: 'tallies', name: 'Tallies', sub: 'on the Way after dark', notes: ['tally-first', 'tally-edge', 'tally-count'] },
   { id: 'cinders', name: 'Cinders', sub: 'at the stair head at night', notes: ['cinder-first'] },
 ];
 
@@ -75,6 +75,7 @@ export const LIFE_NOTES = {
   'pipe-bed': 'They always go through the gate the same way: east, low, down the old bed. The way the Long Voice went, before it sank.',
   'tally-first': 'After dark small clay tokens come up out of the sand and walk the Way on six thin legs. Each has a mark stamped in its back. The Makers counted with tokens like these.',
   'tally-edge': 'A tally stopped, stood itself up on its edge and turned round slowly where it stood, the way you turn a token in your fingers to count it. When I came close it dropped flat and hurried off.',
+  'tally-count': 'I stood still a long while on the Way after dark, and the tallies came and stood round me in a ring, each one up on its edge and turning. Counting me, I think. When I moved they dropped flat and scattered.',
   'cinder-first': 'At night flakes of ash come out of the cracks in the escarpment and tumble over the stair head, curling and uncurling. Their edges still hold a little heat. I do not know where they keep it.',
   'crumb-kept': 'The crumbs found a kept line and gathered under it, nibbling, and it went thin and short. They do not know it is the one line that was right.',
 };
