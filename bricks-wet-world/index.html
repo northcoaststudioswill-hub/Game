@@ -8291,7 +8291,7 @@ if(GAS.kevCol){const c=GAS.kevCol,W2=GAS.wash;c.x=W2.x;c.z=W2.z;c.ry=W2.ry;c.cs=
 /* (Kevin's collider is made early at the old spot so the seeded town layout stays the same, and moved here) */
 if(GAS.wash){const W2=GAS.wash,cs=Math.cos(W2.ry),sn=Math.sin(W2.ry),S=window.__SETTLE=(window.__SETTLE||[]);
  for(let i=TREES.length-1;i>=0;i--){const t=TREES[i],dx=t.c.x-W2.x,dz=t.c.z-W2.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<4.2&&lz>-5&&lz<9){world.remove(t.g);const k=COLS.indexOf(t.c);if(k>=0)COLS.splice(k,1);TREES.splice(i,1);S.push('wash tree '+t.c.x.toFixed(0)+','+t.c.z.toFixed(0))}}}
-{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.6 · CALL HOME';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.6'}
+{const v=document.createElement('div');v.id='bwwVer';v.textContent='BUILD 35.7 · DRY LOTS';v.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:800 11px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.1em;pointer-events:none';const t=$('title');if(t)t.appendChild(v);window.__bww.BUILD='35.7'}
 /* ---------- 35.5 · THE TOWN'S HISTORY ----------
    Nine bronze markers from the Mistake Bay Historical Society, one at each old landmark. Read in order they tell the
    town's story as the show tells it: City Hall (1971), the lake (1986), the water park vote (1988), Kevin on his pole
@@ -8346,6 +8346,72 @@ function histPrompt(){if(INDOOR||state!=='play')return null;let b=-1,bd=1.7;for(
  if(b<0)return null;return{t:'Read the marker'+(detFound('hm'+b)?'':' · new'),f:()=>histRead(b)}}
 {const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return histPrompt()}}
 window.__bww&&(window.__bww.HIST=HIST);
+/* round 35.7: the three big lots across the bay (Lucky Dome, the Mall, Gutter Lanes) were acres of empty asphalt. No parked cars (Will:
+   no car without a cast member in it). They get what a lot in a wet town has instead: puddles that Brick can squeegee for a few bucks,
+   storm drains, a row of trees along each edge, a sign at each entrance, two stray carts at the Mall, the Mall's west wing boarded up
+   since the 2017 flood (canon: "the west wing lasted till the flood"), and a valet stand at the Lucky Dome. Mine (flagged). */
+var LOTX={pud:[],lots:[]};
+{const H=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
+ const pudM=new THREE.MeshStandardMaterial({color:'#4f6f8f',roughness:.04,metalness:.35,transparent:true,opacity:.82,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const rimM=new THREE.MeshStandardMaterial({color:'#2e3034',roughness:.9,transparent:true,opacity:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const grate=vinyl('#2a2c30',{roughness:.6,metalness:.4}),curb=vinyl('#b8b2a6',{roughness:.95}),soil=vinyl('#5a4430',{roughness:1}),grass=vinyl('#5fa048',{roughness:.9});
+ const trunk=vinyl('#6a4a2a',{roughness:.9}),leaf=vinyl('#3f8a3a',{roughness:.8}),post=vinyl('#5a5e66',{roughness:.5,metalness:.3});
+ const onLot=(x,z,cx)=>{const d=Math.abs(x-cx);return d>3.3&&d<18.2&&roadD(x,z)>RW/2+.8&&spotFree(x,z)};
+ const DEF=[['casino',-60,-244,['LUCKY DOME PARKING','THE HOUSE ALWAYS FLOODS','#7a1f2b','#ffd23d']],
+            ['mall',62,-244,['MALL PARKING','RETURN YOUR CART. NOBODY DOES.','#2f6fdb','#ffffff']],
+            ['lanes',152,-252,['GUTTER LANES PARKING','BALLS ROLL DOWNHILL. SO DO CARTS.','#ff5fa2','#ffffff']]];
+ DEF.forEach(([k,cx,z1,sg],li)=>{const z0=zbv(cx)-RW/2-1.5,L={k,cx,z0,z1,pud:[]};LOTX.lots.push(L);
+  /* puddles: the low spots of the lot, where the water sits */
+  let tries=0;while(L.pud.length<7&&tries<90){tries++;const x=cx+(H(li,tries)<.5?-1:1)*(4+H(tries,li)*13.5),z=z0-3-H(tries*.7,li+3)*(z0-z1-6),r=1.1+H(tries,li*2.3)*1.5,sq=.55+H(li*1.7,tries)*.35;
+   if(!onLot(x,z,cx)||!onLot(x+r,z,cx)||!onLot(x-r,z,cx))continue;if(L.pud.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r+1.6))continue;
+   const y=terrainH(x,z)+.085,a=H(x,z)*Math.PI,g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=a;world.add(g);
+   const rim=new THREE.Mesh(new THREE.CircleGeometry(1,28),rimM);rim.rotation.x=-Math.PI/2;rim.scale.set(r*1.12,sq*r*1.12,1);rim.position.y=-.004;g.add(rim);
+   const w=new THREE.Mesh(new THREE.CircleGeometry(1,28),pudM);w.rotation.x=-Math.PI/2;w.scale.set(r,sq*r,1);g.add(w);
+   const p={i:LOTX.pud.length,x,z,y,r,sq,a,g,w,rim,lot:L,gone:false,t:0};L.pud.push(p);LOTX.pud.push(p)}
+  /* storm drains down the aisle */
+  for(const sx of[-1,1])for(const f of[.3,.7]){const x=cx+sx*10.6,z=z0-(z0-z1)*f;if(!onLot(x,z,cx))continue;const y=terrainH(x,z)+.08;
+   add(RBOX(.9,.03,.6,.01),grate,world,[x,y,z]);for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.06,.035,.5),vinyl('#141518'),world,[x-.3+i*.15,y+.005,z])}
+  /* trees along both edges, each in a curbed island */
+  for(const sx of[-1,1])for(let z=z0-2;z>z1+3;z-=8.4){const x=cx+sx*20.2;if(!spotFree(x,z)||roadD(x,z)<RW/2+1.2)continue;const y=terrainH(x,z);if(Math.abs(supportAt(x,z,y+3)[0]-y)>.1)continue;
+   add(RBOX(1.6,.22,1.6,.04),curb,world,[x,y+.11,z]);add(new THREE.BoxGeometry(1.36,.04,1.36),soil,world,[x,y+.23,z]);add(new THREE.BoxGeometry(1.2,.03,1.2),grass,world,[x,y+.255,z]);
+   const s=.8+H(x,z)*.35;add(CYL(.1*s,.13*s,1.6*s,8),trunk,world,[x,y+.25+.8*s,z]);add(SPH(.85*s,10,8),leaf,world,[x,y+.25+2*s,z]);add(SPH(.6*s,10,8),leaf,world,[x+.35*s,y+.25+2.5*s,z-.2*s]);
+   colCyl(x,z,.25,y,y+2.6)}
+  /* the entrance sign, set at the boulevard end of the drive */
+  {const x=cx-4.2,z=z0-1.2;if(spotFree(x,z)){const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);world.add(g);
+   for(const s of[-1,1])add(CYL(.06,.06,2.2,8),post,g,[s*1.15,1.1,0]);signPlane(g,signTex(sg[0],sg[1],sg[2],sg[3]),0,1.75,.04,2.6);signPlane(g,signTex(sg[0],sg[1],sg[2],sg[3]),0,1.75,-.04,2.6,Math.PI);colBox(x,z,1.3,.2,y,y+2.3,0)}}
+ });
+ /* the Mall: two stray carts, and the west wing boarded up since the flood */
+ {const L=LOTX.lots[1];for(const[f,sx]of[[.42,-1],[.66,1]]){const x=L.cx+sx*(5.6+f*4),z=L.z0-(L.z0-L.z1)*f;if(!onLot(x,z,L.cx))continue;const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=f*5;world.add(g);
+   add(RBOX(.8,.55,1,.05),vinyl('#d02828',{roughness:.4}),g,[0,.85,0]);for(const[a,b]of[[-.3,-.4],[.3,-.4],[-.3,.4],[.3,.4]])add(CYL(.08,.08,.05,8),DARK,g,[a,.1,b],[0,0,Math.PI/2]);
+   add(CYL(.03,.03,.7,6),vinyl('#c8ccd0'),g,[0,1.15,-.55],[0,0,Math.PI/2]);colBox(x,z,.5,.6,y,y+1.2,g.rotation.y)}
+  const mg=BAYB.mall;if(mg){mg.updateMatrixWorld(true);const V=new THREE.Vector3();const xs=[];for(let x=-14;x<=14;x+=4)if(Math.abs(x)>2.5){V.set(x,2.2,9.56);mg.localToWorld(V);xs.push([V.x,x])}
+   xs.sort((a,b)=>a[0]-b[0]);const ply=vinyl('#c8a070',{roughness:.9}),nail=vinyl('#5a5a5a');
+   const tx=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#c8a070';c.fillRect(0,0,w,h);c.strokeStyle='rgba(90,60,30,.35)';for(let i=0;i<9;i++){c.beginPath();c.moveTo(0,10+i*14);c.bezierCurveTo(80,6+i*14,170,16+i*14,w,9+i*14);c.stroke()}
+    c.fillStyle='#d8282f';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('WEST WING',w/2,52);c.fillStyle='#222';c.font='bold 18px sans-serif';c.fillText('CLOSED SINCE 2017',w/2,84);c.font='14px sans-serif';c.fillText('the mannequins are fine',w/2,110)});
+   xs.slice(0,2).forEach(([wx,lx],j)=>{add(RBOX(3.5,3.5,.08,.02),ply,mg,[lx,2.2,9.66]);if(j===0)add(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({map:tx}),mg,[lx,2.3,9.71]);
+    for(const a of[-1.5,1.5])for(const b of[-1.5,1.5])add(SPH(.035,6,4),nail,mg,[lx+a,2.2+b,9.71])});LOTX.west=xs.slice(0,2).map(q=>q[0])}}
+ /* the Lucky Dome's valet stand, by the door end of the drive */
+ {const L=LOTX.lots[0],x=L.cx+3.6,z=L.z1+5;if(spotFree(x,z)){const y=terrainH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=-Math.PI/2;world.add(g);
+   add(RBOX(.7,1.1,.5,.04),vinyl('#7a1f2b',{roughness:.5}),g,[0,.55,0]);add(RBOX(.8,.06,.6,.02),vinyl('#d8b060',{roughness:.3,metalness:.5}),g,[0,1.13,0]);
+   add(RBOX(.36,.4,.06,.02),vinyl('#2a2a30'),g,[0,1.4,-.2]);for(let i=0;i<6;i++)add(SPH(.025,6,4),vinyl('#d8b060',{metalness:.6,roughness:.3}),g,[-.12+(i%3)*.12,1.32+(i/3|0)*.14,-.16]);
+   signPlane(g,signTex('VALET','','#7a1f2b','#ffd23d'),0,.75,.26,.6);colBox(x,z,.45,.4,y,y+1.4,g.rotation.y);LOTX.valet={x,z,y}}}
+}
+function lotCount(L){return L.pud.filter(p=>p.gone||p.t>0).length}
+function lotSqueegee(p){if(p.gone||p.t>0)return;p.t=.001;SFX&&tone(300,520,.35,'triangle',.05);burst(p.x,p.y+.1,p.z,14,'#bfeaf5',3,2.5,.6,.8);
+ const first=!detFound('pd'+p.i);if(first){detMark('pd'+p.i);money+=2;$('cash').textContent='$'+money}
+ const L=p.lot,lines=["Squeegee. Push. Gone. Bro, I was born for this.","That's not a puddle anymore. That's a memory.","Lot's looking crisp, bro.","Water goes in the drain. Like the good Lord intended. Like Gary intended."];
+ setTimeout(()=>{const n=lotCount(L);if(n>=L.pud.length){if(!detFound('lot'+L.k)){detMark('lot'+L.k);money+=15;$('cash').textContent='$'+money;SFX.win();banner('LOT CLEANED',{casino:'Lucky Dome',mall:'Mall',lanes:'Gutter Lanes'}[L.k]+' lot is dry. +$15. Somebody will park in it someday.')}else say("Dry lot. Beautiful. Nobody's here to see it, bro.")}
+  else say(lines[(p.i+n)%lines.length]+(first?' +$2':''))},900)}
+function updLots(dt){if(state!=='play'||INDOOR)return;for(const p of LOTX.pud){if(p.t>0&&!p.gone){p.t+=dt;const k=Math.max(0,1-p.t/1.2);p.w.scale.set(p.r*k,p.sq*p.r*k,1);p.rim.material.opacity=.5;p.rim.scale.set(p.r*1.12*Math.max(k,.25),p.sq*p.r*1.12*Math.max(k,.25),1);if(k<=0){p.gone=true;p.g.visible=false}}}
+ /* splash when Brick runs through one */
+ const sp=Math.hypot(P.x-(LOTX.px??P.x),P.z-(LOTX.pz??P.z))/Math.max(dt,1e-3);LOTX.px=P.x;LOTX.pz=P.z;if((LOTX.st-=dt)>0)return;
+ for(const p of LOTX.pud){if(p.gone||Math.abs(P.y-p.y)>.35)continue;const dx=P.x-p.x,dz=P.z-p.z,c=Math.cos(p.a),s=Math.sin(p.a),u=dx*c-dz*s,v=dx*s+dz*c;
+  if((u*u)/(p.r*p.r)+(v*v)/(p.sq*p.sq*p.r*p.r)<1&&sp>2){LOTX.st=.28;burst(P.x,p.y+.05,P.z,6,'#bfeaf5',2.5,2.6,.45,.7);tone(180+Math.random()*60,90,.12,'sine',.04);P.soak=Math.max(P.soak||0,.5);sayOnce('lotSplash',"Lot puddles. The bay's way of saying hi.");break}}}
+{const _u=updStory;updStory=function(dt){_u(dt);try{updLots(dt)}catch(e){}}}
+function lotPrompt(){if(INDOOR||state!=='play')return null;let b=null,bd=9;for(const p of LOTX.pud){if(p.gone||p.t>0||Math.abs(P.y-p.y)>1)continue;const d=Math.hypot(P.x-p.x,P.z-p.z)-p.r;if(d<.9&&d<bd){bd=d;b=p}}
+ if(!b)return null;return{t:'Squeegee the puddle'+(detFound('pd'+b.i)?'':' · $2'),f:()=>lotSqueegee(b)}}
+{const _rp=riverPrompt;riverPrompt=function(){const r=_rp();if(r)return r;return lotPrompt()}}
+window.__bww&&(window.__bww.LOTX=LOTX);
 /* placement pass (woods): no tree inside a fence, a wall or a building that went up after the woods */
 {const S=window.__SETTLE=(window.__SETTLE||[]),cem=OUT.cem;for(const t of WOODT){if(t.gone)continue;const c=t.c;let bad=false;
   if(cem){const ry=cem.rotation.y,dx=t.x-cem.position.x,dz=t.z-cem.position.z;if(Math.abs(dx*Math.cos(ry)-dz*Math.sin(ry))<13.2&&Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))<16.2)bad=true}
