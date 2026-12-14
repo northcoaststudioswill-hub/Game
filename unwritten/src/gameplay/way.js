@@ -1216,7 +1216,21 @@ export class KolusWay {
       const dx = g.position.x - player.x, dz = g.position.z - player.z, d = Math.hypot(dx, dz);
       let speed = 0;
       const counting = this._stillT > 4 && d < 13 && Math.hypot(player.x - B.hx, player.z - B.hz) < 16;
-      if (counting) {
+      B.metCool = (B.metCool || 0) - dt;
+      if (B.meet && (counting || d < 1.4)) { const O = this.beetles[B.meet.o]; if (O.meet && O.meet.o === bi) O.meet = null; B.meet = null; B.metCool = 8; }
+      if (B.meet) {
+        // two that meet stand up face to face and count each other, a tock each in turn, a step higher every
+        // time, then turn their backs on each other and go on
+        const M = B.meet, O = this.beetles[M.o]; M.t += dt;
+        const want = Math.atan2(O.g.position.x - g.position.x, O.g.position.z - g.position.z); let dy = want - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        g.rotation.y += dy * Math.min(1, dt * 4); B.pause = 1;
+        if (M.lead) {
+          if (d < 8) this._note('tally-meet', g.position.x, g.position.z, 8);
+          const k = Math.floor((M.t - 0.7) / 0.55);
+          if (k >= 0 && k < 4 && k !== M.k) { M.k = k; const who = k % 2 === 0 ? B : O; if (sound && sound.tallyCount && d < 14) sound.tallyCount(who.g.position, k + 1); }
+        }
+        if (M.t > 3.4) { B.meet = null; B.metCool = 25 + Math.random() * 20; B.pause = 0; g.rotation.y = want + Math.PI + (Math.random() - 0.5) * 0.8; B.turn = 0; }
+      } else if (counting) {
         const a = bi * 1.047 + 0.4, tx = player.x + Math.sin(a) * 0.95, tz = player.z + Math.cos(a) * 0.95;
         const td = Math.hypot(tx - g.position.x, tz - g.position.z);
         if (td > 0.06) {
@@ -1240,6 +1254,11 @@ export class KolusWay {
       } else {
         // a slow amble with a wandering heading; now and then it stops and stands up on its edge to be counted
         if (Math.random() < dt * 0.25) B.pause = 1 + Math.random() * 2.5;
+        if (B.metCool <= 0) for (let oj = 0; oj < this.beetles.length; oj++) {
+          const O = this.beetles[oj]; if (oj === bi || O.meet || O.metCool > 0) continue;
+          const ox = O.g.position.x - g.position.x, oz = O.g.position.z - g.position.z;
+          if (ox * ox + oz * oz < 0.3) { B.meet = { o: oj, t: 0, lead: true, k: -1 }; O.meet = { o: bi, t: 0, lead: false }; break; }
+        }
         B.turn += (Math.random() - 0.5) * dt * 3; B.turn *= Math.max(0, 1 - dt);
         g.rotation.y += B.turn * dt;
         speed = 0.09;
@@ -1260,7 +1279,7 @@ export class KolusWay {
       // up on its edge, turning slowly the whole time it stands; down flat the moment it moves
       const up = speed === 0 && B.pause > 0.3 ? 1 : 0;
       B.edge = (B.edge || 0) + (up - (B.edge || 0)) * Math.min(1, dt * (up ? 3 : 10));
-      if (up) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
+      if (up && !B.meet) { g.rotation.y += dt * 0.7; if (d < 5) this._note('tally-edge', g.position.x, g.position.z, 6); }
       if (d < 4) this._note('tally-first', g.position.x, g.position.z, 5);
       const tilt = 1.45 * B.edge * B.edge * (3 - 2 * B.edge);
       g.rotation.x = 0; g.rotation.z = -tilt;
