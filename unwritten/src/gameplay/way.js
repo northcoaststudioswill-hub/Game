@@ -1317,7 +1317,7 @@ export class KolusWay {
       // just let go by a devil: ease from where it was dropped onto its line on the Way, no jump
       if (b.relX !== undefined) { b.fx = b.relX - x; b.fz = b.relZ - z; b.relX = undefined; }
       if (b.fx) { const f = Math.exp(-dt * 4); b.fx *= f; b.fz *= f; x += b.fx; z += b.fz; if (Math.abs(b.fx) + Math.abs(b.fz) < 0.01) b.fx = b.fz = 0; }
-      const ground = terrainHeight(x, z);
+      const ground = this._gAt(b.gq || (b.gq = {}), x, z, 0.004);   // (one lying still, or creeping in a lull, need not look again)
       // walk into one and it knocks against his legs: a dry crackle of twigs, a hop, and it goes on past him to
       // one side, the side it struck him on
       b.knock = Math.max(0, (b.knock ?? 0) - dt);
