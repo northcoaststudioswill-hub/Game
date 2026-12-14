@@ -484,7 +484,7 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
 - **Pipes.** Lengths of the clay pipe laid along the Long Voice's bed, with two thin fins, spinning on their
   length as they fly. At dusk they loop high over the gate and then come down the old bed in a line and
   through it, hooting with the wind in their bores, always east, knocking the chimes under the lintel as
-  they pass. Between dusk and dusk they lie end to end in the old bed west of the gate, the way they were laid.
+  they pass. Between dusk and dusk they lie end to end in the old bed west of the gate, the way they were laid; at dusk they get up out of it one at a time, not together, and at dawn they come back down into it the same way.
   Kicked, one rolls a hand's width with a hollow knock and lies where it stops; it never gets up by day. Each puffs up a little of the bed's dust as it lifts out and as it comes back down. A gust carries their dusk loop off east and spins them faster; the first hard push of one sounds across the nearest bore, a long low hoot.
 - **Tallies.** Clay counting tokens, each with a stamped mark, walking on six thin legs after dark. They
   stop and stand on edge and turn slowly where they stand; near him they drop flat and hurry off. They keep

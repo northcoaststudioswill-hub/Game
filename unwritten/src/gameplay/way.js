@@ -971,7 +971,7 @@ export class KolusWay {
     for (const b of this.bats) b.g.visible = east && this._cinderOn > 0;
     const dusk = night > 0.1 && night < 0.62 && player.x > 24;
     // they get up out of the bed as the light goes, and come back down into it when the cinders come out
-    this._pipeFly = Math.max(0, Math.min(1, this._pipeFly + (dusk ? 1 : -1) * dt * 0.22));
+    this._pipeFly = Math.max(0, Math.min(1, this._pipeFly + (dusk ? 1 : -1) * dt * 0.13));
     // lying in the bed they are small things: only drawn when he is near enough to see them
     const pipesOn = player.x > 24 && player.x < 130 && (this._pipeFly > 0 || Math.abs(player.x - this.swifts[3].rest.x) < 45);
     for (const w of this.swifts) w.g.visible = pipesOn;
@@ -2023,6 +2023,9 @@ export class KolusWay {
       } }
     for (let i = 0; i < this.swifts.length; i++) {
       const w = this.swifts[i];
+      // they do not all get up out of the bed together: one, then another, the last a good while after the first
+      // (and at dawn they come down the same way, one by one)
+      const f0 = Math.max(0, Math.min(1, (fly - [0.2, 0.05, 0.35, 0, 0.28, 0.12, 0.4][i % 7]) / 0.6)), fp = f0 * f0 * (3 - 2 * f0);
       w.ph += dt; w.a += dt * w.fa * (1 + 0.25 * Math.sin(w.ph * 0.7 + i));
       let x = C0.x + Math.cos(w.a) * w.r + this._pgx * (0.7 + 0.3 * Math.sin(i * 1.7)), z = C0.z + Math.sin(w.a) * w.r * w.ry, y = C0.y + w.hy + Math.sin(w.a * 2 + i) * 1.5;
       if (P.t >= 0) {
@@ -2041,17 +2044,17 @@ export class KolusWay {
       }
       // and never through the rock: where a loop swings out over the cut's rim it rides up over it
       if (y < P.gy + 29) { const tg = terrainHeight(x, z) + 2.2; if (y < tg) y = tg; }   // the cut's rims are under 28 m: above that, no need to look
-      if (f < 1) {
+      if (fp < 1) {
         // getting up out of the bed, or coming back down to it: a slow rise first, then into the loop
         // straight up out of the bed first, then across to the loop (and back over the bed before coming down
         // into it), so the way up never goes through the cut's walls
-        const lift = Math.sin(f * Math.PI) * 1.2, fv0 = Math.min(1, f * 2), fh0 = Math.max(0, f * 2 - 1);
+        const lift = Math.sin(fp * Math.PI) * 1.2, fv0 = Math.min(1, fp * 2), fh0 = Math.max(0, fp * 2 - 1);
         const fv = fv0 * fv0 * (3 - 2 * fv0), fh = fh0 * fh0 * (3 - 2 * fh0);
-        x = w.rest.x + (x - w.rest.x) * fh; y = w.rest.y + (y - w.rest.y) * fv + lift * (1 - f); z = w.rest.z + (z - w.rest.z) * fh;
+        x = w.rest.x + (x - w.rest.x) * fh; y = w.rest.y + (y - w.rest.y) * fv + lift * (1 - fp); z = w.rest.z + (z - w.rest.z) * fh;
       }
       w.g.position.set(x, y, z);
       // lifting off the bed at dusk, and coming down into it at dawn, it puffs up a little of the bed's dust
-      { const on = f > 0.03; if (w.wasUp !== undefined && on !== w.wasUp && Math.abs(player.x - w.rest.x) < 25 && Math.hypot(player.x - w.rest.x, player.z - w.rest.z) < 25) this._puff(w.rest.x, w.rest.y - 0.03, w.rest.z, 0, 0, on ? 0.9 : 0.6); w.wasUp = on; }
+      { const on = fp > 0.03; if (w.wasUp !== undefined && on !== w.wasUp && Math.abs(player.x - w.rest.x) < 25 && Math.hypot(player.x - w.rest.x, player.z - w.rest.z) < 25) this._puff(w.rest.x, w.rest.y - 0.03, w.rest.z, 0, 0, on ? 0.9 : 0.6); w.wasUp = on; }
       const dx = x - w.last.x, dz = z - w.last.z;
       if (dx * dx + dz * dz > 1e-6) {
         const yaw = Math.atan2(dx, dz); let dy = yaw - w.lastYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -2061,13 +2064,13 @@ export class KolusWay {
       }
       w.last.set(x, y, z);
       // the fins hold steady; the tube spins on its length, faster down the line through the gate
-      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1) * (1 + pg * 1.5) * f;
+      w.tube.rotation.z += dt * w.spin * (P.t >= 0 ? 2.2 : 1) * (1 + pg * 1.5) * fp;
       // the fins work harder to hold it in a gust, and the one that hooted shudders along its length a moment
       w.hoot = Math.max(0, (w.hoot || 0) - dt * 0.8);
-      const trim = (0.1 + 0.18 * pg) * Math.sin(w.ph * (2.3 + 3 * pg) + i) * f + w.hoot * w.hoot * Math.sin(w.ph * 31) * 0.08;
+      const trim = (0.1 + 0.18 * pg) * Math.sin(w.ph * (2.3 + 3 * pg) + i) * fp + w.hoot * w.hoot * Math.sin(w.ph * 31) * 0.08;
       w.L.rotation.z = -trim; w.R.rotation.z = trim;
       // settle level and in line with the bed over the last of the way down
-      if (f < 0.35) w.g.quaternion.slerp(w.restQ, 1 - f / 0.35);
+      if (fp < 0.35) w.g.quaternion.slerp(w.restQ, 1 - fp / 0.35);
     }
   }
 
