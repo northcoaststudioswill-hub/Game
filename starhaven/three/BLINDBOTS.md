@@ -53,6 +53,21 @@ Round 2 ran partly on an older build. Fixes 2–7, 10, 11, 13 and 16 haven't bee
 node tests/blindbot.js OUT jumpTide:explorer jumpLib:explorer jumpRoofs:explorer jumpClimb:explorer jumpSiege:fighter jumpLamps:explorer jumpVault:explorer jumpRing:fighter jumpTether:explorer
 ```
 
+## Round 3 (playtest patch)
+
+Nine 5-minute runs on the parts whose fixes hadn't been replayed. No run finished its chapter in 5 minutes, partly
+because the test machine plays the game in slow motion. What they showed:
+
+| Where | What the bot hit | Status |
+|-------|------------------|--------|
+| Every part | A hint card that times out came straight back. "Look around" stayed up for the whole 5 minutes and kept every later hint from showing, including the Climb's "jump" hint (on desktop the touch JUMP button is hidden, so that card is the only cue). | **Fixed.** A hint that has had its 14 s now steps aside for the session, so the next hint can show. |
+| Night of Glass | Better than round 1: 2 of 3 fires out and all 4 people freed (round 1: 0 fires). The fire and person markers help. | Improved |
+| Lamplighter | 2 of 4 lamps, the same as round 1. | Open |
+| Tide's Bay | The bot got off the pier and into the city (round 1 never left the pier), then got stuck twice on something south of the city (around x 4200, z −105 to −111). | Open: check for a snag there |
+| Hanging Vault | Stuck for 150 s near the first room's chest while fighting, with the marker shown 59% of the time. | Open |
+| Library | Repeatedly pressed paint at the ladder glass without clearing it. | Open: may be the bot's aim |
+| Rooftops, Ring, Tether | No progress. The Ring and Tether are timing games the bot can't react fast enough for. | Bot limit |
+
 ## Bot false alarms (not game bugs)
 
 - Early "prompt did nothing" notes on TALK prompts were a bot bug: it looked for the dialogue after it had already handed the turn to it. Fixed in the bot.

@@ -64,7 +64,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - **Input:** pad, padplay, desktop and mouselook. All pass.
 - **Blind bots:** `tests/blindbot.js OUT [part:style ...]`. These bots know the genre but not the maps or story. See `BLINDBOTS.md` for
   findings and the re-run command.
-- **Lint:** `eslint` over `src/*.js` with the old-style config. 3 intentional warnings remain (an actors.js ternary and two sparse arrays in studio.js).
+- **Lint:** `eslint` over `src/*.js` with the old-style config. It's clean (0 warnings); keep it that way.
 
 **Watch out for timing:**
 - Software WebGL runs the game at a few frames a second, and game time is clamped per frame. So the game plays in **slow motion**
@@ -92,8 +92,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 **Not done yet:**
 1. **Hands-on check with real hardware.** An Xbox controller in Chrome or Edge on Windows. Also check whether the claude.ai artifact page allows mouse
    capture; if not, the game falls back to drag-to-look. Nobody has played it by hand.
-2. **Bot re-run of the latest fixes.** The markers in the Library, Rooftops, Climb, Siege, Lamps and Vault, the Tide route off the pier, the eased Tether and
-   Ring retries, and the brute tip haven't been replayed by the blind bots. The command is in `BLINDBOTS.md`.
+2. **Blind-bot round 3 leads** (see `BLINDBOTS.md`): a snag south of the Tide's Bay city (around x 4200, z −105), the Vault's first-room stall, the Library ladder glass, and the Lamplighter stopping at 2 of 4 lamps.
 3. **Studio download button.** Waiting on the owner's yes or no to declare `downloads`.
 
 **Pending from the owner's list (not started):**
@@ -102,7 +101,6 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 
 **Ideas noticed but not requested:**
 - Controller remapping in Settings.
-- A one-time "click to look around" hint on desktop after the mouse is freed (now you just click again).
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)

@@ -128,7 +128,7 @@
     if (Math.hypot(I.move.x, I.move.y) > 0.3) clear('move'); if (Math.abs(I.look.x) + Math.abs(I.look.y) > 0.01) clear('look');
     if (p.state === 'attack') clear('attack'); if (p.state === 'roll') clear('dodge'); if (p.state === 'bow') clear('bow'); if (S.cam.lock) clear('lock');
     if (climb && p.jumps >= 2) clear('jump'); if (p.dashT > 0) clear('dash');
-    if (cur && performance.now() - shownAt > 14000) { cur = null; $('hint').classList.remove('on'); }   // never nags for long
+    if (cur && performance.now() - shownAt > 14000) { done[cur] = 1; cur = null; $('hint').classList.remove('on'); }   // never nags for long: once it has had its 14 s it stands aside (for this session) so the next one can show
     if (cur) return;
     if (!done.move) return show('move');
     if (!done.look && performance.now() - (H.started || (H.started = performance.now())) > 6000) return show('look');

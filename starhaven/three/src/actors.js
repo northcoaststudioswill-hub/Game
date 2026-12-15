@@ -563,7 +563,7 @@
         }
       }
       if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
-      { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) e.isSprite ? (e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'), e.scale.setScalar(hot ? 0.4 : 0.18)) : (e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a')); } }   // their eyes go red when they mean to spring
+      { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) { if (e.isSprite) { e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'); e.scale.setScalar(hot ? 0.4 : 0.18); } else e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a'); } } }   // their eyes go red when they mean to spring
       w.pos.y = S.world.height(w.pos.x, w.pos.z); g.position.copy(w.pos); g.rotation.y = w.yaw;
       if (w.flash > 0) w.flash -= dt;
     }

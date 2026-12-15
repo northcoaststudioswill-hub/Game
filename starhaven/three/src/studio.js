@@ -291,7 +291,7 @@ body.st-large #studio{--fs:15px}
       const ta = $('textarea'); ta.id = 'pin-note'; ta.placeholder = 'What is here, or what it needs: "this corner is empty", "a wolf pack should start here", "the path should bend toward the shrine".'; ta.style.marginTop = '8px'; box.append(ta);
       const r = $('div', 'row'); r.style.marginTop = '8px'; r.append(btn('Save pin', false, async () => { const a = AREAS.find(q => q[0] === area); await add('pins', { area, areaName: a[1], x: +pinDraft.x.toFixed(1), z: +pinDraft.z.toFixed(1), type: pinDraft.type, note: ta.value.trim() }); pinDraft = null; render(); }), btn('Cancel', false, () => { pinDraft = null; render(); })); box.append(r); add2(box); }
     const here = rows.pins.filter(p => p.area === area); add2(h3('Pins here · ' + here.length));
-    for (const p of here) add2(reqCard('pins', p, (PIN_TYPES.find(t => t[0] === p.type) || [, p.type])[1] + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z), p.note || '(no note)'));
+    for (const p of here) add2(reqCard('pins', p, (PIN_TYPES.find(t => t[0] === p.type) || ['', p.type])[1] + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z), p.note || '(no note)'));
     add2(askBox('Ask Claude about this place', 'What should change here? The pins on this map are sent with it.', 'map', area, () => ({ areaName: AREAS.find(q => q[0] === area)[1], pins: here.map(p => ({ type: p.type, x: p.x, z: p.z, note: p.note })) })));
   }
   function reqCard(coll, r, head, body) { const c = $('div', 'req'), top = $('div', 'meta'); top.append($('span', 'chip ' + (r.status || 'open'), r.status || 'open'), document.createTextNode(head + ' · ' + new Date(r.at || 0).toLocaleString()));
@@ -302,7 +302,7 @@ body.st-large #studio{--fs:15px}
     add2(h3('Requests · ' + open.length + ' open of ' + rq.length)); if (!rq.length) add2($('div', 'note', 'Nothing yet. Every tab has an "Ask Claude" box at the bottom.'));
     for (const r of rq) { const d = r.data || {}; add2(reqCard('requests', r, (r.kind === 'fight' ? 'Fight \u00b7 Wren vs ' + (d.opponent || '') + ' \u00b7 ' + ((d.marks || []).length) + ' marks' : r.kind === 'animation' ? 'Animation · ' + (r.targetName || r.target) + ' · ' + (d.moveName || '') + (d.moment != null ? ' @ ' + d.moment : '') : r.kind === 'map' ? 'Map · ' + (d.areaName || r.target) : 'Character · ' + (r.targetName || r.target)), r.text)); }
     const pp = rows.pins.slice().sort((a, b) => (b.at || 0) - (a.at || 0)); add2(h3('Pins · ' + pp.length));
-    for (const p of pp) add2(reqCard('pins', p, (p.areaName || p.area) + ' · ' + ((PIN_TYPES.find(t => t[0] === p.type) || [, p.type])[1]) + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z), p.note || '(no note)'));
+    for (const p of pp) add2(reqCard('pins', p, (p.areaName || p.area) + ' · ' + ((PIN_TYPES.find(t => t[0] === p.type) || ['', p.type])[1]) + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z), p.note || '(no note)'));
     const r = $('div', 'row'); r.style.marginTop = '10px'; const note = $('div', 'note');
     r.append(btn('Copy all', false, () => { const txt = JSON.stringify({ requests: rq, pins: pp }, null, 1); try { navigator.clipboard.writeText(txt).then(() => { note.textContent = 'Copied.'; }, () => { note.textContent = 'Copy was refused here.'; }); } catch (e) { note.textContent = 'Copy was refused here.'; } }));
     add2(r, note);

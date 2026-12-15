@@ -99,7 +99,10 @@
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
-    if (I.freeMouse && S.ui.navActive && S.ui.navActive()) I.freeMouse();   // a menu, a choice or the title: the cursor comes back
+    if (I.freeMouse && S.ui.navActive && S.ui.navActive()) I.freeMouse();
+    { const cue = I.toldLock && !document.pointerLockElement && I.device === 'keys' && !I.touch && !I.noLock && S.settings.mouseLock !== false
+        && document.getElementById('title').hidden && !S.ui.blocking() && !S.paused;   // the mouse was freed (a menu, a choice): say how to take it back
+      if (cue !== !!I.cueOn) { I.cueOn = cue; document.body.classList.toggle('mcue', cue); } }   // a menu, a choice or the title: the cursor comes back
     // the controller: an Xbox pad reports the standard layout. Some other device (a headset, a wheel, a virtual pad)
     // can sit first in the list on Windows, so take a standard pad first, and the one pressed most recently
     const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected), std = all.filter(g => g.mapping === 'standard');

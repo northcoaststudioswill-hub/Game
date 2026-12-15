@@ -34,6 +34,10 @@ const { chromium } = require('playwright'); const path = require('path');
     await ev(() => SH.ui.menu(true)); await page.waitForTimeout(300);
     check('Opening the menu from a controller gives the cursor back', await ev(() => document.pointerLockElement === null));
     await ev(() => SH.ui.menu(false));
+    await page.waitForTimeout(400);
+    check('Back in play with the mouse free, a cue says click to look', await ev(() => document.body.classList.contains('mcue') && getComputedStyle(document.getElementById('mcue')).opacity > 0.5));
+    await page.mouse.click(640, 300); await page.waitForTimeout(500);
+    check('...and it goes once the mouse is captured again', await ev(() => document.pointerLockElement !== null && !document.body.classList.contains('mcue')));
   }
   // ---- the controller pick: a wheel listed first, the Xbox pad second
   await ev(() => { const btn = () => ({ pressed: false, value: 0 }); const mk = (mapping, axes, idx) => ({ id: mapping ? 'Xbox Wireless Controller (STANDARD GAMEPAD)' : 'Racing Wheel', index: idx, connected: true, mapping, timestamp: performance.now(), axes, buttons: Array.from({ length: 17 }, btn) });
