@@ -136,14 +136,25 @@ export function stepBody(sim, c, wishX, wishZ, speed, dt, clearance = 0.38) {
   if (blocked) { nx = ox; nz = oz; c.vel.x *= 0.2; c.vel.z *= 0.2; g = f.groundBelow(ox, oy + 1.25, oz, 3.5); }
   // wall / ceiling push-out using the density gradient
   // (only the horizontal component of the gradient pushes; floors and ceilings never shove sideways)
+  const px = nx, pz = nz;
   for (let it = 0; it < 2; it++) {
     const by = (isNaN(g) ? oy : g) + 0.6;
     const s = -f.sdf(nx, by, nz); // distance to rock (density is positive inside rock)
     if (s < clearance) {
       f.gradient(nx, by, nz, tmpG);
-      const push = (clearance - s) * 0.7;
+      // walls push, walkable ground does not: a rising slope ahead or beside the body is a floor
+      // to climb (nav calls ground walkable from an upward normal of 0.3), not a wall to bounce off
+      const up = -tmpG.y;
+      const push = (clearance - s) * 0.7 * (up > 0 ? clamp(1 - up / 0.6, 0, 1) : 1);
       nx -= tmpG.x * push; nz -= tmpG.z * push;
     }
+  }
+  // the push keeps bodies off walls; it must never carry them downhill. A steep ramp beside the
+  // path reads as a wall, and small pushes each frame used to slide kin off ledges they were
+  // climbing. If the push lands on lower ground than where the body was stepping, keep the step.
+  if ((nx !== px || nz !== pz) && !isNaN(g)) {
+    const gq = f.groundBelow(nx, oy + 1.25, nz, 3.5);
+    if (isNaN(gq) || gq < g - 0.03) { nx = px; nz = pz; }
   }
   if (f.sample(nx, (isNaN(g) ? oy : g) + 0.5, nz) > 0.5) { nx = ox; nz = oz; } // never tunnel into rock
   c.pos.x = clamp(nx, 1, sim.W - 1); c.pos.z = clamp(nz, 1, sim.D - 1);

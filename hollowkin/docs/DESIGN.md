@@ -452,6 +452,25 @@ Then the late-game die-offs: colonies of 10–16 that lost several kin, or all o
   the passage was marked within seconds and open within two minutes; saturation never fell.
   Result over eight 150-minute runs: **no colony collapsed** (at most two deaths in any one), 9
   deaths in all (from 21 in the batch before), 8–16 kin at 140 minutes (10.5 on average).
+- **Famine beside a pile of lumen** (2026-12-14). Rerun on the same code, that batch was not as
+  steady as it looked: in each fresh batch one colony starved late (world 2: nine kin to two
+  between 122 and 126 minutes; world 3 in another batch: ten to five). The logs showed the cause.
+  The colony could walk to only one to three of its 28 lantern-mat patches, all grazed bare, while
+  25 ripe ones stood behind rock and the stores held over 100 lumen. Cultivation, which turns lumen
+  into food, never ran: it only took patches missing 2.5 bites, and spread patches hold two. Now
+  any patch missing a bite can be fed. Harvest and cultivation skip patches the nav labels show
+  are walled off. A colony at its cap stops cultivating once it holds 2.5 meals per kin, so lumen
+  still builds up for swelling the Heartmound. Test 12 covers both.
+  Result over two batches of eight 150-minute runs (AI seeds 7 and 11): **no colony collapsed**,
+  3 and 0 deaths, 11.3 and 11.4 kin on average at 140 minutes (10–14), nine of sixteen colonies
+  swelled. The unpatched code, in the same week: one collapse per batch, 8 and 12 deaths.
+- **Walls that shoved kin off ledges.** A probe walked a test body along every nav edge that climbs
+  or drops half a metre or more within 40 m of the Heartmound (world 1234): 263 of 1,596 failed.
+  The body's wall push-out treated a steep ramp beside or ahead of the path as a wall. Each frame
+  it nudged the body a few centimetres downhill, or back by exactly its stride. Now the push scales
+  with how upright the surface is (none from ground with an upward normal of 0.6 or more), and a
+  push may never carry a body onto lower ground. Failures: 263 → 25. On a sample of every edge in
+  two worlds: 36 → 5 and 24 → 3.
 
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
@@ -471,10 +490,9 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends grows in the headless runs to 7–14 kin by 140 minutes. Growth is uneven:
-  two of eight stayed near seven, with a single birth. Late in the second hour a colony still loses
-  one or two kin to hunger or thirst now and then. Kin still need to dig
-  themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
+- A colony nobody tends grows in the headless runs to 10–14 kin by 140 minutes. Since the famine
+  fix (§11) no colony in sixteen 150-minute runs has collapsed; a run still loses a kin to hunger
+  or thirst now and then. Kin still need to dig themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.
@@ -482,10 +500,9 @@ controls, with no page errors. **No human has played it yet.**
   keeps per-frame animation cost bounded; no phone has been measured at 16 kin.
 - Kin do not age past adulthood (a newborn matures over about 2.5 minutes). There is no old age
   or natural death yet.
-- On world 1234 there is a ledge about 20 m west of the Heartmound (around x 29–31, z 30–31)
-  that the nav graph treats as walkable but the body physics struggle with. Kin pacing on the spot
-  now scramble to the next waypoint after 3 s without progress, but they still get stuck there more
-  than anywhere else, and the colony's ramps across it tend to fail.
+- About 1.6% of steep nav edges (25 of 1,596 near the Heartmound on world 1234) are still not
+  walkable by the body physics, mostly steps up of 0.9–1.15 m. Kin pacing on the spot scramble to
+  the next waypoint after 3 s without progress. The probe that measures this is described in §11 (`tools/rig/edgeprobe.mjs`).
 
 ## 13. Roadmap
 

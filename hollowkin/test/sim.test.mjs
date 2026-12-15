@@ -170,6 +170,23 @@ console.log('11. growth, buttresses and water survive a save, and do their jobs'
   const wd = (w2.flags.init || {}).waterDes;
   ok(wd != null, `cut off from every seep, the chorus marks a passage to water (${wd != null ? 'marked' : 'nothing'} after 30 s)`);
 }
+console.log('12. famine: kin feed lumen to grazed two-bite patches, and never set out for walled-off ones');
+{
+  const w3 = new Sim({ seed: 1234, storyteller: 'deep' }); await w3.init();
+  const h3 = w3.heartmound; const from = w3.nav.nearest(h3.x, h3.y, h3.z, 3);
+  // patches near home become two-bite runners (as spread patches are) and are grazed bare;
+  // the stores hold lumen and nothing to eat
+  const near = w3.flora.filter((f) => Math.hypot(f.x - h3.x, f.z - h3.z) < 25 && w3.canReach(from, f));
+  for (const f of near) { f.max = 2; f.amount = 0; }
+  h3.store.fungus = 0; h3.store.marrow = 0; h3.store.nectar = 0; h3.store.lumen = 12;
+  for (const c of w3.creatures) c.needs.charge = 0.5;
+  for (let i = 0; i < 90 * 30; i++) w3.step();
+  ok(near.length > 0 && (w3.stats.cultivated || 0) > 0, `a two-bite patch gets cultivated in a famine (${near.length} grazed, ${w3.stats.cultivated || 0} fed in 90 s)`);
+  // a ripe patch sealed in rock is never offered to a hungry kin
+  const k = w3.creatures.find((c) => c.alive); const kf = w3.nav.nearest(k.pos.x, k.pos.y, k.pos.z, 2);
+  const nf = w3.nearestFlora(k);
+  ok(!nf || w3.canReach(kf, nf), 'the nearest patch offered to a kin is one it can walk to');
+}
 console.log('chronicle:'); for (const e of sim.chron.slice(-14)) console.log(`   [${(e.t / 60).toFixed(1)}m] ${e.text}`);
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

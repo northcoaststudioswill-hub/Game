@@ -29,6 +29,11 @@ history and `DESIGN.md`), so a new agent can see how the owner steers.
 | 20 | 2026-12-04 14:31 | Keep going and update me on where we are vs scope of the prompt | *Status against the brief (now `DESIGN.md` §14); Resin Buttress: a grit sink that shores passages against tremors.* |
 | 21 | 2026-12-04 14:56 | Keep developing the game | *Fix late-game die-offs: no hauling into dead ends, tremors spare lifelines, chorus reopens water.* |
 | 22 | 2026-12-04 15:09 | Okay after this one more update with a handoff of another agent works on it make sure the original prompts are accessible | *Persistence tests for the late systems, rig scripts moved into the repo, this file, BRIEF.md, HANDOFF.md.* |
+| 23 | 2026-12-04 | Can you make a sell play sheet for what this game is, in its current build vs what its scope and what it plans on becoming so I can share it with someone who k think wil like the idea and make it an artifact I can share | *Started a sell sheet; interrupted by the next prompt.* |
+| 24 | 2026-12-04 | Search my whole repo for other sell sheets and play sheets | *Found the owner's earlier sell and play sheets across the repos and artifacts.* |
+| 25 | 2026-12-04 | Yes use them as inspiration | *The HOLLOWKIN sell sheet (`docs/marketing/sell-sheet/`), published as its own artifact.* |
+| 26 | 2026-12-08 | Explain what this game is what's playable what's next how it works and what you can do and where you want to improve. | *A plain-language overview in chat; no code change.* |
+| 27 | 2026-12-14 | Patch the game and push artifact | *Famine fix (cultivation never ran on two-bite patches; walled-off flora skipped), wall push-out no longer shoves kin off ledges; test 12; republished.* |
 
 ## Standing preferences, as shown across these prompts and the session
 

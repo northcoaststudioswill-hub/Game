@@ -490,10 +490,23 @@ export class Sim {
     });
     return best || any;
   }
+  // Nearest ripe patch this kin can walk to. Patches walled off by rock are skipped: hungry kin
+  // used to set out for the closest patch behind a wall, fail, and pick the next one behind it.
   nearestFlora(c) {
     let best = null, bd = 1e9;
-    for (const fl of this.flora) { if (fl.amount < 1 || fl.reservedBy) continue; const d = dist3(fl, c.pos); if (d < bd) { bd = d; best = fl; } }
+    const from = this.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2);
+    for (const fl of this.flora) {
+      if (fl.amount < 1 || fl.reservedBy) continue;
+      const d = dist3(fl, c.pos); if (d >= bd || !this.canReach(from, fl)) continue;
+      bd = d; best = fl;
+    }
     return best;
+  }
+  // false only when the nav labels say the point is certainly cut off from node `from`
+  canReach(from, p) {
+    if (from < 0) return true;
+    const to = this.nav.nearest(p.x, p.y + 0.3, p.z, 2);
+    return to < 0 || this.nav.connectivity(from, to) !== 0;
   }
   bestCommunePartner(c) {
     let best = null, bs = -1e9;

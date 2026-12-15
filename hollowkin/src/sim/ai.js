@@ -598,11 +598,18 @@ export function gatherOptions(sim, c) {
     }
     // a grazed patch near home and lumen in the stores: grow food instead of only taking it, whenever
     // the colony holds less than a few meals per kin
-    if ((sim.heartmound.store.lumen || 0) >= 1 && !black('cult') && sim.foodStock() < sim.livingCount() * ((sim.heartmound.store.lumen || 0) > 20 ? 5 : 3)) {
+    // a full colony keeps its lumen for swelling the Heartmound once it has enough to eat, or it
+    // feeds every crystal to the mat and never grows past its cap
+    const atCap = pop >= sim.popCap;
+    const foodGoal = pop * (atCap ? 2.5 : (sim.heartmound.store.lumen || 0) > 20 ? 5 : 3);
+    if ((sim.heartmound.store.lumen || 0) >= 1 && !black('cult') && sim.foodStock() < foodGoal) {
       let bf = null, bd = 1e9;
+      const from = sim.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2);
       for (const f of sim.flora) {
-        if (f.reservedBy || f.amount > f.max - 2.5) continue;
+        // any patch missing at least one bite can be fed (most patches only hold two)
+        if (f.reservedBy || f.amount > f.max - 1) continue;
         const dh = dist3(f, sim.heartmound); if (dh > 30) continue;
+        if (!sim.canReach(from, f)) continue;
         const d = dh + dist3(f, c.pos) * 0.5; if (d < bd) { bd = d; bf = f; }
       }
       if (bf) opts.push({ key: 'cult' + bf.id, label: 'Cultivate', score: workMul * (0.26 + 0.1 * prio.tend) * efficiency(c, 'tend') * distF(bf) * (food < 3 ? 1.5 : 1) + workBias(c, 'tend'), run: () => cultivateTask(sim, c, bf) });

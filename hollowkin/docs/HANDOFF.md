@@ -43,6 +43,7 @@ npm run build                  # writes index.html
 node tools/rig/survive.mjs 120 3          # one unattended colony, world 3, 120 min
 tools/rig/batch.sh 150 mytag              # 8 worlds in parallel, one summary line each
 WSEED=3 node tools/rig/econ.mjs 140       # economy trace for one world
+node tools/rig/edgeprobe.mjs 1234 40      # nav edges near home the body physics cannot walk
 node tools/rig/pad.cjs                    # emulated Xbox pad through the built page (Playwright)
 TAG=x PHONE=1 PORTRAIT=1 node tools/rig/menus.cjs   # menu screenshots → tools/rig/shots/
 TAG=x node tools/rig/manage.cjs           # colony-view screenshots (desktop, phone, portrait)
