@@ -334,6 +334,85 @@ body.pad .pf{outline:4px solid var(--amber)!important;outline-offset:2px;z-index
  .scr{gap:7px}.lock{gap:3px}.duo{width:min(100%,430px)}.cart{font-size:13px;padding:5px 18px 4px 8px}.show{font-size:24px;padding:4px 10px 3px 18px}.cart small,.show small{margin-top:2px}.lba{font-size:clamp(56px,19vh,120px);line-height:.95}.rib{font-size:15px}#tstage{height:13vh;min-height:46px}.big{padding:9px 22px 6px;font-size:20px}
  #call{top:16%}#sub{top:calc(16% + clamp(50px,14vw,128px))}
 }
+/* ===== thirty-seventh pass (swarm, ours): THE TOY BOX. The wrapper bounces like a kids' sports game and keeps its straight face.
+   Screens pop in piece by piece, buttons squash when pressed, the headings are stickers, the end of a game is a moment. Nothing here moves the game or covers the field. ===== */
+#menu::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(rgba(255,241,214,.07) 1.3px,transparent 1.8px) 0 0/15px 15px;-webkit-mask-image:var(--veil);mask-image:var(--veil)}
+.scr.enter>*{animation:rise .34s cubic-bezier(.2,1.5,.45,1) both}
+.scr.enter>:nth-child(2){animation-delay:.03s}.scr.enter>:nth-child(3){animation-delay:.06s}.scr.enter>:nth-child(4){animation-delay:.09s}.scr.enter>:nth-child(5){animation-delay:.12s}.scr.enter>:nth-child(6){animation-delay:.15s}.scr.enter>:nth-child(7){animation-delay:.18s}.scr.enter>:nth-child(n+8){animation-delay:.2s}
+.scr.enter>.dbar{animation:barup .3s .1s cubic-bezier(.2,1.4,.4,1) both}.scr.enter>.bb{animation:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes barup{from{transform:translateY(100%)}}
+h2{transform:rotate(-1.5deg)}
+.scr.enter>h2,.scr.enter .panel>h2{animation:boing .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes boing{0%{opacity:0;transform:scale(.4) rotate(-8deg)}60%{opacity:1;transform:scale(1.08) rotate(-1deg)}100%{transform:rotate(-1.5deg)}}
+#menu.ttl .scr.enter .lba{animation:lbadrop .7s cubic-bezier(.2,1.7,.4,1) both}
+#menu.ttl .scr.enter .duo{animation:rise .45s .15s cubic-bezier(.2,1.5,.45,1) both}
+#menu.ttl .scr.enter .rib{animation:rise .4s .3s cubic-bezier(.2,1.5,.45,1) both}
+@keyframes lbadrop{0%{opacity:0;transform:translateY(-50px) scale(1.4) rotate(4deg)}55%{opacity:1;transform:translateY(4px) scale(.96,1.04)}100%{transform:none}}
+.lba{animation:lglow 2.6s ease-in-out infinite alternate}@keyframes lglow{to{text-shadow:0 0 64px rgba(255,190,59,.75)}}
+/* buttons have a little give: up on hover, squash on press, a shine on top */
+.big{transition:transform .09s cubic-bezier(.2,1.6,.4,1),box-shadow .09s,filter .12s}
+.big:not(.alt){background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0 42%,rgba(255,255,255,0) 43%)}
+@media (hover:hover){.big:not([disabled]):hover{transform:translateY(-2px) rotate(-.6deg);filter:brightness(1.08)}.tc:hover,.plc:hover{filter:brightness(1.1)}}
+.big:not([disabled]):active{transform:translateY(4px) scale(.97,.93);box-shadow:0 2px 0 var(--ink)}
+.cb{transition:transform .06s,box-shadow .06s}.cb:not([disabled]):active,.cb.dn{transform:translateY(3px) scale(.97,.95)}
+.seg button{transition:background .12s,transform .08s}.seg button:active{transform:scale(.94)}
+.tc.on,.plc.on{animation:pick .35s cubic-bezier(.2,1.8,.4,1)}@keyframes pick{0%{transform:scale(.95)}60%{transform:scale(1.03)}100%{transform:none}}
+.pill{transition:transform .08s}.pill:active{transform:scale(.93)}
+/* the people: their own colour on the card and on their face */
+#stage .nmc{border-left:6px solid var(--cc,var(--amber));padding-left:9px}
+#stage .tg::before{content:'';display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--cc,var(--amber));border:2px solid var(--ink);margin-right:5px;vertical-align:-.05em}
+.vs .pl img{border-color:var(--cc,var(--ink));border-width:3px;background:#16302c}
+.vs .pl{position:relative}.vs .pl::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--cc,transparent)}
+/* THE END OF THE GAME: the score big, three stars, the canon last word */
+.fin{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.fin .fh{font-size:clamp(34px,min(12vw,15vh),84px);transform:rotate(-3deg)}
+.fin.W .fh{animation:winpop .8s cubic-bezier(.2,1.8,.4,1) both,wob 1.8s .8s ease-in-out infinite alternate}.fin.L .fh{color:#ff8a7a;animation:deflate 1.1s ease-out both}.fin.T .fh{color:var(--cream)}
+@keyframes winpop{0%{opacity:0;transform:scale(.3) rotate(-12deg)}60%{opacity:1;transform:scale(1.12) rotate(-2deg)}100%{transform:rotate(-3deg)}}
+@keyframes wob{to{transform:rotate(-1deg) scale(1.04)}}
+@keyframes deflate{0%{opacity:0;transform:scale(1.3) rotate(0)}40%{opacity:1;transform:scale(1) rotate(-2deg)}100%{transform:translateY(4px) scale(.97,.94) rotate(-4deg)}}
+.fsc{display:flex;align-items:center;gap:10px}
+.fsc>i{font-style:normal;font-family:var(--disp);background:var(--amber);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:3px 8px 1px;font-size:clamp(12px,3.4vw,16px);letter-spacing:.12em;transform:rotate(-4deg)}
+.ft{display:flex;flex-direction:column;align-items:center;background:var(--tc,var(--amber));border:3px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.3);padding:6px 14px 2px;min-width:clamp(92px,26vw,130px);color:var(--ink);animation:rise .45s .2s cubic-bezier(.2,1.5,.45,1) both}
+.ft b{font-family:var(--disp);font-weight:400;font-size:clamp(14px,3.8vw,20px);letter-spacing:.08em;line-height:1}
+.ft span{font-family:var(--disp);font-size:clamp(36px,min(13vw,15vh),72px);line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.ft.won{transform:scale(1.08) rotate(-2deg)}.fin.W .ft:not(.won),.fin.L .ft:not(.won){filter:saturate(.55) brightness(.8)}
+h3.sth{align-self:center;color:var(--amber)}
+.stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 9px;width:100%;margin-top:4px}
+.star{position:relative;display:flex;gap:10px;align-items:flex-start;background:var(--night);border:3px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--ink),inset 7px 0 0 var(--cc);padding:10px 10px 9px 16px;animation:rise .45s cubic-bezier(.2,1.5,.45,1) both}
+.star.s1{animation-delay:.45s}.star.s2{animation-delay:.65s}.star.s3{animation-delay:.85s}
+.star img{width:clamp(56px,16vw,72px);aspect-ratio:1;border:3px solid var(--cc);border-radius:10px;background:#16302c;flex:none}
+.star em{position:absolute;top:-11px;right:10px;font-style:normal;font-family:var(--disp);font-size:12px;letter-spacing:.1em;padding:3px 8px 1px;border:2.5px solid var(--ink);border-radius:99px;background:#d9905a;color:var(--ink);transform:rotate(3deg)}
+.star.s1 em{background:var(--amber);font-size:13px}.star.s2 em{background:#dfe6ea}
+.star .inf{min-width:0;flex:1}.star b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(18px,5vw,24px);line-height:1;letter-spacing:.03em}
+.star small{display:block;color:var(--amber);font-size:clamp(11px,3vw,14px);letter-spacing:.06em;margin-top:2px}
+.star q{display:block;font-style:italic;font-weight:800;font-size:clamp(13px,3.4vw,16px);line-height:1.18;margin-top:5px}
+.star.lost q{opacity:.85}
+.endc{width:min(100%,640px);background:rgba(6,17,16,.92);border:3px solid var(--ink);border-top:7px solid var(--cc);border-radius:12px;box-shadow:0 5px 0 var(--ink);padding:9px 13px 11px;text-align:center;animation:rise .45s 1.05s cubic-bezier(.2,1.5,.45,1) both}
+.endc small{display:block;font-size:clamp(10px,2.8vw,12px);letter-spacing:.18em;opacity:.8}.endc b{display:block;font-family:var(--disp);font-weight:400;color:var(--amber);font-size:clamp(19px,5.4vw,28px);letter-spacing:.04em;line-height:1.05;margin-top:2px}
+.endc p{margin:5px 0 0;font-weight:500;font-size:clamp(13px,3.5vw,16px);line-height:1.3}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.confetti i{position:absolute;top:-24px;width:9px;height:15px;border-radius:2px;border:1.5px solid rgba(0,0,0,.4);animation:fall 3s cubic-bezier(.3,.2,.6,1) both}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}85%{opacity:1}100%{transform:translate(var(--dx,0),105vh) rotate(760deg);opacity:0}}
+/* the break card comes up a piece at a time */
+#brk.go>*{animation:rise .4s cubic-bezier(.2,1.5,.45,1) both}#brk.go>:nth-child(2){animation-delay:.08s}#brk.go>:nth-child(3){animation-delay:.14s}#brk.go>:nth-child(4){animation-delay:.2s}#brk.go>:nth-child(n+5){animation-delay:.26s}
+#brk.go>.bt{animation:boing .55s cubic-bezier(.2,1.8,.4,1) both}
+#brk .bk{animation:pulse .7s infinite alternate}
+/* the HUD: a count light pops on, a full meter rolls, a run makes the box jump */
+.dots i{transition:background .15s}.dots i.on{animation:dotpop .38s cubic-bezier(.2,1.8,.4,1)}.dots.o i.on{box-shadow:0 0 6px var(--red)}.dots.s i.on{box-shadow:0 0 5px #ffd23a}
+@keyframes dotpop{0%{transform:scale(2.4)}100%{transform:none}}
+#bug .dia i.on{box-shadow:0 0 7px var(--amber);animation:basepop .38s cubic-bezier(.2,1.8,.4,1)}@keyframes basepop{0%{transform:rotate(45deg) scale(1.9)}100%{transform:rotate(45deg)}}
+.hy.full u{background:repeating-linear-gradient(115deg,#ff3a1a 0 9px,#ffe14a 9px 18px);background-size:40px 100%;animation:pulse .5s infinite alternate,roll .7s linear infinite}@keyframes roll{to{background-position:40px 0}}
+.hy.full span{color:var(--ink);text-shadow:0 0 3px #fff;font-family:var(--disp);font-weight:400}
+#ptypes .cb{overflow-wrap:normal;word-break:normal}
+@media (prefers-reduced-motion:reduce){.scr.enter>*,.scr.enter h2,.star,.endc,.ft,.fin .fh,#brk.go>*,.lba,.dots i.on,#bug .dia i.on{animation:none!important}.confetti{display:none}}
+/* (ours) a phone on its side: the title goes two columns (the logo and the two of them on the left, the buttons on the right) so it fits without scrolling, and the pitching pad gives the pitch buttons room instead of a giant WIND UP */
+@media (orientation:landscape) and (max-height:520px){
+ #menu.ttl .scr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;justify-items:center;column-gap:18px;row-gap:8px;min-height:100%}
+ #menu.ttl .lock{grid-column:1;grid-row:1/3}#menu.ttl #tstage{grid-column:1;grid-row:3/6;min-height:84px;max-height:none;height:100%;align-self:stretch}
+ #menu.ttl .scr>.big,#menu.ttl .scr>.row,#menu.ttl .scr>.foot{grid-column:2}#menu.ttl .scr>.tagl{display:none}
+ #pp{max-width:min(64vw,580px)}#zonepad{flex:0 0 clamp(84px,25vh,120px)}#throw{flex:0 0 clamp(70px,13vw,110px)}#ptypes .cb{min-height:38px}
+}
 </style>
 </head>
 <body>
