@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body style="margin:0;background:#223"><canvas id="c"></canvas>
+<script src="../three.min.js"></script><script src="../src/roster.js"></script><script src="../src/core.js"></script><script>THREE.ColorManagement.legacyMode=false</script><script src="../src/models.js"></script>
+<script src="../src/ch_look.js"></script><script src="../src/ch_pitch.js"></script><script src="../src/ch_move.js"></script><script src="../src/ch_bat.js"></script><script src="../src/ch_soul.js"></script>
+<script>
+/* the soul lane's sheet (ours): every character in one of their own moments. pose=cel|mop|sig|beat (k = which beat)|gloat|seethe|talk (g = gesture)|rx (u = seconds into a reaction, kind=cel|mop). faces follow the pose. */
+const q=new URLSearchParams(location.search),W=+q.get('w')||1600,H=+q.get('h')||1000;
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setSize(W,H);r.outputEncoding=THREE.sRGBEncoding;
+const sc=new THREE.Scene();sc.background=new THREE.Color('#5a6a8a');sc.add(new THREE.HemisphereLight(0xffffff,0x665577,1.0));const d=new THREE.DirectionalLight(0xfff0dd,1.3);d.position.set(3,6,5);sc.add(d);
+const pose=q.get('pose')||'cel',cols=+q.get('cols')||7,T=+q.get('t')||1.3;
+const list=q.get('ids')?q.get('ids').split(',').map(i=>ROSTER.find(c=>c.id===i)):ROSTER.slice(+q.get('from')||0,(+q.get('from')||0)+(+q.get('n')||42));const rows=Math.ceil(list.length/cols);
+list.forEach((c,i)=>{const ch=buildChar(c);const p=zero();let fx='n';const t=T+(q.get('vary')?i*.37:0);
+ if(pose==='cel'){CEL[c.id](t,p);fx='h'}else if(pose==='mop'){MOP[c.id](t,p);fx='s'}else if(pose==='sig')SIG[c.id](t,p);
+ else if(pose==='beat'){const B=SOUL.BEAT[c.id],k=+q.get('k')||0;if(B)B[k%B.length](t,+q.get('u')||.5,p)}
+ else if(pose==='gloat'||pose==='seethe'){const R=SOUL;if(pose==='gloat'){if(R.GL[c.id])R.GL[c.id](t,p);else{p.aR=-1.55;p.eR=-.05;p.zR=-.1;p.aL=-.9;p.eL=-1.9;p.zL=-.4;p.sp=-.2;p.hd=.4}fx='h'}else{if(R.SE[c.id])R.SE[c.id](t,p);else{_fold(p);p.lR=-.3;p.kR=.2;p.hd=-.12}fx='g'}}
+ else if(pose==='talk'){SOUL.GEST[q.get('g')||'point'](t,p,1);fx='t'}
+ else if(pose==='rx'){const m={J:ch.J,kind:ch.kind};const kind=q.get('kind')||'cel',u=+q.get('u')||.1;SOUL.play(m,c,0,kind,0,zero(),()=>{},true);const f=SOUL.play(m,c,0,kind,u+((c.ix*7)%5)*.05,p,kind==='cel'?(tt,pp)=>CEL[c.id](tt,pp):(tt,pp)=>MOP[c.id](tt,pp),true);fx=f}
+ const fxc=p._fx;applyPose(ch,p,1);if(ch._pp){const g=SOUL.prop(ch,ch._pp);if(g)g.visible=true}
+ ch.root.position.set((i%cols-(cols-1)/2)*1.15,-Math.floor(i/cols)*2.3,0);ch.root.rotation.y=+q.get('ry')||0;
+ const f2=fxc||fx;setFace(ch,f2==='w'&&ch.kind!=='human'?'h':f2);
+ sc.add(ch.root)});
+const cam=new THREE.PerspectiveCamera(30,W/H,.1,100);const cy=-(rows-1)*1.15+.95;cam.position.set(0,cy,+q.get('dist')||(rows>1?13.5:9));cam.lookAt(0,cy,0);r.render(sc,cam);window.done=true;
+</script></body></html>

@@ -192,10 +192,10 @@ class View{
   /* --- between innings: two of them out front having words, everybody else along the walls --- */
   if(ph==='switch'&&G.brk&&G.brk.a){const K=G.brk,front=[[K.a,K.at,-.55,1],[K.b,K.bt,.6,0]];
    front.forEach(f=>{const c=f[0];if(!c)return;const m=this.model(f[1]+':'+c.id,c);zr(p);m.spd=0;m.root.position.y=0;
-    if(f[3]){(G.pt%5<2.6?poseBy(CELEB,c,'pump'):poseBy(IDLEP,c,'idle'))(t,p);m.expr='h';m.exc=G.pt%5<2.6}else{(K.sad?poseBy(MOPE,c,'sad'):poseBy(IDLEP,c,'arms'))(t+2,p);m.expr=K.sad?'s':'n';m.exc=false}
-    applyPose(m,p,ease);this.put(m,f[2],-1.5,f[3]?.3:-.3,1);flame(c,f[2],-1.5,m)});
+    /* having words, with the hands (ch_soul.js) */const fc=SOUL.brk(this,m,c,f,K,t,p,G);
+    applyPose(m,p,ease);this.put(m,f[2],-1.5,fc,1);flame(c,f[2],-1.5,m)});
    [0,1].forEach(ti=>{let k=0;for(const c of G.t[ti].roster){if((c===K.a&&ti===K.at)||(c===K.b&&ti===K.bt))continue;const m=this.model(ti+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
-     poseBy(IDLEP,c,k%2?'lean':'idle')(t+k*2.1+ti,p);applyPose(m,p,ease);const sd=ti===G.half?1:-1;this.put(m,sd*(A.hw-(sd>0?.62:1.7)),sd>0?-.7-k*.95:.3-k*.8,-sd*(Math.PI/2+.35),1);k++}});
+     castIdle(c,t,k+ti*5,p);applyPose(m,p,ease);const sd=ti===G.half?1:-1;this.put(m,sd*(A.hw-(sd>0?.62:1.7)),sd>0?-.7-k*.95:.3-k*.8,-sd*(Math.PI/2+.35),1);k++}});
    for(const k in this.models){const m=this.models[k];if(!m.used)continue;if(this.talkId===m.c.id&&t<this.talkT)m.expr=Math.sin(t*21)>0?(m.kind==='dog'?'h':'t'):(m.expr==='s'?'s':'n');animExtras(m,t,dt,0,m.exc)}
    this.ball.visible=false;this.bshadow.visible=false;this.trail.forEach(s2=>s2.material.opacity=0);this.zone.visible=false;this.ret.visible=false;this.arrowG.visible=false;
    const sc2=G.t[0].runs*1000+G.t[1].runs*10+G.outs+G.inning*100000+G.half*50000;if(sc2!==this.lastScore){this.lastScore=sc2;this.ar.board.draw(G)}
@@ -206,7 +206,7 @@ class View{
      const g2=tie?null:this.goto(m,tx,tz,dt,2.2,win?4.6:2.2,win?3.2:1.9);
      if(tie){POSE.idle(t+k,p);applyPose(m,p,ease);this.put(m,m.root.position.x,m.root.position.z,undefined,.2)}
      else if(g2){m.ph+=dt*g2.v*3;if(g2.v>3)runPose(c,m.ph,p);else gait(c,m.ph,p);if(win){p.aL=p.aR=-2.5;p.eL=p.eR=-.25;m.expr='h';m.exc=true}else{p.hd=.42;p.sp+=.08;m.expr='s'}m.spd=g2.v;applyPose(m,p,ease);this.put(m,g2.x,g2.z,g2.face,.3)}
-     else{if(win){poseBy(CELEB,c,k%2?'pump':'cheer')(t+k*1.3,p);m.expr='h';m.exc=true;m.root.position.y=Math.abs(Math.sin(t*6.5+k*1.9))*.13*m.s}else{poseBy(MOPE,c,'sad')(t+k,p);m.expr='s'}applyPose(m,p,ease);this.put(m,tx,tz,tf,.2)}
+     else{/* the pile and the wall (ch_soul.js) */tf=SOUL.end(this,m,c,k,win,t,p,G,tf);applyPose(m,p,ease);this.put(m,tx,tz,tf,.2)}
      k++}});
    /* walk-off: a confetti cannon each side of the mound for a few seconds (ours) */if(w>=0&&this.wo&&t-this.wo.t<3.5&&Math.random()<.8){const sd=Math.random()<.5?-1:1;this.burst(sd*2.4,.3,MOUND.z+1.6,2,[G.t[w].col,'#ffd23a','#ffffff','#ff7ad8'],3.2,1.8,.2,3);if(Math.random()<.3)this.bit(sd*2.4,.4,MOUND.z+1.6,1,'star',3.4,1.8,.2,4)}
    if(w>=0&&Math.random()<.35)this.burst((Math.random()-.5)*2.6,2.3+Math.random()*.6,MOUND.z+1+(Math.random()-.5)*2.6,1,[G.t[w].col,'#ffd23a','#ffffff'],1.2,1.6,.16,2.2);
@@ -353,14 +353,14 @@ class View{
     const ddx=bx-m.wx,ddz=bz-m.wz,dd=Math.hypot(ddx,ddz);
     if(dd>.07){const sad=m.sadT&&t-m.sadT<12,v=(dd>4.5?3.1:2.3)*(sad?.85:1),st=Math.min(dd,v*dt);m.wx+=ddx/dd*st;m.wz+=ddz/dd*st;m.ph+=dt*v*3.0;gait(c,m.ph,p);if(sad){p.hd=.4;p.sp+=.08;m.expr='s'}else if(offHappy){m.expr='h'}if(m.scT&&t-m.scT<14){/* he has just scored: a hand up for everybody he passes */this.hi.push([m.wx,m.wz]);p.aR=-2.6;p.eR=-.2;p.zR=-.15;m.expr='h'}m.spd=v;applyPose(m,p,ease);this.put(m,m.wx,m.wz,Math.atan2(ddx,ddz),.25);bi++;continue}
     m.wx=bx;m.wz=bz}
-   if(offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5)){if(bi%3===1&&offHappy)WATCH.safe(t+bi,p);else poseBy(CELEB,c,'cheer')(t+bi*1.7,p);m.expr='h';m.exc=true}else if(offSad&&G.pt<1.2){poseBy(MOPE,c,'sad')(t+bi,p);m.expr='s'}
+   if(SOUL.rx(this,m,c,bi,t,p,G,0,res,offHappy||(live&&G.live.t<1.2&&G.live.res.q>.5),offSad,live)){if(SOUL.f===SOUL.f)bf=SOUL.f}
    else{const k=watchPose(c,bi,{side:'off',ph,live,fly:live&&B.y>1.5,run:G.runners.some(r=>r.st==='run'),n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':k==='jump'||k==='wave'?'h':'n';m.exc=k==='jump'||k==='wave';bf=live?Math.atan2(B.x-bx,B.z-bz):Math.atan2(-bx,.3-bz)}}
    for(const h of this.hiP)if(Math.hypot(h[0]-bx,h[1]-bz)<1.5){p.aR=-2.7;p.eR=-.15;p.zR=-.2;p.sp=(p.sp||0)+.1;m.expr='h';bf=Math.atan2(h[0]-bx,h[1]-bz);break}
    applyPose(m,p,Math.min(1,dt*10));this.put(m,bx,bz,bf,this.snap?1:.12);bi++}
   /* JUST THE PITCHER: the rest of the side in the field watches from the other wall */
   if(G.solo&&G.wall)G.wall.forEach((c,i)=>{const m=this.model(di+':'+c.id,c);zr(p);m.expr='n';m.spd=0;m.exc=false;m.root.position.y=0;
    const wx=-(A.hw-1.7),wz=.3-i*.8;let wf=Math.PI/2+.35;
-   if(defHappy){if(i%2)WATCH.out(t+i,p);else poseBy(CELEB,c,'cheer')(t+i*1.7,p);m.expr='h';m.exc=true}else if(defSad&&G.pt<1.4){poseBy(MOPE,c,'sad')(t+i,p);m.expr='s'}
+   if(SOUL.rx(this,m,c,i,t,p,G,1,res,defHappy,defSad,live)){if(SOUL.f===SOUL.f)wf=SOUL.f}
    else{const k=watchPose(c,i+2,{side:'def',ph,live,fly:live&&B.y>1.5,run:false,n:G.pitches||0},t,p);if(k){m.expr=k==='tense'||k==='peek'||k==='head'?'g':'n';wf=live?Math.atan2(B.x-wx,B.z-wz):Math.atan2(-wx,.3-wz)}}
    if(this.tossB&&this.tossB.id===c.id&&t<this.tossB.t+.25){zr(p);throwOf(c)(t,p,clamp((t-this.tossB.t+.25)/.3,0,1));wf=Math.atan2(MOUND.x-wx,MOUND.z-wz)}
    {const g2=this.goto(m,wx,wz,dt,3.5,3.6,2.4);if(g2){zr(p);m.ph+=dt*g2.v*3;gait(c,m.ph,p);m.spd=g2.v;applyPose(m,p,ease);this.put(m,g2.x,g2.z,g2.face,.3)}else{applyPose(m,p,Math.min(1,dt*10));this.put(m,wx,wz,wf,this.snap?1:.12)}}flame(c,-(A.hw-1.7),.3-i*.8,m)});
