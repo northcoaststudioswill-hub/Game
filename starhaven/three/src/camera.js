@@ -15,6 +15,7 @@
     reticle = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); reticle.renderOrder = 40; reticle.visible = false; S.gfx.scene.add(reticle);
   };
   cam.shake = a => { a *= S.settings.calm ? 0.25 : 1; cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };   // calmer: much less shake
+  cam.kick = (x, z, a) => { a *= S.settings.calm ? 0.3 : 1; cam.kx = S.clamp((cam.kx || 0) + x * a, -0.3, 0.3); cam.kz = S.clamp((cam.kz || 0) + z * a, -0.3, 0.3); };   // a blow knocks the camera along its line, and it springs back
   cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
   const ok = e => e && !e.dead && !e.gone && !e.fallen;
   // lock on: the first press takes what is in front of her; pressing again moves to the next one along, left to
@@ -97,6 +98,7 @@
       setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, (S.gfx.portrait ? 60 : 46) - (p.state === 'bow' && p.draw >= 1 ? 5 : 0), cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
+    if (cam.kx || cam.kz) { c.position.x += cam.kx; c.position.z += cam.kz; const f = Math.exp(-16 * dt); cam.kx *= f; cam.kz *= f; if (Math.abs(cam.kx) + Math.abs(cam.kz) < 1e-4) cam.kx = cam.kz = 0; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2)); }
     { const li = lockEl || (lockEl = document.getElementById('lockinfo')), e = cam.mode === 'follow' ? cam.lock : null;   // what she is locked on to: its name and how much fight is left
       if (li) { if (e && !e.boss) { const nm = e.name || ({ wisp: 'Wisp', brute: 'Brute' })[e.kind] || (e.isStar ? 'The low star' : e.isMark ? 'The knot' : 'Wolf'); if (li.dataset.n !== nm) { li.querySelector('b').textContent = nm; li.dataset.n = nm; }
