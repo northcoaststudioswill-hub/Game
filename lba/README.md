@@ -712,7 +712,26 @@ Nothing needed fixing in those. The high-fives were not caught: nobody scored in
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## Presentation, menus and sound (swarm, thirty-seventh pass)
+
+The wrapper now behaves like a kids' sports game box. All of it is ours unless it says canon; no canon name or line was changed, and every quoted line on screen comes from the roster (`q`, `hurt`) or `ENDING`.
+
+- **Screens bounce in** (ours). A new screen pops in piece by piece: the heading drops in like a sticker and settles a little crooked, the rest rises in a stagger, the bottom bar slides up. A redraw of the same screen (tapping a face in the draft, changing a setting) does not animate. On the title the LBA drops and squashes, the lockup and ribbon follow, and the LBA glows slowly. `UI.show` keys this on the screen's heading. Turned off for anyone with reduced motion set.
+- **Buttons have give** (ours). The big buttons have a shine across the top, lift on hover, and squash when pressed; the in-game buttons, the segmented settings and the pills squash too; picking a side or a place gives a little bounce. Faint dots behind every menu.
+- **Their own colour** (ours). The draft and league card has a bar and a dot in the character's own colour (`col` from the roster); the faces on the TONIGHT AT screen have it as a border and a stripe.
+- **The end of the game is a moment** (ours, with canon lines). The result is big and bouncy (a win wobbles, a loss deflates), the score is two big team tiles with FINAL between them, confetti falls on a win. Then **STARS OF THE GAME**: the three best days on either side, hitters and arms, gold, silver and bronze tags, each with a canon line: one of what they say (`q`) if their side won or tied, one of what they say when it goes wrong (`hurt`) if it lost. Under them the canon arcade ending (`ENDING`) of the winners' top star, as before. How a star is scored is ours. The old single PLAYER OF THE GAME card is gone; YOUR RECORD still keeps its own top hitter per game.
+- **Between halves** (ours). The card comes up a piece at a time, the heading bounces, TAP TO PLAY ON pulses, and a call word or super cut-in left over from the last play is cleared off it.
+- **HUD** (ours). A ball, strike or out light pops on when it lights; a base pops when a runner reaches it; a full meter rolls stripes and its label says FULL!. **Long pitch names now fit their buttons** (MERGE CONFLICT, ROLLBACK were cut off): the label shrinks to fit (`UI.fitPt`).
+- **A phone on its side** (ours). At 750x340 the title went 517 px tall for a 340 px screen; it is now two columns (logo and the two of them on the left, buttons on the right) and fits. The pitching pad there gave the pitch buttons about 20 px each next to a huge WIND UP; the aim pad and WIND UP are narrower now and the pitch names can be read.
+- **Sound** (ours, `src/audio.js`). Everything goes through a compressor, so stacked sounds hit harder and never clip (the loudest contact sound peaked at 0.75 before; nothing peaks above 0.45 now in an offline render of every sound). The sounds are toys now: a wood-block menu click, a toy piano (`mar`) for picks, the draft, outs, runs and the walk-up tunes, a slide whistle (`sw`) for strikeouts, home runs, the super and a loss, a glove pop on strikes and outs, fireworks crackle on a home run and a win, somebody whistling in the crowd on big moments. A short **title sting** plays before the menu loop, and the menu loop now hops (bass, a thump, a wood block, toy piano on top) and is quieter. Every sound is wrapped so blocked or broken audio is silence, never an error, and the same sound twice inside 30 ms plays once. Sound names did not change.
+
+Looked at: every screen at 390x664, 390x600, 390x844, 750x340 and 1280x720 in stills (title, setup, draft, vs, league, where they are from, record, controls, rules, franchise hub, pitching, windup, a call, the break, time out, the end). The title fits without scrolling at 390x600, 390x664, 390x844, 750x340 and 1280x720.
+
 ## Not done yet
+
+- **Nobody has heard the new sound either.** It was checked by rendering every sound offline (peaks, no broken values), not by ear. The toy piano, the slide whistle and the sting may be charming or may be annoying; the levels are a guess.
+- The screen animations and the end-of-game stars were seen in stills, not watched moving on a phone. The stars-of-the-game scoring is a first guess.
+- The landscape pitching pad was fixed for the short phone size; the who-is-up card and the hint line still touch each other there.
 
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
