@@ -38,7 +38,7 @@ window.SH = window.SH || {};
 
   // every feel number
   S.T = {
-    walk: 2.2, run: 5.2, accel: 9, turn: 9,          // metres a second; how fast she reaches speed and turns to face it
+    walk: 2.2, run: 5.2, accel: 7, accelLin: 6, decel: 6, decelLin: 8, turn: 9,   // metres a second; how hard she pushes off and pulls up (m/s² per m/s short, plus a steady part), and turns to face it
     rollSpeed: 8.2, rollTime: 0.46, rollCool: 0.18,     // the dodge roll
     gravity: 22, stepUp: 0.55,                          // she walks up anything shorter than a step and slides off steeper
     hearts: 5,

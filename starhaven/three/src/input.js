@@ -94,8 +94,12 @@
     stage.addEventListener('contextmenu', e => e.preventDefault());
   };
 
+  // one shape for every analogue stick, the pad's and the touch one: a round dead zone (no snapping to the axes), the
+  // rest of the range rescaled from nothing to full so a slight push is a slow walk, and full a little before the rim
+  const DZ = 0.15, RIM = 0.92;
+  I.shape = function (x, y) { const m = Math.hypot(x, y); if (m <= DZ) return { x: 0, y: 0 }; const k = Math.min(1, (m - DZ) / (RIM - DZ)) / m; return { x: x * k, y: y * k }; };
   I.frame = function (rdt) {
-    let mx = stick.x, my = stick.y;
+    const ts = I.shape(stick.x, stick.y); let mx = ts.x, my = ts.y;
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
@@ -108,8 +112,7 @@
     const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected), std = all.filter(g => g.mapping === 'standard');
     const pads = (std.length ? std : all).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     for (const gp of pads) {
-      const dz = v => Math.abs(v) < 0.18 ? 0 : v;
-      mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7); lx += cv(dz(gp.axes[2] || 0)) * 2.9 * rdt; ly += cv(dz(gp.axes[3] || 0)) * 1.6 * rdt;   /* a curve: fine aim near the middle of the stick */
+      { const ps = I.shape(gp.axes[0] || 0, gp.axes[1] || 0); mx += ps.x; my -= ps.y; } { const ls = I.shape(gp.axes[2] || 0, gp.axes[3] || 0), lm = Math.hypot(ls.x, ls.y), c = lm > 0 ? Math.pow(lm, 1.5) / lm : 0; lx += ls.x * c * 2.9 * rdt; ly += ls.y * c * 1.6 * rdt; }   /* the same round dead zone, and a curve: fine aim near the middle of the stick */
       I.pad = gp; const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: S.dev && S.dev.on ? 'dev' : 'pause', 7: 'attack', 6: 'bow', 11: 'lock', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };   /* R3 locks on too */
       // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
@@ -124,6 +127,6 @@
     }
     if (I.script) { mx = I.script.x; my = I.script.y; }
     const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-    I.move.x = m < 0.12 ? 0 : mx; I.move.y = m < 0.12 ? 0 : my; I.look.x = lx; I.look.y = ly;
+    I.move.x = m < 0.02 ? 0 : mx; I.move.y = m < 0.02 ? 0 : my; I.look.x = lx; I.look.y = ly;
   };
 })(window.SH);
