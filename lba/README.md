@@ -732,9 +732,6 @@ Will: "make it feel more like a kids game for adults ... lock into giving it cha
 
 Checked on this build, headless: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js` all "no page errors"; `test/audit.js 1.5` total over threshold 0; `test/fuzz.js 20 71` nothing found; `test/foul.js` OK; `test/franchise.js 2` OK; pitcher-only soak 60 games no jams, 4.17 runs a team; `test/jumps.js 2 solo` only the half-inning cut and the same odd vanish/ball lines the previous build shows.
 
-## Not done yet
-
-- Thirty-seventh pass, characters: the squash and stretch and the head lag were measured (springs stay within about 15%) and seen in stills, not watched moving on a phone; the amounts may want turning down or up. The bigger heads were not checked against every camera framing (close-ups at the plate look right). Byron being taller is looks only; hit and catch heights were not changed. The fifteen new walk-ups were seen in one still each.
 ## Presentation, menus and sound (swarm, thirty-seventh pass)
 
 The wrapper now behaves like a kids' sports game box. All of it is ours unless it says canon; no canon name or line was changed, and every quoted line on screen comes from the roster (`q`, `hurt`) or `ENDING`.
@@ -750,11 +747,6 @@ The wrapper now behaves like a kids' sports game box. All of it is ours unless i
 
 Looked at: every screen at 390x664, 390x600, 390x844, 750x340 and 1280x720 in stills (title, setup, draft, vs, league, where they are from, record, controls, rules, franchise hub, pitching, windup, a call, the break, time out, the end). The title fits without scrolling at 390x600, 390x664, 390x844, 750x340 and 1280x720.
 
-## Not done yet
-
-- **Nobody has heard the new sound either.** It was checked by rendering every sound offline (peaks, no broken values), not by ear. The toy piano, the slide whistle and the sting may be charming or may be annoying; the levels are a guess.
-- The screen animations and the end-of-game stars were seen in stills, not watched moving on a phone. The stars-of-the-game scoring is a first guess.
-- The landscape pitching pad was fixed for the short phone size; the who-is-up card and the hint line still touch each other there.
 ## Game feel, the camera, the big moments (swarm, thirty-seventh pass)
 
 Will: "upgrade it, overhaul it, make everything about it better." This part was how a play feels and how the camera tells it. Everything here is ours (code and choices); the only words added to the screen are canon. All of it is in `src/view.js`, plus a two-line hook in `src/ui.js`. No rules, numbers or timing in `src/core.js` changed.
@@ -781,14 +773,6 @@ Will: "upgrade it, overhaul it, make everything about it better." This part was 
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js`; `test/fuzz.js 20 71` nothing found; pitcher-only soak 60 games no jams, 4.17 runs a team; `test/foul.js` OK; `test/franchise.js 2` OK; `test/audit.js 1.5` total over threshold 0; `test/jumps.js 2 solo` and `1 full` show the same list as the build before this pass (see below). Stills of contact, a close play, a home run, a strikeout, a super, the stare and a walk-off were looked at on a 390x844 phone, and the close play and home run on 1280x720.
 
-## Not done yet
-
-- Thirty-seventh pass (camera and feel): the jump test still lists what it listed before this pass: the cut at the half-inning switch, the catcher who is not drawn behind the plate on a wide screen (by design), and now and then a runner who has scored or been put out leaving on the frame the next hitter comes up, and the new ball arriving at intro. None of those were fixed here.
-- The super cut-in banner and the big call words (ui.js) sit across the middle of a phone screen, and in the home-run ride and the stare they cover what the camera is showing. That is the UI's to move; the camera puts the ball and faces in the clear part below where it can.
-- The pitcher shot in the stare is from the plate side; if the pitcher is still walking back to the hill it is a back, not a face, for its first moment.
-- Arenas do not offer `react()` yet, so the crowd hook does nothing until they do.
-- The home-run wall shot in the side lot looks at the fence; the ball that went over is not drawn going on into the neighbour's.
-- The walk-off was seen by firing the walk-off event on an ordinary last out, not in a real walk-off.
 ## The three rooms and the world (swarm, thirty-seventh pass)
 
 Everything here is set dressing and life in `src/arenas.js`. None of it is hit by the ball: the obstacles in `ARENAS` in core.js were not moved, added or removed. All the new things sit in one group per room marked `keep`, placed against the walls as they are now (so view.js does not carry them out a second time). One line was added to `src/view.js`: `on(e)` now calls `this.ar.react(e,this)` if the room has one, which is how the crowd and the animals hear about the game. Optional: a room without `react` is unaffected.
@@ -818,12 +802,6 @@ Everything here is set dressing and life in `src/arenas.js`. None of it is hit b
 
 **Cost.** Counted from the batting camera at 960x600, whole scene (characters included), before then after: basement 132 to 154 draw calls, side lot 150 to 185, living room 112 to 140; at 390x700 112 to 127, 125 to 151, 101 to 106. Meshes in the room after bake: 71 to 104, 69 to 118, 52 to 96; sprites 4 to 9, 27 to 28, 3 to 7. New lights: none. Signs are single planes cut out by alpha (no sorting), textures 64 to 512 px except the fence (2048x256) and the living room's back wall (1741x266, as before but wider). Static props are plain colours in groups, so `bake()` merges them; bugs are one `Points` each; cards and flying birds' wings are hidden until used. Nothing in the per-frame code allocates.
 
-## Not done yet
-
-- Rooms (thirty-seventh pass): the crowd was checked in stills and by numbers over whole games (no NaN; waving, cheering, ducking and cards all happen), not watched moving on a phone. The side lot's sprouts rarely duck: a ball near the back fence is usually already a home run.
-- The side lot costs the most new draw calls (+35 at 960 wide). If the phone stutters there, the birds, butterflies and the sprouts' arms are the first things to merge or drop.
-- The Gas-N-Go canopy is small and partly behind the trees from the plate; the H.O.A. notice and the flyers are small from the batting camera. The pole the old flyers were meant for is hidden by the neighbour's house.
-- The fence is drawn on both sides, so from behind (a fly ball's camera) its words are mirrored, as they were before.
 ## Voice and lore (swarm, thirty-seventh pass)
 
 Will: "a kids game for adults ... the adult humor and the lore and lock into giving it character, lore and life." This pass is the words: everybody sounds like themselves all game, opposites talk to each other, the booth has two people in it, and the world reads its notices out. No gameplay was touched.
@@ -849,7 +827,36 @@ What was ours vs canon is marked in comments in `src/lines2.js` and `src/lore.js
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js`, `test/voice-watch.js` (a twelve-inning game in the living room: 264 booth lines, 212 different, 220 speech cards, 23 break reads with none repeated), `test/fuzz.js 20 71` (nothing found), `test/foul.js` (OK), `test/franchise.js 2` (OK), pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## The swarm, put together (thirty-seventh pass)
+
+Will, Dec 16: "Can 5 agents swarm this game and upgrade it, overhaul it, make everything about it better. Make it feel more like a kids game for adults with the adult humor and the lore and lock into giving it character, lore and life."
+
+Five agents worked at once, each in its own copy of the game and its own part of it: voice and lore, the characters, the three rooms, presentation and sound, and game feel. Their sections are above. Merging them:
+- Two agents had each built a way for the crowd to hear about the game. The view's second one handed the room a word and a number where it expects the whole event; it now does nothing, and the room hears every event once, through `on(e)`.
+- A call from the last pitch (STRIKE!, CAUGHT LOOKING) could still be across the middle of the screen while the next bunt was in play. A ball put in play clears it now.
+- Every King Bibi and Ben Gvir line in the new writing was checked word for word against their canon lines: all of them are.
+
+Checked on the merged build, headless, no page errors: `test/full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`, `voice-watch.js`; `audit.js 1.5` 0 over; `fuzz.js 20 71` nothing found; `foul.js`, `franchise.js 2` OK; pitcher-only soak 60 games, no jams, 4.17 runs a team; the title fits a phone at 520 to 760 tall.
+
 ## Not done yet
+
+- Thirty-seventh pass, characters: the squash and stretch and the head lag were measured (springs stay within about 15%) and seen in stills, not watched moving on a phone; the amounts may want turning down or up. The bigger heads were not checked against every camera framing (close-ups at the plate look right). Byron being taller is looks only; hit and catch heights were not changed. The fifteen new walk-ups were seen in one still each.
+
+- **Nobody has heard the new sound either.** It was checked by rendering every sound offline (peaks, no broken values), not by ear. The toy piano, the slide whistle and the sting may be charming or may be annoying; the levels are a guess.
+- The screen animations and the end-of-game stars were seen in stills, not watched moving on a phone. The stars-of-the-game scoring is a first guess.
+- The landscape pitching pad was fixed for the short phone size; the who-is-up card and the hint line still touch each other there.
+
+- Thirty-seventh pass (camera and feel): the jump test still lists what it listed before this pass: the cut at the half-inning switch, the catcher who is not drawn behind the plate on a wide screen (by design), and now and then a runner who has scored or been put out leaving on the frame the next hitter comes up, and the new ball arriving at intro. None of those were fixed here.
+- The super cut-in banner and the big call words (ui.js) sit across the middle of a phone screen, and in the home-run ride and the stare they cover what the camera is showing. That is the UI's to move; the camera puts the ball and faces in the clear part below where it can.
+- The pitcher shot in the stare is from the plate side; if the pitcher is still walking back to the hill it is a back, not a face, for its first moment.
+- Arenas do not offer `react()` yet, so the crowd hook does nothing until they do.
+- The home-run wall shot in the side lot looks at the fence; the ball that went over is not drawn going on into the neighbour's.
+- The walk-off was seen by firing the walk-off event on an ordinary last out, not in a real walk-off.
+
+- Rooms (thirty-seventh pass): the crowd was checked in stills and by numbers over whole games (no NaN; waving, cheering, ducking and cards all happen), not watched moving on a phone. The side lot's sprouts rarely duck: a ball near the back fence is usually already a home run.
+- The side lot costs the most new draw calls (+35 at 960 wide). If the phone stutters there, the birds, butterflies and the sprouts' arms are the first things to merge or drop.
+- The Gas-N-Go canopy is small and partly behind the trees from the plate; the H.O.A. notice and the flyers are small from the batting camera. The pole the old flyers were meant for is hidden by the neighbour's house.
+- The fence is drawn on both sides, so from behind (a fly ball's camera) its words are mirrored, as they were before.
 
 - **Voice pass:** about 2,000 new lines were written in one sitting. A watched seven-inning game (191 booth lines, 160 different) was read back, but most single lines have only been read in the file, not met in play. Some will be off for the person: say which and they go.
 - The booth's name labels make each booth line a few characters longer; on a phone the box was seen in stills, partly under the super card when one is up (as it was before).
@@ -934,3 +941,6 @@ Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/p
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.
 - No saved season, only a win/loss record.
+
+- The swarm's work was tested together but not watched together on a phone or a TV: the squash and stretch, the new cameras, the crowd, the sound and the screen transitions all at once.
+- The walk-up card can still be up in the corner as the first bunt of a trip goes into play.
