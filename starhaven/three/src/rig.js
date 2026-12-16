@@ -381,12 +381,14 @@
     b.quaternion.copy(_gq.invert().multiply(_bq)); b.position.copy(J.gripL.worldToLocal(_bp.clone())); b.updateMatrixWorld(true);
     // the string to her right hand, as far as she has drawn
     const u = b.userData, ps = u.str.geometry.attributes.position, hand = V().setFromMatrixPosition(J.gripR.matrixWorld), loc = b.worldToLocal(hand);
-    const nx = S.lerp(u.s0.x, Math.min(u.s0.x, loc.x), k), ny = S.lerp(0, S.clamp(loc.y, -r * 0.2, r * 0.2), k), nz = S.lerp(0, S.clamp(loc.z, -r * 0.15, r * 0.15), k);
+    const on = S.smooth(S.clamp((k - 0.2) / 0.12, 0, 1));   // her fingers on the string from the moment the arrow is nocked: it comes back with her hand, not behind it
+    let nx = S.lerp(u.s0.x, Math.min(u.s0.x, loc.x), on); const ny = S.lerp(0, S.clamp(loc.y, -r * 0.2, r * 0.2), on), nz = S.lerp(0, S.clamp(loc.z, -r * 0.15, r * 0.15), on);
+    const rel = fig.anim.release || 0; if (k === 0 && rel > 0) nx += Math.sin((1 - rel) * 95) * rel * rel * r * 0.09;   // loosed: the string slaps forward past its rest and shivers back to it
     ps.setXYZ(1, nx, ny, nz); ps.needsUpdate = true;
     if (!J.nocked) { const g = new THREE.Group(), L = H * 0.48; const sh = M(new THREE.CylinderGeometry(H * 0.004, H * 0.004, L, 5), '#c8a070', { ink: false }); sh.rotation.z = -Math.PI / 2; sh.position.x = L / 2; g.add(sh);
       const hd = M(new THREE.ConeGeometry(H * 0.009, H * 0.03, 4), '#d8e0ec', { inkW: 0.5 }); hd.rotation.z = -Math.PI / 2; hd.position.x = L + H * 0.012; g.add(hd);
       for (const a of [0, 2.1, 4.2]) { const f = M(new THREE.PlaneGeometry(H * 0.05, H * 0.014), '#f0f0f8', { ink: false, side: THREE.DoubleSide }); f.position.set(H * 0.03, Math.sin(a) * H * 0.007, Math.cos(a) * H * 0.007); f.rotation.x = a; g.add(f); }
-      J.nocked = g; b.add(g); }
+      g.userData.len = L + H * 0.03; J.nocked = g; b.add(g); }
     J.nocked.visible = k > 0.18; J.nocked.position.set(nx, ny, nz); J.nocked.rotation.set(0, 0, Math.atan2(-ny, r * 0.22 - nx));   /* from the nock, across the grip */
   }
   R.setBowDraw = function (fig, k) { const b = fig.J.bowM; if (!b) return; const u = b.userData, p = u.str.geometry.attributes.position; p.setX(1, u.s0.x - k * fig.H * 0.32); p.needsUpdate = true; };
@@ -1231,7 +1233,13 @@
       if (st.nod > 0) J.neck.rotation.x += Math.sin((1 - st.nod) * Math.PI) * 0.12; if (st.tilt > 0) J.head.rotation.z += Math.sin(Math.min(1, (1 - st.tilt) * 3) * Math.PI / 2) * 0.12 * Math.min(1, st.tilt * 4);
       J.headRig.update(ex, bl, st.mo, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, st.mv, sp || a.listening || !!a.say); }
     // ---- the daggers, the bow
-    if (J.daggers) { const out = m === 'attack' || m === 'parry' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = -1.42; }); }   /* one grip throughout: the blade out past her thumb, canted a little toward her knuckles */
+    if (J.daggers) {   // out: one grip throughout, the blade out past her thumb, canted a little toward her knuckles. Put away (and
+      // always while the bow is in her hands): crossed flat at the small of her back, handles out to either side, under the belt
+      const out = (m === 'attack' || m === 'parry' || a.armed) && m !== 'bow' && !((a.release || 0) > 0);
+      J.daggers.forEach((d, i) => { const n = i ? 'L' : 'R', sd = i ? 1 : -1;
+        if (out) { if (d.parent !== J['grip' + n]) J['grip' + n].add(d); d.position.set(0, 0, 0); d.rotation.set(-1.42, 0, 0); }
+        else { if (d.parent !== J.hips) J.hips.add(d); const H = fig.H; d.position.set(sd * H * 0.085, H * 0.035 + i * H * 0.012, -H * (J.daggerZ || 0.085)); d.rotation.set(0, sd * 0.12, -sd * (Math.PI / 2 - 0.16)); }
+        d.visible = true; }); }
     if (J.bowM) {
       const inHand = m === 'bow' || (a.release || 0) > 0;
       if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.scale.setScalar(1); }
