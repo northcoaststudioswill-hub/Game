@@ -3084,6 +3084,11 @@ function bake(root){root.traverse(g=>{if(g.isMesh||g.isSprite||g.isLine)return;
 function setGhost(ch,on){if(ch.isGhost===on)return;ch.isGhost=on;
  ch.root.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.m=o.material;o.material=GHOSTM}else if(o.userData.m)o.material=o.userData.m})}
 const GHOSTM=new T3.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.42,depthWrite:false,blending:T3.AdditiveBlending});
+/* LBA characters, swarm two: look. Ours. Loaded after models.js, before arenas.js and view.js, so it can add to and override the tables and functions in models.js. */
+/* LBA characters, swarm two: pitch. Ours. Loaded after models.js, before arenas.js and view.js, so it can add to and override the tables and functions in models.js. */
+/* LBA characters, swarm two: move. Ours. Loaded after models.js, before arenas.js and view.js, so it can add to and override the tables and functions in models.js. */
+/* LBA characters, swarm two: bat. Ours. Loaded after models.js, before arenas.js and view.js, so it can add to and override the tables and functions in models.js. */
+/* LBA characters, swarm two: soul. Ours. Loaded after models.js, before arenas.js and view.js, so it can add to and override the tables and functions in models.js. */
 /* =====================================================================
    LBA arenas: THE BASEMENT, THE SIDE LOT, THE LIVING ROOM.
    All three are built here from boxes and painted canvases, new for this
