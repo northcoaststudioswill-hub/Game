@@ -712,7 +712,40 @@ Nothing needed fixing in those. The high-fives were not caught: nobody scored in
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## Game feel, the camera, the big moments (swarm, thirty-seventh pass)
+
+Will: "upgrade it, overhaul it, make everything about it better." This part was how a play feels and how the camera tells it. Everything here is ours (code and choices); the only words added to the screen are canon. All of it is in `src/view.js`, plus a two-line hook in `src/ui.js`. No rules, numbers or timing in `src/core.js` changed.
+
+**The hit.** On contact the game holds for a blink, longer the better the hit (0.025 s for a dribbler up to 0.12 s for a perfect one). The view asks for it (`V.hs`) and ui.js takes the longer of that and its own stop. The lens kicks in and settles, the ball goes flat on the bat and comes round again, there is a flash where they met and dust off the hitter's feet. A hard power bunt wobbles the picture like a cartoon. A late bunt meets the ball past the plate; it now leaves from there instead of jumping back in front.
+
+**The ball you can read.** It squashes on every bounce, with a puff of dust on the hard ones. A ball in the air has a ring on the floor where it is coming down, tightening as it drops.
+
+**The field camera is a director now** (`View.focus`). It used to hang over the whole floor, which on a phone made everybody a few pixels tall. It now keeps in shot what matters at that moment: the ball, where it is going, whoever is chasing it, the bag a throw is headed for and everybody running. It gets as close as they all fit between the scorebug and the cards at the bottom (a separate fit for a phone and for a TV), eases in slowly and backs out quickly. On contact it holds on the plate for a tenth of a second and then cuts to the field instead of swinging across the catcher.
+
+**Close plays get a cut to the bag.** When a throw and a runner are going to reach the same bag within a breath of each other, the camera cuts down to the bag, low and from outside the base path. It holds through the call and then goes back out. The slide throws up a proper cloud.
+
+**Home runs.** If the rules' own flight path says the ball reaches the far wall in the air, the camera rides up behind it to the wall. When it hits or goes over, the game holds, the picture wobbles, stars come off the wall, and the camera looks at where it went before the trot. A catch at the wall puts the camera back on the field.
+
+**Strikeouts.** On a phone the strike cam is now from over the umpire's shoulder: the zone square on and filled red, the ball where it crossed, the hitter beside it (it was side-on, and the hitter's body covered the zone). After it there is a short look at the pitcher being pleased.
+
+**Opposites facing each other** (the hitter's opposite on the hill) get three cuts in place of one shot: the hitter walking up, the camera backing away in front of them; the pitcher, close; then over the hitter's shoulder at the pitcher, pushing in, with the air between them crackling in both colours.
+
+**A walk-off** holds the game, wobbles the picture, fires a confetti cannon each side of the mound for a few seconds and swings low round the pile before the usual slow orbit.
+
+**Everybody's super looks like them.** Each of the 42 throws their own cut-out shapes off the ball (`SUPX`, `SHPD`): Erin's sprouts, Will's trees, June's zucchini, Gary's, Derek's and Trish's wheels, Vern's stars, Volt's unread badges, Desmond's plates, Glenn's feathers, Pappy's tents, Mort's and the Oracle's clocks, Zeke's glitch bits, Kael's gold leaf and gears, Ratchet's receipts, Edric's stamps, Feed's ads, Saphhy's flames, and so on. A stampede runs along the floor. The super's name pops up in big letters over the hitter, and for those whose fighter super calls something out, those words come off the ball: Zeke's patch notes, Vern's HM., Mort's ALREADY HAPPENED., Desmond's NOM, Ratchet's CLICK, Todd's HALT. and the rest. Those words are canon, from the fighter's finishers.js, unchanged; the shapes, colours and pairings are ours. Bibi and Gvir get no shapes or words of their own beyond their super's name.
+
+**The crowd.** The sprouts already hopped on `cheer`. Close plays, strikeouts and walk-offs now raise it too. If the room offers `react(kind, amount)` (arenas.js, optional; checked with typeof), the view calls it on a hit, a super, a catch, a close play, a strikeout, a home run, a walk-off and the last out.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js`; `test/fuzz.js 20 71` nothing found; pitcher-only soak 60 games no jams, 4.17 runs a team; `test/foul.js` OK; `test/franchise.js 2` OK; `test/audit.js 1.5` total over threshold 0; `test/jumps.js 2 solo` and `1 full` show the same list as the build before this pass (see below). Stills of contact, a close play, a home run, a strikeout, a super, the stare and a walk-off were looked at on a 390x844 phone, and the close play and home run on 1280x720.
+
 ## Not done yet
+
+- Thirty-seventh pass (camera and feel): the jump test still lists what it listed before this pass: the cut at the half-inning switch, the catcher who is not drawn behind the plate on a wide screen (by design), and now and then a runner who has scored or been put out leaving on the frame the next hitter comes up, and the new ball arriving at intro. None of those were fixed here.
+- The super cut-in banner and the big call words (ui.js) sit across the middle of a phone screen, and in the home-run ride and the stare they cover what the camera is showing. That is the UI's to move; the camera puts the ball and faces in the clear part below where it can.
+- The pitcher shot in the stare is from the plate side; if the pitcher is still walking back to the hill it is a back, not a face, for its first moment.
+- Arenas do not offer `react()` yet, so the crowd hook does nothing until they do.
+- The home-run wall shot in the side lot looks at the fence; the ball that went over is not drawn going on into the neighbour's.
+- The walk-off was seen by firing the walk-off event on an ordinary last out, not in a real walk-off.
 
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
