@@ -712,7 +712,29 @@ Nothing needed fixing in those. The high-fives were not caught: nobody scored in
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## Characters: bodies, faces and how they move (swarm, thirty-seventh pass)
+
+Will: "make it feel more like a kids game for adults ... lock into giving it character, lore and life." All of this is in `src/models.js` and all of it is ours (no canon line, name or look value was changed; `src/roster.js` was not touched). Existing table names and signatures (POSE, CELEB, MOPE, SIG, IDLEP, WALKF, TROT, applyPose, animExtras, setFace) are unchanged.
+
+**Toy proportions.** Every head is bigger (`TOYH`, people 1.28x; dogs, the two shells and the robots a little), so faces read from the far end of a phone. Hands are a size up. Ruby and Saphhy have a toddler's build: a much bigger head, a tummy, chubbier limbs, shorter legs (`BODY` gains `leg`). Byron stands 13% taller than his look data says (`BODY.tall`): he is forty feet tall. Trish's head is a touch smaller than everyone else's (`BODY.hd`) so the car seat clears it in her stance.
+
+**Faces that fit them** (`FXP`): where the everybody-face was wrong, each has their own happy / sad / bearing-down face. Gas Guy is still mad when he wins (gritted teeth), Gary's celebration is a heavier eyelid, Glenn keeps the grin on in defeat, Zeke's "this is fine" is a grimace, Corbin puckers (a new `kiss` mouth), Bibi, Byron, Kyron and the Oracles look pleased with themselves, the Bean screams either way, Todd is unsure even when it goes well. A wound-up happy face now lets out an open-mouthed whoop every few seconds.
+
+**Squash and stretch** (`jelly`, called from `animExtras`; two springs a body, no new meshes): the body stretches when it moves up or down fast, squashes when it stops (landings, the bottom of a hop) and wobbles back; the moment someone lights up they squash and spring ("boing"), and a bad moment lets the air out of them. The head lags bounces and turns like a bobblehead. Pivots at the feet. Robots barely give, the eyes give most. The robots' heads glitch (skip a few frames sideways) every few seconds, more when excited. The Algorithm's eye looks about; the Feed's pupil scrolls down, and down, and snaps back to the top. The Oracle's rings spin faster and wobble when pleased. The plain idle bobs and sways a little more.
+
+**One thing each that says who they are**: Corbin has a rose behind his ear; Desmond has a napkin tucked in (YOU GONNA FINISH THAT?); Big Merv wears a scarf (JUST WANTS TO BE WARM). Draw calls per body are unchanged (baked); vertices +0.6% over the roster.
+
+**Walk-ups for the fifteen who had none** (`WALKF` / `WALKFN`, shown on the walk-up card): Gas Guy shakes a fist at nobody, Ranger watches the road, the Elder goes slowly toward the light, Kael wipes the soot off, Bobby Screwdriver walks with a hand on the cans, Brick does finger guns, Lil Cache nods to the beat, Trish points (you know who), Vern takes one last drag, Desmond has his hand up with one question, Todd is not sure about any of it, Pappy has a hand on the bad hip, Edric stamps the air and regrets it, Bobby Ratchet reads a statement (yours), Saphhy has two moods on the way. Cache throws sparks and Kael soot as they walk (`WALKFX`).
+
+**Standing around**: Brick now works an invisible plunger; Corbin holds a hand out to whoever is nearest and leans in, in case.
+
+**Fixed**: Erin's apron was a flat board that stood off her chest when she leaned and stuck out from her trousers like a shelf; the bib now lies on the shirt and the skirt of it hangs close. With bigger heads a hand could go into a face (a yawn, a salute); `applyPose` now stops a raised hand on the face instead (only checked while an arm is up).
+
+Checked on this build, headless: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js` all "no page errors"; `test/audit.js 1.5` total over threshold 0; `test/fuzz.js 20 71` nothing found; `test/foul.js` OK; `test/franchise.js 2` OK; pitcher-only soak 60 games no jams, 4.17 runs a team; `test/jumps.js 2 solo` only the half-inning cut and the same odd vanish/ball lines the previous build shows.
+
 ## Not done yet
+
+- Thirty-seventh pass, characters: the squash and stretch and the head lag were measured (springs stay within about 15%) and seen in stills, not watched moving on a phone; the amounts may want turning down or up. The bigger heads were not checked against every camera framing (close-ups at the plate look right). Byron being taller is looks only; hit and catch heights were not changed. The fifteen new walk-ups were seen in one still each.
 
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.

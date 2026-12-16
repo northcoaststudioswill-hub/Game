@@ -1320,14 +1320,15 @@ function shade(hex,f){const c=new T3.Color(hex);if(f<1)c.multiplyScalar(f);else 
 
 /* builds, by character. belly 0..1, sh shoulders (1 = average), hunch radians, lean = slimmer limbs. Ours. */
 /* who is old enough for lines round the eyes, and the eye colours that get shared out (the roster gives a few their own) */
+const TOYH=1.28;
 const OLD={elder:1,pappy:1,oracle:1,mort:1,bibi:1,glenn:1,vern:1,hank:1},EYEC=['#4a2e16','#3a2414','#2f5f8e','#3f6e3c','#5c4322','#28506e','#6b4a22'];
 const FEM={erin:1,mama:1,june:1,trish:1,ruby:1,saphhy:1};
 const BODY={will:{sh:.98,lean:.9},erin:{sh:.86,lean:.84},marcus:{belly:.25,sh:1.12,arm:1.15},bibi:{belly:.6,sh:1.06},mama:{sh:.9,belly:.1},corbin:{sh:1.12,lean:.92,arm:1.12},
  derek:{belly:.35,sh:1.1},gasguy:{sh:.94,lean:.82,hunch:.12},nexx:{sh:.94,lean:.84},ranger:{sh:1.14,arm:1.1},gvir:{belly:.7,sh:1.1},elder:{sh:.84,lean:.8,hunch:.34},
- oracle:{sh:.96,lean:.86},kael:{sh:1.1,lean:.94,arm:1.14},bobbys:{belly:.3,sh:1.14,arm:1.12},byron:{sh:1.06,lean:.92},ruby:{belly:.35,sh:.8},
- zeke:{sh:.88,lean:.78,hunch:.1},june:{sh:.96,belly:.15,arm:1.08},brick:{sh:.98,lean:.86,w:1},gary:{sh:.96,lean:.84,w:1},glenn:{belly:.8,sh:.96},trish:{sh:.98,belly:.2,arm:1.08},
+ oracle:{sh:.96,lean:.86},kael:{sh:1.1,lean:.94,arm:1.14},bobbys:{belly:.3,sh:1.14,arm:1.12},byron:{sh:1.08,lean:.92,tall:1.13},ruby:{belly:.45,sh:.8,lean:1.18,leg:.8},
+ zeke:{sh:.88,lean:.78,hunch:.1},june:{sh:.96,belly:.15,arm:1.08},brick:{sh:.98,lean:.86,w:1},gary:{sh:.96,lean:.84,w:1},glenn:{belly:.8,sh:.96},trish:{sh:.98,belly:.2,arm:1.08,hd:.88},
  vern:{belly:.6,sh:1.0,hunch:.1},desmond:{sh:1.0,lean:.8},volt:{sh:.96,lean:.86},hank:{belly:.5,sh:1.2,arm:1.18},todd:{sh:1.0,lean:.92,hunch:.08},pappy:{sh:.86,lean:.8,hunch:.4,belly:.2},
- mort:{sh:.9,lean:.84,hunch:.16},edric:{sh:.94,lean:.84},ratchet:{sh:1.0,lean:.86},kyron:{belly:.3,sh:1.22,arm:1.22},saphhy:{belly:.4,sh:.8}};
+ mort:{sh:.9,lean:.84,hunch:.16},edric:{sh:.94,lean:.84},ratchet:{sh:1.0,lean:.86},kyron:{belly:.3,sh:1.22,arm:1.22},saphhy:{belly:.5,sh:.8,lean:1.18,leg:.8}};
 
 /* ---- painted faces ---- */
 /* ---- WHO THEY ARE WHEN THEY ARE JUST STANDING THERE (ours, twenty-fifth pass) ----
@@ -1358,6 +1359,21 @@ const FACEP={
  glenn:{brow:'up',mouth:'grin'},trish:{brow:'mad',bags:1,lid:.15,mouth:'flat'},vern:{lid:.5,mouth:'frown',bags:1},desmond:{brow:'up',mouth:'o'},volt:{brow:'skew',mouth:'grin'},
  hank:{lid:.25,mouth:'flat'},todd:{brow:'sad',mouth:'o'},pappy:{lid:.35,mouth:'smile'},mort:{brow:'skew',lid:.3,mouth:'smirk'},edric:{brow:'skew',lid:.3,mouth:'pout'},
  ratchet:{brow:'mad',mouth:'smirk'},kyron:{brow:'mad',mouth:'pout',stubble:1},saphhy:{brow:'mad',mouth:'pout',freckles:1}};
+/* FXP: the face each of them pulls when it goes well (h), badly (s) or when they bear down (g), where the everybody-face (a grin, sad brows, gritted teeth) is wrong for them.
+   Ours, thirty-seventh pass, read off their tags and lines: Gas Guy is still mad when he wins, Gary's whole celebration is a slightly heavier eyelid, Glenn keeps the smile on in defeat,
+   Zeke's "this is fine" is a grimace, Corbin puckers, the kings and the podcast men look pleased with themselves, the Bean screams either way. */
+const FXP={
+ will:{h:{brow:'skew',mouth:'smirk'},s:{brow:'sad',mouth:'o'}},zeke:{h:{brow:'skew',mouth:'grin'},s:{brow:'sad',mouth:'grit'}},
+ bibi:{h:{brow:'mad',mouth:'smirk',lid:.3},s:{brow:'mad',mouth:'pout'}},glenn:{s:{brow:'sad',mouth:'grin'}},
+ gary:{h:{mouth:'smile',lid:.55},s:{mouth:'flat',lid:.55},g:{brow:'mad',mouth:'flat',lid:.45}},vern:{h:{mouth:'smirk',lid:.5},s:{mouth:'flat',lid:.6}},derek:{h:{mouth:'smirk',lid:.4}},
+ mama:{h:{mouth:'smile',lid:.38},s:{brow:'sad',mouth:'flat',lid:.5}},trish:{h:{brow:'mad',mouth:'grin'},s:{brow:'mad',mouth:'grit'}},
+ ruby:{h:{brow:'up',mouth:'open'},s:{brow:'sad',mouth:'open'}},saphhy:{h:{brow:'mad',mouth:'smirk'},s:{brow:'mad',mouth:'open'}},
+ byron:{h:{brow:'skew',mouth:'smirk',lid:.35},s:{brow:'mad',mouth:'pout'}},kyron:{h:{brow:'mad',mouth:'smirk',lid:.3},s:{brow:'mad',mouth:'pout'}},
+ corbin:{h:{brow:'up',mouth:'kiss'},s:{brow:'sad',mouth:'kiss'}},desmond:{s:{brow:'up',mouth:'o'}},
+ edric:{h:{brow:'sad',mouth:'smirk',lid:.3},s:{brow:'sad',mouth:'flat',lid:.45}},kael:{h:{brow:'mad',mouth:'smirk'}},todd:{h:{brow:'sad',mouth:'smile'},s:{brow:'sad',mouth:'o'}},
+ gvir:{h:{brow:'mad',mouth:'open'}},elder:{h:{mouth:'smile',lid:.3}},pappy:{h:{mouth:'smile',lid:.3}},oracle:{h:{brow:'skew',mouth:'smirk',lid:.35}},mort:{h:{brow:'skew',mouth:'smirk',lid:.35}},
+ brick:{h:{brow:'skew',mouth:'grin'}},nexx:{s:{brow:'sad',mouth:'pout'}},volt:{s:{brow:'sad',mouth:'pout'}},ranger:{h:{mouth:'smile',lid:.2}},hank:{s:{brow:'mad',mouth:'frown'}},
+ june:{h:{brow:'mad',mouth:'grin'},s:{brow:'mad',mouth:'grit'}},bobbys:{h:{brow:'up',mouth:'smirk'}},ratchet:{h:{brow:'mad',mouth:'grin'}},gasguy:{h:{brow:'mad',mouth:'grit'},s:{brow:'mad',mouth:'frown'}}};
 /* SHOE: [kind, colour, sole]. sneaker (a toe cap and laces), boot (comes up the ankle), dress (shined), clog, slipper. */
 const SHOE={
  will:['sneaker','#f4f4f4','#30a898'],erin:['clog','#4a9a5a','#3a7a48'],marcus:['boot','#a87840','#3a2a1c'],bibi:['dress','#141418','#0a0a0c'],mama:['sneaker','#b8b8c4','#f4f4f4'],corbin:['sneaker','#e83a5a','#f4f4f4'],
@@ -1409,7 +1425,7 @@ function faceTex(c,kind,xp){
  if(kind==='dog'){if(L.ear==='up'){H(cx,162,60,48,L.c2);[-1,1].forEach(q=>{H(cx+q*48,152,30,32,L.c2);H(cx+q*27,ey-21,8.5,5.5,L.c2)})}else H(cx,150,44,40,L.c2);H(cx-ex,ey,13,12,'rgba(60,30,10,.25)');H(cx+ex,ey,13,12,'rgba(60,30,10,.25)')}
  if(has('blush')){H(cx-40,146,13,8,'rgba(240,90,110,.38)');H(cx+40,146,13,8,'rgba(240,90,110,.38)')}
  if(has('smudge')){g.fillStyle='rgba(20,16,16,.5)';g.beginPath();g.ellipse(cx+38,150,16,7,-.5,0,6.3);g.fill()}
- const FP=kind==='human'&&FACEP[c.id]||{};
+ const FP=kind==='human'&&FACEP[c.id]||{},FX=kind==='human'&&xp&&FXP[c.id]&&FXP[c.id][xp]||null,lidV=xp?(FX&&FX.lid||0):FP.lid;
  if(FP.freckles){g.fillStyle='rgba(150,80,50,.45)';[[-46,138],[-38,144],[-31,137],[-42,150],[31,137],[38,144],[46,138],[42,150],[-6,132],[6,133]].forEach(q=>{g.beginPath();g.arc(cx+q[0],q[1],1.9,0,6.3);g.fill()})}
  if(FP.stubble){g.fillStyle='rgba(40,30,30,.22)';let sd=c.ix*97+13;for(let i=0;i<150;i++){sd=(sd*1103515245+12345)>>>0;const u=(sd>>>8)/16777216;sd=(sd*1103515245+12345)>>>0;const v=(sd>>>8)/16777216,x=cx-52+u*104,y=150+v*52;if(Math.hypot((x-cx)/52,(y-150)/60)>1||Math.hypot(x-cx,y-168)<13)continue;g.fillRect(x,y,1.6,1.6)}}
  if(has('bags')||FP.bags){g.strokeStyle='rgba(90,50,80,.5)';g.lineWidth=3;[-1,1].forEach(s=>{g.beginPath();g.arc(cx+s*ex,ey+6,13,.3,2.84);g.stroke()})}
@@ -1425,12 +1441,12 @@ function faceTex(c,kind,xp){
    H(x-3,ey-2.6,2.5,2.5,'#fff');H(x+2.6,ey+3.6,1.2,1.2,'rgba(255,255,255,.8)');
    g.strokeStyle=shade(dark,.75);g.lineWidth=3.2;g.lineCap='round';g.beginPath();g.ellipse(x,ey,14.5,10.6,0,Math.PI*1.04,Math.PI*1.96);g.stroke();g.strokeStyle='rgba(90,50,40,.3)';g.lineWidth=1.6;g.beginPath();g.ellipse(x,ey,14.5,10.6,0,Math.PI*.2,Math.PI*.8);g.stroke();
    g.strokeStyle='rgba(70,35,25,.28)';g.lineWidth=2;g.beginPath();g.ellipse(x,ey-3,15.5,11,0,Math.PI*1.12,Math.PI*1.88);g.stroke()}
-  /* a lid that hangs: tired, bored, or sure of themselves */if(FP.lid&&!xp){const ly=ey-10.6+21.2*FP.lid*.62;g.save();g.beginPath();g.ellipse(x,ey,15.2,11.2,0,0,6.3);g.clip();g.fillStyle=shade(skin,.93);g.fillRect(x-16,ey-12,32,ly-(ey-12));g.restore();g.strokeStyle=shade(dark,.75);g.lineWidth=3;g.beginPath();g.moveTo(x-13.5,ly+1.5);g.quadraticCurveTo(x,ly-1.5,x+13.5,ly+1.5);g.stroke()}
+  /* a lid that hangs: tired, bored, or sure of themselves */if(lidV&&xp!=='b'){const ly=ey-10.6+21.2*lidV*.62;g.save();g.beginPath();g.ellipse(x,ey,15.2,11.2,0,0,6.3);g.clip();g.fillStyle=shade(skin,.93);g.fillRect(x-16,ey-12,32,ly-(ey-12));g.restore();g.strokeStyle=shade(dark,.75);g.lineWidth=3;g.beginPath();g.moveTo(x-13.5,ly+1.5);g.quadraticCurveTo(x,ly-1.5,x+13.5,ly+1.5);g.stroke()}
   if(has('lash')){g.strokeStyle='#1a1010';g.lineWidth=3;g.beginPath();g.ellipse(x,ey,14.8,10.9,0,Math.PI*1.02,Math.PI*1.98);g.stroke();g.lineWidth=2.2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(x+s*(10+i*2.4),ey-7+i*2.2);g.lineTo(x+s*(17+i*2.6),ey-13+i*3);g.stroke()}}
  });
  const my0=kind==='dog'?176:168;
  /* brows */
- const bc=L.browc||(L.hc&&L.hair!=='bald'?shade(L.hc,.7):shade(skin,.42)),br=xp==='s'?'sad':xp==='g'?'mad':xp==='h'?'up':(L.brow||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].brow)||'');
+ const bc=L.browc||(L.hc&&L.hair!=='bald'?shade(L.hc,.7):shade(skin,.42)),br=FX&&FX.brow?FX.brow:xp==='s'?'sad':xp==='g'?'mad':xp==='h'?'up':(L.brow||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].brow)||'');
  if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=5.5;g.lineCap='round';[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
   if(br==='mad'){y1=ey-12;y2=ey-22}else if(br==='sad'){y1=ey-22;y2=ey-14}else if(br==='up'||(br==='skew'&&s>0)){y1=ey-24;y2=ey-25}else if(br==='skew'){y1=ey-14;y2=ey-18}
   g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()})}
@@ -1438,7 +1454,7 @@ function faceTex(c,kind,xp){
    if(slp){g.fillStyle=shade(skin,.9);g.beginPath();g.ellipse(cx+s*ex,ey-3,13.5,6,0,Math.PI,Math.PI*2);g.fill();g.beginPath();g.moveTo(cx+s*ex-13,ey-1);g.lineTo(cx+s*ex+13,ey-1);g.stroke()}})
   if(soft){g.lineWidth=3.5;g.beginPath();g.arc(cx,my0-12,16,.5,Math.PI-.5);g.stroke()}}
  /* mouth */
- const m=xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
+ const m=FX&&FX.mouth?FX.mouth:xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
  if(kind==='dog'&&c.id==='beef'){/* Beef: a heavy brow, jowls and two bottom teeth. He is not pleased to see you. */g.strokeStyle='#2a1a12';g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-17);g.lineTo(cx+s*(ex+12),ey-10);g.stroke()});g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,168);g.moveTo(cx-24,170);g.quadraticCurveTo(cx-14,186,cx,170);g.quadraticCurveTo(cx+14,186,cx+24,170);g.stroke();g.fillStyle='#fbfbf0';g.fillRect(cx-11,170,5,7);g.fillRect(cx+6,170,5,7)}
  else if(kind==='dog'&&c.id==='louie'&&xp!=='s'&&xp!=='g'){/* Louie: the smile, and the tongue just showing */g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-17,172);g.quadraticCurveTo(cx-8,184,cx,171);g.quadraticCurveTo(cx+8,184,cx+17,172);g.stroke();g.fillStyle='#f07a8a';g.beginPath();g.ellipse(cx,181,5.5,xp==='h'||xp==='t'?8:4.5,0,0,6.3);g.fill()}
  else if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
@@ -1450,6 +1466,7 @@ function faceTex(c,kind,xp){
  else if(m==='frown'){g.beginPath();g.arc(cx,my+18,19,Math.PI+.4,-.4);g.stroke()}
  else if(m==='smirk'){g.beginPath();g.moveTo(cx-15,my+3);g.quadraticCurveTo(cx+4,my+7,cx+19,my-6);g.stroke()}
  else if(m==='open'){H(cx,my+3,13,11,'#3a1010');H(cx,my-3,10,3.4,'#fbfbf4')}
+ else if(m==='kiss'){/* a pucker, for Corbin (ours) */g.fillStyle='#c8405a';g.beginPath();g.ellipse(cx+3,my+3,6.5,5.5,0,0,6.3);g.fill();g.lineWidth=2.4;g.stroke();g.strokeStyle='rgba(90,20,30,.7)';g.beginPath();g.moveTo(cx-2,my+3);g.lineTo(cx+8,my+3);g.stroke()}
  else if(m==='grit'){g.fillStyle='#fbfbf4';g.fillRect(cx-15,my-4,30,11);g.lineWidth=2.4;g.strokeRect(cx-15,my-4,30,11);for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(cx+i*7.5,my-4);g.lineTo(cx+i*7.5,my+7);g.stroke()}}
  else{g.beginPath();g.moveTo(cx-14,my+2);g.lineTo(cx+14,my+2);g.stroke()}
  if(kind==='human'&&(m==='smile'||m==='flat'||m==='smirk'||m==='frown')){g.strokeStyle='rgba(120,50,40,.26)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(cx-7,my+(m==='smile'?17:m==='frown'?8:11));g.quadraticCurveTo(cx,my+(m==='smile'?20:m==='frown'?9:13),cx+7,my+(m==='smile'?17:m==='frown'?8:11));g.stroke();
@@ -1553,7 +1570,7 @@ function buildWeapon(wk){
 /* =====================================================================
    the body
    ===================================================================== */
-const _gv=new T3.Vector3(),_gv2=new T3.Vector3();
+const _gv=new T3.Vector3(),_gv2=new T3.Vector3(),_hv=new T3.Vector3();
 const GQ0=new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0,1,0),-Math.PI/2); /* a resting fist: what it would hold points forward */
 const SK={hipY:.86,thigh:.4,shin:.38,torso:.5,shW:.218,upper:.27,fore:.25,neck:.05,headR:.128};
 function buildChar(c,o){
@@ -1563,7 +1580,8 @@ function buildChar(c,o){
     The fighter's look data is not touched; this is how they dress for the league. The Algorithm and The Feed have no legs and stay as they are. */
  if(L.dress&&kind==='human')L=Object.assign({},L,{dress:0,robe:1,bot:shade(L.top,.6),sleeve:L.sleeve||L.top});
  const acc=L.acc||[],has=a=>acc.indexOf(a)>=0;
- const bd=BODY[c.id]||{},fem=!!FEM[c.id],W=(bd.w||L.w||1),s=c.sc||L.s||1,hs=L.hs?L.hs*1.05:kind==='human'?1.2:kind==='dog'?1.32:kind==='shell'?1.3:1;
+ /* TOY HEADS (ours, thirty-seventh pass): a bigger head on everybody, the way a toy or a Saturday-morning ballgame draws them, so a face reads from the far end of a phone. The babies get a baby's head and Byron is the tallest man in the league, being forty feet tall. */
+ const bd=BODY[c.id]||{},fem=!!FEM[c.id],W=(bd.w||L.w||1),s=(c.sc||L.s||1)*(bd.tall||1),hs=(L.hs?L.hs*1.05*1.5:kind==='human'?1.2*TOYH:kind==='dog'?1.32*1.1:kind==='shell'?1.3*1.08:kind==='robot'?1.1:1)*(bd.hd||1);
  const belly=bd.belly||0,shw=(bd.sh||1)*W*(fem?.92:1),lean=bd.lean||1,armk=(bd.arm||1)*lean;
  const root=new T3.Group(),J={};const ch={root,J,c,kind,s,height:1.78*s,hunch:bd.hunch||0,sw:[]};_sw=ch.sw;
  const sc=grp(root);sc.scale.setScalar(s);J.rootS=sc;
@@ -1573,7 +1591,7 @@ function buildChar(c,o){
  const shiba=kind==='dog'&&L.ear==='up',slv=L.sleeve||top,fore=long?(kind==='human'||kind==='eye'?slv:skin):skin,hand=L.glove||(kind==='eye'?L.skin:shiba?L.c2:skin);
  const legc=L.dress?(kind==='eye'?top:bot):(over||bot),boot=L.boot||(shiba?L.c2:kind==='dog'||kind==='shell'?shade(skin,.8):kind==='robot'?L.c2:'#2a2a32');
  const metal=kind==='robot';const M=(col)=>metal?mat(col,{sh:90,spec:0xffffff}):mat(col);
- const legS=kind==='dog'?.8:kind==='shell'?.72:1,TH=SK.thigh*legS,SHN=SK.shin*legS,hipY=(TH+SHN+.08);
+ const legS=(kind==='dog'?.8:kind==='shell'?.72:1)*(bd.leg||1),TH=SK.thigh*legS,SHN=SK.shin*legS,hipY=(TH+SHN+.08);
  /* body (hips) */
  const body=J.body=grp(sc,0,hipY,0);ch.hipY=hipY;
  const hipW=.098*W*(fem?1.06:1)*(kind==='shell'?1.5:1);
@@ -1653,7 +1671,7 @@ function buildChar(c,o){
   if(c.wk==='fins'&&kind==='shell')mk(gSph(),mat(shade(L.c,.85)),hd,0,-.06,0,.12,.17,.035);
   else if(kind==='shell')mk(gSph(),M(hand),hd,0,0,0,.064*1.4,.074*1.4,.054);
   else{ /* a fist: the back of the hand, four fingers curled round whatever goes through it, a thumb across the front. The whole thing turns to face what it holds (gripTo). */
-   const G=J['g'+sd]=grp(hd),hc=M(metal?L.c2:hand),hk=M(shade(metal?L.c2:hand,.86));G.quaternion.copy(GQ0);G.scale.setScalar((armk>1.1?1.34:1.24)*(kind==='dog'?1.08:1));
+   const G=J['g'+sd]=grp(hd),hc=M(metal?L.c2:hand),hk=M(shade(metal?L.c2:hand,.86));G.quaternion.copy(GQ0);G.scale.setScalar((armk>1.1?1.34:1.24)*(kind==='dog'?1.08:1)*1.1);/* toy mitts: a size up (ours, thirty-seventh pass) */
    const P=J['p'+sd]=grp(G);mk(gBox(),hc,P,0,.03,-.002,.084,.05,.062).geometry=GEO.ft||(GEO.ft=roundBox(1,1,1,.3));
    const F=J['f'+sd]=grp(G);for(let k=0;k<4;k++)mk(gTor(.4,Math.PI*1.25),k%2?hk:hc,F,-.0315+k*.021,0,0,.03,.03,.03,0,Math.PI/2,Math.PI*.9);
    mk(gCap(.0115,.034),hc,P,sg*.006,.014,.036,1,1,1,0,0,1.5708);mk(gSph(),hk,P,0,-.024,0,.034,.0165,.0165)}
@@ -1684,7 +1702,9 @@ function buildChar(c,o){
   if(has('buttons'))for(let i=0;i<4;i++)mk(gSph(),'#f4f4f4',spine,0,.12+i*.09,FZ(.12+i*.09,0,.004),.011);
   if(has('susp'))[-1,1].forEach(q=>strip(q*.08*sx,.06,.48,.022,'#8a3030',.006));
   if(has('hivis')){layer(.07,.465,.014,'#d8f020',7);layer(.185,.22,.018,'#c8c8d0',1);layer(.325,.36,.018,'#c8c8d0',1);[-1,1].forEach(q=>strip(q*.07*sx,.23,.46,.03,'#c8c8d0',.02))}
-  if(has('apron')){mk(gBox(),L.apc||'#f4f0e0',spine,0,.27,Math.max(fz(.17),fz(.27),fz(.37),bust)+.008,.2*sx,.26,.012,fem?.04:lie(.16,.38));mk(gBox(),L.apc||'#f4f0e0',sk||body,0,sk?-.25:-.16,sk?.222:Math.max(.158,hipZ+.05),.3*sx,.4,.012,-.2);mk(gBox(),shade(L.apc||'#f4f0e0',.85),sk||body,0,sk?-.23:-.14,sk?.232:Math.max(.168,hipZ+.06),.13,.09,.01,-.2);mk(gCyl(1,1,16),L.apc||'#f4f0e0',spine,0,.06,0,rAt(.06)+.006,.03,(rAt(.06)+.006)*TZ0+gut(.06))}
+  if(has('apron')){/* the bib lies on the shirt (thirty-seventh pass: it was a flat board that stood off the chest whenever she leaned), and the skirt of it hangs close over the trousers instead of sticking out like a shelf */
+   if(sk)mk(gBox(),L.apc||'#f4f0e0',spine,0,.27,Math.max(fz(.17),fz(.27),fz(.37),bust)+.008,.2*sx,.26,.012,fem?.04:lie(.16,.38));else patch(.12,.4,u=>(.075+.02*u)*sx,L.apc||'#f4f0e0',.012+(bust?.018:0));
+   mk(gBox(),L.apc||'#f4f0e0',sk||body,0,sk?-.25:-.17,sk?.222:hipZ+.034,.3*sx,.38,.012,sk?-.2:-.07);mk(gBox(),shade(L.apc||"#f4f0e0",.85),sk||body,0,sk?-.23:-.14,sk?.232:hipZ+.042,.13,.09,.01,sk?-.2:-.07);mk(gCyl(1,1,16),L.apc||'#f4f0e0',spine,0,.06,0,rAt(.06)+.006,.03,(rAt(.06)+.006)*TZ0+gut(.06))}
   if(has('chain'))mk(gTor(.09),mat('#f0c030',{sh:90}),spine,0,TL*.82,.055,.085,.1,.085,1.15);
   if(has('pouch'))mk(gBox(),'#3a3a44',spine,.03,.07,fz(.07,.03)+.02,.15,.07,.05,0,0,-.2);
   if(has('sash')){const col=L.sashc||'#f0d040',a=.28*Math.sin(.62),b=.28*Math.cos(.62);ribbon(a,.26-b,-a,.26+b,.06,col,.011,12);ribbon(a,.26-b,-a,.26+b,.06,col,.006,12,1)}
@@ -1743,6 +1763,11 @@ function buildChar(c,o){
   [-1,1].forEach(q=>mk(gCyl(1,1),M(L.c2),head,q*HR*1.2,0,0,.04,.03,.04,0,0,1.5708));
   mk(gCyl(1,1),M(L.c2),head,.05,HR*1.2,0,.006,.14,.006);mk(gSph(),mat(L.glow,{e:L.glow,ei:1}),head,.05,HR*1.2+.08,0,.02);
   if(L.hat==='bucket'){mk(gCyl(.8,1.25,14),L.hatc,head,0,HR*1.1,0,HR*1.25,.09,HR*1.2);mk(gCyl(1.25,1.7,14),mat(L.hatc,{ds:1}),head,0,HR*.95,0,HR*1.2,.035,HR*1.15)}}
+ /* ONE THING EACH THAT SAYS WHO THEY ARE (ours, thirty-seventh pass; nothing here is in the fighter's look data):
+    Corbin keeps a rose behind his ear for whoever says yes; Desmond has his napkin tucked in, because you are not going to finish that; Big Merv has a scarf on, because he just wants to be warm. */
+ if(c.id==='corbin'){mk(gCyl(1,1,6),'#3a8a3a',head,HR*1.0,HR*.18,HR*.15,.008,.13,.008,.5,0,-.35);mk(gSph(),'#d0203c',head,HR*.98,HR*.5,HR*.32,.032,.028,.03);[-1,1].forEach(q=>mk(gSph(),'#a8102c',head,HR*.98+q*.018,HR*.46,HR*.3,.018));mk(gCone(5),'#3a8a3a',head,HR*1.02,HR*.32,HR*.22,.016,.04,.006,.4,0,.9)}
+ if(c.id==='desmond'){const y0=TL*.6,y1=TL*.97;mk(gCone(4),'#fbfbf6',spine,0,(y0+y1)/2,fz((y0+y1)/2)+.02,.15,y1-y0,.006,lie(y0,y1),0,Math.PI);mk(gBox(),'#fbfbf6',spine,0,y1-.01,fz(y1-.01)+.012,.16,.035,.014,lie(y1-.04,y1));[-1,1].forEach(q=>mk(gSph(),'#d84040',spine,q*.03,(y0+y1)/2+.01,fz((y0+y1)/2)+.02,.008))}
+ if(c.id==='merv'){const nc='#3a9ad8',n2='#f4f0e0';mk(gTor(.42),nc,spine,0,TL*.98,.05,.17,.17,.14,1.5708);mk(gTor(.25),n2,spine,0,TL*.92,.05,.19,.19,.155,1.5708);mk(gBox(),nc,spine,.08,TL*.76,fz(TL*.76,.08)+.03,.075,.28,.03,.12,0,.1);mk(gBox(),n2,spine,.08,TL*.64,fz(TL*.64,.08)+.036,.077,.035,.032,.12,0,.1)}
  _sw=null;return ch}
 function roundBox(w,h,d,r){const g=new T3.BoxGeometry(w,h,d,3,3,3),p=g.attributes.position,v=new T3.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=v.clone().normalize().multiplyScalar(.5*1.2);v.lerp(n,r);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
 
@@ -1796,7 +1821,7 @@ function beard(head,HR,col,k){mk(gSph(),col,head,0,-HR*.62,HR*.26,HR*.84,HR*.62,
 const PK=['by','bz','br','bt','bx','sp','st','hd','hy','aL','aR','zL','zR','yL','yR','eL','eR','lL','lR','kL','kR','oL','oR'];
 function zero(){const p={};PK.forEach(k=>p[k]=0);return p}
 const POSE={
- idle(t,p){p.zL=.12;p.zR=-.12;p.aL=Math.sin(t*1.7)*.05;p.aR=-Math.sin(t*1.7)*.05;p.eL=p.eR=-.18;p.sp=.03+Math.sin(t*2.1)*.02;p.by=Math.sin(t*2.1)*.006},
+ idle(t,p){p.zL=.12;p.zR=-.12;p.aL=Math.sin(t*1.7)*.07;p.aR=-Math.sin(t*1.7)*.07;p.eL=p.eR=-.18;p.sp=.03+Math.sin(t*2.1)*.025;p.by=Math.sin(t*2.1)*.011;p.bx=Math.sin(t*1.05)*.015},
  ready(t,p){const b=Math.sin(t*3)*.03;p.by=-.13+b*.3;p.lL=p.lR=-.62;p.kL=p.kR=1.05;p.sp=.52;p.hd=.5;p.aL=p.aR=-.5+b;p.eL=p.eR=-.95;p.zL=.3;p.zR=-.3;p.oL=.16;p.oR=-.16},
  run(t,p,sp){const s=Math.sin(t),c=Math.cos(t);p.lL=-.2-s*1.0;p.lR=-.2+s*1.0;p.kL=.75+c*.75;p.kR=.75-c*.75;p.aL=s*1.05;p.aR=-s*1.05;p.eL=p.eR=-1.35;p.sp=.34;p.hd=.3;p.by=-.03+Math.abs(c)*.05;p.st=s*.2;p.zL=.1;p.zR=-.1},
  squat(t,p){p.by=-.46;p.lL=p.lR=-1.75;p.kL=p.kR=2.3;p.oL=.42;p.oR=-.42;p.sp=.42;p.hd=.4;p.aL=-1.15;p.eL=-.5;p.aR=-.5;p.eR=-1.5;p.zL=.1;p.zR=-.3},
@@ -1988,7 +2013,8 @@ const SIG={
  bottie(t,p){p.hy=t*1.2;p.aL=p.aR=0;p.eL=p.eR=-1.57;p.bx=_S(t*23)>.97?.06:0;p.by=_S(t*2)*.004},
  bibi(t,p){p.aR=-2.5;p.eR=-2.2+_S(t*2)*.1;p.zR=.2;p.aL=-.6;p.eL=-1.9;p.zL=-.4;p.hd=.35;p.sp=-.08;p.hy=_S(t*.7)*.3},
  mama(t,p){p.aL=p.aR=-.8;p.eL=p.eR=-1.6;p.zL=-.4;p.zR=.4;p.bx=_S(t*2)*.12;p.st=_S(t*2)*.15;p.hd=-.3-_M(0,_S(t*.7))*.3;p.sp=.05},
- corbin(t,p){p.aR=-1.5;p.eR=-2.2;p.zR=.3;p.aL=-2.6;p.eL=-2.0+_S(t*3)*.15;p.zL=.25;p.bx=.08;p.lR=-.15;p.kR=.3;p.hd=.1;p.hy=_S(t*.8)*.25},
+ /* thirty-seventh pass (ours): Corbin stands about holding a hand out to whoever is nearest, leaning in now and then, in case. Brick works an invisible plunger. */
+ corbin(t,p){const k=_M(0,_S(t*.9)-.3)*1.4;p.aR=-1.4-k*.15;p.eR=-.15;p.zR=.08;p.yR=-.4;_hipL(p);p.sp=.08+k*.18;p.hd=.15+k*.15;p.hy=-.25+_S(t*.6)*.2;p.bx=.06;p.lR=-.15;p.kR=.3;p.bz=k*.03},
  derek(t,p){p.aR=-.5;p.eR=-1.5+_S(t*12)*.15;p.zR=-.2;p.aL=.25;p.eL=-.5;p.zL=.25;p.bx=-.1;p.lL=-.2;p.kL=.5;p.oL=-.15;p.hd=-.05},
  gasguy(t,p){_fold(p);p.lR=-.12-_M(0,_S(t*8))*.15;p.kR=.1;p.hy=_S(t*2.2)*.35;p.hd=-.1;p.sp=-.04},
  nexx(t,p){const up=_S(t*.8)>.75;p.aR=-1.5;p.eR=-1.5+_S(t*13)*.03;p.zR=.2;p.hd=up?.2:-.4;p.aL=up?-2.3:.1;p.eL=up?-2.0:-.2;p.zL=up?.3:.1},
@@ -2004,7 +2030,7 @@ const SIG={
  algo(t,p){p.by=.1+_S(t*1.6)*.05;p.aL=p.aR=-.3;p.zL=.9+_S(t*2)*.3;p.zR=-.9-_S(t*2+1.5)*.3;p.eL=p.eR=-.3;p.hy=_S(t*.5)*.8;p.hd=.1},
  zeke(t,p){const k=_M(0,_S(t*.8)-.6)*2.5;p.aR=-1.4;p.eR=-1.6+_S(t*15)*.03;p.zR=.2;p.aL=-1.9*k;p.eL=-2.2*k-.2;p.zL=.1;p.hd=-.35+k*.6;p.sp=.08},
  june(t,p){if(_S(t*.7)>0){p.aL=p.aR=-.4;p.eL=p.eR=-1.2;p.zL=-.3+_S(t*6)*.1;p.zR=.3-_S(t*6)*.1;p.hd=-.2}else{_hipL(p);_hipR(p);p.hy=_S(t*.9)*.6;p.sp=-.06}},
- brick(t,p){p.aR=-2.2;p.eR=-2.3+_S(t*2.2)*.08;p.zR=.3;_hipL(p);p.bx=_S(t*2.2)*.1;p.hd=.15},
+ brick(t,p){const k=_M(0,_S(t*4.5));p.aL=p.aR=-.75+k*.12;p.eL=p.eR=-1.0+k*.55;p.zL=-.38;p.zR=.38;p.sp=.22+k*.12;p.by=-.02-k*.05;p.kL=p.kR=.15+k*.35;p.lL=p.lR=-.08-k*.2;p.hd=.1-k*.15;p.bx=_S(t*2.25)*.05},
  gary(t,p){const k=_M(0,_S(t*.55)-.85)*6.6;p.aL=.2;p.eL=-.5;p.zL=.25;p.aR=.2-2.1*k;p.eR=-.5-1.6*k;p.zR=-.25;p.by=_S(t*1.2)*.004;p.hd=.3*k},
  beef(t,p){_sit(p);p.aL=p.aR=-.6;p.eL=p.eR=-.2;p.hd=.6+_S(t*10)*.04;p.hy=_S(t*.7)*.5;p.by+=_S(t*10)*.006},
  cache(t,p){const a=t*4;p.aL=-1.57+_S(a)*.4;p.eL=-.8-_S(a+1)*.8;p.aR=-1.57+_S(a+3.14)*.4;p.eR=-.8-_S(a+4.14)*.8;p.zL=.3;p.zR=-.3;p.hy=Math.round(_S(t*2))*.5;p.by=_A(_S(t*4))*.02},
@@ -2329,10 +2355,21 @@ const WALKF={
  gvir(t,p){p.hy=Math.sin(t*3)*.85;p.sp=.1},oracle(t,p){p.aL=-1.2;p.eL=-.3;p.zL=.5;p.hd=.2},mort(t,p){p.aL=-1.3;p.eL=-1.9;p.zL=-.2;p.hd=-.5;p.hy=.2},zeke(t,p){p.hd=-.55;p.sp=.2},
  glenn(t,p){const s=Math.sin(t*5);p.aL=-2.3;p.eL=-.3+s*.3;p.zL=.6;p.hy=-.5+s*.2},nexx(t,p){p.aL=-2.3;p.eL=-.4;p.zL=.2;p.hy=.3;p.hd=.4},volt(t,p){p.aL=-2.3;p.eL=-.4;p.zL=.2;p.hy=.3;p.hd=.4;p.bx=Math.sin(t*6)*.05},
  ruby(t,p){p.aL=-2.6+Math.sin(t*14)*.4;p.zL=.6;p.hd=.3},gary(t,p){p.hd=-.2;p.sp=.14},june(t,p){p.aL=-1.4;p.eL=-2.2;p.zL=.5;p.hy=-.6},kyron(t,p){p.hy=-.7;p.aL=-1.6;p.eL=-.6+Math.sin(t*8)*.2;p.zL=.6},
- hank(t,p){p.aL=-1.57;p.eL=0;p.zL=1.3},beef(t,p){p.hy=Math.sin(t*9)*.5},byron(t,p){p.aL=-2.6;p.eL=-.2;p.zL=.3;p.hd=.4},derek(t,p){p.hy=-.85;p.hd=-.1},algo(t,p){p.hy=Math.sin(t*.9)*1.2},feed(t,p){p.hy=Math.sin(t*12)*.25;p.bx=Math.sin(t*20)*.02}};
+ hank(t,p){p.aL=-1.57;p.eL=0;p.zL=1.3},beef(t,p){p.hy=Math.sin(t*9)*.5},byron(t,p){p.aL=-2.6;p.eL=-.2;p.zL=.3;p.hd=.4},derek(t,p){p.hy=-.85;p.hd=-.1},algo(t,p){p.hy=Math.sin(t*.9)*1.2},feed(t,p){p.hy=Math.sin(t*12)*.25;p.bx=Math.sin(t*20)*.02},
+ /* the other fifteen (ours, thirty-seventh pass), off their tags */
+ gasguy(t,p){p.aL=-1.35;p.eL=-1.95+Math.sin(t*13)*.22;p.zL=.35;p.hd=-.15;p.hy=-.3},ranger(t,p){p.aL=-2.25;p.eL=-2.05;p.zL=-.15;p.hy=Math.sin(t*1.2)*.75;p.hd=.12},
+ elder(t,p){p.sp+=.14;p.aL=-1.05;p.eL=-.7;p.zL=.35;p.hd=.45;p.by-=.02},kael(t,p){p.aL=-2.45;p.eL=-2.15;p.zL=.12+Math.sin(t*9)*.12;p.hd=.08},
+ bobbys(t,p){p.aL=-2.5;p.eL=-2.3;p.zL=.55;p.hy=.25+Math.sin(t*4)*.1;p.hd=Math.abs(Math.sin(t*4))*.15},brick(t,p){p.aL=-1.5;p.eL=-.15;p.zL=.55+Math.sin(t*4)*.35;p.hy=-.45;p.sp-=.08},
+ cache(t,p){const b=Math.abs(Math.sin(t*6));p.hd=.15+b*.3;p.aL=-1.5;p.eL=-1.2+Math.sin(t*6)*.35;p.zL=.35;p.by+=b*.015},trish(t,p){p.aL=-1.6+Math.max(0,Math.sin(t*6))*.3;p.eL=-.1;p.zL=.45;p.hy=-.55;p.hd=-.1},
+ vern(t,p){const k=(t*.45)%1<.3;p.aL=k?-2.25:.1;p.eL=k?-2.35:-.3;p.zL=k?.25:.15;p.hd=k?.25:-.1},desmond(t,p){p.aL=-2.95;p.eL=-.1;p.zL=.15+Math.sin(t*5)*.06;p.hy=-.3},
+ todd(t,p){p.hy=Math.sin(t*2.2)*1.0;p.aL=-.55;p.eL=-1.4;p.zL=.3;p.sp-=.04},pappy(t,p){p.aL=.55;p.eL=-1.8;p.zL=.55;p.sp+=.2;p.hd=.3;p.bx=Math.sin(t*3.5)*.04},
+ edric(t,p){const k=Math.max(0,Math.sin(t*8));p.aL=-1.2-k*.45;p.eL=-1.6+k*.3;p.zL=-.1;p.hd=-.2},ratchet(t,p){p.aL=-1.4;p.eL=-1.75;p.zL=-.3;p.hd=-.38;p.hy=.15+Math.sin(t*2)*.08},
+ saphhy(t,p){if(Math.sin(t*1.3)>0){p.aL=-2.6;p.eL=-.3+Math.sin(t*10)*.4;p.zL=.5;p.hd=.3}else{p.aL=.35;p.zL=.35;p.eL=-.3;p.hd=-.3;p.by+=Math.abs(Math.sin(t*14))*.03}}};
 const WALKFN={will:'FILMS HIS OWN WALK-UP',erin:'WAVES TO THE SPROUTS',marcus:'CHECKS THE PIPES ON THE WAY',louie:'PRANCES',bottie:'SCANS LEFT. SCANS RIGHT.',bibi:'THE ROYAL WAVE',mama:'STILL TELLING SOMEBODY OFF',corbin:'BLOWS KISSES',thorn:'THE FLOOR KNOWS HE IS COMING',merv:'ONE ARM TO THE SUN',
- gvir:'CHECKS BOTH SHOULDERS',oracle:'FEELS FOR THE TIME',mort:'CHECKS THE WATCH. ON TIME.',zeke:'HEAD DOWN IN THE BUILD',glenn:'WORKS THE ROOM',nexx:'FILMS IT',volt:'FILMS IT, GOOD SIDE OUT',ruby:'RUNS',gary:'COULD NOT BE LESS BOTHERED',june:'FLEXES AT THE BENCH',kyron:'TALKS TO THE CHAT',hank:'ROAD CLOSED',beef:'SHAKES THE SOCK',byron:'ARM UP. ALREADY WON.',derek:'LOOKS BACK AT THE BENCH',algo:'WATCHES YOU WATCH',feed:'BUFFERS'};
-const WALKFX={thorn:'stomp',merv:'stomp',bibi:'gold',glenn:'gold',oracle:'time',mort:'time',algo:'glitch',feed:'glitch',corbin:'petal',erin:'petal',louie:'dust',beef:'dust',bottie:'spark',volt:'spark',nexx:'spark'};
+ gvir:'CHECKS BOTH SHOULDERS',oracle:'FEELS FOR THE TIME',mort:'CHECKS THE WATCH. ON TIME.',zeke:'HEAD DOWN IN THE BUILD',glenn:'WORKS THE ROOM',nexx:'FILMS IT',volt:'FILMS IT, GOOD SIDE OUT',ruby:'RUNS',gary:'COULD NOT BE LESS BOTHERED',june:'FLEXES AT THE BENCH',kyron:'TALKS TO THE CHAT',hank:'ROAD CLOSED',beef:'SHAKES THE SOCK',byron:'ARM UP. ALREADY WON.',derek:'LOOKS BACK AT THE BENCH',algo:'WATCHES YOU WATCH',feed:'BUFFERS',
+ gasguy:'SHAKES A FIST AT NOBODY',ranger:'WATCHES THE ROAD',elder:'SLOWLY. TOWARD THE LIGHT.',kael:'WIPES THE SOOT OFF',bobbys:'ONE HAND ON THE CANS',brick:'FINGER GUNS, BRO',cache:'NODS TO THE BEAT',
+ trish:'POINTS. YOU KNOW WHO.',vern:'ONE LAST DRAG',desmond:'HAND UP. ONE QUESTION.',todd:'NOT SURE ABOUT ANY OF IT',pappy:'HAND ON THE BAD HIP',edric:'STAMPS THE AIR. REGRETS IT.',ratchet:'READS A STATEMENT. YOURS.',saphhy:'TWO MOODS ON THE WAY'};
+const WALKFX={thorn:'stomp',merv:'stomp',bibi:'gold',glenn:'gold',oracle:'time',mort:'time',algo:'glitch',feed:'glitch',corbin:'petal',erin:'petal',louie:'dust',beef:'dust',bottie:'spark',volt:'spark',nexx:'spark',/* ours, thirty-seventh pass */cache:'spark',kael:'dust'};
 /* how each of them carries theirs to the plate. Ours. a: the carrying arm, d: where the item points (their own frame: +z is the way they face), two: both hands */
 const CARRYS={
  point:{a(p){p.aR=-.75;p.eR=-.7;p.zR=-.1},d:()=>[0,.3,.95]},
@@ -2385,9 +2422,27 @@ function batterGrip(ch,w,S,t,sq0,aim,carry,tap){if(!w)return;const sq=carry?0:Ma
 function animExtras(ch,t,dt,speed,excite){
  for(const g of ch.sw){const k=g.userData.sw;if(k==='tail'){g.rotation.y=Math.sin(t*(excite?17:5)+ch.c.ix)*(excite?.55:.16)}
   else{const tgt=(k==='cape'?.75:k==='beard'?-.35:.5)*Math.min(1,speed/3.2)+Math.sin(t*(k==='cape'?5:3.2)+ch.c.ix)*(speed>.5?.12:.035);g.rotation.x+=(tgt-g.rotation.x)*Math.min(1,dt*7)}}
- if(ch.J.rings){ch.J.rings.rotation.y=t*1.5;ch.J.rings.rotation.z=Math.sin(t*.9)*.12}
- if(ch.fm){ch.bl=(ch.bl===undefined?1+((ch.c.ix*7)%5)*.6:ch.bl)-dt;const want=ch.expr||'n';if(want==='n'&&ch.bl<0){setFace(ch,'b');if(ch.bl<-.11)ch.bl=1.6+((t*37+ch.c.ix*13)%3.4)}else setFace(ch,want)}}
+ /* rings: they turn faster when the Oracle is pleased. Ours, thirty-seventh pass */if(ch.J.rings){ch.rgA=(ch.rgA||0)+dt*(excite?6:1.5);ch.J.rings.rotation.y=ch.rgA;ch.J.rings.rotation.z=Math.sin(t*.9)*.12+(excite?Math.sin(t*7)*.18:0)}
+ jelly(ch,dt,excite,t);
+ if(ch.fm){ch.bl=(ch.bl===undefined?1+((ch.c.ix*7)%5)*.6:ch.bl)-dt;let want=ch.expr||'n';/* a happy one, wound up, lets out a whoop now and then (ours) */if(excite&&want==='h'&&ch.kind!=='eye'&&Math.sin(t*2.6+ch.c.ix*1.9)>.55)want='t';if(want==='n'&&ch.bl<0){setFace(ch,'b');if(ch.bl<-.11)ch.bl=1.6+((t*37+ch.c.ix*13)%3.4)}else setFace(ch,want)}}
 
+/* SQUASH AND STRETCH (ours, thirty-seventh pass). Will wanted it to feel like a kids' game: everybody is now a little bit rubber. The body stretches as it goes up or down fast and
+   squashes when it stops (a landing, the bottom of a hop), on a loose spring so it overshoots and wobbles back. The big head lags the body the same way, like a bobblehead.
+   Pivots at the feet, so nobody leaves the floor. The robots are tin and barely give; the eyes are jelly and give the most. Nothing new is drawn; it is two springs per body. */
+const JELLY={robot:.3,eye:1.5,shell:.8,dog:1.15};
+function jelly(ch,dt,exc,t){const J=ch.J,R=J.rootS;if(!R||!(dt>0))return;dt=Math.min(dt,.05);
+ /* a good thing starts with a boing: the moment they light up they squash and spring. A bad one lets the air out of them. */const ex=ch.expr==='s'?-1:exc?1:0,pop=ex===1&&ch._jx!==1;ch._jx=ex;
+ const y=J.body.position.y*ch.s+ch.root.position.y;let vy=ch._jy===undefined?0:(y-ch._jy)/dt;ch._jy=y;if(vy>7||vy<-7)vy=ch._jv||0;/* a cut, not a move */
+ const dv=clamp(vy-(ch._jv||0),-4,4);ch._jv=vy;const g=JELLY[ch.kind]||1;
+ /* the body: a spring that wants to be stretched by speed and is kicked flat by a sudden stop */
+ let q=ch._jq||0,qv=ch._jqv||0;if(pop)qv-=1.6*g;qv+=(-170*(q-clamp(Math.abs(vy)*.045,0,.09)*g-(ex<0?-.045:ex*.02))-8*qv)*dt-dv*.32*g;q+=qv*dt;q=clamp(q,-.16,.14);ch._jq=q;ch._jqv=qv;
+ const s=ch.s,w=1-q*.5;R.scale.set(s*w,s*(1+q),s*w);
+ /* the head: lags a bounce and a turn, then catches up */
+ const ry=ch.root.rotation.y,dr=ch._jr===undefined?0:Math.atan2(Math.sin(ry-ch._jr),Math.cos(ry-ch._jr))/dt;ch._jr=ry;
+ let h=ch._jh||0,hv=ch._jhv||0,r=ch._jk||0,rv=ch._jkv||0;hv+=(-120*h-7*hv)*dt+dv*.3*g+(pop?1.4:0);h+=hv*dt;h=clamp(h,-.22,.22);rv+=(-110*(r+clamp(dr,-10,10)*.016*g)-7*rv)*dt;r+=rv*dt;r=clamp(r,-.2,.2);ch._jh=h;ch._jhv=hv;ch._jk=r;ch._jkv=rv;
+ /* the robots glitch: every few seconds the head skips a few frames to one side and snaps back (ours) */let gy=0;if(ch.kind==='robot'){const u=(t*.37+ch.c.ix*.13)%1;if(u<.05)gy=(Math.floor(u*160)%2?.22:-.16)*(exc?1.6:1)}
+ const H=J.head.rotation;/* added on top of the pose; take back last frame's if the pose has not been laid on again since */if(ch._jhx!==undefined&&H.x===ch._jhx&&H.y===ch._jhy&&H.z===ch._jhz){H.x-=ch._jha;H.y-=ch._jga;H.z-=ch._jka}H.x+=h;H.y+=gy;H.z+=r*.6;ch._jha=h;ch._jga=gy;ch._jka=r*.6;ch._jhx=H.x;ch._jhy=H.y;ch._jhz=H.z;
+ /* the two eyes look about; the Feed's scrolls down, and down, and snaps back to the top (ours) */if(ch.kind==='eye'&&ch.fm&&ch.fm.map){const m=ch.fm.map,f=ch.c.id==='feed';m.offset.set(Math.sin(t*(f?1.9:.6)+ch.c.ix)*.018,f?-.05+((t*.8)%1)*.1:Math.sin(t*.45)*.025)}}
 /* put a pose on the body. k = how fast to ease (1 = now) */
 function applyPose(ch,p,k){
  /* WEIGHT (thirty-second pass). Nobody leaned: a man went from standing to flat out with his back straight, and stopped the same way. Now the body goes with the change of speed: forward into a start, back on the heels pulling up. sv is the speed he has settled into; the lean is how far the speed he is asked for is ahead of or behind it. */
@@ -2413,6 +2468,9 @@ function applyPose(ch,p,k){
    /* plumb while they are more or less upright; laid out flat it lies along the legs */hang=-br*.85*clamp((1.25-Math.abs(br))/.55,0,1),
    sy=clamp((J.body.position.y+.03)/(ch.skLen*Math.max(.3,Math.cos(Math.min(1.5,Math.abs(br+hang))))),.24,1),pool=1+(1-sy)*.45;
   sk.rotation.x=hang;sk.position.z=fwd*.42;sk.scale.set((1+Math.abs(c.oL)*.5)*pool,sy,(1+d*.42+Math.abs(fwd)*1.7)*pool)}
+ /* toy heads are bigger than the poses were written for: a hand that would go into one (a yawn, a salute, a facepalm) stops on the face instead of in it. Ours, thirty-seventh pass. Only checked while an arm is up. */
+ if(!cone&&(c.aR<-.9||c.aL<-.9)&&Math.abs(c.br)<.6){const R0=ch.root;R0.updateMatrixWorld(true);const hc=J.head.getWorldPosition(_hv),hr=(.128*J.head.scale.x*ch.s+.034*ch.s)*R0.scale.x;
+  for(const sd of['L','R']){if(c['a'+sd]>=-.9)continue;J['h'+sd].getWorldPosition(_gv);const dd=_gv.distanceTo(hc);if(dd<hr){_gv.sub(hc);if(dd<1e-4)_gv.set(0,0,1);_gv.setLength(hr).add(hc);ikArm(ch,sd,_gv);R0.updateMatrixWorld(true)}}}
  if(J.gR){J.gR.quaternion.copy(GQ0);J.gL.quaternion.copy(GQ0);J.fR.position.y=J.fL.position.y=0;J.fR.scale.set(1,1,1);J.fL.scale.set(1,1,1);J.pR.position.y=J.pL.position.y=0;ch.gkR=ch.gkL=1;/* empty hands hang a little open, each to their own; a grip closes them again */const rl=RELAX[ch.c.id]===undefined?.55:RELAX[ch.c.id];loosen(ch,'R',rl);loosen(ch,'L',rl);J.fR.rotation.x=J.fL.rotation.x=rl*.9}
 }
 /* fold all the plain coloured pieces under each joint into one mesh, so a body is a couple of dozen draws instead of a hundred */
