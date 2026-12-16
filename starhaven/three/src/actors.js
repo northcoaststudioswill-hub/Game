@@ -333,7 +333,8 @@
     const sp = p.special, arc = p.arc; let lo = 0, hi = 0, reach, swing = 0;
     if (W.ring) { if (p.k < W.on || p.k > W.off) return; reach = S.T.attackReach + W.ring; }
     else { if (!arc) return; const el = p.t - arc.t0; if (el > arc.dur + 0.05) return;
-      const head = arc.a0 + (arc.a1 - arc.a0) * Math.min(1, 0.05 + S.smooth(Math.min(1, el / arc.dur)) * 1.0); lo = Math.min(arc.a0, head); hi = Math.max(arc.a0, head); swing = Math.sign(arc.a1 - arc.a0);
+      if (arc.v) { if (el < arc.dur * 0.3) return; lo = -arc.v; hi = arc.v; }   // an upright cut (the rise, the overhead finisher) takes what is in front of her as the blade comes down (or up) past it
+      else { const head = arc.a0 + (arc.a1 - arc.a0) * Math.min(1, 0.05 + S.smooth(Math.min(1, el / arc.dur)) * 1.0); lo = Math.min(arc.a0, head); hi = Math.max(arc.a0, head); swing = Math.sign(arc.a1 - arc.a0); }
       reach = Math.max(S.T.attackReach + (sp === 'rise' ? 0.5 : 0), arc.r1 + 0.15); }
     for (const w of A.wolves) {
       if (w.dead || w.gone || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz), sz = w.size || 1;
@@ -356,18 +357,18 @@
       if (ctr) S.fx.slow(0.35, 0.18);
     }
   }
-  // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep. Quick, so it draws
+  // the bright crescent of each cut: right to left, left to right, then the finisher brought down overhead with both blades. Quick, so it draws
   // with the arm's snap; and what it covers is what the cut hits (see hitFront)
   function slashFx(p) {
-    const c = p.combo, O = [{ a0: -1.2, a1: 1.1, tilt: 0.38, r1: 1.55, dur: 0.09 }, { a0: 1.2, a1: -1.1, tilt: -0.42, r1: 1.55, dur: 0.09 }, { a0: -1.75, a1: 1.75, tilt: 0.06, r0: 1.0, r1: 1.75, y: 1.0, dur: 0.11, col: '#ff7a3a' }][Math.min(2, c)] || {};
+    const c = p.combo, O = [{ a0: -1.2, a1: 1.1, tilt: 0.38, r1: 1.55, dur: 0.09 }, { a0: 1.2, a1: -1.1, tilt: -0.42, r1: 1.55, dur: 0.09 }, { a0: 1.35, a1: -0.95, tilt: 1.25, r0: 0.7, r1: 1.8, y: 1.05, dur: 0.1, col: '#ff7a3a', v: 0.95 }][Math.min(2, c)] || {};
     if (p.counter > 0) O.col = '#3ab8ff';
     const sp = p.special;
     if (sp === 'wheel') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.6, r1: 2.6, y: 0.7, dur: 0.22, col: '#c8a8ff' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#c8a8ff', 3.2, 0.4); S.cam.shake(0.3); }
     else if (sp === 'star') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.4, r1: 3.2, y: 0.25, dur: 0.26, col: '#ffd27a' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#ffd27a', 4.2, 0.5); S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 30, 5, 0.3, { up: 2, life: 0.6 }); S.cam.shake(0.55); S.audio.sfx('stair'); }
     else if (sp === 'whirl') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0.05, r0: 0.7, r1: 2.3, y: 1.0, dur: 0.24, col: '#ffe8a0' }); setTimeout(() => S.fx.slash(p.pos, p.yaw + 0.4, Object.assign({}, O, { tilt: -0.08, y: 0.85, col: '#ffd27a' })), 130); S.cam.shake(0.25); }
-    else if (sp === 'rise') Object.assign(O, { a0: -0.45, a1: 0.45, tilt: 1.35, r0: 0.5, r1: 2.0, y: 0.9, dur: 0.12, col: '#ffd890' });
+    else if (sp === 'rise') Object.assign(O, { a0: -0.45, a1: 0.45, tilt: 1.35, r0: 0.5, r1: 2.0, y: 0.9, dur: 0.12, col: '#ffd890', v: 0.7 });
     S.fx.slash(p.pos, p.yaw, O);
-    p.arc = { a0: O.a0, a1: O.a1, r1: O.r1 || 1.45, dur: O.dur || 0.16, t0: p.t, yaw: p.yaw };
+    p.arc = { a0: O.a0, a1: O.a1, r1: O.r1 || 1.45, dur: O.dur || 0.16, t0: p.t, yaw: p.yaw, v: O.v || 0 };
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {

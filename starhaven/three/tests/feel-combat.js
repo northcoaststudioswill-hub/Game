@@ -53,6 +53,12 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   check('first cut: right side hit before left (sweep order)', r.first[0] >= 0 && r.first[1] >= 0 && r.first[0] < r.first[1], r);
   r = await ev(() => { FC.reset([[1.0, -0.9], [1.0, 0.9]]); const p = SH.actors.player; p.combo = 1; SH.actors.wolves.forEach(w => { w.noTarget = true; }); p.state = 'attack'; p.st = p.t; p.k = 0; p.hit = {}; p.slashed = false; p.arc = null; p.stepK = 0; p.stepD = 0.3; p.dur = 0.42; const q = FC.run(40); SH.actors.wolves.forEach(w => { w.noTarget = false; }); return q; });
   check('second cut: left side hit before right', r.first[0] >= 0 && r.first[1] >= 0 && r.first[1] < r.first[0], r);
+  r = await ev(() => { FC.reset([[1.3, 0], [0.3, 1.4]]); const p = SH.actors.player; p.combo = 2; SH.actors.wolves.forEach(w => { w.noTarget = true; }); p.state = 'attack'; p.st = p.t; p.k = 0; p.hit = {}; p.slashed = false; p.arc = null; p.stepK = 0; p.stepD = 0; p.dur = SH.actors.WIN.fin.dur; const q = FC.run(40); SH.actors.wolves.forEach(w => { w.noTarget = false; }); return q; });
+  check('finisher comes down overhead: hits in front, not off to her side', r.first[0] >= 0 && r.first[1] < 0, r);
+  // the crescent catches with the blow: through a hitstop it barely moves
+  r = await ev(() => { FC.reset([[1.3, 0]]); const A = SH.actors; SH.input.press('attack'); let f = 0; while (!(A.hitstop > 0) && f++ < 40) SH.test.step(1); A.hitstop = 0.1; SH.fx.tick(0); const sl = () => { let m = 0; SH.gfx.scene.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.prog && o.visible) m = Math.max(m, o.material.uniforms.prog.value); }); return m; };
+    const a = sl(); SH.fx.tick(0.05); const b2 = sl(); A.hitstop = 0; SH.fx.tick(0.05); const c = sl(); return { a: +a.toFixed(3), inStop: +(b2 - a).toFixed(3), after: +(c - b2).toFixed(3) }; });
+  check('the crescent holds through the hitstop', r.inStop < r.after * 0.5 && r.after > 0, r);
   // ---- 3. timing: no hit before the blade comes through (fx), hits within a few frames of it
   r = await ev(() => { FC.reset([[1.4, 0]]); SH.input.press('attack'); const q = FC.run(40); return Object.assign(q, { fxF: Math.ceil(SH.actors.WIN.cut.fx * 0.42 * 60) }); });
   check('the cut lands as the blade comes through, not before', r.first[0] >= r.fxF - 1 && r.first[0] <= r.fxF + 5, r);

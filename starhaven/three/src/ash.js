@@ -367,7 +367,7 @@
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('crumble'); if (w.boss) S.audio.sfx('howl'); S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#8a8494', '#5a5464', '#ffb060'], w.boss ? 80 : 26, w.boss ? 8 : 4, 0.3, { up: 2, life: 1.2, grav: 2 });
       if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.story.event('wardenDown', w); } else Ash.foeDown(w); return true; }
     if (w.boss && !w.half && w.hp <= w.maxHp / 2) { w.half = true; w.armour = true; armourLook(w, true); w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.story.event('wardenHalf', w); return true; }
-    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; w.kx = nx * (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2); w.kz = nz * (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2); }
+    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; const kb = (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2) * (o.kb ? o.kb / 5 : 1); w.kx = nx * kb; w.kz = nz * kb; }   // (thrown as hard as the blow: o.kb from her cut's weight)
     else { w.kx = nx; w.kz = nz; }
     S.audio.sfx(w.kind === 'wisp' ? 'hit' : 'growl'); return true;
   };
