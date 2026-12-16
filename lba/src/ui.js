@@ -472,7 +472,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  },
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.max(0,Math.min(.05,(now-(this.last||now))/1000));this.last=now;const G=this.G;
   if(G&&this.inGame&&!this.paused){if(this.rp)this.rpStep(dt);else{let ts=1;if(this.stop>0){this.stop-=dt;ts=.03}else if(this.slow>0){this.slow-=dt;ts=.25}
-   G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;this.rpRec(G);this.hud();
+   G.update(dt*ts);for(const e of G.ev){this.V.on(e);this.on(e)}G.ev.length=0;/* the view asks for a hit-stop on a big moment (view.js owns how long) */if(this.V.hs>0){this.stop=Math.max(this.stop,this.V.hs);this.V.hs=0}this.rpRec(G);this.hud();
    /* the room: louder the tighter the spot (two strikes, men on, late and close), and each place's own noises */
    {const on=G.onBase.filter(Boolean).length,late=G.inning>=G.innings-1&&Math.abs(G.t[0].runs-G.t[1].runs)<=1?1:0,tn=G.phase==='live'?.8:.12+.18*on+.2*G.strikes+.25*late+(G.phase==='windup'?.2*G.meter:0);SND.amb(G.over?'':G.arena.id,tn,clamp(((G.inning-1)*2+G.half)/Math.max(1,G.innings*2-1),0,1),dt)}}}
   if(this.titleOn&&!this.inGame){this.showT-=dt;if(this.showT<=0){this.showT=6.5;const c=pick(ROSTER);this.V.setStage(c);this.V.duet=true;this.V.shift=0;{const b=$('#bul');if(b){this.bulN=(this.bulN||0)+1;b.textContent=this.bulN%2?BUL[(this.bulN>>1)%BUL.length]:'FOUR BASES. TWO STRIKES. NOBODY SWINGS. BRING A LANTERN.'}}const e=$('#tname');if(e){e.className=c.side;e.innerHTML='<i>'+(c.side==='PL'?'FROM THE VALLEY':'Tonight')+'</i><b>'+esc(c.n)+'</b><span>'+esc(c.tag)+'</span>'}}}
