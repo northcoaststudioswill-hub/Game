@@ -128,6 +128,7 @@ class View{
   this.ring.visible=ro>0;this.ring.material.opacity=ro*.8;this.beam.visible=bo>0;this.beam.material.opacity=bo*.85;this.pil.visible=co>0;this.pil.material.opacity=co*.6}
  /* things the game tells us happened */
  on(e){const G=this.G,B=G.ball;
+  if(this.ar&&this.ar.react)this.ar.react(e,this);/* the room's crowd and critters react (arenas.js, thirty-seventh pass) */
   if(e.e==='close'){const bp3=bpos(e.b);for(let i=0;i<12;i++){const a=i*.524;this.burst(bp3.x+Math.cos(a)*.25,.06,bp3.z+Math.sin(a)*.25,1,e.safe?'#7ae86a':'#ff6a5a',1.6,.45,.14,0)}}
   if(e.e==='close'&&e.safe)this.safeS={id:e.ch.id,t:this.t};
   /* the close one is decided: hold on the bag a moment longer, then back out (ours) */if(e.e==='close'){this.punch=Math.max(this.punch,.6);this.cheer=Math.max(this.cheer||0,.9);this.arReact('close',e.safe?1:.6);if(this.bag&&!this.bag.end)this.bag.end=this.t+.85}
