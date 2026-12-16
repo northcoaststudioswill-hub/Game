@@ -86,7 +86,7 @@
     } else if (p.state === 'parry') {
       p.k = (p.t - p.st) / 0.34; if (I.take('attack')) { startAttack(p); } else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'roll') {
-      p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
+      p.k = Math.min(1, (p.t - p.st) / T.rollTime); const sp = p.rollV = T.rollSpeed * (0.5 + 0.75 * (1 - p.k) * (1 - p.k));   // a burst off the ground that eases as she comes up (as far as ever: 0.75 of full speed over the roll)
       if (I.take('bow') && p.fig.J.bowM) p.quickShot = true;   /* asked for mid-roll: a snap shot as she comes up */
       if (p.ghosts < 3 && p.k > 0.22 + p.ghosts * 0.2) { p.ghosts++; if (!S.settings.calm) S.fx.ghost(p.fig); }   // she leaves the violet of her light behind her
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
@@ -105,22 +105,53 @@
       p.k = (p.t - p.st) / 0.46; if (!p.painted && p.k > 0.42) { p.painted = true; S.paint ? S.paint.cast(p) : S.ash.paintWard(p); }
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
-    // ---- moving
+    // ---- moving. On the ground her speed and her heading are steered apart: she pushes off at once and gets up to a
+    // run in about a fifth of a second, a hard turn at a run is an arc that costs her some speed, a reversal is a
+    // planted pivot, and letting go stops her in a step or two. In the Climb (and in the air) she is quick and sure.
+    if (p.cool > 0) p.cool -= dt;
+    if (p.rollQ) { if (p.t - p.rollQ > 0.3) p.rollQ = 0; else if (p.state === 'free' && p.control && !p.climb && !(p.cool > 0)) { p.rollQ = 0; startRoll(p, mx, mz, mag); } }   // a roll asked for as the last one ends comes straight after it
+    if (p.state === 'attack' && !p.special && p.control && !p.climb) {
+      if (p.k < 0.2 && mag > 0.3 && !S.cam.lock && !nearestFoe(p, 3.5)) p.yaw = S.dampAng(p.yaw, Math.atan2(mx, mz), 40, dt);   // no one to cut at: the cut goes where the stick points
+      else if (p.k > 0.8 && mag > 0.5 && !p.queued && !p.strokeQ && !I.held.attack) { p.afterCut = { c: p.combo, t: p.t, sp: null }; p.state = 'free'; p.combo = 0; p.recoverT = 0.22; }   // the cut has landed: she can step out of its follow-through
+    }
     const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted', ox = p.pos.x, oz = p.pos.z;
-    const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
-    const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
-    const acc = p.climb || p.air ? 14 : T.accel; p.vx = S.damp(p.vx, tvx, acc, dt); p.vz = S.damp(p.vz, tvz, acc, dt);   /* weight on the ground; quick and sure in the air and on the Climb */
+    const top = mag <= 0 ? 0 : p.state === 'bow' ? T.walk * 0.6 : mag < 0.55 ? T.walk * mag / 0.55 : mag < 0.9 ? T.walk + (T.run - T.walk) * S.smooth((mag - 0.55) / 0.35) : T.run;   // a walk over most of the stick's range, a run at the end of it
+    let head = p.yaw;
+    if (p.climb || p.air) {
+      const tvx = canMove && mag > 0 ? mx / mag * top : 0, tvz = canMove && mag > 0 ? mz / mag * top : 0;
+      p.vx = S.damp(p.vx, tvx, 14, dt); p.vz = S.damp(p.vz, tvz, 14, dt);
+      if (p.state === 'free' && p.control && mag > 0.5 && Math.hypot(p.vx, p.vz) > 3.4 && !p.air && !(p.pivotT > 0)) { const d = S.angDiff(Math.atan2(p.vx, p.vz), Math.atan2(mx, mz)); if (Math.abs(d) > 2.1) { p.pivotT = 0.2; p.pivotDir = Math.sign(d); p.vx *= 0.35; p.vz *= 0.35; S.audio.sfx('step'); } }
+      if (p.pivotT > 0) { p.pivotT -= dt; p.vx *= Math.exp(-6 * dt); p.vz *= Math.exp(-6 * dt); }
+      head = Math.atan2(p.vx, p.vz);
+    } else if (p.state === 'roll') { p.vx = p.rdx * p.rollV; p.vz = p.rdz * p.rollV; head = Math.atan2(p.rdx, p.rdz); }   // the roll carries her (see the roll): what it leaves her with, she runs on with
+    else {
+      let s = Math.hypot(p.vx, p.vz), h = s > 0.05 ? Math.atan2(p.vx, p.vz) : p.yaw;
+      const steer = canMove && mag > 0, wh = steer ? Math.atan2(mx, mz) : h;
+      if (p.pivotT > 0) p.pivotT -= dt;
+      if (steer) {
+        const d = S.angDiff(h, wh);
+        if (p.state === 'free' && p.control && s > 3.4 && Math.abs(d) > 2.1 && !(p.pivotT > 0)) { p.pivotT = 0.2; p.pivotDir = Math.sign(d); s *= 0.3; h = wh; S.audio.sfx('step'); }   // a hard reversal at speed: plant and push off the other way
+        else h = S.dampAng(h, wh, s < 1.4 ? 40 : S.lerp(18, 11, S.clamp((s - 1.4) / (T.run - 1.4), 0, 1)), dt);   // from a standstill she simply goes; at a run, an arc
+      }
+      const bend = Math.abs(S.angDiff(h, wh)), ts = (steer ? top : 0) * (1 - 0.25 * S.clamp((bend - 0.3) / 1.2, 0, 1));   // leaning into a hard turn costs her a little speed
+      if (ts > s) s = Math.min(ts, s + (T.accelLin + T.accel * (ts - s)) * dt * (p.pivotT > 0 ? 0.6 : 1));
+      else s = Math.max(ts, s - ((ts > 0 ? 0 : T.decelLin) + T.decel * (s - ts)) * dt);   // easing off to a walk or into a turn bleeds speed; letting go pulls her up
+      p.vx = Math.sin(h) * s; p.vz = Math.cos(h) * s; head = steer ? wh : h;
+    }
     if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
     else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
+    if (p.state === 'free' && (p.climb || p.air ? Math.hypot(p.vx, p.vz) > 0.3 : Math.hypot(p.vx, p.vz) > 0.3 || (p.control && mag > 0.15))) {
+      const s = Math.hypot(p.vx, p.vz), rate = p.climb || p.air ? T.turn : S.lerp(22, 13, S.clamp(s / T.run, 0, 1));   // quick to face the way she goes when slow, steadier at a run
+      p.yaw = S.dampAng(p.yaw, head, rate * (p.pivotT > 0 ? 2.2 : 1), dt);
+    }
+    // ---- the ground and walls
+    let r = S.world.resolve(p.pos.x, p.pos.z, 0.38); if (r[0] !== p.pos.x || r[1] !== p.pos.z) r = S.world.resolve(r[0], r[1], 0.38); p.pos.x = r[0]; p.pos.z = r[1];   // twice when pushed: in a corner between two things, one push must not leave her inside the other
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && (S.world.inVault(p.pos.x) || S.world.inTide(p.pos.x) || S.world.inUmbra(p.pos.z))) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls and the Umbra's island edges: she slides along them (into a narrow bridge's mouth, not stopped dead beside it)
+    if (canMove && !p.climb && !(p.dashT > 0) && dt > 1e-3) {   // what a wall took off her step comes off her speed too: she slides along it, and never runs on the spot against it
+      const ax = (p.pos.x - ox) / dt, az = (p.pos.z - oz) / dt; if (ax * ax + az * az < p.vx * p.vx + p.vz * p.vz - 1e-4) { p.vx = ax; p.vz = az; } }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
     if (p.speed > 3 && !p.air && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && Math.random() < dt * 16)   // snow kicked up behind her running feet
       S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
-    if (p.state === 'free' && p.control && mag > 0.5 && p.speed > 3.4 && !p.air && !(p.pivotT > 0)) { const want = Math.atan2(mx, mz), d = S.angDiff(Math.atan2(p.vx, p.vz), want); if (Math.abs(d) > 2.1) { p.pivotT = 0.2; p.pivotDir = Math.sign(d); p.vx *= 0.35; p.vz *= 0.35; S.audio.sfx('step'); } }   // a hard reversal at speed: plant and pivot, losing most of the speed
-    if (p.pivotT > 0) { p.pivotT -= dt; p.vx *= Math.exp(-6 * dt); p.vz *= Math.exp(-6 * dt); }
-    if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn * (p.pivotT > 0 ? 2.2 : 1), dt);
-    // ---- the ground and walls
-    const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && (S.world.inVault(p.pos.x) || S.world.inTide(p.pos.x) || S.world.inUmbra(p.pos.z))) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls and the Umbra's island edges: she slides along them (into a narrow bridge's mouth, not stopped dead beside it)
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     if (p.climb) climbFall(p, dt);
@@ -235,11 +266,11 @@
     const tg = S.cam.lock || nearestFoe(p, 9); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
-    if (p.cool > 0) return;
+    if (p.cool > 0) { p.rollQ = p.t; return; }   // asked for a moment early: it comes as soon as it can (see moving)
     { const fdx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), fdz = mag > 0.2 ? mz / mag : Math.cos(p.yaw);   // a roll INTO a swing as it comes: a parry
       const par = A.wolves.find(w => !w.dead && !w.gone && canParry(w) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 3.4 && ((w.pos.x - p.pos.x) * fdx + (w.pos.z - p.pos.z) * fdz) / (Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) || 1) > 0.35);
       if (par) { parry(p, par); return; } }
-    const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
+    const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.rollQ = 0; p.pivotT = 0; p.rollV = S.T.rollSpeed * 1.25; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
     const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
