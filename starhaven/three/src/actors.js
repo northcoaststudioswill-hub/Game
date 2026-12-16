@@ -44,7 +44,7 @@
     } else if (p.state === 'free' && p.control) {
       if ((p.atkQ && p.t - p.atkQ < 0.6) || I.take('attack')) startAttack(p);   /* (atkQ: a cut asked for late in a roll comes out of it) */
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
-      else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM && !(p.nockT > 0)) { p.state = 'bow'; p.draw = 0; p.creak = 0; S.audio.sfx('draw'); }   /* no bow on her (the gown), no aiming */
+      else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM && !(p.nockT > 0)) enterBow(p);   /* no bow on her (the gown), no aiming */
       else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
@@ -54,6 +54,7 @@
       if (!sp && p.k > 0.15 && !p.strokeQ && S.flags.canPaint && (p.ink || 0) >= 1 && I.take('paint')) p.strokeQ = true;   // paint out of a cut (asked for early, it waits for the cut to land)
       if (I.take('dodge')) p.dodgeQ = true;   // a dodge: at once in the wind-up (a feint) or once the blade is through; asked for while it swings, it waits for the swing
       if (p.dodgeQ && (p.k < W.lock || p.k >= W.open)) { p.dodgeQ = false; startRoll(p, mx, mz, mag); }
+      else if (!p.dodgeQ && !sp && !p.queued && !p.strokeQ && p.k > W.open && p.fig.J.bowM && (I.held.bow || I.take('bow'))) enterBow(p);   // the cut has landed: the knife away, the bow up, without waiting out the recovery
       else if (p.strokeQ && p.k > 0.42) { p.strokeQ = false; startStroke(p); }   // a written stroke flies from her hand
       else {
         if (!p.slashed && p.k > W.fx) { p.slashed = true; slashFx(p); }
@@ -95,15 +96,19 @@
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t };
         if (p.quickShot) { p.quickShot = false; const tg = S.cam.lock || nearestFoe(p, 18); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z); p.draw = 0.7; p.snap = tg; loose(p); S.fx.slow(0.5, 0.18); } }
-    } else if (p.state === 'bow') {
-      const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw); if (was < 0.5 && p.draw >= 0.5) S.audio.sfx('creak');   /* the limbs taking the strain */
-      if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
-      if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(bowHand(p), '#ffe066', 0.05, 0.3);
+    } else if (p.state === 'bow') {   // the draw: quick off the rest, heavier as the limbs take the strain; full draw is a held breath
+      const held = I.held.bow, was = p.draw;
+      if (p.nockT > 0) p.draw = 0;   // the next arrow, from the quiver to the string
+      else p.draw = Math.min(1, p.draw + dt / T.bowDraw * (1.35 - 0.6 * p.draw));   /* the same time to a full draw as a steady pull, but the first half comes fast */
+      if (was < 0.5 && p.draw >= 0.5) S.audio.sfx('creak');   /* the limbs taking the strain */
+      if (was < 1 && p.draw >= 1) fullDraw(p);
+      if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(arrowTip(p), S.flags.silver ? '#e8f0ff' : '#ffe066', 0.05, 0.3);   // the head catches the light
       // she faces where she will shoot: the locked target, or the way the camera looks
       const tg = S.cam.lock; const want = tg ? Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : S.cam.yaw; p.yaw = S.dampAng(p.yaw, want, 10, dt);
-      if (!held && p.draw > 0.08) { loose(p); p.state = 'free'; }
-      else if (!held) p.state = 'free';
-      if (I.take('dodge')) startRoll(p, mx, mz, mag);
+      if (I.take('dodge')) { if (p.draw > 0.3) p.keepDraw = { d: p.draw, t: p.t }; startRoll(p, mx, mz, mag); }   // out of the draw into a roll, the arrow kept on the string
+      else if (I.take('paint') && S.flags.canPaint) { p.state = 'free'; startPaint(p); }   // the bow down, the brush up
+      else if (I.take('attack')) { if (p.draw > 0.25) loose(p); }   // strike while drawn: loose now and stay on the mark, the next arrow coming up
+      else if (!held) { if (p.draw > 0.08) loose(p); p.state = 'free'; }
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
       p.k = (p.t - p.st) / 0.46; if (!p.painted && p.k > 0.42) { p.painted = true; S.paint ? S.paint.cast(p) : S.ash.paintWard(p); }
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
@@ -401,46 +406,102 @@
     S.fx.slash(p.pos, p.yaw, O);
     p.arc = { a0: O.a0, a1: O.a1, r1: O.r1 || 1.45, dur: O.dur || 0.16, t0: p.t, yaw: p.yaw, v: O.v || 0 };
   }
-  function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
-  function loose(p) {
-    S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38;   /* the follow-through */ if (!S.cam.lock && S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = v3(e.pos.x - c.position.x, e.pos.y + (e.aimY || 0.5) - c.position.y, e.pos.z - c.position.z).normalize(); if (f.angleTo(to) > 0.08) S.cam.assist = null; }   /* the assist only takes a shot that was nearly on */ S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12);   // the string snaps forward; the camera feels it
-    S.fx.burst(bowHand(p), p.draw >= 1 ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], p.draw >= 1 ? 10 : 5, 2, 0.08, { life: 0.25 });
-    const tg = p.snap || S.cam.lock || S.cam.assist, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5); p.snap = null;
-    let dir;
-    const sp0 = S.T.arrowSpeed * (0.55 + p.draw * 0.45);
-    if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z), d = to.distanceTo(from), tf = d / sp0; to.y += 0.5 * S.T.arrowGrav * tf * tf; dir = to.sub(from).normalize(); }   // aimed over a locked target by just the drop at that range
-    else {   // where the reticle sits: straight down the middle of the aiming camera
-      const c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = c.position.clone().addScaledVector(f, 25); { const tf = 25 / sp0; to.y += 0.5 * S.T.arrowGrav * tf * tf * 0.8; }   // a touch high for the drop at an ordinary range: further off, it falls short, as an arrow does
-      dir = to.sub(from).normalize();
-    }
-    p.nockT = S.T.nock;   // the next arrow from the quiver before she can draw again
-    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight, and aim a touch high for far off; it falls. She needs a moment to nock the next.', 6500), 900); }
-    const sp = sp0, g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
-    A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
-    if (p.draw >= 1 && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
+  // the head of the arrow on her string (where it is drawn now), or about there before the figure has posed it
+  function arrowTip(p) { const n = p.fig.J.nocked; if (n && n.visible) return v3(n.userData.len || 0.8, 0, 0).applyMatrix4(n.matrixWorld); return v3(p.pos.x + Math.sin(p.yaw) * 0.75 - Math.cos(p.yaw) * 0.1, p.pos.y + 1.4, p.pos.z + Math.cos(p.yaw) * 0.75 + Math.sin(p.yaw) * 0.1); }
+  function enterBow(p) {   // the bow off her back; an arrow kept on the string through a roll comes up partly drawn
+    const k = p.keepDraw && p.t - p.keepDraw.t < 1.0 ? p.keepDraw.d * 0.6 : 0; p.keepDraw = null;
+    p.state = 'bow'; p.draw = k; p.creak = 0; p.fullT = 0; p.st = p.t; p.combo = 0; p.special = null; p.queued = false; S.audio.sfx('draw');
   }
-  // an arrow that lands stays in what it hit, at the angle it went in, until that falls
+  function fullDraw(p) {   // the anchor reached: a click in the hands, the view settles in, the head glints
+    S.fx.burst(arrowTip(p), S.flags.silver ? ['#ffffff', '#e8f0ff'] : ['#ffe066', '#ffb830'], 8, 0.9, 0.06, { life: 0.35 }); S.audio.sfx('chime'); S.input.rumble(0.22, 55); S.cam.punch = Math.max(S.cam.punch || 0, 0.45);
+  }
+  // what the middle of the aiming view is on: a target (ringed round its body), the ground, a wall, or nothing near
+  A.aimRay = function (max) {
+    const c = S.gfx.camera, o = c.position, f = v3(); c.getWorldDirection(f); max = max || 70; let best = max, e = null;
+    for (const t of A.targets()) { const s = t.size || 1, cy = t.pos.y + (t.aimY != null ? t.aimY : 0.5 * s), r = t.isStar ? 1.0 : t.isMark ? 0.6 : 0.62 * s;
+      const dx = t.pos.x - o.x, dy = cy - o.y, dz = t.pos.z - o.z, k = dx * f.x + dy * f.y + dz * f.z; if (k < 0.5 || k > best) continue;
+      const px = dx - f.x * k, py = dy - f.y * k, pz = dz - f.z * k; if (px * px + py * py + pz * pz < r * r) { best = k; e = t; } }
+    for (let k = 1; k < best; k += 0.75) if (o.y + f.y * k < S.world.height(o.x + f.x * k, o.z + f.z * k)) { best = k; e = null; break; }
+    const w = S.world.ray(o.x, o.y, o.z, f.x, f.y, f.z, best); if (w < best - 0.01) { best = w; e = null; }
+    return { at: o.clone().addScaledVector(f, best), d: best, e, far: best >= max };
+  };
+  function loose(p) {
+    const J = p.fig.J, full = p.draw >= 1, spF = S.T.arrowSpeed, sp0 = spF * (0.55 + p.draw * 0.45);
+    S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38; p.lastLoose = p.t;   /* the follow-through */
+    S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12); S.input.rumble(0.15 + p.draw * 0.3, 60 + p.draw * 40);   // the string snaps forward; the camera and the hands feel it
+    // it leaves from where it lay: on the string at her cheek, across the rest of the bow
+    const from = J.nocked && J.nocked.visible ? v3().setFromMatrixPosition(J.nocked.matrixWorld) : v3(p.pos.x + Math.sin(p.yaw) * 0.3 - Math.cos(p.yaw) * 0.08, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.08);
+    let tg = p.snap || S.cam.lock, to; p.snap = null;
+    if (!tg) {   // what the reticle is on; the aim assist takes a shot that was nearly on
+      const r = A.aimRay(); to = r.at; if (r.e) tg = r.e;
+      else if (S.cam.assist && S.settings.aimAssist) { const e = S.cam.assist, c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const at = v3(e.pos.x, e.pos.y + (e.aimY != null ? e.aimY : 0.5 * (e.size || 1)), e.pos.z); if (f.angleTo(at.sub(c.position)) < 0.08) tg = e; }
+      S.cam.assist = null;
+    }
+    if (tg) to = v3(tg.pos.x, tg.pos.y + (tg.aimY != null ? tg.aimY : 0.5 * (tg.size || 1)), tg.pos.z);
+    // over the mark by the drop a full-draw arrow takes to get there: a weaker draw flies slower and falls short of it, and
+    // far off (past about 35 m) even a full draw starts to fall short, as an arrow does
+    const d = to.distanceTo(from), tf = Math.min(d, 35) / spF; to.y += 0.5 * S.T.arrowGrav * tf * tf * (tg ? spF * spF / (sp0 * sp0) : 1);   /* a locked mark: the drop at the speed it really flies */
+    const dir = to.sub(from).normalize();
+    p.nockT = S.T.nock;   // the next arrow from the quiver before she can draw again
+    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight; past the middle distance it falls, so aim a touch high. {attack} looses while you keep aiming.', 6500), 900); }
+    const g = S.props.arrow(), pos = from.clone().addScaledVector(dir, 0.45); g.position.copy(pos); g.lookAt(pos.clone().add(dir)); S.gfx.scene.add(g);
+    const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos, pos, pos, pos, pos, pos]), new THREE.LineBasicMaterial({ color: full ? (S.flags.silver ? '#e8f0ff' : '#fff0c0') : '#ffffff', transparent: true, opacity: full ? 0.55 : 0.28, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    trail.frustumCulled = false; S.gfx.scene.add(trail);
+    A.arrows.push({ g, pos, vel: dir.multiplyScalar(sp0), life: 2.5, full, trail, hist: [] });
+    S.fx.burst(from.clone().addScaledVector(dir, 0.75), full ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], full ? 8 : 4, 1.6, 0.06, { life: 0.22, dir });   // off the rest
+    if (full && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
+  }
+  // an arrow that lands stays in what it hit, at the angle it went in, shivering a moment, until that falls
+  A.wobbles = [];
+  function shiver(g, amt) { A.wobbles.push({ g, t: 0, amt, q: g.quaternion.clone() }); if (A.wobbles.length > 10) A.wobbles.shift(); }
   function stickIn(w, a) {
     if (!w.g || w.dead) return; const g = S.props.arrow(); g.scale.setScalar(0.8); w.g.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(w.g.matrixWorld).invert(), at = a.pos.clone().addScaledVector(a.vel.clone().normalize(), 0.18).applyMatrix4(inv);
-    g.position.copy(at); const dir = a.vel.clone().normalize().transformDirection(inv); g.lookAt(at.clone().add(dir)); w.g.add(g); (w.stuck = w.stuck || []).push(g);
+    g.position.copy(at); const dir = a.vel.clone().normalize().transformDirection(inv); g.lookAt(at.clone().add(dir)); w.g.add(g); (w.stuck = w.stuck || []).push(g); shiver(g, 0.1);
     if (w.stuck.length > 6) w.g.remove(w.stuck.shift());
   }
+  // something an arrow stops in: the ground, a wall, a trunk, a post (not a person: the arrow has its own business)
+  function arrowWall(x, y, z) {
+    if (y < S.world.height(x, z)) return 'ground'; if (S.world.camWall(x, y, z)) return 'wall';
+    for (const c of S.world.colliders) { if (c.off || c.noCam || Math.abs(c.x - x) > 6 || Math.abs(c.z - z) > 6) continue;
+      if (c.box) { if (c.y0 == null) c.y0 = S.world.height(c.x, c.z) > -5 ? S.world.height(c.x, c.z) : 0; if (y > c.y0 + c.h) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), lx = (x - c.x) * cs - (z - c.z) * sn, lz = (x - c.x) * sn + (z - c.z) * cs; if (Math.abs(lx) < c.hw && Math.abs(lz) < c.hd) return 'wall'; continue; }
+      if (y > (c.camR ? (c.y0 || 0) + c.h * 0.78 : c.h)) continue; if (Math.hypot(x - c.x, z - c.z) < c.r) return 'wood'; }
+    return null;
+  }
+  function arrowHits(a, at) {   // anything it strikes at this point on its way
+    for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - at.x, w.pos.z - at.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - at.y) < 0.9 * s) {
+      a.pos.copy(at); const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : a.full && S.T.emberArrows ? 3 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full });
+      if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); S.fx.burst(at.clone(), ['#ffffff', '#c8d0e0'], 6, 3, 0.08, { life: 0.2 }); }   // turned aside: a glance and a spark
+      else { stickIn(w, a); S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.08 : 0.035; const dir = a.vel.clone().setY(0).normalize();
+        S.fx.burst(at.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35, dir });
+        if (a.full) { impact(at.clone(), dir, true, false); S.cam.shake(0.3); S.input.rumble(0.45, 90); S.fx.burst(at.clone(), '#fff6d8', 1, 0, 1.0, { life: 0.1 }); } else { S.cam.shake(0.12); S.input.rumble(0.25, 50); } }
+      return true; } }
+    const kn = A.knot; if (kn && !kn.gone && at.distanceTo(kn.pos) < 0.75) { kn.gone = true; S.world.cutKnot(); S.hud && S.hud.hitMark('crit'); return true; }
+    const st = A.star; if (st && !st.fallen && at.distanceTo(st.g.position) < 1.0) { S.story.starHit(); S.hud && S.hud.hitMark('crit'); return true; }
+    return false;
+  }
+  const _ap = v3();
   A.updateArrows = function (dt) {
     A.updateStrokes(dt);
+    for (const q of A.wobbles) { q.t += dt; const k = Math.max(0, 1 - q.t / 0.4); q.g.quaternion.copy(q.q); q.g.rotateX(Math.sin(q.t * 70) * q.amt * k); q.g.rotateY(Math.cos(q.t * 61) * q.amt * 0.6 * k); }
+    A.wobbles = A.wobbles.filter(q => q.t < 0.4);
     for (const a of A.arrows) {
-      if (a.dead) continue; a.life -= dt; a.vel.y -= S.T.arrowGrav * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
-      if (a.full && S.flags.silver && a.life < 2.46) S.fx.mote(a.pos, '#e8f0ff', 0.08, 0.15); else if (a.full && S.T.emberArrows && Math.random() < 0.5) S.fx.mote(a.pos, '#ff9a48', 0.07, 0.2);   /* the Ember's gift: a full-draw arrow burns at the head */   // an arrow, not a beam: only a silver-headed one leaves a glint
-      let hit = false;
-      for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - a.pos.y) < 0.9 * s) {
-        const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : a.full && S.T.emberArrows ? 3 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full }); hit = true;
-        if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); } else { stickIn(w, a); S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.07 : 0.03; S.fx.burst(a.pos.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35 }); } } }
-      const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
-      const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
-      if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g);
-        else { S.fx.burst(v3(a.pos.x, S.world.height(a.pos.x, a.pos.z) + 0.05, a.pos.z), S.world.inStar(a.pos.x) ? ['#8a8494', '#c8c0d0'] : ['#ffffff', '#e8ecff'], 6, 1.5, 0.12, { up: 1.2, life: 0.4, grav: 4 }); S.audio.sfx('step'); } }   // a miss: it sticks where it lands, with a puff
+      if (a.dead) { if (a.trail && a.trail.parent) { a.trail.material.opacity -= dt * 3; if (a.trail.material.opacity <= 0) { S.gfx.scene.remove(a.trail); a.trail.geometry.dispose(); a.trail.material.dispose(); } } continue; }
+      a.life -= dt; a.vel.y -= S.T.arrowGrav * dt; const x0 = a.pos.x, y0 = a.pos.y, z0 = a.pos.z, sx = a.vel.x * dt, sy = a.vel.y * dt, sz = a.vel.z * dt;
+      // swept, not stepped: every few hand-spans along this frame's flight, so a fast arrow never passes through a wolf or a trunk
+      const n = Math.max(1, Math.ceil(Math.hypot(sx, sy, sz) / 0.3)); let hit = false, wall = null;
+      for (let i = 1; i <= n && !hit && !wall; i++) { _ap.set(x0 + sx * i / n, y0 + sy * i / n, z0 + sz * i / n); hit = arrowHits(a, _ap); if (!hit) { wall = arrowWall(_ap.x, _ap.y, _ap.z); if (!wall) a.pos.copy(_ap); } }
+      a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
+      if (a.trail) { a.hist.unshift(a.pos.clone()); if (a.hist.length > 6) a.hist.pop(); const ps = a.trail.geometry.attributes.position; for (let i = 0; i < 6; i++) { const q = a.hist[Math.min(i, a.hist.length - 1)]; ps.setXYZ(i, q.x, q.y, q.z); } ps.needsUpdate = true; }
+      if (a.full && S.flags.silver && a.life < 2.46) S.fx.mote(a.pos, '#e8f0ff', 0.08, 0.15); else if (a.full && S.T.emberArrows && Math.random() < 0.5) S.fx.mote(a.pos, '#ff9a48', 0.07, 0.2);   /* the Ember's gift: a full-draw arrow burns at the head */
+      if (hit || a.life < 0) { a.dead = true; S.gfx.scene.remove(a.g); }
+      else if (wall) {   // a miss: it stays where it went in, at the angle it went in, with a puff, and shivers
+        a.dead = true; const gy = S.world.height(a.pos.x, a.pos.z), ground = wall === 'ground', dn = a.vel.clone().normalize(); a.pos.addScaledVector(dn, 0.2); a.g.position.copy(a.pos); shiver(a.g, ground ? 0.06 : 0.12);
+        const snow = !S.world.inStar(a.pos.x) && !S.world.inDawn(a.pos.z) && !S.world.inUmbra(a.pos.z);
+        S.fx.burst(v3(a.pos.x - dn.x * 0.45, ground ? gy + 0.05 : a.pos.y, a.pos.z - dn.z * 0.45), ground ? (snow ? ['#ffffff', '#e8ecff'] : ['#8a8494', '#c8c0d0']) : ['#8a6a3a', '#d8c8a8'], ground ? 6 : 8, 1.5, 0.1, { up: ground ? 1.2 : 0.4, life: 0.4, grav: 4 });
+        S.audio.sfx(ground ? 'step' : 'thunk'); }
     }
-    A.arrows = A.arrows.filter(a => !a.dead || a.g.parent); if (A.arrows.length > 12) { const o = A.arrows.shift(); S.gfx.scene.remove(o.g); }
+    A.arrows = A.arrows.filter(a => !a.dead || a.g.parent || (a.trail && a.trail.parent)); if (A.arrows.length > 12) { const o = A.arrows.shift(); S.gfx.scene.remove(o.g); if (o.trail) S.gfx.scene.remove(o.trail); }
   };
 
   // ---------------------------------------------------------------- the people of Hollowmere
