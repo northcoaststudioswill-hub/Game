@@ -216,7 +216,7 @@ function buildWeapon(wk){
   case 'rake':pole(1.05,.016,wood);mk(B,'#3a8a3a',g,.54,0,0,.03,.34,.03);for(let i=0;i<7;i++)mk(B,'#3a8a3a',g,.58,-.15+i*.05,0,.09,.012,.012);break;
   case 'wrench':mk(B,'#c82828',g,-.05,0,0,.6,.06,.035);mk(C,'#7a1414',g,-.21,0,0,.033,.32,.033,0,0,1.5708);for(let i=0;i<5;i++)mk(C,'#5a0e0e',g,-.33+i*.06,0,0,.035,.008,.035,0,0,1.5708);mk(B,steel,g,.3,.03,0,.14,.14,.04);mk(B,steel,g,.38,-.06,0,.1,.05,.04);mk(C,steel,g,.2,.06,0,.035,.05,.035);break;
   case 'mic':pole(.3,.022,gold);mk(S,gold,g,.19,0,0,.055);mk(B,dark,g,.12,0,0,.02,.05,.05);break;
-  case 'micstand':pole(1.05,.013,steel);mk(C,dark,g,-.53,0,0,.14,.03,.14,0,0,1.5708);mk(S,'#58d8b0',g,.56,0,0,.05);break;
+  case 'micstand':/* the stand with a real mic in the clip: a black handle, a mesh head, Cache's colours on the clip (ours, look pass) */pole(1.05,.013,steel);mk(C,dark,g,-.53,0,0,.14,.03,.14,0,0,1.5708);mk(C,'#7048b8',g,.53,0,0,.026,.04,.026,0,0,1.5708);mk(C,dark,g,.6,0,0,.022,.12,.03,0,0,1.5708);mk(S,'#c8ccd4',g,.68,0,0,.042);mk(C,'#58d8b0',g,.655,0,0,.043,.012,.043,0,0,1.5708);break;
   case 'scepter':pole(.8,.02,gold);mk(S,mat('#4a7af0',{sh:90,e:'#1a2a80',ei:.5}),g,.45,0,0,.075);mk(T3?gCone(6):0,gold,g,.54,0,0,.05,.09,.05,0,0,-1.5708);mk(C,gold,g,.37,0,0,.045,.03,.045,0,0,1.5708);break;
   case 'pate':{ /* Louie's bat: a big bag of pate (Will's call). A fat foil sack, crimped both ends, label on both faces. */
    const foil=mat('#c8a030',{sh:70,spec:0xfff0b0}),red='#a82828';
@@ -228,8 +228,8 @@ function buildWeapon(wk){
    mk(B,foil,g,0,0,0,.5,.3,.196);break}
   case 'bag':mk(B,'#8ad0c8',g,0,-.05,0,.5,.3,.2);mk(B,'#f4f0e0',g,0,.05,.105,.3,.1,.01);mk(gTor(.08,Math.PI),'#5a9a98',g,0,.1,0,.17,.17,.17);mk(C,'#f8f8ff',g,.2,.14,0,.03,.12,.03);mk(S,'#f0a0c8',g,.2,.21,0,.025);break;
   case 'rose':pole(.5,.008,'#2a7a30');mk(S,'#d82040',g,.27,0,0,.05,.05,.05);mk(S,'#a81030',g,.3,0,0,.035);mk(B,'#2a7a30',g,.05,.02,0,.08,.005,.035,0,0,.4);break;
-  case 'tireiron':pole(.62,.014,dark);mk(C,dark,g,.31,.06,0,.014,.14,.014);mk(C,steel,g,.31,.14,0,.024,.04,.024);break;
-  case 'nozzle':mk(B,'#c83030',g,-.05,0,0,.34,.1,.07);mk(C,steel,g,.24,.04,0,.02,.3,.02,0,0,1.2);mk(gTor(.14),dark,g,-.08,-.1,0,.09,.09,.09);mk(C,dark,g,-.3,-.02,0,.025,.2,.025,0,0,1.5708);break;
+  case 'tireiron':/* the four-way lug wrench, a cross with a socket on each arm, so it reads as a tire iron and not a bent rod (ours, look pass) */pole(.62,.016,dark);mk(C,dark,g,.08,0,0,.016,.4,.016);[[.08,.2],[.08,-.2],[.33,0]].forEach((q,i)=>mk(C,steel,g,q[0],q[1],0,.03,.06,.03,0,0,i<2?0:Math.PI/2));mk(S,steel,g,.08,0,0,.03);break;
+  case 'nozzle':/* a pump nozzle: black grip and trigger under a red body, the steel spout bent down at the end, and the hose (ours, look pass) */mk(B,'#c83030',g,.02,.03,0,.24,.09,.075).geometry=GEO.rb||(GEO.rb=roundBox(1,1,1,.12));mk(C,dark,g,-.16,-.005,0,.032,.22,.032,0,0,1.5708);mk(gTor(.16,Math.PI),dark,g,-.08,-.04,0,.07,.07,.07,0,0,Math.PI);mk(B,dark,g,-.08,-.04,0,.02,.05,.02);mk(C,steel,g,.24,.045,0,.017,.24,.017,0,0,1.5708);mk(C,steel,g,.38,.0,0,.017,.11,.017,0,0,.5);mk(S,steel,g,.355,.04,0,.02);mk(C,'#2a2a30',g,-.34,-.03,0,.034,.16,.034,0,0,1.3);break;
   case 'tripod':for(let i=-1;i<=1;i++)mk(C,dark,g,-.05,i*.014,i?0:.014,.011,.9,.011,0,0,1.5708+i*.03);mk(B,'#3a3a44',g,.42,0,0,.07,.07,.07);mk(B,'#181820',g,.5,0,0,.02,.15,.08);break;
   case 'axe':pole(.78,.018,wood);mk(B,steel,g,.34,.07,0,.13,.2,.02);mk(B,'#8a2a20',g,.34,-.01,0,.08,.06,.045);break;
   case 'club':pole(.62,.022,'#1a1a1e');mk(C,'#1a1a1e',g,-.18,.05,0,.014,.1,.014);break;
@@ -256,10 +256,10 @@ function buildWeapon(wk){
   case 'stopsign':pole(.9,.018,steel,-.1);mk(C,'#d02020',g,.42,0,0,.2,.02,.2,1.5708,.39);mk(C,'#f4f4f4',g,.42,0,.004,.17,.02,.17,1.5708,.39);mk(C,'#d02020',g,.42,0,.008,.155,.02,.155,1.5708,.39);break;
   case 'watch':mk(C,gold,g,.1,0,0,.15,.04,.15,1.5708);mk(C,'#fbfbf0',g,.1,0,.012,.125,.03,.125,1.5708);mk(B,dark,g,.1,.04,.03,.008,.08,.006);mk(B,dark,g,.13,0,.03,.06,.008,.006);for(let i=0;i<6;i++)mk(gTor(.3),gold,g,-.1-i*.05,0,0,.025,.025,.025,i%2?1.5708:0);break;
   case 'stamp':mk(C,wood,g,-.1,0,0,.03,.3,.03,0,0,1.5708);mk(S,wood,g,-.27,0,0,.046);mk(B,'#2a2a30',g,.12,0,0,.1,.2,.2);mk(B,'#c82020',g,.18,0,0,.02,.2,.2);break;
-  case 'ratchet':mk(B,steel,g,-.05,0,0,.6,.035,.02);mk(C,steel,g,.28,0,0,.05,.04,.05,1.5708);mk(C,dark,g,.28,0,.03,.022,.05,.022,1.5708);mk(C,'#e85838',g,-.26,0,0,.025,.2,.025,0,0,1.5708);break;
+  case 'ratchet':/* a socket ratchet with some weight to it: a long orange rubber grip, the round head with its little switch, and the socket on the bottom (ours, look pass) */mk(B,steel,g,.02,0,0,.62,.04,.026);mk(C,steel,g,.34,0,0,.07,.05,.07,1.5708);mk(C,dark,g,.34,0,0,.04,.07,.04,1.5708);mk(B,'#e85838',g,.34,.035,0,.03,.02,.022);mk(C,steel,g,.34,0,-.06,.04,.06,.04,1.5708);mk(C,'#e85838',g,-.17,0,0,.034,.34,.034,0,0,1.5708);for(let i=0;i<5;i++)mk(C,'#b8402a',g,-.31+i*.07,0,0,.036,.012,.036,0,0,1.5708);break;
   case 'table':mk(B,'#b08858',g,0,0,0,.72,.035,.46);mk(B,'#8a6840',g,0,-.02,0,.66,.02,.4);[-.29,.29].forEach(x=>[-.18,.18].forEach(z=>mk(C,dark,g,x,-.08,z,.014,.14,.014)));mk(S,mat('#3a3a44'),g,.1,.06,.05,.035);break;
   case 'visor':mk(gTor(.16,Math.PI),'#f06828',g,0,0,0,.11,.11,.11,1.5708,0,0);mk(gCyl(1,1,3),'#f06828',g,0,-.01,.13,.13,.012,.1,0,Math.PI/6);break;
-  case 'thumb':pole(.3,.016,'#e8e0e8',-.42);mk(S,'#e8e0e8',g,-.57,0,0,.024);mk(gCap(.07,.18),'#f8f0f8',g,-.1,0,0,1,1,1,0,0,1.5708);mk(gCap(.045,.16),'#f8f0f8',g,.04,.13,0);mk(B,'#e838a8',g,-.26,0,0,.06,.17,.17);break;
+  case 'thumb':/* the like button: a big white fist on a stick with the thumb up, a pink cuff, the knuckles drawn in (ours, look pass) */pole(.34,.016,'#e8e0e8',-.4);mk(S,'#e8e0e8',g,-.57,0,0,.024);mk(C,'#e838a8',g,-.2,0,0,.1,.08,.1,0,0,1.5708);mk(B,'#fbf4fb',g,.0,0,0,.22,.2,.18).geometry=GEO.rb||(GEO.rb=roundBox(1,1,1,.12));for(let k=0;k<4;k++)mk(gCap(.034,.11),k%2?'#f4ecf4':'#fbf4fb',g,.115,-.065+k*.045,.0,1,1,1,0,0,1.5708);mk(gCap(.045,.12),'#fbf4fb',g,-.02,.17,0,1,1,1,0,0,-.15);mk(B,'#e838a8',g,-.02,.25,0,.07,.02,.07);break;
   default:return null}
  /* where the hands go. two: knob in the bottom hand, top hand above it (it slides up to bunt). wide: a hand on each end. one: one hand. */
  /* Will: "Anyone who has a tiny bat, it should be a little bigger." How big it is has nothing to do with whether it hits; it only has to look good in the hand. */
@@ -282,6 +282,7 @@ function buildWeapon(wk){
  {const ov=({pate:{l:-.415,rS:-.415,rB:-.415,y:-.085,ly:.085,ax:'y',rad:.024,fixed:1},wrench:{rad:.035},screwdriver:{rad:.036},ram:{l:-.12,rS:.12,rB:.12,y:.13,rad:.013,fixed:1},scissors:{l:-.262,rS:-.262,rB:-.262,y:-.07,ly:.07,ax:'y',rad:.013,fixed:1},micstand:{l:-.42,rS:-.28,rad:.014},
   toycar:{y:-.08},bell:{y:.28,rad:.013},visor:{rS:.11,rB:.11,ax:'z',rad:.019},stamp:{rS:-.12,rB:-.12,rad:.031},thumb:{rad:.017},sock:{rad:.016},baton:{rad:.031},mic:{rad:.023},club:{rad:.023},nozzle:{rad:.026},ratchet:{rad:.026},skillet:{rad:.023},
   stick:{rad:.021},cane:{rad:.017},rose:{rad:.012},fork:{rad:.013},ringlight:{rad:.013},watch:{rad:.013},hourglass:{rad:.017},tripod:{rad:.024},gram:{rad:.066}})[wk]||{},su=SIZEUP[wk]||1,H2=g.userData.hold;for(const k in ov)H2[k]=typeof ov[k]==='number'&&k!=='fixed'?ov[k]*su:ov[k];if(su>1&&!ov.rad)H2.rad=Math.min(.034,H2.rad*su)}
+ bake(g); /* fold the plain pieces of a bat into one mesh too: the keyboard was fifty-one draws (ours, look pass) */
  return g}
 
 /* =====================================================================
@@ -296,6 +297,7 @@ function buildChar(c,o){
     play ball in trousers: same top, same colours, the trousers a darker cut of the same cloth, the gold cord kept as a belt, and the hem's trim moved down to the cuffs.
     The fighter's look data is not touched; this is how they dress for the league. The Algorithm and The Feed have no legs and stay as they are. */
  if(L.dress&&kind==='human')L=Object.assign({},L,{dress:0,robe:1,bot:shade(L.top,.6),sleeve:L.sleeve||L.top});
+ if(typeof lookPre==='function')L=lookPre(c,L,kind); /* ch_look.js: a few looks dressed for the league (ours) */
  const acc=L.acc||[],has=a=>acc.indexOf(a)>=0;
  /* TOY HEADS (ours, thirty-seventh pass): a bigger head on everybody, the way a toy or a Saturday-morning ballgame draws them, so a face reads from the far end of a phone. The babies get a baby's head and Byron is the tallest man in the league, being forty feet tall. */
  const bd=BODY[c.id]||{},fem=!!FEM[c.id],W=(bd.w||L.w||1),s=(c.sc||L.s||1)*(bd.tall||1),hs=(L.hs?L.hs*1.05*1.5:kind==='human'?1.2*TOYH:kind==='dog'?1.32*1.1:kind==='shell'?1.3*1.08:kind==='robot'?1.1:1)*(bd.hd||1);
@@ -485,6 +487,7 @@ function buildChar(c,o){
  if(c.id==='corbin'){mk(gCyl(1,1,6),'#3a8a3a',head,HR*1.0,HR*.18,HR*.15,.008,.13,.008,.5,0,-.35);mk(gSph(),'#d0203c',head,HR*.98,HR*.5,HR*.32,.032,.028,.03);[-1,1].forEach(q=>mk(gSph(),'#a8102c',head,HR*.98+q*.018,HR*.46,HR*.3,.018));mk(gCone(5),'#3a8a3a',head,HR*1.02,HR*.32,HR*.22,.016,.04,.006,.4,0,.9)}
  if(c.id==='desmond'){const y0=TL*.6,y1=TL*.97;mk(gCone(4),'#fbfbf6',spine,0,(y0+y1)/2,fz((y0+y1)/2)+.02,.15,y1-y0,.006,lie(y0,y1),0,Math.PI);mk(gBox(),'#fbfbf6',spine,0,y1-.01,fz(y1-.01)+.012,.16,.035,.014,lie(y1-.04,y1));[-1,1].forEach(q=>mk(gSph(),'#d84040',spine,q*.03,(y0+y1)/2+.01,fz((y0+y1)/2)+.02,.008))}
  if(c.id==='merv'){const nc='#3a9ad8',n2='#f4f0e0';mk(gTor(.42),nc,spine,0,TL*.98,.05,.17,.17,.14,1.5708);mk(gTor(.25),n2,spine,0,TL*.92,.05,.19,.19,.155,1.5708);mk(gBox(),nc,spine,.08,TL*.76,fz(TL*.76,.08)+.03,.075,.28,.03,.12,0,.1);mk(gBox(),n2,spine,.08,TL*.64,fz(TL*.64,.08)+.036,.077,.035,.032,.12,0,.1)}
+ if(typeof lookAfter==='function')lookAfter(ch,c,kind,L,{fz,FZ,rAt,lie,strip,patch,ribbon,layer,HR,hs,sx,TZ0,hipX,hipZ,hipW,bust,belly,skin,top,bot,legc,slv,hand,fem}); /* ch_look.js: what each one wears that says who they are (ours) */
  _sw=null;return ch}
 function roundBox(w,h,d,r){const g=new T3.BoxGeometry(w,h,d,3,3,3),p=g.attributes.position,v=new T3.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=v.clone().normalize().multiplyScalar(.5*1.2);v.lerp(n,r);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
 
