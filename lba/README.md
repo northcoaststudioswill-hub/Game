@@ -712,7 +712,41 @@ Nothing needed fixing in those. The high-fives were not caught: nobody scored in
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## The three rooms and the world (swarm, thirty-seventh pass)
+
+Everything here is set dressing and life in `src/arenas.js`. None of it is hit by the ball: the obstacles in `ARENAS` in core.js were not moved, added or removed. All the new things sit in one group per room marked `keep`, placed against the walls as they are now (so view.js does not carry them out a second time). One line was added to `src/view.js`: `on(e)` now calls `this.ar.react(e,this)` if the room has one, which is how the crowd and the animals hear about the game. Optional: a room without `react` is unaffected.
+
+**The crowd (ours).** The six sprouts (EMBER, PEB, DEW, ZIP, LEAF, LUCKY, in that order and those colours, as before) are a third bigger and have arms. The view still bounces each one's group with the cheer; inside it is a body the room moves (`crowdCtl`): they turn to watch the ball while it is live, lean in on the windup and pitch, take turns waving between pitches, put their arms up with the cheer, put their hands on their heads at a strikeout, a whiff or a hit by pitch, flinch at a foul, a wild pitch or a ball off the house, and duck properly when the ball comes within about a metre and a half of them. They hold up cards, spelled left to right as seen from the plate whichever wall they are on: HOMER! on a home run, SUPER! on a super, RUN! when one scores, a red K on a strikeout, GG at the end. A card-holder stays facing the plate while the others spin.
+
+**The basement** (cream-painted blocks with a red and yellow waist band, warmer light, warmer concrete):
+- DRAIN DADDIES poster on Marcus's wall. CANON words: ALL GAS, BRO. (Brick's tag), FREE ESTIMATE and SEE ONE, SEND ONE (Brick's moves). The J drawn over it in marker is ours.
+- Marcus's transactions from the podcast, taped up under READ ME YOUR TRANSACTIONS. (CANON: Bobby's special; the lines are read from `POD.marcus` itself) with IT'S A WATER FEATURE. (Marcus's line).
+- THE JAR on its own shelf under RULE ONE: DO NOT TOUCH THE JAR. (CANON, Marcus's garage).
+- The POCKET LANTERN cartridge poster: the six sprouts by name and SHOW THEM THE LIGHT. (CANON, Erin).
+- Ours: the breaker panel and its labels (WATER FEATURE, DO NOT, ALSO ?, THE JAR), a dartboard with a J in the bull and every dart in the wall, a four square court and a hopscotch painted in the far corners, bunting in the sprouts' colours along the joists.
+- Moving (ours): a valve on the copper pipe that puffs steam, moths round the bulbs, a spider on a thread who goes back up when the ball comes near or the ceiling is hit, an orange cat on the washer who watches the ball and swishes harder at a foul.
+
+**The side lot:**
+- The back fence redrawn for the wider lot: HOME RUN across the top half and four boards along the bottom. CANON words on the boards: GAS-N-GO / AIR IS FREE, DRAIN DADDIES / ALL GAS, BRO. / FREE ESTIMATE, THE SCREWDRIVER PODCAST / HOW SCREWED ARE YOU?, JUNE'S FARM STAND / TOMATOES 2 FOR $5. The boards are ours.
+- THE GREAT LANTERN on a hill past the trees, cracked, light leaking from the crack, brighter as the day goes (canon that it cracked and went dark; the look is ours).
+- A GAS-N-GO canopy down the road (GAS-N-GO · AIR IS FREE on the fascia, GAS STATION SUSHI / IN STOCK from Vern's sheet: CANON words), lit at dusk.
+- On the neighbour's siding a notice from THE H.O.A. TRIBUNAL: THE PEOPLE VERSUS THE MAYOR. POSTPONED. (CANON) RE: THE BUNTING. FOURTH NOTICE. (ours). On our siding a MAYOR GLENN poster (MAYOR. AGAIN. AND AGAIN., CANON tag) and a LOST: ONE BALL flyer (ours).
+- Moving (ours): birds on the lantern string who fly off when the ball comes up near them or off a wall and come back, a squirrel running the top of the fence, two butterflies over the tomatoes, a black and white cat on the AC unit, a kite stuck in a tree.
+
+**The living room:**
+- The back wall redrawn for the wider room, so OFF ANY WALL = HOME RUN is no longer under the curtain; a LOUIE · EST 2018 plaque under the shiba (CANON: Louie's tag). The Dome and the Lantern are out of the window (ours).
+- A MISTAKE BAY poster (CANON words: CITY HALL, UNDER THE DOME. TEMPORARILY.), Erin's A SLOW DAY IS STILL A GOOD DAY. in cross-stitch (CANON), GUTTER LANES: FOUR LANES. THREE WORK. THE GUTTERS WORK FINE. (CANON, the stage), a map of THE VALLEY (CANON places: Sunkeep, Lantern Town, Crooked Hollow, Squire's Woods, Zephyr Peak), a calendar (GAME NIGHT, PICKUP AT 3, 3 HRS. NO EDITS., H.O.A.: POSTPONED are canon words; BUNTING!! and the calendar are ours), a shelf with a goldfish and a GAS-N-GO CUSTOMER REVIEWS card: TWO STARS. WOULD NOT RECOMMEND. (CANON).
+- Ours: the felt L.B.A. pennant over the couch, the FIRST and SECOND notices under the third, two strings of bunting across the ceiling, three balloons in sprout colours tied to the couch.
+- Moving: the phone on the coffee table goes off every few seconds with YOU HAVE 400 UNREAD (CANON, Volt), the mug steams, the fish goes round, a white cat on the windowsill watches the ball (ours).
+
+**Cost.** Counted from the batting camera at 960x600, whole scene (characters included), before then after: basement 132 to 154 draw calls, side lot 150 to 185, living room 112 to 140; at 390x700 112 to 127, 125 to 151, 101 to 106. Meshes in the room after bake: 71 to 104, 69 to 118, 52 to 96; sprites 4 to 9, 27 to 28, 3 to 7. New lights: none. Signs are single planes cut out by alpha (no sorting), textures 64 to 512 px except the fence (2048x256) and the living room's back wall (1741x266, as before but wider). Static props are plain colours in groups, so `bake()` merges them; bugs are one `Points` each; cards and flying birds' wings are hidden until used. Nothing in the per-frame code allocates.
+
 ## Not done yet
+
+- Rooms (thirty-seventh pass): the crowd was checked in stills and by numbers over whole games (no NaN; waving, cheering, ducking and cards all happen), not watched moving on a phone. The side lot's sprouts rarely duck: a ball near the back fence is usually already a home run.
+- The side lot costs the most new draw calls (+35 at 960 wide). If the phone stutters there, the birds, butterflies and the sprouts' arms are the first things to merge or drop.
+- The Gas-N-Go canopy is small and partly behind the trees from the plate; the H.O.A. notice and the flyers are small from the batting camera. The pole the old flyers were meant for is hidden by the neighbour's house.
+- The fence is drawn on both sides, so from behind (a fly ball's camera) its words are mirrored, as they were before.
 
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
