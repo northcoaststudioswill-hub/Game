@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body style="margin:0;background:#223"><canvas id="c"></canvas>
+<!-- the moving lane's own gallery (ours, thirty-eighth pass): runs, throws, field moves and slides, side on, with the floor. pose=run|walk|throw|ready|field|slide|safe|out  k=field kind  v=phase or seconds  ids=  cols=  seq=1 (one character through time) -->
+<script src="../three.min.js"></script><script src="../src/roster.js"></script><script src="../src/core.js"></script><script>THREE.ColorManagement.legacyMode=false</script><script src="../src/models.js"></script>
+<script src="../src/ch_look.js"></script><script src="../src/ch_pitch.js"></script><script src="../src/ch_move.js"></script><script src="../src/ch_bat.js"></script><script src="../src/ch_soul.js"></script>
+<script>
+const q=new URLSearchParams(location.search),W=+q.get('w')||1600,H=+q.get('h')||1000,pose=q.get('pose')||'run',K=q.get('k')||'dive',cols=+q.get('cols')||7,seq=+q.get('seq')||0,v0=+q.get('v')||0,dv=+q.get('dv')||.05;
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setSize(W,H);r.outputEncoding=THREE.sRGBEncoding;
+const sc=new THREE.Scene();sc.background=new THREE.Color('#5a6a8a');sc.add(new THREE.HemisphereLight(0xffffff,0x665577,1.0));const d=new THREE.DirectionalLight(0xfff0dd,1.3);d.position.set(3,6,5);sc.add(d);
+let list=q.get('ids')?q.get('ids').split(',').map(i=>ROSTER.find(c=>c.id===i)):ROSTER.slice();if(seq)list=Array.from({length:+q.get('n')||10},()=>list[0]);const rows=Math.ceil(list.length/cols);
+list.forEach((c,i)=>{const ch=buildChar(c);const p=zero();const v=seq?v0+i*dv:v0+i*.37;
+ if(pose==='run')runPose(c,v||2+i*.9,p);else if(pose==='walk')gait(c,v||2+i*.9,p);else if(pose==='throw')throwOf(c)(1,p,seq?v:+q.get('e')||.55);else if(pose==='ready')readyOf(c)(1+i,p);
+ else if(pose==='field')MVF[K](c,seq?v:+q.get('u')||.2,1+v,p);else if(pose==='slide'){const m={slT:seq?Math.max(0,v-.25):0};const tt=seq?v:+q.get('u')||.1;m.mvS0=0;m.mvSLt=tt;m.mvSL=1;mvSlide(m,c,tt,p)}else if(pose==='safe')mvSafe(c,seq?v:.6,1+v,p);else if(pose==='out')mvOut(c,seq?v:.3,1,p);
+ ch.spd=0;applyPose(ch,p,1);ch.root.position.set((i%cols-(cols-1)/2)*1.25,-Math.floor(i/cols)*2.3,0);ch.root.rotation.y=+q.get('ry')||Math.PI/2;sc.add(ch.root);
+ const f=new THREE.Mesh(new THREE.BoxGeometry(1.2,.02,1.2),new THREE.MeshLambertMaterial({color:'#3a4660'}));f.position.set(ch.root.position.x,ch.root.position.y-.01,0);sc.add(f)});
+const cam=new THREE.PerspectiveCamera(30,W/H,.1,100);const cy=-(rows-1)*1.15+.95;cam.position.set(0,cy+(+q.get('up')||0),+q.get('dist')||(rows>1?4.6*rows+3:9));cam.lookAt(0,cy,0);r.render(sc,cam);window.done=true;
+</script></body></html>
