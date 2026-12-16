@@ -35,29 +35,31 @@
     if (p.control) { const b = A.cameraBasis(); mx = b.fx * I.move.y + b.rx * I.move.x; mz = b.fz * I.move.y + b.rz * I.move.x; }
     if (p.auto) { const dx = p.auto.x - p.pos.x, dz = p.auto.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { p.auto = null; } else { mx = dx / d * (p.autoSpeed || 0.55); mz = dz / d * (p.autoSpeed || 0.55); } }
     const mag = Math.min(1, Math.hypot(mx, mz));
+    p.aimX = mx; p.aimZ = mz; p.aimM = mag;   // where the stick points, for steering a cut
     // ---- what she is doing
     if (p.climb && p.state === 'free' && p.control) {   // in the Climb, with Caelum's light: jump, jump again off nothing, dash
       if (I.take('dodge')) jump(p);
       else if (I.take('bow')) dash(p, mx, mz, mag);
       I.take('attack');
     } else if (p.state === 'free' && p.control) {
-      if (I.take('attack')) startAttack(p);
+      if ((p.atkQ && p.t - p.atkQ < 0.6) || I.take('attack')) startAttack(p);   /* (atkQ: a cut asked for late in a roll comes out of it) */
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
       else if ((I.held.bow || I.take('bow')) && p.fig.J.bowM && !(p.nockT > 0)) { p.state = 'bow'; p.draw = 0; p.creak = 0; S.audio.sfx('draw'); }   /* no bow on her (the gown), no aiming */
       else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
     if (p.state === 'attack') {
-      const sp = p.special, W = WIN[sp] || WIN.cut; p.k = (p.t - p.st) / (p.dur || 0.42);
+      const sp = p.special, W = winOf(p); p.k = (p.t - p.st) / (p.dur || W.dur);
       if (I.take('attack')) p.queued = true;
       if (!sp && p.k > 0.15 && !p.strokeQ && S.flags.canPaint && (p.ink || 0) >= 1 && I.take('paint')) p.strokeQ = true;   // paint out of a cut (asked for early, it waits for the cut to land)
-      if (I.take('dodge')) { startRoll(p, mx, mz, mag); }
+      if (I.take('dodge')) p.dodgeQ = true;   // a dodge: at once in the wind-up (a feint) or once the blade is through; asked for while it swings, it waits for the swing
+      if (p.dodgeQ && (p.k < W.lock || p.k >= W.open)) { p.dodgeQ = false; startRoll(p, mx, mz, mag); }
       else if (p.strokeQ && p.k > 0.42) { p.strokeQ = false; startStroke(p); }   // a written stroke flies from her hand
       else {
-        if (!p.slashed && p.k > W[2]) { p.slashed = true; slashFx(p); }
-        if (p.k > W[0] && p.k < W[1]) hitFront(p);
-        if (p.k < W[3]) { p.pos.x += Math.sin(p.yaw) * dt * W[4]; p.pos.z += Math.cos(p.yaw) * dt * W[4]; }
-        if (p.queued && p.combo < 2 && p.k >= 0.66) { p.combo++; startAttack(p, true); }   // the next cut flows straight out of this one once it has landed: no waiting out the recovery
+        if (!p.slashed && p.k > W.fx) { p.slashed = true; slashFx(p); }
+        hitFront(p, W);
+        stepIn(p, W, dt);
+        if (p.queued && p.combo < 2 && p.k >= W.chain) { p.combo++; startAttack(p, true); }   // the next cut flows straight out of this one once it has landed: no waiting out the recovery
         else if (!sp && !p.queued && p.combo === 0 && p.k >= 0.72 && I.held.attack) { p.state = 'charge'; p.st = p.t; p.chargeT = 0; p.k = 0; p.lvl = 0; S.audio.sfx('draw'); }   // still held after the first cut: she gathers for a charged one
         else if (p.k >= 1) { p.afterCut = { c: p.combo, t: p.t, sp }; p.state = 'free'; p.combo = 0; p.special = null; }
       }
@@ -88,6 +90,7 @@
     } else if (p.state === 'roll') {
       p.k = Math.min(1, (p.t - p.st) / T.rollTime); const sp = p.rollV = T.rollSpeed * (0.5 + 0.75 * (1 - p.k) * (1 - p.k));   // a burst off the ground that eases as she comes up (as far as ever: 0.75 of full speed over the roll)
       if (I.take('bow') && p.fig.J.bowM) p.quickShot = true;   /* asked for mid-roll: a snap shot as she comes up */
+      if (p.k > 0.4 && I.take('attack')) p.atkQ = p.t;   /* a cut asked for as she comes up: it waits for the roll, then the cut out of the dodge */
       if (p.ghosts < 3 && p.k > 0.22 + p.ghosts * 0.2) { p.ghosts++; if (!S.settings.calm) S.fx.ghost(p.fig); }   // she leaves the violet of her light behind her
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t };
@@ -104,7 +107,7 @@
     } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
       p.k = (p.t - p.st) / 0.46; if (!p.painted && p.k > 0.42) { p.painted = true; S.paint ? S.paint.cast(p) : S.ash.paintWard(p); }
       if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
-    } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
+    } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; const kd = Math.exp(-6.3 * dt); p.kx *= kd; p.kz *= kd; }   // thrown back, the same distance at any frame rate
     // ---- moving. On the ground her speed and her heading are steered apart: she pushes off at once and gets up to a
     // run in about a fifth of a second, a hard turn at a run is an arc that costs her some speed, a reversal is a
     // planted pivot, and letting go stops her in a step or two. In the Climb (and in the air) she is quick and sure.
@@ -200,8 +203,37 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.0 : 1.3, big ? 0.22 : 0.14), new THREE.MeshBasicMaterial({ map: _slashTex(), color: ctr ? '#9fe8ff' : big ? '#fff0c0' : '#ffffff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     m.position.copy(at); m.lookAt(at.x + dir.x, at.y, at.z + dir.z); m.rotateY(Math.PI / 2); m.rotateX((Math.random() - 0.5) * 1.2); S.gfx.scene.add(m);
     let t = 0; const iv = setInterval(() => { t += 0.016; const k = t / 0.16; m.material.opacity = Math.max(0, 1 - k); m.scale.set(1 + k * 0.6, 1 - k * 0.5, 1); if (k >= 1) { clearInterval(iv); S.gfx.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }, 16); }
-  // each strike: [hit from, hit to, slash at, lunge until, lunge speed, how long] (k runs 0..1 through it)
-  const WIN = { cut: [0.3, 0.62, 0.24, 0.45, 2.4, 0.42], rise: [0.3, 0.6, 0.3, 0.4, 1.6, 0.5], wheel: [0.18, 0.62, 0.16, 0.5, 1.4, 0.52], star: [0.4, 0.6, 0.4, 0.38, 3.2, 0.62], whirl: [0.18, 0.72, 0.16, 0.6, 1.2, 0.62] };
+  // each strike, in k (0..1 through it). fx: the blade comes through (the crescent, and what it covers is what it hits);
+  // lock..open: committed, the swing can't be dodged out of (a dodge asked for waits for it); chain: the next cut may
+  // start; step: how long she travels into it (sp: how fast, for the specials); dur: seconds. The specials that go all
+  // round her (ring: extra reach) hit everything in reach from on to off; the cuts and the rise hit along the crescent.
+  const WIN = {
+    cut: { fx: 0.2, lock: 0.17, open: 0.52, chain: 0.6, step: 0.42, dur: 0.42 },
+    fin: { fx: 0.21, lock: 0.16, open: 0.56, chain: 1, step: 0.44, dur: 0.5 },
+    rise: { fx: 0.28, lock: 0.24, open: 0.58, chain: 0.66, step: 0.4, dur: 0.5 },
+    wheel: { ring: 1.0, on: 0.18, off: 0.62, fx: 0.16, lock: 0.14, open: 0.64, chain: 0.66, step: 0.5, sp: 1.4, dur: 0.52 },
+    star: { ring: 1.6, on: 0.4, off: 0.6, fx: 0.4, lock: 0.3, open: 0.62, chain: 0.66, step: 0.38, sp: 3.2, dur: 0.62 },
+    whirl: { ring: 0.8, on: 0.18, off: 0.72, fx: 0.16, lock: 0.14, open: 0.72, chain: 0.66, step: 0.6, sp: 1.2, dur: 0.62 } };
+  const winOf = p => WIN[p.special] || (p.combo === 2 ? WIN.fin : WIN.cut);
+  A.WIN = WIN;   // (for the feel test)
+  // how heavy a blow lands: 0 the first cut, 1 the second, 2 a finisher or a special, 3 a counter or a full charge.
+  // stop: the hitstop (seconds of near-frozen time); shake and kick: the camera, random and along the blow; kb and
+  // stag: how far the foe is thrown and how long it reels
+  const WEIGHT = [
+    { stop: 0.05, shake: 0.18, kick: 0.05, punch: 0.4, rum: [0.3, 60], kb: 4, stag: 0.32, sparks: 9 },
+    { stop: 0.065, shake: 0.26, kick: 0.07, punch: 0.55, rum: [0.4, 80], kb: 5, stag: 0.38, sparks: 11 },
+    { stop: 0.1, shake: 0.5, kick: 0.12, punch: 0.9, rum: [0.7, 120], kb: 7.5, stag: 0.55, sparks: 18 },
+    { stop: 0.12, shake: 0.62, kick: 0.15, punch: 1.1, rum: [0.85, 140], kb: 8.5, stag: 0.62, sparks: 22 } ];
+  A.WEIGHT = WEIGHT;
+  // the blow lands: time catches on it, the camera takes it along the line of the blow, the foe shudders
+  function feel(w, lvl, dx, dz, killed) {
+    const F = WEIGHT[Math.min(3, lvl + (killed ? 1 : 0))];
+    A.hitstop = Math.max(A.hitstop || 0, F.stop + (killed ? 0.02 : 0)); A.lastStop = F.stop + (killed ? 0.02 : 0);
+    S.cam.shake(F.shake); if (S.cam.kick) S.cam.kick(dx, dz, F.kick); S.cam.punch = Math.max(S.cam.punch || 0, F.punch); S.input.rumble(F.rum[0], F.rum[1]);
+    if (w && w.g) { w.shud = F.stop + 0.02; w.shudA = 0.04 + lvl * 0.02; }
+    return F;
+  }
+  A.feel = feel;
   function handPos(p, n) { const J = p.fig.J, j = J['wr' + n] || J['el' + n]; return j ? v3().setFromMatrixPosition(j.matrixWorld) : v3(p.pos.x, p.pos.y + 1, p.pos.z); }
   function startLunge(p) {
     p.state = 'lunge'; p.st = p.t; p.k = 0; p.dur = 0.62; p.hit = {}; p.ghosts = 0; p.inv = Math.max(p.inv, 0.32); S.audio.sfx('roll'); S.audio.sfx('swing'); S.cam.punch = 0.8;
@@ -221,9 +253,10 @@
       if (w.dead || w.gone || p.hit[w.id]) continue; const vx = p.pos.x - x0, vz = p.pos.z - z0, L = vx * vx + vz * vz || 1e-6, t = S.clamp(((w.pos.x - x0) * vx + (w.pos.z - z0) * vz) / L, 0, 1);
       const d = Math.hypot(w.pos.x - x0 - vx * t, w.pos.z - z0 - vz * t); if (d > 1.25 + 0.6 * (w.size || 1)) continue;
       p.hit[w.id] = 1; const ctr = p.counter > 0, dmg = (p.lvl === 2 ? 3 : 2) * (ctr ? 2 : 1); if (ctr) p.counter = 0; const dx = p.ldx, dz = p.ldz;
-      const landed = A.hurtWolf(w, dmg, dx, dz, { fin: true, ctr, special: 'lunge' }); if (landed === false) { S.hud && S.hud.hitMark('block'); continue; }
-      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit'); const at = v3(w.pos.x, w.pos.y + 0.8, w.pos.z), dir = v3(dz, 0, -dx);
-      S.fx.burst(at, ['#fff0c0', '#ffe066', '#ff9a3a'], 18, 6, 0.32, { dir, life: 0.34 }); impact(at, dir, true, ctr); S.cam.shake(0.9); A.hitstop = 0.11; S.fx.slow(0.3, 0.2); S.input.rumble(0.7, 120); S.hud && S.hud.hitMark('crit');
+      const lvl = p.lvl === 2 || ctr ? 3 : 2, Wt = WEIGHT[lvl];
+      const landed = A.hurtWolf(w, dmg, dx, dz, { fin: true, ctr, special: 'lunge', kb: Wt.kb, stag: Wt.stag }); if (landed === false) { S.hud && S.hud.hitMark('block'); continue; }
+      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit'); S.audio.sfx('thud'); const at = v3(w.pos.x, w.pos.y + 0.8, w.pos.z), dir = v3(dz, 0, -dx);
+      S.fx.burst(at, ['#fff0c0', '#ffe066', '#ff9a3a'], 18, 6, 0.32, { dir, life: 0.34 }); impact(at, dir, true, ctr); feel(w, lvl, dx, dz, w.dead); if (p.lvl === 2) S.fx.slow(0.3, 0.2); S.hud && S.hud.hitMark('crit');
     }
   }
   function startStroke(p) {
@@ -250,13 +283,33 @@
     A.strokes = A.strokes.filter(s => !s.dead);
   };
   function startAttack(p, chained) {
-    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.strokeQ = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
+    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.strokeQ = false; p.dodgeQ = false; p.atkQ = 0; p.hit = {}; p.slashed = false; p.arc = null; p.stepK = 0; if (!chained) p.combo = 0; S.audio.sfx('swing');
     // straight out of a dodge, a strike of its own: out of a roll a rising cut, out of a cartwheel a wheel kick that
     // hits all round, out of an aerial a falling star that lands on everything near
     p.special = null; const ld = p.lastDodge, ac = p.afterCut; if (!chained && ld && p.t - ld.t < 0.5) { p.special = { roll: 'rise', cart: 'wheel', aerial: 'star' }[ld.style] || 'rise'; p.lastDodge = null; S.story.event('special', p.special); }
     else if (!chained && ac && ac.c === 1 && !ac.sp && p.t - ac.t > 0.1 && p.t - ac.t < 0.65) { p.special = 'whirl'; p.afterCut = null; S.story.event('special', 'whirl'); }   // cut, cut, a beat, cut: the whirl
-    p.dur = (WIN[p.special] || WIN.cut)[5];
-    const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
+    const W = winOf(p); p.dur = W.dur;
+    // where the cut goes: the locked foe; else the stick picks among the foes near where it points (or the cut goes
+    // that way); with the stick at rest, the nearest, favouring the one in front of her
+    const tg = cutTarget(p); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z); else if (p.aimM > 0.3) p.yaw = Math.atan2(p.aimX, p.aimZ);
+    // and she closes the gap: far enough to bring it into the blade's reach, never into it (the specials keep their own)
+    if (!W.ring) { const d = tg && !tg.isStar ? Math.hypot(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : 0; p.stepD = tg && !tg.isStar ? S.clamp(d - (0.95 + 0.45 * (tg.size || 1)), 0, 1.3) : p.aimM > 0.3 ? 0.55 : 0.4; }
+    p.target = tg || null;
+  }
+  function cutTarget(p) {
+    const lk = S.cam.lock; if (lk && !lk.dead && !lk.gone && lk.pos && Math.hypot(lk.pos.x - p.pos.x, lk.pos.z - p.pos.z) < 6) return lk;
+    const st = p.aimM > 0.3, sy = st ? Math.atan2(p.aimX, p.aimZ) : p.yaw; let b = null, bs = Infinity;
+    for (const w of A.wolves) { if (w.dead || w.gone || w.noTarget) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > 3.6 + 0.4 * (w.size || 1)) continue;
+      const off = Math.abs(S.angDiff(sy, Math.atan2(dx, dz))); if (st && off > 1.2 && d > 0.9) continue;   // steered: only what is near where the stick points
+      const sc = d + off * (st ? 2.2 : 0.7) - (w === p.target && p.combo > 0 ? 0.4 : 0); if (sc < bs - 0.05) { bs = sc; b = w; } }   // (a near tie keeps the first: no flicker between two equal choices; a combo keeps to its foe)
+    return b;
+  }
+  // she travels into the cut, front-loaded (most of it before the blade comes through)
+  function stepIn(p, W, dt) {
+    if (p.k >= W.step) return; const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw);
+    if (W.ring) { p.pos.x += dx * dt * W.sp; p.pos.z += dz * dt * W.sp; return; }
+    const e = x => 1 - (1 - x) * (1 - x), k1 = Math.min(1, p.k / W.step), m = (e(k1) - e(p.stepK || 0)) * (p.stepD || 0); p.stepK = k1;
+    p.pos.x += dx * m; p.pos.z += dz * m;
   }
   function startPaint(p) {
     const n = S.story.nearest && S.story.nearest(); if (n && /^PAINT/.test(n.label)) { S.story.interact(); return; }   // by a fall with a bridge's lines: paint the bridge
@@ -304,33 +357,49 @@
     A.parries = (A.parries || 0) + 1;
     if (!S.flags.toldParry) { S.flags.toldParry = true; S.ui.toast('Parried! Strike now to counter'); }
   }
-  function hitFront(p) {
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  // what the blade takes: for a cut, whatever the crescent has swept over so far (its head runs from a0 to a1 as the
+  // crescent draws, and stays live while it is on screen), within the reach it draws; for the specials that go all
+  // round her, everything in reach while they turn
+  function hitFront(p, W) {
+    const sp = p.special, arc = p.arc; let lo = 0, hi = 0, reach, swing = 0;
+    if (W.ring) { if (p.k < W.on || p.k > W.off) return; reach = S.T.attackReach + W.ring; }
+    else { if (!arc) return; const el = p.t - arc.t0; if (el > arc.dur + 0.05) return;
+      if (arc.v) { if (el < arc.dur * 0.3) return; lo = -arc.v; hi = arc.v; }   // an upright cut (the rise, the overhead finisher) takes what is in front of her as the blade comes down (or up) past it
+      else { const head = arc.a0 + (arc.a1 - arc.a0) * Math.min(1, 0.05 + S.smooth(Math.min(1, el / arc.dur)) * 1.0); lo = Math.min(arc.a0, head); hi = Math.max(arc.a0, head); swing = Math.sign(arc.a1 - arc.a0); }
+      reach = Math.max(S.T.attackReach + (sp === 'rise' ? 0.5 : 0), arc.r1 + 0.15); }
     for (const w of A.wolves) {
-      if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      const sp = p.special, round = sp === 'wheel' || sp === 'star' || sp === 'whirl', reach = S.T.attackReach + (sp === 'star' ? 1.6 : sp === 'wheel' ? 1.0 : sp === 'whirl' ? 0.8 : sp === 'rise' ? 0.5 : 0);
-      if (d > reach + 0.6 * (w.size || 1)) continue; if (!round && d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
+      if (w.dead || w.gone || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz), sz = w.size || 1;
+      if (d > reach + 0.6 * sz) continue;
+      const rel = S.angDiff(arc ? arc.yaw : p.yaw, Math.atan2(dx, dz));
+      if (!W.ring && d > 0.55) { const pad = Math.asin(Math.min(1, 0.45 * sz / d)); if (rel < lo - pad || rel > hi + pad) continue; }
       const fin = p.combo === 2 || !!sp, ctr = p.counter > 0; let dmg = sp === 'star' ? 3 : fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
-      p.hit[w.id] = 1; const landed = A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1), { fin: p.combo === 2, ctr, special: sp }); if (landed === false) continue;
-      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit');
-      const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
-      S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
-      S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
-      impact(at, dir, fin || ctr, ctr);
-      if (fin || ctr) { S.cam.shake(1.05); A.hitstop = 0.14; S.fx.slow(0.28, 0.26); S.cam.punch = 1.2; S.input.rumble(0.7, 130); S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), ctr ? '#9fe8ff' : '#ffe8c0', 2.6, 0.45); }   // a finisher or a counter lands like one: a longer stop, a ring of dust at its feet
-      else { S.cam.shake(0.45); A.hitstop = 0.085; S.cam.punch = 0.65; S.input.rumble(0.3, 70); }
+      const lvl = ctr ? 3 : fin ? 2 : p.combo === 1 ? 1 : 0, Wt = WEIGHT[lvl];
+      // thrown along the cut: out from her, and on round the way the blade was going
+      const ux = dx / (d || 1), uz = dz / (d || 1), tx = uz * swing, tz = -ux * swing, kl = Math.hypot(ux + tx * 0.45, uz + tz * 0.45) || 1, kx = (ux + tx * 0.45) / kl, kz = (uz + tz * 0.45) / kl;
+      p.hit[w.id] = 1; const landed = A.hurtWolf(w, dmg, kx, kz, { fin: p.combo === 2, ctr, special: sp, kb: Wt.kb, stag: Wt.stag }); if (landed === false) continue;
+      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit'); if (lvl >= 2) S.audio.sfx('thud');
+      // the spark where the edge meets it: on her line to it, at the near side of its body
+      const br = Math.max(0.35, d - 0.35 * sz), at = v3(p.pos.x + ux * br, w.pos.y + 0.75 * Math.min(1.4, sz), p.pos.z + uz * br), dir = v3(ux, 0, uz);
+      S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], Wt.sparks, lvl >= 2 ? 6 : 4, lvl >= 2 ? 0.34 : 0.24, { dir: v3(kx, 0, kz), life: 0.32 });
+      S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, lvl >= 2 ? 1.6 : 1.0 + lvl * 0.15, { life: 0.12 });   // the white star of the impact itself
+      impact(at, dir, lvl >= 2, ctr);
+      feel(w, lvl, kx, kz, w.dead);
+      if (lvl >= 2) S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), ctr ? '#9fe8ff' : '#ffe8c0', 2.6, 0.45);   // a finisher or a counter lands like one: a ring of dust at its feet
+      if (ctr) S.fx.slow(0.35, 0.18);
     }
   }
-  // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
+  // the bright crescent of each cut: right to left, left to right, then the finisher brought down overhead with both blades. Quick, so it draws
+  // with the arm's snap; and what it covers is what the cut hits (see hitFront)
   function slashFx(p) {
-    const c = p.combo, O = [{ a0: -1.25, a1: 1.15, tilt: 0.38 }, { a0: 1.25, a1: -1.15, tilt: -0.42 }, { a0: -2.4, a1: 2.4, tilt: 0.06, r0: 1.1, r1: 1.95, y: 1.0, dur: 0.2, col: '#ff7a3a' }][c] || {};
+    const c = p.combo, O = [{ a0: -1.2, a1: 1.1, tilt: 0.38, r1: 1.55, dur: 0.09 }, { a0: 1.2, a1: -1.1, tilt: -0.42, r1: 1.55, dur: 0.09 }, { a0: 1.35, a1: -0.95, tilt: 1.25, r0: 0.7, r1: 1.8, y: 1.05, dur: 0.1, col: '#ff7a3a', v: 0.95 }][Math.min(2, c)] || {};
     if (p.counter > 0) O.col = '#3ab8ff';
     const sp = p.special;
-    if (sp === 'wheel') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.6, r1: 2.6, y: 0.7, dur: 0.22, col: '#c8a8ff' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#c8a8ff', 3.2, 0.4); S.cam.shake(0.4); }
-    else if (sp === 'star') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.4, r1: 3.2, y: 0.25, dur: 0.26, col: '#ffd27a' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#ffd27a', 4.2, 0.5); S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 30, 5, 0.3, { up: 2, life: 0.6 }); S.cam.shake(0.8); S.audio.sfx('stair'); }
-    else if (sp === 'whirl') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0.05, r0: 0.7, r1: 2.3, y: 1.0, dur: 0.24, col: '#ffe8a0' }); setTimeout(() => S.fx.slash(p.pos, p.yaw + 0.4, Object.assign({}, O, { tilt: -0.08, y: 0.85, col: '#ffd27a' })), 130); S.cam.shake(0.35); }
-    else if (sp === 'rise') Object.assign(O, { a0: -0.4, a1: 0.4, tilt: 1.35, r0: 0.5, r1: 2.0, y: 0.9, dur: 0.18, col: '#ffd890' });
+    if (sp === 'wheel') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.6, r1: 2.6, y: 0.7, dur: 0.22, col: '#c8a8ff' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#c8a8ff', 3.2, 0.4); S.cam.shake(0.3); }
+    else if (sp === 'star') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.4, r1: 3.2, y: 0.25, dur: 0.26, col: '#ffd27a' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#ffd27a', 4.2, 0.5); S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 30, 5, 0.3, { up: 2, life: 0.6 }); S.cam.shake(0.55); S.audio.sfx('stair'); }
+    else if (sp === 'whirl') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0.05, r0: 0.7, r1: 2.3, y: 1.0, dur: 0.24, col: '#ffe8a0' }); setTimeout(() => S.fx.slash(p.pos, p.yaw + 0.4, Object.assign({}, O, { tilt: -0.08, y: 0.85, col: '#ffd27a' })), 130); S.cam.shake(0.25); }
+    else if (sp === 'rise') Object.assign(O, { a0: -0.45, a1: 0.45, tilt: 1.35, r0: 0.5, r1: 2.0, y: 0.9, dur: 0.12, col: '#ffd890', v: 0.7 });
     S.fx.slash(p.pos, p.yaw, O);
+    p.arc = { a0: O.a0, a1: O.a1, r1: O.r1 || 1.45, dur: O.dur || 0.16, t0: p.t, yaw: p.yaw, v: O.v || 0 };
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
@@ -502,17 +571,17 @@
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz, o) {
-    dmg *= S.diff().out;   // how much a cut takes off, by difficulty
+    dmg *= S.diff().out; o = o || {};   // how much a cut takes off, by difficulty
     if (w.kind) return (w.mod || S.ash).hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
     if (w.dead) return;
     if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
       if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w); if (w.g.userData.R && w.state !== 'lunge') w.g.userData.R.flinch(nx, nz, 0.7);
       if (!w.aggro) wakeBoss(w);
       if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('howl'); S.fx.slow(0.25, 0.8); S.cam.shake(1); S.ui.boss(null); S.story.event('bossDown', w); }
-      else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2; w.kz = nz * 2; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
+      else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2 * (o.kb || 5) / 5; w.kz = nz * 2 * (o.kb || 5) / 5; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
       return;
     }
-    w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    const kb = o.kb || 5; w.hp -= dmg; w.flash = 0.15; w.kx = nx * kb; w.kz = nz * kb; w.stag = o.stag || 0.4; w.hitW = kb / 5; w.hnx = nx; w.hnz = nz; w.aggro = true;   /* thrown, and reeling, as hard as the blow */ S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     S.fx.burst(v3(w.pos.x, w.pos.y + 0.15, w.pos.z), ['#ffffff', '#e8ecff'], 14, 3, 0.22, { up: 1.6, life: 0.6, grav: 5 });   // the snow bursts up round its feet
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
@@ -529,10 +598,17 @@
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     ring.rotation.x = -Math.PI / 2; ring.scale.setScalar((w.size || 1) * (w.boss ? 1.6 : 1)); S.gfx.scene.add(ring); w.ring = ring;   // its own object in the scene, never one of the foe's parts
     const glow = S.gfx.auraSprite ? S.gfx.auraSprite(col, 2.2 * (w.size || 1) * (w.boss ? 1.5 : 1), 0.18) : null; if (glow) { S.gfx.scene.add(glow); w.glow = glow; } }
+  // struck: it shudders on the spot through the hitstop (an offset taken off again before it next moves)
+  function shudder(w, dt) {
+    w.shud -= A.hitstop > 0 ? dt / 0.15 : dt; if (w.shud <= 0 || !w.g || w.dead) { w.shud = 0; return; }   /* (in the hitstop, game time runs at 0.15) */
+    const a = (w.shudA || 0.05) * (w.size || 1), s = (Math.random() < 0.5 ? -1 : 1); w.shOx = s * a * (0.5 + Math.random() * 0.5); w.shOz = -s * a * (0.5 + Math.random() * 0.5);
+  }
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
+      if (w.shOx || w.shOz) { if (w.g) { w.g.position.x -= w.shOx; w.g.position.z -= w.shOz; } w.shOx = w.shOz = 0; }
       if (w.gone) continue; if (!w.readable) readable(w); if (w.ring) { const on = !w.dead && !w.gone && (w.aggro || !!w.kind) && w.state !== 'shattered' && w.state !== 'climb'; w.ring.visible = on; if (w.glow) w.glow.visible = on; if (on) { w.ring.position.set(w.pos.x, (w.pos.y || 0) + 0.05, w.pos.z); if (w.glow) w.glow.position.set(w.pos.x, (w.pos.y || 0) + (w.aimY || 0.6), w.pos.z); w.ring.material.opacity = (w.state === 'crouch' || w.state === 'windup' || w.state === 'lunge' || w.state === 'charge' ? 0.7 : 0.28); } }   // brighter as it winds up: the tell
+      if (w.shud > 0) shudder(w, dt);
       if (S.arena && S.arena.on && S.arena.holdFoe(w, dt)) continue;   /* the studio's fight mode can hold a foe still to study her on it */
       if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }   // the ash, the glass and the spar each move by their own rules if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
       w.t += dt; const g = w.g, U = g.userData;
@@ -553,7 +629,7 @@
             if (d < 1.0 * s && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
             if (w.t - w.st > 0.42) { w.chain--; if (w.chain > 0) { w.state = 'crouch'; w.st = w.t; w.cr = 0.42 * S.diff().windup; } else { w.state = 'pant'; w.st = w.t; S.ui.toast('It is winded. Now!'); } } }
           else if (w.state === 'pant') { w.yaw = S.dampAng(w.yaw, face, 2, dt); if (w.t - w.st > 2.2) { w.state = 'circle'; w.st = w.t; } }
-          else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; w.kx *= 0.85; w.kz *= 0.85; if (w.t - w.st > 0.25) { w.state = 'circle'; w.st = w.t; } }
+          else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; const kd = Math.exp(-9.75 * dt); w.kx *= kd; w.kz *= kd; if (w.t - w.st > 0.25) { w.state = 'circle'; w.st = w.t; } }
           if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
           const r = S.world.resolve(w.pos.x, w.pos.z, 0.5 * s); w.pos.x = r[0]; w.pos.z = r[1];
           w.ph += dt * (sp + (w.state === 'lunge' ? 12 : 0)) * 1.6; const sn = Math.sin(w.ph);
@@ -577,7 +653,7 @@
           w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
           if (d < 0.9 && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
           if (w.t - w.st > 0.38) { w.state = 'circle'; w.st = w.t; }
-        } else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; w.kx *= 0.88; w.kz *= 0.88; if (w.t - w.st > 0.4) { w.state = 'circle'; w.st = w.t; } }
+        } else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; const kd = Math.exp(-7.7 * dt); w.kx *= kd; w.kz *= kd; if (w.t - w.st > (w.stag || 0.4)) { w.state = 'circle'; w.st = w.t; } }   // (the same throw at any frame rate)
         else if (w.state === 'flee') { w.yaw = S.dampAng(w.yaw, face + Math.PI, 8, dt); sp = 7; if (w.t - w.st > 3.5) { w.gone = true; w.dead = true; S.gfx.scene.remove(g); } }
         if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
         const r = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = r[0]; w.pos.z = r[1];
@@ -590,7 +666,8 @@
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
         U.head.position.y = 0.86 + Math.abs(Math.sin(w.ph)) * 0.035 * Math.min(1, sp / 3);   // the head nods with each stride
         if (U.ears) { w.earT = (w.earT || 0) - dt; if (w.earT < 0) { w.earT = 0.8 + Math.random() * 2.5; w.earK = 1; } w.earK = Math.max(0, (w.earK || 0) - dt * 6); U.ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(w.earK * 12) * 0.25 * w.earK)); }   // an ear flicks
-        { const ht = w.t - w.st, hk = w.state === 'hurt' ? Math.max(0, 1 - ht / 0.4) : 0; U.body.rotation.z = Math.sin(ht * 32) * 0.3 * hk; U.body.position.y += Math.sin(Math.min(1, ht / 0.3) * Math.PI) * 0.18 * hk; U.head.rotation.y = Math.sin(w.t * 1.7) * 0.25 * (w.state === 'circle' ? 1 : 0); }   // a flinch and a hop when cut; a head that watches her
+        { const ht = w.t - w.st, hk = w.state === 'hurt' ? Math.max(0, 1 - ht / (w.stag || 0.4)) : 0, hw = w.hitW || 1, fw = (w.hnx || 0) * Math.sin(w.yaw) + (w.hnz || 0) * Math.cos(w.yaw), sd = (w.hnx || 0) * Math.cos(w.yaw) - (w.hnz || 0) * Math.sin(w.yaw);
+          U.body.rotation.z = (Math.sin(ht * 32) * 0.2 + sd * 0.4 * Math.min(1.4, hw)) * hk; U.body.rotation.x += fw * 0.35 * Math.min(1.4, hw) * hk; U.body.position.y += Math.sin(Math.min(1, ht / 0.3) * Math.PI) * 0.12 * hw * hk; U.head.rotation.y = Math.sin(w.t * 1.7) * 0.25 * (w.state === 'circle' ? 1 : 0); }   // a flinch and a hop when cut; a head that watches her
         }
       }
       if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
@@ -598,10 +675,14 @@
       w.pos.y = S.world.height(w.pos.x, w.pos.z); g.position.copy(w.pos); g.rotation.y = w.yaw;
       if (w.flash > 0) w.flash -= dt;
     }
+    for (const w of A.wolves) if ((w.shOx || w.shOz) && w.g) { w.g.position.x += w.shOx; w.g.position.z += w.shOz; }
   };
   A.hurtPlayer = function (nx, nz) {
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.input.rumble(0.7, 200); S.ui.wings();
+    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.5); S.input.rumble(0.7, 200); S.ui.wings();
+    // it lands on her as hard as hers land on them: a catch in time, the camera knocked the way she is, a spray off her
+    p.combo = 0; p.special = null; p.queued = p.dodgeQ = false; p.strokeQ = false; p.atkQ = 0; A.hitstop = Math.max(A.hitstop || 0, 0.07); if (S.cam.kick) S.cam.kick(nx, nz, 0.14);
+    S.fx.burst(v3(p.pos.x, p.pos.y + 1.0, p.pos.z), ['#ffffff', '#ff8a9a', '#ffd0d8'], 12, 3.5, 0.2, { dir: v3(nx, 0.3, nz), life: 0.3 });
     if (p.hp <= 0) S.story.event('down');
   };
 

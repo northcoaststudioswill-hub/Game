@@ -173,7 +173,7 @@
   Rf.hurt = function (w, dmg, nx, nz, o) {
     if (w.dead || w.state === 'shattered' || w.state === 'climb') return false;
     w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, w.pos.y + 1.1, w.pos.z), ['#c8a8ff', '#ffffff'], 8, 3, 0.12, { life: 0.3 });
-    if (w.hp > 0) { w.state = 'hurt'; w.st = w.t; w.kx = nx * 3; w.kz = nz * 3; return true; }
+    if (w.hp > 0) { w.state = 'hurt'; w.st = w.t; w.kx = nx * 3 * (o && o.kb ? o.kb / 5 : 1); w.kz = nz * 3 * (o && o.kb ? o.kb / 5 : 1); return true; }   // (thrown as hard as the blow)
     // shattered: the body flies into shards on the roof
     const ar = w.arena || Rf.ROOF_ARENA, fy = ar.y(); w.state = 'shattered'; w.st = w.t; w.g.visible = false; w.noTarget = true; S.fx.unwarn(w); if (S.cam.lock === w) S.cam.lock = null; S.audio.sfx('crumble');
     if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; }

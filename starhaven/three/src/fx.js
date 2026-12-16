@@ -118,8 +118,9 @@
       p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.vel.y -= p.grav * dt; p.s.position.addScaledVector(p.vel, dt);
       const k = p.life / p.max; p.s.material.opacity = Math.min(1, k * 1.6); const sz = p.size * (0.4 + k * 0.6); p.s.scale.set(sz, sz, 1);
     }
+    const sdt = S.actors && S.actors.hitstop > 0 ? dt * 0.15 : dt * FX.scale;   // the crescent runs on game time: it catches with the blow in a hitstop, and stays with what the blade hits
     for (const s of slashes) {
-      if (s.life <= 0) continue; s.t += dt; s.life -= dt; if (s.life <= 0) { s.m.visible = false; continue; }
+      if (s.life <= 0) continue; s.t += sdt; s.life -= sdt; if (s.life <= 0) { s.m.visible = false; continue; }
       const k = Math.min(1, s.t / s.dur); s.mat.uniforms.prog.value = 0.05 + S.smooth(k) * 1.0 + Math.max(0, s.t - s.dur) * 4; s.mat.uniforms.fade.value = s.t < s.dur ? 1 : Math.max(0, 1 - (s.t - s.dur) / 0.14);
     }
     for (const r of rings) {
