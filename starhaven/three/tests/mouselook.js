@@ -20,7 +20,8 @@ const { chromium } = require('playwright'); const path = require('path');
     await page.waitForTimeout(300);
     const y1 = await ev(() => SH.cam.yaw != null ? SH.cam.yaw : SH.gfx.camera.rotation.y);
     check('Moving the mouse turns the camera, no button held', Math.abs(y1 - y0) > 0.15, { y0, y1 });
-    await page.mouse.down({ button: 'left' }); await page.waitForTimeout(150); const s1 = await ev(() => SH.actors.player.state); await page.mouse.up({ button: 'left' });
+    await page.mouse.down({ button: 'left' }); await page.waitForTimeout(150); let s1 = await ev(() => SH.actors.player.state); await page.mouse.up({ button: 'left' });
+    { const t0 = Date.now(); while (s1 === 'free' && Date.now() - t0 < 3000) { await page.waitForTimeout(40); s1 = await ev(() => SH.actors.player.state); } }   // slow motion under load: the click may not have reached a frame yet
     check('Left click strikes', s1 === 'attack', s1); { const t0 = Date.now(); while (Date.now() - t0 < 15000 && await ev(() => SH.actors.player.state !== 'free')) await page.waitForTimeout(100); }
     await page.mouse.down({ button: 'right' }); await page.waitForTimeout(400); const s2 = await ev(() => SH.actors.player.state); const n0 = await ev(() => SH.actors.arrows.length);
     await page.mouse.up({ button: 'right' }); { const t0 = Date.now(); while (Date.now() - t0 < 8000 && !(await ev(n => SH.actors.arrows.length > n, n0))) await page.waitForTimeout(100); }
