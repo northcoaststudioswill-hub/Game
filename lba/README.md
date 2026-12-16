@@ -712,7 +712,36 @@ Nothing needed fixing in those. The high-fives were not caught: nobody scored in
 
 Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/replay.js`, `test/record.js`, `test/lines.js`, `test/fuzz.js 20 71` (nothing found), `test/franchise.js 2`, pitcher-only soak 60 games (no jams, 4.17 runs a team).
 
+## Voice and lore (swarm, thirty-seventh pass)
+
+Will: "a kids game for adults ... the adult humor and the lore and lock into giving it character, lore and life." This pass is the words: everybody sounds like themselves all game, opposites talk to each other, the booth has two people in it, and the world reads its notices out. No gameplay was touched.
+
+**Everybody has twice as much to say** (`src/lines2.js`, ours). 1,502 lines for the 42, from 714: about five a moment (stepping in, on base, home run, out, struck out, a strikeout on the hill, giving one up) and six to eight on the bench. Each is written from that person's own sheet in the fighter: Will's one tree, fourteen domains and the game he deleted for being too basic; Zeke's nine users, the Recount-O-Matic and the Department of Explaining; Brick and Marcus and the J, the van at 29% and the truck at 31%; Corbin still only asks for a kiss and Desmond still only asks if you are going to finish that (the bracketed stage directions are ours); the Oracle's sixty-seven percent a minute, his four hundred stopped clocks and late fees, against Mort's twelve watches and the Thursday; the Algorithm and the Feed and your screen time; Kael counting to eleven; Edric narrating himself; Gas Guy's stars; Trish's nineteen minutes in the driveway. The few-word people (Derek, Gary, the dogs, the babies) keep to their words with ours in brackets. June's tomatoes are back to the canon price (2 for $5); a few lines that said "him" of whoever was batting say "that one" or "they".
+**King Bibi and Ben Gvir have no new words.** Theirs are their own lines, their own move names (NO COMMENT, SNAP ELECTION, FILIBUSTER, REMEMBER. THAT. ...) and King Bibi's own answers on the podcast sheet (THE PODIUM IS FAMILY., FOUR THOUSAND TWO HUNDRED AND SEVEN.), put to new moments.
+
+**Opposites talk to each other** (`src/lore.js`: `LORE_VS`, `LORE_VSX`, ours). Batting against or pitching to their own opposite, about half the time a person says something meant for that one (203 lines: Erin on June's skillet in the tomato bed, Marcus's TIME TO REMOVE THE J., Glenn and the podium, Mort seeing it eight seconds ago). When opposites chat or meet at the break, the canon VS pair comes first in a game and then 68 more exchanges of ours ("WHO APPROVED YOUR PR?" / "YOU DID. WE ARE THE SAME GUY."). The break used to show the same VS pair every half; it now goes through the same helper (`loreVsPair`), which is the one-line hook in `brk()`.
+**People with history** (`LORE_PALS`, 36 exchanges, ours with their own lines where they have them): Marcus and Derek, Brick and Gary, Mama and Ruby, Trish and Saphhy, Will and lil Bottie, June on Zeke's battery, the Mayor and Officer Todd, the Mayor and Volt's 4 a.m. like, Pappy's gnome at the H.O.A. Tribunal, and more. They come up in the bench chatter and at the break.
+
+**The booth is LEN and BEV** (ours). LEN calls it straight and has read the Association's rulebook, all four pages; BEV lives under the Dome, has twenty on the game with a guy (the guy is Marcus) and a fence case at the H.O.A. Tribunal. Each booth line now carries a small name. What changed in `bt()`:
+- 67 more lines across the moments, and nothing comes round again until the others have (the fixed lines elsewhere in ui.js, like "That caught the corner.", get alternates the second time they come up: `LORE.alt`);
+- once a game, as each person steps in, a line about who they are (84, King Bibi's and Ben Gvir's quote their own words only);
+- now and then the room (the water heater, the neighbour at the window, the coffee table) or the world: 36 asides from the valley and the Bay, most of them the places' own lines (Gutter Lanes: three lanes work, the gutters work fine; the Hour Garden; Gvir's Prison; geese at the Pier);
+- a running gag, one beat at the start of each half: three of five per game (BEV's fence hearing, postponed; LEN's lamp; BEV's bet with Marcus ending on the podcast; the rulebook; the weather under the Dome);
+- memory: a second home run names the first one and its inning, a second strikeout for the same person says when the first was, the strikeout and walk counts, the game's first run.
+
+**The break read is four kinds in turn** (`sponsor()`): a Bay place and its line as before; a valley place and its line; one transaction off somebody in this game's Screwdriver Podcast sheet, word for word ("WAS PAID FOR BY ZEKE, ACCORDING TO THE SCREWDRIVER PODCAST. APP STORE FEES: -99/YR."); or a notice of ours (the Tribunal, City Hall, the Data Center, Derek's van). In a seven-inning game no read repeats.
+**Title bulletins**: fifteen more canon facts from the bible and the places (TOMATOES 2 FOR $5, THE DOG PARK: NO MAYORS. BEEF RUNS IT., DEREK IS NOT A PLACEHOLDER) and nine of ours, shuffled each time the page opens.
+**Nobody repeats themselves** for a while: `lineFor()` skips the last few things each person said (`loreFresh`).
+
+What was ours vs canon is marked in comments in `src/lines2.js` and `src/lore.js`. ui.js pieces touched: `BUL`, `lineFor`, `banter`, `bt`, `booth`, `sponsor`, plus the one-line hook in `brk()`. `src/shell.html`: one include line (`lore.js`, after `lines2.js`). New test: `test/voice-watch.js <outdir> [room] [innings]` watches a game and prints every booth line, speech card and break read.
+
+Checked on this build, headless, no page errors: `test/full.js` 390x844, `test/play.js`, `test/pad.js`, `test/desktop.js`, `test/replay.js`, `test/record.js`, `test/franchise-page.js`, `test/owners-page.js`, `test/lines.js`, `test/voice-watch.js` (a twelve-inning game in the living room: 264 booth lines, 212 different, 220 speech cards, 23 break reads with none repeated), `test/fuzz.js 20 71` (nothing found), `test/foul.js` (OK), `test/franchise.js 2` (OK), pitcher-only soak 60 games (no jams, 4.17 runs a team).
+
 ## Not done yet
+
+- **Voice pass:** about 2,000 new lines were written in one sitting. A watched seven-inning game (191 booth lines, 160 different) was read back, but most single lines have only been read in the file, not met in play. Some will be off for the person: say which and they go.
+- The booth's name labels make each booth line a few characters longer; on a phone the box was seen in stills, partly under the super card when one is up (as it was before).
+- Canon "hi" lines in sentence case ("Hi, everybody. Nobody touch my seeds.") still show in sentence case next to the capitals; left as written.
 
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
