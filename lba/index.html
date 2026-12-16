@@ -3206,7 +3206,7 @@ class View{
  /* a word in the room, big comic letters that pop up and float */
  word(w,x,y,z,col,size,life,vy){let o=null;for(const q of this.words)if(q.life<=0){o=q;break}if(!o){o=this.words[0];for(const q of this.words)if(q.life<o.life)o=q}o.life=o.max=life||1.3;o.s.visible=true;o.s.position.set(x,y,z);o.v.set(0,vy===undefined?.5:vy,0);o.size=size||1;o.s.material.map=wordTex(w,col||'#ffd23a');o.s.material.opacity=1}
  /* optional hook into the room (arenas.js may offer react(kind, how much)) */
- arReact(k,v){if(this.ar&&typeof this.ar.react==='function')this.ar.react(k,v)}
+ arReact(k,v){/* merge: the room hears every game event itself through on(e) (ar.react(e,view)); calling it again here with a word and a number would hand the crowd a bad event */return}
  blob(r){const m=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:BLOBT(),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.setScalar(r*2);m.position.y=.02;this.dyn.add(m);return m}
  resize(w,h,dpr){this.w=w;this.h=h;this.portrait=h>w*1.05;this.r.setPixelRatio(Math.min(dpr||1,2));this.r.setSize(w,h,false);this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
  setArena(id){
