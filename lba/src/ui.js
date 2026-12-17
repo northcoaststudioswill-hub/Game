@@ -101,7 +101,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec,car:this.car,hist:this.hist}))}catch(e){}},
  /* what each of them has done for you, kept between games */
  carLine(c){const k=this.car[c.id];if(!k)return'';const a=[];if(k.ab)a.push(k.h+' FOR '+k.ab+(k.hr?', '+k.hr+' HR':'')+(k.r?', '+k.r+' R':''));if(k.pg)a.push(k.pg+' ON THE HILL, '+k.pk+' K');return a.length?'<div class="qk"><b>WITH YOU</b> '+k.g+' GAME'+(k.g===1?'':'S')+' · '+a.join(' · ')+'</div>':''},
- layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}},
+ layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}GXH.layout()},
  img(c){return '<img alt="" src="'+this.pic[c.id]+'">'},
 
  /* ---------- screens ---------- */
@@ -117,7 +117,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
  title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;/* the game that just ended is not still going on behind the title */if(this.V.G){this.V.G=null;this.V.snap=true}$('#scard').className='';$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
-  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
+  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div>'+GXH.logo()+'<div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
    '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="record">YOUR RECORD</button><button class="big alt sm" data-act="controls">CONTROLS</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
@@ -476,7 +476,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* the key to the Hitter's Eye, shown while you are hitting, and the name of the one you just saw in its colour */
  /* the key shows what this pitcher throws, and nothing he does not */
  eyeKey(){const P=this.G.pitcher();return'<b>'+esc(P.n.split(' ').pop())+' THROWS</b>'+repOf(P).concat('sig').map(k=>'<span><i style="background:'+EYECOL[k]+'"></i>'+esc(k==='sig'?sigOf(P).n:PITCH[k].n)+'</span>').join('')},
- eyeSaw(G){const e=$('#eyesaw');{const P=G.pitcher(),nm=pitchName(P,G.ptype);/* the gun: how fast it really went, mound to plate. It is a basement. The numbers are what they are. */const mph=G.S&&G.T?' · '+Math.max(1,Math.round(Math.abs(G.S.z)/G.T*2.237))+' MPH':'';e.textContent=(G.ptype==='sig'||nm===PITCH[G.ptype].n?'THAT WAS THE '+nm:'THAT WAS '+nm+' · THE '+PITCH[G.ptype].n)+mph}e.style.color=EYECOL[G.ptype]||'#fff';e.className='';void e.offsetWidth;e.className='go';clearTimeout(this.esT);this.esT=setTimeout(()=>e.className='',1500)},
+ eyeSaw(G){const e=$('#eyesaw');{const P=G.pitcher(),nm=pitchName(P,G.ptype);/* the gun: how fast it really went, mound to plate. It is a basement. The numbers are what they are. */const mph=G.S&&G.T?' · '+Math.max(1,Math.round(Math.abs(G.S.z)/G.T*2.237))+' MPH':'';/* (gx_hud) the same words, laid out as a radar chip: the name, then the gun */e.innerHTML=GXH.saw(esc(G.ptype==='sig'||nm===PITCH[G.ptype].n?'THE '+nm:nm+' · THE '+PITCH[G.ptype].n),mph.replace(/\D/g,''))}e.style.color=EYECOL[G.ptype]||'#fff';e.className='';void e.offsetWidth;e.className='go';clearTimeout(this.esT);this.esT=setTimeout(()=>e.className='',1500)},
 
  /* ---------- every frame ---------- */
  hud(){const G=this.G,ph=G.phase,k=[G.t[0].runs,G.t[1].runs,G.inning,G.half,G.outs,G.balls,G.strikes,G.xs||0,G.onBase.map(b=>b?1:0).join(''),Math.round(G.t[0].hype),Math.round(G.t[1].hype)].join(',');
@@ -499,7 +499,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   if(mode==='bp'){if(G.batAim!==this.lastAim){this.lastAim=G.batAim;$$('#pips i').forEach((e,i)=>e.classList.toggle('on',i===G.batAim+2))}
    const sup=G.off.hype>=100&&!G.superOn&&ph!=='flight'&&ph!=='call';const sb=$('#superb');if(sup!==this.supOn){this.supOn=sup;sb.classList.toggle('hide',!sup);if(sup)sb.innerHTML='SUPER<small>'+esc(G.batter.su)+'</small>'}}
   if(mode==='fd'){const want=new Set(G.runners.filter(r=>r.st==='run'&&r.target>r.from).map(r=>r.target));$$('#fd [data-base]').forEach(b=>b.classList.toggle('want',want.has(+b.dataset.base)))}
-  if(ph==='flight'&&G.sigk==='flash'&&G.u>.4&&!this.flashed&&oh&&QK(G.batter)!=='deaf'){this.flashed=true;const f=$('#flash');f.style.transition='none';f.style.opacity=.95;requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0})}
+  if(ph==='flight'&&G.sigk==='flash'&&G.u>.4&&!this.flashed&&oh&&QK(G.batter)!=='deaf'){this.flashed=true;const f=$('#flash');/* (gx_hud) no white pop: the glare swells and fades */f.style.transition='opacity .1s';f.style.opacity=.9;setTimeout(()=>{f.style.transition='opacity .5s';f.style.opacity=0},110)}
   if(ph==='final'&&!this.finalShown&&G.pt>2.6){this.finalShown=true;this.final()}
  },
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.max(0,Math.min(.05,(now-(this.last||now))/1000));this.last=now;const G=this.G;
