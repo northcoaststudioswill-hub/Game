@@ -95,15 +95,22 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 2. **Blind-bot round 3 leads** (see `BLINDBOTS.md`): a snag south of the Tide's Bay city (around x 4200, z −105), the Vault's first-room stall, the Library ladder glass, and the Lamplighter stopping at 2 of 4 lamps.
 3. **Studio download button.** Waiting on the owner's yes or no to declare `downloads`.
 
-**Pending from the owner's list (not started):**
+**Pending from the owner's list:**
+- Wren overhaul, part done: movement (`tests/feel-move.js`), physical combat (`tests/feel-combat.js`) and archery
+  (`tests/feel-bow.js`) are merged. Still to do: the Wren design pass (her look with each upgrade) and the animation and
+  integration pass.
 - A character rebuild in a more polished anime-styled look, Wren first.
-- Wren's move set: new animations and moves.
 
 **Ideas noticed but not requested:**
 - Controller remapping in Settings.
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Archery patch:** a free-aimed arrow lands where the reticle sits. Its drop is worked out along the path it really
+  flies, the reticle finds the ground exactly and no longer stops on the camera's quarter-metre skin over the snow,
+  striking while drawn empties the string at once, and `feel-bow` now really jumps to the Tide's Bay for its later-outfit checks.
+- **Wren overhaul, first three passes:** movement, physical combat and archery (see Pending above).
 
 - **Playtest prep:** click-to-capture mouse look; the Xbox pad is read first; the title points controller players to "press any button";
   controls tables lead with the controller.

@@ -421,8 +421,14 @@
     for (const t of A.targets()) { const s = t.size || 1, cy = t.pos.y + (t.aimY != null ? t.aimY : 0.5 * s), r = t.isStar ? 1.0 : t.isMark ? 0.6 : 0.62 * s;
       const dx = t.pos.x - o.x, dy = cy - o.y, dz = t.pos.z - o.z, k = dx * f.x + dy * f.y + dz * f.z; if (k < 0.5 || k > best) continue;
       const px = dx - f.x * k, py = dy - f.y * k, pz = dz - f.z * k; if (px * px + py * py + pz * pz < r * r) { best = k; e = t; } }
-    for (let k = 1; k < best; k += 0.75) if (o.y + f.y * k < S.world.height(o.x + f.x * k, o.z + f.z * k)) { best = k; e = null; break; }
-    const w = S.world.ray(o.x, o.y, o.z, f.x, f.y, f.z, best); if (w < best - 0.01) { best = w; e = null; }
+    for (let k = 1; k < best; k += 0.75) if (o.y + f.y * k < S.world.height(o.x + f.x * k, o.z + f.z * k)) {   // into the ground: close in on where
+      let lo = k - 0.75, hi = k; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (o.y + f.y * m < S.world.height(o.x + f.x * m, o.z + f.z * m)) hi = m; else lo = m; }
+      best = hi; e = null; break; }
+    // walls, trunks and rocks from the camera's ray; its own skin over the ground (a quarter metre, for the camera) is
+    // skipped here, the march above having found the ground itself, so a low shot's reticle sits where the arrow lands
+    for (let s = 0, n = 0; n < 12 && s < best; n++) { const w = s + S.world.ray(o.x + f.x * s, o.y + f.y * s, o.z + f.z * s, f.x, f.y, f.z, best - s);
+      if (w >= best - 0.01) break; const hx = o.x + f.x * w, hz = o.z + f.z * w; if (o.y + f.y * w < S.world.height(hx, hz) + 0.26 && !S.world.camWall(hx, o.y + f.y * w, hz)) { s = w; continue; }
+      best = w; e = null; break; }
     return { at: o.clone().addScaledVector(f, best), d: best, e, far: best >= max };
   };
   function loose(p) {
@@ -440,9 +446,11 @@
     if (tg) to = v3(tg.pos.x, tg.pos.y + (tg.aimY != null ? tg.aimY : 0.5 * (tg.size || 1)), tg.pos.z);
     // over the mark by the drop a full-draw arrow takes to get there: a weaker draw flies slower and falls short of it, and
     // far off (past about 35 m) even a full draw starts to fall short, as an arrow does
-    const d = to.distanceTo(from), tf = Math.min(d, 35) / spF; to.y += 0.5 * S.T.arrowGrav * tf * tf * (tg ? spF * spF / (sp0 * sp0) : 1);   /* a locked mark: the drop at the speed it really flies */
+    // the time of flight is measured along the raised line it really flies, and the drop matches the step-by-step fall
+    const gv = S.T.arrowGrav, sp = tg ? sp0 : spF, ty = to.y; let tf = Math.min(to.distanceTo(from), 35) / sp;   /* a locked mark: the drop at the speed it really flies */
+    for (let i = 0; i < 3; i++) { to.y = ty + 0.5 * gv * tf * (tf + 1 / 60); tf = Math.min(to.distanceTo(from), 35) / sp; }
     const dir = to.sub(from).normalize();
-    p.nockT = S.T.nock;   // the next arrow from the quiver before she can draw again
+    p.nockT = S.T.nock; p.draw = 0;   // the string is empty; the next arrow from the quiver before she can draw again
     if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight; past the middle distance it falls, so aim a touch high. {attack} looses while you keep aiming.', 6500), 900); }
     const g = S.props.arrow(), pos = from.clone().addScaledVector(dir, 0.45); g.position.copy(pos); g.lookAt(pos.clone().add(dir)); S.gfx.scene.add(g);
     const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos, pos, pos, pos, pos, pos]), new THREE.LineBasicMaterial({ color: full ? (S.flags.silver ? '#e8f0ff' : '#fff0c0') : '#ffffff', transparent: true, opacity: full ? 0.55 : 0.28, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));

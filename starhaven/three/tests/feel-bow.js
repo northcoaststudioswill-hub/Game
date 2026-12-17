@@ -27,7 +27,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       const gl = V().setFromMatrixPosition(J.gripL.matrixWorld), gr = V().setFromMatrixPosition(J.gripR.matrixWorld), ps = J.bowM.userData.str.geometry.attributes.position;
       const nock = V().set(ps.getX(1), ps.getY(1), ps.getZ(1)).applyMatrix4(J.bowM.matrixWorld), grip = V().set(-r * 0.78 + r, 0, 0).applyMatrix4(J.bowM.matrixWorld);
       return { inHand: true, grip: +grip.distanceTo(gl).toFixed(3), string: +nock.distanceTo(gr).toFixed(3), knives: (J.daggers || []).map(d => d.parent === J.hips ? 'back' : d.parent === J.gripR || d.parent === J.gripL ? 'hand' : '?') }; };
-    T.fb.aimAt = (x, y, z) => { const c = SH.gfx.camera, v = new THREE.Vector3(); for (let i = 0; i < 40; i++) { SH.cam.sinceLook = 0; SH.test.step(1); v.set(x, y, z).project(c); if (Math.abs(v.x) < 0.004 && Math.abs(v.y) < 0.006) break; SH.cam.yaw += v.x * 0.35; SH.cam.pitch += v.y * 0.25; } return { x: +v.x.toFixed(3), y: +v.y.toFixed(3) }; };
+    T.fb.aimAt = (x, y, z) => { const c = SH.gfx.camera, v = new THREE.Vector3(); for (let i = 0; i < 40; i++) { SH.cam.sinceLook = 0; SH.test.step(1); v.set(x, y, z).project(c); if (Math.abs(v.x) < 0.004 && Math.abs(v.y) < 0.006) break; SH.cam.yaw -= v.x * 0.35; SH.cam.pitch -= v.y * 0.25; } return { x: +v.x.toFixed(3), y: +v.y.toFixed(3) }; };
   });
 
   // ---- the draw: quick to half, the second half heavier, full in about the time a steady pull took
@@ -52,7 +52,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     const ray = SH.actors.aimRay(45); return { aim, onWolf: ray.e === w, warm: document.body.classList.contains('ontarget'), hp0: w.hp }; });
   await shot('03-on-target');
   check('reticle: warms on a wolf in its middle', wolfShot.onWolf && wolfShot.warm, wolfShot);
-  const wolfHit = await ev(() => { const w = SH.actors.wolves[0]; SH.input.held.bow = false; for (let i = 0; i < 90 && SH.actors.arrows.some(a => !a.dead); i++) SH.test.step(1); return { hp: w.hp, stuck: (w.stuck || []).length }; });
+  const wolfHit = await ev(() => { const w = SH.actors.wolves[0]; SH.input.held.bow = false; SH.test.step(1); for (let i = 0; i < 90 && SH.actors.arrows.some(a => !a.dead); i++) SH.test.step(1); return { hp: w.hp, stuck: (w.stuck || []).length }; });
   check('free aim: the arrow lands in the wolf under the reticle', wolfHit.hp < wolfShot.hp0 && wolfHit.stuck > 0, wolfHit);
 
   // ---- free aim at the snow 25 m off: it lands near where the reticle sat
@@ -90,7 +90,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   check('bow into a roll, and back up with the arrow still partly drawn', rollBow.s1 === 'roll' && rollBow.state === 'bow' && rollBow.draw >= 0.5, rollBow);
 
   // ---- a later outfit (the Tide's Bay, dusk colours): the same hands on the same bow, then the bow down into paint
-  await ev(() => { SH.test.frozen = false; SH.startAt('jumpTide'); });
+  await ev(() => { SH.test.frozen = false; SH.story.jumpTide(); });
   await until(() => SH.story.ready && !SH.story.busy && SH.actors.player.state === 'free' && SH.actors.player.control, 90000);
   const tide = await ev(() => { SH.test.frozen = true; SH.flags.invulnerable = 1; const p = SH.actors.player; p.ink = SH.T.inkMax; p.nockT = 0; SH.input.held = {}; SH.cam.lock = null; SH.cam.snapBehind(); SH.test.step(10);
     SH.input.held.bow = true; SH.test.step(70); SH.test.render(); const h = SH.test.fb.hands(); return { state: p.state, h, canPaint: SH.flags.canPaint }; });
