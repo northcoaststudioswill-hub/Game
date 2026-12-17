@@ -912,6 +912,16 @@ Will, Dec 16: "Can you do another 5 agent swarm that's solely focused on the cha
 
 Five agents, each on one part of the 42 characters, each with its own new file (src/ch_look.js, ch_pitch.js, ch_move.js, ch_bat.js, ch_soul.js, loaded after models.js) and only short hooks into models.js and view.js. Their sections are above. They merged without a code conflict; the README and one test page needed joining by hand.
 
+## Patch (thirty-ninth pass)
+
+Will, Dec 17: "Patch the game." Fixes for what the two swarms left (ours):
+- **Pappy's hands went into his chest** when he squared up behind the walker (the one case over the line in `test/audit.js`, 4.6 cm). Squared, his arms sit a little lower now; the audit is back at 0.
+- **The walk-up card** could still be up in the corner as the first pitch of a trip came in. It goes when the pitch is let go, and when a ball is put in play.
+- **On a phone the booth's box sat under a super card.** While a card is up the booth steps aside.
+- **The pitch hopped on its first frame** for sidearm, two-handed and the babies' releases, which let go up to half a metre from where the rules start the flight. The ball now leaves the hand and joins the flight over its first stretch.
+
+Checked, headless, no page errors: `test/full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`; `audit.js 1.5` 0 over; `fuzz.js 20 71` nothing found; `foul.js` OK; pitcher-only soak 60 games, no jams, 4.17 runs a team. The release was checked by the jump test, not watched.
+
 ## Not done yet
 
 - Moving (thirty-eighth pass): the slide pose is only as long as the view's "hot" window, so a fast slide is short on screen; the stride match assumes the view's phase rates (3.3 per metre for runners, 3.2 fielders, 3.0 walking) and slips at the walk-in's fixed rate; the dogs' gallop and the robots' march are not foot-matched; the Feed's buffer and Zeke's glitch are poses only; test/move.html loads all five ch files but test/gallery.html was left alone (to avoid colliding with the other lanes).
@@ -1026,6 +1036,5 @@ Five agents, each on one part of the 42 characters, each with its own new file (
 - No saved season, only a win/loss record.
 
 - The swarm's work was tested together but not watched together on a phone or a TV: the squash and stretch, the new cameras, the crowd, the sound and the screen transitions all at once.
-- The walk-up card can still be up in the corner as the first bunt of a trip goes into play.
 
 - The five character lanes were tested together but not watched together moving on a phone or a TV.

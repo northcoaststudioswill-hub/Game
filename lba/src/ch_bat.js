@@ -202,3 +202,5 @@ function plateHurt(c,t,p){const k=HURTK[c.id],s=_S(t*9);
  if(k==='eye'){p.by=.05+_S(t*30)*.02;p.hy=_S(t*25)*.5;p.bx=_S(t*40)*.06;p.aL=p.aR=-.4;p.zL=1.0;p.zR=-1.0;return 's'}
  if(k==='old'){p.sp=.5;p.hd=-.4;p.aL=.35;p.eL=-1.6;p.zL=.75;p.aR=.2;p.eR=-.4;p.bx=_S(t*20)*.03;return 's'}
  /* hopping on one foot, a hand on where it hit */p.by=.02+_A(s)*.09;p.lR=-1.0;p.kR=1.6;p.lL=-.1;p.kL=.15+_A(s)*.2;p.aL=.1;p.eL=-1.8;p.zL=.8;p.aR=-.4;p.eR=-.6;p.zR=-.4;p.sp=.25;p.hd=.3+s*.1;p.bx=s*.08;return 's'}
+/* PATCH (thirty-ninth pass): squared up behind the walker, Pappy's hands went 4.6 cm into his chest (test/audit.js, the only case over the line). Squared, his arms sit a little lower so the hands stay in front of him. Ours. */
+{const _bp=batterPose;batterPose=function(c,t,p,sq,aim,push,hold,quiet){const S=_bp(c,t,p,sq,aim,push,hold,quiet);if(c.id==='pappy'&&sq>0){p.aL+=.25*sq;p.aR+=.25*sq}return S}}

@@ -382,6 +382,9 @@ class View{
   else if(live&&B.st==='pickup'&&G.holder>=0){/* off the floor and into the hand, not through the shins */const f=G.fld[G.holder],gx=bx,gz=bz;hand(f);const u=clamp(f.at/.2,0,1);bx=lerp(gx,bx,u);by=lerp(.07,by,u);bz=lerp(gz,bz,u)}
   else if(live&&B.st==='thrown'&&G.thr){/* it leaves from the hand that threw it */const T=G.thr,u=clamp(T.t/T.T,0,1);if(T.t<=0)hand(T.by);else if(u<.2){const ox=bx,oy=by,oz=bz;hand(T.by);const k2=u/.2;bx=lerp(bx,ox,k2);by=lerp(by,oy,k2);bz=lerp(bz,oz,k2)}}
   else if(ph==='switch'){vis=false}
+  /* PATCH (thirty-ninth pass): sidearm, two-handed and the babies' releases are up to half a metre from where the rules start the pitch, so the ball hopped on its first frame. It leaves the hand and joins the flight over the first stretch instead. */
+  if(ph==='flight'&&G.u>0&&this._rh&&G.u<.14){const u=G.u/.14,e=u*u*(3-2*u);bx=lerp(this._rh.x,bx,e);by=lerp(this._rh.y,by,e);bz=lerp(this._rh.z,bz,e)}
+  if(ph==='flight'&&!G.u||pre)this._rh={x:bx,y:by,z:bz};else if(ph!=='flight')this._rh=null;
   if(live&&B.st==='loose'&&this._bc&&this.buntT&&t-this.buntT<.09){/* off the bat from where it was hit, not from where the rules put it */const u=(t-this.buntT)/.09;bx=lerp(this._bc.x,bx,u);by=lerp(this._bc.y,by,u);bz=lerp(this._bc.z,bz,u)}
   /* it turns as it goes, faster the harder it was hit */{const sp=live&&(B.st==='loose'||B.st==='thrown')?Math.hypot(bx-this.ball.position.x,bz-this.ball.position.z)/Math.max(dt,.001):ph==='flight'?9:0;this.ball.rotation.x-=sp*dt*7;this.ball.rotation.z+=sp*dt*2}
   this._bph=ph;this.ball.visible=vis;this.ball.position.set(bx,by,bz);this.bshadow.visible=vis;this.bshadow.position.set(bx,.02,bz);this.bshadow.scale.setScalar(.18+by*.1);this.bshadow.material.opacity=clamp(1-by/4,.15,.8);
