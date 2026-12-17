@@ -495,6 +495,7 @@ class View{
   else if(this.mode==='final'&&this.wo&&t-this.wo.t<3.4){/* a walk-off: low and in close on the pile, swinging round it */const u=(t-this.wo.t)/3.4,a=u*1.3-.65,R2=(P?6:4.6)-u*.8;fov=P?54:40;px=Math.sin(a)*R2;py=(P?2.5:1.4)-u*.4;pz=MOUND.z+1+Math.cos(a)*R2;lx=0;ly=P?.55:.9;lz=MOUND.z+1}
   else if(this.mode==='final'){fov=P?60:44;px=Math.sin(t*.3)*3;py=1.7;pz=2.2;lx=0;ly=1.1;lz=-3.9}
   else{fov=P?66:52;const a=t*.16;px=Math.sin(a)*3.4;py=1.9;pz=-4+Math.cos(a)*3.9;lx=-Math.sin(a)*2;ly=1.1;lz=-4.4-Math.cos(a)*2}
+  /* gx_cam.js (graphics swarm): the shot goes past the broadcast director before it is eased */if(typeof gxShot==='function'){const o=gxShot(this,G,dt,px,py,pz,lx,ly,lz,fov,ceil);px=o.px;py=o.py;pz=o.pz;lx=o.lx;ly=o.ly;lz=o.lz;fov=o.fov;ceil=o.ceil}
   const k=this.snap?1:Math.min(1,dt*(this.mode==='field'?(this._fm!=='field'||(this.whip&&t-this.whip<.7)?7:12):this.mode==='hrball'?8:6));this.snap=false;this._fm=this.mode;
   this.cp.x+=(px-this.cp.x)*k;this.cp.y+=(py-this.cp.y)*k;this.cp.z+=(pz-this.cp.z)*k;this.cl.x+=(lx-this.cl.x)*k;this.cl.y+=(ly-this.cl.y)*k;this.cl.z+=(lz-this.cl.z)*k;
   /* the lens kicks in on a hit and settles back (ours) */this.fb=this.fb===undefined?fov:this.fb+(fov-this.fb)*k;this.punch=Math.max(0,this.punch-dt*4.5);{const f2=this.fb-this.punch*this.punch*5;if(Math.abs(this.cam.fov-f2)>.02){this.cam.fov=f2;this.cam.updateProjectionMatrix()}}
