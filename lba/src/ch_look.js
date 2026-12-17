@@ -91,8 +91,7 @@ const LOOKP={
    mk(gSph(),'#2a2a30',J['k'+sd],0,-.03,.05,.07,.08,.045)});crack(ch,x)},
  /* LOUIE: fluff. Cheek tufts, a ruff, and a puff at the end of the tail: a toy dog, not a fox. */
  louie(ch,J,sp,hd,HR,TL,sx,x,L){[-1,1].forEach(q=>{mk(gCone(5),L.c2,hd,q*HR*1.02,-HR*.42,HR*.3,HR*.26,HR*.5,HR*.26,0,0,q*1.9);mk(gCone(5),L.c2,hd,q*HR*.9,-HR*.66,HR*.36,HR*.2,HR*.4,HR*.2,0,0,q*2.3)});
-  for(let i=0;i<5;i++){const a=(i-2)*.32;mk(gCone(5),L.c2,sp,Math.sin(a)*.09,TL*.86,Math.cos(a)*.085,.03,.08,.03,2.6,a,0)}
-  if(J.tail)mk(gSph(),L.c2,J.tail,0,-.06,-.12,.05,.045,.05)},
+  for(let i=0;i<5;i++){const a=(i-2)*.32;mk(gCone(5),L.c2,sp,Math.sin(a)*.09,TL*.86,Math.cos(a)*.085,.03,.08,.03,2.6,a,0)}},/* (fortieth pass: a white ball used to hang in the air behind him here; the tail has its own white tip) */
  /* BEEF: a spiked collar. Good boy. Bad news. */
  beef(ch,J,sp,hd,HR,TL,sx,x,L){const y=TL+.01;/* he has no neck to speak of: the collar sits right under the jowls */mk(gTor(.3),'#1c1c20',sp,0,y,0,.115,.115,.1,1.5708);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;mk(gCone(5),'#d8dce4',sp,Math.cos(a)*.15,y,Math.sin(a)*.13,.017,.06,.017,0,-a,-Math.PI/2)}
   /* and the brown patches on his back that a bulldog has, so he is not a white blob from behind */[[.06,.3,.11,.1],[-.08,.14,.08,.08]].forEach(q=>mk(gSph(),L.c2,sp,q[0],q[1],BK(x,q[1])+.012,q[2],q[3],.03));mk(gSph(),L.c2,hd,-HR*.3,HR*.4,-HR*.8,HR*.6,HR*.5,HR*.4)},
@@ -138,7 +137,7 @@ const LOOKP={
  thorn(ch,J,sp,hd,HR,TL,sx,x){const z=(a,b)=>-.35+Math.abs(a)*.3-(b-.27)*(b-.27)*.9;[[-.12,.17],[.1,.14],[0,.36],[-.18,.4],[.17,.33],[.06,.47]].forEach((q,i)=>mk(gSph(),i%2?'#5a8a30':'#6aa03a',sp,q[0],q[1],z(q[0],q[1])-.05,.1,.07,.05,-.2,0,q[0]));
   [[.15,.44],[-.06,.12]].forEach(q=>{const zz=z(q[0],q[1])-.08;mk(gCyl(1,1,6),'#f4ecd8',sp,q[0],q[1],zz,.008,.05,.008,-1.2);mk(gCapS(1.4),'#d83a2a',sp,q[0],q[1]+.006,zz-.026,.028,.022,.028,-1.2);mk(gSph(),'#f4f4f4',sp,q[0]+.008,q[1]+.01,zz-.04,.006)})},
  /* BIG MERV: JUST WANTS TO BE WARM. A bobble hat to go with the scarf. */
- merv(ch,J,sp,hd,HR,TL,sx,x){mk(gCapS(1.5),'#3a9ad8',hd,0,HR*.3,-HR*.06,HR*1.2,HR*1.05,HR*1.14,-.15);mk(gCyl(1,1,16),'#f4f0e0',hd,0,HR*.36,-HR*.04,HR*1.24,HR*.22,HR*1.17,-.15);for(let i=0;i<3;i++)mk(gTor(.18),'#f4f0e0',hd,0,HR*(.7+i*.22),-HR*(.1+i*.04),HR*(1.1-i*.2),HR*(1.0-i*.2),HR*.05,Math.PI/2-.15);mk(gSph(),'#f4f0e0',hd,0,HR*1.42,-HR*.26,HR*.36)},
+ merv(ch,J,sp,hd,HR,TL,sx,x){mk(gCapS(1.5),'#3a9ad8',hd,0,HR*.3,-HR*.06,HR*1.2,HR*1.05,HR*1.14,-.15);mk(gCyl(1,1,16),'#f4f0e0',hd,0,HR*.36,-HR*.04,HR*1.24,HR*.22,HR*1.17,-.15);for(let i=0;i<3;i++)mk(gTor(.18),'#f4f0e0',hd,0,HR*(.7+i*.22),-HR*(.1+i*.04),HR*(.97-i*.165),HR*(.92-i*.157),HR*.05,Math.PI/2-.15)/* fortieth pass: the bands are cut to the hat; they stood out past it like wire hoops */;mk(gSph(),'#f4f0e0',hd,0,HR*1.42,-HR*.26,HR*.36)},
  /* OFFICER TODD: the helmet strap undone, hanging. (The helmet itself is pulled down in HATX.) */
  todd(ch,J,sp,hd,HR,TL,sx,x){[-1,1].forEach(q=>{mk(gBox(),'#2a3a1c',hd,q*HR*1.06,-HR*.2,HR*.08,.012,HR*1.0,.02,0,0,q*.12);mk(gBox(),'#c8ccd4',hd,q*HR*1.0,-HR*.72,HR*.12,.022,.016,.022)})},
  /* PAPPY: a flat cap. He remembers when this was three tents; the cap remembers the tents. */

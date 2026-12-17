@@ -37,7 +37,7 @@ function shade(hex,f){const c=new T3.Color(hex);if(f<1)c.multiplyScalar(f);else 
 
 /* builds, by character. belly 0..1, sh shoulders (1 = average), hunch radians, lean = slimmer limbs. Ours. */
 /* who is old enough for lines round the eyes, and the eye colours that get shared out (the roster gives a few their own) */
-const TOYH=1.28;
+const TOYH=1.28,EYEK=1.24;
 const OLD={elder:1,pappy:1,oracle:1,mort:1,bibi:1,glenn:1,vern:1,hank:1},EYEC=['#4a2e16','#3a2414','#2f5f8e','#3f6e3c','#5c4322','#28506e','#6b4a22'];
 const FEM={erin:1,mama:1,june:1,trish:1,ruby:1,saphhy:1};
 const BODY={will:{sh:.98,lean:.9},erin:{sh:.86,lean:.84},marcus:{belly:.25,sh:1.12,arm:1.15},bibi:{belly:.6,sh:1.06},mama:{sh:.9,belly:.1},corbin:{sh:1.12,lean:.92,arm:1.12},
@@ -148,7 +148,7 @@ function faceTex(c,kind,xp){
  if(has('bags')||FP.bags){g.strokeStyle='rgba(90,50,80,.5)';g.lineWidth=3;[-1,1].forEach(s=>{g.beginPath();g.arc(cx+s*ex,ey+6,13,.3,2.84);g.stroke()})}
  /* eyes */
  const ec=L.eyec||(kind==='dog'?'#2a1a10':kind==='shell'?'#f0d040':EYEC[(c.ix*5+2)%EYEC.length]);
- [-1,1].forEach(s=>{const x=cx+s*ex;
+ const eye1=s=>{const x=cx+s*ex;
   if(xp==='b'){g.strokeStyle=kind==='dog'?'#1a100a':dark;g.lineWidth=3.6;g.lineCap='round';g.beginPath();g.arc(x,ey-3,10,.3,Math.PI-.3);g.stroke();return}
   if(kind==='dog'){H(x,ey,10,10.6,'#3a2010');H(x,ey,8,9,'#120a06');H(x-2.8,ey-3.2,3,3,'#fff');H(x+2.4,ey+3.4,1.3,1.3,'rgba(255,255,255,.75)')}
   else if(kind==='shell'){H(x,ey,12.5,7,'#fbfbf6');H(x+s*-.5,ey+.5,6.6,6.4,ec);H(x+s*-.5,ey+.5,3.2,3.4,'#0a0808');H(x-2.6,ey-2.8,2,2,'#fff');g.strokeStyle=dark;g.lineWidth=2.4;g.beginPath();g.ellipse(x,ey,12.5,7,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
@@ -160,18 +160,20 @@ function faceTex(c,kind,xp){
    g.strokeStyle='rgba(70,35,25,.28)';g.lineWidth=2;g.beginPath();g.ellipse(x,ey-3,15.5,11,0,Math.PI*1.12,Math.PI*1.88);g.stroke()}
   /* a lid that hangs: tired, bored, or sure of themselves */if(lidV&&xp!=='b'){const ly=ey-10.6+21.2*lidV*.62;g.save();g.beginPath();g.ellipse(x,ey,15.2,11.2,0,0,6.3);g.clip();g.fillStyle=shade(skin,.93);g.fillRect(x-16,ey-12,32,ly-(ey-12));g.restore();g.strokeStyle=shade(dark,.75);g.lineWidth=3;g.beginPath();g.moveTo(x-13.5,ly+1.5);g.quadraticCurveTo(x,ly-1.5,x+13.5,ly+1.5);g.stroke()}
   if(has('lash')){g.strokeStyle='#1a1010';g.lineWidth=3;g.beginPath();g.ellipse(x,ey,14.8,10.9,0,Math.PI*1.02,Math.PI*1.98);g.stroke();g.lineWidth=2.2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(x+s*(10+i*2.4),ey-7+i*2.2);g.lineTo(x+s*(17+i*2.6),ey-13+i*3);g.stroke()}}
- });
+ };
+ /* toy eyes (ours, fortieth pass): a human's eyes are drawn a size up about their own middles, so they read from the far end of a phone */
+ [-1,1].forEach(s=>{const k=kind==='human'?EYEK:1,x=cx+s*ex;g.save();g.translate(x,ey);g.scale(k,k*1.06);g.translate(-x,-ey);eye1(s);g.restore()});
  const my0=kind==='dog'?176:168;
  /* brows */
  const bc=L.browc||(L.hc&&L.hair!=='bald'?shade(L.hc,.7):shade(skin,.42)),br=FX&&FX.brow?FX.brow:xp==='s'?'sad':xp==='g'?'mad':xp==='h'?'up':(L.brow||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].brow)||'');
- if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=5.5;g.lineCap='round';[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
+ if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=kind==='human'?7.2:5.5;g.lineCap='round';g.save();if(kind==='human')g.translate(0,-2.5);[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
   if(br==='mad'){y1=ey-12;y2=ey-22}else if(br==='sad'){y1=ey-22;y2=ey-14}else if(br==='up'||(br==='skew'&&s>0)){y1=ey-24;y2=ey-25}else if(br==='skew'){y1=ey-14;y2=ey-18}
-  g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()})}
+  g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()});g.restore()}
  else if(kind==='shell'){g.strokeStyle=shade(skin,.5);g.lineWidth=5;const soft=c.id==='thorn'&&!xp,slp=c.id==='merv'&&!xp;[-1,1].forEach(s=>{g.beginPath();/* Thorn's brows tip up in the middle: he is sorry in advance. Merv's lie flat over half-shut eyes. */if(soft){g.moveTo(cx+s*(ex-14),ey-16);g.lineTo(cx+s*(ex+13),ey-11)}else if(slp){g.moveTo(cx+s*(ex-14),ey-9);g.lineTo(cx+s*(ex+13),ey-9)}else{g.moveTo(cx+s*(ex-14),ey-10);g.lineTo(cx+s*(ex+13),ey-15)}g.stroke();
    if(slp){g.fillStyle=shade(skin,.9);g.beginPath();g.ellipse(cx+s*ex,ey-3,13.5,6,0,Math.PI,Math.PI*2);g.fill();g.beginPath();g.moveTo(cx+s*ex-13,ey-1);g.lineTo(cx+s*ex+13,ey-1);g.stroke()}})
   if(soft){g.lineWidth=3.5;g.beginPath();g.arc(cx,my0-12,16,.5,Math.PI-.5);g.stroke()}}
  /* mouth */
- const m=FX&&FX.mouth?FX.mouth:xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
+ const m=FX&&FX.mouth?FX.mouth:xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=kind==='human'?4.4:3.6;
  if(kind==='dog'&&c.id==='beef'){/* Beef: a heavy brow, jowls and two bottom teeth. He is not pleased to see you. */g.strokeStyle='#2a1a12';g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-17);g.lineTo(cx+s*(ex+12),ey-10);g.stroke()});g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,168);g.moveTo(cx-24,170);g.quadraticCurveTo(cx-14,186,cx,170);g.quadraticCurveTo(cx+14,186,cx+24,170);g.stroke();g.fillStyle='#fbfbf0';g.fillRect(cx-11,170,5,7);g.fillRect(cx+6,170,5,7)}
  else if(kind==='dog'&&c.id==='louie'&&xp!=='s'&&xp!=='g'){/* Louie: the smile, and the tongue just showing */g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-17,172);g.quadraticCurveTo(cx-8,184,cx,171);g.quadraticCurveTo(cx+8,184,cx+17,172);g.stroke();g.fillStyle='#f07a8a';g.beginPath();g.ellipse(cx,181,5.5,xp==='h'||xp==='t'?8:4.5,0,0,6.3);g.fill()}
  else if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
