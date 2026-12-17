@@ -206,7 +206,7 @@ class Game{
  constructor(o){
   this.arena=typeof o.arena==='string'?ARX[o.arena]:o.arena;this.innings=o.innings||7;this.diff=o.diff===undefined?1:o.diff;
   this.t=o.teams.map(t=>({name:t.name,short:t.short||t.name,col:t.col||'#fff',human:!!t.human,style:t.style||null,roster:t.roster.map(c=>typeof c==='string'?CHX[c]:c),runs:0,hits:0,bat:0,hype:0,line:[],box:{}}));
-  this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});/* a line for everyone who pitches; t.pit is whoever is on the hill now */t.start=t.roster[0];t.pits={};t.pit=t.pits[t.start.id]={k:0,p:0,h:0,r:0,bb:0};t.relief=0});
+  this.t.forEach(t=>{t.roster.forEach(c=>t.box[c.id]={ab:0,h:0,r:0,hr:0,k:0,bb:0});/* a line for everyone who pitches; t.pit is whoever is on the hill now */t.start=t.roster[0];/* PITCHERS BAT (ours, forty-first pass; Will: "pitchers need to bat too"). The order is set once, the four hitters and then whoever started on the hill, and a change of pitcher does not move anybody in it. */t.order=t.roster.slice(1).concat(t.roster[0]);t.pits={};t.pit=t.pits[t.start.id]={k:0,p:0,h:0,r:0,bb:0};t.relief=0});
   /* arms (ours, twentieth pass): how many each has thrown today, and what they carried in from the last few days */
   this.pc={};this.tired0=Object.assign({},o.tired||{});this.tiredSaid={};
   this.inning=1;this.half=0;this.outs=0;this.balls=0;this.strikes=0;this.onBase=[null,null,null,null];
@@ -258,7 +258,7 @@ class Game{
   this.fld=[mk(d[0],'P',MOUND.x,MOUND.z,-1),mk(ca,'C',.56,1.1,0),mk(f1,'1B',BD-.75,-BD-.2,1),mk(s2,'2B',.8,-2*BD-1.5,2),mk(f3,'3B',-BD+.75,-BD-.2,3)];
  }
  newPA(){
-  this.balls=0;this.strikes=0;this.batter=this.off.roster[1+this.off.bat%4];this.superOn=false;this.batAim=0;this.zone=this.zoneFor(this.batter);this.fouled=false;this.pcount=0;this.xs=0;this.asks=0;
+  this.balls=0;this.strikes=0;this.batter=this.off.order[this.off.bat%this.off.order.length];this.superOn=false;this.batAim=0;this.zone=this.zoneFor(this.batter);this.fouled=false;this.pcount=0;this.xs=0;this.asks=0;
   if(QK(this.batter)==='unsure')this.days[this.batter.id]=RND()<.5?1:-1;
   /* four hitters, three bases: if the man due up is still standing on one, his lantern ghost holds the base for him */
   for(let i=1;i<=3;i++){const c=this.onBase[i];if(c&&c.id===this.batter.id){this.onBase[i]=Object.assign(Object.create(c),{ghost:true});this.emit('ghost',{ch:c,b:i})}}

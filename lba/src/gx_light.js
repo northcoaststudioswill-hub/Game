@@ -52,7 +52,7 @@ const GXL={
  up(sh,ball){sh.material.visible=false;const c=new T3.Mesh(this.shG,new T3.MeshBasicMaterial({map:this.shT,color:this.shC,transparent:true,depthWrite:false}));c.material.color=this.shC;c.renderOrder=ball?2:0;sh.add(c);sh.userData.gx=c;c.userData.ball=!!ball;return c},
  /* the room's lights, as we want them. b = the room's own lights (hemisphere, key, and two more), k = how late it is (0 first pitch, 1 last out) */
  rig(a){const R=this.ROOM[a.id];this.room=R;if(!R)return;const V=this.V,A=a.A,L=a.lights,rim=this.rim;
-  this.fogA=new T3.Color(R.fog[0]);this.fogB=new T3.Color(R.fog[1]);V.scene.fog.near=R.fog[2];V.scene.fog.far=R.fog[3];this.shC.set(R.sh);
+  this.fogA=new T3.Color(R.fog[0]);this.fogB=new T3.Color(R.fog[1]);V.scene.fog.near=R.fog[2];V.scene.fog.far=R.fog[3];this.fn0=R.fog[2];this.ff0=R.fog[3];this.shC.set(R.sh);
   /* glows and other additive things must not be hazed: haze on an additive picture shows up as a grey square */
   a.g.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&(m.blending===T3.AdditiveBlending||o.isSprite)&&m.fog!==false){m.fog=false;m.needsUpdate=true}});
   if(a.id==='basement'){L[0].color.set(0xffeedc);L[0].groundColor.set(0x4a3a34);L[1].color.set(0xffe6c8);L[1].position.set(-3.5,6,4.5);L[2].color.set(0xffc478);L[3].color.set(0xffc478);
@@ -84,7 +84,7 @@ const GXL={
   if(avg>23&&this.ps>.56&&this._chg<8){this.ps=Math.max(.55,this.ps*.86);this._chg++;this._hold=60;this._fast=0;V.resize(V.w,V.h,this._dpr)}
   else if(avg<17.6&&this.ps<1&&this._chg<8){if(++this._fast>=8){this.ps=Math.min(1,this.ps/.86);this._chg++;this._hold=60;this._fast=0;V.resize(V.w,V.h,this._dpr)}}else this._fast=0},
  /* just before each frame is drawn: shadows and the lantern's pool follow what the view has just placed */
- pre(){const V=this.V,R=this.room;this.gov();if(!R)return;if((V._dk||1)!==this._dk)this.mood(this.k);const late=1-.3*this.k,len=R.len,dx=this.sdx,dz=this.sdz,ang=Math.atan2(-dx,-dz);
+ pre(){/* BUG FIX (forty-first pass, ours): the haze was measured from the lens, so the high camera, which stands a long way off, greyed the whole floor. It starts further out when the camera does. */{if(this.ff0){const cp=this.V.cam.position,dd=Math.max(0,Math.hypot(cp.x,cp.y,cp.z-5)-11);this.V.scene.fog.near=this.fn0+dd;this.V.scene.fog.far=this.ff0+dd}}const V=this.V,R=this.room;this.gov();if(!R)return;if((V._dk||1)!==this._dk)this.mood(this.k);const late=1-.3*this.k,len=R.len,dx=this.sdx,dz=this.sdz,ang=Math.atan2(-dx,-dz);
   for(const key in V.models){const m=V.models[key],sh=m.sh;if(!sh||!m.root.visible)continue;const c=sh.userData.gx||this.up(sh,0),y=Math.max(0,m.root.position.y),f=1+y*.4;
    c.material.opacity=R.sop*late*(1-Math.min(.7,y*.45));
    if(len>1){const o=(len-1)*.5+y*.5;c.rotation.z=ang;c.scale.set(.92*f,(.92+len-1)*f,1);c.position.set(dx*o,-dz*o,0)}else{if(c.rotation.z)c.rotation.z=0;c.scale.set(1.04*f,.94*f,1);c.position.set(0,0,0)}}

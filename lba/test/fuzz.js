@@ -45,8 +45,8 @@ if(!fin(B.x)||!fin(B.y)||!fin(B.z))note('ball position is not a number',ctx());
     /* every trip to the plate ends in something before the next one starts, the order is kept, and a half is three outs */
     pa.log.push(e.e);
     if(['k','walk','hbp','hr','grd','flyout','playend'].indexOf(e.e)>=0)pa.ended=e.e;
-    if(e.e==='newpa'){const ti=G.t.indexOf(G.off);if(pa.open&&!pa.ended&&!pa.side)note('new hitter before the last trip ended',ctx()+' after: '+pa.log.slice(-14).join(' '));pa.log=[];if(pa.last[ti]!==undefined&&!pa.side){const want=(pa.last[ti]+1)%4,got=G.off.roster.indexOf(e.ch)-1;if(got!==want)note('batting order skipped: wanted '+want+' got '+got,ctx())}
-     pa.last[ti]=G.off.roster.indexOf(e.ch)-1;pa.open=true;pa.ended=null;pa.side=false}
+    if(e.e==='newpa'){const ti=G.t.indexOf(G.off);if(pa.open&&!pa.ended&&!pa.side)note('new hitter before the last trip ended',ctx()+' after: '+pa.log.slice(-14).join(' '));pa.log=[];if(pa.last[ti]!==undefined&&!pa.side){const want=(pa.last[ti]+1)%G.off.order.length,got=G.off.order.indexOf(e.ch);if(got!==want)note('batting order skipped: wanted '+want+' got '+got,ctx())}
+     pa.last[ti]=G.off.order.indexOf(e.ch);pa.open=true;pa.ended=null;pa.side=false}
     if(e.e==='switch'){if(pa.outsAt!==3&&!G.over)note('side retired on '+pa.outsAt+' outs',ctx());pa.side=true}
     if(e.e==='out')pa.outsAt=e.outs;if(e.e==='side')pa.side=true;
     if(e.e==='resume'&&(e.ch!==G.batter||G.phase!=='select'))note('resume is wrong',ctx());

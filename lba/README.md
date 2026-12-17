@@ -1022,6 +1022,23 @@ Will, Dec 17: "Put 6 agents on this game", then: "all 6 must be graphics focused
 
 Merged one lane at a time; the only conflicts were this file and the built page. After the merge, headless, no page errors: `test/full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`; `audit.js 1.5` 0 over; `jumps.js 2 solo` the same kinds as before. Looked at after the merge: the title on a phone, and a pitch frame in each room at phone and TV size. Not looked at together: replays, home runs, the final, franchise screens, phone on its side.
 
+## Pitchers bat, and a round of bugs (forty-first pass)
+
+Will, Dec 17: "pitchers need to bat too idk how I never realized they don't. Also do a round of bug fixing."
+
+**Pitchers bat** (ours). Each side has an order of five: the four hitters, then whoever started on the hill (`t.order` in `core.js`, set once). A change of pitcher moves nobody in it; the old rule, where the one who came off the hill took the reliever's spot in the order, is gone, and the time-out card says so. The box score lists all five, and the pitcher is in the bench chatter when their side is up. Everything else (the bench, the walk-up, the walk back) already drew whoever the rules sent up. `test/fuzz.js` checks the order of five.
+
+**Bugs**, found by stepping whole games at phone and TV size and reading the frames, and by `test/jumps.js` (all ours):
+- The walk-up camera stood on the bench's side of the plate, so whoever was on the bench stood in front of it (a back across a third of the screen). It stands on the other side.
+- On a wide screen the walk-up card came in on top of the name card and the booth. They step aside while it is up. On a phone the name card does the same for a super card.
+- From the high camera the haze greyed the whole floor, because it was measured from the lens. It starts further out when the camera does.
+- A slider hopped half a metre onto the bag the moment the rules said ON.
+- A batter a step short of first when the play ended was put on the bag and run through from there. They run the last step.
+- A dead ball straight above the mound was simply in the pitcher's hand again (the check for "throw a new one in" measured along the floor only).
+- The super bunt's glare is a third as strong (Will: no flashing).
+
+Checked, headless, no page errors: `full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`; `audit.js 1.5` 0 over; `fuzz.js 20 71` and `40 71` nothing found; `foul.js` OK; pitcher-only soak 60 games no jams, runs a team 4.47 / 3.80 / 4.10 by room; `jumps.js 3 solo` nothing but the cuts at the change of sides. The walk-up was looked at again at 1280x720 and 390x844.
+
 ## Not done yet
 
 - (fortieth pass) The six lanes were each measured alone under software rendering. How the whole thing runs on a real iPhone is not known; `GXL.auto` steps the picture down if frames run long, and that has never been seen working on a device.
@@ -1120,3 +1137,5 @@ Merged one lane at a time; the only conflicts were this file and the built page.
 - Lighting: the room thumbnails and the portraits are drawn to off-screen targets, which three.js does not tone map, so they keep the old flat look and do not get the grade or the new rig.
 - Lighting: shadows are blobs, so furniture and held items cast none, and a character lying down still has a round shadow. The basement's ceiling bulb glows (the room's own sprites) read a little hotter under the new curve.
 - Lighting: there is no menu switch for quality; it is automatic only.
+- (forty-first pass) A pitcher who makes the last out, or is left on base, walks to the hill like anybody else; nothing was done about how tired a pitcher is from running the bases.
+- (forty-first pass) The foul message ("STRIKE 1. BACK IN THE BOX.") still wraps onto two lines over the pitcher on a narrow phone.

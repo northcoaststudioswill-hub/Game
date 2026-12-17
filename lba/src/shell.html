@@ -539,6 +539,11 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
  #stage{height:calc(40vh/var(--z))}
 }
 @media (prefers-reduced-motion:reduce){.lba,.lba .llamp,.hy.full u{animation:none!important}}
+/* forty-first pass (ours), bug fixes: the walk-up card came in on top of the name card and the booth on a wide screen, and a super card lay across the name card on a phone: the ones underneath step aside. The super bunt's glare is a third as strong. */
+#who,#booth{transition:opacity .2s}
+#hud:has(#wu.go) #who,#hud:has(#wu.go) #booth{opacity:0!important}
+@media (max-width:600px){#hud:has(#scard[class]:not([class=''])) #who{opacity:0!important}}
+@keyframes flash{0%{opacity:.3}100%{opacity:0}}
 </style>
 </head>
 <body>
