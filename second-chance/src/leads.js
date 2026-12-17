@@ -133,7 +133,7 @@
     if (!ST() || !ST().flags) return; addQuestions();
     SPOTS.filter(s => s.area === area).forEach(s => {
       if (s.person) spotPerson(s);
-      W.addInteract({ id: 'bc_' + s.id, x: s.x, y: s.y, z: s.z, r: 1.9, label: s.label, marker: 'clue', mh: 1.0,
+      W.addInteract({ id: 'bc_' + s.id, x: s.x, y: s.y, z: s.z, r: 1.9, label: s.label, marker: 'clue', mh: 1.0, minor: true,
         when: () => !(SC.prologue && SC.prologue.on) && (s.person ? s.when() : !has('bc_' + s.id) && s.when()), act: () => U.say(s.lines, () => SC.bigCase.learn(s.id)) });
     });
   };

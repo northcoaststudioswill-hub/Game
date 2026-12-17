@@ -1,6 +1,6 @@
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '1.0.1' };
+const SC = window.SC = { V: '1.0.2' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -69,7 +69,9 @@ SC.DIFF = {
 /* per-device settings, kept apart from the save so a new game does not reset them */
 SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true, rumble: true, invY: false, film: true };
 SC.tipsOn = () => SC.settings.tips !== false;
-try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
+try { const o = JSON.parse(localStorage.getItem('second-chance-settings') || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) Object.assign(SC.settings, o); } catch (e) { /* defaults */ }
+{ const st = SC.settings; if (!SC.DIFF[st.diff]) st.diff = 'normal'; st.quality = Math.min(1, Math.max(0, +st.quality || 0)); }
+SC.num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
 /* the late fights (Friday's roofs and Voss, Sunday's loading and Mother Mercy) push harder than the early ones,

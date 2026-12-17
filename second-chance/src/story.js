@@ -1301,11 +1301,11 @@
   S.load = function () {
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
-    SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; S.wager = null; if (U.boss) U.boss(null); U.dropCivBarks(); timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
+    SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = SC.num(d.time, 0, 1e7, 0); S.enc = null; S.wager = null; if (U.boss) U.boss(null); U.dropCivBarks(); timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
-    pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
+    pl.rank = Math.round(SC.num(d.rank, 1, 2, 1)); pl.echoes = Math.floor(SC.num(d.echoes, 0, 99, 0)); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
     if (d.path && !SC.PATHS[d.path]) d.path = 'ember';   // a save from something else, or damaged
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }
     ['gate', 'hatch'].forEach(k => { if (F[k]) W.openDoor(k, true); }); if (F.sky) W.breakSkylight(true); W.setVan(!!F.intro);

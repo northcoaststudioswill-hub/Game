@@ -1,5 +1,16 @@
 # Second Chance: changelog
 
+## v1.0.2 (Dec 17 2026): a second round of testing
+
+- **Menus never run under the hint bar.** With a keyboard or a controller, every menu (pause, How to Play, chapter
+  select, the notebook) now ends above the hint bar at the bottom of the screen, and scrolls if it is taller.
+- **Big screens.** At 1920 x 1080 and up, the enlarged menus no longer run off the top and bottom of the screen.
+- **Phones.** In landscape on a phone, the objective at the top right no longer sits on the health bar.
+- **The story comes first.** Where an optional lead sits next to someone the story needs you to talk to, the
+  interact button talks to them; stand right at the lead to read it.
+- **Saves.** A damaged save or settings file can no longer leave the clock, the mark's rank or the difficulty in a
+  state the game cannot use.
+
 ## v1.0.1 (Dec 14 2026): small fixes
 
 - **Chapter select on a controller** starts the cursor on the newest chapter you have reached, not on BACK.

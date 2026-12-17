@@ -813,7 +813,7 @@
     for (const it of W.interacts) {
       if (!it.on || (it.when && !it.when())) continue;
       if (Math.abs(p.y - it.y) > 2.2) continue;
-      const d = SC.dist2(p.x, p.z, it.x, it.z); if (d < it.r && d < bd) { bd = d; best = it; }
+      const d = SC.dist2(p.x, p.z, it.x, it.z), k = d + (it.minor ? 0.8 : 0); if (d < it.r && k < bd) { bd = k; best = it; }   // the story wins a tie with an optional lead
     }
     return best;
   };
