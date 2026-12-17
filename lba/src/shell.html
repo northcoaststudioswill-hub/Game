@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>LBA: Lantern Bunting Association</title>
-<meta name="claude:search" content="LBA: Lantern Bunting Association is a 3D bunt-only baseball game, Pocket Lantern vs Mistake Bay. You draft a pitcher and four hitters from 42 characters, then pitch with a big windup and lay down soft, aimed or power bunts in a basement, a side lot or a living room. Bright chunky PS2-era sports game look, in the spirit of backyard baseball games.">
+<meta name="claude:search" content="LBA: Lantern Bunting Association is a 3D bunt-only baseball game, Pocket Lantern vs Mistake Bay. You draft a pitcher and four hitters from 42 characters (the pitcher bats too), then pitch with a big windup and lay down soft, drag or power bunts in a basement, a side lot or a living room. Bright chunky PS2-era sports game look, in the spirit of backyard baseball games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&family=Pixelify+Sans:wght@600;700&family=Yellowtail&display=swap" rel="stylesheet">
 <style>
@@ -544,6 +544,9 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
 #hud:has(#wu.go) #who,#hud:has(#wu.go) #booth{opacity:0!important}
 @media (max-width:600px){#hud:has(#scard[class]:not([class=''])) #who{opacity:0!important}}
 @keyframes flash{0%{opacity:.3}100%{opacity:0}}
+/* forty-third pass (ours): the timing word is centred from the middle of the screen, which only left it half the width, so a long one ("STRIKE 1. BACK IN THE BOX.") broke onto two lines over the pitcher. One line, a little smaller on a narrow phone. */
+#tim{white-space:nowrap}
+@media (max-width:430px){#tim{font-size:clamp(13px,4.3vw,19px);letter-spacing:.06em}}
 </style>
 </head>
 <body>
@@ -566,7 +569,7 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
   <div id="pp" class="pad hide"><div class="pad"><div id="zonepad"><div class="z"></div><div class="d"></div><span>DRAG TO AIM</span></div><div id="ptypes"></div><button class="cb hot" id="throw"><div id="meter"></div><div class="sw hide"></div><b>WIND UP</b></button></div></div>
   <div id="bp" class="hide" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center">
    <div id="eyekey"></div><div id="aimrow"><button class="cb" data-aim="-1" data-pad="LB">◀</button><div id="pips"><span>3B</span><i></i><i></i><i></i><i></i><i></i><span>1B</span></div><button class="cb" data-aim="1" data-pad="RB">▶</button></div>
-   <div class="pad"><button class="cb" data-bunt="soft" data-pad="A">SOFT<small>dies by the plate</small></button><button class="cb" data-bunt="aim" data-pad="X">AIMED<small>goes where you point</small></button><button class="cb hot" data-bunt="power" data-pad="B">POWER<small>punch it at the wall</small></button><button class="cb gold hide" id="superb" data-pad="Y"></button></div></div>
+   <div class="pad"><button class="cb" data-bunt="soft" data-pad="A">SOFT<small>dies by the plate</small></button><button class="cb" data-bunt="aim" data-pad="X">DRAG<small>on the run</small></button><button class="cb hot" data-bunt="power" data-pad="B">POWER<small>punch it at the wall</small></button><button class="cb gold hide" id="superb" data-pad="Y"></button></div></div>
   <div id="rp" class="pad hide"><button class="cb hot" id="gob" data-pad="A">GO! TAKE ANOTHER BASE</button></div>
   <div id="fd" class="hide"><button class="cb b2" data-base="2" data-pad="Y">2ND</button><button class="cb b3" data-base="3" data-pad="X">3RD</button><button class="cb tg hot" data-base="tag" data-pad="RT">TAG<small>the runner</small></button><button class="cb b1" data-base="1" data-pad="B">1ST</button><button class="cb b0" data-base="4" data-pad="A">HOME</button></div>
  </div>

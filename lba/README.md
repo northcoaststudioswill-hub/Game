@@ -1043,6 +1043,17 @@ Checked, headless, no page errors: `full.js` 390x844, `play.js`, `pad.js`, `desk
 
 Will, Dec 17: "The next up batters do not show the pitcher still, but he does bat now." The DUE UP list on the break between halves still counted four hitters. It reads the order of five now (`ui.js`), and the house rules page says the pitcher bats fifth. Ours. Checked headless at every break of a seven-inning game: the list matches the order, the pitcher included. `full.js`, `play.js`, `desktop.js`, `pad.js`, `replay.js` no page errors; `fuzz.js 20 71` nothing found.
 
+## Patch (forty-third pass)
+
+Will, Dec 17: "let's just run a simple patch on the game and look for bugs and do bug fixing." Fixed (ours):
+- **HOUSE RULES had no way out on screen.** Its BACK button sat under the bottom of the page on a phone and on a TV; you had to scroll to leave. It is in the bar that stays on screen now, like every other page. (The random-press test got stuck there too: it pressed 10 different things in 1,500 presses before, 103 in 400 after.)
+- **The timing word broke onto two lines over the pitcher** ("STRIKE 1. BACK IN THE BOX."): centred from the middle of the screen it was only allowed half the width. One line now, a little smaller on a narrow phone.
+- **Old names for the DRAG bunt**: the keyboard help still said "S aimed", and the page's description said "aimed" bunts.
+
+Looked at and left alone: the catcher is not drawn on the pitch view in a full-field game (on purpose, the camera is their eyes); the walk-up card was only caught mid-slide; the NaN in `test/franchise.js` output is the test's own 0/0.
+
+Checked, headless, no page errors: `full.js` at 390x844, 844x390 and 320x568, `play.js`, `desktop.js`, `pad.js`, `replay.js`, `franchise-page.js`; `monkey.js` 400 presses from the title, no errors; `franchise.js`, `owners.js` OK; `audit.js 1.5` 0 over; `fuzz.js 20 71` nothing found; `jumps.js 2 full` nothing new.
+
 ## Not done yet
 
 - (fortieth pass) The six lanes were each measured alone under software rendering. How the whole thing runs on a real iPhone is not known; `GXL.auto` steps the picture down if frames run long, and that has never been seen working on a device.
@@ -1142,4 +1153,3 @@ Will, Dec 17: "The next up batters do not show the pitcher still, but he does ba
 - Lighting: shadows are blobs, so furniture and held items cast none, and a character lying down still has a round shadow. The basement's ceiling bulb glows (the room's own sprites) read a little hotter under the new curve.
 - Lighting: there is no menu switch for quality; it is automatic only.
 - (forty-first pass) A pitcher who makes the last out, or is left on base, walks to the hill like anybody else; nothing was done about how tired a pitcher is from running the bases.
-- (forty-first pass) The foul message ("STRIKE 1. BACK IN THE BOX.") still wraps onto two lines over the pitcher on a narrow phone.

@@ -159,8 +159,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   '<p><b>HOME RUNS.</b> On the fly off the home run wall: the far wall in the Basement, the fence in the Side Lot, any wall of the house in the Living Room.</p>'+
   '<p><b>GROUND RULE DOUBLE.</b> A ball that rolls or bounces into a wall.</p>'+
   '<p><b>HYPE.</b> Good things fill your meter. Pitching, 30 buys your signature pitch. Hitting, a full meter buys a SUPER BUNT.</p>'+
-  '<p><b>KEYS.</b> Pitch: 1 to 4 pick, arrows aim, Space winds up and lets go. Hit: left and right aim, A soft, S aimed, D power, Q super. Field: arrows throw to that base (right is first, up is second, left is third, down is home), T tags. Run: Space goes for another base.</p></div>'+
-  '<button class="big" data-act="'+(back||'title')+'">BACK</button>')},
+  '<p><b>KEYS.</b> Pitch: 1 to 4 pick, arrows aim, Space winds up and lets go. Hit: left and right aim, A soft, S drag, D power, Q super. Field: arrows throw to that base (right is first, up is second, left is third, down is home), T tags. Run: Space goes for another base.</p></div>'+
+  /* BUG FIX (forty-third pass, ours): the only way out of the house rules was a button under the bottom of the screen; it sits in the bar that stays on screen, like every other page */'<div class="dbar"><button class="big sm" data-act="'+(back||'title')+'">BACK</button></div>')},
  setup(keep){const o=this.opt,V=this.V;V.mode='menu';
   const faces=ids=>'<div class="faces">'+ids.map(i=>this.img(CHX[i])).join('')+'</div>',on=k=>o.team===k?' on':'';
   const seg=(k,vals)=>'<div class="seg">'+vals.map(v=>'<button data-set="'+k+':'+v[0]+'" class="'+(String(o[k])===String(v[0])?'on':'')+'">'+v[1]+'</button>').join('')+'</div>';
