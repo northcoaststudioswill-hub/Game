@@ -150,7 +150,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  rules(back){this.show(BB+'<h2>HOUSE RULES</h2><div class="rules">'+
   '<p><b>THE GAME.</b> Four bases in a small place. The pitcher winds up as big as they like, then pitches. The hitter may <b>only bunt</b>: SOFT, DRAG (on the run, quickest out of the box) or POWER. All three go where you aim them.</p>'+
   '<p><b>THE COUNT.</b> 3 balls is a walk. <b>2 strikes and you are out.</b> A foul is always a strike. Call your SUPER and you get a third.</p><p><b>THE PITCHES.</b> Every pitcher throws three of the six, and their own signature. The ball shows its colour out of the hand. 3 outs a side, 7 innings.</p>'+
-  '<p><b>THE TEAMS.</b> A pitcher and 4 hitters. If the hitter due up is still on base, a lantern ghost holds the base for them.</p>'+
+  '<p><b>THE TEAMS.</b> A pitcher and 4 hitters, and the pitcher bats fifth. If the hitter due up is still on base, a lantern ghost holds the base for them.</p>'+
   '<p><b>IN THE FIELD.</b> JUST THE PITCHER is how two kids play it: the pitcher is the whole defense, nobody throws, you field the ball and run it to the base or the runner. FULL FIELD puts the other four on the bases and lets you throw.</p>'+
   '<p><b>RUNNERS.</b> Runners go with the hitter. Runner on second, bunt, hitter safe: first and third.</p>'+
   '<p><b>TAG THE BASE.</b> Get the ball to a base before the runner going there. The hitter is <b>out</b>. A runner who had to go is <b>out</b>. A runner who did not have to go is <b>held</b> and goes back: tag third and it stays first and second.</p>'+
@@ -258,7 +258,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   if(m){la=a===pl?m[0]:m[1];lb=b===pl?m[0]:m[1]}else{const bn=RND()<.75?this.banter(G,a,b):null;if(bn){const fa=bn.find(x=>x[0]===a),fb=bn.find(x=>x[0]===b);la=fa?fa[1]:this.lineFor(a,'hit',b);lb=fb?fb[1]:this.lineFor(b,'out',a)}else{la=this.lineFor(a,sad?'hit':'pk',b)||pick(a.q);lb=this.lineFor(b,sad?'pg':'out',a)||pick(b.hurt||b.q)}}
   const today=(c,ti)=>{if(c===G.t[ti].roster[0]){const p=G.t[ti].pit;return p.k+' K · '+p.p+' PITCHES · '+p.h+' HITS'}const x=G.t[ti].box[c.id];return x.ab?x.h+' FOR '+x.ab+(x.hr?' · '+x.hr+' HR':'')+(x.r?' · '+x.r+' R':''):'NOT UP YET'};
   const n=Math.max(G.t[0].line.length,G.t[1].line.length),row=t=>'<tr><td style="color:'+t.col+'">'+esc(t.short)+'</td>'+Array.from({length:n},(_,i)=>'<td>'+(t.line[i]===undefined?'':t.line[i])+'</td>').join('')+'<td class="tot">'+t.runs+'</td></tr>';
-  const nx=G.t[G.half],due=[0,1,2].map(i=>nx.roster[1+(nx.bat+i)%4]);
+  const nx=G.t[G.half],due=[0,1,2].map(i=>(nx.order||nx.roster.slice(1))[(nx.bat+i)%(nx.order||[0,0,0,0]).length]);/* (forty-second pass) from the order of five: the pitcher bats fifth */
   const qrow=(c,ti,l,r)=>'<div class="bq'+(r?' r wait':'')+'">'+this.img(c)+'<div><b>'+esc(c.n)+' · '+today(c,ti)+(G.fire[c.id]?' · <em class="hot">ON FIRE</em>':'')+'</b><span>“'+esc(l)+'”</span></div></div>';
   $('#brk').innerHTML='<div class="bt">'+(s.bat?'END OF THE ':'MIDDLE OF THE ')+ord(s.inn)+'</div>'+
    '<table class="line"><tr><th></th>'+Array.from({length:n},(_,i)=>'<th>'+(i+1)+'</th>').join('')+'<th>R</th></tr>'+row(G.t[0])+row(G.t[1])+'</table>'+

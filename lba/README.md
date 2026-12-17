@@ -1039,6 +1039,10 @@ Will, Dec 17: "pitchers need to bat too idk how I never realized they don't. Als
 
 Checked, headless, no page errors: `full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`; `audit.js 1.5` 0 over; `fuzz.js 20 71` and `40 71` nothing found; `foul.js` OK; pitcher-only soak 60 games no jams, runs a team 4.47 / 3.80 / 4.10 by room; `jumps.js 3 solo` nothing but the cuts at the change of sides. The walk-up was looked at again at 1280x720 and 390x844.
 
+## Due up shows the pitcher (forty-second pass)
+
+Will, Dec 17: "The next up batters do not show the pitcher still, but he does bat now." The DUE UP list on the break between halves still counted four hitters. It reads the order of five now (`ui.js`), and the house rules page says the pitcher bats fifth. Ours. Checked headless at every break of a seven-inning game: the list matches the order, the pitcher included. `full.js`, `play.js`, `desktop.js`, `pad.js`, `replay.js` no page errors; `fuzz.js 20 71` nothing found.
+
 ## Not done yet
 
 - (fortieth pass) The six lanes were each measured alone under software rendering. How the whole thing runs on a real iPhone is not known; `GXL.auto` steps the picture down if frames run long, and that has never been seen working on a device.
