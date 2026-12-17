@@ -5507,6 +5507,12 @@ class View{
   const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d'),im=g.createImageData(size,size);
   for(let y=0;y<size;y++)im.data.set(this.pbuf.subarray((size-1-y)*size*4,(size-y)*size*4),y*size*4);g.putImageData(im,0,0);return cv.toDataURL('image/png')}
 }
+/* gx_light.js: graphics swarm (fortieth pass). Ours. */
+/* gx_skin.js: graphics swarm (fortieth pass). Ours. */
+/* gx_room.js: graphics swarm (fortieth pass). Ours. */
+/* gx_fx.js: graphics swarm (fortieth pass). Ours. */
+/* gx_cam.js: graphics swarm (fortieth pass). Ours. */
+/* gx_hud.js: graphics swarm (fortieth pass). Ours. */
 /* LBA sound: everything is synthesized here, no files. Starts on the first tap. */
 const SND={ctx:null,on:true,mus:null,
  init(){if(this.ctx||!this.on)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();this.out=this.ctx.createGain();this.out.gain.value=.55;
