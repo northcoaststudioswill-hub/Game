@@ -1084,6 +1084,9 @@
   function finale() {
     S.fin = true; S.cp = { area: 'canal', at: 'lock' }; save();
     if (!F.book) loading(); else if (!F.e_lock) startLockFight(); else if (!F.mercy) mercyCalls();
+    // a reload in the middle of what came after her (the save holds mercy, but not the choice or the end): play it again
+    else if (!F.gave && !F.burned) { pl.pos.set(9.6, 0, -8.6); pl.vel.set(0, 0, 0); mercyDown({ pos: v3(11.8, 0, -8.6) }, true); }
+    else if (!F.ending) aftermath();
   }
 
   /* ---------- Nell, Sunday ---------- */
@@ -1326,8 +1329,8 @@
       ['vo', 'Mrs. Calder would have another name for me tomorrow night.'],
       ['vo', 'I already didn\'t want to know whose.']] }] }));
   S.mercyCalls = mercyCalls; S.meetCalder = () => meetCalder();   // for the tests
-  function mercyDown(e) {
-    if (F.mercy) return;
+  function mercyDown(e, again) {
+    if (F.mercy && !again) return;
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
     scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; pl.model.setSatchel(true);
     const yaw = Math.atan2(at.x - pl.pos.x, at.z - pl.pos.z); pl.yaw = yaw;
@@ -1403,7 +1406,7 @@
     if (!F.m_nell) return ['NELL\'S STALL. SHE\'LL HAVE HEARD THINGS.', aim('canal', -15.6, 0, 7.6)];
     if (!F.m_grey) return S.enc ? ['THE MEN IN GREY', null] : ['THE MEN IN GREY. NELL\'S STALL.', aim('canal', -15.6, 0, 7.6)];
     if (!F.c_card) return ['ONE OF THEM DROPPED SOMETHING', S.cardAt ? aim('canal', S.cardAt[0], 0, S.cardAt[1]) : null];
-    if (!F.midnight) return ['WAIT FOR MIDNIGHT', null];
+    if (!F.midnight) return ['THE CARD. READ IT AGAIN.', S.cardAt ? aim('canal', S.cardAt[0], 0, S.cardAt[1]) : aim('canal', -14, 0, 11.6)];   // only after a reload in the middle of reading it
     if (!F.v_hill) return ['THE WEST END OF CANAL STREET. THERE WAS ONLY BRICK THERE.', aim('canal', -40.2, 0, 12)];
     if (!F.m_patrol) return ['UP THE RISE', aim('hill', 31, 6.4, -2)];
     if (!F.m_door) return ['THE HOUSE AT THE TOP', aim('hill', -3, 9.6, -17.8)];
@@ -1417,7 +1420,7 @@
     W.addInteract({ id: 'mnell', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !F.m_nell, act: mondayNell });
     W.addInteract({ id: 'mnell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: F.m_notices && !F.m_notices_done ? 'clue' : null, mh: 2.2, when: () => F.m_nell && F.m_grey && !S.enc, act: () => F.m_notices && !F.m_notices_done ? noticesToNell() : U.say([{ who: 'nell', face: 'hurt', text: F.c_card && !F.m_notices ? SC.pick(['Three doors, Dez. Hask\'s, Pruitt\'s, and the Owl\'s.', F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : 'There\'s no Rise in this city.']) : F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : F.c_card ? 'There\'s no Rise in this city. I\'ve lived here forty years.' : 'Still here. Somebody has to keep the coffee hot.' }]) });
     W.addInteract({ id: 'mgrey', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => F.m_nell && !F.m_grey && !S.enc, act: greyAgain });
-    if (F.m_grey && !F.c_card) dropCard();
+    if (F.m_grey && !F.midnight) dropCard();
     NOTICES.forEach(n => W.addInteract({ id: 'mn_' + n.id, x: n.at[0], y: 0, z: n.at[1], r: 1.7, label: 'LOOK', marker: 'clue', mh: 2.0, when: () => F.c_card && !F['mn_' + n.id], act: () => readNotice(n) }));
   }
   function mondayNell() {
@@ -1444,7 +1447,7 @@
   }
   function dropCard() {
     const at = S.cardAt || [-14, 11.6]; S.cardAt = at;
-    here(() => W.addInteract({ id: 'card', x: at[0], y: 0, z: at[1], r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => !F.c_card, act: readCard }));
+    here(() => W.addInteract({ id: 'card', x: at[0], y: 0, z: at[1], r: 1.8, label: 'LOOK', marker: 'clue', mh: 0.9, when: () => !F.midnight && !S.scene && pl.control, act: readCard }));
   }
   function readCard() {
     pl.control = false; know('card');
@@ -1522,8 +1525,8 @@
   function popHouse() {
     after(0.6, () => { if (!F.ch_m12) { F.ch_m12 = 1; save(); U.chapter(12, 'THE PEN', 'MONDAY'); } });
     hollo = person('holloway', 0, 3.6, -18.2, 0, t => F.m_met ? P.idle(t) : P.study(t), { look: true, face: 'neutral' });
-    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetCalder });
-    W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_met, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
+    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_deal, act: meetCalder });
+    W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_deal, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
     if (!F.m_inside) flag('m_inside');
   }
   SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Calder', music: 'still', shots: [
@@ -2100,7 +2103,7 @@
       intro: [say2('holloway', 'Mr. Tally. The plea deal, if you please.'), say2('clerk', 'Madam. Eleven years ago a plea deal was entered in the matter of the people against the Long Night. I am familiar with it.')],
       st: [{ t: 'The deal was signed by Mr. Calloway, in his own hand, on page nine.', press: [say2('hero', 'You were there when I signed it?'), say2('clerk', 'I know his hand, Mr. Calloway. One need not be present to know a hand.')] },
         { t: 'I have seen his signature many times. I keep his account.', press: [say2('hero', 'Since when?'), say2('clerk', 'Since Friday. Before that, I kept other things of his.'), say2('holloway', 'Proceed, Mr. Tally. Less poetry.')] },
-        { t: 'It came to the court in the ordinary way, from the District Attorney\'s own office.', contra: 'plea', press: [say2('hero', 'The ordinary way. You\'re sure.'), say2('clerk', 'The ordinary way, Mr. Calloway, is the only way I know.')] },
+        { t: 'It came to the court in the ordinary way, from the District Attorney\'s own office.', contra: 'plea', alt: { abernethy: 1, framed: 1 }, altLine: 'Your own night clerk says it came by hand, Your Honour. A man in a grey hat. And the deal says so itself.', press: [say2('hero', 'The ordinary way. You\'re sure.'), say2('clerk', 'The ordinary way, Mr. Calloway, is the only way I know.')] },
         { t: 'The House had no part in it. The House does not trouble itself with the courts of the living.', press: [say2('hero', 'Never?'), say2('holloway', 'Rarely, counsellor. And never on a Thursday.')] }],
       hint: 'How did that deal get to the court, Dez? Read the back of it.',
       win: [say2('cap', 'Dez held up the last page of the plea deal and turned it over.'), say2('hero', 'Stamped on the back, Your Honour, small, in violet ink: RECEIVED BY HAND. THE HOUSE.', 'angry'),
@@ -2186,9 +2189,10 @@
   }
   function present(id) {
     const T = tr.set[tr.i], s = T.st[tr.k]; U.closeMenu();
-    if (s.contra === id) {
+    const alt = s.alt && s.alt[id];   // a lead that proves the same lie is as good as the paper
+    if (s.contra === id || alt) {
       SC.audio.sfx('clue'); SC.input.rumble(0.9, 0.7, 240); SC.input.triggers(0.8, 0.8, 160); after(1.6, () => SC.audio.sfx('gallery')); tr.look('dez'); pl.script = () => P.present;
-      U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(T.win.filter(l => !l.when || l.when())), () => {
+      U.say([{ who: 'hero', face: 'angry', text: '*OBJECTION.*' }].concat(alt && s.altLine ? [{ who: 'hero', text: s.altLine }] : [], T.win.filter(l => !l.when || l.when())), () => {
         pl.script = t => P.idle(t); F[T.id] = 1; pl.stats.objections = (pl.stats.objections || 0) + 1; save();
         tr.i = tr.set.findIndex(X => !F[X.id]); if (tr.i < 0) { tr.done(); return; } tr.cred = Math.min(CRED, tr.cred + 1); testimony(); });
       return;
@@ -2827,7 +2831,7 @@
     U.title(S.hasSave(), S.newGame, S.load, { tag: 'SATURDAY AND SUNDAY' });
   };
   function reset() {
-    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; tr.on = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); SC.echo.stop(); coach(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {

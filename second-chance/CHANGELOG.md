@@ -1,5 +1,17 @@
 # Second Chance: changelog
 
+## v1.0.3 (Dec 17 2026): no scene can be lost to a reload
+
+Two more testers played Saturday to the end with reloads at every step. This entry is kept spoiler-free.
+
+- **Thursday's trial comes back.** Pausing on a testimony card and choosing BACK TO LAST CROSSING put you in the court
+  with no trial; now the trial picks up at the testimony you were on.
+- **Three scenes play again after a reload.** Closing the game in the middle of a scene near the end of Sunday, while
+  reading something on Monday, or during a conversation on the Rise on Monday could leave the night unable to finish.
+  Each now plays again from its start, and the night goes on.
+- **The court accepts a second right answer.** In the first testimony on Thursday, one statement can now also be
+  disproved by an optional lead whose own words contradict it.
+
 ## v1.0.2 (Dec 17 2026): a second round of testing
 
 - **Menus never run under the hint bar.** With a keyboard or a controller, every menu (pause, How to Play, chapter

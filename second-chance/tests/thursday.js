@@ -58,7 +58,8 @@ const path = require('path');
     if (t === 2) {
       await shot('04-calder');
       // a reload in the middle of the trial comes back to it, at the next testimony
-      const re = await page.evaluate(() => { SC.ui.closeMenu(); SC.story.trial.on = false; SC.story.load(); T.ST(2); const w = T.run(); return { w, area: SC.world.areaId, i: SC.story.trial.i }; });
+      const re = await page.evaluate(() => { SC.ui.closeMenu(); SC.story.load();   // a load must put the running trial down by itself (v1.0.3)
+      T.ST(2); const w = T.run(); return { w, area: SC.world.areaId, i: SC.story.trial.i }; });
       check(re.w === 'card' && re.area === 'court' && re.i === 3, 'reload mid-trial resumes at the copy: ' + JSON.stringify(re));
     }
     if (t === 4) break;
