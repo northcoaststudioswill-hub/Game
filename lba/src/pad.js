@@ -16,7 +16,7 @@ Object.assign(UI,{
  kbT(team){const G=this.G,o=G?this.own(G.t.indexOf(team)):null;return!!(o&&o.kb)},
  rumble(ti,strong,ms){const o=this.own(ti);if(!o||o.pad<0)return;const g=this.pads()[o.pad],v=g&&g.vibrationActuator;if(v&&v.playEffect)try{v.playEffect('dual-rumble',{duration:ms||140,strongMagnitude:strong,weakMagnitude:strong*.7}).catch(()=>{})}catch(e){}},
  /* moving round a menu with the stick or the d-pad: the nearest thing that way */
- navEls(){return $$('#menu button').filter(e=>{if(e.disabled)return false;const q=e.getBoundingClientRect();return q.width>4&&q.height>4&&getComputedStyle(e).visibility!=='hidden'})},
+ navEls(){/* (forty-fourth pass) not only buttons: the franchise's trade rows are rows you tap, and a pad could not get to them */return $$('#menu button,#menu [data-act]').filter(e=>{if(e.disabled)return false;const q=e.getBoundingClientRect();return q.width>4&&q.height>4&&getComputedStyle(e).visibility!=='hidden'})},
  navKey(e){return e?(e.dataset.act||'')+'|'+(e.dataset.set||'')+'|'+(e.dataset.ch||'')+'|'+(e.dataset.filter||'')+'|'+(e.dataset.cyc||'')+'|'+e.textContent.trim().slice(0,24):''},
  navFocus(e){if(this.pf&&this.pf!==e)this.pf.classList.remove('pf');this.pf=e;if(e){e.classList.add('pf');this.pfKey=this.navKey(e);if(e.scrollIntoView)e.scrollIntoView({block:'nearest',inline:'nearest'})}},
  navFix(){if(this.pf&&document.body.contains(this.pf)&&!this.pf.disabled)return;const L=this.navEls();if(!L.length){this.pf=null;return}
@@ -34,7 +34,8 @@ Object.assign(UI,{
     const any=D.L||D.R||D.U||D.D,fresh=edge('L')||edge('R')||edge('U')||edge('D');
     if(any&&(fresh||this.navT<=0)){this.navT=fresh?.32:.11;this.navMove(D.R?1:D.L?-1:0,D.R||D.L?0:D.D?1:-1)}
     if(hit(PB.A)){this.navFix();if(this.pf){this.pf.click()}}else if(hit(PB.B))this.navBack();else if(hit(PB.START)&&this.paused){this.paused=false;$('#menu').classList.add('hide')}
-    if(!this.pf||!document.body.contains(this.pf))this.navFix()}
+    if(!this.pf||!document.body.contains(this.pf))this.navFix();
+    /* (forty-fourth pass) the right stick scrolls: a long page, or the write-up box under the faces */{const ry=dz(gp.axes[3]||0);if(ry){const bx=$('#menu .dtl'),m=$('#menu'),t=bx&&bx.scrollHeight>bx.clientHeight+2?bx:m;t.scrollTop+=ry*dt*900}}}
    else if(G&&this.inGame&&!this.paused&&this.rp){if(hit(PB.A)||hit(PB.B)||hit(PB.START))this.rpEnd()}
    else if(G&&this.inGame&&!this.paused){const ph=G.phase,blind=this.two();
     if(hit(PB.START)){this.pause();this.navFix()}

@@ -1054,6 +1054,16 @@ Looked at and left alone: the catcher is not drawn on the pitch view in a full-f
 
 Checked, headless, no page errors: `full.js` at 390x844, 844x390 and 320x568, `play.js`, `desktop.js`, `pad.js`, `replay.js`, `franchise-page.js`; `monkey.js` 400 presses from the title, no errors; `franchise.js`, `owners.js` OK; `audit.js 1.5` 0 over; `fuzz.js 20 71` nothing found; `jumps.js 2 full` nothing new.
 
+## PC roster fits, and an Xbox controller check (forty-fourth pass)
+
+Ours. Will: on a PC you should see the whole roster without scrolling (phones can still scroll), and check the game works on an Xbox controller.
+
+- New `src/fit.js`, loaded last. On a wide screen (1000px or more, landscape) every menu is measured after it opens and shrunk just enough to fit, never below half size. Phones and portrait screens are left alone.
+- THE LEAGUE on a PC: the 42 faces sit in 14 columns, the 3D stage is shorter, and the write-up under the faces sits in its own small box that scrolls by itself, so the faces and buttons never move. The franchise trade lists show two to a row on a PC.
+- Checked headless at 1920x1080, 1366x768 and 1280x720: setup, lineup, The League, franchise start, draft, hub, standings, free agents, trades, league office, roster, season two and the book fit with no page scroll. Long reports still scroll: scouting report, stats, box score, contract offer, playoffs.
+- Controller: the pad could not reach the franchise trade rows (they are not buttons). Fixed: the d-pad now reaches anything clickable in a menu. The right stick now scrolls a menu (or The League's write-up box).
+- One pretend Xbox pad, nothing else, at 1280x720: title, The League (grid moves, pick a face, reach the 42nd, B back), PLAY BALL to a game, START pause and resume, a whole inning pitched, bunted, run and fielded to the final with a replay; franchise draft, TRADES tab, a trade row picked. All passed. A real controller and TV were not used: nothing here is checked on a real pad yet.
+
 ## Not done yet
 
 - (fortieth pass) The six lanes were each measured alone under software rendering. How the whole thing runs on a real iPhone is not known; `GXL.auto` steps the picture down if frames run long, and that has never been seen working on a device.

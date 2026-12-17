@@ -547,6 +547,12 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
 /* forty-third pass (ours): the timing word is centred from the middle of the screen, which only left it half the width, so a long one ("STRIKE 1. BACK IN THE BOX.") broke onto two lines over the pitcher. One line, a little smaller on a narrow phone. */
 #tim{white-space:nowrap}
 @media (max-width:430px){#tim{font-size:clamp(13px,4.3vw,19px);letter-spacing:.06em}}
+/* forty-fourth pass (ours): on a PC the roster is all on screen. Three rows of fourteen faces, a shorter stage, and the write-up under them in
+   a box of its own (fit.js sizes it) instead of making the page scroll. */
+@media (min-width:1000px) and (orientation:landscape){#grid{grid-template-columns:repeat(14,minmax(0,1fr))}#grid .pk{aspect-ratio:1}
+ #stage{height:calc(30vh/var(--z));min-height:150px}.swipe{display:none}.dtl{scrollbar-width:thin}
+ /* the franchise's lists of players (roster, free agents, trades, deals) go two to a row */
+ .frl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}.frl>:not(.fr){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -6820,8 +6826,8 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
     '<div class="stc"><div class="st">'+STATS.map(st=>'<span>'+st[1]+'</span>'+dots(c.st[st[0]])).join('')+'</div></div></div>':'<div class="tagl">TAP A FACE TO SEE THEM UP CLOSE</div>')+
    '<div class="pan">'+(D.note?'<div class="tagl">'+esc(D.note)+'</div>':'')+
    '<div class="seg brand">'+[['ALL','ALL 42'],['PL','POCKET LANTERN'],['MB','Mistake Bay']].map(f=>'<button data-filter="'+f[0]+'" class="'+(D.filter===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
-   '<div id="grid">'+list.map(r=>'<button class="pk '+r.side+(D.sel===r.id?' sel':'')+(D.mine.indexOf(r.id)>=0?' mine gone':D.theirs.indexOf(r.id)>=0?' theirs gone':'')+'" data-ch="'+r.id+'" aria-label="'+esc(r.n)+'">'+this.img(r)+'</button>').join('')+'</div><div class="swipe">SWIPE FOR MORE</div>'+info+
-   (B?'<div class="rules"><p><b>THE LEAGUE OFFICE.</b> The valley was promised to the sprouts and the buddies under the Great Lantern at Sunkeep. Then lil Bottie nuked the Data Center, the Lantern cracked and went dark, and King Bibi raised the Dome. Temporarily.</p><p>Mistake Bay is the show. Everybody on it is somebody from the valley turned inside out, which is why they all have an opposite.</p><p>The Lantern Bunting Association is what the two casts do about each other now: four bases in a small room, a ball with a light in it, and whatever they were already holding. Nobody swings. That is the whole league.</p></div>':'')+'</div>'+
+   '<div id="grid">'+list.map(r=>'<button class="pk '+r.side+(D.sel===r.id?' sel':'')+(D.mine.indexOf(r.id)>=0?' mine gone':D.theirs.indexOf(r.id)>=0?' theirs gone':'')+'" data-ch="'+r.id+'" aria-label="'+esc(r.n)+'">'+this.img(r)+'</button>').join('')+'</div><div class="swipe">SWIPE FOR MORE</div><div class="dtl">'+info+
+   (B?'<div class="rules"><p><b>THE LEAGUE OFFICE.</b> The valley was promised to the sprouts and the buddies under the Great Lantern at Sunkeep. Then lil Bottie nuked the Data Center, the Lantern cracked and went dark, and King Bibi raised the Dome. Temporarily.</p><p>Mistake Bay is the show. Everybody on it is somebody from the valley turned inside out, which is why they all have an opposite.</p><p>The Lantern Bunting Association is what the two casts do about each other now: four bases in a small room, a ball with a light in it, and whatever they were already holding. Nobody swings. That is the whole league.</p></div>':'')+'</div></div>'+
    '<div class="dbar"><button class="big alt sm" data-act="'+(B?'title':'setup')+'">BACK</button><span class="grow">'+(B||done?'':mineT?'YOUR PICK':'THEIR PICK…')+'</span>'+(B?'<button class="big sm" data-act="places">WHERE THEY ARE FROM</button>':done?'<button class="big sm" data-act="vs">TO THE GAME</button>':'<button class="big sm" data-act="pick" '+(c&&mineT&&!taken.has(c.id)?'':'disabled')+'>DRAFT'+(c&&mineT&&!taken.has(c.id)?' '+esc(c.n.split(' ').pop()):'')+'</button>')+'</div>',c?'stage':false,D.keep);D.keep=false;
   if(!B&&!done&&!mineT&&!D.wait){D.wait=setTimeout(()=>{D.wait=0;this.cpuPick()},1100)}},
  cpuPick(){const D=this.D;if(!D||D.browse||D.n>=10)return;const taken=new Set(D.mine.concat(D.theirs)),pool=ROSTER.filter(r=>!taken.has(r.id));
@@ -7354,7 +7360,7 @@ Object.assign(UI,{
  kbT(team){const G=this.G,o=G?this.own(G.t.indexOf(team)):null;return!!(o&&o.kb)},
  rumble(ti,strong,ms){const o=this.own(ti);if(!o||o.pad<0)return;const g=this.pads()[o.pad],v=g&&g.vibrationActuator;if(v&&v.playEffect)try{v.playEffect('dual-rumble',{duration:ms||140,strongMagnitude:strong,weakMagnitude:strong*.7}).catch(()=>{})}catch(e){}},
  /* moving round a menu with the stick or the d-pad: the nearest thing that way */
- navEls(){return $$('#menu button').filter(e=>{if(e.disabled)return false;const q=e.getBoundingClientRect();return q.width>4&&q.height>4&&getComputedStyle(e).visibility!=='hidden'})},
+ navEls(){/* (forty-fourth pass) not only buttons: the franchise's trade rows are rows you tap, and a pad could not get to them */return $$('#menu button,#menu [data-act]').filter(e=>{if(e.disabled)return false;const q=e.getBoundingClientRect();return q.width>4&&q.height>4&&getComputedStyle(e).visibility!=='hidden'})},
  navKey(e){return e?(e.dataset.act||'')+'|'+(e.dataset.set||'')+'|'+(e.dataset.ch||'')+'|'+(e.dataset.filter||'')+'|'+(e.dataset.cyc||'')+'|'+e.textContent.trim().slice(0,24):''},
  navFocus(e){if(this.pf&&this.pf!==e)this.pf.classList.remove('pf');this.pf=e;if(e){e.classList.add('pf');this.pfKey=this.navKey(e);if(e.scrollIntoView)e.scrollIntoView({block:'nearest',inline:'nearest'})}},
  navFix(){if(this.pf&&document.body.contains(this.pf)&&!this.pf.disabled)return;const L=this.navEls();if(!L.length){this.pf=null;return}
@@ -7372,7 +7378,8 @@ Object.assign(UI,{
     const any=D.L||D.R||D.U||D.D,fresh=edge('L')||edge('R')||edge('U')||edge('D');
     if(any&&(fresh||this.navT<=0)){this.navT=fresh?.32:.11;this.navMove(D.R?1:D.L?-1:0,D.R||D.L?0:D.D?1:-1)}
     if(hit(PB.A)){this.navFix();if(this.pf){this.pf.click()}}else if(hit(PB.B))this.navBack();else if(hit(PB.START)&&this.paused){this.paused=false;$('#menu').classList.add('hide')}
-    if(!this.pf||!document.body.contains(this.pf))this.navFix()}
+    if(!this.pf||!document.body.contains(this.pf))this.navFix();
+    /* (forty-fourth pass) the right stick scrolls: a long page, or the write-up box under the faces */{const ry=dz(gp.axes[3]||0);if(ry){const bx=$('#menu .dtl'),m=$('#menu'),t=bx&&bx.scrollHeight>bx.clientHeight+2?bx:m;t.scrollTop+=ry*dt*900}}}
    else if(G&&this.inGame&&!this.paused&&this.rp){if(hit(PB.A)||hit(PB.B)||hit(PB.START))this.rpEnd()}
    else if(G&&this.inGame&&!this.paused){const ph=G.phase,blind=this.two();
     if(hit(PB.START)){this.pause();this.navFix()}
@@ -7400,6 +7407,21 @@ Object.assign(UI,{
   else if(e.e==='hr'){this.rumble(0,1,450);this.rumble(1,1,450)}else if(e.e==='out'&&e.how!=='k')this.rumble(oi,.35,100);else if(e.e==='flyout'||e.e==='catch')this.rumble(di,.3,80)}}
 {const f0=UI.frame;UI.frame=function(now){const dt=Math.min(.05,(now-(this.last||now))/1000);try{this.padPoll(dt)}catch(e){console.error(e)}return f0.call(this,now)};
  if(typeof window!=='undefined'){window.addEventListener('gamepadconnected',()=>{UI.mode=null});window.addEventListener('gamepaddisconnected',()=>{UI.mode=null})}}
+/* fit.js: loaded last, after the menus exist. Ours. */
+/* FITS ON A PC (forty-fourth pass, ours). Will: "when you're looking at the player roster, you never have to scroll ... on the PC you should see
+   the whole roster." The big-screen scale (--z above) made the setup, the line-up, THE LEAGUE and the franchise pages taller than a desktop screen.
+   On a screen wider than it is tall and at least 1000 wide, a page that would scroll is drawn just small enough to fit instead, never below half
+   size. Phones are left alone: they scroll, as they must. */
+const GXFIT={on(){return innerWidth>=1000&&innerWidth>innerHeight},
+ run(){const m=document.getElementById('menu');if(!m)return;if(m.style.zoom)m.style.zoom='';const dl=m.querySelector('.dtl');if(dl){dl.style.maxHeight='';dl.style.overflowY=''}if(!this.on()||m.classList.contains('hide'))return;
+  /* a page with a write-up under the faces (THE LEAGUE, the draft): the write-up gives up its height first, in a box of its own that scrolls */
+  if(dl&&m.scrollHeight>m.clientHeight+2){const h=Math.max(110,dl.offsetHeight-(m.scrollHeight-m.clientHeight)-6);dl.style.maxHeight=h+'px';dl.style.overflowY='auto'}
+  
+  const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1;let k=1;
+  for(let i=0;i<5;i++){const over=m.scrollHeight/Math.max(1,m.clientHeight);if(over<=1.004)break;k=Math.max(.5,k/over*.99);m.style.zoom=String(z*k)}},
+ soon(){this.run();requestAnimationFrame(()=>this.run());clearTimeout(this.t);this.t=setTimeout(()=>this.run(),260)}};
+if(typeof UI!=='undefined'&&UI.show){const _sh=UI.show;UI.show=function(){const r=_sh.apply(this,arguments);GXFIT.soon();return r}}
+addEventListener('resize',()=>GXFIT.soon());
 </script>
 </body>
 </html>

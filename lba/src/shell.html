@@ -547,6 +547,12 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
 /* forty-third pass (ours): the timing word is centred from the middle of the screen, which only left it half the width, so a long one ("STRIKE 1. BACK IN THE BOX.") broke onto two lines over the pitcher. One line, a little smaller on a narrow phone. */
 #tim{white-space:nowrap}
 @media (max-width:430px){#tim{font-size:clamp(13px,4.3vw,19px);letter-spacing:.06em}}
+/* forty-fourth pass (ours): on a PC the roster is all on screen. Three rows of fourteen faces, a shorter stage, and the write-up under them in
+   a box of its own (fit.js sizes it) instead of making the page scroll. */
+@media (min-width:1000px) and (orientation:landscape){#grid{grid-template-columns:repeat(14,minmax(0,1fr))}#grid .pk{aspect-ratio:1}
+ #stage{height:calc(30vh/var(--z));min-height:150px}.swipe{display:none}.dtl{scrollbar-width:thin}
+ /* the franchise's lists of players (roster, free agents, trades, deals) go two to a row */
+ .frl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}.frl>:not(.fr){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -601,6 +607,7 @@ table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
 /*@include ui.js*/
 /*@include frui.js*/
 /*@include pad.js*/
+/*@include fit.js*/
 </script>
 </body>
 </html>
