@@ -92,7 +92,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 **Not done yet:**
 1. **Hands-on check with real hardware.** An Xbox controller in Chrome or Edge on Windows. Also check whether the claude.ai artifact page allows mouse
    capture; if not, the game falls back to drag-to-look. Nobody has played it by hand.
-2. **Blind-bot round 3 leads** (see `BLINDBOTS.md`): a snag south of the Tide's Bay city (around x 4200, z −105), the Vault's first-room stall, the Library ladder glass, and the Lamplighter stopping at 2 of 4 lamps.
+2. **Blind-bot round 3 leads** (see `BLINDBOTS.md`): the Vault's first-room stall and the Lamplighter stopping at 2 of 4 lamps. (The Tide snag was not a snag; the Library glass is fixed.)
 3. **Studio download button.** Waiting on the owner's yes or no to declare `downloads`.
 
 **Pending from the owner's list:**
@@ -106,6 +106,9 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Patch:** painting near the Library's black glass turns her to face it. The Tide's Bay "snag" was checked and is not
+  one. The Tidecaller's kneel pose passes alone (its earlier failure was from load).
 
 - **Archery patch:** a free-aimed arrow lands where the reticle sits. Its drop is worked out along the path it really
   flies, the reticle finds the ground exactly and no longer stops on the camera's quarter-metre skin over the snow,

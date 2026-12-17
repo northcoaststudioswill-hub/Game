@@ -17,6 +17,10 @@
   // the black glass: on which gallery, at what angle round it; melted by a ward painted across it
   L.GLASS = [{ lvl: 0, ang: 0.0, r: 9.6, wide: 0.3 }, { lvl: 1, ang: Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 1, ang: -Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 2, ang: Math.PI / 2, r: 8.8, wide: 0.26 }, { lvl: 2, ang: -Math.PI / 2, r: 8.8, wide: 0.26 }];
   // the ladders: from a gallery up to the next, at an angle round the wall; the glass that covers each foot
+  // the nearest unmelted glass on her gallery within r of her: a ward painted near it is turned to face it
+  L.glassNear = (p, r) => { if (!S.world.inLib(p.pos.x)) return null; let best = null, bd = r;
+    for (const gl of L.GLASS) { if (gl.melted || Math.abs(L.LVY[gl.lvl] - (p.pos.y || 0)) > 1.5) continue; const [x, z] = polar(gl.r, gl.ang), d = Math.hypot(LX + x - p.pos.x, z - p.pos.z); if (d < bd) { bd = d; best = { x: LX + x, z, d }; } }
+    return best; };
   L.LADDERS = [{ from: 0, ang: 0.0, glass: 0 }, { from: 1, ang: Math.PI, glass: -1 }];
   L.height = function (x, z) { const lx = x - LX; if (Math.hypot(lx, z) > RAD + 3) return -12; return L.LVY[L.lvl]; };
   const angOf = (lx, z) => Math.atan2(lx, z);

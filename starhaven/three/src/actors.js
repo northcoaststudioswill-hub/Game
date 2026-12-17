@@ -322,6 +322,7 @@
     if ((p.ink || 0) < 1) { S.ui.toast('Out of paint. Land a few cuts and it comes back.'); S.audio.sfx('ui'); return; }
     p.ink -= 1; p.state = 'paint'; p.st = p.t; p.k = 0; p.painted = false; S.audio.sfx('swing');
     const tg = S.cam.lock || nearestFoe(p, 9); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
+    else { const gl = S.lib && S.lib.glassNear && S.lib.glassNear(p, 4); if (gl) p.yaw = Math.atan2(gl.x - p.pos.x, gl.z - p.pos.z); }   // in the Library: the ward goes across the glass she is by
   }
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) { p.rollQ = p.t; return; }   // asked for a moment early: it comes as soon as it can (see moving)

@@ -63,9 +63,9 @@ because the test machine plays the game in slow motion. What they showed:
 | Every part | A hint card that times out came straight back. "Look around" stayed up for the whole 5 minutes and kept every later hint from showing, including the Climb's "jump" hint (on desktop the touch JUMP button is hidden, so that card is the only cue). | **Fixed.** A hint that has had its 14 s now steps aside for the session, so the next hint can show. |
 | Night of Glass | Better than round 1: 2 of 3 fires out and all 4 people freed (round 1: 0 fires). The fire and person markers help. | Improved |
 | Lamplighter | 2 of 4 lamps, the same as round 1. | Open |
-| Tide's Bay | The bot got off the pier and into the city (round 1 never left the pier), then got stuck twice on something south of the city (around x 4200, z −105 to −111). | Open: check for a snag there |
+| Tide's Bay | The bot got off the pier and into the city (round 1 never left the pier), then got stuck twice on something south of the city (around x 4200, z −105 to −111). | **Not a snag.** That spot is the first shoal on the way to the wreck. Walked by script, beach to bar and back over all five painted bridges, with a PAINT prompt at each one: no catch anywhere. The bot stood on the shoal without painting the next bridge. |
 | Hanging Vault | Stuck for 150 s near the first room's chest while fighting, with the marker shown 59% of the time. | Open |
-| Library | Repeatedly pressed paint at the ladder glass without clearing it. | Open: may be the bot's aim |
+| Library | Repeatedly pressed paint at the ladder glass without clearing it. | **Fixed.** A ward lands 2 m ahead and must sit within 2 m of the glass, so painting from beside it or facing away did nothing. Painting within 4 m of unmelted glass on her gallery now turns her to face it, as it already does for a nearby foe. |
 | Rooftops, Ring, Tether | No progress. The Ring and Tether are timing games the bot can't react fast enough for. | Bot limit |
 
 ## Bot false alarms (not game bugs)
