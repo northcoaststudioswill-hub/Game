@@ -944,9 +944,6 @@ All of it is in `src/gx_room.js` (ours). Nothing the rules read was touched: roo
 - **Also.** The wide paintings behind the plate (the garage, the basement banner) are drawn at twice the dots.
 - **Cost** (the room alone, no characters, SwiftShader, 1280x720; before to after): basement pitch view 88 to 99 draw calls, 22.8k to 25.9k triangles, high view 92 to 93 calls; side lot 121 to 128 calls, 73.4k to 80.9k triangles; living room 79 to 82 calls, 50.7k to 52.8k triangles. Textures in memory: +3 basement, +4 side lot, +2 living. Nothing new runs per frame.
 
-## Not done yet
-
-- Rooms (fortieth pass): looked at in headless Chromium stills (fixed cameras, the pitch camera at TV and phone sizes, late-inning light), not on a real phone or in motion; texture memory was counted, not measured on a device. The two wide back paintings are now 2048 wide (about 4 MB each before mipmaps). New clutter has no collision, as before: the ball passes through the bike, the boxes and the shoes. Bases, the scoreboards and the home run wall art were left as they were. The far wall of the living room has no dado (it keeps its own painted wall). No chain-link anywhere. Nothing here casts or receives shadows on its own account: that is for the lights lane to switch on (meshes are named gxBasement, gxBasementCeil, gxSidelot, gxSkyline, gxLiving, gxLivingCeil; walls are named wL wR wB wF, overlays wLo wRo wBo).
 ## Skin: how the 42 are drawn (graphics swarm, fortieth pass)
 
 Everything here is ours (`src/gx_skin.js`, plus the small hooks listed); `roster.js` and the fighter's look data are not touched. The aim: finished toys, not grey-box primitives. Nothing runs per frame, no lights were added.
@@ -960,10 +957,6 @@ Everything here is ours (`src/gx_skin.js`, plus the small hooks listed); `roster
 - **Cost.** Per character, folded as in the game: 21.5 draws / 16.4k triangles before, 21.4 draws / 13.4k after. A pitch frame at 1920x1080 with the same people in it: basement 148 draws both ways (60k to 56k triangles), living room 139 to 141 (88k to 83k), side lot 184 to 183 (107k to 114k triangles in that earlier run, before the triangle trims; a later side lot run caught a different moment with an extra runner and is not comparable). Five more shader programs, compiled once. Portrait bodies now free their folded meshes.
 - **Switch:** `?gxs=0` on the page or the test gallery draws the bodies as they were (the face and the two ch_look fixes stay).
 - **Hooks outside gx_skin.js:** models.js `faceTex` (eye size, brow and mouth weight, `EYEK`); ch_look.js (Louie's stray tail ball removed, Merv's hat band radii); test/gallery.html and test/audit.html load gx_skin.js. gx_skin.js itself replaces `bake` and `gLimb` and wraps `buildChar` and `View.prototype.portraitOf`.
-
-## Not done yet
-
-- Skin (fortieth pass): checked in gallery stills of all 42 from the front, side and back and in game frames in the three rooms at 1920x1080 and 390x844 under software rendering, not on a real phone. Cloth patterns stop at the shoulder (sleeves and trousers are plain colour). Props that are handed to a character during play (ch_soul.js) and the rooms keep the old material, so they lack the dark edge. Names on the back are still hidden by long hair (Erin, the Oracle), June's hat and bob, Kael's scarf and the baby carriers' straps. Will's and Erin's cap peaks are still slabs. Frame cost was compared on unseeded games, so the before and after frames are close but not identical.
 
 ## Effects (graphics swarm, fortieth pass)
 
@@ -981,9 +974,6 @@ All in `src/gx_fx.js`. Everything here is ours: the pictures are drawn on a canv
 - **The final:** paper confetti over the mound in the winner's colour; the old confetti cannon throws paper too.
 - **Frame cost** (960x540, draw calls in a pitch frame / a live frame / worst frame seen in 2500 frames): basement 157 / 188 / 350 before, 138 / 170 / 200 after; side lot 198 / 213 / 266 before, 171 / 203 / 217 after; living room 147 / 196 / 344 before, 129 / 168 / 218 after. Triangles unchanged apart from the two hoops taken off the ball.
 
-## Not done yet
-
-- (effects, fortieth pass) Wall marks are placed from the rules' wall positions: on the side lot's back fence the mark could not be seen in a test still (it may sit behind the signs), and a ball that clanks off furniture in the room gets no mark. The pitch spin is drawn the same for a human hitter after the eye closes (a 6cm ball; judged not readable, not measured). Effects were checked in stills and short frame runs under SwiftShader, not on a real iPhone. The `word()` pop-up letters are still 5 separate sprites.
 ## Cameras (graphics swarm, fortieth pass)
 
 All of it is ours and all of it is in `src/gx_cam.js`. `view.js` still decides which camera is on and where it wants to stand; every shot then goes past `gxShot()` before it is eased (one line added in `View.camera`), and `View.camera` is wrapped so the camera can be touched once more after it is placed. No rule, no timing and no number of the game is changed; nothing is drawn, so draw calls and triangles are what they were.
@@ -1007,109 +997,112 @@ Cost, a pitch frame at 390x844: basement 112 calls / 45k triangles, side lot 142
 
 Looked at: every camera in the basement at 390x844, 1920x1080 and 844x390; the side lot at 390x844 and 1920x1080; the living room at 390x844 and 1920x1080 (stills taken out of scripted games, plus counts over 25,000 to 40,000 frames a room of the ball and lead runner leaving the frame, the pitch camera moving, and a low camera inside furniture or outside the room: none).
 
+## The 2D: HUD, cards, menus (graphics swarm, fortieth pass)
+
+All of this is ours (no canon text was changed; the only new words on screen are the radar chip's layout of words that were already there). The look lives in one block at the end of the CSS in `src/shell.html` ("ONE SYSTEM") and in `src/gx_hud.js`.
+
+- **One system.** One panel (dark glass, ink outline, round corner, hard drop shadow, a hair of light on the top edge), one set of corner sizes, one type floor (nothing on screen under 11px), the same chunky key for every button. The HUD lost its slanted broadcast boxes and wears the menus' toy-box panels: scorebug (team tabs, boxed scores, inning block, bases, count lights), hype meters, pause, who is up, the booth, the zone tracker, the pads.
+- **The mark.** "LBA" is three toy-block letters under a string of bunting with a lantern on the end of the string (`GXH.logo()`: text plus one small SVG, sized in em). Title and loading screen. The ribbon under it is unchanged words.
+- **Picture cards for all 42.** Each 3D snapshot came back on one flat colour. `GXH.dress()` swaps that flat colour for a backdrop in the character's own colour: a pixel-grid sky for Pocket Lantern (the console), a studio sunburst for Mistake Bay (the show). Done once per face at boot from pixels the snapshot already read back (a wrap of `View.portraitOf`), so every place a face is shown gets it.
+- **Big screens.** Menus and HUD are scaled as a whole (`--z`: 1.2 from 1100x700, 1.35 from 1500x800, 1.6 from 1800x950, 2.2 and 3.2 for 4K) so a TV across the room reads like a phone in the hand. At 1920x1080 the smallest text is about 17px and body text 24px or more; before it was 11 to 15px.
+- **A phone on its side.** It was broken: the big-screen title rules also matched an 844-wide phone and pushed PLAY BALL off the bottom; in a game the pitch buttons, the walk-up card, the chat card and the call word sat on top of each other and on the hitter. Now: the title is mark and floor on the left, buttons on the right, nothing to scroll at 844x390 and 667x375; aiming is under the left thumb and the four pitches are a two-by-two block in the right corner with the throw button, so the plate and the target stay in view; chat goes between the scorebug and the meters; the walk-up card takes the name plate's place for its two seconds.
+- **Things that sat on each other.** The pitch name and the radar gun ("THAT WAS THE HEATER, 16 MPH") used to be drawn across the middle of the screen through the call's second line: it is a chip in the right column under the zone tracker now. The hitter's-eye colour legend used to float over the left of the field: it is a strip on top of the bunt buttons, part of the pad. The timing word sits on top of the timing bar instead of on the zone. `GXH.layout()` measures the two columns when the layout changes (never per frame) and hands the CSS the lengths.
+- **Time out.** The HUD fades while the pause card is up, so the card is the only thing to read.
+- **Calm.** The pulses are slower and smaller (the full hype meter, the on-air dot, the draft track, TAP TO PLAY ON), a run on the scorebug bumps without the brightness pop, the call word no longer starts at 2.6x size, the title's glow breathes over 4 seconds, and the "flash" signature pitch swells to a warm glare and fades instead of popping to pure white.
+- Small text raised to the floor: pitch descriptions on the pitch buttons (were 8px on a phone), bunt-button notes, the legend, tags on the line-up cards, place-card tags, stat bars.
+- Narrow phones: a row of choices too wide for a 320 to 360 wide phone wraps instead of running off the side (franchise "a second owner", "you bat").
+
+Hooks outside `gx_hud.js`: `src/ui.js` (title() uses `GXH.logo()`; layout() ends with `GXH.layout()`; eyeSaw() writes the chip's markup with `GXH.saw()`; the flash pitch's glare fades in and out); `src/shell.html` (the CSS block; `#eyekey` moved from the HUD layer into the bunt pad). No change to what any menu or button does.
+
+Looked at: every menu, the pitching and batting HUD in all three rooms, a call, time out, a super card, the break, the final, and the franchise walk, at 390x844, 844x390, 1280x720 and 1920x1080; the title and every menu measured at 17 sizes from 320x480 to 1920x1080 (buttons reachable, nothing off the side, smallest text). Frame cost: none of this is in the 3D frame. No draw calls, triangles or shadow casters added; the only per-frame DOM work is what was there before.
+
+## The graphics swarm, put together (fortieth pass)
+
+Will, Dec 17: "Put 6 agents on this game", then: "all 6 must be graphics focused." Six lanes, one file each (`src/gx_light.js`, `gx_skin.js`, `gx_room.js`, `gx_fx.js`, `gx_cam.js`, `gx_hud.js`, loaded after `view.js`), written up in the six sections above. No rules, balance, sound or lines were changed. All of it is ours.
+
+Merged one lane at a time; the only conflicts were this file and the built page. After the merge, headless, no page errors: `test/full.js` 390x844, `play.js`, `pad.js`, `desktop.js`, `replay.js`, `record.js`, `franchise-page.js`, `owners-page.js`, `lines.js`; `audit.js 1.5` 0 over; `jumps.js 2 solo` the same kinds as before. Looked at after the merge: the title on a phone, and a pitch frame in each room at phone and TV size. Not looked at together: replays, home runs, the final, franchise screens, phone on its side.
+
 ## Not done yet
 
-- Cameras (fortieth pass): judged from stills and from counts, not watched moving on a phone or a TV; the drift, the sway and the wipe's speed may want turning. The pitcher-and-hitter overlap check on the plate camera covered only the hitters who came up in the test games, not all 42. Replay tripods avoid the furniture the rules know about (the `obs` boxes) and keep off the walls; a room prop the rules do not know about can still stand in a replay's foreground. The side lot and living room were not looked at in 844x390. On a phone the high camera now shows more empty floor above a play near the plate (it used to show black below it). The portrait walk-up, the duel stares, the strike cam, the super cam, the trot and the last-out cameras were looked at and left as they were. The white flash on a super bunt and on the "flash" signature pitch is ui.js's and was not touched.
+- (fortieth pass) The six lanes were each measured alone under software rendering. How the whole thing runs on a real iPhone is not known; `GXL.auto` steps the picture down if frames run long, and that has never been seen working on a device.
+- (fortieth pass) On a tall phone the hitter's head still covers part of the pitcher's body for some pairs; the wide-screen camera was moved for this, the phone one was not.
 
+- Rooms (fortieth pass): looked at in headless Chromium stills (fixed cameras, the pitch camera at TV and phone sizes, late-inning light), not on a real phone or in motion; texture memory was counted, not measured on a device. The two wide back paintings are now 2048 wide (about 4 MB each before mipmaps). New clutter has no collision, as before: the ball passes through the bike, the boxes and the shoes. Bases, the scoreboards and the home run wall art were left as they were. The far wall of the living room has no dado (it keeps its own painted wall). No chain-link anywhere. Nothing here casts or receives shadows on its own account: that is for the lights lane to switch on (meshes are named gxBasement, gxBasementCeil, gxSidelot, gxSkyline, gxLiving, gxLivingCeil; walls are named wL wR wB wF, overlays wLo wRo wBo).
+- Skin (fortieth pass): checked in gallery stills of all 42 from the front, side and back and in game frames in the three rooms at 1920x1080 and 390x844 under software rendering, not on a real phone. Cloth patterns stop at the shoulder (sleeves and trousers are plain colour). Props that are handed to a character during play (ch_soul.js) and the rooms keep the old material, so they lack the dark edge. Names on the back are still hidden by long hair (Erin, the Oracle), June's hat and bob, Kael's scarf and the baby carriers' straps. Will's and Erin's cap peaks are still slabs. Frame cost was compared on unseeded games, so the before and after frames are close but not identical.
+- (effects, fortieth pass) Wall marks are placed from the rules' wall positions: on the side lot's back fence the mark could not be seen in a test still (it may sit behind the signs), and a ball that clanks off furniture in the room gets no mark. The pitch spin is drawn the same for a human hitter after the eye closes (a 6cm ball; judged not readable, not measured). Effects were checked in stills and short frame runs under SwiftShader, not on a real iPhone. The `word()` pop-up letters are still 5 separate sprites.
+- Cameras (fortieth pass): judged from stills and from counts, not watched moving on a phone or a TV; the drift, the sway and the wipe's speed may want turning. The pitcher-and-hitter overlap check on the plate camera covered only the hitters who came up in the test games, not all 42. Replay tripods avoid the furniture the rules know about (the `obs` boxes) and keep off the walls; a room prop the rules do not know about can still stand in a replay's foreground. The side lot and living room were not looked at in 844x390. On a phone the high camera now shows more empty floor above a play near the plate (it used to show black below it). The portrait walk-up, the duel stares, the strike cam, the super cam, the trot and the last-out cameras were looked at and left as they were. The white flash on a super bunt and on the "flash" signature pitch is ui.js's and was not touched.
+- (2D lane, fortieth pass) Checked in headless Chromium only, not on a real iPhone or a real TV. The big-screen scale uses CSS `zoom` (Chrome, Safari, Firefox 126 and later); an older Firefox shows the old small sizes. The setup, line-up and franchise screens still scroll on a 720p or 1080p screen (they did before; they are taller now that the text is bigger). On a phone on its side taller menus scroll, as before. The super cut-in band and the seven super card skins were kept as they were apart from their place in the right column. The portraits are still 128px renders, so the big card on a TV is a little soft. The "flash" signature pitch still covers the screen for about half a second (it is the pitch's whole trick); it is warm and eased now, not white and instant.
 - Moving (thirty-eighth pass): the slide pose is only as long as the view's "hot" window, so a fast slide is short on screen; the stride match assumes the view's phase rates (3.3 per metre for runners, 3.2 fielders, 3.0 walking) and slips at the walk-in's fixed rate; the dogs' gallop and the robots' march are not foot-matched; the Feed's buffer and Zeke's glitch are poses only; test/move.html loads all five ch files but test/gallery.html was left alone (to avoid colliding with the other lanes).
 - (bat lane, thirty-eighth pass) Walk-ups and home run trots were checked for all 42 and left as they were (all already had their own); the walk-up close-up cuts off the tallest heads (Byron, Kyron), which is camera framing and was not touched. The plate camera only holds for about 0.1 s after contact, so most of the follow-through is seen from the field camera. Trots were not looked at in a real home run.
-
 - Personality in motion (thirty-eighth pass): watched in frame sequences from scripted games (bench through a strikeout and a forced home run, the wall group, a break, the end), not on a phone. The break's gestures read the two lines off the break card on screen (`#brk .bq span`); if the card's markup changes they fall back to each character's own talking habit. Opposite reactions only fire between the batter and the pitcher (in the solo game nobody else is on the field); a fielder's own celebration is the old one, without the wind-up. The anticipation is softened by the bench's pose easing; it shows, but less than in the test page. The losers who sit on the floor were placed by eye for the human builds; the toddlers and the tallest may sit a little high or low.
-
 - Look pass (thirty-eighth): most of the new worn pieces are for close-ups, walk-ups and replays; at a fielder's distance they are a few pixels and the outlines are still carried by hats, hair and colours. Beef's collar and Kyron's headphones are partly behind the head and beard from the front. The plumber's crack only shows from close behind. Shiny tracksuits and fur were not done (each would cost draws). Nothing was watched moving on a phone; the scarf tail and the Feed's wheel were seen in stills only.
-
 - Thirty-eighth pass, pitching: watched in frame sequences, from the side, from the front and from the plate camera, not moving on a phone. The finishes and resets may want their timing turned. Sidearm, two-handed and the babies' releases still sit 0.3 to 0.5 m off the flight's start point (`G.S` is the same spot for everybody), so the ball takes a small jump there on its first frame. Between-pitch routines that use the free (left) arm are mostly hidden from the plate camera.
-
 - Thirty-seventh pass, characters: the squash and stretch and the head lag were measured (springs stay within about 15%) and seen in stills, not watched moving on a phone; the amounts may want turning down or up. The bigger heads were not checked against every camera framing (close-ups at the plate look right). Byron being taller is looks only; hit and catch heights were not changed. The fifteen new walk-ups were seen in one still each.
-
 - **Nobody has heard the new sound either.** It was checked by rendering every sound offline (peaks, no broken values), not by ear. The toy piano, the slide whistle and the sting may be charming or may be annoying; the levels are a guess.
 - The screen animations and the end-of-game stars were seen in stills, not watched moving on a phone. The stars-of-the-game scoring is a first guess.
 - The landscape pitching pad was fixed for the short phone size; the who-is-up card and the hint line still touch each other there.
-
 - Thirty-seventh pass (camera and feel): the jump test still lists what it listed before this pass: the cut at the half-inning switch, the catcher who is not drawn behind the plate on a wide screen (by design), and now and then a runner who has scored or been put out leaving on the frame the next hitter comes up, and the new ball arriving at intro. None of those were fixed here.
 - The super cut-in banner and the big call words (ui.js) sit across the middle of a phone screen, and in the home-run ride and the stare they cover what the camera is showing. That is the UI's to move; the camera puts the ball and faces in the clear part below where it can.
 - The pitcher shot in the stare is from the plate side; if the pitcher is still walking back to the hill it is a back, not a face, for its first moment.
 - Arenas do not offer `react()` yet, so the crowd hook does nothing until they do.
 - The home-run wall shot in the side lot looks at the fence; the ball that went over is not drawn going on into the neighbour's.
 - The walk-off was seen by firing the walk-off event on an ordinary last out, not in a real walk-off.
-
 - Rooms (thirty-seventh pass): the crowd was checked in stills and by numbers over whole games (no NaN; waving, cheering, ducking and cards all happen), not watched moving on a phone. The side lot's sprouts rarely duck: a ball near the back fence is usually already a home run.
 - The side lot costs the most new draw calls (+35 at 960 wide). If the phone stutters there, the birds, butterflies and the sprouts' arms are the first things to merge or drop.
 - The Gas-N-Go canopy is small and partly behind the trees from the plate; the H.O.A. notice and the flyers are small from the batting camera. The pole the old flyers were meant for is hidden by the neighbour's house.
 - The fence is drawn on both sides, so from behind (a fly ball's camera) its words are mirrored, as they were before.
-
 - **Voice pass:** about 2,000 new lines were written in one sitting. A watched seven-inning game (191 booth lines, 160 different) was read back, but most single lines have only been read in the file, not met in play. Some will be off for the person: say which and they go.
 - The booth's name labels make each booth line a few characters longer; on a phone the box was seen in stills, partly under the super card when one is up (as it was before).
 - Canon "hi" lines in sentence case ("Hi, everybody. Nobody touch my seeds.") still show in sentence case next to the capitals; left as written.
-
 - Thirty-eight sets of pitch names were assigned by position in each move list and read through once. Two were changed by hand (Gvir, Edric); others may read oddly on a particular pitch.
 - Long pitch names wrap inside the buttons on a phone; that was not looked at for every pitcher.
-
 - Nothing in the thirty-fifth pass was looked at. It was measured by the jump test and runs without errors.
 - The ball that was lying on the floor after a play still just goes when the new one is thrown in.
-
 - **The phone menu is not confirmed fixed.** The emulator never lost the menu, so if it is still missing on the real phone the cause is something an emulated iPhone does not show; which screen it is, and whether the phone is upright or on its side, would narrow it.
 - The catch held up and the ghost hovering were not looked at.
-
 - The losing side at the end, the walk off on the third out, the dust, the half-inning banner, the scorebug jump and the milestone lines were not looked at; they throw no errors.
-
 - The lean, the take and the scoop were not watched moving. The lean is the one most likely to need its amount changed.
 - The knees and elbows were looked at on people. The dogs and the two big ones have them too and were only seen running, small.
-
 - The high-fives, the safe sign, the power bunt and the walk out to the field were not watched; they pass the jump test and throw no errors.
 - The between-halves read was confirmed in the page's text, not seen on the card.
 - The cut into the break is still a cut: nobody is seen leaving the field.
-
 - The jogging back was measured, not watched. A pitcher who is a long way from the mound can still be on his way when a quick pitch starts.
 - The start of the bunt is under the hit word that pops up on contact, so the first few frames are hard to see.
-
 - The running was checked by numbers (the hitter is drawn 0.75 m past first and comes back) and in two strips of small stills. Rounding the bags, the foot on the bag and the walk back were not watched moving, and not for every size of character.
 - Zeke's and Corbin's new signature flights were written from the maths and not watched.
 - **The with-fielders game got worse for hitters**: 2.39 runs a team, from 3.63. Fielders now stand where they can reach the bag and the drag bunt is easier for an infield to handle than the old aimed one. It is not the default and was not tuned.
 - Which three pitches each of the other 38 throws is a first go.
-
 - **Fielding was not weakened.** Will said to do the field first and see. With the bases where they were, a bigger room does not by itself make a short hit safer: the pitcher still gets to it and to the bag at the same speed. If it still feels like the fielding wins too much, the next step is the pitcher's reaction time.
 - The slow-then-fast look: the cause was not certain. The fix is for the stop-and-go starts. If it still happens, the other candidate is the automatic replay of a close play at first, which shows a REPLAY badge.
 - The rooms were checked in stills. Something may still stand a little off a wall, and the far corners are emptier than they were.
 - The meter over the pitcher and the painted ball were seen in stills on a wide screen only, not on a phone and not moving.
 - The with-fielders game got the bigger rooms but not the extra carry; it was not tuned.
-
 - The throws and waiting stances were seen in stills of eight characters each, not moving and not for all 42. Arms folded took three goes to stop looking like a boxer; others may still be off on unusual bodies.
 - The new faces were seen from the front in stills. Whether the robots' screens read from across the room in a game was not looked at.
 - Owner trades were scripted, not played by two people.
-
 - **Still no real controller.** The desktop pass was screenshots and a pretend pad. How the stick feels, and whether the aim moves at the right speed, is for a real one.
 - Nobody has listened to the sound. It was built blind; levels and whether the voices are charming or annoying are unknown.
-
 - The fidgets and the breathing were not watched moving; the postures, faces and shoes were seen in stills.
-
 - The 714 new lines were written in one sitting and not read back in the game. Some will be off for the person; tell me which and I will strike or rewrite them.
 - Speech still shows one card at a time, so a two-line exchange is two cards in a row, not two people on screen together.
-
 - The restat is a first go by hand. Nobody has played with the new numbers; franchise payrolls and who goes first in drafts will have shifted with them.
 - The timing bar and the short strike cam were each seen in one still.
-
 - The fielding was looked at in six close-up stills (a reach, a pickup, a throw, a catch at the bag, a fly, a slide). Tags, dives and bobbles were not looked at, and none of it was watched moving.
 - Hits with the aim in the middle now spray by pitch location; whether that feels right in the hand is for Will to say.
-
 - The trots were seen in one still (Marcus). The other 41 have not been looked at.
 - The rooms' new props were placed from the code, and seen in six small stills; nothing was checked for overlapping what was already there.
 - Two owners: tested by script (three seasons headless, one season through the page). Nobody has played it. An owner-against-owner game was created but not played by two people.
 - Rumble needs a real pad to mean anything.
-
 - **No real controller has been plugged in.** The pad code was driven by pretend controllers through the browser's own interface. Stick feel, dead zones and button comfort on an actual Xbox pad are unverified.
 - Two-player was tested for a half inning by script, not played by two people.
 - Arm fatigue numbers are a first guess; scoring in simulation is 2.5 runs a side full field and 3.45 pitcher-only with it on.
 - Lore animations of their own in play (beyond the walk-ups) were not added this pass.
 - The stage additions are the back walls only.
-
 - The random presses rarely get deep into a franchise season or a full game on their own; most of what they cover is menus.
 - The trousers were looked at standing, crouched and sliding, front and back, not in a game.
-
 - The between-pitch animations were seen in a handful of stills, not watched. The small ones (nod, stare) barely show on Beef.
 - The new kinds of contact are balanced by simulation only. Bloopers are still caught two times in three.
 - `test/franchise-page.js` failed once in three runs on a button that redraws during the CPU's draft picks; it passed on the reruns. Looks like test timing, not checked further.
-
 - The audit measures spheres and an egg for the trunk, at sampled moments. It does not know about clothes, hats, bellies in profile or skirts, and a pass through it is not the same as looking right. The stills looked at this pass: every carry, every squared hold, slides, dives and the gallop, from one angle each.
 - A skirt still shows a little through the floor at the edge when its wearer slides.
 - The super cut-in camera sits close on a phone-shaped screen; the hitter's head is near the top panel.
@@ -1121,9 +1114,7 @@ Looked at: every camera in the basement at 390x844, 1920x1080 and 844x390; the s
 - Balance comes from simulation, not from play. The numbers to turn are `TUNE` in `src/core.js`.
 - One player against the CPU only. No two-player.
 - No saved season, only a win/loss record.
-
 - The swarm's work was tested together but not watched together on a phone or a TV: the squash and stretch, the new cameras, the crowd, the sound and the screen transitions all at once.
-
 - The five character lanes were tested together but not watched together moving on a phone or a TV.
 - Lighting (fortieth pass): frame time was only measured as draw calls and triangles under SwiftShader; the governor and the pixel budget have not been run on a real iPhone or a real TV. The thresholds (23 ms down, 17.6 ms up) are a guess for 60 Hz screens.
 - Lighting: the room thumbnails and the portraits are drawn to off-screen targets, which three.js does not tone map, so they keep the old flat look and do not get the grade or the new rig.

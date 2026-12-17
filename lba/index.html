@@ -413,6 +413,132 @@ h3.sth{align-self:center;color:var(--amber)}
  #menu.ttl .scr>.big,#menu.ttl .scr>.row,#menu.ttl .scr>.foot{grid-column:2}#menu.ttl .scr>.tagl{display:none}
  #pp{max-width:min(64vw,580px)}#zonepad{flex:0 0 clamp(84px,25vh,120px)}#throw{flex:0 0 clamp(70px,13vw,110px)}#ptypes .cb{min-height:38px}
 }
+/* ===== fortieth pass (graphics swarm, ours): ONE SYSTEM. gx_hud.js draws the mark and the picture cards and measures the HUD's columns; this block is the look.
+   One panel (dark glass, ink outline, round corner, hard drop shadow, a hair of light on the top edge), one set of corners, one type floor (nothing under 11px),
+   the same chunky button everywhere. The HUD lost its slanted broadcast boxes and wears the menus' toy-box panels. Screens are scaled up as a whole on big screens (--z)
+   so a TV across the room reads like a phone in the hand. Nothing pulses fast and nothing pops to white. ===== */
+:root{--ol:3px;--rad:12px;--rad-s:8px;--glass:rgba(7,20,18,.9);--drop:0 4px 0 rgba(0,0,0,.45);--hi:inset 0 2px 0 rgba(255,241,214,.1);--z:1;
+ --st:max(8px,env(safe-area-inset-top));--sl:max(8px,env(safe-area-inset-left));--sr:max(8px,env(safe-area-inset-right))}
+@media (min-width:1100px) and (min-height:700px){:root{--z:1.2}}
+@media (min-width:1500px) and (min-height:800px){:root{--z:1.35}}
+@media (min-width:1800px) and (min-height:950px){:root{--z:1.6}}
+@media (min-width:2500px) and (min-height:1300px){:root{--z:2.2}}
+@media (min-width:3400px) and (min-height:1900px){:root{--z:3.2}}
+#hud,#menu{zoom:var(--z)}#pmt{zoom:calc(1/var(--z))}
+#hud.lbx::before,#hud.lbx::after{height:calc(9vh/var(--z))}
+/* time out: the HUD steps back so the pause card is the only thing to read */
+#hud>*{transition-property:opacity,transform}body:has(#menu:not(.hide)) #hud>*:not(#tint){opacity:0!important;transition:opacity .18s}
+/* --- calm: slower, smaller swells; no white --- */
+@keyframes pulse{to{filter:brightness(1.22)}}
+.air{animation-duration:1.8s}.track i.now{animation-duration:1.2s}.bk,#brk .bk{animation-duration:1.4s}
+.hy.full u{animation:pulse 1.4s ease-in-out infinite alternate,roll 1.6s linear infinite}
+@keyframes bump{0%{transform:scale(1)}25%{transform:scale(1.1)}100%{transform:none}}
+#flash{background:radial-gradient(circle at 50% 45%,#fff6dc 0,#ffe9a8 45%,#f2b84a 100%)}
+@keyframes lglow{to{filter:drop-shadow(0 0 22px rgba(255,190,59,.45))}}
+/* --- THE MARK --- */
+.lba{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;padding:.27em .2em 0 .08em;-webkit-text-stroke:0;text-shadow:none;line-height:.84;filter:drop-shadow(0 0 14px rgba(255,190,59,.28));animation:lglow 4s ease-in-out infinite alternate}
+.lba .lbunt{position:absolute;left:-2%;top:.02em;width:104%;height:auto;z-index:0;pointer-events:none}
+.lba .l3{position:relative;z-index:1;display:flex}
+.lba .l3 b{position:relative;display:block;font-weight:400;color:var(--amber);-webkit-text-stroke:.075em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--ink),0 .1em 0 rgba(0,0,0,.35);margin:0 .012em}
+.lba .l3 b:nth-child(1){transform:rotate(-3deg) translateY(.01em)}.lba .l3 b:nth-child(2){transform:translateY(-.02em)}.lba .l3 b:nth-child(3){transform:rotate(3deg) translateY(.01em)}
+.lba .l3 b::after{content:attr(data-l);position:absolute;left:0;top:0;-webkit-text-stroke:0;text-shadow:none;color:transparent;background:linear-gradient(180deg,rgba(255,250,224,.9) 0,rgba(255,250,224,.35) 30%,rgba(255,250,224,0) 46%,rgba(214,96,20,0) 58%,rgba(214,96,20,.55) 100%);-webkit-background-clip:text;background-clip:text;pointer-events:none}
+.lba .llamp{position:absolute;right:-.02em;top:.03em;width:.21em;height:auto;z-index:2;transform-origin:50% 0;animation:lsway 5s ease-in-out infinite alternate}
+@keyframes lsway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.rib{position:relative;border-radius:var(--rad-s);box-shadow:var(--drop)}
+/* --- one panel --- */
+.rules,.opts,.pan,.panel,.side,.frh,#dcard,.pcd,.endc,.star,.pinfo,table.stt,table.line{border-radius:var(--rad)}
+.rules,.opts,.pan,.panel,.side,.frh,.endc{background:var(--glass);box-shadow:var(--drop),var(--hi)}
+.pinfo,.qk,.bc{border-radius:0 var(--rad-s) var(--rad-s) 0}
+table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
+.seg{border-radius:var(--rad);box-shadow:var(--drop)}.plc,.tc{box-shadow:var(--drop)}.tc.PL,.plc{border-radius:var(--rad-s)}
+.pill,.rec{box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.tabs button,.mini,.fr{border-radius:var(--rad-s)}
+.bb{border-bottom:0;padding:0 2px 8px;background:linear-gradient(90deg,var(--pl),var(--amber),var(--mb)) left bottom/100% 3px no-repeat}
+/* --- picture cards: a frame in the side's shape, a hair of light inside it --- */
+.pk{box-shadow:0 3px 0 var(--ink)}.pk::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -10px 12px rgba(6,17,16,.28);pointer-events:none}
+.pk.sel{transform:translateY(-2px)}
+.tc.on::after{top:auto;bottom:0;border-radius:7px 0 0 0}
+#dcard img,.star img,.frh img,.fr img,.pl img,.bq img,#who img,#say img,.faces img{background:#16302c}
+/* --- type floor --- */
+.swipe,.side h4 em,.pl em,.pk.mine::after,.pk.theirs::after,.pk .ovb,.tc.on::after{font-size:11px}.pl i{font-size:11px}
+.cart small,.show small,.tc .hd small{font-size:clamp(11px,2.6vw,12px)}.pcd .pm{font-size:clamp(11px,2.6vw,12px)}.pl span{font-size:clamp(11px,2.7vw,13px)}#stage .st{font-size:clamp(11px,2.7vw,13px)}#tname.PL i{font-size:max(11px,.8em)}.pcd.mt .sub,.frh span,.fr .nm span{font-size:clamp(11px,2.8vw,14px)}
+.seg{flex:0 0 auto;max-width:100%;flex-wrap:wrap}.seg button{flex:1 1 auto}.seg.brand{flex:0 1 auto}.opts{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.opts .opt{flex-wrap:wrap;justify-content:space-between;min-width:0}.pal{font-size:clamp(11px,2.8vw,12px)}
+/* --- THE HUD --- */
+#bug,#who,#ktrk,#pause,#zonepad,#rpm,#eyesaw{background:var(--glass);border:var(--ol) solid var(--ink);border-radius:var(--rad);box-shadow:var(--drop),var(--hi)}
+#bug{left:var(--sl);top:var(--st);transform:none;overflow:hidden}
+#bug .tm{padding:3px 0 1px 0;min-width:clamp(96px,27vw,124px);gap:6px}#bug .tm+.tm{border-top:2px solid var(--ink)}#bug .tm i{width:9px}
+#bug .tm span{align-self:stretch;display:grid;place-items:center;min-width:1.75em;padding:0 5px;background:rgba(0,0,0,.38);color:var(--cream)}
+#bug .tm.up{background:rgba(255,190,59,.1)}
+#bug .mid{border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+#bug .dia{margin:0 5px}#bug .dia i{border-radius:2px}
+#bug .cnt{font-family:var(--disp);font-size:12px;color:var(--amber);gap:1px 5px;padding:0 8px 0 1px}
+.dots{gap:3px}.dots i{width:10px;height:10px}
+@keyframes dotpop{0%{transform:scale(1.7)}100%{transform:none}}@keyframes basepop{0%{transform:rotate(45deg) scale(1.5)}100%{transform:rotate(45deg)}}
+#hype{right:var(--sr);top:var(--st);gap:4px;width:clamp(84px,calc(100vw/var(--z) - var(--bugr,270px) - var(--sr) - 6px),190px)}
+.hy{transform:none;height:17px;border-radius:99px;overflow:hidden;background:var(--glass)}.hy span{line-height:12.5px;font-size:11px}
+#pause{right:var(--sr);width:42px;height:38px;border-radius:var(--rad-s)}
+#who{left:var(--sl);transform:none;padding:3px 10px 3px 3px;gap:8px}#who img{border-radius:var(--rad-s)}
+#hud.brk #who{transform:translateX(-130%)}
+#booth{left:var(--sl);background:var(--glass);border:2px solid var(--ink);border-left:5px solid var(--amber);border-radius:0 var(--rad-s) var(--rad-s) 0;padding:4px 9px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#ktrk{right:var(--sr);top:var(--ktop,calc(var(--st) + 96px));border-radius:var(--rad-s)}#ktrk u{font-size:11px}
+/* the radar chip sits under the tracker, out of the pitch's way */
+#eyesaw{left:auto;right:var(--sr);top:var(--etop,calc(var(--st) + 190px));transform:translateX(8px);-webkit-text-stroke:0;white-space:normal;max-width:min(40vw,210px);padding:4px 9px 3px;display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1;letter-spacing:.05em;font-size:clamp(14px,3.8vw,19px);transition:opacity .18s,transform .18s}
+#eyesaw.go{transform:none}#eyesaw small{font-family:var(--body);font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--cream);opacity:.8}
+#eyesaw b{font-weight:400;text-shadow:0 2px 0 var(--ink)}#eyesaw i{font-style:normal;color:var(--cream);font-size:1.35em;margin-top:2px}#eyesaw em{font-style:normal;font-size:.5em;letter-spacing:.12em;margin-left:4px;opacity:.85}
+#hud.brk #eyesaw{opacity:0}
+#scard{right:var(--sr);top:var(--ktop,calc(var(--st) + 96px))}
+/* the legend for the hitter's eye is a strip on top of the bunt buttons: part of the pad, never over the field */
+#eyekey{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 11px;max-width:100%;pointer-events:none;background:var(--glass);border:2px solid var(--ink);border-radius:99px;padding:4px 12px 3px;font-size:clamp(11px,2.9vw,13px);letter-spacing:.06em;line-height:1.1}
+#eyekey b{font-size:1.02em}#eyekey span{gap:5px;white-space:nowrap}#eyekey i{width:11px;height:11px;flex:none;box-shadow:0 0 5px currentColor}
+#wu{border:0;border-left:8px solid var(--amber);border-radius:0 var(--rad) var(--rad) 0;background:var(--glass);box-shadow:0 0 0 3px var(--ink),var(--drop);padding:6px 16px 6px 10px;max-width:calc(100vw/var(--z) - 16px);transition:transform .32s cubic-bezier(.2,1,.3,1)}
+#say{border-radius:var(--rad);padding:4px 12px 4px 4px}#say img{border-radius:var(--rad-s)}
+.bq{border-radius:var(--rad)}.bq img{border-radius:var(--rad-s)}.bd img{border-radius:6px}
+#rpb{transform:translateX(-140%);border-radius:var(--rad-s);box-shadow:var(--drop)}#rpb.go{transform:none}#rpb small{font-size:11px}
+#rpm{right:var(--sr);border-radius:var(--rad-s)}
+#tim{top:auto;bottom:calc(39% + 2px)}
+#tbar .tb{border-radius:6px}#tbar .tb span{font-size:11px}
+#pmt{border-radius:99px;width:clamp(84px,11vw,240px);height:clamp(12px,1.5vw,26px)}
+#call{-webkit-text-stroke-width:.075em;text-shadow:0 .07em 0 var(--ink),0 .13em 0 rgba(0,0,0,.35)}
+@keyframes slam{0%{transform:rotate(-4deg) scale(1.5);opacity:0}14%{transform:rotate(-4deg) scale(1);opacity:1}82%{transform:rotate(-4deg) scale(1.03);opacity:1}100%{transform:rotate(-4deg) scale(1.06);opacity:0}}
+#sub{font-size:clamp(15px,4vw,30px)}#call,#sub{z-index:4}
+/* the buttons under the thumbs: the same chunky key as the menus */
+.cb{border-radius:10px;box-shadow:0 4px 0 var(--ink),var(--hi)}.cb small{font-size:clamp(11px,2.7vw,12.5px)}
+#ptypes .cb small{font-size:clamp(9.5px,2.4vw,12px);line-height:1.05;letter-spacing:0}
+#zonepad{border-radius:var(--rad)}#zonepad span{font-size:11px;opacity:.8}
+#pips i{transform:none;border-radius:6px;height:17px}#pips span{font-size:11.5px;opacity:1;font-family:var(--disp);color:var(--cream);text-shadow:0 1px 0 #000,0 0 4px #000}
+#hint{font-size:clamp(12px,3.1vw,15px)}
+#brk{background:linear-gradient(180deg,rgba(7,20,18,0),rgba(7,20,18,.92) 10%,rgba(7,20,18,.98))}
+@media (orientation:landscape){
+ /* a wide screen keeps the middle for the game: aiming on the left thumb, pitches and the throw on the right, chat up between the scorebug and the meters, the walk-up card where the hitter's name plate is */
+ #brk{background:linear-gradient(90deg,rgba(7,20,18,0),rgba(7,20,18,.93) 12%,rgba(7,20,18,.98))}
+ #pp{max-width:none;margin:0;width:100%}#pp>.pad{max-width:none}
+ #zonepad{flex:0 0 clamp(92px,calc(27vh/var(--z)),150px)}#ptypes{flex:0 0 min(calc(37vw/var(--z)),350px);margin-left:auto}#throw{flex:0 0 clamp(78px,calc(12vw/var(--z)),124px)}
+ #bp>.pad{max-width:min(calc(42vw/var(--z)),470px)}#aimrow{max-width:min(calc(34vw/var(--z)),360px)}
+ #eyekey{position:absolute;top:auto;left:var(--sl);bottom:calc(100% + 26px);justify-content:flex-start;max-width:calc(46vw/var(--z))}
+ #hint{bottom:100%;left:auto;right:var(--sr);max-width:calc(50vw/var(--z));text-align:right}
+ #say{left:calc(var(--bugr,270px) + 10px);right:calc(var(--hyw,200px) + 10px);top:var(--st);width:auto;max-width:520px;margin:0 auto;transform:translateY(-12px)}#say.go{transform:none}
+ #wu{left:0;right:auto;top:var(--whot,74px);bottom:auto;z-index:3;border-right:0;border-left:8px solid var(--amber);padding:6px 16px 6px 10px;background:var(--glass);transform:translateX(-105%);flex-direction:row;text-align:left}#wu.go{transform:none}
+ #call{top:21%;font-size:clamp(38px,calc(min(10.5vw,18vh)/var(--z)),120px)}#sub{top:calc(21% + clamp(42px,calc(min(11.5vw,20vh)/var(--z)),130px))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #say span{font-size:15px}#say b{font-size:13px}#say img{width:42px}
+ #who span{display:none}#booth{max-width:min(40vw,330px);font-size:12px}
+ #wu>b{font-size:44px;min-width:0}#wu strong{font-size:26px}
+ .cb{min-height:44px}
+ /* a phone on its side: the four pitches are a two-by-two block in the right corner, so the plate and the target stay in view */
+ #ptypes{grid-template-columns:1fr 1fr;flex:0 0 min(30vw,270px)}#ptypes .sg{grid-column:auto;min-height:44px}#ptypes .cb{min-height:44px;padding:5px 3px 4px}#throw{flex:0 0 clamp(70px,11vw,100px)}
+ #brk{justify-content:flex-start;overflow-y:auto;padding-top:8px;padding-bottom:8px;gap:5px}#brk>:first-child{margin-top:auto}#brk>:last-child{margin-bottom:auto}#brk .bt{font-size:26px}
+ #tim{bottom:calc(48% + 2px)}#tbar{top:52%}#cut{height:min(24vw,34vh)}
+}
+/* big screens: the menu's own measures that were written in screen-heights are divided back so the whole-screen scale does not double them */
+/* a phone on its side is also "wide": the big-screen title rules were winning there and pushing the buttons off the bottom. The short screen gets its own: mark and floor on the left, buttons on the right. */
+@media (orientation:landscape) and (max-height:520px){#menu.ttl .scr{align-content:safe center;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#menu.ttl .scr>#tstage{grid-column:1;grid-row:3/6;min-height:84px;height:100%}#menu.ttl .lba{font-size:clamp(50px,18vh,104px)}#menu.ttl #tname{bottom:0}
+ #menu.ttl{--veil:linear-gradient(90deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.12) 46%,rgba(0,0,0,.86) 58%,rgba(0,0,0,.94))}#menu.ttl .row{grid-template-columns:repeat(3,auto)}#menu.ttl .row .big.sm{font-size:14px;padding:8px 9px 5px}#menu.ttl .rib{font-size:clamp(11px,2.1vw,15px);white-space:nowrap;letter-spacing:.1em}#menu.ttl .scr{row-gap:6px}}
+@media (orientation:landscape) and (min-width:820px) and (min-height:521px){
+ #menu.ttl .scr>#tstage{min-height:calc(100vh/var(--z) - 40px)}#menu.ttl .lba{font-size:clamp(70px,calc(17vh/var(--z)),190px)}#menu.ttl .scr{align-content:safe center;row-gap:8px}#menu.ttl #tname{bottom:calc(5vh/var(--z))}
+ #stage{height:calc(40vh/var(--z))}
+}
+@media (prefers-reduced-motion:reduce){.lba,.lba .llamp,.hy.full u{animation:none!important}}
 </style>
 </head>
 <body>
@@ -427,14 +553,14 @@ h3.sth{align-self:center;color:var(--amber)}
  <button id="pause" aria-label="Pause" data-pad="START">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyekey"></div><div id="eyesaw"></div><div id="pmt"><u></u><i></i></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyesaw"></div><div id="pmt"><u></u><i></i></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">
   <div id="hint"></div>
   <div id="pp" class="pad hide"><div class="pad"><div id="zonepad"><div class="z"></div><div class="d"></div><span>DRAG TO AIM</span></div><div id="ptypes"></div><button class="cb hot" id="throw"><div id="meter"></div><div class="sw hide"></div><b>WIND UP</b></button></div></div>
   <div id="bp" class="hide" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center">
-   <div id="aimrow"><button class="cb" data-aim="-1" data-pad="LB">◀</button><div id="pips"><span>3B</span><i></i><i></i><i></i><i></i><i></i><span>1B</span></div><button class="cb" data-aim="1" data-pad="RB">▶</button></div>
+   <div id="eyekey"></div><div id="aimrow"><button class="cb" data-aim="-1" data-pad="LB">◀</button><div id="pips"><span>3B</span><i></i><i></i><i></i><i></i><i></i><span>1B</span></div><button class="cb" data-aim="1" data-pad="RB">▶</button></div>
    <div class="pad"><button class="cb" data-bunt="soft" data-pad="A">SOFT<small>dies by the plate</small></button><button class="cb" data-bunt="aim" data-pad="X">AIMED<small>goes where you point</small></button><button class="cb hot" data-bunt="power" data-pad="B">POWER<small>punch it at the wall</small></button><button class="cb gold hide" id="superb" data-pad="Y"></button></div></div>
   <div id="rp" class="pad hide"><button class="cb hot" id="gob" data-pad="A">GO! TAKE ANOTHER BASE</button></div>
   <div id="fd" class="hide"><button class="cb b2" data-base="2" data-pad="Y">2ND</button><button class="cb b3" data-base="3" data-pad="X">3RD</button><button class="cb tg hot" data-base="tag" data-pad="RT">TAG<small>the runner</small></button><button class="cb b1" data-base="1" data-pad="B">1ST</button><button class="cb b0" data-base="4" data-pad="A">HOME</button></div>
@@ -1918,7 +2044,7 @@ function shade(hex,f){const c=new T3.Color(hex);if(f<1)c.multiplyScalar(f);else 
 
 /* builds, by character. belly 0..1, sh shoulders (1 = average), hunch radians, lean = slimmer limbs. Ours. */
 /* who is old enough for lines round the eyes, and the eye colours that get shared out (the roster gives a few their own) */
-const TOYH=1.28;
+const TOYH=1.28,EYEK=1.24;
 const OLD={elder:1,pappy:1,oracle:1,mort:1,bibi:1,glenn:1,vern:1,hank:1},EYEC=['#4a2e16','#3a2414','#2f5f8e','#3f6e3c','#5c4322','#28506e','#6b4a22'];
 const FEM={erin:1,mama:1,june:1,trish:1,ruby:1,saphhy:1};
 const BODY={will:{sh:.98,lean:.9},erin:{sh:.86,lean:.84},marcus:{belly:.25,sh:1.12,arm:1.15},bibi:{belly:.6,sh:1.06},mama:{sh:.9,belly:.1},corbin:{sh:1.12,lean:.92,arm:1.12},
@@ -2029,7 +2155,7 @@ function faceTex(c,kind,xp){
  if(has('bags')||FP.bags){g.strokeStyle='rgba(90,50,80,.5)';g.lineWidth=3;[-1,1].forEach(s=>{g.beginPath();g.arc(cx+s*ex,ey+6,13,.3,2.84);g.stroke()})}
  /* eyes */
  const ec=L.eyec||(kind==='dog'?'#2a1a10':kind==='shell'?'#f0d040':EYEC[(c.ix*5+2)%EYEC.length]);
- [-1,1].forEach(s=>{const x=cx+s*ex;
+ const eye1=s=>{const x=cx+s*ex;
   if(xp==='b'){g.strokeStyle=kind==='dog'?'#1a100a':dark;g.lineWidth=3.6;g.lineCap='round';g.beginPath();g.arc(x,ey-3,10,.3,Math.PI-.3);g.stroke();return}
   if(kind==='dog'){H(x,ey,10,10.6,'#3a2010');H(x,ey,8,9,'#120a06');H(x-2.8,ey-3.2,3,3,'#fff');H(x+2.4,ey+3.4,1.3,1.3,'rgba(255,255,255,.75)')}
   else if(kind==='shell'){H(x,ey,12.5,7,'#fbfbf6');H(x+s*-.5,ey+.5,6.6,6.4,ec);H(x+s*-.5,ey+.5,3.2,3.4,'#0a0808');H(x-2.6,ey-2.8,2,2,'#fff');g.strokeStyle=dark;g.lineWidth=2.4;g.beginPath();g.ellipse(x,ey,12.5,7,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
@@ -2041,18 +2167,20 @@ function faceTex(c,kind,xp){
    g.strokeStyle='rgba(70,35,25,.28)';g.lineWidth=2;g.beginPath();g.ellipse(x,ey-3,15.5,11,0,Math.PI*1.12,Math.PI*1.88);g.stroke()}
   /* a lid that hangs: tired, bored, or sure of themselves */if(lidV&&xp!=='b'){const ly=ey-10.6+21.2*lidV*.62;g.save();g.beginPath();g.ellipse(x,ey,15.2,11.2,0,0,6.3);g.clip();g.fillStyle=shade(skin,.93);g.fillRect(x-16,ey-12,32,ly-(ey-12));g.restore();g.strokeStyle=shade(dark,.75);g.lineWidth=3;g.beginPath();g.moveTo(x-13.5,ly+1.5);g.quadraticCurveTo(x,ly-1.5,x+13.5,ly+1.5);g.stroke()}
   if(has('lash')){g.strokeStyle='#1a1010';g.lineWidth=3;g.beginPath();g.ellipse(x,ey,14.8,10.9,0,Math.PI*1.02,Math.PI*1.98);g.stroke();g.lineWidth=2.2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(x+s*(10+i*2.4),ey-7+i*2.2);g.lineTo(x+s*(17+i*2.6),ey-13+i*3);g.stroke()}}
- });
+ };
+ /* toy eyes (ours, fortieth pass): a human's eyes are drawn a size up about their own middles, so they read from the far end of a phone */
+ [-1,1].forEach(s=>{const k=kind==='human'?EYEK:1,x=cx+s*ex;g.save();g.translate(x,ey);g.scale(k,k*1.06);g.translate(-x,-ey);eye1(s);g.restore()});
  const my0=kind==='dog'?176:168;
  /* brows */
  const bc=L.browc||(L.hc&&L.hair!=='bald'?shade(L.hc,.7):shade(skin,.42)),br=FX&&FX.brow?FX.brow:xp==='s'?'sad':xp==='g'?'mad':xp==='h'?'up':(L.brow||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].brow)||'');
- if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=5.5;g.lineCap='round';[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
+ if(kind!=='dog'&&kind!=='shell'){g.strokeStyle=bc;g.lineWidth=kind==='human'?7.2:5.5;g.lineCap='round';g.save();if(kind==='human')g.translate(0,-2.5);[-1,1].forEach(s=>{const x=cx+s*ex;let y1=ey-17,y2=ey-19;
   if(br==='mad'){y1=ey-12;y2=ey-22}else if(br==='sad'){y1=ey-22;y2=ey-14}else if(br==='up'||(br==='skew'&&s>0)){y1=ey-24;y2=ey-25}else if(br==='skew'){y1=ey-14;y2=ey-18}
-  g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()})}
+  g.beginPath();g.moveTo(x-s*11,y1);g.quadraticCurveTo(x,Math.min(y1,y2)-3,x+s*12,y2);g.stroke()});g.restore()}
  else if(kind==='shell'){g.strokeStyle=shade(skin,.5);g.lineWidth=5;const soft=c.id==='thorn'&&!xp,slp=c.id==='merv'&&!xp;[-1,1].forEach(s=>{g.beginPath();/* Thorn's brows tip up in the middle: he is sorry in advance. Merv's lie flat over half-shut eyes. */if(soft){g.moveTo(cx+s*(ex-14),ey-16);g.lineTo(cx+s*(ex+13),ey-11)}else if(slp){g.moveTo(cx+s*(ex-14),ey-9);g.lineTo(cx+s*(ex+13),ey-9)}else{g.moveTo(cx+s*(ex-14),ey-10);g.lineTo(cx+s*(ex+13),ey-15)}g.stroke();
    if(slp){g.fillStyle=shade(skin,.9);g.beginPath();g.ellipse(cx+s*ex,ey-3,13.5,6,0,Math.PI,Math.PI*2);g.fill();g.beginPath();g.moveTo(cx+s*ex-13,ey-1);g.lineTo(cx+s*ex+13,ey-1);g.stroke()}})
   if(soft){g.lineWidth=3.5;g.beginPath();g.arc(cx,my0-12,16,.5,Math.PI-.5);g.stroke()}}
  /* mouth */
- const m=FX&&FX.mouth?FX.mouth:xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=3.6;
+ const m=FX&&FX.mouth?FX.mouth:xp==='h'?'grin':xp==='s'?'frown':xp==='g'?'grit':xp==='t'?'open':(L.mouth||(kind==='human'&&FACEP[c.id]&&FACEP[c.id].mouth)||'flat'),my=kind==='dog'?176:168;g.lineCap='round';g.strokeStyle=shade(skin,.38);g.lineWidth=kind==='human'?4.4:3.6;
  if(kind==='dog'&&c.id==='beef'){/* Beef: a heavy brow, jowls and two bottom teeth. He is not pleased to see you. */g.strokeStyle='#2a1a12';g.lineWidth=5;[-1,1].forEach(s=>{g.beginPath();g.moveTo(cx+s*(ex-14),ey-17);g.lineTo(cx+s*(ex+12),ey-10);g.stroke()});g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,168);g.moveTo(cx-24,170);g.quadraticCurveTo(cx-14,186,cx,170);g.quadraticCurveTo(cx+14,186,cx+24,170);g.stroke();g.fillStyle='#fbfbf0';g.fillRect(cx-11,170,5,7);g.fillRect(cx+6,170,5,7)}
  else if(kind==='dog'&&c.id==='louie'&&xp!=='s'&&xp!=='g'){/* Louie: the smile, and the tongue just showing */g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-17,172);g.quadraticCurveTo(cx-8,184,cx,171);g.quadraticCurveTo(cx+8,184,cx+17,172);g.stroke();g.fillStyle='#f07a8a';g.beginPath();g.ellipse(cx,181,5.5,xp==='h'||xp==='t'?8:4.5,0,0,6.3);g.fill()}
  else if(kind==='dog'){g.strokeStyle='#2a1a12';g.lineWidth=3;g.beginPath();g.moveTo(cx,160);g.lineTo(cx,170);g.moveTo(cx-16,174);g.quadraticCurveTo(cx-8,182,cx,171);g.quadraticCurveTo(cx+8,182,cx+16,174);g.stroke()}
@@ -3180,8 +3308,7 @@ const LOOKP={
    mk(gSph(),'#2a2a30',J['k'+sd],0,-.03,.05,.07,.08,.045)});crack(ch,x)},
  /* LOUIE: fluff. Cheek tufts, a ruff, and a puff at the end of the tail: a toy dog, not a fox. */
  louie(ch,J,sp,hd,HR,TL,sx,x,L){[-1,1].forEach(q=>{mk(gCone(5),L.c2,hd,q*HR*1.02,-HR*.42,HR*.3,HR*.26,HR*.5,HR*.26,0,0,q*1.9);mk(gCone(5),L.c2,hd,q*HR*.9,-HR*.66,HR*.36,HR*.2,HR*.4,HR*.2,0,0,q*2.3)});
-  for(let i=0;i<5;i++){const a=(i-2)*.32;mk(gCone(5),L.c2,sp,Math.sin(a)*.09,TL*.86,Math.cos(a)*.085,.03,.08,.03,2.6,a,0)}
-  if(J.tail)mk(gSph(),L.c2,J.tail,0,-.06,-.12,.05,.045,.05)},
+  for(let i=0;i<5;i++){const a=(i-2)*.32;mk(gCone(5),L.c2,sp,Math.sin(a)*.09,TL*.86,Math.cos(a)*.085,.03,.08,.03,2.6,a,0)}},/* (fortieth pass: a white ball used to hang in the air behind him here; the tail has its own white tip) */
  /* BEEF: a spiked collar. Good boy. Bad news. */
  beef(ch,J,sp,hd,HR,TL,sx,x,L){const y=TL+.01;/* he has no neck to speak of: the collar sits right under the jowls */mk(gTor(.3),'#1c1c20',sp,0,y,0,.115,.115,.1,1.5708);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;mk(gCone(5),'#d8dce4',sp,Math.cos(a)*.15,y,Math.sin(a)*.13,.017,.06,.017,0,-a,-Math.PI/2)}
   /* and the brown patches on his back that a bulldog has, so he is not a white blob from behind */[[.06,.3,.11,.1],[-.08,.14,.08,.08]].forEach(q=>mk(gSph(),L.c2,sp,q[0],q[1],BK(x,q[1])+.012,q[2],q[3],.03));mk(gSph(),L.c2,hd,-HR*.3,HR*.4,-HR*.8,HR*.6,HR*.5,HR*.4)},
@@ -3227,7 +3354,7 @@ const LOOKP={
  thorn(ch,J,sp,hd,HR,TL,sx,x){const z=(a,b)=>-.35+Math.abs(a)*.3-(b-.27)*(b-.27)*.9;[[-.12,.17],[.1,.14],[0,.36],[-.18,.4],[.17,.33],[.06,.47]].forEach((q,i)=>mk(gSph(),i%2?'#5a8a30':'#6aa03a',sp,q[0],q[1],z(q[0],q[1])-.05,.1,.07,.05,-.2,0,q[0]));
   [[.15,.44],[-.06,.12]].forEach(q=>{const zz=z(q[0],q[1])-.08;mk(gCyl(1,1,6),'#f4ecd8',sp,q[0],q[1],zz,.008,.05,.008,-1.2);mk(gCapS(1.4),'#d83a2a',sp,q[0],q[1]+.006,zz-.026,.028,.022,.028,-1.2);mk(gSph(),'#f4f4f4',sp,q[0]+.008,q[1]+.01,zz-.04,.006)})},
  /* BIG MERV: JUST WANTS TO BE WARM. A bobble hat to go with the scarf. */
- merv(ch,J,sp,hd,HR,TL,sx,x){mk(gCapS(1.5),'#3a9ad8',hd,0,HR*.3,-HR*.06,HR*1.2,HR*1.05,HR*1.14,-.15);mk(gCyl(1,1,16),'#f4f0e0',hd,0,HR*.36,-HR*.04,HR*1.24,HR*.22,HR*1.17,-.15);for(let i=0;i<3;i++)mk(gTor(.18),'#f4f0e0',hd,0,HR*(.7+i*.22),-HR*(.1+i*.04),HR*(1.1-i*.2),HR*(1.0-i*.2),HR*.05,Math.PI/2-.15);mk(gSph(),'#f4f0e0',hd,0,HR*1.42,-HR*.26,HR*.36)},
+ merv(ch,J,sp,hd,HR,TL,sx,x){mk(gCapS(1.5),'#3a9ad8',hd,0,HR*.3,-HR*.06,HR*1.2,HR*1.05,HR*1.14,-.15);mk(gCyl(1,1,16),'#f4f0e0',hd,0,HR*.36,-HR*.04,HR*1.24,HR*.22,HR*1.17,-.15);for(let i=0;i<3;i++)mk(gTor(.18),'#f4f0e0',hd,0,HR*(.7+i*.22),-HR*(.1+i*.04),HR*(.97-i*.165),HR*(.92-i*.157),HR*.05,Math.PI/2-.15)/* fortieth pass: the bands are cut to the hat; they stood out past it like wire hoops */;mk(gSph(),'#f4f0e0',hd,0,HR*1.42,-HR*.26,HR*.36)},
  /* OFFICER TODD: the helmet strap undone, hanging. (The helmet itself is pulled down in HATX.) */
  todd(ch,J,sp,hd,HR,TL,sx,x){[-1,1].forEach(q=>{mk(gBox(),'#2a3a1c',hd,q*HR*1.06,-HR*.2,HR*.08,.012,HR*1.0,.02,0,0,q*.12);mk(gBox(),'#c8ccd4',hd,q*HR*1.0,-HR*.72,HR*.12,.022,.016,.022)})},
  /* PAPPY: a flat cap. He remembers when this was three tents; the cap remembers the tents. */
@@ -5609,6 +5736,172 @@ window.GXL=GXL;
  P.resize=function(w,h,dpr){GXL.init(this);GXL._dpr=dpr||1;return rs.call(this,w,h,GXL.ratio(w,h,dpr))};
  P.setArena=function(id){const was=this.ar;const r=sa.call(this,id);GXL.init(this);if(this.ar!==was)GXL.rig(this.ar);return r}}
 /* gx_skin.js: graphics swarm (fortieth pass). Ours. */
+/* =====================================================================
+   THE SKIN PASS: how the 42 are drawn (not how they move). Everything in this file is ours; roster.js and the fighter's look data are not touched.
+   The bodies were sound but read as grey-box primitives: flat colour, box feet, a triangle for a cap bill, ring fingers. This file finishes them like toys:
+   1. one toy material for every character (a soft two-tone ramp instead of plain Lambert, and the rim light they had), kept apart from the rooms' materials;
+   2. cloth drawn on a canvas and wrapped round the trunk (weave, pinstripe, gingham, fleece, fur, scales; collars, plackets, stitching), one texture per character, cached;
+   3. softer shapes where the corners showed: bevelled boxes, a shaped shoe with a sole, a curved cap bill, a mitten hand with a real thumb, covered knees;
+   4. a painted sheen on hair, baked into the vertex colours (no cost per frame);
+   5. buildChar is wrapped: the body comes out already folded into one mesh per joint, so the game, the portraits and the test gallery all draw the same thing.
+   Cost: no lights, no extra passes, nothing per frame. Draws per character are the same or lower than before (measured in the README).
+   ===================================================================== */
+const GXS={on:true,cloth:true};
+if(typeof location!=='undefined'&&/[?&]gxs=0/.test(location.search))GXS.on=false; /* ?gxs=0 on the page or the test gallery: the bodies as they were, for a before and after */
+
+/* ---- 1. the toy material ---- */
+/* A soft ramp: the lit side comes up to full quickly and holds, the turn into shade is a short soft band. Lambert's own slope is kept at a fifth so round things still read round.
+   Nothing wraps past the terminator, so a shadow map (the lights lane) has nothing new to fight with. */
+function gxsToon(m){if(m.userData.gxs)return m;m.userData.gxs=1;const ph=!!m.isMeshPhongMaterial,chunk=ph?'lights_phong_pars_fragment':'lights_lambert_pars_fragment';
+ m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <'+chunk+'>',T3.ShaderChunk[chunk].replace('float dotNL = saturate( dot( geometry.normal, directLight.direction ) );','float gxD=dot(geometry.normal,directLight.direction);float dotNL=mix(saturate(gxD),smoothstep(0.0,0.46,gxD)*0.9,0.8);'))
+  .replace('#include <output_fragment>','float gxV=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),rimK=gxV*gxV*gxV;outgoingLight+=rimK*(vec3(.24,.23,.2)+diffuseColor.rgb*.42)*(.3+.7*smoothstep(-.3,.5,normal.y));outgoingLight*=1.0-.4*smoothstep(.66,.9,gxV);\n#include <output_fragment>')};
+ m.customProgramCacheKey=()=>ph?'gxsP':'gxsL';return m}
+const GXS_M=new WeakMap();
+function gxsMat(m){if(m.userData.gxs||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial))return m;let t=GXS_M.get(m);if(!t){t=gxsToon(m.clone());GXS_M.set(m,t)}return t}
+const GXS_VCM=gxsToon(new T3.MeshLambertMaterial({vertexColors:true})),GXS_VCD=gxsToon(new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide}));
+
+/* ---- shapes ---- */
+/* limbs were ten-sided and it showed at the knee, where a ball meets the tube: fourteen now. Paid for below by drawing beads and buttons with far fewer triangles than a head. */
+gLimb=function(r0,r1,len,b,flat){const k='L'+[r0,r1,len,b||0].map(v=>v.toFixed(3)).join('_')+(flat?'f':'');if(GEO[k])return GEO[k];const pts=[new T3.Vector2(.001,-len-r1*.7),new T3.Vector2(r1*.8,-len-r1*.4)];
+ for(let i=10;i>=0;i--){const t=i/10;pts.push(new T3.Vector2(lerp(r0,r1,t)+(b||0)*Math.sin(Math.pow(t,.8)*Math.PI)*r0,-t*len))}if(flat)pts.push(new T3.Vector2(r0*.86,r0*.16),new T3.Vector2(.001,r0*.3));else pts.push(new T3.Vector2(r0*.8,r0*.45),new T3.Vector2(.001,r0*.7));return GEO[k]=new T3.LatheGeometry(pts,14)};
+function gxsBead(){return GEO.gxbead||(GEO.gxbead=new T3.SphereGeometry(1,9,6))}
+function gxsMid(){return GEO.gxmid||(GEO.gxmid=new T3.SphereGeometry(1,12,8))}
+/* one normal per place, so a bent box shades as one soft thing instead of six flat ones */
+function gxsSmooth(g){g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,acc={};
+ for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e4)+'_'+Math.round(p.getY(i)*1e4)+'_'+Math.round(p.getZ(i)*1e4),a=acc[k]||(acc[k]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}
+ for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e4)+'_'+Math.round(p.getY(i)*1e4)+'_'+Math.round(p.getZ(i)*1e4),a=acc[k],l=Math.hypot(a[0],a[1],a[2])||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g}
+/* a box with its edges taken off: 44 triangles, where the old corner was 12 and looked it */
+function gxsBevel(){if(GEO.gxb)return GEO.gxb;const g=new T3.BoxGeometry(1,1,1,3,3,3),p=g.attributes.position,e=.36,q=v=>Math.abs(v)>.4?Math.sign(v)*.5:Math.sign(v)*e;
+ for(let i=0;i<p.count;i++){let x=q(p.getX(i)),y=q(p.getY(i)),z=q(p.getZ(i));const ax=Math.abs(x)>.4,ay=Math.abs(y)>.4,az=Math.abs(z)>.4,nf=ax+ay+az;
+  /* a point on two or three faces at once is on an edge or a corner: pull it in */if(nf>=2){const k=nf===3?.9:.94;if(ax)x*=k;if(ay)y*=k;if(az)z*=k}p.setXYZ(i,x,y,z)}
+ return GEO.gxb=gxsSmooth(g)}
+/* a shoe: round at the heel, wider at the ball, the toe lower than the laces, flat underneath. Sits in the same box the old foot did. */
+function gxsShoe(){if(GEO.gxshoe)return GEO.gxshoe;const g=new T3.BoxGeometry(1,1,1,4,3,8),p=g.attributes.position,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ for(let i=0;i<p.count;i++){let x=p.getX(i)*2,y=p.getY(i),z=p.getZ(i)*2;const t=z*.5+.5,m=Math.max(Math.abs(x),Math.abs(z)),l=Math.hypot(x,z)||1,k=.72;
+  /* the plan: a square pushed most of the way to a circle */x+=(x/l*m-x)*k;z+=(z/l*m-z)*k;x*=.8+.2*ss(0,.62,t);
+  /* the top: full height over the ankle, falling to the toe; and rounded across */const h=1-.46*ss(.5,1,t),yl=y+.5;if(yl>.05){y=-.5+yl*h;if(yl>.9)x*=.74,z=z*.93+.02;else if(yl>.6)x*=.96}else{x*=.94;z*=.97}
+  p.setXYZ(i,x*.5,y,z*.5)}
+ return GEO.gxshoe=gxsSmooth(g)}
+/* the back of a hand: a pebble, not a block */
+function gxsPalm(){return GEO.gxpalm||(GEO.gxpalm=gxsSmooth(roundBox(1,1,1,.5)))}
+/* a cap bill: a rounded tongue, bowed down at the sides. Tip to +z. (It was a triangle, turned thirty degrees off.) */
+function gxsBill(){if(GEO.gxbill)return GEO.gxbill;const g=new T3.CylinderGeometry(1,1,1,14,1,false,-Math.PI/2,Math.PI),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setXYZ(i,x,p.getY(i)-1.5*x*x-.5*z*z,z*1.45-.5)}g.computeVertexNormals();return GEO.gxbill=g}
+
+/* ---- 4. hair sheen: which pieces on a head are hair ---- */
+const GXS_HAIRC={will:['#9a5a2c','#c88848'],erin:['#b84828','#e87848'],marcus:['#704828']};
+function gxsHairSet(c){const L=(typeof lookOf==='function'?lookOf(c):c.look),s={},add=h=>{if(h)s[new T3.Color(h).getHex()]=1};
+ if(L.hc&&L.hair!=='bald'){add(L.hc);add(shade(L.hc,.9));add(shade(L.hc,.85));add(shade(L.hc,.7))}else if(L.hc){add(L.hc);add(shade(L.hc,.9));add(shade(L.hc,.85))}add(L.beardc);(GXS_HAIRC[c.id]||[]).forEach(add);return s}
+
+/* ---- 2. cloth ---- */
+/* GXS_CLOTH: what the shirt is made of. p: heather (a tee), twill (work cloth), pin (a suit), poplin (a dress shirt), fleece (a hoodie), track (a tracksuit), gingham, check, pique (a polo),
+   weave (a robe), dots, grid, fur, scale. Ours, chosen from who they are in the roster bible:
+   the kings and the mayor wear a pinstripe; Ratchet's sport coat is as loud as he is; June's shirt is a kitchen gingham; the road men and the dome guard wear a pressed uniform shirt;
+   the two content men and Byron wear fleece; Corbin and Desmond are in tracksuits with piping; the Feed is a spreadsheet, so its robe has cells; the oracles' robes carry a few stars. */
+const GXS_CLOTH={will:{p:'heather'},erin:{p:'weave',vine:1},marcus:{p:'twill',placket:1},bibi:{p:'pin'},mama:{p:'heather'},corbin:{p:'track',pipe:'#f8f8f8'},derek:{p:'twill'},gasguy:{p:'twill',placket:1},
+ nexx:{p:'fleece'},ranger:{p:'twill',placket:1,flaps:1},gvir:{p:'poplin',placket:1},elder:{p:'weave'},oracle:{p:'weave',stars:'#9ffcff'},kael:{p:'twill',yoke:1},bobbys:{p:'heather'},byron:{p:'fleece'},ruby:{p:'fleece'},
+ algo:{p:'weave'},zeke:{p:'heather'},june:{p:'gingham'},brick:{p:'twill',placket:1},gary:{p:'twill'},glenn:{p:'pin'},trish:{p:'heather'},vern:{p:'twill',placket:1},desmond:{p:'track',pipe:'#ffffff'},volt:{p:'fleece'},
+ hank:{p:'twill',placket:1,flaps:1},todd:{p:'twill',placket:1,flaps:1},pappy:{p:'pin',placket:1},mort:{p:'weave',stars:'#d8b040'},edric:{p:'poplin',placket:1},ratchet:{p:'check'},kyron:{p:'pique',placket:2},saphhy:{p:'dots'},feed:{p:'grid'},
+ louie:{p:'fur'},beef:{p:'fur'},thorn:{p:'scale'},merv:{p:'scale'}};
+function gxsRnd(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+/* the trunk unrolled: 512 across is once round (the middle is the chest, the two ends meet down the spine), 256 up is waist to neck */
+function gxsClothTex(c,kind,top,top2){const D=GXS_CLOTH[c.id]||{p:kind==='dog'?'fur':kind==='shell'?'scale':'heather'},p=D.p;
+ const cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d'),R=gxsRnd(c.ix*7919+17),hx=parseInt(top.slice(1),16),lum=((hx>>16&255)*.3+(hx>>8&255)*.6+(hx&255)*.1)/255,
+  dk=(a)=>'rgba(0,0,0,'+a+')',lt=(a)=>'rgba(255,255,255,'+a+')',ink=lum>.3?dk:lt,Y=v=>256*(1-v);
+ g.fillStyle=top;g.fillRect(0,0,512,256);
+ const speck=(n,a,w,h)=>{for(let i=0;i<n;i++){g.fillStyle=R()<.5?dk(a):lt(a*(lum>.6||lum<.2?.6:1.2));g.fillRect(R()*512,R()*256,w,h)}};
+ if(p==='heather')speck(2600,.07,2,1);
+ else if(p==='twill'){g.strokeStyle=ink(.055);g.lineWidth=1;for(let x=-256;x<512;x+=5){g.beginPath();g.moveTo(x,256);g.lineTo(x+256,0);g.stroke()}speck(500,.04,2,2)}
+ else if(p==='pin'){g.fillStyle=lum>.5?dk(.16):lt(.26);for(let x=6;x<512;x+=16)g.fillRect(x,0,1.6,256);speck(400,.03,2,2)}
+ else if(p==='poplin'){g.fillStyle=dk(.05);for(let x=3;x<512;x+=8)g.fillRect(x,0,1,256)}
+ else if(p==='fleece'){speck(1800,.06,3,3);/* the ribbed band at the waist */g.fillStyle=dk(.14);g.fillRect(0,Y(.09),512,256);g.fillStyle=dk(.14);for(let x=0;x<512;x+=6)g.fillRect(x,Y(.09),2,256)}
+ else if(p==='track'){speck(300,.03,2,2);const pc=D.pipe||'#ffffff';/* piping: down each side and across the shoulders */g.fillStyle=pc;[128,384].forEach(x=>{g.fillRect(x-9,0,5,256);g.fillRect(x+4,0,5,256)});g.fillStyle=dk(.12);g.fillRect(0,Y(.08),512,256)}
+ else if(p==='gingham'){g.fillStyle=lt(.5);for(let x=0;x<512;x+=32)g.fillRect(x,0,16,256);for(let y=0;y<256;y+=32)g.fillRect(0,y,512,16)}
+ else if(p==='check'){g.fillStyle=dk(.13);for(let x=0;x<512;x+=32)g.fillRect(x,0,14,256);for(let y=0;y<256;y+=32)g.fillRect(0,y,512,14);g.fillStyle=lt(.35);for(let x=22;x<512;x+=32)g.fillRect(x,0,1.6,256);for(let y=22;y<256;y+=32)g.fillRect(0,y,512,1.6)}
+ else if(p==='pique'){g.fillStyle=dk(.06);for(let y=0;y<256;y+=4)for(let x=(y/4%2)*2;x<512;x+=4)g.fillRect(x,y,2,2)}
+ else if(p==='weave'||p==='grid'){g.fillStyle=ink(.05);for(let y=0;y<256;y+=3)g.fillRect(0,y,512,1);/* folds: a robe hangs in soft pleats */for(let i=0;i<16;i++){const x=i*32+R()*10,gr=g.createLinearGradient(x-9,0,x+9,0);gr.addColorStop(0,dk(0));gr.addColorStop(.5,dk(.13));gr.addColorStop(1,dk(0));g.fillStyle=gr;g.fillRect(x-9,Y(.8),18,256)}
+  if(p==='grid'){/* the Feed: cells */g.strokeStyle=(top2||'#ffffff');g.globalAlpha=.6;g.lineWidth=1.5;for(let x=0;x<=512;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,256);g.stroke()}for(let y=10;y<256;y+=20){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}g.globalAlpha=1;g.fillStyle=lt(.2);for(let i=0;i<22;i++)g.fillRect(Math.floor(R()*16)*32+4,10+Math.floor(R()*12)*20+7,8+R()*14,5)}
+  if(D.stars){g.fillStyle=D.stars;for(let i=0;i<26;i++){const x=R()*512,y=Y(.1+R()*.7),r=1.2+R()*1.6;g.globalAlpha=.5+R()*.4;g.beginPath();g.moveTo(x,y-r*2);g.lineTo(x+r*.6,y-r*.6);g.lineTo(x+r*2,y);g.lineTo(x+r*.6,y+r*.6);g.lineTo(x,y+r*2);g.lineTo(x-r*.6,y+r*.6);g.lineTo(x-r*2,y);g.lineTo(x-r*.6,y-r*.6);g.fill()}g.globalAlpha=1}
+  if(D.vine){/* Erin: a vine stitched round the yoke */g.strokeStyle=top2||'#c0a8f0';g.lineWidth=2;g.beginPath();for(let x=0;x<=512;x+=4){const y=Y(.83)+Math.sin(x/512*Math.PI*16)*4;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.fillStyle=top2||'#c0a8f0';for(let x=8;x<512;x+=32){g.beginPath();g.ellipse(x,Y(.83)-7,5,2.6,-.7,0,6.3);g.fill();g.beginPath();g.ellipse(x+16,Y(.83)+7,5,2.6,.7,0,6.3);g.fill()}}}
+ else if(p==='dots'){g.fillStyle=top2||lt(.6);for(let y=10;y<256;y+=26)for(let x=(Math.round(y/26)%2)*16+6;x<512;x+=32){g.beginPath();g.arc(x,y,4.5,0,6.3);g.fill()}}
+ else if(p==='fur'){/* short strokes lying downward, lighter and darker than the coat */g.lineCap='round';for(let i=0;i<1500;i++){const x=R()*512,y=R()*256,l=5+R()*8;g.strokeStyle=R()<.5?dk(.07):lt(.16);g.lineWidth=1.3;g.beginPath();g.moveTo(x,y);g.lineTo(x+(R()-.5)*3,y+l);g.stroke()}
+  if(D.spot){/* Beef: a brown saddle patch on the back, the colour of his ears */g.fillStyle=c.look.c2;[[0,90,70,54],[512,90,70,54],[440,170,30,22]].forEach(q=>{g.beginPath();g.ellipse(q[0],q[1],q[2],q[3],.2,0,6.3);g.fill()})}}
+ else if(p==='scale'){g.strokeStyle=dk(.16);g.lineWidth=2;for(let r=0;r<11;r++)for(let x=(r%2)*16;x<=512;x+=32){g.beginPath();g.arc(x,r*24-4,16,.15,Math.PI-.15);g.stroke()}g.fillStyle=lt(.07);for(let r=0;r<11;r++)for(let x=(r%2)*16;x<=512;x+=32){g.beginPath();g.ellipse(x,r*24+2,8,4,0,0,6.3);g.fill()}}
+ const cloth=kind==='human'||kind==='eye';
+ if(cloth){const st=lum>.3?dk(.3):lt(.34),dash=(x0,y0,x1,y1)=>{g.strokeStyle=st;g.lineWidth=1.6;g.setLineDash([5,4]);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.setLineDash([])};
+  /* side seams, and a stitched hem */if(p!=='track'&&p!=='weave'&&p!=='grid'){dash(128,Y(.86),128,256);dash(384,Y(.86),384,256)}if(p!=='fleece'&&p!=='track')dash(0,Y(.055),512,Y(.055));
+  /* the collar: a ribbed band where the cloth turns in to the neck */if(p!=='weave'&&p!=='grid'){g.fillStyle=p==='heather'||p==='dots'||p==='track'?(top2||shade(top,lum>.3?.78:1.3)):shade(top,lum>.3?.8:1.28);g.fillRect(0,0,512,Y(.945));g.fillStyle=dk(.14);for(let x=0;x<512;x+=5)g.fillRect(x,0,1.5,Y(.945));g.fillStyle=dk(.2);g.fillRect(0,Y(.945),512,1.5)}
+  else{g.fillStyle=top2||shade(top,1.3);g.fillRect(0,Y(.925),512,4);g.fillRect(0,0,512,Y(.965))}
+  if(D.yoke){g.strokeStyle=st;g.lineWidth=1.6;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,Y(.8));g.quadraticCurveTo(128,Y(.86),256,Y(.78));g.quadraticCurveTo(384,Y(.86),512,Y(.8));g.stroke();g.setLineDash([])}
+  if(D.placket){/* a button band down the front, stitched both sides, with buttons */const y1=D.placket===2?Y(.62):256;g.fillStyle=lt(lum>.6?.0:.07);g.fillRect(247,Y(.945),18,y1-Y(.945));g.fillStyle=dk(.07);g.fillRect(247,Y(.945),18,y1-Y(.945));dash(248,Y(.945),248,y1);dash(264,Y(.945),264,y1);
+   const bc=lum>.6?'#8a8a94':'#f4f0e4';for(let v=D.placket===2?.66:.14;v<.92;v+=D.placket===2?.12:.155){g.fillStyle=dk(.3);g.beginPath();g.arc(256.6,Y(v)+1,4.2,0,6.3);g.fill();g.fillStyle=bc;g.beginPath();g.arc(256,Y(v),3.8,0,6.3);g.fill();g.fillStyle=dk(.45);g.fillRect(254.5,Y(v)-.6,1.2,1.2);g.fillRect(256.6,Y(v)-.6,1.2,1.2)}}
+  if(D.flaps)[-1,1].forEach(q=>{/* two stitched pocket flaps, a uniform shirt */const x=256+q*52,y=Y(.7);g.fillStyle=dk(.08);g.beginPath();g.moveTo(x-20,y);g.lineTo(x+20,y);g.lineTo(x+20,y+10);g.lineTo(x,y+17);g.lineTo(x-20,y+10);g.fill();g.strokeStyle=st;g.lineWidth=1.4;g.setLineDash([4,3]);g.beginPath();g.moveTo(x-20,y);g.lineTo(x+20,y);g.lineTo(x+20,y+10);g.lineTo(x,y+17);g.lineTo(x-20,y+10);g.closePath();g.stroke();g.setLineDash([]);g.fillStyle=lum>.6?'#8a8a94':'#f4f0e4';g.beginPath();g.arc(x,y+10,2.6,0,6.3);g.fill()})}
+ /* painted shade: under the arms and in at the waist, a little light on the chest and the shoulder blades. Cheap, and it is most of why a toy looks finished. */
+ [128,384].forEach(x=>{const r=g.createRadialGradient(x,Y(.62),4,x,Y(.62),86);r.addColorStop(0,dk(.2));r.addColorStop(1,dk(0));g.fillStyle=r;g.fillRect(x-90,0,180,256)});
+ {const w=g.createLinearGradient(0,Y(.3),0,256);w.addColorStop(0,dk(0));w.addColorStop(1,dk(.16));g.fillStyle=w;g.fillRect(0,Y(.3),512,256);[256,0,512].forEach(x=>{const r=g.createRadialGradient(x,Y(.68),4,x,Y(.68),80);r.addColorStop(0,lt(lum>.6?.1:.09));r.addColorStop(1,lt(0));g.fillStyle=r;g.fillRect(x-90,0,180,256)})}
+ const t=new T3.CanvasTexture(cv);t.encoding=T3.sRGBEncoding;t.anisotropy=4;t.wrapS=T3.RepeatWrapping;return t}
+
+/* ---- 3 and 5. finishing a body ---- */
+function gxsFinish(ch){const J=ch.J,c=ch.c,kind=ch.kind,R=ch.root,box=gBox(),sph=gSph(),metal=kind==='robot';
+ /* the trunk gets its cloth. Its v runs with height (the lathe's own ran with the count of rings, which bunches on the bellied). */
+ if(GXS.cloth&&J.spine&&kind!=='robot'){const t=J.spine.children[0];if(t&&t.isMesh&&t.geometry.type==='LatheGeometry'&&!t.material.map){const p=t.geometry.attributes.position,uv=t.geometry.attributes.uv;let y0=1e9,y1=-1e9;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y}
+   for(let i=0;i<p.count;i++)uv.setY(i,(p.getY(i)-y0)/(y1-y0));uv.needsUpdate=true;const top='#'+t.material.color.getHexString(),L=typeof lookOf==='function'?lookOf(c):c.look;
+   const m=gxsToon(new T3.MeshLambertMaterial({map:gxsClothTex(c,kind,top,kind==='human'||kind==='eye'?(L.top2||''):'')}));m.side=t.material.side;t.material=m;ch.cloth=t}}
+ /* the neck is a post on the shoulders, not a joint of its own: one draw fewer, which pays for the cloth */
+ if(J.neck&&J.neck.children[0]&&J.neck.children[0].isMesh&&J.neck.children[0].geometry.type==='CylinderGeometry'){const n=J.neck.children[0];n.position.add(J.neck.position);J.spine.add(n)}
+ /* the name and number on the back: the strip they are printed on was one size for everybody, so it stood off a slim back like a sandwich board and a belly came through the bottom of it.
+    Now it is cut to the back it is on: just proud of the shirt, or of the vest or overalls where there are any. */
+ if(ch.cloth)for(const d of J.spine.children){if(!(d.isMesh&&d.material.map&&d.material.transparent&&d.geometry.type==='CylinderGeometry'))continue;const P=d.geometry.parameters,profs=[];/* a hood hangs over the name: the print sits lower on a hoodie */if((typeof lookOf==='function'?lookOf(c):c.look).hood)d.position.y-=.05;
+  for(const l of J.spine.children){if(!(l.isMesh&&l.geometry.type==='LatheGeometry'&&Math.abs(l.position.y)<1e-6))continue;const tp=l.geometry.attributes.position,pr=[];for(let i=0;i<tp.count;i++)if(Math.abs(tp.getX(i))<1e-4&&tp.getZ(i)<0)pr.push([tp.getY(i),-tp.getZ(i)]);pr.sort((a,b)=>a[0]-b[0]);if(pr.length>1)profs.push(pr)}
+  if(!profs.length)continue;const r1=(pr,y)=>{if(y<pr[0][0]-.004||y>pr[pr.length-1][0]+.004)return 0;for(let i=1;i<pr.length;i++)if(y<=pr[i][0]){const a=pr[i-1],b=pr[i];return a[1]+(b[1]-a[1])*Math.max(0,y-a[0])/((b[0]-a[0])||1)}return pr[pr.length-1][1]},rAt=y=>{let m=0;for(const pr of profs)m=Math.max(m,r1(pr,y));return m};
+  const NR=8,NC=10,v=[],uv=[],ix=[];for(let r=0;r<=NR;r++){const t=r/NR,y=P.height/2-P.height*t,rad=rAt(y+d.position.y)+.005;for(let k=0;k<=NC;k++){const th=P.thetaStart+P.thetaLength*k/NC;v.push(Math.sin(th)*rad,y,Math.cos(th)*rad);uv.push(k/NC,1-t)}}
+  for(let r=0;r<NR;r++)for(let k=0;k<NC;k++){const a=r*(NC+1)+k,b=a+NC+1;ix.push(a,b,a+1,b,b+1,a+1)}const ge=new T3.BufferGeometry();ge.setAttribute('position',new T3.Float32BufferAttribute(v,3));ge.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));ge.setIndex(ix);ge.computeVertexNormals();ge.userData.gxs=1;d.geometry.dispose();d.geometry=ge}
+ const hs=gxsHairSet(c);
+ R.traverse(o=>{if(!o.isMesh)return;const par=o.parent,g=o.geometry,s=o.scale;
+  /* feet */
+  if((par===J.kL||par===J.kR)&&!metal){if(g===GEO.ft)o.geometry=gxsShoe();else if(g===box&&s.y<=.031&&s.z>=.25){/* the sole: the shoe's own outline, a touch proud of it */o.geometry=gxsShoe();s.x*=1.1;s.z*=1.05;o.position.y-=.004}}
+  else if(par===J.kL||par===J.kR){if(g===GEO.ft)o.geometry=gxsShoe()}
+  /* toe caps were a block stuck on the front of the foot: a rounded cap now */
+  if((par===J.kL||par===J.kR)&&o.geometry===box&&o.position.z>.15&&s.y>.05){o.geometry=gxsMid();s.set(s.x*.56,s.y*.6,s.z*.8);o.position.y-=.006;o.position.z-=.012}
+  /* cap bills */
+  if(g===GEO['c1_1_3']&&par===J.head){o.geometry=gxsBill();o.rotation.y=o.position.z<0?Math.PI:0;s.y=Math.max(s.y,.02)}
+  /* beads, buttons, studs: small round things do not need a head's worth of triangles */
+  if(g===sph){const mx=Math.max(s.x,s.y,s.z);if(mx<.027)o.geometry=gxsBead();else if(mx<.05||par===J.eL||par===J.eR)o.geometry=gxsMid()}
+  /* every other box big enough to see loses its corners */
+  if(o.geometry===box){const mn=Math.min(s.x,s.y,s.z),mx=Math.max(s.x,s.y,s.z);if(mn>=.011&&mx>=.03)o.geometry=gxsBevel()}
+  /* hair takes a sheen when it is baked */
+  if(hs[o.material.color.getHex()]&&gxsUnder(o,J.head)&&!o.material.map)o.userData.sheen=1;
+  o.material=gxsMat(o.material)});
+ if(ch.fm&&ch.fm.isMeshLambertMaterial)ch.fm=gxsMat(ch.fm);
+ /* hands: a mitten. The four fingers are one wide curl, the thumb is a proper thumb. */
+ ['L','R'].forEach(sd=>{const F=J['f'+sd],P=J['p'+sd];if(!F||!P)return;const hc=P.children[0]&&P.children[0].material;if(hc)F.children.filter(o=>o.isMesh&&o.geometry.type==='TorusGeometry').forEach((o,i)=>{if(i)F.remove(o);else{o.material=hc;o.position.x=0;o.scale.z*=3.5}});/* four rings read as a coil of rope round a handle: one wide curl instead */
+  /* the hole through the curl is filled with the heel of the hand, in shade: an empty hand is a fist, not a hook, and a held handle sits in flesh */if(hc)mk(gxsBead(),gxsMat(mat(shade('#'+hc.color.getHexString(),.8))),F,0,0,0,.043,.0175,.0175);
+  if(P.children[0]&&P.children[0].geometry===GEO.ft){P.children[0].geometry=gxsPalm();P.children[0].scale.multiplyScalar(1.06)}
+  const th=P.children[1];if(th&&th.isMesh){th.scale.set(1.25,1.45,1.5)}});
+ /* knees: the ball was the same size as the two tube ends it joins and came through between their flats in scallops. A shade smaller, it only shows when the leg bends, which is its job. */
+ ['kL','kR'].forEach(k=>{const o=J[k]&&J[k].children[0];if(o&&o.isMesh&&o.geometry===gSph()&&!metal){o.scale.multiplyScalar(.955);o.geometry=gxsMid()}});
+ R.updateMatrixWorld(true);bake(R);R.userData.baked=1;return ch}
+function gxsUnder(o,top){for(let p=o.parent;p;p=p.parent)if(p===top)return true;return false}
+
+/* the fold, ours: the same as the one in models.js (one mesh per joint for the plain pieces), plus: it keeps colours a piece already carries (so folding twice is safe),
+   and it paints the sheen into hair: a light band where the head turns over toward the top, darker underneath. Painted once, costs nothing after. */
+bake=function(root){root.traverse(g=>{if(g.isMesh||g.isSprite||g.isLine)return;
+ const ms=g.children.filter(o=>o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.map&&!o.material.transparent&&o.material.emissive.getHex()===0&&!o.children.length);
+ for(const side of[T3.FrontSide,T3.DoubleSide]){const list=ms.filter(o=>o.material.side===side);if(list.length<2&&!(list.length&&list[0].userData.sheen))continue;let n=0;
+  const parts=list.map(o=>{o.updateMatrix();let ge=o.geometry.clone().applyMatrix4(o.matrix);if(ge.index){const t=ge.toNonIndexed();ge.dispose();ge=t}n+=ge.attributes.position.count;return{ge,c:o.material.color,sh:o.userData.sheen}});
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let k=0;
+  for(const p of parts){const cnt=p.ge.attributes.position.count,vc=p.ge.attributes.color,na=p.ge.attributes.normal.array;pos.set(p.ge.attributes.position.array,k*3);nor.set(na,k*3);
+   for(let i=0;i<cnt;i++){let r=p.c.r,gg=p.c.g,b=p.c.b;if(vc){r*=vc.getX(i);gg*=vc.getY(i);b*=vc.getZ(i)}
+    if(p.sh){const ny=na[i*3+1],d=(ny-.52)/.2,band=Math.exp(-d*d),f=(ny<0?1+ny*.28:1)*(1+band*.42),a=band*.085;r=r*f+a;gg=gg*f+a;b=b*f+a*.9}
+    col[(k+i)*3]=r;col[(k+i)*3+1]=gg;col[(k+i)*3+2]=b}k+=cnt;p.ge.dispose()}
+  const G=new T3.BufferGeometry();G.setAttribute('position',new T3.BufferAttribute(pos,3));G.setAttribute('normal',new T3.BufferAttribute(nor,3));G.setAttribute('color',new T3.BufferAttribute(col,3));G.userData.gxs=1;
+  list.forEach(o=>g.remove(o));g.add(new T3.Mesh(G,side===T3.DoubleSide?GXS_VCD:GXS_VCM))}})};
+
+/* every body that is built comes out finished */
+const _gxsBuild0=buildChar;
+buildChar=function(c,o){const ch=_gxsBuild0(c,o);GXS.last=ch;return GXS.on?gxsFinish(ch):ch};
+/* a portrait builds a body, takes its picture and throws it away: the folded meshes are that body's own, so they go with it (the view only knew to free the lathes) */
+if(typeof View!=='undefined'&&View.prototype.portraitOf){const p0=View.prototype.portraitOf;View.prototype.portraitOf=function(c,size){GXS.last=null;const r=p0.call(this,c,size),m=GXS.last;if(m)m.root.traverse(o=>{if(o.geometry&&o.geometry.userData.gxs)o.geometry.dispose()});GXS.last=null;return r}}
 /* gx_room.js: graphics swarm (fortieth pass). Ours.
    THE LOOK OF THE THREE ROOMS. Nothing here is read by the rules: the sizes, the walls and what the ball hits are ARENAS in core.js, untouched.
    This file wraps the builders in arenas.js (ARENA_BUILD.*, floorTex, wall, chalkLines, backArt) and, after each room is built,
@@ -5926,7 +6219,178 @@ GXR.dress.living=function(A,R){const g=R.g,ceil=R.ceil,hw=A.hw,D=A.depth,B=A.bac
  M.mesh(d,'gxLiving');
  /* a cornice that stands off the ceiling on three sides */
  const C=gxMB();[-1,1].forEach(s=>{C.box(s*(hw-.07),s*hw,H-.05,H,-D,B,W);C.box(s*(hw-.04),s*hw,H-.11,H-.05,-D,B,WS)});C.box(-hw,hw,H-.05,H,-D,-D+.07,W);C.box(-hw,hw,H-.11,H-.05,-D,-D+.04,WS);C.mesh(dc,'gxLivingCeil')};
-/* gx_fx.js: graphics swarm (fortieth pass). Ours. */
+/* gx_fx.js: graphics swarm (fortieth pass). Ours.
+   ONE POOL FOR EVERY EFFECT. Before this, view.js kept 90 glow sprites, 48 cut-out sprites and 10 trail sprites, each its own draw call.
+   Now everything that pops, puffs, falls or scuffs is one instanced mesh: one draw call, one 512px picture sheet drawn here on a canvas, flat arrays, nothing made per frame.
+   View.burst() and View.bit() keep their names and arguments and feed the pool, so every effect the game already had still fires from where it did.
+   On top of that this file adds what was missing: a bunt that looks like its kind, a trail per pitch, seams on the ball, scuffs and marks that stay a while, comic marks over heads, a calm home run per room, real paper confetti.
+   Nothing here flashes: no full-screen light, nothing that blinks. All pictures and all effects in this file are ours (no canon text is drawn). */
+const FXN=640,FXC={dot:0,puff:1,star:2,spark:3,ring:4,streak:5,paper:6,sweat:7,anger:8,steam:9,bang:10,quest:11,gloom:12,spiral:13,scuff:14,crack:15,smudge:16,cross:17,chev:18,heart:19,note:20,leaf:21,fluff:22,curl:23,diamond:24,pop:25,shine:26},FXS0=28;
+const FX={ev:'',paper:false,cur:0,n:0,shp:{},K:{},tl:0,tx:0,ty:0,tz:0,td:0,tph:0,sa:0,acc:0,
+ px:new Float32Array(FXN),py:new Float32Array(FXN),pz:new Float32Array(FXN),vx:new Float32Array(FXN),vy:new Float32Array(FXN),vz:new Float32Array(FXN),lf:new Float32Array(FXN),mx:new Float32Array(FXN),gr:new Float32Array(FXN),dg:new Float32Array(FXN),
+ s0:new Float32Array(FXN),s1:new Float32Array(FXN),as:new Float32Array(FXN),rt:new Float32Array(FXN),sn:new Float32Array(FXN),cl:new Uint8Array(FXN),md:new Uint8Array(FXN),ad:new Float32Array(FXN),cr:new Float32Array(FXN),cg:new Float32Array(FXN),cb:new Float32Array(FXN),
+ al:new Float32Array(FXN),fo:new Float32Array(FXN),fl:new Uint8Array(FXN),ph:new Float32Array(FXN)};
+/* the picture sheet: 8 x 8 cells of 64. White cells are tinted by the particle's colour; a dark outline stays dark under any tint, which is what makes them read as drawn */
+const FXD={
+ dot:g=>{const r=g.createRadialGradient(32,32,0,32,32,30);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.3,'rgba(255,255,255,.6)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},
+ puff:g=>{const C=[[22,36,14],[36,26,15],[44,40,12],[30,42,13]];g.fillStyle='rgba(70,58,46,.32)';C.forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2]+2,0,6.3);g.fill()});g.fillStyle='#fff';C.forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,6.3);g.fill()});g.fillStyle='rgba(0,0,0,.1)';g.beginPath();g.arc(33,45,11,0,3.15);g.fill()},
+ star:g=>{g.beginPath();for(let i=0;i<10;i++){const a=i*.6283-1.5708,r=i%2?11:26;g.lineTo(32+Math.cos(a)*r,33+Math.sin(a)*r)}g.closePath();g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#3a2408';g.stroke();g.fillStyle='#fff';g.fill();g.fillStyle='rgba(255,255,255,.9)'},
+ spark:g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,3);g.quadraticCurveTo(34,30,61,32);g.quadraticCurveTo(34,34,32,61);g.quadraticCurveTo(30,34,3,32);g.quadraticCurveTo(30,30,32,3);g.fill()},
+ ring:g=>{g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(32,32,25,0,6.3);g.stroke()},
+ streak:g=>{const r=g.createLinearGradient(4,0,60,0);r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.7,'rgba(255,255,255,.95)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.beginPath();g.ellipse(32,32,28,9,0,0,6.3);g.fill()},
+ paper:g=>{g.fillStyle='#fff';g.fillRect(10,18,44,28);g.fillStyle='rgba(0,0,0,.14)';g.fillRect(10,36,44,10)},
+ sweat:g=>{g.beginPath();g.moveTo(32,5);g.quadraticCurveTo(52,34,46,46);g.arc(32,44,14,0,3.1416);g.quadraticCurveTo(12,34,32,5);g.closePath();g.lineWidth=5;g.strokeStyle='#1f5a8a';g.stroke();g.fillStyle='#9fdcff';g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(26,40,3.5,6,.4,0,6.3);g.fill()},
+ anger:g=>{g.lineCap='round';[[7,'#4a0a08'],[4,'#ff3a2a']].forEach(w=>{g.lineWidth=w[0];g.strokeStyle=w[1];for(let i=0;i<4;i++){g.save();g.translate(32,32);g.rotate(i*1.5708);g.beginPath();g.moveTo(6,24);g.quadraticCurveTo(7,8,24,6);g.stroke();g.restore()}})},
+ steam:g=>{g.lineCap='round';[[9,'rgba(70,70,80,.6)'],[6,'#fff']].forEach(w=>{g.lineWidth=w[0];g.strokeStyle=w[1];[20,34,48].forEach((x,i)=>{g.beginPath();g.moveTo(x,54-i%2*6);g.bezierCurveTo(x-9,42,x+9,30,x,12+i%2*6);g.stroke()})})},
+ bang:g=>{g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#3a2408';g.fillStyle='#ffd23a';g.beginPath();g.moveTo(24,5);g.lineTo(40,5);g.lineTo(36,40);g.lineTo(28,40);g.closePath();g.stroke();g.fill();g.beginPath();g.arc(32,52,6,0,6.3);g.stroke();g.fill()},
+ quest:g=>{g.font='900 58px "Arial Black",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#1c2a4a';g.strokeText('?',32,35);g.fillStyle='#bfe0ff';g.fillText('?',32,35)},
+ gloom:g=>{g.lineCap='round';[[7,'#1a1c3a'],[4,'#8a90d8']].forEach(w=>{g.lineWidth=w[0];g.strokeStyle=w[1];[[14,10,40],[26,6,52],[38,10,46],[50,8,34]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[0],l[2]);g.stroke()})})},
+ spiral:g=>{g.lineCap='round';[[8,'#3a2408'],[4.5,'#ffe07a']].forEach(w=>{g.lineWidth=w[0];g.strokeStyle=w[1];g.beginPath();for(let a=0;a<15;a+=.2){const r=2+a*1.6;g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}g.stroke()})},
+ scuff:g=>{g.lineCap='round';g.strokeStyle='#fff';[[6,24,58,25,5,.9],[10,32,54,33,7,.7],[4,40,50,41,4,.8],[18,17,46,18,3,.5],[14,47,40,48,3,.5]].forEach(l=>{g.globalAlpha=l[5];g.lineWidth=l[4];g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()});g.globalAlpha=1},
+ crack:g=>{g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';for(let i=0;i<7;i++){const a=i*.9+.3,r=17+(i*7)%11;g.lineWidth=3.2-i%3*.6;g.beginPath();g.moveTo(32+Math.cos(a)*5,32+Math.sin(a)*5);g.lineTo(32+Math.cos(a+.25)*r*.55,32+Math.sin(a+.25)*r*.55);g.lineTo(32+Math.cos(a-.08)*r,32+Math.sin(a-.08)*r);g.stroke()}g.fillStyle='#fff';g.beginPath();g.arc(32,32,7,0,6.3);g.fill()},
+ smudge:g=>{const r=g.createRadialGradient(32,32,4,32,32,28);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.6,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},
+ cross:g=>{g.lineCap='round';[[15,'#3a0a08'],[9,'#fff']].forEach(w=>{g.lineWidth=w[0];g.strokeStyle=w[1];g.beginPath();g.moveTo(14,14);g.lineTo(50,50);g.moveTo(50,14);g.lineTo(14,50);g.stroke()})},
+ chev:g=>{g.lineCap='round';g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=8;g.beginPath();g.moveTo(12,40);g.lineTo(32,18);g.lineTo(52,40);g.stroke()},
+ heart:g=>{g.beginPath();g.moveTo(32,54);g.bezierCurveTo(2,32,14,6,32,22);g.bezierCurveTo(50,6,62,32,32,54);g.lineWidth=5;g.strokeStyle='#5a1030';g.stroke();g.fillStyle='#fff';g.fill()},
+ note:g=>{g.lineWidth=5;g.strokeStyle='#22183a';g.fillStyle='#fff';g.beginPath();g.ellipse(22,46,10,7.5,-.3,0,6.3);g.stroke();g.fill();g.beginPath();g.moveTo(31,44);g.lineTo(31,9);g.lineTo(50,16);g.lineTo(50,27);g.lineTo(36,22);g.lineTo(36,44);g.closePath();g.stroke();g.fill()},
+ leaf:g=>{g.beginPath();g.moveTo(8,50);g.quadraticCurveTo(12,12,54,10);g.quadraticCurveTo(52,50,8,50);g.lineWidth=4;g.strokeStyle='#2a3a14';g.stroke();g.fillStyle='#fff';g.fill();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=2.5;g.beginPath();g.moveTo(12,48);g.lineTo(46,18);g.stroke()},
+ fluff:g=>{g.strokeStyle='rgba(255,255,255,.9)';g.lineCap='round';g.lineWidth=2.2;for(let i=0;i<12;i++){const a=i*.5236;g.beginPath();g.moveTo(32,32);g.lineTo(32+Math.cos(a)*24,32+Math.sin(a)*24);g.stroke()}g.fillStyle='#fff';g.beginPath();g.arc(32,32,7,0,6.3);g.fill()},
+ curl:g=>{g.fillStyle='#fff';g.beginPath();g.arc(32,32,26,.4,4.3);g.arc(38,34,20,4.2,.6,true);g.closePath();g.fill()},
+ diamond:g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,4);g.lineTo(50,32);g.lineTo(32,60);g.lineTo(14,32);g.closePath();g.fill();g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.moveTo(32,32);g.lineTo(50,32);g.lineTo(32,60);g.closePath();g.fill()},
+ pop:g=>{const C=[[24,28,13],[40,26,12],[32,42,13],[22,42,9],[43,40,9]];g.fillStyle='#5a4420';C.forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2]+2.5,0,6.3);g.fill()});g.fillStyle='#fff6d8';C.forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,6.3);g.fill()});g.fillStyle='#e8b850';g.beginPath();g.arc(32,34,6,0,6.3);g.fill()},
+ shine:g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,2);g.lineTo(37,27);g.lineTo(62,32);g.lineTo(37,37);g.lineTo(32,62);g.lineTo(27,37);g.lineTo(2,32);g.lineTo(27,27);g.closePath();g.fill()}};
+const FXVS='attribute vec3 iP;attribute vec4 iA;attribute vec4 iB;attribute vec2 iC;varying vec2 vUv;varying vec4 vC;varying float vAd;void main(){float c=cos(iA.z),s=sin(iA.z);vec2 q=position.xy*iA.xy;q=vec2(q.x*c-q.y*s,q.x*s+q.y*c);float cy=floor(iA.w/8.),cx=iA.w-cy*8.;vUv=(vec2(cx,7.-cy)+uv*.94+.03)/8.;vC=iB;vAd=iC.y;vec4 mv;if(iC.x<.5){mv=modelViewMatrix*vec4(iP,1.);mv.xy+=q;}else{vec3 w=iP+(iC.x<1.5?vec3(q.x,0.,-q.y):iC.x<2.5?vec3(q.x,q.y,0.):vec3(0.,q.y,q.x));mv=modelViewMatrix*vec4(w,1.);}gl_Position=projectionMatrix*mv;}';
+/* one blend for both kinds: colour times alpha goes in, and a glowing particle simply does not cover what is behind it */
+const FXFS='uniform sampler2D map;varying vec2 vUv;varying vec4 vC;varying float vAd;void main(){vec4 t=texture2D(map,vUv);float a=t.a*vC.a;if(a<.004)discard;gl_FragColor=vec4(t.rgb*vC.rgb,1.);\n#include <encodings_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAd));}';
+function fxInit(V){if(V._fx)return;V._fx=true;
+ const cv=document.createElement('canvas');cv.width=cv.height=512;const g=cv.getContext('2d'),cell=(i,fn)=>{g.save();g.translate((i%8)*64,Math.floor(i/8)*64);g.beginPath();g.rect(0,0,64,64);g.clip();fn(g);g.restore()};
+ for(const k in FXC)cell(FXC[k],FXD[k]);/* the cut-out pictures view.js already had (stars, leaves, whose super throws what) go on the same sheet */Object.keys(SHPD).forEach((k,i)=>{if(FXS0+i>63)return;FX.shp[k]=FXS0+i;cell(FXS0+i,SHPD[k])});
+ const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;tx.anisotropy=2;FX.tex=tx;
+ const pg=new T3.PlaneGeometry(1,1),ge=new T3.InstancedBufferGeometry();ge.index=pg.index;ge.setAttribute('position',pg.attributes.position);ge.setAttribute('uv',pg.attributes.uv);
+ const at=(n,k)=>{const a=new T3.InstancedBufferAttribute(new Float32Array(FXN*k),k);a.setUsage(T3.DynamicDrawUsage);ge.setAttribute(n,a);return a};FX.aP=at('iP',3);FX.aA=at('iA',4);FX.aB=at('iB',4);FX.aC=at('iC',2);ge.instanceCount=0;FX.geo=ge;
+ const m=new T3.ShaderMaterial({uniforms:{map:{value:tx}},vertexShader:FXVS,fragmentShader:FXFS,transparent:true,depthWrite:false,side:T3.DoubleSide,blending:T3.CustomBlending,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor,toneMapped:false});
+ FX.mesh=new T3.Mesh(ge,m);FX.mesh.frustumCulled=false;FX.mesh.renderOrder=1;FX.mesh.visible=false;FX.mesh.userData.keep=1;V.scene.add(FX.mesh);
+ /* the old sprite pools are not drawn any more: take them out of the scene (their loops in view.js then walk empty lists) */
+ for(const p of V.parts)V.dyn.remove(p.s);V.parts.length=0;for(const b of V.bits)V.dyn.remove(b.s);V.bits.length=0;V.trail.forEach(s=>s.visible=false);
+ /* what must stay on top of any effect: the pitch colour's disc, the ball's glow, the pitcher's target */V.ballGlow.renderOrder=2;V.ballRing.renderOrder=3;V.ret.renderOrder=4;
+ /* SEAMS. The ball was a plain cream ball with two hoops. Now it is a stitched ball: white hide, one red seam that goes round it twice, with its stitches, drawn once. The paint stays white so the hitter's-eye colour still tints the whole ball true. */
+ {const c2=document.createElement('canvas');c2.width=128;c2.height=64;const s=c2.getContext('2d');s.fillStyle='#fff';s.fillRect(0,0,128,64);const yy=(x,o)=>32+Math.sin(x/128*12.566+o)*17;[0].forEach(o=>{s.strokeStyle='#c8262a';s.lineWidth=3.2;s.beginPath();for(let x=-2;x<=130;x+=2)s.lineTo(x,yy(x,o));s.stroke();s.lineWidth=1.6;for(let x=0;x<128;x+=5){const y=yy(x,o),d=Math.cos(x/128*12.566+o)*1.6;s.beginPath();s.moveTo(x-d*2-1,y-5);s.lineTo(x+d*2+1,y+5);s.stroke()}});
+  const st=new T3.CanvasTexture(c2);st.encoding=T3.sRGBEncoding;st.wrapS=T3.RepeatWrapping;const bm=V.ball.material=V.ball.material.clone();bm.map=st;bm.emissiveMap=st;bm.needsUpdate=true;V.ball.children.forEach(o=>{if(o.isMesh)o.visible=false})}}
+const _fxc=new T3.Color();
+function fxK(c){if(typeof c!=='string')c=c[Math.floor(Math.random()*c.length)];let k=FX.K[c];if(!k){_fxc.set(c);k=FX.K[c]=[_fxc.r,_fxc.g,_fxc.b]}return k}
+/* one particle out of the pool, with plain defaults; the caller then sets what it needs on the arrays. When the pool is full the oldest slot in turn is taken over. */
+function fxP(cell,x,y,z,life,size,col){let i=FX.cur,n=0;while(FX.lf[i]>0&&n<FXN){i=i+1===FXN?0:i+1;n++}FX.cur=i+1===FXN?0:i+1;const k=fxK(col);
+ FX.cl[i]=cell;FX.px[i]=x;FX.py[i]=y;FX.pz[i]=z;FX.vx[i]=FX.vy[i]=FX.vz[i]=0;FX.lf[i]=FX.mx[i]=life;FX.gr[i]=0;FX.dg[i]=0;FX.s0[i]=FX.s1[i]=size;FX.as[i]=1;FX.rt[i]=0;FX.sn[i]=0;FX.md[i]=0;FX.ad[i]=0;FX.cr[i]=k[0];FX.cg[i]=k[1];FX.cb[i]=k[2];FX.al[i]=1;FX.fo[i]=1.6;FX.fl[i]=0;FX.ph[i]=Math.random()*6.28;return i}
+const fxR=()=>Math.random()-.5;
+/* fl bits: 1 bounces on the floor, 2 flutters like paper, 4 pops in, 8 sways as it falls */
+function fxStep(V,dt){const F=FX,T=V.t;let k=0;const P=F.aP.array,A=F.aA.array,Bc=F.aB.array,C=F.aC.array;
+ for(let pass=0;pass<2;pass++)for(let i=0;i<FXN;i++){if(F.lf[i]<=0)continue;const dec=F.md[i]>0;if(dec!==(pass===0))continue;
+  if(pass===0||!dec){F.lf[i]-=dt;if(F.lf[i]<=0)continue;if(!dec){F.vy[i]-=F.gr[i]*dt;if(F.dg[i]){const f=Math.max(0,1-F.dg[i]*dt);F.vx[i]*=f;F.vy[i]*=f;F.vz[i]*=f}F.px[i]+=F.vx[i]*dt;F.py[i]+=F.vy[i]*dt;F.pz[i]+=F.vz[i]*dt;if((F.fl[i]&1)&&F.py[i]<.04&&F.vy[i]<0){F.py[i]=.04;F.vy[i]*=-.4;F.vx[i]*=.6;F.vz[i]*=.6;F.sn[i]*=.6}F.rt[i]+=F.sn[i]*dt}}
+  const a=F.lf[i]/F.mx[i],u=1-a,fl=F.fl[i];let s=F.s0[i]+(F.s1[i]-F.s0[i])*u,sx=s;if(fl&4){const e=(F.mx[i]-F.lf[i])/.16;s*=e<.6?e/.6*1.25:e<1?1.25-(e-.6)/.4*.25:1;sx=s}if(fl&2)sx=s*Math.cos(F.ph[i]+T*9);
+  const j=k*3,q=k*4;P[j]=F.px[i]+((fl&8)?Math.sin(F.ph[i]+T*2.4)*.12:0);P[j+1]=F.py[i];P[j+2]=F.pz[i];A[q]=sx;A[q+1]=s*F.as[i];A[q+2]=F.rt[i];A[q+3]=F.cl[i];Bc[q]=F.cr[i];Bc[q+1]=F.cg[i];Bc[q+2]=F.cb[i];Bc[q+3]=F.al[i]*Math.min(1,a*F.fo[i]);C[k*2]=F.md[i];C[k*2+1]=F.ad[i];k++}
+ F.n=k;F.geo.instanceCount=k;F.mesh.visible=k>0;if(k){F.aP.updateRange.count=k*3;F.aA.updateRange.count=k*4;F.aB.updateRange.count=k*4;F.aC.updateRange.count=k*2;F.aP.needsUpdate=F.aA.needsUpdate=F.aB.needsUpdate=F.aC.needsUpdate=true}}
+/* ---- the two old doors into the particles, same arguments, new pool ---- */
+View.prototype.burst=function(x,y,z,n,col,sp,life,size,grav){fxInit(this);const ev=FX.ev;
+ /* these three moments are drawn new below (fxEvent); the old dots for them are not also thrown */if((ev==='bunt'&&y>.1)||ev==='catch'||ev==='pickup'||ev==='flyout')return;
+ const g=grav===undefined?4:grav,paper=FX.paper||(ev==='hr'&&Array.isArray(col)&&col.length>3),puff=!paper&&g===0&&(y<.2||size>=.3);
+ for(let k=0;k<n;k++){const l=life*(.6+Math.random()*.6),s=size*(.6+Math.random()*.8),i=fxP(paper?6:puff?1:0,x,y,z,l,paper?s*.42:puff?s*.6:s,col);FX.vx[i]=fxR()*sp;FX.vy[i]=Math.random()*sp*.9;FX.vz[i]=fxR()*sp;FX.gr[i]=g;FX.fl[i]=1;
+  if(paper){/* paper, not light: it tumbles and comes down slowly */FX.fl[i]=3;FX.as[i]=.6;FX.gr[i]=Math.min(g,2.6);FX.dg[i]=1.3;FX.rt[i]=Math.random()*6.28;FX.sn[i]=fxR()*7;FX.mx[i]=FX.lf[i]=l*1.5}
+  else if(puff){FX.s1[i]=s*1.5;FX.al[i]=.8;FX.dg[i]=1.6;FX.rt[i]=Math.random()*6.28;FX.sn[i]=fxR()*2}
+  else if(g===0){FX.s1[i]=s*2.2;FX.al[i]=.9}else FX.ad[i]=1}};
+View.prototype.bit=function(x,y,z,n,k,sp,life,size,grav){fxInit(this);const arr=Array.isArray(k);for(let j=0;j<n;j++){const c=FX.shp[arr?k[Math.floor(Math.random()*k.length)]:k];if(c===undefined)continue;const i=fxP(c,x,y,z,life*(.7+Math.random()*.5),size*(.7+Math.random()*.6),'#ffffff');FX.vx[i]=fxR()*sp;FX.vy[i]=(.3+Math.random()*.9)*sp;FX.vz[i]=fxR()*sp;FX.gr[i]=grav===undefined?6:grav;FX.sn[i]=fxR()*12;FX.rt[i]=Math.random()*6.28;FX.fl[i]=5;FX.fo[i]=3}};
+/* ---- small makers ---- */
+const fxFloor=V=>V.ar&&V.ar.id==='sidelot'?['#b89868','#8a7050']:V.ar&&V.ar.id==='living'?['#e8dcc8','#d0c0a8']:['#d8d8d8','#b8b8b8'];
+function fxDust(V,x,z,n,sp,size){const c=fxFloor(V);for(let k=0;k<n;k++){const i=fxP(1,x+fxR()*.2,.06+Math.random()*.05,z+fxR()*.2,.35+Math.random()*.3,size*.5,c);FX.vx[i]=fxR()*sp;FX.vy[i]=Math.random()*sp*.45;FX.vz[i]=fxR()*sp;FX.dg[i]=3;FX.s1[i]=size*1.5;FX.al[i]=.75;FX.rt[i]=Math.random()*6.28;FX.sn[i]=fxR()*2}}
+/* a ring that opens: in the air facing the camera (mode 0) or flat on the floor (mode 1) */
+function fxRing(x,y,z,a,b,life,col,mode,al){const i=fxP(4,x,y,z,life,a,col);FX.s1[i]=b;FX.md[i]=mode||0;FX.al[i]=al||.8;FX.fo[i]=1.2;return i}
+function fxSparks(x,y,z,n,col,sp,size,life,add){for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.4,i=fxP(3,x+Math.cos(a)*.04,y+Math.sin(a)*.04,z,life*(.8+Math.random()*.4),size,col);FX.vx[i]=Math.cos(a)*sp;FX.vy[i]=Math.sin(a)*sp;FX.vz[i]=fxR()*sp*.3;FX.dg[i]=5;FX.s1[i]=size*.3;FX.ad[i]=add?1:0;FX.rt[i]=a}}
+function fxStars(x,y,z,n,col,sp,size,life,grav){for(let k=0;k<n;k++){const i=fxP(2,x,y,z,life*(.8+Math.random()*.4),size*(.8+Math.random()*.4),col);FX.vx[i]=fxR()*sp;FX.vy[i]=(.4+Math.random()*.7)*sp;FX.vz[i]=fxR()*sp;FX.gr[i]=grav===undefined?5:grav;FX.sn[i]=fxR()*9;FX.rt[i]=Math.random()*6.28;FX.fl[i]=5;FX.fo[i]=3}}
+/* a mark that stays on the floor a while and fades: a slide's scuff, where a ball came down */
+function fxDecal(cell,x,z,sx,sy,rot,col,al,life){const i=fxP(cell,x,.024+Math.random()*.006,z,life,sx,col);FX.md[i]=1;FX.as[i]=sy/sx;FX.rt[i]=rot;FX.al[i]=al;FX.fo[i]=4;return i}
+/* a mark on the wall or ceiling the ball hit: a crack and a pale ball print, gone in a few seconds. Returns false if it hit nothing flat. */
+function fxImpact(V,B,big){const A=V.G.arena,r=A.hr==='fence'?.22:.1;let m=0,x=B.x,y=B.y,z=B.z;if(y>A.ceil-.25){m=1;y=A.ceil-r}else if(z<-A.depth+.3){if(A.hr==='fence'&&y>A.fenceH)return false;m=2;z=-A.depth+r}else if(Math.abs(x)>A.hw-.3){m=3;x=(x>0?1:-1)*(A.hw-r)}else if(z>A.back-.3){m=2;z=A.back-r}else return false;
+ const s=big?.75:.42,rt=Math.random()*6.28;let i=fxP(16,x,y,z,big?11:6,s*.7,'#fff4d8');FX.md[i]=m;FX.al[i]=.4;FX.fo[i]=4;i=fxP(15,x,y,z,big?11:6,s,'#2a2420');FX.md[i]=m;FX.al[i]=.6;FX.fo[i]=4;FX.rt[i]=rt;FX.fl[i]=4;return true}
+/* ---- comic marks over heads ---- */
+const FXH={x:0,y:0,z:0,s:1};
+function fxModel(V,ch){if(!ch||!ch.id)return null;const a=V.models['0:'+ch.id],b=V.models['1:'+ch.id];return a&&a.root.visible?a:b&&b.root.visible?b:null}
+function fxHead(V,ch){const m=fxModel(V,ch);if(!m||!m.J||!m.J.head)return null;const e=m.J.head.matrixWorld.elements;if(!(e[13]>.05))return null;FXH.x=e[12];FXH.y=e[13];FXH.z=e[14];FXH.s=m.s||1;return FXH}
+/* how: 'pop' sits beside the head and floats up, 'fly' is thrown off it (sweat), 'rise' goes up and thins (steam), 'hang' stays over it (gloom) */
+function fxMark(V,ch,cell,n,how,col){const h=fxHead(V,ch);if(!h)return;const s=Math.min(1.25,Math.max(.8,h.s));for(let k=0;k<n;k++){const sd=k%2?-1:1,i=fxP(cell,h.x+sd*(.2+k*.05)*s,h.y+(.3+k*.06)*s,h.z,how==='fly'?.55:1.1+k*.12,(how==='fly'?.12:.2)*s,col||'#ffffff');FX.fl[i]=4;FX.fo[i]=3;
+  if(how==='fly'){FX.vx[i]=sd*(.7+Math.random()*.5);FX.vy[i]=1.1+Math.random()*.6;FX.gr[i]=5;FX.rt[i]=-sd*.6}else if(how==='rise'){FX.px[i]=h.x+(k-(n-1)/2)*.16*s;FX.vy[i]=.45;FX.s1[i]=.3*s;FX.fl[i]=12;FX.al[i]=.85}else if(how==='hang'){FX.px[i]=h.x+(k-(n-1)/2)*.2*s;FX.py[i]=h.y+.42*s;FX.vy[i]=-.08}else{FX.vy[i]=.22;FX.rt[i]=sd*-.2}}}
+/* ---- what each thing that happens looks like ---- */
+function fxEvent(V,e){const G=V.G,B=G.ball,k=e.e;
+ if(k==='bunt'){const bp=V.batPos||BOX;
+  if(e.whiff){/* nothing but air: two curls where the bat went */for(let j=0;j<2;j++){const i=fxP(23,bp.x-.25+j*.2,.85+j*.14,bp.z-.3,.32,.16,'#e8f0ff');FX.s1[i]=.3;FX.sn[i]=11;FX.al[i]=.6;FX.vx[i]=-.6}return}
+  const q=e.q||0,x=B.x,y=B.y,z=B.z,hot=e.sup?['#ff7a2a','#ffd23a']:null,c=hot||(e.perfect?'#ffffff':q>.65?'#fff0c0':q>.4?'#ffd890':'#d8b890');
+  if(e.type==='soft'){/* SOFT: a pat. A little cotton puff and one small ring, and it is over */for(let j=0;j<5;j++){const a=j*1.257+Math.random(),i=fxP(1,x,y,z,.34+Math.random()*.14,.09,hot||'#ffffff');FX.vx[i]=Math.cos(a)*1.1;FX.vy[i]=Math.sin(a)*.9+.2;FX.vz[i]=-Math.random()*.4;FX.dg[i]=4;FX.s1[i]=.24;FX.al[i]=.9;FX.rt[i]=Math.random()*6.28}fxRing(x,y,z,.07,.26+q*.1,.22,c,0,.7)}
+  else if(e.type==='power'){/* POWER: a crack. Spikes fly out from where they met, stars after them, one hard ring */fxSparks(x,y,z,8+Math.round(q*6),c,3+q*3.5,.13+q*.05,.2,!!hot);fxStars(x,y,z,e.perfect?6:1+Math.round(q*3),hot||'#ffd23a',2.4,.11,.75);fxRing(x,y,z,.1,.5+q*.25,.2,'#ffffff',0,.85)}
+  else{/* DRAG: pulled along. Dashes on the floor the way it went, and a low puff */const vx=B.vx||0,vz=B.vz||-1,d=Math.hypot(vx,vz)||1,ux=vx/d,uz=vz/d,rt=Math.atan2(-uz,ux);for(let j=0;j<3;j++){const i=fxP(5,x+ux*(.2+j*.42)+fxR()*.1,.04,z+uz*(.2+j*.42),.4+j*.07,.4,hot||'#ffffff');FX.md[i]=1;FX.as[i]=.5;FX.rt[i]=rt;FX.s1[i]=.75;FX.al[i]=.95}
+   for(let j=0;j<3;j++){const i=fxP(1,x,y,z,.34,.08,hot||'#fff6e0');FX.vx[i]=ux*1.5+fxR()*.8;FX.vy[i]=fxR()*.5;FX.vz[i]=uz*1.5;FX.dg[i]=4;FX.s1[i]=.2;FX.al[i]=.9}fxRing(x,y,z,.07,.3,.2,c,0,.7)}
+  if(e.perfect){/* dead on: six little glints round it */for(let j=0;j<6;j++){const a=j*1.047+.3,i=fxP(26,x+Math.cos(a)*.16,y+Math.sin(a)*.16,z,.42,.1,'#ffffff');FX.vx[i]=Math.cos(a)*1.1;FX.vy[i]=Math.sin(a)*1.1;FX.dg[i]=4;FX.s1[i]=.02;FX.sn[i]=3}}}
+ else if(k==='catch'||k==='pickup'||k==='flyout'){/* GLOVE POP: a ring that snaps open and five ticks round it; a ball picked off the floor only lifts a little dust */
+  if(k==='pickup'){if(B.y<.3)fxDust(V,B.x,B.z,2,.8,.16);return}fxRing(B.x,B.y,B.z,.06,k==='flyout'?.42:.3,.17,'#fff6d0',0,.9);fxSparks(B.x,B.y,B.z,5,'#fff6d0',2.2,.1,.15,false);if(k==='flyout'){fxStars(B.x,B.y,B.z,3,'#ffd23a',1.6,.1,.6);fxMark(V,e.ch,12,1,'hang')}}
+ else if(k==='tagman'){/* TAG: a spark between glove and runner, and the runner knows */const h=fxHead(V,e.ch),x=h?h.x:B.x,y=h?h.y-.4*h.s:B.y,z=h?h.z:B.z;fxSparks(x,y,z,7,'#ffe23a',2.6,.12,.2,true);fxStars(x,y,z,2,'#ffd23a',1.8,.1,.6);fxMark(V,e.ch,10,1,'pop')}
+ else if(k==='tagbase'||k==='safe'){/* chalk off the bag (tape dust in the basement, carpet fluff in the living room) */if(e.b>0&&e.b<5){const p=bpos(e.b);fxDust(V,p.x,p.z,k==='safe'?2:3,1,.2);if(k==='tagbase')fxRing(p.x,.035,p.z,.3,.85,.3,'#ffffff',1,.6)}}
+ else if(k==='close'){fxMark(V,e.ch,e.safe?26:12,e.safe?2:1,e.safe?'pop':'hang')}
+ else if(k==='land'){/* where it came down: a mark on the floor that stays a few seconds */const sl=V.ar.id==='sidelot';fxDecal(16,B.x,B.z,.26,.26,0,sl?'#5a4630':'#201c18',sl?.4:.22,5)}
+ else if(k==='foul'){/* FOUL: an X on the floor where it went foul, held for two seconds */const A=G.arena,x=Math.max(-A.hw+.4,Math.min(A.hw-.4,B.x)),z=Math.max(-A.depth+.4,Math.min(A.back-.4,B.z));let i=fxDecal(17,x,z,.55,.55,0,'#ff5a4a',.9,2.1);FX.fl[i]=4;FX.py[i]=.04;fxRing(x,.036,z,.3,.8,.5,'#ff8a7a',1,.6)}
+ else if(k==='clank'||k==='ceiling'){if(fxImpact(V,B,false))fxSparks(B.x,B.y,B.z,5,'#ffffff',1.8,.09,.18,false)}
+ else if(k==='grd'){fxImpact(V,B,false);fxStars(B.x,B.y,B.z,3,'#ffd23a',2,.12,.7)}
+ else if(k==='hr'){/* HOME RUN: the wall keeps the mark, and the room answers in its own way for a few seconds (fxFrame). No lights. */fxImpact(V,B,true);V.fxHr={t:V.t,x:B.x,y:Math.max(.6,B.y),z:B.z,col:e.ch.col};fxMark(V,G.pitcher(),12,3,'hang');fxMark(V,e.ch,20,2,'pop',e.ch.col)}
+ else if(k==='score'){fxStars(0,.25,0,4,'#ffd23a',1.5,.12,.8,2);fxRing(0,.035,0,.2,1,.45,'#ffd23a',1,.6)}
+ else if(k==='super'){/* SUPER ARMED: arrows climb round the hitter in their colour and a ring opens on the floor. It rises; it does not flash. */const bp=V.batPos||BOX,c=e.ch.col;for(let j=0;j<12;j++){const a=j*.5236,i=fxP(18,bp.x+Math.cos(a)*.42,.1+(j%3)*.22,bp.z+Math.sin(a)*.42,.8+(j%3)*.1,.15,j%3===1?'#ffffff':c);FX.vy[i]=1.5+(j%2)*.5;FX.dg[i]=1.2;FX.s1[i]=.07;FX.al[i]=.85;FX.fo[i]=2.5}fxRing(bp.x,.036,bp.z,.35,2.3,.6,c,1,.8);fxRing(bp.x,.037,bp.z,.2,1.5,.75,'#ffd23a',1,.7)}
+ else if(k==='hbp'){fxMark(V,e.ch,13,1,'pop');fxMark(V,e.ch,2,3,'fly','#ffd23a')}
+ else if(k==='k'){/* struck out: the vein and the steam */fxMark(V,e.ch,8,1,'pop');fxMark(V,e.ch,9,2,'rise');fxMark(V,e.p,26,1,'pop','#ffe890')}
+ else if(k==='strike'){if(e.how!=='foul'&&e.strikes<2)fxMark(V,G.batter,7,1,'fly')}
+ else if(k==='ball'){fxMark(V,G.pitcher(),7,e.balls>1?2:1,'fly')}
+ else if(k==='walk'){fxMark(V,G.pitcher(),9,2,'rise');fxMark(V,e.ch,20,1,'pop',e.ch.col)}
+ else if(k==='muff'||k==='bobble'){fxMark(V,e.f,7,3,'fly');fxMark(V,e.f,10,1,'pop')}
+ else if(k==='deflect'){fxMark(V,e.f,10,1,'pop')}
+ else if(k==='out'){if(e.how!=='k'&&e.how!=='fly')fxMark(V,e.ch,7,2,'fly')}
+ else if(k==='tired'){fxMark(V,e.ch,7,3,'fly');fxMark(V,e.ch,9,1,'rise')}
+ else if(k==='fireout'){fxMark(V,e.ch,9,2,'rise')}
+ else if(k==='hold'){fxMark(V,e.ch,10,1,'pop')}
+ else if(k==='wild'){fxMark(V,G.pitcher(),10,1,'pop');fxMark(V,G.pitcher(),7,2,'fly')}
+ else if(k==='recount'||k==='coach'){fxMark(V,e.ch||G.batter,11,1,'pop')}
+ else if(k==='pchange'){for(let j=0;j<6;j++){const i=fxP(26,MOUND.x+fxR()*.9,.3+Math.random()*1.2,MOUND.z+fxR()*.6,.7+Math.random()*.4,.12,j%2?'#ffffff':e.ch.col);FX.vy[i]=.4;FX.s1[i]=.02;FX.sn[i]=2;FX.fl[i]=4}}
+ else if(k==='newpa'){/* WALK-UP: a few glints in their colour come along behind them for a second and a half (fxFrame) */V.fxWalk={ch:e.ch,t:V.t,n:0}}}
+const _fxOn=View.prototype.on;View.prototype.on=function(e){fxInit(this);FX.ev=e.e;try{_fxOn.call(this,e)}finally{FX.ev=''}fxEvent(this,e)};
+/* THE TRAIL, one per pitch. heat: a tight comet that throws sparks. float: bubbles that hang and open. hook: curls that turn. sink: dashes that fall away. screw: a corkscrew. change: a dotted line that lingers. signature: diamonds and glints.
+   It is drawn in the hitter's-eye colour, and it only shows its kind where the colour is allowed to show: while the eye is open, or when nobody human is hitting. After the eye closes on a human hitter every pitch leaves the same plain cream trail, so the trail gives away nothing the eye did not.
+   Every piece is laid where the ball WAS, smaller than the ball's own disc, and drawn under the disc: it cannot cover the ball. */
+const FXTS={heat:.15,float:.42,hook:.2,sink:.2,screw:.11,change:.3,sig:.19};
+function fxTrailOne(V,ty,x,y,z,col,hr){let i;
+ if(ty==='heat'){i=fxP(0,x,y,z,.22,.15,col);FX.s1[i]=.02;FX.al[i]=.95;if(Math.random()<.3){i=fxP(3,x,y,z,.22,.07,col);FX.vx[i]=fxR()*1.6;FX.vy[i]=fxR()*1.6;FX.s1[i]=.01;FX.ad[i]=1}}
+ else if(ty==='float'){i=fxP(4,x,y,z,.6,.05,col);FX.s1[i]=.2;FX.vy[i]=.22;FX.al[i]=.65;FX.fo[i]=1.2}
+ else if(ty==='hook'){i=fxP(23,x,y,z,.34,.12,col);FX.s1[i]=.05;FX.sn[i]=12;FX.rt[i]=FX.tph;FX.al[i]=.8}
+ else if(ty==='sink'){i=fxP(5,x,y,z,.32,.2,col);FX.as[i]=.5;FX.rt[i]=1.5708;FX.gr[i]=4;FX.s1[i]=.06;FX.al[i]=.8}
+ else if(ty==='screw'){FX.tph+=.85;i=fxP(0,x+Math.cos(FX.tph)*.07,y+Math.sin(FX.tph)*.07,z,.34,.085,col);FX.s1[i]=.02;FX.al[i]=.9}
+ else if(ty==='change'){i=fxP(0,x,y,z,.55,.1,col);FX.s1[i]=.04;FX.al[i]=1;FX.fo[i]=1.1}
+ else if(ty==='sig'){FX.tph+=1;i=fxP((FX.tph|0)%2?24:26,x+fxR()*.05,y+fxR()*.05,z,.38,.1,col);FX.s1[i]=.02;FX.sn[i]=5;FX.al[i]=.85}
+ else{i=fxP(0,x,y,z,hr?.3:.15,hr?.16:.11,col);FX.s1[i]=.02;FX.al[i]=hr?.7:.55;if(hr&&Math.random()<.22){/* a ball on its way out leaves gold stars */i=fxP(2,x,y,z,.7,.13,'#ffd23a');FX.vx[i]=fxR()*.6;FX.vy[i]=.4;FX.gr[i]=1.5;FX.sn[i]=fxR()*6;FX.fl[i]=4;FX.fo[i]=3}}}
+/* how the seams turn, by pitch: [spin about x, tilt of the seams, spin about y]. Slow enough to see which way it is turning (the old spin was ten turns a second: a smear). */
+const FXSP={heat:[15,0,0],float:[1.2,0,0],hook:[-12,.7,0],sink:[-9,0,0],screw:[-12,-.7,0],change:[7,0,0],sig:[0,.3,13]};
+function fxFrame(V,dt,G){const t=V.t;FX.paper=!!(G&&G.phase==='final');if(!G){FX.tl=0;return}
+ const bp=V.ball.position,ph=G.phase,B=G.ball,live=ph==='live',A=G.arena;
+ /* seams */if(ph==='flight'&&V.sq<=.01&&V.ball.visible){const k=FXSP[G.ptype]||FXSP.heat;FX.sa+=dt;V.ball.rotation.set(k[0]*FX.sa,k[2]*FX.sa,k[1]+(G.ptype==='float'?Math.sin(t*5)*.3:0))}
+ /* trail */{const fast=V.ball.visible&&(ph==='flight'||(live&&(B.st==='loose'||B.st==='thrown')));if(!fast||dt<=0){if(dt>0)FX.tl=0}else{if(!FX.tl){FX.tl=1;FX.td=0;FX.tx=bp.x;FX.ty=bp.y;FX.tz=bp.z}
+   const dx=bp.x-FX.tx,dy=bp.y-FX.ty,dz=bp.z-FX.tz,d=Math.hypot(dx,dy,dz);if(d>2.5||(live&&d/dt<2.5)){FX.td=0}else if(d>0){const typed=ph==='flight'&&(!G.off.human||!!V.eyeOn),ty=typed?G.ptype:'',fl=V.flame||(ph==='flight'&&!!G.fire[G.pitcher().id]),hr=V.mode==='hrball',col=typed?(EYECOL[ty]||'#ffffff'):fl?'#ff6a2a':'#ffd890',sp=FXTS[ty]||(hr?.3:.17);
+    let n=0;const d0=FX.td;FX.td+=d;while(FX.td>=sp&&n<6){FX.td-=sp;n++;const f=Math.max(0,Math.min(.92,(n*sp-d0)/d));fxTrailOne(V,ty,FX.tx+dx*f,FX.ty+dy*f,FX.tz+dz*f,col,hr)}if(n===6)FX.td=0}FX.tx=bp.x;FX.ty=bp.y;FX.tz=bp.z}}
+ /* slides and dives: a scuff that stays on the floor, and dust dragged along while it lasts */
+ {const sl=A.id==='sidelot',lv=A.id==='living',sc=sl?'#e8dcc0':lv?'#3a2c22':'#f4f0e4',sa=sl?.5:lv?.2:.42;
+  for(const key in V.models){const m=V.models[key];if(!m.root.visible){m._fxX=undefined;continue}const x=m.root.position.x,z=m.root.position.z,dx=m._fxX===undefined?0:x-m._fxX,dz=m._fxX===undefined?0:z-m._fxZ,d=Math.hypot(dx,dz);m._fxX=x;m._fxZ=z;
+   if(m.slT!==undefined&&m.slT!==m._fxS){const start=m._fxS===undefined||m.slT-m._fxS>.7;m._fxS=m.slT;if(d>.004&&d<.5){if(start)fxDecal(14,x+dx/d*.55,z+dz/d*.55,1.25,.36,Math.atan2(-dz,dx),sc,sa,7);if(dt>0&&Math.random()<.5)fxDust(V,x+dx/d*.3,z+dz/d*.3,1,.7,.24)}}}
+  if(live&&G.fld)for(const f of G.fld){const m=V.models[(1-G.half)+':'+f.ch.id];if(!m)continue;const dv=f.anim==='dive'&&f.at<.6;if(dv&&!m._fxD){fxDust(V,f.x,f.z,4,1.6,.26)}else if(dv&&m._fxD===1&&f.at>.28){m._fxD=2;/* and lands */fxDust(V,m.root.position.x,m.root.position.z,6,2,.3);fxDecal(14,m.root.position.x,m.root.position.z,.9,.34,m.face?-m.face+1.5708:0,sc,sa*.8,6);continue}if(!dv)m._fxD=0;else if(!m._fxD)m._fxD=1}}
+ /* HOME RUN, per room, calm. basement: paper streamers come down off the pipes. side lot: leaves and dandelion fluff go by on the wind. living room: popcorn off the couch and a feather or two. */
+ if(V.fxHr){const H=V.fxHr,a=t-H.t;if(a>2.8||a<0)V.fxHr=null;else if(dt>0){FX.acc+=dt*(26-a*7);while(FX.acc>=1){FX.acc-=1;const id=A.id,top=Math.min(A.ceil-.15,H.y+1.6);let i;
+    if(id==='sidelot'){const lf=Math.random()<.65;i=fxP(lf?21:22,H.x-2.4+fxR()*2,H.y+.2+Math.random()*1.6,H.z+.4+Math.random()*2,2.4,lf?.16:.12,lf?['#7aa050','#c8a040','#d87830','#9ab848']:'#ffffff');FX.vx[i]=1.6+Math.random();FX.vy[i]=fxR()*.5;FX.gr[i]=lf?.7:.1;FX.sn[i]=lf?fxR()*5:.8;FX.fl[i]=lf?10:8;FX.fo[i]=3}
+    else if(id==='living'){const pc=Math.random()<.6;i=fxP(pc?25:22,H.x+fxR()*2.6,top-.2,H.z+.5+Math.random()*1.6,pc?1.8:2.6,pc?.11:.13,'#ffffff');FX.vx[i]=fxR()*.8;if(pc){FX.vy[i]=1.2+Math.random();FX.gr[i]=6;FX.sn[i]=fxR()*8;FX.fl[i]=1}else{FX.gr[i]=.35;FX.dg[i]=1;FX.sn[i]=1;FX.fl[i]=8}FX.fo[i]=3}
+    else{i=fxP(6,H.x+fxR()*3.2,top,H.z+.4+Math.random()*1.8,2.6,.17,[H.col,'#ffd23a','#ffffff','#ff8a7a']);FX.as[i]=2.6;FX.vx[i]=fxR()*.4;FX.gr[i]=1.1;FX.dg[i]=1.6;FX.rt[i]=fxR()*.5;FX.sn[i]=fxR()*1.5;FX.fl[i]=10;FX.fo[i]=3}}}}
+ /* walk-up */if(V.fxWalk){const W=V.fxWalk,a=t-W.t;if(a>1.6||a<0||ph==='live')V.fxWalk=null;else if(a>W.n*.11){W.n++;const m=fxModel(V,W.ch);if(m){const s=m.s||1,i=fxP(W.n%3?26:24,m.root.position.x+fxR()*.5*s,(.15+Math.random()*.7)*s,m.root.position.z+fxR()*.5*s,.6,.085,W.n%2?W.ch.col:'#ffffff');FX.vy[i]=.5;FX.s1[i]=.01;FX.sn[i]=3;FX.fl[i]=4}}}
+ /* THE FINAL: paper comes down over the mound for as long as the picture holds, in the winner's colour */
+ if(ph==='final'&&dt>0&&FX.n<260){FX.acc+=dt*15;const w=G.winner,wc=w>=0&&G.t[w]?G.t[w].col:'#ffffff';while(FX.acc>=1){FX.acc-=1;const i=fxP(6,fxR()*6.5,Math.min(A.ceil-.1,3.3),MOUND.z+1+fxR()*5,3.6,.11+Math.random()*.05,[wc,wc,'#ffd23a','#ffffff','#ff7ad8','#3ad8ff']);FX.as[i]=.6;FX.vx[i]=fxR()*.5;FX.vy[i]=-.4;FX.gr[i]=.9;FX.dg[i]=1.8;FX.rt[i]=Math.random()*6.28;FX.sn[i]=fxR()*6;FX.fl[i]=11;FX.fo[i]=4}}}
+/* stepped once a frame just before the picture is drawn: camera() is the last thing update() does before render */
+const _fxCam=View.prototype.camera;View.prototype.camera=function(dt,G){fxInit(this);fxFrame(this,dt,G);fxStep(this,dt);return _fxCam.call(this,dt,G)};
 /* gx_cam.js: graphics swarm (fortieth pass). Ours. THE BROADCAST: cameras and shot composition.
    view.js still picks which camera is on (mode) and where it wants to stand. Every shot then goes past gxShot() below before it is eased, and the camera
    is touched once more after it is placed (the wrap of View.camera at the bottom). Nothing here knows a rule of the game; it only moves the camera.
@@ -6015,7 +6479,44 @@ if(typeof View!=='undefined'){const cam0=View.prototype.camera;View.prototype.ca
   GXC.dw+=((GXC.dwT||0)-GXC.dw)*Math.min(1,dt*(GXC.dwT?1.5:14));if(this.mode==='plate'&&!GXC.wk)GXC.dw=0;
   if(GXC.dw>.001){const a=GXC.DR*GXC.dw;c.rotateY((Math.sin(t*.53)+.55*Math.sin(t*1.31+1.3))*a);c.rotateX((Math.sin(t*.47+2.1)+.5*Math.sin(t*1.13+.4))*a*.7)}
   if(GXC.sh>0){GXC.shT+=dt;const e=GXC.sh*Math.exp(-GXC.shT*7),a=e*GXC.SH*4.2;if(e<.004||GXC.rm)GXC.sh=0;else{c.rotateY(Math.sin(GXC.shT*31)*a);c.rotateX(Math.cos(GXC.shT*27+.6)*a*.8)}}}}
-/* gx_hud.js: graphics swarm (fortieth pass). Ours. */
+/* gx_hud.js: graphics swarm (fortieth pass). Ours.
+   The 2D furniture: the LBA mark, the picture cards, where the HUD's boxes stand so none of them sits on another.
+   Nothing here changes what a menu does or what the game does. The look lives in the "ONE SYSTEM" block at the end of the CSS in shell.html. */
+const GXH={
+ /* THE MARK (ours). Three toy-block letters under a string of bunting, a lantern on the end of the string.
+    Drawn with text and one small SVG, sized in em so every screen's own font-size for .lba still decides how big it is. */
+ logo(){const cols=['#35d8ae','#ffbe3b','#ff6a5c','#fff1d6'],N=9;let fl='';
+  /* the string sags like a parabola; each pennant hangs square off it */
+  for(let i=0;i<N;i++){const u=(i+.5)/N,x=8+u*284,y=6+26*(1-(2*u-1)*(2*u-1));fl+='<path d="M'+(x-13).toFixed(1)+' '+(y-1).toFixed(1)+'h26l-13 27z" fill="'+cols[i%4]+'" stroke="#061110" stroke-width="2.5" stroke-linejoin="round"/>'}
+  return'<div class="lba" role="img" aria-label="LBA"><svg class="lbunt" viewBox="0 0 300 64" aria-hidden="true"><path d="M2 4Q150 60 298 4" fill="none" stroke="#061110" stroke-width="3" stroke-linecap="round"/>'+fl+'</svg>'+
+   '<span class="l3" aria-hidden="true"><b data-l="L">L</b><b data-l="B">B</b><b data-l="A">A</b></span>'+
+   '<svg class="llamp" viewBox="0 0 24 44" aria-hidden="true"><path d="M12 0v9" stroke="#061110" stroke-width="2.5"/><circle class="glow" cx="12" cy="25" r="11" fill="#ffbe3b" opacity=".35"/><path d="M7 9h10v4H7zM5 13h14l2 5v14l-2 5H5l-2-5V18zM7 37h10v5H7z" fill="#14382f" stroke="#061110" stroke-width="2.5" stroke-linejoin="round"/><path d="M7.5 17h9v16h-9z" fill="#ffbe3b"/><path d="M10 20h4v9h-4z" fill="#fff1d6"/></svg></div>'},
+ /* PICTURE CARDS (ours). The 3D snapshot comes back on one flat colour; that flat colour is swapped for a backdrop:
+    the console's people get a pixel-grid sky, the show's people get a studio sunburst, both in the character's own colour.
+    Done once per face at boot from the pixels the snapshot already read back; nothing per frame. */
+ dress(V,c,size,url){try{const buf=V.pbuf;if(!buf||buf.length<size*size*4)return url;const cv=GXH._cv||(GXH._cv=document.createElement('canvas'));cv.width=cv.height=size;const g=cv.getContext('2d');
+   const col=new T3.Color(c.col),hex=k=>'#'+col.clone().multiplyScalar(k).getHexString(),lite='#'+col.clone().lerp(new T3.Color(0xffffff),.35).getHexString();
+   const gr=g.createRadialGradient(size*.5,size*.42,size*.05,size*.5,size*.5,size*.78);gr.addColorStop(0,lite);gr.addColorStop(.55,hex(.62));gr.addColorStop(1,hex(.24));g.fillStyle=gr;g.fillRect(0,0,size,size);
+   if(c.side==='MB'){g.save();g.translate(size*.5,size*.46);g.fillStyle='rgba(255,255,255,.1)';for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-size*.11,-size);g.lineTo(size*.11,-size);g.fill()}g.restore()}
+   else{g.fillStyle='rgba(6,17,16,.16)';const s=Math.max(4,Math.round(size/16));for(let y=0;y<size;y+=s)g.fillRect(0,y,size,1);for(let x=0;x<size;x+=s)g.fillRect(x,0,1,size)}
+   const bg=g.getImageData(0,0,size,size),d=bg.data,r0=buf[0],g0=buf[1],b0=buf[2];
+   /* keep every pixel that is not the flat backdrop colour (the corner pixel says which colour that is) */
+   for(let y=0;y<size;y++){const row=(size-1-y)*size*4;for(let x=0;x<size;x++){const s=row+x*4,o=(y*size+x)*4;if(Math.abs(buf[s]-r0)+Math.abs(buf[s+1]-g0)+Math.abs(buf[s+2]-b0)>6){d[o]=buf[s];d[o+1]=buf[s+1];d[o+2]=buf[s+2]}}}
+   g.putImageData(bg,0,0);const sh=g.createLinearGradient(0,size*.7,0,size);sh.addColorStop(0,'rgba(6,17,16,0)');sh.addColorStop(1,'rgba(6,17,16,.38)');g.fillStyle=sh;g.fillRect(0,size*.7,size,size*.3);
+   return cv.toDataURL('image/png')}catch(e){return url}},
+ /* WHERE THE BOXES STAND. The right column (meters, pause, the zone tracker, the radar chip, a super card) and the left column
+    (scorebug, who is up) are measured once per layout and handed to the CSS as lengths, so a walk-up card or a line of chat
+    goes in the space between them instead of over them. Called from UI.layout (on resize and when the buttons change), never per frame. */
+ layout(){const q=s=>document.querySelector(s),h=q('#hud'),b=q('#bug'),hy=q('#hype'),p=q('#pause'),k=q('#ktrk'),w=q('#who');if(!h||!b||!b.offsetHeight)return;const st=h.style;
+  st.setProperty('--bugr',(b.offsetLeft+b.offsetWidth)+'px');st.setProperty('--hyw',(h.clientWidth-hy.offsetLeft)+'px');st.setProperty('--whot',(b.offsetTop+b.offsetHeight+8)+'px');
+  const kt=p.offsetTop+p.offsetHeight+8;st.setProperty('--ktop',kt+'px');st.setProperty('--etop',(kt+(k.offsetHeight||70)+8)+'px')},
+ /* the radar chip: what it was, and how fast it really went */
+ saw(name,mph){return'<small>THAT WAS</small><b>'+name+'</b>'+(mph?'<i>'+mph+'<em>MPH</em></i>':'')}
+};
+/* every face goes through the card backdrop on its way out of the camera */
+if(typeof View!=='undefined'&&View.prototype.portraitOf){const _po=View.prototype.portraitOf;View.prototype.portraitOf=function(c,size){const url=_po.call(this,c,size);return GXH.dress(this,c,size||160,url)}}
+/* the loading screen wears the same mark as the title */
+{const l=document.querySelector('#menu .lock .lba');if(l)l.outerHTML=GXH.logo()}
 /* LBA sound: everything is synthesized here, no files. Starts on the first tap. */
 const SND={ctx:null,on:true,mus:null,
  init(){if(this.ctx||!this.on)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();this.out=this.ctx.createGain();this.out.gain.value=.55;
@@ -6218,7 +6719,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  save(){try{localStorage.setItem('lba.v1',JSON.stringify({opt:this.opt,rec:this.rec,car:this.car,hist:this.hist}))}catch(e){}},
  /* what each of them has done for you, kept between games */
  carLine(c){const k=this.car[c.id];if(!k)return'';const a=[];if(k.ab)a.push(k.h+' FOR '+k.ab+(k.hr?', '+k.hr+' HR':'')+(k.r?', '+k.r+' R':''));if(k.pg)a.push(k.pg+' ON THE HILL, '+k.pk+' K');return a.length?'<div class="qk"><b>WITH YOU</b> '+k.g+' GAME'+(k.g===1?'':'S')+' · '+a.join(' · ')+'</div>':''},
- layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}},
+ layout(){const V=this.V;V.shift=this.inGame&&V.portrait?.11:this.inGame?.04:V.stage?.2:0;const c=$('#ctl');document.documentElement.style.setProperty('--ctlh',(c?c.offsetHeight:200)+'px');const b=$('#bug'),w=$('#who');if(b&&b.offsetHeight){w.style.top=(b.offsetTop+b.offsetHeight+8)+'px';$('#booth').style.top=(b.offsetTop+b.offsetHeight+16+(w.offsetHeight||50))+'px';$('#pause').style.top=($('#hype').offsetTop+$('#hype').offsetHeight+8)+'px'}GXH.layout()},
  img(c){return '<img alt="" src="'+this.pic[c.id]+'">'},
 
  /* ---------- screens ---------- */
@@ -6234,7 +6735,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   this.scT=setTimeout(()=>{el.classList.remove('go');tn.className=''},end+1700)},
  sndPill(){return'<button class="pill" data-act="snd">SOUND <b>'+(this.opt.sound?'ON':'OFF')+'</b></button>'},
  title(){DEVMOD={};clearTimeout(this.frW);this.inGame=false;/* the game that just ended is not still going on behind the title */if(this.V.G){this.V.G=null;this.V.snap=true}$('#scard').className='';$('#hud').classList.add('hide');this.V.mode='menu';this.showT=0;this.layout();
-  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div><div class="lba">LBA</div><div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
+  const r=this.rec,played=r.w+r.l+r.t;this.show('<div class="lock"><div class="duo"><span class="cart"><em>'+LANT+'POCKET LANTERN</em><small>THE VALLEY</small></span><i>VS</i><span class="show">Mistake Bay<small><i class="air"></i>THE SHOW</small></span></div>'+GXH.logo()+'<div class="rib">LANTERN BUNTING ASSOCIATION</div></div>'+
    '<div id="tstage"><div id="tname"></div></div>'+
    '<button class="big wide" data-act="setup">PLAY BALL</button><button class="big wide red" data-act="fr:open">FRANCHISE</button><div class="row"><button class="big alt sm" data-act="fr:vip">THE BOOK ON YOU</button><button class="big alt sm" data-act="league">THE LEAGUE</button><button class="big alt sm" data-act="record">YOUR RECORD</button><button class="big alt sm" data-act="controls">CONTROLS</button><button class="big alt sm" data-act="rules">HOUSE RULES</button></div>'+
    '<div class="foot">'+(played?'<span class="rec">'+r.w+' WON · '+r.l+' LOST'+(r.t?' · '+r.t+' TIED':'')+'</span>':'')+this.sndPill()+'</div>'+
@@ -6593,7 +7094,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
  /* the key to the Hitter's Eye, shown while you are hitting, and the name of the one you just saw in its colour */
  /* the key shows what this pitcher throws, and nothing he does not */
  eyeKey(){const P=this.G.pitcher();return'<b>'+esc(P.n.split(' ').pop())+' THROWS</b>'+repOf(P).concat('sig').map(k=>'<span><i style="background:'+EYECOL[k]+'"></i>'+esc(k==='sig'?sigOf(P).n:PITCH[k].n)+'</span>').join('')},
- eyeSaw(G){const e=$('#eyesaw');{const P=G.pitcher(),nm=pitchName(P,G.ptype);/* the gun: how fast it really went, mound to plate. It is a basement. The numbers are what they are. */const mph=G.S&&G.T?' · '+Math.max(1,Math.round(Math.abs(G.S.z)/G.T*2.237))+' MPH':'';e.textContent=(G.ptype==='sig'||nm===PITCH[G.ptype].n?'THAT WAS THE '+nm:'THAT WAS '+nm+' · THE '+PITCH[G.ptype].n)+mph}e.style.color=EYECOL[G.ptype]||'#fff';e.className='';void e.offsetWidth;e.className='go';clearTimeout(this.esT);this.esT=setTimeout(()=>e.className='',1500)},
+ eyeSaw(G){const e=$('#eyesaw');{const P=G.pitcher(),nm=pitchName(P,G.ptype);/* the gun: how fast it really went, mound to plate. It is a basement. The numbers are what they are. */const mph=G.S&&G.T?' · '+Math.max(1,Math.round(Math.abs(G.S.z)/G.T*2.237))+' MPH':'';/* (gx_hud) the same words, laid out as a radar chip: the name, then the gun */e.innerHTML=GXH.saw(esc(G.ptype==='sig'||nm===PITCH[G.ptype].n?'THE '+nm:nm+' · THE '+PITCH[G.ptype].n),mph.replace(/\D/g,''))}e.style.color=EYECOL[G.ptype]||'#fff';e.className='';void e.offsetWidth;e.className='go';clearTimeout(this.esT);this.esT=setTimeout(()=>e.className='',1500)},
 
  /* ---------- every frame ---------- */
  hud(){const G=this.G,ph=G.phase,k=[G.t[0].runs,G.t[1].runs,G.inning,G.half,G.outs,G.balls,G.strikes,G.xs||0,G.onBase.map(b=>b?1:0).join(''),Math.round(G.t[0].hype),Math.round(G.t[1].hype)].join(',');
@@ -6616,7 +7117,7 @@ const UI={V:null,G:null,pic:{},inGame:false,paused:false,slow:0,stop:0,sayQ:[],s
   if(mode==='bp'){if(G.batAim!==this.lastAim){this.lastAim=G.batAim;$$('#pips i').forEach((e,i)=>e.classList.toggle('on',i===G.batAim+2))}
    const sup=G.off.hype>=100&&!G.superOn&&ph!=='flight'&&ph!=='call';const sb=$('#superb');if(sup!==this.supOn){this.supOn=sup;sb.classList.toggle('hide',!sup);if(sup)sb.innerHTML='SUPER<small>'+esc(G.batter.su)+'</small>'}}
   if(mode==='fd'){const want=new Set(G.runners.filter(r=>r.st==='run'&&r.target>r.from).map(r=>r.target));$$('#fd [data-base]').forEach(b=>b.classList.toggle('want',want.has(+b.dataset.base)))}
-  if(ph==='flight'&&G.sigk==='flash'&&G.u>.4&&!this.flashed&&oh&&QK(G.batter)!=='deaf'){this.flashed=true;const f=$('#flash');f.style.transition='none';f.style.opacity=.95;requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0})}
+  if(ph==='flight'&&G.sigk==='flash'&&G.u>.4&&!this.flashed&&oh&&QK(G.batter)!=='deaf'){this.flashed=true;const f=$('#flash');/* (gx_hud) no white pop: the glare swells and fades */f.style.transition='opacity .1s';f.style.opacity=.9;setTimeout(()=>{f.style.transition='opacity .5s';f.style.opacity=0},110)}
   if(ph==='final'&&!this.finalShown&&G.pt>2.6){this.finalShown=true;this.final()}
  },
  frame(now){requestAnimationFrame(t=>this.frame(t));let dt=Math.max(0,Math.min(.05,(now-(this.last||now))/1000));this.last=now;const G=this.G;

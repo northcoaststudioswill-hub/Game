@@ -413,6 +413,132 @@ h3.sth{align-self:center;color:var(--amber)}
  #menu.ttl .scr>.big,#menu.ttl .scr>.row,#menu.ttl .scr>.foot{grid-column:2}#menu.ttl .scr>.tagl{display:none}
  #pp{max-width:min(64vw,580px)}#zonepad{flex:0 0 clamp(84px,25vh,120px)}#throw{flex:0 0 clamp(70px,13vw,110px)}#ptypes .cb{min-height:38px}
 }
+/* ===== fortieth pass (graphics swarm, ours): ONE SYSTEM. gx_hud.js draws the mark and the picture cards and measures the HUD's columns; this block is the look.
+   One panel (dark glass, ink outline, round corner, hard drop shadow, a hair of light on the top edge), one set of corners, one type floor (nothing under 11px),
+   the same chunky button everywhere. The HUD lost its slanted broadcast boxes and wears the menus' toy-box panels. Screens are scaled up as a whole on big screens (--z)
+   so a TV across the room reads like a phone in the hand. Nothing pulses fast and nothing pops to white. ===== */
+:root{--ol:3px;--rad:12px;--rad-s:8px;--glass:rgba(7,20,18,.9);--drop:0 4px 0 rgba(0,0,0,.45);--hi:inset 0 2px 0 rgba(255,241,214,.1);--z:1;
+ --st:max(8px,env(safe-area-inset-top));--sl:max(8px,env(safe-area-inset-left));--sr:max(8px,env(safe-area-inset-right))}
+@media (min-width:1100px) and (min-height:700px){:root{--z:1.2}}
+@media (min-width:1500px) and (min-height:800px){:root{--z:1.35}}
+@media (min-width:1800px) and (min-height:950px){:root{--z:1.6}}
+@media (min-width:2500px) and (min-height:1300px){:root{--z:2.2}}
+@media (min-width:3400px) and (min-height:1900px){:root{--z:3.2}}
+#hud,#menu{zoom:var(--z)}#pmt{zoom:calc(1/var(--z))}
+#hud.lbx::before,#hud.lbx::after{height:calc(9vh/var(--z))}
+/* time out: the HUD steps back so the pause card is the only thing to read */
+#hud>*{transition-property:opacity,transform}body:has(#menu:not(.hide)) #hud>*:not(#tint){opacity:0!important;transition:opacity .18s}
+/* --- calm: slower, smaller swells; no white --- */
+@keyframes pulse{to{filter:brightness(1.22)}}
+.air{animation-duration:1.8s}.track i.now{animation-duration:1.2s}.bk,#brk .bk{animation-duration:1.4s}
+.hy.full u{animation:pulse 1.4s ease-in-out infinite alternate,roll 1.6s linear infinite}
+@keyframes bump{0%{transform:scale(1)}25%{transform:scale(1.1)}100%{transform:none}}
+#flash{background:radial-gradient(circle at 50% 45%,#fff6dc 0,#ffe9a8 45%,#f2b84a 100%)}
+@keyframes lglow{to{filter:drop-shadow(0 0 22px rgba(255,190,59,.45))}}
+/* --- THE MARK --- */
+.lba{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;padding:.27em .2em 0 .08em;-webkit-text-stroke:0;text-shadow:none;line-height:.84;filter:drop-shadow(0 0 14px rgba(255,190,59,.28));animation:lglow 4s ease-in-out infinite alternate}
+.lba .lbunt{position:absolute;left:-2%;top:.02em;width:104%;height:auto;z-index:0;pointer-events:none}
+.lba .l3{position:relative;z-index:1;display:flex}
+.lba .l3 b{position:relative;display:block;font-weight:400;color:var(--amber);-webkit-text-stroke:.075em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--ink),0 .1em 0 rgba(0,0,0,.35);margin:0 .012em}
+.lba .l3 b:nth-child(1){transform:rotate(-3deg) translateY(.01em)}.lba .l3 b:nth-child(2){transform:translateY(-.02em)}.lba .l3 b:nth-child(3){transform:rotate(3deg) translateY(.01em)}
+.lba .l3 b::after{content:attr(data-l);position:absolute;left:0;top:0;-webkit-text-stroke:0;text-shadow:none;color:transparent;background:linear-gradient(180deg,rgba(255,250,224,.9) 0,rgba(255,250,224,.35) 30%,rgba(255,250,224,0) 46%,rgba(214,96,20,0) 58%,rgba(214,96,20,.55) 100%);-webkit-background-clip:text;background-clip:text;pointer-events:none}
+.lba .llamp{position:absolute;right:-.02em;top:.03em;width:.21em;height:auto;z-index:2;transform-origin:50% 0;animation:lsway 5s ease-in-out infinite alternate}
+@keyframes lsway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.rib{position:relative;border-radius:var(--rad-s);box-shadow:var(--drop)}
+/* --- one panel --- */
+.rules,.opts,.pan,.panel,.side,.frh,#dcard,.pcd,.endc,.star,.pinfo,table.stt,table.line{border-radius:var(--rad)}
+.rules,.opts,.pan,.panel,.side,.frh,.endc{background:var(--glass);box-shadow:var(--drop),var(--hi)}
+.pinfo,.qk,.bc{border-radius:0 var(--rad-s) var(--rad-s) 0}
+table.stt,table.line{border-collapse:separate;border-spacing:0;overflow:hidden}
+.seg{border-radius:var(--rad);box-shadow:var(--drop)}.plc,.tc{box-shadow:var(--drop)}.tc.PL,.plc{border-radius:var(--rad-s)}
+.pill,.rec{box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.tabs button,.mini,.fr{border-radius:var(--rad-s)}
+.bb{border-bottom:0;padding:0 2px 8px;background:linear-gradient(90deg,var(--pl),var(--amber),var(--mb)) left bottom/100% 3px no-repeat}
+/* --- picture cards: a frame in the side's shape, a hair of light inside it --- */
+.pk{box-shadow:0 3px 0 var(--ink)}.pk::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -10px 12px rgba(6,17,16,.28);pointer-events:none}
+.pk.sel{transform:translateY(-2px)}
+.tc.on::after{top:auto;bottom:0;border-radius:7px 0 0 0}
+#dcard img,.star img,.frh img,.fr img,.pl img,.bq img,#who img,#say img,.faces img{background:#16302c}
+/* --- type floor --- */
+.swipe,.side h4 em,.pl em,.pk.mine::after,.pk.theirs::after,.pk .ovb,.tc.on::after{font-size:11px}.pl i{font-size:11px}
+.cart small,.show small,.tc .hd small{font-size:clamp(11px,2.6vw,12px)}.pcd .pm{font-size:clamp(11px,2.6vw,12px)}.pl span{font-size:clamp(11px,2.7vw,13px)}#stage .st{font-size:clamp(11px,2.7vw,13px)}#tname.PL i{font-size:max(11px,.8em)}.pcd.mt .sub,.frh span,.fr .nm span{font-size:clamp(11px,2.8vw,14px)}
+.seg{flex:0 0 auto;max-width:100%;flex-wrap:wrap}.seg button{flex:1 1 auto}.seg.brand{flex:0 1 auto}.opts{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.opts .opt{flex-wrap:wrap;justify-content:space-between;min-width:0}.pal{font-size:clamp(11px,2.8vw,12px)}
+/* --- THE HUD --- */
+#bug,#who,#ktrk,#pause,#zonepad,#rpm,#eyesaw{background:var(--glass);border:var(--ol) solid var(--ink);border-radius:var(--rad);box-shadow:var(--drop),var(--hi)}
+#bug{left:var(--sl);top:var(--st);transform:none;overflow:hidden}
+#bug .tm{padding:3px 0 1px 0;min-width:clamp(96px,27vw,124px);gap:6px}#bug .tm+.tm{border-top:2px solid var(--ink)}#bug .tm i{width:9px}
+#bug .tm span{align-self:stretch;display:grid;place-items:center;min-width:1.75em;padding:0 5px;background:rgba(0,0,0,.38);color:var(--cream)}
+#bug .tm.up{background:rgba(255,190,59,.1)}
+#bug .mid{border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+#bug .dia{margin:0 5px}#bug .dia i{border-radius:2px}
+#bug .cnt{font-family:var(--disp);font-size:12px;color:var(--amber);gap:1px 5px;padding:0 8px 0 1px}
+.dots{gap:3px}.dots i{width:10px;height:10px}
+@keyframes dotpop{0%{transform:scale(1.7)}100%{transform:none}}@keyframes basepop{0%{transform:rotate(45deg) scale(1.5)}100%{transform:rotate(45deg)}}
+#hype{right:var(--sr);top:var(--st);gap:4px;width:clamp(84px,calc(100vw/var(--z) - var(--bugr,270px) - var(--sr) - 6px),190px)}
+.hy{transform:none;height:17px;border-radius:99px;overflow:hidden;background:var(--glass)}.hy span{line-height:12.5px;font-size:11px}
+#pause{right:var(--sr);width:42px;height:38px;border-radius:var(--rad-s)}
+#who{left:var(--sl);transform:none;padding:3px 10px 3px 3px;gap:8px}#who img{border-radius:var(--rad-s)}
+#hud.brk #who{transform:translateX(-130%)}
+#booth{left:var(--sl);background:var(--glass);border:2px solid var(--ink);border-left:5px solid var(--amber);border-radius:0 var(--rad-s) var(--rad-s) 0;padding:4px 9px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#ktrk{right:var(--sr);top:var(--ktop,calc(var(--st) + 96px));border-radius:var(--rad-s)}#ktrk u{font-size:11px}
+/* the radar chip sits under the tracker, out of the pitch's way */
+#eyesaw{left:auto;right:var(--sr);top:var(--etop,calc(var(--st) + 190px));transform:translateX(8px);-webkit-text-stroke:0;white-space:normal;max-width:min(40vw,210px);padding:4px 9px 3px;display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1;letter-spacing:.05em;font-size:clamp(14px,3.8vw,19px);transition:opacity .18s,transform .18s}
+#eyesaw.go{transform:none}#eyesaw small{font-family:var(--body);font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--cream);opacity:.8}
+#eyesaw b{font-weight:400;text-shadow:0 2px 0 var(--ink)}#eyesaw i{font-style:normal;color:var(--cream);font-size:1.35em;margin-top:2px}#eyesaw em{font-style:normal;font-size:.5em;letter-spacing:.12em;margin-left:4px;opacity:.85}
+#hud.brk #eyesaw{opacity:0}
+#scard{right:var(--sr);top:var(--ktop,calc(var(--st) + 96px))}
+/* the legend for the hitter's eye is a strip on top of the bunt buttons: part of the pad, never over the field */
+#eyekey{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 11px;max-width:100%;pointer-events:none;background:var(--glass);border:2px solid var(--ink);border-radius:99px;padding:4px 12px 3px;font-size:clamp(11px,2.9vw,13px);letter-spacing:.06em;line-height:1.1}
+#eyekey b{font-size:1.02em}#eyekey span{gap:5px;white-space:nowrap}#eyekey i{width:11px;height:11px;flex:none;box-shadow:0 0 5px currentColor}
+#wu{border:0;border-left:8px solid var(--amber);border-radius:0 var(--rad) var(--rad) 0;background:var(--glass);box-shadow:0 0 0 3px var(--ink),var(--drop);padding:6px 16px 6px 10px;max-width:calc(100vw/var(--z) - 16px);transition:transform .32s cubic-bezier(.2,1,.3,1)}
+#say{border-radius:var(--rad);padding:4px 12px 4px 4px}#say img{border-radius:var(--rad-s)}
+.bq{border-radius:var(--rad)}.bq img{border-radius:var(--rad-s)}.bd img{border-radius:6px}
+#rpb{transform:translateX(-140%);border-radius:var(--rad-s);box-shadow:var(--drop)}#rpb.go{transform:none}#rpb small{font-size:11px}
+#rpm{right:var(--sr);border-radius:var(--rad-s)}
+#tim{top:auto;bottom:calc(39% + 2px)}
+#tbar .tb{border-radius:6px}#tbar .tb span{font-size:11px}
+#pmt{border-radius:99px;width:clamp(84px,11vw,240px);height:clamp(12px,1.5vw,26px)}
+#call{-webkit-text-stroke-width:.075em;text-shadow:0 .07em 0 var(--ink),0 .13em 0 rgba(0,0,0,.35)}
+@keyframes slam{0%{transform:rotate(-4deg) scale(1.5);opacity:0}14%{transform:rotate(-4deg) scale(1);opacity:1}82%{transform:rotate(-4deg) scale(1.03);opacity:1}100%{transform:rotate(-4deg) scale(1.06);opacity:0}}
+#sub{font-size:clamp(15px,4vw,30px)}#call,#sub{z-index:4}
+/* the buttons under the thumbs: the same chunky key as the menus */
+.cb{border-radius:10px;box-shadow:0 4px 0 var(--ink),var(--hi)}.cb small{font-size:clamp(11px,2.7vw,12.5px)}
+#ptypes .cb small{font-size:clamp(9.5px,2.4vw,12px);line-height:1.05;letter-spacing:0}
+#zonepad{border-radius:var(--rad)}#zonepad span{font-size:11px;opacity:.8}
+#pips i{transform:none;border-radius:6px;height:17px}#pips span{font-size:11.5px;opacity:1;font-family:var(--disp);color:var(--cream);text-shadow:0 1px 0 #000,0 0 4px #000}
+#hint{font-size:clamp(12px,3.1vw,15px)}
+#brk{background:linear-gradient(180deg,rgba(7,20,18,0),rgba(7,20,18,.92) 10%,rgba(7,20,18,.98))}
+@media (orientation:landscape){
+ /* a wide screen keeps the middle for the game: aiming on the left thumb, pitches and the throw on the right, chat up between the scorebug and the meters, the walk-up card where the hitter's name plate is */
+ #brk{background:linear-gradient(90deg,rgba(7,20,18,0),rgba(7,20,18,.93) 12%,rgba(7,20,18,.98))}
+ #pp{max-width:none;margin:0;width:100%}#pp>.pad{max-width:none}
+ #zonepad{flex:0 0 clamp(92px,calc(27vh/var(--z)),150px)}#ptypes{flex:0 0 min(calc(37vw/var(--z)),350px);margin-left:auto}#throw{flex:0 0 clamp(78px,calc(12vw/var(--z)),124px)}
+ #bp>.pad{max-width:min(calc(42vw/var(--z)),470px)}#aimrow{max-width:min(calc(34vw/var(--z)),360px)}
+ #eyekey{position:absolute;top:auto;left:var(--sl);bottom:calc(100% + 26px);justify-content:flex-start;max-width:calc(46vw/var(--z))}
+ #hint{bottom:100%;left:auto;right:var(--sr);max-width:calc(50vw/var(--z));text-align:right}
+ #say{left:calc(var(--bugr,270px) + 10px);right:calc(var(--hyw,200px) + 10px);top:var(--st);width:auto;max-width:520px;margin:0 auto;transform:translateY(-12px)}#say.go{transform:none}
+ #wu{left:0;right:auto;top:var(--whot,74px);bottom:auto;z-index:3;border-right:0;border-left:8px solid var(--amber);padding:6px 16px 6px 10px;background:var(--glass);transform:translateX(-105%);flex-direction:row;text-align:left}#wu.go{transform:none}
+ #call{top:21%;font-size:clamp(38px,calc(min(10.5vw,18vh)/var(--z)),120px)}#sub{top:calc(21% + clamp(42px,calc(min(11.5vw,20vh)/var(--z)),130px))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #say span{font-size:15px}#say b{font-size:13px}#say img{width:42px}
+ #who span{display:none}#booth{max-width:min(40vw,330px);font-size:12px}
+ #wu>b{font-size:44px;min-width:0}#wu strong{font-size:26px}
+ .cb{min-height:44px}
+ /* a phone on its side: the four pitches are a two-by-two block in the right corner, so the plate and the target stay in view */
+ #ptypes{grid-template-columns:1fr 1fr;flex:0 0 min(30vw,270px)}#ptypes .sg{grid-column:auto;min-height:44px}#ptypes .cb{min-height:44px;padding:5px 3px 4px}#throw{flex:0 0 clamp(70px,11vw,100px)}
+ #brk{justify-content:flex-start;overflow-y:auto;padding-top:8px;padding-bottom:8px;gap:5px}#brk>:first-child{margin-top:auto}#brk>:last-child{margin-bottom:auto}#brk .bt{font-size:26px}
+ #tim{bottom:calc(48% + 2px)}#tbar{top:52%}#cut{height:min(24vw,34vh)}
+}
+/* big screens: the menu's own measures that were written in screen-heights are divided back so the whole-screen scale does not double them */
+/* a phone on its side is also "wide": the big-screen title rules were winning there and pushing the buttons off the bottom. The short screen gets its own: mark and floor on the left, buttons on the right. */
+@media (orientation:landscape) and (max-height:520px){#menu.ttl .scr{align-content:safe center;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#menu.ttl .scr>#tstage{grid-column:1;grid-row:3/6;min-height:84px;height:100%}#menu.ttl .lba{font-size:clamp(50px,18vh,104px)}#menu.ttl #tname{bottom:0}
+ #menu.ttl{--veil:linear-gradient(90deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.12) 46%,rgba(0,0,0,.86) 58%,rgba(0,0,0,.94))}#menu.ttl .row{grid-template-columns:repeat(3,auto)}#menu.ttl .row .big.sm{font-size:14px;padding:8px 9px 5px}#menu.ttl .rib{font-size:clamp(11px,2.1vw,15px);white-space:nowrap;letter-spacing:.1em}#menu.ttl .scr{row-gap:6px}}
+@media (orientation:landscape) and (min-width:820px) and (min-height:521px){
+ #menu.ttl .scr>#tstage{min-height:calc(100vh/var(--z) - 40px)}#menu.ttl .lba{font-size:clamp(70px,calc(17vh/var(--z)),190px)}#menu.ttl .scr{align-content:safe center;row-gap:8px}#menu.ttl #tname{bottom:calc(5vh/var(--z))}
+ #stage{height:calc(40vh/var(--z))}
+}
+@media (prefers-reduced-motion:reduce){.lba,.lba .llamp,.hy.full u{animation:none!important}}
 </style>
 </head>
 <body>
@@ -427,14 +553,14 @@ h3.sth{align-self:center;color:var(--amber)}
  <button id="pause" aria-label="Pause" data-pad="START">II</button>
  <div id="who"><img alt=""><div><b></b><span></span><em></em></div></div>
  <div id="booth"></div><div id="wu"></div>
- <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyekey"></div><div id="eyesaw"></div><div id="pmt"><u></u><i></i></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
+ <div id="cut"><img alt=""><div><small>SUPER BUNT</small><b></b><span></span></div></div><div id="ktrk"></div><div id="rpb">REPLAY<small>TAP TO SKIP</small></div><button id="rpm">SEE IT AGAIN</button><div id="tbar"></div><div id="eyesaw"></div><div id="pmt"><u></u><i></i></div><div id="scard"></div><div id="pow"></div><div id="call"></div><div id="sub"></div><div id="tim"></div>
  <div id="say"><img alt=""><div><b></b><span></span></div></div>
  <div id="brk"></div>
  <div id="ctl">
   <div id="hint"></div>
   <div id="pp" class="pad hide"><div class="pad"><div id="zonepad"><div class="z"></div><div class="d"></div><span>DRAG TO AIM</span></div><div id="ptypes"></div><button class="cb hot" id="throw"><div id="meter"></div><div class="sw hide"></div><b>WIND UP</b></button></div></div>
   <div id="bp" class="hide" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center">
-   <div id="aimrow"><button class="cb" data-aim="-1" data-pad="LB">◀</button><div id="pips"><span>3B</span><i></i><i></i><i></i><i></i><i></i><span>1B</span></div><button class="cb" data-aim="1" data-pad="RB">▶</button></div>
+   <div id="eyekey"></div><div id="aimrow"><button class="cb" data-aim="-1" data-pad="LB">◀</button><div id="pips"><span>3B</span><i></i><i></i><i></i><i></i><i></i><span>1B</span></div><button class="cb" data-aim="1" data-pad="RB">▶</button></div>
    <div class="pad"><button class="cb" data-bunt="soft" data-pad="A">SOFT<small>dies by the plate</small></button><button class="cb" data-bunt="aim" data-pad="X">AIMED<small>goes where you point</small></button><button class="cb hot" data-bunt="power" data-pad="B">POWER<small>punch it at the wall</small></button><button class="cb gold hide" id="superb" data-pad="Y"></button></div></div>
   <div id="rp" class="pad hide"><button class="cb hot" id="gob" data-pad="A">GO! TAKE ANOTHER BASE</button></div>
   <div id="fd" class="hide"><button class="cb b2" data-base="2" data-pad="Y">2ND</button><button class="cb b3" data-base="3" data-pad="X">3RD</button><button class="cb tg hot" data-base="tag" data-pad="RT">TAG<small>the runner</small></button><button class="cb b1" data-base="1" data-pad="B">1ST</button><button class="cb b0" data-base="4" data-pad="A">HOME</button></div>
