@@ -328,7 +328,7 @@ const FSPECIAL = {
     p.lStep[2] = .02 * u - .1 * g; p.rStep[2] = .02 * u - .26 * g; p.fYaw[1] = .25 * g;
     p.lKnee[0] = .32 + .06 * u + .26 * g; p.rKnee[0] = .38 + .06 * u - .22 * g; p.crouch = .09 + .04 * u + .1 * g; p.rHeel = g; },
 };
-const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, throw: .44, counter: .24, heavy: .36, takedown: .48 };
+const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, throw: .44, counter: .24, heavy: .42, takedown: .48 };
 // which context move a counter or a throw is (the pose call can say; in play it's read off her, kept until the move ends,
 // since resolving the blow clears it)
 const _fSp = { st: null, sp: null };

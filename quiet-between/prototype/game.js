@@ -1265,7 +1265,7 @@ const FSPECIAL = {
     p.lStep[2] = .02 * u - .1 * g; p.rStep[2] = .02 * u - .26 * g; p.fYaw[1] = .25 * g;
     p.lKnee[0] = .32 + .06 * u + .26 * g; p.rKnee[0] = .38 + .06 * u - .22 * g; p.crouch = .09 + .04 * u + .1 * g; p.rHeel = g; },
 };
-const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, throw: .44, counter: .24, heavy: .36, takedown: .48 };
+const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, throw: .44, counter: .24, heavy: .42, takedown: .48 };
 // which context move a counter or a throw is (the pose call can say; in play it's read off her, kept until the move ends,
 // since resolving the blow clears it)
 const _fSp = { st: null, sp: null };
@@ -2860,7 +2860,7 @@ const ACTIONS = {
   throw: { dur: .55, hit: .24, dmg: 8 },
   counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
-  heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
+  heavy: { dur: .55, hit: .23, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },
 };
 // who her next strike goes to: the one the stick points at, if there is one; otherwise whoever's nearest in front of her.

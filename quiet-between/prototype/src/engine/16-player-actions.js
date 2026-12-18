@@ -7,7 +7,7 @@ const ACTIONS = {
   throw: { dur: .55, hit: .24, dmg: 8 },
   counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
-  heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
+  heavy: { dur: .55, hit: .23, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },
 };
 // who her next strike goes to: the one the stick points at, if there is one; otherwise whoever's nearest in front of her.
