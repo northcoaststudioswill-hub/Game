@@ -162,3 +162,15 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   - Pulling apart on purpose still sets it down.
   - One of you can lead it all the way to the door while the other only holds on.
 - `t27`'s moving-day carry still fails now and then: a test bot walking straight at its target can get stuck behind a fence. It failed 1 in 6 runs this round, down from 3 in 5.
+
+## Round 44: five hidden places
+
+- `t45.mjs` (52 checks): the Old Windmill, Lantern Tree, Skywatch Tower, Fernwater Springs and Saltwind Camp.
+  - Each is found by walking up to it, and the map tab and pin menu follow.
+  - No piece floats or is buried on its slope, and the tower stairs meet the ground.
+  - Both players can use each place at once and get its together moment. One player alone still can use each.
+  - Both climb the tower stairs, the rail holds, and the telescope and bell cannot be used from underneath.
+  - Nobody is wedged at 120 spots around the pieces, and no new prompt sits on an older one.
+- `sweep.mjs` by day and by night (Player 2 first): no errors, nobody stuck. `fuzz.mjs` seed 44: no errors.
+- The camp first sat on a walk-on boulder the site finder had skipped. A software render showed it, and the camp moved 8 m west.
+- `poirender.mjs '[["label",x,z,yaw,dist,pitch,lift,[p1x,p1z],[p2x,p2z]],...]'` draws the booted game (players and the hidden places included) with the software rasterizer. `spotpng.py` makes the sheet.

@@ -880,3 +880,16 @@ Town projects are now built together (`src/sim/raising.js`, hooks in `src/sim/pr
 - Starting a talk while your partner stands right there: the resident gives the partner a hello in a speech balloon (once a day), so it shows on their screen too.
 - Split screen: a resident's speech balloon used to hide in both views whenever either camera was right up against that resident. Now it hides only in that view. Life and errand systems check whether someone is talking instead of whether the last view showed the balloon.
 - Test: `tools/checks/t25.mjs` (9 checks).
+
+## Round 44: five hidden places (Dec 2026)
+
+Five places to find in the emptier corners of the valley, in `src/sim/pois.js`. None is needed for anything else.
+
+- Old Windmill (far west downs): push the turning bar. Both pushing within a few seconds sends the sails flying (once a day: coins and togetherness). One player alone can do it with five pushes for a smaller reward.
+- Lantern Tree (hills north of the forest): each player lights one lantern a night. With both lit the whole tree glows until six in the morning. A bench for two underneath. A player alone in the game may light both.
+- Skywatch Tower (northern mountain): stairs to a railed deck with a telescope (view by day, stars at night) and a bell that tells your partner which way you are. Both on the deck is a once-a-day moment.
+- Fernwater Springs (hollow in the far south-east): wade in and soak. Sitting restores hearts slowly, and both soaking restores them fully once a day.
+- Saltwind Camp (cliff top in the far south-west): a tent, a fire to roast at and a log each. Both seated is a once-a-day moment.
+- Walking within 14 m finds a place: a banner, a journal line for both, explorer XP and a line in the chronicle. The map tab shows "Hidden places n/5" with the distance and direction to the nearest one still unfound. Found places can be pinned.
+- Every piece is set on its own ground. The tower puts its stairs on whichever side meets the hillside best.
+- Test: `tools/coop-headless/t45.mjs` (52 checks).

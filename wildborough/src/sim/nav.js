@@ -19,6 +19,7 @@ export class Nav {
     for (const b of BUILDINGS) if (b.id !== 'home' && b.name) out.push([`🏠 ${b.name}`, b.x, b.z]);
     for (const [id, w] of Object.entries(WAYPOSTS)) if (g.wayposts && g.wayposts.on(id)) out.push([`✦ ${w.name}`, w.x, w.z]);
     for (const d of DISCOVERIES) if (g.state.discovered[d.id]) out.push([`🔎 ${d.name}`, d.x, d.z]);
+    if (g.pois) out.push(...g.pois.places());
     for (const v of g.vehicles.owned()) out.push([`🚗 Your ${v.spec.name || v.type}`, v.x, v.z]);
     return out;
   }

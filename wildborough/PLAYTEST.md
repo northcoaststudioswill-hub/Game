@@ -39,6 +39,8 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
 5. **Chase the mystery** for a while. Did you stumble into it (the letter, Professor Ilse, a clue)? If you chose *Follow the mystery* in the Journal, how far did you get?
 6. **If there are two of you:** split up, hop back to each other from the map tab, try a high five and a hug, look for 👥 requests, find a bench with a heart post to sit on together, open build mode side by side to put up a garden swing or picnic table, fund a town project and help raise it together the next day, find a pair of glowing echo stones and stand on one each, say yes when a resident invites you somewhere, carry someone's sofa across town with one end each, put a bench in a busy spot to see who sits on it, run a market stall side by side, share a hammock, plant a sapling and water it together each day, and go fishing side by side for a double catch and the evening catch-off.
 
+* Look for the five hidden places: open the *Map* tab on your Device for a hint to the nearest one. Try each with both of you there.
+
 ## Leaving notes (the most useful thing you can do)
 
 * Whenever something is **broken, confusing, boring or lovely**, press **F8** (keyboard) or open *Device › Settings ›

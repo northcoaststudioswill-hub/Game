@@ -113,6 +113,7 @@ export class Device {
     if (g.groves) rows.push(...g.groves.rows());
     if (g.anglers) rows.push(...g.anglers.rows());
     if (g.twins) rows.push(...g.twins.rows(p));
+    if (g.pois) rows.push(...g.pois.rows(p));
     else { const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` }); }
     return rows;
   }
