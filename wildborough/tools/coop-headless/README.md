@@ -174,3 +174,16 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `sweep.mjs` by day and by night (Player 2 first): no errors, nobody stuck. `fuzz.mjs` seed 44: no errors.
 - The camp first sat on a walk-on boulder the site finder had skipped. A software render showed it, and the camp moved 8 m west.
 - `poirender.mjs '[["label",x,z,yaw,dist,pitch,lift,[p1x,p1z],[p2x,p2z]],...]'` draws the booted game (players and the hidden places included) with the software rasterizer. `spotpng.py` makes the sheet.
+
+## Round 45: shorter months, nicer rooms, cars and townsfolk
+
+- `t46.mjs`: a month is 7 days, the date matches the weekday, each season's festival comes once a week and never on
+  Market Day or the Pet Show, birthdays land on real dates, late seeds are not sold, a year of mornings runs with four
+  fairs, and a 28-day save keeps its season. 17 checks.
+- `t47.mjs`: all 28 new room pieces build and are placed, every room is dressed, both players walk the length of five
+  shops and back out, the three vehicles keep seats, lamps, wheels and outline, and every resident's trade pieces build
+  with a matching far copy. 16 checks.
+- t26 to t45 all pass. `sweep.mjs` by day and at 10pm with Player 2 first: 141 spots, no errors, nobody frozen.
+  `fuzz.mjs` seeds 45 (desktop), 7 and 3 (phone size): no errors. Seed 7 prints one "STUCK?" at (117.5, 43.3) outdoors,
+  and it prints the same line on the round 44 code.
+

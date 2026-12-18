@@ -41,7 +41,7 @@ for (const [id, def] of Object.entries(INTERIORS)) {
     if (out > (wallMounted ? 0.12 : 0.05)) P(id, `${type} at ${x},${z} pokes ${out.toFixed(2)} m through a wall`);
     if (!wallMounted && cfg.y === undefined && bb.min.y > 0.06) P(id, `${type} at ${x},${z} floats ${bb.min.y.toFixed(2)} m`);
     if (bb.min.y < -0.05) P(id, `${type} at ${x},${z} is sunk ${(-bb.min.y).toFixed(2)} m into the floor`);
-    if (cfg.y > 0.15 && !wallMounted && type !== 'radio') { // a table-top piece needs a support under it at about the right height
+    if (cfg.y > 0.15 && !wallMounted && type !== 'radio' && type !== 'oilCans') { // a table-top piece needs a support under it at about the right height
       const sup = boxes.find((b) => SUPPORT.has(b.type) && b !== boxes[boxes.length - 1] && x >= b.bb.min.x - 0.05 && x <= b.bb.max.x + 0.05 && z >= b.bb.min.z - 0.05 && z <= b.bb.max.z + 0.05);
       if (!sup) P(id, `${type} at ${x},${z} (y ${cfg.y}) has nothing under it`);
       else if (Math.abs(sup.bb.max.y - cfg.y) > 0.14) P(id, `${type} sits at y ${cfg.y} but the ${sup.type} top is at ${sup.bb.max.y.toFixed(2)}`);

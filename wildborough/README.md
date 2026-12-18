@@ -95,7 +95,7 @@ without pausing the other. One simulation runs the whole world.
   your partner, or right here); the pin is your waypoint until you arrive. Toggle in Settings.
 * **Save slots**: three separate valleys. The title screen offers Continue (last slot played) and a Saves page to
   load, start new in, or erase (press twice) any slot; each shows its day, funds, chapter and when it was saved.
-* **Calendar & birthdays**: four 28-day months (Bloom, Sunhigh, Ember, Mist). The HUD shows the date; Device →
+* **Calendar & birthdays**: four week-long months (Bloom, Sunhigh, Ember, Mist; 28 days until round 45). The HUD shows the date; Device →
   Calendar lists today, the coming days' events and every resident's birthday (`src/sim/calendar.js`). On their
   birthday a resident greets you, you can wish them well once (+friendship), and gifts count triple.
 * **Friendship scenes**: at three hearts each resident offers "Spend some time with…" – a short personal scene per
@@ -109,7 +109,7 @@ without pausing the other. One simulation runs the whole world.
   Sunfish, Amberjack, Icefin) and garden seeds bought from the seed tin (Strawbells, Sunmelon, Ember Squash, Frost
   Kale). These wilt when their season ends, and in Mist only cold-hardy crops grow. Five seasonal recipes; roast
   chestnuts on any campfire. Café and bakery buy produce too.
-* **Festivals** (`src/sim/festivals.js`): on the 14th of every month the plaza holds a fair from 9am to 6pm, with
+* **Festivals** (`src/sim/festivals.js`): on the 3rd of every month (once a week of play since round 45) the plaza holds a fair from 9am to 6pm, with
   bunting, balloons, a judge's booth (Mayor Hollis) and a crowd. Both players enter together as team Brightwater
   against residents: the **Blossom Fair** (show three finds or produce), **Fishing Derby** (every fish landed after
   registering counts), **Harvest Supper** (two dishes from the stove) and **Frostlight Hunt** (twelve frost lanterns
@@ -893,3 +893,25 @@ Five places to find in the emptier corners of the valley, in `src/sim/pois.js`. 
 - Walking within 14 m finds a place: a banner, a journal line for both, explorer XP and a line in the chronicle. The map tab shows "Hidden places n/5" with the distance and direction to the nearest one still unfound. Found places can be pinned.
 - Every piece is set on its own ground. The tower puts its stairs on whichever side meets the hillside best.
 - Test: `tools/coop-headless/t45.mjs` (52 checks).
+
+## Round 45: shorter months, and nicer rooms, cars and townsfolk (Dec 2026)
+
+* **Week-long months** (`src/sim/calendar.js`): `MONTH_LEN` is 7, so a year is 28 days (about 11 hours of play) and
+  every season brings its festival once a week, on the 3rd (a Windsday, clear of Market Day and the Pet Show). The date
+  now matches the weekday. Birthdays moved onto the new dates, the season blend is 2 days, and seasonal seeds that
+  cannot ripen before the month ends are not sold. A save from the 28-day calendar gets a one-off offset
+  (`state.calOff`) so it keeps the season and weekday it was in.
+* **Rooms** (`src/world/interiors.js`, `src/gen/furniture.js`): every room gets a chair rail, a cornice, glazing bars,
+  sills with a pot or two, curtains in the room's trim colour and a doormat. They hide with their wall in the cutaway
+  and repaint with the room. 28 new pieces (cake stand, till, scales, produce crates, key rack, luggage, tyre stacks,
+  tool boards, pigeonholes, parcels, flags, rope posts, wall lamps and more) are placed in 12 rooms through the
+  `DETAIL` table.
+* **Cars** (`src/gen/vehicle.js`): number plates that differ by paint, wipers, indicators, mirrors, gear levers,
+  exhausts and mud flaps on all three; hood strip, louvres, overriders and roof rails on the coupe; a nose badge, door
+  steps and a roof ladder on the van; a blanket roll, badges and grip tassels on the scooter. The coupe's grille and
+  lamps now stand proud of the nose. About 2k more triangles a car, no more draw calls to speak of.
+* **Townsfolk** (`src/gen/character.js`, `src/data/npcs.js`): 22 new small accessories, and each of the 14 residents
+  carries two or three from their trade (the Mayor's watch chain and rosette, Oona's rag and spanner, Teddy's tea
+  towel, Bettina's oven mitt and rolling pin, Marlo's keys, Rosalind's creel and lures, Dash's race number and so on).
+* Tests: `tools/coop-headless/t46.mjs` (calendar) and `t47.mjs` (rooms, cars, residents).
+

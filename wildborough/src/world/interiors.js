@@ -2,7 +2,7 @@
 // the other player keeps playing outdoors with their own split view.
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, torus, bakeStatic, lathe } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, bakeStatic, lathe, cached } from '../gen/geo.js';
 import { createProp } from '../gen/props.js';
 import { createVehicle } from '../gen/vehicle.js';
 import { INTERIOR_ORIGIN, BUILDINGS } from './layout.js';
@@ -22,7 +22,7 @@ export const INTERIORS = {
   workshop: { name: 'Brightwater Workshop', w: 16, d: 12, h: 5, wall: 'butter', floor: 'slate', trim: 'midnight',
     furniture: [['workbench', -4.5, -4.8, 0, {}], ['shelf', 6.5, -5.2, 0, {}], ['crate', 6.8, 4.2, 0.3, {}], ['crate', 5.8, 4.95, 0, { label: 'mustard' }], ['barrel', -7, 4.8, 0, {}], ['board', 0, -5.4, 0, {}],
       // lived-in bits: the workshop gets used, not just furnished
-      ['wallShelf', -7.95, -1.2, PI / 2, { y: 2.1 }], ['wallClock', 3.2, -5.95, 0, { y: 3.4, color: 'midnight' }], ['pennant', -4.5, -5.95, 0, { y: 3.6 }], ['painting', 7.95, -2.4, -PI / 2, { y: 2.4, color: 'mustard' }],
+      ['wallShelf', -7.95, -1.2, PI / 2, { y: 2.1 }], ['wallClock', 3.2, -5.95, 0, { y: 3.4, color: 'midnight' }], ['pennant', -4.5, -5.95, 0, { y: 3.6 }], ['painting', 7.95, 0, -PI / 2, { y: 2.4, color: 'mustard' }],
       ['coatRack', -2.4, 5.3, 0, {}], ['reedBasket', -5.9, 5.1, 0, {}], ['stumpStool', -6.1, 3.7, 0, {}], ['pebbleRug', -1, 0.6, 0, {}], ['crateShelf', -7.55, -3.6, PI / 2, {}]],
     slots: { researchDesk: [4, -1.5, 0], fabricator: [-5.5, 1.5, Math.PI / 2], forge: [4.6, 2.7, -Math.PI / 2] },
     spots: { bench: [-4.5, -3.4], board: [0, -4.2], researchDesk: [4, -0.2], fabricator: [-4.1, 1.5], forge: [2.9, 2.7], staff: [1, 0.6] } },
@@ -34,7 +34,7 @@ export const INTERIORS = {
     spots: { counter: [0, -1.8] } },
   store: { name: 'Fennel & Co.', w: 12, d: 9, h: 4, wall: 'butter', floor: 'clay', trim: 'moss',
     furniture: [['counter', 0, -2.6, 0, { top: 'moss' }], ['shelf', -4, -4.2, 0, { seed: 4 }], ['shelf', 4, -4.2, 0, { seed: 9 }], ['shelf', -5.5, 1, Math.PI / 2, { seed: 5 }], ['crate', 4.5, 2.5, 0.4, {}], ['barrel', 5.2, 3.6, 0, {}], ['plant', -5, 3.5, 0, {}],
-      ['crateShelf', 0, -4.2, 0, {}], ['harvestBasket', 2.3, -2.6, 0, {}], ['reedBasket', -2.2, -2.2, 0, {}], ['wallClock', 1.6, -4.45, 0, { y: 2.9, color: 'moss' }], ['menuBoard', -5.95, -1.6, PI / 2, { y: 2.4, color: 'moss' }], ['coatRack', -5.3, -3.6, 0, {}], ['stripeRug', 0, 1.5, 0, {}], ['pumpkinStack', 3.4, 3.4, 0, {}]],
+      ['crateShelf', 0, -4.2, 0, {}], ['harvestBasket', 2.3, -2.6, 0, {}], ['reedBasket', -2.2, -2.2, 0, {}], ['wallClock', 1.6, -4.45, 0, { y: 2.9, color: 'moss' }], ['menuBoard', -5.95, 0, PI / 2, { y: 2.4, color: 'moss' }], ['coatRack', -5.3, -3.6, 0, {}], ['stripeRug', 0, 1.5, 0, {}], ['pumpkinStack', 3.4, 3.4, 0, {}]],
     keepers: [[0, -3.3, 0]],
     spots: { counter: [0, -1.4] } },
   hall: { name: 'Town Hall', w: 14, d: 10, h: 5, wall: 'ivory', floor: 'midnight', trim: 'mustard',
@@ -96,22 +96,42 @@ export const INTERIORS = {
   res1: { name: 'Holloway House', w: 12, d: 9, h: 4, wall: 'sage', floor: 'honey', trim: 'cream', visit: true,
     furniture: [['fireplace', -5.6, 0.8, PI / 2, {}], ['roundRug', -3.8, 0.8, 0, { color: 'rust' }], ['bookcase', 3.6, -4.2, 0, {}], ['writingDesk', 0.6, -3.95, 0, {}], ['globeStand', -1.2, -4.0, 0, {}], ['deskTank', 0.2, -3.95, 0, { y: 0.78 }],
       ['artHills', -2.8, -4.45, 0, { y: 2.3 }], ['wallClock', 1.6, -4.45, 0, { y: 2.9, color: 'rust' }], ['table', 3.3, 1.6, 0, { color: 'honey' }], ['teaSet', 3.3, 1.6, 0, { y: 0.78 }], ['coatRack', 5.3, 3.6, 0, {}], ['plant', -5.3, 3.6, 0, {}], ['photoFrame', 0.9, -3.95, 0, { y: 0.78 }],
-      ['dresser', 5.6, -0.8, -PI / 2, {}], ['pottedTree', -5.3, -3.6, 0, {}], ['wallShelf', 5.95, 2.4, -PI / 2, { y: 2.1 }], ['knitRug', 3.3, 1.6, 0, {}]],
+      ['dresser', 5.6, -0.8, -PI / 2, {}], ['pottedTree', -5.3, -3.6, 0, {}], ['wallShelf', 5.95, 0.2, -PI / 2, { y: 2.1 }], ['knitRug', 3.3, 1.6, 0, {}]],
     seats: [[-4.0, -0.4, -PI / 2 - 0.3, 'armchair'], [-4.0, 2.0, -PI / 2 + 0.3, 'armchair'], [2.3, 1.6, PI / 2], [4.3, 1.6, -PI / 2]],
     sitLines: ['The Mayor\'s clock is five minutes fast. "On purpose," says Hollis.', 'Agnes unrolls an old survey map across your knees.', 'Rosalind\'s fish tank bubbles. One of them is definitely watching you.'] },
   res2: { name: 'Pell Cottage', w: 12, d: 9, h: 4, wall: 'coral', floor: 'slate', trim: 'cream', visit: true,
     furniture: [['workbench', -3.6, -3.95, 0, {}], ['radio', -3.0, -3.95, 0, { y: 0.95 }], ['trophyCase', 3.6, -4.2, 0, {}], ['pennant', 3.6, -4.45, 0, { y: 2.9, color: 'rust' }], ['birdcage', 5.3, -2.0, 0, {}], ['plantStand', -5.3, 3.5, 0, {}],
       ['sectional', 3.2, 2.6, PI, { color: 'teal' }], ['stripeRug', 3.2, 1.2, 0, {}], ['crateShelf', -5.55, -1.2, PI / 2, {}], ['table', -2.6, 1.6, 0, { color: 'cream' }], ['fruitBowl', -2.6, 1.6, 0, { y: 0.78 }], ['artSea', 0.6, -4.45, 0, { y: 2.3 }],
-      ['pottedTree', 5.3, 3.7, 0, {}], ['wallClock', -1.4, -4.45, 0, { y: 2.9, color: 'cream' }], ['reedBasket', -4.4, 3.8, 0, {}], ['wallShelf', -5.95, 1.6, PI / 2, { y: 2.1 }]],
+      ['pottedTree', 5.3, 3.7, 0, {}], ['wallClock', -1.4, -4.45, 0, { y: 2.9, color: 'cream' }], ['reedBasket', -4.4, 3.8, 0, {}], ['wallShelf', -5.95, 0.3, PI / 2, { y: 2.1 }]],
     seats: [[-3.6, 1.6, PI / 2], [-1.6, 1.6, -PI / 2], [2.4, 2.25, PI, null], [4.0, 2.25, PI, null]],
     sitLines: ['Oona has taken the toaster apart "to see". It is in several pieces on the table.', 'Dash tells you about the time he nearly won. Again.', 'Sable\'s bird hops along its perch and chirps at you, curious.'] },
   res3: { name: 'Quill Row', w: 12, d: 9, h: 4, wall: 'teal', floor: 'clay', trim: 'cream', visit: true,
     furniture: [['craftTable', -3.6, -3.9, 0, {}], ['bookcase', 3.6, -4.2, 0, {}], ['gramophone', 1.0, -3.55, 0, {}], ['monstera', -5.3, 3.5, 0, {}], ['wallPlanter', -1.4, -4.45, 0, { y: 2.2 }], ['clayPlanter', 5.3, 3.5, 0, {}], ['plantStand', 5.3, -1.6, 0, {}],
       ['sofa', 2.8, 2.7, PI, { color: 'mustard' }], ['roundRug', 2.8, 1.4, 0, { color: 'teal' }], ['diningTable', -2.6, 1.4, 0, {}], ['teaSet', -2.6, 1.4, 0, { y: 0.8 }], ['wallClock', 3.6, -4.45, 0, { y: 2.9, color: 'mustard' }],
-      ['coatRack', -5.3, 1.6, 0, {}], ['pouf', 4.5, 0.6, 0, {}], ['artSpires', 5.95, 0.9, -PI / 2, { y: 2.3 }], ['wallShelf', -5.95, -1.4, PI / 2, { y: 2.1 }]],
+      ['coatRack', -5.3, 1.6, 0, {}], ['pouf', 4.5, 0.6, 0, {}], ['artSpires', 5.95, 0.2, -PI / 2, { y: 2.3 }], ['wallShelf', -5.95, -0.4, PI / 2, { y: 2.1 }]],
     seats: [[-3.4, 0.45, 0], [-1.8, 0.45, 0], [-3.4, 2.35, PI], [-1.8, 2.35, PI], [2.2, 2.3, PI, null], [3.4, 2.3, PI, null]],
     sitLines: ['Teddy brought the good teapot home. "Don\'t tell the café."', 'Kit shows you a gadget that does nothing yet. "Yet," Kit says.', 'Everything in here is growing. Juno talks to the ferns.'] },
 };
+// Round 45: the small things that make each room look used. Kept apart from the layouts above so the big furniture
+// stays easy to read; counter-top and wall pieces carry a y and so never block the floor.
+const DETAIL = {
+  workshop: [['toolBoard', -4.5, -5.95, 0, { y: 2.35 }], ['oilCans', -5.3, -4.8, 0, { y: 0.95 }], ['handTrolley', 4.3, 4.9, 0.5, {}], ['wallSconce', 7.95, 2.2, -PI / 2, { y: 3.3 }]],
+  cafe: [['cakeStand', 0.95, -3.0, 0, { y: 1.0 }], ['mugRow', -0.95, -2.95, 0, { y: 1.0 }], ['barStool', -1.6, -2.1, 0, {}], ['barStool', 1.6, -2.1, 0, { color: 'teal' }], ['hangingPlant', 5.95, 0, -PI / 2, { y: 2.7 }],
+    ['wallSconce', -4.6, -4.45, 0, { y: 2.5 }], ['wallSconce', 4.6, -4.45, 0, { y: 2.5 }], ['aBoard', -2.2, 3.8, 0.25, {}], ['umbrellaStand', 4.5, 4.0, 0, {}]],
+  store: [['cashTill', -0.9, -2.6, 0, { y: 1.0, color: 'moss' }], ['shopScale', 0.9, -2.6, 0, { y: 1.0 }], ['produceCrate', -3.2, 3.1, 0, {}], ['produceCrate', 1.9, 3.5, 0, { colors: ['sage', 'coral', 'butter'] }], ['seedRack', 5.2, -1.5, 0, {}],
+    ['newsRack', 5.95, 0, -PI / 2, { y: 2.0 }], ['flourSacks', 5.0, 0.9, -0.4, {}]],
+  hall: [['flagStand', -1.7, -4.5, 0, {}], ['flagStand', 1.7, -4.5, 0, { color: 'mustard', color2: 'midnight' }], ['wallSconce', -6.95, 0.4, PI / 2, { y: 2.9 }], ['wallSconce', 6.95, 0.4, -PI / 2, { y: 2.9 }], ['umbrellaStand', 2.4, 4.4, 0, { color: 'midnight' }], ['newsRack', -6.95, 0.6, PI / 2, { y: 1.7 }]],
+  museum: [['ropePosts', -3.3, -3.5, 0, {}], ['ropePosts', 3.3, -3.5, 0, {}], ['wallSconce', -6.95, 0, PI / 2, { y: 3.0, color: 'violetGlow' }], ['wallSconce', 6.95, 0, -PI / 2, { y: 3.0, color: 'violetGlow' }], ['flagStand', 6.2, 4.6, 0, { color: 'plum', color2: 'mustard' }]],
+  bakery: [['breadBasket', 0.95, -1.6, 0, { y: 1.0 }], ['cakeStand', -0.95, -1.6, 0, { y: 1.0, color: 'butter' }], ['coolingRack', -1.5, -4.05, 0, {}], ['flourSacks', 5.0, -2.2, 0.3, {}], ['apronHooks', -5.95, 0, PI / 2, { y: 2.3 }],
+    ['aBoard', -1.6, 3.9, -0.2, { color: 'moss' }], ['hangingPlant', 5.95, 0, -PI / 2, { y: 2.7, color: 'cream' }], ['jarRow', 2.75, -4.2, 0, { y: 1.5 }]],
+  inn: [['keyRack', -2.3, -5.95, 0, { y: 2.3 }], ['cashTill', -3.1, -3.6, 0, { y: 1.0 }], ['luggage', -2.6, 5.2, 0.3, {}], ['firewood', -7.5, 0.1, PI / 2, {}], ['umbrellaStand', -6.4, 5.4, 0, { color: 'midnight' }], ['wallSconce', 7.95, 0, -PI / 2, { y: 3.0 }], ['mugRow', -4.9, -3.6, 0, { y: 1.0 }]],
+  garage: [['toolBoard', -5, -5.95, 0, { y: 2.4, color: 'bone' }], ['toolBoard', 0.5, -5.95, 0, { y: 2.4, color: 'bone' }], ['oilCans', -0.3, -5.0, 0, { y: 0.95 }], ['oilCans', -5.8, -5.0, 0, { y: 0.95, color: 'teal' }], ['tyreStack', 7.0, -1.2, 0, {}], ['tyreStack', -7.1, 2.8, 0, { color: 'mustard' }], ['handTrolley', 3.4, 5.0, -0.5, {}]],
+  depot: [['pigeonholes', -2.7, -4.75, 0, {}], ['parcelPile', 3.3, 3.7, 0.3, {}], ['handTrolley', -2.5, 2.9, 0.7, {}], ['shopScale', -1.2, -2.2, 0, { y: 1.0 }], ['newsRack', 5.95, -0.3, -PI / 2, { y: 2.0 }], ['parcelPile', -5.0, -2.4, 1.2, {}]],
+  res1: [['firewood', -5.5, 2.6, PI / 2, {}], ['umbrellaStand', 4.3, 4.0, 0, { color: 'moss' }], ['hangingPlant', -4.7, -4.45, 0, { y: 2.8 }], ['wallSconce', 5.0, -4.45, 0, { y: 2.6 }]],
+  res2: [['toolBoard', -3.6, -4.45, 0, { y: 2.2 }], ['oilCans', -4.3, -3.95, 0, { y: 0.95 }], ['tyreStack', -5.2, -3.2, 0, {}], ['umbrellaStand', -2.9, 4.0, 0, { color: 'coral' }]],
+  res3: [['hangingPlant', 0.2, -4.45, 0, { y: 2.9 }], ['hangingPlant', 5.2, -4.45, 0, { y: 2.9, color: 'mustard' }], ['seedRack', -5.2, -2.7, 0, {}], ['jarRow', -5.75, -0.4, PI / 2, { y: 2.2 }]],
+};
+for (const k in DETAIL) INTERIORS[k].furniture.push(...DETAIL[k]);
 
 const WELCOME = ['Oh! Come in, come in. Mind the step.', 'You\'re just in time, the kettle\'s on.', 'Well, look who it is. In you come.', 'Shoes on is fine. Come and sit.'];
 const CAR = ['A note taped to the axle: "NOT FOR SALE. NOT FOR RACING. NOT YET."', 'Somebody has written "Dash, no" in the dust on the bonnet.', 'The exhaust has a bird\'s nest in it. Oona says it can stay till spring.', 'One spark plug is missing. Oona says it\'s "resting".', 'You find a toffee wrapper and a very old parking ticket.'];
@@ -202,6 +222,43 @@ export class Interiors {
       sides[s < 0 ? 'left' : 'right'].push(part(root, roundedBox(0.16, 1.8, 1.6, 0.1), M('brass'), { p: [s * (w / 2 + 0.01), 2.0, z], cast: false }));
     }
     for (const x of [-w / 4, w / 4]) { sides.lamps.push(part(root, sphere(0.35, 16, 12), glowM('butter', 'ilamp'), { p: [x, h - 0.5, 0], cast: false }), part(root, cyl(0.02, 0.02, 0.4, 6), M('brass'), { p: [x, h - 0.15, 0], cast: false })); }
+    // dressing that every room shares: curtains on a brass rod, glazing bars, a sill with something growing on it,
+    // a chair rail and a cornice. Built per wall and folded into two meshes each (one in the trim colour, so it
+    // repaints with the room), and listed with its wall so the dollhouse cutaway hides it with that wall.
+    {
+      const brass = M('brass'), sillM = M('porcelain', 'cream'), potM = M('ceramic', 'terracotta'), leafM = M('vegetation', 'fern');
+      const dress = (side, fn) => {
+        const gt = group(root), go = group(root); fn(gt, go);
+        for (const gr of [gt, go]) { gr.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); bakeStatic(gr, { shadows: false }); sides[side].push(gr); }
+        gt.traverse((o) => { if (o.isMesh) surf.trim.push(o); });
+      };
+      const railY = 1.0, corY = h - 0.2;
+      // plain boxes and six-sided folds: this is drawn in every room, so it has to cost next to nothing
+      const bx = (a, b, c) => cached(`bx${a.toFixed(3)},${b.toFixed(3)},${c.toFixed(3)}`, () => new THREE.BoxGeometry(a, b, c));
+      dress('back', (gt) => { part(gt, bx(w, 0.07, 0.07), trimM, { p: [0, railY, -d / 2 + 0.035] }); part(gt, bx(w, 0.16, 0.1), trimM, { p: [0, corY, -d / 2 + 0.05] }); });
+      let wi = index;
+      for (const s of [-1, 1]) dress(s < 0 ? 'left' : 'right', (gt, go) => {
+        const X = s * w / 2;
+        part(gt, bx(0.07, 0.07, d), trimM, { p: [X - s * 0.035, railY, 0] }); part(gt, bx(0.1, 0.16, d), trimM, { p: [X - s * 0.05, corY, 0] });
+        for (const z of [-d / 4, d / 4]) {
+          part(go, bx(0.05, 1.56, 0.05), brass, { p: [X - s * 0.1, 2.0, z] }); part(go, bx(0.05, 0.05, 1.36), brass, { p: [X - s * 0.1, 2.15, z] });
+          part(go, bx(0.26, 0.07, 1.74), sillM, { p: [X - s * 0.13, 1.15, z] });
+          part(go, cyl(0.022, 0.022, 2.2, 6), brass, { p: [X - s * 0.2, 3.02, z], r: [Math.PI / 2, 0, 0] });
+          for (const e of [-1, 1]) {
+            part(go, sphere(0.045, 6, 4), brass, { p: [X - s * 0.2, 3.02, z + e * 1.1] });
+            for (const [dz, rr, dx] of [[0.97, 0.1, 0.2], [0.82, 0.11, 0.24], [0.68, 0.09, 0.19]]) part(gt, cyl(rr * 0.8, rr, 1.98, 6), trimM, { p: [X - s * dx, 2.0, z + e * dz], s: [0.6, 1, 1] });
+            part(go, bx(0.1, 0.05, 0.5), brass, { p: [X - s * 0.22, 1.72, z + e * 0.8] }); // tie-back
+          }
+          // something on the sill: a herb pot, a little flowering one, or a pair of them
+          const k = wi++ % 3, at = k === 2 ? [-0.3, 0.32] : [k ? 0.36 : -0.34];
+          at.forEach((o, j) => {
+            const px = X - s * 0.15, pz = z + o;
+            part(go, cyl(0.085, 0.065, 0.13, 8), potM, { p: [px, 1.25, pz] });
+            for (let q = 0; q < 3; q++) part(go, sphere(0.075, 6, 4), q === 1 && (k + j) % 2 === 0 ? M('ceramic', ['coral', 'butter', 'lilac'][(wi + j) % 3]) : leafM, { p: [px + Math.cos(q * 2.1) * 0.045, 1.37 + (q === 1 ? 0.05 : 0), pz + Math.sin(q * 2.1) * 0.05] });
+          });
+        }
+      });
+    }
     // door frame
     const frame = part(root, roundedBox(2.6, 2.9, 0.2, 0.08), trimM, { p: [0, 1.45, d / 2 + 0.45], cast: false }); surf.trim.push(frame); sides.front.push(frame);
     sides.front.push(part(root, roundedBox(2.0, 2.6, 0.1, 0.08), M('glass', 'butter'), { p: [0, 1.3, d / 2 + 0.5], cast: false }));
@@ -226,6 +283,7 @@ export class Interiors {
       const r = COLL[type];
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
     }
+    { const mat = group(fx, { p: [0, 0, d / 2 - 0.95] }); part(mat, roundedBox(1.7, 0.03, 0.85, 0.012), M('wood', 'clay'), { p: [0, 0.016, 0], cast: false }); part(mat, roundedBox(1.46, 0.034, 0.62, 0.012), M('ceramic', 'sand'), { p: [0, 0.018, 0], cast: false }); } // doormat
     for (const s of def.seats || []) if (s[3] !== null) { const c = createProp(s[3] || 'chair', {}); c.position.set(s[0], 0, s[1]); c.rotation.y = s[2]; fx.add(c); }
     bakeStatic(fx);
     const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: def.open || [7, 22], always: def.always || ['home', 'workshop', 'diner'].includes(id), surf, sides, seats: [] };

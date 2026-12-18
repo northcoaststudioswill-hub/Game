@@ -102,7 +102,7 @@ export class Dialogue {
     return pool.length ? pick(Math.random, pool) : null;
   }
   recall(n, m, p) {
-    const ago = this.game.state.day - m.day, when = ago >= 56 ? 'ages ago' : ago >= 28 ? 'last month' : ago >= 14 ? 'a couple of weeks back' : 'last week';
+    const ago = this.game.state.day - m.day, when = ago >= 56 ? 'ages ago' : ago >= 28 ? 'last year' : ago >= 14 ? 'a couple of weeks back' : 'last week';
     const t = m.text.replace(new RegExp('^' + p.name + ' '), 'you ').replace(new RegExp(' ' + p.name + '( |$)'), ' you$1');
     return pick(Math.random, [`I was just thinking about ${when}, when ${t}. That meant a lot.`, `Do you remember ${when}? ${t.charAt(0).toUpperCase() + t.slice(1)}. I still smile about it.`, `${when.charAt(0).toUpperCase() + when.slice(1)}, ${t}. I haven't forgotten.`]);
   }

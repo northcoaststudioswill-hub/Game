@@ -3,7 +3,7 @@
 export const NPCS = [
   {
     id: 'hollis', quirks: ['watch', 'think', 'nod'], name: 'Mayor Hollis Brandt', role: 'Mayor', home: 'res1', work: 'hall',
-    look: { bodyType: 'round', faceType: 'square', skinTone: 'bisque', hairStyle: 'tuft', hairColor: 'stone', outfit: 'formal', primaryColor: 'midnight', secondaryColor: 'ivory', accentColor: 'terracotta', accessory: ['glasses', 'sash'], hat: 'tophat', hatColor: 'midnight', animationPersonality: 'calm', seed: 101, mustache: 'walrus', hatBand: 'terracotta', sashColor: 'terracotta' },
+    look: { bodyType: 'round', faceType: 'square', skinTone: 'bisque', hairStyle: 'tuft', hairColor: 'stone', outfit: 'formal', primaryColor: 'midnight', secondaryColor: 'ivory', accentColor: 'terracotta', accessory: ['glasses', 'sash', 'pocketwatch', 'rosette'], hat: 'tophat', hatColor: 'midnight', animationPersonality: 'calm', seed: 101, mustache: 'walrus', hatBand: 'terracotta', sashColor: 'terracotta' },
     traits: ['proud', 'worried', 'civic'], likes: ['pastry', 'tea', 'wildflower'], interests: ['town', 'business'],
     schedule: [[7, 'hall', 'work'], [12, 'cafe', 'eat'], [13, 'hall', 'work'], [17, 'plaza', 'stroll'], [19, 'inn', 'eat'], [21, 'res1', 'sleep']],
     relations: { teddy: 'friend', fennel: 'rival', agnes: 'old friend' },
@@ -15,7 +15,7 @@ export const NPCS = [
   },
   {
     id: 'oona', quirks: ['wipe', 'hips', 'tinker'], name: 'Oona Pell', role: 'Mechanic', home: 'res2', work: 'garage',
-    look: { bodyType: 'sturdy', faceType: 'heart', skinTone: 'honeySkin', hairStyle: 'bun', hairColor: 'ink', outfit: 'mechanic', primaryColor: 'mustard', secondaryColor: 'charcoal', accentColor: 'teal', accessory: ['toolbelt', 'goggles', 'bandana'], animationPersonality: 'bold', seed: 102, freckles: true },
+    look: { bodyType: 'sturdy', faceType: 'heart', skinTone: 'honeySkin', hairStyle: 'bun', hairColor: 'ink', outfit: 'mechanic', primaryColor: 'mustard', secondaryColor: 'charcoal', accentColor: 'teal', accessory: ['toolbelt', 'goggles', 'bandana', 'rag', 'spanner'], animationPersonality: 'bold', seed: 102, freckles: true },
     traits: ['blunt', 'proud', 'tinkerer'], likes: ['vehicle_part', 'glowstone'], interests: ['vehicles', 'machines'],
     schedule: [[7, 'garage', 'work'], [12, 'bakery', 'eat'], [13, 'garage', 'work'], [18, 'beach', 'stroll'], [20, 'inn', 'eat'], [22, 'res2', 'sleep']],
     relations: { dash: 'friend', kit: 'mentor' },
@@ -28,7 +28,7 @@ export const NPCS = [
   },
   {
     id: 'ilse', quirks: ['think', 'scan', 'nod'], name: 'Professor Ilse Marrow', role: 'Archivist', home: 'museum', work: 'museum',
-    look: { bodyType: 'tall', faceType: 'long', skinTone: 'porcelain', hairStyle: 'long', hairColor: 'lilac', outfit: 'scholar', primaryColor: 'plum', secondaryColor: 'midnight', accentColor: 'mustard', accessory: ['glasses', 'pendant', 'earrings'], animationPersonality: 'calm', seed: 103, lashes: true },
+    look: { bodyType: 'tall', faceType: 'long', skinTone: 'porcelain', hairStyle: 'long', hairColor: 'lilac', outfit: 'scholar', primaryColor: 'plum', secondaryColor: 'midnight', accentColor: 'mustard', accessory: ['glasses', 'pendant', 'earrings', 'bookstrap', 'pencil'], animationPersonality: 'calm', seed: 103, lashes: true },
     traits: ['curious', 'precise', 'secretive'], likes: ['artifact', 'tea', 'tablet', 'glowcap'], interests: ['network', 'history', 'research'],
     schedule: [[8, 'museum', 'work'], [12, 'cafe', 'eat'], [13, 'museum', 'work'], [17, 'ruinsView', 'stroll'], [19, 'museum', 'work'], [23, 'museum', 'sleep']],
     relations: { marguerite: 'colleague', sable: 'friend' },
@@ -40,7 +40,7 @@ export const NPCS = [
   },
   {
     id: 'teddy', quirks: ['wipe', 'nod', 'hips'], name: 'Teodor "Teddy" Quill', role: 'Café owner', home: 'res3', work: 'cafe',
-    look: { bodyType: 'round', faceType: 'round', skinTone: 'almond', hairStyle: 'swept', hairColor: 'honey', outfit: 'chef', primaryColor: 'teal', secondaryColor: 'midnight', accentColor: 'coral', hat: null, accessory: ['apron', 'bowtie'], animationPersonality: 'bouncy', seed: 104, mustache: 'curled', apronColor: 'cream' },
+    look: { bodyType: 'round', faceType: 'round', skinTone: 'almond', hairStyle: 'swept', hairColor: 'honey', outfit: 'chef', primaryColor: 'teal', secondaryColor: 'midnight', accentColor: 'coral', hat: null, accessory: ['apron', 'bowtie', 'teatowel', 'pencil'], animationPersonality: 'bouncy', seed: 104, mustache: 'curled', apronColor: 'cream' },
     traits: ['chatty', 'warm', 'gossip'], likes: ['berries', 'fish', 'mushroom'], interests: ['food', 'gossip', 'festival'],
     schedule: [[6, 'cafe', 'work'], [15, 'plaza', 'stroll'], [16, 'cafe', 'work'], [21, 'res3', 'sleep']],
     relations: { bettina: 'friend', marlo: 'cousin', hollis: 'friend' },
@@ -53,7 +53,7 @@ export const NPCS = [
   },
   {
     id: 'fennel', quirks: ['think', 'watch', 'shrug'], name: 'Fennel Ashby', role: 'Shopkeeper', home: 'store', work: 'store',
-    look: { bodyType: 'slender', faceType: 'heart', skinTone: 'bisque', hairStyle: 'swept', hairColor: 'charcoal', outfit: 'merchant', primaryColor: 'moss', secondaryColor: 'cream', accentColor: 'mustard', accessory: ['satchel', 'monocle', 'bowtie'], animationPersonality: 'sly', seed: 105, mustache: 'thin' },
+    look: { bodyType: 'slender', faceType: 'heart', skinTone: 'bisque', hairStyle: 'swept', hairColor: 'charcoal', outfit: 'merchant', primaryColor: 'moss', secondaryColor: 'cream', accentColor: 'mustard', accessory: ['satchel', 'monocle', 'bowtie', 'pocketwatch', 'keyring'], animationPersonality: 'sly', seed: 105, mustache: 'thin' },
     traits: ['shrewd', 'charming'], likes: ['artifact', 'decor'], interests: ['trade', 'business'],
     schedule: [[8, 'store', 'work'], [13, 'cafe', 'eat'], [14, 'store', 'work'], [19, 'inn', 'eat'], [22, 'store', 'sleep']],
     relations: { hollis: 'rival' },
@@ -65,7 +65,7 @@ export const NPCS = [
   },
   {
     id: 'pim', quirks: ['stretch', 'scan', 'watch'], name: 'Pim Okonkwo', role: 'Courier', home: 'depot', work: 'depot',
-    look: { bodyType: 'petite', faceType: 'round', skinTone: 'umber', hairStyle: 'spiky', hairColor: 'ink', outfit: 'casual', primaryColor: 'coral', secondaryColor: 'midnight', accentColor: 'mustard', hat: 'cap', hatColor: 'mustard', accessory: ['messenger'], animationPersonality: 'energetic', seed: 106, freckles: true, bagColor: 'rust' },
+    look: { bodyType: 'petite', faceType: 'round', skinTone: 'umber', hairStyle: 'spiky', hairColor: 'ink', outfit: 'casual', primaryColor: 'coral', secondaryColor: 'midnight', accentColor: 'mustard', hat: 'cap', hatColor: 'mustard', accessory: ['messenger', 'badge', 'pencil'], animationPersonality: 'energetic', seed: 106, freckles: true, bagColor: 'rust' },
     traits: ['fast', 'optimistic'], likes: ['scooter', 'berries'], interests: ['delivery', 'vehicles'],
     schedule: [[6, 'depot', 'work'], [11, 'garage', 'stroll'], [12, 'depot', 'work'], [17, 'park', 'stroll'], [21, 'depot', 'sleep']],
     relations: { oona: 'friend', dash: 'rival' },
@@ -78,7 +78,7 @@ export const NPCS = [
   },
   {
     id: 'sable', quirks: ['scan', 'hips', 'stretch'], name: 'Sable Reyes', role: 'Wildlife ranger', home: 'res2', work: 'meadow',
-    look: { bodyType: 'tall', faceType: 'oval', skinTone: 'honeySkin', hairStyle: 'ponytail', hairColor: 'ink', outfit: 'ranger', primaryColor: 'moss', secondaryColor: 'sand', accentColor: 'terracotta', hat: 'explorer', hatColor: 'sand', accessory: ['binoculars', 'backpack'], animationPersonality: 'calm', seed: 107, lashes: true },
+    look: { bodyType: 'tall', faceType: 'oval', skinTone: 'honeySkin', hairStyle: 'ponytail', hairColor: 'ink', outfit: 'ranger', primaryColor: 'moss', secondaryColor: 'sand', accentColor: 'terracotta', hat: 'explorer', hatColor: 'sand', accessory: ['binoculars', 'backpack', 'feather', 'pouch', 'whistle'], animationPersonality: 'calm', seed: 107, lashes: true },
     traits: ['patient', 'protective'], likes: ['glowmoss', 'berries', 'feather'], interests: ['wildlife', 'habitat'],
     schedule: [[6, 'meadow', 'work'], [12, 'bakery', 'eat'], [13, 'forestEdge', 'work'], [18, 'cafe', 'eat'], [20, 'res2', 'sleep']],
     relations: { ilse: 'friend', juno: 'friend' },
@@ -91,7 +91,7 @@ export const NPCS = [
   },
   {
     id: 'bettina', quirks: ['wipe', 'stretch', 'nod'], name: 'Bettina Crumb', role: 'Baker', home: 'bakery', work: 'bakery',
-    look: { bodyType: 'round', faceType: 'round', skinTone: 'porcelain', hairStyle: 'bun', hairColor: 'white', outfit: 'chef', primaryColor: 'blush', secondaryColor: 'cream', accentColor: 'terracotta', accessory: ['glasses', 'apron', 'earrings'], animationPersonality: 'elderly', seed: 108, lashes: true, apronColor: 'white' },
+    look: { bodyType: 'round', faceType: 'round', skinTone: 'porcelain', hairStyle: 'bun', hairColor: 'white', outfit: 'chef', primaryColor: 'blush', secondaryColor: 'cream', accentColor: 'terracotta', accessory: ['glasses', 'apron', 'earrings', 'mitt', 'rollingpin'], animationPersonality: 'elderly', seed: 108, lashes: true, apronColor: 'white' },
     traits: ['kind', 'stubborn'], likes: ['berries', 'honey', 'herb'], interests: ['baking', 'festival'],
     schedule: [[5, 'bakery', 'work'], [14, 'park', 'sit'], [16, 'bakery', 'work'], [19, 'bakery', 'sleep']],
     relations: { teddy: 'friend', agnes: 'sister' },
@@ -99,7 +99,7 @@ export const NPCS = [
   },
   {
     id: 'marlo', quirks: ['think', 'shrug', 'scan'], name: 'Marlo Venn', role: 'Innkeeper', home: 'inn', work: 'inn',
-    look: { bodyType: 'slender', faceType: 'long', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'plum', outfit: 'merchant', primaryColor: 'midnight', secondaryColor: 'sand', accentColor: 'mustard', accessory: ['scarf'], hat: 'beret', hatColor: 'mustard', animationPersonality: 'shy', seed: 109, lashes: true, scarfColor: 'plum' },
+    look: { bodyType: 'slender', faceType: 'long', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'plum', outfit: 'merchant', primaryColor: 'midnight', secondaryColor: 'sand', accentColor: 'mustard', accessory: ['scarf', 'keyring', 'brooch'], hat: 'beret', hatColor: 'mustard', animationPersonality: 'shy', seed: 109, lashes: true, scarfColor: 'plum' },
     traits: ['shy', 'poetic'], likes: ['lanternbloom', 'decor', 'tea', 'seaglass'], interests: ['stories', 'stars'],
     schedule: [[9, 'inn', 'work'], [15, 'pier', 'stroll'], [17, 'inn', 'work'], [24, 'inn', 'sleep']],
     relations: { teddy: 'cousin' },
@@ -108,7 +108,7 @@ export const NPCS = [
   },
   {
     id: 'kit', quirks: ['tinker', 'scan', 'shrug'], name: 'Kit Arden', role: 'Apprentice inventor', home: 'res3', work: 'garage',
-    look: { bodyType: 'child', faceType: 'round', skinTone: 'bisque', hairStyle: 'spiky', hairColor: 'terracotta', outfit: 'mechanic', primaryColor: 'sky', secondaryColor: 'midnight', accentColor: 'mustard', accessory: ['glasses', 'goggles', 'toolbelt'], animationPersonality: 'bouncy', seed: 110, freckles: true, eyeSize: 1.12 },
+    look: { bodyType: 'child', faceType: 'round', skinTone: 'bisque', hairStyle: 'spiky', hairColor: 'terracotta', outfit: 'mechanic', primaryColor: 'sky', secondaryColor: 'midnight', accentColor: 'mustard', accessory: ['glasses', 'goggles', 'toolbelt', 'gadget', 'patches', 'pencil'], animationPersonality: 'bouncy', seed: 110, freckles: true, eyeSize: 1.12 },
     traits: ['excitable', 'clever'], likes: ['glowstone', 'vehicle_part', 'seaglass'], interests: ['research', 'machines'],
     schedule: [[8, 'garage', 'work'], [12, 'plaza', 'stroll'], [14, 'museum', 'work'], [18, 'park', 'stroll'], [20, 'res3', 'sleep']],
     relations: { oona: 'mentor' },
@@ -117,7 +117,7 @@ export const NPCS = [
   },
   {
     id: 'rosalind', quirks: ['scan', 'stretch', 'hips'], name: 'Rosalind Tate', role: 'Fisher', home: 'res1', work: 'pier',
-    look: { bodyType: 'sturdy', faceType: 'oval', skinTone: 'almond', hairStyle: 'crop', hairColor: 'stone', outfit: 'ranger', primaryColor: 'sky', secondaryColor: 'midnight', accentColor: 'butter', hat: 'bucket', hatColor: 'butter', accessory: ['vest'], animationPersonality: 'calm', seed: 111, freckles: true, vestColor: 'butter' },
+    look: { bodyType: 'sturdy', faceType: 'oval', skinTone: 'almond', hairStyle: 'crop', hairColor: 'stone', outfit: 'ranger', primaryColor: 'sky', secondaryColor: 'midnight', accentColor: 'butter', hat: 'bucket', hatColor: 'butter', accessory: ['vest', 'creel', 'lures'], animationPersonality: 'calm', seed: 111, freckles: true, vestColor: 'butter' },
     traits: ['quiet', 'wry'], likes: ['fish', 'bait', 'seashell'], interests: ['sea', 'tidewalkers'],
     schedule: [[5, 'pier', 'work'], [13, 'cafe', 'eat'], [14, 'beach', 'work'], [19, 'res1', 'sleep']],
     relations: { marlo: 'friend' },
@@ -125,7 +125,7 @@ export const NPCS = [
   },
   {
     id: 'dash', quirks: ['hips', 'stretch', 'shrug'], name: 'Dashiell "Dash" Moreau', role: 'Racer', home: 'res2', work: 'garage',
-    look: { bodyType: 'slender', faceType: 'square', skinTone: 'honeySkin', hairStyle: 'swept', hairColor: 'mustard', outfit: 'casual', primaryColor: 'terracotta', secondaryColor: 'ink', accentColor: 'white', accessory: ['scarf', 'headband'], animationPersonality: 'sly', seed: 112, beard: 'goatee', bandColor: 'white', scarfColor: 'white' },
+    look: { bodyType: 'slender', faceType: 'square', skinTone: 'honeySkin', hairStyle: 'swept', hairColor: 'mustard', outfit: 'casual', primaryColor: 'terracotta', secondaryColor: 'ink', accentColor: 'white', accessory: ['scarf', 'headband', 'number', 'keyring'], animationPersonality: 'sly', seed: 112, beard: 'goatee', bandColor: 'white', scarfColor: 'white' },
     traits: ['cocky', 'loyal'], likes: ['vehicle_part'], interests: ['racing'],
     schedule: [[10, 'garage', 'stroll'], [13, 'plaza', 'stroll'], [16, 'raceStart', 'work'], [21, 'inn', 'eat'], [24, 'res2', 'sleep']],
     relations: { oona: 'friend', pim: 'rival' },
@@ -133,7 +133,7 @@ export const NPCS = [
   },
   {
     id: 'agnes', quirks: ['scan', 'think', 'watch'], name: 'Agnes Holloway', role: 'Retired surveyor', home: 'res1', work: 'park',
-    look: { bodyType: 'petite', faceType: 'heart', skinTone: 'umber', hairStyle: 'curly', hairColor: 'white', outfit: 'scholar', primaryColor: 'sage', secondaryColor: 'cream', accentColor: 'rust', accessory: ['glasses', 'mapcase', 'earrings'], animationPersonality: 'elderly', seed: 113, lashes: true },
+    look: { bodyType: 'petite', faceType: 'heart', skinTone: 'umber', hairStyle: 'curly', hairColor: 'white', outfit: 'scholar', primaryColor: 'sage', secondaryColor: 'cream', accentColor: 'rust', accessory: ['glasses', 'mapcase', 'earrings', 'shawl', 'brooch'], animationPersonality: 'elderly', seed: 113, lashes: true },
     traits: ['sharp', 'nostalgic'], likes: ['tea', 'tablet', 'feather'], interests: ['maps', 'mountains'],
     schedule: [[8, 'park', 'sit'], [12, 'bakery', 'eat'], [13, 'museum', 'stroll'], [16, 'park', 'sit'], [19, 'res1', 'sleep']],
     relations: { bettina: 'sister', hollis: 'old friend' },
@@ -142,7 +142,7 @@ export const NPCS = [
   },
   {
     id: 'juno', quirks: ['stretch', 'wipe', 'hips'], name: 'Juno Ferreira', role: 'Gardener', home: 'res3', work: 'park',
-    look: { bodyType: 'slender', faceType: 'oval', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'moss', outfit: 'worker', primaryColor: 'butter', secondaryColor: 'fern', accentColor: 'coral', hat: 'sunhat', hatColor: 'coral', accessory: ['flower'], animationPersonality: 'energetic', seed: 114, freckles: true, flowerColor: 'butter' },
+    look: { bodyType: 'slender', faceType: 'oval', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'moss', outfit: 'worker', primaryColor: 'butter', secondaryColor: 'fern', accentColor: 'coral', hat: 'sunhat', hatColor: 'coral', accessory: ['flower', 'trowel', 'pouch'], animationPersonality: 'energetic', seed: 114, freckles: true, flowerColor: 'butter' },
     traits: ['sunny', 'busy'], likes: ['lanternbloom', 'glowmoss', 'wildflower'], interests: ['plants', 'mossbacks'],
     schedule: [[6, 'park', 'work'], [11, 'meadow', 'work'], [14, 'cafe', 'eat'], [15, 'park', 'work'], [19, 'res3', 'sleep']],
     relations: { sable: 'friend' },

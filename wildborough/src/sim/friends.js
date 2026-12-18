@@ -11,7 +11,7 @@
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
 import { travellerLook } from './travellers.js';
-import { dateText, BIRTHDAYS } from './calendar.js';
+import { MONTHS, BIRTHDAYS } from './calendar.js';
 import { COMMONS } from '../world/layout.js';
 import { icon } from '../ui/icons.js';
 import { clamp, rng, pick, fmtTime } from '../core/util.js';
@@ -258,7 +258,7 @@ export class Friends {
       const talks = [...new Set([...K.ints, ...(lv >= 4 ? n.interests : [])])];
       const where = lv >= 3 && N ? (N.visible ? (N.loc === 'world' ? `Out and about (${Math.round(Math.hypot(N.pos.x - p.pos.x, N.pos.z - p.pos.z))} m)` : `Indoors: ${N.loc}`) : 'At home') : '';
       rows.push({ label: `${LEVELS[lv][2]} ${first(n.name)} ${hearts(f)}`, right: LEVELS[lv][1],
-        sub: [n.role, lv >= 2 && g.bonds ? g.bonds.summary(n.id) : '', bd ? `Birthday ${dateText(1 + (bd[0] * 28) + bd[1] - 1)}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
+        sub: [n.role, lv >= 2 && g.bonds ? g.bonds.summary(n.id) : '', bd ? `Birthday ${MONTHS[bd[0]]} ${bd[1]}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
         fn: () => { if (lv >= 3 && N && N.visible && N.loc === 'world') { p.rec.pin = { x: N.pos.x, z: N.pos.z, name: first(n.name) }; g.toast(p, `📍 ${first(n.name)} pinned on your compass.`); } else g.toast(p, lv < 3 ? `Become friends with ${first(n.name)} to see where they are.` : `${first(n.name)} is indoors right now.`); } });
     });
     const met = this.vis.filter((v) => (d.visitors[v.id] || {}).met);

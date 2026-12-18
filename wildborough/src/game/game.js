@@ -91,7 +91,7 @@ import { Skills } from '../sim/skills.js';
 import { Mail } from '../sim/mail.js';
 import { Pantry } from '../sim/pantry.js';
 import { Nav } from '../sim/nav.js';
-import { Calendar } from '../sim/calendar.js';
+import { Calendar, bindCalendar } from '../sim/calendar.js';
 import { Seasons } from '../sim/seasons.js';
 import { Festivals } from '../sim/festivals.js';
 import { WorldEvents } from '../sim/events.js';
@@ -119,7 +119,7 @@ class Game {
     this.interactions = new Interactions();
     this.players = []; this.huds = [];
     this.audio = new Audio();
-    this.state = createState();
+    this.state = createState(); bindCalendar(this);
     this.time = 0; this.started = false; this.cutscene = false;
     this.playtest = new Playtest(this);
     this.mobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);

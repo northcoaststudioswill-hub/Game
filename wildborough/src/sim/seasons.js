@@ -19,7 +19,7 @@ export const SEASONS = [
 export const seasonOf = (day) => dateOf(day).month;
 export const seasonText = (day) => { const s = SEASONS[seasonOf(day)]; return `${s.icon} ${s.name}`; };
 
-const BLEND_DAYS = 4;
+const BLEND_DAYS = 2;
 /** The season look at a moment: the month's own look, easing toward the next month's over its last days. */
 export function lookAt(day, hour = 12) {
   const c = dateOf(day), a = SEASONS[c.month].look, b = SEASONS[(c.month + 1) % 4].look;

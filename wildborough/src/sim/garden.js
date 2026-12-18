@@ -7,7 +7,7 @@ import { createShrub } from '../gen/nature.js';
 import { PLOTS } from '../world/layout.js';
 import { ITEMS } from '../data/items.js';
 import { icon } from '../ui/icons.js';
-import { dateOf } from './calendar.js';
+import { dateOf, MONTH_LEN } from './calendar.js';
 import { fmtMoney } from '../core/util.js';
 
 export const CROPS = {
@@ -70,11 +70,12 @@ export class Garden {
   }
   menu(p, i) {
     const g = this.game;
-    const season = dateOf(g.state.day).month;
+    const cal = dateOf(g.state.day), season = cal.month, left = MONTH_LEN - cal.date; // mornings left in this season
     const o = Object.entries(CROPS).filter(([, c]) => c.season === undefined || c.season === season).map(([id, c]) => {
       const ok = Object.entries(c.cost).every(([k, n]) => p.hasItem(k, n)) && (!c.price || g.state.funds >= c.price) && (season !== 3 || COLD_HARDY[id]);
+      const late = c.season !== undefined && c.days > left; // a seasonal crop that can't ripen before the season turns
       const cost = c.price ? `seeds ${fmtMoney(c.price)}` : Object.entries(c.cost).map(([k, n]) => `${n}× ${ITEMS[k].name}`).join(', ') || 'free';
-      return { label: `${icon(ITEMS[c.item].icon, 18)} ${c.name} <em>${season === 3 && !COLD_HARDY[id] ? 'resting until Bloom' : `${c.days} day${c.days > 1 ? 's' : ''} · ${cost}`}</em>`, disabled: !ok, fn: () => this.plant(p, i, id) };
+      return { label: `${icon(ITEMS[c.item].icon, 18)} ${c.name} <em>${season === 3 && !COLD_HARDY[id] ? 'resting until Bloom' : late ? 'too late this season' : `${c.days} day${c.days > 1 ? 's' : ''} · ${cost}`}</em>`, disabled: !ok || late, fn: () => this.plant(p, i, id) };
     });
     o.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'Glow Garden', sub: `Bed ${i + 1}`, text: `What shall we plant? Water it each day – rain does it for you.${season === 3 ? ' It\'s Mist: only cold-hardy crops will grow.' : ' Seasonal seeds only grow in their season.'}`, sel: 0, options: o };

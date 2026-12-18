@@ -2,7 +2,7 @@
 // rounded edges everywhere. Each builder takes (group, cfg) with an optional cfg.color (main glaze).
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, torus, lathe, cone, capsule } from './geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, lathe, cone, capsule, dome } from './geo.js';
 import { FIGURINES } from '../data/collections.js';
 
 export const F = {};
@@ -782,6 +782,183 @@ F.harvestBasket = (g, c) => {
   part(g, sphere(0.13, 14, 10), M('ceramic', 'sage'), { p: [-0.14, 0.3, -0.04] });
   for (let i = 0; i < 5; i++) part(g, sphere(0.04, 8, 6), M('ceramic', 'coral'), { p: [-0.05 + i * 0.04, 0.4, 0.14 - (i % 2) * 0.05] });
   part(g, sphere(0.06, 10, 8), M('ceramic', 'cream'), { p: [0.2, 0.35, -0.14] }).scale.set(0.8, 1.05, 0.8);
+};
+// ---------- shop and parlour detail (round 45): the small things that make a room look used ----------
+const HP = Math.PI / 2;
+// small set dressing is seen from across a room: one or two corner steps is all a phone can show
+const rb = (w, h, d, r) => roundedBox(w, h, d, r, r < 0.05 ? 1 : 2);
+F.cakeStand = (g, c) => { // counter-top: a cake under a glass dome
+  part(g, lathe([[0.001, 0], [0.1, 0], [0.03, 0.03], [0.025, 0.12], [0.19, 0.14], [0.19, 0.155], [0.001, 0.155]], 14, 'cakestand'), M('porcelain', 'cream'));
+  part(g, cyl(0.13, 0.13, 0.1, 14), M('ceramic', c.color || 'blush'), { p: [0, 0.205, 0] }); part(g, cyl(0.135, 0.135, 0.025, 14), M('porcelain', 'cream'), { p: [0, 0.262, 0] });
+  for (let i = 0; i < 5; i++) part(g, sphere(0.022, 6, 5), M('ceramic', 'coral'), { p: [Math.cos(i * 1.257) * 0.09, 0.285, Math.sin(i * 1.257) * 0.09] });
+  part(g, dome(0.18, 0, Math.PI * 2, 0, HP, 14, 8), M('glass', 'white'), { p: [0, 0.155, 0], s: [1, 1.15, 1], cast: false }); part(g, sphere(0.022, 6, 5), M('brass'), { p: [0, 0.37, 0] });
+};
+F.mugRow = (g, c) => { // counter-top: a row of mugs and a stack of saucers
+  const cols = c.colors || ['teal', 'mustard', 'coral', 'cream'];
+  cols.forEach((k, i) => { const x = -0.27 + i * 0.14; part(g, cyl(0.045, 0.04, 0.09, 10), M('ceramic', k), { p: [x, 0.045, 0] }); part(g, torus(0.028, 0.009, 4, 8), M('ceramic', k), { p: [x, 0.048, 0.05], r: [0, HP, 0] }); });
+  for (let i = 0; i < 4; i++) part(g, cyl(0.07, 0.05, 0.014, 12), M('porcelain', 'cream'), { p: [0.32, 0.008 + i * 0.016, 0] });
+};
+F.jarRow = (g, c) => { // shelf or counter: preserve jars with brass lids
+  const cols = c.colors || ['coral', 'honey', 'sage', 'plum', 'butter'];
+  cols.forEach((k, i) => { const x = (i - (cols.length - 1) / 2) * 0.17, h = 0.16 + (i % 2) * 0.05; part(g, cyl(0.062, 0.062, h, 10), M('ceramic', k), { p: [x, h / 2, 0] }); part(g, cyl(0.05, 0.05, 0.025, 10), M('brass'), { p: [x, h + 0.012, 0] }); part(g, rb(0.07, 0.05, 0.01, 0.008), M('porcelain', 'cream'), { p: [x, h * 0.5, 0.06] }); });
+};
+F.cashTill = (g, c) => { // counter-top till with a ticket flag
+  part(g, rb(0.42, 0.16, 0.36, 0.04), M('enamel', c.color || 'midnight'), { p: [0, 0.08, 0] }); part(g, rb(0.4, 0.2, 0.2, 0.04), M('enamel', c.color || 'midnight'), { p: [0, 0.24, -0.08] });
+  part(g, rb(0.36, 0.03, 0.18, 0.012), M('brass'), { p: [0, 0.17, 0.07], r: [0.35, 0, 0] });
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) part(g, cyl(0.022, 0.022, 0.02, 8), M('porcelain', 'cream'), { p: [-0.12 + i * 0.08, 0.2 - r * 0.022, 0.04 + r * 0.07], r: [0.35, 0, 0] });
+  part(g, rb(0.2, 0.09, 0.02, 0.012), M('porcelain', 'cream'), { p: [0, 0.39, -0.08] }); part(g, cyl(0.014, 0.014, 0.1, 6), M('brass'), { p: [0.24, 0.2, -0.05], r: [0, 0, 0.5] }); part(g, sphere(0.025, 8, 6), M('enamel', 'terracotta'), { p: [0.265, 0.245, -0.05] });
+  part(g, rb(0.36, 0.035, 0.03, 0.01), M('brass'), { p: [0, 0.03, 0.185] });
+};
+F.shopScale = (g, c) => { // counter-top balance with a full pan and a row of weights
+  part(g, rb(0.4, 0.05, 0.2, 0.02), M('wood', 'clay'), { p: [0, 0.025, 0] }); part(g, cyl(0.02, 0.03, 0.3, 8), M('brass'), { p: [0, 0.2, 0] });
+  part(g, rb(0.46, 0.022, 0.03, 0.01), M('brass'), { p: [0, 0.34, 0], r: [0, 0, 0.12] });
+  for (const s of [-1, 1]) { const y = 0.2 + s * 0.026; part(g, cyl(0.006, 0.006, 0.14, 4), M('brass'), { p: [s * 0.21, y + 0.085, 0] }); part(g, cyl(0.1, 0.07, 0.03, 12), M('brass'), { p: [s * 0.21, y, 0] }); }
+  for (let i = 0; i < 4; i++) part(g, sphere(0.035, 7, 5), M('ceramic', i % 2 ? 'coral' : 'mustard'), { p: [-0.21 + Math.cos(i * 1.6) * 0.04, 0.21, Math.sin(i * 1.6) * 0.04] });
+  for (let i = 0; i < 3; i++) part(g, cyl(0.022 - i * 0.004, 0.026 - i * 0.004, 0.04 - i * 0.008, 8), M('darkMetal'), { p: [0.06 + i * 0.055, 0.07 - i * 0.004, 0.06] });
+};
+F.flourSacks = (g, c) => { // floor: three sacks slumped together
+  const m = M('porcelain', c.color || 'bone');
+  for (const [x, z, y, rz, sc] of [[-0.24, 0, 0.3, 0.06, 1], [0.26, 0.05, 0.28, -0.1, 0.94], [0.02, -0.04, 0.72, 1.5, 0.86]]) {
+    const sk = group(g, { p: [x, y, z], r: [0, 0, rz], s: sc });
+    part(sk, sphere(0.27, 10, 8), m, { s: [1, 1.15, 0.8] }); part(sk, cyl(0.07, 0.1, 0.1, 8), m, { p: [0, 0.31, 0] }); part(sk, torus(0.075, 0.014, 4, 10), M('wood', 'honey'), { p: [0, 0.28, 0], r: [HP, 0, 0] });
+    part(sk, rb(0.2, 0.13, 0.02, 0.015), M('enamel', c.label || 'terracotta'), { p: [0, 0.0, 0.215] });
+  }
+};
+F.breadBasket = (g, c) => { // counter-top or table: a wicker basket of loaves
+  const m = M('wood', 'honey');
+  part(g, cyl(0.26, 0.2, 0.14, 12, true), m, { p: [0, 0.07, 0] }); part(g, cyl(0.2, 0.2, 0.02, 12), m, { p: [0, 0.01, 0] }); part(g, torus(0.26, 0.016, 4, 14), M('wood', 'rust'), { p: [0, 0.14, 0], r: [HP, 0, 0] });
+  for (let i = 0; i < 3; i++) part(g, capsule(0.045, 0.34, 3, 7), M('ceramic', 'honey'), { p: [-0.08 + i * 0.08, 0.2, -0.02], r: [0.5 - i * 0.12, 0, 0.25 - i * 0.2] });
+  part(g, sphere(0.1, 9, 7), M('ceramic', 'clay'), { p: [0.1, 0.15, 0.1], s: [1.2, 0.75, 1] }); part(g, sphere(0.08, 9, 7), M('ceramic', 'sand'), { p: [-0.12, 0.15, 0.1], s: [1.1, 0.8, 1] });
+  part(g, rb(0.3, 0.012, 0.22, 0.01), M('porcelain', 'cream'), { p: [0.02, 0.135, 0.02], r: [0, 0.4, 0] });
+};
+F.produceCrate = (g, c) => { // floor: a tilted display crate on a trestle, full of fruit or greens
+  const m = M('wood', 'honey'), kinds = c.colors || ['coral', 'mustard', 'sage'];
+  for (const s of [-1, 1]) { part(g, rb(0.06, 0.5, 0.06, 0.02), M('wood', 'clay'), { p: [s * 0.38, 0.25, 0.2] }); part(g, rb(0.06, 0.74, 0.06, 0.02), M('wood', 'clay'), { p: [s * 0.38, 0.37, -0.22] }); }
+  const t = group(g, { p: [0, 0.62, 0], r: [0.5, 0, 0] });
+  part(t, rb(0.92, 0.04, 0.6, 0.015), m, { p: [0, 0, 0] }); for (const s of [-1, 1]) part(t, rb(0.04, 0.16, 0.6, 0.015), m, { p: [s * 0.46, 0.08, 0] });
+  part(t, rb(0.92, 0.16, 0.04, 0.015), m, { p: [0, 0.08, 0.3] }); part(t, rb(0.92, 0.2, 0.04, 0.015), m, { p: [0, 0.1, -0.3] });
+  for (const dv of [-0.153, 0.153]) part(t, rb(0.025, 0.12, 0.56, 0.01), m, { p: [dv, 0.07, 0] });
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) part(t, sphere(0.075, 7, 5), M(kinds[k] === 'sage' ? 'vegetation' : 'ceramic', kinds[k] === 'sage' ? 'fern' : kinds[k]), { p: [-0.305 + k * 0.305 + (i % 2 ? 0.065 : -0.065), 0.1 + (i % 3 === 1 ? 0.02 : 0), -0.19 + Math.floor(i / 2) * 0.19] });
+  part(g, rb(0.3, 0.16, 0.02, 0.015), M('enamel', 'midnight'), { p: [0, 0.98, -0.27], r: [-0.15, 0, 0] }); part(g, rb(0.2, 0.03, 0.01, 0.008), M('porcelain', 'cream'), { p: [0, 0.99, -0.258], r: [-0.15, 0, 0] });
+};
+F.barStool = (g, c) => {
+  part(g, lathe([[0.001, 0], [0.2, 0], [0.18, 0.03], [0.035, 0.06], [0.03, 0.62], [0.001, 0.62]], 12, 'barstool'), M('brass'));
+  part(g, torus(0.13, 0.014, 4, 12), M('brass'), { p: [0, 0.26, 0], r: [HP, 0, 0] });
+  part(g, cyl(0.2, 0.19, 0.09, 14), M('ceramic', c.color || 'terracotta'), { p: [0, 0.665, 0] });
+};
+F.keyRack = (g, c) => { // wall: the inn's room keys on their hooks
+  part(g, rb(1.0, 0.5, 0.04, 0.03), M('wood', c.color || 'clay'), { p: [0, 0, 0.02] }); part(g, rb(1.06, 0.06, 0.06, 0.02), M('brass'), { p: [0, 0.26, 0.03] });
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) {
+    const x = -0.36 + i * 0.18, y = 0.12 - r * 0.22; part(g, sphere(0.016, 6, 4), M('brass'), { p: [x, y, 0.05] });
+    if ((i + r * 2) % 4 === 3) continue; // a few rooms are taken
+    part(g, torus(0.02, 0.006, 4, 8), M('brass'), { p: [x, y - 0.03, 0.055] }); part(g, rb(0.012, 0.07, 0.008, 0.004), M('brass'), { p: [x, y - 0.08, 0.055] });
+    part(g, rb(0.045, 0.06, 0.012, 0.01), M('enamel', ['teal', 'terracotta', 'mustard', 'cream', 'moss'][i]), { p: [x + 0.02, y - 0.075, 0.066], r: [0, 0, 0.3] });
+  }
+};
+F.luggage = (g, c) => { // floor: a traveller's cases, left by the door
+  part(g, rb(0.8, 0.3, 0.5, 0.06), M('enamel', c.color || 'rust'), { p: [0, 0.15, 0] }); for (const x of [-0.24, 0.24]) part(g, rb(0.05, 0.31, 0.52, 0.02), M('wood', 'honey'), { p: [x, 0.15, 0] });
+  part(g, rb(0.62, 0.24, 0.4, 0.05), M('enamel', 'teal'), { p: [0.04, 0.42, -0.02], r: [0, 0.25, 0] }); part(g, torus(0.06, 0.012, 4, 8, Math.PI), M('brass'), { p: [0.04, 0.42, 0.2], r: [0, 0.25, 0] });
+  part(g, cyl(0.17, 0.17, 0.16, 12), M('ceramic', 'cream'), { p: [-0.05, 0.62, 0] }); part(g, torus(0.172, 0.012, 4, 12), M('enamel', 'mustard'), { p: [-0.05, 0.64, 0], r: [HP, 0, 0] });
+  part(g, torus(0.07, 0.012, 4, 8, Math.PI), M('brass'), { p: [0, 0.3, 0.26] });
+};
+F.tyreStack = (g, c) => { // floor: three tyres and a hubcap
+  for (let i = 0; i < 3; i++) { part(g, torus(0.27, 0.11, 7, 14), M('darkMetal', '#2A2B30'), { p: [i === 2 ? 0.05 : 0, 0.11 + i * 0.215, i === 1 ? 0.03 : 0], r: [HP, 0, 0] }); }
+  part(g, cyl(0.17, 0.17, 0.03, 12), M('brass'), { p: [0.05, 0.66, 0], r: [0.12, 0, 0.1] }); part(g, sphere(0.05, 8, 6), M('enamel', c.color || 'terracotta'), { p: [0.05, 0.675, 0] });
+};
+F.toolBoard = (g, c) => { // wall: a pegboard with the tools outlined
+  part(g, rb(1.5, 0.9, 0.04, 0.03), M('enamel', c.color || 'cream'), { p: [0, 0, 0.02] }); part(g, rb(1.56, 0.96, 0.03, 0.04), M('wood', 'clay'), { p: [0, 0, 0.012] });
+  const dk = M('darkMetal'), br = M('brass'), hd = M('wood', 'honey');
+  part(g, rb(0.05, 0.4, 0.02, 0.01), dk, { p: [-0.58, 0.02, 0.05] }); part(g, torus(0.05, 0.016, 4, 8, 4.4), dk, { p: [-0.58, 0.26, 0.05], r: [0, 0, -0.6] }); // spanner
+  part(g, rb(0.04, 0.42, 0.03, 0.01), hd, { p: [-0.36, -0.02, 0.05] }); part(g, rb(0.2, 0.08, 0.06, 0.02), dk, { p: [-0.36, 0.22, 0.06] }); // hammer
+  part(g, rb(0.5, 0.11, 0.012, 0.01), br, { p: [0.08, 0.2, 0.05], r: [0, 0, 0.06] }); part(g, rb(0.12, 0.14, 0.03, 0.03), hd, { p: [-0.2, 0.2, 0.055] }); // saw
+  for (let i = 0; i < 4; i++) { part(g, cyl(0.012, 0.012, 0.22 + i * 0.03, 5), dk, { p: [-0.08 + i * 0.1, -0.2 + i * 0.015, 0.05] }); part(g, cyl(0.024, 0.02, 0.1, 6), M('enamel', ['terracotta', 'teal', 'mustard', 'moss'][i]), { p: [-0.08 + i * 0.1, -0.02 + i * 0.03, 0.05] }); } // screwdrivers
+  part(g, torus(0.11, 0.02, 4, 12), M('ceramic', 'terracotta'), { p: [0.55, 0.16, 0.055] }); part(g, torus(0.09, 0.012, 4, 12), dk, { p: [0.55, -0.2, 0.05] }); // a coil of hose, a fan belt
+};
+F.oilCans = (g, c) => { // bench-top: an oil can, a jar of bolts and a rag
+  part(g, cyl(0.07, 0.08, 0.14, 10), M('enamel', c.color || 'terracotta'), { p: [-0.14, 0.07, 0] }); part(g, cyl(0.012, 0.03, 0.12, 6), M('brass'), { p: [-0.14, 0.2, 0] }); part(g, cyl(0.008, 0.008, 0.14, 5), M('brass'), { p: [-0.09, 0.27, 0], r: [0, 0, -0.9] });
+  part(g, cyl(0.055, 0.055, 0.11, 10), M('glass', 'sky'), { p: [0.04, 0.055, 0.03] }); part(g, cyl(0.045, 0.045, 0.05, 8), M('darkMetal'), { p: [0.04, 0.03, 0.03] });
+  part(g, rb(0.2, 0.02, 0.15, 0.01), M('ceramic', 'mustard'), { p: [0.22, 0.012, -0.02], r: [0, 0.5, 0] }); part(g, cyl(0.05, 0.05, 0.1, 8), M('enamel', 'teal'), { p: [0.2, 0.07, 0.08] });
+};
+F.pigeonholes = (g, c) => { // floor: the sorting rack, letters in most of the slots
+  const m = M('wood', c.color || 'clay'), W = 1.4, H = 1.5, D = 0.36, cols = 5, rows = 4, y0 = 0.25;
+  part(g, rb(W, y0, D, 0.03), m, { p: [0, y0 / 2, 0] }); part(g, rb(W, H - y0, 0.03, 0.01), m, { p: [0, y0 + (H - y0) / 2, -D / 2 + 0.02] });
+  for (let i = 0; i <= cols; i++) part(g, rb(0.03, H - y0, D, 0.01), m, { p: [-W / 2 + 0.015 + i * (W - 0.03) / cols, y0 + (H - y0) / 2, 0] });
+  for (let j = 1; j <= rows; j++) part(g, rb(W, 0.03, D, 0.01), m, { p: [0, y0 + j * (H - y0) / rows - 0.015, 0] });
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = (i * 7 + j * 3) % 5; if (k === 4) continue;
+    const x = -W / 2 + 0.015 + (i + 0.5) * (W - 0.03) / cols, y = y0 + j * (H - y0) / rows + 0.02;
+    if (k === 3) part(g, rb(0.16, 0.13, 0.2, 0.02), M('wood', 'sand'), { p: [x, y + 0.065, 0.02] });
+    else for (let q = 0; q <= k; q++) part(g, rb(0.18, 0.012, 0.26, 0.004), M('porcelain', q % 2 ? 'butter' : 'cream'), { p: [x + (q - 1) * 0.012, y + 0.008 + q * 0.014, 0.03 + q * 0.012], r: [0, (q - 1) * 0.15, 0] }); }
+  part(g, rb(0.5, 0.1, 0.02, 0.02), M('enamel', 'terracotta'), { p: [0, H + 0.06, -D / 2 + 0.03] });
+};
+F.parcelPile = (g, c) => { // floor: parcels waiting for the van, tied with string
+  const str = M('wood', 'rust');
+  for (const [x, y, z, w, h, d, ry, k] of [[-0.2, 0.2, 0, 0.6, 0.4, 0.5, 0.1, 'sand'], [0.38, 0.14, 0.08, 0.46, 0.28, 0.4, -0.3, 'clay'], [-0.15, 0.53, -0.02, 0.42, 0.26, 0.36, 0.5, 'honey'], [0.3, 0.37, 0.05, 0.3, 0.18, 0.26, 0.2, 'sand']]) {
+    const b = group(g, { p: [x, y, z], r: [0, ry, 0] });
+    part(b, rb(w, h, d, 0.03), M('wood', k)); part(b, rb(w + 0.012, 0.025, d + 0.012, 0.008), str); part(b, rb(0.025, h + 0.012, d + 0.012, 0.008), str);
+    part(b, rb(0.14, 0.09, 0.006, 0.004), M('porcelain', 'cream'), { p: [w * 0.2, h * 0.1, d / 2 + 0.004] });
+  }
+};
+F.handTrolley = (g, c) => { // floor: a sack truck with one box still on it
+  const m = M('enamel', c.color || 'terracotta');
+  for (const s of [-1, 1]) { part(g, cyl(0.018, 0.018, 1.25, 6), m, { p: [s * 0.2, 0.68, -0.12], r: [-0.16, 0, 0] }); part(g, torus(0.12, 0.05, 5, 10), M('darkMetal', '#2A2B30'), { p: [s * 0.26, 0.12, -0.04], r: [0, HP, 0] }); }
+  for (const y of [0.45, 0.85]) part(g, rb(0.4, 0.03, 0.02, 0.008), m, { p: [0, y, -0.11 - (y - 0.1) * 0.16] }); part(g, capsule(0.02, 0.4, 3, 6), m, { p: [0, 1.3, -0.22], r: [0, 0, HP] });
+  part(g, rb(0.46, 0.02, 0.3, 0.008), M('darkMetal'), { p: [0, 0.03, 0.1] }); part(g, rb(0.42, 0.36, 0.3, 0.03), M('wood', 'sand'), { p: [0, 0.22, 0.09] }); part(g, rb(0.43, 0.03, 0.31, 0.008), M('wood', 'rust'), { p: [0, 0.22, 0.09] });
+};
+F.flagStand = (g, c) => { // floor: a civic flag on a brass-footed pole
+  part(g, lathe([[0.001, 0], [0.2, 0], [0.17, 0.05], [0.04, 0.1], [0.001, 0.1]], 12, 'flagfoot'), M('brass')); part(g, cyl(0.022, 0.026, 2.3, 8), M('wood', 'clay'), { p: [0, 1.2, 0] }); part(g, sphere(0.05, 8, 6), M('brass'), { p: [0, 2.38, 0] });
+  const a = M('ceramic', c.color || 'teal'), b = M('ceramic', c.color2 || 'cream');
+  for (let i = 0; i < 4; i++) part(g, rb(0.2, 0.86 - i * 0.05, 0.035, 0.015), i % 2 ? b : a, { p: [0.11 + i * 0.17, 1.83 - i * 0.07, (i % 2 ? 0.03 : -0.02)], r: [0, i % 2 ? 0.3 : -0.3, -0.1 - i * 0.03] });
+  part(g, sphere(0.05, 8, 6), M('enamel', 'mustard'), { p: [0.22, 1.9, 0.045], s: [1, 1, 0.3] });
+};
+F.ropePosts = (g, c) => { // floor: two brass posts and a velvet rope
+  for (const s of [-1, 1]) { part(g, lathe([[0.001, 0], [0.16, 0], [0.14, 0.04], [0.03, 0.08], [0.025, 0.9], [0.05, 0.93], [0.001, 1.0]], 12, 'ropepost'), M('brass'), { p: [s * 0.8, 0, 0] }); }
+  part(g, torus(1.02, 0.03, 5, 16, 1.72), M('ceramic', c.color || 'plum'), { p: [0, 1.56, 0], r: [0, 0, Math.PI + (Math.PI - 1.72) / 2] });
+};
+F.hangingPlant = (g, c) => { // wall: a bracket with a trailing plant in a hanging pot
+  part(g, rb(0.05, 0.3, 0.03, 0.01), M('brass'), { p: [0, 0.05, 0.015] }); part(g, rb(0.03, 0.03, 0.42, 0.01), M('brass'), { p: [0, 0.18, 0.2] });
+  for (const s of [-1, 1]) part(g, cyl(0.005, 0.005, 0.34, 4), M('brass'), { p: [s * 0.05, 0.02, 0.36], r: [0, 0, s * 0.3] });
+  part(g, lathe([[0.001, 0], [0.09, 0], [0.14, 0.13], [0.13, 0.16], [0.001, 0.15]], 10, 'hangpot'), M('ceramic', c.color || 'terracotta'), { p: [0, -0.3, 0.36] });
+  for (let i = 0; i < 5; i++) part(g, sphere(0.085, 7, 5), M('vegetation', i % 2 ? 'fern' : 'moss'), { p: [Math.cos(i * 1.257) * 0.08, -0.1, 0.36 + Math.sin(i * 1.257) * 0.08] });
+  for (let i = 0; i < 3; i++) for (let q = 0; q < 3; q++) part(g, sphere(0.045, 6, 4), M('vegetation', 'fern'), { p: [Math.cos(i * 2.1 + 0.4) * 0.15, -0.2 - q * 0.11, 0.36 + Math.sin(i * 2.1 + 0.4) * 0.13] });
+};
+F.wallSconce = (g, c) => { // wall: a small brass lamp with a glowing globe
+  part(g, cyl(0.07, 0.07, 0.02, 10), M('brass'), { p: [0, 0, 0.01], r: [HP, 0, 0] }); part(g, torus(0.09, 0.012, 4, 8, Math.PI), M('brass'), { p: [0, 0, 0.1], r: [0, HP, 0] });
+  part(g, cyl(0.05, 0.03, 0.04, 8), M('brass'), { p: [0, 0.09, 0.19] }); part(g, sphere(0.085, 10, 8), glowM(c.color || 'butter', 'ilamp'), { p: [0, 0.19, 0.19], cast: false });
+};
+F.umbrellaStand = (g, c) => { // floor: by the door, with a couple of brollies in it
+  part(g, cyl(0.19, 0.16, 0.5, 12, true), M('enamel', c.color || 'teal'), { p: [0, 0.25, 0] }); part(g, cyl(0.16, 0.16, 0.02, 12), M('enamel', c.color || 'teal'), { p: [0, 0.01, 0] }); for (const y of [0.06, 0.48]) part(g, torus(0.18, 0.014, 4, 12), M('brass'), { p: [0, y, 0], r: [HP, 0, 0] });
+  for (const [k, lx, lz] of [['terracotta', 0.14, 0.06], ['mustard', -0.12, -0.1]]) { const u = group(g, { p: [0, 0.03, 0], r: [lz, 0, -lx] }); part(u, cyl(0.012, 0.012, 0.95, 5), M('wood', 'clay'), { p: [0, 0.475, 0] }); part(u, cyl(0.035, 0.05, 0.6, 7), M('ceramic', k), { p: [0, 0.36, 0] }); part(u, torus(0.04, 0.012, 4, 8, Math.PI), M('wood', 'clay'), { p: [0.04, 0.95, 0] }); }
+};
+F.firewood = (g, c) => { // floor: a stack of split logs beside the hearth
+  for (const s of [-1, 1]) part(g, rb(0.04, 0.6, 0.36, 0.01), M('darkMetal'), { p: [s * 0.37, 0.3, 0] }); part(g, rb(0.76, 0.03, 0.36, 0.01), M('darkMetal'), { p: [0, 0.04, 0] });
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - (r % 2); i++) { const x = -0.255 + i * 0.17 + (r % 2) * 0.085, y = 0.135 + r * 0.15; part(g, cyl(0.08, 0.08, 0.34, 7), M('wood', (i + r) % 3 ? 'clay' : 'rust'), { p: [x, y, 0], r: [HP, 0, 0] }); part(g, cyl(0.06, 0.06, 0.345, 7), M('wood', 'sand'), { p: [x, y, 0], r: [HP, 0, 0] }); }
+};
+F.apronHooks = (g, c) => { // wall: a peg rail with aprons and a towel
+  part(g, rb(1.0, 0.07, 0.04, 0.02), M('wood', 'clay'), { p: [0, 0, 0.02] });
+  for (let i = 0; i < 4; i++) part(g, capsule(0.014, 0.07, 3, 5), M('brass'), { p: [-0.36 + i * 0.24, -0.01, 0.07], r: [HP - 0.3, 0, 0] });
+  for (const [x, k] of [[-0.36, c.color || 'terracotta'], [0.12, 'cream']]) { part(g, rb(0.26, 0.5, 0.03, 0.02), M('ceramic', k), { p: [x, -0.36, 0.07] }); part(g, rb(0.14, 0.14, 0.035, 0.015), M('ceramic', k), { p: [x, -0.06, 0.07] }); part(g, rb(0.14, 0.1, 0.012, 0.01), M('ceramic', k === 'cream' ? 'teal' : 'cream'), { p: [x, -0.4, 0.09] }); }
+  part(g, rb(0.14, 0.34, 0.04, 0.02), M('ceramic', 'mustard'), { p: [-0.12, -0.2, 0.08] });
+};
+F.coolingRack = (g, c) => { // floor: the baker's rack, trays of buns on every shelf
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, cyl(0.02, 0.02, 1.6, 6), M('brass'), { p: [sx * 0.38, 0.82, sz * 0.24] });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, sphere(0.04, 6, 5), M('darkMetal'), { p: [sx * 0.38, 0.04, sz * 0.24] });
+  for (let j = 0; j < 4; j++) { const y = 0.3 + j * 0.38; part(g, rb(0.78, 0.025, 0.5, 0.01), M('darkMetal'), { p: [0, y, 0] });
+    if (j === 1) for (let i = 0; i < 2; i++) part(g, capsule(0.055, 0.3, 3, 7), M('ceramic', 'honey'), { p: [-0.16 + i * 0.32, y + 0.07, 0], r: [HP, 0.2, 0] });
+    else for (let i = 0; i < 6; i++) part(g, sphere(0.065, 7, 5), M('ceramic', j === 3 ? 'blush' : j ? 'honey' : 'clay'), { p: [-0.24 + (i % 3) * 0.24, y + 0.045, -0.11 + Math.floor(i / 3) * 0.22], s: [1, 0.7, 1] }); }
+};
+F.aBoard = (g, c) => { // floor: a chalked A-board with the day's special
+  for (const s of [-1, 1]) { const b = group(g, { p: [0, 0, s * 0.17], r: [s * -0.28, 0, 0] }); part(b, rb(0.6, 0.95, 0.03, 0.02), M('wood', 'clay'), { p: [0, 0.48, 0] }); part(b, rb(0.5, 0.72, 0.012, 0.015), M('enamel', c.color || 'midnight'), { p: [0, 0.52, s * 0.018] });
+    for (let i = 0; i < 4; i++) part(b, rb(0.36 - (i % 2) * 0.1, 0.035, 0.008, 0.008), M('porcelain', i ? 'cream' : 'butter'), { p: [-0.02, 0.76 - i * 0.13, s * 0.027] }); part(b, sphere(0.05, 7, 5), M('enamel', 'coral'), { p: [0.13, 0.3, s * 0.024], s: [1, 1, 0.2] }); }
+};
+F.seedRack = (g, c) => { // floor: a spinner of seed packets
+  part(g, lathe([[0.001, 0], [0.24, 0], [0.2, 0.05], [0.03, 0.09], [0.001, 0.09]], 12, 'seedfoot'), M('brass')); part(g, cyl(0.022, 0.022, 1.5, 6), M('brass'), { p: [0, 0.8, 0] }); part(g, sphere(0.05, 8, 6), M('brass'), { p: [0, 1.58, 0] });
+  const cols = ['coral', 'mustard', 'sage', 'lilac', 'sky', 'cream'];
+  for (let t = 0; t < 3; t++) { const y = 0.55 + t * 0.38; part(g, cyl(0.2, 0.2, 0.02, 10), M('darkMetal'), { p: [0, y - 0.1, 0] });
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + t * 0.5; part(g, rb(0.13, 0.19, 0.02, 0.01), M('ceramic', cols[(i + t * 2) % 6]), { p: [Math.sin(a) * 0.22, y, Math.cos(a) * 0.22], r: [0, a, 0] }); } }
+};
+F.newsRack = (g, c) => { // wall: the Gazette and a few magazines in a rail
+  part(g, rb(0.9, 0.6, 0.03, 0.02), M('wood', c.color || 'clay'), { p: [0, 0, 0.015] });
+  for (let r = 0; r < 2; r++) { part(g, rb(0.9, 0.035, 0.07, 0.01), M('brass'), { p: [0, -0.24 + r * 0.3, 0.06] }); for (let i = 0; i < 3; i++) { part(g, rb(0.24, 0.26, 0.015, 0.008), M('porcelain', (i + r) % 2 ? 'butter' : 'cream'), { p: [-0.29 + i * 0.29, -0.11 + r * 0.3, 0.045], r: [-0.12, 0, 0] }); part(g, rb(0.18, 0.045, 0.006, 0.004), M('enamel', ['midnight', 'terracotta', 'teal'][(i + r) % 3]), { p: [-0.29 + i * 0.29, -0.03 + r * 0.3, 0.06], r: [-0.12, 0, 0] }); } }
 };
 // your own paintings from the easels: PICS[i] is the image (a data URL) for canvas slot i
 export const PICS = [];

@@ -31,7 +31,7 @@ export const CHAPTERS = [
   ['garden', 'Garden', '🌱', (g) => [Object.keys(CROPS).filter((k) => ((g.state.garden || {}).harvested || {})[k]).length, len(CROPS)], 'Grow and harvest every crop in the Glow Garden.'],
   ['treasure', 'Treasure', '🗺️', (g) => [Object.values((g.state.treasure || {}).charts || {}).filter((v) => v === 'dug').length + Object.keys((g.state.treasure || {}).caches || {}).length, CHARTS.length + CACHES.length], 'Research Marguerite\'s delving notes, then follow the charts and the scanner.'],
   ['seasons', 'Seasonal finds', '🍂', (g) => { const S = Object.keys(ITEMS).filter((k) => ITEMS[k].season !== undefined || ['strawbell', 'sunmelon', 'squash', 'frostkale', 'petalperch', 'sunfish', 'amberjack', 'icefin'].includes(k)); const f = (g.state.forage || {}).found || {}, fl = g.state.fishLog || {}, hv = (g.state.garden || {}).harvested || {}; return [S.filter((k) => f[k] || fl[k] || hv[k]).length, S.length]; }, 'Each season brings its own forage, fish and crops.'],
-  ['festivals', 'Festivals', '🎪', (g) => [Object.keys(((g.state.fest || {}).history) || {}).length, 4], 'Enter each season\'s festival at the plaza on the 14th.'],
+  ['festivals', 'Festivals', '🎪', (g) => [Object.keys(((g.state.fest || {}).history) || {}).length, 4], 'Enter each season\'s festival at the plaza on the 3rd of the month.'],
   ['wayposts', 'Wayposts', '◆', (g) => [Object.keys(WAYPOSTS).filter((k) => (g.state.wayposts || {})[k]).length, len(WAYPOSTS)], 'Wake the old travel stones.'],
 ];
 const OVERALL = [

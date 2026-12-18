@@ -1,4 +1,4 @@
-// Seasonal festivals: on the 14th of every month the plaza holds a fair from 9am to 6pm, with bunting, a judge's
+// Seasonal festivals: on the 3rd of every month (a Windsday; months are a week long) the plaza holds a fair from 9am to 6pm, with bunting, a judge's
 // booth and the residents out in force. Each season has its own contest, and both players enter together as team
 // Brightwater against a handful of residents:
 //   Bloom  · Blossom Fair     – show your three best finds or produce (in-season things impress the judge)
@@ -17,7 +17,7 @@ import { dateOf, MONTHS, MONTH_LEN } from './calendar.js';
 import { rng, dist, fmtMoney, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
-export const FEST_DATE = 14, FEST_HOURS = [9, 18];
+export const FEST_DATE = 3, FEST_HOURS = [9, 18];
 const PLAZA = { x: 6, z: 10 }, BOOTH = { x: 17, z: 3 };
 export const FESTIVALS = [
   { id: 'blossom', name: 'Blossom Fair', icon: '🌸', colors: ['blush', 'cream', 'mint', 'butter'], prize: 'decor_fair_rosette',
