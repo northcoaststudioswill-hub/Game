@@ -5,7 +5,7 @@ const ACTIONS = {
   knee: { dur: .5, hit: .2, dmg: 20, reach: 1.45, push: 7, up: 3.5 },
   shove: { dur: .5, hit: .15, dmg: 6, reach: 1.7, push: 13, up: 1.5 },
   throw: { dur: .55, hit: .24, dmg: 8 },
-  counter: { dur: .42, hit: .1, dmg: 16 },
+  counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
   heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },

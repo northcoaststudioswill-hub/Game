@@ -2562,7 +2562,7 @@ stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('point
 $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprintHeld; $('bR').classList.toggle('live', G.sprintHeld); e.preventDefault(); });
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', e => { audio(); pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); });
+  el.addEventListener('pointerdown', e => { audio(); try { el.setPointerCapture(e.pointerId); } catch (_) { } /* a thumb that drifts off the button mid-hold keeps holding it */ pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); });
   const up = () => { el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
@@ -2661,7 +2661,7 @@ const PUNCH = { v: new THREE.Vector3(), zoom: 0 };
 function hitFeel(e, dmg, kx, kz, from) {
   if (from === 'acid' || dmg >= 900) return;
   const w = HIT_W[from] ?? Math.min(1, dmg / 30), byPlayer = from in HIT_W && from !== 'body' && from !== 'slam';
-  if (byPlayer) { hitstop(.03 + w * .09); const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
+  if (byPlayer) { hitstop(.03 + w * .09); buzz(Math.round(8 + w * 22)); /* the hand feels it too: a tick for a jab, a thump for a heavy (controller rumble; phone buzz where the browser allows) */ const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
   if (w >= .8) tone(62, .22, 'sine', .22, -20); // the low thud under a heavy blow
   // where it landed: a short additive kick on the body, decaying over a fraction of a second
   if (e.T.noFlinch && w < .8) return; // a machine doesn't rock back from a jab
@@ -2742,7 +2742,7 @@ function hurtPlayer(dmg, fx_, fz) {
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
-  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .3; }
+  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
   return true;
 }
 function nearestEnemy(range, arc = Math.PI) {
@@ -2759,7 +2759,7 @@ const ACTIONS = {
   knee: { dur: .5, hit: .2, dmg: 20, reach: 1.45, push: 7, up: 3.5 },
   shove: { dur: .5, hit: .15, dmg: 6, reach: 1.7, push: 13, up: 1.5 },
   throw: { dur: .55, hit: .24, dmg: 8 },
-  counter: { dur: .42, hit: .1, dmg: 16 },
+  counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
   heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },
@@ -4957,8 +4957,9 @@ function updatePlayer(dt) {
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
-  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } }
-    if (ne) { const off = angDiff(camYaw, Math.atan2(-(ne.x - p.x), -(ne.z - p.z))); if (Math.abs(off) > .9) camYaw += Math.sign(off) * (Math.abs(off) - .9) * (1 - Math.exp(-2.2 * dt)); } }
+  /* in a fight the camera keeps the one about to hit her in view (winding up close by, or charging), else the nearest: a telegraph off-screen can't be read. A gunner's aim line reaches her wherever he is, so it doesn't swing the camera */
+  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9, th = null, tdist = 6; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } if (d < tdist && (e.state === 'windup' || e.charging || e.chg)) { tdist = d; th = e; } }
+    const fe = th || ne, lim = th ? .7 : .9; if (fe) { const off = angDiff(camYaw, Math.atan2(-(fe.x - p.x), -(fe.z - p.z))); if (Math.abs(off) > lim) camYaw += Math.sign(off) * (Math.abs(off) - lim) * (1 - Math.exp(-(th ? 3.5 : 2.2) * dt)); } }
   // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
   if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
     const R = .38;

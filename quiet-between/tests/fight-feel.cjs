@@ -1,6 +1,6 @@
 // The Quiet Between: fight feel. Checks on how strikes land (lunge, target choice, input buffer, running knee, counter bonus) and how
 // they feel (the lunge stops where it should, the chain lands, a landed blow can be followed sooner than a miss, a dodge is never
-// lost to a hit, a heavy let go early still swings, the ring marks who she'll hit).
+// lost to a hit, a heavy let go early still swings, the ring marks who she'll hit, the camera keeps a windup in view).
 //   cd quiet-between/prototype && python3 -m http.server 8765      (or serve web/dist)
 //   node ../tests/fight-feel.cjs [port]      (needs: npm i playwright) · prints PASS/FAIL per check
 const PORT=process.argv[2]||'8765';const {chromium}=require('playwright');
@@ -52,4 +52,8 @@ ok('a heavy let go early still swings',['cross','heavy'].includes(r11),r11);
 await setup([[0,-21.5]]);const r12=await p.evaluate(()=>{const r=QB.scene.children.find(o=>o.geometry&&o.geometry.type==='RingGeometry'&&o.geometry.parameters.innerRadius===.5&&o.geometry.parameters.outerRadius===.6);return r&&r.visible?Math.hypot(r.position.x-QB.enemies[0].x,r.position.z-QB.enemies[0].z):-1;});
 await p.evaluate(()=>QB.press('atk'));await gt(.45);
 ok('the ring marks the one she will hit (3.5 m out)',r12>=0&&r12<.3&&await p.evaluate(()=>QB.enemies[0].hp<400),r12<0?'no ring':'ring on him');
+// 13. the camera keeps the one winding up in view: one close in front, one behind winding up
+await setup([[0,-19.5],[0,-13]]);await p.evaluate(()=>{const B=QB.enemies[1];B.state='windup';B.st=0;QB.camSet(0,.3);});await gt(1.3);
+const off=await p.evaluate(()=>{const P=QB.player,B=QB.enemies[1];let a=Math.atan2(-(B.x-P.x),-(B.z-P.z))-QB.camYaw;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a);});
+ok('the camera turns to keep a windup behind her in view',off<1.05,`${off.toFixed(2)} rad off the camera's line`);
 console.log('errors',errs.join(' / ')||'none');await b.close();})();
