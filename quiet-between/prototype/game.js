@@ -1249,12 +1249,13 @@ const FSPECIAL = {
     p.hips[1] = -.42 + .9 * g; p.spine = [.18 + .06 * g, .2 + .2 * g, -.12 * g]; p.head = [.12, .26 - .7 * g, 0];
     p.lArm = [-1.0 - .45 * g, 0, .02 - .1 * g]; p.lFore[0] = -1.94 + 1.4 * g; p.rArm = [-.76 - .5 * g, 0, -.12 - .1 * g]; p.rFore[0] = -2.18 + 1.5 * g;
     p.lStep[0] = .14 * g; p.rStep[0] = -.1 * g; p.lStep[2] = .04 * g; p.fYaw[0] = .55 * g; p.fYaw[1] = .45 * g;
-    p.lKnee[0] = .32 + .16 * g; p.rKnee[0] = .38 + .06 * g; p.crouch = .09 + .06 * g; p.rHeel = .6 * g; },
+    p.lKnee[0] = .32 + .16 * g; p.rKnee[0] = .38 + .06 * g; p.crouch = .09 + .06 * g; p.rHeel = .6 * g;
+    p.lGrip = [fmix(.97, .1, g), fmix(.12, .6, g), fmix(.95, .15, g)]; p.rGrip = [...p.lGrip]; p.lWrist = [.2 * g, 0, 0]; p.rWrist = [.2 * g, 0, 0]; }, // open hands on him
   // disarm: inside the swing, both hands on his forearm, and a turn of her whole body twists the bar out of his hand
   disarm: (p, e) => { const g = Math.max(0, e);
-    p.hips[1] = -.5 + .6 * g; p.spine = [.2, -.1 + .5 * g, .06]; p.head = [.2, .2 - .4 * g, 0];
-    p.lArm = [-1.5 + .25 * g, 0, .12]; p.lFore[0] = -.85 - .45 * g; p.lWrist = [0, 0, -.6 * g];
-    p.rArm = [-1.15 - .25 * g, 0, -.06]; p.rFore[0] = -1.0 - .35 * g; p.rWrist = [0, 0, .7 * g];
+    p.hips[1] = -.5 + .6 * g; p.spine = [.2 + .1 * g, -.1 + .55 * g, .06]; p.head = [.2 + .06 * g, .2 - .45 * g, 0];
+    p.lArm = [-1.7 + .7 * g, 0, .12 - .22 * g]; p.lFore[0] = -.6 - .3 * g; p.lWrist = [0, 0, -.6 * g]; // caught high, then hauled down and across to her hip
+    p.rArm = [-1.4 + .8 * g, 0, -.06 - .1 * g]; p.rFore[0] = -.8 - .2 * g; p.rWrist = [0, 0, .7 * g];
     p.lStep[2] = p.rStep[2] = -.05 * g; p.fYaw[1] = .3 * g; p.lKnee[0] = .32 + .1 * g; p.rKnee[0] = .38 + .08 * g; p.crouch = .12 + .05 * g; p.rHeel = .5 * g; },
   // wall slam: low, the lead shoulder in and a forearm across him, the rear leg driving straight: the wall does the rest
   wallslam: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22;
