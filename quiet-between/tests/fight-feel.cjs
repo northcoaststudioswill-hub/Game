@@ -1,4 +1,6 @@
-// The Quiet Between: fight feel. Six checks on how strikes land (lunge, target choice, input buffer, running knee, counter bonus).
+// The Quiet Between: fight feel. Checks on how strikes land (lunge, target choice, input buffer, running knee, counter bonus) and how
+// they feel (the lunge stops where it should, the chain lands, a landed blow can be followed sooner than a miss, a dodge is never
+// lost to a hit, a heavy let go early still swings, the ring marks who she'll hit).
 //   cd quiet-between/prototype && python3 -m http.server 8765      (or serve web/dist)
 //   node ../tests/fight-feel.cjs [port]      (needs: npm i playwright) · prints PASS/FAIL per check
 const PORT=process.argv[2]||'8765';const {chromium}=require('playwright');
@@ -30,4 +32,24 @@ ok('a strike from a sprint is a running knee',await p.evaluate(()=>QB.player.sta
 await setup([[0,-19.4]]);await p.evaluate(()=>{QB.player.openT=QB.G.t+2;});const a0=await p.evaluate('QB.enemies[0].hp');await p.evaluate(()=>QB.press('atk'));await gt(.45);const dOpen=a0-await p.evaluate('QB.enemies[0].hp');
 await setup([[0,-19.4]]);await p.evaluate(()=>{QB.player.openT=0;QB.player.combo=0;QB.player.comboT=-9;});await p.evaluate(()=>QB.press('atk'));await gt(.45);const dPlain=400-await p.evaluate('QB.enemies[0].hp');
 ok('the strike after a counter hits half again as hard',dOpen>dPlain*1.3,`${dOpen} vs ${dPlain}`);
+// 7. the lunge stops at striking distance: from 3.6 m she covers about 2.4 m, not more (it used to slide on past by a frame or two)
+await setup([[0,-21.6]]);const r7=await p.evaluate(()=>new Promise(res=>{const P=QB.player,E=QB.enemies[0],z0=P.z,h0=E.hp;QB.press('atk');const f=()=>{if(E.hp<h0)return res({moved:z0-P.z,gap:Math.hypot(E.x-P.x,E.z-P.z)});if(P.state!=='jab'&&P.st>.05)return res({moved:z0-P.z,miss:true});requestAnimationFrame(f)};requestAnimationFrame(f)}));
+ok('the lunge lands her at striking distance, not past it',!r7.miss&&r7.moved<2.6&&r7.gap>.95,`moved ${r7.moved.toFixed(2)} m, ${r7.miss?'missed':'struck from '+r7.gap.toFixed(2)+' m'}`);
+// 8. the chain: mash strike and jab, cross and knee all land (the knee used to whiff as he glided off the cross)
+await setup([[0,-19.4]]);const r8=await p.evaluate(()=>new Promise(res=>{const P=QB.player,E=QB.enemies[0],t0=QB.G.t;let hp=E.hp,lp=-1,hits=[];const f=()=>{const t=QB.G.t-t0;if(t-lp>.12&&t<.9){QB.press('atk');lp=t;}if(E.hp<hp){hits.push(P.state+':'+(hp-E.hp));hp=E.hp;}if(t>1.2)return res(hits);requestAnimationFrame(f)};f()}));
+ok('mash strike: jab, cross and knee all land',['jab','cross','knee'].every(s=>r8.some(h=>h.startsWith(s))),r8.join(' '));
+// 9. a landed jab can be followed sooner than a missed one
+const follow=async list=>{await setup(list);return p.evaluate(()=>new Promise(res=>{const P=QB.player;P.combo=0;P.comboT=-9;QB.press('atk');let pr=false,n=0;const f=()=>{if(!pr&&P.state==='jab'&&P.st>.05){pr=true;QB.press('atk');}if(P.state==='cross')return res(P.lastJabSt);if(P.state==='jab')P.lastJabSt=P.st;if((pr&&P.state==='idle')||++n>400)return res(9);requestAnimationFrame(f)};f()}));};
+const fHit=await follow([[0,-19.3]]),fMiss=await follow([[0,-30]]);
+ok('a jab that lands is followed sooner than one that misses',fHit<fMiss-.05,`cross after ${fHit.toFixed(2)} s (hit) vs ${fMiss.toFixed(2)} s (miss)`);
+// 10. a dodge pressed while she reels from a hit is not lost
+await setup([[0,-21]]);const r10=await p.evaluate(()=>new Promise(res=>{const P=QB.player;P.state='hit';P.st=0;P.dur=.3;let pr=false,seen=['hit'];const f=()=>{if(!pr&&P.st>.05){pr=true;QB.press('dodge');}if(seen[seen.length-1]!==P.state)seen.push(P.state);if(seen.includes('dodge')||P.st>1)return res(seen);requestAnimationFrame(f)};f()}));
+ok('a dodge pressed while she reels from a hit comes out',r10.includes('dodge'),r10.join(' → '));
+// 11. a heavy let go before it's ready still throws a blow
+await setup([[0,-19.4]]);const r11=await p.evaluate(()=>new Promise(res=>{const P=QB.player;P.state='charging';P.st=0;QB.G.atkHeld=true;const f=()=>{if(P.state==='charging'&&P.st>.06)QB.G.atkHeld=false;if(P.state!=='charging')return res(P.state);requestAnimationFrame(f)};f()}));
+ok('a heavy let go early still swings',['cross','heavy'].includes(r11),r11);
+// 12. the ring marks the one she'll hit, out to the edge of her lunge
+await setup([[0,-21.5]]);const r12=await p.evaluate(()=>{const r=QB.scene.children.find(o=>o.geometry&&o.geometry.type==='RingGeometry'&&o.geometry.parameters.innerRadius===.5&&o.geometry.parameters.outerRadius===.6);return r&&r.visible?Math.hypot(r.position.x-QB.enemies[0].x,r.position.z-QB.enemies[0].z):-1;});
+await p.evaluate(()=>QB.press('atk'));await gt(.45);
+ok('the ring marks the one she will hit (3.5 m out)',r12>=0&&r12<.3&&await p.evaluate(()=>QB.enemies[0].hp<400),r12<0?'no ring':'ring on him');
 console.log('errors',errs.join(' / ')||'none');await b.close();})();
