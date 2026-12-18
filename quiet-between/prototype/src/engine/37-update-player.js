@@ -117,7 +117,7 @@ function updatePlayer(dt) {
   // locomotion
   const free = !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
-  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1);
+  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
   // gaits (from Greybox): jog by default; SPRINT builds speed for two seconds and leans her in; reverse at a sprint and she skids
   const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && !brace && !p.vault;
   p.sprintT = wantSprint ? Math.min(2.5, (p.sprintT || 0) + dt) : Math.max(0, (p.sprintT || 0) - dt * 3);
@@ -176,7 +176,7 @@ function updatePlayer(dt) {
     if (p.leanC && m > .5 && moved < dt * 1.2) { p.leanT = (p.leanT || 0) + dt; if (p.leanT > .5) { const c = p.leanC, dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1; c.vx = dx / d * 5; c.vz = dz / d * 5; p.leanT = 0; SFX.clang && SFX.clang(); } } else p.leanT = Math.max(0, (p.leanT || 0) - dt * 2);
     p.leanC = null; }
   p.speed = Math.hypot(p.vx, p.vz);
-  p.phase += dt * strideRate(p.speed);
+  p.phase += dt * tenderStepRate(p.speed); // her own stride (08b): the feet stay where she puts them
   G.inAcid = POOLS.length && inPool(p.x, p.z);
   if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
@@ -184,17 +184,16 @@ function updatePlayer(dt) {
   // pose
   const guard = inCombat;
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
-  const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
-  if (p.sprinting) { tgt.spine[0] += .22 * clamp(p.sprintT / 2, 0, 1); tgt.lArm[0] *= 1.4; tgt.rArm[0] *= 1.4; tgt.lKnee[0] *= 1.3; tgt.rKnee[0] *= 1.3; }
-  const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
-  tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
+  const mv = tenderMoveTick(p, dt, { free, inCombat }); // sprint build, the stop, the turn: her movement layer (08b) reads these
+  const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });
+  p.lastYaw = p.yaw;
   const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick();
-  p.h.pose(tgt, ACTIONS[p.state] ? 30 : 12, dt);
+  p.h.pose(tgt, ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
-  else if (p.state === 'dodge' && p.rolling) { const th = clamp(p.st / p.dur, 0, 1) * Math.PI * 2, c = .55; p.tilt.rotation.x = th; p.tilt.position.set(0, c - c * Math.cos(th), -c * Math.sin(th)); }
-  else { p.tilt.rotation.x = 0; p.tilt.position.set(0, 0, 0); }
+  else if (p.state === 'dodge' && p.rolling) { p.tilt.rotation.z = 0; tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2); } // over her hips, the deck under her (08b)
+  else { p.tilt.rotation.x = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
   const tg = G.phase === 'play' && !G.cut ? strikeTarget() : null; /* the same choice her next strike makes */
   tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }

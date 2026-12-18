@@ -65,10 +65,10 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
     put({ lArm: [-.2 - b2 * .05, 0, .2], lFore: [-.7 - b2 * .15, 0, 0], lWrist: [.05, 0, -.15 * open] }, w * (still ? .7 : .2));
     tgt.head[0] += (Math.max(0, beat) * .07 - .02) * w; tgt.head[2] += b2 * .04 * w; tgt.spine[0] += -.03 * w;
     if (sp && M_.lastYawTo) tgt.head[1] += (M_.lastYawTo * .5 - tgt.head[1]) * w * .6; } // she talks to whoever spoke last
-  // ---- moving: lean with the acceleration, head into the turn, and a real walk at a slow stick
+  // ---- moving: lean with the acceleration, head into the turn
   const acc = (p.speed - M_.lastSp) / Math.max(dt, 1e-3); M_.lastSp = p.speed; M_.acc += (clamp(acc, -18, 18) - M_.acc) * Math.min(1, dt * 7);
   if (s.free && p.state === 'idle') { tgt.spine[0] += M_.acc * .011; tgt.head[0] -= M_.acc * .005;
-    if (p.speed > .4 && p.speed < 2.6 && !s.inCombat) { const k = 1 - (p.speed - .4) / 2.2; tgt.lFore[0] += .35 * k; tgt.rFore[0] += .35 * k; tgt.spine[0] -= .04 * k; tgt.lArm[2] += .04 * k; tgt.rArm[2] -= .04 * k; }
+    /* the walk itself (arms, stride) is the movement layer's now (08b) */
     if (p.speed > 1) { const turn = clamp(angDiff(p.yaw, Math.atan2(p.wishX || 0, p.wishZ || 0)), -.9, .9) * (p.wishM > .3 ? 1 : 0); tgt.head[1] += turn * .5; } }
   // ---- something she could use is close: a glance at it
   if (calm && !sp && !M_.fid && typeof useTarget === 'function') { const u = useTarget(); if (u && Number.isFinite(u.x)) { const yaw = clamp(angDiff(p.yaw, Math.atan2(u.x - p.x, u.z - p.z)), -1.1, 1.1); W.glance = (W.glance || 0) + (1 - (W.glance || 0)) * Math.min(1, dt * 5); tgt.head[1] += (yaw * .7 - tgt.head[1]) * W.glance; tgt.head[0] += .12 * W.glance; } else W.glance = (W.glance || 0) * Math.max(0, 1 - dt * 6); }
