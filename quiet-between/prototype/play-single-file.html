@@ -1797,15 +1797,15 @@ function tmLocomote(p, s, mv) { const v = mv.v !== undefined ? mv.v : s.speed ||
       p[side + 'Grip'] = [lerp(p[side + 'Grip'][0], .78, run * w), p[side + 'Grip'][1], lerp(p[side + 'Grip'][2], .75, run * w)]; } }
   else if (sh < 1) { const as = Math.cos(2 * Math.PI * (ph - air - .04)) * .1 * run * (1 - sh); p.lArm[0] += as * w; p.rArm[0] -= as * w; }
   // a stop: the weight comes forward over the planted feet and the knees take it
-  if (settle) { p.crouch += .045 * settle * (1 - w); p.spine[0] += .07 * settle * (1 - w); p.head[0] -= .04 * settle * (1 - w); }
   tmFinish(p); if (!g) tmBreath(p, s, 1 - w); }
 
 // standing: the breath lifts her shoulders a little; the weight drifts from one leg to the other and the pelvis follows it
 function tmIdle(p, s, amt, settle) { if (amt <= 0) return; const t = s.t || 0, ws = Math.sin((t + (s.phase || 0)) * .33), br = Math.sin(t * 1.7);
   const hz = .03 * ws * amt; p.hips[2] += hz; p.lLeg[2] -= hz; p.rLeg[2] -= hz; p.spine[2] -= hz * .6;
   p.chest[0] += br * .012 * amt;
-  if (settle) { p.crouch += .045 * settle * amt; p.spine[0] += .07 * settle * amt; p.head[0] -= .04 * settle * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .12 * settle * amt;
-    for (const k of ['lLeg', 'rLeg']) p[k][0] -= .06 * settle * amt; } }
+  p.crouch += .012 * amt; p.spine[0] += .025 * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .05 * amt; for (const k of ['lLeg', 'rLeg']) p[k][0] -= .025 * amt; // never locked out: knees soft, a little forward
+  if (settle) { p.crouch += .06 * settle * amt; p.spine[0] += .1 * settle * amt; p.head[0] -= .05 * settle * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .18 * settle * amt;
+    for (const k of ['lLeg', 'rLeg']) p[k][0] -= .09 * settle * amt; } }
 
 const tmBreath = (p, s, amt) => { const br = Math.max(0, Math.sin((s.t || 0) * 1.7)) * .025 * amt; p.lClav[2] += br; p.rClav[2] -= br; };
 // the skid: a hockey stop. Hips turned across the slide, the lead leg braced out ahead with the heel dug in, low,
@@ -1819,10 +1819,10 @@ function tmSkid(p, s) { const k = s.k || 0, e = tmS(0, .16, k) * (1 - tmS(.72, 1
 
 // catching her breath: hands on her thighs, bent over, the breath heaving her shoulders and slowing; up again at the end
 function tmPant(p, s) { const k = s.k || 0, t = s.t || 0, e = tmS(0, .12, k) * (1 - tmS(.74, 1, k)), f = lerp(2.1, 1.3, k), b = Math.sin(t * Math.PI * 2 * f);
-  p.hips = [0, -.12 * e, 0]; p.crouch = .15 * e + .02; p.spine = [.62 * e + .06 * b * e, .1 * e, 0]; p.head = [-.42 * e - .05 * b * e, -.1 * e, 0];
+  p.hips = [-.12 * e, -.12 * e, 0]; p.crouch = .09 * e + .02; p.spine = [.78 * e + .06 * b * e, .1 * e, 0]; p.head = [-.5 * e - .05 * b * e, -.1 * e, 0];
   const legs = { lLeg: [0, 0, .12], rLeg: [0, 0, -.12], lKnee: [0, 0, 0], rKnee: [0, 0, 0] }, cr = p.crouch;
-  tmLeg(legs, 'l', .1 * e, 0, cr, 0, 0); tmLeg(legs, 'r', -.06 * e, 0, cr, 0, 0); tmMixLeg(p, 'l', legs, 1); tmMixLeg(p, 'r', legs, 1);
-  p.lArm = [-.72 * e, 0, .22 * e + .06]; p.rArm = [-.72 * e, 0, -.22 * e - .06]; p.lFore[0] = -.3 * e - .2; p.rFore[0] = -.3 * e - .2;
+  tmLeg(legs, 'l', .12 * e, 0, cr, 0, 0); tmLeg(legs, 'r', -.08 * e, 0, cr, 0, 0); tmMixLeg(p, 'l', legs, 1); tmMixLeg(p, 'r', legs, 1);
+  p.lArm = [-.42 * e, 0, .2 * e + .06]; p.rArm = [-.42 * e, 0, -.2 * e - .06]; p.lFore[0] = -.12 * e - .2; p.rFore[0] = -.12 * e - .2; // hands on her thighs
   p.lWrist = [.35 * e, 0, .1]; p.rWrist = [.35 * e, 0, -.1]; p.lGrip = [.45, .3, .45]; p.rGrip = [.45, .3, .45];
   p.chest = [.06 * b * e, 0, 0]; tmFinish(p); p.lClav[2] += Math.max(0, b) * .09 * e; p.rClav[2] -= Math.max(0, b) * .09 * e; }
 
@@ -1848,13 +1848,15 @@ function tmDodge(p, s, mv) { const k = s.k || 0;
   tmMixLeg(p, 'l', legs, 1); tmMixLeg(p, 'r', legs, 1); p.crouch = cr; tmFinish(p); }
 
 // the vault: the left hand goes down on the top, the legs swing through together to the left, she lands low and goes on
-function tmVault(p, s, mv) { const k = mv.vk !== undefined ? mv.vk : s.k || 0, a = tmS(0, .28, k), sw = tmS(.2, .55, k) * (1 - tmS(.62, .9, k)), land = tmS(.65, .95, k);
-  p.hips = [0, .25 * sw, -.35 * sw]; p.crouch = .12 + .08 * land * (1 - tmS(.95, 1, k)) + .05 * a * (1 - sw);
-  p.spine = [.35 * a * (1 - land) + .18 * land, -.15 * sw, .3 * sw]; p.head = [.18 * a * (1 - land), .12 * sw, -.2 * sw];
-  p.lArm = [-1.25 * a * (1 - land) - .35 * land, 0, .25 + .2 * sw]; p.lFore[0] = -.15 - .4 * land; p.rArm = [-.5 * a - .2 * land, 0, -.35 - .75 * sw]; p.rFore[0] = -.45;
-  p.lLeg = [-.45 * a - .85 * sw + .35 * land * (1 - sw), 0, .65 * sw]; p.rLeg = [-.2 * a - .9 * sw + .1 * land, 0, .85 * sw]; p.lKnee[0] = .55 * a + .75 * sw + .45 * land; p.rKnee[0] = .9 * a * (1 - sw) + .6 * sw + .6 * land;
+function tmVault(p, s, mv) { const k = mv.vk !== undefined ? mv.vk : s.k || 0, a = tmS(0, .25, k), sw = tmS(.18, .5, k) * (1 - tmS(.62, .88, k)), land = tmS(.65, .95, k);
+  p.hips = [0, .2 * sw, -.45 * sw]; p.crouch = .12 + .08 * land * (1 - tmS(.95, 1, k)) + .05 * a * (1 - sw);
+  p.spine = [.35 * a * (1 - land) + .18 * land, -.1 * sw, .42 * sw]; p.head = [.25 * a * (1 - land), .1 * sw, -.3 * sw]; // eyes on the top, then on the landing
+  p.lArm = [-.55 * a * (1 - land) - .3 * land, 0, .28 + .12 * sw]; p.lFore[0] = -.08 - .4 * land; // the left hand goes down flat on the top and takes her weight
+  p.rArm = [-.45 * a - .2 * land, 0, -.4 - .8 * sw]; p.rFore[0] = -.45; // the right arm out for balance
+  p.lLeg = [-.4 * a - .6 * sw + .3 * land * (1 - sw), 0, 1.0 * sw]; p.rLeg = [-.2 * a - .65 * sw + .1 * land, 0, 1.15 * sw]; // both legs swung through together, out to her left
+  p.lKnee[0] = .55 * a * (1 - sw) + .35 * sw + .45 * land; p.rKnee[0] = .9 * a * (1 - sw) + .3 * sw + .6 * land;
   for (const side of ['l', 'r']) { const L = p[side + 'Leg'], K = p[side + 'Knee']; p[side + 'Ankle'] = [-(L[0] + K[0]) * .7 + .3 * sw, 0, -L[2] * .5]; p[side + 'Toe'] = [0, 0, 0]; }
-  p.lGrip = [.2, .5, .2]; p.rGrip = [.3, .4, .3]; tmFinish(p); }
+  p.lGrip = [.1, .6, .1]; p.rGrip = [.3, .4, .3]; tmFinish(p); }
 
 // once a frame from updatePlayer: what the pose needs to know about how she's moving
 function tenderMoveTick(pl, dt, o) { const mv = pl.mv || (pl.mv = { v: 0, spr: 0, settle: 0, top: 0, stopT: 9, turn: 0 });
