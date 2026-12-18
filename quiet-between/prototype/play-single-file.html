@@ -1596,7 +1596,7 @@ const _grimeCol = new THREE.Color(0x5c4a26);
 // ---- the rest of the skeleton, worked out from the big joints: hands that make fists and open to talk, wrists that
 // follow through, a chest that breathes and counter-turns against the hips, collarbones that lift with the arms,
 // ankles that keep the feet under her and roll through a step, toes that push off
-function poseFor(s) { const own = s.tender && FMOVES[s.state], p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderFight(p, s) : p; }
+function poseFor(s) { const own = s.tender && FMOVES[s.state], p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderMove(tenderFight(p, s), s) : p; }
 // ---- Tender fights like someone who was taught: a bladed stance (left side forward, hips turned away), fists at the jaw,
 // chin down, weight on the balls of her feet. Every strike starts from there and goes back there, and the hips drive it:
 // they turn through a cross, through the heavy, through the throw. Only she uses this; everyone else keeps the plain guard.
@@ -1686,6 +1686,11 @@ function poseDetail(p, s) {
     else { p[A] = [flat, 0, -p[L][2] * .6]; p[T] = [Math.max(0, -flat) * .4, 0, 0]; } }
   return p;
 }
+// ---------------------------------------------------------------- Tender's movement layer
+// Runs after tenderFight, for Tender only (other figures keep the shared poseBase locomotion). Takes the pose and the
+// pose state (s: state, speed, phase, t, k, guard, ...) and returns the pose. Empty for now: walk, jog, sprint, skid,
+// stops, turns, dodge roll and the like for Tender belong here.
+function tenderMove(p, s) { return p; }
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
 const FACE_MATS = {}, HAIR_MATS = {}, FACES = [], FING_GEO = {};

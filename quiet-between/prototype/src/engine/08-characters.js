@@ -202,7 +202,7 @@ const _grimeCol = new THREE.Color(0x5c4a26);
 // ---- the rest of the skeleton, worked out from the big joints: hands that make fists and open to talk, wrists that
 // follow through, a chest that breathes and counter-turns against the hips, collarbones that lift with the arms,
 // ankles that keep the feet under her and roll through a step, toes that push off
-function poseFor(s) { const own = s.tender && FMOVES[s.state], p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderFight(p, s) : p; }
+function poseFor(s) { const own = s.tender && FMOVES[s.state], p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderMove(tenderFight(p, s), s) : p; }
 // ---- Tender fights like someone who was taught: a bladed stance (left side forward, hips turned away), fists at the jaw,
 // chin down, weight on the balls of her feet. Every strike starts from there and goes back there, and the hips drive it:
 // they turn through a cross, through the heavy, through the throw. Only she uses this; everyone else keeps the plain guard.
