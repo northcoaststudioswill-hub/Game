@@ -57,15 +57,17 @@ function updatePlayer(dt) {
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
-  if (G.atkHeld && G.atkHoldT > .35 && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
+  if (G.atkHeld && G.atkHoldT > HOLD_HEAVY && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
     p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
-    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) startAction('heavy'); else { p.combo = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
   if (!G.atkHeld) G.atkHoldT = 0;
   if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
-  // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for a fifth of a second and played when she's free
-  for (const a of ['atk', 'shove']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross'))) { p.buf = a; p.bufT = G.t; }
-  if (p.buf && !busy && G.t - p.bufT < .22 && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= .22) p.buf = null;
+  // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for BUF_T (under a third of a second) and played when she's free
+  // (a dodge too, pressed mid-roll or in the first moment of being hit, when it can't come out yet)
+  const dodgeNow = p.state !== 'dodge' && (p.state !== 'hit' || p.st > .15);
+  for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross')) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
+  if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
@@ -84,8 +86,8 @@ function updatePlayer(dt) {
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
-    else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
-      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+    else if (pressed.has('dodge') && dodgeNow) {
+      p.state = 'dodge'; p.st = 0; p.lunge = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
@@ -104,11 +106,14 @@ function updatePlayer(dt) {
     t.x = damp(t.x, p.x + f[0] * .85, 18, dt); t.z = damp(t.z, p.z + f[1] * .85, 18, dt); t.vx = t.vz = 0;
   }
   if (ACTIONS[p.state]) {
-    const A = ACTIONS[p.state];
+    const A = ACTIONS[p.state]; lungeStep(dt);
     if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; resolveHit(p.state); }
-    if (p.st >= p.dur) { const was = p.state; p.state = 'idle'; p.comboT = G.t;
+    // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
+    if (p.buffer && (p.state === 'jab' || p.state === 'cross') && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .65)) { const was = p.state; p.buffer = false; p.comboT = G.t; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); }
+    else if (p.st >= p.dur) { const was = p.state; p.state = 'idle'; p.comboT = G.t;
       if (p.buffer && (was === 'jab' || was === 'cross')) { p.buffer = false; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); } else p.buffer = false; }
   } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
+  if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
   const free = !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
@@ -132,8 +137,9 @@ function updatePlayer(dt) {
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
-  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } }
-    if (ne) { const off = angDiff(camYaw, Math.atan2(-(ne.x - p.x), -(ne.z - p.z))); if (Math.abs(off) > .9) camYaw += Math.sign(off) * (Math.abs(off) - .9) * (1 - Math.exp(-2.2 * dt)); } }
+  /* in a fight the camera keeps the one about to hit her in view (winding up close by, or charging), else the nearest: a telegraph off-screen can't be read. A gunner's aim line reaches her wherever he is, so it doesn't swing the camera */
+  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9, th = null, tdist = 6; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } if (d < tdist && (e.state === 'windup' || e.charging || e.chg)) { tdist = d; th = e; } }
+    const fe = th || ne, lim = th ? .7 : .9; if (fe) { const off = angDiff(camYaw, Math.atan2(-(fe.x - p.x), -(fe.z - p.z))); if (Math.abs(off) > lim) camYaw += Math.sign(off) * (Math.abs(off) - lim) * (1 - Math.exp(-(th ? 3.5 : 2.2) * dt)); } }
   // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
   if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
     const R = .38;
@@ -190,7 +196,7 @@ function updatePlayer(dt) {
   else if (p.state === 'dodge' && p.rolling) { const th = clamp(p.st / p.dur, 0, 1) * Math.PI * 2, c = .55; p.tilt.rotation.x = th; p.tilt.position.set(0, c - c * Math.cos(th), -c * Math.sin(th)); }
   else { p.tilt.rotation.x = 0; p.tilt.position.set(0, 0, 0); }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
-  const tg = G.phase === 'play' && !G.cut ? nearestEnemy(3.2, 1.6) : null;
+  const tg = G.phase === 'play' && !G.cut ? strikeTarget() : null; /* the same choice her next strike makes */
   tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }
 }
 

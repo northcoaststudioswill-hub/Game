@@ -332,6 +332,7 @@ function noise(d, v = .2, freq = 1200, type = 'lowpass', dest, q = .7) {
 }
 const SFX = {
   swing() { noise(.1, .07, 2600, 'bandpass', null, 1.2); },
+  whiff(big) { noise(big ? .22 : .15, big ? .07 : .05, big ? 700 : 1100, 'bandpass', null, .8); noise(.06, .025, 3800, 'bandpass', null, 1.5); }, // a blow that met nothing: a longer, lower rush of air
   hit(p = .3) { // thump + crack + body, heavier with power; big ones go through the drive
     tone(150, .16, 'sine', .3 + p * .4, -100, p > .5 ? AU.drive : null);
     noise(.05, .12 + p * .18, 1800, 'highpass'); noise(.2, .2 * p + .05, 420);
@@ -2660,7 +2661,7 @@ stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('point
 $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprintHeld; $('bR').classList.toggle('live', G.sprintHeld); e.preventDefault(); });
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', e => { audio(); pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); });
+  el.addEventListener('pointerdown', e => { audio(); try { el.setPointerCapture(e.pointerId); } catch (_) { } /* a thumb that drifts off the button mid-hold keeps holding it */ pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); });
   const up = () => { el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
@@ -2759,7 +2760,7 @@ const PUNCH = { v: new THREE.Vector3(), zoom: 0 };
 function hitFeel(e, dmg, kx, kz, from) {
   if (from === 'acid' || dmg >= 900) return;
   const w = HIT_W[from] ?? Math.min(1, dmg / 30), byPlayer = from in HIT_W && from !== 'body' && from !== 'slam';
-  if (byPlayer) { hitstop(.03 + w * .09); const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
+  if (byPlayer) { hitstop(.03 + w * .09); buzz(Math.round(8 + w * 22)); /* the hand feels it too: a tick for a jab, a thump for a heavy (controller rumble; phone buzz where the browser allows) */ const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
   if (w >= .8) tone(62, .22, 'sine', .22, -20); // the low thud under a heavy blow
   // where it landed: a short additive kick on the body, decaying over a fraction of a second
   if (e.T.noFlinch && w < .8) return; // a machine doesn't rock back from a jab
@@ -2840,7 +2841,7 @@ function hurtPlayer(dmg, fx_, fz) {
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
-  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .3; }
+  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
   return true;
 }
 function nearestEnemy(range, arc = Math.PI) {
@@ -2852,31 +2853,48 @@ function nearestEnemy(range, arc = Math.PI) {
 
 // ---------------------------------------------------------------- player actions
 const ACTIONS = {
-  jab: { dur: .32, hit: .11, dmg: 9, reach: 1.55, push: 2.5, up: .6 },
-  cross: { dur: .36, hit: .13, dmg: 11, reach: 1.6, push: 3.5, up: .8 },
+  jab: { dur: .32, hit: .11, dmg: 9, reach: 1.55, push: 2.5, up: 0 }, /* jab and cross keep him on his feet: any lift and he glides off on the air and the knee that ends the chain misses */
+  cross: { dur: .36, hit: .13, dmg: 11, reach: 1.6, push: 3.5, up: 0 },
   knee: { dur: .5, hit: .2, dmg: 20, reach: 1.45, push: 7, up: 3.5 },
   shove: { dur: .5, hit: .15, dmg: 6, reach: 1.7, push: 13, up: 1.5 },
   throw: { dur: .55, hit: .24, dmg: 8 },
-  counter: { dur: .42, hit: .1, dmg: 16 },
+  counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
   heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },
 };
+// who her next strike goes to: the one the stick points at, if there is one; otherwise whoever's nearest in front of her.
+// The ring on the floor is drawn from this same choice, so the one marked is the one she hits.
+const STRIKE_RANGE = 3.7, HOLD_HEAVY = .3, HEAVY_READY = .25, BUF_T = .3;
+function strikeTarget() {
+  const P = player; let best = 1e9, t = null;
+  for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > STRIKE_RANGE || d < .01) continue;
+    let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
+    else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
+    if (s < best) { best = s; t = e; } }
+  return t;
+}
 function startAction(name, forced) {
-  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; SFX.swing();
-  // who she swings at: the one the stick points at, if there is one; otherwise whoever's nearest in front of her
-  let t = forced; const P = player;
-  if (!t) { let best = 1e9; for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 3.7 || d < .01) continue;
-      let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
-      else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
-      if (s < best) { best = s; t = e; } } }
+  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.landed = false; player.lunge = 0; SFX.swing();
+  let t = forced || strikeTarget(); const P = player;
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (forced) { player.vx *= .2; player.vz *= .2; return; }
-  // and she closes the gap: a short lunge that lands her in reach (further for a strike thrown from a sprint)
+  // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
+  // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
   const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
-  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - reach + .35)) : 0;
-  if (gap > .05) { player.vx = f[0] * gap / hitT; player.vz = f[1] * gap / hitT; player.lungeUntil = G.t + hitT; } // carried, undamped, until the blow lands
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - land)) : 0;
+  if (gap > .05) { P.lunge = gap + .3; P.lungeV = gap / hitT * 1.15; P.lungeTo = t; P.lungeLand = land; P.vx = P.vz = 0; }
   else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
+}
+// one frame of the lunge, run before the blow is checked: she steps toward him (following him if he moves) and stops at the
+// distance she meant to strike from, never past it. At an even pace she is there by the contact frame at any frame rate.
+function lungeStep(dt) {
+  const P = player; if (!(P.lunge > 0)) return;
+  const t = P.lungeTo; let ux = Math.sin(P.yaw), uz = Math.cos(P.yaw), need = P.lunge;
+  if (t && t.alive) { const ex = t.x - P.x, ez = t.z - P.z, d = Math.hypot(ex, ez) || 1; ux = ex / d; uz = ez / d; need = Math.min(P.lunge, Math.max(0, d - P.lungeLand)); P.yaw = Math.atan2(ux, uz); }
+  const step = Math.min(need, P.lungeV * dt); if (step > 0) moveCircle(P, ux * step, uz * step, .38);
+  P.lunge -= step; P.vx = P.vz = 0;
+  if (need - step < .01 || P.lunge < .01) { P.lunge = 0; P.vx = ux * 1.2; P.vz = uz * 1.2; } // arrived: a little follow-through, then her feet take it
 }
 // is there a wall (or a crate, or a wreck) right behind this one, from where she's standing?
 function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
@@ -2937,6 +2955,8 @@ function resolveHit(name) {
     if (d < 1.6 && Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) < .9) { c.vx = f[0] * 11; c.vz = f[1] * 11; c.vy = G.zeroG ? 2 : 1.2; SFX.clang(); any = true; G.kicked = true; }
   }
   if (any) shake(name === 'knee' ? .2 : name === 'heavy' ? .28 : name === 'cross' ? .12 : .08); // the pause comes from hitFeel, by weight
+  else SFX.whiff(name === 'heavy' || name === 'knee'); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
+  player.landed = any;
 }
 function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; }, 1600); }
 // what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
@@ -4956,15 +4976,17 @@ function updatePlayer(dt) {
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
-  if (G.atkHeld && G.atkHoldT > .35 && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
+  if (G.atkHeld && G.atkHoldT > HOLD_HEAVY && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
     p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
-    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) startAction('heavy'); else { p.combo = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
   if (!G.atkHeld) G.atkHoldT = 0;
   if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
-  // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for a fifth of a second and played when she's free
-  for (const a of ['atk', 'shove']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross'))) { p.buf = a; p.bufT = G.t; }
-  if (p.buf && !busy && G.t - p.bufT < .22 && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= .22) p.buf = null;
+  // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for BUF_T (under a third of a second) and played when she's free
+  // (a dodge too, pressed mid-roll or in the first moment of being hit, when it can't come out yet)
+  const dodgeNow = p.state !== 'dodge' && (p.state !== 'hit' || p.st > .15);
+  for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross')) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
+  if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
@@ -4983,8 +5005,8 @@ function updatePlayer(dt) {
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
-    else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
-      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+    else if (pressed.has('dodge') && dodgeNow) {
+      p.state = 'dodge'; p.st = 0; p.lunge = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
@@ -5003,11 +5025,14 @@ function updatePlayer(dt) {
     t.x = damp(t.x, p.x + f[0] * .85, 18, dt); t.z = damp(t.z, p.z + f[1] * .85, 18, dt); t.vx = t.vz = 0;
   }
   if (ACTIONS[p.state]) {
-    const A = ACTIONS[p.state];
+    const A = ACTIONS[p.state]; lungeStep(dt);
     if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; resolveHit(p.state); }
-    if (p.st >= p.dur) { const was = p.state; p.state = 'idle'; p.comboT = G.t;
+    // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
+    if (p.buffer && (p.state === 'jab' || p.state === 'cross') && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .65)) { const was = p.state; p.buffer = false; p.comboT = G.t; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); }
+    else if (p.st >= p.dur) { const was = p.state; p.state = 'idle'; p.comboT = G.t;
       if (p.buffer && (was === 'jab' || was === 'cross')) { p.buffer = false; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); } else p.buffer = false; }
   } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
+  if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
   const free = !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
@@ -5031,8 +5056,9 @@ function updatePlayer(dt) {
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
-  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } }
-    if (ne) { const off = angDiff(camYaw, Math.atan2(-(ne.x - p.x), -(ne.z - p.z))); if (Math.abs(off) > .9) camYaw += Math.sign(off) * (Math.abs(off) - .9) * (1 - Math.exp(-2.2 * dt)); } }
+  /* in a fight the camera keeps the one about to hit her in view (winding up close by, or charging), else the nearest: a telegraph off-screen can't be read. A gunner's aim line reaches her wherever he is, so it doesn't swing the camera */
+  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9, th = null, tdist = 6; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } if (d < tdist && (e.state === 'windup' || e.charging || e.chg)) { tdist = d; th = e; } }
+    const fe = th || ne, lim = th ? .7 : .9; if (fe) { const off = angDiff(camYaw, Math.atan2(-(fe.x - p.x), -(fe.z - p.z))); if (Math.abs(off) > lim) camYaw += Math.sign(off) * (Math.abs(off) - lim) * (1 - Math.exp(-(th ? 3.5 : 2.2) * dt)); } }
   // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
   if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
     const R = .38;
@@ -5089,7 +5115,7 @@ function updatePlayer(dt) {
   else if (p.state === 'dodge' && p.rolling) { const th = clamp(p.st / p.dur, 0, 1) * Math.PI * 2, c = .55; p.tilt.rotation.x = th; p.tilt.position.set(0, c - c * Math.cos(th), -c * Math.sin(th)); }
   else { p.tilt.rotation.x = 0; p.tilt.position.set(0, 0, 0); }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
-  const tg = G.phase === 'play' && !G.cut ? nearestEnemy(3.2, 1.6) : null;
+  const tg = G.phase === 'play' && !G.cut ? strikeTarget() : null; /* the same choice her next strike makes */
   tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }
 }
 
@@ -7044,7 +7070,7 @@ let uiT = 0;
 function uiTick(dt) {
   uiT -= dt;
   if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
-  const ch = player.state === 'charging'; $('bA').classList.toggle('charging', ch); if (ch) $('bA').style.setProperty('--ch', Math.min(100, player.st / .3 * 100) + '%');
+  const ch = player.state === 'charging'; $('bA').classList.toggle('charging', ch); if (ch) $('bA').style.setProperty('--ch', Math.min(100, player.st / HEAVY_READY * 100) + '%');
   // low health vignette, low filter pulse
   const hp = player.hp; $('vig').style.opacity = hp < 35 && G.phase === 'play' ? ((1 - hp / 35) * .55 * (.75 + .25 * Math.sin(G.t * 6))).toFixed(3) : 0;
   if (HB) { const low = HBS.filter < .2 && G.phase === 'play'; $('fuel').classList.toggle('warn', low); if (low) { G.filterBeep = (G.filterBeep || 0) - dt; if (G.filterBeep <= 0) { G.filterBeep = 2; tone(1320, .08, 'square', .03); } } }

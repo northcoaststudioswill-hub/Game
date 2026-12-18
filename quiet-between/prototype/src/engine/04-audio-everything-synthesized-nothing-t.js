@@ -33,6 +33,7 @@ function noise(d, v = .2, freq = 1200, type = 'lowpass', dest, q = .7) {
 }
 const SFX = {
   swing() { noise(.1, .07, 2600, 'bandpass', null, 1.2); },
+  whiff(big) { noise(big ? .22 : .15, big ? .07 : .05, big ? 700 : 1100, 'bandpass', null, .8); noise(.06, .025, 3800, 'bandpass', null, 1.5); }, // a blow that met nothing: a longer, lower rush of air
   hit(p = .3) { // thump + crack + body, heavier with power; big ones go through the drive
     tone(150, .16, 'sine', .3 + p * .4, -100, p > .5 ? AU.drive : null);
     noise(.05, .12 + p * .18, 1800, 'highpass'); noise(.2, .2 * p + .05, 420);

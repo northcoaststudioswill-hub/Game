@@ -33,7 +33,7 @@ const PUNCH = { v: new THREE.Vector3(), zoom: 0 };
 function hitFeel(e, dmg, kx, kz, from) {
   if (from === 'acid' || dmg >= 900) return;
   const w = HIT_W[from] ?? Math.min(1, dmg / 30), byPlayer = from in HIT_W && from !== 'body' && from !== 'slam';
-  if (byPlayer) { hitstop(.03 + w * .09); const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
+  if (byPlayer) { hitstop(.03 + w * .09); buzz(Math.round(8 + w * 22)); /* the hand feels it too: a tick for a jab, a thump for a heavy (controller rumble; phone buzz where the browser allows) */ const k = Math.hypot(kx, kz) || 1; PUNCH.v.set(kx / k, 0, kz / k).multiplyScalar(.05 + w * .16); PUNCH.zoom = Math.max(PUNCH.zoom, w > .75 ? w * 4 : 0); }
   if (w >= .8) tone(62, .22, 'sine', .22, -20); // the low thud under a heavy blow
   // where it landed: a short additive kick on the body, decaying over a fraction of a second
   if (e.T.noFlinch && w < .8) return; // a machine doesn't rock back from a jab
@@ -114,7 +114,7 @@ function hurtPlayer(dmg, fx_, fz) {
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
-  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .3; }
+  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
   return true;
 }
 function nearestEnemy(range, arc = Math.PI) {

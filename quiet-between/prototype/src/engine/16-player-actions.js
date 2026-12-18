@@ -1,30 +1,47 @@
 // ---------------------------------------------------------------- player actions
 const ACTIONS = {
-  jab: { dur: .32, hit: .11, dmg: 9, reach: 1.55, push: 2.5, up: .6 },
-  cross: { dur: .36, hit: .13, dmg: 11, reach: 1.6, push: 3.5, up: .8 },
+  jab: { dur: .32, hit: .11, dmg: 9, reach: 1.55, push: 2.5, up: 0 }, /* jab and cross keep him on his feet: any lift and he glides off on the air and the knee that ends the chain misses */
+  cross: { dur: .36, hit: .13, dmg: 11, reach: 1.6, push: 3.5, up: 0 },
   knee: { dur: .5, hit: .2, dmg: 20, reach: 1.45, push: 7, up: 3.5 },
   shove: { dur: .5, hit: .15, dmg: 6, reach: 1.7, push: 13, up: 1.5 },
   throw: { dur: .55, hit: .24, dmg: 8 },
-  counter: { dur: .42, hit: .1, dmg: 16 },
+  counter: { dur: .5, hit: .12, dmg: 16 }, /* a beat longer so the slip reads before the uppercut; contact stays at .24 of it */
   takedown: { dur: .62, hit: .3, dmg: 45 },
   heavy: { dur: .55, hit: .2, dmg: 30, reach: 1.95, push: 14, up: 2.8 },
   grapple: { dur: .5, hit: .16, dmg: 4 },
 };
+// who her next strike goes to: the one the stick points at, if there is one; otherwise whoever's nearest in front of her.
+// The ring on the floor is drawn from this same choice, so the one marked is the one she hits.
+const STRIKE_RANGE = 3.7, HOLD_HEAVY = .3, HEAVY_READY = .25, BUF_T = .3;
+function strikeTarget() {
+  const P = player; let best = 1e9, t = null;
+  for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > STRIKE_RANGE || d < .01) continue;
+    let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
+    else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
+    if (s < best) { best = s; t = e; } }
+  return t;
+}
 function startAction(name, forced) {
-  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; SFX.swing();
-  // who she swings at: the one the stick points at, if there is one; otherwise whoever's nearest in front of her
-  let t = forced; const P = player;
-  if (!t) { let best = 1e9; for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 3.7 || d < .01) continue;
-      let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
-      else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
-      if (s < best) { best = s; t = e; } } }
+  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.landed = false; player.lunge = 0; SFX.swing();
+  let t = forced || strikeTarget(); const P = player;
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (forced) { player.vx *= .2; player.vz *= .2; return; }
-  // and she closes the gap: a short lunge that lands her in reach (further for a strike thrown from a sprint)
+  // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
+  // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
   const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
-  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - reach + .35)) : 0;
-  if (gap > .05) { player.vx = f[0] * gap / hitT; player.vz = f[1] * gap / hitT; player.lungeUntil = G.t + hitT; } // carried, undamped, until the blow lands
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - land)) : 0;
+  if (gap > .05) { P.lunge = gap + .3; P.lungeV = gap / hitT * 1.15; P.lungeTo = t; P.lungeLand = land; P.vx = P.vz = 0; }
   else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
+}
+// one frame of the lunge, run before the blow is checked: she steps toward him (following him if he moves) and stops at the
+// distance she meant to strike from, never past it. At an even pace she is there by the contact frame at any frame rate.
+function lungeStep(dt) {
+  const P = player; if (!(P.lunge > 0)) return;
+  const t = P.lungeTo; let ux = Math.sin(P.yaw), uz = Math.cos(P.yaw), need = P.lunge;
+  if (t && t.alive) { const ex = t.x - P.x, ez = t.z - P.z, d = Math.hypot(ex, ez) || 1; ux = ex / d; uz = ez / d; need = Math.min(P.lunge, Math.max(0, d - P.lungeLand)); P.yaw = Math.atan2(ux, uz); }
+  const step = Math.min(need, P.lungeV * dt); if (step > 0) moveCircle(P, ux * step, uz * step, .38);
+  P.lunge -= step; P.vx = P.vz = 0;
+  if (need - step < .01 || P.lunge < .01) { P.lunge = 0; P.vx = ux * 1.2; P.vz = uz * 1.2; } // arrived: a little follow-through, then her feet take it
 }
 // is there a wall (or a crate, or a wreck) right behind this one, from where she's standing?
 function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
@@ -85,6 +102,8 @@ function resolveHit(name) {
     if (d < 1.6 && Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) < .9) { c.vx = f[0] * 11; c.vz = f[1] * 11; c.vy = G.zeroG ? 2 : 1.2; SFX.clang(); any = true; G.kicked = true; }
   }
   if (any) shake(name === 'knee' ? .2 : name === 'heavy' ? .28 : name === 'cross' ? .12 : .08); // the pause comes from hitFeel, by weight
+  else SFX.whiff(name === 'heavy' || name === 'knee'); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
+  player.landed = any;
 }
 function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; }, 1600); }
 // what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
