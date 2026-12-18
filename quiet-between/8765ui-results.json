@@ -1,0 +1,652 @@
+[
+ [
+  "PASS",
+  "title: visible on load (after the opening flight)",
+  ""
+ ],
+ [
+  "PASS",
+  "title: start button enabled with mission verb",
+  ""
+ ],
+ [
+  "PASS",
+  "title: chapter list has all 23 chapters",
+  "#coldopen #ox #berth #ff2 #medals #midwatch #struck #harbor #terra #outpost #landing #escape #meridian #lowmarket #spine #hull #vaults #tug #orbit #depot #run #daily #outworks"
+ ],
+ [
+  "PASS",
+  "title: current chapter highlighted",
+  ""
+ ],
+ [
+  "PASS",
+  "title: control hints mention vault, roll and pause",
+  ""
+ ],
+ [
+  "PASS",
+  "title: Settings opens the settings sheet",
+  "Settings"
+ ],
+ [
+  "PASS",
+  "title settings: heading says Settings, Back button, no restart",
+  ""
+ ],
+ [
+  "PASS",
+  "title settings: title card hidden behind it",
+  ""
+ ],
+ [
+  "PASS",
+  "title settings: graphics Low applies live and saves",
+  ""
+ ],
+ [
+  "PASS",
+  "title settings: Back returns to the title",
+  ""
+ ],
+ [
+  "PASS",
+  "settings persist across reload (graphics Low)",
+  ""
+ ],
+ [
+  "PASS",
+  "Restore default settings resets graphics and sliders",
+  ""
+ ],
+ [
+  "PASS",
+  "start: game begins, title hidden, HUD up",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (title flow)",
+  ""
+ ],
+ [
+  "PASS",
+  "pause: Escape opens it",
+  ""
+ ],
+ [
+  "PASS",
+  "pause: shows chapter and objective",
+  "Chapter One · A Loud Knock · Board the Patient Ox · the airlock is cycling"
+ ],
+ [
+  "PASS",
+  "pause: the game clock stops",
+  "0.000"
+ ],
+ [
+  "PASS",
+  "pause: Restart visible in play",
+  ""
+ ],
+ [
+  "PASS",
+  "volume slider saves",
+  ""
+ ],
+ [
+  "PASS",
+  "music slider saves",
+  ""
+ ],
+ [
+  "PASS",
+  "camera speed saves",
+  ""
+ ],
+ [
+  "PASS",
+  "captions Large applies",
+  ""
+ ],
+ [
+  "PASS",
+  "captions Small applies",
+  ""
+ ],
+ [
+  "PASS",
+  "left-handed applies",
+  ""
+ ],
+ [
+  "PASS",
+  "vibrate off saves",
+  ""
+ ],
+ [
+  "PASS",
+  "visor reflections off saves",
+  ""
+ ],
+ [
+  "PASS",
+  "tips off saves",
+  ""
+ ],
+ [
+  "PASS",
+  "graphics low applies live",
+  ""
+ ],
+ [
+  "PASS",
+  "graphics med applies live",
+  ""
+ ],
+ [
+  "PASS",
+  "graphics high applies live",
+  ""
+ ],
+ [
+  "PASS",
+  "move list opens with four groups",
+  ""
+ ],
+ [
+  "PASS",
+  "move list covers vault, roll, takedown, haul, filter",
+  ""
+ ],
+ [
+  "PASS",
+  "pause chapter links: 23",
+  23
+ ],
+ [
+  "PASS",
+  "reset progress needs a second tap",
+  ""
+ ],
+ [
+  "PASS",
+  "Replay tips clears seen tips",
+  ""
+ ],
+ [
+  "PASS",
+  "Resume closes pause and the clock runs",
+  ""
+ ],
+ [
+  "PASS",
+  "II button pauses",
+  ""
+ ],
+ [
+  "PASS",
+  "Escape resumes",
+  ""
+ ],
+ [
+  "PASS",
+  "P pauses",
+  ""
+ ],
+ [
+  "PASS",
+  "settings persist into the pause menu after reload",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (pause)",
+  ""
+ ],
+ [
+  "PASS",
+  "tip: suit filter tip shows when the filter runs low",
+  "Your suit filter drains outside, faster in storms. Indoors it barely moves. Spares top it up."
+ ],
+ [
+  "PASS",
+  "tip: remembered in the save",
+  ""
+ ],
+ [
+  "PASS",
+  "tip: acid tip near a pool",
+  ""
+ ],
+ [
+  "PASS",
+  "tip: not repeated (filter stays seen)",
+  ""
+ ],
+ [
+  "PASS",
+  "tip: counter tip on an enemy windup",
+  "A red ring means a blow is coming. Space late in the windup to counter."
+ ],
+ [
+  "PASS",
+  "no page errors (tips)",
+  ""
+ ],
+ [
+  "PASS",
+  "tug: first-visit checklist shows",
+  ""
+ ],
+ [
+  "PASS",
+  "tug: checklist has six moves",
+  ""
+ ],
+ [
+  "PASS",
+  "gear bench opens the gear panel",
+  "Gear bench"
+ ],
+ [
+  "PASS",
+  "panel: input locked while open",
+  ""
+ ],
+ [
+  "PASS",
+  "panel: shows your hours",
+  ""
+ ],
+ [
+  "PASS",
+  "panel: Buy spends hours and marks it fitted",
+  ""
+ ],
+ [
+  "PASS",
+  "panel: pause blocked while a panel is open",
+  ""
+ ],
+ [
+  "PASS",
+  "panel: Escape closes it and gives input back",
+  ""
+ ],
+ [
+  "PASS",
+  "panel: clicking the backdrop closes it",
+  ""
+ ],
+ [
+  "PASS",
+  "tug: ledger opens a panel or choice",
+  "ledger"
+ ],
+ [
+  "PASS",
+  "tug: drop-contract opens a panel or choice",
+  "drop-contract"
+ ],
+ [
+  "PASS",
+  "choice: panel appears with numbered options",
+  ""
+ ],
+ [
+  "PASS",
+  "choice: number key picks and closes",
+  ""
+ ],
+ [
+  "PASS",
+  "tutorial ticks off moves as you do them",
+  "6 of 6"
+ ],
+ [
+  "PASS",
+  "no page errors (tug)",
+  ""
+ ],
+ [
+  "PASS",
+  "death: Down screen appears",
+  ""
+ ],
+ [
+  "PASS",
+  "death: Get up returns to play",
+  ""
+ ],
+ [
+  "PASS",
+  "end: end screen shows with quote and stats",
+  ""
+ ],
+ [
+  "PASS",
+  "end: Next button points onward (Chapter Four)",
+  ""
+ ],
+ [
+  "PASS",
+  "end: Play again present",
+  ""
+ ],
+ [
+  "PASS",
+  "end: pause disabled on the end screen",
+  ""
+ ],
+ [
+  "PASS",
+  "end: Next goes to the next chapter",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (end)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: pause menu fits or scrolls",
+  "{\"sh\":1354,\"ch\":664,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone portrait harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: pause menu fits or scrolls",
+  "{\"sh\":1354,\"ch\":664,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":342,\"h\":610.875,\"r\":366,\"b\":624.875}"
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone portrait tug)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: pause menu fits or scrolls",
+  "{\"sh\":760,\"ch\":342,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone landscape harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: pause menu fits or scrolls",
+  "{\"sh\":782,\"ch\":342,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":702,\"h\":304,\"r\":726,\"b\":318}"
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone landscape tug)",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: pause menu fits or scrolls",
+  "{\"sh\":1323,\"ch\":839,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (Pixel portrait harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: pause menu fits or scrolls",
+  "{\"sh\":1323,\"ch\":839,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":364,\"h\":771.875,\"r\":388,\"b\":785.875}"
+ ],
+ [
+  "PASS",
+  "no page errors (Pixel portrait tug)",
+  ""
+ ]
+]
