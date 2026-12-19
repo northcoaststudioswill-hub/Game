@@ -14,10 +14,10 @@ export const MOVE = {
   // a step up to stepUp is walked (the Makers' treads are 0.5); anything taller is a jump and a mantle (from 0.55)
   stepUp: 0.55, snapDown: 0.6,
   radius: 0.33, height: 1.72,
-  dodgeTime: 0.48, dodgeSpeed: 11.5, dodgeCooldown: 0.22,
+  dodgeTime: 0.48, dodgeSpeed: 11.5, dodgeCooldown: 0.12,
   dodgeIFrames: 0.34,                       // seconds from the start of a dodge he cannot be touched; the rest is recovery
   dodgeCancel: 0.84,                        // past this fraction of a dodge, a jump or a new direction may end it early
-  coyote: 0.14, jumpBuffer: 0.16, dodgeBuffer: 0.26, anticipation: 0.075,
+  coyote: 0.14, jumpBuffer: 0.16, dodgeBuffer: 0.3, anticipation: 0.05,
   // stairs: the body glides along the treads' nosing line (feet still land on each tread); running slows on them
   stairUp: 0.68, stairDown: 0.84,
 };
@@ -248,8 +248,11 @@ export class CharacterController {
     // approaching the first tread: begin down (or up) toward the line before reaching its edge
     this.slope = 0;
     if (sp < 0.3) return g;
+    // (on open ground, where the last look found nothing, only every other frame: it is 0.4 m ahead)
+    if (this._clear && (this._probeN = (this._probeN | 0) + 1) & 1) return g;
     const a = 0.4, hf = W.groundHeight(x + dx * a, z + dz * a, yMax), s = hf - g;
-    if (Math.abs(s) < 0.08 || Math.abs(s) > P.stepUp + 0.06) return g;
+    this._clear = Math.abs(s) < 0.08 || Math.abs(s) > P.stepUp + 0.06;
+    if (this._clear) return g;
     const hm = W.groundHeight(x + dx * a * 0.5, z + dz * a * 0.5, yMax), dEdge = Math.abs(hm - g) > 0.04 ? 0.1 : 0.3;
     this.edgeNear = true; this.slope = s * 0.5 / a;
     return g + s * 0.5 * (1 - dEdge / a);

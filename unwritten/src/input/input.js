@@ -2,8 +2,26 @@
 // action state that the rest of the game reads. Edge-triggered actions
 // (jumpPressed, attackPressed...) are true for exactly one update.
 
-const DEAD = 0.16;
-const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
+// Sticks are read as a whole (radially): a dead zone at the centre, the edge reached a little before the rim
+// (worn sticks and diagonals rarely read a full 1), and the direction kept as it is, so a slight push on a
+// diagonal is not snapped to an axis.
+export const STICK = { moveDead: 0.14, lookDead: 0.12, outer: 0.94 };
+const _st = [0, 0];
+/** Radial dead zone: (x, y) to a vector whose length runs 0..1 from the dead zone to `outer`. Returns a shared array. */
+export function radial(x, y, dead, outer = STICK.outer) {
+  const m = Math.hypot(x, y);
+  if (m <= dead) { _st[0] = 0; _st[1] = 0; return _st; }
+  const k = Math.min(1, (m - dead) / (outer - dead)) / m;
+  _st[0] = x * k; _st[1] = y * k; return _st;
+}
+/** The look stick's response: fine near the centre for aiming, quick at the rim; held hard over for a moment
+ *  it speeds up a little more (turnBoost, 0..1), so a full turn round does not drag. Radians per second. */
+export function lookRate(x, y, boost = 0) {
+  const m = Math.hypot(x, y); if (m < 1e-6) { _st[0] = 0; _st[1] = 0; return _st; }
+  const r = Math.pow(m, 1.7) / m;
+  _st[0] = x * r * 3.1 * (1 + 0.45 * boost); _st[1] = y * r * 2.2;
+  return _st;
+}
 
 export class Input {
   constructor(canvas) {
@@ -120,15 +138,19 @@ export class Input {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const pad of pads) {
       if (!pad || !pad.connected || pad.mapping !== 'standard' && pad.axes.length < 4) continue;
-      const ax = dz(pad.axes[0]), ay = dz(pad.axes[1]), rx = dz(pad.axes[2]), ry = dz(pad.axes[3]);
+      let [ax, ay] = radial(pad.axes[0], pad.axes[1], STICK.moveDead);
+      let [rx, ry] = radial(pad.axes[2], pad.axes[3], STICK.lookDead);
       const b = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
       const prev = this._padPrev[pad.index] || [];
       const edge = (i) => b(i) && !prev[i];
       if (Math.hypot(ax, ay) > 0 || Math.hypot(rx, ry) > 0 || pad.buttons.some((x) => x.pressed)) this.lastDevice = 'gamepad';
       if (Math.hypot(ax, ay) > Math.hypot(mx, my)) { mx = ax; my = -ay; }
-      const curve = (v) => Math.sign(v) * v * v;
-      lx -= curve(rx) * 3.0 * dt * s.stickSensitivity;
-      ly += curve(ry) * 2.1 * dt * s.stickSensitivity;
+      // held hard over sideways for a moment: the turn picks up speed (and drops back at once when let go)
+      const hard = Math.abs(rx) > 0.9;
+      this._turnHold = hard ? (this._turnHold || 0) + dt : 0;
+      const [yr, pr] = lookRate(rx, ry, Math.min(1, Math.max(0, (this._turnHold - 0.3) / 0.35)));
+      lx -= yr * dt * s.stickSensitivity;
+      ly += pr * dt * s.stickSensitivity;
       if (this.choiceMode) {                // choosing: the face buttons answer instead
         if (edge(0)) P.add('choice1'); if (edge(2)) P.add('choice2'); if (edge(3)) P.add('choice3'); if (edge(1)) P.add('choice4');
       } else {

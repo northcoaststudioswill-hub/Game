@@ -28,7 +28,7 @@ export class Animator {
     this.lean = 0; this.pitchLean = 0;
     this.spring = { x: 0, v: 0 };              // landing compression (pelvis height offset)
     this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0; this.pelvisV = 0;
-    this.swing = [false, false]; this.liftG = [0, 0]; this.lastG = [0, 0]; this.footY = [0, 0]; this.footOn = [false, false];   // per foot: in the air, the ground it left
+    this.swing = [false, false]; this.liftG = [0, 0]; this.lastG = [0, 0]; this.footY = [0, 0]; this.footOn = [false, false]; this.landG = [0, 0]; this.swingN = [0, 0];   // per foot: in the air, the ground it left
     this.trail = new THREE.Vector3(); this.trailV = new THREE.Vector3(); this.tip = new THREE.Vector3(); this.tipV = new THREE.Vector3();
     this.lookYaw = 0; this.lookPitch = 0;
     this.wind = null;                          // { x, z, k }: a world direction the wind blows toward and how hard (set by the world)
@@ -296,23 +296,30 @@ export class Animator {
           let g = world.groundHeight(wx, wz, top, true);
           const ph = (this.phase + (i ? 0.5 : 0)) % 1;
           if (gw > 0.01 && ph >= duty) {
-            if (!this.swing[i]) { this.swing[i] = true; this.liftG[i] = this.lastG[i]; }
+            if (!this.swing[i]) { this.swing[i] = true; this.liftG[i] = this.lastG[i]; this.swingN[i] = 0; }
             const u = (ph - duty) / (1 - duty), tl = (1 - u) * (1 - duty) * Tg;
-            const lx = c.pos.x + c.vel.x * tl + fx * cy + Af * sy, lz = c.pos.z + c.vel.z * tl - fx * sy + Af * cy;
-            const gl = world.groundHeight(lx, lz, top + Math.abs(c.groundVy || 0) * tl, true);
+            // where it will come down: looked up every third frame (it moves little between)
+            if (this.swingN[i]++ % 3 === 0) {
+              const lx = c.pos.x + c.vel.x * tl + fx * cy + Af * sy, lz = c.pos.z + c.vel.z * tl - fx * sy + Af * cy;
+              this.landG[i] = world.groundHeight(lx, lz, top + Math.abs(c.groundVy || 0) * tl, true);
+            }
+            const gl = this.landG[i], up = gl - this.liftG[i];
             // from the tread it left to the tread it will land on, never down through the one it is passing
-            // over, and lifted clear of the nosing ahead of the toe on the way up
-            const gs = lerp(this.liftG[i], gl, smoothstep(0.1, 0.8, u)) + Math.max(0, gl - this.liftG[i]) * 0.25 * Math.sin(Math.PI * u);
-            const gt = world.groundHeight(wx + sy * 0.15, wz + cy * 0.15, top, true);
-            g = lerp(g, Math.max(gs, g, gt), gw);
+            // over, and, on the way up, lifted clear of the nosing ahead of the toe
+            let gs = lerp(this.liftG[i], gl, smoothstep(0.1, 0.8, u));
+            if (up > 0.08) gs = Math.max(gs + up * 0.25 * Math.sin(Math.PI * u), world.groundHeight(wx + sy * 0.15, wz + cy * 0.15, top, true));
+            g = lerp(g, Math.max(gs, g), gw);
           } else { this.swing[i] = false; this.lastG[i] = g; }
           // held in world height, so the body gliding down a stair does not drag a planted foot with it
           if (!this.footOn[i]) { this.footY[i] = g; this.footOn[i] = true; }
           this.footY[i] = damp(this.footY[i], g, g < this.footY[i] ? 40 : 30, dt);
           adj = clamp(this.footY[i] - c.pos.y, -0.6, 0.6) * plant;
-          const g2 = world.groundHeight(wx + sy * 0.16, wz + cy * 0.16, c.pos.y + 0.7, true);
+          // the foot pitched to the ground under its toe (only when it is down)
           const lift = clamp01((v[l + L.foot + 1] - M.ankleY) / 0.08);
-          pAdj = -Math.atan2(clamp(g2 - g, -0.14, 0.14), 0.16) * plant * (1 - lift);
+          if (lift < 1) {
+            const g2 = world.groundHeight(wx + sy * 0.16, wz + cy * 0.16, c.pos.y + 0.7, true);
+            pAdj = -Math.atan2(clamp(g2 - g, -0.14, 0.14), 0.16) * plant * (1 - lift);
+          }
         } else { this.swing[i] = false; this.footOn[i] = false; }
         this.footAdj[i] = plant > 0.01 ? adj : damp(this.footAdj[i], 0, 20, dt);
         this.footPitchAdj[i] = damp(this.footPitchAdj[i], pAdj, 14, dt);
