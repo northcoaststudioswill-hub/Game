@@ -26,6 +26,7 @@ import { Traces } from './gameplay/traces.js';
 import { ChimePool } from './gameplay/pool.js';
 import { StandingStones } from './gameplay/standingStones.js';
 import { KolusWay } from './gameplay/way.js';
+import { Descent } from './descent/index.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -402,6 +403,9 @@ class Game {
     if (w.site.waydown) {
       this.way = new KolusWay(w, this.scene);
       this.way.register(I, this);
+      // and on down the Makers' stair: the Descent, the first level (descent/plan.js)
+      this.descent = new Descent(w, this.scene);
+      this.descent.register(I, this);
       this.way.onNote = (id, x, z, r) => this.lives.note(id, x, z, r || 12);
       this.way.onGate = () => {
         if (P.progress.flags.lowGate) return;
@@ -860,6 +864,7 @@ class Game {
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
     if (this.way) this.way.update(dt, c.pos, this.sound, this.dayL ? this.dayL.night : 0);
+    if (this.descent) this.descent.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
     if (this.animator) this.animator.wind = this.way ? this.way.brace || null : null;
     if (this.animator && this.way && this.animator.shed !== this._shed) {   // grit he shakes off himself
       if (this._shed !== undefined) this.way.shedGrit(this.animator.handWorld[this.animator.shedHand], c.pos.y);

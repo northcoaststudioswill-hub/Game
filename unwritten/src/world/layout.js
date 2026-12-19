@@ -60,8 +60,9 @@ PATHS.push(WAY.map(([x, z]) => [x, z]));
 /** Nearest point of the Way: returns the distance; out gets hw (floor half width), y (floor height), s (along, 0-1), x, z. */
 export function wayDist(x, z, out) {
   let best = 1e9, bi = 0, bt = 0;
-  for (let i = 0; i < WAY.length - 1; i++) {
-    const d = segDist(x, z, WAY[i], WAY[i + 1], _o);
+  const C = _near(_wayG, x, z);
+  for (let n = 0; n < C.length; n++) {
+    const i = C[n], d = segDist(x, z, WAY[i], WAY[i + 1], _o);
     if (d < best) { best = d; bi = i; bt = _o.t; }
   }
   if (out) {
@@ -81,11 +82,41 @@ function segDist(x, z, a, b, out) {
 }
 const _o = { t: 0 };
 
+// The nearest-segment searches above run for every height looked up (the terrain, the collision ground, every
+// small life's feet), so each line set gets a lazily filled 4 m grid: a cell keeps only the segments that could
+// be nearest to some point in it (a segment's distance from the cell centre, less the half diagonal, no more than
+// the best distance from the centre plus the half diagonal), in their original order. The answer is exactly the
+// one the full scan gives, ties included. Far outside the lines (60 m) it scans them all.
+function _grid(segs, wlo, whi) {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (const [a, b] of segs) { x0 = Math.min(x0, a[0], b[0]); x1 = Math.max(x1, a[0], b[0]); z0 = Math.min(z0, a[1], b[1]); z1 = Math.max(z1, a[1], b[1]); }
+  return { segs, wlo, whi, x0: x0 - 60, x1: x1 + 60, z0: z0 - 60, z1: z1 + 60, all: segs.map((s, i) => i), cells: new Map() };
+}
+const _GC = 4, _GH = _GC * Math.SQRT1_2, _go = { t: 0 };
+function _near(G, x, z) {
+  if (x < G.x0 || x > G.x1 || z < G.z0 || z > G.z1) return G.all;
+  const ix = Math.floor(x / _GC), iz = Math.floor(z / _GC), k = (ix + 4096) * 8192 + iz + 4096;
+  let c = G.cells.get(k);
+  if (!c) {
+    const cx = (ix + 0.5) * _GC, cz = (iz + 0.5) * _GC, n = G.segs.length, lo = new Float64Array(n);
+    let U = 1e9;
+    for (let i = 0; i < n; i++) { const d = segDist(cx, cz, G.segs[i][0], G.segs[i][1], _go); lo[i] = d - _GH - G.whi[i]; U = Math.min(U, d + _GH - G.wlo[i]); }
+    c = []; for (let i = 0; i < n; i++) if (lo[i] <= U + 1e-9) c.push(i);
+    G.cells.set(k, c);
+  }
+  return c;
+}
+const _segsOf = (line) => line.slice(0, -1).map((a, i) => [a, line[i + 1]]);
+const _wayG = _grid(_segsOf(WAY), WAY.slice(0, -1).map(() => 0), WAY.slice(0, -1).map(() => 0));
+const _streamG = _grid(_segsOf(STREAM), STREAM.slice(0, -1).map((a, i) => Math.min(a[2], STREAM[i + 1][2])), STREAM.slice(0, -1).map((a, i) => Math.max(a[2], STREAM[i + 1][2])));
+const _pathSegs = PATHS.flatMap(_segsOf), _pathG = _grid(_pathSegs, _pathSegs.map(() => 0), _pathSegs.map(() => 0));
+
 /** Distance to the stream minus nothing; also returns the local half width in out.w. */
 export function streamDist(x, z, out) {
   let best = 1e9, w = 3;
-  for (let i = 0; i < STREAM.length - 1; i++) {
-    const d = segDist(x, z, STREAM[i], STREAM[i + 1], _o);
+  const C = _near(_streamG, x, z);
+  for (let n = 0; n < C.length; n++) {
+    const i = C[n], d = segDist(x, z, STREAM[i], STREAM[i + 1], _o);
     const wi = lerp(STREAM[i][2], STREAM[i + 1][2], _o.t);
     if (d - wi < best - w) { best = d; w = wi; }
   }
@@ -95,7 +126,8 @@ export function streamDist(x, z, out) {
 
 export function pathDist(x, z) {
   let best = 1e9;
-  for (const p of PATHS) for (let i = 0; i < p.length - 1; i++) { const d = segDist(x, z, p[i], p[i + 1], _o); if (d < best) best = d; }
+  const C = _near(_pathG, x, z);
+  for (let n = 0; n < C.length; n++) { const q = _pathSegs[C[n]], d = segDist(x, z, q[0], q[1], _o); if (d < best) best = d; }
   return best;
 }
 export const pathMask = (x, z) => 1 - smoothstep(0.55, 2.1, pathDist(x, z) + (noise2(x * 0.9, z * 0.9) - 0.5) * 0.7);
