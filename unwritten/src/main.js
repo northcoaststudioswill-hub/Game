@@ -53,6 +53,7 @@ import { Journey } from './gameplay/journey.js';
 import { ARCS } from './hollowfolk/stories.js';
 import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
+import { fallY } from './world/layout.js';
 import { installSaves } from './core/saves.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
@@ -892,8 +893,9 @@ class Game {
     this.post.update(dt, c.pos, this.camera, this.sunDir, this.sun.color, this.time);
 
     // safety net: never lose the player to a hole in the world
-    if (c.grounded && c.state === 'ground' && c.pos.y > -5) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
-    if (c.pos.y < -18) { this.phase.reset(this.character, c); c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
+    const fy = fallY(c.pos.x);   // (past the lip the ground is far below the valley's: layout.js fallY)
+    if (c.grounded && c.state === 'ground' && c.pos.y > fy + 13) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
+    if (c.pos.y < fy) { this.phase.reset(this.character, c); c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
 
     // interface
     hud.setDevice(input.lastDevice);
