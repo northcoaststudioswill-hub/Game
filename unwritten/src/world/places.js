@@ -1,4 +1,4 @@
-// Named places in the First Stratum: shown as you enter them and kept in the journal. Each is a
+// Named places in the First Stratum (and down the Makers' stair, the Descent): shown as you enter them and kept in the journal. Each is a
 // circle on the ground plan (layout.js SITE), smallest first so the most specific one wins.
 // `theirs`: [the Hollowfolk name, the understanding needed to know it]; once known it becomes the subtitle.
 
@@ -20,6 +20,10 @@ export const PLACES = [
   { id: 'shelf', title: 'The Clay Shelf', sub: 'where the clay is dug', theirs: ['Ahn-Hann', 0.55], x: 12, z: 30.5, r: 6 },
   { id: 'gate', title: 'The Low Gate', sub: 'where the river used to leave the valley', theirs: ['Rhu-Liri\'s old road', 0.62], x: 44.2, z: -0.9, r: 5.5 },
   { id: 'row18', title: 'The Opened Row', sub: 'every jar here was opened', theirs: ['the Row That Lost Its Voice', 0.7], x: 95, z: -7.5, r: 6.5 },
+  { id: 'stairmid', title: 'The Fallen Stretch', sub: 'half way down, the way goes round', x: 159, z: 0.6, r: 3.6 },
+  { id: 'domes', title: 'The Fallen Domes', sub: 'a row of low domes, most of them fallen in', x: 235, z: 21, r: 7.5 },
+  { id: 'stairfoot', title: 'The Foot of the Stair', sub: 'where the Second Stratum begins', x: 202, z: 5.5, r: 9 },
+  { id: 'round', title: 'The Round', sub: 'a level floor, walled in by the beds', x: 240, z: -19, r: 11.5 },
   { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
   { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },

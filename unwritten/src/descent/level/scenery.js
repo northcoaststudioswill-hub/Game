@@ -55,7 +55,7 @@ export function groundGeometry(strata) {
   });
   for (let e = 0; e < edge.length; e++) {
     const a = edge[e], b = edge[(e + 1) % edge.length], c = ring[e], d = ring[(e + 1) % edge.length];
-    idx.push(a, c, b, b, c, d);   // (winding: the ring goes clockwise seen from above, so these face outward)
+    idx.push(a, b, c, b, d, c);   // (facing outward)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));

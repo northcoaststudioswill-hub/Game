@@ -45,11 +45,14 @@ const N = {
   aw: node(P['arena-west'].x, P['arena-west'].z, -57.35, P['arena-west'].w),
   cut: node(P.cut.x, P.cut.z, -56.1, P.cut.w),
   door: node(DOOR.x, DOOR.z, REST.y, DOOR.width / 2 + 0.05),
+  doorOut: node(DOOR.x + Math.sin(DOOR.yaw) * 3.4, DOOR.z + Math.cos(DOOR.yaw) * 3.4, REST.y - 0.12, DOOR.width / 2 + 0.05),
 };
+/** The slab's frame: o out of the rest area through the gap, p along the gap. */
+export const DOOR_O = { x: Math.sin(DOOR.yaw), z: Math.cos(DOOR.yaw) }, DOOR_P = { x: Math.cos(DOOR.yaw), z: -Math.sin(DOOR.yaw) };
 /** Segments of the walked network: [from, to, kind]. 'wash' floors dip in the middle like a dry channel. */
 export const SEGS = [
   ['foot', 'rest', 'floor'], ['rest', 'east', 'road'], ['east', 'wash', 'wash'], ['wash', 'ruin', 'wash'], ['ruin', 'turn', 'floor'],
-  ['turn', 'gate', 'narrow'], ['gate', 'arena', 'narrow'], ['arena', 'aw', 'cut'], ['aw', 'cut', 'cut'], ['cut', 'door', 'cut'], ['door', 'rest', 'door'],
+  ['turn', 'gate', 'narrow'], ['gate', 'arena', 'narrow'], ['arena', 'aw', 'cut'], ['aw', 'cut', 'cut'], ['cut', 'doorOut', 'cut'], ['doorOut', 'door', 'door'], ['door', 'rest', 'door'],
 ].map(([a, b, kind]) => ({ a: N[a], b: N[b], kind, id: a + '-' + b }));
 export const DISCS = [{ x: REST.x, z: REST.z, r: REST.r, y: REST.y, id: 'rest' }, { x: ARENA.x, z: ARENA.z, r: ARENA.r, y: ARENA.y, id: 'arena' }];
 export const NODES = N;
@@ -115,6 +118,15 @@ export function groundField(x, z) {
   if (mass > floor) {
     const S2 = 1.15, nW = fbm2(x * 0.08 + 2, z * 0.08 + 9, 2), w = h + nW * 1.3, fq = w / S2, i = Math.floor(fq);
     h += ((i + smoothstep(0.22, 0.78, fq - i)) * S2 - w) * 0.85 * smoothstep(0.04, 0.3, b) * smoothstep(1, 0.85, b);
+  }
+  // the slab's gap: a short passage through a steep shoulder of the bank either side, so the slab stands in the
+  // rest area's north wall and not out in the open
+  {
+    const ex = x - DOOR.x, ez = z - DOOR.z, du = Math.abs(ex * DOOR_P.x + ez * DOOR_P.z), dv = ex * DOOR_O.x + ez * DOOR_O.z, hw = DOOR.width / 2;
+    if (dv > -2 && dv < 5 && du < 7.5) {
+      const k = smoothstep(hw + 0.25, hw + 0.95, du) * smoothstep(5, 3.4, dv) * smoothstep(7.5, 5.5, du);
+      if (k > 0) h = Math.max(h, lerp(h, REST.y + 4.0 + 0.8 * fbm2(x * 0.5, z * 0.5, 2), k));
+    }
   }
   // beside the lower stair: the ground lies below the treads, banked up against the causeway's flanks
   if (x < S.footX - 0.4) {
