@@ -20,7 +20,7 @@ import { ROW, mergeSed } from '../world/strata.js';
 import { prism, rect } from '../world/sedgen.js';
 import { WAY_END, setEastBounds, terrainHeight } from '../world/layout.js';
 import { REST, DOOR } from './plan.js';
-import { groundAt, groundTable, clampLevel } from './level/ground.js';
+import { groundAt, groundTable, clampLevel, stairNet } from './level/ground.js';
 import { groundGeometry, escarpmentGeometry, domeRow, fallenBlocks, roadFlags } from './level/scenery.js';
 
 export { groundAt };
@@ -39,10 +39,10 @@ export class DescentLevel {
 
     // the ground below the lip is the level's, and the bounds past it are ours
     groundTable();
-    // (above the valley mesh's east edge it is the valley's own ground: the face drops away under the stair's top
-    // treads there; beyond it, under the rest of the stair, the level's table, deep below anything he stands on)
+    // (under the stair: its treads, ground.js stairNet; beside its top the valley's own ground, the face dropping
+    // away; beyond the valley mesh's east edge the level's table, deep below the causeway until its foot)
     const base = C.terrain, XW = WAY_END + 11;
-    if (base === terrainHeight) C.setTerrain((x, z) => (x < XW ? base(x, z) : groundAt(x, z)));
+    if (base === terrainHeight) C.setTerrain((x, z) => { const n = stairNet(x, z); return n !== null ? n : x < XW ? base(x, z) : groundAt(x, z); });
     setEastBounds(clampLevel);
 
     // what it looks like
@@ -53,7 +53,7 @@ export class DescentLevel {
     mk('level-arch', mergeSed([...domes.geos, ...roadFlags(strata)]), mats.arch, true);
     mk('level-stone', mergeSed(blocks.geos), mats.stone, true);
     for (const [x, z, r, top] of domes.colliders) C.addCylinder({ x, z, r, y0: top - 4, y1: top, walkable: false, tag: 'descent' });
-    for (const [x, z, hx, hz, yaw, top] of blocks.boxes) C.addBox({ x, z, hx, hz, yaw, y0: top - 1.5, y1: top, walkable: true, tag: 'descent' });
+    for (const [x, z, hx, hz, yaw, top] of blocks.boxes) C.addBox({ x, z, hx, hz, yaw, y0: top - 1.5, y1: top, walkable: true, climbable: false, tag: 'descent' });
 
     this._buildDoor(strata, mats, C);
   }

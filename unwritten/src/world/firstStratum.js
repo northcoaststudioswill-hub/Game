@@ -516,20 +516,21 @@ export function buildFirstStratum(opts = {}) {
         top: (t, x) => stairTop(x) + 0.62 - 0.4 * smoothstep(0.3, 1, (x - x0) / (x1 - x0)) * (0.6 + 0.4 * fbm2(x * 0.3, s * 5, 2)), rowH: q(a < 24 ? 0.16 : 0.5), amp: 0.04, erosion: E(0.04), seed: 760 + k * 2 + s }));
     }
     // its collision: long stepped ramps (smooth for his body, tread by tread for his feet), the landing, the flight
-    // round, the widened tread; the parapets are walls the whole way (a fallen stretch of them too: the level's
+    // round, the widened tread, none of them walls (the level's terrain under the stair, descent/level/ground.js
+    // stairNet, is the treads themselves, and catches him if he drops through); the parapets are walls the whole way (a fallen stretch of them too: the level's
     // bounds keep him on the causeway, the walls make it feel so)
     {
       const ramp = (i0, i1, zc, hw) => {   // treads i0..i1-1 of the main run
         const y1 = top + 0.4 * rise - i0 * rise, n = i1 - i0;
-        collision.addBox({ x: x0 + (i0 + i1) / 2 * run, z: zc, hx: hw, hz: n * run / 2, yaw: Math.PI / 2, y0: y1 - n * rise - 3, y1, yEnd: y1 - n * rise, steps: n, walkable: true, climbable: false, blocksCamera: false, tag: 'stair' });
+        collision.addBox({ x: x0 + (i0 + i1) / 2 * run, z: zc, hx: hw, hz: n * run / 2, yaw: Math.PI / 2, y0: y1 - n * rise - 3, y1, yEnd: y1 - n * rise, steps: n, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
       };
       ramp(0, MID.fall0, W.z, STAIR.halfWidth);
       ramp(MID.wide.i, N, W.z, STAIR.halfWidth);
-      collision.addBox({ x: (L.x0 + L.x1) / 2, z: (L.z0 + L.z1) / 2, hx: (L.x1 - L.x0) / 2, hz: (L.z1 - L.z0) / 2, y0: L.y - 3, y1: L.y, walkable: true, climbable: false, blocksCamera: false, tag: 'stair' });
-      collision.addBox({ x: (BY.x0 + BY.x1) / 2, z: (BY.z0 + BY.z1) / 2, hx: (BY.z1 - BY.z0) / 2, hz: (BY.x1 - BY.x0) / 2, yaw: Math.PI / 2, y0: BY.y1 - 3, y1: L.y, yEnd: BY.y1, steps: BY.n, walkable: true, climbable: false, blocksCamera: false, tag: 'stair' });
+      collision.addBox({ x: (L.x0 + L.x1) / 2, z: (L.z0 + L.z1) / 2, hx: (L.x1 - L.x0) / 2, hz: (L.z1 - L.z0) / 2, y0: L.y - 3, y1: L.y, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
+      collision.addBox({ x: (BY.x0 + BY.x1) / 2, z: (BY.z0 + BY.z1) / 2, hx: (BY.z1 - BY.z0) / 2, hz: (BY.x1 - BY.x0) / 2, yaw: Math.PI / 2, y0: BY.y1 - 3, y1: L.y, yEnd: BY.y1, steps: BY.n, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
       const wi = MID.wide.i;
       // (the widened tread as a one-step ramp from the flight's last nose, so going back up it is a step, not a wall)
-      collision.addBox({ x: x0 + (wi + 0.5) * run, z: (MID.wide.z0 + zN) / 2, hx: (zN - MID.wide.z0) / 2, hz: run / 2, yaw: Math.PI / 2, y0: ty(wi) - 3, y1: ty(wi) + rise, yEnd: ty(wi), steps: 1, walkable: true, climbable: false, blocksCamera: false, tag: 'stair' });
+      collision.addBox({ x: x0 + (wi + 0.5) * run, z: (MID.wide.z0 + zN) / 2, hx: (zN - MID.wide.z0) / 2, hz: run / 2, yaw: Math.PI / 2, y0: ty(wi) - 3, y1: ty(wi) + rise, yEnd: ty(wi), steps: 1, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
       const wall = (xa, xb, z) => collision.addBox({ x: (xa + xb) / 2, z, hx: (xb - xa) / 2, hz: 0.2, y0: -80, y1: top + 1.2, walkable: false, blocksCamera: false, tag: 'parapet' });
       wall(x0, tx(MT), W.z - 2.25); wall(tx(MID.wide.i + 1), x1, W.z - 2.25); wall(x0, x1, W.z + 2.25);
     }

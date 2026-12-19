@@ -27,6 +27,28 @@ export const MID = {
   by: { x0: treadX(M + 2), x1: treadX(M + 7), z0: S.z - S.halfWidth - 2.35, z1: S.z - S.halfWidth, n: 6, y0: treadY(M), y1: treadY(M + 6) },
   wide: { i: M + 7, z0: S.z - S.halfWidth - 2.35 },
 };
+/** The ground under the stair for the collision terrain (level.js): the top of the tread (or landing, or tread of the
+ *  flight round) at (x, z), reaching a little past everywhere he may stand, so a body that drops through the
+ *  stepped ramps (colliders.js, which only count a surface within a step of his feet) is caught on the tread it
+ *  was over, the feet find the same treads, and slopes sampled near an edge see no cliff. null off the stair. */
+export function stairNet(x, z) {
+  if (x < S.x0 - 0.05 || x > S.footX + 0.3) return null;
+  const zc = S.z, dz = z - zc, mg = 0.45, L = MID.land, B = MID.by;
+  const i = Math.min(S.N - 1, Math.max(0, Math.floor((x - S.x0) / S.run)));
+  if (Math.abs(dz) <= S.halfWidth + 0.3) {             // (beside treads M-2..M the landing is lower: its edge is a wall)
+    if (i < MID.fall0 || i > MID.fall1) return treadY(i);
+    if (x < treadX(MID.fall0) + mg) return treadY(M);
+    if (x > treadX(MID.fall1 + 1) - mg) return treadY(MID.wide.i);
+    if (z > L.z1 + mg) return null;                     // the fallen stretch: nothing under him (the bounds keep him off it)
+  }
+  if (z < L.z0 - mg || z > L.z1 + mg) return null;
+  if (x < treadX(MID.fall0) && z > zc - S.halfWidth - 0.3) return null;
+  if (x >= L.x0 - mg && x < L.x1) return L.y;
+  if (x >= B.x0 && x < B.x1) return L.y - (Math.min(B.n - 1, Math.floor((x - B.x0) / ((B.x1 - B.x0) / B.n))) + 1) * S.rise;
+  if (x >= B.x1 && x < treadX(MID.wide.i + 1)) return treadY(MID.wide.i);
+  return null;
+}
+
 /** Smooth line along the stair's noses (what the collision ramp gives), for anything that needs it. */
 export const stairLine = (x) => S.topY + 0.4 * S.rise - clamp((x - S.x0) / S.run, 0, S.N) * S.rise;
 
@@ -119,6 +141,8 @@ export function groundField(x, z) {
     const S2 = 1.15, nW = fbm2(x * 0.08 + 2, z * 0.08 + 9, 2), w = h + nW * 1.3, fq = w / S2, i = Math.floor(fq);
     h += ((i + smoothstep(0.22, 0.78, fq - i)) * S2 - w) * 0.85 * smoothstep(0.04, 0.3, b) * smoothstep(1, 0.85, b);
   }
+  // sand drifted against the toes of the banks, in patches (never more than a step's height on a walked floor)
+  if (mass > floor && f.d > -1.4 && f.d < 1.2) h += 0.32 * Math.exp(-(((f.d - 0.05) / 0.6) ** 2)) * smoothstep(0.42, 0.68, fbm2(x * 0.17 + 7, z * 0.17 - 3, 2));
   // the slab's gap: a short passage through a steep shoulder of the bank either side, so the slab stands in the
   // rest area's north wall and not out in the open
   {
@@ -205,4 +229,4 @@ export function clampLevel(pos) {
   pos.x = c.x; pos.z = c.z;
 }
 /** True if (x, z) is somewhere he may stand down here (for tests and for other parts' placement). */
-export function inLevel(x, z) { const c = nearestIn(x, z); return c.x === x && c.z === z; }
+export function inLevel(x, z) { const c = nearestIn(x, z); return Math.abs(c.x - x) + Math.abs(c.z - z) < 1e-6; }
