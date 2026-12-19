@@ -47,7 +47,7 @@ export class Cramps {
       for (let j = 0; j < n; j++) {
         const x = run.x0 + 0.35 + (j + 0.5) * (run.x1 - run.x0 - 0.7) / n, y = ground.parapetTop(x, s);
         if (y == null) continue;
-        this.sockets.push({ x, s, z: WALL_Z(s), y, run, full: true, lift: 0, i: this.sockets.length });
+        this.sockets.push({ x, s, z: WALL_Z(s), y, run, full: true, lift: 0, i: this.sockets.length, slope: this._slope(x, s) });
       }
     }
     // runs next to a fallen stretch: their broken ends, where the loose ones go after dark
@@ -75,7 +75,7 @@ export class Cramps {
     this.looseIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.seatIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(this.seatIM, this.sockIM, this.looseIM);
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YZX'); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._z = new THREE.Matrix4().makeScale(0, 0, 0);
-    this.sockets.forEach((so, i) => { this._place(this.sockIM, i, so.x, so.y + 0.001, so.z, 0, this._slope(so.x, so.s)); });
+    this.sockets.forEach((so, i) => { this._place(this.sockIM, i, so.x, so.y + 0.001, so.z, 0, so.slope); });
     this.sockIM.instanceMatrix.needsUpdate = true;
     this._seatAll();
     this.wave = null; this.waveCd = 20 + rng() * 15; this.hold = null; this.nightPrev = 0; this.watchWalk = 0;
@@ -93,7 +93,7 @@ export class Cramps {
   _seatAll() {
     this.sockets.forEach((so, i) => {
       if (!so.full) this.seatIM.setMatrixAt(i, this._z);
-      else this._place(this.seatIM, i, so.x, so.y - THICK + PROUD + so.lift, so.z, 0, this._slope(so.x, so.s), so.shake || 0);
+      else this._place(this.seatIM, i, so.x, so.y - THICK + PROUD + so.lift, so.z, 0, so.slope, so.shake || 0);
     });
     this.seatIM.instanceMatrix.needsUpdate = true;
   }
