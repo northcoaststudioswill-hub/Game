@@ -160,7 +160,7 @@ export class RestFx {
   /** A soft bed: the hearth's low breath and the hiss of its ash, now and then a crackle or a brick ticking as it warms. */
   _sound(dt, warm, d, sound) {
     const s = this.snd;
-    if (!sound || !sound.ready || !sound.ctx || !sound._out) return;
+    if (!sound || !sound.ready || !sound.ctx || !sound._out || typeof sound.ctx.createBufferSource !== 'function') return;
     const ctx = sound.ctx, H = this._v.set(HEARTH.x, FY + 0.3, HEARTH.z);
     if (!s.ready) {
       const loop = (buf, type, freq, q) => {

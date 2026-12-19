@@ -31,7 +31,7 @@ const LEG = 1.0, STRIDE = 0.9, STEP = 0.62, PAUSE = 0.28, CLOSED = 0.07;
 export const MARKERS = [
   { x: 213.5, z: 10.5 }, { x: 225, z: 17.5 }, { x: 235.5, z: 19 },   // A: m0-m1, B: m1-m2 (by the wash and the ruin row)
   { x: 240.5, z: 13 }, { x: 248.5, z: 4.5 },                         // C: m3-m4, along the rise's foot
-  { x: 242.5, z: 4 }, { x: 247, z: 11.5 },                           // D: m5-m6, crossing C at the turn
+  { x: 243.5, z: 3 }, { x: 247, z: 11.5 },                           // D: m5-m6, crossing C at the turn (m5 clear of the fallen block by the bend)
 ];
 export const LINES = [
   { a: 0, b: 1, home: 1 }, { a: 1, b: 2, home: 1 }, { a: 3, b: 4, home: 6 }, { a: 5, b: 6, home: 6 },

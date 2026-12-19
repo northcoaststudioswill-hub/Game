@@ -515,6 +515,17 @@ shim sliding ──sets off── spalls;  a dust devil ──puts up── spal
   the glaze; walk too near and one goes up, flutters a little way along and settles flat again.
 - His notes on them go in the journal under *Small lives*, beside the sherdlings and the crumbs.
 
+
+### The Descent (the first level: down Meru-Tann to where the Second Stratum begins)
+
+Built to `src/descent/plan.js`, in three parts that meet there. The full canon notes for each are in
+`notes/`: `descent-level.md` (the whole stair walkable, the fallen stretch half way down and the way round it,
+the ground at the foot, the loop, the Round, the slab door home), `descent-rest.md` (Kolu's fire at the stair's
+foot: where he rests and where he is drawn again), `descent-life.md` (the cramps and the paces, and the
+Striker in the Round, the Makers' tool for sounding their jars; no Draft can be down here, the leash keeps them
+off written ground), `descent-combat.md` (the Drafts' tells, new strokes and the Overdrawn) and
+`descent-movement.md` (the stair underfoot, the dodge, the sticks and touch).
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
