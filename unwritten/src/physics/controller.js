@@ -40,6 +40,7 @@ export class CharacterController {
     this.attackPower = 1;                    // gameplay hook (reinforced arm etc.)
     this.charging = false; this.heavyCharge = 0; this.chargeT = 0; this.holdT = 0;   // the heavy
     this.dash = false; this.riposte = false; this.riposteT = 0; this.plungeLanded = false;
+    this.hurtT = 0;                          // [combat] flinching from a Draft's stroke: no blow begins (see hurt())
     this.rayHold = -1; this.rayCharge = 0;   // the ray, held to charge
     // holding a pose (Ochre's memory): hold Interact with nothing to reach; a blow straight out of it is an ambush
     this.canPose = false; this.posing = false; this.poseHold = 0; this.poseT = 0; this.poseAmt = 0; this.ambushT = 0; this.ambush = false;
@@ -93,6 +94,7 @@ export class CharacterController {
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.hardLand = Math.max(0, this.hardLand - dt);
     this.riposteT = Math.max(0, this.riposteT - dt);
+    this.hurtT = Math.max(0, this.hurtT - dt);
     if (input.attackHeld) this.holdT += dt; else this.holdT = 0;
     if (!this.armed) this.rayHold = -1;
     if (input.walkTogglePressed) this.walkToggle = !this.walkToggle;
@@ -188,6 +190,19 @@ export class CharacterController {
     this.setState('attack');
   }
 
+  /**
+   * [combat] A Draft's stroke reached him (drafts.js hurtPlayer). A light one: a flinch, no blow begins for a
+   * tenth of a second. A hard one: knocked off his line for a moment (slowed, no jump, no blow), and a blow still
+   * winding is broken off. Short on purpose: it never lasts long enough for the next stroke to catch him in it.
+   */
+  hurt(hard) {
+    this.hurtT = Math.max(this.hurtT, hard ? 0.3 : 0.12); this.charging = false;
+    if (!hard) return;
+    this.hardLand = Math.max(this.hardLand, 0.24);
+    const def = ATTACK_DEFS[this.attackIndex];
+    if (this.state === 'attack' && !def.plunge && this.stateT < def.hit[1]) { this.attackQueued = false; this.attackHitOpen = false; this.setState('ground'); }
+  }
+
   /** How hard the current blow lands (times the arm's own power): the move, a run-in, a riposte, the charge. */
   get strikeMul() {
     const def = ATTACK_DEFS[this.attackIndex];
@@ -266,6 +281,7 @@ export class CharacterController {
     }
     if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
     if (this.armed) { this._rayInput(dt, input, mag); return; }
+    if (this.hurtT > 0) return;               // [combat] flinching from a stroke: no blow begins yet
     if (input.heavyPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(HEAVY); return; }
     if (input.attackPressed) {
       if (mag > 0.3) this.yaw = wishYaw;

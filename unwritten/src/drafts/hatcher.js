@@ -42,6 +42,13 @@ export class Hatcher extends Draft {
     let moving = 0;
     switch (this.mode) {
       case 'life': {
+        if (this.arena) {      // set down away from the Margin (drafts.spawn): back to its ring, and to sleep
+          if (D.hunting(this, d)) { this.enter('stalk'); break; }
+          const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z, hd = Math.hypot(hx, hz);
+          if (hd > 0.6) { this.faceYaw = Math.atan2(hx, hz); this.turn(dt, 3); this.vel.set(hx / hd * 1.3, 0, hz / hd * 1.3); moving = 1; }
+          else { this.vel.multiplyScalar(0.7); if (this.t > 4) this.enter('unsketch'); }
+          break;
+        }
         if (D.hunting(this, d)) { leaveLife(this); this.enter('stalk'); break; }
         if (d > 36) { leaveLife(this); this.enter('unsketch'); break; }
         moving = live(this, dt, player, d, P);
@@ -52,18 +59,18 @@ export class Hatcher extends Draft {
         if (!D.hunting(this, d)) { this.enter('life'); break; }
         if (this.quills < 3) { this.enter('redraw'); break; }
         let mx = 0, mz = 0; const ux = (player.pos.x - this.pos.x) / (d || 1), uz = (player.pos.z - this.pos.z) / (d || 1);
-        if (d > 10) { const w = D.leashClamp(player.pos), tx = w.x - this.pos.x, tz = w.z - this.pos.z, tl = Math.hypot(tx, tz); if (tl > 1.2) { mx = tx / tl; mz = tz / tl; } }
+        if (d > 10) { const w = D.leashClamp(player.pos, this), tx = w.x - this.pos.x, tz = w.z - this.pos.z, tl = Math.hypot(tx, tz); if (tl > 1.2) { mx = tx / tl; mz = tz / tl; } }
         else if (d < 5) { mx = -ux; mz = -uz; }
         else { const s = Math.sin(this.t * 0.6 + this.seed) > 0 ? 0.6 : -0.6; mx = -uz * s; mz = ux * s; }
         const sp = d < 5 ? 2.3 : 1.5;
         this.vel.set(mx * sp, 0, mz * sp); moving = mx || mz ? 1 : 0;
-        if (d < 17 && d > 1.5 && this.cd <= 0 && D.throwSlot(this) && D.inRange(player.pos)) { this.enter('throw'); D.onWindup(this); }
+        if (d < 17 && d > 1.5 && this.cd <= 0 && D.throwSlot(this) && D.inRange(player.pos, this)) { this.enter('throw'); D.onWindup(this); }
         break;
       }
       case 'throw': {
         // reach back over the shoulder, pull a bundle off, sling it sidearm
         this.turn(dt, 8); this.vel.multiplyScalar(0.7);
-        if (!this.holding && !this.hurtDone && this.t > 0.28) { this.holding = true; this.quills = Math.max(0, this.quills - 3); D.onPluck(this); }
+        if (!this.holding && !this.hurtDone && this.t > 0.28) { this.holding = true; this.quills = Math.max(0, this.quills - 3); D.onPluck(this); D.onTell(this); }   // decided: it flickers, with the same tick
         P.throw = this.t < 0.55 ? ease(clamp(this.t / 0.55, 0, 1)) : -clamp((this.t - 0.55) / 0.12, 0, 1);
         if (!this.hurtDone && this.t >= 0.6) { this.hurtDone = true; this.holding = false; D.throwStrokes(this, player); }
         if (this.t > 1.0) { this.enter('stalk'); this.cd = 1.6 + Math.random() * 1.2; }
