@@ -6,6 +6,7 @@ import { faceFor } from '../char/expression.js';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
+import { setFaceCap } from '../char/expression.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
@@ -39,6 +40,7 @@ const touchy = matchMedia('(pointer: coarse)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
 setFaceRes(qName === 'mobile' || qName === 'test' ? 512 : 1024);   // see char/face.js
+setFaceCap(qName === 'mobile' ? 10 : Infinity);   // a phone keeps ten painted faces a person (Kael keeps all of his)
 const PRESET = {
   high: { r: QUALITY.high, world: 1, char: 0.75, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 },
   mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.55, shadow: 1024, watchers: false, line: [6, 2], crowd: 0.38 },
@@ -285,6 +287,7 @@ async function buildCast() {
   }
   G.lucan = G.watchers[0]; mark('watchers');
   // his faces, painted a few at a time between frames, once the cast is whole
+  if (kc.expr) kc.expr.cap = Infinity;
   if (kc.expr) for (const _ of kc.expr.warm(renderer)) await new Promise(r => setTimeout(r, 0));
   if (vc.expr) for (const _ of vc.expr.warmSome(FOE_FACES.vant, renderer)) await new Promise(r => setTimeout(r, 0));
   warmAll(); mark('compile cast');
@@ -1723,6 +1726,7 @@ function lampCrowd(on, ring) {
         for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
         for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
         if (c.sockets.blade) c.sockets.blade.group.visible = false;
+        if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
         scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
         CROWD[key].push({ c, an, pose: [Ps.stand, Ps.tall, Ps.clasp][i % 3] });
       }
@@ -2779,9 +2783,25 @@ function bot(pressed) {
 }
 // ------------------------------------------------------------------------------ the loop
 let last = performance.now(), navHeld = false;
+// phones: the picture's sharpness follows the frame time. Slow for two seconds, it steps down; quick, it steps back up.
+// Long frames (a scene being built) are not counted. ?res=fixed holds it still
+const RES = { base: renderer.getPixelRatio(), k: 1, sum: 0, n: 0, on: qName === 'mobile' && Q.get('res') !== 'fixed' };
+function governRes(raw) {
+  if (!RES.on || raw > 0.1 || document.hidden) return;
+  RES.sum += raw; RES.n++; if (RES.sum < 2) return;
+  const avg = RES.sum / RES.n; RES.sum = RES.n = 0;
+  const k = avg > 0.026 ? Math.max(0.7, RES.k - 0.1) : avg < 0.018 ? Math.min(1, RES.k + 0.05) : RES.k;
+  if (Math.abs(k - RES.k) < 1e-3) return;
+  RES.k = k; renderer.setPixelRatio(RES.base * k);   /* three sizes the canvas again itself */
+}
+// phones: the shadows are drawn every other frame (they move half as often; nobody sees it, the phone does)
+let shadowTick = 0;
+if (qName === 'mobile' && renderer.shadowMap.enabled) renderer.shadowMap.autoUpdate = false;
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const raw = (now - last) / 1000; governRes(raw);
+  if (qName === 'mobile' && (shadowTick++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
+  let dt = Math.min(0.05, raw); last = now;
   if (G.stepper != null) { if (G.stepper <= 0) return; G.stepper--; }   // dev: advance frame by frame
   if (G.fixedDt) dt = G.fixedDt;
   const pressed = input.poll();

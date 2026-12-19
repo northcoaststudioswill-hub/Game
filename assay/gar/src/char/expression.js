@@ -74,20 +74,29 @@ const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear'];
 // a mouth mid-word: the face it is said with, opened a little (stepped, a drawn mouth shape at a time)
 const talkOf = (x) => ({ ...x, open: Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
 
+// how many painted faces one person keeps (phones: a few; Kael keeps all his). The oldest unused one is let go
+let CAP = Infinity;
+export const setFaceCap = (n) => { CAP = n; };
 export class Face {
   constructor(def, yl, uniforms, base) {
-    this.def = def; this.yl = yl; this.u = uniforms; this.cache = new Map([['base', base]]);
+    this.def = def; this.yl = yl; this.u = uniforms; this.cache = new Map([['base', base]]); this.cap = CAP;
     this.shown = 'base'; this.want = 'set'; this.held = 0; this.blinkT = 2 + Math.random() * 3; this.blinking = 0;
     this.gaze = [0, 0];
   }
   textures(name) {
     let t = this.cache.get(name);
-    if (!t) {
+    if (t) { if (this.cap < Infinity && name !== 'base') { this.cache.delete(name); this.cache.set(name, t); } }   /* most recently used last */
+    else {
       const blink = name.endsWith('_b'), b0 = blink ? name.slice(0, -2) : name, talk = b0.endsWith('_t');
       let x = EXPR[talk ? b0.slice(0, -2) : b0] || EXPR.set;
       if (talk) x = talkOf(x);
       t = faceTextures(this.def, this.yl, blink ? { ...x, lid: 0, open: x.open, strain: x.strain } : x);
       this.cache.set(name, t);
+      if (this.cache.size > this.cap) for (const [k, o] of this.cache) {
+        if (k === 'base' || k === name || k === this.shown) continue;
+        o.line.dispose(); o.mask.dispose(); this.cache.delete(k);
+        if (this.cache.size <= this.cap) break;
+      }
     }
     return t;
   }

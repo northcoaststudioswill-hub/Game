@@ -345,11 +345,21 @@ Effects: the swing of a blade as its trail opens, and the hit by its result (cut
 - `?mode=run`: start in a memory, skipping the desk. `?seed=7` fixes the run. `?room=battle` (or `skirmish`, `blade`) opens on that kind of day, and `&at=0..5` sets how late in the war it is.
 - `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
 - `?q=test`: a coarse preset for headless checks.
+- `?res=fixed`: on a phone, hold the picture's sharpness still (see *On a phone* below).
 - `?hour=dawn|morning|noon|overcast|ford|night`: hold one hour everywhere, to compare. `?hour=noon` shows the Ford as it was before this pass.
 - `?opening=1`: play the valley opening again. `?teach=1`: teach the forms in the Pairing again.
 - `?bot=1`: autoplay Kael, for soak tests.
 - `?welcome=1` / `?welcome=0`: force or hide the welcome note.
 - `window.GAME`: debug hooks (`fixedDt`, `stepper` (frame by frame), `victory()`, `secondWind()`, `startEleven(foe)`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
+
+## On a phone
+
+The mobile tier does a few things a desktop does not:
+
+- **Sharpness follows the frame rate.** Every two seconds the frame time is checked. Under about 38 fps the picture steps down by a tenth, to no less than seven tenths. Over about 55 fps it steps back up, a twentieth at a time, to full. Between the two it holds. Frames spent building a scene are not counted.
+- **Shadows are drawn every other frame.** They move half as often and cost half as much.
+- **Faces are painted at 512.** Each person keeps at most ten painted faces and lets the oldest go; Kael keeps all of his.
+- **The onlookers in the Lamp circle cast no shadow.**
 
 ## Layout
 
