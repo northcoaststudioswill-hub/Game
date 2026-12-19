@@ -225,7 +225,7 @@ export class CollisionWorld {
     const dx = pos.x - s.x, dz = pos.z - s.z, rr = s.br + radius;
     if (dx * dx + dz * dz > rr * rr) return false;
     if (s.y0 >= pos.y + height) return false;
-    if (s.yMax <= pos.y + stepUp) return false;
+    if (s.yMax <= pos.y + (s.walkable ? stepUp : 0.05)) return false;   // what cannot be stood on cannot be stepped onto (movement part)
     const d = s.sd(pos.x, pos.z);
     if (d >= radius) return false;
     const gx = s.gx, gz = s.gz;

@@ -67,9 +67,19 @@ export class ThirdPersonCamera {
     const tx = ctrl.pos.x - Math.cos(this.yaw) * sh + fdx, ty = ctrl.pos.y + h - 0.06 * this.shoulder - 0.3 * (this.frameW || 0), tz = ctrl.pos.z + Math.sin(this.yaw) * sh + fdz;
     if (!this._init) { this.target.set(tx, ty, tz); this._init = true; }
     this.target.x = damp(this.target.x, tx, 16, dt); this.target.z = damp(this.target.z, tz, 16, dt);
+    // on the ground the look-at point is carried at the body's own vertical speed (smooth on a stair) and only
+    // the rest is eased, so going down a long stair it does not trail half a metre above him
+    const onGround = ctrl.state === 'ground' || ctrl.state === 'dodge';
+    const gvy = onGround ? (ctrl.groundVy || 0) : 0;
+    this.target.y += gvy * dt;
     this.target.y = damp(this.target.y, ty, ctrl.state === 'air' ? 9 : 7, dt);
+    // and going down it, the view tips forward to show more of the way down (less if the player is steering it);
+    // going up, a little the other way
+    const want = onGround && ctrl.speed > 0.8 ? 0.2 * smoothstep(0.4, 2.4, -gvy) - 0.06 * smoothstep(0.4, 2.0, gvy) : 0;
+    this.tilt = damp(this.tilt || 0, want * (this.idleLook > 0.8 ? 1 : 0.35), 1.6, dt);
+    const pitch = clamp(this.pitch + this.tilt, -1.05, 1.38);
 
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const fx = Math.sin(this.yaw) * cp, fz = Math.cos(this.yaw) * cp;
     const dist = this.distance * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0));
     const bx = this.target.x - fx * dist, by = this.target.y + sp * dist, bz = this.target.z - fz * dist;

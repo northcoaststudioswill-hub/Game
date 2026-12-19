@@ -11,10 +11,15 @@ export const MOVE = {
   walk: 1.75, run: 4.6, sprint: 7.2, crouch: 1.7,
   accel: 30, decel: 26, airAccel: 10,
   gravityUp: 19, gravityDown: 27, jumpSpeed: 6.9, maxFall: 30,
-  stepUp: 0.34, snapDown: 0.38,
+  // a step up to stepUp is walked (the Makers' treads are 0.5); anything taller is a jump and a mantle (from 0.55)
+  stepUp: 0.55, snapDown: 0.6,
   radius: 0.33, height: 1.72,
-  dodgeTime: 0.48, dodgeSpeed: 11.5, dodgeCooldown: 0.22,
-  coyote: 0.11, jumpBuffer: 0.14, anticipation: 0.075,
+  dodgeTime: 0.48, dodgeSpeed: 11.5, dodgeCooldown: 0.12,
+  dodgeIFrames: 0.34,                       // seconds from the start of a dodge he cannot be touched; the rest is recovery
+  dodgeCancel: 0.84,                        // past this fraction of a dodge, a jump or a new direction may end it early
+  coyote: 0.14, jumpBuffer: 0.16, dodgeBuffer: 0.3, anticipation: 0.05,
+  // stairs: the body glides along the treads' nosing line (feet still land on each tread); running slows on them
+  stairUp: 0.68, stairDown: 0.84,
 };
 
 // moving as a wave of light: quick, floating, no hands to climb or strike with
@@ -35,7 +40,11 @@ export class CharacterController {
     this.crouching = false; this.crouchAmt = 0;
     this.walkToggle = false;
     this.anticip = 0; this.jumpT = -1;
-    this.coyote = 0; this.jumpBuffer = 0; this.dodgeCd = 0; this.jumpCut = false;
+    this.coyote = 0; this.jumpBuffer = 0; this.dodgeBuffer = 0; this.dodgeCd = 0; this.jumpCut = false;
+    // the tread under his feet, kept apart from the body's height (pos.y), which glides over stairs
+    this.footY = 0; this.footOk = false; this.footX = 0; this.footZ = 0;
+    this.slope = 0; this.groundVy = 0; this.stairMul = 1; this.edge = { on: false, r: 0.8 }; this.edgeNear = false;   // rise per metre along his travel (+ uphill), the body's vertical speed on the ground
+    this.dodgePhase = ''; this.recovery = 0;  // 'iframes' | 'recovery' | '' and seconds of committed recovery left (for combat)
     this.attackIndex = 0; this.attackQueued = false; this.attackHitOpen = false;
     this.attackPower = 1;                    // gameplay hook (reinforced arm etc.)
     this.charging = false; this.heavyCharge = 0; this.chargeT = 0; this.holdT = 0;   // the heavy
@@ -61,10 +70,12 @@ export class CharacterController {
   }
 
   teleport(x, y, z, yaw = 0) {
-    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.state = 'ground'; this.stateT = 0; this.braking = 0;
+    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.state = 'ground'; this.stateT = 0; this.braking = 0; this.footOk = false; this.bodyVy = 0;
   }
 
-  setState(s) { this.state = s; this.stateT = 0; this.stateTime = 0; }
+  setState(s) { this.state = s; this.stateT = 0; this.stateTime = 0; if (s !== 'ground' && s !== 'dodge') this.footOk = false; }
+  /** Invulnerable this frame (a dodge's opening): the name combat reads. */
+  get invuln() { return this.invulnerable; }
   get busy() { return this.state !== 'ground' && this.state !== 'air'; }
 
   /** Begin the reach animation toward a world point; `onPeak` fires when the hand arrives. */
@@ -79,6 +90,7 @@ export class CharacterController {
   update(dt, input, camYaw, camPitch = 0) {
     const W = this.world, P = MOVE;
     if (this.locked) input = LOCKED;
+    this._dt = dt;
     this.camYaw = camYaw; this.fireCd = Math.max(0, this.fireCd - dt);
     this.events.length = 0;
     const prevYaw = this.yaw;
@@ -91,6 +103,7 @@ export class CharacterController {
     const prevSpeedF = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
 
     this.jumpBuffer = input.jumpPressed ? P.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
+    this.dodgeBuffer = input.dodgePressed ? P.dodgeBuffer : Math.max(0, this.dodgeBuffer - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.hardLand = Math.max(0, this.hardLand - dt);
     this.riposteT = Math.max(0, this.riposteT - dt);
@@ -122,7 +135,9 @@ export class CharacterController {
     if (this.ambushT > 0) this.ambushT -= dt;
     this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
     this.grounded = this.state !== 'air' && this.state !== 'climb';
-    this.invulnerable = this.state === 'dodge' && this.stateT < 0.7;
+    this.invulnerable = this.state === 'dodge' && this.stateTime < P.dodgeIFrames;
+    this.dodgePhase = this.state !== 'dodge' ? '' : this.invulnerable ? 'iframes' : 'recovery';
+    this.recovery = this.state === 'dodge' ? (this.invulnerable ? 0 : Math.max(0, P.dodgeTime * P.dodgeCancel - this.stateTime)) : this.hardLand;
     this.aim = damp(this.aim, this.armed && (this.state === 'ground' || this.state === 'air') ? 1 : 0, 9, dt);
     this.aimPitch = damp(this.aimPitch, clamp((camPitch - 0.16) * 0.8, -0.35, 0.45), 10, dt);
     this.recoil = damp(this.recoil, 0, 8, dt);
@@ -137,7 +152,117 @@ export class CharacterController {
       // slide: remove the velocity component going into the wall
       const nx = this.world.hitX, nz = this.world.hitZ, vn = this.vel.x * nx + this.vel.z * nz;
       if (vn < 0) { this.vel.x -= nx * vn; this.vel.z -= nz * vn; }
+      // and no faster than he actually got anywhere (wedged in a corner he stands, he does not run on the spot)
+      if (dt > 0) {
+        const ax = (this.pos.x - ox) / dt, az = (this.pos.z - oz) / dt, a2 = ax * ax + az * az, v2 = this.vel.x * this.vel.x + this.vel.z * this.vel.z;
+        if (a2 < v2) { const k = Math.sqrt(a2 / v2); this.vel.x *= k; this.vel.z *= k; }
+      }
     }
+  }
+
+  /** Where his feet are: the tracked tread, unless something moved him (a teleport, a scripted move). */
+  _footBase() {
+    if (this.footOk && Math.abs(this.footY - this.pos.y) < 0.6 && Math.abs(this.footX - this.pos.x) + Math.abs(this.footZ - this.pos.z) < 1) return this.footY;
+    return this.pos.y;
+  }
+
+  /** Moves over the ground: walls are met and treads stepped from the feet's level, and the body glides along
+   *  stairs instead of dropping or popping at every tread. Returns false when the ground fell away (more than `snap`). */
+  _groundMove(dt, snap) {
+    const P = MOVE, W = this.world;
+    const had = this.footOk, base = this._footBase(), py = this.pos.y, fx = this.footX, fz = this.footZ;
+    this.pos.y = base; this._moveHorizontal(dt, P.stepUp); this.pos.y = py;
+    const g = W.groundHeight(this.pos.x, this.pos.z, base + P.stepUp);
+    if (base - g > snap) { this.footOk = false; this.edge.on = false; this.groundVy = 0; return false; }
+    const dg = had && base === this.footY ? g - base : 0;
+    if (!had) this.edge.on = false;
+    const H = this._bodyLevel(g, dg, fx, fz), y0 = this.pos.y;
+    this.footY = g; this.footOk = true; this.footX = this.pos.x; this.footZ = this.pos.z;
+    // on a stair: carried along its line at his speed and eased onto it; elsewhere held close to the ground.
+    // Never far below or above the tread underfoot.
+    // The body is a critically damped spring after that level, fed the rate the level itself moves at (along a
+    // stair's line, or the ground's own rise over even slopes), so it keeps up without lag and a corner in the
+    // line (a stair's head or foot, a fresh estimate at a tread) is rounded off instead of felt as a jolt.
+    const stair = this.edge.on || this.edgeNear;
+    this.slopeFF = damp(this.slopeFF || 0, stair ? this.slope : 0, 12, dt);
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    // the ground's own rise, eased (a pebble's edge is one frame's jump, a slope goes on)
+    this.groundRate = damp(this.groundRate || 0, !stair && had && Math.abs(dg) < 0.08 && dt > 0 ? clamp(dg / dt, -sp, sp) : 0, 14, dt);
+    const hv = stair ? this.slopeFF * sp : this.groundRate;
+    const w = stair ? 13 : 22;
+    let vy = this.bodyVy || 0;
+    if (dt > 0) {
+      const h = Math.min(dt, 1 / 30);
+      // and pulled harder the further it strays from the tread underfoot (a stop and a turn back near an edge)
+      const far = Math.max(0, Math.abs(y0 - g) - 0.33) * Math.sign(g - y0);
+      vy += (w * w * (H - y0) + 2 * w * (hv - vy) + 700 * far) * h;
+    }
+    let y = y0 + vy * dt;
+    const yc = clamp(y, g - 0.44, g + 0.44);
+    if (yc !== y) { vy = dt > 0 ? (yc - y0) / dt : 0; y = yc; }
+    if (!stair && Math.abs(H - y) < 0.002 && Math.abs(vy - hv) < 0.05) { y = H; vy = hv; }
+    this.pos.y = y; this.vel.y = 0; this.bodyVy = vy;
+    this.groundVy = damp(this.groundVy, vy, 10, dt);
+    return true;
+  }
+
+  /** The body's level over ground g (dg: how far the ground underfoot just stepped; fx, fz: where the feet were).
+   *  Over even ground and slopes it is g. On a stair it is the line through the middle of each riser, found from
+   *  the treads he crosses (their rise and their spacing), so the body glides while the feet land on each tread. */
+  _bodyLevel(g, dg, fx, fz) {
+    const P = MOVE, W = this.world, E = this.edge, x = this.pos.x, z = this.pos.z;
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    let dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
+    if (sp > 0.2) { dx = this.vel.x / sp; dz = this.vel.z / sp; }
+    const yMax = g + P.stepUp + 0.05, adg = Math.abs(dg);
+    this.edgeNear = false;
+    // crossing a tread's edge (somewhere between where the feet were and are)
+    if (adg > 0.08 && adg <= P.stepUp + 0.06) {
+      // where along this frame's step the edge was: two halvings (the ground there is the old tread or the new)
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 2; k++) { const m = (lo + hi) * 0.5, h = W.groundHeight(fx + (x - fx) * m, fz + (z - fz) * m, yMax); if (Math.abs(h - g) < adg * 0.5) hi = m; else lo = m; }
+      const ex = fx + (x - fx) * (lo + hi) * 0.5, ez = fz + (z - fz) * (lo + hi) * 0.5;
+      // and where the next one is, ahead along his way: the line runs from the middle of this riser to the middle of that
+      const h = g - dg * 0.5;
+      let hn = W.groundHeight(ex + dx * 0.85, ez + dz * 0.85, yMax), a0 = 0.06, a1 = 0.85, r = 0, dn = 0;
+      if (Math.abs(hn - g) < 0.06) { a0 = 0.85; a1 = 1.6; hn = W.groundHeight(ex + dx * a1, ez + dz * a1, yMax); }
+      const off = Math.abs(hn - g) > P.stepUp + 0.06;                    // off the side, or a wall: no telling; go on as before
+      if (!off && Math.abs(hn - g) >= 0.06) {
+        dn = hn - g;
+        for (let k = 0; k < 4; k++) { const m = (a0 + a1) * 0.5, hm = W.groundHeight(ex + dx * m, ez + dz * m, yMax); if (Math.abs(hm - g) < 0.06) a0 = m; else { a1 = m; dn = hm - g; } }
+        r = (a0 + a1) * 0.5;
+      }
+      E.on = true; E.x = ex; E.z = ez; E.dx = dx; E.dz = dz; E.dg = dg; E.h = h;
+      E.last = !off && !(r > 0.2 && dn * dg > 0);                        // the stair's last edge (or a lone step): beyond it the floor goes on
+      if (off || E.last) { E.r = E.r || 0.8; E.k = dg / E.r; E.half = Math.abs(dg) * 0.5 + 0.02; }
+      else { E.r = r; E.k = (dn + dg) * 0.5 / r; E.half = Math.max(Math.abs(dg), Math.abs(dn)) * 0.5 + 0.02; }
+    }
+    if (E.on) {
+      const d = (x - E.x) * E.dx + (z - E.z) * E.dz;
+      if (Math.abs(d) > E.r * 1.6) E.on = false;
+      else {
+        let L = E.h + d * E.k;
+        if (E.last && d > 0) L = E.dg < 0 ? Math.max(L, g) : Math.min(L, g);
+        L = clamp(L, g - E.half, g + E.half);
+        // how much of the line to follow: all of it going with the stair, less going across it, none standing (eased)
+        const al = dx * E.dx + dz * E.dz;
+        const wt = Math.abs(al) * smoothstep(0.1, 0.8, sp);
+        E.w = damp(E.w ?? 0, wt, wt > E.w ? 30 : 8, this._dt);       // on at once when moving; off gently when he stops
+        this.slope = E.k * al * E.w * (E.last && d > 0 && L === g ? 0 : 1);
+        return g + (L - g) * E.w;
+      }
+    }
+    // approaching the first tread: begin down (or up) toward the line before reaching its edge
+    this.slope = 0;
+    if (sp < 0.3) return g;
+    // (on open ground, where the last look found nothing, only every other frame: it is 0.4 m ahead)
+    if (this._clear && (this._probeN = (this._probeN | 0) + 1) & 1) return g;
+    const a = 0.4, hf = W.groundHeight(x + dx * a, z + dz * a, yMax), s = hf - g;
+    this._clear = Math.abs(s) < 0.08 || Math.abs(s) > P.stepUp + 0.06;
+    if (this._clear) return g;
+    const hm = W.groundHeight(x + dx * a * 0.5, z + dz * a * 0.5, yMax), dEdge = Math.abs(hm - g) > 0.04 ? 0.1 : 0.3;
+    this.edgeNear = true; this.slope = s * 0.5 / a;
+    return g + s * 0.5 * (1 - dEdge / a);
   }
 
   _steer(dt, mag, wishYaw, targetSpeed, accel, turnSpeed) {
@@ -216,6 +341,7 @@ export class CharacterController {
 
   _startDodge(mag, wishYaw) {
     if (mag > 0.2) this.yaw = wishYaw;
+    this.dodgeBuffer = 0; this.braking = 0; this.jumpT = -1; this.anticip = 0;
     this.dodgeYaw = this.yaw; this.crouching = false;
     this.setState('dodge');
     this.events.push({ type: 'dodge' });
@@ -234,6 +360,10 @@ export class CharacterController {
     else if (this.walkToggle) target = P.walk * mag;
     else target = mag < 0.55 ? P.walk * (mag / 0.55) : lerp(P.walk, P.run, (mag - 0.55) / 0.45);
     if (this.hardLand > 0) target *= 0.35;
+    // a stair: slower climbing it, a little slower running down it (a walk is left alone)
+    const st = smoothstep(0.18, 0.5, Math.abs(this.slope));
+    this.stairMul = damp(this.stairMul, 1 - st * (1 - (this.slope > 0 ? P.stairUp : P.stairDown)), 6, dt);
+    target *= lerp(1, this.stairMul, smoothstep(1.6, 3.6, target));
     let turnSpeed = lerp(15, 8.5, clamp01(this.speed / P.sprint));
     // reversing at speed: plant, brake and turn as the body slows, rather than spinning on the spot
     const rev = Math.abs(angleDiff(this.yaw, wishYaw));
@@ -250,17 +380,12 @@ export class CharacterController {
       const L = this.lockTarget;
       if (L && mag < 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(L.x - this.pos.x, L.z - this.pos.z)), -10 * dt, 10 * dt);
     }
-    this._moveHorizontal(dt, P.stepUp);
-
-    // stay glued to the ground over slopes and stairs
-    const g = W.groundHeight(this.pos.x, this.pos.z, this.pos.y + P.stepUp);
-    if (this.pos.y - g > P.snapDown) {
+    // stay on the ground over slopes and stairs (the body glides; the feet find each tread)
+    if (!this._groundMove(dt, P.snapDown)) {
       this.coyote = P.coyote; this.vel.y = 0; this.airTime = 0; this.jumpCut = true;
       this.setState('air'); this.jumpT = -1; this.anticip = 0;
       return;
     }
-    this.pos.y = Math.abs(g - this.pos.y) < 0.002 ? g : damp(this.pos.y, g, g > this.pos.y ? 26 : 20, dt);
-    this.vel.y = 0;
 
     // jump (with a brief anticipation) or ledge climb
     if (this.jumpT >= 0) {
@@ -279,7 +404,7 @@ export class CharacterController {
         if (!this._tryClimb(0.55, 2.25)) this._startJump(); else { this.jumpBuffer = 0; return; }
       }
     }
-    if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
+    if (this.dodgeBuffer > 0 && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
     if (this.armed) { this._rayInput(dt, input, mag); return; }
     if (this.hurtT > 0) return;               // [combat] flinching from a stroke: no blow begins yet
     if (input.heavyPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(HEAVY); return; }
@@ -371,6 +496,7 @@ export class CharacterController {
       const impact = -this.vel.y;
       this.pos.y = g; this.vel.y = 0;
       this.setState('ground');
+      this.footY = g; this.footOk = true; this.footX = this.pos.x; this.footZ = this.pos.z; this.bodyVy = 0;
       this.events.push({ type: 'land', impact });
       if (impact > 15) { this.hardLand = 0.32; this.vel.x *= 0.4; this.vel.z *= 0.4; }
     }
@@ -384,11 +510,10 @@ export class CharacterController {
     if (mag > 0.2) this.dodgeYaw += clamp(angleDiff(this.dodgeYaw, wishYaw), -2.5 * dt, 2.5 * dt);
     this.yaw = this.dodgeYaw;
     this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp;
-    this._moveHorizontal(dt, P.stepUp);
-    const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + P.stepUp);
-    if (this.pos.y - g > P.snapDown + 0.2) { this.airTime = 0; this.jumpCut = true; this.setState('air'); this.dodgeCd = P.dodgeCooldown; return; }
-    this.pos.y = damp(this.pos.y, g, 24, dt);
+    if (!this._groundMove(dt, P.snapDown + 0.2)) { this.airTime = 0; this.jumpCut = true; this.setState('air'); this.dodgeCd = P.dodgeCooldown; return; }
     if (t >= 1) { this.dodgeCd = P.dodgeCooldown; this.setState('ground'); }
+    // the tail of the recovery: a jump, or the stick pushed somewhere new, takes over (the i-frames are long over)
+    else if (t > P.dodgeCancel && (this.jumpBuffer > 0 || (mag > 0.3 && Math.abs(angleDiff(this.yaw, wishYaw)) > 0.6))) { this.dodgeCd = P.dodgeCooldown; this.setState('ground'); }
     else if ((t > 0.72 || (this.riposteT > 0 && t > 0.15)) && input.attackPressed) { this.dodgeCd = P.dodgeCooldown; this._startAttack(0); }
   }
 
