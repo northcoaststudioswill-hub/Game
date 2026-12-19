@@ -144,9 +144,11 @@ export class Motions {
     return out;
   }
 
-  gait(p, speed, phase) {
+  /** tK stretches the stride's period (and its length with it, so a planted foot does not slide): on a stair
+   *  the animator uses it to bring each footfall down on a tread. */
+  gait(p, speed, phase, tK = 1) {
     const M = this.M, v = this.neutral(p).v;
-    const { T, duty } = gaitTiming(speed);
+    const { duty } = gaitTiming(speed), T = gaitTiming(speed).T * tK;
     const run = smoothstep(2.3, 4.0, speed), sprint = smoothstep(5.2, 7.0, speed);
     const amp = clamp01(speed / 1.5);
     const S = speed * duty * T;
@@ -209,7 +211,7 @@ export class Motions {
     const M = this.M;
     const gw = smoothstep(0.08, 0.9, s.speed);
     if (gw < 0.999) this.idle(this._idle, s.time);
-    if (gw > 0.001) this.gait(this._gait, s.speed, s.phase);
+    if (gw > 0.001) this.gait(this._gait, s.speed, s.phase, s.tK || 1);
     const v = p.v, a = this._idle.v, b = this._gait.v;
     if (gw <= 0.001) v.set(a); else if (gw >= 0.999) v.set(b); else for (let k = 0; k < O.SIZE; k++) v[k] = a[k] + (b[k] - a[k]) * gw;
 

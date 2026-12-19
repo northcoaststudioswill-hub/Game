@@ -10,7 +10,7 @@ import { Pose, O, A, L, blendPoses } from './pose.js';
 import { Rig } from './rig.js';
 import { Motions, gaitTiming, ATTACK_DEFS } from './motions.js';
 import { REGION } from '../character/anatomy.js';
-import { damp, clamp, clamp01, smoothstep } from '../core/math.js';
+import { damp, clamp, clamp01, smoothstep, lerp } from '../core/math.js';
 
 const LAYERS = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack'];
 const _v = new THREE.Vector3();
@@ -23,11 +23,12 @@ export class Animator {
     this.poses = LAYERS.map(() => new Pose());
     this.weights = LAYERS.map((_, i) => (i === 0 ? 1 : 0));
     this.final = new Pose();
-    this.phase = 0; this.time = 0;
+    this.phase = 0; this.time = 0; this.tK = 1;
     this.speedScale = 1;                       // lab: animation speed
     this.lean = 0; this.pitchLean = 0;
     this.spring = { x: 0, v: 0 };              // landing compression (pelvis height offset)
-    this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0;
+    this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0; this.pelvisV = 0;
+    this.swing = [false, false]; this.liftG = [0, 0]; this.lastG = [0, 0]; this.footY = [0, 0]; this.footOn = [false, false];   // per foot: in the air, the ground it left
     this.trail = new THREE.Vector3(); this.trailV = new THREE.Vector3(); this.tip = new THREE.Vector3(); this.tipV = new THREE.Vector3();
     this.lookYaw = 0; this.lookPitch = 0;
     this.wind = null;                          // { x, z, k }: a world direction the wind blows toward and how hard (set by the world)
@@ -62,10 +63,25 @@ export class Animator {
 
     // ---- gait phase follows real ground speed so feet do not slide
     const speed = c.speed;
-    if (speed > 0.05) this.phase = (this.phase + dt / gaitTiming(speed).T) % 1;
+    // on a stair, the stride is stretched or shortened a little so each footfall comes down in the middle of a
+    // tread rather than on its nosing (the controller knows where the treads' edges are and how far apart)
+    let tk = 1;
+    const E = c.edge;
+    if (E && E.on && !E.last && E.r > 0.3 && E.r < 1.7 && target === 0 && speed > 0.8) {
+      const al = (c.vel.x * E.dx + c.vel.z * E.dz) / speed, gt = gaitTiming(speed);
+      const dph = 0.5 - (this.phase % 0.5), tf = dph * gt.T * this.tK;
+      if (al > 0.7 && tf > 0.05) {
+        const Af = speed * gt.duty * gt.T * this.tK * (0.42 - 0.06 * smoothstep(2.3, 4.0, speed));
+        let err = (c.pos.x - E.x) * E.dx + (c.pos.z - E.z) * E.dz + speed * al * tf + (Af + 0.05) * al - E.r * (E.dg < 0 ? 0.62 : 0.5);   // going down, well past the nosing
+        err -= Math.round(err / E.r) * E.r;
+        tk = clamp(this.tK * Math.max(0.03, tf - err / (speed * al)) / tf, 0.76, 1.36);
+      } else tk = this.tK;
+    }
+    this.tK = damp(this.tK, tk, 5, dt);
+    if (speed > 0.05) this.phase = (this.phase + dt / (gaitTiming(speed).T * this.tK)) % 1;
 
     // ---- evaluate active layers
-    if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, crouch: c.crouchAmt, model: c.poseAmt || 0 });
+    if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, tK: this.tK, crouch: c.crouchAmt, model: c.poseAmt || 0 });
     if (W[1] > 0) mot.air(this.poses[1], { vy: c.vel.y, airTime: c.airTime });
     if (W[2] > 0) mot.dodge(this.poses[2], { t: c.stateT });
     if (W[3] > 0) mot.climb(this.poses[3], { t: c.stateT, ledgeY: c.climb.ledgeYLocal, hands: c.climb.handsLocal });
@@ -258,29 +274,59 @@ export class Animator {
     }
 
     // ---- foot planting on collision ground
+    // Each foot is set on the ground under it. Walking, a swinging foot is aimed at the ground where it will come
+    // down (on a stair, the next tread, not the one it is passing over), and the pelvis drops just as far as a
+    // leg needs to reach: down a stair the leading leg reaches for the tread below while the body glides on.
     if (world) {
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
-      let low = 0;
+      const gw = grounded ? W[0] * smoothstep(0.3, 0.9, speed) : 0;
+      let Af = 0, Tg = 1, duty = 0.6;
+      if (gw > 0.01) {
+        const gt = gaitTiming(speed); Tg = gt.T * this.tK; duty = gt.duty;
+        Af = speed * duty * Tg * (0.42 - 0.06 * smoothstep(2.3, 4.0, speed));
+      }
+      let low = 0, need = 0;
       for (let i = 0; i < 2; i++) {
         const l = i ? O.legR : O.legL;
         const plant = v[l + L.plant] * (grounded ? 1 : 0);
         let adj = 0, pAdj = 0;
+        const fx = v[l + L.foot], fz = v[l + L.foot + 2];
         if (plant > 0.01) {
-          const fx = v[l + L.foot], fz = v[l + L.foot + 2];
-          const wx = c.pos.x + fx * cy + fz * sy, wz = c.pos.z - fx * sy + fz * cy;
-          const g = world.groundHeight(wx, wz, c.pos.y + 0.55, true);
-          adj = clamp(g - c.pos.y, -0.5, 0.5) * plant;
+          const wx = c.pos.x + fx * cy + fz * sy, wz = c.pos.z - fx * sy + fz * cy, top = c.pos.y + 0.8;
+          let g = world.groundHeight(wx, wz, top, true);
+          const ph = (this.phase + (i ? 0.5 : 0)) % 1;
+          if (gw > 0.01 && ph >= duty) {
+            if (!this.swing[i]) { this.swing[i] = true; this.liftG[i] = this.lastG[i]; }
+            const u = (ph - duty) / (1 - duty), tl = (1 - u) * (1 - duty) * Tg;
+            const lx = c.pos.x + c.vel.x * tl + fx * cy + Af * sy, lz = c.pos.z + c.vel.z * tl - fx * sy + Af * cy;
+            const gl = world.groundHeight(lx, lz, top + Math.abs(c.groundVy || 0) * tl, true);
+            // from the tread it left to the tread it will land on, never down through the one it is passing
+            // over, and lifted clear of the nosing ahead of the toe on the way up
+            const gs = lerp(this.liftG[i], gl, smoothstep(0.1, 0.8, u)) + Math.max(0, gl - this.liftG[i]) * 0.25 * Math.sin(Math.PI * u);
+            const gt = world.groundHeight(wx + sy * 0.15, wz + cy * 0.15, top, true);
+            g = lerp(g, Math.max(gs, g, gt), gw);
+          } else { this.swing[i] = false; this.lastG[i] = g; }
+          // held in world height, so the body gliding down a stair does not drag a planted foot with it
+          if (!this.footOn[i]) { this.footY[i] = g; this.footOn[i] = true; }
+          this.footY[i] = damp(this.footY[i], g, g < this.footY[i] ? 40 : 30, dt);
+          adj = clamp(this.footY[i] - c.pos.y, -0.6, 0.6) * plant;
           const g2 = world.groundHeight(wx + sy * 0.16, wz + cy * 0.16, c.pos.y + 0.7, true);
           const lift = clamp01((v[l + L.foot + 1] - M.ankleY) / 0.08);
           pAdj = -Math.atan2(clamp(g2 - g, -0.14, 0.14), 0.16) * plant * (1 - lift);
-        }
-        this.footAdj[i] = damp(this.footAdj[i], adj, 20, dt);
+        } else { this.swing[i] = false; this.footOn[i] = false; }
+        this.footAdj[i] = plant > 0.01 ? adj : damp(this.footAdj[i], 0, 20, dt);
         this.footPitchAdj[i] = damp(this.footPitchAdj[i], pAdj, 14, dt);
         v[l + L.foot + 1] += this.footAdj[i];
         v[l + L.pitch] += this.footPitchAdj[i];
         low = Math.min(low, this.footAdj[i]);
+        // how far the pelvis must come down for this leg to reach its foot (hip a little below the pelvis joint)
+        const dx = fx - (i ? -M.hipX : M.hipX), dz = fz - v[O.pelvis + 2], h2 = dx * dx + dz * dz, Lm = M.legLen * 0.975;
+        if (h2 < Lm * Lm) need = Math.max(need, (v[O.pelvis + 1] - 0.04) - v[l + L.foot + 1] - Math.sqrt(Lm * Lm - h2));
       }
-      this.pelvisAdj = damp(this.pelvisAdj, low * 0.8, 12, dt);
+      const pt = Math.min(-need, low * 0.45);
+      // a spring, so the dip of each step down is a smooth give at the knees, not a drop
+      const pw = pt < this.pelvisAdj ? 20 : 11, h = Math.min(dt, 1 / 30);
+      this.pelvisV += (pw * pw * (pt - this.pelvisAdj) - 2 * pw * this.pelvisV) * h; this.pelvisAdj += this.pelvisV * h;
       v[O.pelvis + 1] += this.pelvisAdj;
     }
 
