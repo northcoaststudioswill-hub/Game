@@ -75,7 +75,8 @@ export class DescentLife {
     const A = game, c = A && A.controller; if (!c || !this.inDescent(c.pos)) return false;
     if (A.phase && A.phase.reset) A.phase.reset(A.character, c);
     let byRest = false;
-    if (this.rest && typeof this.rest.respawn === 'function') { try { byRest = this.rest.respawn(A) !== false; } catch (e) { byRest = false; } }
+    if (this.rest && typeof this.rest.takeCollapse === 'function') { try { byRest = this.rest.takeCollapse(A) !== false; } catch (e) { byRest = false; } }
+    else if (this.rest && typeof this.rest.respawn === 'function') { try { byRest = this.rest.respawn(A) !== false; } catch (e) { byRest = false; } }
     if (!byRest) {
       // the stand-in: on the rest area's floor, facing out the way the loop goes
       const y = this.ground.at(REST.x, REST.z);

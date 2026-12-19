@@ -117,7 +117,7 @@ class Game {
     // gameplay foundation
     this.player = new PlayerState();
     this.player.on('collapse', () => {
-      // DESCENT (life part): come apart down the stair, he wakes at the rest area instead (descent/life.js collapse)
+      // DESCENT (life part): come apart down the stair, he wakes at the rest area instead (descent/life.js collapse, which hands him to Kolu's fire, rest.takeCollapse)
       if (this.descent && this.descent.life && this.descent.life.collapse(this)) return;
       if (this.drafts) this.drafts.collapse(); else this.player.heal(this.player.health.max);
     });

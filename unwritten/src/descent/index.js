@@ -7,6 +7,7 @@
 // main.js makes one Descent after Kolu's Way and calls update every frame.
 
 import * as THREE from 'three';
+import * as levelModule from './level.js';
 import { DescentLevel } from './level.js';
 import { RestArea } from './rest.js';
 import { DescentLife } from './life.js';
@@ -18,7 +19,13 @@ export class Descent {
     this.group = new THREE.Group(); this.group.name = 'descent'; scene.add(this.group);
     this.level = new DescentLevel(world, this.group);
     this.rest = new RestArea(world, this.group, this.level);
-    this.life = new DescentLife(world, this.group, this.level);
+    // life stands on the collision ground the level sets (the treads, the way round, the level's own ground)
+    const C = world.collision;
+    this.life = new DescentLife(world, this.group, this.level, { ...levelModule, groundAt: (x, z) => C.terrain(x, z) });
+    // the parts meet: the fire's rests and wakings set the Striker back, and there is no resting by the fire while
+    // it is up and after him. (The shortcut's slab is his to knock out himself, from the cut beyond the round.)
+    this.life.setRest(this.rest);
+    this.rest.canRest = () => !(this.life.striker && this.life.striker.awake);
   }
 
   /** Interactions, journal notes and the like; `game` is main.js's game object. */

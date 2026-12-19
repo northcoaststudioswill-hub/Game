@@ -12,6 +12,7 @@
 
 import { STAIR, REST, ARENA, LOOP, SHORTCUT, DOOR } from '../plan.js';
 import { WAY_END } from '../../world/layout.js';
+import { MID } from '../level/ground.js';
 import { smoothstep, fbm2 } from '../../core/math.js';
 
 const S = STAIR;
@@ -59,7 +60,8 @@ export function standInGround(x, z) {
 
 // ---- the stair's parapets (stand-in: the same courses firstStratum.js lays, see "low parapets either side")
 const X0 = WAY_END + 0.15, X1 = X0 + S.N * S.run;
-const runFallen = (k, s) => k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0;
+// (runs that fell here and there, and both sides' runs across the fallen stretch half way down: level/ground.js MID)
+const runFallen = (k, s) => (k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0) || (k * 8 <= MID.fall1 && k * 8 + 8 > MID.fall0);
 /** The parapet runs still standing on side s (-1 north, +1 south): [{ x0, x1, k }], in order, eight treads each. */
 export function standInParapetRuns(s) {
   const out = [];
