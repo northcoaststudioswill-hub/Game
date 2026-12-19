@@ -150,6 +150,11 @@ export class CharacterController {
       // slide: remove the velocity component going into the wall
       const nx = this.world.hitX, nz = this.world.hitZ, vn = this.vel.x * nx + this.vel.z * nz;
       if (vn < 0) { this.vel.x -= nx * vn; this.vel.z -= nz * vn; }
+      // and no faster than he actually got anywhere (wedged in a corner he stands, he does not run on the spot)
+      if (dt > 0) {
+        const ax = (this.pos.x - ox) / dt, az = (this.pos.z - oz) / dt, a2 = ax * ax + az * az, v2 = this.vel.x * this.vel.x + this.vel.z * this.vel.z;
+        if (a2 < v2) { const k = Math.sqrt(a2 / v2); this.vel.x *= k; this.vel.z *= k; }
+      }
     }
   }
 

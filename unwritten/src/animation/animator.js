@@ -97,6 +97,24 @@ export class Animator {
     v[O.pelvis] -= this.lean * 0.10;
     v[O.pelvisRot] += this.pitchLean * 0.6; v[O.spine] += this.pitchLean * 0.5; v[O.head] -= this.pitchLean * 0.6;
 
+    // turning where he stands: the head and shoulders lead, the hips follow, and the feet step round one after
+    // the other (a step for every 40 degrees or so) instead of the whole body spinning on its soles
+    { const tr = c.turnRate, tw = grounded ? W[0] * (1 - smoothstep(0.4, 1.4, speed)) * smoothstep(1.2, 4.5, Math.abs(tr)) : 0;
+      this.turnW = damp(this.turnW || 0, tw, tw > (this.turnW || 0) ? 14 : 6, dt);
+      this.turnPh = ((this.turnPh || 0) + Math.abs(tr) * dt / 0.7) % 2;
+      const k = this.turnW;
+      if (k > 0.01) {
+        const lead = clamp(tr * 0.045, -0.3, 0.3) * k;
+        v[O.head + 1] += lead * 0.9; v[O.spine + 1] += lead * 0.6; v[O.pelvisRot + 1] -= lead * 0.35;
+        for (let i = 0; i < 2; i++) {
+          const l = i ? O.legR : O.legL, up = Math.max(0, Math.sin(Math.PI * (this.turnPh + i)));
+          v[l + L.foot + 1] += 0.05 * up * k; v[l + L.pitch] += 0.25 * up * k;
+          v[l + L.yaw] += Math.sign(tr) * 0.22 * up * k;       // the lifted foot turns ahead to where it comes down
+        }
+        v[O.pelvis + 1] -= 0.012 * k;
+      }
+    }
+
     // a strong wind: he leans into it, the head lowered and the eyes narrowed when it is in his face; less when
     // he is moving fast (the stride already carries him forward), none off the ground
     { const w = this.wind, on = grounded ? W[0] * (1 - 0.6 * smoothstep(3.5, 6.5, speed)) : 0;
