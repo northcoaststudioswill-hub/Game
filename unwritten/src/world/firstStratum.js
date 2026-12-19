@@ -15,6 +15,8 @@ import { buildFauna } from './fauna.js';
 import { buildWater } from './water.js';
 import { buildSky } from './sky.js';
 import { buildDistance } from './distant.js';
+import { STAIR } from '../descent/plan.js';
+import { MID } from '../descent/level/ground.js';
 
 export function buildFirstStratum(opts = {}) {
   const detail = opts.detail ?? 1;               // 1 = desktop, lower = fewer rows / segments
@@ -432,37 +434,105 @@ export function buildFirstStratum(opts = {}) {
       rock({ x, z, radius: r, height: r * wr.range(0.7, 1.3), seed: 630 + k, profile: BOULDER, amp: 0.12, lobes: 0.25, rowH: q(0.09), segLen: q(0.22), sink: 0.35, capRise: 0.05, sx: wr.range(1, 1.5), yaw: wr() * 6 });
     }
 
-    // the stair: the Makers cut it down the escarpment to the low country. It is all still there; the First
-    // Stratum just does not go down it yet (the lip is the edge of the playable land, see clampToBounds)
+    // the stair: the Makers cut it down the escarpment to the low country, and it is the way on: the Descent
+    // (descent/plan.js). Every tread is walkable: the collision is a few long stepped ramps (colliders.js BoxShape
+    // with steps), not a box a tread, and the parapets are walls; the bounds past the lip are the level's own
+    // (layout.js setEastBounds, descent/level/ground.js). Half way down a stretch of it has fallen, and the way
+    // goes round it on the north flank: a landing built out at tread M, and a rougher flight down to the stair again.
     const W = SITE.waydown, top = T(W.x, W.z), run = 0.78, rise = 0.5, N = 96, x0 = WAY_END + 0.15, x1 = x0 + N * run;
-    // the stair's body: a causeway of laid stone built out from the escarpment, down to the low country
-    bins.arch.push(wallStrip(strata, { path: line(x0 - 0.4, W.z, x1 + 0.4, W.z, q(1.4)), thickness: 2 * 2.5, y0: -72,
-      top: (t, x) => top - Math.max(0, (x - x0) / run) * rise - rise - 0.1, rowH: q(1.1), amp: 0.06, erosion: E(0.05), seed: 649 }));
-    // treads: one by one near the top where he stands, two to a block further down where only the eye goes
-    for (let i = 0; i < N;) {
-      const k = i < 24 ? 1 : 2, x = x0 + (i + k / 2) * run, y1 = top - (i + 0.6) * rise, wide = 1.9;
-      i += k;
-      bins.arch.push(prism(strata, { outline: rect(x, W.z, (run * k) / 2 + 0.03, wide), y0: y1 - 0.7, y1, rowH: q(0.12), amp: 0.03, erosion: E(0.02 + i * 0.0008), seed: 650 + i,
+    const MT = STAIR.midTread, L = MID.land, BY = MID.by, tx = (i) => x0 + i * run, ty = (i) => top - (i + 0.6) * rise;
+    const fx0 = tx(MID.fall0), fx1 = tx(MID.fall1 + 1), zN = W.z - STAIR.halfWidth;
+    const broke = (x) => smoothstep(fx0 - 0.5, fx0 + 0.9, x) * (1 - smoothstep(fx1 - 0.9, fx1 + 0.5, x));
+    const fell = (i) => i >= MID.fall0 && i <= MID.fall1;
+    const bodyTop = (x) => top - Math.max(0, (x - x0) / run) * rise - rise - 0.1 - broke(x) * (4.4 + 2.2 * fbm2(x * 0.7, 3.3, 2) + 0.8 * Math.sin(x * 3.1));
+    // the stair's body: a causeway of laid stone built out from the escarpment, down to the low country; through
+    // the fallen stretch its top is broken off ragged, several courses down
+    bins.arch.push(wallStrip(strata, { path: line(x0 - 0.4, W.z, x1 + 0.4, W.z, q(0.7)), thickness: 2 * 2.5, y0: -72,
+      top: (t, x) => bodyTop(x), rowH: q(1.1), amp: 0.06, erosion: E(0.05), seed: 649 }));
+    // treads: one stone each, all the way down (the lowest the most worn)
+    for (let i = 0; i < N; i++) {
+      if (fell(i)) continue;
+      const x = x0 + (i + 0.5) * run, y1 = ty(i), wide = 1.9;
+      bins.arch.push(prism(strata, { outline: rect(x, W.z, run / 2 + 0.03, wide), y0: y1 - 0.7, y1, rowH: q(0.12), amp: 0.03, erosion: E(0.02 + i * 0.0008), seed: 650 + i,
         capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - W.z) * 1.1 + 0.3, dense: false }));
-      if (x < WAY_END + 0.6) collision.addBox({ x, z: W.z, hx: run / 2, hz: wide, y0: y1 - 1.2, y1, walkable: true, climbable: false, blocksCamera: false });
+    }
+    // the stumps of the fallen treads, snapped off at the broken top, and their pieces lying down in the break
+    {
+      const fr = makeRng(655);
+      for (const [i, s] of [[MID.fall0, 0.55], [MID.fall1, 0.4]]) {
+        const x = x0 + (i + 0.5) * run, y1 = ty(i) - 0.15;
+        bins.arch.push(prism(strata, { outline: [[x - run / 2, W.z - 1.9], [x + run / 2 * s, W.z - 1.9], [x + run / 2 * (s - 0.6), W.z + 0.2], [x + run / 2 * (s + 0.3), W.z + 1.9], [x - run / 2, W.z + 1.9]],
+          y0: y1 - 0.8, y1, rowH: q(0.12), amp: 0.05, erosion: E(0.07), fracture: 0.1, seed: 640 + i }));
+      }
+      for (let k = 0; k < 9; k++) {
+        const x = fr.range(fx0 + 0.3, fx1 - 0.3), z = W.z + fr.range(-1.8, 2.0), yb = bodyTop(x) - 0.1;
+        bins.arch.push(prism(strata, { outline: rect(x, z, fr.range(0.25, 0.42), fr.range(0.5, 1.1), fr() * 3), y0: yb - 0.3, y1: yb + fr.range(0.25, 0.5), rowH: q(0.12), amp: 0.04, erosion: E(0.07), fracture: 0.05, seed: 700 + k }));
+      }
+    }
+    // the way round: a landing built out from the north flank at tread M's height, a tower of laid stone standing on
+    // the low country below, then a rougher flight of six down along the flank to the stair again; the tread it comes
+    // back to is widened north to take it in
+    {
+      bins.arch.push(prism(strata, { outline: rect((L.x0 + L.x1) / 2, (L.z0 + zN) / 2, (L.x1 - L.x0) / 2 + 0.02, (zN - L.z0) / 2), y0: -72, y1: ty(MT),
+        rowH: q(0.9), amp: 0.07, erosion: E(0.06), seed: 731, capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - (L.z0 + L.z1) / 2) * 0.9 + 0.5, capRings: 2 }));
+      const bRun = (BY.x1 - BY.x0) / BY.n;
+      bins.arch.push(wallStrip(strata, { path: line(BY.x0 - 0.1, (BY.z0 + W.z - 2.3) / 2 - 0.1, BY.x1 + 0.5, (BY.z0 + W.z - 2.3) / 2 - 0.1, q(0.6)), thickness: W.z - 2.3 - BY.z0 + 0.3, y0: -72,
+        top: (t, x) => L.y - Math.min(BY.n, Math.max(1, Math.floor((x - BY.x0) / bRun) + 1)) * rise - 0.55, rowH: q(0.9), amp: 0.08, erosion: E(0.08), seed: 732 }));
+      const br = makeRng(733);
+      for (let j = 0; j < BY.n; j++) {
+        const y1 = L.y - (j + 1) * rise, x = BY.x0 + (j + 0.5) * bRun;
+        bins.arch.push(prism(strata, { outline: rect(x + br.range(-0.03, 0.03), (BY.z0 + BY.z1) / 2, bRun / 2 + 0.04, (BY.z1 - BY.z0) / 2 + 0.05, br.range(-0.04, 0.04)), y0: y1 - 0.6, y1: y1 + br.range(-0.03, 0.02),
+          rowH: q(0.11), amp: 0.06, erosion: E(0.06), fracture: 0.08, seed: 734 + j, capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - BY.z0) * 1.3 + 0.8 }));
+      }
+      const wi = MID.wide.i, wy = ty(wi);
+      bins.arch.push(prism(strata, { outline: rect(x0 + (wi + 0.5) * run, (MID.wide.z0 + zN) / 2, run / 2 + 0.03, (zN - MID.wide.z0) / 2 + 0.03), y0: wy - 0.7, y1: wy, rowH: q(0.12), amp: 0.04, erosion: E(0.05), seed: 741,
+        capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - W.z) * 1.1 + 0.3, dense: false }));
+      // a low wall round the landing's open sides, part fallen, and a kerb along the flight's outer edge
+      const lw = (ax, az, bx, bz, h, seed) => bins.arch.push(wallStrip(strata, { path: line(ax, az, bx, bz, q(0.3)), thickness: 0.36, y0: L.y - 0.3,
+        top: (t) => L.y + h * (1 - 0.6 * smoothstep(0.55, 0.8, t) * (0.6 + 0.4 * Math.sin(t * 9))), rowH: q(0.12), amp: 0.04, erosion: E(0.05), seed }));
+      lw(L.x0 + 0.15, L.z0 + 0.2, L.x1 - 0.1, L.z0 + 0.2, 0.55, 742);
+      lw(L.x0 + 0.18, L.z0 + 0.4, L.x0 + 0.18, zN - 0.15, 0.62, 743);
+      bins.arch.push(wallStrip(strata, { path: line(BY.x0, BY.z0 + 0.12, BY.x1, BY.z0 + 0.12, q(0.3)), thickness: 0.26, y0: BY.y1 - 1,
+        top: (t, x) => L.y - Math.min(BY.n, Math.max(1, Math.floor((x - BY.x0) / bRun) + 1)) * rise + 0.22 + 0.06 * Math.sin(x * 5), rowH: q(0.12), amp: 0.04, erosion: E(0.06), seed: 744 }));
     }
     // low parapets either side, worn down further the lower they go
     // in runs of eight treads, each its own course (a wall has to stand on something below its lowest top),
-    // with a gap here and there where a stretch has fallen
+    // with a gap here and there where a stretch has fallen; both went with the fallen stretch half way down
     const stairTop = (x) => top - Math.max(0, (x - x0) / run) * rise;
     for (const s of [-1, 1]) for (let a = 0, k = 0; a < N; a += 8, k++) {
+      if (a <= MID.fall1 && a + 8 > MID.fall0) continue;
       if (k > 2 && (k * 7 + (s > 0 ? 3 : 0)) % 5 === 0) {
         // where a stretch has fallen, its blocks lie tumbled on the treads below it and off the causeway's edge
         if (a < 56) for (let b = 0; b < 3; b++) {
           const t = (b + 0.5) / 3, x = x0 + (a + 2 + t * 6) * run + (b === 1 ? 0.4 : 0), z = W.z + s * (b === 2 ? 2.9 : 1.55 - b * 0.25);
-          const yb = stairTop(x) - (b === 2 ? 1.3 : 0.05);
-          bins.arch.push(prism(strata, { outline: rect(x, z, 0.34, 0.2, 0.4 + b * 0.9 + s), y0: yb - 0.25, y1: yb + 0.36, rowH: q(0.12), amp: 0.03, erosion: E(0.05), seed: 790 + k * 5 + b + (s > 0 ? 50 : 0) }));
+          const yb = stairTop(x) - (b === 2 ? 1.3 : 0.05), yaw = 0.4 + b * 0.9 + s;
+          bins.arch.push(prism(strata, { outline: rect(x, z, 0.34, 0.2, yaw), y0: yb - 0.25, y1: yb + 0.36, rowH: q(0.12), amp: 0.03, erosion: E(0.05), seed: 790 + k * 5 + b + (s > 0 ? 50 : 0) }));
+          if (b < 2) collision.addBox({ x, z, hx: 0.34, hz: 0.2, yaw, y0: yb - 0.6, y1: yb + 0.36, walkable: true, climbable: false, blocksCamera: false });
         }
         continue;
       }
       const xa = x0 + a * run, xb = x0 + Math.min(N, a + 8) * run - 0.15, z = W.z + s * 2.25;
       bins.arch.push(wallStrip(strata, { path: line(xa, z, xb, z, q(a < 24 ? 0.7 : 1.4)), thickness: 0.4, y0: stairTop(xb) - 1.6,
         top: (t, x) => stairTop(x) + 0.62 - 0.4 * smoothstep(0.3, 1, (x - x0) / (x1 - x0)) * (0.6 + 0.4 * fbm2(x * 0.3, s * 5, 2)), rowH: q(a < 24 ? 0.16 : 0.5), amp: 0.04, erosion: E(0.04), seed: 760 + k * 2 + s }));
+    }
+    // its collision: long stepped ramps (smooth for his body, tread by tread for his feet), the landing, the flight
+    // round, the widened tread, none of them walls (the level's terrain under the stair, descent/level/ground.js
+    // stairNet, is the treads themselves, and catches him if he drops through); the parapets are walls the whole way (a fallen stretch of them too: the level's
+    // bounds keep him on the causeway, the walls make it feel so)
+    {
+      const ramp = (i0, i1, zc, hw) => {   // treads i0..i1-1 of the main run
+        const y1 = top + 0.4 * rise - i0 * rise, n = i1 - i0;
+        collision.addBox({ x: x0 + (i0 + i1) / 2 * run, z: zc, hx: hw, hz: n * run / 2, yaw: Math.PI / 2, y0: y1 - n * rise - 3, y1, yEnd: y1 - n * rise, steps: n, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
+      };
+      ramp(0, MID.fall0, W.z, STAIR.halfWidth);
+      ramp(MID.wide.i, N, W.z, STAIR.halfWidth);
+      collision.addBox({ x: (L.x0 + L.x1) / 2, z: (L.z0 + L.z1) / 2, hx: (L.x1 - L.x0) / 2, hz: (L.z1 - L.z0) / 2, y0: L.y - 3, y1: L.y, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
+      collision.addBox({ x: (BY.x0 + BY.x1) / 2, z: (BY.z0 + BY.z1) / 2, hx: (BY.z1 - BY.z0) / 2, hz: (BY.x1 - BY.x0) / 2, yaw: Math.PI / 2, y0: BY.y1 - 3, y1: L.y, yEnd: BY.y1, steps: BY.n, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
+      const wi = MID.wide.i;
+      // (the widened tread as a one-step ramp from the flight's last nose, so going back up it is a step, not a wall)
+      collision.addBox({ x: x0 + (wi + 0.5) * run, z: (MID.wide.z0 + zN) / 2, hx: (zN - MID.wide.z0) / 2, hz: run / 2, yaw: Math.PI / 2, y0: ty(wi) - 3, y1: ty(wi) + rise, yEnd: ty(wi), steps: 1, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
+      const wall = (xa, xb, z) => collision.addBox({ x: (xa + xb) / 2, z, hx: (xb - xa) / 2, hz: 0.2, y0: -80, y1: top + 1.2, walkable: false, blocksCamera: false, tag: 'parapet' });
+      wall(x0, tx(MT), W.z - 2.25); wall(tx(MID.wide.i + 1), x1, W.z - 2.25); wall(x0, x1, W.z + 2.25);
     }
     // the stair head: a landing of laid floor, two posts like the gate's
     bins.floor.push(prism(strata, { outline: rect(W.x, W.z, 1.4, 2.5), y0: top - 0.5, y1: top + 0.04, rowH: 0.1, row: ROW.ARCH, amp: 0.02, erosion: E(0.01), capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - W.z) * 1.15 + 0.3, capRings: 2 }));

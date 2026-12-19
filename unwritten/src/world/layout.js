@@ -211,9 +211,19 @@ export function terrainHeight(x, z) {
   return h;
 }
 
+/** Past the lip: the Descent's own bounds (descent/level/ground.js clampLevel, set by descent/level.js) keep him
+ *  on the Makers' stair and the walked ways at its foot. Without them the First Stratum ends at the top step. */
+let _east = null;
+export function setEastBounds(fn) { _east = fn; }
+
+/** Where a fall is caught (main.js puts him back on the last safe ground): below the valley floor, or, past the
+ *  lip, well below the low country. */
+export const fallY = (x) => (x > WAY_END - 2 ? -76 : -18);
+
 /** Soft limit of the playable area (invisible; the cliffs do the visible work). */
 const _c = { hw: 0, y: 0, s: 0, x: 0, z: 0 };
 export function clampToBounds(pos, r) {
+  if (_east && pos.x > WAY_END) { _east(pos, r); if (pos.x > WAY_END) return; }
   if (pos.z < -57.2) pos.z = -57.2;
   if (pos.z > 64) pos.z = 64;
   const W = keyed(WIDTH, pos.z) + 9;
@@ -222,7 +232,7 @@ export function clampToBounds(pos, r) {
     const d = wayDist(pos.x, pos.z, _c), lim = _c.hw + 3;
     if (pos.x > 2 + W || d < lim) {
       if (pos.x > 2 + W && d > lim) { const k = lim / d; pos.x = _c.x + (pos.x - _c.x) * k; pos.z = _c.z + (pos.z - _c.z) * k; }
-      if (pos.x > WAY_END) pos.x = WAY_END;
+      if (pos.x > WAY_END && !_east) pos.x = WAY_END;
       return;
     }
   }

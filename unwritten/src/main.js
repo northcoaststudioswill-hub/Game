@@ -53,6 +53,7 @@ import { Journey } from './gameplay/journey.js';
 import { ARCS } from './hollowfolk/stories.js';
 import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
+import { fallY } from './world/layout.js';
 import { installSaves } from './core/saves.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
@@ -593,7 +594,7 @@ class Game {
     else if (k === 'sb-speed') { this.timeScale = +v; hud.toast('Their day', v === '1' ? 'At its own pace.' : `${v} times as fast.`, 3); }
     else if (k === 'sb-go') {
       const P = PLACES.find((p) => p.id === v); if (!P) return;
-      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2] }[v] || [0, 0];
+      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2], stairmid: [-0.5, 0], stairfoot: [-4, -0.5], round: [0, 8] }[v] || [0, 0];
       this.teleportTo(P.x + off[0], P.z + off[1]);
     } else if (k === 'sb-beat' && V) {
       const S = V.stories, A = ARCS.find((a) => a.id === v); if (!A) return;
@@ -896,8 +897,9 @@ class Game {
     this.post.update(dt, c.pos, this.camera, this.sunDir, this.sun.color, this.time);
 
     // safety net: never lose the player to a hole in the world
-    if (c.grounded && c.state === 'ground' && c.pos.y > -5) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
-    if (c.pos.y < -18) { this.phase.reset(this.character, c); c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
+    const fy = fallY(c.pos.x);   // (past the lip the ground is far below the valley's: layout.js fallY)
+    if (c.grounded && c.state === 'ground' && c.pos.y > fy + 13) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
+    if (c.pos.y < fy) { this.phase.reset(this.character, c); c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
 
     // interface
     hud.setDevice(input.lastDevice);
