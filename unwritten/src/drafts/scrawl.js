@@ -13,21 +13,34 @@
 //    forward, the abandoned arm swinging dead.
 //  - It STRIKES with the worked hand: rears up with the arm drawn back over its head, then a swipe
 //    down and across with the whole body thrown after it. What it reaches, it smudges.
+//  - Every stroke is READ the same way (drafts.js TELL_LEAD): while it winds up, the line it means to draw
+//    shows in front of it, grey; when the stroke is decided the line turns terracotta and the Draft
+//    flickers, with a dry tick, and the stroke lands a fixed beat later (0.3 s). A blow begun on that flicker
+//    turns it. Before the flicker it is committed: a blow tears it without stopping it.
+//  - Its other strokes: HELD (it rears up and waits, the arm trembling and the grey line redrawn, until he
+//    moves; it punishes a blow or a dodge thrown too early), the LONG ARM (from a few strides off it draws its
+//    arm back and a line to him, then sends the hand along the line, the arm left behind as construction),
+//    and the RULE (down on its haunches, it rules a line across the ground, presses it in black with a low
+//    scrape, and pushes it at him: that one cannot be turned, only jumped or dodged; rules.js).
 //  - It cannot hold a shape on written ground: it thins toward the last line and will not cross it.
 //  - When nothing has alarmed them it goes about its own life (life.js): tracing the still life,
 //    mirroring him across the line, reaching for the moths.
 
-import { Draft, clamp, lerp, ease, CONS, TERRA, INK } from './draft.js';
+import { Draft, clamp, lerp, ease, hash, CONS, TERRA, INK, GHOST, TELL_LEAD } from './draft.js';
 import { live, leaveLife } from './life.js';
 import { SCRAWL, GESTURE } from './anatomy.js';
 
-/** How a figure study moves: the Scrawl is deliberate; the Gesture (a quick sketch) darts. */
-const TEMPO = { run: 1, wind: 1, lunge: 1, measure: true, retreat: 0 };
+/** How a figure study moves and fights: the Scrawl is deliberate; the Gesture (a quick sketch) darts.
+ *  wind/lunge: how fast it winds up and strikes; held: how often a swipe is held back (0..1); reach, rule:
+ *  whether it has the long arm and the ruled line; dmg: what its swipe does; heavy: slower, deeper cues. */
+const TEMPO = { run: 1, wind: 1, lunge: 1, measure: true, retreat: 0, held: 0.25, reach: true, rule: true, dmg: 12, ruleCd: 9, reachCd: 6, hw: 3.2 };
+const tempo = (T) => ({ ...TEMPO, held: 0, reach: false, rule: false, ...T });
 
 export class Scrawl extends Draft {
   constructor(drafts, x, z, id, plan = SCRAWL) {
     super(drafts, plan, x, z, id);
-    this.T = plan.tempo || TEMPO;
+    this.T = plan.tempo ? tempo(plan.tempo) : TEMPO;
+    this.ruleCd = 3 + Math.random() * 3; this.reachCd = 2 + Math.random() * 3; this.rule = null; this.reachE = 0;
     this.measureCd = 0; this.corrCd = 3 + Math.random() * 4; this.corr = null; this.offs = [];
   }
 
@@ -40,15 +53,25 @@ export class Scrawl extends Draft {
 
   mend() { super.mend(); this.corr = null; this.offs = []; }
 
+  /** Begin a stroke: 'swipe' or 'held' (windup), 'rule', 'reach'. */
+  begin(pattern) {
+    this.pattern = pattern; this.told = false; this.unparry = pattern === 'rule'; this.tellT = null; this.W = null; this.reachE = 0;
+    this.enter(pattern === 'rule' || pattern === 'reach' ? pattern : 'windup');
+    this.drafts.onWindup(this);
+    if (pattern === 'held') this.drafts.note('held');
+  }
+
   think(dt, player, d) {
     const D = this.drafts, P = this.blank(), near = this.near;
     let a = this.faceYaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.look = clamp(a, -0.9, 0.9);
-    this.measureCd -= dt;
+    this.measureCd -= dt; this.ruleCd -= dt; this.reachCd -= dt;
+    if (this.ink > 0 && this.mode !== 'stagger') this.ink = Math.max(0, this.ink - dt * 0.6);
     this.corrections(dt);
     let moving = 0;
     this.erase = near * 0.3;
     switch (this.mode) {
       case 'life': {
+        if (this.arena) { moving = this.keepGround(dt, d); break; }
         if (D.hunting(this, d)) { leaveLife(this); if (this.T.measure) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 4; } else this.enter('stalk'); break; }
         if (d > 36) { leaveLife(this); this.enter('unsketch'); break; }
         moving = live(this, dt, player, d, P);
@@ -57,12 +80,15 @@ export class Scrawl extends Draft {
       case 'stalk': {
         this.turn(dt, 5);
         if (!D.hunting(this, d)) { this.enter('life'); break; }
-        const want = D.leashClamp(player.pos), tx = want.x - this.pos.x, tz = want.z - this.pos.z, td = Math.hypot(tx, tz);
+        const want = D.leashClamp(player.pos, this), tx = want.x - this.pos.x, tz = want.z - this.pos.z, td = Math.hypot(tx, tz);
         const T = this.T, sp = (d > 3 ? 1.8 : 1.15) * T.run, reach = T.measure ? 2.8 : 2.6;
         if (td > 1.5) { this.vel.set(tx / td * sp, 0, tz / td * sp); moving = 1; } else this.vel.multiplyScalar(0.8);
         P.lean = 0.1 * T.run;
+        const free = !D.leashBlocked(this.pos, player.pos, this), dy = Math.abs(player.pos.y - this.pos.y);
         if (T.measure && d > 5 && d < 14 && this.measureCd <= 0) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 5; }
-        else if (d < reach && this.cd <= 0 && !D.leashBlocked(this.pos, player.pos) && D.attackSlot(this)) { this.enter('windup'); D.onWindup(this); this.told = false; }
+        else if (T.rule && this.ruleCd <= 0 && this.cd <= 0 && d > 2.6 && d < 8 && dy < 1.2 && free && D.attackSlot(this)) { this.begin('rule'); this.ruleCd = T.ruleCd * (0.8 + Math.random() * 0.5); }
+        else if (T.reach && this.reachCd <= 0 && this.cd <= 0 && d > 3.6 && d < 7.5 && dy < 1.5 && free && D.attackSlot(this)) { this.begin('reach'); this.reachCd = T.reachCd * (0.8 + Math.random() * 0.5); }
+        else if (d < reach && this.cd <= 0 && free && D.attackSlot(this)) this.begin(Math.random() < T.held ? 'held' : 'swipe');
         else if (d < reach && this.cd <= 0) this.cd = 1.2;
         break;
       }
@@ -74,36 +100,93 @@ export class Scrawl extends Draft {
         break;
       }
       case 'windup': {
-        const W = 0.62 / this.T.wind;
-        P.windup = ease(clamp(this.t / (W * 0.8), 0, 1)); this.turn(dt, 8); this.vel.set(0, 0, 0);
-        // the tell: the stroke is decided a moment before it is drawn (a parry reads it; drafts.js)
-        if (!this.told && this.t >= W - 0.2) { this.told = true; D.onTell(this); }
-        if (this.t >= W) { this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
+        // rears up; the line it means to draw shows grey in front of it, then turns (the tell) a fixed beat before it lands
+        const held = this.pattern === 'held', base = 0.62 / this.T.wind, lead = TELL_LEAD - 0.08 / this.T.lunge;
+        if (this.W == null) this.W = held ? base + 0.45 + Math.random() * 0.45 : base;
+        // held: it waits for him to move first; if he dodges while it waits, it waits for him to come out of it
+        if (held && !this.told && player.state === 'dodge') this.W = Math.max(this.W, this.t + lead + 0.28);
+        P.windup = ease(clamp(this.t / (base * 0.8), 0, 1)); this.vel.set(0, 0, 0);
+        if (held && !this.told && this.t > base * 0.8) P.tremble = 1;
+        this.turn(dt, held && !this.told ? 6 : 8);
+        if (!this.told && this.t >= this.W - lead) { this.told = true; D.onTell(this); }
+        // a held stroke follows him out of a dodge thrown too early: the lunge reaches as far as he went
+        if (this.t >= this.W) { this.lungeMul = held ? clamp((d - 1.5) / 1.0, 1, 3) : 1; this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
         break;
       }
       case 'strike': {
         const k = clamp(this.t / (0.34 / this.T.lunge), 0, 1);
         P.windup = 1 - k; P.strike = Math.min(1, k * 2.2);
-        const sp = 6.5 * this.T.lunge * (1 - k * 0.7);
+        const sp = 6.5 * this.T.lunge * (this.lungeMul || 1) * (1 - k * 0.7);
         this.vel.set(Math.sin(this.strikeDir) * sp, 0, Math.cos(this.strikeDir) * sp);
-        if (!this.hurtDone && this.t > 0.08 / this.T.lunge && this.t < 0.28 / this.T.lunge && d < 2.0 && Math.abs(player.pos.y - this.pos.y) < 1.6) { this.hurtDone = true; D.hurtPlayer(this, 12); }
+        if (!this.hurtDone && this.t > 0.08 / this.T.lunge && this.t < 0.28 / this.T.lunge && d < 2.0 * Math.max(1, this.scale / 0.92) && Math.abs(player.pos.y - this.pos.y) < 1.6) {
+          this.hurtDone = true; D.hurtPlayer(this, this.T.dmg * (this.pattern === 'held' ? 1.2 : 1), this.T.heavy ? 8 : 6);
+        }
         if (k >= 1) this.enter('recover');
         break;
       }
+      case 'rule': {
+        // down on its haunches, the worked hand flat on the ground, the dead arm braced across it: a straightedge
+        const T = this.T, lay = 0.62 / T.wind, press = lay + 0.42 / T.wind;
+        this.vel.multiplyScalar(0.6);
+        if (!this.told) this.turn(dt, 4);
+        P.rule = ease(clamp(this.t / 0.4, 0, 1)); P.push = this.t > press ? ease(clamp((this.t - press) / 0.35, 0, 1)) : 0;
+        if (!this.rule && this.t > 0.22) this.rule = D.rules.lay(this, this.yaw, { hw: T.hw, speed: T.heavy ? 6.2 : 7, max: T.heavy ? 11 : 9.5, dmg: T.heavy ? 18 : 14 });
+        const r = this.rule;
+        if (r && r.phase === 'laid') { const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw); r.dx = dx; r.dz = dz; r.px = -dz; r.pz = dx; r.ox = this.pos.x + dx * 0.9; r.oz = this.pos.z + dz * 0.9; r.oy = this.pos.y; }
+        if (!this.told && this.t >= lay) { this.told = true; if (r) D.rules.press(r); D.onTell(this); }
+        if (r && r.phase === 'pressed' && this.t >= press) D.rules.release(r);
+        if (this.t >= press + 0.6) { this.rule = null; this.enter('recover'); this.recoverFor = 1.1; }
+        break;
+      }
+      case 'reach': {
+        // the worked arm drawn back, low; a line from the hand to him; then the hand sent along the line
+        const T = this.T, W = 0.78 / T.wind, lead = TELL_LEAD - 0.12;
+        this.vel.set(0, 0, 0);
+        if (!this.told) { this.turn(dt, 7); this.reachLen = Math.min(d + 0.9, 8.5); }
+        P.coil = ease(clamp(this.t / (W * 0.7), 0, 1));
+        if (!this.told && this.t >= W - lead) { this.told = true; this.reachYaw = this.yaw; D.onTell(this); }
+        if (this.t >= W) {
+          const u = this.t - W, out = clamp(u / 0.16, 0, 1), back = clamp((u - 0.3) / 0.28, 0, 1);
+          const prev = this.reachE; this.reachE = this.reachLen * ease(out) * (1 - ease(back));
+          P.coil = 0; P.reach = this.reachE;
+          if (out < 1 && prev === 0) D.onReach(this);
+          // the hand along the line: does it pass through him?
+          if (!this.hurtDone && out <= 1 && back === 0) {
+            const fx = Math.sin(this.reachYaw), fz = Math.cos(this.reachYaw), ex = player.pos.x - this.pos.x, ez = player.pos.z - this.pos.z;
+            const a = ex * fx + ez * fz, b = Math.abs(ex * fz - ez * fx), sh = this.pos.y + 1.55 * this.scale;
+            if (b < 0.55 && a > prev - 0.4 && a < this.reachE + 0.35 && player.pos.y < sh + 0.4 && player.pos.y + 1.7 > sh - 0.6) { this.hurtDone = true; D.hurtPlayer(this, T.heavy ? 14 : 10, 5); }
+          }
+          if (back >= 1) { this.reachE = 0; this.enter('recover'); this.recoverFor = 0.9; }
+        }
+        break;
+      }
       case 'recover': {
-        P.strike = 1 - ease(clamp(this.t / 0.5, 0, 1)); P.lean = 0.3 * (1 - this.t);
+        // after a stroke it is open: the longer the stroke, the longer it takes to gather itself
+        const RF = this.recoverFor || 0.75;
+        P.strike = this.pattern === 'swipe' || this.pattern === 'held' ? 1 - ease(clamp(this.t / 0.5, 0, 1)) : 0;
+        P.lean = 0.3 * Math.max(0, 1 - this.t); if (this.pattern === 'rule') P.rule = 1 - ease(clamp(this.t / RF, 0, 1));
         const R = this.T.retreat;
         if (R && this.t < R) {                     // a gesture darts back out of reach after it strikes
           const ax = this.pos.x - player.pos.x, az = this.pos.z - player.pos.z, al = Math.hypot(ax, az) || 1;
           this.vel.set(ax / al * 3.6, 0, az / al * 3.6); moving = 1;
         } else this.vel.multiplyScalar(0.8);
-        if (this.t > Math.max(0.75, R)) { this.enter('stalk'); this.cd = (1.1 + Math.random() * 0.8) * (R ? 0.7 : 1); }
+        if (this.t > Math.max(RF, R)) { this.enter('stalk'); this.recoverFor = 0; this.cd = (1.1 + Math.random() * 0.8) * (R ? 0.7 : 1); }
         break;
       }
     }
     this.walkPhase += dt * 6.2 * (moving ? (this.mode === 'life' ? 0.75 : 1) : 0.25);
     P.phase = this.walkPhase; P.amp = moving;
     return P;
+  }
+
+  /** Set down away from the Margin (drafts.spawn), with nothing alarmed: back to where it sleeps, and down to sleep. */
+  keepGround(dt, d) {
+    const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z, hd = Math.hypot(hx, hz);
+    if (this.drafts.hunting(this, d)) { this.enter(this.T.measure ? 'measure' : 'stalk'); this.measureCd = 7; return 0; }
+    if (hd > 0.6) { this.faceYaw = Math.atan2(hx, hz); this.turn(dt, 3); this.vel.set(hx / hd * 1.2, 0, hz / hd * 1.2); return 1; }
+    this.vel.multiplyScalar(0.7);
+    if (this.t > 4) this.enter('unsketch');
+    return 0;
   }
 
   /** Now and then a limb is rubbed out and drawn again somewhere else; the new line does not last either. */
@@ -193,11 +276,88 @@ export class Scrawl extends Draft {
       J.shL.rotation.z = lerp(J.shL.rotation.z, 0.9, SP); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.9, SP);
       J.pelvis.position.y += 0.04 * SP;
     }
+    const TR = P.tremble || 0;
+    if (TR > 0) {          // held: the arm up and back, trembling, waiting
+      const q = Math.sin(t * 37 + this.seed) * 0.06 + Math.sin(t * 23) * 0.04;
+      J.shR.rotation.x += q * TR; J.elR.rotation.x += q * 1.4 * TR; J.wrR.rotation.z += q * 2 * TR; J.head.rotation.z += 0.02 * Math.sin(t * 29) * TR;
+    }
+    const RU = P.rule || 0, PU = P.push || 0;
+    if (RU > 0) {          // the rule: down on its haunches, the worked hand flat on the ground ahead, the dead arm braced across it
+      J.pelvis.position.y -= 0.5 * RU; J.spine.rotation.x = lerp(J.spine.rotation.x, 0.95, RU); J.chest.rotation.x = lerp(J.chest.rotation.x, 0.35, RU);
+      J.chest.rotation.y = lerp(J.chest.rotation.y, 0, RU); J.neck.rotation.x = lerp(J.neck.rotation.x, -0.1, RU); J.head.rotation.x = lerp(J.head.rotation.x, -0.55, RU);
+      for (const [side, sg] of [['L', 1], ['R', -1]]) {
+        J['hip' + side].rotation.x = lerp(J['hip' + side].rotation.x, -1.45, RU); J['kn' + side].rotation.x = lerp(J['kn' + side].rotation.x, 2.1, RU);
+        J['ank' + side].rotation.x = lerp(J['ank' + side].rotation.x, -0.6, RU); J['hip' + side].rotation.z = lerp(J['hip' + side].rotation.z, sg * 0.3, RU);
+      }
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -0.9 - 0.75 * PU, RU); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.15, RU); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.1, RU); J.wrR.rotation.x = lerp(J.wrR.rotation.x, 0.9, RU);
+      J.shL.rotation.x = lerp(J.shL.rotation.x, -0.8, RU); J.shL.rotation.z = lerp(J.shL.rotation.z, -0.45, RU); J.elL.rotation.x = lerp(J.elL.rotation.x, -0.9, RU);
+    }
+    const CO = P.coil || 0, RE = P.reach || 0;
+    if (CO > 0) {          // the long arm, drawn back: low, wound away, the elbow cocked behind it
+      J.pelvis.position.y -= 0.18 * CO; J.spine.rotation.x = lerp(J.spine.rotation.x, 0.5, CO); J.chest.rotation.y = lerp(J.chest.rotation.y, -0.75, CO);
+      J.shR.rotation.x = lerp(J.shR.rotation.x, 0.75, CO); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.35, CO); J.elR.rotation.x = lerp(J.elR.rotation.x, -1.9, CO); J.wrR.rotation.x = lerp(J.wrR.rotation.x, -0.3, CO);
+      J.hipL.rotation.x = lerp(J.hipL.rotation.x, -0.7, CO); J.knL.rotation.x = lerp(J.knL.rotation.x, 0.9, CO); J.hipR.rotation.x = lerp(J.hipR.rotation.x, 0.35, CO);
+      J.shL.rotation.x = lerp(J.shL.rotation.x, -0.5, CO);
+    }
+    if (RE > 0) {          // and sent: the arm straight at him, the hand going on along the line by itself
+      const k = clamp(RE / 1.2, 0, 1), base = (this.plan.joints.find((j) => j.n === 'wrR').pos[1]);
+      J.spine.rotation.x = lerp(J.spine.rotation.x, 0.35, k); J.chest.rotation.y = lerp(J.chest.rotation.y, 0.25, k);
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -1.5, k); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.12, k); J.elR.rotation.x = lerp(J.elR.rotation.x, 0, k); J.wrR.rotation.x = lerp(J.wrR.rotation.x, 0, k);
+      J.wrR.position.y = base - Math.max(0, RE - 1.15 * this.scale) / this.scale;
+      J.hipL.rotation.x = lerp(J.hipL.rotation.x, -0.9, k); J.knL.rotation.x = lerp(J.knL.rotation.x, 0.7, k);
+    }
     for (const [jn, rx, rz, k] of this.offs || []) { const e = ease(clamp(k, 0, 1)); J[jn].rotation.x += rx * e; J[jn].rotation.z += rz * e; }
+  }
+
+  /**
+   * What it means to draw, drawn before it is drawn (the tells): the swipe's arc in front of it, grey while it
+   * winds (trembling and redrawn when held), terracotta once decided; the long arm's line from its hand to him;
+   * once sent, the stretched arm as two construction lines. (The rule's line is drawn by rules.js.)
+   */
+  tellLines(seg, bold, T) {
+    const m = this.mode;
+    if (m === 'windup' || (m === 'strike' && !this.hurtDone && this.t < 0.2)) {
+      const R = T[4], F = T[5], s = this.scale, y0 = this.pos.y + 1.15 * s, told = this.told;
+      const yw = m === 'strike' ? this.strikeDir : this.yaw;
+      F.set(Math.sin(yw), 0, Math.cos(yw)); R.set(F.z, 0, -F.x);
+      const held = this.pattern === 'held' && !told, w = held ? 0.06 : 0.012, k = told ? 1 : clamp(this.t / 0.3, 0, 1);
+      const N = 10, col = told ? TERRA : GHOST;
+      let px = 0, py = 0, pz = 0;
+      for (let i = 0; i <= N; i++) {
+        const a = i / N, u = -1 + 2 * a;          // from high on the worked side, down and across
+        if (a > k) break;
+        const reach = (0.85 + 0.45 * (1 - u * u)) * s, side = -0.95 * u * s, h = 0.75 * u * s;
+        const x = this.pos.x + F.x * reach + R.x * side, y = y0 - h, z = this.pos.z + F.z * reach + R.z * side;
+        if (i) (told ? bold : seg)(px, py, pz, x, y, z, w, col);
+        px = x; py = y; pz = z;
+      }
+      if (told) {           // the head of the stroke: an arrow-tick where it will land
+        const x = px, y = py, z = pz;
+        seg(x, y, z, x - R.x * 0.18 * s + F.x * 0.1, y + 0.12 * s, z - R.z * 0.18 * s + F.z * 0.1, 0.004, TERRA);
+        seg(x, y, z, x - R.x * 0.2 * s - F.x * 0.12, y - 0.02, z - R.z * 0.2 * s - F.z * 0.12, 0.004, TERRA);
+      }
+    } else if (m === 'reach') {
+      const hand = this.handPos(), told = this.told, yw = told ? this.reachYaw : this.yaw, L = this.reachLen || 5;
+      const fx = Math.sin(yw), fz = Math.cos(yw), y = this.pos.y + 1.4 * this.scale;
+      if (this.reachE <= 0) {   // coiled: the line from its hand to him, dashed grey, then solid terracotta
+        const sx = this.pos.x + fx * 0.6, sz = this.pos.z + fz * 0.6;
+        const grow = told ? 1 : clamp(this.t / 0.4, 0, 1);
+        for (let d = 0; d < L * grow; d += told ? 0.5 : 0.36) {
+          const e = Math.min(L * grow, d + (told ? 0.5 : 0.22));
+          (told ? bold : seg)(sx + fx * d, y, sz + fz * d, sx + fx * e, y, sz + fz * e, told ? 0.006 : 0.004, told ? TERRA : CONS);
+        }
+      } else {                 // sent: the forearm stretched to the hand, as construction
+        const el = T[3].setFromMatrixPosition(this.J.elR.matrixWorld);
+        const R = T[4].set(fz, 0, -fx).multiplyScalar(0.04 * this.scale);
+        for (const sg of [1, -1]) seg(el.x + R.x * sg, el.y, el.z + R.z * sg, hand.x + R.x * sg * 0.6, hand.y, hand.z + R.z * sg * 0.6, 0.004, CONS);
+        for (let d = 0.6; d < el.distanceTo(hand) - 0.2; d += 0.7) { const p = T[2].copy(hand).sub(el).normalize().multiplyScalar(d).add(el); seg(p.x - R.x * 1.3, p.y - 0.04, p.z - R.z * 1.3, p.x + R.x * 1.3, p.y + 0.04, p.z + R.z * 1.3, 0.003, CONS); }
+      }
+    }
   }
 
   /** Measuring: a sight line from its eye past its thumb to what it measures (and the height of it, bracketed); tracing: the line it has drawn. */
   extraLines(seg, bold, ring, circle, T) {
+    this.tellLines(seg, bold, T);
     const tr = this.trail;
     for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; seg(a[0], a[1], a[2], b[0], b[1], b[2], 0.004, TERRA); }
     // the face it keeps drawing itself: an eye, the other eye, a mouth (until a correction takes the head)

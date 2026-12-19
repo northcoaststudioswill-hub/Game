@@ -30,6 +30,9 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const ease = (x) => x * x * (3 - 2 * x);
 export const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 export const BOIL = 12;                         // redraws per second
+/** Every stroke that can be turned is decided this long before it lands: the flicker, then the stroke. */
+export const TELL_LEAD = 0.30;
+const NOT_ALIVE = new Set(['sketch', 'draw', 'unsketch', 'inked', 'shatter', 'gone', 'finished']);
 
 // stroke colours (linear): ink, construction, pentimento, terracotta, ground
 const COL = [[0.018, 0.015, 0.014], [0.075, 0.066, 0.06], [0.28, 0.26, 0.24], [0.36, 0.09, 0.035], [0.045, 0.04, 0.036]];
@@ -96,17 +99,24 @@ export class Draft {
   get z() { return this.pos.z; }
   get y0() { return this.pos.y; }
   get top() { return this.pos.y + this.height; }
-  get alive() { return !['sketch', 'draw', 'unsketch', 'inked', 'shatter', 'gone', 'finished'].includes(this.mode); }
+  get alive() { return !NOT_ALIVE.has(this.mode); }
+  /** After him (not about its own life): what Focus prefers when it picks a new one. */
+  get hunting() { const m = this.mode; return m !== 'life' && this.alive; }
   /** What the ray's aim assist asks of a target: 'standing' while it can be hit. */
   get state() { return this.alive ? 'standing' : 'down'; }
   get ranged() { return false; }
+  /** Winding up or in the middle of a stroke at him (what attackSlot counts). */
+  get committed() { const m = this.mode; return m === 'windup' || m === 'strike' || m === 'rule' || m === 'reach'; }
+  /** Its stroke is decided and coming: the moment to read (targeting turns a blow to it first). */
+  get threat() { return (this.committed && this.told && !this.hurtDone) || false; }
 
   /** A hit from the ray (ray: true, power 2.2 and up) or a blow (power 1 to ~7). Returns true if it connected. */
   strike(point, dx, dz, power, ray = false) {
     if (!this.alive) return false;
     const held = this.mode === 'bound';
     if (!ray && !this.reaches(point)) return false;      // a blow has to touch it
-    const open = this.mode === 'stagger' ? 1.35 : 1;      // reeling (struck, or a stroke turned aside), it is open
+    // reeling (struck, or a stroke turned aside), it is open; broken (a parry, a heavy), more so
+    const open = this.mode === 'stagger' ? (this.broken ? 1.5 : 1.35) : 1;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * (held ? 1.6 : 1) * open;   // bound in his line, it tears more easily
     this.flash = 1; this._ghostNow = true;
     const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
@@ -115,10 +125,21 @@ export class Draft {
     this.drafts.onHit(this, point, ray);
     const l = Math.hypot(dx, dz) || 1;
     if (this.hp <= 0.05) { this.enter('inked'); this.vel.set(dx / l * 1.5, 0, dz / l * 1.5); return true; }
-    // met during its tell by a blow that lands first: read, and turned, the same as a parry
-    if (!ray && this.mode === 'windup' && this.told) { this.drafts.parry(this); return true; }
-    this.enter('stagger'); const k = ray ? 5.5 : Math.min(8, 4 + power); this.vel.set(dx / l * k, 0, dz / l * k);
+    // met during its tell by a blow that lands first (before its stroke reaches him): read, and turned, the same as a parry
+    if (!ray && this.committed && this.told && !this.hurtDone && !this.unparry) { this.drafts.parry(this); return true; }
+    const heavy = !ray && power >= 1.75;                 // the heavy, the plunge, a riposte, a run-in third blow
+    // committed to a stroke it has not decided yet, or too worked to be moved (poise): a light blow tears it
+    // without moving it. A heavy breaks it; so, for the poised, does every few blows.
+    if (this.mode !== 'stagger' && this.mode !== 'bound' && !heavy) {
+      const guard = (this.committed && !this.told) || this.mode === 'rule' || (this.poise && (this.guardHits = (this.guardHits || 0) + 1) % this.poise !== 0);
+      if (guard) { this.vel.multiplyScalar(0.3); this.drafts.onGuard(this, point, ray); return true; }
+    }
+    if (this.rule) { this.drafts.rules.cancel(this.rule); this.rule = null; }
+    this.broken = heavy || (!!this.poise && !ray);
+    this.staggerFor = this.broken ? (this.poise ? 1.6 : 1.0) : 0;
+    this.enter('stagger'); const k = ray ? 5.5 : Math.min(8, 4 + power) * (this.poise ? 0.55 : 1); this.vel.set(dx / l * k, 0, dz / l * k);
     this.ink = Math.max(this.ink, ray ? 0.45 : 0);
+    if (this.broken) this.drafts.onBreak(this, dx / l, dz / l);
     return true;
   }
 
@@ -201,7 +222,9 @@ export class Draft {
       case 'stagger': {
         this.erase = this.near * 0.3; this.vel.multiplyScalar(Math.exp(-dt * 6)); this.ink = Math.max(0, this.ink - dt * 0.5);
         const sf = this.staggerFor || 0.5;              // a parried stroke reels for longer
-        if (this.t > sf) { this.enter('stalk'); this.cd = 0.6; this.staggerFor = 0; }
+        if (this.t > sf) { this.enter('stalk'); this.cd = 0.6; this.staggerFor = 0; this.broken = false; this.tellT = null; }
+        // broken: down on one knee a moment, the worked arm dropped, before it gathers itself
+        if (this.broken) { const k = clamp(this.t / sf, 0, 1); return this.blank({ stagger: 0.35 * (1 - k), crouch: 0.55 * Math.sin(Math.min(1, k * 1.3) * Math.PI) + 0.04 * Math.sin(this.t * 9) }); }
         return this.blank({ stagger: 1 - this.t / sf });
       }
       case 'bound': {
@@ -244,7 +267,7 @@ export class Draft {
     const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z, d = Math.hypot(dx, dz);
     this.t += dt; this.cd = Math.max(0, this.cd - dt);
     this.faceYaw = Math.atan2(dx, dz); this.dist = d;
-    this.near = D.leashNear(this.pos);
+    this.near = D.leashNear(this.pos, this);
     this.moving = 0;
     const P = this.common(dt, d) || this.think(dt, player, d, dx, dz);
     // movement, with the world's walls and the leash
@@ -254,7 +277,7 @@ export class Draft {
       D.separate(this);
       const p = this._p || (this._p = new V()); p.copy(this.pos);
       W.resolve(p, 0.3, 1.5, 0.15); this.pos.x = p.x; this.pos.z = p.z;
-      D.leashApply(this.pos);
+      D.leashApply(this.pos, this);
     }
     this.syncGround();
     if (this.hopV !== 0 || this.hopY > 0) {

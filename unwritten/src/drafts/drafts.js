@@ -19,6 +19,9 @@ import { leaveLife } from './life.js';
 import { Crumbs } from './crumbs.js';
 import { Sitter } from './sitter.js';
 import { Portraits, portraitText } from './portrait.js';
+import { Overdrawn } from './overdrawn.js';
+import { Rules } from './rules.js';
+import { cue } from './cues.js';
 const SEEN_KEY = 'unwritten.drafts.seen';
 const DONE_KEY = 'unwritten.drafts.finished';        // the ones he finished: index -> [x, z, yaw]
 
@@ -32,6 +35,11 @@ const REACH = 11;                       // how far onto written ground a thrown 
 const MAX_STROKES = 36, STROKE_SEGS = 14;
 const MAX_KEPT = 6, KEPT_SEGS = 88, KEPT_N = 40;
 const GRAV = 7.5, STROKE_SPEED = 15;
+export { TELL_LEAD } from './draft.js';
+/** A blow of his begun up to this long before the flicker still reads it. */
+const PARRY_EARLY = 0.12;
+/** After a stroke lands on him, no other Draft's stroke lands for this long (two of them cannot pin him). */
+const GRACE = 0.5;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 // where they sleep: [x, z, kind]
@@ -92,6 +100,57 @@ export class Drafts {
     this.marks = this.margin.marks();
     // what the corrections shed: eraser crumbs, alive (crumbs.js)
     this.crumbs = new Crumbs(this); this.group.add(this.crumbs.mesh);
+    // lines ruled across the ground at him (rules.js); fights set down away from the Margin (spawn())
+    this.rules = new Rules(this); this.group.add(this.rules.mesh);
+    this.arenas = [];
+  }
+
+  /**
+   * Sets a Draft down somewhere other than the Margin, for a fight another part of the world places (the
+   * Descent's arena). It sleeps as a ruled ring at (x, z) until he comes onto its ground, then draws itself up
+   * and fights there; it will not leave that ground (a ring of radius `r` round the fight's centre).
+   *
+   *   opts.x, opts.z     where it sleeps (required)
+   *   opts.y             a height hint for the first ground lookup (default: the ground under x, z from 40 m up)
+   *   opts.kind          'scrawl' | 'gesture' | 'hatcher' | 'overdrawn' (default 'scrawl')
+   *   opts.arena         { x, z, r } the ground it keeps to and wakes on (default: a ring of 9 m round x, z).
+   *                      Drafts given the same arena object (===) share one alarm.
+   *   opts.wake          how far past the ring's edge he may stand before it wakes (default 0.5)
+   *   opts.rebuild       { x, y, z }: if he comes apart while this fight is on, he is rebuilt here (e.g. the rest area)
+   *   opts.respawn       seconds after it comes apart before it is drawn again (only once he is off its ground);
+   *                      false (default) for never
+   *   opts.onFelled(d)   called once when it comes apart
+   * Returns the Draft. drafts.despawn(d) takes it away again.
+   */
+  spawn(opts) {
+    const kind = opts.kind || 'scrawl', i = this.list.length;
+    const s = kind === 'hatcher' ? new Hatcher(this, opts.x, opts.z, 40 + i) : kind === 'gesture' ? new Gesture(this, opts.x, opts.z, 40 + i)
+      : kind === 'overdrawn' ? new Overdrawn(this, opts.x, opts.z, 40 + i) : new Scrawl(this, opts.x, opts.z, 40 + i);
+    let a = opts.arena && this.arenas.find((o) => o.src === opts.arena);
+    if (!a) {
+      const A0 = opts.arena || { x: opts.x, z: opts.z, r: 9 };
+      a = { src: opts.arena || null, x: A0.x, z: A0.z, r: A0.r ?? 9, wake: opts.wake ?? 0.5, rebuild: opts.rebuild || null, alarm: 0, y: opts.y };
+      this.arenas.push(a);
+    } else if (opts.rebuild) a.rebuild = opts.rebuild;
+    s.arena = a; s.spawnOpts = opts; s.habit = 'arena';
+    s.pos.y = opts.y != null ? opts.y + 0.5 : 40; s.syncGround(); s.home.y = s.pos.y; s.vis.copy(s.pos);
+    this.list.push(s); this._all = null; this.group.add(s.group);
+    return s;
+  }
+  despawn(s) {
+    const i = this.list.indexOf(s); if (i < 0 || !s.arena) return;
+    this.list.splice(i, 1); this._all = null; this.group.remove(s.group); s.dispose();
+    if (!this.list.some((o) => o.arena === s.arena)) this.arenas.splice(this.arenas.indexOf(s.arena), 1);
+  }
+
+  /** The fights set down by spawn(): he steps onto one's ground and all of its Drafts wake; off it a while, they settle. */
+  updateArenas(dt) {
+    const c = this.app.controller.pos;
+    for (const a of this.arenas) {
+      const d = Math.hypot(c.x - a.x, c.z - a.z), on = d < a.r + a.wake && (a.y == null || Math.abs(c.y - a.y) < 4);
+      if (on && this.time > (this.calmUntil || 0)) a.alarm = 1;
+      else if (a.alarm > 0) a.alarm = Math.max(0, a.alarm - dt / (d > a.r + 12 ? 2 : 8));
+    }
   }
 
   /** Something he has seen them do, for the journal (once each). */
@@ -106,20 +165,27 @@ export class Drafts {
   /** Every Draft that walks: the sleepers and the Sitter. */
   get all() { return this._all || (this._all = [...this.list, this.sitter]); }
 
-  // ---- the leash: the last line
-  leashNear(pos) { return smooth(lineZ(pos.x) - 3.2, lineZ(pos.x) - LEASH, pos.z); }
-  leashApply(pos) { const m = lineZ(pos.x) - LEASH; if (pos.z > m) pos.z = m; }
-  leashClamp(pp) { const m = lineZ(pp.x) - LEASH; return { x: pp.x, z: Math.min(pp.z, m) }; }
+  // ---- the leash: the last line (or, for one set down somewhere by spawn(), the ring of its own ground)
+  leashNear(pos, s) { if (s && s.arena) return 0; return smooth(lineZ(pos.x) - 3.2, lineZ(pos.x) - LEASH, pos.z); }
+  leashApply(pos, s) {
+    if (s && s.arena) { const a = s.arena, dx = pos.x - a.x, dz = pos.z - a.z, d = Math.hypot(dx, dz); if (d > a.r) { pos.x = a.x + dx / d * a.r; pos.z = a.z + dz / d * a.r; } return; }
+    const m = lineZ(pos.x) - LEASH; if (pos.z > m) pos.z = m;
+  }
+  leashClamp(pp, s) {
+    if (s && s.arena) { const a = s.arena, dx = pp.x - a.x, dz = pp.z - a.z, d = Math.hypot(dx, dz), k = d > a.r ? a.r / d : 1; return { x: a.x + dx * k, z: a.z + dz * k }; }
+    const m = lineZ(pp.x) - LEASH; return { x: pp.x, z: Math.min(pp.z, m) };
+  }
   /** True when he is out of reach of the nearest ground a Draft may stand on. */
-  leashBlocked(pos, pp) {
+  leashBlocked(pos, pp, s) {
+    if (s && s.arena) { const a = s.arena; return Math.hypot(pp.x - a.x, pp.z - a.z) > a.r + 1.7; }
     const m = lineZ(pos.x) - LEASH;
     return pp.z > m && Math.hypot(pp.x - pos.x, pp.z - Math.min(pos.z, m)) > 2.0 && pp.z - m > 1.7;
   }
   /** At most two of them go for him at once; the rest circle. */
-  attackSlot(s) { let n = 0; for (const o of this.list) if (o !== s && (o.mode === 'windup' || o.mode === 'strike')) n++; return n < 2; }
+  attackSlot(s) { let n = 0; for (const o of this.list) if (o !== s && o.committed) n++; return n < 2; }
   throwSlot(s) { let n = 0; for (const o of this.list) if (o !== s && o.mode === 'throw') n++; return n < 2; }
   /** Whether a stroke thrown now could still reach him before the written ground rubs it out. */
-  inRange(pp) { return pp.z < lineZ(pp.x) + REACH - 1.5; }
+  inRange(pp, s) { return (s && s.arena) ? true : pp.z < lineZ(pp.x) + REACH - 1.5; }
 
   /** Three strokes leave the hand, aimed a little ahead of where he is going, fanned. */
   throwStrokes(s, player) {
@@ -132,7 +198,7 @@ export class Drafts {
       const spread = (i - 1) * 0.55, tx = aim.x - hand.x, tz = aim.z - hand.z, l = Math.hypot(tx, tz) || 1;
       const px = -tz / l * spread, pz = tx / l * spread;
       const v = new V((tx + px) / T, (aim.y - hand.y) / T + 0.5 * GRAV * T + (i === 1 ? 0 : 0.4), (tz + pz) / T);
-      this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0 });
+      this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0, free: !!s.arena, from: s });
     }
     this.app.sound.scratch(hand, 3);
     if (s.dist < 18) this.note('throw');
@@ -148,13 +214,13 @@ export class Drafts {
       k.v.y -= GRAV * dt;
       k.p.addScaledVector(k.v, dt);
       // the written ground rubs it out
-      const over = k.p.z - lineZ(k.p.x);
+      const over = k.free ? 0 : k.p.z - lineZ(k.p.x);
       if (over > REACH - 2) k.fade = Math.max(0, Math.min(k.fade, (REACH - over) / 2));
       if (k.fade <= 0) { k.stuck = true; k.life = 99; continue; }
       // him: a capsule from his shins to his head
       const hy = Math.min(Math.max(k.p.y, c.pos.y + 0.25), c.pos.y + 1.6);
       if (Math.hypot(k.p.x - c.pos.x, k.p.y - hy, k.p.z - c.pos.z) < 0.42) {
-        if (!c.invulnerable) { this.hurtPlayer({ pos: new V(ax, ay, az) }, 7, 3.5); k.stuck = true; k.life = 1.6; k.p.set(c.pos.x, k.p.y, c.pos.z); continue; }
+        if (!c.invulnerable && !(this.graceT > 0)) { this.hurtPlayer({ pos: new V(ax, ay, az), }, 7, 3.5); k.stuck = true; k.life = 1.6; k.p.set(c.pos.x, k.p.y, c.pos.z); continue; }
       }
       // walls and the ground
       const f = W.cameraCast(ax, ay, az, k.p.x, k.p.y, k.p.z, 0.02);
@@ -192,9 +258,9 @@ export class Drafts {
   }
 
   /** They draw themselves up whenever he comes near the Margin (to hunt, or to live). */
-  canWake(s, d) { return d < 24 && this.time > (this.calmUntil || 0); }
+  canWake(s, d) { if (s.arena) return s.arena.alarm > 0 && this.time > (this.calmUntil || 0); return d < 24 && this.time > (this.calmUntil || 0); }
   /** Whether a Draft should be after him (the shared alarm, and him near enough to matter). */
-  hunting(s, d) { return this.alarm > 0.3 && d < 26 && (s === this.sitter || !this.duel); }
+  hunting(s, d) { if (s.arena) return s.arena.alarm > 0.3 && d < 30; return this.alarm > 0.3 && d < 26 && (s === this.sitter || !this.duel); }
   /** While the Sitter is up and he is at its stand, the others hang back and watch: it is its fight. */
   get duel() {
     const S = this.sitter, c = this.app.controller.pos;
@@ -268,7 +334,11 @@ export class Drafts {
   // ---- events from the Scrawls
   onWake(s) {
     this.app.sound.scratch(s.pos, 1);
-    this.note(s.ranged ? 'hatcher' : s.kind === 'gesture' ? 'gesture' : 'woke');
+    this.note(s.ranged ? 'hatcher' : s.kind === 'gesture' ? 'gesture' : s.kind === 'overdrawn' ? 'overdrawn' : 'woke');
+    if (s.kind === 'overdrawn' && !this.seen.has('overdrawn-told')) {
+      this.seen.add('overdrawn-told');
+      this.app.hud.toast('Drawn over and over', '<i>Every line of it is there four or five times, and the paper has gone grey with them. None of them was ever chosen.</i><br><small>Light blows tear it without moving it. A heavy, a plunge, a turned stroke or every fourth blow puts it down on one knee.</small>', 9);
+    }
     if (s.kind === 'gesture' && !this.gestureSeen && this.woken) {
       this.gestureSeen = true;
       this.app.hud.toast('A quick one', '<i>Hardly drawn at all: one long curve from the crown to the trailing foot, and a hand. It does not stop to measure you.</i><br><small>Watch for the flick before it strikes: strike back just as it comes, and you turn it aside.</small>', 8);
@@ -283,6 +353,7 @@ export class Drafts {
     }
   }
   onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
+  onReach(s) { cue(this.app.sound, 'reach', s.pos, s.heavy ? 1.3 : 1); this.note('longarm'); }
   onLunge(s) { this.app.sound.whoosh(s.pos, s.bodyR ? 1.3 : 0.8); }
 
   // ---- the Sitter (sitter.js)
@@ -322,7 +393,17 @@ export class Drafts {
     for (let i = 0; i < 2; i++) this.kept.push({ x: s.pos.x + (i ? 1.2 : -1.2), y: s.pos.y, z: s.pos.z + 0.6, t: 0, seed: s.seed * 37 + i, got: -1 });
   }
   /** The moment the stroke is decided: it flickers (the parry window opens with it). */
-  onTell(s) { s.flash = Math.max(s.flash, 0.9); s.tellT = this.time; if (s.dist < 12) this.app.sound.tick(s.pos, 3); }
+  onTell(s) {
+    s.tellT = this.time;
+    s._step = -1;        // drawn again at once, not at its next boil (up to 1/12 s late): the tell must be on time
+    if (s.unparry) { s.ink = Math.max(s.ink, 0.6); if (s.dist < 16) cue(this.app.sound, 'pressed', s.pos, s.heavy ? 1.3 : 1); return; }
+    s.flash = Math.max(s.flash, 0.9);
+    if (s.dist < 16) { this.app.sound.tick(s.pos, s.heavy ? 0 : 3); cue(this.app.sound, 'decided', s.pos, s.heavy ? 1.3 : 1); }
+    if (!this.seen.has('tells-told') && !s.ranged && s.dist < 8 && this.woken) {
+      this.seen.add('tells-told');
+      this.app.hud.toast('Decided', '<i>Before it strikes, the line it means to draw shows, grey, then turns the colour of fired clay: the stroke is decided.</i><br><small>Strike on that flicker to turn it. A line pressed in black, with a low scrape, cannot be turned: jump it or dodge.</small>', 8);
+    }
+  }
   onPluck(s) { this.app.sound.scratch(s.pos, 2); }
   /** A foot (or a knuckle) coming down: one soft stroke of pencil, near him only. */
   onStep(s) { if (s.dist < 14) this.app.sound.scratch(s.pos, 4); }
@@ -330,6 +411,7 @@ export class Drafts {
   onCorrect(s) {
     if (s.dist < 18) { this.app.sound.scratch(s.pos, 5); this.note(s.mode === 'redraw' ? 'redraw' : 'correct'); }
     // where it rubbed: crumbs fall
+    if (s.arena) return;          // crumbs keep to the Margin (crumbs.js lives there)
     const j = s.corr && s.J[s.corr.ch[s.corr.ch.length - 1]], p = j ? j.getWorldPosition(this._p) : this._p.set(s.pos.x, s.pos.y + s.height * 0.7, s.pos.z);
     this.crumbs.spawn(p.x, p.y, p.z, Math.random() < 0.4 ? 2 : 1, 0.75);
     if (this.app.lives) this.app.lives.note('crumb-born', s.pos.x, s.pos.z, 14);
@@ -337,15 +419,37 @@ export class Drafts {
   onMeasure(s) { if (s.dist < 16) this.note('measure'); }
   onGroom(s) {
     if (s.dist < 18) this.app.sound.scratch(s.pos, 5);
-    if (Math.random() < 0.5) { const h = s.handPos(); this.crumbs.spawn(h.x, h.y, h.z, 1, 0.7); }
+    if (!s.arena && Math.random() < 0.5) { const h = s.handPos(); this.crumbs.spawn(h.x, h.y, h.z, 1, 0.7); }
   }
   onHit(s, point, isRay) {
     const A = this.app;
-    this.kbEnemy = s; this.alarm = 1;
+    this.kbEnemy = s; if (s.arena) s.arena.alarm = 1; else this.alarm = 1;
     A.sound.ink(point, isRay);
     if (!isRay && !s.ranged) this.note('struck');
     if (A.post) A.post.pulse('erase', isRay ? 0.35 : 0.2);
   }
+  /** A blow that tore it without moving it: it was committed to its stroke, or too worked to be pushed about. */
+  onGuard(s, point, isRay) {
+    const A = this.app;
+    A.hitStop = Math.max(A.hitStop || 0, 0.03); s.flash = Math.max(s.flash, 0.5);
+    A.sound.clack(point, 0.5);
+    if (!this.seen.has('guard-told') && !isRay && s.dist < 6) {
+      this.seen.add('guard-told');
+      A.hud.toast('It did not stop', '<i>The blow tore it, and it went on drawing itself back for the stroke.</i><br><small>Once one rears up it will not be struck out of it. Wait for the flicker, or step away.</small>', 7);
+    }
+  }
+  /** Its guard broken (a parry, a heavy, a plunge, a riposte): down on one knee a moment, open. */
+  onBreak(s, fx, fz) {
+    const A = this.app;
+    cue(A.sound, 'break', s.pos, s.poise ? 1.3 : 1);
+    A.hitStop = Math.max(A.hitStop || 0, s.poise ? 0.12 : 0.09);
+    A.cam.kick(fx * 0.06, -0.03, fz * 0.06, 1.2); A.cam.shake = Math.max(A.cam.shake, 0.05);
+    A.input.rumble(0.6, 0.8, 160);
+    s.flash = 1; s.ink = Math.max(s.ink, 0.4);
+    if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.4);
+    this.note('broken');
+  }
+
   onShatter(s) {
     const A = this.app;
     A.sound.unmake(s.pos);
@@ -358,7 +462,9 @@ export class Drafts {
     }
     if (s === this.sitter) this.sitterFelled(s);
     else this.goneT.set(s, 0);
-    this.crumbs.spawn(s.pos.x, s.pos.y + 0.8, s.pos.z, 5, 0.85);
+    if (!s.arena) this.crumbs.spawn(s.pos.x, s.pos.y + 0.8, s.pos.z, 5, 0.85);
+    if (s.spawnOpts && s.spawnOpts.onFelled) { try { s.spawnOpts.onFelled(s); } catch (e) { console.error(e); } }
+    for (let i = 1; i < (s.keptN || 1); i++) { if (this.kept.length >= MAX_KEPT) this.kept.shift(); this.kept.push({ x: s.pos.x + (i % 2 ? 1.1 : -1.1), y: s.pos.y, z: s.pos.z + 0.5, t: 0, seed: s.seed * 37 + i, got: -1 }); }
     if (this.kept.length >= MAX_KEPT) this.kept.shift();
     this.kept.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, t: 0, seed: s.seed * 31 + this.felled, got: -1 });
   }
@@ -401,7 +507,10 @@ export class Drafts {
    */
   parried(s) {
     const c = this.app.controller;
-    if (c.state !== 'attack' || c.stateT > 0.55) return false;   // begun at the tell or after it
+    if (c.state !== 'attack' || s.unparry) return false;
+    if (!s.enter) { if (c.stateTime > 0.4) return false; }      // a thrown stroke: struck as it lands, batted away
+    // a Draft's own stroke: begun at the flicker (a hair before it counts), and still in its first half second
+    else if (s.tellT == null || c.stateTime > 0.55 || this.time - c.stateTime < s.tellT - PARRY_EARLY) return false;
     const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
     return (Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz) / d > 0.35;
   }
@@ -410,7 +519,7 @@ export class Drafts {
   parry(s) {
     const A = this.app, c = A.controller;
     const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
-    s.staggerFor = 1.25; s.enter('stagger'); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
+    s.staggerFor = s.poise ? 1.7 : 1.25; s.broken = true; s.enter('stagger'); s.tellT = null; s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
     A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
     A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04); A.input.rumble(0.5, 0.9, 140);
     if (A.burst) A.burst.spawn(this._p.set(s.pos.x, s.pos.y + 1.1, s.pos.z), dx / d, dz / d, 1.2, true);
@@ -421,8 +530,10 @@ export class Drafts {
     if (this.parries === 1) A.hud.toast('Read', '<i>You saw the stroke before it was drawn, and turned it.</i><br><small>Strike back just as one strikes, facing it, and it reels open.</small>', 6);
   }
 
-  hurtPlayer(s, amount, push = 6) {
+  /** A stroke reaches him. opts.unparry: it cannot be turned (only jumped or dodged). */
+  hurtPlayer(s, amount, push = 6, opts = null) {
     const A = this.app, c = A.controller;
+    const unp = !!(opts && opts.unparry) || !!s.unparry;
     if (c.invulnerable) {
       A.sound.whoosh(c.pos, 0.5);
       // a perfect dodge: out of the way just as it came, a breath of slow time and an opening
@@ -437,18 +548,23 @@ export class Drafts {
       }
       return;
     }
-    if (this.parried(s) && !s.enter) {                        // a thrown hatch-stroke, struck as it lands: batted away
+    if (!unp && !s.enter && this.parried(s)) {                        // a thrown hatch-stroke, struck as it lands: batted away
       A.sound.clack(s.pos, 0.6); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(0.2, 0.7, 70);
       return;
     }
-    if (this.parried(s)) { this.parry(s); return; }
+    if (!unp && this.parried(s)) { this.parry(s); return; }
+    if (this.graceT > 0) return;                      // just struck: a breath before the next can land
     A.player.damage(amount, 'scrawl');
+    this.graceT = GRACE; this.lastHurt = amount;
+    // a hard stroke knocks him off his line: a short stagger (no blow, no jump, slowed), never long enough to pin him
+    const hard = amount >= 14;
+    if (c.hurt) c.hurt(hard);
     this.sinceHurt = 0; this.sinceBlow = 0; c.posing = false;   // a blow breaks any pose
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;
     this.kb.set(dx / d * push, 0, dz / d * push);
     A.sound.smudge(c.pos);
-    A.cam.shake = Math.max(A.cam.shake, 0.07); A.hitStop = Math.max(A.hitStop || 0, 0.06); A.input.rumble(1, 0.4, 200);
-    A.cam.kick(dx / d * 0.09, 0.02, dz / d * 0.09, 0);
+    A.cam.shake = Math.max(A.cam.shake, hard ? 0.1 : 0.07); A.hitStop = Math.max(A.hitStop || 0, hard ? 0.09 : 0.06); A.input.rumble(1, 0.4, hard ? 260 : 200);
+    A.cam.kick(dx / d * (hard ? 0.14 : 0.09), hard ? 0.04 : 0.02, dz / d * (hard ? 0.14 : 0.09), hard ? 1.5 : 0);
     A.character.flash = Math.max(A.character.flash, 0.7);
     if (A.post) A.post.pulse('erase', 0.75);
   }
@@ -460,8 +576,10 @@ export class Drafts {
     s.faceYaw = Math.atan2(c.pos.x - s.pos.x, c.pos.z - s.pos.z);
     s.enter('finished'); s.vel.set(0, 0, 0); s.flash = 1; s.hp = s.maxHp;
     if (this.mirrorer === s) this.mirrorer = null;
-    this.done[i] = [+s.pos.x.toFixed(2), +s.pos.z.toFixed(2), +s.restYaw.toFixed(3)];
-    try { localStorage.setItem(DONE_KEY, JSON.stringify(this.done)); } catch (e) { /* storage unavailable */ }
+    if (!s.arena) {
+      this.done[i] = [+s.pos.x.toFixed(2), +s.pos.z.toFixed(2), +s.restYaw.toFixed(3)];
+      try { localStorage.setItem(DONE_KEY, JSON.stringify(this.done)); } catch (e) { /* storage unavailable */ }
+    }
     this.finishedN = Object.keys(this.done).length;
     A.sound.ink(s.pos, true);
     if (A.post) A.post.pulse('memory', 0.8);
@@ -477,7 +595,12 @@ export class Drafts {
   collapse() {
     const A = this.app, c = A.controller;
     // never stood on written ground (dropped straight in): the nearest written ground south of him
-    const p = this.hasWritten ? this.written : this._p.set(c.pos.x, A.world.collision.groundHeight(c.pos.x, lineZ(c.pos.x) + 3, 40), lineZ(c.pos.x) + 3);
+    let p = this.hasWritten ? this.written : this._p.set(c.pos.x, A.world.collision.groundHeight(c.pos.x, lineZ(c.pos.x) + 3, 40), lineZ(c.pos.x) + 3);
+    // undone in a fight somewhere else (spawn()): rebuilt at the place that fight names, if it names one
+    let rested = false;
+    for (const a of this.arenas) if (a.alarm > 0 && a.rebuild) { p = this._p.set(a.rebuild.x, a.rebuild.y, a.rebuild.z); rested = true; break; }
+    for (const a of this.arenas) a.alarm = 0;
+    this.rules.clear();
     A.phase.reset(A.character, c);
     c.teleport(p.x, p.y + 0.15, p.z, c.yaw); A.cam.snapTo(c, A.cam.yaw);
     A.player.heal(A.player.health.max); this.note('rebuilt');
@@ -487,13 +610,17 @@ export class Drafts {
     if (this.sitter.alive) this.sitter.reset();
     this.strokes.length = 0;
     if (A.post) A.post.pulse('memory', 1);
-    A.hud.toast('Rebuilt', '<i>You come apart, and the Bright Door’s lines draw you again where you last stood on written ground.</i>', 6);
+    A.hud.toast('Rebuilt', rested ? '<i>You come apart, and the Bright Door’s lines draw you again where you last rested. What you fought has gone back to sleep.</i>'
+      : '<i>You come apart, and the Bright Door’s lines draw you again where you last stood on written ground.</i>', 6);
   }
 
   update(dt, time) {
     this._perfectCd = Math.max(0, (this._perfectCd || 0) - dt);
+    this.graceT = Math.max(0, (this.graceT || 0) - dt);
     const A = this.app, c = A.controller;
     this.time = time;
+    this.updateArenas(dt);
+    this.rules.update(dt);
     // where he last stood on written ground
     if (c.grounded && c.state === 'ground' && c.pos.z > lineZ(c.pos.x) + 0.6) { this.written.copy(c.pos); this.hasWritten = true; }
     // a blow: he is pushed back
@@ -516,9 +643,11 @@ export class Drafts {
     this.updateKept(dt);
     for (const s of this.list) {
       if (s.mode === 'finished') { s.update(dt, c, time, A.camera); continue; }
+      if (s.arena && (s.mode === 'sketch' || s.mode === 'gone') && Math.abs(c.pos.x - s.home.x) + Math.abs(c.pos.z - s.home.z) > 70) continue;   // asleep and far: nothing to draw
       if (s.mode === 'gone') {
         const t = (this.goneT.get(s) || 0) + dt; this.goneT.set(s, t);
-        if (t > 75 && Math.hypot(c.pos.x - s.home.x, c.pos.z - s.home.z) > 28) { s.revive(); this.goneT.delete(s); }
+        const back = s.arena ? s.spawnOpts.respawn : 75;
+        if (back != null && back !== false && t > back && Math.hypot(c.pos.x - s.home.x, c.pos.z - s.home.z) > (s.arena ? s.arena.r + 6 : 28)) { s.revive(); this.goneT.delete(s); }
       }
       s.update(dt, c, time, A.camera);
     }
@@ -576,7 +705,7 @@ export class Drafts {
   updateAlarm(dt) {
     const c = this.app.controller;
     let nearest = 1e9;
-    for (const s of this.list) if (s.alive || s.mode === 'draw') nearest = Math.min(nearest, Math.hypot(s.pos.x - c.pos.x, s.pos.z - c.pos.z));
+    for (const s of this.list) if (!s.arena && (s.alive || s.mode === 'draw')) nearest = Math.min(nearest, Math.hypot(s.pos.x - c.pos.x, s.pos.z - c.pos.z));
     const blank = c.pos.z < lineZ(c.pos.x) - 0.2;
     let raise = 0;
     if (blank && nearest < 16 && !this.sitting && this.calmT <= 0) raise = 1;   // not while he sits for them, nor while they finish
@@ -605,7 +734,7 @@ export class Drafts {
     this.sitter.dispose();
     for (const s of this.margin.studies) s.dispose();
     this.margin.ruled.geometry.dispose(); this.margin.ruled.material.dispose();
-    this.crumbs.dispose();
+    this.crumbs.dispose(); this.rules.dispose();
     if (this.fauna) this.fauna.edge = null;
   }
 }

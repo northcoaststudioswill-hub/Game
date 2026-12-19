@@ -58,7 +58,27 @@ export class Targeting {
       if (d > range || Math.abs((t.y0 ?? c.y) - c.y) > 2.5) continue;
       const da = d < 0.35 ? 0 : Math.abs(angleDiff(yaw, Math.atan2(dx, dz)));
       if (da > cone) continue;
-      const s = d + da * 2.4 + (isFoe(t) ? 0 : 2.5);
+      const s = d + da * 2.4 + (isFoe(t) ? 0 : 2.5) - (t.threat ? 1.2 : 0) - (t.hunting ? 0.6 : 0);   // the one coming at him first
+      if (s < bs) { bs = s; best = t; }
+    }
+    return best;
+  }
+
+  /**
+   * A Draft close by whose stroke is decided and coming (it flickered): the blow goes to it first, even while
+   * Focus holds another, so a blow begun on the flicker meets the stroke it read (that is what turns it).
+   * Within 3.2 m and a wide cone (he turns to meet a stroke from the side, not one from behind).
+   */
+  threat(yaw) {
+    const a = this.app, c = a.controller.pos; if (!a.drafts) return null;
+    let best = null, bs = 1e9;
+    for (const t of a.drafts.targets) {
+      if (!t.threat) continue;
+      const dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) - (t.bodyR || 0);
+      if (d > 3.2 || Math.abs(t.y0 - c.y) > 1.6) continue;
+      const da = Math.abs(angleDiff(yaw, Math.atan2(dx, dz)));
+      if (da > 1.9) continue;
+      const s = d + da;
       if (s < bs) { bs = s; best = t; }
     }
     return best;
@@ -66,6 +86,8 @@ export class Targeting {
 
   /** What a strike starting now goes for (the controller asks this from _startAttack). */
   forStrike(yaw) {
+    const th = this.assist === false && !this.lock ? null : this.threat(yaw);
+    if (th) { if (th !== this.lock) { this.soft = th; this.softT = 0.6; } return th; }
     if (this.lock && standing(this.lock)) {
       const c = this.app.controller.pos;
       if (Math.hypot(this.lock.x - c.x, this.lock.z - c.z) < 5.5) return this.lock;

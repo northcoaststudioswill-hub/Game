@@ -2,9 +2,10 @@
 // Each note is earned by watching them, not by reading about them.
 
 export const KINDS = [
-  { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
+  { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled', 'held', 'longarm', 'rule-jumped'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
   { id: 'gesture', name: 'Gestures', sub: 'the quick ones', notes: ['gesture', 'parry'] },
+  { id: 'overdrawn', name: 'The Overdrawn', sub: 'drawn over and over', notes: ['overdrawn', 'broken'] },
   { id: 'sat', name: 'Sitting for them', sub: 'Ochre\'s way of standing', notes: ['sat', 'portrait'] },
   { id: 'sitter', name: 'The Sitter', sub: 'on the model\'s stand', notes: ['sitter', 'sitter-jump', 'sitter-redraw', 'sitter-felled'] },
   { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound', 'finished'] },
@@ -43,5 +44,10 @@ export const NOTES = {
   'sitter-jump': 'Before it stamps, its knee comes up, high and slow. I jumped as the foot came down and the ground broke underneath me, not into me. Afterwards it was down on one knee for a moment, and open.',
   'sitter-redraw': 'Torn half through, it began to rub itself out and draw itself again. I struck it in the middle of it and it lost its place, the way you would if someone jogged your arm.',
   'sitter-felled': 'It came apart at last, and where it had stood, an echo stood instead: someone with a board, looking up at the stand. The drawing was never holding still for me. It was holding still for them.',
+  held: 'One reared up and held it there, the arm trembling, the line it meant to draw going grey and coming back. It was waiting for me to move first. I struck too soon and the blow went through the paper, and it did not even notice.',
+  longarm: 'From a few strides off it drew its arm back and drew a line from its hand to me. Then the hand went along the line by itself, much further than an arm can go, the arm left behind it as a few rings. The line went red first. That is when to strike.',
+  'rule-jumped': 'It went down on its haunches and ruled a line across the ground, faint, then pressed it in black, and pushed it at me, the whole width at once. I jumped and it went under me. You cannot turn a line on the ground. You can only get out of its way.',
+  overdrawn: 'One of them was drawn over and over in the same place until the paper went grey. Every line of it is there four or five times, and none of them was ever chosen. Blows tear it but hardly move it. It waits longer before it strikes, and strikes harder.',
+  broken: 'When I turned its stroke, or brought both fists down on it, it went down on one knee with its good arm hanging, like someone who has lost their place in a drawing. That is the time to strike.',
   rebuilt: 'I came apart. The Bright Door’s lines drew me again where I last stood on written ground. A little less of the first waking each time, I think.',
 };

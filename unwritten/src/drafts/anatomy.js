@@ -183,4 +183,15 @@ export const GESTURE = {
 
 export const SITTER = { ...SCRAWL, kind: 'sitter', scale: 1.5, hp: 18, paper: '#f1e6cd', accent: '#b4532f', tone: 0.04 };
 
-export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER, gesture: GESTURE, sitter: SITTER };
+// ---------------------------------------------------------------- the Overdrawn
+// A figure study the maker went back to again and again, in the same place on the sheet, and never chose
+// between: every line of it is there four or five times over, the paper gone grey with it. The same body as a
+// Scrawl, a head taller and heavier in the shoulder. It is the most there of them, so it is the hardest to
+// move: it waits longer before it strikes, and strikes harder (overdrawn.js).
+
+export const OVERDRAWN = {
+  ...SCRAWL, kind: 'overdrawn', scale: 1.12, hp: 9, paper: '#e3d8c2', accent: '#a9482a', tone: 0.12,
+  tempo: { run: 0.85, wind: 0.75, lunge: 0.9, measure: true, retreat: 0, held: 0.35, reach: true, rule: true, dmg: 16, heavy: true, ruleCd: 7, reachCd: 5, hw: 4.2 },
+};
+
+export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER, gesture: GESTURE, sitter: SITTER, overdrawn: OVERDRAWN };
