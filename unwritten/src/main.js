@@ -115,7 +115,10 @@ class Game {
 
     // gameplay foundation
     this.player = new PlayerState();
-    this.player.on('collapse', () => { if (this.drafts) this.drafts.collapse(); else this.player.heal(this.player.health.max); });
+    this.player.on('collapse', () => {
+      if (this.descent && this.descent.rest.takeCollapse(this)) return;   // [descent-rest] down the stair: drawn again by Kolu's fire
+      if (this.drafts) this.drafts.collapse(); else this.player.heal(this.player.health.max);
+    });
     this.interactions = new InteractionSystem();
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
     this.rings = new ImpactRings(8); this.scene.add(this.rings.group);

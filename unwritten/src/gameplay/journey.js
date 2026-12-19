@@ -54,6 +54,7 @@ export const ACTS = [
       { id: 'gate', text: 'Find where the river used to leave the valley', hint: 'East, past Liri’s stones: follow the old dry bed out through the valley wall.', test: (g) => flag(g, 'lowGate') },
       { id: 'kolu', text: 'Find the song-stones Kolu set on the road down', hint: 'Small fired stones beside the road, one on each stretch of it. Touch them.', test: (g) => flag(g, 'koluStones'), count: (g) => `${g.way ? g.way.count : 0} / 3` },
       { id: 'down', text: 'Follow Kolu’s Way to the head of the stair', hint: 'Down the shelves, all the way to the end of the valley.', test: (g) => flag(g, 'wayDown') },
+      { id: 'fire', text: 'Rest at the fire at the foot of the stair', hint: 'All the way down the Makers’ stair. Kolu rested there every spring: touch his song-stone by the ring of kiln brick.', test: (g) => flag(g, 'koluFire') },
     ],
   },
 ];
