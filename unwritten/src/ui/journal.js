@@ -296,6 +296,7 @@ export class Journal {
     const St = this.g.stones;
     if (St && St.count) items.push({ title: `Pierced stones raised · ${St.count} of ${St.total}`, text: St.count >= St.total ? 'Every fallen stone in the valley stands again, its hole turned toward the Hollow. In a gust you can hear the way home.' : 'Tall pierced stones lie fallen here and there in the valley. Set upright, with the hole turned toward the Hollow, they whistle in the wind.' });
     if (P.flags.answeredWater) items.push({ title: 'The water, answered', text: 'Six stones in the east pool, each with its own note. The water sings a phrase; you hop it back, stone by stone.' });
+    if (P.flags.brannKiln) items.push({ title: 'Kolu\u2019s stone in Brann\u2019s dome', text: 'One more of Kolu\u2019s song-stones stands in Ahn-Meru, by Brann\u2019s kiln: the same make as the three on the road. Touched, it sings only the first of Kolu\u2019s two notes, the one that goes out.' });
     const places = PLACES.filter((p) => this.visited.has(p.id));
     const L = this.lore, u = L && L.names.stranger ? L.understanding : 0;
     let h = '';
