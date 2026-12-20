@@ -804,6 +804,40 @@ export function moveList(def, J) {
     stances.low = { hips: [0, -0.06, 0], hipRot: [0, -10, 0], spine: [8, 8, 0], neck: [4, -4, 0], head: [6, -4, 0],
       R: blade([-0.24, -0.46, 0.22], [0.05, -0.8, 0.6], [0, 0.6, 0.8], [-0.7, -0.4, -0.5]), L: hand([0.2, -0.46, 0.12], [-0.1, -0.95, 0.3], [-1, 0, 0.1], [0.7, -0.4, -0.5]), gripR: 1, gripL: 0.45,
       fL: ft0('L', [0.02, 0, 0.06], 6), fR: ft0('R', [-0.02, 0, -0.06], -14) };
+    // ---- the camp's own business on day three (OURS: staging only, each read from that person's own lines)
+    const wide = { fL: ft0('L', [0.06, 0, 0.12], 10), fR: ft0('R', [-0.06, 0, -0.12], -14) };
+    // a practice blade brought up in both hands over a log, down on it, and the look at what it did not do (Oswin)
+    stances.chopUp = { hips: [0, -0.03, -0.03], hipRot: [0, 0, 0], spine: [-6, 0, 0], neck: [6, 0, 0], head: [10, 0, 0],
+      R: blade([-0.05, 0.22, 0.16], [0, 0.55, -0.83], [0, 0.83, 0.55], [-0.7, -0.3, -0.6]), L: hand([0.03, 0.2, 0.18], [-0.95, 0.1, 0.1], [0, 1, 0.2], [0.7, -0.3, -0.6]), gripR: 1, gripL: 0.85, ...wide };
+    stances.chopDown = { hips: [0, -0.14, 0.05], hipRot: [6, 0, 0], spine: [30, 0, 0], neck: [10, 0, 0], head: [14, 0, 0],
+      R: blade([-0.04, -0.36, 0.42], [0, -0.7, 0.71], [0, 0.71, 0.7], [-0.7, -0.3, -0.6]), L: hand([0.03, -0.33, 0.4], [-0.95, 0.1, 0.1], [0, 0.7, 0.7], [0.7, -0.3, -0.6]), gripR: 1, gripL: 0.85, ...wide };
+    stances.chopLook = { hips: [0, -0.04, 0], hipRot: [0, -6, 0], spine: [14, 4, 0], neck: [10, 0, 0], head: [16, -6, 0],
+      R: blade([-0.24, -0.5, 0.2], [0.05, -0.9, 0.42], [0, 0.42, 0.9], [-0.7, -0.3, -0.6]), L: hand([0.22, -0.3, -0.06], [0, -0.3, -0.95], [-1, 0, 0], [0.7, -0.3, 0.4]), gripR: 1, gripL: 0.3, ...wide };
+    // the slate held up in the left hand and written on with the right; and the head come up off it (Petra keeps the column)
+    const slateL = hand([0.08, -0.26, 0.3], [-0.55, 0.15, 0.82], [0, -0.3, -0.95], [0.7, -0.6, 0]);
+    stances.slate = { hips: [0, -0.02, 0], hipRot: [0, 4, 0], spine: [4, 0, 0], neck: [10, 0, 0], head: [16, 4, 0],
+      L: slateL, R: hand([-0.05, -0.22, 0.34], [0.45, -0.35, 0.82], [0.2, 0.9, 0.3], [-0.7, -0.6, 0]), gripL: 0.8, gripR: 0.75,
+      fL: ft0('L', [0.02, 0, 0.04], 6), fR: ft0('R', [-0.02, 0, -0.03], -10) };
+    stances.slateUp = { ...stances.slate, neck: [0, 0, 0], head: [-2, 0, 0], R: hand([-0.2, -0.46, 0.14], [0.1, -0.95, 0.3], [1, 0, 0], [-0.7, -0.3, -0.6]), gripR: 0.6 };
+    // the head down over it and kept there: "He does not look up from his slate" (Corin, the night of the lamp)
+    stances.slateLow = { ...stances.slate, spine: [8, 0, 0], neck: [16, 0, 0], head: [24, 2, 0] };
+    // the weight off the right leg, the toe of it only resting: the leg the Vey girl opened (Oswin, the night of the lamp); and the wince
+    stances.favour = { hips: [0.045, -0.035, 0], hipRot: [0, 6, -5], spine: [2, -2, 5], neck: [0, 0, -2], head: [2, 0, -3],
+      R: hand([-0.26, -0.5, 0.06], [0.05, -0.98, 0.15], [1, 0, 0.1], [-0.75, -0.3, -0.6]), L: hand([0.2, -0.3, -0.02], [0.1, -0.3, -0.95], [-1, 0, 0], [0.7, -0.3, 0.4]), gripR: 0.4, gripL: 0.35,
+      fL: { p: [0.12, 0.086, -0.02], yaw: 6 }, fR: { p: [-0.13, 0.1, 0.16], yaw: -12, pitch: 14 } };
+    stances.favour2 = { ...stances.favour, hips: [0.06, -0.05, 0], hipRot: [0, 6, -7], spine: [8, -2, 6], head: [10, 0, -3] };
+    // one hand folded, the other up and ticking off: the oil, the flasks, the days (Corin counts)
+    stances.count = { ...stances.fold, spine: [2, -3, 0], neck: [6, 0, 0], head: [6, 8, 0],
+      R: hand([-0.08, -0.12, 0.34], [0.15, 0.55, 0.82], [0.95, 0, -0.2], [-0.8, -0.5, -0.2]), gripR: 0.55 };
+    // arms wrapped round herself, the shoulders up: a fine cloak that is not warm (the cadet who has not slept); and the shiver
+    stances.hug = { hips: [0, -0.03, -0.02], hipRot: [0, 4, 0], spine: [10, 0, 0], neck: [6, 0, 0], head: [6, 0, 0],
+      R: hand([0.14, -0.12, 0.14], [0.6, 0.6, -0.2], [0, 0.3, 1], [-0.8, -0.5, -0.2]), L: hand([-0.14, -0.1, 0.16], [-0.6, 0.6, -0.2], [0, 0.3, 1], [0.8, -0.5, -0.2]), gripR: 0.7, gripL: 0.7,
+      fL: ft0('L', [-0.02, 0, 0.02], 2), fR: ft0('R', [0.02, 0, 0], -4) };
+    stances.hug2 = { ...stances.hug, spine: [12, 0, 2], head: [8, 0, -2], hips: [0, -0.04, -0.02] };
+    // sat on the woodpile's step, the feet planted, forearms on the knees: the captain's wood, kept dry (Thorne)
+    stances.perch = { hips: [0, -0.46, -0.06], hipRot: [0, 0, 0], spine: [18, 0, 0], neck: [-2, 0, 0], head: [-4, 0, 0],
+      R: hand([-0.18, -0.4, 0.4], [0.3, -0.35, 0.88], [0.2, 1, 0.2], [-0.8, -0.5, 0]), L: hand([0.18, -0.4, 0.4], [-0.3, -0.35, 0.88], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
+      fL: { p: [0.16, 0.086, 0.4], yaw: 10 }, fR: { p: [-0.16, 0.086, 0.36], yaw: -12 } };
   }
   return L;
 }

@@ -1145,7 +1145,101 @@ const CAMP_FOLK = [
 // how each of them stands about and the face each rests in, when nobody is talking to them (OURS, read from their lines):
 // Petra keeps the column and waits to be asked; Oswin is anxious to do it right; Corin is pleased to be right;
 // Thorne guards the wood he has not decided what to do with; the cadet who has not slept has nothing left in the shoulders.
-const FOLK_REST = { petra: ['mask', 'fold'], oswin: ['worry', null], corin: ['cool', 'fold'], thorne: ['stern', 'fold'], cadv2: [null, 'slump'], vey1: ['stern', null], vey2: ['set', 'fold'] };
+const FOLK_REST = { petra: ['mask', 'fold'], oswin: ['worry', null], corin: ['cool', 'fold'], thorne: ['stern', 'fold'], cadv2: [null, 'slump'], vey1: ['stern', 'fold'], vey2: ['stern', 'fold'] };   /* the same face and the same way of standing */
+// what each of them does with the day while nobody is talking to them (OURS: staging only, each read from that person's
+// own lines). A step: [stance, seconds, face, how fast it is reached, what they look at, what it does]
+const BUSINESS = {
+  // "trying to split wet wood with a practice blade": up, down on it, and a look at the log that has not split
+  oswin: { rest: 'chopLook', steps: [['chopUp', 0.8, 'strain', 4, 'log'], ['chopDown', 0.5, 'strain', 13, 'log', 'thunk'], ['chopLook', 1.4, 'worry', 3, 'log'], ['chopLook', 1.0, 'worry', 3, 'blade']] },
+  // "keeps the column": written on, and "one is watching you do it": the head comes up to him
+  petra: { rest: 'slate', steps: [['slate', 3.4, 'mask', 2.6, 'slate'], ['slateUp', 2.2, 'mask', 3, 'kael']] },
+  // "one has counted the lamp oil": the count, under his breath, with a look at where the oil is kept
+  corin: { rest: 'fold', steps: [['fold', 2.8, 'cool', 2.6], ['count', 3.2, 'cool', 3, 'cache', 'mutter']] },
+  // "watched for it to open again": the eyes on one place; the fine cloak that is not warm
+  cadv2: { rest: 'hug', steps: [['hug', 2.8, 'worry', 2.6, 'cairn'], ['hug2', 0.12, 'worry', 16, 'cairn'], ['hug', 0.12, 'worry', 16, 'cairn'], ['hug2', 0.12, 'worry', 16, 'cairn'], ['hug', 3.2, 'worry', 6, 'cairn']] },
+};
+// the night of the lamp (night twenty-eight): what the story shows of the four who knew where the pickets were
+const NIGHT_BIZ = {
+  corin: { keep: true, rest: 'slateLow', slate: true, steps: [['slateLow', 4.5, 'cool', 2.6, 'slate', 'mutter'], ['slate', 1.4, 'cool', 2.6, 'slate']] },
+  oswin: { rest: 'favour', steps: [['favour', 5.0, 'worry', 2.2], ['favour2', 1.4, 'strain', 3], ['favour', 4.0, 'worry', 2.2, 'leg']] },
+  merrow: { keep: true, rest: 'fold', steps: [['fold', 9, 'cool', 2.6, 'kael']] },   /* he knows I know it: he watches me know it */
+};
+const BIZ_AT = { cache: new THREE.Vector3(-8.7, 0.8, 7.0), cairn: new THREE.Vector3(-2.6, 0.5, 4.0), board: new THREE.Vector3(5.75, 1.7, 8.35) };
+// Thorne on the captain's wood: sat on the pile's lower step, on its south side (the pile is turned half a radian)
+const THORNE_SEAT = (() => { const a = 0.5, r = 0.56; return { x: 8.8 + Math.sin(a) * r, z: 6.4 + Math.cos(a) * r, facing: a }; })();
+function bizLook(o, at, K) {
+  const f = o.f;
+  if (at === 'kael') return K.headPos();
+  if (at === 'leg') return f.pos.clone().add(new THREE.Vector3(Math.sin(f.facing) * 0.25, 0.25, Math.cos(f.facing) * 0.25));
+  if (at === 'log') return o.block ? o.block.clone().setY(0.42) : null;
+  if (at === 'blade') { const b = f.c.sockets.blade?.group; return b ? b.getWorldPosition(new THREE.Vector3()) : null; }
+  if (at === 'slate') return f.slate ? f.slate.getWorldPosition(new THREE.Vector3()) : null;
+  return BIZ_AT[at] || null;
+}
+function bizAll() {
+  const W = G.walk, K = G.kael; if (!W || W.done) return;
+  const cine = G.mode === 'cine', TABLE = W.night ? (W.night.day === 28 ? NIGHT_BIZ : null) : BUSINESS; if (!TABLE) return;
+  for (const o of W.folk) {
+    const f = o.f; if (o.gone || !f.c.root.visible || f === W.foe) continue;
+    // the Sisters Vey: they do not look at him. They look at where he would have to put his feet to reach them both. Together.
+    if (!W.night && (o.id === 'vey1' || o.id === 'vey2')) {
+      const S = W.vey || (W.vey = { next: 0, at: null });
+      if (G.t > S.next) { S.next = G.t + 2.5 + Math.random() * 3; const d = Math.hypot(K.pos.x - f.pos.x, K.pos.z - f.pos.z); S.at = d < 10 ? 'feet' : Math.random() < 0.6 ? 'board' : 'river'; }
+      f.anim.look = S.at === 'feet' ? K.pos.clone().setY(0.05) : S.at === 'board' ? BIZ_AT.board : new THREE.Vector3(f.pos.x - 6, 0.4, f.pos.z - 4);
+      continue;
+    }
+    const B = TABLE[o.id]; if (!B || o.guard) continue;
+    const talk = !B.keep && (W.with === o || G.talkSp === f);
+    if (talk) { if (o.bz) { o.bz = null; f.pose = o.pose1; f.anim.altRate = 0; o.bizFace = null; o.mutter = false; } continue; }
+    const z = o.bz || (o.bz = { i: -1, until: 0, at: null });
+    if (G.t >= z.until) {
+      z.i = (z.i + 1) % B.steps.length; const [pose, dur, face, rate, at, fx] = B.steps[z.i];
+      z.until = G.t + dur * (0.8 + Math.random() * 0.4); f.pose = pose; f.anim.altRate = rate; o.bizFace = face; o.mutter = fx === 'mutter'; z.at = at || null;
+      if (fx === 'thunk') { const d = Math.hypot(K.pos.x - f.pos.x, K.pos.z - f.pos.z); if (d < 14) setTimeout(() => { if (G.walk === W) Audio.play('thud', 0.3 * (1 - d / 14)); }, 90); }
+    }
+    if (z.at && (!cine || B.keep || Math.hypot(K.pos.x - f.pos.x, K.pos.z - f.pos.z) > 4.5 || z.at === 'kael')) { const v = bizLook(o, z.at, K); if (v) f.anim.look = v; }
+  }
+}
+// their things: Oswin's practice blade and the log he cannot split, Petra's slate (built once, kept by the body)
+function bizProps(folk, table = BUSINESS) {
+  for (const o of folk) {
+    const f = o.f; o.slate = !!table[o.id]?.slate || (table === BUSINESS && o.id === 'petra');
+    if (o.id === 'oswin' && table !== BUSINESS) continue;
+    if (o.id === 'oswin') {
+      if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;   /* one of the four practice blades */
+      const fw = f.forward(); o.block = f.pos.clone().addScaledVector(fw, 0.62);
+      if (!G.chopBlock) {
+        const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#5a4030', roughness: 0.85 }), wet = new THREE.MeshStandardMaterial({ color: '#3e3226', roughness: 0.55 });
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.36, 12), wood); b.position.y = 0.18; g.add(b);
+        const top = new THREE.Mesh(new THREE.CircleGeometry(0.185, 12), new THREE.MeshStandardMaterial({ color: '#b89a74', roughness: 0.9 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.361; g.add(top);
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.34, 9), wet); l.position.set(0.02, 0.53, 0); g.add(l);   /* stood on end, dark with the wet, and not split */
+        const nick = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.05, 0.12), new THREE.MeshStandardMaterial({ color: '#c8b08a' })); nick.position.set(0.02, 0.69, 0); g.add(nick);
+        g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); G.chopBlock = g; scene.add(g);
+      }
+      G.chopBlock.position.set(o.block.x, G.world.height(o.block.x, o.block.z), o.block.z); G.chopBlock.visible = true;
+    }
+    if (o.slate && f.c.sockets.gripL) {
+      if (!f.slate) {
+        const g = new THREE.Group(), fr = new THREE.MeshStandardMaterial({ color: '#6a4a32', roughness: 0.7 }), sl = new THREE.MeshStandardMaterial({ color: '#2a2c2e', roughness: 0.6 });
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.014, 0.27), fr); g.add(frame);
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.016, 0.24), sl); g.add(face);
+        // the column in chalk, and one more name below it with a box drawn round it
+        const ch = new THREE.MeshBasicMaterial({ color: '#cfcac0' });
+        for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06 + (k * 37 % 5) * 0.012, 0.002, 0.004), ch); m.position.set(-0.03, 0.0095, -0.1 + k * 0.017); g.add(m); }
+        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.024), ch); bx.position.set(-0.02, 0.0095, 0.085); g.add(bx);
+        const bi = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.0025, 0.016), sl); bi.position.set(-0.02, 0.0098, 0.085); g.add(bi);
+        const nm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.0028, 0.004), ch); nm.position.set(-0.02, 0.0102, 0.085); g.add(nm);
+        g.rotation.set(0, 0, Math.PI / 2); g.position.set(0, -0.02, 0.1);
+        f.c.sockets.gripL.add(g); f.slate = g;
+      }
+      f.slate.visible = true;
+    }
+  }
+}
+function bizClear(W) {
+  for (const o of W.folk) { const f = o.f; o.bz = null; o.bizFace = null; o.mutter = false; f.anim.altRate = 0; f.perch = false; if (f.slate) f.slate.visible = false; }
+  if (G.chopBlock) G.chopBlock.visible = false;
+}
 const CAMP_SPOTS = [
   { id: 'pack', at: [0.9, 7.3], label: 'My pack', verb: 'Look', lines: [narrL('Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.'), narrL('Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.')] },
   { id: 'board', at: [5.75, 8.35], label: 'The Assayers\' board', verb: 'Read', lines: [narrL('Twelve bars, repainted from the air each dawn. Violet is eleventh. Under the bars, in small clean letters: POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.'), narrL('It is the shift rota. I would know it anywhere. They have only put Houses where we put hands.')] },
@@ -1202,7 +1296,7 @@ async function talkLines(lines, f, shots) {
   let shot = null, onThem = null, onHim = null;
   if (f) {
     K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
-    f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place();
+    if (!f.perch) { f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place(); }   /* one sat down stays sat: the head turns */
     const d = f.pos.clone().sub(K.pos).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x), hp = head(f), hk = head(K);
     // over his shoulder, wide of it, on the face he is talking to
     const p = hp.clone().addScaledVector(d, -1.75).addScaledVector(sd, 0.95).setY(hk.y + 0.04), at = hp.clone().addScaledVector(sd, 0.12).setY(hp.y - 0.16);   /* a medium close-up: near enough to read the face (the old one stood back by the length of the camp) */   /* the one speaking clear of his shoulder, he at the edge of the frame */
@@ -1223,12 +1317,12 @@ async function talkLines(lines, f, shots) {
     G.talkSp = sp; G.talker = sp ? { f: sp, until: G.t + Math.min(dur - 0.25, 0.5 + text.length * 0.048) } : null;
     if (!who || sp === K) G.lineFace = { face: LINE_FACE[text] || faceFor(text) || 'mask', until: G.t + dur };   /* his own line, or his own thought */
     if (sp && sp !== K) cue(sp, { face: faceFor(text) || undefined });
-    if (o && o.pose1 !== 'sit' && !sp.sit && (text.length > 70 || lines.indexOf(L) % 2)) sp.pose = 'talk';   /* a hand out on the longer lines */
+    if (o && o.pose1 !== 'sit' && !sp.sit && !sp.perch && !(W.night && NIGHT_BIZ[o.id]?.keep) && (text.length > 70 || lines.indexOf(L) % 2)) sp.pose = 'talk';   /* a hand out on the longer lines */
     { const at = sp && sp !== K ? sp : f; cue(K, { look: at ? () => nodAt(at, sp === K ? K : null) : undefined }); }   /* he looks at whoever is talking, or at the one he came to */
     if (!own && !shots && f) { const want = sp === K ? 'him' : sp ? 'them' : shot; if (want !== shot) { (want === 'him' ? onHim : onThem)(); shot = want; } }
     ui.sub(who, text); W.tap = false;
     await new Promise(res => { const k = () => ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
-    if (sp && sp !== K) { cue(sp, { face: undefined }); sp.pose = o?.pose1 || null; }
+    if (sp && sp !== K) { cue(sp, { face: undefined }); if (!(W.night && NIGHT_BIZ[o?.id]?.keep)) sp.pose = o?.pose1 || null; }
     G.talker = null; ui.sub(null); await wait(0.12);
   }
   G.talkSp = null; G.lineFace = null; cue(K, null); if (f) cue(f, null);
@@ -1255,8 +1349,11 @@ async function campDay(day, A) {
     f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
     f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
     const [face1, pose1] = FOLK_REST[o.id] || []; f.pose = pose1 || null;
-    return { ...o, f, n: 0, face1, pose1 };
+    return { ...o, f, n: 0, face1, pose1: BUSINESS[o.id]?.rest || pose1 };
   });
+  // Thorne is sitting on the wood, as the story finds him
+  { const T = folk.find(o => o.id === 'thorne'); if (T) { const f = T.f; f.pos.set(THORNE_SEAT.x, 0, THORNE_SEAT.z); f.facing = THORNE_SEAT.facing; f.place(); f.anim.replant(); f.pose = T.pose1 = 'perch'; f.perch = true; } }
+  bizProps(folk);
   /* the twins are built as twins now (Ansa and Oria, char/assay2.js): one face, one dark hair */
   G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => {} };
   K.pos.set(0.4, 0, 7.6); K.facing = Math.atan2(3.3 - 0.4, 9.6 - 7.6); K.place(); K.anim.replant(); K.anim.cape?.teleport();
@@ -1345,7 +1442,7 @@ async function walkAct(n) {
   G.bookCtx = { key: `day3/${n.o.id}`, kind: n.kind === 'folk' ? 'folk' : 'spot', label: n.kind === 'folk' ? n.o.name : n.o.label, where: DAY3_WHERE };
   if (n.kind === 'folk') {
     const o = n.o, set = o.id === 'thorne' && W.wood ? o.after : o.lines[Math.min(o.n, o.lines.length - 1)]; o.n++;
-    await talkLines(set, o.f);
+    W.with = o; await talkLines(set, o.f); W.with = null;
     if (o.id.startsWith('vey')) for (const x of W.folk) if (x.id.startsWith('vey')) x.n = o.n;
     return walkOn();
   }
@@ -1362,6 +1459,13 @@ async function walkAct(n) {
 async function woodScene() {
   const W = G.walk, K = G.kael, T = W.folk.find(o => o.id === 'thorne').f;
   await talkLines([narrL('Somebody cut this before the Assay began and stacked it where the cadets would find it. They have walked past it for three days. One of them is sitting on it.'), sayL('Thorne', 'Hands off, Sorrel. A minor House does not help itself. One was elected captain. One will say when there is to be a fire.'), sayL('Kael', 'You do not know how to make one.'), sayL('Thorne', '...Blades down. The Assayers mark a drawn blade inside one\'s own camp. I shall do this the other way.'), narrL('Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.')], T);
+  // he gets up off the wood: a step down from the pile, and he is stood in front of it
+  if (T.perch) {
+    T.perch = false; T.pose = null; T.anim.altRate = 4; const o = W.folk.find(x => x.id === 'thorne'); o.pose1 = 'fold';
+    const fw = T.forward(), from = T.pos.clone(), to = from.clone().addScaledVector(fw, 0.55);
+    for (let k = 1; k <= 12; k++) { T.pos.lerpVectors(from, to, k / 12); T.place(); await wait(0.035); }
+    T.facing = Math.atan2(K.pos.x - T.pos.x, K.pos.z - T.pos.z); T.place(); T.anim.replant(); T.anim.altRate = 0;
+  }
   // blades down: both hands empty
   W.bare = true; for (const f of [K, T]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
   dress(T, THORNE); fresh(T); T.ai?.drop();
@@ -1477,6 +1581,7 @@ function campDone() {
   for (const o of W.folk) { o.f.c.root.visible = false; o.f.anim.look = null; o.f.hp = 0; o.f.folk = false; o.f.sit = false; o.f.pose = null; }
   G.cue.clear(); G.talkSp = null;
   G.kael.sit = false;
+  bizClear(W);
   W.undo(); for (const f of [G.kael]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
@@ -1539,6 +1644,7 @@ async function nightRoom(room) {
       f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
     });
+    if (N.day === 28) { for (const o of folk) { const B = NIGHT_BIZ[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; } } bizProps(folk, NIGHT_BIZ); }
   }
   if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
   if (N.kestrel) {
@@ -2948,11 +3054,12 @@ function loop(now) {
   if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, cueOf(G.vant)?.face || foeFace(G.vant, 'cool', 'strain'), talking(G.vant));
   if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, cueOf(G.dorian)?.face || foeFace(G.dorian, 'worry', 'fear'), talking(G.dorian));
   for (const f of G.foes) if (f.faces && f.c.expr && f.c.root.visible) f.c.expr.update(dt * ts, cueOf(f)?.face || foeFace(f, f.faces[0], f.faces[1]), talking(f));
-  if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.face1 || 'mask', talking(o.f));   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
+  if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.bizFace || o.face1 || 'mask', talking(o.f) || !!o.mutter);   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   if (G.walk && G.mode === 'cine') for (const o of G.walk.folk) { if (o.guard || o.f === G.walk.foe || !o.f.c.root.visible) continue; const sp = G.talkSp && G.talkSp !== o.f ? G.talkSp : K; if (o.f.pos.distanceTo(K.pos) < 4.5 || G.talkSp === o.f) o.f.anim.look = nodAt(sp, o.f); }   /* in a scene, the camp turns to whoever is talking */
   for (const [f, c] of G.cue) if (c.look && G.mode !== 'fight') f.anim.look = typeof c.look === 'function' ? c.look() : c.look;
+  bizAll();   /* the camp's business goes on round whoever is talking */
   for (const f of all) {
     if (f.blade) { f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3())); f.prevBase.copy(f.blade.base.getWorldPosition(new THREE.Vector3())); }
     // in the count only the two of them move, and only when the shot lets them
