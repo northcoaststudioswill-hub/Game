@@ -29,7 +29,16 @@ export function wearState() {
     uHit: { value: 0 }, uSmudge: { value: new THREE.Vector4(0, -10, 0, 0) },
   };
 }
-export const GLOBAL = { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55, 0.68, 0.9) }, uPaint: { value: 1 } };
+export const GLOBAL = { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55, 0.68, 0.9) }, uPaint: { value: 1 }, uCloudSh: { value: 0 } };
+// the shadows of the clouds going over the valley: two noise lookups on the ground's own position, drifting the way
+// the sky's clouds go. uCloudSh is how dark they are (set from the hour; none in mist, rain or at night). Needs NOISE and uTime.
+export const CLOUD_SH = /* glsl */`
+uniform float uCloudSh;
+float cloudShade(vec3 p){ if (uCloudSh <= 0.0) return 1.0;
+  vec2 q = p.xz * 0.016 + vec2(uTime * 0.012, uTime * 0.0045);
+  float n = gn(vec3(q, 0.0)) * 0.65 + gn(vec3(q * 2.3, 4.0)) * 0.35;
+  return 1.0 - smoothstep(0.5, 0.66, n) * uCloudSh; }
+`;
 
 // kinds: plate gilt bronze steel skin lip cloth leather hair glove boot eye
 const KIND = {

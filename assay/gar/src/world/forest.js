@@ -2,7 +2,7 @@
 // undergrowth, river stones, grass. Everything is instanced; wind is in the vertex shader; any tree
 // between the camera and the fighters dissolves (dithered) so the fight always reads.
 import * as THREE from 'three';
-import { NOISE, GLOBAL } from '../render/materials.js';
+import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
 import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade } from './terrain.js';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -31,7 +31,7 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
           vWp = wp;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vFade; varying vec3 vWp; uniform vec3 uSunDir, uSunCol, uSkyCol, uCamPos;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vFade; varying vec3 vWp; uniform vec3 uSunDir, uSunCol, uSkyCol, uCamPos; uniform float uTime;\n${NOISE}${CLOUD_SH}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         { // ordered dither: removes up to 85% of the occluding canopy, softly
           vec2 c = mod(gl_FragCoord.xy, 4.0);
@@ -39,7 +39,7 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
           if (vFade * 0.85 > th) discard;
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= 0.88 + gn(vWp * 3.1) * 0.24;`);
+        diffuseColor.rgb *= (0.88 + gn(vWp * 3.1) * 0.24) * cloudShade(vWp);`);
     if (leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
         { // leaves: the sun through them when it is behind, and the sky along the edge of a crown. Two terms, no extra pass
           vec3 V = normalize(uCamPos - vWp);

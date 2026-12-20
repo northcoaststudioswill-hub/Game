@@ -283,6 +283,18 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - **Life:** day-three folk out of his reach glance at each other and at him passing; the ring people break their fixed gaze; the Assayers' hoods follow the Pairing.
 - **Lighter rank and file:** the pool cadets carry a coarser head and hair (77k to 59k triangles each); named people keep theirs.
 
+### The sky and the far country (cheap, no textures)
+- **Clouds** are drawn in the sky shader as a flat deck seen in perspective: three noise lookups, a fourth one step toward
+  the sun for the lit side, and a bright edge where the sun is behind them. How much of the sky is cloud goes with the hour
+  (a few at noon, a lid in rain and thunder). **Stars** and a clean **moon** come out at night; they are hashed in the same shader.
+- **The hills** have folds in them and are lighter on the faces turned to the sun; the hills with the sun behind them get a
+  bright line along the crest. **A line of trees** (one ring, one draw) stands between the valley and the hills, firs and
+  broadleaves of different sizes.
+- **Cloud shadows** go over the ground and the trees on bright days: two noise lookups in the shaders already there.
+  None in mist, rain, overcast or at night.
+- **Birds**: seven, wheeling high over the valley by day, one draw for all of them.
+- All of it is outdoors only; the Pairing room, the keep and the stack are as they were.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.

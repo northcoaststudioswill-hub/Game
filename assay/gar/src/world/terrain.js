@@ -1,7 +1,7 @@
 // The Ford: a valley floor cut by the river, a gravel bar where it can be crossed, banks that rise
 // into wooded slopes. One height function serves the mesh, the feet, the cloth and the grass.
 import * as THREE from 'three';
-import { NOISE, GLOBAL } from '../render/materials.js';
+import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
 
 // deterministic value noise on the CPU, matching the shape of the GPU one closely enough
 function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -103,7 +103,7 @@ export function buildTerrain(opts = {}) {
       .replace('#include <common>', '#include <common>\nattribute vec4 mix; varying vec4 vMix; varying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = mix; vW = (modelMatrix * vec4(position, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater;\n' + NOISE + `
+      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater;\n' + NOISE + CLOUD_SH + `
       vec2 pebble(vec2 x) { // distance to the nearest stone centre, and that stone's tone
         vec2 i = floor(x), f = fract(x); float d = 9.0, id = 0.0;
         for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
@@ -137,6 +137,7 @@ export function buildTerrain(opts = {}) {
         float wet = 1.0 - smoothstep(uWater - 0.05, uWater + 0.25, p.y);
         col *= mix(1.0, 0.55, wet);
         col = mix(col, col * vec3(0.7, 0.85, 0.8), 1.0 - smoothstep(uWater - 0.6, uWater - 0.05, p.y));
+        col *= cloudShade(p);   // a cloud's shadow going over
         diffuseColor.rgb = col;
         gTerrWet = wet;
       }`)

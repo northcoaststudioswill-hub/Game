@@ -5,6 +5,7 @@ import { buildWater } from './water.js';
 import { buildForest, FADE } from './forest.js';
 import { buildProps } from './props.js';
 import { makeDaylight } from '../render/stage.js';
+import { NOISE, GLOBAL } from '../render/materials.js';
 import { buildChamber, CHAMBER } from './chamber.js';
 import { buildKeep, KEEP } from './keep.js';
 import { buildStackSet, STACK } from './stack.js';
@@ -30,6 +31,8 @@ export function buildFord(renderer, scene, q = {}) {
     thunder:  { sun: [0.2, 0.9, 0.3], col: '#a9b4c6', I: 0.7, hemi: 0.7, sky: '#7d8794', zen: '#3b4450', hor: '#6f7a82', fog: '#5f6a72', near: 9, far: 50, env: 0.42, cloud: '#6e7680', glow: '#a2abb6', river: '#5f6d78', glint: '#c9d2dc', spread: 0.12, air: 'petals', thin: 0.1 },
     night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
   };
+  // how much of the sky is cloud, and how dark the cloud's shadows on the ground (ours). None where there is no sun to throw them.
+  const SKYC = { dawn: [0.4, 0.18], morning: [0.36, 0.32], noon: [0.42, 0.34], overcast: [0.9, 0], dusk: [0.45, 0.16], ford: [0.5, 0.18], golden: [0.36, 0.3], mist: [0.7, 0], rain: [0.95, 0], thunder: [1, 0], night: [0.3, 0] };
   let water = null, hour = TIMES.noon, hourName = 'noon';
   let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
@@ -44,6 +47,9 @@ export function buildFord(renderer, scene, q = {}) {
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
     setAir(t.air, t.thin ?? 1); tintRidges(t);
     forest?.light(t, light.sunDir);
+    u.uCover.value = SKYC[name]?.[0] ?? 0.4; u.uStars.value = name === 'night' ? 1 : 0;
+    GLOBAL.uCloudSh.value = inside ? 0 : SKYC[name]?.[1] ?? 0;
+    birds.visible = !inside && !!BIRD_DAY[name];
     if (inside === 'keep') { scene.fog.near = 30; scene.fog.far = 160; }
   }
   // The far country (ours): two rings of ridges beyond the valley's slopes, the near one wooded and ragged at the
@@ -58,16 +64,68 @@ export function buildFord(renderer, scene, q = {}) {
       if (i < N) { const k = i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() } },
-      vertexShader: 'attribute float h; varying float vH; void main(){ vH = h; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 uTop, uBase; varying float vH; void main(){ gl_FragColor = vec4(mix(uBase, uTop, smoothstep(0.35, 1.0, vH)), 1.0); }' });
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uLit: { value: 1 } },
+      vertexShader: 'attribute float h; varying float vH; varying vec3 vP; void main(){ vH = h; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      // folds in the hillside (noise on the ring), the faces turned toward the sun lighter, and on the hills with the sun
+      // behind them a bright edge along the crest. One pass, no textures.
+      fragmentShader: `uniform vec3 uTop, uBase, uGlow, uSunD; uniform float uLit; varying float vH; varying vec3 vP; ${NOISE}
+        void main(){ vec3 c = mix(uBase, uTop, smoothstep(0.35, 1.0, vH));
+          vec2 r = normalize(vP.xz); vec2 sd = normalize(uSunD.xz + vec2(1e-4));
+          float fold = gn(vec3(vP.x * 0.045, vP.y * 0.07, vP.z * 0.045)) * 0.6 + gn(vec3(vP.x * 0.13, vP.y * 0.2, vP.z * 0.13)) * 0.4;
+          float face = max(dot(-r, sd), 0.0), back = max(dot(r, sd), 0.0), up = smoothstep(0.3, 1.0, vH);
+          c *= 1.0 + ((fold - 0.5) * 0.34 + face * (fold * 0.5 + 0.1) * 0.5) * uLit * up;
+          c = mix(c, uGlow, smoothstep(0.93, 1.0, vH) * pow(back, 3.0) * 0.55 * uLit);
+          gl_FragColor = vec4(c, 1.0); }` });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; return mesh;
   };
   const ridges = [ridgeMat(4.1, 330, 30, 95, 0), ridgeMat(1.3, 200, 14, 42, 2.2)];
+  // the near wood's edge against the sky (ours): a cut-out line of crowns on low ground between the valley and the hills,
+  // pointed and round by turns. One ring, one draw, the same shader as the hills.
+  {
+    const R = 128, P = [], H = [], I = [], rnd = (n) => ((Math.sin(n * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1;
+    let a = 0, n = 0;
+    while (a < Math.PI * 2) {   /* crown by crown, each its own width and height, some in clumps */
+      const w = (2.2 + rnd(n) * 4.5) / R, tall = 2.5 + rnd(n + 0.5) * 5 + (rnd(n * 0.13 | 0) > 0.6 ? 2 : 0), fir = rnd(n + 0.7) < 0.6;
+      const steps = fir ? 3 : 5;
+      for (let j = 0; j < steps; j++) {
+        const k = j / steps, aa = Math.min(a + k * w, Math.PI * 2), x = Math.cos(aa), z = Math.sin(aa);
+        const ground = 2 + Math.sin(aa * 5 + 1.3) * 2.5 + Math.sin(aa * 13 + 0.4) * 1.2;
+        const crown = (fir ? 1 - Math.abs(k - 0.5) * 2 : Math.sqrt(Math.max(0, 1 - (k * 2 - 1) ** 2))) * tall;
+        P.push(x * R, -10, z * R, x * R, ground + 3 + crown, z * R); H.push(0, 0.75 + crown / tall * 0.25);
+      }
+      a += w; n++;
+    }
+    P.push(R, -10, 0, R, 2 + Math.sin(1.3) * 2.5 + Math.sin(0.4) * 1.2 + 3, 0); H.push(0, 0.75);
+    for (let i = 0, M = P.length / 6 - 1; i < M; i++) { const j = i * 2; I.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I);
+    const m = ridges[1].material.clone(); for (const k in m.uniforms) m.uniforms[k] = { value: m.uniforms[k].value.clone?.() ?? m.uniforms[k].value };
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; ridges.push(mesh);
+  }
   for (const r of ridges) scene.add(r);
+  // a few birds wheeling high over the valley by day (ours): two thin wings each, flapping and gliding, one draw for the lot
+  const BIRD_N = 7, birdP = new Float32Array(BIRD_N * 9), birdSeed = Array.from({ length: BIRD_N }, (_, i) => [i * 0.83 + 0.2, 0.7 + (i * 0.37) % 0.6, (i * 1.7) % 3]);
+  const birdG = new THREE.BufferGeometry(); birdG.setAttribute('position', new THREE.BufferAttribute(birdP, 3));
+  const birds = new THREE.Mesh(birdG, new THREE.MeshBasicMaterial({ color: '#2b2f36', side: THREE.DoubleSide }));
+  birds.frustumCulled = false; scene.add(birds);
+  const BIRD_DAY = { dawn: 1, morning: 1, noon: 1, golden: 1, dusk: 1, ford: 1, overcast: 1 };
+  function flock(t) {
+    if (!birds.visible) return;
+    const cx = Math.sin(t * 0.013) * 30, cz = -24 + Math.cos(t * 0.011) * 18;   /* the flock's middle wanders slowly */
+    for (let i = 0; i < BIRD_N; i++) {
+      const [ph, sp, off] = birdSeed[i], a = t * 0.09 * sp + ph * 2.4, r = 14 + off * 4;
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r * 0.7, y = 30 + off * 3 + Math.sin(t * 0.3 + ph * 5) * 1.5;
+      const hx = -Math.sin(a), hz = Math.cos(a) * 0.7, hl = Math.hypot(hx, hz), fx = hx / hl, fz = hz / hl;   /* heading */
+      const glide = Math.sin(t * 0.5 + ph * 7) > 0.2, flap = glide ? 0.12 : Math.sin(t * 9 * sp + ph * 11) * 0.5;
+      const sx = -fz * 0.75, sz = fx * 0.75, k = i * 9;
+      birdP.set([x - sx, y + flap, z - sz, x + fx * 0.3, y, z + fz * 0.3, x + sx, y + flap, z + sz], k);
+    }
+    birdG.attributes.position.needsUpdate = true;
+  }
   function tintRidges(t) {
     const fog = new THREE.Color(t.fog), hor = new THREE.Color(t.hor), zen = new THREE.Color(t.zen), wood = new THREE.Color('#2c3f2c');
-    const [far, near] = ridges;
+    const [far, near, line] = ridges, night = t === TIMES.night;
+    line.material.uniforms.uTop.value.copy(fog).lerp(wood, night ? 0.4 : t.near < 12 ? 0.3 : 0.6); line.material.uniforms.uBase.value.copy(fog).lerp(wood, night ? 0.15 : 0.25);
+    for (const r of ridges) { const u = r.material.uniforms; u.uGlow.value.set(t.glow); u.uSunD.value.copy(light.sunDir); u.uLit.value = night ? 0.25 : Math.max(0, Math.min(1, (t.I - 0.9) / 1.6)); }
     far.material.uniforms.uTop.value.copy(hor).lerp(zen, 0.28).lerp(fog, 0.25); far.material.uniforms.uBase.value.copy(hor).lerp(fog, 0.6);
     near.material.uniforms.uTop.value.copy(fog).lerp(wood, t === TIMES.night ? 0.3 : t.near < 12 ? 0.18 : 0.42); near.material.uniforms.uBase.value.copy(fog);
     const k = Math.min(1, Math.max(0, (t.far - 40) / 50));   /* where the air is thick (mist, rain) the far country goes into it */
@@ -226,7 +284,7 @@ export function buildFord(renderer, scene, q = {}) {
   const keep = buildKeep(); scene.add(keep.group);
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
-  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges];
+  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges, birds];
   const storm = (on, light = true, warm = false) => { stormOn = !!on; bolts = light; heat = !on && !!warm; rain.visible = stormOn && !inside; if (!stormOn || !bolts) { bolt.intensity = 0; } if (!stormOn && !heat) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; } };   /* light false: rain without the lightning; warm: heat lightning on a dry evening */   /* light false: rain without the lightning */
   function setInterior(on) {
     inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
@@ -274,7 +332,7 @@ export function buildFord(renderer, scene, q = {}) {
       if (stormOn || heat || strike) stormTick(dt);
       forest.update(FADE.uCamPos.value);
       props.update(t);
-      light.sky.material.uniforms.uDrift.value = t * 0.004;
+      light.sky.material.uniforms.uDrift.value = t * 0.004; flock(t);
       fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);
       // the air: wrapped round whoever the camera is on, so it is there in every part of the valley
       const p = air.geometry.attributes.position.array, up = airKind === 'embers', gy = height(airC.x, airC.z);
