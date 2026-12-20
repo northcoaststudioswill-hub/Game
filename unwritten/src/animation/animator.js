@@ -50,7 +50,7 @@ export class Animator {
     const mot = this.motions;
 
     // ---- layer weights
-    const target = c.state === 'air' ? 1 : c.state === 'dodge' ? 2 : c.state === 'climb' ? 3 : c.state === 'interact' ? 4 : c.state === 'attack' ? 5 : 0;
+    const target = c.state === 'air' || c.state === 'held' ? 1 : c.state === 'dodge' ? 2 : c.state === 'climb' ? 3 : c.state === 'interact' ? 4 : c.state === 'attack' ? 5 : 0;
     const rate = target === 5 ? 26 : target === 3 ? 20 : target === 1 ? 13 : target === 2 ? 22 : target === 0 ? (this.weights[1] > 0.3 ? 20 : 11) : 10;
     let sum = 0;
     for (let i = 0; i < LAYERS.length; i++) {
@@ -90,7 +90,7 @@ export class Animator {
     const f = blendPoses(this.final, this.poses, W), v = f.v;
 
     // ---- secondary motion
-    const grounded = c.state !== 'air' && c.state !== 'climb';
+    const grounded = c.state !== 'air' && c.state !== 'climb' && c.state !== 'held';
     this.lean = damp(this.lean, clamp(-c.turnRate * speed * 0.03, -0.32, 0.32), 7, dt);
     this.pitchLean = damp(this.pitchLean, clamp(c.accelFwd * 0.011, -0.16, 0.16), 6, dt);
     v[O.pelvisRot + 2] += this.lean * 0.55; v[O.spine + 2] += this.lean * 0.55; v[O.head + 2] -= this.lean * 0.6;

@@ -39,7 +39,7 @@ export class DescentLife {
     this.link = new FoeLink();
     this.striker = new Striker(world, this.group, this.ground, this.puffs, this.link);
     this.link.foe = this.striker;
-    this.onArenaWon = [];
+    this.onArenaWon = []; this.alsoDown = [];
     this.rest = null; this.game = null; this._won = false;
     const note = (id, x, z, r) => { if (this.game && this.game.lives) this.game.lives.note(id, x, z, r); };
     this.cramps.onNote = note; this.paces.onNote = note; this.striker.onNote = note;
@@ -64,8 +64,9 @@ export class DescentLife {
     if (this.striker.settled) this._arenaWon(true);
   }
 
-  /** Down here, past the top of the stair? */
-  inDescent(p) { return p.x > STAIR.x0 + 0.4 && p.x < BOUNDS.x1 + 12 && p.z > BOUNDS.z0 - 12 && p.z < BOUNDS.z1 + 12; }
+  /** Down here, past the top of the stair? (Or in a place beyond that hands its comings-apart on to Kolu's fire:
+   *  `alsoDown`, a list of fn(pos) → true, which Ahn-Meru fills: there, what Brann's fire does not take comes here; meru/life.js.) */
+  inDescent(p) { return (p.x > STAIR.x0 + 0.4 && p.x < BOUNDS.x1 + 12 && p.z > BOUNDS.z0 - 12 && p.z < BOUNDS.z1 + 12) || this.alsoDown.some((f) => f(p)); }
 
   /**
    * He came apart. In the Descent he wakes at the rest area, whole, and the Striker is set back; returns true
