@@ -37,15 +37,16 @@ export function mergeGeos(geos) {
 
 /** A kiln stilt: three arms of fired clay from a middle, each ending in a point below; standing on its points,
  *  its middle at y `lift`. Radius `r` to the points. */
-export function stiltGeo(r = 0.09, color = '#d9c3a0', lift = 0.035) {
+export function stiltGeo(r = 0.09, color = '#d9c3a0', lift = 0.035, simple = false) {
   const gs = [];
   for (let k = 0; k < 3; k++) {
     const a = k / 3 * Math.PI * 2;
     const arm = new THREE.BoxGeometry(r, 0.016, 0.02); arm.translate(r / 2, lift, 0); arm.rotateY(a); gs.push(paint(arm, color, 0.12, k + 3));
-    const pt = new THREE.ConeGeometry(0.011, lift, 4); pt.rotateX(Math.PI); pt.translate(r - 0.006, lift / 2, 0); pt.rotateY(a); gs.push(paint(pt, color, 0.1, k + 9));
-    const up = new THREE.ConeGeometry(0.008, 0.018, 4); up.translate(r - 0.006, lift + 0.016, 0); up.rotateY(a); gs.push(paint(up, color, 0.1, k + 13));
+    const pt = new THREE.ConeGeometry(0.011, lift, 4, 1, simple); pt.rotateX(Math.PI); pt.translate(r - 0.006, lift / 2, 0); pt.rotateY(a); gs.push(paint(pt, color, 0.1, k + 9));
+    if (simple) continue;   // (under a piece in a row: the points above are hidden)
+    const up = new THREE.ConeGeometry(0.008, 0.018, 4, 1, true); up.translate(r - 0.006, lift + 0.016, 0); up.rotateY(a); gs.push(paint(up, color, 0.1, k + 13));
   }
-  const hub = new THREE.CylinderGeometry(0.02, 0.02, 0.022, 6); hub.translate(0, lift, 0); gs.push(paint(hub, color, 0.1, 21));
+  if (!simple) { const hub = new THREE.CylinderGeometry(0.02, 0.02, 0.022, 6); hub.translate(0, lift, 0); gs.push(paint(hub, color, 0.1, 21)); }
   return mergeGeos(gs);
 }
 
@@ -83,9 +84,9 @@ export function stoneGeo(sx = 0.3, sy = 0.5, sz = 0.24, color = '#9d8a72') {
 
 /** A saggar: the round clay box ware was fired in, a little open at the top; foot at y 0. */
 export function saggarGeo(r = 0.29, h = 0.36) {
-  const wall = new THREE.CylinderGeometry(r, r * 0.97, h, 12, 1, true); wall.translate(0, h / 2, 0);
-  const base = new THREE.CircleGeometry(r * 0.97, 12); base.rotateX(-Math.PI / 2); base.translate(0, 0.02, 0);
-  const rim = new THREE.TorusGeometry(r, 0.018, 4, 14); rim.rotateX(Math.PI / 2); rim.translate(0, h, 0);
+  const wall = new THREE.CylinderGeometry(r, r * 0.97, h, 10, 1, true); wall.translate(0, h / 2, 0);
+  const base = new THREE.CircleGeometry(r * 0.97, 10); base.rotateX(-Math.PI / 2); base.translate(0, 0.02, 0);
+  const rim = new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.045, 10, 1, true); rim.translate(0, h - 0.02, 0);
   return mergeGeos([paint(wall, '#a9764f', 0.18, 2), paint(base, '#6e4a33', 0.1, 3), paint(rim, '#c38e62', 0.1, 4)]);
 }
 

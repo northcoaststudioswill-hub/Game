@@ -37,14 +37,17 @@ export const ROWS = [
 ];
 /** What it has gathered, by the spire's foot (west), and where it stands to work at dusk. */
 export const HEAP = { a: 3.32, r: 10.7 };
-/** The bungs across the way west: an arc of them at the spire floor's edge. */
-export const BUNGS = { r: 18.7, a0: Math.PI - 0.17, a1: Math.PI + 0.17, n: 9, levels: 7, boxH: 0.37, boxR: 0.29 };
+/** The bungs across the way west: an arc of them at the spire floor's edge, centred on the way out (plan.js
+ *  SHORTCUT 'arena-west'), a little wider than it each side. */
+const WEST = Math.atan2(36.9 - A.z, 281.5 - A.x);
+export const BUNGS = { r: 18.7, a0: WEST - 0.19, a1: WEST + 0.19, n: 10, levels: 7, boxH: 0.37, boxR: 0.29 };
 export const polar = (a, r) => ({ x: A.x + Math.cos(a) * r, z: A.z + Math.sin(a) * r });
 const SPACING = 0.9, STILT = 0.05;
 
 export class Rows {
   constructor(group, ground, world, puffs) {
     this.ground = ground; this.world = world; this.puffs = puffs;
+    this.group = new THREE.Group(); this.group.name = 'meru-rows'; group.add(this.group); group = this.group;
     const rng = makeRng(6151), C = world && world.collision;
     this.slots = [];
     ROWS.forEach((R, ri) => {
@@ -72,7 +75,7 @@ export class Rows {
     // draws
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide });
     const N = this.slots.length + 4;
-    this.stiltIM = new THREE.InstancedMesh(stiltGeo(0.14, '#d6bf98', STILT), mat, N); this.stiltIM.name = 'meru-row-stilts';
+    this.stiltIM = new THREE.InstancedMesh(stiltGeo(0.14, '#d6bf98', STILT, true), mat, N); this.stiltIM.name = 'meru-row-stilts';
     this.sherdIM = new THREE.InstancedMesh(sherdGeo(1, 0.55, 77), mat, N); this.sherdIM.name = 'meru-row-sherds';
     this.stoneIM = new THREE.InstancedMesh(stoneGeo(0.3, 1, 0.24), mat, N); this.stoneIM.name = 'meru-row-stones';
     this.boxIM = new THREE.InstancedMesh(saggarGeo(B.boxR, B.boxH), mat, B.n * B.levels); this.boxIM.name = 'meru-bungs';
@@ -86,7 +89,7 @@ export class Rows {
       const m = new THREE.Matrix4().compose(new THREE.Vector3(hp.x + (rng() - 0.5) * 1.3, hy + 0.05 + i * 0.02, hp.z + (rng() - 0.5) * 1.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2 + rng() * 0.6, rng() * 6.28, rng() - 0.5)), new THREE.Vector3(1, 1, 1));
       g.applyMatrix4(m); hg.push(g);
     }
-    for (let i = 0; i < 4; i++) { const g = stiltGeo(0.14, '#d6bf98', STILT); g.translate(hp.x + (rng() - 0.5) * 1.6, hy + 0.01, hp.z + (rng() - 0.5) * 1.6); hg.push(g); }
+    for (let i = 0; i < 4; i++) { const g = stiltGeo(0.14, '#d6bf98', STILT, true); g.translate(hp.x + (rng() - 0.5) * 1.6, hy + 0.01, hp.z + (rng() - 0.5) * 1.6); hg.push(g); }
     this.heapMesh = new THREE.Mesh(mergeGeos(hg), mat); this.heapMesh.name = 'meru-heap'; this.heapMesh.castShadow = true; this.heapMesh.receiveShadow = true; group.add(this.heapMesh);
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.dirty = true; this.anim = 0; this.near = null; this.knocked = 0; this.onKnock = null; this.toppled = false;
@@ -191,7 +194,8 @@ export class Rows {
   // ------------------------------------------------------------------ per frame
   update(dt, P) {
     // the piece nearest him (where a shockwave looks for the rows)
-    if (P) { let best = null, bd = 6; for (const s of this.slots) if (s.state === 'set') { const d = Math.abs(s.x - P.x) + Math.abs(s.z - P.z); if (d < bd) { bd = d; best = s; } } this.near = best; }
+    if (P && Math.abs(P.x - A.x) + Math.abs(P.z - A.z) > 40) this.near = null;
+    else if (P) { let best = null, bd = 6; for (const s of this.slots) if (s.state === 'set') { const d = Math.abs(s.x - P.x) + Math.abs(s.z - P.z); if (d < bd) { bd = d; best = s; } } this.near = best; }
     if (this.anim > 0) {
       this.anim -= dt; this.dirty = true;
       for (const s of this.slots) if (s.state === 'down' && s.fall < 1) s.fall = Math.min(1, s.fall + dt / 0.38);

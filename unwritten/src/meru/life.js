@@ -26,7 +26,7 @@
 //                            centre is used)
 
 import * as THREE from 'three';
-import { REST } from './plan.js';
+import { A, REST } from './plan.js';
 import { makeGround } from './life/ground.js';
 import { Puffs } from '../descent/life/puffs.js';
 import { Rows } from './life/rows.js';
@@ -35,7 +35,7 @@ import { SetterLink } from './life/foe.js';
 import { Cones } from './life/cones.js';
 import { Stilts } from './life/stilts.js';
 import { registerNotes } from './life/notes.js';
-import { bungsFall } from './life/voices.js';
+import { bungsFall, setterClack, stiltClatter } from './life/voices.js';
 
 const FLAG = 'meruSettled';
 
@@ -57,6 +57,8 @@ export class MeruLife {
     this.cones.onNote = note; this.stilts.onNote = note; this.setter.onNote = note;
     this.setter.onToast = (what) => this._toast(what);
     this.setter.onWon = () => this._arenaWon(false);
+    // a piece of a row knocked over: a clack and a little clatter of its stilt
+    this.rows.onKnock = (s) => { const S = this.game && this.game.sound; if (S) { const p = { x: s.x, y: s.y + 0.4, z: s.z }; setterClack(S, p, 0.45); stiltClatter(S, p); } };
     if (this.setter.settled) this._settledRows();
   }
 
@@ -144,6 +146,9 @@ export class MeruLife {
     const W = this.world, sun = W.sun ? W.sun.dir : null, gust = W.shared && W.shared.uGust ? W.shared.uGust.value : 0;
     // Brann's fire, once lit, until the rest part says where it is itself (warmAt)
     if (!this._ownWarm && this.rest && this.rest.lit && !this._restWarm) { this._restWarm = true; const h = this.rest.hearth || REST; this.cones.warmAt(h.x, h.z, 1, 'rest-lit'); }
+    // the spire floor's rows, bungs and the Setter are hidden from far off (beyond the bend, up the stair)
+    const P = ctx.pos, near = Math.hypot(P.x - A.x, P.z - A.z) < 125;
+    this.rows.group.visible = near; this.setter.root.visible = near;
     this.link.update(dt, ctx.c);
     this.rows.update(dt, ctx.pos);
     this.setter.update(dt, ctx);

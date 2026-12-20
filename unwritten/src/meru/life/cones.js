@@ -79,7 +79,7 @@ export class Cones {
     const first = this.nightPrev < 0; this.nightPrev = night;
     this.gust += (gust - this.gust) * Math.min(1, dt * 3);
     let near = false; for (const K of this.packs) if (Math.abs(P.x - K.x) + Math.abs(P.z - K.z) < 60) { near = true; break; }
-    this.active = near;
+    this.active = near; this.lowIM.visible = this.tipIM.visible = near;   // (too small to see from further off)
     // his arm, lit, held still: a warmth of its own
     const speed = c ? c.speed || 0 : 0, lit = !!(c && (c.armed || (c.charging && c.heavyCharge > 0.3)));
     this.still = speed < 0.4 ? this.still + dt : 0;

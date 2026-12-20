@@ -282,7 +282,7 @@ export class Setter {
   _walk(dt, x, z, stop = 0.15, speed = K.walk.speed) {
     const T = this._route(x, z), dx = T.x - this.F.x, dz = T.z - this.F.z, d = Math.hypot(dx, dz);
     const goal = Math.hypot(x - this.F.x, z - this.F.z);
-    if (goal <= stop) { this._settleFeet(dt); return true; }
+    if (goal <= stop + 0.02) { this._settleFeet(dt); return true; }
     const off = this._faceTo(T.x, T.z, dt);
     const direct = Math.abs(d - goal) < 1e-6, v = speed / this.k * (off > 1.2 ? 0.2 : off > 0.5 ? 0.6 : 1), s = Math.min(v * dt, Math.max(0, direct ? goal - stop : d));
     const ox = this.F.x, oz = this.F.z;
@@ -558,7 +558,11 @@ export class Setter {
   /** Where he is held: on the peels, ahead of it, at the peels' height. */
   _heldAt(lift) {
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), y = this.F.y + (K.carry.high + 0.02) * lift;
-    return this._p.set(this.F.x + fx * (K.carry.ahead + 0.3), y, this.F.z + fz * (K.carry.ahead + 0.3));
+    const p = this._p.set(this.F.x + fx * (K.carry.ahead + 0.3), y, this.F.z + fz * (K.carry.ahead + 0.3));
+    // never held out over the spire's foot or past the floor's edge
+    const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1, r = clamp(d, ARENA.rIn + 0.45, ARENA.rOut - 0.35);
+    p.x = A.x + dx / d * r; p.z = A.z + dz / d * r;
+    return p;
   }
   _carry(dt, ctx) {
     const G = this.grip, c = this.link.controller; if (!G || !c) { this.enter('hunt'); return; }

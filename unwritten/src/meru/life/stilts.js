@@ -74,7 +74,7 @@ export class Stilts {
     const first = this.nightPrev < 0, dusk = !first && this.nightPrev < 0.5 && night >= 0.5, dawn = !first && this.nightPrev >= 0.35 && night < 0.35; this.nightPrev = night;
     this.gust += (gust - this.gust) * Math.min(1, dt * 3);
     let near = false; for (const L of this.leans) if (Math.abs(P.x - L.x) + Math.abs(P.z - L.z) < 55) { near = true; break; }
-    this.active = near;
+    this.active = near; this.im.visible = near;   // (too small to see from further off)
     // he came down hard near them: every one near goes in under something
     let jolt = false; if (c && c.events) for (const e of c.events) if (e.type === 'land' && e.impact > 9) jolt = true;
     // the cones slumped over in the night want propping: the nearest free stilt goes to each
