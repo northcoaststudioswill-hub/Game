@@ -89,9 +89,11 @@ to the Cleft, Brann's Dome and the Spire Floor.
 
 ## Costs (headless, numbers in the part's report)
 
-Near: 8 draws, about 125 000 triangles (the ground 56 000, the small things 20 000). Far: 2 draws, 11 000. Update: under
-a tenth of a microsecond a frame (150 µs while the door is falling, for a second and a half). Building it: about a third
-of a second.
+Near (within 80 m of the spire, from the Descent's bend on): 8 draws, about 123 000 triangles (the ground 59 000, the
+spire, domes, walls and fallen top 35 500, the small things 20 000 of them within 70 m, the door 4 000 and 354 bricks in
+one instanced draw). Far: 2 draws, 11 000. Update: under a tenth of a microsecond a frame (about 140 µs while the door
+is falling, for a second and a half). The collision ground: 0.05 µs a call here, 0.1 on the fallen top. Building it:
+about a third of a second (the table 0.2 s).
 
 ## For the merge
 

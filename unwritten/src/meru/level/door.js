@@ -44,7 +44,7 @@ export function doorFrame(strata) {
     const u0 = -span + (k / n) * 2 * span, u1 = -span + ((k + 1) / n) * 2 * span, um = (u0 + u1) / 2;
     const ext = Y + DW.spring + Math.sqrt(Math.max(0, (HW + DW.ring) ** 2 - um * um)) - 0.06;
     const [x, z] = at(um, vm);
-    geos.push(prism(strata, { outline: rect(x, z, (u1 - u0) / 2 + 0.01, vh - 0.02, yaw), y0: ext, y1: Y + DW.top - 0.25 * Math.abs(Math.sin(k * 2.1)), rowH: 0.12, amp: 0.03, erosion: 0.04, seed: 4010 + k,
+    geos.push(prism(strata, { outline: rect(x, z, (u1 - u0) / 2 + 0.01, vh - 0.02, yaw), y0: ext, y1: Y + DW.top - 0.25 * Math.abs(Math.sin(k * 2.1)), rowH: 0.25, maxSeg: 0.5, amp: 0.03, erosion: 0.04, seed: 4010 + k,
       coord: (p) => (p.y - Y) * 0.6 + 2.1 }));
   }
   // a worn sill under it, level with the floor
