@@ -211,7 +211,7 @@ export class MeruLevel {
         g.player.setFlag(REACHED_FLAG); g.journalNew = true;
         if (g.hud) {
           g.hud.toast('Ahn-Meru', 'The cleft comes out where the Makers\' road does, among the last of its flags. A ring of chambers round a broken spire, its top lying out across the ring. A third of them have fallen in. Nothing here makes a sound.', 11);
-          setTimeout(() => g.hud && g.hud.actCard('\u00b7', 'Ahn-Meru', 'The Second Stratum'), 1200);
+          setTimeout(() => g.hud && g.hud.actCard && g.hud.actCard('\u00b7', 'Ahn-Meru', 'The Second Stratum'), 1200);
         }
       }
     }

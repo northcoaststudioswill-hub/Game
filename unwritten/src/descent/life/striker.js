@@ -115,7 +115,7 @@ export class Striker {
       const x = ARENA.x + Math.sin(a) * R, z = ARENA.z + Math.cos(a) * R, y = this.ground.at(x, z), h = 0.52 + rr() * 0.16;
       this.stones.push({ x, z, y, top: y + h, a });
       if (world.strata) geos.push(prism(world.strata, { outline: rect(x, z, 0.2, 0.17, a + (rr() - 0.5) * 0.3), y0: y - 0.25, y1: y + h, rowH: 0.06, row: ROW.STONE, amp: 0.02, erosion: 0.02, seed: 880 + i, dense: false }));
-      if (C) C.addCylinder({ x, z, r: 0.27, y0: y - 0.3, y1: y + h, walkable: true, blocksCamera: false, tag: 'striker-ring' });
+      if (C) C.addCylinder({ x, z, r: 0.27, y0: y - 0.3, y1: y + h, walkable: true, climbable: false, blocksCamera: false, tag: 'striker-ring' });
     }
     if (geos.length) {
       const m = new THREE.Mesh(mergeSed(geos), world.mats ? world.mats.stone : new THREE.MeshStandardMaterial({ color: '#9a8670' }));

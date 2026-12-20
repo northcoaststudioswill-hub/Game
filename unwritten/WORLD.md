@@ -526,6 +526,20 @@ Striker in the Round, the Makers' tool for sounding their jars; no Draft can be 
 off written ground), `descent-combat.md` (the Drafts' tells, new strokes and the Overdrawn) and
 `descent-movement.md` (the stair underfoot, the dodge, the sticks and touch).
 
+### Ahn-Meru (the second level: the low hollow, where the Second Stratum begins)
+
+Built to `src/meru/plan.js`, in three parts that meet there; canon notes in `notes/meru-level.md` (the cleft off
+the Descent's bend, the hollow's floor, the ring of chamber-domes with three caved, the broken spire and its fallen
+top walked from tip to broken end, the spire floor, Brann's door), `notes/meru-rest.md` (Brann's dome: his
+household as he left it, his kiln, and Kolu's last song-stone, which sings only the note that goes out) and
+`notes/meru-life.md` (the witness cones and the kiln stilts, and the Setter on the spire floor: the Makers'
+kiln-setter, still setting what it finds in rows round the spire's foot; it takes him for unfired ware). The
+domes were the Makers' kilns before the Ouren lived in them, so what moves here is the furniture of firing.
+He drops onto the spire floor one way, off the fallen top's broken end; the way out west to Brann's door is shut
+by the Setter's own stacked boxes until it is beaten. If he comes apart in Ahn-Meru he is drawn again by Brann's
+kiln once he has rested there, and by Kolu's fire before that. Nothing here says what quieted the hollow, who the
+walkers were, or what became of Kolu.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
@@ -556,6 +570,11 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | Kolu's Way | *Kolu-Meru*, where Kolu went down | The old bed beyond the gate, stepping down east in shelves between high walls. Every spring Kolu went down it to trade songs with Ahn-Meru, and set a small fired song-stone beside it each time. Three are left. Touched, each sings Kolu's name: a note that goes out, and one that comes back. |
 | The Opened Row | *the Row That Lost Its Voice* | Row 18, on the lowest shelf. Every rim opened from inside; the sand round them ran like glaze and set. Prints go away down the valley in the glass, long and narrow: "nobody here walks like that". Glaze moths come to its shine. What did it is not said (see below). |
 | The Way Down | *Meru-Tann*, the Stair to Ahn-Meru | The end of the valley: a landing, two posts and the Makers' stair, built out from the escarpment all the way to the low country. Far off in the haze, Ahn-Meru: a broken spire, its top lying beside it, and a ring of low domes, a third of them caved in. The First Stratum ends at the top step; the stair is for the Second. Kiln-kites ride the warm air over the drop. |
+| The Cleft | — | A gap in the ridge at the bend below the stair, where the Makers' road went on: rough steps down between sheer walls, a sliver of the broken spire showing through. |
+| Ahn-Meru | *the low hollow*, Brann's | The bottom of the song: a ring of nine chamber-domes round a broken spire, three of them fallen in. Nothing makes a sound. |
+| Brann's Dome | *the Potter's Dome* | A caved dome on the ring's west side: Brann's household as he left it, his kiln, and one more of Kolu's song-stones. The rest of the second level. |
+| The Fallen Spire | — | The spire's top, lying out across the ring between two domes; walked along from its tip to its broken end, over the spire floor. |
+| The Spire Floor | — | The level ring round the spire's foot, set with rows of pieces by the Setter. |
 
 **Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 
@@ -591,7 +610,8 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 - The rows still asleep down-valley, and what waking them would mean.
 - Ahn-Meru: what is left of it, and whether Brann will go back. The way there is built: the stair at
   the end of Kolu's Way (`layout.js` SITE.waydown, `firstStratum.js`), with Ahn-Meru in view from its head
-  (`distant.js`, SITE.ahnMeru). The Second Stratum starts at its foot.
+  (`distant.js`, SITE.ahnMeru). The Second Stratum starts at its foot. Ahn-Meru itself is now walked (`src/meru/`);
+  whether Brann will go back is still open, and so is the road going on east past it, choked with sand.
 - Row 18, the opened row: what opened it, and whose prints are in the glass.
 - The Makers' record: what the jars heard, and who wants it.
 - Writing past the arch: what he lays down, and whether the Ouren can hear it.

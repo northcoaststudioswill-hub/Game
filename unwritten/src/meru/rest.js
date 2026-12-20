@@ -49,6 +49,7 @@ function inCleft(x, z) {
 export class BrannsDome {
   constructor(world, group, level) {
     this.world = world; this.level = level;
+    this.hearth = { x: KILN.x, z: KILN.z };   // the warmth (the life part's cones go to it once it is lit)
     this.group = new THREE.Group(); this.group.name = 'meru-rest'; group.add(this.group);
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { /* none saved */ }
     this.lit = !!saved.lit; this.rests = saved.n || 0;

@@ -33,6 +33,11 @@ From the title screen:
   - **IV · The Way Down**: the way out. East past Liri's stones, through the Low Gate and down
     Kolu's Way (three song-stones, the opened Row 18), to the head of the Makers' stair above Ahn-Meru.
     It can be walked any time; after the ending it is what the line at the top left points to.
+  - **The Descent** (the first level): down the Makers' stair to Kolu's fire at its foot, a loop out through the
+    fallen domes to the Striker in the round, and a slab that opens home from the far side.
+  - **Ahn-Meru** (the second level): from the bend below the round, a cleft through the ridge to the low hollow.
+    Rest in Brann's dome, go round outside the ring of domes and up onto the fallen spire top, walk it to its
+    broken end and drop onto the spire floor, where the Setter works. Beat it and the way west opens to Brann's door.
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.
