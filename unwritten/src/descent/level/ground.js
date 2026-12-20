@@ -12,6 +12,7 @@ import { lowY } from '../../world/distant.js';
 import { WAY_END } from '../../world/layout.js';
 import { lerp, clamp, clamp01, smoothstep, fbm2, noise2, ridge2 } from '../../core/math.js';
 import { MESH, AHN } from './extent.js';
+import { CLEFT, cleftCarve, cleftNear, nearCleft } from '../../meru/level/cleft.js';
 
 // ------------------------------------------------------------------ the stair
 const S = STAIR, M = S.midTread;
@@ -78,6 +79,11 @@ export const SEGS = [
 ].map(([a, b, kind]) => ({ a: N[a], b: N[b], kind, id: a + '-' + b }));
 export const DISCS = [{ x: REST.x, z: REST.z, r: REST.r, y: REST.y, id: 'rest' }, { x: ARENA.x, z: ARENA.z, r: ARENA.r, y: ARENA.y, id: 'arena' }];
 export const NODES = N;
+/** The cleft off the bend, its first stretch (meru/plan.js WAY_IN 'turn' to 'cleft'): walked, kept apart from
+ *  SEGS (its floor and walls are meru/level/cleft.js's; only the bounds here know it). Ahn-Meru's own bounds take
+ *  it on from 'cleft'. */
+export const CLEFT_SEGS = [[0, 1], [1, 2]].map(([i, j]) => ({ a: CLEFT[i], b: CLEFT[j], kind: 'cleft', id: CLEFT[i].id + '-' + CLEFT[j].id }));
+CLEFT_SEGS[0].a = { ...CLEFT[0], w: 2.6 };
 
 const _q = { d: 0, t: 0, x: 0, z: 0 };
 function segQ(x, z, a, b) {
@@ -126,7 +132,7 @@ function massTop(x, z) {
 
 /** The analytic height (used once, to fill the table). */
 export function groundField(x, z) {
-  const f = floorAt(x, z);
+  const f = floorAt(x, z), fd = f.d;
   const lo = lowY(x, z) + 0.3;
   if (f.flat) return f.y;
   let floor = f.y;
@@ -156,6 +162,12 @@ export function groundField(x, z) {
   if (x < S.footX - 0.4) {
     const dz = Math.abs(z - S.z), under = stairLine(x) - 0.9;
     h = lerp(Math.min(h, under), h, Math.max(smoothstep(2.4, 3.4, dz), smoothstep(S.footX - 1.4, S.footX - 0.4, x)));
+  }
+  // the cleft off the bend, through the ridge toward Ahn-Meru (meru/level/cleft.js: Ahn-Meru's ground cuts the
+  // rest of it with the same function); its walls stand clear of the floors here, off the cleft's own floor
+  if (nearCleft(x, z)) {
+    const q = cleftNear(x, z), keep = Math.max(smoothstep(0.5, 1.6, fd), 1 - smoothstep(q.w, q.w + 0.4, q.d));
+    h = lerp(h, cleftCarve(x, z, h), keep);
   }
   return h;
 }
@@ -218,6 +230,11 @@ function nearestIn(x, z) {
     }
     for (const s of SEGS) {
       const q = segQ(x, z, s.a, s.b), R = lerp(s.a.w, s.b.w, q.t) + 0.45 - R0, qx = q.x, qz = q.z, d = q.d || 1e-6;
+      if (take(d <= R ? x : qx + (x - qx) / d * R, d <= R ? z : qz + (z - qz) / d * R)) { _c.x = x; _c.z = z; return _c; }
+    }
+    // (the cleft: its walls are sheer, so the bounds keep to its floor)
+    for (const s of CLEFT_SEGS) {
+      const q = segQ(x, z, s.a, s.b), R = lerp(s.a.w, s.b.w, q.t) + 0.02 - R0, qx = q.x, qz = q.z, d = q.d || 1e-6;
       if (take(d <= R ? x : qx + (x - qx) / d * R, d <= R ? z : qz + (z - qz) / d * R)) { _c.x = x; _c.z = z; return _c; }
     }
   }

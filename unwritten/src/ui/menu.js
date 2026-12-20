@@ -308,7 +308,7 @@ export class Menu {
     const b = (act, label, note = '', on = false, extra = '') => `<button class="sb-b${on ? ' on' : ''}" data-nav data-act="${act}"${extra}>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
     const TIMES = [[0.02, 'First light', 'Oru sings the day in'], [0.2, 'Morning', 'gardens, the clay pit, chores'], [0.45, 'Midday', 'Oru at the Mouth; the Drafts watch'], [0.78, 'Evening song', 'at the spire'], [0.92, 'Gathering', 'the hearth; rows line up; the Drafts\u2019 class']];
     const near = (a) => Math.abs(((ph - a + 1.5) % 1) - 0.5) < 0.08;
-    const GO = ['chamber', 'shelf', 'hollow', 'basin', 'pool', 'bridge', 'dais', 'chimneys', 'ruins', 'arch', 'study', 'row', 'gate', 'kolu', 'row18', 'waydown', 'stairmid', 'stairfoot', 'round'];
+    const GO = ['chamber', 'shelf', 'hollow', 'basin', 'pool', 'bridge', 'dais', 'chimneys', 'ruins', 'arch', 'study', 'row', 'gate', 'kolu', 'row18', 'waydown', 'stairmid', 'stairfoot', 'round', 'cleft', 'brann', 'spirefloor'];
     const S = V && V.stories;
     let stories = '';
     if (S) for (const A of ARCS) {
