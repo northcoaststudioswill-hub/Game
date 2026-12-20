@@ -10,7 +10,7 @@ import { ROW, stratify, gridSurface, mergeSed } from '../../world/strata.js';
 import { butte, sweep, prism, rect, wallStrip, arc } from '../../world/sedgen.js';
 import { A, SPIRE, ARENA, WAY_IN } from '../plan.js';
 import { TABLE, DTABLE } from './extent.js';
-import { groundTable, groundAt, floorAt, DOMES, LOG, logR, logAxisY, crestY, topW, TOP_A, ROAD_EAST } from './ground.js';
+import { groundTable, groundAt, floorAt, DOMES, LOG, logR, logAxisY, crestY, topW, TOP_A, ROAD_EAST, HEAP } from './ground.js';
 import { STEPS, cleftPoint, cleftFloorY, cleftS } from './cleft.js';
 
 /** The spire's foot at the floor: what the collider stands at. */
@@ -193,9 +193,9 @@ export function sherdHeaps(strata) {
     const n = D.k === 4 ? 16 : 14;
     for (let j = 0; j < n; j++) {
       const a = rng() * TAU, d = D.r + rng.range(0.9, 3.4), x = D.x + Math.cos(a) * d, z = D.z + Math.sin(a) * d;
-      const f = floorAt(x, z); if (f.d < 1.0) continue;
-      const big = rng() < 0.3, r = big ? rng.range(1.0, 1.6) : rng.range(0.45, 0.9);
-      geos.push(butte(strata, { row: ROW.ARCH, x, z, y0: groundAt(x, z) - 0.35, height: r * rng.range(0.45, 0.75) + 0.35, radius: r, sx: rng.range(1.3, 1.9), yaw: a + rng.range(-0.6, 0.6), seed: 3610 + D.k * 20 + j,
+      const big = rng() < 0.3, r = big ? rng.range(1.0, 1.6) : rng.range(0.45, 0.9), sx = rng.range(1.3, 1.9);
+      const f = floorAt(x, z); if (f.d < r * sx + 0.5) continue;              // (never out over a walked floor)
+      geos.push(butte(strata, { row: ROW.ARCH, x, z, y0: groundAt(x, z) - 0.35, height: r * rng.range(0.45, 0.75) + 0.35, radius: r, sx, yaw: a + rng.range(-0.6, 0.6), seed: 3610 + D.k * 20 + j,
         rowH: 0.16, segs: big ? 12 : 9, amp: 0.06, erosion: 0.06, fracture: 0.4, lobes: 0.18, profile: LUMP, coord: (p) => p.y * 0.07 + D.k * 0.3 + 0.5, minBed: 0.03, fullH: true, capRise: 0.04 }));
     }
     // and inside the ones not walked: the shell fallen in on itself
@@ -203,6 +203,16 @@ export function sherdHeaps(strata) {
       const a = rng() * TAU, d = rng.range(0, D.r - 1.6), x = D.x + Math.cos(a) * d, z = D.z + Math.sin(a) * d;
       geos.push(butte(strata, { row: ROW.ARCH, x, z, y0: groundAt(x, z) - 0.3, height: rng.range(0.6, 1.2), radius: rng.range(0.9, 1.6), sx: 1.6, yaw: a, seed: 3700 + j,
         rowH: 0.14, segs: 12, amp: 0.06, erosion: 0.06, fracture: 0.4, lobes: 0.18, profile: LUMP, coord: (p) => p.y * 0.07 + 2.6, minBed: 0.03, fullH: true }));
+    }
+  }
+  // the heap up onto the fallen top's tip: dome 1's shell, carried this far when the top came down across the ring
+  {
+    const a = HEAP.a, b = HEAP.b, L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+    for (let j = 0; j < 10; j++) {
+      const t = rng.range(0.05, 0.95), w = lerp(a.w, b.w, t), side = j % 2 ? 1 : -1, r = rng.range(0.4, 0.85), sx = rng.range(1.3, 1.8), off = side * (w + 0.4 + r * sx + rng.range(0, 1));
+      const x = a.x + ux * L * t + uz * off, z = a.z + uz * L * t - ux * off;
+      geos.push(butte(strata, { row: ROW.ARCH, x, z, y0: groundAt(x, z) - 0.3, height: r * 0.7 + 0.3, radius: r, sx, yaw: Math.atan2(ux, uz) + Math.PI / 2 + rng.range(-0.4, 0.4), seed: 3760 + j,
+        rowH: 0.16, segs: 9, amp: 0.05, erosion: 0.06, fracture: 0.4, lobes: 0.18, profile: LUMP, coord: (p) => p.y * 0.07 + 0.8, minBed: 0.03, fullH: true }));
     }
   }
   // the fallen top's crest: broken stuff along its edges, off the walked line

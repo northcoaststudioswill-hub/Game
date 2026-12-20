@@ -108,7 +108,7 @@ export class MeruLevel {
     mk(this.detail, 'meru-stones', mergeSed(steps.stone), mats.stone, true);
     mk(this.detail, 'meru-flags', mergeSed([...steps.floor, ...road.floor]), mats.floor || mats.arch);
     for (const [x, z, hx, hz, yaw, y0, y1] of steps.boxes) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: true, climbable: false, tag: 'meru' });
-    for (const [x, z] of endPieces()) C.addCylinder({ x, z, r: 0.5, y0: ARENA.y - 0.5, y1: ARENA.y + 0.22, walkable: true, climbable: false, tag: 'meru' });
+    for (const [x, z] of endPieces()) C.addCylinder({ x, z, r: 0.7, y0: ARENA.y - 0.5, y1: ARENA.y + 0.22, walkable: true, climbable: false, tag: 'meru' });
 
     // Brann's door
     this.door = new BrannsDoor(strata, mats, C, this.near);
