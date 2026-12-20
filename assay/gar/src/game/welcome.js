@@ -21,7 +21,7 @@ const BUGS = [
 // the canon calendar: what is open now, then what is next and later. Nothing here is dated.
 const ROAD = [
   { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'After the Ford, in the same run: five nights walked, the Standard, the Lamp, the Assayer, the vent stack, the Valley, the Keep and the Pinning', 'Accounts on this device, and a run that saves each day', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
-  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets', 'Oswin\'s leg on the night of the Lamp'] },
+  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets'] },
   { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'The arrival and the sorting'] },
   { when: 'Throughout', what: 'Alongside the pages', items: ['More memories from before, each bringing a power into the runs', 'A theme of its own for each new page', 'Rebinding keys and buttons', 'Lighter settings for older machines and phones'] },
 ];

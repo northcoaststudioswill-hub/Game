@@ -1229,7 +1229,7 @@ function bizProps(folk, table = BUSINESS) {
         const bx = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.024), ch); bx.position.set(-0.02, 0.0095, 0.085); g.add(bx);
         const bi = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.0025, 0.016), sl); bi.position.set(-0.02, 0.0098, 0.085); g.add(bi);
         const nm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.0028, 0.004), ch); nm.position.set(-0.02, 0.0102, 0.085); g.add(nm);
-        g.rotation.set(0, 0, Math.PI / 2); g.position.set(0, -0.02, 0.1);
+        g.rotation.set(0.7, 0, Math.PI / 2); g.position.set(0, -0.02, 0.1);   /* tipped back toward her, to be written on */
         f.c.sockets.gripL.add(g); f.slate = g;
       }
       f.slate.visible = true;

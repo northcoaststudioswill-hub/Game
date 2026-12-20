@@ -151,6 +151,19 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 
 **Day three: the camp by daylight, walked.** House Violet has not eaten in three days. Kael wakes with his hand on half a loaf and walks the camp: Petra Lune and her roll (Aldane, D. in a box), Oswin Hale and the wet wood, Corin Ashby's count of the lamp oil, a cadet who has not slept, the Sisters Vey reading the board, the cairns, the tents, the standard and the Assayers' cache. Three things to do, in the story's order. First, the wood: Thorne is sitting on it, and the fight is bare-handed ("Blades down"). Second, the pump house, its lintel cut with the names of every Assay; hold **E** to work the wheel, and the water comes up warm. Third, the fire, at dusk: strike, strike, breathe (**E E V E E V**). Then they come to it, and he sits down with Oswin (ten more health for the run), Petra (a memory) or Corin (each day starts with a quarter of the reserve). Every line on the day is quoted from the story: the camp mission and the daytime walk. Where people stand, the pump house model, the wheel and the keys are ours, and so is what each sitting gives.
 
+**What each of them is doing** (ours: staging only, no new words; each read from that person's own lines). On day three nobody stands about:
+- **Thorne** sits on the woodpile, as the narration finds him. He gets down off it for the fight.
+- **Oswin** brings a practice blade up and down on a wet log that will not split, and looks at it after.
+- **Petra** writes on her slate, and her head comes up off it to watch Kael ("One is watching you do it").
+- **Corin** counts under his breath and glances over at the cache where the oil is kept.
+- **The cadet who has not slept** holds her fine, cold cloak round herself, shivers, and keeps her eyes on the cairns.
+- **The Sisters Vey** stand the same way with the same face and look together, at where his feet are, never at him.
+
+On night twenty-eight:
+- **Corin** does not look up from his slate, even while he answers.
+- **Oswin** keeps his weight off the right leg the Vey girl opened.
+- **Merrow** watches Kael the whole time.
+
 **Spar.** The ledger has *Spar: the forms*: the sealed room, Dorian and the lessons, as often as wanted, not for the record.
 
 **Reading the fight.** The buttons are listed down the left of the screen, drawn as they are on the device in use (keycaps on a keyboard; coloured faces, shoulders and triggers on a pad); they switch the moment the other device is touched. The Breach and ELEVEN rows sit dim until the reserve can pay for them. When it can, the row lights, a gold banner at the bottom left says BREACH or ELEVEN with its button, the word rises once in the middle of the screen, and Kael's plate takes a gold rim. Every memory slip says under its own text what it does in play, with the buttons drawn in (for example *A hit after a parry is stronger: parry as his blow comes, then cut*).
