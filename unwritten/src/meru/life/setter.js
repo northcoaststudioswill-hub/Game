@@ -533,7 +533,7 @@ export class Setter {
       }
     }
     const above = P.y - this.ground.at(P.x, P.z);
-    if (ahead > K.scoop.r0 - 0.2 && ahead <= front + 0.25 && lat < K.scoop.half && above < 0.38 && c && !c.invulnerable && c.state !== 'held' && c.state !== 'air' && c.state !== 'climb') { this._catch(c); return; }
+    if (ahead > K.scoop.r0 - 0.2 && ahead <= front + 0.25 && lat < K.scoop.half && above < 0.38 && c && !c.invulnerable && c.state !== 'held' && c.state !== 'air' && c.state !== 'climb' && c.state !== 'wave') { this._catch(c); return; }   // (a wave of light is not lifted)
     if (c && c.invulnerable && ahead > K.scoop.r0 && ahead <= front + 0.25 && lat < K.scoop.half && above < 0.38 && !this.sc.whiffed) { this.sc.whiffed = true; this.link.hurt(this._p.set(P.x, F.y + 0.2, P.z), 0, 0, null); }
     if (u >= 1) { this.enter('scoopRec'); this.cd = 0.4; }
   }
