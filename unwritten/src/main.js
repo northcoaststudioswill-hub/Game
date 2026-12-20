@@ -27,6 +27,7 @@ import { ChimePool } from './gameplay/pool.js';
 import { StandingStones } from './gameplay/standingStones.js';
 import { KolusWay } from './gameplay/way.js';
 import { Descent } from './descent/index.js';
+import { Meru } from './meru/index.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -118,6 +119,8 @@ class Game {
     this.player = new PlayerState();
     this.player.on('collapse', () => {
       // DESCENT (life part): come apart down the stair, he wakes at the rest area instead (descent/life.js collapse, which hands him to Kolu's fire, rest.takeCollapse)
+      // AHN-MERU: come apart there, he wakes in Brann's dome once he has rested there (meru/life.js collapse)
+      if (this.meru && this.meru.life && this.meru.life.collapse(this)) return;
       if (this.descent && this.descent.life && this.descent.life.collapse(this)) return;
       if (this.drafts) this.drafts.collapse(); else this.player.heal(this.player.health.max);
     });
@@ -411,6 +414,9 @@ class Game {
       // and on down the Makers' stair: the Descent, the first level (descent/plan.js)
       this.descent = new Descent(w, this.scene);
       this.descent.register(I, this);
+      // and on, through the cleft at the Descent's bend, to Ahn-Meru (meru/plan.js)
+      this.meru = new Meru(w, this.scene, this.descent);
+      this.meru.register(I, this);
       this.way.onNote = (id, x, z, r) => this.lives.note(id, x, z, r || 12);
       this.way.onGate = () => {
         if (P.progress.flags.lowGate) return;
@@ -870,6 +876,7 @@ class Game {
     if (this.stones) this.stones.update(dt);
     if (this.way) this.way.update(dt, c.pos, this.sound, this.dayL ? this.dayL.night : 0);
     if (this.descent) this.descent.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
+    if (this.meru) this.meru.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
     if (this.animator) this.animator.wind = this.way ? this.way.brace || null : null;
     if (this.animator && this.way && this.animator.shed !== this._shed) {   // grit he shakes off himself
       if (this._shed !== undefined) this.way.shedGrit(this.animator.handWorld[this.animator.shedHand], c.pos.y);
