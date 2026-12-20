@@ -23,6 +23,7 @@ export const PLACES = [
   { id: 'stairmid', title: 'The Fallen Stretch', sub: 'half way down, the way goes round', x: 159, z: 0.6, r: 3.6 },
   { id: 'domes', title: 'The Fallen Domes', sub: 'a row of low domes, most of them fallen in', x: 235, z: 21, r: 7.5 },
   { id: 'stairfoot', title: 'The Foot of the Stair', sub: 'where the Second Stratum begins', x: 202, z: 5.5, r: 9 },
+  { id: 'brann', title: 'The Potter\'s Dome', sub: 'a household in a fallen dome, left as it was', x: 270, z: 37.5, r: 6.8 },
   { id: 'round', title: 'The Round', sub: 'a level floor, walled in by the beds', x: 240, z: -19, r: 11.5 },
   { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
   { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },
