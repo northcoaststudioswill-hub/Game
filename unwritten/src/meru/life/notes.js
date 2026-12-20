@@ -32,7 +32,7 @@ export const MERU_NOTES = {
   'stilt-top': 'After dark the stilts go in under the flank of the fallen spire top where its curve comes down to the floor, side by side, and stay there all night. Holding it up.',
   'stilt-cone': 'In the night a cone had slumped nearly over, and a stilt came across the floor and stood in under its tip, propping it. In the morning, when the cone had straightened, the stilt went away.',
   'stilt-gust': 'A hard gust caught a stilt out in the open and turned it over and over on its points down the floor, a little clatter at each turn, until it found its feet again.',
-  'setter-first': 'On the spire floor a tall frame of fired clay stands on three feet, two long arms ending in flat peels, a stopper with a spyhole for a head. When I came down it turned the spyhole on me, and came, and tried to lift me on its peels like a piece of ware.',
+  'setter-first': 'On the spire floor a tall frame of fired clay stands on three feet, two long arms ending in flat peels, a stopper with a spyhole for a head. When I came down it turned the spyhole on me, and came at me with its peels held out, the way you go to lift a pot.',
   'setter-rows': 'All round the spire\'s foot it has set what it found in neat curved rows: pieces of the domes\' shells stood on their edges, squared stones, each on a stilt, close but not touching. The way a kiln is set before the firing. It goes on bringing more.',
   'setter-dusk': 'At dusk it stops work and stands at the spire\'s foot facing its rows, peels down, quite still, as if it were waiting for the kiln to be lit.',
   'setter-cover': 'Its peel came round at me and caught on a piece of its own row instead, and knocked it down, and it stopped. It will not reach through its own work.',
@@ -41,7 +41,7 @@ export const MERU_NOTES = {
   'setter-set': 'It carried me to a gap in its row and set me down there, hard, and stood back to look at me in my place.',
   'setter-turned': 'I met its peel with a blow just as it came round, and it rang off my arm and went back the way it came, and the whole frame staggered.',
   'setter-mend': 'A piece of its row went over, and it left off coming at me and went and stood it up again on its stilt, carefully, before it turned back to me.',
-  'setter-settled': 'It took up a last piece and set it at the end of its row, and stood back in front of the row with its peels down, and has not moved since. The rows are finished. Nothing will come to fire them. It stands there all the same.',
+  'setter-settled': 'It took up a last piece and set it at the end of its row, and stood back in front of the row with its peels down, and has not moved since. It stands there the way it stood at dusk, facing its rows, waiting.',
 };
 
 let done = false;

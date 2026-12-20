@@ -37,7 +37,7 @@
 import * as THREE from 'three';
 import { A, ARENA } from '../plan.js';
 import { SETTER as K } from './setterConfig.js';
-import { HEAP, polar } from './rows.js';
+import { HEAP, BUNGS, polar } from './rows.js';
 import { outOfFallen } from './ground.js';
 import { setterStep, setterDraw, setterTell, setterSwish, setterClack, setterSet, setterShift, setterLast } from './voices.js';
 import { angleDiff, clamp, clamp01, makeRng, TAU } from '../../core/math.js';
@@ -47,6 +47,7 @@ import { paint, mergeGeos } from './shapes.js';
 const SAVE = 'unwritten.meru.setter';
 const V = THREE.Vector3;
 const L1 = 1.15, L2 = 1.05, PEEL = 0.62, SH_X = 0.5, HUB = 0.82;
+const BUNGS_MID = (BUNGS.a0 + BUNGS.a1) / 2;
 const OPEN = { reel: K.reel.open, free: K.free.open, admire: K.admire.open, mend: K.mend.open, scoopRec: 1.2 };
 
 const store = {
@@ -261,11 +262,15 @@ export class Setter {
   _keep(p) {
     for (let i = 0; i < 3; i++) {
       const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1;
-      const r = clamp(d, ARENA.rIn + 0.75, ARENA.rOut - 0.8); p.x = A.x + dx / d * r; p.z = A.z + dz / d * r;
+      const r = clamp(d, ARENA.rIn + 0.75, this._rimAt(dx, dz) - 0.8); p.x = A.x + dx / d * r; p.z = A.z + dz / d * r;
       if (!outOfFallen(p, 0.4)) break;
     }
     return p;
   }
+
+  /** How far out from the spire's middle the floor goes in direction (dx, dz): its edge, or the bungs across the
+   *  way west while they stand. */
+  _rimAt(dx, dz) { return !this.rows.toppled && Math.abs(angleDiff(BUNGS_MID, Math.atan2(dz, dx))) < (BUNGS.a1 - BUNGS.a0) / 2 + 0.12 ? BUNGS.r - 0.15 : ARENA.rOut; }
 
   /** Where to walk to reach (x, z): straight there, or round the ring the shorter way if the spire is between. */
   _route(x, z) {
@@ -560,7 +565,7 @@ export class Setter {
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), y = this.F.y + (K.carry.high + 0.02) * lift;
     const p = this._p.set(this.F.x + fx * (K.carry.ahead + 0.3), y, this.F.z + fz * (K.carry.ahead + 0.3));
     // never held out over the spire's foot or past the floor's edge
-    const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1, r = clamp(d, ARENA.rIn + 0.45, ARENA.rOut - 0.35);
+    const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1, r = clamp(d, ARENA.rIn + 0.45, this._rimAt(dx, dz) - 0.45);
     p.x = A.x + dx / d * r; p.z = A.z + dz / d * r;
     return p;
   }
