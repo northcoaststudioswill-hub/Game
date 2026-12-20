@@ -1,6 +1,6 @@
 // Third-person character controller (kinematic).
 // Owns position/velocity/facing and the high-level action state machine:
-//   ground | air | dodge | climb | interact | attack
+//   ground | air | dodge | climb | interact | attack | wave | held
 // It knows nothing about rendering; the Animator reads its public fields.
 
 import * as THREE from 'three';
@@ -121,6 +121,7 @@ export class CharacterController {
       case 'interact': this._interact(dt); break;
       case 'attack': this._attack(dt, input, mag, wishYaw); break;
       case 'wave': this._wave(dt, input, mag, wishYaw); break;
+      case 'held': this._held(dt, input); break;
     }
 
     // derived values for animation
@@ -134,7 +135,7 @@ export class CharacterController {
     this.poseAmt = damp(this.poseAmt, this.posing ? 1 : 0, this.posing ? 4 : 9, dt);
     if (this.ambushT > 0) this.ambushT -= dt;
     this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
-    this.grounded = this.state !== 'air' && this.state !== 'climb';
+    this.grounded = this.state !== 'air' && this.state !== 'climb' && this.state !== 'held';
     this.invulnerable = this.state === 'dodge' && this.stateTime < P.dodgeIFrames;
     this.dodgePhase = this.state !== 'dodge' ? '' : this.invulnerable ? 'iframes' : 'recovery';
     this.recovery = this.state === 'dodge' ? (this.invulnerable ? 0 : Math.max(0, P.dodgeTime * P.dodgeCancel - this.stateTime)) : this.hardLand;
@@ -337,6 +338,29 @@ export class CharacterController {
     if (this.riposte) m *= 2;
     if (this.ambush) m *= 2;
     return m;
+  }
+
+  /**
+   * [Ahn-Meru] Lifted off the ground and held by something (meru/life/setter.js: the Setter's two-peel scoop).
+   * While held he does not move himself: the holder sets pos every frame. A strike or a dodge pressed while
+   * held is not lost: it goes out as a { type: 'struggle', kind: 'strike' | 'dodge' } event for the holder to
+   * judge (in time, it breaks his hold). release() lets him drop from where he is, as from a jump.
+   */
+  hold() {
+    this.crouching = false; this.braking = 0; this.jumpT = -1; this.anticip = 0; this.charging = false; this.posing = false;
+    this.attackQueued = false; this.attackHitOpen = false; this.rayHold = -1; this.vel.set(0, 0, 0);
+    this.setState('held');
+  }
+  release(vx = 0, vy = 0, vz = 0) {
+    if (this.state !== 'held') return;
+    this.vel.set(vx, vy, vz); this.airTime = 0; this.coyote = 0; this.jumpCut = true;
+    this.setState('air');
+  }
+  _held(dt, input) {
+    this.vel.set(0, 0, 0);
+    if (input.attackPressed || input.heavyPressed) this.events.push({ type: 'struggle', kind: 'strike' });
+    if (input.dodgePressed || input.jumpPressed) this.events.push({ type: 'struggle', kind: 'dodge' });
+    this.dodgeBuffer = 0; this.jumpBuffer = 0;   // spent on the struggle, not saved for after
   }
 
   _startDodge(mag, wishYaw) {
