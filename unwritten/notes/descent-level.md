@@ -63,6 +63,12 @@ Still where it stands (x 300, z 36), seen and never reached: the level's ground 
 AHN), its ring of domes is drawn in a little tighter than before (radius 26 to 34 in place of 34 to 46) so its west
 domes stand clear of the level, and a ridge between the bend and the ring hides all but the spire from inside.
 
+*Since Ahn-Meru's level (notes/meru-level.md):* a cleft goes through that ridge off the bend, the way in to it. Its
+first stretch (bend, mouth, `cleft`) is this level's ground: `ground.js` cuts it with Ahn-Meru's own function
+(`meru/level/cleft.js`, its walls kept clear of this level's floors) and its bounds take it in (`CLEFT_SEGS`, apart
+from `SEGS`, so nothing else here moves). Within AHN.cut of the spire the ground is Ahn-Meru's now: the skirt of
+this level's mesh is left off the edges in there (`scenery.js`), and Ahn-Meru draws its ring and spire itself.
+
 ## Places
 
 The Fallen Stretch (the mid landing), The Foot of the Stair ("where the Second Stratum begins"), The Fallen Domes,

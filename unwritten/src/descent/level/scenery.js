@@ -55,6 +55,9 @@ export function groundGeometry(strata) {
   });
   for (let e = 0; e < edge.length; e++) {
     const a = edge[e], b = edge[(e + 1) % edge.length], c = ring[e], d = ring[(e + 1) % edge.length];
+    // (none within AHN.cut of Ahn-Meru: the edge there is under Ahn-Meru's own ground, meru/level, not the far mesh)
+    const ia = (pos[a * 3] - AHN.x) ** 2 + (pos[a * 3 + 2] - AHN.z) ** 2 < ahnR2, ib = (pos[b * 3] - AHN.x) ** 2 + (pos[b * 3 + 2] - AHN.z) ** 2 < ahnR2;
+    if (ia && ib) continue;
     idx.push(a, b, c, b, d, c);   // (facing outward)
   }
   const g = new THREE.BufferGeometry();

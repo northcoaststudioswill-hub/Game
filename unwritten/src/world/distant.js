@@ -7,6 +7,13 @@ import { ROW, stratify, gridSurface, mergeSed } from './strata.js';
 import { butte, sweep, superSection } from './sedgen.js';
 import { SITE } from './layout.js';
 import { MESH, AHN, underLevel } from '../descent/level/extent.js';
+import { TABLE as MERU, DTABLE } from '../meru/level/extent.js';
+import { WAY_ON } from '../meru/plan.js';
+
+/** How far (x, z) lies in under Ahn-Meru's own ground (0 outside its table): from the nearer edge of the two
+ *  levels' tables that it is inside (meru/level/extent.js), so the low country can sink away under it. */
+const inRect = (R, x, z) => Math.max(0, Math.min(x - R.x0, R.x1 - x, z - R.z0, R.z1 - z));
+const underMeru = (x, z) => (inRect(MERU, x, z) > 0 ? Math.max(inRect(MERU, x, z), inRect(DTABLE, x, z)) : 0);
 
 /** Height of the lowlands below the northern edge. */
 export const lowY = (x, z) => {
@@ -32,8 +39,11 @@ export function buildDistance(env) {
     const nE = Math.round(70 * detail), XE0 = 116, XE1 = 2100, ZE0 = -64, ZE1 = 1500;
     const east = gridSurface(nE, nE, (u, v, p) => {
       const px = lerp(XE0, XE1, Math.pow(u, 1.7)), pz = lerp(ZE0, ZE1, Math.pow(v, 1.5));
-      // (under the Descent's own ground at the stair's foot it sinks out of the way: descent/level/extent.js)
-      p.set(px, lowY(px, pz) - (underLevel(px, pz) ? 3 : 0), pz);
+      // (under the Descent's own ground at the stair's foot it sinks out of the way: descent/level/extent.js; and
+      // under Ahn-Meru's, the deeper the further in, so that near the edge of its ground no hollow shows: a far
+      // cell here is about `cell` across)
+      const cell = Math.max(1984 * 1.7 * Math.pow(Math.max(u, 1e-3), 0.7), 1564 * 1.5 * Math.sqrt(Math.max(v, 1e-3))) / nE;
+      p.set(px, lowY(px, pz) - (underLevel(px, pz) ? 3 : 3 * smoothstep(0.5, cell * 0.45, underMeru(px, pz))), pz);
     });
     stratify(east, strata, { row: ROW.STONE, amp: 0, erosion: 0, coord: (p) => p.y * 0.09 + 6 + (fbm2(p.x * 0.004, p.z * 0.004, 2) - 0.5) * 1.2 });
     { const nr = east.attributes.normal; let s = 0; for (let i = 0; i < nr.count; i++) s += nr.getY(i); if (s < 0) { const a = east.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } east.computeVertexNormals(); } }
@@ -93,21 +103,9 @@ export function buildDistance(env) {
     }));
   }
   // Ahn-Meru, Brann's lower hollow, down the valley where Kolu went to trade songs: from the lip of the stair it
-  // is a broken spire and a ring of low chamber-domes, half of them caved. Nothing down there is written yet.
+  // is a broken spire and a ring of low chamber-domes, a third of them caved. It is its own level now
+  // (meru/level.js draws the spire, its fallen top and the ring, near and far); here only the Makers' road.
   {
-    const by = lowY(A.x, A.z) - 4;
-    mon.push(butte(strata, {
-      row: ROW.ARCH, x: A.x, z: A.z, y0: by - 4, height: 58, radius: 7.5, seed: 520, rowH: 0.9 / detail, segs: Math.round(40 * detail), amp: 0.9, erosion: 0.4, erosionFreq: 0.08, fracture: 0.6, lobes: 0.05,
-      profile: [[0, 1.6], [0.08, 1.1], [0.5, 0.78], [0.78, 0.64], [0.84, 0.74], [0.9, 0.5], [0.96, 0.62], [1, 0.3]],
-      coord: (p) => (p.y - by) * 0.04 + 0.6, minBed: 0.03, fullH: true, capRise: -2,
-    }));
-    // the top of the spire, fallen and lying out on the ground
-    mon.push(sweep(strata, {
-      row: ROW.ARCH, nu: 10, nv: Math.round(24 * detail), amp: 0.5, erosion: 0.3, erosionFreq: 0.1, seed: 521,
-      path: (t, o) => { o.set(A.x + 9 + t * 34, by + 2.6 - t * 1.2, A.z + 6 + t * 13); },
-      radius: (t, th) => (4.2 - t * 2.6) * superSection(th, 3),
-      coord: (p, i) => Math.floor(i / 10) * 0.2 + 3,
-    }));
     // the road the stair comes down to: the Makers' old way across the low country to Ahn-Meru, a raised
     // bed of laid stone with a marker post every so often, the way they marked the valley's rows
     {
@@ -116,37 +114,31 @@ export function buildDistance(env) {
         const t = i / 24, u = 1 - t;
         pts.push([u * u * sx + 2 * u * t * cx + t * t * ex, u * u * sz + 2 * u * t * cz + t * t * ez]);
       }
-      // (the stair's foot and the road's first stretch are the Descent's own ground now, descent/level: the road
-      // shows here only where it comes out from under it, by Ahn-Meru)
-      const ours = (x, z) => x > MESH.x0 && x < MESH.x1 && z > MESH.z0 && z < MESH.z1 && Math.hypot(x - A.x, z - A.z) > AHN.cut - 3;
+      // (the stair's foot and the road's first stretch are the Descent's own ground, descent/level, and its end
+      // Ahn-Meru's, meru/level: the road shows here only where neither lies over it)
+      const ours = (x, z) => (x > MESH.x0 && x < MESH.x1 && z > MESH.z0 && z < MESH.z1 && Math.hypot(x - A.x, z - A.z) > AHN.cut - 3) || (x >= MERU.x0 && x <= MERU.x1 && z >= MERU.z0 && z <= MERU.z1);
+      const bed = (ax, az, bx, bz, i, last) => mon.push(sweep(strata, {
+        row: ROW.ARCH, nu: 6, nv: 2, amp: 0.15, erosion: 0.1, erosionFreq: 0.1, seed: 541 + i,
+        path: (t, o) => { const x = lerp(ax, bx, t), z = lerp(az, bz, t); o.set(x, lowY(x, z) + 0.2, z); },
+        radius: (t, th) => 2.1 * superSection(th, 6) * (last ? 1 - 0.6 * t : 1), coord: () => 2.6 + i * 0.05,
+      }));
       for (let i = 0; i < pts.length - 1; i++) {
         const [ax, az] = pts[i], [bx, bz] = pts[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az);
         if (ours(mx, mz)) continue;
-        mon.push(sweep(strata, {
-          row: ROW.ARCH, nu: 6, nv: 2, amp: 0.15, erosion: 0.1, erosionFreq: 0.1, seed: 541 + i,
-          path: (t, o) => { const x = lerp(ax, bx, t), z = lerp(az, bz, t); o.set(x, lowY(x, z) + 0.2, z); },
-          radius: (t, th) => 2.1 * superSection(th, 6) * (i === 23 ? 1 - 0.6 * t : 1), coord: () => 2.6 + i * 0.05,
-        }));
+        bed(ax, az, bx, bz, i, i === 23);
         if (i % 3 === 1) posts.push([mx + (i % 2 ? 3.4 : -3.4) * (bz - az) / L, mz - (i % 2 ? 3.4 : -3.4) * (bx - ax) / L, i]);
+      }
+      // and on east out of the ring, past Ahn-Meru's own ground, toward the rows still asleep down the valley: the
+      // same raised bed, sanded over in long stretches, its posts leaning or broken off
+      const dx = WAY_ON.toward.x - WAY_ON.x, dz = WAY_ON.toward.z - WAY_ON.z, dl = Math.hypot(dx, dz), ux = dx / dl, uz = dz / dl;
+      const s0 = (MERU.x1 - 2 - WAY_ON.x) / ux;
+      for (let k = 0; k < 14; k++) {
+        const a = s0 + k * 14, b = a + 14, ax = WAY_ON.x + ux * a, az = WAY_ON.z + uz * a, bx = WAY_ON.x + ux * b, bz = WAY_ON.z + uz * b;
+        if (k % 4 !== 2) bed(ax, az, bx, bz, 30 + k, false);
+        if (k % 2 === 1) posts.push([(ax + bx) / 2 + uz * 3.4 * (k % 4 === 1 ? 1 : -1), (az + bz) / 2 - ux * 3.4 * (k % 4 === 1 ? 1 : -1), 40 + k]);
       }
       for (const [x, z, i] of posts) if (!ours(x, z)) mon.push(butte(strata, { row: ROW.ARCH, x, z, y0: lowY(x, z) - 1, height: i % 4 === 3 ? 1.6 : 4.2, radius: 0.75, seed: 570 + i,
         rowH: 0.6 / detail, segs: 7, amp: 0.1, erosion: 0.1, fracture: i % 4 === 3 ? 0.4 : 0.05, lobes: 0, profile: [[0, 1.1], [0.9, 1.0], [1, 0.85]], coord: (p) => p.y * 0.1 + i, minBed: 0.03, fullH: true }));
-    }
-    // (the ring is drawn in tight enough that its west domes stand clear of the Descent's ground below the stair,
-    // descent/level/extent.js AHN: seen over the ridge from down there, never reached)
-    for (let k = 0; k < 9; k++) {
-      const a = k / 9 * TAU + 0.3, R = 26 + (k % 3) * 4, x = A.x + Math.cos(a) * R, z = A.z + Math.sin(a) * R, broken = k % 3 === 1;
-      mon.push(butte(strata, {
-        row: ROW.ARCH, x, z, y0: lowY(x, z) - 3, height: broken ? 6 : 11, radius: 9, seed: 530 + k, rowH: 0.8 / detail, segs: Math.round(28 * detail), amp: 0.6, erosion: 0.3, erosionFreq: 0.1, fracture: broken ? 1.2 : 0.2, lobes: 0.04,
-        profile: broken ? [[0, 1.05], [0.5, 1.0], [0.8, 0.85], [1, 0.62]] : [[0, 1.0], [0.4, 0.94], [0.7, 0.74], [0.9, 0.42], [1, 0.08]],
-        coord: (p) => p.y * 0.05 + k * 0.3, minBed: 0.03, fullH: true,
-      }));
-      // a caved dome's shell lies round it in heaps where it came down
-      if (broken) for (let j = 0; j < 4; j++) {
-        const b = a + (j - 1.5) * 0.45, rr = 8.5 + (j % 2) * 2, hx = x + Math.cos(b) * rr, hz = z + Math.sin(b) * rr;
-        mon.push(butte(strata, { row: ROW.ARCH, x: hx, z: hz, y0: lowY(hx, hz) - 1, height: 2.2 + (j % 3) * 0.9, radius: 2.2 + (j % 2), sx: 1.4, yaw: b, seed: 590 + k * 4 + j,
-          rowH: 0.7 / detail, segs: 9, amp: 0.4, erosion: 0.3, fracture: 0.8, lobes: 0.2, profile: [[0, 1.2], [0.5, 0.9], [1, 0.35]], coord: (p) => p.y * 0.06 + k * 0.3 + 1, minBed: 0.03, fullH: true }));
-      }
     }
   }
   const monMesh = new THREE.Mesh(mergeSed(mon), mats.arch); monMesh.name = 'monument';
