@@ -474,7 +474,7 @@ export function buildHub(renderer, opts = {}) {
     P.work = { ...P.stand, spine: [10, 0, 0], head: [8, 0, 0], R: { p: [-0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [-0.7, -0.5, 0] }, L: { p: [0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [0.7, -0.5, 0] }, gripR: 0.8, gripL: 0.8 };
     q = { who, c: pc, an: pa, P, on: false }; people.push(q); byWho.set(who, q); return q;
   }
-  const setPose = (q, pose) => { const free = pose === 'kneel', P = q.P[free ? 'bowed' : pose] || q.P.stand; if (free) q.an.override = P; else { q.an.override = null; q.an.guard = P; q.an.pose = P; } q.an.force = true; if (!free) q.an.replant(); q.pose = pose; };
+  const setPose = (q, pose) => { const free = pose === 'kneel', P = q.P[free ? 'bowed1' : pose] || q.P.stand; if (free) q.an.override = P; else { q.an.override = null; q.an.guard = P; q.an.pose = P; } q.an.force = true; if (!free) q.an.replant(); q.pose = pose; };
   const hub = {
     scene, camera, clerk: c, anim: an, spots: SPOTS,
     get near() { return near; }, get mode() { return mode; },

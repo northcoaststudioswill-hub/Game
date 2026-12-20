@@ -183,7 +183,7 @@ Enter (A, or a tap) moves to the next line; Esc leaves the memory. A memory seen
 - *Light in the leaves.* Two terms in the foliage shader: the sun through the leaves when it is behind them, and the sky along the edge of a crown. No extra pass.
 
 **The people in the opening scenes** (OURS: how they are staged; every line is still quoted from the story):
-- *Conversations.* Whoever is speaking moves their mouth on the line, and their face goes with what the line says (read from the words, as Kael's narration is). The people standing near turn their heads to the speaker, and a speaker nods a little on their words. The camera cuts between a medium close-up over Kael's shoulder and the reverse shot onto him, both from the same side; a narrated line holds whichever shot is up.
+- *Conversations.* Whoever is speaking moves their mouth on the line, and their face goes with what the line says (read from the words, as Kael's narration is). The people standing near turn their heads to the speaker, and a speaker nods a little on their words. The camera cuts between a medium close-up over Kael's shoulder and the reverse shot onto him, both from the same side; a narrated line holds whichever shot is up. In the valley a shot is pushed out of anything solid (a tent, a trunk, the pump house) and out of anyone standing between it and the face it is on.
 - *Faces at rest.* Petra, Oswin and Thorne now have faces that change. Petra is level, Oswin worried, Corin pleased with himself, Thorne stern; after Kael beats him, Thorne stands slumped with a worried face.
 - *Stances.* New poses for standing about: arms folded, one hand out while talking, a slump, and a blade held low. Petra, Corin and Thorne fold their arms, the cadet who has not slept slumps, and a speaker opens a hand on the longer lines. One stance passes into the next instead of snapping.
 - *The Pairing.* Dorian holds his blade low until the fight starts. Both of them look up at the gallery when the voice speaks, then back at each other. Afterwards, Dorian says his last line from the floor with his face turned up to Kael, while Kael stands over him with his blade down. Kael then watches the door they carry Dorian out by, and on the last line he looks down.
@@ -360,6 +360,7 @@ The mobile tier does a few things a desktop does not:
 - **Shadows are drawn every other frame.** They move half as often and cost half as much.
 - **Faces are painted at 512.** Each person keeps at most ten painted faces and lets the oldest go; Kael keeps all of his.
 - **The onlookers in the Lamp circle cast no shadow.**
+- **A memory lets go of its people and rooms when it ends.** They are built again the next time one is opened, under its name card.
 
 ## Layout
 

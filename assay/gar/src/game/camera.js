@@ -21,7 +21,7 @@ export class FightCamera {
       const s = this.shot; s.t += dt; const u = Math.min(1, s.t / s.d), e = u * u * (3 - 2 * u);
       const p = new THREE.Vector3().lerpVectors(new THREE.Vector3(...s.from[0]), new THREE.Vector3(...s.to[0]), e);
       const t = new THREE.Vector3().lerpVectors(new THREE.Vector3(...s.from[1]), new THREE.Vector3(...s.to[1]), e);
-      this.cam.position.copy(p); this.cam.lookAt(t); this.focus.copy(t);
+      this.cam.position.copy(p); this.solid?.(this.cam.position, t); this.cam.lookAt(t); this.focus.copy(t);   /* a shot never starts inside a tent, a tree or a shoulder */
     } else {
       const want = a.clone().lerp(b || a, b ? 0.5 : 0); want.y += 0.7;
       const sep = b ? a.distanceTo(b) : 0;

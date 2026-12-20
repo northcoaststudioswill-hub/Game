@@ -234,6 +234,17 @@ async function boot() {
   // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
   G.key = new THREE.DirectionalLight('#ffe6c4', 0); scene.add(G.key, G.key.target);
   G.cam = new FightCamera(camera, { yaw: -0.22, pitch: 0.72, dist: 9.4 });
+  // in a shot the camera is pushed out of the valley's solid things (tents, trunks, the pump house) and out of anyone
+  // standing between it and the face it is on (the conversations at the camp)
+  G.cam.solid = (p, at) => {
+    if (G.view !== 'valley' || !G.world || G.world.inside) return;
+    const out = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { p.x = x + dx / d * r; p.z = z + dz / d * r; } };
+    if (p.y < 2.6) for (const b of G.world.blockers || []) out(b[0], b[1], b[2] + 0.3);
+    if (p.y < 2.1) for (const f of [G.kael, ...(G.walk?.folk || []).map(o => o.f), ...G.foes, ...G.allies]) {
+      if (!f?.c?.root.visible || Math.hypot(f.pos.x - at.x, f.pos.z - at.z) < 0.6) continue;   /* not the one the shot is on */
+      out(f.pos.x, f.pos.z, 0.45);
+    }
+  };
   ui.progress(1, 'ready'); await yieldFrame();
   // warm the shaders before the first frame is seen
   mark('misc'); warmAll(G.hub.scene, G.hub.camera); mark('compile');
@@ -595,6 +606,7 @@ async function recall(id, spotId) {
   if (done) { Audio.play('remember'); G.ledger.before = G.ledger.before || []; brought = recallBefore(G.ledger, id); saveLedger(G.ledger); G.hub.mark(id); }
   ui.setVeil(true); await wait(0.7);
   G.hubAt = spotId; enterHub();
+  if (qName === 'mobile') { G.recall.dispose(); G.recall = null; }   // a phone does not carry a memory's people and rooms back into the runs
   // what it brings into the runs, said once, the first time
   if (brought) { await wait(1.2); ui.caption(`Brought back for the runs: ${brought.name}. ${brought.text}`, 6); }
 }

@@ -84,6 +84,9 @@ export function posesFor(c) {
     kneel: { hips: [0, ky, 0.06], hipRot: [8, 0, 0], spine: [14, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], R: hand([-0.2, -0.5, 0.2], [0, -0.6, 0.8], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.2, -0.5, 0.2], [0, -0.6, 0.8], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.4, gripL: 0.4, ...knees },
     // knelt and bent over, the head down
     bowed: { hips: [0, ky - 0.04, 0.1], hipRot: [14, 0, 0], spine: [34, 0, 0], neck: [14, 0, 0], head: [22, 0, 0], R: hand([-0.18, -0.4, 0.34], [0, -1, 0.3], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.18, -0.4, 0.34], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.7, gripL: 0.7, ...knees },
+    // down on one knee, head low: the right knee on the floor, the left foot planted ahead, a hand on that knee (the porters at a bell)
+    bowed1: { hips: [0, ky, 0.02], hipRot: [4, 0, 0], spine: [24, 0, 0], neck: [12, 0, 0], head: [22, 0, 0], R: hand([-0.2, -0.52, 0.16], [0, -1, 0.2], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.15, -0.42, 0.4], [0, -1, 0.35], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.5, gripL: 0.75,
+      fR: knees.fR, fL: { p: [0.15, 0.086, 0.4], yaw: 8, knee: [0, 0.6, 1] } },
     // folded on the grating, after the butt of the halberd
     fold: { hips: [0, ky - 0.1, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
     // on his back on the table, under the lamp
@@ -110,7 +113,7 @@ export function posesFor(c) {
 
 export function makeRecall(renderer, ui, opts = {}) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#070504');
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.04;
+  const pm = new THREE.PMREMGenerator(renderer), envRT = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.04; pm.dispose();
   const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 90);
   const key = new THREE.DirectionalLight('#ffe0b0', 0); scene.add(key, key.target);
   if (opts.shadows !== false) { key.castShadow = true; const c = key.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 0.5; c.far = 40; key.shadow.mapSize.set(opts.shadow ?? 1024, opts.shadow ?? 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; }
@@ -1214,6 +1217,19 @@ export function makeRecall(renderer, ui, opts = {}) {
       for (const k in sets) sets[k].reset?.();
       drilling = false; busy = false; skipping = false; ctl = null; marker.visible = false; talking = null;
       return done;
+    },
+    // let it all go: every set, body, face and shadow this engine built (phones, once a memory is over)
+    dispose() {
+      const texs = new Set(), add = (v) => { if (v?.isTexture) texs.add(v); };
+      scene.traverse(o => {
+        o.geometry?.dispose(); if (o.isLight && o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k]?.value); m.dispose();
+        }
+      });
+      for (const a of [...Object.values(actors), ...Object.values(shelf)]) a.c.expr?.cache.forEach(t => { add(t.line); add(t.mask); });
+      add(scene.background); texs.forEach(t => t.dispose()); envRT.dispose(); scene.environment = null;
+      scene.clear();
     },
     // a tap on the screen: the next line; in the pit, the Turn
     tap() { nextHit = true; if (drilling) pressed.add('guard'); },

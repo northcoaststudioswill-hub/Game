@@ -9,11 +9,9 @@ const TABS = ['Welcome', 'In this build', 'Known bugs', 'The road ahead', 'Contr
 const BUGS = [
   ['Day three', 'In the fight with Thorne, Kael\'s bare-handed swing still uses the sword\'s timing and arc.'],
   ['Faces', 'The rank and file share a handful of faces. The named people (Petra, Oswin, Thorne, Merrow, Corin, the Sisters Vey, Lucan and the rest) have their own.'],
-  ['The ring', 'The porters go down on both knees where the story says one.'],
   ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
   ['After the Ford', 'Newer and rougher than the first half. The boots (hold jump to fly, from the vent stack on) are new; the Assayer and the Auditor\'s Blade wear them too.'],
   ['After the Ford', 'Five nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak, the Last Night). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. Straight after the Keep, the Pinning: her own champion, who has the boots too.'],
-  ['Camera', 'In a conversation the camera can clip into a tent, a tree or a shoulder for a moment.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. Its name stays on the screen while it builds.'],
   ['Sound', 'Browsers start sound only after a key, a click or a tap. A pad press alone may not be enough: click once if the room is silent.'],
   ['Saves', 'Accounts and runs live in this browser only. A private window, or clearing site data, starts over. A run saves at the start of each day: leaving mid-fight replays that day.'],
