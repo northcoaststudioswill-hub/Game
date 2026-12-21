@@ -64,7 +64,8 @@
     window.addEventListener('keydown', e => {
       SC.audio.unlock(); setDevice('keys');
       if (SC.ui.blocking()) {
-        if (NAVKEY[e.code]) { e.preventDefault(); SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
+        // a key still held from walking (its repeats) does not walk the cursor too: only a fresh press, or one made here, does
+        if (NAVKEY[e.code]) { e.preventDefault(); if (!(e.repeat && keys[e.code])) SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
         if (e.repeat) return;
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
         if (e.code === 'KeyP') { e.preventDefault(); SC.ui.pauseKey(); return; }
