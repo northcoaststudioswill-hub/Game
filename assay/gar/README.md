@@ -311,7 +311,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - The rest of the cast: `voice/cast-voices.md` lists every other speaker's lines in the order they come in, with how
   each should sound; the paste files are in `voice/cast/`, and the clips go in `voice/cast/<who>/01.mp3`... (numbered as in
   the paste file). A line plays in a voice only when the name over it is theirs (`WHO` in `voice.js`), so a "Noted." from
-  Sable never borrows the clerk's. Fight taunts pass the foe's name to `ui.taunt`. Recorded so far: Dorian, the Sisters Vey.
+  Sable never borrows the clerk's. Fight taunts pass the foe's name to `ui.taunt`. Recorded so far: Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne and the Violet cadets.
 - `sound/sfx-wanted.md`: the sound effects worth recording to replace the synth ones, with prompts.
 - Without the `voice/` folder the game runs as before, silently.
 
