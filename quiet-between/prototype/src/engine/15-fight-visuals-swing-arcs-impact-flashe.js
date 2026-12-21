@@ -9,7 +9,7 @@ function surfaceFx(x, z, k = 1) {
 const ARC_GEO = [0, 1].map(h => new THREE.RingGeometry(h ? .55 : .7, h ? 1.65 : 1.3, 18, 1, -1.1, 2.2));
 function swingArc(name) {
   if (!['jab', 'cross', 'knee', 'heavy', 'shove', 'takedown', 'throw'].includes(name)) return;
-  const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }));
     scene.add(m); const o = { m, on: false }; FFX.arcs.push(o); return o; })();
   a.on = true; a.t = 0; a.dur = heavy ? .26 : .18; a.m.geometry = ARC_GEO[heavy ? 1 : 0]; a.m.material.color.set(heavy ? 0xffa050 : name === 'shove' ? 0xc8dcff : 0xffe8c0);
   const side = name === 'cross' ? -1 : 1, tilt = name === 'knee' ? 1.2 : name === 'jab' ? .35 : name === 'cross' ? -.35 : .15;

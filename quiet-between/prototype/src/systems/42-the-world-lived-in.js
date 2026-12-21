@@ -26,6 +26,7 @@ function walker(o, path, opt = {}) {
   if (opt.prop) opt.prop(h); h.root.position.set(w.x, 0, w.z); WALKERS.push(w); return w;
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
+const behindCam = (x, z) => { const e = camera.matrixWorld.elements, dx = x - camera.position.x, dz = z - camera.position.z; return dx * e[8] + dz * e[10] > 3; }; // well behind the lens
 function walkersTick(dt) {
   for (const w of WALKERS) {
     if (w.gone) continue;
@@ -42,7 +43,8 @@ function walkersTick(dt) {
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
-    w.h.pose(poseFor({ state: 'idle', t: G.t + w.x, phase: w.ph, speed: w.speed * 1.3 }), 8, dt);
+    if (behindCam(w.x, w.z)) { w.held = (w.held || 0) + dt; if (w.flinch > 0) w.flinch -= dt; continue; } // nobody's looking: they keep walking, but the body isn't worked out until they're in view
+    w.h.pose(poseFor({ state: 'idle', t: G.t + w.x, phase: w.ph, speed: w.speed * 1.3 }), 8, dt + (w.held || 0)); w.held = 0;
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
@@ -328,7 +330,7 @@ if (SPACE.on) {
   // a lens flare: ghosts strung from the sun toward the middle of the view, only when nothing is in the way
   SPACE.flare = [[.0, 2.2, 0xfff2d8], [.35, .5, 0xffc080], [.62, .28, 0x9fd2ff], [.85, .7, 0xffd8a0], [1.25, .4, 0x90a8ff]].map(([t, s, c]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(c).multiplyScalar(.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.renderOrder = 30; m.scale.setScalar(s * .12); scene.add(m); return { m, t, s }; });
-  SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.vis = 0; SPACE.seen = 0;
+  SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.ray.layers.enableAll(); /* walls merged for drawing (draw-batch.js) still block the sun */ SPACE.vis = 0; SPACE.seen = 0;
   // Harbor: day side and night side from the real sun, banded weather, a thin bright limb
   const pmat = new THREE.ShaderMaterial({ uniforms: { map: { value: TEX.harbor }, sun: { value: SUN_DIR }, t: { value: 0 } },
     vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -361,7 +363,8 @@ if (SPACE.on) {
   SPACE.ships = []; SPACE.next = wr(6, 14);
 }
 const _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3();
-const insideAnyRoom = (x, y, z) => Object.values(ROOMS).some(r => x > r.x0 - 1.5 && x < r.x1 + 1.5 && z > r.z0 - 1.5 && z < r.z1 + 1.5 && y > -2 && y < (r.h || 4) + 2);
+const ROOM_LIST = Object.values(ROOMS); // asked for every speck of dust outside, every frame
+function insideAnyRoom(x, y, z) { if (y <= -2) return false; for (let i = 0; i < ROOM_LIST.length; i++) { const r = ROOM_LIST[i]; if (x > r.x0 - 1.5 && x < r.x1 + 1.5 && z > r.z0 - 1.5 && z < r.z1 + 1.5 && y < (r.h || 4) + 2) return true; } return false; }
 function spawnShip() {
   const g = new THREE.Group(), hull = mat(null, wr(0, 1) < .5 ? 0x6a6e72 : 0x8a7a5a, .6, .6), L = wr(14, 60);
   box(L * .18, L * .14, L, hull, 0, 0, 0, g); box(L * .3, L * .05, L * .25, hull, 0, 0, -L * .2, g); box(L * .12, L * .2, L * .15, hull, 0, L * .12, L * .3, g);

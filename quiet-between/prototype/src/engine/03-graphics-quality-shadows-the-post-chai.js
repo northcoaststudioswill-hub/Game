@@ -20,7 +20,20 @@ function shadowPass() { // floors and walls receive, small props cast; run once 
     if (lv) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const r = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z);
     if (r < 14) m.castShadow = true; });
 }
-function setShadows(on) { renderer.shadowMap.enabled = on; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.needsUpdate = true); }); }
+function setShadows(on) { renderer.shadowMap.enabled = on; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.needsUpdate = true); }); if (on) shadowSweep = 0; }
+
+// ---- a phone's texture budget. The game paints its textures on canvases up to 2048 wide; on a phone each is redrawn no wider
+// than 512 (256 in safe mode) before it reaches the graphics chip. A texture that already got there has to be thrown away
+// first: its storage keeps the size it was made at, and a smaller picture sent to it only fills a corner. ?fulltex keeps full size.
+const TEXB = { on: (COARSE || QB_SAFE) && !QS.has('fulltex'), max: QB_SAFE ? 256 : 512, done: new WeakSet(), first: true };
+function texBudget(root) {
+  if (!TEXB.on || !root) return; const big = new Map(); // by picture: textures cloned from one another share it, and all of them have to let go of it together
+  const see = t => { if (!t || !t.isTexture || TEXB.done.has(t)) return; const c = t.image; if (!c) return; TEXB.done.add(t); if (!(c instanceof HTMLCanvasElement) || Math.max(c.width, c.height) <= TEXB.max) return; const l = big.get(t.source); if (l) l.push(t); else big.set(t.source, [t]); };
+  root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m) { for (const k in m) if (m[k] && m[k].isTexture) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k].value); } });
+  for (const [src, list] of big) { const c = src.data; let w = c.width, h = c.height; while (Math.max(w, h) > TEXB.max) { w >>= 1; h >>= 1; } w = Math.max(1, w); h = Math.max(1, h);
+    const s = document.createElement('canvas'); s.width = w; s.height = h; const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); g.scale(w / c.width, h / c.height); // scaled for whoever paints on it later
+    for (const t of list) t.dispose(); src.data = s; for (const t of list) t.needsUpdate = true; }
+}
 
 const POST = { on: GFXQ !== 'low', grade: new THREE.Color(1, 1, 1), sat: 1, vig: .45, grain: .045, str: .75, hurt: 0, sz: new THREE.Vector2() };
 const PVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -88,6 +101,7 @@ addEventListener('resize', postResize);
 const _pf = new THREE.Vector3();
 let TITLE_VIEW = null; // set by game/systems/title-view.js: Meridian from space, drawn while the title is up
 function present() {
+  if (TEXB.first && !G.levelLoading) { TEXB.first = false; texBudget(scene); } // before anything is sent
   if (TITLE_VIEW && G.phase === 'title' && !$('title').hidden && TITLE_VIEW()) return;
   if (renderer.shadowMap.enabled) { keyFollow(); renderer.shadowMap.needsUpdate = true; }
   if (!POST.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
