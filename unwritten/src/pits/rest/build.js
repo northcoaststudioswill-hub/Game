@@ -527,9 +527,9 @@ export function buildRest(world, group) {
       // the tie round the leg, at their shoulder height (fx.js hangs its loose end and the beads on it)
       const ty = FY + 0.62, top = { x: SHEERS.apex.x - SHEERS.tx * 0.38, y: SHEERS.apex.y - 0.02, z: SHEERS.apex.z - SHEERS.tz * 0.38 };
       const k = (ty - (FY - 0.25)) / (top.y - (FY - 0.25)), lx = f.x + (top.x - f.x) * k, lz = f.z + (top.z - f.z) * k;   // the leg's middle at that height
-      const ring = []; for (let j = 0; j <= 14; j++) { const a = j / 14 * TAU; ring.push([lx + Math.cos(a) * 0.12, ty + 0.012 * Math.sin(a * 2), lz + Math.sin(a) * 0.12]); }
+      const ring = []; for (let j = 0; j <= 14; j++) { const a = j / 14 * TAU; ring.push([lx + Math.cos(a) * 0.15, ty + 0.012 * Math.sin(a * 2), lz + Math.sin(a) * 0.15]); }
       small.push([cord(ring, 0.007, PAL.umber), new THREE.Matrix4()]);
-      out.tie = new THREE.Vector3(lx - SHEERS.ux * 0.12, ty - 0.01, lz - SHEERS.uz * 0.12);   // its loose end hangs on the pad's side
+      out.tie = new THREE.Vector3(lx - SHEERS.ux * 0.15, ty - 0.01, lz - SHEERS.uz * 0.15);   // its loose end hangs on the pad's side
       // and the cord itself, from the tie up to the capstone and over its groove (fx.js hangs the rest over the drop)
       { const g = { x: SHEERS.apex.x - SHEERS.ux * 0.15, y: SHEERS.apex.y + 0.19, z: SHEERS.apex.z - SHEERS.uz * 0.15 }, pts = [];
         for (let j = 0; j <= 8; j++) { const t = j / 8; pts.push([lx - SHEERS.ux * 0.1 + (g.x - lx + SHEERS.ux * 0.1) * t, ty + (g.y - ty) * t - 0.06 * Math.sin(t * Math.PI), lz - SHEERS.uz * 0.1 + (g.z - lz + SHEERS.uz * 0.1) * t]); }
