@@ -4,6 +4,7 @@
 // horns, and the shift song as a march"; the Ford is "low, modal, hand drums, the shift song in the
 // cellos". The other pieces (the Spire, Cinderwell, the Pairing, the camp, the fire) are ours, in the same
 // key and from the same tune. Every arrangement here is ours.
+import { REC, AMB } from './sfxlist.js';
 const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -36,7 +37,7 @@ export const Audio = {
       const c = this.ctx = new C(); this.graph(c); this.next = c.currentTime + 0.1;
       if (c.state !== 'running') c.resume().catch(() => {});
       const o = c.createOscillator(), z = c.createGain(); z.gain.value = 0.0001; o.connect(z); z.connect(c.destination); o.start(); o.stop(c.currentTime + 0.03);
-      if (this.ambName) { const a = this.ambName; this.ambName = null; this.ambient(a); }
+      if (this.ambName) { const a = this.ambName; this.ambName = null; this.ambient(a, this.dark); } this.preload();
     } catch { this.ctx = null; }
   },
   get running() { return !!this.ctx && this.ctx.state === 'running'; },
@@ -77,6 +78,9 @@ export const Audio = {
   // ------------------------------------------------------------ effects
   play(name, k = 1) {
     if (!this.running) return; const t = this.ctx.currentTime + 0.004, v = Math.max(0.05, Math.min(1.2, k));
+    // a recording where there is one (the score's stings and the menus stay as they are)
+    if (name === 'thunder') { if (this.rec(k > 0.5 ? 'thunder' : 'thunderFar', 0.5 + Math.min(1, k) * 0.6, t)) return; }
+    else if (!NOREC.has(name) && this.rec(name === 'thud' ? 'hit' : name, v, t)) return;
     switch (name) {
       case 'swing': this.sweep(t, 0.15, 0.55 * v, 800 + Math.random() * 300, 3400, 1.3); break;
       case 'swingBig': this.sweep(t, 0.22, 0.7 * v, 450, 2600, 1); this.sweep(t + 0.02, 0.17, 0.35 * v, 1700, 5000, 2); break;
@@ -130,8 +134,72 @@ export const Audio = {
       case 'tally': this.tone(86 + (k | 0), t, 0.05, 'triangle', 0.035); this.noise(t, 0.03, 0.06, 3200, 1.5); break;
     }
   },
+  // ------------------------------------------------------------ recordings
+  // fetched once and kept decoded; the first call for a sound not loaded yet plays the synth and starts the fetch
+  bufs: new Map(), asked: new Map(),
+  fetchRec(path) {
+    if (this.asked.has(path) || !this.ctx) return this.asked.get(path); const c = this.ctx;
+    const p = fetch(path).then((r) => (r.ok ? r.arrayBuffer() : null)).then((a) => (a ? new Promise((ok) => c.decodeAudioData(a, ok, () => ok(null))) : null))
+      .then((b) => { if (b) this.bufs.set(path, b); return b; }).catch(() => null);
+    this.asked.set(path, p); return p;
+  },
+  // the fight's sounds, fetched as soon as the sound is on so the first swing is not the synth
+  preload() { for (const n of Object.keys(REC)) for (let i = 0; i < REC[n][0]; i++) this.fetchRec(`sound/fx/${n}-${i}.mp3`); },
+  rec(name, v, t, dest = this.sfx, pan = 0) {
+    const r = REC[name]; if (!r || !this.ctx) return false;
+    const path = `sound/fx/${name}-${(Math.random() * r[0]) | 0}.mp3`, b = this.bufs.get(path);
+    if (!b) { this.fetchRec(path); return false; }
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b;
+    s.playbackRate.value = 1 + (Math.random() - 0.5) * (r[2] ?? 0.08); g.gain.value = r[1] * v;
+    s.connect(g); let o = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); o = p; } o.connect(dest); s.start(t);
+    return true;
+  },
+  // ------------------------------------------------------------ life: what lives in a place, heard now and then
+  // made in code for now (a cricket, a bird, a drip); a recording of the same name replaces it when there is one
+  spot(kind, t, vol, pan) {
+    if (this.rec(kind, vol * 2.2, t, this.ambG, pan)) return;
+    const c = this.ctx, out = c.createGain(); out.gain.value = vol;
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(this.ambG); } else out.connect(this.ambG);
+    const r = Math.random;
+    switch (kind) {
+      case 'cricket': { const f = 4300 + r() * 900, n = 3 + (r() * 3 | 0); for (let i = 0; i < n; i++) this.tone(f, t + i * 0.045, 0.022, 'sine', 0.06, out); break; }
+      case 'bird': { let u = t; const base = 2400 + r() * 1800, n = 2 + (r() * 4 | 0);
+        for (let i = 0; i < n; i++) { const a = base * (0.9 + r() * 0.3), b = a * (1.2 + r() * 0.5), d = 0.05 + r() * 0.07; this.tone(a, u, d, 'sine', 0.045, out, b); u += d + 0.03 + r() * 0.06; } break; }
+      case 'warble': { for (let i = 0; i < 7; i++) { const a = 2800 + Math.sin(i * 1.7) * 500; this.tone(a, t + i * 0.07, 0.06, 'sine', 0.035, out, a * 1.15); } break; }
+      case 'frog': { const f = 120 + r() * 60, n = 2 + (r() * 3 | 0); for (let i = 0; i < n; i++) { this.noise(t + i * 0.16, 0.09, 0.12, f * 4.5, 6, 'bandpass', out); this.tone(f, t + i * 0.16, 0.1, 'square', 0.03, out, f * 0.85); } break; }
+      case 'owl': { for (const [d, f, l] of [[0, 390, 0.32], [0.5, 370, 0.22], [0.78, 370, 0.5]]) this.pad(f, t + d, l, 'sine', 0.05, out, 0.06, 900); break; }
+      case 'fly': { const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = 1.2 + r() * 1.4;
+        o.type = 'sawtooth'; o.frequency.value = 190 + r() * 60; lfo.frequency.value = 9 + r() * 5; lg.gain.value = 25; lfo.connect(lg); lg.connect(o.frequency);
+        f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.2; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + d * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(f); f.connect(g); g.connect(out); o.start(t); lfo.start(t); o.stop(t + d + 0.05); lfo.stop(t + d + 0.05); break; }
+      case 'drip': { const f = 1400 + r() * 900; this.tone(f, t, 0.05, 'sine', 0.09, out, f * 0.55); this.tone(f, t + 0.13, 0.05, 'sine', 0.025, out, f * 0.55); break; }
+      case 'tick': this.ring(t, 0.012, 0.12, 2600 + r() * 900, out); break;
+      case 'clank': this.ring(t, 0.025, 0.5, 300 + r() * 200, out); this.noise(t, 0.08, 0.12, 600, 1, 'lowpass', out); break;
+      case 'steam': this.sweep(t, 1.1 + r() * 0.8, 0.07, 5000, 3000, 0.6, out); break;
+      case 'twig': this.noise(t, 0.03, 0.25, 2200, 2, 'bandpass', out); this.noise(t + 0.05, 0.02, 0.12, 3200, 2, 'bandpass', out); break;
+    }
+    setTimeout(() => { try { out.disconnect(); } catch {} }, 4000);
+  },
   // ------------------------------------------------------------ the bed under a place
-  ambient(name) {
+  ambient(name, dark = false) {
+    this.dark = dark;
+    const life = name && (LIFE[name + (dark ? ':night' : '')] || LIFE[name]) || null;
+    this.life = life; if (life && !this.lifeAt) this.lifeAt = 0;
+    this.layer(life?.bed ? 'bed-' + life.bed : null);
+    this.ambientBed(name);
+  },
+  // a second bed for what lives there (birdsong by day, crickets at night): recordings only
+  layer(name) {
+    if (this.layName === name) return; this.layName = name; if (!this.ctx) return;
+    const c = this.ctx, old = this.lay; if (old) { old.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.6); setTimeout(() => { try { old.s.stop(); } catch {} }, 3000); }
+    this.lay = null; if (!name || !AMB[name]) return;
+    this.fetchRec(`sound/amb/${name}.mp3`).then((b) => {
+      if (!b || this.layName !== name) return;
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0.0001; g.gain.setTargetAtTime(AMB[name], c.currentTime, 1.2);
+      s.connect(g); g.connect(this.ambG); s.start(0, Math.random() * b.duration); this.lay = { s, g };
+    });
+  },
+  ambientBed(name) {
     if (this.ambName === name) return; this.ambName = name;
     if (!this.ctx) return;
     const c = this.ctx, old = this.amb; if (old) { old.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.4); setTimeout(() => { try { old.s.stop(); } catch {} }, 2500); }
@@ -142,11 +210,27 @@ export const Audio = {
     s.buffer = this.nb; s.loop = true; f.type = P[2]; f.frequency.value = P[0]; f.Q.value = P[1];
     g.gain.value = 0.0001; g.gain.setTargetAtTime(P[3], c.currentTime, 0.8);
     s.connect(f); f.connect(g); g.connect(this.ambG); s.start();
-    this.amb = { s, g, name };
+    const me = this.amb = { s, g, name };
+    // the recording of the place, when there is one: the hiss gives way to it as soon as it is loaded
+    const an = 'amb-' + name; if (AMB[an]) this.fetchRec(`sound/amb/${an}.mp3`).then((b) => {
+      if (!b || this.amb !== me) return; const r = c.createBufferSource(), rg = c.createGain(); r.buffer = b; r.loop = true;
+      rg.gain.value = 0.0001; rg.gain.setTargetAtTime(AMB[an], c.currentTime, 1.0); r.connect(rg); rg.connect(this.ambG); r.start(0, Math.random() * b.duration);
+      g.gain.setTargetAtTime(0.0001, c.currentTime, 0.8); setTimeout(() => { try { s.stop(); } catch {} }, 4000);
+      this.amb = { s: r, g: rg, name };
+    });
   },
   // ------------------------------------------------------------ music
   music(name) { if (this.tname === name) return; this.tname = name; this.track = TRACKS[name] || null; this.step = 0; if (this.ctx) this.next = this.ctx.currentTime + 0.4; },
   tick() {
+    if (this.running && this.life) {   /* now and then, something alive: somewhere left or right, near or far */
+      const now = this.ctx.currentTime, L = this.life;
+      if (this.lifeAt < now - 30) this.lifeAt = now + 1 + Math.random() * 2;
+      if (now >= this.lifeAt) {
+        const [kind, w] = L.spots[(Math.random() * L.spots.length) | 0], n = kind === 'cricket' ? 1 + (Math.random() * 3 | 0) : 1;
+        for (let i = 0; i < n; i++) this.spot(kind, now + 0.02 + i * (0.3 + Math.random() * 0.6), w * (0.4 + Math.random() * 0.6), (Math.random() * 2 - 1) * 0.85);
+        this.lifeAt = now + L.every[0] + Math.random() * (L.every[1] - L.every[0]);
+      }
+    }
     if (!this.running || !this.track) return;
     // the fire crackles by itself, off the beat
     if (this.ambName === 'fire' && Math.random() < 0.06) this.noise(this.ctx.currentTime + 0.01, 0.03 + Math.random() * 0.04, 0.08 + Math.random() * 0.12, 2500 + Math.random() * 3000, 2, 'bandpass', this.ambG);
@@ -155,6 +239,19 @@ export const Audio = {
     while (this.next < now + 0.3) { tr.fn(this.step % tr.len, this.next, sp, this, Math.floor(this.step / tr.len)); this.step++; this.next += sp; }
   },
 };
+
+// what lives in each place: [sound, loudness] picked at random every 'every' seconds, and a recorded bed if there is one
+const LIFE = {
+  river: { bed: 'birds', every: [1.2, 4], spots: [['bird', 1], ['bird', 1], ['warble', 0.8], ['fly', 0.9], ['frog', 0.6]] },
+  'river:night': { bed: 'crickets', every: [0.4, 1.6], spots: [['cricket', 1], ['cricket', 1], ['cricket', 0.8], ['frog', 0.9], ['owl', 0.5]] },
+  fire: { bed: 'crickets', every: [0.5, 1.8], spots: [['cricket', 1], ['cricket', 1], ['twig', 0.7], ['owl', 0.6], ['frog', 0.4]] },
+  wind: { bed: 'grass', every: [3, 8], spots: [['cricket', 0.5], ['bird', 0.4], ['twig', 0.4]] },
+  hum: { every: [2.5, 7], spots: [['drip', 0.9], ['tick', 1], ['tick', 1], ['clank', 0.5]] },
+  furnace: { every: [1.5, 5], spots: [['steam', 1], ['clank', 0.9], ['drip', 0.8], ['tick', 0.8]] },
+  room: { every: [5, 11], spots: [['drip', 0.6], ['tick', 0.6]] },
+};
+// sounds that are the score's, or counted, and keep their synth voice
+const NOREC = new Set(['count', 'win', 'lose', 'move', 'ok', 'back', 'remember', 'ring', 'horn', 'dawn', 'fury']);
 
 // the home key: D minor; the shift song's own chords
 const HOME = [[50, 53, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]];   // Dm, Bb, F, C

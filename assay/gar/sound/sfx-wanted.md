@@ -1,5 +1,11 @@
 # Sound effects worth recording
 
+> **Now automatic.** `python3 sound/make_sfx.py` (run from `assay/gar`) makes every sound below with ElevenLabs,
+> plus the "life" sounds (birds, crickets, frogs, an owl, flies, drips, steam) and their background beds, and writes
+> `src/game/sfxlist.js` so the game plays them. It needs the key's **Sound Effects** permission. Music and stings are
+> left alone on purpose. Until a sound exists the game plays its own synth version, and the life layer already plays
+> synth birds, crickets and drips. When publishing, add the new `sound/fx/*` and `sound/amb/*` files.
+
 Every sound in the game today is made by code: shaped noise and tones (`src/game/audio.js`). It works, but it sounds
 like a synth. Real recordings in the places below would make the biggest difference. This only covers sounds the
 game already plays. Nothing here is new: each one replaces a sound you already hear, in the same spot.

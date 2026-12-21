@@ -2431,7 +2431,8 @@ function soundScene() {
     else if (R.kind === 'ford' || G.enc === 'duel') { m = 'ford'; a = 'river'; }
     else { m = 'battle'; a = 'river'; }
   }
-  Audio.music(m); Audio.ambient(a); Audio.tick();
+  const dark = !!(R && (R.night || R.kind === 'night' || R.kind === 'camp')) || /night|dusk/.test(G.hour || '');
+  Audio.music(m); Audio.ambient(a, dark); Audio.tick();
 }
 // a man of the other House is down for good
 function putDown(D, by = G.kael) {
