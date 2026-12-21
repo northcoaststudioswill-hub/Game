@@ -6,7 +6,7 @@ import { faceFor } from '../char/expression.js';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
-import { setFaceCap } from '../char/expression.js';
+import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
@@ -111,7 +111,8 @@ const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: {
 // impact frames flash the whole picture: off for anyone who has asked their system for less motion, and switchable
 G.flashes = store.get('gar.flash') ? store.get('gar.flash') === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 G.ledger = loadLedger();
-window.GAME = G; G.input = input; G.ui = ui; G.say = (t, d) => say(t, d); G.foeSays = (f, t, w) => foeSays(f, t, w);
+setMouth(() => Voice.mouth());   // mouths move on the recorded voices
+window.GAME = G; G.mouth = () => Voice.mouth(); G.input = input; G.ui = ui; G.say = (t, d) => say(t, d); G.foeSays = (f, t, w) => foeSays(f, t, w);
 // Kael's lines queue rather than talk over each other
 const vq = []; let vBusy = 0;
 // ------------------------------------------------------------------------------ Kael's face
@@ -1322,7 +1323,7 @@ async function talkLines(lines, f, shots) {
     const t0 = G.t, dur = Math.max(Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055)), Voice.len(who, text) + 0.6);
     // who says it: the mouth moves on it, the others turn to it, and the face goes with the words
     const sp = speakerOf(who, f), o = sp && W.folk?.find(x => x.f === sp);
-    G.talkSp = sp; G.talker = sp ? { f: sp, until: G.t + Math.min(dur - 0.25, 0.5 + text.length * 0.048) } : null;
+    G.talkSp = sp; G.talker = sp ? { f: sp, until: G.t + (Voice.len(who, text) ? dur : Math.min(dur - 0.25, 0.5 + text.length * 0.048)) } : null;
     if (!who || sp === K) G.lineFace = { face: LINE_FACE[text] || faceFor(text) || 'mask', until: G.t + dur };   /* his own line, or his own thought */
     if (sp && sp !== K) cue(sp, { face: faceFor(text) || undefined });
     if (o && o.pose1 !== 'sit' && !sp.sit && !sp.perch && !(W.night && NIGHT_BIZ[o.id]?.keep) && (text.length > 70 || lines.indexOf(L) % 2)) sp.pose = 'talk';   /* a hand out on the longer lines */

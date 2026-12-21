@@ -76,6 +76,9 @@ const talkOf = (x) => ({ ...x, open: Math.max(x.open || 0, 0.0032), shape: x.sha
 
 // how many painted faces one person keeps (phones: a few; Kael keeps all his). The oldest unused one is let go
 let CAP = Infinity;
+// how open a speaking mouth is, 0 to 1, from the recorded voice; null: no voice on this line, and the mouth keeps its own beat
+let MOUTH = () => null;
+export const setMouth = (fn) => { MOUTH = fn; };
 export const setFaceCap = (n) => { CAP = n; };
 export class Face {
   constructor(def, yl, uniforms, base) {
@@ -122,8 +125,9 @@ export class Face {
     if (want !== this.want && this.held > 0.08) { this.want = want; this.held = 0; }
     let n = this.want;
     if (talking) {
-      this.flapT = (this.flapT ?? 0) - dt;
-      if (this.flapT <= 0) { this.flap = !this.flap; this.flapT = this.flap ? 0.1 + Math.random() * 0.12 : 0.07 + Math.random() * 0.1; }
+      this.flapT = (this.flapT ?? 0) - dt; const m = MOUTH();
+      if (m !== null) { const o = m > (this.flap ? 0.2 : 0.34); if (o !== this.flap && this.flapT <= 0) { this.flap = o; this.flapT = 0.07; } }   /* on his words, a drawn shape at a time */
+      else if (this.flapT <= 0) { this.flap = !this.flap; this.flapT = this.flap ? 0.1 + Math.random() * 0.12 : 0.07 + Math.random() * 0.1; }
       if (this.flap) n += '_t';
     } else this.flap = false;
     if (this.blinking > 0) { this.blinking -= dt; if (BLINKS.includes(this.want)) n += '_b'; }

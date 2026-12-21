@@ -299,7 +299,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     lineT0 = t; lineN++;
     nextHit = false; const t0 = t, dur = o.dur ?? Math.max(readTime(text), Voice.len(who, text) + 0.6);
     // the mouth moves for about as long as the words would take to say, not as long as they stay up
-    if (talking) talking.talkUntil = t + Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, '').length * 0.055);
+    if (talking) talking.talkUntil = t + (Voice.len(who, text) ? dur : Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, '').length * 0.055));
     await new Promise((res, rej) => { const k = () => { if (skipping) return rej(new Skip()); if ((nextHit && t - t0 > 0.3) || t - t0 > dur) return res(); requestAnimationFrame(k); }; k(); });
     if (talking) talking.talkUntil = 0;
     nextHit = false; talking = null;
