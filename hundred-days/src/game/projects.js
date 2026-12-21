@@ -141,16 +141,18 @@ export class Projects {
     return out;
   }
 
-  save() { return { mender: this.mender, lamps: this.lamps, music: this.music, deaths: this.game.world.lamps.map((l) => +l.death.toFixed(4)) }; }
+  // a lamp run overrides l.death for the night and parks the real value in l.hold (lamprun.js)
+  save() { return { mender: this.mender, lamps: this.lamps, music: this.music, deaths: this.game.world.lamps.map((l) => +(l.hold ?? l.death).toFixed(4)) }; }
   load(s) {
     if (!s) return;
     Object.assign(this.mender, s.mender || {}); Object.assign(this.lamps, s.lamps || {}); Object.assign(this.music, s.music || {});
+    for (const l of this.game.world.lamps) delete l.hold;
     if (s.deaths) this.game.world.lamps.forEach((l, i) => { if (s.deaths[i] !== undefined) l.death = s.deaths[i]; });
   }
   reset() {
     this.mender = { stage: 0, carry: 0, delivered: 0, asked: {} };
     this.lamps = { stage: 0, carry: 0, relit: 0, asked: {} };
     this.music = { stage: 0 };
-    for (const l of this.game.world.lamps) l.death = l.death0;
+    for (const l of this.game.world.lamps) { l.death = l.death0; delete l.hold; }
   }
 }
