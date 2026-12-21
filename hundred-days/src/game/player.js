@@ -40,10 +40,8 @@ export class Player {
       const run = input.run && m > 0.5 && !tired;
       if (m > 0.08) {
         // camera-relative direction
-        const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
-        const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        const dir = right.multiplyScalar(mx).add(fwd.multiplyScalar(my)).normalize();
-        const yaw = Math.atan2(dir.x, dir.z);
+        const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+        const yaw = Math.atan2(-fz * mx + fx * my, fx * mx + fz * my);
         const d = wrap(yaw - B.yaw);
         B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (run ? 7 : 9));
         const clip = run ? 'run' : 'walk';
@@ -117,59 +115,101 @@ export class Player {
   }
 }
 
-/** Third-person orbit camera with smoothing and simple occlusion against the district. */
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt); // frame-rate independent smoothing
+// whisker rays either side of the view: [yaw offset, weight], so the camera starts to move in before a corner reaches it
+const WHISKERS = [[0.06, 0.85], [-0.06, 0.85], [0.14, 0.65], [-0.14, 0.65], [0.3, 0.3], [-0.3, 0.3]];
+const MARGIN = 0.32; // kept between the lens and a wall; HARD is never crossed, however fast the camera turns
+const HARD = 0.16;
+
+/**
+ * Third-person orbit camera. The courier walks a little left of centre with her head at mid-height,
+ * so the way ahead stays in view. Buildings and the Heartwell pull the camera in (fast in, slow
+ * out); everything thinner fades instead (District.updateFades).
+ */
 export class FollowCam {
   constructor(camera, world) {
     this.camera = camera;
     this.world = world;
     this.yaw = Math.PI; // behind the player looking north
-    this.pitch = 0.32;
-    this.dist = 4.4;
-    this.target = new THREE.Vector3();
-    this.cur = null;
+    this.pitch = 0.23;
+    this.dist = 5.2; // the player's zoom
+    this.cur = null; // smoothed focus; null snaps everything on the next update
+    this.pivot = new THREE.Vector3();
+    this._focus = new THREE.Vector3();
+    this._p = new THREE.Vector3();
+    this.blend = 0;
+    this.idle = 9; // seconds since the camera was last steered
   }
   /**
+   * focus: the courier's chest. auto: { moving: 0 still, 1 walking, 2 running; yaw }.
    * shot: optional { focus, yaw, dist, pitch } the camera eases toward (conversations); the
    * player's own orbit settings are kept and restored afterwards.
    */
   update(dt, focus, input, auto, shot = null) {
+    const steered = Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4;
+    this.idle = steered ? 0 : this.idle + dt;
     this.yaw += input.look.x;
     this.pitch = Math.max(-0.25, Math.min(1.25, this.pitch + input.look.y));
     this.dist = Math.max(1.6, Math.min(11, this.dist * (1 + input.zoom * 0.25)));
-    const k = Math.min(1, dt * 2.5);
-    this.blend = (this.blend || 0) + ((shot ? 1 : 0) - (this.blend || 0)) * k;
+    if (this.cur && this.cur.distanceToSquared(focus) > 36) this.cur = null; // teleported
+    const snap = !this.cur;
+    if (snap) { this.cur = focus.clone(); this.zoomed = this.dist; this.run = 0; this.curDist = this.side = undefined; }
+    this.zoomed += (this.dist - this.zoomed) * ease(12, dt);
+    this.run += ((auto && auto.moving === 2 ? 1 : 0) - this.run) * ease(1.8, dt);
+    this.blend += ((shot ? 1 : 0) - this.blend) * ease(2.8, dt);
     if (shot) this.shot = shot;
-    if (this.blend > 0.001 && this.shot) {
+    if (this.blend < 0.001) this.shot = null;
+    if (!this.shot) this._auto(dt, auto);
+
+    let yaw = this.yaw, pitch = this.pitch, dist = this.zoomed * (1 + 0.14 * this.run);
+    let lift = 0.3, side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
+    const f = this._focus.copy(focus);
+    if (this.shot) {
       const s = this.shot, b = this.blend;
-      focus = focus.clone().lerp(s.focus, b);
-      const yaw = this.yaw + wrap(s.yaw - this.yaw) * b;
-      return this._place(dt, focus, yaw, this.pitch + (s.pitch - this.pitch) * b, this.dist + (s.dist - this.dist) * b);
+      f.lerp(s.focus, b);
+      yaw += wrap(s.yaw - yaw) * b; pitch += (s.pitch - pitch) * b; dist += (s.dist - dist) * b;
+      lift *= 1 - b; side *= 1 - b;
     }
-    this._auto(dt, input, auto);
-    return this._place(dt, focus, this.yaw, this.pitch, this.dist);
+    this._place(dt, f, yaw, pitch, dist, lift, side, snap);
   }
-  _auto(dt, input, auto) {
-    // gently swing behind the player while they walk and the camera isn't being steered
-    if (auto && auto.moving && Math.abs(input.look.x) < 1e-4) {
-      const behind = auto.yaw + Math.PI;
-      const d = wrap(behind - this.yaw);
-      if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.6 * auto.moving);
-    }
+  _auto(dt, auto) {
+    // gently swing behind the player while they walk, once the camera has been left alone for a moment
+    if (!auto || !auto.moving || this.idle < 0.9) return;
+    const d = wrap(auto.yaw + Math.PI - this.yaw);
+    if (Math.abs(d) < 2.4) this.yaw += d * ease(0.6 * auto.moving * Math.min(1, this.idle - 0.9), dt);
   }
-  _place(dt, focus, yaw, pitch, dist) {
-    if (!this.cur) this.cur = focus.clone();
-    this.cur.lerp(focus, Math.min(1, dt * 7));
-    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    // occlusion: march out from the focus and stop before walls and the Heartwell
-    let d = dist;
-    for (let s = 0.4; s <= dist; s += 0.2) {
-      const p = this.cur.clone().addScaledVector(dir, s);
-      const blocked = !this.world.inWalkable(p.x, p.z, -0.6) || (Math.hypot(p.x, p.z) < 2.3 && p.y < 6.2) || (Math.hypot(p.x, p.z) < 3.4 && p.y < 0.8);
-      if (blocked) { d = Math.max(0.8, s - 0.3); break; }
+  _place(dt, focus, yaw, pitch, dist, lift, side, snap) {
+    const W = this.world, c = this.cur, p = this.pivot;
+    const k = ease(8, dt);
+    c.x += (focus.x - c.x) * k; c.z += (focus.z - c.z) * k;
+    c.y += (focus.y - c.y) * ease(4.5, dt); // slower: takes the bob out of the gait
+    const cp = Math.cos(pitch), dy = Math.sin(pitch);
+    const dx = Math.sin(yaw) * cp, dz = Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    // squeezed against a wall: look over her head rather than into her back
+    const squeeze = this.curDist === undefined ? 0 : Math.max(0, 1 - this.curDist / 1.6);
+    p.set(c.x, c.y + lift + (lift > 0 ? 0.28 * squeeze : 0), c.z);
+    // sidestep, as far as there is room for it
+    if (this.curDist !== undefined) side = Math.min(side, 0.1 + 0.35 * this.curDist);
+    let room = side > 0.01 ? W.rayLimit(p, rx, 0, rz, side + 0.25, MARGIN) - 0.25 : 0;
+    room = Math.max(0, Math.min(side, room));
+    this.side = this.side === undefined ? room : room < this.side ? this.side + (room - this.side) * ease(10, dt) : this.side + (room - this.side) * ease(2, dt);
+    p.x += rx * this.side; p.z += rz * this.side;
+
+    let want = W.rayLimit(p, dx, dy, dz, dist, MARGIN);
+    for (const [a, w] of WHISKERS) {
+      const free = W.rayLimit(p, Math.sin(yaw + a) * cp, dy, Math.cos(yaw + a) * cp, dist, MARGIN);
+      if (free < dist) want = Math.min(want, dist - (dist - free) * w);
     }
-    this.curDist = this.curDist === undefined ? d : d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
-    this.camera.position.copy(this.cur).addScaledVector(dir, this.curDist);
-    this.camera.position.y = Math.max(0.25, this.camera.position.y);
-    this.camera.lookAt(this.cur);
+    if (this.curDist === undefined) this.curDist = want;
+    else this.curDist += (want - this.curDist) * ease(want < this.curDist ? 14 : 2.4, dt);
+    this.curDist = Math.max(0.3, Math.min(this.curDist, W.rayLimit(p, dx, dy, dz, dist, HARD)));
+
+    const cam = this.camera;
+    cam.position.set(p.x + dx * this.curDist, p.y + dy * this.curDist, p.z + dz * this.curDist);
+    cam.position.y = Math.max(0.25, cam.position.y);
+    cam.lookAt(p);
+    const fov = (cam.userData.fov || 50) + 3.5 * this.run * (1 - this.blend);
+    if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    W.updateFades(dt, cam.position, this._p.set(c.x, c.y - 0.1, c.z), snap);
   }
 }

@@ -3,6 +3,7 @@
  * The sun light's shadow camera follows the player so shadows stay sharp in a big district.
  */
 import * as THREE from 'three';
+import { SHADOW_LAYER } from './world.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const C = (h) => new THREE.Color(h);
@@ -20,14 +21,20 @@ const KEYS = [
   [24, '#05070f', '#141a2a', '#8fa6d8', 0.32, '#30406a', '#0c0a0a', 0.32, 0.08],
 ];
 
+const PARSED = KEYS.map((k) => k.map((v) => (typeof v === 'string' ? C(v) : v)));
+const MIX = { zenith: C(0), horizon: C(0), sun: C(0), hemiSky: C(0), hemiGround: C(0), sunI: 0, hemiI: 0, env: 0 };
+const GREY = C('#6f7780'), grey = C(0), dir = new THREE.Vector3();
+
+/** Interpolated keyframe for an hour (shared result object). */
 function sample(h) {
   let k = 0;
-  while (k < KEYS.length - 2 && KEYS[k + 1][0] <= h) k++;
-  const a = KEYS[k], b = KEYS[k + 1], u = (h - a[0]) / (b[0] - a[0]);
+  while (k < PARSED.length - 2 && PARSED[k + 1][0] <= h) k++;
+  const a = PARSED[k], b = PARSED[k + 1], u = (h - a[0]) / (b[0] - a[0]);
   const s = u * u * (3 - 2 * u);
-  const col = (i) => C(a[i]).lerp(C(b[i]), s);
-  const num = (i) => a[i] + (b[i] - a[i]) * s;
-  return { zenith: col(1), horizon: col(2), sun: col(3), sunI: num(4), hemiSky: col(5), hemiGround: col(6), hemiI: num(7), env: num(8) };
+  MIX.zenith.lerpColors(a[1], b[1], s); MIX.horizon.lerpColors(a[2], b[2], s); MIX.sun.lerpColors(a[3], b[3], s);
+  MIX.hemiSky.lerpColors(a[5], b[5], s); MIX.hemiGround.lerpColors(a[6], b[6], s);
+  MIX.sunI = a[4] + (b[4] - a[4]) * s; MIX.hemiI = a[7] + (b[7] - a[7]) * s; MIX.env = a[8] + (b[8] - a[8]) * s;
+  return MIX;
 }
 
 export class Sky {
@@ -63,6 +70,7 @@ export class Sky {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     const s = this.sun.shadow.camera; s.left = -15; s.right = 15; s.top = 15; s.bottom = -15; s.near = 1; s.far = 80;
+    s.layers.enable(SHADOW_LAYER); // merged shadow-only copies live there
     this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.03;
     scene.add(this.hemi, this.sun, this.sun.target);
     scene.fog = new THREE.Fog('#fff', 30, 110);
@@ -77,14 +85,13 @@ export class Sky {
     const u = (hour - 5.8) / (20.0 - 5.8);
     const up = u > 0 && u < 1;
     const az = Math.PI * u, el = up ? Math.sin(Math.PI * u) * 0.9 : 0;
-    const dir = up
-      ? new THREE.Vector3(Math.cos(az), Math.sin(el) + 0.04, Math.sin(az) * 0.55).normalize()
-      : new THREE.Vector3(-0.3, 0.75, 0.45).normalize(); // moon
+    if (up) dir.set(Math.cos(az), Math.sin(el) + 0.04, Math.sin(az) * 0.55).normalize();
+    else dir.set(-0.3, 0.75, 0.45).normalize(); // moon
     this.sunDir.copy(dir);
-    const grey = new THREE.Color('#6f7780').multiplyScalar(0.3 + 0.7 * (1 - (this.night ?? 0)));
+    grey.copy(GREY).multiplyScalar(0.3 + 0.7 * (1 - (this.night ?? 0)));
     this.uniforms.zenith.value.copy(k.zenith).lerp(grey, rain * 0.75).multiplyScalar(1 - dim * 0.35);
     this.uniforms.horizon.value.copy(k.horizon).lerp(grey, rain * 0.6).multiplyScalar(1 - dim * 0.25);
-    this.uniforms.sunDir.value.copy(up ? dir : new THREE.Vector3(0, -1, 0));
+    if (up) this.uniforms.sunDir.value.copy(dir); else this.uniforms.sunDir.value.set(0, -1, 0);
     this.uniforms.sunCol.value.copy(k.sun);
     this.night = 1 - Math.min(1, Math.max(0, (k.sunI - 0.35) / 1.6));
     this.uniforms.stars.value = Math.max(0, this.night - 0.5) * 2;
@@ -96,8 +103,7 @@ export class Sky {
     this.scene.fog.near = 28 - dim * 10 - rain * 14; this.scene.fog.far = 105 - dim * 45 - rain * 40;
     // shadow camera follows the focus, snapped to texels so shadows don't shimmer
     const texel = 30 / this.sun.shadow.mapSize.x;
-    const f = focus.clone(); f.x = Math.round(f.x / texel) * texel; f.z = Math.round(f.z / texel) * texel;
-    this.sun.target.position.copy(f);
+    const f = this.sun.target.position.copy(focus); f.x = Math.round(f.x / texel) * texel; f.z = Math.round(f.z / texel) * texel;
     this.sun.position.copy(f).addScaledVector(dir, 40);
     this.dome.position.copy(focus);
   }
