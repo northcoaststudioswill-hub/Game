@@ -38,6 +38,9 @@ From the title screen:
   - **Ahn-Meru** (the second level): from the bend below the round, a cleft through the ridge to the low hollow.
     Rest in Brann's dome, go round outside the ring of domes and up onto the fallen spire top, walk it to its
     broken end and drop onto the spire floor, where the Setter works. Beat it and the way west opens to Brann's door.
+  - **The Clay Pits** (the third level): beat the Setter and the road east from the spire floor opens too. Rest at
+    the pit-head on the rim, spiral down the benches to the floor, where the pug-mill works the wet clay. Beat it,
+    knock out the peg at the cut stair's foot, and the stair takes you straight back up to the pit-head.
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.

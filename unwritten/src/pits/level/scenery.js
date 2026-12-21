@@ -409,7 +409,7 @@ export function buildPool(world) {
   const nr = 14, na = 72, rMax = POOL.r + 1.2, pos = [], shore = [], idx = [];
   pos.push(POOL.x, POOL.y, POOL.z); shore.push(-POOL.r);
   for (let j = 1; j <= nr; j++) for (let i = 0; i < na; i++) {
-    const a = i / na * TAU, r = rMax * j / nr, x = POOL.x + Math.cos(a) * r, z = POOL.z + Math.sin(a) * r;
+    const a = i / na * TAU, r = Math.max(rMax, poolShore(a) + 1.2) * j / nr, x = POOL.x + Math.cos(a) * r, z = POOL.z + Math.sin(a) * r;
     pos.push(x, POOL.y, z); shore.push(r - poolShore(a));
   }
   for (let i = 0; i < na; i++) idx.push(0, 1 + ((i + 1) % na), 1 + i);

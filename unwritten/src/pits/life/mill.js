@@ -525,7 +525,7 @@ export class Mill {
   }
   /** Slip on the floor clogs him while he stands in it (called every frame from life.js). */
   footing(c) {
-    if (!c || !this.work.patches.length || AIR[c.state] || c.state === 'dodge') return;
+    if (!c || !c.pos || !this.work.patches.length || AIR[c.state] || c.state === 'dodge') return;
     if (this.work.inPatch(c.pos.x, c.pos.z)) this.link.clog(K.lob.patchS, K.lob.patchK);
   }
 

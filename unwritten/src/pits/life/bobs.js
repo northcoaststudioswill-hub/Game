@@ -23,7 +23,7 @@
 // Two instanced draws (the bobs, their cords).
 
 import * as THREE from 'three';
-import { P, POOL } from '../plan.js';
+import { P, POOL, BENCHES } from '../plan.js';
 import { FACES } from './ground.js';
 import { bobGeo, cordGeo } from './shapes.js';
 import { bobTock, bobPlop, bobReel } from './voices.js';
@@ -79,7 +79,9 @@ export class Bobs {
   _peg(b, F) {
     const cx = Math.cos(b), cz = Math.sin(b), g = this.ground.at;
     let foot = null, lip = null;
-    for (let r = F.r0 - 1.6; r <= F.r1 + 1.6; r += 0.1) {
+    // (the level's floor runs out past FLOOR.r to its face, about bench 3's own radius: look that far for the floor's face)
+    const far = F === FACES[0] ? BENCHES[2].r + 1.6 - F.r1 : 1.6;
+    for (let r = F.r0 - 1.6; r <= F.r1 + far; r += 0.1) {
       const y = g(P.x + cx * r, P.z + cz * r);
       if (y <= F.lo + 0.25) foot = r;
       else if (foot !== null && lip === null && y >= F.hi - 0.25) lip = r;
@@ -88,7 +90,7 @@ export class Bobs {
     const hr = foot - HAND, hx = P.x + cx * hr, hz = P.z + cz * hr;
     const lo = g(hx, hz), hi = g(P.x + cx * lip, P.z + cz * lip);
     if (Math.abs(lo - F.lo) > 0.4 || Math.abs(hi - F.hi) > 0.4) return null;
-    const wet = Math.hypot(hx - POOL.x, hz - POOL.z) < POOL.r - 0.3;
+    const wet = this.ground.inPool ? this.ground.inPool(hx, hz) : Math.hypot(hx - POOL.x, hz - POOL.z) < POOL.r - 0.3;
     return { b, lx: P.x + cx * lip, lz: P.z + cz * lip, ly: hi + 0.03, hx, hz, lo, wet, who: null, nx: -cx, nz: -cz };
   }
 

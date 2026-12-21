@@ -540,6 +540,18 @@ by the Setter's own stacked boxes until it is beaten. If he comes apart in Ahn-M
 kiln once he has rested there, and by Kolu's fire before that. Nothing here says what quieted the hollow, who the
 walkers were, or what became of Kolu.
 
+### The Clay Pits (the third level: where the Makers dug their clay)
+
+Built to `src/pits/plan.js`; canon notes in `notes/pits-level.md` (Ahn-Meru's road east, walked once the Setter is
+beaten; the pit worked down in sheer benches, its beds of pale, red and grey clay; the ramps spiralling down; standing
+water on the floor; the cut stair straight home and the sluice board at its foot), `notes/pits-rest.md` (the
+pit-head: the Makers' settling tank and sheer-legs, the Ouren's windbreak of hand-pressed blocks and their tally of
+loads; he rests by laying his hand in the clay at the water's edge, and the clay keeps the note as a cool light) and
+`notes/pits-life.md` (plumb bobs that hang true down the faces and sound the water, slaking ladles that carry water
+to drying clay, and the pug-mill on the floor: the Makers' kneader, read by its crank and the rings on the wet floor).
+The Ouren of Ahn-Meru came here for clay too; the last column of their tally has only three loads, and one basket
+was filled and never carried down. Nothing says why.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
@@ -575,6 +587,9 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | Brann's Dome | *the Potter's Dome* | A caved dome on the ring's west side: Brann's household as he left it, his kiln, and one more of Kolu's song-stones. The rest of the second level. |
 | The Fallen Spire | — | The spire's top, lying out across the ring between two domes; walked along from its tip to its broken end, over the spire floor. |
 | The Spire Floor | — | The level ring round the spire's foot, set with rows of pieces by the Setter. |
+| The Clay Pits | *Ahn-Rhu*, where the long voice comes up | East of Ahn-Meru down the Makers' road: the great pit the Makers dug their clay from, worked down in benches, water standing in its bottom where the sunk river comes up. |
+| The Pit-Head | — | On the pit's west rim: the Makers' settling tank and sheer-legs, the Ouren's windbreak and tally. The rest of the third level. |
+| The Pit Floor | — | The bottom of the pit, half under shallow water, where the pug-mill still works the wet clay. |
 
 **Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 

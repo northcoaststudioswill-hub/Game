@@ -68,7 +68,9 @@ export function standInGround(x, z) {
  *  ground (the floor, under the pool, the rest, the loop, mid-bench on each bench, the stair's foot and head). */
 export function fitsPlan(g) {
   if (typeof g !== 'function') return false;
-  const pts = [{ x: P.x, z: P.z, y: FLOOR.y }, { x: POOL.x, z: POOL.z, y: FLOOR.y }, { x: REST.x, z: REST.z, y: REST.y }, ...L,
+  // (the loop's anchors are left out: the level part lands each ramp a little out on the bench below its anchor,
+  // notes/pits-level.md; the floor, the rest and the benches themselves are what the lives stand on)
+  const pts = [{ x: P.x, z: P.z, y: FLOOR.y }, { x: POOL.x, z: POOL.z, y: FLOOR.y }, { x: REST.x, z: REST.z, y: REST.y },
     { ...atBearing(1.0, BENCHES[0].r + 3), y: BENCHES[0].y }, { ...atBearing(-1.0, BENCHES[1].r + 3), y: BENCHES[1].y }, { ...atBearing(-1.25, BENCHES[2].r + 2.5), y: BENCHES[2].y },
     { ...atBearing(STAIR.b, FLOOR.r - 1), y: FLOOR.y }];
   for (const q of pts) { const y = g(q.x, q.z); if (!Number.isFinite(y) || Math.abs(y - q.y) > 0.55) return false; }
@@ -85,7 +87,7 @@ export const inPool = (x, z, pad = 0) => Math.hypot(x - POOL.x, z - POOL.z) < PO
 export function makeGround(level, levelModule) {
   const pick = (name) => (level && typeof level[name] === 'function' ? level[name].bind(level) : levelModule && typeof levelModule[name] === 'function' ? levelModule[name] : null);
   const g = pick('groundAt'), own = fitsPlan(g);
-  return { at: own ? g : standInGround, inPits: pick('inPits') || ownsGround, standIn: { ground: !own } };
+  return { at: own ? g : standInGround, inPits: pick('inPits') || ownsGround, inPool: (own && pick('inPool')) || inPool, standIn: { ground: !own } };
 }
 
 /** For the tests: a ground function for the whole world with the stand-in laid into the Clay Pits' rectangle. */

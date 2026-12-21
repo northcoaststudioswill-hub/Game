@@ -285,7 +285,11 @@ const talus = (Ro, r) => 0.12 * smoothstep(Ro - 0.9, Ro - CUT.foot, r);
 /** Level k's ground at (r, b), with the talus at the foot of the face above it. */
 function levelGround(k, r, b, x, z, hOut) {
   if (k === 0) return hOut;
-  if (k === 4) return FLOOR.y + MARGIN.h * smoothstep(MARGIN.a, MARGIN.b, r) + (r > FLOOR.r + 0.2 ? 0.06 * (fbm2(x * 0.9, z * 0.9, 2) - 0.5) * smoothstep(FLOOR.r + 0.2, FLOOR.r + 1, r) : 0) + talus(FACE_R[3], r);
+  if (k === 4) {
+    // (on the east the floor runs on level under the water to the face: no margin rising, no talus showing)
+    const e = eastWet(b), m = smoothstep(MARGIN.a, MARGIN.b, r);
+    return FLOOR.y + (MARGIN.h * (1 - e) - 0.12 * e) * m + (r > FLOOR.r + 0.2 ? 0.06 * (1 - e) * (fbm2(x * 0.9, z * 0.9, 2) - 0.5) * smoothstep(FLOOR.r + 0.2, FLOOR.r + 1, r) : 0) + talus(FACE_R[3], r) * (1 - e);
+  }
   return LEVEL_Y[k] + talus(faceR(k - 1, b), r);
 }
 /** The pit cut into the ground hOut at (r, b): the floor, the benches, the step at each face (behind it). */
@@ -337,5 +341,15 @@ export function levelAt(x, z) {
 export function wayAt(x, z) { const w = ways(x, z, land(x, z)); return { d: w.d, kind: w.kind, y: w.y }; }
 
 /** The pool on the floor's east half (plan.js POOL): its shore, a little ragged. */
-export const poolShore = (b) => POOL.r + 0.55 * (fbm2(Math.cos(b) * 1.6 + 4, Math.sin(b) * 1.6 - 2, 3) - 0.5) * 2;
-export const inPool = (x, z) => { const d = Math.hypot(x - POOL.x, z - POOL.z); return d < POOL.r + 0.6 && d < poolShore(Math.atan2(z - POOL.z, x - POOL.x)); };
+/** On the east the water runs right up to the floor's face (where the plumb bobs sound it): 0..1 by bearing about P. */
+export const eastWet = (b) => smoothstep(0.62, 0.4, Math.abs(Math.atan2(Math.sin(b), Math.cos(b))));
+const POOL_DX = POOL.x - P.x, POOL_DZ = POOL.z - P.z;
+export const poolShore = (b) => {
+  const base = POOL.r + 0.55 * (fbm2(Math.cos(b) * 1.6 + 4, Math.sin(b) * 1.6 - 2, 3) - 0.5) * 2;
+  // along this bearing from the pool's middle, where it meets the floor's face (a circle about P)
+  const ux = Math.cos(b), uz = Math.sin(b), du = POOL_DX * ux + POOL_DZ * uz, Rf = FACE_R[3] + 0.4;
+  const t = -du + Math.sqrt(Math.max(0, du * du - (POOL_DX * POOL_DX + POOL_DZ * POOL_DZ) + Rf * Rf));
+  const w = eastWet(Math.atan2(POOL_DZ + uz * t, POOL_DX + ux * t));
+  return t > base ? base + (t - base) * w : base;
+};
+export const inPool = (x, z) => { const d = Math.hypot(x - POOL.x, z - POOL.z); return d < POOL.r + 6 && d < poolShore(Math.atan2(z - POOL.z, x - POOL.x)); };
