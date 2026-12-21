@@ -15,8 +15,8 @@ import { lerp, clamp, clamp01, smoothstep } from '../../core/math.js';
 import { groundField as meruField } from '../../meru/level/ground.js';
 import { TABLE, MERU_I } from './extent.js';
 import {
-  pitsOwn, angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, rampR, LIP, RAMP_W, ST, stairA, stairP, stairXZ,
-  J, FLIGHT, RAMP1_HEAD, HEAD, flightQ, levelAt, wayAt, inPool,
+  pitsOwn, walkSurface, angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, rampR, LIP, RAMP_W, ST, stairA, stairP, stairXZ,
+  J, FLIGHT, RAMP1_HEAD, RAMP1_TURN, HEAD, flightQ, levelAt, wayAt, inPool,
 } from './field.js';
 
 export { levelAt, inPool };
@@ -49,6 +49,9 @@ export function groundAt(x, z) {
 }
 /** True where this level's table answers for the collision ground (plan.js ownsGround, on the table). */
 export const groundHere = (x, z) => x >= TABLE.x0 && x <= TABLE.x1 && z >= TABLE.z0 && z <= TABLE.z1;
+/** Where he stands: the ground, or what stands on it sheer-sided and is not in the table (the ramps, the way across
+ *  each ramp's head, the line under the stair's treads: field.js walkSurface), where that is higher. */
+export function walkAt(x, z) { const g = groundAt(x, z), s = walkSurface(x, z); return s > g ? s : g; }
 
 // ------------------------------------------------------------------ the walked network (for the tests and the life part)
 const ring = (b, r) => ({ x: P.x + Math.cos(b) * r, z: P.z + Math.sin(b) * r });
@@ -70,7 +73,7 @@ export const WALK_IN = [{ x: J.x, z: J.z, id: 'road-east-end' }, { x: FLIGHT.a.x
 /** The loop, as walked: off the pit-head's flank onto the first ramp, the spiral down every ramp round every bench,
  *  the floor. */
 export const WALK_LOOP = [
-  { x: REST.x, z: REST.z, id: 'rest' }, { x: RAMP1_HEAD.x, z: RAMP1_HEAD.z, id: 'ramp1-head' },
+  { x: REST.x, z: REST.z, id: 'rest' }, { x: RAMP1_TURN.x, z: RAMP1_TURN.z, id: 'ramp1-turn' }, { x: RAMP1_HEAD.x, z: RAMP1_HEAD.z, id: 'ramp1-head' },
   ...rampWalk(R1).slice(2),
   { ...ring(R1.bf - 0.06, benchMid(1)), id: 'bench1-w' }, { ...ring(1.30, benchMid(1)), id: 'bench1-n' }, { ...ring(0.62, benchMid(1)), id: 'bench1-e' },
   ...rampWalk(R2),
@@ -112,7 +115,7 @@ export function boundsField(x, z) {
   U(Math.hypot(x - J.x, z - J.z) - (J.w - R0));
   U(flightBox(FLIGHT, x, z, FLIGHT.hw - M, 0.2, 0.4));
   U(Math.hypot(x - REST.x, z - REST.z) - (REST.r + 0.2 - R0));
-  U(capsule(x, z, REST, RAMP1_HEAD, 0.9 - R0));
+  U(capsule(x, z, REST, RAMP1_HEAD, 0.9 - R0)); U(capsule(x, z, RAMP1_TURN, RAMP1_HEAD, 0.9 - R0));
   if (r > 40) { U(r - (FACE_R[0] - CUT.foot - M)); return d; }   // (out past the rim: toward the pit, at least)
   // the ramps: the walk on each (from its lip to the face's foot), and its head's way across from the level above
   for (const R of RAMPS) {
@@ -211,14 +214,14 @@ export function unionBounds(prev) {
  *  'floor' (and 'pool' in the water), 'stair', or 'rim' (the ground round the pit, never walked). */
 const _f = { d: 0, y: 0, kind: '', level: 0 };
 export function floorAt(x, z) {
-  _f.d = boundsAt(x, z); _f.y = groundAt(x, z); _f.level = levelAt(x, z);
+  _f.d = boundsAt(x, z); _f.y = walkAt(x, z); _f.level = levelAt(x, z);
   const a = stairA(x, z), p = Math.abs(stairP(x, z)), r = Math.hypot(x - P.x, z - P.z), b = Math.atan2(z - P.z, x - P.x);
   let kind = '';
   if (p < ST.wallOut && a > ST.doorA && a < ST.a1 + 0.3) kind = 'stair';
   else if (Math.hypot(x - REST.x, z - REST.z) < REST.r + 0.2) kind = 'rest';
   else {
     // (its landing reaches out over the face's cap and through the bank's gap to the level above)
-    for (const R of RAMPS) { const s = rampS(R, b), q = rampR(R, b), out = s < 0.3 ? R.R + BANK.b + 0.4 : q.rOut + 0.2; if (r > q.rIn && r < out && s > -R.land - 0.5 && s < R.L - 0.4) { kind = R.id; break; } }
+    for (const R of RAMPS) { const s = rampS(R, b), q = rampR(R, b), out = s < 0.3 ? R.R + CUT.back : q.rOut + 0.2; if (r > q.rIn && r < out && s > -R.land - 0.5 && s < R.L - 0.4) { kind = R.id; break; } }
     if (!kind) {
       const w = wayAt(x, z);
       if (w.d < 0.5 && w.kind === 'flight') kind = 'road';

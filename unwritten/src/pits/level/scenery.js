@@ -10,13 +10,13 @@
 
 import * as THREE from 'three';
 import { TAU, lerp, clamp, clamp01, smoothstep, makeRng, fbm2, noise2 } from '../../core/math.js';
-import { ROW, mergeSed } from '../../world/strata.js';
+import { ROW, gridSurface, mergeSed } from '../../world/strata.js';
 import { butte, prism, rect, wallStrip, line, superSection, sweep } from '../../world/sedgen.js';
 import { P, RIM, BENCHES, FLOOR, POOL, REST, WAY_ON, STAIR } from '../plan.js';
 import { TABLE, MERU_I } from './extent.js';
 import { groundTable, groundAt, levelAt } from './ground.js';
 import {
-  angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, lipH, LIP, ST, SU, SV, stairA, stairP, stairXZ, stairLine,
+  angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, lipH, LIP, ST, SU, SV, stairA, stairP, stairXZ, stairLine, upperAt, bank,
   J, FLIGHT, flightQ, rampR, WAY_ON_PATH, TRACK, HEAD, poolShore, pitsOwn,
 } from './field.js';
 
@@ -112,15 +112,18 @@ function relief(strata, t, y, coord, seed, fine) {
     d += 0.045 * Math.sin(Math.PI * u) * smoothstep(0.08, 0.3, f) * smoothstep(0.98, 0.8, f);
     if (noise2(t * 0.06 + seed * 0.7, i * 0.21) > 0.56) {
       const bw = 1.1, bt = t + (i & 1) * 0.55, bi = Math.floor(bt / bw), fx = bt / bw - bi;   // (a block a course high)
-      if (hash(bi * 31.7 + i * 17.3 + seed) < 0.5) d += 0.2 * smoothstep(0.0, 0.14, fx) * smoothstep(1.0, 0.86, fx) * smoothstep(0.02, 0.16, f) * smoothstep(1.0, 0.9, f);
+      if (hash(bi * 31.7 + i * 17.3 + seed) < 0.5) d += 0.11 * smoothstep(0.0, 0.14, fx) * smoothstep(1.0, 0.86, fx) * smoothstep(0.02, 0.16, f) * smoothstep(1.0, 0.9, f);
     }
   }
-  return d;
+  // (never cut back past where the ground behind it starts to rise: field.js CUT)
+  return clamp(d, -0.1, 0.13);
 }
 /** A worked face along a line of points { x, z, nx, nz (where the face looks), t (arc metres), top, bot }: from bot
- *  up to top, cut back into the clay (relief); a cap back from its top edge `cap` metres at top. Faces the n side. */
-function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, seed = 1, fine = true, ends = false } = {}) {
-  const nu = pts.length - 1, maxH = Math.max(...pts.map((p) => p.top - p.bot)), nv = Math.max(2, Math.ceil(maxH / rowH)), rows = nv + 2;
+ *  up to top, cut back into the clay (relief); then its cap, back from the top edge: one row at each of `capRows`
+ *  (metres behind the face's line), at capY(point, back) (default: level at top). Faces the n side. */
+function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, capRows = null, capY = null, seed = 1, fine = true, ends = false } = {}) {
+  const backs = capRows || [cap / 2, cap];
+  const nu = pts.length - 1, maxH = Math.max(...pts.map((p) => p.top - p.bot)), nv = Math.max(2, Math.ceil(maxH / rowH)), rows = nv + backs.length;
   const cols = pts.length, pos = new Float32Array(cols * (rows + 1) * 3), sed = new Float32Array(cols * (rows + 1) * 3);
   for (let i = 0; i < cols; i++) {
     const p = pts[i];
@@ -132,9 +135,9 @@ function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, seed = 1, fine = true, 
         d = relief(strata, p.t, y, c0, seed, fine) * smoothstep(p.bot, p.bot + 0.15, y);
         x = p.x - p.nx * d; z = p.z - p.nz * d;
       } else {
-        // the cap: back from the top edge, level
-        const k = j - nv, back = cap * k / 2, d0 = relief(strata, p.t, p.top, coordOf(strata, p.x, p.top, p.z), seed, fine);
-        y = p.top; d = d0 + back; x = p.x - p.nx * d; z = p.z - p.nz * d;
+        // the cap: back from the top edge
+        const back = backs[j - nv - 1];
+        x = p.x - p.nx * back; z = p.z - p.nz * back; y = capY ? capY(p, back) : p.top; d = 0;
       }
       const o = (i * (rows + 1) + j) * 3;
       pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
@@ -153,7 +156,7 @@ function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, seed = 1, fine = true, 
     const p = pts[i], base = vcount;
     for (let j = 0; j <= nv; j++) {
       const o = (i * (rows + 1) + j) * 3, y = pos[o + 1];
-      extraP.push(pos[o], y, pos[o + 2], p.x - p.nx * (cap + 0.1), y, p.z - p.nz * (cap + 0.1));
+      extraP.push(pos[o], y, pos[o + 2], p.x - p.nx * (backs[backs.length - 1] + 0.1), y, p.z - p.nz * (backs[backs.length - 1] + 0.1));
       extraS.push(sed[o], sed[o + 1], 0, sed[o], sed[o + 1], 0);
     }
     for (let j = 0; j < nv; j++) { const a = base + j * 2, b = a + 1, c = a + 2, d = a + 3; if (i === 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
@@ -173,44 +176,64 @@ function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, seed = 1, fine = true, 
   return g;
 }
 
-/** The faces between the levels, round the pit (each stopping against the stair's rib), near (fine) or far. */
+/** The faces between the levels, round the pit (each stopping against the stair's rib), near (fine) or far: each
+ *  with its cap back over the ground's step behind it, and the spoil bank standing on the cap. */
 export function faceGeometry(strata, far = false) {
-  const geos = [], seg = far ? 1.6 : 0.55, rowH = far ? 1.0 : 0.31;
+  const geos = [], seg = far ? 1.6 : 0.55, rowH = far ? 1.0 : 0.34;
+  const backs = far ? [0.9, 1.6, 1.85, 2.1, CUT.back + CUT.foot] : [0.9, 1.6, 1.68, 1.78, 1.87, 1.97, 2.06, 2.13, CUT.back + CUT.foot];
   for (let k = 0; k < 4; k++) {
-    const ri0 = FACE_R[k] - CUT.foot, gap = Math.asin(ST.wallOut / (ri0 - 2.5 * (k === 0 ? 1 : 0))) + 0.004;
-    const b0 = STAIR.b + gap, b1 = STAIR.b + TAU - gap, n = Math.ceil((b1 - b0) * ri0 / seg), pts = [];
+    // (each face ends tucked a little into the rib's wall where the stair goes through it, on either side)
+    const ri0 = FACE_R[k] - CUT.foot, endB = (dir) => {
+      const off = (b) => { const ri = faceR(k, b) - CUT.foot; return Math.abs(stairP(P.x + Math.cos(b) * ri, P.z + Math.sin(b) * ri)) - (ST.wallOut - 0.18); };
+      let lo = STAIR.b, hi = STAIR.b; while (off(hi) < 0) { lo = hi; hi += dir * 0.002; }
+      for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (off(m) < 0) lo = m; else hi = m; }
+      return hi;
+    };
+    const b0 = endB(1), b1 = endB(-1) + TAU, n = Math.ceil((b1 - b0) * ri0 / seg), pts = [];
     for (let i = 0; i <= n; i++) {
       const b = lerp(b0, b1, i / n), R = faceR(k, b), ri = R - CUT.foot, x = P.x + Math.cos(b) * ri, z = P.z + Math.sin(b) * ri;
-      // its top: the level above (the rim's own ground, the pit-head's apron where it bulges round it)
-      const top = k === 0 ? pitsOwn(P.x + Math.cos(b) * (R + CUT.foot + 0.02), P.z + Math.sin(b) * (R + CUT.foot + 0.02)) : LEVEL_Y[k];
-      pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: b * ri0, top, bot: LEVEL_Y[k + 1] - 0.4 });
+      // (a hair under the ground it runs back to, so the cap's far edge never fights it)
+      pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: b * ri0, b, R, top: upperAt(k, R + CUT.s1 + 0.02, b) - 0.02, bot: LEVEL_Y[k + 1] - 0.4 });
     }
-    geos.push(cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, cap: CUT.foot + CUT.cap, ends: true }));
+    const capY = (p, back) => { const r = p.R - CUT.foot + back, x = P.x + Math.cos(p.b) * r, z = P.z + Math.sin(p.b) * r; return (k === 0 ? upperAt(0, Math.max(r, p.R + CUT.s1 + 0.02), p.b) : LEVEL_Y[k]) - 0.02 + bank(k, r, p.b, x, z); };
+    geos.push(cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, capRows: backs, capY, ends: true }));
   }
   return geos;
 }
-
-/** Each ramp's cut edges: its open side (a lip of clay over the drop) and its head end. */
+/** Each ramp: its walked top, its open side (a lip of clay over the drop) and its head end, all sheer onto the level
+ *  below as the faces are (the ramps are not in the ground's table: field.js walkSurface). */
 export function rampGeometry(strata, far = false) {
-  const geos = [], seg = far ? 1.6 : 0.45, rowH = far ? 1.0 : 0.28;
+  const geos = [], seg = far ? 1.6 : 0.45, rowH = far ? 1.0 : 0.3;
   for (const R of RAMPS) {
     const s0 = -R.land - 0.5, s1 = R.L - 0.5, n = Math.max(2, Math.ceil((s1 - s0) / seg)), pts = [];
     for (let i = 0; i <= n; i++) {
-      const s = lerp(s0, s1, i / n), b = rampB(R, s), ri = rampR(R, b).rIn, x = P.x + Math.cos(b) * ri, z = P.z + Math.sin(b) * ri;
-      pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: s, top: rampY(R, Math.max(s, -R.land)) + lipH(R, Math.max(s, -R.land)), bot: R.yl - 0.4 });
+      const s = lerp(s0, s1, i / n), b = rampB(R, s), ri = rampR(R, b).rIn, x = P.x + Math.cos(b) * ri, z = P.z + Math.sin(b) * ri, sc = Math.max(s, -R.land);
+      pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: s, s: sc, top: rampY(R, sc) + lipH(R, sc), bot: R.yl - 0.4 });
     }
-    geos.push(cutFace(strata, pts, { rowH, seed: 40 + R.face * 3, fine: !far, cap: LIP.w }));
+    // (the lip's cap, chamfered down at its back to the ramp's floor)
+    geos.push(cutFace(strata, pts, { rowH, seed: 40 + R.face * 3, fine: !far, capRows: [LIP.w - 0.1, LIP.w], capY: (p, back) => (back < LIP.w - 0.05 ? p.top : rampY(R, p.s) + 0.012) }));
     // the head end: across the ramp, facing back along the level below
     const be = rampB(R, s0), m = Math.max(2, Math.ceil(RAMP_SPAN / (far ? 1.2 : 0.4))), ep = [], tx = -Math.sin(be) * R.dir, tz = Math.cos(be) * R.dir, q = { ...rampR(R, be) };
     for (let i = 0; i <= m; i++) {
       const r = lerp(q.rIn, q.rOut + 0.3, i / m), x = P.x + Math.cos(be) * r, z = P.z + Math.sin(be) * r;
-      ep.push({ x, z, nx: -tx, nz: -tz, t: r * 1.7 + R.face * 9, top: R.yh + (r < q.rIn + LIP.w ? lipH(R, -R.land) : 0), bot: R.yl - 0.4 });
+      ep.push({ x, z, nx: -tx, nz: -tz, t: r * 1.7 + R.face * 9, top: R.yh + (r < q.rIn + LIP.w ? lipH(R, -R.land) : 0) + 0.012, bot: R.yl - 0.4 });
     }
     geos.push(cutFace(strata, ep, { rowH, seed: 60 + R.face, fine: !far, cap: 0.5 }));
+    // its walked top, from the lip back to the face
+    const nv = far ? 2 : 4, ns = Math.max(2, Math.ceil((R.L + 0.3 + R.land) / (far ? 1.6 : 0.6)));
+    const top = gridSurface(ns, nv, (u, v, o) => {
+      const s = lerp(-R.land, R.L + 0.3, u), b = rampB(R, s), q = rampR(R, b), r = lerp(q.rIn + LIP.w, q.rOut + 0.06, v);
+      o.set(P.x + Math.cos(b) * r, rampY(R, s) + 0.012, P.z + Math.sin(b) * r);
+    });
+    { const N = top.attributes.normal; let sy = 0; for (let i = 0; i < N.count; i++) sy += N.getY(i); if (sy < 0) { const a = top.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } top.computeVertexNormals(); } }
+    const P2 = top.attributes.position, sed = new Float32Array(P2.count * 3);
+    for (let i = 0; i < P2.count; i++) { const x = P2.getX(i), y = P2.getY(i), z = P2.getZ(i); sed[i * 3] = coordOf(strata, x, y, z); sed[i * 3 + 1] = 0.74; sed[i * 3 + 2] = 0.3; }
+    top.setAttribute('aSed', new THREE.BufferAttribute(sed, 3));
+    geos.push(top);
   }
   return geos;
 }
-const RAMP_SPAN = 2.8;
+const RAMP_SPAN = 2.6;
 
 // ------------------------------------------------------------------ the stair, its rib, the flights
 /** The rib's two sides (and parapets), along the stair from its landing to the pit-head, worked as the faces are:

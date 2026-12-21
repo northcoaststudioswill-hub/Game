@@ -27,24 +27,28 @@ export const LEVEL_Y = [RIM.y, BENCHES[0].y, BENCHES[1].y, BENCHES[2].y, FLOOR.y
 /** The faces, out to in: face k stands between level k (above) and level k + 1 (below). The rim's face bulges in
  *  round the pit-head (rimR). */
 export const FACE_R = [RIM.r, BENCHES[0].r, BENCHES[1].r, BENCHES[2].r];
-/** A face's foot is at R - 0.3 (its inner surface), its cap reaches R + 0.45; the spoil bank on the level above
- *  stands from R + 0.3 to R + 1.05; the talus at its foot runs 0.6 out. */
-export const CUT = { foot: 0.3, cap: 0.45 };
-export const BANK = { a: 0.3, c: 0.66, b: 1.05, h: 0.7 };
+/** A face's foot is at R - 0.3 (its inner surface, never cut back more than 0.13: scenery.js). The ground's own
+ *  step from the level below to the one above lies well behind it, across [R + 0.7, R + 1.3], so that the table's
+ *  0.6 m cells never lift the ground in front of a face; the face's cap covers the ground from its top edge back to
+ *  R + 2.15, and the spoil bank stands on that cap (scenery.js draws both), from R + 1.3 to R + 1.8. The talus at a
+ *  face's foot runs 0.6 out in front of it. */
+export const CUT = { foot: 0.3, s0: 0.7, s1: 1.3, back: 2.15 };
+export const BANK = { a: 1.3, c: 1.55, b: 1.8, h: 0.62 };
 /** The wet clay round the floor: it rises a little toward the faces, from MARGIN.a to MARGIN.b. */
 export const MARGIN = { a: 13.5, b: 17.4, h: 0.35 };
 export const polarR = (x, z) => Math.hypot(x - P.x, z - P.z);
 export const polarB = (x, z) => Math.atan2(z - P.z, x - P.x);
 
-/** The pit-head: the rest's disc and the flat apron round it (REST.r + 0.8). */
-export const HEAD = { x: REST.x, z: REST.z, r: REST.r + 0.8 };
+/** The pit-head: the rest's disc and the flat apron round it (out to REST.r + 2.5); the rim's face bulges in round
+ *  it, standing HEAD.face out from the rest's middle, so all the ground behind that face (to CUT.back) is the apron. */
+export const HEAD = { x: REST.x, z: REST.z, r: REST.r + 2.5, face: REST.r + CUT.back + 0.05 };
 const HD = Math.hypot(HEAD.x - P.x, HEAD.z - P.z), HB = Math.atan2(HEAD.z - P.z, HEAD.x - P.x);
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-/** The rim's face at bearing b: RIM.r, bulging in round the pit-head's apron. */
+/** The rim's face at bearing b: RIM.r, bulging in round the pit-head. */
 export function rimR(b) {
-  const d = angd(b, HB), s = HD * Math.sin(d), c = HD * Math.cos(d);
-  if (Math.abs(s) >= HEAD.r || c <= 0) return RIM.r;
-  return smin(RIM.r, c - Math.sqrt(HEAD.r * HEAD.r - s * s), 1.4);
+  const d = angd(b, HB), s = HD * Math.sin(d), c = HD * Math.cos(d), Rh = HEAD.face;
+  if (Math.abs(s) >= Rh || c <= 0) return RIM.r;
+  return smin(RIM.r, c - Math.sqrt(Rh * Rh - s * s), 1.4);
 }
 export const faceR = (k, b) => (k === 0 ? rimR(b) : FACE_R[k]);
 
@@ -53,7 +57,7 @@ export const faceR = (k, b) => (k === 0 ? rimR(b) : FACE_R[k]);
  *  direction of travel (plan.js LOOP): from its head, level with the level above (a landing `land` long, then the
  *  bank's gap onto it), to its foot on the level below. A lip of clay along its open side; its head end a sheer cut.
  *  Out from the face: rOut = R - 0.3 (the face's foot), rIn = rOut - W (its open side). */
-export const RAMP_W = 2.5, LIP = { w: 0.5, h: 0.25 };
+export const RAMP_W = 2.3, LIP = { w: 0.5, h: 0.25 };
 function ramp(id, face, bh, bf, yh, land = 1.6) {
   const R = FACE_R[face], rOut = R - CUT.foot, rIn = rOut - RAMP_W, rc = (rIn + rOut) / 2;
   const dir = Math.sign(angd(bf, bh)), L = Math.abs(angd(bf, bh)) * rc;
@@ -61,7 +65,7 @@ function ramp(id, face, bh, bf, yh, land = 1.6) {
 }
 const LP = Object.fromEntries(LOOP.map((p) => [p.id, p]));
 export const RAMPS = [
-  ramp('ramp1', 0, 2.80, LP['ramp1-foot'].b + 0.005, REST.y, 0.6),   // off the pit-head's flank, past 'rest-east', down to bench 1
+  ramp('ramp1', 0, 2.80, LP['ramp1-foot'].b + 0.005, REST.y, 2.05),  // off the pit-head's flank, past 'rest-east', down to bench 1 (its landing back to the stair's rib)
   ramp('ramp2', 1, 0.36, LP['ramp2-foot'].b, BENCHES[0].y),          // bench 1 to bench 2
   ramp('ramp3', 2, -1.85, LP['ramp3-foot'].b, BENCHES[1].y),         // bench 2 to bench 3
   ramp('ramp4', 3, -1.78, -0.95, BENCHES[2].y),                       // bench 3 down to the floor: the one way in to the fight
@@ -75,18 +79,19 @@ export const rampB = (R, s) => R.bh + s * R.dir / R.rc;
 export const rampY = (R, s) => (s <= 0 ? R.yh : s >= R.L ? R.yl : R.yh + (R.yl - R.yh) * s / R.L);
 /** The lip along its open side: gone over the last stretch, where it is down to the level below. */
 export const lipH = (R, s) => LIP.h * (1 - smoothstep(R.L - 2.5, R.L - 0.8, s));
-/** The ramp's ground at (r, b): its floor and lip, falling sheer to the level below at its open side and its head
- *  end (inside the cuts scenery.js draws there); the level below where it is not. */
-function rampGround(R, r, b) {
+/** What he stands on, on ramp R at (r, b): its floor and lip, and at its head the way across the face's cap to the
+ *  level above; or null off it. (The ramps are not in the ground's table: their edges are sheer, and stand on the
+ *  level below as the faces do. scenery.js draws them.) */
+function rampWalk(R, r, b) {
   const s = rampS(R, b);
-  if (s < -R.land - 0.6 || s > R.L + 0.6) return -1e9;
+  if (s < -R.land || s > R.L + 0.3) return null;
   const { rIn, rOut } = rampR(R, b);
-  if (r < rIn || r > rOut + CUT.foot + 0.5) return -1e9;
-  const y = rampY(R, s) + lipH(R, s) * (1 - smoothstep(rIn + LIP.w - 0.1, rIn + LIP.w + 0.1, r));
-  return lerp(R.yl, y, smoothstep(rIn + 0.05, rIn + 0.4, r) * smoothstep(-R.land - 0.45, -R.land - 0.05, s));
+  if (r < rIn) return null;
+  if (r > rOut) return s <= 0.05 && r < R.R + CUT.back ? R.yh : null;
+  return rampY(R, s) + (r < rIn + LIP.w ? lipH(R, s) : 0);
 }
 /** How far the bank on a ramp's upper level is open for its head (1 open, 0 standing). */
-function headGap(R, b, r) {
+export function headGap(R, b, r) {
   const s = angd(b, R.bh) * R.dir * r;
   return smoothstep(-R.land - 1.2, -R.land - 0.3, s) * (1 - smoothstep(0.2, 1.0, s));
 }
@@ -109,7 +114,11 @@ export const treadTop = (a) => (a < ST.aLand ? FLOOR.y : FLOOR.y + Math.min(ST.n
 function stairCut(x, z, h) {
   const a = stairA(x, z), p = Math.abs(stairP(x, z));
   if (a < ST.a0 - 0.6 || a > ST.a1 + 0.4 || p > 1.9) return h;
-  const k = (1 - smoothstep(1.4, 1.85, p)) * smoothstep(ST.a0 - 0.6, ST.a0 - 0.1, a) * (1 - smoothstep(ST.a1 + 0.05, ST.a1 + 0.35, a));
+  // (under the treads only, where the rib stands over the ground beside it, so the table's cells never lift the
+  // ground in front of its sides; its whole width where it is cut down into the ground: by the pit-head, and where
+  // it passes bench 3's edge)
+  const wide = a > 33.0 || (a > 17.2 && a < 19.2);
+  const k = (1 - (wide ? smoothstep(1.25, 1.7, p) : smoothstep(0.5, 0.9, p))) * smoothstep(ST.a0 - 0.6, ST.a0 - 0.1, a) * (1 - smoothstep(ST.a1 + 0.05, ST.a1 + 0.35, a));
   return lerp(h, stairLine(a) - 0.02, k);
 }
 
@@ -122,7 +131,9 @@ export const J = node(ROAD_EAST.b.x, ROAD_EAST.b.z, roadEastY(1, ROAD_EAST.b.x, 
  *  the apron reaches it). `n` treads up from a (its foot) to b (J). */
 export const FLIGHT = { a: node(WAY_IN[1].x, WAY_IN[1].z, REST.y, 2.0), b: J, n: 11, hw: 2.0 };
 /** Off the pit-head's flank onto the first ramp's head, level (plan.js 'rest-east' is on the ramp below it). */
-export const RAMP1_HEAD = (() => { const R = RAMPS[0], b = R.bh - 0.005, { rIn, rOut } = rampR(R, b), r = (rIn + LIP.w + rOut) / 2; return node(P.x + Math.cos(b) * r, P.z + Math.sin(b) * r, R.yh, 0.9); })();
+export const RAMP1_HEAD = (() => { const R = RAMPS[0], b = rampB(R, -1.0), { rIn, rOut } = rampR(R, b), r = (rIn + LIP.w + rOut) / 2; return node(P.x + Math.cos(b) * r, P.z + Math.sin(b) * r, R.yh, 0.9); })();
+/** The way from the pit-head's middle round the end of the rib's parapet on that side to the first ramp's head. */
+export const RAMP1_TURN = (() => { const [x, z] = stairXZ(ST.a1 + 0.6, -(ST.wallOut + 0.7)); return node(x, z, REST.y, 0.9); })();
 /** The road on: from J round the pit's north side to WAY_ON and off the table toward WAY_ON.toward. Seen, not
  *  walked: a dune lies across it just past J, and it is drifted over in long stretches. */
 const WOd = { x: WAY_ON.toward.x - WAY_ON.x, z: WAY_ON.toward.z - WAY_ON.z }; { const l = Math.hypot(WOd.x, WOd.z); WOd.x /= l; WOd.z /= l; }
@@ -258,8 +269,9 @@ function ways(x, z, h0) {
 }
 
 // ------------------------------------------------------------------ the pit
-/** The spoil bank along face k's top (on level k): a ridge of the clay cut from the face below it. */
-function bank(k, r, b, x, z) {
+/** The spoil bank along face k's top (on level k, on the face's cap: scenery.js): a ridge of the clay cut from the
+ *  face below it, open at each ramp's head; none on the pit-head. Its height at (r, b). */
+export function bank(k, r, b, x, z) {
   const u = r - faceR(k, b);
   if (u < BANK.a || u > BANK.b) return 0;
   let g = 1;
@@ -270,20 +282,19 @@ function bank(k, r, b, x, z) {
   return BANK.h * sh * g * (0.75 + 0.5 * fbm2(x * 0.22 + k * 7, z * 0.22, 3));
 }
 const talus = (Ro, r) => 0.12 * smoothstep(Ro - 0.9, Ro - CUT.foot, r);
-/** Level k's ground at (r, b), with its bank and the talus at the foot of the face above it. */
+/** Level k's ground at (r, b), with the talus at the foot of the face above it. */
 function levelGround(k, r, b, x, z, hOut) {
-  if (k === 0) return hOut + bank(0, r, b, x, z);
+  if (k === 0) return hOut;
   if (k === 4) return FLOOR.y + MARGIN.h * smoothstep(MARGIN.a, MARGIN.b, r) + (r > FLOOR.r + 0.2 ? 0.06 * (fbm2(x * 0.9, z * 0.9, 2) - 0.5) * smoothstep(FLOOR.r + 0.2, FLOOR.r + 1, r) : 0) + talus(FACE_R[3], r);
-  return LEVEL_Y[k] + bank(k, r, b, x, z) + talus(faceR(k - 1, b), r);
+  return LEVEL_Y[k] + talus(faceR(k - 1, b), r);
 }
-/** The pit cut into the ground hOut at (r, b): the floor, the benches and the faces between them, the ramps. */
+/** The pit cut into the ground hOut at (r, b): the floor, the benches, the step at each face (behind it). */
 function pit(r, b, x, z, hOut) {
   let h = levelGround(4, r, b, x, z, hOut);
   for (let k = 3; k >= 0; k--) {
     const R = faceR(k, b);
-    if (r > R - CUT.foot) h = lerp(h, levelGround(k, r, b, x, z, hOut), smoothstep(R - CUT.foot, R + CUT.foot, r));
+    if (r > R + CUT.s0) h = lerp(h, levelGround(k, r, b, x, z, hOut), smoothstep(R + CUT.s0, R + CUT.s1, r));
   }
-  for (const R of RAMPS) { const g = rampGround(R, r, b); if (g > h) h = g; }
   return h;
 }
 
@@ -292,8 +303,28 @@ export function pitsOwn(x, z) {
   const r = Math.hypot(x - P.x, z - P.z), b = Math.atan2(z - P.z, x - P.x);
   let h = land(x, z);
   h = ways(x, z, h).h;
-  if (r < RIM.r + 2) h = pit(r, b, x, z, h);
+  if (r < RIM.r + CUT.s1 + 0.5) h = pit(r, b, x, z, h);
   return stairCut(x, z, h);
+}
+/** The ground of level k just behind face k's top at bearing b (what the face's cap and bank stand on): for the
+ *  benches their level, for the rim the ground there. */
+export function upperAt(k, r, b) {
+  if (k > 0) return LEVEL_Y[k];
+  const x = P.x + Math.cos(b) * r, z = P.z + Math.sin(b) * r;
+  return ways(x, z, land(x, z)).h;
+}
+/** What he stands on that the ground's table does not hold (sheer at its edges): a ramp or its head's way across,
+ *  the line under the stair's treads; or -Infinity. */
+export function walkSurface(x, z) {
+  const dx = x - P.x, dz = z - P.z, r = Math.hypot(dx, dz);
+  let h = -Infinity;
+  if (r < RIM.r + CUT.back && r > FACE_R[3] - CUT.foot - RAMP_W - 0.1) {
+    const b = Math.atan2(dz, dx);
+    for (const R of RAMPS) { const y = rampWalk(R, r, b); if (y !== null && y > h) h = y; }
+  }
+  const a = dx * SU.x + dz * SU.z;
+  if (a > ST.aLand && a < ST.a1 && Math.abs(dx * SV.x + dz * SV.z) < ST.hw) { const y = stairLine(a) - 0.01; if (y > h) h = y; }
+  return h;
 }
 
 /** Which of the pit's levels (x, z) is on, by its rings: 0 the rim and out, 1..3 the benches, 4 the floor. */

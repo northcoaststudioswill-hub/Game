@@ -2,6 +2,8 @@
 //
 // Hooks for the other parts:
 //   groundAt(x, z)        the level's own ground (exact to the mesh) where it owns the ground (x 358 on); exported
+//   walkAt(x, z)          that, or the ramps (and the way across each ramp's head) and the line under the stair's
+//                         treads where they stand over it: what the collision stands on (C.terrain); exported
 //   level.doorOpen        whether the stair's board (plan.js DOOR) is down; level.openDoor() puts it down (once)
 //   inPits(x, z)          true anywhere he may stand in the Clay Pits (the flight down from the road's end on,
 //                         the pit-head, the ramps, the benches, the floor, the stair); exported
@@ -24,12 +26,12 @@ import { smoothstep, makeRng } from '../core/math.js';
 import { ROW, mergeSed } from '../world/strata.js';
 import { setEastBounds, getEastBounds } from '../world/layout.js';
 import { P, REST, FLOOR, POOL } from './plan.js';
-import { groundTable, groundAt, groundHere, boundsGrid, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
+import { groundTable, groundAt, walkAt, groundHere, boundsGrid, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
 import { J, FLIGHT, ST, SU, stairXZ, treadTop } from './level/field.js';
 import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, roadOn, printGeometry, buildPool } from './level/scenery.js';
 import { StairBoard, DOOR_FLAG } from './level/door.js';
 
-export { groundAt, inPits, floorAt, levelAt, inPool, WALK_IN, WALK_LOOP, WALK_STAIR };
+export { groundAt, walkAt, inPits, floorAt, levelAt, inPool, WALK_IN, WALK_LOOP, WALK_STAIR };
 export { DOOR_FLAG };
 export const REACHED_FLAG = 'pitsReached';
 
@@ -44,10 +46,11 @@ export class PitsLevel {
     this._game = null; this._items = null; this._reached = false; this._mud = null;
     const C = world.collision, strata = world.strata, mats = world.mats;
 
-    // the ground here is ours: the level's table (Ahn-Meru's own heights where the two overlap)
+    // the ground here is ours: the level's table (Ahn-Meru's own heights where the two overlap), and the ramps and the
+    // stair's line where they stand over it
     groundTable(); boundsGrid();
     const prevT = C.terrain;
-    C.setTerrain((x, z) => (groundHere(x, z) ? groundAt(x, z) : prevT(x, z)));
+    C.setTerrain((x, z) => (groundHere(x, z) ? walkAt(x, z) : prevT(x, z)));
     // and the bounds: the Descent's and Ahn-Meru's walked ways and ours, as one
     const prevB = getEastBounds();
     if (prevB) setEastBounds(unionBounds(prevB));
