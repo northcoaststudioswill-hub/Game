@@ -200,7 +200,7 @@ function foeFace(f, rest, worn) {
   if (G.mode !== 'fight') return rest;
   return f.hp < f.maxHp * 0.35 ? worn : rest === 'cool' ? (f.hp < f.maxHp * 0.7 ? 'stern' : 'cool') : rest;
 }
-function say(t, d = 3.2) { if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, d); vBusy = G.t + d * 0.8; } }
+function say(t, d = 3.2) { d = Math.max(d, Voice.len(null, t) + 0.3); if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + d * 0.8; } }
 
 const yieldFrame = () => new Promise(r => setTimeout(r, 16));
@@ -364,7 +364,9 @@ function warmAll(sc = scene, cam = camera) {
 }
 const wait = (s) => new Promise(r => { const end = G.t + s; const chk = () => ((G.t >= end && !G.dev?.hold) || G.skipShot ? (G.skipShot = false, r()) : setTimeout(chk, 30)); chk(); });
 // how long a line stays up: long enough to be read, and any button moves it on
-const readT = (t, min = 2.6) => Math.max(min, t.length * 0.045 + 0.7);
+const readT = (t, min = 2.6) => Math.max(min, t.length * 0.045 + 0.7, Voice.len(null, t) + 0.4);   /* long enough for him to say it, where it is recorded */
+// a caption held for its time, or for as long as his recording of it runs if that is longer
+const capW = (t, d, w) => { const v = Voice.len(null, t); ui.caption(t, v ? Math.max(d, v + 0.3) : d); return wait(v ? Math.max(w, v + 0.25) : w); };
 async function runIntro() {
   G.mode = 'intro'; ui.hud(false); input.showTouch(false);
   const K = G.kael, V = G.vant;
@@ -375,8 +377,7 @@ async function runIntro() {
   // 1: the wide — Teal on the far bank, Vant in the ford
   G.cam.cut([[-9, 6.5, 12], [0, 0.6, -3]], [[-3.5, 4.2, 9.5], [0, 0.9, -2.5]], 3.6);
   K.move.set(0, -0.25);
-  ui.card(TEXT.intro[0][0], null, 3.0); ui.caption(TEXT.intro[0][1], 3.2);
-  await wait(3.4);
+  ui.card(TEXT.intro[0][0], null, 3.0); await capW(TEXT.intro[0][1], 3.2, 3.4);
   // 2: Vant, the salute
   G.cam.cut(closeUp(V, 2.6, -0.9, 0.1), closeUp(V, 2.1, -0.55, 0.04), 3.6);   /* from his other side: the watcher on the far bank was standing out of the top of his head */
   V.act('salute'); V.state = 'cine';
@@ -385,8 +386,7 @@ async function runIntro() {
   K.move.set(0, 0); K.vel.set(0, 0, 0); K.facing = Math.PI;
   G.cam.cut(closeUp(K, 2.4, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
   ui.flash(); G.cam.shake(0.25);
-  ui.caption(TEXT.intro[2][1], 3.0);
-  await wait(2.8);
+  await capW(TEXT.intro[2][1], 3.0, 2.8);
   startFight();
 }
 // seen before: the card, his salute, and on with it
@@ -437,8 +437,7 @@ async function secondWind() {
   { const d = downShot(K); G.cam.cut([d.from, d.look], [d.to, d.look], 4.6); K.windShot = [d.to, d.hp, d.gy]; }
   await wait(1.2);
   ui.setBloom(true); Audio.play('heart');
-  ui.caption(TEXT.second, 3.6);
-  await wait(3.2);
+  await capW(TEXT.second, 3.6, 3.2);
   ui.setBloom(false);
   K.hp = K.maxHp * (G.mods.windFull ? 1 : 0.55); K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
   // he gets up into a crowd: whoever is standing over him is thrown back a step
@@ -496,16 +495,13 @@ async function victory() {
   await wait(2.6);
   // the outro (canon) plays in full the first time it is earned; after that the record is enough
   if (!G.run || !G.ledger.seen.fordTaken) {
-    ui.caption(TEXT.outro[0][1], 3.0);
-    await wait(3.0);
+    await capW(TEXT.outro[0][1], 3.0, 3.0);
     const L = G.lucan.c.root.position;
     G.cam.cut([[K.pos.x + 2, K.pos.y + 3.5, K.pos.z + 6], [K.pos.x, 1.2, K.pos.z]], [[K.pos.x + 1, 3.5, K.pos.z + 3], [L.x, L.y + 1.4, L.z]], 3);
-    ui.caption(TEXT.outro[1][1], 3.0);
-    await wait(3.0);
+    await capW(TEXT.outro[1][1], 3.0, 3.0);
     const lf = { c: G.lucan.c, forward: () => new THREE.Vector3(Math.sin(G.lucan.c.root.rotation.y), 0, Math.cos(G.lucan.c.root.rotation.y)) };
     G.cam.cut(closeUp(lf, 2.4, 0.6, 0.06), closeUp(lf, 1.9, 0.4, 0.02), 3);
-    ui.caption(TEXT.outro[2][1], 3.0);
-    await wait(3.0);
+    await capW(TEXT.outro[2][1], 3.0, 3.0);
     ui.clearCaption();
     ui.setVeil(true); ui.card(TEXT.outro[3][0], null, 0);
     await wait(2.4);
@@ -729,7 +725,7 @@ async function opening() {
     else G.cam.cut(o.shot[0], o.shot[1], 6);
     ui.where(o.where?.[0], o.where?.[1]);
     ui.caption(o.cap, 0);
-    await wait(Math.max(3.2, o.cap.length * 0.045));
+    await wait(Math.max(3.2, o.cap.length * 0.045, Voice.len(null, o.cap) + 0.35));
   }
   ui.where(null); ui.clearCaption(); cue(K, null);
   G.ledger.seen.opening = 1; saveLedger(G.ledger);
@@ -914,7 +910,7 @@ async function roomCleared() {
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
   const SET = R.set ? BOSSES[R.set] : null;
-  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { ui.caption(t, 3.2); await wait(3.2); } ui.clearCaption(); G.cam.release(); }
+  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { await capW(t, 3.2, 3.2); } ui.clearCaption(); G.cam.release(); }
   else await aftermath(R, A);
   if (R.reward === 'bread') await bread(0.34, 'A third of his health comes back.');
   else {
@@ -1036,7 +1032,7 @@ async function pairingRoom(day, A, first) {
   { const t = PAIRING.intro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   cue(K, { look: () => D.headPos() }); cue(D, { look: () => K.headPos(), face: 'fear' });
   G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
-  ui.flash(); G.cam.shake(0.2); ui.caption(PAIRING.intro[3], 2.6); await wait(2.4);
+  ui.flash(); G.cam.shake(0.2); await capW(PAIRING.intro[3], 2.6, 2.4);
   D.state = 'idle'; D.pose = null; G.cue.clear();
   if (!G.ledger.seen.taught || Q.get('teach')) { G.tut = { i: -1, t: 0, n: 0, x0: K.pos.clone() }; nextLesson(); }
   K.fury = Math.max(K.fury, 10);   // canon: the Pairing opens with a tenth of the reserve

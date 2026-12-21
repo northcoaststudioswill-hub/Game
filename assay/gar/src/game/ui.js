@@ -345,11 +345,12 @@ export class UI {
   impactOff() { this.impEl.classList.remove('show'); }
   caption(text, dur = 3) {
     clearTimeout(this.capT); clearInterval(this.capI);
+    { const v = Voice.play(null, text, 'cap'); if (v && dur > 0) dur = Math.max(dur, v + 0.3); }
     const c = this.cap; c.textContent = ''; c.classList.add('show');
     let n = 0; this.capI = setInterval(() => { n += 2; c.textContent = text.slice(0, n); if (n >= text.length) clearInterval(this.capI); }, 18);
     if (dur > 0) this.capT = setTimeout(() => c.classList.remove('show'), dur * 1000);
   }
-  clearCaption() { clearInterval(this.capI); this.cap.classList.remove('show'); }
+  clearCaption() { clearInterval(this.capI); this.cap.classList.remove('show'); Voice.stop('cap'); }
   // tr: how the card arrives. 'strip' is the jump into the Assay (a gold wash, the calendar sliding in);
   // inside the Assay the lit day only pulses.
   card(title, sub, dur = 0, extra = '', tr = '') {
@@ -391,10 +392,11 @@ export class UI {
     // the grain steps at twelve a second, with the animation
     const f = this.still ? 0 : Math.floor(t * 12); if (f !== this.grainF) { this.grainF = f; this.gradeEl.querySelector('.grain').style.transform = `translate(${(f * 37) % 96}px,${(f * 61) % 96}px)`; }
   }
-  fin(name, l1, l2) { this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
+  fin(name, l1, l2) { { const a = Voice.play(null, l1, 'fin'); if (a) setTimeout(() => Voice.play(null, l2, 'fin'), (a + 0.15) * 1000); }
+    this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
   // his line under his panel and the other man's under his, wherever the panels end on this screen
   under(e, pan) { const r = pan.getBoundingClientRect(); if (r.height) e.style.top = Math.round(r.bottom + 8) + 'px'; }
-  voice(t, d = 3.2) { this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
+  voice(t, d = 3.2) { { const v = Voice.play(null, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
   taunt(t, d = 2.4) { this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
@@ -520,8 +522,8 @@ export class UI {
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
   sub(who, text, o = {}) {
-    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop(); return; }
-    if (who) Voice.play(who, text);   /* his recorded lines speak; everyone else is read */
+    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop('sub'); return; }
+    if (!o.hint) Voice.play(who, text, 'sub');   /* his recorded lines and thoughts speak; everyone else is read */
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const body = o.hint ? text : o.caps ? esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : esc(text);
     e.className = 'ui ' + (who ? '' : o.hint ? 'hint' : o.caps ? 'narr caps' : 'narr');

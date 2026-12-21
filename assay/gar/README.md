@@ -296,12 +296,15 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - All of it is outdoors only; the Pairing room, the keep and the stack are as they were.
 
 ### Kael's voice
-- All 64 of the lines Kael says out loud are recorded (ElevenLabs), from the canon words in `voice/kael-lines.md`.
-  The clips are `voice/kael/K01.mp3` to `K64.mp3`, beside the page; `src/game/voice.js` matches a line to its clip by its
-  exact words, so a line whose words change goes silent until it is recorded again.
-- A spoken line stays up until he has finished saying it; skipping a line stops him. The music steps back while he talks.
-  The picked choices that are things he says (the valve, the Lamp's one name, the fire, Lucan) are spoken when picked.
-- His thoughts (the lines with no name over them) and the boss captions are not recorded yet.
+- Recorded (ElevenLabs) from the canon words: the 64 lines he says aloud (`voice/kael-lines.md`, clips `K01`-`K64`) and
+  398 lines of his inner voice: his thoughts, the opening, and every caption and fight line in his voice
+  (`voice/kael-thoughts.md`, clips `T001`-`T398`). The clips are in `voice/kael/`, beside the page.
+- `src/game/voice.js` finds a clip by the words: a spoken line by its exact text, a thought or caption by its letters and
+  digits only (so a caption in capitals finds the same clip). A line whose words change goes silent until re-recorded.
+- Subtitles, captions, the fight lines over his panel and the finisher card all play his voice; a line or caption stays up
+  until he has finished; skipping a subtitle stops him; the music steps back while he talks. Hints are never voiced.
+- Not recorded: the memories' second-person narration ("You scream her name…"), and the two lines at the end of the Spire
+  walk that change with what you did.
 - Without the `voice/` folder the game runs as before, silently.
 
 ## Accounts and saving
