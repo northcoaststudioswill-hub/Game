@@ -3144,7 +3144,7 @@ function togglePause() {
   if (!G.paused) ui.roster(null);
 }
 document.addEventListener('visibilitychange', () => { const c = Audio.ctx; if (!c) return; (document.hidden ? c.suspend() : c.resume()).catch(() => {}); });
-for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) addEventListener(ev, () => Audio.unlock(), { passive: true });
+for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) addEventListener(ev, () => { Audio.unlock(); Voice.warm(); }, { passive: true });
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && e.target?.tagName !== 'INPUT') { const on = Audio.toggle(); ui.pop(on ? 'SOUND ON' : 'SOUND OFF', innerWidth / 2, innerHeight * 0.22, 'dim'); } });
 ui.sfx = (n) => Audio.play(n);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); G.recall?.resize(); });

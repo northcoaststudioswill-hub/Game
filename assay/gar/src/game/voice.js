@@ -475,28 +475,76 @@ const BY = new Map(SAID.map(([t, d], i) => [t, { id: 'K' + String(i + 1).padStar
 const key = (t) => String(t).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9]/g, '');
 const IN = new Map(THOUGHT.map(([k, n, d]) => [k, { id: 'T' + String(n).padStart(3, '0'), d }]));
 const find = (who, text) => !text ? null : who === 'Kael' ? BY.get(text) : who ? null : IN.get(key(text));
-let el = null, src = null, duckT = 0;
+// He plays through the game's own sound (Web Audio), not one <audio> per line: a phone lets an <audio> start only
+// straight after a tap, so lines that come up on their own (the opening, the Pairing) would stay silent. The sound
+// engine is unlocked by the first tap and stays so. Clips are fetched and decoded a line or two ahead (thoughts and
+// spoken lines come in order), and only a few decoded clips are kept, so a phone does not fill up with his voice.
+const KEEP = 8, buf = new Map(), wait = new Map();
+const idOf = (p, n) => p === 'K' ? 'K' + String(n).padStart(2, '0') : 'T' + String(n).padStart(3, '0');
+const LAST = { K: SAID.length, T: Math.max(...THOUGHT.map((r) => r[1])) };
+function load(id) {
+  const c = Audio.ctx; if (!c) return Promise.resolve(null);
+  if (buf.has(id)) { const b = buf.get(id); buf.delete(id); buf.set(id, b); return Promise.resolve(b); }
+  if (wait.has(id)) return wait.get(id);
+  const p = fetch('voice/kael/' + id + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((a) => a && new Promise((ok) => { try { c.decodeAudioData(a, ok, () => ok(null)); } catch { ok(null); } }))
+    .catch(() => null)
+    .then((b) => { wait.delete(id); if (b) { buf.set(id, b); while (buf.size > KEEP) buf.delete(buf.keys().next().value); } return b; });
+  wait.set(id, p); return p;
+}
+function ahead(id, n = 2) {
+  const p = id[0], k = +id.slice(1);
+  for (let i = 1; i <= n; i++) if (k + i <= LAST[p]) load(idOf(p, k + i));
+}
+let node = null, gain = null, el = null, src = null, duckT = 0, ticket = 0, warm = false;
+function duck(d) {
+  if (!Audio.mus || !Audio.ctx) return;
+  const g = Audio.mus.gain, t = Audio.ctx.currentTime; g.cancelScheduledValues(t);
+  g.setTargetAtTime(0.38, t, 0.08); g.setTargetAtTime(0.85, t + d, 0.35); duckT = t + d;
+}
 export const Voice = {
   // how long his recording of this line runs, or 0 if it has none (for holding the line up long enough)
   len(who, text) { return find(who, text)?.d || 0; },
+  // fetch the first lines of the opening as soon as the sound is on, so the first thought is not late
+  warm() { if (warm || !Audio.ctx) return; warm = true; load('T001'); ahead('T001', 3); },
   // play it; 'from' says what put it up (a subtitle, a caption, a fight line), so clearing one does not cut off another
   play(who, text, from = 'sub') {
     const v = find(who, text); if (!v) return 0;
     if (!Audio.on || !(Audio.vol > 0)) return v.d;
-    this.stop();
+    this.stop(); src = from; const my = ++ticket;
+    const c = Audio.ctx;
+    if (c && Audio.master) {
+      // the sound engine is on: decode (or take the decoded clip) and start it; a line replaced meanwhile is dropped
+      if (c.state !== 'running') c.resume().catch(() => {});
+      load(v.id).then((b) => {
+        if (!b || my !== ticket || src !== from) return;
+        try {
+          const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15;
+          s.connect(g); g.connect(Audio.master); s.start();
+          node = s; gain = g;
+          s.onended = () => { if (node === s) { node = null; gain = null; src = null; } try { g.disconnect(); } catch {} };
+          duck(b.duration);
+        } catch {}
+      });
+      ahead(v.id);
+      return v.d;
+    }
+    // no sound engine yet (no tap so far): try the plain way; a browser may refuse, and the line is still on screen
     try {
-      el = new window.Audio('voice/kael/' + v.id + '.mp3'); el.volume = Math.min(1, Audio.vol * 1.1); src = from;
+      el = new window.Audio('voice/kael/' + v.id + '.mp3'); el.volume = Math.min(1, Audio.vol * 1.1);
       el.play().catch(() => {});
       el.onended = () => { if (el && el.ended) { el = null; src = null; } };
-      // the music steps back while he speaks
-      if (Audio.mus && Audio.ctx) { const g = Audio.mus.gain, t = Audio.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.38, t, 0.08); g.setTargetAtTime(0.85, t + v.d, 0.35); duckT = t + v.d; }
     } catch { el = null; src = null; }
     return v.d;
   },
   // a line skipped, or the scene left: stop him mid-word (only if it was this kind of line), and give the music back
   stop(from) {
     if (from && src !== from) return;
-    if (el) { try { el.pause(); } catch {} el = null; src = null; }
+    ticket++;
+    if (node) { const s = node, g = gain; node = null; gain = null;
+      try { const t = Audio.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.03); s.stop(t + 0.12); } catch { try { s.stop(); } catch {} } }
+    if (el) { try { el.pause(); } catch {} el = null; }
+    src = null;
     if (Audio.mus && Audio.ctx && Audio.ctx.currentTime < duckT) { const g = Audio.mus.gain, t = Audio.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.85, t, 0.2); duckT = 0; }
   },
 };

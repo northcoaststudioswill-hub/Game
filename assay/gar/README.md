@@ -303,6 +303,9 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
   digits only (so a caption in capitals finds the same clip). A line whose words change goes silent until re-recorded.
 - Subtitles, captions, the fight lines over his panel and the finisher card all play his voice; a line or caption stays up
   until he has finished; skipping a subtitle stops him; the music steps back while he talks. Hints are never voiced.
+- He plays through the game's own sound engine (Web Audio), unlocked by the first tap, not one `<audio>` per line: a phone
+  starts an `<audio>` only straight after a tap, so lines that come up on their own (the opening, the Pairing) were
+  silent. Clips are fetched and decoded a line or two ahead; only eight decoded clips are kept at a time.
 - Not recorded: the memories' second-person narration ("You scream her name…"), and the two lines at the end of the Spire
   walk that change with what you did.
 - Without the `voice/` folder the game runs as before, silently.
