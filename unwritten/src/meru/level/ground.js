@@ -19,6 +19,8 @@ import { groundField as descentField } from '../../descent/level/ground.js';
 import { lerp, clamp, clamp01, smoothstep, fbm2, noise2, ridge2 } from '../../core/math.js';
 import { TABLE, DTABLE } from './extent.js';
 import { cleftCarve, nearCleft } from './cleft.js';
+import { ROAD_EAST, roadSand, roadEastY } from './roadeast.js';
+import { pitsOwn, SEAM as PITS_SEAM } from '../../pits/level/field.js';
 
 // ------------------------------------------------------------------ the walked ways
 const P = Object.fromEntries([...WAY_IN, ...LOOP, ...SHORTCUT, ...TOP_WALK].map((p) => [p.id, p]));
@@ -57,9 +59,9 @@ export const SEGS = [
 ].map(([a, b, kind]) => ({ a: N[a], b: N[b], kind, id: a + '-' + b }));
 /** The shell heap up onto the fallen top's tip (walked, but a mound, not a floor cut into the banks). */
 export const HEAP = { a: N.tipFoot, b: N.tip };
-/** The Makers' road out east between domes 8 and 0, choked with sand: a floor in the ground, never walked. */
-const RD = { x: WAY_ON.toward.x - WAY_ON.x, z: WAY_ON.toward.z - WAY_ON.z }; { const l = Math.hypot(RD.x, RD.z); RD.x /= l; RD.z /= l; }
-export const ROAD_EAST = { a: node(WAY_ON.x - RD.x * 13.5, WAY_ON.z - RD.z * 13.5, ARENA.y, 2.4), b: node(WAY_ON.x + RD.x * 32, WAY_ON.z + RD.z * 32, -66.4, 2.4) };
+/** The Makers' road out east between domes 8 and 0, drifted with sand: walked now, on to the Clay Pits
+ *  (level/roadeast.js, shared with their ground; pits/level/field.js). */
+export { ROAD_EAST };
 export const DISCS = [{ x: REST.x, z: REST.z, r: REST.r, y: REST.y, id: 'rest' }, { x: ARENA.x, z: ARENA.z, r: ARENA.rOut, y: ARENA.y, id: 'arena' }];
 /** The chamber-domes (plan.js RING): centre, caved, and the floor they stand on. */
 const ref = (x) => -64 - 0.042 * (x - A.x);
@@ -75,8 +77,6 @@ function segQ(x, z, a, b) {
   return _q;
 }
 
-/** The sand in the road east: drifted up out of the spire floor's edge, deepest in the gap between the domes. */
-const roadSand = (t) => { const s = t * 45.5; return 3.1 * smoothstep(0, 9, s) * (1 - 0.3 * smoothstep(16, 40, s)); };
 /** Dome 1's fallen shell lies heaped across the way through it: two low humps on the floor. */
 const D1 = DOMES[1];
 const humps = (x, z) => {
@@ -98,7 +98,7 @@ export function floorAt(x, z) {
     const s = i < SEGS.length ? SEGS[i] : ROAD_EAST, q = segQ(x, z, s.a, s.b), w = lerp(s.a.w, s.b.w, q.t), d = q.d - w;
     if (d > 9) continue;
     let y = lerp(s.a.y, s.b.y, q.t);
-    if (s === ROAD_EAST) y += roadSand(q.t) + 0.25 * (fbm2(x * 0.18 + 3, z * 0.18, 2) - 0.5);
+    if (s === ROAD_EAST) y = roadEastY(q.t, x, z);
     else if (s.kind === "way") y += humps(x, z);
     const k = Math.exp(-d * 2.5); sw += k; sy += k * y;
     if (d < dmin) { dmin = d; kind = s === ROAD_EAST ? 'sand' : s.kind; c = 1 - clamp01(q.d / w); }
@@ -142,8 +142,9 @@ export function topAt(x, z) {
 }
 
 // ------------------------------------------------------------------ the mass between the ways
-/** Distance in from the table's outer edges (the west edge only where no Descent ground lies beyond it). */
-const edgeIn = (x, z) => Math.min(TABLE.x1 - x, z - TABLE.z0, TABLE.z1 - z, z > DTABLE.z1 ? x - TABLE.x0 : 1e9);
+/** Distance in from the table's outer edges (the west edge only where no Descent ground lies beyond it; never the
+ *  east edge, where the Clay Pits' ground goes on: pits/level/field.js). */
+const edgeIn = (x, z) => Math.min(z - TABLE.z0, TABLE.z1 - z, z > DTABLE.z1 ? x - TABLE.x0 : 1e9);
 function massAt(x, z) {
   const rA = Math.hypot(x - A.x, z - A.z);
   let t = ref(x) + 4.6 + 2.2 * (fbm2(x * 0.05 + 11, z * 0.05 - 3, 3) - 0.5) + 1.6 * (ridge2(x * 0.035 + 5, z * 0.035 + 2, 3) - 0.4);
@@ -216,8 +217,12 @@ export const seamD = (x, z) => Math.max(x - DTABLE.x1, z - DTABLE.z1, AHN_CUT - 
 export function groundField(x, z) {
   const sd = seamD(x, z);
   if (sd <= 0) return descentField(x, z);
-  const h = ownField(x, z);
-  return sd < 4 ? lerp(descentField(x, z), h, smoothstep(1, 4, sd)) : h;
+  let h = ownField(x, z);
+  if (sd < 4) h = lerp(descentField(x, z), h, smoothstep(1, 4, sd));
+  // (east, where the two tables overlap, it eases into the Clay Pits' own ground: their table holds these same
+  // heights from x 358 on, pits/level/ground.js, so the two meshes and the collision meet with no seam)
+  if (x > PITS_SEAM.x0) h = lerp(h, pitsOwn(x, z), smoothstep(PITS_SEAM.x0, PITS_SEAM.x1, x));
+  return h;
 }
 
 // ------------------------------------------------------------------ the table, and groundAt
@@ -282,6 +287,8 @@ function nearestIn(x, z) {
     if (capsule(s.a, s.b, s.a.w + e, s.b.w + e)) return done();
   }
   if (capsule(HEAP.a, HEAP.b, HEAP.a.w + 0.2 - R0, HEAP.b.w + 0.2 - R0)) return done();
+  // the road east, out between domes 8 and 0 to the Clay Pits (walked; the life part shuts it until the Setter is beaten)
+  if (capsule(ROAD_EAST.a, ROAD_EAST.b, ROAD_EAST.a.w + 0.35 - R0, ROAD_EAST.b.w + 0.35 - R0)) return done();
   for (const s of TOPSEGS) if (capsule(s.a, s.b, s.a.w + 0.12, s.b.w + 0.12)) return done();
   _c.x = bx; _c.z = bz; return _c;
 }
@@ -289,7 +296,7 @@ function nearestIn(x, z) {
 export function clampMeru(pos) { const c = nearestIn(pos.x, pos.z); pos.x = c.x; pos.z = c.z; }
 /** True anywhere he may stand in Ahn-Meru (the cleft from plan.js 'cleft' on included). */
 export function inMeru(x, z) {
-  if (x < 250 || x > 352 || z < 10 || z > 86) return false;
+  if (x < 250 || x > 367.5 || z < 10 || z > 86) return false;
   const c = nearestIn(x, z); return Math.abs(c.x - x) + Math.abs(c.z - z) < 1e-6;
 }
 /** The east bounds as one (layout.js setEastBounds): the Descent's walked network (`prev`, its clampLevel) and

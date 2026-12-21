@@ -29,9 +29,10 @@ function descentDraws(i, j) {
 
 /** The ground mesh: the table's grid as triangles (the same diagonals groundAt reads), every `step`-th sample
  *  (1 near; 4 far), less the Descent's cells, with a skirt hung from its open edges so no crack shows. */
-export function groundGeometry(strata, step = 1) {
+export function groundGeometry(strata, step = 1, iMax = Infinity) {
   const T = groundTable(), { st, x0, z0, h: H } = T, s = step;
-  const nx = Math.floor((T.nx - 1) / s) + 1, nz = Math.floor((T.nz - 1) / s) + 1;
+  const lim = Math.min(T.nx - 1, iMax), extra = iMax < T.nx - 1 && lim % s ? 1 : 0;
+  const nx = Math.floor(lim / s) + 1 + extra, nz = Math.floor((T.nz - 1) / s) + 1;
   // (and none wholly under a whole dome or the spire's foot: never seen)
   const hid = [...DOMES.filter((D) => !D.caved).map((D) => [D.x, D.z, D.r - 0.6]), [SPIRE.x, SPIRE.z, SPIRE_FOOT - 0.7]];
   const under = (x, z) => hid.some(([hx, hz, r]) => (x - hx) ** 2 + (z - hz) ** 2 < r * r);
@@ -48,9 +49,11 @@ export function groundGeometry(strata, step = 1) {
   const idxOf = new Int32Array(nx * nz).fill(-1);
   const pos = [], sed = [], idx = [];
   const K = Math.max(2, Math.round(6 / s));
+  // (the last column far: the Clay Pits' table's first, x 358, when iMax says so: pits/level/extent.js)
+  const colOf = (i) => Math.min(i * s, lim);
   const vert = (i, j) => {
     const k = j * nx + i; if (idxOf[k] >= 0) return idxOf[k];
-    const ti = i * s, tj = j * s, x = x0 + ti * st, z = z0 + tj * st;
+    const ti = colOf(i), tj = j * s, x = x0 + ti * st, z = z0 + tj * st;
     let y = H[tj * T.nx + ti];
     // (far: where the Descent's own ground lies over a coarse cell, this one tucks just under it)
     if (s > 1 && descentDraws(Math.min(T.nx - 2, ti), Math.min(T.nz - 2, tj)) && descentDraws(Math.max(0, ti - 1), Math.max(0, tj - 1))) y -= 0.35;
