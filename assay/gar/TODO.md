@@ -6,9 +6,10 @@ A list for any session working on the game to pick up from. Newest at the top.
 - **Audio mix pass.** The voices come from ElevenLabs and the music and effects are made by code, so they can sit at
   different loudness and tone. Match every character's voice level to Kael's, check the music steps back enough
   under speech (`voice.js` ducks it to 0.38), and listen on a phone speaker, where it sounds thinnest.
-- **The rest of the cast's voices.** Recorded: Kael (spoken and inner), Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne,
-  the Violet cadets. Still to come: the other 23 in `voice/cast-voices.md`. Cut each into `voice/cast/<who>/NN.mp3` as numbered in its paste
-  file, check it by transcription, regenerate `src/game/voice.js`.
+- **Cast voices: all done.** Kael, Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne and the Violet cadets were recorded
+  by the owner; the other 23 were made from ElevenLabs library voices (closest match to each description, eleven_v3, all
+  lines checked by transcription). To redo one: replace `voice/cast/<who>/NN.mp3` and regenerate `src/game/voice.js`.
+  Worth a listen: names (Kael, Sorrel, Brennick) and numbers (Mara's "three-oh-one") are where a library voice may slip.
 - **Sound effects.** `sound/sfx-wanted.md` lists what to record. When files arrive, play the recording where there
   is one and keep the synth sound where there is not.
 - **Not yet voiced:** the memories' second-person narration (67 lines) and the two Spire lines that change with
@@ -22,9 +23,9 @@ A list for any session working on the game to pick up from. Newest at the top.
   keeps the last three. Worth watching: how long the first line of each scene takes on a slow phone connection, and
   whether the packs should be smaller (split by scene) or loaded a scene ahead. The loose clips stay in the repo as
   the sources; `vo/gen_voice.py` rebuilds the packs and `voice.js` together.
-- **ElevenLabs from the session.** The key is saved as a network secret for api.elevenlabs.io, but it has no
-  permissions yet. It needs Text to Speech, Voices (read and write) and Models (read) before a session can make the
-  remaining voices itself. That costs ElevenLabs characters and Claude usage, so it waits for the owner's go-ahead.
+- **ElevenLabs from the session.** The key is saved as a network secret for api.elevenlabs.io with Text to Speech and
+  Voices. It works for speech and the voice library (no User or Models read). Using it costs ElevenLabs characters and
+  Claude usage, so ask the owner first.
 
 ## Open questions for the owner
 - The canon text for the arrival and the sorting.
