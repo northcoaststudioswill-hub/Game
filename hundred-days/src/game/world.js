@@ -1144,7 +1144,7 @@ export class District {
           const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
           let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
           f = Math.min(f, smooth(0.08, 0.5, line));
-          f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of it stays, unless it is right at the lens
+          if (big < 0.8) f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
           if (f < want) want = f;
         }
       }

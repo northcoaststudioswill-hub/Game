@@ -403,6 +403,7 @@ export class Animator {
   _clampLimits() {
     const B = this.char.rig.bones, L = this.char.rig.limits;
     const e = _e;
+    if (this._limitsOf !== L) { this._limitsOf = L; this._limits = null; } // rebuilt character
     this._limits ||= Object.entries(L).filter(([name]) => !NO_LIMIT.has(name) && !name.startsWith('sk')).map(([name, lim]) => ({ b: B[name], lim }));
     for (const { b, lim } of this._limits) {
       e.setFromQuaternion(b.quaternion, 'XYZ');

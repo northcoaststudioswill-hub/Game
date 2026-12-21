@@ -33,6 +33,7 @@ export class SkirtSim {
     const hips = B.hips;
     hips.getWorldQuaternion(qh);
     // legs push the skirt; hands and forearms brush it aside too (a hand never sinks into a coat tail)
+    if (this.proxies !== ch.proxies) { this.proxies = ch.proxies; this.legs = this.legsOnly = null; } // rebuilt character
     const legs = (this.legs ||= ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR' || /^(hand|foreArm)_/.test(p.name)));
     const legsOnly = (this.legsOnly ||= legs.filter((p) => p.group.startsWith('leg')));
     const restDir = rest.copy(down).applyQuaternion(qh); // hanging straight down in the body's frame
