@@ -15,10 +15,12 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), down = new THREE.Ve
 const qh = new THREE.Quaternion(), qa = new THREE.Quaternion(), qinv = new THREE.Quaternion();
 const c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), seg = new THREE.Vector3(), radial = new THREE.Vector3(), sa = new THREE.Vector3(), sb = new THREE.Vector3(), dir = new THREE.Vector3();
 
+const rest = new THREE.Vector3(), goal1 = new THREE.Vector3(), goal2 = new THREE.Vector3(), surf = new THREE.Vector3(), away = new THREE.Vector3();
+
 export class SkirtSim {
   constructor(char) {
     this.char = char;
-    this.cols = char.skirt ? char.skirt.cols.map(() => ({ p1: new THREE.Vector3(), o1: new THREE.Vector3(), p2: new THREE.Vector3(), o2: new THREE.Vector3() })) : [];
+    this.cols = char.skirt ? char.skirt.cols.map(() => ({ p1: new THREE.Vector3(), o1: new THREE.Vector3(), p2: new THREE.Vector3(), o2: new THREE.Vector3(), p0: new THREE.Vector3(), radialOut: new THREE.Vector3() })) : [];
     this.ready = false;
   }
 
@@ -31,8 +33,9 @@ export class SkirtSim {
     const hips = B.hips;
     hips.getWorldQuaternion(qh);
     // legs push the skirt; hands and forearms brush it aside too (a hand never sinks into a coat tail)
-    const legs = ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR' || /^(hand|foreArm)_/.test(p.name));
-    const legsOnly = legs.filter((p) => p.group.startsWith('leg'));
+    const legs = (this.legs ||= ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR' || /^(hand|foreArm)_/.test(p.name)));
+    const legsOnly = (this.legsOnly ||= legs.filter((p) => p.group.startsWith('leg')));
+    const restDir = rest.copy(down).applyQuaternion(qh); // hanging straight down in the body's frame
     const g = 9.8 * dt * dt;
     const damp = Math.pow(0.12, dt); // velocity retained per frame
     const stiff = 1 - Math.pow(0.02, dt);
@@ -40,21 +43,20 @@ export class SkirtSim {
     for (let i = 0; i < N; i++) {
       const col = S.cols[i], st = this.cols[i];
       const root = B[`sk${i}a`];
-      const p0 = root.getWorldPosition(tmp.clone());
-      const restDir = down.clone().applyQuaternion(qh);
-      const t1 = p0.clone().addScaledVector(restDir, S.La);
-      const t2 = t1.clone().addScaledVector(restDir, col.Lb);
+      const p0 = root.getWorldPosition(st.p0);
+      const t1 = goal1.copy(p0).addScaledVector(restDir, S.La);
+      const t2 = goal2.copy(t1).addScaledVector(restDir, col.Lb);
       if (!this.ready) { st.p1.copy(t1); st.o1.copy(t1); st.p2.copy(t2); st.o2.copy(t2); }
       // verlet
-      for (const [p, o, t] of [[st.p1, st.o1, t1], [st.p2, st.o2, t2]]) {
+      for (let k = 0; k < 2; k++) {
+        const p = k ? st.p2 : st.p1, o = k ? st.o2 : st.o1, t = k ? t2 : t1;
         tmp2.subVectors(p, o).multiplyScalar(damp);
         o.copy(p);
         p.add(tmp2);
         p.y -= g;
         p.lerp(t, stiff);
       }
-      st.p0 = p0;
-      st.radialOut = new THREE.Vector3(Math.sin(col.a), 0, Math.cos(col.a)).applyQuaternion(qh);
+      st.radialOut.set(Math.sin(col.a), 0, Math.cos(col.a)).applyQuaternion(qh);
     }
     // constraints
     for (let it = 0; it < 3; it++) {
@@ -64,7 +66,6 @@ export class SkirtSim {
         seg.subVectors(st.p1, st.p0).setLength(S.La); st.p1.copy(st.p0).add(seg);
         seg.subVectors(st.p2, st.p1).setLength(col.Lb); st.p2.copy(st.p1).add(seg);
         // never swing up past ~95 degrees from hanging (a seated lap needs nearly horizontal cloth)
-        const restDir = down.clone().applyQuaternion(qh);
         seg.subVectors(st.p1, st.p0).normalize();
         if (seg.dot(restDir) < -0.08) { seg.lerp(restDir, 0.3).normalize(); st.p1.copy(st.p0).addScaledVector(seg, S.La); }
         // Whole-segment test: if the cloth line from the waist (or from the knee point) passes
@@ -73,16 +74,17 @@ export class SkirtSim {
         this._swingClear(st.p0, st.p1, S.La, Math.max(0, col.r1 - col.rb) * 0.5, st.radialOut, legsOnly, S, restDir);
         this._swingClear(st.p1, st.p2, col.Lb, Math.max(0, col.r2 - col.rb) * 0.75, st.radialOut, legsOnly, S, restDir);
         // leg collision: test the cloth surface point (bone point + radial offset), move the bone point
-        for (const [p, r] of [[st.p1, col.r1], [st.p2, col.r2]]) {
+        for (let k = 0; k < 2; k++) {
+          const p = k ? st.p2 : st.p1, r = k ? col.r2 : col.r1;
           radial.copy(st.radialOut).multiplyScalar(Math.max(0, r - col.rb));
-          const cp = p.clone().add(radial);
+          const cp = surf.copy(p).add(radial);
           for (const L of legs) {
             closestOnSeg(L.wa, L.wb, cp, c1);
             const rr = L.r + L.cloth + S.clearance * 0.5 + 0.016;
             const d = cp.distanceTo(c1);
             if (d < rr) {
-              const n = d > 1e-6 ? cp.clone().sub(c1).divideScalar(d) : st.radialOut.clone();
-              p.addScaledVector(n, rr - d);
+              if (d > 1e-6) away.subVectors(cp, c1).divideScalar(d); else away.copy(st.radialOut);
+              p.addScaledVector(away, rr - d);
             }
           }
         }
