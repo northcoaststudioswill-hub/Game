@@ -312,6 +312,9 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
   each should sound; the paste files are in `voice/cast/`, and the clips go in `voice/cast/<who>/01.mp3`... (numbered as in
   the paste file). A line plays in a voice only when the name over it is theirs (`WHO` in `voice.js`), so a "Noted." from
   Sable never borrows the clerk's. Fight taunts pass the foe's name to `ui.taunt`. Recorded so far: Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne and the Violet cadets.
+- The clips travel in packs (`voice/packs/`): one for what Kael says, one per part of his thoughts, one per person.
+  `vo/gen_voice.py` writes them with `voice.js`, which slices each clip out of its pack. A published page may hold only
+  512 files, so the page carries the packs, not the loose clips (those stay in the repo as the sources).
 - `sound/sfx-wanted.md`: the sound effects worth recording to replace the synth ones, with prompts.
 - Without the `voice/` folder the game runs as before, silently.
 
