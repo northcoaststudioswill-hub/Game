@@ -6,8 +6,13 @@ const AU = {};
 try { MUTED = localStorage.getItem('qb-muted') === '1'; } catch (e) { }
 function audio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } audioGraph(); }
-  if (AC.state === 'suspended') AC.resume();
+  audioWake();
 }
+// iOS has a state of its own, 'interrupted': a call, Siri, an alarm or the lock screen stopped the sound. Only asking again
+// brings it back, sometimes only from a touch, so every lifted finger asks. Never while the game is paused or out of sight.
+function audioWake() { if (!AC || AC.state === 'running' || AC.state === 'closed' || document.hidden || (typeof G !== 'undefined' && G.paused)) return; try { const r = AC.resume(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+function audioSleep() { if (!AC || AC.state === 'closed') return; try { const r = AC.suspend(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+for (const ev of ['pointerup', 'touchend']) addEventListener(ev, () => audioWake(), { capture: true, passive: true });
 // the first touch or key anywhere (the title menu included) starts the sound, so the title theme plays before the game does
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio(), { once: true, capture: true });
 function bus(v, to) { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; }

@@ -3,6 +3,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (GLX.lost) return;
   if (G.paused) { updateCamera(0); present(); return; } // a real pause: the game clock, timers and story beats all wait
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
   fightFxTick(dt); if (G.slowmo > 0) { G.slowmo -= dt; dt *= G.slowK + (1 - G.slowK) * clamp(1 - G.slowmo / .55, 0, 1) ** 3; }

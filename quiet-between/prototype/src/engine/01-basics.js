@@ -17,6 +17,8 @@ setTimeout(() => { try { sessionStorage.removeItem('qb-boot'); } catch (e) { } }
 // leaving on purpose (a chapter pick, a reload, travel) isn't a crash: a page the phone kills never gets pagehide
 addEventListener('pagehide', () => { if (!QB_FORCE_SAFE) try { sessionStorage.removeItem('qb-boot'); } catch (e) { } });
 let QB_FORCE_SAFE = false;
+// iOS throws away pages it isn't showing. That isn't a crash either: the flag comes down while the game is out of sight.
+addEventListener('visibilitychange', () => { try { if (document.hidden) { if (!QB_FORCE_SAFE) sessionStorage.removeItem('qb-boot'); } else if (performance.now() < 20000) sessionStorage.setItem('qb-boot', '1'); } catch (e) { } });
 // Any script error shows on screen instead of a silent freeze, with a way back in safe mode.
 { let shown = 0; const report = (msg) => { if (shown++ > 2) return; let b = $('qbErr'); if (!b) { b = document.createElement('div'); b.id = 'qbErr'; b.setAttribute('role', 'alert');
     b.innerHTML = '<b>Something broke.</b><p></p><button type="button">Reload in safe mode</button>'; document.body.appendChild(b);
