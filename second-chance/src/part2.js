@@ -489,7 +489,7 @@
     { at: [27.0, 12.6, -26.6], look: [23.2, 12.6, -31], to: [26.4, 12.5, -27.4], fov: 34, lines: [
       ['vo', 'Voss was gone. Through a cold store floor, last I saw. I\'d given a little man with a ledger a name, and he\'d given me until dawn.'],
       ['vo', 'Well. Dawn was here. So was I. Somebody had made a clerical error, and I wasn\'t going to be the one to point it out.']] },
-    { at: [22.2, 12.3, -33.6], look: [60, 7, -22], to: [22.6, 12.5, -33.2], fov: 46, lines: [
+    { at: [20.9, 13.2, -32.7], look: [60, 7, -22], to: [21.2, 13.25, -32.4], fov: 46, lines: [
       ['vo', 'The ledger was due. I waited by the river for the man who keeps it. He\'s never late. It\'s one of his less attractive qualities.']] }] }));
   SC.cineDef('sun.open', () => ({ title: 'Sunday: the cold open', music: 'street', shots: [
     { card: 'SUNDAY  \u00b7  9:10 PM  \u00b7  CANAL STREET', at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.2, 2.6, 8.9], fov: 46, lines: [
