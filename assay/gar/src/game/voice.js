@@ -1457,7 +1457,8 @@ function ahead(id, n = 2) {
   const m = /^(.*?)(\d+)$/.exec(id); if (!m) return;
   for (let i = 1; i <= n; i++) { const nx = m[1] + String(+m[2] + i).padStart(m[2].length, '0'); if (ALL.has(nx)) load(nx); }
 }
-let node = null, gain = null, el = null, src = null, duckT = 0, ticket = 0, warm = false;
+let node = null, gain = null, el = null, src = null, duckT = 0, ticket = 0, warm = false, pend = 0, quietAt = 0;
+const now = () => performance.now() / 1000;
 function duck(d) {
   if (!Audio.mus || !Audio.ctx) return;
   const g = Audio.mus.gain, t = Audio.ctx.currentTime; g.cancelScheduledValues(t);
@@ -1466,6 +1467,10 @@ function duck(d) {
 export const Voice = {
   // how long his recording of this line runs, or 0 if it has none (for holding the line up long enough)
   len(who, text) { return find(who, text)?.d || 0; },
+  // a line is in the air, or still on its way (its bundle loading), or ended less than 'gap' seconds ago
+  busy(gap = 0) { return !!node || !!el || pend === ticket && ticket > 0 || now() < quietAt + gap; },
+  // fetch a character's bundle ahead of time (a fight's taunts), so the first line is not late
+  prime(who, text) { const v = find(who, text); if (v) load(v.id); },
   // fetch the first lines of the opening as soon as the sound is on, so the first thought is not late
   warm() { if (warm || !Audio.ctx) return; warm = true; load('kael/T001'); ahead('kael/T001', 3); },
   // play it; 'from' says what put it up (a subtitle, a caption, a fight line), so clearing one does not cut off another
@@ -1477,13 +1482,15 @@ export const Voice = {
     if (c && Audio.master) {
       // the sound engine is on: decode (or take the decoded clip) and start it; a line replaced meanwhile is dropped
       if (c.state !== 'running') c.resume().catch(() => {});
+      pend = my;
       load(v.id).then((b) => {
+        if (pend === my) pend = 0;
         if (!b || my !== ticket || src !== from) return;
         try {
           const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15;
           s.connect(g); g.connect(Audio.master); s.start();
           node = s; gain = g;
-          s.onended = () => { if (node === s) { node = null; gain = null; src = null; } try { g.disconnect(); } catch {} };
+          s.onended = () => { if (node === s) { node = null; gain = null; src = null; quietAt = now(); } try { g.disconnect(); } catch {} };
           duck(b.duration);
         } catch {}
       });
@@ -1496,7 +1503,7 @@ export const Voice = {
       try {
         el = new window.Audio(URL.createObjectURL(new Blob([a], { type: 'audio/mpeg' }))); el.volume = Math.min(1, Audio.vol * 1.1);
         el.play().catch(() => {});
-        el.onended = () => { if (el && el.ended) { el = null; src = null; } };
+        el.onended = () => { if (el && el.ended) { el = null; src = null; quietAt = now(); } };
       } catch { el = null; src = null; }
     });
     return v.d;
