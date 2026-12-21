@@ -228,6 +228,7 @@ export function buildHub(renderer, opts = {}) {
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
     return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: o.rough ?? 0.8, metalness: o.metal ?? 0 })); };
   // gilt doors, a slate by each, a teal lamp between each, tall windows
+  const nightMat = new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false });   // one night, seen from every window
   const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
   const BELL_BAY = 3, STALL_BAY = 5, WATCH_BAY = 8, SVC_X = doorX(9) + 2.2;
   for (let i = 0; i < NDOOR; i++) {
@@ -246,7 +247,7 @@ export function buildHub(renderer, opts = {}) {
       spur(lx, zB + 0.2); }
     // the window, where the bay has one
     if (i !== BELL_BAY && i !== STALL_BAY && i !== WATCH_BAY && i !== 9) { const wx = winX(i);
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.6), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.6), nightMat); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
       ring.add(box(0.74, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.74, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
   }
   spur(xR + 0.2, -1.05);   // and to his door
@@ -316,7 +317,19 @@ export function buildHub(renderer, opts = {}) {
     land.add(box(0.1, 2.5, 1.2, std('#0c0e14'), Lx1 - 0.02, 1.25, -0.9)); for (let i = 0; i < 4; i++) land.add(box(0.4, 0.05, 1.1, std('#2a2830'), Lx1 - 0.3, -0.02 - i * 0.18, -0.9));
     const cold = new THREE.PointLight('#7a9ad8', 1.6, 6, 1.6); cold.position.set(Lx1 - 0.6, 1.4, -0.9); land.add(cold); }
 
-  bake(scene, [wallF, land.needle, shutter, greens, bell, ...wheels]); bake(shutter); { const v = greens.visible; greens.visible = true; bake(greens); greens.visible = v; }
+  // the other side of the ring, and of the landing (OURS): only drawn when a close shot looks out from the wall side, so
+  // there is a corridor behind a face and not the dark past the edge of the set
+  const farZ = 2.45, far = new THREE.Group(), farL = new THREE.Group(); scene.add(far, farL);
+  { const w = x1 - xR, m = (x1 + xR) / 2, pale = std('#cfc8bb'), teal = new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false });
+    far.add(box(w, 7.6, 0.2, white, m, 3.8, farZ + 0.1)); far.add(box(w, 0.14, 0.14, gilt, m, 3.2, farZ - 0.04)); far.add(box(w, 0.05, 0.08, gilt, m, 0.98, farZ - 0.03)); far.add(box(w, 0.1, 0.08, pale, m, 0.05, farZ - 0.03));
+    const sky = [], lamps = [];
+    for (let x = xR + 2.2; x < x1 - 1; x += BAY) { const g = new THREE.PlaneGeometry(0.7, 2.1); g.rotateY(Math.PI); g.translate(x, 2.08, farZ - 0.02); sky.push(g); for (const y of [1.0, 3.14]) far.add(box(0.82, 0.05, 0.08, gilt, x, y, farZ - 0.04)); far.add(box(0.03, 2.1, 0.04, gilt, x, 2.08, farZ - 0.03));
+      const l = new THREE.CylinderGeometry(0.06, 0.05, 0.18, 10); l.translate(x + BAY / 2, 2.05, farZ - 0.1); lamps.push(l); far.add(box(0.05, 0.26, 0.05, gilt, x + BAY / 2, 1.86, farZ - 0.06)); }
+    far.add(new THREE.Mesh(mergeGeometries(sky), nightMat), new THREE.Mesh(mergeGeometries(lamps), teal)); [...sky, ...lamps].forEach(g => g.dispose());
+    const ln = box(Lx1 - Lx0, 7.6, 0.2, std('#3a3840', { roughness: 0.92 }), (Lx0 + Lx1) / 2, 3.8, farZ + 0.1); farL.add(ln, box(Lx1 - Lx0, 0.1, 0.1, std('#4a4a50', { metalness: 0.7, roughness: 0.5 }), (Lx0 + Lx1) / 2, 2.6, farZ - 0.06));
+    far.traverse(o => { o.castShadow = false; }); farL.traverse(o => { o.castShadow = false; }); }
+
+  bake(scene, [wallF, land.needle, shutter, greens, bell, far, farL, ...wheels]); bake(far); far.visible = farL.visible = false; bake(shutter); { const v = greens.visible; greens.visible = true; bake(greens); greens.visible = v; }
   // light: the lamp from the front, night through the window from behind
   const moon = new THREE.DirectionalLight('#8ea6dc', 1.5); moon.position.set(-1.6, 3.2, -3.4); moon.target.position.set(0, 1.1, 0.2);
   if (opts.shadows !== false) { moon.castShadow = true; const c = moon.shadow.camera; c.left = c.bottom = -3.2; c.right = c.top = 3.2; c.near = 0.5; c.far = 12; moon.shadow.mapSize.set(opts.shadow ?? 1024, opts.shadow ?? 1024); moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.02; }
@@ -433,6 +446,7 @@ export function buildHub(renderer, opts = {}) {
     if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.85, 1.6, 3.1])); a.set(...(lean > 0.5 ? book0[1] : [-0.15, 1.3, 0.15])); return; }
     const inR = pos.x > xR + 0.15;
     const fx = inR ? pos.x : Math.max(-1.0, Math.min(1.4, pos.x * 0.6));
+    if (inR && shot) return frame(p, a);
     if (inR && talkAt) { const mx = (pos.x + talkAt.x) / 2; p.set(mx + 0.6, 1.75, Math.max(pos.z, talkAt.z) + 4.1); a.set(mx, 1.3, Math.min(pos.z, talkAt.z) - 0.2); return; }
     const cx = inR ? Math.max(pos.x < Lx0 - 2 ? x0 + 1.2 : Lx0 + 2.6, Math.min(pos.x < Lx0 - 2 ? x1 - 2.4 : Lx1 - 2.6, pos.x)) : 0;
     p.set(inR ? cx : fx + 0.6, inR ? 2.3 : 2.75, inR ? 6.6 : Math.max(2.9, pos.z + 3.8));
@@ -462,25 +476,152 @@ export function buildHub(renderer, opts = {}) {
   // Built the first time each is wanted, kept, and hidden between nights.
   const people = [], byWho = new Map(); let clerkFace = null, clerkTalk = false, talkAt = null, svcOn = false, bellT = 0, bellN = 0, bowed = false;
   const FACE = { wall: Math.PI, 'wall-': 0, ring: Math.PI / 2, 'ring-': -Math.PI / 2 };
+  // How each of them stands, what they do with their hands, and what they do when nobody is speaking (OURS). A gesture is
+  // laid over the stand by the animator's second stance, so it is passed into and out of, never cut to.
+  const h = (p, aim, up, pole) => ({ p, aim: n(aim), up: n(up), pole });
+  const lead = (P, sd, o = {}) => ({ ...P, hips: [sd * 0.026, -0.016, 0], hipRot: [0, -sd * 4, sd * 2.6], ...o, [sd > 0 ? 'fL' : 'fR']: { p: [sd * 0.14, 0.086, 0.07], yaw: sd * 15 } });
+  const LOW = { R: h([-0.03, -0.45, 0.17], [0.7, -0.6, 0.2], [0, 0, -1], [-0.7, -0.3, -0.3]), L: h([0.05, -0.48, 0.15], [-0.6, -0.7, 0.2], [0, 0, -1], [0.7, -0.3, -0.3]), gripR: 0.55, gripL: 0.4 };   // one wrist held in front, low
+  const GEST = {
+    nod: { head: [12, 0, 0] }, tilt: { head: [0, 0, 9], neck: [0, 0, 3] }, bend: { spine: [12, 0, 0], neck: [6, 0, 0] },
+    // finger and thumb to the collar
+    collar: { R: h([-0.05, -0.03, 0.17], [0.5, 0.8, -0.1], [0, 0, -1], [-0.8, -0.6, 0.1]), gripR: 0.45, head: [0, 0, 4] },
+    hip: { L: h([0.2, -0.34, 0.06], [-0.5, -0.75, 0.3], [-0.8, 0, 0.3], [0.9, -0.1, -0.35]), gripL: 0.5, spine: [2, 0, -3] },
+    offer: { R: h([-0.17, -0.12, 0.34], [0.15, 0.1, 1], [0, 1, 0], [-0.8, -0.6, 0]), gripR: 0.18, spine: [6, 0, 0] },
+    // both hands down on the counter, leaning in to be heard
+    lean: { spine: [11, 0, 0], neck: [-3, 0, 0], R: h([-0.25, -0.2, 0.3], [0.1, -0.35, 1], [0, -1, -0.2], [-0.9, 0, -0.4]), L: h([0.25, -0.2, 0.3], [-0.1, -0.35, 1], [0, -1, -0.2], [0.9, 0, -0.4]), gripR: 0.1, gripL: 0.1 },
+    // hands busy among the leaves, or folding the paper round them
+    sort: { spine: [7, 0, 0], R: h([-0.12, -0.16, 0.34], [0.25, -0.35, 0.9], [0.3, -0.7, -0.3], [-0.8, -0.4, 0]), L: h([0.14, -0.18, 0.31], [-0.25, -0.35, 0.9], [-0.3, -0.7, -0.3], [0.8, -0.4, 0]), gripR: 0.55, gripL: 0.4 },
+    wrap: { spine: [5, 0, 0], R: h([-0.05, -0.15, 0.3], [0.9, -0.1, 0.4], [0, 0.2, -1], [-0.8, -0.4, 0]), L: h([0.07, -0.18, 0.29], [-0.9, -0.1, 0.4], [0, 0.4, -1], [0.8, -0.4, 0]), gripR: 0.6, gripL: 0.55 },
+    fist: { R: h([-0.21, -0.5, 0.08], [0.05, -1, 0.1], [1, 0, 0], [-0.4, 0, -0.9]), gripR: 1, L: h([0.2, -0.52, 0.05], [-0.05, -1, 0.1], [-1, 0, 0], [0.4, 0, -0.9]), gripL: 0.4 },
+    wring: { R: h([-0.02, -0.4, 0.19], [0.9, -0.3, 0.1], [0, 0, -1], [-0.7, -0.3, -0.3]), L: h([0.04, -0.42, 0.17], [-0.9, -0.35, 0.1], [0, 0, -1], [0.7, -0.3, -0.3]), gripR: 0.85, gripL: 0.75 },
+    // a hand up to settle the pad on the shoulder, or wiped down the thigh
+    strapR: { L: h([-0.1, -0.02, 0.17], [-0.9, 0.35, -0.1], [0, -0.2, -1], [0.7, -0.6, 0.2]), gripL: 0.4 }, strapL: { R: h([0.1, -0.02, 0.18], [0.9, 0.35, -0.1], [0, -0.2, -1], [-0.7, -0.6, 0.2]), gripR: 0.4 },
+    wipe: { R: h([-0.18, -0.47, 0.14], [0.05, -0.95, 0.35], [0.4, 0, -0.9], [-0.7, 0, -0.7]), gripR: 0.1 },
+    behind: { R: h([-0.05, -0.4, -0.17], [0.8, -0.5, 0], [0, 0, -1], [-0.9, 0.1, -0.4]), L: h([0.06, -0.37, -0.18], [-0.8, -0.5, 0], [0, 0, -1], [0.9, 0.1, -0.4]), gripR: 0.5, gripL: 0.6, spine: [-1, 0, 0] },
+    // his own: a cuff pulled straight; the hands turned over to be looked at
+    cuff: { L: h([0.07, -0.31, 0.24], [-0.75, 0.1, 0.5], [0, -1, 0], [0.8, -0.5, 0]), R: h([-0.02, -0.3, 0.26], [0.9, 0, 0.1], [0, -1, 0], [-0.8, -0.5, 0]), gripL: 0.45, gripR: 0.6, head: [8, 0, 0] },
+    palms: { L: h([0.11, -0.2, 0.31], [-0.15, 0.3, 1], [0, 1, -0.3], [0.8, -0.6, 0]), R: h([-0.11, -0.2, 0.31], [0.15, 0.3, 1], [0, 1, -0.3], [-0.8, -0.6, 0]), gripL: 0.16, gripR: 0.16, neck: [6, 0, 0], head: [14, 0, 0] },
+    look2: { neck: [5, 0, 0], head: [12, 0, 0] },
+  };
+  const BIZ = { porter1: ['strapR', 'wring'], porter2: ['wipe', 'fist'], clerk4: ['cuff', 'nod'], sable: ['sort', 'hip', 'wipe'], kestrel: ['tilt', 'nod'], svc1: ['nod', 'tilt'], svc2: ['tilt', 'nod'], svc3: ['tilt', 'nod'] };
+  // each one's own stand, and the few poses only they take
+  const OWN = {
+    porter1: (P) => { P.stand = lead(P.stand, 1, { spine: [9, 0, 0], neck: [7, 0, 0], head: [4, 0, 0], ...LOW }); },
+    porter2: (P) => { P.stand = lead(P.stand, -1, { spine: [5, 0, 0], neck: [6, 0, 0], head: [6, 0, 0], R: h([-0.23, -0.49, 0.1], [0.15, -1, 0.15], [1, 0, 0], [-0.6, 0, -0.8]), L: h([0.24, -0.5, 0.06], [-0.15, -1, 0.15], [-1, 0, 0], [0.6, 0, -0.8]), gripR: 0.5, gripL: 0.55 });
+      // canon: he "had put his hand flat on the floor to get down"
+      P.kneel1 = { ...P.bowed1, hips: [0, P.bowed1.hips[1] - 0.05, 0.02], spine: [50, -8, 0], neck: [4, 0, 0], head: [10, 0, 0], R: h([-0.17, -0.36, 0.46], [0, -0.35, 1], [0, -0.85, 0.5], [-0.8, 0, -0.5]), gripR: 0.02 }; },
+    clerk4: (P) => { P.clerk = { ...lead(P.clasp, 1), spine: [-2, 0, 0], neck: [-1, 0, 0], head: [-2, 0, 0], R: h([-0.035, -0.33, 0.21], [0.85, 0.1, 0.25], [0, -0.3, -1], [-0.8, -0.3, -0.2]), L: h([0.045, -0.35, 0.2], [-0.85, 0.05, 0.25], [0, -0.3, -1], [0.8, -0.3, -0.2]) }; },
+    sable: (P) => { P.stand = lead(P.stand, -1, { spine: [3, 0, 2], L: h([0.25, -0.17, 0.3], [-0.15, -0.2, 1], [0, -1, -0.2], [0.9, 0, -0.3]), gripL: 0.15 }); },
+    kestrel: (P) => { P.stand = lead(P.stand, -1, { ...GEST.hip }); P.palm = { ...P.stand, spine: [5, 0, 0], R: h([-0.41, -0.16, 0.19], [-0.15, 1, 0.12], [-0.9, 0.1, 0.35], [-0.7, -0.7, -0.1]), gripR: 0.02 }; P.ear2 = { ...P.palm, spine: [10, -10, 3], neck: [6, 0, 4], head: [5, 0, 10] }; },
+    svc1: (P) => { P.stand = lead(P.stand, 1, { spine: [6, 0, 0], neck: [4, 0, 0] }); P.lay = { ...P.stand, spine: [5, 0, 5], R: h([-0.45, -0.06, 0.16], [-0.9, 0.35, 0.25], [-0.85, -0.2, -0.1], [-0.5, -0.8, -0.2]), gripR: 0.03, L: h([0.22, -0.48, 0.08], [-0.1, -1, 0.15], [-1, 0, 0], [0.5, 0, -0.9]), gripL: 0.5 };
+      P.work = { ...P.stand, hips: [0, -0.06, 0.02], spine: [18, 0, 0], neck: [4, 0, 0], head: [6, 0, 0], R: h([-0.13, -0.3, 0.42], [0.1, 0, 1], [0.7, 0, 0], [-0.8, -0.5, 0]), L: h([0.13, -0.3, 0.42], [-0.1, 0, 1], [-0.7, 0, 0], [0.8, -0.5, 0]), gripR: 0.95, gripL: 0.95, fR: { p: [-0.18, 0.086, -0.06], yaw: -14 }, fL: { p: [0.18, 0.086, 0.12], yaw: 12 } }; },
+    svc2: (P) => { P.carry = { ...lead(P.stand, 1), spine: [-4, 0, 0], neck: [3, 0, 0], head: [2, 0, 3], R: h([-0.12, -0.35, 0.24], [0.45, 0.02, 0.9], [0.15, 1, 0], [-0.8, -0.3, -0.4]), L: h([0.12, -0.35, 0.24], [-0.45, 0.02, 0.9], [-0.15, 1, 0], [0.8, -0.3, -0.4]), gripR: 0.2, gripL: 0.2 }; },
+    svc3: (P) => { P.stand = lead(P.stand, -1, { spine: [15, 0, 0], neck: [4, 0, 0], head: [-6, 0, 0], ...LOW }); P.trim = { ...P.stand, spine: [6, -6, 0], neck: [-6, 0, 0], head: [-14, 0, 0], R: h([-0.13, 0.34, 0.34], [0.05, 0.75, 0.65], [0.6, -0.2, -0.2], [-0.8, -0.3, 0]), gripR: 0.7, L: h([0.2, -0.2, 0.26], [-0.6, 0.2, 0.7], [0, 1, 0], [0.8, -0.5, 0]), gripL: 0.6 };
+      P.lower = { ...P.stand, spine: [12, 0, 0], R: h([-0.1, -0.22, 0.3], [0.3, 0.1, 1], [0.6, 0, -0.2], [-0.8, -0.5, 0]), gripR: 0.7, L: h([0.09, -0.27, 0.26], [-0.7, 0, 0.5], [0, 0.6, -0.6], [0.8, -0.5, 0]), gripL: 0.6 }; },
+  };
+  // what they carry: her stack of plates; his wick snips
+  const PROPS = {
+    svc2: (c) => { const pts = [[0, 0], [0.06, 0], [0.075, 0.008], [0.115, 0.018], [0.115, 0.022], [0, 0.014]].map(([r, y]) => new THREE.Vector2(r, y)), gs = [];
+      for (let i = 0; i < 9; i++) { const g = new THREE.LatheGeometry(pts, 22); g.translate(Math.sin(i * 2.3) * 0.003, i * 0.0105, Math.cos(i * 1.7) * 0.003); gs.push(g); }
+      const m = new THREE.Mesh(mergeGeometries(gs), std('#e6decb', { roughness: 0.35, side: THREE.DoubleSide })); gs.forEach(g => g.dispose()); m.position.set(0, -0.315, 0.31); m.rotation.x = 0.07; m.castShadow = true; c.bones.chest.add(m); },
+    svc3: (c) => { const gs = [-1, 1].map(k => { const g = new THREE.BoxGeometry(0.007, 0.007, 0.2); g.rotateY(k * 0.13); g.translate(0, 0, 0.07); return g; }), g2 = new THREE.BoxGeometry(0.03, 0.024, 0.045); g2.translate(0, 0.012, 0.13); gs.push(g2);
+      const m = new THREE.Mesh(mergeGeometries(gs), brass); gs.forEach(g => g.dispose()); m.castShadow = true; c.sockets.gripR.add(m); },
+  };
+  // nobody here is a fighter: the guard's bounce through the knees is for the Assay
+  const calm = (a, d) => { a.def = { ...d, move: { ...(d.move || {}), bounce: 0.2 } }; };
+  calm(an, CLERK);
   async function person(who) {
     let q = byWho.get(who); if (q) return q;
     const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.56 }, 30);
     scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
+    calm(pa, pc.def); pa.gait = an.gait; pa.altRate = 3.4;
     pc.expr?.ready([pc.def.rest || 'mask']);
-    const P = posesFor(pc);
-    P.clerk = { ...P.clasp, spine: [1, 0, 0], head: [-1, 0, 0] }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
-    P.palm = { ...P.stand, spine: [4, 0, 0], R: { p: [-0.16, -0.08, 0.42], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 };
-    P.work = { ...P.stand, spine: [10, 0, 0], head: [8, 0, 0], R: { p: [-0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [-0.7, -0.5, 0] }, L: { p: [0.14, -0.2, 0.44], aim: n([0, 0, 1]), up: [0, 1, 0], pole: [0.7, -0.5, 0] }, gripR: 0.8, gripL: 0.8 };
-    q = { who, c: pc, an: pa, P, on: false }; people.push(q); byWho.set(who, q); return q;
+    const P = posesFor(pc); OWN[who]?.(P); PROPS[who]?.(pc);
+    P.clerk = P.clerk || { ...P.clasp, spine: [1, 0, 0], head: [-1, 0, 0] }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
+    P.palm = P.palm || { ...P.stand, spine: [4, 0, 0], R: h([-0.16, -0.08, 0.42], [0, 0.2, 1], [0, 1, -0.2], [-0.7, -0.5, 0]), gripR: 0.02 };
+    q = { who, c: pc, an: pa, P, on: false, dir: {}, dirT: 0, eye: new THREE.Vector3(), biz: 3 + Math.random() * 4 }; people.push(q); byWho.set(who, q); return q;
   }
-  const setPose = (q, pose) => { const free = pose === 'kneel', P = q.P[free ? 'bowed1' : pose] || q.P.stand; if (free) q.an.override = P; else { q.an.override = null; q.an.guard = P; q.an.pose = P; } q.an.force = true; if (!free) q.an.replant(); q.pose = pose; };
+  const setPose = (q, pose) => { const free = pose === 'kneel', P = (free ? q.P.kneel1 || q.P.bowed1 : q.P[pose]) || q.P.stand; if (q.on && q.an.held) { q.an.prev = q.an.held; q.an.fade = 0; q.an.fadeDur = 0.45; }   /* down to a knee, and up from it, not a cut */
+    q.an.alt = null; if (free) q.an.override = P; else { q.an.override = null; q.an.guard = P; q.an.pose = P; } q.an.force = true; if (!free) q.an.replant(); q.pose = pose; };
+  // ---------------------------------------------------------------- staging (OURS): each line can direct the people in it
+  // A direction is a short track, "face 1.5:other": the first from the start of the line, the next at a second and a half.
+  // f the face, g the gesture, look where the head goes, iris where only the eyes go ('-' nothing). turn, walk, pose: the body.
+  const TRACKS = new Map(), track = (v) => { let r = TRACKS.get(v); if (!r) { r = String(v).split(' ').map(x => { const k = x.indexOf(':'); return k < 0 ? [0, x] : [+x.slice(0, k), x.slice(k + 1)]; }); TRACKS.set(v, r); } return r; };
+  const at = (v, u) => { if (v == null) return null; const r = track(v); let o = null; for (const [t0, x] of r) if (t0 <= u) o = x; return o === '-' ? null : o; };
+  const me = { who: 'k', c, an, dir: {}, dirT: 0, eye: new THREE.Vector3(), on: true, talk: false };
+  const body = (w) => w === 'k' || w === 'kael' ? me : byWho.get(w);
+  const yawOf = (q) => q === me ? facing : q.c.root.rotation.y;
+  const _hd = new THREE.Vector3(), _ev = new THREE.Vector3(), _eq = new THREE.Quaternion(), _ee = new THREE.Euler(0, 0, 0, 'YXZ');
+  const headOf = (q, out) => q.c.bones.head.getWorldPosition(out).setY(out.y + 0.07);
+  // a place to look: a person ('k' or an id), the floor, up at the window, out along the ring, the lamp across it, the pipe, his own hands
+  function place(q, m, out) {
+    const r = q.c.root.position, a = yawOf(q), s = Math.sin(a), k = Math.cos(a), o = body(m);
+    if (o) { headOf(o, out); out.z += 0.5; return out; }   // cheated a little to the open side, so the look can be seen
+    if (m === 'floor') return out.set(r.x + s * 1.7, 0.45, r.z + k * 1.7);
+    if (m === 'up') return out.set(r.x + s * 2, 2.9, r.z + k * 2);
+    if (m === 'sky') return out.set(r.x + s * 3, 0.9, r.z + k * 3);
+    if (m === 'away') return out.set(r.x + 5 * (s >= 0 ? -0.4 : 0.4), 1.5, r.z + 3);
+    if (m === 'left') return out.set(r.x - 3, 1.45, r.z + 1.6); if (m === 'right') return out.set(r.x + 3, 1.45, r.z + 1.6);
+    if (m === 'lamp') return out.set(r.x + s * 3, 1.72, r.z + k * 3);
+    if (m === 'hands') return out.set(r.x + s * 0.75, 1.02, r.z + k * 0.75);
+    if (m === 'crates') return out.set(stallX + 0.1, 1.0, zB + 0.55);
+    if (m === 'pipe') return out.set(svcOn ? wheelX(SEIZED - 1) : riserX, 1.3, zB + 0.2);
+    if (m === 'wheel') return out.set(wheelX(SEIZED), 1.15, zB + 0.37);
+    if (m === 'wick') return out.set(Lx1 - 1.3, 2.05, zB + 0.2);
+    if (m === 'line') return out.set(r.x + 2.0 * s, 0.25, lineZ);
+    return null;
+  }
+  // the irises: toward a point, as far as the lids let them; with none, straight ahead
+  function irises(q, p, dt) {
+    let yx = 0, py = 0;
+    if (p) { const b = q.c.bones.head; b.getWorldQuaternion(_eq).invert(); headOf(q, _ev); _ev.subVectors(p, _ev).applyQuaternion(_eq); yx = Math.max(-0.5, Math.min(0.5, Math.atan2(_ev.x, Math.max(0.05, _ev.z)))); py = Math.max(-0.4, Math.min(0.35, Math.atan2(_ev.y, Math.hypot(_ev.x, _ev.z)))); }
+    const k = Math.min(1, dt * 16); q.ex = (q.ex || 0) + (yx - (q.ex || 0)) * k; q.ey = (q.ey || 0) + (py - (q.ey || 0)) * k;
+    _ee.set(-q.ey, q.ex, 0); for (const e of q.c.eyes) e.quaternion.setFromEuler(_ee);
+  }
+  const wrapA = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+  // walk to a place, turn to a bearing, take a gesture: what a direction asks of the body, a frame at a time
+  function carry(q, dt) {
+    const r = q.c.root.position, u = t - q.dirT, d = q.dir; let sp = 0;
+    if (q.to && u >= (q.toT || 0)) { const dx = q.to[0] - r.x, dz = q.to[1] - r.z, l = Math.hypot(dx, dz);
+      if (l < 0.05) { q.to = null; } else { sp = Math.min(q.pace || 1.15, l * 3 + 0.25); const st = Math.min(l, sp * dt); r.x += dx / l * st; r.z += dz / l * st; turnBy(q, Math.atan2(dx, dz), dt * 7); q.an.walk = q.an.walk || new THREE.Vector3(); q.an.walk.set(dx / l * sp, 0, dz / l * sp); } }
+    else if (q.turn != null && u >= (q.turnT || 0)) turnBy(q, q.turn, dt * 4.5);
+    if (q === me && G_RING) { if (q.an.speed !== sp) { q.an.speed = sp; if (!sp) q.an.walk?.set(0, 0, 0); } } else if (q !== me) { q.an.speed = sp; if (!sp) q.an.walk?.set(0, 0, 0); }
+    let g = at(d.g, u);
+    if (q !== me && !d.g && !q.talk && !q.an.override && !sp) { q.biz -= dt; if (q.biz < 0) { const L = BIZ[q.who] || []; if (q.biz < -1.9) q.biz = 5 + Math.random() * 6; else { q.bizG = q.bizG || L[Math.floor(Math.random() * L.length)]; g = q.bizG; } } else q.bizG = null; }
+    q.an.alt = g && !q.an.override ? GEST[g] || q.P?.[g] || null : null;
+  }
+  const turnBy = (q, a, k) => { const y = yawOf(q) + wrapA(a - yawOf(q)) * Math.min(1, k); q.c.root.rotation.y = y; if (q === me) facing = y; };
+  // the landing has three lamps of its own; three of the ring's go out while he is on it (they do not reach). The number of lights
+  // stays the same, so stepping over the line does not rebuild every material in the hub
+  const lit = () => { land.visible = svcOn; for (let i = 0; i < 3; i++) tealLights[i].visible = !svcOn; };
+  let G_RING = false;   // true while a night on the ring is playing: then he is directed too
+  // ---- the shot: on one face, on two people, or on a thing. az is the bearing the camera stands at from it (degrees, 0 the open side)
+  let shot = null, shotT = 0, cut = false; const aimAt = new THREE.Vector3();
+  function frame(p, a) {
+    const S = shot, tall = camera.aspect < 1, push = 1 - 0.05 * Math.min(1, (t - shotT) / 7); let az, d, fx = 0, y = 0;
+    if (S.pt) { aimAt.set(...S.pt); az = S.az ?? 0; d = (S.d ?? 1.8) * push; y = S.up ?? 0.4; a.copy(aimAt); }
+    else if (S.on === 'two' || S.on === 'wide') {
+      let x0_ = pos.x, x1_ = pos.x, zz = pos.z, m = 1; for (const q of people) { const r = q.c.root.position; if (q.on && (S.on === 'wide' || Math.abs(r.x - pos.x) < 3.3)) { x0_ = Math.min(x0_, r.x); x1_ = Math.max(x1_, r.x); zz = Math.max(zz, r.z); m++; } }
+      if (S.on === 'wide') { d = S.d ?? 4.3; if (tall) d = Math.max(d, 6.6 - zz); a.set(S.x ?? (x0_ + x1_) / 2, 1.0, zz - 0.3); y = 0.65; }
+      else { d = Math.max(S.d ?? 2.3, (x1_ - x0_) * (tall ? 2.6 : 1.05) + 1.1); a.set((x0_ + x1_) / 2, 1.33 + Math.max(0, 2.2 - d) * 0.2, (zz + pos.z) / 2); y = 0.2; }
+      az = S.az ?? 0; d *= push;
+    } else {
+      const q = body(S.on) || me, f = wrapA(q.turn ?? yawOf(q)) * 57.3; headOf(q, aimAt); a.copy(aimAt);
+      az = S.az ?? (Math.abs(f) <= 40 ? f * 0.3 : Math.sign(f) * (Math.abs(f) - 46)); d = (S.d ?? 1.5) * push; y = S.up ?? 0.02; fx = Math.sin((f - az) / 57.3) * 0.1 * d;
+      a.y -= 0.085 * d; if (tall) fx *= 0.4;
+    }
+    const r = az / 57.3, s = Math.sin(r), k = Math.cos(r); a.x += k * fx; a.z -= s * fx;
+    p.set(a.x + s * d - k * fx * 0.6, a.y + y, a.z + k * d);
+    const L = svcOn; p.x = Math.max((L ? Lx0 : xR + 0.3) + 0.3, Math.min((L ? Lx1 : x1) - 0.3, p.x)); p.z = Math.max(zB + 0.45, p.z);
+  }
   const hub = {
     scene, camera, clerk: c, anim: an, spots: SPOTS,
     get near() { return near; }, get mode() { return mode; },
     // into the room at the desk, as before; walking starts on the first press
     enter(at) {
-      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; if (wallF) wallF.visible = true; land.visible = false;   // its lamps cost every pixel of the room, and it cannot be seen from here svcOn = false; hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
+      mode = 'desk'; want = 0; lean = 0; vel.set(0, 0, 0); near = null; if (wallF) wallF.visible = true; svcOn = false; lit();   // the landing's lamps cost every pixel of the room, and it cannot be seen from here
+       hub.castClear(); hub.stall(false); if (bowed) hub.bow(false);
       const sp = at && SPOTS.find(q => q.id === at);
       if (sp) { pos.set(sp.at[0], 0, sp.at[1]); facing = sp.face; mode = 'walk'; an.guard = WALK; an.look = null; }
       else { pos.set(0, 0, 0); facing = 0; an.guard = DESK; an.look = pageAt.clone(); }
@@ -513,22 +654,39 @@ export function buildHub(renderer, opts = {}) {
     reseen(ids) { seen.clear(); for (const id of ids || []) seen.add(id); },
     // a line is being said or thought: who (a ring person's id, 'kael' for him aloud, null for his thoughts), and its words.
     // The speaker's mouth moves; the face is read from the line, or is the one they rest in. speak() with nothing clears it
-    speak(who, text) {
-      for (const q of people) { q.talk = false; q.face = null; }
-      clerkTalk = who === 'kael'; clerkFace = text && (who === 'kael' || !who) ? faceFor(text) : null;
-      const q = who && byWho.get(who); if (q) { q.talk = true; q.face = faceFor(text); }
+    speak(who, text, dir) {
+      if (!text) { for (const q of people) q.talk = false; clerkTalk = false; return; }   // the words are over: the mouth shuts, the face stays till the next line
+      const k = who === 'kael' || !who, s = k ? me : byWho.get(who);
+      for (const q of people) { q.talk = false; hub.direct(q.who, dir?.p?.[q.who] || (q === s ? dir : null), q === s ? faceFor(text) : null); }
+      clerkTalk = who === 'kael'; hub.direct('k', dir?.k || (k ? dir : null), k ? faceFor(text) : null);
+      if (!k && s) s.talk = true;
     },
+    // direct one of them for this line; with nothing given they go back to the face they rest in, and keep looking where they looked
+    direct(w, d, face) {
+      const q = body(w); if (!q || !q.on) return; const old = q.dir; q.dirT = t;
+      q.dir = { f: d?.f ?? face ?? null, g: d?.g ?? null, look: d && 'look' in d ? d.look : at(old.look, 1e9) ?? (old.look != null ? '-' : null), iris: d?.iris ?? null };
+      if (d?.turn != null) { q.turn = d.turn * Math.PI / 180; q.turnT = d.turnT || 0; }
+      if (d?.walk) { const b = hub.base || [0, 0]; q.to = [b[0] + d.walk[0], b[1] + d.walk[1]]; q.toT = d.walk[2] || 0; q.pace = d.pace; }
+      if (d?.pose && q !== me) setPose(q, d.pose);
+    },
+    // while a night on the ring plays he is directed as well (his eyes are the Accredited's: front). base: where it is played
+    begin(base) { if (mode === 'desk') mode = 'walk'; an.guard = WALK; G_RING = true; hub.base = base; me.dir = {}; me.turn = null; me.to = null; me.on = true; },
+    // cut to a shot, or let the camera go back to walking with him
+    shot(s) { if (!s) { if (shot) { shot = null; cut = true; } return; } s = typeof s === 'string' ? { on: s } : s; const same = shot && shot.on === s.on && shot.az === s.az && shot.d === s.d && !s.pt; shot = s; if (!same) { cut = true; shotT = t; } },
+    ungloved(v) { for (const m of c.meshes) if (/^hand/.test(m.name)) m.material = v ? c.mat.skin : c.mat.glove; },
+    gone(id) { const q = byWho.get(id); if (q) { q.on = false; q.c.root.visible = false; } },
     // ---- the nights he remembers: who stands where (see ring.js), and what the set does
     async cast(list, base) {
       for (const e of list) {
         const q = await person(e.who), r = q.c.root;
         const x = e.x ?? base[0] + (e.dx || 0), z = e.z ?? (e.on === 'line' ? lineZ : base[1] + (e.dz || 0));
         r.position.set(x, 0, z); r.rotation.y = e.face === 'kael' ? Math.atan2(pos.x - x, pos.z - z) : FACE[e.face] ?? e.face ?? 0;
-        setPose(q, e.pose || 'stand'); q.eyes = e.eyes || (e.face === 'kael' ? 'kael' : null); q.home = e.pose || 'stand';
-        r.visible = true; q.on = true; q.an.replant(); q.an.update(0.016);
+        q.on = false; setPose(q, e.pose || 'stand'); q.dir = { look: e.look ?? null }; q.dirT = t; q.turn = null; q.to = null; q.eyes = e.eyes || (e.face === 'kael' ? 'kael' : null); q.home = e.pose || 'stand';
+        r.visible = true; q.on = true; q.an.prev = null; q.an.alt = null; q.an.altW = 0; q.an.speed = 0; q.an.replant(); q.an.update(0.016);
       }
     },
-    castClear() { for (const q of people) { q.on = false; q.c.root.visible = false; q.talk = false; q.face = null; } talkAt = null; clerkFace = null; clerkTalk = false; },
+    castClear() { for (const q of people) { q.on = false; q.c.root.visible = false; q.talk = false; q.dir = {}; } hub.rest(); },
+    rest() { G_RING = false; talkAt = null; clerkFace = null; clerkTalk = false; me.dir = {}; me.turn = null; me.to = null; an.alt = null; an.speed = 0; an.walk?.set(0, 0, 0); hub.ungloved(false); hub.shot(null); },
     castPose(re, pose) { for (const q of people) if (q.on && re.test(q.who)) setPose(q, pose ?? q.home); },
     who(id) { return byWho.get(id); },
     // frame him with somebody (or nobody: back to the walking camera)
@@ -536,14 +694,15 @@ export function buildHub(renderer, opts = {}) {
     face(f) { facing = f; c.root.rotation.y = f; an.replant(); },
     faceTo(who) { const q = byWho.get(who); if (q) hub.face(Math.atan2(q.c.root.position.x - pos.x, q.c.root.position.z - pos.z)); },
     bow(v) { bowed = v; an.guard = v ? { ...WALK, neck: [16, 0, 0], head: [18, 0, 0] } : WALK; an.force = true; },
-    palm(v) { an.guard = v ? { ...WALK, spine: [4, 0, 0], R: { p: [-0.16, -0.06, 0.4], aim: n([0, 0.2, 1]), up: n([0, 1, -0.2]), pole: [-0.7, -0.5, 0] }, gripR: 0.02 } : WALK; an.force = true; },
+    behind(v) { an.guard = v ? { ...WALK, ...GEST.behind } : WALK; an.force = true; },
+    palm(v) { an.guard = v ? { ...WALK, spine: [4, 0, 0], L: h([0.36, -0.12, 0.4], [0.1, 1, 0.12], [0.8, 0.1, 0.5], [0.7, -0.7, -0.1]), gripL: 0.02 } : WALK; an.force = true; },
     bell(k) { bellN = k; bellT = 0.001; },
     stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp.intensity = open ? 5.5 : 0; },
     wheel(a, needle) { wheels[SEIZED].rotation.z = a; if (needle != null) land.needle.rotation.z = needle; },
     // through the door no clerk uses, and back
-    go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; land.visible = svcOn; vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
+    go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; lit(); vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
     get inLand() { return svcOn; },
-    place(x, z) { pos.set(x, 0, z); an.replant(); },
+    place(x, z) { pos.set(x, 0, z); an.replant(); }, riserX, stallX,
     seen: () => [...seen],
     resize() { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth / innerHeight < 1 ? 50 : 34; camera.updateProjectionMatrix(); },
     update(dt) {
@@ -558,14 +717,25 @@ export function buildHub(renderer, opts = {}) {
       } else {
         wantCam(tmpP, tmpA); const k = Math.min(1, dt * 3.2);
         if (wallF) wallF.visible = !(pos.x > xR - 0.45 && pos.x < x0 + 0.8);   // in his doorway the wall beside it would hide him from both cameras
-        camPos.lerp(tmpP, k); camAt.lerp(tmpA, k);
+        if (cut) { cut = false; camPos.copy(tmpP); camAt.copy(tmpA); } else { camPos.lerp(tmpP, shot ? k * 0.7 : k); camAt.lerp(tmpA, shot ? k * 0.7 : k); }
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }
+      const fz = shot && camPos.z < farZ - 0.1; far.visible = fz && !svcOn; farL.visible = fz && svcOn;
+      if (G_RING) { carry(me, dt); const u = t - me.dirT, l = at(me.dir.look, u); an.look = l ? place(me, l, me.eye) : null; }
       an.update(dt);
-      c.expr?.update(dt, clerkFace || (bowed ? 'grief' : 'mask'), clerkTalk);
-      for (const q of people) if (q.on) { q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', !!q.talk); q.an.look = ringEyes(q, t); q.an.update(dt); }
+      if (G_RING) { const i = at(me.dir.iris, t - me.dirT); irises(me, i ? place(me, i, _hd) : an.look, dt); clerkFace = at(me.dir.f, t - me.dirT); } else irises(me, null, dt);
+      c.expr?.update(dt, clerkFace || (bowed ? 'lowered' : 'mask'), clerkTalk);
+      for (const q of people) if (q.on) {
+        carry(q, dt); const u = t - q.dirT, l = q.dir.look != null ? at(q.dir.look, u) : null;
+        q.an.look = q.dir.look != null ? (l ? place(q, l, q.eye) : null) : ringEyes(q, t);
+        q.an.update(dt);
+        const i = at(q.dir.iris, u); irises(q, i ? place(q, i, _hd) : q.an.look, dt);
+        q.c.expr?.update(dt, at(q.dir.f, u) || q.c.def.rest || 'mask', !!q.talk);
+      }
       if (bellT > 0) { bellT += dt; const k = Math.max(0, 1 - bellT / (1.4 + bellN * 0.6)); bell.rotation.z = Math.sin(bellT * 9) * 0.35 * k; if (k <= 0) { bellT = 0; bell.rotation.z = 0; } }
-      ringFill.position.x = Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2));
+      // the one fill light goes with him; for a close shot it comes round to the camera's side of the face
+      if (shot && shot.on !== 'wide' && !shot.pt) { const k = Math.min(1, dt * 6), dx = camPos.x - camAt.x, dz = camPos.z - camAt.z, l = Math.hypot(dx, dz) || 1; ringFill.position.x += (camAt.x + dx / l * 2.1 + dz / l * 1.1 - ringFill.position.x) * k; ringFill.position.z += (camAt.z + dz / l * 2.1 - dx / l * 1.1 - ringFill.position.z) * k; ringFill.position.y += (2.05 - ringFill.position.y) * k; ringFill.intensity += ((svcOn ? 7 : 6.5) - ringFill.intensity) * k; }
+      else { ringFill.position.set(Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2)), 3.3, 1.8); ringFill.intensity = 5.5; }
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
       glow.intensity = 2.2 * f; key.intensity = 16 * f; flame.scale.y = 1.9 * (0.94 + (f - 1) * 1.5);
       const p = motes.geometry.attributes.position.array;

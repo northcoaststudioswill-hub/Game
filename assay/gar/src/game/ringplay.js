@@ -2,13 +2,17 @@
 // line, and the three things done with the hands. OURS: the count at the pipe, calling the wheel, and how the
 // book is laid out on the screen. The words are canon's.
 import { Voice } from './voice.js';
-import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START } from './ring.js';
+import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START, playOf } from './ring.js';
 
 const WHO = { 'A clerk of the fourth ring': 'clerk4', Sable: 'sable', 'Kestrel Dray': 'kestrel', 'A valve hand': 'svc1', 'A woman with plates': 'svc2', 'A lamp trimmer': 'svc3' };
-const SVC_CAST = (h) => [{ who: 'svc1', x: h.spots.find(q => q.id === 'svcwheel').at[0] + 0.97, z: -1.62, face: -2.21, pose: 'work' },
-  { who: 'svc2', x: h.spots.find(q => q.id === 'svcplates').at[0] - 0.7, z: 0.35, face: 'ring', pose: 'clasp' },
-  { who: 'svc3', x: h.spots.find(q => q.id === 'svctrim').at[0] + 0.6, z: -1.62, face: 'wall', pose: 'reach' }];
+// where they are on the landing (OURS): the valve hand side-on to the wall with a palm on the next pipe along; the woman coming
+// from the kitchens with her plates; the trimmer up at the last lamp but one, his back to whoever comes
+const SVC_CAST = (h) => { const at = (id) => h.spots.find(q => q.id === id).at; return [
+  { who: 'svc1', x: at('svcwheel')[0] + 1.17, z: -1.62, face: -1.25, pose: 'lay', look: 'wheel' },
+  { who: 'svc2', x: at('svcplates')[0] - 0.95, z: 0.05, face: 'ring', pose: 'carry' },
+  { who: 'svc3', x: at('svctrim')[0] + 0.32, z: -1.5, face: 2.5, pose: 'trim', look: 'wick' }]; };
 
+const SVC_WHO = { wheel: 'svc1', plates: 'svc2', trimmer: 'svc3' };
 export function ringState(L) {
   if (!L.ring || typeof L.ring !== 'object') L.ring = {};
   const R = L.ring; R.v = R.v || {}; R.finds = R.finds || []; R.flags = R.flags || {}; R.svc = R.svc || {}; if (R.noticed == null) R.noticed = NOTICED_START;
@@ -48,20 +52,29 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     chip.classList.toggle('show', !!show); if (!show) return;
     const v = st().noticed; chip.innerHTML = `NOTICED ${Array.from({ length: NOTICED_MAX }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}${typeof show === 'string' ? `<span class="era">${show}</span>` : ''}`;
   };
+  // a small thing that happens partway through a line; pressed past, it happens at the end of it
+  const props = []; const later = (s, fn) => props.push({ at: G.t + s, fn }), runProps = (all) => { for (let i = props.length - 1; i >= 0; i--) if (all || G.t >= props[i].at) props.splice(i, 1)[0].fn(); };
   // ---- a line at a time; a press goes on
   const line = async (who, text) => {
     const id = WHO[who] || (who === 'A porter' ? (hub().who('porter1')?.on ? 'porter1' : 'porter2') : null);
-    if (id && !T.wide) hub().talk(id);
-    hub().speak(id || (who === 'Kael' ? 'kael' : null), text);
+    // how it is played (ring.js, PLAY): the face, the hands, where everyone looks, and the shot. With nothing written, the speaker's face
+    let A = playOf(who, text); const H = hub(), low = text === 'Brennick.' && !st().flags.valve;   // the branch where he says it to the pipe, once he thinks nobody is listening
+    if (low) A = { ...A, cam: { on: 'svc1', az: -60, d: 1.2 }, look: 'pipe', f: 'plain', k: { f: 'mask', look: 'floor' } };
+    H.shot(A?.cam ? (A.cam.pt ? { ...A.cam, pt: [T.org[0] + A.cam.pt[0], A.cam.pt[1], T.org[1] + A.cam.pt[2]] } : A.cam) : id || (who === 'Kael' ? 'k' : 'two'));
+    H.speak(id || (who === 'Kael' ? 'kael' : null), text, A);
+    if (A?.behind) H.behind(true);
+    if (A?.shutter) later(A.shutter, () => { H.stall(false); H.gone('sable'); });
+    if (A?.bare != null) later(A.bare, () => H.ungloved(true)); if (A?.glove != null) later(A.glove, () => { H.ungloved(false); H.palm(false); });
     ui.sub(who, text); Audio.play('line'); T.tap = false; note?.(T.ctx, who, text);
     const t0 = G.t, dur = Math.max(Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06)), Voice.len(who, text) + 0.6);
-    await new Promise(res => { const k = () => ((T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
-    ui.sub(null); hub().speak(null); await wait(0.1);
+    await new Promise(res => { const k = () => { runProps(false); named(); return (T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || (G.t - t0 > dur && (G.t - t0 > dur + 4 || !Voice.busy())) ? res() : setTimeout(k, 30); }; k(); });   // his recording may start late (its bundle loading): the line waits for it
+    runProps(true); ui.sub(null); hub().speak(null); await wait(0.1);
   };
   const choose = (opts) => new Promise(res => { G.mode = 'ringchoice'; ui.mode = input.mode;
     ui.choice('THE FOURTH RING', 'What he did.', opts.map(o => ({ name: o.t, line: null, text: '' })), (i) => { G.mode = 'ring'; res(opts[i]); });
     if (T.auto) setTimeout(() => ui.choicePick(T.pick ?? 0), 600); });
-  const notice = (d) => { const R = st(), v = Math.max(0, Math.min(NOTICED_MAX, R.noticed + d)); if (v !== R.noticed) Audio.play(d > 0 ? 'heart' : 'ok'); R.noticed = v; meter(true); };
+  const named = () => { if (T.named && G.t > T.named) { T.named = 0; ui.where(null); meter(true); } };
+  const notice = (d) => { T.named = 0; ui.where(null); const R = st(), v = Math.max(0, Math.min(NOTICED_MAX, R.noticed + d)); if (v !== R.noticed) Audio.play(d > 0 ? 'heart' : 'ok'); R.noticed = v; meter(true); };
   async function say(lines, ctx = {}) {
     for (const L of lines) {
       if (Array.isArray(L)) { await line(L[0], L[1]); continue; }
@@ -69,12 +82,12 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
         const o = await choose(L.choice);
         if (o.s) notice(o.s);
         if (o.flag) st().flags[o.flag[0]] = o.flag[1];
-        if (o.turn && ctx.first) hub().faceTo(ctx.first);
+        if (o.turn && ctx.first && !playOf(null, o.then?.[0]?.[1] || '')) hub().faceTo(ctx.first);
         if (o.bow) hub().bow(true);
         await say(o.then, ctx); continue; }
       if (L.find) { const R = st(); if (!R.finds.includes(L.find)) { R.finds.push(L.find); Audio.play('remember'); ui.sub(null, `<span style="letter-spacing:.18em;font-size:.8em">FOUND</span><br>${FINDS[L.find]}`, { hint: true }); await wait(1.8); ui.sub(null); } continue; }
-      if (L.fx === 'bell') { hub().bell(L.n); Audio.play('ring', L.n); await wait(0.5 + 0.6 * L.n); }
-      else if (L.fx === 'kneel') { hub().castPose(/porter/, L.v ? 'kneel' : null); Audio.play(L.v ? 'land' : 'jump'); await wait(0.7); }
+      if (L.fx === 'bell') { hub().shot({ on: 'wide' }); hub().direct('k', { turn: 0, f: 'worry 0.8:mask', look: '-' }); hub().bell(L.n); Audio.play('ring', L.n); await wait(0.5 + 0.6 * L.n); }
+      else if (L.fx === 'kneel') { if (!L.v) hub().shot({ on: 'wide' }); hub().castPose(/porter/, L.v ? 'kneel' : null); Audio.play(L.v ? 'land' : 'jump'); await wait(0.7); }
       else if (L.fx === 'bow') { hub().castPose(/clerk/, L.v ? 'bow' : null); if (!L.v) hub().bow(false); await wait(0.3); }
       else if (L.fx === 'heard') { Audio.play('heart'); st().svc.heard = 1; await wait(0.8); }
       else if (L.do === 'pipe') await pipe();
@@ -82,13 +95,13 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     }
   }
   const begin = () => { G.mode = 'ring'; T.busy = true; hub().stop(); ui.desk(false); ui.hubPrompt(null); input.showTouch(false); };
-  const end = () => { T.busy = false; T.era = null; T.wide = false; meter(false); ui.sub(null); hub().talk(null); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true); };
+  const end = () => { T.busy = false; T.era = null; T.named = 0; T.wide = false; meter(false); ui.sub(null); hub().talk(null); hub().rest(); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true); };
 
   // ---- a thing on the ring: the next night it has not yet given
   async function scene(spot) {
     if (T.busy || G.mode !== 'hub') return;
     const def = RING[spot.ring], R = st(), n = R.v[spot.ring] || 0, H = hub();
-    begin(); H.face(spot.face);
+    begin(); H.face(spot.face); H.begin(spot.at); T.org = spot.at;
     T.ctx = { key: `ring/${spot.ring}`, kind: 'spot', label: spot.label, where: 'The fourth ring' };
     if (n >= def.visits.length) {   // all given: what is there now
       const last = def.visits[def.visits.length - 1], ls = def.again || (typeof last.lines === 'function' ? last.lines(R.flags, R.noticed) : last.lines).filter(l => Array.isArray(l) && !l[0]).slice(-1);
@@ -99,14 +112,16 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     if (cast.length) {
       ui.setVeil(true); await wait(0.5);
       H.place(spot.at[0], spot.at[1]); await H.cast(cast, spot.at); if (spot.ring === 'stall') H.stall(true);   // he stands on the spot, so nobody is cast into him
-      if (!v.front) H.faceTo(cast[0].who);
-      T.wide = !!v.wide; H.talk(v.wide ? null : cast[0].who); ui.setVeil(false);
-    } else H.talk(true);
+      if (v.at) { H.place(spot.at[0] + v.at[0], spot.at[1] + v.at[1]); H.face(v.at[2] * Math.PI / 180); } else if (!v.front) H.faceTo(cast[0].who);
+      T.org = v.at ? [spot.at[0] + v.at[0], spot.at[1] + v.at[1]] : spot.at;
+      T.wide = !!v.wide; H.shot(v.wide ? { on: 'wide' } : { on: 'two' }); ui.setVeil(false);
+    }
     T.ctx = { key: `ring/${spot.ring}`, kind: 'spot', label: spot.label, where: 'The fourth ring' };
-    T.spot = spot; meter(true); ui.where('The fourth ring', T.era); await wait(cast.length ? 0.9 : 0.4);
+    // the name of the place and the year first, then the meter where they stood: on a short screen the two sat on each other
+    T.spot = spot; ui.where('The fourth ring', T.era); T.named = G.t + 3; await wait(cast.length ? 0.9 : 0.4);
     await say(lines, { first: cast[0]?.who });
     R.v[spot.ring] = n + 1; ui.where(null);
-    if (cast.length) { ui.setVeil(true); await wait(0.5); H.castClear(); H.stall(false); H.bow(false); H.palm(false); H.face(spot.face); ui.setVeil(false); }
+    if (cast.length) { ui.setVeil(true); await wait(0.5); H.castClear(); H.stall(false); H.bow(false); H.palm(false); H.place(spot.at[0], spot.at[1]); H.face(spot.face); ui.setVeil(false); }
     end();
   }
   // ---- behind the painted line
@@ -117,25 +132,25 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     begin();
     if (k === 'enter') {
       T.era = 'Behind the painted line'; ui.setVeil(true); await wait(0.6);
-      H.go('land'); await H.cast(SVC_CAST(H), [0, 0]); H.wheel(0, -0.9);
+      H.go('land'); await H.cast(SVC_CAST(H), [0, 0]); H.wheel(0, -0.9); { const p = H.clerk.root.position; T.org = [p.x, p.z]; H.begin(T.org); }
       ui.card(SERVICE.title, SERVICE.sub, 2.4); await wait(1.2); ui.setVeil(false); await wait(1.0);
       await say(SERVICE.open); R.svc.heard = 0; R.svc.said = {};
       return end();
     }
     if (k === 'back') {
-      await say(SERVICE.back(R.svc.heard)); R.svc.done = 1;
+      T.org = spot.at; H.begin(spot.at); await say(SERVICE.back(R.svc.heard)); R.svc.done = 1;
       ui.setVeil(true); await wait(0.6); H.castClear(); H.go('ring'); ui.setVeil(false);
       return end();
     }
     const d = SERVICE[k], said = R.svc.said || (R.svc.said = {});
-    H.face(spot.face); H.talk({ wheel: 'svc1', plates: 'svc2', trimmer: 'svc3' }[k] || true);
-    if (k === 'plates') H.faceTo('svc2');
+    T.org = spot.at; H.begin(spot.at); if (SVC_WHO[k]) H.place(spot.at[0] - (k === 'trimmer' ? 0.62 : 0), spot.at[1]); H.face(spot.face);
+    if (k === 'wheel' || k === 'plates') H.faceTo(SVC_WHO[k]);
     await say(said[k] && d.again ? d.again : said[k] ? d.first.filter(Array.isArray).slice(-1) : d.first);
-    said[k] = 1; end();
+    said[k] = 1; H.behind(false); end();
   }
   // ---- her hand on the riser, and his: four beats and a catch. Press on the catch, three times
   async function pipe() {
-    const H = hub(), kp = H.who('kestrel').c.root.position; H.place(kp.x - 0.51, kp.z + 0.07); H.face(Math.PI); H.palm(true); H.talk('kestrel');
+    const H = hub(); H.ungloved(true); H.direct('k', { turn: 100, look: 'pipe', f: 'plain' }); H.place(H.riserX - 0.45, -1.62); H.face(1.75); H.palm(true); H.shot({ on: 'two', d: 1.8, az: 6 }); H.direct('kestrel', { f: 'keen', look: 'k' });
     T.key = null; const per = 0.46, t0 = performance.now() / 1000 + 0.6; let got = 0, lastSlot = -1, hitSlot = -1, hm = '';
     const draw = (b) => { ui.sub(null, `${[0, 1, 2, 3, 4].map(i => `<span style="display:inline-block;width:14px;height:14px;margin:0 5px;border-radius:50%;border:2px solid #f2ead6;${i === 4 ? 'border-style:dashed;' : ''}background:${i === b ? (i === 4 ? '#e8c25a' : '#f2ead6') : 'transparent'}"></span>`).join('')}<br><span style="font-size:.8em;letter-spacing:.16em">FOUR BEATS AND A CATCH · ${ui.keys('{strike}', input.mode)} ON THE CATCH · ${got} OF 3</span>`, { hint: true }); };
     await new Promise(res => { const k = () => {
@@ -150,7 +165,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
   }
   // ---- back it a quarter, let it settle, then close: hold, let go, hold
   async function valve() {
-    const H = hub(); H.talk('svc1'); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true);
+    const H = hub(); H.direct('svc1', { pose: 'work', turn: -118, look: 'wheel', f: 'plain' }); H.direct('k', { look: 'wheel', f: 'plain' }); H.shot({ on: 'two', d: 1.9 }); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true);
     let ph = 0, a = 0, settle = 0, lt = G.t, hm = '', cl = 0;
     const NAMES = ['BACK IT A QUARTER', 'LET IT SETTLE', 'THEN CLOSE'], HOW = () => [`HOLD ${ui.keys('{strike}', input.mode)}`, 'LET GO', `HOLD ${ui.keys('{strike}', input.mode)}`];
     const draw = () => ui.sub(null, `${NAMES.map((nm, i) => `<span style="opacity:${i === ph ? 1 : i < ph ? 0.55 : 0.3};margin:0 8px;letter-spacing:.14em;font-size:.85em">${i < ph ? '✓ ' : ''}${nm}</span>`).join('')}<br><span style="font-size:.8em;letter-spacing:.16em">${HOW()[Math.min(ph, 2)]}</span>`, { hint: true });
