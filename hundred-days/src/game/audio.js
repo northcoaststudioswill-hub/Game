@@ -10,7 +10,8 @@
  *   bells       the plaza bell at dawn and dusk
  *   music box   a small waltz at the tavern in the evenings, once the music box is back
  *
- * The context starts on the first user gesture (browsers require it).
+ * The context starts on the first user gesture (browsers require it). A controller button isn't one, so
+ * `waiting` tells the HUD to ask for a click or a key until the sound is running.
  */
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
 
@@ -21,12 +22,19 @@ export class Sound {
     try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }
     this.nextTick = 0;
     this.tickPhase = 0;
-    const start = () => { this.start(); removeEventListener('pointerdown', start); removeEventListener('keydown', start); };
-    addEventListener('pointerdown', start); addEventListener('keydown', start);
+    // kept for good: a touch only counts when the finger lifts, and phones suspend the context again after a call
+    const start = () => { if (this.ctx?.state !== 'running') this.start(); };
+    for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, start);
   }
 
+  get running() { return this.ctx?.state === 'running'; }
+  /** Sound is wanted, but the browser hasn't let it start. */
+  get waiting() { return !this.muted && !this.running; }
+  /** Nothing is scheduled on a stopped clock: it would all sound at once when the context starts. */
+  get _live() { return this.running && !this.muted; }
+
   start() {
-    if (this.ctx) { this.ctx.resume?.(); return; }
+    if (this.ctx) { this.ctx.resume?.()?.catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
@@ -124,7 +132,7 @@ export class Sound {
 
   /** Called every frame. */
   update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused, music, rain = 0 }) {
-    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+    if (!this._live) return;
     const c = this.ctx, now = c.currentTime;
     // Heartwell: the beat interval stretches and skips as the wind runs out
     const dx = heart.x - listener.x, dz = heart.z - listener.z, d = Math.hypot(dx, dz);
@@ -152,7 +160,7 @@ export class Sound {
   }
 
   step(run, pan = 0) {
-    if (!this.ctx || this.muted) return;
+    if (!this._live) return;
     const t = this.ctx.currentTime;
     this._burst(t, { freq: 900, q: 0.7, dur: run ? 0.07 : 0.05, gain: run ? 0.22 : 0.14, type: 'lowpass', pan });
     this._tone(t + 0.004, { freq: 1700 + Math.random() * 300, dur: 0.06, gain: run ? 0.05 : 0.03, type: 'triangle', pan });
@@ -160,7 +168,7 @@ export class Sound {
 
   /** A few chime syllables in a citizen's own key. */
   voice(seed, n = 3, gain = 0.06) {
-    if (!this.ctx || this.muted) return;
+    if (!this._live) return;
     const base = 330 * Math.pow(2, ((seed % 9) - 3) / 12);
     let t = this.ctx.currentTime + 0.02;
     for (let i = 0; i < n; i++) {
@@ -173,12 +181,12 @@ export class Sound {
   }
 
   bell(count = 3) {
-    if (!this.ctx || this.muted) return;
+    if (!this._live) return;
     for (let k = 0; k < count; k++) {
       const t = this.ctx.currentTime + k * 1.6;
       [1, 2.01, 2.42, 3.0, 4.16, 5.43].forEach((m, i) => this._tone(t, { freq: 196 * m, dur: 4.5 / (1 + i * 0.4), gain: 0.07 / (1 + i * 0.6), attack: 0.002 }));
     }
   }
 
-  click() { if (this.ctx && !this.muted) this._tone(this.ctx.currentTime, { freq: 1400, dur: 0.04, gain: 0.05, type: 'triangle' }); }
+  click() { if (this._live) this._tone(this.ctx.currentTime, { freq: 1400, dur: 0.04, gain: 0.05, type: 'triangle' }); }
 }

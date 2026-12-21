@@ -304,6 +304,7 @@ export class Citizen {
     this.chatWith = player;
     this.chatPrev = this.state;
     if (['walk', 'idle', 'turn', 'social', 'station'].includes(this.state) && this.claim?.kind !== 'seat') {
+      if (this.state === 'walk') this._chatGait = this.body.anim.base?.name;
       if (this.state === 'walk' || this.state === 'turn') this.body.play('idle', { fade: 0.3 });
       this.state = 'chat';
     }
@@ -313,7 +314,9 @@ export class Citizen {
     this.body.overlay(null);
     if (this.state === 'chat') {
       if (this.chatPrev === 'station' || this.chatPrev === 'social') { this.state = this.chatPrev; if (this.chatPrev === 'station') this._arriveStation(this.claim, this.act); else this._arriveSlot(); }
-      else this.actKey = null; // re-plan
+      // sent somewhere by a story, a race or a quarrel: carry on walking there
+      else if (this.busy && this.chatPrev === 'walk' && this.path?.length) { this.state = 'walk'; this.body.play(this._chatGait || 'walk', { fade: 0.3 }); }
+      else { this.state = 'hold'; this.actKey = null; } // re-plan (someone busy waits where they stand)
     }
   }
 

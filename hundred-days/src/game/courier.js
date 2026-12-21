@@ -58,6 +58,8 @@ export class Courier {
     game.scene.add(this.group);
   }
 
+  /** Where something for a citizen who has stopped is left: their door, or the board for those without one. */
+  restingPlace(c) { return c.home ? { pos: c.home.door.stand, mark: c.home.door.outside, where: `at ${c.name.split(' ')[0]}’s door`, sub: `stopped · leave it at ${c.home.name}` } : { pos: this.game.world.noticeBoard.pos, mark: this.game.world.noticeBoard.pos, where: `by the notice board, for ${c.name.split(' ')[0]}`, sub: 'stopped · leave it by the notice board' }; }
   byId(id) { return this.game.citizens.find((c) => c.dna.id === id); }
   carrying() { return this.jobs.filter((j) => j.state === 'carrying'); }
   offerFrom(c) { return this.jobs.find((j) => j.state === 'offered' && j.from === c.dna.id && j.day === this.game.day); }
@@ -65,10 +67,14 @@ export class Courier {
 
   /** New offers each morning (deterministic per day); unaccepted offers from yesterday lapse. */
   newDay(day) {
-    this.jobs = this.jobs.filter((j) => j.state === 'carrying' || (j.state === 'offered' && j.day === day));
-    if (this.jobs.some((j) => j.day === day && j.state === 'offered')) return;
+    // a loaded game, or a nap: this day's offers were already made
+    const made = this.genDay === day || this.jobs.some((j) => j.day === day);
+    this.genDay = day;
+    this.jobs = this.jobs.filter((j) => j.state === 'carrying' || (j.state === 'offered' && j.day === day && !this.byId(j.from).stopped));
+    if (made) return;
     const r = makeRng(day * 7919 + 13);
-    const cs = this.game.citizens;
+    const cs = this.game.citizens.filter((c) => !c.stopped);
+    if (cs.length < 2) return;
     const n = 3 + (day % 2);
     const used = new Set(this.jobs.map((j) => j.from));
     for (let k = 0, tries = 0; k < n && tries < 40; tries++) {
@@ -84,6 +90,12 @@ export class Courier {
   options(c, ui) {
     const out = [];
     for (const j of this.parcelsFor(c)) out.push([`Hand over ${j.item}`, () => ui.deliver(j)]);
+    // the one it was for has stopped: the sender can have it back
+    for (const j of this.carrying()) if (j.from === c.dna.id && this.byId(j.to).stopped) out.push([`About ${j.item} for ${this.byId(j.to).name.split(' ')[0]}`, () => {
+      j.state = 'returned'; c.trust = Math.max(c.trust, 1) + 1;
+      ui.say(c, `Stopped? …I kept meaning to go myself. Give it here, courier. I’ll look after ${j.item.replace(/^an? /, 'the ')} for them.`);
+      ui.refresh();
+    }]);
     const offer = this.offerFrom(c);
     if (offer) out.push(['Anything to deliver today?', () => ui.offer(offer)]);
     return out;
@@ -116,7 +128,7 @@ export class Courier {
    */
   returnJob(job) {
     const h = [...job.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-    if (h % 2 || job.ret || this.offerFrom(this.byId(job.to))) return null;
+    if (h % 2 || job.ret || this.byId(job.from).stopped || this.offerFrom(this.byId(job.to))) return null;
     const r = makeRng(h);
     const j = { id: `${job.id}r`, from: job.to, to: job.from, item: r.pick(ITEMS.filter((i) => i !== job.item)), state: 'offered', day: this.game.day, ask: 3, ret: true };
     this.jobs.push(j);
@@ -125,7 +137,20 @@ export class Courier {
 
   /** Door drop-offs for recipients who are at home. */
   doorDrops() {
-    return this.carrying().map((j) => ({ job: j, c: this.byId(j.to) })).filter(({ c }) => c.home && c.state === 'inside');
+    return this.carrying().map((j) => ({ job: j, c: this.byId(j.to) })).filter(({ c }) => c.home && !c.stopped && c.state === 'inside');
+  }
+
+  /** Parcels whose recipient has stopped are left for them, quietly. */
+  interactables(offer, score) {
+    const G = this.game;
+    for (const j of this.carrying()) {
+      const c = this.byId(j.to); if (!c.stopped) continue;
+      const r = this.restingPlace(c);
+      offer(score(r.pos, 1.8) + 0.4, { label: `Leave ${j.item} ${r.where}`, act: () => {
+        this.complete(j, false); G.sound.click();
+        G.toast(`You leave ${j.item.replace(/^an? /, 'the ')} ${r.where}. Nobody will come for it. It was carried all the way, though.`);
+      } });
+    }
   }
 
   /** Markers above people, edge arrows for off-screen recipients. */
@@ -147,12 +172,14 @@ export class Courier {
         m.userData.kind = kind; m.renderOrder = 10;
         this.group.add(m); this.markers.set(id, m);
       }
-      m.visible = c.awake;
+      const rest = c.stopped && kind === 'deliver' ? this.restingPlace(c) : null;
+      m.visible = c.awake || !!rest;
       const s = kind === 'deliver' ? 0.32 : 0.26;
       m.scale.set(s, s, s);
-      if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.32 + Math.sin(t * 2.5 + id.length) * 0.04);
+      if (rest) m.position.copy(rest.mark).setY(2 + Math.sin(t * 2.5 + id.length) * 0.04);
+      else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.32 + Math.sin(t * 2.5 + id.length) * 0.04);
       if (kind === 'deliver') {
-        const p = (c.awake ? m.position : c.home ? c.home.door.outside.clone().setY(1.5) : c.pos.clone().setY(1.5)).clone().project(camera);
+        const p = (c.awake || rest ? m.position : c.home ? c.home.door.outside.clone().setY(1.5) : c.pos.clone().setY(1.5)).clone().project(camera);
         const off = p.z > 1 || Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.88;
         if (off) {
           let x = p.x, y = p.y;
@@ -175,6 +202,7 @@ export class Courier {
     });
   }
 
-  save() { return { jobs: this.jobs, delivered: this.delivered }; }
-  load(s) { if (s) { this.jobs = s.jobs || []; this.delivered = s.delivered || 0; } }
+  save() { return { jobs: this.jobs, delivered: this.delivered, genDay: this.genDay }; }
+  load(s) { if (s) { this.jobs = s.jobs || []; this.delivered = s.delivered || 0; this.genDay = s.genDay || 0; } }
+  reset() { this.jobs = []; this.delivered = 0; this.genDay = 0; }
 }

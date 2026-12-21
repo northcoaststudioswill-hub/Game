@@ -27,7 +27,7 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 #energy.low i { background: var(--rust); animation: pulse .8s infinite alternate; }
 @keyframes pulse { to { opacity: .45; } }
 .lbl { font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .16em; color: #d8c4a0; display: flex; justify-content: space-between; }
-#known { font: italic 500 13px var(--serif); color: #e9dcc4; }
+#known, #won { font: italic 500 13px var(--serif); color: #e9dcc4; }
 #menuBtn { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
 #journalBtn { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 54px); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
 .journal h4 { margin: 10px 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
@@ -97,6 +97,17 @@ body.pad canvas { cursor: none; }
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); text-align: center; z-index: 9; }
 #loading h1 { font: 600 34px var(--serif); margin: 0; letter-spacing: .04em; }
 #loading p { font: italic 18px var(--serif); color: var(--brass); }
+#won { color: #ffdc94; text-transform: none; letter-spacing: .02em; }
+#guide { position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(236px, 44vw); padding: 8px 12px 9px; border-radius: 10px; background: #1b1512b8; border: 1px solid #8a6a3a99; text-shadow: none; }
+#guide h4 { margin: 0 0 4px; font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .16em; color: #d8c4a0; }
+#guide button { position: absolute; right: 2px; top: 0; width: 32px; height: 30px; border: 0; background: none; color: #d8c4a0; font-size: 16px; cursor: pointer; pointer-events: auto; }
+#guide ul { list-style: none; margin: 0; padding: 0; font: 14px/1.35 var(--sans); }
+#guide li { position: relative; padding-left: 18px; margin: 2px 0; }
+#guide li::before { position: absolute; left: 0; color: var(--brass); content: '◇'; }
+#guide .done { color: #d8c4a0; opacity: .7; font-size: 12.5px; } #guide .done::before { content: '✓'; }
+#guide small { display: block; margin-top: 4px; font-size: 11px; color: #d8c4a0; opacity: .75; }
+body.pad #guide button { display: none; }
+#soundHint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: #1b1512d0; border: 1px solid #8a6a3a99; font: 500 13px var(--sans); color: var(--parch); pointer-events: none; z-index: 5; }
 #ending h2 { font-size: 32px; }
 #actionHud{position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:260px;max-width:min(420px,60vw);padding:8px 14px 10px;border-radius:10px;background:rgba(24,18,12,.82);border:1px solid rgba(196,154,84,.7);color:#f3e8d2;text-align:center;pointer-events:none;z-index:4}
 #actionHud[hidden]{display:none}
@@ -110,7 +121,7 @@ body.pad canvas { cursor: none; }
 <div id="top" class="hud">
   <div id="day">Day 1 of 100</div>
   <div id="clock">07:00 · Morning</div>
-  <div class="lbl"><span>Heartwell reserve</span></div>
+  <div class="lbl"><span>Heartwell reserve</span><span id="won"></span></div>
   <div id="reserve" class="bar"><i></i></div>
   <div class="lbl"><span>Your spring</span><span id="known"></span></div>
   <div id="energy" class="bar"><i></i><b></b></div>
@@ -122,6 +133,8 @@ body.pad canvas { cursor: none; }
 <div id="prompt" class="hud" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
 <div id="toast" class="hud" role="status" aria-live="polite"></div>
 <div id="debug" class="hud"></div>
+<div id="guide" class="hud" hidden><h4>First day</h4><button type="button" aria-label="Hide the guide">×</button><div></div></div>
+<div id="soundHint" hidden>Click or press any key for sound</div>
 <div id="runBadge" hidden>Running · click the left stick to walk</div>
 <div id="stick" class="touch" aria-hidden="true"><i></i></div>
 <button id="actBtn" class="touch" type="button" hidden></button>
@@ -142,13 +155,13 @@ body.pad canvas { cursor: none; }
   <h3>Picture and sound</h3>
   <div class="row"><button class="btn ghost" data-quality="high" type="button">High</button><button class="btn ghost" data-quality="balanced" type="button">Balanced</button><button class="btn ghost" data-quality="low" type="button">Low (no shadows)</button><button id="mute" class="btn ghost" type="button">Sound: on</button></div>
   <h3>Playtest</h3>
-  <div class="row"><button id="actionBtn" class="btn ghost" type="button">Action moments: on</button><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
+  <div class="row"><button id="guideBtn" class="btn ghost" type="button" hidden>First-day guide: shown</button><button id="actionBtn" class="btn ghost" type="button">Action moments: on</button><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
   <p class="small" id="buildInfo"></p>
   <h3>Controller</h3>
   <div class="row"><button id="invertY" class="btn ghost" type="button">Invert camera: off</button><button id="lookSpeed" class="btn ghost" type="button">Camera speed: normal</button><button id="rumbleBtn" class="btn ghost" type="button">Rumble: on</button></div>
   <h3>Controls</h3>
   <ul>
-    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave (or open this menu), T to hurry time, J for the journal, F for fullscreen, M for this menu.</li>
+    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave (or open this menu), T to hurry time, J for the journal, F for fullscreen, H to hide or show the first-day guide, M for this menu.</li>
     <li><b>Xbox controller:</b> left stick to move (click it to toggle running), right stick to look, RT to run, LB / RB to zoom, A to interact and choose, B to leave, X or View for the journal, hold Y to hurry time, Menu for this menu. The d-pad moves through answers and menus.</li>
     <li><b>Touch:</b> drag on the left to move, drag on the right to look, pinch to zoom, use the buttons to act and run.</li>
   </ul>

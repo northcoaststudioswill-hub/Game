@@ -118,10 +118,13 @@ export class Errands {
       const e = { id: `e${day}-${k}`, type, from: c.dna.id, day, state: 'offered' };
       if (type === 'message') {
         const others = G.citizens.filter((o) => o !== c && !o.stopped);
+        if (!others.length) continue;
         e.to = r.pick(others).dna.id; e.msg = r.int(0, MESSAGES.length - 1);
       } else if (type === 'fetch') {
         e.good = r.pick(GOODS);
-        e.to = r.pick(G.citizens.filter((o) => o.arch === 'merchant' && o !== c)).dna.id;
+        const sellers = G.citizens.filter((o) => o.arch === 'merchant' && o !== c && !o.stopped);
+        if (!sellers.length) continue;
+        e.to = r.pick(sellers).dna.id;
       } else if (type === 'lost') {
         e.thing = r.int(0, LOST.length - 1);
         // somewhere they pass during the day: a walkable spot 5-14 m from where they spend the morning
@@ -158,6 +161,10 @@ export class Errands {
         ui.say(c, `${this.first(from)} ${told}? ${reply}`);
         this._complete(e, ui, [from, c], 1, `You passed on ${this.first(from)}’s message.`);
         ui.remember(c, { kind: 'msg', who: e.from }); ui.refresh();
+      }]);
+      if (e.type === 'message' && e.from === c.dna.id && this.byId(e.to).stopped) out.push([`${this.first(this.byId(e.to))} stopped before I could tell them`, () => {
+        ui.say(c, 'Oh. …I should have walked over myself. It wasn’t far. Thank you for telling me, courier.');
+        this._complete(e, ui, [c], 1, `You told ${this.first(c)}.`); ui.refresh();
       }]);
       if (e.type === 'fetch' && e.state === 'active' && e.to === c.dna.id) out.push([`${this.first(from)} sent me for ${e.good}`, () => {
         e.state = 'ready'; ui.say(c, `For ${this.first(from)}? Here, then. Tell them it’s on account.`); ui.toast(`You have ${e.good}. Take it to ${this.first(from)}.`); ui.refresh();
@@ -229,6 +236,7 @@ export class Errands {
   _updateRace(dt) {
     const R = this.race, G = this.game;
     if (!R) return;
+    if (R.c.state === 'rundown' || R.c.stopped) { this._dropRace(); G.toast(`${this.first(R.c)} can’t race any more today.`); return; }
     R.t += dt;
     if (R.t >= -1.1 && R.said === 0) { R.said = 1; G.toast('Steady…'); G.rumble?.(0, 0.3, 90); }
     if (R.t >= 0 && R.said === 1) {
@@ -239,6 +247,30 @@ export class Errands {
     if (R.t > 0 && G.player.pos.distanceTo(R.target) < 1.4) this._finishRace(true);
     if (R && R.t > 40) this._finishRace(false);
   }
+  _dropRace() {
+    const R = this.race; if (!R) return;
+    this.race = null; this._raceMarker(null);
+    R.e.state = 'done'; R.c.release();
+  }
+  /** Stop whatever is under way and give everyone back (sleep, a jump, a new game). */
+  cancel() { this._dropRace(); if (this.quarrel && !this.quarrel.over) this._endQuarrel(); this.quarrel = null; }
+
+  /** Someone in an errand has stopped for good: hand it to another, or let it go. */
+  _checkStopped() {
+    const G = this.game;
+    for (const e of this.list) {
+      if (!['offered', 'active', 'ready'].includes(e.state)) continue;
+      const from = this.byId(e.from), to = e.to && this.byId(e.to);
+      if (from.stopped && e.state !== 'ready' && !(e.type === 'message' && e.state === 'active' && !to.stopped)) {
+        if (e.state === 'active') G.toast(`${this.first(from)} has stopped. There’s no one left to run that errand for.`);
+        e.state = 'lapsed';
+      } else if (to?.stopped && e.type === 'fetch' && e.state !== 'ready') {
+        const other = G.citizens.find((c) => c.arch === 'merchant' && !c.stopped && c !== from);
+        if (other) e.to = other.dna.id; else e.state = 'lapsed';
+      } else if (to?.stopped && e.type === 'message' && e.state === 'offered') e.state = 'lapsed';
+    }
+  }
+
   _finishRace(won) {
     const R = this.race; if (!R) return;
     this.race = null; this._raceMarker(null);
@@ -279,7 +311,8 @@ export class Errands {
     const q = this.quarrel, G = this.game;
     const [a, b] = [q.a, q.b];
     ui.say(a, `It’s about ${q.q.topic}. ${q.q.a}`);
-    setTimeout(() => G.dialog && ui.say(b, q.q.b), 2600);
+    const d = G.dialog;
+    setTimeout(() => G.dialog === d && !q.done && ui.say(b, q.q.b), 2600);
     G.dialogChoice([
       [`${this.first(a)} has a point`, () => this._settle(ui, a, b, 'side')],
       [`${this.first(b)} has a point`, () => this._settle(ui, b, a, 'side')],
@@ -298,7 +331,7 @@ export class Errands {
       ui.say(w, '…Yes. Yes, I suppose we are. I’m sorry.');
       ui.toast(`${this.first(w)} and ${this.first(l)} let it go.`);
     }
-    setTimeout(() => this._endQuarrel(true), 1800);
+    setTimeout(() => { if (this.quarrel === q) this._endQuarrel(true); }, 1800);
   }
   _endQuarrel() {
     const q = this.quarrel; if (!q) return;
@@ -312,7 +345,13 @@ export class Errands {
 
   /** Interactables in the world: lost things on the ground. */
   interactables(offer, score) {
+    this.game.courier.interactables(offer, score);
     for (const e of this.list) {
+      const from = this.byId(e.from);
+      if (e.state === 'ready' && from.stopped) {
+        const r = this.game.courier.restingPlace(from), item = e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'the ');
+        offer(score(r.pos, 1.8) + 0.35, { label: `Leave ${item} ${r.where}`, act: () => { e.state = 'done'; this.stats.done++; this.game.sound.click(); this.game.toast(`You leave ${item} ${r.where}. It’s where it belongs.`); } });
+      }
       if (e.type !== 'lost' || e.state !== 'active') continue;
       const p = new THREE.Vector3(e.spot[0], 0, e.spot[1]);
       offer(score(p, 1.5) + 0.3, { label: `Pick up ${LOST[e.thing][1].replace(/^my /, 'the ')}`, act: () => { e.state = 'ready'; this.game.sound.click(); this.game.toast(`Found it. Take it back to ${this.first(this.byId(e.from))}.`); } });
@@ -321,6 +360,7 @@ export class Errands {
 
   update(dt, ctx, camera) {
     const G = this.game, P = G.player;
+    this._checkStopped();
     this._updateRace(dt);
     // quarrel
     if (this.quarrelAt && !this.quarrel && ctx.hour >= this.quarrelAt && ctx.hour < 19) { if (!this._startQuarrel()) this.quarrelAt += 0.5; }
@@ -373,15 +413,15 @@ export class Errands {
 
   /** Lines for the satchel and the journal. */
   carried() {
-    return this.list.filter((e) => e.state === 'ready').map((e) => `<li><b>${e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'a ')}</b> for ${this.byId(e.from).name}<small>an errand</small></li>`).join('');
+    return this.list.filter((e) => e.state === 'ready').map((e) => `<li><b>${e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'the ')}</b> for ${this.byId(e.from).name}<small>an errand</small></li>`).join('');
   }
   journal() {
     return this.list.filter((e) => e.state === 'active' || e.state === 'ready').map((e) => {
       const f = this.byId(e.from), to = e.to && this.byId(e.to);
       switch (e.type) {
-        case 'message': return `Tell ${to.name} a message from ${this.first(f)}.`;
-        case 'fetch': return e.state === 'ready' ? `Bring ${e.good} to ${f.name}.` : `Collect ${e.good} from ${to.name} at the stalls, for ${this.first(f)}.`;
-        case 'lost': return e.state === 'ready' ? `Return ${LOST[e.thing][1].replace(/^my /, 'the ')} to ${f.name}.` : `Look for ${this.first(f)}’s ${LOST[e.thing][0]} near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}. It will glint.`;
+        case 'message': return to.stopped ? `Tell ${f.name} that ${this.first(to)} stopped before you could pass on the message.` : `Tell ${to.name} a message from ${this.first(f)}.`;
+        case 'fetch': return f.stopped ? `Leave ${e.good} ${this.game.courier.restingPlace(f).where}.` : e.state === 'ready' ? `Bring ${e.good} to ${f.name}.` : `Collect ${e.good} from ${to.name} at the stalls, for ${this.first(f)}.`;
+        case 'lost': return f.stopped ? `Leave ${LOST[e.thing][1].replace(/^my /, 'the ')} ${this.game.courier.restingPlace(f).where}.` : e.state === 'ready' ? `Return ${LOST[e.thing][1].replace(/^my /, 'the ')} to ${f.name}.` : `Look for ${this.first(f)}’s ${LOST[e.thing][0]} near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}. It will glint.`;
         case 'company': return `Sit near ${f.name} while they rest (${Math.round(Math.min(1, (e.sat || 0) / 0.5) * 100)}%).`;
         default: return '';
       }
