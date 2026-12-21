@@ -98,6 +98,8 @@ export function idleLayer(def, t, effort = 0, moving = 0) {
     // the point never wavers; only a slow beat of the wrist
     const w = Math.sin(t * 1.3);
     o.R = { aim: [w * 0.012, Math.cos(t * 1.9) * 0.012, 0] };
+    // unless he is sixteen and frightened (Dorian): then it will not hold still, and the breath is high and quick (OURS)
+    if (m.tremble) { const k = m.tremble; o.R.aim[0] += Math.sin(t * 31) * 0.05 * k; o.R.aim[1] += Math.sin(t * 23 + 1) * 0.05 * k; o.spine[0] += Math.sin(t * 6.4) * 1.1 * k; o.clavR[2] -= Math.sin(t * 6.4) * 1.6 * k; o.clavL[2] += Math.sin(t * 6.4) * 1.6 * k; }
   }
   return o;
 }
@@ -838,6 +840,27 @@ export function moveList(def, J) {
     stances.perch = { hips: [0, -0.46, -0.06], hipRot: [0, 0, 0], spine: [18, 0, 0], neck: [-2, 0, 0], head: [-4, 0, 0],
       R: hand([-0.18, -0.4, 0.4], [0.3, -0.35, 0.88], [0.2, 1, 0.2], [-0.8, -0.5, 0]), L: hand([0.18, -0.4, 0.4], [-0.3, -0.35, 0.88], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
       fL: { p: [0.16, 0.086, 0.4], yaw: 10 }, fR: { p: [-0.16, 0.086, 0.36], yaw: -12 } };
+    // ---- how two men carry themselves in front of Kael, between blows (OURS)
+    // Vant, who has never lost: the chest open, the chin up, the off hand on his hip and the blade in the other as if it weighed nothing
+    const hip = hand([0.24, -0.37, -0.02], [-0.45, -0.35, -0.8], [-0.6, 0.6, 0.2], [1, -0.1, -0.35]);
+    stances.easy = { hips: [0.01, -0.02, -0.02], hipRot: [0, 26, 0], spine: [-6, -16, 0], neck: [0, -4, 0], head: [-6, -3, 4], R: blade([-0.24, -0.34, 0.3], [-0.12, -0.35, 0.93], [0, 0.93, 0.35], [-0.7, -0.5, -0.3]), L: hip, gripR: 1, gripL: 0.5 };
+    // and when he says something to him: the off hand thrown wide, for whoever is watching
+    stances.easyTalk = { ...stances.easy, spine: [-8, -8, 0], head: [-8, 0, -5], L: hand([0.36, -0.14, 0.26], [0.55, 0.25, 0.8], [0.1, 0.95, -0.25], [0.7, -0.7, -0.2]), gripL: 0.05 };
+    // hurt: a hand to the ribs, and nothing spare in it
+    stances.nursed = { hips: [0, -0.08, -0.04], hipRot: [0, 24, 0], spine: [12, -18, 4], neck: [0, -5, 0], head: [0, -4, -2], R: blade([-0.13, -0.2, 0.36], [0.08, 0.3, 0.95], [0, 0.95, -0.3], [-0.7, -0.6, 0]), L: hand([0.1, -0.32, 0.17], [-0.9, -0.05, 0.25], [0, 0.35, -1], [0.8, -0.5, -0.1]), gripR: 1, gripL: 0.3 };
+    // Dorian before it starts: the blade down, the shoulders up round his ears, holding his own wrist
+    stances.shrink = { ...stances.low, hips: [0, -0.05, -0.03], spine: [9, 6, 0], neck: [2, -3, 0], head: [-3, -3, 3], clavR: [0, 0, -15], clavL: [0, 0, 15],
+      R: blade([-0.1, -0.42, 0.24], [0.1, -0.75, 0.65], [0, 0.65, 0.75], [-0.75, -0.3, -0.5]), L: hand([-0.02, -0.38, 0.25], [-0.85, -0.3, 0.2], [0, 0.4, -1], [0.8, -0.4, -0.3]), gripL: 0.8 };
+    // the guard he was taught, pulled in tight, both hands on it, leaning away from what is in front of him
+    stances.dread = { hips: [0, -0.06, -0.07], hipRot: [0, 20, 0], spine: [8, -12, 0], neck: [2, -4, 0], head: [-3, -4, 0], clavR: [0, 0, -15], clavL: [0, 0, 15],
+      R: blade([-0.08, -0.2, 0.31], [0.14, 0.62, 0.77], [0, 0.77, -0.62], [-0.75, -0.6, 0]), L: hand([-0.02, -0.26, 0.28], [-0.95, 0.1, 0.1], [0, 0.6, 0.8], [0.75, -0.5, 0]), gripR: 1, gripL: 0.85 };
+    // asking: the blade goes aside and the open hand comes up between them
+    stances.beg = { hips: [0, -0.05, -0.05], hipRot: [0, 8, 0], spine: [9, -4, 0], neck: [0, -2, 0], head: [-7, 0, 7], clavR: [0, 0, -13], clavL: [0, 0, 13],
+      R: blade([-0.26, -0.38, 0.2], [-0.2, -0.45, 0.87], [0, 0.88, 0.47], [-0.7, -0.4, -0.5]), L: hand([0.13, -0.04, 0.42], [0.05, 0.9, 0.42], [0, -0.42, 0.9], [0.6, -0.8, 0]), gripR: 1, gripL: 0.1 };
+    // only trying to last: down behind the blade
+    stances.last = { ...stances.dread, hips: [0, -0.14, -0.11], spine: [17, -8, 0], head: [-9, -4, 0], R: blade([-0.05, -0.12, 0.29], [0.24, 0.9, 0.36], [-0.3, 0.4, -0.85], [-0.75, -0.6, 0]), L: hand([0.0, -0.19, 0.27], [-0.95, 0.1, 0.1], [0, 0.6, 0.8], [0.75, -0.5, 0]) };
+    // Kael with a hand gone to the washer he wears: hers
+    stances.washer = { ...stances.ease, spine: [3, 2, 0], neck: [3, 0, 0], head: [5, -2, 0], L: hand([0.05, -0.03, 0.23], [-0.8, 0.55, 0.12], [0, 0.15, -1], [0.75, -0.65, 0.1]), gripL: 0.75 };
   }
   return L;
 }
