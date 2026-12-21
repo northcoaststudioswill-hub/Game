@@ -44,7 +44,9 @@ export class Action {
   update(dt, ctx, camera) {
     if (!this.enabled) return;
     if (this._day !== ctx.day) { if (this._day !== undefined) this.cancel(); this._day = ctx.day; for (const m of this.list) m.newDay?.(ctx.day); }
-    for (const m of this.list) m.update?.(dt, ctx, camera);
+    // whoever owns the controls has the stage to itself: every other module's clock stands still
+    const lead = this.list.find((m) => m.busy);
+    for (const m of lead ? [lead] : this.list) m.update?.(dt, ctx, camera);
   }
   interactables(offer, score) { if (this.enabled) for (const m of this.list) m.interactables?.(offer, score); }
   carried() { return this.enabled ? this.list.map((m) => m.carried?.() || '').join('') : ''; }

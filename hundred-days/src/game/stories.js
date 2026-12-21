@@ -307,7 +307,7 @@ export class Stories {
       const inHours = step.type === 'follow' || (ctx.hour >= step.hours[0] && ctx.hour < step.hours[1]);
       if (!inHours) { this._letGo(r, o); continue; }
       // fallen, or gone home: let go, and pick them up again when they're back on their feet
-      if (o.state === 'rundown' || (step.type === 'follow' && !o.awake)) { this._letGo(r, o); continue; }
+      if (o.state === 'rundown' || G.events.isCarried(o, ctx.hour) || (step.type === 'follow' && !o.awake)) { this._letGo(r, o); continue; }
       if (o.chatWith || IN_BETWEEN.has(o.state) || this._elsewhere(o)) continue;
       if (step.type === 'follow') this._stepFollow(dt, ch, step, o, r);
       else this._stepWait(dt, step, o, r);

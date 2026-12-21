@@ -160,6 +160,7 @@ export class Events {
     if (c.dna.id === 'brann') return true;
     if (Q && Q.stage <= 1 && Q.constructor && G.questHolders?.().includes(c)) return true;
     if (G.projects && (c === G.projects.menderC && G.projects.mender.stage < 2)) return true;
+    if (G.projects && (c === G.projects.watchC || (c === G.projects.musicC && G.projects.music.stage < 3))) return true;
     return false;
   }
 
