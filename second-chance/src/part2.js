@@ -1334,7 +1334,10 @@
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
     scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; pl.model.setSatchel(true);
     const yaw = Math.atan2(at.x - pl.pos.x, at.z - pl.pos.z); pl.yaw = yaw;
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), mx0 = (pl.pos.x + at.x) / 2, mz0 = (pl.pos.z + at.z) / 2;
+    // the scene is shot side-on from whichever side of the two of them has room; Josie stands on the camera's side of
+    // Dez, Tally and the men in grey on the far side, so nobody stands between the lens and the woman on her knees
+    const sd = W.ray(mx0, 1.5, mz0, fz, 0, -fx, 6) >= W.ray(mx0, 1.5, mz0, -fz, 0, fx, 6) ? 1 : -1, rx = -fz * sd, rz = fx * sd;
     let m, a1, a2, jo; here(() => {
       m = person('mercy', at.x, 0, at.z, yaw + PI, () => P.kneel(), { look: false, solid: false });
       a1 = person('adjuster', at.x + rx * 1.2 + fx * 0.8, 0, at.z + rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false }); a2 = person('adjuster', at.x - rx * 1.2 + fx * 0.8, 0, at.z - rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false });
@@ -1342,9 +1345,9 @@
       [a1, a2].forEach(p => { p.on = false; });
     });
     S.stage = [m, a1, a2, jo];
-    showClerk(at.x + rx * 2.4 - fx * 0.6, 0, at.z + rz * 2.4 - fz * 0.6, yaw + PI - 0.6);
-    const c0 = v3(pl.pos.x - fx * 2.6 - rx * 3.2, 1.7, pl.pos.z - fz * 2.6 - rz * 3.2), l0 = v3((pl.pos.x + at.x) / 2, 1.2, (pl.pos.z + at.z) / 2);
-    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), -1.0), l0, 12, 42);
+    { const cx = at.x + rx * 2.4 - fx * 0.6, cz = at.z + rz * 2.4 - fz * 0.6; showClerk(cx, 0, cz, Math.atan2(pl.pos.x - cx, pl.pos.z - cz)); }
+    const c0 = v3(mx0 - fx * 0.5 - rx * 5.0, 1.6, mz0 - fz * 0.5 - rz * 5.0), l0 = v3(mx0 + rx * 0.9 - fx * 0.75, 1.05, mz0 + rz * 0.9 - fz * 0.75);
+    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), 0.4), l0, 12, 42);
     const give = [{ who: 'hero', text: 'We had a deal.' }, { who: 'clerk', text: 'We did. It is a pleasure to do business with a man who reads the terms.' },
       { who: 'cap', text: 'He put her book under his arm, next to his own. Down by the plank, sixty people stood very still, as if somebody had changed hands over their heads without asking.' },
       { who: 'josie', face: 'hurt', text: 'You just sold them, Dez. To a better class of buyer.' }, { who: 'hero', face: 'hurt', text: 'I bought us time.' }, { who: 'josie', text: 'That\'s what they all say at the door.' }];
