@@ -295,6 +295,21 @@ function turnWinder() {
   G.sound.bell(3);
   for (const c of friends) { c.body.overlay('laugh', 0.4); setTimeout(() => c.body.overlay(null, 0.6), 3500); }
   toast(friends.length ? `${friends.length} of them step forward and take hold with you. The needle climbs.` : 'You turn it alone. The needle shivers upward, a little.');
+  // action moments: the days above are already won; keeping time with the crowd can add one or two more
+  if (G.action.enabled) {
+    save();
+    const playing = G.action.rhythm.play({
+      title: 'The hand-winder', hint: friends.length ? 'Everyone pulls together. Turn when a ring meets the brass.' : 'Turn when a ring meets the brass.',
+      bpm: 70, beats: 16, seed: 100, onHit: () => { W.spin = Math.max(W.spin, 0.35); },
+    }, (score) => {
+      const extra = G.quest.steady(score), total = G.quest.bonus;
+      W.spin = 1.4; G.events.boostUntil = G.hour + 0.6;
+      if (extra) for (const c of friends) { c.body.overlay('laugh', 0.4); setTimeout(() => c.body.overlay(null, 0.6), 3500); }
+      toast(`${extra ? 'They held the beat with you. ' : ''}The Heartwell has ${total} more days of wind than it had this morning.`);
+      save();
+    });
+    if (playing) return;
+  }
   setTimeout(() => {
     P.body.play('idle', { fade: 0.4 }); if (P.state === 'chat' && !G.dialog) P.state = 'free';
     toast(`The Heartwell has ${bonus} more day${bonus === 1 ? '' : 's'} of wind than it had this morning.`);
