@@ -213,6 +213,8 @@ function newGame() {
 
 function findInteractable() {
   const P = G.player, p = P.pos;
+  const rescue = G.action.rescue.prompt();
+  if (rescue) return rescue;
   if (P.state === 'seated') return { label: P.seat.group === 'stool' ? 'Stop drawing wind' : 'Stand up', act: () => P.standUp() };
   if (P.state !== 'free') return null;
   const fwd = new THREE.Vector3(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw));
@@ -227,7 +229,7 @@ function findInteractable() {
   const offer = (s, item) => { if (s > bs) { bs = s; best = item; } };
   for (const c of G.citizens) {
     if (!c.awake || ['door-in', 'enter', 'exit', 'door-out', 'getup'].includes(c.state)) continue;
-    if (c.state === 'rundown') { offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
+    if (c.state === 'rundown') { if (!G.action.rescue.holds(c)) offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
     offer(score(c.pos, 2.3) + 0.3, { label: `Talk to ${c.trust ? c.name : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c) });
   }
   for (const s of G.world.stations) {
@@ -264,14 +266,21 @@ function lendWind(c) {
   G.sound.click();
   setTimeout(() => {
     P.env.targets = {}; P.body.play('idle', { fade: 0.4 }); if (P.state === 'chat' && !G.dialog) P.state = 'free';
-    c.revive();
-    c.trust = Math.max(c.trust, 1) + 3; c.talkedDay = G.day;
-    remember(c, { kind: 'wound' });
-    G.events.helped++;
-    G.sound.voice(c.dna.seed, 4, 0.06);
-    toast(`${c.name.split(' ')[0]} shudders, ticks, and sits up. You’ve helped ${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} back to their feet.`);
+    helpUp(c);
   }, 1400);
 }
+/** Someone who had run down is wound again by the courier (a lent turn, or a rescue). */
+function helpUp(c, trust = 3, note = '') {
+  if (c.state !== 'rundown') return;
+  G.events.settle(c);
+  c.revive();
+  c.trust = Math.max(c.trust, 1) + trust; c.talkedDay = G.day;
+  remember(c, { kind: 'wound' });
+  G.events.helped++;
+  G.sound.voice(c.dna.seed, 4, 0.06);
+  toast(`${note || `${c.name.split(' ')[0]} shudders, ticks, and sits up.`} You’ve helped ${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} back to their feet.`);
+}
+G.helpUp = helpUp;
 function remember(c, e) { (c.memory ||= []).push({ day: G.day, ...e }); if (c.memory.length > 12) c.memory.shift(); }
 
 /** The hand-winder: only when the plaza has gathered. Everyone who trusts the courier joins in. */

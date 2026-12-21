@@ -10,7 +10,7 @@
  * Everything is deterministic per day, so a reload replays the same day.
  */
 import { makeRng } from '../core/rng.js';
-import { activityAt } from './schedule.js';
+import { activityAt, parseActivity } from './schedule.js';
 import { LANTERN_DAY, LANTERN_START, LANTERN_END } from './weather.js';
 
 export const RITUAL_START = 11.75, RITUAL_END = 12.5, VIGIL_START = 19;
@@ -24,6 +24,8 @@ export class Events {
     this.helped = 0;
     this.ritualDay = 0;
     this.stopped = []; // [{ id, day }]
+    this.carried = []; // [{ id, from, until, safe }] taken home early by the Watch (rescue.js), in absolute hours
+    this.settled = []; // [{ id, day, hour }] rundowns already dealt with, so a reload doesn't replay them
   }
 
   isRitualDay(day) { return day % 10 === 0 && day < 100; }
@@ -36,6 +38,7 @@ export class Events {
    */
   override(c, hour) {
     const day = this.game.day;
+    if (this.carried.length && this.isCarried(c, hour)) return 'home';
     if (day >= 100 && hour >= VIGIL_START) return 'ritual';
     if (day === LANTERN_DAY && hour >= LANTERN_START && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
     if (this.isRitualDay(day) && hour >= RITUAL_START && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
@@ -63,6 +66,9 @@ export class Events {
 
   newDay(day, reserve) {
     this.plan = [];
+    this.settled = this.settled.filter((s) => s.day === day);
+    this.carried = this.carried.filter((e) => this._abs() >= e.from && this._abs() < e.until);
+    for (const e of this.carried) this._indoors(this.game.citizens.find((c) => c.dna.id === e.id));
     const n = Math.min(4, Math.floor((0.75 - reserve) * 8));
     if (n <= 0) return;
     const r = makeRng(day * 4241 + 7);
@@ -71,8 +77,35 @@ export class Events {
     for (let k = 0; k < n && k < pool.length; k++) {
       let hour = 9 + r.next() * 8;
       if (this.isRitualDay(day) && hour > RITUAL_START - 0.5 && hour < RITUAL_END) hour += 1.5;
-      this.plan.push({ id: pool[k].c.dna.id, hour, done: false });
+      const id = pool[k].c.dna.id;
+      this.plan.push({ id, hour, done: this.settled.some((s) => s.id === id && s.hour <= this.game.hour) });
     }
+  }
+
+  /* ---------------- the Watch's cart ---------------- */
+
+  _abs(hour = this.game.hour) { return (this.game.day - 1) * 24 + hour; }
+  settle(c) { this.settled.push({ id: c.dna.id, day: this.game.day, hour: this.game.hour }); }
+
+  /** The cart takes someone who has run down: indoors until six the next morning (or the vigil). */
+  carryOff(c, absHour) {
+    this.settle(c);
+    this.carried = this.carried.filter((e) => e.id !== c.dna.id);
+    this.carried.push({ id: c.dna.id, from: absHour, until: this.game.day >= 100 ? 99 * 24 + VIGIL_START : this.game.day * 24 + 6, safe: !!this.game.projects?.menderOpen });
+    this._indoors(c);
+  }
+  isCarried(c, hour) { const t = this._abs(hour); return this.carried.some((e) => e.id === c.dna.id && t >= e.from && t < e.until); }
+  /** Off the street at once, whether or not they have a home of their own. */
+  _indoors(c) { c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
+
+  /** In the last weeks, some don't wake. True if they stopped. */
+  _wake(c, ctx) {
+    if (ctx.reserve >= 0.3 || this.protected(c) || ((ctx.day * 7 + c.dna.seed) % 5) >= 3) return false;
+    c.stopped = true;
+    this.stopped.push({ id: c.dna.id, day: ctx.day });
+    this.game.toast?.(`The Watch couldn’t wake ${c.trust ? c.name : 'a ' + (c.arch === 'youth' ? 'youth' : 'citizen')}. They have stopped.`);
+    this.game.sound?.bell(1);
+    return true;
   }
 
   update(ctx) {
@@ -87,18 +120,15 @@ export class Events {
       if (c.pos.distanceTo(G.player.pos) < 25) G.toast?.(`${c.trust ? c.name.split(' ')[0] : 'Someone'} has run down by ${placeName(c.pos)}.`);
     }
     // four in the afternoon: if the Mender is open, the run-down are carried there and wound
-    if (G.projects?.menderOpen && h >= 16 && h < 17) for (const c of G.citizens) if (c.state === 'rundown') {
-      c.revive(); c.placeForHour(h);
+    if (G.projects?.menderOpen && h >= 16 && h < 17) for (const c of G.citizens) if (c.state === 'rundown' && !G.action?.rescue.winding(c)) {
+      this.settle(c); c.revive(); c.placeForHour(h);
       if (c.trust) G.toast?.(`The Mender’s people carried ${c.name.split(' ')[0]} in and wound them.`);
     }
     // eight in the evening: the Watch carries the run-down home. In the last weeks, some don't wake.
-    if (h >= 20 && h < 21 && ctx.day < 100) for (const c of G.citizens) if (c.state === 'rundown') {
-      if (ctx.reserve < 0.3 && !this.protected(c) && ((ctx.day * 7 + c.dna.seed) % 5) < 3) {
-        c.stopped = true;
-        this.stopped.push({ id: c.dna.id, day: ctx.day });
-        G.toast?.(`The Watch couldn’t wake ${c.trust ? c.name : 'a ' + (c.arch === 'youth' ? 'youth' : 'citizen')}. They have stopped.`);
-        G.sound?.bell(1);
-      } else { c.revive(); c.placeForHour(h); }
+    // (a rescue still running is let finish)
+    if (h >= 20 && h < 21 && ctx.day < 100) {
+      for (const c of G.citizens) if (c.state === 'rundown' && !G.action?.rescue.holds(c) && !this._wake(c, ctx)) { c.revive(); c.placeForHour(h); }
+      for (const e of this.carried) if (!e.safe) { e.safe = true; this._wake(G.citizens.find((c) => c.dna.id === e.id), ctx); }
     }
     // the winding
     const ritual = this.isRitualDay(ctx.day) && h >= RITUAL_START && h < RITUAL_END;
@@ -133,16 +163,18 @@ export class Events {
     return false;
   }
 
-  save() { return { helped: this.helped, stopped: this.stopped }; }
+  save() { return { helped: this.helped, stopped: this.stopped, carried: this.carried, settled: this.settled }; }
   load(s) {
     if (!s) return;
     this.helped = s.helped || 0;
     this.stopped = s.stopped || [];
+    this.carried = s.carried || [];
+    this.settled = s.settled || [];
     for (const e of this.stopped) { const c = this.game.citizens.find((q) => q.dna.id === e.id); if (c) c.stopped = true; }
   }
 }
 
-function placeName(p) {
+export function placeName(p) {
   const r = Math.hypot(p.x, p.z);
   if (r < 5.5) return 'the Heartwell';
   if (r < 11) return 'the benches';
