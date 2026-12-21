@@ -18,6 +18,7 @@ function strikeTarget() {
   for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > STRIKE_RANGE || d < .01) continue;
     let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
     else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
+    if (e === P.face) s -= .5; /* the one she's already squared up to (08b), so the choice doesn't flicker between two at the same distance */
     if (s < best) { best = s; t = e; } }
   return t;
 }

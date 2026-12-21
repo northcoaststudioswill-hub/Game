@@ -69,6 +69,7 @@ function updatePlayer(dt) {
   for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross')) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
   if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
+  const face = tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -79,16 +80,19 @@ function updatePlayer(dt) {
     // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
     // a charging boss + DODGE = reversal; a shove at someone with a wall behind them = wall slam; a counter on an armed one = disarm
     const revT = pressed.has('dodge') && !busy ? near(3.2, e => e.charging) : null;
-    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => e.y < .3 && (!e.T.poise || e.state === 'stagger') && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9 && wallBehind(e)) : null;
+    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => e.y < .3 && (!e.T.poise || e.state === 'stagger') && (e === strikeTarget() || Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9) && wallBehind(e)) : null;
+    if (face && !strikeTarget() && (pressed.has('atk') || pressed.has('shove')) && !busy) p.yaw = aimYaw; // nobody in reach: the blow (or the crate she shoves) goes where the stick points, not at the man across the room
     if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
     else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
     else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
-    else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
+    else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
     else if (pressed.has('dodge') && dodgeNow) {
-      p.state = 'dodge'; p.st = 0; p.lunge = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
-      const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
+      p.state = 'dodge'; p.st = 0; p.lunge = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
+      /* away from the one she's facing it's a leap back with her guard up and her eyes on him; any other way she turns into a roll as she dives (the turn is eased below) */
+      const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw), to = Math.atan2(dx, dz); if (p.face && Math.abs(angDiff(p.yaw, to)) > TMOVE.face.hop) p.rolling = false;
+      p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); p.rollYaw = to;
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
@@ -122,42 +126,46 @@ function updatePlayer(dt) {
   const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && !brace && !p.vault;
   p.sprintT = wantSprint ? Math.min(2.5, (p.sprintT || 0) + dt) : Math.max(0, (p.sprintT || 0) - dt * 3);
   p.runAcc = wantSprint ? (p.runAcc || 0) + dt : Math.max(0, (p.runAcc || 0) - dt * .4);
-  const sk = clamp(p.sprintT / 2, 0, 1), topSp = wantSprint ? maxSp * lerp(1.3, 1.55, sk) : maxSp;
+  const sk = clamp(p.sprintT / 2, 0, 1), topSp = wantSprint ? maxSp * lerp(1.3, 1.55, sk) : maxSp * (m > .08 ? tenderFacePace(p, mx, mz) : 1);
   if (free && p.speed > maxSp * 1.12 && m > .5 && (mx * p.vx + mz * p.vz) / (p.speed || 1) < -.3) { p.state = 'skid'; p.st = 0; p.dur = .38; p.sprintT = 0; SFX.skid(); }
   if (free && p.speed < 1 && p.runAcc > (HB ? 3 : 4.5) && !inCombat) { p.state = 'pant'; p.st = 0; p.dur = 1.5; p.runAcc = 0; if (HB && !G.pantQuip) { G.pantQuip = true; say('One point one g. Every sprint sends me a bill.'); } }
   p.sprinting = wantSprint;
   if (p.vault) { // over it: hands on top, legs swung to the side
     const v = p.vault; v.t += dt; const k = clamp(v.t / v.dur, 0, 1);
-    p.x = lerp(v.fx, v.tx, k); p.z = lerp(v.fz, v.tz, k); p.visY = (v.top + .1) * Math.sin(Math.PI * k);
-    if (k >= 1) { p.vault = null; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
+    p.x = lerp(v.fx, v.tx, k); p.z = lerp(v.fz, v.tz, k); v.s = k * v.D; p.visY = v.y = tenderVaultY(v); p.yaw += angDiff(p.yaw, Math.atan2(v.dx, v.dz)) * (1 - Math.exp(-22 * dt));
+    if (k >= 1) { p.vault = null; p.vaultOff = .2; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
   }
   else if (free && m > .08) {
     p.vx = damp(p.vx, mx * topSp * m, wantSprint ? 6 : 14, dt); p.vz = damp(p.vz, mz * topSp * m, wantSprint ? 6 : 14, dt);
-    p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt));
+    if (!face || wantSprint) { if (G.t < (p.faceOff || 0)) tenderTurn(p, Math.atan2(mx, mz), dt); else p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt)); } // she faces where she goes; in a fight, below a sprint, she faces him (just below)
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
+  if (face && !wantSprint && !p.vault && (free || (p.state === 'dodge' && (!p.rolling || p.st > p.dur * TMOVE.roll.to)))) { tenderTurn(p, Math.atan2(face.x - p.x, face.z - p.z), dt); p.faceOff = G.t + .4; }
+  else if (p.state === 'dodge' && p.rolling) p.yaw += angDiff(p.yaw, p.rollYaw) * (1 - Math.exp(-32 * dt)); // into the roll: turned by the time her hands are down
   /* in a fight the camera keeps the one about to hit her in view (winding up close by, or charging), else the nearest: a telegraph off-screen can't be read. A gunner's aim line reaches her wherever he is, so it doesn't swing the camera */
   if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9, th = null, tdist = 6; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } if (d < tdist && (e.state === 'windup' || e.charging || e.chg)) { tdist = d; th = e; } }
     const fe = th || ne, lim = th ? .7 : .9; if (fe) { const off = angDiff(camYaw, Math.atan2(-(fe.x - p.x), -(fe.z - p.z))); if (Math.abs(off) > lim) camYaw += Math.sign(off) * (Math.abs(off) - lim) * (1 - Math.exp(-(th ? 3.5 : 2.2) * dt)); } }
   // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
-  if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
-    const R = .38;
+  // (squared up to someone and going sideways or back, she stops against it instead)
+  if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5 && (!face || wantSprint || Math.abs(angDiff(p.yaw, Math.atan2(mx, mz))) < 1)) {
+    const R = .38, room = TMOVE.vault.room, off = room - R + TMOVE.vault.ahead * Math.hypot(p.vx, p.vz);
     for (const b of blockers) {
       if (!b.y1 || b.on === false) continue;
       const nx0 = clamp(p.x, b.x0, b.x1), nz0 = clamp(p.z, b.z0, b.z1), ox = p.x - nx0, oz = p.z - nz0, d = Math.hypot(ox, oz);
-      if (d > R + .15 || d < 1e-4) continue;
+      if (d > R + off || d < 1e-4) continue;
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
       if (mx * nx + mz * nz > -.6) continue;
       const depth = nx ? b.x1 - b.x0 : b.z1 - b.z0; if (b.y1 < .35 || b.y1 > 1.35 || depth > 1.6) continue;
-      const lx = nx0 - nx * (depth + R + .35), lz = nz0 - nz * (depth + R + .35); if (!inWalk(lx, lz, R)) continue;
+      const lx = nx0 - nx * (depth + room), lz = nz0 - nz * (depth + room); if (!inWalk(lx, lz, R)) continue;
       const sp = Math.hypot(p.vx, p.vz);
-      bark('vault', .3); p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
-      p.state = 'vault'; p.st = 0; p.yaw = Math.atan2(-nx, -nz); SFX.swing();
+      bark('vault', .3); const D = d + depth + room; p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, s: 0, y: 0, s0: d, s1: d + depth, D, dur: clamp(D / sp, .4, .8) };
+      p.state = 'vault'; p.st = 0; SFX.swing();
       if (!G.vaultQuip) { G.vaultQuip = true; hint('Run at low cover to vault it', 3); }
       break;
     }
   }
+  if (!p.vault) p.visY = p.state === 'dodge' && !p.rolling ? .1 * Math.sin(Math.PI * clamp((p.st / p.dur - .1) / .55, 0, 1)) : 0; // the leap back clears the floor
   const sp0 = Math.hypot(p.vx, p.vz), bx = p.x, bz = p.z;
   const hitW = p.vault ? false : moveCircle(p, p.vx * dt, p.vz * dt, .38);
   // into a wall too fast: stagger, or flat on your back at a full sprint (Greybox's bonk and knockdown)
@@ -187,13 +195,14 @@ function updatePlayer(dt) {
   const mv = tenderMoveTick(p, dt, { free, inCombat }); // sprint build, the stop, the turn: her movement layer (08b) reads these
   const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });
   p.lastYaw = p.yaw;
-  const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
+  const look = p.face || nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick();
+  tenderPlant(p, tgt, dt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
-  else if (p.state === 'dodge' && p.rolling) { p.tilt.rotation.z = 0; tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2); } // over her hips, the deck under her (08b)
-  else { p.tilt.rotation.x = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); }
+  else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
+  else { p.tilt.rotation.x = p.tilt.rotation.y = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); if (p.vaultOff > 0 || p.vault && p.vault.s > p.vault.s1) { p.vaultOff -= dt; p.tilt.position.y = tenderLandLift(p) / p.h.scale; } }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
   const tg = G.phase === 'play' && !G.cut ? strikeTarget() : null; /* the same choice her next strike makes */
   tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }
