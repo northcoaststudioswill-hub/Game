@@ -49,7 +49,8 @@
     if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
   };
-  A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.9 : 0; return A.on; };
+  // a quick fade, not a cut: a cut mid-note is a click
+  A.toggle = function () { A.on = !A.on; if (master) { const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(A.on ? 0.9 : 0, t + 0.05); } return A.on; };
 
   /* ---------- two instruments: a pitched tone and a burst of filtered noise ---------- */
   function out(g, o) {
