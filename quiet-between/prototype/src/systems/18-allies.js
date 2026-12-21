@@ -2,7 +2,7 @@
 function spawnAlly(name, o, x, z) {
   o.name = o.name || name;
   const h = humanoid(o); const a = { name, h, x, z, y: 0, yaw: Math.PI, state: 'idle', phase: 0, speed: 0, cd: rnd(0, 1), down: false, script: false, follow: o.follow };
-  h.root.position.set(x, 0, z); allies.push(a); return a;
+  h.wk = o.weapon || null; h.root.position.set(x, 0, z); allies.push(a); return a;
 }
 var deryaA;
 if (OX) {

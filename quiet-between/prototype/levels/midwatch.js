@@ -194,7 +194,7 @@ MH.update = dt => {
     c.phase += dt * strideRate(c.speed || 0);
     const st = c.state === 'wait' ? 'cower' : c.state === 'crowd' ? 'lantern' : c.state === 'follow' && !c.speed ? 'idle' : 'idle';
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
-    c.h.pose(poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0 }), 8, dt);
+    c.h.pose(poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0, h: c.h }), 8, dt);
   }
   // Sami walks back to his fans
   const sm = S.samiS;
@@ -202,7 +202,7 @@ MH.update = dt => {
   else sm.yaw += angDiff(sm.yaw, Math.atan2(p.x - sm.x, p.z - sm.z)) * dt * 4;
   sm.phase += dt * (4 + sm.speed * 2);
   S.sami.root.position.set(sm.x, 0, sm.z); S.sami.root.rotation.y = sm.yaw;
-  S.sami.pose(poseFor({ state: S.samiMet && !S.samiDone ? 'talk' : 'idle', t: G.t, phase: sm.phase, speed: sm.speed }), 8, dt);
+  S.sami.pose(poseFor({ state: S.samiMet && !S.samiDone ? 'talk' : 'idle', t: G.t, phase: sm.phase, speed: sm.speed, h: S.sami }), 8, dt);
 };
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
