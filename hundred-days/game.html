@@ -98,6 +98,11 @@ body.pad canvas { cursor: none; }
 #loading h1 { font: 600 34px var(--serif); margin: 0; letter-spacing: .04em; }
 #loading p { font: italic 18px var(--serif); color: var(--brass); }
 #ending h2 { font-size: 32px; }
+#actionHud{position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:260px;max-width:min(420px,60vw);padding:8px 14px 10px;border-radius:10px;background:rgba(24,18,12,.82);border:1px solid rgba(196,154,84,.7);color:#f3e8d2;text-align:center;pointer-events:none;z-index:4}
+#actionHud[hidden]{display:none}
+#actionHud b{display:block;font-size:15px}#actionHud span{display:block;font-size:13px;opacity:.85;margin:2px 0 7px}
+#actionHud div{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#actionHud i{display:block;height:100%;background:#e0a94e}
+#actionHud.warn i{background:#d8523c}
 </style>
 </head>
 <body>
@@ -127,6 +132,7 @@ body.pad canvas { cursor: none; }
   <div id="dlgOpts"></div>
   <div id="dlgHint"><span class="kb">1–7 or ↑ ↓ and Enter to choose · Esc to leave</span><span class="gp"><i class="xb xa">A</i> choose <i class="xb xbb">B</i> leave <i class="xb xd">✥</i> move <i class="xb xs">R</i> scroll</span></div>
 </div>
+<div id="actionHud" hidden><b></b><span></span><div><i></i></div></div>
 <div id="menu" class="sheet" hidden><div>
   <h2>The Last Hundred Days</h2>
   <p>The Heartwell winds every citizen of the city, and it has a hundred days of wind left. Walk the plaza, meet its people, keep your own spring wound, and rest at night.</p>
@@ -136,7 +142,7 @@ body.pad canvas { cursor: none; }
   <h3>Picture and sound</h3>
   <div class="row"><button class="btn ghost" data-quality="high" type="button">High</button><button class="btn ghost" data-quality="balanced" type="button">Balanced</button><button class="btn ghost" data-quality="low" type="button">Low (no shadows)</button><button id="mute" class="btn ghost" type="button">Sound: on</button></div>
   <h3>Playtest</h3>
-  <div class="row"><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
+  <div class="row"><button id="actionBtn" class="btn ghost" type="button">Action moments: on</button><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
   <p class="small" id="buildInfo"></p>
   <h3>Controller</h3>
   <div class="row"><button id="invertY" class="btn ghost" type="button">Invert camera: off</button><button id="lookSpeed" class="btn ghost" type="button">Camera speed: normal</button><button id="rumbleBtn" class="btn ghost" type="button">Rumble: on</button></div>

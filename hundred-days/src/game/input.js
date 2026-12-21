@@ -32,6 +32,8 @@ export class Input {
     this.runToggle = false;
     this.pressed = new Set();
     this.fastHeld = false;
+    this.interactHeld = false; // A / E / Space / Enter / the touch action button, held
+    this.touchHold = false;
     this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.pads = {};
     this.scroll = 0;
@@ -141,6 +143,7 @@ export class Input {
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     let run = k.has('ShiftLeft') || k.has('ShiftRight');
     this.fastHeld = k.has('KeyT');
+    this.interactHeld = !!this.touchHold || k.has('KeyE') || k.has('Enter') || k.has('Space');
     if (this.touchMove) { x = this.touchMove.x; y = this.touchMove.y; }
     // gamepads
     let navX = 0, navY = 0;
@@ -170,6 +173,7 @@ export class Input {
       if (btn(10) && !prev[10]) this.runToggle = !this.runToggle;
       run = run || (gp.buttons[7]?.value || 0) > 0.35;
       if (btn(3)) this.fastHeld = true;
+      if (btn(0)) this.interactHeld = true;
       if (btn(4)) this.zoom += 1.6 * dt; if (btn(5)) this.zoom -= 1.6 * dt;
       // navigation: d-pad, or the left stick pushed most of the way
       navX += (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); navY += (btn(12) ? 1 : 0) - (btn(13) ? 1 : 0);

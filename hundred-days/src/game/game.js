@@ -23,6 +23,7 @@ import { Errands } from './errands.js';
 import { Projects } from './projects.js';
 import { Stories, CHAINS } from './stories.js';
 import { Weather } from './weather.js';
+import { Action } from './action.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -116,6 +117,7 @@ async function build() {
   G.projects = new Projects(G);
   G.stories = new Stories(G);
   G.weather = new Weather(G);
+  G.action = new Action(G);
   G.sound = new Sound();
   if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
@@ -171,7 +173,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load(force = false) {
@@ -187,6 +189,7 @@ function load(force = false) {
     G.errands.load(s.errands);
     G.projects.load(s.projects);
     G.stories.load(s.stories);
+    G.action.load(s.action);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
 }
@@ -197,7 +200,7 @@ function newGame() {
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false; G.sacrifice = false;
-  G.projects.reset(); G.stories.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
+  G.projects.reset(); G.stories.reset(); G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.jobs = []; G.courier.delivered = 0;
@@ -237,6 +240,7 @@ function findInteractable() {
   G.projects.interactables(offer, score);
   G.stories.interactables(offer, score);
   G.weather.interactables(offer, score);
+  G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
   offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
@@ -494,6 +498,7 @@ function syncPadButtons() {
   const S = G.input.settings;
   $('#invertY').textContent = `Invert camera: ${S.invertY ? 'on' : 'off'}`;
   $('#lookSpeed').textContent = `Camera speed: ${S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal'}`;
+  $('#actionBtn').textContent = `Action moments: ${G.action?.enabled === false ? 'off' : 'on'}`;
   $('#rumbleBtn').textContent = `Rumble: ${S.rumble ? 'on' : 'off'}`;
 }
 
@@ -513,6 +518,7 @@ function openJournal() {
   if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${Q.bonus} days added to the Heartwell.`);
   tasks.push(...G.projects.journal());
   tasks.push(...G.stories.journal());
+  tasks.push(...G.action.journal());
   const people = G.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust).map((c) => {
     const st = G.events.stopped.find((e) => e.id === c.dna.id);
     return `<li><b>${c.trust ? c.name : 'Someone you never met'}</b> <small>${ROLE_LABEL[c.scheduleName]}</small><br><span class="pips">${pips(c.trust)}</span>${c.told ? ` <small>· ${c.told} of 3 stories</small>` : ''}${st ? ` <small>· stopped on day ${st.day}</small>` : ''}</li>`;
@@ -614,7 +620,7 @@ function updateHud(it) {
   $('#actBtn').hidden = !(it && !G.dialog);
   $('#actBtn').textContent = it?.label || '';
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
-  const satAll = sat + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried();
+  const satAll = sat + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried();
   if (satAll !== G._sat) { G._sat = satAll; $('#satchel').innerHTML = satAll ? `<div class="lbl">Satchel</div><ul>${satAll}</ul>` : ''; }
   const known = G.citizens.filter((c) => c.trust).length;
   $('#known').textContent = `${known}/${G.citizens.length} known`;
@@ -652,7 +658,7 @@ function tick(now) {
   }
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: [G.player, ...G.citizens] };
-  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); }
+  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); }
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
 
   // dialogue input
@@ -675,7 +681,7 @@ function tick(now) {
   // player
   const P = G.player;
   if (!paused) {
-    P.update(dt, G.dialog ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
+    P.update(dt, G.dialog || G.action.busy ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
     if (P.rationed && P.state === 'seated' && !G._rationSaid) { G._rationSaid = true; toast('A watchman taps the stool. “That’s your share for today, courier.”'); P.standUp(); }
     if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
       P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 }); G.rumble(0.8, 0.3, 600);
@@ -684,7 +690,7 @@ function tick(now) {
       G.fadeTo = true;
     }
   }
-  const it = paused || G.dialog ? null : findInteractable();
+  const it = paused || G.dialog || G.action.busy ? null : findInteractable();
   if (it && I.pressed.has('interact')) it.act();
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
   else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
@@ -806,6 +812,7 @@ function setQuality(name) {
 $('#invertY').onclick = () => { G.input.settings.invertY = !G.input.settings.invertY; G.input.saveSettings(); syncPadButtons(); };
 $('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.sensitivity < 0.8 ? 1 : S.sensitivity > 1.2 ? 0.6 : 1.5; G.input.saveSettings(); syncPadButtons(); };
 $('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
+$('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPadButtons(); };
 $('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
 $('#journalBtn').onclick = () => (G.dialog?.journal ? closeDialog() : openJournal());
 $('#resume').onclick = closeMenu;
@@ -822,6 +829,7 @@ document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality)));
 $('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on'; };
 $('#actBtn').onclick = () => { const it = findInteractable(); it?.act(); };
+for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('#actBtn').addEventListener(ev, () => { G.input.touchHold = on; });
 $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
@@ -831,6 +839,7 @@ window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpri
 build().then(() => {
   let q = null; try { q = localStorage.getItem('lhd-quality'); } catch (e) { /* */ }
   setQuality(params.get('quality') || q || (isMobile ? 'balanced' : 'high'));
+  syncPadButtons();
   $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on';
   $('#loading').remove();
   $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
