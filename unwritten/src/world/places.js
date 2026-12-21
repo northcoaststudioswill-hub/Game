@@ -27,6 +27,7 @@ export const PLACES = [
   { id: 'round', title: 'The Round', sub: 'a level floor, walled in by the beds', x: 240, z: -19, r: 11.5 },
   { id: 'cleft', title: 'The Cleft', sub: 'a way through the ridge, cut in rough steps', x: 253, z: 15, r: 6 },
   { id: 'brann', title: 'Brann\'s Dome', sub: 'fallen in, its floor left bare', x: 270, z: 37.5, r: 7.2 },
+  { id: 'pithead', title: 'The Pit-Head', sub: 'where the clay came up', x: 372, z: 48, r: 6.8 },
   { id: 'fallenspire', title: 'The Fallen Spire', sub: 'its top, lying out across the ring', x: 325, z: 54.4, r: 9 },
   { id: 'spirefloor', title: 'The Spire Floor', sub: 'a level ring round the spire\'s foot', x: 300, z: 36, r: 20.5 },
   { id: 'meru', title: 'Ahn-Meru', sub: 'the lower hollow, where the road ends', x: 300, z: 36, r: 52 },
