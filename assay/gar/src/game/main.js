@@ -8,7 +8,7 @@ import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, cloneCharacter } from '../char/crowd.js';
-import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
+import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { Fighter } from './fighter.js';
 import { FightCamera } from './camera.js';
@@ -75,7 +75,7 @@ const PAIRING = {
 };
 // The opening: what the Assay is and where he is. Kael's own narration from the canon opening, quoted; the plates are place names from the bible.
 const OPENING = [
-  { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[12, 9, 20], [-8, 1.5, 0]], [[10.5, 7.8, 18.6], [-8.5, 1.5, 0]]] },
+  { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[12, 9, 20], [-8, 1.5, 0]], [[6.4, 4.4, 15.2], [-1.2, 1.4, 4.6]]] },   // and down to him, standing in it (OURS)
   { cap: 'THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.', where: ['Teal\'s island', 'The vent stack · drawn from Riser Nine'], shot: [[[-14, 6, 10], [-26, 5.5, 0]], [[-14.8, 6.6, 10], [-26, 7.2, 0]]] },
   { cap: 'TWELVE HOUSES. REAL STEEL. ASSAYERS ON THE DAIS WRITE DOWN WHO IS WORTH KEEPING. THEY CALL IT THE ASSAY.', where: ['The board', 'Positions are provisional. Debts are not.'], shot: [[[3.6, 1.5, 11.2], [6.6, 1.95, 7.6]], [[4.0, 1.55, 10.6], [6.6, 1.9, 7.6]]] },
   { cap: 'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.', where: ['House Violet', 'Forty on the roll · no patron'], kael: [3.0, 1.0] },
@@ -149,7 +149,25 @@ const LINE_FACE = {
   'A ring of stones somebody laid for them. Cold.': 'mask',
 };
 G.lineFace = null;   // { face, until }
-function lineFace(t, d) { const f = LINE_FACE[t] || (t && t === String(t).toUpperCase() ? faceFor(t) : null);   /* his own lines are in capitals; one with no face written for it is read for one */ G.lineFace = f ? { face: f, until: d ? G.t + d : 1e9 } : null; }
+// A line with a thought that turns in it: the face changes on the word it turns on (OURS). [the words, the face from there]
+const TURN = {
+  'I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.': [['', 'mask'], ['I WAS BORN SIX', 'set'], ['THEY BURNED', 'grief'], ['THAT WAS MINE', 'shut']],
+  'SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.': [['', 'mask'], ['AND CAME UP', 'set'], ['TAKE THEIR WORLD', 'fury']],
+  'THEY THINK I AM ONE OF THEM.': [['', 'smirk'], ['OF THEM', 'mask']],
+  'I DID NOT COME UP HERE TO BE KIND.': [['', 'grief'], ['UP HERE', 'set']],
+  'HE SHARED HIS BREAD ON THE LIFT UP. HE ASKED ABOUT MY FAMILY. I LIED WELL.': [['', 'grief'], ['I LIED', 'mask']],
+  'HE SAID: I HOPE SHE WAS WORTH IT. I HAD NOT TOLD HIM THERE WAS A SHE.': [['', 'mask'], ['I HAD NOT', 'worry'], ['THERE WAS A SHE', 'grief']],
+  'SEREN WOULD NOT HAVE KNOWN ME. THAT WAS THE PRICE OF THE DOOR.': [['', 'grief'], ['THAT WAS', 'mask']],
+  'NEITHER HAVE I. I HAVE ONLY EVER LOST ONE THING.': [['', 'smirk'], ['I HAVE ONLY', 'mask'], ['LOST ONE', 'grief']],
+  'MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS. I AM AIMING, MARA.': [['', 'smirk'], ['I AM AIMING', 'set']],
+  'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.': [['', 'set'], ['I BROUGHT', 'fury']],
+  'Every breath I take is hers. So I get up.': [['', 'shut'], ['is hers', 'grief'], ['So I get', 'set']],
+  'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.': [['', 'grief'], ['EVERY TIME', 'mask']],
+};
+// when a line comes to a word of it, in seconds from its start: by the recording's length where there is one
+const onWord = (t, w, d = t.length * 0.045) => Math.max(0, t.indexOf(w)) / t.length * (Voice.len(null, t) || d);
+const lineFaceNow = () => { const L = G.lineFace; if (!L || L.until <= G.t) return null; let f = L.face; if (L.turn) for (const [at, x] of L.turn) if (G.t - L.t0 >= at) f = x; return f; };
+function lineFace(t, d) { const f = LINE_FACE[t] || (t && t === String(t).toUpperCase() ? faceFor(t) : null);   /* his own lines are in capitals; one with no face written for it is read for one */ G.lineFace = f ? { face: f, until: d ? G.t + d : 1e9, t0: G.t, turn: TURN[t]?.map(([w, x]) => [onWord(t, w), x]) } : null; }
 { const cap = ui.caption.bind(ui), clr = ui.clearCaption.bind(ui), voice = ui.voice.bind(ui);
   ui.caption = (t, d, ...r) => { lineFace(t, d); return cap(t, d, ...r); };
   ui.clearCaption = () => { if (G.lineFace?.until >= 1e9) G.lineFace = null; return clr(); };
@@ -158,7 +176,7 @@ function lineFace(t, d) { const f = LINE_FACE[t] || (t && t === String(t).toUppe
 function kaelFace() {
   const K = G.kael, a = K.state === 'action' ? K.action : null, c = a?.clip;
   if (G.el) return G.el.i >= 10 ? 'roar' : 'rage';                        // ELEVEN: the banked thing let out
-  if (K.state === 'down') return 'shut';
+  if (K.state === 'down') return (G.mode !== 'fight' && lineFaceNow()) || 'shut';   /* down, he is only his own voice: his eyes open on it */
   if (K.state === 'hit' || K.state === 'stagger') return 'hurt';
   if (K.state === 'getup') return 'strain';
   if (c) {
@@ -168,7 +186,7 @@ function kaelFace() {
     if (c.parry || a.name === 'turn' || (h && a.t <= h[0] - 0.14)) return 'strike';
     if (a.name === 'plunge' || a.name === 'divekick') return 'shout';
   }
-  const L = G.lineFace && G.lineFace.until > G.t ? G.lineFace.face : null;
+  const L = lineFaceNow();
   if (G.mode !== 'fight') return L || 'mask';                             // among them, he wears their face
   if (L) return L;
   if (K.guarding) return 'strike';
@@ -180,7 +198,14 @@ function kaelFace() {
 // never lost a single combat, so he fights amused until he is hurt; Dorian is sixteen, and frightened, and by the end
 // "HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST."
 // who is saying a taunt aloud, so that his mouth moves on it
-const tauntBy = (f, d = 1.7) => { G.talker = { f, until: G.t + d }; };
+const tauntBy = (f, d = 1.7, o = null) => { G.talker = { f, until: G.t + d, ...o }; };
+// the face a foe says a fight line with (OURS), and the one he says it with once he is hurt: Vant is laughing until he is not;
+// Dorian means every word of his. A line with no face here is read for one.
+const SAY_FACE = {
+  'WHO TRAINED YOU?': ['laugh', 'shaken'], 'YOU FIGHT LIKE A MINER!': ['jeer', 'stern'], 'YIELD, BOY!': ['laugh', 'fury'],
+  'I DO NOT WANT TO.': ['plead'], 'PLEASE.': ['plead'], 'WHO IS THIS FOR?': ['grief'],
+};
+const sayFace = (f, t) => { const s = SAY_FACE[t]; return s ? s[f.hp < f.maxHp * 0.5 ? s.length - 1 : 0] : faceFor(t); };
 const talking = (f) => !!G.talker && G.talker.f === f && G.talker.until > G.t;
 // Direction for the moments between fights (OURS): where a man looks, the face he wears, while a scene holds him.
 // A cue outlasts nothing: each scene clears its own, and a fight starting clears them all.
@@ -191,14 +216,29 @@ function cue(f, o) { if (!f) return; if (o === null) G.cue.delete(f); else G.cue
 const nodAt = (to, by) => { const p = to.headPos ? to.headPos() : to.clone(); if (by && talking(by)) p.y += Math.sin(G.t * 6.3) * 0.05 + Math.sin(G.t * 2.1) * 0.03; return p; };
 // the faces the people after the Ford rest in and wear when they are worn down (OURS)
 const BOSS_FACE = { ansa: ['stern', 'strain'], oria: ['set', 'strain'], corin: ['worry', 'grief'], voss: ['cool', 'stern'], lucan: ['cool', 'strain'] };
-const FOE_FACES = { vant: ['cool', 'stern', 'strike', 'shout', 'hurt', 'shut', 'strain'], dorian: ['worry', 'fear', 'strike', 'shout', 'hurt', 'shut', 'strain'] };
+const GALLERY = new THREE.Vector3(0, 3.3, 83.8);   // the sealed room's gallery, for the two men under it to look up at
+const FOE_FACES = { vant: ['cool', 'laugh', 'laugh_t', 'jeer', 'jeer_t', 'stern', 'strike', 'shout', 'hurt', 'strain'], dorian: ['worry', 'plead', 'plead_t', 'fear', 'flinch', 'hurt', 'grief', 'strain'] };
+// How the two of them stand between blows (OURS: a look, not a rule; the guard under it is the same guard). Vant is easy and
+// open until it stops being a game, then there is a hand on his ribs. Dorian holds what he was taught too close, puts a hand up
+// when he asks, and by the end is down behind the blade.
+function carriage(f) {
+  const h = f.hp / f.maxHp, t = talking(f), v = f === G.vant;
+  const n = v ? (h > 0.75 ? (t ? 'easyTalk' : 'easy') : h > 0.5 ? null : 'nursed') : t ? 'beg' : h > 0.5 ? 'dread' : 'last';
+  f.pose = f.composed() ? n : null;   /* a blow, a parry, a fall: his own, untouched */
+  if (f.stood === n) return; f.stood = n;
+  const S = f.anim.moves.stances, g = S.guard0 || (S.guard0 = S.guardHigh);
+  S.guardHigh = !n ? g : v ? { ...S[n], R: g.R } : S[n];
+}
 function foeFace(f, rest, worn) {
   const a = f.state === 'action' ? f.action : null, c = a?.clip;
   if (f.state === 'down') return 'shut';
   if (f.state === 'hit' || f.state === 'stagger') return 'hurt';
   if (f.state === 'getup') return 'strain';
-  if (c?.hit && a.t > c.hit[0] - 0.14 && a.t < c.hit[1] + 0.12) return c.big || c.guardBreak || c.launch ? 'shout' : 'strike';
+  if (talking(f) && G.talker.face) return G.talker.face;   /* what he is saying is on his face, even with the blade going */
+  if (c?.hit && a.t > c.hit[0] - 0.14 && a.t < c.hit[1] + 0.12) return f === G.dorian ? 'flinch' : c.big || c.guardBreak || c.launch ? 'shout' : 'strike';
   if (G.mode !== 'fight') return rest;
+  if (f === G.vant && f.hp < f.maxHp * 0.5 && f.hp >= f.maxHp * 0.35) return 'shaken';   /* "HE IS AFRAID NOW." */
+  if (f === G.dorian && f.hp < f.maxHp * 0.5) return f.hp < f.maxHp * 0.25 ? worn : 'fear';
   return f.hp < f.maxHp * 0.35 ? worn : rest === 'cool' ? (f.hp < f.maxHp * 0.7 ? 'stern' : 'cool') : rest;
 }
 // one line at a time in a fight: each waits for the last to finish, with a breath between (VGAP). The audio itself
@@ -209,7 +249,7 @@ function speak(t, d) { ui.voice(t, d); const v = Voice.len(null, t); vBusy = G.t
 function say(t, d = 3.2) { d = Math.max(d, Voice.len(null, t) + 0.3); if (vTalk()) { if (vq.length < 2) vq.push([t, d]); } else speak(t, d); }
 function pumpVoice() { if (vq.length && !vTalk()) { const [t, d] = vq.shift(); speak(t, d); } }
 // a foe's line: only into a gap, never over Kael or another foe; false says it was not said, so it is kept for later
-function foeSays(f, t, who) { if (vTalk()) return false; const v = Voice.len(who, t); tauntBy(f, Math.max(1.7, v)); ui.taunt(t, undefined, who); vBusy = G.t + Math.max(1.7, v) + VGAP; vHard = vBusy + 6; return true; }
+function foeSays(f, t, who) { if (vTalk()) return false; const v = Voice.len(who, t); tauntBy(f, Math.max(1.7, v), { face: sayFace(f, t), look: t === 'WHO IS THIS FOR?' ? GALLERY : null }); ui.taunt(t, undefined, who); vBusy = G.t + Math.max(1.7, v) + VGAP; vHard = vBusy + 6; return true; }
 // the fight is over: drop what is waiting and let the line in the air finish before the ending speaks
 async function hush(max = 4) { vq.length = 0; const end = G.t + max; while (G.t < end && vTalk()) await wait(0.1); vBusy = 0; vHard = 0; }
 
@@ -278,7 +318,7 @@ async function buildCast() {
   await yieldFrame();
   const kc = await buildCharacterAsync(KAEL, { quality: P.char }, SLICE); mark('kael');
   await yieldFrame();
-  const vc = await buildCharacterAsync({ ...VANT, expressive: true }, { quality: P.char }, SLICE); mark('vant');
+  const vc = await buildCharacterAsync(CAPTAIN, { quality: P.char }, SLICE); mark('vant');
   G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true, guardBlocks: 3 });
   G.kael.onLand = (how) => { if (how === 'plunge' && G.mode === 'fight') plungeLand(); };
   G.kael.fuelSec = 6; G.kael.liftCap = 3.0;   /* his boots: a longer burn and a higher ceiling than the jump ever gave */
@@ -293,7 +333,7 @@ async function buildCast() {
   // the watchers in the tree line
   G.watchers = [];
   await yieldFrame();
-  const watch = [[LUCAN, [-1.8, -12.6], 0.0, 0.36]];   // figures in the tree line, a thumb high: they were 700,000 triangles between them
+  const watch = [[{ ...LUCAN, expressive: true }, [-1.8, -12.6], 0.0, 0.36]];   // figures in the tree line, a thumb high: they were 700,000 triangles between them
   if (P.watchers) watch.push([TEAL_CADET, [5.5, -11.2], -0.3, 0.3], [VIOLET_CADET, [-6.2, 8.4], 2.6, 0.3]);
   for (const [def, [x, z], f, q] of watch) {
     const c = await buildCharacterAsync(def, { quality: q * P.char }, SLICE);
@@ -311,6 +351,8 @@ async function buildCast() {
   // his faces, painted a few at a time between frames, once the cast is whole
   if (kc.expr) kc.expr.cap = Infinity;
   if (kc.expr) for (const _ of kc.expr.warm(renderer)) await new Promise(r => setTimeout(r, 0));
+  if (G.lucan.c.expr) for (const _ of G.lucan.c.expr.warmSome(['curious'], renderer)) await new Promise(r => setTimeout(r, 0));
+  if (vc.expr) vc.expr.cap = Math.max(vc.expr.cap, 14);   /* the two men with the most to say keep a few more faces than the rest */
   if (vc.expr) for (const _ of vc.expr.warmSome(FOE_FACES.vant, renderer)) await new Promise(r => setTimeout(r, 0));
   warmAll(); mark('compile cast');
   if (Q.get('prof')) console.log('cast', JSON.stringify(bootT), Math.round(performance.now() - bt0));
@@ -328,6 +370,7 @@ async function buildPool() {
     const dc = await buildCharacterAsync(DORIAN, { quality: P.char * 0.85 }, SLICE);
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
+    if (dc.expr) dc.expr.cap = Math.max(dc.expr.cap, 14);
     if (dc.expr) for (const _ of dc.expr.warmSome(FOE_FACES.dorian, renderer)) await new Promise(r => setTimeout(r, 0));
     G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => foeSays(G.dorian, PAIRING.taunt[i % 3], 'Dorian'); Voice.prime('Dorian', PAIRING.taunt[0]);
   }
@@ -375,6 +418,8 @@ function warmAll(sc = scene, cam = camera) {
 const wait = (s) => new Promise(r => { const end = G.t + s; const chk = () => ((G.t >= end && !G.dev?.hold) || G.skipShot ? (G.skipShot = false, r()) : setTimeout(chk, 30)); chk(); });
 // how long a line stays up: long enough to be read, and any button moves it on
 const readT = (t, min = 2.6) => Math.max(min, t.length * 0.045 + 0.7, Voice.len(null, t) + 0.4);   /* long enough for him to say it, where it is recorded */
+// a stretch of a scene with things that happen inside it: [seconds in, what]. Moved on early, what was left still happens
+const hold = (s, ...bs) => { const t0 = G.t; let on = true; const chk = () => { while (bs.length && G.t - t0 >= bs[0][0]) bs.shift()[1](); if (on && bs.length) setTimeout(chk, 30); }; chk(); return wait(s).then(() => { on = false; for (const b of bs.splice(0)) b[1](); }); };
 // a caption held for its time, or for as long as his recording of it runs if that is longer
 const capW = (t, d, w) => { const v = Voice.len(null, t); ui.caption(t, v ? Math.max(d, v + 0.3) : d); return wait(v ? Math.max(w, v + 0.25) : w); };
 async function runIntro() {
@@ -388,13 +433,15 @@ async function runIntro() {
   G.cam.cut([[-9, 6.5, 12], [0, 0.6, -3]], [[-3.5, 4.2, 9.5], [0, 0.9, -2.5]], 3.6);
   K.move.set(0, -0.25);
   ui.card(TEXT.intro[0][0], null, 3.0); await capW(TEXT.intro[0][1], 3.2, 3.4);
+  K.move.set(0, 0); K.vel.set(0, 0, 0); K.pos.set(0.5, 0, 1.6); K.facing = Math.PI; K.place(); K.anim.replant(); K.anim.cape?.teleport();   /* he stops short of him: with the lines spoken he was wading on past Vant's shoulder */
   // 2: Vant, the salute
-  G.cam.cut(closeUp(V, 2.6, -0.9, 0.1), closeUp(V, 2.1, -0.55, 0.04), 3.6);   /* from his other side: the watcher on the far bank was standing out of the top of his head */
-  V.act('salute'); V.state = 'cine';
-  { const t = TEXT.intro[1][1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  G.cam.cut(closeUp(V, 2.6, -0.9, 0.1), closeUp(V, 1.45, -0.4, 0.0), 5);   /* from his other side: the watcher on the far bank was standing out of the top of his head */
+  V.act('salute'); V.state = 'cine'; cue(V, { look: () => K.headPos(), face: 'cool' });
+  // (OURS) the courtesy first, and then himself: the hand goes to the hip and he is laughing before the line is over
+  { const t = TEXT.intro[1][1]; ui.caption(t, readT(t) + 0.2); await hold(readT(t), [1.9, () => { V.pose = 'easy'; }], [Math.max(2.4, onWord(t, 'HE HAS NEVER')), () => cue(V, { face: 'laugh' })]); }
   // 3: Kael, in the water to the shin
   K.move.set(0, 0); K.vel.set(0, 0, 0); K.facing = Math.PI;
-  G.cam.cut(closeUp(K, 2.4, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
+  G.cam.cut(closeUp(K, 2.1, -0.6, 0.1), closeUp(K, 1.35, -0.34, 0.0), 3.6); cue(K, { look: () => V.headPos() });
   ui.flash(); G.cam.shake(0.25);
   await capW(TEXT.intro[2][1], 3.0, 2.8);
   startFight();
@@ -405,7 +452,7 @@ async function shortIntro() {
   const K = G.kael, V = G.vant;
   K.pos.set(0.4, 0, 3.4); K.facing = Math.PI; K.place(); K.anim.replant();
   G.cam.cut(closeUp(V, 3.0, -1.0, 0.14), closeUp(V, 2.2, -0.6, 0.05), 2.4);
-  V.act('salute'); V.state = 'cine';
+  V.act('salute'); V.state = 'cine'; V.pose = 'easy'; cue(V, { look: () => K.headPos(), face: 'cool' }); setTimeout(() => { if (G.mode === 'intro') cue(V, { face: 'laugh' }); }, 1300);
   ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2, ui.cal(19));
   await wait(2.3);
   startFight();
@@ -438,7 +485,7 @@ async function secondWind() {
   showCarried();
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
-  for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; } }
+  for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; f.pose = 'easy'; cue(V, { look: () => head(K), face: 'cool' }); } }   /* he thinks it is over */
   G.time.slow = 0;
   { /* if he fell against the edge of the ground, draw him in so his head is not in the wall */
     const a = G.world.arena, h = head(K);
@@ -449,6 +496,7 @@ async function secondWind() {
   ui.setBloom(true); Audio.play('heart');
   await capW(TEXT.second, 3.6, 3.2);
   ui.setBloom(false);
+  if (G.enc === 'duel') { V.pose = null; cue(V, { face: 'shaken' }); }   /* nobody has ever got up in front of him */
   K.hp = K.maxHp * (G.mods.windFull ? 1 : 0.55); K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
   // he gets up into a crowd: whoever is standing over him is thrown back a step
   if (G.enc === 'room') for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); }
@@ -459,6 +507,7 @@ async function secondWind() {
   }
   await wait(1.0);
   if (G.enc === 'duel') V.state = 'idle';
+  cue(V, null);
   G.cam.release(); ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.mode = 'fight';
 }
@@ -478,7 +527,7 @@ async function memoryBreaks() {
   Audio.play('lose'); G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.slow = 1.2;
   // the men stop where they are and look at him: nobody cheers in the Assay (OURS: staging)
   const K = G.kael; cue(K, { face: 'shut' });
-  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: 'cool' }); }
+  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: f === G.dorian ? 'grief' : 'cool' }); if (f === G.dorian) f.pose = 'shrink'; if (f === G.vant) f.pose = null; }   /* Dorian did not want to win it either */
   await wait(0.8);
   // under the cut, any swing still in the air is let go: they stand, blades down
   for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); if (f.anim) { f.anim.override = null; f.anim.stop(0.35); } }
@@ -496,27 +545,38 @@ async function victory() {
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
   G.time.slow = 1.4;
+  V.pose = null; G.talker = null; cue(K, { look: () => head(V) });
   await hush(3); ui.fin(...TEXT.fin);
   await wait(2.2);
-  G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
+  K.pose = 'low'; G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.6);
   bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], TEXT.outro.slice(0, 3).map(x => x[1])); saveLedger(G.ledger);
   ui.card(TEXT.win, null, 2.4);
   await wait(2.6);
   // the outro (canon) plays in full the first time it is earned; after that the record is enough
   if (!G.run || !G.ledger.seen.fordTaken) {
-    await capW(TEXT.outro[0][1], 3.0, 3.0);
-    const L = G.lucan.c.root.position;
-    G.cam.cut([[K.pos.x + 2, K.pos.y + 3.5, K.pos.z + 6], [K.pos.x, 1.2, K.pos.z]], [[K.pos.x + 1, 3.5, K.pos.z + 3], [L.x, L.y + 1.4, L.z]], 3);
+    // (OURS) Vant's eyes, looking up out of the river at the man who put him there; then Kael, checking
+    const turn = (x, z) => { K.facing = Math.atan2(x - K.pos.x, z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); };
+    { const t = TEXT.outro[0][1]; faceOnFloor(V, K.pos.x, K.pos.z, 3.4); cue(V, { face: 'shaken', look: () => camera.position });
+      ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'I CHECK') - 0.1, () => { turn(V.pos.x, V.pos.z); G.cam.cut(closeUp(K, 2.0, 0.5, -0.2), closeUp(K, 1.4, 0.34, -0.12), 2.6); }]); }
+    // over his shoulder, up to the trees
+    const L = G.lucan.c.root.position, eye = () => G.lucan.c.bones.head.getWorldPosition(new THREE.Vector3());
+    turn(L.x, L.z); cue(V, null); cue(K, { look: eye });
+    { const l = Math.hypot(L.x - K.pos.x, L.z - K.pos.z) || 1, ux = (L.x - K.pos.x) / l, uz = (L.z - K.pos.z) / l, y = K.pos.y, at = (b, s, h) => [[K.pos.x - ux * b - uz * s, y + h, K.pos.z - uz * b + ux * s], [L.x, L.y + 1.5, L.z]];
+      G.cam.cut(at(3.0, 0.95, 2.05), at(1.9, 0.8, 1.95), 3.2); }
     await capW(TEXT.outro[1][1], 3.0, 3.0);
     const lf = { c: G.lucan.c, forward: () => new THREE.Vector3(Math.sin(G.lucan.c.root.rotation.y), 0, Math.cos(G.lucan.c.root.rotation.y)) };
-    G.cam.cut(closeUp(lf, 2.4, 0.6, 0.06), closeUp(lf, 1.9, 0.4, 0.02), 3);
+    G.cam.cut(closeUp(lf, 2.4, -0.75, 0.06), closeUp(lf, 1.5, -0.45, 0.02), 4);   /* from his left: on the other side the standard's pole stood across his face */
     await capW(TEXT.outro[2][1], 3.0, 3.0);
     ui.clearCaption();
-    ui.setVeil(true); ui.card(TEXT.outro[3][0], null, 0);
+    // and what Kael looks back at him with
+    G.cam.cut(closeUp(K, 1.7, -0.5, -0.05), closeUp(K, 1.35, -0.38, -0.05), 2); cue(K, { face: 'set' });
+    await hold(1.7, [0.7, () => cue(K, { face: 'fury' })]);
+    ui.setVeil(true); ui.card(TEXT.outro[3][0], null, 0); Voice.play(null, TEXT.outro[3][0], 'fin');
     await wait(2.4);
     ui.hideCard();
   } else { ui.setVeil(true); await wait(0.7); }
+  K.pose = null; cue(K, null); cue(V, null);
   if (G.run) {
     G.ledger.seen.fordTaken = (G.ledger.seen.fordTaken || 0) + 1; saveLedger(G.ledger); G.run.felled += 1;   /* Vant */
     if (G.run.i >= G.run.rooms.length - 1) return endRun('taken');
@@ -735,9 +795,11 @@ async function opening() {
     else G.cam.cut(o.shot[0], o.shot[1], 6);
     ui.where(o.where?.[0], o.where?.[1]);
     ui.caption(o.cap, 0);
-    await wait(Math.max(3.2, o.cap.length * 0.045, Voice.len(null, o.cap) + 0.35));
+    // (OURS) her washer, when he comes to her; his hand is down again before the next line, and he is one of them
+    const burned = o.cap.indexOf('THEY BURNED MY WIFE') > 0; K.pose = null;
+    await hold(Math.max(3.2, o.cap.length * 0.045, Voice.len(null, o.cap) + 0.35), ...(burned ? [[onWord(o.cap, 'THEY BURNED') - 0.3, () => { K.pose = 'washer'; }]] : []));
   }
-  ui.where(null); ui.clearCaption(); cue(K, null);
+  K.pose = null; ui.where(null); ui.clearCaption(); cue(K, null);
   G.ledger.seen.opening = 1; saveLedger(G.ledger);
   ui.setVeil(true); await wait(0.7);
 }
@@ -1028,22 +1090,25 @@ async function pairingRoom(day, A, first) {
   // (OURS) he holds the blade low and does not raise it until he has to; the two of them on each other's face, and up
   // at the gallery when the voice comes down from it
   const gal = new THREE.Vector3(cx, 3.1, cz - 6.2);
-  D.pose = 'low'; cue(D, { face: 'worry' }); cue(K, { look: () => D.headPos() });
+  D.pose = 'shrink'; cue(D, { face: 'worry' }); K.pose = 'low'; cue(K, { look: () => D.headPos() });   /* neither of them has raised a blade yet */
   G.cam.cut([[cx, 5.2, cz + 8.5], [cx, 0.8, cz]], [[cx, 3.2, cz + 6.2], [cx, 1.0, cz]], 3.4);
   await wait(0.25);
   ui.setVeil(false); ui.card('NIGHT ONE', 'The Pairing', 2.6, ui.cal(1, true), first ? 'strip' : '');
   await wait(2.6);
   { const t = PAIRING.intro[0]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
-  G.cam.cut(closeUp(D, 1.75, 0.6, 0.06), closeUp(D, 1.4, 0.42, 0.02), 4.2);
-  { const t = PAIRING.intro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  G.cam.cut(closeUp(D, 1.75, 0.6, 0.06), closeUp(D, 1.1, 0.34, 0.0), 5.4);
+  // he knows him: he tries a smile across the room at the man he gave half his bread to, and it does not hold
+  { const t = PAIRING.intro[1]; ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'HE SHARED') + 0.2, () => cue(D, { face: 'warm' })], [onWord(t, 'HE IS THE'), () => cue(D, { face: 'worry' })], [onWord(t, 'YOUNGEST') + 0.5, () => cue(D, { face: 'plead' })]); }
   // the gallery, seen from between the two of them
   G.cam.cut([[cx, 1.5, cz + 1.6], [cx, 3.0, cz - 6.2]], [[cx, 1.6, cz + 0.9], [cx, 3.15, cz - 6.2]], 3.6);
   setTimeout(() => { cue(D, { look: gal, face: 'fear' }); cue(K, { look: gal }); }, 500);
   { const t = PAIRING.intro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
-  cue(K, { look: () => D.headPos() }); cue(D, { look: () => K.headPos(), face: 'fear' });
-  G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.02), 2.4);
-  ui.flash(); G.cam.shake(0.2); await capW(PAIRING.intro[3], 2.6, 2.4);
-  D.state = 'idle'; D.pose = null; G.cue.clear();
+  // Dorian's face when it has sunk in; then Kael's, and the blade coming up on the word
+  cue(K, { look: () => D.headPos() }); cue(D, { look: () => K.headPos(), face: 'plead' }); ui.clearCaption();
+  G.cam.cut(closeUp(D, 1.5, -0.45, 0.02), closeUp(D, 1.35, -0.4, 0.0), 1.2); await wait(1.1);
+  G.cam.cut(closeUp(K, 2.0, -0.6, 0.08), closeUp(K, 1.35, -0.36, 0.0), 2.8);
+  ui.flash(); G.cam.shake(0.2); { const t = PAIRING.intro[3]; ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'UP HERE'), () => { K.pose = null; }]); }
+  D.state = 'idle'; D.pose = K.pose = null; G.cue.clear();
   if (!G.ledger.seen.taught || Q.get('teach')) { G.tut = { i: -1, t: 0, n: 0, x0: K.pos.clone() }; nextLesson(); }
   K.fury = Math.max(K.fury, 10);   // canon: the Pairing opens with a tenth of the reserve
   startFight();
@@ -1084,6 +1149,15 @@ function tutorTick() {
   if (done && !T.ok) { T.ok = G.t; ui.lessonDone(); }
   if (T.ok && G.t - T.ok > 0.9) { T.ok = 0; nextLesson(); }
 }
+// the face of a man on his back: from over his chest, a little to the side (x, z) is on; the other side if Kael is standing there
+function faceOnFloor(F, x, z, d) {
+  const hp = head(F), v = new THREE.Vector3(hp.x - F.pos.x, 0, hp.z - F.pos.z), K = G.kael.pos;
+  if (v.lengthSq() < 0.01) v.set(Math.sin(F.facing), 0, Math.cos(F.facing)); v.normalize();
+  const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * (x - hp.x) + sd.z * (z - hp.z) < 0) sd.negate();
+  const c = hp.clone().addScaledVector(sd, 0.85).addScaledVector(v, -0.5); if (Math.hypot(c.x - K.x, c.z - K.z) < 1.0) sd.negate();
+  const at = (a, h, f) => [hp.clone().addScaledVector(sd, a).addScaledVector(v, f).setY(hp.y + h).toArray(), hp.clone().addScaledVector(v, -0.1).toArray()];
+  G.cam.cut(at(1.05, 1.4, -0.6), at(0.55, 0.85, -0.38), d);
+}
 async function pairingOut() {
   const K = G.kael, D = G.dorian, run = G.run;
   if (G.room.spar) {
@@ -1095,16 +1169,13 @@ async function pairingOut() {
   ui.hud(false);
   ui.card(PAIRING.win, null, 2.2);
   await wait(1.8);
-  { // he is on the floor: from his side, his face nearest, the length of him going away (not up his legs)
-    const hp = head(D), [ax, az] = ARENAS.pairing.c, v = new THREE.Vector3(hp.x - D.pos.x, 0, hp.z - D.pos.z);
-    if (v.lengthSq() < 0.01) v.set(Math.sin(D.facing), 0, Math.cos(D.facing)); v.normalize();
-    const sd = new THREE.Vector3(v.z, 0, -v.x); if (sd.x * (ax - hp.x) + sd.z * (az - hp.z) < 0) sd.negate();
-    const at = (d, h, f) => [hp.clone().addScaledVector(sd, d).addScaledVector(v, f).setY(hp.y + h).toArray(), hp.clone().addScaledVector(v, -0.3).toArray()];
-    G.cam.cut(at(1.9, 1.15, 0.35), at(1.5, 0.9, 0.25), 5); }
+  D.pose = null; faceOnFloor(D, ...ARENAS.pairing.c, 5);
   // (OURS) he says it from the floor, to the man standing over him; Kael's blade goes down, and his eyes stay on him
-  K.pose = 'low'; cue(K, { look: () => D.headPos() }); cue(D, { face: 'grief', look: () => K.headPos() });
-  setTimeout(() => { if (G.mode === 'cine') G.talker = { f: D, until: G.t + 1.5 }; }, 700);
-  { const t = PAIRING.outro[0]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  K.pose = 'low'; cue(K, { look: () => D.headPos() }); cue(D, { face: 'plead', look: () => K.headPos() });
+  // his half of the line on his face; then, from the floor, Kael's, when he hears what was said
+  { const t = PAIRING.outro[0], said = onWord(t, 'I HAD NOT'); ui.caption(t, readT(t) + 0.8);
+    await hold(readT(t) + 0.6, [onWord(t, 'I HOPE'), () => tauntBy(D, said - onWord(t, 'I HOPE') - 0.15)], [said - 0.1, () => cue(D, { face: 'shut' })],
+      [said + 0.15, () => { K.facing = Math.atan2(D.pos.x - K.pos.x, D.pos.z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); G.cam.cut(closeUp(K, 1.9, 0.45, -0.5), closeUp(K, 1.45, 0.3, -0.34), 3.4); }]); }
   G.talker = null; K.pose = null; cue(D, null);
   ui.setVeil(true); await wait(0.7);
   D.c.root.visible = false; D.trail.on = false;
@@ -1117,9 +1188,9 @@ async function pairingOut() {
     G.cam.cut(at(3.1, 1.15, 1.7), at(2.5, 1.0, 1.65), 5); }
   cue(K, { look: new THREE.Vector3(cx - 0.5, 1.5, cz - 6.8) });   /* on the door they took him out by */
   { const t = PAIRING.outro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
-  G.cam.cut(closeUp(K, 2.3, 0.75, -0.32), closeUp(K, 1.8, 0.55, -0.26), 3.2);   /* from below his eyeline, so the gallery stands behind him, not the dark */
+  G.cam.cut(closeUp(K, 2.2, 0.72, -0.32), closeUp(K, 1.4, 0.44, -0.2), 4.4); K.pose = 'washer';   /* from below his eyeline, so the gallery stands behind him, not the dark */
   { const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)); cue(K, { look: K.pos.clone().addScaledVector(fw, 2.6).setY(0.85) }); }   /* and then at nothing, at the floor */
-  { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.2); await wait(readT(t) + 0.2); }
+  { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.6); await hold(readT(t) + 0.6, [onWord(t, 'THAT WAS') + 0.2, () => { K.pose = null; const fw = K.forward(); cue(K, { look: K.pos.clone().addScaledVector(fw, 6).setY(1.6) }); }]); }   /* the hand comes off her washer, his head comes up, and the face he wears here goes on */
   ui.clearCaption(); G.cue.clear();
   const opts = offer(run, G.ledger);
   if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the Assay.', opts));
@@ -3062,6 +3133,8 @@ function loop(now) {
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;
   K.c.expr?.update(dt * ts, (G.mode !== 'fight' && cueOf(K)?.face) || kaelFace(), talking(K));
+  if (G.mode === 'fight') { for (const f of G.foes) if (f === G.vant || f === G.dorian) carriage(f); }
+  else for (const f of [G.vant, G.dorian]) if (f?.c.root.visible) f.c.wear.uTele.value *= Math.exp(-dt * 9);   /* a scene can stop him in the middle of a wind-up: the glow of it does not stay on him */
   if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, cueOf(G.vant)?.face || foeFace(G.vant, 'cool', 'strain'), talking(G.vant));
   if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, cueOf(G.dorian)?.face || foeFace(G.dorian, 'worry', 'fear'), talking(G.dorian));
   for (const f of G.foes) if (f.faces && f.c.expr && f.c.root.visible) f.c.expr.update(dt * ts, cueOf(f)?.face || foeFace(f, f.faces[0], f.faces[1]), talking(f));
@@ -3070,6 +3143,7 @@ function loop(now) {
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   if (G.walk && G.mode === 'cine') for (const o of G.walk.folk) { if (o.guard || o.f === G.walk.foe || !o.f.c.root.visible) continue; const sp = G.talkSp && G.talkSp !== o.f ? G.talkSp : K; if (o.f.pos.distanceTo(K.pos) < 4.5 || G.talkSp === o.f) o.f.anim.look = nodAt(sp, o.f); }   /* in a scene, the camp turns to whoever is talking */
   for (const [f, c] of G.cue) if (c.look && G.mode !== 'fight') f.anim.look = typeof c.look === 'function' ? c.look() : c.look;
+  if (G.mode === 'fight' && G.talker?.look && talking(G.talker.f)) G.talker.f.anim.look = G.talker.look;   /* a line meant for somebody else in the room */
   bizAll();   /* the camp's business goes on round whoever is talking */
   for (const f of all) {
     if (f.blade) { f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3())); f.prevBase.copy(f.blade.base.getWorldPosition(new THREE.Vector3())); }
@@ -3107,7 +3181,7 @@ function loop(now) {
     else if (V.state === 'down' && V.hp > 0 && V.t > 1.3) V.getUp();
   }
   // watchers: they breathe and watch
-  for (const w of G.watchers) { const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
+  for (const w of G.watchers) { const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; if (w.c.expr) { w.c.expr.update(dt, 'curious'); w.an.look = (w.eye || (w.eye = new THREE.Vector3())).set(hp.x, hp.y + 1.55, hp.z); } w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
   pumpVoice();
   G.fx.update(dt * ts);
   // the camera holds Kael and whoever he is fighting
@@ -3121,7 +3195,7 @@ function loop(now) {
   if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', false); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
-  if (!G.el) { const w = K.c.wear, want = K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
+  if (!G.el) { const w = K.c.wear, want = G.mode === 'cine' && (G.enc === 'duel' || G.room?.kind === 'pairing') ? 0 : K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
   // the picture tightens in the big moments: the count, a full reserve, slow motion, a man nearly down
   { const want = G.el ? 1 : Math.max(G.time.slow > 0 ? 0.7 : 0, G.mode === 'fight' && K.fury >= 100 ? 0.3 : 0, G.mode === 'fight' && K.hp < K.maxHp * 0.3 ? 0.6 : 0);
     G.tense = (G.tense || 0) + (want - (G.tense || 0)) * Math.min(1, dt * (want > (G.tense || 0) ? 9 : 2.5)); ui.tension(G.tense, G.t); }

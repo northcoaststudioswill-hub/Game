@@ -53,6 +53,10 @@ export const VANT = {
   move: { cadence: 0.92, stride: 1.0, stance: 0.9, guardHigh: 1.1, lean: 1, bounce: 0.6, anticipation: 1.15, recovery: 0.95, turn: 0.9, formal: 1.0, confidence: 0.95, nerves: 0.05 },
 };
 
+// Vant as he is met at the Ford (OURS): the captain's short teal cape, which nobody else in teal wears. Kept off VANT,
+// because the Veys, the Wardens and Teal's line are built from him.
+export const CAPTAIN = { ...VANT, expressive: true, gear: { ...VANT.gear, cape: { w: 0.3, len: 0.62, color: '#1d6a66', hem: '#cdb27c', lining: '#12302f' } } };
+
 // Lucan Aurel, Celestine's son: on the ridge at the Ford, watching. Gold cloak lined in blue, a circlet, finned pauldrons.
 export const LUCAN = {
   name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',
@@ -87,11 +91,13 @@ export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorr
 // Canon gives no description: everything below is PROVISIONAL. Not yet sorted into a House, so no House colour.
 export const DORIAN = { ...VANT, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true, expressive: true,
   height: 1.7, skin: '#e0b894', lip: '#b98070',
-  build: { ...VANT.build, shoulders: 0.19, chest: 0.96, muscle: 0.9, neckW: 0.94, head: 1.04 },
+  build: { ...VANT.build, shoulders: 0.19, chest: 0.96, muscle: 0.9, neckW: 0.94, neck: 1.0, head: 1.04 },
   face: { jaw: 0.94, chin: 0.96, cheek: 1.1, narrow: 1.02, faceLen: 0.95, eyeSize: 1.12, eyeSpacing: 1.0, eyeTilt: -2, eyeSharp: 0.2, lidOpen: 0.86, nose: 0.92, mouth: 0.96, brow: 0.0015, browAngle: -1.2, browArch: 1.0, browThick: 0.95, smile: 0.0, iris: '#6a7f9a', irisSize: 0.58, browCol: '#5a4028' },
   hair: { style: 'crop', color: '#7a5634', seed: 23 },
-  palette: { plate: '#e8e1d0', gilt: '#c9ad74', cloth: '#7c7a74', under: '#3a3936', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#8f7a5a', steel: '#d6dade', accent: '#8c8a84' },
-  gear: { cuirass: { plackart: false, sun: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, tassetLen: 0.28, sword: { len: 0.84, width: 0.022, guard: 0.16 } },
-  move: { ...VANT.move, formal: 0.8, confidence: 0.35, nerves: 0.6 },
+  palette: { plate: '#e8e1d0', gilt: '#c9ad74', cloth: '#a3967c', under: '#3a3936', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#8f7a5a', steel: '#d6dade', accent: '#8c8a84' },
+  gear: { cuirass: { plackart: false, sun: false }, gorget: false, fauld: 1, pauldron: { size: 1.02, lames: 0 }, tassetLen: 0.28, sword: { len: 0.84, width: 0.022, guard: 0.16 },
+    // (OURS) an undyed tabard, because no House has him yet; plate cut for somebody wider; the pouch the bread came out of
+    tabard: { len: 0.2, w: 0.08 }, belt: true, kit: [['pouch', 0.8]] },
+  move: { ...VANT.move, formal: 0.8, confidence: 0.35, nerves: 0.6, tremble: 1 },
 };
 export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN };

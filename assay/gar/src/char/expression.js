@@ -53,6 +53,20 @@ export const EXPR = {
   worry:  { brow: 0.0002, browIn: 0.0052, knit: 0.6, arch: 0.8, lid: 0.84, smile: -0.3, browOut: -0.0012 },
   // fear: eyes wide, the brows up and drawn in, the mouth open
   fear:   { brow: 0.0022, browIn: 0.0048, knit: 0.7, lid: 1.18, low: 1.06, smile: -0.4, open: 0.0045, shape: 'oval', wide: 0.85, browOut: -0.0006 },
+
+  // ---- Dorian, Vant and Lucan (OURS). `talk` is how far the mouth opens on a word, for a face made to be spoken with.
+  // Dorian asking not to: the brows climbing in the middle, the eyes wet and wide, the mouth pulled down at the corners
+  plead:  { brow: 0.0018, browIn: 0.0074, knit: 0.9, arch: 0.7, lid: 1.04, low: 1.0, smile: -0.7, open: 0.0008, wide: 0.9, shape: 'oval', browOut: -0.0018, talk: 0.0062 },
+  // Dorian swinging: he half shuts his eyes on his own blow
+  flinch: { brow: 0.0004, browIn: 0.0064, knit: 1.0, arch: 0.5, lid: 0.3, low: 0.7, smile: -0.8, open: 0.0036, teeth: 'both', shape: 'rect', wide: 1.05, crease: 0.5, strain: 0.7, browOut: -0.001 },
+  // Vant enjoying himself: the brows up, the lower lids lifted, a grin with teeth in it
+  laugh:  { brow: 0.0026, browOut: 0.0012, arch: 1.15, lid: 0.78, low: 0.62, smile: 0.95, open: 0.0036, teeth: 'top', shape: 'crescent', wide: 1.4, talk: 0.0098 },
+  // Vant at another man's expense: one brow, one corner, the lids down on him
+  jeer:   { browL: 0.0036, browR: -0.0006, arch: 1.2, lid: 0.6, low: 0.78, smile: 0.5, asym: 1.3, open: 0.0018, teeth: 'top', shape: 'crescent', wide: 1.25, talk: 0.0074 },
+  // Vant when it has stopped being a game: "HE IS AFRAID NOW." The smile gone, the eyes too open, nothing to put in its place
+  shaken: { brow: 0.001, browIn: 0.0034, knit: 1.0, arch: 0.8, lid: 1.08, low: 1.02, smile: -0.55, open: 0.0016, shape: 'oval', wide: 0.85, crease: 0.5, browOut: -0.0004, talk: 0.0055 },
+  // Lucan on the ridge: he would like to understand
+  curious: { browL: 0.0024, browR: 0.0008, browIn: 0.0014, knit: 0.25, lid: 0.98, smile: -0.12 },
 };
 // A line with no face written for it still gets one. This reads the words for what is in them (OURS, and rough on
 // purpose: it only reaches for a face when the line plainly asks for it; otherwise the speaker keeps the face he rests in).
@@ -66,13 +80,13 @@ export function faceFor(text) {
   return null;
 }
 // the faces he blinks from (a blink is the same face with the lids down)
-const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry'];
+const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry', 'shaken', 'curious'];
 // where the eyes go, as a share of their travel (x across, y up)
 const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2], sick: [0, -0.25], worry: [0, -0.15], cool: [0, -0.1] };
 // the faces only the people from before wear: not painted ahead for Kael in the Assay
-const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear'];
+const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear', 'plead', 'flinch', 'laugh', 'jeer', 'shaken', 'curious'];
 // a mouth mid-word: the face it is said with, opened a little (stepped, a drawn mouth shape at a time)
-const talkOf = (x) => ({ ...x, open: Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
+const talkOf = (x) => ({ ...x, open: x.talk || Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
 
 // how many painted faces one person keeps (phones: a few; Kael keeps all his). The oldest unused one is let go
 let CAP = Infinity;
