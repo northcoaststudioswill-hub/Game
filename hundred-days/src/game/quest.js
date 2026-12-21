@@ -113,6 +113,12 @@ export class Quest {
     this.stage = 4;
     return { friends, bonus: this.bonus };
   }
+  /** Keeping the crank on the beat adds up to two days. Only ever on top of turn(): a bad run costs nothing. */
+  steady(score) {
+    const extra = score >= 0.85 ? 2 : score >= 0.5 ? 1 : 0;
+    this.bonus += extra;
+    return extra;
+  }
 
   save() { return { stage: this.stage, have: this.have, given: this.given, readyDay: this.readyDay, bonus: this.bonus, helpers: this.helpers, thanked: !!this._thanked }; }
   load(s) {
