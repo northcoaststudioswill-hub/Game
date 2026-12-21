@@ -1,0 +1,9 @@
+[barking] A cadet. On the dais.
+
+[barking, bored] You. Back to your house.
+
+[flat] Noted.
+
+[flat, routine] Hang it and step back.
+
+[flat, formal] Tier Six, Crew Three. All seats in. Balanced.

@@ -1,0 +1,21 @@
+[warm, sly] Chard, kale, and a thing the kitchens call sorrel. I thought you'd want that one.
+
+[easy, practised] Clerk will want it wrapped.
+
+[easy] Noted, Clerk.
+
+[easy, a little cheeky] That's the lot, Clerk. Unless you're buying the crate.
+
+[low, tired] Thin tonight. Tier Four's crates didn't come up. Don't ask me why. I only read the chalk.
+
+[easy] Clerk will want the kale, then.
+
+[easy] Noted.
+
+[friendly, flat] Come back when there are crates, Clerk.
+
+[low, urgent] Don't buy tonight. Two men have been reading my slate since first bell, and they aren't hungry.
+
+[flat, closed] Nothing fit for a clerk, Clerk. Come back when the crates are in.
+
+[quiet, steady] I know where the stair is.

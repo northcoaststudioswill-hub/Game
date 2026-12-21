@@ -1,0 +1,5 @@
+[quiet, wary] ...Clerk.
+
+[quiet, careful] Don't know any other, Clerk.
+
+[quiet, frightened] Nobody, Clerk.
