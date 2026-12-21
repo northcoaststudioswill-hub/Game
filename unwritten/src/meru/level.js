@@ -78,7 +78,8 @@ export class MeruLevel {
     // what it looks like
     const mk = (parent, name, geo, mat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
     mk(this.near, 'meru-ground', groundGeometry(strata, 1), mats.terrain);
-    mk(this.far, 'meru-ground-far', groundGeometry(strata, 4), mats.terrain);
+    // (far, it stops where the Clay Pits' table starts, x 358, and their ground takes it on: pits/level.js)
+    mk(this.far, 'meru-ground-far', groundGeometry(strata, 4, 174), mats.terrain);
 
     // the caved domes' standing walls: the rest's (open west and north, and the east doorway), dome 1 (walked
     // through), dome 7
@@ -198,7 +199,8 @@ export class MeruLevel {
     const p = ctx.pos, dA = Math.hypot(p.x - A.x, p.z - A.z);
     // near (from the Descent's bend on): the fine ground and the near shapes; far (the Descent, the stair, the
     // valley): the coarse ones, over the ridge. The small things only near. (A little hysteresis either way.)
-    const near = this.near.visible ? dA < 86 : dA < 80;
+    // (east, on the road out to the Clay Pits, their level takes over from about x 355: pits/level.js)
+    const near = this.near.visible ? dA < 86 && p.x < 357 : dA < 80 && p.x < 354;
     if (this.near.visible !== near) { this.near.visible = near; this.far.visible = !near; }
     const det = this.detail.visible ? dA < 76 : dA < 70;
     if (this.detail.visible !== det) this.detail.visible = det;

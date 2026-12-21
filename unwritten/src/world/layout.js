@@ -215,10 +215,12 @@ export function terrainHeight(x, z) {
  *  on the Makers' stair and the walked ways at its foot. Without them the First Stratum ends at the top step. */
 let _east = null;
 export function setEastBounds(fn) { _east = fn; }
+/** The east bounds as they stand (each level down the valley chains its own onto the ones before it). */
+export const getEastBounds = () => _east;
 
 /** Where a fall is caught (main.js puts him back on the last safe ground): below the valley floor, or, past the
- *  lip, well below the low country. */
-export const fallY = (x) => (x > WAY_END - 2 ? -76 : -18);
+ *  lip, well below the low country; and east of Ahn-Meru, below the Clay Pits' floor (pits/plan.js FLOOR). */
+export const fallY = (x) => (x > 356 ? -100 : x > WAY_END - 2 ? -76 : -18);
 
 /** Soft limit of the playable area (invisible; the cliffs do the visible work). */
 const _c = { hw: 0, y: 0, s: 0, x: 0, z: 0 };

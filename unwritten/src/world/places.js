@@ -1,4 +1,4 @@
-// Named places in the First Stratum (and down the Makers' stair, the Descent, and on to Ahn-Meru): shown as you enter them and kept in the journal. Each is a
+// Named places in the First Stratum (and down the Makers' stair, the Descent, on to Ahn-Meru and the Clay Pits): shown as you enter them and kept in the journal. Each is a
 // circle on the ground plan (layout.js SITE), smallest first so the most specific one wins.
 // `theirs`: [the Hollowfolk name, the understanding needed to know it]; once known it becomes the subtitle.
 
@@ -30,6 +30,11 @@ export const PLACES = [
   { id: 'fallenspire', title: 'The Fallen Spire', sub: 'its top, lying out across the ring', x: 325, z: 54.4, r: 9 },
   { id: 'spirefloor', title: 'The Spire Floor', sub: 'a level ring round the spire\'s foot', x: 300, z: 36, r: 20.5 },
   { id: 'meru', title: 'Ahn-Meru', sub: 'the lower hollow, where the road ends', x: 300, z: 36, r: 52 },
+  { id: 'pithead', title: 'The Pit-Head', sub: 'where the road comes to the edge', x: 372, z: 48, r: 7 },
+  { id: 'pitstair', title: 'The Cut Stair', sub: 'straight up the side, through every bench', x: 388.6, z: 45.3, r: 3.2 },
+  { id: 'bench2', title: 'The Benches', sub: 'worked down a face at a time', x: 423.9, z: 64.7, r: 5.5 },
+  { id: 'pitfloor', title: 'The Pit Floor', sub: 'water standing in the bottom of it', x: 412, z: 40, r: 17.6 },
+  { id: 'pits', title: 'The Clay Pits', sub: 'where the Makers dug their clay', theirs: ['Ahn-Rhu, where the long voice comes up', 0.72], x: 412, z: 40, r: 47 },
   { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
   { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
