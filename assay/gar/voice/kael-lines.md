@@ -16,6 +16,9 @@ This file has all 64 lines Kael says out loud in the game. The words are exactly
 
 ## How to send them back
 
+**To paste it all in one go:** use `kael-paste.txt` in this folder. It's only the lines with their tags, in order, nothing else. If ElevenLabs says it's too long, use `kael-paste-part1.txt` and `kael-paste-part2.txt` instead.
+
+
 **Best:** one file per line, named by its number: `K01.mp3`, `K02.mp3`, and so on.
 
 **Also fine:** one big file, or a few big ones.
