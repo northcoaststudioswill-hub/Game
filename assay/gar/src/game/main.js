@@ -18,6 +18,7 @@ import { Input } from './input.js';
 import { UI } from './ui.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
+import { Voice } from './voice.js';
 import { welcome } from './welcome.js';
 import { accountsMenu } from './accounts.js';
 import { makeRing, ringTally, ringDone } from './ringplay.js';
@@ -736,7 +737,9 @@ async function opening() {
 }
 // one of two or three things, on slips of paper
 function choose(title, sub, opts, onSel = null, look = null) {
-  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; res(opts[i]); }, look || /MEMORY/.test(title), onSel); });
+  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; const o = opts[i], v = Voice.len('Kael', o.name);
+    if (!v) return res(o);
+    ui.sub('Kael', o.name); setTimeout(() => { ui.sub(null); res(o); }, (v + 0.45) * 1000); }, look || /MEMORY/.test(title), onSel); });   /* a picked line he says aloud */
 }
 function carry(m) {
   const K = G.kael, run = G.run, hp0 = G.mods.maxHp;
@@ -1311,7 +1314,7 @@ async function talkLines(lines, f, shots) {
     const [who, text] = L;
     if (bookNote(G.ledger, G.bookCtx, who, text)) G.bookNew = (G.bookNew || 0) + 1;
     const own = shots?.[lines.indexOf(L)]; own?.();   /* a line can bring its own shot */
-    const t0 = G.t, dur = Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055));
+    const t0 = G.t, dur = Math.max(Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055)), Voice.len(who, text) + 0.6);
     // who says it: the mouth moves on it, the others turn to it, and the face goes with the words
     const sp = speakerOf(who, f), o = sp && W.folk?.find(x => x.f === sp);
     G.talkSp = sp; G.talker = sp ? { f: sp, until: G.t + Math.min(dur - 0.25, 0.5 + text.length * 0.048) } : null;

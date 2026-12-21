@@ -7,6 +7,7 @@
 // (sootborn: cinema.js PROLOGUE_A/B for the First Fire and Last Bell, issue/story.js for the Table, ff.js for
 // the Drill); nothing is new in Kael's voice. The staging (where people stand, the shots, the drill as a thing you
 // play) is OURS. The card titles are canon's.
+import { Voice } from './voice.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacterAsync } from '../char/builder.js';
@@ -296,7 +297,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     ui.sub(who, text, o); opts.note?.(who, text);
     if (who && actors[o.id || who.toLowerCase()]) talking = actors[o.id || who.toLowerCase()];
     lineT0 = t; lineN++;
-    nextHit = false; const t0 = t, dur = o.dur ?? readTime(text);
+    nextHit = false; const t0 = t, dur = o.dur ?? Math.max(readTime(text), Voice.len(who, text) + 0.6);
     // the mouth moves for about as long as the words would take to say, not as long as they stay up
     if (talking) talking.talkUntil = t + Math.min(dur, 0.4 + text.replace(/[^a-z]/gi, '').length * 0.055);
     await new Promise((res, rej) => { const k = () => { if (skipping) return rej(new Skip()); if ((nextHit && t - t0 > 0.3) || t - t0 > dur) return res(); requestAnimationFrame(k); }; k(); });

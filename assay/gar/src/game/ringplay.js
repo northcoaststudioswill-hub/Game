@@ -1,6 +1,7 @@
 // Playing the fourth ring: the nights he remembers on it (ring.js, canon text), the landing behind the painted
 // line, and the three things done with the hands. OURS: the count at the pipe, calling the wheel, and how the
 // book is laid out on the screen. The words are canon's.
+import { Voice } from './voice.js';
 import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START } from './ring.js';
 
 const WHO = { 'A clerk of the fourth ring': 'clerk4', Sable: 'sable', 'Kestrel Dray': 'kestrel', 'A valve hand': 'svc1', 'A woman with plates': 'svc2', 'A lamp trimmer': 'svc3' };
@@ -53,7 +54,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     if (id && !T.wide) hub().talk(id);
     hub().speak(id || (who === 'Kael' ? 'kael' : null), text);
     ui.sub(who, text); Audio.play('line'); T.tap = false; note?.(T.ctx, who, text);
-    const t0 = G.t, dur = Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06));
+    const t0 = G.t, dur = Math.max(Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06)), Voice.len(who, text) + 0.6);
     await new Promise(res => { const k = () => ((T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
     ui.sub(null); hub().speak(null); await wait(0.1);
   };

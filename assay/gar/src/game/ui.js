@@ -1,7 +1,8 @@
 // The Assay's interface is paperwork: ledger cards, ruled bars, stamped results, captions set like a
 // clerk's record. Ivory stock, iron-gall ink, a gilt rule. Nothing glows that the world would not.
 // shown on the pause card, so a playtest note can say which build it was
-export const BUILD = '2026-12-13';
+import { Voice } from './voice.js';
+export const BUILD = '2026-12-21';
 export class UI {
   constructor() {
     const css = document.createElement('style');
@@ -519,7 +520,8 @@ export class UI {
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
   sub(who, text, o = {}) {
-    const e = this.subEl; if (!text) { e.classList.remove('show'); return; }
+    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop(); return; }
+    if (who) Voice.play(who, text);   /* his recorded lines speak; everyone else is read */
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const body = o.hint ? text : o.caps ? esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : esc(text);
     e.className = 'ui ' + (who ? '' : o.hint ? 'hint' : o.caps ? 'narr caps' : 'narr');

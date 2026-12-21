@@ -295,6 +295,15 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - **Birds**: seven, wheeling high over the valley by day, one draw for all of them.
 - All of it is outdoors only; the Pairing room, the keep and the stack are as they were.
 
+### Kael's voice
+- All 64 of the lines Kael says out loud are recorded (ElevenLabs), from the canon words in `voice/kael-lines.md`.
+  The clips are `voice/kael/K01.mp3` to `K64.mp3`, beside the page; `src/game/voice.js` matches a line to its clip by its
+  exact words, so a line whose words change goes silent until it is recorded again.
+- A spoken line stays up until he has finished saying it; skipping a line stops him. The music steps back while he talks.
+  The picked choices that are things he says (the valve, the Lamp's one name, the fire, Lucan) are spoken when picked.
+- His thoughts (the lines with no name over them) and the boss captions are not recorded yet.
+- Without the `voice/` folder the game runs as before, silently.
+
 ## Accounts and saving
 
 `src/game/run.js` keeps a list of accounts under `gar.profiles` and each account's ledger under `gar.ledger.<id>`; a ledger from an older build (`gar.ledger`) becomes the first account, "Ledger 1". The accounts screen (`src/game/accounts.js`) opens after the welcome note and from the ledger: pick one, make a new one (named by typing; a pad keeps the default), rename, or delete (pressed twice). A run is written into its ledger at the start of every day (`checkpoint()`: the rooms as drawn, what he carries, second winds, health and the run's flags); **Save and leave** on the pause card keeps it, **Continue the run** on the ledger takes it up again at that day (`resumeRun()`), and **Give up the run** closes it as unfinished. Beginning a new run gives up the open one.
