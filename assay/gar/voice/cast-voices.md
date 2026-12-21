@@ -10,7 +10,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 - Send the audio back one file per character, or all in one. Name the file after the character if you can; if not, I can tell who it is from the words.
 - If a delivery note gets read out loud (it happened once with Kael), don't worry: I cut it out.
 
-**The rule the voices follow (canon):** the Accredited (the cadets, the Assayers, the Spire, Celestine) never use contractions and say "one" instead of I. They sound polished. Soot (Tier Six, the service on the ring: Seren, Mara, Sable) use contractions, say "aye", and sound like working people. The prompts below put the Accredited in a refined upper-class British accent and soot in a working-class northern English one. If Kael's own voice has a different accent, match the soot voices to his instead.
+**The rule the voices follow (canon):** the Accredited (the cadets, the Assayers, the Spire, Celestine) never use contractions and say "one" instead of I. Soot (Tier Six, the service on the ring: Seren, Mara, Sable) use contractions and say "aye". Everyone is American, like Kael: the split is in how they talk, not where they are from. The Accredited sound polished, formal and precise, old money; soot sound like working people, plain and quick. Canon gives no accent; the accent is ours, matched to Kael.
 
 **What is canon and what is ours:** the words are canon, exactly as in the game. Ages, sounds and the delivery notes are ours, built from what canon says about each person.
 
@@ -22,7 +22,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A boy of sixteen, voice not long broken. Soft, well-spoken, polite even in terror. Higher and lighter than anyone else in the camp.
 
-**Voice design prompt:** A frightened sixteen-year-old boy, recently broken voice, soft and high, refined upper-class British accent, polite and gentle, close to tears.
+**Voice design prompt:** A frightened sixteen-year-old boy, recently broken voice, soft and high, polished, formal American accent with crisp diction, polite and gentle, close to tears.
 
 **Paste file:** `voice/cast/01-dorian-aldane.txt`
 
@@ -38,7 +38,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** Young women, about eighteen. Cool, quiet, completely sure of themselves. Low for their age, unhurried, almost bored. One voice for both is right: they are one thing in the fight.
 
-**Voice design prompt:** A young woman of eighteen, cool and low, unhurried, quietly confident to the point of boredom, refined upper-class British accent, precise and clipped.
+**Voice design prompt:** A young woman of eighteen, cool and low, unhurried, quietly confident to the point of boredom, polished, formal American accent with crisp diction, precise and clipped.
 
 **Paste file:** `voice/cast/02-the-sisters-vey.txt`
 
@@ -57,7 +57,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young woman of about eighteen. Crisp, dry, precise, never raises her voice. Humour so dry it could be mistaken for none. By the last night something has cracked under the polish.
 
-**Voice design prompt:** A young woman around eighteen, crisp and precise, dry wit, composed and formal, refined upper-class British accent, mid-low pitch, measured pace, never raises her voice.
+**Voice design prompt:** A young woman around eighteen, crisp and precise, dry wit, composed and formal, polished, formal American accent with crisp diction, mid-low pitch, measured pace, never raises her voice.
 
 **Paste file:** `voice/cast/03-petra-lune.txt`
 
@@ -87,7 +87,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about eighteen. Warm, earnest, a bigger chest voice than the others, a little breathless when he is eager. The kindest voice in the camp.
 
-**Voice design prompt:** A young man around eighteen, warm and earnest, slightly anxious, broad chest voice, gentle, refined upper-class British accent softened by warmth, mid-low pitch.
+**Voice design prompt:** A young man around eighteen, warm and earnest, slightly anxious, broad chest voice, gentle, polished American accent softened by warmth, mid-low pitch.
 
 **Paste file:** `voice/cast/04-oswin-hale.txt`
 
@@ -116,7 +116,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about eighteen. Thin, quick, precise, a touch nasal and pleased with itself. Under pressure it goes tight and high.
 
-**Voice design prompt:** A young man around eighteen, thin precise voice, quick and a little smug, slightly nasal, refined upper-class British accent, goes tight and high when frightened.
+**Voice design prompt:** A young man around eighteen, thin precise voice, quick and a little smug, slightly nasal, polished, formal American accent with crisp diction, goes tight and high when frightened.
 
 **Paste file:** `voice/cast/05-corin-ashby.txt`
 
@@ -139,7 +139,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** Young, about seventeen. Tired, hollowed out, quiet.
 
-**Voice design prompt:** A tired young man of seventeen, quiet and hollow, exhausted, refined upper-class British accent, soft and flat.
+**Voice design prompt:** A tired young man of seventeen, quiet and hollow, exhausted, polished, formal American accent with crisp diction, soft and flat.
 
 **Paste file:** `voice/cast/06-cadets-of-house-violet.txt`
 
@@ -156,7 +156,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about nineteen. Proud, polished, a little too loud, used to being obeyed. Clipped and lofty.
 
-**Voice design prompt:** An arrogant young man of nineteen, polished and lofty, used to command, crisp upper-class British accent, a little too loud, clipped consonants.
+**Voice design prompt:** An arrogant young man of nineteen, polished and lofty, used to command, crisp, polished American accent, a little too loud, clipped consonants.
 
 **Paste file:** `voice/cast/07-cassel-thorne.txt`
 
@@ -174,7 +174,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about nineteen. Confident, easy, laughing. Big, open, enjoying himself.
 
-**Voice design prompt:** A confident young man of nineteen, booming and amused, laughing as he fights, upper-class British accent, big open voice, mocking.
+**Voice design prompt:** A confident young man of nineteen, booming and amused, laughing as he fights, polished American accent, big open voice, mocking.
 
 **Paste file:** `voice/cast/08-captain-vant.txt`
 
@@ -190,7 +190,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young woman of about nineteen. Bright, quick, quietly curious, a thinker. Accredited polish, but warmer and faster than the rest of them, with a smile in it.
 
-**Voice design prompt:** A young woman of nineteen, quick and intelligent, quietly curious, warm under formal polish, refined British accent, light mid pitch, speaks softly and fast.
+**Voice design prompt:** A young woman of nineteen, quick and intelligent, quietly curious, warm under formal polish, polished, formal American accent, light mid pitch, speaks softly and fast.
 
 **Paste file:** `voice/cast/09-kestrel-dray.txt`
 
@@ -215,7 +215,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** Young, about eighteen. Sharp when shouting; quiet and ashamed when they talk.
 
-**Voice design prompt:** A young man of eighteen, refined upper-class British accent, alert, can shout sharply, otherwise quiet and plain.
+**Voice design prompt:** A young man of eighteen, polished, formal American accent with crisp diction, alert, can shout sharply, otherwise quiet and plain.
 
 **Paste file:** `voice/cast/10-cadets-of-house-teal.txt`
 
@@ -234,7 +234,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about eighteen. Dry, wry, low and level. Never hurried. A little dangerous.
 
-**Voice design prompt:** A clever, watchful young man of eighteen, dry and wry, low level voice, unhurried, refined upper-class British accent, quietly sardonic.
+**Voice design prompt:** A clever, watchful young man of eighteen, dry and wry, low level voice, unhurried, polished, formal American accent with crisp diction, quietly sardonic.
 
 **Paste file:** `voice/cast/11-merrow.txt`
 
@@ -251,7 +251,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his forties. Flat, loud, bored, official. No warmth at all.
 
-**Voice design prompt:** A gruff man in his forties, flat and official, bored, barking orders, plain working British accent, loud.
+**Voice design prompt:** A gruff man in his forties, flat and official, bored, barking orders, plain working-class American accent, loud.
 
 **Paste file:** `voice/cast/12-wardens.txt`
 
@@ -269,7 +269,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his fifties. Cold, superior, a judge's voice. Once his boots are cut and he is on the ground, it cracks into fury and disbelief.
 
-**Voice design prompt:** A cold, superior man in his fifties, commanding and contemptuous, refined upper-class British accent, deep and precise, can turn furious.
+**Voice design prompt:** A cold, superior man in his fifties, commanding and contemptuous, polished, formal American accent with crisp diction, deep and precise, can turn furious.
 
 **Paste file:** `voice/cast/13-halden-voss.txt`
 
@@ -288,7 +288,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about eighteen. Gentle, light, curious, polite, a little sad. Refined like his mother, with none of her cruelty.
 
-**Voice design prompt:** A gentle young man of eighteen, light and curious, sincere and polite, a little melancholy, refined upper-class British accent, soft mid pitch.
+**Voice design prompt:** A gentle young man of eighteen, light and curious, sincere and polite, a little melancholy, polished, formal American accent with crisp diction, soft mid pitch.
 
 **Paste file:** `voice/cast/14-lucan-aurel.txt`
 
@@ -312,7 +312,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his fifties. Hard, contemptuous, very controlled. Speaks little and means all of it.
 
-**Voice design prompt:** A hard, controlled man in his fifties, cold and contemptuous, low and quiet, refined British accent, menacing restraint.
+**Voice design prompt:** A hard, controlled man in his fifties, cold and contemptuous, low and quiet, polished, formal American accent, menacing restraint.
 
 **Paste file:** `voice/cast/15-the-auditors-blade.txt`
 
@@ -328,7 +328,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his thirties. Smooth, insinuating, quiet, always slightly too polite. Uneasy when stared at.
 
-**Voice design prompt:** A smooth man in his thirties, quietly insinuating, overly polite, refined upper-class British accent, soft and precise, a gossip.
+**Voice design prompt:** A smooth man in his thirties, quietly insinuating, overly polite, polished, formal American accent with crisp diction, soft and precise, a gossip.
 
 **Paste file:** `voice/cast/16-a-clerk-of-the-fourth-ring.txt`
 
@@ -352,7 +352,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A woman in her thirties. Easy, warm, a little sly, a market-stall voice. When it matters, it drops low and plain.
 
-**Voice design prompt:** A woman in her thirties, easy and warm with a sly edge, working-class northern English accent, relaxed market-stall manner, drops low when serious.
+**Voice design prompt:** A woman in her thirties, easy and warm with a sly edge, working-class American accent, relaxed market-stall manner, drops low when serious.
 
 **Paste file:** `voice/cast/17-sable.txt`
 
@@ -376,7 +376,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his forties. Quiet, careful, few words.
 
-**Voice design prompt:** A quiet, careful working man in his forties, soft and wary, working-class northern English accent.
+**Voice design prompt:** A quiet, careful working man in his forties, soft and wary, working-class American accent.
 
 **Paste file:** `voice/cast/18-a-porter.txt`
 
@@ -392,7 +392,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his fifties. Plain, kind, a little rough.
 
-**Voice design prompt:** A plain, kind working man in his fifties, a little rough, working-class northern English accent, warm and low.
+**Voice design prompt:** A plain, kind working man in his fifties, a little rough, working-class American accent, warm and low.
 
 **Paste file:** `voice/cast/19-a-valve-hand.txt`
 
@@ -411,7 +411,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A woman in her fifties. Kind, hushed, motherly.
 
-**Voice design prompt:** A kind, motherly woman in her fifties, hushed, working-class northern English accent.
+**Voice design prompt:** A kind, motherly woman in her fifties, hushed, working-class American accent.
 
 **Paste file:** `voice/cast/20-a-woman-with-plates.txt`
 
@@ -425,7 +425,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** An old man, sixties. Soft, slow, knowing.
 
-**Voice design prompt:** An old man in his sixties, soft and slow, gentle and knowing, working-class northern English accent.
+**Voice design prompt:** An old man in his sixties, soft and slow, gentle and knowing, working-class American accent.
 
 **Paste file:** `voice/cast/21-a-lamp-trimmer.txt`
 
@@ -440,7 +440,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young woman of about twenty. Quick, fierce, funny, warm. Laughs easily, teases constantly, goes steel when it counts. The most alive voice in the game.
 
-**Voice design prompt:** A fierce, funny young woman of twenty, warm and quick, teasing and full of life, working-class northern English accent, bright with a husky edge, steel when serious.
+**Voice design prompt:** A fierce, funny young woman of twenty, warm and quick, teasing and full of life, working-class American accent, bright with a husky edge, steel when serious.
 
 **Paste file:** `voice/cast/22-seren-holloway.txt`
 
@@ -483,7 +483,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A young man of about twenty. Gruff, big-hearted, embarrassed by feeling.
 
-**Voice design prompt:** A gruff, big-hearted young man of twenty, working-class northern English accent, a bit loud, embarrassed when emotional.
+**Voice design prompt:** A gruff, big-hearted young man of twenty, working-class American accent, a bit loud, embarrassed when emotional.
 
 **Paste file:** `voice/cast/23-ivo.txt`
 
@@ -498,7 +498,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A child of about seven. Small, serious, then weak and drowsy with fever.
 
-**Voice design prompt:** A small child of about seven, serious and sweet, soft and a little hoarse, working-class northern English accent.
+**Voice design prompt:** A small child of about seven, serious and sweet, soft and a little hoarse, working-class American accent.
 
 **Paste file:** `voice/cast/24-tavi.txt`
 
@@ -514,7 +514,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A woman in her sixties. Silky, unhurried, amused, beautifully spoken, and utterly cold. Never raises her voice; never needs to.
 
-**Voice design prompt:** An elegant, cold woman in her sixties, silky and unhurried, amused and cruel, impeccable refined upper-class British accent, low and smooth, never raises her voice.
+**Voice design prompt:** An elegant, cold woman in her sixties, silky and unhurried, amused and cruel, impeccable polished American accent, old-money and precise, low and smooth, never raises her voice.
 
 **Paste file:** `voice/cast/25-celestine-aurel.txt`
 
@@ -545,7 +545,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A woman in her fifties. Low, steady, worn, the voice a crew listens to. It breaks, and she does not let it.
 
-**Voice design prompt:** A strong, worn woman in her fifties, low and steady, motherly authority, working-class northern English accent, grief held under control.
+**Voice design prompt:** A strong, worn woman in her fifties, low and steady, motherly authority, working-class American accent, grief held under control.
 
 **Paste file:** `voice/cast/26-mara.txt`
 
@@ -563,7 +563,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his forties. Deep, gruff, slow, few words. Carries something heavy and never says what.
 
-**Voice design prompt:** A deep, gruff man in his forties, slow and heavy, few words, plain working British accent, weary and hard.
+**Voice design prompt:** A deep, gruff man in his forties, slow and heavy, few words, plain working-class American accent, weary and hard.
 
 **Paste file:** `voice/cast/27-brand.txt`
 
@@ -584,7 +584,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** An old man, sixties. Gravelly, slow, cautious.
 
-**Voice design prompt:** An old gravelly man in his sixties, slow and cautious, working-class northern English accent, worn and low.
+**Voice design prompt:** An old gravelly man in his sixties, slow and cautious, working-class American accent, worn and low.
 
 **Paste file:** `voice/cast/28-orin.txt`
 
@@ -601,7 +601,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A woman in her forties. Tired, blunt, honest, kind under it.
 
-**Voice design prompt:** A tired, blunt woman in her forties, honest and kind, working-class northern English accent, low and weary.
+**Voice design prompt:** A tired, blunt woman in her forties, honest and kind, working-class American accent, low and weary.
 
 **Paste file:** `voice/cast/29-nell.txt`
 
@@ -618,7 +618,7 @@ Kael is done (`kael-lines.md`, `kael-thoughts.md`). These are everyone else who 
 
 **Sounds like:** A man in his thirties. Official, announcing, trying hard to sound Accredited.
 
-**Voice design prompt:** A man in his thirties, official and formal, announcing, a refined British accent with working-class edges slipping through.
+**Voice design prompt:** A man in his thirties, official and formal, announcing, a formal American accent with working-class edges slipping through.
 
 **Paste file:** `voice/cast/30-vale.txt`
 
