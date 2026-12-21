@@ -45,7 +45,8 @@
   // the places music comes out of: set by each night's script for the area Dez is in. { x, y, z, kind: 'bar' | 'hymn' | 'radio', r, when }
   A.emit = [];
   A.unlock = function () {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    // 'interrupted' is iOS after a call or Siri: it wants the same resume from a tap, or the game stays silent
+    if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
   };
   A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.9 : 0; return A.on; };
