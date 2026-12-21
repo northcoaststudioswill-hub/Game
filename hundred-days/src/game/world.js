@@ -13,8 +13,13 @@
  *   - obstacles (circles) + walkable area (plaza disc + streets) for collision
  *   - nav: a waypoint graph with line-of-sight edges, A* and string pulling
  *
- * Static meshes are merged per material, so the whole district costs a few
- * dozen draw calls.
+ *   - solids: building boxes the follow camera can't enter (rayLimit)
+ *   - props: things that fade out when they come between the camera and the player
+ *
+ * Every untextured static part shares one material (colour, roughness and metalness live in
+ * vertex attributes), split into five chunks for culling. Facades and awnings use atlases, doors
+ * and bulbs are instanced. Shadows are cast by merged position-only copies on SHADOW_LAYER,
+ * which only the sun's shadow camera sees.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -24,8 +29,10 @@ export const PLAZA_R = 18.0; // walkable radius of the plaza floor
 const FACADE_R = 18.3; // building fronts
 const STREET_HALF = 2.8;
 const STREET_END = 46;
+const HEART_CYL = [[3.5, 0.3], [2.9, 0.6], [2.2, 6.2]]; // radius, height
 const STREET_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 const UP = new THREE.Vector3(0, 1, 0);
+export const SHADOW_LAYER = 1; // drawn into the shadow map only
 
 /* ------------------------------------------------------------------ textures */
 
@@ -135,17 +142,42 @@ function facadeTex(rng, wM, hM, floors, cols, color, door, sign) {
       g.fillText(sign, W / 2, sy + 0.32 * ppm);
     }
   };
-  const map = canvasTex(W, H, (g) => draw(g, false));
-  const em = canvasTex(W, H, (g) => draw(g, true));
-  map.wrapS = map.wrapT = em.wrapS = em.wrapT = THREE.ClampToEdgeWrapping;
-  return { map, em };
+  const paint = (emissive) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    draw(c.getContext('2d'), emissive); return c;
+  };
+  const map = paint(false); // draws first: it decides which windows are lit
+  return { map, em: paint(true), W, H };
 }
 
-function awningTex(c1, c2) {
-  return canvasTex(128, 64, (g, w, h) => {
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect((i * w) / 8, 0, w / 8, h); }
-    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, h - 8, w, 8);
-  });
+/** Pack the facades into two shared textures (colour, lit windows). Returns the uv rectangle of each. */
+function facadeAtlas(tiles) {
+  const PAD = 12, S = 2048; // the padding repeats the edge pixels, so mipmaps don't bleed
+  const order = tiles.map((t, i) => i).sort((a, b) => tiles[b].H - tiles[a].H);
+  const at = []; let x = 0, y = 0, row = 0;
+  for (const i of order) {
+    const w = tiles[i].W + PAD * 2, h = tiles[i].H + PAD * 2;
+    if (x + w > S) { x = 0; y += row; row = 0; }
+    at[i] = { x: x + PAD, y: y + PAD }; x += w; row = Math.max(row, h);
+  }
+  const height = y + row;
+  const paint = (key) => canvasTex(S, height, (g) => tiles.forEach((t, i) => {
+    const { x: ax, y: ay } = at[i], c = t[key], { W, H } = t;
+    g.drawImage(c, 0, 0, 1, H, ax - PAD, ay, PAD, H); g.drawImage(c, W - 1, 0, 1, H, ax + W, ay, PAD, H);
+    g.drawImage(c, 0, 0, W, 1, ax, ay - PAD, W, PAD); g.drawImage(c, 0, H - 1, W, 1, ax, ay + H, W, PAD);
+    g.drawImage(c, ax, ay);
+  }));
+  const map = paint('map'), em = paint('em');
+  for (const t of [map, em]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return { map, em, rects: tiles.map((t, i) => ({ u: at[i].x / S, v: 1 - (at[i].y + t.H) / height, w: t.W / S, h: t.H / height })) };
+}
+
+/** Striped awning cloth, one row per stall. */
+function awningTex(pairs) {
+  return canvasTex(128, 64 * pairs.length, (g, w) => pairs.forEach(([c1, c2], k) => {
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect((i * w) / 8, k * 64, w / 8, 64); }
+    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, k * 64 + 56, w, 8);
+  }));
 }
 
 function gaugeTex() {
@@ -168,27 +200,152 @@ function gaugeTex() {
 
 /* ------------------------------------------------------------------ builder */
 
-/** Collects geometry per material and merges it at the end (few draw calls). */
+/**
+ * Collects geometry and merges it at the end (few draw calls). Plain materials all land in the
+ * shared vertex-coloured material; `prop` is the fade id the following parts belong to (0 = never fades).
+ */
 class Batcher {
-  constructor() { this.bins = new Map(); }
-  add(geo, mat, matrix, { cast = true, receive = true } = {}) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    g.applyMatrix4(matrix);
-    const key = mat.uuid + (cast ? 'c' : '') + (receive ? 'r' : '');
-    if (!this.bins.has(key)) this.bins.set(key, { mat, geos: [], cast, receive });
-    this.bins.get(key).geos.push(g);
-  }
-  flush(parent) {
-    for (const { mat, geos, cast, receive } of this.bins.values()) {
-      const m = new THREE.Mesh(mergeGeometries(geos), mat);
-      m.castShadow = cast; m.receiveShadow = receive;
-      parent.add(m);
-      geos.forEach((g) => g.dispose());
+  constructor() { this.bins = new Map(); this.shadow = new Map(); this.prop = 0; }
+  add(geo, mat, matrix, { cast = true } = {}) {
+    const g = geo.clone();
+    const plain = mat.isMeshStandardMaterial && !mat.map && !mat.transparent && mat.side === THREE.FrontSide;
+    let src = g;
+    if (mat.flatShading) { src = g.index ? g.toNonIndexed() : g; src.computeVertexNormals(); }
+    const cnt = src.attributes.position.count;
+    for (const k of Object.keys(src.attributes)) if (!['position', 'normal', 'uv'].includes(k)) src.deleteAttribute(k);
+    if (!src.index) src.setIndex(Array.from({ length: cnt }, (_, i) => i));
+    if (src.morphAttributes) src.morphAttributes = {};
+    src.clearGroups();
+    src.applyMatrix4(matrix);
+    src.computeBoundingSphere();
+    const c = src.boundingSphere.center;
+    const chunk = Math.hypot(c.x, c.z) < 10 ? 'mid' : 'q' + ((Math.floor(Math.atan2(c.z, c.x) / (Math.PI / 2)) + 4) % 4);
+    if (cast) {
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', src.attributes.position); sg.setIndex(src.index);
+      const two = mat.side === THREE.DoubleSide, sk = chunk + (two ? '2' : '');
+      if (!this.shadow.has(sk)) this.shadow.set(sk, { two, geos: [] });
+      this.shadow.get(sk).geos.push(sg);
     }
-    this.bins.clear();
+    if (plain) {
+      const col = new Float32Array(cnt * 3), rm = new Float32Array(cnt * 2);
+      for (let i = 0; i < cnt; i++) { mat.color.toArray(col, i * 3); rm[i * 2] = mat.roughness; rm[i * 2 + 1] = mat.metalness; }
+      src.deleteAttribute('uv');
+      src.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      src.setAttribute('aRM', new THREE.BufferAttribute(rm, 2));
+    } else if (!src.attributes.uv) src.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
+    src.setAttribute('aProp', new THREE.BufferAttribute(new Float32Array(cnt).fill(this.prop), 1));
+    const key = plain ? (this.prop ? 'fade' : 'plain') + chunk : mat.uuid;
+    if (!this.bins.has(key)) this.bins.set(key, { plain, fades: plain && !!this.prop, mat, geos: [] });
+    this.bins.get(key).geos.push(src);
   }
+  /** plainMat: the shared material. Returns the meshes whose parts can fade. */
+  flush(parent, plainMat) {
+    const fading = [];
+    const put = (m) => { m.updateMatrix(); m.matrixAutoUpdate = false; parent.add(m); return m; };
+    for (const { plain, fades, mat, geos } of this.bins.values()) {
+      const m = put(new THREE.Mesh(mergeGeometries(geos), plain ? plainMat : mat));
+      m.receiveShadow = true;
+      if (fades) fading.push(m);
+    }
+    for (const { two, geos } of this.shadow.values()) {
+      const m = put(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ side: two ? THREE.DoubleSide : THREE.FrontSide })));
+      m.name = 'shadow'; m.castShadow = true; m.layers.set(SHADOW_LAYER);
+    }
+    for (const { geos } of this.bins.values()) geos.forEach((g) => g.dispose());
+    this.bins.clear(); this.shadow.clear();
+    return fading;
+  }
+}
+
+/* ------------------------------------------------------------------ shaders */
+
+const MAX_PROPS = 128;
+const DITHER = `
+#ifdef USE_FADE
+  if (vFade < 0.995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vFade) discard;
+#endif`;
+
+/**
+ * Extends a standard material: `rm` reads roughness and metalness from the aRM attribute, `fade`
+ * dithers a prop out by its entry in fades, `glow` scales the emissive light per building.
+ */
+function extend(m, { rm = false, fades = null, glow = null }) {
+  m.defines = { ...m.defines, ...(rm ? { USE_RM: '' } : {}), ...(fades ? { USE_FADE: '' } : {}), ...(glow ? { USE_GLOW: '' } : {}) };
+  m.onBeforeCompile = (sh) => {
+    if (fades) sh.uniforms.uFade = { value: fades };
+    if (glow) sh.uniforms.uGlow = { value: glow };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+#if defined(USE_FADE) || defined(USE_GLOW)
+  attribute float aProp;
+#endif
+#ifdef USE_RM
+  attribute vec2 aRM; varying vec2 vRM;
+#endif
+#ifdef USE_FADE
+  uniform vec4 uFade[${MAX_PROPS / 4}]; varying float vFade;
+#endif
+#ifdef USE_GLOW
+  uniform float uGlow[32]; varying float vGlow;
+#endif`).replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_RM
+  vRM = aRM;
+#endif
+#ifdef USE_FADE
+  { int pi = int(aProp + 0.5); vFade = uFade[pi / 4][pi % 4]; }
+#endif
+#ifdef USE_GLOW
+  vGlow = uGlow[int(aProp + 0.5)];
+#endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+#ifdef USE_RM
+  varying vec2 vRM;
+#endif
+#ifdef USE_FADE
+  varying float vFade;
+#endif
+#ifdef USE_GLOW
+  varying float vGlow;
+#endif`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + DITHER)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_RM\n  roughnessFactor = vRM.x;\n#endif')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef USE_RM\n  metalnessFactor = vRM.y;\n#endif')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_GLOW\n  totalEmissiveRadiance *= vGlow;\n#endif');
+  };
+  m.customProgramCacheKey = () => 'district';
+  return m;
+}
+
+/** Lamp bulbs: one instanced draw; aLamp = (glow, fade) per lamp. */
+function bulbMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffc070', emissiveIntensity: 0 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLamp; varying vec2 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLamp = aLamp;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLamp;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + DITHER.replace(/vFade/g, 'vLamp.y').replace(/#.*\n?/g, ''))
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLamp.x > 0.0 ? 1.0 : 0.3;') // a dead bulb is bare glass
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vLamp.x;');
+  };
+  m.customProgramCacheKey = () => 'bulbs';
+  return m;
+}
+const BULB = { on: new THREE.Color('#fff1d0'), dim: new THREE.Color('#e8dcc0'), dead: new THREE.Color('#6d665a') };
+
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** Distance between segments p + d*[0,1] and the capsule axis in c. */
+function segDist(px, py, pz, dx, dy, dz, c) {
+  const rx = px - c.ax, ry = py - c.ay, rz = pz - c.az, ex = c.ex, ey = c.ey, ez = c.ez;
+  const a = dx * dx + dy * dy + dz * dz, e = ex * ex + ey * ey + ez * ez, f = ex * rx + ey * ry + ez * rz;
+  let s, t;
+  if (a < 1e-9) { s = 0; t = e > 1e-9 ? clamp01(f / e) : 0; } else {
+    const k = dx * rx + dy * ry + dz * rz;
+    if (e < 1e-9) { t = 0; s = clamp01(-k / a); } else {
+      const b = dx * ex + dy * ey + dz * ez, den = a * e - b * b;
+      s = den > 1e-9 ? clamp01((b * f - k * e) / den) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = clamp01(-k / a); } else if (t > 1) { t = 1; s = clamp01((b - k) / a); }
+    }
+  }
+  return Math.hypot(rx + dx * s - ex * t, ry + dy * s - ey * t, rz + dz * s - ez * t);
 }
 
 const M4 = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(s, s, s));
@@ -203,7 +360,11 @@ export class District {
     this.buildings = [];
     this.obstacles = []; // { x, z, r }
     this.lamps = [];
-    this.windowMats = [];
+    this.windows = []; // { type, seed, glow } per facade
+    this.glow = new Float32Array(32);
+    this.solids = [];
+    this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
+    this.fades = new Float32Array(MAX_PROPS).fill(1);
     this.time = 0;
     this._mats();
     this._build();
@@ -236,9 +397,9 @@ export class District {
       canvas: S({ color: '#d8ccb4', roughness: 0.95, side: THREE.DoubleSide }),
       glass: S({ color: '#ffd9a0', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false }),
       core: S({ color: '#3a2008', emissive: '#ff8a26', emissiveIntensity: 1.5 }),
-      bulb: S({ color: '#fff1d0', emissive: '#ffc070', emissiveIntensity: 0 }),
-      bulbDim: S({ color: '#e8dcc0', emissive: '#ffc070', emissiveIntensity: 0 }),
-      bulbDead: S({ color: '#6d665a', roughness: 0.3 }),
+      bulb: bulbMaterial(),
+      plain: extend(S({ vertexColors: true, roughness: 1 }), { rm: true }),
+      plainFade: extend(S({ vertexColors: true, roughness: 1 }), { rm: true, fades: this.fades }),
       gauge: S({ map: this.tex.gauge, roughness: 0.6 }),
       goods: [S({ color: '#b04a2e', roughness: 0.7 }), S({ color: '#d8a040', roughness: 0.6 }), S({ color: '#5a7a3a', roughness: 0.7 }), S({ color: '#e6dccb', roughness: 0.9 })],
     };
@@ -262,8 +423,25 @@ export class District {
     this._workshopYard(B);
     this._trees(B);
     this._clutter(B);
-    B.flush(g);
+    this._facades(B);
+    this._doors();
+    this.fadeMeshes = B.flush(g, m.plain);
+    for (const x of this.fadeMeshes) x.material = m.plainFade; // compiled up front; swapped when nothing fades
     this._gatherings();
+  }
+
+  /**
+   * Register something that may fade when it stands between the camera and the player.
+   * caps: capsules [x1, y1, z1, x2, y2, z2, r] roughly covering it.
+   */
+  _prop(caps) {
+    const list = caps.map(([ax, ay, az, bx, by, bz, r]) => ({ ax, ay, az, ex: bx - ax, ey: by - ay, ez: bz - az, r }));
+    const [a] = caps;
+    let reach = 0;
+    for (const c of caps) reach = Math.max(reach, Math.hypot(c[0] - a[0], c[2] - a[2]) + c[6], Math.hypot(c[3] - a[0], c[5] - a[2]) + c[6]);
+    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1 });
+    if (this.props.length > MAX_PROPS) throw new Error('too many props');
+    return this.props.length - 1;
   }
 
   /* ---------------- the Heartwell ---------------- */
@@ -352,6 +530,8 @@ export class District {
       const yaw = Math.atan2(-c, -s); // facing the Heartwell
       const T = M4(x, 0, z, yaw);
       const part = (geo, mat, lx, ly, lz) => B.add(geo, mat, T.clone().multiply(M4(lx, ly, lz)));
+      const bl = this._local(x, z, yaw, -0.75, -0.2, 0), br = this._local(x, z, yaw, 0.75, -0.2, 0);
+      B.prop = this._prop([[bl.x, 0.5, bl.z, br.x, 0.5, br.z, 0.3]]);
       for (let k = 0; k < 5; k++) part(new THREE.BoxGeometry(1.9, 0.035, 0.085), m.wood, 0, 0.44, -0.2 + k * 0.095);
       for (let k = 0; k < 3; k++) part(new THREE.BoxGeometry(1.9, 0.08, 0.03), m.wood, 0, 0.62 + k * 0.13, -0.3);
       for (const lx of [-0.85, 0.85]) {
@@ -363,16 +543,17 @@ export class District {
       for (const lx of [-0.7, 0, 0.7]) this.obstacles.push({ ...this._local(x, z, yaw, lx, -0.1, 0.3), bench: true });
     }
     const lamp = (x, z, h = 3.4, fed = false) => {
+      B.prop = this._prop([[x, 0, z, x, h, z, 0.09], [x, h + 0.1, z, x, h + 0.6, z, 0.22]]);
       B.add(new THREE.CylinderGeometry(0.06, 0.09, h, 10), m.iron, M4(x, h / 2, z));
       B.add(new THREE.CylinderGeometry(0.17, 0.2, 0.25, 12), m.iron, M4(x, 0.12, z));
       B.add(new THREE.CylinderGeometry(0.2, 0.12, 0.06, 6), m.brass, M4(x, h + 0.03, z));
       B.add(new THREE.ConeGeometry(0.26, 0.24, 6), m.iron, M4(x, h + 0.62, z));
       for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; B.add(new THREE.BoxGeometry(0.02, 0.5, 0.02), m.iron, M4(x + Math.cos(a) * 0.17, h + 0.3, z + Math.sin(a) * 0.17)); }
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), m.bulb);
-      bulb.position.set(x, h + 0.3, z); this.group.add(bulb);
+      const bulb = new THREE.Object3D(); // where the light is; all bulbs are drawn by one instanced mesh
+      bulb.position.set(x, h + 0.3, z);
       // the lamp goes out for good when the reserve falls below `death`: street lamps first, the Heartwell's own last
       const death = fed ? 0.01 + this.rng.next() * 0.09 : 0.12 + this.rng.next() * 0.33;
-      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, death, death0: death, lit: 1 });
+      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, prop: B.prop, death, death0: death, lit: 1 });
       this.obstacles.push({ x, z, r: 0.2 });
     };
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; lamp(Math.cos(a) * 7.45, Math.sin(a) * 7.45, 3.4, true); }
@@ -385,6 +566,13 @@ export class District {
       const c = Math.cos(sa), s = Math.sin(sa);
       lamp(c * d - s * (STREET_HALF - 0.35), s * d + c * (STREET_HALF - 0.35), 3.8);
     }
+    B.prop = 0;
+    const bg = new THREE.SphereGeometry(0.11, 12, 10);
+    this.bulbAttr = new THREE.InstancedBufferAttribute(new Float32Array(this.lamps.length * 2).fill(1), 2);
+    bg.setAttribute('aLamp', this.bulbAttr);
+    this.bulbs = new THREE.InstancedMesh(bg, m.bulb, this.lamps.length);
+    this.lamps.forEach((l, i) => { this.bulbs.setMatrixAt(i, M4(l.x, l.h + 0.3, l.z)); this.bulbs.setColorAt(i, BULB.on); });
+    this.group.add(this.bulbs);
     // light pools on the ground (cheap stand-in for many point lights)
     const pool = canvasTex(128, 128, (g, w) => {
       const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -447,9 +635,8 @@ export class District {
     const color = FACADE_COLORS[r.int(0, FACADE_COLORS.length - 1)];
     const hasDoor = o.type !== 'scenery' || r.next() < 0.7;
     const signs = { workshop: o.name, tavern: o.name, mender: o.name, archive: o.name, watch: o.name };
-    const { map, em } = facadeTex(r, W, H, floors, Math.max(2, Math.round(W / 2.2)), color, hasDoor, signs[o.type]);
-    const facadeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.92 });
-    this.windowMats.push({ mat: facadeMat, type: o.type, seed: r.next() });
+    const tile = facadeTex(r, W, H, floors, Math.max(2, Math.round(W / 2.2)), color, hasDoor, signs[o.type]);
+    this.windows.push({ type: o.type, seed: r.next(), glow: 0 });
     this._sideMats ||= {};
     const sideMat = (this._sideMats[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
     // body: sides/back/top, no front face (the facade with its doorway replaces it)
@@ -463,12 +650,13 @@ export class District {
     const fg = new THREE.ShapeGeometry(shape);
     const uv = fg.attributes.uv, pos = fg.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / W + 0.5, pos.getY(i) / H);
-    B.add(fg, facadeMat, at(0, 0, 0));
+    (this._facadeParts ||= []).push({ geo: fg, matrix: at(0, 0, 0), tile });
     // roof
     const roofH = 2.2 + r.next() * 1.4;
     const rs = new THREE.Shape([new THREE.Vector2(-D / 2 - 0.4, 0), new THREE.Vector2(D / 2 + 0.4, 0), new THREE.Vector2(0, roofH)]);
     const rg = new THREE.ExtrudeGeometry(rs, { depth: W + 0.3, bevelEnabled: false });
     rg.translate(0, 0, -(W + 0.3) / 2); rg.rotateY(Math.PI / 2);
+    this.solids.push({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hw: W / 2, depth: D, h: H + roofH });
     B.add(rg, r.next() < 0.6 ? m.slate : m.roofRed, at(0, H, -D / 2));
     B.add(new THREE.BoxGeometry(W + 0.3, 0.3, 0.5), m.darkstone, at(0, H - 0.1, 0.1)); // cornice
     for (let c = 0; c < r.int(1, 2); c++) B.add(new THREE.BoxGeometry(0.7, 1.8, 0.7), m.darkstone, at(r.range(-W / 2 + 1, W / 2 - 1), H + roofH * 0.6, -D / 2 + r.range(-1.5, 1.5)));
@@ -483,13 +671,10 @@ export class District {
       const hinge = new THREE.Group();
       hinge.position.set(-0.53, 0, -0.04);
       const holder = new THREE.Group(); holder.position.set(x, 0, z); holder.rotation.y = yaw; holder.add(hinge); this.group.add(holder);
-      const doorMat = o.type === 'home' ? m.wood : m.darkwood;
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.32, 0.06), doorMat); leaf.position.set(0.53, 1.16, 0); leaf.castShadow = true; hinge.add(leaf);
-      for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.52, 0.015), m.darkwood); p.position.set(0.53, 0.45 + i * 0.66, 0.035); hinge.add(p); }
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), m.brass); knob.position.set(0.92, 1.0, 0.07); hinge.add(knob);
+      const knob = new THREE.Object3D(); knob.position.set(0.92, 1.0, 0.07); hinge.add(knob);
       const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
       const door = {
-        id: o.id, building: o, hinge, knob, open: 0, want: 0, hold: 0,
+        id: o.id, building: o, hinge, knob, swung: -1, open: 0, want: 0, hold: 0,
         yaw: yaw + Math.PI, // facing into the door
         stand: new THREE.Vector3(x, 0, z).addScaledVector(fwd, 0.68).add(new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(0.22)),
         outside: new THREE.Vector3(x, 0, z).addScaledVector(fwd, 1.4),
@@ -503,10 +688,43 @@ export class District {
     this.buildings.push(o);
     // shop fronts: a hanging lantern and a bit of character
     if (o.type === 'tavern') {
-      for (const lx of [-2.2, 2.2]) { B.add(new THREE.CylinderGeometry(0.25, 0.3, 0.9, 10), m.wood, at(lx, 0.45, 0.6)); this.obstacles.push(this._local(x, z, yaw, lx, 0.6, 0.35)); }
+      for (const lx of [-2.2, 2.2]) { const q = this._local(x, z, yaw, lx, 0.6, 0); B.prop = this._prop([[q.x, 0.2, q.z, q.x, 0.7, q.z, 0.3]]); B.add(new THREE.CylinderGeometry(0.25, 0.3, 0.9, 10), m.wood, at(lx, 0.45, 0.6)); this.obstacles.push(this._local(x, z, yaw, lx, 0.6, 0.35)); }
     }
-    if (o.type === 'watch') B.add(new THREE.BoxGeometry(0.9, 2.1, 0.9), m.darkwood, at(2.6, 1.05, 0.9));
+    if (o.type === 'watch') { const q = this._local(x, z, yaw, 2.6, 0.9, 0); B.prop = this._prop([[q.x, 0.5, q.z, q.x, 1.6, q.z, 0.55]]); B.add(new THREE.BoxGeometry(0.9, 2.1, 0.9), m.darkwood, at(2.6, 1.05, 0.9)); }
+    B.prop = 0;
     if (o.type === 'watch') this.obstacles.push(this._local(x, z, yaw, 2.6, 0.9, 0.65));
+  }
+
+  /** All facades in one draw: a shared atlas, with each building's window light in `glow`. */
+  _facades(B) {
+    const parts = this._facadeParts, { map, em, rects } = facadeAtlas(parts.map((p) => p.tile));
+    const mat = extend(new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: 1, roughness: 0.92 }), { glow: this.glow });
+    parts.forEach(({ geo, matrix }, i) => {
+      const uv = geo.attributes.uv, q = rects[i];
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, q.u + uv.getX(k) * q.w, q.v + uv.getY(k) * q.h);
+      B.prop = i; // here the id picks the building's glow
+      B.add(geo, mat, matrix);
+    });
+    B.prop = 0;
+    this._facadeParts = null;
+  }
+
+  /** Doors: leaf, panels and knob merged, one instanced draw per door colour. */
+  _doors() {
+    const m = this.mat;
+    this.doorMeshes = [true, false].map((home) => {
+      const list = this.doors.filter((d) => (d.building.type === 'home') === home);
+      const D = new Batcher(), wood = home ? m.wood : m.darkwood, tmp = new THREE.Group();
+      D.add(new THREE.BoxGeometry(1.06, 2.32, 0.06), wood, M4(0.53, 1.16, 0), { cast: false });
+      for (let i = 0; i < 3; i++) D.add(new THREE.BoxGeometry(0.8, 0.52, 0.015), m.darkwood, M4(0.53, 0.45 + i * 0.66, 0.035), { cast: false });
+      D.add(new THREE.SphereGeometry(0.035, 12, 8), m.brass, M4(0.92, 1.0, 0.07), { cast: false });
+      D.flush(tmp, m.plain);
+      const mesh = new THREE.InstancedMesh(tmp.children[0].geometry, m.plain, list.length);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+      list.forEach((d, i) => { d.mesh = mesh; d.slot = i; });
+      this.group.add(mesh);
+      return mesh;
+    });
   }
 
   _local(x, z, yaw, lx, lz, r) {
@@ -519,15 +737,18 @@ export class District {
     const m = this.mat;
     const spots = [0.38, 0.72, -0.38, -0.72].map((a) => a + Math.PI * 0.5); // around the south street
     const colors = [['#8c3b2a', '#e6dccb'], ['#3a5a6a', '#e6dccb'], ['#4f7a63', '#efe4cf'], ['#8a6a3a', '#efe4cf']];
+    const cloth = extend(new THREE.MeshStandardMaterial({ map: awningTex(colors), roughness: 0.9, side: THREE.DoubleSide }), { fades: this.fades });
     spots.forEach((a, i) => {
       const r = 13.2, x = Math.cos(a) * r, z = Math.sin(a) * r, yaw = Math.atan2(-Math.cos(a), -Math.sin(a));
       const T = M4(x, 0, z, yaw), at = (lx, ly, lz) => T.clone().multiply(M4(lx, ly, lz));
+      const cap = (x1, y1, z1, x2, y2, z2, r2) => { const p = this._local(x, z, yaw, x1, z1, 0), q = this._local(x, z, yaw, x2, z2, 0); return [p.x, y1, p.z, q.x, y2, q.z, r2]; };
+      B.prop = this._prop([cap(-0.85, 0.5, 0, 0.85, 0.5, 0, 0.5), cap(-0.85, 2.35, -0.25, 0.85, 2.35, -0.25, 0.6), ...[[-1.15, 0.4], [1.15, 0.4], [-1.15, -0.95], [1.15, -0.95]].map(([lx, lz]) => cap(lx, 0, lz, lx, 2.3, lz, 0.06))]);
       B.add(new THREE.BoxGeometry(2.4, 0.08, 0.9), m.wood, at(0, 0.92, 0));
       B.add(new THREE.BoxGeometry(2.4, 0.86, 0.06), m.darkwood, at(0, 0.45, 0.42));
       for (const [lx, lz] of [[-1.15, 0.4], [1.15, 0.4], [-1.15, -0.95], [1.15, -0.95]]) B.add(new THREE.BoxGeometry(0.07, 2.3, 0.07), m.darkwood, at(lx, 1.15, lz));
-      const aw = new THREE.MeshStandardMaterial({ map: awningTex(...colors[i]), roughness: 0.9, side: THREE.DoubleSide });
       const ag = new THREE.PlaneGeometry(2.6, 1.8); ag.rotateX(-Math.PI / 2 + 0.32);
-      B.add(ag, aw, at(0, 2.35, -0.25));
+      const auv = ag.attributes.uv; for (let k = 0; k < auv.count; k++) auv.setY(k, 1 - (i + 1 - (0.01 + auv.getY(k) * 0.98)) / colors.length);
+      B.add(ag, cloth, at(0, 2.35, -0.25));
       for (let k = 0; k < 7; k++) {
         const gm = m.goods[(i + k) % 4];
         if (k % 2) B.add(new THREE.SphereGeometry(0.09, 10, 8), gm, at(-0.95 + k * 0.3, 1.05, 0.05 + (k % 3) * 0.1));
@@ -539,6 +760,7 @@ export class District {
       this.addStation({ id: 'buy' + i, kind: 'stand', group: 'buy', x: x - Math.cos(a) * 1.05, z: z - Math.sin(a) * 1.05, yaw: yaw + Math.PI });
       for (const lx of [-0.75, 0, 0.75]) this.obstacles.push(this._local(x, z, yaw, lx, -0.1, 0.55));
     });
+    B.prop = 0;
   }
 
   /* ---------------- workshop yard ---------------- */
@@ -548,6 +770,7 @@ export class District {
     [-2.3, 2.3].forEach((lx, i) => {
       const p = this._localPos(shop, lx, 2.3), yaw = shop.yaw;
       const T = M4(p.x, 0, p.z, yaw), at = (x, y, z) => T.clone().multiply(M4(x, y, z));
+      B.prop = this._prop([[p.x, 0.5, p.z, p.x, 0.7, p.z, 0.6]]);
       B.add(new THREE.BoxGeometry(1.5, 0.08, 0.75), m.wood, at(0, 0.9, 0));
       for (const [x, z] of [[-0.68, -0.32], [0.68, -0.32], [-0.68, 0.32], [0.68, 0.32]]) B.add(new THREE.BoxGeometry(0.07, 0.88, 0.07), m.darkwood, at(x, 0.44, z));
       B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), m.brass, at(-0.3, 1.0, 0));
@@ -557,6 +780,7 @@ export class District {
       this.addStation({ id: 'bench_w' + i, kind: 'stand', group: 'workbench', x: st.x, z: st.z, yaw: yaw + Math.PI });
       this.obstacles.push({ x: p.x, z: p.z, r: 0.62 });
     });
+    B.prop = 0;
     // repair pit: a disassembled engine on the ground (crouched repair)
     const p = this._localPos(shop, 0, 4.6);
     B.add(new THREE.CylinderGeometry(0.4, 0.45, 0.5, 14), m.oldbrass, M4(p.x, 0.25, p.z, 0, 0, Math.PI / 2));
@@ -567,8 +791,10 @@ export class District {
     // archive: reading lectern
     const ar = this.buildings.find((b) => b.type === 'archive');
     const lp = this._localPos(ar, 2.4, 1.6);
+    B.prop = this._prop([[lp.x, 0.3, lp.z, lp.x, 1.0, lp.z, 0.35]]);
     B.add(new THREE.BoxGeometry(0.5, 1.1, 0.4), m.darkwood, M4(lp.x, 0.55, lp.z, ar.yaw));
     B.add(new THREE.BoxGeometry(0.6, 0.04, 0.5), m.wood, M4(lp.x, 1.14, lp.z, ar.yaw, -0.35));
+    B.prop = 0;
     this.obstacles.push({ x: lp.x, z: lp.z, r: 0.4 });
     const lst = this._local(lp.x, lp.z, ar.yaw, 0, 0.55, 0);
     this.addStation({ id: 'lectern', kind: 'stand', group: 'lectern', x: lst.x, z: lst.z, yaw: ar.yaw + Math.PI });
@@ -592,11 +818,17 @@ export class District {
       const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
       B.add(new THREE.CylinderGeometry(1.05, 1.15, 0.45, 18), m.darkstone, M4(x, 0.22, z));
       B.add(new THREE.CylinderGeometry(0.98, 0.98, 0.05, 18), m.bark, M4(x, 0.45, z), { cast: false });
-      B.add(new THREE.CylinderGeometry(0.11, 0.17, 3.1, 8), m.bark, M4(x, 1.8, z, 0, 0.05, 0.04));
+      const caps = [[x, 0.5, z, x, 3, z, 0.17]], leaves = [];
       for (let k = 0; k < 5; k++) {
         const s = 0.9 + r.next() * 0.6;
-        B.add(new THREE.IcosahedronGeometry(1, 1), m.leaf, M4(x + r.range(-0.7, 0.7), 3.4 + r.range(-0.3, 0.9), z + r.range(-0.7, 0.7), r.next() * 6, 0, 0, s));
+        const lx = x + r.range(-0.7, 0.7), ly = 3.4 + r.range(-0.3, 0.9), lz = z + r.range(-0.7, 0.7);
+        leaves.push(M4(lx, ly, lz, r.next() * 6, 0, 0, s));
+        caps.push([lx, ly, lz, lx, ly, lz, s]);
       }
+      B.prop = this._prop(caps); // trunk and canopy fade together; the planter stays
+      B.add(new THREE.CylinderGeometry(0.11, 0.17, 3.1, 8), m.bark, M4(x, 1.8, z, 0, 0.05, 0.04));
+      for (const M of leaves) B.add(new THREE.IcosahedronGeometry(1, 1), m.leaf, M);
+      B.prop = 0;
       this.obstacles.push({ x, z, r: 1.2 });
     }
   }
@@ -608,17 +840,21 @@ export class District {
       if (r.next() < 0.45) continue;
       const lx = (r.next() < 0.5 ? -1 : 1) * (b.width / 2 - 0.8);
       const p = this._localPos(b, lx, 0.65);
+      B.prop = this._prop([[p.x, 0.2, p.z, p.x, 0.6, p.z, 0.35]]);
       if (r.next() < 0.5) B.add(new THREE.CylinderGeometry(0.3, 0.27, 0.85, 12), m.wood, M4(p.x, 0.43, p.z));
       else B.add(new THREE.BoxGeometry(0.6, 0.55, 0.6), m.wood, M4(p.x, 0.28, p.z, r.next()));
       this.obstacles.push({ x: p.x, z: p.z, r: 0.45 });
     }
+    B.prop = 0;
     // notice board by the tavern
     const tv = this.buildings.find((b) => b.type === 'tavern');
     const nb = this._localPos(tv, -3.7, 1.8);
+    { const p = this._local(nb.x, nb.z, tv.yaw, -0.6, 0, 0), q = this._local(nb.x, nb.z, tv.yaw, 0.6, 0, 0); B.prop = this._prop([[p.x, 1.3, p.z, q.x, 1.3, q.z, 0.5]]); }
     B.add(new THREE.BoxGeometry(1.4, 1.0, 0.08), m.wood, M4(nb.x, 1.5, nb.z, tv.yaw));
     for (const lx of [-0.6, 0.6]) { const q = this._local(nb.x, nb.z, tv.yaw, lx, 0, 0); B.add(new THREE.BoxGeometry(0.08, 2.0, 0.08), m.darkwood, M4(q.x, 1.0, q.z, tv.yaw)); }
     const paper = new THREE.MeshStandardMaterial({ color: '#efe4cf', roughness: 1 });
     for (let k = 0; k < 4; k++) { const q = this._local(nb.x, nb.z, tv.yaw, -0.45 + k * 0.3, 0.05, 0); B.add(new THREE.PlaneGeometry(0.24, 0.32), paper, M4(q.x, 1.5 + (k % 2) * 0.12, q.z, tv.yaw, 0, 0.1 * (k - 1.5))); }
+    B.prop = 0;
     this.obstacles.push({ x: nb.x, z: nb.z, r: 0.75 });
     this.noticeBoard = { pos: nb, yaw: tv.yaw };
   }
@@ -819,14 +1055,15 @@ export class District {
       if (!lit) this.lampsOut++;
       if (lit !== l.lit) {
         l.lit = lit; dirty = true;
-        l.bulb.material = lit === 1 ? this.mat.bulb : lit > 0 ? this.mat.bulbDim : this.mat.bulbDead;
+        this.bulbAttr.setX(i, lit === 1 ? 1 : lit > 0 ? 0.25 : 0); this.bulbAttr.needsUpdate = true;
+        this.bulbs.setColorAt(i, lit === 1 ? BULB.on : lit > 0 ? BULB.dim : BULB.dead); this.bulbs.instanceColor.needsUpdate = true;
         for (let v = 0; v < this.poolVerts; v++) this.poolColors.setXYZ(i * this.poolVerts + v, lit, lit, lit);
       }
     }
     if (dirty) this.poolColors.needsUpdate = true;
-    this.mat.bulbDim.emissiveIntensity = this.mat.bulb.emissiveIntensity * 0.25;
     // windows: lit in the evening and early morning, dark in the small hours
-    for (const w of this.windowMats) {
+    for (let i = 0; i < this.windows.length; i++) {
+      const w = this.windows[i];
       let on = 0;
       if (w.type === 'home') on = (hour > 17.5 && hour < 23 + w.seed) || (hour > 5 && hour < 7 + w.seed) ? 1 : 0;
       else if (w.type === 'tavern') on = hour > 16 || hour < 1 ? 1 : 0;
@@ -834,14 +1071,95 @@ export class District {
       else if (w.type === 'scenery') on = (hour > 18 && hour < 22 + w.seed * 2) ? 1 : 0;
       else on = hour > 7 && hour < 19 ? 0.6 : 0;
       const target = on * night * (0.5 + 0.9 * strength);
-      w.mat.emissiveIntensity += (target - w.mat.emissiveIntensity) * Math.min(1, dt * 2);
+      this.glow[i] = w.glow += (target - w.glow) * Math.min(1, dt * 2);
     }
     // doors swing toward their wanted state
     for (const d of this.doors) {
       if (d.hold > 0) { d.hold -= dt; if (d.hold <= 0) d.want = 0; }
       d.open += Math.sign(d.want - d.open) * Math.min(Math.abs(d.want - d.open), dt * 1.4);
+      if (d.open === d.swung) continue;
+      d.swung = d.open;
       d.hinge.rotation.y = -d.open * 1.15;
       d.knob.getWorldPosition(d.handle);
+      d.mesh.setMatrixAt(d.slot, d.hinge.matrixWorld); d.mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  /* ------------------------------------------------------------ camera */
+
+  /** How far a camera may go from a point along a unit direction before buildings, the Heartwell or the ground. */
+  rayLimit(p, dx, dy, dz, max, margin = 0.3) {
+    let best = max;
+    if (dy < -1e-4) best = Math.min(best, Math.max(0, (p.y - 0.3) / -dy));
+    // the Heartwell: a stepped plinth, the drum, and the cage around the core
+    for (const [r, h] of HEART_CYL) {
+      const R = r + margin, top = h + margin, a = dx * dx + dz * dz, b = p.x * dx + p.z * dz, c = p.x * p.x + p.z * p.z - R * R;
+      if (c <= 0) { if (p.y < top) best = 0; else if (dy < 0) { const t = (top - p.y) / dy, x = p.x + dx * t, z = p.z + dz * t; if (x * x + z * z < R * R) best = Math.min(best, t); } continue; }
+      const disc = b * b - a * c;
+      if (a < 1e-9 || disc <= 0 || b >= 0) continue;
+      const t = (-b - Math.sqrt(disc)) / a, t2 = (-b + Math.sqrt(disc)) / a;
+      if (t >= best) continue;
+      if (p.y + dy * t < top) best = t;
+      else if (dy < 0) { const tt = (top - p.y) / dy; if (tt < t2) best = Math.min(best, tt); }
+    }
+    for (const o of this.solids) {
+      const rx = p.x - o.x, rz = p.z - o.z;
+      if (rx * rx + rz * rz > 400 + max * max) continue;
+      // local frame: +z out of the front, x along it
+      const lx = rx * o.c - rz * o.s, lz = rx * o.s + rz * o.c, ux = dx * o.c - dz * o.s, uz = dx * o.s + dz * o.c;
+      let t0 = 0, t1 = best, hit = true;
+      for (let k = 0; k < 3; k++) {
+        const q = k === 0 ? lx : k === 1 ? p.y : lz, u = k === 0 ? ux : k === 1 ? dy : uz;
+        const lo = k === 0 ? -o.hw - margin : k === 1 ? -1 : -o.depth - margin, hi = k === 0 ? o.hw + margin : k === 1 ? o.h + margin : margin;
+        if (Math.abs(u) < 1e-7) { if (q < lo || q > hi) { hit = false; break; } continue; }
+        let a = (lo - q) / u, b = (hi - q) / u;
+        if (a > b) { const w = a; a = b; b = w; }
+        if (a > t0) t0 = a;
+        if (b < t1) t1 = b;
+        if (t0 > t1) { hit = false; break; }
+      }
+      if (hit && t0 < best) best = t0;
+    }
+    return best;
+  }
+
+  /**
+   * Fade whatever crowds the lens or stands between it and the player. cam and focus are
+   * points; snap skips the easing (camera cuts).
+   */
+  updateFades(dt, cam, focus, snap = false) {
+    const dx = (focus.x - cam.x) * 0.94, dy = (focus.y - cam.y) * 0.94, dz = (focus.z - cam.z) * 0.94;
+    const len = Math.hypot(dx, dz), out = 1 - Math.exp(-dt * 11), back = 1 - Math.exp(-dt * 4.5);
+    let active = false;
+    for (let i = 1; i < this.props.length; i++) {
+      const p = this.props[i];
+      let want = 1;
+      if (Math.hypot(p.x - cam.x, p.z - cam.z) < len + p.reach + 2.5) {
+        for (const c of p.caps) {
+          const big = Math.min(c.r, 1.2);
+          const near = segDist(cam.x, cam.y, cam.z, 0, 0, 0, c) - c.r;
+          const line = segDist(cam.x, cam.y, cam.z, dx, dy, dz, c) - c.r;
+          // the more central in the view, and the bigger, the sooner it goes
+          const mx = c.ax + c.ex * 0.5 - cam.x, mz = c.az + c.ez * 0.5 - cam.z, ml = Math.hypot(mx, mz) || 1;
+          const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
+          let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
+          f = Math.min(f, smooth(0.08, 0.5, line));
+          if (big < 0.8) f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
+          if (f < want) want = f;
+        }
+      }
+      if (want !== p.fade) {
+        p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);
+        if (Math.abs(p.fade - want) < 0.004) p.fade = want;
+        this.fades[i] = p.fade;
+      }
+      if (p.fade < 1) active = true;
+    }
+    for (let i = 0; i < this.lamps.length; i++) {
+      const f = this.fades[this.lamps[i].prop];
+      if (this.bulbAttr.getY(i) !== f) { this.bulbAttr.setY(i, f); this.bulbAttr.needsUpdate = true; }
+    }
+    // the dithering shader is only used while something is fading (discard costs early depth tests)
+    if (active !== this._fading) { this._fading = active; for (const m of this.fadeMeshes) m.material = active ? this.mat.plainFade : this.mat.plain; }
   }
 }

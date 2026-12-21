@@ -27,6 +27,7 @@ import { twoBoneIK, plantFoot } from './ik.js';
 import { makeRng } from '../core/rng.js';
 
 const D2R = Math.PI / 180;
+const _e = new THREE.Euler();
 const DELAY = {
   hips: 0, spine1: 0, spine2: 0.02, chest: 0.035, neck: 0.06, head: 0.085, clav: 0.03,
   upperArm: 0.04, foreArm: 0.075, hand: 0.11, f: 0.13, t: 0.13, thigh: 0, shin: 0.02, foot: 0.04, toe: 0.05,
@@ -104,13 +105,17 @@ function gaitRecord(spec) {
   return out;
 }
 
+const _f = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], _t = [0, 0, 0, 0];
 /** Linear combination of hand shapes -> finger joint angles (deg). */
 function handJoints(side, weights, out) {
   const sgn = side === 'L' ? 1 : -1;
   let tot = 0;
-  const f = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], t = [0, 0, 0, 0];
+  const f = _f, t = _t;
+  for (const row of f) row.fill(0);
+  t.fill(0);
   let spread = 0;
-  for (const [name, w] of Object.entries(weights)) {
+  for (const name in weights) {
+    const w = weights[name];
     const s = HAND_SHAPES[name] || HAND_SHAPES.relaxed;
     tot += w;
     for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) f[i][k] += s.f[i][k] * w;
@@ -397,10 +402,10 @@ export class Animator {
 
   _clampLimits() {
     const B = this.char.rig.bones, L = this.char.rig.limits;
-    const e = new THREE.Euler();
-    for (const [name, lim] of Object.entries(L)) {
-      if (NO_LIMIT.has(name) || name.startsWith('sk')) continue;
-      const b = B[name];
+    const e = _e;
+    if (this._limitsOf !== L) { this._limitsOf = L; this._limits = null; } // rebuilt character
+    this._limits ||= Object.entries(L).filter(([name]) => !NO_LIMIT.has(name) && !name.startsWith('sk')).map(([name, lim]) => ({ b: B[name], lim }));
+    for (const { b, lim } of this._limits) {
       e.setFromQuaternion(b.quaternion, 'XYZ');
       const x = Math.min(lim.x[1], Math.max(lim.x[0], e.x));
       const y = Math.min(lim.y[1], Math.max(lim.y[0], e.y));
