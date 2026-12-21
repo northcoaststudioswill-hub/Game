@@ -24,6 +24,7 @@ import { Projects } from './projects.js';
 import { Stories, CHAINS } from './stories.js';
 import { Weather } from './weather.js';
 import { Action } from './action.js';
+import { Guide } from './guide.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -62,9 +63,12 @@ const G = {
   world: null, sky: null, player: null, citizens: [], cam: null, input: null,
   dialog: null, fade: 0, fadeTo: null, toast: null, ended: false,
   stats: { fps: 60, ms: 0 },
+  run: 0, // goes up with every new game or jump, so timers from before it don't fire into it
 };
 window.__game = G;
 G.toast = (t) => toast(t);
+/** A timeout that is dropped if the player starts over or jumps in the meantime. */
+const later = (ms, fn) => { const run = G.run; setTimeout(() => { if (G.run === run) fn(); }, ms); };
 G.reserveNow = () => reserve();
 G.questHolders = () => PARTS.filter((p) => !G.quest.have.includes(p.id) && !G.quest.given.includes(p.id)).map((p) => G.quest.holder(p));
 G.dialogChoice = (opts) => { const d = G.dialog; if (d) showDialog(d.name, d.sub, d.text, opts); };
@@ -119,6 +123,7 @@ async function build() {
   G.weather = new Weather(G);
   G.action = new Action(G);
   G.sound = new Sound();
+  G.guide = new Guide(G);
   if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
   const roster = makeRoster();
@@ -138,14 +143,23 @@ async function build() {
   if (params.has('h')) G.hour = +params.get('h');
   if (params.has('day')) G.day = Math.max(1, Math.min(100, +params.get('day')));
   startDay(false);
+  if (!G.loadedPos && G.day === 1 && !params.has('day')) G.guide.start(); // no save: this is someone's first day
 }
 
 /** Put everyone where the clock says (start, load, after resting). */
 function startDay(wake) {
+  // nothing carries on through the night: races, quarrels, appointments, someone walking behind you
+  closeDialog();
+  G.errands.cancel(); G.stories.cancel();
+  for (const c of G.citizens) c.busy = false;
+  if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
+  G.player.env.targets = {}; G.player.body.overlay(null, 0);
+  G.weather.newDay(G.day); // before anyone is placed: rain keeps some indoors
+  G.events.boostUntil = 0;
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
   G.events.newDay(G.day, reserve());
-  G.errands.newDay(G.day); G.errands.restore(); G.weather.newDay(G.day);
+  G.errands.newDay(G.day); G.errands.restore();
   if (G.quest.newDay(G.day)) setTimeout(() => toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'), 1500);
   G.world.winder.group.visible = G.quest.stage >= 3;
   for (const c of G.citizens) updateCitizenEnergy(c);
@@ -173,7 +187,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load(force = false) {
@@ -181,7 +195,7 @@ function load(force = false) {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s || s.v !== 1) return;
-    G.day = s.day; G.hour = s.hour; G.player.energy = s.energy;
+    G.day = Math.min(100, s.day); G.hour = s.day > 100 ? 23.99 : s.hour; G.player.energy = s.energy;
     for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.talkedDay = k.day; c.memory = k.mem || []; c.told = k.told || 0; } }
     G.courier.load(s.courier);
     G.events.load(s.events);
@@ -189,24 +203,35 @@ function load(force = false) {
     G.errands.load(s.errands);
     G.projects.load(s.projects);
     G.stories.load(s.stories);
+    G.guide.load(s.guide); G.sacrifice = !!s.sacrifice;
     G.action.load(s.action);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.day = 1; G.hour = 7.2; G.ended = false; G.finale = false; G.atVigil = false; G.loadedPos = false;
-  G.events.vigilSaid = false; G.events._out = undefined;
-  for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; }
+  startOver();
+  G.day = 1; G.hour = 7.2; G.loadedPos = false; G.collapsed = false;
+  for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
   G.events.helped = 0;
-  G.quest.load({}); G.quest._thanked = false; G.sacrifice = false;
+  G.quest.load({}); G.quest._thanked = false;
   G.projects.reset(); G.stories.reset(); G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
-  G.courier.jobs = []; G.courier.delivered = 0;
-  closeDialog(); startDay(true); closeMenu();
+  G.courier.reset();
+  startDay(true); closeMenu();
+  G.guide.start();
+}
+/** Leave whatever was going on, the ending included (a new game, a jump to a day). */
+function startOver() {
+  G.run++;
+  closeDialog();
+  G.ended = false; G.finale = false; G.atVigil = false; G.sacrifice = false;
+  G.events.vigilSaid = false; G.events._out = undefined; G.events.ritualDay = 0; G.events._bell = 0; G.events._lampToast = 0;
+  G.weather.clear(); G._lastHour = undefined;
+  G.fadeTo = null;
+  const f = $('#fade'); f.classList.remove('on'); f.style.transition = '';
   $('#ending').hidden = true;
-  $('#ending h2').textContent = 'The Heartwell is silent';
 }
 
 /* ------------------------------------------------------------------ interaction */
@@ -308,22 +333,23 @@ function giveSpring() {
   P.body.yaw = Math.atan2(-P.pos.x, -P.pos.z);
   P.body.play('exchange', { fade: 0.3 });
   G.events.boostUntil = G.hour + 0.5;
-  setTimeout(() => { G.rumble(1, 0.6, 1200); P.body.play('collapse', { fade: 0.3 }); G.quest.bonus += 3 + Math.round(P.energy * 4); P.energy = 0; G.sound.bell(1); }, 1600);
+  later(1600, () => { G.rumble(1, 0.6, 1200); P.body.play('collapse', { fade: 0.3 }); G.quest.bonus += 3 + Math.round(P.energy * 4); P.energy = 0; G.sound.bell(1); });
   for (const c of G.citizens) if (c.trust >= 3 && c.awake) setTimeout(() => c.body.overlay('cry', 0.5), 2200);
-  setTimeout(finale, 7000);
+  later(7000, finale);
 }
 
 function readGauge() {
+  G.guide.note('gauge');
   const R = reserve();
   const days = Math.ceil(R * 100);
-  openPanel('The Heartwell', 'Gauge, south face', `The needle rests near <b>${days}</b>. ${days > 70 ? 'The core hums steadily; the rings turn with a confident tick.' : days > 40 ? 'The rings turn a little slower than you remember. The hum has a waver in it.' : days > 15 ? 'The core stutters between beats. People glance at it as they pass, then look away.' : 'The light comes and goes. Every pause feels like it might be the last.'}<br><br>Your own spring can only be wound to <b>${Math.round(G.player.cap(R) * 100)}%</b> now.${R_ration() ? `<br><br>By order of the Watch, the stools are rationed: <b>${Math.round(R_ration() * 100)}%</b> of a winding per citizen per day.` : ''}${G.world.lampsOut ? `<br><br>${G.world.lampsOut} of the district’s ${G.world.lamps.length} lamps have gone dark.` : ''}`);
+  openPanel('The Heartwell', 'Gauge, south face', `The needle rests near <b>${days}</b>.${G.quest.bonus ? ` <b>${plural(G.quest.bonus, 'day')}</b> of that ${G.quest.bonus === 1 ? 'was' : 'were'} won at the hand-winder: a fresh scratch on the dial marks where the needle would have been.` : ''} ${days > 70 ? 'The core hums steadily; the rings turn with a confident tick.' : days > 40 ? 'The rings turn a little slower than you remember. The hum has a waver in it.' : days > 15 ? 'The core stutters between beats. People glance at it as they pass, then look away.' : 'The light comes and goes. Every pause feels like it might be the last.'}<br><br>Your own spring can only be wound to <b>${Math.round(G.player.cap(R) * 100)}%</b> now.${R_ration() ? `<br><br>By order of the Watch, the stools are rationed: <b>${Math.round(R_ration() * 100)}%</b> of a winding per citizen per day.` : ''}${G.world.lampsOut ? `<br><br>${G.world.lampsOut} of the district’s ${G.world.lamps.length} lamps have gone dark.` : ''}`);
 }
 function readNotices() {
   const n = [
     'WINDING ORDER: one turn per citizen per day at the stools. The Watch will remind those who forget their manners.',
     'LOST: brass key, sentimental value. Return to the Hall of Records. No questions.',
     'The Mender will see damaged citizens from the eighth hour. Bring your own oil.',
-    `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.`,
+    `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.${G.quest.bonus ? ` <i>Pencilled underneath: “And ${G.quest.bonus} more. We turned it ourselves.”</i>` : ''}`,
     ...(G.projects.menderOpen ? ['THE MENDER is open to all who run down. Bring them in. No charge.'] : []),
     ...G.events.stopped.map((e) => `IN MEMORY: ${G.citizens.find((c) => c.dna.id === e.id).name}, stopped on day ${e.day}.`),
     `THE WINDING: every tenth day at noon, at the Heartwell. ${G.events.isRitualDay(G.day) ? 'Today.' : (G.day >= 90 ? 'There will be no more.' : `Next on day ${Math.ceil((G.day + (G.day % 10 === 0 ? 1 : 0)) / 10) * 10}.`)} All citizens are asked to attend.`,
@@ -331,6 +357,7 @@ function readNotices() {
   openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
 }
 function tryRest() {
+  if (G.fadeTo) return;
   if (G.day >= 100 && G.hour > 17) { toast('Not tonight. Tonight you stay with them.'); return; }
   if (G.hour > 5 && G.hour < 17.5 && G.player.energy > 0.3) { toast('It’s too early to rest. The day still needs you.'); return; }
   sleepUntilMorning(false);
@@ -338,14 +365,23 @@ function tryRest() {
 function sleepUntilMorning(collapsed) {
   G.collapsed = collapsed;
   fadeOut(() => {
+    if (G.day >= 100 && G.hour > 6) { lastDayRest(); return; }
     if (G.hour > 6) G.day++;
     G.hour = 6.0;
     for (const c of G.citizens) c.recharged = false;
-    if (G.day > 100) { endGame(); return; }
+    G.guide.note('rest');
     startDay(true);
     save();
-    toast(collapsed ? `Day ${G.day}. Someone carried you home. Your spring aches.` : `Day ${G.day}. ${100 - G.day + 1} days of wind left.`);
+    toast(collapsed ? `Day ${G.day}. Someone carried you home. Your spring aches.` : `Day ${G.day}. ${plural(100 - G.day + 1, 'day')} of wind left${G.quest.bonus ? `, and ${G.quest.bonus} more that you won` : ''}.`);
   });
+}
+/** There is no morning after the hundredth day: a rest or a fall by daylight lasts until the vigil. */
+function lastDayRest() {
+  if (G.hour >= 19) { G.hour = 23.999; endGame(); return; }
+  G.hour = 18.75;
+  G.errands.load(G.errands.save()); // the same day goes on
+  startDay(true); save();
+  toast('You wake as the light goes. Outside, people are walking to the Heartwell.');
 }
 
 /* ---------------- conversation ---------------- */
@@ -407,7 +443,7 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c);
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
+  const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -502,11 +538,12 @@ function syncPadButtons() {
   $('#rumbleBtn').textContent = `Rumble: ${S.rumble ? 'on' : 'off'}`;
 }
 
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const pips = (n) => '●'.repeat(Math.min(8, n)) + '○'.repeat(Math.max(0, 8 - Math.min(8, n)));
 function openJournal() {
   if (G.dialog) return;
   const Q = G.quest, tasks = [];
-  for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); tasks.push(`Deliver ${j.item} to ${c.name}${c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
+  for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); tasks.push(`Deliver ${j.item} to ${c.name}${c.stopped ? `. ${c.name.split(' ')[0]} has stopped: leave it ${G.courier.restingPlace(c).where}, or take it back to ${G.courier.byId(j.from).name}` : c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
   tasks.push(...G.errands.journal());
   if (Q.stage === 1) {
     const where = { steel: 'a merchant', gaskets: 'a worker other than Brann', drawings: 'a scholar', key: 'someone who keeps to the corners' };
@@ -515,7 +552,7 @@ function openJournal() {
   }
   if (Q.stage === 2) tasks.push(`Brann is building the hand-winder. Ready on day ${Q.readyDay}.`);
   if (Q.stage === 3) tasks.push(`Turn the hand-winder when the plaza gathers: the winding at noon on day ${Math.min(90, Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10)}, or the last night.`);
-  if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${Q.bonus} days added to the Heartwell.`);
+  if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${plural(Q.bonus, 'day')} added to the Heartwell. It will turn past the hundredth day.`);
   tasks.push(...G.projects.journal());
   tasks.push(...G.stories.journal());
   tasks.push(...G.action.journal());
@@ -530,6 +567,7 @@ function openJournal() {
     E.races ? `${E.races} race${E.races === 1 ? '' : 's'} won` : '',
     E.quarrels ? `${E.quarrels} quarrel${E.quarrels === 1 ? '' : 's'} settled` : '',
     G.events.helped ? `${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} given your wind` : '',
+    Q.bonus ? `${plural(Q.bonus, 'day')} won for the Heartwell` : '',
     P.lamps.relit ? `${P.lamps.relit} lamp${P.lamps.relit === 1 ? '' : 's'} relit` : '',
   ].filter(Boolean).join(' · ');
   const html = `<div class="journal"><h4>In hand</h4>${tasks.length ? `<ul>${tasks.map((t) => `<li>${t}</li>`).join('')}</ul>` : '<p><i>Nothing at the moment. Look for envelopes and speech bubbles over people’s heads.</i></p>'}
@@ -547,7 +585,7 @@ function toast(t) {
   el.textContent = t; el.classList.add('on');
   clearTimeout(G.toastT); G.toastT = setTimeout(() => el.classList.remove('on'), 4200);
 }
-function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); setTimeout(() => { then(); G.fadeTo = null; setTimeout(() => $('#fade').classList.remove('on'), 300); }, 900); }
+function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); later(900, () => { then(); G.fadeTo = null; setTimeout(() => $('#fade').classList.remove('on'), 300); }); }
 /** From reserve 40% the Watch rations the stools; the share shrinks with the reserve. */
 function R_ration() { const R = reserve(); return R < 0.4 ? 0.2 + R : 0; }
 
@@ -557,33 +595,37 @@ function finale() {
   G.finale = true; G.ended = true;
   closeDialog();
   G.atVigil = G.player.pos.length() < 11;
-  if (reserve() > 0.004 || G.sacrifice) $('#ending h2').textContent = 'The Heartwell turns';
   toast('The rings slow. The last tick hangs in the air…');
-  G.rumble(0.5, 0, 400); setTimeout(() => G.rumble(0.25, 0, 300), 1100);
-  if (G.stories.st({ id: 'bell' }).done) setTimeout(() => { G.sound.bell(3); toast('Somewhere behind you, the bell rings. You both knew the pull.'); }, 1800);
+  G.rumble(0.5, 0, 400); later(1100, () => G.rumble(0.25, 0, 300));
+  if (G.stories.st({ id: 'bell' }).done) later(1800, () => { G.sound.bell(3); toast('Somewhere behind you, the bell rings. You both knew the pull.'); });
   const f = $('#fade'); f.style.transition = 'opacity 4s'; f.classList.add('on');
-  setTimeout(() => { endGame(); f.classList.remove('on'); f.style.transition = ''; }, 4500);
+  later(4500, () => { endGame(); f.classList.remove('on'); f.style.transition = ''; });
 }
 function endGame() {
   G.ended = true;
   const met = G.citizens.filter((c) => c.trust).length;
   $('#ending').hidden = false;
   const more = Math.round(reserve() * 100);
+  $('#ending h2').textContent = more || G.sacrifice ? 'The Heartwell turns' : 'The Heartwell is silent';
   const opening = G.sacrifice
-    ? `You gave the Heartwell the last of your own wind. They say the core flared as you fell, and that it was still turning at dawn${more ? `, and for ${more} days after` : ''}.`
+    ? `You gave the Heartwell the last of your own wind. They say the core flared as you fell, and that it was still turning at dawn${more ? `, and for ${more} days after` : ''}.${G.quest.helpers ? ` Some of those days were won at the crank, by ${G.quest.helpers + 1} pairs of hands.` : ''}`
     : more
       ? `Midnight came, and the Heartwell did not stop. ${G.quest.helpers ? `Wound by ${G.quest.helpers + 1} pairs of hands at the crank, it` : 'It'} turned on, slow and uneven, for ${more} more day${more === 1 ? '' : 's'}. Not forever. Long enough to say goodbye properly.`
       : `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''}`;
   $('#endText').textContent = `${opening} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}${G.errands.stats.done ? ` You ran ${G.errands.stats.done} errand${G.errands.stats.done === 1 ? '' : 's'}${G.errands.stats.races ? ` and won ${G.errands.stats.races} race${G.errands.stats.races === 1 ? '' : 's'}` : ''}.` : ''}${G.projects.menderOpen ? ' Thanks to you, the Mender kept its door open to the end.' : ''}${G.projects.lamps.relit ? ` ${G.projects.lamps.relit} lamp${G.projects.lamps.relit === 1 ? '' : 's'} burned on oil you carried.` : ''}${G.projects.musicOn ? ' And every evening, at The Slack Spring, the music box played.' : ''}${G.events.stopped.length ? ` ${G.events.stopped.length} of the plaza stopped before the end.` : ''}${G.stories.endings().length ? ` ${G.stories.endings().join(' ')}` : ''}`;
 }
 function openMenu() {
+  if (G.finale || !$('#ending').hidden) return; // the ending has its own buttons
   $('#menu').hidden = false; G.paused = true;
+  $('#guideBtn').hidden = !G.guide.available;
+  $('#guideBtn').textContent = `First-day guide: ${G.guide.hidden ? 'hidden' : 'shown'}`;
   $('#resume').textContent = G.started ? 'Resume' : G.loadedPos || G.day > 1 ? `Continue (day ${G.day})` : 'Begin';
   document.querySelectorAll('#menu .padfocus').forEach((e) => e.classList.remove('padfocus'));
   if (G.input.mode === 'pad') $('#resume').classList.add('padfocus');
 }
 function closeMenu() {
   $('#menu').hidden = true; G.paused = false; G.sound.start();
+  G.input.pressed.clear(); // the press that closed the menu isn't also a press in the plaza
   if (!G.started) {
     G.started = true;
     toast(G.input.mode === 'pad' ? 'Left stick to walk, A to talk, X for your journal, Menu for everything else.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc for the menu.');
@@ -595,9 +637,9 @@ function toggleFullscreen() {
 }
 /** Playtest shortcut: start the morning of a given day, keeping relationships and progress. */
 function jumpTo(day) {
-  closeDialog();
-  G.day = day; G.hour = 7.0; G.ended = false; G.finale = false;
-  $('#ending').hidden = true;
+  startOver();
+  G.day = day; G.hour = 7.0; G.collapsed = false;
+  G.guide.stop();
   startDay(true); save(); closeMenu();
   toast(`Jumped to day ${day}.`);
 }
@@ -610,6 +652,9 @@ function updateHud(it) {
   $('#day').textContent = `Day ${G.day} of 100`;
   $('#runBadge').hidden = !(G.input.runToggle && G.input.mode === 'pad');
   $('#clock').textContent = `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`;
+  $('#won').textContent = G.quest.bonus ? `+${plural(G.quest.bonus, 'day')} won` : '';
+  $('#soundHint').hidden = !(G.input.mode === 'pad' && G.sound.waiting);
+  G.guide.update();
   $('#reserve i').style.width = `${R * 100}%`;
   $('#energy i').style.width = `${P.energy * 100}%`;
   $('#energy b').style.left = `${P.cap(R) * 100}%`;
@@ -619,7 +664,7 @@ function updateHud(it) {
   else pr.hidden = true;
   $('#actBtn').hidden = !(it && !G.dialog);
   $('#actBtn').textContent = it?.label || '';
-  const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
+  const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
   const satAll = sat + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried();
   if (satAll !== G._sat) { G._sat = satAll; $('#satchel').innerHTML = satAll ? `<div class="lbl">Satchel</div><ul>${satAll}</ul>` : ''; }
   const known = G.citizens.filter((c) => c.trust).length;
@@ -644,7 +689,7 @@ function tick(now) {
   if (!$('#menu').hidden) { padNav($('#menu'), I); if (I.pressed.has('cancel')) closeMenu(); }
   else if (!$('#ending').hidden) padNav($('#ending'), I);
   if (G.dialog && I.scroll) $('#dlgText').scrollTop += I.scroll;
-  if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && G.player.state === 'free') openJournal(); }
+  if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && !G.fadeTo && ['free', 'seated'].includes(G.player.state)) openJournal(); }
   const paused = G.paused || G.ended;
   const dt = paused ? 0 : rawDt;
   const fast = I.fastHeld ? 30 : G.speed;
@@ -653,7 +698,7 @@ function tick(now) {
     G.hour += gameDt;
     if (G.hour >= 24) {
       if (G.day >= 100) { G.hour = 23.999; finale(); }
-      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
+      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); G.events.boostUntil = 0; if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
     }
   }
   const R = reserve();
@@ -664,11 +709,12 @@ function tick(now) {
   // dialogue input
   if (G.dialog && !paused) {
     const d = G.dialog;
-    if (I.pressed.has('cancel')) closeDialog();
+    if (I.pressed.has('cancel')) { closeDialog(); I.pressed.delete('cancel'); }
     else {
       for (let i = 0; i < 9; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
       if (G.dialog && ['up', 'down', 'left', 'right'].some((k) => I.pressed.has(k))) { d.sel = (d.sel + (I.pressed.has('up') || I.pressed.has('left') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); G.sound.click(); }
       else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
+      I.pressed.delete('interact'); // or the same press would start the next conversation
     }
     if (G.dialog?.c) {
       G.dialog.talkT -= dt;
@@ -686,15 +732,16 @@ function tick(now) {
     if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
       P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 }); G.rumble(0.8, 0.3, 600);
       toast('Your spring runs down…');
-      setTimeout(() => sleepUntilMorning(true), 2600);
+      later(2600, () => sleepUntilMorning(true));
       G.fadeTo = true;
     }
   }
-  const it = paused || G.dialog || G.action.busy ? null : findInteractable();
+  const it = paused || G.dialog || G.action.busy || G.fadeTo ? null : findInteractable();
   if (it && I.pressed.has('interact')) it.act();
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
   else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
   if (I.pressed.has('fullscreen')) toggleFullscreen();
+  if (I.pressed.has('guide') && !paused && G.guide.available) G.guide.setHidden(!G.guide.hidden);
 
   // citizens: behaviour every frame, animation with distance LOD, hero meshes near the camera
   const camPos = camera.position;
@@ -813,8 +860,10 @@ $('#invertY').onclick = () => { G.input.settings.invertY = !G.input.settings.inv
 $('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.sensitivity < 0.8 ? 1 : S.sensitivity > 1.2 ? 0.6 : 1.5; G.input.saveSettings(); syncPadButtons(); };
 $('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
 $('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPadButtons(); };
-$('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
-$('#journalBtn').onclick = () => (G.dialog?.journal ? closeDialog() : openJournal());
+// corner buttons drop the focus, or Enter would press them again
+$('#menuBtn').onclick = () => { $('#menuBtn').blur(); if ($('#menu').hidden) openMenu(); else closeMenu(); };
+$('#journalBtn').onclick = () => { $('#journalBtn').blur(); if (G.dialog?.journal) closeDialog(); else openJournal(); };
+$('#guideBtn').onclick = () => { G.guide.setHidden(!G.guide.hidden); $('#guideBtn').textContent = `First-day guide: ${G.guide.hidden ? 'hidden' : 'shown'}`; };
 $('#resume').onclick = closeMenu;
 $('#newGame').onclick = () => {
   const b = $('#newGame');
@@ -828,13 +877,13 @@ $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality)));
 $('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on'; };
-$('#actBtn').onclick = () => { const it = findInteractable(); it?.act(); };
+$('#actBtn').onclick = () => { if (G.paused || G.ended || G.dialog || G.fadeTo || G.action.busy) return; const it = findInteractable(); it?.act(); };
 for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('#actBtn').addEventListener(ev, () => { G.input.touchHold = on; });
 $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 
-window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
+window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
 
 build().then(() => {
   let q = null; try { q = localStorage.getItem('lhd-quality'); } catch (e) { /* */ }

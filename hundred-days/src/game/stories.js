@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { CLIPS } from '../animation/clips.js';
 
 const nth = (G, arch, i = 0) => G.citizens.filter((c) => c.arch === arch && c.dna.id !== 'brann' && c.dna.id !== 'casimir')[i];
+/** States that have to play out before a story can send someone anywhere. */
+const IN_BETWEEN = new Set(['door-in', 'door-out', 'enter', 'exit', 'getup', 'standup', 'sitdown']);
 const first = (c) => c.name.split(' ')[0];
 
 const MEMORIES = [
@@ -42,7 +44,8 @@ export const CHAINS = [
     ending: 'Casimir gave away his place on the list, and never said so.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'You look troubled, my lord', line: 'Troubled? The council keeps a list of who is wound first, at the very end. My name is near the top. I want it given to someone else. Take this token to the drifter in the corner. Don’t tell them it’s from me.', journal: 'Give Casimir’s council token to the drifter, quietly.' },
-      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? This is a place on the list. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to the drifter, quietly.' },
+      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? This is a place on the list. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to the drifter, quietly.',
+        gone: { label: 'The drifter stopped before I could', line: 'Stopped. And I had a place to give. …Leave the token with me; I’ll find someone else in a corner. You tried, and you said nothing. Take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'The drifter has stopped. Tell Casimir.' } },
       { type: 'talk', who: 'owner', label: 'It’s done', line: 'Good. Now forget it. I already have. …Here, take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Tell Casimir it’s done.' },
     ],
   },
@@ -89,7 +92,7 @@ export const CHAINS = [
     ending: 'A merchant closed the ledger with every debt forgiven.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'Doing the accounts?', line: 'Crossing them out. Three people owe me, and I want them to hear it’s forgiven before the end. I can’t say it to their faces. Would you?', journal: 'Tell three people their debts to the merchant are forgiven.' },
-      { type: 'visit', who: (G, owner) => G.citizens.filter((c) => c.arch !== 'merchant' && c.dna.id !== 'brann').sort((a, b) => ((a.dna.seed * 7) % 13) - ((b.dna.seed * 7) % 13)).slice(0, 3), label: (owner) => `${first(owner)} says your debt is forgiven`, line: (c, i) => DEBT[i % DEBT.length], journal: (s, G, owner, ch) => `Tell ${ch.steps[1].who(G, owner).filter((c) => !s.got.includes(c.dna.id)).map((c) => c.name).join(', ')} their debts are forgiven.` },
+      { type: 'visit', who: (G, owner) => G.citizens.filter((c) => c.arch !== 'merchant' && c.dna.id !== 'brann').sort((a, b) => ((a.dna.seed * 7) % 13) - ((b.dna.seed * 7) % 13)).slice(0, 3), label: (owner) => `${first(owner)} says your debt is forgiven`, line: (c, i) => DEBT[i % DEBT.length], journal: (s, G, owner, ch) => `Tell ${ch.steps[1].who(G, owner).filter((c) => !c.stopped && !s.got.includes(c.dna.id)).map((c) => c.name).join(', ')} their debts are forgiven.` },
       { type: 'talk', who: 'owner', label: 'They know', line: 'Then it’s done. Funny. The book is empty and I feel richer. Here, have the page. Frame it. Or light a fire with it.', journal: 'Tell the merchant it’s done.' },
     ],
   },
@@ -118,8 +121,17 @@ export const CHAINS = [
 function lampNear(G, p) {
   let best = null, bd = 1e9;
   for (const l of G.world.lamps) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < bd) { bd = d; best = l; } }
-  const v = new THREE.Vector3(best.x, 0, best.z), out = p.clone().sub(v).setY(0).normalize().multiplyScalar(1.1);
-  return v.add(out);
+  // the side of the lamp with the most room: the tavern's circle often stands right beside it
+  const taken = [...G.world.gatherings.flatMap((g) => g.slots), ...G.world.stations].map((s) => s.pos);
+  let spot = null, room = -1;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2, q = new THREE.Vector3(best.x + Math.sin(a) * 1.5, 0, best.z + Math.cos(a) * 1.5), at = q.clone();
+    G.world.resolve(q, 0.75);
+    if (q.distanceTo(at) > 0.05) continue;
+    const r = Math.min(...taken.map((t) => Math.hypot(t.x - q.x, t.z - q.z)));
+    if (r > room) { room = r; spot = q; }
+  }
+  return spot || p.clone();
 }
 
 export class Stories {
@@ -129,6 +141,7 @@ export class Stories {
     this.keepsakes = [];
     this.group = new THREE.Group(); game.scene.add(this.group);
     this.sprites = new Map();
+    this.live = new Map(); // chain id -> what it is doing with its owner now
   }
 
   st(ch) { return (this.state[ch.id] ||= { step: 0, got: [], done: false, active: false }); }
@@ -157,6 +170,7 @@ export class Stories {
         }]);
       }
       if (!s.active) continue;
+      if (step.gone && c === o && this.who(step, ch).stopped) out.push([step.gone.label, () => { ui.say(c, step.gone.line); s.step = ch.steps.length - 1; this._advance(ch, ui, c); }]);
       if (step.type === 'collect' && c !== o && step.who(G, c, o) && !s.got.includes(c.dna.id)) out.push([step.label, () => {
         s.got.push(c.dna.id); ui.say(c, step.line(c)); c.trust++;
         if (s.got.length >= step.n) this._advance(ch, ui, c); else { ui.toast(`${s.got.length} of ${step.n} memories.`); ui.refresh(); }
@@ -166,7 +180,7 @@ export class Stories {
         const i = list.indexOf(c);
         if (i >= 0 && !s.got.includes(c.dna.id)) out.push([step.label(o), () => {
           s.got.push(c.dna.id); ui.say(c, step.line(c, i)); c.trust += 2;
-          if (s.got.length >= list.length) this._advance(ch, ui, c); else { ui.toast(`${s.got.length} of ${list.length} told.`); ui.refresh(); }
+          if (list.every((q) => q.stopped || s.got.includes(q.dna.id))) this._advance(ch, ui, c); else { ui.toast(`${s.got.length} of ${list.length} told.`); ui.refresh(); }
         }]);
       }
     }
@@ -212,83 +226,138 @@ export class Stories {
           this._advance(ch, null); G.toast(`${ch.title}: ${ch.steps[s.step].journal}`);
         } });
       }
-      if (step.type === 'meet' && s.meet?.ready) offer(score(s.meet.spot, 2.4) + 0.4, { label: step.label, act: () => this._meetAction(ch, step, o) });
+      const m = this.rt(ch).meet;
+      if (step.type === 'meet' && m?.ready) offer(score(m.spot, 2.4) + 0.4, { label: step.label, act: () => this._meetAction(ch, step, o) });
     }
   }
 
+  /** What a chain is doing with its owner right now. Never saved: a loaded game plans it afresh. */
+  rt(ch) { let r = this.live.get(ch.id); if (!r) this.live.set(ch.id, (r = {})); return r; }
+  _take(r, o) { o.busy = r.mine = true; }
+  _letGo(r, o) { if (r.mine) { r.mine = false; o.release(); } r.meet = null; r.path = null; }
+  /** Racing or quarrelling citizens belong to the errands until that's over. */
+  _elsewhere(o) { const E = this.game.errands, q = E.quarrel; return E.race?.c === o || (q && !q.over && (q.a === o || q.b === o)); }
+
   _meetAction(ch, step, o) {
-    const G = this.game, P = G.player, s = this.st(ch);
-    s.meet.ready = false; s.meet.acting = true;
+    const G = this.game, P = G.player, m = this.rt(ch).meet;
+    m.ready = false; m.acting = true; m.t = 0;
+    P.state = 'chat';
     if (step.action === 'dance') {
-      const mid = o.pos.clone().lerp(P.pos, 0.5);
-      s.meet.dance = { mid, t: 0, ang: Math.atan2(P.pos.x - mid.x, P.pos.z - mid.z) };
-      P.state = 'chat'; P.body.play('dance', { fade: 0.4 }); o.body.play('dance', { fade: 0.4 });
-      G.danceMusic = { pos: mid, level: 1 };
+      m.mid = o.pos.clone().lerp(P.pos, 0.5);
+      m.ang = Math.atan2(P.pos.x - m.mid.x, P.pos.z - m.mid.z);
+      P.body.play('dance', { fade: 0.4 }); o.body.play('dance', { fade: 0.4 });
+      G.danceMusic = { pos: m.mid, level: 1 };
       G.toast('Down on one, rise on two and three…');
     } else if (step.action === 'bell') {
-      P.state = 'chat'; P.body.play('work', { fade: 0.3 });
+      P.body.play('work', { fade: 0.3 });
       G.sound.bell(2); G.rumble?.(0.6, 0.2, 700);
-      setTimeout(() => { P.body.play('idle', { fade: 0.4 }); P.state = 'free'; this._endMeet(ch, step, o); }, 3500);
     }
   }
-  _endMeet(ch, step, o) {
-    const G = this.game, s = this.st(ch);
-    o.release(); s.meet = null; G.danceMusic = null;
+  _stepMeet(dt, ch, step, o, r) {
+    const G = this.game, P = G.player, m = r.meet;
+    m.t += dt;
+    if (step.action === 'dance') {
+      // turn slowly around each other
+      m.ang += dt * 0.55;
+      const k = 0.36;
+      P.body.pos.set(m.mid.x + Math.sin(m.ang) * k, 0, m.mid.z + Math.cos(m.ang) * k);
+      o.body.pos.set(m.mid.x - Math.sin(m.ang) * k, 0, m.mid.z - Math.cos(m.ang) * k);
+      P.body.yaw = m.ang + Math.PI; o.body.yaw = m.ang;
+    }
+    if (m.t < (step.action === 'dance' ? 11 : 3.5)) return;
+    P.body.play('idle', { fade: 0.5 }); o.body.play('idle', { fade: 0.5 });
+    P.state = 'free'; G.danceMusic = null;
+    this._letGo(r, o);
     G.toast(`${first(o)}: “${step.line}”`);
     G.sound.voice(o.dna.seed, 6, 0.06);
     this._advance(ch, null);
   }
 
+  /** Give everyone back to their schedules (a new day begun from bed, a jump, a new game). */
+  cancel() {
+    const G = this.game;
+    for (const ch of CHAINS) {
+      const r = this.live.get(ch.id); if (!r) continue;
+      if (r.meet?.acting) { G.danceMusic = null; if (G.player.state === 'chat') G.player.state = 'free'; }
+      this._letGo(r, this.owner(ch));
+    }
+    this.live.clear();
+  }
+
+  /** Follow and meet send people along their own path; the gait only restarts when it changes. */
+  _send(r, o, goal, run, then) {
+    o._release();
+    o.path = r.path = this.game.world.path(o.pos.clone(), goal);
+    o.then = then; o.state = 'walk';
+    const clip = run ? 'run' : 'walk';
+    if (o.body.anim.base.name !== clip) o.body.play(clip, { fade: 0.3 });
+    o.speed = (o.body.anim.strideLength(clip) / o.body.anim.clipDur(CLIPS[clip])) * (run ? 0.85 : 1.15);
+  }
+
   update(dt, ctx) {
-    const G = this.game, P = G.player;
+    const G = this.game;
     for (const ch of CHAINS) {
       const s = this.st(ch);
       if (!s.active || s.done) continue;
-      const step = ch.steps[s.step], o = this.owner(ch);
-      if (o.stopped) continue;
-      // follow: the owner walks behind the courier
-      if (step.type === 'follow') {
-        if (!o.awake) continue;
-        o.busy = true;
-        const d = o.pos.distanceTo(P.pos);
-        s.repath = (s.repath || 0) - dt;
-        if (d > 2.2 && (o.state !== 'walk' || s.repath <= 0)) {
-          s.repath = 0.8;
-          const goal = P.pos.clone().add(o.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(1.4));
-          if (d > 6) o.runTo(goal, 0.85, () => o.standFacing(P.pos)); else { o._release(); o.path = G.world.path(o.pos.clone(), goal); o.state = 'walk'; o.then = () => o.standFacing(P.pos); if (o.body.anim.base.name !== 'walk') o.body.play('walk', { fade: 0.3 }); o.speed = o.body.anim.strideLength('walk') / o.body.anim.clipDur(CLIPS.walk) * 1.15; }
-        }
-        if (step.test(P.pos) && d < 4.5) {
-          o.release();
-          G.toast(`${first(o)}: “${step.line}”`); G.sound.voice(o.dna.seed, 6, 0.06);
-          this._advance(ch, null);
-        }
-      }
-      // meet: during the hours the owner waits at the spot
-      if (step.type === 'meet') {
-        const inHours = ctx.hour >= step.hours[0] && ctx.hour < step.hours[1];
-        // an owner already home for the night comes back out for the appointment
-        if (inHours && !s.meet && o.state === 'inside' && o.home && !o.busy) { o.busy = true; o.act = { kind: 'wander', key: 'meet' }; o.actKey = 'meet'; o._exitHome(); }
-        if (inHours && !s.meet && o.awake && !o.chatWith && !['rundown', 'getup', 'door-in', 'door-out', 'enter', 'exit'].includes(o.state)) {
-          const spot = step.at(G); G.world.resolve(spot, 0.3);
-          s.meet = { spot, ready: false };
-          o.busy = true; o._release(); o.path = G.world.path(o.pos.clone(), spot.clone()); o.state = 'walk';
-          o.body.play('walk', { fade: 0.3 });
-          o.then = () => { o.standFacing(G.world.heart.pos); if (s.meet) s.meet.ready = true; };
-        }
-        if (s.meet && !s.meet.acting && !inHours) { o.release(); s.meet = null; }
-        const dn = s.meet?.dance;
-        if (dn) {
-          // turn slowly around each other
-          dn.t += dt; dn.ang += dt * 0.55;
-          const r = 0.36;
-          P.body.pos.set(dn.mid.x + Math.sin(dn.ang) * r, 0, dn.mid.z + Math.cos(dn.ang) * r);
-          o.body.pos.set(dn.mid.x - Math.sin(dn.ang) * r, 0, dn.mid.z - Math.cos(dn.ang) * r);
-          P.body.yaw = dn.ang + Math.PI; o.body.yaw = dn.ang;
-          if (dn.t > 11) { P.body.play('idle', { fade: 0.5 }); P.state = 'free'; this._endMeet(ch, step, o); }
-        }
-      }
+      const step = ch.steps[s.step], o = this.owner(ch), r = this.rt(ch);
+      if (o.stopped) { this._lapse(ch, o, r); continue; }
+      if (step.type === 'visit' && step.who(G, o).every((c) => c.stopped || s.got.includes(c.dna.id))) { this._advance(ch, null); continue; }
+      if (step.type !== 'follow' && step.type !== 'meet') continue;
+      if (r.meet?.acting) { this._stepMeet(dt, ch, step, o, r); continue; }
+      const inHours = step.type === 'follow' || (ctx.hour >= step.hours[0] && ctx.hour < step.hours[1]);
+      if (!inHours) { this._letGo(r, o); continue; }
+      // fallen, or gone home: let go, and pick them up again when they're back on their feet
+      if (o.state === 'rundown' || (step.type === 'follow' && !o.awake)) { this._letGo(r, o); continue; }
+      if (o.chatWith || IN_BETWEEN.has(o.state) || this._elsewhere(o)) continue;
+      if (step.type === 'follow') this._stepFollow(dt, ch, step, o, r);
+      else this._stepWait(dt, step, o, r);
     }
     this._markers();
+  }
+
+  /** follow: the owner walks behind the courier. */
+  _stepFollow(dt, ch, step, o, r) {
+    const G = this.game, P = G.player, d = o.pos.distanceTo(P.pos);
+    this._take(r, o);
+    if (step.test(P.pos) && d < 4.5) {
+      this._letGo(r, o);
+      G.toast(`${first(o)}: “${step.line}”`); G.sound.voice(o.dna.seed, 6, 0.06);
+      this._advance(ch, null);
+      return;
+    }
+    const ours = o.state === 'walk' && o.path === r.path;
+    r.repath = (r.repath || 0) - dt;
+    r.run = d > 6 || (r.run && d > 3);
+    if (d > 2.2 && (!ours || r.repath <= 0)) {
+      if (o.state === 'seated') { o.begin({ kind: 'wander', key: 'story' }); return; }
+      r.repath = 0.8;
+      const goal = P.pos.clone().add(o.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(1.4));
+      this._send(r, o, goal, r.run, () => o.standFacing(P.pos));
+    } else if (!ours && ['walk', 'turn', 'idle'].includes(o.state)) o.standFacing(P.pos);
+  }
+
+  /** meet: during the hours, the owner goes to the spot and waits there. */
+  _stepWait(dt, step, o, r) {
+    const G = this.game, m = r.meet;
+    // someone else standing on the very spot: beside it will do
+    if (m && !m.ready && o.state === 'walk' && o.pos.distanceTo(m.spot) < 1 && (m.near = (m.near || 0) + dt) > 2.5) { m.spot = o.pos.clone(); o.standFacing(G.world.heart.pos); m.ready = true; return; }
+    if (m && (m.ready ? o.state === 'hold' : o.state === 'walk' && o.path === r.path)) return;
+    r.meet = null;
+    this._take(r, o);
+    // an owner already home for the night comes back out for the appointment
+    if (o.state === 'inside') { o.act = { kind: 'wander', key: 'story' }; o.actKey = 'story'; o._exitHome(); return; }
+    if (o.state === 'seated') { o.begin({ kind: 'wander', key: 'story' }); return; }
+    const spot = step.at(G); G.world.resolve(spot, 0.3);
+    const meet = (r.meet = { spot, ready: false });
+    this._send(r, o, spot.clone(), false, () => { o.standFacing(G.world.heart.pos); meet.ready = true; });
+  }
+
+  /** The person whose story it is has stopped for good: it ends where it was. */
+  _lapse(ch, o, r) {
+    const s = this.st(ch);
+    this._letGo(r, o);
+    s.active = false; s.lapsed = true;
+    setTimeout(() => this.game.toast(`${ch.title}: ${first(o)} stopped before it was finished. You’ll remember it for them.`), 4500);
   }
 
   /** A small gold star over people with a story step for the courier. */
@@ -298,7 +367,7 @@ export class Stories {
       if (!this.available(ch)) continue;
       const s = this.st(ch), step = ch.steps[s.step];
       if (step.type === 'talk' && (s.active || s.step === 0)) { const c = this.who(step, ch); if (c?.awake && !G.courier.markers.has(c.dna.id)) want.set(c.dna.id, c); }
-      if (s.meet?.ready) want.set(this.owner(ch).dna.id, this.owner(ch));
+      if (this.live.get(ch.id)?.meet?.ready) want.set(this.owner(ch).dna.id, this.owner(ch));
     }
     for (const [id, sp] of this.sprites) if (!want.has(id)) { this.group.remove(sp); this.sprites.delete(id); }
     const t = performance.now() / 1000;
@@ -317,6 +386,7 @@ export class Stories {
       const s = this.st(ch);
       if (!s.active || s.done) continue;
       const step = ch.steps[s.step];
+      if (step.gone && this.who(step, ch).stopped) { out.push(`<b>${ch.title}.</b> ${step.gone.journal}`); continue; }
       out.push(`<b>${ch.title}.</b> ${typeof step.journal === 'function' ? step.journal(s, G, this.owner(ch), ch) : step.journal}`);
     }
     return out;
@@ -328,15 +398,24 @@ export class Stories {
       if (!s.active || s.done) continue;
       if (ch.id === 'list' && s.step === 1) out.push('<li><b>a council token</b> for the drifter<small>Casimir’s secret</small></li>');
       if (ch.id === 'spanner' && s.step === 2) out.push(`<li><b>a brass spanner</b> for ${this.owner(ch).name}<small>${ch.title}</small></li>`);
-      if (ch.id === 'memories' && s.step >= 1) out.push(`<li><b>${s.step === 2 ? 4 : s.got.length} first memories</b><small>for the Book</small></li>`);
+      if (ch.id === 'memories' && (s.step === 2 || s.got.length)) out.push(`<li><b>${s.step === 2 ? 4 : s.got.length} first memories</b><small>for the Book</small></li>`);
     }
     return out.join('');
   }
   endings() { return CHAINS.filter((ch) => this.st(ch).done).map((ch) => ch.ending); }
 
-  save() { return { state: this.state, keepsakes: this.keepsakes }; }
-  load(s) { if (!s) return; this.state = s.state || {}; for (const k in this.state) { this.state[k].meet = null; } this.keepsakes = s.keepsakes || []; }
-  reset() { this.state = {}; this.keepsakes = []; }
+  save() {
+    const state = {};
+    for (const [k, { step, got, done, active, lapsed }] of Object.entries(this.state)) state[k] = { step, got, done, active, ...(lapsed ? { lapsed } : {}) };
+    return { state, keepsakes: this.keepsakes };
+  }
+  load(s) {
+    if (!s) return;
+    this.cancel(); this.state = {};
+    for (const [k, v] of Object.entries(s.state || {})) this.state[k] = { step: v.step || 0, got: v.got || [], done: !!v.done, active: !!v.active, lapsed: !!v.lapsed };
+    this.keepsakes = s.keepsakes || [];
+  }
+  reset() { this.cancel(); this.state = {}; this.keepsakes = []; }
 }
 
 let _star;
