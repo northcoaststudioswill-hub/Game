@@ -413,7 +413,7 @@ export class Errands {
 
   /** Lines for the satchel and the journal. */
   carried() {
-    return this.list.filter((e) => e.state === 'ready').map((e) => `<li><b>${e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'a ')}</b> for ${this.byId(e.from).name}<small>an errand</small></li>`).join('');
+    return this.list.filter((e) => e.state === 'ready').map((e) => `<li><b>${e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'the ')}</b> for ${this.byId(e.from).name}<small>an errand</small></li>`).join('');
   }
   journal() {
     return this.list.filter((e) => e.state === 'active' || e.state === 'ready').map((e) => {

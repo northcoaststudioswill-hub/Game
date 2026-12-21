@@ -412,6 +412,7 @@ function say(c, text) {
   G.sound?.voice(c.dna.seed, Math.min(9, 2 + Math.round(text.length / 14)));
 }
 const courierUI = {
+  say: (c, t) => say(c, t), refresh: () => { if (G.dialog?.c) renderChat(G.dialog.c); },
   deliver(job) {
     const d = G.dialog; if (!d) return;
     G.courier.complete(job, true);
