@@ -1,12 +1,13 @@
-// The Setter's work: the rows of set ware round the spire's foot, and the bungs it has stacked across the way out
-// west (plan.js SHORTCUT 'arena-west').
+// The Setter's work: the rows of set ware round the spire's foot, and the bungs it has stacked across the ways out:
+// west (plan.js SHORTCUT 'arena-west'), and east, where the Makers' road leaves the spire floor (level/ground.js
+// ROAD_EAST, on to the Clay Pits).
 //
 // What it is (canon): a kiln is set before it is fired. The ware goes in in rows, each piece stood on a stilt so
 // it does not stick to the floor, close but not touching, and the round clay boxes ware is fired in are stacked
 // one on another into bungs. The Setter (setter.js) has gone on doing it with whatever it finds on the spire
 // floor: pieces of the domes' fired shells stood on their edges, squared stones, each on a stilt, in neat curved
-// rows round the spire's foot, as if for a firing that never comes. Across the way out west it has stacked its
-// bungs higher than a man can reach, close as a wall.
+// rows round the spire's foot, as if for a firing that never comes. Across the way out west, and across the road
+// out east, it has stacked its bungs higher than a man can reach, close as a wall.
 //
 //  - The rows are knee to waist high, a fence he can jump. A peel swung at him catches on a piece in its way and
 //    knocks it down; a scoop run in under him takes a piece in its way instead of him. They are cover.
@@ -14,11 +15,11 @@
 //  - The Setter sets back what is knocked down when it can (setter.js 'mend'), and slowly fills its rows' last
 //    places from the heap of what it has gathered by the spire's foot.
 //  - Everything is set back as it was when he rests or comes apart (reset). Beaten, the Setter sets its last
-//    piece, and the bungs across the way west come down (topple): that is the way home.
+//    piece, and the bungs across both ways come down (topple): the way home west, and the road on east.
 //
-// Draws: one instanced draw each for the stilts, the shell pieces, the stones and the bungs' boxes, and one for
-// the heap: five. Colliders: one cylinder for each place in a row (solid while something stands in it) and one
-// for each bung.
+// Draws: one instanced draw each for the stilts, the shell pieces, the stones and the bungs' boxes (both stacks),
+// and one for the heap: five. Colliders: one cylinder for each place in a row (solid while something stands in
+// it) and one for each bung.
 
 import * as THREE from 'three';
 import { A, ARENA } from '../plan.js';
@@ -41,6 +42,16 @@ export const HEAP = { a: 3.32, r: 10.7 };
  *  SHORTCUT 'arena-west'), a little wider than it each side. */
 const WEST = Math.atan2(36.9 - A.z, 281.5 - A.x);
 export const BUNGS = { r: 18.7, a0: WEST - 0.19, a1: WEST + 0.19, n: 10, levels: 7, boxH: 0.37, boxR: 0.29 };
+/** And the same across the road east, where it leaves the spire floor between domes 8 and 0 (level/ground.js
+ *  ROAD_EAST.a, at the floor's edge): the same make, a little wider (the road is wider than the way west). */
+const EAST = Math.atan2(34.18 - A.z, 318.7 - A.x);
+export const BUNGS_EAST = { ...BUNGS, a0: EAST - 0.21, a1: EAST + 0.21, n: 11 };
+/** Both stacks: is the bearing `a` (math angle about A) across one of them (with `pad`)? Returns it, or null. */
+export const STACKS = [BUNGS, BUNGS_EAST];
+export function stackAt(a, pad = 0) {
+  for (const B of STACKS) { const m = (B.a0 + B.a1) / 2, d = Math.atan2(Math.sin(a - m), Math.cos(a - m)); if (Math.abs(d) < (B.a1 - B.a0) / 2 + pad) return B; }
+  return null;
+}
 export const polar = (a, r) => ({ x: A.x + Math.cos(a) * r, z: A.z + Math.sin(a) * r });
 const SPACING = 0.9, STILT = 0.05;
 
@@ -48,7 +59,7 @@ export class Rows {
   constructor(group, ground, world, puffs) {
     this.ground = ground; this.world = world; this.puffs = puffs;
     this.group = new THREE.Group(); this.group.name = 'meru-rows'; group.add(this.group); group = this.group;
-    const rng = makeRng(6151), C = world && world.collision;
+    const rng0 = makeRng(6151), C = world && world.collision; let rng = rng0;
     this.slots = [];
     ROWS.forEach((R, ri) => {
       const n = Math.max(3, Math.round((R.a1 - R.a0) * R.r / SPACING)), da = (R.a1 - R.a0) / (n - 1);
@@ -62,13 +73,13 @@ export class Rows {
         this.slots.push(s); R.slots.push(s);
       }
     });
-    // the bungs
+    // the bungs: the stack across the way west, then the one across the road east
     this.bungs = [];
-    const B = BUNGS;
-    for (let k = 0; k < B.n; k++) {
+    let nb = 0; const rngE = makeRng(6157);   // (the east stack draws on its own, so the west and the heap are as they were)
+    for (const B of STACKS) for (let k = 0, rng = B === BUNGS ? rng0 : rngE; k < B.n; k++) {
       const a = B.a0 + (B.a1 - B.a0) * k / (B.n - 1), p = polar(a, B.r), y = ground.at(p.x, p.z), boxes = [];
       for (let j = 0; j < B.levels; j++) boxes.push({ y: y + j * B.boxH, yaw: rng() * 6.28, fx: 0, fz: 0, roll: 0, delay: j * 0.07 + k * 0.045 + rng() * 0.05, d: 0.6 + j * 0.42 + rng() * 0.5, side: (rng() - 0.5) * 1.4 });
-      const b = { k, a, x: p.x, z: p.z, y, boxes, state: 'up', t: 0 };
+      const b = { k: nb++, a, x: p.x, z: p.z, y, boxes, state: 'up', t: 0, stack: B === BUNGS ? 'west' : 'east' };
       b.shape = C ? C.addCylinder({ x: p.x, z: p.z, r: 0.34, y0: y - 0.2, y1: y + B.levels * B.boxH + 0.4, walkable: false, climbable: false, blocksCamera: false, tag: 'meru-bung' }) : null;
       this.bungs.push(b);
     }
@@ -78,7 +89,7 @@ export class Rows {
     this.stiltIM = new THREE.InstancedMesh(stiltGeo(0.14, '#d6bf98', STILT, true), mat, N); this.stiltIM.name = 'meru-row-stilts';
     this.sherdIM = new THREE.InstancedMesh(sherdGeo(1, 0.55, 77), mat, N); this.sherdIM.name = 'meru-row-sherds';
     this.stoneIM = new THREE.InstancedMesh(stoneGeo(0.3, 1, 0.24), mat, N); this.stoneIM.name = 'meru-row-stones';
-    this.boxIM = new THREE.InstancedMesh(saggarGeo(B.boxR, B.boxH), mat, B.n * B.levels); this.boxIM.name = 'meru-bungs';
+    this.boxIM = new THREE.InstancedMesh(saggarGeo(BUNGS.boxR, BUNGS.boxH), mat, this.bungs.length * BUNGS.levels); this.boxIM.name = 'meru-bungs';
     for (const im of [this.stiltIM, this.sherdIM, this.stoneIM, this.boxIM]) { im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); }
     this.sherdIM.castShadow = true; this.boxIM.frustumCulled = false;
     // the heap of what it has gathered (static): a few shell pieces and stones lying any way
@@ -128,7 +139,7 @@ export class Rows {
   /** Dropped where it stands (a carried piece let fall). */
   drop(s) { s.state = 'down'; s.fall = 1; s.dir = 1; s.lieYaw = s.yaw; this._solid(s); this.dirty = true; }
 
-  /** The bungs come down: outward, west, box by box. `instant`: already lying (restored). */
+  /** The bungs come down: outward (west, and east), box by box. `instant`: already lying (restored). */
   down(instant = false) {
     this.toppled = true;
     for (const b of this.bungs) { if (b.shape) b.shape.solid = false; if (instant) { b.state = 'down'; b.t = 9; } else if (b.state === 'up') { b.state = 'fall'; b.t = 0; } }
@@ -212,11 +223,11 @@ export class Rows {
   _drawAll() {
     this.dirty = false;
     for (const s of this.slots) this._drawSlot(s);
-    const B = BUNGS;
+    const B = BUNGS;   // (both stacks are the same make)
     for (const b of this.bungs) b.boxes.forEach((o, j) => {
       const i = b.k * B.levels + j;
       if (b.state === 'up') { this._put(this.boxIM, i, b.x, o.y, b.z, o.yaw); return; }
-      // falling outward (west, away from the spire), each box from its height to the floor, rolling onto its side
+      // falling outward (away from the spire), each box from its height to the floor, rolling onto its side
       const ox = Math.cos(b.a), oz = Math.sin(b.a), tx = -oz, tz = ox;
       const u = clamp01((b.t - o.delay) / 0.75), e = u * u;
       const x = b.x + ox * o.d * e + tx * o.side * e, z = b.z + oz * o.d * e + tz * o.side * e;

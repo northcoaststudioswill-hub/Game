@@ -50,6 +50,7 @@ export class CharacterController {
     this.charging = false; this.heavyCharge = 0; this.chargeT = 0; this.holdT = 0;   // the heavy
     this.dash = false; this.riposte = false; this.riposteT = 0; this.plungeLanded = false;
     this.hurtT = 0;                          // [combat] flinching from a Draft's stroke: no blow begins (see hurt())
+    this.slowT = 0; this.slowK = 1;          // [the Clay Pits] his feet clogged with slip: slower on the ground (see clog())
     this.rayHold = -1; this.rayCharge = 0;   // the ray, held to charge
     // holding a pose (Ochre's memory): hold Interact with nothing to reach; a blow straight out of it is an ambush
     this.canPose = false; this.posing = false; this.poseHold = 0; this.poseT = 0; this.poseAmt = 0; this.ambushT = 0; this.ambush = false;
@@ -108,6 +109,7 @@ export class CharacterController {
     this.hardLand = Math.max(0, this.hardLand - dt);
     this.riposteT = Math.max(0, this.riposteT - dt);
     this.hurtT = Math.max(0, this.hurtT - dt);
+    if (this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
     if (input.attackHeld) this.holdT += dt; else this.holdT = 0;
     if (!this.armed) this.rayHold = -1;
     if (input.walkTogglePressed) this.walkToggle = !this.walkToggle;
@@ -363,7 +365,17 @@ export class CharacterController {
     this.dodgeBuffer = 0; this.jumpBuffer = 0;   // spent on the struggle, not saved for after
   }
 
+  /**
+   * [The Clay Pits] His feet clogged with slip (pits/life/mill.js: the pug-mill's thrown slip, or a patch of it on
+   * the floor): for `seconds` his speed on the ground is `k` of what it would be (a walk, a run, a sprint alike).
+   * A dodge shakes it off at once; a jump, a blow and the air are untouched. Nothing else changes, and with no
+   * clog nothing at all does.
+   */
+  clog(seconds, k = 0.5) { this.slowK = this.slowT > 0 ? Math.min(this.slowK, k) : k; this.slowT = Math.max(this.slowT, seconds); }
+  get clogged() { return this.slowT > 0; }
+
   _startDodge(mag, wishYaw) {
+    this.slowT = 0;                           // [the Clay Pits] a dodge shakes the slip off his feet
     if (mag > 0.2) this.yaw = wishYaw;
     this.dodgeBuffer = 0; this.braking = 0; this.jumpT = -1; this.anticip = 0;
     this.dodgeYaw = this.yaw; this.crouching = false;
@@ -384,6 +396,7 @@ export class CharacterController {
     else if (this.walkToggle) target = P.walk * mag;
     else target = mag < 0.55 ? P.walk * (mag / 0.55) : lerp(P.walk, P.run, (mag - 0.55) / 0.45);
     if (this.hardLand > 0) target *= 0.35;
+    if (this.slowT > 0) target *= this.slowK;  // [the Clay Pits] clogged with slip
     // a stair: slower climbing it, a little slower running down it (a walk is left alone)
     const st = smoothstep(0.18, 0.5, Math.abs(this.slope));
     this.stairMul = damp(this.stairMul, 1 - st * (1 - (this.slope > 0 ? P.stairUp : P.stairDown)), 6, dt);

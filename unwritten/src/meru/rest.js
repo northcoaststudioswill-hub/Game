@@ -18,6 +18,7 @@
 //   rest.canRest      null, or fn() → false while resting should not be allowed (index.js: while the fight is up)
 //   rest.lit          true once he has first rested here (the kiln is awake)
 //   rest.takeCollapse(game) → true if it drew him here (only once lit, and only if he came apart in Ahn-Meru)
+//   rest.drawHere(game)     → the same without asking where he came apart (the Clay Pits send him here, once lit)
 //   rest.inAhnMeru(x, z)    where takeCollapse counts as Ahn-Meru (the level's inMeru, and the cleft from `cleft` on)
 
 import * as THREE from 'three';
@@ -114,6 +115,15 @@ export class BrannsDome {
     if (!this.lit || !game || !game.controller) return false;
     const c = game.controller, p = c.pos;
     if (!this.inAhnMeru(p.x, p.z)) return false;
+    return this.drawHere(game);
+  }
+
+  /** [The Clay Pits] Draw him again here, by the kiln, wherever he came apart: the Clay Pits' life part asks this
+   *  when he comes apart down there with the pit-head's own rest not lit yet (pits/life.js collapse). True if it
+   *  drew him here (only once lit). takeCollapse is this, for Ahn-Meru only. */
+  drawHere(game = this.game) {
+    if (!this.lit || !game || !game.controller) return false;
+    const c = game.controller;
     this.finish();
     const R = this.respawn;
     if (game.teleportTo) game.teleportTo(R.x, R.z, R.yaw);
