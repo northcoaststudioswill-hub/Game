@@ -102,7 +102,7 @@ const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 40
 const ui = new UI(); ui.attach(renderer.domElement);
 // the hour of the day, and the grade that goes with it. ?hour=noon holds one hour everywhere, to compare.
 const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night', golden: 'ford', mist: 'grey', rain: 'grey', thunder: 'storm' };
-function setHour(name) { const h = Q.get('hour') || name; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
+function setHour(name) { const h = Q.get('hour') || name; G.hour = h; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
 const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, cool: { wide: 0, butt: 0, ram: 0, roar: 0 }, kickN: 0, kickT: 0, kaelHits: 0, ease: 0, winds: 1, said: new Set(), started: 0,
