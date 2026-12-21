@@ -48,8 +48,8 @@ cones ──bow to── a fire, the sun, his arm held up lit
   through. Woken in a quiet hollow, it has gone on setting what it finds on the spire floor: pieces of the domes'
   fired shells stood on their edges and squared stones, each on a stilt, in neat curved rows round the spire's
   foot, close but not touching, fetched one at a time from a heap it has gathered, as if for a firing that never
-  comes. Across the way out west it has stacked bungs of the round clay boxes ware is fired in, higher than a man
-  can reach, close as a wall. Seen from the fallen top before he drops, it is at that work. At dusk it stops and
+  comes. Across the way out west, and across the Makers' road out east where it leaves the spire floor, it has
+  stacked bungs of the round clay boxes ware is fired in, higher than a man can reach, close as a wall. Seen from the fallen top before he drops, it is at that work. At dusk it stops and
   stands at the spire's foot facing its rows, peels down, as if waiting for the kiln to be lit; at first light
   it goes back to setting. He drops in off the fallen top's broken end, which he cannot climb back up, and it
   turns the spyhole on him and comes: it takes him for unfired ware.
@@ -78,8 +78,9 @@ cones ──bow to── a fire, the sun, his arm held up lit
   - Beaten, it stands a moment, bends and takes up a last piece from the floor, carries it slowly to a gap at
     the end of a row and sets it there (the stilt under it rings a long while), steps back in front of the row,
     lays its peels on the floor, and does not move again (kept between sessions). As it sets that piece its
-    bungs across the way west come down, box after box: that is the way home, to Brann's door. In the Descent he
-    could run past the Striker; here he drops in one way, and the only way out is to win or to come apart.
+    bungs across the way west and across the road east come down, box after box: that is the way home, to Brann's
+    door, and the way on, down the road to the Clay Pits. In the Descent he could run past the Striker; here he
+    drops in one way, and the only way out is to win or to come apart.
   - *Why not a Draft*: Ahn-Meru is written ground (laid stone, fired domes), and a Draft cannot hold a shape on
     written ground; whatever guards the spire floor has to be something the Makers made and left.
 - **If he comes apart in Ahn-Meru** the Setter and its rows are set back. Once Brann's fire is lit he wakes in
@@ -123,10 +124,15 @@ It has 40 (the Striker 34). Open: reeling from a turned sweep 1.6 s (blows count
 - `life.onArenaWon`: called once on the win (and at register with `{ restored: true }`); the life part does not
   open Brann's door: the bungs coming down lets him reach it, and the level part's key brick opens it.
   The win is kept in the Setter's own store (`unwritten.meru.setter`) and the progress flag `meruSettled`.
+- **The road east** (added with the Clay Pits): a second stack, eleven bungs of the same make (rows.js BUNGS_EAST),
+  spans the road east at the spire floor's edge, r 18.7, from (317.8, 30.4) to (318.6, 38.1); it comes down with the
+  west stack and lies down when restored; the Setter keeps inside both (rows.js `stackAt`). The level part's walls
+  must close the spire floor's east edge everywhere else. The Clay Pits ask Brann's rest to draw him when he comes
+  apart down there with the pit-head unlit: rest.js `drawHere(game)` (takeCollapse without its "in Ahn-Meru" test).
 - **The level part**: the ten bungs (rows.js BUNGS) span the spire floor's west edge from z 33.4 to 40.4 at
   radius 18.7 (x ≈ 281.5 to 281.8), centred on the shortcut's 'arena-west'; the walls of the spire floor must close everything else, so that the west opening is no
   wider than that. Until the level's bounds include Ahn-Meru, the world's bounds hold him in the Descent (the
   tests run without them).
-- Costs: 23 draws, about 14,300 triangles (most of it the rows and the bungs, instanced), all hidden beyond
+- Costs: 23 draws, about 18,500 triangles with both stacks of bungs (most of it the rows and the bungs, instanced), all hidden beyond
   125 m of the spire (the rows, the bungs, the Setter) or 55-60 m of their places (cones, stilts). Update about
   7 µs a frame far off, 20-26 µs among the lives or in the fight (node, headless).

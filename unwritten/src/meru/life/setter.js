@@ -31,13 +31,13 @@
 //  - At dusk, if he is not fighting it, it stops work and stands at the spire's foot facing its rows, as if
 //    waiting for the kiln to be lit; at first light it goes back to setting.
 //  - Beaten, it picks up a last piece, sets it at the end of a row, stands back in front of the row with its
-//    peels down, and does not move again (kept between sessions). That brings the bungs across the way west down
-//    (onWon): the way home.
+//    peels down, and does not move again (kept between sessions). That brings the bungs across the way west and
+//    the road east down (onWon): the way home, and the way on to the Clay Pits.
 
 import * as THREE from 'three';
 import { A, ARENA } from '../plan.js';
 import { SETTER as K } from './setterConfig.js';
-import { HEAP, BUNGS, polar } from './rows.js';
+import { HEAP, BUNGS, stackAt, polar } from './rows.js';
 import { outOfFallen } from './ground.js';
 import { setterStep, setterDraw, setterTell, setterSwish, setterClack, setterSet, setterShift, setterLast } from './voices.js';
 import { angleDiff, clamp, clamp01, makeRng, TAU } from '../../core/math.js';
@@ -47,7 +47,6 @@ import { paint, mergeGeos } from './shapes.js';
 const SAVE = 'unwritten.meru.setter';
 const V = THREE.Vector3;
 const L1 = 1.15, L2 = 1.05, PEEL = 0.62, SH_X = 0.5, HUB = 0.82;
-const BUNGS_MID = (BUNGS.a0 + BUNGS.a1) / 2;
 const OPEN = { reel: K.reel.open, free: K.free.open, admire: K.admire.open, mend: K.mend.open, scoopRec: 1.2 };
 
 const store = {
@@ -269,8 +268,8 @@ export class Setter {
   }
 
   /** How far out from the spire's middle the floor goes in direction (dx, dz): its edge, or the bungs across the
-   *  way west while they stand. */
-  _rimAt(dx, dz) { return !this.rows.toppled && Math.abs(angleDiff(BUNGS_MID, Math.atan2(dz, dx))) < (BUNGS.a1 - BUNGS.a0) / 2 + 0.12 ? BUNGS.r - 0.15 : ARENA.rOut; }
+   *  way west or the road east while they stand. */
+  _rimAt(dx, dz) { return !this.rows.toppled && stackAt(Math.atan2(dz, dx), 0.12) ? BUNGS.r - 0.15 : ARENA.rOut; }
 
   /** Where to walk to reach (x, z): straight there, or round the ring the shorter way if the spire is between. */
   _route(x, z) {

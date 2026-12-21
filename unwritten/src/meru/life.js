@@ -15,7 +15,8 @@
 //                            back whole; once it is lit, its fire is a warmth the cones go to at night
 //   life.onArenaWon          callbacks, called once when the Setter settles (and again at register() with
 //                            { restored: true } if it settled in an earlier session). The level part's door is not
-//                            opened from here: the bungs coming down is the way to it.
+//                            opened from here: the bungs coming down is the way to it, west, and the way on east
+//                            down the Makers' road to the Clay Pits (a second stack of bungs shuts that road till then).
 //   life.collapse(game)      main.js's 'collapse' handler asks this first: true only if he came apart in Ahn-Meru
 //                            and Brann's dome took him (rest.takeCollapse). Either way, coming apart here sets the
 //                            Setter back; if the rest did not take him the Descent's handler sends him to Kolu's fire.
@@ -127,7 +128,9 @@ export class MeruLife {
     if (this._won) return; this._won = true;
     if (!restored) {
       this.rows.down(false);
-      const S = this.game && this.game.sound, b = this.rows.bungs[(this.rows.bungs.length / 2) | 0]; if (S && b) bungsFall(S, { x: b.x, y: b.y + 1, z: b.z });
+      // both stacks, the west and the east: a fall of boxes from each
+      const S = this.game && this.game.sound;
+      if (S) for (const side of ['west', 'east']) { const bs = this.rows.bungs.filter((b) => b.stack === side), b = bs[(bs.length / 2) | 0]; if (b) bungsFall(S, { x: b.x, y: b.y + 1, z: b.z }); }
       if (this.game && this.game.player && this.game.player.setFlag) this.game.player.setFlag(FLAG);
       this._toast('won');
     }
@@ -138,7 +141,7 @@ export class MeruLife {
     const H = this.game && this.game.hud; if (!H) return;
     if (what === 'wake') H.toast('The Setter', '<i>Round the spire\u2019s foot, rows of set pieces, close but not touching. Among them a tall frame of fired clay on three feet turns its spyhole on you, and comes with its peels held out, the way you would come for a piece of ware.</i><br><small>When the spyhole flickers bright, strike as the peel comes round. When it glows low and red it cannot be turned: jump, or dodge.</small>', 10);
     else if (what === 'held') H.toast('Lifted', '<i>It has you up on its peels like a piece of ware, and it is taking you to its row.</i><br><small>Feel for the peels shifting under you: strike or dodge just then, and you slip off.</small>', 7);
-    else if (what === 'won') H.toast('Set', '<i>It set its last piece at the end of its row and stood back from it, peels down. It has not moved since. Across the way west, its bungs have come down.</i>', 9);
+    else if (what === 'won') H.toast('Set', '<i>It set its last piece at the end of its row and stood back from it, peels down. It has not moved since. Across the way west, and across the road east, its bungs have come down.</i>', 9);
   }
 
   /** ctx: { pos, c, sound, night, time } */
