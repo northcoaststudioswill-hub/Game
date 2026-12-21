@@ -100,7 +100,7 @@ export class DuellistAI {
     if (foe.air && d < 2.4 && Math.abs(foe.lift - me.lift) < 1.0 && me.airN < 2 && can) { if (me.act('aircut', { target: foe, force: true })) me.airN++; return true; }
     if (this.cool <= 0 && d < 5 && foe.state !== 'down' && foe.alive()) {
       this.dive = true; me.airN = 0; me.vy = Math.min(me.vy, -1.2);
-      if (Math.random() < 0.4 && this.taunted < 3) this.onTaunt?.(this.taunted++);
+      if (Math.random() < 0.4 && this.taunted < 3 && this.onTaunt?.(this.taunted) !== false) this.taunted++;
     }
     return true;
   }
@@ -174,7 +174,7 @@ export class DuellistAI {
       else if (d > 2.1) { me.act('lunge', { target: foe }); if (half && Math.random() < 0.5) this.follow = 'cut'; }
       else if (r < 0.55) { me.act('over', { target: foe }); }
       else { me.act('cut', { target: foe }); if (half && Math.random() < 0.5) this.follow = 'lunge'; }
-      if (Math.random() < 0.25 && this.taunted < 3) { this.onTaunt?.(this.taunted++); }
+      if (Math.random() < 0.25 && this.taunted < 3 && this.onTaunt?.(this.taunted) !== false) this.taunted++;
     }
   }
 }

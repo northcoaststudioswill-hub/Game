@@ -200,8 +200,14 @@ function foeFace(f, rest, worn) {
   if (G.mode !== 'fight') return rest;
   return f.hp < f.maxHp * 0.35 ? worn : rest === 'cool' ? (f.hp < f.maxHp * 0.7 ? 'stern' : 'cool') : rest;
 }
-function say(t, d = 3.2) { d = Math.max(d, Voice.len(null, t) + 0.3); if (vBusy > G.t) vq.push([t, d]); else { ui.voice(t, d); vBusy = G.t + d * 0.8; } }
-function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + d * 0.8; } }
+// one line at a time in a fight: each waits for the last to finish, with a breath between (VGAP)
+const VGAP = 0.9;
+function say(t, d = 3.2) { d = Math.max(d, Voice.len(null, t) + 0.3); if (vBusy > G.t) { if (vq.length < 2) vq.push([t, d]); } else { ui.voice(t, d); vBusy = G.t + Math.max(d * 0.8, Voice.len(null, t) + VGAP); } }
+function pumpVoice() { if (vq.length && vBusy <= G.t) { const [t, d] = vq.shift(); ui.voice(t, d); vBusy = G.t + Math.max(d * 0.8, Voice.len(null, t) + VGAP); } }
+// a foe's line: only into a gap, never over Kael or another foe; false says it was not said, so it is kept for later
+function foeSays(f, t, who) { if (vBusy > G.t) return false; const v = Voice.len(who, t); tauntBy(f, Math.max(1.7, v)); ui.taunt(t, undefined, who); vBusy = G.t + Math.max(1.7, v) + VGAP; return true; }
+// the fight is over: drop what is waiting and let the line in the air finish before the ending speaks
+function hush(max = 4) { vq.length = 0; const end = Math.min(vBusy, G.t + max); vBusy = 0; return end > G.t ? wait(end - G.t) : Promise.resolve(); }
 
 const yieldFrame = () => new Promise(r => setTimeout(r, 16));
 // how long a figure is built for between frames: short while the desk is being looked at, long while a card waits on it
@@ -278,7 +284,7 @@ async function buildCast() {
   G.vant.trail = G.fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
   for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); chalked(f); }
   G.ai = new DuellistAI(G.vant, G.kael);
-  G.ai.onTaunt = (i) => { tauntBy(G.vant); ui.taunt(TEXT.taunt[i % 3], undefined, 'Vant'); };
+  G.ai.onTaunt = (i) => foeSays(G.vant, TEXT.taunt[i % 3], 'Vant');
   G.kael.onQueued = (n) => doAction(n);
   // the watchers in the tree line
   G.watchers = [];
@@ -319,7 +325,7 @@ async function buildPool() {
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
     if (dc.expr) for (const _ of dc.expr.warmSome(FOE_FACES.dorian, renderer)) await new Promise(r => setTimeout(r, 0));
-    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => { tauntBy(G.dorian); ui.taunt(PAIRING.taunt[i % 3], undefined, 'Dorian'); };
+    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => foeSays(G.dorian, PAIRING.taunt[i % 3], 'Dorian');
   }
   const side = async (n, defOf, team, name, pool, trail) => {
     const base = [];
@@ -486,7 +492,7 @@ async function victory() {
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
   G.time.slow = 1.4;
-  ui.fin(...TEXT.fin);
+  await hush(3); ui.fin(...TEXT.fin);
   await wait(2.2);
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.6);
@@ -1081,7 +1087,7 @@ async function pairingOut() {
     ui.setVeil(true); await wait(0.6); sparSet(); G.room.done = false; ui.setVeil(false); startFight(); return;
   }
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.lesson(null); G.tut = null;
-  await wait(1.0);
+  await hush(); await wait(1.0);
   ui.hud(false);
   ui.card(PAIRING.win, null, 2.2);
   await wait(1.8);
@@ -2705,7 +2711,7 @@ async function bossRoom(room, A) {
     fresh(f); freshWear(f); f.breaks = !!s.breaks; f.broken = false; f.stance = false; f.openT = 0; f.anim.override = null;
     f.pos.copy(K.pos).addScaledVector(dir, B.gap || 5.6).addScaledVector(perp, s.at[1]); f.facing = Math.atan2(-dir.x, -dir.z);
     f.c.root.visible = true; f.place(); f.anim.replant(); f.anim.cape?.teleport(); f.state = 'cine';
-    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) { tauntBy(f); ui.taunt(B.taunt[n - 1], undefined, f.name || s.name); } };
+    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = (room.tn || 0) + 1; if (n > B.taunt.length) return true; if (!foeSays(f, B.taunt[n - 1], f.name || s.name)) return false; room.tn = n; return true; };
     if (s.ai.pincer) f.ai.pair = pair;
   });
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
@@ -2800,7 +2806,7 @@ function bossTick(dt) {
   if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
     R.phase = 1; if (f0.ai.o.flier) { f0.ai.o.flier = false; f0.hover = false; f0.boots = false; f0.vel.multiplyScalar(0.2); }   /* the straps cut: he comes down, and stays down */
     f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
-    f0.ai.onTaunt = (n) => { tauntBy(f0); ui.taunt(B.ground.taunt[n % B.ground.taunt.length], undefined, f0.name || 'Voss'); }; f0.ai.taunted = 0;
+    f0.ai.onTaunt = (n) => foeSays(f0, B.ground.taunt[n % B.ground.taunt.length], f0.name || 'Voss'); f0.ai.taunted = 0;
     ui.card(...B.ground.card, 2.4); ui.foe('Assayer · on the ground', 'Halden Voss', 'Guard'); G.time.slow = Math.max(G.time.slow, 0.8); G.cam.shake(0.5);
     B.ground.voice.forEach((t, i) => setTimeout(() => { if (G.room === R && !R.done && G.mode !== 'hub') say(t, 3.6); }, 1500 + i * 9000));
   }
@@ -2810,6 +2816,7 @@ async function bossOut() {
   const R = G.room, B = BOSSES[R.set], K = G.kael, run = G.run, F = G.foes[0];
   G.mode = 'cine'; Audio.play('win'); K.move.set(0, 0); ui.hud(false); input.showTouch(false); ui.sub(null);
   G.time.slow = 1.2;
+  await hush(3);
   if (B.fin) { ui.fin(...B.fin); await wait(2.4); }
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.4);
