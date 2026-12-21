@@ -38,10 +38,11 @@ function hitFeel(e, dmg, kx, kz, from) {
   // where it landed: a short additive kick on the body, decaying over a fraction of a second
   if (e.T.noFlinch && w < .8) return; // a machine doesn't rock back from a jab
   const hd = Math.atan2(kx, kz) - (e.yaw || 0);
-  e.react = { t: 0, dur: .22 + w * .2, w, part: from === 'knee' ? 'mid' : from === 'heavy' || from === 'takedown' || from === 'throw' ? 'turn' : 'head', side: Math.sin(hd) };
+  e.react = { t: 0, dur: .22 + w * .2, w, part: from === 'wall' ? 'wall' : from === 'knee' ? 'mid' : from === 'heavy' || from === 'takedown' || from === 'throw' ? 'turn' : 'head', side: Math.sin(hd) };
 }
 // applied after the enemy's pose each frame
 function hitReact(e, dt) {
+  vicTick(e, dt); // held, thrown, slammed or reeling: the other half of her moves (16b)
   const r = e.react; if (!r) return; r.t += dt; const k = 1 - r.t / r.dur; if (k <= 0) { e.react = null; return; }
   const P = e.h.parts, a = Math.sin(Math.min(1, r.t / .06) * Math.PI / 2) * k * k; if (!P) return;
   if (r.part === 'head' && P.head) { P.head.rotation.x -= .55 * r.w * a; P.head.rotation.y += .5 * r.side * r.w * a; if (P.chest) P.chest.rotation.x -= .15 * r.w * a; }

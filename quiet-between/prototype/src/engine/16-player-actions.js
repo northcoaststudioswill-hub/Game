@@ -22,10 +22,10 @@ function strikeTarget() {
   return t;
 }
 function startAction(name, forced) {
-  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.landed = false; player.lunge = 0; SFX.swing();
+  player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; SFX.swing();
   let t = forced || strikeTarget(); const P = player;
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
-  if (forced) { player.vx *= .2; player.vz *= .2; return; }
+  if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }
   // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
   // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
   const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
@@ -88,7 +88,7 @@ function resolveHit(name) {
     return;
   }
   if (name === 'takedown') {
-    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 5, f[1] * 5, 4, 'takedown'); hitstop(.16); shake(.45); spark(t.x, 1, t.z, 0xffd080, 16, 6); }
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 4, f[1] * 4, 0, 'takedown') /* driven down and back, not up in the air */; hitstop(.16); shake(.45); spark(t.x, 1, t.z, 0xffd080, 16, 6); }
     return;
   }
   for (const e of enemies) {

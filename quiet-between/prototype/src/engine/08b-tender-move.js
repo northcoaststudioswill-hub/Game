@@ -53,6 +53,8 @@ function tmFinish(p) { p.lClav = [0, 0, Math.max(0, -p.lArm[0] - 1.5) * .3 + Mat
 const tmMixLeg = (p, side, q, w) => { for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) for (let i = 0; i < 3; i++) p[side + k][i] = lerp(p[side + k][i], q[side + k][i], w); };
 
 function tenderMove(p, s) { const st = s.state;
+  if (st === 'charging' && ((s.mv || {}).v || 0) > .04) { const q = JSON.parse(JSON.stringify(p)); tmLocomote(q, { ...s, guard: true }, s.mv); // held back on the move: the fight's footwork under the cocked shoulder
+    p.spine[1] += p.hips[1] - q.hips[1]; for (const k of ['hips', 'lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle', 'lToe', 'rToe']) p[k] = q[k]; p.crouch = Math.max(q.crouch, .1); return p; }
   if (FMOVES[st]) return p; // strikes belong to tenderFight
   if (st === 'idle') tmLocomote(p, s, s.mv || {});
   else if (st === 'skid') tmSkid(p, s);
