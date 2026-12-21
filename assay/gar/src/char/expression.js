@@ -53,6 +53,19 @@ export const EXPR = {
   worry:  { brow: 0.0002, browIn: 0.0052, knit: 0.6, arch: 0.8, lid: 0.84, smile: -0.3, browOut: -0.0012 },
   // fear: eyes wide, the brows up and drawn in, the mouth open
   fear:   { brow: 0.0022, browIn: 0.0048, knit: 0.7, lid: 1.18, low: 1.06, smile: -0.4, open: 0.0045, shape: 'oval', wide: 0.85, browOut: -0.0006 },
+  // ---- the camp and the stack in the Assay (which face goes with which line: game/main.js, ACT). Ours.
+  // Petra: one brow up and nothing else
+  dry:      { browL: 0.0034, browR: -0.0004, knit: 0.2, arch: 1.0, lid: 0.7, low: 0.94, smile: -0.12, asym: 0.5 },
+  // Oswin: a smile that is sorry about it
+  sheepish: { brow: 0.0006, browIn: 0.0046, knit: 0.35, arch: 0.8, lid: 0.72, low: 0.9, smile: 0.34, asym: 0.45, browOut: -0.0008 },
+  // eyes gone to the ground, the mouth shut on it (the Teal cadets alone; Corin found out)
+  ashamed:  { brow: -0.0006, browIn: 0.005, knit: 0.5, arch: 0.7, lid: 0.5, low: 0.94, smile: -0.4, browOut: -0.0014 },
+  // Thorne: down the length of his nose
+  haughty:  { brow: 0.0016, browOut: 0.001, arch: 1.35, lid: 0.5, low: 0.96, smile: -0.2, crease: 0.2 },
+  // Merrow: level, the lids down on it, one corner of the mouth
+  sly:      { brow: -0.0008, browOut: 0.0008, knit: 0.15, arch: 0.8, lid: 0.6, low: 0.86, smile: 0.12, asym: 1.0 },
+  // the apprentice: wide awake, and wanting to know
+  keen:     { brow: 0.0022, browIn: 0.001, arch: 1.15, lid: 1.04, low: 0.98, smile: 0.3 },
 };
 // A line with no face written for it still gets one. This reads the words for what is in them (OURS, and rough on
 // purpose: it only reaches for a face when the line plainly asks for it; otherwise the speaker keeps the face he rests in).
@@ -66,11 +79,11 @@ export function faceFor(text) {
   return null;
 }
 // the faces he blinks from (a blink is the same face with the lids down)
-const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry'];
+const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick', 'cool', 'stern', 'worry', 'dry', 'sheepish', 'ashamed', 'haughty', 'sly', 'keen'];
 // where the eyes go, as a share of their travel (x across, y up)
-const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2], sick: [0, -0.25], worry: [0, -0.15], cool: [0, -0.1] };
+const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2], sick: [0, -0.25], worry: [0, -0.15], cool: [0, -0.1], ashamed: [0, -0.6], haughty: [0, -0.35] };
 // the faces only the people from before wear: not painted ahead for Kael in the Assay
-const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear'];
+const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear', 'dry', 'sheepish', 'ashamed', 'haughty', 'sly', 'keen'];
 // a mouth mid-word: the face it is said with, opened a little (stepped, a drawn mouth shape at a time)
 const talkOf = (x) => ({ ...x, open: Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
 

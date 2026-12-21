@@ -829,6 +829,56 @@ export function moveList(def, J) {
     // one hand folded, the other up and ticking off: the oil, the flasks, the days (Corin counts)
     stances.count = { ...stances.fold, spine: [2, -3, 0], neck: [6, 0, 0], head: [6, 8, 0],
       R: hand([-0.08, -0.12, 0.34], [0.15, 0.55, 0.82], [0.95, 0, -0.2], [-0.8, -0.5, -0.2]), gripR: 0.55 };
+    // ---- how each of the camp talks and listens (OURS: staging, read from each one's own lines; used by talkLines in game/main.js)
+    const hangR = hand([-0.24, -0.56, 0.05], [0.03, -0.98, 0.15], [1, 0, 0.1], [-0.7, -0.3, -0.6]), hangL = hand([0.24, -0.56, 0.05], [-0.03, -0.98, 0.15], [-1, 0, 0.1], [0.7, -0.3, -0.6]);
+    const ft = { fL: ft0('L', [0.01, 0, 0.03], 6), fR: ft0('R', [-0.01, 0, -0.03], -10) };
+    // Petra: the chalk laid on the slate while she says it to your face; the slate shut against her chest; the slate offered, to be read
+    stances.slateTap = { ...stances.slate, spine: [0, 2, 0], neck: [0, 0, 0], head: [-2, 2, 0], R: hand([-0.03, -0.18, 0.37], [0.5, -0.15, 0.85], [0.2, 0.9, 0.3], [-0.7, -0.6, 0]) };
+    stances.slateHug = { ...stances.slate, spine: [-2, 0, 0], neck: [0, 0, 0], head: [-2, 0, 0], L: hand([-0.05, -0.24, 0.2], [-0.8, 0.55, 0.1], [0, 0, -1], [0.7, -0.6, 0]), R: hand([0.06, -0.3, 0.24], [0.85, 0.3, 0], [0, 0, -1], [-0.7, -0.6, 0]), gripL: 0.5, gripR: 0.4 };
+    stances.slateDown = { ...stances.slate, spine: [0, 0, 0], neck: [2, 0, 0], head: [0, 0, 0], L: hand([0.22, -0.5, 0.1], [0, -0.9, 0.4], [-1, 0, 0.1], [0.7, -0.3, -0.6]), R: hangR, gripR: 0.4 };
+    // Oswin: both hands open and low, the whole of him behind it; a hand to the back of his neck; his hands holding each other
+    stances.openLow = { hips: [0, -0.03, 0.01], hipRot: [0, 0, 0], spine: [9, 0, 0], neck: [2, 0, 0], head: [4, 0, 4], ...ft,
+      R: hand([-0.23, -0.2, 0.34], [-0.3, 0.1, 1], [0.25, 0.95, 0.1], [-0.75, -0.6, -0.3]), L: hand([0.23, -0.2, 0.34], [0.3, 0.1, 1], [-0.25, 0.95, 0.1], [0.75, -0.6, -0.3]), gripR: 0.12, gripL: 0.12 };
+    stances.rubNeck = { hips: [0.02, -0.03, 0], hipRot: [0, 8, -2], spine: [10, 4, 3], neck: [8, 0, 0], head: [10, -8, 8], ...ft,
+      R: hand([-0.09, 0.17, -0.05], [0.75, 0.25, -0.6], [0.4, 0, 1], [-0.9, 0.35, 0.1]), L: hangL, gripR: 0.25, gripL: 0.4 };
+    stances.wring = { hips: [0, -0.03, 0], hipRot: [0, 4, 0], spine: [10, 0, 0], neck: [4, 0, 0], head: [6, 0, 6], ...ft,
+      R: hand([-0.03, -0.25, 0.27], [0.85, -0.35, 0.35], [0, 0.4, 0.9], [-0.8, -0.4, -0.2]), L: hand([0.04, -0.23, 0.3], [-0.85, -0.35, 0.2], [0, 0.4, -0.9], [0.8, -0.4, -0.2]), gripR: 0.6, gripL: 0.7 };
+    // Oswin on the bad leg: the same open hand, the weight still off the right
+    stances.favourSay = { ...stances.favour, spine: [7, -2, 5], head: [4, 0, 4], R: hand([-0.24, -0.34, 0.28], [-0.2, -0.05, 1], [0.25, 0.95, 0.1], [-0.75, -0.6, -0.3]), gripR: 0.12 };
+    // sat at the fire with the right leg straight out in front of him and a hand kept on it (the last night)
+    stances.sitLeg = { ...stances.sit, spine: [10, 0, 0], neck: [0, 0, 0], head: [-2, 0, 0], R: hand([-0.16, -0.5, 0.36], [0.1, -0.35, 0.93], [0, -1, -0.3], [-0.8, -0.5, 0]), gripR: 0.35,
+      fL: { p: [0.18, 0.086, 0.36], yaw: 14 }, fR: { p: [-0.17, 0.11, 0.74], yaw: -14, pitch: -52 } };
+    stances.sitLegSay = { ...stances.sitLeg, spine: [6, 0, 0], head: [-2, 4, 5], L: hand([0.24, -0.24, 0.36], [0.2, 0.05, 1], [-0.25, 0.95, 0.1], [0.8, -0.5, 0]), gripL: 0.12 };
+    // Corin: the fingers of one hand told off against the other; the count put away behind his folded arms, the head drawn in; and the slate held to him
+    stances.tally = { hips: [0, -0.02, 0], hipRot: [0, -4, 0], spine: [6, -4, 0], neck: [4, 0, 0], head: [6, 4, 6], ...ft,
+      L: hand([0.07, 0.0, 0.33], [-0.3, 0.75, 0.55], [-0.6, 0.1, -0.75], [0.8, -0.55, -0.1]), R: hand([-0.05, 0.03, 0.35], [0.85, 0.2, 0.4], [0.1, -0.4, 0.9], [-0.8, -0.5, -0.1]), gripL: 0.15, gripR: 0.55 };
+    stances.tally2 = { ...stances.tally, head: [2, 8, 3], L: hand([0.08, 0.01, 0.33], [-0.3, 0.75, 0.55], [-0.6, 0.1, -0.75], [0.8, -0.55, -0.1]), R: hand([-0.11, 0.1, 0.33], [0.6, 0.6, 0.5], [0.1, -0.4, 0.9], [-0.8, -0.5, -0.1]), gripL: 0.4 };
+    stances.shrunk = { ...stances.fold, hips: [0, -0.03, -0.03], spine: [8, -6, 0], neck: [10, 0, 0], head: [2, 8, 0] };
+    stances.slateClutch = { ...stances.slateHug, hips: [0, -0.03, -0.03], spine: [9, -5, 0], neck: [8, 0, 0], head: [2, 8, 4] };
+    // Thorne on his feet: a hand laid on his sash and one behind him; and the hand put up flat, "hands off"
+    stances.lofty = { hips: [0, -0.01, 0], hipRot: [0, -12, 0], spine: [-5, -8, 0], neck: [-2, 6, 0], head: [-7, 6, 0], ...ft,
+      R: hand([0.02, -0.28, 0.2], [0.85, -0.1, 0.3], [0, 0.1, -1], [-0.8, -0.4, -0.1]), L: hand([0.05, -0.42, -0.16], [-0.8, -0.3, -0.2], [0, 0, -1], [0.8, -0.2, -0.4]), gripR: 0.25, gripL: 0.6 };
+    stances.loftyBar = { ...stances.lofty, spine: [-1, -4, 0], R: hand([-0.18, -0.06, 0.44], [0, 0.85, 0.5], [0, -0.4, 0.95], [-0.8, -0.5, 0]), gripR: 0.02 };
+    // Merrow: a hip out and a thumb in the belt, all the time in the world; and two fingers of that stillness turned over to you
+    stances.lounge = { hips: [-0.035, -0.03, 0], hipRot: [0, 10, 5], spine: [-2, -6, -5], neck: [2, 0, 0], head: [2, -2, -6], ...ft,
+      R: hand([-0.2, -0.42, 0.13], [0.45, -0.85, 0.2], [1, 0.3, 0], [-0.9, -0.1, -0.35]), L: hand([0.23, -0.55, 0.05], [-0.03, -0.98, 0.15], [-1, 0, 0.1], [0.7, -0.3, -0.6]), gripR: 0.6, gripL: 0.35 };
+    stances.loungeSay = { ...stances.lounge, spine: [2, -8, -4], head: [4, -4, -8], L: hand([0.16, -0.3, 0.34], [-0.1, 0.15, 1], [-0.45, 0.88, 0], [0.75, -0.65, -0.2]), gripL: 0.3 };
+    // the cadets of House Teal: an arm flung out at whoever it is; and alone, one hand holding the other arm
+    stances.accuse = { hips: [0, -0.05, 0.05], hipRot: [0, 14, 0], spine: [10, 14, 0], neck: [-2, -8, 0], head: [-6, -10, 0], fL: ft0('L', [0.02, 0, -0.1], 14), fR: ft0('R', [-0.02, 0, 0.16], -4),
+      R: hand([-0.16, 0.04, 0.52], [0.05, 0.05, 1], [0.9, -0.3, 0], [-0.7, -0.6, 0]), L: hand([0.26, -0.44, -0.04], [0, -0.8, -0.3], [-1, 0, 0], [0.7, -0.3, -0.6]), gripR: 0.35, gripL: 0.9 };
+    stances.ashamed = { hips: [0, -0.04, -0.02], hipRot: [0, -8, 2], spine: [9, -4, 0], neck: [8, 0, 0], head: [8, 6, 0], ...ft,
+      R: hand([0.13, -0.28, 0.17], [0.95, 0.1, -0.1], [0, 0, -1], [-0.8, -0.5, -0.2]), L: hangL, gripR: 0.6, gripL: 0.55 };
+    stances.accuseBlade = { ...stances.accuse, R: blade([-0.17, -0.06, 0.46], [0.04, 0.12, 1], [0, 1, -0.12], [-0.7, -0.6, -0.1]), gripR: 1 };
+    // the last night: a rag worked up a blade laid across him, and back; and a letter written on his knee
+    stances.oil = { hips: [0, -0.02, 0], hipRot: [0, 6, 0], spine: [8, 0, 0], neck: [8, 0, 0], head: [12, 6, 0], ...ft,
+      R: blade([-0.2, -0.34, 0.24], [0.88, 0.32, 0.34], [-0.3, 0.95, 0], [-0.8, -0.4, -0.3]), L: hand([0.0, -0.25, 0.32], [-0.3, -0.5, 0.8], [0, -1, -0.3], [0.8, -0.5, 0]), gripR: 1, gripL: 0.7 };
+    stances.oil2 = { ...stances.oil, head: [12, 12, 0], L: hand([0.24, -0.16, 0.4], [-0.3, -0.5, 0.8], [0, -1, -0.3], [0.8, -0.5, 0]) };
+    stances.sitWrite = { ...stances.sit, spine: [22, 0, 0], neck: [6, 0, 0], head: [14, 4, 0], L: hand([0.1, -0.28, 0.36], [-0.5, 0.1, 0.85], [0, 0.9, 0.3], [0.8, -0.5, 0]), R: hand([-0.03, -0.24, 0.36], [0.45, -0.5, 0.75], [0.2, 0.9, 0.3], [-0.8, -0.5, 0]), gripL: 0.35, gripR: 0.75 };
+    // the apprentice: a palm up, wait; leaning out to see past him to the gauge; the hand gone to her mouth after a thing one does not say; writing it down
+    stances.hush = { hips: [0, -0.02, 0], hipRot: [0, 0, 0], spine: [6, 4, 0], neck: [0, 0, 0], head: [2, 0, 4], ...ft, R: hand([-0.14, -0.04, 0.4], [0.05, 0.9, 0.35], [0, -0.35, 0.95], [-0.75, -0.6, 0]), L: hangL, gripR: 0.04, gripL: 0.4 };
+    stances.crane = { hips: [0.05, -0.04, 0.03], hipRot: [0, -6, -4], spine: [12, -4, -10], neck: [2, 0, -4], head: [0, 0, -8], ...ft, R: hand([-0.1, -0.33, 0.22], [0.8, -0.2, 0.4], [0, 0.4, 0.9], [-0.8, -0.4, -0.2]), L: hand([0.05, -0.3, 0.25], [-0.85, -0.1, 0.3], [0, 0.4, -0.9], [0.8, -0.4, -0.2]), gripR: 0.5, gripL: 0.5 };
+    stances.caught = { hips: [0, -0.03, -0.03], hipRot: [0, 6, 0], spine: [2, 4, 0], neck: [6, 0, 0], head: [10, -4, 0], ...ft, R: hand([-0.03, 0.13, 0.2], [0.35, 0.85, 0.1], [0.2, 0, -1], [-0.8, -0.6, 0.1]), L: hangL, gripR: 0.3, gripL: 0.5 };
+    stances.musing = { hips: [-0.02, -0.02, 0], hipRot: [0, 6, 3], spine: [4, -4, -2], neck: [2, 0, 0], head: [2, -4, -8], ...ft, R: hand([-0.03, 0.04, 0.21], [0.35, 0.8, 0.2], [0.2, 0, -1], [-0.6, -0.8, 0.1]), L: hand([-0.05, -0.24, 0.2], [-0.95, 0, 0.1], [0, 0.3, 1], [0.8, -0.5, -0.2]), gripR: 0.6, gripL: 0.6 };
     // arms wrapped round herself, the shoulders up: a fine cloak that is not warm (the cadet who has not slept); and the shiver
     stances.hug = { hips: [0, -0.03, -0.02], hipRot: [0, 4, 0], spine: [10, 0, 0], neck: [6, 0, 0], head: [6, 0, 0],
       R: hand([0.14, -0.12, 0.14], [0.6, 0.6, -0.2], [0, 0.3, 1], [-0.8, -0.5, -0.2]), L: hand([-0.14, -0.1, 0.16], [-0.6, 0.6, -0.2], [0, 0.3, 1], [0.8, -0.5, -0.2]), gripR: 0.7, gripL: 0.7,
@@ -838,6 +888,9 @@ export function moveList(def, J) {
     stances.perch = { hips: [0, -0.46, -0.06], hipRot: [0, 0, 0], spine: [18, 0, 0], neck: [-2, 0, 0], head: [-4, 0, 0],
       R: hand([-0.18, -0.4, 0.4], [0.3, -0.35, 0.88], [0.2, 1, 0.2], [-0.8, -0.5, 0]), L: hand([0.18, -0.4, 0.4], [-0.3, -0.35, 0.88], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
       fL: { p: [0.16, 0.086, 0.4], yaw: 10 }, fR: { p: [-0.16, 0.086, 0.36], yaw: -12 } };
+    // Thorne: sat up on the captain's wood, a fist on the thigh; the hand out flat, "hands off"
+    stances.perchUp = { ...stances.perch, spine: [2, -6, 0], neck: [-2, 0, 0], head: [-7, 0, 0], R: hand([-0.24, -0.42, 0.2], [0.75, -0.3, 0.5], [0, 1, 0.1], [-0.9, 0.1, -0.3]), L: hand([0.2, -0.42, 0.34], [-0.2, -0.35, 0.9], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.8, gripL: 0.35 };
+    stances.perchBar = { ...stances.perchUp, spine: [8, -4, 0], head: [-4, 0, 0], L: hand([0.16, -0.08, 0.46], [0, 0.85, 0.5], [0, -0.4, 0.95], [0.8, -0.5, 0]), gripL: 0.02 };
   }
   return L;
 }

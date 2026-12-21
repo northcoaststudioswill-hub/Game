@@ -23,6 +23,7 @@ import { welcome } from './welcome.js';
 import { accountsMenu } from './accounts.js';
 import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
+import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
@@ -220,7 +221,7 @@ const yieldFrame = () => new Promise(r => setTimeout(r, 16));
 // Some steps (a head) cannot be cut finer than a few hundred milliseconds, so while he is being walked about the
 // room nothing is built at all; it goes on when he stands, when the ledger is open, and behind the welcome note.
 const SLICE = () => (G.waiting ? 250 : G.view !== 'hub' || G.mode === 'welcome' ? 40 : G.mode === 'hub' && !G.bookOpen && G.t - (G.movedT ?? -9) < 1.5 ? -1 : 8);
-const CADET_DEF = (i) => ({ ...TEAL_CADET, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } });
+const CADET_DEF = (i) => ({ ...TEAL_CADET, expressive: true, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } });
 // where boot time goes, for ?prof=1 and window.GAME.bootT
 const bootT = [], bt0 = performance.now(); let btl = bt0;
 const mark = (n) => { const t = performance.now(); bootT.push([n, Math.round(t - btl)]); btl = t; };
@@ -320,8 +321,8 @@ function chalked(f) { f.c.root.traverse(o => o.layers.enable(1)); f.anim.cape?.m
 // The two lines. Two cadets are sculpted for each House and the rest are copies of them (char/crowd.js),
 // built while he stands at the desk and reused day after day. Hair and skin vary so a file does not read as one man.
 const HAIR = ['#3a2a1e', '#5a3a26', '#2a211c', '#7a5a34', '#4a3324', '#8a6a3c', '#2f2622', '#6a4a2c'];
-const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, name: 'Violet cadet', hair: { ...VIOLET_CADET.hair, style: i ? 'crop' : 'pinned', seed: 52 + i * 9 }, height: 1.72 + i * 0.06,
-  gear: { ...VIOLET_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15 } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });
+const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, expressive: true, name: 'Violet cadet', hair: { ...VIOLET_CADET.hair, style: i ? 'crop' : 'pinned', seed: 52 + i * 9 }, height: 1.72 + i * 0.06,
+  gear: { ...VIOLET_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15 }, cape: i ? null : { w: 0.36, len: 0.92, color: '#4a2f8c', hem: '#e0b452', lining: '#2c2058' } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });   /* the fine cloak: only lent out in the camp (campCloak) */
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
   if (!G.dorian) {
@@ -336,7 +337,7 @@ async function buildPool() {
     for (let i = 0; i < n; i++) {
       await pause();
       let c;
-      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); base.push(c); }
+      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); if (team === 'violet' && c.cape) { c.cloak = c.cape; c.cape = null; } base.push(c); }
       else {
         c = cloneCharacter(base[i % base.length]);
         // not the same man twice: his own hair, a shade of skin, a little height
@@ -1155,6 +1156,194 @@ const CAMP_FOLK = [
 // Petra keeps the column and waits to be asked; Oswin is anxious to do it right; Corin is pleased to be right;
 // Thorne guards the wood he has not decided what to do with; the cadet who has not slept has nothing left in the shoulders.
 const FOLK_REST = { petra: ['mask', 'fold'], oswin: ['worry', null], corin: ['cool', 'fold'], thorne: ['stern', 'fold'], cadv2: [null, 'slump'], vey1: ['stern', 'fold'], vey2: ['stern', 'fold'] };   /* the same face and the same way of standing */
+// ---- how each of them says a thing, and how they hear one (OURS: staging, each read from that person's own lines and from
+// voice/cast-voices.md). say: the stances their lines go through; hear: [stance, face, eyes] while Kael answers or thinks;
+// face: what they say a line with when nothing below says otherwise. `id@day` is the same person on that night.
+const MANNER = {
+  petra: { say: ['slateUp', 'slateTap'], hear: ['slate', 'mask', 'slate'], face: 'mask', look: 'level' },              // exact: the chalk makes the point; while he answers, she writes it down
+  'petra@28': { say: ['slateHug', 'slateHug'], hear: ['slateHug', 'stern', 'level'], face: 'stern', look: 'level' },    // the slate shut against her: four people, and he is one
+  'petra@49': { say: ['slateHug', 'slateHug'], hear: ['slateHug', 'mask', 'fire'], face: 'mask', look: 'level' },
+  oswin: { say: ['openLow', 'wring'], hear: ['wring', 'worry', 'kael'], face: 'warm', look: 'kael' },                   // warm, both hands out; then he does not know where to put them
+  'oswin@28': { say: ['favourSay', 'favour'], hear: ['favour', 'worry', 'kael'], face: 'worry', look: 'kael' },
+  'oswin@31': { say: ['favour'], hear: ['favour', 'worry', 'kael'], face: 'worry', look: 'kael' },
+  'oswin@49': { say: ['sitLegSay', 'sitLeg'], hear: ['sitLeg', 'worry', 'fire'], face: 'worry', look: 'kael' },
+  corin: { say: ['tally', 'tally2'], hear: ['shrunk', 'worry', 'shift'], face: 'cool', look: 'shift' },                 // he counts it on his fingers, and cannot keep his eyes on you
+  'corin@28': { say: ['slateLow'], hear: ['slateLow', 'cool', 'slate'], face: 'cool', look: 'slate', low: true },                  // "He does not look up from his slate."
+  thorne: { say: ['lofty', 'loftyBar'], hear: ['lofty', 'haughty', 'past'], face: 'haughty', look: 'level' },           // he does not turn his head to be spoken to
+  merrow: { say: ['fold', 'loungeSay'], hear: ['lounge', 'sly', 'level'], face: 'sly', look: 'level' },                 // no nod, no hurry
+  cadv2: { say: ['hug'], hear: ['hug', 'worry', 'cairn'], face: 'worry', look: 'down' },
+  cadv1: { say: ['ashamed', 'hug'], hear: ['ashamed', 'worry', 'shift'], face: 'worry', look: 'kael' },
+  cadt1: { say: ['ashamed'], hear: ['ashamed', 'ashamed', 'down'], face: 'ashamed', look: 'shift' },                    // alone, and quiet about it
+  kestrel: { say: ['musing', 'crane'], hear: ['musing', 'keen', 'hands'], face: 'keen', look: 'kael' },                 // she turns her head to whoever is speaking; nobody has cured her of it
+  vey1: { say: ['fold'], hear: ['fold', 'stern', null], face: 'cool', look: null, low: true }, vey2: { say: ['fold'], hear: ['fold', 'stern', null], face: 'cool', look: null, low: true },
+  lucan: { say: ['talk', 'fold'], hear: ['fold', 'mask', 'level'], face: 'mask', look: 'level' },
+};
+const PERCHED = { lofty: 'perchUp', loftyBar: 'perchBar', perch: 'perch', perchUp: 'perchUp', perchBar: 'perchBar', sitLeg: 'sitLeg', sitLegSay: 'sitLegSay' };   /* one sat down keeps his seat */
+// the lines that want more than that, by their exact words: beats of [how far into the line, face, stance, eyes]. A beat
+// leaves out what it does not change. On a line he only thinks, the beats are for the one he is talking to.
+const ACT = {
+  // Petra, day three
+  'Forty on the roll. One keeps the column because nobody else will, and because sooner or later somebody will ask.': [[0, 'mask', 'slateTap', 'slate'], [0.28, 'dry', 'slateUp', 'level']],
+  'At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.': [[0, 'mask', 'slateTap', 'slate'], [0.55, 'worry', 'slateUp', 'level']],
+  'Sorrel. You are the one who walked out of the Pairing with bread in your pack. Aldane\'s bread.': [[0, 'stern', 'slateUp', 'level'], [0.72, 'stern', 'slateTap', 'slate']],
+  'No. Nobody could. ...There are forty in this House and a valley full of deer, and not one has ever lit a fire. At home one rings.': [[0, 'grief', 'slateUp', 'level'], [0.24, 'stern', 'slateTap', 'level'], [0.82, 'dry', 'slateUp', 'down']],
+  'The Assayers will not come down. They hover up there on their boots and write. A House that cannot feed itself is a result, to them. They note it and price it.': [[0, 'stern', 'slateUp', 'up'], [0.45, 'stern', 'slateTap', 'level']],
+  'One is watching you do it. One is not too proud to watch.': [[0, 'mask', 'slateDown', 'level'], [0.55, 'dry', 'slateDown', 'level']],
+  'House Violet appears to have a new captain. He is the one bleeding less.': [[0, 'mask', 'slateTap', 'slate'], [0.55, 'dry', 'slateUp', 'level']],
+  '...It is lit. He has lit it.': [[0, 'fear', 'slateDown', 'fire'], [0.55, 'grief', 'slateDown', 'fire']],
+  'Nobody is cold. It is not... Well. One supposes somebody must be.': [[0, 'stern', 'slateHug', 'level'], [0.4, 'worry', 'slateHug', 'down'], [0.65, 'worry', 'slateDown', 'fire']],
+  'She looked at the fire as if it had said something rude.': [[0, 'dry', 'slateHug', 'fire']],
+  'You may sit. You may not read over one\'s shoulder.': [[0, 'mask'], [0.42, 'dry']],
+  // the night of the lamp
+  'Three nights. Each time they came where the line was thinnest. One set those pickets oneself, and told nobody but the council. That is four people, Sorrel. You are one of them.': [[0, 'stern', 'slateHug', 'level'], [0.3, 'worry', 'slateTap', 'slate'], [0.7, 'stern', 'slateHug', 'level']],
+  'I stood the ford with Merrow from dusk until the second watch. He will say so. One dislikes needing a Teal to say so.': [[0, 'mask', 'slateHug', 'merrow'], [0.6, 'dry', 'slateHug', 'down']],
+  'She shifts her slate so that I can read it over her shoulder. She has not done that for anybody else in twenty-five days.': [[0, 'mask', 'slateTap', 'slate'], [0.6, 'warm', 'slateTap', 'level']],
+  'Forty of Violet, and nobody has sat down. One has seen that once before: the morning they read the pairings.': [[0, 'worry', 'slateDown', 'them'], [0.5, 'grief', 'slateDown', 'down']],
+  'She has her slate under her arm. She is the only one here who looked at the fire before she looked at me.': [[0, 'worry', 'slateDown', 'fire'], [0.65, 'mask', 'slateDown', 'level']],
+  'He was on the ford with me, Sorrel. From dusk. One said so.': [[0, 'stern', 'slateDown', 'level'], [0.68, 'set', 'slateDown', 'level']],
+  // the cloak, and the last night
+  'One had you down as lost. One had ruled the line and everything.': [[0, 'grief', 'slateUp', 'level'], [0.5, 'dry', 'slateTap', 'slate']],
+  'She rubbed something off her slate with her thumb. Then she put the slate under her arm and fell in a pace behind me, without being asked.': [[0, 'warm', 'slate', 'slate'], [0.4, 'mask', 'slateDown', 'level']],
+  'Pickets are set. Two on the ford, four on the ridge path. One checked them oneself.': [[0, 'mask', 'slateTap', 'slate'], [0.6, 'mask', 'slateHug', 'level']],
+  'Forty-six days ago I could not light a fire. I have killed two people since. One notes the order in which one learned things.': [[0, 'mask', 'slateHug', 'fire'], [0.32, 'grief', 'slateHug', 'down'], [0.62, 'ashamed', 'slateHug', 'level']],
+  '...The fire. One could have stopped there, and been somebody who knew how to make a fire.': [[0, 'grief', 'slateHug', 'fire'], [0.5, 'warm', 'slateHug', 'fire']],
+  // Oswin, day three
+  'Father finished ninth at his Assay. He has been ninth for thirty years. One is not to finish ninth. That was the whole of the advice.': [[0, 'worry', 'wring', 'down'], [0.5, 'worry', 'openLow', 'kael'], [0.72, 'sheepish', 'openLow', 'kael']],
+  'You know what this is for? The Assay. My father told me the night before the lift.': [[0, 'warm', 'openLow', 'kael'], [0.5, 'worry', 'wring', 'kael']],
+  'Twelve Houses send their heirs the year they come of age. One wins. The winner is given a post on the Spire. The rest go home and are told for the rest of their time exactly where they finished.': [[0, 'worry', 'openLow', 'kael'], [0.55, 'ashamed', 'wring', 'down'], [0.85, 'grief', 'wring', 'kael']],
+  '...One does not ask. Their lines are closed. There is a word for it. Balanced.': [[0, 'worry', 'wring', 'down'], [0.45, 'worry', 'wring', 'cairn'], [0.8, 'grief', 'wring', 'down']],
+  'If you get that pump to draw, I shall carry the water myself. Do not tell my mother.': [[0, 'warm', 'openLow', 'kael'], [0.65, 'sheepish', 'rubNeck', 'kael']],
+  'He is trying to split wet wood with a practice blade. They are issued blunt, four for forty, on purpose. He has not worked out yet that it is on purpose.': [[0, 'sheepish', 'rubNeck', 'log'], [0.45, 'worry', 'chopLook', 'blade']],
+  'One had rather hoped nobody would.': [[0, 'sheepish', null, 'down'], [0.6, 'sheepish', null, 'kael']],
+  'How did you learn that, Sorrel?': [[0, 'keen', 'openLow', 'kael']],
+  'Then I should like to have met them.': [[0, 'warm', 'wring', 'kael'], [0.6, 'warm', 'wring', 'fire']],
+  // the bad leg
+  'If you are looking at prints, it is not my leg you want. The Vey girl opened the right one, two days ago. I have been dragging the right ever since, and I should be obliged if you did not stare.': [[0, 'worry', 'favour', 'leg'], [0.3, 'strain', 'favour2', 'leg'], [0.6, 'sheepish', 'favourSay', 'kael'], [0.85, 'sheepish', 'favour', 'down']],
+  'I was on the council when the pickets were set. I know how that sounds. I have known you twenty-five days and it has been the best-fed month of my time. One does not sell that.': [[0, 'worry', 'favour', 'kael'], [0.4, 'warm', 'favourSay', 'kael'], [0.8, 'grief', 'favourSay', 'kael']],
+  'He gives me the smallest nod there is. I showed him where the grain runs, on day three.': [[0, 'warm', 'favour', 'kael']],
+  'One brought the water up before anybody asked. It seemed the night for it.': [[0, 'worry', 'openLow', 'fire'], [0.55, 'sheepish', 'openLow', 'kael']],
+  'He is standing on the leg. He will not let any of them see him favour it.': [[0, 'strain', 'wring', 'them']],
+  'The right, Sorrel. I told you. The right.': [[0, 'grief', 'favourSay', 'kael'], [0.6, 'grief', 'favour2', 'leg']],
+  'He said it quietly. He pulled the dressing off in front of all of them, and it was the right, and I have not forgotten his face.': [[0, 'ashamed', 'favour2', 'leg'], [0.65, 'grief', 'favour', 'kael']],
+  'Is that... one is not permitted to touch them. It is the only rule they have.': [[0, 'fear', null, 'cloak'], [0.35, 'fear', null, 'kael']],
+  'He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.': [[0, 'fear', null, 'cloak'], [0.3, 'worry', 'stand:favour', 'cloak'], [0.6, 'worry', 'favour', 'kael']],
+  'Do not look at the leg. The Assayers have a salve. They will bring it down when the Assay is over and not before. It would not be a result otherwise.': [[0, 'strain', 'sitLeg', 'kael'], [0.2, 'strain', 'sitLeg', 'leg'], [0.75, 'dry', 'sitLegSay', 'kael']],
+  'My father finished ninth. If you take the keep tomorrow I shall have finished second, behind a man who lit a fire. He will never recover from it.': [[0, 'sheepish', 'sitLeg', 'fire'], [0.3, 'warm', 'sitLegSay', 'kael'], [0.8, 'smirk', 'sitLegSay', 'kael']],
+  '...Noted, Sorrel. That is the word, is it not. I have said it all my time. I do not think I ever meant it before.': [[0, 'warm', 'sitLeg', 'kael'], [0.35, 'grief', 'sitLeg', 'fire'], [0.75, 'warm', 'sitLeg', 'kael']],
+  // Corin
+  'One has counted the lamp oil. Twelve flasks, for forty, for a season. It is only arithmetic, Sorrel, but somebody ought to be doing it.': [[0, 'cool', 'tally', 'hands'], [0.2, 'cool', 'tally2', 'hands'], [0.35, 'cool', 'tally', 'hands'], [0.5, 'cool', 'fold', 'kael'], [0.85, 'smirk', 'fold', 'shift']],
+  'He is right. He is also pleased to be right. I do not know yet which of those is going to matter.': [[0, 'cool', 'fold', 'cache'], [0.6, 'worry', 'shrunk', 'shift']],
+  'Sit, then. Tell one whether twelve is enough.': [[0, 'cool', null, 'kael'], [0.45, 'worry', null, 'kael']],
+  'Stores are in order. One counts them twice a day. Lamp oil, eleven flasks. Salve, none. Bread, four days. Write it down if you like.': [[0, 'cool', 'slateLow', 'slate'], [0.42, 'worry', 'slate', 'slate'], [0.6, 'cool', 'slateLow', 'slate']],
+  'It will be one of the Teal. It is always the ones who came over. A man who changes his House once has learned how.': [[0, 'cool', 'slateLow', 'slate'], [0.55, 'smirk', 'slate', 'slate']],
+  'He does not quite look at me. On day three I did his sum for him and he wrote it down as his own.': [[0, 'worry', 'slateClutch', 'shift']],
+  'One has the tally here, should it be wanted. Eleven flasks.': [[0, 'cool', 'slateUp', 'kael'], [0.7, 'worry', 'slateClutch', 'shift']],
+  'Eleven. He says it the way a man says his own name.': [[0, 'worry', 'slateClutch', 'down']],
+  '...Nine flasks. You counted. Nobody counts.': [[0, 'fear', 'slateClutch', 'kael'], [0.65, 'ashamed', 'slateClutch', 'down']],
+  'My father owes an Assayer. One does not say which. The debt is struck if Violet finishes below Teal\'s patron. It is only arithmetic, Sorrel.': [[0, 'ashamed', 'slateClutch', 'down'], [0.35, 'worry', 'slateClutch', 'shift'], [0.8, 'grief', 'slateDown', 'kael']],
+  'He stood up, and he drew. I had not thought he would. He had been afraid for twenty-five days, and it had made him quick.': [[0, 'fear', 'slateDown', 'kael'], [0.35, 'strain', 'draw:low', 'level']],
+  // Thorne
+  'That is the captain\'s wood. One was elected captain on the lift. By acclaim.': [[0, 'haughty', 'lofty', 'past'], [0.72, 'smirk', 'lofty', 'level']],
+  'One is keeping it dry until one has decided what it is for.': [[0, 'haughty', 'loftyBar', 'level'], [0.6, 'worry', 'lofty', 'past']],
+  'Hands off, Sorrel. A minor House does not help itself. One was elected captain. One will say when there is to be a fire.': [[0, 'stern', 'loftyBar', 'level'], [0.35, 'haughty', 'lofty', 'past'], [0.75, 'stern', 'lofty', 'level']],
+  '...Blades down. The Assayers mark a drawn blade inside one\'s own camp. I shall do this the other way.': [[0, 'hurt', 'perch', 'down'], [0.12, 'stern', 'loftyBar', 'level'], [0.6, 'set', 'lofty', 'level']],
+  'Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.': [[0, 'haughty', 'lofty', 'them'], [0.6, 'stern', 'lofty', 'level']],
+  '...Where does one put the pickets, Sorrel.': [[0, 'ashamed', 'slump', 'down']],
+  'He asks it to the ground. It is the bravest thing he has done in three days.': [[0, 'ashamed', 'slump', 'down'], [0.6, 'worry', 'slump', 'kael']],
+  // Merrow
+  'You will want it to be one of the Teal. Thirty of them asleep under a Violet standard. Who else? One would think it too.': [[0, 'sly', 'fold', 'level'], [0.62, 'cool', 'loungeSay', 'level']],
+  'I stood the ford with Lune from dusk to the second watch. Ask her. Then ask yourself who gains if Violet turns on its Teal three weeks before the keep.': [[0, 'mask', 'lounge', 'petra'], [0.42, 'stern', 'fold', 'level'], [0.8, 'sly', 'fold', 'level']],
+  'Thirty of Teal at the edge of your light, Sorrel. Notice that nobody has asked us to come nearer.': [[0, 'sly', 'fold', 'them'], [0.5, 'stern', 'fold', 'level']],
+  'There it is. One wondered how long a Violet standard would stay kind.': [[0, 'smirk', 'fold', 'level'], [0.35, 'stern', 'lounge', 'level'], [0.8, 'grief', 'lounge', 'them']],
+  // the cadets
+  'They took the losers out by the other door. One watched for it to open again. It has not opened again.': [[0, 'worry', 'hug', 'cairn'], [0.7, 'grief', 'hug', 'down']],
+  'One was told there would be servants. One was told a great many things. One was told the Assay is where a House learns what its heir is worth.': [[0, 'ashamed', 'hug', 'down'], [0.5, 'grief', 'hug', 'kael']],
+  'It is where the heir learns what the House is worth. Mine sent one cloak. It has the crest on it.': [[0, 'stern', 'hug', 'kael'], [0.5, 'grief', 'hug2', 'hands']],
+  'Is it true that below the rock they burn their dead? One heard it from a porter. One did not believe it.': [[0, 'worry', 'hug', 'fire'], [0.5, 'fear', 'hug', 'kael']],
+  'HOLD. WHO IS THAT?': [[0, 'shout', 'accuseBlade', 'level']], 'VIOLET! ON THE ISLAND!': [[0, 'shout', 'accuseBlade', 'them']], 'THERE. BY THE WATER.': [[0, 'shout', 'accuseBlade', 'level']],
+  'You are on Teal\'s side of the fire, Violet.': [[0, 'stern', 'accuse', 'level'], [0.75, 'fear', 'accuse', 'cloak']],
+  'Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.': [[0, 'fear', 'accuse', 'cloak'], [0.12, 'fear', 'ashamed', 'cloak'], [0.6, 'worry', 'ashamed', 'kael']],
+  'You are wondering why thirty of Teal sleep under a Violet standard. One\'s House was bought before the first day. Three standards credited. The captain said so, to hearten one.': [[0, 'worry', 'ashamed', 'kael'], [0.3, 'ashamed', 'ashamed', 'down'], [0.8, 'stern', 'ashamed', 'them']],
+  'One found one did not want to win something already paid for. Yours was only hungry. Hungry is at least one\'s own.': [[0, 'ashamed', 'ashamed', 'down'], [0.45, 'worry', 'openLow', 'kael'], [0.75, 'warm', 'ashamed', 'kael']],
+  // the apprentice at the stack
+  'Do not turn round.': [[0, 'stern', 'hush', 'kael']],
+  'One is not supposed to be here either. Junior on the Array board. They give the stack to whoever is newest, while the heirs are playing.': [[0, 'worry', 'hush', 'kael'], [0.28, 'keen', 'musing', 'kael'], [0.65, 'smirk', 'musing', 'gauge']],
+  'You put your hand on the pipe first. Before the wheel. I have only ever seen one person do that.': [[0, 'keen', 'crane', 'hands'], [0.55, 'worry', 'musing', 'kael']],
+  'He was a technician from below. He fell in a furnace, they said. ...Forgive me. One does not say that. One does not say any of this.': [[0, 'grief', 'musing', 'gauge'], [0.42, 'fear', 'caught', 'kael'], [0.7, 'ashamed', 'caught', 'down']],
+  'She said "forgive me." Nobody up here says it. I kept my face to the wall. It was a new face, and I did not yet trust it not to answer her.': [[0, 'worry', 'caught', 'kael']],
+  'If you close that valve their lamps go out for an hour. I ought to call an Assayer. I find I should like to see whether it works.': [[0, 'worry', 'musing', 'gauge'], [0.42, 'dry', 'musing', 'lamps'], [0.65, 'keen', 'crane', 'gauge']],
+  'I close it. The needle falls to two, shivers, and holds.': [[0, 'keen', 'crane', 'gauge']], 'I close it. The needle falls to two and holds.': [[0, 'keen', 'crane', 'gauge']],
+  '...Two. It held. How did you know it would hold?': [[0, 'keen', 'crane', 'gauge'], [0.45, 'warm', 'crane', 'kael']],
+  'I heard her write that down.': [[0, 'keen', 'slate', 'hands']],
+  'Granted. One is very good at seeing nothing. It is most of the training.': [[0, 'dry', 'musing', 'gauge'], [0.4, 'smirk', 'musing', 'kael']],
+  'Go on. One saw nothing. One is watching a gauge.': [[0, 'smirk', 'crane', 'gauge']],
+  // the ford, under a white cloth
+  'I asked for the truce. The Assayers are annoyed. They cannot grade a conversation.': [[0, 'mask', 'fold', 'level'], [0.4, 'cool', 'talk', 'up']],
+  'Tomorrow I hold the keep and you come up the ridge, and my mother watches. I should like, once, to have spoken to you where it does not count.': [[0, 'mask', 'fold', 'level'], [0.4, 'grief', 'fold', 'down'], [0.6, 'worry', 'talk', 'level']],
+  'You fight as if you hate the ground you are standing on. Nobody taught one that. Where does one learn it?': [[0, 'mask', 'fold', 'level'], [0.6, 'keen', 'fold', 'level']],
+  '...I do not understand that.': [[0, 'worry', 'fold', 'level']],
+  'I should like to. I think that is the difference between you and me, and I think it is not to my credit.': [[0, 'worry', 'talk', 'level'], [0.6, 'ashamed', 'fold', 'down']],
+  'Mine told me the first cut is a question and the second is the answer. Yours seems to have skipped the question.': [[0, 'cool', 'talk', 'level'], [0.6, 'warm', 'fold', 'level']],
+  'She says I am kind. She says it the way one reports a fault in a casting. Until the morning, Sorrel.': [[0, 'grief', 'fold', 'up'], [0.7, 'mask', 'fold', 'level']],
+  // the Sisters Vey
+  'Eleventh.': [[0, 'cool', 'fold']], 'One had heard twelfth. One is almost disappointed.': [[0, 'cool', 'fold'], [0.5, 'smirk', 'fold']],
+};
+// Kael's side of the same talks: the face he answers or thinks it with (nothing here: LINE_FACE, then faceFor, then the mask).
+// A trailing > turns the lens on him for a line he only thinks.
+const KAEL_ACT = {
+  'One has not eaten it.': 'grief', 'And the ones who do not walk out of the Pairing?': 'mask', 'You do not know how to make one.': 'set', 'One was taught by a careful man.': 'grief', 'Somebody has to care whether it does.': 'set',
+  'It is always only arithmetic.': 'grief', 'One added a line.': 'set', 'Which do you wish you had learned first?': 'grief', 'No.': 'mask',
+  'Forty heirs of the people who ration my tier\'s air, and they are three days from starving beside a river. I ought to enjoy it more than I do.': 'set>',
+  'The same word. They use it on their own children. I had thought it was only ours.': 'grief>',
+  'Nobody up here says where that door goes. They say a pairing "balanced". I have heard the word used that way before.': 'set>',
+  'No. You would have had her kneel.': 'fury>',
+  'He is right, and he knows I know it. That is the cleverest part of the whole thing. Whoever lit that lamp lit it knowing where everybody would look.': 'set>',
+  'Four people. Petra, Oswin, Corin who keeps the stores, and me. And thirty of House Teal under our standard, who were told nothing and hear everything.': 'set>',
+  'They burn more than their dead. I told her I had heard the same.': 'fury>',
+  'Nobody has. That is mine to mend, and it will not be mended tonight.': 'grief>',
+  'She is eighteen. By winter she will keep a column of the Count, and she will be good at it, and I will sit two rows behind her and never once say I remember this.': 'grief>',
+  'He has no idea how close that is to something Mara would say. I do not tell him. He would have to be told who Mara is, and then what a tier is, and then why.': 'grief>',
+  'He is eighteen and he meant it. It is the most dangerous thing anybody said to me in fifty days. It is very hard to hate somebody who would like to understand.': 'grief>',
+  'It is the same cloth that hangs over Ashgate Square. I have knelt under it with everyone I knew.': 'fury', 'Somebody up here does the rounds. Somebody up here knows what a seal is.': 'smirk',
+  'Voss had been selling them our positions. An Assayer is paid to find for a House. He was paid by two.': 'set', 'Nine floors under this grass somebody is turning a wheel so that an Assayer need not touch the ground.': 'fury',
+  'A result must be earned. One winter cloak, packed for four hundred and eighty.': 'set', 'It is our air. They have been flying on our air.': 'fury',
+};
+const manner = (o, W) => (o ? (W.night && MANNER[`${o.id}@${W.night.day}`]) || MANNER[o.id] || null : null);
+// where a look goes while somebody talks
+function eyesOn(kind, f, o) {
+  const K = G.kael, W = G.walk || {}, at = new THREE.Vector3(), side = Math.sin(f.pos.x * 7 + f.pos.z) > 0 ? 1 : -1;
+  const by = (fw, sd, h, from = f) => at.set(from.pos.x + Math.sin(f.facing) * fw + Math.cos(f.facing) * sd, from.pos.y + h, from.pos.z + Math.cos(f.facing) * fw - Math.sin(f.facing) * sd);
+  if (kind === 'level') return () => K.headPos();                                   // on him, and no nodding
+  if (kind === 'past') return () => by(3, side * 1.9, 1.95);                          // over his shoulder, at nothing
+  if (kind === 'down') return () => by(1.9, side * 0.5, 0.75);
+  if (kind === 'up') return () => by(4, side * 2.2, 3.1);                            // the Assayers, on their boots
+  if (kind === 'slate' && f.slate) return () => by(0.75, 0.2, 1.12);                  // what is on it: the head bent to it, the face still to be seen
+  if (kind === 'leg') return () => by(0.9, -0.2, 0.5);
+  if (kind === 'them') return () => at.set(1.5, 1.4, 9.2);                            // the rest of the camp
+  if (kind === 'fire') return () => at.set(3.3, 0.5, 9.6);
+  if (kind === 'hands') return () => (o?.id === 'kestrel' ? at.copy(K.pos).add(tmpHand.set(Math.sin(K.facing) * 0.4, 1.15, Math.cos(K.facing) * 0.4)) : by(0.8, 0, 1.2));   // his on the wheel; or one's own
+  if (kind === 'cloak') return () => at.copy(K.pos).setY(K.pos.y + 0.35);             // the hem, and what is on it
+  if (kind === 'gauge' || kind === 'lamps') { const I = G.world.island, v = kind === 'gauge' ? I.pumpAt : I.at; return () => at.set(v[0], f.pos.y + (kind === 'gauge' ? 1.35 : 2.4), v[1]); }
+  if (kind === 'shift') return () => (Math.sin(G.t * 2.1) + Math.sin(G.t * 3.7) > -0.35 ? K.headPos() : by(1.6, side * 1.3, 0.9));   // to him, off him, back
+  const who = W.folk?.find(x => x.id === kind); if (who) return () => who.f.headPos();
+  if (o && (kind === 'slate' || kind === 'leg' || kind === 'log' || kind === 'blade' || BIZ_AT[kind])) return () => bizLook(o, kind, K) || K.headPos();
+  return () => nodAt(K, f);
+}
+const tmpHand = new THREE.Vector3();
+// what they were busy with is put down for the length of the talk
+function bizStop(o) { o.bz = null; o.f.anim.altRate = 0; o.bizFace = null; o.mutter = false; o.acting = true; }
+function play(f, o, face, pose, look) {
+  if (face) cue(f, { face });
+  if (look) cue(f, { look: eyesOn(look, f, o) });
+  if (!pose) return;
+  if (pose.startsWith('stand:')) { pose = pose.slice(6); if (f.sit) { f.sit = false; f.atEase = true; o.pose1 = pose; } }
+  if (pose.startsWith('draw:')) { pose = pose.slice(5); if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true; }
+  if (f.sit) return;
+  f.pose = f.perch ? PERCHED[pose] || o?.pose1 || 'perch' : pose;
+}
+// "Mine sent one cloak. It has the crest on it." "She is wearing it." The one cadet who wears one (day three; and round the
+// fire on night twenty-eight, borrowed). The House's line goes without: a cloth each is more than a phone should carry
+function campCloak(f) { if (f?.c.cloak && !f.anim.cape) { f.c.cape = f.c.cloak; f.anim.cape = new Cape(f.c, scene); f.anim.cape.ground = (x, z) => G.world.height(x, z); f.anim.cape.mesh.layers.enable(1); f.lent = true; } }
 // what each of them does with the day while nobody is talking to them (OURS: staging only, each read from that person's
 // own lines). A step: [stance, seconds, face, how fast it is reached, what they look at, what it does]
 const BUSINESS = {
@@ -1171,9 +1360,23 @@ const BUSINESS = {
 const NIGHT_BIZ = {
   corin: { keep: true, rest: 'slateLow', slate: true, steps: [['slateLow', 4.5, 'cool', 2.6, 'slate', 'mutter'], ['slate', 1.4, 'cool', 2.6, 'slate']] },
   oswin: { rest: 'favour', steps: [['favour', 5.0, 'worry', 2.2], ['favour2', 1.4, 'strain', 3], ['favour', 4.0, 'worry', 2.2, 'leg']] },
-  merrow: { keep: true, rest: 'fold', steps: [['fold', 9, 'cool', 2.6, 'kael']] },   /* he knows I know it: he watches me know it */
+  petra: { slate: true, rest: 'slateHug', steps: [['slateHug', 5, 'stern', 2.6, 'ridge'], ['slateTap', 2.2, 'worry', 2.6, 'slate']] },   /* four people knew */
+  merrow: { keep: true, rest: 'fold', steps: [['fold', 9, 'sly', 2.6, 'kael'], ['lounge', 7, 'sly', 2.2, 'kael']] },   /* he knows I know it: he watches me know it */
 };
-const BIZ_AT = { cache: new THREE.Vector3(-8.7, 0.8, 7.0), cairn: new THREE.Vector3(-2.6, 0.5, 4.0), board: new THREE.Vector3(5.75, 1.7, 8.35) };
+// after dark on day thirty-one: she has already ruled the line under his name. The last night: pickets set, a blade oiled, a letter
+// written that somebody else will read first (each from the lines of that night, nights.js)
+const CLOAK_BIZ = {
+  petra: { slate: true, rest: 'slate', steps: [['slate', 4.0, 'mask', 2.6, 'slate'], ['slateDown', 1.8, 'worry', 2.6]] },
+};
+const LAST_BIZ = {
+  petra: { slate: true, rest: 'slateHug', steps: [['slateHug', 4.5, 'mask', 2.6, 'ridge'], ['slateTap', 1.6, 'mask', 2.6, 'slate']] },
+  oswin: { rest: 'sitLeg', steps: [['sitLeg', 5, 'worry', 2.2, 'fire'], ['sitLeg', 2, 'strain', 2.2, 'leg']] },
+  cadt1: { rest: 'ashamed', steps: [['ashamed', 9, 'ashamed', 2.2, 'fire']] },
+  cadv1: { rest: 'oil', blade: true, steps: [['oil', 0.7, 'mask', 4, 'blade', 'mutter'], ['oil2', 0.8, 'mask', 4, 'blade', 'mutter']] },   /* she hums it */
+  cadv2: { rest: 'sitWrite', letter: true, steps: [['sitWrite', 6, 'worry', 2.2, 'letter']] },
+};
+const bizTable = (N) => (!N ? BUSINESS : { 28: NIGHT_BIZ, 31: N.camp && CLOAK_BIZ, 49: LAST_BIZ }[N.day] || null);
+const BIZ_AT = { fire: new THREE.Vector3(3.3, 0.5, 9.6), ridge: new THREE.Vector3(10.2, 1.6, 10.4),  cache: new THREE.Vector3(-8.7, 0.8, 7.0), cairn: new THREE.Vector3(-2.6, 0.5, 4.0), board: new THREE.Vector3(5.75, 1.7, 8.35) };
 // Thorne on the captain's wood: sat on the pile's lower step, on its south side (the pile is turned half a radian)
 const THORNE_SEAT = (() => { const a = 0.5, r = 0.56; return { x: 8.8 + Math.sin(a) * r, z: 6.4 + Math.cos(a) * r, facing: a }; })();
 function bizLook(o, at, K) {
@@ -1182,12 +1385,14 @@ function bizLook(o, at, K) {
   if (at === 'leg') return f.pos.clone().add(new THREE.Vector3(Math.sin(f.facing) * 0.25, 0.25, Math.cos(f.facing) * 0.25));
   if (at === 'log') return o.block ? o.block.clone().setY(0.42) : null;
   if (at === 'blade') { const b = f.c.sockets.blade?.group; return b ? b.getWorldPosition(new THREE.Vector3()) : null; }
+  if (at === 'letter') return f.letter ? f.letter.getWorldPosition(new THREE.Vector3()) : null;
   if (at === 'slate') return f.slate ? f.slate.getWorldPosition(new THREE.Vector3()) : null;
   return BIZ_AT[at] || null;
 }
 function bizAll() {
+  { const k = G.walk?.night?.isle && G.walk.folk.find(o => o.still); if (k && !k.acting) { const v = G.world.island.pumpAt; k.f.anim.look = (k.eye = k.eye || new THREE.Vector3()).set(v[0], k.f.pos.y + 1.35, v[1]); } }
   const W = G.walk, K = G.kael; if (!W || W.done) return;
-  const cine = G.mode === 'cine', TABLE = W.night ? (W.night.day === 28 ? NIGHT_BIZ : null) : BUSINESS; if (!TABLE) return;
+  const cine = G.mode === 'cine', TABLE = bizTable(W.night); if (!TABLE) return;
   for (const o of W.folk) {
     const f = o.f; if (o.gone || !f.c.root.visible || f === W.foe) continue;
     // the Sisters Vey: they do not look at him. They look at where he would have to put his feet to reach them both. Together.
@@ -1197,7 +1402,7 @@ function bizAll() {
       f.anim.look = S.at === 'feet' ? K.pos.clone().setY(0.05) : S.at === 'board' ? BIZ_AT.board : new THREE.Vector3(f.pos.x - 6, 0.4, f.pos.z - 4);
       continue;
     }
-    const B = TABLE[o.id]; if (!B || o.guard) continue;
+    const B = TABLE[o.id]; if (!B || o.guard || o.acting || o.fol || W.circle) continue;   /* in a talk he is played by it; fallen in behind him, or stood round the fire, he has nothing in hand */
     const talk = !B.keep && (W.with === o || G.talkSp === f);
     if (talk) { if (o.bz) { o.bz = null; f.pose = o.pose1; f.anim.altRate = 0; o.bizFace = null; o.mutter = false; } continue; }
     const z = o.bz || (o.bz = { i: -1, until: 0, at: null });
@@ -1213,6 +1418,8 @@ function bizAll() {
 function bizProps(folk, table = BUSINESS) {
   for (const o of folk) {
     const f = o.f; o.slate = !!table[o.id]?.slate || (table === BUSINESS && o.id === 'petra');
+    if (table[o.id]?.blade && f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
+    if (table[o.id]?.letter && f.c.sockets.gripL) { if (!f.letter) { f.letter = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.18), new THREE.MeshStandardMaterial({ color: '#e9e0c8', roughness: 0.95, side: THREE.DoubleSide })); f.letter.rotation.set(0, Math.PI / 2, 0); f.letter.position.set(0.02, -0.03, 0.12); f.c.sockets.gripL.add(f.letter); } f.letter.visible = true; }
     if (o.id === 'oswin' && table !== BUSINESS) continue;
     if (o.id === 'oswin') {
       if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;   /* one of the four practice blades */
@@ -1246,7 +1453,7 @@ function bizProps(folk, table = BUSINESS) {
   }
 }
 function bizClear(W) {
-  for (const o of W.folk) { const f = o.f; o.bz = null; o.bizFace = null; o.mutter = false; f.anim.altRate = 0; f.perch = false; if (f.slate) f.slate.visible = false; }
+  for (const o of W.folk) { const f = o.f; if (f.lent) { f.anim.cape.dispose(); f.anim.cape.mat.dispose(); f.anim.cape = null; f.c.cape = null; f.lent = false; } o.bz = null; o.bizFace = null; o.mutter = false; f.anim.altRate = 0; o.acting = false; f.spin = 0; f.perch = false; if (f.slate) f.slate.visible = false; if (f.letter) f.letter.visible = false; if (f.c.expr) f.c.expr.show('base'); }   /* the drawn face goes back to rest: a cadet is somebody else tomorrow */
   if (G.chopBlock) G.chopBlock.visible = false;
 }
 const CAMP_SPOTS = [
@@ -1292,49 +1499,92 @@ function campBodies() {
 // who says a line in a scene: Kael, one of the people standing about, or the one he is talking to
 function speakerOf(who, f) {
   if (!who) return null; const K = G.kael; if (who === 'Kael') return K;
-  const o = G.walk?.folk?.find(x => x.f.c.root.visible && (x.name === who || x.name.startsWith(who + ' ') || x.name.split(' ').includes(who)));
+  const is = (x) => x.name && x.f.c.root.visible && (x.name === who || x.name.startsWith(who + ' ') || x.name.split(' ').includes(who)), folk = G.walk?.folk;   /* (a Warden or a picket on his round has no name) */
+  const o = folk && ((f && folk.find(x => x.f === f && is(x))) || folk.find(is));
   return o ? o.f : f && f !== K ? f : null;
 }
+// how high a person's eyes are when he is stood up straight, whatever he was bent over when the talk began
+const eyeOf = (f) => { const v = head(f); if (!f.sit && !f.perch && f.c.J?.head) v.set(f.pos.x + Math.sin(f.facing) * 0.04, f.pos.y + (f.c.J.head[1] + 0.02) * f.c.root.scale.y, f.pos.z + Math.cos(f.facing) * 0.04); return v; };
+const turnTo = (f, p) => { const d = Math.atan2(p.x - f.pos.x, p.z - f.pos.z) - f.facing; return Math.atan2(Math.sin(d), Math.cos(d)); };
 async function talkLines(lines, f, shots) {
   const K = G.kael, W = G.walk || {};
-  G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null);
+  G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null); W.talks = (W.talks || 0) + 1;   /* a talk inside a talk (what a choice leads to) leaves the putting back to the outer one */
   if (W.mark) W.mark.visible = false;
   if (W.night) { if (W.pebF) { W.pebF = null; W.peb.visible = false; } for (const g of W.guards) { g.f.move.set(0, 0); g.cone.visible = false; } for (const o of W.folk) o.f.move.set(0, 0); }   // nobody walks on while he reads
+  const folkOf = (g) => g && W.folk?.find(x => x.f === g), fo = folkOf(f), FM = manner(fo, W), turned = W.turned || (W.turned = new Map()), touched = new Set();
   // the two shots of a conversation, both from the same side of the line between them: over his shoulder onto the
   // face he is talking to, and over theirs onto his (OURS). A narrated line holds whichever is up.
-  let shot = null, onThem = null, onHim = null;
+  let shot = null, side = 1;
+  // onto one face, from beside the other's shoulder. b: how far back; the lens sits a medium close-up away, near enough to read the face
+  const onto = (on, off, b, d6, up) => {
+    const p0 = eyeOf(on), q0 = eyeOf(off), d = p0.clone().sub(q0).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x).multiplyScalar(on === K ? -side : side);
+    const p = p0.clone().addScaledVector(d, -1.75).addScaledVector(sd, 0.95).setY(q0.y + 0.04 - (manner(folkOf(on), W)?.low && !W.circle ? 0.42 : 0)), at = p0.clone().addScaledVector(sd, 0.12).setY(p0.y - 0.16);
+    G.cam.cut(up ? [camera.position.toArray(), G.cam.focus.toArray()] : [p.toArray(), at.toArray()], [p.clone().addScaledVector(d, b).toArray(), at.toArray()], d6);
+  };
+  const onHim = () => onto(K, f, 0.25, 5), onThem = (sp = f) => {
+    if (folkOf(sp)?.still) {   /* she keeps her face to the gauge: the lens goes round to the side of it, and he is behind her */
+      const h = eyeOf(sp), w = Math.sin(sp.facing), c = Math.cos(sp.facing), s2 = (K.pos.x - sp.pos.x) * c - (K.pos.z - sp.pos.z) * w > 0 ? -1 : 1, p = [h.x + w * 0.75 + c * s2 * 1.45, h.y + 0.02, h.z + c * 0.75 - w * s2 * 1.45], at = [h.x, h.y - 0.14, h.z];
+      return G.cam.cut([p, at], [[p[0] - c * s2 * 0.2, p[1], p[2] + w * s2 * 0.2], at], 6);
+    }
+    onto(sp, K, 0.3, 6);
+  };
+  // which side of the line between them is the open one: a tent, the board or somebody's back in the way counts against it
+  const shut = (sg) => { let n = 0; for (const [on, off] of [[f, K], [K, f]]) {
+    const d = on.pos.clone().sub(off.pos).setY(0).normalize(), k = on === K ? -sg : sg, x = on.pos.x - d.x * 1.75 + d.z * k * 0.95, z = on.pos.z - d.z * 1.75 - d.x * k * 0.95;
+    for (let u = 0; u < 0.75; u += 0.15) { const px = x + (on.pos.x - x) * u, pz = z + (on.pos.z - z) * u; for (const b of G.world.blockers || []) if (Math.hypot(px - b[0], pz - b[1]) < b[2] + (u ? 0 : 0.3)) n += 2; for (const o of W.folk || []) if (o.f !== on && o.f !== off && o.f.c.root.visible && Math.hypot(px - o.f.pos.x, pz - o.f.pos.z) < 0.4) n++; }
+  } return n; };
   if (f) {
-    K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z); K.place();
-    if (!f.perch) { f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z); f.place(); }   /* one sat down stays sat: the head turns */
-    const d = f.pos.clone().sub(K.pos).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x), hp = head(f), hk = head(K);
-    // over his shoulder, wide of it, on the face he is talking to
-    const p = hp.clone().addScaledVector(d, -1.75).addScaledVector(sd, 0.95).setY(hk.y + 0.04), at = hp.clone().addScaledVector(sd, 0.12).setY(hp.y - 0.16);   /* a medium close-up: near enough to read the face (the old one stood back by the length of the camp) */   /* the one speaking clear of his shoulder, he at the edge of the frame */
-    onThem = () => G.cam.cut([p.toArray(), at.toArray()], [p.clone().addScaledVector(d, 0.3).toArray(), at.toArray()], 6);
-    const q = hk.clone().addScaledVector(d, 1.75).addScaledVector(sd, 0.95).setY(hp.y + 0.03), at2 = hk.clone().addScaledVector(sd, 0.12).setY(hk.y - 0.16);
-    onHim = () => G.cam.cut([q.toArray(), at2.toArray()], [q.clone().addScaledVector(d, -0.25).toArray(), at2.toArray()], 5);
-    onThem(); shot = 'them';
-    cue(f, { look: () => nodAt(K, f) });
+    if (!G.world.inside) side = shut(1) > shut(-1) ? -1 : 1;
+    if (fo && !turned.has(fo)) turned.set(fo, f.facing);
+    const both = f.sit && K.sit;   /* side by side at the fire: each turns a little on the ground, and the head does the rest */
+    if (both) { const t = turnTo(K, f.pos); K.facing += Math.sign(t) * Math.min(Math.abs(t), 0.7); } else K.facing = Math.atan2(f.pos.x - K.pos.x, f.pos.z - K.pos.z);
+    K.place();
+    if (!fo?.still && !(f.perch && fo?.id === 'thorne')) {   /* one sat down stays sat: he turns no further than he must, and the head does the rest */
+      const t = turnTo(f, K.pos); f.facing += both ? Math.sign(t) * Math.min(Math.abs(t), 0.7) : f.perch ? Math.sign(t) * Math.max(0, Math.abs(t) - 0.7) : t; f.place();
+    }
+    if (both) { const d = f.pos.clone().sub(K.pos), fa = G.world.camp.fireAt; side = d.z * (fa.x - K.pos.x) - d.x * (fa.z - K.pos.z) > 0 ? 1 : -1; }   /* from the fire's side of them */
+    cue(f, { look: fo && !FM ? () => nodAt(K, f) : eyesOn(FM ? FM.look : 'kael', f, fo) });
+    if (FM) { bizStop(fo); touched.add(fo); }
+    if (!shots && !W.shotOf) { onThem(); shot = f; }
   }
   for (const L of lines) {
-    if (L.choice) { const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); pick.fx?.(W, G.run); if (pick.then) await talkLines(pick.then, W.night?.stay ? W.folk?.find(o => o.id === pick.id)?.f : undefined); continue; }
-    const [who, text] = L;
+    if (L.choice) {
+      if (FM) play(f, fo, FM.hear[1], FM.hear[0], 'level');   /* waiting on his answer */
+      const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); pick.fx?.(W, G.run); if (pick.then) await talkLines(pick.then, W.night?.stay ? W.folk?.find(o => o.id === pick.id)?.f || f : undefined); shot = null; if (FM) { bizStop(fo); touched.add(fo); } continue;
+    }
+    const [who, text] = L, i = lines.indexOf(L);
     if (bookNote(G.ledger, G.bookCtx, who, text)) G.bookNew = (G.bookNew || 0) + 1;
-    const own = shots?.[lines.indexOf(L)]; own?.();   /* a line can bring its own shot */
+    const own = shots?.[i] || W.shotOf?.[text]; own?.();   /* a line can bring its own shot */
     const t0 = G.t, dur = Math.max(Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055)), Voice.len(who, text) + 0.6);
     // who says it: the mouth moves on it, the others turn to it, and the face goes with the words
-    const sp = speakerOf(who, f), o = sp && W.folk?.find(x => x.f === sp);
+    const sp = speakerOf(who, f), o = sp && folkOf(sp), KA = KAEL_ACT[text], M = sp !== K && manner(o, W);
     G.talkSp = sp; G.talker = sp ? { f: sp, until: G.t + (Voice.len(who, text) ? dur : Math.min(dur - 0.25, 0.5 + text.length * 0.048)) } : null;
-    if (!who || sp === K) G.lineFace = { face: LINE_FACE[text] || faceFor(text) || 'mask', until: G.t + dur };   /* his own line, or his own thought */
-    if (sp && sp !== K) cue(sp, { face: faceFor(text) || undefined });
-    if (o && o.pose1 !== 'sit' && !sp.sit && !sp.perch && !(W.night && NIGHT_BIZ[o.id]?.keep) && (text.length > 70 || lines.indexOf(L) % 2)) sp.pose = 'talk';   /* a hand out on the longer lines */
+    if (!who || sp === K) G.lineFace = { face: LINE_FACE[text] || KA?.replace('>', '') || faceFor(text) || 'mask', until: G.t + dur };   /* his own line, or his own thought */
+    // the beats of the line, played on whoever says it, or on the one he is talking to while he thinks it. What the
+    // line does not write is the person's own manner (MANNER), and a person with none keeps the old open hand
+    const who1 = sp && sp !== K ? sp : !sp ? f : null, o1 = who1 && folkOf(who1), beats = who1 ? ACT[text] : null; let bi = 0;
+    if (sp && sp !== K) {
+      if (o && !o.guard && !turned.has(o)) { turned.set(o, sp.facing); if (sp !== f && !sp.sit && !sp.perch) sp.spin = turnTo(sp, K.pos); }   /* somebody else speaks up: he turns to him */
+      if (M) { bizStop(o); touched.add(o); }
+      play(sp, o, beats?.[0][1] || faceFor(text) || M?.face, M ? beats?.[0][2] || M.say[i % M.say.length] : beats?.[0][2], beats?.[0][3] || M?.look);
+      if (!beats?.[0][1] && !faceFor(text) && !M?.face) cue(sp, { face: undefined });
+      if (o && !M && !o.guard && o.pose1 !== 'sit' && !sp.sit && !sp.perch && (text.length > 70 || i % 2)) sp.pose = 'talk';   /* a hand out on the longer lines */
+    } else if (f && FM) play(f, fo, beats?.[0][1] || FM.hear[1], beats?.[0][2] || FM.hear[0], beats?.[0][3] || (sp === K ? 'level' : FM.hear[2]));   /* he answers, or thinks: how this one listens */
     { const at = sp && sp !== K ? sp : f; cue(K, { look: at ? () => nodAt(at, sp === K ? K : null) : undefined }); }   /* he looks at whoever is talking, or at the one he came to */
-    if (!own && !shots && f) { const want = sp === K ? 'him' : sp ? 'them' : shot; if (want !== shot) { (want === 'him' ? onHim : onThem)(); shot = want; } }
+    if (!own && !shots && !W.shotOf) { const want = !sp ? (f && KA?.endsWith('>') ? K : shot) : sp === K ? (f ? K : shot) : o || sp === f ? sp : shot; if (want !== shot) { want === K ? onHim() : onThem(want); shot = want; } }
+    if (own) shot = null;
     ui.sub(who, text); W.tap = false;
-    await new Promise(res => { const k = () => ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur ? res() : setTimeout(k, 30)); k(); });
-    if (sp && sp !== K) { cue(sp, { face: undefined }); if (!(W.night && NIGHT_BIZ[o?.id]?.keep)) sp.pose = o?.pose1 || null; }
+    await new Promise(res => { const k = () => {
+      if (beats && bi + 1 < beats.length && G.t - t0 > beats[bi + 1][0] * dur) { bi++; const sat = who1.sit; play(who1, o1, beats[bi][1], beats[bi][2], beats[bi][3]); if (sat && !who1.sit && shot === who1) onto(who1, K, 0.3, 1.8, true); }   /* he gets up, and the lens with him */
+      if ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur) { for (const b of beats?.slice(bi + 1) || []) if (b[2]?.startsWith('stand:')) play(who1, o1, null, b[2]); res(); }   /* tapped on before he was up: he is up */
+      else setTimeout(k, 30); }; k(); });
+    if (sp && sp !== K && !M) { cue(sp, { face: undefined }); if (o && !o.guard) sp.pose = o.pose1 || null; }
+    if (o?.guard) sp.pose = null;
     G.talker = null; ui.sub(null); await wait(0.12);
   }
   G.talkSp = null; G.lineFace = null; cue(K, null); if (f) cue(f, null);
+  for (const o of touched) { cue(o.f, null); o.acting = false; if (!o.f.sit) o.f.pose = o.pose1 || null; }
+  if (!--W.talks) { for (const [o, a] of turned) if (!o.guard && !o.still && !o.f.sit && !(W.night && !W.night.stay)) o.f.spin = Math.atan2(Math.sin(a - o.f.facing), Math.cos(a - o.f.facing)); W.turned = null; }   /* and back to what he was doing, the way he was facing */
 }
 const walkObj = () => { const W = G.walk; if (W.night) return nightObj(W); return !W.wood ? 'Fetch wood from the pile (east). Somebody is sitting on it' : !W.pump ? 'Raise water at the pump house (south-west)' : 'Light the fire'; };
 function walkOn() {
@@ -1362,7 +1612,7 @@ async function campDay(day, A) {
   });
   // Thorne is sitting on the wood, as the story finds him
   { const T = folk.find(o => o.id === 'thorne'); if (T) { const f = T.f; f.pos.set(THORNE_SEAT.x, 0, THORNE_SEAT.z); f.facing = THORNE_SEAT.facing; f.place(); f.anim.replant(); f.pose = T.pose1 = 'perch'; f.perch = true; } }
-  bizProps(folk);
+  bizProps(folk); campCloak(folk.find(o => o.id === 'cadv2')?.f);
   /* the twins are built as twins now (Ansa and Oria, char/assay2.js): one face, one dark hair */
   G.walk = { folk, spots: CAMP_SPOTS.map(s => ({ ...s })), wood: false, pump: false, lit: false, near: null, tap: false, busy: true, foe: null, bare: false, undo: () => {} };
   K.pos.set(0.4, 0, 7.6); K.facing = Math.atan2(3.3 - 0.4, 9.6 - 7.6); K.place(); K.anim.replant(); K.anim.cape?.teleport();
@@ -1468,7 +1718,12 @@ async function walkAct(n) {
 async function woodScene() {
   const W = G.walk, K = G.kael, T = W.folk.find(o => o.id === 'thorne').f;
   await talkLines([narrL('Somebody cut this before the Assay began and stacked it where the cadets would find it. They have walked past it for three days. One of them is sitting on it.'), sayL('Thorne', 'Hands off, Sorrel. A minor House does not help itself. One was elected captain. One will say when there is to be a fire.'), sayL('Kael', 'You do not know how to make one.'), sayL('Thorne', '...Blades down. The Assayers mark a drawn blade inside one\'s own camp. I shall do this the other way.'), narrL('Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.')], T);
-  // he gets up off the wood: a step down from the pile, and he is stood in front of it
+  // he gets up off the wood: a step down from the pile, and he is stood in front of it. His cloak is off, and folded on it
+  if (T.anim.cape) {
+    T.anim.cape.mesh.layers.disableAll();   /* (the cloth shows whenever its wearer does: its layers are what hides it) */
+    if (!T.folded) { T.folded = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.26), new THREE.MeshStandardMaterial({ color: '#6a46b4', roughness: 0.9 })); T.folded.castShadow = true; scene.add(T.folded); }
+    const w = G.world.camp.woodAt; T.folded.visible = true; T.folded.position.set((w[0] + T.pos.x) / 2, T.pos.y + 0.5, (w[1] + T.pos.z) / 2); T.folded.rotation.y = THORNE_SEAT.facing;
+  }
   if (T.perch) {
     T.perch = false; T.pose = null; T.anim.altRate = 4; const o = W.folk.find(x => x.id === 'thorne'); o.pose1 = 'fold';
     const fw = T.forward(), from = T.pos.clone(), to = from.clone().addScaledVector(fw, 0.55);
@@ -1568,6 +1823,7 @@ async function fireScene() {
   // forty of them, one at a time: everybody in the camp comes and stands at the fire
   ui.setVeil(true); await wait(0.6);
   const ring = W.folk.filter(o => !o.id.startsWith('vey'));
+  for (const o of W.folk) { o.f.spin = 0; o.bz = null; if (o.f.slate && o.id !== 'petra') o.f.slate.visible = false; }
   ring.forEach((o, k) => { const a = Math.PI * 0.15 + (k / ring.length) * Math.PI * 1.7, r = 2.0; o.f.pos.set(fa.x + Math.sin(a) * r, 0, fa.z + Math.cos(a) * r); o.f.facing = a + Math.PI; o.f.sit = true; o.f.place(); o.f.anim.replant(); });   /* and they sit, as the line says */
   for (const o of W.folk) if (o.id.startsWith('vey')) { o.f.c.root.visible = false; o.gone = true; }
   K.pos.set(fa.x + Math.sin(-0.35) * 2, 0, fa.z - 2); K.facing = Math.atan2(fa.x - K.pos.x, fa.z - K.pos.z); K.sit = true; if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false; K.place(); K.anim.replant(); K.anim.cape?.teleport();
@@ -1578,7 +1834,10 @@ async function fireScene() {
   const run = G.run; ui.where(null); if (G.walk !== W) return;
   const pick = await choose('DAY THREE', 'He sits down with somebody.', CAMP_SAT);
   run.sat = pick.id; G.ledger.sat = pick.id; saveLedger(G.ledger);   /* remembered at the fire on night twenty-eight */
-  await talkLines(pick.then, W.folk.find(o => o.id === pick.id)?.f);
+  // and he does: over to the place beside them, in the gap in the ring (OURS)
+  const by = W.folk.find(o => o.id === pick.id)?.f;
+  if (by) { ui.setVeil(true); await wait(0.45); const a = Math.atan2(by.pos.x - fa.x, by.pos.z - fa.z) + 0.5; K.pos.set(fa.x + Math.sin(a) * 2, 0, fa.z + Math.cos(a) * 2); K.facing = a + Math.PI; K.place(); K.anim.replant(); K.anim.cape?.teleport(); setTimeout(() => ui.setVeil(false), 120); }
+  await talkLines(pick.then, by);
   if (pick.id === 'oswin') { G.mods.maxHp += 10; K.maxHp += 10; K.hp += 10; }
   else if (pick.id === 'petra') { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the war.', opts)); }
   else G.mods.dawnFury = 25;
@@ -1591,6 +1850,7 @@ function campDone() {
   G.cue.clear(); G.talkSp = null;
   G.kael.sit = false;
   bizClear(W);
+  { const T = FOLKF.thorne; if (T?.folded) { T.folded.visible = false; T.anim.cape?.mesh.layers.enable(0); T.anim.cape?.mesh.layers.enable(1); } }   /* and his cloak is his again */
   W.undo(); for (const f of [G.kael]) if (f.c.sockets.blade) f.c.sockets.blade.group.visible = true;
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
@@ -1637,6 +1897,7 @@ async function nightGuards(n) {
 }
 const nightObj = (W) => W.night.obj(W), nightMark = (W) => W.night.mark(W);
 let KESTREL_F = null;
+const NIGHT_FACE = { petra: 'mask', oswin: 'worry', corin: 'cool', merrow: 'sly', cadt1: 'stern', cadv1: 'worry', cadv2: 'worry', lucan: 'mask' };   /* the face each of them waits with */
 async function nightRoom(room) {
   const N = NIGHTS[room.id], K = G.kael, [ox, oz] = N.keep ? [KEEP.x, KEEP.z] : N.isle ? G.world.island.at : [0, 0], at = ([x, z]) => [x + ox, z + oz];
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
@@ -1650,10 +1911,10 @@ async function nightRoom(room) {
       const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
       dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
       f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
-      f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+      f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; f.pose = null; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
     });
-    if (N.day === 28) { for (const o of folk) { const B = NIGHT_BIZ[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; } } bizProps(folk, NIGHT_BIZ); }
+    { const T = bizTable(N); if (T) { for (const o of folk) { o.face1 = NIGHT_FACE[o.id]; const B = T[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; if (B.rest.startsWith('sit')) { o.f.sit = false; o.f.perch = true; } } } bizProps(folk, T); } if (N.day === 28) campCloak(folk.find(o => o.id === 'cadv1')?.f); }
   }
   if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
   if (N.kestrel) {
@@ -1782,11 +2043,19 @@ async function nightCaught(g) {
   const W = G.walk, N = W.night, k = W.caught++;
   W.busy = true; for (const q of W.guards) { q.f.move.set(0, 0); q.cone.visible = false; }
   Audio.play('hit'); ui.flash(); G.cam.shake(0.25);
+  if (N.guardsFrom === 'teal') for (const q of W.guards) if (q !== g) q.f.spin = turnTo(q.f, G.kael.pos);   /* one shouts and they all come round */
   await talkLines([sayL(N.who, N.caught[k % N.caught.length]), narrL(N.caughtNarr[k >= 2 ? 1 : 0])], g.f);
   if (G.walk !== W) return;
   ui.setVeil(true); await wait(0.5);
+  for (const q of W.guards) q.f.spin = 0;
   nightPlace(); W.grace = 1.5;
   ui.setVeil(false); walkOn();
+}
+// him, stood at a thing and thinking about it: from beside him, off the shoulder that is not against a wall (the stack day)
+function thinkShot(f) {
+  const h = eyeOf(f), c = [f.pos.x - STACK.x, f.pos.z - STACK.z], fx = Math.sin(f.facing), fz = Math.cos(f.facing), s = G.world.inside === 'stack' && c[0] * fz - c[1] * fx > 0 ? -1 : 1;
+  const at = (b, sd, dy) => [h.x + fx * b + fz * sd * s, h.y + dy, h.z + fz * b - fx * sd * s];
+  return [[at(0.55, 1.75, 0.04), at(0.05, 0, -0.1)], [at(0.5, 1.45, 0.02), at(0.05, 0, -0.08)], 6];
 }
 async function nightAct(n) {
   const W = G.walk, N = W.night, K = G.kael;
@@ -1794,7 +2063,7 @@ async function nightAct(n) {
   if (n.kind === 'folk') {
     const o = n.o; await talkLines(o.lines, o.f); if (G.walk !== W) return;
     o.gone = true; W.read.add(o.id); if (W.circle) W.circled = true;
-    if (!N.stay && !o.fol) o.fol = ++W.joined;   // spoken to, they fall in behind him (not on a night where they keep their places)
+    if (!N.stay && !o.fol) { o.fol = ++W.joined; o.pose1 = o.f.pose = o.id === 'petra' ? 'slateDown' : null; }   // spoken to, they fall in behind him (not on a night where they keep their places)
     return walkOn();
   }
   const s = n.o, back = () => G.walk === W && walkOn();
@@ -1808,8 +2077,8 @@ async function nightAct(n) {
     G.cam.cut([[3.1, 2.3, 12.9], [K.pos.x, 0.75, K.pos.z]], [[3.2, 1.5, 12.0], [K.pos.x, 0.8, K.pos.z]], 30);   /* from between the two tents */
   }
   if (s.scene === 'valve') valveScene(s);
-  await talkLines(s.lines); if (G.walk !== W) return;
-  W.read.add(s.id);
+  await talkLines(s.lines, null, W.room.kind === 'stack' ? [null, () => G.cam.cut(...thinkShot(K))] : undefined); if (G.walk !== W) return;
+  W.shotOf = null; W.read.add(s.id);
   if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
   if (s.then === 'run') nightRun();
   if (s.then === 'climb') return stackClimb();
@@ -1819,6 +2088,7 @@ async function nightAct(n) {
   walkOn();
   if (s.then === 'run') { ui.sub(null, 'RUN. The ford.', { hint: true }); setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, 2600); }
 }
+const RING_STANCE = { petra: 'slateDown', oswin: null, corin: 'slateClutch', merrow: 'fold', cadv1: 'hug' };   /* round the fire: her slate under her arm, him standing on the leg, him holding on to his tally (OURS, from what is said there) */
 // night twenty-eight: he has seen enough, and calls them to the fire. All of them, standing
 async function lampCircle() {
   const W = G.walk, N = W.night, K = G.kael, sat = G.run.sat ?? G.ledger.sat, FX = 3.3, FZ = 9.6;
@@ -1827,6 +2097,7 @@ async function lampCircle() {
   for (const o of W.folk) {
     if (o.ring) { o.f.move.set(0, 0); o.f.vel.set(0, 0, 0); o.f.pos.set(o.ring[0], 0, o.ring[1]); o.f.facing = Math.atan2(FX - o.ring[0], FZ - o.ring[1]); o.f.place(); o.f.anim.replant(); }
     const L = N.ring[o.id]; o.lines = L ? L(sat) : null; o.gone = !L;
+    if (o.id in RING_STANCE) { o.bz = null; o.mutter = false; o.bizFace = null; o.pose1 = o.f.pose = RING_STANCE[o.id]; o.f.anim.altRate = 0; }
   }
   for (const s of W.spots) { if (s.id === 'fire') { s.then = 'name'; s.verb = 'Say the name'; s.need = null; } else if (s.ringLines) s.lines = s.ringLines; else s.hidden = true; }
   lampCrowd(true, { c: [FX, FZ], r: [5.1, 6.6], taken: W.folk.filter(o => o.ring && !o.gone).map(o => o.ring).concat([N.ringSpawn]) });
@@ -1891,17 +2162,31 @@ function valveScene(s) {
   K.pos.set(s.at[0], 0, s.at[1]); K.facing = Math.atan2(v[0] - s.at[0], v[1] - s.at[1]); K.place(); K.anim.replant();
   const fw = [Math.sin(K.facing), Math.cos(K.facing)], b = N.kestrel.behind, sd = [fw[1], -fw[0]];
   o.f.pos.set(K.pos.x - fw[0] * b + sd[0] * 0.9, 0, K.pos.z - fw[1] * b + sd[1] * 0.9); o.f.facing = K.facing; o.f.c.root.visible = true; o.f.place(); o.f.anim.replant(); o.f.anim.look = K.headPos();
+  // the round is elsewhere while they talk: no picket stood at her back, hearing every word (OURS)
+  for (const g of W.guards) if (Math.hypot(g.f.pos.x - K.pos.x, g.f.pos.z - K.pos.z) < 9) g.f.c.root.visible = false;
   // over her shoulder, on his back and the wheel: he does not turn round
   const y = K.pos.y, p = (d, w, h) => [K.pos.x - fw[0] * d + sd[0] * w, y + h, K.pos.z - fw[1] * d + sd[1] * w], at = [K.pos.x + fw[0] * 0.3, y + 1.2, K.pos.z + fw[1] * 0.3];
-  G.cam.cut([p(3.9, 0.15, 2.25), at], [p(3.5, 0.1, 2.1), at], 30);
+  const back = () => G.cam.cut([p(3.9, 0.15, 2.25), at], [p(3.5, 0.1, 2.1), at], 30); back();
+  // from the wheel, looking back: his face to the wall near the lens, hers behind him, and she is the one who can see nothing of it;
+  // then her alone, and his hand (OURS)
+  const two = () => G.cam.cut([p(-0.25, -1.5, 1.72), p(0.75, 0.42, 1.5)], [p(-0.2, -1.3, 1.7), p(0.75, 0.45, 1.5)], 14);
+  const her = () => G.cam.cut([p(0.15, 1.65, 1.62), p(1.5, 0.86, 1.5)], [p(0.25, 1.55, 1.6), p(1.5, 0.88, 1.5)], 12);
+  const him = () => G.cam.cut([p(-0.55, -1.15, 1.7), p(0, 0, 1.62)], [p(-0.5, -1.0, 1.7), p(0, 0, 1.62)], 8);
+  const L = s.lines, T = L.find(x => x.choice).choice, say = (k) => L[k][1]; W.shotOf = {};
+  const put = (fn, ...t) => { for (const x of t) W.shotOf[x] = fn; };
+  put(two, say(2), say(3), say(6)); put(her, say(4), say(8)); put(him, say(5), say(7));
+  put(her, T[0].then[1][1], T[1].then[1][1]); put(back, T[0].then[0][1], T[1].then[0][1]); put(him, T[0].then[2][1]); put(two, T[0].then[3][1]);
 }
 // the lamps go out, one after another. The picket at the standard goes to see why; the others are tired
 function nightDark() {
   const W = G.walk, K = G.kael, I = G.world.island;
+  for (const g of W.guards) g.f.c.root.visible = true;   /* (valveScene sent the near ones off) */
   W.dark = true; I.lamps(false); Audio.play('wheel'); W.grace = 3; W.spawn = W.at(W.night.respawn);
   const g = W.guards.pop(); if (g) { g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
   for (const q of W.guards) q.route = q.route.map(([x, z, w]) => [x, z, w * 1.6]);
-  const o = W.folk.find(x => x.id === 'kestrel'); if (o) o.gone = false;
+  const o = W.folk.find(x => x.id === 'kestrel');
+  if (o) {   /* she takes the wheel he has left, with her face to the gauge, and does not turn round to him: "One is watching a gauge." */
+    o.gone = false; o.still = true; o.pose1 = o.f.pose = 'crane'; o.face1 = 'keen'; const v = I.pumpAt, a = K.facing; o.f.pos.set(K.pos.x + Math.cos(a) * 0.8, 0, K.pos.z - Math.sin(a) * 0.8); o.f.facing = Math.atan2(v[0] - o.f.pos.x, v[1] - o.f.pos.z); o.f.place(); o.f.anim.replant(); }
   const c = I.at;
   G.cam.cut([[c[0] + 9, K.pos.y + 9, c[1] + 12], [c[0], 1, c[1]]], [[c[0] + 7, K.pos.y + 7.5, c[1] + 10], [c[0], 1, c[1]]], 9);
 }
@@ -3065,7 +3350,7 @@ function loop(now) {
   if (G.vant?.c.expr && G.vant.c.root.visible) G.vant.c.expr.update(dt * ts, cueOf(G.vant)?.face || foeFace(G.vant, 'cool', 'strain'), talking(G.vant));
   if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, cueOf(G.dorian)?.face || foeFace(G.dorian, 'worry', 'fear'), talking(G.dorian));
   for (const f of G.foes) if (f.faces && f.c.expr && f.c.root.visible) f.c.expr.update(dt * ts, cueOf(f)?.face || foeFace(f, f.faces[0], f.faces[1]), talking(f));
-  if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.bizFace || o.face1 || 'mask', talking(o.f) || !!o.mutter);   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
+  if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.bizFace || o.face1 || 'mask', talking(o.f) || (!!o.mutter && G.mouth() === null));   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   if (G.walk && G.mode === 'cine') for (const o of G.walk.folk) { if (o.guard || o.f === G.walk.foe || !o.f.c.root.visible) continue; const sp = G.talkSp && G.talkSp !== o.f ? G.talkSp : K; if (o.f.pos.distanceTo(K.pos) < 4.5 || G.talkSp === o.f) o.f.anim.look = nodAt(sp, o.f); }   /* in a scene, the camp turns to whoever is talking */
