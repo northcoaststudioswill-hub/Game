@@ -50,7 +50,7 @@ if (TG) {
     { text: 'Fly out to the League depot to trade.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'depot'; saveGame(); location.hash = 'orbit'; } },
     { text: 'Not now.', fn: () => {} }]) });
   TUGX.chain = [['cockpit', 11, 17], ['quarters', 2, 10], ['mess', -8, 0], ['bay', -21, -10], ['hold', -21, -10]]; TUGX.doors = [[0, 11], [0, 1], [0, -9], [-5.5, -11]];
-  TUGX.spots = { SEALER: [[-2.6, -2.2], [-1.2, 13.4], [-3.7, 4.4], [4.2, -12.6]], NOOR: [[2.8, -2.4], [-9.2, -10.2], [2.6, -16.5]], MIRIAM: [[-2.6, -6.2], [2.6, 6.2], [-4.6, -18.6]], RUSLAN: [[1.4, -7.2], [-10.8, -13.2], [-2.4, -12.4]] };
+  TUGX.spots = { SEALER: [[-2.6, -2.2], [-1.2, 13.4], [-3.7, 4.4], [2.6, -10.9]], NOOR: [[2.8, -2.4], [-9.2, -10.2], [2.6, -16.5]], MIRIAM: [[-2.6, -6.2], [2.6, 6.2], [-4.6, -18.6]], RUSLAN: [[-1.7, -6.5], [-10.8, -13.2], [-2.4, -12.4]] };
 }
 function tugRoom(x, z) { if (x < -5.5) return 4; if (z > 10.5) return 0; if (z > 1.5) return 1; if (z > -8.5) return 2; return 3; }
 function tugRoute(x, z, tx, tz) { const a = tugRoom(x, z), b = tugRoom(tx, tz), pts = []; if (a < b) for (let i = a; i < b; i++) pts.push(TUGX.doors[i]); else for (let i = a - 1; i >= b; i--) pts.push(TUGX.doors[i]); pts.push([tx, tz]); return pts; }

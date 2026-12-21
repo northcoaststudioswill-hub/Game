@@ -77,17 +77,19 @@ MH.update = dt => {
       objective('Back to the pad');
     }
   }
-  if (TFS.core.taken && !TFS.coreLost && !TFS.beats.core) { TFS.beats.core = 1; S.extract = true; say(L('DERYA~', 'Fine. Fine. Next one\'s mine.')); if (!G.enc || G.enc.done) objective('Back to the pad');
-    after(() => choose('Derya\'s crew came all this way for nothing. She refused to testify against you.', [
+  if (TFS.core.taken && !TFS.coreLost && !TFS.beats.core) { TFS.beats.core = 1; S.extract = true; say(L('DERYA~', 'Fine. Fine. Next one\'s mine.')); if (!G.enc || G.enc.done) objective('Back to the pad'); TFS.coreT = G.t; }
+  // asked once the machines are dealt with, not in the middle of them
+  if (TFS.coreT && !TFS.beats.coil && G.t - TFS.coreT > 3.5 && (!G.enc || G.enc.done) && G.input && !S.done) { TFS.beats.coil = 1;
+    choose('Derya\'s crew came all this way for nothing. She refused to testify against you.', [
       { text: 'Radio her where the condenser coil is. (−70 h)', fn: () => { const coil = HBS.items.find(i => i.id === 't-coil'); if (coil && !coil.taken) { coil.taken = true; coil.g.visible = false; } else S.hours = Math.max(0, S.hours - 70);
           SAVE.loyal.derya = (SAVE.loyal.derya || 0) + 1; saveGame(); say(L('TENDER', 'North end of the hall. A condenser coil. Seventy hours.'), L('DERYA~', '...Why?'), L('TENDER', 'You know why.')); } },
-      { text: 'Say nothing.', fn: () => say('I say nothing. On the Drop, nothing is the most common currency.') } ]), 3500); }
+      { text: 'Say nothing.', fn: () => say('I say nothing. On the Drop, nothing is the most common currency.') } ]); }
   if (TFS.doorOpen) TFS.door.position.y = damp(TFS.door.position.y, 5.2, 3, dt);
   if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('terra');
     say('The skiff lifts. Behind me the towers go back to waiting.',
-      `${S.hours} hours. Forty percent to the tug. Thirty-five to the concession. ${mine} for me.`,
+      `${S.hours} hours. ${tug} to the tug. ${con} to the concession. ${mine} for me.`,
       TFS.logsRead ? 'And one sentence I can\'t sell: by vote of the Berth Council.' : 'I didn\'t read the logs. Miriam will be disappointed in me. She\'ll be right.',
       { fn: () => after(() => endMission(TFS.logsRead ? 'It didn\'t fail. Somebody turned it off.' : 'Some pages you sell. Some you should read first.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · ${TFS.coreLost ? 'Derya took the core' : 'You beat Derya to the core'} · Your hours on the tug: ${SAVE.hours} h`), 800) });
   }

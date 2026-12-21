@@ -84,7 +84,7 @@ if (FF) {
     const p = player, S = HBS; hbFilter(dt); stepsTick(); pryTick(dt);
     const want = S.items.find(i => i.id === F.want), banked = want && want.taken && !S.carried.includes(want) && !(enemies.some(e => e.loot === want));
     if (banked && !FS.done && (!G.enc || G.enc.done) && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8) {
-      FS.done = true; G.input = false; SFX.rumble(2.5);
+      FS.done = HBS.done = true; G.input = false; SFX.rumble(2.5);
       if (MISSION === 'coldopen') { SAVE.coldOpen = 1; saveGame(); }
       try { sessionStorage.setItem('qb-from-flash', MISSION); } catch (e) { }
       say(...F.end(), { fn: () => { $('fade').classList.add('on'); after(() => { location.hash = F.next; }, 1600); } });

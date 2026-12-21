@@ -253,12 +253,13 @@ if (MF || SP || LM) {
   { const gx = -24, gz = -150; box(26, .2, 36, M.cobble, -27, -.1, -150, level, 3); const grass = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshStandardMaterial({ color: 0x5a7a3e, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.set(gx, .01, gz); level.add(grass);
     box(2.2, 1.6, 2.2, mat(TEX.wall, 0x9a948a, .7, .2), gx, .8, gz, level); blockers.push({ x0: gx - 1.2, x1: gx + 1.2, z0: gz - 1.2, z1: gz + 1.2 });
     const plq = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .5), new THREE.MeshBasicMaterial({ map: signTex('COMMANDER TENDER · THE BEARING, WY 314', '#3a3020', '#d8c080', 512, 96, 28) })); plq.position.set(gx + 1.12, .95, gz); plq.rotation.y = Math.PI / 2; level.add(plq);
-    const st = humanoid({ suit: 0x8a6a3a, trim: 0x6a4a28, visor: 0x000000, anime: true, scale: 2.1, kind: 'cordon' }); // her own figure and her own head, cast in bronze st.root.position.set(gx, 1.6, gz); st.root.rotation.y = Math.PI / 2;
+    const st = humanoid({ suit: 0x8a6a3a, trim: 0x6a4a28, visor: 0x000000, anime: true, scale: 2.1, kind: 'cordon' }); /* her own figure and her own head, cast in bronze */ st.root.position.set(gx, 1.6, gz); st.root.rotation.y = Math.PI / 2;
     const bronze = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: .35, metalness: .95, envMap: ENV.rt.texture }); st.root.traverse(o => { if (o.isMesh && !(o.material && o.material.transparent)) o.material = bronze; });
     const P = ZERO(); P.rArm = [-2.7, 0, -.2]; P.rFore[0] = -.2; P.lArm = [-.2, 0, .25]; P.lFore[0] = -.6; P.lLeg[0] = -.25; P.rLeg[0] = .15; P.lKnee[0] = .2; P.head[0] = -.42; // chin up, too far up
     st.pose(P, 99, 1); st.shadow.visible = false; st.root.traverse(o => { if (o.isMesh && o.material && o.material.transparent) o.visible = false; }); MER.statue = st;
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; box(1.6, .45, .5, M.beam, gx + Math.cos(a) * 6, .25, gz + Math.sin(a) * 6, level).rotation.y = -a; } }
   ROOMS.gardens = { x0: -40, x1: -14, z0: -168, z1: -132, h: 40, open: true, link: true, floor: 'cobble' }; WALK.push(ROOMS.gardens);
+  WALK.push({ ...ROOMS.gardens, x0: -15.5, x1: -12.5 }); // the way in off the street: two floors that only touch at an edge have a wall between them (inWalk keeps a body's width inside each)
   // ---- kids who throw a ball straight up and watch it come down somewhere else
   MER.kids = [humanoid({ suit: 0xc06030, trim: 0x30302a, visor: 0x2a1c10, kind: 'civ', scale: .62 }), humanoid({ suit: 0x3a7a8a, trim: 0x22302a, visor: 0x2a1c10, kind: 'civ', scale: .58 })];
   MER.kidS = [{ x: 2.5, z: -70, yaw: Math.PI / 2, ph: 0, speed: 0 }, { x: 6.3, z: -70, yaw: -Math.PI / 2, ph: 0, speed: 0 }];

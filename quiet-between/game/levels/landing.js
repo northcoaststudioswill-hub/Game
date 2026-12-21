@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { E, ENEMY_TYPES, G, HBS, L, LDS, M, MH, SAVE, SFX, USES, after, blockers, box, canvasTex, countLine, endMission, hbFilter, hbPayout, hint, item, ldCharter, level, loyal, mat, objective, player, puff, rnd, saveGame, say, scene, spawnAlly, spawnEnemy, tone, crewSuit } = ctx;
+  const { E, ENEMY_TYPES, G, HBS, L, LDS, M, MH, SAVE, SFX, USES, after, blockers, box, canvasTex, countLine, endMission, hbFilter, hbPayout, hint, item, ldCharter, level, loyal, mat, objective, player, puff, rnd, saveGame, say, scene, spawnAlly, spawnEnemy, tone, crewSuit, enemies } = ctx;
   // from prototype/src/levels/29-the-landing-forbidden.js
   {
   // drowned domes, half under a sterile sea; a port crane rusting
@@ -92,6 +92,10 @@ MH.intro = () => {
 MH.update = dt => {
   const p = player, S = HBS;
   hbFilter(dt);
+  { const m = LDS.miriam; // she has to reach that archive: knocked about on the way, never put down (the scene there needs her on her feet)
+    if (m && !LDS.stormed && m.hp !== undefined) m.hp = Math.max(m.hp, 45);
+    // the wardens come in while the scene still has her hands: nobody swings until she can swing back
+    if (LDS.stormed && m && !m.down) { p.inv = Math.max(p.inv, .4); for (const e of enemies) if (e.alive) e.wake = Math.max(e.wake || 0, .5); } }
   // the tide: ankle-deep at first, waist-deep by the end; four times faster once the storm and the Charter are out
   LDS.tide = Math.min(1, LDS.tide + dt / (LDS.stormed ? 110 : 420)); const depth = .12 + LDS.tide * .7;
   LDS.water.position.y = depth; LDS.water.material.opacity = .62 + .1 * Math.sin(G.t * 1.3);
@@ -107,10 +111,10 @@ MH.update = dt => {
   if (S.extract && !S.done && p.z > -5.5 && Math.hypot(p.x, p.z + 1) < 3.8) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('landing'); SAVE.landing = 1; saveGame();
-    say('The skiff lifts out of the storm with a Charter, two archive cores, and one empty seat.',
+    { const n = S.got.filter(i => i.kind === 'core').length; say(`The skiff lifts out of the storm with a Charter, ${n ? ['', 'one archive core', 'two archive cores'][n] || n + ' archive cores' : 'nothing else'}, and one empty seat.`,
       `${S.hours} hours of salvage. ${mine} for me. The Charter isn't for sale.`,
       L('SEALER~', 'Captain Sealer would like to know what you\'ve brought aboard his tug.'), L('TENDER', 'Proof.'),
-      { fn: () => after(() => endMission('An equal share in the founding.', `Found: the founding Charter · Learned: the truth of the Drowning · Lost: Miriam Achterberg${LDS.badge ? ' · Kept: her archivist\'s badge' : ''} · Hauled: ${S.hours} h · Yours: ${mine} h${loyal('ruslan') >= 2 ? ' · Ruslan came down with you' : ''}`), 1000) });
+      { fn: () => after(() => endMission('An equal share in the founding.', `Found: the founding Charter · Learned: the truth of the Drowning · Lost: Miriam Achterberg${LDS.badge ? ' · Kept: her archivist\'s badge' : ''} · Hauled: ${S.hours} h · Yours: ${mine} h${loyal('ruslan') >= 2 ? ' · Ruslan came down with you' : ''}`), 1000) }); }
   }
   if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
 };

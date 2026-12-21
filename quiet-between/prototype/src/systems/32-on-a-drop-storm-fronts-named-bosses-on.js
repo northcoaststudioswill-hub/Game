@@ -28,7 +28,7 @@ function stormTick(dt) {
     const g = Math.sin(G.t * .7) * .5 + .5, wind = (1.6 + g * 2.4) * (p.z < S.insideZ ? .2 : 1); p.vx += wind * dt * 2.2; // the wind leans on you, gusting
     if ((WXF.next -= dt) <= 0) { WXF.next = rnd(4.5, 8); const cands = [...HBS.items.filter(i => !i.taken), ...crates].map(o => ({ x: o.x, z: o.z })).filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 16);
       const t = cands.length && Math.random() < .7 ? cands[(Math.random() * cands.length) | 0] : { x: p.x + rnd(-3, 3), z: p.z + rnd(-3, 3) }; lightning(t.x, t.z); }
-    if (WXF.lift <= 0 && !S.done) { WXF.state = 'gone'; S.carried = []; S.load = 0; HBS.extract = true; player.x = 0; player.z = -1; if (G.enc) G.enc.done = true; for (const e of enemies) if (e.alive) { e.alive = false; e.h.root.visible = false; } say(L('SEALER~', 'Lifting! Hold on to whatever you\'re standing on!'), 'Whatever I didn\'t bank stays down here with the storm.'); } }
+    if (WXF.lift <= 0 && !S.done) { WXF.state = 'gone'; for (const v of S.carried) S.hours = Math.max(0, S.hours - (v.hours || 0)); /* what stays down there isn't paid for */ S.carried = []; S.load = 0; HBS.extract = true; player.x = 0; player.z = -1; if (G.enc) G.enc.done = true; for (const e of enemies) if (e.alive) { e.alive = false; e.h.root.visible = false; } say(L('SEALER~', 'Lifting! Hold on to whatever you\'re standing on!'), 'Whatever I didn\'t bank stays down here with the storm.'); } }
   if (WXF.state !== 'coming' && WXF.state !== 'here') delete $('obj').dataset.wx;
 }
 function lightning(x, z) { // a ring on the ground, a second's warning, then the strike
