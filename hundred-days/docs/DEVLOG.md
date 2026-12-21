@@ -97,6 +97,38 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.8: action moments, a wider camera and half the draw calls (build "playtest 2 (B.8)")
+
+![Winding someone before the cart comes](img/action-rescue.jpg)
+![Carrying the flame](img/action-lamps.jpg)
+![A shift at the public crank](img/action-crank.jpg)
+
+Five parallel passes, then combined and tested together. Nothing here is combat. Menu → *Action moments* switches the
+three new activities off and leaves the calm game.
+
+- **Contract** (`action.js`): each activity is a module with `update`, `interactables`, `busy`, `cancel`, `save` and so
+  on. One shared bar at the top; one module owns the controls at a time and the others' clocks stand still.
+- **Rescue sprints** (`rescue.js`): when someone runs down, the Watch's handcart sets out. Limit = running time × 1.5
+  + 9 s. Hold interact for 3 s to wind them (letting go slips 30%/s). +4 to +6 trust and 0.15 down to 0.08 wind. Too
+  late: they are gone until 06:00.
+- **Night lamp runs** (`lamprun.js`): from day 5, 19:00–20:30, once a night (not days 50 or 100). 3, 4 or 5 lamps; the
+  flame is budgeted from real path lengths. Late on, a full round keeps up to three dead lamps lit about four days.
+- **Winding rhythm** (`rhythm.js`): a daily shift at the public crank, or the Mender's once open. Windows ±0.09 s and
+  ±0.19 s. The hand-winder uses it too: up to +2 days on top of the old result, never less.
+- **Camera**: exact building collision, thin props dither out, wider off-centre framing, wider still at a run.
+- **Performance** (High, day 3, 10:00): draws 227–248 → 97–106, triangles 440–482K → 254–291K, simulation and matrices
+  2.9 → 2.0 ms per tick. One automatic quality step down if the frame rate stays under 32, never over a player's choice.
+- **First-day guide** (`guide.js`), and a "click for sound" hint for controller players.
+- **Fixes**: Esc closes the menu; no freeze after talking to someone mid-errand; the dance can be reached and finished;
+  stopped citizens' parcels go to their door or back to the sender; won days show in the HUD; napping on day 100 no
+  longer skips the vigil; the night watch and the music box's owner can't stop for good while they're needed.
+- **Not verified**: a real controller, sound sync by ear, difficulty by feel, real GPU frame rates, touch.
+- **Known**: a few day and weather combinations (days 59 in rain, 86, 95, 96) leave a lamp run just short if you always
+  take the nearest lamp; the camera can jump up to 0.8 m when whipped round a building corner; reloading mid-rescue
+  restarts that rescue.
+
+---
+
 ## Pass B.7: Xbox controller first, then personal stories, rain and Lantern Night
 
 ![A conversation driven by the controller](img/pad-dialogue.jpg)
