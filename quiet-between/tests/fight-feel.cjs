@@ -1,6 +1,7 @@
 // The Quiet Between: fight feel. Checks on how strikes land (lunge, target choice, input buffer, running knee, counter bonus) and how
 // they feel (the lunge stops where it should, the chain lands, a landed blow can be followed sooner than a miss, a dodge is never
-// lost to a hit, a heavy let go early still swings, the ring marks who she'll hit, the camera keeps a windup in view).
+// lost to a hit, a heavy let go early still swings, the ring marks who she'll hit, the camera keeps a windup in view),
+// and how she moves around an opponent (backs off facing him, strikes whoever the stick points at, leaps back when told to, turns to run).
 //   cd quiet-between/prototype && python3 -m http.server 8765      (or serve web/dist)
 //   node ../tests/fight-feel.cjs [port]      (needs: npm i playwright) · prints PASS/FAIL per check
 const PORT=process.argv[2]||'8765';const {chromium}=require('playwright');
@@ -56,4 +57,18 @@ ok('the ring marks the one she will hit (3.5 m out)',r12>=0&&r12<.3&&await p.eva
 await setup([[0,-19.5],[0,-13]]);await p.evaluate(()=>{const B=QB.enemies[1];B.state='windup';B.st=0;QB.camSet(0,.3);});await gt(1.3);
 const off=await p.evaluate(()=>{const P=QB.player,B=QB.enemies[1];let a=Math.atan2(-(B.x-P.x),-(B.z-P.z))-QB.camYaw;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a);});
 ok('the camera turns to keep a windup behind her in view',off<1.05,`${off.toFixed(2)} rad off the camera's line`);
+// 14. backing off, she keeps facing him (it used to turn her back on him)
+const face=()=>p.evaluate(()=>{const P=QB.player,E=QB.enemies[0];let a=Math.atan2(E.x-P.x,E.z-P.z)-P.yaw;return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));});
+const watch=(s,act)=>p.evaluate(([s,act])=>new Promise(res=>{const P=QB.player,E=QB.enemies[0],t0=QB.G.t,g0=Math.hypot(E.x-P.x,E.z-P.z);let worst=0,seen=P.state;if(act)QB.press(act);const f=()=>{let a=Math.atan2(E.x-P.x,E.z-P.z)-P.yaw;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));worst=Math.max(worst,a);if(P.state!=='idle'&&P.state!=='run')seen=P.state;if(QB.G.t-t0>s)return res({worst,seen,rolled:!!P.rolling,moved:Math.hypot(E.x-P.x,E.z-P.z)-g0});requestAnimationFrame(f)};f()}),[s,act]);
+await setup([[0,-20]]);await gt(.3);await p.evaluate(()=>{QB.stick.y=-1;});const r14=await watch(.7);await p.evaluate(()=>{QB.stick.y=0;});
+ok('backing off, she keeps facing him',r14.moved>1&&r14.worst<.35,`backed off ${r14.moved.toFixed(2)} m, never more than ${r14.worst.toFixed(2)} rad off him`);
+// 15. squared up to one, the stick pushed at another: that other one is struck
+await setup([[0,-20],[2.6,-18]]);await gt(.4);const sq=await face();await p.evaluate(()=>{QB.stick.x=1;});await gt(.08);await p.evaluate(()=>QB.press('atk'));await gt(.45);await p.evaluate(()=>{QB.stick.x=0;});const h15=await p.evaluate(()=>QB.enemies.map(e=>e.hp));
+ok('squared up to one, pushing the stick at another strikes that other',sq<.35&&h15[0]===400&&h15[1]<400,`${sq.toFixed(2)} rad off the first, then ${JSON.stringify(h15)}`);
+// 16. a dodge straight back goes back, with her eyes still on him
+await setup([[0,-20]]);await gt(.3);await p.evaluate(()=>{QB.stick.y=-1;});await gt(.1);const r16=await watch(.4,'dodge');await p.evaluate(()=>{QB.stick.y=0;});
+ok('a dodge back goes back and keeps him in front of her',r16.seen==='dodge'&&r16.moved>1.5&&r16.worst<.35,`${r16.moved.toFixed(2)} m back, ${r16.worst.toFixed(2)} rad off him at most`);
+// 17. sprinting, she turns and runs
+await setup([[0,-20]]);await gt(.3);await p.evaluate(()=>{QB.stick.y=-1;QB.G.sprintHeld=true;});await gt(.6);const f17=await face();await p.evaluate(()=>{QB.stick.y=0;QB.G.sprintHeld=false;});
+ok('sprinting away, she turns and runs',f17>2.6,`${f17.toFixed(2)} rad off him`);
 console.log('errors',errs.join(' / ')||'none');await b.close();})();
