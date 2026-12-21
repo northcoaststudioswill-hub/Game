@@ -471,30 +471,79 @@ const THOUGHT = [
   ["ninehundredstepsdowntheoutsideofthespirewiththelinedownthemiddleofeveryonethewindcomesupititsmellsofthekitchensandunderthatalongwayunderofhotiron", 397, 14.42],
   ["thereisalinepaintedonthefloorononesidetheycallmeclerk", 398, 4.86],
 ];
-const BY = new Map(SAID.map(([t, d], i) => [t, { id: 'K' + String(i + 1).padStart(2, '0'), d }]));
+// everybody else, by who they are: [who, the words (letters and digits only), clip number, seconds]
+const CAST = [
+  ["dorian", "idonotwantto", 1, 1.78],
+  ["dorian", "please", 2, 0.94],
+  ["dorian", "whoisthisfor", 3, 1.49],
+  ["vey", "eleventh", 1, 0.97],
+  ["vey", "onehadheardtwelfthoneisalmostdisappointed", 2, 3.63],
+  ["vey", "heisslowontheleft", 3, 1.52],
+  ["vey", "ihavehim", 4, 0.76],
+  ["vey", "together", 5, 0.81],
+  ["vey", "now", 6, 0.65],
+];
+// the names the game puts over their lines (any part of it): a line plays in a voice only if the name is theirs
+const WHO = {
+  dorian: ["dorian"],
+  vey: ["vey"],
+  petra: ["petra"],
+  oswin: ["oswin"],
+  corin: ["corin"],
+  cadv: ["a cadet who", "a cadet in", "a cadet"],
+  thorne: ["thorne"],
+  vant: ["vant"],
+  kestrel: ["kestrel", "apprentice"],
+  cadt: ["house teal"],
+  merrow: ["merrow"],
+  warden: ["warden"],
+  voss: ["voss"],
+  lucan: ["lucan"],
+  blade: ["auditor's blade"],
+  clerk: ["clerk of the fourth"],
+  sable: ["sable"],
+  porter: ["porter"],
+  valve: ["valve hand"],
+  plates: ["plates"],
+  trimmer: ["lamp trimmer"],
+  seren: ["seren"],
+  ivo: ["ivo"],
+  tavi: ["tavi"],
+  celestine: ["celestine"],
+  mara: ["mara"],
+  brand: ["brand"],
+  orin: ["orin"],
+  nell: ["nell"],
+  vale: ["vale"]
+};
+const BY = new Map(SAID.map(([t, d], i) => [t, { id: 'kael/K' + String(i + 1).padStart(2, '0'), d }]));
 const key = (t) => String(t).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9]/g, '');
-const IN = new Map(THOUGHT.map(([k, n, d]) => [k, { id: 'T' + String(n).padStart(3, '0'), d }]));
-const find = (who, text) => !text ? null : who === 'Kael' ? BY.get(text) : who ? null : IN.get(key(text));
+const IN = new Map(THOUGHT.map(([k, n, d]) => [k, { id: 'kael/T' + String(n).padStart(3, '0'), d }]));
+const OF = new Map();
+for (const [c, k, n, d] of CAST) { if (!OF.has(k)) OF.set(k, []); OF.get(k).push({ c, id: 'cast/' + c + '/' + String(n).padStart(2, '0'), d }); }
+const theirs = (c, who) => WHO[c].some((a) => who.includes(a));
+const find = (who, text) => !text ? null : who === 'Kael' ? BY.get(text) : !who ? IN.get(key(text))
+  : (OF.get(key(text)) || []).find((v) => theirs(v.c, String(who).toLowerCase())) || null;
 // He plays through the game's own sound (Web Audio), not one <audio> per line: a phone lets an <audio> start only
 // straight after a tap, so lines that come up on their own (the opening, the Pairing) would stay silent. The sound
 // engine is unlocked by the first tap and stays so. Clips are fetched and decoded a line or two ahead (thoughts and
 // spoken lines come in order), and only a few decoded clips are kept, so a phone does not fill up with his voice.
 const KEEP = 8, buf = new Map(), wait = new Map();
-const idOf = (p, n) => p === 'K' ? 'K' + String(n).padStart(2, '0') : 'T' + String(n).padStart(3, '0');
-const LAST = { K: SAID.length, T: Math.max(...THOUGHT.map((r) => r[1])) };
+const ALL = new Set([...BY.values(), ...IN.values(), ...[...OF.values()].flat()].map((v) => v.id));
 function load(id) {
   const c = Audio.ctx; if (!c) return Promise.resolve(null);
   if (buf.has(id)) { const b = buf.get(id); buf.delete(id); buf.set(id, b); return Promise.resolve(b); }
   if (wait.has(id)) return wait.get(id);
-  const p = fetch('voice/kael/' + id + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null))
+  const p = fetch('voice/' + id + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null))
     .then((a) => a && new Promise((ok) => { try { c.decodeAudioData(a, ok, () => ok(null)); } catch { ok(null); } }))
     .catch(() => null)
     .then((b) => { wait.delete(id); if (b) { buf.set(id, b); while (buf.size > KEEP) buf.delete(buf.keys().next().value); } return b; });
   wait.set(id, p); return p;
 }
 function ahead(id, n = 2) {
-  const p = id[0], k = +id.slice(1);
-  for (let i = 1; i <= n; i++) if (k + i <= LAST[p]) load(idOf(p, k + i));
+  // the next lines of the same voice, in order (kael/T041 -> kael/T042, cast/vey/02 -> cast/vey/03)
+  const m = /^(.*?)(\d+)$/.exec(id); if (!m) return;
+  for (let i = 1; i <= n; i++) { const nx = m[1] + String(+m[2] + i).padStart(m[2].length, '0'); if (ALL.has(nx)) load(nx); }
 }
 let node = null, gain = null, el = null, src = null, duckT = 0, ticket = 0, warm = false;
 function duck(d) {
@@ -506,7 +555,7 @@ export const Voice = {
   // how long his recording of this line runs, or 0 if it has none (for holding the line up long enough)
   len(who, text) { return find(who, text)?.d || 0; },
   // fetch the first lines of the opening as soon as the sound is on, so the first thought is not late
-  warm() { if (warm || !Audio.ctx) return; warm = true; load('T001'); ahead('T001', 3); },
+  warm() { if (warm || !Audio.ctx) return; warm = true; load('kael/T001'); ahead('kael/T001', 3); },
   // play it; 'from' says what put it up (a subtitle, a caption, a fight line), so clearing one does not cut off another
   play(who, text, from = 'sub') {
     const v = find(who, text); if (!v) return 0;
@@ -531,7 +580,7 @@ export const Voice = {
     }
     // no sound engine yet (no tap so far): try the plain way; a browser may refuse, and the line is still on screen
     try {
-      el = new window.Audio('voice/kael/' + v.id + '.mp3'); el.volume = Math.min(1, Audio.vol * 1.1);
+      el = new window.Audio('voice/' + v.id + '.mp3'); el.volume = Math.min(1, Audio.vol * 1.1);
       el.play().catch(() => {});
       el.onended = () => { if (el && el.ended) { el = null; src = null; } };
     } catch { el = null; src = null; }

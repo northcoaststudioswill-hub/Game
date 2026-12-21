@@ -278,7 +278,7 @@ async function buildCast() {
   G.vant.trail = G.fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
   for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); chalked(f); }
   G.ai = new DuellistAI(G.vant, G.kael);
-  G.ai.onTaunt = (i) => { tauntBy(G.vant); ui.taunt(TEXT.taunt[i % 3]); };
+  G.ai.onTaunt = (i) => { tauntBy(G.vant); ui.taunt(TEXT.taunt[i % 3], undefined, 'Vant'); };
   G.kael.onQueued = (n) => doAction(n);
   // the watchers in the tree line
   G.watchers = [];
@@ -319,7 +319,7 @@ async function buildPool() {
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
     if (dc.expr) for (const _ of dc.expr.warmSome(FOE_FACES.dorian, renderer)) await new Promise(r => setTimeout(r, 0));
-    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => { tauntBy(G.dorian); ui.taunt(PAIRING.taunt[i % 3]); };
+    G.dai = new DuellistAI(G.dorian, G.kael); G.dai.onTaunt = (i) => { tauntBy(G.dorian); ui.taunt(PAIRING.taunt[i % 3], undefined, 'Dorian'); };
   }
   const side = async (n, defOf, team, name, pool, trail) => {
     const base = [];
@@ -2705,7 +2705,7 @@ async function bossRoom(room, A) {
     fresh(f); freshWear(f); f.breaks = !!s.breaks; f.broken = false; f.stance = false; f.openT = 0; f.anim.override = null;
     f.pos.copy(K.pos).addScaledVector(dir, B.gap || 5.6).addScaledVector(perp, s.at[1]); f.facing = Math.atan2(-dir.x, -dir.z);
     f.c.root.visible = true; f.place(); f.anim.replant(); f.anim.cape?.teleport(); f.state = 'cine';
-    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) { tauntBy(f); ui.taunt(B.taunt[n - 1]); } };
+    f.ai = new DuellistAI(f, K, { ...s.ai }); f.ai.onTaunt = () => { const n = room.tn = (room.tn || 0) + 1; if (n <= B.taunt.length) { tauntBy(f); ui.taunt(B.taunt[n - 1], undefined, f.name || s.name); } };
     if (s.ai.pincer) f.ai.pair = pair;
   });
   if (fs.length === 2) { fs[0].ai.sister = fs[1].ai; fs[1].ai.sister = fs[0].ai; }
@@ -2800,7 +2800,7 @@ function bossTick(dt) {
   if (B.ground && !R.phase && f0.hp > 0 && f0.hp <= f0.maxHp * 0.5) {
     R.phase = 1; if (f0.ai.o.flier) { f0.ai.o.flier = false; f0.hover = false; f0.boots = false; f0.vel.multiplyScalar(0.2); }   /* the straps cut: he comes down, and stays down */
     f0.ai.o.stance = false; f0.ai.o.triple = true; f0.ai.o.cool = 0.9; f0.stance = false; f0.speedMax *= 1.12;
-    f0.ai.onTaunt = (n) => { tauntBy(f0); ui.taunt(B.ground.taunt[n % B.ground.taunt.length]); }; f0.ai.taunted = 0;
+    f0.ai.onTaunt = (n) => { tauntBy(f0); ui.taunt(B.ground.taunt[n % B.ground.taunt.length], undefined, f0.name || 'Voss'); }; f0.ai.taunted = 0;
     ui.card(...B.ground.card, 2.4); ui.foe('Assayer · on the ground', 'Halden Voss', 'Guard'); G.time.slow = Math.max(G.time.slow, 0.8); G.cam.shake(0.5);
     B.ground.voice.forEach((t, i) => setTimeout(() => { if (G.room === R && !R.done && G.mode !== 'hub') say(t, 3.6); }, 1500 + i * 9000));
   }

@@ -397,7 +397,8 @@ export class UI {
   // his line under his panel and the other man's under his, wherever the panels end on this screen
   under(e, pan) { const r = pan.getBoundingClientRect(); if (r.height) e.style.top = Math.round(r.bottom + 8) + 'px'; }
   voice(t, d = 3.2) { { const v = Voice.play(null, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
-  taunt(t, d = 2.4) { this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
+  // a foe's shout over the fight; `who` (his name) lets it be heard in his own voice if it was recorded
+  taunt(t, d = 2.4, who = null) { if (who) { const v = Voice.play(who, t, 'taunt'); if (v) d = Math.max(d, v + 0.3); } this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
   // the colour going out of the world as a memory breaks (and back when the desk is lit again)
