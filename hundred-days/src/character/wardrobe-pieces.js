@@ -34,7 +34,7 @@ function skirtRows(O, F, len, flare, { back = 0, front = 0, n = 2.05 } = {}) {
   const M = O.M, H = O.H, top = M.Y.hips + 0.004 * H, room = M.hipX + M.rThigh + (O.cloth.thigh_L || 0) + 0.009 + 0.017;
   const w0 = Math.max(F.fw(M.Y.hip), room), f0 = Math.max(F.ff(M.Y.hip), M.rThigh * 1.45), b0 = Math.max(F.fb(M.Y.hip), M.rThigh * 1.5);
   const rows = [];
-  for (const t of [1, 0.66, 0.36, 0.14]) { const f = flare * H * Math.pow(t, 0.85); rows.push([top - len * H * t, w0 + flare * H * Math.pow(t, 1.7), f0 + f * 0.8 + front * H * t, b0 + f * 0.9 + back * H * t, lerp(2.15, n, t)]); }
+  for (const t of [1, 0.66, 0.36, 0.14]) { const f = flare * H * Math.pow(t, 0.85); rows.push([top - len * H * t, w0 + flare * H * Math.pow(t, 1.35), f0 + f * 0.8 + front * H * t, b0 + f * 0.9 + back * H * t, lerp(2.15, n, t)]); }
   return F.skirt(rows, M.Y.hip + 0.004 * H);
 }
 function noteSkirt(O, len, clearance) { O.skirt = { length: Math.max(O.skirt?.length || 0, len * O.H), clearance }; }
@@ -240,12 +240,12 @@ export const PIECES = {
 
   jacket(O, it, ctx) {
     const H = O.H, M = O.M, Y = M.Y, U = M.upperArm, Fa = M.foreArm, far = FAR();
-    const f0 = cloth(it, 'wool'), t = plain(it, it.trimStuff || 'felt'), cut = it.cut, f = lined(f0, it.lining || it.cuff || shade(t, 0.62).c);
+    const c0 = cloth(it, 'wool'), t = plain(it, it.trimStuff || 'felt'), cut = it.cut, f0 = lined(c0, c0.c), f = lined(c0, it.lining || it.cuff || shade(t, 0.62).c);
     const tunic = cut === 'tunic', soft = cut === 'cardigan';
     const len = { cropped: -0.004, hip: 0.075, cardigan: 0.13, frock: 0.27, tailcoat: 0.31, coat: 0.33, courier: 0.27, tunic: 0.12 }[cut] ?? 0.1;
-    const loose = { cropped: 0.35, hip: 0.4, cardigan: 0.55, coat: 0.35, courier: 0.12, tunic: 0.18 }[cut] ?? 0.12;
-    const over = O.form.wear(0.0065 * H, { shoulder: 0.007 * H, neck: 0.009 * H, loose, pad: soft ? 0 : 0.005 * H });
-    const flare = { frock: 0.055, coat: 0.06, courier: 0.075, tailcoat: 0.03, cardigan: 0.02, tunic: 0.03, hip: 0.018 }[cut] ?? 0;
+    const loose = { cropped: 0.2, hip: 0.22, cardigan: 0.45, coat: 0.12, courier: 0.05, tunic: 0.1 }[cut] ?? 0.05, nip = ctx.has('sash') ? -0.0035 : { coat: 0.0035, frock: 0.004, tailcoat: 0.004, courier: 0.003, tunic: 0.003, hip: 0.002 }[cut] ?? 0; // tailored in at the waist
+    const over = O.form.wear(0.0065 * H, { shoulder: 0.007 * H, neck: 0.009 * H, loose, pad: soft ? 0 : 0.0075 * H, at: nip ? [[Y.waist, -nip * H, -nip * 0.3 * H, -nip * H, 0.026]] : [] });
+    const flare = { frock: 0.072, coat: 0.074, courier: 0.078, tailcoat: 0.05, cardigan: 0.02, tunic: 0.03, hip: 0.018 }[cut] ?? 0;
     const F = len > 0.05 ? skirtRows(O, over, len, flare, { back: cut === 'courier' || cut === 'coat' ? 0.02 : 0.008 }) : over;
     const y0 = Y.hips + 0.004 * H - len * H;
     const hem = cut === 'tailcoat' ? (th) => F.hOf(lerp(Y.waist - 0.022 * H, y0, sstep(1.15, 2.1, Math.abs(th))) + 0.0) : cut === 'courier' ? (th) => F.hOf(y0 + 0.022 * H * Math.pow(Math.max(0, Math.cos(th)), 2)) : F.hOf(y0);

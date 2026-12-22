@@ -125,6 +125,11 @@ export class SkirtSim {
         }
       }
     }
+    // cloth has some body: below a hip or a thigh it goes on outwards a little way instead of dropping straight from it
+    for (const st of this.cols) {
+      dir.subVectors(st.p1, st.p0).normalize(); seg.subVectors(st.p2, st.p1); const Lb = seg.length(); seg.divideScalar(Lb || 1);
+      const a = dir.dot(st.radialOut), b = seg.dot(st.radialOut); if (a > b && a < 0.6) st.p2.copy(st.p1).addScaledVector(seg.addScaledVector(st.radialOut, (a - b) * 0.8).normalize(), Lb);
+    }
     this.ready = true;
     // write bone rotations
     for (let i = 0; i < N; i++) {

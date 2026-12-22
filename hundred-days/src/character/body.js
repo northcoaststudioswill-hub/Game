@@ -81,7 +81,7 @@ export function buildBody(pb, dna, M, hidden) {
     const g = new THREE.LatheGeometry(prof, dn(20, 8)); g.scale(1, 1, 1.05);
     add('neck', () => xf(g, [0, 0, -0.004 * H]), 'neck', 'porcelain', P);
     for (const [y, k] of [[-0.004 * H, 1.2], [M.neck * 0.3, 1.02], [M.neck * 0.52, 0.985]]) add('neck', () => xf(torus(r * k, 0.0021 * H, 6, 24), [0, y, -0.004 * H], [90, 0, 0], [1, 1.05, 1]), 'neck', 'metal', MET);
-    add('neck', () => xf(cyl(r * 0.8, r * 0.8, M.neck * 0.5, 12), [0, M.neck * 0.9, -0.004 * H]), 'neck', 'frame', FR);
+    add('neck', () => xf(cyl(r * 0.8, r * 0.8, M.neck * 0.5, 12), [0, M.neck * 0.9, -0.004 * H]), 'neck', 'metal', MET);
   }
 
   /* ---------------- Arms ---------------- */
@@ -128,6 +128,7 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   const H = M.H, hd = 'hand_' + sd;
   const gl = dna.outfit.find((g) => g.type === 'gloves');
   const skin = gl ? gl.color : P, mat = gl ? 'leather' : 'porcelain', joint = gl ? 'leather' : 'metal', jc = gl ? skin : MET;
+  const nail = new THREE.Color(P).lerp(new THREE.Color(dna.finish.lip), 0.28).multiplyScalar(0.92);
   const W = M.handW, tw = W * 0.40; // palm thickness (along X)
   // palm: narrow at the wrist, broad and thin at the knuckles, padded under the thumb
   const far = dn(10, 1) < 8, palm = sphere(1, far ? 6 : 14, far ? 5 : 11), p = palm.attributes.position;
@@ -149,20 +150,22 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
     const g = new THREE.LatheGeometry(pts.reverse(), far ? 4 : 8); g.scale(0.92, 1, 1.0); return g;
   };
   for (let i = 0; i < 4; i++) {
-    const L = M.finger * fl[i], r = W * 0.118 * (i === 3 ? 0.87 : 1);
+    const L = M.finger * fl[i], r = W * 0.131 * (i === 3 ? 0.87 : 1);
     if (!far) add('hand_' + sd, () => xf(sphere(r * 1.06, 8, 5), [0, -M.palm, fz[i] * W]), hd, joint, jc);
     const segs = [[`f${i}a_${sd}`, L * 0.42, 1, 0.9], [`f${i}b_${sd}`, L * 0.32, 0.9, 0.8], [`f${i}c_${sd}`, L * 0.27, 0.8, 0.62]];
     segs.forEach(([b, len, k0, k1], k) => {
       add('hand_' + sd, () => bone(len, r * k0, r * k1, k === 2), b, mat, skin);
-      if (k && !far) add('hand_' + sd, () => sphere(r * k0 * (gl ? 1 : 1.07), 8, 4), b, joint, jc);
+      if (k && !far) add('hand_' + sd, () => sphere(r * k0 * (gl ? 1 : 1.06), 10, 6), b, joint, jc);
     });
+    if (!far && !gl) add('hand_' + sd, () => xf(sphere(1, 7, 5), [sx * r * 0.42, -L * 0.165, 0], [0, 0, 0], [r * 0.3, L * 0.075, r * 0.44]), `f${i}c_${sd}`, mat, nail);
   }
-  const tr = W * 0.142;
-  add('hand_' + sd, () => sphere(tr * 1.1, 8, 5), 't0_' + sd, joint, jc);
+  const tr = W * 0.152;
+  add('hand_' + sd, () => xf(sphere(1, 10, 8), [-sx * 0.1 * W, -M.palm * 0.46, 0.3 * W], [-14, 0, 0], [0.2 * W, M.palm * 0.42, 0.25 * W]), hd, mat, skin); // the ball of the thumb
+  add('hand_' + sd, () => sphere(tr * 0.98, 8, 5), 't0_' + sd, joint, jc);
   add('hand_' + sd, () => xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
   add('hand_' + sd, () => bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
   add('hand_' + sd, () => bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
-  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, () => sphere(tr * k * (gl ? 0.97 : 1.08), 8, 5), b + sd, joint, jc);
+  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, () => sphere(tr * k * (gl ? 0.97 : 1.05), 10, 6), b + sd, joint, jc);
 }
 
 /**
