@@ -173,7 +173,7 @@ export class TimeOfDay {
     L.hemi.color.copy(o.hemiSky); L.hemi.groundColor.copy(o.hemiGround); L.hemi.intensity = o.hemi;
     L.sun.color.copy(o.sun); L.sun.intensity = o.sunI; this.g.sunOff.copy(o.sunD).multiplyScalar(95);
     L.fill.color.copy(o.fill); L.fill.intensity = o.fillI; L.fill.position.set(-o.sunD.x * 60, 30, -o.sunD.z * 60);
-    L.mall.intensity = o.mall;
+    L.mall.intensity = o.mall * (1 + (this.shops || 0) * 2.2); // the Galleria brightens as its shops open (js/mall.js)
     rimUniform.value.copy(o.rim);
     this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - kk);
     // lamps: full strength, less what Grimlamp drains (a dim 35%, dipping lower in a brownout)

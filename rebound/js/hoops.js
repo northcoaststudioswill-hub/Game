@@ -434,7 +434,7 @@ export class Hoops {
   // the dunk camera: a named dunk (or an air move, or a long hang) cuts to a side-on shot of the rim, from
   // the side the camera already watches from; it holds through the landing and eases back to the follow cam
   dunkCam(dt) {
-    const g = this.g, rig = g.camRig; if (!rig?.shot) return;
+    const g = this.g, rig = g.camRig; if (!rig?.shot || g.shopCard?.holds) return; // (a shop counter has the shot: js/wardrobe.js)
     const H = this.on, f = H?.st === 'finish' ? H.fin : null, sh = rig.shot;
     const big = f && f.dunk && (f.flashy || f.mod || f.hang > 0.2);
     if (big) {

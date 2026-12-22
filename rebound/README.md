@@ -31,6 +31,19 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### The Galleria reopens: somewhere to spend all those bolts
+
+- **After you save it, the mall comes back** (`js/mall.js`). Penny turns the power on and Pretzel Planet opens. Six more dead
+  shopfronts each have a price on an easel (80 to 200 bolts, 750 in all). Pay, and the shutter goes up, somebody moves in and
+  shoppers follow. Two open: the escalators run (and carry you). Three: the indoor fountain runs. The hall gets brighter
+  with each one, and the last one lets Penny say "Attention, shoppers" again.
+- **37 things to buy, all for looks** (`js/wardrobe.js`): hats, shoes, paint for Moxie, board trails, and VHS tapes that change the
+  whole picture. Kip tries each one on as you browse. Change them any time in Pause → Style & Records. Two hats can't be bought.
+- **Boing Hotel** (`js/arcade.js`), an original cabinet game upstairs in Arcadia: bounce along five hotel beds without waking the
+  guests. Beat the Night Manager's 1,500 for his hat. Bots playing carefully score about 1,000 to 3,000.
+- **Rust Flats has people now**, plus kites, a cat, and things to knock over. 181 people and 18 pets in the world.
+- Bot: `qa/bots/mall.txt` (every shop, scene, item kind and the cabinet, with the pad).
+
 ### Street life: the world gets on with its day
 
 - **132 people** (`js/townsfolk.js`, parts in `js/folkparts.js`), up from 36, and in every district past the tunnels too, not
@@ -1413,6 +1426,7 @@ visited; from the city it points at the right tunnel.
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
 | `cast.js` | Moe and Nana, and the kit every character is built from: eyes, ink lines, shading, blinking, dropping detail far off |
+| `mall.js` · `wardrobe.js` · `arcade.js` | The Galleria's seven shops and scenes · everything on sale, the shop card, what's worn · Boing Hotel |
 | `folkparts.js` · `chatter.js` · `pets.js` | The townsfolk's species, clothes, faces and props · speech bubbles and every line in them · dogs and cats |
 | `loose.js` · `dressing.js` | Things that go flying when hit · murals, posters, wall fittings, washing, people at windows |
 | `skylife.js` · `soundscape.js` · `routines.js` | Distant traffic · ambient sound by place · what named characters do when left alone |

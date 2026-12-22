@@ -23,6 +23,8 @@ const HERE = {
   pier: ['Sand in my shoes. Sand in my SANDWICH.', 'Tide\'s out. Or in. One of those.', 'That pelican stared at me for an hour.', 'You smell that? Salt. And chips. Mostly chips.', 'Go off the end of the pier! Kidding. Unless...'],
   dam: ['It\'s a dry heat. It\'s all dry. There\'s no water.', 'Pool\'s empty. Brochure said "pool". It IS a pool.', 'You drove? You SKATED? Through that tunnel?', 'Biggest dam in the state. Smallest lake.'],
   hill: ['Forty steps to my door. Every day. Forty.', 'Don\'t bomb that hill. ...You\'re going to bomb that hill.', 'Hear the bell? Nobody rings it. It just goes.', 'Grapes are nearly ready. They\'ve been nearly ready a while.'],
+  mall: ['Is that... MUSIC? In HERE?', 'I had my first job in this place. I had my ONLY job in this place.', 'The escalator! Going UP! Look at it GO!', 'Nine years. Same carpet smell. There isn\'t even a carpet.', 'Did you do this? Somebody said a kid did this.', 'I only came in for a pretzel. That was two hours ago.', 'Sixty shops, there used to be. Seven\'s a start.'],
+  flats: ['Nobody comes out here. That\'s why I come out here.', 'They were going to build a road. They built a bit of one.', 'You can hear yourself think. I don\'t recommend it.', 'That car park\'s never been full. It\'s beautiful.', 'Good wind today. Kite wind.'],
   station: ['Is this the platform for... anywhere?', 'I\'ve got a ticket. It\'s older than you.', 'Ozzie says any day now. He\'s said that for years.', 'Wait here long enough and it\'s a hobby.'],
 };
 const KIDS = ['CAN I HOLD THE BALL', 'Do a flip! Do TWO flips!', 'My mum says you\'re a menace. Can I be a menace?', 'I\'m gonna skate too. When I\'m seven.', 'Does she bite? Does she bounce? Does she bite?', 'I named my shoe Moxie.'];

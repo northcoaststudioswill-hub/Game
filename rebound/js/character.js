@@ -831,6 +831,11 @@ export class Kip {
     if (on && !this.crown) { this.crown = crownMesh(0.14); this.crown.position.set(0, 0.52, -0.03); this.crown.rotation.set(-0.18, 0, 0.12); this.crown.traverse((o) => { if (o.isMesh) o.castShadow = true; }); this.bones.head.add(this.crown); }
     if (this.crown) this.crown.visible = !!on;
   }
+  // new shoes: null for the old reds; a second colour for the other foot
+  setShoes(a, b = null) {
+    const g = this.shoes.geometry, c = g.attributes.color, R = g.userData.ranges, red = new THREE.Color(0xd8333f); this._shoe ||= [red.clone(), red.clone()]; const want = [new THREE.Color(a ?? 0xd8333f), new THREE.Color(b ?? a ?? 0xd8333f)];
+    Object.values(R).forEach(([i0, i1], s) => { const o = this._shoe[s], w = want[s]; for (let i = i0; i < i1; i++) if (Math.abs(c.getX(i) - o.r) < 0.004 && Math.abs(c.getY(i) - o.g) < 0.004 && Math.abs(c.getZ(i) - o.b) < 0.004) c.setXYZ(i, w.r, w.g, w.b); this._shoe[s] = w; }); c.needsUpdate = true;
+  }
   setHoodie(hex) {
     if (hex === HOODIES[7] || this.nameTag) { // KIP, in big knitted letters across his back
       if (!this.nameTag) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); x.font = '900 108px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = '#1a1220'; x.strokeText('KIP', 128, 68); x.fillStyle = '#fff3dc'; x.fillText('KIP', 128, 68); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(200,140,120,.55)'; x.lineWidth = 3; for (let i = -128; i < 256; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 128); x.stroke(); }

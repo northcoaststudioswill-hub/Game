@@ -12,6 +12,7 @@ export const PETS = [
   ['biscuit', 'Biscuit', 'dog', 'west plaza', 0xd8a05a, 0xe0504a, 1], ['gravy', 'Gravy', 'dog', 'Gutter Street', 0x6a4a38, 0x3f8fd4, 1.12], ['admiral', 'The Admiral', 'dog', 'the boardwalk', 0xe8dcc4, 0x2f4a8a, 0.8], ['noodle', 'Noodle', 'dog', 'the brick plaza', 0xb87848, 0xf2c23c, 0.95], ['dynamite', 'Dynamite', 'dog', 'the dam road', 0x4a4048, 0xff6fae, 0.7],
   ['pickle', 'Pickle', 'dog', [56.6, 48.6, 0.2], 0x8a8a92, 0x5fae5b, 0.9], ['boxcar', 'Boxcar', 'dog', [83, 105.2, 0.4], 0x9a5a34, 0xffd23f, 1.15], ['tuesday', 'Tuesday', 'dog', [-34.9, 31.2, 0.3], 0xf0e6d4, 0xe07a3a, 0.75],
   ['duchess', 'Duchess', 'cat', [-22.4, -21, 0.4], 0xe8e0d4, 0, 1], ['socket', 'Socket', 'cat', [23.4, -31, 0.1], 0x4a4450, 0, 1], ['mayor', 'The Mayor', 'cat', [-21, 1.6, 1.4], 0xe0904a, 0, 1.15], ['anchovy', 'Anchovy', 'cat', [981.6, 93.4, 0.2], 0x8a8a94, 0, 0.95], ['vesper', 'Vesper', 'cat', [-1046, -88.5, PI], 0x3a3440, 0, 1], ['delay', 'Delay', 'cat', [-1826, 111, 0.2, 6], 0xc8b090, 0, 1], ['static', 'Static', 'cat', [-55.6, 51, 0], 0x9a9aa2, 0, 1], ['cactus', 'Cactus', 'cat', [1822.6, -100, 1.2], 0xd8b078, 0, 0.9],
+  ['checkout', 'Checkout', 'dog', [-60.9, 5.4, 1.7], 0xe0c090, 0xff4fa3, 0.85], ['muffler', 'Muffler', 'cat', [-2571.6, 124.4, 0.4], 0x7a6a60, 0, 1.05],
 ];
 const PAY = 10, DRAW = 38;
 

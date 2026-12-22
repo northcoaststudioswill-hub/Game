@@ -513,9 +513,7 @@ export function buildWorld(scene, cw, opts = {}) {
   // fountain planter, shop fronts, neon
   B.box(-66, 0, -6, 4, 0.6, 2.5, M.trimTeal, { uv: 2 }); cw.addRail([V3(-68, 0.62, -4.75), V3(-64, 0.62, -4.75)], { name: 'Planter' });
   B.box(-66, 0, 6, 4, 0.6, 2.5, M.trimTeal, { uv: 2 }); cw.addRail([V3(-68, 0.62, 4.75), V3(-64, 0.62, 4.75)], { name: 'Planter' });
-  sign('PRETZEL PLANET', '#ff8a2f', '#1a1030', -79, 3.2, -25.9, 7, 1, 0, true);
-  sign('VHS VAULT', '#3ff2d6', '#1a1030', -93, 3.2, 25.9, 6, 1, Math.PI, true);
-  sign('ARCADIA', '#ff4fa3', '#fff', -97.9, 8, 0, 6, 1.2, Math.PI / 2, true);
+  // (the shops round the walls: js/mall.js)
   addDecal(TX.graffiti(8), -97.95, 2.5, -10, 8, 4, Math.PI / 2);
   // shutter + plate parking lot are entities; lot dressing:
   for (let i = 0; i < 4; i++) B.add(new THREE.PlaneGeometry(0.2, 5).rotateX(-Math.PI / 2), M.white, -54 + i * 4, 0.02, 24);

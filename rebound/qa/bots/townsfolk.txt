@@ -9,7 +9,7 @@ const g=game,P=g.player,TF=g.townsfolk,W=g.world,out=[];
 const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
 g.opening.cine=false; g.opening.line=false; g.missions.s.intro=1; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog();
-const walk=TF.people.filter(p=>p.rt), stand=TF.people.filter(p=>!p.rt);
+TF.update(1/60); const walk=TF.people.filter(p=>p.rt&&!p.hid), stand=TF.people.filter(p=>!p.rt);
 ok(TF.people.length>=30 && walk.length>=12 && stand.length>=15, `${TF.people.length} people: ${walk.length} walking, ${stand.length} standing or sitting`);
 ok(TF.blocked.length===0, `no route or spot runs through anything solid (${TF.blocked.join('; ')||'all clear'})`);
 // walkers walk

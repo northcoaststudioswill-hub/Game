@@ -66,13 +66,16 @@ function buildGeometry() {
   return g;
 }
 
+// her paint (js/wardrobe.js) is a texture over the ball; every other form, and no paint, uses plain white
+const PLAIN = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); PLAIN.colorSpace = THREE.SRGBColorSpace; PLAIN.needsUpdate = true;
+
 export class Moxie {
   constructor(scene, world, fx, audio) {
     this.world = world; this.fx = fx; this.audio = audio;
     this.group = new THREE.Group(); // positioned at sphere center (or board centre)
     this.spin = new THREE.Group(); this.group.add(this.spin);
     this.geo = buildGeometry();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true, map: PLAIN });
     this.mat.onBeforeCompile = (sh) => {
       attachLook(sh);
       sh.uniforms.rimColor = rimUniform;
@@ -270,7 +273,8 @@ export class Moxie {
     // glass: see-through, no ink outline (it would show through), a cold glint that drifts over it
     this.mat.opacity = 1 - tc * 0.45; this.ol.visible = tc < 0.5; this.mat.depthWrite = tc < 0.5;
     const P = this.props;
-    const want = new THREE.Color(this.away ? 0xb98a55 : P.color);
+    const painted = this.paint && this.form === 'ball' && !this.away && this.state !== 'ridden', skin = painted ? this.paint : PLAIN; if (this.mat.map !== skin) this.mat.map = skin;
+    const want = new THREE.Color(this.away ? 0xb98a55 : painted ? 0xffffff : P.color);
     if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
     this.mat.color.lerp(want, 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);

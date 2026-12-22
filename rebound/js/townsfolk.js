@@ -20,9 +20,12 @@ export const ROUTES = [
   { name: 'Gutter Street', area: 'street', pts: [[-30, 30.6], [20, 30.6]], loop: false, n: 4 },
   { name: 'the diner', area: 'diner', pts: [[52, 48.6], [66, 48.6]], loop: false, n: 2 },
   { name: 'the dock', area: 'yard', pts: [[68, 106.6], [104, 106.6]], loop: false, n: 2 },
-  { name: 'Rust Avenue', area: 'street', pts: [[-119.4, -11.5], [-119.4, 12]], loop: false, n: 3 },
+  { name: 'Rust Avenue', area: 'street', pts: [[-119.4, -11.5], [-119.4, 3.4]], loop: false, n: 3 },
   { name: 'the canal road', area: 'street', pts: [[-48, -58.4], [-6, -58.4]], loop: false, n: 2, go: 'jog' },
   { name: 'the waste ground', area: 'street', pts: ring(-52, 72, 4.4), loop: true, n: 3, go: 'tag' },
+  // the Galleria: shoppers, once there's something to shop for (need: how many shops must be open; js/mall.js)
+  { name: 'the mall floor', area: 'mall', pts: [[-94.6, -21], [-62.4, -21], [-62.4, -9.4], [-62.4, 21], [-94.6, 21]], loop: true, n: 6, need: [1, 2, 3, 4, 5, 6] },
+  { name: 'the balcony', area: 'mall', pts: [[-94.4, -22], [-94.4, 22]], loop: false, n: 3, y: 8, need: [2, 4, 7] },
   { name: 'the boardwalk', area: 'pier', pts: [[962, 110], [962, 146], [1001, 146], [1001, 110]], loop: true, n: 5 },
   { name: 'the tide line', area: 'pier', pts: [[1054, 84], [1054, 118]], loop: false, n: 2, go: 'jog' },
   { name: 'the pier', area: 'pier', pts: [[1040, 130.4], [1062, 130.4]], loop: false, n: 2, y: 9 },
@@ -32,6 +35,7 @@ export const ROUTES = [
   { name: 'the terrace', area: 'hill', pts: [[-1088, -145], [-1061, -145], [-1061, -117], [-1088, -117]], loop: true, n: 3, y: 40 },
   { name: 'platform one', area: 'station', pts: [[-1877, 110], [-1852, 110]], loop: false, n: 2, y: 6 },
   { name: 'the long platform', area: 'station', pts: [[-1886, 173.5], [-1804, 173.5]], loop: false, n: 3, y: 6 },
+  { name: 'the flats road', area: 'flats', pts: [[-2574, 143.6], [-2574, 112]], loop: false, n: 2 },
 ];
 // people with a place to be: [x, z, yaw (the way they face), what they do, more]; the acts are in ACTS below
 export const SPOTS = [
@@ -61,6 +65,16 @@ export const SPOTS = [
   [76, 105.4, PI / 2, 'clip', { held: 65, hat: 24, top: 41 }], [90, 105.3, 0.2, 'sweep', { held: 64, hat: 24, top: 47 }],
   // Lot 9, Rust Avenue, the half-court, the Deep End
   [-62.4, -39.2, 0.4, 'clip', { held: 65, hat: 20, top: 41 }], [-121.4, -14, PI / 2, 'lean', { hat: 36, top: 48 }], [-121, -26, PI / 2, 'water', { held: 72, hat: 23, top: 40 }], [107.0, 44.6, PI / 2, 'watch', { hat: 25, top: 43 }], [107.0, 46.2, PI / 2, 'clap'], [104.4, 69.6, -PI / 2, 'read', { strap: 58, hat: 23 }], [103.4, 88, -1.2, 'talk', { grp: 5 }], [102.3, 88.7, 1.6, 'talk', { grp: 5, eyes: 36 }],
+  // the Galleria's keepers and customers: each comes with a shop
+  [-77.3, -24.6, 0, 'cook', { need: 'pretzel', area: 'mall', top: 40, hat: 26, held: 69, sp: 6 }], [-76.6, -21.9, PI, 'eat', { need: 'pretzel', area: 'mall' }], [-75.7, -21.4, PI - 0.3, 'wait', { need: 'pretzel', area: 'mall', kid: 1 }], [-80.9, -23.2, PI, 'shop', { need: 'pretzel', area: 'mall', held: 62 }],
+  [-89.7, -24.6, 0, 'serve', { need: 'hats', area: 'mall', top: 45, hat: 23, sp: 8 }], [-93.2, -23.3, PI, 'shop', { need: 'hats', area: 'mall', hat: 29 }], [-92.1, -23, PI + 0.3, 'phone', { need: 'hats', area: 'mall', held: 60, hat: 22 }],
+  [-64.7, -24.6, 0, 'serve', { need: 'round', area: 'mall', top: 40, hat: 28, sp: 1 }], [-68.2, -23.2, PI, 'point', { need: 'round', area: 'mall', kid: 1, held: 68 }],
+  [-80.7, 24.6, PI, 'serve', { need: 'shoes', area: 'mall', top: 48, eyes: 35, sp: 4 }], [-77.3, 23.2, 0, 'shop', { need: 'shoes', area: 'mall', held: 62, bottom: 51 }], [-76.2, 23, 0.2, 'fidget', { need: 'shoes', area: 'mall', kid: 1 }],
+  [-93.1, 24.6, PI, 'serve', { need: 'tapes', area: 'mall', top: 43, hat: 31, eyes: 35, sp: 5 }], [-89.7, 23.2, 0, 'read', { need: 'tapes', area: 'mall', strap: 58 }], [-68.1, 24.6, PI, 'serve', { need: 'glow', area: 'mall', bottom: 51, hat: 30, eyes: 36, sp: 3 }], [-64.8, 23.1, 0, 'film', { need: 'glow', area: 'mall', held: 60 }],
+  [-96.6, -1.7, PI / 2, 'serve', { need: 'arcade', area: 'mall', y: 8, top: 47, hat: 31, sp: 2 }], [-94.6, 1.5, -PI / 2, 'dance', { need: 'arcade', area: 'mall', y: 8, kid: 1 }], [-94.2, 2.7, -PI / 2, 'watch', { need: 'arcade', area: 'mall', y: 8, held: 77, kid: 1 }],
+  [-71.4, 1.2, 1.4, 'talk', { need: 3, area: 'mall', grp: 8, held: 62 }], [-70.4, 1.7, -2, 'talk', { need: 3, area: 'mall', grp: 8, strap: 55 }], [-87, 13, 2.6, 'busk', { need: 4, area: 'mall', strap: 57, hat: 23, sp: 8 }], [-85.8, 10.9, -0.6, 'dance', { need: 5, area: 'mall', bottom: 50 }], [-88.6, 11.2, 0.8, 'clap', { need: 4, area: 'mall' }], [-63.6, 5.6, 0.9, 'clip', { need: 7, area: 'mall', held: 65, top: 45 }],
+  // Rust Flats: people who come out here for the quiet
+  [-2571, 126.4, 0.5, 'talk', { grp: 9, hat: 24, top: 41 }], [-2570.2, 127.5, -2.4, 'talk', { grp: 9, held: 61, top: 47 }], [-2600.6, 111.4, PI, 'clip', { held: 65, top: 41, hat: 20 }], [-2579.2, 122.4, -PI / 2, 'watch', { held: 77, hat: 31 }], [-2579, 126, -PI / 2, 'film', { held: 66 }], [-2632, 62, 0.6, 'kite', { kid: 1, hat: 20 }], [-2634.6, 60.6, 0.8, 'point', { hat: 23 }], [-2646, 74, 2.2, 'busk', { strap: 57, hat: 20 }], [-2592, 41, 0.2, 'sweep', { held: 64, top: 47, hat: 24 }], [-2572, 40.6, -0.4, 'read', { strap: 58, hat: 23 }], [-2790, 8, 2.9, 'eat', { held: 74 }], [-2788.6, 8.4, 3.0, 'watch', { hat: 21 }], [-2786, 7.2, 3.1, 'film', { held: 66 }],
   // Saltwater Pier: the kiosk, the beach, the end of the pier
   [983, 93.2, 0, 'wait', { hat: 23 }], [984.6, 93.0, 0.1, 'eat', { held: 67, kid: 1 }], [1022, 112, PI / 2, 'lie', { strap: 78, eyes: 36 }], [1024.5, 114.4, PI / 2, 'lie', { strap: 78, eyes: 36, bottom: 0 }], [1035, 147, 2.4, 'dig', { kid: 1, hat: 23 }], [1036.4, 146.2, -2, 'dig', { kid: 1 }], [1049, 151, PI / 2, 'surfer', { held: 75, eyes: 36 }], [1096.4, 119, PI / 2, 'fish', { held: 70, hat: 23, y: 9 }], [1096.4, 125, PI / 2, 'fish', { held: 70, hat: 20, y: 9 }], [1000.5, 151, 1.4, 'film', { held: 66, hat: 23 }], [975, 136, -0.6, 'busk', { strap: 57, hat: 36, eyes: 36 }], [976.4, 138.4, -2.6, 'dance', { bottom: 50 }],
   // Coyote Dam: the filling station, the motel pool, tourists
@@ -116,6 +130,7 @@ export const ACTS = {
   squeegee(A, p, t) { const k = S(t * 1.5); arm(A, L, -1.7 + k * 0.35, 0.35, 0, -0.5); arm(A, R, -2.0 + k * 0.45, 0.25, 0, -0.35); A[HX] = -0.3; A.wipe = k; },
   water(A, p, t) { arm(A, L, 0.05, 0, 0.15, -0.3); arm(A, R, -0.95, 0.1, 0.05, -0.35); A[LEAN] = 0.18; A[HX] = 0.3; A[TURN] = S(t * 0.7 + p.phase) * 0.35; A.pour = 1; },
   lean(A, p, t) { ACTS.idle(A, p, t); arm(A, L, -0.15, 0.7, 0.05, -1.55); arm(A, R, -0.15, 0.7, 0.05, -1.55); A[LEAN] = -0.1; A[HR] = -0.45; A[KR] = 0.95; },
+  kite(A, p, t) { const k = S(t * 1.3 + p.phase); arm(A, L, -2.2 + k * 0.15, 0.3, 0.1, -0.5); arm(A, R, -2.35 + k * 0.2, 0.3, 0.1, -0.35); A[LEAN] = -0.12 + k * 0.05; A[HX] = -0.42; A[HY] = k * 0.2; A.glad = 1; },
   thumb(A, p, t) { ACTS.idle(A, p, t); arm(A, L, -1.35 + S(t * 2) * 0.08, -0.4, 0.2, -0.1); A[HY] = 0.6; },
   dig(A, p, t) { const k = S(t * 4 + p.phase); arm(A, L, -1.1 + k * 0.3, 0.2, 0, -0.35); arm(A, R, -1.1 - k * 0.3, 0.2, 0, -0.35); A[HL] = A[HR] = -1.9; A[KL] = A[KR] = 2.4; A[LIFT] = -0.42; A[LEAN] = 0.3; A[HX] = 0.1; },
   fish(A, p, t) { const k = now(t, p, 12, 1.4); arm(A, L, -0.8 - k * 0.6, 0.45, 0, -0.75); arm(A, R, -0.6 - k * 0.6, 0.35, 0, -0.95); A[LEAN] = -k * 0.15; A[HY] = S(t * 0.4 + p.phase) * 0.4; A.rod = 0.9 - k * 0.7; },
@@ -147,9 +162,9 @@ export class Townsfolk {
       const segs = [], pts = rt.loop ? [...rt.pts, rt.pts[0]] : rt.pts; let len = 0;
       for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, bx, bz, l, s0: len }); len += l; }
       rt.segs = segs; rt.len = len; const go = rt.go || 'walk';
-      for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
+      for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, need: rt.need?.[k], s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
     }
-    const seats = {}; for (const [x, z, yaw, act, o = {}] of SPOTS) { const p = mk({ x, z, yaw, home: yaw, act, area: x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
+    const seats = {}; for (const [x, z, yaw, act, o = {}] of SPOTS) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
     for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, this.topOf(p)); // ground heights for the standers
     this.check(); this.build();
   }
@@ -193,17 +208,19 @@ export class Townsfolk {
   }
 
   // a big banked combo near people: they cheer
+  // somebody who only turns up once a shop (or enough of them) is open
+  away(p) { const m = this.g.mall; return p.need !== undefined && !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
   onBank(score) {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
-    for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
+    for (const p of this.people) if (!p.hid && Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
     if (n >= 3 && this.cheerT <= 0 && !this.g.opening?.hush) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
     this.lastCheer = n; if (n) this.g.chatter?.crowd('cheer', score);
   }
   // Kip goes down hard: people near wince
-  onBail() { const P = this.g.player.pos; let n = 0; for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 13) { p.ouch = 1.3 + Math.random() * 0.4; n++; } if (n) this.g.chatter?.crowd('ouch'); return n; }
+  onBail() { const P = this.g.player.pos; let n = 0; for (const p of this.people) if (!p.hid && Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 13) { p.ouch = 1.3 + Math.random() * 0.4; n++; } if (n) this.g.chatter?.crowd('ouch'); return n; }
   // whoever is nearest to a point and could say something
-  nearest(at, R = 6, ok = null) { let b = null, bd = R; for (const p of this.people) { const d = Math.hypot(p.x + p.ox - at.x, p.z + p.oz - at.z); if (d < bd && Math.abs(p.y - at.y) < 3 && (!ok || ok(p))) { b = p; bd = d; } } return b; }
+  nearest(at, R = 6, ok = null) { let b = null, bd = R; for (const p of this.people) { if (p.hid) continue; const d = Math.hypot(p.x + p.ox - at.x, p.z + p.oz - at.z); if (d < bd && Math.abs(p.y - at.y) < 3 && (!ok || ok(p))) { b = p; bd = d; } } return b; }
 
   update(dt) {
     const g = this.g, P = g.player, kp = P.pos, cam = g.camera.position, t = this.time = g.entities?.time ?? 0;
@@ -211,6 +228,7 @@ export class Townsfolk {
     const fast = P.speedH > 2.2, quiet = g.cine?.on || g.dlg || g.opening?.hush; let vis = 0;
     const far = this._far ||= [], near = this._near ||= []; far.length = near.length = 0;
     for (const p of this.people) {
+      if (p.need !== undefined && (p.hid = this.away(p))) { p.fresh = true; p.dd = 1e9; continue; }
       // walk the route (people pause while Kip is right next to them, and stop now and then of their own accord)
       if (p.rt) {
         const hold = p.cheer > 0 || p.ouch > 0 || p.wave > 0, by = Math.hypot(p.x - kp.x, p.z - kp.z) < 2.2, rest = p.go === 'walk' && (p.stop -= dt) < 0; if (p.stop < -3.2) p.stop = 9 + Math.random() * 16;
@@ -228,7 +246,7 @@ export class Townsfolk {
         if (p.hop <= 0) { p.hop = 0.35; p.dodged = (p.dodged || 0) + 1; p.shock = 1.1; if (!quiet) g.chatter?.dodge(p); }
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.shock = (p.shock || 0) - dt; if (d < 5.5 && level && !quiet && !fast && p.waveCD <= 0 && Math.abs(want) < 1.2 && !['busk', 'sit', 'sleep', 'lie', 'read', 'film', 'dance', 'cook'].includes(p.act)) { p.waveCD = 26 + Math.random() * 25; if (p.held !== 73) p.wave = 1.5; }
-      if (dd < 200 && g.cine?.blocks(wx, wz)) continue; (dd > NEAR * NEAR ? far : near).push(p); // the near ones fill the front slots: only they get an ink outline
+      if (dd < 200 && g.cine?.blocks(wx, wz) && !g.cine.scene?.cast?.includes(p)) continue; /* (unless they're in the scene) */ (dd > NEAR * NEAR ? far : near).push(p); // the near ones fill the front slots: only they get an ink outline
     }
     if (near.length + far.length > this.max) far.sort((a, b) => a.dd - b.dd); const lim = this.max; for (const k of this.kits) k.start();
     for (const p of near) if (vis < lim) this.pose(p, vis++, t, dt, true); const nn = vis; for (const p of far) if (vis < lim) this.pose(p, vis++, t, dt, false); for (const k of this.kits) k.finish();

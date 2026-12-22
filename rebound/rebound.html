@@ -844,6 +844,33 @@ body.portrait #slamCard.who { bottom: 30vh; }
 #hud > #chatter { zoom: 1; } /* bubbles are placed in real screen pixels; only their lettering grows with the UI scale */
 body.cine .bub, body.replay .bub { display: none; }
 
+/* the Galleria's counters (js/wardrobe.js): a card on the right, Kip trying things on at the left */
+#shopCard { position: fixed; z-index: 14; right: calc(var(--safe-x) + 3vw); top: 50%; width: min(400px, 88vw); zoom: var(--uiz); transform: translate(20px, -50%); opacity: 0; visibility: hidden; transition: transform .2s, opacity .16s, visibility .2s; background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 7px 7px 0 rgba(26,18,32,.6); overflow: hidden; --shop: var(--orange); }
+#shopCard.on { transform: translate(0, -50%); opacity: 1; visibility: visible; pointer-events: auto; }
+#shopCard header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 14px; background: var(--shop); border-bottom: 4px solid var(--ink); }
+#shopCard header b { font: 400 22px var(--head); color: #fff; text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+#shopCard header span { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 5px; background: var(--cream); border: 3px solid var(--ink); border-radius: 11px; font: 900 17px var(--body); }
+#shopCard ol { list-style: none; margin: 0; padding: 8px; max-height: min(400px, 48vh); overflow-y: auto; scrollbar-width: thin; }
+#shopCard li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; border: 3px solid transparent; border-radius: 12px; cursor: pointer; }
+#shopCard li i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); }
+#shopCard li b { font: 800 17px var(--body); } #shopCard li span { font: 900 15px var(--body); min-width: 50px; text-align: right; }
+#shopCard li.cur { background: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--shop); } #shopCard li.worn span { color: #0f7f57; } #shopCard li.dear span { color: #b3261e; }
+#shopCard p { margin: 0; padding: 8px 16px; min-height: 2.7em; font: 600 15px/1.35 var(--body); border-top: 3px dashed rgba(26,18,32,.25); }
+#shopCard small { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 7px 12px 10px; font: 800 14px var(--body); } #shopCard small button { flex: 1; min-height: 46px; font: 800 16px var(--body); color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 12px; } #shopCard small button:first-child { background: var(--shop); color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+#shopCard.no { animation: shopNo .3s; } @keyframes shopNo { 25% { transform: translate(-9px, -50%); } 60% { transform: translate(7px, -50%); } }
+body.shopping #hud, body.arcading #hud, body.shopping #touch, body.arcading #touch { opacity: 0; pointer-events: none; }
+body.shopping #touch *, body.arcading #touch * { pointer-events: none !important; }
+@media (orientation: portrait) { #shopCard { right: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translate(50%, 20px); } #shopCard.on { transform: translate(50%, 0); } #shopCard ol { max-height: 30vh; } #shopCard.no { animation: none; } }
+@media (max-height: 460px) { #shopCard ol { max-height: 40vh; padding: 4px 8px; } #shopCard li { padding: 2px 8px; } #shopCard p { padding: 4px 14px; min-height: 0; font-size: 13px; } #shopCard header { padding: 4px 12px; } #shopCard small { padding: 4px 10px 6px; } }
+#wardrobe .wrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } #wardrobe .wsw i { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; border: 2px solid var(--ink); }
+/* Arcadia's cabinet (js/arcade.js) */
+#arcade { position: fixed; inset: 0; z-index: 15; display: none; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(58,20,90,.78), rgba(12,8,24,.96)); } #arcade.on { display: grid; }
+#arcade .cab { padding: 12px 18px 12px; background: #2a2440; border: 5px solid var(--ink); border-radius: 22px 22px 12px 12px; box-shadow: 0 0 0 5px var(--pink), 0 0 60px rgba(255,79,163,.55); text-align: center; } #arcade h3 { margin: 0 0 8px; font: 400 clamp(18px, 3.4vh, 34px) var(--head); color: var(--pink); text-shadow: 3px 3px 0 var(--ink); letter-spacing: 2px; }
+#arcade canvas { display: block; width: min(86vw, 98vh); max-width: 1100px; aspect-ratio: 4 / 3; image-rendering: pixelated; border: 5px solid var(--ink); border-radius: 12px; touch-action: none; } #arcade small { display: flex; gap: 14px; justify-content: center; align-items: center; margin-top: 9px; font: 800 clamp(13px, 2vh, 20px) var(--body); color: var(--cream); } #arcade small button { min-height: 44px; padding: 0 18px; font: 800 16px var(--body); color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); border-radius: 12px; }
+/* tapes from the VHS Vault: the whole picture */
+body.look-noir #game canvas { filter: grayscale(1) contrast(1.28) brightness(1.04); } body.look-dream #game canvas { filter: saturate(1.15) brightness(1.1) contrast(.88) hue-rotate(-8deg); } body.look-cam #game canvas { filter: saturate(.72) contrast(1.1) sepia(.16) brightness(1.03); } body.look-bleach #game canvas { filter: sepia(.38) saturate(1.2) contrast(.9) brightness(1.12) hue-rotate(-6deg); } body.look-pop #game canvas { filter: saturate(1.75) contrast(1.12); }
+#camcorder { display: none; position: fixed; inset: 0; z-index: 4; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0 1px, transparent 1px 3px); } body.look-cam #camcorder { display: block; } #camcorder b, #camcorder i { position: absolute; right: calc(var(--safe-x) + 20px); font: 700 18px ui-monospace, Consolas, monospace; color: #fff; text-shadow: 1px 1px 2px #000; } #camcorder b { bottom: calc(var(--safe-y) + 46px); color: #ff5a4a; } #camcorder i { bottom: calc(var(--safe-y) + 22px); } #menu.on ~ #camcorder { display: none; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -1140,7 +1167,7 @@ body.cine .bub, body.replay .bub { display: none; }
   <p class="note">Each secret tape unlocks a hoodie color.</p>
   <div id="hoodies"></div>
   <p class="note">Moxie's board</p>
-  <div id="decks"></div><div id="crownOpt"></div><p class="note">Sky</p><div id="skies"></div>
+  <div id="decks"></div><div id="crownOpt"></div><p class="note">Sky</p><div id="skies"></div><div id="wardrobe"></div>
   <div id="records"></div>
 </div>
 
@@ -2867,7 +2894,7 @@ class TimeOfDay {
     L.hemi.color.copy(o.hemiSky); L.hemi.groundColor.copy(o.hemiGround); L.hemi.intensity = o.hemi;
     L.sun.color.copy(o.sun); L.sun.intensity = o.sunI; this.g.sunOff.copy(o.sunD).multiplyScalar(95);
     L.fill.color.copy(o.fill); L.fill.intensity = o.fillI; L.fill.position.set(-o.sunD.x * 60, 30, -o.sunD.z * 60);
-    L.mall.intensity = o.mall;
+    L.mall.intensity = o.mall * (1 + (this.shops || 0) * 2.2); // the Galleria brightens as its shops open (js/mall.js)
     rimUniform.value.copy(o.rim);
     this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - kk);
     // lamps: full strength, less what Grimlamp drains (a dim 35%, dipping lower in a brownout)
@@ -7890,9 +7917,7 @@ function buildWorld(scene, cw, opts = {}) {
   // fountain planter, shop fronts, neon
   B.box(-66, 0, -6, 4, 0.6, 2.5, M.trimTeal, { uv: 2 }); cw.addRail([V3(-68, 0.62, -4.75), V3(-64, 0.62, -4.75)], { name: 'Planter' });
   B.box(-66, 0, 6, 4, 0.6, 2.5, M.trimTeal, { uv: 2 }); cw.addRail([V3(-68, 0.62, 4.75), V3(-64, 0.62, 4.75)], { name: 'Planter' });
-  sign('PRETZEL PLANET', '#ff8a2f', '#1a1030', -79, 3.2, -25.9, 7, 1, 0, true);
-  sign('VHS VAULT', '#3ff2d6', '#1a1030', -93, 3.2, 25.9, 6, 1, Math.PI, true);
-  sign('ARCADIA', '#ff4fa3', '#fff', -97.9, 8, 0, 6, 1.2, Math.PI / 2, true);
+  // (the shops round the walls: js/mall.js)
   addDecal(TX.graffiti(8), -97.95, 2.5, -10, 8, 4, Math.PI / 2);
   // shutter + plate parking lot are entities; lot dressing:
   for (let i = 0; i < 4; i++) B.add(new THREE.PlaneGeometry(0.2, 5).rotateX(-Math.PI / 2), M.white, -54 + i * 4, 0.02, 24);
@@ -9779,6 +9804,11 @@ class Kip {
     if (on && !this.crown) { this.crown = crownMesh(0.14); this.crown.position.set(0, 0.52, -0.03); this.crown.rotation.set(-0.18, 0, 0.12); this.crown.traverse((o) => { if (o.isMesh) o.castShadow = true; }); this.bones.head.add(this.crown); }
     if (this.crown) this.crown.visible = !!on;
   }
+  // new shoes: null for the old reds; a second colour for the other foot
+  setShoes(a, b = null) {
+    const g = this.shoes.geometry, c = g.attributes.color, R = g.userData.ranges, red = new THREE.Color(0xd8333f); this._shoe ||= [red.clone(), red.clone()]; const want = [new THREE.Color(a ?? 0xd8333f), new THREE.Color(b ?? a ?? 0xd8333f)];
+    Object.values(R).forEach(([i0, i1], s) => { const o = this._shoe[s], w = want[s]; for (let i = i0; i < i1; i++) if (Math.abs(c.getX(i) - o.r) < 0.004 && Math.abs(c.getY(i) - o.g) < 0.004 && Math.abs(c.getZ(i) - o.b) < 0.004) c.setXYZ(i, w.r, w.g, w.b); this._shoe[s] = w; }); c.needsUpdate = true;
+  }
   setHoodie(hex) {
     if (hex === HOODIES[7] || this.nameTag) { // KIP, in big knitted letters across his back
       if (!this.nameTag) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); x.font = '900 108px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = '#1a1220'; x.strokeText('KIP', 128, 68); x.fillStyle = '#fff3dc'; x.fillText('KIP', 128, 68); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(200,140,120,.55)'; x.lineWidth = 3; for (let i = -128; i < 256; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 128); x.stroke(); }
@@ -10233,13 +10263,16 @@ function buildGeometry() {
   return g;
 }
 
+// her paint (js/wardrobe.js) is a texture over the ball; every other form, and no paint, uses plain white
+const PLAIN = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); PLAIN.colorSpace = THREE.SRGBColorSpace; PLAIN.needsUpdate = true;
+
 class Moxie {
   constructor(scene, world, fx, audio) {
     this.world = world; this.fx = fx; this.audio = audio;
     this.group = new THREE.Group(); // positioned at sphere center (or board centre)
     this.spin = new THREE.Group(); this.group.add(this.spin);
     this.geo = buildGeometry();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true, map: PLAIN });
     this.mat.onBeforeCompile = (sh) => {
       attachLook(sh);
       sh.uniforms.rimColor = rimUniform;
@@ -10437,7 +10470,8 @@ class Moxie {
     // glass: see-through, no ink outline (it would show through), a cold glint that drifts over it
     this.mat.opacity = 1 - tc * 0.45; this.ol.visible = tc < 0.5; this.mat.depthWrite = tc < 0.5;
     const P = this.props;
-    const want = new THREE.Color(this.away ? 0xb98a55 : P.color);
+    const painted = this.paint && this.form === 'ball' && !this.away && this.state !== 'ridden', skin = painted ? this.paint : PLAIN; if (this.mat.map !== skin) this.mat.map = skin;
+    const want = new THREE.Color(this.away ? 0xb98a55 : painted ? 0xffffff : P.color);
     if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
     this.mat.color.lerp(want, 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
@@ -18222,9 +18256,12 @@ const ROUTES = [
   { name: 'Gutter Street', area: 'street', pts: [[-30, 30.6], [20, 30.6]], loop: false, n: 4 },
   { name: 'the diner', area: 'diner', pts: [[52, 48.6], [66, 48.6]], loop: false, n: 2 },
   { name: 'the dock', area: 'yard', pts: [[68, 106.6], [104, 106.6]], loop: false, n: 2 },
-  { name: 'Rust Avenue', area: 'street', pts: [[-119.4, -11.5], [-119.4, 12]], loop: false, n: 3 },
+  { name: 'Rust Avenue', area: 'street', pts: [[-119.4, -11.5], [-119.4, 3.4]], loop: false, n: 3 },
   { name: 'the canal road', area: 'street', pts: [[-48, -58.4], [-6, -58.4]], loop: false, n: 2, go: 'jog' },
   { name: 'the waste ground', area: 'street', pts: ring(-52, 72, 4.4), loop: true, n: 3, go: 'tag' },
+  // the Galleria: shoppers, once there's something to shop for (need: how many shops must be open; js/mall.js)
+  { name: 'the mall floor', area: 'mall', pts: [[-94.6, -21], [-62.4, -21], [-62.4, -9.4], [-62.4, 21], [-94.6, 21]], loop: true, n: 6, need: [1, 2, 3, 4, 5, 6] },
+  { name: 'the balcony', area: 'mall', pts: [[-94.4, -22], [-94.4, 22]], loop: false, n: 3, y: 8, need: [2, 4, 7] },
   { name: 'the boardwalk', area: 'pier', pts: [[962, 110], [962, 146], [1001, 146], [1001, 110]], loop: true, n: 5 },
   { name: 'the tide line', area: 'pier', pts: [[1054, 84], [1054, 118]], loop: false, n: 2, go: 'jog' },
   { name: 'the pier', area: 'pier', pts: [[1040, 130.4], [1062, 130.4]], loop: false, n: 2, y: 9 },
@@ -18234,6 +18271,7 @@ const ROUTES = [
   { name: 'the terrace', area: 'hill', pts: [[-1088, -145], [-1061, -145], [-1061, -117], [-1088, -117]], loop: true, n: 3, y: 40 },
   { name: 'platform one', area: 'station', pts: [[-1877, 110], [-1852, 110]], loop: false, n: 2, y: 6 },
   { name: 'the long platform', area: 'station', pts: [[-1886, 173.5], [-1804, 173.5]], loop: false, n: 3, y: 6 },
+  { name: 'the flats road', area: 'flats', pts: [[-2574, 143.6], [-2574, 112]], loop: false, n: 2 },
 ];
 // people with a place to be: [x, z, yaw (the way they face), what they do, more]; the acts are in ACTS below
 const SPOTS = [
@@ -18263,6 +18301,16 @@ const SPOTS = [
   [76, 105.4, PI / 2, 'clip', { held: 65, hat: 24, top: 41 }], [90, 105.3, 0.2, 'sweep', { held: 64, hat: 24, top: 47 }],
   // Lot 9, Rust Avenue, the half-court, the Deep End
   [-62.4, -39.2, 0.4, 'clip', { held: 65, hat: 20, top: 41 }], [-121.4, -14, PI / 2, 'lean', { hat: 36, top: 48 }], [-121, -26, PI / 2, 'water', { held: 72, hat: 23, top: 40 }], [107.0, 44.6, PI / 2, 'watch', { hat: 25, top: 43 }], [107.0, 46.2, PI / 2, 'clap'], [104.4, 69.6, -PI / 2, 'read', { strap: 58, hat: 23 }], [103.4, 88, -1.2, 'talk', { grp: 5 }], [102.3, 88.7, 1.6, 'talk', { grp: 5, eyes: 36 }],
+  // the Galleria's keepers and customers: each comes with a shop
+  [-77.3, -24.6, 0, 'cook', { need: 'pretzel', area: 'mall', top: 40, hat: 26, held: 69, sp: 6 }], [-76.6, -21.9, PI, 'eat', { need: 'pretzel', area: 'mall' }], [-75.7, -21.4, PI - 0.3, 'wait', { need: 'pretzel', area: 'mall', kid: 1 }], [-80.9, -23.2, PI, 'shop', { need: 'pretzel', area: 'mall', held: 62 }],
+  [-89.7, -24.6, 0, 'serve', { need: 'hats', area: 'mall', top: 45, hat: 23, sp: 8 }], [-93.2, -23.3, PI, 'shop', { need: 'hats', area: 'mall', hat: 29 }], [-92.1, -23, PI + 0.3, 'phone', { need: 'hats', area: 'mall', held: 60, hat: 22 }],
+  [-64.7, -24.6, 0, 'serve', { need: 'round', area: 'mall', top: 40, hat: 28, sp: 1 }], [-68.2, -23.2, PI, 'point', { need: 'round', area: 'mall', kid: 1, held: 68 }],
+  [-80.7, 24.6, PI, 'serve', { need: 'shoes', area: 'mall', top: 48, eyes: 35, sp: 4 }], [-77.3, 23.2, 0, 'shop', { need: 'shoes', area: 'mall', held: 62, bottom: 51 }], [-76.2, 23, 0.2, 'fidget', { need: 'shoes', area: 'mall', kid: 1 }],
+  [-93.1, 24.6, PI, 'serve', { need: 'tapes', area: 'mall', top: 43, hat: 31, eyes: 35, sp: 5 }], [-89.7, 23.2, 0, 'read', { need: 'tapes', area: 'mall', strap: 58 }], [-68.1, 24.6, PI, 'serve', { need: 'glow', area: 'mall', bottom: 51, hat: 30, eyes: 36, sp: 3 }], [-64.8, 23.1, 0, 'film', { need: 'glow', area: 'mall', held: 60 }],
+  [-96.6, -1.7, PI / 2, 'serve', { need: 'arcade', area: 'mall', y: 8, top: 47, hat: 31, sp: 2 }], [-94.6, 1.5, -PI / 2, 'dance', { need: 'arcade', area: 'mall', y: 8, kid: 1 }], [-94.2, 2.7, -PI / 2, 'watch', { need: 'arcade', area: 'mall', y: 8, held: 77, kid: 1 }],
+  [-71.4, 1.2, 1.4, 'talk', { need: 3, area: 'mall', grp: 8, held: 62 }], [-70.4, 1.7, -2, 'talk', { need: 3, area: 'mall', grp: 8, strap: 55 }], [-87, 13, 2.6, 'busk', { need: 4, area: 'mall', strap: 57, hat: 23, sp: 8 }], [-85.8, 10.9, -0.6, 'dance', { need: 5, area: 'mall', bottom: 50 }], [-88.6, 11.2, 0.8, 'clap', { need: 4, area: 'mall' }], [-63.6, 5.6, 0.9, 'clip', { need: 7, area: 'mall', held: 65, top: 45 }],
+  // Rust Flats: people who come out here for the quiet
+  [-2571, 126.4, 0.5, 'talk', { grp: 9, hat: 24, top: 41 }], [-2570.2, 127.5, -2.4, 'talk', { grp: 9, held: 61, top: 47 }], [-2600.6, 111.4, PI, 'clip', { held: 65, top: 41, hat: 20 }], [-2579.2, 122.4, -PI / 2, 'watch', { held: 77, hat: 31 }], [-2579, 126, -PI / 2, 'film', { held: 66 }], [-2632, 62, 0.6, 'kite', { kid: 1, hat: 20 }], [-2634.6, 60.6, 0.8, 'point', { hat: 23 }], [-2646, 74, 2.2, 'busk', { strap: 57, hat: 20 }], [-2592, 41, 0.2, 'sweep', { held: 64, top: 47, hat: 24 }], [-2572, 40.6, -0.4, 'read', { strap: 58, hat: 23 }], [-2790, 8, 2.9, 'eat', { held: 74 }], [-2788.6, 8.4, 3.0, 'watch', { hat: 21 }], [-2786, 7.2, 3.1, 'film', { held: 66 }],
   // Saltwater Pier: the kiosk, the beach, the end of the pier
   [983, 93.2, 0, 'wait', { hat: 23 }], [984.6, 93.0, 0.1, 'eat', { held: 67, kid: 1 }], [1022, 112, PI / 2, 'lie', { strap: 78, eyes: 36 }], [1024.5, 114.4, PI / 2, 'lie', { strap: 78, eyes: 36, bottom: 0 }], [1035, 147, 2.4, 'dig', { kid: 1, hat: 23 }], [1036.4, 146.2, -2, 'dig', { kid: 1 }], [1049, 151, PI / 2, 'surfer', { held: 75, eyes: 36 }], [1096.4, 119, PI / 2, 'fish', { held: 70, hat: 23, y: 9 }], [1096.4, 125, PI / 2, 'fish', { held: 70, hat: 20, y: 9 }], [1000.5, 151, 1.4, 'film', { held: 66, hat: 23 }], [975, 136, -0.6, 'busk', { strap: 57, hat: 36, eyes: 36 }], [976.4, 138.4, -2.6, 'dance', { bottom: 50 }],
   // Coyote Dam: the filling station, the motel pool, tourists
@@ -18318,6 +18366,7 @@ const ACTS = {
   squeegee(A, p, t) { const k = S(t * 1.5); arm(A, L, -1.7 + k * 0.35, 0.35, 0, -0.5); arm(A, R, -2.0 + k * 0.45, 0.25, 0, -0.35); A[HX] = -0.3; A.wipe = k; },
   water(A, p, t) { arm(A, L, 0.05, 0, 0.15, -0.3); arm(A, R, -0.95, 0.1, 0.05, -0.35); A[LEAN] = 0.18; A[HX] = 0.3; A[TURN] = S(t * 0.7 + p.phase) * 0.35; A.pour = 1; },
   lean(A, p, t) { ACTS.idle(A, p, t); arm(A, L, -0.15, 0.7, 0.05, -1.55); arm(A, R, -0.15, 0.7, 0.05, -1.55); A[LEAN] = -0.1; A[HR] = -0.45; A[KR] = 0.95; },
+  kite(A, p, t) { const k = S(t * 1.3 + p.phase); arm(A, L, -2.2 + k * 0.15, 0.3, 0.1, -0.5); arm(A, R, -2.35 + k * 0.2, 0.3, 0.1, -0.35); A[LEAN] = -0.12 + k * 0.05; A[HX] = -0.42; A[HY] = k * 0.2; A.glad = 1; },
   thumb(A, p, t) { ACTS.idle(A, p, t); arm(A, L, -1.35 + S(t * 2) * 0.08, -0.4, 0.2, -0.1); A[HY] = 0.6; },
   dig(A, p, t) { const k = S(t * 4 + p.phase); arm(A, L, -1.1 + k * 0.3, 0.2, 0, -0.35); arm(A, R, -1.1 - k * 0.3, 0.2, 0, -0.35); A[HL] = A[HR] = -1.9; A[KL] = A[KR] = 2.4; A[LIFT] = -0.42; A[LEAN] = 0.3; A[HX] = 0.1; },
   fish(A, p, t) { const k = now(t, p, 12, 1.4); arm(A, L, -0.8 - k * 0.6, 0.45, 0, -0.75); arm(A, R, -0.6 - k * 0.6, 0.35, 0, -0.95); A[LEAN] = -k * 0.15; A[HY] = S(t * 0.4 + p.phase) * 0.4; A.rod = 0.9 - k * 0.7; },
@@ -18349,9 +18398,9 @@ class Townsfolk {
       const segs = [], pts = rt.loop ? [...rt.pts, rt.pts[0]] : rt.pts; let len = 0;
       for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, bx, bz, l, s0: len }); len += l; }
       rt.segs = segs; rt.len = len; const go = rt.go || 'walk';
-      for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
+      for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, need: rt.need?.[k], s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
     }
-    const seats = {}; for (const [x, z, yaw, act, o = {}] of SPOTS) { const p = mk({ x, z, yaw, home: yaw, act, area: x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
+    const seats = {}; for (const [x, z, yaw, act, o = {}] of SPOTS) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
     for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, this.topOf(p)); // ground heights for the standers
     this.check(); this.build();
   }
@@ -18395,17 +18444,19 @@ class Townsfolk {
   }
 
   // a big banked combo near people: they cheer
+  // somebody who only turns up once a shop (or enough of them) is open
+  away(p) { const m = this.g.mall; return p.need !== undefined && !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
   onBank(score) {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
-    for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
+    for (const p of this.people) if (!p.hid && Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 16) { p.cheer = 1.6 + Math.random() * 0.4; n++; }
     if (n >= 3 && this.cheerT <= 0 && !this.g.opening?.hush) { this.g.hud.toast(['The crowd goes wild!', 'Somebody whistles!', 'People are watching!'][Math.floor(Math.random() * 3)], 'good'); this.cheerT = 12; }
     this.lastCheer = n; if (n) this.g.chatter?.crowd('cheer', score);
   }
   // Kip goes down hard: people near wince
-  onBail() { const P = this.g.player.pos; let n = 0; for (const p of this.people) if (Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 13) { p.ouch = 1.3 + Math.random() * 0.4; n++; } if (n) this.g.chatter?.crowd('ouch'); return n; }
+  onBail() { const P = this.g.player.pos; let n = 0; for (const p of this.people) if (!p.hid && Math.hypot(p.x + p.ox - P.x, p.z + p.oz - P.z) < 13) { p.ouch = 1.3 + Math.random() * 0.4; n++; } if (n) this.g.chatter?.crowd('ouch'); return n; }
   // whoever is nearest to a point and could say something
-  nearest(at, R = 6, ok = null) { let b = null, bd = R; for (const p of this.people) { const d = Math.hypot(p.x + p.ox - at.x, p.z + p.oz - at.z); if (d < bd && Math.abs(p.y - at.y) < 3 && (!ok || ok(p))) { b = p; bd = d; } } return b; }
+  nearest(at, R = 6, ok = null) { let b = null, bd = R; for (const p of this.people) { if (p.hid) continue; const d = Math.hypot(p.x + p.ox - at.x, p.z + p.oz - at.z); if (d < bd && Math.abs(p.y - at.y) < 3 && (!ok || ok(p))) { b = p; bd = d; } } return b; }
 
   update(dt) {
     const g = this.g, P = g.player, kp = P.pos, cam = g.camera.position, t = this.time = g.entities?.time ?? 0;
@@ -18413,6 +18464,7 @@ class Townsfolk {
     const fast = P.speedH > 2.2, quiet = g.cine?.on || g.dlg || g.opening?.hush; let vis = 0;
     const far = this._far ||= [], near = this._near ||= []; far.length = near.length = 0;
     for (const p of this.people) {
+      if (p.need !== undefined && (p.hid = this.away(p))) { p.fresh = true; p.dd = 1e9; continue; }
       // walk the route (people pause while Kip is right next to them, and stop now and then of their own accord)
       if (p.rt) {
         const hold = p.cheer > 0 || p.ouch > 0 || p.wave > 0, by = Math.hypot(p.x - kp.x, p.z - kp.z) < 2.2, rest = p.go === 'walk' && (p.stop -= dt) < 0; if (p.stop < -3.2) p.stop = 9 + Math.random() * 16;
@@ -18430,7 +18482,7 @@ class Townsfolk {
         if (p.hop <= 0) { p.hop = 0.35; p.dodged = (p.dodged || 0) + 1; p.shock = 1.1; if (!quiet) g.chatter?.dodge(p); }
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.shock = (p.shock || 0) - dt; if (d < 5.5 && level && !quiet && !fast && p.waveCD <= 0 && Math.abs(want) < 1.2 && !['busk', 'sit', 'sleep', 'lie', 'read', 'film', 'dance', 'cook'].includes(p.act)) { p.waveCD = 26 + Math.random() * 25; if (p.held !== 73) p.wave = 1.5; }
-      if (dd < 200 && g.cine?.blocks(wx, wz)) continue; (dd > NEAR * NEAR ? far : near).push(p); // the near ones fill the front slots: only they get an ink outline
+      if (dd < 200 && g.cine?.blocks(wx, wz) && !g.cine.scene?.cast?.includes(p)) continue; /* (unless they're in the scene) */ (dd > NEAR * NEAR ? far : near).push(p); // the near ones fill the front slots: only they get an ink outline
     }
     if (near.length + far.length > this.max) far.sort((a, b) => a.dd - b.dd); const lim = this.max; for (const k of this.kits) k.start();
     for (const p of near) if (vis < lim) this.pose(p, vis++, t, dt, true); const nn = vis; for (const p of far) if (vis < lim) this.pose(p, vis++, t, dt, false); for (const k of this.kits) k.finish();
@@ -18646,6 +18698,9 @@ const LOOSE = [
   ['tyre', 1791.6, -164.6], ['tyre', 1791.6, -164.5, 3, 1], ['tyre', 1792.6, -163.6], ['tin', 1775, -163], ['bucket', 1793.2, -169.4], ['cone', 1812, -122.8], ['cone', 1814, -122.7], ['case', 1799.2, -121.4], ['ball', 1859, -98.5], ['chair', 1866.8, -92.8], ['bottle', 1846.6, -107.4],
   // Mission Hill
   ['pot', -1100.4, -96], ['pot', -1100.6, -94.6], ['pot', -1052.6, -96.8], ['melon', -1014, -96.4], ['melon', -1014.7, -96.7], ['box', -1015.4, -96.5], ['ball', -1040, -80], ['bottle', -1041.2, -171.4], ['pot', -1068.6, -166.6],
+  // the Galleria, and Rust Flats
+  ['box', -96.6, -13.6], ['box', -96.4, -12.9], ['bucket', -96.4, 15.4], ['tin', -72.6, -13.8], ['bag', -61, -24.6], ['ball', -69.4, 14.6],
+  ['tyre', -2606, 111.6], ['tyre', -2606, 111.7, 3, 1], ['tyre', -2607.2, 112.4], ['cone', -2577, 141], ['cone', -2577, 139], ['cone', -2577, 137], ['tin', -2570, 128.6], ['ball', -2637, 64.6], ['chair', -2791.4, 7], ['chair', -2787.2, 9.2], ['bucket', -2591, 42.6], ['box', -2590, 42],
   // Junction Yard
   ['case', -1867, 111.8, 6], ['case', -1833.8, 111.9, 6], ['case', -1833.1, 111.8, 6], ['box', -1822, 111.6, 6], ['tyre', -1890, 148], ['box', -1804.6, 141], ['box', -1805.2, 142], ['box', -1804.9, 141.5, 3, 1], ['tin', -1852, 171.4, 6], ['bag', -1886, 171, 6],
 ];
@@ -18727,7 +18782,8 @@ class SkyLife {
     this.birds = [0, 1, 2, 3].map((i) => { const b = new THREE.Group(), body = mesh([[sph(0.34, 9, 6).scale(1, 0.7, 2.6), 0x3a2a30], [at(sph(0.17, 7, 5), 0, 0.02, 0.98), 0xe08a7a], [at(box(0.6, 0.05, 0.7), 0, 0, -0.95), 0x3a2a30]]); b.add(body); b.w = [-1, 1].map((s) => { const w = new THREE.Group(), m = mesh([[at(box(2.0, 0.06, 0.75), s * 1.05, 0, 0.05), 0x4a3640], [at(box(0.8, 0.05, 0.5), s * 2.3, 0, -0.1), 0x2a1e26]]); w.add(m); b.add(w); return w; }); b.scale.setScalar(1.35); b.k = i; S.add(b); return b; });
     // ---- a goods train behind Junction Yard
     this.goods = new THREE.Group(); const C = [0xb8483a, 0x3f7f8a, 0xd8a03a, 0x6a5a8a, 0x8a4a3a, 0x4a7a5a]; for (let i = 0; i < 9; i++) { const c = mesh(i ? [[at(box(11.4, 3.6, 2.8), 0, 2.7, 0), C[i % 6]], [at(box(11.8, 0.4, 2.6), 0, 0.7, 0), 0x2a2834], ...[-4, 0, 4].map((x) => [at(box(0.18, 3.5, 2.9), x, 2.7, 0), 0x3a3040])] : [[at(box(11, 3, 2.7), 0, 2.4, 0), 0x3f4a6a], [at(box(3.4, 1.6, 2.8), -3, 4.4, 0), 0x3f4a6a], [at(box(11.8, 0.5, 2.6), 0, 0.7, 0), 0x2a2834], [at(box(0.2, 1.2, 2.72), 5.5, 2, 0), 0xffd23f]]); c.position.x = -i * 12.4; this.goods.add(c); } S.add(this.goods); this.goodsX = -260;
-    this.all = { city: [trestle, this.train, bl], pier: [pl], canyon: this.birds, hill: [ba], yard: [this.goods] }; this.where = null; this.update(0);
+    this.all = { city: [trestle, this.train, bl], pier: [pl], canyon: this.birds, hill: [ba], yard: [this.goods] }; this.where = null; // three kites over Rust Flats, tails and all
+    this.kites = [0, 1, 2].map((i) => { const k = new THREE.Group(), c = [0xff4fa3, 0xffd23f, 0x35d6e8][i], d = [0xfff3dc, 0xe0504a, 0xff7a2f][i]; const sail = new THREE.BufferGeometry().setFromPoints([V3(0, 1.5, 0), V3(-1, 0.3, 0.18), V3(0, 0.3, 0), V3(0, 1.5, 0), V3(0, 0.3, 0), V3(1, 0.3, 0.18), V3(0, -1.5, 0), V3(0, 0.3, 0), V3(-1, 0.3, 0.18), V3(0, -1.5, 0), V3(1, 0.3, 0.18), V3(0, 0.3, 0)]); sail.computeVertexNormals(); const col = []; for (let v = 0; v < 12; v++) { const q = new THREE.Color(v < 3 || v > 8 ? c : d); col.push(q.r, q.g, q.b); } sail.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); k.add(new THREE.Mesh(sail, this.sailM ||= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); k.bows = [0, 1, 2, 3, 4, 5].map((n) => { const b = mesh([[box(0.42, 0.14, 0.03), n % 2 ? c : d]]); k.add(b); return b; }); k.scale.setScalar(1.7); S.add(k); return k; }); this.all.flats = this.kites; this.update(0);
   }
   update(dt) {
     const g = this.g, id = g.districts?.current.id || 'city', t = this.t += dt, cam = g.camera.position; if (id !== this.where) { this.where = id; for (const k in this.all) for (const o of this.all[k]) o.visible = k === id; }
@@ -18738,6 +18794,7 @@ class SkyLife {
       const P = this.plane, u = ((t * 13 + 190) % 420) - 210; P.position.set(1098 + Math.sin(t * 0.2) * 6, 30 + Math.sin(t * 0.7) * 1.2, 130 + u); P.rotation.set(Math.sin(t * 0.9) * 0.05, -PI / 2, 0); this.pp.rotation.x = t * 34; const p = this.bg.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 0.5 + t * 7) * 0.32); p.needsUpdate = true;
     } else if (id === 'hill') { const B = this.balloon; B.position.set(-1030 + Math.cos(t * 0.03) * 62, 34 + Math.sin(t * 0.16) * 3.4, -196 + Math.sin(t * 0.03) * 26); B.rotation.y = t * 0.06; this.fire.visible = t % 9 < 1.3; this.fire.scale.set(1, 0.8 + Math.sin(t * 40) * 0.2, 1); }
     else if (id === 'canyon') this.birds.forEach((b, i) => { const R = 17 + i * 7, a = t * (0.26 - i * 0.03) + i * 1.7; b.position.set(1826 + Math.cos(a) * R, 27 + i * 3.4 + Math.sin(t * 0.4 + i) * 1.5, -146 + Math.sin(a) * R); b.rotation.set(0, -a, 0); b.rotation.z = 0.28; const f = Math.sin(t * 0.5 + i * 2) > 0.7 ? Math.sin(t * 8 + i) * 0.45 : 0.14; b.w[0].rotation.z = -f; b.w[1].rotation.z = f; });
+    else if (id === 'flats') this.kites.forEach((k, i) => { const a = t * (0.5 + i * 0.07) + i * 2; k.position.set(-2618 + i * 15 + Math.sin(a) * 4, 19 + i * 5 + Math.sin(a * 1.7) * 2.2, 78 + i * 9 + Math.cos(a) * 3); k.rotation.set(0.5, 0.5 + Math.sin(a * 0.8) * 0.4, Math.sin(a * 1.3) * 0.35); k.bows.forEach((b, n) => { b.position.set(Math.sin(t * 3 + n * 0.8 + i) * 0.12 * n, -1.75 - n * 0.42, -n * 0.1); b.rotation.z = Math.sin(t * 4 + n) * 0.6; }); });
     else if (id === 'yard') { this.goodsX += 7.5 * dt; if (this.goodsX > 330) this.goodsX = -330; this.goods.position.set(-1830 + this.goodsX, 0, 58); }
   }
 }
@@ -18759,10 +18816,12 @@ class Soundscape {
     const g = this.g, A = g.audio; if (!A?.ctx) return; const on = g.state === 'play' && !g.cine?.on, kp = g.player.pos, t = g.entities.time, id = g.districts?.current.id;
     if (!A.loops.crowd && A._noiseLoop) A.loops.crowd = A._noiseLoop('bandpass', 420, 1.4);
     // the murmur: how many people are near
-    this.poll = (this.poll || 0) - dt; if (this.poll <= 0) { this.poll = 0.4; let k = 0; this.busker = null; let bd = 21; g.townsfolk.people.forEach((p, i) => { const d = Math.hypot(p.x - kp.x, p.z - kp.z); if (d < 15) k += 1 - d / 15; if (p.act === 'busk' && d < bd) { bd = d; this.busker = p; this.bd = d; this.tune = i % TUNES.length; } }); this.crowd = on ? Math.min(1, k / 7) : 0; A.setLoop('crowd', this.crowd * 0.022, 380 + Math.sin(t * 0.7) * 90); }
+    this.poll = (this.poll || 0) - dt; if (this.poll <= 0) { this.poll = 0.4; let k = 0; this.busker = null; let bd = 21; g.townsfolk.people.forEach((p, i) => { if (p.hid) return; const d = Math.hypot(p.x - kp.x, p.z - kp.z); if (d < 15) k += 1 - d / 15; if (p.act === 'busk' && d < bd) { bd = d; this.busker = p; this.bd = d; this.tune = i % TUNES.length; } }); this.crowd = on ? Math.min(1, k / 7) : 0; A.setLoop('crowd', this.crowd * 0.022, 380 + Math.sin(t * 0.7) * 90); }
     if (!on) return;
     // the busker: an eighth note every 0.263 s, louder as you come closer
     const s = Math.floor(t / 0.2632); if (s !== this.step) { this.step = s; if (this.busker && !(this.busker.cheer > 0)) { const v = Math.max(0, 1 - this.bd / 21) ** 1.5 * 0.085, q = s % 16, bar = Math.floor(s / 8) % 4, n = TUNES[this.tune][q]; if (v > 0.002) { if (n) { A.tone(N(n), N(n) * 0.998, 0.42, 'triangle', v); A.tone(N(n) * 2, N(n) * 2, 0.16, 'sine', v * 0.35); } if (q % 4 === 0) { A.tone(N(BASS[bar] + 12), N(BASS[bar] + 12), 0.5, 'triangle', v * 0.7); } if (q % 4 === 2) A.noise(0.03, 2600, v * 0.5, 'highpass'); } } }
+    // the mall's own music, the sort nobody admits to liking: slower, softer, only indoors, and only once it's open
+    const h = Math.floor(t / 0.36); if (g.player.indoor && g.mall?.count && !this.busker && h !== this.mh) { this.mh = h; const q = h % 32, M = [67, 0, 71, 0, 74, 0, 71, 72, 69, 0, 0, 0, 67, 0, 64, 0, 65, 0, 69, 0, 72, 0, 69, 71, 67, 0, 0, 0, 0, 0, 0, 0], R = [48, 45, 41, 43], v = 0.008 + g.mall.count * 0.0012; if (M[q]) { A.tone(N(M[q]), N(M[q]) * 0.999, 0.6, 'sine', v * 1.5); A.tone(N(M[q] + 12), N(M[q] + 12), 0.25, 'triangle', v * 0.3); } if (q % 8 === 0) A.tone(N(R[q / 8]), N(R[q / 8]), 1.6, 'triangle', v); if (q % 8 === 4) for (const i of [16, 19, 23]) A.tone(N(R[(q - 4) / 8] + i), N(R[(q - 4) / 8] + i), 0.9, 'sine', v * 0.45); if (q % 2) A.noise(0.03, 5200, v * 0.35, 'highpass'); }
     const night = (g.tod?.k ?? 0) > 0.6; this.chirpT -= dt; if (night && id !== 'pier' && this.chirpT <= 0) { this.chirpT = 0.9 + Math.random() * 2.2; for (let i = 0; i < 3; i++) A.tone(4300, 4200, 0.03, 'sine', 0.011, i * 0.055); }
     this.next -= dt; if (this.next <= 0) { this.next = 7 + Math.random() * 13; if (id === 'pier') { const b = 900 + Math.random() * 200; for (let i = 0; i < 2 + Math.random() * 3; i++) { A.tone(b * 1.15, b * 0.8, 0.22, 'sawtooth', 0.014, i * 0.27); A.tone(b * 1.7, b * 1.2, 0.2, 'sine', 0.012, i * 0.27); } } else if (id === 'hill') { for (const [m, k] of [[1, 0.05], [2.01, 0.022], [2.99, 0.012]]) A.tone(294 * m, 292 * m, 2.6, 'sine', k); this.next += 14; } else if (id === 'canyon') A.noise(1.8, 520, 0.03, 'bandpass', 0, 3); else if (id === 'yard') { A.tone(311, 309, 1.1, 'square', 0.009); A.tone(370, 368, 1.1, 'square', 0.009); } else if (g.skylife?.rumble > 0.15) { A.tone(277, 276, 0.8, 'square', 0.010); A.tone(349, 348, 0.8, 'square', 0.010); } }
   }
@@ -18810,6 +18869,345 @@ class Routines {
 return { Routines };
 })();
 
+// ---- js/mall.js
+const __m_mall = (function () {
+"use strict";
+// THE GALLERIA REOPENS. For nine years it was a dead mall with one retired guard in it. Once Kip has been through its
+// basement, Penny turns the power back on: Pretzel Planet opens, and the other six shopfronts each get a price on an
+// easel. Pay it and the shutter goes up, the sign lights, somebody moves in behind the counter and people start coming.
+//   · Every shop sells something (js/wardrobe.js: hats, shoes, paint, trails, tapes), and Arcadia has a game (js/arcade.js).
+//   · With two shops open the escalators run; the more that open, the more shoppers there are (js/townsfolk.js: `need`).
+//   · With all seven open, Penny gets to say "Attention, shoppers" again.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { kit } = __m_folkparts;
+const { signTexture } = __m_textures;
+const { clamp } = __m_util;
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V3(0, 1, 0);
+const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), cyl = (a, b, h, x = 0, y = 0, z = 0, n = 12) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), sph = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 10, 7).scale(sx, sy, sz).translate(x, y, z), tor = (R, r, x = 0, y = 0, z = 0, n = 14) => new THREE.TorusGeometry(R, r, 6, n).translate(x, y, z);
+const ease = (t) => t * t * (3 - 2 * t);
+// [x, y, z] on the wall and the way out of it (yaw); price: to reopen it; sells: a kind from js/wardrobe.js, or something of its own
+const SHOPS = [
+  { id: 'pretzel', name: 'PRETZEL PLANET', at: [-79, 0, -26], yaw: 0, price: 0, sells: 'snack', color: '#ff8a2f', ink: '#1a1030', who: 'Twist', say: ['Nine years I\'ve kept this dough going. NINE YEARS. It has a name now.', 'First one\'s three bolts. So is the last one. It\'s three bolts.'] },
+  { id: 'hats', name: 'HAT TRICK', at: [-91.4, 0, -26], yaw: 0, price: 80, sells: 'hat', color: '#ffd23f', ink: '#2a1a3a', who: 'Brim', say: ['A head without a hat is just a neck with ideas.', 'Try anything. Please don\'t try everything.'] },
+  { id: 'round', name: 'ROUND THINGS', at: [-66.4, 0, -26], yaw: 0, price: 120, sells: 'moxie', color: '#35d6e8', ink: '#1a1030', who: 'Orla', say: ['We paint balls. That is the whole shop. I have waited NINE YEARS for a ball.', 'Oh, look at her. Oh, she\'s PERFECT. Does she hold still? She doesn\'t, does she.'] },
+  { id: 'shoes', name: 'SOLE MATES', at: [-79, 0, 26], yaw: PI, price: 80, sells: 'shoe', color: '#ff5f6d', ink: '#fff3dc', who: 'Lacey', say: ['I can hear what those shoes have been through. They\'re telling me everything.', 'Sit. No, don\'t sit. You\'re not a sitter. Stand and point.'] },
+  { id: 'tapes', name: 'VHS VAULT', at: [-91.4, 0, 26], yaw: PI, price: 150, sells: 'look', color: '#3ff2d6', ink: '#1a1030', who: 'Reel', say: ['Welcome back. You have one tape overdue. It has been nine years. The fee is... let\'s not.', 'Put one of these in and the whole WORLD goes funny. In a good way.'] },
+  { id: 'glow', name: 'AFTERGLOW', at: [-66.4, 0, 26], yaw: PI, price: 120, sells: 'trail', color: '#b06aff', ink: '#fff3dc', who: 'Ember', say: ['Everybody leaves something behind. Might as well be gorgeous.', 'Fast is good. Fast and PURPLE is better.'] },
+  { id: 'arcade', name: 'ARCADIA', at: [-98, 5, 0], yaw: PI / 2, price: 200, sells: 'arcade', color: '#ff4fa3', ink: '#fff', who: 'Token', say: ['They told me games were a phase. I kept every one of these plugged in. My electric bill is a phase.', 'Boing Hotel. Nobody\'s ever beaten the Night Manager. Fifteen hundred. Go on.'] },
+];
+const DOOR = V3(-61.2, 0, 3.9), FOUNT = V3(-74.6, 0, 13.4), STEPS = 11;
+// what's in each window: parts in the shop's own space (the window runs from x -3.4 to 0.7, shelves at 1.05 and 2.0)
+const GOODS = {
+  pretzel: () => [-2.9, -1.9, -0.9, 0.1].flatMap((x, i) => [[tor(0.21, 0.065, x - 0.1, 1.42, 0.42), 0xb8703a], [tor(0.21, 0.065, x + 0.13, 1.42, 0.44), 0xc88040], [sph(0.03, x, 1.62, 0.5), 0xfffaf0], ...(i % 2 ? [[cyl(0.2, 0.15, 0.34, x, 2.22, 0.42), 0xfff3dc], [cyl(0.205, 0.18, 0.1, x, 2.24, 0.42), 0xff8a2f]] : [[sph(0.26, x, 2.22, 0.42, 1, 0.7, 0.8), 0xc88040]])]),
+  hats: () => [[-2.9, 0xe0504a], [-1.9, 0x3f8fd4], [-0.9, 0x5fae7b], [0.1, 0xffd23f]].flatMap(([x, c], i) => [[cyl(0.05, 0.1, 0.34, x, 1.24, 0.42), 0x8a5a3a], [new THREE.SphereGeometry(0.25, 12, 6, 0, PI * 2, 0, PI / 2).translate(x, 1.42, 0.42), c], [cyl(0.36, 0.36, 0.025, x, 1.42, 0.45), c], i % 2 ? [cyl(0.03, 0.2, 0.46, x, 2.28, 0.42), 0xff7a1a] : [new THREE.SphereGeometry(0.24, 12, 6, 0, PI * 2, 0, PI / 2).translate(x, 2.08, 0.42), [0xff8ac0, 0x8a5ac8][i / 2]]]),
+  round: () => [[-2.9, 0xff7ab8], [-1.9, 0xe8803a], [-0.9, 0x7ac85a], [0.1, 0xf0a04a]].flatMap(([x, c], i) => [[sph(0.32, x, 1.4, 0.42), c], [sph(0.27, x, 2.3, 0.42), [0x3f8fd4, 0x1c1a22, 0xe8f0ff, 0x35d6e8][i]], [tor(0.17, 0.03).rotateX(PI / 2).translate(x, 1.1, 0.42), 0xfff3dc]]),
+  shoes: () => [[-2.9, 0xffd23f], [-1.9, 0x7ae0c0], [-0.9, 0x8a5ac8], [0.1, 0xe8b030]].flatMap(([x, c], i) => [0, 1].flatMap((k) => [[box(0.24, 0.2, 0.32, x + k * 0.36 - 0.18, 1.24 + 0.06, 0.38), c], [box(0.24, 0.13, 0.26, x + k * 0.36 - 0.18, 1.2 + 0.06, 0.6), c], [box(0.26, 0.05, 0.6, x + k * 0.36 - 0.18, 1.14, 0.48), 0xfff8ec]]).concat([[box(0.62, 0.3, 0.42, x, 2.2, 0.42), [0xff5f6d, 0xfff3dc, 0x3f8fd4, 0x5fae7b][i]]])),
+  tapes: () => Array.from({ length: 34 }, (_, i) => { const r = i % 17, up = i > 16; return [box(0.17, 0.5, 0.32, -3.2 + r * 0.225, up ? 2.3 : 1.35, 0.4), [0x1c1a22, 0xe0504a, 0x3f8fd4, 0xffd23f, 0x5fae7b, 0x8a5ac8, 0xff8ac0][(i * 5 + (up ? 2 : 0)) % 7]]; }),
+  glow: () => [-2.9, -1.9, -0.9, 0.1].flatMap((x, i) => [[cyl(0.1, 0.16, 0.12, x, 1.13, 0.42), 0x8a90a4], [cyl(0.13, 0.13, 0.62, x, 1.5, 0.42), [0xff7a2f, 0x4affb0, 0xff5aff, 0x9ac0ff][i]], [cyl(0.05, 0.1, 0.1, x, 1.86, 0.42), 0x8a90a4], [sph(0.2, x, 2.28, 0.42), [0xb06aff, 0xffd23f, 0x35d6e8, 0xff4fa3][i]]]),
+  arcade: () => [[-2.7, 0xff4fa3], [-1.35, 0x35d6e8], [0, 0xffd23f]].flatMap(([x, c]) => [[box(1.0, 1.9, 0.5, x, 1.25, 0.38), 0x2a2440], [box(1.02, 0.34, 0.6, x, 2.06, 0.42), c], [box(0.76, 0.6, 0.05, x, 1.6, 0.64), 0x9af0ff], [box(0.9, 0.1, 0.34, x, 1.12, 0.72), c], [sph(0.05, x - 0.2, 1.22, 0.76), 0xe0404a]]),
+};
+
+class Mall {
+  constructor(game) {
+    this.g = game; this.s = { open: {}, met: 0, all: 0 }; this.t = 0; this.seen = 0; this.wait = 0; this.units = SHOPS.map((q) => this.build(q)); this.board(); this.escalators(); this.dressing(); this.refresh();
+  }
+  get unlocked() { return this.g.missions.s.galleria === 'done'; }
+  isOpen(id) { return !!this.s.open[id]; }
+  get count() { return SHOPS.filter((q) => this.s.open[q.id]).length; }
+  get total() { return SHOPS.length; }
+  serialize() { return { open: { ...this.s.open }, met: this.s.met, all: this.s.all }; }
+  load(s) { this.s = { open: { ...(s?.open || {}) }, met: s?.met || 0, all: s?.all || 0 }; this.seen = this.wait = 0; for (const u of this.units) u.k = this.s.open[u.q.id] ? 1 : 0; this.refresh(); }
+  // a point in a shop's own space (x to the right as you face out of it, z out from the wall), in the world
+  at(u, x, y, z) { return V3(x, y, z).applyAxisAngle(UP, u.q.yaw).add(u.o); }
+
+  // ---------------------------------------------------------------- a shopfront
+  build(q) {
+    const g = this.g, S = g.scene, u = { q, o: V3(...q.at), k: 0 }, G = u.g = new THREE.Group(); G.position.copy(u.o); G.rotation.y = q.yaw; S.add(G); const vc = this.vc ||= toon(0xffffff, { cache: false, vc: true }), tone = new THREE.Color(q.color).getHex(), M = (parts, mat = vc) => { const m = new THREE.Mesh(kit([[0, ...parts]]), mat); m.geometry.computeBoundingSphere(); m.receiveShadow = true; return m; };
+    // always there: the frame, the shelves, the door
+    G.add(M([[box(0.42, 4.2, 0.9, -3.84, 2.1, 0.45), 0x4a4458], [box(0.42, 4.2, 0.9, 3.84, 2.1, 0.45), 0x4a4458], [box(0.3, 3.2, 0.86, 1.05, 1.6, 0.43), 0x4a4458], [box(8.1, 1.05, 0.96, 0, 3.72, 0.48), 0x3a3450], [box(8.2, 0.12, 1.06, 0, 4.24, 0.52), tone], [box(8.2, 0.08, 1.04, 0, 3.2, 0.5), tone], [box(4.6, 0.62, 0.84, -1.4, 0.31, 0.42), tone], [box(4.6, 0.07, 0.94, -1.4, 0.65, 0.46), 0xfff3dc], [box(4.5, 0.06, 0.6, -1.4, 1.05, 0.36), 0x8a6a4a], [box(4.5, 0.06, 0.6, -1.4, 2.0, 0.36), 0x8a6a4a]]));
+    u.back = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 3.2).translate(0, 1.6, 0.03), new THREE.MeshBasicMaterial({ color: 0x1a1626 })); G.add(u.back); u.goods = M(GOODS[q.id]()); G.add(u.goods);
+    u.door = M([[box(2.2, 3.0, 0.07, 2.45, 1.5, 0.4), 0x2a2438], [box(1.0, 2.7, 0.05, 1.93, 1.4, 0.46), 0x7ab8d0], [box(1.0, 2.7, 0.05, 2.98, 1.4, 0.46), 0x7ab8d0], [box(0.06, 0.5, 0.08, 2.3, 1.3, 0.52), 0xffd23f], [box(0.06, 0.5, 0.08, 2.62, 1.3, 0.52), 0xffd23f]]); G.add(u.door);
+    // the shutter: slats, and nine years of not being raised
+    const sl = []; for (let i = 0; i < 16; i++) sl.push([box(7.24, 0.17, 0.06, 0, -0.1 - i * 0.2, 0.8), i % 2 ? 0x6a6678 : 0x7a7688], [box(7.24, 0.04, 0.09, 0, -0.2 - i * 0.2, 0.8), 0x4a4658]); u.shut = M(sl); u.shut.position.y = 3.2; G.add(u.shut);
+    // the sign: dead, and lit
+    const tex = signTexture(q.name, q.color, q.ink, 1024, 128); u.sign = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 0.84).translate(0, 3.72, 0.985), new THREE.MeshBasicMaterial({ map: tex })); G.add(u.sign);
+    // open: an awning and a counter outside
+    const aw = []; for (let i = 0; i < 10; i++) aw.push([box(0.785, 0.05, 1.3).rotateX(0.32).translate(-3.53 + i * 0.785, 3.02, 1.6), i % 2 ? 0xfff3dc : tone]); const C = u.kiosk = new THREE.Group(); G.add(C); C.add(M(aw), M([[box(2.5, 0.96, 0.62, 1.7, 0.48, 2.3), tone], [box(2.62, 0.08, 0.74, 1.7, 1.0, 2.3), 0xfff3dc], [box(2.3, 0.3, 0.02, 1.7, 0.6, 2.62), 0xfff3dc], [box(0.5, 0.34, 0.4, 2.55, 1.2, 2.26), 0x2a2438], [box(0.36, 0.16, 0.03, 2.55, 1.32, 2.05), 0x9af0ff], [cyl(0.1, 0.08, 0.2, 0.85, 1.14, 2.3), 0x5fae7b], [sph(0.13, 0.85, 1.32, 2.3), 0x6ac05a]]));
+    // not open yet: a price on an easel
+    const pc = document.createElement('canvas'); pc.width = 256; pc.height = 340; const x = pc.getContext('2d'); x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 256, 340); x.fillStyle = q.color; x.fillRect(0, 0, 256, 74); x.fillStyle = '#1a1220'; x.textAlign = 'center'; x.font = "900 30px 'Arial Black', Impact, sans-serif"; x.fillText('REOPEN ME', 128, 48, 230); x.font = "900 30px 'Arial Black', Impact, sans-serif"; x.fillText(q.name, 128, 122, 232); x.font = "900 96px 'Arial Black', Impact, sans-serif"; x.fillText(String(q.price), 128, 234, 220); x.font = "900 34px 'Arial Black', Impact, sans-serif"; x.fillText('BOLTS', 128, 286); const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+    u.easel = new THREE.Group(); u.easel.position.set(0, 0, 1.75); u.easel.add(M([[box(0.06, 1.75, 0.06).rotateZ(0.12).translate(-0.42, 0.85, 0), 0x8a5a3a], [box(0.06, 1.75, 0.06).rotateZ(-0.12).translate(0.42, 0.85, 0), 0x8a5a3a], [box(0.06, 1.7, 0.06).rotateX(-0.25).translate(0, 0.82, -0.25), 0x8a5a3a], [box(1.02, 1.34, 0.05, 0, 1.12, 0.02), 0x3a3450]])); const pp = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 1.25), new THREE.MeshLambertMaterial({ map: pt })); pp.position.set(0, 1.12, 0.052); u.easel.add(pp); G.add(u.easel);
+    // solid: the front always, the counter only when it's there (and then it grinds)
+    const W = g.world, side = Math.abs(Math.sin(q.yaw)) > 0.5, c = this.at(u, 0, 0, 0.48), k = this.at(u, 1.7, 0, 2.3), e = this.at(u, 0, 0, 1.75); W.add({ type: 'box', x: c.x, z: c.z, y0: c.y, y1: c.y + 4.25, hx: side ? 0.48 : 4.05, hz: side ? 4.05 : 0.48 }); u.cols = [W.add({ type: 'box', x: k.x, z: k.z, y0: k.y, y1: k.y + 1.04, hx: side ? 0.37 : 1.31, hz: side ? 1.31 : 0.37 })]; u.rail = W.addRail([this.at(u, 0.4, 1.08, 2.64), this.at(u, 3.0, 1.08, 2.64)], { name: 'Shop Counter' });
+    u.easelAt = e; u.front = this.at(u, 1.7, 0, 3.4); return u;
+  }
+  // everything that depends on what's open
+  refresh() {
+    const n = this.count, un = this.unlocked; for (const u of this.units) { const on = this.isOpen(u.q.id); u.kiosk.visible = on && u.k > 0.5; u.cols.forEach((c) => { c.enabled = on; }); u.rail.enabled = on; u.easel.visible = un && !on && this.s.met > 0; this.lit(u); }
+    this.palms.forEach((p) => p.material.color.setHex(n ? 0xffffff : 0x6a6048)); this.strings.visible = n > 0; this.water.visible = n > 2; this.g.tod.shops = n / this.total; this.g.tod.apply?.(); this.banner.visible = !!this.s.all; this.draw();
+  }
+  lit(u, flick = 1) { const on = u.k * flick; u.sign.material.color.setScalar(0.16 + on * 1.25); u.back.material.color.setHex(0x1a1626).lerp(this._w ||= new THREE.Color(0xffe2ac), on * 0.92); const s = 1 - ease(clamp(u.k, 0, 1)); u.shut.visible = s > 0.02; u.shut.scale.y = Math.max(0.04, s); u.goods.visible = u.door.visible = u.k > 0.02; }
+
+  // ---------------------------------------------------------------- the rest of the building
+  board() { // the directory, by the door
+    const c = this.bc = document.createElement('canvas'); c.width = 512; c.height = 720; const t = this.bt = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const G = new THREE.Group(); G.position.copy(DOOR); G.rotation.y = PI / 2; const vc = this.vc; const m = new THREE.Mesh(kit([[0, [box(1.7, 2.5, 0.2, 0, 1.35, 0), 0x2f8a8a], [box(1.9, 0.16, 0.4, 0, 0.08, 0), 0x3a3450], [box(1.8, 0.14, 0.28, 0, 2.62, 0), 0xffd23f]]]), vc); G.add(m, new THREE.Mesh(m.geometry, outline(0.014))); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 2.14), new THREE.MeshBasicMaterial({ map: t })); f.position.set(0, 1.42, 0.106); G.add(f); this.g.scene.add(G); this.g.world.add({ type: 'box', x: DOOR.x, z: DOOR.z, y0: 0, y1: 2.65, hx: 0.16, hz: 0.88 });
+  }
+  draw() {
+    const x = this.bc.getContext('2d'); x.fillStyle = '#1a1030'; x.fillRect(0, 0, 512, 720); x.fillStyle = '#3ff2d6'; x.fillRect(0, 0, 512, 92); x.fillStyle = '#1a1030'; x.textAlign = 'center'; x.font = "900 40px 'Arial Black', Impact, sans-serif"; x.fillText('YOU ARE HERE', 256, 60, 480); x.textAlign = 'left';
+    SHOPS.forEach((q, i) => { const y = 150 + i * 76, on = this.isOpen(q.id); x.fillStyle = on ? q.color : '#4a4460'; x.beginPath(); x.roundRect(24, y - 34, 464, 62, 14); x.fill(); x.fillStyle = on ? q.ink : '#9a92b0'; x.font = "900 30px 'Arial Black', Impact, sans-serif"; x.fillText(q.name, 42, y + 8, 300); x.textAlign = 'right'; x.font = "900 24px 'Arial Black', Impact, sans-serif"; x.fillText(on ? 'OPEN' : this.unlocked && this.s.met ? `${q.price} bolts` : 'SHUT', 472, y + 7, 130); x.textAlign = 'left'; }); x.fillStyle = '#fff3dc'; x.textAlign = 'center'; x.font = '800 24px Rubik, sans-serif'; x.fillText(this.count === this.total ? 'Every single shop. Thank you, whoever you are.' : this.count ? `${this.count} open · ${this.total - this.count} to go` : 'Closed until further notice', 256, 702, 480); this.bt.needsUpdate = true;
+  }
+  escalators() { // steps that climb once there's a reason to
+    const g = box(3.12, 0.3, 0.72, 0, -0.1, 0); this.steps = new THREE.InstancedMesh(g, toon(0x8a90a4), STEPS * 2); this.steps.frustumCulled = false; this.g.scene.add(this.steps); this.ramps = [[-70, -11, -1], [-84, 11, 1]]; this.phase = 0; this._m = new THREE.Matrix4(); this.moveSteps();
+  }
+  moveSteps() { this.ramps.forEach(([x, z0, s], r) => { for (let i = 0; i < STEPS; i++) { const u = ((i + this.phase) % STEPS) / STEPS; this.steps.setMatrixAt(r * STEPS + i, this._m.makeTranslation(x, u * 5 + 0.06, z0 + s * u * 8)); } }); this.steps.instanceMatrix.needsUpdate = true; }
+  dressing() {
+    const S = this.g.scene, vc = () => toon(0xffffff, { cache: false, vc: true }); // plants in the two long planters: dead sticks' colour until the first shop opens
+    this.palms = [-6, 6].map((z) => { const p = []; for (let i = 0; i < 5; i++) { const x = -67.4 + i * 0.72, h = 0.5 + (i * 7 % 5) * 0.13; for (let k = 0; k < 6; k++) { const a = k * 1.047 + i; p.push([sph(0.3, 0, 0, 0.26, 0.34, 0.12, 1).rotateX(-0.55 - (k % 2) * 0.35).rotateY(a).translate(x, 0.62 + h * 0.6, z), k % 2 ? 0x4f9a4a : 0x6ab85a]); } p.push([cyl(0.03, 0.045, h, x, 0.6 + h / 2 - 0.1, z, 6), 0x7a5a3a]); } const m = new THREE.Mesh(kit([[0, ...p]]), vc()); m.geometry.computeBoundingSphere(); S.add(m); return m; });
+    // coloured bulbs looped along the balconies
+    const b = []; for (const z of [-19.1, 19.1]) for (let i = 0; i < 30; i++) { const x = -90.6 + i * 0.98, d = Math.abs(((i % 6) - 3) / 3); b.push([sph(0.085, x, 4.32 + d * d * 0.24 - 0.12, z), [0xff4fa3, 0xffd23f, 0x3ff2d6, 0xff8a2f][i % 4]]); } for (let i = 0; i < 28; i++) { const z = -13.4 + i, d = Math.abs(((i % 6) - 3) / 3); b.push([sph(0.085, -91.1, 4.32 + d * d * 0.24 - 0.12, z), [0xff4fa3, 0xffd23f, 0x3ff2d6, 0xff8a2f][i % 4]]); }
+    const bm = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.7, 1.7, 1.7) }); this.strings = new THREE.Mesh(kit([[0, ...b]]), bm); this.strings.frustumCulled = false; S.add(this.strings);
+    const bt = signTexture('GRAND REOPENING', '#ff4fa3', '#fff3dc', 1024, 128); this.banner = new THREE.Group(); for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.62), new THREE.MeshBasicMaterial({ map: bt })); m.position.set(-64.5 + s * 0.03, 8.2, 0); m.rotation.y = s * PI / 2; this.banner.add(m); } S.add(this.banner);
+    // the indoor fountain: dry for nine years, and grindable all that time; it runs again with three shops open
+    const F = FOUNT, W = this.g.world, ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2; ring.push(V3(F.x + Math.cos(a) * 2.2, 0.6, F.z + Math.sin(a) * 2.2)); } const fm = new THREE.Mesh(kit([[0, [new THREE.CylinderGeometry(2.3, 2.4, 0.56, 22, 1, true).translate(F.x, 0.28, F.z), 0x2f8a8a], [new THREE.TorusGeometry(2.2, 0.13, 7, 24).rotateX(PI / 2).translate(F.x, 0.55, F.z), 0xfff3dc], [cyl(2.1, 2.1, 0.04, F.x, 0.24, F.z, 22), 0x3a6a78], [cyl(0.24, 0.4, 1.5, F.x, 0.9, F.z), 0xfff3dc], [cyl(0.95, 0.3, 0.3, F.x, 1.55, F.z, 18), 0x2f8a8a], [new THREE.TorusGeometry(0.93, 0.06, 6, 18).rotateX(PI / 2).translate(F.x, 1.7, F.z), 0xfff3dc], [tor(0.42, 0.13, F.x, 2.2, F.z), 0xd8a050], [cyl(0.08, 0.12, 0.4, F.x, 1.8, F.z), 0xfff3dc]]]), vc()); fm.geometry.computeBoundingSphere(); fm.castShadow = fm.receiveShadow = true; S.add(fm);
+    this.water = new THREE.Group(); const wm = new THREE.MeshBasicMaterial({ color: 0x6adcf0, transparent: true, opacity: 0.72, depthWrite: false }); for (const [r, y] of [[2.1, 0.46], [0.88, 1.71]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-PI / 2), wm); m.position.set(F.x, y, F.z); this.water.add(m); } this.fall = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.3, 1.2, 22, 1, true), new THREE.MeshBasicMaterial({ color: 0xb8f4ff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })); this.fall.position.set(F.x, 1.08, F.z); this.water.add(this.fall); S.add(this.water);
+    W.add({ type: 'cyl', x: F.x, z: F.z, y0: 0, y1: 0.56, r: 2.3 }); W.add({ type: 'cyl', x: F.x, z: F.z, y0: 0.56, y1: 2.6, r: 0.55 }); W.addRail(ring, { name: 'Mall Fountain', loop: true });
+  }
+
+  // ---------------------------------------------------------------- scenes
+  // Penny, the first time Kip comes in after it's all over: the power's on, and one shop never really closed
+  sceneMeet() {
+    const g = this.g, S = g.scenes, u = this.units[0], pn = g.entities.npcs.find((n) => n.id === 'penny'), at = pn.p.clone(), kip = V3(-63.2, 0, 8.6), P = 'Penny'; S.stage(kip, Math.atan2(at.x - kip.x, at.z - kip.z), V3(-62.6, 0, 7.4)); pn.staged = true; pn.g.rotation.y = Math.atan2(kip.x - at.x, kip.z - at.z); const face = at.clone().add(V3(0, 1.6, 0)); let lit = 0; const d = kip.clone().sub(at).setY(0).normalize();
+    const lines = [[P, 'Beep. YOU. You broke my floor.'], [P, '...And when you did, something in the basement went CLUNK. And the lights came on.'], [P, 'Nine years I\'ve walked round this place with a torch. Look.'], ['~', '', { t: 4.4 }], [P, 'He never left either. We\'ve been passing pretzels under the shutter.'], ['Kip', 'You could open ALL of it.', { pose: 'point' }], [P, 'With what? It\'s eighty bolts just to get the hat people to pick up the phone.'], ['Moxie', '*boing.*', { t: 1.2, sfx: 'boing' }], [P, 'Beep. I\'ve put the prices on easels. No pressure. ...Some pressure.']];
+    g.cine.play({ id: 'mall_meet', lines, camera: (dt, i, t) => {
+      S.park(i === 7 ? Math.abs(Math.sin(t * 8)) * 0.4 : 0); if (i === 3) { const k = clamp((t - 0.9) / 1.9, 0, 1); if (!lit && t > 0.5) { lit = 1; g.audio.gate(); } u.k = k; this.lit(u, k > 0.9 ? 1 : Math.sin(t * 40) > 0 ? 1 : 0.2); if (lit === 1 && k >= 1) { lit = 2; this.s.open.pretzel = 1; this.refresh(); g.audio.bigCollect(); this.party(u); } const a = this.at(u, 2.4, 2.0, 8.4), b = this.at(u, 0.8, 1.9, 5.8), l = this.at(u, 0.2, 2.0, 0.6); g.cine.glide([a, l, b, l], t, 4.2); }
+      else if (i === 5) g.cine.frame(S.head(), at.clone().sub(kip).setY(0).normalize(), 2.0, 0.05, t); else if (i === 7) g.cine.frame(S.mox.clone(), d.clone().multiplyScalar(-1), 1.7, 0.1, t); else if (i === 2) { const c = V3(-61.6, 2.2, 1.2); g.cine.glide([c, V3(-79, 4.5, -8), c, V3(-84, 4.8, 8)], t, 4); } else g.cine.frame(face, d.clone().add(V3((i % 2 ? 0.35 : -0.3), 0, 0)).normalize(), 2.3, 0.06, t);
+    }, onDone: () => { pn.staged = false; this.s.open.pretzel = 1; this.s.met = 1; u.k = 1; this.refresh(); S.end(); g.hud.toast('The Galleria: six shops to reopen', 'good'); g.save(); } });
+  }
+  party(u) { const g = this.g, o = this.at(u, 0, 3, 1.6); for (let i = 0; i < 46; i++) g.fx.spawn(o.clone().add(V3((Math.random() - 0.5) * 6, Math.random(), 0).applyAxisAngle(UP, u.q.yaw)), V3((Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3), [0xff4fa3, 0x3ff2d6, 0xffd23f, 0xffffff, 0xff7a2f][i % 5], 1.8, 1.4, -3, 1, 1); for (const p of g.townsfolk.people) if (p.area === 'mall' && !p.hid) p.cheer = 2.2; }
+  reopen(u) {
+    const g = this.g, S = g.scenes, q = u.q; if (g.boltCount < q.price) { g.audio.uiBack(); g.hud.toast(`${q.price - g.boltCount} more bolts to reopen ${q.name}`); return; } g.boltCount -= q.price; this.s.open[q.id] = 1; g.save();
+    const kip = this.at(u, -1.2, 0, 4.4), to = u.o.clone().sub(kip).setY(0); S.stage(kip, Math.atan2(to.x, to.z), this.at(u, -2.4, 0, 4.2)); u.easel.visible = false; let st = 0; const who = q.who, keeper = this.at(u, 1.7, 1.42, 1.4), out = V3(0, 0, 1).applyAxisAngle(UP, q.yaw), him = g.townsfolk.people.find((p) => p.need === q.id && (p.act === 'serve' || p.act === 'cook'));
+    g.cine.play({ id: 'mall_' + q.id, cast: [him], lines: [['~', '', { t: 3.9 }], [who, q.say[0]], [who, q.say[1]]], camera: (dt, i, t) => {
+      S.park(i === 0 && t > 2.7 ? Math.abs(Math.sin(t * 8)) * 0.4 : 0); if (i === 0) { const k = clamp((t - 0.5) / 1.8, 0, 1); if (!st && t > 0.4) { st = 1; g.audio.gate(); } u.k = k; this.lit(u, k > 0.92 ? 1 : Math.sin(t * 38) > 0.1 ? 1 : 0.15); if (st === 1 && k >= 1) { st = 2; this.refresh(); g.audio.bigCollect(); this.party(u); g.cine.title(q.name, 'open for business', 'who'); } const l = this.at(u, 0, 1.9, 0.6); g.cine.glide([this.at(u, 2.6, 1.4, 8.4), l, this.at(u, 1.4, 2.0, 6.6), l], t, 3.7); } else { if (him) him.say = t < 2.6 ? 0.2 : 0; g.cine.frame(keeper, out.clone().applyAxisAngle(UP, i === 1 ? 0.3 : -0.25), 2.5, 0.08, t); }
+    }, onDone: () => { u.k = 1; this.refresh(); S.end(); g.save(); g.hud.toast(`${q.name} is open · ${this.count}/${this.total}`, 'good'); if (this.count === 2) g.hud.toast('The escalators are running!', 'good'); if (this.count === this.total && !this.s.all) this.wait = 1.6; } });
+  }
+  sceneAll() {
+    const g = this.g, S = g.scenes, P = 'Penny', pn = g.entities.npcs.find((n) => n.id === 'penny'), at = pn.p.clone(), kip = V3(-63.2, 0, 8.6), d = kip.clone().sub(at).setY(0).normalize(); this.s.all = 1; S.stage(kip, Math.atan2(at.x - kip.x, at.z - kip.z), V3(-62.6, 0, 7.4)); pn.staged = true; pn.g.rotation.y = Math.atan2(d.x, d.z); let rain = 0;
+    g.cine.play({ id: 'mall_all', lines: [[P, 'Seven shops. I counted. Then I went round and counted again.'], ['Kip', 'Go on, then. Say it.', { pose: 'shrug' }], ['~', '*bing bong.*', { t: 1.6 }], [P, 'Attention, shoppers. The Gutterglow Galleria is now... The Galleria is OPEN.', { t: 5 }], [P, 'Nine years I\'ve been practising that. My beep\'s gone all wobbly.'], [P, 'Here. It\'s my spare. You\'d make a TERRIBLE guard.', { t: 3.4 }]], camera: (dt, i, t) => {
+      S.park(i === 3 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); if (i === 2 && !rain) { rain = 1; g.audio.tone(660, 659, 0.8, 'sine', 0.12); g.audio.tone(523, 522, 1.1, 'sine', 0.12, 0.42); } if (i === 3) { this.banner.visible = true; if (rain === 1) { rain = 2; g.audio.bigCollect(); this.units.forEach((u) => this.party(u)); } if (Math.random() < 0.5) g.fx.spawn(V3(-62 - Math.random() * 26, 9, (Math.random() - 0.5) * 30), V3(0, -1.5, 0), [0xff4fa3, 0x3ff2d6, 0xffd23f][Math.floor(Math.random() * 3)], 3, 1.5, 1.2, 1, 1); const l = V3(-80, 3.4, 0); g.cine.glide([V3(-60.8, 3.0, -2), l, V3(-61.4, 7.4, 1), l], t, 5); } else if (i === 1) g.cine.frame(S.head(), d.clone().negate(), 2.0, 0.05, t); else if (i === 5) { if (rain === 2) { rain = 3; g.wardrobe.give('hat', 'guard'); g.wardrobe.wear('hat', 'guard'); g.audio.collect(9); } g.cine.frame(S.head(), d.clone().negate().add(V3(0.4, 0, 0.3)).normalize(), 2.1, 0.1, t); } else g.cine.frame(at.clone().add(V3(0, 1.6, 0)), d.clone().add(V3(i ? 0.3 : -0.25, 0, 0)).normalize(), 2.2, 0.05, t);
+    }, onDone: () => { pn.staged = false; g.wardrobe.give('hat', 'guard'); if (rain < 3) g.wardrobe.wear('hat', 'guard'); this.refresh(); S.end(); g.celebrate?.(); g.hud.toast("New hat: Penny's Spare", 'good'); g.save(); } });
+  }
+
+  // ---------------------------------------------------------------- every step
+  get calm() { const g = this.g, P = g.player; return g.state === 'play' && !g.dlg && !g.cine?.on && !g.talking && !g.opening?.hush && !g.shopCard?.on && !g.arcade?.on && !g.sessions?.active && !g.runs?.active && !g.deliveries?.active && !g.missions.challenge && !g.act3?.chase && !(g.moxie.away) && P.state === 'ground' && !P.carrying; }
+  update(dt) {
+    const g = this.g, P = g.player, p = P.pos; this.t += dt; const inside = p.x < -56 && p.x > -102 && Math.abs(p.z) < 30, n = this.count; if (!inside) { this.seen = 0; return; }
+    if (n > 1) { this.phase = (this.phase + dt * 0.62) % STEPS; this.moveSteps(); // on foot they carry you up
+      if (P.mode === 'foot' && P.state === 'ground' && !P.locked && !g.cine?.on) for (const [x, z0, s] of this.ramps) { const u = (p.z - z0) * s / 8; if (Math.abs(p.x - x) < 1.5 && u > 0.02 && u < 0.98 && Math.abs(p.y - u * 5) < 0.7) p.z += s * 1.0 * dt; } }
+    if (n > 2) { this.fall.scale.set(1 + Math.sin(this.t * 7) * 0.012, 1, 1 + Math.cos(this.t * 6) * 0.012); if ((this.dr = (this.dr || 0) - dt) <= 0 && g.camera.position.distanceTo(FOUNT) < 24) { this.dr = 0.07; const a = this.t * 9; g.fx.spawn(V3(FOUNT.x, 2.5, FOUNT.z), V3(Math.cos(a) * 1.1, 2.6, Math.sin(a) * 1.1), 0x9af0ff, 0.8, 0.8, -8, 0.4, 1); if (Math.random() < 0.3) g.audio.noise(0.09, 1700 + Math.random() * 900, 0.012 * clamp(1.6 - Math.hypot(p.x - FOUNT.x, p.z - FOUNT.z) / 14, 0, 1), 'bandpass'); } }
+    if (this.unlocked && !this.s.met) { if (this.calm && P.speedH < 9 && p.x < -59.5 && p.y < 2 && (this.seen += dt) > 0.7) { this.seen = -99; this.sceneMeet(); } return; } if (!this.s.met) return;
+    if (this.wait > 0 && this.calm) { this.wait -= dt; if (this.wait <= 0 && !this.s.all) return this.sceneAll(); } else if (this.count === this.total && !this.s.all && !(this.wait > 0)) this.wait = 1.5; if (!this.calm || g.prompts.length) return;
+    if (Math.hypot(p.x - DOOR.x, p.z - DOOR.z) < 1.9 && p.y < 1.5 && p.x > DOOR.x) return g.prompt(true, 'Read the directory', () => this.read());
+    for (const u of this.units) { if (Math.abs(p.y - u.o.y) > 1.6) continue; const q = u.q; if (this.isOpen(q.id)) { if (Math.hypot(p.x - u.front.x, p.z - u.front.z) < 1.55) return g.prompt(true, q.sells === 'snack' ? 'Buy a pretzel (3 bolts)' : q.sells === 'arcade' ? 'Play Boing Hotel' : `Shop at ${q.name}`, () => this.serve(u)); } else if (Math.hypot(p.x - u.easelAt.x, p.z - u.easelAt.z) < 2) return g.prompt(true, `Reopen ${q.name} (${q.price} bolts)`, () => this.reopen(u)); }
+  }
+  serve(u) {
+    const g = this.g, q = u.q; if (q.sells === 'snack') return this.pretzel(u); if (q.sells === 'arcade') return g.arcade.open(); if (g.player.mode !== 'foot') g.player.setMode('foot', true);
+    const kip = this.at(u, -1.5, 0, 2.7); kip.y = u.o.y + 0.02; g.player.pos.copy(kip); const M = g.moxie; M.setForm('ball', true); M.state = 'rest'; const mp = this.at(u, -0.45, 0.44, 2.95); M.pos.copy(mp); M.vel.set(0, 0, 0); this.shopping = mp; g.shopCard.open(q, { yaw: q.yaw + 0.12, cam: this.at(u, -0.1, 1.5, q.sells === 'moxie' ? 5.5 : 6.1), look: this.at(u, 0.35, 1.0, 1.4) });
+  }
+  pretzel(u) { const g = this.g, P = g.player; if (g.boltCount < 3) { g.audio.uiBack(); g.hud.toast('Three bolts. Not two. Three.'); return; } g.boltCount -= 3; g.audio.collect(3); if (P.hearts < P.maxHearts) { P.hearts++; g.hud.hearts(P.hearts, P.maxHearts); } g.kip.squash?.kick?.(4); g.fx.burst?.(P.pos.clone().add(V3(0, 1.1, 0)), 0xd88a4a, 8, 2); const L = ['Mmf. Salty. Good salty.', 'Moxie: *sniff sniff.* She wants one. She hasn\'t got a mouth. Has she got a mouth?', 'It\'s warm. It\'s been warm for nine years.', 'Best three bolts in the city.', 'It\'s shaped like a hug.']; g.hud.toast(L[this.eaten = ((this.eaten ?? -1) + 1) % L.length], 'good'); g.save(); }
+  read() { const g = this.g, left = SHOPS.filter((q) => !this.isOpen(q.id)); g.dialog([['~', this.count === this.total ? 'Seven shops, all lit. At the bottom, in felt tip: "KIP + MOXIE DID THIS".' : `Open: ${SHOPS.filter((q) => this.isOpen(q.id)).map((q) => q.name).join(', ')}.`], ...(left.length ? [['~', `Still shut: ${left.map((q) => `${q.name} (${q.price})`).join(', ')}.${left.some((q) => q.id === 'arcade') ? ' ARCADIA is upstairs.' : ''}`]] : [])]); }
+}
+return { SHOPS, Mall };
+})();
+
+// ---- js/wardrobe.js
+const __m_wardrobe = (function () {
+"use strict";
+// WARDROBE: what bolts buy. Hats, shoes, paint for Moxie, trails for the board, and tapes that change the whole
+// picture. All for looks, never for stats. Sold in the Galleria's shops (js/mall.js), kept in the save, and changed any time under
+// Pause → Style & Records. Browsing in a shop tries each thing on straight away; leaving without buying puts it back.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { kit } = __m_folkparts;
+const { glyph } = __m_glyphs;
+
+const PI = Math.PI, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 14, o = false) => new THREE.CylinderGeometry(a, b, h, n, 1, o), sph = (r, a = 14, b = 9) => new THREE.SphereGeometry(r, a, b), dome = (r, k = 0.5) => new THREE.SphereGeometry(r, 18, 8, 0, PI * 2, 0, PI * k), tor = (R, r, n = 18, a = PI * 2) => new THREE.TorusGeometry(R, r, 7, n, a), cone = (r, h, n = 12) => new THREE.ConeGeometry(r, h, n);
+// hats: parts in head space with the crown of his head at y = 0
+const HATS = {
+  cap: () => [[dome(0.235).scale(1.05, 0.82, 1.05), 0x3f8fd4], [cyl(0.17, 0.17, 0.024, 16).scale(1, 1, 1.2).rotateX(0.16).translate(0, 0.02, 0.25), 0xfff3dc], [sph(0.026).translate(0, 0.195, 0), 0xfff3dc]],
+  beanie: () => [[dome(0.24).scale(1.05, 1.0, 1.05), 0xe0504a], [tor(0.243, 0.042).rotateX(PI / 2).translate(0, 0.02, 0), 0xfff3dc], [sph(0.07).translate(0, 0.27, 0), 0xfff3dc]],
+  bucket: () => [[cyl(0.19, 0.235, 0.17, 18), 0x5fae7b], [cyl(0.24, 0.37, 0.09, 20, true).translate(0, -0.075, 0), 0x4f9a6a], [cyl(0.232, 0.238, 0.035, 18, true).translate(0, -0.045, 0), 0xfff3dc]].map(([g, c]) => [g.translate(0, 0.09, 0), c]),
+  cone: () => [[cyl(0.03, 0.19, 0.46, 14).translate(0, 0.23, 0), 0xff7a1a], [cyl(0.085, 0.127, 0.12, 14).translate(0, 0.25, 0), 0xfffaf0], [box(0.44, 0.035, 0.44).translate(0, 0.01, 0), 0xe0601a]],
+  prop: () => [...[0, 1, 2, 3, 4, 5].map((i) => [new THREE.SphereGeometry(0.236, 4, 7, i * PI / 3, PI / 3 + 0.01, 0, PI / 2).scale(1.05, 0.85, 1.05), [0xe0504a, 0xffd23f, 0x3f8fd4, 0x5fae7b, 0xff8ac0, 0xf07a3a][i]]), [cyl(0.012, 0.012, 0.1, 6).translate(0, 0.24, 0), 0xc8ccd8]],
+  pot: () => [[cyl(0.24, 0.225, 0.2, 18).translate(0, 0.09, 0), 0xb8bcc8], [tor(0.24, 0.018).rotateX(PI / 2).translate(0, -0.01, 0), 0xdfe3ea], [cyl(0.225, 0.225, 0.02, 18).translate(0, 0.19, 0), 0xa0a4b0], [box(0.34, 0.035, 0.06).translate(0.38, 0.05, 0), 0x2a2430]],
+  phones: () => [[tor(0.262, 0.026, 18, PI).translate(0, -0.12, 0), 0x2a2430], ...[-1, 1].flatMap((s) => [[cyl(0.095, 0.095, 0.07, 16).rotateZ(PI / 2).translate(0.285 * s, -0.12, 0.02), 0xff4fa3], [cyl(0.055, 0.055, 0.075, 14).rotateZ(PI / 2).translate(0.292 * s, -0.12, 0.02), 0xfff3dc]])],
+  pigeon: () => [[sph(0.12).scale(0.95, 0.9, 1.35).translate(0, 0.1, 0), 0x8a92a6], [sph(0.066).translate(0, 0.225, 0.115), 0x6a7690], [sph(0.05).scale(1.1, 0.6, 1).translate(0, 0.17, 0.115), 0x4fa08a], [cone(0.018, 0.05, 6).rotateX(PI / 2).translate(0, 0.222, 0.195), 0xe8b05a], ...[-1, 1].flatMap((s) => [[sph(0.012).translate(0.045 * s, 0.24, 0.155), 0xff7a2f], [sph(0.1).scale(0.35, 0.65, 1.25).translate(0.1 * s, 0.11, -0.03), 0x6a7288]]), [box(0.1, 0.02, 0.16).rotateX(-0.25).translate(0, 0.1, -0.22), 0x4a5264]],
+  bellhop: () => [[cyl(0.17, 0.18, 0.17, 18).translate(0, 0.09, 0), 0xc8323c], [cyl(0.174, 0.182, 0.035, 18, true).translate(0, 0.03, 0), 0xffd23f], [cyl(0.172, 0.172, 0.02, 18).translate(0, 0.178, 0), 0xa82832], [sph(0.02).translate(0, 0.195, 0), 0xffd23f], [tor(0.2, 0.008, 14, PI).rotateZ(PI).translate(0, 0.0, 0.03), 0x2a2430]],
+  guard: () => [[cyl(0.265, 0.21, 0.1, 18).translate(0, 0.11, 0), 0x2f4a7a], [cyl(0.212, 0.222, 0.07, 18).translate(0, 0.03, 0), 0x1c2a4a], [cyl(0.17, 0.17, 0.02, 14).scale(1, 1, 0.9).rotateX(0.3).translate(0, 0.0, 0.2), 0x14161f], [cyl(0.05, 0.05, 0.015, 6).rotateX(PI / 2).translate(0, 0.1, 0.245), 0xffd23f]],
+};
+const cv = (f) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; f(c.getContext('2d'), 256, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
+const fill = (x, c) => { x.fillStyle = c; x.fillRect(0, 0, 256, 128); }, dot = (x, a, b, r, c) => { x.fillStyle = c; for (const o of [-256, 0, 256]) { x.beginPath(); x.arc(a + o, b, r, 0, 7); x.fill(); } };
+const PAINT = {
+  gum: (x) => { fill(x, '#ff7ab8'); for (let i = 0; i < 26; i++) dot(x, (i * 53) % 256, 14 + (i * 37) % 100, 5 + i % 4, i % 2 ? '#ffd0e4' : '#ff4fa3'); }, eight: (x) => { fill(x, '#1c1a22'); for (const a of [64, 192]) { dot(x, a, 64, 30, '#fffaf0'); x.fillStyle = '#1c1a22'; x.font = '900 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('8', a, 67); } },
+  melon: (x) => { fill(x, '#7ac85a'); x.strokeStyle = '#2f7a3a'; x.lineWidth = 13; for (let i = 0; i < 8; i++) { x.beginPath(); for (let y = -4; y <= 132; y += 8) x.lineTo(i * 32 + 16 + Math.sin(y / 9 + i) * 5, y); x.stroke(); } }, hoop: (x) => { fill(x, '#e8803a'); x.strokeStyle = '#2a1a1a'; x.lineWidth = 6; for (const a of [0, 64, 128, 192, 256]) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, 128); x.stroke(); } x.beginPath(); x.moveTo(0, 64); x.lineTo(256, 64); x.stroke(); },
+  globe: (x) => { fill(x, '#3f8fd4'); for (const [a, b, r] of [[40, 44, 20], [58, 62, 16], [66, 90, 14], [130, 36, 26], [158, 46, 24], [140, 74, 15], [200, 90, 16], [222, 40, 18], [12, 100, 12]]) dot(x, a, b, r, '#5fae5b'); x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 256, 11); x.fillRect(0, 117, 256, 11); }, disco: (x) => { fill(x, '#6a7288'); for (let a = 0; a < 256; a += 16) for (let b = 0; b < 128; b += 12) { const k = (a * 7 + b * 13) % 5; x.fillStyle = ['#e8f0ff', '#b8c4dc', '#ff9ad0', '#9af0ff', '#fff6c8'][k]; x.fillRect(a + 1, b + 1, 14, 10); } },
+  tabby: (x) => { fill(x, '#f0a04a'); x.fillStyle = '#b8602a'; for (let i = 0; i < 12; i++) for (const s of [0, 1]) { x.beginPath(); x.moveTo(i * 22, s ? 128 : 0); x.lineTo(i * 22 + 13, s ? 128 : 0); x.lineTo(i * 22 + 6, s ? 78 - (i % 3) * 8 : 50 + (i % 3) * 8); x.fill(); } dot(x, 64, 74, 22, '#fff0d8'); dot(x, 192, 74, 22, '#fff0d8'); }, space: (x) => { fill(x, '#1a1440'); for (const [a, b, r, c] of [[60, 50, 44, 'rgba(160,70,220,.5)'], [170, 80, 50, 'rgba(60,130,240,.5)'], [230, 30, 30, 'rgba(255,90,160,.45)']]) dot(x, a, b, r, c); for (let i = 0; i < 90; i++) dot(x, (i * 97) % 256, (i * 61) % 128, i % 9 ? 0.9 : 2.2, '#fff'); },
+};
+const css = (h) => '#' + h.toString(16).padStart(6, '0');
+// [id, name, price, a line about it, colours for its swatch]; price 0: can't be bought, only won
+const ITEMS = {
+  hat: [['cap', 'Ball Cap', 40, 'Goes with everything. Goes on everyone.', '#3f8fd4'], ['beanie', 'Bobble Hat', 50, 'Warm ears. Well, the bit between them.', '#e0504a'], ['bucket', 'Bucket Hat', 60, 'Not a bucket. We checked.', '#5fae7b'], ['phones', 'Headphones', 80, 'Not plugged into anything.', '#ff4fa3'], ['cone', 'Traffic Cone', 90, 'Found it like this, honest.', '#ff7a1a'], ['pot', 'Soup Pot', 110, 'Protective. Smells of soup.', '#b8bcc8'], ['prop', 'Propeller Cap', 140, 'It spins. That is all it does. It is enough.', 'conic-gradient(#e0504a,#ffd23f,#3f8fd4,#5fae7b,#e0504a)'], ['pigeon', 'A Pigeon', 200, 'She just sits there. We think she likes you.', '#8a92a6'], ['bellhop', 'Night Manager', 0, 'Won at Arcadia: 1,500 on Boing Hotel.', '#c8323c'], ['guard', "Penny's Spare", 0, 'For whoever brought the whole mall back.', '#2f4a7a']],
+  shoe: [['banana', 'Bananas', 40, 'Ironically, very grippy.', '#ffd23f', 0xffd23f], ['midnight', 'Midnights', 40, 'Hides the scuffs. All of them.', '#2a2a3a', 0x2a2a3a], ['mint', 'Mints', 50, 'Fresh. Stays fresh for a day.', '#7ae0c0', 0x7ae0c0], ['grape', 'Grapes', 50, 'He matches himself now.', '#8a5ac8', 0x8a5ac8], ['odd', 'Odd Pair', 80, 'One of each. Half price would be fair. It is not half price.', 'linear-gradient(90deg,#35d6e8 50%,#ff4fa3 50%)', 0x35d6e8, 0xff4fa3], ['gold', 'Good As Gold', 220, 'Not Gilt gold. Your gold.', '#e8b030', 0xe8b030]],
+  moxie: [['gum', 'Bubblegum', 60, 'She picked it herself. She would not stop picking it.', '#ff7ab8'], ['hoop', 'Court Special', 60, 'Regulation size. Irregular attitude.', '#e8803a'], ['melon', 'Watermelon', 70, 'Please stop trying to cut her open.', '#7ac85a'], ['eight', 'Eight Ball', 80, 'Ask her anything. She says boing.', '#1c1a22'], ['tabby', 'Tabby', 90, 'The cats are very confused.', '#f0a04a'], ['globe', 'Small World', 110, 'Mostly water. Bit of cheek.', '#3f8fd4'], ['disco', 'Disco', 160, 'Saturday night, every night.', 'conic-gradient(#e8f0ff,#ff9ad0,#9af0ff,#fff6c8,#e8f0ff)'], ['space', 'Deep Space', 200, 'She came from up there. Might as well look it.', '#2a1f60']],
+  trail: [['sunset', 'Sunset', 60, 'Orange, gold, pink. In that order.', 'linear-gradient(90deg,#ff7a2f,#ffd23f,#ff4fa3)', 0xff7a2f, 0xffd23f, 0xff4fa3], ['mintt', 'Spearmint', 60, 'Leaves the street smelling lovely.', '#6affc0', 0x4affb0, 0xa0ffd8, 0x3ff2d6], ['lava', 'Lava', 90, 'Do not stand behind him.', '#ff3a1a', 0xff2a10, 0xffb030, 0xff5a20], ['ghost', 'Ghost', 90, 'Pale, quiet, a bit cold.', '#c8dcff', 0xb0c8ff, 0xffffff, 0x90a8ff], ['violet', 'Ultraviolet', 110, 'You can nearly hear it.', '#9a4aff', 0x8a3aff, 0xff5aff, 0x5a5aff], ['bow', 'Rainbow', 240, 'All of them. At once. Always.', 'linear-gradient(90deg,#e0504a,#ffd23f,#5fae7b,#3f8fd4,#8a5ac8)', 'hot']],
+  look: [['noir', 'NOIR NIGHTS', 80, 'It was raining. It is always raining.', '#8a8a8a'], ['dream', 'SOFT FOCUS', 80, 'Everything is a flashback.', '#ffc8e0'], ['cam', 'HOME MOVIE', 100, 'Somebody\'s dad is filming.', '#5a8a6a'], ['bleach', 'ENDLESS SUMMER', 100, 'Left on the dashboard since June.', '#f0d090'], ['pop', 'SATURDAY CARTOON', 120, 'Colours turned up. Then up again.', 'linear-gradient(90deg,#ff2a6a,#2ad0ff,#ffe020)']],
+};
+const KINDS = { hat: ['Hats', 'His own two ears'], shoe: ['Shoes', 'The old reds'], moxie: ["Moxie's paint", 'Her own blue'], trail: ['Trails', 'The usual'], look: ['Tapes', 'No tape in'] };
+const find = (k, id) => ITEMS[k].find((q) => q[0] === id);
+
+class Wardrobe {
+  constructor(game) { this.g = game; this.s = { own: {}, on: {} }; this.show = {}; this.mesh = {}; this.tex = {}; this.spin = 0; const o = document.createElement('div'); o.id = 'camcorder'; o.innerHTML = '<b>● REC</b><i>00:00:00</i>'; document.body.appendChild(o); this.cam = o; this.sync(); }
+  owns(k, id) { return !!this.s.own[k + ':' + id]; }
+  give(k, id) { this.s.own[k + ':' + id] = 1; }
+  get count() { return Object.keys(this.s.own).length; }
+  get total() { return Object.values(ITEMS).reduce((n, l) => n + l.length, 0); }
+  serialize() { return { own: { ...this.s.own }, on: { ...this.s.on } }; }
+  load(s) { this.s = { own: { ...(s?.own || {}) }, on: { ...(s?.on || {}) } }; for (const k in this.s.on) if (!find(k, this.s.on[k]) || !this.owns(k, this.s.on[k])) delete this.s.on[k]; this.sync(); }
+  wear(k, id) { if (id) this.s.on[k] = id; else delete this.s.on[k]; if (k === 'hat' && id && this.g.crown) { this.g.crown.s.wear = false; this.g.kip.setCrown(false); } this.sync(); }
+  // put on what's chosen, or what's being tried on: { kind: id | null }
+  sync(tryOn = {}) { for (const k of Object.keys(ITEMS)) this.put(k, k in tryOn ? tryOn[k] : this.s.on[k] || null); }
+  put(k, id) {
+    if (this.show[k] === id) return; this.show[k] = id; const g = this.g, q = id && find(k, id);
+    if (k === 'hat') { for (const m of Object.values(this.mesh)) m.visible = false; if (q) this.hat(id).visible = true; }
+    else if (k === 'shoe') g.kip.setShoes(q ? q[5] : null, q ? q[6] : null);
+    else if (k === 'moxie') g.moxie.paint = q ? this.tex[id] ||= cv(PAINT[id]) : null;
+    else if (k === 'trail') this.trail = q ? { roll: q[5] === 'hot' ? 0xffffff : q[5], grind: q[6] || 0xffffff, air: q[7] || 0xffffff, hot: q[5] === 'hot' ? 1 : 0 } : null;
+    else if (k === 'look') { for (const [i] of ITEMS.look) document.body.classList.toggle('look-' + i, i === id); }
+  }
+  hat(id) {
+    if (this.mesh[id]) return this.mesh[id]; const geo = kit([[0, ...HATS[id]()]]), m = new THREE.Mesh(geo, this._m ||= toon(0xffffff, { cache: false, vc: true })); m.add(new THREE.Mesh(geo, outline(0.012))); m.castShadow = true; const G = new THREE.Group(); G.add(m); G.position.set(0, id === 'pigeon' ? 0.45 : 0.4, -0.02); G.rotation.set(-0.12, 0, id === 'phones' ? 0 : 0.05);
+    if (id === 'pigeon') G.scale.setScalar(1.22); if (id === 'prop') { const b = new THREE.Mesh(kit([[0, [box(0.4, 0.012, 0.055), 0xe0504a], [box(0.055, 0.012, 0.4), 0xffd23f]]]), this._m); b.position.y = 0.295; m.add(b); this.blade = b; } this.g.kip.bones.head.add(G); this.mesh[id] = G; return G;
+  }
+  // the crown and a hat don't share a head
+  update(dt) {
+    const k = this.g.kip, h = this.show.hat; if (h && this.mesh[h]) this.mesh[h].visible = !k.crown?.visible; if (h === 'prop' && this.blade) { this.spin += ((3 + this.g.player.speedH * 2.6) - this.spin) * Math.min(1, dt * 2); this.blade.rotation.y += this.spin * dt; }
+    if (this.show.look === 'cam') { this._c = (this._c || 0) - dt; if (this._c <= 0) { this._c = 1; const s = Math.floor(this.g.playTime || 0); this.cam.lastChild.textContent = [s / 3600, s / 60 % 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':'); } }
+  }
+  // Pause → Style & Records: everything he owns, by kind
+  render() {
+    const el = document.getElementById('wardrobe'); if (!el) return; const rows = Object.keys(ITEMS).map((k) => { const mine = ITEMS[k].filter((q) => this.owns(k, q[0])); if (!mine.length) return ''; const on = this.s.on[k] || ''; return `<p class="note">${KINDS[k][0]}</p><div class="wrow">${[['', KINDS[k][1], 0, '', 'transparent'], ...mine].map((q) => `<button class="sw deck wsw ${q[0] === on ? 'on' : ''}" data-k="${k}" data-i="${q[0]}" aria-label="${q[1]}"><i style="background:${q[4]}"></i><b>${q[1]}</b></button>`).join('')}</div>`; }).join('');
+    el.innerHTML = rows || `<p class="note">Hats, shoes, paint, trails and tapes: ${this.g.missions.s.galleria === 'done' ? 'sold in the Galleria' : 'somebody ought to reopen that mall'}</p>`;
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.wear(b.dataset.k, b.dataset.i || null); this.g.renderStyle(); this.g.nav.refresh(`.wsw[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`); this.g.save(); }));
+  }
+}
+
+// ------------------------------------------------------------------ the counter: a card on the right, Kip on the left trying things on
+class ShopCard {
+  constructor(game) {
+    this.g = game; this.on = null; const el = this.el = document.createElement('div'); el.id = 'shopCard'; el.innerHTML = '<header><b></b><span></span></header><ol></ol><p></p><small></small>'; document.body.appendChild(el);
+  }
+  open(unit, at) { // at: { kip, yaw, cam, look }
+    const g = this.g, P = g.player; this.on = { unit, kind: unit.sells, i: 0, t: 0, at }; this.holds = true; P.vel.set(0, 0, 0); P.locked = true; P.yaw = at.yaw; g.hud.prompt(null); this.el.style.setProperty('--shop', unit.color); this.el.classList.add('on'); document.body.classList.add('shopping'); g.camRig.shot.pos.copy(at.cam); g.camRig.shot.look.copy(at.look); const W = g.wardrobe, cur = this.list().findIndex((q) => q[0] === W.s.on[unit.sells]); this.on.i = Math.max(0, cur); this.key = ''; this.render(); this.preview();
+  }
+  list() { return ITEMS[this.on.kind].filter((q) => q[2] || this.g.wardrobe.owns(this.on.kind, q[0])); }
+  close() { if (!this.on) return; const g = this.g; this.on = null; this.el.classList.remove('on'); document.body.classList.remove('shopping'); g.wardrobe.sync(); g.player.locked = false; if (g.moxie.state === 'rest') g.moxie.state = 'follow'; g.save(); }
+  preview() { const q = this.list()[this.on.i]; this.g.wardrobe.sync({ [this.on.kind]: q[0] }); }
+  render() {
+    const o = this.on, W = this.g.wardrobe, L = this.list(), dev = this.g.input.device, key = [o.i, this.g.boltCount, W.count, W.s.on[o.kind], dev].join('|'); if (key === this.key) return; this.key = key; const [h, ol, p, sm] = this.el.children; h.children[0].textContent = o.unit.name; h.children[1].innerHTML = `<i class="ico bolt"></i>${this.g.boltCount}`;
+    ol.innerHTML = L.map((q, i) => { const own = W.owns(o.kind, q[0]), on = W.s.on[o.kind] === q[0]; return `<li data-i="${i}" class="${i === o.i ? 'cur' : ''} ${on ? 'worn' : ''} ${!own && q[2] > this.g.boltCount ? 'dear' : ''}"><i style="background:${q[4]}"></i><b>${q[1]}</b><span>${on ? 'ON' : own ? 'YOURS' : q[2]}</span></li>`; }).join(''); p.textContent = L[o.i][3];
+    const own = W.owns(o.kind, L[o.i][0]), on = W.s.on[o.kind] === L[o.i][0], verb = on ? 'take it off' : own ? 'put it on' : `buy for ${L[o.i][2]}`; sm.innerHTML = dev === 'touch' ? `<button data-a="ok">${verb}</button><button data-a="no">Leave</button>` : `${glyph('jump')} ${verb} · ${glyph('grab')} leave`;
+    ol.querySelectorAll('li').forEach((li) => li.addEventListener('pointerdown', (e) => { e.preventDefault(); const i = +li.dataset.i; if (i === o.i) this.pick(); else { o.i = i; this.preview(); this.render(); } })); sm.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (b.dataset.a === 'ok') this.pick(); else this.close(); })); ol.children[o.i]?.scrollIntoView?.({ block: 'nearest' });
+  }
+  pick() {
+    const o = this.on, g = this.g, W = g.wardrobe, q = this.list()[o.i], own = W.owns(o.kind, q[0]);
+    if (!own) { if (g.boltCount < q[2]) { g.audio.uiBack(); this.el.classList.remove('no'); void this.el.offsetWidth; this.el.classList.add('no'); this.el.children[2].textContent = `${q[2] - g.boltCount} bolts short. They're all over the city.`; return; } g.boltCount -= q[2]; W.give(o.kind, q[0]); W.wear(o.kind, q[0]); g.audio.bigCollect(); g.input.rumble(0.2, 0.3, 120); g.kip.squash?.kick?.(5); }
+    else { W.wear(o.kind, W.s.on[o.kind] === q[0] ? null : q[0]); g.audio.ui(); } this.key = ''; this.render(); this.preview(); g.save();
+  }
+  update(dt) {
+    const g = this.g, S = g.camRig.shot, o = this.on; if (this.holds) { S.w += ((o ? 1 : 0) - S.w) * Math.min(1, dt * 6); if (!o && S.w < 0.01) { S.w = 0; this.holds = false; } } if (!o) return; o.t += dt; const inp = g.input, m = inp.move, P = g.player; P.vel.set(0, 0, 0); P.locked = true;
+    const ud = m.y < -0.6 ? -1 : m.y > 0.6 ? 1 : 0; let d = 0; if (ud !== (this._ud || 0)) { d = ud; this._rep = 0.38; } else if (ud && (this._rep -= dt) <= 0) { d = ud; this._rep = 0.13; } this._ud = ud; if (inp.take('form1', 0.1)) d = -1; if (inp.take('foot', 0.1)) d = 1;
+    if (d) { const n = this.list().length; o.i = (o.i + d + n) % n; g.audio.uiMove(); this.preview(); } if (o.t > 0.25 && inp.take('jump', 0.12)) this.pick(); else if (o.t > 0.25 && inp.take('grab', 0.12)) { g.audio.uiBack(); return this.close(); } if (this.on) this.render();
+    if (this.on && g.state !== 'play') this.close();
+  }
+}
+return { ITEMS, KINDS, Wardrobe, ShopCard };
+})();
+
+// ---- js/arcade.js
+const __m_arcade = (function () {
+"use strict";
+// ARCADIA: the one cabinet still worth a queue. BOING HOTEL: five beds, five guests, and a ball that can't stop bouncing.
+// Left or right moves her one bed a bounce. Every landing stirs whoever's in that bed: once and they mutter, twice and
+// they're awake, and an awake guest throws her out. Left alone, they drop off again. Room keys hang in the air and are worth
+// extra; a DO NOT DISTURB sign means it; the Night Manager walks the corridor and mustn't be landed on. Each floor is a
+// bit quicker. Three goes. 1,500 beats the Night Manager's own score, and he owes you his hat.
+const { glyph } = __m_glyphs;
+const { clamp } = __m_util;
+
+const W = 256, H = 192, BX = [28, 78, 128, 178, 228], BY = 146, TOP = 62, WIN = 1500, AWAKE = 0.75; // how stirred a guest can be before landing on them again is one time too many
+const PAL = { night: '#1a1440', wall: '#3a2a6a', wall2: '#443378', floor: '#7a3a4a', bed: '#fff3dc', frame: '#c8803a', ink: '#140e24', ball: '#35d6e8', gold: '#ffd23f', pink: '#ff4fa3' };
+const GUEST = ['#c89a62', '#9a9aa4', '#e0743a', '#f0a8a0', '#6a9a8a'], QUILT = ['#e0504a', '#3f8fd4', '#5fae7b', '#8a5ac8', '#f07a3a'];
+
+class Arcade {
+  constructor(game) {
+    this.g = game; this.on = null; this.s = { best: 0, plays: 0, won: 0 };
+    const el = this.el = document.createElement('div'); el.id = 'arcade'; el.innerHTML = `<div class="cab"><h3>BOING HOTEL</h3><canvas width="${W}" height="${H}"></canvas><small></small></div>`; document.body.appendChild(el); this.cv = el.querySelector('canvas'); this.x = this.cv.getContext('2d');
+    this.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const o = this.on; if (!o) return; if (o.st !== 'play') return this.begin(); const r = this.cv.getBoundingClientRect(); this.steer(e.clientX < r.left + r.width / 2 ? -1 : 1); }); el.querySelector('small').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) { e.preventDefault(); this.close(); } });
+  }
+  serialize() { return { ...this.s }; }
+  load(s) { this.s = { best: s?.best || 0, plays: s?.plays || 0, won: s?.won || 0 }; }
+  open() { const g = this.g; g.player.vel.set(0, 0, 0); g.player.locked = true; this.on = { st: 'title', t: 0 }; this.el.classList.add('on'); document.body.classList.add('arcading'); g.hud.prompt(null); this.how(); this.draw(); }
+  close() { const g = this.g; if (!this.on) return; this.on = null; this.el.classList.remove('on'); document.body.classList.remove('arcading'); g.player.locked = false; g.save(); }
+  how() { const d = this.g.input.device; if (d === this._d) return; this._d = d; this.el.querySelector('small').innerHTML = d === 'touch' ? 'Tap left or right of her to move <button>Leave</button>' : `${glyph('move')} one bed a bounce · ${glyph('jump')} start · ${glyph('grab')} leave`; }
+  begin() { const o = this.on; Object.assign(o, { st: 'play', t: 0, u: 0, from: 2, to: 2, score: 0, lives: 3, floor: 1, bounces: 0, wake: [0, 0, 0, 0, 0], key: null, sign: null, boss: null, out: 0, pops: [], r: 7 + this.s.plays * 13 }); this.s.plays++; this.g.audio.ui(); }
+  rnd() { const o = this.on; o.r = (o.r * 9301 + 49297) % 233280; return o.r / 233280; }
+  get beat() { return Math.max(0.36, 0.7 - (this.on.floor - 1) * 0.045); }
+  steer(d) { const o = this.on; if (o?.st === 'play' && o.out <= 0) o.to = clamp(o.from + d, 0, 4); }
+  pop(x, y, s, c) { this.on.pops.push({ x, y, s, c, t: 0 }); }
+
+  land() {
+    const o = this.on, A = this.g.audio, b = o.to; o.from = b; o.to = b; o.bounces++; const bad = o.boss && Math.round(o.boss.x) === b ? 'MANAGER!' : o.wake[b] >= AWAKE ? 'GET OUT!' : null;
+    if (bad) { o.lives--; o.out = 0.9; o.why = bad; o.wake[b] = 0.2; if (o.boss && bad === 'MANAGER!') o.boss.x = b < 2 ? 4 : 0; this.pop(BX[b], BY - 40, bad, PAL.pink); A.tone(300, 80, 0.4, 'sawtooth', 0.1); this.g.input.rumble(0.4, 0.5, 200); if (o.lives <= 0) this.over(); return; }
+    const hush = o.sign?.b === b; o.wake[b] = Math.min(1, hush ? 1 : o.wake[b] + 0.5); if (hush) { o.sign = null; this.pop(BX[b], BY - 34, 'SHHH!', '#fff'); } const pts = 10 * o.floor; o.score += pts; A.tone(260 + b * 60, 520 + b * 60, 0.1, 'triangle', 0.1); if (o.wake[b] >= AWAKE) A.tone(140, 120, 0.12, 'square', 0.03);
+    if (o.bounces % 14 === 0) { o.floor++; this.pop(W / 2, 92, `FLOOR ${o.floor}`, PAL.gold); A.trick(); A.tone(660, 990, 0.2, 'square', 0.04, 0.06); if (o.floor >= 3 && !o.boss) o.boss = { x: this.rnd() < 0.5 ? 0 : 4, d: 1, w: 2 }; }
+    if (!o.key && this.rnd() < 0.42) { let k; do k = Math.floor(this.rnd() * 5); while (k === b); o.key = { b: k, t: 5.5 }; } if (!o.sign && o.floor > 1 && this.rnd() < 0.2) { let k; do k = Math.floor(this.rnd() * 5); while (k === b); o.sign = { b: k, t: 6 }; }
+    if (o.boss && --o.boss.w <= 0) { o.boss.w = 2; if (o.boss.x <= 0) o.boss.d = 1; if (o.boss.x >= 4) o.boss.d = -1; o.boss.x += o.boss.d; }
+  }
+  over() {
+    const o = this.on, g = this.g, best = o.score > this.s.best; o.st = 'over'; o.t = 0; o.best = best; if (best) this.s.best = o.score; g.audio.tone(392, 390, 0.2, 'square', 0.06); g.audio.tone(330, 328, 0.2, 'square', 0.06, 0.2); g.audio.tone(262, 260, 0.5, 'square', 0.06, 0.4);
+    if (o.score >= WIN && !this.s.won) { this.s.won = 1; o.hat = true; g.wardrobe.give('hat', 'bellhop'); g.addBolts(50, g.player.pos.clone()); g.hud.toast('You beat the Night Manager! New hat, +50 bolts', 'good'); } g.save();
+  }
+  update(dt) {
+    const o = this.on, g = this.g; if (!o) return; if (g.state !== 'play') return this.close(); const inp = g.input, m = inp.move; g.player.vel.set(0, 0, 0); g.player.locked = true; this.how(); o.t += dt;
+    const lr = m.x < -0.5 ? -1 : m.x > 0.5 ? 1 : 0; let d = lr && (lr !== this._lr || o.u < 0.05) ? lr : 0; this._lr = lr; if (inp.take('form3', 0.1)) d = -1; if (inp.take('form2', 0.1)) d = 1; if (inp.take('grab', 0.12)) { g.audio.uiBack(); return this.close(); }
+    if (o.st !== 'play') { if (o.t > 0.35 && inp.take('jump', 0.12)) this.begin(); } else {
+      if (d) this.steer(d); if (o.out > 0) { o.out -= dt; o.u = 0; } else { o.u += dt / this.beat; if (o.key && o.u > 0.35 && o.u < 0.65 && Math.abs(this.bx() - BX[o.key.b]) < 16) { o.score += 50; this.pop(BX[o.key.b], TOP - 8, '+50', PAL.gold); o.key = null; g.audio.collect(4); } if (o.u >= 1) { o.u -= 1; this.land(); } }
+      if (o.st === 'play') { for (let i = 0; i < 5; i++) o.wake[i] = Math.max(0, o.wake[i] - dt * 0.17); if (o.key && (o.key.t -= dt) <= 0) o.key = null; if (o.sign && (o.sign.t -= dt) <= 0) o.sign = null; }
+    }
+    for (const p of o.pops || []) p.t += dt; if (o.pops) o.pops = o.pops.filter((p) => p.t < 0.9); this.draw();
+  }
+  bx() { const o = this.on, k = clamp((o.u - 0.12) / 0.7, 0, 1); return BX[o.from] + (BX[o.to] - BX[o.from]) * k * k * (3 - 2 * k); }
+
+  draw() {
+    const x = this.x, o = this.on, t = o.t, R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); }, C = (c, a, b, r) => { x.fillStyle = c; x.beginPath(); x.arc(Math.round(a), Math.round(b), r, 0, 7); x.fill(); }, T = (s, a, b, c, z = 10, al = 'center') => { x.font = `900 ${z}px 'Arial Black', Impact, sans-serif`; x.textAlign = al; x.lineWidth = 3; x.strokeStyle = PAL.ink; x.lineJoin = 'round'; x.strokeText(s, a, b); x.fillStyle = c; x.fillText(s, a, b); };
+    R(PAL.wall, 0, 0, W, H); for (let i = 0; i < 16; i += 2) R(PAL.wall2, i * 16, 0, 16, BY + 6); R(PAL.floor, 0, BY + 22, W, 40); R('#5a2a3a', 0, BY + 22, W, 3); for (let i = 0; i < 4; i++) { const wx = 53 + i * 50; R(PAL.ink, wx - 11, 74, 22, 30); R(PAL.night, wx - 9, 76, 18, 26); C('#fff', wx - 4 + (i * 5 % 9), 82 + (i * 7 % 12), 1); if (i === 2) C('#ffe9b0', wx, 86, 4); }
+    const play = o.st === 'play' || o.st === 'over', wk = o.wake || [0, 0, 0, 0, 0];
+    for (let i = 0; i < 5; i++) { const b = BX[i], w = wk[i], aw = w >= AWAKE, sq = play && o.st === 'play' && o.from === i && o.u < 0.12 ? 3 : 0, y = BY + sq; R(PAL.ink, b - 21, y - 1, 42, 21); R(PAL.frame, b - 20, y, 4, 20); R(PAL.frame, b + 16, y + 4, 4, 16); R(PAL.bed, b - 16, y + 4, 32, 9); R(QUILT[i], b - 5, y + 2, 21, 12); R('rgba(255,255,255,.25)', b - 5, y + 2, 21, 2);
+      const hy = aw ? y - 5 : y + 1; C(PAL.ink, b - 10, hy, 7.6); C(GUEST[i], b - 10, hy, 6.4); C(GUEST[i], b - 15, hy - 5, 2.6); C(GUEST[i], b - 5, hy - 5, 2.6); if (aw) { C('#fff', b - 12, hy - 1, 2.2); C('#fff', b - 7, hy - 1, 2.2); C(PAL.ink, b - 12, hy - 1, 1); C(PAL.ink, b - 7, hy - 1, 1); R(PAL.ink, b - 12, hy + 3, 5, 2); T('!', b + 2, hy - 6 + Math.sin(t * 14), PAL.pink, 13); } else { R(PAL.ink, b - 14, hy, 3, 1); R(PAL.ink, b - 9, hy, 3, 1); if (w > 0.12) T('...', b - 4, hy - 9, '#fff', 8); else { const z = (t * 0.7 + i * 0.37) % 1; T('z', b - 3 + z * 7, hy - 7 - z * 10, 'rgba(255,255,255,.8)', 7 + z * 3); } }
+      if (o.sign?.b === i) { R(PAL.ink, b - 13, y - 26, 26, 15); R('#e0404a', b - 12, y - 25, 24, 13); T('SHH', b, y - 15, '#fff', 8); } }
+    if (o.boss && play) { const b = BX[clamp(Math.round(o.boss.x), 0, 4)], y = BY - 6 + Math.sin(t * 6); R(PAL.ink, b + 1, y - 12, 14, 22); R('#c8323c', b + 2, y - 5, 12, 14); C('#5a4a48', b + 8, y - 10, 6); R('#c8323c', b + 3, y - 20, 10, 6); R(PAL.gold, b + 3, y - 15, 10, 1); C('#fff', b + 6, y - 11, 1.8); C('#fff', b + 11, y - 11, 1.8); R(PAL.ink, b + 5, y - 7, 7, 1); C(PAL.gold, b - 1, y - 2, 3.4); }
+    if (o.key && play) { const b = BX[o.key.b], y = TOP + Math.sin(t * 5) * 2; if (o.key.t > 1.4 || Math.floor(t * 9) % 2) { C(PAL.ink, b, y, 6); C(PAL.gold, b, y, 4.6); C(PAL.wall, b, y, 1.8); R(PAL.gold, b - 1, y + 4, 3, 10); R(PAL.gold, b + 2, y + 9, 3, 2); R(PAL.gold, b + 2, y + 12, 3, 2); } }
+    if (o.st === 'play') { const u = o.u, up = o.out > 0 ? 0 : 4 * u * (1 - u), bx = o.out > 0 ? BX[o.from] + Math.sin(o.out * 20) * 5 : this.bx(), y = o.out > 0 ? BY - 14 - Math.sin((0.9 - o.out) / 0.9 * Math.PI) * 70 : BY - 7 - up * (BY - 7 - TOP), s = o.out <= 0 && u < 0.1 ? 0.75 : 1; x.save(); x.translate(Math.round(bx), Math.round(y)); x.scale(2 - s, s); C(PAL.ink, 0, 0, 9.5); C(PAL.ball, 0, 0, 8); R('#1a4a5a', -8, 1, 16, 2); C('#fff', -3, -2, 2.6); C('#fff', 4, -2, 2.6); C(PAL.ink, -3, -2, 1.2); C(PAL.ink, 4, -2, 1.2); x.restore(); }
+    if (play) { R('rgba(20,14,36,.75)', 0, 0, W, 20); T(String(o.score).padStart(5, '0'), 8, 14, PAL.gold, 12, 'left'); T(`FLOOR ${o.floor}`, W / 2, 14, '#fff', 10); for (let i = 0; i < 3; i++) C(i < o.lives ? PAL.ball : '#4a3a6a', W - 14 - i * 13, 10, 4.5); }
+    for (const p of o.pops || []) T(p.s, clamp(p.x, 34, W - 34), p.y - p.t * 16, p.c, 12);
+    if (o.st === 'title') { R('rgba(20,14,36,.62)', 0, 0, W, H); T('BOING HOTEL', W / 2, 62, PAL.pink, 27); T("Don't wake the guests", W / 2, 84, '#fff', 11); T(`BEST ${this.s.best}`, W / 2, 112, PAL.gold, 12); T(this.s.won ? 'NIGHT MANAGER: BEATEN' : `NIGHT MANAGER ${WIN}`, W / 2, 128, PAL.ball, 10); if (Math.floor(t * 2) % 2 === 0) T('CHECK IN', W / 2, 160, '#fff', 14); }
+    if (o.st === 'over') { R('rgba(20,14,36,.7)', 0, 34, W, 98); T('CHECKED OUT', W / 2, 62, PAL.pink, 22); T(String(o.score), W / 2, 90, PAL.gold, 24); T(o.hat ? "The Night Manager's hat is yours!" : o.best ? 'Best stay yet!' : `Best ${this.s.best}`, W / 2, 110, '#fff', 11); if (Math.floor(t * 2) % 2 === 0) T('AGAIN?', W / 2, 126, PAL.ball, 11); }
+  }
+}
+return { Arcade };
+})();
+
 // ---- js/pets.js
 const __m_pets = (function () {
 "use strict";
@@ -18827,6 +19225,7 @@ const PETS = [
   ['biscuit', 'Biscuit', 'dog', 'west plaza', 0xd8a05a, 0xe0504a, 1], ['gravy', 'Gravy', 'dog', 'Gutter Street', 0x6a4a38, 0x3f8fd4, 1.12], ['admiral', 'The Admiral', 'dog', 'the boardwalk', 0xe8dcc4, 0x2f4a8a, 0.8], ['noodle', 'Noodle', 'dog', 'the brick plaza', 0xb87848, 0xf2c23c, 0.95], ['dynamite', 'Dynamite', 'dog', 'the dam road', 0x4a4048, 0xff6fae, 0.7],
   ['pickle', 'Pickle', 'dog', [56.6, 48.6, 0.2], 0x8a8a92, 0x5fae5b, 0.9], ['boxcar', 'Boxcar', 'dog', [83, 105.2, 0.4], 0x9a5a34, 0xffd23f, 1.15], ['tuesday', 'Tuesday', 'dog', [-34.9, 31.2, 0.3], 0xf0e6d4, 0xe07a3a, 0.75],
   ['duchess', 'Duchess', 'cat', [-22.4, -21, 0.4], 0xe8e0d4, 0, 1], ['socket', 'Socket', 'cat', [23.4, -31, 0.1], 0x4a4450, 0, 1], ['mayor', 'The Mayor', 'cat', [-21, 1.6, 1.4], 0xe0904a, 0, 1.15], ['anchovy', 'Anchovy', 'cat', [981.6, 93.4, 0.2], 0x8a8a94, 0, 0.95], ['vesper', 'Vesper', 'cat', [-1046, -88.5, PI], 0x3a3440, 0, 1], ['delay', 'Delay', 'cat', [-1826, 111, 0.2, 6], 0xc8b090, 0, 1], ['static', 'Static', 'cat', [-55.6, 51, 0], 0x9a9aa2, 0, 1], ['cactus', 'Cactus', 'cat', [1822.6, -100, 1.2], 0xd8b078, 0, 0.9],
+  ['checkout', 'Checkout', 'dog', [-60.9, 5.4, 1.7], 0xe0c090, 0xff4fa3, 0.85], ['muffler', 'Muffler', 'cat', [-2571.6, 124.4, 0.4], 0x7a6a60, 0, 1.05],
 ];
 const PAY = 10, DRAW = 38;
 
@@ -18926,6 +19325,8 @@ const HERE = {
   pier: ['Sand in my shoes. Sand in my SANDWICH.', 'Tide\'s out. Or in. One of those.', 'That pelican stared at me for an hour.', 'You smell that? Salt. And chips. Mostly chips.', 'Go off the end of the pier! Kidding. Unless...'],
   dam: ['It\'s a dry heat. It\'s all dry. There\'s no water.', 'Pool\'s empty. Brochure said "pool". It IS a pool.', 'You drove? You SKATED? Through that tunnel?', 'Biggest dam in the state. Smallest lake.'],
   hill: ['Forty steps to my door. Every day. Forty.', 'Don\'t bomb that hill. ...You\'re going to bomb that hill.', 'Hear the bell? Nobody rings it. It just goes.', 'Grapes are nearly ready. They\'ve been nearly ready a while.'],
+  mall: ['Is that... MUSIC? In HERE?', 'I had my first job in this place. I had my ONLY job in this place.', 'The escalator! Going UP! Look at it GO!', 'Nine years. Same carpet smell. There isn\'t even a carpet.', 'Did you do this? Somebody said a kid did this.', 'I only came in for a pretzel. That was two hours ago.', 'Sixty shops, there used to be. Seven\'s a start.'],
+  flats: ['Nobody comes out here. That\'s why I come out here.', 'They were going to build a road. They built a bit of one.', 'You can hear yourself think. I don\'t recommend it.', 'That car park\'s never been full. It\'s beautiful.', 'Good wind today. Kite wind.'],
   station: ['Is this the platform for... anywhere?', 'I\'ve got a ticket. It\'s older than you.', 'Ozzie says any day now. He\'s said that for years.', 'Wait here long enough and it\'s a hobby.'],
 };
 const KIDS = ['CAN I HOLD THE BALL', 'Do a flip! Do TWO flips!', 'My mum says you\'re a menace. Can I be a menace?', 'I\'m gonna skate too. When I\'m seven.', 'Does she bite? Does she bounce? Does she bite?', 'I named my shoe Moxie.'];
@@ -21802,7 +22203,7 @@ class Hoops {
   // the dunk camera: a named dunk (or an air move, or a long hang) cuts to a side-on shot of the rim, from
   // the side the camera already watches from; it holds through the landing and eases back to the follow cam
   dunkCam(dt) {
-    const g = this.g, rig = g.camRig; if (!rig?.shot) return;
+    const g = this.g, rig = g.camRig; if (!rig?.shot || g.shopCard?.holds) return; // (a shop counter has the shot: js/wardrobe.js)
     const H = this.on, f = H?.st === 'finish' ? H.fin : null, sh = rig.shot;
     const big = f && f.dunk && (f.flashy || f.mod || f.hang > 0.2);
     if (big) {
@@ -23543,6 +23944,9 @@ const { Loose } = __m_loose;
 const { SkyLife } = __m_skylife;
 const { Soundscape } = __m_soundscape;
 const { Routines } = __m_routines;
+const { Mall } = __m_mall;
+const { Wardrobe, ShopCard } = __m_wardrobe;
+const { Arcade } = __m_arcade;
 const { Pets } = __m_pets;
 const { Chatter } = __m_chatter;
 const { Reservoir } = __m_reservoir;
@@ -23635,7 +24039,7 @@ class Game {
     this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
-    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.chatter = new Chatter(this);
+    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.chatter = new Chatter(this);
     this.reservoir = new Reservoir(this);
     this.photos = new Photos(this);
     this.tags = new Tags(this);
@@ -23919,7 +24323,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -23931,7 +24335,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -24131,11 +24535,11 @@ class Game {
     const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp'], ['dawn', 'Morning', this.tod.dawn ? '' : 'Finish the story']];
     $('#skies').innerHTML = skies.map(([k, label, lock]) => `<button class="sw deck skysw ${k === this.tod.mode ? 'on' : ''}" ${lock ? 'disabled' : ''} data-s="${k}" aria-label="${label} sky${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#skies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.tod.set(b.dataset.s); this.renderStyle(); this.nav.refresh(`.skysw[data-s="${this.tod.mode}"]`); this.save(); }));
-    const cr = this.crown.s, co = $('#crownOpt');
+    this.wardrobe.render(); const cr = this.crown.s, co = $('#crownOpt');
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
-    co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
+    co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; if (cr.wear) this.wardrobe.wear('hat', null); this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${this.rank()} · ${this.completion()}%</b>Rep and city done</div><div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.pets.found}/${this.pets.total}</b>Dogs and cats befriended</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${this.rank()} · ${this.completion()}%</b>Rep and city done</div><div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.pets.found}/${this.pets.total}</b>Dogs and cats befriended</div><div><b>${this.mall.count}/${this.mall.total}</b>Galleria shops open</div><div><b>${this.arcade.s.best.toLocaleString()}</b>Boing Hotel best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -24229,9 +24633,9 @@ class Game {
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
     { // the ribbon behind the board: teal rolling, gold on a grind, pink in the air, rainbow while HYPE burns
-      const hs = Math.hypot(p.vel.x, p.vel.z), bd = p.mode === 'board', st = p.state;
+      const hs = Math.hypot(p.vel.x, p.vel.z), bd = p.mode === 'board', st = p.state, tr = this.wardrobe?.trail; // a trail from Afterglow (js/wardrobe.js) shows sooner than the plain one
       const want = !bd && !p.lit ? 0 : st === 'grind' ? 0.9 : clamp((hs - 8) / 8, 0, 0.75) + (p.lit ? 0.35 : 0);
-      this.fx.ribbon.update(dt, (this._rp ||= new THREE.Vector3()).copy(p.pos).setY(p.pos.y + 0.16), this.cine?.on ? 0 : want, st === 'grind' ? 0xffb030 : st === 'air' ? 0xff5fae : 0x4ff0e0, p.lit ? 1 : 0, this.camera.position, 0.17);
+      this.fx.ribbon.update(dt, (this._rp ||= new THREE.Vector3()).copy(p.pos).setY(p.pos.y + 0.16), this.cine?.on ? 0 : tr && bd ? Math.max(want, clamp((hs - 3) / 7, 0, 0.8)) : want, st === 'grind' ? tr?.grind ?? 0xffb030 : st === 'air' ? tr?.air ?? 0xff5fae : tr?.roll ?? 0x4ff0e0, p.lit ? 1 : tr?.hot ?? 0, this.camera.position, 0.17);
     }
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
@@ -24243,7 +24647,7 @@ class Game {
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.chatter.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

@@ -193,10 +193,10 @@ The objective tracker always points at something, and the pause menu lists the r
 ### Progression loop (hours) · partly built
 - **Forms open the map (built).** Rubber reaches the tower, Heavy opens the Galleria, Sticky climbs to
   hidden tapes, and Crystal unlocks the Lightworks. This is the strongest long loop we have.
-- **Bolts (thin).** The only thing to spend them on is Playground pieces, and late-game players will have
-  far more than they need. **Planned: the Scrap Shop** at the junkyard (Glint runs it): deck graphics,
-  hoodies, Moxie trails, and Kip's helmet and shoes. All cosmetic, never stats. It's priced so a completionist
-  can buy everything near the end.
+- **Bolts (built: the Galleria, `js/mall.js`).** They reopen the dead mall's shops (750 in all) and buy what those shops sell
+  (about 3,000 for everything): hats, shoes, Moxie's paint, trails and tapes. All cosmetic, never stats. This replaced the planned
+  Scrap Shop at the junkyard: spending your money on bringing a place back suits the story better than a new shop would.
+  They still buy Playground pieces.
 - **Reputation (planned, small).** The opening narration promises that the Crown makes "the whole kingdom
   know your name". Make that literal with one **Rep** number fed by everything (missions, medals, gaps,
   rivals). Rep ranks run Nobody → Local → Regular → Somebody → Legend. A rank shows in the pause menu, and
@@ -262,7 +262,7 @@ things only people and real hardware can settle, plus a shop and the store build
 | Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, skitching, focus, drainpipes, 5 forms, hoops | tuning on a real pad and phone |
 | Story | ~90% | three acts, 3 bosses, the contract, the fake ending, the chase, the favours, the ending and credits | the voice recordings; a person playing it through |
 | Side content | ~85% | rivals, runs, deliveries, gaps, tapes, goals, locals, tag walls, DIY, photo shoots, the Crown, the Playground | Ironworks gaps, tapes and a rival |
-| Progression and economy | ~65% | forms gate the map, bolts buy pieces, fast travel, a city percentage and a Rep rank on the Style page | the Scrap Shop; ranks don't unlock anything yet |
+| Progression and economy | ~65% | forms gate the map, bolts buy pieces, fast travel, a city percentage and a Rep rank on the Style page | ranks don't unlock anything yet |
 | World | ~95% | Scrap City and six districts, including the Ironworks; dusk, night and morning | |
 | Art and audio | ~75% | the painted look in every district, a synthesized track for every chapter | composed music for the published version, real-device performance |
 | Ship-readiness | ~45% | menus, settings, accessibility options, save, TV and touch layouts, credits | real-device testing, more than one save, a store build |
@@ -279,7 +279,7 @@ playing on the TV with the pad would be worth more than any feature on this list
 |---|---|---|---|
 | 1 | ~~**Story glue:** Gilt's work order after the Bulwark, his lamp on Grimlamp, Grimlamp on the main path, Gilt's first scene, act title cards, locals' Gilt gossip~~ **Done** (Dec 5): voiced cutscenes (`js/cine.js`, `VOICE.md`), the work order, the plate and the limo scene, act cards, Grimlamp no longer optional, gossip from Nana, Puddle, Glint, Pinch and Chip | S | gives the existing game its villain and one story |
 | 2 | ~~**The Gilding, first district** (skate-stoppers, NO SKATING signs, Polishers, Guards, grey to colour)~~ **Done** (Dec 22) | M | the main Act 3 loop and the trailer shot; prove it on one district first |
-| 3 | **Scrap Shop** (Glint, cosmetics), **Rep** ranks, **fast travel** | M | gives every activity a payoff |
+| 3 | ~~Scrap Shop~~ (built as the Galleria), **Rep** ranks, **fast travel** | M | gives every activity a payoff |
 | 4 | **Look pass:** city lighting and palette, title logo, key art | M | everything marketing needs starts here |
 | 5 | ~~**The contract, the Crown under Gilt, the ceremony, the chase, Nana's reveal**~~ **Done** (Dec 22) | M | the emotional turn and the shareable gag |
 | 6 | ~~**The Ironworks** district and **Rally the city**~~ **Done** (Dec 22) | L | the last big place to skate |
