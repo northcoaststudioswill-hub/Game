@@ -502,6 +502,40 @@ const CHECKS = [
     const t = await p.evaluate(([id, c]) => { const G = window.__G(), e = G.byId[id]; return { wrong: e.warden.wrong, stair: e.sc && e.sc.stair, pref: G.byId[c].pref, notes: window.__people.notes().join(' | ') }; }, [w.id, w.c]);
     if (t.wrong || t.stair === 'S-3' || t.pref === 'S-3') return 'Q did not set the warden right ' + JSON.stringify(t); if (!/until you set them right/.test(t.notes)) return 'end screen account misses the warden: ' + t.notes;
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['characters: levels of detail, far figures in one draw call, the family always in full, no pop, the budget hook', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0', 'nh.testCrowd': '1', 'nh.testFam': 'together' } }); await FLOOD.start(p);
+    await p.waitForFunction(() => !!window.NH_CROWD_DATA && !!window.__chars, null, { timeout: 60000 }).catch(() => {});
+    if (!(await p.evaluate(() => !!window.NH_CROWD_DATA))) return 'the crowd\'s bodies never loaded';
+    // fourteen people in a line on the open boat deck, 2.5 m to 32 m from Ezra, the family beside him
+    const stage = () => p.evaluate(() => { const G = window.__G(), D = window.__DECKS.A, E = G.ezra; if (E.deck !== 'A') { E.m.root.parent.remove(E.m.root); E.deck = 'A'; D.group.add(E.m.root); window.__api.showDeck('A'); } E.x = 30; E.z = 10; E.vx = E.vz = 0; G.trail.length = 0; G.pleaT = 999; window.__api.CAM.yaw = Math.PI / 2; window.__api.CAM.pitch = 0.15;
+      const put = (e, x, z) => { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = 'A'; D.group.add(e.m.root); e.x = x; e.z = z; e.vx = e.vz = 0; if (e.trail) e.trail.length = 0; };
+      put(G.byId.noor, 30.8, 10.7); put(G.byId.ila, 30.8, 9.3);
+      const es = G.ents.filter((e) => !e.family && e.state !== 'escaped' && e.state !== 'lost' && e.state !== 'trapped' && e.state !== 'pinned' && !e.plea).sort((a, c) => (a.id < c.id ? -1 : 1)).slice(0, 14);
+      G.ents.forEach((e) => { if (!e.family && es.indexOf(e) < 0 && e.deck === 'A') e.x = 88; });
+      es.forEach((e, i) => { put(e, 32.5 + i * 2.3, 10 + (i % 2 ? 0.6 : -0.6)); e.state = 'idle'; }); return es.map((e) => e.id); });
+    let ids = await stage(); await wait(p, 2500); ids = await stage(); await wait(p, 1500);
+    const r = await p.evaluate((ids) => { const C = window.__chars, G = window.__G(), s = C.stats(), far = C.objects()[0]; let meshes = 0; G.ents.forEach((e) => { if (e.deck === 'A' && e.m.root.visible) e.m.root.traverseVisible((o) => { if (o.isMesh) meshes++; }); });
+      return { s, near: C.of(ids[0]), last: C.of(ids[ids.length - 1]), noor: C.of('noor'), ila: C.of('ila'), farN: far ? far.count : -1, farVis: far ? far.visible : false, meshes, groups: G.ezra.m.avatar ? G.ezra.m.avatar.av.mesh.geometry.groups.length : -1 }; }, ids);
+    if (!r.s.lod || r.s.lod.full < 1) return 'nobody is in full detail ' + JSON.stringify(r.s);
+    if (!r.near.body || r.near.lod !== 0 || r.near.skip) return 'the nearest person is not a full body ' + JSON.stringify(r.near);
+    if (!r.last.skip || !r.last.far || r.last.visible) return 'the farthest person is still posed and drawn in full ' + JSON.stringify(r.last);
+    if (!r.farVis || r.farN < 1 || r.farN > 14) return 'the far figures are not one instanced mesh of the far people (' + r.farN + ')';
+    if (r.noor.lod !== 0 || r.ila.lod !== 0 || !r.noor.body || !r.ila.body || r.noor.skip) return 'the family is not in full detail ' + JSON.stringify([r.noor, r.ila]);
+    if (r.groups < 1 || r.groups > 3) return 'Ezra\'s body is ' + r.groups + ' draw calls, not one per material';
+    if (r.meshes > 150) return r.meshes + ' meshes drawn for sixteen people (far ones should cost none of their own)';
+    // walk the farthest one up close: the body fades in (k passes through part-way values), nothing switches in one frame
+    const last = ids[ids.length - 1];
+    await p.evaluate((id) => { const e = window.__G().byId[id]; e.x = 33; e.z = 11.6; window.__ks = []; window.__kiv = setInterval(() => { const o = window.__chars.of(id); if (o) window.__ks.push(o.k); }, 16); }, last);
+    await p.waitForFunction((id) => { const o = window.__chars.of(id); return o && o.lod <= 1 && o.k === 1 && o.body && o.visible; }, last, { timeout: 20000 }).catch(() => {});
+    const f = await p.evaluate((id) => { clearInterval(window.__kiv); const o = window.__chars.of(id); return { o, part: window.__ks.filter((k) => k > 0.02 && k < 0.98).length, ks: window.__ks.length }; }, last);
+    if (!(f.o.lod <= 1) || f.o.k !== 1 || !f.o.body) return 'someone who came close never got their body ' + JSON.stringify(f.o); if (f.part < 1) return 'the far figure and the body swapped in one frame (no cross-fade seen in ' + f.ks + ' samples)';
+    // the budget hook: half the budget, fewer full bodies; and the hook reports the cost of posing
+    const full1 = (await p.evaluate(() => window.__chars.stats())).lod; await p.evaluate(() => window.__chars.budget(0.34)); await stage(); await wait(p, 1200);
+    const s2 = await p.evaluate(() => { const s = window.__chars.stats(); window.__chars.budget(1); return s; });
+    if (!(s2.lod.full + s2.lod.mid < full1.full + full1.mid)) return 'cutting the budget did not cut the bodies ' + JSON.stringify([full1, s2.lod]);
+    if (typeof s2.syncMs !== 'number' || typeof s2.driveMs !== 'number') return 'the stats hook does not report posing time';
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
