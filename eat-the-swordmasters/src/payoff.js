@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, clamp, lerp, damp, TAU, lathe, ball, bladeGeo } from './gfx.js';
 import { batch, unbatch } from './batch.js';
 import { INKCOL } from './rigs.js';
+import { grow } from './grow.js';
 const { sin, cos, PI, max, min, abs, hypot, random } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u)),
   back = (u) => ((u = clamp(u, 0, 1) - 1), 1 + 2.7 * u * u * u + 1.7 * u * u), // arrives, goes a little past, comes home
@@ -51,7 +52,7 @@ export class Payoff {
     G.uSil.value.w = 0;
     this.q = null;
     this.join();
-    this.pull = null;
+    this.pull = this.hold = null;
     this.heat = 0;
     this.seal.className = this.count.className = 'd';
     this.fin = null;
@@ -469,6 +470,32 @@ export class Payoff {
     this.A.play('clean');
     this.fx.ring(p.x, p.z, 0.3, 5, 0.8, 0xffc400, 0.22);
   }
+  // something you chose takes hold. done() when it has. Pressing anything gets on with it
+  takeHold(id, deep, done) {
+    const y = this.you(),
+      set = grow(y, id),
+      T = deep ? 1.25 : 0.95,
+      p = this.sim().p;
+    if (!set || this.still()) return done();
+    set(0);
+    this.hold = { t: 0, T, set, done };
+    this.A.play('grow');
+    y.kick(-7);
+    this.fx.ring(p.x, p.z, 2.6, 0.3, 0.3, deep ? 0xff2f4e : 0x7a3bd0, 0.3);
+    this.later(() => {
+      y.kick(8);
+      if (deep) {
+        this.press(0xff2f4e, 0.07);
+        this.A.breath(0.4);
+      }
+      this.fx.star(p.x, 1.6, p.z + 0.2, 1.5, deep ? 0xff2f4e : 0xff5fa8, 0, 0, this.cam);
+      this.fx.burst(p.x, 1.4, p.z, deep ? 34 : 20, 0, TAU, 5, 0x7a3bd0, { up: 5, s: 0.12, spl: 1, T: 0.8 });
+    }, 330);
+    this.later(() => this.fx.slash(p.x, 1, p.z, p.a, 2.4, 2.6, 1, 0x7de3ff, { T: 0.26 }), deep ? 860 : 640);
+  }
+  hurry() {
+    if (this.hold && this.hold.t > 0.2) this.hold.t = 99;
+  }
   // ---- small things kept between frames
   saved(gap) {
     if (this.t - (this.svT ?? -99) < gap) return true;
@@ -513,6 +540,15 @@ export class Payoff {
         this.props.splice(i, 1);
         this.drop(p);
       } else p.f && p.f(p.t, dt, p.g);
+    }
+    const H = this.hold;
+    if (H) {
+      H.t += dt;
+      H.set(clamp((H.t - 0.12) / 0.5, 0, 1));
+      if (H.t >= H.T) {
+        this.hold = null;
+        H.done();
+      }
     }
     if (this.fin) this.fin.t += dt;
     if (this.sealT > 0 && (this.sealT -= dt) <= 0) this.seal.className = 'd';

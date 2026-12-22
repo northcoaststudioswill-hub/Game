@@ -33,6 +33,7 @@ import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
 import { Payoff } from './payoff.js';
 import * as B from './babble.js';
+import { dress } from './grow.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -347,6 +348,7 @@ function load() {
   you.dispose();
   you = new Squid(scene);
   run.eaten.forEach((k) => you.mutate(k));
+  dress(you, Object.keys(sim.p.mut));
   if (!run.p) {
     sim.p.blade = run.blade || 'drowned';
     if ((led().pell || {}).n >= 5) sim.p.whet = 1; // Pell sharpened it
@@ -511,7 +513,10 @@ function home(o = {}) {
     you.dispose();
     you = new Squid(scene);
     // you come home wearing whoever you ate
-    if (o.from !== 'new') (r.eaten || []).forEach((k) => you.mutate(k));
+    if (o.from !== 'new') {
+      (r.eaten || []).forEach((k) => you.mutate(k));
+      dress(you, Object.keys((r.p && r.p.mut) || {}));
+    }
     you.setBlade(sim.p.blade);
     world.set('tide');
     world.g.visible = false;
@@ -566,9 +571,11 @@ function nod(who, k) {
   if (q && q.kick) q.kick(0.9 * k);
 }
 // several lines, one after another, in the paragraphs of a panel. all: they are speech from end to end
+const other = (who, text, i) =>
+  (who === 'thread' && i % 2) || (who === 'puppet' && /dear|higher|up here/i.test(text)) ? who + '2' : who;
 const speech = (box, L, who, all = true, wait = 0.3) =>
   tale.tell(
-    L.map((text, i) => ({ el: box.children[i], who, text, all, wait: i ? 0.32 : wait, hide: 1 })),
+    L.map((text, i) => ({ el: box.children[i], who: other(who, text, i), text, all, wait: i ? 0.32 : wait, hide: 1 })),
     nod,
   );
 function meet() {
@@ -1047,6 +1054,14 @@ function nextWay() {
   if (run.room < ROOMS) doors();
   else wipe(startRoom);
 }
+// see it take hold before going anywhere
+function takeHold(id, deep) {
+  show(null);
+  mode = 'grow';
+  sim.p.a = -0.1;
+  cine = { k: 'grow' };
+  pay.takeHold(id, deep, () => mode === 'grow' && ((mode = 'reward'), (cine = null), nextWay()));
+}
 function reward() {
   const p = sim.p;
   if (!run.rush) sim.heal(p.max * 0.2);
@@ -1086,7 +1101,7 @@ function reward() {
           p.max += 30;
           p.hp += 30;
         }
-        nextWay();
+        takeHold(m.id, deep);
       };
       return b;
     }),
@@ -1187,10 +1202,10 @@ function learn(k, eat) {
   L.m[k] = r;
   const home = { cook: 'abbot', puppet: 'thread', toad: 'reed', moth: 'lamp' }[k] || k,
     b = Object.keys(BLADES).find((q) => BLADES[q].from === home);
-  let got = null;
+  let got = null; // which sword, if it is a new one
   if (b && !L.blades.includes(b)) {
     L.blades.push(b);
-    got = BLADES[b].name;
+    got = b;
   }
   setLed(L);
   return got;
@@ -1220,7 +1235,6 @@ function choose(eat) {
     D.add(d, 'floor', run.floor + 1);
   }
   const fnd = [
-    found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
   ].filter(Boolean);
   const e = cine.e,
@@ -1229,8 +1243,17 @@ function choose(eat) {
     p = sim.p;
   mode = 'wait';
   show(null);
+  let shown = 0;
   const after = () => {
     if (k === 'first') return ending(eat);
+    if (found && !shown) {
+      // their sword, before you go on up
+      shown = 1;
+      return wipe(() => {
+        stage.start('found', { k: found });
+        cards([BLADES[found].desc, 'It will be waiting on the shore, for your next hunt.'], after, BLADES[found].name);
+      });
+    }
     p.hp = p.max;
     p.saved = 0;
     run.floor++;
@@ -2078,6 +2101,10 @@ function camera(dt) {
     tp = V(p.x * 0.6 + 0.8 * Math.sin(clock * 0.1), pt ? 3 : 2.3, p.z + (pt ? 13 : 8.5));
     tl = V(p.x * 0.6, pt ? 4.4 : 2.6, p.z - 9);
     k = 2.6;
+  } else if (cine && cine.k === 'grow') {
+    tp = V(p.x - 1.1, 2.1, p.z + (pt ? 8.4 : 5.6));
+    tl = V(p.x, pt ? 1.0 : 1.15, p.z);
+    k = 9;
   } else if (cine && cine.k === 'beach') {
     tp = V(p.x + 2.6 * Math.sin(clock * 0.1), 1.6, p.z + 7.5);
     tl = V(p.x, pt ? 0.2 : 0.75, p.z);
@@ -2094,8 +2121,8 @@ function camera(dt) {
       tl = V(e.x - 1.3, pt ? -1.4 : 0.35, e.z);
       k = 4;
     } else {
-      tp = V(e.x + (pt ? 0 : -1.4 * bg) + s, 1.5 * bg, e.z + 7.6 * bg * (pt ? 1.35 : 1));
-      tl = V(e.x - (pt ? 0 : 1.75 * bg), pt ? hh - 1.2 * bg : hh, e.z);
+      tp = V(e.x + (pt ? 0 : -1.4 * bg) + s, 1.5 * bg, e.z + 7.6 * bg * (pt ? 1.62 : 1));
+      tl = V(e.x - (pt ? 0 : 1.75 * bg), pt ? hh - 0.72 * bg : hh, e.z);
       k = 4;
     }
   } else {
@@ -2509,6 +2536,7 @@ function sims(dt) {
     mode === 'title' ||
     mode === 'wipe' ||
     mode === 'climb' ||
+    mode === 'grow' ||
     mode === 'end'
   ) {
     sim.p.t += dt;
@@ -2593,6 +2621,7 @@ function step(dt) {
   }
   // they finish what they were saying, and you have a moment to take it in
   if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
+  if (mode === 'grow' && i.any) pay.hurry();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -2838,6 +2867,7 @@ window.__ets = {
     you.setBlade(k);
   },
   doors,
+  takeHold,
   shore,
   home,
   larder,
