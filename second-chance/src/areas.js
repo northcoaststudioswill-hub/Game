@@ -589,7 +589,7 @@
      judge's chambers. Built like the house on the Rise: a box the camera stays inside. */
   W.AREAS.court = {
     name: 'THE HALL OF JUSTICE', limits: [-11.4, -24.4, 11.4, 9.4],
-    spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
+    spawns: { door: [0, 0, 5.8, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
     exits: [{ to: 'canal', at: 'start', box: [-1.2, 8.5, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
     underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
     build(K) {

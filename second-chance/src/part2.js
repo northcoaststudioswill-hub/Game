@@ -1750,8 +1750,8 @@
       setup: () => { pl.place(0, 0, 8.8, PI); pl.setState('scripted'); pl.scriptRate = 8; pl.script = t => P.walk ? P.walk(t * 4.4) : P.idle(t); },
       tick: (t, dt, dur) => { pl.pos.z = 8.8 - 2.2 * SC.clamp(t / dur, 0, 1); }, lines: [
       ['vo', 'Wednesday. The second name in her book, and she wouldn\'t tell me whose. In my experience, when somebody won\'t tell you, you already know.']] },
-    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34,
-      setup: () => { pl.place(0, 0, 6.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34, always: true,   // skipped, he is still left inside the hall, not against the doors
+      setup: () => { pl.place(0, 0, 5.8, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'The Hall of Justice. I used to walk in here every morning at eight with a briefcase and a theory.'],
       ['vo', 'Eleven years, and the clock on the back wall still says eleven forty-seven. They told me it stopped the night I was suspended. I never checked. I wasn\'t coming back.']] },
     { at: [-4.4, 1.7, 5.2], look: [-10.4, 1.5, 2.5], to: [-4.9, 1.65, 4.6], fov: 36, lines: [
