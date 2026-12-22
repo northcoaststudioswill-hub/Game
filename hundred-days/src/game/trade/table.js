@@ -87,7 +87,7 @@ export class Table {
   update(dt) { this.mend.update(dt); }
   _press(b) {
     const J = this.J;
-    if (this.mode === 'dead') { J.dead.known.find((d) => d.id === b.dataset.id)?.last ? this._openLast() : (J.dead.take(b.dataset.id), this.G.sound.fx?.('satchel', { gain: 0.3 })); if (this.open) this.draw(); return; }
+    if (this.mode === 'dead') { if (J.dead.known.find((d) => d.id === b.dataset.id)?.last) { this._openLast(); return; } if (!J.dead.inBag && J.used >= J.cap) { this.say = 'There’s no room left in the bag, not even for this. Something would have to come out.'; this.draw(); this.say = null; return; } J.dead.take(b.dataset.id); this.G.sound.fx?.('satchel', { gain: 0.3 }); if (this.open) this.draw(); return; }
     if (b.dataset.id === 'crate') { this.show('dead'); return; }
     const j = J.jobs.find((x) => x.id === b.dataset.id); if (!j) return; const list = b.parentElement, i = [...list.children].indexOf(b);
     if (j.state === 'table') { if (!J.accept(j)) { this.say = `No room for ${the(j.item)}. It takes ${this.places(J.size(j))}, and there’s ${J.cap - J.used ? `only ${this.places(J.cap - J.used)}` : 'nothing'} left.`; this.G.sound.ui?.('back'); this.draw(); this.say = null; return; } this.G.sound.fx?.('satchel', { gain: 0.35 }); } else { J.unpack(j); this.G.sound.fx?.('paper', { gain: 0.2 }); }
@@ -169,7 +169,7 @@ export class Table {
     if (j.anon) add('quest', 'There’s no name on it. Work out who it means, and ask them. You know these people.');
     if (j.glass) add('glass', j.crack >= 2 ? 'It’s in pieces. It could be mended at the bench, or delivered as it is, with an apology.' : `${j.crack >= 1 ? 'It’s chipped already. ' : ''}Walk with it. It doesn’t like running, or being bumped into.`);
     if (j.size >= 4) add('heavy', 'It takes four places, you can’t run with it, and it costs you wind. One good trip, and nothing else that’s in a hurry.');
-    if (j.hot) add('hot', 'It’s hot now. It won’t be in an hour or two. First door, for choice.');
+    if (j.hot) add('hot', 'It’s hot now. It won’t be in an hour. First door, for choice.');
     if (j.stopped && !j.mended) add('cog', 'It’s stopped. Put it right at the bench first, or take it as it is.');
     if (j.mended) add('cog', j.stopped ? 'It’s going again. It’s very pleased about it.' : 'You’ve put it back together. The join shows, a bit.');
     if (j.by) add('clock', `Wanted by ${clock(j.by)}.`);

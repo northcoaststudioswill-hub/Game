@@ -16,7 +16,7 @@ import * as noise from './noise.js';
 
 export const MAX_STRIDE = 5;
 const HOLD = 11, LOSE = 3.5; // seconds a stride keeps, beyond the walk to the next door; and how fast it goes after that
-const COOL = 1.4;            // game hours something stays hot
+const COOL = 1.15;            // game hours something stays hot
 const LOOKS = 12;            // metres somebody notices a parcel from
 const first = (c) => c.name.split(' ')[0];
 const the = (s) => s.replace(/^an? /, 'the ');
@@ -82,7 +82,7 @@ export class Round {
     const left = this.J.table().filter((j) => j.due <= G.day).length; if (left) return;
     S.told = true; const clean = this.clean, bad = [S.late && `${SPAN[Math.min(12, S.late)].toLowerCase()} late`, S.broke && `${SPAN[Math.min(12, S.broke)].toLowerCase()} the worse for wear`, S.seen && 'one the whole plaza knows about'].filter(Boolean);
     const n = SPAN[Math.min(12, S.done)];
-    if (clean) { for (const id of this.J.people(G.day)) { const c = this.J.byId(id); if (c?.trust && !c.stopped) { G.bond(c, 0.4, 'round', true); if (c.awake && (c.dna.seed + G.day) % 4 === 0) G.remember(c, { kind: 'clean' }); } } const P = G.player; P.energy = Math.max(P.energy, Math.min(P.cap(G.reserveNow()), P.energy + 0.06)); }
+    if (clean) { for (const id of this.J.people(G.day)) { const c = this.J.byId(id); if (c?.trust && !c.stopped) { G.bond(c, 0.15, 'round', true); if (c.awake && (c.dna.seed + G.day) % 4 === 0) G.remember(c, { kind: 'clean' }); } } const P = G.player; P.energy = Math.max(P.energy, Math.min(P.cap(G.reserveNow()), P.energy + 0.06)); }
     G.later(1500, () => { G.sound.ui?.('note'); G.toast(clean ? `${n} things out, ${n.toLowerCase()} things in, and nothing late, or loose, or looked at. That was a round.${this.cleans === 1 ? ' You’d forgotten what one felt like.' : ''}` : `The bag’s empty. ${n} delivered: ${bad.join(', ')}. They all got there.`); });
   }
 
@@ -163,4 +163,4 @@ export class Round {
   }
 }
 export { COOL, SPAN, the };
-export const clock = (h) => (h === 12 ? 'noon' : h % 1 ? `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}` : ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][h % 12] || 'noon');
+export const clock = (h) => (h === 12 ? 'noon' : h % 1 ? (Math.abs(h % 1 - 0.5) < 0.01 ? `half past ${clock(h - 0.5)}` : `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`) : ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][h % 12] || 'noon');

@@ -41,6 +41,13 @@ export class Gains {
     return out;
   }
 
+  /** Somebody who could help has noticed: said once, in passing. */
+  notice() {
+    const G = this.G, J = this.J, at = (k) => { const c = G.campaign.c(k); return c && c.awake && !c.stopped && c.state !== 'rundown' && c.pos.distanceTo(G.player.pos) < 7 ? c : null; };
+    for (const [g, k, day, trust, t] of [['boots', 'brann', 6, 3, 'Brann looks at your boots, and then at you, and then goes on with what he was doing.'], ['bag', 'lunet', 10, 3, 'Lunet Sallow is looking at the seams of your satchel the way other people look at a cake.'], ['cellar', 'bastien', 10, 2, 'Bastien Rook watches you go the long way round the tavern, and winces.']])
+      if (!this.S[g] && !J.told['n:' + g] && G.day >= day) { const c = at(k); if (c && c.trust >= trust) { J.told['n:' + g] = G.day; G.toast(t); } }
+  }
+
   /** The two ends of the cellar. */
   get hatches() { return this.J.things.hatches; }
   interactables(offer, score) {

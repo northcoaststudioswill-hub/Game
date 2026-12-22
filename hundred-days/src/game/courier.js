@@ -58,11 +58,11 @@ const SIGNED = ['Sign? Where? …I’ve spelt it wrong. No, that’s right. It�
 /** The first few sacks are packed by hand, so that each new thing arrives by itself. */
 const PACKED = {
   2: [['odile', 'perrin', 'L', { item: 'a bill marked PAID' }], ['lunet', 'dmitri', 'L', { item: 'a letter with no comma in it' }], ['quill', 'hollis', 'L', { item: 'a folded drawing' }], ['fen', 'ulric', 'P', { item: 'a bundle of lamp wicks' }]],
-  4: [['ione', 'dmitri', 'G', { item: 'a lamp chimney', by: 10 }], ['ulric', 'vesna', 'L', { item: 'a letter sealed twice', by: 8 }], ['perrin', 'odile', 'L', { item: 'a card that says sorry on the front' }], ['hollis', 'quill', 'L', { item: 'a page torn out of a songbook' }], ['casimir', 'penwick', 'P', { item: 'a borrowed book', due: 4 }]],
-  6: [['', '', 'H', { n: 0 }], ['vesna', 'quill', 'S', { n: 0 }], ['rosamund', 'corra', 'L', { item: 'a note folded very small' }], ['bastien', 'hollis', 'L', { item: 'a recipe, much crossed out', by: 9 }], ['lunet', 'ulric', 'P', { item: 'a pair of mended gloves', due: 6 }], ['odile', 'casimir', 'L', { item: 'a bill marked PAID' }]],
-  10: [['', 'fen', 'W', { n: 0 }], ['corra', 'rosamund', '?', {}], ['odile', 'penwick', 'L', { item: 'an invitation', by: 9 }], ['tamsin', 'lunet', 'L', { item: 'a letter in green ink' }], ['dmitri', 'kesh', 'G', { item: 'a jar of plums', due: 10, by: 11 }], ['quill', 'bastien', 'L', { item: 'a folded drawing' }]],
-  14: [['', '', 'Q', { n: 0 }], ['!', 'notice'], ['', '', 'H', { n: 2 }], ['ione', 'ulric', 'L', { item: 'a folded drawing', by: 9 }], ['perrin', 'casimir', 'P', { item: 'a box that rattles', due: 14 }], ['lunet', 'vesna', 'L', { item: 'a thin letter' }]],
-  18: [['casimir', 'ione', 'L', { item: 'a letter with a crest on it', sign: true, by: 10 }], ['dmitri', 'tamsin', 'S', { n: 2 }], ['', '', '?', {}], ['hollis', 'casimir', 'L', { item: 'a thick letter', by: 8 }], ['fen', 'odile', 'G', { item: 'a flask of hinge tonic', due: 18 }], ['kesh', 'penwick', 'L', { item: 'an invitation' }], ['brann', 'perrin', 'P', { item: 'a bag of odd screws', due: 18 }]],
+  4: [['ione', 'dmitri', 'G', { item: 'a lamp chimney', by: 8.5 }], ['ulric', 'vesna', 'L', { item: 'a letter sealed twice', by: 7.5 }], ['perrin', 'odile', 'L', { item: 'a card that says sorry on the front' }], ['hollis', 'quill', 'L', { item: 'a page torn out of a songbook' }], ['casimir', 'penwick', 'P', { item: 'a borrowed book', due: 4 }]],
+  6: [['', '', 'H', { n: 0 }], ['vesna', 'quill', 'S', { n: 0 }], ['rosamund', 'corra', 'L', { item: 'a note folded very small' }], ['bastien', 'hollis', 'L', { item: 'a recipe, much crossed out', by: 8 }], ['lunet', 'ulric', 'P', { item: 'a pair of mended gloves', due: 6 }], ['odile', 'casimir', 'L', { item: 'a bill marked PAID' }]],
+  10: [['', 'fen', 'W', { n: 0 }], ['corra', 'rosamund', '?', {}], ['odile', 'penwick', 'L', { item: 'an invitation', by: 8 }], ['tamsin', 'lunet', 'L', { item: 'a letter in green ink' }], ['dmitri', 'kesh', 'G', { item: 'a jar of plums', due: 10, by: 9 }], ['quill', 'bastien', 'L', { item: 'a folded drawing' }]],
+  14: [['', '', 'Q', { n: 0 }], ['!', 'notice'], ['', '', 'H', { n: 2 }], ['ione', 'ulric', 'L', { item: 'a folded drawing', by: 8 }], ['perrin', 'casimir', 'P', { item: 'a box that rattles', due: 14 }], ['lunet', 'vesna', 'L', { item: 'a thin letter' }]],
+  18: [['casimir', 'ione', 'L', { item: 'a letter with a crest on it', sign: true, by: 9 }], ['dmitri', 'tamsin', 'S', { n: 2 }], ['', '', '?', {}], ['hollis', 'casimir', 'L', { item: 'a thick letter', by: 7.5 }], ['fen', 'odile', 'G', { item: 'a flask of hinge tonic', due: 18 }], ['kesh', 'penwick', 'L', { item: 'an invitation' }], ['brann', 'perrin', 'P', { item: 'a bag of odd screws', due: 18 }]],
 };
 
 if (typeof window !== 'undefined') window.__trade = { DEAD, PIECES }; // for the test drivers in tools/
@@ -168,9 +168,9 @@ export class Courier {
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter(ok), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
     const letters = day < 6 ? 3 : 4; let door = null, last = null;
-    for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([8, 9, 9, 10]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
+    for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([7.5, 8, 8, 8.5, 9]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
-    for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([9, 10, 11]) } : {}) }); } }
+    for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([8.5, 9, 10]) } : {}) }); } }
     if (day >= 22) kind(null, null, 'T');
     return used;
   }
@@ -252,8 +252,8 @@ export class Courier {
     const G = this.game, from = job.from && this.byId(job.from), to = this.byId(job.to), o = how === 'tamsin' ? {} : this.round.judge(job, how), size = this.size(job);
     job.state = 'delivered'; job.done = G.day; this.delivered++; if (how === 'tamsin') { this.round.S.done++; }
     const k = (o.late || o.cold ? 0.6 : 1) * (o.broke ? 0.5 : 1) * (how === 'tamsin' ? 0.6 : 1), known = (c) => c && !c.stopped && (c.trust || inPerson);
-    if (known(from)) G.bond(from, k * (job.turn ? 1.2 : size > 2 ? 1.5 : size > 1 ? 0.8 : 0.5), 'post');
-    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 2 : job.mended ? 1.5 : 0.7) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.15 * k, 'box'); }
+    if (known(from)) G.bond(from, k * (job.turn ? 1 : size > 2 ? 1.2 : size > 1 ? 0.6 : 0.35), 'post');
+    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 1.6 : job.mended ? 1.2 : 0.5) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.15 * k, 'box'); }
     if (from) G.remember(from, { kind: 'sent', who: job.to, item: the(job.item) });
     const bad = o.seen ? 'seen' : o.broke && !job.stopped ? 'broke' : o.late || o.cold ? 'late' : job.mended && job.stopped ? 'mended' : null;
     G.remember(to, bad ? { kind: bad, who: job.from, item: the(job.item) } : { kind: 'got', who: job.wasAnon ? null : job.from, item: the(job.item) });
@@ -334,6 +334,7 @@ export class Courier {
     if (this.out && ctx.hour >= this.out.at) this._tamsinBack();
     if (G.input.pressed.has('whistle')) this.round.whistle();
     if (G.frame % 20) return;
+    if (!G.dialog && G.player.state === 'free') this.gains.notice();
     // the tin wasn't there in time
     for (const j of this.jobs) if (j.turn && j.day === G.day && j.falls && ctx.hour >= j.falls && ['table', 'carrying'].includes(j.state)) { const E = G.events; if (!E.plan.some((e) => e.id === j.to) && !E.settled.some((e) => e.id === j.to) && !E.isCarried(this.byId(j.to), ctx.hour)) E.plan.push({ id: j.to, hour: j.falls, done: false }); delete j.falls; }
     for (const j of this.carrying()) if (j.piece) { const p = PIECES.find((q) => q.id === j.piece), f = S[p.flag]; if (f === 'given') { this.pieces[p.id].end = 'given'; this.complete(j, true); } else if (f === 'talked') { this.pieces[p.id].end = 'talked'; j.state = 'returned'; } else if (f === 'held') { this.pieces[p.id].end ||= 'held'; j.state = 'returned'; } }
@@ -383,7 +384,7 @@ export class Courier {
   heading() { const s = this.round.stride; return `<span>Satchel ${this.used}/${this.cap}</span>${s ? `<em class="stride" title="In step">${'◆'.repeat(s)}<i>${'◆'.repeat(5 - s)}</i></em>` : ''}`; }
   satchel(where) {
     const bag = this.carrying(), nx = this.next(), row = (j) => { const c = this.byId(j.to), st = this.state(j); return `<li class="${j === nx ? 'next' : ''}"><b>${j.item}</b>${j.anon ? '' : ` for ${c.name}`}<small>${[c.stopped && !j.anon ? this.restingPlace(c).sub : j.anon ? '' : this.through(j) ? (c.home ? c.home.name : 'the tin by the crates') : where(c), st].filter(Boolean).join(' · ')}</small></li>`; };
-    return bag.slice(0, 5).map(row).join('') + (bag.length > 5 ? `<li><small>and ${bag.length - 5} more</small></li>` : '') + this.dead.carried() + (this.out ? `<li><b>${this.out.job.item}</b> with Tamsin<small>on the run</small></li>` : '');
+    return bag.slice(0, 4).map(row).join('') + (bag.length > 4 ? `<li><small>and ${bag.length - 4} more</small></li>` : '') + this.dead.carried() + (this.out ? `<li><b>${this.out.job.item}</b> with Tamsin<small>on the run</small></li>` : '');
   }
   /** Something about the post that this person has been wanting to say. */
   remark(c) {
