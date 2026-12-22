@@ -36,7 +36,7 @@ export class Hud {
     $('#energy').classList.toggle('low', o.energy < 0.2); text($('#springPct'), `${Math.round(o.energy * 100)}%`);
     if (this._e === undefined || Math.abs(this._e - o.energy) > 0.07) { this._e = o.energy; this.t.spring = 5; }
     if (o.energy < 0.3 || G.player.state === 'seated') this.t.spring = 2;
-    if (html($('#satchel'), o.satchel ? `<div class="lbl">Satchel</div><ul>${o.satchel}</ul>` : '')) this.t.satchel = Math.max(this.t.satchel, 1.5);
+    if (html($('#satchel'), o.satchel ? `<div class="lbl">${o.bag || 'Satchel'}</div><ul>${o.satchel}</ul>` : '')) this.t.satchel = Math.max(this.t.satchel, 1.5);
     const items = o.satchel.replace(/<small>.*?<\/small>/g, ''); if (items !== this._items) { if (this._items !== undefined) this.t.satchel = 9; this._items = items; }
     text($('#known'), o.known);
     const pr = $('#prompt'), show = o.prompt && !G.dialog;

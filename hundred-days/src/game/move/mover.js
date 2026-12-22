@@ -245,6 +245,7 @@ export class Mover {
     this.aloft = h > g0 + 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); if (!this.aloft) this._makeRoom();
     if (cloth && fall > 0.7 && !this.bounced) { this.bounced = true; this.vy = Math.min(3, 1.4 + fall * 0.35); this.v0 = this.vy; this.peak = this.from = h; this.sfx('flump'); G.rumble?.(0.2, 0.4, 120); this.clip = 'hop'; B.play('hop', { fade: 0.1, speed: 0 }); return; }
     const E = P.env; E.loose = 0; E.surfaceY = h; this.mode = null; P.state = 'free'; B.anim.shift = 0; this.sfx('land', fall, cloth);
+    if (fall > 1.9) G.courier?.round?.jolt?.(Math.min(1.1, 0.2 * (fall - 1.2))); // and whatever is made of glass in the bag feels it
     if (fall > 3.4) { // it hurts, and that is all it does
       const hurt = Math.min(0.12, 0.022 * (fall - 2.4)) * (this.help === 'lots' ? 0.5 : 1); P.energy = Math.max(Math.min(P.energy, 0.08), P.energy - hurt); this.stats.falls++; G.rumble?.(Math.min(1, 0.4 + fall * 0.07), 0.4, 320); G.high?.fell(fall);
     } else G.rumble?.(Math.min(0.5, 0.1 + fall * 0.1), 0.15, 90);

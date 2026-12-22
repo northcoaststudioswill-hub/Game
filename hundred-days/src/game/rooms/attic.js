@@ -66,8 +66,14 @@ export class Attic extends Room {
     }); S.box(2.3, -1.45, 2.95, 1.25); this.shelfAt = S.p(1.75, -0.1);
     k.with({ cast: false }, () => { const c = ['#2f6f74', '#c9b78e', '#6b3f63', '#c9b78e', '#48607a']; c.forEach((q, i) => { k.use(F.cloth, q); k.at(0.35, 0.006 + i * 0.003, 0.05, 0, () => k.lathe([[1.0 - i * 0.18, 0], [0.98 - i * 0.18, 0.008], [0, 0.008]], 28), 0, 0, [1, 1, 0.8]); }); });
     this.thing(-0.35, -0.95, 0, [[0, 2.0, 0, 0, 2.2, 0, 0.22]], () => P.hanging(k, 0, 2.05, 0, 2.6, { c: '#3f7376', s: 0.8 }));
-    S.waypoints([[1.0, -1.9], [0.4, -1.2], [-0.8, -0.9], [-0.5, 0.2], [0.8, 0.4], [1.4, -0.4], [0.9, 1.6], [-0.4, 2.3], [-1.1, -0.1], [-0.4, -2.2], [1.6, -2.2]]);
-    this.wallAt = S.p(-0.45, -2.15); this.hookAt = S.p(1.85, -2.2); this.winAt = S.p(0.75, 2.2); this.stepAt = S.p(0.95, -1.5);
+    S.waypoints([[1.0, -1.9], [0.4, -1.2], [-0.8, -0.9], [-0.5, 0.2], [0.8, 0.4], [1.4, -0.4], [0.9, 1.6], [-0.4, 2.3], [-1.1, -0.1], [-0.4, -1.7], [1.6, -2.2]]);
+    // the sorting table, under the letters: a slab of the old counter, with a vice at one end for mending
+    k.at(-0.38, 0, -2.52, 0, () => {
+      k.use(tint(F.wood, '#7a5236')); k.rbox(0, 0.8, 0, 1.12, 0.05, 0.52, 0.012, true); k.use(tint(F.wood, '#5b4433')); for (const x of [-0.5, 0.5]) for (const z of [-0.2, 0.2]) k.rbox(x, 0.39, z, 0.06, 0.78, 0.06, 0.01); k.rbox(0, 0.7, 0.22, 1.0, 0.11, 0.03, 0.008); k.use(F.brass); k.ball(-0.2, 0.7, 0.245, 0.016, 7); k.ball(0.2, 0.7, 0.245, 0.016, 7);
+      k.use(F.cloth, '#2f5148'); k.box(-0.12, 0.828, 0.02, 0.8, 0.006, 0.42, 'tlrf'); k.use(tint(F.iron, '#3a4148')); k.at(0.44, 0.825, 0.1, 0, () => { k.rbox(0, 0.05, 0, 0.09, 0.1, 0.12, 0.01); k.rbox(0, 0.13, 0.03, 0.1, 0.07, 0.035, 0.006); k.rbox(0, 0.13, -0.03, 0.1, 0.07, 0.035, 0.006); k.tube([[0, 0.1, 0.05], [0, 0.1, 0.15]], 0.01, 7); k.tube([[-0.05, 0.1, 0.15], [0.05, 0.1, 0.15]], 0.006, 6); });
+      k.use(F.brass); k.at(0.4, 0.826, -0.16, 0, () => { k.lathe([[0.05, 0], [0.05, 0.02], [0.012, 0.03], [0.012, 0.26], [0, 0.26]], 12); }); k.use(tint(F.paint, '#efe6d0')); k.at(0.4, 1.02, -0.16, 0, () => { k.use(F.oldbrass); k.rbox(0, 0.06, 0, 0.2, 0.012, 0.012, 0.003); for (const s of [-1, 1]) k.lathe([[0.001, 0], [0.04, 0.012]], 12); }); k.use(tint(F.cloth, '#a98a5a')); k.at(-0.46, 0.83, -0.14, 0, () => { for (let i = 0; i < 3; i++) k.at(0, 0.02 + i * 0.024, 0, i, () => k.ring(0.034, 0.013, 14, 6), PI / 2); }); // string, scales, a vice
+    }); S.box(-0.96, -2.85, 0.2, -2.22); this.deskAt = S.p(-0.36, -1.8);
+    this.wallAt = S.p(-1.02, -1.75); this.hookAt = S.p(1.85, -2.2); this.winAt = S.p(0.75, 2.2); this.stepAt = S.p(0.95, -1.5);
   }
   _parts() {
     const A = this.parts, shelf = (i, fn) => (k) => k.at(2.55, 0.96, -0.1, -PI / 2, () => k.at(-1.05 + i * 0.3, 0, 0.02 + (i % 2) * 0.05, 0, () => fn(k)));
@@ -80,6 +86,12 @@ export class Attic extends Room {
     A.add('spanner', shelf(6, (k) => { k.use(tint(F.cloth, '#48607a')); k.rbox(0, 0.012, 0, 0.2, 0.024, 0.14, 0.01); k.use(F.brass); k.at(0, 0.036, 0, 0.5, () => k.tube([[-0.07, 0, 0], [0.05, 0, 0], [0.075, 0, 0]], [0.012, 0.009, 0.004], 9, { caps: true })); }));
     A.add('lantern', shelf(7, (k) => { P.plate(k, 0, 0, 0, 0.07); k.use(tint(F.paint, '#3f74a8', { r: 0.5 })); k.at(0, 0.024, 0, 0.7, () => k.extrude([[-0.035, -0.02], [0.03, -0.028], [0.04, 0.012], [-0.01, 0.03]], 0, 0.006), -PI / 2); }));
     A.add('penny', shelf(8, (k) => k.at(0, 0.09, 0, 0, () => { k.use(tint(F.cloth, '#a8321f')); k.tube([[0, 0.02, 0], [-0.04, -0.05, 0.02], [0, -0.085, 0.03], [0.05, -0.05, 0.02], [0, 0.02, 0]], 0.004, 5, { smooth: 4 }); k.use(F.copper); k.at(0, 0.02, 0.01, 0, () => k.ring(0.017, 0.007, 16, 5)); })));
+    // this morning's post, on the table and under it
+    const desk = (x, z, fn) => (k) => k.at(-0.38 + x, 0.832, -2.52 + z, 0, () => fn(k)), env = (k, y, a, c) => k.at(0, y, 0, a, () => { k.use(tint(F.paint, c, { r: 0.95 })); k.box(0, 0.004, 0, 0.2, 0.008, 0.13, 'tlrf'); k.use(tint(F.paint, '#a8321f')); k.box(0.07, 0.0085, -0.035, 0.028, 0.001, 0.034, 't'); k.use(tint(F.paint, '#4a3a30')); for (let i = 0; i < 3; i++) k.box(-0.03, 0.0085, -0.01 + i * 0.018, 0.09 - i * 0.02, 0.001, 0.004, 't'); });
+    A.add('pl1', desk(-0.28, 0.08, (k) => env(k, 0, 0.2, '#efe6d0'))); A.add('pl2', desk(-0.25, 0.06, (k) => env(k, 0.009, -0.25, '#e2d3a8'))); A.add('pl3', desk(-0.02, 0.1, (k) => env(k, 0, 0.5, '#dfe0cc'))); A.add('pl4', desk(0.01, 0.09, (k) => env(k, 0.009, 0.05, '#ead2c0')));
+    const box = (w, h, d, c, a) => (k) => k.at(0, 0, 0, a, () => { k.use(tint(F.cloth, c, { r: 0.85 })); k.rbox(0, h / 2, 0, w, h, d, 0.012, true); k.use(tint(F.cloth, '#6d4a24')); k.box(0.02, h / 2, 0, 0.012, h + 0.005, d + 0.005); k.box(0, h / 2, 0, w + 0.005, 0.012, d + 0.005); }); A.add('pp1', desk(-0.3, -0.12, box(0.24, 0.17, 0.18, '#b98f56', 0.15))); A.add('pp2', desk(0.0, -0.13, box(0.19, 0.22, 0.17, '#c9a56a', -0.2)));
+    A.add('pw', (k) => k.at(-0.02, 0, -2.42, 0.1, () => { k.use(tint(F.wood, '#a57a48')); k.rbox(0, 0.2, 0, 0.42, 0.38, 0.3, 0.012, true); k.use(tint(F.wood, '#6d4a24')); for (const s of [-1, 1]) k.rbox(s * 0.19, 0.2, 0.15, 0.05, 0.39, 0.02, 0.004, true); }));
+    A.add('pc', (k) => k.at(-0.62, 0, -2.38, -0.08, () => { k.use(tint(F.wood, '#6b7f78')); for (const [x, z, w, d] of [[0, 0.15, 0.46, 0.02], [0, -0.15, 0.46, 0.02], [0.22, 0, 0.02, 0.3], [-0.22, 0, 0.02, 0.3]]) k.rbox(x, 0.15, z, w, 0.3, d, 0.005, true); for (let i = 0; i < 9; i++) k.at(-0.17 + i * 0.042, 0.2 + ((i * 7) % 4) * 0.012, 0, 0, () => { k.use(tint(F.paint, ['#efe6d0', '#e2d3a8', '#dfe0cc'][i % 3], { r: 0.95 })); k.rbox(0, 0, 0, 0.012, 0.19, 0.24, 0.002, true); }, 0, -0.12); k.use(tint(F.paint, '#efe6d0')); k.at(0, 0.16, 0.162, 0, () => k.card(0, 0, 0, 0.28, 0.1)); k.use(tint(F.paint, '#4a3a30')); k.at(0, 0.16, 0.164, 0, () => { k.card(0, 0.018, 0, 0.2, 0.018); k.card(0, -0.018, 0, 0.14, 0.01); }); }));
     A.add('cog', shelf(-0.55, (k) => { k.use(F.brass); k.at(0, 0.06, 0, 0.3, () => k.gear(0.05, 14, 0.016, { spokes: 5 }), -0.3); }));
     this.hung.add('whistle', (k) => k.at(1.82, 1.52, -Z + 0.13, 0, () => { k.use(tint(F.cloth, '#6b3f63')); k.tube([[0, 0.12, 0], [-0.035, 0, 0], [0, -0.1, 0.01], [0.035, 0, 0], [0, 0.12, 0]], 0.005, 5, { smooth: 4 }); k.use(F.brass); k.at(0, -0.13, 0.01, 0, () => { k.lathe([[0.02, -0.03], [0.02, 0.03]], 12); k.rbox(0.03, 0.018, 0, 0.05, 0.02, 0.026, 0.004, true); }, PI / 2); }));
     A.add('envelope', (k) => k.at(0.95, 0.012, -1.5, 0.35, () => { k.use(tint(F.paint, '#efe6d0', { r: 0.95 })); k.box(0, 0, 0, 0.24, 0.008, 0.16, 'tlrf'); k.use(tint(F.paint, '#a8321f')); k.cyl(0, 0.004, 0.0, 0.017, 0.015, 0.006, 10); k.use(tint(F.paint, '#c9b893')); for (const s of [-1, 1]) k.at(s * 0.058, 0.0048, -0.036, 0, () => k.box(0, 0, 0, 0.135, 0.001, 0.003, 't'), 0, 0); }));
@@ -88,7 +100,8 @@ export class Attic extends Room {
   }
   refresh() {
     const G = this.G, S = G.campaign.S, R = G.rooms, ids = G.stories.keepsakes.map((k) => k.id);
-    if (S.corra === 'you' && G.day > 14) ids.push('cog'); if (G.day >= 100) ids.push('penny'); if (!['tamsin', 'both'].includes(S.heir)) ids.push('whistle');
+    if (S.corra === 'you' && G.day > 14) ids.push('cog'); if (G.day >= 100) ids.push('penny'); if (!['tamsin', 'both'].includes(S.heir) && !G.courier.gains.has('whistle')) ids.push('whistle');
+    { const t = G.courier.table(), l = t.filter((j) => (j.size || 2) === 1).length, q = t.filter((j) => (j.size || 2) === 2).length; for (let i = 1; i <= Math.min(4, l); i++) ids.push('pl' + i); for (let i = 1; i <= Math.min(2, q); i++) ids.push('pp' + i); if (t.some((j) => j.size >= 4)) ids.push('pw'); if (G.day >= 6 && (!G.courier.dead.S.opened || G.courier.dead.left.length)) ids.push('pc'); }
     if (R.waiting()) ids.push('envelope'); for (let i = 0; i < Math.min(28, R.letters().length); i++) ids.push('l' + i);
     this.show(ids);
   }

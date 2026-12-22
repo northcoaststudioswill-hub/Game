@@ -343,7 +343,7 @@ export class Errands {
     ]);
   }
   _settle(ui, w, l, how) {
-    const q = this.quarrel; if (!q || q.done) return;
+    const q = this.quarrel, G = this.game; if (!q || q.done) return;
     q.done = true; this.stats.quarrels++;
     if (how === 'side') {
       G.bond(w, 2, 'quarrel'); G.sour(l);
@@ -387,6 +387,7 @@ export class Errands {
 
   update(dt, ctx, camera) {
     const G = this.game, P = G.player;
+    G.courier.step(dt, ctx);
     this._checkStopped();
     this._updateRace(dt);
     // quarrel
