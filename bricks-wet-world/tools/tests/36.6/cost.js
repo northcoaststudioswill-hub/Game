@@ -1,0 +1,6 @@
+// three settled frames per camera with the shadow pass, people hidden so walkers don't move the numbers; prints calls/tris with and without people
+const {open}=require('../kit.js');const C=JSON.parse(require('fs').readFileSync(__dirname+'/cams2.json'));(async()=>{const k=await open(process.argv[2],{w:960,h:540});
+for(const n of process.argv.slice(3)){const c=C[n];const r=await k.E(async([c,at,g])=>{const B=__bww,P=B.P;P.x=at[0];P.z=at[1];P.y=(B.supportAt(at[0],at[1],30)||[0])[0]+.05;P.vx=P.vy=P.vz=0;const G=(x,z)=>g?Math.max(0,B.supportAt(x,z,30)[0]):0;
+ window.__free=[c[0],c[1]+G(c[0],c[2]),c[2],c[3],c[4]+G(c[3],c[5]),c[5]];let f=0;const t0=performance.now();while(f<10||performance.now()-t0<2500){await new Promise(r=>requestAnimationFrame(r));f++}
+ const R=B.renderer,S=B.scene,go=()=>{R.shadowMap.needsUpdate=true;R.__r(S,B.camera);return[R.info.render.calls,Math.round(R.info.render.triangles/1000)]};const all=go();const h=[];S.traverse(o=>{if(o.isSkinnedMesh&&o.visible){h.push(o);o.visible=false}});const np=go();h.forEach(o=>o.visible=true);window.__free=null;return[...all,...np]},[c.c,c.at,c.g]);console.log(n.padEnd(10),r.join(' '))}
+console.log('errs',k.errs.length);await k.b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})

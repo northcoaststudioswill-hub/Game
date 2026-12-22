@@ -1,0 +1,7 @@
+const {open}=require('../kit.js');(async()=>{const k=await open(process.argv[2],{w:320,h:180});await k.E(()=>{const P=__bww.P;P.x=0;P.z=60;__bww.CLK.h=2.5;__bww.LIFE.snap=true});
+let r;for(let i=0;i<18;i++){await k.W(5000);r=await k.E(()=>{__bww.CLK.h=Math.max(2.5,Math.min(3.4,__bww.CLK.h));return __bww.INSIDE.doors.filter(d=>d.home).map(d=>[d.t,d.folk.map(f=>[f.id,!!f.inside,f.sc.cur,f.sc.st])])});if(r.flatMap(q=>q[1]).filter(f=>f[1]).length>=31)break}
+const out=r.flatMap(q=>q[1].filter(f=>!f[1]).map(f=>f.join(':')));console.log('doors',r.length,'in bed',r.flatMap(q=>q[1]).filter(f=>f[1]).length,'not in',out.join(' '));
+const m=await k.E(()=>__bww.INSIDE.doors.findIndex(d=>d.folk&&d.folk[0]&&d.folk[0].id==='mort'));let ok=false;for(let i=0;i<8&&!ok;i++){console.log('busy',await k.E(m=>{const b=__bww.P.busy;__bww.insideEnter(__bww.INSIDE.doors[m]);return b},m));ok=await k.pg.waitForFunction(()=>__bww.INSIDE.cur&&__bww.INSIDE.home,null,{timeout:12000}).then(()=>true,()=>false)}await k.W(800);
+console.log('mort',await k.E(()=>{const R=__bww.INSIDE.home;const o=R.own&&R.own.id;R.talkPt.act();return o+' '+(document.getElementById('say')||{}).textContent}));
+await k.E(()=>{__bww.CLK.h=8});await k.pg.waitForFunction(()=>!__bww.INSIDE.home.own,null,{timeout:30000}).catch(()=>console.log('still in bed at 8'));console.log('8 AM own',await k.E(()=>String(__bww.INSIDE.home.own&&1)));
+console.log('errs',k.errs);await k.b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})

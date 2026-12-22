@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const NM='/tmp/claude-0/s/082809106407/scratchpad/node_modules/three/';const D='/tmp/claude-0/s/082809106407/scratchpad/';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1280,height:720}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await pg.route('**/unpkg.com/three@0.160.0/**',r=>{const u=new URL(r.request().url());r.fulfill({path:NM+u.pathname.replace('/three@0.160.0/',''),contentType:'application/javascript'})});
+await pg.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await pg.goto(process.env.PAGE||'file:///home/user/bricks-wet-world/index.html');await pg.waitForFunction(()=>window.__bww&&__bww.state==='title',null,{timeout:90000});await pg.waitForTimeout(1500);
+await pg.evaluate(()=>{localStorage.clear();__bww.startGame()});await pg.waitForFunction(()=>__bww.state==='play');await pg.waitForTimeout(2000);
+const r=await pg.evaluate(()=>{const W=__bww,r1=v=>Math.round(v*10)/10,o={};
+ const pos=a=>a.map(q=>r1(q.x)+','+r1(q.z));
+ o.signs=W.SIGNS.map(s=>s.id);o.houses=pos(W.HOUSES.map(h=>h.g?h.g.position:h));o.cash=W.CASH.map(c=>c.id);o.spawns=pos(W.SPAWNS);o.jt=W.JT.list.map(j=>j.id+':'+r1(j.x)+','+r1(j.y)+','+r1(j.z));
+ o.fly=pos(W.XT.fly);o.crates=pos(W.XT.crates);o.town=W.TOWN.map(n=>n.id+':'+r1(n.x)+','+r1(n.z));o.trees=W.TREES?pos(W.TREES.map(t=>t.c||t)):[];
+ o.dests=W.DESTS.filter(d=>d[1]).map(d=>d[0]+':'+r1(d[1].x)+','+r1(d[1].z));o.parts=W.PARTS.map(p=>p.id+':'+r1(p.x)+','+r1(p.y)+','+r1(p.z));o.cols=W.COLS.length;
+ o.build=(document.getElementById('tBuild')||{}).textContent;return o});
+require('fs').writeFileSync(process.env.OUT,JSON.stringify(r));console.log(process.env.OUT,'errs',JSON.stringify(errs.slice(0,5)));await b.close()})();

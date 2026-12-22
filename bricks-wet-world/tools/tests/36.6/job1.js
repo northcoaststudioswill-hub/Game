@@ -1,0 +1,4 @@
+const {open}=require('../kit.js');(async()=>{const k=await open(process.argv[2],{w:640,h:360});const{E,W}=k;await E(()=>{window.__fast=3});
+for(const l of process.argv[3].split(',')){const m0=await E(()=>__bww.money);await E(l=>__bww.BLV.warp(l,'start'),l);await W(2500);const c=await E(()=>__bww.BLV.info().cols);await E(l=>__bww.BLV.warp(l,'end'),l);await W(1500);await E(()=>__bww.BLV.finishNow());let ok=false;for(let t=0;t<60&&!ok;t++){await W(900);ok=await E(()=>{try{__bww.BLV.skip()}catch(e){}return!(__bww.INDOOR&&__bww.INDOOR.blv)})}
+const r=await E(l=>{const id={hall:'glenn',gas:'vern',dome:'casino'}[l]||l;const J=__bww.JOBS.find(j=>j.id===id);return[__bww.money,J&&J.done]},l);console.log('JOB1',l,'cols',c,'out',ok,'paid',r[0]-m0,'done',r[1],'errs',k.errs.length)}
+console.log('errs',JSON.stringify(k.errs.slice(0,3)));await k.b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,200));process.exit(1)})

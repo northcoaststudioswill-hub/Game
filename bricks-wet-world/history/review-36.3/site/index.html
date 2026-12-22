@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brick's Wet World review</title>
+<meta name="claude:search" content="A magazine-style review of the pre-alpha game Brick's Wet World, build 36.3, by a fictional games critic, with screenshots, pull quotes and a 6.6 out of 10 score. After the review comes a developer feedback section with bugs and repro steps, game-feel notes, map notes, ideas and a three-build roadmap. Reads like a long-form music or games magazine feature.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1517);--ink:light-dark(#121618,#e9eeee);--soft:light-dark(#4c5558,#a9b4b6);--bay:light-dark(#0a6474,#0e4049);--bayink:#f2fbfb;--red:light-dark(#e8341f,#ff5a45);--line:light-dark(#dde3e4,#233236);--chip:light-dark(#eef3f3,#18262a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Newsreader,Georgia,serif;overflow-x:clip}
+code{overflow-wrap:anywhere;font-size:.88em}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero img{animation:none!important}}
+a{color:inherit}
+.mast{background:var(--red);color:#fff;font:700 14px/1 Archivo,sans-serif;padding:12px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mast b{font:22px/1 Anton,sans-serif;letter-spacing:.01em}
+.hero{background:var(--bay);color:var(--bayink)}
+.hero .in{max-width:1240px;margin:auto;padding:40px 20px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center}
+.kick{font:700 14px/1.3 Archivo,sans-serif;opacity:.85;margin:0 0 14px}
+h1{font:800 clamp(38px,5.4vw,64px)/1.02 Fraunces,Georgia,serif;margin:0 0 18px;letter-spacing:-.01em}
+.dek{font:italic 400 20px/1.45 Newsreader,serif;margin:0 0 22px;max-width:34em}
+.by{font:500 14px/1.4 Archivo,sans-serif;opacity:.9}
+.art{position:relative}
+.hero img{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px) rotate(-1deg)}to{opacity:1;transform:none}}
+.score{position:absolute;left:-26px;bottom:-30px;background:var(--red);color:#fff;padding:14px 20px 12px;border-radius:4px;transform:rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.score b{display:block;font:clamp(64px,9vw,104px)/.9 Anton,sans-serif}
+.score span{font:700 13px/1.2 Archivo,sans-serif;display:block;margin-top:4px}
+.verdict{max-width:1240px;margin:auto;padding:52px 20px 8px;font:600 clamp(22px,2.6vw,30px)/1.3 Fraunces,Georgia,serif}
+.verdict small{display:block;font:700 13px/1 Archivo,sans-serif;color:var(--red);margin-bottom:10px}
+.nav{display:flex;gap:8px;overflow-x:auto;max-width:1240px;margin:20px auto 0;padding:0 20px 6px}
+.nav a{flex:none;font:700 14px/1 Archivo,sans-serif;text-decoration:none;border:1.5px solid var(--line);padding:12px 14px;border-radius:99px;min-height:44px;display:flex;align-items:center}
+.nav a:hover,.nav a:focus-visible{border-color:var(--red);color:var(--red);outline:none}
+article,.fb{max-width:700px;margin:auto;padding:24px 20px}
+article>p:first-of-type::first-letter{float:left;font:800 78px/.8 Fraunces,Georgia,serif;color:var(--red);margin:8px 10px 0 0}
+article h2,.fb h2{font:800 30px/1.1 Fraunces,Georgia,serif;margin:52px 0 14px}
+figure{margin:34px -120px;}
+@media(max-width:960px){figure{margin:30px 0}}
+figure img{width:100%;height:auto;display:block;border-radius:3px;background:var(--chip)}
+figcaption{font:500 14px/1.45 Archivo,sans-serif;color:var(--soft);margin-top:10px;max-width:700px;margin-inline:auto;padding:0 4px}
+.pull{font:italic 500 clamp(26px,3.4vw,36px)/1.22 Fraunces,Georgia,serif;color:var(--red);margin:38px 0;padding:0}
+.sign{font:800 22px/1.3 Fraunces,Georgia,serif;margin-top:30px}
+.sign em{color:var(--red)}
+.fbwrap{background:var(--bay);color:var(--bayink);margin-top:60px}
+.fbhead{max-width:1240px;margin:auto;padding:56px 20px 8px}
+.fbhead h2{font:800 clamp(34px,4.6vw,54px)/1.05 Fraunces,Georgia,serif;margin:0 0 12px}
+.fbhead p{max-width:40em;font-size:18px;margin:0}
+.fbpanel{background:var(--bg);color:var(--ink)}
+.fb .intro{font-size:16px;color:var(--soft);border-bottom:1px solid var(--line);padding-bottom:18px}
+.fb li{margin:8px 0}
+.fb h2{scroll-margin-top:20px}
+.tag{display:inline-block;font:700 12px/1 Archivo,sans-serif;padding:5px 8px 4px;border-radius:3px;vertical-align:2px;margin-right:4px;color:#fff}
+.t-bug{background:var(--red)}.t-feel{background:#1b8a5a}.t-design{background:#0a6474}.t-content{background:#7a4fd6}.t-polish{background:#5f6a6d}
+.fb h3+p+ul,.fb h3+ul{margin-top:6px}
+#roadmap~p strong{font:800 20px/1.3 Fraunces,Georgia,serif;display:block;margin-top:26px;border-top:3px solid var(--red);padding-top:12px}
+.fb p em:only-child{color:var(--soft)}
+footer{border-top:1px solid var(--line);max-width:1240px;margin:40px auto 0;padding:22px 20px 40px;font:500 14px/1.5 Archivo,sans-serif;color:var(--soft)}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:28px}.score{left:10px;bottom:-24px}.verdict{padding-top:44px}}
+</style>
+</head>
+<body>
+<div class="mast"><b>Bonus Stage Gazette</b><span>Pre-alpha desk · Build 36.3</span></div>
+<header class="hero"><div class="in">
+ <div>
+  <p class="kick">Review · Brick's Wet World</p>
+  <h1>The plumber who pulled the plug</h1>
+  <p class="dek"><em>Brick's Wet World</em> is not the Mario rip-off its box art threatens. It's something stranger: a sitcom town with a platformer in its basement, and the sitcom is winning.</p>
+  <p class="by">By Ambrose Vellacott-Nakamura</p>
+ </div>
+ <div class="art">
+  <img src="shots/01_title_drain_daddies.jpg" alt="The title screen: Brick in front of the Drain Daddies shop, under a sign reading ALL GAS, BRO." width="1280" height="720">
+  <div class="score"><b>6.6</b><span>out of 10 · pre-alpha</span></div>
+ </div>
+</div></header>
+<p class="verdict"><small>The verdict</small>The funniest town in a 3D collectathon since Delfino Plaza, built around a loop that still plays itself while you hold the cup holder.</p>
+<nav class="nav" aria-label="Sections"><a href="#review">The review</a><a href="#feedback">Notes for the developer</a><a href="#roadmap">Next three builds</a></nav>
+<article id="review">
+<p>Let me state my bias up front, since the game certainly states its own. I have taken every star in every 3D Mario. I have taken all hundred jiggies in Banjo-Kazooie twice, once out of love and once out of spite. I have done DK64's coin-and-banana census with every Kong, which counts as a medical event. So when a build shows up called <em>Brick's Wet World</em>, starring a short, moustachioed plumber in a cap with a plunger on his back, my first note says: <strong>"Brick the plumber. Oh, come ON."</strong></p>
+<p>The title screen does nothing to ease that. Brick stands in front of a shop called DRAIN DADDIES under a sign that reads ALL GAS, BRO., while a nameplate explains that he "Wants: a lazy river, a van, and respect." It is a cheap-knock-off silhouette in a game that turns out to have very little interest in being Mario. Mario is a mascot with no inner life. Brick is a guy. A specific, loud, faintly criminal guy who says "bro" at the end of every sentence the way some poets end lines with a dash.</p>
+<aside class="pull">Mario is a mascot with no inner life. Brick is a guy.</aside>
+<h2>Previously, on Mistake Bay</h2>
+<p>The opening is framed as a Channel Six broadcast, letterboxed with a LIVE bug in the corner, and it understands something Nintendo has only toyed with since Sunshine: a hub is only as good as the people standing in it. A sky shot ("MISTAKE BAY: UNDER THE DOME. TEMPORARILY.") gives way to a parade of lower-thirds: Mayor Glenn ("MAYOR. AGAIN. AND AGAIN."), Vern at the Gas-N-Go ("UNIMPRESSED SINCE FOREVER"), Mort ("ORACLE OF TIME. NEVER ONCE LATE."), Lil Cache, Zeke, June, and Gary, whose entire caption is "DRIVES THE VAN."</p>
+<figure><img src="shots/02_opening_mistake_bay_aerial.jpg" alt="The opening&#x27;s aerial: the island town in concentric rings under the Dome." loading="lazy" width="1280" height="720"><figcaption>Mistake Bay from the Channel Six chopper: a target painted on an island.</figcaption></figure>
+
+<p>The news ticker at the bottom never stops, and it is the best writing in the build: "THE GOOSE HAS RETIRED. THE LAKE MONSTER WAS CUT." "SWEAR JAR: $250 A SWEAR." "H.O.A. REMINDER: NO AUDIBLE JOY AFTER 9 P.M." Mayor Glenn's press conference is summarised as "EXCELLENT QUESTION. NEXT QUESTION." This is the Simpsons Hit &amp; Run lesson learned properly: the town is the content. One shot, the Lil Cache card, frames its subject half out of the picture to admire an ATM. Otherwise the opening is tight and confident, and Space skips a shot while Esc skips the lot.</p>
+<h2>First Shift</h2>
+<p>The tutorial, "FIRST SHIFT · THE BASICS," walks ten steps in the Spiral Mountain tradition: move, look, jump and double jump, ground pound, a three-hit plunger combo, talk, "call somebody a J" (a buff you get by insulting your friends; the game's oldest running gag turned into a power-up, and it's funny every time), grab three bills, open the phone, call the van. The plunger combo ends with Brick planting the cup in the pavement in a little shockwave of dust, and it looks wonderful.</p>
+<figure><img src="shots/03_tutorial_plunger_combo.jpg" alt="The plunger combo&#x27;s third hit plants the cup in the sidewalk." loading="lazy" width="1280" height="720"><figcaption>Step five: the plunger. "The third hit plants it in the ground."</figcaption></figure>
+
+<p>The seams show early, though. Step six says to walk up to Gary and press E. I did. Brick got in the van. Gary sits in the driver's seat a metre from the passenger door, and "Get in the van" wins every time; you cannot actually <em>talk</em> to Gary while he's parked. The step only ticked over when I talked to Zeke instead. Zeke's reply was "Works on my machine," which is a nice joke about this exact moment. Step eight then tells you bills hide on "rooftops, ledges, the river." The river doesn't exist yet. The game later explains that the ring is gardens until Brick digs it, and the river bills sit under the flower beds until then, so the tutorial is pointing you at money that is under the dirt.</p>
+<figure><img src="shots/04_zeke_works_on_my_machine.jpg" alt="Brick at Zeke&#x27;s desk; Zeke: &quot;Is that a bug or is that just you?&quot;" loading="lazy" width="1280" height="720"><figcaption>Zeke programs Brick's moves. The game's best idea is that its patch notes are diegetic.</figcaption></figure>
+
+<h2>The Big Glug</h2>
+<p>Then comes the moment that bought my respect. Brick says there's "a chain sticking out of the lake by the pier. With a sign." The sign says DO NOT PULL. The prompt says "E · Pull the chain." Brick says, "A sign that says don't pull it. That's how you know it's the good chain," and the whole town lake goes down a plughole the size of a hot tub.</p>
+<figure><img src="shots/09_pier_do_not_pull.jpg" alt="On the pier: the DO NOT PULL sign, two ducks, the prompt." loading="lazy" width="1280" height="720"><figcaption>No one in the history of the medium has ever been told DO NOT PULL and not pulled.</figcaption></figure>
+
+<figure><img src="shots/10_the_big_glug.jpg" alt="The lake drains in a whirlpool; the plug flips out; June laments." loading="lazy" width="1280" height="720"><figcaption>"Forty years that lake sat there." The Big Glug is the best five minutes in the build.</figcaption></figure>
+
+<p>It is Sunshine's premise done honestly. Delfino framed Mario for graffiti he didn't paint; Brick really did drain the lake, and he spends the game paying it off. The drained lake becomes a cracked bed with the plug lying in it, and from then on the game's whole economy has a reason to exist: jobs pay money, money pays Gary to dig the river, supply runs bring the tile, eight parts fill it. That's a better pitch than "the princess is in another castle," and I don't say so lightly.</p>
+<p>The staging, though, is a radio play. Zeke, June and Gary all react to the Glug, and none of them is there. The camera holds on Brick alone on a pier while three disembodied subtitles mourn the lake. Gary's line is a stage direction ("Gary looks at the hole. Gary looks at Brick. Gary looks at the hole again."), which is the build's most consistent gag. Gary speaks in parentheses, and when he finally gets his one sentence at the end it lands like a thunderclap. But a stage direction for a man who isn't in the shot is a missed joke.</p>
+<aside class="pull">Delfino framed Mario for graffiti he didn&#x27;t paint. Brick really did drain the lake.</aside>
+<h2>Work, and the Van That Plays Itself</h2>
+<p>Basements are Drain Daddies' bread and butter. I took the City Hall job: down the cellar door, seven blobs of gunk at two plunger hits each, then a ground pound on the drain. "JOB DONE · +$200." Brick: "I've seen every toilet in this town. I know what you people are. I KNOW, bro." Funny line, two-minute chore. The basement is one room with boxes in it. Banjo would have built a level down there.</p>
+<figure><img src="shots/11_city_hall_basement_gunk.jpg" alt="City Hall basement: Brick plunging gunk on a stained floor." loading="lazy" width="1280" height="720"><figcaption>The City Hall basement. One room, seven blobs, one drain. The walls are dappled with what look like tree shadows. In a cellar.</figcaption></figure>
+
+<p>The van is the bigger problem, and it's a design problem. Press V and Gary turns up. Get in, and a "Where to?" menu offers runs, jobs and twenty-odd destinations. Then Gary drives, and you watch. On a supply run you get out at the Gas-N-Go, carry a blue slushie machine about ten metres to the passenger door ("Slower, one jump, no tools"), load it, and Gary drives you home against a par time while you hold Space to "floor it." Holding Space is the whole of your input.</p>
+<figure><img src="shots/07_van_ride_causeway.jpg" alt="The van on the causeway to the Bayfront, bills floating above the road." loading="lazy" width="1280" height="720"><figcaption>The causeway ride is gorgeous. It is also the bit where the game collects your collectibles for you.</figcaption></figure>
+
+<figure><img src="shots/08_supply_run_slushie_carry.jpg" alt="Brick carrying the slushie machine overhead at the Gas-N-Go; Vern: &quot;Oh good. You.&quot;" loading="lazy" width="1280" height="720"><figcaption>The supply run's one moment of play: carry a box to a van.</figcaption></figure>
+
+<p>Worse, the van hoovers up every bill it rolls past. On my first trip across the causeway my wallet went from $40 to $265, almost all of it bills the van scooped up while I sat in the passenger seat. A second ride added another $80. In a collectathon the collecting <em>is</em> the game. A Mario 64 coin is a reward for a line you chose to run. Here the bills on the road are a toll the van pays itself. Gary's stage directions while you ride ("Gary winces for you." "Gary nods once.") are lovely, and I'd happily sit beside him in a game where I had something to do.</p>
+<aside class="pull">In a collectathon the collecting is the game. Here the bills on the road are a toll the van pays itself.</aside>
+<h2>The Phone, the Board, and Real Craft</h2>
+<p>Where the build is unambiguously ahead of its genre is in its systems UI. Press M and the camera swings round as Brick looks down at a phone in his hands. The phone is an object, not a menu. Map, People (every resident, where they are and their mood: "Hank · at work · The pier · unbothered"), Jobs, Today's work orders, and a Knockout betting app with odds the notes claim were measured from 80 simulated fights per matchup. The pause screen's Today board lists every one of the eight river parts by name ("Kevin, on the Gas-N-Go car wash", "June's county-winning zucchini", "The top of Mort's Wheel"), every basement, every collectible family and its count. The options suite has full key rebinding, text up to "Largest," screen-shake scaling, and a "Reduce flashing" toggle. Most finished games don't bother.</p>
+<figure><img src="shots/06_phone_in_hand.jpg" alt="Brick holding his phone; the home screen shows reminders and app icons." loading="lazy" width="1280" height="720"><figcaption>The phone is a prop in Brick's hands, not a pause screen. Steal this, everyone.</figcaption></figure>
+
+<h2>The Park, the Street, the Hills, the Night</h2>
+<p>The rebuilt centre park reads cleanly now: paving, benches, the pier and lake, City Hall and the Courtroom facing the water. Main Street over the causeway is where the moved buildings went, Tony's ("EAT HERE. OR DON'T."), The Gutter ("Named after the leak. Still leaking."), High Tide, the Polling Place ("ELECTION IN 4 DAYS"), and it has the dense, lived-in shop-front rhythm of Sunshine's Delfino. I walked it at 1 a.m. Night, alas, is mostly a purple sky. The street stays lit like late afternoon.</p>
+<figure><img src="shots/12_main_street_1am.jpg" alt="Main Street at 1:10 a.m.: Tony&#x27;s, The Gutter, High Tide, a &quot;RIDE?&quot; sign." loading="lazy" width="1280" height="720"><figcaption>Main Street, 1:10 a.m. The ticker says "NIGHT FALLS ON MISTAKE BAY. LOCK YOUR STUFF." The lighting doesn't believe it.</figcaption></figure>
+
+<p>Both hills have been "regraded out to sea." Lantern Hill and Mort's Wheel are now gentle six-metre humps that slope straight into the water. They look good from the beach and feel like lawns. The verticality has moved to the props instead: the Mort's Wheel river part sits 27 metres up, which is exactly the kind of goal I want. The camera has not caught up. At the top of Lantern Hill the hill's own sign hides Brick completely; on Mort's Wheel it jammed itself against the back of his skull; at Gary's van it was buried behind the bumper.</p>
+<figure><img src="shots/14_lantern_hill_sign_hides_brick.jpg" alt="The LANTERN HILL sign entirely hides Brick at the summit." loading="lazy" width="1280" height="720"><figcaption>Where's Brick? Behind the name of the place he's standing on.</figcaption></figure>
+
+<p>The water is uneven too. Swimming works, and Brick bobs along saying, "I'm fine. I'm great. I'm sweating through my coveralls." But once, after drifting off the boardwalk, I found him walking along the sea floor four metres down, camera underwater, until a jump popped him into swim mode. I couldn't make it happen again.</p>
+<figure><img src="shots/13_bug_walking_on_seabed.jpg" alt="Underwater view: Brick has sunk to the seabed instead of swimming." loading="lazy" width="1280" height="720"><figcaption>Brick, briefly, discovering the Bay's floor. Not reproduced on a second try.</figcaption></figure>
+
+<h2>The Verdict</h2>
+<p>A note on method, since I don't grade what I can't see. I played on a software renderer at one to three frames a second, so I make no judgement here about frame rate or the precise feel of the jump. I did play with real keys and a mouse, through every system listed, and I sped the simulation up for long walks. The ending I saw only by forcing it: "DID BRICK BUILD A LAZY RIVER? YES." Gary's long-saved sentence, which I will not spoil, earns its screen shake.</p>
+<figure><img src="shots/15_ending_card_hook.jpg" alt="The end card: DID BRICK BUILD A LAZY RIVER? YES." loading="lazy" width="1280" height="720"><figcaption>The end card, reached with a test hook, not honestly. The format is perfect television.</figcaption></figure>
+
+<p>So: a knock-off? No. The plumber's silhouette is borrowed, but the soul is a sitcom about a town that deserves better and a man who pulled its plug. The writing, the broadcast framing, the phone and the board are the work of someone who knows what makes a hub world worth living in. What it lacks is the thing Mario has in abundance: play that you author. Right now the van drives, the van collects, the basement is a room, and the camera keeps losing the lead. Give me the wheel, give me the basement as a level, give me the camera back, and this score goes up a long way.</p>
+<p class="sign">6.6 / 10, pre-alpha. <em>All gas, some brakes.</em></p>
+</article>
+<section class="fbwrap" id="feedback">
+ <div class="fbhead"><h2>After the review</h2><p>He promised the developer the useful version: bugs with repro steps, feel fixes, map notes, ideas that stay inside Mistake Bay, what to protect, and a plan for the next three builds. Ordered by how much each item would move his score.</p></div>
+ <div class="fbpanel"><div class="fb">
+  <div class="intro"><p><em>Ambrose Vellacott-Nakamura, Bonus Stage Gazette. I promised you the useful version. Here it is, ordered by how much each item would move my score.</em></p>
+<p><strong>How I tested:</strong> build 36.3 (the copy with test hooks). Headless Chromium on a software renderer at 1–3 fps, 1280×720. I used real keyboard and mouse input throughout: held WASD, Space, C, X, E, R, M, V, F, G, Esc, and mouse look with pointer lock. Hooks: <code>window.__fast</code> (2–4 sim steps per frame) on long walks and rides only, never on jumps; <code>startFinale()</code> once, on a copy of my save, to see the ending. Nothing here judges frame rate or input latency; this machine can't. No page errors were thrown in any of my four sessions.</p>
+<p>Tags: <span class="tag t-bug">bug</span> broken · <span class="tag t-feel">feel</span> game feel · <span class="tag t-design">design</span> structure or level design · <span class="tag t-content">content</span> new stuff · <span class="tag t-polish">polish</span> presentation</p></div>
+  <h2>1. Top five, by impact</h2>
+<ol>
+<li><span class="tag t-design">design</span> <strong>The van plays the game for you.</strong> Gary drives. The van vacuums every roadside bill (on my first causeway ride, $40 became $265 with no input from me). Supply runs come down to carrying a box ten metres and holding Space. This is the core loop, and it currently has the fewest decisions in the build. Fixes are in section 3.</li>
+<li><span class="tag t-feel">feel</span> <strong>Camera occlusion is the most frequent thing that went wrong.</strong> In about fifteen minutes of play the camera hid Brick behind Gary's van, behind the Lantern Hill sign, against the back of Brick's head on Mort's Wheel, against a basement stair wall, behind a lamp post in the park, and behind a bush in a finale shot. Repros are in section 2.</li>
+<li><span class="tag t-bug">bug</span> <strong>The tutorial's "Talk to Gary" step can't be done as written.</strong> Details in section 2. It's the first thing a new player tries to do with a character, and it fails.</li>
+<li><span class="tag t-design">design</span> <strong>Basements are one-room chores.</strong> The City Hall job was seven gunk blobs and a drain: about two in-game minutes for $200. They're the "levels" of this game and they need to be built like levels.</li>
+<li><span class="tag t-feel">feel</span> <strong>Off-screen speakers in the set pieces.</strong> In the Big Glug, Zeke, June and Gary all react from nowhere. Either bring them to the pier, or cut to them.</li>
+</ol>
+<hr />
+<h2>2. Bugs (with repro)</h2>
+<p><span class="tag t-bug">bug</span> <strong>Tutorial step 6, "Talk to the crew: walk up to Gary and press E," boards the van instead.</strong>
+Repro: New game → tutorial step 6 → walk to Gary at the Brickland van → the prompt reads "E · Get in the van" → E opens "Where to?". The step stays at 6/10. In code, the boarding radius is 4.4 m from the passenger seat, and the seat is 1.24 m from Gary, so no talk prompt is ever reachable while the van waits. Talking to Zeke completed the step instead, because any talk counts. Fix: let E on Gary's side talk (give him a stage-direction reply), or reword the step to "talk to anyone" and point the pin at Zeke.</p>
+<p><span class="tag t-bug">bug / design</span> <strong>Tutorial step 8 sends you to river bills that are under the gardens.</strong>
+Repro: step 8 says "Rooftops, ledges, the river." Walk to (43.8, 38) / (41, 41) / (38, 43.8). The bills sit at y −0.6 under the flower beds (Brick walks at y 0.8). They're <code>visible = true</code> but unreachable until the section is dug. Your notes say this is intended ("River bills sit 0.6 m down"); the tutorial text just hasn't caught up. Drop "the river" from the hint, or hide those bills until the dig.</p>
+<p><strong>[bug, observed once] Brick walking on the sea floor.</strong>
+What I saw: I was steering down the Bayfront boardwalk (x≈40, z −186→−151) with <code>__fast=4</code> and drifted off the deck. Brick ended up at y −4.5 in mode <code>walk</code> (P.wl 0, swimLock −78), with the camera underwater and Brick invisible. Holding S walked him about 15 m along the bottom. Space put him into <code>swim</code> and he surfaced. Retest at <code>__fast=2</code>, walking off the far end on purpose: he swam correctly. So the trigger may be a high sim step, or a particular side-edge entry. Worth a fuzz test of every water edge at several step sizes.</p>
+<p><span class="tag t-bug">bug</span> <strong>Camera occlusion catalogue.</strong></p>
+<ul>
+<li>Gary's van, Brickland: walk to Gary's door. The camera sits behind the rear bumper and Brick is fully hidden.</li>
+<li>Lantern Hill summit (78, −61): the LANTERN HILL sign covers Brick completely.</li>
+<li>Mort's Wheel: stand on a gondola near (−74, −80). The camera jams against the back of Brick's head.</li>
+<li>City Hall basement entry: the camera starts pressed to the stair wall.</li>
+<li>Park, inner ring: a lamp post fills a third of the frame.</li>
+<li>Finale: one shot is mostly bush.
+Your bot-pass notes list trees and poles as known. Signs, vans and gondolas need the same collider stand-ins.</li>
+</ul>
+<p><span class="tag t-bug">bug</span> <strong>The opening's Lil Cache shot is framed off-subject.</strong> Lil Cache is cut off at the left edge while the frame centres on an ATM.</p>
+<p><span class="tag t-polish">polish</span> <strong>The ticker lags the game.</strong> "BRICK: $X EARNED" stayed at $10 while the HUD said $40, and at $40 while the HUD said $265. "ACT ONE · SOMETHING IS OFF AT THE LAKE" kept scrolling for a full loop after the Big Glug. Rebuild the crawl's dynamic items when their value changes, not when the loop wraps.</p>
+<p><span class="tag t-polish">polish</span> <strong>The bill totals disagree.</strong> The pause board says "Bills: $X of $4660"; the end card says "$395 of $4920" (492 bills × $10). The 26-bill gap is probably the river-bed bills. Pick one definition.</p>
+<p><span class="tag t-polish">polish</span> <strong>The title screen's keyboard Controls list omits the plunger (X / left-click), drain snake (G), phone (M), van (V) and rig (B).</strong> Key bindings and the controller map both have them, so a keyboard player reading the title screen never learns the plunger key.</p>
+<p><span class="tag t-polish">polish</span> <strong>Door prompts win over everything.</strong> Standing near City Hall's cellar door, pressing E to reach the van put me back into the finished basement. Once a job is done, its door shouldn't sit at the top of the E priority list.</p>
+<p><span class="tag t-polish">polish</span> <strong>Basement lighting.</strong> The City Hall cellar walls and floor carry a dappled, leafy shadow pattern, which reads as sunlight through trees in a room lit by one bulb.</p>
+<p><span class="tag t-design">design</span> <strong>Skip tutorial leaves you without the hydro jet and doesn't say so.</strong> After Pause → Skip tutorial, F did nothing (Zeke had shipped 0 of 6 updates). Either grant the jet on skip or show a toast: "Zeke has your first update."</p>
+<hr />
+<h2>3. Game feel</h2>
+<ul>
+<li><span class="tag t-feel">feel</span> <strong>Let Brick drive the runs.</strong> The engine already lets Brick drive (Sell dabs: W/S gas, A/D steer). Use that for supply runs: Brick drives out, Gary drives back with the cargo, or the reverse. Let par times reward lines you choose, not a held Space.</li>
+<li><span class="tag t-feel">feel</span> <strong>Stop the van auto-collecting bills,</strong> or make it the Cash magnet upgrade from Zeke's patch list. Road bills should be a reason to get out and run. They currently pay for nothing.</li>
+<li><span class="tag t-feel">feel</span> <strong>Step-up height out of water.</strong> Climbing from sand onto the Bayfront promenade (a 1.13 m kerb) needs a jump; walking into it just stalls. Two swim-jumps at the boardwalk's end (1.4 m deck) didn't get me up. Mario 64 lets you spring out of the water onto a ledge; Brick already has a ledge grab on land, so allow it from swim too.</li>
+<li><span class="tag t-feel">feel</span> <strong>The lake bed.</strong> Before the Glug, stepping off the pier drops Brick onto the lake bottom, fully submerged and walking (y −3), with no swim state. If it's meant to be a wade, make it shallower than Brick is tall. If it's meant to be a swim, swim.</li>
+<li><span class="tag t-feel">feel</span> <strong>Input buffer for the plunger combo.</strong> At my frame rate the third hit only came out when I mashed. That may be the test rig; but if the queue window is a fixed sim-time slice, check it with a human at 30 and 60 fps.</li>
+<li><span class="tag t-polish">polish</span> <strong>Night lighting.</strong> At 1–2 a.m. on Main Street the sky is purple but the street is lit like late afternoon, and the lamps don't read as on. Drop the ambient light, make the lamps visibly lit, and let the shop signs glow. The ticker is already doing the night ("NIGHT FALLS ON MISTAKE BAY. LOCK YOUR STUFF."); the lighting should too.</li>
+</ul>
+<hr />
+<h2>4. Level design and the map</h2>
+<ul>
+<li><span class="tag t-design">design</span> <strong>Basements as levels.</strong> Keep the one-room job as the "first visit," then open a second room for a return visit: Banjo-style, with a reason to come back with a new Zeke update. Every basement already has a client with a voice; let the room be built around their joke (see section 5).</li>
+<li><span class="tag t-design">design</span> <strong>The hills, regraded.</strong> Lantern Hill (6.0 m) and Mort's Wheel (6.7 m) now look right from the shore and play like lawns. That's fine, <em>as long as</em> the climb lives on the props. The Mort's Wheel part at y 27.3 is the right instinct. Give every hill one readable vertical route from the bottom, with a bill trail up it, so the player sees the line before running it (the Mario 64 "coin trail as tutorial" trick).</li>
+<li><span class="tag t-design">design</span> <strong>The centre park works.</strong> The paving, benches, pier and lake square read cleanly after 36.3. After the Glug, though, the cracked bed is an empty arena. Put something in it: the plug, spawns, a Vern receipt, puddles.</li>
+<li><span class="tag t-design">design</span> <strong>Main Street is your Delfino.</strong> It's dense and readable. Its gap is rooftops: give the Gutter/High Tide roof walkway a route up, and put the Gas-N-Go J token (on its roof) on that same route.</li>
+<li><span class="tag t-design">design</span> <strong>The causeway is the best view in the game,</strong> and right now you only see it from a passenger seat. Put a reason to walk it (a J token on a lamp, a Glenn sign on the rail).</li>
+<li><span class="tag t-polish">polish</span> <strong>HUD clutter during the tutorial's mission list.</strong> The 11-item checklist covered the area name card ("DOG PARK" half under it). Collapse the list to the tracked mission after the first view.</li>
+</ul>
+<hr />
+<h2>5. Ideas: new mechanics and content (cast already in the game only)</h2>
+<p><em>Anything that adds lore is marked as a suggestion, not canon.</em></p>
+<ul>
+<li><span class="tag t-content">content</span> <strong>Booth commentary on platforming.</strong> Hal and Nigel already call basements. Let them call a long jump chain, a wall-kick run, or a ground pound from a height, the way a sports booth calls a highlight. You'd be using the voices you have to reward play you author. <em>(Suggestion, not canon: what they say about moves.)</em></li>
+<li><span class="tag t-content">content</span> <strong>H.O.A. quiet hours as a night mechanic.</strong> The ticker says "NO AUDIBLE JOY AFTER 9 P.M." After 9, ground pounds and plunger pops near houses could log noise complaints; past a threshold the swear jar takes $250. That turns night into a stealth-ish mode with stakes and a joke. <em>(Suggestion, not canon.)</em></li>
+<li><span class="tag t-content">content</span> <strong>Themed basements from lines you already have.</strong> Vern's Gas-N-Go basement: blue slushie gunk that rises if you're slow (you already have blue gunk and his "Fine. Two stars."). Mayor Glenn's City Hall basement: the TEMPORARY boxes become a stacking or climbing puzzle. Mort's cellar: the canon jars as a careful-don't-break room. <em>(Suggestion: the mechanics; the props are from your notes.)</em></li>
+<li><span class="tag t-content">content</span> <strong>Gary's stage directions as gameplay feedback.</strong> "(Gary winces for you.)" already exists. Use his stage directions as a live grade on your driving once Brick drives: a clean line gets "(Gary nods once.)", a kerb gets a wince. No new speech, so the one-sentence rule holds. <em>(Suggestion.)</em></li>
+<li><span class="tag t-content">content</span> <strong>Zeke's patch notes as temporary modifiers.</strong> You already have "0.47: Spawns now multiply. (Known issue.)" Daily "known issue" patches could change one rule for a day: low gravity, a slippery plunger, double bills on rooftops. That's a cheap way to vary the loop. <em>(Suggestion, not canon.)</em></li>
+<li><span class="tag t-content">content</span> <strong>Volt's ring light as a photo mode.</strong> Volt films at the pier and "doesn't walk anywhere." A Volt-run photo mode with challenges (shoot Brick mid-dive over the drained lake) fits him and gives the beauty spots a use. <em>(Suggestion, not canon.)</em></li>
+<li><span class="tag t-content">content</span> <strong>The drained lake as a Glug-day hub.</strong> Once it's empty, put the first dig, a spawn nest and a Vern receipt in the bed, so the place you broke becomes where you start fixing it. <em>(Suggestion.)</em></li>
+</ul>
+<hr />
+<h2>6. Protect these. Do not touch.</h2>
+<ul>
+<li><strong>The Channel Six framing:</strong> the LIVE bug, the ticker, the booth, the "DID BRICK BUILD A LAZY RIVER? YES." end card.</li>
+<li><strong>Gary in parentheses.</strong> The stage directions are the best running gag in the build, and saving his one sentence for the end works.</li>
+<li><strong>The Big Glug</strong> as the inciting incident: DO NOT PULL, the plug, the whirlpool, "That's how you know it's the good chain."</li>
+<li><strong>The phone as an object in Brick's hands,</strong> and the People tab's live whereabouts and moods.</li>
+<li><strong>The pause Today board:</strong> every goal named, every count visible.</li>
+<li><strong>The options and accessibility suite:</strong> full key rebinding, text size up to Largest, shake scaling, reduce flashing, notifications filter.</li>
+<li><strong>Zeke shipping Brick's moves</strong> as diegetic patch notes ("Works on my machine." / "Is that a bug or is that just you?").</li>
+<li><strong>Calling somebody a J as a buff.</strong> A running insult turned into a power-up is a genuinely good idea. Keep it.</li>
+<li><strong>Continue on the title</strong> with day, cash, parts and time played. Small, and classy.</li>
+</ul>
+<hr />
+<h2 id="roadmap">7. The next three builds</h2>
+<p><strong>Build 37: "Clear View" (camera and onboarding)</strong></p>
+<ul>
+<li>Collider stand-ins for signs, vans and props so the camera pulls in front of them; a check of every van stop and summit.</li>
+<li>Fix tutorial steps 6 and 8; make Skip tutorial grant the hydro jet.</li>
+<li>Cut to the speakers in the Glug (or bring Zeke, June and Gary to the pier).</li>
+<li>Sync the ticker values; one bill total; add the missing keys to the title Controls list.</li>
+<li>Investigate the sea-floor walk at several <code>__fast</code> values and every water edge.</li>
+</ul>
+<p><strong>Build 38: "A Van Is a Room That Leaves" (make driving play)</strong></p>
+<ul>
+<li>Brick drives supply runs, with par times; Gary's stage directions grade the line.</li>
+<li>The van stops auto-collecting bills unless Zeke ships Cash magnet.</li>
+<li>Make the supply-run pickup a small challenge: carry the crate across a rooftop or a busy forecourt with one jump.</li>
+</ul>
+<p><strong>Build 39: "We Go Deep" (basements and night)</strong></p>
+<ul>
+<li>One basement rebuilt as a real two-room level (Vern's, with the rising blue slushie) as a template for the other five.</li>
+<li>Night lighting pass: ambient down, lamps and signs on; H.O.A. quiet hours as the first night rule.</li>
+<li>Play one full river section from start to finish (dig → tile → part → fill) by hand, and time it. That number decides how long the game is.</li>
+</ul>
+<p><em>All gas, bro. Mind the brakes.</em></p>
+ </div></div>
+</section>
+<footer>Ambrose Vellacott-Nakamura and the <em>Bonus Stage Gazette</em> are fictional. The review was written by Claude in character after playing build 36.3 in a headless browser on a software renderer at 1–3 frames a second, so frame rate and exact input feel are not judged. The ending was seen through a test hook, not reached in play. Every screenshot is from that play.</footer>
+</body>
+</html>

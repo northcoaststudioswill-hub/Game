@@ -1,0 +1,25 @@
+hall jobs ["1:THE RECOUNT:450","2:BALLOTS NOW COUNT THEMSELVES:200","3:THE POLLS CLOSE IN THIRTY-FIVE SECONDS:250","4:ORGANS MAY NOW HOLD OFFICE:300"]
+  hall 2 {"n":2,"name":"BALLOTS NOW COUNT THEMSELVES"} out true paid 210 newerrs 
+  hall 3 {"n":3,"name":"THE POLLS CLOSE IN THIRTY-FIVE SECONDS"} out true paid 230 newerrs 
+  hall 4 {"n":4,"name":"ORGANS MAY NOW HOLD OFFICE"} out true paid 300 newerrs 
+mort jobs ["1:ELEVEN FORTY-SEVEN:550","2:DO NOT PICK THE MINUTES:300","3:KISS MY PUNCTUAL ASS:250","4:IT COUNTED ME BACK:300"]
+  mort 2 {"n":2,"name":"DO NOT PICK THE MINUTES"} out true paid 300 newerrs 
+  mort 3 {"n":3,"name":"KISS MY PUNCTUAL ASS"} out true paid 250 newerrs 
+  mort 4 {"n":4,"name":"IT COUNTED ME BACK"} out true paid 300 newerrs 
+gas jobs ["1:THE DEEP END:650","2:THE SLUSHIE MACHINE NOW HAS A DEEP END:250","3:CLEAN-UP ON AISLE EVERYTHING:200","4:PUMP FOUR IS NOW LISTENING:400"]
+  gas 2 {"n":2,"name":"THE SLUSHIE MACHINE NOW HAS A DEEP END"} out true paid 250 newerrs 
+  gas 3 {"n":3,"name":"CLEAN-UP ON AISLE EVERYTHING"} out true paid 200 newerrs 
+  gas 4 {"n":4,"name":"PUMP FOUR IS NOW LISTENING"} out true paid 400 newerrs 
+spin jobs ["1:THE SPIN CYCLE:750","2:I FOLD IN THE DARK:250","3:WHO OWNS THE DOME? FOLLOW THE QUARTERS:200","4:SPAWNS NOW MULTIPLY:250"]
+  spin 2 {"n":2,"name":"I FOLD IN THE DARK"} out true paid 250 newerrs 
+  spin 3 {"n":3,"name":"WHO OWNS THE DOME? FOLLOW THE QUARTERS"} out true paid 190 newerrs 
+  spin 4 {"n":4,"name":"SPAWNS NOW MULTIPLY"} out true paid 240 newerrs 
+lanes jobs ["1:LANE FOUR:850","2:BEND YOUR KNEES:250","3:I'VE CUT SIX-YEAR-OLDS WITH MORE HEART:250","4:THE WISHBONE IS TIMELESS:350"]
+  lanes 2 {"n":2,"name":"BEND YOUR KNEES"} out true paid 240 newerrs 
+  lanes 3 {"n":3,"name":"I'VE CUT SIX-YEAR-OLDS WITH MORE HEART"} out true paid 250 newerrs 
+  lanes 4 {"n":4,"name":"THE WISHBONE IS TIMELESS"} out true paid 350 newerrs 
+dome jobs ["1:THE HOUSE:1250","2:TIE GOES TO THE HOUSE:300","3:CASHIER IS NEVER HAPPY:300","4:IT HAS A LOT OF WATCH TIME:400"]
+  dome 2 {"n":2,"name":"TIE GOES TO THE HOUSE"} out true paid 300 newerrs 
+  dome 3 {"n":3,"name":"CASHIER IS NEVER HAPPY"} out true paid 280 newerrs 
+  dome 4 {"n":4,"name":"IT HAS A LOT OF WATCH TIME"} out true paid 400 newerrs 
+ERRS []

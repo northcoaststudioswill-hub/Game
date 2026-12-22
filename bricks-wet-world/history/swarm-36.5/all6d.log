@@ -1,0 +1,7 @@
+hall calls 56 79 cols 375 build 100 coins [0,38] out true paid 460 done true errs 0
+mort calls 86 63 cols 388 build 54 coins [0,34] out true paid 550 done true errs 0
+gas calls 49 94 cols 171 build 59 coins [0,36] out true paid 650 done true errs 0
+spin calls 99 74 cols 352 build 71 coins [0,35] out true paid 750 done true errs 0
+lanes calls 141 59 cols 118 build 63 coins [0,38] out true paid 830 done true errs 0
+dome calls 115 116 cols 100 build 51 coins [0,40] out true paid 1230 done true errs 0
+ERRS []

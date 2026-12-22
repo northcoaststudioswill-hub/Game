@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const NM='/tmp/claude-0/s/082809106407/scratchpad/node_modules/three/';const D='/tmp/claude-0/s/082809106407/scratchpad/';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1280,height:720}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await pg.route('**/unpkg.com/three@0.160.0/**',r=>{const u=new URL(r.request().url());r.fulfill({path:NM+u.pathname.replace('/three@0.160.0/',''),contentType:'application/javascript'})});
+await pg.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await pg.goto(process.env.PAGE);await pg.waitForFunction(()=>window.__bww&&__bww.state==='title',null,{timeout:90000});await pg.waitForTimeout(1500);
+await pg.evaluate(()=>{localStorage.clear();__bww.startGame()});await pg.waitForFunction(()=>__bww.state==='play');await pg.waitForTimeout(2000);
+const r=await pg.evaluate(()=>{const W=__bww;W.CLK.h=21.3;W.updLife(.05);let o=null;for(let k=0;k<10&&!o;k++)o=W.mjMake('clog');W.P.x=o.x-1;W.P.z=o.z;W.P.y=o.y;for(let i=0;i<5;i++)W.mjHit(1.6,.2,1,0);
+ W.repAdd(1,'ride');for(let i=0;i<40;i++)W.updLife(.5);return [W.clockStr(),document.getElementById('banner').innerText.replace(/\n/g,' | '),W.DAYST.shown]});
+console.log(r);console.log(errs.slice(0,5));await b.close()})();

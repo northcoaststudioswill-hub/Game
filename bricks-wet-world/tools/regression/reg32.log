@@ -1,0 +1,100 @@
+== audit
+   ["cash","-174_-276_13",-87.1,13.3,-138.1,"ground -4.5"]
+   ["cash","-176_-274_13",-88.1,13.3,-137.1,"ground -4.5"]
+   ["cash","-178_-276_13",-89.1,13.3,-138.1,"ground -4.5"]
+   ["J","j0_1",70,10.2,40,"ground 1.5"]
+   ["part","lake",0,3.3,-0.5,"ground -3.0"]
+   ["part","wheel",-71.7,27.3,-76.6,"ground 6.7"]
+water 0
+npcIn 1
+   ["gary",73.3,56.7,"box","72.0","55.0"]
+npcRoad 0
+npcWater 0
+npcFloat 2
+   ["brick","0.00","-3.00"]
+   ["gary","2.43","1.34"]
+[]
+== errp
+== world2
+MON 10:00 AM lit 0/233 open:gas,spin,church,hall,dome,hoa closed:
+MON 1:00 PM lit 0/233 open:gas,spin,hall,dome closed:church,hoa
+MON 4:00 PM lit 0/233 open:gas,spin,hall,dome closed:church,hoa
+MON 5:30 PM lit 0/233 open:gas,spin,dome closed:church,hall,hoa
+[] poles 55 woods 190 boards 6 bldgs 46
+[]
+== reach
+0
+== roadprops
+4
+["box",-24,-219.1,6.3,3.1,6.1,6.7,""]
+["box",-26.2,-218,0.5,0.3,0.8,2.6,""]
+["box",-21.8,-218,0.5,0.3,0.8,2.6,""]
+["box",-10,-224,2.4,3.3,4.7,5.2,""]
+== drive
+Mort's garden wait 12 6.5 stall 0.6 off 0.0 car<3 0.0 99.0
+Lantern Hill wait 10 7.7 stall 0.6 off 0.0 car<3 0.0 99.0
+The pier wait 13 21.9 stall 0.6 off 0.0 car<3 0.0 99.0
+Dog park wait 11 14.1 stall 0.6 off 0.0 car<3 0.0 99.0
+The Mall wait 23 8.0 stall 0.6 off 0.0 car<3 0.0 99.0
+Lucky Dome wait 17 7.9 stall 0.6 off 0.0 car<3 0.0 99.0
+Gutter Lanes wait 23 7.9 stall 0.6 off 0.0 car<3 0.0 99.0
+The creek wait 30 7.9 stall 0.6 off 1.3 car<3 0.0 99.0
+The boardwalk wait 21 7.8 stall 0.6 off 4.7 car<3 0.0 99.0
+The edge of the Dome wait 26 7.9 stall 0.6 off 3.9 car<3 0.0 99.0
+Mistake Motel wait 36 7.9 stall 0.6 off 0.0 car<3 0.0 99.0
+The Pump House wait 37 7.9 stall 0.6 off 1.6 car<3 0.0 99.0
+The Buoy Line wait 16 7.6 stall 0.6 off 4.6 car<3 0.0 99.0
+The Floatie Run wait 29 6.4 stall 0.6 off 0.0 car<3 0.0 99.0
+[]
+== life2
+MON 11:30 AM {"at":36,"ride":1} in:0 cars:1 {"work":29,"mall":2,"home":5,"field":1}
+MON 1:00 PM {"at":32,"tocar":2,"walk":2,"ride":1} in:0 cars:5 {"work":21,"hall":5,"mall":2,"june":2,"gas":3,"home":1,"field":1,"tide":1,"pier":1}
+MON 2:30 PM {"at":36,"askride":1} in:0 cars:0 {"work":26,"tony":1,"gas":2,"home":2,"mall":3,"june":2,"hall":1}
+MON 4:00 PM {"at":37} in:0 cars:0 {"work":28,"home":6,"mall":1,"dog":1,"gas":1}
+MON 5:30 PM {"askride":1,"at":32,"tocar":2,"ride":2} in:0 cars:4 {"work":16,"home":10,"tide":5,"gut":2,"spin":1,"dog":2,"dome":1}
+MON 7:00 PM {"askride":1,"at":35,"ride":1} in:0 cars:1 {"work":5,"home":12,"tide":5,"spin":2,"gut":3,"lanes":2,"court":1,"dog":2,"pier":3,"dome":2}
+MON 8:30 PM {"at":33,"askride":1,"ride":3} in:0 cars:3 {"tide":6,"tony":1,"spin":2,"lanes":3,"gut":3,"home":6,"work":4,"dome":4,"court":1,"dog":2,"field":1,"pier":4}
+MON 11:10 PM {"at":35,"ride":1,"askride":1} in:24 cars:1 {"home":24,"spin":1,"tide":1,"work":6,"dome":1,"dog":2,"lanes":1,"gut":1}
+TUE 4:10 AM {"at":36,"askride":1} in:30 cars:0 {"home":30,"work":6,"dog":1}
+TUE 6:30 AM {"at":36,"ride":1} in:0 cars:1 {"home":31,"dog":1,"work":5}
+TUE 8:00 AM {"at":30,"tocar":4,"ride":3} in:0 cars:7 {"home":26,"work":11}
+TUE 9:30 AM {"at":36,"walk":1} in:0 cars:0 {"work":30,"home":7}
+TUE 11:00 AM {"at":36,"tocar":1} in:0 cars:1 {"work":30,"home":6,"gas":1}
+[]
+[]
+== tut2
+  true,
+  '<span class="gb gA">A</span> · next &nbsp; <span class="gb gV">☰</span> · skip'
+]
+after skip [ true, '', true ]
+tut ["",0,"",false]
+map closed ["",0,"",false]
+move ["",0,"",false]
+look ["",0,"",false]
+jump ["",0,"",false]
+pound ["",0,"",false]
+plunger ["",0,"",false]
+prompt 
+talk ["",0,"",false]
+j ["",0,"",false]
+cash ["",0,"",false]
+phone open false ["",0,"",false]
+tab home
+phone closed false
+van menu [ false, '', true, 'W/S or stick: choose · Space/E: go · V: close' ]
+van ["",0,"",false]
+missions ["","",0,null] [ 0, false ]
+track ["","",0,null]
+mini ["","",0,null]
+call ["","",0,null]
+spawn ["","",0,null]
+more ["","",0,null]
+all ["","",0,null] true
+pause focus [ false, null ]
+resumed true rumbles 0
+ERRS []
+== mob3
+L {"opn0":[true,0],"opn1":[true,1],"opn2":[false],"tut":false,"errs":[]}
+P {"opn0":[true,0],"opn1":[true,1],"opn2":[false],"tut":false,"errs":[]}
+S {"opn0":[true,0],"opn1":[true,1],"opn2":[false],"tut":false,"errs":[]}
+ALLDONE

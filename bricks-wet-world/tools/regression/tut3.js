@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const NM='/tmp/claude-0/s/082809106407/scratchpad/node_modules/three/';const D='/tmp/claude-0/s/082809106407/scratchpad/';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1280,height:720}});const errs=[];pg.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));
+await pg.addInitScript({path:D+'padinit.js'});
+await pg.route('**/unpkg.com/three@0.160.0/**',r=>{const u=new URL(r.request().url());r.fulfill({path:NM+u.pathname.replace('/three@0.160.0/',''),contentType:'application/javascript'})});
+await pg.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await pg.goto(process.env.PAGE);await pg.waitForFunction(()=>window.__bww&&__bww.state==='title',null,{timeout:90000});await pg.waitForTimeout(1500);
+const press=async(i,ms=250)=>{await pg.evaluate(i=>{__pad.b[i]=true},i);await pg.waitForTimeout(ms);await pg.evaluate(i=>{__pad.b[i]=false},i);await pg.waitForTimeout(ms)};
+await pg.evaluate(()=>localStorage.clear());await press(0,400);await pg.waitForTimeout(800);
+console.log('noopen?',await pg.evaluate(()=>[__bww.state,__bww.OPN.on,location.search]));
+await pg.evaluate(()=>{const W=__bww;W.startQuiz(0)});await pg.waitForTimeout(1500);
+console.log('quiz',await pg.evaluate(()=>[__bww.QZ.on,__bww.PADUI.el&&__bww.PADUI.el.textContent]));
+await press(13,250);console.log('sel',await pg.evaluate(()=>__bww.PADUI.el&&__bww.PADUI.el.textContent));
+await press(0,300);await pg.waitForTimeout(800);console.log('picked',await pg.evaluate(()=>[__bww.QZ.k,document.getElementById('wtjA').textContent.slice(0,60)]));
+await pg.screenshot({path:D+'tq.png',timeout:120000});
+console.log('ERRS',errs.slice(0,5));await b.close()})();
