@@ -1091,6 +1091,94 @@ const CHECKS = [
       const ok = await ev(() => ({ st: window.__wl.state(), tier: window.__water.state().tier, bad: window.__R.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length }));
       if (!(ok.st.shader && ok.st.ok && ok.bad === 0 && String(ok.tier) === t)) return 'the sheet does not draw on tier ' + t + ' ' + J(ok); }
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['Ezra\'s hands and skin: the test clock, up onto a table and back down, a hand on the wall, the hand that holds on, the waterline on his clothes, the lens crossing the surface, sculling, banking, touch', async (b) => {
+    // Everything here is stepped with window.__ezra.step (whole frames of a fixed length), so it measures the same motion on any machine.
+    // (the flood is pinned to the night's curve, so the same clock gives the same water every run: nothing here is about how it flows)
+    const run = async (hash) => { const p = await page(b, 'flood-test.html' + (hash || ''), { viewport: { width: 640, height: 400 } }); await FLOOD.start(p); await p.evaluate(() => window.__flood.pin(true)); return p; };
+    let p = await run('');
+    const S = () => p.evaluate(() => Object.assign(window.__swim.state(), window.__ezra.state()));
+    const step = (n, dt) => p.evaluate(([n, dt]) => window.__ezra.step(dt || 1 / 30, n || 1, true), [n, dt]);
+    const tp = (x, z, dk) => p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; window.__ezra.off(); if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; E.sy = 0; E.sw = null; E.m.rd = null; E.gettingUp = false; E.act = null; G.trail.length = 0; G.pleaT = 999; G.vault = null;
+      /* alone and empty-handed: some nights start with Ila on his hip or the family at his heels */ E.carrying = null; E.shoulder = null; G.towing = null; G.followers.length = 0; G.ents.forEach((e) => { if (e.carried) e.carried = null; if (e.state === 'follow' || e.state === 'tag' || e.state === 'towed') e.state = 'idle'; if (e.deck === dk && Math.abs(e.x - x) < 10) { e.x = x < 60 ? 84 : 8; e.trail.length = 0; } }); }, [x, z, dk]);
+    // nothing of the night's own gets at him while a pose is being measured: no lurch, no surge, and he is on his feet
+    const calm = () => p.evaluate(() => { const G = window.__G(), E = G.ezra; G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.slipCd = 99; window.__api.RUN().surges = []; if (E.m.rd || E.gettingUp) { E.m.rd = null; E.gettingUp = false; E.fallT = 0; } });
+    // the flood held where the water at a spot is `want` deep: bisect the night's clock (no frames run while it looks, so no event of the night fires on the way)
+    const depthTo = async (dk, x, z, want) => { const d = await p.evaluate(([dk, x, z, want]) => { const G = window.__G(); let lo = 100, hi = 475, d = 0; window.__api.RUN().surges = []; for (let i = 0; i < 14; i++) { const t = (lo + hi) / 2; G.t = t; window.__flood.snap(); d = window.__api.depthAt(dk, x, G.t, z); if (d < want) lo = t; else hi = t; } return d; }, [dk, x, z, want]); await calm(); await step(2); return d; };
+    const yaw = (y) => p.evaluate((y) => { window.__api.CAM.yaw = y; window.__api.CAM.pitch = 0.2; }, y);
+    // deep water put round him all at once is a plunge: wait until he has come up and is floating still
+    const afloat = async () => { for (let i = 0; i < 40; i++) { await step(6); await calm(); const q = await S(); if (q.afloat && !q.under && q.sub < 0.02 && !q.tumble && q.lensF != null && q.lensF < -1) return true; } return false; };
+    const fails = [], r2 = (v) => v == null ? v : +(+v).toFixed(2);
+    // 0. the clock: thirty frames of a thirtieth of a second are one second of the night, however long they took
+    await wait(p, 300); const c = await p.evaluate(() => { const G = window.__G(), pace = window.__api.RUN().pace || 1, t0 = G.t; window.__ezra.step(1 / 30, 30, false); const t1 = G.t; return [(t1 - t0) / pace, t1]; });
+    await wait(p, 400); const c2 = await p.evaluate(() => window.__G().t);
+    if (Math.abs(c[0] - 1) > 0.002) fails.push('thirty stepped frames moved the night ' + c[0].toFixed(4) + ' s, not 1');
+    if (Math.abs(c2 - c[1]) > 1e-6) fails.push('the page ran frames of its own while the test clock had it');
+    // 1. waist deep by a dining table: Space hauls him up onto it, hands on the edge; he ends on top, out of the water; the stick lowers him back in
+    await tp(30.5, 7.2, 'B'); await depthTo('B', 30.5, 7.2, 1.0); await tp(30.5, 7.2, 'B'); await calm(); await yaw(Math.PI); await step(12); let s = await S();
+    if (s.near !== 'A dining table') fails.push('no table to climb onto offered (' + s.near + ', depth ' + r2(s.depth) + ')');
+    if (!/Climb up/.test(await p.evaluate(() => document.getElementById('keys').textContent))) fails.push('no "Climb up" hint');
+    await p.keyboard.press(' '); let grip = 9, jump = 0, y0 = s.rootY, sawUp = false;
+    for (let i = 0; i < 50; i++) { await step(1); s = await S(); jump = Math.max(jump, Math.abs(s.rootY - y0)); y0 = s.rootY; if (s.perch === 'up') { sawUp = true; if (s.haulGap && s.perchK > 0.25 && s.perchK < 0.7) grip = Math.min(grip, Math.max(s.haulGap[0], s.haulGap[1])); } }
+    if (!sawUp || s.perch !== 'on') fails.push('Space did not get him up onto the table (' + s.perch + ')');
+    if (!(Math.abs(s.rootY - 0.52) < 0.03) || !(s.depth < 0.1) || s.kind !== 'perch') fails.push('not on top of it, out of the water (y ' + r2(s.rootY) + ', water ' + r2(s.depth) + ', ' + s.kind + ')');
+    if (!(grip < 0.08)) fails.push('his hands were not on the edge as he pressed up (' + r2(grip) + ' off)');
+    if (!(jump < 0.12)) fails.push('his body jumps on the way up (' + r2(jump) + ' in one frame)');
+    if (!/Climb down/.test(await p.evaluate(() => document.getElementById('keys').textContent))) fails.push('no "Climb down" hint on top');
+    await p.keyboard.down('s'); jump = 0; y0 = s.rootY; let sawDown = false; for (let i = 0; i < 50; i++) { await step(1); s = await S(); jump = Math.max(jump, Math.abs(s.rootY - y0)); y0 = s.rootY; if (s.perch === 'down') sawDown = true; } await p.keyboard.up('s');
+    if (!sawDown || s.perch || s.sy !== 0 || !(s.depth > 0.8)) fails.push('the stick did not lower him back into the water (' + s.perch + ', depth ' + r2(s.depth) + ')');
+    if (!(jump < 0.14) || s.sub > 0.05) fails.push('he drops in instead of lowering himself (' + r2(jump) + ' in one frame, ' + r2(s.sub) + ' under)');
+    // 2. wading along a corridor wall: the hand on that side is on the wall
+    await tp(30, 9.45, 'D'); await depthTo('D', 30, 9.45, 1.15); await calm(); await yaw(Math.PI / 2); await step(10); await p.keyboard.down('w'); let best = null;
+    for (let i = 0; i < 60; i++) { await p.evaluate(() => { const E = window.__G().ezra; if (Math.abs(E.z - 9.45) > 0.05) E.z = 9.45; /* she lists: he must stay by the wall for this */ }); await step(1); if (i % 5 === 4) await calm(); s = await S(); const w = Math.max(s.handL, s.handR), g = s.handL > s.handR ? s.gapL : s.gapR, why = s.handL > s.handR ? s.whyL : s.whyR; if (i > 12 && why === 'wall' && w > 0.9 && (!best || g < best[1])) best = [w, g]; } await p.keyboard.up('w');
+    if (!best || !(best[1] < 0.06)) fails.push('wading by a wall: no hand flat on it ' + JSON.stringify(best && best.map(r2)) + ' (depth ' + r2(s.depth) + ')');
+    // 3. afloat in a current by a wall: E holds on, and the hand is on the wall
+    let held = null;
+    for (const x of [30, 34, 27, 37, 24, 44]) { await tp(x, 9.5, 'D'); await depthTo('D', x, 9.5, 2.1); await calm(); await step(20); await p.evaluate(() => window.__swim.testFlow([1.5, 0])); await step(4); if (!(await S()).canHold) { await p.evaluate(() => window.__swim.testFlow(null)); continue; }
+      // (the water swings him round to face it and he may change hands on the way: the hand that ends up with the wall is the one that counts)
+      await p.keyboard.down('e'); let on = 0, gb = [0, 9, null]; for (let i = 0; i < 60; i++) { await step(1); if (i % 5 === 4) await calm(); s = await S(); if (s.holdOn) on++; const w = Math.max(s.handL, s.handR), g = s.handL > s.handR ? s.gapL : s.gapR, why = s.handL > s.handR ? s.whyL : s.whyR; if (i >= 20 && why === 'grip' && w > 0.9 && g < gb[1]) gb = [w, g, why]; } await p.keyboard.up('e'); await p.evaluate(() => window.__swim.testFlow(null)); held = { on: on, gb: gb }; break; }
+    if (!held || !(held.on > 45)) fails.push('could not hold on by the wall (' + (held && held.on) + ' frames of 60)');
+    else if (!(held.gb[1] < 0.06)) fails.push('holding on: his hand is not on the wall (' + held.gb[2] + ', weight ' + r2(held.gb[0]) + ', ' + r2(held.gb[1]) + ' off)');
+    // 4. the waterline on his clothes: waist deep it is at his waist, afloat at his neck, and a dive soaks all of him; the body keeps its own shader when wet
+    await tp(30, 10, 'D'); await depthTo('D', 30, 10, 1.1); await calm(); await p.evaluate(() => window.__ezra.dry()); await step(12); s = await S();
+    const fr = (q) => (q.wetLine[0] - q.wetSpan[0]) / (q.wetSpan[1] - q.wetSpan[0]);
+    if (!s.wetLine) fails.push('no waterline on the body'); else {
+      if (!(s.wetH > 0.3 && s.wetH < 0.56) || Math.abs(fr(s) - s.wetH) > 0.02) fails.push('waist deep, the waterline is at ' + r2(s.wetH) + ' of his height (shader ' + r2(fr(s)) + ')');
+      await depthTo('D', 30, 10, 2.15); await yaw(-Math.PI / 2); await afloat(); await p.evaluate(() => window.__ezra.dry()); await step(8); s = await S(); const afl = s.wetH;
+      if (!s.afloat || !(afl > 0.75 && afl < 0.95)) fails.push('afloat, the waterline is at ' + r2(afl) + ' (afloat ' + s.afloat + ')');
+    }
+    // 5. the lens: afloat it is above the water; diving, a waterline travels up the picture over several frames before the whole lens is under;
+    //    coming up it comes back down and leaves drops on the glass
+    await afloat(); s = await S();
+    if (s.lensU || s.lensLine || !(s.lensF < -1)) fails.push('afloat: the lens is not clear of the water (' + r2(s.lensF) + ')');
+    await p.keyboard.down('z'); let lines = 0, mono = true, lastF = -99, under = false;
+    for (let i = 0; i < 90 && !under; i++) { await step(1, 1 / 60); s = await S(); if (s.lensLine && s.lensF > -1 && s.lensF < 1) { lines++; if (s.lensF < lastF - 0.02) mono = false; lastF = s.lensF; } under = s.lensU; }
+    if (!under) fails.push('diving did not take the lens under'); if (!(lines >= 4) || !mono) fails.push('the waterline did not travel up the lens (' + lines + ' frames at 60 a second' + (mono ? '' : ', not one way') + ')');
+    await step(30); await calm(); s = await S(); if (!(s.wetH > 1)) fails.push('a dive did not soak him to the top (' + r2(s.wetH) + ')');
+    const key = await p.evaluate(() => window.__G().ezra.m.avatar ? window.__G().ezra.m.avatar.av.mesh.material[0].customProgramCacheKey().slice(0, 5) : 'none');
+    if (key !== 'nhav3' && key !== 'none') fails.push('his body lost its shader when it got wet (' + key + ')');
+    let drops = false, clear = false; lines = 0;
+    for (let go = 0; go < 2 && lines < 3; go++) { // (once more if a bob at the surface cut the first one short)
+      if (go) { await p.keyboard.down('z'); await step(50); await calm(); } await p.keyboard.up('z'); clear = false; lines = 0;
+      for (let i = 0; i < 150 && !(clear && drops); i++) { await step(1, 1 / 60); s = await S(); if (s.lensLine && s.lensF > -1 && s.lensF < 1) lines++; if (!s.lensU && s.lensF < -1) clear = true; if (s.lensDrops) drops = true; } }
+    if (!clear) fails.push('the lens did not come back up'); if (!(lines >= 3)) fails.push('surfacing: no waterline down the lens (' + lines + ' frames)'); if (!drops) fails.push('no drops on the lens after surfacing');
+    // 6. treading water: both hands scull at the surface, where they can be seen
+    await calm(); await step(60); s = await S();
+    if (s.under || !s.wrists || !(Math.abs(s.wrists[0]) < 0.08 && Math.abs(s.wrists[1]) < 0.08)) fails.push('treading: his hands are not at the surface (' + (s.wrists || []).map(r2) + ')');
+    // 7. banking: he rolls into a turn (the shoulder on the inside of it drops), swimming at the surface and under it
+    const bank = await p.evaluate(() => { const m = window.__G().ezra.m, v = new THREE.Vector3(), o = {}; const sh = () => { m.fig.updateMatrixWorld(true); const a = [m.N.shoulderL, m.N.shoulderR].map((j) => { j.getWorldPosition(v); m.fig.worldToLocal(v); return v.y; }); return a[0] - a[1]; };
+      [['crawl', { speed: 1.5, under: false, phase: 0.025 }], ['under', { speed: 1.5, under: true, phase: 0.9 }]].forEach((q) => { [-0.5, 0.5].forEach((bk) => { for (let i = 0; i < 90; i++) NH_ANIM.act(m, 'swim', Object.assign({ surf: 0.7, bank: bk }, q[1]), 1 / 30, 0); o[q[0] + bk] = sh(); }); }); return o; });
+    // (bank > 0 is a turn to his right: his right shoulder should be the low one, so left minus right is positive)
+    if (!(bank['crawl0.5'] > 0.08 && bank['crawl-0.5'] < -0.08 && bank['under0.5'] > 0.08 && bank['under-0.5'] < -0.08)) fails.push('he banks out of the turn, or not at all ' + JSON.stringify(bank));
+    if (p.errs.length) fails.push(p.errs[0]);
+    // 8. a phone: the same climb is on the jump button, labelled; a controller's RB is the same key
+    await p.close(); p = await run('#touch'); await tp(30.5, 7.2, 'B'); await depthTo('B', 30.5, 7.2, 1.0); await tp(30.5, 7.2, 'B'); /* whoever ran past him as he came to may have moved him: put him back by the table */ await calm(); await yaw(Math.PI); await step(8); s = await S();
+    const lbl = await p.evaluate(() => { const bt = document.querySelector('#pads button[data-k=" "]'); return [bt.querySelector('span').textContent, bt.classList.contains('live'), window.NH_PADCFG.map.RB]; });
+    if (lbl[0] !== 'Climb up' || !lbl[1]) fails.push('phone: the jump button does not offer the climb (' + lbl[0] + ', near ' + s.near + ', depth ' + r2(s.depth) + ', at ' + r2(s.x) + ' ' + r2(s.z) + ')'); if (lbl[2] !== ' ') fails.push('controller: RB is not the climb key');
+    await p.evaluate(() => { const bt = document.querySelector('#pads button[data-k=" "]'); bt.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); bt.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); }); await step(45); s = await S();
+    if (s.perch !== 'on') fails.push('phone: the button did not get him up (' + s.perch + ')');
+    if (fails.length) return fails.join(', ');
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

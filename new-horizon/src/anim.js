@@ -210,6 +210,7 @@
        swim (tread, head-up crawl, breaststroke under water, one-arm tow)   wade (ankle, knee, waist, chest)
        carry (child on the hip, a person over the shoulder, a prop in both hands)   push / drag   pickup   throw
        ladder   treads (feet on the steps of a stair)   stairwalk   vault   brace   skid
+       haul (up onto a table, a counter, a bunk)   perch (crouched, sitting or lying on it)   cold   winded
      Feet and hands are placed with two-bone IK, so a planted foot stays where it was put and a hand stays on a rung.
      NH_ANIM.body(m, req, dt, t)   blended: call every frame with req = { kind, ...params } or null. It eases in over
                                    the pose the rig already has, cross-fades between actions, and returns its weight
@@ -331,8 +332,14 @@
       n['shoulder' + S].rotation.set(-0.38 + 0.12 * Math.cos(a), sg * 0.3 * Math.sin(a), sg * (1.18 + 0.2 * Math.sin(a))); n['elbow' + S].rotation.x = -0.6 - 0.28 * Math.cos(a); n['wrist' + S].rotation.set(0.2, 0, sg * 0.3 * Math.cos(a));
       n['hip' + S].rotation.set(-0.75 + 0.3 * Math.sin(bb), 0, sg * (0.38 + 0.14 * Math.cos(bb))); n['knee' + S].rotation.x = 1.3 + 0.45 * Math.cos(bb); n['ankle' + S].rotation.x = 0.3; n['foot' + S].rotation.x = 0.2;
     });
+    // (agent/ezra) scull: his hands out wide and flat AT the surface (o.wl: the true waterline above his origin), sweeping
+    // out and in, so treading water is a head and two working hands, not a head alone
+    if (o.scull) { var a2 = tt * 2.7, wl = (o.wl == null ? surf : o.wl / sc); SD.forEach(function (sd) { var S = sd[0], sg = sd[1], ph2 = a2 + (sg > 0 ? 0 : 0.5);
+      armIK(m, S, sg, sg * (0.41 + 0.08 * Math.sin(ph2)), wl + 0.004 + 0.01 * Math.sin(2 * ph2), 0.12 + 0.13 * Math.cos(ph2), m.fig, sg * 1, 0.7, -0.35); n['wrist' + S].rotation.set(0.1, 0, sg * 0.35 * Math.cos(ph2)); }); m.curlL = m.curlR = 0.05; }
     n.pelvis.rotation.z -= bk * 0.35; n.pelvis.position.y -= 0.05 * tg; n.neck.rotation.x -= 0.3 * tg; n.head.rotation.x -= 0.38 * tg;
-    if (hk > 0.01) { var hs = n.shoulderL.rotation, he = n.elbowL.rotation; hs.set(lerp(hs.x, -1.75, hk), lerp(hs.y, 0, hk), lerp(hs.z, -0.2, hk)); he.x = lerp(he.x, -0.3, hk); n.pelvis.rotation.x += 0.12 * hk; }
+    // (agent/ezra) holding on in a current: his body streams out behind the hand that has the wall (the page puts the hand there)
+    if (hk > 0.01 && o.trail) { var tr = hk * cl(o.trail, 0, 1); n.pelvis.rotation.x += 0.7 * tr; n.pelvis.position.y += 0.15 * tr; /* tipped forward his head would go under: he rides higher */ spineSet(n, -0.1 - 0.3 * tr, 0, 0); n.neck.rotation.x -= 0.3 * tr; SD.forEach(function (sd) { var S = sd[0], lb2 = tt * 6 + (sd[1] > 0 ? 0 : Math.PI); n['hip' + S].rotation.x = lerp(n['hip' + S].rotation.x, 0.12 + 0.14 * Math.sin(lb2), tr); n['knee' + S].rotation.x = lerp(n['knee' + S].rotation.x, 0.3 + 0.2 * Math.cos(lb2), tr); }); }
+    if (hk > 0.01 && !o.grip) { var hs = n.shoulderL.rotation, he = n.elbowL.rotation; hs.set(lerp(hs.x, -1.75, hk), lerp(hs.y, 0, hk), lerp(hs.z, -0.2, hk)); he.x = lerp(he.x, -0.3, hk); n.pelvis.rotation.x += 0.12 * hk; }
     // head-up front crawl on the surface: reach, catch, pull under the body, elbow-high recovery; the body rolls
     layer(m, s.mv * (1 - s.un), function () {
       reset(m); var pR = frac(ph), roll = 0.36 * Math.cos(TAU * (pR - 0.775));
@@ -371,6 +378,9 @@
         n['hip' + S].rotation.set(lx, 0, sg * lz); n['knee' + S].rotation.x = lk; n['ankle' + S].rotation.x = la; n['foot' + S].rotation.x = la > 0 ? 0.3 : 0;
       });
     });
+    // (agent/ezra) just up from a long dive: chest heaving, coughing, shaking the water out of his face
+    if (o.heave || o.cough) A.heave(m, o.heave || 0, t, o.cough || 0);
+    if (o.shake) { n.head.rotation.y += Math.sin(t * 34) * 0.5 * o.shake; n.neck.rotation.z += Math.sin(t * 34 + 1) * 0.12 * o.shake; }
     if (m.curlL == null) m.curlL = 0.12; if (m.curlR == null) m.curlR = 0.12;
   };
   var BR_ARM = [[0, -2.95, 0.08, -0.05], [0.3, -1.5, 1.15, -1.0], [0.46, -0.95, 0.22, -2.2], [0.64, -2.95, 0.08, -0.05], [1, -2.95, 0.08, -0.05]];
@@ -545,6 +555,101 @@
     n.shoulderL.rotation.set(-0.4 + w * 0.5, 0, -1.15 - w); n.shoulderR.rotation.set(-0.4 - w * 0.5, 0, 1.15 - w); n.elbowL.rotation.x = n.elbowR.rotation.x = -0.5; m.curlL = m.curlR = 0.1;
     var fx = [-0.17 + ux * 0.16, 0.17 + ux * 0.16], fz = [uz * 0.2 + 0.08, uz * 0.2 - 0.1], fy = [D.ankle, D.ankle];
     pelvisFit(m, s, D, fx, fy, fz, 0.12, dt); legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, -0.15); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, -0.15);
+  };
+
+
+  /* ---------- (agent/ezra) out of the water onto things, and what the cold and a long dive do to him ----------
+     haul    pulling himself up onto a table, a counter, a bunk: hands planted on the edge, press, a knee up, onto it.
+             o: k 0..1, hl / hr ([x, y, z] on the deck: where each hand grips the edge), wet (legs kick in the water)
+     perch   on top of it: crouched, sitting hugging his knees (sit 0..1), or lying curled where there is no headroom (low)
+     cold    standing, arms wrapped round himself        winded   bent over, hands on his knees, chest heaving
+     NH_ANIM.reach / shiver / heave are laid over whatever pose he is in.                                         */
+  function crouchOn(m, s, D, dt) {
+    var n = m.N, fx = [-0.12, 0.12], fz = [0.0, 0.13], fy = [D.ankle, D.ankle]; reset(m);
+    n.pelvis.rotation.set(0.3, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1; spineSet(n, 0.62, 0, 0); n.neck.rotation.x = -0.32; n.head.rotation.x = -0.3;
+    pelvisFit(m, s, D, fx, fy, fz, 0.4, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.3); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.1, 0.3);
+    armIK(m, 'L', -1, -0.27, 0.03, 0.2, m.fig, -0.8, -0.2, -0.6); n.wristL.rotation.x = -1.1; // a hand down on it for balance
+    n.shoulderR.rotation.set(-0.95, 0, 0.2); n.elbowR.rotation.x = -1.0; // the other forearm on his knee
+    m.curlL = 0.1; m.curlR = 0.5;
+  }
+  function sitOn(m, s, D, cold, t) {
+    var n = m.N, br = Math.sin(t * 1.9); reset(m);
+    n.pelvis.position.y = m.rest.pelvis.y - (D.hipY - 0.13); n.pelvis.position.z = m.rest.pelvis.z - 0.06; n.pelvis.rotation.set(-0.28, 0, 0);
+    spineSet(n, 0.95 + 0.03 * br + 0.12 * cold, 0, 0); n.neck.rotation.x = 0.05 + 0.2 * cold; n.head.rotation.x = 0.1 + 0.25 * cold;
+    legIK(m, 'L', -1, -0.1, D.ankle, 0.34, m.fig, 0, -0.1); legIK(m, 'R', 1, 0.1, D.ankle, 0.38, m.fig, 0, 0.1);
+    // arms wrapped round his shins
+    armIK(m, 'L', -1, 0.06, 0.25, 0.44, m.fig, -0.9, -0.5, 0.1); armIK(m, 'R', 1, -0.06, 0.29, 0.43, m.fig, 0.9, -0.5, 0.1);
+    n.wristL.rotation.set(0, 0, 0.5); n.wristR.rotation.set(0, 0, -0.5); m.curlL = m.curlR = 0.7;
+  }
+  function lieOn(m, s, D, cold, t) {
+    var n = m.N, br = Math.sin(t * 1.9); reset(m);
+    // on his side, knees drawn up, an arm under his head
+    n.pelvis.rotation.set(0, 0, 1.47); n.pelvis.position.y = m.rest.pelvis.y - (D.hipY - 0.17); n.pelvis.position.x = m.rest.pelvis.x + 0.22;
+    spineSet(n, 0.55 + 0.03 * br, 0, -0.12); n.neck.rotation.set(0.2, 0, -0.25); n.head.rotation.set(0.1, 0, -0.2);
+    n.hipL.rotation.set(-1.25, 0, 0); n.kneeL.rotation.x = 1.75; n.hipR.rotation.set(-1.05, 0, 0); n.kneeR.rotation.x = 1.55; n.ankleL.rotation.x = n.ankleR.rotation.x = 0.4;
+    n.shoulderL.rotation.set(-2.5, 0, 0.2); n.elbowL.rotation.x = -2.2; n.shoulderR.rotation.set(-0.9, 0, -0.35); n.elbowR.rotation.x = -1.7; m.curlL = 0.3; m.curlR = 0.7;
+  }
+  POSE.perch = function (m, s, o, dt, t) {
+    var D = dims(m), cold = cl(o.cold || 0, 0, 1);
+    s.sit = ease(s.sit == null ? (o.sit ? 1 : 0) : s.sit, o.sit ? 1 : 0, dt * 2.2);
+    if (o.low) { lieOn(m, s, D, cold, t); return; }
+    crouchOn(m, s, D, dt); if (s.sit > 0.001) layer(m, sm(s.sit), function () { sitOn(m, s, D, cold, t); });
+  };
+  POSE.haul = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k || 0, 0, 1), reach = sm(k / 0.2), press = sm((k - 0.2) / 0.32), knee = sm((k - 0.48) / 0.24), up = sm((k - 0.74) / 0.26), grip = reach * (1 - sm((k - 0.8) / 0.16));
+    var kick = o.wet ? Math.sin(t * 10) * (1 - knee) : 0;
+    reset(m);
+    n.pelvis.rotation.set(0.1 + 0.5 * press * (1 - 0.4 * knee), 0, -0.22 * knee); spineSet(n, 0.1 + 0.5 * press, 0, 0.1 * knee); n.neck.rotation.x = -0.25 - 0.2 * press; n.head.rotation.x = -0.2;
+    // the legs hang and kick, then one knee comes up onto the edge
+    n.hipL.rotation.set(0.15 + 0.28 * kick + 0.1 * press - 0.35 * knee, 0, -0.05); n.kneeL.rotation.x = 0.25 + 0.3 * Math.max(0, -kick) + 0.3 * knee; n.ankleL.rotation.x = 0.5;
+    n.hipR.rotation.set(0.15 - 0.28 * kick + 0.1 * press * (1 - knee) - 1.75 * knee, 0, 0.55 * knee); n.kneeR.rotation.x = 0.25 + 0.3 * Math.max(0, kick) + 1.75 * knee; n.ankleR.rotation.x = 0.5 * (1 - knee);
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1]; n['shoulder' + S].rotation.set(-2.5 * reach + 1.3 * press, 0, sg * 0.25); n['elbow' + S].rotation.x = -0.5 - 0.5 * press; });
+    if (grip > 0.01 && o.hl && o.hr) layer(m, grip, function () {
+      armIK(m, 'L', -1, o.hl[0], o.hl[1], o.hl[2], m.root.parent, -0.8, -0.1, -0.7); armIK(m, 'R', 1, o.hr[0], o.hr[1], o.hr[2], m.root.parent, 0.8, -0.1, -0.7); n.wristL.rotation.x = n.wristR.rotation.x = -1.15; });
+    m.curlL = m.curlR = 0.05 + 0.3 * (1 - grip);
+    if (up > 0.001) layer(m, up, function () { crouchOn(m, s, D, dt); });
+  };
+  POSE.cold = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k == null ? 1 : o.k, 0, 1), sw = Math.sin(t * 0.8); reset(m);
+    n.pelvis.rotation.set(0.05, 0, 0.03 * sw); spineSet(n, 0.3 + 0.1 * k, 0, 0.03 * sw); n.neck.rotation.x = 0.12 + 0.1 * k; n.head.rotation.x = 0.1;
+    // arms crossed hard over his chest, hands tucked under them
+    armIK(m, 'L', -1, 0.11, D.shY - 0.2, 0.13, m.fig, -0.7, -0.7, -0.3); armIK(m, 'R', 1, -0.11, D.shY - 0.25, 0.15, m.fig, 0.7, -0.7, -0.3); m.curlL = m.curlR = 0.85;
+    gait(m, s, { vx: o.vx || 0, vz: o.vz || 0, drop: 0.05, width: 0.075, lift: 0.04 }, dt);
+  };
+  POSE.winded = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k == null ? 1 : o.k, 0, 1), br = Math.sin(t * (4.5 + 5 * k)), fx = [-0.15, 0.15], fz = [0.03, -0.03], fy = [D.ankle, D.ankle]; reset(m);
+    n.pelvis.rotation.set(0.42, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1; n.pelvis.position.y += 0.008 * br;
+    spineSet(n, 0.72 - 0.1 * br * k, 0, 0); n.neck.rotation.x = -0.25 - 0.08 * br * k; n.head.rotation.x = -0.1 + 0.12 * Math.max(0, -br) * k;
+    pelvisFit(m, s, D, fx, fy, fz, 0.13, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.25); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0, 0.25);
+    // hands on his knees, elbows locked, taking his weight
+    armIK(m, 'L', -1, -0.15, D.ankle + D.l2 * 0.98, 0.14, m.fig, -0.9, 0.2, -0.4); armIK(m, 'R', 1, 0.15, D.ankle + D.l2 * 0.98, 0.14, m.fig, 0.9, 0.2, -0.4);
+    n.wristL.rotation.x = n.wristR.rotation.x = -0.7; m.curlL = m.curlR = 0.35;
+  };
+  // one hand to a spot on the deck (a wall, a rail, something floating), over the pose he already has. S 'L' | 'R',
+  // p [x, y, z] in the deck's frame, w 0..1, wrist (bend back: palm flat on a wall is about -0.9)
+  A.reach = function (m, S, p, w, wrist) {
+    if (!m.N || !m.rest || !T || !(w > 0.001)) return; var n = m.N, sg = S === 'L' ? -1 : 1;
+    layer(m, sm(w), function () { armIK(m, S, sg, p[0], p[1], p[2], m.root.parent, sg * 0.7, -0.6, -0.5); n['wrist' + S].rotation.set(wrist == null ? -0.9 : wrist, 0, 0); });
+    if (w > 0.5) { if (S === 'L') m.curlL = 0.06; else m.curlR = 0.06; }
+  };
+  // how far the hand actually is from a spot on the deck (the playtest asks: did the reach get there?)
+  A.handGap = function (m, S, p) { if (!m.N || !T) return 9; var w = m.N['wrist' + S]; w.updateWorldMatrix(true, false); bv1.setFromMatrixPosition(w.matrixWorld); m.root.parent.worldToLocal(bv1); return Math.hypot(bv1.x - p[0], bv1.y - p[1], bv1.z - p[2]); };
+  // shivering: comes in bursts, the whole trunk, shoulders up round the ears. k 0..1; arms true when his hands are free
+  A.shiver = function (m, k, t, arms) {
+    if (!m.N || !m.rest || !(k > 0.01)) return; var n = m.N, b = 0.55 + 0.45 * Math.sin(t * 1.7 + seed(m) * 6), a = k * b * b;
+    n.spine2.rotation.x += 0.05 * k + Math.sin(t * 71) * 0.016 * a; n.spine3.rotation.z += Math.sin(t * 63 + 1) * 0.02 * a; n.spine4.rotation.y += Math.sin(t * 67 + 2) * 0.02 * a;
+    n.neck.rotation.x += 0.08 * k + Math.sin(t * 77) * 0.022 * a; n.head.rotation.y += Math.sin(t * 59) * 0.035 * a; n.head.rotation.x += 0.05 * k;
+    n.clavicleL.rotation.z -= 0.1 * k; n.clavicleR.rotation.z += 0.1 * k;
+    if (arms) { n.shoulderL.rotation.z += 0.1 * k + Math.sin(t * 65) * 0.02 * a; n.shoulderR.rotation.z -= 0.1 * k + Math.sin(t * 69) * 0.02 * a; n.elbowL.rotation.x -= 0.35 * k; n.elbowR.rotation.x -= 0.35 * k; }
+  };
+  // a heaving chest after a long dive, and the cough that comes with it. k 0..1 how bad, c 0..1 coughing now
+  A.heave = function (m, k, t, c) {
+    if (!m.N || !m.rest || !(k > 0.01 || c > 0.01)) return; var n = m.N, br = Math.sin(t * (4.5 + 5 * k)), j = Math.max(0, Math.sin(t * 9)) * (c || 0);
+    n.spine1.rotation.x += 0.04 * br * k + 0.12 * j; n.spine3.rotation.x -= 0.07 * br * k - 0.14 * j; n.spine4.rotation.x -= 0.05 * br * k - 0.1 * j;
+    n.neck.rotation.x -= 0.07 * Math.max(0, br) * k - 0.16 * j; n.head.rotation.x -= 0.06 * Math.max(0, br) * k - 0.12 * j;
+    n.clavicleL.rotation.z -= 0.09 * Math.max(0, br) * k; n.clavicleR.rotation.z += 0.09 * Math.max(0, br) * k;
   };
 
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };

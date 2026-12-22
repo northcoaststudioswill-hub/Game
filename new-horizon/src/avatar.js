@@ -149,6 +149,22 @@
     av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(); c.onBeforeCompile = function (sh) { sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo; sh.uniforms.uRim = ENV.uRim; sh.uniforms.uFill = ENV.uFill; sh.uniforms.uCut = ENV.uCut;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec3 uTone; uniform float uSkinLo; uniform vec4 uRim; uniform vec3 uFill; uniform vec2 uCut; float nhSkin = 0.0; float nhN = 0.5;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH_GLSL).replace('#include <output_fragment>', RIM_GLSL + '\n#include <output_fragment>'); };
       c.customProgramCacheKey = function () { return 'nhav2' + (c.transparent ? 't' : ''); }; return c; });
+    // (agent/ezra) the waterline on his clothes: wet below a height on the body as it was built (so it stays put when he
+    // moves), not all over. uWet = (line, softness, how wet above the line 0..1, how wet below it at least). The
+    // default is "wet all over by uWear.y", which is what everyone but Ezra gets. NH_AVATAR.wetLine(m, ...) sets it.
+    (function () {
+      var g = av.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); var bb = g.boundingBox, ex = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z];
+      var ax = bb.max.z > 3 * bb.max.y && ex[2] > 0.6 * ex[0] ? 2 : 1, lo = Math.max(0, ax === 2 ? bb.min.z : bb.min.y), hi = ax === 2 ? bb.max.z : bb.max.y; // Rocketbox bodies are built z-up
+      U.uWet = { value: new T.Vector4(1e6, 1, 1, 0) }; U.wetAx = ax; U.wetLo = lo; U.wetHi = hi;
+      // people.js tint() clones every material it finds on a figure the first time it is wet or sooty, and a clone has
+      // no onBeforeCompile: the body lost this whole shader (wear, its own skin tone, the rim light, the dissolve) the
+      // moment it got wet. tint() leaves basic materials alone, so the list says it is one: the shader does the wet look.
+      av.mesh.material.isMeshBasicMaterial = true;
+      av.mesh.material.forEach(function (c) { var ob = c.onBeforeCompile; c.onBeforeCompile = function (sh) { ob(sh); sh.uniforms.uWet = U.uWet;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vNhY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNhY = position.' + (ax === 2 ? 'z' : 'y') + ';');
+        sh.fragmentShader = sh.fragmentShader.split('uWear.y').join('nhWet').replace('uniform vec4 uWear;', 'uniform vec4 uWet; varying float vNhY;\n#define nhWet mix(max(uWear.y, uWet.w), uWear.y * uWet.z, smoothstep(uWet.x - uWet.y, uWet.x + uWet.y, vNhY))\nuniform vec4 uWear;'); };
+        c.customProgramCacheKey = function () { return 'nhav3' + ax + (c.transparent ? 't' : ''); }; });
+    })();
     var st = { A: A, eyeF: eyeF, lod: 0, every: 1, eyes: true, k: (SEQ++) % 6, fid: -1, U: U, sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
     st.on = true; freeze(st, true); cont.updateMatrixWorld = function (force) { if (st.on && due(st)) { var t0 = performance.now(); drive(st); PERF.acc += performance.now() - t0; PERF.cnt++; } return base.call(this, force); };
@@ -198,6 +214,9 @@
   // cross-fade with the far figure: k = 1 all here, 0 gone
   function fade(m, k) { var st = m.avatar; if (st) st.U.uWear.value.w = k >= 1 ? 0 : 1 - k; }
   // soot, wet, oil from the page (0..1 each)
+  // frac 0..1 up the body (0 feet, 1 the top of the head); soft: the width of the edge as a fraction; top: how wet he is
+  // above the line (0..1 of the wetness the page gives him); low: at least this wet below it. frac < 0 turns it off.
+  function wetLine(m, frac, soft, top, low) { var st = m.avatar; if (!st || !st.U.uWet) return false; var U = st.U, v = U.uWet.value, H = U.wetHi - U.wetLo; if (!(frac >= 0)) { v.set(1e6, 1, 1, 0); return true; } v.set(U.wetLo + frac * H, Math.max(0.004, soft == null ? 0.02 : soft) * H, top == null ? 1 : top, low || 0); return true; }
   function wear(m, soot, wet, oil) { var st = m.avatar; if (!st) return; var w = st.U.uWear.value; w.x = soot || 0; w.y = wet || 0; w.z = oil || 0; }
   // a cut on the face: a decal on the head bone, over the brow or the cheek, facing out of the face
   function cut(m, where, tex) {
@@ -369,5 +388,5 @@
   }
   // cost counters: call NH_AVATAR.perf.roll() once a frame; ms/n are the last frame's time in drive() and how many bodies it posed
   var PERF = { acc: 0, cnt: 0, ms: 0, n: 0, roll: function () { PERF.ms = PERF.acc; PERF.n = PERF.cnt; PERF.acc = 0; PERF.cnt = 0; } };
-  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
+  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, wetLine: wetLine, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
 })(typeof window !== 'undefined' ? window : this);
