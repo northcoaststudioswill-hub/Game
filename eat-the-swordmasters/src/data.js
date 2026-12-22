@@ -270,7 +270,7 @@ export const MASTERS = {
           { need: 1, pre: 0.42, shape: disc(3.1), red: 1, dmg: 17, rec: 0.9 },
         ],
       },
-      { range: 30, w: 1.1, steps: [{ pre: 0.75, shape: disc(3.0), leap: 5.6, red: 1, dmg: 21, rec: 1.1 }] },
+      { range: 30, w: 1.1, steps: [{ pre: 0.75, shape: disc(3.0), leap: 4.6, red: 1, dmg: 21, rec: 1.1 }] },
       { range: 5.4, w: 1.2, steps: [{ pre: 0.55, shape: arc(4.5, 2.9), dmg: 17, rec: 0.95 }] },
       { greed: 1, range: 6, steps: [{ pre: 0.34, shape: disc(3.2), dmg: 17, rec: 0.8 }] },
       {
@@ -278,8 +278,8 @@ export const MASTERS = {
         range: 30,
         w: 1.3,
         steps: [
-          { pre: 0.6, shape: disc(2.8), leap: 5.6, red: 1, dmg: 19, rec: 0.1 },
-          { pre: 0.34, shape: disc(2.8), leap: 5.6, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.6, shape: disc(2.8), leap: 4.6, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.34, shape: disc(2.8), leap: 4.6, red: 1, dmg: 19, rec: 0.1 },
           { pre: 0.4, shape: arc(4.5, 2.9), dmg: 17, rec: 1.2 },
         ],
       },
@@ -288,7 +288,7 @@ export const MASTERS = {
         p: 2,
         range: 30,
         steps: [
-          { pre: 1.5, shape: disc(3.4), leap: 7.5, red: 1, dmg: 23, rec: 0.05 },
+          { pre: 1.5, shape: disc(3.4), leap: 5.8, red: 1, dmg: 23, rec: 0.05 },
           { pre: 0.2, ring: { v: 5.4, max: 9 }, dmg: 14, rec: 1.4 },
         ],
       },
@@ -1141,10 +1141,14 @@ export const TERMS = {
 // When somebody cannot wait for their own floor and comes down to find you.
 export const EARLY = {
   thread: {
+    name: 'One of the Twice-Born',
+    epithet: 'Has come without the other one',
     intro: ['The other one said to wait.', 'I have never done anything on my own before. Hold still.'],
     left: ['It looks behind itself for somebody to agree with, and goes.', 'Upstairs, two people begin to limp.'],
   },
   puppet: {
+    name: 'Little Marrow',
+    epithet: 'Is supposed to be upstairs',
     intro: [
       'Hello! I got out! Are you the kind one?',
       'He is not meant to be down here, dear. Send him back when you have finished.',

@@ -1,4 +1,5 @@
-// A bot plays the real page, menus included. node test/play.mjs <eat|spare> <skill> <diff> [seconds]
+// A bot plays the real page, menus included. node test/play.mjs <eat|spare|mix|rush> <skill> <diff> [seconds]
+// FROM=3 starts at floor 4. SEATS=toad,cook,puppet,moth chooses who is waiting. PELL=4 has met the hunter four times.
 import { createRequire } from 'module';
 const { chromium } = createRequire('/')('playwright');
 import { build } from 'esbuild';
@@ -59,10 +60,13 @@ if (way === 'rush') {
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
   await p.click('#b-rush');
-} else if (process.env.FROM)
+} else if (process.env.FROM || process.env.SEATS)
   await p.evaluate(
-    (f) => __ets.goto(f, 2, ['reed', 'abbot', 'thread'].slice(0, f), ['reed', 'cook', 'puppet', 'lamp', 'first']),
-    +process.env.FROM,
+    ([f, S, n]) => {
+      if (n) __ets.setLed({ pell: { n, how: 'cut' } });
+      __ets.goto(f, f ? 2 : 0, S.slice(0, f), S);
+    },
+    [+(process.env.FROM || 0), [...(process.env.SEATS || 'reed,cook,puppet,lamp').split(','), 'first'], +(process.env.PELL || 0)],
   );
 else await p.click('#b-new');
 const t0 = Date.now(),
@@ -109,7 +113,7 @@ while (Date.now() - t0 < lim * 1000) {
     doors: `#dr button:nth-child(${1 + ((Math.random() * 3) | 0)})`,
     meet: `#mt-o button:nth-child(${1 + ((Math.random() * 2) | 0)})`,
     blades: '#bl-g button:not([disabled])',
-    choice: way !== 'spare' ? '#ch-eat' : '#ch-sp',
+    choice: way === 'spare' || (way === 'mix' && s.f % 2) ? '#ch-sp' : '#ch-eat',
     dead: '#b-retry',
   }[s.panel];
   if (c) await p.click(c, { timeout: 2000 }).catch((e) => errs.push('click ' + c + ' ' + e.message.slice(0, 120)));

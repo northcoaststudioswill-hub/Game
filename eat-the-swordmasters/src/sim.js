@@ -1286,6 +1286,8 @@ export class Sim {
         // up past the lights, and the lights look for you
         e.y = 9 * clamp(e.t / 0.45, 0, 1) ** 2;
         e.off = e.t > 0.3;
+        e.lx = p.x;
+        e.lz = p.z;
       }
       if (s.lift) e.y = 1.3 * clamp(e.t / 0.4, 0, 1);
       if (s.suck && you.st !== 'dash' && dist > 1.4) {
@@ -1587,6 +1589,10 @@ export class Sim {
     if (this.haz && this.state === 'fight' && !this.enemies.some((e) => e.guest)) this.hazard();
     for (const c of this.cues)
       if ((c.t -= DT) <= 0) {
+        if (c.e.off) {
+          c.t = 0.4; // nobody makes an entrance while she is making hers
+          continue;
+        }
         c.dead = 1;
         this.cue(c);
       }
