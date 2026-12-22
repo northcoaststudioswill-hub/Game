@@ -105,9 +105,9 @@ const mark = (b) => { b._x = b.pos.x; b._y = b.pos.y; b._z = b.pos.z; b._r = b.y
 
 /** Animate. The animator refreshes the whole bone tree; only a newly held prop needs another pass. */
 export function pose(b, dt) {
-  const h = b.cur.props.held, L = h.L, R = h.R;
+  const h = b.cur.props.held, L = h.L, R = h.R, B = h.B;
   b.update(dt); mark(b);
-  if (h.L !== L || h.R !== R) b.char.group.updateMatrixWorld(true);
+  if (h.L !== L || h.R !== R || h.B !== B || h.B?.userData.wheel) b.char.group.updateMatrixWorld(true);
 }
 
 /** Between animation steps: carry the body along, and do nothing at all when it stands still. */

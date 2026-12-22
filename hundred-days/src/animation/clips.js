@@ -11,6 +11,11 @@
  *   face: expression name                              hL / hR: hand shape names
  *   seat: 0..1 pelvis rests on the seat height          lie: 0..1 lowest body part rests on the surface
  *   prop: { L|R: propName | null }                     ik: { R: 'handle' } arm IK target names
+ *   at: { R: [x, y, z] }    where the palm is, in the body's own frame (x left, y up, z ahead) in metres for a 1.72 m
+ *                           body; `abs: true` on the clip keeps true metres (a bench top, a pump handle). Interpolated
+ *                           through space, so a hand keeps its path whoever's arm it is on.
+ *   aim: { R: [x, y, z] }   where the thumb end of a held tool points      fing: { R: [...] } where the fingers point
+ *   along: { L: d }         the hand slides on the tool the other hand holds, d metres from it towards the thumb end
  *
  * Clip options: loop, dur, kind ('locomotion' | 'social' | 'daily' | 'conflict'),
  *   talk (procedural speech), rootYaw (deg turned over the clip), gait ('walk'|'run'),

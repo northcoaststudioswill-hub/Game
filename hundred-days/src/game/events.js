@@ -182,7 +182,7 @@ export class Events {
   restore() {
     for (const [id, x, z] of this._down || []) {
       const c = this.game.citizens.find((q) => q.dna.id === id); if (!c || c.stopped) continue;
-      c.body.setVisible(true); c.runDown(); c.body.pos.set(x, 0, z);
+      c.body.setVisible(true); c.runDown(true); c.body.pos.set(x, 0, z);
       const e = this.plan.find((q) => q.id === id); if (e) e.done = true;
     }
     this._down = null;

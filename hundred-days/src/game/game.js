@@ -14,7 +14,7 @@ import './look.js'; // shared shader code: before any material compiles
 import { Sky } from './sky.js';
 import { Post } from './post.js';
 import { Ambience } from './ambience.js';
-import { Citizen } from './citizens.js';
+import { Citizen, dressWith } from './citizens.js';
 import { Player, FollowCam } from './player.js';
 import { prepareBody, setLevel, pose, move, updateScene } from './crowdlod.js';
 import { Input } from './input.js';
@@ -33,6 +33,7 @@ import { Rooms } from './rooms/index.js';
 import { Action } from './action.js';
 import { Wait } from './wait.js';
 import { Guide } from './guide.js';
+import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
 import { setRow } from './ui/menu.js';
@@ -128,7 +129,7 @@ function makeRoster() {
 async function build() {
   const status = (t) => { $('#loading p').textContent = t; return new Promise((r) => setTimeout(r, 0)); };
   await status('Laying the plaza…');
-  G.world = new District(11);
+  G.world = new District(11); dressWith(G.world);
   scene.add(G.world.group);
   G.world.group.matrixAutoUpdate = false;
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
@@ -179,6 +180,7 @@ async function build() {
   G.bodies = [G.player, ...G.citizens];
   G.air = new Ambience(scene, G.world);
   scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  G.life = new Life(G);
   G.byDist = G.citizens.map((c) => ({ c, d: 0 }));
   load();
   if (params.has('h')) G.hour = +params.get('h');
@@ -193,7 +195,7 @@ function startDay(wake) {
   closeDialog();
   G.errands.cancel(); G.stories.cancel(); G.wait.stop();
   for (const c of G.citizens) c.busy = false;
-  G.rooms.settle();
+  G.rooms.settle(); G.life.cancel(); G.life.newDay();
   if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
   G.player.env.targets = {}; G.player.body.overlay(null, 0);
   G.weather.newDay(G.day); // before anyone is placed: rain keeps some indoors
@@ -235,7 +237,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, bond: c.bond, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), life: G.life.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load(force = false) {
@@ -251,7 +253,7 @@ function load(force = false) {
     G.errands.load(s.errands);
     G.projects.load(s.projects);
     G.stories.load(s.stories);
-    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.sacrifice = !!s.sacrifice;
+    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.life.load(s.life); G.sacrifice = !!s.sacrifice;
     G.action.load(s.action);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
@@ -268,7 +270,7 @@ function reset() {
   for (const c of G.citizens) { c.trust = 0; c.bond = null; c.talkedDay = 0; c.grewDay = 0; c.askedDay = 0; c.greetDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false;
-  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
+  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.life.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.reset();
@@ -337,10 +339,11 @@ function findInteractable() {
   G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
+  G.life.interactables(offer, score);
   G.rooms.interactables(offer, score); // doors, and what there is to do behind them
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
   for (const { job, c } of G.courier.doorDrops()) {
-    offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.courier.complete(job, false); const f = G.courier.byId(job.from); if (f) remember(f, { kind: 'sent', who: job.to, item: job.item }); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
+    offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.life.ilse.knock(); G.courier.complete(job, false); const f = G.courier.byId(job.from); if (f) remember(f, { kind: 'sent', who: job.to, item: job.item }); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
   }
   return pickOf(list.sort((a, b) => b.s - a.s));
 }
@@ -569,7 +572,7 @@ function renderChat(c) {
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
   const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
-  const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}`;
+  const sub = `${ROLE_LABEL[c.scheduleName]} · ${G.life.says(c) || describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
   showDialog(name, sub, G.dialog.text, opts.length > 7 ? [...opts.slice(0, 6), opts[opts.length - 1]] : opts);
   if (c.trust === 1) G.dialog.introduced = true;
@@ -753,6 +756,7 @@ function tick(now) {
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: G.bodies };
   if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); }
   G.rooms.update(paused ? 0 : dt, ctx);
+  G.life.update(paused && !title ? 0 : dt, ctx);
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
 
   // dialogue input
@@ -830,8 +834,8 @@ function tick(now) {
     P.env.targets = { partner: G.dialog.c.body.char.bone('hand_R').getWorldPosition(P.env.targets.partner || new THREE.Vector3()) };
     if (gv.t > 2.6) { P.body.play('idle', { fade: 0.3 }); P.env.targets = {}; G.dialog.giving = null; }
   }
-  P.body.anim.look.target = G.dialog?.c ? eyes(G.dialog.c.body, P.body.anim.look.target || new THREE.Vector3()) : null;
-  P.body.anim.look.weight = G.dialog?.c ? 1 : 0;
+  P.body.anim.look.target = G.dialog?.c ? eyes(G.dialog.c.body, P.body.anim.look.target || new THREE.Vector3()) : G.life.ilse.target; // (or whatever has caught her eye)
+  P.body.anim.look.weight = G.dialog?.c ? 1 : G.life.ilse.w;
   pose(P.body, dt);
 
   // world, sky, camera
