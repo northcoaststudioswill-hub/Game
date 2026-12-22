@@ -573,10 +573,23 @@ export class Animator {
   /** Hands and feet on real edges: env.reach = { hand_L: { p, w }, foot_R: ... }, in the world (feet: where the sole goes). */
   _reach(R) {
     const ch = this.char, B = ch.rig.bones;
+    if (this.base.name === 'zip' && R.hand_L && R.hand_R) { // hanging by the hands: if the arms are too short for where she is, it is she who goes up
+      for (let k = 0; k < 2; k++) {
+        this._arms(R); _off.set(0, 0, 0); for (const sd of ['L', 'R']) _off.add(R['hand_' + sd].p).sub(_tgt.copy(ch.sockets['hand_' + sd].pos).applyMatrix4(B['hand_' + sd].matrixWorld));
+        _off.multiplyScalar(0.5); if (_off.lengthSq() > 0.12) break; B.hips.parent.getWorldQuaternion(_q0); B.hips.position.add(_off.applyQuaternion(_q0.invert())); B.root.updateMatrixWorld(true);
+      }
+    }
+    this._arms(R);
     for (const sd of ['L', 'R']) {
-      const h = R['hand_' + sd], f = R['foot_' + sd];
-      if (h?.w > 0.01) { const hand = B['hand_' + sd], sw = ch.sockets['hand_' + sd].pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3())); twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, h.p.clone().sub(sw), -1, h.w); }
+      const f = R['foot_' + sd];
       if (f?.w > 0.01) { const foot = B['foot_' + sd]; twoBoneIK(B['thigh_' + sd], B['shin_' + sd], foot, f.p.clone().setY(f.p.y + ch.M.ankleH), 1, f.w); if (f.n) { const q = new THREE.Quaternion(); ch.group.getWorldQuaternion(q); plantFoot(foot, q, f.n, f.w); } }
+    }
+  }
+
+  _arms(R) {
+    const ch = this.char, B = ch.rig.bones;
+    for (const sd of ['L', 'R']) { const h = R['hand_' + sd];
+      if (h?.w > 0.01) { const hand = B['hand_' + sd], sw = ch.sockets['hand_' + sd].pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3())); twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, h.p.clone().sub(sw), -1, h.w); }
     }
   }
 

@@ -245,7 +245,7 @@ export const PIECES = {
     const len = { cropped: -0.004, hip: 0.075, cardigan: 0.13, frock: 0.27, tailcoat: 0.31, coat: 0.33, courier: 0.27, tunic: 0.12 }[cut] ?? 0.1;
     const loose = { cropped: 0.2, hip: 0.22, cardigan: 0.45, coat: 0.12, courier: 0.05, tunic: 0.1 }[cut] ?? 0.05, nip = ctx.has('sash') ? -0.0035 : { coat: 0.0035, frock: 0.004, tailcoat: 0.004, courier: 0.003, tunic: 0.003, hip: 0.002 }[cut] ?? 0; // tailored in at the waist
     const over = O.form.wear((ctx.has('sash')?.style === 'baldric' && cut !== 'tunic' ? 0.0115 : 0.0065) * H, { shoulder: 0.007 * H, neck: 0.009 * H, loose, pad: soft ? 0 : 0.0075 * H, at: nip ? [[Y.waist, -nip * H, -nip * 0.3 * H, -nip * H, 0.026]] : [] });
-    const flare = { frock: 0.072, coat: 0.074, courier: 0.078, tailcoat: 0.05, cardigan: 0.02, tunic: 0.03, hip: 0.018 }[cut] ?? 0;
+    const flare = { frock: 0.072, coat: 0.074, courier: 0.066, tailcoat: 0.05, cardigan: 0.02, tunic: 0.03, hip: 0.018 }[cut] ?? 0;
     const F = len > 0.05 ? skirtRows(O, over, len, flare, { back: cut === 'courier' || cut === 'coat' ? 0.02 : 0.008 }) : over;
     const y0 = Y.hips + 0.004 * H - len * H;
     const hem = cut === 'tailcoat' ? (th) => F.hOf(lerp(Y.waist - 0.022 * H, y0, sstep(1.15, 2.1, Math.abs(th))) + 0.0) : cut === 'courier' ? (th) => F.hOf(y0 + 0.022 * H * Math.pow(Math.max(0, Math.cos(th)), 2)) : F.hOf(y0);
