@@ -10,6 +10,12 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.72 — no press gets lost
+- **Fast monitors were eating button presses.** The game steps 60 times a second, but the screen can draw 120 or 144. A press that landed between two steps was kept for some buttons and thrown away for others. Measured on v0.71 at 144 Hz: P1's pad lost two of every three RB presses (saucer, drop, poke) and half the LT releases (spin); couch players P2 to P4 lost two thirds of everything. At 30 frames a second those buttons fired twice instead.
+- **Presses in a hit freeze count.** A press made while the game was frozen on a big hit used to vanish for everybody. It now goes through when play moves again.
+
+Every press now reaches the game exactly once at 30, 60, 75, 120, 144 and 240 Hz, for P1 and the couch (`i72.js`).
+
 ## v0.71 — polish: faces, chirps, names, ice
 Watched full games on the PC and phone layouts and fixed what looked unfinished.
 - **Faces in the portraits.** Since the legs got longer (v0.55) every portrait was framed on the chest: the VS screen, pick cards, fight bars. All 42 of the cast have their heads back, dogs and turtles included.

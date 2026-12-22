@@ -1,7 +1,7 @@
 /* =====================================================================
    FIVE HOLE — boot and the frame
    ===================================================================== */
-let lastT=0,stepAcc=0;const PEND={};
+let lastT=0,stepAcc=0;
 function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
  if(top){top.t+=dt;menuInput(top)}
  if(SCR==='title'){if(!top)homeInput()}
@@ -20,11 +20,11 @@ function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&G
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();{const fs=SCR==='title'&&!MENUS.length;if(fs!==render.fs){render.fs=fs;layout()}}{const pl=inPlay()&&!(SCR==='match'&&GM&&GM.phase==='replay');document.body.classList.toggle('play',pl);if(!pl&&(TS.id>=0||TS.rid>=0))touchDrop(3)}}
 function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;if(S.set.gfx!==1&&!document.hidden)rsTick(dt);
- pollInput(dt);couchPoll(dt);keysSeen();for(const b of BTN)if(IN.pr[b])PEND[b]=true;
+ pollInput(dt);couchPoll(dt);keysSeen();
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
  stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
  requestAnimationFrame(frame); /* first, so one bad frame can never stop the loop (that was the freeze) */
- try{while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}}catch(e){stepAcc=0;hiccup(e,'step')}
+ try{while(stepAcc>=DT-1e-6){stepAcc-=DT;const fz=SCR==='match'&&!!GM&&GM.hs>0&&!MENUS.length;edgeTake(IN,fz?1:n,fz);if(couchOn())for(const c of GM.couch)if(c.st)edgeTake(c.st.IN,fz?1:n,fz);step(DT);n++}}catch(e){stepAcc=0;hiccup(e,'step')}
  if(GLLOST){drawLost();return}
  try{RN.stack.length=0;render(dt)}catch(e){hiccup(e,'draw');try{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}catch(e2){}}}
 /* v0.51: when something throws, keep going. Log it (the last 6, kept in the save so they survive a reload; OPTIONS shows

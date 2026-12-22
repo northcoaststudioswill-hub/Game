@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.71.0';
+const VERSION='0.72.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -805,7 +805,16 @@ function pollInput(dt){const F=DEVF||devP1(),K=F.kb?KEYS:NOK;
  c.left=mx<-.5;c.right=mx>.5;c.up=my<-.5;c.down=my>.5;
  for(const b of BTN){IN.cur[b]=!!c[b];IN.pr[b]=IN.cur[b]&&!IN.prev[b];IN.rl[b]=!IN.cur[b]&&IN.prev[b];IN.prev[b]=IN.cur[b]}
  const dir=c.up?'up':c.down?'down':c.left?'left':c.right?'right':'';
- if(dir&&dir===IN.repDir){IN.rep-=dt;if(IN.rep<=0){IN.rep=.13;IN.rp=dir}else IN.rp=''}else{IN.repDir=dir;IN.rep=.36;IN.rp=''}}
+ if(dir&&dir===IN.repDir){IN.rep-=dt;if(IN.rep<=0){IN.rep=.13;IN.rp=dir}else IN.rp=''}else{IN.repDir=dir;IN.rep=.36;IN.rp=''}
+ edgeAdd()}
+/* v0.72 every press reaches the game exactly once. The screen draws at its own rate (60, 120, 144 Hz) and the game steps at 60, so a press can land on a
+   frame with no step in it, and a slow frame can have several. Presses, releases, menu repeats and the pad's own edges (RB down, LT up...) wait in
+   IN.pend until the next step takes them, and only that step sees them. Each couch player's IN has its own */
+function edgeAdd(){const E=IN.pend||(IN.pend={pr:{},rl:{},px:{},rp:''});for(const b of BTN){if(IN.pr[b])E.pr[b]=1;if(IN.rl[b])E.rl[b]=1}if(IN.rp)E.rp=IN.rp;
+ const X=IN.px;if(X)for(const k in X)if(X[k]===true&&(k.endsWith('Pr')||k.endsWith('Rel')))E.px[k]=1}
+/* n: which step of this frame; wait: the game is frozen on a hit, so keep them for when it moves again */
+function edgeTake(I,n,wait){const E=I.pend;if(!E)return;const go=n===0&&!wait;for(const b of BTN){I.pr[b]=go&&!!E.pr[b];I.rl[b]=go&&!!E.rl[b]}I.rp=go?E.rp:'';
+ const X=I.px;if(X)for(const k in X)if(k.endsWith('Pr')||k.endsWith('Rel'))X[k]=go&&!!E.px[k];if(go)I.pend={pr:{},rl:{},px:{},rp:''}}
 const pressed=b=>IN.pr[b]||IN.rp===b;
 
 /* models and animation springs from Pocket Lantern vs Mistake Bay (unchanged apart from the patches in build.py) */
@@ -5589,7 +5598,7 @@ function couchGo(p1d){const md=MODES.s3,T=TIERS[COUCH.tier],me=myCh(),os=S.side=
 /* =====================================================================
    FIVE HOLE — boot and the frame
    ===================================================================== */
-let lastT=0,stepAcc=0;const PEND={};
+let lastT=0,stepAcc=0;
 function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
  if(top){top.t+=dt;menuInput(top)}
  if(SCR==='title'){if(!top)homeInput()}
@@ -5608,11 +5617,11 @@ function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&G
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();{const fs=SCR==='title'&&!MENUS.length;if(fs!==render.fs){render.fs=fs;layout()}}{const pl=inPlay()&&!(SCR==='match'&&GM&&GM.phase==='replay');document.body.classList.toggle('play',pl);if(!pl&&(TS.id>=0||TS.rid>=0))touchDrop(3)}}
 function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;if(S.set.gfx!==1&&!document.hidden)rsTick(dt);
- pollInput(dt);couchPoll(dt);keysSeen();for(const b of BTN)if(IN.pr[b])PEND[b]=true;
+ pollInput(dt);couchPoll(dt);keysSeen();
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
  stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
  requestAnimationFrame(frame); /* first, so one bad frame can never stop the loop (that was the freeze) */
- try{while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}}catch(e){stepAcc=0;hiccup(e,'step')}
+ try{while(stepAcc>=DT-1e-6){stepAcc-=DT;const fz=SCR==='match'&&!!GM&&GM.hs>0&&!MENUS.length;edgeTake(IN,fz?1:n,fz);if(couchOn())for(const c of GM.couch)if(c.st)edgeTake(c.st.IN,fz?1:n,fz);step(DT);n++}}catch(e){stepAcc=0;hiccup(e,'step')}
  if(GLLOST){drawLost();return}
  try{RN.stack.length=0;render(dt)}catch(e){hiccup(e,'draw');try{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}catch(e2){}}}
 /* v0.51: when something throws, keep going. Log it (the last 6, kept in the save so they survive a reload; OPTIONS shows

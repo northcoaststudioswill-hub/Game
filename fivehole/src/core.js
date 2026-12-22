@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.71.0';
+const VERSION='0.72.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -167,5 +167,14 @@ function pollInput(dt){const F=DEVF||devP1(),K=F.kb?KEYS:NOK;
  c.left=mx<-.5;c.right=mx>.5;c.up=my<-.5;c.down=my>.5;
  for(const b of BTN){IN.cur[b]=!!c[b];IN.pr[b]=IN.cur[b]&&!IN.prev[b];IN.rl[b]=!IN.cur[b]&&IN.prev[b];IN.prev[b]=IN.cur[b]}
  const dir=c.up?'up':c.down?'down':c.left?'left':c.right?'right':'';
- if(dir&&dir===IN.repDir){IN.rep-=dt;if(IN.rep<=0){IN.rep=.13;IN.rp=dir}else IN.rp=''}else{IN.repDir=dir;IN.rep=.36;IN.rp=''}}
+ if(dir&&dir===IN.repDir){IN.rep-=dt;if(IN.rep<=0){IN.rep=.13;IN.rp=dir}else IN.rp=''}else{IN.repDir=dir;IN.rep=.36;IN.rp=''}
+ edgeAdd()}
+/* v0.72 every press reaches the game exactly once. The screen draws at its own rate (60, 120, 144 Hz) and the game steps at 60, so a press can land on a
+   frame with no step in it, and a slow frame can have several. Presses, releases, menu repeats and the pad's own edges (RB down, LT up...) wait in
+   IN.pend until the next step takes them, and only that step sees them. Each couch player's IN has its own */
+function edgeAdd(){const E=IN.pend||(IN.pend={pr:{},rl:{},px:{},rp:''});for(const b of BTN){if(IN.pr[b])E.pr[b]=1;if(IN.rl[b])E.rl[b]=1}if(IN.rp)E.rp=IN.rp;
+ const X=IN.px;if(X)for(const k in X)if(X[k]===true&&(k.endsWith('Pr')||k.endsWith('Rel')))E.px[k]=1}
+/* n: which step of this frame; wait: the game is frozen on a hit, so keep them for when it moves again */
+function edgeTake(I,n,wait){const E=I.pend;if(!E)return;const go=n===0&&!wait;for(const b of BTN){I.pr[b]=go&&!!E.pr[b];I.rl[b]=go&&!!E.rl[b]}I.rp=go?E.rp:'';
+ const X=I.px;if(X)for(const k in X)if(k.endsWith('Pr')||k.endsWith('Rel'))X[k]=go&&!!E.px[k];if(go)I.pend={pr:{},rl:{},px:{},rp:''}}
 const pressed=b=>IN.pr[b]||IN.rp===b;
