@@ -1,5 +1,55 @@
 # Second Chance: changelog
 
+## v1.0.4 (Dec 22 2026): a five-way polish pass
+
+Five testers each took one side of the game (looks, menus, controls, story and saves, sound and speed) and played it
+through on every kind of device. This entry is kept spoiler-free.
+
+**Story and saves**
+- **No scene is lost to a reload, anywhere.** Fifteen scenes from Monday to the end of the week counted as done the
+  moment they started; quitting or going back to the last crossing partway through skipped them for good, and on
+  Wednesday and Thursday that could leave the trial impossible to win or a door shut for good. Every one now plays
+  again. Saves already caught by this get back what they missed when they load.
+- **Money from a reward is never lost** by quitting straight after earning it.
+- **Friday's marker** no longer sits under your feet on the scaffold and at the plank; it leads on.
+
+**Controls and fights**
+- **MENU on a controller, or P, pauses a cutscene** instead of skipping it. ESC still skips.
+- **Mashing through a conversation no longer starts it again**, and a click straight after one no longer throws a
+  punch at the air.
+- **B and ESC take a choice's way out** ("Never mind.", "Not yet.", leaving Tally's ledger) wherever there is one.
+- **Counters:** a counter pressed late in the window is a counter, not a jab, and a counter can no longer land
+  through a wall.
+- **A key held while walking** no longer runs the cursor down a menu that opens.
+- **The SKIP label** always shows the right button for the device in your hands.
+- **No conversation can open on top of a night's last scene.**
+
+**Menus and text**
+- **The objective line** no longer runs under the NOTES button on tablets and computers.
+- **The difficulty card's descriptions** can be read (they were paper on paper).
+- **Who's Who, How to Play and the reply tags** now match the notebook instead of the old comic lettering.
+- **Bigger touch targets** for Tally's prices, the court's MENU and the notebook tabs on a phone held upright.
+- **2560 x 1440 screens** get properly sized menus, dialogue and HUD.
+- **Controller highlights** are no longer cut off in chapter select and in full-width menus.
+- **The weekend's case button** says NOTES as soon as a weekend game loads.
+- Smaller fixes: a place name no longer prints over a pause menu, wrapped settings labels sit centred, and hint text
+  tidied.
+
+**Looks**
+- **Cutscene framing:** Nell's stall, the Owl Diner, Tuesday at the Lethe, the lift bridge, a Sunday scene, and the
+  Saturday and Monday cold opens all show the faces that are speaking, with nobody standing in the way.
+- **Doors:** coming through the Hall of Justice door, down from the Rise, and through five more doors now starts with
+  the camera behind Dez, not looking straight down at him.
+- **Morning light** no longer turns Dez's coat yellow.
+
+**Sound and speed**
+- **Memory stays flat** however many enemies you put down.
+- **Sound comes back** after an iPhone call or Siri.
+- **A skipped cutscene stops talking**, and lines tapped through quickly no longer pile up.
+- **No burst of sound at the first click**, no click when switching SOUND off or on, and the city's sounds come as
+  often at any frame rate.
+- **Smoother drawing:** the renderer no longer re-checks its shaders every frame.
+
 ## v1.0.3 (Dec 17 2026): no scene can be lost to a reload
 
 Two more testers played Saturday to the end with reloads at every step. This entry is kept spoiler-free.

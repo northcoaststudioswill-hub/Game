@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 .hide{display:none!important}
 #caseBtn{position:absolute;right:calc(54px + var(--sr));top:calc(8px + var(--st));height:38px;padding:0 9px;border:3px solid var(--ink);background:#c9a063;box-shadow:3px 3px 0 var(--ink);
   font:italic 900 14px/32px var(--sfx);letter-spacing:1px;pointer-events:auto;cursor:pointer}
-#obj{margin-right:112px!important}
+#obj{margin-right:138px!important}   /* clear of the case button at its widest (NOTES) and the pause button */
 #radio{position:absolute;left:calc(10px + var(--sl));top:calc(clamp(64px,19vh,104px) + var(--st));translate:-115% 0;display:flex;gap:8px;align-items:center;max-width:min(54vw,460px);background:#dfe9d4;border:3px solid var(--ink);
   box-shadow:4px 4px 0 var(--ink);padding:4px 10px 4px 4px;transition:translate .25s;pointer-events:none;z-index:5}
 #radio.on{translate:0 0}
@@ -318,7 +318,7 @@ kbd.gp.nin{background:#3a3a44}
 #coach kbd.gp,#toast kbd.gp{font-size:.8em}
 .card table.ctl td{padding:3px 8px;vertical-align:middle}.card table.ctl kbd{background:var(--yel);color:var(--ink);padding:1px 7px;font:inherit}.card table.ctl kbd.gp{padding:0 .35em;color:#fff;background:#23232e;font:900 .82em/1 var(--hand)}
 .card table.ctl kbd.gp.gp-w{background:#f4f1e6;color:#07070d}.card table.ctl kbd.gp.xbox.gp-a{background:#3aa655}.card table.ctl kbd.gp.xbox.gp-b{background:#d83b3b}.card table.ctl kbd.gp.xbox.gp-x{background:#2f6fd8}.card table.ctl kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
-#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
+#caseBtn{text-align:center}#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
 body.dev-pad #stick,body.dev-pad #dragHint{display:none!important}
 body.dev-pad .btn{pointer-events:none}
 body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;display:inline-block;margin-top:3px}
@@ -514,8 +514,13 @@ body.dev-pad .mapcard canvas,body.dev-keys .mapcard canvas{max-height:calc(100vh
 @media (max-width:520px){.nb .tabs{flex-wrap:wrap;gap:4px}.nb .tabs .mbtn{flex:1 1 44%;padding:4px 4px;font-size:10px;letter-spacing:.06em}#menu .trial>.row .mbtn{padding:7px 2px;font-size:10px;letter-spacing:.04em}#menu .trial>.row .mbtn kbd.gp{display:none}#menu .trial .stmt{font-size:15px}}
 /* a big screen (a desktop, a TV): menus, talk and the HUD read from the sofa */
 @media (min-width:1600px) and (min-height:900px){#menu>*:not(.padhint){zoom:1.3}#menu .card{max-height:calc(96vh / 1.3)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.3)}#menu .padhint{zoom:1.25}#dlg,#dlgCh{zoom:1.2}#obj,#caseBtn,#toast,#radio,#bark{zoom:1.15}}
+/* a 1440p screen: the same again, a third larger, the HUD's corner included, or it all reads small on a big monitor */
+@media (min-width:2400px) and (min-height:1300px){#menu>*:not(.padhint){zoom:1.7}#menu .card{max-height:calc(96vh / 1.7)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.7)}#menu .padhint{zoom:1.6}#dlg{zoom:1.55}#dlgCh{zoom:1.2}#obj,#caseBtn,#pause,#toast,#radio,#bark,#who,#prompt{zoom:1.45}}
 #menu .padcard .sub{font-size:clamp(9px,2.3vh,12px);margin:6px 0 4px}
 body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
+/* a place name that was waiting behind a chapter title never lands on top of a menu opened in the meantime (the
+   court's card at the foot of the screen leaves the middle free, so it is left out) */
+#stage:has(#menu:not(.hide)>:not(.trial):not(.padhint)) :is(#placeCap,#chapter){visibility:hidden}
 #cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
 #cineName span{display:block;font:400 clamp(26px,9vh,54px)/1 var(--sfx);letter-spacing:.06em}
 #cineName small{display:block;margin-top:10px;font:600 clamp(8px,2.2vh,12px) var(--ui);letter-spacing:.5em;opacity:.85}
@@ -542,6 +547,7 @@ body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .tag{color:var(--paper)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .ledger .up b,.card.ledger .up b,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .purse{color:var(--paper)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice small{color:rgba(232,226,210,.7)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice.y small{color:rgba(7,8,10,.72)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) kbd{background:var(--paper);color:var(--ink)}
 /* CHAPTERS: the chapters under each night's name, three across where there is room; only the list scrolls */
 #menu .card.chapters{max-width:min(96vw,1040px);max-height:calc(100vh - 44px);display:flex;flex-direction:column;overflow:hidden;padding:10px 18px 12px}
@@ -606,7 +612,36 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 #cineSub span,#cineSub b{animation:subin .35s ease-out}
 @keyframes subin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#menu.fresh .card,#dlg:not(.hide) .box{animation:menuin .2s ease-out}}
-@media (orientation:landscape){#obj{max-width:min(44vw,360px,calc(100vw - 122px - var(--sr) - min(48vw,412px)))}}
+@media (orientation:landscape){#obj{max-width:min(44vw,360px,calc(100vw - 148px - var(--sr) - min(48vw,412px)))}}
+/* WHO'S WHO and the reply tags were still in the old comic lettering (Impact, heavy borders): set like the notebook */
+.castpg{border:1px solid #0a0b0d;box-shadow:0 18px 60px rgba(0,0,0,.72);background:#e8e2d2 linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.09));padding:12px 18px 14px;text-align:left}
+.castpg h3{font:400 clamp(20px,7vh,40px) var(--sfx);letter-spacing:.07em;color:var(--ink);border-bottom:1px solid rgba(7,8,10,.5);padding-bottom:5px}
+.castpg .ppl{gap:2px 22px}
+.castpg .who{border:0;border-top:1px solid rgba(7,8,10,.35);background:none;padding:7px 0 5px}
+.castpg .who img{border:1px solid rgba(7,8,10,.5);filter:grayscale(.82) contrast(1.08)}
+.castpg .who b{font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em;margin-bottom:2px}
+.castpg .who span{font:400 clamp(10px,2.8vh,14px)/1.3 var(--hand)}
+.castpg .none{font:italic 400 clamp(12px,3vh,15px) var(--sfx)}
+.castpg>.mbtn{align-self:center;margin:4px 0 0}
+#dlgCh .tone{font:600 10px var(--ui);letter-spacing:.16em;border-width:1px}
+/* HOW TO PLAY: the same paper as the notebook, thin rules, and the words in ordinary case where they are read */
+.howto .hp{background:rgba(255,255,255,.42);border:1px solid rgba(7,8,10,.28);box-shadow:none;padding:6px 9px 7px}
+.howto h4{font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em;color:#7a1a14;margin-bottom:4px}
+.howto p{font:400 clamp(10px,2.6vh,13px)/1.32 var(--hand);text-transform:none}
+.howto kbd,.howto .mini{font:600 clamp(9px,2.2vh,11px) var(--ui);letter-spacing:.12em;padding:1px 6px}
+.howto .mini.yel{border-width:1px}
+/* the pause menu's settings: a label that wraps sits in the middle of its box, as its one-line neighbour does */
+.card.split .opts .mbtn{display:flex;align-items:center;justify-content:center;letter-spacing:.16em}
+/* a phone held upright: a long page name in two lines, not three */
+@media (max-width:520px){.card.nb h2,.card.amap h2,.castpg h3{font-size:clamp(20px,7.4vw,30px)}#dlg .pic{width:64px;height:64px}}   /* and the talk box keeps the width for its words */
+/* on a touch screen the small buttons get a fingertip's worth of height: Tally's prices, the court's MENU */
+body.dev-touch .ledger .up .mbtn{padding-top:7px;padding-bottom:7px}
+@media (max-width:520px){body.dev-touch .nb .tabs .mbtn{padding-top:8px;padding-bottom:8px}}
+body.dev-touch #menu .card.trial .who .tpause{padding:8px 14px;margin:-8px -6px -4px 0}
+/* CHAPTERS: room in the list for the highlighted chapter's frame, so a pad's cursor is never cut off at the edge */
+.chapters .chlist{padding:6px 10px 10px;scroll-padding:12px}
+/* a button as wide as its card does not swell when it has the cursor: the card's edge cut it off. The frame still shows */
+#menu .mapcard .mbtn.foc,#menu .board .side .mbtn.foc,#menu .amap>.mbtn.foc,#menu .padcard>.mbtn.foc,#menu .nb .foot .mbtn.foc,#menu .trial.ev>.mbtn.foc{scale:1}
 </style>
 </head>
 <body>
@@ -667,7 +702,7 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '1.0.3' };
+const SC = window.SC = { V: '1.0.4' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -763,6 +798,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   G.uKey = { value: new THREE.Vector3(0.50, 0.56, 0.72) };   // a cold moon behind cloud
   const AMBIENT = [0.125, 0.14, 0.185];
   G.worldInk = false;          // no ink shells: shape comes from light now
+  /* three.js draws a see-through, two-sided material in two passes, back faces then front, and marks it changed before
+     each, so it looks its shader up again twice a frame: for every lamp's cone of light, the searchlights, the window
+     shafts. That was 100+ KB of garbage a frame on a street. Light that is added on does not care what order it is
+     drawn in, so those draw in one pass, the same picture. */
+  THREE.Material.prototype.onBeforeRender = function () {
+    if (this.side === THREE.DoubleSide && this.transparent && this.blending === THREE.AdditiveBlending && !this.forceSinglePass) this.forceSinglePass = true;
+  };
+  /* the same in the shadow pass: one depth material draws every caster, and each switch between a figure (skinned) and
+     the street (not) looks its shader up again, 50 KB a frame. The figures get a depth material of their own. */
+  THREE.SkinnedMesh.prototype.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
   G.init = function (canvas) {
     const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -827,6 +872,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (o.isSkinnedMesh && o.skeleton) skels.add(o.skeleton); if (o.userData.textures) o.userData.textures().forEach(t => more.add(t)); });
     skels.forEach(s => s.dispose()); more.forEach(t => { if (!keep.has(t)) t.dispose(); });
     mats.forEach(m => { if (m.userData && m.userData.keep) return; for (const k in m) { const v = m[k]; if (v && v.isTexture && !keep.has(v) && !v.userData.keep) v.dispose(); } m.dispose(); });
+    // and let go of any figure in it: the list of every figure made would otherwise hold each dead Hollow's drawn faces
+    // (half a megabyte apiece) until the next area, and Friday's block never changes area
+    if (SC.humanoids && SC.humanoids.length) { const gone = new Set(); root.traverse(o => gone.add(o)); SC.humanoids = SC.humanoids.filter(h => !gone.has(h.group)); }
   };
   G.toon = function (opts) {
     const rim = opts && opts.rim, wet = opts && opts.wet; if (opts && ('rim' in opts || 'wet' in opts)) { opts = Object.assign({}, opts); delete opts.rim; delete opts.wet; }
@@ -1367,7 +1415,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     s.fog.color.set(night ? 0x0b0f15 : 0x6c7580); s.fog.density = night ? 0.0135 : 0.0095;
     G.amb.color.setRGB(night ? 0.125 : 0.2, night ? 0.14 : 0.21, night ? 0.185 : 0.24); G.amb.intensity = Math.PI * G.tod.amb;
     if (night) { G.uKey.value.set(0.5, 0.56, 0.72); G.sunDir.set(0.553, 0.754, 0.352).normalize(); G.sun.intensity = Math.PI; }
-    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 1.15; }
+    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 0.65; }   // any stronger and a pale coat facing it burns out to yellow
     G.sun.color.setRGB(G.uKey.value.x, G.uKey.value.y, G.uKey.value.z);
     G.lampScale = night ? 1 : 0.22;
     if (!G.domeDawn) G.domeDawn = canvasTex(1024, 256, (g, w, h) => {
@@ -3709,7 +3757,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* ================= CANAL STREET ================= */
   W.AREAS.canal = {
     name: 'CANAL STREET', limits: [-42, -36, 42, 36],
-    spawns: { rise: [-39.2, 0, 12, PI / 2], passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
+    spawns: { rise: [-36.6, 0, 12, PI / 2], passage: [15, 0, -13.0, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 13.0, PI], lock: [17.5, 0, -9.6, PI / 2] },
     exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday && !SC.flags.monday },
       { to: 'hill', at: 'stair', box: [-40.9, 10.8, -40.1, 13.2], label: 'THE RISE', when: () => SC.flags && SC.flags.midnight }],
     dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
@@ -3866,7 +3914,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
   W.AREAS.market = {
     name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
-    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -72.9, 0] },
+    spawns: { arch: [0, 0, -2.4, PI], bell: [6.2, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -71.4, 0] },
     exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' },
       { to: 'canal', at: 'passage', box: [1.9, -74.4, 4.1, -73.7], label: 'THE PASSAGE', when: () => SC.flags && SC.flags.gang_done }],
     underRoof: (x, y, z) => z > -58.4 && z < 0.6,
@@ -4031,7 +4079,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      the way on; lane 3 back west, to the garden and the house (9.6 m). The fog is thick at the bottom and thins. */
   W.AREAS.hill = {
     name: 'THE RISE', limits: [-15, -33, 39, 35],
-    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -16.8, 0] },
+    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -15.3, 0] },
     exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }, { to: 'house', at: 'hall', box: [-3.8, -19.0, -2.2, -18.1], y: 9.6, label: 'THE HOUSE', when: () => SC.flags && SC.flags.m_door }],
     dry: () => true, underRoof: () => false, surface: () => 'conc',
     build(K) {
@@ -4226,7 +4274,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
      judge's chambers. Built like the house on the Rise: a box the camera stays inside. */
   W.AREAS.court = {
     name: 'THE HALL OF JUSTICE', limits: [-11.4, -24.4, 11.4, 9.4],
-    spawns: { door: [0, 0, 7.6, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
+    spawns: { door: [0, 0, 5.8, PI], records: [-5.3, 0, -7.4, PI], office: [9.4, 4.2, -11.4, PI], gallery: [2.4, 4.2, -11.4, PI] },
     exits: [{ to: 'canal', at: 'start', box: [-1.2, 8.5, 1.2, 9.6], label: 'CANAL STREET', when: () => SC.flags && SC.flags.w_out }],
     underRoof: () => true, dry: () => true, surface: (x, y, z) => (y > 3 ? 'wood' : (x < -1.5 && z < -9.2) ? 'conc' : 'marble'),
     build(K) {
@@ -4530,14 +4578,20 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     next = ctx.currentTime + 0.1; seq = 0; lastT = ctx.currentTime;
   }
   A.build = build;
+  /* a context the browser has not let start yet (no click, tap or key so far: a pad's buttons do not count), or one put
+     to sleep with a hidden tab, holds its clock still: every sound made meanwhile waits at the same instant, and they all
+     go off together when it starts. So nothing is made until it runs. (The tests' offline contexts always run.) */
+  const asleep = () => ctx.state !== 'running' && !(window.OfflineAudioContext && ctx instanceof OfflineAudioContext);
   let leakIn, leakF, leakG, leakP, windF, windG, lastT = 0, leak = null, leakK = 0, windT = 0;
   // the places music comes out of: set by each night's script for the area Dez is in. { x, y, z, kind: 'bar' | 'hymn' | 'radio', r, when }
   A.emit = [];
   A.unlock = function () {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    // 'interrupted' is iOS after a call or Siri: it wants the same resume from a tap, or the game stays silent
+    if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
   };
-  A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.9 : 0; return A.on; };
+  // a quick fade, not a cut: a cut mid-note is a click
+  A.toggle = function () { A.on = !A.on; if (master) { const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(A.on ? 0.9 : 0, t + 0.05); } return A.on; };
 
   /* ---------- two instruments: a pitched tone and a burst of filtered noise ---------- */
   function out(g, o) {
@@ -4551,13 +4605,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
     if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
-    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s: os, g });
   }
   function noise(dur, o) {
     o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
-    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s, g });
   }
   const now = () => ctx.currentTime;
 
@@ -4671,7 +4725,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   A.sfx = function (name, v, pos) {
     if (SC.input && SC.input.feel) SC.input.feel(name);
     if (name === 'clue') A.lift(0.75);
-    if (!ctx || !A.on || !S[name]) return;
+    if (!ctx || !A.on || !S[name] || asleep()) return;
     pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.25 - d / 26, 0.18, 1); }
@@ -4682,12 +4736,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* a recorded line (see cine.js): straight to the effects bus, the music ducked under it while it plays */
   let vox = null;
   A.voice = function (buf) {
-    if (!ctx || !A.on || !buf) return 0; A.voiceStop();
+    if (!ctx || !A.on || !buf || asleep()) return 0; A.voiceStop();
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 1; s.connect(g); g.connect(sfx); s.start();
     const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
     vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
   };
-  A.voiceStop = function () { if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
+  A.voiceStop = function () { hush(); if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
   const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
@@ -4700,11 +4754,19 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       if (Math.random() < 0.3) noise(0.035, { f: R(2600, 4200), q: 1.4, gain: 0.018, at: t, rev: 0 });
     }
   }
+  /* one voice speaking at a time: a murmur is scheduled whole, seconds ahead, so a new line (or a skipped scene) has
+     to stop the rest of the last one, or tapping through a scene piles voices up and they talk on after it */
+  let col = null; const talk = [];
+  function hush() {
+    if (ctx) { const t = ctx.currentTime; for (const v of talk) { try { const a = v.g.gain; if (a.cancelAndHoldAtTime) a.cancelAndHoldAtTime(t); else a.cancelScheduledValues(t); a.setTargetAtTime(0, t, 0.015); v.s.stop(t + 0.12); } catch (e) { /* already done */ } } }
+    talk.length = 0;
+  }
+  A.hush = hush;
   A.murmur = function (text, secs, who, pos) {
-    if (!ctx || !A.on || !text) return; pan = 0; vol = 1;
+    if (!ctx || !A.on || !text || asleep()) return; hush(); pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = (pos.y || 0) + 1.6 - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.2 - d / 22, 0.2, 1); }
-    try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ }
+    col = talk; try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ } col = null;
     pan = 0; vol = 1;
   };
 
@@ -4788,7 +4850,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     return 'street';
   };
   A.tick = function () {
-    if (!ctx || !A.on) return;
+    if (!ctx || !A.on || asleep()) return;
     const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
     A.combat = fight ? Math.min(1, A.combat + 0.06 * (1.2 - A.combat)) : Math.max(0, A.combat - 0.018);   // in fast, out slow
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
@@ -4816,7 +4878,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     // a crowd: voices, never words, from all round, in the market under the arches and in a full Lethe
     const P = SC.player && SC.player.pos, crowd = SC.state === 'play' && !fight && P && ((area === 'market' && P.z > -58.4) || (A.inside && !(SC.flags && SC.flags.otis === 'taken')));
     if (crowd && (A.crowdT = (A.crowdT || 0) - dtA) < 0) { A.crowdT = R(0.9, 2.2); const sp = pan, sv = vol; pan = R(-0.85, 0.85); vol = R(0.2, 0.42); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.8, 1.8), 'c' + Math.floor(R(0, 9))); } catch (e) { /* */ } pan = sp; vol = sv; }
-    if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
+    // the city's next sound counts down by the clock, not by the frame: a 120 Hz screen heard twice as much of it
+    if (SC.state === 'play' && !fight && (evT -= dtA) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
       const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
     const bpm = mode === 'boss' ? 114 : mode === 'fight' ? 108 : mode === 'chase' ? 140 : mode === 'bar' ? 76 : 86, stepT = 60 / bpm / 4;
     if (next < t0 - 0.3) next = t0 + 0.05;
@@ -4901,7 +4964,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* short pieces of music for moments: a clue falling into place, a chapter turning, a death, a second chance */
   A.sting = function (kind) {
     if (kind !== 'death' && kind !== 'dead') A.lift(1);
-    if (!ctx || !A.on) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
+    if (!ctx || !A.on || asleep()) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
     if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
     else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }
     else if (kind === 'dead') { [0, 0.5, 1.0].forEach((d, k) => n(57 - k * 2, d, 0.9, 0.08)); n(26, 1.5, 3, 0.2, 'sine'); }
@@ -4964,6 +5027,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   I.clear = n => { delete press[n]; };
   I.take = n => { if (I.buffered(n, 0.25)) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
+  /* the press after the one that closed a conversation, a page or a menu (a thumb still mashing, a double click) does not
+     carry on into the street: no talking to the same man again, no punch at the air, no power spent, for a moment */
+  const ACT = { interact: 1, attack: 1, power: 1 }; I.calm = 0;   // a dodge is never held back: straight out of the pause menu, a fight may need one
+  const act = n => { if (I.calm > 0 && ACT[n]) return; I.press(n); };
 
   const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyL: 'power', KeyQ: 'power', KeyE: 'interact', KeyF: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause', KeyP: 'pause', Enter: 'interact', KeyC: 'board', KeyM: 'map' };
   // with a menu, a conversation or a page up, the same keys steer that instead
@@ -4975,22 +5042,25 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     window.addEventListener('keydown', e => {
       SC.audio.unlock(); setDevice('keys');
       if (SC.ui.blocking()) {
-        if (NAVKEY[e.code]) { e.preventDefault(); SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
+        I.calm = 0.45;
+        // a key still held from walking (its repeats) does not walk the cursor too: only a fresh press, or one made here, does
+        if (NAVKEY[e.code]) { e.preventDefault(); if (!(e.repeat && keys[e.code])) SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
         if (e.repeat) return;
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
-        if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); SC.ui.backOrResume(); return; }
+        if (e.code === 'KeyP') { e.preventDefault(); SC.ui.pauseKey(); return; }
+        if (BACKKEY[e.code]) { e.preventDefault(); SC.ui.backOrResume(); return; }
         if (/^Digit/.test(e.code)) return;
         if (KEY[e.code]) e.preventDefault(); if (/^(board|map|lock)$/.test(KEY[e.code])) return;   // the case board, map and lock keys don't turn a page of talk
         SC.ui.key('any'); return;
       }
       if (e.repeat) return; keys[e.code] = true;
-      if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else SC.ui.key('any');
+      if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; act(KEY[e.code]); } else SC.ui.key('any');
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     document.querySelectorAll('.btn').forEach(b => {
-      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SC.audio.unlock(); if (e.pointerType === 'touch') setTouch(); b.classList.add('dn'); if (!blocked()) I.press(b.dataset.act); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SC.audio.unlock(); if (e.pointerType === 'touch') setTouch(); b.classList.add('dn'); if (!blocked()) act(b.dataset.act); });
       const up = () => b.classList.remove('dn'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
     function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } setDevice('touch'); }
@@ -5001,7 +5071,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     window.addEventListener('gamepaddisconnected', e => { if (e.gamepad.index === I.padIndex) { I.padIndex = -1; SC.emit('pad', false, e.gamepad); if (I.device === 'pad') setDevice(I.touch ? 'touch' : 'keys'); } });
     stage.addEventListener('pointerdown', e => {
       SC.audio.unlock(); if (e.target.closest('.btn,[data-ui],.mbtn,.pcard,#rotate')) return;
-      if (blocked()) { SC.ui.tap(); return; }
+      if (blocked()) { I.calm = 0.45; SC.ui.tap(); return; }
       if (e.pointerType === 'touch') {
         setTouch();
         if (e.clientX < window.innerWidth * 0.42 && stick.id === null) {
@@ -5023,13 +5093,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     });
     const end = e => {
       if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; nub.style.translate = '0 0'; el.classList.remove('on'); el.style.left = el.style.top = el.style.bottom = el.style.translate = ''; }
-      if (e.pointerId === drag.id) { if (drag.mouse && drag.moved < 7 && now() - drag.t < 0.3 && !blocked()) I.press('attack'); drag.id = null; }
+      if (e.pointerId === drag.id) { if (drag.mouse && drag.moved < 7 && now() - drag.t < 0.3 && !blocked()) act('attack'); drag.id = null; }
     };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
     stage.addEventListener('contextmenu', e => e.preventDefault());
   };
 
   I.frame = function (rdt) {
+    if (SC.ui.blocking()) I.calm = 0.45; else if (I.calm > 0) I.calm -= rdt;
     let mx = stick.x, my = stick.y;
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX, ly = lookY; lookX = lookY = 0;
@@ -5062,15 +5133,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
           if (edge(0)) SC.ui.confirm(); else if (edge(1)) { if (!sceneOnly) SC.ui.back(); }
           else if (edge(2)) { if (!hot('padX')) SC.ui.key('any'); } else if (edge(3)) { if (!hot('padY')) SC.ui.key('any'); }
           else if (edge(4)) { if (!hot('padLB')) SC.ui.tab(-1); } else if (edge(5)) { if (!hot('padRB')) SC.ui.tab(1); }
-          if (edge(9)) { SC.ui.backOrResume(); }
-          if (edge(8)) SC.ui.back();
+          if (edge(9)) { SC.ui.pauseKey(); }
+          if (edge(8) && !sceneOnly) SC.ui.back();   // VIEW is the notebook: over a scene it does nothing, rather than skip it
         } else {
           navX = navY = 0; navArm = false;
           mx += L[0]; my -= L[1];
           const cv = v => v * Math.abs(v), sp = I.sens * (0.75 + 0.25 * R[2]);
           lx += cv(R[0]) * 3.3 * sp * rdt; ly += cv(R[1]) * 1.9 * sp * rdt * (SC.settings.invY ? -1 : 1);
           const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'power', 4: 'power', 5: 'lock', 6: 'dodge', 7: 'attack', 8: 'board', 9: 'pause', 11: 'lock', 12: 'map' };
-          for (const i in map) if (edge(+i)) { if (!SC.ui.key(map[i])) I.press(map[i]); }
+          for (const i in map) if (edge(+i)) { if (!SC.ui.key(map[i])) act(map[i]); }
           if (edge(10)) SC.cam.recenter();
           // locked on: a flick of the right stick, or the d-pad, moves the lock to the next one over
           const fx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0) || (SC.cam.lock && Math.abs(gp.axes[2] || 0) > 0.75 ? Math.sign(gp.axes[2]) : 0);
@@ -5504,9 +5575,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       sweep(pl, c.from.x + dx / d * stop * SC.easeOut(k), c.from.z + dz / d * stop * SC.easeOut(k)); face(e.pos.x, e.pos.z);
       pl.pose = P.uppercutW; pl.poseRate = 40; pl.vel.set(0, 0, 0);
     } else {
+      const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1;
+      // stopped short by a wall or a railing on the way: the blow finds nothing on the far side of it
+      if (!c.hit && d > e.r + 1.7) c.hit = true;
       if (!c.hit) {
         c.hit = true; pl.stats.counters++;
-        const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1;
         if (e.hittable()) { e.hit(Math.round(30 * dmgMul()), dx / d, dz / d, { heavy: true, counter: true }); if (!e.K.armor && e.state === 'down') e.vy = 8; }
         _a.copy(e.pos); _a.y += e.h * 0.7; FX.burst(_a, path.color, 2.2); _a.y += 0.9; FX.word('COUNTER!', _a, path.cssHot, 2); FX.light(_a, path.color, 60, 0.3);
         SC.time.hitstop = 0.12; SC.cam.shake(0.55); pl.gain(15); SC.audio.sfx('hit', 1);
@@ -5827,13 +5900,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       mx = Math.sin(cy) * sy - Math.cos(cy) * sx; mz = Math.cos(cy) * sy + Math.sin(cy) * sx; mag = Math.min(1, Math.hypot(mx, mz));
     }
     pl.pose = null; pl.poseRate = 16;
-    const free = pl.state === 'idle' || pl.state === 'run';
+    let free = pl.state === 'idle' || pl.state === 'run';
     if (pl.blockedT > 0) pl.blockedT -= dt;
     const wantAtk = can && !(pl.blockedT > 0) && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.35);   // long enough to press LOOK while hopping down off a crate
     const inCombat = combat.active;
 
     if (can && inp.take('lock')) SC.cam.toggleLock();
-    if (pl.counterT > 0 && wantAtk && (free || pl.state === 'dodge') && pl.onGround) { if (startCounter()) inp.clear('attack'); }
+    // (and once the counter is under way, the same press does not also throw a jab over the top of it)
+    if (pl.counterT > 0 && wantAtk && (free || pl.state === 'dodge') && pl.onGround) { if (startCounter()) { inp.clear('attack'); free = false; } }
 
     if (free || (pl.state === 'attack' && pl.st > 0.1)) {
       if (wantDodge && pl.dodgeCd <= 0 && pl.onGround) { inp.clear('dodge'); if (pl.sprinting && mag > 0.6 && free) startSlide(mx, mz, mag); else startDodge(mx, mz, mag); }
@@ -6532,7 +6606,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (U.menuOpen && U.paused && !U._pauseBack && U.menuFns && U.menuFns.tt && document.querySelector('#menu [data-go="r"]')) { SC.audio.sfx('ui'); U.unpause(); return; }   // B on the pause page resumes (its 'b' is the notebook)
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } else if (!k && U.menuFns.pm) { SC.audio.sfx('ui'); U.menuFns.pm(); } return; }
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
-    if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
+    // a choice with a way out ("Not tonight."): B or ESC takes it; a choice without one has to be made
+    if (U.dlg && U.dlg.choosing) { const k = U.dlg.lines[U.dlg.i].choices.findIndex(c => c.back && (!c.when || c.when())); if (k >= 0) U.pick(k); return; }
+    if (U.dlg) U.tap(); else if (U.pg) U.tap();
   };
   /* the shoulder buttons in a page with tabs (the notebook): the next tab along, or the one before */
   U.tab = function (d) {
@@ -6591,6 +6667,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
     const cb = $('caseBtn'); if (cb) cb.innerHTML = (SC.story.caseLabel || 'CASE') + (t ? '' : '<small>' + I.name('board') + '</small>');
     const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
+    const sk = $('cineSkip'); if (sk) sk.innerHTML = I.device === 'pad' ? 'HOLD ' + I.glyph('back') + ' TO SKIP' : 'SKIP &#9656;&#9656;';   // a held B on a pad; a click, a tap or ESC otherwise
     if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
     // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
     if (I.device === 'pad' && !U.toldSound && SC.audio.ctx && SC.audio.ctx.state !== 'running') { U.toldSound = true; U.toast('NO SOUND YET: BROWSERS ONLY START IT AFTER A *CLICK*, A *TAP* OR A *KEY*.', 5); }
@@ -6813,7 +6890,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
       pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
-      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
+      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The diamond on screen points to it. The map is in the pause menu.') +
       pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings, where he also takes wagers. People in the street talk: walk close and listen.') +
       '</div><div class="mbtn y" data-go="x">GOT IT</div></div>', { x: () => { closeMenu(); back(); } });
     U.freeze = true;
@@ -6851,24 +6928,28 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
   /* the controls, for whatever is in the player's hands */
-  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON:' : '') + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON' : '') + '</b>' : I.glyph(a),
+    r = (n, a, t) => '<tr><td>' + n + '</td><td>' + (t ? a.replace(/ BUTTON<\/b>$/, ' BUTTON:</b>') + ' ' + t : a) + '</td></tr>';   // the colon only where words follow it
     return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
       r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
       r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
   /* back: what RESUME returns to when the pause was opened over a card that has no way out of its own (the trial) */
   /* ESC, P or the pad's MENU over a menu: on the pause page itself, resume; on a page opened from it (the map, how to play), go back a page */
   U.backOrResume = function () { const h = document.querySelector('#menu .card.split h2'); if (U.paused && (!U.menuOpen || h && h.textContent === 'PAUSED')) U.key('pause'); else U.back(); };
+  /* P, or the pad's MENU: over a scene that is playing it pauses the scene (frozen where it is), and never skips it */
+  U.pauseKey = function () { if (U.cineOn && !U.menuOpen && !U.dlg && !U.pg && !U.paused) { $('cine').classList.add('hide'); U.pause(() => { if (U.cineOn) $('cine').classList.remove('hide'); }); return; } U.backOrResume(); };
   U.unpause = function () { const back = U._pauseBack; U._pauseBack = null; closeMenu(); U.paused = false; if (back) back(); };
   U.pause = function (back) {
     U.paused = true; U.freeze = true; U._quit = 0; U._pauseBack = typeof back === 'function' ? back : null;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
     const nx = S.nextNight ? S.nextNight() : null, pro = !!(SC.prologue && SC.prologue.on);
+    const inScene = !!U.cineOn;   // paused over a scene: only what cannot pull the stage out from under it
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div>' + (U._pauseBack ? '' : '<div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div>') + '<div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : pro ? '<div class="mbtn s wide" data-go="sp" style="margin-top:8px">SKIP THE AFTERNOON</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') +
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div>' + (nx && !inScene ? '<div class="mbtn y wide" data-go="nx">' + nx.label + '</div>' : '') + '<div class="opts"><div class="mbtn s" data-go="m">MAP</div>' + (U._pauseBack ? '' : '<div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div>') + '<div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="pc">CONTROLLER</div><div class="mbtn s" data-go="rc">RECAPS: ' + (SC.settings.recaps !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="fg">FILM GRAIN: ' + (SC.settings.film !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble === false ? 'OFF' : SC.settings.rumble === 0.5 ? 'SOFT' : 'FULL') + '</div></div>' + (inScene ? '' : S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : pro ? '<div class="mbtn s wide" data-go="sp" style="margin-top:8px">SKIP THE AFTERNOON</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') +
       '<div class="mbtn s wide" data-go="tt" style="margin-top:6px">' + (U._quit ? (pro ? 'SURE? THE AFTERNOON ISN\'T SAVED' : 'SURE? BACK TO THE LAST SAVE') : 'QUIT TO TITLE') + '</div></div></div>', {
       sp: () => { closeMenu(); U.paused = false; SC.prologue.skip(); },
       tt: () => { if (!U._quit) { U._quit = 1; draw(); U.freeze = true; return; } SC.toTitle(); },
@@ -7439,10 +7520,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (P.y < 3 && !meIn && !yard(P.x, P.z) && (climb || yard(g.x, g.z) && !gIn)) return quayGoal();   // the street to the wharf is by the quay and Salt Lane
     if (!climb) return g;   // nothing to climb
     if (meIn) return g;   // inside already: the stairs are in plain sight
-    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -2 && P.x < 32 && P.z > -46 && P.z < -22,
-      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -1.6 && P.z < -19.8 && !csRoof;
+    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -0.6 && P.x < 32 && P.z > -46 && P.z < -22,
+      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -0.6 && P.z < -19.8 && !csRoof;
     if (csRoof) return gIn ? { x: -26, y: 8.4, z: -0.5 } : g;                  // the skylight over the office
-    if (pigeon) return g.z > -20 || gIn ? { x: -26, y: 9, z: -23 } : g;      // the plank across to the cold store roof
+    if (pigeon) return (g.z > -20 || gIn) && !(Math.abs(P.x + 26) < 1.4 && P.z > -24) ? { x: -26, y: 9, z: -23 } : g;   // the plank across to the cold store roof; at its end, on across
     if (merRoof) return g.x < -1.6 || gIn ? { x: -1.2, y: 11, z: -34.2 } : g;  // the scaffold bridge, west
     if (room) return { x: 22.6, y: 7.6, z: -31 };                               // the hatch ladder, up to the roof
     if (P.y < 3) return { x: 28, y: 0, z: -21.4 };                              // the ladder on the Meridian
@@ -7537,7 +7618,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const once = (k, id, text) => { if (F['cl_' + k]) return false; F['cl_' + k] = 1; U.callout(id, text); return true; };
     if (co.step || S.enc) return;
     if (F.path && once('power', 'mBar', 'YOUR *POWER BAR*. FIGHTING FILLS IT.')) return;
-    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE YELLOW *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
+    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
     if (pl.hp < pl.maxHp() * 0.65 && once('chance', 'tagCh', 'YOUR *SECOND CHANCE*: GO DOWN ONCE AND YOU GET BACK UP. A CROSSING GIVES IT BACK.')) return;
     if (pl.scrip > 0 && once('scrip', 'tagSc', '*SCRIP*. SPEND IT WITH MR. TALLY AT THE CROSSINGS.')) return;
     if (S.boardReady() && once('case', 'caseBtn', 'THE *CASE BOARD*. PIN TWO CLUES THAT FIT.')) return;
@@ -7635,7 +7716,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
 
   /* ---------- the docket, and what Nell did ---------- */
   function confront() {
-    F.nell_talk = 1; save(); pl.control = false; pl.vel.set(0, 0, 0);
+    pl.control = false; pl.vel.set(0, 0, 0);   // nell_talk is saved at the end: a game shut halfway has her say it again
     SC.audio.sfx('static');
     U.say([
       { who: 'nell', text: 'Dez? You went quiet on me.' },
@@ -7648,11 +7729,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
           { who: 'nell', face: 'hurt', text: 'I know. I\'ll be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
         { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
           { who: 'nell', face: 'smirk', text: 'Somebody has to. You\'re *terrible* at it.' }] },
-        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
+        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; if (!F.clue_warning) { F.clue_warning = 1; pl.echoes++; } }, lines: [
           { who: 'nell', text: 'That you\'d be in danger the moment she reached out. And one more thing. I wrote it down.' },
           { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
           { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
-      pl.control = true; save(); boardTip();
+      F.nell_talk = 1; pl.control = true; save(); boardTip();
       if (F.nell_mood === 'angry') U.toast('ANGER IS FUEL. *POWER BAR FULL.*', 3);
       if (F.nell_mood === 'kind') U.toast('SOMETHING EASES. *HEALTH FULL.*', 3);
       if (F.nell_mood === 'ask') U.toast('NEW CLUE: *"NOT THE MAN WITH THE LEDGER"*.', 3.5);
@@ -8191,12 +8272,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', face: 'shock', text: 'She\'s not collecting them for Mercy. She\'s getting them *out*. One at a time, from the inside.' },
       { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
     W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
-      F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
+      SC.audio.sfx('static'); pl.control = false;
       U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Kestrel Couriers, night dispatch. Nell, reading out the jobs.' },
         { who: 'hero', face: 'hurt', text: 'She\'s been listening to my runs. Every address, every night.' },
-        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
+        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { F.radio_heard = 1; save(); pl.control = true; }); } });
     W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
-      F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
+      pl.control = false; U.showHud(false);
       pl.place(26.6, 7.6, -30.6, Math.atan2(30.1 - 26.6, -33 + 30.6)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
       const shot = () => { SC.emit('flash', '#ffffff'); cam.shake(0.25); SC.audio.sfx('gunshot'); SC.echo.over('jo', P.hurt(1), 0.25); };
       SC.echo.play({
@@ -8208,7 +8289,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         cam: [v3(25.2, 9.2, -37.4), v3(30.3, 8.6, -33), v3(25.7, 9.0, -36.6), v3(30.3, 8.7, -33), 38]
       }, () => U.say([
         { who: 'hero', face: 'hurt', text: 'She heard it. Three shots, eleven blocks away, and she knew which ones they were.' },
-        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
+        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { F.echo_josie = 1; save(); U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
     } });
     // the strongbox the Hollows were guarding on the pier
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
@@ -8423,7 +8504,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function openFWagers(back) {
     const avail = FWAGERS.filter(w => w.id === 1 || F['fw_' + (w.id - 1)]);
     U.say([{ who: 'clerk', text: F.fw_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down. Dead men are such reliable debtors.', fn: () => { F.fw_seen = 1; },
-      choices: avail.map(w => ({ label: (F['fw_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      choices: avail.map(w => ({ label: (F['fw_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', back: true, fn: () => { S.wagerPick = null; } }]) }], () => {
       const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
     });
   }
@@ -9007,7 +9088,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (id === 'grey1') { flag('m_grey'); S.cardAt = S.lastGrey || [-14, 11.6]; dropCard(); after(1.0, () => U.toast('THE LAST OF THEM WENT INTO THE FOG. *SOMETHING ON THE STONES WHERE HE WAS.*', 3.6)); objective(); return; }
     if (id === 'patrol') { U.boss(null); flag('m_patrol'); S.cp = { area: 'hill', at: 'landB' }; save(); if (W.hillGate) { W.hillGate.open = true; W.hillGate.sol.on = false; } SC.audio.sfx('door');
       after(0.8, () => U.say([{ who: 'cap', text: 'The tall one had a key on a ring of keys, each of them labelled in a small neat hand. GATE. HOUSE. CALLOWAY.' }, { who: 'hero', face: 'angry', text: '...Calloway.' }], () => { U.toast('THE GATE IS OPEN. *THE HOUSE AT THE TOP.*', 3.2); objective(); })); return; }
-    if (id === 'gang') { U.boss(null); flag('gang_done'); pl.scrip += 60;
+    if (id === 'gang') { U.boss(null); pl.scrip += 60; flag('gang_done');
       after(1.0, () => U.say([{ who: 'cap', text: 'Big Saul went down like a wardrobe. In his coat: a ring of keys, one of them for the door in the north wall marked THE PASSAGE.' },
         { who: 'hero', text: 'Round the back of the chapel to Canal Street. That\'ll save some walking.' }], () => U.toast('*+60 SCRIP.* THE PASSAGE IS OPEN: BELL LANE TO CANAL STREET.', 4))); return; }
     flag('e_' + id);
@@ -9025,7 +9106,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { at: [27.0, 12.6, -26.6], look: [23.2, 12.6, -31], to: [26.4, 12.5, -27.4], fov: 34, lines: [
       ['vo', 'Voss was gone. Through a cold store floor, last I saw. I\'d given a little man with a ledger a name, and he\'d given me until dawn.'],
       ['vo', 'Well. Dawn was here. So was I. Somebody had made a clerical error, and I wasn\'t going to be the one to point it out.']] },
-    { at: [22.2, 12.3, -33.6], look: [60, 7, -22], to: [22.6, 12.5, -33.2], fov: 46, lines: [
+    { at: [20.9, 13.2, -32.7], look: [60, 7, -22], to: [21.2, 13.25, -32.4], fov: 46, lines: [
       ['vo', 'The ledger was due. I waited by the river for the man who keeps it. He\'s never late. It\'s one of his less attractive qualities.']] }] }));
   SC.cineDef('sun.open', () => ({ title: 'Sunday: the cold open', music: 'street', shots: [
     { card: 'SUNDAY  \u00b7  9:10 PM  \u00b7  CANAL STREET', at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.2, 2.6, 8.9], fov: 46, lines: [
@@ -9041,12 +9122,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { card: 'MONDAY  \u00b7  5:40 PM  \u00b7  CANAL STREET', at: [13.6, 2.6, 10.4], look: [-8, 1.5, 6], to: [11.8, 2.8, 9.6], fov: 46, lines: [
       ['vo', 'Monday. The city went back to work as if nothing had happened. That\'s what cities are for.'],
       ['vo', 'Josie slept through most of the day in my chair, with her shoes on, the way she did when she was nine.']] },
-    { at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38, lines: [
+    { at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38, lines: [
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
     { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
-      setup: () => { pl.place(-3.6, 0, 11.4, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
-      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 11.4 - 1.2 * k; }, lines: [
+      setup: () => { pl.place(-3.6, 0, 10.8, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
+      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 10.8 - 1.2 * k; }, lines: [
       ['vo', 'So I went down to Nell\'s. When the fog comes in like that, I like to be somewhere with coffee and witnesses.']] }] }));
   SC.cineDef('tue.open', () => ({ title: 'Tuesday: the cold open', music: 'street', shots: [
     { card: 'TUESDAY  \u00b7  11:20 PM  \u00b7  FERRY STREET', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44, lines: [
@@ -9229,15 +9310,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { card: 'THE OWL DINER  \u00b7  COUNTER, THIRD STOOL', at: [5.2, 2.1, -3.4], look: [-3.6, 1.1, 0.6], to: [4.4, 2.0, -3.0], fov: 42,
       setup: () => { standAt(-2.9, -0.4, -4.0, 0.35); if (haskP) haskP.look = true; }, lines: [
       ['vo', 'Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who\'d outlived most of his options.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 34, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 34, lines: [
       ['hask', 'If Nell sent you, tell her I\'m good for it.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 32, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 32, lines: [
       ['hask', 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'Good pie?']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 30, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 30, lines: [
       ['hask', 'Terrible. I\'m making it last.']] }] }));
   SC.cineDef('tue.otis', () => ({ title: 'Tuesday: Otis behind the bar', music: 'bar', shots: [
     { card: 'THE LETHE  \u00b7  11:40 PM', at: [-6.2, 2.0, 25.2], look: [-11, 1.4, 30.0], to: [-6.8, 1.9, 25.8], fov: 42,
@@ -9245,23 +9326,23 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       ['vo', 'The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 34, lines: [
       ['otis', 'Dez. You came in the front this time. I appreciate that.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 36, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 36, lines: [
       ['hero', 'Otis. I\'m not here for a drink.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
       ['otis', 'Nobody ever is. Then they have one.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'Mrs. Calder sent me.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
       ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'What do you owe her, Otis?']] },
-    { at: [-8.4, 1.9, 26.6], look: [-11, 1.5, 29.8], fov: 38, lines: [
+    { at: [-10.0, 1.85, 26.3], look: [-11.1, 1.5, 29.8], fov: 38, lines: [
       ['otis', 'Ask around. It\'s a bar. Somebody always talks.'],
       ['vo', 'Thirty years I\'d known him. It was the first time he\'d ever sent me somewhere else for an answer.']] }] }));
   S.cineNell = meetNell; S.cineOtis = () => otisFirst();   // for the tests
   function nellIdle() {
     if (F.debrief && !F.sunday) { U.say([{ who: 'nell', text: 'Ready for Sunday? Whatever you\'ve left undone tonight stays undone.', choices: [
-      { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
+      { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', back: true, lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
     U.say([{ who: 'nell', text: F.debrief ? SC.pick(['Sunday, Dez. Get some sleep. Or whatever it is you do now.', 'I\'ll find Hask. You find a way to stop being in the papers.']) :
       F.word ? 'You\'ve got the word? Then stop drinking my coffee and go use it.' : F.knocked ? 'A word? Ask in the market. Everything under those arches is for sale, including the truth if you catch it on a good day.' :
         SC.pick(['Front door\'s for the hungry, Dez. Deliveries go round the side. They always do.', 'Go on. I\'m timing you.']) }]);
@@ -9387,14 +9468,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { label: '"Your name\'s on a list, Tommy. Typed."', when: () => F.c_list && !S.tp.list, fn: () => { S.tp.list = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', text: 'Mother keeps all our names. So none of us gets lost.' }, { who: 'hero', text: 'She keeps them so she knows how many to ship.' }, next()] },
       { label: '"I counted the crates in the crypt. Sixty. With air holes."', when: () => F.c_crates && !S.tp.crates, fn: () => { S.tp.crates = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'shock', text: '...Air holes?' }, next()] },
       { label: '"Your aunt Mags still keeps your seat at the Lethe."', when: () => !S.tp.mags, fn: () => { S.tp.mags = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'hurt', text: 'Aunt Mags. She does the crossword in pen. She says pencil is for people who expect to be wrong.' }, next()] },
-      { label: '"Never mind."', lines: () => [] }] });
+      { label: '"Never mind."', back: true, lines: () => [] }] });
     const next = () => (S.tp.n || 0) >= 2 && S.tp.list ? { who: 'tommy', face: 'hurt', text: 'I\'ll go to my aunt\'s. Tonight. Don\'t tell Mother.', fn: () => { S.tp.done = true; } } : ask();
     U.say([{ who: 'tommy', text: 'Bread\'s for the chapel, mister.' }, ask()], () => {
       pl.control = true;
       if (S.tp.done && !F.tommy_done) {
         U.say([{ who: 'tommy', text: 'Mister. The man on the lift bridge. Every night he comes for soup and they give him an envelope instead.' },
           { who: 'hero', face: 'angry', text: 'By arrangement.' }, { who: 'tommy', text: 'Sunday he raises the bridge. That\'s what the envelopes are for.' }], () => {
-          flag('tommy_done'); know('bridge'); pl.scrip += 20; U.toast('TOMMY\'S GOING HOME. *+20 SCRIP*', 3);
+          pl.scrip += 20; flag('tommy_done'); know('bridge'); U.toast('TOMMY\'S GOING HOME. *+20 SCRIP*', 3);
           tommy.moving = true; S.tail.state = 'gone'; after(0.1, () => { FX.puff(v3(tommy.x, 1, tommy.z), 3, 0.8, 0x7a7a7a); }); });
       }
     });
@@ -9406,7 +9487,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (F.hat && !F.rosa_done) {
       U.say([{ who: 'hero', text: 'Grey homburg. A. FELD, in the band.' }, { who: 'rosa', face: 'smirk', text: 'That\'s it. That\'s his hat. It still smells of his hair oil. Forty years of the same hair oil.' }]
         .concat(F.c_list ? [{ who: 'hero', face: 'hurt', text: 'Rosa. His name\'s on a list. Sunday they mean to ship him somewhere.' }, { who: 'rosa', face: 'angry', text: 'Then Sunday I\'ll be at that lock with a frying pan.' }] : [])
-        .concat([{ who: 'rosa', text: 'Take this. It\'s not much. Don\'t argue with a woman in a soup line.' }]), () => { pl.control = true; flag('rosa_done'); know('rosa'); pl.scrip += 30; U.toast('*+30 SCRIP*', 2); });
+        .concat([{ who: 'rosa', text: 'Take this. It\'s not much. Don\'t argue with a woman in a soup line.' }]), () => { pl.control = true; pl.scrip += 30; flag('rosa_done'); know('rosa'); U.toast('*+30 SCRIP*', 2); });
       return;
     }
     U.say([
@@ -9831,9 +9912,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { at: [10.8, 1.4, -7.6], look: [4.5, 1.6, -12.6], fov: 42, lines: [
       ['hero', 'Then I\'m foreclosing.'], ['vo', 'I\'d never foreclosed on anybody in my life. I\'d seen it done. You mostly have to sound sure.']] }] }));
   /* the end of each night: a few shots, what it cost, and a line toward tomorrow; then the card */
-  function closing(id, then) { fade(false); SC.cine(id, then); }
+  // a night's last scene: if a word with somebody was started in the moment before it, the scene waits for it to finish
+  function closing(id, then) { if (U.dlg || U.pg) { after(0.3, () => closing(id, then)); return; } fade(false); SC.cine(id, then); }
   SC.cineDef('sat.end', () => ({ title: 'Saturday: the end of the night', music: 'street', shots: [
-    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-10.8, 1.85, 13.8], look: [-15.2, 1.4, 7.9], to: [-11.6, 1.8, 13.0], fov: 38, lines: [
+    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-9.6, 1.85, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.8, 10.6], fov: 38, lines: [
       ['vo', 'Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.'],
       ['vo', 'Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie\'s, written in by hand.']] },
     { at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.4, 2.6, 9.0], fov: 46, lines: [
@@ -9870,7 +9952,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
     scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; pl.model.setSatchel(true);
     const yaw = Math.atan2(at.x - pl.pos.x, at.z - pl.pos.z); pl.yaw = yaw;
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), mx0 = (pl.pos.x + at.x) / 2, mz0 = (pl.pos.z + at.z) / 2;
+    // the scene is shot side-on from whichever side of the two of them has room; Josie stands on the camera's side of
+    // Dez, Tally and the men in grey on the far side, so nobody stands between the lens and the woman on her knees
+    const sd = W.ray(mx0, 1.5, mz0, fz, 0, -fx, 6) >= W.ray(mx0, 1.5, mz0, -fz, 0, fx, 6) ? 1 : -1, rx = -fz * sd, rz = fx * sd;
     let m, a1, a2, jo; here(() => {
       m = person('mercy', at.x, 0, at.z, yaw + PI, () => P.kneel(), { look: false, solid: false });
       a1 = person('adjuster', at.x + rx * 1.2 + fx * 0.8, 0, at.z + rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false }); a2 = person('adjuster', at.x - rx * 1.2 + fx * 0.8, 0, at.z - rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false });
@@ -9878,9 +9963,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       [a1, a2].forEach(p => { p.on = false; });
     });
     S.stage = [m, a1, a2, jo];
-    showClerk(at.x + rx * 2.4 - fx * 0.6, 0, at.z + rz * 2.4 - fz * 0.6, yaw + PI - 0.6);
-    const c0 = v3(pl.pos.x - fx * 2.6 - rx * 3.2, 1.7, pl.pos.z - fz * 2.6 - rz * 3.2), l0 = v3((pl.pos.x + at.x) / 2, 1.2, (pl.pos.z + at.z) / 2);
-    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), -1.0), l0, 12, 42);
+    { const cx = at.x + rx * 2.4 - fx * 0.6, cz = at.z + rz * 2.4 - fz * 0.6; showClerk(cx, 0, cz, Math.atan2(pl.pos.x - cx, pl.pos.z - cz)); }
+    const c0 = v3(mx0 - fx * 0.5 - rx * 5.0, 1.6, mz0 - fz * 0.5 - rz * 5.0), l0 = v3(mx0 + rx * 0.9 - fx * 0.75, 1.05, mz0 + rz * 0.9 - fz * 0.75);
+    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), 0.4), l0, 12, 42);
     const give = [{ who: 'hero', text: 'We had a deal.' }, { who: 'clerk', text: 'We did. It is a pleasure to do business with a man who reads the terms.' },
       { who: 'cap', text: 'He put her book under his arm, next to his own. Down by the plank, sixty people stood very still, as if somebody had changed hands over their heads without asking.' },
       { who: 'josie', face: 'hurt', text: 'You just sold them, Dez. To a better class of buyer.' }, { who: 'hero', face: 'hurt', text: 'I bought us time.' }, { who: 'josie', text: 'That\'s what they all say at the door.' }];
@@ -9960,7 +10045,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     NOTICES.forEach(n => W.addInteract({ id: 'mn_' + n.id, x: n.at[0], y: 0, z: n.at[1], r: 1.7, label: 'LOOK', marker: 'clue', mh: 2.0, when: () => F.c_card && !F['mn_' + n.id], act: () => readNotice(n) }));
   }
   function mondayNell() {
-    flag('m_nell'); pl.control = false;
+    pl.control = false;   // m_nell is saved when she has had her say: a game shut in the middle plays it again
     talkers.forEach(tk => tk.ps.forEach(p => { p.on = false; })); talkers = [];   // the street goes indoors when the grey men come
     if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     U.say([{ who: 'nell', face: 'smirk', text: 'You look worse on a Monday.' }, { who: 'hero', text: 'Everybody does.' },
@@ -9968,7 +10053,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'nell', face: 'hurt', text: F.burned ? 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who burns other people\'s property.' : 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who keeps his word, and whether he\'d care to keep it again.' },
       { who: 'nell', face: 'shock', text: 'Dez. Behind you.' },
       { who: 'cap', text: 'They came out of the fog in a line, the same hat, the same coat, the same face that was not quite a face, like a column of figures adding up.' }], () => {
-      if (nell) nell.pose = t => P.idle(t); pl.control = true; startEnc('grey1');
+      if (nell) nell.pose = t => P.idle(t); flag('m_nell'); pl.control = true; startEnc('grey1');
       after(0.8, () => U.barks([{ text: 'MR. CALLOWAY. YOUR ACCOUNT.', who: SC.enemies.find(e => e.kind === 'grey') || null, dur: 2.4 }, { text: 'IT\'S CLOSED.', dur: 1.8 }]));
       after(2.4, () => { if (!F.tip_grey && S.enc) { F.tip_grey = 1; U.toast('THEY GUARD A PLAIN BLOW FROM THE FRONT. *GET ROUND THEM, THROW THEM, COUNTER THEM,* OR HIT HARD.', 5); } });
     });
@@ -10035,7 +10120,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     F.m_patrol_seen = 1; S.cp = { area: 'hill', at: 'stair' }; save(); startEnc('patrol');   // a fall here starts again at the foot of the Rise, not back on Canal Street
   }
   function theDoor() {
-    flag('m_door'); scene(true); cam.orbit(v3(-3, 10.8, -18.4), 4.6, 0.12, 0.7, PI + 0.4, 42);
+    scene(true); cam.orbit(v3(-3, 10.8, -18.4), 4.6, 0.12, 0.7, PI + 0.4, 42);
     const knew = SC.rumoursKnown ? SC.rumoursKnown(F).length : 0;
     U.say([{ who: 'cap', text: 'Dez knocked. Three times, the way the police do and the dead don\'t.' },
       { who: 'cap', text: 'The door opened by itself. A hall, a clock in it that had stopped at a quarter to twelve, a smell of lilies and ink.' },
@@ -10045,7 +10130,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: knew >= 5 ? '*"Mr. Tally tells me you have been asking the whole street who he works for. You might have asked me. I hold the pen."*' : '*"I hold the pen, dear. Mr. Tally only keeps the books."*' },
       { who: 'hero', text: 'He tells you a lot.' },
       { who: 'cap', text: '*"He tells me everything. That is what a clerk is for. Come up. And shut the door behind you: it lets the fog in."*' },
-      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
+      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); flag('m_door'); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
   }
   /* the grey men talk while they work: politely, and never about anything but the account */
   const GREY_SAY = { swing: ['HOLD STILL, MR. CALLOWAY.', 'THIS IS FOR YOUR OWN GOOD.', 'ARREARS.', 'SIGN HERE.', 'PLEASE DO NOT STRUGGLE. IT ADDS INTEREST.'],
@@ -10111,7 +10196,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'holloway', text: '"Dead men drink free." He said it to you on Friday. He has been saying it across that bar for thirty years, Mr. Calloway, and every one of those drinks went in my book.' },
       { who: 'holloway', text: 'Tuesday night. The Lethe. Mind the step.' }], () => {
       flag('m_deal'); know('first'); if (hollo) hollo.pose = t => P.study(t); scene(false);
-      after(1.2, () => { fade(true); after(1.4, () => closing('mon.end', endMonday)); });
+      after(1.2, () => { fade(true); pl.control = false; after(1.4, () => closing('mon.end', endMonday)); });
     });
   }
   function endMonday() {
@@ -10166,8 +10251,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function otisFirst() {
-    flag('t_otis'); pl.control = false;
-    SC.cine('tue.otis', () => { if (otisP) otisP.pose = t => P.barkeep(t); objective(); });
+    pl.control = false;
+    SC.cine('tue.otis', () => { if (otisP) otisP.pose = t => P.barkeep(t); flag('t_otis'); });
   }
   function talkGhost() {
     pl.control = false; know('ghost');
@@ -10179,10 +10264,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: '"...Funny. I had it a minute ago. It\'s on the board at the end of the ferry landing, with the others. They painted us all up there after the water went down."' }], () => { pl.control = true; objective(); });
   }
   function readFloodBoard() {
-    pl.control = false; flag('t_name');
+    pl.control = false;
     U.say([{ who: 'cap', text: 'A board on the last post of the landing, the paint gone soft: HIGH WATER, MARCH 1938, a line at the height of a man\'s chest, and under it forty-one names.' },
       { who: 'cap', text: 'One of them has been touched so often the letters have worn pale. *WALTER AMES, FERRYMAN.*' },
-      { who: 'hero', text: 'The man who took the last ferry out.' }], () => { pl.control = true; U.toast('THE FLOOD BOARD: *WALTER AMES.* TELL HIM.', 3); objective(); });
+      { who: 'hero', text: 'The man who took the last ferry out.' }], () => { pl.control = true; flag('t_name'); U.toast('THE FLOOD BOARD: *WALTER AMES.* TELL HIM.', 3); objective(); });
   }
   function tellAmes() {
     pl.control = false; if (ghostP) face(ghostP, pl.pos.x, pl.pos.z);
@@ -10191,7 +10276,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: '"Thank you, son. I think I\'ll have that drink now."' },
       { who: 'cap', text: 'He drank it. Then the glass was empty, and so was the stool. On the bar where his hand had been: a 1938 silver dollar, for the drink.' },
       { who: 'otis', face: 'hurt', text: F.t_close ? 'All those years on that stool. Good night, Walt.' : 'All those years on that stool. That was my best customer, Dez. I hope you\'re pleased.' }], () => {
-      if (ghostP) { FX.puff(v3(ghostP.x, 1, ghostP.z), 4, 1.0, 0x9fd7ff); ghostP.on = false; } pl.control = true; flag('t_ames'); pl.scrip += 25; SC.audio.sfx('path');
+      if (ghostP) { FX.puff(v3(ghostP.x, 1, ghostP.z), 4, 1.0, 0x9fd7ff); ghostP.on = false; } pl.control = true; pl.scrip += 25; flag('t_ames'); SC.audio.sfx('path');
       U.toast('WALTER AMES WENT. *25 SCRIP*: IDA KRUPA PAYS WELL FOR OLD SILVER.', 3.4); objective(); });
   }
   function readTab() {
@@ -10202,13 +10287,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: 'None of them are in Mrs. Calder\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
   }
   function otisConfess() {
-    flag('t_confess'); pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
+    pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
     U.say([{ who: 'hero', text: 'Thirty years of free drinks.' }, { who: 'otis', text: 'Thirty-one in March.' },
       { who: 'otis', text: 'They come in off the river, out of the alley, off the roofs. Wet, mostly. Lost, always. They don\'t know they\'re dead yet. You didn\'t.' },
       { who: 'otis', text: 'I pour them one, and they sit, and they drink it, and they go. Not to her. Somewhere she can\'t put in a column.' },
       { who: 'hero', text: 'You\'ve been robbing her.' }, { who: 'otis', face: 'smirk', text: 'I\'ve been running a bar. A bar has to have a policy.' },
       { who: 'otis', text: 'She sent you to collect me. So collect, or don\'t. Her men will be here at closing either way. They always come at closing.' }],
-      () => { if (otisP) otisP.pose = t => P.barkeep(t); run([0.5, n => { fade(true); n(); }, 1.0, closingTime]); });
+      () => { if (otisP) otisP.pose = t => P.barkeep(t); flag('t_confess'); run([0.5, n => { fade(true); n(); }, 1.0, closingTime]); });
   }
   function closingTime() {
     here(() => { doorGrey = [[-6, 19.9], [-7.3, 20.6], [-4.8, 20.7]].map((q, i) => person('grey', q[0], 0, q[1], 0.0, t => P.idle(t * 0.4 + i), { look: false, face: 'neutral' })); });
@@ -10228,7 +10313,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'cap', text: 'Otis took his apron off and folded it on the bar. He poured one drink, a short one, and drank it himself, and went out with them into the rain without his coat.' },
       { who: 'cap', text: F.t_ames ? 'Nobody poured a drink for anybody after that.' : 'The man at the end of the bar was gone. His glass was full.' }], () => {
       if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = []; letheDark();
-      flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); });
+      flag('t_close'); scene(false); after(1.0, () => { fade(true); pl.control = false; after(1.2, () => closing('tue.end', endTuesday)); });
     });
   }
   function hisWay() {
@@ -10242,7 +10327,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
     U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Calder has moved them to your account.' },
       { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
-      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); }); });
+      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); pl.control = false; after(1.2, () => closing('tue.end', endTuesday)); }); });
   }
   function endTuesday() {
     fade(false); const st = pl.stats;
@@ -10283,8 +10368,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       setup: () => { pl.place(0, 0, 8.8, PI); pl.setState('scripted'); pl.scriptRate = 8; pl.script = t => P.walk ? P.walk(t * 4.4) : P.idle(t); },
       tick: (t, dt, dur) => { pl.pos.z = 8.8 - 2.2 * SC.clamp(t / dur, 0, 1); }, lines: [
       ['vo', 'Wednesday. The second name in her book, and she wouldn\'t tell me whose. In my experience, when somebody won\'t tell you, you already know.']] },
-    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34,
-      setup: () => { pl.place(0, 0, 6.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34, always: true,   // skipped, he is still left inside the hall, not against the doors
+      setup: () => { pl.place(0, 0, 5.8, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'The Hall of Justice. I used to walk in here every morning at eight with a briefcase and a theory.'],
       ['vo', 'Eleven years, and the clock on the back wall still says eleven forty-seven. They told me it stopped the night I was suspended. I never checked. I wasn\'t coming back.']] },
     { at: [-4.4, 1.7, 5.2], look: [-10.4, 1.5, 2.5], to: [-4.9, 1.65, 4.6], fov: 36, lines: [
@@ -10305,7 +10390,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.audio.emit = [];
   }
   function aberFirst() {
-    flag('w_aber'); pl.control = false; if (aber) { face(aber, pl.pos.x, pl.pos.z); aber.pose = t => P.talk(t * 0.7); }
+    pl.control = false; if (aber) { face(aber, pl.pos.x, pl.pos.z); aber.pose = t => P.talk(t * 0.7); }
     U.say([{ who: 'abernethy', text: 'Counsellor. I wondered which night it would be. You always did come in after hours, like a man who thought the law slept.' },
       { who: 'hero', text: 'I need my file, Mr. Abernethy. The deal with my name on it.' },
       { who: 'abernethy', face: 'hurt', text: 'Records is closed to the public. You are, if you\'ll forgive me, very much the public now.' },
@@ -10313,16 +10398,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         { label: '"Eleven years, and you never cleared my desk?"', tone: 'smart', lines: [{ who: 'abernethy', face: 'smirk', text: 'Nobody would take that office. Bad luck, they said. I said it was only bad company, and it had gone.' }] },
         { label: '"Why help me now?"', tone: 'straight', lines: [{ who: 'abernethy', face: 'hurt', text: 'Because I kept my mouth shut once, for my grandchildren. They\'re grown now. They can keep their own mouths.' }] }] },
       { who: 'abernethy', text: 'Up the stairs, along the gallery, at the end. The name on the door is painted out. The paint was cheap.' }], () => {
-      if (aber) aber.pose = t => P.idle(t * 0.6); pl.control = true; objective(); });
+      if (aber) aber.pose = t => P.idle(t * 0.6); pl.control = true; flag('w_aber'); });
   }
   function oldOffice() {
-    flag('w_office'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'His desk, under eleven years of dust. His chair, pushed in, the way he never once left it. The blotter still has the ghost of his handwriting on it, backwards.' },
       { who: 'cap', text: 'On the floor by the desk, where somebody set it down and nobody picked it up: a briefcase with brass corners.' },
       { who: 'hero', face: 'hurt', text: 'Mags remembered this. I\'d forgotten I ever carried it.' },
       { who: 'cap', text: 'Inside: his last notes on the Long Night case, in his own bad handwriting. *WHO IS THE MONEY? A HOUSE. NO ADDRESS. NO ROAD.* And, in the lid pocket, a ring with one brass key on it: RECORDS.' },
       { who: 'hero', text: 'Eleven years ago I was one road away from her. They made sure I never found it.' }], () => {
-      pl.control = true; U.toast('THE RECORDS KEY. *THE CAGE AT THE BACK OF THE LOBBY.*', 3.2); objective(); });
+      pl.control = true; flag('w_office'); U.toast('THE RECORDS KEY. *THE CAGE AT THE BACK OF THE LOBBY.*', 3.2); });
   }
   function openRecords() {
     flag('w_gate'); SC.audio.sfx('door'); S.cp = { area: 'court', at: 'records' }; save();
@@ -10330,21 +10415,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.barks([{ text: 'STILL FITS.', dur: 1.8 }]);
   }
   function readPlea() {
-    flag('w_file'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'The third drawer from the bottom, under L, and it bit: PEOPLE v. LONG NIGHT HOLDINGS. Three hundred pages. Then the last nine, stapled on, in a different paper.' },
       { who: 'cap', text: 'A plea deal. The people\'s case withdrawn, the Long Night\'s men walking, for consideration received. Page nine, bottom right: *D. Calloway, Asst. D.A.*' },
       { who: 'hero', face: 'angry', text: 'My name. In copperplate. I never wrote a copperplate D in my life. I write like a man falling down stairs.' },
       { who: 'cap', text: 'Stamped on the back, small, in violet ink: *RECEIVED BY HAND. THE HOUSE.*' },
       { who: 'hero', text: 'I\'ve seen that hand before. Every night this week. On my own account.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('plea'); pl.control = true; afterRecords(); });
+      F.w_file = 1; if (SC.bigCase) SC.bigCase.learn('plea'); save(); pl.control = true; afterRecords(); });
   }
   function readDocket() {
-    flag('w_docket'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'The court\'s docket book for that year, left open on the table as if somebody had been reading it lately.' },
       { who: 'cap', text: '*PEOPLE v. CALLOWAY, D. FORGERY OF A PUBLIC INSTRUMENT.* Filed on a Monday. Withdrawn three weeks later, on a Friday. No motion. No judge\'s name.' },
       { who: 'cap', text: 'And in the margin, in violet ink, in that same perfect hand: *SETTLED. SEE ACCOUNT OF CALLOWAY, J.*' },
       { who: 'hero', face: 'shock', text: 'They forged the deal that ruined me. Then they sold my sister the cure.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('docket'); pl.control = true; afterRecords(); });
+      F.w_docket = 1; if (SC.bigCase) SC.bigCase.learn('docket'); save(); pl.control = true; afterRecords(); });
   }
   function afterRecords() {
     objective(); if (!F.w_file || !F.w_docket) return;
@@ -10353,12 +10438,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', face: 'angry', text: 'They came for the file. Of course they did. It\'s theirs.' }], () => objective()));
   }
   function pellDoor() {
-    flag('w_pell'); pl.control = false;
+    pl.control = false;
     U.say([{ who: 'cap', text: 'CHAMBERS. The judge\'s name on the door has been painted over, but the paint is thinner than the gold leaf under it: *HON. A. PELL.*' },
       { who: 'cap', text: 'Under the door, a card nobody ever picked up, eleven years yellow: *WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.*' },
       { who: 'hero', text: F.bc_dinner ? 'Teddy\'s judge. "The House, that keeps its books, and keeps its friends." It kept him, all right.' : 'The judge who let my case die retired the year I was ruined. The House sent flowers. Of course it did.' },
       { who: 'cap', text: 'The lock was older than the door, and the door was older than Dez. He put his shoulder to it, the way he used to put it to a hostile witness.' }], () => {
-      pl.control = true; if (SC.bigCase) SC.bigCase.learn('pell'); F.w_chambers = 1; save(); SC.audio.sfx('door'); if (W.chambersDoor) { W.chambersDoor.open = true; W.chambersDoor.sol.on = false; } U.toast('THE JUDGE\'S CHAMBERS. *NOBODY HAS BEEN IN HERE IN ELEVEN YEARS.*', 3.2); objective(); });
+      pl.control = true; F.w_pell = 1; if (SC.bigCase) SC.bigCase.learn('pell'); F.w_chambers = 1; save(); SC.audio.sfx('door'); if (W.chambersDoor) { W.chambersDoor.open = true; W.chambersDoor.sol.on = false; } U.toast('THE JUDGE\'S CHAMBERS. *NOBODY HAS BEEN IN HERE IN ELEVEN YEARS.*', 3.2); objective(); });
   }
   /* the judge's chambers: a desk, a photograph, a decanter, a drawer. Nobody cleared them, because nobody wanted to */
   function chambers() {
@@ -10414,7 +10499,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
       ['holloway', 'Mr. Calloway. You have been to the courthouse. You have the look of a man who has read his own file.']] }] }));
   function calderTerms() {
-    flag('w_terms'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
+    scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
     SC.cine('wed.calder', () => { if (hollo) hollo.pose = t => P.talk(t * 0.6); cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40); terms(); }, { keep: true });
     const terms = () => U.say([
       { who: 'hero', text: 'Somebody forged my name onto a plea deal eleven years ago. Your house carried it to the court. Three weeks later my charges went away, paid for, on my sister\'s account.' },
@@ -10438,7 +10523,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', text: 'I used to do this for a living, Mrs. Calder. A contract with a forged name on it isn\'t a contract. It\'s evidence. And I have the file.' },
       { who: 'holloway', face: 'smirk', text: 'Then bring your evidence to my court, counsellor. Thursday, at midnight. I do so enjoy an argument. Nobody has offered me one in three hundred years.' },
       { who: 'holloway', text: 'Go and see your sister. She is on the lift bridge. She has been there since dusk, which is a long time to stand in the cold deciding what to tell a brother.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('terms'); if (hollo) hollo.pose = t => P.write(t); scene(false); S.cp = { area: 'canal', at: 'bridge' }; save();
+      F.w_terms = 1; if (SC.bigCase) SC.bigCase.learn('terms'); if (hollo) hollo.pose = t => P.write(t); scene(false); S.cp = { area: 'canal', at: 'bridge' }; save();
       after(0.8, () => U.chapter(16, 'THE TRUTH', 'WEDNESDAY')); objective(); });
   }
   /* ---------- Canal Street on Wednesday: Nell at the stall, Josie on the bridge ---------- */
@@ -10470,10 +10555,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { card: 'WEDNESDAY  ·  1:30 AM  ·  THE LIFT BRIDGE', at: [-25.0, 2.4, 7.6], look: [-29.4, 1.3, 0.6], to: [-25.6, 2.2, 6.4], fov: 40, lines: [
       ['vo', 'Josie was out on the lift bridge in the fog, with her elbows on the rail. Dad used to stand just there to read his loan papers by the streetlamp.'],
       ['vo', 'He taught me to read a contract on this bridge when I was fourteen. The trouble is always on page nine.']] },
-    { at: [-27.2, 1.7, 2.3], look: [-29.4, 1.5, 0.5], to: [-27.5, 1.7, 2.1], fov: 34, lines: [
+    { at: [-26.5, 1.85, 2.9], look: [-29.3, 1.45, 0.4], to: [-26.8, 1.85, 2.6], fov: 34, lines: [
       ['josie', 'You\'ve been up the hill.'], ['hero', 'Page nine, Jo.'], ['josie', '...Page nine.']] }] }));
   function josieTruth() {
-    flag('w_josie'); scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
+    scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
     SC.cine('wed.josie', () => { cam.orbit(v3(-28.6, 1.5, 0.7), 4.2, 0.12, 0.5, PI * 0.25, 40); truth(); }, { keep: true });
     const truth = () => U.say([
       { who: 'hero', text: 'You signed for me. Sixteen years old.' },
@@ -10503,7 +10588,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', face: 'angry', text: 'You wrote my name, Tally. Twice.' },
       { who: 'clerk', text: 'I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at.' },
       { who: 'clerk', text: 'For what it is worth, I wrote yours very carefully.' }], () => {
-      hideClerk(); if (SC.bigCase) SC.bigCase.learn('hand'); after(1.2, () => { fade(true); after(1.2, () => { scene(false); closing('wed.end', endWednesday); }); });
+      hideClerk(); F.w_josie = 1; if (SC.bigCase) SC.bigCase.learn('hand'); save(); after(1.2, () => { fade(true); after(1.2, () => { scene(false); closing('wed.end', endWednesday); }); });
     });
   }
   SC.cineDef('wed.end', () => ({ title: 'Wednesday: the end of the night', music: 'still', shots: [
@@ -10545,7 +10630,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     return ['THURSDAY\'S DONE. ON TO FRIDAY FROM THE PAUSE MENU.', null];
   }
   SC.cineDef('thu.open', () => ({ title: 'Thursday: the cold open', music: 'still', shots: [
-    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38,
+    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38,
       setup: () => { pl.place(-6.4, 0, 10.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'Thursday. Trial day. I used to sleep badly the night before a trial, then walk in at nine and win. I hadn\'t slept since Friday. I liked my chances.'],
       ['vo', 'Mrs. Calder\'s court would sit at midnight. A lawyer needs three things: a witness, an exhibit, and the nerve to stand up when nobody wants him to.']] },
@@ -10568,7 +10653,6 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function thuNell() {
     if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     if (F.u_nell) { U.say([{ who: 'nell', text: F.u_verdict ? 'Struck. One line through it. I heard the pen from the back row. Best sound I ever heard in a courtroom.' : F.u_josie ? 'Go on, then. Midnight. I\'ll be at the back with a thermos. Same as last time. Better ending, this time.' : 'Josie\'s on the bridge. Ask her exactly what happened. Exactly, Dez. Lawyers live in the exactly.' }], () => { if (nell) nell.pose = t => P.idle(t); }); return; }
-    flag('u_nell');
     U.say([{ who: 'nell', face: 'smirk', text: 'Tonight\'s the night, then. Her court. Josie told me. Josie tells me things. You never do.' },
       { who: 'hero', text: 'I need a witness, Nell. Eleven years ago, the night Josie signed, she called Kestrel looking for me.' },
       { who: 'nell', face: 'hurt', text: 'Eleven forty-seven. I wrote it down. I was twenty and I wrote everything down.' },
@@ -10577,10 +10661,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'nell', text: 'And Dez? Ask your questions short. You always won when you asked them short.', choices: [
         { label: '"Come and watch. Bring a thermos."', tone: 'smart', lines: [{ who: 'nell', face: 'smirk', text: 'I sat at the back of your last hearing with a thermos. I\'ll sit at the back of this one. Somebody has to clap.' }] },
         { label: '"If this goes wrong, Nell..."', tone: 'straight', lines: [{ who: 'nell', face: 'hurt', text: 'Then it goes wrong with me in the room. That\'s the deal. That was always the deal.' }] }] }], () => {
-      if (SC.bigCase && !F.bc_log) SC.bigCase.learn('log'); if (nell) nell.pose = t => P.idle(t); objective(); });
+      F.u_nell = 1; if (SC.bigCase && !F.bc_log) SC.bigCase.learn('log'); if (nell) nell.pose = t => P.idle(t); save(); objective(); });
   }
   function josiePrep() {
-    flag('u_josie'); pl.control = false; if (uJosie) { face(uJosie, pl.pos.x, pl.pos.z); uJosie.pose = t => P.talk(t * 0.6); }
+    pl.control = false; if (uJosie) { face(uJosie, pl.pos.x, pl.pos.z); uJosie.pose = t => P.talk(t * 0.6); }
     U.say([{ who: 'josie', face: 'smirk', text: 'You look the way you used to before a trial. Like you\'d swallowed a clock.' },
       { who: 'hero', text: 'Tell me about that night, Jo. Exactly. Where you signed, who was there, what they gave you.' },
       { who: 'josie', text: 'Her study. Her, me, and the little clerk. Nobody else. I called Kestrel from the telephone in her hall, by the lilies, and you weren\'t on the board.' },
@@ -10590,7 +10674,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'josie', face: 'hurt', text: 'He wrote you in after I\'d gone. I never saw it till you told me. I never looked. I couldn\'t look at it.' },
       { who: 'hero', text: 'She\'ll say I was there. This says I wasn\'t. That\'s a case, Jo.' },
       { who: 'josie', text: 'Then walk me there at midnight. I\'m not going into that house\'s court on my own. I did that once.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('copy'); if (uJosie) uJosie.pose = t => P.idle(t * 0.6); pl.control = true; objective(); });
+      F.u_josie = 1; if (SC.bigCase) SC.bigCase.learn('copy'); if (uJosie) uJosie.pose = t => P.idle(t * 0.6); pl.control = true; save(); objective(); });
   }
   function toCourt() {
     pl.control = false; F.u_court = 1; S.cp = { area: 'court', at: 'door' }; save(); fade(true);
@@ -10823,7 +10907,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function letheGoodbyes() {
-    flag('f_lethe'); pl.control = false; const j = fin.p.josie; if (j) { face(j, pl.pos.x, pl.pos.z); }
+    pl.control = false; const j = fin.p.josie; if (j) { face(j, pl.pos.x, pl.pos.z); }
     const bar = F.otis === 'taken' ? 'mags' : 'otis';
     U.say([{ who: 'cap', text: 'They were all outside the Lethe in the rain, as if somebody had sent out invitations. Nobody had. In this city nobody ever has to.' },
       { who: bar, face: bar === 'otis' ? 'smirk' : 'hurt', text: bar === 'otis' ? 'I kept your father\'s stool. And your tab. Both still open. Don\'t make me close either of them tonight.' : 'The sign\'s still off. I come and stand under it anyway. Habit. Like you.' },
@@ -10834,7 +10918,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         { label: '"I\'ve been dead a week, Jo. I\'ve gotten good at it."', tone: 'smart', lines: [{ who: 'josie', face: 'smirk', text: 'You were always good at everything except staying.' }] },
         { label: '"Whatever happens, it isn\'t on you. It never was."', tone: 'straight', lines: [{ who: 'josie', face: 'hurt', text: 'It was always on me. I just let you carry it for a week.' }] }] },
       { who: 'josie', text: 'Go on. We\'ll be right here. We\'re always right here. That\'s what we\'re for.' }].filter(Boolean), () => {
-      if (j) j.pose = t => P.idle(t * 0.6); pl.control = true; S.cp = { area: 'block', at: 'ferry' }; save(); objective(); });
+      if (j) j.pose = t => P.idle(t * 0.6); pl.control = true; F.f_lethe = 1; S.cp = { area: 'block', at: 'ferry' }; save(); objective(); });
   }
   /* ---------- 11:47: the lender in the alley, and a last hearing ---------- */
   const FSPOT = { calder: [0.4, 0, 21.6, PI], dez: [0.4, 0, 16.4, 0] };
@@ -11062,7 +11146,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function openWagers(back) {
     const avail = WAGERS.filter(w => w.night ? w.night() : W.areaId !== 'block' && (w.id === 1 || F['wager_' + (w.id - 1)]));
     U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
-      choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', back: true, fn: () => { S.wagerPick = null; } }]) }], () => {
       const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
     });
   }
@@ -11388,6 +11472,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp && typeof d.cp === 'object' && W.AREAS[d.cp.area] ? d.cp : { area: 'canal', at: 'cross' }; S.time = SC.num(d.time, 0, 1e7, 0);
     if (!F.monday) Object.keys(F).forEach(k => { if (/^m_/.test(k)) { F['spk_' + k.slice(2)] = 1; delete F[k]; } });   // saves from before v1.0: m_ meant 'has spoken with'
     F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
+    // saves from v1.0.3 and before marked these scenes done as they began, and gave their lead at the end: a game shut
+    // partway had the scene and never the lead, and Thursday's trial wants it. Give it now.
+    [['w_file', 'plea'], ['w_docket', 'docket'], ['w_terms', 'terms'], ['w_josie', 'hand'], ['w_pell', 'pell'], ['u_nell', 'log'], ['u_josie', 'copy']].forEach(([k, id]) => { if (F[k] && !F['bc_' + id]) F['bc_' + id] = 1; });
+    if (F.w_pell) F.w_chambers = 1;
     Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = Math.round(SC.num(d.rank, 1, 2, 1)); pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(SC.PATHS[d.path] ? d.path : 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
     G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
@@ -11557,7 +11645,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         { who: 'teddy', text: tab() ? 'The tab stands at ' + tab() + '. I mention it only so you know I can count.' : 'You haven\'t needed me yet. I\'m patient. It\'s my best quality, and my worst.', choices: [
           smart('"Don\'t you have a home to go to?"', [{ who: 'teddy', face: 'smirk', text: 'Several. They\'re all very quiet. You, on the other hand, attract gunfire.' }]),
           straight('"Why are you really out here, Teddy?"', [{ who: 'teddy', text: 'Because a dead man walked past my window on Friday and I want to know how it ends. Is that so strange?' }]),
-          { label: '"Not tonight."', lines: [{ who: 'teddy', text: 'Of course. The car is never far.' }] }] }];
+          { label: '"Not tonight."', back: true, lines: [{ who: 'teddy', text: 'Of course. The car is never far.' }] }] }];
     U.say(lines);
   }
 
@@ -12939,9 +13027,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function matchbooks(area) {
     MATCH.filter(m => m.area === area).forEach(m => W.addCollectible({ id: 'mb_' + m.id, kind: 'match', x: m.x, y: m.y, z: m.z,
       avail: () => !pro() && !has('mb_' + m.id) && (!m.when || m.when()),
-      take() { set('mb_' + m.id); pl.scrip += 5; const n = found();
+      take() { pl.scrip += 5; set('mb_' + m.id); const n = found();
         U.toast('MATCHBOOK ' + n + '/' + MATCH.length + ': *' + m.title + '.* ' + m.text, 4.6);
-        if (n === MATCH.length && !has('mb_all')) { set('mb_all'); pl.scrip += 100; setTimeout(() => U.toast('EVERY MATCHBOOK IN THE CITY. IDA KRUPA WILL PAY FOR A SET LIKE THAT: *+100 SCRIP.*', 4.4), 4800); } } }));
+        if (n === MATCH.length && !has('mb_all')) { pl.scrip += 100; set('mb_all'); setTimeout(() => U.toast('EVERY MATCHBOOK IN THE CITY. IDA KRUPA WILL PAY FOR A SET LIKE THAT: *+100 SCRIP.*', 4.4), 4800); } } }));
   }
 
   /* ---------- Kestrel rush jobs ---------- */
@@ -12986,7 +13074,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.say([{ who: 'nell', text: 'Kestrel. Rush job, Dez, if you\'ve got legs left: ' + r.drops.map(d => d[2]).join(', then ') + '. ' + r.limit + ' seconds, door to door. Under ' + r.par + ' and there\'s a bonus.' },
       { who: 'nell', text: best ? 'Your best on that run is ' + fmtT(best) + '. Don\'t let it go to your head. Your head\'s done enough.' : 'Clock starts when you hang up. Don\'t stop to chat. You always stop to chat.', choices: [
         { label: 'Hang up and run.', fn: () => { rush = { r, i: 0, t: 0, go: false, count: 3 }; } },
-        { label: '"Not tonight, Nell."', fn: () => { rush = null; } }] }], () => {
+        { label: '"Not tonight, Nell."', back: true, fn: () => { rush = null; } }] }], () => {
       if (!rush) return; const el = timerDom(); el.style.display = 'block'; SC.audio.sfx('blip');
       let n = 3; const tick = () => { if (!rush) return; if (n > 0) { el.textContent = r.title + ' · ' + n; SC.audio.sfx('blip'); n--; setTimeout(tick, 600); } else { rush.go = true; SC.audio.sfx('clue'); showDrop(); } }; tick();
     });
@@ -13009,7 +13097,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const r = rush.r, t = rush.t; rush = null; if (beacon) beacon.visible = false; const el = timerDom();
     if (!done) { el.style.display = 'none'; if (why) U.toast(why.toUpperCase(), 2.6); return; }
     const gold = t <= r.par, ok = t <= r.limit, prev = F()['rj_' + r.id], best = !prev || t < prev;
-    if (ok) { F()['rj_' + r.id] = best ? +t.toFixed(1) : prev; save(); pl.scrip += gold ? 40 : 20; }
+    if (ok) { F()['rj_' + r.id] = best ? +t.toFixed(1) : prev; pl.scrip += gold ? 40 : 20; save(); }
     el.innerHTML = r.title + ' · <b style="color:' + (gold ? '#ffc23a' : ok ? '#e8e2d2' : '#ff6a5a') + '">' + fmtT(t) + (gold ? ' · BONUS' : ok ? ' · ON TIME' : ' · LATE') + '</b>' + (best && ok ? ' · BEST' : '');
     setTimeout(() => { if (!rush) el.style.display = 'none'; }, 3200);
     SC.audio.sfx(ok ? 'path' : 'deny');
@@ -13039,7 +13127,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     W.dyn.push(() => {
       if (amb && amb.a === a) {
         const alive = SC.enemies.filter(x => x.enc === amb.e && x.state !== 'dead' && !x.gone).length;
-        if (!alive && SC.enemies.every(x => x.enc !== amb.e || x.state === 'dead' || x.gone)) { const k = amb; amb = null; set('am_' + a.id); pl.scrip += a.reward; SC.slowmo && SC.slowmo(0.3, 0.5);
+        if (!alive && SC.enemies.every(x => x.enc !== amb.e || x.state === 'dead' || x.gone)) { const k = amb; amb = null; pl.scrip += a.reward; set('am_' + a.id); SC.slowmo && SC.slowmo(0.3, 0.5);
           setTimeout(() => U.toast('*' + a.name + '*: SEEN OFF. *+' + a.reward + ' SCRIP.*', 3.4), 900); k.e.done = true; }
         return;
       }
@@ -13107,7 +13195,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (id !== 'weekend' || !SC.story2) return;
     const S2 = SC.story2, U = SC.ui;
     U.closeMenu(); U.boss(null); SC.clearEnemies(); SC.echo.stop(); SC.emit('letterbox', false); if (U.coach) U.coach(null); SC.cam.lock = null;
-    SC.story = S2; SC.setAct('weekend');
+    SC.story = S2; SC.setAct('weekend'); U.hints();   // the HUD's buttons in the weekend's words (NOTES, not CASE) from the first frame
     if (!S2.inited) { own(S2, () => S2.init()); S2.inited = true; }
     if (mode === 'load') S2.load(); else S2.newGame();
   };
@@ -13218,7 +13306,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     document.addEventListener('visibilitychange', () => {
       const ctx = SC.audio && SC.audio.ctx;   // a hidden tab goes quiet, and comes back with its sound
       if (document.hidden) { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); }
-      else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      else if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     });
     const st = SC.settings; SC.input.sens = [0.65, 1, 1.5].indexOf(+st.sens) >= 0 ? +st.sens : 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
     SC.story.title();
