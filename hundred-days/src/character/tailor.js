@@ -20,13 +20,15 @@ export const STUFF = {
   leather: [0.5, 0, 0, 1.7], suede: [0.88, 0, 0.35, 1.45], polish: [0.27, 0, 0, 1.18], rubber: [0.8, 0, 0, 1.1],
   brass: [0.3, 0.95, 0, 0], steel: [0.38, 0.9, 0, 0.02], horn: [0.35, 0, 0, 0], paper: [0.95, 0, 0, 0.1], wood: [0.6, 0, 0, 1.25], glow: [0.2, 0, 3, 0],
 };
-export const PATTERN = { none: 0, stitch: 1, stripe: 2, check: 3, pin: 4, tick: 5, herring: 6, dots: 7, band: 8 };
+export const PATTERN = { none: 0, stitch: 1, stripe: 2, check: 3, pin: 4, tick: 5, herring: 6, dots: 7, band: 8, lined: 9 };
 
 /** A finish: base colour, stuff, optional pattern in a second colour, uv scale of the pattern. */
 export function finish(color, stuff = 'cotton', pattern = 'none', alt = null) {
   const c = new THREE.Color(color);
   return { c, m: STUFF[stuff] || STUFF.cotton, alt: alt ? new THREE.Color(alt) : c, p: PATTERN[pattern] || 0 };
 }
+/** The same cloth with another colour on its inside: a coat that opens as its owner walks shows it. */
+export const lined = (f, color) => (f.p ? f : { ...f, p: PATTERN.lined, alt: new THREE.Color(color) });
 export const shade = (f, k) => ({ ...f, c: f.c.clone().multiplyScalar(k) });
 
 const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vN = new THREE.Vector3(), vU = new THREE.Vector3();

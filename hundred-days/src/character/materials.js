@@ -143,6 +143,7 @@ float bandAA(float x, float w) { float f = fwidth(x); float d = abs(fract(x) - 0
   else if (p == 6) { float z = abs(fract(q.x / 0.024) - 0.5) * 0.024; k = 0.5 * bandAA((q.y + z) / 0.0075, 0.5); }
   else if (p == 7) { vec2 g = q / 0.024; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 c = fract(g) - 0.5; float f = max(fwidth(q.x), fwidth(q.y)) / 0.024; k = mix(1.0 - smoothstep(0.16 - f, 0.16 + f, length(c)), 0.08, clamp(f * 2.0 - 0.5, 0.0, 1.0)); }
   else if (p == 8) k = bandAA(q.y / 0.034, 0.5);
+  else if (p == 9) k = gl_FrontFacing ? 0.0 : 1.0;
   diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, k);
 }` + CLAY('0.16'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMatp.x - 0.06 * gSlope.z * (gSlope.x + gSlope.y), 0.05, 1.0);')

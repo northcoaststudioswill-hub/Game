@@ -4,7 +4,7 @@
  * cloth can be left out and edges know what they sit on.
  */
 import * as THREE from 'three';
-import { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, sstep, lerp, clamp, bell, shade, finish, band, patch, button, seatOn, wrinkle, Surface, FAR, dn, rbox, sphere, cyl, torus, xf, SCARF, METAL_COLORS } from './garments.js';
+import { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, sstep, lerp, clamp, bell, shade, lined, finish, band, patch, button, seatOn, wrinkle, Surface, FAR, dn, rbox, sphere, cyl, torus, xf, SCARF, METAL_COLORS } from './garments.js';
 import { TorsoForm } from './form.js';
 
 /** Cloth and pattern from an item, with a default stuff. */
@@ -240,7 +240,7 @@ export const PIECES = {
 
   jacket(O, it, ctx) {
     const H = O.H, M = O.M, Y = M.Y, U = M.upperArm, Fa = M.foreArm, far = FAR();
-    const f = cloth(it, 'wool'), t = plain(it, it.trimStuff || 'felt'), cut = it.cut;
+    const f0 = cloth(it, 'wool'), t = plain(it, it.trimStuff || 'felt'), cut = it.cut, f = lined(f0, it.lining || it.cuff || shade(t, 0.62).c);
     const tunic = cut === 'tunic', soft = cut === 'cardigan';
     const len = { cropped: -0.004, hip: 0.075, cardigan: 0.13, frock: 0.27, tailcoat: 0.31, coat: 0.33, courier: 0.27, tunic: 0.12 }[cut] ?? 0.1;
     const loose = { cropped: 0.35, hip: 0.4, cardigan: 0.55, coat: 0.35, courier: 0.12, tunic: 0.18 }[cut] ?? 0.12;
@@ -262,8 +262,10 @@ export const PIECES = {
       return gap < 0 ? [lerp(gap, e, sstep(0, 0.2, up + dn_)), Math.max(0.0, e)] : [e, e];
     };
     const folds = hang(O, cut === 'courier' || cut === 'frock' ? 9 : 7, cut === 'courier' ? 0.0105 : 0.0065, Y.waist - 0.01 * H, y0, 0, 0.9);
+    // an inverted pleat down the middle of the back, so that the skirts can swing
+    const pleat = (th, y) => { const k = sstep(Y.waist - 0.02 * H, y0, y), q = PI - Math.abs(th); return k * H * (0.012 * bell(q, 0.26, 0.09) - 0.02 * bell(q, 0, 0.12)); };
     const bd = bodice(O, { gather: soft ? 0.002 : 0.0007, drag: 0.003 });
-    const T = O.torso({ form: F, fin: f, hem, neck: 0.97, open, lift: gap < 0 ? 0.0022 : 0, skirt: len > 0.05, dense: 1.1, fold: far ? null : (th, h, y) => bd(th, h, y) + (len > 0.1 ? folds(th, h, y) * sstep(0.2, 0.9, Math.abs(th)) : 0) });
+    const T = O.torso({ form: F, fin: f0, paint: (th, h, y) => (y < Y.waist ? f : null), hem, neck: 0.97, open, lift: gap < 0 ? 0.0022 : 0, skirt: len > 0.05, dense: cut === 'courier' ? 1.8 : 1.1, fold: far ? null : (th, h, y) => bd(th, h, y) + (len > 0.1 ? folds(th, h, y) * sstep(0.2, 0.9, Math.abs(th)) + pleat(th, y) : 0) });
     O.lens = gap < 0 ? T : O.lens;
     // edges
     const eW = it.edge === 'wide' ? 0.014 : 0.0065;
@@ -271,7 +273,7 @@ export const PIECES = {
     O.hemBand(T, eW * H, t);
     // sleeves and cuffs
     const end = U + Fa * (cut === 'cardigan' ? 0.96 : 0.93);
-    const S = O.sleeves(T, { fin: f, end, ease: (soft ? 0.0095 : 0.0085) * H, pad: soft ? 0 : 0.003 * H, wide: soft ? 0.006 * H : 0.0035 * H, edge: t });
+    const S = O.sleeves(T, { fin: f0, end, ease: (soft ? 0.0095 : 0.0085) * H, pad: soft ? 0 : 0.003 * H, wide: soft ? 0.006 * H : 0.0035 * H, edge: t });
     for (const sd of ['L', 'R']) {
       const cf = it.cuffs === 'deep' ? (it.cuff ? finish(it.cuff, 'wool') : t) : it.cuffs === 'fur' ? finish(it.trim, 'felt') : { ...shade(f, 0.95), p: 0 };
       const hgt = it.cuffs === 'deep' ? 0.05 : it.cuffs === 'fur' ? 0.03 : 0.022;
@@ -290,7 +292,7 @@ export const PIECES = {
       const lapF = it.lapel === 'trim' ? t : { ...shade(f, 1.06), p: 0 };
       O.lapels(T, lapF, { from: brk - 0.05, to: 0.93, width: { coat: 0.056, courier: 0.046, frock: 0.044, tailcoat: 0.042, cardigan: 0.026, cropped: 0.034 }[cut] ?? 0.036, notch: 0.68, peak: cut === 'tailcoat' ? 0.12 : 0, lift: 0.0042 });
       const e = open(0.93);
-      O.collar(T.S, it.cuffs === 'fur' ? finish(it.trim, 'felt') : it.lapel === 'trim' || it.collarTrim === 'yes' ? t : lapF, { h0: 0.93, stand: 0.017, fall: cut === 'coat' ? 0.42 : 0.28, points: 0.06, open: [Math.max(0.55, e[0] - 0.12), Math.max(0.55, e[1] - 0.12)], lift: it.cuffs === 'fur' ? 0.011 : 0.005, lean: 0.45, wide: 0.004 * H });
+      O.collar(T.S, it.cuffs === 'fur' ? finish(it.trim, 'felt') : it.lapel === 'trim' || it.collarTrim === 'yes' ? t : lapF, { h0: 0.93, stand: ctx.has('scarf') ? 0.009 : 0.017, fall: cut === 'coat' ? 0.42 : 0.28, points: 0.06, open: [Math.max(0.55, e[0] - 0.12), Math.max(0.55, e[1] - 0.12)], lift: it.cuffs === 'fur' ? 0.011 : 0.005, lean: 0.45, wide: 0.004 * H });
       if (gap < 0) for (let i = 0; i < 3; i++) button(O.C, T.S, 0.09, lerp(hW - 0.12, brk + 0.02, i / 2), 0.0052 * H, bt, 0.005);
       else for (const s of [1, -1]) for (let i = 0; i < 3; i++) button(O.C, T.S, s * (open(lerp(hW, brk, i / 2))[0] + 0.13), lerp(hW - 0.1, brk + 0.05, i / 2), 0.0046 * H, bt, 0.003);
     }
@@ -301,6 +303,7 @@ export const PIECES = {
       band(O.C, T.S, (u) => [PI, lerp(hHem < hW ? F.hOf(y0) + 0.05 : hW, 0.86, u)], 0.0016 * H, 36, shade(f, 0.7), { side: 1, lift: 0.0006 });
       if (cut !== 'cropped' && !soft) { O.waist(F, Y.waist - 0.004 * H, Y.waist + 0.012 * H, { ...f, p: 0 }, { lift: 0.0035, n: 14, range: [PI - 0.75, PI + 0.75] }); for (const s of [1, -1]) button(O.C, T.S, PI + s * 0.4, hW + 0.05, 0.005 * H, bt, 0.007); }
     }
+    if (it.yoke === 'yes') yoke(O, T.S, { ...shade(f0, 0.9), p: 0 }, t, bt);
     if (it.epaulets === 'yes') for (const s of [1, -1]) patch(O.C, T.S, s * PI / 2, 0.68, 0.2, 0.17, t, { lift: 0.004, na: 2, nb: 5 });
     if (it.patches === 'yes' && !far) {
       patch(O.C, T.S, 0.85, F.hOf(Y.spine2 + 0.01 * H), 0.22, 0.16, finish(it.alt || '#8a5a34', 'cotton', 'stitch', '#e8dcc0'), { lift: 0.0026, na: 3, nb: 3, rot: -0.15 });
@@ -494,7 +497,7 @@ export const PIECES = {
         const a = (i / n) * TAU, b = (j / m) * TAU, c = Math.cos(a);
         const lobe = far ? 1 : 1 + 0.17 * Math.sin(b * 3 + a * 2 + x * 4) + 0.08 * Math.sin(b * 5 - a * 3 + x);
         const fat = 1 + 0.22 * Math.max(0, c) + 0.06 * Math.sin(a * 3 + x);
-        const rr = R * r * (0.93 + 0.07 * Math.cos(2 * a)) + Math.cos(b) * sect * lobe * fat;
+        const rr = R * r * (it.style === 'wrap' ? 0.93 + 0.07 * Math.cos(2 * a) : 1.05) + Math.cos(b) * sect * lobe * fat;
         o.p.set(Math.sin(a) * rr, base + y * H / H - (0.013 - 0.004 * k) * H * Math.max(0, c) ** 1.5 + 0.004 * H * Math.max(0, -c) + Math.sin(b) * sect * 1.12 * lobe * fat + (k ? 0.0025 * H * Math.sin(a + 0.6) : 0), N.z + 0.003 * H + c * rr * 1.02);
         o.w = ['chest', 0.62, 'neck', 0.38]; o.u = a * 0.05 * H; o.v = b * 0.014 * H; o.k = 0.8 + 0.2 * Math.sin(b * 0.5) + (lobe - 1) * 0.7;
       }, { closed: true, fin: f, flip: true });
@@ -508,7 +511,7 @@ export const PIECES = {
       const root = V().setFromMatrixPosition(B[`sc${q}a`].matrixWorld), L = SCARF[q] * H, len = 3 * L * 1.02, n = far ? 3 : 10, m = far ? 4 : 18;
       // where the tail rests against the clothes
       const hang = face > 0 ? front : (y) => -back(y), high = hang(root.y);
-      const zAt = (y) => face * (Math.max(hang(y), high) + (face > 0 ? 0.0125 : 0.014) * H);
+      const zAt = (y) => face * (Math.max(hang(y), high) + (face > 0 ? 0.0125 : ctx.has('jacket')?.yoke === 'yes' ? 0.0195 : 0.014) * H);
       const wt = (y) => { const d = (root.y - y) / L, a = sstep(0.75, 1.25, d), b = sstep(1.75, 2.25, d), s = sstep(-0.35, 0.15, d); return ['chest', 1 - s, `sc${q}a`, s * (1 - a), `sc${q}b`, s * a * (1 - b), `sc${q}c`, s * b]; };
       const y1 = root.y + (face > 0 ? 0.012 : 0.026) * H, y0 = root.y - len, xAt = (t2) => root.x * (face > 0 ? 0.55 : 1) + (q ? 1 : 1) * t2 * 0.008 * H + 0.004 * H * Math.sin(t2 * 5 + q * 2);
       for (const lining of far ? [0] : [0, 1]) C.sheet(n, m, (i, j, o) => {
@@ -679,6 +682,14 @@ function ruffle(O, S, fin, up, r) {
 function shawlEdge(O, T, fin, neck) {
   const N = V(), far = FAR(), n = far ? 6 : 20;
   for (const sg of [1, -1]) O.C.sheet(n, 3, (i, j, o) => { const t = i / n, a0 = sg * lerp(0.03, 1.15, t), u = Math.min(1, j / 2), a = a0 + sg * u * 0.3 * Math.sin(PI * Math.min(1, t * 1.1 + 0.05)) ** 0.7, h = neck(a0) - 0.02 - u * 0.05; T.S.at(a, h, o.p); T.S.normal(a, h, N); o.p.addScaledVector(N, j === 3 ? 0 : 0.0035 + 0.002 * Math.sin(u * PI)); o.w = T.S.w(a, h, o.p); o.k = 1; o.u = u * 0.02; o.v = t * 0.2; }, { fin, flip: sg < 0 });
+}
+/** A storm yoke: a second layer of cloth over the shoulder blades, free at its edge, buttoned at the point. */
+function yoke(O, S, f, trim, bt) {
+  const H = O.H, far = FAR(), n = far ? 8 : 26, m = far ? 3 : 9, N = V();
+  const side = (h) => lerp(2.36, 1.75, sstep(0.45, 0.8, h)), low = (u) => 0.02 - 0.3 * Math.pow(1 - Math.abs(u), 1.4), at = (u, t, o, up) => { const h = lerp(low(u), 0.88, t), a = PI + u * (PI - side(h)); S.at(a, h, o); S.normal(a, h, N); o.addScaledVector(N, up * H); return [a, h]; };
+  O.C.sheet(n, m + 1, (i, j, o) => { const u = lerp(-1, 1, i / n), t = Math.max(0, j - 1) / m, rim = j === 0 || i === 0 || i === n, [a, h] = at(u, t, o.p, rim ? 0.0002 : 0.0028 + 0.0022 * (1 - t) * (1 - t)); o.w = S.w(a, h, o.p); o.u = a * 0.09 * H; o.v = o.p.y; o.k = rim ? 0.6 : 1; }, { fin: f });
+  if (!far) { const P = [], W = []; for (let i = 0; i <= 30; i++) { const p = V(), [a, h] = at(lerp(-0.98, 0.98, i / 30), 0, p, 0.0052); P.push(p); W.push(S.w(a, h, p)); } O.C.cord(P, W, 0.0021 * H, trim, { sides: 5 }); }
+  button(O.C, S, PI, low(0) + 0.1, 0.0046 * H, bt, 0.0095);
 }
 /** Hood lying on the shoulders. */
 function hood(O, S, f, lin) {

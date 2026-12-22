@@ -144,6 +144,8 @@ function jointTable(M) {
     add(`sc${n}c`, `sc${n}b`, [0, -SCARF[n] * M.H, 0], null);
   }
   add('bag', 'hips', [M.pelvisW * 0.8, 0.03 * M.H, -M.pelvisD * 0.9], null);
+  // hair that swings a little behind the head (hair.js weights it from the ears down)
+  add('hair', 'head', [0, 0.52 * hh, -0.1 * M.headD], null);
   add('cane', 'root', [-M.shoulderX * 1.15, M.H * 0.47, M.footLen * 0.8], null);
   return J;
 }

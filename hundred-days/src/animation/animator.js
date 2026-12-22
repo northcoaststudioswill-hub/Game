@@ -312,7 +312,7 @@ export class Animator {
     for (const rec of [A, P, O]) if (rec) for (const sd of ['L', 'R']) handJoints(sd, rec.hands[sd], rec.joints);
     // every body joint is written every frame (unkeyed joints return to neutral), so nothing
     // from a previous clip or the whole-body rotation can accumulate
-    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|jaw|eye_|lid|brow_)/.test(n)), this._upper = new Set(this._bodyJoints.filter(UPPER));
+    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|hair|jaw|eye_|lid|brow_)/.test(n)), this._upper = new Set(this._bodyJoints.filter(UPPER));
     // (every joint a clip can name is one of these)
     const addit = this._additive(A, P, fw);
     for (const j of this._bodyJoints) {

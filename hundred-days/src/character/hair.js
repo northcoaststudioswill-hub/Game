@@ -60,12 +60,13 @@ class Comb {
     this.emit(pos, uv, idx, this.shade(k), nu);
 
   }
-  emit(pos, uv, idx, color, closed = 0, tag = 'hair') {
+  emit(pos, uv, idx, color, closed = 0, tag = 'hair', tint = null) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     if (closed) { const n = g.attributes.normal; for (let i = 0; i < n.count; i += closed + 1) { const j = i + closed; A.fromBufferAttribute(n, i).add(B.fromBufferAttribute(n, j)).normalize(); n.setXYZ(i, A.x, A.y, A.z); n.setXYZ(j, A.x, A.y, A.z); } }
     if (this.bone === 'jaw') g.translate(-this.L.jawAt.x, -this.L.jawAt.y, -this.L.jawAt.z); // parts live in their bone's space
-    this.pb.add(g, this.bone, this.mat, color, { tag, wear: 0.35, grime: 0.5 });
+    const L = this.L, soft = this.bone === 'head' && { bone: 'hair', w: (x, y, z) => sst(0.25, -0.6, (y - L.c.y) / L.Hh) * mix(0.45, 1, sst(0.5, -0.4, (z - L.c.z) / L.D)) };
+    this.pb.add(g, this.bone, this.mat, color, { tag, wear: 0.35, grime: 0.5, soft, tint });
   }
   /** One lock: a tapered, ridged strip along pts (Vector3), w wide and th thick (head-widths). */
   lock(pts, w, th, { root = 0.45, tip = 0.04, k = 0, face = null, seg = 12, belly = 0.4, twist = 0 } = {}) {
@@ -84,6 +85,26 @@ class Comb {
     const row = m + 1;
     for (let i = 0; i < n; i++) for (let c = 0; c < m; c++) { const a = i * row + c; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
     this.emit(pos, uv, idx, this.shade(k || 0.86 + this.r.next() * 0.38), m);
+  }
+  /**
+   * One fall of hair from u0 to u1, parted at part(u) and cut at height hem(u): a thick sheet that keeps its shape,
+   * combed into n soft locks that open towards the ends and turn under at the hem. It swings with the bone 'hair'.
+   */
+  drape(u0, u1, part, hem, { lift, turn = 0.12, n = 20, depth = 0.04 } = {}) {
+    const L = this.L, W = L.W, nu = this.far ? 26 : n * 6, rows = this.far ? [0, 0.34, 0.7, 1, 1.5] : [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.95, 1, 1.05, 1.14, 1.55], m = rows.length, pos = [], uv = [], idx = [], tint = [];
+    const cut = Array.from({ length: n + 2 }, () => this.r.next()), P = new THREE.Vector3();
+    for (let i = 0; i <= nu; i++) {
+      const q = i / nu, u = mix(u0, u1, q), h = hem(u), s0 = dirOf(...part(u)), s1 = dirOf(u, 0.2), split = 0.5;
+      for (let j = 0; j < m; j++) {
+        const t = rows[j], x = Math.min(1, t), bend = 0.35 * Math.sin(q * 9 + 1) * (1 - x), f = q * n + bend, k = Math.floor(f), g = f - k, w = cut[clamp(k, 0, n)], r = Math.pow(Math.sin(PI * clamp(g, 0, 1)), 0.55), open = 0.3 + 0.7 * x;
+        const o = lift(Math.min(1, x / split), u) + depth * open * (r - 0.6) + 0.02 * (w - 0.5) * open, inner = t > 1 ? (t - 1) * 1.0 : 0;
+        if (x <= split) P.copy(this.over(slerp(s0, s1, x / split).normalize(), o));
+        else { const d = (x - split) / (1 - split), Y = mix(0.2, h - 0.055 * (w - 0.35) - 0.03 * (r - 0.6), d); const edge = sst(0, 0.16, Math.min(q, 1 - q)); P.copy(this.hang(u, Y + inner, o + 0.02 * Math.sin(PI * d) - turn * mix(0.45, 1, edge) * Math.pow(d, 3.2) - (t > 1 ? 0.07 * edge : 0))); }
+        pos.push(P.x, P.y, P.z); uv.push(u * 1.25 + 0.1 * bend, x * 1.3); tint.push((t > 1.01 ? 0.4 : 0.62 + 0.5 * r) * (0.9 + 0.2 * w));
+      }
+    }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j; idx.push(a, a + 1, a + m, a + 1, a + m + 1, a + m); }
+    this.emit(pos, uv, idx, this.shade(1.05), 0, 'hair', Float32Array.from(tint));
   }
   /** Points combed over the scalp from (u0,Y0) to (u1,Y1). lift(t) = height off the skull. */
   path(a, b, lift, n = 6) { const s0 = dirOf(...a), s1 = dirOf(...b), o = []; for (let i = 0; i <= n; i++) { const t = i / n; o.push(this.over(slerp(s0, s1, t).normalize(), lift(t))); } return o; }
@@ -136,12 +157,16 @@ const STYLES = {
       return [p, w * r.range(0.8, 1.15), 0.07, { root: 0.5, tip: 0.03 }];
     });
   },
-  bob(c) { // chin length, a straight cut with a turned-in hem and a full fringe
-    const len = -0.66, e = (u) => mix(0.36, -0.4, sst(0.82, 1.05, Math.abs(u)));
-    c.cap(e, (u, Y) => 0.1 + 0.06 * sst(0, 0.8, Y) + 0.05 * sst(0.9, 1.3, Math.abs(u)), { k: 0.7 });
-    const fall = (u, part) => { const top = c.path(part, [u, 0.2], (t) => 0.13 + 0.09 * Math.sin(PI * 0.5 * t), 4); top.push(c.hang(u, -0.16, 0.24), c.hang(u, len + 0.2, 0.27), c.hang(u, len - 0.02 * Math.cos(3 * u), 0.15)); return top; };
-    c.run(12, (q) => { const u = 0.98 + q * (2 * PI - 1.96); return [fall(u, [u < PI ? 0.35 : -0.35, 0.93]), 0.5, 0.075, { root: 0.5, tip: 0.72, belly: 0.55 }]; });
+  bob(c) { // chin length, cut in one line that climbs to the nape, turned under, with a full fringe
+    const e = (u) => mix(0.36, -0.4, sst(0.82, 1.05, Math.abs(u)));
+    c.cap(e, (u, Y) => 0.08 + 0.05 * sst(0, 0.8, Y) + 0.05 * sst(0.9, 1.3, Math.abs(u)), { k: 0.55 });
+    const back = (u) => sst(1.0, 2.9, u < PI ? u : 2 * PI - u), hem = (u) => mix(-0.74, -0.5, back(u));
+    c.drape(0.97, 2 * PI - 0.97, (u) => [u < PI ? 0.35 : -0.35, 0.93], hem, { lift: (t, u) => 0.13 + 0.12 * Math.sin(PI * 0.5 * t) + 0.03 * back(u) * t, turn: 0.13, n: 23 });
+    // a few loose locks over it, so that the line of the cut is not a helmet's
+    const over = (u, len, o) => { const top = c.path([u < PI ? 0.6 : -0.6, 0.9], [u, 0.2], (t) => 0.16 + 0.1 * Math.sin(PI * 0.5 * t), 4); top.push(c.hang(u + 0.03, -0.12, 0.285 + o), c.hang(u + 0.05, hem(u) + 0.2, 0.3 + o), c.hang(u + 0.02, hem(u) - len, 0.19 + o)); return top; };
+    if (!c.far) for (const [u, len, w] of [[1.3, 0.03, 0.17], [1.75, 0.03, 0.15], [2.45, 0.04, 0.17], [3.5, 0.05, 0.14], [4.1, 0.02, 0.18], [4.75, 0.05, 0.14], [5.02, 0.03, 0.17]]) c.lock(over(u, len, -0.025), w, 0.035, { root: 0.4, tip: 0.18, belly: 0.5, k: 1.12, seg: 14 });
     c.run(9, (q) => { const u = -0.92 + 1.84 * q; return [c.path([u * 0.45, 0.95], [u, 0.31 + 0.03 * Math.cos(u * 3)], (t) => 0.13 + 0.1 * Math.sin(PI * 0.62 * t)), 0.29, 0.06, { root: 0.6, tip: 0.55, belly: 0.6 }]; });
+    if (c.dna.id === 'ilse' && !c.L.hat) STYLES.clasp(c);
   },
   long(c) { // parted, waved, past the shoulders behind
     const e = hairline(0.56, -0.4, -0.5, 0.3);
@@ -223,6 +248,14 @@ const STYLES = {
     c.run(30, (q, i) => { const u = -PI + 2 * PI * ((i * 0.618) % 1), Y = mix(0.95, 0.1, r.next()); if (Y < e(u) + (Math.abs(u) < 1.1 ? 0.12 : 0.03)) return null; const p = c.path([u, Y], [u + r.range(-0.5, 0.5), Math.max(e(u) - 0.05, Y - 0.55)], (t) => 0.05 + (0.18 + 0.2 * r.next()) * t * t * (c.L.hat && Y > 0.3 ? 0.1 : 1)); return [p, 0.13, 0.03, { root: 0.6, tip: 0.02 }]; });
   },
   // ---- shared pieces, not styles of their own ----
+  clasp(c) { // the top gathered back and held by a brass cog: how one knows her from behind
+    const L = c.L, W = L.W, Y = 0.36, at = c.over(dirOf(PI, Y), 0.27); outward(L, at, NN); const n = NN.clone(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), met = METAL_COLORS.brass;
+    for (const s of [1, -1]) c.run(4, (k) => { const u = s * (1.0 + 1.15 * k); return [c.path([u, mix(0.72, 0.42, k)], [PI - s * 0.05, Y + 0.02], (t) => 0.2 + 0.075 * Math.sin(PI * t) + 0.03 * t, 7), 0.24, 0.05, { root: 0.25, tip: 0.35, belly: 0.55, seg: 14, k: 1.08 }]; });
+    c.run(3, (k) => { const u = PI + (k - 0.5) * 0.34; return [[at.clone(), c.hang(u, 0.16, 0.36), c.hang(u + (k - 0.5) * 0.2, -0.08, 0.37), c.hang(u + (k - 0.5) * 0.34, -0.36 - 0.05 * Math.sin(k * 5), 0.31)], 0.24, 0.06, { root: 0.5, tip: 0.12, belly: 0.4, seg: 12, k: 1.1 }]; });
+    const cog = (geo, z) => { geo.translate(0, 0, z * W); geo.applyQuaternion(q); geo.translate(at.x, at.y, at.z); c.pb.add(geo, 'head', 'metal', met, { tag: 'hair', wear: 0.5 }); };
+    cog(torus(0.125 * W, 0.034 * W, 6, 22), 0.05); for (let i = 0; i < (c.far ? 0 : 9); i++) { const a = (i / 9) * PI * 2, g = new THREE.BoxGeometry(0.05 * W, 0.05 * W, 0.045 * W); g.rotateZ(a); g.translate(Math.cos(a) * 0.17 * W, Math.sin(a) * 0.17 * W, 0); cog(g, 0.05); }
+    cog(sphere(0.05 * W, 10, 6), 0.075);
+  },
   gathered(c, front, { lift, to, n }) { // everything combed from the hairline to one point
     const e = hairline(front, 0.02, -0.42, 0.38);
     c.cap(e, (u, Y) => 0.05 + 0.35 * lift * sst(0.3, 1, Y), { k: 0.7 });
