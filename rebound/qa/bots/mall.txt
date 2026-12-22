@@ -32,7 +32,7 @@ W.wear('hat','cap'); g.crown.s.wins=1; g.crown.s.wear=true; g.kip.setCrown(true)
 const sv=JSON.parse(JSON.stringify([W.serialize(),M.serialize(),g.arcade.serialize()])); W.load({}); ok(!W.count&&!W.show.hat&&!W.show.look&&!document.body.className.includes('look-'),'a new game has nothing on'); W.load(sv[0]); M.load(sv[1]); ok(W.show.hat==='cap'&&W.show.look===ITEMS.look[0][0]&&M.count===7&&M.units.every(u=>u.k===1),'a load puts it all back'); W.load({own:{'hat:cap':1},on:{hat:'pigeon',shoe:'nonsense'}}); ok(!W.show.hat&&!W.show.shoe,"and won't put on what he doesn't own"); W.load(sv[0]); W.wear('look',null);
 g.renderStyle(); ok(document.querySelectorAll('#wardrobe button').length>=11,`Style & Records lists what he owns (${document.querySelectorAll('#wardrobe button').length} buttons)`);
 // 6. pretzel
-g.boltCount=10; P.hearts=1; const u0=M.units[0]; go(u0,u0.front); press('Y'); ok(g.boltCount===7&&P.hearts===2,'three bolts, one heart, one pretzel');
+g.boltCount=10; P.hearts=1; const u0=M.units[0]; go(u0,u0.front); press('Y'); ok(g.boltCount===7&&P.hearts===2&&g.dlg?.lines[0][0]==='Twist','three bolts, one heart, one pretzel, and a word from the baker'); g.endDialog(); fr(30); press('Y'); ok(g.boltCount===4&&!g.dlg,'the second one is just a pretzel');
 // 7. Boing Hotel
 const A=g.arcade,ua=M.units[6]; go(ua,ua.front); ok(/Boing Hotel/.test(label()),`upstairs: "${label().trim()}"`); press('Y'); ok(A.on?.st==='title'&&P.locked,'the cabinet lights up'); if(!A.on) A.open(); fr(30); press('A'); if(A.on?.st!=='play') A.begin(); ok(A.on.st==='play'&&A.s.plays===1,'A checks in');
 for(let i=0;i<60*40&&A.on.st==='play';i++) fr(); ok(A.on.st==='over'&&A.on.score<400,`left to itself she's thrown out three times (${A.on.score})`);
