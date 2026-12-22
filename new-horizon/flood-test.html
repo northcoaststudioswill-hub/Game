@@ -279,6 +279,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <label style="display:grid;gap:6px;margin-top:16px;font-size:.85rem;color:var(--muted)">Mouse look speed <input type="range" id="sens" min="0.4" max="2" step="0.1" value="1"></label>
   <label style="display:grid;gap:6px;margin-top:10px;font-size:.85rem;color:var(--muted)">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5"></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem">Graphics <select id="pGfx"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select> <span id="gfxNow" style="color:var(--muted);font-size:.8rem"></span></label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.9rem"><input type="checkbox" id="pPerf"> Show performance</label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem"><input type="checkbox" id="pMotion"> Less motion <span style="color:var(--muted);font-size:.8rem">(no shake, sway or blur)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pEasy"> Easier mode <span style="color:var(--muted);font-size:.8rem">(next run: slower water, longer breath)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pCb"> Colour-blind safe markers</label>
@@ -1870,6 +1871,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   G.maxFor = function () { return G.isMobile() ? 2 : 3; };
   // h: { renderer, setPixelRatio(pr), mirror?, lamps?: [lights that can be switched off on Low], onShadows?(on) }
   G.init = function (h) {
+    // checking every shader for errors as it links stalls the frame it is first used in; only when asked (#debug)
+    try { h.renderer.debug.checkShaderErrors = /[#&]debug/.test(location.hash); } catch (e) {}
+    if (G.perfOn()) setTimeout(function () { G.perfShow(true); }, 0);
     G.h = h; G.choice = lsGet('nh.gfx') || 'auto'; if (/[#&]hq/.test(location.hash)) G.choice = '3';
     var learned = lsGet('nh.gfxLearned');
     var t = G.choice !== 'auto' ? +G.choice : (learned != null ? +learned : G.guess(h.renderer));
@@ -1901,6 +1905,31 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (fps < 30) { G.lowN++; G.highN = 0; } else if (fps > 57) { G.highN++; G.lowN = 0; } else { G.lowN = 0; G.highN = 0; G.settled = true; }
     if (G.lowN >= 2 && G.tier > 0) { G.apply(G.tier - 1); lsSet('nh.gfxLearned', String(G.tier)); }
     else if (G.highN >= 4 && G.tier < G.maxFor() && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
+  };
+  // ================= PERFORMANCE READOUT =================
+  // A small on-screen meter (Options > "Show performance", or #perf in the address): frames per second, the slowest frame
+  // of the last second, stalls since the start, the graphics tier and resolution in use, and the graphics chip. Tap it to copy.
+  G.perfOn = function () { return lsGet('nh.perf') === '1' || /[#&]perf/.test(location.hash); };
+  G.perfShow = function (on) {
+    lsSet('nh.perf', on ? '1' : '0'); var el = document.getElementById('nhPerf');
+    if (!on) { if (el) el.remove(); return; } if (el) return;
+    el = document.createElement('div'); el.id = 'nhPerf';
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#cfe;background:rgba(0,0,0,.72);padding:5px 7px;border-radius:5px;white-space:pre;pointer-events:auto;max-width:96vw;overflow:hidden';
+    document.body.appendChild(el);
+    var last = 0, n = 0, worst = 0, t0 = 0, stalls = 0, since = performance.now(), txt = '';
+    el.addEventListener('click', function () { try { navigator.clipboard.writeText(txt); el.style.color = '#fe8'; setTimeout(function () { el.style.color = '#cfe'; }, 500); } catch (e) {} });
+    var loop = function (now) {
+      if (!el.isConnected) return; requestAnimationFrame(loop);
+      if (last) { var ms = now - last; n++; if (ms > worst) worst = ms; if (ms > 120 && !document.hidden) stalls++; }
+      last = now; if (!t0) t0 = now; if (now - t0 < 1000) return;
+      var fps = n * 1000 / (now - t0), r = G.h && G.h.renderer, w = 0, h = 0, calls = 0, tris = 0, gv = root.__gov && root.__gov.state ? root.__gov.state() : null;
+      try { w = r.domElement.width; h = r.domElement.height; calls = r.info.render.calls; tris = r.info.render.triangles; } catch (e) {}
+      txt = fps.toFixed(0) + ' fps  worst ' + worst.toFixed(0) + ' ms  stalls ' + stalls + ' in ' + ((now - since) / 1000).toFixed(0) + ' s\n' +
+        G.label() + '  ' + w + 'x' + h + (P.scaleNow && P.scaleNow < 1 ? ' x' + P.scaleNow.toFixed(2) : '') + '  post ' + (P.enabled === false ? 'off' : P.quality) + (gv ? '  gov ' + (gv.on ? 'step ' + gv.trim : 'off') : '') + '\n' +
+        'last pass ' + calls + ' draws ' + Math.round(tris / 1000) + 'k tris  ' + (r ? r.info.programs.length : 0) + ' shaders\n' + (G.info || '').slice(0, 60) + (G.isMobile() ? '  (mobile)' : '');
+      el.textContent = txt; n = 0; worst = 0; t0 = now;
+    };
+    requestAnimationFrame(loop);
   };
   root.NH_GFX = G;
   root.NH_POST = P; root.NH_BLOOM = P;
@@ -9914,7 +9943,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} if (window.NH_PAD && NH_PAD.active()) { var ms = [].concat(p).reduce(function (a, b) { return a + b; }, 0); NH_PAD.rumble(Math.min(1, ms / 400), 0.6, Math.min(900, ms)); } }
   function perfTick(now) { if (!govTick(now)) NH_GFX.tick(now); }
   function gfxUi() { $('pGfx').value = NH_GFX.choice; $('gfxNow').textContent = NH_GFX.choice === 'auto' ? 'now ' + NH_GFX.names[NH_GFX.tier] : ''; }
-  NH_GFX.onChange = function () { gfxUi(); poolApply(); }; gfxUi(); $('pGfx').addEventListener('change', function () { NH_GFX.set(this.value); gfxUi(); });
+  NH_GFX.onChange = function () { gfxUi(); poolApply(); }; gfxUi(); $('pGfx').addEventListener('change', function () { NH_GFX.set(this.value); gfxUi(); }); $('pPerf').checked = NH_GFX.perfOn(); $('pPerf').addEventListener('change', function () { NH_GFX.perfShow(this.checked); });
   // ---- underwater: murk, bubbles, muffled sound
   var FOG_DRY = { c: new THREE.Color(0x070D18), n: 9, f: 42 }, FOG_WET = new THREE.Color(0x0A2420);
   var BUB = (function () { var n = 60, a = new Float32Array(n * 3); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xCFEFFF, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); pts.visible = false; pts.frustumCulled = false; scene.add(pts); return { pts: pts, a: a, n: n }; })();

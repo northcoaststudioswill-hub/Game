@@ -863,6 +863,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     requestAnimationFrame(frame);
   }
   paintSky(0); resize(); requestAnimationFrame(frame);
+  window.__scene = scene; window.__R = renderer; window.__cam = camera; // test hooks, as in the main game
   window.__O = { mirror: function () { return [MIRROR, mirrorSheet]; }, bfx: function () { return BFX; }, hit: function () { hit(); }, goDown: function () { goDown(); }, ezra: ezra, G: G, E: E, CAM: CAM, jump: function (step) { G.step = step; } };
 })();
 </script>

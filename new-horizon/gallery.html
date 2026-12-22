@@ -1673,6 +1673,9 @@ dl.facts dd { margin: 0; }
   G.maxFor = function () { return G.isMobile() ? 2 : 3; };
   // h: { renderer, setPixelRatio(pr), mirror?, lamps?: [lights that can be switched off on Low], onShadows?(on) }
   G.init = function (h) {
+    // checking every shader for errors as it links stalls the frame it is first used in; only when asked (#debug)
+    try { h.renderer.debug.checkShaderErrors = /[#&]debug/.test(location.hash); } catch (e) {}
+    if (G.perfOn()) setTimeout(function () { G.perfShow(true); }, 0);
     G.h = h; G.choice = lsGet('nh.gfx') || 'auto'; if (/[#&]hq/.test(location.hash)) G.choice = '3';
     var learned = lsGet('nh.gfxLearned');
     var t = G.choice !== 'auto' ? +G.choice : (learned != null ? +learned : G.guess(h.renderer));
@@ -1704,6 +1707,31 @@ dl.facts dd { margin: 0; }
     if (fps < 30) { G.lowN++; G.highN = 0; } else if (fps > 57) { G.highN++; G.lowN = 0; } else { G.lowN = 0; G.highN = 0; G.settled = true; }
     if (G.lowN >= 2 && G.tier > 0) { G.apply(G.tier - 1); lsSet('nh.gfxLearned', String(G.tier)); }
     else if (G.highN >= 4 && G.tier < G.maxFor() && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
+  };
+  // ================= PERFORMANCE READOUT =================
+  // A small on-screen meter (Options > "Show performance", or #perf in the address): frames per second, the slowest frame
+  // of the last second, stalls since the start, the graphics tier and resolution in use, and the graphics chip. Tap it to copy.
+  G.perfOn = function () { return lsGet('nh.perf') === '1' || /[#&]perf/.test(location.hash); };
+  G.perfShow = function (on) {
+    lsSet('nh.perf', on ? '1' : '0'); var el = document.getElementById('nhPerf');
+    if (!on) { if (el) el.remove(); return; } if (el) return;
+    el = document.createElement('div'); el.id = 'nhPerf';
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#cfe;background:rgba(0,0,0,.72);padding:5px 7px;border-radius:5px;white-space:pre;pointer-events:auto;max-width:96vw;overflow:hidden';
+    document.body.appendChild(el);
+    var last = 0, n = 0, worst = 0, t0 = 0, stalls = 0, since = performance.now(), txt = '';
+    el.addEventListener('click', function () { try { navigator.clipboard.writeText(txt); el.style.color = '#fe8'; setTimeout(function () { el.style.color = '#cfe'; }, 500); } catch (e) {} });
+    var loop = function (now) {
+      if (!el.isConnected) return; requestAnimationFrame(loop);
+      if (last) { var ms = now - last; n++; if (ms > worst) worst = ms; if (ms > 120 && !document.hidden) stalls++; }
+      last = now; if (!t0) t0 = now; if (now - t0 < 1000) return;
+      var fps = n * 1000 / (now - t0), r = G.h && G.h.renderer, w = 0, h = 0, calls = 0, tris = 0, gv = root.__gov && root.__gov.state ? root.__gov.state() : null;
+      try { w = r.domElement.width; h = r.domElement.height; calls = r.info.render.calls; tris = r.info.render.triangles; } catch (e) {}
+      txt = fps.toFixed(0) + ' fps  worst ' + worst.toFixed(0) + ' ms  stalls ' + stalls + ' in ' + ((now - since) / 1000).toFixed(0) + ' s\n' +
+        G.label() + '  ' + w + 'x' + h + (P.scaleNow && P.scaleNow < 1 ? ' x' + P.scaleNow.toFixed(2) : '') + '  post ' + (P.enabled === false ? 'off' : P.quality) + (gv ? '  gov ' + (gv.on ? 'step ' + gv.trim : 'off') : '') + '\n' +
+        'last pass ' + calls + ' draws ' + Math.round(tris / 1000) + 'k tris  ' + (r ? r.info.programs.length : 0) + ' shaders\n' + (G.info || '').slice(0, 60) + (G.isMobile() ? '  (mobile)' : '');
+      el.textContent = txt; n = 0; worst = 0; t0 = now;
+    };
+    requestAnimationFrame(loop);
   };
   root.NH_GFX = G;
   root.NH_POST = P; root.NH_BLOOM = P;

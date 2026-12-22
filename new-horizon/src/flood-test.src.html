@@ -276,6 +276,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   <label style="display:grid;gap:6px;margin-top:16px;font-size:.85rem;color:var(--muted)">Mouse look speed <input type="range" id="sens" min="0.4" max="2" step="0.1" value="1"></label>
   <label style="display:grid;gap:6px;margin-top:10px;font-size:.85rem;color:var(--muted)">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5"></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem">Graphics <select id="pGfx"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select> <span id="gfxNow" style="color:var(--muted);font-size:.8rem"></span></label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:.9rem"><input type="checkbox" id="pPerf"> Show performance</label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.9rem"><input type="checkbox" id="pMotion"> Less motion <span style="color:var(--muted);font-size:.8rem">(no shake, sway or blur)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pEasy"> Easier mode <span style="color:var(--muted);font-size:.8rem">(next run: slower water, longer breath)</span></label>
   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:.9rem"><input type="checkbox" id="pCb"> Colour-blind safe markers</label>
@@ -6294,7 +6295,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} if (window.NH_PAD && NH_PAD.active()) { var ms = [].concat(p).reduce(function (a, b) { return a + b; }, 0); NH_PAD.rumble(Math.min(1, ms / 400), 0.6, Math.min(900, ms)); } }
   function perfTick(now) { if (!govTick(now)) NH_GFX.tick(now); }
   function gfxUi() { $('pGfx').value = NH_GFX.choice; $('gfxNow').textContent = NH_GFX.choice === 'auto' ? 'now ' + NH_GFX.names[NH_GFX.tier] : ''; }
-  NH_GFX.onChange = function () { gfxUi(); poolApply(); }; gfxUi(); $('pGfx').addEventListener('change', function () { NH_GFX.set(this.value); gfxUi(); });
+  NH_GFX.onChange = function () { gfxUi(); poolApply(); }; gfxUi(); $('pGfx').addEventListener('change', function () { NH_GFX.set(this.value); gfxUi(); }); $('pPerf').checked = NH_GFX.perfOn(); $('pPerf').addEventListener('change', function () { NH_GFX.perfShow(this.checked); });
   // ---- underwater: murk, bubbles, muffled sound
   var FOG_DRY = { c: new THREE.Color(0x070D18), n: 9, f: 42 }, FOG_WET = new THREE.Color(0x0A2420);
   var BUB = (function () { var n = 60, a = new Float32Array(n * 3); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xCFEFFF, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); pts.visible = false; pts.frustumCulled = false; scene.add(pts); return { pts: pts, a: a, n: n }; })();
