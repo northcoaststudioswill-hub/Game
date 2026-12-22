@@ -41,6 +41,10 @@
     next = ctx.currentTime + 0.1; seq = 0; lastT = ctx.currentTime;
   }
   A.build = build;
+  /* a context the browser has not let start yet (no click, tap or key so far: a pad's buttons do not count), or one put
+     to sleep with a hidden tab, holds its clock still: every sound made meanwhile waits at the same instant, and they all
+     go off together when it starts. So nothing is made until it runs. (The tests' offline contexts always run.) */
+  const asleep = () => ctx.state !== 'running' && !(window.OfflineAudioContext && ctx instanceof OfflineAudioContext);
   let leakIn, leakF, leakG, leakP, windF, windG, lastT = 0, leak = null, leakK = 0, windT = 0;
   // the places music comes out of: set by each night's script for the area Dez is in. { x, y, z, kind: 'bar' | 'hymn' | 'radio', r, when }
   A.emit = [];
@@ -184,7 +188,7 @@
   A.sfx = function (name, v, pos) {
     if (SC.input && SC.input.feel) SC.input.feel(name);
     if (name === 'clue') A.lift(0.75);
-    if (!ctx || !A.on || !S[name]) return;
+    if (!ctx || !A.on || !S[name] || asleep()) return;
     pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.25 - d / 26, 0.18, 1); }
@@ -195,7 +199,7 @@
   /* a recorded line (see cine.js): straight to the effects bus, the music ducked under it while it plays */
   let vox = null;
   A.voice = function (buf) {
-    if (!ctx || !A.on || !buf) return 0; A.voiceStop();
+    if (!ctx || !A.on || !buf || asleep()) return 0; A.voiceStop();
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 1; s.connect(g); g.connect(sfx); s.start();
     const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
     vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
@@ -222,7 +226,7 @@
   }
   A.hush = hush;
   A.murmur = function (text, secs, who, pos) {
-    if (!ctx || !A.on || !text) return; hush(); pan = 0; vol = 1;
+    if (!ctx || !A.on || !text || asleep()) return; hush(); pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = (pos.y || 0) + 1.6 - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.2 - d / 22, 0.2, 1); }
     col = talk; try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ } col = null;
@@ -309,7 +313,7 @@
     return 'street';
   };
   A.tick = function () {
-    if (!ctx || !A.on) return;
+    if (!ctx || !A.on || asleep()) return;
     const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
     A.combat = fight ? Math.min(1, A.combat + 0.06 * (1.2 - A.combat)) : Math.max(0, A.combat - 0.018);   // in fast, out slow
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
@@ -423,7 +427,7 @@
   /* short pieces of music for moments: a clue falling into place, a chapter turning, a death, a second chance */
   A.sting = function (kind) {
     if (kind !== 'death' && kind !== 'dead') A.lift(1);
-    if (!ctx || !A.on) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
+    if (!ctx || !A.on || asleep()) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
     if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
     else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }
     else if (kind === 'dead') { [0, 0.5, 1.0].forEach((d, k) => n(57 - k * 2, d, 0.9, 0.08)); n(26, 1.5, 3, 0.2, 'sine'); }
