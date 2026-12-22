@@ -104,17 +104,22 @@ export function buildRoutes(W) {
   return R;
 }
 
+/** The Low Water put up its own ladders and pipes (quarter/town.js, `climbs`): the same to climb, once they lead somewhere. */
+export function settleLow(R, Q) {
+  const F = Q.field, list = Q.climbs.filter((c) => c.kind === 'ladder' || c.kind === 'pipe').map((c, i) => { const n = V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), at = (y) => V(c.x + n.x * 0.19, y, c.z + n.z * 0.19); return { id: 'low' + i, kind: c.kind, low: true, pts: [at(c.y0), at(c.y1)], yaw: c.yaw + PI }; });
+  Q.setBridge(1); settle({ climbs: list, ropes: [] }, F, true); Q.setBridge(0); for (const c of list) if (c.leads) R.climbs.push(c);
+}
 /** After the height map is made: where each climb is stepped on to and off. */
-export function settle(R, field) {
+export function settle(R, field, quiet) {
   for (const c of R.climbs) {
     const f = V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), a = c.pts[0], b = c.pts.at(-1);
     let head = null;
-    for (const d of [0.55, 0.7, 0.85, 1.0, 1.2, 0.4]) { const x = b.x + f.x * d, z = b.z + f.z * d, h = field.floor(x, z, b.y + 0.7); if (h > b.y - 0.9 && h < b.y + 1.1 && field.normal(x, z, h, _n).y > 0.6) { head = V(x, h, z); break; } }
-    if (!head) console.warn('climb', c.id, 'leads nowhere', field.top(b.x + f.x * 0.7, b.z + f.z * 0.7).toFixed(2), b.y);
+    for (const d of c.low ? [0.55, 0.75, 1.0, 1.3, 1.6] : [0.55, 0.7, 0.85, 1.0, 1.2, 0.4]) { const x = b.x + f.x * d, z = b.z + f.z * d, h = field.floor(x, z, b.y + 0.7); if (h > b.y - (c.low ? 1.5 : 0.9) && h < b.y + (c.low ? 1.6 : 1.1) && field.normal(x, z, h, _n).y > 0.6) { head = V(x, h, z); break; } }
+    c.leads = !!head; if (!head && !quiet) console.warn('climb', c.id, 'leads nowhere', field.top(b.x + f.x * 0.7, b.z + f.z * 0.7).toFixed(2), b.y);
     c.head = head || b.clone().addScaledVector(f, 0.7);
     c.foot = a.clone().addScaledVector(f, -0.42); c.foot.y = field.floor(c.foot.x, c.foot.z, a.y + 0.5);
     // the foot of a ladder between two roofs hangs over the gap: one jumps to it and from it
-    c.open = c.foot.y < 0.06 ? !field.ground(c.foot.x, c.foot.z) : Math.abs(c.foot.y - a.y) > 0.9;
+    c.open = field.street_(c.foot.x, c.foot.z, c.foot.y) ? !field.ground(c.foot.x, c.foot.z) : Math.abs(c.foot.y - a.y) > 0.9;
     c.len = 0; c.at = [0]; for (let i = 1; i < c.pts.length; i++) c.at.push(c.len += c.pts[i].distanceTo(c.pts[i - 1]));
     c.f = f;
   }

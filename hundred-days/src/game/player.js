@@ -31,7 +31,7 @@ export class Player {
     this.move = new Mover(this); // off the pavement: jumps, ledges, ladders, roofs
   }
   /** The slates under one foot. */
-  footing(x, z) { const F = this.world.field, y = this.body.pos.y, h = F.floor(x, z, y); return Math.abs(h - y) > 0.5 ? { y, n: UP } : { y: h, n: F.normal(x, z, y, this._fn ||= new THREE.Vector3()).clone() }; }
+  footing(x, z) { const F = this.move.F, y = this.body.pos.y, h = F.floor(x, z, y); return Math.abs(h - y) > 0.5 ? { y, n: UP } : { y: h, n: F.normal(x, z, y, this._fn ||= new THREE.Vector3()).clone() }; }
   get pos() { return this.body.pos; }
   /** Where others look: her eyes. */
   headPos(out) { out = this.body.headPos(out); out.y += this.body.char.M.headH * 0.3; return out; }

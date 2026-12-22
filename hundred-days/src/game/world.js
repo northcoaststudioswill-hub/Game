@@ -43,7 +43,7 @@ import * as P from './city/props.js';
 import { Quarter, SHORE } from './quarter/index.js';
 import { makeRng } from '../core/rng.js';
 import { Field } from './move/field.js';
-import { buildRoutes, settle, inYard } from './move/routes.js';
+import { buildRoutes, settle, settleLow, inYard } from './move/routes.js';
 
 export { SHADOW_LAYER, BODY_SHADOW };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
@@ -130,6 +130,7 @@ export class District {
     this._mats();
     this._build();
     this.quarter = new Quarter(this); this.stations.push(...this.quarter.stations); this.gatherings.push(...this.quarter.gatherings); this.doors.push(...this.quarter.doors); this.chimneys.push(...this.quarter.smokes);
+    settleLow(this.routes, this.quarter);
     this._buildNav();
     this.k = this.leaves.r = null;
   }
@@ -566,6 +567,8 @@ export class District {
 
   /* ------------------------------------------------------------ walkable + collision */
 
+  /** The height map that answers for this side of the canal (move/field.js). */
+  fieldAt(x) { return x < SHORE - 1.6 && x > -500 && this.quarter?.field ? this.quarter.field : this.field; }
   /** The room a point is in, or null outdoors. Everything below hands over to it. */
   roomAt(x, z) { return x > 500 ? this.rooms.find((r) => Math.abs(z - r.o.z) < 100) || null : null; }
   /** Whatever answers for this point: a room, or the district itself. */
@@ -805,6 +808,7 @@ export class District {
   rayLimit(p, dx, dy, dz, max, margin = 0.3) {
     const room = this.roomAt(p.x, p.z); if (room) return room.rayLimit(p, dx, dy, dz, max, margin);
     let best = max;
+    if (this.aloft && p.x < SHORE - 1.6) return this.quarter.field.ray(p, dx, dy, dz, best, margin);
     if (p.x < -36) best = this.quarter.rayLimit(p, dx, dy, dz, best, margin);
     if (p.x < -56) return best;
     if (dy < -1e-4 && !this.quarter.has(p.x)) best = Math.min(best, Math.max(0, (p.y - 0.3) / -dy));

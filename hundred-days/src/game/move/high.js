@@ -124,6 +124,11 @@ export class High {
   end(flag) { const r = this.run; this.run = null; r?.stop?.(); this.hud(null); if (flag && r?.beat) this.G.campaign.flag(r.beat, flag); this.G.save(); }
   _ready() { const P = this.G.player, need = Math.min(P.cap(this.G.reserveNow()), 0.5); if (P.energy < need) { P.energy = need; P.body.anim.updateGait(); } }
 
+  /** Down again, without having to find the way: the button says so. */
+  _down() {
+    const G = this.G, P = G.player; G.closeDialog(); if (!P.move.high) return; const c = this.R.climbs.filter((q) => !q.open && !q.low && q.foot.y < 0.1).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0];
+    G.fadeOut(() => { P.state = 'free'; P.move.reset(); P.body.pos.copy(c.foot).addScaledVector(c.f, -0.3); P.move.aloft = !this.world.inWalkable(P.pos.x, P.pos.z, 0.1); P.body.yaw = c.yaw + Math.PI; G.cam.yaw = c.yaw; G.cam.cur = null; });
+  }
   /** Ask a citizen up there. Their feet are ours until `drop`. */
   _lift(c, pos, yaw) { c._release(); c.busy = true; c.path = null; c.state = 'hold'; c.body.setVisible(true); const E = c.env, was = { floor: E.floor, ground: E.ground }; E.floor = () => c.body.pos.y; E.ground = () => ({ y: E.surfaceY, n: UP }); c.body.pos.copy(pos); c.body.yaw = yaw; E.surfaceY = pos.y; c.body.play('idle', { fade: 0 }); return () => { E.floor = was.floor; E.ground = was.ground; E.loose = 0; E.reach = null; E.surfaceY = 0; c.busy = false; c.body.anim.shift = 0; c.placeForHour(this.G.hour); }; }
 
@@ -201,7 +206,7 @@ export class High {
       G.closeDialog(); const way = [[2.8, 15.6], [9.6, 12.6], [14.2, 6.6], [15.6, 0.6], [14.4, -6.2], [11.7, -11.7]].map(([x, z]) => V(x, 0, z)), foot = this.R.climbs.find((q) => q.id === 'tallow'), chim = this.at([10, -1.9, -4.9]);
       P.body.pos.copy(foot.foot); P.move.reset(); P.move.aloft = true; P.body.yaw = foot.yaw; P.state = 'free'; G.cam.yaw = foot.yaw + Math.PI + 0.3; G.cam.cur = null;
       const drop = this._lift(c, way[0], Math.atan2(way[1].x - way[0].x, way[1].z - way[0].z)); c.env.surfaceY = 0; c.body.overlay('carry', 0.2); let i = 0, wait = 11, sus = 0, away = 0, phase = 0, left = 55, turn = 0; G.toast(L.start);
-      const seen = (why) => { this.end({ shadow: 'seen' }); G.sour(c, 1); G.panel('Copperleaf', 'Later', `<p>${why}</p>${L.seen}`, [['Leave it there', () => G.closeDialog()]]); };
+      const seen = (why) => { this.end({ shadow: 'seen' }); G.sour(c, 1); G.panel('Copperleaf', 'Later', `<p>${why}</p>${L.seen}`, [['Leave it there', () => this._down()]]); };
       this.run = {
         beat, name: 'Penwick', mark: c.pos, task: 'Follow Penwick’s casks along the roofs, and don’t be seen.', fell: (m) => { if (flat(c.pos, P.pos) < 15) sus += 0.25 + m * 0.05; },
         update: (dt) => {
@@ -213,7 +218,7 @@ export class High {
           const y = Math.atan2(to.x - c.pos.x, to.z - c.pos.z); c.body.yaw += wrap(y - c.body.yaw) * Math.min(1, dt * 5); if (c.body.anim.base.name !== 'walk') c.body.play('walk', { fade: 0.3 }); const v = 1.25 * dt; c.body.pos.x += Math.sin(y) * v; c.body.pos.z += Math.cos(y) * v;
           if (flat(c.pos, to) < 0.2) { i++; wait = i === 2 || i === 4 ? 6 : 3; if (i === way.length - 1) { phase = 1; c.body.setVisible(false); this.run.mark = chim; this.run.name = 'Chimney'; G.toast(L.inside, { now: true }); G.sound.fx?.('doorShut', { gain: 0.4 }); } }
         },
-        prompt: (p) => (phase === 1 && flat(p, chim) < 1.9 ? { label: 'Listen at the chimney', act: () => { this.end({ shadow: 'unseen' }); G.panel('Copperleaf', 'On the roof, by the warm chimney', L.heard, [['Go quietly', () => G.closeDialog()]]); } } : null),
+        prompt: (p) => (phase === 1 && flat(p, chim) < 1.9 ? { label: 'Listen at the chimney', act: () => { this.end({ shadow: 'unseen' }); G.panel('Copperleaf', 'On the roof, by the warm chimney', L.heard, [['Go quietly', () => this._down()]]); } } : null),
         stop: () => { c.body.overlay(null, 0.3); drop(); },
       };
     });
@@ -222,7 +227,7 @@ export class High {
   /** Four lights that used to stand on the roofs. */
   _beacons(beat, L) {
     const G = this.G, P = G.player, spots = [[8, -2.6, -3.0], [5, 0, -4.5], [2, -1.4, -4.5], [11, 0, -4.5]].map((q) => this.at(q)), lit = [], cap = 78; let flame = cap; G.toast(L.start); this.S.beacons = 0; this.S.spots = spots.map((s) => [s.x, s.y, s.z]);
-    const finish = () => { const n = lit.length; this.S.beacons = n; this.end({ beacons: n === 4 ? 'all' : n ? 'some' : 'none' }); const w = G.campaign.c('rosamund'); if (w && !w.stopped && n) G.bond(w, n === 4 ? 3 : 1.5, 'lamps'); G.panel('The roof lights', n === 4 ? 'All four' : n ? `${['', 'One', 'Two', 'Three'][n]} of the four` : 'Out', n === 4 ? L.all : n ? L.some : L.none, [['Go down', () => G.closeDialog()]]); };
+    const finish = () => { const n = lit.length; this.S.beacons = n; this.end({ beacons: n === 4 ? 'all' : n ? 'some' : 'none' }); const w = G.campaign.c('rosamund'); if (w && !w.stopped && n) G.bond(w, n === 4 ? 3 : 1.5, 'lamps'); G.panel('The roof lights', n === 4 ? 'All four' : n ? `${['', 'One', 'Two', 'Three'][n]} of the four` : 'Out', n === 4 ? L.all : n ? L.some : L.none, [['Go down', () => this._down()]]); };
     this.run = {
       beat, name: 'Roof light', task: 'Carry Rosamund’s flame over the roofs to the four old signal lamps.', fell: (m) => { flame -= Math.min(20, 5 + m * 1.6); G.toast(L.fell, { now: true }); },
       update: (dt) => {
@@ -246,9 +251,9 @@ export class High {
       beat, name: 'Corra', mark: bed, task: 'Reach Corra, on the roofs behind Gearwright Hall, before the Watch’s cart does.',
       update: (dt) => {
         left -= dt; tick -= dt; if (left < 12 && tick < 0) { tick = 1; G.sound.click(); G.rumble(0.12, 0.25, 90); } this.hud({ title: 'Ahead of the cart', text: `${Math.round(P.pos.distanceTo(bed))} m · the cart is ${Math.ceil(left)} s away`, frac: left / LIMIT, tone: left < 22 ? 'warn' : null });
-        if (left <= 0) { this.end({ notice: 'served' }); G.sour(c, 0.5); G.panel('The leads behind Gearwright Hall', 'Too late', L.late, [['Go down', () => G.closeDialog()]]); }
+        if (left <= 0) { this.end({ notice: 'served' }); G.sour(c, 0.5); G.panel('The leads behind Gearwright Hall', 'Too late', L.late, [['Go down', () => this._down()]]); }
       },
-      prompt: (p) => (p.distanceTo(bed) < 2.4 ? { label: 'Tell Corra', act: () => { this.end({ notice: 'ahead' }); G.bond(c, 3, 'scene'); G.panel(c.name, 'On the leads, with a blanket and a kettle', L.told, [['Take the other end of the blanket', () => G.closeDialog()]]); } } : null),
+      prompt: (p) => (p.distanceTo(bed) < 2.4 ? { label: 'Tell Corra', act: () => { this.end({ notice: 'ahead' }); G.bond(c, 3, 'scene'); G.panel(c.name, 'On the leads, with a blanket and a kettle', L.told, [['Take the other end of the blanket', () => this._down()]]); } } : null),
       stop: () => G.later(400, drop),
     };
   }
@@ -266,7 +271,7 @@ export class High {
         wound = Math.max(0, Math.min(1, wound + (H ? dt / 4.5 : -dt * 0.08))); tick -= dt; if (H && tick < 0) { tick = 0.3 - 0.15 * wound; G.sound.click(); G.rumble(0.2 + 0.5 * wound, 0.3, 200); }
         const key = { pad: 'A', touch: 'the button' }[G.input.mode] || 'E';
         this.hud(near ? { title: H ? 'It’s giving' : `Hold ${key} to free the hand`, text: H ? 'Don’t look down' : 'Ice, mostly', frac: wound } : { title: blow > 0 ? 'Hold still!' : gust < 1.1 ? 'Here it comes' : 'The storm', text: blow > 0 || gust < 1.1 ? 'It’ll have you if you run' : `Your fingers have ${Math.ceil(cold)} s in them`, frac: cold / 170, tone: blow > 0 || gust < 1.1 || cold < 35 ? 'warn' : null });
-        if (wound >= 1) { this.end({ clock: 'struck' }); const c = G.campaign.c('ione'); if (c && !c.stopped) G.bond(c, 3, 'scene'); G.sound.bell(8); G.rumble(0.8, 0.6, 1600); this.world.flare = 1.2; G.panel('Clockmaker Court', 'Twenty to nine', L.struck, [['Hold on to the chimney', () => G.closeDialog()]]); } else if (cold <= 0) { this.end({ clock: 'stuck' }); G.panel('Clockmaker Court', 'Still twenty to', L.stuck, [['Go home', () => G.closeDialog()]]); }
+        if (wound >= 1) { this.end({ clock: 'struck' }); const c = G.campaign.c('ione'); if (c && !c.stopped) G.bond(c, 3, 'scene'); G.sound.bell(8); G.rumble(0.8, 0.6, 1600); this.world.flare = 1.2; G.panel('Clockmaker Court', 'Twenty to nine', L.struck, [['Hold on to the chimney', () => this._down()]]); } else if (cold <= 0) { this.end({ clock: 'stuck' }); G.panel('Clockmaker Court', 'Still twenty to', L.stuck, [['Go home', () => this._down()]]); }
       },
       prompt: (p) => (p.distanceTo(spot) < 2 ? { label: 'Hold to free the hand', act: () => {} } : null), stop: () => { this.world.stormy = false; },
     };

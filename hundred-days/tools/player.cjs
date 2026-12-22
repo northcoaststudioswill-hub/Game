@@ -86,6 +86,7 @@ const inPage = function (cfg) {
    * Steers the way people do: the stick for direction, the right stick now and then to look where she is going.
    */
   function* go(target, { reach = 1.2, done = null, max = 75, run = true, calm = false } = {}) {
+    if (MV.high && P.state === 'free' && !calm) { rest(); const c = MV.R.climbs.filter((q) => !q.open && !q.low).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0]; yield* over(new THREE.Vector3(c.foot.x, c.foot.y, c.foot.z), { max: 40, done: () => P.pos.y < 0.3 && P.state === 'free' }); }
     let p = spotOf(target); if (!p) return 'lost';
     let goal = p.clone(), path = [], rp = 0, seen = 0, wob = 0, stuckAt = P.pos.clone(), stuckT = now(), side = 0, sideT = 0, stucks = 0, turning = false; const t0 = now();
     for (;;) {

@@ -26,7 +26,7 @@ const KEY = 'lhd-climb';
 
 export class Mover {
   constructor(player) {
-    this.P = player; this.W = player.world; this.F = this.W.field; this.R = this.W.routes;
+    this.P = player; this.W = player.world; this.R = this.W.routes;
     this.v = V(); this.side = 1; this.reach = {}; this.hands = { L: V(), R: V(), l: V(), r: V() };
     this.stats = { leaps: 0, vaults: 0, climbs: 0, lines: 0, falls: 0, slips: 0, high: 0 };
     this.help = 'some'; try { this.help = localStorage.getItem(KEY) || 'some'; } catch (e) { /* */ }
@@ -36,21 +36,25 @@ export class Mover {
   setHelp(h) { this.help = h; try { localStorage.setItem(KEY, h); } catch (e) { /* */ } }
   get H() { return HELP[this.help] || HELP.some; }
   get pos() { return this.P.body.pos; }
+  /** The height map she is in: the plaza's or the Low Water's. */
+  get F() { return this.W.fieldAt(this.pos.x); }
+  /** How high she is over the street there. */
+  get up() { const p = this.pos; return p.y - this.F.base(p.x, p.z); }
   /** On a roof, a wall or in the air: not somewhere to talk to people. */
-  get high() { return (this.aloft || !!this.mode) && this.mode !== 'hop' && this.pos.y > 1.3; }
+  get high() { return (this.aloft || !!this.mode) && this.up > 1.3; }
   get owns() { return this.aloft || !!this.mode; }
   /** Coat, boots, hands, line. x: how hard. */
   sfx(kind, x = 1, soft) {
     const S = this.P.game.sound, f = (n, o) => S?.fx?.(n, { pri: 1, ...o }), t = performance.now(); if (!S?.fx) return;
     if (kind === 'leap') f('cloth', { gain: 0.2 + 0.05 * x }); else if (kind === 'grab') { f('stepSlab', { gain: 0.25, rate: 1.3 }); f('cloth', { gain: 0.2 }); } else if (kind === 'flump') f('awning', { gain: 0.6 });
-    else if (kind === 'land') { const g = Math.min(0.8, 0.16 + 0.1 * x); f(this.pos.y > 1.5 ? 'stepWood' : 'stepSlab', { gain: soft ? g * 0.4 : g, rate: 0.95 - Math.min(0.25, x * 0.04) }); f('satchel', { gain: g * 0.6 }); if (x > 3) f('cloth', { gain: 0.5, rate: 0.8 }); }
+    else if (kind === 'land') { const g = Math.min(0.8, 0.16 + 0.1 * x); f(this.up > 1.5 ? 'stepWood' : 'stepSlab', { gain: soft ? g * 0.4 : g, rate: 0.95 - Math.min(0.25, x * 0.04) }); f('satchel', { gain: g * 0.6 }); if (x > 3) f('cloth', { gain: 0.5, rate: 0.8 }); }
     else if (t > (this._sfxT || 0)) { this._sfxT = t + (kind === 'whirr' ? 95 - 55 * x : 130); f(kind === 'whirr' ? 'ratchet' : 'cloth', kind === 'whirr' ? { gain: 0.05 + 0.07 * x, rate: 1.3 + 0.8 * x } : { gain: 0.1 + 0.2 * x, rate: 0.7 }); }
   }
   /** Set down on the street, wherever the story put her. */
   reset() {
     this.aloft = false; this.mode = null; this.act = null; this.buffer = 0; this.queue = 0; this.coyote = 0; this.vy = 0; this.hint = null; this.teeter = 0; this.blockT = 0; this.narrow = false; this.slow = 0; this.tryT = 0; this.holdT = 0;
     const E = this.P.env; if (E) { E.loose = 0; E.reach = null; E.surfaceY = 0; }
-    this.last = null; const o = this.P.body?.anim.overlay?.name; if (o === 'balance' || o === 'teeter') this.P.body.overlay(null, 0.2);
+    this.last = null; this.W.aloft = false; const o = this.P.body?.anim.overlay?.name; if (o === 'balance' || o === 'teeter') this.P.body.overlay(null, 0.2);
   }
 
   /* ------------------------------------------------------------ every frame, before she is moved */
@@ -68,17 +72,16 @@ export class Mover {
     if (this.mode) this[this.mode === 'act' ? '_act' : '_' + this.mode](dt, input);
     if (this.high) this.stats.high += dt; this.still = P.moving || this.mode ? 0 : (this.still || 0) + dt;
   }
-  end() { (this.last ||= V()).copy(this.pos); }
+  end() { this.W.aloft = this.owns && this.up > 0.8; (this.last ||= V()).copy(this.pos); }
 
   /* ------------------------------------------------------------ on her feet */
 
   /** Player has moved her from (x0, z0): keep her on what there is. sp: metres a second. Returns true if a move began. */
   walk(x0, z0, dt, { m, run, sp, want }) {
     const P = this.P, p = this.pos, W = this.W, F = this.F, yaw = P.body.yaw;
-    if (this.aloft && p.x < -44.6 && p.y < 1.5) this.aloft = false;
     if (!this.aloft) {
       const nx = p.x, nz = p.z; W.resolve(p, P.radius); this.narrow = false;
-      if (p.x < -44 || p.x > 400) { const j = this.buffer > 0 && p.x < 0; this.buffer = 0; if (j) this._skip(m > 0.3 ? want : yaw, sp); return j; }
+      if (p.x > 400) { this.buffer = 0; return false; }
       if (this.buffer > 0) { this.buffer = 0; return this.leap(m > 0.3 ? want : yaw, m, run, sp); }
       if (run && m > 0.6 && Math.abs(wrap(want - yaw)) < 0.6) { void nx; void nz; return this._flow(yaw, sp); }
       return false;
@@ -95,7 +98,7 @@ export class Mover {
       if (span) { const ux = span.b.x - span.a.x, uz = span.b.z - span.a.z, L = Math.hypot(ux, uz), s = ((nx - span.a.x) * ux + (nz - span.a.z) * uz) / L, cx = span.a.x + (ux / L) * s, cz = span.a.z + (uz / L) * s, k = Math.min(1, dt * 7); nx += (cx - nx) * k; nz += (cz - nz) * k; }
       let r = ok(nx, nz);
       if (r === 0) { // an edge
-        const h = F.floor(nx, nz, y), drop = y - h, sure = h > 0.05 || F.ground(nx, nz);
+        const h = F.floor(nx, nz, y), drop = y - h, sure = !F.street_(nx, nz, h) || F.ground(nx, nz);
         if ((run || this.queue > 0) && this.tryT <= 0) { const q = this.plan(yaw, sp, this.queue > 0); if (q) { this.queue = 0; this._launch(q); return true; } this.tryT = 0.09; }
         if (sure && this._landing(nx + Math.sin(yaw) * 0.5, nz + Math.cos(yaw) * 0.5, y) && (drop < 1.1 || (run && drop < 2.6))) { this._launch({ yaw, v: Math.max(1.4, sp * 0.8), vy: drop < 0.8 ? 1.2 : 1.8 }); this.coyote = 0.14; return true; }
         // keep to it: along the edge if she is going along it
@@ -115,9 +118,9 @@ export class Mover {
     const h = F.floor(p.x, p.z, y); y += (h - y) * Math.min(1, dt * (h > y ? 22 : 16)); if (Math.abs(h - y) < 0.004) y = h; p.y = y;
     // steep ground gives way, sooner in the wet
     const n = F.normal(p.x, p.z, y, _n); this.slope = n.y;
-    if (n.y < (this.wet > 0.4 && this.help !== 'lots' ? 0.72 : 0.62) && y > 1.5) { this.holdT += dt; if (this.holdT > 0.22) { this._slideFrom(Math.atan2(n.x, n.z), 1.2); return true; } } else this.holdT = 0;
-    if (y < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
-    if (y < 0.06 && W.inWalkable(p.x, p.z, 0.2)) { this.aloft = false; p.y = 0; W.resolve(p, P.radius); }
+    if (n.y < (this.wet > 0.4 && this.help !== 'lots' ? 0.72 : 0.62) && this.up > 1.5) { this.holdT += dt; if (this.holdT > 0.22) { this._slideFrom(Math.atan2(n.x, n.z), 1.2); return true; } } else this.holdT = 0;
+    if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
+    if (this.up < 0.06 && W.inWalkable(p.x, p.z, 0.2)) { this.aloft = false; p.y = F.base(p.x, p.z); W.resolve(p, P.radius); }
     const B = P.body, o = B.anim.overlay?.name, worn = this.teeter > 0.25 ? 'teeter' : this.narrow ? 'balance' : null;
     if (worn) B.overlay(worn, 0.25); else if (o === 'balance' || o === 'teeter') B.overlay(null, 0.3);
     return false;
@@ -142,7 +145,7 @@ export class Mover {
     const q = this._probe(yaw, run ? 1.25 : 0.85); if (q && this._over(q, yaw, sp, REACH)) return true;
     const edge = this.aloft ? this._edge(yaw, this.H.wait) : 9;
     // down the slates
-    if (this.aloft && p.y > 2 && m > 0.3 && edge > 0.9) { const n = F.normal(p.x, p.z, p.y, _n); if (n.y < 0.88 && Math.cos(wrap(Math.atan2(n.x, n.z) - yaw)) > 0.55) return this._slideFrom(Math.atan2(n.x, n.z), Math.max(2, sp)); }
+    if (this.aloft && this.up > 2 && m > 0.3 && edge > 0.9) { const n = F.normal(p.x, p.z, p.y, _n); if (n.y < 0.88 && Math.cos(wrap(Math.atan2(n.x, n.z) - yaw)) > 0.55) return this._slideFrom(Math.atan2(n.x, n.z), Math.max(2, sp)); }
     const plan = this.plan(yaw, Math.max(sp, m > 0.3 ? 2.1 : 0), true);
     // a little early: at the edge, then, unless this is already a good leap to somewhere she can stand
     if (run && edge < this.H.wait && edge > 0.3 && !(plan?.gap && !plan.r.grab && !plan.r.climb && plan.r.firm !== false && p.y - plan.r.h < 1.6)) { this.queue = 0.12 + edge / Math.max(2.5, sp); return false; }
@@ -158,15 +161,15 @@ export class Mover {
   /** Could she come down here from height y? */
   _landing(x, z, y) {
     const F = this.F, h = F.floor(x, z, y); if (F.wall(x, z, h)) return false;
-    if (h > 0.05) return F.normal(x, z, h, _n).y > 0.6;
-    return F.ground(x, z) && !this.W.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.1) && Math.hypot(x, z) > 3.9;
+    if (!F.street_(x, z, h)) return F.normal(x, z, h, _n).y > 0.6;
+    return F.ground(x, z) && !(F.flat ? this.W : this.W.quarter).obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.1) && Math.hypot(x, z) > 3.9;
   }
 
   /* ------------------------------------------------------------ leaps */
 
   /** Where a jump from here comes down. */
   _sim(x, z, y, yaw, v, vy) {
-    const F = this.F, s = Math.sin(yaw), c = Math.cos(yaw), near = this.R.climbs.filter((q) => q.kind !== 'lift' && y > 2 && Math.hypot(q.pts[0].x - x, q.pts[0].z - z) < 5 && Math.cos(wrap(q.yaw - yaw)) > 0.4); let gap = 0, low = y;
+    const F = this.F, s = Math.sin(yaw), c = Math.cos(yaw), near = this.R.climbs.filter((q) => q.kind !== 'lift' && y > F.base(x, z) + 2 && Math.hypot(q.pts[0].x - x, q.pts[0].z - z) < 5 && Math.cos(wrap(q.yaw - yaw)) > 0.4); let gap = 0, low = y;
     for (let t = 0.035; t < 2.4; t += 0.035) {
       const d = v * t, x1 = x + s * d, z1 = z + c * d, y1 = y + vy * t - 0.5 * GRAV * t * t, fall = vy - GRAV * t < 0;
       if (t > 0.13) for (const q of near) { const a = q.pts[0]; if (y1 > a.y - 0.4 && y1 < q.pts.at(-1).y - 0.9 && Math.hypot(a.x - x1, a.z - z1) < 0.55) return { ok: true, climb: q, h: y1, d, t, gap: true, firm: true }; }
@@ -177,7 +180,7 @@ export class Mover {
         const ok = this._landing(x1, z1, h + 0.1), firm = F.floor(x1 - s * 0.18, z1 - c * 0.18, h + 0.1) > h - 0.45;
         return { ok, firm, h, d, t, gap: gap > 0.35 || h < y - 0.9 };
       }
-      if (y1 < -0.5) break;
+      if (y1 < F.base(x1, z1) - 0.5) break;
     }
     return { ok: false, h: 0, d: 0 };
   }
@@ -187,16 +190,16 @@ export class Mover {
    * pressed: the player asked for it; otherwise only what a run carries her over anyway.
    */
   plan(yaw, v, pressed) {
-    const p = this.pos, H = this.H, vy = UPV * this.k; let best = null, bs = 1e9;
+    const p = this.pos, F0 = this.F, H = this.H, vy = UPV * this.k; let best = null, bs = 1e9;
     if (!pressed && !H.auto) return null;
     const turns = [0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32, 0.46, -0.46, 0.6, -0.6, 0.75, -0.75].filter((a) => Math.abs(a) <= H.wide * (pressed ? 1 : 0.8) + 0.01);
     for (const a of turns) for (const k of [1, 1.08, 0.9, H.stretch, 0.78, 0.62]) {
       const u = Math.max(1.2, v * k), r = this._sim(p.x, p.z, p.y, yaw + a, u, vy); if (!r.ok) continue;
-      const drop = p.y - r.h, street = r.h < 0.1 && drop > 1.6; if (!pressed && (r.grab || r.climb || drop > 2.6 || street || !r.gap || r.d > H.auto)) continue;
+      const drop = p.y - r.h, g0 = F0.base(p.x, p.z), street = r.h < g0 + 0.1 && drop > 1.6; if (!pressed && (r.grab || r.climb || drop > 2.6 || street || !r.gap || r.d > H.auto)) continue;
       const s = Math.abs(a) * 1.6 + Math.abs(k - 1) * 0.8 + Math.max(0, drop - 1.4) * (r.climb ? 0.5 : 0.22) + (r.grab ? 0.35 : r.climb ? 0.2 : 0) + (r.firm === false ? 0.5 : 0) + (street ? 2.2 : 0) + (r.gap ? 0 : 0.7);
       if (s < bs) { bs = s; best = { yaw: yaw + a, v: u, vy, gap: r.gap, r }; }
     }
-    if (best && best.r.h < 0.1 && p.y > 3.3) return null; // not on purpose, not the street
+    if (best && this.up > 3.3 && best.r.h < F0.base(p.x, p.z) + 0.1) return null; // not on purpose, not the street
     return best;
   }
   _enter(mode, loose = 1) { const P = this.P; this.mode = mode; P.state = 'move'; P.env.loose = loose; P.moving = 0; const o = P.body.anim.overlay?.name; if (o === 'balance' || o === 'teeter') P.body.overlay(null, 0.12); this.teeter = 0; this.narrow = false; }
@@ -215,7 +218,7 @@ export class Mover {
     const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n;
     for (let i = 0; i < n; i++) {
       const vy0 = this.vy; this.vy -= GRAV * h; const nx = p.x + this.v.x * h, nz = p.z + this.v.z * h, ny = p.y + ((vy0 + this.vy) / 2) * h, l = Math.hypot(this.v.x, this.v.z), s = l > 0.1 ? this.v.x / l : 0, c = l > 0.1 ? this.v.z / l : 0;
-      const w = F.wall(nx + s * 0.2, nz + c * 0.2, ny) || (this.vy < 0 && this.airT > 0.3 && this.from > 2 ? F.lip(nx + s * 0.2, nz + c * 0.2, ny) : 0);
+      const w = F.wall(nx + s * 0.2, nz + c * 0.2, ny) || (this.vy < 0 && this.airT > 0.3 && this.from > F.base(p.x, p.z) + 2 ? F.lip(nx + s * 0.2, nz + c * 0.2, ny) : 0);
       if (w) {
         if (w - ny < 1.95 && this.airT > 0.08 && this._ledge(nx, nz, Math.atan2(s, c), w, ny)) return;
         if (!F.wall(nx + s * 0.2, nz + c * 0.2, ny)) { p.x = nx; p.z = nz; p.y = ny; } else { this.v.set(0, 0, 0); p.y = ny; } if (F.wall(p.x, p.z, p.y)) { const q = this._out(p); p.x = q.x; p.z = q.z; }
@@ -224,9 +227,9 @@ export class Mover {
       // a ladder in reach is as good as a ledge
       if (this.airT > 0.12) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
       const g = F.floor(p.x, p.z, p.y);
-      if (this.vy < 0 && p.y <= g) { if (g > 0.05 || F.ground(p.x, p.z)) { p.y = g; this._land(g); return; } }
-      if (p.y < Math.min(this.from - 1.1, 90) && g <= 0.05 && this.vy < 0 && !F.ground(p.x, p.z)) { if (this._scramble()) return; }
-      if (p.y <= 0) { p.y = 0; this._land(0); return; }
+      if (this.vy < 0 && p.y <= g) { if (!F.street_(p.x, p.z, g) || F.ground(p.x, p.z)) { p.y = g; this._land(g); return; } }
+      if (p.y < Math.min(this.from - 1.1, 90) && F.street_(p.x, p.z, g) && this.vy < 0 && !F.ground(p.x, p.z)) { if (this._scramble()) return; }
+      const gy = F.base(p.x, p.z); if (p.y <= gy && (F.flat || p.y < gy - 1.2)) { if (!F.flat) this.W.resolve(p, P.radius); p.y = F.base(p.x, p.z); this._land(p.y); return; }
     }
     // the clip follows the arc, not the clock
     const u = this.vy > 0 ? 0.47 * (1 - this.vy / Math.max(0.5, this.v0)) : Math.min(1, 0.47 + 0.53 * (-this.vy / Math.max(3.6, this.v0)));
@@ -238,8 +241,8 @@ export class Mover {
 
   _land(h) {
     const P = this.P, B = P.body, F = this.F, p = this.pos, fall = this.peak - h, v = Math.hypot(this.v.x, this.v.z), G = P.game;
-    const cloth = h > 1.9 && h < 3.6 && !F.inside(p.x, p.z) && !this.R.spans.some((s) => onSpan(s, p.x, p.z, 0.35));
-    this.aloft = h > 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); if (!this.aloft) this._makeRoom();
+    const g0 = F.base(p.x, p.z), cloth = h > g0 + 1.9 && h < g0 + 3.6 && !F.inside(p.x, p.z) && !this.R.spans.some((s) => onSpan(s, p.x, p.z, 0.35));
+    this.aloft = h > g0 + 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); if (!this.aloft) this._makeRoom();
     if (cloth && fall > 0.7 && !this.bounced) { this.bounced = true; this.vy = Math.min(3, 1.4 + fall * 0.35); this.v0 = this.vy; this.peak = this.from = h; this.sfx('flump'); G.rumble?.(0.2, 0.4, 120); this.clip = 'hop'; B.play('hop', { fade: 0.1, speed: 0 }); return; }
     const E = P.env; E.loose = 0; E.surfaceY = h; this.mode = null; P.state = 'free'; B.anim.shift = 0; this.sfx('land', fall, cloth);
     if (fall > 3.4) { // it hurts, and that is all it does
@@ -248,7 +251,7 @@ export class Mover {
     const yaw = this.yaw, dir = { x: Math.sin(yaw), z: Math.cos(yaw) };
     if (fall > 1.9 && v > 1.5) { // over a shoulder, if there is room for it
       let far = 0; for (let d = 0.2; d <= 2.1; d += 0.2) { const g = F.floor(p.x + dir.x * d, p.z + dir.z * d, h); if (Math.abs(g - h) > 0.35 || F.wall(p.x + dir.x * d, p.z + dir.z * d, h) || (!this.aloft && !this.W.los(p, { x: p.x + dir.x * d, z: p.z + dir.z * d }, 0.2))) break; far = d; }
-      if (far > 0.9) { const x0 = p.x, z0 = p.z, D = Math.min(far - 0.1, 1.9); this._do({ clip: 'roll', T: 0.62, fade: 0.05, loose: 0, yaw, out: fall > 3.4 ? 2.2 : 3.4, at: (u, q) => { q.x = x0 + dir.x * D * u; q.z = z0 + dir.z * D * u; q.y = this.aloft ? F.floor(q.x, q.z, h + 0.3) : 0; E.surfaceY = q.y; } }); return; }
+      if (far > 0.9) { const x0 = p.x, z0 = p.z, D = Math.min(far - 0.1, 1.9); this._do({ clip: 'roll', T: 0.62, fade: 0.05, loose: 0, yaw, out: fall > 3.4 ? 2.2 : 3.4, at: (u, q) => { q.x = x0 + dir.x * D * u; q.z = z0 + dir.z * D * u; q.y = this.aloft ? F.floor(q.x, q.z, h + 0.3) : F.base(q.x, q.z); E.surfaceY = q.y; } }); return; }
     }
     if (fall > 3.4) { this._do({ clip: 'thud', T: 1.05, fade: 0.05, loose: 0, yaw, at: () => {} }); return; }
     if (fall > 1.5 && v < 3) { this._do({ clip: 'land', T: 0.3, fade: 0.05, loose: 0, yaw, at: () => {} }); return; }
@@ -256,14 +259,6 @@ export class Mover {
   }
   /** Nobody is landed on: she comes down beside them. */
   _makeRoom() { const p = this.pos; for (let n = 0; n < 3; n++) for (const c of this.ctx?.bodies || []) { if (c === this.P || !c.awake) continue; const dx = p.x - c.pos.x, dz = p.z - c.pos.z, d = Math.hypot(dx, dz); if (d < 0.7) { const a = d > 0.01 ? Math.atan2(dx, dz) : this.yaw; p.x = c.pos.x + Math.sin(a) * 0.72; p.z = c.pos.z + Math.cos(a) * 0.72; } } this.W.resolve(p, this.P.radius); }
-
-  /** Over the canal there is no height map: a jump is only a jump, over whatever floor there is. */
-  _skip(yaw, v) { const P = this.P; this._enter('hop'); this.yaw = yaw; this.speed = Math.min(4.6, v); this.airT = 0; this.stats.leaps++; this.sfx('leap', v); this.clip = v > 1.6 ? 'leap' : 'hop'; P.body.play(this.clip, { fade: 0.09, speed: 0 }); }
-  _hop(dt) {
-    const P = this.P, p = this.pos, W = this.W; this.airT += dt; const T = 0.62, u = Math.min(1, this.airT / T), x = p.x, z = p.z, y0 = W.floor(x, z); p.x += Math.sin(this.yaw) * this.speed * dt; p.z += Math.cos(this.yaw) * this.speed * dt; W.resolve(p, P.radius); if (p.x > -44.5) p.x = Math.max(p.x, -44.5);
-    const y1 = W.floor(p.x, p.z); this.base = (this.base ?? y0) + (y1 - (this.base ?? y0)) * Math.min(1, dt * 14); p.y = this.base + 2.6 * u * (1 - u); P.body.yaw += wrap(this.yaw - P.body.yaw) * Math.min(1, dt * 14); P.body.anim.base.t = u * P.body.anim.base.clip.dur;
-    if (u >= 1) { this.base = undefined; p.y = y1; this.mode = null; P.state = 'free'; P.env.loose = 0; P.body.anim.shift = 0; this.aloft = false; this.sfx('land', 0.8); this._makeRoom(); P.body.play(this.speed > 2.6 ? 'run' : 'idle', { fade: 0.14 }); }
-  }
 
   /* ------------------------------------------------------------ over things and up on them */
 
@@ -292,12 +287,12 @@ export class Mover {
     const t = this._stand(p.x + s * (q.d + 0.45), p.z + c * (q.d + 0.45), q.top); if (!t || this._people(p.x + s * (q.d + 0.4), p.z + c * (q.d + 0.4), 0.7)) return false;
     return this._up(p.x, p.z, p.y, yaw, q.d, F.floor(p.x + s * (q.d + 0.45), p.z + c * (q.d + 0.45), q.top + 0.3), q.top, sp);
   }
-  _people(x, z, r) { return this.pos.y < 1.2 && (this.ctx?.bodies || []).some((c) => c !== this.P && c.awake && Math.hypot(c.pos.x - x, c.pos.z - z) < r); }
+  _people(x, z, r) { return this.up < 1.2 && (this.ctx?.bodies || []).some((c) => c !== this.P && c.awake && Math.hypot(c.pos.x - x, c.pos.z - z) < r); }
   _vault(q, yaw, sp, L, h, up) {
     const p = this.pos, x0 = p.x, z0 = p.z, y0 = p.y, s = Math.sin(yaw), c = Math.cos(yaw), v = Math.max(3.3, sp * 1.02), T = clamp(L / v, 0.4, 0.8), side = (this.side = -this.side), um = (q.d + q.end) / 2 / L, lift = Math.max(0.16, q.top - 0.42 - y0), hand = this.hands.R.set(x0 + s * (q.d + 0.1) + c * -0.3 * side, q.top + 0.015, z0 + c * (q.d + 0.1) + s * 0.3 * side);
     this.stats.vaults++; this.P.energy = Math.max(0.03, this.P.energy - 0.002); this.sfx('leap', 2.5); void up;
     const key = side > 0 ? 'hand_R' : 'hand_L';
-    this._do({ clip: side > 0 ? 'vault' : 'vaultR', T, yaw, fade: 0.1, out: v, at: (u, o) => { o.x = x0 + s * L * u; o.z = z0 + c * L * u; const w = u < um ? u / um : (1 - u) / (1 - um); o.y = y0 + (h - y0) * smooth(um, 1, u) + (u < um ? lift : lift + y0 - h > 0 ? lift + (y0 - h) * 0 : lift) * Math.sin(w * Math.PI / 2) ** 0.9; }, hold: (u, R) => { R[key] = { p: hand, w: smooth(0.04, 0.2, u) * (1 - smooth(0.42, 0.62, u)) }; }, then: () => { this.aloft = h > 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); p.y = h; } });
+    this._do({ clip: side > 0 ? 'vault' : 'vaultR', T, yaw, fade: 0.1, out: v, at: (u, o) => { o.x = x0 + s * L * u; o.z = z0 + c * L * u; const w = u < um ? u / um : (1 - u) / (1 - um); o.y = y0 + (h - y0) * smooth(um, 1, u) + (u < um ? lift : lift + y0 - h > 0 ? lift + (y0 - h) * 0 : lift) * Math.sin(w * Math.PI / 2) ** 0.9; }, hold: (u, R) => { R[key] = { p: hand, w: smooth(0.04, 0.2, u) * (1 - smooth(0.42, 0.62, u)) }; }, then: () => { this.aloft = h > this.F.base(p.x, p.z) + 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); p.y = h; } });
     if (this.P.game.high) this.P.game.high.seen('vault'); return true;
   }
   /** Up on to a ledge `d` ahead whose lip is at `lip`; she ends standing at height h. */
@@ -327,7 +322,7 @@ export class Mover {
   /** Nothing under her that she could stand on: a hand finds the nearest edge, late, and it costs her a moment. */
   _scramble(most = 5) {
     const p = this.pos, F = this.F; let best = null, bs = 1e9;
-    for (let r = 0.2; r < most - 0.4; r += 0.2) { for (let a = 0; a < 24; a++) { const yaw = a * 0.2618, x = p.x + Math.sin(yaw) * r, z = p.z + Math.cos(yaw) * r; if (!F.inside(x, z)) continue; const t = F.top(x, z); if (t > p.y + most || t < 1 || !this._stand(x + Math.sin(yaw) * 0.45, z + Math.cos(yaw) * 0.45, t)) continue; const s = r + Math.max(0, t - p.y) * 0.25 + Math.max(0, p.y - t) * 0.5 + (1 - Math.cos(wrap(yaw - this.yaw))) * 0.4; if (s < bs) { bs = s; best = { yaw, r, t }; } } if (best && r > best.r + 0.8) break; }
+    for (let r = 0.2; r < most - 0.4; r += 0.2) { for (let a = 0; a < 24; a++) { const yaw = a * 0.2618, x = p.x + Math.sin(yaw) * r, z = p.z + Math.cos(yaw) * r; if (!F.inside(x, z)) continue; const t = F.top(x, z); if (t > p.y + most || t < F.base(x, z) + 1 || !this._stand(x + Math.sin(yaw) * 0.45, z + Math.cos(yaw) * 0.45, t)) continue; const s = r + Math.max(0, t - p.y) * 0.25 + Math.max(0, p.y - t) * 0.5 + (1 - Math.cos(wrap(yaw - this.yaw))) * 0.4; if (s < bs) { bs = s; best = { yaw, r, t }; } } if (best && r > best.r + 0.8) break; }
     if (!best) return false;
     const s = Math.sin(best.yaw), c = Math.cos(best.yaw), x0 = p.x, y0 = p.y, z0 = p.z, x1 = x0 + s * (best.r - 0.3), z1 = z0 + c * (best.r - 0.3), y1 = best.t - 1.98; this.stats.slips++; this.P.energy = Math.max(0.03, this.P.energy - 0.012); this.P.game.rumble?.(0.6, 0.4, 200); this.sfx('grab'); this.P.game.high?.seen('slip');
     const H = this.hands; H.L.set(x1 + s * 0.33 + c * 0.22, best.t + 0.015, z1 + c * 0.33 - s * 0.22); H.R.set(x1 + s * 0.33 - c * 0.22, best.t + 0.015, z1 + c * 0.33 + s * 0.22);
@@ -396,7 +391,7 @@ export class Mover {
     } else if (this.s <= 0.02 && this.dir < 0) { if (!c.open) this._off(); else if (this.tryT <= 0) { this.tryT = 0.3; const q = this.plan(c.yaw + Math.PI, 2.6, true); if (q) this._launch(q); } }
   }
   /** Down off the bottom of a ladder; and not straight back up it. */
-  _off() { const c = this.c, P = this.P, p = this.pos; this.cool = 0.9; this.mode = null; P.state = 'free'; P.env.loose = 0; P.env.reach = null; p.copy(c.foot); P.body.anim.shift = 0; this.aloft = c.foot.y > 0.1 || !this.W.inWalkable(p.x, p.z, 0.05); if (!this.aloft) this._makeRoom(); P.body.play('idle', { fade: 0.25 }); this.slow = 0; }
+  _off() { const c = this.c, P = this.P, p = this.pos; this.cool = 0.9; this.mode = null; P.state = 'free'; P.env.loose = 0; P.env.reach = null; p.copy(c.foot); P.body.anim.shift = 0; this.aloft = this.up > 0.1 || !this.W.inWalkable(p.x, p.z, 0.05); if (!this.aloft) this._makeRoom(); P.body.play('idle', { fade: 0.25 }); this.slow = 0; }
   /** Hands and feet take the rungs two at a time, left and right in turn. */
   _rungs(c, w) {
     const R = (this.P.env.reach = {}), f = c.f, H = this.hands, q = _b;
@@ -447,14 +442,14 @@ export class Mover {
 
   /** What the camera should know (FollowCam.update). */
   view(moving) {
-    const p = this.pos, M = this.mode, b = this.R.belfry, bell = !M && p.y > 11 && Math.hypot(p.x - b.x, p.z - b.z) < 2.4, high = !this.owns || bell ? 0 : smooth(1.5, 4.5, p.y), away = M === 'climb' || M === 'rope';
-    return { near: bell ? 2.7 : 0, moving: M ? 2 : moving, yaw: M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, up: high, swing: M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, fall: M === 'air' || M === 'slide' || M === 'rope' ? 1 : 0, pitch: bell ? 0.02 : high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null, vista: !bell && !moving && !M && p.y > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
+    const p = this.pos, M = this.mode, b = this.R.belfry, bell = !M && p.y > 11 && Math.hypot(p.x - b.x, p.z - b.z) < 2.4, up = this.up, high = !this.owns || bell ? 0 : smooth(1.5, 4.5, up), away = M === 'climb' || M === 'rope';
+    return { near: bell ? 2.7 : 0, moving: M ? 2 : moving, yaw: M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, up: high, swing: M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, fall: M === 'air' || M === 'slide' || M === 'rope' ? 1 : 0, pitch: bell ? 0.02 : high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null, vista: !bell && !moving && !M && up > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
   }
 
   /* ------------------------------------------------------------ what the button would do */
 
   look() {
-    const P = this.P; if (P.state !== 'free' || this.mode || this.pos.x < -44 || this.pos.x > 400) return (this.hint = null);
+    const P = this.P; if (P.state !== 'free' || this.mode || this.pos.x > 400) return (this.hint = null);
     const yaw = P.body.yaw, p = this.pos, c = this._climbAt(yaw, 1.15, 0.15), names = { ladder: 'Climb', rungs: 'Climb', pipe: 'Climb the pipe', trellis: 'Climb the trellis', lift: 'Ride the hoist' };
     const r = this._ropeAt(), h = !c && this._climbHead(yaw); if (r && ((!c && !h) || Math.cos(wrap(r.yaw - yaw)) > 0.4)) return (this.hint = 'Slide down the line');
     if (c) return (this.hint = names[c.kind]);
