@@ -25,7 +25,7 @@ export function cast3(S, id, tg, k, ghost, again) {
     if (U.hold) return;
     U.hold = { t: 0, T: (f === 'snooze' ? 4 : 2) * (ghost ? 0.5 : 1), L: [], k, strike: f === 'strike', fast: f === 'snooze' };
     S.emit('uphold', { x: p.x, z: p.z, T: U.hold.T });
-  } else if (id === 'snail') {
+  } else if (id === 'grower') {
     const o = { near: 0.9, t: 0.35, k: k * 1.25, ...(f === 'ripe' ? { ripe: 1 } : {}) };
     if (f === 'bed' && !ghost) for (const s of [-1.7, 0, 1.7]) plant(S, ...ahead(S, s ? 2.1 : 2.6, s), o);
     else if (!plant(S, ...ahead(S, ghost ? 0 : 2.4), o)) {

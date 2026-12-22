@@ -1500,7 +1500,7 @@ class Joiner extends Foe {
     } else this.hd.y += 0.45 - lo * 0.4;
     this.hold(this.sword, this.hd, this.dd, dt, e.st === 'act' ? 60 : 15);
     this.arm(this.ar[0], 0.24, sh, this.sword.position, 1);
-    this.sword.visible = !(bend && (act || hot(e)));
+    this.sword.visible = !(bend && (act || hot(e))) && !e.bare;
     // the other hand has the string
     const up = trail ? (hot(e) ? 1.1 * w : 0.9) : 0;
     this.L(-1.05 - 0.05 * sin(t * 1.5), 1.75 + up - lo * 1.0, 0.75 + up * 0.35, F);
@@ -1586,9 +1586,9 @@ class Joiner extends Foe {
 Object.assign(RIGS, {
   clay: (s) => new Clay(s),
   clock: (s) => new Clock(s),
-  snail: (s) => new Snail(s),
+  grower: (s) => new Snail(s),
   onion: (s) => new Onion(s),
   joiner: (s) => new Joiner(s),
 });
-Object.assign(INKCOL, { clay: 0xe8774c, clock: 0xe83a72, snail: 0xffb93d, onion: 0xf4a63c, joiner: 0xffd84a });
+Object.assign(INKCOL, { clay: 0xe8774c, clock: 0xe83a72, grower: 0xffb93d, onion: 0xf4a63c, joiner: 0xffd84a });
 export { A as _A };

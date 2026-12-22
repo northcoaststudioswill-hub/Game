@@ -22,7 +22,7 @@ Object.assign(LAND, {
   glass: { kind: 'oval', x: 11, z: 7.6, up: 'glass' },
   boards: { kind: 'bar', x: 12, z: 4.7, r: 0.35, up: 'boards', lo: -8, hi: 6, dir: 1, next: 5 },
 });
-Object.assign(HOMEGROUND, { clay: 'wheel', clock: 'wheel', snail: 'glass', onion: 'glass', joiner: 'boards' });
+Object.assign(HOMEGROUND, { clay: 'wheel', clock: 'wheel', grower: 'glass', onion: 'glass', joiner: 'boards' });
 
 // ================================================================ starting
 export function blank(S) {
@@ -42,7 +42,7 @@ function begin(S) {
     for (let i = 0; i < 3; i++)
       plant(S, Math.sin(a + (i * TAU) / 3) * 5.4, Math.cos(a + (i * TAU) / 3) * 3.6 - 0.4, { t: 2, hp: 2 });
   }
-  if (p.lesson.snail)
+  if (p.lesson.grower)
     for (const s of [-1, 1]) {
       const a = p.a + s * 1.25;
       plant(S, p.x + Math.sin(a) * 2.6, p.z + Math.cos(a) * 2.6, { t: 0.3, near: 1.1 });

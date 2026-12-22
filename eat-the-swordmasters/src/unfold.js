@@ -28,6 +28,8 @@ export const STEPS = [
   { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // the raft: another way to go altogether
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
+  // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
+  { id: 'upper', at: 'home', since: 3, when: (c) => c.ended && c.has('tides') && (((c.led || {}).deeds || {}).won || 0) >= 2 },
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
 ];
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it

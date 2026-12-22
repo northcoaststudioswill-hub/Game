@@ -13,7 +13,7 @@ Object.assign(GIFTS, UPGIFTS);
 Object.assign(TELL, {
   clay: 'You tell it about a cup.',
   clock: 'You tell it about a minute.',
-  snail: 'You tell it about a lettuce, by name.',
+  grower: 'You tell it about a lettuce, by name.',
   onion: 'You tell it about crying. It asks where you do it.',
   joiner: 'You tell it about the step.',
 });
@@ -82,7 +82,7 @@ export const HEARDUP = {
       ],
     },
   },
-  snail: {
+  grower: {
     clay: {
       ate: ['He did my pots. He did every one of these. They have all got a thumb in.', 'I shall not be able to turn them round now. I shall see it every time.'], // prettier-ignore
       spared: ['He has sent up nine pots and a saucer. He says that you dented him.', 'He says it as if you had given him a medal. I have put a little less on, today.'], // prettier-ignore
@@ -117,7 +117,7 @@ export const HEARDUP = {
     },
   },
   joiner: {
-    snail: {
+    grower: {
       ate: [
         'He was going to do me a window box. For when it is done.',
         'I had left a gap for it. I expect I can put a step there.',
@@ -157,7 +157,7 @@ export function hello(k, run, led, o) {
 export const PHASE = {
   clay: ['He starts again from the lump'],
   clock: ['She has wound herself up'],
-  snail: ['He has seen what you did to the bed'],
+  grower: ['He has seen what you did to the bed'],
   onion: ['One coat off', 'And that one. There is not much of him left'],
   joiner: ['And one more', 'And one more, and one more'],
 };
@@ -280,7 +280,7 @@ export const ALONG = {
     M: 'Many Coats hears the hammer and says, there, that is all right, then. He goes on saying it.',
     G: 'There is a coat on the line. You had thought that you had eaten all of him.',
   },
-  snail: {
+  grower: {
     D: 'The Under-Gardener moves the lettuces out of your way, one at a time, by name. It is dark when you get out.',
     U: 'The Under-Gardener set off on Tuesday, so as to be there on time. He has brought the lettuces that were well enough.',
     M: 'The Under-Gardener looks up. He says that it will want something growing up it. He has gone to see what he has.',
@@ -317,6 +317,7 @@ export const ALONG = {
     G: 'There is one seat with the light still on it. Somebody has left a programme. It has your name in it, spelled right.',
   },
   thread: {
+    GD: 'You put your end down to get your breath, by her loom, on the left of it. You wait to be told that it is their side.',
     D: 'The Twice-Born take an end each, and walk one behind the other. Neither of them looks round to check.',
     U: 'The Twice-Born come up side by side. The stair is only wide enough for one. They do it anyway.',
     M: 'The Twice-Born stop, and look at the ceiling, and then at each other. “Was that you?” they both say.',
@@ -354,7 +355,7 @@ export const ALONG = {
   },
 };
 const FLOORSAY = {
-  glass: ['snail', 'onion', 'The door has been left open. Things have started to come out of it, one leaf at a time.'],
+  glass: ['grower', 'onion', 'The door has been left open. Things have started to come out of it, one leaf at a time.'],
   wheel: ['clay', 'clock', 'The floor is going round, with nobody on it.'],
   stair: ['first', null, 'There is a space where a chair was.'],
   deep: ['lamp', 'moth', 'There is a light on, over nothing in particular.'],
@@ -379,7 +380,13 @@ export function finale(id, K) {
     if (!L.length) return say(none, { at: 'walk', f, who: [], gone: [] });
     // whoever is alive has the first word
     L.sort((x, y) => here(y) - here(x));
-    for (const k of L) say(ALONG[k][here(k) ? M : 'G'], { at: 'walk', f, who: here(k) ? [k] : [], gone: here(k) ? [] : [k] });
+    for (const k of L)
+      say(ALONG[k][here(k) ? M : ALONG[k]['G' + M] ? 'G' + M : 'G'], {
+        at: 'walk',
+        f,
+        who: here(k) ? [k] : [],
+        gone: here(k) ? [] : [k],
+      });
   };
   const all = K.home.length + K.coast.length;
   if (id === 'more') {
@@ -494,7 +501,7 @@ export const PAGE = {
 Object.assign(NAG, {
   clay: ['It does not have to be today.', '*He is making a small pot of what you said that you would do.*'],
   clock: ['There was something you were going to do. I have it down for half past.'],
-  snail: ['I do not like to ask twice. *He asks the lettuce to ask you.*'],
+  grower: ['I do not like to ask twice. *He asks the lettuce to ask you.*'],
   onion: ['It is fine if you have not done it.', '*It is not fine.*'],
   joiner: ['Whenever you have a minute. I have measured it for you.'],
 });
@@ -589,7 +596,7 @@ Object.assign(TALK, {
       full: ['There are so many of you that somebody is always late. I am in heaven.'],
     },
   },
-  snail: {
+  grower: {
     here: 'A glasshouse has come down the beach in the night. It has left a trail',
     steps: [
       [
@@ -671,7 +678,7 @@ Object.assign(TALK, {
       died: ['You were lying there and I put a coat on you. And then another coat. They could not find you for some time.'],
       clean: ['You are not hurt? You are not hurt AT ALL?', '*You will have to come back later.*'],
       ate: {
-        snail: ['He used to say, a drop to the left, if you do not mind. He was so tactful.'],
+        grower: ['He used to say, a drop to the left, if you do not mind. He was so tactful.'],
         cook: ['She put me down again. She did not have to do that.'],
         any: [
           'I have done theirs as well as mine. I am getting through them. It is only that there were such a lot of them inside.',
@@ -719,7 +726,7 @@ Object.assign(TALK, {
       died: ['Went through one of mine, did you? *He has gone to look at every one of them.* It was not the step. I have checked. It was not the step.'], // prettier-ignore
       clean: ['All the way up and you did not so much as scuff it.'],
       ate: {
-        snail: ['There is a box up there with a gap behind it. It was for him to put something in.'],
+        grower: ['There is a box up there with a gap behind it. It was for him to put something in.'],
         clock: ['I shall not know when to stop, now.', '*He hears himself say it.*'],
         any: ['I am making something for them. It is a bench. I do not know who is going to tell me when it is long enough.'],
       },
@@ -752,13 +759,13 @@ for (const [k, L] of Object.entries({
 MOMENTS.push(
   { id: 'clay-cook-1', who: ['clay', 'cook'], lines: [['cook', 'Who made this?'], ['clay', 'I did.'], ['cook', 'It has a hole in it.'], ['clay', 'It has a HANDLE in it.'], ['', 'She turns it round. She puts a tentacle through it. There is a pause.'], ['cook', 'I will take nine.']] }, // prettier-ignore
   { id: 'clock-toad-1', who: ['clock', 'toad'], lines: [['clock', 'Have you decided?'], ['toad', 'Not yet.'], ['clock', 'No.'], ['', 'It gets dark. It gets light again.'], ['clock', 'I could sit here for ever.'], ['toad', 'I find in favour of that.']] }, // prettier-ignore
-  { id: 'snail-reed-1', who: ['snail', 'reed'], lines: [['snail', 'May I?'], ['', 'He puts a very small fence round her foot.'], ['reed', 'What are you expecting to come up?'], ['snail', 'I never like to say.'], ['', 'She stands extremely still. She has never been anybody’s before.']] }, // prettier-ignore
+  { id: 'grower-reed-1', who: ['grower', 'reed'], lines: [['grower', 'May I?'], ['', 'He puts a very small fence round her foot.'], ['reed', 'What are you expecting to come up?'], ['grower', 'I never like to say.'], ['', 'She stands extremely still. She has never been anybody’s before.']] }, // prettier-ignore
   { id: 'onion-moth-1', who: ['onion', 'moth'], lines: [['moth', 'How do you do it? The real ones?'], ['onion', 'I just think about somebody going home.'], ['moth', 'Going home sad?'], ['onion', 'No, just going home.'], ['', 'They are both off. It is in the second act now.']] }, // prettier-ignore
   { id: 'clay-clock-1', who: ['clay', 'clock'], lines: [['clay', 'It is a wheel.'], ['clock', 'It is a face.'], ['clay', 'It goes round.'], ['clock', 'So do I.'], ['', 'They have been saying this to each other for two hundred years. It is how they say good morning.']] }, // prettier-ignore
   { id: 'joiner-first-1', who: ['joiner', 'first'], lines: [['joiner', 'You had my chair.'], ['first', 'I thought that it was a throne.'], ['joiner', 'It was for the nails.'], ['', 'It laughs. It has never done that before. Several people come out to see what has broken.'], ['first', 'All that TIME.']] }, // prettier-ignore
   { id: 'joiner-puppet-1', who: ['joiner', 'puppet'], lines: [['puppet', 'You are made of WOOD!'], ['joiner', 'So are you.'], ['puppet', 'Are you my DAD?'], ['', 'The Joiner looks at him, with his head very level.'], ['joiner', 'I could do you a better knee.'], ['puppet2', 'He would like that, dear. So would I.']] }, // prettier-ignore
   { id: 'onion-abbot-1', who: ['onion', 'abbot'], lines: [['abbot', 'I have been hit by the sea every day of my life.'], ['onion', 'That must have been awful.'], ['abbot', 'It was perfectly all right.'], ['', 'He thinks about it.'], ['abbot', 'It was awful.'], ['', 'He is lent a coat. It does not fit over the shell. He wears it as a hat.']] }, // prettier-ignore
-  { id: 'joiner-snail-1', need: 'joiner-first-1', who: ['joiner', 'snail'], lines: [['snail', 'I had thought, something up the banister. A climber.'], ['joiner', 'How long does it take?'], ['snail', 'It does not finish.'], ['', 'He holds that up to the light, and looks along it.'], ['joiner', 'And that is all right, is it?'], ['snail', 'It is the whole idea.']] }, // prettier-ignore
+  { id: 'joiner-grower-1', need: 'joiner-first-1', who: ['joiner', 'grower'], lines: [['grower', 'I had thought, something up the banister. A climber.'], ['joiner', 'How long does it take?'], ['grower', 'It does not finish.'], ['', 'He holds that up to the light, and looks along it.'], ['joiner', 'And that is all right, is it?'], ['grower', 'It is the whole idea.']] }, // prettier-ignore
 );
 // what he has put up on the beach since you were last here. One thing a visit, and then he only mends them
 export const MADE = [

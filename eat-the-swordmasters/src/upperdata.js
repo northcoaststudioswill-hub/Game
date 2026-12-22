@@ -303,7 +303,7 @@ export const UPPER = {
     ],
   },
   // Get behind something.
-  snail: {
+  grower: {
     name: 'The Under-Gardener',
     epithet: 'There is no Over-Gardener. He has asked',
     hp: 1240,
@@ -519,19 +519,19 @@ export const UPPER = {
   },
 };
 export const isUpper = (k) => Object.hasOwn(UPPER, k);
-export const UPSEATS = [['clay', 'clock'], ['snail', 'onion'], ['joiner']];
+export const UPSEATS = [['clay', 'clock'], ['grower', 'onion'], ['joiner']];
 
 export const UPTECHS = {
   clay: { name: 'Round and Round', from: 'Uncle Slip', desc: 'Everyone near you is carried round you, faster and faster, and then you let go.' },
   clock: { name: 'Half a Moment', from: 'Half Past', desc: 'It stops being any time at all, for two seconds. Whatever you did in them happens afterwards, all at once.' },
-  snail: { name: 'Forcing', from: 'The Under-Gardener', desc: 'Something comes up in front of you. Nothing in a straight line gets past it. Cut it down and it falls on somebody.' },
+  grower: { name: 'Forcing', from: 'The Under-Gardener', desc: 'Something comes up in front of you. Nothing in a straight line gets past it. Cut it down and it falls on somebody.' },
   onion: { name: 'Another Coat', from: 'Many Coats', desc: 'You put on three coats. Each takes one blow for you, and comes off hard.' },
   joiner: { name: 'One More', from: 'The Joiner', desc: 'Whatever art you used last happens again, and a third harder. If you have used none, you find a hammer.' },
 }; // prettier-ignore
 export const UPLESSONS = {
   clay: { name: 'It Comes Round', desc: 'Slip through a blow and a pot goes back the other way, at whoever threw it.' },
   clock: { name: 'In Time', desc: 'Every fourth cut that lands, lands again a moment later.' },
-  snail: { name: 'Somewhere to Stand', desc: 'Every fight starts with two tall things growing near you. Hide behind them, or cut them down on somebody.' },
+  grower: { name: 'Somewhere to Stand', desc: 'Every fight starts with two tall things growing near you. Hide behind them, or cut them down on somebody.' },
   onion: { name: 'Wear Something', desc: 'You start every fight in a coat. The first blow only gets the coat.' },
   joiner: { name: 'Good Enough', desc: 'Everybody’s stance breaks an eighth sooner. You had been hitting it more than you needed to.' },
 }; // prettier-ignore
@@ -544,7 +544,7 @@ export const UPFORKS = {
     { id: 'snooze', name: 'Snooze', desc: 'Four seconds of it, and you move faster.' },
     { id: 'strike', name: 'Striking', desc: 'When it starts again it strikes, once for every blow you saved up.' },
   ],
-  snail: [
+  grower: [
     { id: 'bed', name: 'A Whole Bed', desc: 'Three of them, in a row.' },
     { id: 'ripe', name: 'Ripe', desc: 'It does not wait for you. It picks somebody, and falls on them, much harder.' },
   ],
@@ -559,13 +559,13 @@ export const UPFORKS = {
 }; // prettier-ignore
 export const UPDUETS = [
   { id: 'fair', of: ['reed', 'clay'], name: 'All the Fun', desc: 'You cross the room, and everybody goes round behind you.' },
-  { id: 'hedge', of: ['cut', 'snail'], name: 'Hedging', desc: 'The tide goes out, and something comes up all along it.' },
+  { id: 'hedge', of: ['cut', 'grower'], name: 'Hedging', desc: 'The tide goes out, and something comes up all along it.' },
   { id: 'soup', of: ['cook', 'onion'], name: 'Onion Soup', desc: 'Every coat you own, and all of them steaming.' },
 ];
 export const UPGIFTS = {
   cup: { name: 'A cup, slightly out of round', desc: '+15 health for the next hunt', from: 'clay', max: 15 },
   key: { name: 'A winding key', desc: 'One more art charge to start the next hunt', from: 'clock', meter: 1 },
-  bean: { name: 'A bean', desc: 'You start the next hunt with Taproot', from: 'snail', mut: 'root' },
+  bean: { name: 'A bean', desc: 'You start the next hunt with Taproot', from: 'grower', mut: 'root' },
   hanky: { name: 'A very large handkerchief', desc: '+12 health for the next hunt', from: 'onion', max: 12 },
   pencil: { name: 'A flat pencil', desc: 'You start the next hunt with Long Arm', from: 'joiner', mut: 'long' },
 };

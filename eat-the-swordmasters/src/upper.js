@@ -237,7 +237,7 @@ export function choices(run, led) {
 }
 // everything the end has to know, worked out once, as plain data
 export function reckon(run, led, home, o = {}) {
-  const all = ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first', 'clay', 'clock', 'snail', 'onion'],
+  const all = ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first', 'clay', 'clock', 'grower', 'onion'],
     m = led.m || {},
     was = (k) => (run.spared || []).includes(k) || (home.includes(k) && !(run.eaten || []).includes(k)),
     ate = (k) => !was(k) && ((run.eaten || []).includes(k) || (m[k] && m[k].ate > 0));
