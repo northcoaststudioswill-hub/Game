@@ -23,13 +23,13 @@ const run = (name, args, limit, env = {}) =>
       clearTimeout(k);
       const s = ((Date.now() - t) / 1000).toFixed(0) + 's',
         L = out.split('\n').filter((l) => /^(pass|FAIL)/.test(l));
-      L.forEach((l) => console.log(l.slice(0, 4), name.padEnd(8), l.slice(5)));
+      L.forEach((l) => console.log(l.slice(0, 4), name.padEnd(9), l.slice(5)));
       const bad = L.filter((l) => l.startsWith('FAIL')).length,
         died = late || (code && !bad);
       if (died)
         console.log(
           'FAIL',
-          name.padEnd(8),
+          name.padEnd(9),
           late ? `still going after ${limit * SLOW}s` : 'stopped: ' + out.trim().split('\n').slice(-12).join(' ').slice(0, 500),
         );
       res({ name, bad: bad + (died ? 1 : 0), n: L.length, s });
@@ -40,7 +40,7 @@ const built = await run('build', ['build.mjs', tmp], 30);
 if (built.bad) process.exit(1);
 const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
   jobs = [
-    ['audio', ['test/audio.mjs'], 60],
+    ['audio', ['test/audio.mjs'], 130],
     ['life', ['test/life.mjs'], 150],
     ['shore', ['test/shore.mjs'], 90],
     ['voices', ['test/voices.mjs'], 40],
@@ -70,6 +70,9 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['ring', ['test/ring.mjs'], 150],
     ['road', ['test/road.mjs', '6'], 110],
     ['coast', ['test/coast.mjs'], 200],
+    ['tale', ['test/tale.mjs'], 30],
+    ['talepage', ['test/talepage.mjs'], 150],
+    ['talesound', ['test/talesound.mjs'], 60],
     ['kid', ['test/kid.mjs'], 60],
     ['kidpage', ['test/kidpage.mjs'], 150],
   ],

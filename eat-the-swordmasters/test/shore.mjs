@@ -108,6 +108,7 @@ const open = async (save, o = {}) => {
     window.requestAnimationFrame = () => 0;
     const G = window.__ets,
       r = G.R.render;
+    G.story.mute = 1; // the story has a test of its own
     window.t = (n) => {
       G.R.render = () => {};
       for (let i = 0; i < n; i++) G.step(1 / 60);

@@ -690,7 +690,7 @@ const FXS = {
       S = profile(o.w);
     strike(t, p * 0.96, S, 1, 0.84 * (0.62 + 0.38 * (GIVE[m] ?? 1)));
     body(m, t + 0.004, p * 0.84, 0.72);
-    if (S.two) strike(t + S.two, p * 1.08, S, 1, 0.5);
+    if (S.two) strike(t + S.two, p * 1.08, S, 1, 0.3);
     // what it did to them, a moment later
     nz(t + 0.05, 0.16, 520 * p, { f2: 170, g: 0.3, q: 2.4 });
   },

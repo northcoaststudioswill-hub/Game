@@ -21,7 +21,8 @@ export const done = async (b) => {
   process.exit(bad ? 1 : 0);
 };
 // still: stop the page's own frames; then adv(n) steps n sixtieths of a second and draws only the last
-export async function open(b, { still = true, save, init, keep = false, ...o } = {}) {
+// story: let it turn its pages when you come home. Everything that is not about the story would rather it did not
+export async function open(b, { still = true, save, init, keep = false, story = false, ...o } = {}) {
   if (openPage && !keep)
     await openPage
       .context()
@@ -43,6 +44,7 @@ export async function open(b, { still = true, save, init, keep = false, ...o } =
     await p.reload();
   }
   await p.waitForFunction(() => window.__ets);
+  if (!story) await p.evaluate(() => (window.__ets.story.mute = 1));
   if (still) await freeze(p);
   return p;
 }

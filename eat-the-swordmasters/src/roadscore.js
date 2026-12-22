@@ -27,7 +27,7 @@ Object.assign(THEMES, {
   },
   // a round. Somebody on the other side is always half a bar behind
   ring: {
-    gain: 0.95, bpm: 108, bar: 16, cuts: [0, 8], root: 53, mode: 'major', lead: 'wood', oct: 1, pad: null, comp: 'gut',
+    gain: 1.1, bpm: 108, bar: 16, cuts: [0, 8], root: 53, mode: 'major', lead: 'wood', oct: 1, pad: null, comp: 'gut',
     A: '0/4 2/2 4/2 3/4 1/4 | 2/8 0/8 | 4/4 2/2 0/2 1/4 3/4 | 2/12 ./4 | 0/4 2/2 4/2 5/4 3/4 | 4/8 2/8 | 1/4 3/4 4/4 1/4 | 0/12 ./4',
     a: '0 4|0 0|0 4|0 0|0 3|0 0|4 4|0 0',
     B: '7/8 4/8 | 5/6 4/2 3/8 | 4/8 2/8 | 3/6 2/2 1/8 | 5/8 7/8 | 4/6 2/2 0/8 | 1/4 3/4 4/8 | 0/12 ./4',

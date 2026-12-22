@@ -18,7 +18,7 @@ const wait = async (p, f, n = 200) => {
 };
 // ---------------------------------------------------------------- a new player, for the first two homecomings
 {
-  const p = await open(b, { viewport: { width: 1280, height: 720 } });
+  const p = await open(b, { story: true, viewport: { width: 1280, height: 720 } });
   const r = await p.evaluate(async () => {
     const G = __ets,
       $ = (s) => document.querySelector(s),
@@ -105,7 +105,7 @@ for (const [w, h] of [
   [1280, 720],
   [390, 844],
 ]) {
-  const p = await open(b, { viewport: { width: w, height: h }, save: save(ALL, T({ open: { bite: 0, student: 1, chair: 2, water: 3 }, shut: { bite: 1, student: 2, chair: 3 } }), { ends: { school: 1 } }) }); // prettier-ignore
+  const p = await open(b, { story: true, viewport: { width: w, height: h }, save: save(ALL, T({ open: { bite: 0, student: 1, chair: 2, water: 3 }, shut: { bite: 1, student: 2, chair: 3 } }), { ends: { school: 1 } }) }); // prettier-ignore
   const r = await p.evaluate(() => {
     const G = __ets,
       out = [],
@@ -166,7 +166,7 @@ for (const [w, h] of [
       { width: 960, height: 540 },
       { width: 390, height: 700 },
     ]) {
-      const p = await open(b, { save: s, viewport: v });
+      const p = await open(b, { story: true, save: s, viewport: v });
       const r = await p.evaluate(() => {
         const G = __ets,
           r = [];
@@ -190,7 +190,7 @@ for (const [w, h] of [
 }
 // ---------------------------------------------------------------- people: carry something, fight somebody, and what stays
 {
-  const p = await open(b, { viewport: { width: 960, height: 540 }, save: save(ALL, T({ open: { bite: 0, student: 1, chair: 2, water: 3, raft: 3, step: 3, night: 9 }, shut: { bite: 1, student: 2, chair: 3, water: 9, raft: 5, step: 6 }, arc: { reed: { i: 1 }, cook: { i: 1 } } }), { ends: { school: 1, tide: 1, supper: 1 }, led: { tide: { best: 1, open: 1, below: 1, heard: { pool: 1 } } } }) }); // prettier-ignore
+  const p = await open(b, { story: true, viewport: { width: 960, height: 540 }, save: save(ALL, T({ open: { bite: 0, student: 1, chair: 2, water: 3, raft: 3, step: 3, night: 9 }, shut: { bite: 1, student: 2, chair: 3, water: 9, raft: 5, step: 6 }, arc: { reed: { i: 1 }, cook: { i: 1 } } }), { ends: { school: 1, tide: 1, supper: 1 }, led: { tide: { best: 1, open: 1, below: 1, heard: { pool: 1 } } } }) }); // prettier-ignore
   await p.evaluate(() => {
     window.talk = (k, pick = 0) => {
       const S = __ets.shore;
@@ -292,7 +292,7 @@ for (const [w, h] of [
     r.two = A().st;
     const P = G.shore.things.find((t) => t.id === 'pell'),
       me = G.sim.p;
-    Object.assign(me, { x: P.x - 2, z: P.z + 1 });
+    Object.assign(me, { x: P.x + 1.1, z: P.z + 0.6 });
     for (let i = 0; i < 40 && G.panel !== 'talk'; i++) {
       key('KeyJ');
       adv(4, null, false);
@@ -334,7 +334,7 @@ for (const [w, h] of [
 // ---------------------------------------------------------------- two weeks away
 {
   const s = save(['reed', 'cook'], T({ open: { bite: 0, student: 1 }, shut: { bite: 1 }, at: Date.now() - 15 * 864e5 })),
-    p = await open(b, { save: { ...s, run: { v: 2, floor: 2, room: 1, eaten: [], spared: ['reed'], seats: ['reed', 'cook', 'thread', 'lamp', 'first'], deeds: { kill: 5 }, deaths: 1, time: 100, diff: 'swim', p: { hp: 80, max: 100 } } } }); // prettier-ignore
+    p = await open(b, { story: true, save: { ...s, run: { v: 2, floor: 2, room: 1, eaten: [], spared: ['reed'], seats: ['reed', 'cook', 'thread', 'lamp', 'first'], deeds: { kill: 5 }, deaths: 1, time: 100, diff: 'swim', p: { hp: 80, max: 100 } } } }); // prettier-ignore
   const r = await p.evaluate(() => {
     const G = __ets,
       $ = (e) => document.querySelector(e);
@@ -352,7 +352,7 @@ for (const [w, h] of [
     r.join() === 'cards,Where you were,3,2,fight',
     r,
   );
-  const p2 = await open(b, { save: s }),
+  const p2 = await open(b, { story: true, save: s }),
     r2 = await p2.evaluate(() => {
       const G = __ets;
       adv(20);
@@ -371,7 +371,7 @@ for (const [w, h] of [
   const base = { open: { bite: 0, student: 1, chair: 2, water: 3, raft: 3, step: 4, night: 9 }, shut: { bite: 1, student: 2, chair: 3, water: 9, raft: 5, step: 6 }, arc: { pell: { i: 4, end: 'keep' } } }, // prettier-ignore
     o = { ends: { eater: 1, tide: 1, supper: 1 }, led: { tide: { best: 1, open: 1, below: 1, heard: { pool: 1 } } } };
   for (const above of [0, 1]) {
-    const p = await open(b, { save: save(['reed', 'cook', 'toad'], T(base), o) });
+    const p = await open(b, { story: true, save: save(['reed', 'cook', 'toad'], T(base), o) });
     const r = await p.evaluate((above) => {
       const G = __ets,
         seen = [];

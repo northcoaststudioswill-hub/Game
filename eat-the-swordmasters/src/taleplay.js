@@ -52,6 +52,7 @@ export class Story {
   // ------------------------------------------------------------ coming home
   // what unfold.js is told is waiting
   due() {
+    if (this.mute) return null; // tests that are about something else
     const t = this.t;
     return T.step(t, T.due(t, this.facts()));
   }
@@ -294,6 +295,7 @@ export class Story {
     P.did(this.t, k);
     this.save();
     this.up = { ...this.up, won };
+    this.c.ring.close();
     this.c.home({ from: 'ring', tale: 1 });
   }
   // back on the shore, and they have something to say about it
