@@ -7,6 +7,7 @@ import { C, V, G, ink, part, Strands, clamp, lerp, damp, TAU, lathe, ball, blade
 import { batch, unbatch } from './batch.js';
 import { INKCOL } from './rigs.js';
 import { grow } from './grow.js';
+import { finish } from './widefx.js';
 const { sin, cos, PI, max, min, abs, hypot, random } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u)),
   back = (u) => ((u = clamp(u, 0, 1) - 1), 1 + 2.7 * u * u * u + 1.7 * u * u), // arrives, goes a little past, comes home
@@ -423,6 +424,7 @@ export class Payoff {
     this.A.play('last');
     this.through(e.x, e.z, v.a + (random() < 0.5 ? 0.35 : -0.35), 17, 0xffffff, 1.15, 0.62, 0.5);
     this.fx.burst(e.x, 1.1, e.z, 26, v.a, 0.7, 15, col, { spl: 1, s: 0.15, up: 4, T: 0.9 });
+    finish(v, s, e);
     this.pull = { x: (e.x + p.x) / 2, z: (e.z + p.z) / 2, t: 0, T: 0.95, k: 0.34 };
     this.flick = 1;
   }

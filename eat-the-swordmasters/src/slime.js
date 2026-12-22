@@ -82,6 +82,13 @@ if(k<1.5){vec2 q=p*vec2(.98,1.12+.1*sin(p.x*4.));l=length(q);if(l>.95)return vec
 if(k<2.5){float x=p.x,h=.62*(1.-abs(x+.1));float a=step(abs(p.y),.09)*step(abs(x),.8)+step(abs(p.y),h)*step(fract(x*3.4),.42)*step(abs(x+.12),.5)+step(length(p-vec2(.66,0.)),.27)-step(length(p-vec2(.7,.06)),.09);a+=step(abs(x+.82),.14)*step(abs(p.y),.34);return vec4(c,step(.5,a));}
 if(k<3.5){float w=.24*(1.-pow(abs(p.x),2.5));float a=step(abs(p.y),w);return vec4(abs(p.y)>w-.08?D:p.y>0.?vec3(1.):c,a*step(abs(p.x),.97));}
 if(k<4.5){float a=step(.36,l)*step(l,.92);return vec4(l>.8||l<.48?D:c,a);}
+if(k>5.5){float x=p.x,y=p.y,a=0.;vec3 r=c;
+if(k<6.5){a=step(abs(y),.085)*step(abs(x+.35),.6);float o=length(vec2((x-.5)/.46,y/.3));a+=step(o,1.);r=o<1.&&abs(x-.5)<.07?vec3(1.):o>.76&&o<1.?D:c;}
+else if(k<7.5){float o=length(p-vec2(0.,-.34)),q=abs(length(p-vec2(-.42,.3))-.42);a=step(o,.52)+step(q,.075)*step(0.,y-.12)+step(abs(x),.12)*step(abs(y-.2),.12);r=o<.52?(abs(y+.34)<.07?vec3(1.,.95,.8):o>.42?D:c):vec3(1.,.93,.85);}
+else if(k<8.5){a=step(abs(x),.88)*step(abs(y),.58);float v=abs(y-.52+abs(x)*.75);r=length(p-vec2(0.,-.06))<.2?vec3(1.,.18,.3):v<.07||abs(x)>.79||abs(y)>.49?vec3(.35,.2,.5):vec3(1.,.96,.86);}
+else if(k<9.5){vec2 e=p-vec2(0.,.34);float an=atan(e.x,-e.y);a=step(abs(length(e)-.4),.14)*(1.-step(-2.9,an)*step(an,-.35))+step(abs(x),.14)*step(abs(y+.24),.2)+step(length(p-vec2(0.,-.76)),.19);}
+else{float w1=.2*(1.-pow(abs(x-.08),2.5)),w2=.2*(1.-pow(abs(x+.08),2.5));float g=step(abs(y-.24),w1)*step(abs(x-.08),.92),h=step(abs(y+.24),w2)*step(abs(x+.08),.92);a=g+h*step(.3,fract(x*4.));r=g>.5?vec3(.2,.13,.5):c;}
+return vec4(r,step(.5,a));}
 float an=atan(p.x,p.y+.75);l=length(p-vec2(0.,-.75));float a=step(l,1.5+.08*cos(an*18.))*step(abs(an),.78);return vec4(fract(an*2.9+.5)<.24||l>1.4?D:c,a);}
 bool u0(vec2 v){return dot(v,v)>.2;}
 void main(){
@@ -285,7 +292,7 @@ export class Goo {
   // something goes in. T: seconds it lasts, or 0 to stay
   put(shape, col, r, T = 40, from = null) {
     if (this.items.length >= ITEMS) {
-      const i = this.items.findIndex((q) => q.T);
+      const i = this.items.findIndex((q) => q.T && q !== this.tok);
       this.items.splice(i < 0 ? ITEMS - 1 : i, 1);
     }
     const c = C(col),
@@ -307,6 +314,13 @@ export class Goo {
     return q;
   }
   // it goes down: a lump up the mouth arms, a full head, and there it is, looking out
+  // the sword you are carrying, and a small idea of it inside you
+  token(id, col) {
+    if (this.tok) this.items = this.items.filter((q) => q !== this.tok);
+    this.tok = null;
+    const k = { oar: 6, clapper: 7, reply: 8, question: 9, after: 10 }[id];
+    if (k) this.tok = this.put(k, col, 0.24, 0);
+  }
   swallow(shape, col, r) {
     this.gulp = 0;
     for (let i = 8; i < 14; i++) this.bul[i] = -0.05 * (i % 3);
@@ -606,7 +620,7 @@ export class Goo {
       v.set(_a.x, _a.y, _a.z, r * this.S);
       U.uIc.value[i].set(q.c.r, q.c.g, q.c.b, q.k);
       // standing up, more or less, unless it is only a thing
-      U.uIr.value[i] = q.k === 1 ? 0.5 * sin(q.a) : q.a;
+      U.uIr.value[i] = q.k === 1 || q.k > 7.5 ? 0.5 * sin(q.a) : q.a;
     }
   }
   // ---- limbs. at() lays down the places one goes by, and vine() grows it along them

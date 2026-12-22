@@ -163,10 +163,7 @@ export const WMAST = {
     form: {
       name: 'Later Still',
       desc: 'Nothing lands until you stop cutting. Every one that is waiting makes all of them worse.',
-      combo: [
-        K(0.03, 0.06, 0.11, 3.0, 2.5, 9, 0.6, { late: 9 }),
-        K(0.03, 0.06, 0.11, 3.0, 2.5, 9, 0.6, { late: 9, flip: 1 }),
-      ],
+      combo: [K(0.03, 0.06, 0.11, 3.0, 2.5, 9, 0.6, { late: 9 }), K(0.03, 0.06, 0.11, 3.0, 2.5, 9, 0.6, { late: 9, flip: 1 })],
     },
     deeds: [
       { k: 'late', n: 40, t: 'Hit someone who thought you had missed' },

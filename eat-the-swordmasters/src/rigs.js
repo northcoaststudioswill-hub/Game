@@ -4,6 +4,7 @@ import { C, V, G, ink, part, Strands, Feet, clamp, lerp, damp, TAU, lathe, ball,
 import { GLINT } from './data.js';
 import { batch, unbatch } from './batch.js';
 import { Goo, SHAPE } from './slime.js';
+import { WIDE, COLOUR, carry } from './wideblades.js'; // five more swords
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math;
 const ease = (u) => u * u * (3 - 2 * u),
   out3 = (u) => 1 - Math.pow(1 - u, 3);
@@ -284,6 +285,17 @@ export class Squid extends Rig {
       wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5],
       stub: [1.9, 0.2, 0.02, 0xe8ffd0, 0],
     }[id] || [1.75, 0.15, 0.2, 0xf2fdff, 0];
+    if (this.wCarry) this.wCarry.drop();
+    this.wCarry = null;
+    if (WIDE[id]) {
+      this.w.remove(this.sword);
+      this.sword = WIDE[id]((c, o) => this.m(c, o));
+      this.w.add(this.sword);
+      this.wCarry = carry(this, id);
+      this.goo.token(id, COLOUR[id]);
+      return;
+    }
+    this.goo.token(null);
     const mk = () => {
       const s = new THREE.Group();
       s.add(part(bladeGeo(P[0], P[1], P[2], P[4]), this.m(P[3], { shade: C(P[3]).multiply(C(0x9fb4ff)), glow: 0.5 })));
@@ -638,6 +650,7 @@ export class Squid extends Rig {
       this.scarf.bez(i, a, L[0].p, L[1].p, L[2].p, 0.085 * S, 0.16 * S, 1, 0.34, 1);
     }
     this.scarf.done();
+    if (this.wCarry && this.wCarry.f) this.wCarry.f(q, dt);
     if (this.late) for (const f of this.late) f(q, dt);
     if (this.strs) {
       this.L(0, 3.1, -0.5, b);

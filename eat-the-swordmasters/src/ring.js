@@ -5,6 +5,7 @@
 import { Sim, DT } from './sim.js';
 import { MASTERS, ENEMIES, HUNTER, BLADES } from './data.js';
 import { FOES } from './below.js';
+import { WBLADES } from './widedata.js';
 import { school, redden } from './tides.js';
 import { arm, fuse, FUSIONS, blank, food } from './forge.js';
 import { land, meet, HOMEGROUND } from './roadsim.js';
@@ -276,7 +277,7 @@ export class RingSim extends Sim {
   brk(e) {
     super.brk(e);
     if (this.R.swords) {
-      const K = Object.keys(BLADES).filter((k) => k !== this.p.blade && k !== 'stub'),
+      const K = Object.keys(BLADES).filter((k) => k !== this.p.blade && k !== 'stub' && !WBLADES[k]), // the ones from after there were codes stay out, or old codes would part
         p = this.p;
       p.blade = K[Math.floor(this.rnd() * K.length)];
       arm(p, {});

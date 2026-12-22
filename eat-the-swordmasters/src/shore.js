@@ -1,5 +1,6 @@
 // The shore: one small island where the people you spared live. Everything it needs is in this file and shoretalk.js;
 // main.js only tells it when to appear, gives it input, and is told when you walk up the stair.
+import { WIDE as FIVE, LENGTH, standing } from './wideblades.js';
 import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp, lerp, TAU } from './gfx.js';
 import { RIGS, echoRig, INKCOL } from './rigs.js';
@@ -399,6 +400,14 @@ gl_FragColor=vec4(q,1.);}`,
     }
   }
   sword(k) {
+    if (FIVE[k]) {
+      const g = new THREE.Group(),
+        s = standing(k);
+      s.rotation.set(PI + 0.05, PI / 2, 0.1, 'YXZ');
+      s.position.y = LENGTH[k] * 0.86;
+      g.add(s);
+      return g;
+    }
     const S = { drowned: [1.75, 0.15, 0.2, 0xf2fdff], needle: [2.6, 0.1, 0, 0xfff1d8], penance: [1.75, 0.36, 0.04, 0xffc9a8], pair: [1.3, 0.14, 0.34, 0xffd3ea], wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5], stub: [0.95, 0.2, 0, 0xe8ffd0] }[k] || [1.7, 0.15, 0.1, 0xffffff], // prettier-ignore
       g = new THREE.Group(),
       m = ink(S[3], { shade: C(S[3]).multiply(C(0x9fb4ff)), glow: 0.5 }),

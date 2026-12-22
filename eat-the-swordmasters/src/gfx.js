@@ -310,6 +310,15 @@ export class Feet {
   }
 }
 
+const slashMat = (col) =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 }, uC: { value: C(col) }, uO: G.uOut, uDot: G.uDot },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 v;uniform float uT;uniform vec3 uC;uniform vec3 uO;uniform float uDot;void main(){float h=min(uT*3.4,1.),bk=max(0.,uT*1.5-.42);if(v.x>h||v.x<bk)discard;float ed=min(v.x-bk,h-v.x),w=mix(1.,.45,uT)*smoothstep(0.,.16,v.x-bk+.02);if(v.y>w)discard;vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;if(length(fract(g)-.5)>.95-smoothstep(.62,1.,uT)*.95)discard;float y=v.y/w;vec3 c=y<.5?vec3(1.):uC;if(y<.07||y>.86||ed<.012)c=uO;gl_FragColor=vec4(c,1.);}`,
+  });
 export class FX {
   constructor(scene) {
     this.scene = scene;
@@ -477,22 +486,41 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setIndex(I);
-    const m = new THREE.Mesh(
-      g,
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: { uT: { value: 0 }, uC: { value: C(col) }, uO: G.uOut, uDot: G.uDot },
-        vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec2 v;uniform float uT;uniform vec3 uC;uniform vec3 uO;uniform float uDot;void main(){float h=min(uT*3.4,1.),bk=max(0.,uT*1.5-.42);if(v.x>h||v.x<bk)discard;float ed=min(v.x-bk,h-v.x),w=mix(1.,.45,uT)*smoothstep(0.,.16,v.x-bk+.02);if(v.y>w)discard;vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;if(length(fract(g)-.5)>.95-smoothstep(.62,1.,uT)*.95)discard;float y=v.y/w;vec3 c=y<.5?vec3(1.):uC;if(y<.07||y>.86||ed<.012)c=uO;gl_FragColor=vec4(c,1.);}`,
-      }),
-    );
+    const m = new THREE.Mesh(g, slashMat(col));
     m.frustumCulled = false;
     m.renderOrder = 5;
     m.userData = { t: 0, T: o.T ?? 0.2 };
     this.scene.add(m);
     this.sl.push(m);
+  }
+  // the same ink along any line at all. P: [x, y, z] places on the way. w: how wide, at u. up: it stands instead of lying
+  stroke(P, w, col, T = 0.24, up = null) {
+    const n = P.length,
+      V0 = [],
+      U = [],
+      I = [];
+    P.forEach((p, i) => {
+      const a = P[Math.max(0, i - 1)],
+        b = P[Math.min(n - 1, i + 1)],
+        u = i / (n - 1),
+        k = (typeof w === 'function' ? w(u) : w * Math.pow(Math.sin(Math.min(1, u * 0.94 + 0.06) * Math.PI), 0.6)) / 2;
+      _t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      _a.copy(up || UP).cross(_t).normalize().multiplyScalar(k); // prettier-ignore
+      V0.push(p[0] - _a.x, p[1] - _a.y, p[2] - _a.z, p[0] + _a.x, p[1] + _a.y, p[2] + _a.z);
+      U.push(u, 0, u, 1);
+      if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(V0, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    const m = new THREE.Mesh(g, slashMat(col));
+    m.frustumCulled = false;
+    m.renderOrder = 5;
+    m.userData = { t: 0, T };
+    this.scene.add(m);
+    this.sl.push(m);
+    return m;
   }
   // a thrust: one long inked splinter along the line of attack
   pierce(x, y, z, a, len, col, w = 0.34, T = 0.24) {

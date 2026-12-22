@@ -110,8 +110,12 @@ const R = await p.evaluate(
       'tread',
     ];
     for (const k of F) o.fx[k] = await A.measure(2, (pl) => pl(k));
-    for (const w of ['drowned', 'needle', 'penance', 'pair', 'wick'])
+    for (const w of ['drowned', 'needle', 'penance', 'pair', 'wick', 'oar', 'clapper', 'reply', 'question', 'after'])
       o.fx['swing ' + w] = await A.measure(1, (pl) => pl('swing', { w }));
+    for (const w of ['oar', 'clapper', 'reply', 'question', 'after'])
+      o.fx['whit ' + w] = await A.measure(1, (pl) => pl('whit', { w }));
+    for (const k of ['wreply', 'wbump', 'wturn', 'wcall', 'wclose', 'wsplash', 'wbell', 'wbreak'])
+      o.fx[k] = await A.measure(2, (pl) => pl(k));
     for (const k of ['skit', 'jelly', 'shell', 'bell', 'puppet', 'thread', 'lamp', 'first', 'moth', 'huff', 'nobody'])
       o.fx['hit ' + k] = await A.measure(1, (pl) => pl('hit', { k }));
     for (const k of ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first', 'pell', 'nobody'])

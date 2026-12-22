@@ -1,5 +1,6 @@
 // All sound is made here, from nothing: no files. Starts on the first click or key press.
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
+import { wideSound } from './widesound.js';
 import { THEMES, compile, sting as stingOf } from './score.js';
 import { band, RATE } from './voices.js';
 const rnd = (a, b) => a + Math.random() * (b - a),
@@ -546,7 +547,8 @@ function body(mat, t, p, k) {
     nz(t, 0.04, 2400, { g: 0.35 * k, q: 0.7 });
   }
 }
-function whoosh(w, n, t, p) {
+function whoosh(w, n, t, p, o = {}) {
+  if (WS.whoosh[w]) return WS.whoosh[w](n, t, p, o); // widesound.js
   const up = n === 1 ? 1.16 : 1;
   if (w === 'needle') {
     nz(t, n === 2 ? 0.17 : 0.1, 2300 * p * up, { f2: 5400, g: 0.2, q: 2.6, a: 0.02 });
@@ -569,7 +571,7 @@ const SCALE = [0, 2, 4, 5, 7, 9, 12];
 const FXS = {
   // yours by sword (w), theirs by body (k). n: 0 or 1 alternates, 2 is the heavy one
   swing(t, p, o) {
-    if (!o.k) return whoosh(o.w, o.n || 0, t, p);
+    if (!o.k) return whoosh(o.w, o.n || 0, t, p, o);
     const m = MAT[o.k];
     if (m === 'shell' || m === 'flesh') nz(t, 0.22, 330 * p, { f2: 1000, g: 0.3, q: 1.1, a: 0.03 });
     else if (m === 'jelly') nz(t, 0.18, 500 * p, { f2: 1500, g: 0.24, q: 3.5, a: 0.03 });
@@ -711,7 +713,19 @@ const FXS = {
     [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.5, { g: 0.13, w: 'triangle' }));
   },
 };
-Object.assign(FXS, MORE);
+const WS = wideSound(tone, nz, rnd);
+Object.assign(FXS, MORE, WS);
+Object.assign(BOOST, {
+  whit: 1.5,
+  wclose: 2.4,
+  wreply: 1.6,
+  wbump: 1.5,
+  wturn: 3,
+  wcall: 2.4,
+  wsplash: 1.6,
+  wbell: 1.2,
+  wbreak: 1.6,
+});
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
   if (onPlay && !off) onPlay(k, o, E ? E.x : 0);

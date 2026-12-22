@@ -25,7 +25,8 @@ export function swing3(S, c, tg) {
     // each one in a row is a little quicker than the last
     p.wspin = S.gt - (p.cutEnd ?? -9) < 0.34 ? Math.min(6, p.wspin + 1) : 0;
     const k = p.wspin;
-    if (c.whirl) c = { ...c, pre: Math.max(0.05, c.pre - 0.022 * k), rec: Math.max(0.05, c.rec - 0.012 * k), dmg: c.dmg + 0.9 * k };
+    if (c.whirl)
+      c = { ...c, pre: Math.max(0.05, c.pre - 0.022 * k), rec: Math.max(0.05, c.rec - 0.012 * k), dmg: c.dmg + 0.9 * k };
   } else if (p.blade !== 'clapper') p.wspin = 0;
   if (S.wball && p.blade === 'clapper') c = { ...c, let: 0, r: Math.min(2.4, c.r), near: 0, dmg: c.dmg * 0.5 };
   if (c.reply) {
@@ -37,7 +38,7 @@ export function swing3(S, c, tg) {
     p.step = tg && d < 5 ? d + tg.r + 0.75 : c.step;
     p.inv = Math.max(p.inv, c.pre + c.act * 0.9);
   }
-  if (c.side) p.wside = p.wside === 1 ? 1 : (S.rnd() < 0.5 ? -1 : 1);
+  if (c.side) p.wside = p.wside === 1 ? 1 : S.rnd() < 0.5 ? -1 : 1;
   if (c.path && p.wpath) {
     // the way you came is the cut
     const q = p.wpath,

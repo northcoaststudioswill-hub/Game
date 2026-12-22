@@ -1,6 +1,7 @@
 // The staged parts: how it starts, what eating and sparing look like, the climb between floors, the three endings, the title.
 // Every scene is a function of (beat, seconds since that beat) that places the same rigs the fights use and points the camera.
 // Nothing here waits for anything: the cards decide when to move on, and any press ends the climb.
+import { WIDE as FIVE, standing } from './wideblades.js';
 import * as THREE from 'three';
 import { C, V, clamp, lerp, damp, TAU } from './gfx.js';
 import { unbatch } from './batch.js';
@@ -352,9 +353,26 @@ export const SCENES = {
     if (i) return 'keep';
     const { world: W, q } = S,
       r = new Squid(S.scene, {}),
-      col = { needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[d.k] ?? 0x7de3ff;
+      col =
+        {
+          needle: 0xffd9a0,
+          penance: 0xff9a5c,
+          pair: 0xff9ad0,
+          wick: 0xffd23d,
+          oar: 0x37e0c0,
+          clapper: 0xffb347,
+          reply: 0xcdb0ff,
+          question: 0xff8a5a,
+          after: 0x8dffd0,
+        }[d.k] ?? 0x7de3ff;
     r.setBlade(d.k);
     r.g.visible = false;
+    if (r.wCarry) r.wCarry.drop();
+    if (FIVE[d.k]) {
+      r.w.remove(r.sword);
+      r.sword = standing(d.k);
+      r.w.add(r.sword);
+    }
     r.w.children.forEach((c) => (c.visible = c === r.sword || (d.k === 'pair' && c === r.sword2)));
     // it stands in the ground until you take it, so it is ours to place and not the body's
     S.cast.push({ r: { update() {}, dispose: () => r.dispose(), g: r.g, w: r.w }, o: q });

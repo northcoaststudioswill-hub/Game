@@ -37,6 +37,7 @@ import { isCoast } from './roaddata.js';
 import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who come back, and under the bottom step
 import * as Fg from './forge.js';
 import * as FF from './forgefx.js';
+import * as WF from './widefx.js'; // what each sword leaves in the air
 import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
@@ -412,6 +413,7 @@ function wipeRigs() {
   endMeet();
   endBond();
   FF.wipe();
+  WF.wipe();
   rigs.forEach((r) => r.dispose());
   rigs.clear();
   echoes.forEach((r) => r.dispose());
@@ -1533,6 +1535,18 @@ function dressUp() {
   Fg.arm(sim.p, led().mast);
 }
 FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh: (v) => sh(v) });
+WF.mount({
+  scene,
+  fx,
+  cam,
+  later,
+  play: (k, o) => A.play(k, o),
+  you: () => you,
+  float,
+  sh: (v) => sh(v),
+  rig: (e) => rigs.get(e.id),
+  pay: () => pay,
+});
 GU.init({
   teaches: () => unfold.has('sword'),
   led,
@@ -2220,6 +2234,7 @@ function onEvent(v) {
     studied(v);
   }
   FF.event(v, sim);
+  WF.event(v, sim);
   jolt(v);
   if (!shore.on) pay.event(v);
   wet.event(v);
@@ -2237,8 +2252,9 @@ function onEvent(v) {
         hv = c.heavy,
         r = Fg.reach(p, c),
         bc = { stub: 0xe8ffd0, drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
-      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade });
+      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade, r: p.wspin });
       you.kick(hv ? 3 : 1.5);
+      if (WF.swing(v, sim)) break;
       later(() => {
         if (p.st !== 'atk' && p.st !== 'free') return;
         if (c.thrust)
@@ -2264,7 +2280,7 @@ function onEvent(v) {
     case 'hit': {
       const hv = v.how === 'heavy' || v.how === 'tech';
       A.play(hv ? 'heavy' : 'hit', { k: e.k });
-      fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a, 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
+      fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a + WF.along(v, p), 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
       {
         const ro = e.r + 0.15,
           hx = v.x - Math.sin(v.a) * ro,
@@ -2275,8 +2291,8 @@ function onEvent(v) {
             1.25,
             hz,
             hv ? 1.15 : 0.72,
-            hv ? 0xffc400 : 0x7de3ff,
-            p.combo === 1 ? 0.5 : p.combo === 2 ? -1.1 : -0.35,
+            hv ? 0xffc400 : WF.INK_OF[p.blade],
+            WF.lineOf(v, p), // through them the way the blade went
             hv ? 1.15 : 0.62,
             cam,
           );
@@ -3196,6 +3212,7 @@ function draw(dt) {
   coast.draw(dt, clock);
   kid.draw(dt, clock);
   field(dt);
+  WF.draw(dt, sim);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
   if (shore.on) shore.draw(dt);
