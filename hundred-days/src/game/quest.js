@@ -114,7 +114,7 @@ export class Quest {
   /** Turn the crank: every citizen who trusts the courier joins in. */
   turn() {
     const G = this.game;
-    const S = G.campaign.S, enough = ['told', 'brann'].includes(S.truth) ? 3 : 5; // told the truth, most will come; otherwise it's friends, and whoever was asked
+    const S = G.campaign.S, enough = ['told', 'brann'].includes(S.truth) ? 5 : 6; // whoever was asked and said yes, and close friends without asking (closer still if nobody was told why)
     const friends = G.citizens.filter((c) => (c.trust >= enough || S.pledged.includes(G.campaign.key(c))) && c.act?.kind === 'ritual');
     this.helpers = friends.length;
     this.bonus = Math.round(2 + friends.length * 0.75);

@@ -81,7 +81,8 @@ export class Campaign {
     if (Q.stage < 2) return `The hand-winder still needs ${this.missingParts()}.`;
     if (Q.stage === 2) return `Brann is building the hand-winder. It’ll be ready on day ${Math.max(Q.readyDay, G.day + 1)}.`;
     if (next === 100) return G.day === 100 ? 'Everyone will be at the Heartwell tonight. Turn the hand-winder.' : 'The hand-winder is ready. The last night will be the last chance to turn it.';
-    return next === G.day ? 'Turn the hand-winder at noon, when the plaza has gathered.' : `The hand-winder is ready. It can be turned when the plaza gathers, on day ${next}.`;
+    const n = this.S.pledged.length, hands = `${n || 'Nobody'} ${n === 1 ? 'has' : n ? 'have' : 'has'} said yes`, wait = next < 90 ? ` It only turns once: noon today with the hands you have, or day ${next + 10} with more.` : '';
+    return next === G.day ? `Turn the hand-winder at noon, when the plaza has gathered. ${hands}.${wait}` : `The hand-winder is ready for the gathering on day ${next}. ${hands}. The more hands, the more days.`;
   }
   effectsLeft() { const S = this.S; return Object.keys(EFFECTS[S.lost] || {}).filter((k) => !S.given.includes(k) && !this.c(k).stopped); }
   lastHeld() { return Object.keys(this.S.last).filter((k) => this.S.last[k] === 'held'); }

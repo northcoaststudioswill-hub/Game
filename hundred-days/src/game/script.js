@@ -567,7 +567,7 @@ export const BEATS = [
       { do: 'startWinder' },
     ],
   },
-  { id: 'crew', day: 56, main: true, until: 99, after: ['clutch'], goal: (S, C) => `Ask people who trust you to take hold of the hand-winder: ${S.pledged.length} ${S.pledged.length === 1 ? 'has' : 'have'} said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk.' },
+  { id: 'crew', day: 56, main: true, until: 99, after: ['clutch'], goal: (S, C) => `Ask people who trust you to take hold of the hand-winder: ${S.pledged.length} ${S.pledged.length === 1 ? 'has' : 'have'} said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk. There’s room for a good many more.' },
   { id: 'turn', day: 60, main: true, until: 100, place: 'winder', goal: (S, C) => C.turnGoal(), idle: (S, C) => (C.G.day === 100 ? C.G.quest.stage < 2 || C.G.hour < 17 : C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6)), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
   {
     id: 'pencil', day: 66, main: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'Something to carry?', when: (S, C) => !C.c('kesh').stopped,
@@ -801,6 +801,8 @@ export const STANCES = [
 
 /* ------------------------------------------------------------ endings */
 
+/** How many pairs of hands at the winder make it the city's, not just the courier's. */
+export const MANY = 12;
 /** The last page: a title and a few paragraphs, from what was done and what wasn't. */
 export function ending(S, C) {
   const G = C.G, turned = G.quest.stage >= 4, days = Math.round(G.reserveNow() * 100), hands = G.quest.helpers || 0;
@@ -810,7 +812,7 @@ export function ending(S, C) {
   const here = (k) => !C.c(k).stopped;
   const out = [];
   let title, id;
-  if (turned && hands >= 6 && S.truth !== 'hushed') { id = 'hands'; title = 'Many hands'; out.push(`Midnight came, and the Heartwell didn’t stop. ${days} more days, said the needle. It was joined on now. In the morning ${here('kesh') ? 'Kesh' : 'Quill'} stood on the step and called one, and people put down whatever they were holding and came. They’ve done it every tenth day since. It adds a little less than it takes. Ulric has shown them the sum. They keep coming.`); }
+  if (turned && hands >= MANY && S.truth !== 'hushed') { id = 'hands'; title = 'Many hands'; out.push(`Midnight came, and the Heartwell didn’t stop. ${days} more days, said the needle. It was joined on now. In the morning ${here('kesh') ? 'Kesh' : 'Quill'} stood on the step and called one, and people put down whatever they were holding and came. They’ve done it every tenth day since. It adds a little less than it takes. Ulric has shown them the sum. They keep coming.`); }
   else if (turned && hands >= 1) { id = 'days'; title = 'A few more days'; out.push(`Midnight came, and the Heartwell didn’t stop. You had won it ${days} more day${days === 1 ? '' : 's'}, you and ${hands === 1 ? 'one other pair' : `${hands} other pairs`} of hands.${S.truth === 'hushed' ? ' Nobody ever learned why the winding worked, that once, when it never had before. Brann sat up all night in the workshop with the light on.' : ''} It wasn’t for ever. It was long enough for people to say the second thing, the one that comes after goodbye.`); }
   else if (sac) { id = 'spring'; title = 'One more, then'; }
   else if (known <= 3 && G.courier.delivered < 12) { id = 'nobody'; title = 'Return to sender'; out.push('The Heartwell stopped at midnight. You were a courier, and there was still a shelf of things that nobody had asked you to carry, because you hadn’t asked. People stood on the plaza a long way apart from each other. It was very orderly.'); }
