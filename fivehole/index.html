@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.73.0';
+const VERSION='0.74.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1290,9 +1290,10 @@ function teamSw(f){try{if(!f||f.team===undefined||S.set.tsw===0||!GM||!GM.md||GM
  const w=dripOn('sweater');if(!w||!w.c)return null;if(f.team===me.team)return w;return w.id==='dw3'?DRIPX.dw2:w.id==='dw2'?DRIPX.dw3:DRIPX[S.side==='MB'?'dw2':'dw3']}catch(e){return null}}
 function kitF(f){return kitOf(f.ch,teamSw(f))}
 function kitOf(ch,tw){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,dh=mine?dripOn('hat'):null,db=mine?dripOn('boot'):null,dw=mine?dripOn('sweater'):tw||null,sl=mine&&typeof gearS==='function'?(STEELS.find(x=>x.id===gearS().steel)||STEELS[0]):null,
-  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id)+'|'+(sl&&sl.id):tw?'|tw'+tw.id:'');let K=KIT[key];if(K)return K;
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id)+'|'+(dh&&dh.id)+'|'+(db&&db.id)+'|'+(dw&&dw.id)+'|'+(sl&&sl.id)+'|'+gearOn('skate').id:tw?'|tw'+tw.id:'');let K=KIT[key];if(K)return K;
  const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
- const bc=db&&db.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c?shade(bc,1.2):'#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
+ /* v0.74 the pair you're in shows, unless you've put a colour over it in the closet */
+ const sk=mine?gearOn('skate'):null,skc=!(db&&db.c)&&sk&&sk.id!=='sk0'?sk:null,bc=db&&db.c||skc&&skc.c||'#1c1a24';b0.box(0,-2.45,.45,3.7,2,4.8,bc,db&&db.c||skc?shade(bc,1.2):'#34303e');if(skc&&skc.c2)for(const y of[-1.9,-2.6])b0.box(0,y,.2,3.85,.35,3.4,skc.c2);b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
  b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);{const sc=sl?sl.c:'#e8ecf4';b0.box(0,-3.72,.45,1.15,.8,4.7,sc,shade(sc,1.15))}b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
  const b1=new MB();b1.box(0,-3,.2,2.7,2.6,3.1,gcol,shade(gcol,1.25));b1.box(0,-1.75,.1,3.05,1.05,3.3,shade(gcol,.7),gcol);b1.box(0,-3.2,1.8,2.4,1.6,.4,shade(gcol,.85));
  for(const y of[-2.4,-3,-3.6])b1.box(0,y,2,2.5,.18,.2,shade(gcol,.6));
@@ -1630,7 +1631,7 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
 function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k);a[k]=clamp(a[k],30,99)}return a}
+ for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -1955,7 +1956,7 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
 /* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
 const GRIP=[-3,-4.2,4.4];
 /* v0.73 no stick in the hands for these */
-const NOSTC={11:1,12:1,14:1,15:1};
+const NOSTC={11:1,12:1,14:1,15:1,18:1,19:1,20:1,21:1};
 function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
@@ -2302,7 +2303,7 @@ const fwd=p=>[Math.sin(p.yaw),Math.cos(p.yaw)];
 const dist=(a,b)=>hyp(a.x-b.x,a.z-b.z);
 function mkSkater(i,team,spec,slot){const ch=spec.ch;return{i,id:'sk'+i,team,slot,ch,stick:spec.stick||'st0',celly:spec.celly!==undefined&&spec.celly>=0?spec.celly:[...(ch.id||'x')].reduce((h,c)=>h+c.charCodeAt(0),i)%CELLYS.length,name:spec.name||ch.n,attr:Object.assign({},spec.attr),human:spec.human||null,
  x:0,z:0,vx:0,vz:0,yaw:team?-1.5708:1.5708,st:'skate',t:0,dur:0,stam:100,juice:spec.juice||0,chg:0,cdP:0,cdC:0,cdD:0,cdM:0,lax:0,mvT:-9,reach:0,box:0,out:0,dk:1,lock:false,
- fx:{turbo:0,cannon:0,giant:0,frozen:0},fire:false,recvAt:-9,hadT:-9,callT:-9,stats:{g:0,a:0,h:0,stl:0,sog:0,sup:0,onet:0,pen:0,mv:0,mvg:0,ps:0,blk:0,tip:0,tipg:0,ppg:0,shg:0,brkg:0,rebg:0},bd:spec.human==='local'&&!GM.net?Object.assign({},S.bd||{}):null,
+ fx:{turbo:0,cannon:0,giant:0,frozen:0},fire:false,recvAt:-9,hadT:-9,callT:-9,stats:{g:0,a:0,h:0,stl:0,sog:0,sup:0,onet:0,pen:0,mv:0,mvg:0,ps:0,blk:0,tip:0,tipg:0,ppg:0,shg:0,brkg:0,rebg:0},bd:spec.human==='local'&&!GM.net?badgeAll():null,
  in:{mx:0,mz:0,turbo:false,a:false,bDown:false,bHeld:false,bUp:false,sp:false,sup:false},ai:{t:rnd(0,.3),tx:0,tz:0,turbo:false,shootT:0,lat:pick([-1,1])},sayT:0,sayS:''}}
 function mkGoalie(team,ch){return{team,ch:skCh(ch,'goal'),id:'gk'+team,x:-tdir(team)*(GX-5),z:0,tz:0,yaw:tdir(team)*1.5708,st:'skate',t:9,hold:0,goalie:true,saves:0}}
 /* cfg: {mode,tier,teams:[[spec..],[spec..]],goalies:[id,id],bet,lad,net} */
@@ -2559,7 +2560,7 @@ function wallK(p){const sp=hyp(p.vx,p.vz);if(sp<30||p.st!=='skate'||GM.cfg.mode=
  const k=clamp((cl-25)/40,0,1)*clamp((22-d)/13,0,1);if(k<=0)return 0;const lat=Math.cos(p.yaw)*nx-Math.sin(p.yaw)*nz;return k*(lat<0?-1:1)}
 /* ---- v0.68 offside. The puck has to cross the attacking blue line before any attacker does. Checked the moment the puck crosses: an attacker
    (not the man carrying it) already over the line blows it dead, and the faceoff comes outside the line. Team games only; not online, drills, shootouts or half ice ---- */
-const offsOn=()=>{const G=GM;return!!G&&S.set.offs!==0&&!G.net&&!G.so&&!G.dr&&!G.half&&!G.ps&&!G.fight&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.md.size>1};
+const offsOn=()=>{const G=GM;return!!G&&S.set.offs!==0&&!G.net&&!G.so&&!G.dr&&!G.half&&!G.ps&&!G.fight&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.md.size>1&&((S.life.games|0)>0||couchOn())};/* (never in your very first game) */
 function offsideStep(){const G=GM,pk=G.puck;if(G.phase!=='live'||!offsOn()||pk.gown)return;const t=pk.own?pk.own.team:pk.lastTeam;if(t!==0&&t!==1)return;const d=tdir(t),a=(pk.px===undefined?pk.x:pk.px)*d,b=pk.x*d;
  /* your own warning: you're in there ahead of it */
  {const y=G.P[G.you];if(y&&y.human==='local'&&y.team===t&&pk.own!==y&&b<=BLX&&y.x*d>BLX+2.5&&b>BLX-70){y.mvName='OFFSIDE! GET BACK';y.mvShowT=.25}}
@@ -2575,7 +2576,7 @@ function goSecond(first,p,tgt){if(!first)return true;const dx=tgt.x-first.x,dz=t
 function manMark(p,A,d,own,mine,opp){const gxo=-d*GX,N=x=>hyp(x.x-gxo,x.z),free=mine.slice(1).sort((a,b)=>N(a)-N(b)),men=opp.filter(q=>!q.goalie&&q!==own&&q.box<=0).sort((a,b)=>N(a)-N(b)),i=free.indexOf(p);
  if(i<0)return false;const m=men[i];if(!m){if(!men.length)return false;const k=own.x*-d>BLX?.3:.42;A.tx=gxo+(own.x-gxo)*k;A.tz=own.z*.3;return true}
  const dn=N(m),k=clamp(.1+dn/520,.12,.3);A.tx=m.x+(gxo-m.x)*k;A.tz=m.z*(1-k)*.9+own.z*.06;A.turbo=dist(p,{x:A.tx,z:A.tz})>42&&p.stam>40;A.mk=m.i;return true}
-function mass(p){return(1+p.attr.chk/160)*(FM[p.ch.id]?FM[p.ch.id].s:1)*(p.fx.giant>0?2.6:1)*(p.st==='check'?1.7:1)*(p.st==='down'?.5:1)}
+function mass(p){return(1+p.attr.chk/160)*(1+.04*bl(p,'freight'))*(FM[p.ch.id]?FM[p.ch.id].s:1)*(p.fx.giant>0?2.6:1)*(p.st==='check'?1.7:1)*(p.st==='down'?.5:1)}
 /* how heavy your legs are: bigger bodies get going and turn slower, tired legs push less */
 function legK(p){const w=mass(p)/(p.st==='check'?1.7:1)/1.375;return{a:Math.pow(w,-.6)*(p.stam<25?.8+p.stam*.008:1),t:Math.pow(w,-.25)*(1+.05*bl(p,'edge'))}}
 function pop(s,x,y,z,c){ev({k:'w',s,x:Math.round(x),y:Math.round(y),z:Math.round(z),c:c||'#ffd94d'})}
@@ -2632,7 +2633,7 @@ function stepPuck(dt){const pk=GM.puck;pk.px=pk.x;pk.pz=pk.z;
   {const kA=GM.t-(p.kickT||-9);if(kA<.32){const k=1-ss(.14,.32,kA);o[0]=o[0]*(1-k)+1.2*k;o[1]=o[1]*(1-k)-1.6*k}}
   const cr=p.st==='skate'&&!p.sh&&!p.reach&&!(p.lax>0)&&!o[2]&&GM.phase==='live',spd=hyp(p.vx,p.vz);
   /* v0.56 rough ice: at full turbo the puck jumps off the blade now and then; on fresh ice it hardly ever does */
-  if(cr&&p.in.turbo&&spd>55&&Math.random()<dt*iceRough()*(.5+spd/90)){p.bobT=GM.t;pk.vx+=f[0]*rnd(14,28)+f[1]*rnd(-14,14);pk.vz+=f[1]*rnd(14,28)-f[0]*rnd(-14,14);if(p.human==='local'&&GM.t-(GM.bobC||-9)>8){GM.bobC=GM.t;pop('BOBBLED',p.x,15,p.z,'#bfe3ff')}}
+  if(cr&&p.in.turbo&&spd>55&&Math.random()<dt*iceRough()*(.5+spd/90)*(1-.17*Math.min(5,bl(p,'soft')))){p.bobT=GM.t;pk.vx+=f[0]*rnd(14,28)+f[1]*rnd(-14,14);pk.vz+=f[1]*rnd(14,28)-f[0]*rnd(-14,14);if(p.human==='local'&&GM.t-(GM.bobC||-9)>8){GM.bobC=GM.t;pop('BOBBLED',p.x,15,p.z,'#bfe3ff')}}
   if(cr){p.drb=(p.drb||0)+dt*(4.2+spd*.05);const oh=p.ohK||0;o[1]+=Math.sin(p.drb)*(1.1+.5*clamp(spd/70,0,1))*(1-.7*oh);o[0]+=.5*Math.cos(p.drb*2)+2.6*oh;o[1]+=1.2*oh}
   const tx=p.x+f[0]*o[0]+f[1]*o[1],tz=p.z+f[1]*o[0]-f[0]*o[1],K=o[2]||p.st!=='skate'?1500:760,D=2*Math.sqrt(K)*.8;
   let rx=pk.vx-p.vx,rz=pk.vz-p.vz;const rl=hyp(rx,rz);if(rl>90){rx*=90/rl;rz*=90/rl}
@@ -2659,7 +2660,7 @@ function stepPuck(dt){const pk=GM.puck;pk.px=pk.x;pk.pz=pk.z;
  /* who gets it */
  if(GM.phase!=='live'&&GM.phase!=='faceoff')return;
  if(pk.y<6&&!GM.foW&&!GM.tie)for(const p of GM.P){if(p.box>0||p.st==='down'||p.st==='celeb')continue;if(pk.noPick===p&&GM.t<pk.noT)continue;if(pk.sauce&&pk.y>.6&&p!==pk.to)continue;const f=fwd(p),bx=p.x+f[0]*7,bz=p.z+f[1]*7;
-  const d=Math.min(hyp(pk.x-bx,pk.z-bz),hyp(pk.x-p.x,pk.z-p.z)),rch=(pk.to===p?11.5:p.st==='block'&&pk.lastTeam!==p.team?(p.blkH?14.5:12)+.7*bl(p,'shin'):p.in.strafe&&pk.lastTeam!==p.team?9.6:7.4)*(p.fx.giant>0?1.3:1);if(d>rch)continue;
+  const d=Math.min(hyp(pk.x-bx,pk.z-bz),hyp(pk.x-p.x,pk.z-p.z)),rch=(pk.to===p?11.5:p.st==='block'&&pk.lastTeam!==p.team?(p.blkH?14.5:12)+.7*bl(p,'shin'):p.in.strafe&&pk.lastTeam!==p.team?9.6:7.4+(pk.own?0:.45*bl(p,'hound')))*(p.fx.giant>0?1.3:1);if(d>rch)continue;
   const rel=hyp(pk.vx-p.vx,pk.vz-p.vz);
   if(pk.sup&&p.team!==pk.lastTeam)continue;
   if(pk.hot&&!pk.tip&&p.team===pk.lastTeam&&p!==pk.shooter&&pk.to!==p&&rel>=180&&tipTry(p))return;
@@ -2729,7 +2730,7 @@ function G_cam(pk){const G=GM;G.gcam=null;if(G.net||G.so||G.dr||G.half||S.set.gc
 function goal(team){if(GM.dr){drillGoal(team);return}if(GM.ps){const n=GM.ps.p.name;GM.ps=null;GM.brk=null;try{callB('psin',{m:n})}catch(e){}}if(GM.half){const sh=GM.puck.shooter;if(sh&&!sh.goalie&&sh.team!==GM.hoff){halfNoGoal();return}team=GM.hoff;GM.hck=1-team}if(GM.cfg.mode==='hub'&&XB.on){xbRes('in');return}if(VEN===VENUE.pond)fireworks(GM.cfg.mode==='hub'?3:2);if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
   pk.x=0;pk.z=GM.cfg.mode==='hub'?10:0;pk.y=0;pk.vx=pk.vz=pk.vy=0;pk.hot=false;pk.sup=false;pk.own=null;pk.gown=null;return}
  const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;if(GM.you>=0&&GM.P[GM.you])feel(team===GM.P[GM.you].team?'goal':'goalvs');GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;GM.gEnd=tdir(team);GM.scorer=sc;for(const q of GM.P)q.hug=0;if(GM.rec)GM.rpBuf=GM.rec;
- G_cam(pk);pk.vx*=.1;pk.vz*=.1;pk.hot=false;fxs('horn');fxs('crowd');
+ G_cam(pk);pk.vx*=.1;pk.vz*=.1;pk.hot=false;{const y=GM.P[GM.you],h=gearOn('horn');fxs(y&&y.team===team&&y.human==='local'&&!GM.net&&h.q?h.id:'horn')}fxs('crowd');goalFx(sc);
  if(GM.so){GM.so.goals++;call('GOAL!',GM.so.goals+' FOR '+(GM.so.n+1),'#58d078',1);for(const p of GM.P){p.st='celeb';p.t=0}return}
  let kind='goal';const g=GM.G[1-team];
  if(sc){sc.stats.g++;sc.juice=Math.min(100,sc.juice+40);if(pk.onet){sc.stats.onet++;kind='onet'}if(pk.sup){sc.stats.sup++;kind='sup'}else if(pk.low&&g&&Math.abs(pk.z-g.z)<2.4)kind='five';
@@ -3100,7 +3101,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
   if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
-  sideRing(p,y);iceFx(p);
+  sideRing(p,y);iceFx(p);trailFx(p,ADT);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   SEETHRU=ghostOf(p);try{drawSkater(f,o)}finally{SEETHRU=0}if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
@@ -3109,7 +3110,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
- if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();drawPuck();SKALE=1;frameEnd()}
+ if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();drawGfx();drawPuck();SKALE=1;frameEnd()}
 
 /* =====================================================================
    FIVE HOLE — the skill stick, the way EA's NHL does it. The left stick is
@@ -3270,7 +3271,7 @@ function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0
 /* the draw: pull back just as it drops and it goes to your line */
 function faceoffDraw(){if(GM.half)return;const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===t&&p.slot===0&&p.box<=0)),q=[0,0];
  /* v0.55: timed against the landing (G.foD). Within 0.3 s either side is good, dead on is best; earlier than that is TOO EARLY. The AI draws a little better than it did */
- const dts=[null,null];C.forEach((c,t)=>{if(!c)return;if(c.human){const at=c.drawAt;if(at===undefined||G.foD-at>1.4)q[t]=0;else{const d=at-(G.foD||G.t);dts[t]=d;q[t]=d<-.3?-1:1.25-Math.abs(d)*1.6}}else q[t]=rnd(.2,.6+G.ai*.6)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});
+ const dts=[null,null];C.forEach((c,t)=>{if(!c)return;if(c.human){const at=c.drawAt;if(at===undefined||G.foD-at>1.4)q[t]=0;else{const d=at-(G.foD||G.t);dts[t]=d;q[t]=d<-.3?-1:1.25-Math.abs(d)*1.6*(1-.12*Math.min(5,bl(c,'draw')))}}else q[t]=rnd(.2,.6+G.ai*.6)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});
  let w=-1;if(C[0]&&C[1]){if(q[0]>q[1]&&q[0]>.25)w=0;else if(q[1]>q[0]&&q[1]>.25)w=1}
  for(let t=0;t<2;t++)if(C[t]&&C[1-t]&&C[t].human==='local'){const d=dts[t]; /* v0.58 no centre across from you (free skate): no draw to lose */if(w===t){call(d!==null&&Math.abs(d)<.08?'PERFECT DRAW':'WON THE DRAW','','#58d078');life('draws')}else if(q[t]<0)call('TOO EARLY','WAIT FOR IT TO HIT THE ICE','#e84a5f');else if(d===null)call('LOST THE DRAW','PULL BACK AS IT LANDS','#e84a5f');else call('LOST THE DRAW',d>0?'A HAIR LATE':'A HAIR EARLY','#e84a5f')}
  /* v0.56 nobody won it clean: a tie-up. The centres lock sticks over the puck for about a second; mash pull to win the scrum */
@@ -3632,14 +3633,14 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let
  netHub(dt)}
 function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu();else if(id==='xbar')xbMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:[{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'Forty steps. Every one pays, and a lot of them are something new to do.',on:()=>{closeMenu();roadMenu()}}].concat(STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['road','THE ROAD SIGN'],['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'THE COUCH',col:'#ffd94d',d:'Local play: up to four on one screen, a pad each (the keyboard counts).',on:couchMenu},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}]))})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:[{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'A hundred steps. Every one pays, and a lot of them are something new to do.',on:()=>{closeMenu();roadMenu()}},{t:'EVERYTHING YOU CAN EARN',col:'#9ff5ff',r:collPct()+'%',d:'All of it in one place, and where it comes from.',on:earnMenu}].concat(STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['road','THE ROAD SIGN'],['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'THE COUCH',col:'#ffd94d',d:'Local play: up to four on one screen, a pad each (the keyboard counts).',on:couchMenu},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}]))})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
  if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
 function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);drawBank(inC);drawXB();SKALE=SKS;
  for(const s of STN){const hc=CHX[s.host];mPush();mT(s.x,.3,s.z);mS(11,1,11);draw(MESH.ring,{c:hex(s.c),unlit:true});mPop();
   drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z-sgn(s.z)*0,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1});sprite(s.x,3,s.z,22,hex(s.c),s===HUBN?.5:.22,true)}
  for(const p of NET.hubPeers()){drawSkater({id:'np'+p.peer,ch:skCh(p.ch,'st0'),x:p.x,z:p.z,yaw:p.f,st:'skate',t:time,land:onIce(p.x,p.z)?0:1});mPush();mT(p.x,.3,p.z);mS(6.4,1,6.4);draw(MESH.ring,{c:[.6,.6,1],unlit:true});mPop()}
- draw(wm2().back);draw(wm2().front);drawRegulars(y);
+ draw(wm2().back);draw(wm2().front);drawRegulars(y);trailFx(y,ADT);drawGfx();
  mPush();mT(y.x,.3,y.z);mS(7.6,1,7.6);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
  drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,y:(y.y||0)+(SLED.on?.9:0),z:y.z,pitch:sledPitch(y),yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),land:y.land,em:y.em,seat:y.seat,fall:y.fall});drawPuck();SKALE=1;frameEnd()}
 /* the playtest readout: frames, both sticks, the DEKE state and the last few things the game recognised, so a thumb can be checked against what it meant */
@@ -3707,8 +3708,8 @@ let LASTCFG=null;
 function ladderMenu(){const L=LADDER[S.side],i=Math.min(S.ladder,5),done=S.ladder>=6;
  openMenu({title:'THE LADDER',sub:'One on one, and the goalies. First to 3, win by 2.',rows:L.map((id,k)=>({t:(k+1)+'. '+CHX[id].n,r:k<S.ladder?'BEATEN':k===i&&!done?'NEXT':'',dis:k>i,rc:k<S.ladder?'#58d078':'#ffd94d',d:CHX[id].tag,why:'BEAT THE RUNG BELOW FIRST',on:()=>{closeAll();startGame({mode:'l1',tier:Math.min(3,(k/2)|0),lad:k})}})),sel:i})}
 /* ---------------- locker room, shop, board ---------------- */
-function lockerMenu(){openMenu({title:'LOCKER ROOM',sub:()=>(S.name||myCh().n)+' · '+ovrOf(myAttr())+' OVR · '+S.hc+' HC',rows:()=>{const a=myAttr();return ATTR.map(k=>{const l=S.up[k],c=upCost(l),mx=l>=10||a[k]>=99;
-   return{t:ATTRN[k]+' '+a[k],r:mx?'MAXED':'+3 · '+c+' HC',dis:!mx&&S.hc<c,why:'NOT ENOUGH HC',rc:mx?'#8d84a8':'#58d078',on:()=>{if(mx){sfx('no');return}S.hc-=c;S.up[k]++;sfx('buy');save()}}}).concat([{sep:1},
+function lockerMenu(){openMenu({title:'LOCKER ROOM',sub:()=>(S.name||myCh().n)+' · '+ovrOf(myAttr())+' OVR · '+S.hc+' HC',rows:()=>{const a=myAttr();return ATTR.map(k=>{const l=S.up[k],c=upCost(l),mx=l>=10;
+   return{t:ATTRN[k]+' '+a[k]+(l?'  +'+l*3:''),d:perkText(k,l)+(mx?'':' Now +'+l*3+' of +30.'),r:mx?'MAXED':'+3 · '+c+' HC',dis:!mx&&S.hc<c,why:'NOT ENOUGH HC',rc:mx?'#8d84a8':'#58d078',on:()=>{if(mx){sfx('no');return}S.hc-=c;S.up[k]++;sfx('buy');save();{const i=PERKL.indexOf(S.up[k]);if(i>=0)toast(ATTRN[k]+' PERK: '+BADGE[PERKS[k][i]].n+' +1','#9ff5ff')}homeTrophies()}}}).concat([{sep:1},
   {t:'STICK',r:ITEM[S.stick].n,adj:1,on:d=>{const O=STICKS.filter(s=>S.owned.includes(s.id));S.stick=O[(O.findIndex(s=>s.id===S.stick)+d+O.length)%O.length].id;save();refreshMe()},d:buffTxt(ITEM[S.stick])},
   {t:'CELLYS AND EMOTES',col:'#f078a8',r:S.owned.filter(i=>i.startsWith('ce')).length+' + '+emoMine().length,d:'Every animation there is, with a look at each. Buy some, earn the rest.',on:movesOwnMenu},
   {t:'TITLE',col:'#e8e4f5',r:myTitle(),d:'The line under your name.',on:titlesMenu},
@@ -3719,13 +3720,13 @@ function lockerMenu(){openMenu({title:'LOCKER ROOM',sub:()=>(S.name||myCh().n)+'
   {t:'CHANGE PLAYER',d:'Your HC, Respect and upgrades stay with you.',on:()=>whoMenu()},{t:'RENAME',on:()=>askName(refreshMe)}])}})}
 function refreshMe(){if(SCR==='hub'&&GM){const y=GM.P[0];y.stick=S.stick;y.celly=Math.max(0,CELLYS.findIndex(c=>c.id===S.celly));y.name=S.name||y.ch.n;y.attr=myAttr()}}
 const buffTxt=s=>{const b=Object.keys(s.buff||{});return b.length?b.map(k=>'+'+s.buff[k]+' '+ATTRN[k]).join(', '):'No frills.'};
-function shopMenu(){const rk=()=>rankOf(S.rep),row=it=>{const own=S.owned.includes(it.id),lock=!own&&(it.road||it.rank>rk());return{t:it.n,r:own?'OWNED':it.road?'ROAD '+it.road:lock?RANKS[it.rank][0]:price(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<price(it),why:own?'YOU OWN IT':it.road?'STEP '+it.road+' ON THE ROAD':lock?'RANK UP FIRST':'NOT ENOUGH HC',
+function shopMenu(){const rk=()=>rankOf(S.rep),row=it=>{const own=S.owned.includes(it.id),lock=!own&&(it.need&&!S.ach[it.need]||it.road||it.rank>rk());return{t:it.n,r:own?'OWNED':it.need&&!S.ach[it.need]?it.needT:it.road?'ROAD '+it.road:lock?RANKS[it.rank][0]:price(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<price(it),why:own?'YOU OWN IT':it.need&&!S.ach[it.need]?it.needT+' FIRST':it.road?'STEP '+it.road+' ON THE ROAD':lock?'RANK UP FIRST':'NOT ENOUGH HC',
    d:it.buff?buffTxt(it):'A celebration. Use it in the Locker Room.',on:()=>{S.hc-=price(it);S.owned.push(it.id);if(it.buff)S.stick=it.id;else S.celly=it.id;sfx('buy');save();refreshMe();toast('BOUGHT '+it.n,'#58d078')}}};
- openMenu({title:'PRO SHOP',sub:()=>(dayEv().shop?'30% OFF TODAY':'VERN: "TWO STARS."')+' · YOU HAVE '+S.hc+' HC',rows:()=>[{sep:1,t:'STICKS'}].concat(STICKS.slice(1).map(row),gearRows(),[{sep:1,t:'CELLYS'}],CELLYS.slice(1).map(row)),sel:1})}
+ openMenu({title:'PRO SHOP',sub:()=>(dayEv().shop?'30% OFF TODAY':'VERN: "TWO STARS."')+' · YOU HAVE '+S.hc+' HC',rows:()=>[{sep:1,t:'STICKS'}].concat(STICKS.slice(1).map(row),earnRows(),gearRows(),[{sep:1,t:'CELLYS'}],CELLYS.slice(1).map(row)),sel:1})}
 function ensureDaily(){const k=dayKey();if(S.daily&&S.daily.k===k)return;const ids=[];let h=hashS('d'+k);while(ids.length<3){h=Math.imul(h,1103515245)+12345>>>0;const i=(h>>>8)%CONTRACTS.length;if(!ids.includes(i))ids.push(i)}
  const base={};for(const i of ids)base[CONTRACTS[i][1]]=S.life[CONTRACTS[i][1]]||0;S.daily={k,ids,base,done:[0,0,0]};save()}
 function checkDaily(){const out=[];if(!S.daily)return out;S.daily.ids.forEach((ci,j)=>{const c=CONTRACTS[ci];if(!S.daily.done[j]&&(S.life[c[1]]||0)-(S.daily.base[c[1]]||0)>=c[2]){S.daily.done[j]=1;S.hc+=c[3];out.push(c)}});return out}
-function checkAch(){achFix();homeCount();const out=[];for(const a of ACH)if(!S.ach[a.id]&&(S.life[a.k]||0)>=a.t){S.ach[a.id]=1;S.hc+=a.hc;out.push(a)}return out}
+function checkAch(){achFix();homeCount();const out=[];for(const a of ACH)if(!S.ach[a.id]&&(S.life[a.k]||0)>=a.t){S.ach[a.id]=1;S.hc+=a.hc;out.push(a)}return out.concat(earnCheck())}
 function boardMenu(){ensureDaily();openMenu({title:'THE BOARD',sub:()=>pct()+'% OF EVERYTHING DONE',rows:()=>{const R=[{sep:1,t:pct()+' PERCENT'}];for(const p of pctParts())R.push({t:p[0],r:p[1]+' / '+p[2],rc:p[1]>=p[2]?'#58d078':'#ffd94d',d:'Worth '+p[3]+' of the 100.'});{const e=dayEv();R.push({sep:1,t:'TODAY'},{t:e.n,d:e.d,col:'#7de3ff',r:'ALL DAY'})}R.push({sep:1,t:"TODAY'S CONTRACTS"});
   S.daily.ids.forEach((ci,j)=>{const c=CONTRACTS[ci],v=Math.min(c[2],(S.life[c[1]]||0)-(S.daily.base[c[1]]||0));R.push({t:c[0],r:S.daily.done[j]?'PAID':v+'/'+c[2]+' · '+c[3]+' HC',rc:S.daily.done[j]?'#58d078':'#ffd94d'})});
   const n=ACH.filter(a=>S.ach[a.id]).length;R.push({sep:1,t:'TROPHIES '+n+' / '+ACH.length});
@@ -3827,7 +3828,7 @@ function matchDone(){const G=GM,y=G.P[G.me>=0&&G.me!==undefined?G.me:G.you];if(!
   hc+=gradeLine(G,y,win,L);if(!G.net){hc+=homieUp(cfg,win,L);if(S.pers==='day1')for(const id of cfg.mates||[])if(CHX[id])S.hm[id]=(S.hm[id]|0)+1}if(!G.net&&!G.dr&&!G.so){S.wst=win?(S.wst|0)+1:0;if(S.pers==='stay'&&S.wst>=2)L.push(['WINNERS STAY · '+S.wst+' IN A ROW','+3 NEXT GAME','#ffd94d']);const e=edgeWear();if(e[0]>=50&&e[1]<50)L.push(['YOUR EDGES ARE DULL','SHARPEN AT THE PRO SHOP','#e84a5f'])}smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);life('blk',st.blk|0);life('ppg',st.ppg|0);life('brkg',st.brkg|0);life('shg',st.shg|0);life('dirtyG',(st.rebg|0)+(st.tipg|0));if(st.blk>=3)L.push(['SHOTS BLOCKED '+st.blk,'THE SHINS WILL REMEMBER','#9ff5e8']);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);if(cfg.pc!==undefined)hc+=pcResult(cfg,win,G,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  if(!G.dr&&!G.so&&!G.net){if(cribHas('cr_flag')&&hc>0){const w=Math.round(hc*.1);hc+=w;L.push(['THE FLAG ON YOUR ROOF','+'+w,'#58d078'])}if(cribHas('cr_records')&&rep>0){const w=Math.round(rep*.1);rep+=w;L.push(['THE RECORD PLAYER','+'+w+' RESPECT','#7de3ff'])}}
  const rep0=S.rep;S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
- for(const a of checkAch())L.push(['TROPHY: '+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
+ for(const a of checkAch())L.push([(a.id?'TROPHY: ':'')+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  roadLine(rep0,L);const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}
  const hasBox=!G.so&&!G.dr;if(hasBox)boxScore(G,L);save();netLeave();SCR='results';
  const again=LASTCFG&&!G.net&&LASTCFG.lad===undefined&&LASTCFG.cup===undefined&&LASTCFG.pc===undefined;
@@ -4524,7 +4525,7 @@ DRIP.push(
  {id:'db20',slot:'boot',n:'NORTHERN LIGHTS SKATES',c:'#58f0b0',cost:1,need:'road',needT:'THE ROAD, STEP 25',say:'They glow a bit. Vern says that is normal. Vern is guessing.'},
  {id:'dw31',slot:'sweater',n:'THE BIG FREEZE',c:'#bfe8ff',s:'#2850c0',s2:'#ffffff',k:'#2850c0',nc:'#2850c0',cost:1,need:'road',needT:'THE ROAD, STEP 30',say:'MORT: "I FLOODED THE POND THE NIGHT IT FROZE FOR GOOD. THIS WAS IN IT."'},
  {id:'ds20',slot:'scarf',n:'NORTHERN LIGHTS SCARF',c:'#58f0b0',c2:'#9070d0',cost:1,need:'road',needT:'THE ROAD, STEP 35',say:'Pappy watched the sky and knitted what he saw. He dropped a stitch at midnight.'},
- {id:'dw32',slot:'sweater',n:'END OF THE ROAD',c:'#1c1a24',s:'#f078a8',s2:'#ffd94d',k:'#f078a8',k2:'#ffd94d',nc:'#ffd94d',cost:1,need:'road',needT:'THE ROAD, STEP 40',say:'There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"'});
+ {id:'dw32',slot:'sweater',n:'END OF THE ROAD',c:'#1c1a24',s:'#f078a8',s2:'#ffd94d',k:'#f078a8',k2:'#ffd94d',nc:'#ffd94d',cost:1,need:'road',needT:'THE ROAD, STEP 100',say:'There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"'});
 for(const d of DRIP)DRIPX[d.id]=d;
 /* ---- the crib: things you can use ---- */
 CRIB.push(
@@ -4536,14 +4537,14 @@ CRIB.push(
  {id:'cr_tub',n:'THE HOT TUB',cost:1400,rank:2,d:'Out the side of the crib, steaming. A soak is +3 STAMINA for the rest of the day.'});
 BANKSPOT.push({id:'bag',n:'HEAVY BAG',x:-150,z:192,c:'#e84a5f',r:7.5,say:'HIT IT WHEN THE RING CLOSES.',crib:1,need:'cr_bag'},{id:'guitar',n:'THE GUITAR',x:-110,z:203,c:'#ffd94d',r:7,say:'E MINOR. THE SAD ONE. THE GOOD ONE.',crib:1,need:'cr_guitar'},
  {id:'arcade',n:'FIVE HOLE \'86',x:-107,z:180,c:'#7de3ff',r:8,say:'INSERT NOTHING. IT IS YOURS.',crib:1,need:'cr_arcade'},{id:'tub',n:'THE HOT TUB',x:-78,z:199,c:'#ff8a3a',r:11,say:'IT IS MINUS NINE OUT HERE. IT IS NOT MINUS NINE IN THERE.',need:'cr_tub'},
- {id:'road',n:'THE ROAD',x:34,z:166,c:'#ffd94d',r:12,say:'FORTY STEPS. EVERY ONE PAYS.'});
+ {id:'road',n:'THE ROAD',x:34,z:166,c:'#ffd94d',r:12,say:'A HUNDRED STEPS. EVERY ONE PAYS.'});
 
 /* ---- titles: a line under your name ---- */
 const TITLES=[{id:'new',n:'NEW IN TOWN',how:'Everybody starts here.',ok:()=>1},
  {id:'snp',n:'CORNER PICKER',how:'Score 100 goals.',ok:()=>lifeN('goals')>=100},{id:'ply',n:'SEES IT EARLY',how:'50 assists.',ok:()=>lifeN('ast')>=50},{id:'brd',n:'BOARD MEMBER',how:'Land 100 checks.',ok:()=>lifeN('hits')>=100},
  {id:'ngh',n:'GOOD NEIGHBOUR',how:'Do 10 odd jobs on the bank.',ok:()=>lifeN('jobs')>=10},{id:'ang',n:'MOSTLY PATIENCE',how:'Catch 25 things through the ice.',ok:()=>lifeN('fish')>=25},{id:'lad',n:'TOP RUNG',how:'Beat the whole Ladder.',ok:()=>S.ladder>=6},
  {id:'cup',n:'NOT A BUCKET',how:'Win the Cup.',ok:()=>lifeN('cups')>=1},{id:'glv',n:'GLOVES OFF',how:'Win 10 scraps.',ok:()=>lifeN('scraps')>=10},{id:'bag',n:'WORKS THE BAG',how:'Score 40 in a round on the heavy bag.',ok:()=>lifeN('bagBest')>=40},
- {id:'arc',n:'HIGH SCORE',how:'Score 25 on FIVE HOLE \'86.',ok:()=>lifeN('arcBest')>=25},{id:'r3',n:'POND RAT',road:3},{id:'r14',n:'NIGHT SHIFT',road:14},{id:'r22',n:'LANTERN LIGHTER',road:22},{id:'r33',n:'THE BIG FREEZE',road:33},{id:'r40',n:'FIVE HOLE',road:40},
+ {id:'arc',n:'HIGH SCORE',how:'Score 25 on FIVE HOLE \'86.',ok:()=>lifeN('arcBest')>=25},{id:'r3',n:'POND RAT',road:3},{id:'r14',n:'NIGHT SHIFT',road:14},{id:'r22',n:'LANTERN LIGHTER',road:22},{id:'r33',n:'THE BIG FREEZE',road:33},{id:'r40',n:'NO TURNING BACK',road:40},
  {id:'sset',n:'DRESSED FOR IT',how:'Own every piece of any outfit.',ok:()=>SETS.some(setOwned)},{id:'sall',n:'THE WARDROBE',how:'Own every outfit.',ok:()=>SETS.every(setOwned)}];
 const lifeN=k=>(S.life&&S.life[k])||0;
 const titleHas=t=>t.road?roadS().at>=t.road:!!t.ok();
@@ -4569,28 +4570,31 @@ function setsMenu(){shoreSave();SHOW={id:myCh().id};const m=openMenu({title:'OUT
 const ROAD=[['hc',60],['em','clap'],['ti','r3'],['hc',100],['ce','ce8'],['dr','dg20'],['bp',1],['em','bow'],['it','cr_guitar'],['ce','ce9'],
  ['hc',200],['em','jacks'],['dr','dh20'],['ti','r14'],['bp',2],['em','robot'],['ce','ce11'],['hc',300],['dr','dw30'],['it','cr_arcade'],
  ['em','mad'],['ti','r22'],['ce','ce12'],['hc',400],['dr','db20'],['em','moon'],['bp',3],['ce','ce13'],['it','cr_tub'],['dr','dw31'],
- ['em','zen'],['hc',600],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['dr','dw32']];
-const roadAt=n=>Math.round(6.9*n*n+20*n);
+ ['em','zen'],['hc',600],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['ti','r40']];
+const roadAt=n=>n<=40?Math.round(6.9*n*n+20*n):11840+(n-40)*430;
 function roadS(){if(!S.road||typeof S.road!=='object')S.road={at:0};return S.road}
 /* how many steps your Respect has reached */
 const roadReach=()=>{let n=0;while(n<ROAD.length&&S.rep>=roadAt(n+1))n++;return n};
 const roadWait=()=>Math.max(0,roadReach()-roadS().at);
-function roadName(q){const[k,v]=q;return k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
-const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5'};
+/* the ones that live with your gear, or in the stick rack */
+const ROADG=k=>k==='st'?STICKS:(GKEYS.find(x=>x[0]===k)||[])[1],ROADGN={skate:'SKATES',horn:'GOAL HORN',gfx:'GOAL EFFECT',trail:'TRAIL',tape:'TAPE',puck:'PUCK',steel:'STEEL',st:'STICK'};
+function roadName(q){const[k,v]=q;return ROADGN[k]?ROADGN[k]+': '+ROADG(k).find(x=>x.id===v).n:k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
+const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5',skate:'#7de3ff',horn:'#e84a5f',gfx:'#ff9af0',trail:'#58f0b0',tape:'#c8a060',puck:'#a8a0c0',steel:'#c8ccd8',st:'#e88020'};
 /* hand one over. Already bought the thing? It pays what it cost */
 function roadGive(q){const[k,v]=q;shoreSave();if(k==='hc'){S.hc+=v;return}if(k==='bp'){smartsInit();for(const c in S.bp)S.bp[c]+=v;return}
+ if(k==='st'){if(!S.owned.includes(v))S.owned.push(v);return}if(ROADGN[k]){const g=earnS();if(!g.own.includes(v))g.own.push(v);return}
  if(k==='em'){emoS();if(!S.emo.includes(v))S.emo.push(v)}else if(k==='ce'){if(!S.owned.includes(v))S.owned.push(v)}else if(k==='dr'){if(!S.drip.own.includes(v))S.drip.own.push(v)}
  else if(k==='it'){if(cribHas(v)){const c=CRIB.find(c=>c.id===v).cost;S.hc+=c;toast('YOU HAD ONE. PAID '+c+' HC','#58d078')}else S.crib.own.push(v)}}
 function roadClaim(){const R=roadS(),got=[];while(R.at<roadReach()){const q=ROAD[R.at];R.at++;roadGive(q);got.push(q)}if(!got.length){sfx('no');return}
  save();homeTrophies();sfx('rank');const an=got.slice().reverse().find(q=>q[0]==='em'||q[0]==='ce');
- infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':'PAID',ROADK[q[0]]]),
+ infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':ROADGN[q[0]]?'PRO SHOP':'PAID',ROADK[q[0]]]),
   /* and you try the new move on the spot */
   ()=>{const y=SCR==='hub'&&GM&&GM.P[0];if(an&&y){closeAll();if(an[0]==='em')emote(y,an[1]);else{y.celly=CELLYS.findIndex(c=>c.id===an[1]);y.st='celeb';y.t=0;setTimeout(()=>{if(y.st==='celeb'){y.st='skate';refreshMe()}},2600)}}})}
 function animOf(q){return q[0]==='em'?{st:'emote',em:q[1]}:q[0]==='ce'?{st:'celeb',celly:CELLYS.findIndex(c=>c.id===q[1])}:null}
 function roadMenu(){const R=roadS();SHOW={id:myCh().id};const m=openMenu({title:'THE ROAD',low:1,onClose:()=>{SHOW=null},sub:()=>{const n=roadReach();return'STEP '+R.at+' OF '+ROAD.length+(n<ROAD.length?' · NEXT AT '+roadAt(n+1)+' RESPECT (YOU HAVE '+S.rep+')':' · THE END OF IT')},
   rows:()=>{const w=roadWait(),out=[w?{t:'PICK UP '+w+(w>1?' THINGS':' THING'),col:'#58d078',on:()=>{closeMenu();roadClaim()}}:{t:'NOTHING WAITING',dis:1,why:'KEEP PLAYING',col:'#8d84a8',d:'Games, drills and odd jobs all pay Respect. Respect moves you along.'}];
    ROAD.forEach((q,i)=>{const got=i<R.at,rdy=i<roadReach();out.push({t:(i+1)+'. '+roadName(q),r:got?'GOT IT':rdy?'READY':roadAt(i+1)+'',rc:got?'#8d84a8':rdy?'#58d078':'#a8a0c0',col:got?'#8d84a8':ROADK[q[0]],anim:animOf(q),drip:q[0]==='dr'?q[1]:undefined,
-    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
+    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':ROADGN[q[0]]?(g=>(g.buff?buffTxt(g)+'. ':'')+(g.d||''))(ROADG(q[0]).find(x=>x.id===q[1])):q[0]==='bp'?'Spends in Rink Smarts.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
    if(SHOW){const s=out[Math.min(m?m.sel:0,out.length-1)];SHOW.anim=s&&s.anim;SHOW.drip=s&&s.drip}return out}});m.sel=roadWait()?0:Math.min(ROAD.length,R.at+1);return m}
 /* a line on the results screen when a step comes up */
 function roadLine(rep0,L){const a=S.rep-rep0;if(a<=0)return;let n0=0;while(n0<ROAD.length&&rep0>=roadAt(n0+1))n0++;const n1=roadReach();if(n1>n0)L.push(['THE ROAD: STEP '+n1,roadName(ROAD[n1-1])+(n1-n0>1?' +'+(n1-n0-1)+' MORE':''),'#ffd94d'])}
@@ -4610,7 +4614,7 @@ function movesOwnMenu(){emoS();SHOW={id:myCh().id};const how=e=>e.road?'STEP '+e
   if(SHOW){const s=R[Math.min(m?m.sel:1,R.length-1)];SHOW.anim=s&&s.anim}return R}});m.sel=1+Math.max(0,CELLYS.findIndex(c=>c.id===S.celly));return m}
 
 /* ---- the poses: cellys 8 to 17. T is seconds since the goal ---- */
-function cellyPose(P,c,T,sd){const b=Math.abs(Math.sin(T*9));
+function cellyPose(P,c,T,sd){if(c>17){cellyPose3(P,c,T);return}const b=Math.abs(Math.sin(T*9));
  if(c===8){/* down on the ice, legs out, and row */const k=ss(0,.35,T),u=Math.sin(T*5.2);ov(P,k,{lhx:1.45+.12*u,rhx:1.45+.12*u,lk:.35+.3*(u+1),rk:.35+.3*(u+1),lhz:.16,rhz:.16,ry:SITE,rp:-.12+.28*u,cx:.1+.18*u,lsx:1.35+.25*u,rsx:1.35+.25*u,le:.75-.7*u,re:.75-.7*u,lsz:.05,rsz:.05,hx:-.25,wx:1.4})}
  else if(c===9){/* astride the stick, one arm going round over the head */const u=Math.sin(T*9);ov(P,1,{lhx:.55+.35*u,rhx:.55-.35*u,lk:1+.4*u,rk:1-.4*u,lhz:.3,rhz:.3,ry:b*.8,rp:.08,rsx:.7,rsz:-.2,re:.9,lsx:2.7+.25*Math.sin(T*14),lsz:.35+.3*Math.cos(T*14),le:.4,hx:-.2,tw:Math.sin(T*2.2)*.5})}
  else if(c===10){/* one joint at a time, with a stop between each */const s=Math.floor(T*3.2),q=ss(0,.3,(T*3.2)%1),A=[[1.57,0,1.57,0],[1.57,1.57,0,1.57],[0,1.57,1.57,0],[1.57,1.57,1.57,1.57]],a=A[s%4],z=A[(s+3)%4],m=i=>z[i]+(a[i]-z[i])*q;
@@ -4625,7 +4629,7 @@ function cellyPose(P,c,T,sd){const b=Math.abs(Math.sin(T*9));
 /* how far the hips drop: sitting on the ice, and lying on it */
 const SITE=-4.75,LIEE=.5;/* (lying pivots at the skates, so it needs no drop) */
 /* ---- and the emotes ---- */
-function emotePose2(P,f,T,t){const k=Math.min(1,T/.25),em=f.em,b=Math.sin(t*7);
+function emotePose2(P,f,T,t){if(emotePose3(P,f,T))return true;const k=Math.min(1,T/.25),em=f.em,b=Math.sin(t*7);
  if(em==='clap'){const u=T%.75,c=ss(0,.12,u)*(1-ss(.2,.65,u));ov(P,k,{lsx:1.2,rsx:1.2,lsz:.25-.75*c,rsz:.25-.75*c,lsy:.35,rsy:-.35,le:.75,re:.75,hx:.08,hy:.1*Math.sin(T),cx:.05})}
  else if(em==='bow')cellyPose(P,15,T*1.05,0);
  else if(em==='jacks'){const u=(1-Math.cos(t*8))/2;ov(P,k,{lsz:.15+2.55*u,rsz:.15+2.55*u,lsx:.1,rsx:.1,le:.15,re:.15,lhz:.05+.5*u,rhz:.05+.5*u,ry:Math.abs(Math.sin(t*8))*.9,lk:.15,rk:.15,lhx:.08,rhx:.08})}
@@ -4660,7 +4664,7 @@ function homeOpen(id){const y=GM&&GM.P[0];if(!y)return;homeS();closeAll();y.vx=y
 function homeStop(){const y=GM&&GM.P[0],id=ACT.on;ACT.on=null;if(y){y.st='skate';y.t=0;y.seat=0;if(id==='tub')y.z=198}}
 /* a score at the end of a round: best, the day's pay, trophies */
 function homeScore(k,sc,n){const H=homeS(),nb=sc>lifeN(k+'Best');lifeMax(k+'Best',sc);life(k+'Runs');if(H[k]!==dayKey()&&sc>0){H[k]=dayKey();const rep=10,hc=Math.min(60,sc);S.rep+=rep;S.hc+=hc;toast(n+' '+sc+' · +'+hc+' HC, +'+rep+' RESPECT','#58d078')}else toast(n+' '+sc+(nb?' · YOUR BEST':''),nb?'#ffd94d':'#e8e4f5');save();homeTrophies()}
-function homeTrophies(){for(const a of checkAch())toast('TROPHY: '+a.n+' · +'+a.hc+' HC','#ffd94d')}
+function homeTrophies(){for(const a of checkAch())toast((a.id?'TROPHY: ':'')+a.n+' · +'+a.hc+' HC','#ffd94d')}
 const CHORD=[[165,196,247],[131,165,196],[196,247,294],[147,185,220]];
 function actStep(dt,y){ACT.pt+=dt;ACT.sv+=(-26*ACT.sw-1.7*ACT.sv)*dt;ACT.sw+=ACT.sv*dt;if(ACT.fbT>0)ACT.fbT-=dt;if(ACT.hot>0)ACT.hot-=dt;if(!ACT.on)return;if(y.st!=='emote'){ACT.on=null;return}if(MENUS.length)return;
  ACT.t+=dt;const go=IN.pr.a||IN.pr.b,out=IN.pr.back||IN.pr.start||IN.cur.dash&&ACT.t>.6||ACT.on!=='arcade'&&ACT.t>.6&&hyp(IN.mx,IN.my)>.75;y.vx=y.vz=0;
@@ -4717,11 +4721,11 @@ function homeDraw(){const c={c:[1.06,.97,.88]};
  if(cribHas('cr_wall')){const L=((S.drip&&S.drip.own)||[]).map(i=>DRIPX[i]).filter(d=>d&&d.slot==='sweater'&&d.c).slice(-4).reverse(),X=[-147,-113,-105.4,-97.8];L.forEach((d,i)=>{const x=X[i],b=(dx,dy,w,h,z,col)=>{mPush();mT(x+dx,14.6+dy,z);mS(w,h,.3);draw(MESH.cube,{c:hex(col)});mPop()};b(0,0,7,8.4,220.6,'#5a3c2c');b(0,0,6.2,7.6,220.4,'#1d1828');b(0,-.3,3.2,4.8,220.1,d.c);for(const s of[-1,1])b(s*2.1,.9,1.3,2.4,220.1,d.c);b(0,-1.6,3.24,.8,219.9,d.s||'#ffffff');b(0,.5,1.1,1.1,219.9,d.k||'#ffd94d')})}}
 
 /* ---- trophies for all of it ---- */
-ACH.push({id:'c1',n:'ONE FOOT IN FRONT',d:'Reach step 10 of the Road.',k:'roadAt',t:10,hc:200},{id:'c2',n:'HALFWAY TO NOWHERE',d:'Reach step 20 of the Road.',k:'roadAt',t:20,hc:400},{id:'c3',n:'END OF THE ROAD',d:'All forty steps.',k:'roadAt',t:40,hc:1500},
+ACH.push({id:'c1',n:'ONE FOOT IN FRONT',d:'Reach step 10 of the Road.',k:'roadAt',t:10,hc:200},{id:'c2',n:'HALFWAY TO NOWHERE',d:'Reach step 20 of the Road.',k:'roadAt',t:20,hc:400},{id:'c3',n:'END OF THE ROAD',d:'All hundred steps.',k:'roadAt',t:100,hc:1500},
  {id:'c4',n:'THE BAG WORKS',d:'Score 40 in a round on the heavy bag.',k:'bagBest',t:40,hc:200},{id:'c5',n:'NO CONTINUES',d:'Score 25 on FIVE HOLE \'86.',k:'arcBest',t:25,hc:250},{id:'c6',n:'FOUR CHORDS',d:'Get through a whole set on the guitar (20 big ones in one go).',k:'gigs',t:1,hc:120},
  {id:'c7',n:'PRUNES',d:'Soak in the hot tub on 5 different days.',k:'soaks',t:5,hc:200},{id:'c8',n:'HEAD TO TOE',d:'Own every piece of 3 outfits.',k:'sets',t:3,hc:300},{id:'c9',n:'SHOWMAN',d:'Own 10 cellys.',k:'cellys',t:10,hc:300});
 /* the ones counted from what you have */
-function homeCount(){lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length)}
+function homeCount(){lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length);earnCount()}
 
 /* =====================================================================
    FIVE HOLE — odd jobs on the bank (v0.29). The people on the Shore
@@ -5598,6 +5602,7 @@ const startSchool=()=>{closeAll();startGame({mode:'dr',drill:'school',tier:0})};
    ===================================================================== */
 const BCAT={F:['FINISHING','#e84a5f'],H:['HANDS','#ffd94d'],P:['PLAYMAKING','#58a8f8'],D:['DEFENSE','#58d078']};
 const BTIER=['','BRONZE','SILVER','GOLD','ICED OUT'],BTC=['#a8a0c0','#d08a50','#d8dce8','#ffd94d','#9ff5ff'];
+/* the menu, the perks and LEGEND are in earn.js */
 const BADGES=[
  {id:'snipe',cat:'F',n:"SNIPER'S EYE",d:'Shots land closer to where you aim.',req:['sht',55,68,80,92]},
  {id:'quick',cat:'F',n:'QUICK RELEASE',d:'Wind-ups load faster.',req:['sht',52,64,76,88]},
@@ -5625,15 +5630,6 @@ function smartsInit(){if(!S.bd)S.bd={};if(!S.bp)S.bp={F:0,H:0,P:0,D:0};if(!S.bxp
 function smartsEarn(st,win,L){smartsInit();const w=win?1.25:1,x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
  const parts=[];for(const c in x){if(!x[c])continue;S.bxp[c]+=x[c];parts.push(c+' +'+x[c]);let up=0;while(S.bxp[c]>=100){S.bxp[c]-=100;S.bp[c]++;up++}if(up)L.push(['+'+up+' '+BCAT[c][0]+' POINT'+(up>1?'S':''),'LOCKER ROOM',BCAT[c][1]])}
  if(parts.length)L.push(['RINK SMARTS',parts.join(' · '),'#a8a0c0'])}
-function badgesMenu(){smartsInit();openMenu({title:'RINK SMARTS',sub:()=>'POINTS  '+Object.keys(BCAT).map(c=>c+' '+S.bp[c]).join('  ·  '),rows:()=>{const a=myAttr(),R=[];
- for(const c in BCAT){R.push({sep:1,t:BCAT[c][0]+' · '+S.bp[c]+' POINTS · '+S.bxp[c]+'/100 XP'});
-  for(const b of BADGES.filter(b=>b.cat===c)){const lv=S.bd[b.id]|0,nx=lv+1,need=b.req[nx],have=a[b.req[0]],cost=nx;
-   const can=nx<=4&&have>=need&&S.bp[c]>=cost;
-   R.push({t:b.n,col:BTC[lv],r:lv>=4?'ICED OUT':(lv?BTIER[lv]+' > ':'')+BTIER[nx]+' · '+cost+' PT',rc:nx>4?BTC[4]:can?'#58d078':'#8d84a8',
-    d:b.d+(lv<4?' '+BTIER[nx]+' needs '+ATTRN[b.req[0]]+' '+need+' (you have '+have+') and '+cost+' '+BCAT[c][0]+' point'+(cost>1?'s':'')+'.':' Maxed.'),
-    on:()=>{if(nx>4){sfx('no');return}if(have<need){sfx('no');toast(ATTRN[b.req[0]]+' '+need+' FIRST','#e84a5f');return}if(S.bp[c]<cost){sfx('no');toast('NOT ENOUGH '+BCAT[c][0]+' POINTS','#e84a5f');return}
-     S.bp[c]-=cost;S.bd[b.id]=nx;sfx('buy');toast(b.n+': '+BTIER[nx],BTC[nx]);life('badgeTiers');save()}})}}
- return R}})}
 /* ---- replays ---- */
 const RPLEN=210;
 function recOn(G){return!G.net&&!G.so&&!G.dr&&G.cfg.mode!=='fs'&&G.cfg.mode!=='hub'&&S.set.rp!==0}
@@ -5655,6 +5651,185 @@ function rpCam(dt){const G=GM,C=G.cam,pk=G.puck,gd=sgn(pk.x)||1,ke=1-Math.exp(-3
 function rpHud(){const G=GM;if(G.phase!=='replay')return;const bh=portrait?26:22;hx.fillStyle='rgba(0,0,0,.78)';hx.fillRect(0,0,VW,bh);hx.fillRect(0,VH-bh,VW,bh);
  if(Math.sin(time*6)>-.2){hx.fillStyle='#e84a5f';hx.beginPath();hx.arc(14,bh/2,4,0,6.3);hx.fill()}text('REPLAY',22,bh/2-4,2,'#fff');
  const s=G.rp&&G.rp.sc,rl=G.rp&&G.rp.reel;if(rl){text('HIGHLIGHTS '+(G.reelI+1)+'/'+G.reelQ.length,90,bh/2-4,1,'#a8a0c0');rtext((RLN[rl.bk]||RLN[rl.kind]||'BIG PLAY')+(rl.n?' · '+rl.n:''),VW-8,bh/2-4,2,'#ffd94d')}else if(s)rtext(s.name+' SCORES',VW-8,bh/2-4,2,'#ffd94d');ctext('TAP TO SKIP',VH-bh/2-4,1,'#a8a0c0');HIT.push({x:0,y:0,w:VW,h:VH,fn:()=>{if(GM&&GM.rp)rpEnd()}})}
+
+/* ---------------- v0.74 more to earn, and how it all fits together ----------------
+   Skates with something in them, more sticks, tape, pucks and steel. Three new kinds of thing: the horn you score to, what happens when you score,
+   and what comes off your blades. Upgrades reach perks, badges reach LEGEND by being used, career ladders pay as your numbers climb, and the
+   collection pays for filling it. The Road goes on to a hundred. */
+
+/* ---- skates: a pair is on your feet, and it's worth something ---- */
+const SKATES=[{id:'sk0',n:'HAND-ME-DOWNS',c:'#1c1a24',cost:0,buff:{},d:'Somebody\'s cousin\'s. They fit if you believe.'},
+ {id:'sk1',n:'THE RENTALS',c:'#7a5038',c2:'#e88020',cost:120,buff:{chk:2},d:'Size on the heel in orange. They weigh what they weigh.'},
+ {id:'sk2',n:'GAS-N-GO CRUISERS',c:'#c83030',c2:'#ffd94d',cost:260,rank:1,buff:{sta:4},d:'VERN: "I WEAR THEM BEHIND THE COUNTER."'},
+ {id:'sk3',n:'TUBE SKATES',c:'#e8dcc8',c2:'#8a5a3a',cost:400,rank:1,buff:{pas:3,hnd:1},d:'Pappy\'s style. Leather, laces, no ankle support, no complaints.'},
+ {id:'sk4',n:'CAGE BOOTS',c:'#3a3a48',c2:'#e84a5f',cost:600,rank:2,buff:{chk:5},d:'Steel in the toe. Open gym rules.'},
+ {id:'sk5',n:'DRAIN RUNNERS',c:'#20a0a8',c2:'#f06828',cost:800,rank:2,buff:{spd:3,sta:1},d:'BRICK: "ALL GAS, BRO. ON YOUR FEET, BRO."'},
+ {id:'sk6',n:'VALVE CREW BOOTS',c:'#3a4a5a',c2:'#ff8a3a',cost:1000,rank:3,buff:{sht:4,sta:2},d:'KAEL: "YOU PLANT, THEN YOU TURN IT. SAME AS A VALVE."'},
+ {id:'sk7',n:'THE DANCERS',c:'#f0f0f4',c2:'#f078a8',cost:1200,rank:3,buff:{hnd:6},d:'Toe picks filed off. Mostly.'},
+ {id:'sk8',n:'ZOOMERS',c:'#e8a050',c2:'#ffffff',cost:1800,rank:4,buff:{spd:6},d:'LOUIE has four of them. He needs four.'},
+ {id:'sk9',n:'MAYORAL PATENTS',c:'#1c2440',c2:'#e8c25a',cost:2600,rank:5,buff:{spd:3,hnd:3,pas:3},d:'Shiny enough to read a speech in. Temporarily.'},
+ {id:'sk10',n:'FIRST ICE',c:'#bfe8ff',c2:'#ffffff',cost:4200,rank:6,buff:{spd:4,sta:4,hnd:3,sht:2},d:'THE ELDER: "THE POND FROZE. SOMEBODY STEPPED ON IT. THESE."'},
+ {id:'sk11',n:'FLOOD CREW WADERS',c:'#2850c0',c2:'#7de3ff',cost:700,need:'c7',needT:'SOAK ON 5 DAYS',buff:{sta:4,pas:2},d:'MORT: "NOT SKATES. THEN I PUT A BLADE ON."'},
+ {id:'sk12',n:'ROAD WORN',c:'#ff8a3a',c2:'#24222c',cost:1,need:'road',needT:'THE ROAD, STEP 58',buff:{spd:3,sht:3,hnd:2},d:'Resoled eleven times. None of it is the original skate.'}];
+/* ---- more sticks ---- */
+STICKS.push({id:'st9',n:'SNOWMAN\'S ARM',c:'#6a4a32',c2:'#e8f0fb',cost:220,rank:0,buff:{pas:2,hnd:1}},{id:'st10',n:'THE CURTAIN ROD',c:'#c8a060',c2:'#8a2a3a',cost:380,rank:1,buff:{sta:4}},{id:'st11',n:'BOULDER SPLITTER',c:'#7a7a86',c2:'#4a4a58',cost:750,rank:2,buff:{chk:4,sta:2}},
+ {id:'st12',n:'THE BOOM MIC',c:'#24222c',c2:'#9a9aa6',cost:1100,rank:3,buff:{pas:6}},{id:'st13',n:'SIGNAL FLARE',c:'#e84a5f',c2:'#ffd94d',cost:1400,rank:3,buff:{spd:2,sht:4}},{id:'st14',n:'THE BIG VALVE',c:'#3a4a5a',c2:'#ff8a3a',cost:1900,rank:4,buff:{sht:4,chk:4}},
+ {id:'st15',n:'THE BUCKET HANDLE',c:'#c8ccd8',c2:'#2850c0',cost:900,rank:0,need:'a23',needT:'WIN THE CUP',buff:{sht:3,hnd:3,pas:2}},{id:'st16',n:'THE PERCH ROD',c:'#f8d030',c2:'#2a6a3a',cost:700,rank:0,need:'b29',needT:'CATCH THE GOLDEN PERCH',buff:{hnd:6}},
+ {id:'st17',n:'THE WALKING STICK',c:'#8a6448',c2:'#ff8a3a',cost:1,rank:0,need:'road',needT:'THE ROAD, STEP 72',buff:{spd:3,sta:4,pas:2}});
+for(const s of STICKS)ITEM[s.id]=s;
+/* ---- more tape, pucks and steel ---- */
+TAPES.push({id:'tp7',n:'CANDY CANE TAPE',c:'#f0f0f4',c2:'#c83030',cost:110,rank:1,d:'It is not for eating. RUBY: "IT IS A LITTLE FOR EATING."'},{id:'tp8',n:'TARTAN',c:'#2a6a3a',c2:'#c83030',cost:140,rank:1,d:'Off the arm of Hank\'s chair.'},{id:'tp9',n:'GOLD LEAF',c:'#f8d030',c2:'#fff3b0',cost:500,rank:4,d:'Real. Do not tell Gary.'},{id:'tp10',n:'ROAD TAPE',c:'#24222c',c2:'#ffd94d',cost:1,need:'road',needT:'THE ROAD, STEP 43',d:'The dotted line, all the way round.'});
+PUCKS.push({id:'pk9',n:'A ROCK',c:'#7a7a86',c2:'#9a9aa6',cost:60,d:'HANK: "THAT ONE CAME DOWN ON ITS OWN."'},{id:'pk10',n:'THE COOKIE',c:'#c8965a',c2:'#5a3418',cost:180,rank:1,d:'JUNE baked it. It is harder than the puck.'},{id:'pk11',n:'8 BALL',c:'#101014',c2:'#ffffff',cost:280,rank:2,d:'It says ASK AGAIN LATER. You do not have time.'},{id:'pk12',n:'NORTHERN PUCK',c:'#58f0b0',c2:'#9070d0',cost:1,glow:1,need:'road',needT:'THE ROAD, STEP 66',d:'Pappy watched the sky fall on the pond. This is a bit of it.'});
+STEELS.push({id:'sl5',n:'COPPER STEEL',c:'#c87840',cost:240,rank:1,d:'Off the Gas-N-Go\'s old pipes. Vern has not noticed.'},{id:'sl6',n:'EMBER STEEL',c:'#ff5a2a',cost:700,rank:4,d:'Looks hot. Is not hot. Mort checked with his tongue.'},{id:'sl7',n:'AURORA STEEL',c:'#58f0b0',cost:1,need:'road',needT:'THE ROAD, STEP 84',d:'You leave a little light behind.'});
+/* ---- and a few more clothes ---- */
+DRIP.push({id:'db21',slot:'boot',n:'CANDY SKATES',c:'#f078a8',cost:180,rank:1},{id:'db22',slot:'boot',n:'FOREST SKATES',c:'#2a6a3a',cost:160},{id:'dg21',slot:'glove',n:'COPPER GLOVES',c:'#c87840',cost:200,rank:2},
+ {id:'dh21',slot:'hat',n:'CANDY CANE TOQUE',c:'#c83030',c2:'#ffffff',p:'#ffffff',cost:220,rank:1,say:'RUBY put one on the snowman first. He gave it back.'},{id:'ds21',slot:'scarf',n:'TARTAN SCARF',c:'#2a6a3a',c2:'#c83030',cost:200,rank:1,say:'HANK: "IT WAS MY CHAIR\'S."'},
+ {id:'dw33',slot:'sweater',n:'FIVE HOLE \'86',c:'#0a2a4a',s:'#f078a8',s2:'#58d078',k:'#ffd94d',nc:'#ffd94d',cost:500,need:'c5',needT:'25 ON THE CABINET',say:'NO CONTINUES, across the back. Under the number. Small.'},
+ {id:'dw34',slot:'sweater',n:'THE BAG MAN',c:'#8a2a3a',s:'#e8e4f5',k:'#e8e4f5',cost:420,need:'c4',needT:'40 ON THE HEAVY BAG',say:'MARCUS: "BRO. YOU HIT IT FORTY TIMES. ARE YOU OK, BRO."'},
+ {id:'dw35',slot:'sweater',n:'LEGEND',c:'#24222c',s:'#9ff5ff',s2:'#ffffff',k:'#9ff5ff',nc:'#9ff5ff',cost:1,need:'road',needT:'THE ROAD, STEP 80',say:'NIGEL: "LEGEND OF WHAT, HAL?" HAL: "OF THIS."'});
+for(const d of DRIP)DRIPX[d.id]=d;
+
+/* ---- the horn: what they play when you score. Notes are [pitch, start, length, voice] ---- */
+const HORNS=[{id:'hn0',n:'THE BIG HORN',cost:0,q:null,d:'Every rink has one.'},
+ {id:'hn1',n:'THE VAN',cost:120,q:[[392,0,.18],[494,0,.18],[392,.26,.7],[494,.26,.7]],d:'GARY: "YEP."'},
+ {id:'hn2',n:'SHAVE AND A HAIRCUT',cost:180,q:[[523,0,.14],[392,.2,.09],[392,.31,.09],[440,.42,.18],[392,.63,.2],[494,1.05,.18],[523,1.27,.4]],d:'Everybody finishes it. Everybody.'},
+ {id:'hn3',n:'GOAT',cost:220,rank:1,v:'sawtooth',q:[[620,0,.12],[560,.1,.12],[610,.2,.12],[540,.3,.12],[600,.4,.14],[500,.52,.4]],d:'Not a compliment. It is a goat.'},
+ {id:'hn4',n:'CABINET WIN',cost:300,rank:1,v:'square',q:[[523,0,.08],[659,.08,.08],[784,.16,.08],[1047,.24,.08],[784,.34,.08],[1047,.42,.36]],d:'From the back of the Gas-N-Go.'},
+ {id:'hn5',n:'THE FIGHT CARD',cost:450,rank:2,v:'sawtooth',q:[[196,0,.12],[196,.16,.12],[196,.32,.12],[262,.48,.5],[330,.48,.5],[392,.48,.5],[523,1.02,.6]],d:'Off the Knockout tour. Gas Guy mutes it.'},
+ {id:'hn6',n:'ON TWO, ON TWO',cost:450,rank:2,v:'square',q:[[330,0,.1],[330,.14,.1],[440,.3,.3],[330,.7,.1],[330,.84,.1],[494,1,.4]],d:'Break. No. ON TWO.'},
+ {id:'hn7',n:'FOUR CHORDS',cost:500,need:'c6',needT:'PLAY A WHOLE SET',v:'triangle',q:[[330,0,.4],[392,0,.4],[494,0,.4],[262,.4,.4],[330,.4,.4],[392,.4,.4],[392,.8,.4],[494,.8,.4],[587,.8,.4],[294,1.2,.7],[370,1.2,.7],[440,1.2,.7]],d:'Yours. You played it. In your socks.'},
+ {id:'hn8',n:'THE DOME ORGAN',cost:900,rank:4,v:'triangle',q:[[262,0,.28],[330,0,.28],[392,0,.28],[349,.3,.28],[440,.3,.28],[523,.3,.28],[392,.6,.28],[494,.6,.28],[587,.6,.28],[523,.92,.9],[659,.92,.9],[784,.92,.9]],d:'Mayor Glenn bought an organ. Nobody asked with what.'},
+ {id:'hn9',n:'THE LONG NOTE',cost:1,need:'road',needT:'THE ROAD, STEP 48',v:'sine',q:[[220,0,1.8],[330,.25,1.6],[440,.5,1.4],[554,.75,1.2],[659,1,1.1]],d:'Carries right across the pond. People come out to look.'}];
+for(const h of HORNS)if(h.q)SFX[h.id]=()=>{for(const[f,at,len]of h.q)setTimeout(()=>{snd(f,len,f,h.v||'sawtooth',.06);if(!h.v)snd(f/2,len,f/2,'sawtooth',.04)},at*1000)};
+/* ---- what happens when you score ---- */
+const GOALFX=[{id:'gx0',n:'NOTHING FANCY',cost:0,d:'It went in. That is plenty.'},{id:'gx1',n:'CONFETTI',cost:200,d:'June throws it. June also sweeps it up.'},{id:'gx2',n:'SNOW GLOBE',cost:260,rank:1,d:'Somebody shook the rink.'},{id:'gx3',n:'SPARKS',cost:350,rank:1,d:'Off the iron. Off the ice. Off everything.'},
+ {id:'gx4',n:'FIREWORKS',cost:600,rank:2,d:'Not just at the Pond any more. Indoors, too. Nobody signed off on that.'},{id:'gx5',n:'LANTERNS',cost:700,rank:3,d:'A dozen little lights, straight up.'},{id:'gx6',n:'PUCK FOUNTAIN',cost:900,rank:3,d:'Where was he keeping them?'},
+ {id:'gx7',n:'IT IS RAINING PERCH',cost:800,need:'b29',needT:'CATCH THE GOLDEN PERCH',d:'PAPPY: "NOW HOLD ON."'},{id:'gx8',n:'GOLD RAIN',cost:2000,rank:5,d:'It is foil. It is mostly foil.'},{id:'gx9',n:'NORTHERN LIGHTS',cost:1,need:'road',needT:'THE ROAD, STEP 90',d:'For about two seconds the whole sky comes down to have a look.'}];
+/* ---- what comes off your blades at full tilt ---- */
+const TRAILS=[{id:'tr0',n:'SNOW',cost:0,d:'What comes off everybody\'s.'},{id:'tr1',n:'TEAL',c:['#40c8b0'],cost:150,d:'Side of the light.'},{id:'tr2',n:'ORANGE',c:['#ff8a3a'],cost:150,d:'Side that ships it.'},{id:'tr3',n:'BUBBLEGUM',c:['#f078a8','#ffc0dc'],cost:220,rank:1,d:'Smells like it too. Do not ask how.'},
+ {id:'tr4',n:'EMBERS',c:['#ff5a2a','#ffd94d'],g:1,cost:500,rank:2,d:'You are not on fire. You look like you are on fire.'},{id:'tr5',n:'BUBBLES',c:['#bfe8ff','#ffffff'],b:1,cost:450,rank:2,d:'From the hot tub, probably.'},{id:'tr6',n:'MIDNIGHT',c:['#2a2440','#5a4a8a'],cost:600,rank:3,d:'Night shift. You leave a bit of it behind.'},
+ {id:'tr7',n:'GOLD DUST',c:['#f8d030','#fff3b0'],g:1,cost:1500,rank:5,d:'Somebody is following you with a dustpan.'},{id:'tr8',n:'THE CATCH',c:['#58d8b0','#f8d030'],cost:400,need:'b28',needT:'CATCH 10 THINGS',d:'Little silver ones.'},{id:'tr9',n:'AURORA',c:['#58f0b0','#58a8f8','#9070d0'],g:1,cost:1,need:'road',needT:'THE ROAD, STEP 62',d:'Green, then blue, then a colour with no name.'}];
+/* the three of them and the skates live with the rest of the gear */
+const GKEYS=[['skate',SKATES],['horn',HORNS],['gfx',GOALFX],['trail',TRAILS],['tape',TAPES],['puck',PUCKS],['steel',STEELS]];
+function earnS(){const g=S.gear||(S.gear={});if(!g.own)g.own=['tp0','pk0','sl0'];for(const[k,L]of GKEYS)if(!g[k]||!L.some(x=>x.id===g[k]))g[k]=L[0].id;return g}
+const gearOn=k=>{const g=earnS(),L=GKEYS.find(x=>x[0]===k)[1];return L.find(x=>x.id===g[k])||L[0]};
+const gearHas=it=>!it.cost||earnS().own.includes(it.id);
+function skateBuff(k){const b=gearOn('skate').buff;return b&&b[k]||0}
+
+/* ---- goal effects and trails: one little pile of particles ---- */
+const GFX=[];
+const GFXN={gx1:70,gx2:80,gx3:46,gx5:14,gx6:26,gx7:16,gx8:60,gx9:26};
+function goalFx(p){if(!p||p.human!=='local'||p.lp)return;const id=gearOn('gfx').id;if(id==='gx0')return;if(id==='gx4'){fireworks(4);return}goalFxAt(id,p.x,p.z)}
+function goalFxAt(id,x,z){const n=GFXN[id]||0;for(let i=0;i<n&&GFX.length<240;i++){const a=Math.random()*6.283,R=Math.random(),q={k:id,t:-R*.35,x,z,y:2,vx:Math.cos(a),vz:Math.sin(a),r:rnd(-4,4),s:1,c:BULB[(Math.random()*5)|0]};
+  if(id==='gx1')Object.assign(q,{vx:q.vx*rnd(8,34),vz:q.vz*rnd(8,34),vy:rnd(34,64),g:42,d:3.2,dr:1.3});else if(id==='gx2')Object.assign(q,{x:x+q.vx*rnd(4,44),z:z+q.vz*rnd(4,44),y:rnd(6,44),vx:q.vz*26,vz:-q.vx*26,vy:rnd(-4,4),g:3,d:3.4,dr:.1,sw:1});
+  else if(id==='gx3')Object.assign(q,{vx:q.vx*rnd(30,80),vz:q.vz*rnd(30,80),vy:rnd(14,56),g:78,d:1.1,dr:.6,t:-R*.7});else if(id==='gx5')Object.assign(q,{x:x+q.vx*rnd(3,30),z:z+q.vz*rnd(3,30),vx:rnd(-2,2),vz:rnd(-2,2),vy:rnd(9,15),g:-1.5,d:4.2,dr:0});
+  else if(id==='gx6')Object.assign(q,{vx:q.vx*rnd(8,26),vz:q.vz*rnd(8,26),vy:rnd(44,66),g:70,d:2.4,dr:.1,t:-i*.05});else if(id==='gx7')Object.assign(q,{x:x+q.vx*rnd(2,40),z:z+q.vz*rnd(2,40),y:rnd(50,80),vx:0,vz:0,vy:0,g:60,d:3,dr:0,t:-R*.9});
+  else if(id==='gx8')Object.assign(q,{x:x+q.vx*rnd(0,46),z:z+q.vz*rnd(0,46),y:rnd(40,70),vx:rnd(-3,3),vz:rnd(-3,3),vy:-10,g:9,d:3.6,dr:1,t:-R*1.4});else if(id==='gx9')Object.assign(q,{x:x-60+i*4.8,z:z-16,y:26,vx:0,vz:0,vy:0,g:0,d:3.2,dr:0,t:-.05*Math.abs(i-13),i});
+  GFX.push(q)}}
+/* the trail: a puff off each skate while you're moving */
+let trailT=0;
+function trailFx(p,dt){if(p.human!=='local'||p.lp||p.box>0||dt<=0)return;const T=gearOn('trail');if(T.id==='tr0')return;const sp=hyp(p.vx,p.vz);if(sp<36||p.land)return;trailT+=dt*sp/46;if(trailT<.026)return;trailT=0;const s=Math.random()<.5?-1:1,l=sp||1,ux=p.vx/l,uz=p.vz/l;
+ if(GFX.length<240)GFX.push({k:'tr',b:T.b,gl:T.g,t:0,x:p.x-ux*3+uz*s*1.6,z:p.z-uz*3-ux*s*1.6,y:1,vx:-ux*4+rnd(-3,3),vz:-uz*4+rnd(-3,3),vy:T.b?rnd(3,8):rnd(1,5),g:T.b?-2:T.g?2:9,d:T.b?1.5:.95,dr:1.4,r:0,s:T.b?rnd(.7,1.3):1,c:hex(T.c[(Math.random()*T.c.length)|0])})}
+function drawGfx(){const dt=ADT;for(let i=GFX.length-1;i>=0;i--){const q=GFX[i];q.t+=dt;if(q.t<0)continue;if(q.t>q.d){GFX.splice(i,1);continue}const u=q.t/q.d,a=u<.7?1:(1-u)/.3;q.vx*=1-q.dr*dt;q.vz*=1-q.dr*dt;q.vy-=q.g*dt;if(q.k==='gx1'&&q.vy<-13)q.vy=-13;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.vy*dt;
+  if(q.sw){const w=Math.sin(q.t*3+q.r)*20*dt;q.x+=w}if(q.y<.5&&q.g>0){q.y=.5;if((q.k==='gx6'||q.k==='gx7'||q.k==='gx3')&&q.vy<-12){q.vy*=-.42;q.vx*=.7;q.vz*=.7}else{q.vy=0;q.vx=q.vz=0}}
+  const k=q.k;if(k==='tr')sprite(q.x,q.y,q.z,q.b?1.9*q.s:3.6+3.2*u,q.c,(q.b?.85:.8)*(1-u),!!q.gl);
+  else if(k==='gx1'||k==='gx8'){mPush();mT(q.x,q.y,q.z);mRY(q.t*q.r*2);mRX(q.t*(6+q.r));mS(1.3,.12,.9);drawT(MESH.cube,{c:k==='gx8'?[1,.82+.18*Math.sin(q.t*14+q.r),.3]:q.c,a,unlit:true});mPop();if(k==='gx8')sprite(q.x,q.y,q.z,2.4,[1,.85,.3],.35*a,true)}
+  else if(k==='gx2')sprite(q.x,q.y,q.z,1.8,[1,1,1],.85*a,false);else if(k==='gx3')sprite(q.x,q.y,q.z,2.2*(1-u*.6),u<.3?[1,.95,.7]:[1,.6,.2],a,true);
+  else if(k==='gx5'){sprite(q.x+Math.sin(q.t*1.3+q.r)*1.4,q.y,q.z,7,[1,.72,.3],.55*a*Math.min(1,q.t*3),true);sprite(q.x+Math.sin(q.t*1.3+q.r)*1.4,q.y,q.z,2.6,[1,.93,.7],.95*a*Math.min(1,q.t*3),true)}
+  else if(k==='gx6'){mPush();mT(q.x,q.y,q.z);mRX(q.t*q.r*1.6);mRZ(q.t*q.r);mS(1.2);draw(RK.puck);mPop()}
+  else if(k==='gx7'){const f=q.y<=.6?Math.sin(q.t*26)*.5:0;mPush();mT(q.x,q.y+.4,q.z);mRY(q.r+f);mRZ(f*.6);mS(.7,1.2,3);draw(MESH.cube,{c:q.r>3.2?[.97,.82,.19]:[.35,.72,.6]});mT(0,0,-.62);mS(.7,1.1,.32);draw(MESH.cube,{c:[.25,.55,.45]});mPop()}
+  else if(k==='gx9'){const w=.5+.5*Math.sin(q.t*3+q.i*.5),e=Math.min(1,q.t*2.5)*a;for(let j=0;j<3;j++)sprite(q.x+Math.sin(q.t*1.1+q.i*.3)*5,q.y+j*9+w*5,q.z,17,j===0?[.35,.95,.7]:j===1?[.3,.7,1]:[.55,.4,.9],(.2+.2*w)*e,true)}}}
+
+/* ---- upgrade perks: at +3, +6 and +10 an attribute hands you a level of a badge on top of whatever you bought ---- */
+const PERKL=[3,6,10];
+const PERKS={spd:['edge','hound','edge'],sht:['quick','snipe','clutch'],hnd:['velcro','soft','flash'],pas:['tape','draw','vision'],chk:['wall','freight','shin'],sta:['wind','motor','wind']};
+BADGES.push({id:'hound',cat:'D',n:'PUCK HOUND',d:'You reach further for a loose puck.',req:['spd',55,68,80,92]},{id:'freight',cat:'D',n:'FREIGHT TRAIN',d:'You are harder to move, and you move them.',req:['chk',58,70,82,93]},
+ {id:'soft',cat:'H',n:'SOFT HANDS',d:'Rough ice bobbles the puck off you less.',req:['hnd',50,62,74,86]},{id:'draw',cat:'P',n:'DRAW KING',d:'More room for error on the faceoff.',req:['hnd',52,64,76,88]});
+for(const b of BADGES)BADGE[b.id]=b;
+/* LEGEND: not for sale. Ice a badge out, then do the thing it is about this many times */
+const FEAT={snipe:['goals',100,'GOALS'],quick:['goals',60,'GOALS'],onet:['onet',20,'ONE-TIMERS'],garbage:['dirtyG',20,'REBOUNDS AND TIPS'],clutch:['wins',40,'WINS'],silk:['moves',300,'MOVES'],velcro:['games',50,'GAMES'],flash:['mvG',20,'GOALS OFF A DEKE'],edge:['games',60,'GAMES'],soft:['moves',200,'MOVES'],
+ tape:['ast',40,'ASSISTS'],vision:['ast',75,'ASSISTS'],wind:['games',40,'GAMES'],draw:['draws',40,'DRAWS WON'],pick:['stl',75,'TAKEAWAYS'],wall:['hits',120,'CHECKS'],chin:['scraps',10,'SCRAPS WON'],motor:['games',80,'GAMES'],shin:['blk',40,'SHOTS BLOCKED'],hound:['stl',50,'TAKEAWAYS'],freight:['hits',80,'CHECKS']};
+const badgeLegend=id=>!!(S.bd&&(S.bd[id]|0)>=4&&FEAT[id]&&lifeN(FEAT[id][0])>=FEAT[id][1]);
+const perkLv=id=>{let n=0;for(const a in PERKS)PERKS[a].forEach((b,i)=>{if(b===id&&(S.up&&S.up[a]|0)>=PERKL[i])n++});return n};
+const badgeLv=id=>((S.bd&&S.bd[id])|0)+perkLv(id)+(badgeLegend(id)?1:0);
+/* everything your skater takes onto the ice */
+function badgeAll(){const o={};for(const b of BADGES){const l=badgeLv(b.id);if(l)o[b.id]=l}return o}
+function perkText(k,l){const i=PERKL.findIndex(x=>x>l);return i<0?'All three perks.':'At +'+PERKL[i]*3+': '+BADGE[PERKS[k][i]].n+' goes up a level.'}
+function badgesMenu(){smartsInit();const m=openMenu({title:'RINK SMARTS',sub:()=>BADGES.filter(b=>badgeLv(b.id)).length+' OF '+BADGES.length+' ON · '+BADGES.filter(b=>badgeLegend(b.id)).length+' LEGEND · POINTS '+Object.keys(BCAT).map(c=>c+' '+S.bp[c]).join(' '),rows:()=>{const a=myAttr(),R=[{t:'HOW THIS WORKS',col:'#ffd94d',on:badgeHow}];
+ for(const c in BCAT){R.push({sep:1,t:BCAT[c][0]+' · '+S.bp[c]+' POINTS · '+S.bxp[c]+'/100 XP'});
+  for(const b of BADGES.filter(b=>b.cat===c)){const lv=S.bd[b.id]|0,nx=lv+1,need=b.req[nx],have=a[b.req[0]],cost=nx,F=FEAT[b.id],lg=badgeLegend(b.id),pk=perkLv(b.id),can=nx<=4&&have>=need&&S.bp[c]>=cost;
+   R.push({t:b.n+(pk?' +'+pk:''),col:lg?'#ff9af0':lv?BTC[lv]:pk?'#e8e4f5':BTC[0],r:lg?'LEGEND':lv>=4?Math.min(F[1],lifeN(F[0]))+'/'+F[1]:(lv?BTIER[lv]+' > ':'')+BTIER[nx]+' · '+cost+' PT',rc:lg?'#ff9af0':nx>4?BTC[4]:can?'#58d078':'#8d84a8',
+    d:b.d+(pk?' Your upgrades add '+pk+(pk>1?' levels.':' level.'):'')+(lg?' As good as it gets.':lv<4?' '+BTIER[nx]+' needs '+ATTRN[b.req[0]]+' '+need+' (you have '+have+') and '+cost+' '+BCAT[c][0]+' point'+(cost>1?'s':'')+'.':' LEGEND at '+F[1]+' '+F[2]+'. You have '+lifeN(F[0])+'.'),
+    on:()=>{if(nx>4){sfx('no');return}if(have<need){sfx('no');toast(ATTRN[b.req[0]]+' '+need+' FIRST','#e84a5f');return}if(S.bp[c]<cost){sfx('no');toast('NOT ENOUGH '+BCAT[c][0]+' POINTS','#e84a5f');return}
+     S.bp[c]-=cost;S.bd[b.id]=nx;sfx('buy');toast(b.n+': '+(badgeLegend(b.id)?'LEGEND':BTIER[nx]),badgeLegend(b.id)?'#ff9af0':BTC[nx]);life('badgeTiers');save()}})}}
+ return R}});return m}
+function badgeHow(){infoMenu('HOW BADGES WORK',[['1. PLAY','',undefined,'What you do in a game is XP. Goals and shots: Finishing. Moves: Hands. Assists and passes: Playmaking. Checks and takeaways: Defense. Winning is worth a quarter more.'],['2. A HUNDRED XP IS A POINT','','#ffd94d','Points only spend in their own category. The Road pays some too.'],
+ ['3. BUY A TIER','BRONZE TO ICED OUT','#d08a50','A tier costs 1, 2, 3, then 4 points, and your attribute has to be high enough. That is what upgrades and gear are for.'],['4. UPGRADES ADD MORE','+9, +18, +30','#58d078','At those three marks an attribute gives you a level of a badge for nothing, whether you bought it or not.'],['5. LEGEND','NOT FOR SALE','#ff9af0','Once a badge is ICED OUT, do the thing it is about enough times. One more level, and it stays pink.']])}
+
+/* ---- career ladders: your numbers, and what they pay as they climb ---- */
+const CAREER=[['goals','GOALS',[10,50,150,400,1000,2500]],['ast','ASSISTS',[10,40,120,300,750,1800]],['hits','CHECKS',[10,50,150,400,1000,2500]],['stl','TAKEAWAYS',[10,50,150,400,1000,2500]],['wins','WINS',[3,15,50,120,300,700]],['games','GAMES',[5,25,80,200,500,1200]],
+ ['blk','SHOTS BLOCKED',[3,15,50,150,400,900]],['onet','ONE-TIMERS',[2,10,30,80,200,500]],['moves','MOVES',[25,150,500,1500,4000,10000]],['draws','DRAWS WON',[5,25,80,200,500,1200]],['shutouts','SHUTOUTS',[1,4,10,25,60,140]],['scraps','SCRAPS WON',[1,5,15,40,100,250]],
+ ['jobs','ODD JOBS',[3,15,40,100,250,600]],['fish','CAUGHT THROUGH THE ICE',[3,15,50,120,300,700]],['bagRuns','ROUNDS ON THE BAG',[1,8,25,60,150,365]],['arcRuns','GOES ON THE CABINET',[1,8,25,60,150,365]]];
+const CARHC=[30,80,160,320,650,1500],ROMAN=['I','II','III','IV','V','VI'],CARC=['#8d84a8','#d08a50','#d8dce8','#ffd94d','#9ff5ff','#f078a8','#ff9af0'];
+function carS(){if(!S.car||typeof S.car!=='object')S.car={};return S.car}
+/* pay anything reached. From IV up a point in every badge category comes with it */
+function careerCheck(){const C=carS(),out=[];for(const[k,n,t]of CAREER){let i=C[k]|0;while(i<6&&lifeN(k)>=t[i]){S.hc+=CARHC[i];if(i>=3){smartsInit();for(const c in S.bp)S.bp[c]++}out.push({n:n+' '+ROMAN[i],hc:CARHC[i]});i++}C[k]=i}
+ return out.length>3?[{n:out.length+' CAREER STEPS',hc:out.reduce((s,o)=>s+o.hc,0)}]:out.map(o=>({n:'CAREER: '+o.n,hc:o.hc}))}
+function careerMenu(){carS();homePay();openMenu({title:'CAREER',sub:()=>CAREER.reduce((s,q)=>s+(S.car[q[0]]|0),0)+' OF '+CAREER.length*6+' STEPS · THEY PAY THEMSELVES',rows:()=>CAREER.map(([k,n,t])=>{const i=S.car[k]|0,v=lifeN(k);return{t:n+(i?' '+ROMAN[i-1]:''),col:CARC[i],r:i>=6?v+' · DONE':v+' / '+t[i],rc:i>=6?CARC[6]:'#a8a0c0',
+  d:i>=6?'All six. There is no seven.':'At '+t[i]+': +'+CARHC[i]+' HC'+(i>=3?' and a badge point in every category':'')+'.'}})})}
+
+/* ---- the collection: everything there is, counted, with something at half and something at all of it ---- */
+const COLL=[['CELLYS',()=>CELLYS.filter(c=>S.owned.includes(c.id)).length,()=>CELLYS.length],['EMOTES',()=>emoMine().length,()=>EMOTES.filter(e=>!e.hide).length],['STICKS',()=>STICKS.filter(c=>S.owned.includes(c.id)).length,()=>STICKS.length],
+ ['SKATES',()=>SKATES.filter(gearHas).length,()=>SKATES.length],['HORNS',()=>HORNS.filter(gearHas).length,()=>HORNS.length],['GOAL EFFECTS',()=>GOALFX.filter(gearHas).length,()=>GOALFX.length],['TRAILS',()=>TRAILS.filter(gearHas).length,()=>TRAILS.length],['TAPE',()=>TAPES.filter(gearHas).length,()=>TAPES.length],['PUCKS',()=>PUCKS.filter(gearHas).length,()=>PUCKS.length],['STEEL',()=>STEELS.filter(gearHas).length,()=>STEELS.length],
+ ['CLOTHES',()=>DRIP.filter(d=>d.cost&&dripOwned(d.id)).length,()=>DRIP.filter(d=>d.cost).length],['OUTFITS',()=>SETS.filter(setOwned).length,()=>SETS.length],['THE CRIB',()=>CRIB.filter(c=>cribHas(c.id)).length,()=>CRIB.length],['INSTINCTS',()=>{gearS();return S.ins.own.length},()=>INS.length],['TITLES',()=>TITLES.filter(titleHas).length,()=>TITLES.length],['TROPHIES',()=>ACH.filter(a=>S.ach[a.id]).length,()=>ACH.length],['LEGENDS',()=>BADGES.filter(b=>badgeLegend(b.id)).length,()=>BADGES.length]];
+const COLHC=[250,1200];
+function collCheck(){shoreSave();emoS();const C=S.col&&typeof S.col==='object'?S.col:S.col={},out=[];for(const[n,h,t]of COLL){const f=h()/t();for(let i=C[n]|0;i<2&&f>=(i?1:.5);i++){S.hc+=COLHC[i];C[n]=i+1;out.push({n:(i?'ALL THE ':'HALF THE ')+n.replace('THE ',''),hc:COLHC[i]})}}return out}
+/* (titles are left out of the total: two of them are for the total) */
+function collPct(){let a=0,b=0;for(const[n,h,t]of COLL){if(n==='TITLES')continue;a+=h();b+=t()}return Math.floor(100*a/b)}
+function collMenu(){homePay();openMenu({title:'THE COLLECTION',sub:()=>collPct()+'% OF EVERYTHING · HALF PAYS '+COLHC[0]+', ALL PAYS '+COLHC[1],rows:()=>COLL.map(([n,h,t])=>{const a=h(),b=t();return{t:n,r:a+' / '+b,rc:a>=b?'#ffd94d':a*2>=b?'#58d078':'#a8a0c0',col:a>=b?'#ffd94d':undefined,d:a>=b?'Every one of them.':'Half is '+Math.ceil(b/2)+' (+'+COLHC[0]+' HC). All '+b+' is +'+COLHC[1]+' HC.'}})})}
+/* the ladders and the collection, paid wherever trophies are */
+function earnCheck(){return careerCheck().concat(collCheck())}
+function homePay(){const L=earnCheck();if(!L.length)return;for(const a of L.slice(0,3))toast(a.n+' · +'+a.hc+' HC','#ffd94d');save()}
+
+/* ---- on to a hundred ---- */
+CELLYS.push({id:'ce18',n:'PHONE HOME',cost:1200,rank:0,road:46},{id:'ce19',n:'ROLL THE DICE',cost:1300,rank:0,road:64},{id:'ce20',n:'THE TOP',cost:1500,rank:0,road:86},{id:'ce21',n:'DUST IT OFF',cost:650,rank:1});for(const c of CELLYS)ITEM[c.id]=c;
+EMOTES.push({id:'phone',n:'PHONE HOME',dur:3.4,road:52,cost:300},{id:'dice',n:'ROLL THE DICE',dur:2.6,road:69,cost:300},{id:'dust',n:'DUST IT OFF',dur:2.6,cost:220},{id:'knee',n:'DOWN ON A KNEE',dur:99,road:93,cost:400});for(const e of EMOTES)EMX[e.id]=e;
+ROAD.push(['hc',400],['bp',2],['tape','tp10'],['hc',450],['ti','r45'],['ce','ce18'],['bp',2],['horn','hn9'],['hc',500],['bp',3],
+ ['hc',500],['em','phone'],['bp',2],['hc',600],['ti','r55'],['bp',3],['hc',600],['skate','sk12'],['hc',650],['bp',3],
+ ['hc',700],['trail','tr9'],['bp',3],['ce','ce19'],['hc',750],['puck','pk12'],['bp',3],['hc',800],['em','dice'],['ti','r70'],
+ ['hc',800],['st','st17'],['bp',4],['hc',900],['bp',4],['hc',900],['ti','r77'],['bp',4],['hc',1000],['dr','dw35'],
+ ['hc',1000],['bp',4],['hc',1100],['steel','sl7'],['bp',5],['ce','ce20'],['hc',1200],['bp',5],['hc',1200],['gfx','gx9'],
+ ['hc',1300],['bp',5],['em','knee'],['hc',1400],['ti','r95'],['bp',6],['hc',1600],['bp',6],['hc',2500],['dr','dw32']);
+TITLES.push({id:'r45',n:'STILL WALKING',road:45},{id:'r55',n:'KNOWS A SHORTCUT',road:55},{id:'r70',n:'SEEN THE LIGHTS',road:70},{id:'r77',n:'LUCKY SEVENS',road:77},{id:'r95',n:'NEARLY THERE',road:95},{id:'r100',n:'FIVE HOLE',road:100},
+ {id:'leg1',n:'A BIT OF A LEGEND',how:'Take any badge to LEGEND.',ok:()=>BADGES.some(b=>badgeLegend(b.id))},{id:'leg5',n:'LIVING LEGEND',how:'Take 5 badges to LEGEND.',ok:()=>BADGES.filter(b=>badgeLegend(b.id)).length>=5},{id:'col50',n:'COLLECTOR',how:'Half of everything there is.',ok:()=>collPct()>=50},{id:'col99',n:'HOARDER',how:'All of it. Every last thing.',ok:()=>collPct()>=100},{id:'car',n:'CAREER SKATER',how:'40 career steps.',ok:()=>CAREER.reduce((s,q)=>s+(carS()[q[0]]|0),0)>=40});
+ACH.push({id:'d1',n:'LEGEND',d:'Take a badge past ICED OUT.',k:'legends',t:1,hc:400},{id:'d2',n:'HALL OF FAME',d:'Five badges at LEGEND.',k:'legends',t:5,hc:1500},{id:'d3',n:'NEW FEET',d:'Own 5 pairs of skates.',k:'skates',t:5,hc:250},{id:'d4',n:'LOUD',d:'Own 5 goal horns.',k:'horns',t:5,hc:250},{id:'d5',n:'MADE A MESS',d:'Own 5 goal effects.',k:'gfxs',t:5,hc:250},
+ {id:'d6',n:'MAXED',d:'Take any attribute to +30.',k:'maxed',t:1,hc:400},{id:'d7',n:'ALL OF THEM',d:'Every attribute to +30.',k:'maxed',t:6,hc:2500},{id:'d8',n:'LONG WAY ROUND',d:'Reach step 60 of the Road.',k:'roadAt',t:60,hc:800});
+function earnCount(){lifeMax('legends',BADGES.filter(b=>badgeLegend(b.id)).length);lifeMax('skates',SKATES.filter(gearHas).length);lifeMax('horns',HORNS.filter(gearHas).length);lifeMax('gfxs',GOALFX.filter(gearHas).length);lifeMax('maxed',ATTR.filter(k=>(S.up[k]|0)>=10).length)}
+/* the new poses */
+function cellyPose3(P,c,T){const b=Math.abs(Math.sin(T*9));
+ if(c===18){/* hand to the ear, a lot of nodding, and a wave down the line */const k=ss(0,.25,T);ov(P,k,{lsx:1.35,lsz:.35,le:2.45,lsy:.2,hz:-.22,hx:.05+.14*Math.sin(T*7),hy:.15,rsx:.5+.5*Math.abs(Math.sin(T*3.3)),rsz:.45,re:.9,rp:-.03,cx:.02,lhx:.2+.2*Math.sin(T*3.5),rhx:.2-.2*Math.sin(T*3.5),lk:.4,rk:.4,wx:1,tw:Math.sin(T*1.2)*.4})}
+ else if(c===19){/* shake them by the ear, blow, down on one knee and throw */const s=1-ss(.95,1.05,T),h=ss(1.05,1.3,T);ov(P,1,{lhx:.35,rhx:.1,lk:.6,rk:.3,rp:0,cx:0,hx:-.05,rsx:.4,rsz:.3,re:.9,wx:1});ov(P,s,{lsx:2.1+.2*Math.sin(T*34),lsz:.35,le:2+.2*Math.sin(T*34),hz:-.15});ov(P,h,{lhx:1.45,rhx:-.15,lk:1.6,rk:1.75,ry:-1.75,rp:.12,cx:.4,lsx:1.1,lsz:.1,le:.05,hx:-.15})}
+ else if(c===20){/* arms out, then in, and faster */const q=clamp(T/1.6,0,1),w=T*(5+9*q);ov(P,1,{tw:w,lsz:1.5-1.3*q,rsz:1.5-1.3*q,lsx:.1+.9*q,rsx:.1+.9*q,le:.1+1.7*q,re:.1+1.7*q,lhx:.05,rhx:.75-.55*q,lk:.1,rk:1.35-1.1*q,rp:0,cx:0,hx:-.1,ry:0,wx:1.2})}
+ else{/* 21: one shoulder, then the other, and a look */const u=T%1.5,s=u<.75,q=Math.sin((s?u:u-.75)*25)*.18;ov(P,1,{[s?'rsx':'lsx']:1.45+q,[s?'rsz':'lsz']:-.72,[s?'re':'le']:2.05+q,[s?'lsx':'rsx']:.2,[s?'le':'re']:.4,[s?'lsz':'rsz']:.25,hy:s?-.65:.65,hx:.1,rp:-.04,cx:-.03,lhx:.15,rhx:.15,lk:.3,rk:.3,wx:1})}}
+function emotePose3(P,f,T){const em=f.em;if(em==='phone')cellyPose3(P,18,T);else if(em==='dice')cellyPose3(P,19,T);else if(em==='dust')cellyPose3(P,21,T);
+ else if(em==='knee')ov(P,Math.min(1,T/.35),{lhx:1.5,rhx:-.1,lk:1.55,rk:1.7,ry:-1.75,rp:.05,cx:.2+Math.sin(T*1.4)*.03,lsx:.95,lsz:.05,le:.6,rsx:.45,rsz:.1,re:.3,hx:.3});else return false;return true}
+
+/* ---- the shop rows for all of it ---- */
+function earnRows(){const g=earnS(),rk=rankOf(S.rep),R=[];
+ const row=(key,try_)=>it=>{const own=gearHas(it),on=g[key]===it.id,need=it.need&&!S.ach[it.need],lock=!own&&(need||(it.rank||0)>rk),pr=price(it);
+  return{t:it.n,r:on?'ON':own?'OWNED':need?it.needT:lock?RANKS[it.rank][0]:pr+' HC',rc:on?'#58d078':own?'#a8a0c0':lock?'#e84a5f':'#ffd94d',dis:!own&&(lock||S.hc<pr),why:need?it.needT+' FIRST':lock?'RANK UP FIRST':'NOT ENOUGH HC',
+   d:(it.buff?buffTxt(it)+'. ':'')+(it.d||'')+' '+(own?(on?'On now.':'Press to use it.'):'Buy it and it goes straight on.'+tapRow(own)),
+   on:()=>{if(!own){S.hc-=pr;g.own.push(it.id);sfx('buy');toast('BOUGHT '+it.n,'#58d078')}else sfx('ok');g[key]=it.id;kitClear();save();refreshMe();if(try_)try_(it);homeTrophies()}}};
+ R.push({sep:1,t:'SKATES'});for(const s of SKATES)R.push(row('skate')(s));
+ R.push({sep:1,t:'GOAL HORNS · PLAYS WHEN YOUR SIDE SCORES'});for(const h of HORNS)R.push(row('horn',it=>sfx(it.q?it.id:'horn'))(h));
+ R.push({sep:1,t:'GOAL EFFECTS · WHEN YOU SCORE'});for(const x of GOALFX)R.push(row('gfx',it=>{const y=SCR==='hub'&&GM&&GM.P[0];if(y&&it.id!=='gx0'){if(it.id==='gx4')fireworks(3);else goalFxAt(it.id,y.x,y.z)}})(x));
+ R.push({sep:1,t:'TRAILS · AT FULL TILT'});for(const x of TRAILS)R.push(row('trail')(x));return R}
+/* one place that says what there is and where it comes from */
+function earnMenu(){homePay();openMenu({title:'EVERYTHING YOU CAN EARN',sub:()=>collPct()+'% FOUND · '+S.hc+' HC · '+S.rep+' RESPECT',rows:()=>[{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'A hundred steps up on Respect. The only place some of it comes from.',on:()=>{closeMenu();roadMenu()}},
+  {t:'CAREER',r:CAREER.reduce((s,q)=>s+(carS()[q[0]]|0),0)+' / '+CAREER.length*6,d:'Your numbers. Six steps on each, and every one pays.',on:careerMenu},{t:'THE COLLECTION',r:collPct()+'%',d:'Every kind of thing, counted. Half and all of each pays.',on:collMenu},
+  {t:'RINK SMARTS',col:'#9ff5ff',r:BADGES.filter(b=>badgeLv(b.id)).length+' / '+BADGES.length,d:'Badges: earned by playing, bought in tiers, made LEGEND by being used.',on:badgesMenu},{t:'CELLYS AND EMOTES',col:'#f078a8',r:CELLYS.filter(c=>S.owned.includes(c.id)).length+emoMine().length+' / '+(CELLYS.length+EMOTES.filter(e=>!e.hide).length),d:'Every animation, with a look at each.',on:movesOwnMenu},
+  {t:'TITLES',r:TITLES.filter(titleHas).length+' / '+TITLES.length,d:'A line under your name.',on:titlesMenu},{t:'OUTFITS',r:SETS.filter(setOwned).length+' / '+SETS.length,d:'Wear every piece for the bonus.',on:setsMenu},{t:'TROPHIES AND CONTRACTS',r:ACH.filter(a=>S.ach[a.id]).length+' / '+ACH.length,d:'On the Board, with today\'s three contracts.',on:boardMenu},
+  {sep:1,t:'WHERE IT COMES FROM'},{t:'HC',r:'SPEND IT',col:'#58d078',d:'Games, contracts, trophies, jobs, fish, bets. Spends at the Pro Shop, the corner store and the Locker Room.'},{t:'RESPECT',r:'NEVER SPENT',col:'#7de3ff',d:'Games and jobs. It opens rinks, raises your rank (which unlocks things to buy) and walks you up the Road.'},{t:'BADGE POINTS',r:'FROM PLAYING',col:'#9ff5ff',d:'A hundred XP in a category is a point. The Road and the career ladders pay them too.'}]})}
 
 /* =====================================================================
    FIVE HOLE — the Link: who else is on the pond, invites, and a game

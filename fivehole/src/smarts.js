@@ -8,6 +8,7 @@
    ===================================================================== */
 const BCAT={F:['FINISHING','#e84a5f'],H:['HANDS','#ffd94d'],P:['PLAYMAKING','#58a8f8'],D:['DEFENSE','#58d078']};
 const BTIER=['','BRONZE','SILVER','GOLD','ICED OUT'],BTC=['#a8a0c0','#d08a50','#d8dce8','#ffd94d','#9ff5ff'];
+/* the menu, the perks and LEGEND are in earn.js */
 const BADGES=[
  {id:'snipe',cat:'F',n:"SNIPER'S EYE",d:'Shots land closer to where you aim.',req:['sht',55,68,80,92]},
  {id:'quick',cat:'F',n:'QUICK RELEASE',d:'Wind-ups load faster.',req:['sht',52,64,76,88]},
@@ -35,15 +36,6 @@ function smartsInit(){if(!S.bd)S.bd={};if(!S.bp)S.bp={F:0,H:0,P:0,D:0};if(!S.bxp
 function smartsEarn(st,win,L){smartsInit();const w=win?1.25:1,x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
  const parts=[];for(const c in x){if(!x[c])continue;S.bxp[c]+=x[c];parts.push(c+' +'+x[c]);let up=0;while(S.bxp[c]>=100){S.bxp[c]-=100;S.bp[c]++;up++}if(up)L.push(['+'+up+' '+BCAT[c][0]+' POINT'+(up>1?'S':''),'LOCKER ROOM',BCAT[c][1]])}
  if(parts.length)L.push(['RINK SMARTS',parts.join(' · '),'#a8a0c0'])}
-function badgesMenu(){smartsInit();openMenu({title:'RINK SMARTS',sub:()=>'POINTS  '+Object.keys(BCAT).map(c=>c+' '+S.bp[c]).join('  ·  '),rows:()=>{const a=myAttr(),R=[];
- for(const c in BCAT){R.push({sep:1,t:BCAT[c][0]+' · '+S.bp[c]+' POINTS · '+S.bxp[c]+'/100 XP'});
-  for(const b of BADGES.filter(b=>b.cat===c)){const lv=S.bd[b.id]|0,nx=lv+1,need=b.req[nx],have=a[b.req[0]],cost=nx;
-   const can=nx<=4&&have>=need&&S.bp[c]>=cost;
-   R.push({t:b.n,col:BTC[lv],r:lv>=4?'ICED OUT':(lv?BTIER[lv]+' > ':'')+BTIER[nx]+' · '+cost+' PT',rc:nx>4?BTC[4]:can?'#58d078':'#8d84a8',
-    d:b.d+(lv<4?' '+BTIER[nx]+' needs '+ATTRN[b.req[0]]+' '+need+' (you have '+have+') and '+cost+' '+BCAT[c][0]+' point'+(cost>1?'s':'')+'.':' Maxed.'),
-    on:()=>{if(nx>4){sfx('no');return}if(have<need){sfx('no');toast(ATTRN[b.req[0]]+' '+need+' FIRST','#e84a5f');return}if(S.bp[c]<cost){sfx('no');toast('NOT ENOUGH '+BCAT[c][0]+' POINTS','#e84a5f');return}
-     S.bp[c]-=cost;S.bd[b.id]=nx;sfx('buy');toast(b.n+': '+BTIER[nx],BTC[nx]);life('badgeTiers');save()}})}}
- return R}})}
 /* ---- replays ---- */
 const RPLEN=210;
 function recOn(G){return!G.net&&!G.so&&!G.dr&&G.cfg.mode!=='fs'&&G.cfg.mode!=='hub'&&S.set.rp!==0}

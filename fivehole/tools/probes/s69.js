@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const P=require('path');const GAME=process.env.GAME||'file://'+P.resolve(__dirname,'../../index.html');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:320,height:200}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.install();await p.goto(GAME);await p.clock.runFor(1200);let ok=1;const chk=(n,c,x)=>{console.log((c?'OK  ':'BAD ')+n+(x!==undefined?' '+JSON.stringify(x):''));if(!c)ok=0};
-await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');closeAll();startGame({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1})});
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');closeAll();S.life.games=1;/* (offside is off in your first game) */startGame({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1})});
 for(let i=0;i<60&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.runFor(250);
 const u=await p.evaluate(()=>{const f={x:0,z:0,vx:0,vz:0,human:'local'},t={x:40,z:0},q={x:10,z:10};const stand=goSecond(f,q,t);f.vx=50;const going=goSecond(f,q,t);f.human=null;f.vx=0;const ai=goSecond(f,q,t);return[stand,going,ai]});
 chk('second man goes only if the person nearest is not going',u[0]===true&&u[1]===false&&u[2]===false,u);

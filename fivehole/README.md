@@ -10,6 +10,20 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.74 — more to earn, and how it fits together
+- **Skates are gear now.** 13 pairs, from THE RENTALS to FIRST ICE, each with something in it (ZOOMERS are +6 SPEED) and its own look. A colour from the closet still goes over the top. **9 more sticks**, 4 tapes, 4 pucks, 3 steels, 8 more clothes.
+- **Three new kinds of thing.** GOAL HORNS (10: what plays when your side scores), GOAL EFFECTS (10: confetti, lanterns, a fountain of pucks, raining perch, northern lights) and TRAILS (10: what comes off your blades at full tilt). All in the Pro Shop, and picking one plays it.
+- **Upgrades reach perks.** At +9, +18 and +30 an attribute gives you a free level of a badge.
+- **Badges reach LEGEND.** Not for sale: ice one out, then do the thing it's about enough times (20 one-timers, 120 checks). One more level, and it turns pink. 4 new ones too: PUCK HOUND, FREIGHT TRAIN, SOFT HANDS, DRAW KING, for 21. The menu starts with HOW THIS WORKS.
+- **Career ladders.** 16 of your numbers, six steps each, paying up to 1500 HC. What you've already done counts.
+- **The collection.** Every kind of thing, counted. Half of a kind pays, all of it pays more.
+- **The Road is a hundred steps** (was forty).
+- **EVERYTHING YOU CAN EARN**, near the top of the Pond menu, has all of it in one place and says where it comes from.
+- 4 more cellys, 4 more emotes, 11 more titles, 8 more trophies.
+- No offside in your very first game: skating straight ahead was getting new players whistled within seconds.
+
+Checked on the test rig with pictures, and `g74.js`.
+
 ## v0.73 — the Road, and a home you can do things in
 More to earn, with new animations as the best of it.
 - **The Road.** Forty steps, climbed with Respect, so every game, drill and odd job moves you along. Every step pays something you keep: 8 cellys, 8 emotes, 7 pieces of clothing you can't buy, 3 things for the crib, 5 titles, badge points and HC. The signpost is on the bank; it's also top of the Pond menu, and the results screen tells you when a step comes up. Pick up a new move and you do it on the spot. The Respect you already have counts, so there may be a pile waiting.

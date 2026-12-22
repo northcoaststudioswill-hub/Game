@@ -1881,9 +1881,9 @@ Every skater has a type. It sets how they stride and, for the computer, how they
 | POWER FORWARD | Lil Bottie, King Bibi, Gary | long heavy strides | shoots and hits, no dekes |
 | GRINDER | Marcus, Derek, Beef, Bobby Ratchet | low and choppy | hits, chips it to a mate |
 
-## The Road (v0.73)
+## The Road (v0.73, on to a hundred in v0.74)
 
-A signpost on the bank by the Shack. Forty steps up on Respect; each one pays once.
+A signpost on the bank by the Shack. A hundred steps up on Respect; each one pays once.
 
 | Step | Respect | What it is |
 |---|---|---|
@@ -1926,7 +1926,67 @@ A signpost on the bank by the Shack. Forty steps up on Respect; each one pays on
 | 37 | 10186 | EMOTE: THE BATON |
 | 38 | 10724 | 1000 HC |
 | 39 | 11275 | CELLY: TAKE A BOW |
-| 40 | 11840 | END OF THE ROAD |
+| 40 | 11840 | TITLE: NO TURNING BACK |
+| 41 | 12270 | 400 HC |
+| 42 | 12700 | 2 BADGE POINTS IN EVERYTHING |
+| 43 | 13130 | TAPE: ROAD TAPE |
+| 44 | 13560 | 450 HC |
+| 45 | 13990 | TITLE: STILL WALKING |
+| 46 | 14420 | CELLY: PHONE HOME |
+| 47 | 14850 | 2 BADGE POINTS IN EVERYTHING |
+| 48 | 15280 | GOAL HORN: THE LONG NOTE |
+| 49 | 15710 | 500 HC |
+| 50 | 16140 | 3 BADGE POINTS IN EVERYTHING |
+| 51 | 16570 | 500 HC |
+| 52 | 17000 | EMOTE: PHONE HOME |
+| 53 | 17430 | 2 BADGE POINTS IN EVERYTHING |
+| 54 | 17860 | 600 HC |
+| 55 | 18290 | TITLE: KNOWS A SHORTCUT |
+| 56 | 18720 | 3 BADGE POINTS IN EVERYTHING |
+| 57 | 19150 | 600 HC |
+| 58 | 19580 | SKATES: ROAD WORN |
+| 59 | 20010 | 650 HC |
+| 60 | 20440 | 3 BADGE POINTS IN EVERYTHING |
+| 61 | 20870 | 700 HC |
+| 62 | 21300 | TRAIL: AURORA |
+| 63 | 21730 | 3 BADGE POINTS IN EVERYTHING |
+| 64 | 22160 | CELLY: ROLL THE DICE |
+| 65 | 22590 | 750 HC |
+| 66 | 23020 | PUCK: NORTHERN PUCK |
+| 67 | 23450 | 3 BADGE POINTS IN EVERYTHING |
+| 68 | 23880 | 800 HC |
+| 69 | 24310 | EMOTE: ROLL THE DICE |
+| 70 | 24740 | TITLE: SEEN THE LIGHTS |
+| 71 | 25170 | 800 HC |
+| 72 | 25600 | STICK: THE WALKING STICK |
+| 73 | 26030 | 4 BADGE POINTS IN EVERYTHING |
+| 74 | 26460 | 900 HC |
+| 75 | 26890 | 4 BADGE POINTS IN EVERYTHING |
+| 76 | 27320 | 900 HC |
+| 77 | 27750 | TITLE: LUCKY SEVENS |
+| 78 | 28180 | 4 BADGE POINTS IN EVERYTHING |
+| 79 | 28610 | 1000 HC |
+| 80 | 29040 | LEGEND |
+| 81 | 29470 | 1000 HC |
+| 82 | 29900 | 4 BADGE POINTS IN EVERYTHING |
+| 83 | 30330 | 1100 HC |
+| 84 | 30760 | STEEL: AURORA STEEL |
+| 85 | 31190 | 5 BADGE POINTS IN EVERYTHING |
+| 86 | 31620 | CELLY: THE TOP |
+| 87 | 32050 | 1200 HC |
+| 88 | 32480 | 5 BADGE POINTS IN EVERYTHING |
+| 89 | 32910 | 1200 HC |
+| 90 | 33340 | GOAL EFFECT: NORTHERN LIGHTS |
+| 91 | 33770 | 1300 HC |
+| 92 | 34200 | 5 BADGE POINTS IN EVERYTHING |
+| 93 | 34630 | EMOTE: DOWN ON A KNEE |
+| 94 | 35060 | 1400 HC |
+| 95 | 35490 | TITLE: NEARLY THERE |
+| 96 | 35920 | 6 BADGE POINTS IN EVERYTHING |
+| 97 | 36350 | 1600 HC |
+| 98 | 36780 | 6 BADGE POINTS IN EVERYTHING |
+| 99 | 37210 | 2500 HC |
+| 100 | 37640 | END OF THE ROAD |
 
 ### Outfits
 
@@ -1961,11 +2021,22 @@ A signpost on the bank by the Shack. Forty steps up on Respect; each one pays on
 | NIGHT SHIFT | Step 14 of the Road. |
 | LANTERN LIGHTER | Step 22 of the Road. |
 | THE BIG FREEZE | Step 33 of the Road. |
-| FIVE HOLE | Step 40 of the Road. |
+| NO TURNING BACK | Step 40 of the Road. |
 | DRESSED FOR IT | Own every piece of any outfit. |
 | THE WARDROBE | Own every outfit. |
+| STILL WALKING | Step 45 of the Road. |
+| KNOWS A SHORTCUT | Step 55 of the Road. |
+| SEEN THE LIGHTS | Step 70 of the Road. |
+| LUCKY SEVENS | Step 77 of the Road. |
+| NEARLY THERE | Step 95 of the Road. |
+| FIVE HOLE | Step 100 of the Road. |
+| A BIT OF A LEGEND | Take any badge to LEGEND. |
+| LIVING LEGEND | Take 5 badges to LEGEND. |
+| COLLECTOR | Half of everything there is. |
+| HOARDER | All of it. Every last thing. |
+| CAREER SKATER | 40 career steps. |
 
-### New cellys and emotes
+### Cellys and emotes since v0.73
 
 - **ROW THE BOAT** (celly): Road, step 5
 - **RIDE THE STICK** (celly): Road, step 10
@@ -1977,6 +2048,10 @@ A signpost on the bank by the Shack. Forty steps up on Respect; each one pays on
 - **TAKE A BOW** (celly): Road, step 39
 - **SHEATHE IT** (celly): 900 HC, PROBLEM
 - **THE CONDUCTOR** (celly): 1200 HC, CERTIFIED
+- **PHONE HOME** (celly): Road, step 46
+- **ROLL THE DICE** (celly): Road, step 64
+- **THE TOP** (celly): Road, step 86
+- **DUST IT OFF** (celly): 650 HC, LOCAL
 - **SLOW CLAP** (emote): Road, step 2
 - **TAKE A BOW** (emote): Road, step 8
 - **JUMPING JACKS** (emote): Road, step 12
@@ -1991,8 +2066,12 @@ A signpost on the bank by the Shack. Forty steps up on Respect; each one pays on
 - **ZOOMIES** (emote): the GOOD BOY outfit
 - **MAKE IT SNOW** (emote): the SOLID GOLD outfit
 - **THE WAVE MACHINE** (emote): the FLOOD CREW outfit
+- **PHONE HOME** (emote): Road, step 52
+- **ROLL THE DICE** (emote): Road, step 69
+- **DUST IT OFF** (emote): 220 HC
+- **DOWN ON A KNEE** (emote): Road, step 93
 
-### New in the crib
+### New in the crib (v0.73)
 
 - **THE HEAVY BAG** (450 HC): Hangs off the beam. Hit it in time: a round is fifteen seconds. First round of the day pays Respect.
 - **THE GUITAR** (500 HC): Four chords and a bit of nerve. Play along, or just play.
@@ -2001,12 +2080,177 @@ A signpost on the bank by the Shack. Forty steps up on Respect; each one pays on
 - **FIVE HOLE '86** (900 HC): The cabinet from the back of the Gas-N-Go. One keeper, one puck, no continues.
 - **THE HOT TUB** (1400 HC): Out the side of the crib, steaming. A soak is +3 STAMINA for the rest of the day.
 
-### New clothes on the Road
+### Skates (v0.74)
 
-- **ROAD GLOVES**: Worn in by somebody. Not by you. Not yet.
-- **LANTERN LIGHTER TOQUE**: THE ELDER: "SOMEBODY HAS TO LIGHT THEM. TONIGHT IT IS YOU."
-- **HOMEGROWN**: ERIN: "PLANTED IT IN THE SPRING. PICKED IT THIS MORNING."
-- **NORTHERN LIGHTS SKATES**: They glow a bit. Vern says that is normal. Vern is guessing.
-- **THE BIG FREEZE**: MORT: "I FLOODED THE POND THE NIGHT IT FROZE FOR GOOD. THIS WAS IN IT."
-- **NORTHERN LIGHTS SCARF**: Pappy watched the sky and knitted what he saw. He dropped a stitch at midnight.
-- **END OF THE ROAD**: There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| HAND-ME-DOWNS |  | yours already | Somebody's cousin's. They fit if you believe. |
+| THE RENTALS | +2 CHECKING | 120 HC | Size on the heel in orange. They weigh what they weigh. |
+| GAS-N-GO CRUISERS | +4 STAMINA | 260 HC, LOCAL | VERN: "I WEAR THEM BEHIND THE COUNTER." |
+| TUBE SKATES | +3 PASSING, +1 HANDS | 400 HC, LOCAL | Pappy's style. Leather, laces, no ankle support, no complaints. |
+| CAGE BOOTS | +5 CHECKING | 600 HC, REGULAR | Steel in the toe. Open gym rules. |
+| DRAIN RUNNERS | +3 SPEED, +1 STAMINA | 800 HC, REGULAR | BRICK: "ALL GAS, BRO. ON YOUR FEET, BRO." |
+| VALVE CREW BOOTS | +4 SHOT, +2 STAMINA | 1000 HC, PROBLEM | KAEL: "YOU PLANT, THEN YOU TURN IT. SAME AS A VALVE." |
+| THE DANCERS | +6 HANDS | 1200 HC, PROBLEM | Toe picks filed off. Mostly. |
+| ZOOMERS | +6 SPEED | 1800 HC, CERTIFIED | LOUIE has four of them. He needs four. |
+| MAYORAL PATENTS | +3 SPEED, +3 HANDS, +3 PASSING | 2600 HC, BIG NAME | Shiny enough to read a speech in. Temporarily. |
+| FIRST ICE | +4 SPEED, +4 STAMINA, +3 HANDS, +2 SHOT | 4200 HC, CITY LEGEND | THE ELDER: "THE POND FROZE. SOMEBODY STEPPED ON IT. THESE." |
+| FLOOD CREW WADERS | +4 STAMINA, +2 PASSING | SOAK ON 5 DAYS | MORT: "NOT SKATES. THEN I PUT A BLADE ON." |
+| ROAD WORN | +3 SPEED, +3 SHOT, +2 HANDS | THE ROAD, STEP 58 | Resoled eleven times. None of it is the original skate. |
+
+### Sticks (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| SNOWMAN'S ARM | +2 PASSING, +1 HANDS | 220 HC |  |
+| THE CURTAIN ROD | +4 STAMINA | 380 HC, LOCAL |  |
+| BOULDER SPLITTER | +4 CHECKING, +2 STAMINA | 750 HC, REGULAR |  |
+| THE BOOM MIC | +6 PASSING | 1100 HC, PROBLEM |  |
+| SIGNAL FLARE | +2 SPEED, +4 SHOT | 1400 HC, PROBLEM |  |
+| THE BIG VALVE | +4 SHOT, +4 CHECKING | 1900 HC, CERTIFIED |  |
+| THE BUCKET HANDLE | +3 SHOT, +3 HANDS, +2 PASSING | WIN THE CUP |  |
+| THE PERCH ROD | +6 HANDS | CATCH THE GOLDEN PERCH |  |
+| THE WALKING STICK | +3 SPEED, +4 STAMINA, +2 PASSING | THE ROAD, STEP 72 |  |
+
+### Goal horns (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| THE BIG HORN |  | yours already | Every rink has one. |
+| THE VAN |  | 120 HC | GARY: "YEP." |
+| SHAVE AND A HAIRCUT |  | 180 HC | Everybody finishes it. Everybody. |
+| GOAT |  | 220 HC, LOCAL | Not a compliment. It is a goat. |
+| CABINET WIN |  | 300 HC, LOCAL | From the back of the Gas-N-Go. |
+| THE FIGHT CARD |  | 450 HC, REGULAR | Off the Knockout tour. Gas Guy mutes it. |
+| ON TWO, ON TWO |  | 450 HC, REGULAR | Break. No. ON TWO. |
+| FOUR CHORDS |  | PLAY A WHOLE SET | Yours. You played it. In your socks. |
+| THE DOME ORGAN |  | 900 HC, CERTIFIED | Mayor Glenn bought an organ. Nobody asked with what. |
+| THE LONG NOTE |  | THE ROAD, STEP 48 | Carries right across the pond. People come out to look. |
+
+### Goal effects (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| NOTHING FANCY |  | yours already | It went in. That is plenty. |
+| CONFETTI |  | 200 HC | June throws it. June also sweeps it up. |
+| SNOW GLOBE |  | 260 HC, LOCAL | Somebody shook the rink. |
+| SPARKS |  | 350 HC, LOCAL | Off the iron. Off the ice. Off everything. |
+| FIREWORKS |  | 600 HC, REGULAR | Not just at the Pond any more. Indoors, too. Nobody signed off on that. |
+| LANTERNS |  | 700 HC, PROBLEM | A dozen little lights, straight up. |
+| PUCK FOUNTAIN |  | 900 HC, PROBLEM | Where was he keeping them? |
+| IT IS RAINING PERCH |  | CATCH THE GOLDEN PERCH | PAPPY: "NOW HOLD ON." |
+| GOLD RAIN |  | 2000 HC, BIG NAME | It is foil. It is mostly foil. |
+| NORTHERN LIGHTS |  | THE ROAD, STEP 90 | For about two seconds the whole sky comes down to have a look. |
+
+### Trails (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| SNOW |  | yours already | What comes off everybody's. |
+| TEAL |  | 150 HC | Side of the light. |
+| ORANGE |  | 150 HC | Side that ships it. |
+| BUBBLEGUM |  | 220 HC, LOCAL | Smells like it too. Do not ask how. |
+| EMBERS |  | 500 HC, REGULAR | You are not on fire. You look like you are on fire. |
+| BUBBLES |  | 450 HC, REGULAR | From the hot tub, probably. |
+| MIDNIGHT |  | 600 HC, PROBLEM | Night shift. You leave a bit of it behind. |
+| GOLD DUST |  | 1500 HC, BIG NAME | Somebody is following you with a dustpan. |
+| THE CATCH |  | CATCH 10 THINGS | Little silver ones. |
+| AURORA |  | THE ROAD, STEP 62 | Green, then blue, then a colour with no name. |
+
+### More tape, pucks and steel (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| CANDY CANE TAPE |  | 110 HC, LOCAL | It is not for eating. RUBY: "IT IS A LITTLE FOR EATING." |
+| TARTAN |  | 140 HC, LOCAL | Off the arm of Hank's chair. |
+| GOLD LEAF |  | 500 HC, CERTIFIED | Real. Do not tell Gary. |
+| ROAD TAPE |  | THE ROAD, STEP 43 | The dotted line, all the way round. |
+| A ROCK |  | 60 HC | HANK: "THAT ONE CAME DOWN ON ITS OWN." |
+| THE COOKIE |  | 180 HC, LOCAL | JUNE baked it. It is harder than the puck. |
+| 8 BALL |  | 280 HC, REGULAR | It says ASK AGAIN LATER. You do not have time. |
+| NORTHERN PUCK |  | THE ROAD, STEP 66 | Pappy watched the sky fall on the pond. This is a bit of it. |
+| COPPER STEEL |  | 240 HC, LOCAL | Off the Gas-N-Go's old pipes. Vern has not noticed. |
+| EMBER STEEL |  | 700 HC, CERTIFIED | Looks hot. Is not hot. Mort checked with his tongue. |
+| AURORA STEEL |  | THE ROAD, STEP 84 | You leave a little light behind. |
+
+### Clothes on the Road and since (v0.74)
+
+| Name | What it does | How | On the tag |
+|---|---|---|---|
+| VALVE CREW THREE |  | 360 HC, REGULAR | KAEL: "SOOTBORN ISSUE. IT'S SEEN THINGS. MOSTLY VALVES." |
+| THE FIRST LIGHT |  | 1500 HC, CITY LEGEND | THE ELDER: "I WAS THERE. I WORE THE ORIGINAL. IT WAS A BLANKET." |
+| ROAD GLOVES |  | THE ROAD, STEP 6 | Worn in by somebody. Not by you. Not yet. |
+| LANTERN LIGHTER TOQUE |  | THE ROAD, STEP 13 | THE ELDER: "SOMEBODY HAS TO LIGHT THEM. TONIGHT IT IS YOU." |
+| HOMEGROWN |  | THE ROAD, STEP 19 | ERIN: "PLANTED IT IN THE SPRING. PICKED IT THIS MORNING." |
+| NORTHERN LIGHTS SKATES |  | THE ROAD, STEP 25 | They glow a bit. Vern says that is normal. Vern is guessing. |
+| THE BIG FREEZE |  | THE ROAD, STEP 30 | MORT: "I FLOODED THE POND THE NIGHT IT FROZE FOR GOOD. THIS WAS IN IT." |
+| NORTHERN LIGHTS SCARF |  | THE ROAD, STEP 35 | Pappy watched the sky and knitted what he saw. He dropped a stitch at midnight. |
+| END OF THE ROAD |  | THE ROAD, STEP 100 | There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?" |
+| CANDY SKATES |  | 180 HC, LOCAL |  |
+| FOREST SKATES |  | 160 HC |  |
+| COPPER GLOVES |  | 200 HC, REGULAR |  |
+| CANDY CANE TOQUE |  | 220 HC, LOCAL | RUBY put one on the snowman first. He gave it back. |
+| TARTAN SCARF |  | 200 HC, LOCAL | HANK: "IT WAS MY CHAIR'S." |
+| FIVE HOLE '86 |  | 25 ON THE CABINET | NO CONTINUES, across the back. Under the number. Small. |
+| THE BAG MAN |  | 40 ON THE HEAVY BAG | MARCUS: "BRO. YOU HIT IT FORTY TIMES. ARE YOU OK, BRO." |
+| LEGEND |  | THE ROAD, STEP 80 | NIGEL: "LEGEND OF WHAT, HAL?" HAL: "OF THIS." |
+
+### LEGEND: what each badge asks for (v0.74)
+
+| Badge | What it does | Once ICED OUT |
+|---|---|---|
+| SNIPER'S EYE | Shots land closer to where you aim. | 100 goals |
+| QUICK RELEASE | Wind-ups load faster. | 60 goals |
+| ONE-TIMER | Your one-timers are harder to save. | 20 one-timers |
+| GARBAGE MAN | Shots from in tight are harder to save. | 20 rebounds and tips |
+| SILK MITTS | Dekes and moves come back sooner. | 300 moves |
+| VELCRO | Pokes and stick lifts against you miss more. | 50 games |
+| FLASH THE LEATHER | Shots right off a move beat goalies more. | 20 goals off a deke |
+| TAPE TO TAPE | Passes go quicker and truer. | 40 assists |
+| VISION | Linemates score more off your passes. | 75 assists |
+| PICKPOCKET | Your pokes and stick lifts work more. | 75 takeaways |
+| THE WALL | Your checks land harder. | 120 checks |
+| IRON CHIN | You get up quicker when you are flattened. | 10 scraps won |
+| MOTOR | Turbo burns slower. | 80 games |
+| CLUTCH | With either side one goal from winning, your shots are harder to save. | 40 wins |
+| EDGE WORK | You turn tighter at speed. | 60 games |
+| SECOND WIND | Your legs come back quicker. | 40 games |
+| SHIN PADS | Drop to block and you cover more of the lane. | 40 shots blocked |
+| PUCK HOUND | You reach further for a loose puck. | 50 takeaways |
+| FREIGHT TRAIN | You are harder to move, and you move them. | 80 checks |
+| SOFT HANDS | Rough ice bobbles the puck off you less. | 200 moves |
+| DRAW KING | More room for error on the faceoff. | 40 draws won |
+
+### Upgrade perks (v0.74)
+
+| Attribute | +9 | +18 | +30 |
+|---|---|---|---|
+| SPEED | EDGE WORK +1 | PUCK HOUND +1 | EDGE WORK +1 |
+| SHOT | QUICK RELEASE +1 | SNIPER'S EYE +1 | CLUTCH +1 |
+| HANDS | VELCRO +1 | SOFT HANDS +1 | FLASH THE LEATHER +1 |
+| PASSING | TAPE TO TAPE +1 | DRAW KING +1 | VISION +1 |
+| CHECKING | THE WALL +1 | FREIGHT TRAIN +1 | SHIN PADS +1 |
+| STAMINA | SECOND WIND +1 | MOTOR +1 | SECOND WIND +1 |
+
+### Career ladders (v0.74)
+
+| Number | I | II | III | IV | V | VI |
+|---|---|---|---|---|---|---|
+| GOALS | 10 | 50 | 150 | 400 | 1000 | 2500 |
+| ASSISTS | 10 | 40 | 120 | 300 | 750 | 1800 |
+| CHECKS | 10 | 50 | 150 | 400 | 1000 | 2500 |
+| TAKEAWAYS | 10 | 50 | 150 | 400 | 1000 | 2500 |
+| WINS | 3 | 15 | 50 | 120 | 300 | 700 |
+| GAMES | 5 | 25 | 80 | 200 | 500 | 1200 |
+| SHOTS BLOCKED | 3 | 15 | 50 | 150 | 400 | 900 |
+| ONE-TIMERS | 2 | 10 | 30 | 80 | 200 | 500 |
+| MOVES | 25 | 150 | 500 | 1500 | 4000 | 10000 |
+| DRAWS WON | 5 | 25 | 80 | 200 | 500 | 1200 |
+| SHUTOUTS | 1 | 4 | 10 | 25 | 60 | 140 |
+| SCRAPS WON | 1 | 5 | 15 | 40 | 100 | 250 |
+| ODD JOBS | 3 | 15 | 40 | 100 | 250 | 600 |
+| CAUGHT THROUGH THE ICE | 3 | 15 | 50 | 120 | 300 | 700 |
+| ROUNDS ON THE BAG | 1 | 8 | 25 | 60 | 150 | 365 |
+| GOES ON THE CABINET | 1 | 8 | 25 | 60 | 150 | 365 |
+
+Paid: 30, 80, 160, 320, 650, 1500 HC. From IV, a badge point in every category too.

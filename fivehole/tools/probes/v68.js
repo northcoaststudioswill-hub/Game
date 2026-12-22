@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const P=require('path');const GAME=process.env.GAME||'file://'+P.resolve(__dirname,'../../index.html');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:480,height:300}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.install();await p.goto(GAME);await p.clock.runFor(1200);let ok=1;const chk=(n,c,x)=>{console.log((c?'OK  ':'BAD ')+n+(x!==undefined?' '+JSON.stringify(x):''));if(!c)ok=0};
-await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');closeAll();window.__hic=0;const t0=toast;toast=function(s,c){if(String(s).indexOf('HICCUP')>=0)__hic++;return t0(s,c)};startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1})});
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');closeAll();S.life.games=1;/* (offside is off in your first game) */window.__hic=0;const t0=toast;toast=function(s,c){if(String(s).indexOf('HICCUP')>=0)__hic++;return t0(s,c)};startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1})});
 /* the faceoff camera starts from above */
 for(let i=0;i<80&&!(await p.evaluate(()=>GM.phase==='faceoff'));i++)await p.clock.runFor(100);await p.clock.runFor(200);
 const ey0=await p.evaluate(()=>RN.eye[1]);for(let i=0;i<60&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.runFor(50);await p.clock.runFor(900);const ey1=await p.evaluate(()=>RN.eye[1]);

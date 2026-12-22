@@ -21,7 +21,7 @@ DRIP.push(
  {id:'db20',slot:'boot',n:'NORTHERN LIGHTS SKATES',c:'#58f0b0',cost:1,need:'road',needT:'THE ROAD, STEP 25',say:'They glow a bit. Vern says that is normal. Vern is guessing.'},
  {id:'dw31',slot:'sweater',n:'THE BIG FREEZE',c:'#bfe8ff',s:'#2850c0',s2:'#ffffff',k:'#2850c0',nc:'#2850c0',cost:1,need:'road',needT:'THE ROAD, STEP 30',say:'MORT: "I FLOODED THE POND THE NIGHT IT FROZE FOR GOOD. THIS WAS IN IT."'},
  {id:'ds20',slot:'scarf',n:'NORTHERN LIGHTS SCARF',c:'#58f0b0',c2:'#9070d0',cost:1,need:'road',needT:'THE ROAD, STEP 35',say:'Pappy watched the sky and knitted what he saw. He dropped a stitch at midnight.'},
- {id:'dw32',slot:'sweater',n:'END OF THE ROAD',c:'#1c1a24',s:'#f078a8',s2:'#ffd94d',k:'#f078a8',k2:'#ffd94d',nc:'#ffd94d',cost:1,need:'road',needT:'THE ROAD, STEP 40',say:'There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"'});
+ {id:'dw32',slot:'sweater',n:'END OF THE ROAD',c:'#1c1a24',s:'#f078a8',s2:'#ffd94d',k:'#f078a8',k2:'#ffd94d',nc:'#ffd94d',cost:1,need:'road',needT:'THE ROAD, STEP 100',say:'There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"'});
 for(const d of DRIP)DRIPX[d.id]=d;
 /* ---- the crib: things you can use ---- */
 CRIB.push(
@@ -33,14 +33,14 @@ CRIB.push(
  {id:'cr_tub',n:'THE HOT TUB',cost:1400,rank:2,d:'Out the side of the crib, steaming. A soak is +3 STAMINA for the rest of the day.'});
 BANKSPOT.push({id:'bag',n:'HEAVY BAG',x:-150,z:192,c:'#e84a5f',r:7.5,say:'HIT IT WHEN THE RING CLOSES.',crib:1,need:'cr_bag'},{id:'guitar',n:'THE GUITAR',x:-110,z:203,c:'#ffd94d',r:7,say:'E MINOR. THE SAD ONE. THE GOOD ONE.',crib:1,need:'cr_guitar'},
  {id:'arcade',n:'FIVE HOLE \'86',x:-107,z:180,c:'#7de3ff',r:8,say:'INSERT NOTHING. IT IS YOURS.',crib:1,need:'cr_arcade'},{id:'tub',n:'THE HOT TUB',x:-78,z:199,c:'#ff8a3a',r:11,say:'IT IS MINUS NINE OUT HERE. IT IS NOT MINUS NINE IN THERE.',need:'cr_tub'},
- {id:'road',n:'THE ROAD',x:34,z:166,c:'#ffd94d',r:12,say:'FORTY STEPS. EVERY ONE PAYS.'});
+ {id:'road',n:'THE ROAD',x:34,z:166,c:'#ffd94d',r:12,say:'A HUNDRED STEPS. EVERY ONE PAYS.'});
 
 /* ---- titles: a line under your name ---- */
 const TITLES=[{id:'new',n:'NEW IN TOWN',how:'Everybody starts here.',ok:()=>1},
  {id:'snp',n:'CORNER PICKER',how:'Score 100 goals.',ok:()=>lifeN('goals')>=100},{id:'ply',n:'SEES IT EARLY',how:'50 assists.',ok:()=>lifeN('ast')>=50},{id:'brd',n:'BOARD MEMBER',how:'Land 100 checks.',ok:()=>lifeN('hits')>=100},
  {id:'ngh',n:'GOOD NEIGHBOUR',how:'Do 10 odd jobs on the bank.',ok:()=>lifeN('jobs')>=10},{id:'ang',n:'MOSTLY PATIENCE',how:'Catch 25 things through the ice.',ok:()=>lifeN('fish')>=25},{id:'lad',n:'TOP RUNG',how:'Beat the whole Ladder.',ok:()=>S.ladder>=6},
  {id:'cup',n:'NOT A BUCKET',how:'Win the Cup.',ok:()=>lifeN('cups')>=1},{id:'glv',n:'GLOVES OFF',how:'Win 10 scraps.',ok:()=>lifeN('scraps')>=10},{id:'bag',n:'WORKS THE BAG',how:'Score 40 in a round on the heavy bag.',ok:()=>lifeN('bagBest')>=40},
- {id:'arc',n:'HIGH SCORE',how:'Score 25 on FIVE HOLE \'86.',ok:()=>lifeN('arcBest')>=25},{id:'r3',n:'POND RAT',road:3},{id:'r14',n:'NIGHT SHIFT',road:14},{id:'r22',n:'LANTERN LIGHTER',road:22},{id:'r33',n:'THE BIG FREEZE',road:33},{id:'r40',n:'FIVE HOLE',road:40},
+ {id:'arc',n:'HIGH SCORE',how:'Score 25 on FIVE HOLE \'86.',ok:()=>lifeN('arcBest')>=25},{id:'r3',n:'POND RAT',road:3},{id:'r14',n:'NIGHT SHIFT',road:14},{id:'r22',n:'LANTERN LIGHTER',road:22},{id:'r33',n:'THE BIG FREEZE',road:33},{id:'r40',n:'NO TURNING BACK',road:40},
  {id:'sset',n:'DRESSED FOR IT',how:'Own every piece of any outfit.',ok:()=>SETS.some(setOwned)},{id:'sall',n:'THE WARDROBE',how:'Own every outfit.',ok:()=>SETS.every(setOwned)}];
 const lifeN=k=>(S.life&&S.life[k])||0;
 const titleHas=t=>t.road?roadS().at>=t.road:!!t.ok();
@@ -66,28 +66,31 @@ function setsMenu(){shoreSave();SHOW={id:myCh().id};const m=openMenu({title:'OUT
 const ROAD=[['hc',60],['em','clap'],['ti','r3'],['hc',100],['ce','ce8'],['dr','dg20'],['bp',1],['em','bow'],['it','cr_guitar'],['ce','ce9'],
  ['hc',200],['em','jacks'],['dr','dh20'],['ti','r14'],['bp',2],['em','robot'],['ce','ce11'],['hc',300],['dr','dw30'],['it','cr_arcade'],
  ['em','mad'],['ti','r22'],['ce','ce12'],['hc',400],['dr','db20'],['em','moon'],['bp',3],['ce','ce13'],['it','cr_tub'],['dr','dw31'],
- ['em','zen'],['hc',600],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['dr','dw32']];
-const roadAt=n=>Math.round(6.9*n*n+20*n);
+ ['em','zen'],['hc',600],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['ti','r40']];
+const roadAt=n=>n<=40?Math.round(6.9*n*n+20*n):11840+(n-40)*430;
 function roadS(){if(!S.road||typeof S.road!=='object')S.road={at:0};return S.road}
 /* how many steps your Respect has reached */
 const roadReach=()=>{let n=0;while(n<ROAD.length&&S.rep>=roadAt(n+1))n++;return n};
 const roadWait=()=>Math.max(0,roadReach()-roadS().at);
-function roadName(q){const[k,v]=q;return k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
-const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5'};
+/* the ones that live with your gear, or in the stick rack */
+const ROADG=k=>k==='st'?STICKS:(GKEYS.find(x=>x[0]===k)||[])[1],ROADGN={skate:'SKATES',horn:'GOAL HORN',gfx:'GOAL EFFECT',trail:'TRAIL',tape:'TAPE',puck:'PUCK',steel:'STEEL',st:'STICK'};
+function roadName(q){const[k,v]=q;return ROADGN[k]?ROADGN[k]+': '+ROADG(k).find(x=>x.id===v).n:k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
+const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5',skate:'#7de3ff',horn:'#e84a5f',gfx:'#ff9af0',trail:'#58f0b0',tape:'#c8a060',puck:'#a8a0c0',steel:'#c8ccd8',st:'#e88020'};
 /* hand one over. Already bought the thing? It pays what it cost */
 function roadGive(q){const[k,v]=q;shoreSave();if(k==='hc'){S.hc+=v;return}if(k==='bp'){smartsInit();for(const c in S.bp)S.bp[c]+=v;return}
+ if(k==='st'){if(!S.owned.includes(v))S.owned.push(v);return}if(ROADGN[k]){const g=earnS();if(!g.own.includes(v))g.own.push(v);return}
  if(k==='em'){emoS();if(!S.emo.includes(v))S.emo.push(v)}else if(k==='ce'){if(!S.owned.includes(v))S.owned.push(v)}else if(k==='dr'){if(!S.drip.own.includes(v))S.drip.own.push(v)}
  else if(k==='it'){if(cribHas(v)){const c=CRIB.find(c=>c.id===v).cost;S.hc+=c;toast('YOU HAD ONE. PAID '+c+' HC','#58d078')}else S.crib.own.push(v)}}
 function roadClaim(){const R=roadS(),got=[];while(R.at<roadReach()){const q=ROAD[R.at];R.at++;roadGive(q);got.push(q)}if(!got.length){sfx('no');return}
  save();homeTrophies();sfx('rank');const an=got.slice().reverse().find(q=>q[0]==='em'||q[0]==='ce');
- infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':'PAID',ROADK[q[0]]]),
+ infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':ROADGN[q[0]]?'PRO SHOP':'PAID',ROADK[q[0]]]),
   /* and you try the new move on the spot */
   ()=>{const y=SCR==='hub'&&GM&&GM.P[0];if(an&&y){closeAll();if(an[0]==='em')emote(y,an[1]);else{y.celly=CELLYS.findIndex(c=>c.id===an[1]);y.st='celeb';y.t=0;setTimeout(()=>{if(y.st==='celeb'){y.st='skate';refreshMe()}},2600)}}})}
 function animOf(q){return q[0]==='em'?{st:'emote',em:q[1]}:q[0]==='ce'?{st:'celeb',celly:CELLYS.findIndex(c=>c.id===q[1])}:null}
 function roadMenu(){const R=roadS();SHOW={id:myCh().id};const m=openMenu({title:'THE ROAD',low:1,onClose:()=>{SHOW=null},sub:()=>{const n=roadReach();return'STEP '+R.at+' OF '+ROAD.length+(n<ROAD.length?' · NEXT AT '+roadAt(n+1)+' RESPECT (YOU HAVE '+S.rep+')':' · THE END OF IT')},
   rows:()=>{const w=roadWait(),out=[w?{t:'PICK UP '+w+(w>1?' THINGS':' THING'),col:'#58d078',on:()=>{closeMenu();roadClaim()}}:{t:'NOTHING WAITING',dis:1,why:'KEEP PLAYING',col:'#8d84a8',d:'Games, drills and odd jobs all pay Respect. Respect moves you along.'}];
    ROAD.forEach((q,i)=>{const got=i<R.at,rdy=i<roadReach();out.push({t:(i+1)+'. '+roadName(q),r:got?'GOT IT':rdy?'READY':roadAt(i+1)+'',rc:got?'#8d84a8':rdy?'#58d078':'#a8a0c0',col:got?'#8d84a8':ROADK[q[0]],anim:animOf(q),drip:q[0]==='dr'?q[1]:undefined,
-    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
+    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':ROADGN[q[0]]?(g=>(g.buff?buffTxt(g)+'. ':'')+(g.d||''))(ROADG(q[0]).find(x=>x.id===q[1])):q[0]==='bp'?'Spends in Rink Smarts.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
    if(SHOW){const s=out[Math.min(m?m.sel:0,out.length-1)];SHOW.anim=s&&s.anim;SHOW.drip=s&&s.drip}return out}});m.sel=roadWait()?0:Math.min(ROAD.length,R.at+1);return m}
 /* a line on the results screen when a step comes up */
 function roadLine(rep0,L){const a=S.rep-rep0;if(a<=0)return;let n0=0;while(n0<ROAD.length&&rep0>=roadAt(n0+1))n0++;const n1=roadReach();if(n1>n0)L.push(['THE ROAD: STEP '+n1,roadName(ROAD[n1-1])+(n1-n0>1?' +'+(n1-n0-1)+' MORE':''),'#ffd94d'])}
@@ -107,7 +110,7 @@ function movesOwnMenu(){emoS();SHOW={id:myCh().id};const how=e=>e.road?'STEP '+e
   if(SHOW){const s=R[Math.min(m?m.sel:1,R.length-1)];SHOW.anim=s&&s.anim}return R}});m.sel=1+Math.max(0,CELLYS.findIndex(c=>c.id===S.celly));return m}
 
 /* ---- the poses: cellys 8 to 17. T is seconds since the goal ---- */
-function cellyPose(P,c,T,sd){const b=Math.abs(Math.sin(T*9));
+function cellyPose(P,c,T,sd){if(c>17){cellyPose3(P,c,T);return}const b=Math.abs(Math.sin(T*9));
  if(c===8){/* down on the ice, legs out, and row */const k=ss(0,.35,T),u=Math.sin(T*5.2);ov(P,k,{lhx:1.45+.12*u,rhx:1.45+.12*u,lk:.35+.3*(u+1),rk:.35+.3*(u+1),lhz:.16,rhz:.16,ry:SITE,rp:-.12+.28*u,cx:.1+.18*u,lsx:1.35+.25*u,rsx:1.35+.25*u,le:.75-.7*u,re:.75-.7*u,lsz:.05,rsz:.05,hx:-.25,wx:1.4})}
  else if(c===9){/* astride the stick, one arm going round over the head */const u=Math.sin(T*9);ov(P,1,{lhx:.55+.35*u,rhx:.55-.35*u,lk:1+.4*u,rk:1-.4*u,lhz:.3,rhz:.3,ry:b*.8,rp:.08,rsx:.7,rsz:-.2,re:.9,lsx:2.7+.25*Math.sin(T*14),lsz:.35+.3*Math.cos(T*14),le:.4,hx:-.2,tw:Math.sin(T*2.2)*.5})}
  else if(c===10){/* one joint at a time, with a stop between each */const s=Math.floor(T*3.2),q=ss(0,.3,(T*3.2)%1),A=[[1.57,0,1.57,0],[1.57,1.57,0,1.57],[0,1.57,1.57,0],[1.57,1.57,1.57,1.57]],a=A[s%4],z=A[(s+3)%4],m=i=>z[i]+(a[i]-z[i])*q;
@@ -122,7 +125,7 @@ function cellyPose(P,c,T,sd){const b=Math.abs(Math.sin(T*9));
 /* how far the hips drop: sitting on the ice, and lying on it */
 const SITE=-4.75,LIEE=.5;/* (lying pivots at the skates, so it needs no drop) */
 /* ---- and the emotes ---- */
-function emotePose2(P,f,T,t){const k=Math.min(1,T/.25),em=f.em,b=Math.sin(t*7);
+function emotePose2(P,f,T,t){if(emotePose3(P,f,T))return true;const k=Math.min(1,T/.25),em=f.em,b=Math.sin(t*7);
  if(em==='clap'){const u=T%.75,c=ss(0,.12,u)*(1-ss(.2,.65,u));ov(P,k,{lsx:1.2,rsx:1.2,lsz:.25-.75*c,rsz:.25-.75*c,lsy:.35,rsy:-.35,le:.75,re:.75,hx:.08,hy:.1*Math.sin(T),cx:.05})}
  else if(em==='bow')cellyPose(P,15,T*1.05,0);
  else if(em==='jacks'){const u=(1-Math.cos(t*8))/2;ov(P,k,{lsz:.15+2.55*u,rsz:.15+2.55*u,lsx:.1,rsx:.1,le:.15,re:.15,lhz:.05+.5*u,rhz:.05+.5*u,ry:Math.abs(Math.sin(t*8))*.9,lk:.15,rk:.15,lhx:.08,rhx:.08})}
@@ -157,7 +160,7 @@ function homeOpen(id){const y=GM&&GM.P[0];if(!y)return;homeS();closeAll();y.vx=y
 function homeStop(){const y=GM&&GM.P[0],id=ACT.on;ACT.on=null;if(y){y.st='skate';y.t=0;y.seat=0;if(id==='tub')y.z=198}}
 /* a score at the end of a round: best, the day's pay, trophies */
 function homeScore(k,sc,n){const H=homeS(),nb=sc>lifeN(k+'Best');lifeMax(k+'Best',sc);life(k+'Runs');if(H[k]!==dayKey()&&sc>0){H[k]=dayKey();const rep=10,hc=Math.min(60,sc);S.rep+=rep;S.hc+=hc;toast(n+' '+sc+' · +'+hc+' HC, +'+rep+' RESPECT','#58d078')}else toast(n+' '+sc+(nb?' · YOUR BEST':''),nb?'#ffd94d':'#e8e4f5');save();homeTrophies()}
-function homeTrophies(){for(const a of checkAch())toast('TROPHY: '+a.n+' · +'+a.hc+' HC','#ffd94d')}
+function homeTrophies(){for(const a of checkAch())toast((a.id?'TROPHY: ':'')+a.n+' · +'+a.hc+' HC','#ffd94d')}
 const CHORD=[[165,196,247],[131,165,196],[196,247,294],[147,185,220]];
 function actStep(dt,y){ACT.pt+=dt;ACT.sv+=(-26*ACT.sw-1.7*ACT.sv)*dt;ACT.sw+=ACT.sv*dt;if(ACT.fbT>0)ACT.fbT-=dt;if(ACT.hot>0)ACT.hot-=dt;if(!ACT.on)return;if(y.st!=='emote'){ACT.on=null;return}if(MENUS.length)return;
  ACT.t+=dt;const go=IN.pr.a||IN.pr.b,out=IN.pr.back||IN.pr.start||IN.cur.dash&&ACT.t>.6||ACT.on!=='arcade'&&ACT.t>.6&&hyp(IN.mx,IN.my)>.75;y.vx=y.vz=0;
@@ -214,8 +217,8 @@ function homeDraw(){const c={c:[1.06,.97,.88]};
  if(cribHas('cr_wall')){const L=((S.drip&&S.drip.own)||[]).map(i=>DRIPX[i]).filter(d=>d&&d.slot==='sweater'&&d.c).slice(-4).reverse(),X=[-147,-113,-105.4,-97.8];L.forEach((d,i)=>{const x=X[i],b=(dx,dy,w,h,z,col)=>{mPush();mT(x+dx,14.6+dy,z);mS(w,h,.3);draw(MESH.cube,{c:hex(col)});mPop()};b(0,0,7,8.4,220.6,'#5a3c2c');b(0,0,6.2,7.6,220.4,'#1d1828');b(0,-.3,3.2,4.8,220.1,d.c);for(const s of[-1,1])b(s*2.1,.9,1.3,2.4,220.1,d.c);b(0,-1.6,3.24,.8,219.9,d.s||'#ffffff');b(0,.5,1.1,1.1,219.9,d.k||'#ffd94d')})}}
 
 /* ---- trophies for all of it ---- */
-ACH.push({id:'c1',n:'ONE FOOT IN FRONT',d:'Reach step 10 of the Road.',k:'roadAt',t:10,hc:200},{id:'c2',n:'HALFWAY TO NOWHERE',d:'Reach step 20 of the Road.',k:'roadAt',t:20,hc:400},{id:'c3',n:'END OF THE ROAD',d:'All forty steps.',k:'roadAt',t:40,hc:1500},
+ACH.push({id:'c1',n:'ONE FOOT IN FRONT',d:'Reach step 10 of the Road.',k:'roadAt',t:10,hc:200},{id:'c2',n:'HALFWAY TO NOWHERE',d:'Reach step 20 of the Road.',k:'roadAt',t:20,hc:400},{id:'c3',n:'END OF THE ROAD',d:'All hundred steps.',k:'roadAt',t:100,hc:1500},
  {id:'c4',n:'THE BAG WORKS',d:'Score 40 in a round on the heavy bag.',k:'bagBest',t:40,hc:200},{id:'c5',n:'NO CONTINUES',d:'Score 25 on FIVE HOLE \'86.',k:'arcBest',t:25,hc:250},{id:'c6',n:'FOUR CHORDS',d:'Get through a whole set on the guitar (20 big ones in one go).',k:'gigs',t:1,hc:120},
  {id:'c7',n:'PRUNES',d:'Soak in the hot tub on 5 different days.',k:'soaks',t:5,hc:200},{id:'c8',n:'HEAD TO TOE',d:'Own every piece of 3 outfits.',k:'sets',t:3,hc:300},{id:'c9',n:'SHOWMAN',d:'Own 10 cellys.',k:'cellys',t:10,hc:300});
 /* the ones counted from what you have */
-function homeCount(){lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length)}
+function homeCount(){lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length);earnCount()}
