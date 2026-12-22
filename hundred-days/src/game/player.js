@@ -58,7 +58,7 @@ export class Player {
         const yaw = Math.atan2(-fz * mx + fx * my, fx * mx + fz * my);
         const d = wrap((want = yaw) - B.yaw);
         B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (run ? 7 : 9));
-        const clip = MV.blockT > 0.2 ? 'idle' : run ? 'run' : 'walk'; // stopped by an edge: no running on the spot
+        const clip = MV.blockT > 0.2 || this.stuckT > 0.25 ? 'idle' : run ? 'run' : 'walk'; // stopped by an edge: no running on the spot
         if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25, from: B.anim.base.gait ? B.anim.base.t : 0 }); const gait = run ? 'run' : 'walk';
         const nominal = B.anim.strideLength(gait) / B.anim.clipDur(CLIPS[gait]);
         // a run gathers way over the first second; a walk at full stick is a courier's walk, not a stroll
@@ -75,6 +75,8 @@ export class Player {
         this.moving = 0; this.pace = Math.max(0, this.pace - dt * 4);
       }
       MV.walk(x0, z0, dt, { m, run, sp, want });
+      // leaning on a wall or a barricade that gives no ground: she stands
+      this.stuckT = sp > 0.3 && dt > 0 && Math.hypot(B.pos.x - x0, B.pos.z - z0) < sp * dt * 0.12 ? Math.min(0.4, (this.stuckT || 0) + dt) : Math.max(0, (this.stuckT || 0) - dt * 4);
       // people are solid until she has leaned on them for a moment; then they let her through, so that no
       // ring of talkers and no crowd round the Heartwell can shut her in
       const R = 0.55 - 0.37 * Math.max(0, Math.min(1, (this.lean - 0.2) / 0.35)), px = B.pos.x, pz = B.pos.z;
@@ -107,7 +109,8 @@ export class Player {
     } else if (this.state === 'collapsed') {
       // handled by the game (fade to morning)
     }
-    // energy: walking costs, running costs more, stools refill up to the Heartwell's cap
+    // energy: walking costs, running costs more, stools refill up to the Heartwell's cap. As that cap comes down
+    // everything costs less, so that a short spring in the last weeks still gets her over the bridge and back
     const cap = this.cap(ctx.reserve);
     if (this.state === 'seated' && this.seat?.group === 'stool') {
       // in the last weeks the Watch rations the stools: a fixed share of wind per citizen per day
@@ -119,7 +122,7 @@ export class Player {
     // the Low Water lives on what the plaza breathes out: any seat there gives a little back, slowly
     else if (this.state === 'seated' && this.leaks(this.seat)) this.energy = Math.max(this.energy, Math.min(cap, 0.35, this.energy + hoursDt * 0.2));
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
-    else this.energy = Math.max(0, this.energy - hoursDt * (this.energy < 0.18 ? 0.5 : 1) * (0.035 + (this.moving === 2 || this.state === 'move' ? 0.09 : this.moving ? 0.02 : 0) * (this.moving && this.game.courier ? this.game.courier.round.effort(this.moving === 2) : 1)));
+    else this.energy = Math.max(0, this.energy - hoursDt * (this.energy < 0.18 ? 0.5 : 1) * Math.min(1, cap / 0.75) * (0.035 + (this.moving === 2 || this.state === 'move' ? 0.09 : this.moving ? 0.02 : 0) * (this.moving && this.game.courier ? this.game.courier.round.effort(this.moving === 2) : 1)));
     if (ctx.day >= 100 && ctx.hour >= 18) this.energy = Math.max(0.03, this.energy); // on the last night there is always an arm to hold
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
     this.dna.condition.energy = Math.max(0.12, this.energy);

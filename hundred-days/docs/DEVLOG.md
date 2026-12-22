@@ -97,6 +97,27 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.11: a second district, the post, a living plaza, rooftops (build "playtest 5 (B.11)")
+
+![Over the roofs, and along a rope line](img/b11-roofs.jpg)
+
+- **The Low Water** (`quarter/`): the district across the canal, open from day 24 and optional. Six people, a lock, a rope lift,
+  a soup round, a tide engine, twelve finds; it has a part in the council and the endings. `tools/quarter.cjs` runs 44 checks.
+- **The post** (`trade/`, `courier.js`): a sorting table each morning, parcels that change how she moves, letter slots, a
+  whistle, ten dead letters, a mending bench, help earned from people.
+- **City life** (`life/`): about 40 activities with props, 108 overheard exchanges, 18 small events, a cat, a dog, pigeons.
+- **Climbing** (`move/`): one button (B, C) jumps, climbs, vaults and slides. Ladders, pipes, planks and rope lines over the
+  whole plaza, nine plates, six set pieces, and "Climbing help" with three levels. No fighting.
+- **Wind**: walking and running cost less as the spring's cap comes down, less again under 18%, and seats in the Low Water
+  give a little back. Before this the pad player was down to 1% on day 80.
+- **Fixed**: edge markers no longer cover the satchel; she stops jogging against walls; the strip that led out of the world.
+- **Size**: the release build is about 2.5 MB, over the old 2.4 MB target. The target was ours; nothing depends on it.
+- **Known**: the lock and the soup round have no objective arrow; goods can hide a merchant's hands; stone right by the
+  lamps in the Low Water is too bright at night, and its stalls too dark.
+- **Not checked**: a real GPU, a real controller, ears, a person.
+
+---
+
 ## Pass B.10: rooms, a score, a walked playthrough, smoothness (build "playtest 4 (B.10)")
 
 ![Ilse's attic, the Mender, the Slack Spring](img/b10-rooms.jpg)
