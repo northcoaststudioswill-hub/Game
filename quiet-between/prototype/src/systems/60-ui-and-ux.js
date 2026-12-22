@@ -142,12 +142,14 @@ function markerTarget() {
   return best ? { x: best.x, z: best.z } : null;
 }
 // on a phone the arrow comes in along its own line until it's clear of the thumbs, the buttons and the plates
-const EDGE = { rects: [], at: -9, x: 0, y: 0, t: 0 }, EDGE_OFF = ['stick', 'bR', 'bA', 'bS', 'bD', 'bU', 'hp', 'count', 'spinw', 'obj', 'cap', 'tip', 'hint', 'tut'], EDGE_PAD = 26;
-function edgeClear(x, y) {
-  if (G.t - EDGE.at > .3 || G.t < EDGE.at) { EDGE.at = G.t; EDGE.rects.length = 0; for (const id of EDGE_OFF) { const el = $(id); if (!el || el.hidden || ((id === 'cap' || id === 'hint') && !el.classList.contains('on'))) continue; const r = el.getBoundingClientRect(); if (r.width) EDGE.rects.push(r); } }
+const EDGE = { rects: [], at: -9, k: 1, t: -9, now: 0 }, EDGE_OFF = ['stick', 'bR', 'bA', 'bS', 'bD', 'bU', 'hp', 'count', 'spinw', 'obj', 'cap', 'tip', 'hint', 'tut'], EDGE_PAD = 26;
+function edgeClear(x, y) { // how far out along that line, 1 = the edge
+  const now = (capEl.classList.contains('on') ? capEl.textContent.length : 0) + ($('tip').hidden ? 0 : 1000) + (hintEl.classList.contains('on') ? 2000 : 0);
+  if (now !== EDGE.now || G.t - EDGE.at > .3 || G.t < EDGE.at) { EDGE.at = G.t; EDGE.now = now; EDGE.rects.length = 0; for (const id of EDGE_OFF) { const el = $(id); if (!el || el.hidden || ((id === 'cap' || id === 'hint') && !el.classList.contains('on'))) continue; const r = el.getBoundingClientRect(); if (r.width) EDGE.rects.push(r); }
+    EDGE.l = $('hp').getBoundingClientRect().left + 8; EDGE.r = $('count').getBoundingClientRect().right - 8; } // the plates already stand clear of the notch
   const cx = innerWidth / 2, cy = innerHeight / 2;
-  for (let k = 1; k > .3; k -= .03) { const px = cx + (x - cx) * k, py = cy + (y - cy) * k; let ok = true; for (const r of EDGE.rects) if (px > r.left - EDGE_PAD && px < r.right + EDGE_PAD && py > r.top - EDGE_PAD && py < r.bottom + EDGE_PAD) { ok = false; break; } if (ok) return [px, py]; }
-  return [x, y];
+  for (let k = 1; k > .42; k -= .03) { const px = cx + (x - cx) * k, py = cy + (y - cy) * k; let ok = px > EDGE.l && px < EDGE.r; for (const r of EDGE.rects) if (px > r.left - EDGE_PAD && px < r.right + EDGE_PAD && py > r.top - EDGE_PAD && py < r.bottom + EDGE_PAD) { ok = false; break; } if (ok) return k; }
+  return 1;
 }
 function markerTick(dt) {
   const t = G.phase === 'play' && !G.cut ? markerTarget() : null, edge = $('edge');
@@ -159,7 +161,7 @@ function markerTick(dt) {
   let x = _mv.x, y = _mv.y; if (_mv.z > 1) { x = -x; y = -y; }
   const a = Math.atan2(x, y), r = Math.min(.86 / Math.max(Math.abs(Math.sin(a)), 1e-3), .82 / Math.max(Math.abs(Math.cos(a)), 1e-3));
   let sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
-  if (COARSE) { [sx, sy] = edgeClear(sx, sy); if (EDGE.t && G.t - EDGE.t < .1) { sx = damp(EDGE.x, sx, 14, dt); sy = damp(EDGE.y, sy, 14, dt); } EDGE.x = sx; EDGE.y = sy; EDGE.t = G.t; }
+  if (COARSE) { const k = edgeClear(sx, sy); EDGE.k = G.t - EDGE.t < .1 ? damp(EDGE.k, k, 14, dt) : k; EDGE.t = G.t; sx = innerWidth / 2 + (sx - innerWidth / 2) * EDGE.k; sy = innerHeight / 2 + (sy - innerHeight / 2) * EDGE.k; } // only how far out it sits is eased, so it swings round her and never cuts across
   edge.style.left = (sx - 11) + 'px'; edge.style.top = (sy - 11) + 'px'; edge.style.transform = `rotate(${a}rad)`;
 }
 
