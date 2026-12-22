@@ -248,13 +248,16 @@ export class Upper {
   // ------------------------------------------------------------ the chair. Returns true if there is a question
   chair(eat) {
     const { c } = this,
-      { run } = c;
+      { run, sim } = c;
     if (!this.open() || run.rush || run.road || run.below || run.upper) return false;
     const o = T.CHAIR;
     // kept, so that somebody who goes to bed now is asked again tomorrow
     run.chair = eat ? 'ate' : 'spared';
     c.snap();
-    c.cine({ k: 'kneel', e: { x: 1.4, z: 0.6, k: 'npc' } });
+    c.wipeRigs();
+    sim.clearField();
+    Object.assign(sim.p, { x: -2.1, z: -3.2, a: PI - 0.9, st: 'free' });
+    c.cine({ k: 'kneel', e: { x: 0.6, z: -3.4, k: 'npc' }, up: 0.9 });
     c.mode('choice');
     c.world.hush(0xff8a80, 0.6, 0xfff4dc);
     c.A.music('stair', 0);

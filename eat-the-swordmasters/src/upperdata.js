@@ -155,7 +155,7 @@ export const UPPER = {
   clay: {
     name: 'Uncle Slip',
     epithet: 'Has never made the same one twice. He has tried',
-    hp: 1180,
+    hp: 1260,
     post: 245,
     speed: 3.0,
     r: 1.05,
@@ -237,10 +237,10 @@ export const UPPER = {
         range: 6.4,
         w: 1.2,
         steps: [
-          { ...beat(0.3, 0.02), shape: arc(4.2, 2.2), dmg: 10, lunge: 1.4 },
-          { ...beat(0.18, 0.02), shape: arc(4.2, 2.2), flip: 1, dmg: 10, lunge: 1.2 },
-          { ...beat(0.18, 0.02), shape: arc(4.2, 2.2), dmg: 10, lunge: 1.2 },
-          { ...beat(0.18, 0.95), shape: arc(4.2, 2.2), flip: 1, dmg: 12, lunge: 1.2 },
+          { ...beat(0.3, 0.02), shape: arc(4.2, 2.2), dmg: 9, lunge: 1.4 },
+          { ...beat(0.18, 0.02), shape: arc(4.2, 2.2), flip: 1, dmg: 9, lunge: 1.2 },
+          { ...beat(0.18, 0.02), shape: arc(4.2, 2.2), dmg: 9, lunge: 1.2 },
+          { ...beat(0.18, 0.95), shape: arc(4.2, 2.2), flip: 1, dmg: 10, lunge: 1.2 },
         ],
       },
       {
@@ -248,9 +248,9 @@ export const UPPER = {
         range: 8,
         w: 1.2,
         steps: [
-          { ...beat(0.3, 0.02), shape: line(7, 1.1), dmg: 11, lunge: 1.2 },
-          { ...beat(0.18, 0.02), shape: line(7, 1.1), dmg: 11, lunge: 1.0 },
-          { ...beat(0.79, 0.95), shape: line(7, 1.3), dmg: 14, lunge: 1.4 },
+          { ...beat(0.3, 0.02), shape: line(7, 1.1), dmg: 9, lunge: 1.2 },
+          { ...beat(0.18, 0.02), shape: line(7, 1.1), dmg: 9, lunge: 1.0 },
+          { ...beat(0.79, 0.95), shape: line(7, 1.3), dmg: 12, lunge: 1.4 },
         ],
       },
       {
@@ -258,12 +258,12 @@ export const UPPER = {
         range: 30,
         w: 1.3,
         steps: [
-          { ...beat(0.6, 0.02), shape: line(15, 1.7), uAcross: 1, red: 1, dmg: 15 },
-          { ...beat(0.18, 0.02), shape: line(15, 1.7), uSame: 1, red: 1, dmg: 15 },
-          { ...beat(0.18, 0.95), shape: line(15, 1.7), uSame: 1, red: 1, dmg: 15 },
+          { ...beat(0.6, 0.02), shape: line(15, 1.7), uAcross: 1, red: 1, dmg: 13 },
+          { ...beat(0.18, 0.02), shape: line(15, 1.7), uSame: 1, red: 1, dmg: 13 },
+          { ...beat(0.18, 0.95), shape: line(15, 1.7), uSame: 1, red: 1, dmg: 13 },
         ],
       },
-      { range: 4.4, steps: [{ pre: 0.5, shape: disc(3.0), red: 1, dmg: 16, rec: 0.9 }] },
+      { range: 4.4, steps: [{ pre: 0.5, shape: disc(3.0), red: 1, dmg: 14, rec: 0.9 }] },
       {
         // both hands. Walk round with them
         p: 2,
@@ -273,7 +273,7 @@ export const UPPER = {
           ...beat(i ? 0.18 : 0.55, i === 4 ? 1.1 : 0.02),
           shape: line(10, 1.15),
           uHands: i,
-          dmg: 12,
+          dmg: 10,
         })),
       },
       {
@@ -282,10 +282,10 @@ export const UPPER = {
         range: 30,
         w: 1.1,
         steps: [
-          { ...beat(0.5, 0.02), ring: { v: 5.8, max: 10 }, dmg: 11 },
-          { ...beat(0.18, 0.02), ring: { v: 5.8, max: 10 }, dmg: 11 },
-          { ...beat(0.18, 0.02), ring: { v: 5.8, max: 10 }, dmg: 11 },
-          { ...beat(0.4, 0.95), shape: line(15, 1.7), uAcross: 1, red: 1, dmg: 16 },
+          { ...beat(0.5, 0.02), ring: { v: 5.8, max: 10 }, dmg: 9 },
+          { ...beat(0.18, 0.02), ring: { v: 5.8, max: 10 }, dmg: 9 },
+          { ...beat(0.18, 0.02), ring: { v: 5.8, max: 10 }, dmg: 9 },
+          { ...beat(0.4, 0.95), shape: line(15, 1.7), uAcross: 1, red: 1, dmg: 14 },
         ],
       },
       {
@@ -294,10 +294,10 @@ export const UPPER = {
         range: 6.4,
         w: 1.2,
         steps: [
-          { ...beat(0.3, 0.02), shape: arc(4.2, 2.2), dmg: 11, lunge: 1.4 },
-          { ...beat(0.18, 0.0), shape: arc(4.2, 2.2), flip: 1, dmg: 9, lunge: 1.0 },
-          { ...beat(0.0, 0.0), shape: arc(4.2, 2.2), dmg: 9, lunge: 0.8 },
-          { ...beat(0.2, 1.0), shape: line(7, 1.2), dmg: 14, lunge: 1.4 },
+          { ...beat(0.3, 0.02), shape: arc(4.2, 2.2), dmg: 9, lunge: 1.4 },
+          { ...beat(0.18, 0.0), shape: arc(4.2, 2.2), flip: 1, dmg: 8, lunge: 1.0 },
+          { ...beat(0.0, 0.0), shape: arc(4.2, 2.2), dmg: 8, lunge: 0.8 },
+          { ...beat(0.2, 1.0), shape: line(7, 1.2), dmg: 12, lunge: 1.4 },
         ],
       },
     ],
@@ -369,7 +369,7 @@ export const UPPER = {
   onion: {
     name: 'Many Coats',
     epithet: 'Is not upset. It is always like this',
-    hp: 1120,
+    hp: 1000,
     post: 220,
     speed: 2.8,
     r: 1.25,
@@ -386,28 +386,28 @@ export const UPPER = {
       {
         range: 5.6,
         steps: [
-          { pre: 0.48, shape: arc(4.6, 2.6), dmg: 13, lunge: 0.8, rec: 0.08 },
-          { pre: 0.32, shape: arc(4.6, 2.6), flip: 1, dmg: 13, lunge: 0.8, rec: 0.85 },
+          { pre: 0.48, shape: arc(4.6, 2.6), dmg: 11, lunge: 0.8, rec: 0.08 },
+          { pre: 0.32, shape: arc(4.6, 2.6), flip: 1, dmg: 11, lunge: 0.8, rec: 0.85 },
         ],
       },
-      { only: 1, range: 11, steps: [{ pre: 0.6, shape: line(9.6, 2.2), charge: 1, roll: 1, red: 1, dmg: 17, rec: 1.0 }] },
+      { only: 1, range: 11, steps: [{ pre: 0.6, shape: line(9.6, 2.2), charge: 1, roll: 1, red: 1, dmg: 15, rec: 1.0 }] },
       // it all comes out at once
-      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 12, rec: 0.1 }, { pre: 0.2, zones: { n: 3, r: 1.5 }, red: 1, dmg: 13, rec: 0.9 }] }, // prettier-ignore
-      { range: 8, steps: [{ pre: 0.42, shape: line(7.4, 1.05), dmg: 13, lunge: 1.4, rec: 0.75 }] },
+      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 11, rec: 0.1 }, { pre: 0.2, zones: { n: 3, r: 1.5 }, red: 1, dmg: 11, rec: 0.9 }] }, // prettier-ignore
+      { range: 8, steps: [{ pre: 0.42, shape: line(7.4, 1.05), dmg: 11, lunge: 1.4, rec: 0.75 }] },
       {
         // a coat, thrown off. It comes back. It is his
         p: 2,
         range: 13,
         w: 1.2,
-        steps: [{ pre: 0.46, proj: { n: 3, spread: 0.95, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 10, rec: 0.7 }],
+        steps: [{ pre: 0.46, proj: { n: 3, spread: 0.95, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 9, rec: 0.7 }],
       },
       {
         p: 2,
         range: 9,
         w: 1.2,
         steps: [
-          { pre: 0.42, shape: disc(2.3), leap: 1, red: 1, dmg: 15, rec: 0.08 },
-          { pre: 0.24, shape: arc(4.0, 2.6), dmg: 12, lunge: 1.2, rec: 0.75 },
+          { pre: 0.42, shape: disc(2.3), leap: 1, red: 1, dmg: 13, rec: 0.08 },
+          { pre: 0.24, shape: arc(4.0, 2.6), dmg: 11, lunge: 1.2, rec: 0.75 },
         ],
       },
       {
@@ -416,10 +416,10 @@ export const UPPER = {
         range: 8,
         w: 2.2,
         steps: [
-          { pre: 0.24, shape: arc(3.2, 2.3), dmg: 10, lunge: 2.6, rec: 0.02 },
-          { pre: 0.12, shape: arc(3.2, 2.3), flip: 1, dmg: 10, lunge: 1.4, rec: 0.02 },
-          { pre: 0.12, shape: line(6.4, 1.0), dmg: 11, lunge: 1.8, rec: 0.02 },
-          { pre: 0.34, shape: disc(2.6), leap: 1, red: 1, dmg: 15, rec: 0.95 },
+          { pre: 0.24, shape: arc(3.2, 2.3), dmg: 9, lunge: 2.6, rec: 0.02 },
+          { pre: 0.12, shape: arc(3.2, 2.3), flip: 1, dmg: 9, lunge: 1.4, rec: 0.02 },
+          { pre: 0.12, shape: line(6.4, 1.0), dmg: 10, lunge: 1.8, rec: 0.02 },
+          { pre: 0.34, shape: disc(2.6), leap: 1, red: 1, dmg: 13, rec: 0.95 },
         ],
       },
     ],
@@ -428,13 +428,13 @@ export const UPPER = {
   joiner: {
     name: 'The Joiner',
     epithet: 'Has very nearly finished',
-    hp: 1720,
+    hp: 3100,
     post: 300,
     speed: 3.5,
     r: 0.8,
     keep: 4.2,
     three: 1,
-    cd: [0.35, 0.75],
+    cd: [0.22, 0.5],
     intro: [
       'Mind that one. It is not nailed down.',
       'I had meant to be done before anybody got here. I am always just about to be done.',
@@ -443,12 +443,12 @@ export const UPPER = {
     eat: 'He folds up very small. You had not expected all the corners.',
     spare: 'He sits down on the top step. It takes him a while, because of the joints. He has never sat on one of them before.',
     strings: [
-      { range: 11, w: 1.4, steps: [{ pre: 0.5, shape: line(3.7, 1.15), uBend: { n: 3, a: 0.72 }, dmg: 13, rec: 0.75 }] },
+      { range: 11, w: 1.4, steps: [{ pre: 0.5, shape: line(3.7, 1.15), uBend: { n: 3, a: 0.72 }, dmg: 22, rec: 0.75 }] },
       {
         range: 5,
         steps: [
-          { pre: 0.42, shape: arc(3.9, 2.4), dmg: 13, lunge: 1.4, rec: 0.06 },
-          { pre: 0.4, shape: disc(2.8), red: 1, dmg: 17, rec: 0.85 },
+          { pre: 0.42, shape: arc(3.9, 2.4), dmg: 22, lunge: 1.4, rec: 0.06 },
+          { pre: 0.4, shape: disc(2.8), red: 1, dmg: 27, rec: 0.85 },
         ],
       },
       {
@@ -456,20 +456,20 @@ export const UPPER = {
         range: 30,
         w: 1.1,
         steps: [
-          { pre: 0.6, shape: line(13, 1.4), uAcross: 1, dmg: 12, rec: 0.03 },
-          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 12, rec: 0.8 },
+          { pre: 0.6, shape: line(13, 1.4), uAcross: 1, dmg: 20, rec: 0.03 },
+          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 20, rec: 0.8 },
         ],
       },
-      { range: 30, w: 1.1, steps: [{ pre: 0.5, shape: disc(1.3), uTrail: { n: 5, gap: 0.22, dt: 0.18 }, dmg: 11, rec: 0.85 }] },
+      { range: 30, w: 1.1, steps: [{ pre: 0.5, shape: disc(1.3), uTrail: { n: 5, gap: 0.22, dt: 0.18 }, dmg: 19, rec: 0.85 }] },
       {
         // and one more
         p: 2,
         range: 11,
         w: 1.5,
         steps: [
-          { pre: 0.42, shape: line(3.7, 1.15), uBend: { n: 3, a: 0.72 }, dmg: 12, rec: 0.08 },
-          { pre: 0.36, shape: line(3.7, 1.15), uBend: { n: 3, a: -0.72 }, dmg: 12, rec: 0.1 },
-          { pre: 0.95, shape: disc(2.9), leap: 1, red: 1, uMore: 1, dmg: 18, rec: 0.95 },
+          { pre: 0.42, shape: line(3.7, 1.15), uBend: { n: 3, a: 0.72 }, dmg: 20, rec: 0.08 },
+          { pre: 0.36, shape: line(3.7, 1.15), uBend: { n: 3, a: -0.72 }, dmg: 20, rec: 0.1 },
+          { pre: 0.95, shape: disc(2.9), leap: 1, red: 1, uMore: 1, dmg: 28, rec: 0.95 },
         ],
       },
       {
@@ -477,9 +477,9 @@ export const UPPER = {
         range: 5.4,
         w: 1.1,
         steps: [
-          { pre: 0.36, shape: arc(3.9, 2.4), dmg: 11, lunge: 1.4, rec: 0.03 },
-          { pre: 0.16, shape: arc(3.9, 2.4), flip: 1, dmg: 11, lunge: 1.2, rec: 0.03 },
-          { pre: 0.92, shape: arc(4.6, 2.8), uMore: 1, dmg: 16, lunge: 1.8, rec: 0.95 },
+          { pre: 0.36, shape: arc(3.9, 2.4), dmg: 19, lunge: 1.4, rec: 0.03 },
+          { pre: 0.16, shape: arc(3.9, 2.4), flip: 1, dmg: 19, lunge: 1.2, rec: 0.03 },
+          { pre: 0.92, shape: arc(4.6, 2.8), uMore: 1, dmg: 26, lunge: 1.8, rec: 0.95 },
         ],
       },
       {
@@ -487,8 +487,8 @@ export const UPPER = {
         range: 30,
         w: 1.1,
         steps: [
-          { pre: 0.5, shape: disc(1.3), uTrail: { n: 6, gap: 0.2, dt: 0.16 }, dmg: 11, rec: 0.3 },
-          { pre: 0.3, ring: { v: 6, max: 10 }, dmg: 12, rec: 0.9 },
+          { pre: 0.5, shape: disc(1.3), uTrail: { n: 6, gap: 0.2, dt: 0.16 }, dmg: 19, rec: 0.3 },
+          { pre: 0.3, ring: { v: 6, max: 10 }, dmg: 20, rec: 0.9 },
         ],
       },
       {
@@ -497,10 +497,10 @@ export const UPPER = {
         range: 13,
         w: 1.7,
         steps: [
-          { pre: 0.45, shape: line(3.4, 1.1), uBend: { n: 4, a: 0.8 }, dmg: 12, rec: 0.05 },
-          { pre: 0.32, shape: line(3.4, 1.1), uBend: { n: 4, a: -0.8 }, dmg: 12, rec: 0.05 },
-          { pre: 0.32, shape: arc(3.9, 2.6), dmg: 12, lunge: 2.2, rec: 0.08 },
-          { pre: 0.95, shape: disc(3.0), leap: 1, red: 1, uMore: 1, dmg: 18, rec: 1.1 },
+          { pre: 0.45, shape: line(3.4, 1.1), uBend: { n: 4, a: 0.8 }, dmg: 20, rec: 0.05 },
+          { pre: 0.32, shape: line(3.4, 1.1), uBend: { n: 4, a: -0.8 }, dmg: 20, rec: 0.05 },
+          { pre: 0.32, shape: arc(3.9, 2.6), dmg: 20, lunge: 2.2, rec: 0.08 },
+          { pre: 0.95, shape: disc(3.0), leap: 1, red: 1, uMore: 1, dmg: 28, rec: 1.1 },
         ],
       },
       {
@@ -508,11 +508,11 @@ export const UPPER = {
         range: 30,
         w: 1.3,
         steps: [
-          { pre: 0.5, shape: line(13, 1.4), uAcross: 1, dmg: 12, rec: 0.03 },
-          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 12, rec: 0.03 },
-          { pre: 0.34, shape: line(13, 1.4), uAcross: 1, dmg: 12, rec: 0.03 },
-          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 12, rec: 0.1 },
-          { pre: 0.9, shape: disc(3.0), red: 1, leap: 1, uMore: 1, dmg: 18, rec: 1.1 },
+          { pre: 0.5, shape: line(13, 1.4), uAcross: 1, dmg: 20, rec: 0.03 },
+          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 20, rec: 0.03 },
+          { pre: 0.34, shape: line(13, 1.4), uAcross: 1, dmg: 20, rec: 0.03 },
+          { pre: 0.2, shape: line(13, 1.4), uSame: 1, dmg: 20, rec: 0.1 },
+          { pre: 0.9, shape: disc(3.0), red: 1, leap: 1, uMore: 1, dmg: 28, rec: 1.1 },
         ],
       },
     ],

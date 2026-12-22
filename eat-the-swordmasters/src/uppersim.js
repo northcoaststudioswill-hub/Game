@@ -464,10 +464,10 @@ export function struck(S, e, c) {
     p = S.p;
   if (e.d.weeps && S.alive(e) && e.st !== 'broken') {
     e.uCry = (e.uCry || 0) + (c.heavy ? 2 : 1);
-    if (e.uCry >= 4) {
+    if (e.uCry >= 5) {
       // it is not on purpose. It lands where you are standing
       e.uCry = 0;
-      S.zones.push({ x: p.x, z: p.z, r: 1.45, t: 0, T: S.glint + 0.42, dmg: 9 * e.dmgK, e, uTear: 1 });
+      S.zones.push({ x: p.x, z: p.z, r: 1.45, t: 0, T: S.glint + 0.55, dmg: 6.5 * e.dmgK, e, uTear: 1 });
       S.emit('uptear', { e, x: p.x, z: p.z });
     }
   }

@@ -73,9 +73,9 @@ const RELIC = {
     k.add(box(), 0x1c0a26, { p: [0.12, 0.7, 0.34], s: [0.09, 0.4, 0.02], r: [-0.18, 0, 0.7], glow: 1 });
   },
   first: (k) => {
-    k.add(box(), 0xb51236, { p: [0, 0.75, 0], s: [1.2, 0.16, 1.1] });
-    k.add(box(), 0xb51236, { p: [0, 1.9, 0.5], s: [1.2, 2.3, 0.15] });
-    for (const x of [-0.5, 0.5]) for (const z of [-0.45, 0.45]) k.add(box(), 0xb51236, { p: [x, 0.36, z], s: [0.14, 0.7, 0.14] });
+    k.add(box(), 0xe0283f, { p: [0, 0.75, 0], s: [1.2, 0.16, 1.1] });
+    k.add(box(), 0xe0283f, { p: [0, 1.9, 0.5], s: [1.2, 2.3, 0.15] });
+    for (const x of [-0.5, 0.5]) for (const z of [-0.45, 0.45]) k.add(box(), 0xe0283f, { p: [x, 0.36, z], s: [0.14, 0.7, 0.14] });
   },
   lamp: (k) => {
     k.add(cyl(0.8, 1, 7), 0x072236, { p: [0, 0, 0], s: [0.12, 3.1, 0.12] });
@@ -122,7 +122,8 @@ SCENES.chairs = (S, i, d) => {
   W.hush(i ? 0xffc98a : 0xff8a80, 0.9, 0xfff4dc);
   W.sun.position.set(i ? 2 : -13, i ? 9 : 14, -60);
   shadow(S.you(), true);
-  const P = PAL.stair,
+  const WALL = 0x7a1034,
+    P = PAL.stair,
     B = PAL.boards;
   S.prop((k) => {
     // the top of the stair, from nearer than anybody usually gets
@@ -134,10 +135,10 @@ SCENES.chairs = (S, i, d) => {
     for (let n = 0; n < 9; n++)
       k.add(box(), n % 2 ? B.floor : B.line, { p: [0, 0.18 + n * 0.46, -3.0 - n * 0.9], s: [3.4, 0.46, 0.95] });
     for (const e of [-1, 1]) {
-      k.add(box(), P.prop, { p: [e * 3.1, 3.0, -2.7], s: [2.7, 7, 0.6] });
-      k.add(box(), P.edge, { p: [e * 11.5, 3.0, -2.9], s: [14.2, 7, 0.4] });
+      k.add(box(), WALL, { p: [e * 3.1, 3.0, -2.7], s: [2.7, 7, 0.6] });
+      k.add(box(), 0x9c1638, { p: [e * 11.5, 3.0, -2.9], s: [14.2, 7, 0.4] });
     }
-    k.add(box(), P.prop, { p: [0, 6.1, -2.7], s: [8.9, 1.1, 0.6] });
+    k.add(box(), WALL, { p: [0, 6.1, -2.7], s: [8.9, 1.1, 0.6] });
   });
   // it has little wheels
   const c = S.prop((k) => {
