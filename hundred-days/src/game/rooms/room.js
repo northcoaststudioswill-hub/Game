@@ -15,7 +15,7 @@ export class Room {
     const S = this.space = new Space(G.world, def), k = this.k = new Kit(); S.rng = k.rng = makeRng(def.seed || 9); S.room = this;
     k.chunk = 'mid'; k.glow = LAMP;
     this.group = new THREE.Group(); this.group.name = 'room:' + def.id; this.group.matrixAutoUpdate = false; this.group.visible = false;
-    this.parts = new Parts(S); this.tables = []; this.stations = [];
+    this.parts = new Parts(S); this.hung = new Parts(S); this.hungOn = 'n'; /* the ones fixed to a wall go with it */ this.tables = []; this.stations = [];
     const d = def.door, out = d.side === 's' ? 1 : -1;
     S.inner = S.p(d.x, out * (def.Z - 0.75)); S.porch = S.p(d.x, out * (def.Z + 1.0)); S.sill = S.p(d.x, out * (def.Z - 0.25)); S.inYaw = out > 0 ? PI : 0;
     S.door = { open: 0, want: 0, hold: 0 };
@@ -44,9 +44,10 @@ export class Room {
     this.walls = [...new Set(this.space.planes.map((w) => w.key))].map((key) => ({ key, planes: this.space.planes.filter((w) => w.key === key), list: g.children.filter((m) => m.name === 'solid:' + key || m.name === 'fade:' + key) }));
     const dk = new Kit(); dk.rng = this.space.rng; dk.chunk = 'door'; dk.cast = false; dk.glow = LAMP; doorLeaf(dk, d.look); const t = new THREE.Group(); dk.flush(t, M); this.leaf = t.children[0]; this.leaf.matrixAutoUpdate = true; this.leaf.position.set(o.x + d.x - 0.53, 0, o.z + out * (this.def.Z - 0.04)); if (out > 0) this.leaf.scale.z = -1; /* the good side faces in */ g.add(this.leaf); this._swing = -out;
     this.walls.find((w) => w.key === d.side).list.push(this.leaf);
-    if (this.parts.at.size) this.parts.flush(g, M);
+    this.parts.flush(g, M); if (this.hung.at.size) { this.hung.flush(g, M); this.walls.find((w) => w.key === this.hungOn).list.push(this.hung.mesh); }
     this.k = null;
   }
+  show(ids) { this.parts.show(ids); if (this.hung.mesh) this.hung.show(ids); }
   /** A mesh that belongs to a wall and goes with it. */
   onWall(key, mesh) { this.group.add(mesh); this.walls.find((w) => w.key === key).list.push(mesh); return mesh; }
 

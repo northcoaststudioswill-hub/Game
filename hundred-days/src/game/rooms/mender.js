@@ -115,9 +115,9 @@ export class Mender extends Room {
       k.at(1.75, 0, -3.55, 0, () => P.ironStove(k, TOP, { lit: true })); P.kettle(k, 1.8, 0.8, -3.5, 1.05); for (let i = 0; i < 3; i++) P.flask(k, 0.12 + i * 0.12, 0.93, -3.72 + (i % 2) * 0.1, 0.27, '#c98b2e', 0.045); k.at(2.45, 0, -3.35, 0, () => { k.use(tint(F.wood, '#7a5a3e')); for (let i = 0; i < 7; i++) k.tube([[-0.2, 0.05 + Math.floor(i / 3) * 0.09, -0.12 + (i % 3) * 0.1 + (i > 5 ? 0.1 : 0)], [0.24, 0.05 + Math.floor(i / 3) * 0.09, -0.12 + (i % 3) * 0.1 + (i > 5 ? 0.1 : 0)]], 0.045, 7, { caps: true }); });
       P.candle(k, -3.0, 0.93, -3.6, 0.1);
     });
-    A.add('names', (k) => k.at(0, 0, Z, PI, () => { for (let i = 0; i < 6; i++) P.letter(k, -3.0 - 1.35 + (i % 2) * 0.02, 1.75 - i * 0.1, 0.014 + i * 0.004, 0.24, (i % 3 - 1) * 0.07, i % 2 ? '#e9dcbf' : '#d9e0cf', { lines: 3, h: 0.13 }); }));
+    this.hungOn = 's'; this.hung.add('names', (k) => k.at(0, 0, Z, PI, () => { for (let i = 0; i < 6; i++) P.letter(k, -3.0 - 1.35 + (i % 2) * 0.02, 1.75 - i * 0.1, 0.014 + i * 0.004, 0.24, (i % 3 - 1) * 0.07, i % 2 ? '#e9dcbf' : '#d9e0cf', { lines: 3, h: 0.13 }); }));
   }
-  refresh() { const open = this.G.projects.menderOpen; this.parts.show(open ? ['open', ...(this.G.rooms.S.ward.length > 2 ? ['names'] : [])] : ['shut']); }
+  refresh() { const open = this.G.projects.menderOpen; this.show(open ? ['open', ...(this.G.rooms.S.ward.length > 2 ? ['names'] : [])] : ['shut']); }
 
   mood({ hour, dark, day, reserve }) {
     const open = this.G.projects.menderOpen, gone = Math.max(0.4, Math.min(1, reserve * 1.6 + 0.3)), lamp = open ? (0.3 + 0.7 * dark) * gone : 0.05 * dark;

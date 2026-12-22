@@ -122,14 +122,14 @@ export class Tavern extends Room {
   _parts() {
     const at = (i) => [-5.04 + (i % 7) * 0.33, 1.98 - Math.floor(i / 7) * 0.32], COL = ['#8d8f8c', '#a8563f', '#6f8a86', '#c98b2e', '#5d7a5a', '#48607a', '#d8cfb6'];
     this.keys = KEYS;
-    this.keys.forEach((key, i) => { for (const over of [false, true]) this.parts.add(`${key}${over ? '-' : '+'}`, (k) => k.at(0, 0, -Z, 0, () => { const [x, y] = at(i); P.mug(k, x, y - 0.135, 0.12, { c: COL[(i * 5) % 7], a: over ? 1.2 : -1.2, over, s: 1.05 }); })); });
-    this.parts.add('mine', (k) => k.at(0, 0, -Z, 0, () => { const [x, y] = at(18); P.mug(k, x, y - 0.135, 0.12, { c: '#2f6f74', a: -1.2, s: 1.05 }); }));
+    this.keys.forEach((key, i) => { for (const over of [false, true]) this.hung.add(`${key}${over ? '-' : '+'}`, (k) => k.at(0, 0, -Z, 0, () => { const [x, y] = at(i); P.mug(k, x, y - 0.135, 0.12, { c: COL[(i * 5) % 7], a: over ? 1.2 : -1.2, over, s: 1.05 }); })); });
+    this.hung.add('mine', (k) => k.at(0, 0, -Z, 0, () => { const [x, y] = at(18); P.mug(k, x, y - 0.135, 0.12, { c: '#2f6f74', a: -1.2, s: 1.05 }); }));
     this.parts.add('box', (k) => k.at(-1.35, 0.885, -3.75, 0.25, () => { k.use(tint(F.wood, '#6a3a2a', { r: 0.4 })); k.rbox(0, 0.06, 0, 0.26, 0.12, 0.18, 0.012); k.at(0, 0.12, -0.09, 0, () => { k.rbox(0, 0.08, 0.0, 0.26, 0.16, 0.02, 0.008, true); k.use(F.brass); k.at(0, 0.08, 0.012, 0, () => k.ring(0.05, 0.006, 16, 5)); }, -0.25); k.use(F.brass); k.at(-0.02, 0.135, 0.01, 0, () => k.lathe([[0.03, -0.08], [0.03, 0.08], [0, 0.08]], 12), 0, PI / 2); k.tube([[0.13, 0.06, 0], [0.18, 0.06, 0], [0.18, 0.09, 0]], 0.007, 5); k.use(F.porcelain); k.ball(0.07, 0.17, 0.03, 0.018, 8); k.use(tint(F.cloth, '#a8563f')); k.at(0.07, 0.125, 0.03, 0, () => k.lathe([[0.03, 0], [0.012, 0.035]], 8)); }));
     this.parts.add('card', (k) => k.at(-1.35, 0.88, -3.68, 0, () => k.at(0, 0.045, 0, 0, () => P.letter(k, 0, 0, 0, 0.13, 0.02, '#efe6d0', { lines: 2, pin: null, h: 0.085 }), -0.3)));
   }
   refresh() {
     const G = this.G, C = G.campaign, ids = this.keys.map((k) => k + (C.c(k)?.stopped ? '-' : '+'));
-    if (this.mine) ids.push('mine'); ids.push(G.projects.musicOn ? 'box' : 'card'); this.parts.show(ids);
+    if (this.mine) ids.push('mine'); ids.push(G.projects.musicOn ? 'box' : 'card'); this.show(ids);
   }
   get mine() { return this.G.campaign.friends(3) >= 6; }
 

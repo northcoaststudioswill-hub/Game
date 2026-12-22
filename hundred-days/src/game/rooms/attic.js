@@ -81,16 +81,16 @@ export class Attic extends Room {
     A.add('lantern', shelf(7, (k) => { P.plate(k, 0, 0, 0, 0.07); k.use(tint(F.paint, '#3f74a8', { r: 0.5 })); k.at(0, 0.024, 0, 0.7, () => k.extrude([[-0.035, -0.02], [0.03, -0.028], [0.04, 0.012], [-0.01, 0.03]], 0, 0.006), -PI / 2); }));
     A.add('penny', shelf(8, (k) => k.at(0, 0.09, 0, 0, () => { k.use(tint(F.cloth, '#a8321f')); k.tube([[0, 0.02, 0], [-0.04, -0.05, 0.02], [0, -0.085, 0.03], [0.05, -0.05, 0.02], [0, 0.02, 0]], 0.004, 5, { smooth: 4 }); k.use(F.copper); k.at(0, 0.02, 0.01, 0, () => k.ring(0.017, 0.007, 16, 5)); })));
     A.add('cog', shelf(-0.55, (k) => { k.use(F.brass); k.at(0, 0.06, 0, 0.3, () => k.gear(0.05, 14, 0.016, { spokes: 5 }), -0.3); }));
-    A.add('whistle', (k) => k.at(1.82, 1.52, -Z + 0.13, 0, () => { k.use(tint(F.cloth, '#6b3f63')); k.tube([[0, 0.12, 0], [-0.035, 0, 0], [0, -0.1, 0.01], [0.035, 0, 0], [0, 0.12, 0]], 0.005, 5, { smooth: 4 }); k.use(F.brass); k.at(0, -0.13, 0.01, 0, () => { k.lathe([[0.02, -0.03], [0.02, 0.03]], 12); k.rbox(0.03, 0.018, 0, 0.05, 0.02, 0.026, 0.004, true); }, PI / 2); }));
+    this.hung.add('whistle', (k) => k.at(1.82, 1.52, -Z + 0.13, 0, () => { k.use(tint(F.cloth, '#6b3f63')); k.tube([[0, 0.12, 0], [-0.035, 0, 0], [0, -0.1, 0.01], [0.035, 0, 0], [0, 0.12, 0]], 0.005, 5, { smooth: 4 }); k.use(F.brass); k.at(0, -0.13, 0.01, 0, () => { k.lathe([[0.02, -0.03], [0.02, 0.03]], 12); k.rbox(0.03, 0.018, 0, 0.05, 0.02, 0.026, 0.004, true); }, PI / 2); }));
     A.add('envelope', (k) => k.at(0.95, 0.012, -1.5, 0.35, () => { k.use(tint(F.paint, '#efe6d0', { r: 0.95 })); k.box(0, 0, 0, 0.24, 0.008, 0.16, 'tlrf'); k.use(tint(F.paint, '#a8321f')); k.cyl(0, 0.004, 0.0, 0.017, 0.015, 0.006, 10); k.use(tint(F.paint, '#c9b893')); for (const s of [-1, 1]) k.at(s * 0.058, 0.0048, -0.036, 0, () => k.box(0, 0, 0, 0.135, 0.001, 0.003, 't'), 0, 0); }));
     const COL = ['#e9dcbf', '#efe6d0', '#dfe0cc', '#e6cfc0', '#e2d3a8'];
-    for (let i = 0; i < 28; i++) A.add('l' + i, (k) => k.at(-0.75, 0, -Z, 0, () => { const c = i % 7, r = Math.floor(i / 7), j = ((i * 37) % 11) / 11 - 0.5; P.letter(k, -0.84 + c * 0.28 + j * 0.05, 1.9 - r * 0.225 + ((i * 53) % 7 - 3) * 0.008, 0.026 + (i % 3) * 0.004, 0.17 + ((i * 29) % 5) * 0.008, j * 0.22, COL[(i * 3) % 5], { lines: 3 + (i % 3), pin: ['#8c3b2a', '#2f6f74', '#c98b2e'][i % 3], h: 0.17 + ((i * 17) % 4) * 0.012 }); }));
+    for (let i = 0; i < 28; i++) this.hung.add('l' + i, (k) => k.at(-0.75, 0, -Z, 0, () => { const c = i % 7, r = Math.floor(i / 7), j = ((i * 37) % 11) / 11 - 0.5; P.letter(k, -0.84 + c * 0.28 + j * 0.05, 1.9 - r * 0.225 + ((i * 53) % 7 - 3) * 0.008, 0.026 + (i % 3) * 0.004, 0.17 + ((i * 29) % 5) * 0.008, j * 0.22, COL[(i * 3) % 5], { lines: 3 + (i % 3), pin: ['#8c3b2a', '#2f6f74', '#c98b2e'][i % 3], h: 0.17 + ((i * 17) % 4) * 0.012 }); }));
   }
   refresh() {
     const G = this.G, S = G.campaign.S, R = G.rooms, ids = G.stories.keepsakes.map((k) => k.id);
     if (S.corra === 'you' && G.day > 14) ids.push('cog'); if (G.day >= 100) ids.push('penny'); if (!['tamsin', 'both'].includes(S.heir)) ids.push('whistle');
     if (R.waiting()) ids.push('envelope'); for (let i = 0; i < Math.min(28, R.letters().length); i++) ids.push('l' + i);
-    this.parts.show(ids);
+    this.show(ids);
   }
   mood({ dark, day, reserve }) {
     const lamp = dark * 0.95 + 0.05;
