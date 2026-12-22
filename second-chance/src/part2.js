@@ -693,15 +693,15 @@
     { card: 'THE OWL DINER  \u00b7  COUNTER, THIRD STOOL', at: [5.2, 2.1, -3.4], look: [-3.6, 1.1, 0.6], to: [4.4, 2.0, -3.0], fov: 42,
       setup: () => { standAt(-2.9, -0.4, -4.0, 0.35); if (haskP) haskP.look = true; }, lines: [
       ['vo', 'Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who\'d outlived most of his options.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 34, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 34, lines: [
       ['hask', 'If Nell sent you, tell her I\'m good for it.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 32, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 32, lines: [
       ['hask', 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'Good pie?']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 30, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 30, lines: [
       ['hask', 'Terrible. I\'m making it last.']] }] }));
   SC.cineDef('tue.otis', () => ({ title: 'Tuesday: Otis behind the bar', music: 'bar', shots: [
     { card: 'THE LETHE  \u00b7  11:40 PM', at: [-6.2, 2.0, 25.2], look: [-11, 1.4, 30.0], to: [-6.8, 1.9, 25.8], fov: 42,
