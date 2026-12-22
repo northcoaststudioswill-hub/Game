@@ -523,6 +523,7 @@ export class Animator {
   _holdCane(A, O, seat, lie) {
     const ch = this.char, H = ch.M.H, C = this.cane, B = ch.rig.bones, root = ch.group.matrixWorld;
     const len = H * 0.47, name = this.base.name, top = (C.top ||= new THREE.Vector3()), tip = (C.tip ||= new THREE.Vector3());
+    const side = -(ch.M.shoulderX + Math.sin(ch.armOut * D2R) * 0.3 * H + 0.012 * H);
     const busy = O || (name !== 'idle' && !A.gait && name !== 'sit') || (A.gait && A.gait.g.run) || lie > 0.05;
     let w = busy ? 0 : 1;
     if (lie > 0.4) { top.set(-H * 0.32, 0.02 * H, H * 0.1); tip.set(-H * 0.26, 0.012 * H, -H * 0.36); }
@@ -532,8 +533,8 @@ export class Animator {
       // planted while the left foot stands, swung forward with it
       const p = A.gait.phase, amp = 0.055 * H, st = p < 0.6 ? p / 0.6 : 0, sw = p >= 0.6 ? (p - 0.6) / 0.4 : 0;
       const z = p < 0.6 ? lerp(amp, -amp, st) : lerp(-amp, amp, sw * sw * (3 - 2 * sw)), up = p >= 0.6 ? 0.03 * H * Math.sin(sw * Math.PI) : 0;
-      tip.set(-ch.M.shoulderX * 1.25, up, 0.1 * H + z * 1.5); top.set(-ch.M.shoulderX * 1.3, len + up, 0.085 * H + z * 0.55);
-    } else { tip.set(-ch.M.shoulderX * 1.35, 0, 0.17 * H); top.set(-ch.M.shoulderX * 1.25, len, 0.125 * H); }
+      tip.set(side + 0.004 * H, up, 0.1 * H + z * 1.5); top.set(side, len + up, 0.085 * H + z * 0.55);
+    } else { tip.set(side - 0.012 * H, 0, 0.17 * H); top.set(side, len, 0.125 * H); }
     C.w += (w - C.w) * 0.2; if (!C.ready) C.w = w;
     if (C.w > 0.02 && this.ik) {
       const hand = B.hand_R, sock = ch.sockets.hand_R, off = sock.pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3()));
@@ -544,9 +545,15 @@ export class Animator {
     }
   }
   _placeCane(dt) {
-    const C = this.cane, b = this.char.rig.bones.cane; if (!C.top) return;
+    const C = this.cane, ch = this.char, b = ch.rig.bones.cane; if (!C.top) return;
+    if (C.w > 0.5) { // the hand went where it could: the stick goes with it, its foot stays put
+      const g = ch.sockets.hand_R.pos.clone().applyMatrix4(ch.rig.bones.hand_R.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(ch.group.matrixWorld).invert());
+      g.y -= 0.012 * ch.M.H; C.top.lerp(g, C.w);
+      const len = 0.47 * ch.M.H, d = Math.hypot(g.x - C.tip.x, g.z - C.tip.z);
+      C.tip.y = Math.max(C.tip.y, C.top.y - Math.sqrt(Math.max(0, len * len - d * d)));
+    }
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.top.clone().sub(C.tip).normalize());
-    const k = C.ready && dt > 0 ? Math.min(1, dt * (this.base.clip.gait ? 22 : 9)) : 1;
+    const k = C.ready && dt > 0 && C.w < 0.95 ? Math.min(1, dt * 9) : 1;
     C.pos.lerp(C.top, k); C.q.slerp(q, k); C.ready = true;
     b.position.copy(C.pos); b.quaternion.copy(C.q); b.updateMatrixWorld(true);
   }

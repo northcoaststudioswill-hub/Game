@@ -43,8 +43,8 @@ export class Character {
     const pb = new PartBuilder(rig, dna.seed, dna.condition.wear);
     const head = buildHead(pb, rig, dna);
     rig.restOffsets = Object.fromEntries(rig.list.map((b) => [b.name, b.position.toArray()]));
-    buildBody(pb, dna, M, new Set());
     const cloth = buildClothing(pb, rig, dna);
+    buildBody(pb, dna, M, cloth.hidden);
     pb.hide((p) => cloth.hidden.has(p.tag));
     this.hidden = cloth.hidden;
 
@@ -137,7 +137,7 @@ export class Character {
     const torso = this.proxies.filter((p) => p.group === 'torso');
     const ends = torso.map((p) => [p.a.clone().applyMatrix4(this.rig.bones[p.bone].matrixWorld), p.b.clone().applyMatrix4(this.rig.bones[p.bone].matrixWorld)]);
     const own = /^(hips|spine1|spine2|chest)$/;
-    const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+    const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), off = new THREE.Vector3(), mine = this.rig.list.map((b) => own.test(b.name));
     const excess = torso.map(() => []);
     // below the hip joint the cloth is soft (skirts, coat skirts flaring over the seat): hanging
     // arms rest against it and the garment pushout dents it around them, so it must not inflate
@@ -145,17 +145,17 @@ export class Character {
     const hipY = this.rig.bones.hips.getWorldPosition(new THREE.Vector3()).y;
     for (const g of this.garmentGeos || []) {
       const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-      for (let i = 0; i < pos.count; i += 2) {
-        if (!own.test(this.rig.list[si.getX(i)].name) || sw.getX(i) < 0.6) continue;
+      for (let i = 0; i < pos.count; i += 4) {
+        if (!mine[si.getX(i)] || sw.getX(i) < 0.6) continue;
         v.fromBufferAttribute(pos, i);
         if (v.y < hipY) continue;
         let best = Infinity, bi = -1;
         torso.forEach((p, k) => {
           const [a, b] = ends[k];
           d.subVectors(b, a);
-          const t = Math.max(0, Math.min(1, v.clone().sub(a).dot(d) / Math.max(1e-9, d.lengthSq())));
+          const t = Math.max(0, Math.min(1, off.subVectors(v, a).dot(d) / Math.max(1e-9, d.lengthSq())));
           c.copy(a).addScaledVector(d, t);
-          const off = v.clone().sub(c);
+          off.subVectors(v, c);
           // only the flanks a limb can actually press against: skip cloth well above or below
           // the capsule (shoulder yoke, hem), which arms never reach from the side
           if (Math.abs(off.y) > 0.6 * off.length()) return;
@@ -240,14 +240,12 @@ export class Character {
     for (let c = 0; c < 8; c++) cols.push({ r1: Infinity, r2: Infinity, len: 0, a: (c / 8) * Math.PI * 2, rb: 0 });
     const hipsInv = this.rig.bones.hips.matrixWorld.clone().invert();
     const waist = new THREE.Vector3(0, 0, 0);
-    const v = new THREE.Vector3();
+    const v = new THREE.Vector3(), col8 = this.rig.list.map((b) => { const m = /^sk(\d)([ab])$/.exec(b.name); return m ? +m[1] : -1; });
     for (const g of this.garmentGeos || []) {
       const p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
       for (let i = 0; i < p.count; i++) {
-        const b = this.rig.list[si.getX(i)].name;
-        const m = /^sk(\d)([ab])$/.exec(b);
-        if (!m || sw.getX(i) < 0.4) continue;
-        const c = +m[1];
+        const c = col8[si.getX(i)];
+        if (c < 0 || sw.getX(i) < 0.4) continue;
         v.fromBufferAttribute(p, i).applyMatrix4(hipsInv).sub(waist);
         const depth = -v.y, r = Math.hypot(v.x, v.z);
         const col = cols[c];

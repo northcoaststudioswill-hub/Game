@@ -38,6 +38,13 @@ export function curve(xs, ys) {
   };
 }
 
+/** The same curve read from a table: garments sample these hundreds of thousands of times. */
+function table(xs, ys, n = 160) {
+  const f = curve(xs, ys), a = xs[0], k = (n - 1) / (xs[xs.length - 1] - a), t = new Float64Array(n + 1);
+  for (let i = 0; i <= n; i++) t[i] = f(a + i / k);
+  return (x) => { const q = (x - a) * k; if (q <= 0) return t[0]; if (q >= n - 1) return t[n - 1]; const i = q | 0; return t[i] + (t[i + 1] - t[i]) * (q - i); };
+}
+
 const pw = (v, e) => (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e);
 
 export class TorsoForm {
@@ -60,7 +67,7 @@ export class TorsoForm {
     return F;
   }
   _prep() {
-    this.fw = curve(this.ys, this.w); this.ff = curve(this.ys, this.f); this.fb = curve(this.ys, this.b); this.fn = curve(this.ys, this.n);
+    this.fw = table(this.ys, this.w); this.ff = table(this.ys, this.f); this.fb = table(this.ys, this.b); this.fn = table(this.ys, this.n);
     return this;
   }
   /**
@@ -120,7 +127,7 @@ export class TorsoForm {
 export function legForm(M) {
   const H = M.H, g = M.girth, T = M.thigh, S = M.shin;
   const x = [0, 0.25 * T, 0.62 * T, T * 0.97, T + 0.12 * S, T + 0.34 * S, T + 0.72 * S, T + S];
-  const k = (a) => curve(x, a.map((v) => v * H * g));
+  const k = (a) => table(x, a.map((v) => v * H * g));
   const w = k([0.0415, 0.0385, 0.031, 0.0245, 0.0235, 0.0262, 0.0185, 0.0145]);
   const f = k([0.0410, 0.0395, 0.033, 0.0275, 0.0245, 0.0225, 0.0185, 0.0155]);
   const b = k([0.0450, 0.0385, 0.030, 0.0215, 0.0245, 0.0335, 0.0205, 0.0165]);
@@ -130,7 +137,7 @@ export function legForm(M) {
 export function armForm(M) {
   const H = M.H, g = M.girth, U = M.upperArm, F = M.foreArm;
   const x = [0, 0.2 * U, 0.6 * U, U * 0.95, U + 0.2 * F, U + 0.62 * F, U + F];
-  const k = (a) => curve(x, a.map((v) => v * H * g));
+  const k = (a) => table(x, a.map((v) => v * H * g));
   const w = k([0.0225, 0.0238, 0.0200, 0.0165, 0.0178, 0.0130, 0.0092]);
   const d = k([0.0235, 0.0245, 0.0215, 0.0175, 0.0182, 0.0142, 0.0118]);
   return (s) => [w(s), d(s)];

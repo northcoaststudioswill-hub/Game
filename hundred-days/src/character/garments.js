@@ -91,7 +91,7 @@ export class Outfit {
     const D = g.dense || 1;
     const nF = dn(7 * D, 2), nH = far ? 4 : 8, nB = dn(7 * D, 2), half = nF + nH + nB, N = half * 2;
     const holes = g.holes !== false;
-    const low = Math.max(1, Math.round(((HOLE.h0 - Math.min(hemOf(0), hemOf(PI))) * F.K) / (H * (far ? 0.055 : 0.0165)) * (g.rows || 1)));
+    const low = Math.max(1, Math.round(((HOLE.h0 - Math.min(hemOf(0), hemOf(PI))) * F.K) / (H * (far ? 0.06 : 0.0195)) * (g.rows || 1)));
     const nHr = far ? 3 : 7, nT = far ? 2 : 6, R = low + nHr + nT;
     const thA = HOLE.a - HOLE.A, thB = HOLE.a + HOLE.A;
     const map = (i, j) => {
@@ -157,7 +157,7 @@ export class Outfit {
     const M = this.M, H = this.H, C = this.C, U = M.upperArm, out = {};
     const end = s.end ?? U + M.foreArm * 0.985, far = FAR();
     const ease = s.ease ?? 0.004 * H, cap = Math.min(0.5 * U, end * 0.75);
-    const nA = far ? 3 : 6, nD = Math.max(1, Math.round((end - cap) / (H * (far ? 0.055 : 0.0135))));
+    const nA = far ? 3 : 6, nD = Math.max(1, Math.round((end - cap) / (H * (far ? 0.06 : 0.0155))));
     for (const sd of ['L', 'R']) {
       const sx = sd === 'L' ? 1 : -1, ua = 'upperArm_' + sd, fa = 'foreArm_' + sd, cl = 'clav_' + sd;
       const J = V().setFromMatrixPosition(this.rig.bones[ua].matrixWorld);
@@ -208,7 +208,8 @@ export class Outfit {
       // turned edge: the cloth has a thickness and an inside
       this.ring(S, -end, s.edge || s.fin, { r: 0.0016 * H });
       out[sd] = S;
-      this.hide('clav_' + sd, 'shoulderCup_' + sd, 'shoulderBall_' + sd, 'upperArm_' + sd);
+      this.hide('clav_' + sd, 'shoulderCup_' + sd, 'shoulderBall_' + sd);
+      if (end > U * 0.95) this.hide('upperArm_' + sd);
       if (end > U * 1.12) this.hide('elbow_' + sd);
       if (end > U + M.foreArm * 0.8) this.hide('foreArm_' + sd);
     }
@@ -224,7 +225,7 @@ export class Outfit {
     this.C.cord(P, W, r, fin, { closed: true, sides: 5 });
   }
   /** A cuff: a raised sleeve of cloth round a limb between two depths, with rolled edges. */
-  cuff(S, b0, b1, fin, { lift = 0.004, flare = 0, n = 22, edge = null, slit = null } = {}) {
+  cuff(S, b0, b1, fin, { lift = 0.004, flare = 0, n = 18, edge = null, slit = null } = {}) {
     const N = V(), far = FAR(); n = dn(n, 8);
     const prof = far ? [[0, 0.2], [0, 1], [1, 1], [1, 0.2]] : edge ? [[0.02, -0.3], [0, 0.6], [0.05, 1], [0.13, 1.06], [0.131, 1], [0.869, 1], [0.87, 1.06], [0.95, 1], [1, 0.6], [0.98, -0.5]] : [[0.02, -0.3], [0, 0.6], [0.05, 1], [0.95, 1], [1, 0.6], [0.98, -0.5]];
     this.C.sheet(n, prof.length - 1, (i, j, o) => {

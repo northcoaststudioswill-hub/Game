@@ -38,7 +38,7 @@ export function measure(dna) {
     spine2: 0.068 * H * b.torso,
     chest: 0.075 * H * b.torso,
     chestTop: 0.07 * H * b.torso,
-    neck: 0.06 * H,
+    neck: 0.054 * H,
     headH: 0.149 * H * b.head,
     shoulderX: H * b.shoulders * (0.0965 + 0.012 * k - 0.007 * (fig - 0.4)),
     upperArm: 0.162 * H * b.arms,

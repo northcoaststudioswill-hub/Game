@@ -31,7 +31,7 @@ export function buildClothing(pb, rig, dna) {
   const closed = (coat && coat.worn !== 'open') || (robe && robe.cut !== 'open') || apron || has('armor');
   if (closed) { late('belt'); late('sash'); }
   // which parts of an inner layer nobody will ever see: those are not sewn at all
-  const outer = (th, h) => (coat || robe) && Math.abs(wrapPi(th)) > (coat && coat.worn === 'open' ? 1.3 : 1.2) && h < 0.72 && h > (coat && coat.cut === 'cropped' ? -0.85 : -9);
+  const outer = (th, h) => (coat || robe) && Math.abs(wrapPi(th)) > (h < -0.7 ? 0.86 : 1.22) && h < 0.72 && h > (coat && coat.cut === 'cropped' ? -0.85 : -9);
   const ctx = {
     has, boots: has('boots'), over: coat || robe, sleeveless: has('shirt')?.sleeve === 'none', capeForm: null,
     covered: () => false,

@@ -30,7 +30,7 @@ function standing(hold, more = {}, base = STAND) {
   return [{ t: 0, s: a, ease: 'inOut' }, { t: hold * 0.55, s: drift(a, 1), ease: 'inOut' }, { t: hold, s: a, ease: 'inOut' }, { t: T, s: m, ease: 'inOut' }, { t: T + hold * 0.45, s: drift(m, -1), ease: 'inOut' }, { t: T + hold, s: m, ease: 'inOut' }, { t: 2 * T, s: a, ease: 'inOut' }];
 }
 const idleClip = (hold, more, base) => ({ kind: 'locomotion', loop: true, dur: 2 * (hold + 1.1), keys: standing(hold, more, base) });
-const HIP_L = { upperArm_L: [62, -45, 52], foreArm_L: [-95, 0, 0], hand_L: [0, 0, 20] };
+const HIP_L = { upperArm_L: [64, -35, 46], foreArm_L: [-95, 0, 0], hand_L: [0, 0, 20] };
 /** How each trade stands. The animator swaps these in for 'idle' by the citizen's bearing. */
 export const IDLES = {
   watch: idleClip(6, { ...HIP_L, hL: 'fist', spine1: [-2, 0, 0], chest: [-3, 0, 0] }, { ...STAND, hp: [0.004, 0, 0], hips: [0, 2, 0.8], spine1: [0, 0, -0.6], spine2: [0, 0, -0.4], chest: [-2, -1, 0.4], thigh_L: [0, 6, 4], thigh_R: [-2, -8, -6], shin_R: [4, 0, 0], foot_R: [-2, 0, 0], neck: [-1, 0, 0], head: [0, 5, 0] }),
@@ -232,9 +232,9 @@ export const CLIPS = {
   /* ---------------- daily life ---------------- */
   sit: {
     kind: 'daily', loop: true, dur: 5, keys: [
-      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10], face: 'neutral' }),
-      K(2.5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-3, 0, 0], chest: [3, 0, 0], head: [6, 6, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-54, 14, 0], 'hand_*': [6, 0, -10], face: 'content' }),
-      K(5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10], face: 'neutral' }),
+      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10], face: 'neutral' }),
+      K(2.5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-3, 0, 0], chest: [3, 0, 0], head: [6, 6, 0], 'upperArm_*': [7, 6, 6], 'foreArm_*': [-77, -62, 0], 'hand_*': [0, 0, -10], face: 'content' }),
+      K(5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10], face: 'neutral' }),
     ],
   },
   sitDown: {
@@ -242,7 +242,7 @@ export const CLIPS = {
       K(0, { seat: 0, hp: [0, 0, 0.19] }),
       K(0.55, { seat: 0, hp: [0, -0.07, 0.15], spine1: [26, 0, 0], spine2: [10, 0, 0], head: [-14, 0, 0], 'thigh_*': [-42, 0, 6], 'shin_*': [55, 0, 0], 'upperArm_*': [-24, 0, 10], 'foreArm_*': [-30, 0, 0] }),
       K(1.2, { seat: 0.85, hp: [0, -0.2, 0.04], spine1: [22, 0, 0], spine2: [6, 0, 0], head: [-10, 0, 0], 'thigh_*': [-78, 0, 6], 'shin_*': [84, 0, 0], 'upperArm_*': [-26, 0, 10], 'foreArm_*': [-40, 0, 0] }, 'out'),
-      K(1.8, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10] }),
+      K(1.8, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10] }),
     ],
   },
   standUp: null, // reversed sitDown, below
@@ -255,9 +255,9 @@ export const CLIPS = {
   },
   recharge: {
     kind: 'daily', loop: true, dur: 4, recharge: true, keys: [
-      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'weary' }),
-      K(2, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-7, 0, 0], chest: [-2, 0, 0], head: [12, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'content' }),
-      K(4, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'weary' }),
+      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'weary' }),
+      K(2, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-7, 0, 0], chest: [-2, 0, 0], head: [12, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'content' }),
+      K(4, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'weary' }),
     ],
   },
   read: {

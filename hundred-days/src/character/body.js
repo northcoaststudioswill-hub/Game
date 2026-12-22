@@ -48,7 +48,7 @@ export function buildBody(pb, dna, M, hidden) {
   const mismatchLimb = wear > 0.72 ? rng.pick(['foreArm_L', 'foreArm_R', 'shin_L', 'shin_R', 'upperArm_R']) : null;
   const porc = (bone) => (bone === mismatchLimb ? new THREE.Color(P).offsetHSL(0.03, -0.05, -0.12) : P);
   const hide = (tag) => hidden.has(tag);
-  const add = (tag, geo, bone, mat, color, opts) => { if (!hide(tag)) pb.add(geo, bone, mat, color, { ...opts, tag }); };
+  const add = (tag, geo, bone, mat, color, opts) => { if (!hide(tag)) pb.add(typeof geo === 'function' ? geo() : geo, bone, mat, color, { ...opts, tag }); };
   const form = TorsoForm.body(M), arm = armForm(M), leg = legForm(M), Y = M.Y;
   /** A plate of the torso surface between two heights (h units), in a bone's space. */
   const plate = (h0, h1, boneY, inset = 0) => {
@@ -64,24 +64,24 @@ export function buildBody(pb, dna, M, hidden) {
 
   /* ---------------- Torso: pelvis bowl, two waist bands, ribcage ---------------- */
   const hy = (y) => form.hOf(y);
-  add('pelvis', plate(hy(Y.hip - 0.035 * H), hy(Y.hips + 0.022 * H), Y.hips), 'hips', 'porcelain', P);
-  for (const sx of [1, -1]) add('pelvis', xf(torus(M.rThigh * 0.8, M.rThigh * 0.14, 6, 18), [sx * M.hipX, -M.pelvisUp - 0.028 * H, 0], [90, 0, 0]), 'hips', 'metal', MET);
+  add('pelvis', () => plate(hy(Y.hip - 0.035 * H), hy(Y.hips + 0.022 * H), Y.hips), 'hips', 'porcelain', P);
+  for (const sx of [1, -1]) add('pelvis', () => xf(torus(M.rThigh * 0.8, M.rThigh * 0.14, 6, 18), [sx * M.hipX, -M.pelvisUp - 0.028 * H, 0], [90, 0, 0]), 'hips', 'metal', MET);
   for (const [bone, len, y] of [['spine1', M.spine1, Y.spine1], ['spine2', M.spine2, Y.spine2]]) {
-    add('spine', xf(cyl(M.waistD * 0.3, M.waistD * 0.3, len * 1.1, 10), [0, len * 0.5, 0]), bone, 'frame', FR);
-    add('waist', plate(hy(y - 0.012 * H), hy(y + len * 0.72), y, 0.03), bone, 'porcelain', P);
-    add('waist', xf(torus(1, 0.03, 5, 26), [0, len * 0.86, 0], [90, 0, 0], [form.fw(y + len * 0.86) * 0.93, form.ff(y + len * 0.86) * 0.9, form.ff(y + len * 0.86)]), bone, 'metal', MET);
+    add('spine', () => xf(cyl(M.waistD * 0.3, M.waistD * 0.3, len * 1.1, 10), [0, len * 0.5, 0]), bone, 'frame', FR);
+    add('waist', () => plate(hy(y - 0.012 * H), hy(y + len * 0.72), y, 0.03), bone, 'porcelain', P);
+    add('waist', () => xf(torus(1, 0.03, 5, 26), [0, len * 0.86, 0], [90, 0, 0], [form.fw(y + len * 0.86) * 0.93, form.ff(y + len * 0.86) * 0.9, form.ff(y + len * 0.86)]), bone, 'metal', MET);
   }
-  add('chest', plate(hy(Y.chest - 0.008 * H), 1.0, Y.chest), 'chest', 'porcelain', P);
-  add('chest', xf(rbox(0.005 * H, M.chest, 0.008 * H, 0.002), [0, M.chest * 0.6, form.ff(Y.chest + M.chest * 0.6) - 0.002 * H]), 'chest', 'metal', MET);
+  add('chest', () => plate(hy(Y.chest - 0.008 * H), 1.0, Y.chest), 'chest', 'porcelain', P);
+  add('chest', () => xf(rbox(0.005 * H, M.chest, 0.008 * H, 0.002), [0, M.chest * 0.6, form.ff(Y.chest + M.chest * 0.6) - 0.002 * H]), 'chest', 'metal', MET);
 
   /* ---------------- Neck: porcelain column between brass rings ---------------- */
   {
     const r = 0.0225 * H * M.neckK, n0 = -0.012 * H, n1 = M.neck * 0.92;
     const prof = [[r * 1.28, n0], [r * 1.12, n0 + 0.006 * H], [r * 1.0, lerp(n0, n1, 0.35)], [r * 0.95, lerp(n0, n1, 0.7)], [r * 1.0, n1]].map(([x, y]) => new THREE.Vector2(x, y));
     const g = new THREE.LatheGeometry(prof, dn(20, 8)); g.scale(1, 1, 1.05);
-    add('neck', xf(g, [0, 0, -0.004 * H]), 'neck', 'porcelain', P);
-    for (const [y, k] of [[-0.004 * H, 1.2], [M.neck * 0.3, 1.02], [M.neck * 0.52, 0.985]]) add('neck', xf(torus(r * k, 0.0021 * H, 6, 24), [0, y, -0.004 * H], [90, 0, 0], [1, 1.05, 1]), 'neck', 'metal', MET);
-    add('neck', xf(cyl(r * 0.8, r * 0.8, M.neck * 0.5, 12), [0, M.neck * 0.9, -0.004 * H]), 'neck', 'frame', FR);
+    add('neck', () => xf(g, [0, 0, -0.004 * H]), 'neck', 'porcelain', P);
+    for (const [y, k] of [[-0.004 * H, 1.2], [M.neck * 0.3, 1.02], [M.neck * 0.52, 0.985]]) add('neck', () => xf(torus(r * k, 0.0021 * H, 6, 24), [0, y, -0.004 * H], [90, 0, 0], [1, 1.05, 1]), 'neck', 'metal', MET);
+    add('neck', () => xf(cyl(r * 0.8, r * 0.8, M.neck * 0.5, 12), [0, M.neck * 0.9, -0.004 * H]), 'neck', 'frame', FR);
   }
 
   /* ---------------- Arms ---------------- */
@@ -90,34 +90,35 @@ export function buildBody(pb, dna, M, hidden) {
     const ua = 'upperArm_' + sd, fa = 'foreArm_' + sd, hd = 'hand_' + sd, cl = 'clav_' + sd, U = M.upperArm, F = M.foreArm;
     const r0 = arm(0)[0], rE = arm(U)[0], rW = arm(U + F)[0], ring = (d, k = 1) => { const [w, z] = arm(d); return [w * k, z * k]; };
     // shoulder: a brass ball seated in a porcelain cup, then the arm shell with its own rim
-    add('shoulderBall_' + sd, sphere(r0 * 0.98, 18, 12), ua, 'metal', MET);
-    add('shoulderCup_' + sd, xf(sphere(r0 * 1.16, 18, 9, { thetaLength: PI * 0.46 }), [(M.shoulderX - 0.018 * H) * sx, -0.007 * H, -0.004 * H], [0, 0, sx * 28]), cl, 'porcelain', P);
-    add('shoulderCup_' + sd, xf(torus(r0 * 1.15, 0.0022 * H, 6, 22), [(M.shoulderX - 0.018 * H) * sx - sx * 0.0005, -0.0065 * H, -0.004 * H], [90, sx * 28, 0]), cl, 'metal', MET);
-    add('upperArm_' + sd, shell((d) => { const [w, z] = arm(d); return [w, z]; }, U * 0.13, U * 0.87), ua, 'porcelain', porc(ua));
-    for (const d of [U * 0.135, U * 0.865]) { const [w, z] = ring(d, 0.93); add('upperArm_' + sd, xf(torus(1, 0.10, 6, 20), [0, -d, 0], [90, 0, 0], [w, z, w]), ua, 'metal', MET); }
+    add('shoulderBall_' + sd, () => sphere(r0 * 0.98, 18, 12), ua, 'metal', MET);
+    add('shoulderCup_' + sd, () => xf(sphere(r0 * 1.16, 18, 9, { thetaLength: PI * 0.46 }), [(M.shoulderX - 0.018 * H) * sx, -0.007 * H, -0.004 * H], [0, 0, sx * 28]), cl, 'porcelain', P);
+    add('shoulderCup_' + sd, () => xf(torus(r0 * 1.15, 0.0022 * H, 6, 22), [(M.shoulderX - 0.018 * H) * sx - sx * 0.0005, -0.0065 * H, -0.004 * H], [90, sx * 28, 0]), cl, 'metal', MET);
+    add('upperArm_' + sd, () => shell((d) => { const [w, z] = arm(d); return [w, z]; }, U * 0.13, U * 0.87), ua, 'porcelain', porc(ua));
+    for (const d of [U * 0.135, U * 0.865]) { const [w, z] = ring(d, 0.93); add('upperArm_' + sd, () => xf(torus(1, 0.10, 6, 20), [0, -d, 0], [90, 0, 0], [w, z, w]), ua, 'metal', MET); }
     // elbow: hinge drum between side plates
-    add('elbow_' + sd, sphere(rE * 0.92, 14, 10), fa, 'metal', MET);
-    for (const s2 of [1, -1]) add('elbow_' + sd, xf(cyl(rE * 0.62, rE * 0.62, rE * 0.3, 14), [s2 * rE * 0.88, 0, 0], [0, 0, 90]), fa, 'frame', FR);
-    add('foreArm_' + sd, shell((d) => arm(U + d), F * 0.13, F * 0.93), fa, 'porcelain', porc(fa));
-    for (const d of [F * 0.135, F * 0.925]) { const [w, z] = ring(U + d, 0.94); add('foreArm_' + sd, xf(torus(1, 0.11, 6, 18), [0, -d, 0], [90, 0, 0], [w, z, w]), fa, 'metal', MET); }
-    if (reinforced) for (const z of [1, -1]) add('foreArm_' + sd, xf(rbox(0.005 * H, F * 0.5, 0.009 * H, 0.002), [0, -F * 0.5, z * arm(U + F * 0.5)[1]]), fa, 'metal', MET, { wear: 1.4 });
-    add('hand_' + sd, xf(sphere(rW * 1.02, 12, 8), [0, 0, 0], [0, 0, 0], [0.95, 1, 1.2]), hd, 'metal', MET);
+    add('elbow_' + sd, () => sphere(rE * 0.92, 14, 10), fa, 'metal', MET);
+    for (const s2 of [1, -1]) add('elbow_' + sd, () => xf(cyl(rE * 0.58, rE * 0.58, rE * 0.26, 14), [s2 * rE * 0.88, 0, 0], [0, 0, 90]), fa, 'metal', MET);
+    add('elbow_' + sd, () => xf(cyl(rE * 0.2, rE * 0.2, rE * 2.12, 8), [0, 0, 0], [0, 0, 90]), fa, 'frame', FR);
+    add('foreArm_' + sd, () => shell((d) => arm(U + d), F * 0.13, F * 0.93), fa, 'porcelain', porc(fa));
+    for (const d of [F * 0.135, F * 0.925]) { const [w, z] = ring(U + d, 0.94); add('foreArm_' + sd, () => xf(torus(1, 0.11, 6, 18), [0, -d, 0], [90, 0, 0], [w, z, w]), fa, 'metal', MET); }
+    if (reinforced) for (const z of [1, -1]) add('foreArm_' + sd, () => xf(rbox(0.005 * H, F * 0.5, 0.009 * H, 0.002), [0, -F * 0.5, z * arm(U + F * 0.5)[1]]), fa, 'metal', MET, { wear: 1.4 });
+    add('hand_' + sd, () => xf(sphere(rW * 1.02, 12, 8), [0, 0, 0], [0, 0, 0], [0.95, 1, 1.2]), hd, 'metal', MET);
     buildHand(add, M, sd, sx, P, MET, FR, dna);
   }
 
   /* ---------------- Legs ---------------- */
   for (const sd of ['L', 'R']) {
     const th = 'thigh_' + sd, sh = 'shin_' + sd, ft = 'foot_' + sd, T = M.thigh, S = M.shin;
-    add('hipBall_' + sd, sphere(M.rThigh * 0.9, 14, 10), th, 'metal', MET);
-    add('thigh_' + sd, shell(leg, T * 0.1, T * 0.9), th, 'porcelain', P);
-    { const [w, f] = leg(T * 0.895); add('thigh_' + sd, xf(torus(1, 0.09, 6, 20), [0, -T * 0.895, 0], [90, 0, 0], [w * 0.93, f * 0.93, w]), th, 'metal', MET); }
+    add('hipBall_' + sd, () => sphere(M.rThigh * 0.9, 14, 10), th, 'metal', MET);
+    add('thigh_' + sd, () => shell(leg, T * 0.1, T * 0.9), th, 'porcelain', P);
+    { const [w, f] = leg(T * 0.895); add('thigh_' + sd, () => xf(torus(1, 0.09, 6, 20), [0, -T * 0.895, 0], [90, 0, 0], [w * 0.93, f * 0.93, w]), th, 'metal', MET); }
     const [kw, kf] = leg(T);
-    add('knee_' + sd, xf(sphere(1, 16, 10), [0, 0, 0], [0, 0, 0], [kw * 0.9, kw, kf * 0.88]), sh, 'metal', MET);
-    add('knee_' + sd, xf(sphere(1, 16, 9, { thetaLength: PI * 0.42 }), [0, 0.002 * H, kf * 0.05], [90, 0, 0], [kw * 0.92, kf * 1.12, kw * 1.15]), sh, 'porcelain', P);
-    add('shin_' + sd, shell((d) => leg(T + d), S * 0.1, S * 0.93, { n: 18 }), sh, 'porcelain', porc(sh));
-    { const [w, f] = leg(T + S * 0.925); add('shin_' + sd, xf(torus(1, 0.1, 6, 18), [0, -S * 0.925, 0], [90, 0, 0], [w * 0.95, f * 0.95, w]), sh, 'metal', MET); }
-    add('ankle_' + sd, sphere(leg(T + S)[0] * 0.98, 12, 8), ft, 'metal', MET);
-    buildFoot(add, M, sd, P, MET, FR, null);
+    add('knee_' + sd, () => xf(sphere(1, 16, 10), [0, 0, 0], [0, 0, 0], [kw * 0.9, kw, kf * 0.88]), sh, 'metal', MET);
+    add('knee_' + sd, () => xf(sphere(1, 16, 9, { thetaLength: PI * 0.42 }), [0, 0.002 * H, kf * 0.05], [90, 0, 0], [kw * 0.92, kf * 1.12, kw * 1.15]), sh, 'porcelain', P);
+    add('shin_' + sd, () => shell((d) => leg(T + d), S * 0.1, S * 0.93, { n: 18 }), sh, 'porcelain', porc(sh));
+    { const [w, f] = leg(T + S * 0.925); add('shin_' + sd, () => xf(torus(1, 0.1, 6, 18), [0, -S * 0.925, 0], [90, 0, 0], [w * 0.95, f * 0.95, w]), sh, 'metal', MET); }
+    add('ankle_' + sd, () => sphere(leg(T + S)[0] * 0.98, 12, 8), ft, 'metal', MET);
+    if (!hide('foot_' + sd)) buildFoot(add, M, sd, P, MET, FR, null);
   }
   return { mismatchLimb };
 }
@@ -149,19 +150,19 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   };
   for (let i = 0; i < 4; i++) {
     const L = M.finger * fl[i], r = W * 0.118 * (i === 3 ? 0.87 : 1);
-    if (!far) add('hand_' + sd, xf(sphere(r * 1.06, 8, 5), [0, -M.palm, fz[i] * W]), hd, joint, jc);
+    if (!far) add('hand_' + sd, () => xf(sphere(r * 1.06, 8, 5), [0, -M.palm, fz[i] * W]), hd, joint, jc);
     const segs = [[`f${i}a_${sd}`, L * 0.42, 1, 0.9], [`f${i}b_${sd}`, L * 0.32, 0.9, 0.8], [`f${i}c_${sd}`, L * 0.27, 0.8, 0.62]];
     segs.forEach(([b, len, k0, k1], k) => {
-      add('hand_' + sd, bone(len, r * k0, r * k1, k === 2), b, mat, skin);
-      if (k && !far) add('hand_' + sd, sphere(r * k0 * (gl ? 1 : 1.07), 8, 4), b, joint, jc);
+      add('hand_' + sd, () => bone(len, r * k0, r * k1, k === 2), b, mat, skin);
+      if (k && !far) add('hand_' + sd, () => sphere(r * k0 * (gl ? 1 : 1.07), 8, 4), b, joint, jc);
     });
   }
   const tr = W * 0.142;
-  add('hand_' + sd, sphere(tr * 1.1, 8, 5), 't0_' + sd, joint, jc);
-  add('hand_' + sd, xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
-  add('hand_' + sd, bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
-  add('hand_' + sd, bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
-  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, sphere(tr * k * (gl ? 0.97 : 1.08), 8, 5), b + sd, joint, jc);
+  add('hand_' + sd, () => sphere(tr * 1.1, 8, 5), 't0_' + sd, joint, jc);
+  add('hand_' + sd, () => xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
+  add('hand_' + sd, () => bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
+  add('hand_' + sd, () => bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
+  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, () => sphere(tr * k * (gl ? 0.97 : 1.08), 8, 5), b + sd, joint, jc);
 }
 
 /**
@@ -194,5 +195,5 @@ export function buildFoot(add, M, sd, P, MET, FR, boot) {
   for (let i = 0; i < q.count; i++) q.setY(i, Math.max(toeSole, q.getY(i) + toeSole + footW * 0.55 * 0.7));
   tg.computeVertexNormals();
   add('foot_' + sd, tg, to, boot ? 'leather' : 'porcelain', boot ? boot.color : P);
-  if (!boot) add('foot_' + sd, xf(cyl(footW * 0.5, footW * 0.5, footW * 1.4, 10), [0, 0, 0], [0, 0, 90]), to, 'frame', FR);
+  if (!boot) add('foot_' + sd, () => xf(cyl(footW * 0.5, footW * 0.5, footW * 1.4, 10), [0, 0, 0], [0, 0, 90]), to, 'frame', FR);
 }

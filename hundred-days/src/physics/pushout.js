@@ -54,18 +54,21 @@ export function buildPushMasks(char, geo) {
     return [p.a.clone().applyMatrix4(m), p.b.clone().applyMatrix4(m), p];
   });
   const pos = geo.attributes.position, si = geo.attributes.skinIndex;
-  const mask = new Float32Array(pos.count), rest = new Float32Array(pos.count * 4).fill(-1);
-  const v = new THREE.Vector3(), groups = char.rig.list.map((q) => GROUP_BITS[ownGroup(q.name)]);
-  for (let i = 0; i < pos.count; i++) {
-    let m = groups[si.getX(i)], k0 = -1, k1 = -1, d0 = 0, d1 = 0;
-    v.fromBufferAttribute(pos, i);
+  const n = pos.count, mask = new Float32Array(n), rest = new Float32Array(n * 4).fill(-1), P = pos.array, SI = si.array;
+  const groups = char.rig.list.map((q) => GROUP_BITS[ownGroup(q.name)]);
+  // capsules as plain numbers: ax ay az dx dy dz 1/len2 r2
+  const E = new Float64Array(N * 8);
+  ends.forEach(([a, b, p], k) => { ab.subVectors(b, a); const R = p.r + p.cloth + MARGIN; E.set([a.x, a.y, a.z, ab.x, ab.y, ab.z, 1 / Math.max(1e-10, ab.lengthSq()), R * R], k * 8); });
+  for (let i = 0; i < n; i++) {
+    let m = groups[SI[i * 4]], k0 = -1, k1 = -1, d0 = 0, d1 = 0;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     for (let k = 0; k < N; k++) {
       if ((m >> k) & 1) continue;
-      const [a, b, p] = ends[k], R = p.r + p.cloth + MARGIN;
-      ab.subVectors(b, a);
-      const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / ab.lengthSq()));
-      const d = v.distanceTo(cc.copy(a).addScaledVector(ab, t));
-      if (d >= R) continue;
+      const e = k * 8, px = x - E[e], py = y - E[e + 1], pz = z - E[e + 2];
+      const t = Math.max(0, Math.min(1, (px * E[e + 3] + py * E[e + 4] + pz * E[e + 5]) * E[e + 6]));
+      const qx = px - E[e + 3] * t, qy = py - E[e + 4] * t, qz = pz - E[e + 5] * t, d2 = qx * qx + qy * qy + qz * qz;
+      if (d2 >= E[e + 7]) continue;
+      const d = Math.sqrt(d2);
       // the two closest overlaps keep their rest distance; anything beyond that is left alone
       if (k0 < 0 || d < d0) { if (k1 >= 0) m |= 1 << k1; k1 = k0; d1 = d0; k0 = k; d0 = d; }
       else if (k1 < 0 || d < d1) { if (k1 >= 0) m |= 1 << k1; k1 = k; d1 = d; }

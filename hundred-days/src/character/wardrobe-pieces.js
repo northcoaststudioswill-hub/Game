@@ -32,7 +32,7 @@ const hang = (O, n, depth, from, to, phase = 0, out = 0) => (th, h, y) => {
 };
 /** Skirt slices from the hip line down: an A-line with room to stride. */
 function skirtRows(O, F, len, flare, { back = 0, front = 0, n = 2.05 } = {}) {
-  const M = O.M, H = O.H, top = M.Y.hips + 0.004 * H, room = M.hipX + M.rThigh * 1.22 + 0.006 * H;
+  const M = O.M, H = O.H, top = M.Y.hips + 0.004 * H, room = M.hipX + M.rThigh + (O.cloth.thigh_L || 0) + 0.009 + 0.017;
   const w0 = Math.max(F.fw(M.Y.hip), room), f0 = Math.max(F.ff(M.Y.hip), M.rThigh * 1.45), b0 = Math.max(F.fb(M.Y.hip), M.rThigh * 1.5);
   const rows = [];
   for (const t of [1, 0.66, 0.36, 0.14]) { const f = flare * H * Math.pow(t, 0.85); rows.push([top - len * H * t, w0 + flare * H * Math.pow(t, 1.7), f0 + f * 0.8 + front * H * t, b0 + f * 0.9 + back * H * t, lerp(2.15, n, t)]); }
@@ -65,7 +65,7 @@ export const PIECES = {
     }
     if (!ctx.sleeveless) {
       const len = it.sleeve, U = M.upperArm, Fa = M.foreArm;
-      const end = { long: U + Fa * 0.94, rolled: U + Fa * 0.2, short: U * 0.6 }[len];
+      const end = { long: U + Fa * 0.94, rolled: U * 0.8, short: U * 0.5 }[len];
       const S = O.sleeves(T, { fin: f, end, ease: (0.004 + 0.006 * loose) * H, puff: it.puff === 'yes' ? 0.010 * H : 0, gather: len === 'long', from: ctx.over ? U + Fa * 0.72 : 0, wide: len === 'long' ? 0.004 * H * loose * 2 : 0 });
       for (const sd of ['L', 'R']) {
         const cuffF = it.cuff ? finish(it.cuff, 'linen') : { ...f, p: 0 };
@@ -120,7 +120,7 @@ export const PIECES = {
       const sx = sd === 'L' ? 1 : -1, cx = sx * M.hipX, th = 'thigh_' + sd, sh = 'shin_' + sd;
       const rad = (d) => {
         const [w, a, b] = O.leg(d), dEnd = Y.hip - yEnd, u = d / dEnd;
-        let e = 0.002 * H + loose * H * (0.55 + 0.45 * sstep(0, 0.7, u));
+        let e = 0.002 * H + loose * H * (0.55 + 0.45 * sstep(0, 0.7, u)) * (tuck ? 0.7 : 1);
         if (it.fit === 'fitted') e *= 1 + 0.4 * u;
         if (blouse) { e += 0.005 * H * bell(d, dEnd - (tuck ? 0.052 : 0.026) * H, 0.017 * H); e = lerp(e, 0.0022 * H, sstep(dEnd - 0.02 * H, dEnd, d)); }
         return [w + e, a + e, b + e];
@@ -150,7 +150,7 @@ export const PIECES = {
           at(a, yC - merge, q); o.p.lerpVectors(r.p, q, t); o.p.y = lerp(r.p.y, yC - merge, t);
           const k = Math.sin(t * PI) * 0.004 * H; o.p.x += Math.sin(a) * k;
           const f = sstep(0, 1, t); o.w = r.w.map((v, n) => (n % 2 ? v * (1 - f) : v)).concat([th, f]);
-          o.k = i > nHalf || i === 0 ? lerp(0.7, 1, t) : 1;
+          o.k = (i > nHalf ? lerp(0.7, 1, t) : 1) - 0.115 * Math.abs(Math.cos(a)) * (1 - t);
         } else { at(a, y, o.p); o.w = wLeg(y); o.k = 1 - 0.14 * bell(y, Y.knee, 0.016 * H) * (0.5 - 0.5 * Math.cos(a)); }
         o.u = i * 0.011 * H * (far ? 2 : 1); o.v = o.p.y;
       }, { closed: true, fin: f, flip: sd === 'L' });
@@ -449,8 +449,8 @@ export const PIECES = {
     // the cloak form clears the arms: it widens from the shoulder line down
     const bot = { half: Y.waist - 0.02 * H, shawl: Y.spine2 + 0.01 * H, poncho: Y.waist - 0.005 * H, long: Y.knee + 0.08 * H }[st] ?? Y.waist;
     const w0 = J + 0.019 * H, F = Object.assign(new TorsoForm(), O.form.wear(0.008 * H, { loose: 1, shoulder: 0.012 * H, neck: 0.008 * H }));
-    F.ys = [bot - 0.02 * H, lerp(bot, F.yA, 0.55), F.yA]; const wide = st === 'long' ? 0.03 : 0.022;
-    F.w = [w0 + wide * H, w0 + wide * 0.6 * H, w0 + 0.004 * H]; F.f = [Math.max(O.form.ff(Y.waist), M.chestD) + 0.035 * H, M.chestD + 0.038 * H, M.chestD + 0.022 * H + M.bust]; F.b = [Math.max(M.pelvisD, M.chestD) + (st === 'long' ? 0.066 : 0.036) * H, M.chestD + (st === 'long' ? 0.046 : 0.034) * H, M.chestD + 0.022 * H]; F.n = [2.1, 2.15, 2.3];
+    F.ys = [bot - 0.02 * H, lerp(bot, F.yA, 0.55), F.yA]; const wide = st === 'long' ? 0.06 : 0.022;
+    F.w = [w0 + wide * H, w0 + wide * 0.6 * H, w0 + 0.004 * H]; F.f = [Math.max(O.form.ff(Y.waist), M.chestD) + 0.035 * H, M.chestD + 0.038 * H, M.chestD + 0.022 * H + M.bust]; F.b = [Math.max(M.pelvisD, M.chestD) + (st === 'long' ? 0.088 : 0.036) * H, M.chestD + (st === 'long' ? 0.054 : 0.034) * H, M.chestD + 0.022 * H]; F.n = [2.1, 2.15, 2.3];
     F.edge = J + 0.012 * H; F.yTop = Y.shoulder + O.arm(0)[0] + 0.02 * H; F._prep();
     const ragged = it.ragged === 'yes', hB = F.hOf(bot);
     const hem = (th) => hB + (st === 'poncho' ? -0.95 : st === 'shawl' ? -0.5 : 0) * Math.pow(Math.abs(Math.cos(th)), 3) + (ragged ? 0.12 * Math.sin(th * 13 + O.seed) + 0.09 * Math.sin(th * 29) : 0);
@@ -458,7 +458,7 @@ export const PIECES = {
     const folds = hang(O, 13, 0.0085, F.yOf(0.35), bot, 2, 0.7);
     const left = st === 'half'; // half capes hang from the left shoulder only
     const w = (th, h, p) => {
-      const q = wrapPi(th), side = sstep(0.55, 1, Math.abs(Math.sin(q))), sd = q > 0 ? 'L' : 'R', d = sstep(0.7, -0.4, h);
+      const q = wrapPi(th), side = sstep(st === 'shawl' ? 0.2 : 0.4, st === 'shawl' ? 0.8 : 0.95, Math.abs(Math.sin(q))), sd = q > 0 ? 'L' : 'R', d = sstep(0.7, -0.4, h);
       const up = side * d * 0.78, c = side * lerp(0.35, 0.15, d), W = O.spine(Math.max(p.y, Y.spine2 - 0.02 * H)).map((v, i) => (i % 2 ? v * (1 - up - c) : v));
       if (st === 'long' && p.y < Y.hips) return O.skirtW(th, p.y);
       if (st === 'long') { const k = sstep(Y.waist + 0.04 * H, Y.hips, p.y); W.forEach((v, i) => { if (i % 2) W[i] = v; }); W.push('upperArm_' + sd, up * (1 - k), 'clav_' + sd, c); return W; }
@@ -488,7 +488,7 @@ export const PIECES = {
     const big = it.style === 'wrap' ? 1 : 1.18, base = Y.neck + 0.007 * H;
     // two loose turns: a lobed, twisting section swept round the neck, slumping to the front
     for (const [k, r, y, x] of [[0, 1, 0, 0], [1, 0.86, 0.0165 * big, 0.6]]) {
-      const n = far ? 12 : 44, m = far ? 5 : 14, R = Math.max(N.w, 0.036 * H) + 0.0085 * H * big, sect = 0.0125 * H * big * r;
+      const n = far ? 12 : 38, m = far ? 5 : 12, R = Math.max(N.w, 0.036 * H) + 0.0085 * H * big, sect = 0.0125 * H * big * r;
       C.sheet(n, m, (i, j, o) => {
         const a = (i / n) * TAU, b = (j / m) * TAU, c = Math.cos(a);
         const lobe = far ? 1 : 1 + 0.17 * Math.sin(b * 3 + a * 2 + x * 4) + 0.08 * Math.sin(b * 5 - a * 3 + x);

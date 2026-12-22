@@ -29,36 +29,48 @@ export function finish(color, stuff = 'cotton', pattern = 'none', alt = null) {
 }
 export const shade = (f, k) => ({ ...f, c: f.c.clone().multiplyScalar(k) });
 
-const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vN = new THREE.Vector3();
+const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vN = new THREE.Vector3(), vU = new THREE.Vector3();
 
 export class Cloth {
   constructor(rig) {
-    this.rig = rig;
-    this.pos = []; this.nor = []; this.uv = []; this.col = []; this.mat = []; this.pat = []; this.si = []; this.sw = []; this.idx = [];
+    this.rig = rig; this.n = 0; this.m = 0; this.cap = 0; this.icap = 1 << 16;
+    this.ix = new Uint32Array(this.icap);
+    const self = this;
+    this.idx = { get length() { return self.m; }, push(...a) { if (self.m + a.length > self.icap) { const o = self.ix; self.ix = new Uint32Array((self.icap *= 2)); self.ix.set(o); } for (let i = 0; i < a.length; i++) self.ix[self.m++] = a[i]; } };
+    this._grow(1 << 14);
   }
-  get count() { return this.pos.length / 3; }
+  _grow(cap) {
+    for (const [k, w, T] of [['pos', 3, Float32Array], ['nor', 3, Float32Array], ['uv', 2, Float32Array], ['col', 3, Float32Array], ['mat', 4, Float32Array], ['pat', 4, Float32Array], ['si', 4, Uint16Array], ['sw', 4, Float32Array]]) { const o = this[k]; this[k] = new T(cap * w); if (o) this[k].set(o); }
+    this.cap = cap;
+  }
+  get count() { return this.n; }
   /** w: flat list [bone, weight, bone, weight...] (unsorted, any sum). */
   vert(p, u, v, f, k, w) {
-    const i = this.pos.length / 3;
-    this.pos.push(p.x, p.y, p.z); this.nor.push(0, 0, 0); this.uv.push(u, v);
-    this.col.push(f.c.r * k, f.c.g * k, f.c.b * k);
-    this.mat.push(f.m[0], f.m[1], f.m[2], f.m[3]);
-    this.pat.push(f.alt.r * k, f.alt.g * k, f.alt.b * k, f.p);
+    if (this.n === this.cap) this._grow(this.cap * 2);
+    const i = this.n++, i3 = i * 3, i4 = i * 4, { pos, uv, col, mat, pat, si, sw } = this;
+    pos[i3] = p.x; pos[i3 + 1] = p.y; pos[i3 + 2] = p.z; uv[i * 2] = u; uv[i * 2 + 1] = v;
+    col[i3] = f.c.r * k; col[i3 + 1] = f.c.g * k; col[i3 + 2] = f.c.b * k;
+    mat[i4] = f.m[0]; mat[i4 + 1] = f.m[1]; mat[i4 + 2] = f.m[2]; mat[i4 + 3] = f.m[3];
+    pat[i4] = f.alt.r * k; pat[i4 + 1] = f.alt.g * k; pat[i4 + 2] = f.alt.b * k; pat[i4 + 3] = f.p;
     // four strongest influences, merged and normalised
-    const b = [0, 0, 0, 0], q = [0, 0, 0, 0];
+    const index = this.rig.index;
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, q0 = 0, q1 = 0, q2 = 0, q3 = 0;
     for (let a = 0; a < w.length; a += 2) {
-      let x = w[a + 1]; if (x < 0.004) continue;
-      let n = this.rig.index[w[a]];
-      let s = -1; for (let e = 0; e < 4; e++) if (q[e] > 0 && b[e] === n) s = e;
-      if (s >= 0) { q[s] += x; continue; }
-      let lo = 0; for (let e = 1; e < 4; e++) if (q[e] < q[lo]) lo = e;
-      if (x > q[lo]) { q[lo] = x; b[lo] = n; }
+      const x = w[a + 1]; if (x < 0.004) continue;
+      const n = index[w[a]];
+      if (q0 > 0 && b0 === n) q0 += x; else if (q1 > 0 && b1 === n) q1 += x; else if (q2 > 0 && b2 === n) q2 += x; else if (q3 > 0 && b3 === n) q3 += x;
+      else if (q0 <= q1 && q0 <= q2 && q0 <= q3) { if (x > q0) { q0 = x; b0 = n; } }
+      else if (q1 <= q2 && q1 <= q3) { if (x > q1) { q1 = x; b1 = n; } }
+      else if (q2 <= q3) { if (x > q2) { q2 = x; b2 = n; } }
+      else if (x > q3) { q3 = x; b3 = n; }
     }
     // strongest first: the pushout decides which limb a vertex belongs to by its first bone
-    let hi = 0; for (let e = 1; e < 4; e++) if (q[e] > q[hi]) hi = e;
-    if (hi) { [q[0], q[hi]] = [q[hi], q[0]]; [b[0], b[hi]] = [b[hi], b[0]]; }
-    const t = q[0] + q[1] + q[2] + q[3] || 1;
-    this.si.push(b[0], b[1], b[2], b[3]); this.sw.push(q[0] / t, q[1] / t, q[2] / t, q[3] / t);
+    let t;
+    if (q1 > q0) { t = q0; q0 = q1; q1 = t; t = b0; b0 = b1; b1 = t; }
+    if (q2 > q0) { t = q0; q0 = q2; q2 = t; t = b0; b0 = b2; b2 = t; }
+    if (q3 > q0) { t = q0; q0 = q3; q3 = t; t = b0; b0 = b3; b3 = t; }
+    const sum = q0 + q1 + q2 + q3 || 1;
+    si[i4] = b0; si[i4 + 1] = b1; si[i4 + 2] = b2; si[i4 + 3] = b3; sw[i4] = q0 / sum; sw[i4 + 1] = q1 / sum; sw[i4 + 2] = q2 / sum; sw[i4 + 3] = q3 / sum;
     return i;
   }
   tri(a, b, c) { this.idx.push(a, b, c); }
@@ -69,15 +81,10 @@ export class Cloth {
    * Winding: +u x +v points outward when flip is false.
    */
   sheet(nu, nv, f, { closed = false, skip = null, flip = false, fin = null } = {}) {
-    const n = (nu + 1) * (nv + 1), P = new Array(n), at = new Int32Array(n).fill(-1);
-    const o = { p: vA.clone(), u: 0, v: 0, w: null, k: 1, f: fin };
-    const get = (i, j) => {
-      const q = j * (nu + 1) + i;
-      if (!P[q]) { o.k = 1; o.f = fin; f(i, j, o); P[q] = { p: o.p.clone(), u: o.u, v: o.v, w: o.w, k: o.k, f: o.f }; }
-      return P[q];
-    };
-    const start = this.idx.length;
-    const id = (i, j) => { const q = j * (nu + 1) + i; if (at[q] < 0) { const s = get(i, j); at[q] = this.vert(s.p, s.u, s.v, s.f, s.k, s.w); } return at[q]; };
+    const w1 = nu + 1, at = new Int32Array(w1 * (nv + 1)).fill(-1), start = this.m;
+    const o = { p: new THREE.Vector3(), u: 0, v: 0, w: null, k: 1, f: fin };
+    const get = (i, j) => { o.k = 1; o.f = fin; f(i, j, o); return { p: o.p.clone(), w: o.w }; };
+    const id = (i, j) => { const q = j * w1 + i; if (at[q] < 0) { o.k = 1; o.f = fin; f(i, j, o); at[q] = this.vert(o.p, o.u, o.v, o.f, o.k, o.w); } return at[q]; };
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
       if (skip && skip(i, j)) continue;
       const a = id(i, j), b = id(i + 1, j), c = id(i, j + 1), d = id(i + 1, j + 1);
@@ -89,13 +96,13 @@ export class Cloth {
   }
   /** Smooth normals for the triangles added since `start`. */
   normals(start) {
-    const { pos, nor, idx } = this;
-    for (let t = start; t < idx.length; t += 3) {
+    const { pos, nor, ix: idx, m: end } = this;
+    for (let t = start; t < end; t += 3) {
       const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
       const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
       const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      for (const q of [a, b, c]) { nor[q] += nx; nor[q + 1] += ny; nor[q + 2] += nz; }
+      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b] += nx; nor[b + 1] += ny; nor[b + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
     }
   }
   weld(a, b) {
@@ -148,13 +155,12 @@ export class Cloth {
   }
 
   geometry() {
-    const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
-    const nor = this.nor;
-    for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
-    g.setAttribute('position', F(this.pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('uv', F(this.uv, 2));
-    g.setAttribute('color', F(this.col, 3)); g.setAttribute('matp', F(this.mat, 4)); g.setAttribute('pat', F(this.pat, 4));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(this.si), 4)); g.setAttribute('skinWeight', F(this.sw, 4));
-    g.setIndex(this.pos.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1));
+    const g = new THREE.BufferGeometry(), n = this.n, A = (k, w) => new THREE.BufferAttribute(this[k].slice(0, n * w), w), nor = this.nor;
+    for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+    g.setAttribute('position', A('pos', 3)); g.setAttribute('normal', A('nor', 3)); g.setAttribute('uv', A('uv', 2));
+    g.setAttribute('color', A('col', 3)); g.setAttribute('matp', A('mat', 4)); g.setAttribute('pat', A('pat', 4));
+    g.setAttribute('skinIndex', A('si', 4)); g.setAttribute('skinWeight', A('sw', 4));
+    g.setIndex(new THREE.BufferAttribute(n > 65535 ? this.ix.slice(0, this.m) : new Uint16Array(this.ix.subarray(0, this.m)), 1));
     return g;
   }
 }
@@ -170,7 +176,7 @@ export class Cloth {
 export class Surface {
   constructor(at, w, sign = 1) { this.at = at; this.w = w; this.sign = sign; }
   normal(a, b, out, e = 0.012) {
-    this.at(a - e, b, vA); this.at(a + e, b, vB); const u = vB.sub(vA).clone();
+    this.at(a - e, b, vA); this.at(a + e, b, vB); const u = vU.subVectors(vB, vA);
     this.at(a, b - e, vA); this.at(a, b + e, vC); vC.sub(vA);
     return out.crossVectors(u, vC).multiplyScalar(this.sign).normalize();
   }
