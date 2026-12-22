@@ -27,6 +27,16 @@
     // timber framing: dark beams on the long walls
     for (const sz of [-1, 1]) for (let i = 0; i <= 3; i++) { const b = M(new THREE.BoxGeometry(0.16, h, 0.12), '#8a5a44', { ink: false }); b.position.set(-w / 2 + i * w / 3, 0.6 + h / 2, sz * (d / 2 + 0.04)); g.add(b); }
     { const b = M(new THREE.BoxGeometry(w, 0.16, 0.12), '#8a5a44', { ink: false }); b.position.set(0, 0.6 + h * 0.55, d / 2 + 0.05); g.add(b); }
+    // the gable walls: posts, a rail, braces crossed under it, a shuttered window with snow on its sill (lit, if anyone is home)
+    for (const sx of [-1, 1]) { const at = (geo, col, y, z, rx, o2) => { const b = M(geo, col, o2 || { ink: false }); b.position.set(sx * (w / 2 + 0.05), y, z); b.rotation.x = rx || 0; g.add(b); return b; }, lit = !o.dark && sx > 0;
+      for (const z of [-d / 2 + 0.08, 0, d / 2 - 0.08]) at(new THREE.BoxGeometry(0.12, z ? h : h * 0.42, 0.18), '#8a5a44', z ? 0.6 + h / 2 : 0.6 + h * 0.21, z);
+      at(new THREE.BoxGeometry(0.13, 0.16, d), '#8a5a44', 0.6 + h * 0.44, 0); at(new THREE.BoxGeometry(0.14, 0.2, d + 0.1), '#8a5a44', 0.6 + h - 0.05, 0);
+      const bl = Math.hypot(d / 2 - 0.3, h * 0.42), ba = Math.atan2(h * 0.42, d / 2 - 0.3); for (const s of [-1, 1]) at(new THREE.BoxGeometry(0.1, 0.13, bl * 0.92), '#8a5a44', 0.6 + h * 0.21, s * d / 4, s * ba);
+      at(new THREE.BoxGeometry(0.1, rh * 0.8, 0.16), '#8a5a44', 0.6 + h + rh * 0.4, 0); for (const s of [-1, 1]) at(new THREE.BoxGeometry(0.1, 0.13, d * 0.36), '#8a5a44', 0.6 + h + rh * 0.32, s * d * 0.17, -s * 0.75);
+      const wy = 0.6 + h * 0.7, wn = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), lit ? S.gfx.glow('#ffc878') : S.gfx.glow('#38304c')); wn.position.set(sx * (w / 2 + 0.03), wy, 0); wn.rotation.y = sx * Math.PI / 2; g.add(wn);
+      at(new THREE.BoxGeometry(0.08, 0.86, 0.06), '#3a2a20', wy, 0); at(new THREE.BoxGeometry(0.08, 0.06, 0.86), '#3a2a20', wy, 0); at(new THREE.BoxGeometry(0.22, 0.1, 1.1), '#6a4636', wy - 0.46, 0); at(new THREE.SphereGeometry(0.5, 8, 5, 0, 6.3, 0, 1.5), '#f6f8ff', wy - 0.42, 0).scale.set(0.22, 0.2, 1.05);
+      for (const s of [-1, 1]) { at(new THREE.BoxGeometry(0.07, 0.92, 0.4), S.shade(roof, 0.9), wy, s * 0.68, 0, { inkW: 0.5 }); for (const yy of [-0.22, 0.22]) at(new THREE.BoxGeometry(0.1, 0.05, 0.34), S.shade(roof, 1.2), wy + yy, s * 0.68); } }
+    for (let i = 0; i < Math.floor((w + d) * 1.6); i++) { const u = S.rnd(i * 3 + w), s = i % 2 ? 1 : -1, long = i % 4 < 2, st = M(new THREE.DodecahedronGeometry(0.2 + S.rnd(i * 7) * 0.12, 0), i % 3 ? '#9c9abc' : '#8886a8', { flat: true, inkW: 0.5 }); st.position.set(long ? (u - 0.5) * w : s * (w / 2 + 0.14), 0.2 + S.rnd(i * 5) * 0.25, long ? s * (d / 2 + 0.14) : (u - 0.5) * d); st.scale.set(1.2, 0.8, 1.2); g.add(st); }   // field stones in the footing
     // the roof: a triangular prism, and the snow lying on it a little proud of the slates
     const shape = new THREE.Shape(); shape.moveTo(-w / 2 - 0.5, 0); shape.lineTo(0, rh); shape.lineTo(w / 2 + 0.5, 0); shape.lineTo(-w / 2 - 0.5, 0);
     const rg = new THREE.ExtrudeGeometry(shape, { depth: d + 0.8, bevelEnabled: false }); rg.translate(0, 0, -(d + 0.8) / 2);
@@ -41,6 +51,10 @@
     if (o.smoke !== false) { const sm = P.smoke(); sm.position.set(w * 0.25, 0.6 + h + rh * 0.6 + 1, -d * 0.2); g.add(sm); g.userData.smoke = sm; }
     // the door and the window, on the front (+Z)
     const door = M(new THREE.BoxGeometry(1.0, 1.9, 0.12), '#8a5038'); door.position.set(-w * 0.18, 0.6 + 0.95, d / 2 + 0.06); g.add(door);
+    for (const [dx, dy, ww, hh] of [[-0.58, 0.95, 0.14, 2.0], [0.58, 0.95, 0.14, 2.0], [0, 1.98, 1.36, 0.16]]) { const j = M(new THREE.BoxGeometry(ww, hh, 0.2), '#6a4636', { inkW: 0.5 }); j.position.set(-w * 0.18 + dx, 0.6 + dy, d / 2 + 0.08); g.add(j); }   // the door's frame, planks and handle
+    for (const dx of [-0.25, 0, 0.25]) { const j = M(new THREE.BoxGeometry(0.02, 1.8, 0.02), '#5a3020', { ink: false }); j.position.set(-w * 0.18 + dx, 1.55, d / 2 + 0.125); g.add(j); } { const kn = M(new THREE.SphereGeometry(0.05, 8, 6), '#e8c070', { ink: false }); kn.position.set(-w * 0.18 + 0.36, 1.5, d / 2 + 0.16); g.add(kn); }
+    { const wr = M(new THREE.TorusGeometry(0.24, 0.07, 6, 14), '#3f7a5a', { flat: true, inkW: 0.5 }); wr.position.set(-w * 0.18, 2.05, d / 2 + 0.17); g.add(wr); for (let i = 0; i < 6; i++) { const b = M(new THREE.SphereGeometry(0.035, 6, 5), '#e8485a', { ink: false }); b.position.set(-w * 0.18 + Math.sin(i * 1.05) * 0.24, 2.05 + Math.cos(i * 1.05) * 0.24, d / 2 + 0.24); g.add(b); } const bow = M(new THREE.OctahedronGeometry(0.09, 0), '#e8485a', { inkW: 0.3 }); bow.scale.set(1.7, 0.8, 0.5); bow.position.set(-w * 0.18, 1.8, d / 2 + 0.24); g.add(bow); }   // a wreath for midwinter
+    for (const s of [-1, 1]) { const sh = M(new THREE.BoxGeometry(0.4, 0.92, 0.07), S.shade(roof, 0.9), { inkW: 0.5 }); sh.position.set(w * 0.22 + s * 0.72, 0.6 + h * 0.58, d / 2 + 0.09); g.add(sh); } { const bx = M(new THREE.BoxGeometry(1.1, 0.2, 0.26), '#6a4636', { inkW: 0.5 }); bx.position.set(w * 0.22, 0.6 + h * 0.58 - 0.54, d / 2 + 0.18); g.add(bx); const sn = M(new THREE.SphereGeometry(0.5, 8, 5, 0, 6.3, 0, 1.5), '#f6f8ff', { ink: false }); sn.scale.set(1.05, 0.22, 0.26); sn.position.set(w * 0.22, 0.6 + h * 0.58 - 0.45, d / 2 + 0.18); g.add(sn); }
     const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.8), o.dark ? S.gfx.glow('#2a2236') : interior(o.x || 0)); win.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.07); g.add(win);
     if (!o.dark) { const pool = S.decor && S.decor.pool ? S.decor.pool(2.6, '#ffb860', 0.4) : null; if (pool) { pool.position.set(w * 0.22, 0.03, d / 2 + 1.4); g.add(pool); } }   // its light lying on the snow
     const fr = M(new THREE.BoxGeometry(1.06, 0.1, 0.1), '#3a2a20', { ink: false }); fr.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.1); g.add(fr);
@@ -241,6 +255,13 @@
     const w = M(new THREE.BoxGeometry(len, h, 0.8), '#f2eadc'); w.position.y = h / 2; g.add(w);
     const top = M(new THREE.BoxGeometry(len + 0.2, 0.2, 1.0), '#e8c070', { ink: false }); top.position.y = h + 0.1; g.add(top);
     for (let i = 0; i < Math.floor(len / 4); i++) { const p = M(new THREE.BoxGeometry(0.5, h, 0.95), '#e8decc', { ink: false }); p.position.set(-len / 2 + 2 + i * 4, h / 2, 0); g.add(p); }
+    // dressed stone: a plinth, a cornice, a capital on each pier; between the piers a blind arch in gold line; and roses,
+    // which have been let climb it in places
+    { const b = (ww, hh, dd, col, y) => { const m = M(new THREE.BoxGeometry(ww, hh, dd), col, { ink: false }); m.position.y = y; g.add(m); }; b(len + 0.1, 0.45, 1.06, '#dccfb8', 0.22); b(len + 0.1, 0.07, 1.12, '#e8c070', 0.48); b(len + 0.1, 0.16, 0.96, '#fbf4e6', h - 0.34);
+      const n = Math.floor(len / 4), arch = new THREE.TorusGeometry(1.0, 0.045, 5, 20, Math.PI), post = new THREE.BoxGeometry(0.09, h * 0.42, 0.07), leaf = new THREE.IcosahedronGeometry(0.3, 0), rose = new THREE.IcosahedronGeometry(0.1, 0);
+      for (let i = 0; i < n; i++) { const x0 = -len / 2 + 2 + i * 4; for (const s of [-1, 1]) { const c1 = M(new THREE.BoxGeometry(0.66, 0.2, 0.12), '#e8c070', { ink: false }); c1.position.set(x0, h - 0.55, s * 0.5); g.add(c1);
+          if (i === n - 1) continue; const ar = M(arch, '#dcb468', { ink: false }); ar.position.set(x0 + 2, h * 0.58, s * 0.41); g.add(ar); for (const e of [-1, 1]) { const po = M(post, '#dcb468', { ink: false }); po.position.set(x0 + 2 + e, h * 0.58 - h * 0.21, s * 0.41); g.add(po); }
+          if (S.rnd(i * 5.3 + s * 2 + len) < 0.42) { const lean = S.rnd(i + s) - 0.5; for (let k = 0; k < 11; k++) { const u = k / 11, y = 0.3 + u * h * 0.86, l = M(leaf, k % 3 ? '#5aa468' : '#7cbc74', { flat: true, inkW: 0.4 }); l.position.set(x0 + 0.5 + lean * u * 2 + (S.rnd(k * 3 + i) - 0.5) * 0.8, y, s * 0.47); l.scale.set(1.1 - u * 0.4, 1 - u * 0.3, 0.42); l.rotation.z = k; l.userData.vine = true; g.add(l); if (k % 2) { const r2 = M(rose, k % 4 === 1 ? '#ff8aa8' : '#fff0e0', { flat: true, inkW: 0.3 }); r2.position.set(l.position.x + 0.14, y + 0.12, s * 0.62); r2.userData.vine = true; g.add(r2); } } } } } }
     return g;
   };
   // the gate: gold bars under an arch, shut

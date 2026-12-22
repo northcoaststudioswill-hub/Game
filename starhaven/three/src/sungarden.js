@@ -99,8 +99,7 @@
     { const hedges = []; for (const sd of [-1, 1]) for (const x of [44.5, 57.5, 60.5, 63.5]) { hedges.push({ x, y: hAt(x, G.AX + sd * 3.2) + 0.45, z: DZ + G.AX + sd * 3.2 }); W.box(x, DZ + G.AX + sd * 3.2, 1.4, 0.5, 0, 1); }
       D.inst(new THREE.BoxGeometry(2.8, 0.9, 1.0), '#5aa86a', hedges);
       [[33.5, -27, 4.6], [31.5, 20, 4.2], [36, -18, 3.8], [45, -31, 4.4], [59, -29, 5], [70, -26, 4.2], [64, -12, 4.6], [72, -9, 3.8], [42.5, 11, 4.4], [71.5, 19, 4.4], [58, 9, 3.6], [41.5, -15, 4.0]].forEach(([x, lz, h], i) => { put(S.props.blossomTree(h, i * 11 + 3, i % 3 ? null : ['#ffe8b0', '#fff4d8', '#ffd8a0']), x, lz, i); W.circle(x, DZ + lz, 0.4, 5); });
-      const fl = []; for (let i = 0; i < 420; i++) { const x = S.lerp(G.x0 + 0.5, G.x1 - 1, S.rnd(i * 3.3 + 17)), lz = S.lerp(G.z0 + 1, G.z1 - 1, S.rnd(i * 5.1 + 13)); if (G.isPaved(x, lz) || (Math.abs(x - 50) < 7 && lz > 16)) continue; fl.push({ x, y: hAt(x, lz) + 0.08, z: DZ + lz, c: ['#ff9ab0', '#fff4dc', '#ffd27a', '#c8a8ff'][i % 4] }); }
-      D.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }
+      S.garnish.lawn(G.x0 + 0.5, G.x1 - 1, DZ + G.z0 + 1, DZ + G.z1 - 1, (x, z) => hAt(x, z - DZ), (x, z) => !G.isPaved(x, z - DZ) && !(Math.abs(x - 50) < 7 && z - DZ > 16), 2800, 640, 57); }
     // the edges: a wall to the north, a balustrade south and east, and beyond it nothing but cloud
     { const wl = S.props.wall(47, 6.5); put(wl, 52.5, 25, 0, LOW); W.box(52.5, DZ + 25, 23.5, 0.5, 0, 6);
       const bal = []; const rail = (x, lz, len, r, y) => { const m = M(new THREE.BoxGeometry(len, 0.18, 0.5), '#fbf6ec'); put(m, x, lz, r, y + 1.0); };

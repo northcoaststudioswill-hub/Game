@@ -35,9 +35,8 @@
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
       const g = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'paving', 22, 24, { vc: true })); g.receiveShadow = true; scene.add(g); }
-    // flowers in the lawns: little five-dot heads in rose, cream and gold
-    { const fl = []; for (let i = 0; i < 700; i++) { const x = S.lerp(B.x0, B.x1, S.rnd(i * 3.3 + 7)), lz = S.lerp(B.z0, B.z1, S.rnd(i * 5.1 + 3)); if (Dn.isPaved(x, lz)) continue; fl.push({ x, y: W.height(x, DZ + lz) + 0.08, z: DZ + lz, c: ['#ff9ab0', '#fff4dc', '#ffd27a', '#c8a8ff'][i % 4] }); }
-      S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }
+    // the lawns: grass that leans in the wind, and flowers standing in it (but not in the hedges, nor under a wall)
+    Dn.planted = () => S.garnish.lawn(B.x0 + 0.4, B.x1 - 0.4, DZ + B.z0 + 0.4, DZ + B.z1 - 0.6, W.height, (x, z) => !Dn.isPaved(x, z - DZ), 3400, 700, 31);
 
     // the walls round it all, gold along the top; the gate in the north wall
     const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
@@ -93,11 +92,12 @@
       S.decor.inst(new THREE.SphereGeometry(0.12, 8, 6), '#ffb8d0', pads.filter((p, i) => i % 3 === 0).map(p => ({ x: p.x, y: 0.18, z: p.z, s: 1, sy: 0.8 })), { ink: false });
       Dn.fish = []; for (let i = 0; i < 4; i++) { const f = M(new THREE.ConeGeometry(0.08, 0.32, 6), '#ffa040', { ink: false }); f.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(f); g.position.set(px, 0.04, pz); scene.add(g); Dn.fish.push({ g, ph: i * 1.6, c: V(px, 0, pz) }); } }
     // gold sun banners hung on the inside of the walls
-    { const c = document.createElement('canvas'); c.width = 64; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#fff6e8'; g.fillRect(0, 0, 64, 160); g.fillStyle = '#e8c070'; g.fillRect(0, 0, 64, 8); g.fillRect(0, 150, 64, 10);
+    { const hung = []; const c = document.createElement('canvas'); c.width = 64; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#fff6e8'; g.fillRect(0, 0, 64, 160); g.fillStyle = '#e8c070'; g.fillRect(0, 0, 64, 8); g.fillRect(0, 150, 64, 10);
       g.beginPath(); g.arc(32, 70, 16, 0, 6.3); g.fill(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.fillRect(32 + Math.cos(a) * 22 - 2, 70 + Math.sin(a) * 22 - 2, 4, 4); }
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       for (const [x, lz, r] of [[B.x0 - 0.5, -24, Math.PI / 2], [B.x0 - 0.5, -8, Math.PI / 2], [B.x0 - 0.5, 8, Math.PI / 2], [B.x1 + 0.5, -24, -Math.PI / 2], [B.x1 + 0.5, -8, -Math.PI / 2], [B.x1 + 0.5, 12, -Math.PI / 2], [-12, B.z1 + 0.5, Math.PI], [12, B.z1 + 0.5, Math.PI]]) {
-        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3.4), new THREE.MeshBasicMaterial({ map: tex })); b.position.set(x, 2.9, DZ + lz); b.rotation.y = r; scene.add(b); } }
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3.4), new THREE.MeshBasicMaterial({ map: tex })); b.position.set(x, 2.9, DZ + lz); b.rotation.y = r; scene.add(b); hung.push(b.position); }
+      scene.updateMatrixWorld(true); const wp = V(), off = []; scene.traverse(o => { if (o.userData.vine) { wp.setFromMatrixPosition(o.matrixWorld); if (hung.some(h => Math.hypot(h.x - wp.x, h.z - wp.z) < 1.5)) off.push(o); } }); for (const o of off) o.parent.remove(o); }   // the roses are kept clear of the banners
     // ---- the palace of the Dawn House, rising behind the west wall: a white facade with tall arched windows, gold
     // sun discs, two towers and a great gold dome, all catching the low sun
     { const pg = new THREE.Group(); pg.position.set(B.x0 - 12, 0, DZ - 4); pg.rotation.y = Math.PI / 2; scene.add(pg);
@@ -146,7 +146,7 @@
     Dn.flies = [];
     for (let i = 0; i < 12; i++) { const g = new THREE.Group(), col = i % 3 ? '#ffe8a8' : '#ffb8d0'; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); w.position.x = sd * 0.08; g.add(w); }
       scene.add(g); Dn.flies.push({ g, c: V(S.lerp(B.x0 + 4, B.x1 - 4, S.rnd(i * 3.1)), 0, DZ + S.lerp(B.z0 + 6, B.z1 - 4, S.rnd(i * 5.3))), ph: i * 1.3 }); }
-    S.garden.build();
+    S.garden.build(); Dn.planted();
     // petals, always falling
     { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }

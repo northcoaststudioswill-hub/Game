@@ -21,6 +21,7 @@
   const shoreR = a => 118 + Math.sin(a * 3) * 10 + Math.sin(a * 7 + 1) * 5;
   const CITY = { x0: -190, x1: -112, z0: -62, z1: 62 };
   const CANALS = [{ x0: -172, x1: -100, z0: -16, z1: -11 }, { x0: -172, x1: -100, z0: 22, z1: 27 }, { x0: -153, x1: -148, z0: -62, z1: 62 }];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const BAR = { x: 30, z: -40, r: 15 };
   const SHOALS = [[-2, -110], [8, -96], [18, -82], [26, -68]];
   const PIER = { x0: -112, x1: -78, z0: -2.2, z1: 2.2 };
@@ -223,7 +224,15 @@
       const ship = new THREE.Group(); put(ship, -82, -6, WATER - 0.1, Math.PI / 2);
       const hull = M(new THREE.BoxGeometry(3.4, 1.6, 12), '#5a3e2a', { inkW: 0.8 }); hull.position.y = 0.5; ship.add(hull);
       const mast = M(new THREE.CylinderGeometry(0.14, 0.18, 9, 8), '#4a3020', { inkW: 0.5 }); mast.position.y = 5; ship.add(mast);
-      const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5), new THREE.MeshToonMaterial({ color: '#6a4ab0', side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); sail.position.y = 5.6; ship.add(sail);
+      // the sail: full of wind, sewn in cloths, the Dusk's crescent and star on it, on two yards with its lines made fast
+      { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#7a58c4'); bg.addColorStop(1, '#5a3c9c'); g.fillStyle = bg; g.fillRect(0, 0, 512, 512); g.strokeStyle = 'rgba(30,16,70,0.35)'; g.lineWidth = 3; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * 85.3, 0); g.lineTo(i * 85.3, 512); g.stroke(); } for (const y of [90, 170]) { g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(20 + i * 43, y); g.lineTo(20 + i * 43, y + 18); g.stroke(); } }
+        g.fillStyle = '#f0e6ff'; g.beginPath(); g.arc(256, 300, 96, 0.5, 5.2); g.arc(292, 282, 76, 4.95, 0.75, true); g.closePath(); g.fill(); g.save(); g.translate(330, 250); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832, r = k % 4 === 0 ? 62 : k % 2 ? 13 : 28; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.closePath(); g.fill(); g.restore(); g.strokeStyle = '#e8c878'; g.lineWidth = 12; g.strokeRect(8, 8, 496, 496);
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const geo = new THREE.PlaneGeometry(4.8, 5, 12, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 2.4, v = p.getY(i) / 2.5; p.setZ(i, (1 - u * u * 0.8) * (1 - v * v) * 0.95 + (1 - v) * 0.12); p.setX(i, p.getX(i) * (1 + (1 - v) * 0.05)); } geo.computeVertexNormals();
+        const sail = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ map: tx, side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); sail.position.set(0, 5.7, 0.2); sail.castShadow = true; ship.add(sail);
+        for (const [y, w] of [[8.25, 5.4], [3.15, 5.6]]) { const yd = M(new THREE.CylinderGeometry(0.07, 0.07, w, 6), '#4a3020', { inkW: 0.4 }); yd.rotation.z = Math.PI / 2; yd.position.set(0, y, 0.2); ship.add(yd); }
+        const ln = []; for (const s of [-1, 1]) { ln.push(V3(s * 2.6, 8.25, 0.2), V3(s * 1.6, 1.4, -4.5), V3(s * 2.7, 3.15, 0.3), V3(s * 1.6, 1.4, -2), V3(0, 9.3, 0), V3(s * 1.6, 1.35, 3)); } ln.push(V3(0, 9.3, 0), V3(0, 1.8, 6), V3(0, 9.3, 0), V3(0, 1.8, -6)); ship.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ln), new THREE.LineBasicMaterial({ color: '#d8c098' })));
+        for (const s of [-1, 1]) { const gw = M(new THREE.BoxGeometry(0.16, 0.5, 12), '#7a5236', { inkW: 0.5 }); gw.position.set(s * 1.65, 1.5, 0); ship.add(gw); const trim = M(new THREE.BoxGeometry(0.2, 0.09, 12.1), '#d8b060', { ink: false }); trim.position.set(s * 1.65, 1.78, 0); ship.add(trim); }
+        const pen = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[0, 0.22], [1.5, 0.05], [0.9, 0], [1.5, -0.12], [0, -0.22]].map(q => new THREE.Vector2(q[0], q[1])))), new THREE.MeshToonMaterial({ color: '#e8c878', side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); pen.position.set(0, 9.4, 0); pen.rotation.y = -1.2; ship.add(pen); }
       for (let i = 0; i < 7; i++) { const lx = -100 + i * 9 - (i % 2) * 3, z = (i % 2 ? 8 : -9) + Math.sin(i) * 3; if (!seaAt(lx, z)) continue; const bt = Td.boat(['#e8e0d0', '#3a7ab8', '#e8a050'][i % 3]); put(bt, lx, z, WATER - 0.45, i); Td.bobs = (Td.bobs || []).concat(bt); }
       // lamps along the waterfront
       Td.lamps = []; for (let z = -56; z <= 56; z += 14) { if (Math.abs(z) < 4) continue; const post = M(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), '#4a4a5a', { inkW: 0.4 }); put(post, -113.5, z, 2.2); const l = S.gfx.glowSprite('#ffd890', 1.4, 0.5); put(l, -113.5, z, 3.9); Td.lamps.push(l); } }
@@ -269,9 +278,7 @@
       const pineMat = [toon('#6a4a32'), toon('#3e6a44'), toon('#4f7f50')];
       pineGeo.forEach((g, k) => inst(g, pineMat[k], pines, ([x, z, h, s0], i) => { ps.set(TX + x, h - 0.2, z); e3.set(0, i * 2.3, 0); q.setFromEuler(e3); sc.set(s0, s0 * (0.9 + (i % 5) * 0.06), s0); }));
       inst(new THREE.DodecahedronGeometry(1, 0), toon('#948678'), rocks, ([x, z, h, s0], i) => { ps.set(TX + x, h - s0 * 0.3, z); e3.set(i, i * 2, i * 3); q.setFromEuler(e3); sc.set(s0, s0 * 0.7, s0 * 1.1); });
-      inst(new THREE.ConeGeometry(0.2, 0.85, 4).translate(0, 0.42, 0), toon('#6a9a48'), tufts, ([x, z, h, s0], i) => { ps.set(TX + x, h - 0.05, z); e3.set(Math.sin(i) * 0.3, i, Math.cos(i) * 0.3); q.setFromEuler(e3); sc.set(s0, s0, s0); });
-      const fl = inst(new THREE.SphereGeometry(0.11, 5, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' }), flowers, ([x, z, h], i) => { ps.set(TX + x, h + 0.18, z); q.identity(); sc.set(1, 1, 1); });
-      const fc = ['#f8e070', '#f07aa0', '#ffffff', '#b8a0f0', '#f0a050'].map(k => new THREE.Color(k)); flowers.forEach((f, i) => fl.setColorAt(i, fc[(i * 7) % 5])); fl.instanceColor.needsUpdate = true;
+      S.garnish.meadow(tufts.map(([x, z, h, s0], i) => ({ x: TX + x, y: h - 0.04, z, ry: i, s: s0 * 1.5 })), flowers.map(([x, z, h], i) => ({ x: TX + x, y: h + 0.26 + (i % 4) * 0.04, z, ry: i * 1.3, rx: Math.sin(i * 3) * 0.3, rz: Math.cos(i * 5) * 0.3, s: 1.3 + (i % 5) * 0.14, c: ['#f8e070', '#f07aa0', '#ffffff', '#b8a0f0', '#f0a050'][(i * 7) % 5] })));
       for (const [x, z, h] of palms) { const g = new THREE.Group(); g.position.set(TX + x, h, z); g.rotation.y = x * 3; scene.add(g);
         const tr = M(new THREE.CylinderGeometry(0.16, 0.24, 5, 6), '#8a6a4a', { inkW: 0.5 }); tr.position.set(0.3, 2.5, 0); tr.rotation.z = -0.12; g.add(tr);
         for (let k = 0; k < 6; k++) { const lf = M(new THREE.ConeGeometry(0.45, 2.6, 4), '#5a9a4a', { inkW: 0.4 }); lf.position.set(0.6 + Math.cos(k) * 0.9, 4.9, Math.sin(k) * 0.9); lf.rotation.set(Math.sin(k) * 1.6, 0, -Math.cos(k) * 1.6); g.add(lf); }
@@ -369,6 +376,7 @@
       const fall = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, 30, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#9fe0ff', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false })); fall.position.y = -33; g.add(fall);
       Td.chains = {}; }
     Td.bridgeLook(); Td.vaultLook(true);
+    S.garnish.shore(TX, shoreR, seaAt, (lx, z) => inR(CITY, lx, z, 1) || inR(PIER, lx, z, 2));
   };
   Td.bridgeLook = () => { for (const b of Td.BRIDGES) { const m = Td.bridgeMesh && Td.bridgeMesh[b.id]; if (!m) continue; const on = flag('bridged', b.id); m.plank.visible = on; m.lines.visible = !on; } };
   // the Vault comes down with each chain let go; the chains are redrawn from wherever it hangs

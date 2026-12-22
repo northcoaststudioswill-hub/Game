@@ -101,7 +101,9 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 **Pending from the owner's list:**
 - Keep polishing the playable slice before adding more. Film each part (step frames, screenshot, look) as well as testing it.
 - Wren overhaul: movement, physical combat, archery, her outfits and her walk and run are done (`tests/feel-*.js`; look at
-  her with `tests/booth.js`). Still to do: her jump and climb animations, and her face in scenes.
+  her with `tests/booth.js`). Her jump, landing, ledge-climb and face are done too
+  (`tests/feel-jump.js`; look at her faces with `tests/faces.js`). Still to do: everyone else's faces are painted on the
+  front of the head only, so they are blank from the side; Wren's is sculpted (`head.js`).
 - A character rebuild in a more polished anime-styled look, Wren first.
 
 **Ideas noticed but not requested:**
@@ -109,6 +111,13 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **The Climb, faces, and four places dressed:** jumping in `actors.js` (`jump`, `climbFall`, `catchLedge`, `mantle`,
+  `landMark`) with its poses in `rig.js` (`air`, `mantle`): the rooftops and the glass pit use the same rules, so run
+  `tests/hops.js`, `tests/climb.js` and `tests/feel-jump.js` after touching any number in it; the dash gap must stay too
+  wide for a double jump and a ledge catch. Skirts (`stepCloth`): hang from the waist, pleats open, `offLeg` keeps the legs
+  in. `ruin.js`: the Umbra's floors, great stair, lamps and Caelum's spark. `garnish.js`: grass, flowers, stones and
+  shells everywhere, instanced, swaying; fewer on low graphics. Cottages, garden walls and the Dusk's ship are richer.
 
 - **Wren and the sky:** a real walk and run (hips, heels, driving arms; `tests/feel-gait.js`); fur, leathers and a strap on
   the hunter's outfit, a star-embroidered cloak on the Dusk one, a gown that drapes; new look options in `rig.js` (`fur`,
