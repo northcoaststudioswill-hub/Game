@@ -200,7 +200,7 @@ async function build() {
   load();
   if (params.has('h')) G.hour = +params.get('h');
   if (params.has('day')) G.day = Math.max(1, Math.min(100, +params.get('day')));
-  startDay(false); if (!G.loadedPos) G.loop.begin();
+  startDay(false); if (!G.loadedPos) { G.loop.begin(); if (G.loop.again && !params.has('day')) G.rooms.wake(); } // (the page was closed between two lives)
   if (!G.loadedPos && G.day === 1 && !params.has('day') && !G.loop.again) G.guide.start(); // no save: this is someone's first day
   await warmed();
 }

@@ -21,7 +21,7 @@ export class Notices {
     if (this.queue.length > 5) this.queue.splice(0, this.queue.length - 5);
     if (!this.now && this.gap <= 0) this._show(this.queue.shift());
   }
-  _show(t) { this.now = t; this.left = this.full = read(t); this.el.textContent = t; this.el.classList.add('on'); this.gap = 0; }
+  _show(t) { this.now = t; this.left = this.full = read(t); this.el.innerHTML = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?[bi])>/g, '<$1>'); this.el.classList.add('on'); this.gap = 0; }
   clear() { this.queue.length = 0; this.now = null; this.gap = 0; this.el.classList.remove('on'); }
 
   /** The day card, over black. Resolves the fade when it is done or a button is pressed. */

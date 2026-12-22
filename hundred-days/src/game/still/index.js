@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Field, edge, reserveAt } from './field.js';
-import { UNIFORMS } from './glsl.js';
+import { MAP, UNIFORMS } from './glsl.js';
 import { PLACES, HOUSE } from './places.js';
 import { Show } from './show.js';
 import { People } from './people.js';
@@ -22,17 +22,14 @@ import { shared } from '../city/surfaces.js';
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 Object.assign(shared, UNIFORMS); // the city's own shaders ask whether a flag may move
 /** How high the bare sky stands, as the sine of an angle, for a reserve. */
-const SKY = [[1, 0.085], [0.9, 0.12], [0.7, 0.2], [0.45, 0.36], [0.3, 0.48], [0.12, 0.68], [0.03, 0.86], [0, 0.985]];
+const SKY = [[1, 0.2], [0.9, 0.22], [0.7, 0.29], [0.45, 0.4], [0.3, 0.5], [0.12, 0.68], [0.03, 0.86], [0, 0.985]];
 const line = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x >= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return b[1] + (a[1] - b[1]) * ((x - b[0]) / (a[0] - b[0])); } return pts[pts.length - 1][1]; };
 
 export class Still {
   constructor(G) {
     this.G = G; const W = G.world, door = (n, as) => { const d = W.buildings.find((b) => b.name === n)?.door; return d && { x: d.outside.x, z: d.outside.z, as }; };
     this.field = new Field([door('Rookery Row', 11.5), door('The Slack Spring', 11.5), door('The Mender', 12)].filter(Boolean));
-    const t = new THREE.DataTexture(Uint16Array.from(this.field.data, (v) => THREE.DataUtils.toHalfFloat(v)), this.field.n, this.field.n, THREE.RedFormat, THREE.HalfFloatType);
-    t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    // three copies a texture for every material that takes its uniforms from the common list; this one is to stay one texture
-    UNIFORMS.uStillMap.value = Object.create(t, { isTexture: { value: false } }); this.texture = t;
+    this.field.data.forEach((v, i) => { MAP.image.data[i] = THREE.DataUtils.toHalfFloat(v); }); MAP.needsUpdate = true;
     this.places = [...PLACES, ...W.buildings.filter((b) => b.type !== 'scenery').map(HOUSE)].map((p) => ({ ...p, pos: new THREE.Vector3(p.at[0], 0, p.at[1]), m: this.field.metres(...p.at) }));
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));
     this.listeners = {}; this.took = new Set(); this.e = 400; this.true = 400; this.me = 0; this.inT = 0; this.hush = 0; this.quiet = true;

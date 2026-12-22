@@ -423,7 +423,7 @@ export class Campaign {
       const k = this.spot('gauge').pos, P = G.player;
       P.body.pos.set(k.x + 1.1, 0, k.z + 0.7); P.body.yaw = Math.atan2(-P.pos.x, -P.pos.z); G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
       P.state = 'free';
-      this._card(NEEDLE);
+      this._card([NEEDLE[0], NEEDLE[1], `${NEEDLE[2]}<br><br>And then somebody points. Out past the last roofs, the hills have gone grey. It isn’t mist. Nothing on them is moving.`, NEEDLE[3]]);
     }));
   }
   _card([title, sub, html, btn], then) { this.G.panel(title, sub, html, [[btn || 'Get up', () => { this.G.closeDialog(); then?.(); }]]); }
