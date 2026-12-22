@@ -1,0 +1,50 @@
+# The overhaul: live it again (target: playtest 6, C.1)
+
+Binding design for the overhaul, from the player's own answers. It replaces the earlier "no fighting" rule. ART.md still binds the look.
+Two games are the inspiration for feeling only (Majora's Mask: a doom everyone can see; Way of the Samurai: short lives that split by whose
+side you take). Copy none of their content: no moon, no three days, no masks, no songs of time, no samurai.
+
+## What was chosen
+1. **Live it again.** When the hundred days run out, Ilse wakes on day 1 and only she remembers. A life takes 60-90 minutes.
+2. **The Stillness closes in.** A silent grey stillness creeps in from the edge of the city and freezes streets, roofs and people.
+3. **Whose side you take.** Three groups, joinable, playable against each other, or refusable. Each has its own scenes, jobs, endings.
+4. **Harsh but fair.** Main characters can be lost for that life and paths can close for good, always with a clear warning first.
+5. **Combat that feels like Zelda:** lock on, circle, read the tell, strike the opening. Weapon: a winding-key blade. Opponents: people of the
+   three sides, and grey figures out of the Stillness.
+
+## The world's rules
+- **What carries over a life:** what is in Ilse's head (facts, names, routes, techniques, the timeline page) and the key-blade, which she wakes
+  holding. **What doesn't:** trust, things, post, repairs, who lived.
+- **The Stillness** follows the Heartwell: its edge is a function of `reserve`, so winding pushes it back and waste brings it on. Day 1: a grey
+  band on the horizon. About 0.7 left: the far city. 0.45: the street ends. 0.3: the Low Water's far quays. 0.12: the streets. 0: the plaza,
+  then the Heartwell, at midnight on day 100. It takes places visibly, with days of warning (frost-grey dust, stopped birds, silence first).
+  Nobody taken is dead: they are stopped mid-gesture. It is matte grey, still and quiet, never gory and never a fog wall.
+- **The three sides** grow from the existing council question (`S.policy`):
+  - `watch`, the List (Vesna, Casimir): order; decide who is wound, and hold the line.
+  - `share`, the same for everyone (Ulric, with the Low Water: Marrow, Nettle): nobody goes above anybody.
+  - `mend`, whoever needs it (Fen, Quill): stop keeping score; open the works and mend the thing itself.
+  Each is right about something and wrong about something. None is the villain. `null` is a real path too.
+- **The way out** of the loop needs something learned on each of the three sides, brought together in one last life.
+- **Losing a fight:** to people, she wakes later, carried home, with a real cost. To the Stillness, or in a duel marked as mortal, this life can
+  end early: offer "Try it again" (the fight restarts) or "Let it stand" (the life ends, day 1). Always say beforehand that a fight is mortal.
+- Nobody fights a child or anyone frail. Beaten people are stopped or yield; the key can spare, still or wind them. No gore: cracks, springs, dust.
+
+## Contracts between modules (names are fixed; add to them, don't rename)
+- `G.loop` (src/game/loop/): `life` (1..), `knows(id)`, `learn(id, line)` (kept for ever, toasts and journals), `ended(kind, how)` records the life
+  and starts the next, `lives` (array of { life, side, ending, day, lost, turns }), `save/load` in its own localStorage key, separate from the
+  life's save. New game wipes both, after a double press. Old saves load as life 1.
+- `G.still` (src/game/still/): `edge(reserve)`, `at(pos)` 0..1 how still a point is, `taken(placeId)`, `next()` what it will take next and in how
+  many days, `on('taken', fn)`. Walking and navigation respect it.
+- `G.fight` (src/game/fight/): `start({ foes: [key | { kind, n, level }], place, mortal, can: { spare, yield, flee }, music }) -> Promise<'won' |
+  'spared' | 'stilled' | 'yielded' | 'fled' | 'lost'>`, `busy`, `armed`, `techniques`, `learn(id)`, `foeKinds`. Ilse's health is her spring,
+  shown as turns, scaled so late lives aren't unfair. An assist setting: Full, Easier, Story (fights resolve in a short scene).
+- `campaign.S.side`: 'watch' | 'share' | 'mend' | null; `S.standing = { watch, share, mend }` (-5..5); `C.side(id)`, `C.lose(key, why)`.
+- Each owner ships a tiny working stub of its contract as its FIRST commit, so others can be tested against it. Until merge, guard calls with `?.`.
+- Controls (pad first): A act, B leap/dodge, X strike (hold to charge), LT lock on and guard, RT run, Y as now, d-pad down whistle. Keys: mouse
+  left strike, right or Q lock/guard, C dodge. Fighting must never swallow the normal prompts when no fight is on.
+
+## Who owns what
+- **fight:** src/game/fight/, src/animation/clips-fight.js, the key-blade, foes, combat camera and sounds.
+- **loop:** src/game/loop/, src/game/still/, the campaign calendar (CAMPAIGN_DAYS and day skipping), saves, ending and waking screens, timeline page.
+- **sides:** script.js, cast.js, new src/game/sides/, council, endings, side jobs, what must be learned.
+- Meanwhile **people** (src/character, animation polish) and **light** (look, sky, post, city, quarter scenery) are finishing the polish round.
