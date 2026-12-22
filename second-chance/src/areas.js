@@ -72,7 +72,7 @@
   /* ================= CANAL STREET ================= */
   W.AREAS.canal = {
     name: 'CANAL STREET', limits: [-42, -36, 42, 36],
-    spawns: { rise: [-36.6, 0, 12, PI / 2], passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
+    spawns: { rise: [-36.6, 0, 12, PI / 2], passage: [15, 0, -13.0, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 13.0, PI], lock: [17.5, 0, -9.6, PI / 2] },
     exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday && !SC.flags.monday },
       { to: 'hill', at: 'stair', box: [-40.9, 10.8, -40.1, 13.2], label: 'THE RISE', when: () => SC.flags && SC.flags.midnight }],
     dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
@@ -229,7 +229,7 @@
   /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
   W.AREAS.market = {
     name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
-    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -72.9, 0] },
+    spawns: { arch: [0, 0, -2.4, PI], bell: [6.2, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -71.4, 0] },
     exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' },
       { to: 'canal', at: 'passage', box: [1.9, -74.4, 4.1, -73.7], label: 'THE PASSAGE', when: () => SC.flags && SC.flags.gang_done }],
     underRoof: (x, y, z) => z > -58.4 && z < 0.6,
@@ -394,7 +394,7 @@
      the way on; lane 3 back west, to the garden and the house (9.6 m). The fog is thick at the bottom and thins. */
   W.AREAS.hill = {
     name: 'THE RISE', limits: [-15, -33, 39, 35],
-    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -16.8, 0] },
+    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -15.3, 0] },
     exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }, { to: 'house', at: 'hall', box: [-3.8, -19.0, -2.2, -18.1], y: 9.6, label: 'THE HOUSE', when: () => SC.flags && SC.flags.m_door }],
     dry: () => true, underRoof: () => false, surface: () => 'conc',
     build(K) {
