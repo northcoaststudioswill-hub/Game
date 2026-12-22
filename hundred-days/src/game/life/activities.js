@@ -45,11 +45,11 @@ export const PLACES = [
   // a view worth drawing
   { group: 'view', xz: [-10.9, 6.6], to: [0, 0] }, { group: 'view', xz: [11.8, -1.2], to: [0, 0] }, { group: 'view', xz: [3.1, -12.6], to: [0, 0] },
   // flat ground, out of the way
-  { group: 'flags', xz: [12.6, -3.9], to: [13.4, -3.2], set: 'chalk0' }, { group: 'flags', xz: [-13.4, 3.6], to: [-14.1, 2.8], set: 'chalk1' }, { group: 'flags', xz: [-13.2, -1.6], to: [-13.6, -2.6], set: 'chalk2' }, { group: 'flags', xz: [6.0, 8.9], to: [5.5, 9.8], set: 'chalk3' },
+  { group: 'flags', xz: [12.6, -3.9], to: [13.4, -3.2], set: 'chalk0' }, { group: 'flags', xz: [-13.4, 3.6], to: [-14.1, 2.8], set: 'chalk1' }, { group: 'flags', xz: [6.0, 8.9], to: [5.5, 9.8], set: 'chalk3' },
   { group: 'squares', xz: [-6.4, -12.0], to: [-4.4, -12.6], set: 'hopscotch' },
   // somewhere to be heard
   { group: 'pitch', b: 'Hall of Records', at: [0.2, 3.0], face: 'out' }, { group: 'pitch', xz: [-3.4, 9.6], to: [-1.2, 5.2] },
-  { group: 'music', b: 'The Slack Spring', at: [-1.9, 2.9], face: 'out' }, { group: 'music', xz: [2.9, -9.8], to: [1.2, -5.6] }, { group: 'corner', xz: [-2.6, -15.2], to: [0, -9] },
+  { group: 'music', xz: [6.2, -10.6], to: [3.4, -5.6] }, { group: 'music', xz: [-12.6, -1.4], to: [-6, -0.8] }, { group: 'corner', xz: [-2.6, -15.2], to: [0, -9] },
   // draughts by the tree
   { group: 'draughts', xz: [-7.05, 5.55], to: [-6.2, 6.1], seat: 0.46, set: 'board', always: 1 }, { group: 'draughts', xz: [-5.35, 6.65], to: [-6.2, 6.1], seat: 0.46 },
   // a wall, or a post, to lean on

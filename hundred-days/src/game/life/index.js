@@ -219,7 +219,7 @@ export class Life {
   lampNight() { const G = this.G, L = G.action.lamprun; return G.day < 100 && G.day !== 50 && !L.run && !L.due?.(G.day) && !!G.projects.watchC && !G.projects.watchC.stopped; }
   _lamps(dt) {
     const G = this.G, h = G.hour, w = G.projects.watchC, on = this.lampNight() && h > 16 && h < 20.5 && w && w.state !== 'rundown' && !w.busy && G.wait?.on !== true;
-    for (const l of G.world.lamps) if (l.fed) { if (l.kindle > 0) { l.kindle -= dt; if (l.kindle <= 0) { l.dark = !!l.out; l.fresh = G.day; if (l.out) continue; G.sound?.scape?.at?.('mend', l.x, l.z, { gain: 0.06, rate: 1.5, ref: 4 }); } } else if (l.dark && !on && !(l.out && h < 7.5)) l.dark = l.out = false; else if (on && !l.dark && l.fresh !== G.day && h < 17.8) l.dark = true; }
+    for (const l of G.world.lamps) if (l.fed) { if (l.kindle > 0) { l.kindle -= dt; if (l.kindle <= 0) { l.dark = !!l.out; l.fresh = G.day; if (l.out) continue; this.noise('mend', l.x, l.z, { gain: 0.06, rate: 1.5, ref: 4 }); } } else if (l.dark && !on && !(l.out && h < 7.5)) l.dark = l.out = false; else if (on && !l.dark && l.fresh !== G.day && h < 17.8) l.dark = true; }
   }
 
   /* ------------------------------------------------------------ every frame */
@@ -275,6 +275,8 @@ export class Life {
     for (const [d, g] of U.chord ? [[0, 1], [U.chord, 0.45]] : [[0, 1]]) { const n = S.bank.note(U.inst, m + d); if (n) S.mix.play(n.buf, { rate: n.rate * S.sag, gain: U.gain * g * level * p.g, pan: p.pan, lp: p.lp, dur: len * U.beat * 0.92, rel: 0.18, to: S.mix.out, pri: 2 }); }
   }
   quiet() { this.tunes = {}; }
+  /** A sound from somewhere on the plaza. */
+  noise(name, x, z, o) { const S = this.G.sound; if (S?._live && S.scape.ear) S.scape.at(name, x, z, o); }
   /** A few lights going up from where candles were. */
   sparks(p, y) { const G = this.G; this._sparks ||= []; for (let i = 0; i < 7; i++) { const m = putSet('ember', this.group, p.x + (Math.random() - 0.5) * 0.25, p.z + (Math.random() - 0.5) * 0.25, 0); m.position.y = y; m.life = 1.2 + Math.random(); this._sparks.push(m); } void G; }
 

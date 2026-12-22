@@ -8,8 +8,9 @@ import { ALONE, FALLEN, HAIL, STEADY, TALK } from './lines.js';
 
 const v = new THREE.Vector3(), HEAR = 9.5, READ = (t) => 1.25 + t.length * 0.052;
 const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
-const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:15.5rem;padding:.28rem .8rem .36rem;font:500 1rem/1.25 var(--serif);color:var(--cream);text-align:center;background:#150e0ac7;border-radius:.5rem;box-shadow:0 0 0 1px #c1934c55;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}.overheard:after{content:'';position:absolute;left:50%;bottom:-.34rem;width:.6rem;height:.6rem;margin-left:-.3rem;background:#150e0ac7;clip-path:polygon(0 50%,100% 50%,50% 100%)}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}@media (max-width:700px){.overheard{font-size:.86rem;max-width:11rem}}`;
+const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:16.5rem;padding:.28rem .8rem .36rem;font:500 1.1rem/1.25 var(--serif);color:var(--cream);text-align:center;background:#150e0ac7;border-radius:.5rem;box-shadow:0 0 0 1px #c1934c55;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}.overheard:after{content:'';position:absolute;left:50%;bottom:-.34rem;width:.6rem;height:.6rem;margin-left:-.3rem;background:#150e0ac7;clip-path:polygon(0 50%,100% 50%,50% 100%)}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}@media (max-width:700px){.overheard{font-size:.86rem;max-width:11rem}}`;
 
+if (typeof window !== 'undefined') window.T_ALK = TALK;
 export class Chatter {
   constructor(life) {
     this.life = life; this.G = life.G; this.talk = null; this.wait = 6; this.day = 0; this.solo = 0;
@@ -86,7 +87,7 @@ export class Chatter {
           if (T.i === T.lines.length) T.t += 0.2;
         }
       }
-    } else if ((this.wait -= dt) <= 0) { this.wait = 1.2; if (this.open) { const t = this._find(); if (t) { this.say(t); this.wait = 0; } } }
+    } else if ((this.wait -= dt) <= 0) { this.wait = 1.2; if (this.open && !(this.life.moments.R && this.life.moments.R.t < 30)) { const t = this._find(); if (t) { this.say(t); this.wait = 0; } } }
     this._draw(dt);
   }
   /** The speaker's hands and the listener's eyes. Whoever is working says it over their work. */
@@ -111,7 +112,7 @@ export class Chatter {
       if (!q.w || q.size !== W) { q.size = W; const r = q.el.getBoundingClientRect(); q.w = r.width || 1; q.h = r.height || 1; }
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y);
       if (prev && Math.abs(prev.x - x) < (prev.w + q.w) / 2 && Math.abs(prev.y - y) < q.h + 6) y = prev.y - prev.h - 8;
-      if (on) { q.el.style.transform = `translate(${(x - q.w / 2).toFixed(1)}px,${(y - q.h - 8).toFixed(1)}px) scale(${Math.max(0.82, Math.min(1, 1.18 - d * 0.03)).toFixed(3)})`; prev = { x, y, w: q.w, h: q.h }; }
+      if (on) { q.el.style.transform = `translate(${(x - q.w / 2).toFixed(1)}px,${(y - q.h - 8).toFixed(1)}px) scale(${Math.max(0.9, Math.min(1, 1.15 - d * 0.02)).toFixed(3)})`; prev = { x, y, w: q.w, h: q.h }; }
       if (q.on !== on) { q.on = on; q.el.classList.toggle('on', on); }
       if (q.t < -0.3) { c.saying = 0; q.c = null; q.on = false; }
     }

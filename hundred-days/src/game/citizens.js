@@ -357,7 +357,8 @@ export class Citizen {
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
     const want = this.wantAt(ctx.hour);
-    if (want !== this.actKey && !this.chatWith && !this.busy && this.state !== 'rundown' && this.state !== 'getup') {
+    if (want !== this.actKey && !this.chatWith && !this.busy && !(this.doing?.R && ctx.fast < 10 && !this.game.events.override(this, ctx.hour)) && // (a small event is let finish; the story isn't kept waiting)
+      this.state !== 'rundown' && this.state !== 'getup') {
       // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
       if (ctx.fast >= 10) this.placeForHour(ctx.hour);
       else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state) && !(this.state === 'station' && this.doing?.phase === 'stop' && this.doing.a.lamps)) this.begin(parseActivity(want));

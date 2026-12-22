@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { Kit, F, tint } from '../city/kit.js';
 import { cutThing, use } from './cut.js';
+import { SETS } from './sets.js';
 
 const PI = Math.PI;
 /** Build a shaft's parts standing up (y) and lay them along the grip. */
@@ -68,6 +69,8 @@ export const HELD = {
   package: (k) => { k.at(0, 0.945, 0.5, 0, () => { k.use(tint(F.paint, '#b08d5e', { r: 0.95 })); k.rbox(0, 0.065, 0, 0.26, 0.13, 0.19, 0.01, true); k.use(cloth('#e0cfa4')); k.box(0, 0.065, 0, 0.264, 0.134, 0.01, 'lrtbfk'); k.box(0, 0.065, 0, 0.01, 0.134, 0.194, 'lrtbfk'); for (const s of [-1, 1]) k.at(s * 0.02, 0.135, 0, 0, () => k.ring(0.018, 0.003, 8, 4), PI / 2 * 0.7); }); },
   cloths: (k) => { k.at(0, 0.86, 0.34, 0, () => { const c = ['#7d4a5c', '#48647a', '#b58a3e', '#5d7a5a', '#d5c5a5']; c.forEach((q, i) => { k.use(cloth(q)); k.rbox((i % 2) * 0.012 - 0.006, 0.035 + i * 0.062, 0, 0.42 - (i % 3) * 0.02, 0.058, 0.27, 0.02, true); }); }); },
   barrow: (k) => { k.at(0, 0, 0.95, 0, () => { k.use(DARK); for (const s of [-1, 1]) { k.tube([[s * 0.29, 0.79, -0.78], [s * 0.27, 0.6, -0.2], [s * 0.1, 0.27, 0.58]], [0.02, 0.026, 0.022], 6); k.tube([[s * 0.25, 0.56, -0.12], [s * 0.27, 0.2, -0.14]], 0.02, 5); } k.use(tint(F.plank, '#8d5f3a')); const q = [[-0.2, 0.42, -0.2], [0.2, 0.42, -0.2], [0.15, 0.36, 0.3], [-0.15, 0.36, 0.3]], t = [[-0.32, 0.74, -0.32], [0.32, 0.74, -0.32], [0.26, 0.7, 0.46], [-0.26, 0.7, 0.46]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; k.quad(q[j], q[i], t[i], t[j]); k.quad(q[i], q[j], t[j], t[i]); } k.quad(q[3], q[2], q[1], q[0]); k.use(tint(F.cloth, '#b59b71')); for (const [x, z, s] of [[-0.09, -0.08, 0.17], [0.11, 0.02, 0.18], [0, 0.22, 0.14]]) k.at(x, 0.62, z, x * 9, () => k.ball(0, 0, 0, s, 9, 0.85)); }); },
+  organ: (k) => k.at(0, 0, 0.62, 0, () => SETS.organ.make(k)),
+  cake: (k) => k.at(0, 0.27, 0.42, 0, () => SETS.cake.make(k)),
   wheel: (k) => { k.use(F.iron); k.at(0, 0, 0, PI / 2, () => { k.ring(0.19, 0.016, 20, 5); k.use(WOOD); for (let i = 0; i < 6; i++) k.at(0, 0, 0, 0, () => k.box(0.09, 0, 0, 0.18, 0.024, 0.02), 0, i / 6 * PI * 2); k.at(0, 0, 0, 0, () => k.lathe([[0, -0.05], [0.035, -0.05], [0.035, 0.05], [0, 0.05]], 8), PI / 2); }); },
   hoop: (k) => { k.use(F.wood); k.box(-0.16, 0.36, 0.95, 0.001, 0.001, 0.001); },
   hoopwheel: (k) => { k.use(tint(F.wood, '#a8743f')); k.at(0, 0, 0, PI / 2, () => k.ring(0.35, 0.013, 30, 5)); k.use(tint(F.paint, '#b5523f')); for (let i = 0; i < 6; i++) k.at(0, 0, 0, PI / 2, () => k.ring(0.35, 0.0145, 3, 5, i * 1.047, i * 1.047 + 0.26)); },
