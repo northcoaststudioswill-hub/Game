@@ -842,7 +842,7 @@ export class Sim {
     const p = this.p,
       L = p.late;
     p.late = null;
-    if (!L || p.st !== 'hurt' || this.t - L.t > 0.05 * this.assist + 1e-6 || p.lastGuard < 0.32) return false;
+    if (!L || p.st !== 'hurt' || this.t - L.t > 0.05 * this.assist * this.diff.parry + 1e-6 || p.lastGuard < 0.32) return false;
     p.hp += L.d;
     this.stats.hurt -= L.d;
     p.streak = L.streak;

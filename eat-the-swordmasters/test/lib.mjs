@@ -32,16 +32,16 @@ export async function open(b, { still = true, save, init, keep = false, ...o } =
   if (!keep) openPage = p;
   p.on('pageerror', (e) => errs.push((e.stack || String(e)).slice(0, 400)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
-  if (save)
-    await p.addInitScript(
-      (s) => {
-        // not on a reload: this can run before the page's own storage is there, and would then overwrite what the game saved
-        if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') localStorage.setItem('eat-the-swordmasters.v1', s);
-      },
-      typeof save === 'string' ? save : JSON.stringify(save),
-    );
   if (init) await p.addInitScript(init);
   await p.goto(URL_);
+  // set from the page and then reloaded: a script that runs before the page can find its storage empty and leave it so
+  if (save != null) {
+    await p.evaluate(
+      (s) => localStorage.setItem('eat-the-swordmasters.v1', s),
+      typeof save === 'string' ? save : JSON.stringify(save),
+    );
+    await p.reload();
+  }
   await p.waitForFunction(() => window.__ets);
   if (still) await freeze(p);
   return p;
