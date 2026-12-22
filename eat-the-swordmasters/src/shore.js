@@ -1467,6 +1467,7 @@ gl_FragColor=vec4(q,1.);}`,
     }
     const r = T.talk(this.c, k),
       A = this.who(k);
+    this.S.walk = k; // the last person you spoke to is the one who walks you to the stair
     // they turn to you, but never so far that you lose their face
     const to = (q) => clamp(atan2(p.x - q.x, p.z - q.z), -1.7, 1.7);
     A.look = to(A);

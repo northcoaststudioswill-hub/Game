@@ -204,7 +204,8 @@ export function dress(sh, G) {
     g = G.g;
   M.husk = ink(0x8f6bd0, { shade: 0x4a2c86, rim: 0xe6d0ff });
   M.water = ink(sh.P.shal, { shade: sh.P.sea, gloss: 0.9 });
-  sh.free = [at.cord, at.pool, at.plank].map(([x, z], i) => ({ x, z, r: [0.9, 1.0, 1.6][i] }));
+  sh.free = [at.cord, at.pool].map(([x, z]) => ({ x, z, r: 1 }));
+  for (const k of [-1.6, 0, 1.6]) sh.free.push({ x: at.plank[0] + k, z: at.plank[1], r: 0.9 });
   sh.free.push({ x: at.pool[0], z: at.pool[1] + 1.8, r: 1.2 }); // somewhere to stand while you look
   cord(sh, G, at.cord);
   pool(sh, G, at.pool);
@@ -234,6 +235,7 @@ function cord(sh, G, [x, z]) {
     const f = q.n[0] / q.n[1];
     c.add(part([ball(0.2, 12, 9), cone(0.21, 0.42, 4), box(0.32, 0.32, 0.2)][i % 3], m, { p: [0, -0.48, 0], s: 0.9 + 0.35 * f }));
     c.add(part(tor(0.07, 0.025, 6, 10), M.gold, { p: [0, -0.27, 0] }));
+    fuse(c);
     sh.run.push((t) => (c.rotation.z = 0.12 * sin(t * 1.3 + i * 1.9)));
   });
   sh.thing({
@@ -478,7 +480,8 @@ const HERE = {
       c.add(part(cyl(0.012, 0.012, l, 4), M.ink, { p: [0, -l / 2, 0], out: false, sh: false }));
       c.add(part(cyl(0.045, 0.045, 0.34), [M.red, M.gold, M.teal, M.pink, M.cream][i], { p: [0, -l - 0.16, 0] }));
       c.add(part(cyl(0.12, 0.12, 0.04, 10), M.gold, { p: [0, -l, 0] }));
-      sh.run.push((t) => (c.rotation.z = 0.1 * sin(t * 2.1 + i * 1.3) + 0.08 * sin(t * 0.7)));
+      fuse(c);
+sh.run.push((t) => (c.rotation.z = 0.1 * sin(t * 2.1 + i * 1.3) + 0.08 * sin(t * 0.7)));
     }
     sh.solid.push({ x, z, r: 0.5 });
     place(sh, id, x, z, 0.5, 2.5);
@@ -562,7 +565,8 @@ const HERE = {
       c.position.y = 2.42;
       c.add(part(box(0.15, 0.85, 0.03), m, { p: [0, -0.45, 0], sh: false }));
       c.add(part(cyl(0.14, 0.14, 0.05, 10), M.red, { p: [0, -0.04, 0.03], r: [PI / 2, 0, 0], sh: false }));
-      sh.run.push((t) => (c.rotation.x = 0.16 * sin(t * 1.9 + i)));
+      fuse(c);
+sh.run.push((t) => (c.rotation.x = 0.16 * sin(t * 1.9 + i)));
     });
     place(sh, id, at[0] - 1.6, at[1] + 0.5, 0, 2.7, { reach: 0.9 });
   },
@@ -575,6 +579,7 @@ const HERE = {
     b.position.y = 2.1;
     b.add(part(lathe([[0, 0], [0.1, -0.02], [0.17, -0.2], [0.2, -0.36], [0.3, -0.46], [0, -0.42]], 14), M.gold, {})); // prettier-ignore
     b.add(part(cyl(0.015, 0.015, 0.9, 5), M.red, { p: [0, -0.85, 0], sh: false }));
+    fuse(b);
     let ring = 0;
     sh.run.push((t, dt) => {
       ring = max(0, ring - dt);
@@ -612,7 +617,8 @@ const HERE = {
     s.position.y = 2.6;
     for (const k of [-1, 1]) s.add(part(cyl(0.022, 0.022, 1.9, 5), M.pink, { p: [k * 0.4, -0.95, 0], sh: false }));
     s.add(part(box(1.0, 0.1, 0.4), M.red, { p: [0, -1.92, 0] }));
-    sh.run.push((t) => (s.rotation.x = 0.42 * sin(t * 1.7)));
+    fuse(s);
+sh.run.push((t) => (s.rotation.x = 0.42 * sin(t * 1.7)));
     sh.solid.push({ x, z, r: 1.0 });
     place(sh, id, x, z, 1.0, 2.9);
   },

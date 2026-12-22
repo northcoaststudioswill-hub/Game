@@ -836,7 +836,9 @@ export const parts = (g, led) => [
 ];
 export function wearing(g, led, eaten) {
   const P = parts(g, led);
-  return g.worn ? g.worn.filter((k) => P.includes(k)) : (eaten || P).filter((k) => P.includes(k) || (eaten && eaten.includes(k)));
+  return g.worn
+    ? g.worn.filter((k) => P.includes(k))
+    : (eaten || P.filter((k) => !WEAR[k])).filter((k) => P.includes(k) || (eaten && eaten.includes(k)));
 }
 export const partName = (k) => (WEAR[k] ? WEAR[k].name : PART[k] || MASTERS[k].name);
 const PART = {

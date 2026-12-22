@@ -44,7 +44,7 @@ export class Home {
       const led = this.led(),
         s = this.store.get();
       this._g = led.grow || Grow.begin(led, { shore: this.shore().S, ends: s.ends || {} });
-      this.save();
+      if (s.led) this.save(); // somebody who has not done anything yet has nothing to keep
     }
     return this._g;
   }

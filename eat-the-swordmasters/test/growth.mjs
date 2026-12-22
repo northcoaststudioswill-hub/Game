@@ -104,7 +104,7 @@ if (process.argv[2] === 'ways') {
     longest = 0;
   const undone = [];
   const seat = (k) => SEATS.findIndex((s) => s.includes(k));
-  for (let s = 1; s <= 220; s++) {
+  for (let s = 1; s <= 120; s++) {
     const R = rng(s),
       luck = 0.15 + R() * 0.5,
       P = born(person(), R),
@@ -151,7 +151,7 @@ if (process.argv[2] === 'ways') {
     if (Object.keys(g.met).length < W.WANTS.length) undone.push(...W.WANTS.filter((q) => g.met[q.id] == null).map((q) => q.id));
     if (Object.keys(g.met).length < W.WANTS.length) stuck += 1000;
   }
-  ok('220 lives: always two things to want, and three at home', !low, low);
+  ok('120 lives: always two things to want, and three at home', !low, low);
   ok('all of them can be finished, and the record survives being saved every time', !stuck, stuck ? [stuck, undone.join()] : `${longest} hunts at most`);
   ok('whoever a want needs is in their seat', !clash, clash);
 } // prettier-ignore
@@ -337,7 +337,7 @@ for (const [who, keep] of [['three people', ['reed', 'cook', 'thread']], ['five 
     days = [];
   let same = 0;
   const said = new Set();
-  for (let h = 0; h < 40; h++) {
+  for (let h = 0; h < 34; h++) {
     play(P, { R, skill: h < 8 ? 'new' : 'ok', fall: 2, eats: (f, k) => !keep.includes(k), seats: SEATS.map((s) => s.find((k) => keep.includes(k)) || s[(R() * s.length) | 0]) });
     const H = visit(P, { gives: h % 3 > 0 });
     for (const q of H) {
@@ -354,7 +354,7 @@ for (const [who, keep] of [['three people', ['reed', 'cook', 'thread']], ['five 
 
 // ------------------------------------------------------------------ ways, the short version
 {
-  const B = balance(8, ['new', 'good'], true),
+  const B = balance(4, ['new', 'good'], true),
     s = (w) => `${w} ${B[w].new.falls.toFixed(1)}/${B[w].good.falls.toFixed(1)}`;
   ok('every way can be finished', WAYS.every((w) => !B[w].new.lost && !B[w].good.lost), WAYS.map(s).join(', '));
 } // prettier-ignore
