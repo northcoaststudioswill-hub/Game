@@ -30,6 +30,8 @@ export const ROUTES = [
   { name: 'the boardwalk', area: 'pier', pts: [[962, 110], [962, 146], [1001, 146], [1001, 110]], loop: true, n: 5 },
   { name: 'the tide line', area: 'pier', pts: [[1054, 84], [1054, 118]], loop: false, n: 2, go: 'jog' },
   { name: 'the pier', area: 'pier', pts: [[1040, 130.4], [1062, 130.4]], loop: false, n: 2, y: 9 },
+  { name: 'the works yard', area: 'works', pts: [[3166, -13.5], [3192, -13.5]], loop: false, n: 2, need: ['shift', 'shift'] }, // back on the night shift (js/shift.js)
+  { name: 'the north yard', area: 'works', pts: [[3178, -51.5], [3222, -51.5]], loop: false, n: 2, need: ['shift', 'shift'] },
   { name: 'the dam road', area: 'dam', pts: [[1772, -121], [1880, -121]], loop: false, n: 2 },
   { name: 'the pool deck', area: 'dam', pts: [[1825, -103], [1861, -103], [1861, -81], [1825, -81]], loop: true, n: 2 },
   { name: 'the brick plaza', area: 'hill', pts: [[-1052, -93.5], [-978, -93.5], [-978, -82], [-1052, -82]], loop: true, n: 4 },
@@ -76,6 +78,8 @@ export const SPOTS = [
   [-71.4, 1.2, 1.4, 'talk', { need: 3, area: 'mall', grp: 8, held: 62 }], [-70.4, 1.7, -2, 'talk', { need: 3, area: 'mall', grp: 8, strap: 55 }], [-87, 13, 2.6, 'busk', { need: 4, area: 'mall', strap: 57, hat: 23, sp: 8 }], [-85.8, 10.9, -0.6, 'dance', { need: 5, area: 'mall', bottom: 50 }], [-88.6, 11.2, 0.8, 'clap', { need: 4, area: 'mall' }], [-63.6, 5.6, 0.9, 'clip', { need: 7, area: 'mall', held: 65, top: 45 }],
   // Rust Flats: people who come out here for the quiet
   [-2571, 126.4, 0.5, 'talk', { grp: 9, hat: 24, top: 41 }], [-2570.2, 127.5, -2.4, 'talk', { grp: 9, held: 61, top: 47 }], [-2600.6, 111.4, PI, 'clip', { held: 65, top: 41, hat: 20 }], [-2579.2, 122.4, -PI / 2, 'watch', { held: 77, hat: 31 }], [-2579, 126, -PI / 2, 'film', { held: 66 }], [-2632, 62, 0.6, 'kite', { kid: 1, hat: 20 }], [-2634.6, 60.6, 0.8, 'point', { hat: 23 }], [-2646, 74, 2.2, 'busk', { strap: 57, hat: 20 }], [-2592, 41, 0.2, 'sweep', { held: 64, top: 47, hat: 24 }], [-2572, 40.6, -0.4, 'read', { strap: 58, hat: 23 }], [-2790, 8, 2.9, 'eat', { held: 74 }], [-2788.6, 8.4, 3.0, 'watch', { hat: 21 }], [-2786, 7.2, 3.1, 'film', { held: 66 }],
+  // the Ironworks, once it's theirs again (js/shift.js)
+  ...[[-17.4, 53.4, 0.3, 'clip', { top: 41, held: 65 }], [11, 50.4, 2.6, 'talk', { grp: 21, top: 47, held: 61 }], [12, 49.2, -0.7, 'talk', { grp: 21, top: 41 }], [13.2, 50.6, -1.9, 'talk', { grp: 21, top: 47 }], [-35, 47, 1.2, 'eat', { top: 47, held: 74 }], [-33.6, 47.8, -2.1, 'eat', { top: 41, held: 74 }], [-34, -15.4, 0.6, 'sweep', { top: 41, held: 64 }], [23, 32.2, PI, 'film', { kid: 1, held: 0 }], [31.6, 32.4, PI, 'clap', { top: 47 }], [-6.6, -60.6, 0.4, 'lean', { top: 41, held: 61 }], [9, -86, -2.62, 'photo', { held: 66, top: 47 }], [-12, -84, 2.5, 'point', { top: 41 }]].map(([x, z, yaw, act, o]) => [3200 + x, z, yaw, act, { need: 'shift', hat: o.kid ? 20 : 24, ...o }]),
   // Saltwater Pier: the kiosk, the beach, the end of the pier
   [983, 93.2, 0, 'wait', { hat: 23 }], [984.6, 93.0, 0.1, 'eat', { held: 67, kid: 1 }], [1022, 112, PI / 2, 'lie', { strap: 78, eyes: 36 }], [1024.5, 114.4, PI / 2, 'lie', { strap: 78, eyes: 36, bottom: 0 }], [1035, 147, 2.4, 'dig', { kid: 1, hat: 23 }], [1036.4, 146.2, -2, 'dig', { kid: 1 }], [1049, 151, PI / 2, 'surfer', { held: 75, eyes: 36 }], [1096.4, 119, PI / 2, 'fish', { held: 70, hat: 23, y: 9 }], [1096.4, 125, PI / 2, 'fish', { held: 70, hat: 20, y: 9 }], [1000.5, 151, 1.4, 'film', { held: 66, hat: 23 }], [975, 136, -0.6, 'busk', { strap: 57, hat: 36, eyes: 36 }], [976.4, 138.4, -2.6, 'dance', { bottom: 50 }],
   // Coyote Dam: the filling station, the motel pool, tourists
@@ -165,7 +169,7 @@ export class Townsfolk {
       rt.segs = segs; rt.len = len; const go = rt.go || 'walk';
       for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, need: rt.need?.[k], s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
     }
-    const seats = {}; for (const [x, z, yaw, act, o = {}] of [...SPOTS, ...FAN_SPOTS]) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.fan !== undefined) { p.shirt.set(0xf29d2a); p.acc.set(0xf29d2a); } if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
+    const seats = {}; for (const [x, z, yaw, act, o = {}] of [...SPOTS, ...FAN_SPOTS]) { const p = mk({ x, z, yaw, home: yaw, act, area: x > 2600 ? 'works' : x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.fan !== undefined) { p.shirt.set(0xf29d2a); p.acc.set(0xf29d2a); } if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
     for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, this.topOf(p)); // ground heights for the standers
     this.check(); this.build();
   }
@@ -210,7 +214,7 @@ export class Townsfolk {
 
   // a big banked combo near people: they cheer
   // somebody who only turns up once a shop (or enough of them) is open
-  away(p) { const m = this.g.mall; if (p.need === undefined) return false; if (p.need === 'rep3') return !(this.g.rep?.rank >= 3); return !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
+  away(p) { const m = this.g.mall; if (p.need === undefined) return false; if (p.need === 'rep3') return !(this.g.rep?.rank >= 3); if (p.need === 'shift') return this.g.act3?.s.step !== 'done'; return !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
   onBank(score) {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;

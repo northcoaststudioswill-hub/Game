@@ -7,6 +7,7 @@ const ROOF1 = box(-50.3, -25.7, 8.9, 10.5, -50.3, -35.6), ROOF2 = box(-22.3, -2.
 const ROOF3 = box(2.7, 22.3, 7.9, 9.5, -50.3, -35.6), ROOF4 = box(25.7, 50.3, 6.9, 8.5, -50.3, -35.6);
 const CANAL_FLOOR = box(-90, 90, -4.3, -2.6, -78, -62);
 const fb = (x0, x1, y0, y1, z0, z1) => box(x0 - 2688, x1 - 2688, y0, y1, z0 + 51, z1 + 51); // FLATS offset, see flats.js
+const wk = (x0, x1, y0, y1, z0, z1) => box(3200 + x0, 3200 + x1, y0, y1, z0, z1); // the Ironworks, see works.js
 const either = (a, b) => [(t, l) => (a(t) && b(l)) || (b(t) && a(l))];
 
 export const GAPS = [
@@ -86,6 +87,10 @@ export const GAPS = [
   { id: 'trench', name: 'Trench Hop', pts: 300, area: 'the Engine Shed (secret)', pair: either(box(-1938, -1902, -0.1, 0.5, 73.4, 77), box(-1938, -1902, -0.1, 0.5, 83, 88)), minDist: 6 },
   { id: 'cabhop', name: 'Boiler to Tender', pts: 450, area: 'the Engine Shed (secret)', rails: ['Boiler', 'Tender Rail'], near: [-1920, 72], nearR: 16 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
+  { id: 'slagjump', name: 'Over the Slag', pts: 500, area: 'the Ironworks', pair: either(wk(-6, 6, -0.1, 2.4, -23.6, -14), wk(-6, 6, -0.2, 2.4, -46, -29.4)), minDist: 6.5 },
+  { id: 'clockoff', name: 'Clocking Off', pts: 350, area: 'the Ironworks catwalk', from: wk(-53.2, -36.8, 4.6, 6.8, -63.2, 6.2), to: wk(-58, 0, -0.2, 0.7, -64, 30) },
+  { id: 'ingotdrop', name: 'Gold Reserves', pts: 300, area: 'the Ironworks ingot stack', from: wk(34.8, 45.2, 3.0, 5, -56.2, -45.8), to: wk(18, 58, -0.2, 0.7, -64, -31), minDist: 3.5 },
+  { id: 'ingothop', name: 'Ingot Hop', pts: 250, area: 'the Ironworks gate', pair: either(wk(-2, 2, -0.1, 1.5, 15.6, 21.5), wk(-2, 2, -0.2, 1.5, 4.5, 10.4)), minDist: 5.5 },
 ];
 
 export class Gaps {

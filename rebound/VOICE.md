@@ -424,6 +424,33 @@ Each plays once (`js/film.js`). A rival's first line has the score or time in it
 | `win_cal_3` | Coo-Coo Cal | Take this — a MEGA RAIL and a SPRING PAD for that playground of yours. Coo coo! |
 | `win_cal_5` | Kip | Can you turn it down? ...No, wait. Turn it UP. |
 
+## The Ironworks: two arrivals and the Night Shift
+
+The arrivals are in `js/film.js`; Sal's two scenes are in `js/shift.js`.
+
+| id | who | line |
+|---|---|---|
+| `see_works_3` | Kip | It's just a factory. It's only a factory. It's a factory full of LAVA. |
+| `see_works_4` | Kip | Okay, Moxie. Make a noise. Any noise. |
+| `see_works2_3` | Kip | They fixed the SIGN. |
+| `see_works2_5` | Kip | Somebody's blowing a whistle at us. I think we're late. |
+
+| id | who | line |
+|---|---|---|
+| `shift_sal_1` | Sal | Who's that on my floor? ...Oh. OH. It's the box. |
+| `shift_sal_2` | Kip | The what? |
+| `shift_sal_3` | Sal | Eleven fifty-two at night. I go to lock that gate, and there's a box. And the box SNEEZES. |
+| `shift_sal_4` | Kip | That was ME? |
+| `shift_sal_5` | Sal | We passed you round the whole shift. You were sick on four hundred people. |
+| `shift_sal_7` | Sal | She's lit again, that furnace. But she burns on NOISE. Always did. That's why we sang. |
+| `shift_sal_8` | Sal | Ride the bellows, make a racket, keep her singing till the whistle. You in? |
+| `shift_card_1` | Sal | Four hundred and six. Everybody who ever worked a night here. He told me to burn them. |
+| `shift_card_2` | Sal | I don't take orders from a hat. |
+| `shift_card_3` | Sal | Bottom corner. The little one. |
+| `shift_card_5` | Kip | ...It never got stamped out. |
+| `shift_card_6` | Sal | Course not. Your shift never ended, kid. |
+| `shift_card_9` | Kip | She wants one too. |
+
 ## Rep: the four rank-up scenes
 
 Played once each, when Kip becomes a Local, a Regular, a Somebody and a Legend (`js/rep.js`).

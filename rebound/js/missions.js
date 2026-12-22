@@ -47,6 +47,7 @@ export class Missions {
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     { const a3 = this.g.act3?.objective(); if (a3) return a3; } // the story comes first
+    { const sh = this.g.shift?.objective(); if (sh) return sh; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
     { const a3 = this.g.act3?.objective(); if (a3) return a3; }
     { const cr = this.g.crown?.objective(); if (cr) return cr; }
@@ -90,6 +91,7 @@ export class Missions {
     if (g.act3?.talk(id)) return;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
+    if (g.shift?.talk(id)) return;
     if (g.deliveries?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;

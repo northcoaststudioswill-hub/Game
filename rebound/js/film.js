@@ -24,6 +24,11 @@ export const SEE = {
     lines: [[K, 'No trains. Just everywhere the trains used to go.', { pose: 'read' }], [X, '*vmm?*', { t: 1.1, sfx: 'ask' }], [K, 'They\'re not coming back. So I guess it\'s ours.', { pose: 'shrug' }]] },
   flats: { name: 'RUST FLATS', sub: 'The far side of everything', a: [V3(-2664, 2.4, 56), V3(-2640, 6, 92), V3(-2674, 4.4, 62), V3(-2646, 6, 92), 54], b: [V3(-2806, 2, 40), V3(-2802, 5.4, -6), V3(-2802, 3.2, 26), V3(-2802, 5.6, -6), 50],
     lines: [[K, 'Somebody built half a road, looked at it, and went home.', { pose: 'read' }], [X, '*boing.*', { t: 1.1, sfx: 'boing' }], [K, '...Yeah. I like it here too.', { pose: 'say' }]] },
+  // the Ironworks twice: on his own in the story, and again once the old crew has it back (js/shift.js)
+  works: { solo: true, mood: 'menace', name: 'THE IRONWORKS', sub: 'Property of Gilt Holdings. For now', a: [V3(3172, 13, 56), V3(3204, 1, -18), V3(3180, 9, 46), V3(3204, 2, -40), 54], b: [V3(3186, 2.2, -8), V3(3212, 0, -30), V3(3196, 2.8, -11), V3(3208, 1, -60), 50],
+    lines: [[K, 'It\'s just a factory. It\'s only a factory. It\'s a factory full of LAVA.', { pose: 'startle' }], [K, 'Okay, Moxie. Make a noise. Any noise.', { pose: 'wary' }]] },
+  works2: { mood: 'warm', name: 'IRONWORKS No. 9', sub: 'Under old management', a: [V3(3188, 5, -44), V3(3199, 9.5, -64), V3(3192, 3, -47), V3(3200, 9, -64), 50], b: [V3(3222, 10, 54), V3(3192, 1, 34), V3(3212, 6, 56), V3(3190, 1.4, 46), 54],
+    lines: [[K, 'They fixed the SIGN.', { pose: 'point' }], [X, '*boing!*', { t: 1.2, sfx: 'boing' }], [K, 'Somebody\'s blowing a whistle at us. I think we\'re late.', { pose: 'wary' }]] },
 };
 
 // what Kip says to the prize, and how the rival takes losing (REACT)
@@ -50,27 +55,27 @@ export class Film {
 
   get calm() {
     const g = this.g, P = g.player; return g.state === 'play' && !this.hold && !g.dlg && !g.cine.on && !g.talking && !g.opening?.hush && !g.shopCard?.on && !g.sessions?.active && !g.runs?.active && !g.deliveries?.active && !g.crown?.active && !g.skate?.active && !g.missions.challenge && !g.act3?.chase && !g.act3?.busy
-      && !g.moxie.away && !g.combo.active && P.state === 'ground' && !P.locked && !P.carrying && !g.playground?.building;
+      && (!g.moxie.away || g.districts.current.id === 'works') && !g.combo.active && P.state === 'ground' && !P.locked && !P.carrying && !g.playground?.building;
   }
   update(dt) {
-    const id = this.g.districts.current.id, S = SEE[id]; if (!S || this.s.seen[id]) return;
+    let id = this.g.districts.current.id; if (id === 'works') { const st = this.g.act3.s; if (st.step === 'done') id = 'works2'; else if (st.step !== 'works' || Object.keys(st.valves || {}).length) return; } const S = SEE[id]; if (!S || this.s.seen[id]) return;
     if (!this.calm || !this.out(id)) { this.still = 0; return; }
     if ((this.still += dt) > 0.35) { this.still = 0; this.see(id); }
   }
   // clear of the tunnel he came in by
-  out(id) { const p = this.g.player.pos, x = { pier: p.x - 958, canyon: p.x - 1758, hill: -958 - p.x, yard: -1758 - p.x, flats: -2558 - p.x }[id]; return x > 6; }
+  out(id) { const p = this.g.player.pos, x = id.startsWith('works') ? 9 : { pier: p.x - 958, canyon: p.x - 1758, hill: -958 - p.x, yard: -1758 - p.x, flats: -2558 - p.x }[id]; return x > 6; }
 
   see(id) {
     const g = this.g, Q = SEE[id], S = g.scenes, P = g.player, was = { mode: P.mode, pos: P.pos.clone(), vel: P.vel.clone(), yaw: P.yaw }, f = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), sd = V3(f.z, 0, -f.x); this.s.seen[id] = true; let said = false;
     // whichever side of him has room for her, and for the camera in front
     const roomy = (d, n) => (g.world.raycast?.(was.pos.clone().add(V3(0, 0.8, 0)), d, n + 0.5) ?? 9) > n; const m = roomy(sd, 1.8) ? 1 : -1; let front = f.clone(); for (const a of [0.45, -0.45, 1.2, -1.2, 2.2, -2.2]) { const d = f.clone().applyAxisAngle(V3(0, 1, 0), a); if (roomy(d, 3.6)) { front = d; break; } }
-    S.stage(was.pos, Math.atan2(front.x, front.z) - 0.35, was.pos.clone().addScaledVector(sd, 1.35 * m));
+    const solo = g.moxie.away; if (solo) { P.setMode('foot', true); P.pos.copy(was.pos); P.vel.set(0, 0, 0); P.yaw = Math.atan2(front.x, front.z) - 0.35; P.state = 'ground'; } else S.stage(was.pos, Math.atan2(front.x, front.z) - 0.35, was.pos.clone().addScaledVector(sd, 1.35 * m));
     const lines = [['~', '', { t: 3.5 }], ['~', '', { t: 3.3 }], ...Q.lines.map(([w, t, o]) => [w, t, { ...o }])];
-    g.cine.play({ id: 'see_' + id, lines, camera: (dt, i, t) => {
-      S.park(lines[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.4 : 0);
+    g.cine.play({ id: 'see_' + id, mood: Q.mood || 'wonder', lines, camera: (dt, i, t) => {
+      if (!solo) S.park(lines[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.4 : 0);
       if (i === 0) { if (!said) { said = true; g.cine.title(Q.name, Q.sub, 'who place'); } g.cine.glide(Q.a, t, 4.2); } else if (i === 1) g.cine.glide(Q.b, t, 4);
       else if (lines[i][0] === X) g.cine.frame(S.mox.clone().add(V3(0, 0.1, 0)), front, 1.8, 0.1, t); else g.cine.frame(S.head(i === 2 ? 1.0 : 1.12), front.clone().addScaledVector(sd, (i === 2 ? 0.25 : -0.3) * m).normalize(), i === 2 ? 2.7 : 2.0, 0.05, t);
-    }, onDone: () => { S.end(); P.pos.copy(was.pos); P.yaw = was.yaw; if (was.mode !== 'foot' && was.mode !== P.mode) P.setMode(was.mode, true); P.vel.copy(was.vel).multiplyScalar(0.85); g.camRig.snap(P); g.save(); } });
+    }, onDone: () => { if (!solo) S.end(); P.pos.copy(was.pos); P.yaw = was.yaw; if (was.mode !== 'foot' && was.mode !== P.mode) P.setMode(was.mode, true); P.vel.copy(was.vel).multiplyScalar(0.85); g.camRig.snap(P); g.save(); } });
   }
 
   confetti(at, n) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 5, 3 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 1.5, -0.6 - Math.random(), (Math.random() - 0.5) * 1.5), COL[Math.floor(Math.random() * 6)], 2.4, 1.6, 0.8, 1); }

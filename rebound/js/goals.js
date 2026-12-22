@@ -46,6 +46,11 @@ export const GOALS = [
   { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
+  // late: only there once the story's over, so the gold hoodie doesn't wait for them
+  { id: 'works', name: 'Go back to the Ironworks after the story', reward: 60, late: true, at: [-40, -120] },
+  { id: 'slagrail', name: 'Grind a Slag Rail over the molten channel', reward: 70, late: true, at: [3184, -26] },
+  { id: 'catwalk', name: 'Grind the Ironworks Catwalk Rail for 3 seconds', reward: 80, late: true, at: [3155, -30] },
+  { id: 'singer', name: 'Get gold on the Night Shift', reward: 150, late: true, at: [3190, 46] },
 ];
 
 export class Goals {
@@ -59,7 +64,8 @@ export class Goals {
   serialize() { return { done: this.done, prog: this.prog }; }
   load(s) { if (s) { this.done = s.done || {}; this.prog = s.prog || {}; } }
   get count() { return Object.keys(this.done).length; }
-  markers() { return GOALS.filter((q) => q.at && !this.done[q.id]).map((q) => ({ x: q.at[0], z: q.at[1] })); }
+  get whole() { return GOALS.every((q) => q.late || this.done[q.id]); }
+  markers() { const late = this.g.act3?.s.step === 'done'; return GOALS.filter((q) => q.at && !this.done[q.id] && (late || !q.late)).map((q) => ({ x: q.at[0], z: q.at[1] })); }
 
   complete(id) {
     if (this.done[id]) return;
@@ -69,7 +75,7 @@ export class Goals {
     if (q.reward) g.boltCount += q.reward;
     g.hud.toast(`GOAL! ${q.name}${q.reward ? ` (+${q.reward} bolts)` : ''}`, 'good');
     g.audio.bigCollect(); g.input.rumble(0.5, 0.6, 260); g.celebrate();
-    if (this.count === GOALS.length) {
+    if (this.whole && !q.late) {
       g.hud.toast('Every City Goal done! Gold "Goal Getter" hoodie unlocked (Pause → Style)', 'good');
     }
     g.save();
@@ -106,6 +112,7 @@ export class Goals {
     if (this.g.districts?.visited.yard) this.complete('yard');
     if (this.g.districts?.visited.flats) this.complete('flats');
     if (p.state === 'grind' && p.rail?.name === 'Hump Rail' && p.pos.y > 1.8) this.complete('humprail');
+    if (this.g.districts?.cur === 'works' && this.g.shift?.open) { this.complete('works'); if (p.state === 'grind' && p.rail?.name === 'Slag Rail' && Math.abs(p.pos.z + 26.5) < 2.2) this.complete('slagrail'); if (p.state === 'grind' && p.rail?.name === 'Catwalk Rail') { this.catT = (this.catT || 0) + dt; if (this.catT >= 3) this.complete('catwalk'); } else this.catT = 0; }
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');

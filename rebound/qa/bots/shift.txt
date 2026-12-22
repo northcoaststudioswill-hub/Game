@@ -1,0 +1,39 @@
+// The Night Shift (js/shift.js) and the Ironworks after the story: nothing shows until the ending's done; Gilt's signs go;
+// the crew stand on solid ground; Sal's scene, the job, its medals and prizes, the time-card scene; losing eases it; every
+// bellows sits on flat ground and puffs; gaps land; the gold hoodie doesn't wait for the late goals; saves and old saves.
+return (async()=>{
+const g=game,P=g.player,H=g.shift,C=g.cine,W=g.wardrobe,TF=g.townsfolk,X=3200,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); const fr=(n=1,s={})=>{ for(let i=0;i<n;i++) T.frame(s); }; const {GOALS}=await import('/js/goals.js'),{BELLOWS,TIERS}=await import('/js/shift.js');
+const quiet=()=>{ if(C.on) C.skip(); if(g.dlg) g.endDialog(); fr(2); }; const crew=()=>TF.people.filter(p=>p.need==='shift');
+// before the ending
+Object.assign(g.missions.s,{intro:1}); g.opening.cine=g.opening.line=false; g.opening.callT=0; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog(); g.dev.chapter('works','x'); fr(40); quiet(); fr(5);
+ok(!H.open&&!H.npc.g.visible&&H.npc.r===0&&crew().every(p=>p.hid)&&g.works.ref.his.every(q=>q.visible)&&H.pads.every(p=>!p.o.visible)&&!H.objective(),'in the story: his signs, no crew, no Sal, no bellows'); ok(!g.goals.markers().some(m=>m.x===X-40||m.x===3184),'and the late goals aren\'t on the map');
+g.film.s.seen={}; g.film.hold=false; T.place(X,.1,48,Math.PI,'foot'); let i=0; while(!C.on&&i++<300) fr(); const solo=C.scene?.id; fr(20); C.skip(); fr(3); ok(solo==='see_works'&&!P.locked&&g.moxie.away,'he sees it alone the first time ('+solo+')'); g.film.hold=true;
+// after
+g.dev.chapter('shift','x'); fr(30); quiet(); ok(H.open&&H.npc.g.visible&&crew().filter(p=>!p.hid).length>=14&&!g.works.ref.his.some(q=>q.visible)&&H.ours.every(q=>q.visible),`after it: the signs are down, Sal's in, ${crew().length} back at work`); ok(!TF.blocked?.some?.(b=>/works|north yard|spot @3[12]/.test(b)),'nobody stands in a wall ('+(TF.blocked||[]).filter(b=>/3[12]\d\d/.test(b)).join('; ')+')');
+g.film.hold=false; T.place(X,.1,46,Math.PI,'board'); i=0; while(!C.on&&i++<300) fr(); ok(C.scene?.id==='see_works2','the second arrival plays'); quiet(); g.film.hold=true; let again=0; for(let j=0;j<120;j++){ fr(); if(C.on) again=1; } ok(!again,'once');
+ok(g.goals.done.works&&/lit the Ironworks/.test(g.missions.objective().text),'the tracker sends him to Sal');
+// flat bellows that puff
+const flat=H.pads.filter(p=>{ const h=[[0,0],[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].map(([a,b])=>g.world.ground(p.p.x+a,p.p.z+b,p.p.y+1,{normal:P.normal.clone()}).y); return Math.max(...h)-Math.min(...h)<.06&&Math.abs(h[0]-p.p.y)<.12; }); ok(flat.length===BELLOWS.length,`${flat.length}/${BELLOWS.length} bellows on flat ground`);
+// Sal
+T.place(X-7,.1,44.5,-2,'foot'); fr(30); const pr=document.querySelector('#prompt.on')?.textContent||''; ok(/Talk to Sal/.test(pr),'a prompt to talk'); g.missions.talk('sal'); ok(C.scene?.id==='shift_sal','the meeting is a scene'); i=0; while(C.on&&i++<60*60){ if(i%20===0) g.advanceDialog(); fr(); } ok(!C.on&&H.s.met&&!!g.dlg&&!H.npc.staged,'ending on the offer'); g.advanceDialog(); fr(2); ok(!!H.active&&P.mode==='board','which starts it, on the board');
+let puffs=0; for(const p of H.pads){ H.active.t=60; H.active.heat=30; p.rest=0; const y=p.p.y; T.place(p.p.x,y+.1,p.p.z+3.2,Math.PI,'board',[0,0,-7]); const h0=H.active.n; for(let k=0;k<50&&H.active.n===h0;k++) fr(1,{rt:1}); if(H.active.n>h0&&H.active.heat>30) puffs++; } ok(puffs===BELLOWS.length,`${puffs}/${BELLOWS.length} puff when he rides over`);
+{ const p=H.pads[0]; p.rest=0; T.place(p.p.x,.1,p.p.z,0,'foot'); const n=H.active.n; fr(20); ok(H.active.n===n,'not on foot'); }
+H.stop(); quiet(); ok(!H.active&&!g.audio.mood&&!document.querySelector('#challenge.on')&&!document.querySelector('#heatBar.on'),'stopping tidies up');
+// how hard is it? somebody who reaches a bellows every `gap` seconds and banks `score` every `each`
+const sim=(gap,score,each,slowF)=>{ H.s.fails=slowF||0; H.start(); const a=H.active; let tp=gap,tb=each; T.place(X+20,.1,40,0,'board'); const fin=H.finish; let res=0; H.finish=()=>{ res=a.sing; H.stop(); }; while(H.active){ const d=.05; tp-=d; tb-=d; if(tp<=0){ tp=gap; H.heat(16); } if(tb<=0){ tb=each; H.onBank(score); } H.update(d); } H.finish=fin; return res; };
+const S={idle:sim(99,0,99),weak:sim(8,500,14),weakE:sim(8,500,14,6),avg:sim(5,1500,9),good:sim(3.6,3500,8),ace:sim(3.3,9000,7)}; H.s.fails=0; ok(S.idle===0&&S.weak<TIERS[0][1]&&S.avg>=TIERS[0][1]&&S.avg<TIERS[2][1]&&S.good>=TIERS[1][1]&&S.weakE>=TIERS[0][1]&&S.ace>=TIERS[2][1]&&S.weakE>S.weak,`seconds of singing: idle ${S.idle.toFixed(0)}, weak ${S.weak.toFixed(0)} (${S.weakE.toFixed(0)} once eased), average ${S.avg.toFixed(0)}, good ${S.good.toFixed(0)}, ace ${S.ace.toFixed(0)}`);
+// losing, winning
+const play=(sing)=>{ quiet(); H.start(); H.active.sing=sing; H.active.heat=10; H.active.t=.02; fr(4); }; const sl=[]; for(let k=0;k<7;k++){ play(1); sl.push(+H.slow.toFixed(2)); if(k===1) ok(/couple of vents/.test(g.dlg?.lines.map(l=>l[1]).join()||''),'after two Sal says so'); quiet(); } ok(sl[0]===1&&sl[1]<1&&sl[6]===.6,`it cools slower after losses: ${sl.join(' ')}`);
+let b=g.boltCount; T.place(X-6,.1,42,0,'foot'); play(12); const say=g.dlg?.lines.map(l=>l[1]).join(' '); ok(H.s.medal===0&&g.boltCount===b+TIERS[0][2]&&/Bronze/.test(say)&&H.slow===1,'bronze pays, and the full rules are back'); while(g.dlg&&!C.on) g.advanceDialog(); fr(3); ok(C.scene?.id==='shift_card','then the time card'); i=0; let blank=0; while(C.on&&i++<60*60){ if(H.card.visible&&H.card.material.map===H.blank) blank=1; if(i%30===0) g.advanceDialog(); fr(); } ok(blank&&H.s.card&&H.card.visible&&H.card.material.map===H.kept&&!P.locked&&H.npc.g.position.distanceTo(H.npc.p)<.3,'stamped, and pinned on the rack');
+b=g.boltCount; play(30); ok(H.s.medal===1&&W.owns('hat','shift')&&g.boltCount===b+TIERS[1][2],'silver: the hat'); quiet(); ok(!C.on,'the card scene is once only'); b=g.boltCount; play(60); ok(H.s.medal===2&&W.owns('trail','ember')&&g.goals.done.singer&&g.boltCount>=b+TIERS[2][2],'gold: the trail and the goal'); quiet(); b=g.boltCount; play(60); ok(g.boltCount===b,'paid once'); quiet(); for(const [k,id] of [['hat','shift'],['trail','ember']]) W.wear(k,id); fr(10); ok(W.s.on.hat==='shift','and they go on');
+play(5); H.start(); g.act3.leaveWorks(); fr(80); quiet(); ok(!H.active,'leaving ends a shift');
+// gaps
+g.dev.chapter('shift','x'); fr(20); quiet(); const G=g.gaps; const ride=(id,x,y,z,yaw,vx,vz,zj)=>{ delete G.found[id]; for(const k in T.BTN) T.set(k,false); T.place(X+x,y,z,yaw,'board',[vx,0,vz]); g.camRig.yaw=yaw; let dn=0; for(let k=0;k<200&&!G.found[id];k++){ const q=vz?-P.pos.z*Math.sign(-vz):(P.pos.x-X)*Math.sign(vx), t=zj; if(t!==null&&k>8){ if(!dn&&q>t-2.6){ T.set('A',true); dn=1; } else if(dn===1&&q>t){ T.set('A',false); dn=2; } } T.frame({rt:1}); } for(const k in T.BTN) T.set(k,false); return !!G.found[id]; };
+ok(ride('slagjump',0,.1,-8,Math.PI,0,-10,22.2),'Over the Slag'); ok(ride('clockoff',-49,5.1,-2,Math.PI/2,7,0,null),'Clocking Off'); ok(ride('ingotdrop',43,3.3,-51,-Math.PI/2,-7,0,-X*0-37),'Gold Reserves'); ok(ride('ingothop',0,.1,27,Math.PI,0,-10,-16.8),'Ingot Hop');
+// the gold hoodie
+const keep=g.goals.done; g.goals.done=Object.fromEntries(GOALS.filter(q=>!q.late).map(q=>[q.id,true])); ok(g.goals.whole&&g.goals.count<GOALS.length,'the gold hoodie needs only the first '+g.goals.count); g.goals.done=keep;
+// saves
+const s=JSON.parse(JSON.stringify(H.serialize())); H.load(undefined); ok(!H.s.met&&!H.card.visible&&H.s.medal===-1,'a save from before: Sal\'s waiting'); H.load(s); ok(H.s.medal===2&&H.card.visible&&H.card.material.map===H.kept,'a load puts it all back');
+const t0=performance.now(); H.start(); for(let k=0;k<200;k++) H.update(1/60); ok((performance.now()-t0)/200<1.2,`${((performance.now()-t0)/200).toFixed(2)} ms a frame`); H.stop();
+return out.join('\n');
+})()

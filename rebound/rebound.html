@@ -887,6 +887,13 @@ body.look-noir #game canvas { filter: grayscale(1) contrast(1.28) brightness(1.0
 #slamCard.place b { color: var(--cream); } #slamCard.place p { background: var(--ink); color: var(--yellow); } #slamCard.place.on { animation-duration: 3.9s; } #slamCard.prize b { color: var(--cyan); } #slamCard.prize p { background: var(--ink); color: var(--cream); }
 body.portrait #slamCard.who { top: auto; bottom: 21vh; } /* below the faces, above the subtitles */
 
+/* the Night Shift's furnace (js/shift.js): how hot, the line she sings over, and what the last puff was worth */
+#heatBar { position: relative; display: none; width: 190px; margin-top: 5px; font: 13px var(--head); text-align: center; white-space: nowrap; pointer-events: none; } #heatBar.on { display: block; }
+#heatBar div { position: relative; height: 20px; margin-top: 2px; border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; background: #2a1c2c; box-shadow: 3px 3px 0 rgba(26,18,32,.5); } #heatBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6a2a3a, #ff5a1f 55%, #ffd23f); transition: width .12s linear; } #heatBar u { position: absolute; left: 60%; top: 0; bottom: 0; width: 4px; background: #fff6dc; }
+#heatBar.sing b { animation: hum .5s ease-in-out infinite alternate; display: inline-block; } @keyframes hum { to { transform: translateY(-2px) scale(1.06); } } #heatBar::after { content: attr(data-t); position: absolute; right: 0; top: -2px; color: var(--ink); opacity: 0; } #heatBar.puff::after { animation: puffUp .9s ease-out; } @keyframes puffUp { 0% { opacity: 0; transform: translateY(12px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+body.portrait #heatBar { width: 150px; }
+#challenge #heatBar b { display: inline-block; font: 15px/1.2 var(--head); letter-spacing: 0; } body.chal-on #repPop { display: none; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -5540,7 +5547,7 @@ function buildWorks(scene, cw, B, M, h) {
   for (const [x, z] of [[-57.6, 12], [-57.6, -14], [57.6, 24], [57.6, -44]]) { add(new THREE.BoxGeometry(0.4, 3.4, 3.4), M.dark, x, 2, z); add(new THREE.BoxGeometry(0.44, 2.4, 2.4), hot, x, 2, z); }
   for (const z of [-20, -34]) for (const y of [8.6, 9.6]) add(new THREE.CylinderGeometry(0.28, 0.28, 116, 8).rotateZ(Math.PI / 2), y > 9 ? M.pipeRust : M.dark, 0, y, z); for (const x of [-30, -8, 26, 52]) for (const z of [-20, -34]) add(new THREE.CylinderGeometry(0.2, 0.24, 9.6, 8), M.dark, x, 4.8, z);
   ref.buckets = [-30, 8, 34].map((x, i) => { const g = new THREE.Group(); g.position.set(X(x), 9, -26.5); scene.add(g); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.1, 2, 16, 1, true), toon(0x4a4048, { side: THREE.DoubleSide })); c.position.y = -4; c.castShadow = true; g.add(c); const l = new THREE.Mesh(new THREE.CircleGeometry(1.36, 16).rotateX(-Math.PI / 2), molten); l.position.y = -3.3; g.add(l); for (const s of [-1, 1]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 5), toon(0x2a2530)); ch.position.set(1.3 * s, -1.6, 0); g.add(ch); } g.userData.ph = i * 2; return g; });
-  sign('GILT HOLDINGS', '#f6f2ea', '#b57c0c', X(0), 11.4, -63.8, 13, 2.2, 0, false); sign('IRONWORKS No. 9', '#2a1c24', '#ffb060', X(0), 9, 57.9, 9, 1.3, Math.PI, true); sign('NO SKATING', '#f6f2ea', '#c23b30', X(-20), 2.6, 57.85, 4, 1, Math.PI, false); sign('SLAG BOWL', '#2a1c24', '#ff8a2f', X(28), 1.9, 33, 5, 0.9, 0, true); for (const x of [26, 30]) add(new THREE.BoxGeometry(0.2, 1.8, 0.2), M.dark, x, 0.9, 32.9);
+  const his = [sign('GILT HOLDINGS', '#f6f2ea', '#b57c0c', X(0), 11.4, -63.8, 13, 2.2, 0, false)]; ref.his = his; /* these come down when the shift comes back (js/shift.js) */ sign('IRONWORKS No. 9', '#2a1c24', '#ffb060', X(0), 9, 57.9, 9, 1.3, Math.PI, true); his.push(sign('NO SKATING', '#f6f2ea', '#c23b30', X(-20), 2.6, 57.85, 4, 1, Math.PI, false)); sign('SLAG BOWL', '#2a1c24', '#ff8a2f', X(28), 1.9, 33, 5, 0.9, 0, true); for (const x of [26, 30]) add(new THREE.BoxGeometry(0.2, 1.8, 0.2), M.dark, x, 0.9, 32.9);
   h.addDecal(TX.graffiti(8), X(-26), 3, -63.95, 8, 4); h.addDecal(TX.graffiti(3), X(24), 3, -63.95, 8, 4);
   // the boilers of the hall floor: two pressure plates (js/clanky.js)
   ref.pads = [-16, 16].map((x) => { const g = new THREE.Group(); g.position.set(X(x), 0, HALL_Z + 3); scene.add(g); const a = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.2, 0.24, 24), toon(0x5a4a54)); a.position.y = 0.12; g.add(a); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 24), toon(0xffc93a, { cache: false })); b.position.y = 0.28; b.castShadow = true; g.add(b); return { g, cap: b, p: V3(X(x), 0, HALL_Z + 3), hit: false }; });
@@ -8649,6 +8656,8 @@ const MOODS = {
   wonder: { bpm: 76, prog: [[50, 57, 61, 66], [52, 56, 62, 66], [47, 54, 61, 66], [45, 52, 61, 64]], arp: '02345432', pad: 'triangle', pl: 'sine', cut: 1500, vol: 0.04, plv: 0.07, ring: 1.6, up: 0.9 },
   sly: { bpm: 108, prog: [[45, 52, 57, 60], [45, 53, 57, 62], [44, 52, 56, 62], [45, 52, 57, 60]], arp: '0..2.1.30..2..4.', pad: 'triangle', pl: 'triangle', cut: 500, vol: 0.03, plv: 0.09, ring: 0.22, hit: '....x...', hitF: 95 },
   menace: { bpm: 58, prog: [[33, 40, 45], [33, 40, 46], [32, 39, 45], [33, 40, 48]], arp: '.....3..', pad: 'sawtooth', pl: 'sine', cut: 260, vol: 0.09, plv: 0.05, ring: 2, up: 1.2, hit: 'x..x....', hitF: 52 },
+  tender: { bpm: 60, prog: [[55, 59, 62, 66], [52, 59, 62, 67], [48, 55, 59, 64], [50, 57, 60, 66]], arp: '0.2.3.2.4.3.2...', pad: 'sine', pl: 'triangle', cut: 800, vol: 0.05, plv: 0.06, ring: 1.8, up: 1.0 },
+  furnace: { bpm: 132, prog: [[43, 50, 55, 59], [48, 52, 55, 60], [50, 54, 57, 62], [43, 50, 55, 59]], arp: '0.4.3.4.', pad: 'sawtooth', pl: 'triangle', cut: 900, vol: 0.045, plv: 0.07, ring: 0.5, up: 0.05, hit: 'x.x.x.x.', hitF: 62 }, /* four hundred people humming */
   triumph: { bpm: 126, prog: [[48, 55, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 52, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [55, 60, 62, 67]], arp: '0.123.45', pad: 'sawtooth', pl: 'square', cut: 1300, vol: 0.035, plv: 0.028, ring: 0.35, up: 0.06, hit: 'x...x.x.', hitF: 75 },
 };
 // patterns: 16 steps. bass digits are semitone offsets from root.
@@ -13541,6 +13550,7 @@ class Missions {
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     { const a3 = this.g.act3?.objective(); if (a3) return a3; } // the story comes first
+    { const sh = this.g.shift?.objective(); if (sh) return sh; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
     { const a3 = this.g.act3?.objective(); if (a3) return a3; }
     { const cr = this.g.crown?.objective(); if (cr) return cr; }
@@ -13584,6 +13594,7 @@ class Missions {
     if (g.act3?.talk(id)) return;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
+    if (g.shift?.talk(id)) return;
     if (g.deliveries?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
@@ -14689,6 +14700,11 @@ const GOALS = [
   { id: 'boxhop', name: 'Boxcar Hop down the parked train at Junction Yard', reward: 90, at: [-1837, 99] },
   { id: 'gaps10', name: 'Find 10 different gaps', reward: 100, count: 10 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
+  // late: only there once the story's over, so the gold hoodie doesn't wait for them
+  { id: 'works', name: 'Go back to the Ironworks after the story', reward: 60, late: true, at: [-40, -120] },
+  { id: 'slagrail', name: 'Grind a Slag Rail over the molten channel', reward: 70, late: true, at: [3184, -26] },
+  { id: 'catwalk', name: 'Grind the Ironworks Catwalk Rail for 3 seconds', reward: 80, late: true, at: [3155, -30] },
+  { id: 'singer', name: 'Get gold on the Night Shift', reward: 150, late: true, at: [3190, 46] },
 ];
 
 class Goals {
@@ -14702,7 +14718,8 @@ class Goals {
   serialize() { return { done: this.done, prog: this.prog }; }
   load(s) { if (s) { this.done = s.done || {}; this.prog = s.prog || {}; } }
   get count() { return Object.keys(this.done).length; }
-  markers() { return GOALS.filter((q) => q.at && !this.done[q.id]).map((q) => ({ x: q.at[0], z: q.at[1] })); }
+  get whole() { return GOALS.every((q) => q.late || this.done[q.id]); }
+  markers() { const late = this.g.act3?.s.step === 'done'; return GOALS.filter((q) => q.at && !this.done[q.id] && (late || !q.late)).map((q) => ({ x: q.at[0], z: q.at[1] })); }
 
   complete(id) {
     if (this.done[id]) return;
@@ -14712,7 +14729,7 @@ class Goals {
     if (q.reward) g.boltCount += q.reward;
     g.hud.toast(`GOAL! ${q.name}${q.reward ? ` (+${q.reward} bolts)` : ''}`, 'good');
     g.audio.bigCollect(); g.input.rumble(0.5, 0.6, 260); g.celebrate();
-    if (this.count === GOALS.length) {
+    if (this.whole && !q.late) {
       g.hud.toast('Every City Goal done! Gold "Goal Getter" hoodie unlocked (Pause → Style)', 'good');
     }
     g.save();
@@ -14749,6 +14766,7 @@ class Goals {
     if (this.g.districts?.visited.yard) this.complete('yard');
     if (this.g.districts?.visited.flats) this.complete('flats');
     if (p.state === 'grind' && p.rail?.name === 'Hump Rail' && p.pos.y > 1.8) this.complete('humprail');
+    if (this.g.districts?.cur === 'works' && this.g.shift?.open) { this.complete('works'); if (p.state === 'grind' && p.rail?.name === 'Slag Rail' && Math.abs(p.pos.z + 26.5) < 2.2) this.complete('slagrail'); if (p.state === 'grind' && p.rail?.name === 'Catwalk Rail') { this.catT = (this.catT || 0) + dt; if (this.catT >= 3) this.complete('catwalk'); } else this.catT = 0; }
     if ((this.g.gaps?.count || 0) >= 10) this.complete('gaps10');
     if (this.g.entities.crackWall?.broken) this.complete('secret');
     if (this.g.entities.crackWalls?.[1]?.broken) this.complete('cistern');
@@ -15009,6 +15027,7 @@ const ROOF1 = box(-50.3, -25.7, 8.9, 10.5, -50.3, -35.6), ROOF2 = box(-22.3, -2.
 const ROOF3 = box(2.7, 22.3, 7.9, 9.5, -50.3, -35.6), ROOF4 = box(25.7, 50.3, 6.9, 8.5, -50.3, -35.6);
 const CANAL_FLOOR = box(-90, 90, -4.3, -2.6, -78, -62);
 const fb = (x0, x1, y0, y1, z0, z1) => box(x0 - 2688, x1 - 2688, y0, y1, z0 + 51, z1 + 51); // FLATS offset, see flats.js
+const wk = (x0, x1, y0, y1, z0, z1) => box(3200 + x0, 3200 + x1, y0, y1, z0, z1); // the Ironworks, see works.js
 const either = (a, b) => [(t, l) => (a(t) && b(l)) || (b(t) && a(l))];
 
 const GAPS = [
@@ -15088,6 +15107,10 @@ const GAPS = [
   { id: 'trench', name: 'Trench Hop', pts: 300, area: 'the Engine Shed (secret)', pair: either(box(-1938, -1902, -0.1, 0.5, 73.4, 77), box(-1938, -1902, -0.1, 0.5, 83, 88)), minDist: 6 },
   { id: 'cabhop', name: 'Boiler to Tender', pts: 450, area: 'the Engine Shed (secret)', rails: ['Boiler', 'Tender Rail'], near: [-1920, 72], nearR: 16 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
+  { id: 'slagjump', name: 'Over the Slag', pts: 500, area: 'the Ironworks', pair: either(wk(-6, 6, -0.1, 2.4, -23.6, -14), wk(-6, 6, -0.2, 2.4, -46, -29.4)), minDist: 6.5 },
+  { id: 'clockoff', name: 'Clocking Off', pts: 350, area: 'the Ironworks catwalk', from: wk(-53.2, -36.8, 4.6, 6.8, -63.2, 6.2), to: wk(-58, 0, -0.2, 0.7, -64, 30) },
+  { id: 'ingotdrop', name: 'Gold Reserves', pts: 300, area: 'the Ironworks ingot stack', from: wk(34.8, 45.2, 3.0, 5, -56.2, -45.8), to: wk(18, 58, -0.2, 0.7, -64, -31), minDist: 3.5 },
+  { id: 'ingothop', name: 'Ingot Hop', pts: 250, area: 'the Ironworks gate', pair: either(wk(-2, 2, -0.1, 1.5, 15.6, 21.5), wk(-2, 2, -0.2, 1.5, 4.5, 10.4)), minDist: 5.5 },
 ];
 
 class Gaps {
@@ -18056,7 +18079,7 @@ const SPOTS = [
   ['Skatepark deck (drop-in)', 21.7, 2.85, 0, Math.PI / 2],
 ];
 // story chapters: sets everything before it as done, then starts it (js/act3.js)
-const CHAPTERS = [['Act 3: the Gilding', 'gold'], ['Act 3: the contract', 'offer'], ['Act 3: the Crown ceremony', 'crown'], ['Act 3: Kip alone (the chase)', 'chase'], ['Act 3: Nana\'s story', 'reveal'], ['Act 3: favours', 'rally'], ['Act 3: the gate', 'gate'], ['Finale: the Ironworks', 'works'], ['Finale: Clanky Reborn', 'clanky'], ['Finale: phase two (Moxie\'s back)', 'clanky2'], ['The ending', 'end'], ['Credits', 'credits']];
+const CHAPTERS = [['Act 3: the Gilding', 'gold'], ['Act 3: the contract', 'offer'], ['Act 3: the Crown ceremony', 'crown'], ['Act 3: Kip alone (the chase)', 'chase'], ['Act 3: Nana\'s story', 'reveal'], ['Act 3: favours', 'rally'], ['Act 3: the gate', 'gate'], ['Finale: the Ironworks', 'works'], ['Finale: Clanky Reborn', 'clanky'], ['Finale: phase two (Moxie\'s back)', 'clanky2'], ['The ending', 'end'], ['After the story: the Night Shift', 'shift'], ['Credits', 'credits']];
 const FORMS = ['rubber', 'heavy', 'sticky', 'crystal'];
 
 class Dev {
@@ -18130,6 +18153,7 @@ class Dev {
     A.s = { step: '', offer: '', fav: {}, prog: {}, valves: {}, falls: 0, kept: null, loaner: false }; const late = ['chase', 'reveal', 'rally', 'gate', 'works', 'clanky', 'clanky2', 'end'].includes(k); if (late || k === 'crown') g.crown.s.wins = Math.max(1, g.crown.s.wins || 0); if (late) { A.takeMoxie(); g.tod.set('night', true); A.s.offer = 'walked'; } else if (g.tod.mode !== 'dusk') g.tod.set('dusk', true);
     if (['rally', 'gate', 'works', 'clanky', 'clanky2', 'end'].includes(k)) { A.s.loaner = true; A.mask(); } const go = (x, z, yaw = 0) => this.teleport(x, 0.05, z, yaw, name); A.wait = 0;
     if (k === 'gold') go(-14, 6); else if (k === 'offer') { A.go('gilded'); G.begin(true); G.s.done = { plaza: 1, docks: 1 }; G.paint(); go(-14, 14); } else if (k === 'crown') { A.go('crown'); go(-9, 4); } else if (k === 'chase') { A.go('chase'); go(-5.6, 8.6, Math.PI); } else if (k === 'reveal') { A.go('reveal'); go(5, 12); } else if (k === 'rally') { A.go('rally'); go(5, 12); } else if (k === 'gate') { A.go('gate'); go(-40, -108, Math.PI); }
+    else if (k === 'shift') { A.freeMoxie(); A.s.loaner = false; A.s.valves = { 0: 1, 1: 1, 2: 1 }; A.go('done'); g.works.clanky.phase = 'over'; g.tod.dawn = true; g.tod.set('dawn', true); g.shift.refresh(); this.teleport(3200, 0.05, 50, Math.PI, name); }
     else if (k === 'credits') { A.go('done'); g.tod.dawn = true; g.tod.set('dawn', true); go(5, 12); A.credits(); }
     else { A.go('works'); if (k !== 'works') { A.s.valves = { 0: 1, 1: 1, 2: 1 }; A.s.met = true; } if (k === 'clanky2' || k === 'end') { A.freeMoxie(); A.s.boss = { cage: 0, pads: [0, 0], hits: 2, phase: 2 }; } if (k === 'works') A.enterWorks(); else this.teleport(3200, 0.05, k === 'end' ? -86 : -74, Math.PI, name); if (k === 'end') { A.s.step = 'clanky'; g.works.clanky.phase = 'over'; A.sceneEnding(); } }
     g.hud.forms(g.player.mode, g.player.unlocked);
@@ -18377,7 +18401,7 @@ class Rep {
   // every activity in the game, and what it's worth. [what, points now, points in all]
   table() {
     const g = this.g, M = g.missions.s, a = ['', 'gilded', 'crown', 'chase', 'reveal', 'rally', 'gate', 'works', 'clanky', 'done'].indexOf(g.act3?.s.step || ''), st = (M.moe === 'done') + (M.tower === 'done') + (M.galleria === 'done') + !!g.lux.s.got + !!g.boss.s.beaten + Math.max(0, a) * 5 / 9, c = g.entities.counts(), medals = (o) => Object.values(o || {}).reduce((n, q) => n + (q.medal ?? -1) + 1, 0);
-    return [['Story', st * 70, 700], ['Rivals', g.sessions.cleared * 20 + (g.skate.s.wins ? 20 : 0) + (M.cal === 'done' ? 15 : 0), g.sessions.list.length * 20 + 35], ['Concrete Crown', g.crown.s.wins ? 60 : 0, 60], ['City goals', g.goals.count * 6, GOALS.length * 6], ['Gaps', g.gaps.count * 2, GAPS.length * 2], ['Secret tapes', c.tapes * 10, c.tapesTotal * 10], ['Two-Minute Runs', medals(g.runs.s) * 8 + g.runs.spotGoals * 5, Object.keys(g.runs.s).length * 24 + g.runs.spotGoalTotal * 5], ['Deliveries', medals(g.deliveries.s.jobs) * 4, g.deliveries.total * 12],
+    return [['Story', st * 70, 700], ['Night Shift', g.shift.golds * 15, 45], ['Rivals', g.sessions.cleared * 20 + (g.skate.s.wins ? 20 : 0) + (M.cal === 'done' ? 15 : 0), g.sessions.list.length * 20 + 35], ['Concrete Crown', g.crown.s.wins ? 60 : 0, 60], ['City goals', g.goals.count * 6, GOALS.length * 6], ['Gaps', g.gaps.count * 2, GAPS.length * 2], ['Secret tapes', c.tapes * 10, c.tapesTotal * 10], ['Two-Minute Runs', medals(g.runs.s) * 8 + g.runs.spotGoals * 5, Object.keys(g.runs.s).length * 24 + g.runs.spotGoalTotal * 5], ['Deliveries', medals(g.deliveries.s.jobs) * 4, g.deliveries.total * 12],
       ['Exploring', g.places.found * 2 + g.spots.found * 5 + g.lore.found * 2, g.places.total * 2 + g.spots.total * 5 + g.lore.total * 2], ['Letters, photos and tags', g.letters.found * 12 + g.photos.found * 12 + g.tags.found * 4, g.letters.total * 12 + g.photos.total * 12 + g.tags.total * 4], ['Friends', g.locals.met * 4 + g.pets.found * 2 + Object.keys(this.s.signed).length * 5, g.locals.total * 4 + g.pets.total * 2 + FANS.length * 5], ['Building', g.diy.poured * 12, g.diy.total * 12], ['The Galleria', g.mall.count * 12 + (g.arcade.s.won ? 15 : 0), g.mall.total * 12 + 15], ['Coins', c.bolts * 0.15, c.boltsTotal * 0.15]];
   }
   get points() { return Math.round(this.table().reduce((n, q) => n + q[1], 0)); }
@@ -18483,6 +18507,8 @@ const ROUTES = [
   { name: 'the boardwalk', area: 'pier', pts: [[962, 110], [962, 146], [1001, 146], [1001, 110]], loop: true, n: 5 },
   { name: 'the tide line', area: 'pier', pts: [[1054, 84], [1054, 118]], loop: false, n: 2, go: 'jog' },
   { name: 'the pier', area: 'pier', pts: [[1040, 130.4], [1062, 130.4]], loop: false, n: 2, y: 9 },
+  { name: 'the works yard', area: 'works', pts: [[3166, -13.5], [3192, -13.5]], loop: false, n: 2, need: ['shift', 'shift'] }, // back on the night shift (js/shift.js)
+  { name: 'the north yard', area: 'works', pts: [[3178, -51.5], [3222, -51.5]], loop: false, n: 2, need: ['shift', 'shift'] },
   { name: 'the dam road', area: 'dam', pts: [[1772, -121], [1880, -121]], loop: false, n: 2 },
   { name: 'the pool deck', area: 'dam', pts: [[1825, -103], [1861, -103], [1861, -81], [1825, -81]], loop: true, n: 2 },
   { name: 'the brick plaza', area: 'hill', pts: [[-1052, -93.5], [-978, -93.5], [-978, -82], [-1052, -82]], loop: true, n: 4 },
@@ -18529,6 +18555,8 @@ const SPOTS = [
   [-71.4, 1.2, 1.4, 'talk', { need: 3, area: 'mall', grp: 8, held: 62 }], [-70.4, 1.7, -2, 'talk', { need: 3, area: 'mall', grp: 8, strap: 55 }], [-87, 13, 2.6, 'busk', { need: 4, area: 'mall', strap: 57, hat: 23, sp: 8 }], [-85.8, 10.9, -0.6, 'dance', { need: 5, area: 'mall', bottom: 50 }], [-88.6, 11.2, 0.8, 'clap', { need: 4, area: 'mall' }], [-63.6, 5.6, 0.9, 'clip', { need: 7, area: 'mall', held: 65, top: 45 }],
   // Rust Flats: people who come out here for the quiet
   [-2571, 126.4, 0.5, 'talk', { grp: 9, hat: 24, top: 41 }], [-2570.2, 127.5, -2.4, 'talk', { grp: 9, held: 61, top: 47 }], [-2600.6, 111.4, PI, 'clip', { held: 65, top: 41, hat: 20 }], [-2579.2, 122.4, -PI / 2, 'watch', { held: 77, hat: 31 }], [-2579, 126, -PI / 2, 'film', { held: 66 }], [-2632, 62, 0.6, 'kite', { kid: 1, hat: 20 }], [-2634.6, 60.6, 0.8, 'point', { hat: 23 }], [-2646, 74, 2.2, 'busk', { strap: 57, hat: 20 }], [-2592, 41, 0.2, 'sweep', { held: 64, top: 47, hat: 24 }], [-2572, 40.6, -0.4, 'read', { strap: 58, hat: 23 }], [-2790, 8, 2.9, 'eat', { held: 74 }], [-2788.6, 8.4, 3.0, 'watch', { hat: 21 }], [-2786, 7.2, 3.1, 'film', { held: 66 }],
+  // the Ironworks, once it's theirs again (js/shift.js)
+  ...[[-17.4, 53.4, 0.3, 'clip', { top: 41, held: 65 }], [11, 50.4, 2.6, 'talk', { grp: 21, top: 47, held: 61 }], [12, 49.2, -0.7, 'talk', { grp: 21, top: 41 }], [13.2, 50.6, -1.9, 'talk', { grp: 21, top: 47 }], [-35, 47, 1.2, 'eat', { top: 47, held: 74 }], [-33.6, 47.8, -2.1, 'eat', { top: 41, held: 74 }], [-34, -15.4, 0.6, 'sweep', { top: 41, held: 64 }], [23, 32.2, PI, 'film', { kid: 1, held: 0 }], [31.6, 32.4, PI, 'clap', { top: 47 }], [-6.6, -60.6, 0.4, 'lean', { top: 41, held: 61 }], [9, -86, -2.62, 'photo', { held: 66, top: 47 }], [-12, -84, 2.5, 'point', { top: 41 }]].map(([x, z, yaw, act, o]) => [3200 + x, z, yaw, act, { need: 'shift', hat: o.kid ? 20 : 24, ...o }]),
   // Saltwater Pier: the kiosk, the beach, the end of the pier
   [983, 93.2, 0, 'wait', { hat: 23 }], [984.6, 93.0, 0.1, 'eat', { held: 67, kid: 1 }], [1022, 112, PI / 2, 'lie', { strap: 78, eyes: 36 }], [1024.5, 114.4, PI / 2, 'lie', { strap: 78, eyes: 36, bottom: 0 }], [1035, 147, 2.4, 'dig', { kid: 1, hat: 23 }], [1036.4, 146.2, -2, 'dig', { kid: 1 }], [1049, 151, PI / 2, 'surfer', { held: 75, eyes: 36 }], [1096.4, 119, PI / 2, 'fish', { held: 70, hat: 23, y: 9 }], [1096.4, 125, PI / 2, 'fish', { held: 70, hat: 20, y: 9 }], [1000.5, 151, 1.4, 'film', { held: 66, hat: 23 }], [975, 136, -0.6, 'busk', { strap: 57, hat: 36, eyes: 36 }], [976.4, 138.4, -2.6, 'dance', { bottom: 50 }],
   // Coyote Dam: the filling station, the motel pool, tourists
@@ -18618,7 +18646,7 @@ class Townsfolk {
       rt.segs = segs; rt.len = len; const go = rt.go || 'walk';
       for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, need: rt.need?.[k], s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
     }
-    const seats = {}; for (const [x, z, yaw, act, o = {}] of [...SPOTS, ...FAN_SPOTS]) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.fan !== undefined) { p.shirt.set(0xf29d2a); p.acc.set(0xf29d2a); } if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
+    const seats = {}; for (const [x, z, yaw, act, o = {}] of [...SPOTS, ...FAN_SPOTS]) { const p = mk({ x, z, yaw, home: yaw, act, area: x > 2600 ? 'works' : x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.fan !== undefined) { p.shirt.set(0xf29d2a); p.acc.set(0xf29d2a); } if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
     for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, this.topOf(p)); // ground heights for the standers
     this.check(); this.build();
   }
@@ -18663,7 +18691,7 @@ class Townsfolk {
 
   // a big banked combo near people: they cheer
   // somebody who only turns up once a shop (or enough of them) is open
-  away(p) { const m = this.g.mall; if (p.need === undefined) return false; if (p.need === 'rep3') return !(this.g.rep?.rank >= 3); return !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
+  away(p) { const m = this.g.mall; if (p.need === undefined) return false; if (p.need === 'rep3') return !(this.g.rep?.rank >= 3); if (p.need === 'shift') return this.g.act3?.s.step !== 'done'; return !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
   onBank(score) {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
@@ -19267,6 +19295,7 @@ const HATS = {
   pigeon: () => [[sph(0.12).scale(0.95, 0.9, 1.35).translate(0, 0.1, 0), 0x8a92a6], [sph(0.066).translate(0, 0.225, 0.115), 0x6a7690], [sph(0.05).scale(1.1, 0.6, 1).translate(0, 0.17, 0.115), 0x4fa08a], [cone(0.018, 0.05, 6).rotateX(PI / 2).translate(0, 0.222, 0.195), 0xe8b05a], ...[-1, 1].flatMap((s) => [[sph(0.012).translate(0.045 * s, 0.24, 0.155), 0xff7a2f], [sph(0.1).scale(0.35, 0.65, 1.25).translate(0.1 * s, 0.11, -0.03), 0x6a7288]]), [box(0.1, 0.02, 0.16).rotateX(-0.25).translate(0, 0.1, -0.22), 0x4a5264]],
   bellhop: () => [[cyl(0.17, 0.18, 0.17, 18).translate(0, 0.09, 0), 0xc8323c], [cyl(0.174, 0.182, 0.035, 18, true).translate(0, 0.03, 0), 0xffd23f], [cyl(0.172, 0.172, 0.02, 18).translate(0, 0.178, 0), 0xa82832], [sph(0.02).translate(0, 0.195, 0), 0xffd23f], [tor(0.2, 0.008, 14, PI).rotateZ(PI).translate(0, 0.0, 0.03), 0x2a2430]],
   fanears: () => [[tor(0.262, 0.022, 18, PI).translate(0, -0.12, 0), 0x2a2430], ...[-1, 1].flatMap((s) => [[sph(0.075).scale(1, 3.2, 0.5).rotateZ(-0.12 * s).translate(0.1 * s, 0.34, 0.05), 0x7a5ab0], [sph(0.045).scale(1, 3.6, 0.35).rotateZ(-0.12 * s).translate(0.1 * s, 0.34, 0.082), 0xff7a96]])],
+  shift: () => [[sph(0.275).scale(1, 0.72, 1).translate(0, 0.02, 0), 0xff8a2f], [cyl(0.36, 0.36, 0.028, 20).translate(0, 0.0, 0.03), 0xff8a2f], [cyl(0.03, 0.03, 0.46, 8).rotateX(PI / 2).translate(0, 0.21, 0), 0xffb060], [cyl(0.075, 0.075, 0.07, 14).rotateX(PI / 2).translate(0, 0.1, 0.27), 0xc8ccd8], [cyl(0.058, 0.058, 0.02, 14).rotateX(PI / 2).translate(0, 0.1, 0.312), 0xfff0b0]],
   guard: () => [[cyl(0.265, 0.21, 0.1, 18).translate(0, 0.11, 0), 0x2f4a7a], [cyl(0.212, 0.222, 0.07, 18).translate(0, 0.03, 0), 0x1c2a4a], [cyl(0.17, 0.17, 0.02, 14).scale(1, 1, 0.9).rotateX(0.3).translate(0, 0.0, 0.2), 0x14161f], [cyl(0.05, 0.05, 0.015, 6).rotateX(PI / 2).translate(0, 0.1, 0.245), 0xffd23f]],
 };
 const cv = (f) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; f(c.getContext('2d'), 256, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
@@ -19280,10 +19309,10 @@ const PAINT = {
 const css = (h) => '#' + h.toString(16).padStart(6, '0');
 // [id, name, price, a line about it, colours for its swatch]; price 0: can't be bought, only won
 const ITEMS = {
-  hat: [['cap', 'Ball Cap', 40, 'Goes with everything. Goes on everyone.', '#3f8fd4'], ['beanie', 'Bobble Hat', 50, 'Warm ears. Well, the bit between them.', '#e0504a'], ['bucket', 'Bucket Hat', 60, 'Not a bucket. We checked.', '#5fae7b'], ['phones', 'Headphones', 80, 'Not plugged into anything.', '#ff4fa3'], ['cone', 'Traffic Cone', 90, 'Found it like this, honest.', '#ff7a1a'], ['pot', 'Soup Pot', 110, 'Protective. Smells of soup.', '#b8bcc8'], ['prop', 'Propeller Cap', 140, 'It spins. That is all it does. It is enough.', 'conic-gradient(#e0504a,#ffd23f,#3f8fd4,#5fae7b,#e0504a)'], ['pigeon', 'A Pigeon', 200, 'She just sits there. We think she likes you.', '#8a92a6'], ['bellhop', 'Night Manager', 0, 'Won at Arcadia: 1,500 on Boing Hotel.', '#c8323c'], ['guard', "Penny's Spare", 0, 'For whoever brought the whole mall back.', '#2f4a7a'], ['fanears', 'Fan-Made Ears', 0, 'Ears for a boy with ears. From the fan club. It was a sofa.', '#6b4b9f']],
+  hat: [['cap', 'Ball Cap', 40, 'Goes with everything. Goes on everyone.', '#3f8fd4'], ['beanie', 'Bobble Hat', 50, 'Warm ears. Well, the bit between them.', '#e0504a'], ['bucket', 'Bucket Hat', 60, 'Not a bucket. We checked.', '#5fae7b'], ['phones', 'Headphones', 80, 'Not plugged into anything.', '#ff4fa3'], ['cone', 'Traffic Cone', 90, 'Found it like this, honest.', '#ff7a1a'], ['pot', 'Soup Pot', 110, 'Protective. Smells of soup.', '#b8bcc8'], ['prop', 'Propeller Cap', 140, 'It spins. That is all it does. It is enough.', 'conic-gradient(#e0504a,#ffd23f,#3f8fd4,#5fae7b,#e0504a)'], ['pigeon', 'A Pigeon', 200, 'She just sits there. We think she likes you.', '#8a92a6'], ['bellhop', 'Night Manager', 0, 'Won at Arcadia: 1,500 on Boing Hotel.', '#c8323c'], ['guard', "Penny's Spare", 0, 'For whoever brought the whole mall back.', '#2f4a7a'], ['shift', 'Night Shift Hat', 0, 'For the best noise in nine years. The lamp works.', '#ff8a2f'], ['fanears', 'Fan-Made Ears', 0, 'Ears for a boy with ears. From the fan club. It was a sofa.', '#6b4b9f']],
   shoe: [['banana', 'Bananas', 40, 'Ironically, very grippy.', '#ffd23f', 0xffd23f], ['midnight', 'Midnights', 40, 'Hides the scuffs. All of them.', '#2a2a3a', 0x2a2a3a], ['mint', 'Mints', 50, 'Fresh. Stays fresh for a day.', '#7ae0c0', 0x7ae0c0], ['grape', 'Grapes', 50, 'He matches himself now.', '#8a5ac8', 0x8a5ac8], ['odd', 'Odd Pair', 80, 'One of each. Half price would be fair. It is not half price.', 'linear-gradient(90deg,#35d6e8 50%,#ff4fa3 50%)', 0x35d6e8, 0xff4fa3], ['gold', 'Good As Gold', 220, 'Not Gilt gold. Your gold.', '#e8b030', 0xe8b030], ['locals', 'Locals Only', 0, 'You have to be from here. You are from here.', '#fff3dc', 0xfff3dc, 0x35d6e8]],
   moxie: [['gum', 'Bubblegum', 60, 'She picked it herself. She would not stop picking it.', '#ff7ab8'], ['hoop', 'Court Special', 60, 'Regulation size. Irregular attitude.', '#e8803a'], ['melon', 'Watermelon', 70, 'Please stop trying to cut her open.', '#7ac85a'], ['eight', 'Eight Ball', 80, 'Ask her anything. She says boing.', '#1c1a22'], ['tabby', 'Tabby', 90, 'The cats are very confused.', '#f0a04a'], ['globe', 'Small World', 110, 'Mostly water. Bit of cheek.', '#3f8fd4'], ['disco', 'Disco', 160, 'Saturday night, every night.', 'conic-gradient(#e8f0ff,#ff9ad0,#9af0ff,#fff6c8,#e8f0ff)'], ['space', 'Deep Space', 200, 'She came from up there. Might as well look it.', '#2a1f60'], ['legend', 'Legend', 0, 'Same as the balloon. She has seen the balloon.', 'conic-gradient(#ffd23f,#fff3dc,#ffd23f,#f29d2a,#ffd23f)']],
-  trail: [['sunset', 'Sunset', 60, 'Orange, gold, pink. In that order.', 'linear-gradient(90deg,#ff7a2f,#ffd23f,#ff4fa3)', 0xff7a2f, 0xffd23f, 0xff4fa3], ['mintt', 'Spearmint', 60, 'Leaves the street smelling lovely.', '#6affc0', 0x4affb0, 0xa0ffd8, 0x3ff2d6], ['lava', 'Lava', 90, 'Do not stand behind him.', '#ff3a1a', 0xff2a10, 0xffb030, 0xff5a20], ['ghost', 'Ghost', 90, 'Pale, quiet, a bit cold.', '#c8dcff', 0xb0c8ff, 0xffffff, 0x90a8ff], ['violet', 'Ultraviolet', 110, 'You can nearly hear it.', '#9a4aff', 0x8a3aff, 0xff5aff, 0x5a5aff], ['bow', 'Rainbow', 240, 'All of them. At once. Always.', 'linear-gradient(90deg,#e0504a,#ffd23f,#5fae7b,#3f8fd4,#8a5ac8)', 'hot'], ['chalk', 'Chalk Dust', 0, 'Off a mural. Somebody painted a mural.', '#fff3dc', 0xfff0d8, 0xffc080, 0xffb0d0]],
+  trail: [['sunset', 'Sunset', 60, 'Orange, gold, pink. In that order.', 'linear-gradient(90deg,#ff7a2f,#ffd23f,#ff4fa3)', 0xff7a2f, 0xffd23f, 0xff4fa3], ['mintt', 'Spearmint', 60, 'Leaves the street smelling lovely.', '#6affc0', 0x4affb0, 0xa0ffd8, 0x3ff2d6], ['lava', 'Lava', 90, 'Do not stand behind him.', '#ff3a1a', 0xff2a10, 0xffb030, 0xff5a20], ['ghost', 'Ghost', 90, 'Pale, quiet, a bit cold.', '#c8dcff', 0xb0c8ff, 0xffffff, 0x90a8ff], ['violet', 'Ultraviolet', 110, 'You can nearly hear it.', '#9a4aff', 0x8a3aff, 0xff5aff, 0x5a5aff], ['bow', 'Rainbow', 240, 'All of them. At once. Always.', 'linear-gradient(90deg,#e0504a,#ffd23f,#5fae7b,#3f8fd4,#8a5ac8)', 'hot'], ['ember', 'Embers', 0, 'A bit of the furnace came home on his wheels.', 'linear-gradient(90deg,#3a1a10,#ff5a1f,#ffd27a)', 0xff7a2a, 0xffd27a, 0xff4a1a], ['chalk', 'Chalk Dust', 0, 'Off a mural. Somebody painted a mural.', '#fff3dc', 0xfff0d8, 0xffc080, 0xffb0d0]],
   look: [['noir', 'NOIR NIGHTS', 80, 'It was raining. It is always raining.', '#8a8a8a'], ['dream', 'SOFT FOCUS', 80, 'Everything is a flashback.', '#ffc8e0'], ['cam', 'HOME MOVIE', 100, 'Somebody\'s dad is filming.', '#5a8a6a'], ['bleach', 'ENDLESS SUMMER', 100, 'Left on the dashboard since June.', '#f0d090'], ['pop', 'SATURDAY CARTOON', 120, 'Colours turned up. Then up again.', 'linear-gradient(90deg,#ff2a6a,#2ad0ff,#ffe020)']],
 };
 const KINDS = { hat: ['Hats', 'His own two ears'], shoe: ['Shoes', 'The old reds'], moxie: ["Moxie's paint", 'Her own blue'], trail: ['Trails', 'The usual'], look: ['Tapes', 'No tape in'] };
@@ -19582,6 +19611,11 @@ const SEE = {
     lines: [[K, 'No trains. Just everywhere the trains used to go.', { pose: 'read' }], [X, '*vmm?*', { t: 1.1, sfx: 'ask' }], [K, 'They\'re not coming back. So I guess it\'s ours.', { pose: 'shrug' }]] },
   flats: { name: 'RUST FLATS', sub: 'The far side of everything', a: [V3(-2664, 2.4, 56), V3(-2640, 6, 92), V3(-2674, 4.4, 62), V3(-2646, 6, 92), 54], b: [V3(-2806, 2, 40), V3(-2802, 5.4, -6), V3(-2802, 3.2, 26), V3(-2802, 5.6, -6), 50],
     lines: [[K, 'Somebody built half a road, looked at it, and went home.', { pose: 'read' }], [X, '*boing.*', { t: 1.1, sfx: 'boing' }], [K, '...Yeah. I like it here too.', { pose: 'say' }]] },
+  // the Ironworks twice: on his own in the story, and again once the old crew has it back (js/shift.js)
+  works: { solo: true, mood: 'menace', name: 'THE IRONWORKS', sub: 'Property of Gilt Holdings. For now', a: [V3(3172, 13, 56), V3(3204, 1, -18), V3(3180, 9, 46), V3(3204, 2, -40), 54], b: [V3(3186, 2.2, -8), V3(3212, 0, -30), V3(3196, 2.8, -11), V3(3208, 1, -60), 50],
+    lines: [[K, 'It\'s just a factory. It\'s only a factory. It\'s a factory full of LAVA.', { pose: 'startle' }], [K, 'Okay, Moxie. Make a noise. Any noise.', { pose: 'wary' }]] },
+  works2: { mood: 'warm', name: 'IRONWORKS No. 9', sub: 'Under old management', a: [V3(3188, 5, -44), V3(3199, 9.5, -64), V3(3192, 3, -47), V3(3200, 9, -64), 50], b: [V3(3222, 10, 54), V3(3192, 1, 34), V3(3212, 6, 56), V3(3190, 1.4, 46), 54],
+    lines: [[K, 'They fixed the SIGN.', { pose: 'point' }], [X, '*boing!*', { t: 1.2, sfx: 'boing' }], [K, 'Somebody\'s blowing a whistle at us. I think we\'re late.', { pose: 'wary' }]] },
 };
 
 // what Kip says to the prize, and how the rival takes losing (REACT)
@@ -19608,27 +19642,27 @@ class Film {
 
   get calm() {
     const g = this.g, P = g.player; return g.state === 'play' && !this.hold && !g.dlg && !g.cine.on && !g.talking && !g.opening?.hush && !g.shopCard?.on && !g.sessions?.active && !g.runs?.active && !g.deliveries?.active && !g.crown?.active && !g.skate?.active && !g.missions.challenge && !g.act3?.chase && !g.act3?.busy
-      && !g.moxie.away && !g.combo.active && P.state === 'ground' && !P.locked && !P.carrying && !g.playground?.building;
+      && (!g.moxie.away || g.districts.current.id === 'works') && !g.combo.active && P.state === 'ground' && !P.locked && !P.carrying && !g.playground?.building;
   }
   update(dt) {
-    const id = this.g.districts.current.id, S = SEE[id]; if (!S || this.s.seen[id]) return;
+    let id = this.g.districts.current.id; if (id === 'works') { const st = this.g.act3.s; if (st.step === 'done') id = 'works2'; else if (st.step !== 'works' || Object.keys(st.valves || {}).length) return; } const S = SEE[id]; if (!S || this.s.seen[id]) return;
     if (!this.calm || !this.out(id)) { this.still = 0; return; }
     if ((this.still += dt) > 0.35) { this.still = 0; this.see(id); }
   }
   // clear of the tunnel he came in by
-  out(id) { const p = this.g.player.pos, x = { pier: p.x - 958, canyon: p.x - 1758, hill: -958 - p.x, yard: -1758 - p.x, flats: -2558 - p.x }[id]; return x > 6; }
+  out(id) { const p = this.g.player.pos, x = id.startsWith('works') ? 9 : { pier: p.x - 958, canyon: p.x - 1758, hill: -958 - p.x, yard: -1758 - p.x, flats: -2558 - p.x }[id]; return x > 6; }
 
   see(id) {
     const g = this.g, Q = SEE[id], S = g.scenes, P = g.player, was = { mode: P.mode, pos: P.pos.clone(), vel: P.vel.clone(), yaw: P.yaw }, f = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), sd = V3(f.z, 0, -f.x); this.s.seen[id] = true; let said = false;
     // whichever side of him has room for her, and for the camera in front
     const roomy = (d, n) => (g.world.raycast?.(was.pos.clone().add(V3(0, 0.8, 0)), d, n + 0.5) ?? 9) > n; const m = roomy(sd, 1.8) ? 1 : -1; let front = f.clone(); for (const a of [0.45, -0.45, 1.2, -1.2, 2.2, -2.2]) { const d = f.clone().applyAxisAngle(V3(0, 1, 0), a); if (roomy(d, 3.6)) { front = d; break; } }
-    S.stage(was.pos, Math.atan2(front.x, front.z) - 0.35, was.pos.clone().addScaledVector(sd, 1.35 * m));
+    const solo = g.moxie.away; if (solo) { P.setMode('foot', true); P.pos.copy(was.pos); P.vel.set(0, 0, 0); P.yaw = Math.atan2(front.x, front.z) - 0.35; P.state = 'ground'; } else S.stage(was.pos, Math.atan2(front.x, front.z) - 0.35, was.pos.clone().addScaledVector(sd, 1.35 * m));
     const lines = [['~', '', { t: 3.5 }], ['~', '', { t: 3.3 }], ...Q.lines.map(([w, t, o]) => [w, t, { ...o }])];
-    g.cine.play({ id: 'see_' + id, lines, camera: (dt, i, t) => {
-      S.park(lines[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.4 : 0);
+    g.cine.play({ id: 'see_' + id, mood: Q.mood || 'wonder', lines, camera: (dt, i, t) => {
+      if (!solo) S.park(lines[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.4 : 0);
       if (i === 0) { if (!said) { said = true; g.cine.title(Q.name, Q.sub, 'who place'); } g.cine.glide(Q.a, t, 4.2); } else if (i === 1) g.cine.glide(Q.b, t, 4);
       else if (lines[i][0] === X) g.cine.frame(S.mox.clone().add(V3(0, 0.1, 0)), front, 1.8, 0.1, t); else g.cine.frame(S.head(i === 2 ? 1.0 : 1.12), front.clone().addScaledVector(sd, (i === 2 ? 0.25 : -0.3) * m).normalize(), i === 2 ? 2.7 : 2.0, 0.05, t);
-    }, onDone: () => { S.end(); P.pos.copy(was.pos); P.yaw = was.yaw; if (was.mode !== 'foot' && was.mode !== P.mode) P.setMode(was.mode, true); P.vel.copy(was.vel).multiplyScalar(0.85); g.camRig.snap(P); g.save(); } });
+    }, onDone: () => { if (!solo) S.end(); P.pos.copy(was.pos); P.yaw = was.yaw; if (was.mode !== 'foot' && was.mode !== P.mode) P.setMode(was.mode, true); P.vel.copy(was.vel).multiplyScalar(0.85); g.camRig.snap(P); g.save(); } });
   }
 
   confetti(at, n) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 5, 3 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 1.5, -0.6 - Math.random(), (Math.random() - 0.5) * 1.5), COL[Math.floor(Math.random() * 6)], 2.4, 1.6, 0.8, 1); }
@@ -19684,6 +19718,160 @@ class Film {
 return { SEE, Film };
 })();
 
+// ---- js/shift.js
+const __m_shift = (function () {
+"use strict";
+// THE NIGHT SHIFT: what the Ironworks is for once the story's over. The old crew clocks back in, Gilt's signs come down,
+// and Sal, the night foreman, has a job going: ninety seconds to keep the furnace SINGING.
+//   The furnace has a heat, 0 to 100, and it's always falling. Riding over a bellows puffs it up (each needs a rest after),
+//   banking a combo feeds it by the size of the combo, and it stops falling while Kip is grinding or in a manual.
+//   Over 60 it sings, and the seconds of singing are the score: bronze, silver, gold.
+// Two losses change nothing; after that it cools a little slower each time (the same kindness as js/sessions.js).
+// The first bronze is a scene: Sal has kept every time card, and one of them is Kip's.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { bakeGroup } = __m_builder;
+const { M, ol, S, cap, shade, eye } = __m_cast;
+const { G, box, cyl, cone, tor, rot, two, arm, leg, brow, actor, ink, white, gold } = __m_crew;
+const { signTexture } = __m_textures;
+const { OX } = __m_works;
+const { clamp, damp } = __m_util;
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
+const TIERS = [['Bronze', 10, 40], ['Silver', 28, 60], ['Gold', 55, 100]], SING = 60, LONG = 90;
+// the bellows: x, height, z in the works' own coordinates, and how much puff
+const BELLOWS = [[0, 0, 35, 16], [-24, 0, 18, 16], [-28, 0, -8, 16], [0, 0, -7, 16], [52, 0, -10, 16], [50, 0, 36, 16], [0, 0, -42, 16], [25, 0, -54, 16], [-45, 5, -30, 28]];
+const SAL_AT = V3(OX - 9.5, 0, 46), RACK = V3(OX - 13, 2.05, 57.9), REST = 9;
+
+// SAL: a fire salamander. Night foreman, forty years. Has never once been cold
+function salModel() {
+  const g = G(), body = G(); g.add(body); const skin = toon(0x574a72), spot = toon(0xffc62e), belly = toon(0xa890b0), denim = toon(0x5a8ac0), denimD = toon(0x38507a), hat = toon(0xff8a2f), boot = toon(0x6a4428), steel = toon(0xc8ccd8), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe9a0).multiplyScalar(1.7) });
+  body.add(S(0.42, skin, 0, 0.98, 0, 1.0, 1.16, 0.9)); body.add(S(0.3, belly, 0, 1.06, 0.18, 0.86, 1.0, 0.78, 0)); body.add(S(0.41, denim, 0, 0.76, 0, 1.06, 0.82, 0.98)); body.add(box(0.42, 0.36, 0.05, denim, 0, 1.02, 0.4, 0.01)); body.add(box(0.2, 0.13, 0.03, denimD, 0, 1.04, 0.44)); for (const s of [-1, 1]) { body.add(rot(box(0.075, 0.6, 0.04, denimD, 0.2 * s, 1.24, 0.27), -0.5, 0, 0.06 * s)); body.add(rot(cyl(0.035, 0.035, 0.03, gold, 0.17 * s, 1.15, 0.43, 0, 10), PI / 2)); body.add(S(0.1, spot, 0.37 * s, 1.18, -0.08, 0.6, 1.3, 1, 0)); body.add(S(0.07, spot, 0.3 * s, 1.34, 0.12, 1, 1.1, 0.6, 0)); }
+  body.add(rot(tor(0.2, 0.012, toon(0xe0404a), 0, 1.34, 0.12, 16), PI / 2 - 0.45)); body.add(rot(cyl(0.035, 0.035, 0.1, gold, 0.03, 1.2, 0.41, 0.006, 10), 0, 0, PI / 2)); body.add(S(0.045, gold, 0.03, 1.19, 0.41, 1, 1, 1, 0.006)); // the whistle
+  const tail = G(0, 0.6, -0.32); body.add(tail); tail.add(rot(cap(0.15, 0.36, skin, 0, -0.12, -0.24, 0.014), 1.1)); tail.add(rot(cap(0.105, 0.36, skin, 0, -0.3, -0.62, 0.014), 1.45)); tail.add(rot(cone(0.09, 0.42, skin, 0, -0.3, -1.0, 8, 0.012), -1.75)); for (const [y, z, r] of [[-0.02, -0.24, 0.085], [-0.2, -0.56, 0.07], [-0.24, -0.85, 0.05]]) tail.add(S(r, spot, 0, y + 0.03, z, 1, 0.6, 1.2, 0)); bakeGroup(tail);
+  const head = G(0, 1.64, 0.08); body.add(head); head.add(S(0.36, skin, 0, 0, 0, 1.28, 0.78, 1.12)); head.add(S(0.3, belly, 0, -0.1, 0.1, 1.24, 0.56, 1.08, 0)); const mouth = S(0.16, toon(0x8a2a3a), 0, -0.1, 0.33, 1.5, 0.5, 0.5, 0); head.add(mouth); for (const s of [-1, 1]) { head.add(S(0.11, spot, 0.36 * s, 0.08, 0.0, 0.6, 1.05, 1.4, 0)); head.add(S(0.055, spot, 0.27 * s, -0.03, 0.27, 1, 0.8, 0.6, 0)); head.add(S(0.014, ink, 0.05 * s, 0.04, 0.4, 1, 1, 1, 0)); head.add(S(0.155, skin, 0.2 * s, 0.2, 0.16, 1, 1, 1, 0.012)); }
+  const eyes = two((s) => eye(head, skin, 0.2 * s, 0.22, 0.23, 0.128, 0.04 * s)), brows = two((s) => brow(head, s, 0.2, 0.385, 0.27, white, 0.15, 0.06)); // white eyebrows: forty years of nights
+  const hh = G(0, 0.27, -0.17); hh.rotation.x = -0.34; head.add(hh); hh.add(ol(M(new THREE.SphereGeometry(0.31, 16, 8, 0, PI * 2, 0, PI / 2), hat, 0, 0, 0), 0.014)); hh.add(cyl(0.37, 0.37, 0.03, hat, 0, 0.01, 0.03, 0.01, 18)); hh.add(box(0.06, 0.05, 0.5, toon(0xffb060), 0, 0.3, 0)); hh.add(rot(cyl(0.085, 0.085, 0.07, steel, 0, 0.19, 0.27, 0.01, 14), PI / 2 - 0.2)); hh.add(rot(cyl(0.066, 0.066, 0.02, glow, 0, 0.195, 0.31, 0, 14), PI / 2 - 0.2)); // pushed back, lamp on
+  const arms = two((s) => arm(body, s, 0.42, 1.26, 0.02, 0.6, skin, skin, { cuff: spot, r: 0.09, rest: s > 0 ? [-0.15, 0, 0.3] : [-0.75, 0.35, -0.05] })), legs = two((s) => leg(body, s, 0.2, 0.42, denim, boot, { sole: ink, r: 0.12 })); const watch = G(0, -0.6, 0.1); arms[0].add(watch); watch.rotation.x = 0.9; watch.add(rot(cyl(0.1, 0.1, 0.035, gold, 0, 0, 0, 0.01, 16), PI / 2)); watch.add(rot(cyl(0.082, 0.082, 0.04, white, 0, 0, 0.004, 0, 16), PI / 2)); watch.add(box(0.012, 0.06, 0.01, ink, 0, 0.025, 0.03)); watch.add(box(0.045, 0.012, 0.01, ink, 0.018, 0, 0.03)); bakeGroup(watch); // always timing something
+  return actor({ g, body, head, eyes, brows, arms, legs, mouth, kind: 'stand', keep: [tail, watch], points: 1, ph: 6.1, lid: -0.34, brow: 0.05, sig: (t, talk) => { tail.rotation.y = Math.sin(t * 1.3) * 0.35; tail.rotation.x = Math.sin(t * 0.9) * 0.06; if (!talk && Math.sin(t * 0.55) > 0.72) head.rotation.x += 0.35; } });
+}
+
+const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+// four hundred and six cards in their slots. The last slot has a small one in it
+function rackTex() { return canvas(1024, 512, (x) => { x.fillStyle = '#5a3a2a'; x.fillRect(0, 0, 1024, 512); let n = 0; const W = 1000 / 29, H = 452 / 14; for (let r = 0; r < 14; r++) for (let c = 0; c < 29; c++) { const X = 12 + c * W, Y = 46 + r * H; x.fillStyle = '#3a2418'; x.fillRect(X, Y, W - 4, H - 4); const last = n === 405, k = (n * 37) % 7; n++; x.fillStyle = last ? '#ffd23f' : ['#f4ead0', '#ece0c0', '#f8f0dc', '#e6d8b4', '#f4ead0', '#efe2c4', '#f6eed8'][k]; if (last) x.fillRect(X + 8, Y + 9, W - 20, H - 16); else { x.fillRect(X + 3, Y + 2 + k % 3, W - 10, H - 10); x.fillStyle = '#8a7a60'; for (let q = 0; q < 3; q++) x.fillRect(X + 6, Y + 7 + q * 5 + k % 3, (W - 18) * (0.5 + ((n * 13 + q * 5) % 5) / 10), 1.6); } } x.fillStyle = '#ffe9b0'; x.font = "26px Bungee, 'Arial Black', sans-serif"; x.textAlign = 'center'; x.fillText('NIGHT SHIFT · CLOCK IN · CLOCK OUT · BE NICE', 512, 32); }); }
+function cardTex(kept) { return canvas(320, 448, (x) => { x.fillStyle = '#f6ecd2'; x.fillRect(0, 0, 320, 448); x.fillStyle = '#c23b30'; x.fillRect(0, 0, 320, 62); x.fillStyle = '#fff6dc'; x.textAlign = 'center'; x.font = "25px Bungee, 'Arial Black', sans-serif"; x.fillText('IRONWORKS No. 9', 160, 40); x.fillStyle = '#2a2030'; x.textAlign = 'left'; x.font = '700 21px Rubik, sans-serif'; const L = [['NAME', 'KIP'], ['AGE', '0'], ['JOB', 'SLEEPING'], ['IN', '11:52 PM'], ['OUT', '']]; L.forEach(([a, b], i) => { const y = 112 + i * 56; x.fillStyle = '#8a7a60'; x.fillText(a, 24, y); x.fillRect(100, y + 7, 196, 2); x.fillStyle = '#2a2a7a'; x.font = "29px Bungee, 'Arial Black', sans-serif"; x.fillText(b, 106, y); x.font = '700 21px Rubik, sans-serif'; }); x.fillStyle = '#6a5a4a'; x.font = '700 16px Rubik, sans-serif'; x.fillText('Left at the gate in a box. Sneezed.', 24, 424); if (kept) { x.save(); x.translate(186, 330); x.rotate(-0.2); x.strokeStyle = x.fillStyle = '#c2304a'; x.lineWidth = 6; x.strokeRect(-128, -40, 256, 74); x.textAlign = 'center'; x.font = "33px Bungee, 'Arial Black', sans-serif"; x.fillText('STILL ON', 0, -6); x.fillText('SHIFT', 0, 26); x.restore(); } }); }
+
+const HI = ['Sal', 'Back again? Good. She\'s cooling. Ninety seconds: ride the bellows, bank big, keep her over the line.'];
+const LOSE = ['She went quiet on us, kid. It happens. Link the bellows together, and don\'t let a combo go to waste.', 'Nearly. Grinding holds the heat, remember. Get on a rail when you\'re out of puff.', 'You hear that? No? That\'s the problem. Try the high bellows, up on the catwalk. That one\'s got lungs.'];
+
+class Shift {
+  constructor(game, ref) {
+    this.g = game; this.ref = ref; this.s = { met: false, best: 0, medal: -1, card: false, fails: 0 }; this.active = null; this.t = 0; const sc = game.scene;
+    const m = salModel(); m.g.position.copy(SAL_AT); m.g.rotation.y = PI * 0.62; sc.add(m.g); this.npc = { id: 'sal', name: 'Sal', g: m.g, p: SAL_AT.clone(), r: 0, m, live: true, act: m.act }; game.entities.npcs.push(this.npc);
+    // the bellows: a brass plate on a leather concertina, a fire basket beside it
+    const brass = toon(0xe0a83a), leather = toon(0x8a4a34), dark = toon(0x3a3240); this.hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a30).multiplyScalar(2.2) }); this.cold = toon(0x6a5a5a);
+    this.beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float h, e; void main(){ h = uv.y; vec4 v = modelViewMatrix * vec4(position, 1.0); e = abs(dot(normalize(normalMatrix * normal), normalize(v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float h, e; void main(){ gl_FragColor = vec4(vec3(1.0, 0.5, 0.14) * (1.0 - h) * (1.0 - h) * e * 0.42, 1.0); }' }); const beamG = new THREE.CylinderGeometry(0.7, 1.35, 7, 24, 1, true).translate(0, 3.5, 0);
+    this.pads = BELLOWS.map(([x, y, z, puff], i) => { const p = V3(OX + x, y, z), o = new THREE.Group(); o.position.copy(p); const base = new THREE.Group(), top = new THREE.Group(); base.add(cyl(1.55, 1.7, 0.05, dark, 0, 0.03, 0, 0.02, 26)); for (let k = 0; k < 2; k++) base.add(tor(1.32 - k * 0.05, 0.045, leather, 0, 0.07 + k * 0.05, 0, 26).rotateX(PI / 2)); top.add(cyl(1.3, 1.36, 0.05, brass, 0, 0, 0, 0.018, 26)); const ring = tor(0.92, 0.055, this.cold, 0, 0.035, 0, 28); ring.rotation.x = PI / 2; bakeGroup(base); bakeGroup(top); top.add(ring); top.position.y = 0.17; o.add(base, top); const beam = new THREE.Mesh(beamG, this.beamM); beam.visible = false; o.add(beam); o.visible = false; sc.add(o); return { i, p, o, top, ring, beam, puff, rest: 0, sq: 0 }; });
+    // the rack by the door, and the one card that matters
+    this.rack = new THREE.Group(); this.rack.position.copy(RACK); this.rack.rotation.y = PI; const fr = toon(0x7a4a2e), bx = (w, h, x, y) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), fr); q.position.set(x, y, 0.05); this.rack.add(q); }; bx(5.3, 0.14, 0, 1.3); bx(5.3, 0.14, 0, -1.3); bx(0.14, 2.7, -2.6, 0); bx(0.14, 2.7, 2.6, 0); bakeGroup(this.rack); const face = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 2.5), new THREE.MeshLambertMaterial({ map: rackTex() })); face.position.z = 0.04; this.rack.add(face); sc.add(this.rack);
+    this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), new THREE.MeshLambertMaterial({ map: cardTex(false), side: THREE.DoubleSide })); this.kept = cardTex(true); this.blank = this.card.material.map; this.card.visible = false; sc.add(this.card);
+    // Gilt's name comes off the front, and somebody has had a word with the rules
+    const plate = (text, bg, fg, x, y, z, w, h, yaw) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: signTexture(text, bg, fg, 512, Math.round(512 * h / w)) })); q.position.set(OX + x, y, z); q.rotation.y = yaw; q.visible = false; sc.add(q); return q; };
+    this.ours = [plate('OURS AGAIN', '#ffd23f', '#1a1220', 0, 11.4, -63.72, 13, 2.2, 0), plate('SKATING', '#3ff2d6', '#1a1220', -20, 2.6, 57.77, 4, 1, PI)]; this.flags = this.bunting(); sc.add(this.flags);
+    this.el = document.createElement('div'); this.el.id = 'heatBar'; this.el.innerHTML = '<b></b><div><i></i><u></u></div>'; document.getElementById('challenge').appendChild(this.el); /* in the timer's own box, so nothing covers it */ this.refresh();
+  }
+  // strings of pennants from post to post over the yard
+  bunting() {
+    const pos = [], col = [], C = [0xff4fa3, 0x3ff2d6, 0xffd23f, 0xff8a2f, 0x9a8aff].map((h) => new THREE.Color(h)), str = [], run = (a, b, n) => { for (let i = 0; i <= n; i++) { const u = i / n, p = a.clone().lerp(b, u); p.y -= Math.sin(u * PI) * 1.5; if (i) str.push(this._l.clone(), p.clone()); this._l = p; if (i === n) break; const d = b.clone().sub(a).normalize().multiplyScalar(0.34), c = C[i % 5]; for (const v of [p, p.clone().add(d.clone().multiplyScalar(2)), p.clone().add(d).add(V3(0, -0.72, 0))]) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); } } };
+    run(V3(OX - 5, 6.6, 56.4), V3(OX - 30, 8.4, -19), 44); run(V3(OX + 5, 6.6, 56.4), V3(OX + 26, 8.4, -19), 42); run(V3(OX - 30, 8.4, -35), V3(OX - 5.5, 8.4, -63.6), 20); run(V3(OX + 26, 8.4, -35), V3(OX + 5.5, 8.4, -63.6), 20);
+    const g = new THREE.Group(), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: 0xe0d8d8 }))); g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(str), new THREE.LineBasicMaterial({ color: 0x2a2030 }))); return g;
+  }
+  serialize() { return { ...this.s }; }
+  load(s) { this.stop(); this.s = { met: false, best: 0, medal: -1, card: false, fails: 0, ...(s || {}) }; this.refresh(); }
+  get open() { return this.g.act3?.s.step === 'done'; }
+  get golds() { return this.s.medal + 1; }
+  get slow() { return this.s.medal >= 0 ? 1 : 1 - 0.1 * clamp((this.s.fails || 0) - 1, 0, 4); }
+  refresh() {
+    const on = this.open; this._on = on; this.npc.g.visible = on; this.npc.r = on ? 3 : 0; this.flags.visible = on; for (const q of this.ours) q.visible = on; for (const q of this.ref.his || []) q.visible = !on; for (const p of this.pads) p.o.visible = on;
+    this.card.visible = !!this.s.card; if (this.s.card) this.pin();
+  }
+  pin() { const c = this.card; c.material.map = this.kept; c.position.copy(RACK).add(V3(-2.02, -0.86, -0.16)); c.rotation.set(0, PI, 0.08); c.scale.setScalar(0.7); }
+  objective() {
+    if (!this.open || this.s.met) return null; const here = this.g.districts?.current.id;
+    return { text: 'Optional: somebody\'s lit the Ironworks. Go and see who (the gate behind Warehouse Row)', at: here === 'works' ? SAL_AT.clone().setY(2.6) : here === 'city' ? V3(-40, 3, -116) : null };
+  }
+
+  // ---------------------------------------------------------------- Sal
+  talk(id) {
+    if (id !== 'sal') return false; const g = this.g; if (!this.open) return true;
+    if (this.active) { g.dialog([['Sal', 'Talk later! She\'s COOLING!']]); return true; }
+    if (!this.s.met) { this.meet(); return true; }
+    const m = this.s.medal, next = TIERS[m + 1]; g.dialog([HI, ['Sal', m < 0 ? `She sings when she's hot. ${TIERS[0][1]} seconds of singing and you've done a day's work.` : next ? `Your best is ${this.s.best.toFixed(0)} seconds of singing. ${next[1]} gets you ${next[0].toLowerCase()}.` : `${this.s.best.toFixed(0)} seconds. Nobody's touched that. I've asked everybody.`]], () => this.start(), 'Clock in!'); return true;
+  }
+  meet() {
+    const g = this.g, S0 = g.scenes, at = SAL_AT.clone(), to = V3(0.86, 0, -0.5).normalize(), sd = V3(to.z, 0, -to.x), yaw = Math.atan2(to.x, to.z), kip = at.clone().addScaledVector(to, 2.6), face = at.clone().add(V3(0, 1.62, 0)), n = this.npc; S0.stage(kip, yaw + PI, kip.clone().addScaledVector(sd, 1.4)); n.staged = true; let card = false;
+    const L = [['Sal', 'Who\'s that on my floor? ...Oh. OH. It\'s the box.'], ['Kip', 'The what?', { pose: 'wary' }], ['Sal', 'Eleven fifty-two at night. I go to lock that gate, and there\'s a box. And the box SNEEZES.'], ['Kip', 'That was ME?', { pose: 'startle' }], ['Sal', 'We passed you round the whole shift. You were sick on four hundred people.'], ['Moxie', '*boing boing!*', { t: 1.3, sfx: 'boing' }], ['Sal', 'She\'s lit again, that furnace. But she burns on NOISE. Always did. That\'s why we sang.'], ['Sal', 'Ride the bellows, make a racket, keep her singing till the whistle. You in?']];
+    g.cine.play({ id: 'shift_sal', mood: 'warm', marks: [at, kip], lines: L, camera: (dt, i, t) => {
+      const w = L[i][0], P = n.m.pose; n.g.position.copy(at); n.g.rotation.set(0, yaw, 0); P.cheer = i === 4 && t < 1.4 ? 1 : 0; P.point = i === 2 && t < 2 ? 1 : i === 6 ? Math.min(1, t * 3) : 0; S0.park(w === 'Moxie' ? Math.abs(Math.sin(t * 8)) * 0.4 : 0); if (i === 0 && !card) { card = true; g.cine.title('SAL', 'night foreman, forty years', 'who'); g.audio.tone(2300, 2500, 0.4, 'square', 0.04); }
+      if (w === 'Kip') g.cine.frame(S0.head(), to.clone().negate().addScaledVector(sd, 0.45).normalize(), 2.0, 0.05, t); else if (w === 'Moxie') g.cine.frame(S0.mox.clone(), to.clone().negate().addScaledVector(sd, 0.2).normalize(), 1.7, 0.1, t);
+      else if (i === 6) g.cine.glide([V3(OX - 3, 4.5, -50), V3(OX, 7, -105), V3(OX, 3.4, -66), V3(OX, 6, -110), 54], t, 5); else if (i === 7) g.cine.glide([V3(OX - 6, 9, 50), V3(OX, 0, 10), V3(OX - 2, 12, 44), V3(OX, 0, 0), 58], t, 5); else g.cine.frame(face, to.clone().addScaledVector(sd, i % 4 ? 0.4 : -0.35).normalize(), i ? 2.3 : 2.7, 0.06, t);
+    }, onDone: () => { n.staged = false; n.m.pose.cheer = n.m.pose.point = 0; this.s.met = true; S0.end(); g.save(); g.dialog([['Sal', 'Ninety seconds. You in?']], () => this.start(), 'Clock in!'); } });
+  }
+
+  // ---------------------------------------------------------------- the job
+  start() {
+    const g = this.g; if (this.active || g.runs?.active || g.sessions?.active || g.missions.challenge) return; g.combo.reset?.(); this.active = { t: LONG, heat: 45, sing: 0, on: false, cold: 0, n: 0, best: 0 }; for (const p of this.pads) { p.rest = 0; p.ring.material = this.hot; p.beam.visible = true; }
+    g.audio.playTrack('challenge'); this.whistle(); g.hud.toast('Keep her SINGING! Bellows, big combos, long grinds', 'good'); if (g.player.mode === 'foot') g.player.tryForm('board'); this.hud();
+  }
+  whistle() { const A = this.g.audio; for (const [f, d] of [[620, 0], [780, 0.02], [930, 0.04]]) A.tone(f * 0.9, f, 0.9, 'square', 0.03, d); A.noise(0.9, 2600, 0.12, 'highpass'); }
+  stop() {
+    if (!this.active) return; if (this.active.on) this.g.audio.film?.(null); this.active = null; for (const p of this.pads) { p.ring.material = this.cold; p.beam.visible = false; } this.el.classList.remove('on'); this.g.hud.challenge(false); this.g.audio.playTrack(this.g.districtTrack());
+  }
+  heat(v) { const a = this.active; if (a) a.heat = clamp(a.heat + v, 0, 100); }
+  onBank(score) { if (!this.active || score <= 0) return; const v = Math.min(34, 5 + Math.sqrt(score) * 0.26); this.heat(v); this.pop(`+${Math.round(v)} HEAT`); }
+  pop(t) { const e = this.el; e.classList.remove('puff'); void e.offsetWidth; e.classList.add('puff'); e.dataset.t = t; }
+  puff(p) {
+    const g = this.g, a = this.active; p.rest = REST; p.sq = 1; p.ring.material = this.cold; p.beam.visible = false; a.n++; this.heat(p.puff); this.pop(`+${p.puff} HEAT`); g.audio.noise(0.45, 480, 0.35, 'bandpass', 0, 1); g.audio.tone(160, 90, 0.25, 'triangle', 0.16); g.input.rumble(0.35, 0.3, 120); g.combo.add('Bellows', 60, 0.25);
+    const at = p.p.clone().add(V3(0, 0.3, 0)); g.fx.ring?.(at, 0xff8a30, 4); for (let i = 0; i < 18; i++) g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 1.8, 0, (Math.random() - 0.5) * 1.8)), V3((Math.random() - 0.5) * 2, 5 + Math.random() * 6, (Math.random() - 0.5) * 2), i % 3 ? 0xff8a30 : 0xffe08a, 0.8, 1.1, 4, 0.6, 1);
+  }
+  hud() {
+    const a = this.active, g = this.g, next = TIERS.find((q) => a.sing < q[1]); this.el.classList.add('on'); g.hud.challengeText(true, Math.max(0, a.t), `${a.sing.toFixed(1)} s singing`, a.on, 'NIGHT SHIFT', next ? `${next[0]} at ${next[1]} s` : 'GOLD! Keep going');
+    this.el.classList.toggle('sing', a.on); this.el.querySelector('b').textContent = a.on ? 'SHE\'S SINGING!' : a.heat < 25 ? 'GOING COLD' : 'HEAT'; this.el.querySelector('i').style.width = a.heat.toFixed(1) + '%';
+  }
+  finish() {
+    const g = this.g, a = this.active, s = this.s, was = s.medal; this.stop(); this.whistle(); let m = -1; TIERS.forEach((q, i) => { if (a.sing >= q[1]) m = i; }); const best = a.sing > (s.best || 0) + 0.05; if (best) s.best = Math.round(a.sing * 10) / 10;
+    if (m < 0) { if (was < 0) s.fails++; const kinder = was < 0 && s.fails >= 2; g.dialog([['Sal', LOSE[(s.fails || 0) % LOSE.length]], ['Night Shift', `${a.sing.toFixed(1)} seconds of singing. Bronze is ${TIERS[0][1]}.`], ...(kinder && s.fails < 7 ? [['Sal', 'I\'ll shut a couple of vents. She\'ll cool slower. Don\'t tell the others.']] : [])], () => g.save()); return; }
+    let bolts = 0; for (let i = was + 1; i <= m; i++) bolts += TIERS[i][2]; if (m > was) s.medal = m; g.boltCount += bolts; g.audio.bigCollect(); g.celebrate(); if (m === 2) g.goals.complete('singer');
+    const got = []; if (m >= 1 && was < 1) { g.wardrobe.give('hat', 'shift'); got.push('Night Shift Hat'); } if (m >= 2 && was < 2) { g.wardrobe.give('trail', 'ember'); got.push('Embers trail'); }
+    const say = [['Sal', m === 2 ? 'Did you HEAR her? They heard her at the DOCKS. That\'s the best shift since the last one.' : m === 1 ? 'Now THAT\'S a tune. Couple of the old lot were crying. It was the smoke. Mostly.' : 'That\'s singing! Rusty. But that\'s singing!'], ['Night Shift', `${a.sing.toFixed(1)} seconds: ${TIERS[m][0]}!${best && was >= 0 ? ' New best!' : ''}${bolts ? ` +${bolts} bolts.` : ''}${got.length ? ` New: ${got.join(' and ')} (Pause → Style).` : ''}`]];
+    g.dialog(say, () => { g.save(); if (!s.card) this.cardScene(); });
+  }
+
+  // the first proper shift: Kip's time card
+  cardScene() {
+    const g = this.g, S0 = g.scenes, n = this.npc, home = n.g.rotation.y, kip = V3(RACK.x + 0.7, 0.05, 55.3), sal = V3(RACK.x - 1.1, 0, 55.1), c = this.card, close = V3(RACK.x + 0.7, 1.55, 56.6); S0.stage(kip, 0, kip.clone().add(V3(1.45, 0, 0.1))); n.staged = true; this.s.card = true; let ka = false;
+    const L = [['Sal', 'Four hundred and six. Everybody who ever worked a night here. He told me to burn them.'], ['Sal', 'I don\'t take orders from a hat.'], ['Sal', 'Bottom corner. The little one.', { t: 3 }], ['~', '', { t: 4.2, pose: 'read' }], ['Kip', '...It never got stamped out.', { t: 3, pose: 'read' }], ['Sal', 'Course not. Your shift never ended, kid.', { t: 3.2 }], ['~', '', { t: 2.6, pose: 'point' }], ['Moxie', '*boing.*', { t: 1.5, sfx: 'chirp' }], ['Kip', 'She wants one too.', { t: 2.4, pose: 'say' }]];
+    g.cine.play({ id: 'shift_card', mood: 'tender', marks: [sal, kip], lines: L, camera: (dt, i, t) => {
+      n.g.position.copy(sal); n.g.rotation.set(0, i === 1 || i === 5 ? 2.35 : i === 2 ? 0.35 : 1.1, 0); n.m.pose.point = i === 2 ? Math.min(1, t * 3) : 0; n.m.pose.cheer = i === 6 && t > 1 ? 0.8 : 0; S0.park(i === 7 ? Math.abs(Math.sin(t * 8)) * 0.35 : 0);
+      c.visible = i === 3 || i >= 6; c.scale.setScalar(1); if (i >= 3 && i < 7) { c.position.copy(close); c.rotation.set(0, PI, 0.03 + Math.sin(t * 0.9) * 0.015); } else if (i >= 7) this.pin();
+      if (i === 6 && t > 0.8 && !ka) { ka = true; c.material.map = this.kept; g.audio.clank(); g.audio.tone(120, 60, 0.2, 'square', 0.2); g.audio.bigCollect(); g.fx.addShake(0.25); g.input.rumble(0.7, 0.5, 160); } if (i < 6) c.material.map = this.blank;
+      if (i === 0) g.cine.glide([V3(RACK.x + 3.4, 1.7, 51.4), V3(RACK.x, 1.7, 57.8), V3(RACK.x + 1.8, 1.8, 52.4), V3(RACK.x - 0.2, 1.7, 57.8), 52], t, 5); else if (i === 1 || i === 5) g.cine.frame(sal.clone().add(V3(0, 1.62, 0)), V3(0.75, 0, -0.65).normalize(), 2.2, 0.05, t); else if (i === 2) g.cine.glide([V3(RACK.x - 0.6, 2, 54.6), RACK.clone().add(V3(-1.2, -0.4, 0)), V3(RACK.x - 1.9, 1.35, 56.5), RACK.clone().add(V3(-2.0, -0.95, 0)), 48], t, 3);
+      else if (i === 3 || i === 6) g.cine.frame(close, V3(0.12, 0, -1).normalize(), 1.05 - (i === 3 ? Math.min(0.12, t * 0.03) : 0), 0.02, 0); else if (L[i][0] === 'Moxie') g.cine.frame(S0.mox.clone(), V3(0.25, 0.05, -1).normalize(), 1.7, 0.1, t); else g.cine.frame(S0.head(), V3(0.72, 0.02, 0.7).normalize(), 1.9, 0.05, t);
+    }, onDone: () => { n.staged = false; n.m.pose.point = n.m.pose.cheer = 0; n.g.position.copy(SAL_AT); n.g.rotation.y = home; c.visible = true; this.pin(); S0.end(); g.hud.toast('Kip\'s time card is on the rack by the gate', 'good'); g.save(); } });
+  }
+
+  update(dt) {
+    const g = this.g, P = g.player, a = this.active; if (this._on !== this.open) this.refresh(); if (g.districts?.current.id !== 'works') { if (a) this.stop(); return; } if (!this.open) return; this.t += dt;
+    for (const p of this.pads) { p.sq = damp(p.sq, 0, 5, dt); p.top.position.y = 0.17 - p.sq * 0.1; if (!a) continue; if (p.rest > 0) { p.rest -= dt; if (p.rest <= 0) { p.ring.material = this.hot; p.beam.visible = true; g.audio.tone(520, 700, 0.12, 'sine', 0.04); } } else if (P.mode !== 'foot' && P.speedH > 1.5 && Math.hypot(P.pos.x - p.p.x, P.pos.z - p.p.z) < 1.9 && Math.abs(P.pos.y - p.p.y) < 1.1) this.puff(p); }
+    if (!a) return; if (g.dlg || g.talking) return; if (g.runs?.active || g.sessions?.active) { this.stop(); return; }
+    a.t -= dt; const hold = P.state === 'grind' || P.state === 'manual' || P.state === 'wallride' || P.state === 'lip'; if (!hold) a.heat = Math.max(0, a.heat - dt * (2.2 + a.heat * a.heat * 0.00078) * this.slow /* the hotter she is, the harder she is to keep there */);
+    const was = a.on; a.on = a.heat >= (was ? SING - 6 : SING); if (a.on) { a.sing += dt; if (Math.random() < dt * 14) { const x = OX + (Math.random() - 0.5) * 90; g.fx.spawn(V3(x, -1, -26.5 + (Math.random() - 0.5) * 5), V3(0, 7 + Math.random() * 7, 0), Math.random() < 0.5 ? 0xffb040 : 0xff6a30, 1.2, 1.2, 6, 0.5, 1); } }
+    if (a.on !== was) { g.audio.film?.(a.on ? 'furnace' : null); if (a.on) { g.townsfolk.onBank?.(6000); g.fx.addShake(0.12); this.whistle(); } } if (a.t <= 0 && !(g.combo.active && a.t > -4)) { if (g.combo.active) g.combo.bank(); this.finish(); return; } this.hud();
+  }
+}
+return { TIERS, BELLOWS, Shift };
+})();
+
 // ---- js/pets.js
 const __m_pets = (function () {
 "use strict";
@@ -19702,6 +19890,7 @@ const PETS = [
   ['pickle', 'Pickle', 'dog', [56.6, 48.6, 0.2], 0x8a8a92, 0x5fae5b, 0.9], ['boxcar', 'Boxcar', 'dog', [83, 105.2, 0.4], 0x9a5a34, 0xffd23f, 1.15], ['tuesday', 'Tuesday', 'dog', [-34.9, 31.2, 0.3], 0xf0e6d4, 0xe07a3a, 0.75],
   ['duchess', 'Duchess', 'cat', [-22.4, -21, 0.4], 0xe8e0d4, 0, 1], ['socket', 'Socket', 'cat', [23.4, -31, 0.1], 0x4a4450, 0, 1], ['mayor', 'The Mayor', 'cat', [-21, 1.6, 1.4], 0xe0904a, 0, 1.15], ['anchovy', 'Anchovy', 'cat', [981.6, 93.4, 0.2], 0x8a8a94, 0, 0.95], ['vesper', 'Vesper', 'cat', [-1046, -88.5, PI], 0x3a3440, 0, 1], ['delay', 'Delay', 'cat', [-1826, 111, 0.2, 6], 0xc8b090, 0, 1], ['static', 'Static', 'cat', [-55.6, 51, 0], 0x9a9aa2, 0, 1], ['cactus', 'Cactus', 'cat', [1822.6, -100, 1.2], 0xd8b078, 0, 0.9],
   ['checkout', 'Checkout', 'dog', [-60.9, 5.4, 1.7], 0xe0c090, 0xff4fa3, 0.85], ['muffler', 'Muffler', 'cat', [-2571.6, 124.4, 0.4], 0x7a6a60, 0, 1.05],
+  ['clinker', 'Clinker', 'cat', [3185.2, 52.2, 2.5], 0x3a3440, 0xff8a2f, 1.1], /* never left. Not for Gilt, not for anybody */
 ];
 const PAY = 10, DRAW = 38;
 
@@ -19803,6 +19992,7 @@ const HERE = {
   dam: ['It\'s a dry heat. It\'s all dry. There\'s no water.', 'Pool\'s empty. Brochure said "pool". It IS a pool.', 'You drove? You SKATED? Through that tunnel?', 'Biggest dam in the state. Smallest lake.'],
   hill: ['Forty steps to my door. Every day. Forty.', 'Don\'t bomb that hill. ...You\'re going to bomb that hill.', 'Hear the bell? Nobody rings it. It just goes.', 'Grapes are nearly ready. They\'ve been nearly ready a while.'],
   mall: ['Is that... MUSIC? In HERE?', 'I had my first job in this place. I had my ONLY job in this place.', 'The escalator! Going UP! Look at it GO!', 'Nine years. Same carpet smell. There isn\'t even a carpet.', 'Did you do this? Somebody said a kid did this.', 'I only came in for a pretzel. That was two hours ago.', 'Sixty shops, there used to be. Seven\'s a start.'],
+  works: ['Nine years. My locker still had my sandwich in it.', 'I missed the noise. My ears didn\'t.', 'He painted the canteen GOLD. The CANTEEN.', 'Mind the slag, love. It bites.', 'Clanky waved at me. I waved back. I\'m not crying.', 'We used to do harmonies. On the hot side.', 'It\'s warm in here! I\'d forgotten warm.', 'Sal timed my tea break. To the SECOND.'],
   flats: ['Nobody comes out here. That\'s why I come out here.', 'They were going to build a road. They built a bit of one.', 'You can hear yourself think. I don\'t recommend it.', 'That car park\'s never been full. It\'s beautiful.', 'Good wind today. Kite wind.'],
   station: ['Is this the platform for... anywhere?', 'I\'ve got a ticket. It\'s older than you.', 'Ozzie says any day now. He\'s said that for years.', 'Wait here long enough and it\'s a hobby.'],
 };
@@ -20719,7 +20909,7 @@ return { Ambient };
 // ---- js/lore.js
 const __m_lore = (function () {
 "use strict";
-// CITY STORIES: Scrap City tells its own history. Fifteen things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Seventeen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -20793,6 +20983,15 @@ const STORIES = [
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',
       '4. Find out whose hoodie this was. It was in the box with me.'] },
+  { id: 'timecards', title: 'The Time Cards', kind: 'plaque', at: [3190.2, 1.35, 57.93], yaw: Math.PI,
+    lines: ['IRONWORKS No. 9, NIGHT SHIFT. Clock in. Clock out. Be nice.',
+      'Four hundred and six cards, all in their slots, all still clocked in on the same night nine years ago.',
+      'There\'s one more, down in the bottom corner. It\'s a lot smaller than the others.'] },
+  { id: 'canteen', title: 'Canteen Rules', kind: 'poster', at: [3257.92, 1.6, 10], yaw: -Math.PI / 2, colors: ['#2a1c24', '#ffb060', '#f4ead0'],
+    head: 'CANTEEN RULES', sub: 'SPOONS: 405 OF 406',
+    lines: ['CANTEEN RULES. One: no boots on the tables. Two: no singing with your mouth full. Three: the last one out feeds the cat.',
+      'Four: whoever took the spoon, bring it BACK. We know it was for the crown. It\'s a very nice crown. BRING IT BACK.',
+      'Somebody has added in marker: "Five: the baby gets first go of the custard."'] },
 ];
 
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -24350,6 +24549,7 @@ const { Wardrobe, ShopCard } = __m_wardrobe;
 const { Arcade } = __m_arcade;
 const { Rep, RANKS } = __m_rep;
 const { Film } = __m_film;
+const { Shift } = __m_shift;
 const { Pets } = __m_pets;
 const { Chatter } = __m_chatter;
 const { Reservoir } = __m_reservoir;
@@ -24455,7 +24655,7 @@ class Game {
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
-    this.scenes = new Scenes(this); this.entrances = new Entrances(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
+    this.scenes = new Scenes(this); this.entrances = new Entrances(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); this.shift = new Shift(this, this.works.ref); // Act 3: js/act3.js runs the show
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -24464,7 +24664,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); if (s >= 2500) this.entities.cheer(this.player.pos); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.gilding?.onBank(s); this.act3?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); if (s >= 2500) this.entities.cheer(this.player.pos); this.audio.bank(s); this.missions.onBank(s); this.shift.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.gilding?.onBank(s); this.act3?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -24716,7 +24916,7 @@ class Game {
   districtTrack() {
     const o = this.opening; if (o && (o.cine || o.line || o.callT > 0 || this.missions.s.intro < 1)) return 'menu';
     const d = this.districts?.current.id;
-    if (d === 'works') return this.works?.clanky.live ? 'boss' : 'works'; if (this.gilding?.here) return 'gilded'; if (this.act3?.s.step === 'reveal') return 'reveal';
+    if (d === 'works') return this.works?.clanky.live ? 'boss' : this.shift?.open ? 'yard' : 'works'; if (this.gilding?.here) return 'gilded'; if (this.act3?.s.step === 'reveal') return 'reveal';
     if (d === 'pier') return 'pier'; if (d === 'canyon') return 'desert'; if (d === 'hill') return 'park'; if (d === 'yard') return 'yard'; if (d === 'flats') return 'yard';
     return this.playground.inLot(this.player.pos) ? 'park' : this.tod?.mode === 'night' ? 'night' : 'city';
   }
@@ -24727,7 +24927,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), film: this.film.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), film: this.film.serialize(), shift: this.shift.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -24739,7 +24939,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.film.load(s.film); this.rep.load(s.rep); /* last: it's worked out from the rest */
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.shift.load(s.shift); this.film.load(s.film); this.rep.load(s.rep); /* last: it's worked out from the rest */
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -24926,7 +25126,7 @@ class Game {
   stats() { const c = this.entities.counts(), p = this.completion(); return `Rep: ${this.rank().toUpperCase()} · ${p}% of the city<br>Best combo ${(this.bestCombo || 0).toLocaleString()}<br>Coins ${c.bolts}/${c.boltsTotal} · Secret tapes ${c.tapes}/${c.tapesTotal} · City goals ${this.goals.count}/${GOALS.length}`; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
-    const locked = (i) => (i === 7 ? this.act3.s.step !== 'done' : i === 6 ? this.goals.count < GOALS.length : i >= n);
+    const locked = (i) => (i === 7 ? this.act3.s.step !== 'done' : i === 6 ? !this.goals.whole : i >= n);
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : i === 7 ? '♥' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
@@ -24939,7 +25139,7 @@ class Game {
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; if (cr.wear) this.wardrobe.wear('hat', null); this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${this.rank()} · ${this.completion()}%</b>Rep and city done</div><div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.pets.found}/${this.pets.total}</b>Dogs and cats befriended</div><div><b>${this.mall.count}/${this.mall.total}</b>Galleria shops open</div><div><b>${this.arcade.s.best.toLocaleString()}</b>Boing Hotel best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${this.rank()} · ${this.completion()}%</b>Rep and city done</div><div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div>${this.shift.open ? `<div><b>${this.shift.s.best ? this.shift.s.best.toFixed(0) + ' s' : '—'}</b>Night Shift, singing</div>` : ''}<div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.pets.found}/${this.pets.total}</b>Dogs and cats befriended</div><div><b>${this.mall.count}/${this.mall.total}</b>Galleria shops open</div><div><b>${this.arcade.s.best.toLocaleString()}</b>Boing Hotel best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -25048,7 +25248,7 @@ class Game {
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.film.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.film.update(dt); this.shift.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

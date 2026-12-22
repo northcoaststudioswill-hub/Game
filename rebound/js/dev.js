@@ -14,7 +14,7 @@ const SPOTS = [
   ['Skatepark deck (drop-in)', 21.7, 2.85, 0, Math.PI / 2],
 ];
 // story chapters: sets everything before it as done, then starts it (js/act3.js)
-const CHAPTERS = [['Act 3: the Gilding', 'gold'], ['Act 3: the contract', 'offer'], ['Act 3: the Crown ceremony', 'crown'], ['Act 3: Kip alone (the chase)', 'chase'], ['Act 3: Nana\'s story', 'reveal'], ['Act 3: favours', 'rally'], ['Act 3: the gate', 'gate'], ['Finale: the Ironworks', 'works'], ['Finale: Clanky Reborn', 'clanky'], ['Finale: phase two (Moxie\'s back)', 'clanky2'], ['The ending', 'end'], ['Credits', 'credits']];
+const CHAPTERS = [['Act 3: the Gilding', 'gold'], ['Act 3: the contract', 'offer'], ['Act 3: the Crown ceremony', 'crown'], ['Act 3: Kip alone (the chase)', 'chase'], ['Act 3: Nana\'s story', 'reveal'], ['Act 3: favours', 'rally'], ['Act 3: the gate', 'gate'], ['Finale: the Ironworks', 'works'], ['Finale: Clanky Reborn', 'clanky'], ['Finale: phase two (Moxie\'s back)', 'clanky2'], ['The ending', 'end'], ['After the story: the Night Shift', 'shift'], ['Credits', 'credits']];
 const FORMS = ['rubber', 'heavy', 'sticky', 'crystal'];
 
 export class Dev {
@@ -88,6 +88,7 @@ export class Dev {
     A.s = { step: '', offer: '', fav: {}, prog: {}, valves: {}, falls: 0, kept: null, loaner: false }; const late = ['chase', 'reveal', 'rally', 'gate', 'works', 'clanky', 'clanky2', 'end'].includes(k); if (late || k === 'crown') g.crown.s.wins = Math.max(1, g.crown.s.wins || 0); if (late) { A.takeMoxie(); g.tod.set('night', true); A.s.offer = 'walked'; } else if (g.tod.mode !== 'dusk') g.tod.set('dusk', true);
     if (['rally', 'gate', 'works', 'clanky', 'clanky2', 'end'].includes(k)) { A.s.loaner = true; A.mask(); } const go = (x, z, yaw = 0) => this.teleport(x, 0.05, z, yaw, name); A.wait = 0;
     if (k === 'gold') go(-14, 6); else if (k === 'offer') { A.go('gilded'); G.begin(true); G.s.done = { plaza: 1, docks: 1 }; G.paint(); go(-14, 14); } else if (k === 'crown') { A.go('crown'); go(-9, 4); } else if (k === 'chase') { A.go('chase'); go(-5.6, 8.6, Math.PI); } else if (k === 'reveal') { A.go('reveal'); go(5, 12); } else if (k === 'rally') { A.go('rally'); go(5, 12); } else if (k === 'gate') { A.go('gate'); go(-40, -108, Math.PI); }
+    else if (k === 'shift') { A.freeMoxie(); A.s.loaner = false; A.s.valves = { 0: 1, 1: 1, 2: 1 }; A.go('done'); g.works.clanky.phase = 'over'; g.tod.dawn = true; g.tod.set('dawn', true); g.shift.refresh(); this.teleport(3200, 0.05, 50, Math.PI, name); }
     else if (k === 'credits') { A.go('done'); g.tod.dawn = true; g.tod.set('dawn', true); go(5, 12); A.credits(); }
     else { A.go('works'); if (k !== 'works') { A.s.valves = { 0: 1, 1: 1, 2: 1 }; A.s.met = true; } if (k === 'clanky2' || k === 'end') { A.freeMoxie(); A.s.boss = { cage: 0, pads: [0, 0], hits: 2, phase: 2 }; } if (k === 'works') A.enterWorks(); else this.teleport(3200, 0.05, k === 'end' ? -86 : -74, Math.PI, name); if (k === 'end') { A.s.step = 'clanky'; g.works.clanky.phase = 'over'; A.sceneEnding(); } }
     g.hud.forms(g.player.mode, g.player.unlocked);

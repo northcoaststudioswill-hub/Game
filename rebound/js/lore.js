@@ -1,4 +1,4 @@
-// CITY STORIES: Scrap City tells its own history. Fifteen things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Seventeen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -72,6 +72,15 @@ export const STORIES = [
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',
       '4. Find out whose hoodie this was. It was in the box with me.'] },
+  { id: 'timecards', title: 'The Time Cards', kind: 'plaque', at: [3190.2, 1.35, 57.93], yaw: Math.PI,
+    lines: ['IRONWORKS No. 9, NIGHT SHIFT. Clock in. Clock out. Be nice.',
+      'Four hundred and six cards, all in their slots, all still clocked in on the same night nine years ago.',
+      'There\'s one more, down in the bottom corner. It\'s a lot smaller than the others.'] },
+  { id: 'canteen', title: 'Canteen Rules', kind: 'poster', at: [3257.92, 1.6, 10], yaw: -Math.PI / 2, colors: ['#2a1c24', '#ffb060', '#f4ead0'],
+    head: 'CANTEEN RULES', sub: 'SPOONS: 405 OF 406',
+    lines: ['CANTEEN RULES. One: no boots on the tables. Two: no singing with your mouth full. Three: the last one out feeds the cat.',
+      'Four: whoever took the spoon, bring it BACK. We know it was for the crown. It\'s a very nice crown. BRING IT BACK.',
+      'Somebody has added in marker: "Five: the baby gets first go of the custard."'] },
 ];
 
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }

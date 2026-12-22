@@ -258,6 +258,8 @@ const MOODS = {
   wonder: { bpm: 76, prog: [[50, 57, 61, 66], [52, 56, 62, 66], [47, 54, 61, 66], [45, 52, 61, 64]], arp: '02345432', pad: 'triangle', pl: 'sine', cut: 1500, vol: 0.04, plv: 0.07, ring: 1.6, up: 0.9 },
   sly: { bpm: 108, prog: [[45, 52, 57, 60], [45, 53, 57, 62], [44, 52, 56, 62], [45, 52, 57, 60]], arp: '0..2.1.30..2..4.', pad: 'triangle', pl: 'triangle', cut: 500, vol: 0.03, plv: 0.09, ring: 0.22, hit: '....x...', hitF: 95 },
   menace: { bpm: 58, prog: [[33, 40, 45], [33, 40, 46], [32, 39, 45], [33, 40, 48]], arp: '.....3..', pad: 'sawtooth', pl: 'sine', cut: 260, vol: 0.09, plv: 0.05, ring: 2, up: 1.2, hit: 'x..x....', hitF: 52 },
+  tender: { bpm: 60, prog: [[55, 59, 62, 66], [52, 59, 62, 67], [48, 55, 59, 64], [50, 57, 60, 66]], arp: '0.2.3.2.4.3.2...', pad: 'sine', pl: 'triangle', cut: 800, vol: 0.05, plv: 0.06, ring: 1.8, up: 1.0 },
+  furnace: { bpm: 132, prog: [[43, 50, 55, 59], [48, 52, 55, 60], [50, 54, 57, 62], [43, 50, 55, 59]], arp: '0.4.3.4.', pad: 'sawtooth', pl: 'triangle', cut: 900, vol: 0.045, plv: 0.07, ring: 0.5, up: 0.05, hit: 'x.x.x.x.', hitF: 62 }, /* four hundred people humming */
   triumph: { bpm: 126, prog: [[48, 55, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 52, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [55, 60, 62, 67]], arp: '0.123.45', pad: 'sawtooth', pl: 'square', cut: 1300, vol: 0.035, plv: 0.028, ring: 0.35, up: 0.06, hit: 'x...x.x.', hitF: 75 },
 };
 // patterns: 16 steps. bass digits are semitone offsets from root.
