@@ -56,7 +56,7 @@ const AT = {
   },
 }; // prettier-ignore
 // where people's things would like to be, as a fraction of the island. They shuffle along until there is room
-const LIKES = {
+export const LIKES = {
   table: [0.22, 0.42, 1.4], posts: [0.35, 0.05, 1.1], signpost: [0.3, -0.42, 0.5], garden: [-0.52, 0.78, 1.3], chimes: [0.72, -0.4, 0.7],
   kite: [-0.42, 0.42, 0.4], stones: [0.34, 0.12, 1.1], glass: [0.62, 0.62, 0.5], ribbon: [-0.42, -0.78, 0.5], bell: [0.12, -0.12, 0.6],
   boat: [-0.86, 0.36, 1.3], swing: [0.88, 0.3, 1.2], effigy: [0.9, -0.12, 0.6], bench: [0.3, 0.82, 0.9], frame: [-0.86, 0.02, 0.8], pell: [-0.2, -0.62, 0.7],
@@ -375,7 +375,7 @@ const place = (sh, id, x, z, r, h, o = {}) =>
     verb: () => '',
     ...o,
   });
-const HERE = {
+export const HERE = {
   lines(sh) {
     // down both sides of the way to the stair
     const M = sh.M,
@@ -658,7 +658,7 @@ sh.run.push((t) => (s.rotation.x = 0.42 * sin(t * 1.7)));
 }; // prettier-ignore
 
 // ------------------------------------------------------------------ on you
-const DRESS = {
+export const DRESS = {
   hat(y, H) {
     const m = y.m(0xffe08a, { shade: 0xb5703c }),
       g = new THREE.Group();

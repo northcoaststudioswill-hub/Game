@@ -29,7 +29,7 @@ const LIGHT = [
 ]; // prettier-ignore
 
 // Where everything is. Wide for landscape, tall for a phone held upright. The stair is always straight up the middle.
-const LAY = {
+export const LAY = {
   wide: {
     rx: 13.4, rz: 8.2, pitch: 0.55, far: -21, sun: [-6.5, 6.4],
     stair: [0, -7.5], blades: [5.1, -5.7, 1.12], gong: [-3.7, -6.0], larder: [-7.3, -5.2], post: [11.1, -4.2],
@@ -48,10 +48,10 @@ const LAY = {
   },
 }; // prettier-ignore
 const blob = (a) => 1 + 0.035 * sin(3 * a + 1) + 0.022 * sin(5 * a + 0.4) + 0.01 * sin(9 * a + 2);
-const SIZE = { abbot: 0.72, cook: 0.74, reed: 0.82, first: 0.82, lamp: 0.84, thread: 0.84, puppet: 0.78 };
+export const SIZE = { abbot: 0.72, cook: 0.74, reed: 0.82, first: 0.82, lamp: 0.84, thread: 0.84, puppet: 0.78 };
 // how high to hang a word above each of them, before scaling
-const TALL = { reed: 4.5, abbot: 3.1, cook: 3.7, thread: 3.5, puppet: 3.0, lamp: 4.2, first: 3.3 };
-const WIDE = { abbot: 1.5, cook: 1.3, toad: 1.9, moth: 1.2, first: 1.1 };
+export const TALL = { reed: 4.5, abbot: 3.1, cook: 3.7, thread: 3.5, puppet: 3.0, lamp: 4.2, first: 3.3 };
+export const WIDE = { abbot: 1.5, cook: 1.3, toad: 1.9, moth: 1.2, first: 1.1 };
 const HOT = { reed: 0xff3b2f, thread2: 0x1b0d2b, puppet2: 0x2b1f6e };
 
 export class Actor {
@@ -1587,7 +1587,7 @@ gl_FragColor=vec4(q,1.);}`,
     $('talk-n').textContent = w
       ? w === 'puppet2'
         ? 'The hand'
-        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : '' }).name
+        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : w === 'rest' ? 'The Rest of You' : '' }).name
       : '';
     $('talk-n').hidden = !w;
     $('talk-n').style.background =
@@ -1700,9 +1700,17 @@ gl_FragColor=vec4(q,1.);}`,
     };
     O.replaceChildren(
       ...(way === 'rush'
-        ? [opt('Five courses', `Leave ${F.name} for good.`, go('rush'), 1), opt('Not yet', 'Your hunt keeps.', back)]
+        ? [
+            opt('Five courses', run.road ? 'Leave the coast for good.' : `Leave ${F.name} for good.`, go('rush'), 1),
+            opt('Not yet', 'Your hunt keeps.', back),
+          ]
         : [
-            opt('Carry on', `${F.name}, floor ${run.floor + 1} of 5.`, go('cont'), this.from !== 'new'),
+            opt(
+              'Carry on',
+              run.road ? 'You were part of the way along the coast.' : `${F.name}, floor ${run.floor + 1} of 5.`,
+              go('cont'),
+              this.from !== 'new',
+            ),
             opt('Start again', 'From the bottom, with nothing in you.', go('new'), this.from === 'new'),
             opt('Not yet', 'Stay a while.', back),
           ]),

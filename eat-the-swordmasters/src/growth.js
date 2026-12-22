@@ -843,7 +843,7 @@ export function wearing(g, led, eaten) {
     : (eaten || P.filter((k) => !WEAR[k])).filter((k) => P.includes(k) || (eaten && eaten.includes(k)));
 }
 export const partName = (k) => (WEAR[k] ? WEAR[k].name : PART[k] || MASTERS[k].name);
-const PART = {
+export const PART = {
   reed: 'Her feathers',
   toad: 'His eyes',
   abbot: 'His shell',

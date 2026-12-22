@@ -274,6 +274,9 @@ export const TELL = {
   lamp: 'You tell it about a very ordinary lantern.',
   moth: 'You tell it about clapping.',
   first: 'You tell it about a chair.',
+  horse: 'You tell it about somebody who was late.',
+  pen: 'You tell it about getting a letter.',
+  house: 'You tell it about clean towels.',
 };
 // one thing to say each time it lets you close
 export function telling(led, n) {

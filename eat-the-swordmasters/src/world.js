@@ -382,7 +382,7 @@ const fgMat = () =>
     vertexShader: `attribute vec3 aC;attribute vec4 aS;uniform float uT,uWind;uniform vec4 uK;varying vec3 c;void main(){c=aC;vec2 p=position.xy;p.x+=sin(uT*1.1+aS.y)*aS.x*uWind*.35;p*=min(1.,uK.y*.72);p.x-=uK.z*.7;p.y-=uK.z*.25;gl_Position=vec4(uK.x*(1.-p.x/uK.y)+uK.w,p.y-1.,0.,1.);}`,
     fragmentShader: `varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,
   });
-const BIRD = {
+export const BIRD = {
   tide: [0xffffff, 0x1b0d2b],
   reeds: [0xffffff, 0x1b0d2b],
   abbey: [0xfff1cf, 0x260a26],
@@ -461,24 +461,29 @@ export class World {
     sky.position.set(0, 26, -74);
     sky.material.uniforms.a.value.set(P.fog);
     sky.material.uniforms.b.value.set(P.fog).lerp(C(id === 'deep' ? P.wave : 0xffffff), id === 'deep' ? 0.35 : 0.3);
+    const own = D.base && D.base(this, P, add, D.floor, master ? id + 'm' : key); // ground of another shape: roadlands.js
     const wm = waterMat(D.water ?? 0),
       wu = wm.uniforms;
     wu.a.value.set(P.water);
     wu.b.value.set(P.wave);
     wu.c.value.set(P.water).multiplyScalar(0.78);
-    this.water = add(QUAD, wm, 0.3);
-    this.water.position.y = -0.7;
+    if (!own) {
+      this.water = add(QUAD, wm, 0.3);
+      this.water.position.y = -0.7;
+    }
     const side = add(EDGEG, edgeMat(), 0.25);
+    side.visible = !own;
     side.scale.set(RX, 1, RZ);
     side.position.y = -0.385;
     side.material.uniforms.a.value.set(P.edge);
-    const fm = floorMat(master ? id + 'm' : key, D.floor),
+    const fm = floorMat(own ? 'none' : master ? id + 'm' : key, own ? '' : D.floor),
       fu = fm.uniforms;
     fu.a.value.set(P.floor);
     fu.b.value.set(P.line);
     fu.c.value.set(P.edge);
     fu.d.value.set(P.sh).lerp(C(0xffffff), 0.78);
     const top = add(QUAD, fm, 0.2);
+    top.visible = !own;
     const S = D.sun,
       sm = sunMat(D.mouth ? 1 : 0);
     sm.uniforms.a.value.set(P.sun);
@@ -528,7 +533,7 @@ export class World {
     this.far = far.flat();
     const near = mid.mesh();
     g.add(this.far, near);
-    this.land = [side, top, near];
+    this.land = own ? [own[0], own[1], near, ...own.slice(2)] : [side, top, near];
     if (D.wx && !this.calm) {
       const w = weather(D.wx, D.wxc);
       w.userData.keep = true;
@@ -597,6 +602,7 @@ export class World {
   }
   // some scenes happen out on open water
   dry(on) {
+    if (this.D && this.D.afloat) this.D.afloat(!on);
     this.land.forEach((o) => (o.visible = on));
   }
   // the sky (and whatever fades into it) goes over to another ink for a scene; 0 puts it back

@@ -1,5 +1,6 @@
 // Builds: what grows out of what (fusions), arts that fork, arts that answer each other, and swords that remember you.
 // No DOM and no three.js, and nothing imported from sim.js, so bots play all of it. sim.js calls in here at a few named moments.
+import * as W from './roadarts.js'; // the three arts from the coast
 import { MUTATIONS, DEEP, BLADES, TECHS } from './data.js';
 import { Exact as Math } from './exact.js';
 const DT = 1 / 60,
@@ -162,6 +163,7 @@ export const FORKS = {
     },
   ],
 };
+Object.assign(FORKS, W.FORKS2);
 export const forkOf = (p, id) => ((p.fork || {})[id] && (FORKS[id] || []).find((f) => f.id === p.fork[id])) || null;
 export const artName = (p, id) => (forkOf(p, id) || TECHS[id]).name;
 // the art that is ready to change, if there is one; a quiet pool ripens whichever you are holding
@@ -192,6 +194,7 @@ export const DUETS = [
   { id: 'flambe', of: ['cook', 'lamp'], name: 'Flambé', desc: 'Five fires, each where somebody is standing.' },
   { id: 'full', of: ['thread', 'moth'], name: 'Full House', desc: 'Every one of you is on stage.' },
 ];
+DUETS.push(...W.DUETS2);
 export const duetOf = (a, b) => DUETS.find((d) => a !== b && d.of.includes(a) && d.of.includes(b)) || null;
 
 // ---- swords that remember you. on: 'dash' cut just after a dash, 'parry' just after a parry, 'hold' keep holding cut
@@ -427,6 +430,7 @@ export function blank(S) {
     len: S.p.form ? 5 : 1,
   });
   S.F = { hurt: 0, arts: 0, brk: 0, kill: -9, chain: 0 };
+  W.blank2(S);
 }
 export function fresh(S) {
   const p = S.p;
@@ -662,6 +666,7 @@ export function move(S) {
   return m.c;
 }
 export function swing(S, tg) {
+  W.swing2(S, tg);
   // p.c has been chosen; bend it to whatever you have become
   const p = S.p,
     B = MAST[p.blade];
@@ -818,6 +823,9 @@ export function edge(S, c) {
 }
 // a cut has reached someone: how much harder it lands
 export function bite(S, e, c) {
+  return W.bite2(S) * bite1(S, e, c);
+}
+function bite1(S, e, c) {
   const p = S.p;
   let k = 1;
   if (p.rooted) k *= 1.3;
@@ -1002,6 +1010,7 @@ export function parried(S, a, e) {
   const p = S.p,
     foe = e && S.alive(e) ? e : null;
   p.parryAt = S.gt;
+  W.parried2(S, foe);
   loose(S);
   build(S, p.form ? 5 : 1);
   if (p.form && p.blade === 'wick') S.heal(4);
@@ -1050,6 +1059,7 @@ export function blocked(S, e, a) {
 // ---- being hit. True: it never reached you
 export function swallow(S, from, a) {
   const p = S.p;
+  if (W.walls(S)) return true;
   if (p.jar > 0) {
     p.jar = 0;
     p.inv = Math.max(p.inv, 0.4);
@@ -1082,6 +1092,7 @@ export function swallow(S, from, a) {
 export const steady = (p) => p.fus.fever && p.hp > 0 && p.hp < p.max * 0.5;
 export function wounded(S, d, a) {
   const p = S.p;
+  W.wounded2(S);
   S.F.hurt++;
   S.F.chain = 0;
   p.mom = 0;
@@ -1254,6 +1265,8 @@ export function cast(S, id, tg, o = {}) {
         p.lampT = 0.5;
       }
       break;
+    default:
+      W.cast2(S, id, tg, k, g);
   }
 }
 // a free second press, while the stand-in is up
@@ -1280,7 +1293,8 @@ function duet(S, id, tg) {
     L = S.enemies.filter((e) => S.alive(e));
   S.emit('duet', { id });
   p.duet = id;
-  if (id === 'cutreed') {
+  if (W.duet2(S, id, tg, jump));
+  else if (id === 'cutreed') {
     p.st = 'reed';
     p.hits = new Set();
     for (let i = 1; i < 5; i++)
@@ -1352,6 +1366,7 @@ export function curtain(S, q) {
 // ================================================================ things of yours in the room
 export function field(S) {
   const p = S.p;
+  W.field2(S);
   stepPals(S);
   if (p.crowd > 0) p.crowd -= DT;
   for (const q of S.mine.slice()) {

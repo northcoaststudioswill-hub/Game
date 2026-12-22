@@ -1,12 +1,13 @@
 // The long table: course after course until you cannot get up. No DOM. Each course is an ordinary start for the ring, so it can be
 // watched back or sent like any other. Between courses there are three cards: who is next, one thing that will not be quite right, and
 // what you get for it. What is not quite right stays that way for a while, so every sitting turns strange in its own order.
+import { isCoast } from './roaddata.js';
 import { MASTERS, MUTATIONS, DEEP, TECHS, LESSONS, BLADES } from './data.js';
 import { waves } from './run.js';
 import { mendStart, mendBody } from './replay.js';
 import { mendTwists } from './ring.js';
 import { fuse } from './forge.js';
-const M = Object.keys(MASTERS).filter((k) => k !== 'first');
+const M = Object.keys(MASTERS).filter((k) => k !== 'first' && !isCoast(k)); // the coast is a long way to come for supper
 // c: how unkind it is, 1 to 3 (below nought it is a kindness). once: only for the one course. on: does it make sense now
 export const ODD = [
   { id: 'feint', c: 2, from: 2, name: 'They pretend', desc: 'The wind-up comes first, and the blow second.', add: (t) => (t.feint = Math.min(0.8, (t.feint || 0) + 0.35)), on: (t) => (t.feint || 0) < 0.7 },

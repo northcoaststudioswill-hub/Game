@@ -405,7 +405,7 @@ export class FX {
     }
   }
   splat(x, z, r, col) {
-    if (Math.hypot(x / 11.4, z / 8) > 0.97) return;
+    if (this.off ? this.off(x, z) : Math.hypot(x / 11.4, z / 8) > 0.97) return; // no ink on the water
     this.q.setFromAxisAngle(V(0, 1, 0), Math.random() * TAU);
     this.m4.compose(V(x, 0.012 + (this.si % 40) * 0.0002, z), this.q, V(r, 1, r * (0.7 + Math.random() * 0.5)));
     this.sp.setMatrixAt(this.si, this.m4);

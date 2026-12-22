@@ -1,6 +1,8 @@
 // Where the fight camera stands. It never turns and it is never the player's job: it finds the nearest place from which you, whoever
 // is attacking and the ground they are about to hit can all be seen, clear of the thumbs. No three.js in here, so node can check it.
 import { clamp, damp } from './num.js';
+import { off } from './roadsim.js';
+let land = null; // the ground, when it is not the usual oval
 const PITCH = 0.743,
   s = Math.sin(PITCH),
   c = Math.cos(PITCH),
@@ -68,7 +70,8 @@ const bodyPts = (x, z, r, h) => [
 // the ground near you that a mark covers
 function ground(m, p, out) {
   const put = (x, z) => {
-    if (Math.hypot(x / 11, z / 7.6) <= 1.02 && Math.hypot(x - p.x, z - p.z) < 4.6) out.push([x, 0, z]);
+    if ((land ? off(land, x, z, true) < 0.3 : Math.hypot(x / 11, z / 7.6) <= 1.02) && Math.hypot(x - p.x, z - p.z) < 4.6)
+      out.push([x, 0, z]);
   };
   if (m.t === 'line') {
     const S = Math.sin(m.a0),
@@ -94,6 +97,7 @@ export class Frame {
   }
   // o: { w, h, touch, left, size, boss, tip }
   update(sim, dt, o) {
+    land = sim.A && sim.A.id ? sim.A : null;
     const p = sim.p,
       asp = o.w / o.h,
       R = clear(o.w, o.h, o),
@@ -115,8 +119,8 @@ export class Frame {
         on = A && (e.st === 'pre' || e.st === 'glint' || e.st === 'act'),
         x = on && A.s.echo ? e.ex : e.x,
         z = on && A.s.echo ? e.ez : e.z,
-        h = e.master ? 2.8 : 1.9,
-        P = bodyPts(x, z, e.r + 0.35, Math.min(4, h));
+        h = e.k === 'house' ? 5.6 : e.k === 'horse' ? 3.4 : e.k === 'rest' ? 3.6 : e.master ? 2.8 : 1.9,
+        P = bodyPts(x, z, e.r + 0.35, Math.min(5.6, h));
       let w = 30 + Math.hypot(x - p.x, z - p.z);
       if (on) {
         w = e.st === 'pre' ? 10 - e.t : G - e.t;
@@ -134,7 +138,7 @@ export class Frame {
     const base = 16.6 * (0.77 + clamp(far, 3, 11) * 0.03) * wide,
       cap = Math.max(base, asp < 0.8 ? 50 : asp < 1.3 ? 36 : 24);
     // the clear part of the screen is where the fight belongs
-    const px = clamp((sx / n) * 1.1, -5, 5),
+    const px = clamp((sx / n) * 1.1, land ? -land.x * 0.6 : -5, land ? land.x * 0.6 : 5),
       pz = clamp(sz / n, -3, 4.6),
       mid = (R.l + R.r) / 2,
       my = (R.b + R.t) / 2,

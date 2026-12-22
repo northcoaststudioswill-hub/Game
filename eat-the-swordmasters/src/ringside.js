@@ -3,7 +3,7 @@
 import { MASTERS, MUTATIONS, DEEP, BLADES, FLOORS, SEATS, DIFFS, HUNTER } from './data.js';
 import { INKCOL } from './rigs.js';
 import { Tape, Reel, open, pack, unpack, check, better, mendStart } from './replay.js';
-import { RingSim, Coach, match, plainBody } from './ring.js';
+import { RingSim, homeground, Coach, match, plainBody } from './ring.js';
 import { TRIAL, startOf, result, marksOf, mendGot, total, shelf } from './trials.js';
 import { sit, course, served, mendTable, giftName, isMaster } from './table.js';
 import { RINGTALK, SOME } from './ringtalk.js';
@@ -196,6 +196,9 @@ export class Ringside {
   }
   // where a fight looks like it is happening
   scene(s) {
+    const L = s.k === 'r' ? homeground(s) : s.land,
+      w = s.k === 'r' ? s.foes[0] : s.a[0];
+    if (L) return [L.startsWith('open') ? 'open1' : L, 1, s.k === 'w' || w === 'rest' ? null : w];
     if (s.k !== 'r') {
       const f = Math.min(4, s.a[1] | 0),
         m = s.k === 'm' && MASTERS[s.a[0]] ? s.a[0] : null;

@@ -255,7 +255,7 @@ export function sound(P, text = '') {
   return true;
 }
 // evened out from measured loudness (test/voices.mjs -v)
-const LEVEL = {
+export const LEVEL = {
   reed: 0.85,
   toad: 0.62,
   abbot: 0.77,

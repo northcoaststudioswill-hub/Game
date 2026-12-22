@@ -65,6 +65,27 @@ export const RINGTALK = {
     gone: 'The chair is empty. It creaks, once, when you win.',
     say: ['Sit down.', 'I did that once.', 'You must be full.', 'That was a good year.', 'Mind the chair.'],
   },
+  horse: {
+    hi: ['Am I early? I am never early!', 'I will start from over there. No, further. No, further.'],
+    won: ['You stood still! Nobody stands still!', 'I shall go round and come at it again. In a week.', 'Bravely stood. I went straight past you, mostly.'],
+    lost: ['Did I get you? I could not see. I had my eyes shut.', 'That was a charge! That was an actual charge!', 'I would help you up, but I cannot stop.'],
+    gone: 'You arrive everywhere a little out of breath.',
+    say: ['Which way was it?', 'Mind out!', 'I am coming back!', 'Hold that thought!', 'Did they start without me?'],
+  },
+  pen: {
+    hi: ['Dear opponent.', 'I wrote ahead. Did you not get it?'],
+    won: ['I will put that in writing.', 'Returned to sender. Very neat.', 'I had a reply ready. It was a good one.'],
+    lost: ['Yours, sincerely.', 'You did not read it to the end.', 'There was a P.S.'],
+    gone: 'You start a letter in your head. You do not know who it is to.',
+    say: ['Further to my last.', 'No reply needed.', 'Sign here.', 'It must have crossed in the post.', 'I enclose the following.'],
+  },
+  house: {
+    hi: ['Wipe your feet.', 'I have kept your room as you left it.'],
+    won: ['Well. You will be wanting a late breakfast.', 'That will come off the deposit.', 'You have your own key, I see.'],
+    lost: ['Lights out at ten.', 'No swords after supper. It is on the door.', 'There is an extra blanket in the cupboard.'],
+    gone: 'You feel that you ought to put a light on for somebody.',
+    say: ['Not on the carpet.', 'Quiet, please, there are guests.', 'Breakfast is at seven.', 'Who left that window open?', 'Mind the step.'],
+  },
   pell: {
     hi: ['I am only here for the sword.', 'This does not count as catching you.'],
     won: ['I am writing that down.', 'It still fits, you know. The scabbard.', 'You did not even look out of breath. Do you breathe?'],

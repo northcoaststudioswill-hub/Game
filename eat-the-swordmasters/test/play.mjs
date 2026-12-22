@@ -1,4 +1,5 @@
 // A bot plays the real page, menus included. node test/play.mjs <eat|spare|mix|rush|under> <skill> <diff> [seconds]
+// coast: from a save that has finished once, gets on the raft and goes all the way along to the last ending. ORDER=bank,spit,ring
 // under: from a save that has finished once and heard enough, answers the knock with the real parry key and goes down to the end.
 // TIDE=11 plays that tide from a save that has reached it.
 // FROM=3 starts at floor 4. SEATS=toad,cook,puppet,moth chooses who is waiting. PELL=4 has met the hunter four times.
@@ -62,6 +63,50 @@ if (way === 'rush') {
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
   await p.click('#b-rush');
+} else if (way === 'coast') {
+  await p.evaluate(() => {
+    __ets.store.set({ tutDone: 1, ends: { eater: 1 } });
+    __ets.setLed({ m: { toad: { ate: 1, spared: 0 }, reed: { ate: 0, spared: 1 }, cook: { ate: 0, spared: 1 } } });
+  });
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.addScriptTag({ content: js.outputFiles[0].text });
+  await p.evaluate(HOOK);
+  await p.waitForTimeout(100);
+  await p.click(`[data-diff=${diff}]`);
+  await p.click('#b-new');
+  // walk up to the raft and press the key, twice: once to be told about it
+  const raft = async () =>
+    p.evaluate(() => {
+      adv(90);
+      const G = __ets,
+        t = G.shore.things.find((q) => q.id === 'raft');
+      if (!t) return 'no raft';
+      Object.assign(G.sim.p, { x: t.x * 0.86, z: t.z * 0.86 });
+      adv(5);
+      const key = (k) => document.body.dispatchEvent(new KeyboardEvent(k, { code: 'KeyQ', bubbles: true, cancelable: true }));
+      key('keydown');
+      adv(2);
+      key('keyup');
+      for (let i = 0; i < 12 && G.panel === 'talk'; i++) (G.shore.next(), adv(12), G.shore.next(), adv(12));
+      adv(30);
+      return G.panel;
+    });
+  console.log('at the raft:', await raft(), await raft());
+  await p.click('#pk-go');
+  // LEG=2 starts at the far end of the second stretch, with a few things grown
+  if (process.env.LEG)
+    await p.evaluate((leg) => {
+      adv(80);
+      const G = __ets,
+        J = G.run.road,
+        n = G.coast.R.chart(J).N.find((q) => q.c === leg * 4);
+      G.coast.R.chart(J).N.forEach((q) => q.c <= leg * 4 && (J.done[q.id] = 1));
+      Object.assign(J, { at: n.id, path: [0, n.id], sea: n.c - 3 });
+      G.forge.grow(['barbs', 'brittle', 'eye', 'streak', 'stomach'].slice(0, leg * 2));
+      J.grown.push('barbs', 'brittle', 'eye', 'streak');
+      G.coast.map();
+    }, +process.env.LEG);
 } else if (way === 'under' || process.env.TIDE) {
   await p.evaluate(
     (t) => {
@@ -133,8 +178,9 @@ while (Date.now() - t0 < lim * 1000) {
     return {
       mode: G.mode,
       panel: G.panel,
-      f: r && (r.below ? 'under ' + r.level : r.floor),
-      rm: r && r.room,
+      f: r && (r.below ? 'under ' + r.level : r.road ? 'coast ' + r.road.at : r.floor),
+      rm: r && (r.road ? G.coast.R.node(r.road).kind : r.room),
+      took: r && r.road ? r.road.taken : 0,
       hp: Math.round(G.sim.p.hp),
       third: !!document.querySelector('#ch-3:not([hidden])'),
       tip: document.querySelector('#tip.on #tip-t')?.textContent,
@@ -146,7 +192,7 @@ while (Date.now() - t0 < lim * 1000) {
   const k = [s.panel || s.mode, s.f, s.rm, ['reward', 'doors'].includes(s.panel) ? '' : s.tip || ''].join('|');
   seen.dc = Math.max(seen.dc || 0, s.dc);
   seen.tri = Math.max(seen.tri || 0, s.tri);
-  if (Date.now() - ch > 20000) {
+  if (Date.now() - ch > (way === 'coast' ? 50000 : 20000)) {
     console.log('STUCK', JSON.stringify(s));
     break;
   }
@@ -164,14 +210,17 @@ while (Date.now() - t0 < lim * 1000) {
     doors: `#dr button:nth-child(${1 + ((Math.random() * 3) | 0)})`,
     meet: `#mt-o button:nth-child(${1 + ((Math.random() * 2) | 0)})`,
     blades: '#bl-g button:not([disabled])',
+    road: '#rm-l .way:not(.no)',
     choice:
-      way === 'under'
-        ? s.third
-          ? '#ch-3'
-          : ['#ch-eat', '#ch-sp'][under++ % 2]
-        : way === 'spare' || (way === 'mix' && s.f % 2)
-          ? '#ch-sp'
-          : '#ch-eat',
+      way === 'coast'
+        ? ['#ch-eat', '#ch-sp'][under++ % 2]
+        : way === 'under'
+          ? s.third
+            ? '#ch-3'
+            : ['#ch-eat', '#ch-sp'][under++ % 2]
+          : way === 'spare' || (way === 'mix' && s.f % 2)
+            ? '#ch-sp'
+            : '#ch-eat',
     dead: '#b-retry',
   }[s.panel];
   if (c) await p.click(c, { timeout: 2000 }).catch((e) => errs.push('click ' + c + ' ' + e.message.slice(0, 120)));

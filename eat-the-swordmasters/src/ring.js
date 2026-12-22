@@ -7,6 +7,7 @@ import { MASTERS, ENEMIES, HUNTER, BLADES } from './data.js';
 import { FOES } from './below.js';
 import { school, redden } from './tides.js';
 import { arm, fuse, FUSIONS, blank, food } from './forge.js';
+import { land, meet, HOMEGROUND } from './roadsim.js';
 import { Exact as Math } from './exact.js';
 export const FOE = { ...ENEMIES, ...FOES, ...MASTERS, pell: HUNTER };
 const isM = (k) => Object.hasOwn(MASTERS, k) || k === 'pell',
@@ -56,6 +57,9 @@ const BUILT = {
   stomach: (p) => ((p.max += 30), (p.hp += 30)),
   abbot: (p) => ((p.max += 40), (p.hp += 40)),
 };
+// somebody from the coast, by themselves, brings the coast with them
+export const homeground = (s) =>
+  s.foes.length === 1 && typeof s.foes[0] === 'string' && Object.hasOwn(HOMEGROUND, s.foes[0]) ? HOMEGROUND[s.foes[0]] : null;
 export class RingSim extends Sim {
   constructor(s) {
     super({ seed: s.seed, diff: s.diff });
@@ -102,6 +106,7 @@ export class RingSim extends Sim {
       this.nextWave();
     } else {
       this.clearField();
+      if (homeground(s)) this.A = land(homeground(s));
       this.haz = this.hazard0();
       this.hazT = 4;
       this.waves = [];
@@ -111,6 +116,7 @@ export class RingSim extends Sim {
       if (p.mut.brood || p.mut.queen || p.fus.fourth) this.freshen();
       this.stand(W);
       p.z = 4.2;
+      if (this.A.id) meet(this, this.enemies[0]);
     }
     this.goalLeft = R.n || 0;
     this.shift = 0;

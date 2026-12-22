@@ -114,6 +114,8 @@ export function enterMaster(sim, run, B) {
   run.help = [];
   run.loaf = run.tip = 0;
   sim.helpers = run.owed.help;
+  // she heard that there was a stair. She has been looking for the bottom of it since Tuesday
+  if (run.cavalry && f === 2) sim.helpers = [...sim.helpers, 'cavalry'];
   const e = sim.startMaster((run.seats || [])[f], f, B);
   if (run.owed.loaf) e.hp = e.max = e.max * (e.k === 'abbot' ? 0.75 : 0.88);
   if (run.owed.tip) e.tell = Math.max(e.tell || 0, 2);

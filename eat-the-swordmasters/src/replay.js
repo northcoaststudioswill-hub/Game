@@ -9,6 +9,7 @@ import { MASTERS, ENEMIES, DIFFS, BLADES, TECHS, LESSONS, MUTATIONS, DEEP } from
 import { Hunt } from './growth.js';
 import { FUSIONS, FORKS } from './forge.js';
 import { RingSim, FOE, mendTwists } from './ring.js';
+import { land, LAND } from './roadsim.js';
 export const FORMAT = 1; // of the text. Raise it if the bytes change
 export const CHECK = 240,
   LONGEST = 60 * 60 * 15;
@@ -77,6 +78,7 @@ export class Tape {
     const s = { k, a: clone(args), seed: sim.seed, uid: sim.uid, diff: Object.keys(DIFFS).find((d) => DIFFS[d] === sim.diff) || 'swim', p: {} };
     for (const f of KEEP) if (p[f] !== undefined) s.p[f] = clone(p[f]);
     for (const f of SIDE) if (sim[f] !== undefined) s[f] = clone(sim[f]);
+    if (sim.A.id) s.land = sim.A.id; // the coast stands on other ground (roadsim.js)
     const R = this.run && this.run();
     if (R) {
       s.run = {};
@@ -167,6 +169,7 @@ export function open(s) {
     Object.assign(sim.p, clone(s.p));
     for (const f of SIDE) if (s[f] !== undefined) sim[f] = clone(s[f]);
     sim.uid = s.uid || 1;
+    if (s.land) sim.A = land(s.land);
   }
   const hunt = new Hunt(run, sim);
   if (s.k === 'r') sim.start();
@@ -588,10 +591,11 @@ export function mendStart(s) {
   if (!Array.isArray(s.a)) return null;
   const a = s.a;
   if (s.k === 'm') {
-    if (!has(MASTERS, a[0]) && a[0] !== 'nobody') return null;
+    if (!has(MASTERS, a[0]) && !['nobody', 'rest'].includes(a[0])) return null;
     const B = a[2] ? plain(a[2]) : null;
     if (B) {
       if (Array.isArray(B.open) && !(has(MASTERS, B.open[0]) && MASTERS[B.open[0]].strings[B.open[1]])) return null;
+      if (B.kept && !(Array.isArray(B.kept) && B.kept.every((m) => [...MUTATIONS, ...DEEP].some((q) => q.id === m)))) return null;
       for (const k of ['with', 'allies']) if (B[k] && !(Array.isArray(B[k]) && B[k].every((q) => (k === 'with' ? small(q) : foe(q))))) return null;
     }
     o.a = [a[0], num(a[1], 0, 0, 40), B];
@@ -607,6 +611,10 @@ export function mendStart(s) {
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;
   if (o.T.crowd && !(Array.isArray(o.T.crowd) && o.T.crowd.every((k) => has(MASTERS, k)))) return null;
+  if (s.land !== undefined) {
+    if (!has(LAND, s.land)) return null;
+    o.land = s.land;
+  }
   if (o.helpers && !Array.isArray(o.helpers)) o.helpers = [];
   o.uid = num(s.uid, 1, 1, 1e9) | 0;
   if (s.run) o.run = plain(obj(s.run));

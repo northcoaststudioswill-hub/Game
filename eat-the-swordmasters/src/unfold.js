@@ -25,6 +25,7 @@ export const STEPS = [
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
+  { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // the raft: another way to go altogether
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
