@@ -5,9 +5,10 @@ if (MF && !MED) {
   const carM = mat(TEX.hull, 0xb8c0c4, .45, .55), winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.1, .9) });
   TRAM.car = new THREE.Group(); for (let c = 0; c < 2; c++) { box(3, 3.2, 14, carM, 0, 0, c * 14.6, TRAM.car, 'fit'); box(3.06, .9, 12.6, winM, 0, .5, c * 14.6, TRAM.car); } TRAM.car.visible = false; scene.add(TRAM.car);
   for (const [z, to, label] of [[13, -398, 'ride the promenade tram to Spoke Seven'], [-398, 13, 'ride the promenade tram to the street\'s head']]) {
-    const g = new THREE.Group(); g.position.set(11.6, 0, z); level.add(g); box(1.6, .12, 2.6, M.beam, 0, 2.7, 0, g); box(.1, 2.7, .1, M.beam, .7, 1.35, -1.1, g); box(.1, 2.7, .1, M.beam, .7, 1.35, 1.1, g);
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .35), new THREE.MeshBasicMaterial({ map: signTex('PROMENADE LINE', '#20262c', '#e7d9b0', 512, 96, 46) })); s.position.set(-.05, 2.35, 0); s.rotation.y = -Math.PI / 2; g.add(s);
+    const g = new THREE.Group(); g.position.set(11.6, 0, z); level.add(g); tramShelter(11.7, z, -Math.PI / 2, 2.8);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .35), new THREE.MeshBasicMaterial({ map: signTex('PROMENADE LINE', '#20262c', '#e7d9b0', 512, 96, 46) })); s.position.set(-.36, 2.6, 0); s.rotation.y = -Math.PI / 2; g.add(s);
     USES.push({ id: 'go-tram' + (to < 0 ? 'S' : 'N'), x: 11, z, r: 2, label: () => `${KEY.use}: ${label}`, can: () => !TRAM.on && !G.cut, use: () => tramRide(z, to) }); }
+  MER.street.push(...MER.K.flush(level));
 }
 function tramRide(from, to) {
   TRAM.on = true; TRAM.t = 0; TRAM.dur = 26; TRAM.z0 = from + (to < from ? 40 : -40); TRAM.z1 = to + (to < from ? -10 : 10); TRAM.dir = to < from ? -1 : 1; TRAM.to = to;

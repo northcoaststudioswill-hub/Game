@@ -92,7 +92,7 @@ const ROOMS = OX ? {
   vaults: { x0: -12, x1: 12, z0: -100, z1: -54, h: 9, strip: 'cold', name: 'The Vaults' },
 } : MF ? {
   // the promenade: a street that runs along the drum's length, so it stays flat while the Floor curves away either side
-  prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble' },
+  prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble', noFloor: true },
 } : LM ? {
   // Lowmarket by day: the same streets, the yard floor whole
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },

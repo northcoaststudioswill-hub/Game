@@ -634,3 +634,12 @@ Same salvage, crew, pools and story, where they were. Six pieces of cover are ne
 - **Salvage looks like what it's called on every site** (`salvageLook` in `20-the-drop`): chamber, plate, cable reel, core, filter. Only the live parts glow. The skiff throws up dust as it lands and lifts.
 - **Sound for any site**: `harborSound({ rain, wind, wreck, metal })` in `22d-harbor-sound.js`. Seven new sounds, names start `hb-`. She breathes louder as the filter empties.
 - **Tender's voice**: groups `f63` and `harbor` (lines any drop can use).
+
+### Medals and the Floor of Meridian, brought up to the same level (22 Dec)
+Same people, route, fights, choices and story. The chapter "Meridian" walks the same street, so it has all of this too, at every hour of its day.
+- **A street kit**, `makeStreet()` in `42c-the-street-kit.js`: carved house fronts (plaster, or a slab of somebody's old hull), shutters, balconies, flower pots, eight kinds of shop window, awnings, ivy, trees, lamps, benches, paving. Colour and corner shadows are painted into the pieces and merged by stretch of street.
+- **The Floor** (`43`): the drum overhead is a patchwork you can read, towns, parks, fields and water; houses on the curve have plaster and tiled roofs; Number Six has a stone rail, steps and boats; the Gardens have lawns, beds, hedges and the Council's chairs; Spoke Seven has a station.
+- **Fewer draws than before on a phone** (typically 476 against 516), more triangles (about 620k against 420k).
+- **Words over daylight**: `body.bright` puts a dark band behind captions and darkens the touch buttons. Any bright place can use it.
+- **Sound** (`51b-the-floor-sound.js`): ten sounds, names start `fl-`. No birds: Meridian didn't bring any. The street hushes when there's a fight in it.
+- **Tender's voice**: group `medals`, 31 lines. The rest of "Meridian" is still unvoiced.

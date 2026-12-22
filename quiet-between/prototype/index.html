@@ -286,6 +286,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #obj::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lantern);box-shadow:0 0 6px var(--lantern);margin-right:9px;vertical-align:1px}
 #hint{background:#0b0f0fd8;border-color:#e9dfc633;color:var(--cream)}
 #snd,#pz{font-family:var(--sign);font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--cream);border-color:#e9dfc655;background:#00000055}
+/* places in daylight (body.bright): white words and see-through buttons need something dark behind them */
+.bright #cap{isolation:isolate}.bright #cap:not(:empty)::before{content:"";position:absolute;z-index:-1;inset:-12px -26px;border-radius:22px;background:#0a1416b8;-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+.bright .b:not(#bA){background:#0c181c80;border-color:#ffffff70}.bright #bA{background:#c23a32b0}.bright #stick{background:#0c181c55;border-color:#ffffff66}
 #cap .who{font-family:var(--sign);font-size:13px;letter-spacing:.3em;color:var(--lantern)}
 /* overlays: a lantern-lit room, warm at the centre */
 .ov{background:radial-gradient(ellipse at 50% 30%,#2a1f10e6,#0d0b08f2 55%,#050404fb)}

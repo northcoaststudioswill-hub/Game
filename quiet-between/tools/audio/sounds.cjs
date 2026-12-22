@@ -28,4 +28,9 @@ module.exports = {
   'hb-land': ['Small heavy cargo shuttle setting down on wet gravel, landing legs taking the weight, hydraulic groan, engines winding down', 3, 1, .8], 'hb-take': ['Heavy scrap metal plate hauled up off gravel and strapped onto a backpack, metal scrape, buckle click', 1.3, 2, .6],
   'hb-bank': ['Heavy metal salvage dropped onto a steel cargo ramp and slid inside, two dull clangs', 1.8, 2, .7], 'hb-filter': ['Gas mask filter canister twisted off and a new one screwed in, click, then one clean deep breath', 1.8, 1, .8],
   'hb-warn': ['Small tired electronic suit alarm, two soft low beeps', .8, 1, .4],
+
+  // ---- the Floor of Meridian, the promenade. fl-
+  'fl-street': ['Busy pedestrian shopping street in an old European town on a mild afternoon, footsteps on stone, many people chatting indistinctly, distant laughter, cafe cups, no cars, no music, no birds, continuous', 14, 1, .4, true], 'fl-water': ['Calm lake water lapping gently against a stone wall, close, continuous, no birds', 9, 1, .4, true], 'fl-leaves': ['Gentle steady breeze moving through leafy trees and cloth flags fluttering, continuous, no birds', 9, 1, .4, true],
+  'fl-step': ['Single leather boot footstep on outdoor stone paving, crisp, short', .5, 4, .4], 'fl-tram': ['Electric tram gliding past on an elevated concrete track overhead, smooth hum rising and fading, light clatter over joints', 6, 1, .4], 'fl-kids': ['Two children laughing and calling out happily across a street, a rubber ball bouncing twice, no clear words', 3, 1, .35],
+  'fl-shutter': ['Large old press camera flash bulb pop and shutter clunk, single', .8, 1, .9], 'fl-splash': ['Heavy man falling into deep water, big splash, then water settling', 2.2, 2, .9], 'fl-case': ['Heavy metal document case picked up off stone paving by its handle, scrape and clink', 1, 1, .7], 'fl-lift': ['Heavy brass double lift doors sliding shut, chime, then a powerful lift motor climbing away', 4, 1, .6],
 };

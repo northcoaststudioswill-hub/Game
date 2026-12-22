@@ -12,6 +12,8 @@
 
 **And Harbor Day Sixty-Three** (22 Dec, same voice): 11 lines (groups `f63`, `harbor`) and 7 sounds (`hb-`), 314 files in all, 12.4 MB. Checked by speech recognition, not yet listened to, not published. Wired up in `22d-harbor-sound.js`.
 
+**And Medals** (22 Dec, same voice): 31 lines (group `medals`) and 10 sounds (`fl-`), 359 files in all, 14.7 MB. Not yet listened to, not published. Wired up in `51b-the-floor-sound.js`.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.
