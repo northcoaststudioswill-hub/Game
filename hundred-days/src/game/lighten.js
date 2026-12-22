@@ -49,7 +49,7 @@ export function simplify({ P, N, C, B, W, G, F, index, errors }) {
         const e = x * (Q[o] * x + 2 * (Q[o + 1] * y + Q[o + 2] * z + Q[o + 3])) + y * (Q[o + 4] * y + 2 * (Q[o + 5] * z + Q[o + 6])) + z * (Q[o + 7] * z + 2 * Q[o + 8]) + Q[o + 9];
         const dx = x - P[v * 3], dy = y - P[v * 3 + 1], dz = z - P[v * 3 + 2], len = sqrt(dx * dx + dy * dy + dz * dz); if (len > limit * 26) return Infinity;
         const turn = 1 - (N[v * 3] * N[w * 3] + N[v * 3 + 1] * N[w * 3 + 1] + N[v * 3 + 2] * N[w * 3 + 2]); if (turn > 0.6) return Infinity;
-        let tint = 0; if (C) for (let k = 0; k < 3; k++) tint += Math.abs(C[v * 3 + k] - C[w * 3 + k]);
+        let tint = 0; if (C) for (let k = 0; k < 3; k++) tint += Math.abs(C[v * 3 + k] - C[w * 3 + k]); if (tint > 0.09) return Infinity; // a trimming's edge, however thin, stays an edge
         let hold = 0; for (let k = 0; k < 4; k++) { const b = B[v * 4 + k], s = W[v * 4 + k]; if (s > 0.01) { let r = 0; for (let m = 0; m < 4; m++) if (B[w * 4 + m] === b) r += W[w * 4 + m]; hold += Math.max(0, s - r); } }
         return (sqrt(Math.max(0, e) / Math.max(1e-18, Q[o + 10])) + len * (turn * 0.22 + tint * 0.14 + hold * 0.12)) * F[v];
       };
@@ -102,7 +102,7 @@ export function lighten(geo, errors, fine, then) {
   start(); if (dead) return;
   const A = geo.attributes, n = A.position.count, F = new Float32Array(n), G = new Int32Array(n), S = A.skinIndex;
   const flat = (a, k) => { if (!a) return null; if (a.itemSize === k && !a.isInterleavedBufferAttribute && !a.normalized) return new Float32Array(a.array); const o = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) o[i * k + c] = a.getComponent(i, c); return o; };
-  for (let i = 0; i < n; i++) { F[i] = fine[S.getX(i)] || 1; G[i] = A.pat ? Math.round(A.pat.getW(i)) : 0; }
+  for (let i = 0; i < n; i++) { F[i] = fine[S.getX(i)] || 1; G[i] = (A.pat ? Math.round(A.pat.getW(i)) : 0) + (A.matp ? 16 * Math.round(A.matp.getX(i) * 20) + 512 * Math.round(A.matp.getY(i) * 10) : 0); }
   const job = { P: flat(A.position, 3), N: flat(A.normal, 3), C: flat(A.color, 3), B: new Uint16Array(S.array), W: flat(A.skinWeight, 4), G, F, index: new Uint32Array(geo.index.array), errors };
   waiting.set(++ids, then); worker.postMessage({ id: ids, job }, [job.P.buffer, job.N.buffer, job.B.buffer, job.W.buffer, job.G.buffer, job.F.buffer, job.index.buffer]);
 }

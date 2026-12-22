@@ -226,6 +226,12 @@ C.lights_fragment_begin = C.lights_fragment_begin
   .replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   `${TONE}\nvec3 CustomToneMapping( vec3 color ) { return lhdTone( color * toneMappingExposure ); }`);
+// cloth seen from its inner side (collars, cuffs) is moved off its own shadow toward the viewer, not further into it
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('vSunShadowWorldNormal * sunLightShadow.shadowNormalBias', `vSunShadowWorldNormal * sunLightShadow.shadowNormalBias
+#if defined( LHD_CLOTH )
+ * ( gl_FrontFacing ? 1.0 : - 1.0 )
+#endif
+`);
 // one filtered read instead of five where the map asks for no softening (Low)
 C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('if ( frustumTest ) {', 'if ( frustumTest && shadowRadius < 1.0 ) shadow = texture( shadowMap, shadowCoord.xyz );\n\t\t\telse if ( frustumTest ) {');
 for (const s of Object.values(THREE.ShaderLib)) Object.assign(s.uniforms, SHARED);

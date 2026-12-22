@@ -84,7 +84,8 @@ export const PIECES = {
     if (it.collar === 'open') O.collar(new Surface((a, h, o) => T.S.at(a, h - 0.44 * Math.pow(Math.max(0, Math.cos(a)), 5), o), T.S.w), { ...f, p: 0 }, { stand: 0.012, fall: 0.3, points: 0.1, open: [0.2, 0.2], lift: 0.004, lean: 0.25 });
     if (it.collar === 'ruff') for (const [q, r] of [[0.0, 1], [0.012, 0.8]]) ruffle(O, T.S, { ...f, p: 0 }, q, r);
     if (it.collar === 'low') band(O.C, T.S, (u) => [u * TAU, neck], 0.008 * H, 40, t, { side: -1, lift: 0.002, closed: true });
-    O.hide('chest', 'waist', 'spine', 'chestCollar', 'pelvis');
+    if (!open) O.hide('chest'); // an open collar shows the breastplate, not the hollow of the shirt
+    O.hide('waist', 'spine', 'chestCollar', 'pelvis');
     O.thick(['chest', 'spine2', 'spine1', 'hips'], 0.007);
     O.form = F; O.inner = { S: T.S, F };
   },
