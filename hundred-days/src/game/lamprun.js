@@ -21,7 +21,7 @@ import { makeRng } from '../core/rng.js';
 import { CLIPS } from '../animation/clips.js';
 import { LANTERN_DAY } from './weather.js';
 
-const FIRST_DAY = 5, DUSK = 18.9, OPEN = 19, CLOSE = 20.5, LATEST = 23.7;
+const FIRST_DAY = 6, DUSK = 18.9, OPEN = 19, CLOSE = 20.5, LATEST = 23.7;
 const GAIN = 0.45;       // share of a full flame that each lamp gives back
 const RAIN = 1.25;       // the flame burns this much faster in the rain
 const MAX_BURN = 78;     // seconds of flame in a whole run, so it always ends before midnight

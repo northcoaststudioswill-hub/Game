@@ -85,7 +85,9 @@ export class TalkCam {
   /** After the follow camera has been placed. Returns the point being looked at, or null. */
   update(dt, camera, snap = false) {
     const G = this.game, D = G.dialog;
-    if (D?.c && (!this.on || this.on.c !== D.c || this.on.d !== D)) { this.on = { c: D.c, d: D, shot: 'over', t: 0, plan: null, wait: 0.12 }; this.fromP.copy(this.last || camera.position); this.fromQ.copy(this.lastQ || camera.quaternion); this.in = 0; }
+    const who = D?.speaker || D?.c; // in a scene with several people, whoever has the line
+    if (who && this.on?.d === D && this.on.c !== who) Object.assign(this.on, { c: who, shot: 'over', t: 0, plan: null, side: 0, flipped: false });
+    if (D?.c && (!this.on || this.on.d !== D)) { this.on = { c: who, d: D, shot: 'over', t: 0, plan: null, wait: 0.12 }; this.fromP.copy(this.last || camera.position); this.fromQ.copy(this.lastQ || camera.quaternion); this.in = 0; }
     if (!D?.c && this.on) { this.on = null; this.out = calm() ? 1 : 0; this.fromP.copy(this.pos); this.fromQ.copy(camera.quaternion.copy(this.q2 || camera.quaternion)); this.fromF = this.fov; }
     this.blockers.clear();
     if (!this.on) {

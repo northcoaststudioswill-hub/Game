@@ -24,7 +24,7 @@ export class Dialogue {
     const el = this.el, fresh = el.hidden || this.d !== d; this.d = d;
     el.hidden = false; el.className = kind || (html ? 'reading' : 'speech');
     $('#dlgName').textContent = title; $('#dlgSub').textContent = sub;
-    const trust = d.c ? Math.min(PIPS, d.c.trust) : -1;
+    const trust = d.c && (d.speaker || d.c) === d.c ? Math.min(PIPS, d.c.trust) : -1;
     $('#dlgTrust').innerHTML = trust < 0 ? '' : Array.from({ length: PIPS }, (_, i) => `<i class="${i < trust ? 'on' : ''}"></i>`).join('');
     $('#dlgTrust').title = trust < 0 ? '' : `Trust: ${trust} of ${PIPS}`;
     if (html) { this.typing = false; this.text = null; this.speech.innerHTML = text; this.speech.scrollTop = 0; }
@@ -86,7 +86,7 @@ export class Dialogue {
       this.acc += dt * CPS; const was = this.n;
       while (this.acc >= 1 && this.n < this.line.length) { const ch = this.line[this.n++]; this.acc -= '.?!…'.includes(ch) ? 11 : ',;:'.includes(ch) ? 5 : 1; }
       if (this.n !== was) { this.speech.firstChild.textContent = this.line.slice(0, this.n); this.speech.lastChild.textContent = this.line.slice(this.n); }
-      if (this.n >= this.said) { this.said = this.n + 13 + Math.random() * 7; this.game.sound.voice(d.c.dna.seed, 2 + Math.floor(Math.random() * 2), 0.05); }
+      if (this.n >= this.said) { this.said = this.n + 13 + Math.random() * 7; this.game.sound.voice((d.speaker || d.c).dna.seed, 2 + Math.floor(Math.random() * 2), 0.05); }
       d.talkT = Math.max(0.5, (this.line.length - this.n) / CPS);
       // a long speech: once, look at who is listening
       if (!this.reacted && this.n > this.line.length * 0.5 && this.line.length - this.n > 40) { this.reacted = true; cam.cut('answer'); this.shotT = 0; }

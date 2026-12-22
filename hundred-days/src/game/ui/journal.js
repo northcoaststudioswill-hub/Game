@@ -6,11 +6,13 @@
 import { drawDial, iconURL } from './icons.js';
 import { describe, parseActivity, toldStories } from '../schedule.js';
 import { CHAINS } from '../stories.js';
+import { personOf } from '../cast.js';
 const $ = (s, r = document) => r.querySelector(s);
 const TABS = [['tasks', 'Tasks'], ['people', 'People'], ['keepsakes', 'Keepsakes'], ['city', 'The city']];
 const BOND = ['Stranger', 'Met', 'Acquaintance', 'Friendly', 'Trusted', 'Close', 'Dear to you', 'Dear to you', 'Family, or near it'];
 const first = (c) => c.name.split(' ')[0];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const low = (s) => s[0].toLowerCase() + s.slice(1);
 const FACES = 'lhd-faces';
 
 export class Journal {
@@ -50,7 +52,8 @@ export class Journal {
     const kind = (t) => (t.startsWith('Deliver') ? 'deliver' : story.has(t) ? 'star' : err.has(t) ? 'bubble' : act.has(t) ? (/run down/.test(t) ? 'key' : /crank|shift/i.test(t) ? 'goal' : 'lamp') : proj.has(t) ? 'bubble' : 'goal');
     const row = (t) => `<li><i class="ic" style="background-image:url(${iconURL(kind(t))})"></i><span>${t}</span></li>`;
     const now = this.ui.hud.current?.line, open = G.citizens.filter((c) => c.awake && G.courier.offerFrom(c)).length;
-    return `${now ? `<p class="lead">${now}</p>` : ''}${this.data.tasks.length ? `<ul class="todo">${this.data.tasks.map(row).join('')}</ul>` : '<p class="none">Nothing in hand. Look for the brass tokens above people’s heads: an envelope is a parcel to carry, a speech bubble is a favour, a star is something personal.</p>'}${open ? `<p class="foot">${open === 1 ? 'Someone in the plaza has' : `${open} people in the plaza have`} something to send today.</p>` : ''}`;
+    const head = this.data.head;
+    return `${head ? `<h4>${head.title}</h4><p><i>${head.goal}</i></p>` : ''}${now ? `<p class="lead">${now}</p>` : ''}${this.data.tasks.length ? `<ul class="todo">${this.data.tasks.map(row).join('')}</ul>` : '<p class="none">Nothing in hand. Look for the brass tokens above people’s heads: an envelope is a parcel to carry, a speech bubble is a favour, a star is something personal.</p>'}${open ? `<p class="foot">${open === 1 ? 'Someone in the plaza has' : `${open} people in the plaza have`} something to send today.</p>` : ''}`;
   }
 
   people() { return this.game.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)); }
@@ -68,6 +71,7 @@ export class Journal {
     const mem = [...new Set((c.memory || []).map((m) => { const t = memo[m.kind]; return t ? `<li><small>Day ${m.day}</small> ${typeof t === 'function' ? t(m) : t}</li>` : ''; }).filter(Boolean))].slice(-4).reverse();
     box.innerHTML = `<header>${this._face(c)}<div><h3>${c.trust ? c.name : 'Someone you never met'}</h3><p>${this.data.roles[c.scheduleName]} · ${c.home ? c.home.name : 'no fixed door'}</p><div class="bond"><span class="pips">${Array.from({ length: 8 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>${BOND[n]}</div></div></header>
 <p class="nowat">${st ? `Stopped on day ${st.day}.` : c.awake ? `Just now: ${describe(c.act || parseActivity('wander'))}.` : 'Indoors at the moment.'}</p>
+${c.trust >= 3 && personOf(c) && G.day >= (personOf(c).until || 0) ? `<p><b>Wants</b> ${low(personOf(c).want)}${c.trust >= 5 ? `<br><b>Fears</b> ${low(personOf(c).fear)}` : ''}</p>` : ''}
 ${told.length ? `<h4>In their words</h4>${told.map((t) => `<blockquote>${t}</blockquote>`).join('')}` : ''}${!st && told.length < 3 ? `<p class="hint">${told.length ? 'There is more they might tell you.' : 'They might tell you about themselves, once they trust you.'}</p>` : ''}
 ${chains.map(([ch, s]) => `<h4>${ch.title}</h4><p>${s.done ? 'Finished. You were there for all of it.' : ((j) => (typeof j === 'function' ? j(s, G, c, ch) : j) || '')(ch.steps[s.step]?.journal)}</p>`).join('')}
 ${mem.length ? `<h4>Between you</h4><ul class="mem">${mem.join('')}</ul>` : ''}`;

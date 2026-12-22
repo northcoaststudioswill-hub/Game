@@ -1,6 +1,6 @@
 /**
- * The first day: a short list in a corner panel, ticked off as it happens, with the next goal in
- * full on the objective line (and a pointer to where it can be done).
+ * The first day: the three things the story doesn't ask for by itself (winding, the gauge, bed), in a
+ * corner panel, ticked off as they happen. The story's own goals come from campaign.js.
  *
  * It only starts with a new game, never stops the player doing anything else, takes the goals in any
  * order, and can be hidden (H, the ×, or the menu). Progress is saved with the game; a save from
@@ -13,21 +13,14 @@ const KEYS = {
 };
 
 const near = (G, list) => list.sort((a, b) => a.pos.distanceToSquared(G.player.pos) - b.pos.distanceToSquared(G.player.pos))[0] || null;
-const about = (G) => G.citizens.filter((c) => c.awake && c.state !== 'rundown');
 /** Where each goal can be met just now: a point, a person, or nothing. */
 const WHERE = {
-  meet: (G) => near(G, about(G)),
-  parcel: (G) => near(G, about(G).filter((c) => G.courier.offerFrom(c))),
-  deliver: (G) => { const j = G.courier.carrying()[0], c = j && G.courier.byId(j.to); return !c ? null : c.awake || !c.home ? c : c.home.door.stand; },
   wind: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
   gauge: () => [0, 3.6],
   rest: (G) => (G.hour >= 17.5 || G.hour < 5 ? G.home.door.stand : null),
 };
 
 const GOALS = [
-  { id: 'meet', short: 'Meet someone', text: (k) => `Walk up to anyone and talk to them (${k.act}).`, test: (G) => G.citizens.some((c) => c.trust > 0) },
-  { id: 'parcel', short: 'Take a parcel', text: () => 'Someone with an envelope over their head has a parcel for you.', test: (G) => G.courier.delivered > 0 || G.courier.carrying().length > 0 },
-  { id: 'deliver', short: 'Deliver it', text: () => 'Hand the parcel over, or leave it at their door.', test: (G) => G.courier.delivered > 0 },
   { id: 'wind', short: 'Wind your spring', text: (k) => `Sit on a brass stool to wind your spring (${k.act}).`, test: (G) => G.player.state === 'seated' && G.player.seat?.group === 'stool' },
   { id: 'gauge', short: 'Read the gauge', text: (k) => `Read the gauge on the Heartwell’s south face (${k.act}).` },
   { id: 'rest', short: 'Go home and rest', text: (k, G) => (G.hour >= 17.5 || G.hour < 5 ? `Go home to Rookery Row and rest (${k.act}).` : 'After 17:30, go home and rest. Until then the day is yours.') },
@@ -40,7 +33,7 @@ export class Guide {
     this.el = document.querySelector('#guide');
     this.el.querySelector('button').onclick = () => this.setHidden(true);
   }
-  get finished() { return this.done.length >= GOALS.length; }
+  get finished() { return GOALS.every((g) => this.done.includes(g.id)); }
   /** Something the guide can still show: the menu offers to hide or bring it back. */
   get available() { return this.on; }
 
@@ -61,7 +54,7 @@ export class Guide {
   }
 
   draw() {
-    const G = this.game, show = this.on && !this.hidden && !G.dialog && !G.ended;
+    const G = this.game, show = this.on && !this.hidden && !G.dialog && !G.ended && (G.day > 1 || !!G.campaign?.S.done.round);
     this.el.hidden = !show;
     if (!this.on || this.hidden) G.objective(null, null, 'guide');
     if (!show) return;

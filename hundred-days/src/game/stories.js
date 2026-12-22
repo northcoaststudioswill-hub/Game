@@ -35,7 +35,7 @@ const MEMORIES = [
 const DEBT = [
   'Forgiven? They said that? …I’ve been dreading the stalls for a year. Thank you. Thank them.',
   'All of it? I don’t know what to say. Tell them I’ll bring them something. Anything.',
-  'Ha! The old miser has a heart after all. Don’t tell her I said miser.',
+  'Ha! The old miser has a heart after all. Don’t tell Odile I said miser.',
 ];
 
 export const CHAINS = [
@@ -44,38 +44,38 @@ export const CHAINS = [
     keepsake: 'Casimir’s plain signet ring, “so you remember who was decent”',
     ending: 'Casimir gave away his place on the list, and never said so.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'You look troubled, my lord', line: 'Troubled? The council keeps a list of who is wound first, at the very end. My name is near the top. I want it given to someone else. Take this token to the drifter in the corner. Don’t tell them it’s from me.', journal: 'Give Casimir’s council token to the drifter, quietly.' },
-      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? This is a place on the list. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to the drifter, quietly.',
-        gone: { label: 'The drifter stopped before I could', line: 'Stopped. And I had a place to give. …Leave the token with me; I’ll find someone else in a corner. You tried, and you said nothing. Take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'The drifter has stopped. Tell Casimir.' } },
+      { type: 'talk', who: 'owner', accept: true, label: 'You look troubled, my lord', line: 'Troubled? The council keeps a list of who is wound first, at the very end. My name is near the top. I want it given to someone else. Take this token to Corra Brindle, by the crates. Don’t tell them it’s from me.', journal: 'Give Casimir’s council token to Corra, quietly.' },
+      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? This is a place on the list. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to Corra, quietly.',
+        gone: { label: 'Corra stopped before I could', line: 'Stopped. And I had a place to give. …Leave the token with me; I’ll find someone else in a corner. You tried, and you said nothing. Take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Corra has stopped. Tell Casimir.' } },
       { type: 'talk', who: 'owner', label: 'It’s done', line: 'Good. Now forget it. I already have. …Here, take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Tell Casimir it’s done.' },
     ],
   },
   {
     id: 'memories', title: 'First memories', owner: (G) => nth(G, 'scholar'), day: 6, trust: 3,
     keepsake: 'a copy of the Book of First Memories, with your name in the margin',
-    ending: 'The Book of First Memories was finished, and left open on the lectern.',
+    ending: 'The Book of First Memories was finished, and Hollis left it open on the lectern.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'How is the book coming?', line: 'Slowly. I’m collecting first memories, and people tell a stranger nothing. They’d tell you. Four of them, from four different people? People who know you.', journal: 'Ask four people you know about their first memory.' },
       { type: 'collect', n: 4, label: 'What’s your first memory?', who: (G, c, owner) => c !== owner && c.trust >= 2, line: (c) => MEMORIES[(c.dna.seed || 0) % MEMORIES.length], journal: (s) => `Ask people you know about their first memory (${s.got.length} of 4).` },
-      { type: 'talk', who: 'owner', label: 'I have your memories', line: 'Read them to me. …They’re all different. And every one of them smells of hot brass. Thank you. Your name goes in the margin, where the best readers write.', journal: 'Bring the memories back to the scholar.' },
+      { type: 'talk', who: 'owner', label: 'I have your memories', line: 'Read them to me. …They’re all different. And every one of them smells of hot brass. Thank you. Your name goes in the margin, where the best readers write.', journal: 'Bring the memories back to Hollis.' },
     ],
   },
   {
     id: 'dance', title: 'One last dance', owner: (G) => nth(G, 'elder'), day: 18, trust: 4,
     keepsake: 'a pressed lamp-moth, from the night you danced',
-    ending: 'An elder danced under a lamp one last time, with the courier.',
+    ending: 'Dmitri had danced under a lamp one last time, terribly, with the courier.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'You keep looking at the lamps', line: 'My husband danced with me under the lamps. He was terrible at it. Would you? Tonight, by the lamp nearest The Slack Spring, after the evening bell. I’ll be there.', journal: 'Meet the elder by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
-      { type: 'meet', at: (G) => lampNear(G, G.world.gatherings.find((g) => g.id === 'tavern').center), hours: [19, 23], label: 'Dance', action: 'dance', line: 'There. You’re terrible at it too. Thank you, courier. Thank you.', journal: 'Meet the elder by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'You keep looking at the lamps', line: 'My husband danced with me under the lamps. He was terrible at it. Would you? Tonight, by the lamp nearest The Slack Spring, after the evening bell. I’ll be there.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
+      { type: 'meet', at: (G) => lampNear(G, G.world.gatherings.find((g) => g.id === 'tavern').center), hours: [19, 23], label: 'Dance', action: 'dance', line: 'There. You’re terrible at it too. Thank you, courier. Thank you.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
     ],
   },
   {
     id: 'edge', title: 'Past the edge', owner: (G) => nth(G, 'youth'), day: 10, trust: 3,
     keepsake: 'a smooth stone from the edge of the district',
-    ending: 'A youth saw where the streets run out, because you walked them there.',
+    ending: 'Bastien had seen where the streets run out, because you walked them there.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'You look restless', line: 'Take me to the end of a street. Any street. I’ve never been allowed past the last lamp. With you I’d be on business. Courier business.', journal: 'Walk the youth to the far end of any street. They’ll follow you.' },
-      { type: 'follow', test: (p) => p.length() > 40, line: 'It just… keeps going. Into the fog. I thought there’d be a wall. Thank you. I’ll find my own way back. I want to walk it slowly.', journal: 'Walk the youth to the far end of any street. They’ll follow you.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'You look restless', line: 'Take me to the end of a street. Any street. I’ve never been allowed past the last lamp. With you I’d be on business. Courier business.', journal: 'Walk Bastien to the far end of any street. They’ll follow you.' },
+      { type: 'follow', test: (p) => p.length() > 40, line: 'It just… keeps going. Into the fog. I thought there’d be a wall. Thank you. I’ll find my own way back. I want to walk it slowly.', journal: 'Walk Bastien to the far end of any street. They’ll follow you.' },
     ],
   },
   {
@@ -83,38 +83,38 @@ export const CHAINS = [
     keepsake: 'a length of old bell rope, frayed at one end',
     ending: 'At the very end the bell rang, because you both knew the pull.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'Who rings the bell?', line: 'I do. Dawn and dusk. When the end comes, someone should ring it, and it might not be me. Come to the Watch House after six tonight and I’ll show you the pull.', journal: 'Meet the watchman at the Watch House between 18:00 and 21:30.' },
-      { type: 'meet', at: (G) => G.world.buildings.find((b) => b.name === 'Watch House').door.outside.clone(), hours: [18, 21.5], label: 'Learn the bell pull', action: 'bell', line: 'Long pull, let it swing, catch it on the rise. There. You have it. Now there are two of us.', journal: 'Meet the watchman at the Watch House between 18:00 and 21:30.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'Who rings the bell?', line: 'I do. Dawn and dusk. When the end comes, someone should ring it, and it might not be me. Come to the Watch House after six tonight and I’ll show you the pull.', journal: 'Meet Vesna at the Watch House between 18:00 and 21:30.' },
+      { type: 'meet', at: (G) => G.world.buildings.find((b) => b.name === 'Watch House').door.outside.clone(), hours: [18, 21.5], label: 'Learn the bell pull', action: 'bell', line: 'Long pull, let it swing, catch it on the rise. There. You have it. Now there are two of us.', journal: 'Meet Vesna at the Watch House between 18:00 and 21:30.' },
     ],
   },
   {
     id: 'ledger', title: 'A clean ledger', owner: (G) => nth(G, 'merchant'), day: 24, trust: 3,
     keepsake: 'the last page of a ledger, every line crossed out',
-    ending: 'A merchant closed the ledger with every debt forgiven.',
+    ending: 'Odile closed the ledger with every debt forgiven.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'Doing the accounts?', line: 'Crossing them out. Three people owe me, and I want them to hear it’s forgiven before the end. I can’t say it to their faces. Would you?', journal: 'Tell three people their debts to the merchant are forgiven.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'Doing the accounts?', line: 'Crossing them out. Three people owe me, and I want them to hear it’s forgiven before the end. I can’t say it to their faces. Would you?', journal: 'Tell three people their debts to Odile are forgiven.' },
       { type: 'visit', who: (G, owner) => G.citizens.filter((c) => c.arch !== 'merchant' && c.dna.id !== 'brann').sort((a, b) => ((a.dna.seed * 7) % 13) - ((b.dna.seed * 7) % 13)).slice(0, 3), label: (owner) => `${first(owner)} says your debt is forgiven`, line: (c, i) => DEBT[i % DEBT.length], journal: (s, G, owner, ch) => `Tell ${ch.steps[1].who(G, owner).filter((c) => !c.stopped && !s.got.includes(c.dna.id)).map((c) => c.name).join(', ')} their debts are forgiven.` },
-      { type: 'talk', who: 'owner', label: 'They know', line: 'Then it’s done. Funny. The book is empty and I feel richer. Here, have the page. Frame it. Or light a fire with it.', journal: 'Tell the merchant it’s done.' },
+      { type: 'talk', who: 'owner', label: 'They know', line: 'Then it’s done. Funny. The book is empty and I feel richer. Here, have the page. Frame it. Or light a fire with it.', journal: 'Tell Odile it’s done.' },
     ],
   },
   {
     id: 'spanner', title: 'My mother’s spanner', owner: (G) => nth(G, 'worker'), day: 12, trust: 3,
     keepsake: 'a brass drift-pin from the spanner’s handle',
-    ending: 'A worker held their mother’s spanner again.',
+    ending: 'Ione had their mother’s spanner in their belt.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'You keep checking your tool belt', line: 'My mother’s spanner. I lent it out and it came back… it didn’t come back. Someone said they saw it at the end of the north street, in the gutter. I can’t leave the bench to look.', journal: 'Look for the spanner at the far end of the north street.' },
       { type: 'find', pos: [1.6, -38.5], item: 'a brass spanner', label: 'Pick up the spanner', journal: 'Look for the spanner at the far end of the north street.' },
-      { type: 'talk', who: 'owner', label: 'Is this it?', line: 'That’s it. That’s her mark on the handle. Here, take the drift-pin. She’d want you to have a piece of it.', journal: 'Bring the spanner back.' },
+      { type: 'talk', who: 'owner', label: 'Is this it?', line: 'That’s it. That’s her mark on the handle. Here, take the drift-pin. She’d want you to have a piece of it.', journal: 'Bring the spanner back to Ione.' },
     ],
   },
   {
     id: 'lantern', title: 'Lantern House', owner: (G) => nth(G, 'outcast'), day: 16, trust: 4, requires: (G) => G.quest.given.includes('key') || G.quest.have.includes('key'),
     keepsake: 'a chip of blue paint from a chair at Lantern House',
-    ending: 'The drifter sat in the blue chair at Lantern House, at last.',
+    ending: 'Corra had sat in the blue chair.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'Do you ever go back?', line: 'To Lantern House? I couldn’t knock. Not after the key. Would you knock for me? Just see who answers.', journal: 'Knock at the door of Lantern House.' },
       { type: 'door', building: 'Lantern House', label: 'Knock at Lantern House', line: 'Nobody answers. A note is tucked into the frame: “For whoever had the key. We kept the blue chair. Come and sit in it.”', journal: 'Knock at the door of Lantern House.' },
-      { type: 'talk', who: 'owner', label: 'They kept the blue chair', line: 'The blue chair. My mother’s. They kept it. …I’ll go tonight. Thank you, courier. I don’t say that to people.', journal: 'Tell the drifter what the note said.' },
+      { type: 'talk', who: 'owner', label: 'They kept the blue chair', line: 'The blue chair. My mother’s. They kept it. …I’ll go tonight. Thank you, courier. I don’t say that to people.', journal: 'Tell Corra what the note said.' },
     ],
   },
 ];
@@ -395,7 +395,7 @@ export class Stories {
     for (const ch of CHAINS) {
       const s = this.st(ch);
       if (!s.active || s.done) continue;
-      if (ch.id === 'list' && s.step === 1) out.push('<li><b>a council token</b> for the drifter<small>Casimir’s secret</small></li>');
+      if (ch.id === 'list' && s.step === 1) out.push('<li><b>a council token</b> for Corra<small>Casimir’s secret</small></li>');
       if (ch.id === 'spanner' && s.step === 2) out.push(`<li><b>a brass spanner</b> for ${this.owner(ch).name}<small>${ch.title}</small></li>`);
       if (ch.id === 'memories' && (s.step === 2 || s.got.length)) out.push(`<li><b>${s.step === 2 ? 4 : s.got.length} first memories</b><small>for the Book</small></li>`);
     }

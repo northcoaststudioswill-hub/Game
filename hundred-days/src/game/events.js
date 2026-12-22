@@ -40,8 +40,11 @@ export class Events {
     const day = this.game.day;
     if (this.carried.length && this.isCarried(c, hour)) return 'home';
     if (day >= 100 && hour >= VIGIL_START) return 'ritual';
+    const wanted = this.game.campaign?.override(c, hour); // a scene is waiting for them (campaign.js)
+    if (day === LANTERN_DAY && wanted) return wanted;
     if (day === LANTERN_DAY && hour >= LANTERN_START && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
     if (this.isRitualDay(day) && hour >= RITUAL_START && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
+    if (wanted) return wanted;
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
@@ -69,17 +72,21 @@ export class Events {
     this.settled = this.settled.filter((s) => s.day === day);
     this.carried = this.carried.filter((e) => this._abs() >= e.from && this._abs() < e.until);
     for (const e of this.carried) this._indoors(this.game.citizens.find((c) => c.dna.id === e.id));
-    const n = Math.min(4, Math.floor((0.75 - reserve) * 8));
-    if (n <= 0) return;
-    const r = makeRng(day * 4241 + 7);
-    const pool = this.game.citizens.filter((c) => !c.stopped).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 3 : 1) + r.next() }));
-    pool.sort((a, b) => b.w - a.w);
-    for (let k = 0; k < n && k < pool.length; k++) {
+    const r = makeRng(day * 4241 + 7), pool = this.fallen(day, reserve, r);
+    for (let k = 0; k < pool.length; k++) {
       let hour = 9 + r.next() * 8;
       if (this.isRitualDay(day) && hour > RITUAL_START - 0.5 && hour < RITUAL_END) hour += 1.5;
-      const id = pool[k].c.dna.id;
+      const id = pool[k].dna.id;
       this.plan.push({ id, hour, done: this.settled.some((s) => s.id === id && s.hour <= this.game.hour) });
     }
+  }
+
+  /** Who runs down on a given day. What was decided in the campaign changes how many, and who. */
+  fallen(day, reserve, r = makeRng(day * 4241 + 7)) {
+    const C = this.game.campaign, n = C ? C.falls(Math.floor((0.75 - reserve) * 8)) : 0;
+    if (n <= 0) return [];
+    const pool = this.game.citizens.filter((c) => !c.stopped && !C.needs(c)).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 2 : 1) + r.next() * 1.6 + C.weight(c) }));
+    return pool.sort((a, b) => b.w - a.w).slice(0, n).map((e) => e.c);
   }
 
   /* ---------------- the Watch's cart ---------------- */
@@ -100,13 +107,14 @@ export class Events {
 
   /** In the last weeks, some don't wake. True if they stopped. */
   _wake(c, ctx) {
-    if (ctx.reserve >= 0.3 || this.protected(c) || ((ctx.day * 7 + c.dna.seed) % 5) >= 3) return false;
+    if (!this.wontWake(c, ctx.day, ctx.reserve)) return false;
     c.stopped = true;
     this.stopped.push({ id: c.dna.id, day: ctx.day });
     this.game.toast?.(`The Watch couldn’t wake ${c.trust ? c.name : 'a ' + (c.arch === 'youth' ? 'youth' : 'citizen')}. They have stopped.`);
     this.game.sound?.bell(1);
     return true;
   }
+  wontWake(c, day, reserve) { return reserve < 0.3 && !this.protected(c) && ((day * 7 + c.dna.seed) % 5) < 3; }
 
   update(ctx) {
     const G = this.game, h = ctx.hour;
@@ -157,7 +165,7 @@ export class Events {
   /** People the story can't lose: Brann and anyone still holding a part for the hand-winder. */
   protected(c) {
     const G = this.game, Q = G.quest;
-    if (c.dna.id === 'brann') return true;
+    if (c.dna.id === 'brann' || G.campaign?.protects(c)) return true;
     if (Q && Q.stage <= 1 && Q.constructor && G.questHolders?.().includes(c)) return true;
     if (G.projects && (c === G.projects.menderC && G.projects.mender.stage < 2)) return true;
     if (G.projects && (c === G.projects.watchC || (c === G.projects.musicC && G.projects.music.stage < 3))) return true;

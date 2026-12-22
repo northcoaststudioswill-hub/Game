@@ -1,0 +1,549 @@
+/**
+ * The campaign: runs script.js over the hundred days.
+ *
+ *   days       some days are worth playing (script.js DAYS). From bed the player can sleep until
+ *              morning, or let the days go by until the next of them; `pass` lives those days in a
+ *              moment (rundowns, people stopping, lamps, parcels) and `dawn` tells what happened.
+ *   beats      today's goals. Each is finished, or missed when its window closes, and a missed beat
+ *              sets its own consequences, so nothing later ever waits for it.
+ *   staging    people wanted for a scene stand where they can be found (`override`, `spot`).
+ *   pressure   the stool ration, who runs down and how often follow from what was decided.
+ *
+ * State lives in `S`: plain data, saved with the game. `log` remembers which beat set which flag, so
+ * that jumping back to an earlier day can take back what hadn't happened yet.
+ */
+import * as THREE from 'three';
+import { makeRng } from '../core/rng.js';
+import { CAST, KEYS, KEY_OF } from './cast.js';
+import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** Above the ruled line, if the council chooses the List. */
+const LISTED = ['fen', 'vesna', 'rosamund', 'brann', 'ulric', 'ione', 'odile', 'perrin', 'kesh', 'casimir', 'penwick'];
+/** People later scenes are built on: they can fall, but not stop for good. */
+const NEEDED = ['brann', 'fen', 'quill', 'casimir', 'vesna', 'tamsin', 'kesh'];
+const NEEDS_TRUST = { list: 3, open: 2 };
+
+export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day) || 100;
+const lastDay = (b) => (b.only ? b.day : b.until ?? nextDayAfter(b.day) - 1 + (b.day === 100 ? 1 : 0));
+const fresh = () => ({ done: {}, missed: {}, log: [], at: {}, heard: {}, pledged: [], last: {}, given: [], dawned: 0, upto: 0, news: 0 });
+const val = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
+
+export class Campaign {
+  constructor(game) {
+    this.game = this.G = game;
+    this.S = fresh();
+    this.run = null;    // the scene being played
+    this.slots = new Map();
+    this.passed = null; // what to tell in the morning
+    this.goalText = undefined;
+    this.t = 0;
+  }
+
+  /* ------------------------------------------------------------ what scripts may ask */
+
+  c(key) { return this.G.citizens.find((c) => c.dna.id === CAST[key]?.id); }
+  key(c) { return KEY_OF[c?.dna.id]; }
+  name(key) { return CAST[key]?.name || ''; }
+  first(key) { return this.name(key).split(' ')[0]; }
+  trust(key) { return this.c(key)?.trust || 0; }
+  /** How many people trust the courier at least this much, and are still going. */
+  friends(n) { return this.G.citizens.filter((c) => !c.stopped && c.trust >= n).length; }
+  closest(n) { return KEYS.map((k) => [k, this.c(k)]).filter(([, c]) => c && !c.stopped).sort((a, b) => b[1].trust - a[1].trust).slice(0, n).map(([k]) => k); }
+  firstOf(...keys) { return keys.find((k) => !this.c(k).stopped) || 'brann'; }
+  vigilWith() { const w = this.S.with; return CAST[w] && !this.c(w).stopped ? w : this.closest(1)[0]; }
+  whereabouts(c) { return c.stopped ? this.G.courier.restingPlace(c).pos : c.state === 'inside' && c.home ? c.home.door.outside : c.pos; }
+  parcelPos() {
+    const J = this.G.courier, mine = J.carrying()[0], P = this.G.player.pos;
+    if (mine) return this.whereabouts(J.byId(mine.to));
+    return J.jobs.filter((j) => j.state === 'offered' && j.day === this.G.day).map((j) => J.byId(j.from)).filter((c) => c.awake).sort((a, b) => a.pos.distanceTo(P) - b.pos.distanceTo(P))[0]?.pos;
+  }
+  oilPos() {
+    const M = this.G.projects.mender;
+    if (M.carry + M.delivered >= 3) return this.c('fen').pos;
+    return ['odile', 'perrin', 'lunet'].map((k) => this.c(k)).find((c) => c.awake && M.asked[c.dna.id] !== this.G.day)?.pos;
+  }
+  atWinding() { const G = this.G; return G.events.isRitualDay(G.day) && G.hour >= 12 && G.hour < 12.6 && G.player.pos.length() < 11.5; }
+  /** Corra has fallen, and is up again or gone: who got there first? */
+  corraSettled() {
+    const S = this.S, c = this.c('corra');
+    if (S.fell !== 14 || c.state === 'rundown') return false;
+    S.corra = this.G.events.helped > S.fellHelped ? 'you' : 'cart'; S.at.corra = this.G.day;
+    return true;
+  }
+  missingParts() { const Q = this.G.quest, W = { steel: 'the spring steel (Odile Ember)', gaskets: 'the gaskets (Ione Gearing)', drawings: 'the drawings (Hollis Quarry)', key: 'the winding key (Corra Brindle)' }; return Object.keys(W).filter((k) => !Q.given.includes(k)).map((k) => W[k]).join(', '); }
+  turnGoal() {
+    const Q = this.G.quest, G = this.G, next = G.day >= 100 ? 100 : Math.ceil((G.day + (G.day % 10 === 0 && G.hour > 12.4 ? 1 : 0)) / 10) * 10;
+    if (Q.stage < 2) return `The hand-winder still needs ${this.missingParts()}.`;
+    if (Q.stage === 2) return `Brann is building the hand-winder. It’ll be ready on day ${Math.max(Q.readyDay, G.day + 1)}.`;
+    if (next === 100) return G.day === 100 ? 'Everyone will be at the Heartwell tonight. Turn the hand-winder.' : 'The hand-winder is ready. The last night will be the last chance to turn it.';
+    return next === G.day ? 'Turn the hand-winder at noon, when the plaza has gathered.' : `The hand-winder is ready. It can be turned when the plaza gathers, on day ${next}.`;
+  }
+  effectsLeft() { const S = this.S; return Object.keys(EFFECTS[S.lost] || {}).filter((k) => !S.given.includes(k) && !this.c(k).stopped); }
+  lastHeld() { return Object.keys(this.S.last).filter((k) => this.S.last[k] === 'held'); }
+  lastTo(k) { return this.c(CAST[k].last.to); }
+  get turned() { return this.G.quest.stage >= 4; }
+  get chapter() { return chapterOf(this.G.day); }
+
+  /** Conditions used by the cast's news and by script.js NEWS: 'policy:list', 'turned', joined by '+'. */
+  holds(cond) {
+    if (!cond) return true;
+    if (cond.includes('+')) return cond.split('+').every((x) => this.holds(x));
+    const S = this.S, G = this.G, [k, v] = cond.split(':');
+    const old = (f) => (S.at[f] ?? 0) < G.day; // people hear of it the next day
+    switch (k) {
+      case 'turned': return G.quest.stage >= 4;
+      case 'mender': return G.projects.menderOpen;
+      case 'music': return G.projects.musicOn;
+      case 'lamps': return G.action.lamprun.stats.nights > 0 || G.projects.lamps.relit > 0;
+      case 'story': return !!G.stories.state[v]?.done;
+      case 'stopped': return !!this.c(v)?.stopped;
+      case 'have': return G.quest.have.includes(v);
+      case 'absent': return S.vote === 'absent';
+      case 'voted': return S.vote === v && old('vote');
+      case 'line': return old('line') && (v === 'any' ? ['told', 'given'].includes(S.line) && G.day >= 40 : S.line === v && (v === 'kept' || G.day >= 28));
+      case 'truth': return old('truth') && (v === 'any' ? ['told', 'brann'].includes(S.truth) : S.truth === v);
+      default: return S[k] === v && old(k);
+    }
+  }
+  /** Something this person has heard and not mentioned yet. */
+  newsFor(c) {
+    const k = this.key(c), p = CAST[k]; if (!p) return null;
+    const heard = (this.S.heard[k] ||= []);
+    const i = p.news.findIndex(([cond], n) => !heard.includes(n) && this.holds(cond));
+    if (i < 0) return null;
+    heard.push(i);
+    return p.news[i][1];
+  }
+
+  /* ------------------------------------------------------------ beats */
+
+  open(b) {
+    const S = this.S, day = this.G.day;
+    if (typeof b === 'string') b = BEATS.find((x) => x.id === b);
+    if (S.done[b.id] || S.missed[b.id] || day < b.day || day > lastDay(b)) return false;
+    return (!b.after || b.after.every((id) => S.done[id] || S.missed[id])) && (!b.when || !!b.when(S, this));
+  }
+  whoKey(b) { return b.who && val(b.who, this.S, this); }
+  /** Everything that can be done now, today's first. */
+  current() { return BEATS.filter((b) => this.open(b)); }
+  get busyDay() { return this.current().some((b) => b.main && lastDay(b) === this.G.day); }
+
+  _set(b, flags) {
+    if (!flags) return;
+    const S = this.S;
+    for (const [k, v] of Object.entries(flags)) { S[k] = v; S.at[k] = this.G.day; }
+    S.log.push([b.id, flags]);
+  }
+  _effects(e) {
+    if (!e) return;
+    const G = this.G;
+    for (const [k, n] of Object.entries(e.trust || {})) { const c = this.c(k); if (c && !c.stopped) c.trust = Math.max(1, c.trust + n); }
+    if (e.all) for (const c of G.citizens) if (!c.stopped && c.trust) c.trust += e.all;
+    if (e.energy) G.player.energy = Math.max(0.05, G.player.energy + e.energy);
+    if (e.hours) G.hour = Math.min(23, G.hour + e.hours);
+  }
+  finish(b, quiet) {
+    if (this.S.done[b.id]) return;
+    this.S.done[b.id] = this.G.day;
+    const d = val(b.done, this.S, this);
+    if (d && !quiet) this.G.toast(d);
+    this.t = 0;
+  }
+  _miss(b, quiet) {
+    const S = this.S;
+    S.missed[b.id] = this.G.day;
+    if (b.miss) { const f = {}; for (const [k, v] of Object.entries(b.miss)) if (S[k] === undefined) f[k] = v; this._set(b, f); }
+    if (b.missToast && !quiet) (this.passed ||= { lines: [] }).lines.unshift(b.missToast);
+  }
+
+  /** The day number has changed, by however much and in whichever way. */
+  newDay(day) {
+    const S = this.S, quiet = day - S.upto > 14;
+    if (day < S.upto) this._rewind(day);
+    for (let d = Math.min(day, S.upto + 1); d <= day; d++) {
+      for (const b of BEATS) if (!S.done[b.id] && !S.missed[b.id] && lastDay(b) < d) {
+        const applies = !b.when || b.when(S, this);
+        if (applies) this._miss(b, quiet); else S.missed[b.id] = d;
+      }
+      if (d >= 31 && !S.policy) S.policy = 'list';
+      // Kesh, at a time of their own choosing
+      if ((S.kesh === 'rest' && d > S.at.kesh) || (S.kesh === 'talk' && d >= 92)) this.stop('kesh', d);
+      if (d === 72) this._loss(d);
+    }
+    S.upto = day;
+    this.goalText = undefined;
+  }
+
+  /** Someone stops for good. */
+  stop(key, day) {
+    const c = this.c(key); if (!c || c.stopped) return false;
+    c.stopped = true; c.busy = false;
+    this.G.events.stopped.push({ id: c.dna.id, day });
+    return true;
+  }
+  /** The seventy-second morning: whoever the city was least careful of. */
+  _loss(day) {
+    const S = this.S, open = this.G.projects.menderOpen;
+    if (S.lost !== undefined) return;
+    S.menderShut = !open;
+    const safe = open && (S.policy === 'need' || S.line === 'given' || (S.policy === 'shares' && S.line === 'told'));
+    const pool = safe ? [] : LOSABLE.filter((k) => !this.c(k).stopped && !(S.policy === 'list' && LISTED.includes(k)));
+    S.lost = pool.sort((a, b) => this.trust(a) - this.trust(b))[0] || null;
+    if (S.lost) this.stop(S.lost, day);
+  }
+
+  _rewind(day) {
+    const S = this.S, keep = (id) => (BEATS.find((b) => b.id === id)?.day || 0) < day;
+    const N = fresh();
+    for (const [id, f] of S.log) if (keep(id)) { Object.assign(N, f); N.log.push([id, f]); for (const k in f) N.at[k] = S.at[k]; }
+    for (const id in S.done) if (keep(id)) N.done[id] = S.done[id];
+    for (const id in S.missed) if (keep(id) && S.missed[id] <= day) N.missed[id] = S.missed[id];
+    if (day > 14) for (const k of ['corra', 'fell', 'fellHelped']) N[k] = S[k];
+    N.heard = S.heard; N.pledged = day > 56 ? S.pledged : []; N.last = day > 88 ? S.last : {}; N.upto = day; N.helped = S.helped; N.carried = S.carried;
+    const E = this.G.events;
+    for (const e of E.stopped) if (e.day >= day) this.G.citizens.find((c) => c.dna.id === e.id).stopped = false;
+    E.stopped = E.stopped.filter((e) => e.day < day);
+    if (S.lost && !this.c(S.lost).stopped) delete N.lost; else if (S.lost !== undefined && day > 72) { N.lost = S.lost; N.given = S.given; }
+    this.S = N;
+  }
+
+  /* ------------------------------------------------------------ staging */
+
+  /** Where the script wants someone at this hour, as an activity, or null. */
+  override(c, hour) {
+    const S = this.S, day = this.G.day, k = this.key(c);
+    if (!k) return null;
+    if (S.gather === day && hour < S.gatherTo && k !== 'kesh') return 'ritual';
+    for (const b of this._staged()) {
+      if (b.hours && (hour < b.hours[0] || hour >= b.hours[1])) continue;
+      if (this.whoKey(b) === k) return `spot:${b.spot}`;
+      const at = b.stage?.[k] || (b.cast && b.cast[k]);
+      if (at) return `spot:${at}`;
+      if (b.crowd && !c.stopped) return `spot:${b.crowd}:${6 + KEYS.indexOf(k)}`;
+    }
+    return null;
+  }
+  /** Open beats that put people somewhere. Asked for every citizen every frame, so looked up once a frame. */
+  _staged() {
+    if (this._frame !== this.G.frame || this._sday !== this.G.day) { this._frame = this.G.frame; this._sday = this.G.day; this._list = BEATS.filter((b) => b.spot || b.stage || b.cast ? this.open(b) : false); }
+    return this._list;
+  }
+  /** Is this person wanted today? Then they won't run down by chance. */
+  needs(c) { const k = this.key(c); return BEATS.some((b) => (this.open(b) || (b.day === this.G.day && !this.S.done[b.id])) && (this.whoKey(b) === k || b.cast?.[k] || b.stage?.[k])); }
+  protects(c) { return NEEDED.includes(this.key(c)); }
+
+  /** A standing place for a scene: 'records:2' is the third place outside the Hall of Records. */
+  spot(id) {
+    if (this.slots.has(id)) return this.slots.get(id);
+    const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
+    const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
+    let at, to;
+    if (door) { at = W.buildings.find((b) => b.name === door).door.outside.clone(); to = at.clone().normalize().multiplyScalar(-1); at.addScaledVector(to, 1.1); }
+    else {
+      at = { gauge: V(1.7, 5.1), stools: V(-4.6, 4.2), north: V(2.4, -5.4), post: this.c('rosamund') ? W.stations.find((s) => s.group === 'post').pos.clone() : V(0, -9), board: W.noticeBoard.pos.clone(), crates: W.stations.find((s) => s.group === 'crate').pos.clone(), benches: W.stations.filter((s) => s.group === 'bench')[0].approach.clone(), heart: V(0, 4.4), crank: V(4.05, 0.75), winder: W.winder.stand.clone() }[name] || V(0, 6);
+      to = at.clone().normalize().multiplyScalar(at.length() < 8 ? 1 : -1);
+      if (['board', 'crates', 'post'].includes(name)) at.addScaledVector(to, 1);
+    }
+    const i = +n, side = V(to.z, -to.x), pos = at.clone();
+    if (i >= 6) pos.addScaledVector(to, 1.9 + Math.floor(i / 6) * 0.95).addScaledVector(side, ((i % 6) - 2.5) * 0.95 + (Math.floor(i / 6) % 2) * 0.4); // a crowd, in rows, facing whoever is there
+    else if (i) pos.addScaledVector(side, (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.95).addScaledVector(to, Math.ceil(i / 2) * 0.35);
+    W.resolve(pos, 0.4);
+    const look = (i >= 6 ? at.clone() : at.clone().addScaledVector(to, 2.4)).sub(pos);
+    const s = { pos, yaw: Math.atan2(look.x, look.z), occupant: null };
+    this.slots.set(id, s);
+    return s;
+  }
+
+  /* ------------------------------------------------------------ scenes */
+
+  /** Dialogue options for someone, most important first. */
+  options(c, ui) {
+    const out = [], S = this.S, G = this.G, k = this.key(c);
+    if (!k) return out;
+    for (const b of this.current()) if (b.who && b.scene && this.whoKey(b) === k && (!b.hours || (G.hour >= b.hours[0] - 0.5 && G.hour < b.hours[1] + 0.5))) out.push([val(b.label, S, this), () => this.play(b, c)]);
+    // what someone who has stopped left behind
+    if (S.lost && (S.done.box || S.missed.box) && this.effectsLeft().includes(k)) { const [thing, line] = EFFECTS[S.lost][k]; out.push([`${this.first(S.lost)} left you ${thing}`, () => { S.given.push(k); c.trust += 2; ui.say(c, line); ui.refresh(); }]); }
+    // the last post
+    for (const f of this.lastHeld()) if (CAST[f].last.to === k) out.push([`Last post, from ${this.first(f)}`, () => { S.last[f] = 'sent'; c.trust++; G.sound.click(); ui.say(c, CAST[f].last.reply); ui.refresh(); }]);
+    if (G.day >= 88 && !S.last[k] && c.trust >= 2) out.push(['Last post. Anything to send?', () => {
+      S.last[k] = 'held'; G.sound.click();
+      ui.say(c, CAST[k].last.ask + (this.lastTo(k).stopped ? ' I know. I know they won’t. Take it anyway.' : ''));
+      ui.refresh();
+    }]);
+    // hands for the winder
+    if (G.day >= 56 && G.quest.stage < 4 && (S.done.clutch || S.missed.clutch) && !S.pledged.includes(k) && S.asked?.[k] !== G.day) out.push(['Will you take hold of the hand-winder with us?', () => {
+      const yes = c.trust >= (S.truth === 'hushed' ? NEEDS_TRUST.list : NEEDS_TRUST.open);
+      if (yes) { S.pledged.push(k); G.toast(S.pledged.length === 1 ? 'One person has said yes.' : `${S.pledged.length} people have said yes.`); } else (S.asked ||= {})[k] = G.day;
+      ui.say(c, CAST[k].pledge[yes ? 0 : 1]); ui.refresh();
+    }]);
+    return out;
+  }
+
+  interactables(offer, score) {
+    const G = this.G, S = this.S;
+    for (const b of this.current()) if (b.place && b.scene && (!b.hours || (G.hour >= b.hours[0] && G.hour < b.hours[1]))) offer(score(this.spot(b.place).pos, 2) + 0.45, { label: b.label, act: () => this.play(b, null) });
+    if (G.day >= 88) for (const f of this.lastHeld()) {
+      const to = this.lastTo(f); if (!to.stopped) continue;
+      const r = G.courier.restingPlace(to);
+      offer(score(r.pos, 1.8) + 0.4, { label: `Leave ${this.first(f)}’s letter ${r.where}`, act: () => { S.last[f] = 'sent'; G.sound.click(); G.toast('You leave it where they’d have found it. It was addressed. It’s been delivered.'); } });
+    }
+  }
+
+  play(b, c) {
+    if (!c) { this.G.dialog = { panel: true }; this.G.player.state = 'chat'; }
+    this.run = { b, c, queue: [...b.scene], held: false, d: this.G.dialog };
+    this._step();
+  }
+  _expand(n) { while (typeof n === 'function') n = n(this.S, this); return n; }
+  _step() {
+    const R = this.run, G = this.G; if (!R) return;
+    let n;
+    for (;;) {
+      if (!R.queue.length) return this._endScene();
+      n = this._expand(R.queue.shift());
+      if (!n) continue;
+      if (Array.isArray(n) && Array.isArray(n[0])) { R.queue.unshift(...n); continue; }
+      if (Array.isArray(n) && typeof n[0] === 'object') { R.queue.unshift(...n); continue; }
+      if (n.set || n.do || (n.trust && !n.choose)) { if (this._act(R.b, n)) return; continue; }
+      if (Array.isArray(n) && n[0] !== '-' && (!this.c(n[0]) || this.c(n[0]).stopped)) continue;
+      break;
+    }
+    if (n.choose) {
+      const opts = n.choose.map(([label, reply, flags, eff]) => [label, () => {
+        this._set(R.b, flags); this._effects(eff);
+        R.held = true; // chosen: closing the panel now still finishes the scene
+        R.queue.unshift(...(reply || []));
+        this._step();
+      }]);
+      this._show(R, R.lastNode, opts);
+      return;
+    }
+    const nx = R.queue.length ? this._peek(R) : null;
+    R.lastNode = n;
+    // a question straight after a line is asked on the same page
+    if (nx?.choose) { R.queue.shift(); R.queue.unshift(nx); this._step(); return; }
+    const last = !R.queue.some((q) => !(q && (q.set || q.do)));
+    if (last && R.c && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
+    this._show(R, n, [[n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
+  }
+  _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (Array.isArray(n) && typeof n[0] === 'object') { R.queue.splice(0, 1, ...n); return R.queue[0]; } R.queue[0] = n; return n; }
+  _show(R, n, opts) {
+    const G = this.G, note = !n || n[0] === '-', c = note ? null : this.c(n[0]), other = c && c !== R.c;
+    G.sceneShow({ voice: c, title: other ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });
+  }
+  /** set / do nodes. True if the scene can't simply go on (the screen has been taken over). */
+  _act(b, n) {
+    const G = this.G;
+    if (n.set) this._set(b, n.set);
+    if (n.trust || n.all) this._effects(n);
+    if (n.do === 'startMender' && G.projects.mender.stage === 0) { G.projects.mender.stage = 1; }
+    if (n.do === 'startWinder' && G.quest.stage === 0) { G.quest.stage = 1; }
+    if (n.do === 'give' && G.dialog?.c) { G.dialog.giving = { t: 0 }; G.player.body.play('exchange', { fade: 0.25 }); G.rumble(0.15, 0.35, 160); }
+    if (n.do === 'needle') { this._endScene(); G.closeDialog(); this._needle(); return true; }
+    if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
+    return false;
+  }
+  _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (n && (n.set || n.do)) this._act(R.b, n); } }
+  _endScene(stay) {
+    const R = this.run; if (!R) return;
+    this.run = null;
+    this.finish(R.b);
+    this.G.save();
+    if (stay) { this.G.dialog.text = R.lastNode[1]; this.G.refreshChat(); }
+    else if (this.G.dialog === R.d) this.G.closeDialog();
+  }
+  /** The panel was closed: a scene past its choice counts as finished, one before it can be begun again. */
+  closed() { const R = this.run; if (!R) return; this.run = null; if (R.held) { this._flush(R); this.finish(R.b); this.G.save(); } }
+
+  /** 07:18 on the first day. */
+  _needle() {
+    const G = this.G, S = this.S;
+    G.player.state = 'collapsed'; G.player.body.play('idle', { fade: 0.2 });
+    G.rumble(0.8, 0.5, 900); G.sound.bell(1); G.world.flare = 2.4;
+    G.later(900, () => G.fadeOut(() => {
+      G.hour = Math.max(G.hour, 7.3) + 0.1;
+      S.gather = G.day; S.gatherTo = G.hour + 1.1;
+      for (const c of G.citizens) { c.busy = false; c.placeForHour(G.hour); }
+      const k = this.spot('gauge').pos, P = G.player;
+      P.body.pos.set(k.x + 1.1, 0, k.z + 0.7); P.body.yaw = Math.atan2(-P.pos.x, -P.pos.z); G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
+      P.state = 'free';
+      this._card(NEEDLE);
+    }));
+  }
+  _card([title, sub, html, btn], then) { this.G.panel(title, sub, html, [[btn || 'Get up', () => { this.G.closeDialog(); then?.(); }]]); }
+
+  /* ------------------------------------------------------------ pressure */
+
+  /** The share of a winding a citizen may draw in a day at the stools; 0 for no limit. */
+  ration(R) {
+    const S = this.S, day = this.G.day;
+    if (day < 22) return 0;
+    let r = 0.2 + 0.4 * R;
+    if (S.policy === 'list') r *= S.place === 'given' ? 0.6 : 1.25;
+    if (S.policy === 'need') r *= 0.85;
+    if (S.line === 'told' || S.line === 'given') r += 0.05;
+    if (S.night === 'broken') r *= 0.7;
+    return r;
+  }
+  /** How many run down today, and who is likeliest. */
+  falls(n) { const S = this.S; if (this.G.day < 30) return n; return Math.max(0, Math.min(4, n + (['kept', 'lost'].includes(S.line) ? 1 : 0) - (S.policy === 'need' ? 1 : 0))); }
+  weight(c) { const S = this.S; return S.policy === 'list' ? (LISTED.includes(this.key(c)) ? 0 : 3) : S.policy === 'shares' && c.arch === 'elder' ? 3 : 0; }
+
+  /* ------------------------------------------------------------ the days between */
+
+  /** At the door in the evening: the letter, and how long to sleep. False if there is nothing to ask. */
+  rest() {
+    const G = this.G, S = this.S, day = G.day, next = nextDayAfter(day);
+    const L = LETTERS[day] && G.hour >= 15 ? LETTERS[day](S, this) : null;
+    const left = this.current().filter((b) => b.main && lastDay(b) === day), later = this.current().filter((b) => b.main && lastDay(b) > day);
+    if (!L && next <= day + 1 && !left.length) return false;
+    const lines = [];
+    if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
+    if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
+    
+    // what would lapse if the days went by, said plainly before the choice
+    const lapse = later.filter((b) => lastDay(b) < next);
+    if (lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss:</b> ${lapse.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
+    const opts = [];
+    if (next > day + 1) opts.push([`Let the days go by, until day ${next}: ${DAYS[next].next}`, () => this._chooseStance(next)]);
+    opts.push(['Sleep until morning', () => { G.closeDialog(); G.sleep(false); }], ['Not yet', () => G.closeDialog()]);
+    G.panel('Rookery Row', `The evening of day ${day}`, lines.join('') || '<p>The kettle, the chair, the other chair.</p>', opts);
+    return true;
+  }
+  _chooseStance(to) {
+    const G = this.G, n = to - G.day - 1, list = STANCES.filter((s) => G.day >= (s.from || 0));
+    const go = (s) => { G.closeDialog(); G.fadeOut(() => { this.pass(to, s.id); G.wake(to); }); };
+    if (list.length < 2) return go(list[0]);
+    G.panel(n === 1 ? 'The day between' : `The ${n} days between`, `Until day ${to}`, `<p>How will you spend ${n === 1 ? 'it' : 'them'}?</p>${list.map((s) => `<p><b>${s.label}.</b> ${s.text}</p>`).join('')}`, [...list.map((s) => [s.label, () => go(s)]), ['Think again', () => { G.closeDialog(); this.rest(); }]]);
+  }
+
+  /** Live the days up to (not including) `to`. */
+  pass(to, stance) {
+    const G = this.G, S = this.S, from = G.day, lines = [];
+    let n = 0, runs = 0, fell = 0;
+    const lost = [], known = () => G.citizens.filter((c) => !c.stopped && c.trust);
+    for (let d = from + 1; d < to; d++) {
+      G.day = d; G.hour = 12;
+      this.newDay(d);
+      const R = G.reserveNow(), r = makeRng(d * 4241 + 7);
+      if (G.quest.newDay(d)) lines.push('Brann finished the hand-winder. It’s on the north side of the Heartwell, under a sheet that fools nobody.');
+      if (stance === 'carry') {
+        runs += 3 + (S.tamsin === 'hired' ? 1 : 0);
+        const c = d % 2 && known().filter((x) => x.trust < 4).sort((a, b) => a.trust - b.trust)[Math.floor(r.next() * 3)];
+        if (c) c.trust++;
+      }
+      const falls = G.events.fallen(d, R);
+      for (const c of falls) {
+        fell++;
+        if (stance === 'mend') { n++; if (c.trust < 5) c.trust = Math.max(1, c.trust) + 1; continue; }
+        if (!G.projects.menderOpen && G.events.wontWake(c, d, R) && this.stop(this.key(c), d)) lost.push(this.name(this.key(c)));
+      }
+    }
+    if (stance === 'carry') { n = runs; S.carried = (S.carried || 0) + runs; }
+    if (stance === 'mend') S.helped = (S.helped || 0) + n;
+    if (stance === 'lamps') {
+      const R = Math.max(0, 1 - (to - G.quest.bonus) / 100);
+      for (const l of [...G.world.lamps].filter((l) => l.death > R).sort((a, b) => a.death - b.death).slice(0, Math.min(6, to - from))) { l.death = Math.max(0, R - 0.1); n++; }
+      const w = this.c('rosamund'); if (!w.stopped) w.trust = Math.max(1, w.trust) + 1;
+    }
+    lines.unshift(STANCES.find((s) => s.id === stance).did(n));
+    for (let d = Math.ceil((from + 1) / 10) * 10; d < to; d += 10) if (d > from) lines.push(`The winding came round on the ${d}th. You stood where you always stand.`);
+    if (stance !== 'mend' && fell) lines.push(G.projects.menderOpen ? `${plural(fell, 'person').replace('persons', 'people')} ran down, and Fen’s back room had all of them up by supper.` : `${plural(fell, 'person').replace('persons', 'people')} ran down. The Watch’s cart was out until late.`);
+    for (const l of lost) lines.push(`<b>${l} stopped.</b> The Watch couldn’t wake them.`);
+    G.hour = 6; G.day = to;
+    this.passed = { from: from + 1, to: to - 1, lines: [...(this.passed?.lines || []), ...lines] };
+  }
+
+  /** The morning page: what happened, and what today is. Shown once, as soon as the courier is up. */
+  _dawn() {
+    const G = this.G, S = this.S, day = G.day, D = DAYS[day], pass = this.passed, ch = this.chapter;
+    S.dawned = day; this.passed = null;
+    const unheard = NEWS.filter(([d, who, , yes, no]) => d > S.news && d < day && !this.c(who).stopped && (yes || no)).filter(([, , cond, , no]) => this.holds(cond) || no);
+    S.news = Math.max(S.news, day - 1);
+    const told = unheard.filter(([, who]) => this.c(who).trust || day > 20).slice(-4).map(([, , cond, yes, no]) => (this.holds(cond) ? yes : no));
+    if (day === 1 && !S.done.parcel) { this._card(COLD_OPEN); return; }
+    if (day === 100) { this._lastParcel(); return; }
+    if (!D && !pass) { if (told.length) G.toast(told[told.length - 1]); return; }
+    const span = pass?.from ? (pass.from === pass.to ? `Day ${pass.from}` : `Days ${pass.from} to ${pass.to}`) : '';
+    const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : [])].join('');
+    if (html) this._card([`Day ${day}`, `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
+  }
+  /** The hundredth morning: a parcel for the courier. */
+  _lastParcel() {
+    const n = this.friends(3), who = this.closest(3).map((k) => this.first(k));
+    this._card(['VI. Last Post', 'The hundredth day', n >= 5
+      ? `There’s a parcel on your step. It’s the size of a loaf. The label is addressed to you, in ${n} different hands; ${who[0]} has done the I and the L, and by the look of it ${who[1]} and ${who[2]} fought over the V.<br><br>Inside there’s one ha’penny, drilled, on a loop of red thread.<br><br><b>POSTAGE PAID.</b>`
+      : 'There’s a parcel on your step. It’s small, and it’s addressed to you, and there’s no name on the back. Inside is a ha’penny.<br><br>On the paper, in old brown ink, in your postmaster’s writing: “For the next one that’s short. Don’t hold it. — Anselm.” The date stamp is from the week he stopped.<br><br>So it was late, too.', 'Put it in your pocket'].map((x) => x));
+  }
+
+  /* ------------------------------------------------------------ every frame */
+
+  update(dt, ctx) {
+    const G = this.G, S = this.S;
+    if (S.upto !== G.day) this.newDay(G.day);
+    // Corra, on the fourteenth
+    if (G.day === 14 && !S.fell && !S.corra) {
+      const c = this.c('corra'), near = c.pos.distanceTo(G.player.pos) < 17 && G.player.state === 'free' && !G.dialog;
+      if (c.awake && !c.chatWith && !c.busy && ['social', 'idle', 'walk', 'turn', 'station'].includes(c.state) && ctx.hour > 6.3 && (near || ctx.hour > 13)) { S.fell = 14; S.fellHelped = G.events.helped; c.runDown(); }
+    }
+    this.t -= dt;
+    if (this.t > 0 && G.frame % 20) return;
+    this.t = 0.4;
+    for (const b of BEATS) {
+      if (!this.open(b)) continue;
+      if (b.skip?.(S, this)) { this.finish(b, true); continue; }
+      if (b.test?.(S, this)) { this.finish(b); continue; }
+      if (b.over && ctx.hour > b.over) this._miss(b, true);
+    }
+    if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
+    this._objective();
+  }
+
+  /** What to do next, and where. */
+  goal() {
+    const G = this.G, S = this.S, h = G.hour, late = h >= 17.5 || h < 5;
+    const all = this.current().filter((b) => b.goal && !b.idle?.(S, this) && !(late && b.day !== G.day && G.day < 100));
+    const now = (b) => !b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1]);
+    const today = (b) => (b.day === G.day ? 0 : 1);
+    const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => today(a) - today(b));
+    const b = list[0] || all.filter((x) => x.main && x.hours && h < x.hours[0])[0];
+    if (!b) {
+      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.home.door.outside };
+      return { text: 'The rest of the day is yours. Home to Rookery Row by dark.', pos: null };
+    }
+    const w = this.whoKey(b), c = w && this.c(w);
+    const pos = b.pos ? b.pos(S, this) : c ? this.whereabouts(c) : b.place ? this.spot(b.place).pos : null;
+    return { text: val(b.goal, S, this), pos: pos || null, who: c, beat: b.id };
+  }
+  _objective() {
+    const G = this.G;
+    if (G.ended || this.muted === 'all') return;
+    const g = this.goal(), key = g.text;
+    if (key !== this.goalText || (g.pos && (!this._gp || this._gp.distanceTo(g.pos) > 0.5)) || (!g.pos && this._gp)) {
+      this.goalText = key; this._gp = g.pos ? g.pos.clone() : null;
+      G.objective(g.text, g.who && g.who.awake ? g.who : this._gp);
+    }
+  }
+  journal() {
+    const S = this.S;
+    const now = this.goalText; // the page already leads with this one
+    return this.current().filter((b) => b.goal && val(b.goal, S, this) !== now && (b.main || b.eve)).map((b) => `${val(b.goal, S, this)}${b.eve ? ' <small>(this evening, if you like)</small>' : ''}`);
+  }
+  carried() {
+    const out = [], S = this.S;
+    if (S.envelope === 'held' && !S.done.envelope2 && !S.missed.envelope2) out.push('<li><b>an envelope that weighs nothing</b> for Rosamund<small>from Lunet</small></li>');
+    if (S.clutch && !S.done.confession && !S.missed.confession && this.G.day < 50) out.push('<li><b>a lump of iron</b> for Brann<small>forty-one years late</small></li>');
+    if (S.kesh === 'unsent') out.push('<li><b>Kesh’s letter</b> for Fen<small>in pencil</small></li>');
+    const n = this.lastHeld(); if (n.length) out.push(`<li><b>${plural(n.length, 'letter')}</b> for ${n.map((k) => this.lastTo(k).name.split(' ')[0]).join(', ')}<small>the last post</small></li>`);
+    return out.join('');
+  }
+  heading() { const ch = this.chapter; return { title: `${ROMAN[ch.n]}. ${ch.name}`, goal: ch.goal, from: ch.from }; }
+  ending() { return ending(this.S, this); }
+
+  save() { return this.S; }
+  load(s) { this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; if (!s) this.S.dawned = this.G.day; this.run = null; this.passed = null; this.goalText = undefined; }
+  reset() { this.S = fresh(); this.run = null; this.passed = null; this.goalText = undefined; }
+}
+export { BEATS, CHAPTERS };

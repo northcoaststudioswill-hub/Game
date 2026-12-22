@@ -250,7 +250,7 @@ export class Rhythm {
   /* ------------------------------------------------------------ the daily winding shift */
 
   _mender() { return this._md ||= this.game.world.buildings.find((b) => b.type === 'mender')?.door; }
-  get open() { const G = this.game; return this.last !== G.day && !(G.day >= 100 && G.hour >= 19); }
+  get open() { const G = this.game; return G.day >= 2 && this.last !== G.day && !(G.day >= 100 && G.hour >= 19); }
 
   interactables(offer, score) {
     const G = this.game;

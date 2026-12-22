@@ -12,6 +12,19 @@
  */
 import * as THREE from 'three';
 
+import { KEY_OF } from './cast.js';
+
+/** What each merchant says as they look at the shelf. */
+const OIL = {
+  odile: 'I haven’t any. …That’s not oil. All right, it’s oil. It isn’t charity, tell Fen. It’s an investment. In ankles.',
+  perrin: 'Clock oil? Friend, you’re speaking to the city’s foremost — oh, for the Mender. Take it. No, take it. You’ve ruined my whole pitch.',
+  lunet: 'I only keep it for the scissors. The scissors can manage. Tell Fen their cuff’s coming down, I noticed it on Tuesday.',
+};
+const LAMP = {
+  odile: 'Lamp oil. Nobody’s bought lamp oil in fifty years. It’s been a very patient tin. Go on.',
+  perrin: 'Lamp oil, friend! I’ve been calling it “vintage”. Go and light something.',
+  lunet: 'For the lamps? For the night watch? …Take the big one. You needn’t say who from. You can if it comes up.',
+};
 const MUSIC_SPOT = new THREE.Vector3(-37.5, 0, 1.6);
 
 export class Projects {
@@ -34,7 +47,7 @@ export class Projects {
     const M = this.mender, L = this.lamps, S = this.music;
     // the Mender
     if (c === this.menderC) {
-      if (M.stage === 0 && day >= 6) out.push(['Is something wrong at The Mender?', () => {
+      if (M.stage === 0 && day >= 6 && !G.campaign.open('oil')) out.push(['Is something wrong at The Mender?', () => {
         ui.say(c, 'Wrong? The oil stores are dry, that’s what. Three flasks of clock oil and I could take in everyone who runs down, wind them by hand, send them home whole. The merchants have it. They won’t give it to me.');
         G.dialogChoice([
           ['I’ll ask them for you', () => { M.stage = 1; ui.say(c, 'Would you? Three flasks. Each of them has a little put by.'); ui.toast('Ask the merchants for clock oil, then bring it to the Mender.'); ui.refresh(); }],
@@ -55,13 +68,13 @@ export class Projects {
     if (c.arch === 'merchant') {
       if (M.stage === 1 && M.delivered + M.carry < 3 && M.asked[c.dna.id] !== day) out.push(['Clock oil for the Mender?', () => {
         M.asked[c.dna.id] = day;
-        if (c.trust >= 1) { M.carry++; ui.say(c, 'For the Mender? …Fine. One flask. Tell them it isn’t charity, it’s an investment.'); ui.toast(`Clock oil: ${M.carry + M.delivered} of 3.`); }
+        if (c.trust >= 1) { M.carry++; ui.say(c, OIL[KEY_OF[c.dna.id]] || 'For the Mender? …Fine. One flask.'); ui.toast(`Clock oil: ${M.carry + M.delivered} of 3.`); }
         else ui.say(c, 'And who are you to ask?');
         ui.refresh();
       }]);
       if (L.stage === 1 && L.carry < 3 && L.asked[c.dna.id] !== day) out.push(['Could you spare lamp oil?', () => {
         L.asked[c.dna.id] = day; L.carry++;
-        ui.say(c, 'Lamp oil. Nobody’s bought lamp oil in fifty years. Here, take it. Light something.');
+        ui.say(c, LAMP[KEY_OF[c.dna.id]] || 'Lamp oil? Here. Light something.');
         ui.toast(`Lamp oil in your satchel: ${L.carry}. Fill a dead lamp with it.`);
         ui.refresh();
       }]);
@@ -77,7 +90,7 @@ export class Projects {
     // the music box
     if (c === this.musicC) {
       if (S.stage === 0 && day >= 4 && c.trust >= 2) out.push(['You seem far away today', () => {
-        ui.say(c, 'Do I? I was thinking of a music box. My wife’s. I dropped it on the west street the night of the last dance, years ago, and never found it. Silly. It probably doesn’t even play.');
+        ui.say(c, 'Do I? I was thinking of a music box. My wife’s. I dropped it on the west street, the night of the last dance, and never found it. She put it on a list. Silly. It probably doesn’t even play.');
         G.dialogChoice([
           ['I’ll look for it', () => { S.stage = 1; ui.say(c, 'You would? Near the far end of the west street, where the lamps stop. Thank you.'); ui.toast('Search the far end of the west street for the music box.'); ui.refresh(); }],
           ['I’m sorry', () => { ui.say(c, 'Don’t be. It was a long time ago.'); ui.refresh(); }],
@@ -85,7 +98,7 @@ export class Projects {
       }]);
       if (S.stage === 2) out.push(['I found your music box', () => {
         S.stage = 3; c.trust += 3;
-        ui.say(c, 'That’s… that’s it. The dent in the lid. Listen. It still plays. I’ll leave it at The Slack Spring, so everyone can hear it in the evenings. She’d have liked that.');
+        ui.say(c, 'That’s… that’s it. The dent in the lid. Listen. It still plays. I’ll leave it at The Slack Spring, so everyone can hear it in the evenings. She’d like that. She’d have liked it.');
         ui.toast('The music box plays at The Slack Spring every evening now.');
         G.remember(c, { kind: 'got', who: null, item: 'the music box' });
         ui.refresh();

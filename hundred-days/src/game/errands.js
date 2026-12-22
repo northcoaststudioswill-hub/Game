@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
 import { makeRng } from '../core/rng.js';
+import { fresh } from './schedule.js';
+import { CAST, KEY_OF } from './cast.js';
 
 const MESSAGES = [
   // [what the sender asks, how the courier puts it to the recipient, the reply]
@@ -25,7 +27,28 @@ const MESSAGES = [
   ['the drawing I promised them is finished', 'says the drawing they promised you is finished', 'Finished? I’ll come and see it. Tell them I said so.'],
   ['I still have their umbrella', 'says they still have your umbrella', 'My umbrella! I thought the wind took it. Tell them to keep it dry.'],
 ];
+/** Between people who have something between them: [from, to, as asked, as told, the reply]. */
+const BETWEEN = [
+  ['hollis', 'ulric', 'I was right about the comma', 'was right about the comma', 'They were not. …Which comma?'],
+  ['ulric', 'hollis', 'page two hundred and six has turned up', 'has found page two hundred and six', 'Where? No. Don’t say it. It was in the receipts, wasn’t it?'],
+  ['perrin', 'odile', 'gasket felt is down a penny at mine', 'says felt’s down a penny', 'A penny! Tell them mine’s free. Tell them I’m giving it away. That’ll finish them.'],
+  ['odile', 'perrin', 'their awning is crooked', 'says your awning’s crooked', 'It’s been crooked for nine years, friend. They’ve been looking at it for nine years. I’m touched.'],
+  ['kesh', 'dmitri', 'it’s their move', 'says it’s your move', 'It’s been my move since Tuesday. I’m making them sweat.'],
+  ['dmitri', 'kesh', 'the king’s gone missing and nobody saw anything', 'says the king’s missing and nobody saw', 'It’s in their left pocket. It’s always in their left pocket.'],
+  ['fen', 'quill', 'to eat something', 'says to eat something', 'I had half a turn at nine and a quarter at eleven. You can tell them I wrote it down.'],
+  ['quill', 'fen', 'I’ve counted the keys and there’s one extra', 'has counted the keys and there’s one too many', 'One extra? Nobody ever has one extra. …I’m going to hide it, and never tell anyone. Thank you.'],
+  ['ione', 'brann', 'the bench wants levelling', 'says your bench wants levelling', 'It’s the floor that’s wrong. The bench is right. You tell Ione that.'],
+  ['brann', 'ione', 'there’s a job on the hook with their name on it', 'has a job for you on the hook', 'He never says that. He just hangs it there and looks at me. All right. Tell him I’m looking back.'],
+  ['tamsin', 'bastien', 'I’ve found a quicker way round the tavern', 'has found a quicker way round the tavern', 'Through the cellar? Everybody knows through the cellar. …Is it NOT through the cellar?'],
+  ['bastien', 'quill', 'I need to borrow a pencil and I might not bring it back', 'wants a pencil and might not bring it back', '“Might not.” That means won’t. …Tell them yes. Tell them it’s number four and I’ll know.'],
+  ['vesna', 'rosamund', 'the kettle’s on at the Watch House at five', 'says the kettle’s on at five', 'At five? That’s the end of my shift. That’s the exact end of my shift. …Did Vesna say it on purpose?'],
+  ['rosamund', 'corra', 'it’ll be cold tonight, and the side door sticks but it isn’t locked', 'says it’ll be cold, and the side door’s not locked', 'I didn’t ask. …Sticks which way?'],
+  ['penwick', 'casimir', 'I’m sorry I missed Thursday', 'is sorry about Thursday', 'Which Thursday? It’s been four years. …Tell them it was no trouble. Tell them I still set the place.'],
+];
 const GOODS = ['a tin of brass polish', 'a twist of spring wire', 'a pot of clock oil', 'a packet of graphite', 'a roll of gasket felt', 'a jar of tooth-wheel grease', 'a candle stub'];
+const WHY = ['I’d go myself, but then I’d be there and not here.', 'They always sell me two.', 'I’m keeping my wind for the stairs.', 'We’re not speaking. Well. I’m not.'];
+const LOSTWHY = ['I’ve been walking about looking as if I’m not looking.', 'It’s not worth anything. That’s what’s so annoying.', 'Don’t say “where did you last have it”. Everyone’s said that.', 'My eyes aren’t what they were. Nor is it, probably.'];
+const YES = ['Would you? You’re very good. You’re a bit odd, but you’re very good.', 'Thank you. I’ll be here. I’m always here.', 'There. That’s a weight off. Onto you. Sorry.', 'Oh, good. I’d practised for if you said no.'];
 const LOST = [
   ['spectacles', 'my spectacles'], ['locket', 'a little brass locket'], ['key', 'a door key on a red ribbon'], ['gear', 'a spare cog from my wrist'],
   ['pen', 'my writing pen'], ['button', 'a jacket button, silver'], ['letter', 'a folded letter'], ['ring', 'my winding ring'],
@@ -110,6 +133,8 @@ export class Errands {
         const others = G.citizens.filter((o) => o !== c && !o.stopped);
         if (!others.length) continue;
         e.to = r.pick(others).dna.id; e.msg = r.int(0, MESSAGES.length - 1);
+        const own = BETWEEN.map((b, i) => [b, i]).filter(([b]) => b[0] === KEY_OF[c.dna.id] && !others.every((o) => o.dna.id !== CAST[b[1]].id));
+        if (own.length && r.next() < 0.75) { const [b, i] = own[0]; e.to = CAST[b[1]].id; e.own = i; }
       } else if (type === 'fetch') {
         e.good = r.pick(GOODS);
         const sellers = G.citizens.filter((o) => o.arch === 'merchant' && o !== c && !o.stopped);
@@ -146,9 +171,9 @@ export class Errands {
     for (const e of this.list) {
       if (e.state !== 'active' && e.state !== 'ready') continue;
       const from = this.byId(e.from);
-      if (e.type === 'message' && e.to === c.dna.id) out.push([`${this.first(from)} asked me to tell you something`, () => {
-        const [, told, reply] = MESSAGES[e.msg];
-        ui.say(c, `${this.first(from)} ${told}? ${reply}`);
+      if (e.type === 'message' && e.to === c.dna.id) out.push([e.own !== undefined ? `${this.first(from)} ${this._msg(e)[1]}` : `${this.first(from)} asked me to tell you something`, () => {
+        const m = this._msg(e);
+        ui.say(c, e.own !== undefined ? m[2] : `${this.first(from)} ${m[1]}? ${m[2]}`);
         this._complete(e, ui, [from, c], 1, `You passed on ${this.first(from)}’s message.`);
         ui.remember(c, { kind: 'msg', who: e.from }); ui.refresh();
       }]);
@@ -157,10 +182,10 @@ export class Errands {
         this._complete(e, ui, [c], 1, `You told ${this.first(c)}.`); ui.refresh();
       }]);
       if (e.type === 'fetch' && e.state === 'active' && e.to === c.dna.id) out.push([`${this.first(from)} sent me for ${e.good}`, () => {
-        e.state = 'ready'; ui.say(c, `For ${this.first(from)}? Here, then. Tell them it’s on account.`); ui.toast(`You have ${e.good}. Take it to ${this.first(from)}.`); ui.refresh();
+        e.state = 'ready'; ui.say(c, (fresh(['For {x}? Here, then. Tell them it’s on account.', '{x} wants what? …No, we’ve got it. I’m just surprised.', 'Take it. If {x} asks, it was the last one. It’s always the last one.'], e.day, e.day) || 'For {x}? Here.').replaceAll('{x}', this.first(from))); ui.toast(`You have ${e.good}. Take it to ${this.first(from)}.`); ui.refresh();
       }]);
       if ((e.type === 'fetch' || e.type === 'lost') && e.state === 'ready' && e.from === c.dna.id) out.push([e.type === 'fetch' ? `Here’s ${e.good}` : `Is this ${LOST[e.thing][1]}?`, () => {
-        ui.say(c, e.type === 'fetch' ? 'You’re quicker than the post ever was. Thank you, courier.' : `It is! Where was it? Never mind. Thank you, thank you.`);
+        ui.say(c, e.type === 'fetch' ? fresh(['You were quick. I’d not even finished regretting asking.', 'The very thing. What do I owe you? Don’t say nothing. …Nothing? All right.', 'Oh, good. Now I’ve got no excuse.'], e.day, e.day) || 'The very thing.' : fresh(['It is! Where was it? …I looked there. I looked there twice.', 'That’s it! I’d already started telling people it was stolen. I’ll have to go round again.', 'It is. You’ve no idea. Well. You’ve some idea, you’ve been on your knees.'], e.day, e.day) || 'It is! Thank you.');
         this._complete(e, ui, [c], e.type === 'lost' ? 2 : 1, e.type === 'lost' ? `You returned ${LOST[e.thing][1].replace(/^my /, 'their ')}.` : `Errand done for ${this.first(c)}.`);
         ui.remember(c, { kind: 'got', who: null, item: e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'their ') }); ui.refresh();
       }]);
@@ -175,24 +200,25 @@ export class Errands {
     return { message: 'You look like you want something said', fetch: 'Need anything from the stalls?', lost: 'You look like you’ve lost something', company: 'Do you want company?', race: 'You’re fidgeting. What is it?' }[e.type];
   }
 
+  _msg(e) { return e.own !== undefined ? BETWEEN[e.own].slice(2) : MESSAGES[e.msg]; }
   _offer(e, c, ui) {
     const G = this.game;
     let ask;
-    if (e.type === 'message') ask = `Would you tell ${this.byId(e.to).name} that ${MESSAGES[e.msg][0]}? I can’t face the walk.`;
-    if (e.type === 'fetch') ask = `Could you pick up ${e.good} from ${this.first(this.byId(e.to))} at the stalls? My legs have had enough today.`;
-    if (e.type === 'lost') ask = `I’ve lost ${LOST[e.thing][1]}. Somewhere near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}, I think. My eyes aren’t what they were.`;
-    if (e.type === 'company') ask = 'Would you sit with me a while? Not long. Half an hour. It’s quieter with someone beside you.';
-    if (e.type === 'race') ask = `Race you to ${RACE_TARGETS[e.target][0]}! Couriers are supposed to be fast, aren’t they?`;
+    if (e.type === 'message') { const what = this._msg(e)[0]; ask = `Would you tell ${this.byId(e.to).name} ${what.startsWith('to ') ? '' : 'that '}${what}?`; }
+    if (e.type === 'fetch') ask = `Could you pick up ${e.good} from ${this.first(this.byId(e.to))} at the stalls? ${fresh(WHY, e.from.length + e.day, e.day) || ''}`.trim();
+    if (e.type === 'lost') ask = `I’ve lost ${LOST[e.thing][1]}. Somewhere near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}, I think. ${fresh(LOSTWHY, e.thing + e.day, e.day) || ''}`.trim();
+    if (e.type === 'company') ask = fresh(['Would you sit with me a while? Not long. Half an hour. It’s quieter with someone beside you.', 'Have you got half an hour you’re not using? You needn’t talk. I’d rather you didn’t, actually.'], e.day, e.day) || 'Sit with me a while?';
+    if (e.type === 'race') ask = `Race you to ${RACE_TARGETS[e.target][0]}! ${fresh(['Couriers are supposed to be fast, aren’t they?', 'Loser has to be the one who’s old.', 'I’ll give you a start. No, I won’t.'], e.day, e.day) || 'Ready?'}`;
     ui.say(c, ask);
     G.dialogChoice([
       [e.type === 'race' ? 'You’re on' : 'I’ll do it', () => {
         e.state = 'active';
         if (e.type === 'race') { ui.close(); this._startRace(e, c, ui); return; }
         if (e.type === 'company') ui.say(c, 'Find a seat near me, then. I’m not going anywhere.');
-        else ui.say(c, 'Thank you. Truly.');
+        else ui.say(c, fresh(YES, e.day, e.day) || 'Thank you.');
         ui.refresh();
       }],
-      ['Not today', () => { e.state = 'declined'; ui.say(c, 'No, of course. Another time.'); ui.refresh(); }],
+      ['Not today', () => { e.state = 'declined'; ui.say(c, fresh(['No, of course. Another time.', 'You’ve got your round. I know.', 'It’ll keep. Most of it keeps.', 'Quite right. Ask me when you’re bored.'], e.day, e.day) || 'Another time.'); ui.refresh(); }],
     ]);
   }
 

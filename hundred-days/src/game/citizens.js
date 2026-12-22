@@ -208,6 +208,7 @@ export class Citizen {
       const free = W.ritualSlots.filter((s) => !s.occupant).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos));
       return free.length ? { slot: free[0], gather: null } : null;
     }
+    if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: s.pos.clone() } : { slot: s, gather: null }; }
     if (act.kind === 'patrol') return { point: W.randomPoint(this.rng) };
     return { point: W.randomPoint(this.rng) };
   }
