@@ -54,6 +54,7 @@ export const NEUTRAL = expand({
 /** Hand shapes: per finger [a, b, c] curl (deg, positive = curl), thumb [base x, base z, mid, tip], spread. */
 export const HAND_SHAPES = {
   relaxed: { f: [[20, 30, 18], [28, 36, 22], [34, 42, 25], [40, 46, 28]], t: [20, -5, 18, 16], spread: 2.5 },
+  swing:   { f: [[32, 42, 26], [40, 50, 30], [46, 55, 33], [50, 58, 35]], t: [28, -2, 26, 22], spread: 1.5 }, // walking: closed enough not to look held out
   open:    { f: [[2, 3, 2], [2, 2, 2], [2, 3, 2], [4, 4, 3]], t: [8, -18, 4, 2], spread: 9 },
   fist:    { f: [[85, 95, 70], [88, 98, 72], [88, 98, 72], [86, 96, 70]], t: [38, 10, 35, 40], spread: 0 },
   point:   { f: [[2, 2, 2], [82, 95, 70], [86, 98, 72], [86, 96, 70]], t: [34, 6, 30, 30], spread: 2 },
