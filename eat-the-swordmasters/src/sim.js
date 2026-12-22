@@ -3,6 +3,7 @@ import { GLINT, ENEMIES, MASTERS, DIFFS, BLADES, HUNTER } from './data.js';
 import { FOES, shade } from './below.js';
 import { GOALS } from './goals.js';
 import { school, redden } from './tides.js';
+import * as F from './forge.js';
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -81,6 +82,11 @@ export class Sim {
       tech: 'cut',
       techs: ['cut'],
       mut: {},
+      fus: {}, // see forge.js
+      fork: {},
+      fed: {},
+      know: 0,
+      form: 0,
       lesson: {},
       perk: {},
       guard: 0,
@@ -104,6 +110,7 @@ export class Sim {
       fav: 0,
       decoy: null,
     };
+    F.blank(this);
   }
   rnd() {
     let t = (this.seed += 0x6d2b79f5);
@@ -129,7 +136,7 @@ export class Sim {
     );
   }
   get meterCap() {
-    return this.p.meterMax + (this.p.lesson.lamp ? 1 : 0);
+    return this.p.meterMax + (this.p.lesson.lamp ? 1 : 0) + (this.p.mut.sac ? 1 : 0);
   }
 
   get kit() {
@@ -175,7 +182,8 @@ export class Sim {
       fav: 0,
       decoy: null,
     });
-    if (p.lesson.lamp) p.meter = Math.max(p.meter, 1);
+    F.blank(this);
+    if (p.lesson.lamp || p.mut.sac) p.meter = Math.max(p.meter, 1);
   }
   startWaves(waves, floor = 0, haz = null, goal = null) {
     this.floor = floor;
@@ -187,6 +195,7 @@ export class Sim {
     this.endT = 0;
     this.goal = goal;
     if (goal && GOALS[goal.k].start) GOALS[goal.k].start(this, goal);
+    F.fresh(this);
     this.nextWave();
   }
   // B is what bond() in run.js worked out from who you ate and spared. See there for what each field means.
@@ -204,6 +213,7 @@ export class Sim {
       if (this.T.crowd) e.elite = 'echoing';
     }
     if (B) this.pact(e, B);
+    F.fresh(this);
     return e;
   }
   pact(e, B) {
@@ -314,7 +324,7 @@ export class Sim {
     if (sh) k = k.slice(1);
     let d = k === 'pell' ? HUNTER : sh ? shade(k) : FOES[k] || (master ? MASTERS[k] : ENEMIES[k]);
     if (this.T.red && !master) d = redden(d);
-    const hpK = (master ? 1.2 + 0.09 * this.floor : 1 + 0.27 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
+    const hpK = (master ? 1.25 + 0.5 * this.floor : 1 + 0.54 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
     const e = {
       id: this.uid++,
       k,
@@ -342,7 +352,7 @@ export class Sim {
       last: -1,
       flash: 0,
       y: 0,
-      dmgK: (1.2 + (master ? 0.09 : 0.15) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
+      dmgK: (1.28 + (master ? 0.27 : 0.3) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
       shade: sh,
       ex: x + 2,
       ez: z,
@@ -431,6 +441,7 @@ export class Sim {
         if (this.endT > 1.0) {
           this.state = 'clear';
           if (p.lesson.abbot) this.heal(15);
+          F.finished(this);
           this.emit('clear', {});
         }
       }
@@ -438,11 +449,12 @@ export class Sim {
   }
   heal(n) {
     const p = this.p,
-      a = Math.min(n, p.max - p.hp);
+      a = Math.max(0, Math.min(n, (p.mut.famine ? Math.ceil(p.max * 0.5) : p.max) - p.hp));
     p.hp += a;
     if (a > 0) this.emit('heal', { n: Math.round(a) });
   }
   gain(n) {
+    if (this.p.mut.sac) n *= 1.4;
     const p = this.p,
       b = Math.floor(p.meter);
     p.meter = Math.min(this.meterCap, p.meter + n);
@@ -471,9 +483,10 @@ export class Sim {
       q.t += DT;
       if (q.t > 4) {
         p.decoy = null;
+        F.curtain(this, q);
         this.emit('curtain', { x: q.x, z: q.z });
         for (const e of this.enemies)
-          if (this.alive(e) && hyp(e.x - q.x, e.z - q.z) < 3 + e.r) this.hurt(e, 30, 30, ang(e.x - q.x, e.z - q.z), 'tech');
+          if (this.alive(e) && hyp(e.x - q.x, e.z - q.z) < 3 + e.r) this.hurt(e, 45, 40, ang(e.x - q.x, e.z - q.z), 'tech');
       }
     }
     if (p.st === 'dead') return;
@@ -481,11 +494,12 @@ export class Sim {
       mx = ml > 1 ? inp.mx / ml : inp.mx,
       mz = ml > 1 ? inp.mz / ml : inp.mz,
       moving = ml > 0.15;
+    F.tick(this, inp, moving);
     let dir = moving ? ang(mx, mz) : null,
       sp = 0;
     const canAct = p.st === 'free' || p.st === 'guard' || (p.st === 'atk' && p.t > p.c.pre + p.c.act);
     // parry and dash cancel everything except being hurt, so the game never ignores a defensive press
-    if (p.buf === 'guard' && (canAct || p.st === 'atk' || p.st === 'cast')) {
+    if (p.buf === 'guard' && (canAct || p.st === 'atk' || p.st === 'cast' || p.st === 'wind')) {
       p.buf = null;
       p.st = 'guard';
       p.t = 0;
@@ -495,8 +509,9 @@ export class Sim {
       const e = this.threat();
       if (e) p.a = ang(e.x - p.x, e.z - p.z);
       this.emit('guard', {});
-    } else if (p.buf === 'dash' && p.dash > 0 && (canAct || p.st === 'atk' || p.st === 'cast')) {
+    } else if (p.buf === 'dash' && p.dash > 0 && (canAct || p.st === 'atk' || p.st === 'cast' || p.st === 'wind')) {
       p.buf = null;
+      F.dash(this);
       dir = p.dashTo ?? dir;
       p.dash--;
       if (p.dashCd <= 0) p.dashCd = p.mut.slick ? 0.32 : 0.55;
@@ -510,7 +525,8 @@ export class Sim {
       this.emit('dash', { x: p.x, z: p.z, a: p.da });
     } else if (p.buf === 'tech' && canAct) {
       p.buf = null;
-      if (p.meter >= 1 && !(this.bond && this.bond.plain)) this.tech(inp, dir);
+      if (F.trapdoor(this));
+      else if ((p.meter >= 1 || F.blood(this)) && !(this.bond && this.bond.plain)) this.tech(inp, dir);
       else this.emit('empty', {});
     } else if (
       p.buf === 'atk' &&
@@ -520,10 +536,7 @@ export class Sim {
       const aim = inp.aim ?? dir ?? p.a,
         br = this.enemies.find(
           (e) =>
-            e.st === 'broken' &&
-            !e.bit &&
-            hyp(e.x - p.x, e.z - p.z) < 3.4 + e.r &&
-            Math.abs(wrap(ang(e.x - p.x, e.z - p.z) - aim)) < 1.7,
+            F.food(this, e) && hyp(e.x - p.x, e.z - p.z) < 3.4 + e.r && Math.abs(wrap(ang(e.x - p.x, e.z - p.z) - aim)) < 1.7,
         );
       if (br) {
         p.st = 'eat';
@@ -534,13 +547,15 @@ export class Sim {
         p.a = ang(br.x - p.x, br.z - p.z);
         this.emit('eat', { e: br });
       } else {
-        p.combo = p.st === 'atk' || p.comboT > 0 ? (p.combo + 1) % this.kit.combo.length : 0;
+        const L = this.bare ? this.kit.combo : F.combo(p),
+          mv = this.bare ? null : F.move(this);
+        p.combo = p.st === 'atk' || p.comboT > 0 ? (p.combo + 1) % L.length : 0;
         if (p.recall) {
           p.recall = 0;
-          p.combo = this.kit.combo.length - 1;
+          p.combo = L.length - 1;
         }
-        p.c = this.kit.combo[p.combo];
-        p.shotDone = false;
+        if (mv) p.combo = 0;
+        p.c = mv || L[p.combo];
         const tg = this.target(p.c.thrust ? 4.6 : 3.6, aim);
         p.a = tg ? ang(tg.x - p.x, tg.z - p.z) : aim;
         const gap = tg ? hyp(tg.x - p.x, tg.z - p.z) - tg.r - (p.c.thrust ? 2.1 : 1.25) : 9;
@@ -548,6 +563,7 @@ export class Sim {
         p.st = 'atk';
         p.t = 0;
         p.hits = new Set();
+        F.swing(this, tg);
         this.emit('swing', { n: p.combo, a: p.a, c: p.c });
       }
     }
@@ -558,6 +574,12 @@ export class Sim {
         this.emit('poised', {});
       }
     }
+    // still holding cut when a cut is over: some swords have learned to wait
+    if (p.st === 'free' && p.buf == null && p.heldT > 0.24 && !inp.guard && F.holds(p)) {
+      p.st = 'wind';
+      p.t = 0;
+      this.emit('draw', {});
+    }
     // still holding the button after a parry, a dash or a cut: keep blocking. Only a fresh press can parry.
     if (p.st === 'free' && inp.guard && p.buf == null) {
       p.st = 'guard';
@@ -565,7 +587,7 @@ export class Sim {
       p.t = p.win + DT;
     }
     if (p.st === 'free') {
-      sp = 6.3;
+      sp = p.run > 0 ? 7.8 : 6.3;
       if (moving) p.a += clamp(wrap(dir - p.a), -0.3, 0.3);
     } else if (p.st === 'guard') {
       sp = 2.4;
@@ -578,19 +600,38 @@ export class Sim {
         p.x += Math.sin(p.a) * v * DT;
         p.z += Math.cos(p.a) * v * DT;
       }
-      if (p.t >= c.pre && p.t < T) this.cut(p, c);
+      if (p.t >= c.pre && p.t < T) {
+        if (!p.did.edge) {
+          p.did.edge = 1;
+          F.edge(this, c);
+        }
+        const n = c.multi ? Math.floor(((p.t - c.pre) / c.act) * c.multi) : 0;
+        if (n > (p.did.pass || 0)) {
+          p.did.pass = n;
+          p.hits = new Set();
+        }
+        this.cut(p, c);
+      } else if (p.t >= T && !p.did.over) {
+        p.did.over = 1;
+        p.cutEnd = this.gt;
+      }
       if (p.t > T + c.rec * 0.5) sp = 4;
       if (p.t > T + c.rec) {
         p.st = 'free';
-        p.comboT = 0.32;
+        p.comboT = p.form ? 0.5 : 0.32;
       }
+    } else if (p.st === 'wind') {
+      sp = 2;
+      F.wind(this, inp, dir);
     } else if (p.st === 'dash') {
+      F.dashing(this);
       const v = (this.T.flood ? 25 : 21) * (1 - (p.t / 0.24) * 0.6);
       p.x += Math.sin(p.da) * v * DT;
       p.z += Math.cos(p.da) * v * DT;
-      if (p.mut.wake && Math.floor(p.t * 30) % 2 === 0) this.inks.push({ x: p.x, z: p.z, t: 2.6, r: 0.9 });
+      if (p.mut.wake && Math.floor(p.t * 30) % 2 === 0) this.inks.push({ x: p.x, z: p.z, t: 3.2, r: 0.9, age: 0 });
       if (p.t > 0.2) {
         p.st = 'free';
+        F.dashed(this);
         p.vx = Math.sin(p.da) * (this.T.flood ? 12 : 5);
         p.vz = Math.cos(p.da) * (this.T.flood ? 12 : 5);
       }
@@ -630,10 +671,10 @@ export class Sim {
           p.hits.add(e);
           this.hurt(e, 44, 34, p.a, 'tech');
         }
-      if (p.t > 0.23) p.st = 'free';
+      if (p.t > 0.23 && !F.thrust(this)) p.st = 'free';
     } else if (p.st === 'leap') {
-      const u = clamp(p.t / 0.42, 0, 1),
-        L = p.lp;
+      const L = p.lp,
+        u = clamp(p.t / (L.T || 0.42), 0, 1);
       p.x = L.x0 + (L.x1 - L.x0) * u;
       p.z = L.z0 + (L.z1 - L.z0) * u;
       p.y = Math.sin(u * Math.PI) * 4.4;
@@ -642,22 +683,12 @@ export class Sim {
         p.y = 0;
         p.st = 'cast';
         p.t = 0.05;
-        this.emit('slam', { x: p.x, z: p.z });
-        for (const e of this.enemies)
-          if (this.alive(e) && hyp(e.x - p.x, e.z - p.z) < 3 + e.r) {
-            if (!e.master) {
-              e.st = 'stag';
-              e.stagT = 0.9;
-              e.t = 0;
-              e.atk = null;
-            }
-            this.hurt(e, 38, 44, ang(e.x - p.x, e.z - p.z), 'tech');
-          }
+        F.slam(this, (L.T || 0.42) === 0.42);
       }
     } else if (p.st === 'cast') {
       if (p.t > 0.26) p.st = 'free';
     }
-    if (p.st === 'free' || p.st === 'guard' || p.st === 'atk') {
+    if (p.st === 'free' || p.st === 'guard' || p.st === 'atk' || p.st === 'wind') {
       if (this.T.flood) sp *= 0.93;
       const k = p.st === 'atk' && sp === 0 ? 0.6 : this.T.flood ? 0.12 : 0.26;
       p.vx += (mx * sp - p.vx) * k;
@@ -674,14 +705,16 @@ export class Sim {
         p.boilT = 0.35;
         for (const e of this.enemies)
           if (hyp(e.x - p.x, e.z - p.z) < 3 + e.r) this.hurt(e, 8, 6, ang(e.x - p.x, e.z - p.z), 'self');
+        F.boiling(this, true);
       }
+      if (p.boil <= 0) F.boiling(this, false);
     }
     if (p.self > 0) {
       p.self -= DT;
       p.selfT -= DT;
       const t = this.target(7);
       if (p.selfT <= 0 && t) {
-        p.selfT = 0.62;
+        p.selfT = F.selfGap(p);
         const a = ang(t.x - p.x, t.z - p.z);
         this.emit('selfcut', { x: t.x + Math.sin(a) * (t.r + 1.1), z: t.z + Math.cos(a) * (t.r + 1.1), a: a + Math.PI });
         this.hurt(t, 12, 9, a + Math.PI, 'self');
@@ -695,17 +728,15 @@ export class Sim {
           p.lamps--;
           p.lampT = 0.16;
           const a = this.t * 4 + (p.lamps * TAU) / 5;
-          this.shots.push({
+          F.toss(this, {
             x: p.x + Math.sin(a) * 1.3,
             z: p.z + Math.cos(a) * 1.3,
             a: ang(t.x - p.x, t.z - p.z) + (this.rnd() - 0.5),
-            v: 13,
             dmg: 15,
             post: 12,
-            own: 1,
             home: t,
-            t: 0,
             r: 0.3,
+            flame: 1,
           });
           this.emit('lampfire', {});
         }
@@ -717,7 +748,7 @@ export class Sim {
   }
   // who they think they are fighting
   mark(e) {
-    return this.p.decoy || (e && e.mk) || this.p;
+    return this.p.decoy || (e && e.mk) || F.mark(this) || this.p;
   }
   // a tongue or a line left lying out after a miss can be cut anywhere along it
   outSeg(e) {
@@ -747,26 +778,11 @@ export class Sim {
       (1 + 0.12 * p.whet) *
       (p.mut.hunger ? 1 + Math.min(0.45, p.ate * 0.015) : 1) *
       (p.mut.hot && p.hp < p.max * 0.4 ? 1.45 : 1) *
-      (p.mut.streak ? 1 + 0.08 * Math.min(5, p.streak) : 1)
+      (p.mut.streak ? 1 + 0.08 * Math.min(5, p.streak) : 1) *
+      (p.frenzy > 0 ? 1.25 : 1)
     );
   }
   cut(p, c) {
-    if (c.shot && !p.shotDone) {
-      p.shotDone = true;
-      this.shots.push({
-        x: p.x + Math.sin(p.a) * 1.4,
-        z: p.z + Math.cos(p.a) * 1.4,
-        a: p.a,
-        v: 15,
-        dmg: c.shot * this.dmgK(),
-        post: 12,
-        own: 1,
-        home: this.target(14, p.a),
-        t: 0,
-        r: 0.35,
-      });
-      this.emit('lampfire', {});
-    }
     for (const l of this.lamps)
       if (
         !l.dead &&
@@ -779,7 +795,7 @@ export class Sim {
         this.stop = Math.max(this.stop, 0.05);
         this.emit('lampfire', { x: l.x, z: l.z });
       }
-    const R = c.r * (p.mut.long ? 1.22 : 1);
+    const R = F.reach(p, c);
     for (const e of this.enemies) {
       if (p.hits.has(e) || !this.alive(e)) continue;
       const dx = e.x - p.x,
@@ -790,8 +806,8 @@ export class Sim {
         this.emit('tongue', { e, x: p.x + Math.sin(p.a), z: p.z + Math.cos(p.a) });
       else if (d - e.r > R || (d > e.r + 0.4 && Math.abs(wrap(ang(dx, dz) - p.a)) > c.a / 2 + e.r / d)) continue;
       p.hits.add(e);
-      let k = this.dmgK();
-      if (c.heavy && p.mut.barbs) k *= 1.6;
+      let k = this.dmgK() * F.bite(this, e, c);
+      if (p.lastCut && p.mut.barbs) k *= 1.6;
       if (p.slip > 0) {
         k *= 2;
         p.slip = 0;
@@ -808,7 +824,8 @@ export class Sim {
       }
       this.hurt(e, c.dmg * k, c.dmg * (c.post ?? 0.62), p.a, c.heavy ? 'heavy' : 'cut');
       this.gain(0.045 * (c.gain || 1));
-      if (c.heavy && p.mut.under && !e.d.heavy && !e.master) {
+      F.struck(this, e, c);
+      if (p.lastCut && p.mut.under && !e.d.heavy && !e.master) {
         e.vx = -Math.sin(p.a) * 6;
         e.vz = -Math.cos(p.a) * 6;
       }
@@ -832,13 +849,15 @@ export class Sim {
       }
       if (e.tal) e.tal[g] += dmg;
     }
+    F.deal(this, e, dmg, how);
+    if (!this.alive(e)) return;
     if (this.p.lesson.puppet && e.hp >= e.max && how !== 'ink') dmg *= 1.7;
     if (this.nurseOf(e)) {
       dmg *= 0.3;
       post *= 0.3;
       this.emit('ward', { e, a });
     }
-    if (e.master && (how === 'cut' || how === 'heavy')) {
+    if (e.master && this.mark() === this.p && (how === 'cut' || how === 'heavy')) {
       if (e.st === 'idle' || e.st === 'pre' || e.st === 'glint') {
         e.ward = (e.ward || 0) + 1;
         if (e.ward > 1) {
@@ -856,7 +875,7 @@ export class Sim {
     e.postT = 1.3;
     if (e.st !== 'broken') e.post += post * (this.p.mut.brittle ? 1.3 : 1);
     const heavy = how === 'heavy' || how === 'tech';
-    this.stop = Math.max(this.stop, how === 'self' || how === 'ink' ? 0 : heavy ? 0.12 : 0.06);
+    this.stop = Math.max(this.stop, how === 'self' || how === 'shot' || how === 'ink' ? 0 : heavy ? 0.12 : 0.06);
     this.emit('hit', { e, dmg: Math.round(dmg), a, how, x: e.x, z: e.z });
     if (e.hp <= 0) return this.fell(e, a);
     if (e.post >= e.postMax && e.st !== 'broken') return this.brk(e);
@@ -909,6 +928,7 @@ export class Sim {
     e.post = e.postMax;
     this.stop = 0.13;
     this.emit('break', { e });
+    F.broke(this, e);
   }
   bite(e) {
     const p = this.p;
@@ -918,21 +938,21 @@ export class Sim {
       this.stats.eaten++;
       p.ate++;
     }
+    F.ate(this, e);
     if (p.mut.knives)
       for (let i = 0; i < 5; i++)
-        this.shots.push({
+        F.toss(this, {
+          many: 1,
+          knife: 1,
           x: e.x,
           z: e.z,
           a: (i / 5) * TAU,
           v: 13,
           dmg: 16,
           post: 12,
-          own: 1,
           home:
             this.enemies.filter((o) => o !== e && this.alive(o))[i % Math.max(1, this.enemies.length - 1)] ||
             (e.master ? e : null),
-          t: 0,
-          r: 0.35,
         });
     this.gain(0.4);
     this.emit('bite', { e });
@@ -997,12 +1017,15 @@ export class Sim {
       this.rings = [];
       this.zones = [];
       this.after = [];
+      F.finished(this, e);
+      F.blank(this);
       this.state = 'choice';
       this.emit('kneel', { e });
     } else {
       e.st = 'dead';
       e.vx = Math.sin(a) * 5;
       e.vz = Math.cos(a) * 5;
+      F.killed(this);
       if (this.p.lesson.cook) this.heal(3);
       this.gain(0.12);
       this.emit('kill', { e, a });
@@ -1071,80 +1094,17 @@ export class Sim {
   tech(inp, dir) {
     const p = this.p;
     p.arts++;
-    if (!(p.mut.law && p.arts % 3 === 0)) p.meter -= 1;
+    if (!(p.mut.law && p.arts % 3 === 0)) {
+      if (p.meter >= 1) p.meter -= 1;
+      else p.hp = Math.max(1, p.hp - 6);
+    }
     const aim = inp.aim ?? dir ?? p.a,
       tg = this.target(14, aim) || this.target(6);
     p.a = tg ? ang(tg.x - p.x, tg.z - p.z) : aim;
     p.t = 0;
     p.st = 'cast';
-    this.emit('tech', { id: p.tech, a: p.a });
-    if (p.tech === 'cut')
-      this.shots.push({
-        x: p.x + Math.sin(p.a),
-        z: p.z + Math.cos(p.a),
-        a: p.a,
-        v: 15,
-        dmg: 30,
-        post: 22,
-        own: 1,
-        wave: 1,
-        t: 0,
-        r: 1.25,
-        hits: new Set(),
-      });
-    else if (p.tech === 'reed') {
-      p.st = 'reed';
-      p.hits = new Set();
-    } else if (p.tech === 'toad') {
-      const L = tg ? Math.max(0, hyp(tg.x - p.x, tg.z - p.z) - tg.r - 0.6) : 5;
-      p.st = 'leap';
-      p.lp = { x0: p.x, z0: p.z, x1: p.x + Math.sin(p.a) * L, z1: p.z + Math.cos(p.a) * L };
-      p.inv = 0.5;
-    } else if (p.tech === 'moth') {
-      p.decoy = { x: p.x, z: p.z, a: p.a, t: 0, vx: 0, vz: 0, r: p.r, st: 'free' };
-      p.inv = Math.max(p.inv, 0.5);
-    } else if (p.tech === 'abbot') {
-      p.inv = 0.35;
-      for (const e of this.enemies)
-        if (this.alive(e) && hyp(e.x - p.x, e.z - p.z) < 4.6 + e.r) {
-          if (!e.master) {
-            e.st = 'stag';
-            e.stagT = 1;
-            e.y = 0;
-            e.t = 0;
-            e.atk = null;
-          }
-          this.hurt(e, 26, 48, ang(e.x - p.x, e.z - p.z), 'tech');
-        }
-      this.shots = this.shots.filter((s) => s.own);
-      this.rings = [];
-    } else if (p.tech === 'thread') {
-      p.self = 7;
-      p.selfT = 0.2;
-    } else if (p.tech === 'cook') {
-      p.boil = 5;
-      p.boilT = 0;
-    } else if (p.tech === 'puppet') {
-      for (const e of this.enemies)
-        if (this.alive(e) && hyp(e.x - p.x, e.z - p.z) < 9) {
-          const tx = p.x + Math.sin(p.a) * (1.9 + e.r),
-            tz = p.z + Math.cos(p.a) * (1.9 + e.r),
-            k = e.master ? 0.35 : 0.9;
-          e.x += (tx - e.x) * k;
-          e.z += (tz - e.z) * k;
-          if (!e.master) {
-            e.st = 'stag';
-            e.stagT = 1.3;
-            e.t = 0;
-            e.atk = null;
-            e.y = 0;
-          }
-          this.hurt(e, 18, e.master ? 34 : 22, p.a + Math.PI, 'tech');
-        }
-    } else if (p.tech === 'lamp') {
-      p.lamps = 5;
-      p.lampT = 0.5;
-    }
+    this.emit('tech', { id: p.tech, a: p.a, fork: p.fork[p.tech] });
+    F.cast(this, p.tech, tg);
   }
 
   // ---- being hit
@@ -1182,14 +1142,18 @@ export class Sim {
       return 'miss';
     }
     const a = ang(sx - p.x, sz - p.z);
+    this.foe = from;
+    if (!(p.st === 'guard' && p.t <= p.win && (!red || p.mut.tongue)) && F.swallow(this, from, a)) return 'miss';
     if (p.st === 'guard' && (!red || (p.mut.tongue && p.t <= p.win))) {
       p.a = a;
       if (p.t <= p.win) {
         this.parried(a, dmg * (this.mercy ?? 1));
+        if (red) F.redParried(this, from);
         return 'parry';
       }
-      const d = dmg * 0.3;
+      const d = dmg * (p.mut.crust ? 0.08 : 0.3);
       this.damage(d, a, true);
+      F.blocked(this, from, a);
       return 'guard';
     }
     const hp = p.hp,
@@ -1204,10 +1168,11 @@ export class Sim {
       L = p.late;
     p.late = null;
     if (!L || p.st !== 'hurt' || this.t - L.t > 0.05 * this.assist * this.diff.parry + 1e-6 || p.lastGuard < 0.32) return false;
-    p.hp += L.d;
+    p.hp = Math.min(p.max, p.hp + L.d);
     this.stats.hurt -= L.d;
     p.streak = L.streak;
     p.inv = 0.1;
+    this.foe = L.from;
     this.parried(L.a);
     if (L.from && this.enemies.includes(L.from)) this.deflected(L.from, L);
     return true;
@@ -1231,7 +1196,7 @@ export class Sim {
     p.st = 'free';
     p.inv = Math.max(p.inv, 0.1);
     this.emit('parry', { a, d, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9 });
-    if (p.mut.reverb) {
+    if (p.mut.reverb && !p.fus.note) {
       this.emit('reverb', { x: p.x, z: p.z });
       for (const e of this.enemies)
         if (hyp(e.x - p.x, e.z - p.z) < 3 + e.r) this.hurt(e, 13, 6, ang(e.x - p.x, e.z - p.z), 'self');
@@ -1243,6 +1208,7 @@ export class Sim {
         this.hurt(t, 24, 16, a, 'heavy');
       }
     }
+    F.parried(this, a, this.foe);
   }
   damage(d, a, blocked) {
     const p = this.p;
@@ -1251,11 +1217,13 @@ export class Sim {
     this.stats.hurt += d;
     if (!blocked) {
       p.streak = p.fav = 0;
-      p.st = 'hurt';
-      p.t = 0;
       p.inv = 0.75;
-      p.vx = -Math.sin(a) * 9;
-      p.vz = -Math.cos(a) * 9;
+      if (!F.steady(p) && !(p.mut.root && p.rooted)) {
+        p.st = 'hurt';
+        p.t = 0;
+        p.vx = -Math.sin(a) * 9;
+        p.vz = -Math.cos(a) * 9;
+      }
       this.stop = 0.09;
     } else {
       p.vx = -Math.sin(a) * 4;
@@ -1264,11 +1232,14 @@ export class Sim {
     }
     if (!blocked && this.goal) this.goal.hit = 1;
     this.emit(blocked ? 'block' : 'hurt', { d, a });
+    if (!blocked && p.hp > 0) F.wounded(this, d, a);
     if (p.hp <= 0) {
-      if (p.mut.hearts && !p.saved) {
+      if (p.frenzy > 0) p.hp = 1;
+      else if (p.mut.hearts && !p.saved) {
         p.saved = 1;
         p.hp = 25;
         p.inv = 1.4;
+        F.lastHeart(this);
         this.emit('hearts', {});
       } else if ((p.perk || {}).wave) {
         p.perk.wave = 0;
@@ -1350,7 +1321,7 @@ export class Sim {
       e.link = b ? b.id : 0;
     }
     if (e.st === 'broken') {
-      if (e.t > (e.master ? 3.4 : 2.8) && !e.bit) {
+      if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) && !e.bit) {
         e.st = 'idle';
         e.post = e.postMax * 0.35;
         e.cool = 0.4;
@@ -1608,7 +1579,7 @@ export class Sim {
   }
   watched(e) {
     const p = this.p;
-    return !!p.decoy || Math.abs(wrap(ang(e.x - p.x, e.z - p.z) - p.a)) < 1.95;
+    return !!p.decoy || p.gone > 0 || Math.abs(wrap(ang(e.x - p.x, e.z - p.z) - p.a)) < 1.95;
   }
   landed(e, s) {
     const p = this.p,
@@ -1815,6 +1786,7 @@ export class Sim {
 
   stepField() {
     const p = this.p;
+    F.field(this);
     if (this.haz && this.haz.length && this.state === 'fight' && !this.enemies.some((e) => e.guest)) this.hazard();
     for (const c of this.cues)
       if ((c.t -= DT) <= 0) {
@@ -1839,7 +1811,7 @@ export class Sim {
     if (this.dust.length > 9) this.dust.splice(0, this.dust.length - 9);
     for (const h of this.husks) {
       h.t += DT;
-      if (h.t > 0.4) {
+      if (h.t > (p.fus.skins ? 3.5 : 0.4)) {
         h.dead = 1;
         this.emit('husk', { x: h.x, z: h.z });
         for (const e of this.enemies)
@@ -1847,6 +1819,7 @@ export class Sim {
       }
     }
     this.husks = this.husks.filter((h) => !h.dead);
+    if (this.husks.length > 3) this.husks[0].t = 9;
     for (const q of this.after) {
       q.t += DT;
       if (q.t >= q.T) {
@@ -1864,7 +1837,14 @@ export class Sim {
     this.after = this.after.filter((q) => !q.dead);
     for (const s of this.shots) {
       s.t += DT;
-      if (s.home && this.alive(s.home)) {
+      if (s.turn && s.t > s.turn) {
+        // it comes home the way it went
+        s.turn = 0;
+        s.a = ang(p.x - s.x, p.z - s.z);
+        s.hits = new Set();
+        this.emit('turn', { x: s.x, z: s.z });
+      }
+      if (s.home && !(s.no > this.gt) && this.alive(s.home)) {
         const w = ang(s.home.x - s.x, s.home.z - s.z);
         s.a += clamp(wrap(w - s.a), -0.16, 0.16);
       }
@@ -1883,15 +1863,16 @@ export class Sim {
       if (hyp(s.x / (ARENA.x + 2), s.z / (ARENA.z + 2)) > 1.15 || s.t > 5) s.dead = 1;
       if (s.own) {
         for (const e of this.enemies)
-          if (!s.dead && this.alive(e) && hyp(e.x - s.x, e.z - s.z) < e.r + s.r) {
+          if (!s.dead && !(s.no > this.gt) && this.alive(e) && hyp(e.x - s.x, e.z - s.z) < e.r + s.r) {
             if (s.hits) {
               if (!s.hits.has(e)) {
                 s.hits.add(e);
                 this.hurt(e, s.dmg, s.post, s.a, 'tech');
               }
             } else {
-              s.dead = 1;
-              this.hurt(e, s.dmg, s.post, s.a, 'shot');
+              const d = [s.dmg, s.post, s.a];
+              if (!F.land(this, s, e)) s.dead = 1;
+              this.hurt(e, ...d, 'shot');
             }
           }
         if (s.wave)
@@ -1903,22 +1884,11 @@ export class Sim {
       } else if (!s.dead && hyp(p.x - s.x, p.z - s.z) < p.r + s.r) {
         const r = this.strike(s.dmg, false, s.e, s.x - Math.sin(s.a), s.z - Math.cos(s.a));
         if (r === 'parry') {
-          const n = p.mut.splinter ? 3 : 1,
+          const n = p.mut.splinter ? (p.fus.broad ? 5 : 3) : 1,
             w = s.e && this.alive(s.e) ? ang(s.e.x - s.x, s.e.z - s.z) : s.a + Math.PI;
           s.dead = 1;
           for (let i = 0; i < n; i++)
-            this.shots.push({
-              x: s.x,
-              z: s.z,
-              a: w + (i - (n - 1) / 2) * 0.3,
-              v: 17,
-              dmg: 15,
-              post: 20,
-              own: 1,
-              home: s.e,
-              t: 0,
-              r: 0.35,
-            });
+            F.toss(this, { many: 1, x: s.x, z: s.z, a: w + (i - (n - 1) / 2) * 0.3, v: 17, dmg: 15, post: 20, home: s.e });
         } else if (r !== 'miss') s.dead = 1;
       }
     }
@@ -1951,6 +1921,7 @@ export class Sim {
     this.zones = this.zones.filter((z) => !z.dead);
     for (const k of this.inks) {
       k.t -= DT;
+      k.age += DT;
       for (const e of this.enemies)
         if (this.alive(e) && hyp(e.x - k.x, e.z - k.z) < k.r + e.r) {
           e.slow = 0.3;
@@ -2021,7 +1992,7 @@ export class Sim {
       for (let j = i + 1; j < L.length; j++) {
         const a = L[i],
           b = L[j];
-        if (a === this.p && (a.st === 'dash' || a.st === 'reed' || a.st === 'leap')) continue;
+        if (a === this.p && (a.st === 'dash' || a.st === 'reed' || a.st === 'leap' || (a.st === 'atk' && a.c.thru))) continue;
         if (a.off || b.off) continue;
         if (b.y > 0.6 || a.y > 0.6) continue;
         const dx = b.x - a.x,

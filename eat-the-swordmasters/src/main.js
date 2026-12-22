@@ -28,6 +28,10 @@ import { Home } from './homecoming.js';
 import { GLYPH } from './wants.js';
 import { Depths, GLY } from './depths.js';
 import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who come back, and under the bottom step
+import * as Fg from './forge.js';
+import * as FF from './forgefx.js';
+import * as GU from './growui.js';
+import { wear, dressed } from './growths.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -209,7 +213,8 @@ function navUI() {
   if (I.inp.ok && panel !== 'cards' && a && a.tagName === 'BUTTON' && F.includes(a) && !fresh()) a.click();
 }
 // someone still mashing when a choice appears has not chosen anything
-const fresh = () => ['reward', 'doors', 'choice', 'meet', 'dead', 'cards'].includes(panel) && performance.now() - panelT < 350;
+const fresh = () =>
+  ['fuse', 'reward', 'doors', 'choice', 'meet', 'dead', 'cards'].includes(panel) && performance.now() - panelT < 350;
 addEventListener(
   'click',
   (e) => {
@@ -328,6 +333,9 @@ function snap() {
     ate: p.ate,
     arts: p.arts,
     curse: p.curse,
+    fus: p.fus,
+    fork: p.fork,
+    fed: p.fed,
   };
   run.p.perk = p.perk;
   if (!run.below) store.set({ run });
@@ -348,6 +356,9 @@ function load() {
   }
   you.setBlade(sim.p.blade);
   grow.arm(run, !run.p);
+  Fg.mend(sim.p);
+  sim.p.old = GU.history();
+  dressUp();
   wipeRigs();
 }
 function wipeRigs() {
@@ -357,6 +368,7 @@ function wipeRigs() {
   X.clear();
   endMeet();
   endBond();
+  FF.wipe();
   rigs.forEach((r) => r.dispose());
   rigs.clear();
   echoes.forEach((r) => r.dispose());
@@ -392,14 +404,14 @@ function pickBlade(rush, then) {
       b.append(
         glyph('b_' + k),
         el('b', '', has ? B.name : 'Not yet'),
-        el('span', '', has ? B.desc : `Beat the master of ${SEATN[B.from]}.`),
+        el('span', '', has ? B.desc : B.how || `Beat the master of ${SEATN[B.from]}.`),
       );
       b.onclick = () => {
         setLed({ blade: k });
         A.play('ok');
         bladePicked ? bladePicked(k) : go();
       };
-      return b;
+      return GU.bladeCard(b, k, has);
     }),
   );
   show('blades');
@@ -592,6 +604,8 @@ function home(o = {}) {
     if (o.from !== 'new') dress(you, Object.keys((r.p && r.p.mut) || {}));
     you.setBlade(sim.p.blade);
     grow.dress(o.from !== 'new' ? r.eaten || [] : null);
+    if (o.from !== 'new' && r.p) sim.p.fus = { ...r.p.fus };
+    dressUp();
     world.set('tide');
     world.g.visible = false;
     mode = 'shore';
@@ -727,12 +741,13 @@ function meet() {
     }
     cards(
       [o.then, ex].filter(Boolean),
-      () => {
-        run.room++;
-        run.door = 'hunt';
-        run.fell = 0;
-        run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom);
-      },
+      () =>
+        GU.reveals(Fg.fuse(sim.p), () => {
+          run.room++;
+          run.door = 'hunt';
+          run.fell = 0;
+          run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom);
+        }),
       q.name,
     );
   });
@@ -781,11 +796,12 @@ function poolRoom() {
   hud();
   cards(
     depths.pool(),
-    () => {
-      run.room++;
-      run.door = 'hunt';
-      run.room < ROOMS ? doors() : wipe(startRoom);
-    },
+    () =>
+      ripen(true, () => {
+        run.room++;
+        run.door = 'hunt';
+        run.room < ROOMS ? doors() : wipe(startRoom);
+      }),
     'A quiet pool',
   );
 }
@@ -1016,7 +1032,7 @@ function onBond(v) {
       break;
     case 'slam':
       A.play('slam');
-      fx.ring(v.x, v.z, 0.4, 3.4, 0.4, 0x9be04a, 0.7);
+      fx.ring(v.x, v.z, 0.4, v.r || 3.4, 0.4, v.r ? 0xffc9a8 : 0x9be04a, 0.7);
       fx.burst(v.x, 0.2, v.z, 26, 0, TAU, 8, PAL[world.id].edge, { up: 6, s: 0.15 });
       sh(0.55);
       you.kick(-8);
@@ -1168,6 +1184,8 @@ function nextWay() {
   else wipe(startRoom);
 }
 // see it take hold before going anywhere
+// some ways of setting out grow two things at a time (growth.js)
+const grown = () => (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two) ? growCards() : nextWay());
 function takeHold(id, deep) {
   show(null);
   mode = 'grow';
@@ -1177,14 +1195,15 @@ function takeHold(id, deep) {
     if (mode !== 'grow') return;
     mode = 'reward';
     cine = null;
-    // some ways of setting out grow two things at a time (growth.js)
-    if (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two)) return reward();
-    nextWay();
+    grown();
   });
 }
 function reward() {
+  if (!run.rush) sim.heal(sim.p.max * Grow.rest(run));
+  ripen(false, growCards);
+}
+function growCards() {
   const p = sim.p;
-  if (!run.rush) sim.heal(p.max * Grow.rest(run));
   const sp = depths.prize();
   if (sp) {
     run.door = 'hunt';
@@ -1212,12 +1231,11 @@ function reward() {
       undefined
     );
   }
-  if (!Grow.pool(run, p, deep ? DEEP : MUTATIONS).length) return nextWay();
+  const from = Grow.pool(run, p, deep ? DEEP : MUTATIONS);
+  if (!from.length) return nextWay();
   tx($('rw-t'), deep ? 'Something deep' : D.get(led().deeds, 'hunt') ? 'Grow something' : 'Grow something, for this hunt');
-  $('reward').classList.toggle('deep', deep);
-  const pool = Grow.pool(run, p, deep ? DEEP : MUTATIONS)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
+  $('reward').classList.toggle('deep', !!deep);
+  const pool = Fg.draft(Math.random, p, deep, 3, from);
   mode = 'reward';
   sitDown();
   $('rw').replaceChildren(
@@ -1225,15 +1243,12 @@ function reward() {
       const b = el('button', 'pick');
       if (!i) b.dataset.first = 1;
       b.append(glyph(m.id), el('b', '', m.name), el('span', '', m.desc));
+      GU.dress(b, p, m);
       b.onclick = () => {
         if (panel !== 'reward') return;
         A.play('ok');
-        p.mut[m.id] = 1;
-        if (m.id === 'stomach') {
-          p.max += 30;
-          p.hp += 30;
-        }
-        takeHold(m.id, deep);
+        const f = Fg.take(p, m.id);
+        f ? GU.reveals([f], grown) : takeHold(m.id, deep);
       };
       return b;
     }),
@@ -1241,6 +1256,109 @@ function reward() {
   show('reward');
   A.music(F().id, 0);
 }
+// ---------------------------------------------------------------- what grows (forge.js, growui.js, growths.js, forgefx.js)
+// your body and your hand, brought up to date with what you have become and what your sword has taught you
+function dressUp() {
+  Object.keys(sim.p.fus).forEach((id) => wear(you, id));
+  Fg.arm(sim.p, led().mast);
+}
+FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh: (v) => sh(v) });
+GU.init({
+  led,
+  setLed: (o) => setLed(o),
+  run: () => run,
+  panel: () => panel,
+  show,
+  glyph,
+  play: (k) => A.play(k),
+  // the form was changed: the sword in your hand changes with it
+  armed(k) {
+    if (sim.p.blade === k) Fg.arm(sim.p, led().mast);
+  },
+  fused(f, then) {
+    mode = 'reward';
+    cine = { k: 'fuse' };
+    GU.reveal(f, () => {
+      cine = null;
+      snap();
+      then();
+    });
+    A.sting('chain2');
+    later(() => {
+      wear(you, f.id, true);
+      you.kick(9);
+      A.play('bite');
+      const p = sim.p;
+      fx.burst(p.x, 1.4, p.z, 34, 0, TAU, 7, f.col, { up: 6, s: 0.15, T: 0.9 });
+      fx.ring(p.x, p.z, 0.3, 3.2, 0.5, f.col, 0.5);
+    }, 420);
+  },
+});
+// an art that has been used enough, or is resting by a pool, turns into one of two things
+function ripen(rest, then) {
+  const p = sim.p,
+    k = run.rush ? null : Fg.ripe(p, rest);
+  if (!k) return then();
+  mode = 'reward';
+  sitDown();
+  tx($('rw-t'), `${TECHS[k].name} is changing`);
+  tx(
+    $('rw-s'),
+    rest ? 'You turn it over in the quiet. It could go one of two ways.' : 'You have used it so much it has started to be yours.',
+  );
+  $('rw-s').hidden = false;
+  $('reward').classList.remove('deep');
+  $('reward').firstElementChild.classList.add('duo');
+  $('rw').replaceChildren(
+    ...Fg.FORKS[k].map((f, i) => {
+      const b = el('button', 'pick');
+      if (!i) b.dataset.first = 1;
+      b.append(glyph(k), el('b', '', f.name), el('span', '', f.desc));
+      b.onclick = () => {
+        if (panel !== 'reward') return;
+        A.play('ok');
+        A.sting('chain');
+        Fg.feed(p, k, f.id);
+        D.add(run.deeds, `fork_${k}_${f.id}`);
+        $('rw-s').hidden = true;
+        $('reward').firstElementChild.classList.remove('duo');
+        lastH = '';
+        then();
+      };
+      return b;
+    }),
+  );
+  show('reward');
+}
+// the sword watching you, and the one nobody finished
+function studied(v) {
+  if (v.k === 'duet') {
+    const d = Fg.DUETS.find((q) => q.id === v.id);
+    banner(d.name, GU.seen('duet_' + d.id) ? '' : 'One art, straight after another');
+    D.add(run.deeds, 'duet_' + d.id);
+    A.sting('chain2');
+  }
+  if (v.k === 'parry' && sim.p.streak >= 8 && !led().blades.includes('stub')) {
+    setLed({ blades: [...led().blades, 'stub'] });
+    A.sting('chain2');
+    banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you');
+  }
+  if (v.k !== 'feat') return;
+  const m = structuredClone(led().mast || {}),
+    n = Fg.study(m, sim, v);
+  if (!n) return;
+  setLed({ mast: m });
+  if (n < 0) return;
+  const M = Fg.MAST[sim.p.blade],
+    q = M.moves[n - 1],
+    len = sim.p.len;
+  Fg.arm(sim.p, m);
+  sim.p.len = len;
+  A.sting('chain2');
+  fx.star(you.sword.position.x, 1.6, you.sword.position.z, 1.4, 0xffc400, 0, 0.7, cam);
+  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet');
+}
+
 // small drawn marks for each mutation
 function glyph(id) {
   const D = {
@@ -1277,7 +1395,7 @@ function glyph(id) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 48 48');
   const p = document.createElementNS(s.namespaceURI, 'path');
-  p.setAttribute('d', D[id] || 'M8 8h32v32H8z');
+  p.setAttribute('d', D[id] || GU.GLY[id] || 'M8 8h32v32H8z');
   const m = p.cloneNode(); // the second ink never quite lines up
   m.setAttribute('class', 'mis');
   s.append(m, p);
@@ -1782,7 +1900,9 @@ function onEvent(v) {
   if (run && !tut) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
+    studied(v);
   }
+  FF.event(v, sim);
   jolt(v);
   if (!shore.on) pay.event(v);
   const p = sim.p,
@@ -1795,8 +1915,8 @@ function onEvent(v) {
     case 'swing': {
       const c = v.c,
         hv = c.heavy,
-        r = c.r * (p.mut.long ? 1.22 : 1),
-        bc = { drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
+        r = Fg.reach(p, c),
+        bc = { stub: 0xe8ffd0, drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
       A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade });
       you.kick(hv ? 3 : 1.5);
       later(() => {
@@ -2148,7 +2268,7 @@ const bars = new Map();
 let lastH = '',
   progK = '';
 function hud() {
-  const on = !!run && ['fight', 'wait', 'dead', 'reward'].includes(mode);
+  const on = !!run && ['fight', 'wait', 'dead', 'reward'].includes(mode) && panel !== 'fuse';
   $('hud').classList.toggle('on', on);
 }
 const danger = () => !!run && mode === 'fight' && sim.p.hp < sim.p.max * 0.3 && sim.p.st !== 'dead';
@@ -2158,7 +2278,16 @@ function tickHud() {
   $('hp-f').style.transform = `scaleX(${clamp(p.hp / p.max, 0, 1)})`;
   $('hp-g').style.transform = `scaleX(${clamp(p.hp / p.max, 0, 1)})`;
   $('hp').style.width = `${Math.min(330, p.max * 2.1)}px`;
-  const key = [Math.ceil(p.hp), p.max, sim.meterCap, p.tech, p.techs.length, I.device, tut ? 1 : 0].join();
+  const key = [
+    Math.ceil(p.hp),
+    p.max,
+    sim.meterCap,
+    p.tech,
+    Object.keys(p.fork).length,
+    p.techs.length,
+    I.device,
+    tut ? 1 : 0,
+  ].join();
   if (key !== lastH) {
     lastH = key;
     tx($('hp-n'), `${Math.ceil(p.hp)}`);
@@ -2169,7 +2298,7 @@ function tickHud() {
         return b;
       }),
     );
-    tx($('tech-n'), TECHS[p.tech].name);
+    tx($('tech-n'), Fg.artName(p, p.tech));
     const L = I.LABEL[I.device];
     tx($('tech-k'), I.device === 'touch' ? '' : L.tech + (p.techs.length > 1 ? `, ${L.swap} to change` : ''));
   }
@@ -2293,6 +2422,13 @@ function camera(dt) {
     tp = V(p.x - 1.1, 2.1, p.z + (pt ? 8.4 : 5.6));
     tl = V(p.x, pt ? 1.0 : 1.15, p.z);
     k = 9;
+  } else if (cine && cine.k === 'fuse') {
+    // close, and a little below you, with room for the words underneath
+    // while you turn round once to be looked at
+    p.a = 0.35 + clock * 0.9 - (cine.t0 ??= clock) * 0.9;
+    tp = V(p.x + 0.6, 4.1, p.z + (pt ? 9.4 : 7.4));
+    tl = V(p.x, pt ? 0.1 : 0.5, p.z);
+    k = 5;
   } else if (cine && cine.k === 'beach') {
     tp = V(p.x + 2.6 * Math.sin(clock * 0.1), 1.6, p.z + 7.5);
     tl = V(p.x, pt ? 0.2 : 0.75, p.z);
@@ -2401,7 +2537,7 @@ function field(dt) {
   for (let i = 0; i < shotM.length; i++) {
     const s = L[i];
     let m = shotM[i];
-    const ty = s ? (s.wave ? 'w' : s.own ? 'o' : s.back && s.e.k === 'nobody' ? 'h' : 'e') : null;
+    const ty = s ? (s.wave ? 'w' : s.own ? FF.kindOf(s) || 'o' : s.back && s.e.k === 'nobody' ? 'h' : 'e') : null;
     if (m && m.userData.ty !== ty) {
       scene.remove(m);
       m = shotM[i] = null;
@@ -2412,7 +2548,9 @@ function field(dt) {
         ? new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ color: 0x7de3ff, side: THREE.DoubleSide, toneMapped: false }))
         : ty === 'h'
           ? thrownHat()
-          : orbM(s.own);
+          : ty.length && 'GKNS'.includes(ty)
+            ? FF.shotMesh(ty)
+            : orbM(s.own);
       m.userData.ty = ty;
       m.traverse((o) => {
         o.frustumCulled = false;
@@ -2422,6 +2560,7 @@ function field(dt) {
     }
     m.position.set(s.x, s.wave ? 0.8 : 1, s.z);
     m.rotation.y = s.a;
+    if (s.wave) m.scale.setScalar(s.r / 1.25);
     if (s.back) m.scale.set(1.9, 0.5, 1.9);
     else if (!s.wave) m.scale.setScalar(1 + 0.12 * Math.sin(clock * 30));
     if (Math.random() < 0.4) fx.p(s.x, 1, s.z, 0, 0.5, 0, s.own ? 0x7de3ff : 0xffc400, 0.1, 0.3, 0);
@@ -2499,7 +2638,7 @@ function draw(dt) {
     combo: p.combo,
     c: p.c,
     eatPos: p.eat,
-    flash: 0,
+    flash: p.gone > 0.03 ? 0.55 : p.frenzy > 0 ? 0.25 + 0.2 * Math.sin(clock * 14) : 0,
     y: p.y || 0,
     low: 0,
   });
@@ -2682,6 +2821,8 @@ function draw(dt) {
   drawBond(dt);
   depths.draw(dt, clock);
   field(dt);
+  FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
+  dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
   if (shore.on) shore.draw(dt);
   pay.update(dt);
   fx.update(dt);
@@ -2866,13 +3007,10 @@ function pause() {
   A.hush(true);
   const p = sim.p;
   $('pz').replaceChildren(
-    row({
-      name: BLADES[p.blade].name,
-      desc: BLADES[p.blade].desc + (p.whet ? ` Sharpened ${p.whet} ${p.whet === 1 ? 'time' : 'times'}.` : ''),
-    }),
+    ...GU.sheet(p),
     ...Object.keys(p.lesson).map((k) => row(LESSONS[k])),
-    ...p.techs.map((k) => row(TECHS[k])),
-    ...Object.keys(p.mut).map((k) => row([...MUTATIONS, ...DEEP].find((m) => m.id === k))),
+    ...p.techs.map((k) => GU.artRow(p, k)),
+    ...GU.mutRows(p),
   );
   grow.pause($('pz'));
   show('pause');
@@ -2921,9 +3059,12 @@ function larder() {
   sec(
     'Swords',
     Object.keys(BLADES).map((k) =>
-      L.blades.includes(k) ? [BLADES[k].name, BLADES[k].desc, 1] : ['A sword', `found on ${SEATN[BLADES[k].from]}`, 0],
+      L.blades.includes(k)
+        ? [BLADES[k].name, `${BLADES[k].desc} ${Fg.tell(L.mast, k)}`, 1]
+        : ['A sword', BLADES[k].how || `found on ${SEATN[BLADES[k].from]}`, 0],
     ),
   );
+  Object.values(GU.shelves()).forEach((q) => sec(...q));
   sec(
     'Endings',
     Object.keys(ENDINGS)
@@ -2982,6 +3123,7 @@ on('sm-bl', () =>
   pickBlade(false, (k) => {
     sim.p.blade = k;
     you.setBlade(k);
+    Fg.arm(sim.p, led().mast);
     show(null);
     shore.build();
   }),
@@ -3045,6 +3187,7 @@ function self0() {
       fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2);
       fx.star(0, 0, 0, 1, 0xffffff, 0, 1, cam);
       fx.pierce(0, 0, 0, 0, 1, 0xffffff);
+      FF.warmed(g);
       g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
     }),
     200,
@@ -3096,6 +3239,23 @@ window.__ets = {
   setBlade(k) {
     sim.p.blade = k;
     you.setBlade(k);
+    Fg.arm(sim.p, led().mast);
+  },
+  // for tests: grow these here and now. forge.grow(['root', 'long'])
+  forge: {
+    ...Fg,
+    grow(L, pop) {
+      L.forEach((id) => {
+        const f = Fg.take(sim.p, id);
+        if (f) wear(you, f.id, pop);
+      });
+    },
+    reveal: (id) => GU.reveals([Fg.FUSE[id]], () => show(null)),
+    ripen,
+    reward,
+  },
+  get you() {
+    return you;
   },
   doors,
   redo: startRoom,

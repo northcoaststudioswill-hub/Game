@@ -3,6 +3,7 @@ import { FLOORS, SEATS, MASTERS, TECHS, LESSONS, MUTATIONS, DEEP, DIFFS, BLADES 
 import { ROOMS, DOORS } from './run.js';
 import { mend as mendGrow } from './growth.js'; // which also adds its mutations to the tables, so this comes before MUT
 import { mendTide, MAXTIDE } from './tides.js';
+import { mendMast } from './forge.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -72,5 +73,6 @@ export function mendLedger(l) {
     m,
     deeds: counts(l.deeds),
     tide: mendTide(l.tide),
+    mast: mendMast(l.mast),
   };
 }

@@ -2,6 +2,8 @@
 Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file.
 
 - `src/data.js`: every enemy, master, art, mutation, difficulty and line of text
+- `src/forge.js`: builds. Fusions, arts that fork and answer each other, what each sword teaches (rules and words, no DOM)
+- `src/growui.js`, `src/growths.js`, `src/forgefx.js`: the cards for those, what they look like on your body, and in a fight
 - `src/run.js`: rooms, routes, elites and arena hazards
 - `src/sim.js`: the fight, with no graphics, on a fixed 60 Hz step
 - `src/gfx.js`, `src/rigs.js`, `src/world.js`: shading and effects, bodies, arenas
@@ -24,6 +26,8 @@ Tests:
 - `node test/all.mjs`: builds and runs everything below but `play`, three at a time, in about a minute
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
 - `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
+- `node test/builds.mjs 24 styles`: bots draft toward each style and are timed against no plan (also `crowned`, `fusions`, `muts`, `forks`, `duets`, `swords`, `learn`, `chance`, `skill`)
+- `node test/forge.mjs`: fusing, a changing art, a sword learning and holding cut, in the real page
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending
 - `node test/growth.mjs`: hundreds of made up lives and real bot hunts through growth.js; `node test/growth.mjs ways 60` is the balance table for the ways to set out
 - `node test/home.mjs`: coming home, wanting, dressing up and setting out in the real page
