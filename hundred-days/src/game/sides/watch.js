@@ -72,7 +72,7 @@ export const WATCH_BEATS = [
     goal: 'Vesna knows where Perrin is printing. She’d like it to be you who goes. The Watch House.',
     scene: [
       ['vesna', 'There’s a light on the leads at Copperleaf, by the big chimney. You can’t get a ladder up there without the whole street coming to hold it. Fallow knows that. Fallow’s the last name on the List, you know. Seventeenth of seventeen. And they’re up there making eighteens.', 'I’ll go'],
-      { climb: { at: [10, -1.9, -4.9], name: 'The light', task: 'Climb to the light on Copperleaf’s roof before Perrin has packed up the press.', label: 'Put your head round the chimney', limit: 100 },
+      { climb: { at: [10, -1.9, -4.9], name: 'The light', task: 'Climb to the light on Copperleaf’s roof before Perrin has packed up the press.', label: 'Put your head round the chimney', who: 'perrin', limit: 100 },
         won: [
           ['perrin', 'Friend! Mind the ink. …Is that a post-key? It’s much bigger from the front. I yield. I should like it known that I yielded before you’d got both feet on the roof.', 'Draw the key, or don’t'],
           { choose: [
