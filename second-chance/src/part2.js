@@ -709,17 +709,17 @@
       ['vo', 'The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 34, lines: [
       ['otis', 'Dez. You came in the front this time. I appreciate that.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 36, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 36, lines: [
       ['hero', 'Otis. I\'m not here for a drink.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
       ['otis', 'Nobody ever is. Then they have one.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'Mrs. Calder sent me.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
       ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'What do you owe her, Otis?']] },
-    { at: [-8.4, 1.9, 26.6], look: [-11, 1.5, 29.8], fov: 38, lines: [
+    { at: [-10.0, 1.85, 26.3], look: [-11.1, 1.5, 29.8], fov: 38, lines: [
       ['otis', 'Ask around. It\'s a bar. Somebody always talks.'],
       ['vo', 'Thirty years I\'d known him. It was the first time he\'d ever sent me somewhere else for an answer.']] }] }));
   S.cineNell = meetNell; S.cineOtis = () => otisFirst();   // for the tests
