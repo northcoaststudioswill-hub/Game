@@ -3522,7 +3522,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   // little glossier; wet makes everything shine, oil too
   var ROUGH_GLSL = [
     'roughnessFactor = mix(roughnessFactor * (1.1 - 0.32 * nhN), roughnessFactor * 0.8, nhSkin);',
-    'roughnessFactor = clamp(roughnessFactor * (1.0 - 0.7 * uWear.y - 0.3 * uWear.z), 0.1, 1.0);'].join('\n');
+    'roughnessFactor = clamp(roughnessFactor * (1.0 - (0.28 + 0.42 * nhSkin) * uWear.y - 0.3 * uWear.z), 0.1, 1.0);'].join('\n');
   // a rim of light on the edges turned away from the camera (uRim: colour and strength, set by the page from where they
   // stand) so a face still reads in a dark corridor or under the red lamps, and a soft fill in the skin's shadows (uFill)
   var RIM_GLSL = [
