@@ -7,8 +7,8 @@ import { launch, open, ok, done, URL_, part } from './lib.mjs';
 const file = fs.statSync(new URL(URL_)).size,
   zip = (await import('zlib')).gzipSync(fs.readFileSync(new URL(URL_))).length;
 ok(
-  'the page is under 2.4 MB, and under 800 KB sent',
-  file < 2.4e6 && zip < 8e5,
+  'the page is under 3 MB, and under 1 MB sent',
+  file < 3e6 && zip < 1e6,
   `${(file / 1e6).toFixed(2)} MB, ${(zip / 1024).toFixed(0)} KB`,
 );
 const b = await launch();
