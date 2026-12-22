@@ -119,7 +119,7 @@ void main() {
   if (amount < 0.004) return;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 rip = lhdRipple(w.xz, uSurface.z) * wet * 0.03;
-  float rough = (1.0 - pud) * 0.10 + 0.006;
+  float rough = ((1.0 - pud) * 0.09 + 0.004) / (1.0 + z * 0.12);
   vec3 r = normalize(vec3(v.x + rip.x + (j - 0.5) * rough, -v.y + (fract(j * 7.31) - 0.35) * rough * 2.2, v.z + rip.y));
   gl_FragColor = vec4(uHazeA.rgb, clamp(amount * 0.8, 0.0, 0.5)); // nothing in the way: the grey sky
   float t = 0.12 + 0.1 * j; w.y = 0.0;
@@ -129,7 +129,7 @@ void main() {
     vec4 q = texture2D(tMap, uv); float sz = unpackZ(q.gb), gap = c.w - sz;
     if (gap > 0.0 && gap < 0.35 + t * 0.35 && q.a < 0.5) {
       float edge = smoothstep(0.0, 0.08, min(uv.x, 1.0 - uv.x)) * smoothstep(0.0, 0.08, 1.0 - uv.y);
-      gl_FragColor = vec4(min(texture2D(tScene, uv).rgb, vec3(1.6)), clamp(amount * edge, 0.0, 0.75)); return;
+      gl_FragColor = vec4(min(texture2D(tScene, uv).rgb, vec3(1.1)), clamp(amount * edge, 0.0, 0.75)); return;
     }
     t = t * 1.28 + 0.05;
   }
@@ -238,7 +238,7 @@ export class Post {
     scene.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const bytes = { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
     const t = this.t = { scene, aoA: at(2, bytes), aoB: at(2, bytes), g4: at(4), g8: at(8), g16: at(16), g32: at(32), u16: at(16), u8: at(8), u4: at(4) };
-    if (q.shafts) t.shafts = at(4, { type: THREE.UnsignedByteType });
+    if (q.shafts) { t.shafts = at(4, { type: THREE.UnsignedByteType }); t.shaftsB = at(4, { type: THREE.UnsignedByteType }); }
     if (q.mirror) t.mirror = at(2);
     if (q.dof) { t.focA = at(2); t.focB = at(2); }
     return t;
@@ -299,8 +299,8 @@ export class Post {
         const sx = sunP.x * 0.5 + 0.5, sy = sunP.y * 0.5 + 0.5, off = Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) - 0.5;
         shafts = LOOK.shafts * Math.max(0, 1 - Math.max(0, off) / 0.55);
         if (shafts > 0.01) {
-          u.uSun.value.set(sx, sy, 1, cam.aspect); this._pass(this._mat('shafts', SHAFTS), T.shafts, T.aoA);
-          u.uShaftCol.value.set(c.r, c.g, c.b).multiplyScalar(shafts * sky.exposure); u.tShafts.value = T.shafts.texture;
+          u.uSun.value.set(sx, sy, 1, cam.aspect); this._pass(this._mat('shafts', SHAFTS), T.shafts, T.aoA); this._pass(this._mat('soften', DOWN), T.shaftsB, T.shafts);
+          u.uShaftCol.value.set(c.r, c.g, c.b).multiplyScalar(shafts * sky.exposure); u.tShafts.value = T.shaftsB.texture;
         }
       }
     }

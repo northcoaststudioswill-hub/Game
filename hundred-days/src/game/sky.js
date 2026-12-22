@@ -73,7 +73,7 @@ void main() {
   // the sun side burns up from the horizon at the ends of the day
   float side = max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), 0.0);
   float dusk = 1.0 - smoothstep(0.12, 0.6, sunDir.y);
-  c = mix(c, uHazeB.rgb * 1.15, dusk * side * side * exp(-y * 5.5) * 0.85);
+  c = mix(c, uHazeB.rgb * 0.95, dusk * side * side * exp(-y * 6.0) * 0.8);
   float veil = 0.0;
   if (d.y > 0.0) {
     vec2 p = d.xz / (d.y + 0.16);
@@ -114,9 +114,9 @@ void main() {
     }
     c += vec3(0.55, 0.66, 1.0) * 0.14 * pow(max(md, 0.0), 90.0) * uSky.x * (1.0 - veil * 0.5);
     float disc = smoothstep(0.99925, 0.99965, sd) * step(-0.04, sunDir.y);
-    c += sunCol * disc * 7.0 * (1.0 - veil * 0.9);
+    c += sunCol * disc * 9.0 * (1.0 - veil * 0.75);
   }
-  c += sunCol * (pow(sd, 160.0) * 0.55 + pow(sd, 18.0) * 0.12) * (1.0 - veil * 0.7) * smoothstep(-0.08, 0.02, sunDir.y);
+  c += sunCol * (pow(sd, 220.0) * 0.6 + pow(sd, 24.0) * 0.08) * (1.0 - veil * 0.7) * smoothstep(-0.08, 0.02, sunDir.y);
   if (d.y < 0.0) c = low * mix(1.0, 0.72, smoothstep(0.0, 0.5, -d.y));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -331,7 +331,7 @@ export class Sky {
         const s = h.shadow; s.mapSize.set(512, 512); s.camera.near = 1.25; s.bias = -0.002; s.normalBias = 0.06; s.radius = 3;
         s.camera.layers.enable(SHADOW_LAYER);
       }
-      if (h.castShadow) { const on = this.night > 0.04; h.shadow.intensity = smooth(0.04, 0.4, this.night) * 0.85; h.shadow.autoUpdate = on; if (!h.shadow.map) h.shadow.needsUpdate = true; }
+      if (h.castShadow) { const on = this.night > 0.04; h.shadow.intensity = smooth(0.04, 0.4, this.night) * 0.85; h.shadow.autoUpdate = false; if (!h.shadow.map || (on && (this._tick = !this._tick))) h.shadow.needsUpdate = true; } // every other frame is plenty
     }
     if (world.poolMat) world.poolMat.opacity *= 0.4; // painted pools: only a hint, for the lamps too far to be real lights
     const near = this.near, L = LOOK.lamp, n = this.lampLights.length;
