@@ -21,7 +21,7 @@ export class Things {
     for (const h of this.hatches) { k.at(h.b.pos.x, 0, h.b.pos.z, h.b.yaw, () => this._hatch(k, h.x)); W.obstacles.push({ x: h.at.x, z: h.at.z, r: 0.62 }); }
     // and over the canal, drawn only from there
     const Q = W.quarter; this.far = new THREE.Group(); this.far.name = 'post:low'; this.group.add(this.far);
-    if (Q?.homes) { const l = this._kit(); for (const b of Object.values(Q.homes)) { const d = b.door, yaw = b.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), cx = d.outside.x - fx * 1.4, cz = d.outside.z - fz * 1.4; l.at(cx, b.pos.y, cz, yaw, () => this._slot(l, b)); this.boxes.set(b.name, new THREE.Vector3(cx + Math.cos(yaw) * SLOT[0] + fx * 0.2, b.pos.y + SLOT[1], cz - Math.sin(yaw) * SLOT[0] + fz * 0.2)); } const s = Q.stations.find((x) => x.group === 'dobseat'); if (s) this.boxes.set('boat', s.approach.clone()); if (l.bins.size) { l.flush(this.far, W.mat); for (const m of this.far.children) m.updateMatrixWorld(); } }
+    if (Q?.homes) { const l = this._kit(); for (const b of Object.values(Q.homes)) { const d = b.door, yaw = b.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), cx = d.outside.x - fx * 1.4, cz = d.outside.z - fz * 1.4; l.at(cx, b.pos.y, cz, yaw, () => this._slot(l, b)); this.boxes.set(b.name, new THREE.Vector3(cx + Math.cos(yaw) * SLOT[0] + fx * 0.2, b.pos.y + SLOT[1], cz - Math.sin(yaw) * SLOT[0] + fz * 0.2)); } const s = Q.stations.find((x) => x.group === 'dobseat'); if (s) { const p = s.pos.clone(); p.x += Math.cos(s.yaw) * 0.72; p.z -= Math.sin(s.yaw) * 0.72; l.at(p.x, p.y, p.z, s.yaw, () => this._bucket(l)); this.boxes.set('boat', p.setY(p.y + 0.35)); } if (l.bins.size) { l.flush(this.far, W.mat); for (const m of this.far.children) m.updateMatrixWorld(); } }
     k.flush(this.group, W.mat); for (const m of this.group.children) m.updateMatrixWorld();
     this.letter = this._mesh((l) => { l.use(tint(F.paint, '#efe6d0', { r: 0.95 })); l.box(0, 0, 0, 0.19, 0.12, 0.012); l.use(tint(F.paint, '#a8321f')); l.cyl(0, -0.01, 0.006, 0.014, 0.012, 0.004, 8); });
   }
@@ -38,6 +38,11 @@ export class Things {
   /** Corra has a biscuit tin nailed to a post. */
   _tin(k) {
     k.use(tint(F.wood, '#6a4a34', { r: 0.9 })); k.rbox(0, 0.3, 0, 0.07, 0.6, 0.06, 0.01); k.use(tint(F.paint, '#8c3b2a', { r: 0.4 })); k.at(0, 0.6, 0.06, 0, () => { k.rbox(0, 0.08, 0, 0.26, 0.17, 0.17, 0.02); k.use(tint(F.paint, '#c9a45c', { r: 0.4 })); k.rbox(0, 0.172, 0.01, 0.275, 0.03, 0.19, 0.012, true); k.use(F.black); k.box(0, 0.13, 0.087, 0.17, 0.012, 0.004, 'f'); k.use(tint(F.paint, '#efe6d0')); k.at(0, 0.055, 0.088, 0, () => k.card(0, 0, 0, 0.17, 0.07), 0, 0.06); k.use(tint(F.paint, '#3a2c20')); for (let i = 0; i < 4; i++) k.at(-0.055 + i * 0.036, 0.055, 0.09, 0, () => k.card(0, 0, 0, 0.008, 0.045), 0, (i % 2 ? 1 : -1) * 0.5); });
+  }
+  /** Dob's: a bucket with POST on it, a stone in the bottom, and a lid that was a saucepan's. */
+  _bucket(k) {
+    k.use(tint(F.wood, '#6d7f78', { r: 0.7 })); k.lathe([[0.13, 0], [0.165, 0.3], [0.15, 0.3], [0.12, 0.03], [0, 0.03]], 14); k.use(F.iron); for (const [r, y] of [[0.141, 0.06], [0.161, 0.24]]) k.lathe([[r, y], [r + 0.004, y + 0.012], [r, y + 0.024]], 14); k.tube([[-0.16, 0.29, 0], [-0.13, 0.44, 0], [0.13, 0.44, 0], [0.16, 0.29, 0]], 0.007, 5, { smooth: 4 });
+    k.use(tint(F.copper, '#a5603c')); k.at(0.02, 0.305, 0.03, 0, () => k.lathe([[0.15, 0], [0.13, 0.02], [0.02, 0.035], [0.02, 0.05], [0, 0.052]], 14), 0.16); k.use(tint(F.paint, '#efe6d0')); k.at(0, 0.15, 0.152, 0, () => k.card(0, 0, 0, 0.13, 0.055), -0.1); k.use(tint(F.paint, '#3a2c20')); for (let i = 0; i < 4; i++) k.at(-0.04 + i * 0.027, 0.15, 0.156, 0, () => k.card(0, 0, 0, 0.007, 0.034), -0.1);
   }
   _hatch(k, x) {
     k.at(x, 0, 0.02, 0, () => {
