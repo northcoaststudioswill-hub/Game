@@ -4,6 +4,7 @@
 // secrets of their own patch: the nearest tape you haven't found, or a gap nobody's landed yet. Meeting a
 // local for the first time pays 10 bolts; Records counts how many you've met.
 import { npcLife, turnTo, breathe, wrapPi } from './npclife.js';
+import { nanaModel } from './cast.js';
 import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
@@ -18,21 +19,6 @@ const dark = toon(0x1a1220), white = toon(0xfff3e0);
 function eyes(head, y, z, dx = 0.12, r = 0.07) { for (const sx of [-1, 1]) { head.add(M(new THREE.SphereGeometry(r, 8, 6), white, dx * sx, y, z)); head.add(M(new THREE.SphereGeometry(r * 0.5, 6, 4), dark, dx * sx, y, z + r * 0.6)); } }
 
 // ---------------------------------------------------------------- models (each returns { g, body, head, bob })
-function nanaModel() { // tortoise in a shawl on a crate, knitting a scarf out of copper wire
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const skin = toon(0x9bbf6a), shell = toon(0x8a5a3a), plate = toon(0xc08a4a), shawl = toon(0xe85a8a), copper = toon(0xd9824a), crate = toon(0x8a6a4a);
-  g.add(ol(M(new THREE.BoxGeometry(0.9, 0.5, 0.7), crate, 0, 0.25, -0.1), 0.02));
-  body.add(S(0.55, shell, 0, 1.0, -0.15, 1, 0.85, 0.9));
-  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; body.add(M(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 6), plate, Math.sin(a) * 0.3, 1.2 + Math.cos(a) * 0.12, -0.55 + Math.abs(Math.cos(a)) * 0.05)); }
-  body.add(S(0.42, skin, 0, 0.95, 0.12, 0.9, 1, 0.7));
-  const sh = M(new THREE.TorusGeometry(0.3, 0.11, 8, 18), shawl, 0, 1.36, 0.1); sh.rotation.x = Math.PI / 2; body.add(sh);
-  const head = new THREE.Group(); head.position.set(0, 1.62, 0.18); body.add(head);
-  head.add(S(0.26, skin, 0, 0, 0, 1, 0.9, 1.1)); eyes(head, 0.06, 0.22, 0.1, 0.06);
-  for (const sx of [-1, 1]) { const gl = M(new THREE.TorusGeometry(0.07, 0.012, 6, 14), toon(0xb8bccc), 0.1 * sx, 0.06, 0.27); head.add(gl); }
-  for (const sx of [-1, 1]) { body.add(S(0.1, skin, 0.3 * sx, 0.3, 0.3)); const n = M(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), toon(0xb8bccc), 0.12 * sx, 1.0, 0.45); n.rotation.z = 0.6 * sx; body.add(n); }
-  const scarf = M(new THREE.BoxGeometry(0.3, 0.5, 0.05), copper, 0, 0.75, 0.48); body.add(scarf);
-  return { g, body, head, kind: 'sit' };
-}
 function puddleModel() { // frog with a fishing rod, line dangling into the dry canal, bucket of nothing
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const skin = toon(0x5ac86a), belly = toon(0xe6f0a0), hat = toon(0xf2c84a), rod = toon(0x7a4a2e), bucket = toon(0x6a8ac8);
@@ -272,6 +258,7 @@ export class Locals {
       m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
       if (k !== 'hop') m.body.position.y = life.greet * 0.14;
       else m.body.position.y += life.greet * 0.14;
+      m.act?.(t, life.talk, life.listen);
       breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }
   }

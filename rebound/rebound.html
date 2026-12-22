@@ -813,6 +813,19 @@ body.portrait #credits { background: linear-gradient(0deg, rgba(20,12,44,.8), rg
 .sw.skysw[data-s="dawn"] { --c: #8fd0ff; }
 @media (prefers-reduced-motion: reduce) { #fakeEnd.chew { animation: none; } }
 
+/* cutscene flash, and the slam card: a boss's name, or a new form and its button */
+#cineFlash { position: fixed; inset: 0; z-index: 22; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff, var(--c, #fff) 45%, transparent 110%); } #cineFlash.on { animation: cflash .55s ease-out; } @keyframes cflash { 0% { opacity: var(--k, .8); } 100% { opacity: 0; } }
+#slamCard { position: fixed; left: 50%; top: 31%; z-index: 24; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; width: max-content; max-width: 92vw; }
+#slamCard b { display: block; font: 400 clamp(44px, 8vw, 104px)/.95 var(--head); color: #ff5a4a; text-shadow: 5px 5px 0 var(--ink), 0 0 26px rgba(255,60,40,.5); transform: rotate(-3deg) skewX(-7deg); }
+#slamCard p { display: inline-block; margin: 12px 0 0; padding: 8px 18px; font: 700 clamp(15px, 1.7vw, 22px) var(--body); color: var(--cream); background: rgba(20,14,34,.86); border: 3px solid var(--ink); border-radius: 10px; }
+#slamCard small { display: inline-block; font: 17px var(--head); letter-spacing: 5px; color: var(--ink); background: var(--yellow); padding: 3px 14px; border: 3px solid var(--ink); transform: rotate(-3deg); margin-bottom: 6px; }
+#slamCard.form b { color: var(--cyan); text-shadow: 5px 5px 0 var(--ink), 0 0 26px rgba(63,242,214,.45); }
+#slamCard.on { animation: slamIn 3.2s cubic-bezier(.2,1.5,.4,1) both; } #slamCard.form.on { animation-duration: 5.4s; }
+@keyframes slamIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 7% { opacity: 1; transform: translate(-50%, -50%) scale(.94); } 11%, 90% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%) scale(1); } }
+body.portrait #slamCard { top: 34%; } body.cine #slamCard { display: none; } body.cine #actCard { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { #cineFlash.on { animation: none; } #slamCard.on { animation: fadeCard 3.2s both; transform: translate(-50%, -50%); } }
+#fader i { position: absolute; inset: 0; display: grid; place-content: center; font: 400 clamp(22px, 3vw, 40px) var(--head); font-style: normal; color: #fff3c4; opacity: 0; transition: opacity .35s .15s; } body.fading #fader i.on { opacity: 1; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -1982,18 +1995,22 @@ const makers = {
     g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.setLineDash([16, 10]); g.strokeRect(6, 6, 244, 244);
     return tex(c, false);
   },
-  shutter() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(30);
-    for (let y = 0; y < 256; y += 12) {
-      const gr = g.createLinearGradient(0, y, 0, y + 12);
-      gr.addColorStop(0, '#9aa0a2'); gr.addColorStop(1, '#5d6264');
-      g.fillStyle = gr; g.fillRect(0, y, 256, 12);
-    }
-    blotches(g, 256, 256, r, 20, 'rgba(140,70,30,A)', 30, 0.5);
-    graffitiTag(g, r, 128, 120, 'GALLERIA', 34, ['#ff4fa3', '#3ff2d6']);
-    return tex(c, false);
-  },
+  shutterPlain() { return SHUTTER(''); },
+  shutter() { return SHUTTER('GALLERIA'); },
 };
+
+// a roller shutter, with a tag sprayed on it or not
+function SHUTTER(tag) {
+  const c = canvas(256), g = c.getContext('2d'), r = rng(30);
+  for (let y = 0; y < 256; y += 12) {
+    const gr = g.createLinearGradient(0, y, 0, y + 12);
+    gr.addColorStop(0, '#9aa0a2'); gr.addColorStop(1, '#5d6264');
+    g.fillStyle = gr; g.fillRect(0, y, 256, 12);
+  }
+  blotches(g, 256, 256, r, 20, 'rgba(140,70,30,A)', 30, 0.5);
+  if (tag) graffitiTag(g, r, 128, 120, tag, 34, ['#ff4fa3', '#3ff2d6']);
+  return tex(c, false);
+}
 
 // Distant tower windows: 8m x 8m tile, 4x4 windows, ~third of them lit warm.
 // The top row is plain wall so roofs can sample a flat colour.
@@ -2790,6 +2807,8 @@ class TimeOfDay {
     this.mode = mode; this.target = mode === 'night' ? 1 : 0;
     if (instant) { this.k = this.target; this.apply(); }
   }
+  // cutscenes only: hold the sky at night amount k with the city's power at p (1 = full); film(null) lets go
+  film(k, p = 1) { const was = this._film; this._film = k === null ? null : { k, p }; if (was || this._film) this.apply(); }
   // Grimlamp is down: the lights come back on and the sky goes dark, slowly
   lightsBack() { this.speed = 0.16; this.set('night'); }
 
@@ -2817,12 +2836,12 @@ class TimeOfDay {
   }
 
   apply() {
-    const k = this.k * this.k * (3 - 2 * this.k), a = this.now, b = this.nowN, o = mix(this.out, a, b, k), L = this.L, W = this.W, s = this.g.scene;
+    const fl = this._film, kk = fl ? fl.k : this.k, k = kk * kk * (3 - 2 * kk), a = this.now, b = this.nowN, o = mix(this.out, a, b, k), L = this.L, W = this.W, s = this.g.scene;
     const lerp = (x, y) => x + (y - x) * k;
     LOOK.lkZen.value.copy(o.zen); LOOK.lkMid.value.copy(o.mid); LOOK.lkHor.value.copy(o.hor); LOOK.lkHorB.value.copy(o.horB); LOOK.lkLow.value.copy(o.low);
     LOOK.lkSunC.value.copy(o.sunC); LOOK.lkSunD.value.copy(o.sunD); LOOK.lkShadow.value.copy(o.shadow); LOOK.lkBounce.value.copy(o.bounce);
-    LOOK.lkFog.value.set(o.near, o.far, o.haze, o.max); const M = LOOK.lkMisc.value; M.y = o.wet; M.z = o.cloudSh; M.w = o.macro;
-    skyU.night.value = this.k; skyU.cover.value = o.cover; skyU.lit.value.copy(o.cloudLit); skyU.dark.value.copy(o.cloudDark);
+    if (this._film) LOOK.lkFog.value.set(o.near * 2, o.far * 1.7, o.haze * 0.3, o.max * 0.9); else LOOK.lkFog.value.set(o.near, o.far, o.haze, o.max); const M = LOOK.lkMisc.value; M.y = o.wet; M.z = o.cloudSh; M.w = o.macro;
+    skyU.night.value = kk; skyU.cover.value = o.cover; skyU.lit.value.copy(o.cloudLit); skyU.dark.value.copy(o.cloudDark);
     s.fog.color.copy(o.hor); if (k > 0) s.fog.color.lerp(o.mid, k * 0.8); s.fog.near = o.near; s.fog.far = o.far;
     if (s.background?.isColor) s.background.copy(s.fog.color);
     L.hemi.color.copy(o.hemiSky); L.hemi.groundColor.copy(o.hemiGround); L.hemi.intensity = o.hemi;
@@ -2830,20 +2849,20 @@ class TimeOfDay {
     L.fill.color.copy(o.fill); L.fill.intensity = o.fillI; L.fill.position.set(-o.sunD.x * 60, 30, -o.sunD.z * 60);
     L.mall.intensity = o.mall;
     rimUniform.value.copy(o.rim);
-    this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - this.k);
+    this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - kk);
     // lamps: full strength, less what Grimlamp drains (a dim 35%, dipping lower in a brownout)
-    const power = 1 - this.drain * (0.65 + this.flick * 0.3);
-    W.lamp.color.setRGB(1, 0.878, 0.627).multiplyScalar(Math.max(0.25, lerp(a.lamp, b.lamp) * power));
+    const power = fl ? fl.p : 1 - this.drain * (0.65 + this.flick * 0.3), lit = fl ? Math.max(0.04, fl.p) : 1; // (a blackout takes the windows and the neon too)
+    W.lamp.color.setRGB(1, 0.878, 0.627).multiplyScalar(Math.max(fl ? 0.05 : 0.25, lerp(a.lamp, b.lamp) * power));
     W.pool.color.setRGB(1, 0.72, 0.4).multiplyScalar(lerp(a.pool, b.pool) * power);
-    for (const m of W.facades) m.emissiveIntensity = lerp(a.windows, b.windows);
-    const nk = lerp(a.neon, b.neon);
+    for (const m of W.facades) m.emissiveIntensity = lerp(a.windows, b.windows) * lit;
+    const nk = lerp(a.neon, b.neon) * lit;
     W.neon.forEach((m, i) => { if (!m.userData.base) m.userData.base = m.color.clone(); m.color.copy(m.userData.base).multiplyScalar(nk); });
     // the skyline swaps to its night texture halfway through a fade
     const nightFar = k > 0.5;
     W.far.forEach((m, i) => {
       const map = nightFar ? this.farNight : this.farDay;
       if (m.map !== map) { m.map = map; m.needsUpdate = true; }
-      if (nightFar) m.color.setScalar(1.25); else m.color.copy(this.farTint[i]);
+      if (nightFar) m.color.setScalar(1.25 * (0.02 + 0.98 * Math.min(1, lit))); else m.color.copy(this.farTint[i]);
     });
   }
 }
@@ -4700,12 +4719,8 @@ class Grimlamp {
     const g = this.g;
     this.phase = 'rising'; this.riseT = 0; this.s.met = true;
     g.audio.tone(60, 120, 1.4, 'sawtooth', 0.25); g.fx.addShake(0.6);
-    const lines = this.s.reached3 ? [['Kip', 'Round three. Bring the gem, Moxie.']] : [
-      ['Kip', 'That pile of lamp posts is... breathing?'],
-      ['Moxie', '*!!!* (Every bulb on the thing flickers awake. Every light on the street behind you dims.)'],
-      ['Kip', 'It\'s been drinking the city\'s power. Okay. Big feet, little caps. Moxie, get heavy.'],
-    ];
-    g.dialog(lines, () => { this.phase = this.s.reached3 ? 'beam' : 'walk'; g.hud.toast(this.s.reached3 ? 'Ride Crystal and face its eye to bounce the beam back!' : 'GRIMLAMP! Jump its shockwaves. Meteor-slam its feet (Heavy).'); });
+    const go = () => { this.phase = this.s.reached3 ? 'beam' : 'walk'; g.hud.toast(this.s.reached3 ? 'Ride Crystal and face its eye to bounce the beam back!' : 'Jump its shockwaves. METEOR SLAM its feet ({form3}, then {grind} in the air)'); };
+    if (this.s.reached3) g.dialog([['Kip', 'Round three. Bring the gem, Moxie.']], go); else g.scenes.grimWake(this, go);
   }
   kneel() {
     this.phase = 'kneel'; this.kneelT = KNEEL_SECS; this.stomp = null; this.ring = null; this.ringM.visible = false;
@@ -4732,19 +4747,13 @@ class Grimlamp {
   defeat() {
     const g = this.g;
     this.s.beaten = true; this.phase = 'gone'; this.md.root.visible = false; this.setCols(false);
-    g.tod?.lightsBack();
     this.beams.forEach(([a, b]) => { a.visible = b.visible = false; }); this.sight.visible = false;
     g.fx.debris(this.pos.clone().setY(3), 0x8a4a2e, 30, 10); g.fx.burst(this.pos.clone().setY(4), [0xffd23f, 0xffffff, 0x9be22d], 50, 10);
     g.fx.addShake(1.2); g.audio.smash(); g.audio.bigCollect(); g.celebrate();
     g.combo.add('Grimlamp Snuffed', 3000);
     g.addBolts(60, this.pos.clone());
     g.playground.give('lamp');
-    g.dialog([
-      ['Kip', '...and stay unplugged.'],
-      ['Moxie', '*ting!* (Moxie, still glassy, catches the light of every lamp coming back on down the street.)'],
-      ['Flicker', '(on a crackly radio) Kip? All the lights just came back at once! Was that YOU?'],
-      ['Kip', 'Mostly Moxie. I kept a lamp post for the Playground.'],
-    ], () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
+    g.scenes.lightsBack(this, () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
     g.save();
   }
 
@@ -5496,7 +5505,7 @@ class Works {
     for (const v of this.valves) {
       const done = !!s.valves[v.i] || s.step === 'done'; v.beam.visible = !done && s.step === 'works'; v.spin = damp(v.spin, done ? 9 : 0, 1.5, dt); v.w.rotation.y = v.spin;
       if (done || s.step !== 'works') { if (done && Math.random() < dt * 2 && v.p.distanceTo(P.pos) < 30) g.fx.spawn(v.p.clone().add(V3(0, 1.5, 0)), V3((Math.random() - 0.5), 3, (Math.random() - 0.5)), 0xe8e0dc, 1.1, 4, 1, 1.5, 0); continue; }
-      const d = v.p.distanceTo(P.pos); if (d < 2.2 && !g.dlg) g.prompt(true, 'Open the steam valve', () => { s.valves[v.i] = 1; g.audio.gate(); g.audio.noise(1.4, 3200, 0.25, 'highpass'); g.fx.burst(v.p.clone().add(V3(0, 1.4, 0)), 0xffffff, 20, 6, { kind: 0, size: 3, grav: 1 }); g.fx.addShake(0.3); g.addBolts(10, v.p.clone()); P.checkpoint.copy(P.pos); P.checkYaw = P.yaw; const n = this.open; g.hud.toast(n < 3 ? `Valve ${n} of 3 open` : 'All three valves! The furnace hall is opening', 'good'); if (n >= 3) { g.audio.smash(); g.fx.addShake(0.7); } g.save(); });
+      const d = v.p.distanceTo(P.pos); if (d < 2.2 && !g.dlg) g.prompt(true, 'Open the steam valve', () => { s.valves[v.i] = 1; g.audio.gate(); g.audio.noise(1.4, 3200, 0.25, 'highpass'); g.fx.burst(v.p.clone().add(V3(0, 1.4, 0)), 0xffffff, 20, 6, { kind: 0, size: 3, grav: 1 }); g.fx.addShake(0.3); g.addBolts(10, v.p.clone()); P.checkpoint.copy(P.pos); P.checkYaw = P.yaw; const n = this.open; g.hud.toast(n < 3 ? `Valve ${n} of 3 open` : 'All three valves! The furnace hall is opening', 'good'); if (n >= 3) { g.audio.smash(); g.fx.addShake(0.7); g.scenes.cut([V3(OX + 9, 3, -44), V3(OX, 3, -64), V3(OX + 5, 2, -50), V3(OX, 4.5, -66)], 3.2, () => g.audio.gate()); } g.save(); });
     }
     const open = this.open >= 3 || s.step === 'clanky' || s.step === 'done'; this.doorK = damp(this.doorK, open ? 1 : 0, 1.6, dt); this.ref.doorM.position.y = this.doorK * 7.3; this.ref.door.enabled = this.doorK < 0.75;
     // molten slag: a yelp, a heart, and back to where he last stood
@@ -7240,8 +7249,8 @@ function buildWorld(scene, cw, opts = {}) {
   for (const [x0, x1, h] of [[-49.5, -26.5, b1], [-21.5, -3.5, b2], [3.5, 21.5, b3], [26.5, 49.5, b4]]) cw.addRail([V3(x0, h, -35.75), V3(x1, h, -35.75)], { name: 'Roof Ledge' });
   // billboard on B3 (wallride surface) with a hiding spot behind
   B.aabb(5, 20, b3, b3 + 5, -44.4, -44, M.dark);
-  const bb = addDecal(TX.graffiti(2), 12.5, b3 + 2.5, -43.97, 15, 5);
-  sign('MOXIE COLA — IT BOUNCES BACK', '#ff4fa3', '#fff', 12.5, b3 + 4.4, -43.96, 15, 0.9, 0);
+  const bb = addDecal(TX.graffiti(2), 12.5, b3 + 1.75, -43.97, 9.6, 3.2);
+  sign('MOXIE COLA', '#ff4fa3', '#fff6dc', 12.5, b3 + 5.15, -43.94, 14.6, 2.3, 0, true); sign('IT BOUNCES BACK!', '#fff3dc', '#d8327e', 12.5, b3 + 3.6, -43.93, 9.4, 0.8, 0);
   for (const x of [6, 12.5, 19]) B.add(new THREE.CylinderGeometry(0.12, 0.12, 2), M.dark, x, b3 + 1, -44.8);
   // KIP'S HOME: the hideout behind the Moxie Cola billboard, where the game starts. A mattress under a tarp,
   // a crate for a table, a lantern, a string of lights, the broken half-board Moxie eats, and a Concrete
@@ -10174,7 +10183,7 @@ const FORMS = {
   ball:   { name: 'Ball',   r: 0.42, rest: 0.45, roll: 1.6, grav: 1.0,  mass: 1, color: 0x35d6e8, accent: 0xffffff, rough: 0.35, metal: 0.0 },
   board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
-  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
+  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x6f7890, accent: 0xd0702a, rough: 0.45, metal: 0.12 },
   // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
   // glass: light and floaty, precise, refracts the Lightworks beam; shatters on a hard landing
   crystal: { name: 'Crystal', r: 0.5,  rest: 0.25, roll: 2.5, grav: 0.75, mass: 1, color: 0xc4f1ff, accent: 0x7fd8ff, rough: 0.03, metal: 0.25 },
@@ -10472,7 +10481,7 @@ class Moxie {
     this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
-    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && camera.position.distanceTo(this.group.position) < 2.6) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || camera.position.distanceTo(this.group.position) < 2.6)) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
     const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
     const r = this.radius * sc;
     this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');
@@ -12744,6 +12753,84 @@ function breathe(obj, L, t, talk, amp = 0.018) {
 return { wrapPi, turnTo, npcLife, breathe };
 })();
 
+// ---- js/cast.js
+const __m_cast = (function () {
+"use strict";
+// THE CAST: the two people a new player meets first, built to hold a close-up. Each returns its groups plus
+// act(t, talk, listen): hands, brows, eyelids and mouth, driven by js/npclife.js's speaking weight.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { bakeGroup } = __m_builder;
+
+const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+const ol = (m, w = 0.025) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
+const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, w = 0.022) => { const m = M(new THREE.SphereGeometry(r, 20, 14), mat, x, y, z); if (w) ol(m, w); m.scale.set(sx, sy, sz); return m; };
+const cap = (r, l, mat, x, y, z, w = 0.02) => { const m = M(new THREE.CapsuleGeometry(r, l, 5, 12), mat, x, y, z); if (w) ol(m, w); return m; };
+const shade = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+// an eye that can blink: a white, a pupil with a glint, and a lid in the skin colour that slides down over it
+function eye(head, skin, x, y, z, r, tilt = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); head.add(g);
+  g.add(S(r, toon(0xfffaf0), 0, 0, 0, 1, 1.1, 0.7, 0.012)); const pupil = new THREE.Group(); g.add(pupil); pupil.add(M(new THREE.SphereGeometry(r * 0.52, 12, 10), toon(0x1a1220), 0, 0, r * 0.45)); pupil.add(M(new THREE.SphereGeometry(r * 0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), r * 0.18, r * 0.2, r * 0.9));
+  const lid = M(new THREE.SphereGeometry(r * 1.12, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), skin); lid.scale.set(1, 1.1, 0.78); lid.rotation.z = tilt; g.add(lid); return { g, pupil, lid };
+}
+const blink = (t, ph) => { const k = (t + ph) % 3.7; return k < 0.14 ? Math.sin(k / 0.14 * Math.PI) : 0; };
+
+// MOE GRUBBINS: a walrus in a blue bathrobe who collects doorbells, and wears the best ones like medals
+function moeModel() {
+  const g = new THREE.Group(), skin = toon(0x9d7b6b), muzzle = toon(0xc3a18c), robe = toon(0x3a6ad1), robeD = toon(0x2a4c9e), shirt = toon(0xfff0d2), sash = toon(0xe0503f), tusk = toon(0xfff6e4), hair = toon(0x5a3a2a), gold = toon(0xffc93a), ink = toon(0x1a1220), fez = toon(0xd84040), slip = toon(0xe8863a);
+  const body = new THREE.Group(); g.add(body);
+  body.add(S(1, robe, 0, 1.15, 0, 1.12, 1.15, 1)); body.add(S(0.84, shirt, 0, 1.24, 0.36, 0.78, 1.0, 0.86, 0)); for (const y of [0.98, 1.24, 1.5]) body.add(M(new THREE.TorusGeometry(0.6, 0.012, 5, 24, 2.2).rotateX(Math.PI / 2).rotateY(Math.PI / 2 + 0.47 + Math.PI), toon(0xd9b98a), 0, y, 0.44));
+  for (const s of [-1, 1]) { const l = M(new THREE.CapsuleGeometry(0.1, 1.15, 4, 10), robeD, 0.56 * s, 1.36, 0.8); l.rotation.set(-0.16, 0, 0.3 * s); l.scale.z = 0.5; body.add(ol(l, 0.015)); } // lapels
+  const belt = M(new THREE.TorusGeometry(1.075, 0.1, 8, 40).rotateX(Math.PI / 2), sash, 0, 0.78, 0.0); belt.scale.set(1.03, 1.2, 0.95); body.add(ol(belt, 0.015)); body.add(S(0.14, sash, 0.2, 0.78, 1.03, 1.2, 0.9, 0.7)); for (const s of [-1, 1]) { const e = M(new THREE.BoxGeometry(0.14, 0.42, 0.05), sash, 0.2 + 0.09 * s, 0.52, 1.0); e.rotation.set(0.25, 0, 0.18 * s); body.add(e); }
+  [[-0.72, 1.5, 0.63], [-0.85, 1.24, 0.6], [-0.66, 1.2, 0.8]].forEach(([x, y, z], i) => { const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.set(-0.15, -0.75, 0.12); p.add(ol(M(new THREE.BoxGeometry(0.17, 0.24, 0.05), i === 1 ? toon(0xe8e8ee) : gold), 0.01)); p.add(M(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 12).rotateX(Math.PI / 2), [sash, ink, toon(0x3ff2d6)][i], 0, 0, 0.04)); body.add(p); }); // his favourites, worn like medals
+  for (const s of [-1, 1]) { body.add(S(0.3, slip, 0.45 * s, 0.14, 0.45, 1, 0.55, 1.5)); body.add(S(0.1, shirt, 0.45 * s, 0.3, 0.72, 1, 1, 1, 0.01)); }
+  // arms: robe sleeves, a cream cuff, a flipper of a hand
+  const arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(0.98 * s, 1.72, 0.12); body.add(a); a.add(cap(0.23, 0.52, robe, 0, -0.38, 0, 0.022)); a.add(M(new THREE.TorusGeometry(0.2, 0.07, 8, 18).rotateX(Math.PI / 2), shirt, 0, -0.74, 0)); a.add(S(0.2, skin, 0, -0.95, 0.03, 1, 1.15, 0.6)); a.add(S(0.075, skin, -0.16 * s, -0.86, 0.06, 0.9, 1.5, 0.9, 0.012)); for (const k of [-1, 0, 1]) a.add(M(new THREE.CapsuleGeometry(0.012, 0.1, 3, 6), robeD, 0.06 * k, -1.06, 0.14)); return a; });
+  // head
+  const head = new THREE.Group(); head.position.set(0, 2.28, 0.14); body.add(head); head.add(S(0.72, skin, 0, 0.06, 0, 1.14, 0.94, 1)); head.add(S(0.5, skin, 0, -0.32, 0.05, 1.5, 0.75, 1.1, 0)); for (const s of [-1, 1]) head.add(S(0.1, skin, 0.8 * s, 0.1, -0.05, 0.6, 1, 1, 0.015));
+  const snout = new THREE.Group(); snout.position.set(0, -0.2, 0.52); head.add(snout); for (const s of [-1, 1]) { snout.add(S(0.32, muzzle, 0.24 * s, 0, 0.08, 1.05, 0.85, 0.95)); const t = M(new THREE.ConeGeometry(0.085, 0.72, 10), tusk, 0.26 * s, -0.5, 0.2); t.rotation.set(Math.PI - 0.12, 0, 0.06 * s); snout.add(ol(t, 0.014)); for (let k = 0; k < 6; k++) snout.add(M(new THREE.SphereGeometry(0.014, 6, 5), hair, (0.16 + 0.09 * (k % 3)) * s, 0.04 - 0.09 * Math.floor(k / 3), 0.4 - 0.03 * (k % 3))); }
+  snout.add(S(0.13, ink, 0, 0.2, 0.3, 1.35, 0.8, 0.8, 0)); snout.add(M(new THREE.SphereGeometry(0.03, 8, 6), toon(0x8a80a0), 0.05, 0.25, 0.39));
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const b = M(new THREE.CapsuleGeometry(0.075 - k * 0.006, 0.3, 4, 8), hair, (0.1 + k * 0.105) * s, 0.02 - k * 0.055, 0.36 - k * 0.035); b.rotation.set(-0.15, 0, (0.35 + k * 0.17) * s); snout.add(k % 2 ? b : ol(b, 0.012)); } // the moustache
+  const mouth = S(0.16, toon(0x5a1f2c), 0, -0.34, 0.16, 1.2, 0.5, 0.6, 0); snout.add(mouth);
+  const eyes = [-1, 1].map((s) => eye(head, skin, 0.29 * s, 0.2, 0.6, 0.135, -0.12 * s)), brows = [-1, 1].map((s) => { const b = new THREE.Group(); b.position.set(0.31 * s, 0.42, 0.66); head.add(b); for (let k = -1; k <= 1; k++) { const h = M(new THREE.CapsuleGeometry(0.055, 0.12, 4, 8), hair, 0.09 * k, 0.012 * (1 - Math.abs(k)), 0); h.rotation.z = Math.PI / 2 + 0.25 * k; b.add(h); } return b; });
+  const hat = new THREE.Group(); hat.position.set(0.12, 0.7, -0.04); hat.rotation.z = -0.2; head.add(hat); hat.add(ol(M(new THREE.CylinderGeometry(0.25, 0.34, 0.46, 20), fez, 0, 0.16, 0), 0.02)); hat.add(M(new THREE.CylinderGeometry(0.345, 0.345, 0.05, 20), gold, 0, -0.05, 0)); hat.add(M(new THREE.SphereGeometry(0.05, 10, 8), gold, 0, 0.41, 0)); const tas = new THREE.Group(); tas.position.set(0, 0.42, 0); hat.add(tas); const cord = M(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), gold, 0.14, -0.01, 0.06); cord.rotation.z = Math.PI / 2 - 0.12; tas.add(cord); tas.add(M(new THREE.CylinderGeometry(0.025, 0.06, 0.2, 10), gold, 0.29, -0.12, 0.06));
+  shade(g); const lids = eyes.map((e) => e.lid), pup = eyes.map((e) => e.pupil); bakeGroup(body, [head, ...arms]); bakeGroup(head, [snout, ...lids, ...pup, ...brows, tas]); bakeGroup(snout, [mouth]); arms.forEach((a) => bakeGroup(a)); brows.forEach((b) => bakeGroup(b)); pup.forEach((b) => bakeGroup(b)); bakeGroup(tas);
+  return { g, body, head, act(t, talk = 0, listen = 0) {
+    const w = Math.sin(t * 5.2), w2 = Math.sin(t * 3.7 + 1), b = blink(t, 0.4); arms[0].rotation.set(-0.12 - talk * (0.9 + w * 0.35), 0, -0.34 - talk * 0.25 + w2 * 0.1 * talk); arms[1].rotation.set(-0.12 - talk * (0.55 + w2 * 0.45), 0, 0.34 + talk * 0.35 + w * 0.12 * talk);
+    head.rotation.set(talk * w2 * 0.06 + listen * 0.05, 0, Math.sin(t * 0.9) * 0.03 + talk * w * 0.05); snout.position.y = -0.2 + talk * Math.abs(Math.sin(t * 11)) * 0.045; mouth.scale.y = 0.3 + talk * Math.abs(Math.sin(t * 11)) * 1.1; lids.forEach((l) => { l.rotation.x = -0.35 + 0.18 * listen + b * 1.35; }); brows.forEach((r, i) => { const s = i ? 1 : -1; r.rotation.z = 0.26 * s - talk * Math.max(0, w2) * 0.55 * s; r.position.y = 0.42 + talk * Math.max(0, w) * 0.05; }); tas.rotation.y = Math.sin(t * 1.3) * 0.12 + talk * w * 0.35;
+  } };
+}
+
+// NANA RIVET: a tortoise with a patched shell, round glasses and a scarf of copper wire she's never finished
+function nanaModel() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const skin = toon(0xa3c471), skinD = toon(0x86a85a), shell = toon(0x7d4f36), plate = toon(0xc08a4a), patch = toon(0x6fa8b0), shawl = toon(0xe85a8a), shawlD = toon(0xb83c6c), copper = toon(0xe08a4c), copperD = toon(0xb8623a), crate = toon(0x8a6a4a), crateD = toon(0x6a4c34), steel = toon(0xd2d6e2), cream = toon(0xfff0d2), ink = toon(0x1a1220);
+  // her crate, with a cushion, and a basket of wire
+  g.add(ol(M(new THREE.BoxGeometry(1.0, 0.46, 0.8), crate, 0, 0.23, -0.12), 0.02)); for (const y of [0.12, 0.34]) g.add(M(new THREE.BoxGeometry(1.03, 0.05, 0.83), crateD, 0, y, -0.12)); g.add(S(0.5, shawlD, 0, 0.5, -0.12, 1, 0.18, 0.8, 0.015)); g.add(ol(M(new THREE.CylinderGeometry(0.24, 0.18, 0.26, 16), crateD, 0.72, 0.13, 0.28), 0.015)); g.add(S(0.19, copper, 0.72, 0.3, 0.28, 1, 0.9, 1, 0.012)); for (const r of [0, 1.1, 2.1]) { const c = M(new THREE.TorusGeometry(0.19, 0.012, 5, 22), copperD, 0.72, 0.3, 0.28); c.rotation.set(r, r * 0.7, 0); g.add(c); }
+  // shell: a dome with a rim and hex plates, one of them a riveted patch
+  body.add(S(0.62, shell, 0, 1.05, -0.2, 1, 0.92, 0.86)); const rim = M(new THREE.TorusGeometry(0.56, 0.07, 8, 30), plate, 0, 0.98, -0.06); rim.scale.set(1.03, 0.98, 1); body.add(ol(rim, 0.012));
+  const hex = (a, e, s, m) => { const n = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)), h = M(new THREE.CylinderGeometry(s, s * 1.12, 0.05, 6), m, n.x * 0.6, 1.05 + n.y * 0.555, -0.2 + n.z * 0.52); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); body.add(ol(h, 0.01)); return h; }; hex(0, 0.3, 0.2, plate); for (const s of [-1, 1]) { hex(0.75 * s, 0.05, 0.16, s > 0 ? patch : plate); hex(0.7 * s, 0.75, 0.15, plate); hex(0.3 * s, -0.45, 0.15, plate); } hex(0, 1.15, 0.16, plate);
+  body.add(S(0.46, cream, 0, 0.98, 0.14, 0.92, 1.02, 0.66, 0)); body.add(S(0.44, toon(0x6a7df2), 0, 0.78, 0.13, 1.02, 0.7, 0.78)); // a blue dress over a cream front
+  for (const s of [-1, 1]) { body.add(cap(0.12, 0.16, skin, 0.24 * s, 0.42, 0.36)); body.add(S(0.13, skin, 0.24 * s, 0.2, 0.46, 1, 0.7, 1.35)); body.add(M(new THREE.BoxGeometry(0.2, 0.05, 0.3), shawlD, 0.24 * s, 0.13, 0.46)); }
+  // the shawl: a fat knitted collar with a point and a fringe, pinned with a rivet
+  const sh = M(new THREE.TorusGeometry(0.31, 0.12, 10, 24).rotateX(Math.PI / 2), shawl, 0, 1.38, 0.05); body.add(ol(sh, 0.018)); for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.33; body.add(M(new THREE.CapsuleGeometry(0.03, 0.14, 3, 6), i % 2 ? shawl : shawlD, Math.sin(a) * 0.37, 1.23, 0.05 + Math.cos(a) * 0.35)); } body.add(ol(M(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 6).rotateX(Math.PI / 2), steel, 0, 1.36, 0.49), 0.008));
+  // arms, needles, and the scarf growing off them
+  const arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(0.36 * s, 1.2, 0.18); body.add(a); const u = cap(0.085, 0.22, shawl, 0.03 * s, -0.12, 0.06, 0.014); u.rotation.x = -0.6; a.add(u); const f = cap(0.07, 0.2, skin, -0.05 * s, -0.24, 0.24, 0.014); f.rotation.set(-1.45, 0, 0.5 * s); a.add(f); a.add(S(0.085, skin, -0.13 * s, -0.24, 0.37, 1, 0.85, 1, 0.012)); const n = M(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6), steel, -0.18 * s, -0.16, 0.42); n.rotation.z = 0.85 * s; a.add(n); a.add(M(new THREE.SphereGeometry(0.03, 8, 6), shawl, 0.01 * s, 0.0, 0.42)); return a; });
+  const scarf = new THREE.Group(); scarf.position.set(0, 0.92, 0.58); body.add(scarf); for (let i = 0; i < 9; i++) { const q = i < 6 ? [0, -0.05 - i * 0.085, 0.02 + i * 0.012] : [0.06 * (i - 5), -0.55, 0.12 + (i - 5) * 0.09]; const b = M(new THREE.BoxGeometry(0.32, 0.078, 0.045), i % 2 ? copper : copperD, ...q); if (i > 5) b.rotation.x = 1.35; scarf.add(b); }
+  // head
+  const head = new THREE.Group(); head.position.set(0, 1.66, 0.2); body.add(head); head.add(cap(0.13, 0.2, skinD, 0, -0.2, -0.05, 0)); head.add(S(0.3, skin, 0, 0.02, 0, 1, 0.92, 1.05)); head.add(S(0.21, skin, 0, -0.09, 0.17, 1.15, 0.72, 1, 0)); for (const s of [-1, 1]) { head.add(S(0.055, toon(0xe89a8a), 0.2 * s, -0.08, 0.2, 1, 0.7, 0.6, 0)); head.add(M(new THREE.SphereGeometry(0.014, 6, 5), ink, 0.04 * s, -0.03, 0.375)); }
+  const mouth = S(0.075, toon(0x5a1f2c), 0, -0.15, 0.335, 1.2, 0.3, 0.5, 0); head.add(mouth); const smile = M(new THREE.TorusGeometry(0.11, 0.011, 5, 16, 2.2), ink, 0, -0.065, 0.345); smile.rotation.z = Math.PI + 0.47; head.add(smile);
+  const eyes = [-1, 1].map((s) => eye(head, skin, 0.115 * s, 0.07, 0.22, 0.075, 0.1 * s)); for (const s of [-1, 1]) { const gl = M(new THREE.TorusGeometry(0.1, 0.014, 8, 22), steel, 0.12 * s, 0.065, 0.3); head.add(ol(gl, 0.005)); const arm = M(new THREE.CylinderGeometry(0.009, 0.009, 0.3, 5), steel, 0.235 * s, 0.075, 0.16); arm.rotation.x = Math.PI / 2; head.add(arm); } head.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 5).rotateZ(Math.PI / 2), steel, 0, 0.075, 0.31));
+  head.add(S(0.29, cream, 0, 0.13, -0.05, 1, 0.75, 0.98)); head.add(S(0.14, cream, 0, 0.36, -0.12, 1, 0.9, 1)); head.add(M(new THREE.TorusGeometry(0.1, 0.03, 6, 16).rotateX(Math.PI / 2), shawl, 0, 0.28, -0.11)); for (const s of [-1, 1]) head.add(S(0.1, cream, 0.25 * s, 0.09, 0.06, 0.7, 1, 0.9, 0.01)); // white hair in a bun, tied with wool
+  shade(g); const lids = eyes.map((e) => e.lid), pup = eyes.map((e) => e.pupil); bakeGroup(g, [body]); bakeGroup(body, [head, scarf, ...arms]); bakeGroup(head, [mouth, ...lids, ...pup]); arms.forEach((a) => bakeGroup(a)); bakeGroup(scarf); pup.forEach((b) => bakeGroup(b));
+  return { g, body, head, kind: 'sit', act(t, talk = 0, listen = 0) {
+    const k = Math.sin(t * 6.5) * (1 - talk * 0.75), b = blink(t, 1.9); arms[0].rotation.set(k * 0.1 - talk * (0.25 + Math.sin(t * 3.3) * 0.2), k * 0.12, 0); arms[1].rotation.set(-k * 0.1 - talk * 0.05, -k * 0.12, 0); scarf.rotation.z = Math.sin(t * 1.6) * 0.04; scarf.position.y = 0.92 + k * 0.008;
+    mouth.scale.y = 0.02 + talk * Math.abs(Math.sin(t * 9.5)) * 0.75; lids.forEach((l) => { l.rotation.x = -0.75 + 0.25 * listen + b * 1.5; }); void listen;
+  } };
+}
+return { moeModel, nanaModel };
+})();
+
 // ---- js/entities.js
 const __m_entities = (function () {
 "use strict";
@@ -12756,6 +12843,7 @@ const { toon, outline } = __m_materials;
 const TX = __m_textures;
 const { clamp, damp, lerp } = __m_util;
 const { npcLife, turnTo, breathe } = __m_npclife;
+const { moeModel } = __m_cast;
 const { Rail } = __m_collision;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -12814,24 +12902,6 @@ function bulwarkModel() {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   bakeGroup(g, [eye, shield, stack, body]);
   return { g, eye, shield, stack, body };
-}
-function moeModel() { // walrus-ish junk dealer in a bathrobe
-  const g = new THREE.Group();
-  const skin = toon(0x9a7a6a), robe = toon(0x3a6ad1), tusk = toon(0xfff3e0), dark = toon(0x1a1220), hat = toon(0xd84040);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1.0, 20, 16), robe); body.scale.set(1.1, 1.15, 1); body.position.y = 1.15; g.add(ol(body));
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 16), skin); head.scale.set(1.15, 0.9, 1); head.position.set(0, 2.35, 0.15); g.add(ol(head));
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), skin); snout.scale.set(1.4, 0.8, 0.9); snout.position.set(0, 2.12, 0.65); g.add(ol(snout));
-  for (const sx of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.8, 8), tusk); t.position.set(0.25 * sx, 1.7, 0.85); t.rotation.x = Math.PI; g.add(t);
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), dark); e.position.set(0.28 * sx, 2.55, 0.68); g.add(e);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.07), dark); brow.position.set(0.28 * sx, 2.72, 0.66); brow.rotation.z = -0.3 * sx; g.add(brow);
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.6, 4, 8), robe); arm.position.set(1.05 * sx, 1.2, 0.2); arm.rotation.z = 0.5 * sx; g.add(ol(arm, 0.02));
-  }
-  const stache = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.1, 8, 16, Math.PI), toon(0x5a3a2a)); stache.position.set(0, 2.1, 0.95); stache.rotation.z = Math.PI; g.add(stache);
-  const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 0.45, 14), hat); fez.position.set(0.1, 3.05, 0.1); fez.rotation.z = -0.2; g.add(ol(fez, 0.02));
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), toon(0xffd23f)); bell.position.set(0.1, 3.33, 0.1); g.add(bell);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return bakeGroup(g);
 }
 function calModel() { // pigeon with a boombox and sunglasses
   const g = new THREE.Group();
@@ -12999,8 +13069,8 @@ class Entities {
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), toon(0xd0702a, { emissive: 0x6a2a00 })); orb.position.y = 1.4; core.add(ol(orb));
     this.heavyCore = { g: core, orb, got: false, p: V3(62, 19.9, -7) };
     // ------------------------------------------- NPCs
-    const moe = moeModel(); moe.position.set(-28, 0, -15); moe.rotation.y = Math.PI / 2; S.add(moe);
-    this.moe = { id: 'moe', name: 'Moe Grubbins', g: moe, p: V3(-28, 0, -15), r: 3.2, pitch: 0.7 };
+    const moeM = moeModel(), moe = moeM.g; moe.position.set(-28, 0, -15); moe.rotation.y = Math.PI / 2; S.add(moe);
+    this.moe = { id: 'moe', act: moeM.act, name: 'Moe Grubbins', g: moe, p: V3(-28, 0, -15), r: 3.2, pitch: 0.7 };
     const cal = calModel(); cal.g.position.set(7, 0, -57); cal.g.rotation.y = -Math.PI / 2; S.add(cal.g);
     this.cal = { id: 'cal', name: 'Coo-Coo Cal', g: cal.g, box: cal.box, head: cal.head, p: V3(7, 0, -57), r: 3, pitch: 1.6 };
     this.npcs = [this.moe, this.cal];
@@ -13230,6 +13300,7 @@ class Entities {
       breathe(n.g, L, this.time, life.talk);
       n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
       n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
+      n.act?.(this.time, life.talk, life.listen); // Moe's hands, brows and moustache (js/cast.js)
       if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
         n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
         const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);
@@ -13520,33 +13591,17 @@ class Missions {
     if (g.lux?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
-        g.dialog([
-          ['Moe Grubbins', 'Hrrmph! A customer! Or a burglar. You got the look of both.'],
-          ['Kip', '...'],
-          ['Moe Grubbins', 'Name\'s Moe. I collect doorbells. Rang every one myself. Two thousand, one hundred and nine of \'em.'],
-          ['Moe Grubbins', 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel: my GOLDEN DOORBELL.'],
-          ['Moe Grubbins', 'You and your bouncy little pal there look like trouble. Go be trouble at THEM. South, past the plaza.'],
-          ['Moe Grubbins', 'Bounce on their heads ({jump}), spin \'em silly ({trick}), or just ride right through \'em fast. The big armored one? Make it hit a wall, then pounce.'],
-        ], () => { s.moe = 'active'; g.save(); g.hud.toast('Mission: Doorbell Heist'); });
+        g.scenes.meetMoe();
       } else if (s.moe === 'active') {
         g.dialog([['Moe Grubbins', 'Still no doorbell? Junkyard\'s south. Big rusty fence. Can\'t miss it. I mean, you could. Don\'t.']]);
       } else if (s.moe === 'return') {
-        g.dialog([
-          ['Moe Grubbins', '*ding-dong* ...Oh, that\'s the stuff. That\'s the stuff right there.'],
-          ['Moe Grubbins', 'A deal\'s a deal. Here — a SPRING CORE. Pulled it outta a pogo stick the size of a bus.'],
-          ['Moxie', '*boing?*'],
-          ['Moe Grubbins', 'Feed it to the ball. Now it bounces like a rumor. Hold {jump} as you land to bounce sky-high.'],
-          ['Moe Grubbins', 'And kid — something up on that construction tower east of here has been humming all week. Heavy-sounding hum. Go look.'],
-        ], () => {
-          s.moe = 'done'; s.tower = 'active';
-          g.unlock('rubber');
-        });
+        g.scenes.spring();
       } else {
         const lines = [
           ['Moe Grubbins', 'Every doorbell has a voice. Most of \'em say "ding". Some say "dong". One time one said "Gerald".'],
           ['Moe Grubbins', 'The Galleria\'s been shuttered since the arcade flooded. Shutter opens on a pressure plate in the parking lot. Weight, kid. Real weight.'],
           ['Moe Grubbins', 'I don\'t live in the fridge. I SLEEP in the fridge. Big difference. Huge.'],
-          ['Moe Grubbins', 'That junkyard lot down south-west? Used to be your granddad\'s. Make it something.'],
+          ['Moe Grubbins', 'That lot down south-west? The Ironworks night shift used to barbecue there. Good people. LOUD people. Make it something.'],
         ];
         g.dialog([lines[(this._moeIdx = ((this._moeIdx || 0) + 1)) % lines.length]]);
       }
@@ -13589,11 +13644,7 @@ class Missions {
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
       s.playgroundHint = 2;
-      g.dialog([
-        ['Kip', 'Granddad\'s old lot. Junk everywhere.'],
-        ['Moxie', '*chirp chirp!* (Moxie bounces toward the toolbox kiosk.)'],
-        ['Kip', 'We could build something here. Something ridiculous.'],
-      ], () => g.hud.toast('Press {build} at the kiosk (or anywhere in the lot) to build'));
+      g.scenes.lot();
     }
   }
   endChallenge() {
@@ -13627,15 +13678,11 @@ class Missions {
     }
     if (name === 'heavyCore') {
       g.celebrate();
-      g.dialog([
-        ['Moxie', '*gulp* ... *CLUNK*'],
-        ['Kip', 'Whoa. You\'re... heavy. Like, iron heavy.'],
-        ['Moxie', '(HEAVY FORM: roll downhill like a wrecking ball, press {form3} in the air then {grind} to slam down. Smashes cracked floors.)'],
-      ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
+      g.scenes.heavy();
     }
     if (name === 'slab') g.save();
     if (name === 'substation' || name === 'cistern' || name === 'shed') { g.celebrate(); g.save(); }
-    if (name === 'plateLatched') g.save();
+    if (name === 'plateLatched') { g.save(); g.scenes.cut([V3(-45, 2, 13), V3(-57, 2.4, 1), V3(-48, 1.5, 8), V3(-58, 2.8, 0)], 3, () => g.audio.gate?.()); }
   }
 }
 return { Missions };
@@ -13723,6 +13770,8 @@ class Playground {
     const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.9), toon(0xd84040)); box.position.y = 0.55; kiosk.add(box);
     box.add(new THREE.Mesh(box.geometry, outline(0.03)));
     const handle = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 12, Math.PI), this.mats.metal); handle.position.y = 1.1; kiosk.add(handle);
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 230; const x = cv.getContext('2d'); x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, 512, 230); x.strokeStyle = '#e0a04a'; x.lineWidth = 8; x.strokeRect(10, 10, 492, 210); x.textAlign = 'center'; x.fillStyle = '#ffd890'; x.font = '900 50px Impact, sans-serif'; x.fillText('NIGHT SHIFT', 256, 74); x.font = '900 40px Impact, sans-serif'; x.fillText('SOCIAL CLUB', 256, 120); x.font = '700 24px Georgia, serif'; x.fillText('Ironworks No. 9', 256, 160); x.font = 'italic 22px Georgia, serif'; x.fillText('families welcome', 256, 194); // who this lot belonged to (Act 3 has the rest)
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; for (const sx of [-1.15, 1.15]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3, 8), toon(0x5a4030)); p.position.set(sx, 1.5, 0.75); p.castShadow = true; kiosk.add(p); } const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.17, 0.08), [toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), new THREE.MeshLambertMaterial({ map: t })]); b.position.set(0, 2.35, 0.75); b.castShadow = true; kiosk.add(b); }
     this.kiosk = kiosk;
     this.cw.add({ type: 'box', x: -74, z: 70, y0: 0, y1: 1.1, hx: 0.8, hz: 0.45 });
   }
@@ -16068,7 +16117,9 @@ class Lightworks {
     B.add(new THREE.CircleGeometry(0.44, 18).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d0 }), 56.16, BEAM_Y + 0.05, -55);
     // photocells: glass domes on short posts, each with a lamp that latches on
     this.cells = RECV.map((p, i) => {
-      B.cyl(p.x, 0, p.z, 0.22, BEAM_Y - 0.2, dark, { seg: 10, collide: false });
+      // a brass eye on a stand: a drum, a yellow ring round the lens, a hood and a target plate, so it reads as a machine
+      B.cyl(p.x, 0, p.z, 0.62, 0.14, dark, { seg: 16, collide: false }); B.cyl(p.x, 0.1, p.z, 0.3, BEAM_Y - 0.2, dark, { seg: 12, collide: false });
+      { const br = toon(0xf2c230); B.add(new THREE.TorusGeometry(0.52, 0.07, 8, 26).rotateX(Math.PI / 2), br, p.x, BEAM_Y - 0.06, p.z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B.add(new THREE.BoxGeometry(0.09, 0.62, 0.09), br, p.x + dx * 0.53, 0.3, p.z + dz * 0.53); B.add(new THREE.CylinderGeometry(0.2, 0.56, 0.2, 16), dark, p.x, BEAM_Y + 0.56, p.z); B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), dark, p.x, BEAM_Y + 0.95, p.z); }
       cw.add({ type: 'cyl', x: p.x, z: p.z, y0: 0, y1: BEAM_Y + 0.5, r: 0.5, tags: { noCam: true }, ref: { cell: i } });
       const dome = M(new THREE.SphereGeometry(0.5, 18, 12), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }), p.x, BEAM_Y, p.z);
       S.add(ol(dome, 0.02));
@@ -16092,7 +16143,7 @@ class Lightworks {
     const sign = M(new THREE.PlaneGeometry(14, 2), this.signMat, fx0 - 0.05, 7.4, -47); sign.rotation.y = -Math.PI / 2; S.add(sign);
     this.bulbs = [-45, -43.5, -42].map((z) => { const b = M(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3a3440 }), fx0 - 0.25, 5.3, z); S.add(b); return b; });
     // the shutter (slides up when all three photocells are lit)
-    this.shutterM = M(new THREE.BoxGeometry(0.4, 4.5, 5), wmat(TX.get('shutter')), fx0 + 0.5, 2.25, -43.5); this.shutterM.castShadow = true; S.add(this.shutterM);
+    this.shutterM = M(new THREE.BoxGeometry(0.4, 4.5, 5), wmat(TX.get('shutterPlain')), fx0 + 0.5, 2.25, -43.5); this.shutterM.castShadow = true; S.add(this.shutterM);
     this.shutter = cw.add({ type: 'box', x: fx0 + 0.5, z: -43.5, y0: 0, y1: 4.5, hx: 0.2, hz: 2.5, ref: { shutter: true } });
     this.open = 0;
     // the prize: a crate with a goo hook painted on it, glowing on a pallet
@@ -16233,7 +16284,7 @@ class Lightworks {
     this.apply();
     const n = this.litCount;
     if (n < 3) g.hud.toast(`Photocell ${n}/3 lit!`, 'good');
-    else { this.s.open = true; this.apply(); g.audio.bigCollect(); g.celebrate(); g.hud.toast('All three lit! The Lightworks shutter is rising!', 'good'); }
+    else { this.s.open = true; this.apply(); g.audio.bigCollect(); g.celebrate(); g.hud.toast('All three lit! The Lightworks is OPEN!', 'good'); const q = this.shutterM.position.clone().setY(2); g.scenes.cut([q.clone().add(V3(-9, 1.4, 4.5)), q, q.clone().add(V3(-6.5, 0.6, 2.4)), q.clone().add(V3(0, 0.4, 0))], 3, () => g.audio.gate?.()); }
     g.save();
   }
   claim() {
@@ -16265,15 +16316,7 @@ class Lightworks {
     if (id !== 'flicker') return false;
     const g = this.g, s = this.s;
     if (!s.met) {
-      g.dialog([
-        ['Flicker', 'Eep! A visitor. Sorry, I startle. Moth thing. Also the dark. Mostly the dark.'],
-        ['Flicker', 'This is LUX Lightworks. We made every neon sign in Scrap City. Then the power died and the shutter locked with the good stuff inside.'],
-        ['Flicker', 'The old searchlight by the canal fence still burns. Bend that beam into the three photocells and the doors open.'],
-        ['Kip', 'Bend light. With what?'],
-        ['Flicker', 'With THIS: the prism lens from the lighthouse lamp. Cracked, but... oh. Oh no. Your ball ate it.'],
-        ['Moxie', '*tink!* (Moxie goes clear and glassy. Light wobbles through it.)'],
-        ['Flicker', 'Ride it into the beam and the beam goes where you face. Hold {manual} to stand still and aim. Mirrors turn with {grab}. And please don\'t drop it from anywhere high.'],
-      ], () => { s.met = true; g.unlock('crystal'); });
+      g.scenes.crystal(FLICKER, () => { s.met = true; });
       return true;
     }
     if (!s.open) {
@@ -16879,6 +16922,7 @@ const __m_locals = (function () {
 // secrets of their own patch: the nearest tape you haven't found, or a gap nobody's landed yet. Meeting a
 // local for the first time pays 10 bolts; Records counts how many you've met.
 const { npcLife, turnTo, breathe, wrapPi } = __m_npclife;
+const { nanaModel } = __m_cast;
 const THREE = __three;
 const { toon, outline } = __m_materials;
 const { bakeGroup } = __m_builder;
@@ -16893,21 +16937,6 @@ const dark = toon(0x1a1220), white = toon(0xfff3e0);
 function eyes(head, y, z, dx = 0.12, r = 0.07) { for (const sx of [-1, 1]) { head.add(M(new THREE.SphereGeometry(r, 8, 6), white, dx * sx, y, z)); head.add(M(new THREE.SphereGeometry(r * 0.5, 6, 4), dark, dx * sx, y, z + r * 0.6)); } }
 
 // ---------------------------------------------------------------- models (each returns { g, body, head, bob })
-function nanaModel() { // tortoise in a shawl on a crate, knitting a scarf out of copper wire
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const skin = toon(0x9bbf6a), shell = toon(0x8a5a3a), plate = toon(0xc08a4a), shawl = toon(0xe85a8a), copper = toon(0xd9824a), crate = toon(0x8a6a4a);
-  g.add(ol(M(new THREE.BoxGeometry(0.9, 0.5, 0.7), crate, 0, 0.25, -0.1), 0.02));
-  body.add(S(0.55, shell, 0, 1.0, -0.15, 1, 0.85, 0.9));
-  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; body.add(M(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 6), plate, Math.sin(a) * 0.3, 1.2 + Math.cos(a) * 0.12, -0.55 + Math.abs(Math.cos(a)) * 0.05)); }
-  body.add(S(0.42, skin, 0, 0.95, 0.12, 0.9, 1, 0.7));
-  const sh = M(new THREE.TorusGeometry(0.3, 0.11, 8, 18), shawl, 0, 1.36, 0.1); sh.rotation.x = Math.PI / 2; body.add(sh);
-  const head = new THREE.Group(); head.position.set(0, 1.62, 0.18); body.add(head);
-  head.add(S(0.26, skin, 0, 0, 0, 1, 0.9, 1.1)); eyes(head, 0.06, 0.22, 0.1, 0.06);
-  for (const sx of [-1, 1]) { const gl = M(new THREE.TorusGeometry(0.07, 0.012, 6, 14), toon(0xb8bccc), 0.1 * sx, 0.06, 0.27); head.add(gl); }
-  for (const sx of [-1, 1]) { body.add(S(0.1, skin, 0.3 * sx, 0.3, 0.3)); const n = M(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), toon(0xb8bccc), 0.12 * sx, 1.0, 0.45); n.rotation.z = 0.6 * sx; body.add(n); }
-  const scarf = M(new THREE.BoxGeometry(0.3, 0.5, 0.05), copper, 0, 0.75, 0.48); body.add(scarf);
-  return { g, body, head, kind: 'sit' };
-}
 function puddleModel() { // frog with a fishing rod, line dangling into the dry canal, bucket of nothing
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const skin = toon(0x5ac86a), belly = toon(0xe6f0a0), hat = toon(0xf2c84a), rod = toon(0x7a4a2e), bucket = toon(0x6a8ac8);
@@ -17147,6 +17176,7 @@ class Locals {
       m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
       if (k !== 'hop') m.body.position.y = life.greet * 0.14;
       else m.body.position.y += life.greet * 0.14;
+      m.act?.(t, life.talk, life.listen);
       breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }
   }
@@ -17334,7 +17364,10 @@ const __m_opening = (function () {
 // THE OPENING: how a new game starts.
 //   1. A narrated fly-over of Scrap City (who runs it, the Concrete Crown, the dying lights), ending on Kip's
 //      home: a mattress behind the Moxie Cola billboard on the shop-row roof.
-//   2. Moxie falls out of the sky, lands on the roof and picks Kip. Kip names it after the billboard.
+//      It's night, and the city's power browns out on the line that says so (tod.film in js/sky.js).
+//      Kip's notebook gets a close-up: whose hoodie it was is what the ending answers.
+//   2. Moxie falls out of the sky, lands on the roof and picks Kip. Kip names it after the billboard, and they
+//      leave by the edge of the roof. "The next day":
 //   3. A quick fade, and the Opening Line: a planned first run through the skatepark east of the plaza, the
 //      best-looking spot in town for a first go. Drop in off the west deck, ollie the funbox, air the far
 //      quarter pipe (with a trick), carve back and grind the funbox ledge, roll out to the plaza. Glowing gates
@@ -17377,8 +17410,9 @@ const LINES = [
   ['~', 'But lately... the lights keep going out.', { v: 'op_narr_4', t: 4.5, pose: 'sleep' }],
   ['~', 'And somebody likes it that way.', { v: 'op_narr_5', t: 4, pose: 'sleep' }],
   ['~', 'Up on a roof, behind a soda sign, lives Kip. Nobody\'s kid.', { v: 'op_narr_6', t: 5, pose: 'sleep' }],
-  ['~', 'Tonight, something fell out of the sky.', { v: 'op_narr_7', t: 3.4, pose: 'sleep' }],
-  ['???', '', { t: 2.8, pose: 'sleep' }], // boing... boing... BOING
+  ['~', 'He\'s got half a board, somebody else\'s hoodie, and a list.', { v: 'op_narr_8', t: 5, pose: 'sleep' }],
+  ['~', 'Tonight, something fell out of the sky.', { v: 'op_narr_7', t: 3.8, pose: 'sleep' }], // right across the skyline
+  ['???', '', { t: 3.2, pose: 'sleep' }], // CRASH. boing... boing... boing
   ['Kip', 'Huh?! Who\'s bouncing on my roof?', { v: 'op_kip_1', pose: 'startle' }],
   ['Moxie', '*chirp!*', { t: 1.4, pose: null, sfx: 'chirp' }],
   ['Kip', 'You fell out of the sky. Stuff from the sky belongs to somebody.', { v: 'op_kip_2', pose: 'say' }],
@@ -17387,8 +17421,11 @@ const LINES = [
   ['Kip', '"Moxie Cola. It bounces back." ...Moxie. That\'s you now.', { v: 'op_kip_4', pose: 'point' }],
   ['Moxie', '*BOING!*', { t: 2.2, pose: null, sfx: 'boing' }],
   ['Kip', 'Okay. That\'s weird. ...Let\'s go skate.', { v: 'op_kip_5', pose: 'say' }],
+  ['~', '', { t: 2.5, pose: null }], // off the roof
 ];
-const MORPH_LINE = 14, METEOR_LINE = 6, NARRATED = 7, GILT_LINE = 4;
+const MORPH_LINE = 15, METEOR_LINE = 7, LAND_LINE = 8, NARRATED = 8, GILT_LINE = 4, DARK_LINE = 3, NAME_LINE = 14, LEAP_LINE = 17;
+const ROOF = 8.3, WEST_EDGE = 3; // Kip's roof, and the edge he leaves it by
+const power = (t) => (t < 1.1 ? 1 : t < 1.25 ? 0.5 : t < 1.5 ? 0.85 : t < 2.4 ? 0.5 : t < 2.55 ? 0.2 : t < 2.75 ? 0.45 : t < 3.5 ? 0.2 : 0.05); // the city browning out, block by block
 
 class Opening {
   constructor(game) {
@@ -17398,6 +17435,9 @@ class Opening {
     // gates: glowing rings that face along the line
     this.group = new THREE.Group(); this.group.visible = false; game.scene.add(this.group);
     const geo = new THREE.TorusGeometry(1, 0.09, 8, 40);
+    // the thing that fell out of the sky, seen from across town
+    this.comet = new THREE.Group(); this.comet.visible = false; game.scene.add(this.comet); const cm = (c, k, o) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    this.comet.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), cm(0xffffff, 2, 1)), new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), cm(0xff4fa3, 1, 0.45)), new THREE.Mesh(new THREE.ConeGeometry(1.0, 34, 14, 1, true).translate(0, 17, 0), cm(0xff4fa3, 1.2, 0.6)), new THREE.Mesh(new THREE.ConeGeometry(0.5, 22, 12, 1, true).translate(0, 11, 0), cm(0xffd23f, 1.8, 0.9)));
     this.rings = GATES.map((gt, i) => {
       const to = (GATES[i + 1] || { p: gt.p.clone().add(V3(0, 0, 4)) }).p.clone().sub(i ? GATES[i - 1].p : START);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(gt.finish ? 0xffd23f : 0x3ff2d6).multiplyScalar(2.2), transparent: true, depthWrite: false }));
@@ -17407,23 +17447,33 @@ class Opening {
   }
   get s() { return this.g.missions.s; }
 
+  // Gilt's headlamps, for the one line he's in
+  lampsOff() { if (this.beams) this.beams.visible = false; }
+  headlamps(L) {
+    if (!this.beams) { const b = this.beams = new THREE.Group(), add = (c, k, o) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), add(0xfff0c0, 4, 1)); d.position.set(0.68 * s, 0.62, 2.96); b.add(d); const h = new THREE.Mesh(new THREE.CircleGeometry(0.3, 22), add(0xffd890, 1, 0.3)); h.position.set(0.68 * s, 0.62, 2.98); b.add(h); const c = new THREE.Mesh(new THREE.ConeGeometry(1.5, 9, 18, 1, true).translate(0, -4.5, 0).rotateX(-Math.PI / 2), add(0xffd890, 0.5, 0.14)); c.position.set(0.68 * s, 0.62, 2.95); b.add(c); } this.g.scene.add(b); }
+    this.beams.visible = true; this.beams.position.copy(L.position); this.beams.rotation.copy(L.rotation);
+  }
   // camera shots for the narration, by line: [fromPos, fromLook, toPos, toLook, seconds]
   shot(i) {
     const B = this.g.boss?.pos || V3(84, 0, 44);
     const S = [
       [V3(-40, 44, -122), V3(0, 2, -10), V3(14, 38, -108), V3(0, 2, 0), 9],
       [V3(22, 7, 24), V3(0, 3, 4), V3(13, 5, 17), V3(0, 3, 4), 8],
-      [V3(-1, 3.6, 23), V3(-9, 2.8, 12), V3(-3.5, 3, 19), V3(-9, 2.6, 12), 8],
-      [B.clone().add(V3(-11, 2.2, -10)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-7.5, 1.4, -7)), B.clone().add(V3(0, 4.2, 0)), 8],
+      [V3(-4.2, 2.2, 7.4), V3(-9, 2.7, 12), V3(-6.4, 3.1, 9.6), V3(-9, 3.35, 12), 5],
+      [V3(1, 13.5, 40), V3(-3, 6, -20), V3(3, 9, 33), V3(-3, 5.5, -20), 5], // over the plaza at Shop Row: every window in it goes
       [LIMO_AT.clone().add(V3(-1.4, 0.55, -6.6)), LIMO_AT.clone().add(V3(-0.3, 0.9, 0)), LIMO_AT.clone().add(V3(-0.6, 0.45, -5.0)), LIMO_AT.clone().add(V3(0, 1.0, 0)), 6],
-      [V3(27, 15, -34), V3(14, 9, -46), V3(22.8, 10.8, -52), V3(19, 8.9, -47.2), 7],
-      [V3(14.2, 9.7, -45.6), V3(19, 10.6, -48.6), V3(14.4, 9.6, -45.8), V3(19, 10, -48.6), 3],
+      [V3(25, 13.5, -56), V3(15, 9.4, -46), V3(21.8, 10.2, -51.6), V3(18.4, 8.9, -48.2), 6],
+      [V3(14.3, 9.75, -46.6), V3(13.7, 9.7, -44.43), V3(13.66, 9.7, -45.35), V3(13.6, 9.69, -44.43), 4],
+      [V3(30, 9.6, -20), V3(4, 21, -78), V3(30, 9.6, -20), V3(24, 12, -56), 3.4],
     ];
     if (i < NARRATED) return S[i];
     // the conversation: close on whoever has the line, wider for the boings and the morph
     const kip = this.g.player.pos.clone().add(V3(0, 1.05, 0)), mox = MOX_REST.clone().add(V3(0, 0.3, 0));
     const who = LINES[i]?.[0];
-    if (i === METEOR_LINE + 1 || i === MORPH_LINE) { const two = [V3(15.2, 9.9, -50.2), V3(18.5, 9.1, -47.9)]; return [two[0], two[1], two[0].clone().add(V3(0.4, -0.2, 0.3)), two[1], 3]; }
+    if (i === LAND_LINE) { const two = [V3(14.8, 9.7, -50.4), V3(18.5, 9.2, -47.9)]; return [two[0], two[1], two[0].clone().add(V3(0.5, -0.2, 0.4)), two[1], 3]; }
+    if (i === MORPH_LINE) return [V3(14.9, 9.3, -49.3), V3(18.6, 9.3, -48.6), V3(15.7, 9.1, -49.2), V3(18.6, 9.25, -48.7), 1.4]; // low and close: this is the moment
+    if (i === LEAP_LINE) return [V3(-3.6, 7.9, -45.4), V3(8, 9.6, -48.6), V3(-4.2, 7.7, -45.0), V3(-1.5, 10.6, -48.8), 2.0]; // from under the edge, as he sails over
+    if (i === NAME_LINE && this.shotT < 2.1) return [V3(8.5, 11.4, -30.5), V3(12.5, 12.4, -44), V3(10, 12, -33), V3(12.5, 12.6, -44), 2.4]; // the sign he's reading
     if (who === 'Moxie') return [V3(16.2, 9.5, -48.6), mox, V3(16.35, 9.45, -48.4), mox, 2];
     return [V3(16.8, 9.8, -45.6), kip, V3(17.0, 9.75, -45.9), kip, 4];
   }
@@ -17443,27 +17493,28 @@ class Opening {
     const g = this.g, P = g.player;
     this.s.intro = 0.25; // started; a quit before the line starts it over
     P.setMode('foot', true); P.pos.copy(NEST); P.vel.set(0, 0, 0); P.yaw = NEST_YAW; P.state = 'air';
-    this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false;
-    document.body.classList.add('cine');
+    this.cine = true; this.shotI = -1; this.meteorT = -1; this._impact = this._chirp = false; this._land = undefined;
+    document.body.classList.add('cine'); g.tod.film(1);
     g.moxie.group.visible = false;
     g.cine.play({ lines: LINES, onDone: () => this.fadeToLine(), lastLabel: 'Let\'s roll!', skipLabel: 'Skip intro', keepCine: true, camera: (dt, i) => this.camera(dt, i) });
   }
   endCine() {
     const g = this.g;
-    this.cine = false; document.body.classList.remove('cine');
+    this.cine = false; document.body.classList.remove('cine'); g.tod.film(null); this.comet.visible = false; this.lampsOff(); g.moxie.group.scale.setScalar(1);
     g.moxie.group.visible = true;
   }
 
   // the roof to the skatepark: a short fade to black covers the move (counted in game time, so it pauses
   // with the game and the bots step through it)
   fadeToLine() {
-    this.fadeT = 0.3; this.fadeIn = false;
+    const quick = this.g.cine.skipped; this.fadeT = quick ? 0.3 : 1.5; this.fadeIn = false; // (long enough to read "the next day", unless he skipped)
+    const f = document.getElementById('fader'); if (f && !f.firstChild) f.innerHTML = '<i>The next day</i>'; f?.firstChild?.classList.toggle('on', !quick);
     document.body.classList.add('fading');
   }
   updateFade(dt) {
     this.fadeT -= dt;
     if (this.fadeT > 0) return;
-    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; if (this.s.intro < 1) this.startLine(); document.body.classList.remove('fading'); return; } // (the intro skipped meanwhile, e.g. from the Dev Menu: no line)
+    if (!this.fadeIn) { this.fadeIn = true; this.fadeT = 0.25; if (this.s.intro < 1) this.startLine(); document.body.classList.remove('fading'); document.getElementById('fader')?.firstChild?.classList.remove('on'); return; } // (the intro skipped meanwhile, e.g. from the Dev Menu: no line)
     this.fadeT = 0;
   }
   // 3: the Opening Line (also where a save made on the line resumes)
@@ -17509,10 +17560,9 @@ class Opening {
     const g = this.g;
     const after = () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); };
     if (g.missions.s.moe !== 'unseen' || g.dlg) { after(); return; }
+    const m = g.entities.moe.p; if (Math.hypot(g.player.pos.x - m.x, g.player.pos.z - m.z) < 10) { after(); g.scenes.meetMoe(); return; } // the bolt trail ended at his door: straight into the scene
     g.dialog([
       ['Moe Grubbins', 'HEY! YOU! The kid with the bouncy thing! Doorbell Emporium, west side of the plaza. NOW. ...Please.'],
-      ['Kip', 'Huh. Nobody ever says please to me.'],
-      ['Moxie', '*chirp chirp!* (Moxie is already rolling toward the shouting.)'],
     ], after);
   }
 
@@ -17532,26 +17582,35 @@ class Opening {
 
   camera(dt, i) {
     const g = this.g, P = g.player, C = g.camera, M = g.moxie;
-    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) this.meteorT = 0; if (i === METEOR_LINE + 1) g.audio.bounce?.('rubber', 6); if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); } }
+    if (i !== this.shotI) { this.shotI = i; this.shotT = 0; if (i === METEOR_LINE) { this.meteorT = 0; g.audio.tone?.(1400, 240, 3.2, 'sine', 0.05); } if (i === MORPH_LINE) { P.setMode('board'); g.audio.transform?.('board'); g.cine.flash(0x3ff2d6, 0.6); g.fx.addShake(0.35); g.fx.burst(V3(18.6, 8.8, -48.8), [0x3ff2d6, 0xff4fa3, 0xffd23f], 40, 7, { up: 1.1 }); g.input.rumble(0.5, 0.8, 260); } if (i === LEAP_LINE) g.audio.bounce?.('rubber', 5); if (i !== NAME_LINE) this._named = false; }
     this.shotT += dt;
-    const [p0, l0, p1, l1, dur] = this.shot(i), k = ease(Math.min(1, this.shotT / dur));
-    C.position.copy(p0).lerp(p1, k); const look = l0.clone().lerp(l1, k); C.lookAt(look);
+    // the city's power: full, browning out block by block on its line, near dark under Gilt's lamp, limping after
+    const pw = i < DARK_LINE ? 1 : i === DARK_LINE ? power(this.shotT) : i === GILT_LINE ? 0.12 : 0.45; if (i === DARK_LINE && this._pw !== undefined && pw < this._pw - 0.2) { g.audio.tone(88, 40, 0.5, 'square', 0.16); g.audio.noise(0.2, 900, 0.14, 'bandpass'); } this._pw = pw; g.tod.film(1, pw);
+    const cut = i === NAME_LINE && this.shotT >= 2.1; // from the sign back to him
+    const [p0, l0, p1, l1, dur] = this.shot(i), k = ease(Math.min(1, (cut ? this.shotT - 2.1 : this.shotT) / dur));
+    C.position.copy(p0).lerp(p1, k); const look = l0.clone().lerp(l1, k); C.lookAt(look); (g.cine.focus ||= V3()).copy(look);
     // Gilt's limo idles under a dying lamp for one line, and is gone again
-    const L = g.gilt?.limo.g; if (L) { L.visible = i === GILT_LINE; if (L.visible) { L.position.copy(LIMO_AT); L.rotation.y = LIMO_YAW; } }
+    const L = g.gilt?.limo.g; if (L) { L.visible = i === GILT_LINE; if (L.visible) { L.position.copy(LIMO_AT); L.rotation.y = LIMO_YAW; if (this.shotT > 0.7) { if (!this._lit) { this._lit = 1; g.audio.tone(180, 180, 0.08, 'square', 0.08); } this.headlamps(L); } } else this.lampsOff(); }
+    // last beat: along the roof behind the sign and off the end of it, over the camera
+    if (i === LEAP_LINE) { const x = 18.6 - 4 * this.shotT - 3.6 * this.shotT * this.shotT, off = Math.max(0, WEST_EDGE + 0.6 - x); P.pos.set(x, ROOF + (off ? Math.max(-3, off * 0.62 - off * off * 0.045) : 0), NEST.z); P.state = off ? 'air' : 'ground'; P.yaw = -Math.PI / 2; g.moxie.group.position.copy(P.pos); return; }
     P.yaw = i > MORPH_LINE ? Math.atan2(C.position.z - P.pos.z, -(C.position.x - P.pos.x)) : i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
     // Moxie: unseen until it falls; then a streak, an impact, three bounces; then it sits by Kip
     if (i < METEOR_LINE) { M.group.visible = false; return; }
     if (i >= MORPH_LINE) { M.group.visible = true; return; }
     M.group.visible = true;
     if (this.meteorT >= 0) this.meteorT += dt;
-    const t = this.meteorT, FALL = 1.2;
-    const sky = V3(46, 34, -64);
-    if (t >= 0 && t < FALL) {
-      const q = t / FALL; M.pos.copy(sky).lerp(MOX_REST, q * q); M.pos.y += Math.sin(q * Math.PI) * 2;
-      if (Math.random() < 0.8) g.fx.burst(M.pos, [0xff4fa3, 0xffd23f, 0xffffff], 3, 1.5);
-    } else if (t >= FALL) {
-      if (!this._impact) { this._impact = true; g.audio.smash(); g.audio.bounce?.('rubber', 9); g.fx.addShake(0.7); g.fx.burst(MOX_REST, [0xff4fa3, 0xffd23f, 0x3ff2d6], 40, 7); g.input.rumble(0.5, 0.8, 300); }
-      const b = t - FALL, hop = Math.max(0, 1.6 * Math.exp(-b * 1.6) * Math.abs(Math.sin(b * 6)));
+    const t = this.meteorT;
+    if (i === METEOR_LINE) { // a pink and gold streak from the far corner of the sky, over the towers, down toward his roof
+      const q = Math.min(1, t / 3.5); M.pos.set(-46 + 68 * q, 52 - 34 * q * q - 4 * q, -112 + 62 * q); g.moxie.group.scale.setScalar(2.4 - 1.2 * q);
+      for (let n = 0; n < 3; n++) g.fx.spawn(M.pos.clone().add(V3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 0)), V3(-6 + Math.random() * 2, 3 + Math.random() * 2, -5), [0xff4fa3, 0xffd23f, 0xffffff][n], 1.1, 6 - 2 * n, 0, 1);
+      this.comet.visible = q < 0.98; this.comet.position.copy(M.pos); this.comet.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(-68, 34 * 2 * q + 4, -62).normalize());
+      M.vel.set(0, 0, 0); M.state = 'rest'; M.group.position.copy(M.pos); return;
+    }
+    this.comet.visible = false; M.group.scale.setScalar(1); if (i === LAND_LINE && this._land === undefined) { this._land = t; } const T0 = this._land ?? t, FALL = 0.28, u = i === LAND_LINE ? t - T0 : 9;
+    if (u < FALL) { const q = u / FALL; M.pos.copy(V3(26, 22, -58)).lerp(MOX_REST, q); g.fx.burst(M.pos, [0xff4fa3, 0xffd23f, 0xffffff], 4, 2);
+    } else {
+      if (!this._impact) { this._impact = true; g.audio.smash(); g.audio.bounce?.('rubber', 9); g.fx.addShake(1.1); g.cine.flash(0xffb0d8, 0.7); g.fx.dust?.(MOX_REST.clone().setY(ROOF + 0.1), 16); g.fx.burst(MOX_REST, [0xff4fa3, 0xffd23f, 0x3ff2d6], 40, 7); g.input.rumble(0.5, 0.8, 300); }
+      const b = u - FALL, hop = Math.max(0, 1.6 * Math.exp(-b * 1.6) * Math.abs(Math.sin(b * 6)));
       M.pos.copy(MOX_REST); M.pos.y += hop;
       if (b > 0.3 && hop < 0.05 && !this._chirp) { this._chirp = true; g.audio.chirp?.(1.2); }
     }
@@ -17694,7 +17753,7 @@ class FirstDay {
     const two = head.clone().lerp(P.pos.clone().add(V3(0, 0.9, 0)), 0.5);
     const across = V3(side.z, 0, -side.x);
     const SHOTS = [
-      () => [two.clone().addScaledVector(across, 4.2).add(V3(0, 0.6, 0)), two, two.clone().addScaledVector(across, 3.4).add(V3(0, 0.5, 0)), two, 7],
+      () => { const f = V3(P.pos.x - at.x, 0, P.pos.z - at.z).normalize(), h = at.clone().add(V3(0, 1.5, 0)), e = h.clone().addScaledVector(f, 1.9).addScaledVector(across, 0.95).add(V3(0, 0.15, 0)); return [two.clone().addScaledVector(across, 3.6).add(V3(0, 0.6, 0)), two, e, h, 4]; }, // the pair of them, then in on her face
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },
@@ -18233,7 +18292,7 @@ class Townsfolk {
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.hop -= dt; p.cheer -= dt;
       // draw
-      const cx = cam.x - wx, cz = cam.z - wz, dd = cx * cx + cz * cz; if (dd > DRAW * DRAW) continue;
+      const cx = cam.x - wx, cz = cam.z - wz, dd = cx * cx + cz * cz; if (dd > DRAW * DRAW || (dd < 200 && g.cine?.blocks(wx, wz))) continue;
       if (dd > 400) far.push(p); else this.pose(p, vis++, t); // the near ones fill the front slots: only they get an ink outline
     }
     near = vis; for (const p of far) this.pose(p, vis++, t);
@@ -18618,6 +18677,7 @@ const __m_cine = (function () {
 // voice (or the reading time) runs out; A moves on sooner; Start or the Skip button skips the scene.
 // The picture is letterboxed, the HUD is hidden and Kip can't move until the scene ends.
 const THREE = __three;
+const { rich } = __m_glyphs;
 
 const ACTS = {
   1: ['Nobody\'s Kid', 'Odd jobs for a city that never noticed you.'],
@@ -18634,9 +18694,10 @@ class Cine {
   play(scene) {
     const g = this.g;
     if (g.dlg) g.endDialog();
-    this.scene = scene; this.i = -1;
-    // a scene with an id names its own lines: a3_<scene>_<n> (VOICE.md lists them)
-    if (scene.id) scene.lines.forEach((l, i) => { if (l[0] !== '~' && l[0] !== 'Moxie' && /[a-z]/i.test(l[1])) (l[2] ||= {}).v ??= `a3_${scene.id}_${i + 1}`; });
+    this.scene = scene; this.i = -1; this.skipped = false;
+    // a scene with an id names its own lines: a3_<scene>_<n> (or <id>_<n> if the id has its act in it; VOICE.md lists them)
+    if (scene.id) { const pre = scene.id.includes('_') ? scene.id : 'a3_' + scene.id; scene.lines.forEach((l, i) => { if (l[0] !== '~' && l[0] !== 'Moxie' && /[a-z]/i.test(l[1])) (l[2] ||= {}).v ??= `${pre}_${i + 1}`; }); }
+    if (g.entities?.boltMesh) g.entities.boltMesh.visible = false; // no coins floating across a shot
     g.voice.preload(scene.lines.map((l) => l[2]?.v));
     document.body.classList.add('cine', 'cine-sub');
     g.dialog(scene.lines, () => this.done(), scene.lastLabel, { skip: true, cine: true, timed: true, scene, skipLabel: scene.skipLabel || 'Skip' });
@@ -18652,12 +18713,12 @@ class Cine {
 
   skip() {
     const g = this.g; if (!g.dlg?.skip) return false;
-    g.voice.stop(); g.endDialog(); return true;
+    this.skipped = true; g.voice.stop(); g.endDialog(); return true;
   }
 
   done() {
     const g = this.g, sc = this.scene; this.scene = null; this.i = -1;
-    g.voice.stop(); g.player.cineClip = null;
+    g.voice.stop(); g.player.cineClip = null; this.focus = null; if (g.entities?.boltMesh) g.entities.boltMesh.visible = true;
     if (!sc?.keepCine) document.body.classList.remove('cine');
     document.body.classList.remove('cine-sub');
     sc?.onDone?.();
@@ -18675,11 +18736,25 @@ class Cine {
     if (sc.camera) {
       sc.camera(dt, d.i, this.t, line, this);
       // the sun and its shadows follow the shot, not Kip
-      const C = g.camera; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
+      this.apart(); const C = g.camera; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
       g.followSun(_a);
     }
     if (d.t >= d.dur) g.advanceDialog();
   }
+
+  // Moxie never overlaps Kip in a shot: if she's drifted in close she's nudged out to his side
+  apart() {
+    const P = this.g.player, M = this.g.moxie, m = M.group.position; if (M.away || M.state === 'ridden' || !M.group.visible || P.mode !== 'foot') return; const dx = m.x - P.pos.x, dz = m.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d > 1.12 || Math.abs(m.y - P.pos.y) > 1.1 || M.form !== 'ball') return; const k = d > 0.05 ? 1.12 / d : 0, ox = k ? dx * k : Math.cos(P.yaw) * 1.12, oz = k ? dz * k : -Math.sin(P.yaw) * 1.12; m.x = P.pos.x + ox; m.z = P.pos.z + oz; if (M.state === 'follow') { M.pos.x = m.x; M.pos.z = m.z; }
+  }
+  // is a passer-by at (x, z) in the way of the shot? (js/townsfolk.js leaves them out while they are)
+  blocks(x, z) {
+    if (!this.on || !this.focus) return false; const C = this.g.camera.position, fx = this.focus.x - C.x, fz = this.focus.z - C.z, L = Math.min(9, Math.hypot(fx, fz)) || 1, l = Math.hypot(fx, fz) || 1, px = x - C.x, pz = z - C.z, u = (px * fx + pz * fz) / l;
+    if (Math.hypot(px, pz) < 2.6) return true; return u > 0 && u < L + 1.2 && Math.abs(px * fz - pz * fx) / l < 1.1;
+  }
+  flash(hex = 0xffffff, k = 0.8) { const e = this._fl || (this._fl = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'cineFlash' }))); e.style.setProperty('--c', '#' + new THREE.Color(hex).lerp(new THREE.Color(0xffffff), 0.55).getHexString()); e.style.setProperty('--k', k); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  // a name slammed on screen: a boss, or (form) what Moxie has just learned to be, with its button
+  title(name, sub, kind = '') { const e = this._ti || (this._ti = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'slamCard' }))); e.className = kind; e.innerHTML = `${kind === 'form' ? '<small>NEW FORM</small>' : ''}<b>${name}</b><p>${rich(sub)}</p>`; void e.offsetWidth; e.classList.add('on'); document.body.classList.add('act-on'); this.g.hud.holdToasts?.(kind === 'form' ? 4.6 : 2.6); clearTimeout(this._tiT); this._tiT = setTimeout(() => { e.classList.remove('on'); document.body.classList.remove('act-on'); }, kind === 'form' ? 5400 : 3200); }
 
   // an act's title card: ACT 2 · LIGHTS OUT, with a line under it
   act(n) {
@@ -18694,7 +18769,7 @@ class Cine {
   // move from one framing to another over `dur` seconds: [fromPos, fromLook, toPos, toLook]
   glide(shot, t, dur) {
     const [p0, l0, p1, l1] = shot, k = ease(Math.min(1, t / dur)), C = this.g.camera;
-    C.position.copy(p0).lerp(p1, k); _b.copy(l0).lerp(l1, k); C.lookAt(_b);
+    C.position.copy(p0).lerp(p1, k); _b.copy(l0).lerp(l1, k); C.lookAt(_b); (this.focus ||= new THREE.Vector3()).copy(_b);
   }
   // a framing on a talker: the camera sits `dist` out along `dir` from `at`, raised by `h`, looking at `at`
   // (with a slow push-in so a held shot doesn't feel frozen)
@@ -18705,7 +18780,7 @@ class Cine {
     const len = _a.length(); _a.divideScalar(len || 1);
     const hit = this.g.world.raycast?.(at, _a, len + 0.3) ?? len + 0.3;
     C.position.copy(at).addScaledVector(_a, Math.max(0.45, Math.min(len, hit - 0.3)));
-    C.lookAt(at);
+    C.lookAt(at); (this.focus ||= new THREE.Vector3()).copy(at);
   }
 }
 return { Cine };
@@ -19139,7 +19214,7 @@ function paperTex(s) {
   if (s.id === 'kip') {
     g.font = '700 20px "Comic Sans MS", "Segoe Print", cursive'; g.fillText("KIP'S LIST", 36, 32);
     g.font = '15px "Comic Sans MS", "Segoe Print", cursive';
-    ['1. real board', '2. skate EVERY spot', '3. win the Crown', '4. whose hoodie??'].forEach((t, i) => g.fillText(t, 34, 72 + i * 36));
+    ['1. real board', '2. skate EVERY spot', '3. win the Crown'].forEach((t, i) => g.fillText(t, 34, 72 + i * 36)); g.font = '700 21px "Comic Sans MS", "Segoe Print", cursive'; g.fillText('4. whose hoodie??', 34, 186); g.strokeStyle = '#ff4fa3'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(52, 195); g.lineTo(196, 193); g.stroke();
     g.strokeStyle = '#ff4fa3'; g.lineWidth = 3; g.beginPath(); g.arc(150, 247, 22, 0, 7); g.stroke();
   } else {
     g.font = FONT(22); g.textAlign = 'center'; wrap(g, s.head, 110, 34, 200, 24);
@@ -21622,6 +21697,194 @@ function approachV(v, t, s) { return v < t ? Math.min(v + s, t) : Math.max(v - s
 return { HOOP, COURT, Hoops };
 })();
 
+// ---- js/scenes.js
+const __m_scenes = (function () {
+"use strict";
+// SCENES for Acts 1 and 2: the beats that used to be a box of text over the back of Kip's head.
+//   meetMoe    Moe, his wall of doorbells and what was stolen          (Act 1)
+//   yard       the Clank gang spot the ball, and the Bulwark arrives
+//   spring     the doorbell's home: Moxie eats the Spring Core         RUBBER
+//   heavy      top of the construction tower                          HEAVY
+//   sticky     the basement of the Galleria                           STICKY
+//   lot        the night shift's old hangout
+//   crystal    Flicker's prism                                        CRYSTAL (Act 2)
+//   grimWake   something in the dim lot stands up
+//   lightsBack the city's lights, from the same place the opening watched them die
+// Every new form plays the same three beats (morph): she swallows it, she swells, she bursts into the new shape.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { clamp } = __m_util;
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const ease = (t) => t * t * (3 - 2 * t);
+const K = 'Kip', X = 'Moxie', MOE = 'Moe Grubbins', F = 'Flicker';
+const FORM_INFO = {
+  rubber: ['RUBBER', '{form2} to ride. Hold {jump} as you land and bounce sky-high.', 0xff4fa3],
+  heavy: ['HEAVY', '{form3} to ride. {grind} in the air: METEOR SLAM.', 0x9aa4b8],
+  sticky: ['STICKY', '{form4} to ride. Walls and ceilings are just more floor.', 0x9be22d],
+  crystal: ['CRYSTAL', '{form5} to ride. Glide with {jump}, and bend light.', 0x9fe8ff],
+};
+
+class Scenes {
+  constructor(game) {
+    this.g = game;
+    this.orb = new THREE.Group(); this.orbM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.orb.add(this.orbM);
+    this.halo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); this.orb.add(this.halo); this.orb.visible = false; game.scene.add(this.orb);
+    // Moe's Golden Doorbell, for the scenes it's in (the one the Bulwark drops is js/entities.js's)
+    const gold = toon(0xffd23f, { emissive: 0x5a3a00 }), b = this.bell = new THREE.Group(); const dome = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), gold); dome.add(new THREE.Mesh(dome.geometry, outline(0.02))); b.add(dome); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 26).rotateX(Math.PI / 2), gold); rim.position.y = -0.09; b.add(rim); const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.09, 14), toon(0xd84040)); btn.position.y = 0.32; b.add(btn); b.visible = false; game.scene.add(b);
+  }
+  // put Kip and Moxie on their marks (feet on whatever's there)
+  stage(kip, yaw, mox) {
+    const g = this.g, P = g.player, M = g.moxie, gy = (p) => g.world.ground(p.x, p.z, p.y + 0.6, { y: 0, col: null, normal: V3() }).y;
+    if (P.mode !== 'foot') P.setMode('foot', true); P.pos.copy(kip); P.pos.y = gy(kip); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'ground'; P.carrying = false; g.combo.bank?.();
+    M.state = 'rest'; M.setForm('ball', true); this.mox = mox.clone(); this.mox.y = gy(mox) + 0.42; M.pos.copy(this.mox); M.vel.set(0, 0, 0); this.my = 0;
+  }
+  // hold Moxie on her mark, `y` above it
+  park(y = 0, at = this.mox) { const M = this.g.moxie; M.vel.set(0, 0, 0); M.pos.copy(at); M.pos.y += y; M.group.position.copy(M.pos); }
+  // pull a camera spot in short of anything solid between it and what it's looking from
+  clear(from, p) { const d = p.clone().sub(from), l = d.length(); if (l < 0.01) return p; d.divideScalar(l); const hit = this.g.world.raycast?.(from, d, l + 0.4) ?? 99; return hit < l + 0.4 ? from.clone().addScaledVector(d, Math.max(0.5, hit - 0.4)) : p; }
+  head(d = 1.12) { return this.g.player.pos.clone().add(V3(0, d, 0)); }
+  end() { const g = this.g, M = g.moxie; this.orb.visible = this.bell.visible = false; M.lookCam = false; M.group.scale.setScalar(1); if (M.state === 'rest') { M.setForm('ball', true); M.state = 'follow'; } g.camRig.snap(g.player); }
+  // a quick look at something that just changed in the world: a shutter going up, a door
+  cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
+
+  // swallow, swell, burst. Returns a function of (dt, t) to call from the shot's camera; the beat lasts 3.4 s
+  morph(form, from) {
+    const g = this.g, M = g.moxie, col = FORM_INFO[form][2]; let st = 0; this.orbM.material.color.setHex(col).multiplyScalar(2); this.halo.material.color.setHex(col);
+    return (dt, t) => {
+      if (t < 0.75) { const k = ease(t / 0.75); this.orb.visible = true; this.orb.position.copy(from).lerp(this.mox, k); this.orb.position.y += Math.sin(k * Math.PI) * 0.9; this.orb.rotation.y += dt * 6; this.park(); M.setMood('wow', 0.3); return; }
+      if (t < 2.05) {
+        const k = (t - 0.75) / 1.3; if (st < 1) { st = 1; this.orb.visible = false; g.audio.tone(420, 120, 0.18, 'sine', 0.2); g.audio.tone(110, 520, 1.25, 'sawtooth', 0.05, 0.1); M.squash.kick(4); }
+        this.park(k * 0.35); M.group.position.x += (Math.random() - 0.5) * 0.07 * k; M.group.position.z += (Math.random() - 0.5) * 0.07 * k; M.group.scale.setScalar(1 + 0.42 * k * k + Math.sin(t * 40) * 0.03 * k); M.setMood('dizzy', 0.2);
+        if (Math.random() < 0.7) { const a = Math.random() * 6.28, r = 1.7, p = M.group.position.clone().add(V3(Math.cos(a) * r, (Math.random() - 0.3) * 1.5, Math.sin(a) * r)); g.fx.spawn(p, M.group.position.clone().sub(p).multiplyScalar(2.6), col, 0.38, 1.3, 0, 1); }
+        return;
+      }
+      if (st < 2) { st = 2; M.group.scale.setScalar(1); M.setForm(form); M.setMood('wow', 1.6); M.squash.kick(5); g.cine.flash(col); g.audio.transform(form); g.audio.bigCollect(); g.fx.addShake(0.45); g.fx.burst(M.group.position, [col, 0xffffff, 0xffd23f], 46, 9, { up: 1.2 }); g.fx.ring(this.mox.clone().setY(this.mox.y - 0.38), col, 6); g.input.rumble(0.6, 1, 320); }
+      this.park(Math.max(0, 0.35 * (1 - (t - 2.05) * 2.4)));
+    };
+  }
+  // past the morph beat (even if A skipped it early) she's the new shape
+  sure(form) { const M = this.g.moxie; this.orb.visible = false; M.group.scale.setScalar(1); if (M.form !== form) M.setForm(form, true); }
+  // the camera for a morph: slow push while she swells, a jolt back on the burst
+  morphCam(t, dir, dist = 2.5) { const k = t < 2.05 ? 1 - 0.32 * clamp((t - 0.4) / 1.6, 0, 1) : 0.78 + 0.3 * Math.min(1, (t - 2.05) * 3); this.g.cine.frame(this.mox.clone().add(V3(0, 0.12, 0)), dir, dist * k, 0.18, 0); }
+  got(form) { const g = this.g; g.unlock(form); }
+
+  // ================================================================ ACT 1
+  meetMoe() {
+    const g = this.g, moe = g.entities.moe, m = moe.p, e = g.entities, big = e.enemies.find((q) => q.kind === 'bulwark'), bell = this.bell; g.missions.s.moe = 'unseen';
+    this.stage(m.clone().add(V3(3.7, 0, -0.2)), -Math.PI / 2, m.clone().add(V3(3.5, 0, 1.25))); const face = m.clone().add(V3(0.35, 2.12, 0)); let dings = 0;
+    g.cine.play({ id: 'a1_meet', lines: [[MOE, 'HEY! You! The kid with the bouncy thing! C\'mere. ...Please.'], [K, 'Huh. Nobody ever says please to me.', { pose: 'shrug' }], [MOE, 'Name\'s Moe. I collect doorbells. Two thousand, one hundred and nine of \'em. Rang every one myself.'], [MOE, 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL.', { t: 5 }], [MOE, 'You and your pal look like trouble. So go be trouble at THEM.'], [X, '*BOING!*', { t: 1.4, sfx: 'boing' }], [K, 'She says we\'d love to.', { pose: 'point' }]],
+      camera: (dt, i, t) => {
+        this.park(i === 5 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); g.tod.film(i === 3 ? 1 : null, 0.9); bell.visible = i === 3; bell.position.copy(big.p).add(V3(0, 3.35 + Math.abs(Math.sin(t * 5)) * 0.12, 0)); bell.rotation.y = t * 1.6; if (i === 3) { big.md.g.rotation.y = Math.PI + 0.5; if (Math.random() < 0.12) g.fx.burst(bell.position, 0xffe9a0, 2, 1.5); }
+        if (i === 0) g.cine.frame(face, V3(1, 0.02, 0.42).normalize(), 3.1, 0, t, 0.05); else if (i === 2) { if (t > 0.9 + dings * 0.62 && dings < 5) { g.audio.tone([988, 784, 1175, 660, 880][dings], [988, 784, 1175, 660, 880][dings], 0.6, 'sine', 0.08); dings++; } g.cine.glide([m.clone().add(V3(2.6, 1.7, -4.6)), m.clone().add(V3(-1.6, 1.7, -2.6)), m.clone().add(V3(2.9, 1.9, -2.4)), m.clone().add(V3(-0.8, 1.9, -0.9))], t, 5); }
+        else if (i === 3) { const at = big.p.clone().add(V3(0, 2.6, 0)); g.cine.glide([at.clone().add(V3(5.4, 0.4, -7.6)), at.clone().add(V3(0, -0.4, 0)), at.clone().add(V3(2.6, 0.7, -4.2)), at.clone().add(V3(0, 0.5, 0))], t, 4.6); }
+        else if (i === 4) g.cine.frame(face.clone().add(V3(0, -0.45, 0)), V3(1, -0.08, -0.35).normalize(), 3.9, 0, t); else if (i === 5) g.cine.frame(this.mox.clone().add(V3(0, 0.15, 0)), V3(-0.8, 0.1, 0.5).normalize(), 1.9, 0.1, t); else g.cine.frame(this.head(), V3(-0.8, 0.02, 0.5).normalize(), 2.0, 0.05, t);
+      },
+      onDone: () => { g.tod.film(null); this.end(); g.missions.s.moe = 'active'; g.save(); g.hud.toast('Mission: DOORBELL HEIST', 'good'); } });
+  }
+
+  yard() {
+    const g = this.g, e = g.entities, P = g.player, big = e.enemies.find((q) => q.kind === 'bulwark' && q.alive), sc = e.enemies.filter((q) => q.kind === 'scrapper' && q.alive).sort((a, b) => a.p.distanceTo(P.pos) - b.p.distanceTo(P.pos))[0]; g.missions.s.yard = true; if (!big || !sc) return;
+    P.vel.set(0, 0, 0); const to = big.p.clone().sub(P.pos).setY(0).normalize(), sd = V3(to.z, 0, -to.x), was = big.md.g.rotation.y, byaw = Math.atan2(-to.x, -to.z); let thud = 0; P.yaw = Math.atan2(to.x, to.z);
+    g.cine.play({ id: 'a1_yard', lines: [['Scrapper', '*bzzt* Skater. *bzzt* Skater with a BALL.', { t: 2.6 }], ['~', '', { t: 2.8 }], ['The Bulwark', 'BALL. BOSS-MAN WANT BALL.', { t: 2.6 }], [K, 'Moe said "junkyard". Moe did NOT say "tank".', { t: 2.8, pose: 'wary' }]],
+      camera: (dt, i, t) => {
+        const G = big.md.g; if (i === 0) { sc.md.g.rotation.y = Math.atan2(P.pos.x - sc.p.x, P.pos.z - sc.p.z); sc.md.g.position.y = sc.p.y + Math.abs(Math.sin(t * 11)) * 0.12; }
+        const roll = i === 0 ? 0 : i === 1 ? ease(Math.min(1, t / 2.5)) : 1; G.rotation.y = byaw; G.position.copy(big.p).addScaledVector(to, 5 * (1 - roll)); if (i === 1 && t > 0.35 + thud * 0.5 && thud < 4) { thud++; g.fx.addShake(0.3); g.audio.tone(70, 34, 0.3, 'square', 0.14); g.audio.clank(); g.fx.dust(G.position.clone(), 5); g.input.rumble(0.5, 0.3, 120); } big.md.eye.material.color.set(i >= 2 && Math.sin(t * 14) > 0 ? 0xff9090 : 0xff3d3d);
+        if (i === 0) g.cine.frame(sc.p.clone().add(V3(0, 0.55, 0)), to.clone().negate().addScaledVector(sd, 0.4).normalize(), 2.4, 0.15, t); else if (i === 1) g.cine.glide([big.p.clone().addScaledVector(to, -5.5).addScaledVector(sd, 2).setY(big.p.y + 0.5), big.p.clone().add(V3(0, 1.8, 0)), big.p.clone().addScaledVector(to, -4.6).addScaledVector(sd, 1.6).setY(big.p.y + 0.45), big.p.clone().add(V3(0, 1.9, 0))], t, 2.6); else if (i === 2) g.cine.frame(big.p.clone().add(V3(0, 1.75, 0)), to.clone().negate().addScaledVector(sd, -0.35).normalize(), 3.6, -0.5, t, 0.12); else g.cine.frame(this.head(), to.clone().addScaledVector(sd, 0.45).normalize(), 2.1, 0.1, t);
+      },
+      onDone: () => { big.md.g.position.copy(big.p); big.md.g.rotation.y = was; g.camRig.snap(P); g.camRig.yaw = P.yaw; g.cine.title('THE BULWARK', 'Make it charge a wall, then pounce'); g.save(); } });
+  }
+
+  spring() {
+    const g = this.g, moe = g.entities.moe, m = moe.p, bell = this.bell, hand = m.clone().add(V3(1.25, 1.35, 0.95));
+    this.stage(m.clone().add(V3(3.9, 0, -0.6)), -Math.PI / 2, m.clone().add(V3(3.0, 0, 1.5))); const face = m.clone().add(V3(0.35, 2.12, 0)), morph = this.morph('rubber', hand); let hop = 0, last = 0;
+    g.cine.play({ id: 'a1_spring', lines: [[MOE, '*ding-dong* ...Oh, that\'s the stuff. That\'s the stuff right there.', { t: 3.6 }], [MOE, 'A deal\'s a deal. One SPRING CORE. Pulled it outta a pogo stick the size of a bus.', { t: 4 }], ['~', '', { t: 3.5 }], ['~', '', { t: 3.6 }], [K, 'That is the best thing that has EVER happened.', { t: 2.6, pose: 'celebrate' }], [MOE, 'And kid? Something up on that construction tower\'s been humming all week. HEAVY-sounding hum.', { t: 4.4 }]],
+      camera: (dt, i, t) => {
+        if (i < 2) this.park(); bell.visible = i === 0; if (i === 0) { bell.position.copy(hand).add(V3(-0.1, 0.05, 0)); bell.rotation.y += dt * 1.4; }
+        if (i === 0 && !hop) { hop = 1; g.audio.tone(988, 988, 0.6, 'sine', 0.16); g.audio.tone(784, 784, 0.9, 'sine', 0.16, 0.34); }
+        if (i === 1) { this.orb.visible = true; this.orbM.material.color.setHex(0xff4fa3).multiplyScalar(2); this.halo.material.color.setHex(0xff4fa3); this.orb.position.copy(hand).add(V3(0, 0.12 + Math.sin(t * 4) * 0.05, 0)); }
+        if (i > 2) this.sure('rubber'); if (i === 2) morph(dt, t); // …then up off the awning, off Moe's hat, and back
+        if (i === 3) { const path = [[0, 0, 0], [-0.6, 3.6, -0.3], [-2.85, 2.75, -1.5], [-1.2, 4.9, -0.7], [0, 0, 0], [0, 1.5, 0], [0, 0, 0]], at = [0, 0.55, 1.05, 1.7, 2.4, 2.75, 3.1]; let k = 0; while (k < at.length - 2 && t > at[k + 1]) k++; const u = clamp((t - at[k]) / (at[k + 1] - at[k]), 0, 1), a = path[k], b = path[k + 1], up = b[1] > a[1], y = a[1] + (b[1] - a[1]) * (up ? 1 - (1 - u) ** 2 : u * u); this.park(y, this.mox.clone().add(V3(a[0] + (b[0] - a[0]) * u, 0, a[2] + (b[2] - a[2]) * u))); if (k !== last) { last = k; if (k % 2 === 0) { g.audio.bounce?.('rubber', 9); g.moxie.squash.kick(9); g.fx.burst(g.moxie.pos, 0xff4fa3, 10, 4); g.fx.addShake(0.12); } } }
+        if (i > 3) this.park();
+        if (i === 0) g.cine.frame(face.clone().add(V3(0, -0.15, 0.15)), V3(1, 0, 0.55).normalize(), 2.9, 0.05, t); else if (i === 1) g.cine.frame(hand.clone().add(V3(-0.3, 0.35, -0.2)), V3(1, 0.05, 0.3).normalize(), 2.6, 0, t); else if (i === 2) this.morphCam(t, V3(0.75, 0.05, 0.65).normalize()); else if (i === 3) g.cine.glide([m.clone().add(V3(8.2, 1.3, 4.6)), m.clone().add(V3(1.8, 2.4, 0.3)), m.clone().add(V3(7.6, 1.2, 4.2)), m.clone().add(V3(1.9, 2.1, 0.3))], t, 3.4); else if (i === 4) g.cine.frame(this.head(), V3(-0.85, 0.02, 0.45).normalize(), 2.1, 0.05, t); else g.cine.glide([V3(20, 5, -18), V3(66, 13, -2), V3(27, 6, -15), V3(66, 15, -3)], t, 4.4);
+      },
+      onDone: () => { this.end(); const s = g.missions.s; s.moe = 'done'; s.tower = 'active'; this.got('rubber'); } });
+  }
+
+  heavy() {
+    const g = this.g, P = g.player, at = P.pos.clone(), yaw = Math.atan2(-67, 6); const f = V3(Math.sin(yaw), 0, Math.cos(yaw)), sd = V3(f.z, 0, -f.x); // facing the Galleria, across the plaza
+    this.stage(at, yaw, at.clone().addScaledVector(f, 0.9).addScaledVector(sd, 0.9)); const morph = this.morph('heavy', this.mox.clone().add(V3(0, 1.5, 0))); let clang = 0; const bx = f.clone().addScaledVector(sd, 0.4).normalize();
+    g.cine.play({ id: 'a1_heavy', lines: [['~', '', { t: 3.5 }], ['~', '', { t: 2.4 }], [K, 'Whoa. Moxie? You\'re... IRON.', { t: 2.4, pose: 'startle' }], [K, 'Hang on. The Galleria\'s got a pressure plate out front. Nobody\'s ever been heavy enough to open it.', { t: 4.4, pose: 'point' }]],
+      camera: (dt, i, t) => {
+        g.moxie.lookCam = i > 0; if (i > 0) this.sure('heavy'); if (i === 0) morph(dt, t); else if (i === 1) { const h = t < 0.5 ? Math.sin(t / 0.5 * Math.PI / 2) * 1.3 : t < 0.72 ? 1.3 * (1 - ((t - 0.5) / 0.22) ** 2) : 0; this.park(h); if (t > 0.72 && !clang) { clang = 1; g.audio.clank(); g.audio.smash(); g.audio.tone(90, 40, 0.8, 'square', 0.2); g.fx.addShake(1); g.fx.dust(this.mox.clone(), 18); g.fx.ring(this.mox.clone().add(V3(0, -0.35, 0)), 0xd9dde3, 8); g.moxie.squash.kick(-6); g.input.rumble(1, 1, 380); P.kipHop = 1; } P.pos.y = at.y + (clang ? Math.max(0, Math.sin((t - 0.76) * 7)) * 0.35 * (t < 1.21 ? 1 : 0) : 0); } else this.park();
+        if (i === 0) this.morphCam(t, bx); else if (i === 1) g.cine.glide([at.clone().addScaledVector(f, 5).addScaledVector(sd, 2.2).add(V3(0, 0.7, 0)), at.clone().addScaledVector(sd, 0.4).add(V3(0, 0.8, 0)), at.clone().addScaledVector(f, 4.4).addScaledVector(sd, 2).add(V3(0, 0.6, 0)), at.clone().addScaledVector(sd, 0.4).add(V3(0, 0.7, 0))], t, 2.4); else if (i === 2) g.cine.frame(this.head(), bx, 2.0, 0.1, t); else if (t < 1.9) g.cine.frame(this.head(1.5), f.clone().negate().addScaledVector(sd, 0.45).normalize(), 3.4, 0.7, t); else g.cine.glide([V3(-38, 7, 24), V3(-58, 2, 2), V3(-44, 5, 21), V3(-56, 1.5, 6)], t - 1.9, 4);
+      },
+      onDone: () => { P.pos.y = at.y; this.end(); const s = g.missions.s; s.tower = 'done'; s.galleria = 'active'; this.got('heavy'); g.hud.toast('Mission: OPEN THE GUTTERGLOW GALLERIA', 'good'); } });
+  }
+
+  sticky(name, after) {
+    const g = this.g, P = g.player, R = g.entities.recover, c = R.p.clone(), to = V3(0, 0, 1), kip = c.clone().addScaledVector(to, -2.9); // (the open side of the room at his back, so the camera has somewhere to go)
+    kip.y = P.pos.y; const sd = V3(to.z, 0, -to.x);
+    this.stage(kip, Math.atan2(to.x, to.z), kip.clone().addScaledVector(sd, 1.2).addScaledVector(to, 0.5)); const morph = this.morph('sticky', c.clone().add(V3(0, 0.8, 0))); let stuck = -1;
+    g.cine.play({ id: 'a1_sticky', lines: [[K, `The ${name}! Still glowing!`, { t: 2.6, pose: 'point' }], ['~', '', { t: 3.5 }], ['~', '', { t: 3.2, pose: 'startle' }], [K, 'Gross. Amazing. GROSS-amazing.', { t: 2.6, pose: 'shrug' }], [K, 'Hey. That sign gantry over the canal\'s got hooks on it...', { t: 3, pose: 'point' }]],
+      camera: (dt, i, t) => {
+        R.g.visible = i === 0; if (i > 1) this.sure('sticky'); if (i === 0) this.park(); else if (i === 1) morph(dt, t); else if (i === 2) { const h = kip.clone().addScaledVector(sd, 0.45).addScaledVector(to, 0.2), S = [[h, 1.2], [kip.clone().addScaledVector(sd, 1.9), 1.7], [kip.clone().addScaledVector(sd, 0.6), 2.7]], k = Math.min(2, Math.floor(t / 0.85)), u = ease(Math.min(1, (t - k * 0.85) / 0.22)), a = k ? S[k - 1] : [this.mox, 0], b = S[k]; const p = a[0].clone().lerp(b[0], u); p.y = kip.y + a[1] + (b[1] - a[1]) * u; g.moxie.pos.copy(p); g.moxie.vel.set(0, 0, 0); g.moxie.group.position.copy(p); if (k !== stuck && u > 0.9) { stuck = k; g.audio.noise(0.16, 500, 0.3, 'lowpass'); g.audio.tone(220, 90, 0.14, 'sine', 0.16); g.moxie.squash.kick(-7); g.fx.burst(p, 0x9be22d, 12, 3); } } else this.park();
+        if (i === 0) g.cine.frame(kip.clone().lerp(c, 0.45).setY(kip.y + 0.95), sd.clone().negate().addScaledVector(to, -0.25).normalize(), 4.2, 0.55, t); /* side on: him, and the thing itself, glowing */ else if (i === 1) this.morphCam(t, to.clone().addScaledVector(sd, 0.2).normalize(), 2.4); else if (i === 2) g.cine.frame(kip.clone().addScaledVector(sd, 0.7).add(V3(0, 1.35, 0)), to.clone().addScaledVector(sd, 0.75).normalize(), 3.0, -0.1, t); else g.cine.frame(this.head(), to.clone().addScaledVector(sd, i === 3 ? 0.4 : -0.45).normalize(), 1.9, 0.05, t);
+      },
+      onDone: () => { R.g.visible = false; this.end(); after(); } });
+  }
+
+  lot() {
+    const g = this.g, P = g.player, kk = V3(-74, 0, 70), at = V3(-72, 0, 66.4);
+    this.stage(at, -0.5, at.clone().add(V3(1.2, 0, 0.7)));
+    g.cine.play({ id: 'a1_lot', lines: [['~', '', { t: 3.4 }], [K, '"Night Shift Social Club. Ironworks Number Nine. Families welcome."', { t: 4.2, pose: 'read' }], [K, 'Somebody used to have a really good time here. Lots of somebodies.', { t: 3.4 }], [X, '*chirp chirp!*', { t: 1.4, sfx: 'chirp' }], [K, 'Yeah. Let\'s build something ridiculous.', { t: 2.4, pose: 'point' }]],
+      camera: (dt, i, t) => { this.park(i === 3 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); if (i === 0) g.cine.glide([V3(-58, 9, 58), V3(-78, 0.5, 78), V3(-62, 5, 61), V3(-76, 0.8, 74)], t, 3.6); else if (i === 1) g.cine.frame(kk.clone().add(V3(0, 2.35, 0)), V3(0.25, -0.05, -1).normalize(), 3.4, 0, t, 0.1); else if (i === 3) g.cine.frame(this.mox.clone(), V3(-0.2, 0.1, 1).normalize(), 1.8, 0.1, t); else g.cine.frame(this.head(), V3(i === 2 ? -0.7 : 0.1, 0.03, 0.8).normalize(), 2.0, 0.05, t); },
+      onDone: () => { this.end(); g.hud.toast('Press {build} at the kiosk (or anywhere in the lot) to build'); void P; } });
+  }
+
+  // ================================================================ ACT 2
+  crystal(at, after) {
+    const g = this.g, L = g.lux, kip = at.clone().add(V3(-2.7, 0, 0.2)), hold = at.clone().add(V3(-0.75, 1.35, 0.35)); this.stage(kip, Math.PI / 2, at.clone().add(V3(-2.3, 0, 1.7)));
+    const morph = this.morph('crystal', hold), face = at.clone().add(V3(0, 1.72, 0)), FD = V3(-1, 0, 0.45).normalize(), KD = V3(0.85, 0.03, 0.45).normalize(), sh = L.shutterM.position;
+    g.cine.play({ id: 'a2_crystal', lines: [[F, 'Eep! ...Sorry. I startle. It\'s a moth thing. Also the dark. Mostly the dark.', { t: 3.8 }], [F, 'We made every neon sign in Scrap City, right in there. Then the power died, and the shutter locked itself.', { t: 4.6 }], [F, 'One old searchlight still burns. Bend its beam into three photocells and the doors will open.', { t: 4.4 }], [K, 'Bend light. With what?', { t: 1.8, pose: 'shrug' }], [F, 'With THIS. The prism from the lighthouse lamp. The last one in the world. It\'s terribly, terribly fraj--', { t: 4 }], ['~', '', { t: 3.5 }], [F, '...Your ball ate it.', { t: 2.2 }], [X, '*tink!*', { t: 1.4 }], [F, 'Well. Ride it into the beam, then. And PLEASE don\'t drop it.', { t: 3 }]],
+      camera: (dt, i, t) => {
+        if (i > 5) this.sure('crystal'); if (i === 5) morph(dt, t); else this.park(i === 7 ? Math.abs(Math.sin(t * 6)) * 0.25 : 0); if (i === 4) { this.orb.visible = true; this.orbM.material.color.setHex(0x9fe8ff).multiplyScalar(2); this.halo.material.color.setHex(0x9fe8ff); this.orb.position.copy(hold); this.orb.rotation.y += dt * 2; } if (i === 7 && !this._tink) { this._tink = 1; g.audio.tone(2093, 2093, 0.7, 'sine', 0.1); }
+        if (i === 1) g.cine.glide([sh.clone().add(V3(-13, 2.2, 7)), sh.clone().add(V3(0, 1, 0)), sh.clone().add(V3(-9, 1, 4)), sh.clone().add(V3(0, 0.4, 0))], t, 4.6); else if (i === 2) g.cine.glide([V3(52, 5, -31), V3(66, 1.6, -39), V3(56, 4, -32), V3(70, 1.6, -38)], t, 4.6); else if (i === 3) g.cine.frame(this.head(), KD, 1.9, 0.05, t); else if (i === 5) this.morphCam(t, V3(0.55, 0.05, 0.85).normalize()); else if (i === 7) g.cine.frame(this.mox.clone(), V3(0.4, 0.08, 1).normalize(), 1.7, 0.1, t); else g.cine.frame(i === 4 ? hold.clone().add(V3(0.25, 0.2, -0.1)) : face, FD, i === 4 ? 1.9 : i === 6 ? 1.6 : 2.4, 0, t);
+      },
+      onDone: () => { this._tink = 0; this.end(); after(); this.got('crystal'); g.hud.toast('In the beam, hold {manual} to stand still and aim. Mirrors turn with {grab}'); } });
+  }
+
+  grimWake(boss, after) {
+    const g = this.g, P = g.player, B = boss.pos.clone(), to = B.clone().sub(P.pos).setY(0).normalize(), sd = V3(to.z, 0, -to.x), M = g.moxie; P.vel.set(0, 0, 0); P.yaw = Math.atan2(to.x, to.z); if (M.state !== 'ridden') { M.state = 'rest'; this.mox = P.pos.clone().addScaledVector(sd, 1.3).add(V3(0, 0.42, 0)); } const mine = M.state === 'rest'; let clunk = 0, roar = 0;
+    g.cine.play({ id: 'a2_grim', lines: [['~', '', { t: 3.4, pose: 'wary' }], [K, 'That pile of lamp posts is... breathing.', { t: 2.8, pose: 'wary' }], ['~', '', { t: 3.8 }], [X, '*!!!*', { t: 1.3, sfx: 'ask' }], [K, 'It\'s been drinking the whole city\'s power. Okay. Big feet, little caps. Moxie? Get HEAVY.', { t: 4.2, pose: 'point' }]],
+      camera: (dt, i, t) => {
+        const step = i === 0 ? [0.7, 1.4, 2.1].filter((q) => t > q).length : 3; if (step > clunk) { clunk = step; g.audio.tone(90, 45, 0.35, 'square', 0.14); g.audio.noise(0.12, 1800, 0.12, 'bandpass'); } g.tod.film(0.75, [1, 0.6, 0.3, 0.06][step]); if (mine) this.park(i === 3 ? Math.abs(Math.sin(t * 12)) * 0.15 : 0);
+        if (i >= 2) { boss.phase = 'rising'; boss.t += dt; boss.pose(dt); if (!roar) { roar = 1; g.audio.tone(48, 130, 2.4, 'sawtooth', 0.24); g.audio.tone(62, 90, 2.6, 'square', 0.1); } if (i === 2) { if (Math.random() < 0.35) g.fx.dust(B.clone().add(V3((Math.random() - 0.5) * 5, 0.1, (Math.random() - 0.5) * 5)), 2); if (Math.random() < 0.12) g.fx.addShake(0.35); } }
+        if (i === 0) { const h = this.head(1.3), a = this.clear(h, h.clone().addScaledVector(to, 2.6).addScaledVector(sd, 0.9).add(V3(0, 0.1, 0))), b = this.clear(h, h.clone().addScaledVector(to, 3.6).addScaledVector(sd, 1.2)); g.cine.glide([a, h.clone().addScaledVector(to, -9).add(V3(0, 2.6, 0)), b, h.clone().addScaledVector(to, -9).add(V3(0, 1.9, 0))], t, 3.4); } else if (i === 2) g.cine.glide([B.clone().addScaledVector(to, -9).addScaledVector(sd, 3).setY(0.7), B.clone().setY(2.4), B.clone().addScaledVector(to, -10.5).addScaledVector(sd, 2.4).setY(0.6), B.clone().setY(5.4)], t, 3.2); else if (i === 3 && mine) g.cine.frame(this.mox.clone(), to.clone().addScaledVector(sd, 0.2).normalize(), 1.7, 0.1, t); else g.cine.frame(this.head(), to.clone().addScaledVector(sd, i === 1 ? -0.4 : -0.55).normalize(), i === 1 ? 2.0 : 2.3, 0.05, t);
+      },
+      onDone: () => { g.tod.film(null); if (mine) this.end(); else g.camRig.snap(P); g.camRig.yaw = P.yaw; g.cine.title('GRIMLAMP', 'It drinks the lights'); after(); } });
+  }
+
+  lightsBack(boss, after) {
+    const g = this.g, P = g.player, B = boss.pos.clone(); let on = 0; const out = V3(-0.4, 0, -1).normalize(); if (P.mode !== 'foot') P.setMode('foot', true); this.stage(B.clone().addScaledVector(out, 5), Math.atan2(out.x, out.z), B.clone().addScaledVector(out, 5.3).add(V3(1.3, 0, 0)));
+    g.cine.play({ id: 'a2_lights', lines: [[K, '...and STAY unplugged.', { t: 2.2, pose: 'point' }], ['~', '', { t: 6 }], [X, '*ting!*', { t: 1.6 }], [F, '(crackling over a radio) Kip? KIP! Every light in the city just came back at once! Was that YOU?', { t: 4.4 }], [K, 'Mostly Moxie.', { t: 2, pose: 'shrug' }]],
+      camera: (dt, i, t) => {
+        this.park(i === 2 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); const T = [1.0, 1.7, 2.3, 2.8, 3.2, 3.5], n = i === 0 ? 0 : i === 1 ? T.filter((q) => t > q).length : 6; if (n > on) { on = n; g.audio.tone(130 + n * 34, 130 + n * 34, 0.3, 'square', 0.05); g.audio.tone(392 * 2 ** (n * 2 / 12), 392 * 2 ** (n * 2 / 12), 0.9, 'triangle', 0.07); g.audio.noise(0.1, 2400, 0.1, 'bandpass'); if (n === 6) { g.audio.bigCollect(); g.cine.flash(0xffe9b0, 0.35); } }
+        g.tod.film(1, [0.05, 0.2, 0.36, 0.52, 0.7, 0.86, 1.15][n]);
+        if (i === 1) g.cine.glide([V3(3, 9, 33), V3(-3, 5.5, -20), V3(1, 13.5, 40), V3(-3, 6, -20)], t, 6); else if (i === 2) g.cine.frame(this.mox.clone(), out.clone().add(V3(0.3, 0.1, 0)).normalize(), 1.8, 0.1, t); else g.cine.frame(this.head(), out.clone().add(V3(i === 3 ? -0.5 : 0.45, 0.03, 0)).normalize(), i === 3 ? 2.6 : 2.0, 0.05, t);
+      },
+      onDone: () => { g.tod.film(null); g.tod.lightsBack(); g.tod.set('night', true); this.end(); after(); } });
+  }
+
+  update(dt) {
+    const g = this.g, s = g.missions.s, P = g.player; void dt;
+    // through the junkyard gate for the first time
+    if (s.moe === 'active' && !s.yard && g.state === 'play' && !g.dlg && !g.cine.on && P.grounded && P.pos.z > 49 && P.pos.z < 90 && P.pos.x > -18 && P.pos.x < 40 && P.pos.y < 2) this.yard();
+  }
+}
+return { FORM_INFO, Scenes };
+})();
+
 // ---- js/gilding.js
 const __m_gilding = (function () {
 "use strict";
@@ -22485,6 +22748,7 @@ const { Traffic } = __m_traffic;
 const { Skate } = __m_skate;
 const { Hoops } = __m_hoops;
 const { Scenery } = __m_scenery;
+const { Scenes, FORM_INFO } = __m_scenes;
 const { Gilding } = __m_gilding;
 const { Act3 } = __m_act3;
 const { Works } = __m_works;
@@ -22570,7 +22834,7 @@ class Game {
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
-    this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
+    this.scenes = new Scenes(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -22817,19 +23081,11 @@ class Game {
   recoverPiece(piece, name) {
     this.playground.give(piece);
     this.celebrate(); this.audio.bigCollect(); this.fx.burst(this.player.pos.clone().add(new THREE.Vector3(0, 1, 0)), [0x3ff2d6, 0xffd23f], 40, 6);
-    this.dialog([
-      ['Kip', `The ${name}! Still glowing!`],
-      ['Moxie', '*chirp!* (Moxie swallows it whole. It\'ll be waiting at The Playground.)'],
-      ['Moxie', '*hic!* (Moxie goes green and gloopy. It sticks to Kip\'s hand... then to the wall... then to the ceiling.)'],
-      ['Kip', 'Gross. Amazing. Gross-amazing. Hey, that sign gantry over the canal has hooks on it...'],
-    ], () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); setTimeout(() => this.unlock('sticky'), 2500); this.save(); });
+    this.scenes.sticky(name, () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); this.unlock('sticky'); });
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = { rubber: '{form2}', heavy: '{form3}', sticky: '{form4}', crystal: '{form5}' }[form];
-    this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
-      : form === 'crystal' ? `CRYSTAL FORM unlocked! Press ${key} to ride the gem: hold {jump} to glide, {manual} to stand and aim. Land soft!`
-      : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
+    this.cine.title(FORM_INFO[form][0], FORM_INFO[form][1], 'form'); // the name, and the button
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
   }
@@ -23175,7 +23431,7 @@ class Game {
     this.ambient.update(dt);
     this.townsfolk.update(dt);
     this.reservoir.update(dt);
-    this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
+    this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);
     this.tags.update(dt);
     this.diy.update(dt);

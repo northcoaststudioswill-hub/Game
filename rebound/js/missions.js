@@ -96,33 +96,17 @@ export class Missions {
     if (g.lux?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
-        g.dialog([
-          ['Moe Grubbins', 'Hrrmph! A customer! Or a burglar. You got the look of both.'],
-          ['Kip', '...'],
-          ['Moe Grubbins', 'Name\'s Moe. I collect doorbells. Rang every one myself. Two thousand, one hundred and nine of \'em.'],
-          ['Moe Grubbins', 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel: my GOLDEN DOORBELL.'],
-          ['Moe Grubbins', 'You and your bouncy little pal there look like trouble. Go be trouble at THEM. South, past the plaza.'],
-          ['Moe Grubbins', 'Bounce on their heads ({jump}), spin \'em silly ({trick}), or just ride right through \'em fast. The big armored one? Make it hit a wall, then pounce.'],
-        ], () => { s.moe = 'active'; g.save(); g.hud.toast('Mission: Doorbell Heist'); });
+        g.scenes.meetMoe();
       } else if (s.moe === 'active') {
         g.dialog([['Moe Grubbins', 'Still no doorbell? Junkyard\'s south. Big rusty fence. Can\'t miss it. I mean, you could. Don\'t.']]);
       } else if (s.moe === 'return') {
-        g.dialog([
-          ['Moe Grubbins', '*ding-dong* ...Oh, that\'s the stuff. That\'s the stuff right there.'],
-          ['Moe Grubbins', 'A deal\'s a deal. Here — a SPRING CORE. Pulled it outta a pogo stick the size of a bus.'],
-          ['Moxie', '*boing?*'],
-          ['Moe Grubbins', 'Feed it to the ball. Now it bounces like a rumor. Hold {jump} as you land to bounce sky-high.'],
-          ['Moe Grubbins', 'And kid — something up on that construction tower east of here has been humming all week. Heavy-sounding hum. Go look.'],
-        ], () => {
-          s.moe = 'done'; s.tower = 'active';
-          g.unlock('rubber');
-        });
+        g.scenes.spring();
       } else {
         const lines = [
           ['Moe Grubbins', 'Every doorbell has a voice. Most of \'em say "ding". Some say "dong". One time one said "Gerald".'],
           ['Moe Grubbins', 'The Galleria\'s been shuttered since the arcade flooded. Shutter opens on a pressure plate in the parking lot. Weight, kid. Real weight.'],
           ['Moe Grubbins', 'I don\'t live in the fridge. I SLEEP in the fridge. Big difference. Huge.'],
-          ['Moe Grubbins', 'That junkyard lot down south-west? Used to be your granddad\'s. Make it something.'],
+          ['Moe Grubbins', 'That lot down south-west? The Ironworks night shift used to barbecue there. Good people. LOUD people. Make it something.'],
         ];
         g.dialog([lines[(this._moeIdx = ((this._moeIdx || 0) + 1)) % lines.length]]);
       }
@@ -165,11 +149,7 @@ export class Missions {
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
       s.playgroundHint = 2;
-      g.dialog([
-        ['Kip', 'Granddad\'s old lot. Junk everywhere.'],
-        ['Moxie', '*chirp chirp!* (Moxie bounces toward the toolbox kiosk.)'],
-        ['Kip', 'We could build something here. Something ridiculous.'],
-      ], () => g.hud.toast('Press {build} at the kiosk (or anywhere in the lot) to build'));
+      g.scenes.lot();
     }
   }
   endChallenge() {
@@ -203,14 +183,10 @@ export class Missions {
     }
     if (name === 'heavyCore') {
       g.celebrate();
-      g.dialog([
-        ['Moxie', '*gulp* ... *CLUNK*'],
-        ['Kip', 'Whoa. You\'re... heavy. Like, iron heavy.'],
-        ['Moxie', '(HEAVY FORM: roll downhill like a wrecking ball, press {form3} in the air then {grind} to slam down. Smashes cracked floors.)'],
-      ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
+      g.scenes.heavy();
     }
     if (name === 'slab') g.save();
     if (name === 'substation' || name === 'cistern' || name === 'shed') { g.celebrate(); g.save(); }
-    if (name === 'plateLatched') g.save();
+    if (name === 'plateLatched') { g.save(); g.scenes.cut([V3(-45, 2, 13), V3(-57, 2.4, 1), V3(-48, 1.5, 8), V3(-58, 2.8, 0)], 3, () => g.audio.gate?.()); }
   }
 }

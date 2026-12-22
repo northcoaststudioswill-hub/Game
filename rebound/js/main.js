@@ -56,6 +56,7 @@ import { Traffic } from './traffic.js';
 import { Skate } from './skate.js';
 import { Hoops } from './hoops.js';
 import { Scenery } from './scenery.js';
+import { Scenes, FORM_INFO } from './scenes.js';
 import { Gilding } from './gilding.js';
 import { Act3 } from './act3.js';
 import { Works } from './works.js';
@@ -141,7 +142,7 @@ class Game {
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
-    this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
+    this.scenes = new Scenes(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -388,19 +389,11 @@ class Game {
   recoverPiece(piece, name) {
     this.playground.give(piece);
     this.celebrate(); this.audio.bigCollect(); this.fx.burst(this.player.pos.clone().add(new THREE.Vector3(0, 1, 0)), [0x3ff2d6, 0xffd23f], 40, 6);
-    this.dialog([
-      ['Kip', `The ${name}! Still glowing!`],
-      ['Moxie', '*chirp!* (Moxie swallows it whole. It\'ll be waiting at The Playground.)'],
-      ['Moxie', '*hic!* (Moxie goes green and gloopy. It sticks to Kip\'s hand... then to the wall... then to the ceiling.)'],
-      ['Kip', 'Gross. Amazing. Gross-amazing. Hey, that sign gantry over the canal has hooks on it...'],
-    ], () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); setTimeout(() => this.unlock('sticky'), 2500); this.save(); });
+    this.scenes.sticky(name, () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); this.unlock('sticky'); });
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = { rubber: '{form2}', heavy: '{form3}', sticky: '{form4}', crystal: '{form5}' }[form];
-    this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
-      : form === 'crystal' ? `CRYSTAL FORM unlocked! Press ${key} to ride the gem: hold {jump} to glide, {manual} to stand and aim. Land soft!`
-      : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
+    this.cine.title(FORM_INFO[form][0], FORM_INFO[form][1], 'form'); // the name, and the button
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
   }
@@ -746,7 +739,7 @@ class Game {
     this.ambient.update(dt);
     this.townsfolk.update(dt);
     this.reservoir.update(dt);
-    this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
+    this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);
     this.tags.update(dt);
     this.diy.update(dt);

@@ -116,7 +116,7 @@ function paperTex(s) {
   if (s.id === 'kip') {
     g.font = '700 20px "Comic Sans MS", "Segoe Print", cursive'; g.fillText("KIP'S LIST", 36, 32);
     g.font = '15px "Comic Sans MS", "Segoe Print", cursive';
-    ['1. real board', '2. skate EVERY spot', '3. win the Crown', '4. whose hoodie??'].forEach((t, i) => g.fillText(t, 34, 72 + i * 36));
+    ['1. real board', '2. skate EVERY spot', '3. win the Crown'].forEach((t, i) => g.fillText(t, 34, 72 + i * 36)); g.font = '700 21px "Comic Sans MS", "Segoe Print", cursive'; g.fillText('4. whose hoodie??', 34, 186); g.strokeStyle = '#ff4fa3'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(52, 195); g.lineTo(196, 193); g.stroke();
     g.strokeStyle = '#ff4fa3'; g.lineWidth = 3; g.beginPath(); g.arc(150, 247, 22, 0, 7); g.stroke();
   } else {
     g.font = FONT(22); g.textAlign = 'center'; wrap(g, s.head, 110, 34, 200, 24);

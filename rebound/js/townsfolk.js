@@ -173,7 +173,7 @@ export class Townsfolk {
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.hop -= dt; p.cheer -= dt;
       // draw
-      const cx = cam.x - wx, cz = cam.z - wz, dd = cx * cx + cz * cz; if (dd > DRAW * DRAW) continue;
+      const cx = cam.x - wx, cz = cam.z - wz, dd = cx * cx + cz * cz; if (dd > DRAW * DRAW || (dd < 200 && g.cine?.blocks(wx, wz))) continue;
       if (dd > 400) far.push(p); else this.pose(p, vis++, t); // the near ones fill the front slots: only they get an ink outline
     }
     near = vis; for (const p of far) this.pose(p, vis++, t);

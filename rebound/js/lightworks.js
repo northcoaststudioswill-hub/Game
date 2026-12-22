@@ -82,7 +82,9 @@ export class Lightworks {
     B.add(new THREE.CircleGeometry(0.44, 18).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d0 }), 56.16, BEAM_Y + 0.05, -55);
     // photocells: glass domes on short posts, each with a lamp that latches on
     this.cells = RECV.map((p, i) => {
-      B.cyl(p.x, 0, p.z, 0.22, BEAM_Y - 0.2, dark, { seg: 10, collide: false });
+      // a brass eye on a stand: a drum, a yellow ring round the lens, a hood and a target plate, so it reads as a machine
+      B.cyl(p.x, 0, p.z, 0.62, 0.14, dark, { seg: 16, collide: false }); B.cyl(p.x, 0.1, p.z, 0.3, BEAM_Y - 0.2, dark, { seg: 12, collide: false });
+      { const br = toon(0xf2c230); B.add(new THREE.TorusGeometry(0.52, 0.07, 8, 26).rotateX(Math.PI / 2), br, p.x, BEAM_Y - 0.06, p.z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B.add(new THREE.BoxGeometry(0.09, 0.62, 0.09), br, p.x + dx * 0.53, 0.3, p.z + dz * 0.53); B.add(new THREE.CylinderGeometry(0.2, 0.56, 0.2, 16), dark, p.x, BEAM_Y + 0.56, p.z); B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), dark, p.x, BEAM_Y + 0.95, p.z); }
       cw.add({ type: 'cyl', x: p.x, z: p.z, y0: 0, y1: BEAM_Y + 0.5, r: 0.5, tags: { noCam: true }, ref: { cell: i } });
       const dome = M(new THREE.SphereGeometry(0.5, 18, 12), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }), p.x, BEAM_Y, p.z);
       S.add(ol(dome, 0.02));
@@ -106,7 +108,7 @@ export class Lightworks {
     const sign = M(new THREE.PlaneGeometry(14, 2), this.signMat, fx0 - 0.05, 7.4, -47); sign.rotation.y = -Math.PI / 2; S.add(sign);
     this.bulbs = [-45, -43.5, -42].map((z) => { const b = M(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3a3440 }), fx0 - 0.25, 5.3, z); S.add(b); return b; });
     // the shutter (slides up when all three photocells are lit)
-    this.shutterM = M(new THREE.BoxGeometry(0.4, 4.5, 5), wmat(TX.get('shutter')), fx0 + 0.5, 2.25, -43.5); this.shutterM.castShadow = true; S.add(this.shutterM);
+    this.shutterM = M(new THREE.BoxGeometry(0.4, 4.5, 5), wmat(TX.get('shutterPlain')), fx0 + 0.5, 2.25, -43.5); this.shutterM.castShadow = true; S.add(this.shutterM);
     this.shutter = cw.add({ type: 'box', x: fx0 + 0.5, z: -43.5, y0: 0, y1: 4.5, hx: 0.2, hz: 2.5, ref: { shutter: true } });
     this.open = 0;
     // the prize: a crate with a goo hook painted on it, glowing on a pallet
@@ -247,7 +249,7 @@ export class Lightworks {
     this.apply();
     const n = this.litCount;
     if (n < 3) g.hud.toast(`Photocell ${n}/3 lit!`, 'good');
-    else { this.s.open = true; this.apply(); g.audio.bigCollect(); g.celebrate(); g.hud.toast('All three lit! The Lightworks shutter is rising!', 'good'); }
+    else { this.s.open = true; this.apply(); g.audio.bigCollect(); g.celebrate(); g.hud.toast('All three lit! The Lightworks is OPEN!', 'good'); const q = this.shutterM.position.clone().setY(2); g.scenes.cut([q.clone().add(V3(-9, 1.4, 4.5)), q, q.clone().add(V3(-6.5, 0.6, 2.4)), q.clone().add(V3(0, 0.4, 0))], 3, () => g.audio.gate?.()); }
     g.save();
   }
   claim() {
@@ -279,15 +281,7 @@ export class Lightworks {
     if (id !== 'flicker') return false;
     const g = this.g, s = this.s;
     if (!s.met) {
-      g.dialog([
-        ['Flicker', 'Eep! A visitor. Sorry, I startle. Moth thing. Also the dark. Mostly the dark.'],
-        ['Flicker', 'This is LUX Lightworks. We made every neon sign in Scrap City. Then the power died and the shutter locked with the good stuff inside.'],
-        ['Flicker', 'The old searchlight by the canal fence still burns. Bend that beam into the three photocells and the doors open.'],
-        ['Kip', 'Bend light. With what?'],
-        ['Flicker', 'With THIS: the prism lens from the lighthouse lamp. Cracked, but... oh. Oh no. Your ball ate it.'],
-        ['Moxie', '*tink!* (Moxie goes clear and glassy. Light wobbles through it.)'],
-        ['Flicker', 'Ride it into the beam and the beam goes where you face. Hold {manual} to stand still and aim. Mirrors turn with {grab}. And please don\'t drop it from anywhere high.'],
-      ], () => { s.met = true; g.unlock('crystal'); });
+      g.scenes.crystal(FLICKER, () => { s.met = true; });
       return true;
     }
     if (!s.open) {

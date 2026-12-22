@@ -11,7 +11,7 @@ export const FORMS = {
   ball:   { name: 'Ball',   r: 0.42, rest: 0.45, roll: 1.6, grav: 1.0,  mass: 1, color: 0x35d6e8, accent: 0xffffff, rough: 0.35, metal: 0.0 },
   board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
-  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
+  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x6f7890, accent: 0xd0702a, rough: 0.45, metal: 0.12 },
   // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
   // glass: light and floaty, precise, refracts the Lightworks beam; shatters on a hard landing
   crystal: { name: 'Crystal', r: 0.5,  rest: 0.25, roll: 2.5, grav: 0.75, mass: 1, color: 0xc4f1ff, accent: 0x7fd8ff, rough: 0.03, metal: 0.25 },
@@ -309,7 +309,7 @@ export class Moxie {
     this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
-    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && camera.position.distanceTo(this.group.position) < 2.6) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || camera.position.distanceTo(this.group.position) < 2.6)) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
     const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
     const r = this.radius * sc;
     this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');

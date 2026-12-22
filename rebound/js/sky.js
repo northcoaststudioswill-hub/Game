@@ -133,6 +133,8 @@ export class TimeOfDay {
     this.mode = mode; this.target = mode === 'night' ? 1 : 0;
     if (instant) { this.k = this.target; this.apply(); }
   }
+  // cutscenes only: hold the sky at night amount k with the city's power at p (1 = full); film(null) lets go
+  film(k, p = 1) { const was = this._film; this._film = k === null ? null : { k, p }; if (was || this._film) this.apply(); }
   // Grimlamp is down: the lights come back on and the sky goes dark, slowly
   lightsBack() { this.speed = 0.16; this.set('night'); }
 
@@ -160,12 +162,12 @@ export class TimeOfDay {
   }
 
   apply() {
-    const k = this.k * this.k * (3 - 2 * this.k), a = this.now, b = this.nowN, o = mix(this.out, a, b, k), L = this.L, W = this.W, s = this.g.scene;
+    const fl = this._film, kk = fl ? fl.k : this.k, k = kk * kk * (3 - 2 * kk), a = this.now, b = this.nowN, o = mix(this.out, a, b, k), L = this.L, W = this.W, s = this.g.scene;
     const lerp = (x, y) => x + (y - x) * k;
     LOOK.lkZen.value.copy(o.zen); LOOK.lkMid.value.copy(o.mid); LOOK.lkHor.value.copy(o.hor); LOOK.lkHorB.value.copy(o.horB); LOOK.lkLow.value.copy(o.low);
     LOOK.lkSunC.value.copy(o.sunC); LOOK.lkSunD.value.copy(o.sunD); LOOK.lkShadow.value.copy(o.shadow); LOOK.lkBounce.value.copy(o.bounce);
-    LOOK.lkFog.value.set(o.near, o.far, o.haze, o.max); const M = LOOK.lkMisc.value; M.y = o.wet; M.z = o.cloudSh; M.w = o.macro;
-    skyU.night.value = this.k; skyU.cover.value = o.cover; skyU.lit.value.copy(o.cloudLit); skyU.dark.value.copy(o.cloudDark);
+    if (this._film) LOOK.lkFog.value.set(o.near * 2, o.far * 1.7, o.haze * 0.3, o.max * 0.9); else LOOK.lkFog.value.set(o.near, o.far, o.haze, o.max); const M = LOOK.lkMisc.value; M.y = o.wet; M.z = o.cloudSh; M.w = o.macro;
+    skyU.night.value = kk; skyU.cover.value = o.cover; skyU.lit.value.copy(o.cloudLit); skyU.dark.value.copy(o.cloudDark);
     s.fog.color.copy(o.hor); if (k > 0) s.fog.color.lerp(o.mid, k * 0.8); s.fog.near = o.near; s.fog.far = o.far;
     if (s.background?.isColor) s.background.copy(s.fog.color);
     L.hemi.color.copy(o.hemiSky); L.hemi.groundColor.copy(o.hemiGround); L.hemi.intensity = o.hemi;
@@ -173,20 +175,20 @@ export class TimeOfDay {
     L.fill.color.copy(o.fill); L.fill.intensity = o.fillI; L.fill.position.set(-o.sunD.x * 60, 30, -o.sunD.z * 60);
     L.mall.intensity = o.mall;
     rimUniform.value.copy(o.rim);
-    this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - this.k);
+    this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - kk);
     // lamps: full strength, less what Grimlamp drains (a dim 35%, dipping lower in a brownout)
-    const power = 1 - this.drain * (0.65 + this.flick * 0.3);
-    W.lamp.color.setRGB(1, 0.878, 0.627).multiplyScalar(Math.max(0.25, lerp(a.lamp, b.lamp) * power));
+    const power = fl ? fl.p : 1 - this.drain * (0.65 + this.flick * 0.3), lit = fl ? Math.max(0.04, fl.p) : 1; // (a blackout takes the windows and the neon too)
+    W.lamp.color.setRGB(1, 0.878, 0.627).multiplyScalar(Math.max(fl ? 0.05 : 0.25, lerp(a.lamp, b.lamp) * power));
     W.pool.color.setRGB(1, 0.72, 0.4).multiplyScalar(lerp(a.pool, b.pool) * power);
-    for (const m of W.facades) m.emissiveIntensity = lerp(a.windows, b.windows);
-    const nk = lerp(a.neon, b.neon);
+    for (const m of W.facades) m.emissiveIntensity = lerp(a.windows, b.windows) * lit;
+    const nk = lerp(a.neon, b.neon) * lit;
     W.neon.forEach((m, i) => { if (!m.userData.base) m.userData.base = m.color.clone(); m.color.copy(m.userData.base).multiplyScalar(nk); });
     // the skyline swaps to its night texture halfway through a fade
     const nightFar = k > 0.5;
     W.far.forEach((m, i) => {
       const map = nightFar ? this.farNight : this.farDay;
       if (m.map !== map) { m.map = map; m.needsUpdate = true; }
-      if (nightFar) m.color.setScalar(1.25); else m.color.copy(this.farTint[i]);
+      if (nightFar) m.color.setScalar(1.25 * (0.02 + 0.98 * Math.min(1, lit))); else m.color.copy(this.farTint[i]);
     });
   }
 }

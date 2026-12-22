@@ -801,3 +801,16 @@ body.rolling #hud, body.rolling #touch, body.rolling #dialog { display: none !im
 body.portrait #credits { background: linear-gradient(0deg, rgba(20,12,44,.8), rgba(20,12,44,.35)); }
 .sw.skysw[data-s="dawn"] { --c: #8fd0ff; }
 @media (prefers-reduced-motion: reduce) { #fakeEnd.chew { animation: none; } }
+
+/* cutscene flash, and the slam card: a boss's name, or a new form and its button */
+#cineFlash { position: fixed; inset: 0; z-index: 22; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff, var(--c, #fff) 45%, transparent 110%); } #cineFlash.on { animation: cflash .55s ease-out; } @keyframes cflash { 0% { opacity: var(--k, .8); } 100% { opacity: 0; } }
+#slamCard { position: fixed; left: 50%; top: 31%; z-index: 24; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; width: max-content; max-width: 92vw; }
+#slamCard b { display: block; font: 400 clamp(44px, 8vw, 104px)/.95 var(--head); color: #ff5a4a; text-shadow: 5px 5px 0 var(--ink), 0 0 26px rgba(255,60,40,.5); transform: rotate(-3deg) skewX(-7deg); }
+#slamCard p { display: inline-block; margin: 12px 0 0; padding: 8px 18px; font: 700 clamp(15px, 1.7vw, 22px) var(--body); color: var(--cream); background: rgba(20,14,34,.86); border: 3px solid var(--ink); border-radius: 10px; }
+#slamCard small { display: inline-block; font: 17px var(--head); letter-spacing: 5px; color: var(--ink); background: var(--yellow); padding: 3px 14px; border: 3px solid var(--ink); transform: rotate(-3deg); margin-bottom: 6px; }
+#slamCard.form b { color: var(--cyan); text-shadow: 5px 5px 0 var(--ink), 0 0 26px rgba(63,242,214,.45); }
+#slamCard.on { animation: slamIn 3.2s cubic-bezier(.2,1.5,.4,1) both; } #slamCard.form.on { animation-duration: 5.4s; }
+@keyframes slamIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 7% { opacity: 1; transform: translate(-50%, -50%) scale(.94); } 11%, 90% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%) scale(1); } }
+body.portrait #slamCard { top: 34%; } body.cine #slamCard { display: none; } body.cine #actCard { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { #cineFlash.on { animation: none; } #slamCard.on { animation: fadeCard 3.2s both; transform: translate(-50%, -50%); } }
+#fader i { position: absolute; inset: 0; display: grid; place-content: center; font: 400 clamp(22px, 3vw, 40px) var(--head); font-style: normal; color: #fff3c4; opacity: 0; transition: opacity .35s .15s; } body.fading #fader i.on { opacity: 1; }

@@ -497,18 +497,22 @@ const makers = {
     g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.setLineDash([16, 10]); g.strokeRect(6, 6, 244, 244);
     return tex(c, false);
   },
-  shutter() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(30);
-    for (let y = 0; y < 256; y += 12) {
-      const gr = g.createLinearGradient(0, y, 0, y + 12);
-      gr.addColorStop(0, '#9aa0a2'); gr.addColorStop(1, '#5d6264');
-      g.fillStyle = gr; g.fillRect(0, y, 256, 12);
-    }
-    blotches(g, 256, 256, r, 20, 'rgba(140,70,30,A)', 30, 0.5);
-    graffitiTag(g, r, 128, 120, 'GALLERIA', 34, ['#ff4fa3', '#3ff2d6']);
-    return tex(c, false);
-  },
+  shutterPlain() { return SHUTTER(''); },
+  shutter() { return SHUTTER('GALLERIA'); },
 };
+
+// a roller shutter, with a tag sprayed on it or not
+function SHUTTER(tag) {
+  const c = canvas(256), g = c.getContext('2d'), r = rng(30);
+  for (let y = 0; y < 256; y += 12) {
+    const gr = g.createLinearGradient(0, y, 0, y + 12);
+    gr.addColorStop(0, '#9aa0a2'); gr.addColorStop(1, '#5d6264');
+    g.fillStyle = gr; g.fillRect(0, y, 256, 12);
+  }
+  blotches(g, 256, 256, r, 20, 'rgba(140,70,30,A)', 30, 0.5);
+  if (tag) graffitiTag(g, r, 128, 120, tag, 34, ['#ff4fa3', '#3ff2d6']);
+  return tex(c, false);
+}
 
 // Distant tower windows: 8m x 8m tile, 4x4 windows, ~third of them lit warm.
 // The top row is plain wall so roofs can sample a flat colour.

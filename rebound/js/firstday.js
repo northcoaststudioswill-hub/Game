@@ -94,7 +94,7 @@ export class FirstDay {
     const two = head.clone().lerp(P.pos.clone().add(V3(0, 0.9, 0)), 0.5);
     const across = V3(side.z, 0, -side.x);
     const SHOTS = [
-      () => [two.clone().addScaledVector(across, 4.2).add(V3(0, 0.6, 0)), two, two.clone().addScaledVector(across, 3.4).add(V3(0, 0.5, 0)), two, 7],
+      () => { const f = V3(P.pos.x - at.x, 0, P.pos.z - at.z).normalize(), h = at.clone().add(V3(0, 1.5, 0)), e = h.clone().addScaledVector(f, 1.9).addScaledVector(across, 0.95).add(V3(0, 0.15, 0)); return [two.clone().addScaledVector(across, 3.6).add(V3(0, 0.6, 0)), two, e, h, 4]; }, // the pair of them, then in on her face
       () => [V3(-36, 9, 6), V3(-80, 7, 2), V3(-40, 8, 2), V3(-80, 6, 0), 7],
       () => [V3(2, 8, 26), V3(12, 2, 46), V3(5, 7, 30), V3(12, 2, 48), 7],
       () => { const B = g.boss?.pos || V3(84, 0, 44); return [B.clone().add(V3(-12, 2.5, -11)), B.clone().add(V3(0, 4.5, 0)), B.clone().add(V3(-8, 1.6, -8)), B.clone().add(V3(0, 4.2, 0)), 7]; },

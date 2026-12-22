@@ -264,8 +264,8 @@ export function buildWorld(scene, cw, opts = {}) {
   for (const [x0, x1, h] of [[-49.5, -26.5, b1], [-21.5, -3.5, b2], [3.5, 21.5, b3], [26.5, 49.5, b4]]) cw.addRail([V3(x0, h, -35.75), V3(x1, h, -35.75)], { name: 'Roof Ledge' });
   // billboard on B3 (wallride surface) with a hiding spot behind
   B.aabb(5, 20, b3, b3 + 5, -44.4, -44, M.dark);
-  const bb = addDecal(TX.graffiti(2), 12.5, b3 + 2.5, -43.97, 15, 5);
-  sign('MOXIE COLA — IT BOUNCES BACK', '#ff4fa3', '#fff', 12.5, b3 + 4.4, -43.96, 15, 0.9, 0);
+  const bb = addDecal(TX.graffiti(2), 12.5, b3 + 1.75, -43.97, 9.6, 3.2);
+  sign('MOXIE COLA', '#ff4fa3', '#fff6dc', 12.5, b3 + 5.15, -43.94, 14.6, 2.3, 0, true); sign('IT BOUNCES BACK!', '#fff3dc', '#d8327e', 12.5, b3 + 3.6, -43.93, 9.4, 0.8, 0);
   for (const x of [6, 12.5, 19]) B.add(new THREE.CylinderGeometry(0.12, 0.12, 2), M.dark, x, b3 + 1, -44.8);
   // KIP'S HOME: the hideout behind the Moxie Cola billboard, where the game starts. A mattress under a tarp,
   // a crate for a table, a lantern, a string of lights, the broken half-board Moxie eats, and a Concrete

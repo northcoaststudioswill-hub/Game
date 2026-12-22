@@ -7,6 +7,7 @@ import { toon, outline } from './materials.js';
 import * as TX from './textures.js';
 import { clamp, damp, lerp } from './util.js';
 import { npcLife, turnTo, breathe } from './npclife.js';
+import { moeModel } from './cast.js';
 import { Rail } from './collision.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -65,24 +66,6 @@ function bulwarkModel() {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   bakeGroup(g, [eye, shield, stack, body]);
   return { g, eye, shield, stack, body };
-}
-function moeModel() { // walrus-ish junk dealer in a bathrobe
-  const g = new THREE.Group();
-  const skin = toon(0x9a7a6a), robe = toon(0x3a6ad1), tusk = toon(0xfff3e0), dark = toon(0x1a1220), hat = toon(0xd84040);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1.0, 20, 16), robe); body.scale.set(1.1, 1.15, 1); body.position.y = 1.15; g.add(ol(body));
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 16), skin); head.scale.set(1.15, 0.9, 1); head.position.set(0, 2.35, 0.15); g.add(ol(head));
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), skin); snout.scale.set(1.4, 0.8, 0.9); snout.position.set(0, 2.12, 0.65); g.add(ol(snout));
-  for (const sx of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.8, 8), tusk); t.position.set(0.25 * sx, 1.7, 0.85); t.rotation.x = Math.PI; g.add(t);
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), dark); e.position.set(0.28 * sx, 2.55, 0.68); g.add(e);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.07), dark); brow.position.set(0.28 * sx, 2.72, 0.66); brow.rotation.z = -0.3 * sx; g.add(brow);
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.6, 4, 8), robe); arm.position.set(1.05 * sx, 1.2, 0.2); arm.rotation.z = 0.5 * sx; g.add(ol(arm, 0.02));
-  }
-  const stache = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.1, 8, 16, Math.PI), toon(0x5a3a2a)); stache.position.set(0, 2.1, 0.95); stache.rotation.z = Math.PI; g.add(stache);
-  const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 0.45, 14), hat); fez.position.set(0.1, 3.05, 0.1); fez.rotation.z = -0.2; g.add(ol(fez, 0.02));
-  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), toon(0xffd23f)); bell.position.set(0.1, 3.33, 0.1); g.add(bell);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return bakeGroup(g);
 }
 function calModel() { // pigeon with a boombox and sunglasses
   const g = new THREE.Group();
@@ -250,8 +233,8 @@ export class Entities {
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), toon(0xd0702a, { emissive: 0x6a2a00 })); orb.position.y = 1.4; core.add(ol(orb));
     this.heavyCore = { g: core, orb, got: false, p: V3(62, 19.9, -7) };
     // ------------------------------------------- NPCs
-    const moe = moeModel(); moe.position.set(-28, 0, -15); moe.rotation.y = Math.PI / 2; S.add(moe);
-    this.moe = { id: 'moe', name: 'Moe Grubbins', g: moe, p: V3(-28, 0, -15), r: 3.2, pitch: 0.7 };
+    const moeM = moeModel(), moe = moeM.g; moe.position.set(-28, 0, -15); moe.rotation.y = Math.PI / 2; S.add(moe);
+    this.moe = { id: 'moe', act: moeM.act, name: 'Moe Grubbins', g: moe, p: V3(-28, 0, -15), r: 3.2, pitch: 0.7 };
     const cal = calModel(); cal.g.position.set(7, 0, -57); cal.g.rotation.y = -Math.PI / 2; S.add(cal.g);
     this.cal = { id: 'cal', name: 'Coo-Coo Cal', g: cal.g, box: cal.box, head: cal.head, p: V3(7, 0, -57), r: 3, pitch: 1.6 };
     this.npcs = [this.moe, this.cal];
@@ -481,6 +464,7 @@ export class Entities {
       breathe(n.g, L, this.time, life.talk);
       n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
       n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
+      n.act?.(this.time, life.talk, life.listen); // Moe's hands, brows and moustache (js/cast.js)
       if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
         n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
         const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);

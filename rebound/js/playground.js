@@ -77,6 +77,8 @@ export class Playground {
     const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.9), toon(0xd84040)); box.position.y = 0.55; kiosk.add(box);
     box.add(new THREE.Mesh(box.geometry, outline(0.03)));
     const handle = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 12, Math.PI), this.mats.metal); handle.position.y = 1.1; kiosk.add(handle);
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 230; const x = cv.getContext('2d'); x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, 512, 230); x.strokeStyle = '#e0a04a'; x.lineWidth = 8; x.strokeRect(10, 10, 492, 210); x.textAlign = 'center'; x.fillStyle = '#ffd890'; x.font = '900 50px Impact, sans-serif'; x.fillText('NIGHT SHIFT', 256, 74); x.font = '900 40px Impact, sans-serif'; x.fillText('SOCIAL CLUB', 256, 120); x.font = '700 24px Georgia, serif'; x.fillText('Ironworks No. 9', 256, 160); x.font = 'italic 22px Georgia, serif'; x.fillText('families welcome', 256, 194); // who this lot belonged to (Act 3 has the rest)
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; for (const sx of [-1.15, 1.15]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3, 8), toon(0x5a4030)); p.position.set(sx, 1.5, 0.75); p.castShadow = true; kiosk.add(p); } const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.17, 0.08), [toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), toon(0x5a4030), new THREE.MeshLambertMaterial({ map: t })]); b.position.set(0, 2.35, 0.75); b.castShadow = true; kiosk.add(b); }
     this.kiosk = kiosk;
     this.cw.add({ type: 'box', x: -74, z: 70, y0: 0, y1: 1.1, hx: 0.8, hz: 0.45 });
   }

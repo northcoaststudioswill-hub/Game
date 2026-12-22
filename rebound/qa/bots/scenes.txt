@@ -1,0 +1,25 @@
+// Acts 1 and 2's scenes (js/scenes.js), three ways each: watched through, mashed through with A, and skipped in the
+// middle of the transformation. However it ends, the story step has moved on, the form is learned, Moxie is a ball again at
+// her own size, the sky and the coins are back, nobody is stuck, and the name card shows.
+return (async()=>{
+const g=game,P=g.player,S=g.scenes,M=g.missions.s,X=g.moxie,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+M.intro=1; g.opening.cine=false; g.opening.line=false; g.opening.callT=0; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog(); M.yard=true;
+const E=g.entities, card=()=>document.getElementById('slamCard');
+const list=[['meetMoe',()=>{ T.place(-24.5,.05,-15,-1.57); M.moe='unseen'; g.missions.talk('moe'); },()=>M.moe==='active'],
+ ['yard',()=>{ T.place(10,.05,52,0); M.moe='active'; M.yard=false; T.run(.1); },()=>M.yard===true&&/BULWARK/.test(card().textContent)],
+ ['spring',()=>{ T.place(-24.5,.05,-15,-1.57); M.moe='return'; P.unlocked.rubber=false; g.missions.talk('moe'); },()=>M.moe==='done'&&P.unlocked.rubber&&/RUBBER/.test(card().textContent)],
+ ['heavy',()=>{ M.yard=true; T.place(62,20,-5.5,Math.PI); T.run(.4); P.unlocked.heavy=false; g.missions.event('heavyCore'); },()=>M.tower==='done'&&P.unlocked.heavy&&/HEAVY/.test(card().textContent)],
+ ['sticky',()=>{ T.place(-80,-5.9,7,Math.PI); T.run(.3); P.unlocked.sticky=false; g.recoverPiece('halfpipe','Gutterglow Half-Pipe'); },()=>M.galleria==='done'&&P.unlocked.sticky&&/STICKY/.test(card().textContent)],
+ ['lot',()=>{ E.recover.got=true; M.playgroundHint=0; T.place(-74,.05,64,0); T.run(.1); },()=>M.playgroundHint===2],
+ ['crystal',()=>{ T.place(61.5,.05,-37.5,1.57); g.lux.s.met=false; P.unlocked.crystal=false; g.missions.talk('flicker'); },()=>g.lux.s.met&&P.unlocked.crystal&&/CRYSTAL/.test(card().textContent)],
+ ['grimWake',()=>{ g.lux.s.got=true; g.boss.s.beaten=false; g.boss.s.reached3=false; g.boss.reset(); T.place(84,.05,33.5,0); T.run(.15); },()=>g.boss.phase==='walk'&&/GRIMLAMP/.test(card().textContent)],
+ ['lightsBack',()=>{ M.giltMet=true; g.boss.phase='walk'; g.boss.defeat(); },()=>g.boss.s.beaten&&g.tod.mode==='night']];
+for(const how of ['watched','mashed','skipped']) for(const [n,go,done] of list){
+  if(g.dlg) g.endDialog(); X.group.scale.setScalar(1); go(); const on=g.cine.on, len=g.dlg?.lines.length||0; let f=0, skipAt=[2.2,3.9,5.6][list.findIndex(q=>q[0]===n)%3]*60;
+  while(g.cine.on&&f<60*60){ f++; if(how==='mashed'&&f%9===0) g.advanceDialog(); if(how==='skipped'&&f>=skipAt) g.cine.skip(); T.frame(); }
+  T.run(.25); const bad=[]; if(!on) bad.push('never started'); if(g.cine.on||g.dlg) bad.push('still on'); if(!done()) bad.push('story not moved on'); if(P.locked||g.talking) bad.push('Kip stuck'); if(g.tod._film) bad.push('sky held'); if(!E.boltMesh.visible) bad.push('coins gone'); if(X.state!=='ridden'&&X.form!=='ball') bad.push('Moxie left as '+X.form); if(Math.abs(X.group.scale.x-1)>.01) bad.push('scale '+X.group.scale.x); if(S.orb.visible||S.bell.visible) bad.push('prop left out'); if(P.pos.y<-7) bad.push('fell'); if(document.body.classList.contains('cine')) bad.push('letterbox left');
+  ok(!bad.length,`${n} ${how} (${len} lines, ${(f/60).toFixed(0)} s)${bad.length?': '+bad.join(', '):''}`); g.boss.s.beaten=n==='lightsBack'?false:g.boss.s.beaten; }
+// the two shutters get their look, and give control back
+for(const [n,go] of [['Galleria shutter',()=>g.missions.event('plateLatched')],['a door',()=>S.cut([P.pos.clone().add(new P.pos.constructor(3,3,3)),P.pos.clone(),P.pos.clone().add(new P.pos.constructor(2,2,2)),P.pos.clone()],1)]]){ go(); const on=g.cine.on; let f=0; while(g.cine.on&&f++<400) T.frame(); ok(on&&!P.locked&&f<260,`${n}: a quick look, then back (${(f/60).toFixed(1)} s)`); }
+return out.join('\n');
+})()

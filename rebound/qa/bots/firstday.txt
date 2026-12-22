@@ -64,8 +64,8 @@ T.place(8,0.1,-9,0,'board'); const end=F.bolts[F.bolts.length-1].position; const
 let moe=false; for(let k=0;k<400 && !moe;k++){ fr(1,{ly:-0.5}); if(g.dlg?.lines[0][0]==='Moe Grubbins') moe=true; }
 ok(F.s.got.length>=6, `riding west picks the bolts up (${F.s.got.length}/${F.bolts.length})`);
 ok(moe && F.s.done && !F.on, 'the trail ends at Moe, who shouts for Kip: the story starts');
-while(g.dlg) await press('A');
-ok(/Moe/.test(M.objective().text) && !F.group.visible, `the objective is Moe now ("${M.objective().text}")`);
+ok(g.cine.on, 'and it goes straight into his scene'); while(g.dlg) await press('A');
+ok(M.s.moe==='active' && /Clank/.test(M.objective().text) && !F.group.visible, `the job is on ("${M.objective().text}")`);
 ok(g.boltCount-b0>=30, `the First Day pays its way (+${g.boltCount-b0} bolts)`);
 fr(10); ok(g.school.live || g.settings.school===false, 'and Skate School can start');
 // an old save skips it

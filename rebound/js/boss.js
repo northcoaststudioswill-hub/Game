@@ -130,12 +130,8 @@ export class Grimlamp {
     const g = this.g;
     this.phase = 'rising'; this.riseT = 0; this.s.met = true;
     g.audio.tone(60, 120, 1.4, 'sawtooth', 0.25); g.fx.addShake(0.6);
-    const lines = this.s.reached3 ? [['Kip', 'Round three. Bring the gem, Moxie.']] : [
-      ['Kip', 'That pile of lamp posts is... breathing?'],
-      ['Moxie', '*!!!* (Every bulb on the thing flickers awake. Every light on the street behind you dims.)'],
-      ['Kip', 'It\'s been drinking the city\'s power. Okay. Big feet, little caps. Moxie, get heavy.'],
-    ];
-    g.dialog(lines, () => { this.phase = this.s.reached3 ? 'beam' : 'walk'; g.hud.toast(this.s.reached3 ? 'Ride Crystal and face its eye to bounce the beam back!' : 'GRIMLAMP! Jump its shockwaves. Meteor-slam its feet (Heavy).'); });
+    const go = () => { this.phase = this.s.reached3 ? 'beam' : 'walk'; g.hud.toast(this.s.reached3 ? 'Ride Crystal and face its eye to bounce the beam back!' : 'Jump its shockwaves. METEOR SLAM its feet ({form3}, then {grind} in the air)'); };
+    if (this.s.reached3) g.dialog([['Kip', 'Round three. Bring the gem, Moxie.']], go); else g.scenes.grimWake(this, go);
   }
   kneel() {
     this.phase = 'kneel'; this.kneelT = KNEEL_SECS; this.stomp = null; this.ring = null; this.ringM.visible = false;
@@ -162,19 +158,13 @@ export class Grimlamp {
   defeat() {
     const g = this.g;
     this.s.beaten = true; this.phase = 'gone'; this.md.root.visible = false; this.setCols(false);
-    g.tod?.lightsBack();
     this.beams.forEach(([a, b]) => { a.visible = b.visible = false; }); this.sight.visible = false;
     g.fx.debris(this.pos.clone().setY(3), 0x8a4a2e, 30, 10); g.fx.burst(this.pos.clone().setY(4), [0xffd23f, 0xffffff, 0x9be22d], 50, 10);
     g.fx.addShake(1.2); g.audio.smash(); g.audio.bigCollect(); g.celebrate();
     g.combo.add('Grimlamp Snuffed', 3000);
     g.addBolts(60, this.pos.clone());
     g.playground.give('lamp');
-    g.dialog([
-      ['Kip', '...and stay unplugged.'],
-      ['Moxie', '*ting!* (Moxie, still glassy, catches the light of every lamp coming back on down the street.)'],
-      ['Flicker', '(on a crackly radio) Kip? All the lights just came back at once! Was that YOU?'],
-      ['Kip', 'Mostly Moxie. I kept a lamp post for the Playground.'],
-    ], () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
+    g.scenes.lightsBack(this, () => g.gilt.meet(() => { g.hud.toast('New playground piece: Lamp Arch (+60 bolts)'); g.save(); }));
     g.save();
   }
 

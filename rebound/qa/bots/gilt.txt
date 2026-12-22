@@ -40,8 +40,9 @@ M.event('doorbell'); fr(); ok(!g.dlg, 'it never plays twice');
 g.dialog([['Kip','Testing.']]); const h2=P.hearts; P.hurt(P.pos.clone().add(new P.pos.constructor(1,0,0))); ok(P.hearts===h2, 'nothing can hurt Kip mid-conversation'); g.endDialog();
 // 3. Grimlamp's wreck and the meeting
 g.lux.s.got=true; g.boss.s.beaten=false; M.s.giltMet=false; g.boss.defeat(); fr();
-ok(g.dlg && !g.dlg.timed && /unplugged/.test(g.dlg.lines[0][1]), 'snuffing Grimlamp plays its lines first');
-while(g.dlg && !g.dlg.timed) await press('A'); fr(2);
+ok(g.cine.on && /unplugged/.test(g.dlg.lines[0][1]), 'snuffing Grimlamp plays its lines first');
+let maxP=0,minP=9; for(let f=0;f<60*30 && g.cine.scene?.id==='a2_lights';f++){ fr(); const q=g.tod._film?.p; if(q){ maxP=Math.max(maxP,q); minP=Math.min(minP,q); } }
+ok(minP<0.1 && maxP>1, `the city's lights come back up (${minP} to ${maxP})`); fr(2);
 ok(g.cine.on && g.dlg?.timed && /Gilt Holdings/.test(g.dlg.lines[0][1]) && g.gilt.plate.visible, 'then the meeting: Kip reads the plate off the wreck');
 const L=g.gilt.limo.g, md=g.gilt.md; let arrived=false, rose=false, faced=1, giltTalk=false, left=false, guilt=0;
 for(let f=0;f<60*50 && g.dlg;f++){ fr(); const i=g.dlg?.i;
