@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { COARSE, ENV, G, M, MH, ROOMS, TEX, XS, ZERO, canvasTex, harbor, hemi, hullTick, humanoid, keyLight, level, lightCone, lumpGeo, mat, mergeGeos, night, objective, player, say, scene, sky, travel, travelPoint, wr } = ctx;
+  const { COARSE, ENV, G, M, MH, ROOMS, TEX, XS, ZERO, canvasTex, harbor, harborAir, harborSkin, hemi, hullTick, humanoid, keyLight, level, lightCone, lumpGeo, mat, mergeGeos, night, objective, player, say, scene, sky, travel, travelPoint, wr } = ctx;
   // from prototype/src/levels/46-the-port-gallery.js
   {
   scene.background.set(0x000000); scene.fog = new THREE.Fog(0x05070a, 60, 4000);
@@ -14,8 +14,8 @@ export function build(ctx) {
   const dot = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }, false);
   { const n = 2400, p = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(1500); p.set([v.x, v.y, v.z], i * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); XS.spin.add(new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size: 2.4, sizeAttenuation: false, color: 0xdde6ff, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); }
-  scene.remove(harbor); XS.spin.add(harbor); harbor.visible = true; harbor.position.set(0, -1250, -250); harbor.scale.setScalar(1.3); night.visible = false; harbor.children[1].material.color.set(0x7fc0ff); harbor.children[1].material.opacity = .3;
-  XS.sunDir = new THREE.Vector3(.5, -.1, -.86).normalize();
+  scene.remove(harbor); XS.spin.add(harbor); harbor.visible = true; harbor.position.set(0, -1250, -250); harbor.scale.setScalar(1.3); night.visible = false;
+  XS.sunDir = new THREE.Vector3(.5, -.1, -.86).normalize(); { const lamp = new THREE.Vector3(.72, .66, -.2).normalize(); XS.lamp = [lamp, lamp.clone()]; harbor.children[0].material = harborSkin(XS.lamp[1], 1.1); harbor.children[1].material = harborAir(XS.lamp[1]); } // lit a little from our side, or it would only ever be a crescent
   XS.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(5, 4.6, 4), depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); XS.sun.scale.setScalar(160); XS.sun.position.copy(XS.sunDir).multiplyScalar(1400); XS.spin.add(XS.sun); ENV.hide.push(XS.sun);
   // the Litter: the drum's own debris, trailing it, some of it glinting; and among it, the Listening dish the Ox clipped
   XS.litter = new THREE.Group(); scene.add(XS.litter); XS.litter.position.set(0, 3003, 0);

@@ -313,26 +313,15 @@ if (SPACE.on) {
     const m = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.renderOrder = -9; m.frustumCulled = false; scene.add(m); return m; });
   sky.material.color.setScalar(.55); // the painted field sits behind the real stars now
   // the sun: a hard core and a wide glow, bright enough to bloom
-  const glow = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, 'rgba(255,244,220,.9)'); gr.addColorStop(.3, 'rgba(255,200,140,.18)'); gr.addColorStop(1, 'rgba(255,180,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }, false);
+  const glow = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 24; i++) { const r = i / 24, a = i < 1 ? 1 : (.95 * Math.exp(-r * 13) + .16 * Math.exp(-r * 5)) * (1 - r) ** 1.6, w = Math.exp(-r * 6); gr.addColorStop(r, `rgba(255,${190 + 62 * w | 0},${128 + 120 * w | 0},${a.toFixed(4)})`); } g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }, false);
   SPACE.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(4, 3.6, 3.1), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); SPACE.sun.scale.setScalar(420); SPACE.sun.renderOrder = -8; scene.add(SPACE.sun); ENV.hide.push(SPACE.sun);
   // a lens flare: ghosts strung from the sun toward the middle of the view, only when nothing is in the way
   SPACE.flare = [[.0, 2.2, 0xfff2d8], [.35, .5, 0xffc080], [.62, .28, 0x9fd2ff], [.85, .7, 0xffd8a0], [1.25, .4, 0x90a8ff]].map(([t, s, c]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(c).multiplyScalar(.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.renderOrder = 30; m.scale.setScalar(s * .12); scene.add(m); return { m, t, s }; });
   SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.ray.layers.enableAll(); /* walls merged for drawing (draw-batch.js) still block the sun */ SPACE.vis = 0; SPACE.seen = 0;
-  // Harbor: day side and night side from the real sun, banded weather, a thin bright limb
-  const pmat = new THREE.ShaderMaterial({ uniforms: { map: { value: TEX.harbor }, sun: { value: SUN_DIR }, t: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 sun; uniform float t; varying vec2 vUv; varying vec3 vN, vW;
-      void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float d = dot(n, sun);
-        vec3 c = texture2D(map, vUv).rgb; c = pow(c, vec3(2.2));
-        float cl = smoothstep(.55, .9, sin(vUv.y * 40. + sin(vUv.x * 30. + t * .02) * 2.) * .5 + .5) * .5; c = mix(c, vec3(.95, .9, .78), cl);
-        float lit = smoothstep(-.12, .35, d); vec3 col = c * (lit * ${TG ? '.62' : '1.25'} + .015);
-        float rim = pow(1. - max(dot(n, v), 0.), 3.); col += vec3(.95, .85, .55) * rim * smoothstep(-.3, .4, d) * .9;
-        gl_FragColor = vec4(col, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`, fog: false });
-  harborBall.material = pmat; night.visible = false; atmo.material.opacity = .1; SPACE.pmat = pmat;
+  // Harbor: day side and night side from the real sun (levels/07b)
+  const pmat = harborSkin(SUN_DIR, TG ? .62 : 1.1);
+  harborBall.material = pmat; night.visible = false; atmo.material = harborAir(SUN_DIR, TG ? .6 : 1); SPACE.pmat = pmat;
   // Meridian: lit bands round the drum, running lights, the Listening's beacons
   if (meridian.visible || TG) {
     const band = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, .7), fog: false });

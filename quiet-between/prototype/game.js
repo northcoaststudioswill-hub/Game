@@ -1018,6 +1018,35 @@ sky.visible = harbor.visible = OX || TG || BH || OR; meridian.visible = OX || OR
 if (BH) { harbor.position.set(0, -60, -980); }
 if (TG) { harbor.position.set(260, -520, -620); }
 
+// ---------------------------------------------------------------- Harbor from orbit
+// Blue and white, beautiful, poisonous: sterile seas, bare brown land, and storm walls that cross oceans for days.
+// The weather and the ground are worked out once, on the graphics card, into a map; after that it's only a lit ball. Noise in three
+// dimensions, so nothing pinches at the poles. harborSkin(sun, k): the surface. harborAir(sun): the thin blue edge, for a slightly bigger ball.
+const harborMap = (() => { let rt = null; return () => { if (rt) return rt.texture; const W = COARSE ? 1024 : 2048; rt = new THREE.WebGLRenderTarget(W, W / 2, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 u;
+    float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fb(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+    vec3 turn(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
+    void main(){ float lo = (u.x - .5) * 6.2831853, la = (u.y - .5) * 3.14159265; vec3 p = vec3(-cos(lo) * cos(la), sin(la), sin(lo) * cos(la));
+      float g = fb(p * 2.1 + 3.) + .22 * (fb(p * 9.) - .5), land = smoothstep(.545, .565, g), dp = smoothstep(.36, .55, g);
+      vec3 sea = mix(vec3(.004, .03, .085), vec3(.02, .13, .2), dp), dirt = mix(vec3(.2, .13, .075), vec3(.36, .29, .2), fb(p * 14. + 5.)); dirt *= .55 + .9 * fb(p * 30.); vec3 c = mix(sea, dirt, land);
+      // the weather: bands bent round, and seven storms wound up tight, each with an eye
+      vec3 w = p; float eye = 0., arm = 0., q0 = fb(p * 7.); vec3 S[7]; S[0] = vec3(.32, .86, .4); S[1] = vec3(-.62, .55, .56); S[2] = vec3(.9, .1, -.42); S[3] = vec3(-.3, .3, -.9); S[4] = vec3(.12, .5, .86); S[5] = vec3(-.85, -.4, .3); S[6] = vec3(.3, -.7, -.6);
+      for (int i = 0; i < 7; i++) { vec3 k = normalize(S[i]); float z = i == 0 ? .34 : i == 4 ? .26 : .19, d = acos(clamp(dot(p, k), -1., 1.)) / z; w = turn(w, k, 3.4 * exp(-d * 1.7)); vec3 e1 = normalize(cross(k, vec3(.21, .1, .97))), e2 = cross(k, e1); float a = atan(dot(p, e2), dot(p, e1)) + 2.3 * log(d + .04) + (q0 - .5) * 3.2, sp = .5 + .5 * cos(a * 3.), wall = exp(-pow(d * 5.2 - 1., 2.) * 2.2); arm = max(arm, max(wall, smoothstep(.28 + d * .3, .78 + d * .22, sp) * (1. - smoothstep(.75, 1.5, d + (q0 - .5) * .7)))); eye += exp(-d * d * 260.); }
+      float b = fb(vec3(w.x * 2.4, w.y * 5.6, w.z * 2.4) + 1.7 * fb(w * 3.1 + 7.)), f = fb(w * 16.) , cl = smoothstep(.53, .76, b + .24 * (f - .5)); cl = max(cl, arm * (.3 + 1.25 * f)); cl = max(cl, .55 * smoothstep(.56, .8, fb(w * vec3(6., 13., 6.) + 2.))); cl *= 1. - clamp(eye, 0., 1.) * .92; cl = max(cl, smoothstep(.95, 1.01, abs(p.y) + .06 * fb(p * 12.)) * .8);
+      float sh = .62 + .62 * smoothstep(.3, .72, f); c = mix(c, vec3(.86, .9, .95) * sh, cl); gl_FragColor = vec4(sqrt(clamp(c, 0., 1.)), (1. - land) * (1. - cl)); }` })), s = new THREE.Scene(), cam = new THREE.Camera(); s.add(q); q.frustumCulled = false; const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(s, cam); renderer.setRenderTarget(was); q.geometry.dispose(); q.material.dispose(); return rt.texture; }; })();
+const harborSkin = (sun, k = 1.25) => new THREE.ShaderMaterial({ fog: false, uniforms: { map: { value: harborMap() }, sun: { value: sun }, t: { value: 0 }, k: { value: k } }, vertexShader: 'varying vec2 u; varying vec3 N, W; void main(){ u = uv; N = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); W = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform sampler2D map; uniform vec3 sun; uniform float k; varying vec2 u; varying vec3 N, W; void main(){ vec3 n = normalize(N), v = normalize(cameraPosition - W); vec4 m = texture2D(map, u); vec3 c = m.rgb * m.rgb; float d = dot(n, sun), lit = smoothstep(-.1, .42, d);
+    vec3 low = mix(vec3(1.25, .52, .26), vec3(1.), smoothstep(-.02, .3, d)), col = c * low * (lit * k * 1.15 + .012); col += vec3(1., .86, .66) * m.a * pow(max(dot(reflect(-sun, n), v), 0.), 60.) * lit * .9 * k; float rim = pow(1. - max(dot(n, v), 0.), 2.6); col = mix(col, vec3(.3, .56, .95) * k * smoothstep(-.18, .5, d), rim * .62);
+    gl_FragColor = vec4(col, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }` });
+const harborAir = (sun, k = 1) => new THREE.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { sun: { value: sun }, k: { value: k } }, vertexShader: 'varying vec3 N, W; void main(){ N = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); W = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 sun; uniform float k; varying vec3 N, W; void main(){ vec3 n = normalize(N), v = normalize(cameraPosition - W); float f = clamp(-dot(n, v) / .27, 0., 1.), d = dot(n, sun), day = smoothstep(-.3, .35, d); vec3 c = mix(vec3(1., .45, .2), vec3(.28, .58, 1.), smoothstep(-.12, .22, d)); gl_FragColor = vec4(c * pow(f, 2.4) * day * k, 1.);
+    #include <colorspace_fragment>
+  }` });
 // ---------------------------------------------------------------- characters
 // Shared pose language (model space; characters face +Z, their left is +X):
 //   lArm/rArm [x,y,z]: x<0 swings forward; z>0 raises left arm out, z<0 raises right arm out.
@@ -7238,26 +7267,15 @@ if (SPACE.on) {
     const m = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.renderOrder = -9; m.frustumCulled = false; scene.add(m); return m; });
   sky.material.color.setScalar(.55); // the painted field sits behind the real stars now
   // the sun: a hard core and a wide glow, bright enough to bloom
-  const glow = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, 'rgba(255,244,220,.9)'); gr.addColorStop(.3, 'rgba(255,200,140,.18)'); gr.addColorStop(1, 'rgba(255,180,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }, false);
+  const glow = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 24; i++) { const r = i / 24, a = i < 1 ? 1 : (.95 * Math.exp(-r * 13) + .16 * Math.exp(-r * 5)) * (1 - r) ** 1.6, w = Math.exp(-r * 6); gr.addColorStop(r, `rgba(255,${190 + 62 * w | 0},${128 + 120 * w | 0},${a.toFixed(4)})`); } g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }, false);
   SPACE.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(4, 3.6, 3.1), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); SPACE.sun.scale.setScalar(420); SPACE.sun.renderOrder = -8; scene.add(SPACE.sun); ENV.hide.push(SPACE.sun);
   // a lens flare: ghosts strung from the sun toward the middle of the view, only when nothing is in the way
   SPACE.flare = [[.0, 2.2, 0xfff2d8], [.35, .5, 0xffc080], [.62, .28, 0x9fd2ff], [.85, .7, 0xffd8a0], [1.25, .4, 0x90a8ff]].map(([t, s, c]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(c).multiplyScalar(.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.renderOrder = 30; m.scale.setScalar(s * .12); scene.add(m); return { m, t, s }; });
   SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.ray.layers.enableAll(); /* walls merged for drawing (draw-batch.js) still block the sun */ SPACE.vis = 0; SPACE.seen = 0;
-  // Harbor: day side and night side from the real sun, banded weather, a thin bright limb
-  const pmat = new THREE.ShaderMaterial({ uniforms: { map: { value: TEX.harbor }, sun: { value: SUN_DIR }, t: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 sun; uniform float t; varying vec2 vUv; varying vec3 vN, vW;
-      void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float d = dot(n, sun);
-        vec3 c = texture2D(map, vUv).rgb; c = pow(c, vec3(2.2));
-        float cl = smoothstep(.55, .9, sin(vUv.y * 40. + sin(vUv.x * 30. + t * .02) * 2.) * .5 + .5) * .5; c = mix(c, vec3(.95, .9, .78), cl);
-        float lit = smoothstep(-.12, .35, d); vec3 col = c * (lit * ${TG ? '.62' : '1.25'} + .015);
-        float rim = pow(1. - max(dot(n, v), 0.), 3.); col += vec3(.95, .85, .55) * rim * smoothstep(-.3, .4, d) * .9;
-        gl_FragColor = vec4(col, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`, fog: false });
-  harborBall.material = pmat; night.visible = false; atmo.material.opacity = .1; SPACE.pmat = pmat;
+  // Harbor: day side and night side from the real sun (levels/07b)
+  const pmat = harborSkin(SUN_DIR, TG ? .62 : 1.1);
+  harborBall.material = pmat; night.visible = false; atmo.material = harborAir(SUN_DIR, TG ? .6 : 1); SPACE.pmat = pmat;
   // Meridian: lit bands round the drum, running lights, the Listening's beacons
   if (meridian.visible || TG) {
     const band = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, .7), fog: false });
@@ -8326,7 +8344,7 @@ function spineTick(dt) {
 // hull: lifted to game/levels/hull.js (loaded on demand)
 const _up0 = new THREE.Vector3(0, 1, 0), _bd = new THREE.Vector3();
 function hullTick(dt) {
-  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position);
+  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position); XS.lamp[1].copy(XS.lamp[0]).applyAxisAngle(XS.axis || (XS.axis = new THREE.Vector3(0, 0, 1)), a);
   XS.litter.rotation.z = a * .985; // the Litter falls behind, very slowly
   // the sun's direction in the room's frame: when it points up through the floor, the ports throw light on the ceiling
   const sd = XS.sunDir.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), a), up = -sd.y;
@@ -9910,6 +9928,9 @@ const QB_CTX = {
   get meridian() { return meridian; },
   get drum() { return drum; },
   get dishes() { return dishes; },
+  get harborMap() { return harborMap; },
+  get harborSkin() { return harborSkin; },
+  get harborAir() { return harborAir; },
   get ZERO() { return ZERO; },
   get strideRate() { return strideRate; },
   get ENV() { return ENV; },
@@ -9943,6 +9964,7 @@ const QB_CTX = {
   get bark() { return bark; },
   get keys() { return keys; },
   get pressed() { return pressed; },
+  get stick() { return stick; },
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
   get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; },
@@ -10012,6 +10034,7 @@ const QB_CTX = {
   get smooth() { return smooth; },
   get TERRA() { return TERRA; },
   get SPACE() { return SPACE; },
+  get SUN_DIR() { return SUN_DIR; },
   get glazeTex() { return glazeTex; },
   get plankTex() { return plankTex; },
   get makeLook() { return makeLook; },
@@ -10036,6 +10059,7 @@ const QB_CTX = {
   get medCase() { return medCase; },
   get TRAM() { return TRAM; },
   get ORB() { return ORB; },
+  get skiffBody() { return skiffBody; },
   get harborSite() { return harborSite; },
   get WARDENS() { return WARDENS; },
   get DPS() { return DPS; },

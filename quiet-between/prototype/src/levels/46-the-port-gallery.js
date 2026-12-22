@@ -2,7 +2,7 @@
 // hull: lifted to game/levels/hull.js (loaded on demand)
 const _up0 = new THREE.Vector3(0, 1, 0), _bd = new THREE.Vector3();
 function hullTick(dt) {
-  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position);
+  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position); XS.lamp[1].copy(XS.lamp[0]).applyAxisAngle(XS.axis || (XS.axis = new THREE.Vector3(0, 0, 1)), a);
   XS.litter.rotation.z = a * .985; // the Litter falls behind, very slowly
   // the sun's direction in the room's frame: when it points up through the floor, the ports throw light on the ceiling
   const sd = XS.sunDir.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), a), up = -sd.y;

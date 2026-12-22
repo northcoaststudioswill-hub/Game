@@ -11,6 +11,7 @@
   "engine/05-procedural-textures.js",
   "levels/06-level-the-patient-ox.js",
   "levels/07-backdrop-space-harbor-meridian.js",
+  "levels/07b-harbor-from-orbit.js",
   "engine/08-characters.js",
   "engine/08b-tender-move.js",
   "engine/08d-cast-move.js",

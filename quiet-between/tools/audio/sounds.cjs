@@ -109,5 +109,14 @@ module.exports = {
   'va-hall': ['Enormous cold stone vault, very faint high wind across a skylight, deep still room tone, tiny lantern flames, reverent, no music, continuous', 16, 1, .5, true],
   'va-paper': ['One large sheet of drafting paper turned over by hand, crisp, close', 1.6, 4, .5],
   'va-frost': ['Tiny crackle of frost on cold metal in a huge stone hall, very quiet, one short crackle with long echo', 2, 3, .5],
-  'va-step': ['One slow boot footstep on polished stone in a huge vaulted hall, long echo', 1.6, 4, .5]
+  'va-step': ['One slow boot footstep on polished stone in a huge vaulted hall, long echo', 1.6, 4, .5],
+  // ---- orbit: nothing out there makes a sound; it all comes through the hull
+  'or-cab': ['Inside the cockpit of an old space tug, low electrical hum, a small fan, soft instrument ticks, a loose panel buzzing faintly, no voices, continuous', 14, 1, .4, true],
+  'or-burn': ['Large rocket engine heard from inside the ship through the hull, deep steady rumble and vibration, continuous', 10, 1, .55, true],
+  'or-suit': ['Inside a space suit helmet, close quiet breathing and a tiny air fan, muffled, calm, continuous', 12, 1, .5, true],
+  'or-hit': ['Piece of space junk hits a metal ship hull, heard from inside, one heavy clang and rattle', 2, 3, 1],
+  'or-ping': ['Navigation beacon confirmed, two soft warm electronic tones, old ship instrument', 1.2, 1, .7],
+  'or-cut': ['Short burst of a cutting torch on metal heard through a gloved hand, muffled crackle', .8, 3, .4],
+  'or-creak': ['Old ship hull creaking once as the temperature changes, short, close', 2, 3, .4],
+  'or-clamp': ['Heavy magnetic docking clamps locking onto a ship hull, two deep thuds and a shudder, heard from inside', 3, 1, .8]
 };

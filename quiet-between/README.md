@@ -756,3 +756,12 @@ It was a black room with holes in it. Now it's a promenade in the belly of the d
 - **Sound**: `va-office`, `va-hall`, `va-paper`, `va-frost`, `va-step`.
 - **Phone**: typically 67 draws and 208k triangles, 152 and 415k at worst.
 - `face()` (panels on any side of a room), `plankTex` and `glazeTex` moved into the shared kit, `levels/06b`.
+
+### Orbit, brought up to the same level (22 Dec)
+
+- **Harbor** (`src/levels/07b-harbor-from-orbit.js`): sterile seas, bare land, storms with eyes, a sunset line and a blue edge of air. The weather is drawn once on the graphics card, so it costs one ball to show. The port gallery and every other level that shows the planet use it too, and the sun is a sun now.
+- **The Second Opinion** as a real ship: patched eight-sided hull in the colour you chose, lit wheelhouse, rubber bow, two engine bells, the skiff on her back.
+- **Meridian** as six old ships welded into a drum, with lit windows, turning, and thirty-nine dishes. **The Litter** is seven kinds of wreckage plus a river of it; the pieces you can hit are where they were.
+- Markers are rings of buoys, the satellite is torn gold foil, the League's rock has its sheds and crane. You now start facing the markers.
+- **Sound:** 8 (`or-`), all through the hull. Nothing outside makes any.
+- **Checked:** the window job and the salvage job flown through to the end; all four jobs load and fly by touch; about 110 draws and 440 thousand triangles a frame. The dock and depot jobs weren't flown to their end. `phone-suite.cjs` can't run here (it waits for walking controls), so orbit was checked with `chapter-finish.cjs` and a touch script instead.

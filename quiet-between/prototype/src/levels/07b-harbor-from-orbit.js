@@ -1,0 +1,29 @@
+// ---------------------------------------------------------------- Harbor from orbit
+// Blue and white, beautiful, poisonous: sterile seas, bare brown land, and storm walls that cross oceans for days.
+// The weather and the ground are worked out once, on the graphics card, into a map; after that it's only a lit ball. Noise in three
+// dimensions, so nothing pinches at the poles. harborSkin(sun, k): the surface. harborAir(sun): the thin blue edge, for a slightly bigger ball.
+const harborMap = (() => { let rt = null; return () => { if (rt) return rt.texture; const W = COARSE ? 1024 : 2048; rt = new THREE.WebGLRenderTarget(W, W / 2, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 u;
+    float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fb(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+    vec3 turn(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
+    void main(){ float lo = (u.x - .5) * 6.2831853, la = (u.y - .5) * 3.14159265; vec3 p = vec3(-cos(lo) * cos(la), sin(la), sin(lo) * cos(la));
+      float g = fb(p * 2.1 + 3.) + .22 * (fb(p * 9.) - .5), land = smoothstep(.545, .565, g), dp = smoothstep(.36, .55, g);
+      vec3 sea = mix(vec3(.004, .03, .085), vec3(.02, .13, .2), dp), dirt = mix(vec3(.2, .13, .075), vec3(.36, .29, .2), fb(p * 14. + 5.)); dirt *= .55 + .9 * fb(p * 30.); vec3 c = mix(sea, dirt, land);
+      // the weather: bands bent round, and seven storms wound up tight, each with an eye
+      vec3 w = p; float eye = 0., arm = 0., q0 = fb(p * 7.); vec3 S[7]; S[0] = vec3(.32, .86, .4); S[1] = vec3(-.62, .55, .56); S[2] = vec3(.9, .1, -.42); S[3] = vec3(-.3, .3, -.9); S[4] = vec3(.12, .5, .86); S[5] = vec3(-.85, -.4, .3); S[6] = vec3(.3, -.7, -.6);
+      for (int i = 0; i < 7; i++) { vec3 k = normalize(S[i]); float z = i == 0 ? .34 : i == 4 ? .26 : .19, d = acos(clamp(dot(p, k), -1., 1.)) / z; w = turn(w, k, 3.4 * exp(-d * 1.7)); vec3 e1 = normalize(cross(k, vec3(.21, .1, .97))), e2 = cross(k, e1); float a = atan(dot(p, e2), dot(p, e1)) + 2.3 * log(d + .04) + (q0 - .5) * 3.2, sp = .5 + .5 * cos(a * 3.), wall = exp(-pow(d * 5.2 - 1., 2.) * 2.2); arm = max(arm, max(wall, smoothstep(.28 + d * .3, .78 + d * .22, sp) * (1. - smoothstep(.75, 1.5, d + (q0 - .5) * .7)))); eye += exp(-d * d * 260.); }
+      float b = fb(vec3(w.x * 2.4, w.y * 5.6, w.z * 2.4) + 1.7 * fb(w * 3.1 + 7.)), f = fb(w * 16.) , cl = smoothstep(.53, .76, b + .24 * (f - .5)); cl = max(cl, arm * (.3 + 1.25 * f)); cl = max(cl, .55 * smoothstep(.56, .8, fb(w * vec3(6., 13., 6.) + 2.))); cl *= 1. - clamp(eye, 0., 1.) * .92; cl = max(cl, smoothstep(.95, 1.01, abs(p.y) + .06 * fb(p * 12.)) * .8);
+      float sh = .62 + .62 * smoothstep(.3, .72, f); c = mix(c, vec3(.86, .9, .95) * sh, cl); gl_FragColor = vec4(sqrt(clamp(c, 0., 1.)), (1. - land) * (1. - cl)); }` })), s = new THREE.Scene(), cam = new THREE.Camera(); s.add(q); q.frustumCulled = false; const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(s, cam); renderer.setRenderTarget(was); q.geometry.dispose(); q.material.dispose(); return rt.texture; }; })();
+const harborSkin = (sun, k = 1.25) => new THREE.ShaderMaterial({ fog: false, uniforms: { map: { value: harborMap() }, sun: { value: sun }, t: { value: 0 }, k: { value: k } }, vertexShader: 'varying vec2 u; varying vec3 N, W; void main(){ u = uv; N = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); W = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform sampler2D map; uniform vec3 sun; uniform float k; varying vec2 u; varying vec3 N, W; void main(){ vec3 n = normalize(N), v = normalize(cameraPosition - W); vec4 m = texture2D(map, u); vec3 c = m.rgb * m.rgb; float d = dot(n, sun), lit = smoothstep(-.1, .42, d);
+    vec3 low = mix(vec3(1.25, .52, .26), vec3(1.), smoothstep(-.02, .3, d)), col = c * low * (lit * k * 1.15 + .012); col += vec3(1., .86, .66) * m.a * pow(max(dot(reflect(-sun, n), v), 0.), 60.) * lit * .9 * k; float rim = pow(1. - max(dot(n, v), 0.), 2.6); col = mix(col, vec3(.3, .56, .95) * k * smoothstep(-.18, .5, d), rim * .62);
+    gl_FragColor = vec4(col, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }` });
+const harborAir = (sun, k = 1) => new THREE.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { sun: { value: sun }, k: { value: k } }, vertexShader: 'varying vec3 N, W; void main(){ N = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); W = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 sun; uniform float k; varying vec3 N, W; void main(){ vec3 n = normalize(N), v = normalize(cameraPosition - W); float f = clamp(-dot(n, v) / .27, 0., 1.), d = dot(n, sun), day = smoothstep(-.3, .35, d); vec3 c = mix(vec3(1., .45, .2), vec3(.28, .58, 1.), smoothstep(-.12, .22, d)); gl_FragColor = vec4(c * pow(f, 2.4) * day * k, 1.);
+    #include <colorspace_fragment>
+  }` });
