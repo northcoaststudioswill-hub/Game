@@ -824,11 +824,11 @@ const CHECKS = [
     if (!held) fails.push('could not hold on by the wall'); else if (!(Math.abs(d2) < Math.abs(d1) * 0.35)) fails.push('holding on does not resist the current (' + r2(d2) + ' of ' + r2(d1) + ')');
     // 5. climbing out: he swims to a stair, his feet find it and he walks up out of the water without a jump
     const w = (await p.evaluate(() => window.__swim.wells())).find((q) => q.id === 'S-3');
-    await FLOOD.tp(p, w.x0 - 1.2, (w.z0 + w.zc) / 2, 'D'); await floodAt('D', w.x0 - 1.2, 2.1, (w.z0 + w.zc) / 2); await calm(); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI / 2; }); await gw(2.2);
+    await FLOOD.tp(p, w.x0 - 1.2, (w.z0 + w.zc) / 2, 'D'); await floodAt('D', w.x0 - 1.2, 2.3, (w.z0 + w.zc) / 2); await calm(); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI / 2; }); await gw(1.2);
     const pre = await S(); await p.evaluate(() => { const R = window.__sw; R.dy = 0; R.y = null; R.track = true; window.__G().speed = 1; }); // one step a frame, so a jump is a jump
     await p.keyboard.down('w'); for (let i = 0; i < 14; i++) { await calm(); await gw(0.5); s = await S(); if (!s.afloat && s.rootY > pre.rootY + 0.35) break; } await p.keyboard.up('w');
     const dy = await p.evaluate(() => { const R = window.__sw; R.track = false; window.__G().speed = 5; return R.dy; });
-    if (!pre.afloat) fails.push('not afloat at the foot of the stair (' + pre.band + ')');
+    if (!pre.afloat) fails.push('not afloat at the foot of the stair (' + pre.band + ') ' + JSON.stringify(pre) + JSON.stringify(await p.evaluate(() => { const E = window.__api.E || window.__G().E || {}; return [E.x, E.z, E.deck, window.__G().t]; })) + JSON.stringify(w));
     if (s.afloat || !(s.rootY > pre.rootY + 0.35)) fails.push('did not climb out onto the stair (' + s.band + ', y ' + r2(pre.rootY) + ' to ' + r2(s.rootY) + ', x ' + r2(s.x) + ')');
     if (!(dy < 0.12)) fails.push('his body jumps on the way out (' + r2(dy) + ' in one frame)');
     // 6. water to the ceiling: no air, he is under whatever he does, and the lens is under with him and below the ceiling
