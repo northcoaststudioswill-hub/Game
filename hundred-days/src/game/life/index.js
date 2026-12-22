@@ -212,19 +212,22 @@ export class Life {
     const left = W.lamps.map((l, i) => [l, i]).filter(([l]) => l.fed && (dawn ? !l.dark && l.lit : l.dark)); if (!left.length) return null;
     const a0 = Math.atan2(c.pos.z, c.pos.x), turn = (l) => ((Math.atan2(l.z, l.x) - a0) % (2 * PI) + 2 * PI) % (2 * PI);
     left.sort((a, b) => turn(a[0]) - turn(b[0]));
-    const stops = left.map(([l]) => { const r = Math.hypot(l.x, l.z), k = (r + 0.62) / r, pos = new THREE.Vector3(l.x * k, 0, l.z * k); return { pos, yaw: Math.atan2(l.x - pos.x, l.z - pos.z), clip: 'lightLamp', t: 2.7, then: () => { l.kindle = 1.35; l.out = dawn; } }; });
+    const stops = left.map(([l]) => { const r = Math.hypot(l.x, l.z), k = (r + 0.62) / r, pos = new THREE.Vector3(l.x * k, 0, l.z * k); return { pos, yaw: Math.atan2(l.x - pos.x, l.z - pos.z), clip: 'lightLamp', t: 2.5, then: () => { l.kindle = 1.25; l.out = dawn; } }; });
     return { trip: { name: 'lamps', a: ACTS.lamps, stops, over: 'carryPole', speed: 1.12 } };
   }
-  /** Nights when the lamps wait for somebody: not the courier's own rounds, nor the lanterns, nor the last evening. */
-  lampNight() { const G = this.G, L = G.action.lamprun; return G.day < 100 && G.day !== 50 && !L.run && !L.due?.(G.day) && !!G.projects.watchC && !G.projects.watchC.stopped; }
+  /** Nights when the lamps wait for somebody: not while the courier has the flame, nor on Lantern Night or the last evening. */
+  lampNight() { const G = this.G, L = G.action.lamprun; return G.day < 100 && G.day !== 50 && !L.run && !!G.projects.watchC && !G.projects.watchC.stopped; }
+  /** (If nobody comes they catch by themselves, one after another.) */
   _lamps(dt) {
     const G = this.G, h = G.hour, w = G.projects.watchC, on = this.lampNight() && h > 16 && h < 20.5 && w && w.state !== 'rundown' && !w.busy && G.wait?.on !== true;
-    for (const l of G.world.lamps) if (l.fed) { if (l.kindle > 0) { l.kindle -= dt; if (l.kindle <= 0) { l.dark = !!l.out; l.fresh = G.day; if (l.out) continue; this.noise('mend', l.x, l.z, { gain: 0.06, rate: 1.5, ref: 4 }); } } else if (l.dark && !on && !(l.out && h < 7.5)) l.dark = l.out = false; else if (on && !l.dark && l.fresh !== G.day && h < 17.8) l.dark = true; }
+    for (const l of G.world.lamps) if (l.fed) { if (l.kindle > 0) { l.kindle -= dt; if (l.kindle <= 0) { l.dark = !!l.out; l.fresh = G.day; if (l.out) continue; this.noise('mend', l.x, l.z, { gain: 0.06, rate: 1.5, ref: 4 }); } } else if (l.dark && !on && !(l.out && h < 7.5)) { l.out = false; l.kindle = 0.2 + Math.random() * 2.5; } else if (on && !l.dark && l.fresh !== G.day && h < 17.8) l.dark = true; }
   }
 
   /* ------------------------------------------------------------ every frame */
 
-  update(dt, ctx) {
+  /** Nothing here may ever stop the game: a fault is reported once, and the frame goes on. */
+  update(dt, ctx) { try { this._update(dt, ctx); } catch (e) { if (this._err !== e.message) { this._err = e.message; console.error('life', e); } } }
+  _update(dt, ctx) {
     const G = this.G; this.t += dt; this.frame = ctx.frame;
     if (dt > 0) for (const c of G.citizens) { const d = c.doing; if (!d || c.chatWith || c.stopped) continue; this._step(c, d, dt); }
     if (ctx.frame % 15 === 0) this._slow(ctx);
@@ -241,6 +244,7 @@ export class Life {
     }
     if (c.state !== 'station' && c.state !== 'seated') return;
     if (d.slide) { const q = d.slide, B = c.body; q.k = Math.min(1, q.k + dt / Math.max(0.35, q.d * 1.6)); const k = q.k * q.k * (3 - 2 * q.k); B.pos.x = q.x0 + (q.x - q.x0) * k; B.pos.z = q.z0 + (q.z - q.z0) * k; if (q.k >= 1) { d.slide = null; this._play(c, false); } return; }
+    if (d.a.cloth) { const m = this._covers().find((q) => q.s === d.s); if (m && d.age > 1.1) this._cover(m, Math.max(0, Math.min(1, m.k + d.a.cloth * dt * 0.6))); }
     if (d.a.draw) { const k = this.chalks.get(d.s); if (k && d.a.clip === 'chalk') k.set(Math.max(k.k, Math.min(1, d.age / 11))); else if (k) k.set(1); }
     if (d.s.host && d.s.host.doing?.a.with === undefined) d.t = Math.min(d.t, 1 + c.rng.next()); // the playing has stopped
     if ((d.t -= dt) > 0) return;
@@ -252,6 +256,7 @@ export class Life {
   /** Four times a second at most: weather and night change what is out. */
   _slow(ctx) {
     const G = this.G, wet = this.wet, cold = this.cold;
+    for (const m of this._covers()) if (this.stallWants(m.s) && (G.hour > 18.9 || G.hour < 6 || (G.hour > 8.4 && G.hour < 17)) && !(m.s.occupant?.doing?.a.cloth) && !this.moments.seen(m.position)) this._cover(m, m.k > 0.5 ? 0 : 1);
     for (const s of this.places) if (s.cold && s.set) { const on = cold; if (s.set.visible !== on) s.set.visible = on; }
     for (const o of G.world.obstacles) if (o.life?.cold) o.x = cold ? o.x0 : 1e5; // out of the way when it isn't there
     if (wet || G.weather.snow > 0.3) for (const k of this.chalks.values()) if (k.k) k.set(k.k - 0.03);
@@ -269,9 +274,9 @@ export class Life {
 
   /** A tune in the plaza: a few notes at a time from the bank of instruments (sound/), from where it is played. */
   tune(name, at, dt, level = 1) {
-    const S = this.G.sound, T = (this.tunes ||= {})[name] ||= { i: 0, t: 0 }; if (!S?._live || !TUNES[name] || this.G.speed > 1) return; if ((T.t -= dt) > 0) return;
+    const S = this.G.sound, T = (this.tunes ||= {})[name] ||= { i: 0, t: 0 }; if (!S?._live || !S.scape.ear || !TUNES[name] || this.G.speed > 1) return; if ((T.t -= dt) > 0) return;
     const U = TUNES[name], [m, len] = U.notes[T.i++ % U.notes.length]; T.t += len * U.beat; if (T.t < -0.5) T.t = 0; if (m == null) return;
-    if (!S.bank.has(U.inst)) { S.bank.want(U.inst); return; } const p = S.scape.place?.(at.x, at.z, 5) || { g: 1, pan: 0, lp: 0 };
+    if (!S.bank.has(U.inst)) { S.bank.want(U.inst); return; } const p = S.scape.place(at.x, at.z, 5);
     for (const [d, g] of U.chord ? [[0, 1], [U.chord, 0.45]] : [[0, 1]]) { const n = S.bank.note(U.inst, m + d); if (n) S.mix.play(n.buf, { rate: n.rate * S.sag, gain: U.gain * g * level * p.g, pan: p.pan, lp: p.lp, dur: len * U.beat * 0.92, rel: 0.18, to: S.mix.out, pri: 2 }); }
   }
   quiet() { this.tunes = {}; }
@@ -280,11 +285,18 @@ export class Life {
   /** A few lights going up from where candles were. */
   sparks(p, y) { const G = this.G; this._sparks ||= []; for (let i = 0; i < 7; i++) { const m = putSet('ember', this.group, p.x + (Math.random() - 0.5) * 0.25, p.z + (Math.random() - 0.5) * 0.25, 0); m.position.y = y; m.life = 1.2 + Math.random(); this._sparks.push(m); } void G; }
 
-  /** A stall under its cloth: for good. */
-  shut(i) { const s = this._of('stall')[i]; if (!s) return; this.shutAt = i; this.shutting = 0.02; if (!this.covers) { this.covers = putSet('cover', this.group, 0, 0, 0); } const W = this.G.world, x = s.pos.x + Math.sin(s.yaw) * 0.75, z = s.pos.z + Math.cos(s.yaw) * 0.75; this.covers.position.set(x, 0, z); this.covers.rotation.y = s.yaw; this.covers.scale.set(1, 1, 0.02); void W; }
-  coverStep(dt) { this.shutting = Math.min(1, this.shutting + dt * 0.7); const k = this.shutting; this.covers.scale.set(1, 1, k * k * (3 - 2 * k)); }
+  /**
+   * Cloths over the stalls: drawn over in the evening and taken off in the morning by whoever keeps the stall, and one of
+   * them, in the end, for good (S.shut). If nobody comes to do it, it is done while the courier isn't looking.
+   */
+  _covers() { return (this.covers ||= this._of('stall').map((s) => { const m = putSet('cover', this.group, s.pos.x + Math.sin(s.yaw) * 0.75, s.pos.z + Math.cos(s.yaw) * 0.75, s.yaw), h = this.G.hour; m.k = h > 7.4 && h < 18.3 ? 0 : 1; m.s = s; this._cover(m, m.k); return m; })); }
+  _cover(m, k) { m.k = k; m.visible = k > 0.02; const e = k * k * (3 - 2 * k); m.scale.set(1, 0.86 + 0.14 * e, Math.max(0.02, e)); m.position.x = m.s.pos.x + Math.sin(m.s.yaw) * (0.75 - 0.48 * (1 - e)); m.position.z = m.s.pos.z + Math.cos(m.s.yaw) * (0.75 - 0.48 * (1 - e)); }
+  /** 1 if the stall somebody is standing at ought to be covered and isn't, -1 the other way about, 0 if it is as it should be. */
+  stallWants(s) { const l = this._covers(), i = l.findIndex((m) => m.s === s), h = this.G.hour; if (i < 0) return 0; const on = this.S.shut === i || h < 7 || h > 17.4; return on && l[i].k < 0.5 ? 1 : !on && l[i].k > 0.5 ? -1 : 0; }
+  shut(i) { this.shutAt = i; }
+  coverStep(dt) { const m = this._covers()[this.shutAt]; if (m && m.k < 1) this._cover(m, Math.min(1, m.k + dt * 0.6)); }
   _kept() { // what stays from one day to the next: a covered stall, a snowman, flowers where somebody lived
-    const S = this.S, G = this.G; if (S.shut != null && G.day > (S.met.shutters || 0)) { this.shut(S.shut); this.shutting = 1; this.covers.scale.set(1, 1, 1); } else if (this.covers && S.shut == null) this.covers.visible = false; if (this.covers && S.shut != null) this.covers.visible = true;
+    const S = this.S, G = this.G, h = G.hour; this._covers().forEach((m, i) => this._cover(m, S.shut === i || h < 7.4 || h > 18.3 ? 1 : 0));
     this.keepSnowman();
     for (const m of this.posies || []) m.parent?.remove(m); this.posies = [];
     for (const e of G.events.stopped) { if (G.day <= e.day) continue; const c = G.citizens.find((q) => q.dna.id === e.id), at = c.home ? c.home.door : null, p = at ? at.stand : G.world.noticeBoard.pos, y = at ? at.yaw : G.world.noticeBoard.yaw + PI, m = putSet('posy', this.group, p.x + Math.cos(y) * 0.62 + Math.sin(y) * 0.2, p.z - Math.sin(y) * 0.62 + Math.cos(y) * 0.2, y + 2); m.who = e.id; m.visible = !!S.flowers?.[e.id]; this.posies.push(m); }

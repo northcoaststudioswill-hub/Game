@@ -247,6 +247,7 @@ export const LIFE = {
 /* The same without the barrow, the organ's own handle, the borrowed glass: for the courier joining in. */
 LIFE.heaveSelf = { ...LIFE.heave, keys: LIFE.heave.keys.map((k) => ({ ...k, s: { ...k.s, prop: undefined, at: { L: [0.2, 0.86, 0.46], R: [-0.2, 0.86, 0.46] } } })) };
 LIFE.crankSelf = { ...LIFE.crank, keys: LIFE.crank.keys.map((k) => ({ ...k, s: { ...k.s, prop: undefined } })) }; LIFE.spySelf = LIFE.spy;
+LIFE.uncover = { ...LIFE.drape, dur: 5.4, keys: LIFE.drape.keys.slice(0, -1).reverse().map((k, i, l) => ({ ...k, t: [0, 0.8, 1.7, 2.6, 3.4, 4.3][i] ?? 5.4, s: { ...k.s, face: 'content' } })).concat([{ t: 5.4, s: { ...LIFE.drape.keys[0].s, face: 'content' }, ease: 'inOut' }]) };
 LIFE.setDown = { ...LIFE.lift, keys: LIFE.lift.keys.map((k) => ({ ...k, t: LIFE.lift.dur - k.t })).reverse() };
 for (const c of Object.values(LIFE)) for (const k of c.keys) if (k.s.prop === null) delete k.s.prop;
 Object.assign(CLIPS, LIFE);

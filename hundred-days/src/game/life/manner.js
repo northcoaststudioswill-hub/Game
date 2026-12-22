@@ -32,6 +32,7 @@ export class Manner {
   key(c) { return KEY_OF[c.dna.id]; }
   /** Someone a person has something to say about, either way round. */
   ties(c) { return (c.ties ||= (() => { const k = this.key(c), of = CAST[k]?.of || {}; return new Set([...Object.keys(of), ...Object.keys(CAST).filter((q) => CAST[q].of[k])]); })()); }
+  gone(c) { return CAST[this.key(c)]?.gone || {}; }
   tied(a, b) { return this.ties(a).has(this.key(b)); }
   feud(a, b) { const x = this.key(a), y = this.key(b); return FEUDS.some(([p, q, on]) => ((p === x && q === y) || (p === y && q === x)) && on(this.G.campaign)); }
   /** How somebody listens: always the same way for a day. */

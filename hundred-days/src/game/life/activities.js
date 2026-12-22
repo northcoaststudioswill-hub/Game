@@ -73,6 +73,8 @@ export const ACTS = {
   inspect: { at: 'workbench repair', clip: 'inspect', t: [5, 9], w: 1.6, who: 'worker', say: 'looking at a cog' },
   kneelMend: { at: 'repair', clip: 'repair', t: [14, 22], w: 4, say: 'mending an engine' },
   /* ------------------------------------------------ at the stalls */
+  openUp: { at: 'stall', clip: 'uncover', t: [5.4, 5.4], w: 90, cloth: -1, when: (c, G) => G.life?.stallWants(c.claim) === -1, say: 'opening the stall' },
+  shutUp: { at: 'stall', clip: 'drape', t: [6.4, 6.4], w: 90, cloth: 1, when: (c, G) => G.life?.stallWants(c.claim) === 1, say: 'shutting up the stall' },
   weigh: { at: 'stall', clip: 'weigh', t: [12, 18], w: 2, say: 'weighing cogs' },
   wrap: { at: 'stall', clip: 'wrap', t: [12.8, 12.8], w: 2, say: 'tying up a parcel' },
   polish: { at: 'stall', clip: 'polish', t: [10, 19], w: 2, say: 'polishing a pot that is already clean' },
@@ -93,6 +95,7 @@ export const ACTS = {
   readSome: { at: 'bench', clip: 'readSeat', t: [14, 22], w: 0.9, who: 'aristocrat elder youth', air: 'dry', say: 'reading on a bench' },
   sitFolded: { at: 'bench crate', clip: 'sit', over: 'folded', t: [9, 15], w: 1, not: 'youth', say: 'resting' },
   sitKey: { at: 'bench crate', clip: 'sit', over: 'holdKey', t: [10, 16], w: 3, when: (c) => c.dna.condition.energy < 0.42, say: 'listening to their own spring' },
+  waitFor: { at: 'bench', clip: 'sit', over: 'bareHead', t: [14, 24], w: 3, who: 'elder scholar merchant aristocrat worker', when: (c, G) => Object.keys(G.life.manner.gone(c)).some((k) => G.campaign.c(k)?.stopped), say: 'waiting for somebody who isn’t coming' },
   draughts: { at: 'draughts', clip: 'draughts', t: [30, 60], w: 5, say: 'losing at draughts' },
   /* ------------------------------------------------ out and about */
   sweep: { at: 'step', clip: 'sweep', t: [14, 22], w: 2.6, out: true, who: 'worker outcast merchant tamsin', h: [6, 19], air: 'dry', say: 'sweeping the step' },

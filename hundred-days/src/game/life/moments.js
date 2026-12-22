@@ -95,14 +95,14 @@ export const MOMENTS = {
     step(R, dt) { const g = R.M.g.filter((c) => R.has(c)); if (!g.length || R.t > 15) return (R.over = true); if (R.t > 1.5 && !R.s1) { R.s1 = 1; const kid = g.find((c) => c.arch === 'youth') || g[0], o = g.find((c) => c !== kid); if (o) R.say(kid, 'It’s coming to bits! The sky’s coming to bits!', false, [[o, 'It’s snow, love. It’s meant to.']]); else R.say(kid, 'Oh. There it is.'); } if (R.t > 8 && !R.s2) { R.s2 = 1; for (const c of g) if (c.arch === 'youth') c.body.overlay('celebrate', 0.4); } },
   },
   shutters: {
-    day: [64, 92], h: [14, 19], w: 9, cast: (M) => { M.a = M.near((c) => M.life.key(c) === 'odile' || M.life.key(c) === 'perrin', 30, true); const s = M.life._of('stall').find((q) => !q.occupant); M.s = s; return M.a && s; },
+    day: [64, 92], h: [14, 19], w: 9, cast: (M) => { M.a = M.near((c) => M.life.key(c) === 'odile' || M.life.key(c) === 'perrin', 30, true); const s = M.life._of('stall').find((q) => !q.occupant && M.life.stallWants(q) === 0); M.s = s; return M.a && s; },
     begin(R) { const s = R.M.s, c = R.M.a, q = R.life.key(c) === 'odile'; R.go(c, { place: s, pos: s.pos, yaw: s.yaw, clip: 'drape', t: 6.5, then: () => { R.on = 1; } }); R.words = q ? ['My mother had this pitch. I only kept it on to annoy people.', 'There. Shut. It was never the takings.'] : ['Two stalls! Who needs two stalls? A man with stock, friend.', 'That’s it, then. All sold, or as good as.']; },
     step(R, dt) {
-      const c = R.M.a; if (!R.has(c)) return (R.over = true); if (!R.on) return; R.k = (R.k || 0) + dt; if (R.k > 1.2 && !R.it) { R.life.shut(R.life._of('stall').indexOf(R.M.s)); R.it = true; } if (R.life.covers) R.life.coverStep(dt);
+      const c = R.M.a; if (!R.has(c)) return (R.over = true); if (!R.on) return; R.k = (R.k || 0) + dt; if (R.k > 1.2 && !R.it) { R.life.shut(R.life._of('stall').indexOf(R.M.s)); R.it = true; } if (R.k > 1.2) R.life.coverStep(dt);
       if (R.k > 2 && !R.s1) { R.s1 = 1; R.say(c, R.words[0]); } if (R.k > 5.6 && !R.s2) { R.s2 = 1; c.doing.t = 11; c.body.play('idle', { fade: 0.4 }); c.body.overlay('bareHead', 0.5); R.say(c, R.words[1]); R.life.manner.glance(c.pos, 11, c, 6); }
       R.offer = R.k > 6 && !R.turned ? { pos: R.M.s.pos, r: 3, label: 'Stand with them a moment', act: () => { R.turned = true; R.join('bareHead', 3.5, null, c, 1); } } : null; if (R.k > 15) R.over = true;
     },
-    end(R) { R.life.S.shut = R.life.shutAt; },
+    end(R) { if (R.it) { R.life.S.shut = R.life.shutAt; R.life._cover(R.life._covers()[R.life.shutAt], 1); } },
   },
   queue: {
     ch: [2, 5], h: [8, 17], w: 1.5, again: 20, when: (G, L) => !L.wet, cast: (M) => { M.g = M.some((c) => c.arch !== 'merchant', 20, 4); return M.g; },
