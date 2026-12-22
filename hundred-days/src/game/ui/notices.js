@@ -49,7 +49,7 @@ export class Notices {
       return;
     }
     // a page is open: whatever there is to say waits until it is closed
-    const page = this.game.dialog && !this.game.dialog.c; if (page) { this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
+    const page = (this.game.dialog && !this.game.dialog.c) || this.game.fight?.busy; if (page) { this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length ? 1.6 : 1);
       if (this.left <= 0) { this.now = null; this.el.classList.remove('on'); this.gap = 0.35; }

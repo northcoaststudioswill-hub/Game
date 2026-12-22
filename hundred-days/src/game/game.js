@@ -803,7 +803,7 @@ function tick(now) {
   }
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: G.bodies };
-  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); G.low.update(dt, ctx); }
+  if (!paused && !G.fight.busy) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); G.low.update(dt, ctx); }
   G.rooms.update(paused ? 0 : dt, ctx);
   G.life.update(paused && !title ? 0 : dt, ctx);
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
