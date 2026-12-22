@@ -543,13 +543,14 @@
       mx = Math.sin(cy) * sy - Math.cos(cy) * sx; mz = Math.cos(cy) * sy + Math.sin(cy) * sx; mag = Math.min(1, Math.hypot(mx, mz));
     }
     pl.pose = null; pl.poseRate = 16;
-    const free = pl.state === 'idle' || pl.state === 'run';
+    let free = pl.state === 'idle' || pl.state === 'run';
     if (pl.blockedT > 0) pl.blockedT -= dt;
     const wantAtk = can && !(pl.blockedT > 0) && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.35);   // long enough to press LOOK while hopping down off a crate
     const inCombat = combat.active;
 
     if (can && inp.take('lock')) SC.cam.toggleLock();
-    if (pl.counterT > 0 && wantAtk && (free || pl.state === 'dodge') && pl.onGround) { if (startCounter()) inp.clear('attack'); }
+    // (and once the counter is under way, the same press does not also throw a jab over the top of it)
+    if (pl.counterT > 0 && wantAtk && (free || pl.state === 'dodge') && pl.onGround) { if (startCounter()) { inp.clear('attack'); free = false; } }
 
     if (free || (pl.state === 'attack' && pl.st > 0.1)) {
       if (wantDodge && pl.dodgeCd <= 0 && pl.onGround) { inp.clear('dodge'); if (pl.sprinting && mag > 0.6 && free) startSlide(mx, mz, mag); else startDodge(mx, mz, mag); }
