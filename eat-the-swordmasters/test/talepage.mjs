@@ -86,6 +86,23 @@ const wait = async (p, f, n = 200) => {
     q.after[0] && !q.after[1] && q.after[2] === 'SHE HAD A WHISTLE ASK THEM' && q.open === 'bite,student',
     q.after,
   );
+  // half way through a page, the phone goes off
+  const z = await p.evaluate(() => {
+    const G = __ets,
+      t = G.story.t;
+    t.pend = { id: 'student', what: 'open' };
+    G.story.save();
+    G.home({ from: 'new' });
+    adv(60, null, false);
+    const r = [G.panel, G.stage.on];
+    for (let i = 0; i < 12 && G.panel === 'cards'; i++)
+      (G.tale.finish(), adv(4, null, false), document.querySelector('#card-b').click(), adv(24, null, false));
+    adv(60, null, false);
+    G.home({ from: 'new' });
+    adv(60, null, false);
+    return [...r, G.shore.on, G.stage.on];
+  });
+  ok('a page that was cut off is told again, once', z[0] === 'cards' && z[1] === 'tale' && z[2] && !z[3], z);
   const a = await p.evaluate(() => {
     const G = __ets,
       L = () => [...document.querySelectorAll('#mi-l p')].map((e) => e.textContent),

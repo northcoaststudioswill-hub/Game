@@ -69,6 +69,7 @@ export const blank = () => ({
   twice: 0,
   how: null,
   free: 0,
+  pend: null, // a page somebody walked out of half way: it is told again, from the top
 });
 export function mend(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
@@ -82,6 +83,7 @@ export function mend(o) {
   for (const k of ['day', 'told', 'still', 'at', 'top', 'twice', 'free']) T[k] = n0(o[k]);
   T.sig = typeof o.sig === 'string' ? o.sig : '';
   T.how = typeof o.how === 'string' ? o.how.slice(0, 20) : null;
+  T.pend = o.pend && has(CH, o.pend.id) && ['open', 'shut'].includes(o.pend.what) ? { id: o.pend.id, what: o.pend.what } : null;
   return T;
 }
 // somebody who has been playing since before there was a story: what they have plainly done is done, and nobody makes a fuss of it
@@ -138,7 +140,15 @@ export function facts(o) {
       open: !!t.open,
       done: (t.below || 0) > 0 || !!e.supper,
     },
-    kid: { st: K.st || 'away', at: K.at || 0, age: K.age || 0, no: !!(K.said || {}).asked, past, taught: !!K.taught, last: past ? K.past[past - 1] : null },
+    kid: {
+      st: K.st || 'away',
+      at: K.at || 0,
+      age: K.age || 0,
+      no: !!(K.said || {}).asked,
+      past,
+      taught: !!K.taught,
+      last: past ? K.past[past - 1] : null,
+    },
     tide: { best: t.best || 0, set: t.set || 0, done: t.done || 0, out: is('tides') },
     above: !!ABOVE.here(),
   };

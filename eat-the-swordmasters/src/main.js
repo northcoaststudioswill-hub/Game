@@ -884,7 +884,7 @@ function home(o = {}) {
       story.arrived(o);
       A.music(story.tune(), 0);
     };
-    if (plain || o.from === 'lesson' || !story.page(news, land)) land();
+    if (!(plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land))) land();
   });
 }
 function leaveShore() {

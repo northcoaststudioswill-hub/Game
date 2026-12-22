@@ -66,6 +66,7 @@ export class Story {
         L = q ? T.page(t, q, c) : [];
       if (q && 't_' + T.step(t, q) === news && L.length) {
         T.turn(t, q, c);
+        t.pend = q;
         T.wake(t, this.facts());
         T.home(t, this.facts(), Date.now());
         this.save();
@@ -93,6 +94,14 @@ export class Story {
   above(on) {
     T.ABOVE.here = () => on;
   }
+  // the page went away, or the phone did, in the middle of one
+  missed(on) {
+    const q = this.t.pend,
+      c = this.facts();
+    if (!q || this.mute) return false;
+    this.tell(q, T.page(this.t, q, c), c, on);
+    return true;
+  }
   tell(q, L, c, on) {
     const s = this.c,
       ch = T.CH[q.id];
@@ -102,7 +111,11 @@ export class Story {
     s.stage.start('tale', { pics: L.map((l) => l[0]), home: c.home, scarf: c.road.done, ch: q.id });
     s.cards(
       L.map((l) => l[1]),
-      () => s.wipe(on),
+      () => {
+        this.t.pend = null;
+        this.save();
+        s.wipe(on);
+      },
       ch.name,
     );
   }
@@ -179,6 +192,11 @@ export class Story {
       on = n.classList.contains('on'),
       y = on ? n.offsetTop + n.offsetHeight + 8 : n.offsetTop,
       k = y + '|' + !!S.panel();
+    if (this.tellWere && !S.panel() && !S.say0) {
+      this.tellWere = 0;
+      const w = S.things.find((t) => t.id === 'sand');
+      if (w) this.aside(T.were(this.t, this.facts()), w.x, w.z);
+    }
     if (k === this.sk) return;
     this.sk = k;
     e.style.transform = `translate(0,${y}px)`;
@@ -367,8 +385,7 @@ export class Story {
     if (this.landed() || !S) return;
     if (this.long) {
       this.long = 0;
-      const w = S.things.find((k) => k.id === 'sand');
-      if (w && !S.panel()) this.aside(T.were(this.t, this.facts()), w.x, w.z);
+      this.tellWere = 1; // as soon as nothing else is being said
     } else if (o.from === 'new' && this.slip)
       Object.assign(S.sim().p, S.tall ? { x: -1.5, z: -4.9, a: 1.8 } : { x: 2.5, z: 1.0, a: -2.4 }); // beside it, and not on it
   }
