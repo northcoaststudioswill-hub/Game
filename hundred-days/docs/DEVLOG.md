@@ -114,6 +114,8 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 - **Size**: the release build is about 2.5 MB, over the old 2.4 MB target. The target was ours; nothing depends on it.
 - **Known**: the lock and the soup round have no objective arrow; goods can hide a merchant's hands; stone right by the
   lamps in the Low Water is too bright at night, and its stalls too dark.
+- **Length**, by the pad player on the release build: careless 1 h 34, average 3 h 48, helpful 5 h 21. No console errors. An
+  average game's lowest spring is 12% (day 88). The helpful one ran down three times, each time after a night without sleep.
 - **Not checked**: a real GPU, a real controller, ears, a person.
 
 ---
