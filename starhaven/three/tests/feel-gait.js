@@ -1,0 +1,22 @@
+// Starhaven 3D gait: her walk and run measured joint by joint through a few strides. Walking, her hips ride up over the
+// planted leg; running, they are highest in the air. Her arms swing against her legs and really swing; her heels come up
+// behind her at a run; standing, her knees are soft, not bent; a planted foot does not slide.
+// Usage: node starhaven/three/tests/feel-gait.js
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const results = [], errs = [], check = (n, ok, x) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? ' ' + JSON.stringify(x) : '')); };
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), page = await b.newPage({ viewport: { width: 320, height: 200 } }); page.on('pageerror', e => errs.push(String(e))); await page.route(/fonts\./, r => r.abort()); const ev = (f, a) => page.evaluate(f, a);
+  await page.goto('file://' + path.resolve(__dirname, '..', 'starhaven3d.html')); await page.waitForTimeout(1200); await ev(() => { localStorage.setItem('starhaven3d.howto', '1'); SH.test.auto = true; SH.test.hold = 30; SH.test.fast = true; SH.settings.textSpeed = 'instant'; SH.start(); });
+  { const t0 = Date.now(); while (Date.now() - t0 < 60000 && !(await ev(() => SH.story.ready && !SH.story.busy))) await page.waitForTimeout(150); }
+  const go = mag => ev(mag => { SH.test.frozen = true; const p = SH.actors.player, w = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); p.pos.set(18, SH.world.height(18, 2), 2); p.yaw = 1.57; p.vx = p.vz = 0; SH.cam.yaw = 1.57; const st = () => { SH.input.script = { x: 0, y: mag }; SH.test.step(1); SH.input.script = null; }; for (let i = 0; i < 50; i++) st();
+    const L = []; let slide = 0, pl = {}; for (let i = 0; i < 80; i++) { st(); const J = p.fig.J, g = SH.world.height(p.pos.x, p.pos.z), F = p.fig.st.feet; p.fig.group.updateMatrixWorld(true); const f = {}; for (const q of F) { f[q.n] = { sw: q.swing, dx: q.pos.x - p.pos.x, y: q.pos.y - g, knee: 2 * Math.acos(Math.min(1, Math.abs(J['knee' + q.n].quaternion.w))) * 57.3 }; if (!q.swing && pl[q.n]) slide = Math.max(slide, Math.hypot(q.pos.x - pl[q.n][0], q.pos.z - pl[q.n][1])); pl[q.n] = q.swing ? null : [q.pos.x, q.pos.z]; }
+      const sh = p.pos.x; L.push({ hip: w(J.hips).y - g, R: f.R, L: f.L, arm: w(J.wrR).x - w(J.shR).x, side: Math.abs(w(J.wrR).z - w(J.hips).z), elbow: 2 * Math.acos(Math.min(1, Math.abs(J.elR.quaternion.w))) * 57.3 }); }
+    const avg = a => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length), r = x => +x.toFixed(3), mid = L.filter(q => (!q.R.sw && Math.abs(q.R.dx) < 0.09) || (!q.L.sw && Math.abs(q.L.dx) < 0.09)), both = L.filter(q => !q.R.sw && !q.L.sw), air = L.filter(q => q.R.sw && q.L.sw), a = L.map(q => q.arm);
+    // the right arm against the right leg: forward when the leg is back
+    const ma = avg(a), ml = avg(L.map(q => q.R.dx)); let co = 0, va = 0, vl = 0; for (const q of L) { co += (q.arm - ma) * (q.R.dx - ml); va += (q.arm - ma) ** 2; vl += (q.R.dx - ml) ** 2; }
+    return { speed: r(p.speed), over: r(avg(mid.map(q => q.hip))), down: r(avg(both.map(q => q.hip))), air: r(avg(air.map(q => q.hip))), swing: r(Math.max(...a) - Math.min(...a)), against: r(co / Math.sqrt(va * vl)), side: r(Math.max(...L.map(q => q.side))), elbow: r(avg(L.map(q => q.elbow))), heel: r(Math.max(...L.map(q => q.R.y))), slide: r(slide), knees: r(Math.max(L[70].R.knee, L[70].L.knee)) }; }, mag);
+  const s = await go(0); check('Standing: her knees are soft, not bent', s.knees < 28, s.knees);
+  const w = await go(0.5); check('Walking: her hips ride up over the planted leg', w.over > w.down + 0.02, w); check('Walking: arms swing against the legs', w.swing > 0.25 && w.against < -0.4, [w.swing, w.against]); check('Walking: a planted foot stays put', w.slide < 0.03, w.slide);
+  const r = await go(1); check('Running: highest in the air, lowest over the foot', r.air > r.over + 0.015, r); check('Running: arms drive, elbows bent and close in', r.swing > 0.4 && r.against < -0.4 && r.elbow > 60 && r.side < 0.36, [r.swing, r.against, r.elbow, r.side]); check('Running: the heels come up behind her', r.heel > 0.28, r.heel);
+  check('No script errors', !errs.length, errs.slice(0, 2)); console.log(results.filter(x => x).length + ' of ' + results.length + ' passed'); await b.close(); process.exit(results.every(x => x) ? 0 : 1);
+})();

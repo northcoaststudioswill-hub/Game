@@ -122,7 +122,7 @@
       if (pt === 'trunk' && L.open && p.y > W('spine').y + torsoLen * 0.82 && pos[v * 3 + 2] > W('spine').z) c = skin;
       if (pt === 'fore') { const [a, z] = [W('el' + (p.x < 0 ? 'R' : 'L')), W('wr' + (p.x < 0 ? 'R' : 'L'))], t = a.distanceTo(p) / (a.distanceTo(z) || 1); c = L.bracer && t > 0.3 ? bracer : top; }
       if (pt === 'pelvis' || pt === 'thigh') c = legs;
-      if (pt === 'pelvis' && L.tunic && p.y > W('hips').y - H * 0.01) c = new THREE.Color(L.topD || L.top);   // under the tunic's top, the tunic's colour: nothing dark shows through at her waist
+      if (L.tunic && !L.skirt && p.y > W('hips').y - H * (pt === 'pelvis' ? 0.05 : 0.075) && p.y < W('hips').y + H * 0.1 && (pt === 'pelvis' || c.equals(legs))) c = new THREE.Color(L.topD || L.top);   // under the tunic's top, the tunic's colour: nothing dark shows through at her waist
       if (pt === 'shin') { const kn = W('knee' + (p.x < 0 ? 'R' : 'L')), an = W('ank' + (p.x < 0 ? 'R' : 'L')), t = (kn.y - p.y) / ((kn.y - an.y) || 1); c = t > 0.4 ? boots : legs; }
       if (pt === 'foot') c = boots;
       col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;

@@ -19,7 +19,7 @@
   // ---- who looks like what
   R.LOOKS = {
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
-              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
+              belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, fur: '#efe4d2', guards: '#7a5236', strap: '#5e3f28', daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     garrick: { gait: { stride: 1.1, swing: 1.5, bob: 1.4, sway: 0.7, lean: 0.05, roll: 0.08 }, idle: 'cross',  h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
               belt: '#4a2a1a', hairStyle: 'short', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
     iris:   { gait: { stride: 1.05, swing: 1.3, bob: 1.6, sway: 1.5 }, idle: 'hip',  h: 1.72, fem: 1, skin: '#f2d6c0', hair: '#e8c060', hairD: '#b88a30', hairL: '#fff0a8', eye: '#5a8ab0', top: '#8a2a3a', topD: '#5a1a28', trim: '#e8c070', legs: '#2a2030', boots: '#3a2a20',
@@ -186,7 +186,7 @@
       if (!SK) { const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel); }
       const toe = joint(ank, 0, -legR * 0.25, legR * 0.95, 'toe' + n);   // the ball of the foot: it bends as she pushes off
       if (!SK) { const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm); }
-      { const t = M(new THREE.TorusGeometry(legR * (SK ? 0.8 : 1.03), legR * (SK ? 0.09 : 0.12), 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }   /* a strap round the boot: on the skinned leg, snug to it rather than floating round it */
+      { const t = M(new THREE.TorusGeometry(legR * (SK ? 0.8 : 1.03), legR * (SK ? 0.09 : 0.12), 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = -shin * 0.58; knee.add(t); }   /* a strap round the boot: on the skinned leg, snug to it rather than floating round it */
     }
     // ---- arms: shoulder > elbow > wrist, a hand with a thumb
     const upper = H * 0.165, fore = H * 0.15;
@@ -290,6 +290,14 @@
       const halo = S.gfx.glowSprite('#ffe9a8', H * 0.9, 0.3); halo.position.y = headR * 1.8; J.head.add(halo);
     }
 
+    // ---- a hunter's things, and later a Dusk lady's: a fur collar and cuffs, knee guards, a strap for the quiver, a knife at the thigh
+    if (L.fur) { const puff = (par, y, R, n, r, z0, sq, tip) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (tip || 0), k = 0.85 + S.rnd(i + R * 900) * 0.4, c = M(new THREE.IcosahedronGeometry(r * k, 1), i % 3 ? L.fur : S.shade(L.fur, 0.9), { inkW: 0.4 }); c.scale.set(1, 1.25, 0.9); c.position.set(Math.sin(a) * R, y + (S.rnd(i + 3) - 0.5) * r * 0.5, Math.cos(a) * R * (sq || 1) + (z0 || 0)); par.add(c); } };
+      puff(J.spine, torsoLen * 1.0, H * 0.05, 15, H * 0.0165, -H * 0.006, 0.9); puff(J.spine, torsoLen * 0.955, H * 0.064, 18, H * 0.017, -H * 0.008, 0.86, 0.17); for (const n of ['R', 'L']) { puff(J['knee' + n], -shin * 0.53, legR * 0.9, 10, legR * 0.34); puff(J['knee' + n], -shin * 0.59, legR * 0.93, 10, legR * 0.31, 0, 1, 0.3); } }
+    if (L.guards) for (const n of ['R', 'L']) { const kn = J['knee' + n], g = M(new THREE.SphereGeometry(legR * 1.18, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.42), L.guards, { inkW: 0.5 }); g.scale.set(0.92, 0.5, 1.12); g.rotation.x = Math.PI / 2; g.position.set(0, -shin * 0.02, legR * 0.55); kn.add(g);
+      for (const y of [0.05, -0.1]) { const b = M(new THREE.TorusGeometry(legR * 0.98, legR * 0.08, 4, 14), S.shade(L.boots, 0.8), { ink: false }); b.rotation.x = Math.PI / 2; b.position.y = shin * y; kn.add(b); }
+      for (const y of [0.14, 0.28]) { const b = M(new THREE.TorusGeometry(legR * 0.84, legR * 0.075, 4, 14), S.shade(L.boots, 0.7), { ink: false }); b.rotation.x = Math.PI / 2; b.position.y = shin * (y - 1); kn.add(b); const bk = M(new THREE.BoxGeometry(legR * 0.3, legR * 0.24, legR * 0.1), L.buckle || L.trim, { ink: false }); bk.position.set(0, shin * (y - 1), legR * 0.88); kn.add(bk); } }
+    if (L.strap) {   // a small knife in its sheath on her right thigh (and the quiver's strap, laid on once her body is built: see below)
+      const th = J.hipR, bd = M(new THREE.TorusGeometry(legR * 1.24, legR * 0.13, 4, 16), L.strap, { ink: false }); bd.rotation.x = Math.PI / 2; bd.position.y = -thigh * 0.5; th.add(bd); const sh = M(new THREE.BoxGeometry(H * 0.012, H * 0.062, H * 0.022), S.shade(L.strap, 0.7), { inkW: 0.4 }); sh.position.set(-legR * 1.32, -thigh * 0.56, 0); th.add(sh); const hd = M(new THREE.CylinderGeometry(H * 0.005, H * 0.006, H * 0.03, 6), '#c8a878', { inkW: 0.3 }); hd.position.set(-legR * 1.32, -thigh * 0.56 + H * 0.045, 0); th.add(hd); }
     // ---- what they carry
     if (L.daggers) { J.daggers = []; for (const n of ['R', 'L']) { const d = dagger(H); J.daggers.push(d); J['grip' + n].add(d); } }
     if (L.bow) { J.bowM = bow(H); const rz = 0.95, zb = -H * (L.cloak ? 0.13 : 0.085), sc = 0.62; J.bowBack = joint(J.spine, 0, torsoLen * 0.58, zb); J.bowBack.rotation.z = rz; J.bowBack.add(J.bowM);
@@ -307,9 +315,8 @@
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
     if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.3 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
-    if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
-    if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
-    if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (L.cloakLen || (id === 'rowan' ? 0.6 : 0.5)), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
+    if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 11, rows: 8, col: L.train, trim: L.trim, edge: L.trim, fan: 1.15, fold: 0.012, len: legLen * 1.2, w: hipW * 1.95, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
+    if (L.cloak && !L.noCape) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, pat: L.cloakPat, fan: -0.04, ring: false, cols: 9, rows: 7, col: L.cloak, len: H * (L.cloakLen || (id === 'rowan' ? 0.6 : 0.5)), w: shW * 1.74, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
     if (L.glowCol) { const gl = S.gfx.auraSprite(L.glowCol, H * 1.5, 0.22); gl.position.y = H * 0.55; root.add(gl); }
@@ -320,6 +327,7 @@
     paintFace(fig, 0, 0, 0, 0);
     if (SK) { const sv = [J.shR.rotation.z, J.shL.rotation.z]; J.shR.rotation.z = sv[0] - 0.62; J.shL.rotation.z = sv[1] + 0.62; root.updateMatrixWorld(true);   /* built in an A-pose: arms held out from her sides, so arm and hip never fuse into one skin that stretches when she lifts the bow */
       J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); J.shR.rotation.z = sv[0]; J.shL.rotation.z = sv[1]; root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
+    if (SK && L.strap) strapOn(J, L, H, root);
     compact(root);
     return fig;
   };
@@ -573,6 +581,18 @@
     }
     this.reset = true;
   }
+  // the quiver's strap: a band over her left shoulder and down across to her right hip, lying on her as she is made (found by
+  // asking, at each point along it, how far out her body comes there)
+  function strapOn(J, L, H, root) {
+    const g = J.bodyMesh && J.bodyMesh.geometry; if (!g) return; const P = g.attributes.position, sp = V().setFromMatrixPosition(J.spine.matrixWorld).sub(root.position), N = 22, c = [], hw = H * 0.0088, half = [];
+    const T = H * 0.28, x0 = H * 0.055, x1 = -H * 0.074, y0 = T * 1.0, y1 = T * 0.17;
+    for (let i = 0; i < N; i++) { const u = i / (N - 1), x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; let z = 0; for (let k = 0; k < P.count; k++) { const dx = P.getX(k) - sp.x - x, dy = P.getY(k) - sp.y - y; if (dx * dx + dy * dy < H * H * 0.0003) z = Math.max(z, P.getZ(k) - sp.z); } half.push(z); c.push(V(x, y, z)); }
+    for (let r = 0; r < 2; r++) for (let i = 1; i < N - 1; i++) half[i] = Math.max(half[i], (half[i - 1] + half[i + 1]) / 2);
+    const pos = [], idx = [], d = V(x1 - x0, y1 - y0, 0).normalize(), sd = V(-d.y, d.x, 0); c.forEach((q, i) => { const z = half[i] + H * 0.0035; for (const s of [-1, 1]) pos.push(q.x + sd.x * hw * s, q.y + sd.y * hw * s, z - Math.abs(s) * H * 0.0004); if (i < N - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 === 0 ? [0, 0] : []), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = M(geo, L.strap, { side: THREE.DoubleSide, ink: false }); J.spine.add(m); for (const s of [0, 1]) { const e = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.map((q, i) => V(pos[(i * 2 + s) * 3], pos[(i * 2 + s) * 3 + 1], pos[(i * 2 + s) * 3 + 2] + 0.0006))), new THREE.LineBasicMaterial({ color: '#1c1420' })); J.spine.add(e); }
+    const k = 9, bk = M(new THREE.TorusGeometry(H * 0.0105, H * 0.0026, 4, 4), L.buckle || L.trim, { inkW: 0.35 }); bk.position.set(c[k].x, c[k].y, half[k] + H * 0.006); bk.rotation.z = Math.atan2(d.y, d.x) + Math.PI / 4; J.spine.add(bk);
+  }
   // ---- planted feet. Each foot is planted in the world through its stance and swings in an arc to where the next
   // step will land (predicted from her velocity); standing, a foot that has drifted too far takes a small step.
   // Two-bone IK then sets hip and knee (the knee pointing the way she faces) and keeps the foot flat; the pelvis
@@ -583,7 +603,7 @@
     st.ikK = S.damp(st.ikK || 0, on ? 1 : 0, on ? 8 : 20, dt); if (st.ikK < 0.02) { st.feet = null; return; }
     g.updateMatrixWorld(true);
     const yaw = g.rotation.y, fw = V(Math.sin(yaw), 0, Math.cos(yaw)), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)), vel = V(st.vel.x, 0, st.vel.z), sp = vel.length();
-    const run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), stride = H * (0.3 + 0.36 * run), stepT = stride / Math.max(sp, 0.4), lift = H * (0.045 + 0.07 * run);
+    const run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), stride = H * (0.4 + 0.27 * run), stepT = stride / Math.max(sp, 0.4), lift = H * (0.04 + 0.155 * run);
     st.stance = S.damp(st.stance || 0, st.stanceT || 0, 6, dt);   // a fighter's stance: feet wider than her hips, the right one back
     const base = V().setFromMatrixPosition(g.matrixWorld), rest = sd => base.clone().addScaledVector(rt, sd * fig.hipX * (1.05 + 0.75 * st.stance)).addScaledVector(fw, (sd < 0 ? -0.11 : 0.05) * H * st.stance);
     const ground = p => (S.world && S.world.height ? Math.max(S.world.height(p.x, p.z), base.y - H * 0.3) : base.y);
@@ -595,23 +615,24 @@
         const sf = 0.5 - 0.18 * run, cyc = stepT * 2;   // the share of a stride a foot is down: half at a walk, less at a run (both feet off the ground between steps)
         const u = (((st.ph / Math.PI / 2) + (f.sd < 0 ? 0 : 0.5)) % 1 + 1) % 1, sw = u >= sf;
         if (sw && !f.swing) { f.swing = true; f.from.copy(f.pos); } if (!sw && f.swing) { f.swing = false; f.plant.copy(f.pos); }
-        if (sw) { const s = (u - sf) / (1 - sf), land = r.clone().addScaledVector(vel, (1 - s) * (1 - sf) * cyc + sf * cyc * 0.5); f.pos.copy(f.from).lerp(land, S.smooth(s)); f.pos.y = ground(f.pos) + Math.sin(s * Math.PI) * lift; f.lifted = Math.sin(s * Math.PI); }
-        else { const off = f.plant.clone().sub(r); off.y = 0; const lim = stride * 0.7; if (off.length() > lim) { off.setLength(lim); f.plant.copy(r).add(off); }   /* never left too far behind (a start, a hard turn) */ f.pos.copy(f.plant); f.pos.y = ground(f.pos); f.lifted = 0; }
+        if (sw) { const s = (u - sf) / (1 - sf), land = r.clone().addScaledVector(vel, (1 - s) * (1 - sf) * cyc + sf * cyc * 0.5), up = Math.sin(Math.pow(s, 1 - 0.38 * run) * Math.PI); f.pos.copy(f.from).lerp(land, S.smooth(s)); f.pos.y = ground(f.pos) + up * lift; f.lifted = up; f.heel = 0; f.pitch = (0.55 + run * 0.75) * Math.pow(1 - s, 1.4) - (0.24 - run * 0.1) * S.smooth(S.clamp((s - 0.6) / 0.4, 0, 1)); }   // off the toes, the heel kicked up behind her at a run, the knee driving through, the toes up again to land
+        else { const off = f.plant.clone().sub(r); off.y = 0; const lim = stride * 0.7; if (off.length() > lim) { off.setLength(lim); f.plant.copy(r).add(off); }   /* never left too far behind (a start, a hard turn) */ f.pos.copy(f.plant); f.pos.y = ground(f.pos); f.lifted = 0; const t = u / sf, roll = S.smooth(S.clamp((t - 0.5) / 0.5, 0, 1)) * (0.5 + run * 0.15); f.heel = Math.sin(roll) * H * 0.095; f.pitch = roll - (0.2 - run * 0.1) * Math.max(0, 1 - t / 0.25); }   // down on the heel, flat, then the heel peels up and she goes off the ball of the foot
         f.idle = -1;
       } else {
         const other = st.feet[1 - i]; if (f.idle < 0 && other.idle < 0 && f.plant.distanceTo(r) > H * 0.12) { f.idle = 0; f.from.copy(f.plant); }   // a small step to catch up (turning on the spot)
         if (f.idle >= 0) { f.idle += dt / 0.24; const s = Math.min(1, f.idle); f.pos.copy(f.from).lerp(r, S.smooth(s)); f.pos.y = ground(f.pos) + Math.sin(s * Math.PI) * H * 0.035; if (s >= 1) { f.idle = -1; f.plant.copy(r); } }
         else { f.pos.copy(f.plant); f.pos.y = ground(f.pos); }
-        f.swing = false; f.lifted = 0;
+        f.swing = false; f.lifted = 0; f.heel = 0; f.pitch = 0;
       }
     });
     // the pelvis drops if a foot has to reach further than the leg is long
     const l1 = J.kneeR.position.length(), l2 = J.ankR.position.length(); let drop = 0;
-    for (const f of st.feet) { const hp = V().setFromMatrixPosition(J['hip' + f.n].matrixWorld), t = f.pos.clone(); t.y += fig.ankH; const d = hp.distanceTo(t); if (d > (l1 + l2) * 0.985) drop = Math.max(drop, d - (l1 + l2) * 0.985); }
-    st.ikDrop = S.damp(st.ikDrop || 0, Math.min(drop, H * 0.05), 12, dt); J.body.position.y -= st.ikDrop * st.ikK; g.updateMatrixWorld(true);
+    for (const f of st.feet) { const hp = V().setFromMatrixPosition(J['hip' + f.n].matrixWorld), t = f.pos.clone(); t.y += fig.ankH + (f.heel || 0); const d = hp.distanceTo(t); if (d > (l1 + l2) * 0.997) drop = Math.max(drop, d - (l1 + l2) * 0.997); }
+    st.ikDrop = S.damp(st.ikDrop || 0, Math.min(drop, H * 0.05), moving ? 30 : 12, dt);   // walking, the hips ride up over the standing leg and come down into the next step: never held low, which reads as a crouch
+    J.body.position.y -= st.ikDrop * st.ikK; g.updateMatrixWorld(true);
     for (const f of st.feet) {
       const hip = J['hip' + f.n], knee = J['knee' + f.n], ank = J['ank' + f.n], w = st.ikK;
-      const Hw = V().setFromMatrixPosition(hip.matrixWorld), T = f.pos.clone(); T.y += fig.ankH;
+      const Hw = V().setFromMatrixPosition(hip.matrixWorld), T = f.pos.clone(); T.y += fig.ankH + (f.heel || 0);
       let D = T.clone().sub(Hw), d = D.length(); const mx = (l1 + l2) * 0.999; if (d > mx) { D.multiplyScalar(mx / d); d = mx; }
       const dir = D.clone().normalize(), kd = fw.clone().addScaledVector(rt, f.sd * (0.1 + 0.15 * (st.stance || 0))), bend = kd.addScaledVector(dir, -kd.dot(dir)).normalize();   // knees over the toes, a touch out (more in a fighter's stance), never knocking together
       const a1 = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a1 * a1)), K = Hw.clone().addScaledVector(dir, a1).addScaledVector(bend, hh);
@@ -620,7 +641,7 @@
       hip.quaternion.slerp(_q1, w); hip.updateMatrixWorld(true);
       const kneeAng = Math.PI - Math.acos(S.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
       _q1.setFromAxisAngle(V(1, 0, 0), kneeAng); knee.quaternion.slerp(_q1, w); knee.updateMatrixWorld(true);
-      _q1.setFromAxisAngle(V(0, 1, 0), yaw); if (f.lifted) _q1.multiply(_q2.setFromAxisAngle(V(1, 0, 0), 0.25 * f.lifted)); ank.parent.getWorldQuaternion(_q2); _q1.premultiply(_q2.invert()); ank.quaternion.slerp(_q1, w * 0.85); ank.updateMatrixWorld(true);   // flat on the ground; toes down a touch in the air
+      _q1.setFromAxisAngle(V(0, 1, 0), yaw); if (f.pitch) _q1.multiply(_q2.setFromAxisAngle(V(1, 0, 0), f.pitch)); ank.parent.getWorldQuaternion(_q2); _q1.premultiply(_q2.invert()); ank.quaternion.slerp(_q1, w * 0.85); ank.updateMatrixWorld(true);   // flat on the ground; toes down a touch in the air
     }
   }
   // ---- one figure, fewer draws: under each joint, the solid pieces that never change shape and share a material
@@ -790,11 +811,15 @@
   // cloth, painted: soft vertical folds that deepen toward the hem, a fine light seam along each, and a darker hem band
   let foldTex = null; const clothMats = {};
   function clothMat(col, trim, side, pat) {
-    const key = col + '|' + (trim || '') + '|' + (side == null ? '' : side) + '|' + (pat ? 1 : 0); if (clothMats[key]) return clothMats[key];
+    const key = col + '|' + (trim || '') + '|' + (side == null ? '' : side) + '|' + (pat || 0); if (clothMats[key]) return clothMats[key];
     if (trim || side != null || pat) {   // a hem in the trim colour, baked with the folds; one face only, for a lined cloak
-      clothMat(col); const fc = foldTex.image, c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+      clothMat(col); const fc = foldTex.image, c = document.createElement('canvas'), tall = pat === 'stars' ? 16 : 1; c.width = 128 * (tall > 1 ? 2 : 1); c.height = 128 * tall; const g = c.getContext('2d'); if (tall > 1) g.scale(2, tall);
       g.fillStyle = col; g.fillRect(0, 0, 128, 128); if (trim) { g.fillStyle = trim; g.fillRect(0, 114, 128, 14); g.fillStyle = 'rgba(20,14,36,0.55)'; g.fillRect(0, 112, 128, 2); }
-      if (pat && trim) {   // panels: a seam down each with fine stitching, and a band of diamonds in the trim colour above the hem, as on a festival tunic
+      if (pat === 'stars') {   // embroidered: a night sky of small stars, thicker toward the hem, a few joined up into constellations
+        const W = 256, Hh = 128 * tall; g.setTransform(1, 0, 0, 1, 0, 0); const pts = []; for (let i = 0; i < 40; i++) pts.push([(i * 97 + 31) % 244 + 6, 60 + Math.pow(((i * 29) % 41) / 41, 0.72) * (Hh - 190)]);
+        g.strokeStyle = 'rgba(214,206,255,0.55)'; g.lineWidth = 3; for (let i = 0; i < 40; i++) { let b = -1, bd = 190; for (let k = i + 1; k < 40; k++) { const q = Math.hypot(pts[i][0] - pts[k][0], pts[i][1] - pts[k][1]); if (q < bd) { bd = q; b = k; } } if (b > 0 && i % 3 === 0) { g.beginPath(); g.moveTo(...pts[i]); g.lineTo(...pts[b]); g.stroke(); } }
+        pts.forEach(([x, y], i) => { const r = i % 4 ? 5 : 20; g.fillStyle = i % 4 ? 'rgba(236,232,255,0.95)' : '#ffffff'; g.beginPath(); if (i % 4) g.arc(x, y, r, 0, 6.3); else for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, q = k % 2 ? r * 0.3 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); }); g.scale(2, tall);
+      } else if (pat && trim) {   // panels: a seam down each with fine stitching, and a band of diamonds in the trim colour above the hem, as on a festival tunic
         for (let x = 0; x < 128; x += 64) { g.fillStyle = 'rgba(20,14,36,0.35)'; g.fillRect(x, 0, 2, 112); g.fillStyle = 'rgba(255,240,200,0.45)'; for (let y = 4; y < 108; y += 8) g.fillRect(x + 4, y, 1, 4); }
         g.fillStyle = 'rgba(20,14,36,0.4)'; g.fillRect(0, 92, 128, 1); g.fillRect(0, 108, 128, 1); g.fillStyle = trim;
         for (let x = 8; x < 128; x += 16) { g.beginPath(); g.moveTo(x, 94); g.lineTo(x + 6, 100); g.lineTo(x, 106); g.lineTo(x - 6, 100); g.closePath(); g.fill(); g.fillRect(x + 7, 99, 2, 2); }
@@ -817,7 +842,7 @@
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
       if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
-      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.back ? -0.25 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap)); }   /* a cloak curls forward round the shoulders */
+      else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.fan != null ? o.fan : o.back ? 0.05 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap + (o.fold ? Math.sin(c * 2.2) * H * o.fold * (0.25 + k) : 0))); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const slit = (r, c) => o.slits && r >= o.slitRow && o.slits.includes(c);   // a tunic split at the sides below the hips: the panels part as she strides
@@ -827,7 +852,7 @@
     const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null, o.pat)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
     if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; lin.userData.dyn = true; root.add(lin); }   // the inside of the cloak, its own colour
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
-    const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
+    const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: o.edge || (ring && o.trim ? o.trim : '#140f24') })); edge.frustumCulled = false; root.add(edge);
     return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null, slit };
   }
   // ---- layers on her back. In the spine's own space (x across, y up, z forward, the back at z < 0): the cloak may
@@ -841,7 +866,7 @@
       _l.copy(pts[i]).applyMatrix4(_spi); let z = _l.z; const x = _l.x, y = _l.y;
       if (kind === 'cloth' && Math.abs(x) < B.shW * 1.05 && y > -B.legLen * 0.3 && y < B.torsoLen * 1.1 && z > -H * 0.078) { _l.z = -H * 0.078; pts[i].copy(_l.applyMatrix4(_sp)); continue; }   // over her body the cloak is always behind her back, however it swings in a roll
       if (kind === 'cloth' && y < B.torsoLen * 0.75 && y > -B.legLen * 1.1) {   // below the shoulders the cloak narrows to her back: its edges never come round her sides, so no lining shows from the front and nothing flaps round her hips
-        const lim = B.shW * (0.55 + 0.45 * S.clamp((y - B.torsoLen * 0.1) / (B.torsoLen * 0.65), 0, 1)), zmax = -H * (0.06 + 0.03 * S.clamp(-y / B.legLen, 0, 1));
+        const lim = B.shW * (0.86 + 0.14 * S.clamp((y - B.torsoLen * 0.1) / (B.torsoLen * 0.65), 0, 1)), zmax = -H * (0.06 + 0.03 * S.clamp(-y / B.legLen, 0, 1));
         let ch = false; if (Math.abs(x) > lim) { _l.x = Math.sign(x) * lim; ch = true; } if (z > zmax) { _l.z = zmax; ch = true; } if (ch) { pts[i].copy(_l.applyMatrix4(_sp)); continue; } }
       if (z > -H * 0.01 || Math.abs(x) > B.shW * 1.25 || y > B.torsoLen * 1.25 || y < -B.legLen * 0.9) continue;   // only what is behind her back
       if (kind === 'under') { if (B.cz != null && y > -B.H * 0.26) z = Math.max(z, y < 0 ? -H * 0.112 : -H * 0.092); }   // a train: under the cloak
@@ -1000,7 +1025,7 @@
     st.prev = (st.prev || V()).copy(gp);
     const yr = st.yawPrev == null ? 0 : S.angDiff(st.yawPrev, yaw) / Math.max(dt, 1e-3); st.yawPrev = yaw;
     const sp = a.speed || 0, run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), moving = sp > 0.12, sw = Math.min(1, sp / S.T.walk);
-    if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.3 + 0.36 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
+    if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.4 + 0.27 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
     const ph = st.ph, s = Math.sin(ph), c = Math.cos(ph);
     let bob = 0, lean = 0, lift = 0, acro = null, shiftX = 0;
     if (moving) {
@@ -1010,20 +1035,24 @@
       leg('R', s, c); leg('L', -s, -c);
       // the hips rise over the standing leg and drop between steps, and twist with the leading leg; the chest
       // counters them, and the head stays level
-      const hipY = 0.13 * s * sw * (G.sway || 1), hipZ = 0.045 * c * sw * (1 - run * 0.5) * (G.sway || 1);
-      bob = ((0.018 + run * 0.035) * H * Math.cos(2 * ph) * sw - run * 0.03 * H) * (G.bob || 1);
-      set('hips', 0, hipY, hipZ); set('spine', 0.05 + run * 0.08, -hipY * 1.5, -hipZ * 0.8); set('chest', run * 0.05, -hipY * 0.3, 0);
-      set('neck', -(0.05 + run * 0.12), hipY * 0.6, hipZ * 0.4); set('head', 0, hipY * 0.2, 0);
+      // (with planted feet, the right foot lands as the stride begins: hips and arms keep time with that, a little ahead,
+      // since each joint follows its mark a little late)
+      const pu = fig.ankH ? ph + Math.PI / 2 + 0.6 : ph, s2 = Math.sin(pu), c2 = Math.cos(pu);
+      const hipY = 0.13 * s2 * sw * (G.sway || 1), hipZ = 0.045 * c2 * sw * (1 - run * 0.5) * (G.sway || 1);
+      // walking, the hips ride up over the standing leg; running, they are lowest over it and highest in the air between steps
+      // (each a little early, since the body follows its mark a little late)
+      bob = H * sw * (G.bob || 1) * ((1 - run) * (-0.009 * Math.cos(2 * ph + 0.9) - 0.006) + run * (-0.021 * Math.cos(2 * (ph - 1.0) + 1.0) - 0.004));
+      set('hips', 0, hipY, hipZ); set('spine', 0.03 + run * 0.06, -hipY * (1.5 + run * 0.5), -hipZ * 0.8); set('chest', run * 0.02, -hipY * (0.3 + run * 0.5), 0);
+      set('neck', -(0.03 + run * 0.09), hipY * (0.6 + run * 0.6), hipZ * 0.4); set('head', 0, hipY * 0.2, 0);
       // arms swing against the legs, a beat behind them, elbows bending more as she runs
-      const as = Math.sin(ph - 0.35);
+      const as = Math.sin(pu - (fig.ankH ? 0.1 : 0.35));
       const gs = (fig.isPlayer ? 1 : 0.6) * (G.swing || 1);   // the villagers walk softer than a hunter: a smaller swing, more sway
-      const wide = fig.isPlayer ? 0.12 + run * 0.3 : 0.08 + run * 0.1;   // her arms out from her sides as she runs, clear of her body, the way a runner carries them
-      set('shR', as * (0.35 + run * 0.6) * sw * gs, 0, -wide); set('shL', -as * (0.35 + run * 0.6) * sw * gs, 0, wide);
+      const wide = fig.isPlayer ? 0.12 + run * 0.06 : 0.08 + run * 0.1, inn = fig.isPlayer ? run * 0.3 : 0;   // her elbows in by her sides as she runs, the fists coming across a little in front
+      set('shR', (as * (0.42 + run * 0.5) + run * 0.12) * sw * gs, inn * Math.max(0, -as), -wide); set('shL', (-as * (0.42 + run * 0.5) + run * 0.12) * sw * gs, -inn * Math.max(0, as), wide);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
-      set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
-      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.45 * k + as * 0.2, 0.1, -wide - 0.12 * k); set('shL', 0.45 * k - as * 0.2, -0.1, wide + 0.12 * k); set('elR', -0.5); set('elL', -0.5); set('wrR', 0, 0, -0.3 * k); set('wrL', 0, 0, 0.3 * k); lean += 0.05 * k; }   /* at a flat-out run, arms swept back */
+      set('elR', -0.26 - run * 1.2 - Math.max(0, -as) * (0.25 + run * 0.35)); set('elL', -0.26 - run * 1.2 - Math.max(0, as) * (0.25 + run * 0.35));
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
-      lean = 0.03 + run * 0.08 + (G.lean || 0); if (G.roll) set('chest', run * 0.05, -hipY * 0.3 - s * G.roll, 0);   /* a heavy walker's shoulders roll with each step */
+      lean = 0.02 + run * 0.065 + (G.lean || 0); if (G.roll) set('chest', run * 0.05, -hipY * 0.3 - s2 * G.roll, 0);   /* a heavy walker's shoulders roll with each step */
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;
     } else {
       // at rest: breathing, the weight settling onto one hip, a glance now and then
@@ -1191,7 +1220,7 @@
     }
     st.lastMode = m;
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
-    const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
+    const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : moving ? 19 + run * 17 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
       const j = J[n]; if (!j) continue; const t = T[n] || ZERO, sv = st.spr[n] || (st.spr[n] = [0, 0, 0]), r = j.rotation;
       for (let q = 0; q < steps; q++) {
@@ -1201,14 +1230,15 @@
       }
     }
     // the whole body: a lean into speed and into speeding up, a bank into turns, the bob
-    st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.025 : 0.02), -0.14, 0.14), 4, dt);   /* a lean into a turn, not a tilt */
+    st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.03 : 0.02), -0.19, 0.19), 5, dt);   /* a lean into a turn, not a tilt */
     st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.01, -0.06, 0.06), 3, dt);
     if (acro) {   // turn round the pivot: put the body where the pivot ends up at the height we want
       _e.set(acro.rx, acro.ry, acro.rz, 'YXZ'); _c.set(0, acro.cy, 0).applyEuler(_e);
       J.body.rotation.set(acro.rx, acro.ry, acro.rz, 'YXZ'); J.body.position.set(-_c.x, acro.ty - _c.y, -_c.z);
       J.acro = S.damp(J.acro || 0, 1, 20, dt);
     } else {
-      J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt); J.body.position.x = S.damp(J.body.position.x, shiftX, 6, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
+      if (fig.ankH && fig.tall == null) fig.tall = Math.max(0, (J.kneeR.position.length() + J.ankR.position.length()) * 0.998 + fig.ankH - J.hips.position.y - Math.abs(J.hipR.position.y));   // her legs' real length: she stands to it, knees soft, not always half bent
+      J.body.position.y = S.damp(J.body.position.y, bob + lift + (fig.tall || 0) * (st.ikK || 0) * (st.stance > 0.05 ? 0 : 1), 18, dt); J.body.position.x = S.damp(J.body.position.x, shiftX, 6, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
       J.body.rotation.x = S.damp(J.body.rotation.x, lean + st.leanA, 9, dt); J.body.rotation.y = S.dampAng(J.body.rotation.y, 0, 14, dt);
       J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : S.damp(J.body.rotation.z, st.bank, 14, dt);
       J.acro = S.damp(J.acro || 0, 0, 6, dt);

@@ -169,7 +169,7 @@
     p.breathT = (p.breathT || 0) - dt;   // her breath, in the cold Below
     if (p.breathT < 0 && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x)) { p.breathT = p.speed > 3 ? 0.9 : 2.4; const J = f.J, hp = new THREE.Vector3(0, (J.headR || 0.13) * 0.4, (J.headR || 0.13) * 1.1).applyMatrix4(J.head.matrixWorld);
       const close = S.cam.mode === 'cine';   // in a close shot, a wisp, not a cloud over her face
-      S.fx.burst(hp, ['#ffffff', '#eef2ff'], close ? 1 : 4, 0.4, close ? 0.05 : 0.2, { life: 1.1, drag: 1.5, up: 0.25, dir: v3(Math.sin(p.yaw) * 0.4, 0, Math.cos(p.yaw) * 0.4) }); }
+      S.fx.burst(hp, ['#ffffff', '#eef2ff'], close ? 1 : 3, 0.35, close ? 0.035 : 0.075, { life: 0.9, drag: 1.5, up: 0.25, dir: v3(Math.sin(p.yaw) * 0.4, 0, Math.cos(p.yaw) * 0.4) }); }
     p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;

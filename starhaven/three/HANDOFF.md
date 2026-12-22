@@ -100,9 +100,8 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 
 **Pending from the owner's list:**
 - Keep polishing the playable slice before adding more. Film each part (step frames, screenshot, look) as well as testing it.
-- Wren overhaul, part done: movement (`tests/feel-move.js`), physical combat (`tests/feel-combat.js`) and archery
-  (`tests/feel-bow.js`) are merged. Still to do: the Wren design pass (her look with each upgrade) and the animation and
-  integration pass.
+- Wren overhaul: movement, physical combat, archery, her outfits and her walk and run are done (`tests/feel-*.js`; look at
+  her with `tests/booth.js`). Still to do: her jump and climb animations, and her face in scenes.
 - A character rebuild in a more polished anime-styled look, Wren first.
 
 **Ideas noticed but not requested:**
@@ -110,6 +109,10 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Wren and the sky:** a real walk and run (hips, heels, driving arms; `tests/feel-gait.js`); fur, leathers and a strap on
+  the hunter's outfit, a star-embroidered cloak on the Dusk one, a gown that drapes; new look options in `rig.js` (`fur`,
+  `guards`, `strap`, `cloakPat`, `noCape`). The sky (`makeSky` in `gfx.js`, mixed per hour by `SKY`): clouds, sun, river of stars.
 
 - **Cost and detail:** the automatic batcher (above); far people posed less often; shadow edges hold still as she walks. The
   Ash Yard dressed with what people left (a shrine of candles, stalls, a trunk, the fountain) and the quarter beyond; the

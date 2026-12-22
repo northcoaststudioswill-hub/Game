@@ -479,7 +479,7 @@
 
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
-  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#fbf0de', lining: '#f2d6a2', cloakLen: 0.3, daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#fbf0de', lining: '#f2d6a2', noCape: true, daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, fur: null, guards: null, strap: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
   St.testSquare = () => run(dawn);   // for tests: the Square of Names, before dawn
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
@@ -820,7 +820,7 @@
 
   // ================================================================ Chapter 1: Ashes
   // Chapter 2: her own hunter's clothes again, made over in the Dusk House's colours, and still lit
-  const DUSK = () => ({ lit: true, glowCol: '#c8a8ff', top: '#3a3a78', topD: '#24244e', trim: '#c8c8e8', cloak: '#1a1638', lining: '#6a4ab0', scarf: '#8a6ad8', collar: '#c8c8e8', buckle: '#d8d8f0', bracer: '#2a2440', boots: '#2a2234' });
+  const DUSK = () => ({ lit: true, glowCol: '#c8a8ff', top: '#3a3a78', topD: '#24244e', trim: '#c8c8e8', cloak: '#1a1638', lining: '#6a4ab0', scarf: '#8a6ad8', collar: '#c8c8e8', buckle: '#d8d8f0', bracer: '#2a2440', boots: '#2a2234', fur: null, guards: '#b8b8dc', strap: '#2e2648', cloakPat: 'stars', cloakLen: 0.56 });
   const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
   St.OUTFIT_DUSK = () => DUSK(); St.OUTFIT_LIT = () => LIT(); St.OUTFIT_AURELLE = () => Object.assign({}, AURELLE);   // for tests
   St.jumpCh1 = () => run(ch1Begin);   // for tests

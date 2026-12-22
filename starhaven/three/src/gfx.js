@@ -258,14 +258,30 @@
   function makeSky() {
     const geo = new THREE.SphereGeometry(400, 32, 16);
     G.skyMat = new THREE.ShaderMaterial({
-      uniforms: { top: { value: new THREE.Color('#2a3060') }, mid: { value: new THREE.Color('#8a8ac0') }, low: { value: new THREE.Color('#e8b8b0') }, stars: { value: 0.6 }, t: { value: 0 } },
+      uniforms: { top: { value: new THREE.Color('#2a3060') }, mid: { value: new THREE.Color('#8a8ac0') }, low: { value: new THREE.Color('#e8b8b0') }, stars: { value: 0.6 }, t: { value: 0 },
+        sun: { value: new THREE.Vector3(-0.7, 0.35, 0.6).normalize() }, sunCol: { value: new THREE.Color('#ffe0b0') }, sunK: { value: 0 }, cloudK: { value: 0 }, wayK: { value: 0 }, fine: { value: 1 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: [
-        'uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform float stars; uniform float t; varying vec3 vP;',
-        'float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }',
-        'void main(){ float y = vP.y; vec3 c = y > 0.12 ? mix(mid, top, smoothstep(0.12, 0.75, y)) : mix(low, mid, smoothstep(-0.05, 0.12, y));',
-        '  vec3 q = floor(vP * 260.0); float s = h(q); float tw = 0.6 + 0.4 * sin(t * 2.0 + s * 40.0);',
-        '  if (s > 0.9975 && y > 0.08) c += vec3(1.0, 0.97, 0.88) * stars * tw * smoothstep(0.08, 0.3, y);',
+        'uniform vec3 top, mid, low, sun, sunCol; uniform float stars, t, sunK, cloudK, wayK, fine; varying vec3 vP;',
+        'float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }',
+        'float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+        'float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }',
+        'float fbm(vec2 p){ float a = n2(p) * 0.55; p = p * 2.03 + 7.1; a += n2(p) * 0.27; if (fine > 0.5) { p = p * 2.01 + 3.7; a += n2(p) * 0.13; p = p * 2.05 + 1.3; a += n2(p) * 0.06; } else a += 0.095; return a; }',
+        // round stars in cells, a few big ones, each with its own twinkle and a breath of colour
+        'vec3 starry(vec3 d, float n, float cut, float r){ vec3 q = d * n, c = floor(q); float s = h3(c); if (s < cut) return vec3(0.0); vec3 o = vec3(h3(c + 3.1), h3(c + 5.7), h3(c + 9.2)) * 0.5 + 0.25; float g = length(fract(q) - o), k = h3(c + 1.7); return mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.9, 0.76), k) * smoothstep(r * (0.5 + k), 0.0, g) * (0.65 + 0.35 * sin(t * (1.0 + k * 2.5) + s * 400.0)); }',
+        'void main(){ vec3 d = normalize(vP); float y = d.y; vec3 c = y > 0.12 ? mix(mid, top, smoothstep(0.12, 0.75, y)) : mix(low, mid, smoothstep(-0.05, 0.12, y));',
+        '  float up = smoothstep(0.03, 0.28, y), sd = max(0.0, dot(d, sun)), cl = 0.0;',
+        '  if (stars > 0.02) { vec3 st = starry(d, 70.0, 0.93, 0.2) + starry(d, 34.0, 0.975, 0.17) * 1.5;',
+        '    if (wayK > 0.02) { vec3 ax = normalize(vec3(0.45, 0.5, -0.74)); float b = dot(d, ax), w = exp(-b * b * 13.0); vec2 wp = vec2(atan(d.x, d.z) * 1.6 + b * 2.0, b * 5.0); float m = fbm(wp * 1.7 + 4.0), k = w * smoothstep(0.32, 0.8, m); float lane = smoothstep(0.1, 0.0, abs(b + (m - 0.5) * 0.24)) * smoothstep(0.35, 0.6, n2(wp * 2.6));',
+        '      c += (mix(vec3(0.24, 0.2, 0.46), vec3(0.46, 0.34, 0.5), m) * k * 0.95 * (1.0 - lane * 0.6)) * wayK * up; st += starry(d, 130.0, 0.8, 0.26) * w * 0.75 * wayK; }',
+        '    c += st * stars * up; }',
+        '  c += sunCol * sunK * (pow(sd, 5.0) * 0.16 + pow(sd, 42.0) * 0.3);',
+        // clouds, painted in two flat tones with a lit edge, flattening toward the horizon
+        '  if (cloudK > 0.02 && y > 0.015) { vec2 p = d.xz / (y + 0.16) * 1.15 + vec2(t * 0.006, t * 0.0025); float a = fbm(p), b = fbm(p + normalize(sun.xz + 0.001) * 0.17); float edge = mix(0.7, 0.44, cloudK); cl = smoothstep(edge, edge + 0.055, a) * smoothstep(0.015, 0.1, y) * (1.0 - smoothstep(0.62, 0.95, y) * 0.55);',
+        '    float lit = smoothstep(-0.015, 0.035, a - b), core = smoothstep(edge + 0.06, edge + 0.24, a); vec3 hi = mix(low, vec3(1.0), 0.34) * mix(vec3(1.0), sunCol, 0.3) * (1.0 - stars * 0.55), lo = mix(mid, top, 0.3 + core * 0.3); vec3 cc = mix(mix(hi, lo, 0.35 + core * 0.4), hi, lit * (1.0 - core * 0.35)); cc += sunCol * sunK * pow(sd, 10.0) * 0.28 * (1.0 - core * 0.7);',
+        '    c = mix(c, min(cc, vec3(0.97)), cl * 0.9); }',
+        '  if (sunK > 0.02) c = mix(c, mix(sunCol, vec3(1.0), 0.6) * 1.1, smoothstep(0.99885, 0.9991, sd) * sunK * (1.0 - cl * 0.7));',
+        '  c += (h2(gl_FragCoord.xy) - 0.5) / 200.0;',   // a grain finer than the eye, so the long gradients never band
         '  gl_FragColor = vec4(c, 1.0); }'].join('\n'),
       side: THREE.BackSide, depthWrite: false, fog: false,
     });
@@ -289,11 +305,14 @@
     wood: { top: '#4a78e0', mid: '#a8c8f4', low: '#eef4ff', fog: '#d4e0f8', near: 18, far: 100, key: '#f4f8ff', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#dce8ff', hemiLow: '#8a98c8', hi: 1.3, stars: 0.05, rim: '#c8e0ff' },
   };
   G.hour = null;
+  // what is in the sky at each hour: how much sun, how much cloud, how much of the river of stars
+  const SKY = { tide: [0.9, 0.62, 0], dusk: [1, 0.72, 0], night: [0, 0.28, 0.9], dawnless: [0.3, 0.55, 0.5], morning: [1, 0.7, 0], eclipse: [0, 0.3, 0.3], umbra: [0, 0, 0.8], starhaven: [0, 0.22, 1], library: [0, 0, 0], ash: [0, 0.62, 0.15], blackout: [0, 0.3, 0.7], halflit: [0, 0.25, 0.85], siege: [0, 0.75, 0], wood: [0.5, 0.6, 0] }, _sun = new THREE.Vector3();
   G.setHour = function (name, k) {   // k: 0..1 blend from the current hour (call every frame while it changes)
     const H = G.HOURS[name]; if (!H) return; const a = k == null ? 1 : k, c = new THREE.Color();
     const mix = (target, hex) => target.lerp(c.set(hex), a);
     mix(G.skyMat.uniforms.top.value, H.top); mix(G.skyMat.uniforms.mid.value, H.mid); mix(G.skyMat.uniforms.low.value, H.low);
     G.skyMat.uniforms.stars.value = S.lerp(G.skyMat.uniforms.stars.value, H.stars, a);
+    { const U = G.skyMat.uniforms, K = SKY[name] || [0, 0.4, H.stars]; U.sunK.value = S.lerp(U.sunK.value, K[0], a); U.cloudK.value = S.lerp(U.cloudK.value, K[1], a); U.wayK.value = S.lerp(U.wayK.value, K[2], a); mix(U.sunCol.value, H.key); U.sun.value.lerp(_sun.set(H.kp[0], Math.min(H.kp[1], Math.hypot(H.kp[0], H.kp[2]) * 0.55), H.kp[2]).normalize(), a).normalize(); U.fine.value = G.tier >= 2 ? 1 : 0; }
     mix(G.scene.fog.color, H.fog); G.scene.fog.near = S.lerp(G.scene.fog.near, H.near, a); G.scene.fog.far = S.lerp(G.scene.fog.far, H.far, a);
     mix(G.key.color, H.key); G.key.intensity = S.lerp(G.key.intensity, H.ki, a);
     mix(G.hemi.color, H.hemiTop); mix(G.hemi.groundColor, H.hemiLow); G.hemi.intensity = S.lerp(G.hemi.intensity, H.hi, a);
