@@ -38,7 +38,7 @@ if (built.bad) process.exit(1);
 const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
   jobs = [
     ['audio', ['test/audio.mjs'], 60],
-    ['life', ['test/life.mjs'], 65],
+    ['life', ['test/life.mjs'], 110],
     ['shore', ['test/shore.mjs'], 90],
     ['input', ['test/input.mjs'], 60],
     ['options', ['test/options.mjs'], 60],

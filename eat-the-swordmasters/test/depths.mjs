@@ -67,7 +67,11 @@ const HELP = () => {
     o.larder = $$('#lard-g').textContent;
     return o;
   });
-  ok('before a first ending the stair is only a stair', !r.things.includes('understep') && r.dead === 'off' && r.panel !== 'tides' && !r.after && !r.tide, { ...r, larder: 0 });
+  ok(
+    'before a first ending the stair is only a stair',
+    !r.things.includes('understep') && r.dead === 'off' && r.panel !== 'tides' && !r.after && !r.tide,
+    { ...r, larder: 0 },
+  );
   ok(
     'and the larder does not give it away',
     !/Alone|water/i.test(r.larder) && !r.doors.some((c) => /hold|ward|stake|dark|chase|feast|shut/.test(c)),
@@ -246,6 +250,7 @@ const HELP = () => {
           wet: f,
           red: [2, 2, 2, 2],
           lean: 'dash',
+          owed: null,
           hunt: { f: 0, n: 3 },
           ...o,
           door,

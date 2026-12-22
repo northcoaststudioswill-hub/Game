@@ -35,7 +35,7 @@ const CSS = `#tides{align-items:center;justify-content:center;background:color-m
 body[data-place=shore][data-knock] #t-gd{display:block}
 #choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr))}#choice .big:disabled{background:color-mix(in srgb,var(--cream) 35%,var(--ink));color:var(--cream);transform:none;cursor:default}#ch-3{background:var(--gold)}#choice .three .big .d{font-size:clamp(22px,3.4vw,44px)}
 @media(max-width:760px){#tides .in{grid-template-columns:minmax(0,1fr);gap:10px}#tides h2{grid-column:1}#td-l{max-height:44vh}#td-l button{font-size:16px}#goal{top:92px;font-size:15px}#choice .in.three .two{grid-template-columns:minmax(0,1fr);gap:8px}#choice .three .big{min-height:0;padding:9px 16px 12px}#choice .three .big .d{font-size:23px;padding-bottom:.1em}}
-@media(max-height:480px){#td-l{max-height:62vh}#td-r{padding:10px 14px;gap:5px}#td-r b{font-size:18px}#td-r p{font-size:15px}#goal{top:10px;font-size:14px}#choice .three .big .d{font-size:19px}}`;
+@media(max-height:480px){#tides{padding:10px 18px}#tides .in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 18px}#tides h2{grid-column:1/3;font-size:24px}#choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}#td-r .btn{padding:8px 14px}#td-l{max-height:68vh}#td-r{padding:10px 14px;gap:5px}#td-r b{font-size:18px}#td-r p{font-size:15px}#goal{top:10px;font-size:14px}#choice .three .big .d{font-size:19px}}`;
 const GLY = {
   hold: 'M24 6q12 12 8 22-3 10-12 8-10-4-5-15 3 3 4 7 6-8 5-22zM8 42h32',
   ward: 'M24 8q12 12 12 22a12 12 0 0 1-24 0Q12 20 24 8zM12 26l6 5 6-6 6 6 6-5',
@@ -418,9 +418,7 @@ export class Depths {
     const T = this.T;
     if (!run.after) return 'The water has started to rise.';
     if ((run.tide || 0) >= T.best) return run.tide === MAXTIDE ? 'The water does not go any higher than that.' : '';
-    return run.tide + 1 === T.best && T.done === run.tide
-      ? `The water can come higher now: ${TIDES[run.tide].name}.`
-      : '';
+    return run.tide + 1 === T.best && T.done === run.tide ? `The water can come higher now: ${TIDES[run.tide].name}.` : '';
   }
   // ------------------------------------------------------------ every frame
   draw(dt, t) {
@@ -498,7 +496,7 @@ export class Depths {
             for (let i = 0; i < (v.who === 'reedling' ? 4 : v.who === 'barnacle' ? 2 : 1); i++)
               friend(
                 RIGS[w[2]](this.c.scene),
-                e.x + (i % 2 ? 2.2 : -2.2) + i * 0.2,
+                e.x + (i % 2 ? 1 : -1) * (1.7 + e.r) + i * 0.2,
                 e.z + 0.8 - (i >> 1) * 1.6,
                 2.6,
                 w[2],

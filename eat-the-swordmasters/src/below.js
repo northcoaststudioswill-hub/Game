@@ -382,7 +382,7 @@ export const SITS = [
 ];
 // at the places where somebody you ate used to be, once you have let go of them
 export const LESSGONE = {
-  reed: 'There are two footprints now. The other one was always already moving.',
+  reed: 'The footprint is still here. The other one was always already moving.',
   toad: 'The stone is warm, as if somebody had been thinking on it.',
   abbot: 'You can hear humming. It is getting in somewhere.',
   cook: 'The pot has been washed. It was not you.',

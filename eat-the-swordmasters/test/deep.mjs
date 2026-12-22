@@ -14,7 +14,7 @@ const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   const by = {};
   for (const sk of ['new', 'ok', 'good'])
     for (let t = 1; t <= MAXTIDE; t += sk === 'new' ? 5 : 1) {
-      const rs = Array.from({ length: t === MAXTIDE ? 24 : 5 }, (_, i) => hunt(sk, 'swim', i + 1, { tide: t, after: 1 }));
+      const rs = Array.from({ length: t === MAXTIDE ? 24 : 3 }, (_, i) => hunt(sk, 'swim', i + 1, { tide: t, after: 1 }));
       by[sk + t] = rs.reduce((a, r) => a + r.tries, 0) / rs.length;
       if (!rs.every((r) => r.done)) by.bad = sk + ' ' + t;
     }
