@@ -26,6 +26,9 @@ import { Stories, CHAINS } from './stories.js';
 import { Weather } from './weather.js';
 import { Action } from './action.js';
 import { Guide } from './guide.js';
+import { UI } from './ui/index.js';
+import { setRow } from './ui/menu.js';
+import { navigate } from './ui/nav.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,6 +36,7 @@ const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 2 (B.8)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
+const TITLE_HOUR = 19.2;
 const SAVE_KEY = 'lhd-district-v1';
 const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar', soldier: 'Watch', nightwatch: 'Night watch', elder: 'Elder', youth: 'Youth', aristocrat: 'Gentry', outcast: 'Drifter' };
 
@@ -68,7 +72,7 @@ const G = {
   run: 0, // goes up with every new game or jump, so timers from before it don't fire into it
 };
 window.__game = G;
-G.toast = (t) => toast(t);
+G.toast = (t, o) => toast(t, o);
 /** A timeout that is dropped if the player starts over or jumps in the meantime. */
 const later = (ms, fn) => { const run = G.run; setTimeout(() => { if (G.run === run) fn(); }, ms); };
 G.reserveNow = () => reserve();
@@ -106,10 +110,11 @@ async function build() {
   scene.add(G.world.group);
   G.world.group.matrixAutoUpdate = false;
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
+  G.ui = new UI(G);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
   G.input.onPad = (ev) => {
     if (ev === 'connected') { toast('Controller connected. Press Menu for the controls.'); G.input.rumble(0.3, 0.5, 180); }
-    else if (!G.ended && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
+    else if (!G.ended && G.started && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
   };
   syncPadButtons();
   await status('Winding the courier…');
@@ -190,6 +195,7 @@ function updateCitizenEnergy(c) {
 /* ------------------------------------------------------------------ save / load */
 
 function save() {
+  if (!G.started) return; // the title only looks on
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, mem: c.memory?.slice(-6), told: c.told || 0 };
@@ -216,6 +222,11 @@ function load(force = false) {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
+  G.ui.journal.forget(); reset(); G.guide.start(); closeMenu();
+}
+/** Everything as it was on the first morning (the save itself is left alone). */
+function reset() {
+  G.started = G.progress = false; G.objective(null);
   startOver();
   G.day = 1; G.hour = 7.2; G.loadedPos = false; G.collapsed = false;
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
@@ -225,8 +236,7 @@ function newGame() {
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.reset();
-  startDay(true); closeMenu();
-  G.guide.start();
+  startDay(true);
 }
 /** Leave whatever was going on, the ending included (a new game, a jump to a day). */
 function startOver() {
@@ -237,7 +247,7 @@ function startOver() {
   G.weather.clear(); G._lastHour = undefined;
   G.fadeTo = null;
   const f = $('#fade'); f.classList.remove('on'); f.style.transition = '';
-  $('#ending').hidden = true;
+  $('#ending').hidden = true; G.ui.notices.clear();
 }
 
 /* ------------------------------------------------------------------ interaction */
@@ -402,8 +412,13 @@ function sleepUntilMorning(collapsed) {
     G.guide.note('rest');
     startDay(true);
     save();
-    toast(collapsed ? `Day ${G.day}. Someone carried you home. Your spring aches.` : `Day ${G.day}. ${plural(100 - G.day + 1, 'day')} of wind left${G.quest.bonus ? `, and ${G.quest.bonus} more that you won` : ''}.`);
+    morningCard(collapsed ? 'Someone carried you home. Your spring aches.' : '');
   });
+}
+/** The card between two days (over the black of the fade). */
+function morningCard(note = '') {
+  const left = Math.round(reserve() * 100);
+  G.dayCard({ title: `Day ${G.day}`, sub: `${plural(left, 'day')} of wind`, note: [note, G.quest.bonus ? `${G.quest.bonus} of them won by hand.` : '', G.events.isRitualDay(G.day) ? 'Today at noon the plaza gathers for the winding.' : ''].filter(Boolean).join(' '), frac: reserve(), number: left });
 }
 /** There is no morning after the hundredth day: a rest or a fall by daylight lasts until the vigil. */
 function lastDayRest() {
@@ -416,6 +431,9 @@ function lastDayRest() {
 
 /* ---------------- conversation ---------------- */
 
+/** Where to look at someone: their eyes, not the joint their head turns on. */
+function eyes(body, out) { return body.headPos(out).add(_up.set(0, body.char.M.headH * 0.3, 0)); }
+const _up = new THREE.Vector3();
 function openChat(c) {
   const P = G.player;
   G.dialog = { c, n: 0 };
@@ -436,10 +454,9 @@ function say(c, text) {
   if (!G.dialog) return;
   if (G.dialog.c && c !== G.dialog.c) text = `${c.name.split(' ')[0]}: ${text}`;
   G.dialog.text = text;
-  if (!$('#dialog').hidden) $('#dlgText').textContent = `“${text}”`;
-  G.dialog.talkT = Math.min(5, 1 + text.length * 0.045);
+  G.dialog.talkT = 1; // the panel keeps this up while the line is being spoken
+  if (!$('#dialog').hidden) G.ui.dialogue.speak(text);
   c.body.overlay('talk', 0.3);
-  G.sound?.voice(c.dna.seed, Math.min(9, 2 + Math.round(text.length / 14)));
 }
 const courierUI = {
   say: (c, t) => say(c, t), refresh: () => { if (G.dialog?.c) renderChat(G.dialog.c); },
@@ -476,7 +493,7 @@ function renderChat(c) {
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
   const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
-  const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`;
+  const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
   showDialog(name, sub, G.dialog.text, opts.length > 7 ? [...opts.slice(0, 6), opts[opts.length - 1]] : opts);
   if (c.trust === 1) G.dialog.introduced = true;
@@ -491,8 +508,6 @@ function tell(c, story) {
 function ask(topic) {
   const d = G.dialog; if (!d) return;
   d.n++;
-  G.player.body.overlay('talk', 0.25);
-  setTimeout(() => G.player.body.overlay(null, 0.4), 900);
   say(d.c, lineFor(topic, d.c.dna, ctxFor(d.c)));
   renderChat(d.c);
 }
@@ -509,68 +524,25 @@ function openPanel(title, sub, html) {
   G.player.state = G.player.state === 'free' ? 'chat' : G.player.state;
   showDialog(title, sub, html, [['Close', closeDialog]], true);
 }
-function showDialog(title, sub, text, opts, html = false) {
-  const el = $('#dialog');
-  el.hidden = false;
-  $('#dlgName').textContent = title;
-  $('#dlgSub').textContent = sub;
-  if (html) $('#dlgText').innerHTML = text; else $('#dlgText').textContent = `“${text}”`;
-  const box = $('#dlgOpts'); box.innerHTML = '';
-  opts.forEach(([label, fn], i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd> ${label}`; b.onclick = fn;
-    box.append(b);
-  });
-  G.dialog.sel = 0; G.dialog.opts = opts;
-  markSel();
-}
-function markSel() { [...$('#dlgOpts').children].forEach((b, i) => b.classList.toggle('sel', i === G.dialog?.sel)); }
+function showDialog(title, sub, text, opts, html = false, kind = '') { G.ui.dialogue.show(G.dialog, { title, sub, text, opts, html, kind }); }
 
 /* ---------------- journal ---------------- */
 
 /* ---------------- controller ---------------- */
 
-/** Spatial focus for a sheet: d-pad / stick moves to the nearest button in that direction, A presses it. */
-function padNav(sheet, I) {
-  const els = [...sheet.querySelectorAll('button, a.btn')].filter((e) => e.offsetParent);
-  if (!els.length) return;
-  let cur = els.find((e) => e.classList.contains('padfocus'));
-  const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  let moved = false;
-  for (const [k, [dx, dy]] of Object.entries(dirs)) {
-    if (!I.pressed.has(k)) continue;
-    if (!cur) { cur = els[0]; moved = true; break; }
-    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
-    let best = null, bs = 1e9;
-    for (const e of els) {
-      if (e === cur) continue;
-      const b = e.getBoundingClientRect(), vx = b.left + b.width / 2 - ax, vy = b.top + b.height / 2 - ay;
-      const along = vx * dx + vy * dy;
-      if (along <= 4) continue;
-      const score = along + Math.abs(vx * dy + vy * dx) * 2.5;
-      if (score < bs) { bs = score; best = e; }
-    }
-    if (best) { cur = best; moved = true; }
-  }
-  if (moved || (!cur && I.mode === 'pad')) {
-    cur ||= els[0];
-    els.forEach((e) => e.classList.toggle('padfocus', e === cur));
-    cur.scrollIntoView({ block: 'nearest' });
-    if (moved) G.sound.click();
-  }
-  if (cur && I.pressed.has('interact') && I.mode === 'pad') { cur.click(); I.pressed.delete('interact'); }
-}
 G.rumble = (s, w, ms) => G.input.rumble(s, w, ms);
 function syncPadButtons() {
   const S = G.input.settings;
-  $('#invertY').textContent = `Invert camera: ${S.invertY ? 'on' : 'off'}`;
-  $('#lookSpeed').textContent = `Camera speed: ${S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal'}`;
-  $('#actionBtn').textContent = `Action moments: ${G.action?.enabled === false ? 'off' : 'on'}`;
-  $('#rumbleBtn').textContent = `Rumble: ${S.rumble ? 'on' : 'off'}`;
+  setRow('#invertY', 'Invert camera', S.invertY ? 'on' : 'off');
+  setRow('#lookSpeed', 'Camera speed', S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal');
+  setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
+  setRow('#rumbleBtn', 'Rumble', S.rumble ? 'on' : 'off');
+  setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
+  setRow('#guideBtn', 'First-day guide', G.guide?.hidden ? 'hidden' : 'shown');
+  setRow('#fullscreen', 'Fullscreen (F)', document.fullscreenElement ? 'on' : 'off');
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const pips = (n) => '●'.repeat(Math.min(8, n)) + '○'.repeat(Math.max(0, 8 - Math.min(8, n)));
 function openJournal() {
   if (G.dialog) return;
   const Q = G.quest, tasks = [];
@@ -587,36 +559,18 @@ function openJournal() {
   tasks.push(...G.projects.journal());
   tasks.push(...G.stories.journal());
   tasks.push(...G.action.journal());
-  const people = G.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust).map((c) => {
-    const st = G.events.stopped.find((e) => e.id === c.dna.id);
-    return `<li><b>${c.trust ? c.name : 'Someone you never met'}</b> <small>${ROLE_LABEL[c.scheduleName]}</small><br><span class="pips">${pips(c.trust)}</span>${c.told ? ` <small>· ${c.told} of 3 stories</small>` : ''}${st ? ` <small>· stopped on day ${st.day}</small>` : ''}</li>`;
-  }).join('');
-  const E = G.errands.stats, P = G.projects;
-  const record = [
-    `${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} carried`,
-    `${E.done} errand${E.done === 1 ? '' : 's'} run`,
-    E.races ? `${E.races} race${E.races === 1 ? '' : 's'} won` : '',
-    E.quarrels ? `${E.quarrels} quarrel${E.quarrels === 1 ? '' : 's'} settled` : '',
-    G.events.helped ? `${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} given your wind` : '',
-    Q.bonus ? `${plural(Q.bonus, 'day')} won for the Heartwell` : '',
-    P.lamps.relit ? `${P.lamps.relit} lamp${P.lamps.relit === 1 ? '' : 's'} relit` : '',
-  ].filter(Boolean).join(' · ');
-  const html = `<div class="journal"><h4>In hand</h4>${tasks.length ? `<ul>${tasks.map((t) => `<li>${t}</li>`).join('')}</ul>` : '<p><i>Nothing at the moment. Look for envelopes and speech bubbles over people’s heads.</i></p>'}
-<h4>People</h4>${people ? `<ul class="people">${people}</ul>` : '<p><i>You haven’t met anyone yet.</i></p>'}
-${G.stories.keepsakes.length ? `<h4>Keepsakes</h4><ul>${G.stories.keepsakes.map((k) => `<li>${k.text} <small>from ${k.who}</small></li>`).join('')}</ul>` : ''}
-<h4>Your record</h4><p>${record}</p></div>`;
-  openPanel('Journal', `Day ${G.day} · ${Math.max(0, Math.round(reserve() * 100))} days of wind left`, html);
-  G.dialog.journal = true;
+  const E = G.errands.stats;
+  const record = [[G.courier.delivered, 'parcels carried'], [E.done, 'errands run'], [E.races, 'races won'], [E.quarrels, 'quarrels settled'], [G.events.helped, 'given your wind'], [Q.bonus, 'days won for the Heartwell'], [G.projects.lamps.relit, 'lamps relit']].filter(([n], i) => n || i < 2);
+  G.dialog = { panel: true, journal: true };
+  G.player.state = G.player.state === 'free' ? 'chat' : G.player.state;
+  showDialog('Journal', `Day ${G.day} · ${Math.max(0, Math.round(reserve() * 100))} days of wind left`, G.ui.journal.html({ tasks, record, roles: ROLE_LABEL }), [['Close', closeDialog]], true, 'book');
+  G.ui.journal.mount();
 }
 
 /* ---------------- misc UI ---------------- */
 
-function toast(t) {
-  const el = $('#toast');
-  el.textContent = t; el.classList.add('on');
-  clearTimeout(G.toastT); G.toastT = setTimeout(() => el.classList.remove('on'), 4200);
-}
-function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); later(900, () => { then(); G.fadeTo = null; setTimeout(() => $('#fade').classList.remove('on'), 300); }); }
+function toast(t, o) { G.ui.notices.toast(t, o); }
+function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); later(900, () => { then(); G.fadeTo = null; setTimeout(() => G.ui.notices.release(), 300); }); }
 /** From reserve 40% the Watch rations the stools; the share shrinks with the reserve. */
 function R_ration() { const R = reserve(); return R < 0.4 ? 0.2 + R : 0; }
 
@@ -647,18 +601,22 @@ function endGame() {
 }
 function openMenu() {
   if (G.finale || !$('#ending').hidden) return; // the ending has its own buttons
-  $('#menu').hidden = false; G.paused = true;
+  G.paused = true; syncPadButtons();
   $('#guideBtn').hidden = !G.guide.available;
-  $('#guideBtn').textContent = `First-day guide: ${G.guide.hidden ? 'hidden' : 'shown'}`;
-  $('#resume').textContent = G.started ? 'Resume' : G.loadedPos || G.day > 1 ? `Continue (day ${G.day})` : 'Begin';
-  document.querySelectorAll('#menu .padfocus').forEach((e) => e.classList.remove('padfocus'));
-  if (G.input.mode === 'pad') $('#resume').classList.add('padfocus');
+  const saved = G.loadedPos || G.day > 1 || G.progress;
+  G.ui.menu.show(G.started ? 'pause' : 'title', { day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}`, left: Math.round(reserve() * 100), canErase: G.started || saved, resume: G.started ? 'Resume' : saved ? `Continue (day ${G.day})` : 'Begin' });
+}
+/** Leave the day where it is and go back to the title. */
+function toTitle() {
+  if (!$('#ending').hidden) reset(); else { save(); G.progress = true; }
+  closeDialog(); G.started = false; openMenu();
 }
 function closeMenu() {
-  $('#menu').hidden = true; G.paused = false; G.sound.start();
+  G.ui.menu.hide(); G.paused = false; G.sound.start();
   G.input.pressed.clear(); // the press that closed the menu isn't also a press in the plaza
   if (!G.started) {
-    G.started = true;
+    G.started = true; G.cam.cur = null;
+    if (!$('#fade').classList.contains('on')) morningCard();
     toast(G.input.mode === 'pad' ? 'Left stick to walk, A to talk, X for your journal, Menu for everything else.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc for the menu.');
   }
 }
@@ -671,8 +629,7 @@ function jumpTo(day) {
   startOver();
   G.day = day; G.hour = 7.0; G.collapsed = false;
   G.guide.stop();
-  startDay(true); save(); closeMenu();
-  toast(`Jumped to day ${day}.`);
+  G.started = false; startDay(true); closeMenu(); save();
 }
 
 const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
@@ -680,26 +637,12 @@ const partOfDay = (h) => (h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' 
 
 function updateHud(it) {
   const R = reserve(), P = G.player;
-  $('#day').textContent = `Day ${G.day} of 100`;
-  $('#runBadge').hidden = !(G.input.runToggle && G.input.mode === 'pad');
-  $('#clock').textContent = `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`;
-  $('#won').textContent = G.quest.bonus ? `+${plural(G.quest.bonus, 'day')} won` : '';
-  $('#soundHint').hidden = !(G.input.mode === 'pad' && G.sound.waiting);
   G.guide.update();
-  $('#reserve i').style.width = `${R * 100}%`;
-  $('#energy i').style.width = `${P.energy * 100}%`;
-  $('#energy b').style.left = `${P.cap(R) * 100}%`;
-  $('#energy').classList.toggle('low', P.energy < 0.2);
-  const pr = $('#prompt');
-  if (it && !G.dialog) { pr.hidden = false; $('#promptKey').textContent = G.input.mode === 'pad' ? 'A' : G.input.mode === 'touch' ? 'Tap' : 'E'; $('#promptText').textContent = it.label; }
-  else pr.hidden = true;
-  $('#actBtn').hidden = !(it && !G.dialog);
-  $('#actBtn').textContent = it?.label || '';
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
-  const satAll = sat + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried();
-  if (satAll !== G._sat) { G._sat = satAll; $('#satchel').innerHTML = satAll ? `<div class="lbl">Satchel</div><ul>${satAll}</ul>` : ''; }
-  const known = G.citizens.filter((c) => c.trust).length;
-  $('#known').textContent = `${known}/${G.citizens.length} known`;
+  G.ui.hud.draw({
+    day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label,
+    satchel: sat + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
+  });
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
 }
 
@@ -717,14 +660,15 @@ function tick(now) {
   I.poll(rawDt);
   if (I.mode === 'pad' && I.pressed.size && G.sound.ctx?.state !== 'running') G.sound.start();
   // menu / time controls
-  if (I.pressed.has('menu')) { $('#menu').hidden ? openMenu() : closeMenu(); }
+  if (I.pressed.has('menu') && !G.ui.notices.holding) { $('#menu').hidden ? openMenu() : closeMenu(); }
   // controller navigation of the menu and ending sheets
-  if (!$('#menu').hidden) { padNav($('#menu'), I); if (I.pressed.has('cancel')) closeMenu(); }
-  else if (!$('#ending').hidden) padNav($('#ending'), I);
-  if (G.dialog && I.scroll) $('#dlgText').scrollTop += I.scroll;
+  if (!$('#menu').hidden) G.ui.menu.input(I, closeMenu);
+  else if (!$('#ending').hidden) { G.ui.ending.update(rawDt, I); navigate($('#ending'), I, (k) => G.sound.ui(k)); }
+  G.ui.notices.update(rawDt, I);
   if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && !G.fadeTo && ['free', 'seated'].includes(G.player.state)) openJournal(); }
   const paused = G.paused || G.ended;
-  const dt = paused ? 0 : rawDt;
+  const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
+  const dt = paused && !title ? 0 : rawDt;
   const fast = I.fastHeld ? 30 : G.speed;
   const gameDt = paused || G.dialog ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
@@ -742,16 +686,9 @@ function tick(now) {
   // dialogue input
   if (G.dialog && !paused) {
     const d = G.dialog;
-    if (I.pressed.has('cancel')) { closeDialog(); I.pressed.delete('cancel'); }
-    else {
-      for (let i = 0; i < 9; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
-      if (G.dialog && ['up', 'down', 'left', 'right'].some((k) => I.pressed.has(k))) { d.sel = (d.sel + (I.pressed.has('up') || I.pressed.has('left') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); G.sound.click(); }
-      else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
-      I.pressed.delete('interact'); // or the same press would start the next conversation
-    }
+    G.ui.dialogue.input(I, closeDialog);
     if (G.dialog?.c) {
       G.dialog.talkT -= dt;
-      if (G.dialog.talkT > 0.4 && Math.random() < dt * 2.2) G.sound.voice(G.dialog.c.dna.seed, 3, 0.045);
       if (G.dialog.talkT <= 0) G.dialog.c.body.overlay('listen', 0.5);
       if (G.dialog && G.dialog.c.pos.distanceTo(G.player.pos) > 4) closeDialog();
     }
@@ -789,7 +726,7 @@ function tick(now) {
   let heroes = 0;
   frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { c, d } of byDist) {
-    if (!paused) {
+    if (!paused || title) {
       c.update(dt, ctx);
       const eh = Math.floor(G.hour * 2);
       if (eh !== c._eh) { c._eh = eh; updateCitizenEnergy(c); }
@@ -814,48 +751,26 @@ function tick(now) {
     P.env.targets = { partner: G.dialog.c.body.char.bone('hand_R').getWorldPosition(P.env.targets.partner || new THREE.Vector3()) };
     if (gv.t > 2.6) { P.body.play('idle', { fade: 0.3 }); P.env.targets = {}; G.dialog.giving = null; }
   }
-  P.body.anim.look.target = G.dialog?.c ? G.dialog.c.body.headPos(P.body.anim.look.target || new THREE.Vector3()) : null;
+  P.body.anim.look.target = G.dialog?.c ? eyes(G.dialog.c.body, P.body.anim.look.target || new THREE.Vector3()) : null;
   P.body.anim.look.weight = G.dialog?.c ? 1 : 0;
   pose(P.body, dt);
 
   // world, sky, camera
-  G.world.update(dt, { reserve: R, night: G.sky.night, hour: G.hour });
+  G.world.update(dt, { reserve: R, night: G.sky.night, hour: title ? TITLE_HOUR : G.hour });
   P.body.char.bone('hips').getWorldPosition(focus).y += 0.45;
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
-  // conversations: a side-on two-shot of both faces
-  let shot = null;
-  if (G.dialog?.c) {
-    const a = P.body.headPos(new THREE.Vector3()), b = G.dialog.c.body.headPos(new THREE.Vector3());
-    const mid = a.clone().lerp(b, 0.5); mid.y -= 0.42;
-    const side = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2;
-    const dist = 2.2 + a.distanceTo(b) * 1.3;
-    // pick the side (and slight angle) whose line of sight no bystander blocks; keep it for the conversation
-    if (G.dialog.shotYaw === undefined) {
-      const blocked = (yaw) => {
-        const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-        let pen = 0;
-        for (const o of G.citizens) {
-          if (o === G.dialog.c || !o.awake) continue;
-          const v = o.pos.clone().sub(mid).setY(0), t = v.dot(dir);
-          if (t > 0.2 && t < dist + 0.5) pen += Math.max(0, 0.75 - v.sub(dir.clone().multiplyScalar(t)).length());
-        }
-        const cp = mid.clone().addScaledVector(dir, dist);
-        if (!G.world.inWalkable(cp.x, cp.z, 0.2)) pen += 1;
-        if (!G.world.los(mid, cp, 0.12)) pen += 0.8; // lamps, trees, stalls, the Heartwell
-        return pen;
-      };
-      const cands = [side - 0.35, side + Math.PI + 0.35, side + 0.35, side + Math.PI - 0.35, side - 0.9, side + Math.PI + 0.9];
-      cands.sort((x, y) => blocked(x) - blocked(y) || Math.abs(wrapA(x - G.cam.yaw)) - Math.abs(wrapA(y - G.cam.yaw)));
-      G.dialog.shotYaw = cands[0];
-    }
-    shot = { focus: mid, yaw: G.dialog.shotYaw, dist, pitch: 0.12 };
-  }
-  G.cam.update(rawDt, focus, I, { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw }, shot);
+  G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
+  G.cam.update(rawDt, focus, I, { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
+  if (title) G.ui.menu.camera(rawDt, camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
+  if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
+  const T = G.ui.talkcam;
+  G.ui.frame(rawDt, camera);
   // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
   const cp = camera.position;
-  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !near; }
-  G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2, G.weather.level);
-  G.courier.update(camera, $('#arrows'));
+  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }
+  P.body.char.group.visible = !(G.dialog?.c && T.hideSelf);
+  G.sky.update(title ? TITLE_HOUR : G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2, G.weather.level);
+  G.courier.update(camera);
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
   let talkers = 0;
   for (const c of G.citizens) if (c.awake && c.body.anim.overlay?.name === 'talk' && c.pos.distanceTo(P.pos) < 12) talkers++;
@@ -866,6 +781,7 @@ function tick(now) {
   updateScene(scene);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   renderer.render(scene, camera);
+  G.ui.after(canvas, camera);
   autoQuality(now, rawDt, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
@@ -934,7 +850,9 @@ $('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPa
 // corner buttons drop the focus, or Enter would press them again
 $('#menuBtn').onclick = () => { $('#menuBtn').blur(); if ($('#menu').hidden) openMenu(); else closeMenu(); };
 $('#journalBtn').onclick = () => { $('#journalBtn').blur(); if (G.dialog?.journal) closeDialog(); else openJournal(); };
-$('#guideBtn').onclick = () => { G.guide.setHidden(!G.guide.hidden); $('#guideBtn').textContent = `First-day guide: ${G.guide.hidden ? 'hidden' : 'shown'}`; };
+$('#guideBtn').onclick = () => { G.guide.setHidden(!G.guide.hidden); syncPadButtons(); };
+$('#toTitle').onclick = $('#endTitle').onclick = toTitle;
+addEventListener('fullscreenchange', syncPadButtons);
 $('#resume').onclick = closeMenu;
 $('#newGame').onclick = () => {
   const b = $('#newGame');
@@ -947,14 +865,14 @@ document.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jumpT
 $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality, 'player')));
-$('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on'; };
+$('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); syncPadButtons(); };
 $('#actBtn').onclick = () => { if (G.paused || G.ended || G.dialog || G.fadeTo || G.action.busy) return; const it = findInteractable(); it?.act(); };
 for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('#actBtn').addEventListener(ev, () => { G.input.touchHold = on; });
 $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 
-window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
+window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, openChat, openJournal, openMenu, endGame, morningCard, findInteractable, save, newGame, THREE };
 
 build().then(() => {
   let q = null, by = null; try { q = localStorage.getItem('lhd-quality'); by = localStorage.getItem('lhd-quality-by'); } catch (e) { /* */ }
@@ -963,8 +881,8 @@ build().then(() => {
   // older builds saved the default too, so an unsigned saved level only counts as a choice if it differs
   G.qualityBy = params.get('quality') || (params.has('debug') && !params.has('autoq')) ? 'url' : by || (q && q !== normal ? 'player' : null);
   syncPadButtons();
-  $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on';
-  $('#loading').remove();
+  $('#loading').remove(); // its fonts and mark are the title's, so nothing jumps
+ 
   $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
   if (!params.has('day') && !params.has('h') && !params.has('nomenu')) openMenu(); else G.started = true;
   window.__done = true;

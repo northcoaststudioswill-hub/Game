@@ -20,6 +20,8 @@ export class Sound {
     this.ctx = null;
     this.muted = false;
     try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }
+    this.volume = 0.8;
+    try { const v = parseFloat(localStorage.getItem('lhd-volume')); if (v >= 0 && v <= 1) this.volume = v; } catch (e) { /* */ }
     this.nextTick = 0;
     this.tickPhase = 0;
     // kept for good: a touch only counts when the finger lifts, and phones suspend the context again after a call
@@ -38,7 +40,7 @@ export class Sound {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
-    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8;
+    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18;
     this.master.connect(comp).connect(ctx.destination);
     // shared noise buffer
@@ -111,7 +113,13 @@ export class Sound {
   setMuted(m) {
     this.muted = m;
     try { localStorage.setItem('lhd-muted', m ? '1' : '0'); } catch (e) { /* */ }
-    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.1);
+    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.1);
+  }
+  /** 0..1, remembered. 0.8 is what the game was mixed at. */
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    try { localStorage.setItem('lhd-volume', this.volume.toFixed(2)); } catch (e) { /* */ }
+    if (this.master && !this.muted) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
   }
 
   _pan(pan) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); return p; }
@@ -186,6 +194,18 @@ export class Sound {
       const t = this.ctx.currentTime + k * 1.6;
       [1, 2.01, 2.42, 3.0, 4.16, 5.43].forEach((m, i) => this._tone(t, { freq: 196 * m, dur: 4.5 / (1 + i * 0.4), gain: 0.07 / (1 + i * 0.6), attack: 0.002 }));
     }
+  }
+
+  /** The interface: small brass and paper noises. move | select | back | open | page | note */
+  ui(kind) {
+    if (!this._live) return;
+    const t = this.ctx.currentTime;
+    if (kind === 'move') this._tone(t, { freq: 1750, dur: 0.035, gain: 0.028, type: 'triangle' });
+    else if (kind === 'select') { this._burst(t, { freq: 3200, q: 5, dur: 0.03, gain: 0.12 }); this._tone(t, { freq: 988, dur: 0.12, gain: 0.04 }); this._tone(t + 0.045, { freq: 1480, dur: 0.16, gain: 0.03 }); }
+    else if (kind === 'back') { this._burst(t, { freq: 2100, q: 5, dur: 0.03, gain: 0.1 }); this._tone(t, { freq: 740, dur: 0.14, gain: 0.035 }); }
+    else if (kind === 'open') { this._tone(t, { freq: 660, dur: 0.2, gain: 0.03 }); this._tone(t + 0.05, { freq: 990, dur: 0.24, gain: 0.025 }); }
+    else if (kind === 'page') this._burst(t, { freq: 2600, q: 0.6, dur: 0.16, gain: 0.07 });
+    else if (kind === 'note') { this._tone(t, { freq: 1318, dur: 0.5, gain: 0.022 }); this._tone(t + 0.09, { freq: 1976, dur: 0.6, gain: 0.016 }); }
   }
 
   click() { if (this._live) this._tone(this.ctx.currentTime, { freq: 1400, dur: 0.04, gain: 0.05, type: 'triangle' }); }

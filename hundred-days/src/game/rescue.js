@@ -15,6 +15,7 @@
  * does the cart.
  */
 import * as THREE from 'three';
+import { iconSprite } from './ui/icons.js';
 import { CLIPS } from '../animation/clips.js';
 import { placeName } from './events.js';
 
@@ -156,7 +157,6 @@ export class RescueSprint {
     this.cur = null;
     this.game.action?.hud('rescue', null);
     if (this.mark) this.mark.visible = false;
-    if (this.arrow) this.arrow.hidden = true;
   }
 
   /** The prompt for the citizen being rescued. It wins over everything else in reach, held or not. */
@@ -171,28 +171,10 @@ export class RescueSprint {
   _draw(camera) {
     if (!this.cur) return;
     const c = this.cur.c, G = this.game;
-    if (!this.mark) {
-      this.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: keyTexture(), depthTest: false, transparent: true }));
-      this.mark.renderOrder = 11; G.scene.add(this.mark);
-      this.arrow = document.createElement('div');
-      this.arrow.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;text-shadow:0 1px 3px #000c;z-index:3';
-      this.arrow.innerHTML = '<i style="position:absolute;left:-22px;top:-13px;width:44px;height:26px;background:#ff8a5c;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)"></i><span style="position:absolute;left:-60px;width:120px;top:18px;text-align:center;font:700 14px system-ui,sans-serif;color:#ffd9c4"></span>';
-      document.body.append(this.arrow);
-    }
+    if (!this.mark) { this.mark = iconSprite('key', 1.3); G.scene.add(this.mark); }
     this.mark.visible = !this.holding;
-    this.mark.scale.setScalar(0.5 + 0.06 * Math.sin(performance.now() / 160));
-    this.mark.position.copy(c.pos).setY(1.25);
-    const p = this.mark.position.clone().project(camera);
-    const off = p.z > 1 || Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.88;
-    this.arrow.hidden = !off;
-    if (!off) return;
-    // a compass around the courier: up is straight ahead, down is behind the camera
-    const f = camera.getWorldDirection(new THREE.Vector3()), x = c.pos.x - camera.position.x, z = c.pos.z - camera.position.z;
-    const a = Math.atan2(x * f.x + z * f.z, z * f.x - x * f.z);
-    this.arrow.style.left = `${50 + Math.cos(a) * 38}%`;
-    this.arrow.style.top = `${50 - Math.sin(a) * 30}%`;
-    this.arrow.firstChild.style.transform = `rotate(${-a}rad)`;
-    this.arrow.lastChild.textContent = c.trust ? first(c) : 'Run down';
+    this.mark.position.copy(c.pos).setY(1.1 + 0.05 * Math.sin(performance.now() / 160));
+    if (!this.holding) G.arrows.put('rescue', 'key', this.mark.position, c.trust ? first(c) : 'Run down');
   }
 
   journal() {
@@ -275,17 +257,4 @@ class Cart {
     }
     for (const w of this.wheels) w.rotation.x += (this.at - was) / 0.42;
   }
-}
-
-function keyTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 96;
-  const g = c.getContext('2d');
-  g.translate(48, 48);
-  g.fillStyle = '#b8402a'; g.strokeStyle = '#ffe3c4'; g.lineWidth = 5;
-  g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fill(); g.stroke();
-  // a winding key: two loops and a stem
-  g.lineWidth = 7;
-  g.beginPath(); g.arc(-12, -11, 9, 0, Math.PI * 2); g.moveTo(21, -11); g.arc(12, -11, 9, 0, Math.PI * 2); g.moveTo(0, -11); g.lineTo(0, 24); g.stroke();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
