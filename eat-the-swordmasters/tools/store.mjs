@@ -320,7 +320,7 @@ A swordmaster drowned in you. It was nobody's fault. Now you know one cut, and t
 
 **Saves** are kept by the browser on your own machine. They can be copied out as text and brought in somewhere else.
 
-**Made with** three.js (MIT), Dela Gothic One and Familjen Grotesk (SIL Open Font License). Everything else is worked out by the game while it runs.
+**Made with** three.js (MIT), Dela Gothic One and Familjen Grotesk (SIL Open Font License).${fs.existsSync('sound') ? ' Music and effects made with ElevenLabs.' : ''} Everything else is worked out by the game while it runs.
 
 ---
 Files here: cover.png (1920x1080), cover-tall.png, cover-square.png, icon-1024.png, screenshots/ (1920x1080), phone/ (1170x2532), trailer.mp4.

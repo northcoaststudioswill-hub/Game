@@ -49,7 +49,7 @@ const T = [
   ['kid', ['test/kid.mjs'], 6],
   ['kidpage', ['test/kidpage.mjs'], { home: 13, last: 11, saves: 9, phone: 9 }],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
-  ['release', ['test/release.mjs'], 8],
+  ['release', ['test/release.mjs'], 14],
 ]; // prettier-ignore
 const asked = process.argv.slice(2);
 if (asked[0] === 'list') {

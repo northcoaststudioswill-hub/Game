@@ -39,7 +39,7 @@ export const NOTE = [
   ],
   [
     'What it asks for',
-    'Nothing. There is nothing to buy, nothing to sign, and no adverts. It does not go on the internet, and what you do in it stays on this machine.',
+    'Nothing. There is nothing to buy, nothing to sign, and no adverts. It sends nothing to anybody, and what you do in it stays on this machine.',
   ],
 ];
 export const MADE = [
@@ -47,5 +47,9 @@ export const MADE = [
   ['Dela Gothic One', 'the large letters', 'SIL Open Font License 1.1'],
   ['Familjen Grotesk', 'the small letters', 'SIL Open Font License 1.1'],
 ];
-export const REST =
-  'Every body, place, sound and note of music is worked out by the game while you play. There are no pictures or recordings in it.';
+// only said when there are files in sound/ (build.mjs counts them)
+export const SOUND = ['ElevenLabs', 'made the music and the effects', ''];
+export const REST = (files) =>
+  files
+    ? 'Every body and place is worked out by the game while you play. The music and the effects are files beside it, and where one is missing it plays its own.'
+    : 'Every body, place, sound and note of music is worked out by the game while you play. There are no pictures or recordings in it.';

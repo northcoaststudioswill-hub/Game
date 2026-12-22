@@ -38,6 +38,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/ship.js`, `src/shipwords.js`: the title, saves, marks and credits, and their words. The version, what is new and **the maker's name** (`MAKER`, empty) are at the top of the second
 - `src/shipmarks.js`: every mark and how it is earned, read from `deeds.js` and the ledger. To add one, add a line
 - `src/shippads.woff2`: pictures of pad buttons as a font, drawn by `tools/padfont.py`. `I.LABEL.pad` is written in it; `I.words(s)` says it out loud
+- `sound/*.mp3`, if there are any, go next to the page. Ask for one with an ordinary `fetch('sound/name.mp3')`, and be ready for it to fail: a page opened from a disk cannot. In `release/to open` the same fetch is answered from script files, and `release/to host` keeps them for playing offline. Names are letters, digits, `-` and `_`. The credits mention what made them only when they are there
 - `tools/pack.mjs` makes `release/`; `tools/store.mjs icons|cover|shots|trailer|page` has the game take its own pictures (icons go in `art/`, which is committed)
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 

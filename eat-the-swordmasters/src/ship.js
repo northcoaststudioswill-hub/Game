@@ -1,9 +1,9 @@
 // The front of the game, and what is kept of it. main.js makes one of these and tells it: title, over, home, event, tick, back.
 // Saves are shipsaves.js (made by shipshell.js, before anything else), marks are shipmarks.js, words are shipwords.js.
-/* global __LICENCES__ */
+/* global __LICENCES__, __SOUNDS__ */
 import * as M from './shipmarks.js';
 import { gist, fromText, SLOTS } from './shipsaves.js';
-import { VERSION, MAKER, NEWS, NOTE, MADE, REST } from './shipwords.js';
+import { VERSION, MAKER, NEWS, NOTE, MADE, REST, SOUND } from './shipwords.js';
 import { FLOORS } from './data.js';
 const $ = (id) => document.getElementById(id),
   el = (t, c, s) => {
@@ -439,9 +439,10 @@ export class Ship {
       x.replaceChildren(d);
     } else {
       const L = el('div'),
-        d = el('details');
+        d = el('details'),
+        files = typeof __SOUNDS__ === 'number' && __SOUNDS__ > 0;
       L.append(
-        ...MADE.map((r) => {
+        ...[...MADE, ...(files ? [SOUND] : [])].map((r) => {
           const e = el('div', 'md');
           e.append(el('b', '', r[0]), el('span', '', r[1]), el('span', '', r[2]));
           return e;
@@ -451,7 +452,7 @@ export class Ship {
         el('summary', '', 'The licences, in full'),
         el('pre', '', (typeof __LICENCES__ === 'string' ? __LICENCES__ : '').replace(/(\S)\n(?=\S)/g, '$1 ')),
       );
-      x.replaceChildren(...(MAKER ? [el('p', '', `Made by ${MAKER}.`)] : []), el('p', '', REST), L, d);
+      x.replaceChildren(...(MAKER ? [el('p', '', `Made by ${MAKER}.`)] : []), el('p', '', REST(files)), L, d);
     }
     this.open('about');
   }

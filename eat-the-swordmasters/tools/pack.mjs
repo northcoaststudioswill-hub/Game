@@ -52,16 +52,59 @@ export function zip(files) {
   e.writeUInt32LE(at, 16);
   return Buffer.concat([...out, ...dir, e]);
 }
+// [['sound/reed.mp3', bytes], ...], or nothing at all
+export const sounds = (dir = process.env.SOUND_DIR || 'sound') =>
+  (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+    .filter((f) => /^[\w-]+\.mp3$/.test(f))
+    .sort()
+    .map((f) => ['sound/' + f, fs.readFileSync(path.join(dir, f))]);
+// A page opened from a disk is not allowed to fetch the file next to it, but it may run a script that is. So each sound is also a script, and
+// fetch('sound/x.mp3') is answered by adding that script when it is asked for. The game does not know the difference
+const FROMDISK = `(() => {
+  const real = window.fetch, wait = {};
+  window.__sound = (n, s) => { const w = wait[n]; w && w.yes(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))); };
+  const get = (n) => (wait[n] = wait[n] || (() => {
+    const w = {}, e = document.createElement('script');
+    w.p = new Promise((yes, no) => { w.yes = yes; e.onerror = () => (delete wait[n], no(new TypeError('no such sound: ' + n))); });
+    e.onload = () => (e.remove(), delete wait[n]);
+    e.src = 'sound/' + n + '.js';
+    document.head.append(e);
+    return w;
+  })()).p;
+  window.fetch = function (u, o) {
+    const m = /(?:^|\\/)sound\\/([\\w-]+)\\.mp3(?:[?#].*)?$/.exec(typeof u === 'string' ? u : u && (u.url || u.href) || '');
+    return m && location.protocol === 'file:' ? get(m[1]).then((b) => new Response(b, { status: 200, headers: { 'content-type': 'audio/mpeg' } })) : real.call(this, u, o);
+  };
+})();`;
 const NAME = 'Eat the Swordmasters',
   LINE = 'You are a slimy thing from the tide with one cut and an appetite. Climb the stair, beat a swordmaster on every floor, and then decide.',
-  WORKER = (v) => `// Keeps the whole game on this machine, so that it opens with no connection. A new one is fetched quietly and used next time.
+  WORKER = (v, S) => `// Keeps the whole game on this machine, so that it opens with no connection. A new one is fetched quietly and used next time.
+// Sounds are large, so they are kept apart, and only fetched again when they have changed. The game can be played before they have come.
 const HERE = 'swordmasters-${v}', FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const LOUD = 'swordmasters-sound-${S.v}', SOUNDS = ${JSON.stringify(S.names)};
+// one at a time, and whatever does not come this time will come another
+const listen = async () => { const c = await caches.open(LOUD); for (const f of SOUNDS) if (!(await c.match(f))) await c.add(f).catch(() => 0); };
+// somebody who asks for a piece of a file gets that piece
+const piece = async (r, q) => {
+  const m = /bytes=(\\d+)-(\\d*)/.exec(q.headers.get('range') || '');
+  if (!m) return r;
+  const b = await r.arrayBuffer(), a = +m[1], z = m[2] ? Math.min(+m[2], b.byteLength - 1) : b.byteLength - 1;
+  return new Response(b.slice(a, z + 1), { status: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes ' + a + '-' + z + '/' + b.byteLength, 'content-length': String(z - a + 1) } });
+};
 addEventListener('install', (e) => e.waitUntil(caches.open(HERE).then((c) => c.addAll(FILES)).then(() => skipWaiting())));
-addEventListener('activate', (e) => e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => k.startsWith('swordmasters-') && k !== HERE).map((k) => caches.delete(k)))).then(() => clients.claim())));
+addEventListener('activate', (e) => e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => k.startsWith('swordmasters-') && k !== HERE && k !== LOUD).map((k) => caches.delete(k)))).then(() => clients.claim())));
+addEventListener('message', (e) => e.data === 'sounds' && e.waitUntil(listen()));
 addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const page = e.request.mode === 'navigate';
+  const page = e.request.mode === 'navigate', loud = SOUNDS.find((f) => u.pathname.endsWith('/' + f));
+  if (loud) return e.respondWith(caches.open(LOUD).then(async (c) => {
+    const kept = await c.match(loud);
+    if (kept) return piece(kept, e.request);
+    const r = await fetch(e.request);
+    if (r.status === 200) await c.put(loud, r.clone());
+    return r;
+  }));
   e.respondWith(caches.open(HERE).then(async (c) => {
     const kept = await c.match(page ? './' : e.request, { ignoreSearch: true });
     const fresh = fetch(e.request).then((r) => (r.ok && (page || FILES.some((f) => u.pathname.endsWith('/' + f))) && c.put(page ? './' : e.request, r.clone()), r));
@@ -73,7 +116,7 @@ addEventListener('fetch', (e) => {
 `; // prettier-ignore
 const png = (f) => (fs.existsSync('art/' + f) ? fs.readFileSync('art/' + f) : null);
 // html: the page as it is. o: { out, licences, version, site: where it is going to live, if that is known }
-export function pack(html, { out = 'release', licences, version, site = process.env.SITE || '' }) {
+export function pack(html, { out = 'release', licences, version, sound = [], site = process.env.SITE || '' }) {
   const small = png('icon-64.png'),
     icon = small ? `<link rel="icon" href="data:image/png;base64,${small.toString('base64')}">` : '',
     esc = (s) => s.replace(/"/g, '&quot;'),
@@ -88,7 +131,7 @@ export function pack(html, { out = 'release', licences, version, site = process.
     B = (s) => Buffer.from(s);
   const read = `${NAME}, version ${version}
 
-Open "${NAME}.html" in a browser: Chrome, Edge, Firefox or Safari, on a computer or a phone. That is all there is to it.
+Open "${NAME}.html" in a browser: Chrome, Edge, Firefox or Safari, on a computer or a phone. That is all there is to it.${sound.length ? '\nKeep the folder called sound beside it: that is the music. Without it the game plays its own.' : ''}
 It needs no connection, installs nothing, and sends nothing anywhere.
 
 What you do is kept by the browser you open it with. If you move the file, or clear the browser, it may start again from
@@ -98,7 +141,8 @@ Keys: WASD to move, left click to cut, right click to parry, Space to dash, Q fo
 All of them can be changed under Options. A pad works, and so do two thumbs.
 `;
   const file = [
-    [`${NAME}.html`, B(html.replace('<title>', () => icon + '<title>'))],
+    [`${NAME}.html`, B(html.replace('<title>', () => icon + (sound.length ? `<script>${FROMDISK}</script>` : '') + '<title>'))], // prettier-ignore
+    ...sound.map(([n, b]) => [n.replace(/\.mp3$/, '.js'), B(`__sound(${JSON.stringify(path.basename(n, '.mp3'))},'${b.toString('base64')}')`)]), // prettier-ignore
     ['READ ME.txt', B(read)],
     ['LICENCES.txt', B(licences)],
   ];
@@ -106,11 +150,12 @@ All of them can be changed under Options. A pad works, and so do two thumbs.
     head = `<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#8fe3d2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="${esc(LINE)}"><meta property="og:type" content="website"><meta property="og:title" content="${NAME}"><meta property="og:description" content="${esc(LINE)}"><meta property="og:image" content="${at('preview.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">${site ? `<meta property="og:url" content="${at('')}">` : ''}<meta name="twitter:card" content="summary_large_image">`,
     page = html
       .replace('<title>', () => head + '<title>')
-      .replace(/<\/body>|$/, (m) => `<script>if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>${m}`), // prettier-ignore
+      .replace(/<\/body>|$/, (m) => `<script>if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((r) => r.active.postMessage('sounds')).catch(() => {}));</script>${m}`), // prettier-ignore
     v = createHash('sha256').update(page).digest('hex').slice(0, 12);
   const web = [
     ['index.html', B(page)],
-    ['sw.js', B(WORKER(v))],
+    ['sw.js', B(WORKER(v, { v: createHash('sha256').update(Buffer.concat(sound.map(([, b]) => b))).digest('hex').slice(0, 12), names: sound.map(([n]) => n) }))],
+    ...sound,
     ['manifest.webmanifest', B(JSON.stringify({
       name: NAME, short_name: 'Swordmasters', description: LINE, id: './', start_url: './', scope: './', display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
       orientation: 'any', background_color: '#8fe3d2', theme_color: '#8fe3d2', lang: 'en', categories: ['games'],
