@@ -93,7 +93,7 @@ const TALK = {
   bramble: {
     ask: 'Maaa-ready?',
     hi: [
-      ['Bramble', 'Maaa-hey. Up here the air is thin and the copings are thick. Welcome to The Big Half.'],
+      ['Bramble', 'Maaa-hey. Up there the air is thin and the coping is thick. Welcome to The Big Half.'],
       ['Bramble', 'Goats stand on edges. It\'s what we do. So: Lip Service. Stall on the coping, four DIFFERENT ways.'],
       ['Bramble', 'Ride up a wall and hit {manual} right at the top. The stick picks the stall, {jump} drops you back in. {t} seconds. Go.'],
     ],

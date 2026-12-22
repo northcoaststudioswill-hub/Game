@@ -31,6 +31,21 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### The crew: new characters, and entrances for the rivals and the Crown
+
+- **Twenty characters rebuilt** to match Moe and Nana (`js/crew.js`, `js/neighbours.js`): Cal, Flicker, Marquee, all ten
+  rivals, and Puddle, Glint, Shelly, Pinch, Chip, Ladle and Grout. All have blinking eyes, a mouth or beak that talks
+  and arms that act. They turn to face Kip, and cheer when he banks 2,500 or more beside them.
+- **Every rival makes an entrance** the first time you talk (`js/entrances.js`): Vex dives in off a roof, Bea bombs straight
+  through the shot and crashes, Myrtle takes four minutes. A name card, a word with Kip, a look at the course, then A starts
+  the run. After that it's one line and go. Start skips the scene.
+- **The Concrete Crown is a show:** a roll-call of the whole field, a fly-over before each heat (the clock waits for it), and
+  a coronation for the first win. In Act 3 the crown is held back for Gilt's ceremony.
+- **The rivals turn up at the Ironworks gate** in Act 3 with everyone else.
+- Moxie no longer talks in sentences after S.K.A.T.E. or the Crown. She never could.
+- Bots: `qa/bots/entrances.txt` (each entrance watched, mashed and skipped, then the Crown) and `qa/bots/cast.txt` (every
+  character whole, facing Kip, face moving, cheaper from far away).
+
 ### Polish pass: the opening, and scenes for Acts 1 and 2
 
 Act 3 had eleven directed scenes; Acts 1 and 2 told most of their story in a text box over the back of Kip's head. Now:
@@ -1377,7 +1392,9 @@ visited; from the city it points at the right tunnel.
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
-| `cast.js` | Moe and Nana: models with faces and hands, driven by `npclife.js` |
+| `cast.js` | Moe and Nana, and the kit every character is built from: eyes, ink lines, shading, blinking, dropping detail far off |
+| `crew.js` · `neighbours.js` | The rivals, Cal, Flicker and Marquee, with the acting system they share · the other seven locals |
+| `entrances.js` | How each rival arrives the first time; the Crown's roll-call, fly-overs and coronation |
 | `act3.js` | Act Three's director: one saved step at a time, every scene, the contract choice, the chase, the favours, the gate |
 | `gilding.js` | The Gilding: stoppers, signs, Polishers, Guards, district meters and the colour coming back (the gold shader is `lkGild` in `look.js`) |
 | `works.js` · `clanky.js` | The Ironworks district and its valves · Clanky Reborn |

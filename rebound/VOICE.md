@@ -189,6 +189,131 @@ publish them with the game.
 | `a2_lights_4` | Flicker | (crackling over a radio) Kip? KIP! Every light in the city just came back at once! Was that YOU? |
 | `a2_lights_5` | Kip | Mostly Moxie. |
 
+## Meeting the rivals, and the Concrete Crown
+
+55 lines, about 769 words. Marquee's winning line (`crown_win_1`) has your winning margin in it, so it stays unrecorded.
+Where a line names a button, say "the button"; the caption shows the right one for the player's controls.
+
+### Dot, at the skatepark
+
+| id | who | line |
+|---|---|---|
+| `rv_dot_2` | Dot | Oh hey! New kid! Is that ball... riding YOU? Or are you riding IT? Don't answer. Mystery is cool. |
+| `rv_dot_3` | Kip | Honestly? Depends on the day. |
+| `rv_dot_4` | Dot | I hid the letters S-C-R-A-P all over my park. On the bars, over the ramps, up on the decks. |
+| `rv_dot_5` | Dot | 75 seconds to grab all five. Ollie into them, air into them, grind into them. |
+
+### Vex, on the roofs
+
+| id | who | line |
+|---|---|---|
+| `rv_vex_2` | Vex | Caw. A ground-walker with a rolling egg. Curious. |
+| `rv_vex_4` | Kip | ...Egg? |
+| `rv_vex_5` | Vex | I collect gaps. The spaces between things. The rooftops, the canal, the park... every gap has a name. |
+| `rv_vex_6` | Vex | Land THREE different named gaps in 120 seconds. Any in the city. The alleys up here are a good start. Caw. |
+
+### Penny, in the Galleria
+
+| id | who | line |
+|---|---|---|
+| `rv_penny_2` | Penny | BEEP. HALT. Skateboarding in the Galleria is STRICTLY... oh, who am I kidding. The mall closed nine years ago. |
+| `rv_penny_3` | Kip | You've been guarding this for nine YEARS? |
+| `rv_penny_4` | Penny | I'm retired. Now I run the One-Combo Clinic. ONE combo. No banking little ones. Keep it alive. |
+| `rv_penny_5` | Penny | Bank a single 6,000-point combo inside 60 seconds. Manuals link it, railings and escalators feed it. Whistle's ready. |
+
+### Gully, at the docks
+
+| id | who | line |
+|---|---|---|
+| `rv_gully_2` | Gully | MINE? No. Not mine. Sorry. Habit. Gully, yard foreman. You're standing in my loading zone. |
+| `rv_gully_3` | Kip | We can go around. |
+| `rv_gully_4` | Gully | Shift's over, so the crew races the container line. Seven gates, west to east, in order. Up the ramp, over both gaps, down the far side. |
+| `rv_gully_5` | Gully | 20 seconds. Miss a gate and you go back for it. Clock starts when I squawk. |
+
+### Bramble, at the Big Half
+
+| id | who | line |
+|---|---|---|
+| `rv_bramble_2` | Bramble | Maaa-hey. Up there the air is thin and the coping is thick. Welcome to The Big Half. |
+| `rv_bramble_3` | Kip | How long have you been up there? |
+| `rv_bramble_4` | Bramble | Goats stand on edges. It's what we do. So: Lip Service. Stall on the coping, four DIFFERENT ways. |
+| `rv_bramble_5` | Bramble | Ride up a wall and hit (the manual button) right at the top. The stick picks the stall, (the jump button) drops you back in. 50 seconds. Go. |
+
+### Gus, on the pier
+
+| id | who | line |
+|---|---|---|
+| `rv_gus_2` | Gus | GLUMP. Oh. Sorry. Thought you were a fish. You're a ball. On a board. Even better. |
+| `rv_gus_3` | Kip | Is something in your mouth... waving? |
+| `rv_gus_4` | Gus | Out here we skate the tide line: boardwalk rails, the sea wall, the bowl, the broken pier. One line, start to finish. |
+| `rv_gus_5` | Gus | Bank ONE combo worth 9,000 inside 75 seconds. Manuals stitch it together. Don't fall in. Pelicans only scoop fish. |
+
+### Myrtle, at Coyote Dam
+
+| id | who | line |
+|---|---|---|
+| `rv_shelly_3` | Myrtle | Well, hello. Don't rush. Nobody rushes out here. Except when the stopwatch is running. |
+| `rv_shelly_4` | Kip | No, no. Take your time. |
+| `rv_shelly_5` | Myrtle | This dam is full of gaps. Off the dam deck, between the canopy and the shop, from the motel balconies into the pool... |
+| `rv_shelly_6` | Myrtle | Land THREE different Coyote Dam gaps in 150 seconds. Slow and steady loses this one, dear. |
+
+### Bea, at the top of Mission Hill
+
+| id | who | line |
+|---|---|---|
+| `rv_bea_2` | Bea | HMMMM. You came up the tunnel. Good. Now go DOWN the hill. Fast. |
+| `rv_bea_3` | Kip | Are you OKAY? |
+| `rv_bea_4` | Bea | Bomb Run: letters D-O-W-N, down Bomb Hill, round the hairpin, down the Switchback, out into the plaza. |
+| `rv_bea_5` | Bea | Four letters, 34 seconds. Don't brake. Llamas never brake. Best so far: none yet. |
+
+### Ozzie, at Junction Yard
+
+| id | who | line |
+|---|---|---|
+| `rv_rivet_2` | Ozzie | Tickets, please! ...You don't have one. Nobody has one. The last train left before you were born. |
+| `rv_rivet_3` | Kip | I've got a ball. Does a ball count? |
+| `rv_rivet_4` | Ozzie | So I run tours now. Rail tours. Every rail in this yard has a name: the platform edges, the footbridge, the hump, the tanker... |
+| `rv_rivet_5` | Ozzie | Grind FOUR different ones in 90 seconds. Same rail twice doesn't count. All aboard! |
+
+### Fig, at the skatepark
+
+| id | who | line |
+|---|---|---|
+| `rv_fig_2` | Fig | Psst. Flatground. The purest form. No ramps, no rails, just you and the board. |
+| `rv_fig_3` | Kip | What did ramps ever do to you? |
+| `rv_fig_4` | Fig | Game of S.K.A.T.E.? I land a trick, you match it or you take a letter. You set, I match. Spell SKATE and you're out. |
+| `rv_fig_5` | Fig | Whatever you land in one air counts: flips, grabs, spins. I'll set flatground stuff first. Later I might use the funbox. |
+
+### Coo-Coo Cal, at the canal
+
+| id | who | line |
+|---|---|---|
+| `rv_cal_2` | Coo-Coo Cal | Yo yo YO! The canal is LIVE! I am Coo-Coo Cal, and THIS is the Canal Session, baby! |
+| `rv_cal_4` | Kip | Is it always this LOUD? |
+| `rv_cal_5` | Coo-Coo Cal | Grinds, flips, manuals, bounces, smashing stuff: it ALL counts. Mix it up, though. Repeats get stale. |
+| `rv_cal_6` | Coo-Coo Cal | Sixty seconds. Fifteen thousand points. Make this ditch SHAKE. |
+
+### The Crown: the roll-call
+
+| id | who | line |
+|---|---|---|
+| `crown_line_1` | Marquee | Ladies, gentlemen and assorted vermin... the CONCRETE CROWN! |
+| `crown_line_2` | Marquee | From the skatepark: DOT! From the rooftops, as ever: VEX! Retired, allegedly: PENNY! |
+| `crown_line_3` | Marquee | From the docks, GULLY! Off a very tall ramp, BRAMBLE! Off no ramp at all, FIG! And on the boombox... COO-COO CAL! |
+| `crown_line_4` | Marquee | And from behind a soda sign on a roof... some kid. With a ball. |
+| `crown_line_5` | Kip | ...That's us. |
+| `crown_line_6` | Marquee | Three heats of 45 seconds: the Plaza Skatepark, the Dry Canal, The Big Half. Everything you bank counts, and it all adds up. |
+
+### The Crown: the coronation
+
+| id | who | line |
+|---|---|---|
+| `crown_win_3` | Kip | It's a bit big. |
+| `crown_win_5` | Dot | You found lines in my park I didn't know were there. Respect. |
+| `crown_win_6` | Bramble | Those airs on the Big Half! Kid's got mountain legs. |
+| `crown_win_7` | Gully | Seven hoops, three heats, one bird beaten. I'll allow it. SQUAWK. |
+| `crown_win_8` | Fig | Not bad, for someone who needs ramps. |
+
 ## Act 3 and the ending
 
 Lines in brackets are captions, not speech, so they aren't listed. Pauses ("...") stay silent.
