@@ -16,7 +16,7 @@ export class IlseHabits {
   perform(clip, secs, done) {
     const P = this.P, C = CLIPS[clip]; this.stop(); if (P.state === 'free') P.state = 'chat'; P.moving = 0;
     if (C.upper) { P.body.play('idle', { fade: 0.25 }); P.body.overlay(clip, 0.3); } else P.body.play(clip, { fade: 0.3 });
-    this.act = { clip, t: secs, done, upper: C.upper };
+    this.act = { clip, t: secs, done, upper: C.upper, hold: clip === 'knock' ? 0.15 : 0.8 };
   }
   /** Knuckles on a door, or a parcel put down on a step. */
   knock() { if (this.P.state === 'free') { this.perform('knock', 1.9, null); for (const t of [700, 1050, 1450]) this.G.later(t, () => this.G.sound.fx?.('latch', { gain: 0.12, rate: 1.4 })); } }
@@ -30,7 +30,7 @@ export class IlseHabits {
   }
   update(dt, ctx) {
     const G = this.G, P = this.P, B = P.body, W = G.weather; if (dt <= 0) return;
-    if (this.act) { if (P.state !== 'chat' || G.dialog) this._endAct(true); else if ((this.act.t -= dt) <= 0) this._endAct(); return; }
+    if (this.act) { const m = G.input.move; this.act.age = (this.act.age || 0) + dt; if (P.state !== 'chat' || G.dialog) this._endAct(true); else if ((this.act.t -= dt) <= 0 || (this.act.age > this.act.hold && Math.hypot(m.x, m.y) > 0.4)) this._endAct(); return; } // walking off ends it early; nothing is lost by that
     const free = (P.state === 'free' || P.state === 'seated') && !G.dialog && !G.action.busy && !G.fadeTo && !G.action.lamprun.run && G.action.owner !== 'lamprun', o = B.anim.overlay;
     // out in the weather: a collar held shut, a shoulder into the wind
     const wet = free && !G.room && P.state === 'free' && W.level > 0.35, cover = wet && P.moving !== 2 ? (P.moving && Math.hypot(P.pos.x, P.pos.z) > 19 ? 'brace' : 'huddle') : null;
