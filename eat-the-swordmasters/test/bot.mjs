@@ -1,6 +1,7 @@
 // Bots of different skill play the real rules. usage: node test/bot.mjs [runs]
 import { Sim, DT } from '../src/sim.js';
-import { FLOORS, MUTATIONS, DEEP, BLADES, SEATS } from '../src/data.js';
+import { FLOORS, SEATS } from '../src/data.js';
+import * as Fg from '../src/forge.js';
 import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
@@ -14,7 +15,9 @@ export function bot(sim, S, R) {
   let plan = null,
     seen = new Set(),
     next = 0,
-    wander = 0;
+    held = 0,
+    block = 0,
+    wait = 0;
   return () => {
     const p = sim.p,
       i = { mx: 0, mz: 0, aim: null };
@@ -85,7 +88,7 @@ export function bot(sim, S, R) {
     if (plan && sim.gt >= plan.at) {
       const q = plan;
       plan = null;
-      if (q.red) {
+      if (q.red && !(p.mut.tongue && !q.thru)) {
         i.dash = 1;
         const a = Math.atan2(q.e.x - p.x, q.e.z - p.z) + (q.thru ? 0 : R() < 0.5 ? 1.7 : -1.7);
         i.mx = Math.sin(a);
@@ -94,6 +97,7 @@ export function bot(sim, S, R) {
         i.guardP = 1;
         i.guard = 1;
         next = sim.t + 0.2;
+        if (p.mut.crust) block = sim.t + 0.3;
       }
       return i;
     }
@@ -103,18 +107,69 @@ export function bot(sim, S, R) {
       i.mz = Math.cos(a);
       return i;
     }
-    const want = (BLADES[p.blade].combo[0].thrust ? 2.8 : 1.7) + T.r;
+    const L = Fg.combo(p),
+      m = p.mut,
+      // someone who fights standing still lets them come; everyone else goes and gets them
+      still = m.root || m.slack || p.fus.reef || p.fus.breath,
+      want = (L[0].thrust ? 2.8 : 1.7) + T.r + (m.long ? 0.3 : 0) + (m.root ? 0.5 : 0);
+    if (block > sim.t) {
+      i.guard = 1;
+      return i;
+    }
+    if (d < want) wait = 0;
+    if (still && T.st !== 'broken' && d > want && d < 6 && T.d.keep < 3.5 && T.d.speed > 0.1 && (wait += DT) < 0.6) {
+      if (p.meter >= 2 && R() < 0.03) i.tech = 1;
+      return i;
+    }
     if (d > want) {
       i.mx = dx / d;
       i.mz = dz / d;
     }
     if (plan && R() > S.greed) return i;
+    // styles that are about dashing do not wait to be attacked first
+    if (
+      (m.gaff || m.wake || p.fus.nowhere || p.fus.skins) &&
+      !plan &&
+      p.dash > 0 &&
+      d < 4.5 &&
+      p.st !== 'dash' &&
+      R() < (p.fus.nowhere ? (p.goneT > 0 ? 0 : 0.1) : 0.035)
+    ) {
+      const a = Math.atan2(dx, dz) + (R() - 0.5) * 0.6;
+      i.dash = 1;
+      i.mx = Math.sin(a);
+      i.mz = Math.cos(a);
+      next = sim.t;
+      return i;
+    }
+    const slow = p.form && p.blade === 'drowned' && sim.gt - p.cutEnd < 0.24;
+    if (Fg.holds(p) && !plan && !held && d < want + 1 && R() < 0.02) {
+      held = sim.t + 0.75 + R() * 0.4;
+      i.atk = 1;
+      i.atkH = 1;
+      return i;
+    }
+    if (held) {
+      if (sim.t > held || plan) held = 0;
+      else i.atkH = 1;
+      return i;
+    }
+    if (slow) return i;
     const seg = sim.outSeg(T);
     if (sim.t > next && (d < want + 1.3 || (seg && sim.nearSeg(seg, p.x, p.z) < 2.2))) {
       i.atk = 1;
       next = sim.t + 1 / S.aps;
     }
-    if (p.meter >= 2 && sim.t > next - 0.1 && d < 6 && R() < 0.05) i.tech = 1;
+    const arty = m.sac || m.rote || m.law || p.fus.bone;
+    if (p.meter >= (p.fus.reply ? 3 : arty || S.duets ? 1 : 2) && sim.t > next - 0.1 && d < 6 && R() < (arty ? 0.09 : 0.05))
+      i.tech = 1;
+    if (S.duets && p.techs.length > 1 && p.meter >= 1 && p.lastArt && sim.gt - p.lastArt.t < 2.5) {
+      const o = p.techs.find((k) => Fg.duetOf(k, p.lastArt.id));
+      if (o) {
+        p.tech = o;
+        i.tech = 1;
+      }
+    }
     return i;
   };
 }
@@ -131,6 +186,15 @@ export function run(skill, diff, seed, opt = {}) {
     log = [];
   let tries = 0;
   p.blade = opt.blade || 'drowned';
+  Fg.arm(p, { [p.blade]: { lv: opt.know || 0, form: opt.form || 0 } });
+  // opt.start: mutations to begin with. opt.fork: { art: fork }. opt.plan: 'none' never fuses, a style chases that style, unset is anyone
+  const grown = [];
+  p.old = Object.fromEntries(Fg.FUSIONS.map((f) => [f.id, R()]));
+  (opt.start || []).forEach((id) => grown.push(Fg.take(p, id)));
+  Object.assign(p.fork, opt.fork);
+  if (opt.techs) p.techs.push(...opt.techs);
+  if (opt.techs) p.tech = opt.techs[0];
+  const mast = opt.mast || {};
   // each bit of the seed is one decision, so a few dozen seeds see every way of treating every master
   const eats = (f) => (opt.way ? (opt.way === 'mix' ? (seed >> f) & 1 : opt.way === 'eat') : seed % 2);
   const fight = (f, rm, start, on) => {
@@ -138,7 +202,7 @@ export function run(skill, diff, seed, opt = {}) {
     while (true) {
       start();
       sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
-      const b = bot(sim, SKILL[skill], R),
+      const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: 1 } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
       while (sim.state === 'fight' && n++ < 60 * 300) {
@@ -148,6 +212,13 @@ export function run(skill, diff, seed, opt = {}) {
           // rule one, checked on every attack of every run
           if (v.k === 'strike' && Math.abs(sim.gt - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
           if (v.k === 'left') on(v);
+          if (v.k === 'feat' && opt.mast && Fg.study(mast, sim, v) > 0) {
+            const len = p.len;
+            Fg.arm(p, mast);
+            p.len = len;
+          }
+          if (v.k === 'parry') st.streak = Math.max(st.streak || 0, p.streak);
+          if (v.k === 'duet') st.duets = (st.duets || 0) + 1;
           if (v.k === 'cue') st.bonds['cue:' + v.c] = (st.bonds['cue:' + v.c] || 0) + 1;
         }
         sim.ev.length = 0;
@@ -171,15 +242,22 @@ export function run(skill, diff, seed, opt = {}) {
       p.saved = 0;
     }
   };
-  const grow = (L) => {
-    const q = L.filter((m) => !p.mut[m.id]);
+  const grow = (deep) => {
+    const k = Fg.ripe(p);
+    if (k && !opt.unripe) Fg.feed(p, k, Fg.FORKS[k][(R() * 2) | 0].id);
+    const q = Fg.draft(R, p, deep);
     if (!q.length) return;
-    const m = q[(R() * q.length) | 0];
-    p.mut[m.id] = 1;
-    if (m.id === 'stomach') {
-      p.max += 30;
-      p.hp += 30;
-    }
+    const W = opt.plan,
+      score = (m) => {
+        const c = Fg.completes(p, m.id);
+        if (W === 'none') return c ? -5 : R();
+        if (W === 'any') return R();
+        if (W === 'chase') return (c ? 4 : 0) + (Fg.kin(m.id).some((f) => f.of.some((o) => p.mut[o])) ? 1 : 0) + R() * 0.5;
+        return (c && c.style === W ? 9 : 0) + (m.style === W ? 3 : 0) + (Fg.kin(m.id).some((f) => f.style === W) ? 2 : 0) + (c ? 0.5 : 0) + R(); // prettier-ignore
+      };
+    const m = q.map((o) => [score(o), o]).sort((a, b) => b[0] - a[0])[0][1];
+    grown.push(Fg.take(p, m.id));
+    (st.picks = st.picks || []).push(m.id);
   };
   const M = opt.seats ? SEATS.map((s, i) => s.find((k) => opt.seats.includes(k)) || seat(R)[i]) : seat(R),
     st = {
@@ -210,7 +288,10 @@ export function run(skill, diff, seed, opt = {}) {
         st.room = r;
         if (r) {
           const o = offers(R, st);
-          door = p.hp < p.max * 0.45 && o.includes('pool') ? 'pool' : o[(R() * o.length) | 0];
+          door = p.hp < p.max * 0.45 && !p.mut.famine && o.includes('pool') ? 'pool' : o[(R() * o.length) | 0];
+          // somebody after something in particular goes where the cards are
+          if (opt.plan && opt.plan !== 'none' && door !== 'pool')
+            door = o.includes('hunt') && R() < 0.6 ? 'hunt' : o.includes('elite') ? 'elite' : door;
         }
         if (door === 'stranger') {
           const q = stranger(R, st);
@@ -234,8 +315,9 @@ export function run(skill, diff, seed, opt = {}) {
           return { log, tries, done: false };
         sim.heal(p.max * 0.2);
         claim(sim, door);
-        if (door === 'hunt') grow(MUTATIONS);
-        if (door === 'elite') grow(DEEP);
+        Fg.fuse(p);
+        if (door === 'hunt') grow(false);
+        if (door === 'elite') grow(true);
       }
     if (terms(st)) st.terms[F.master] = R() < 0.5 ? 'yes' : 'no';
     const B = bond(st);
@@ -258,9 +340,9 @@ export function run(skill, diff, seed, opt = {}) {
       p.saved = 0;
     }
   }
-  return { log, tries, done: true, sim, st, mem };
+  return { log, tries, done: true, sim, st, mem, grown: grown.filter(Boolean), mast, time: log.reduce((a, l) => a + l.t, 0) };
 }
-const table = (rs, title) => {
+export const table = (rs, title) => {
   const by = {};
   rs.forEach((r) =>
     r.log.forEach((l) => {

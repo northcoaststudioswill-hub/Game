@@ -804,23 +804,99 @@ export const LESSONS = {
   },
 };
 
+// style: the way of fighting it belongs to (STYLES in forge.js). What grows out of what is there too.
 export const MUTATIONS = [
-  { id: 'long', name: 'Long Arm', desc: 'Your blade reaches 22% further.' },
-  { id: 'stomach', name: 'Second Stomach', desc: '+30 maximum health. Heals 30 now.' },
-  { id: 'barbs', name: 'Barbed Suckers', desc: 'The third cut in a chain hits 60% harder.' },
-  { id: 'slick', name: 'Slick Skin', desc: 'You can dash again much sooner.' },
-  { id: 'wake', name: 'Ink Wake', desc: 'Dashing leaves ink that burns and slows.' },
-  { id: 'beak', name: 'Greedy Beak', desc: 'Eating a broken enemy heals 10 more.' },
-  { id: 'eye', name: 'Quick Eye', desc: 'Your parry window is 35% wider.' },
-  { id: 'reverb', name: 'Reverb', desc: 'Every parry sends out a cutting ring.' },
-  { id: 'brittle', name: 'Brittle Truth', desc: 'You break stances 30% faster.' },
-  { id: 'hot', name: 'Hot Blood', desc: 'Below 40% health you hit 45% harder.' },
-  { id: 'hearts', name: 'Three Hearts', desc: 'Once per floor, a killing blow leaves you on 25 health.' },
-  { id: 'twodash', name: 'Spare Siphon', desc: 'You hold a second dash.' },
-  { id: 'splinter', name: 'Splinter', desc: 'Shots you parry come back as three.' },
-  { id: 'slip', name: 'Slippery Grudge', desc: 'After dodging through an attack, your next cut does double damage.' },
-  { id: 'under', name: 'Undertow', desc: 'The third cut drags enemies into you.' },
-  { id: 'streak', name: 'Cruel Geometry', desc: 'Each parry in a row adds 8% damage, up to five. Getting hurt resets it.' },
+  { id: 'eye', style: 'parry', name: 'Quick Eye', desc: 'Your parry window is 35% wider, and parries fill your arts faster.' },
+  { id: 'reverb', style: 'parry', name: 'Reverb', desc: 'Every parry sends out a cutting ring.' },
+  {
+    id: 'streak',
+    style: 'parry',
+    name: 'Cruel Geometry',
+    desc: 'Each parry in a row adds 8% damage, up to five. Getting hurt resets it.',
+  },
+  {
+    id: 'answer',
+    style: 'parry',
+    name: 'An Answer',
+    desc: 'After a parry, your next cut crosses the room to whoever you parried and hits nearly twice as hard.',
+  },
+  {
+    id: 'root',
+    style: 'still',
+    name: 'Taproot',
+    desc: 'Stand still and you take root: cuts reach further and hit 25% harder, and nothing moves you.',
+  },
+  {
+    id: 'crust',
+    style: 'still',
+    name: 'Barnacle Crust',
+    desc: 'Blocking costs you almost nothing, and cuts whoever hit your guard.',
+  },
+  { id: 'long', style: 'still', name: 'Long Arm', desc: 'Your blade reaches 22% further.' },
+  {
+    id: 'slick',
+    style: 'dash',
+    name: 'Slick Skin',
+    desc: 'You can dash again much sooner, and run faster for a second afterwards.',
+  },
+  { id: 'wake', style: 'dash', name: 'Ink Wake', desc: 'Dashing leaves ink that burns and slows.' },
+  { id: 'twodash', style: 'dash', name: 'Spare Siphon', desc: 'You hold a second dash.' },
+  {
+    id: 'slip',
+    style: 'dash',
+    name: 'Slippery Grudge',
+    desc: 'After dodging through an attack, your next cut does double damage.',
+  },
+  { id: 'gaff', style: 'dash', name: 'Hooks', desc: 'Dash through somebody and you cut them on the way.' },
+  {
+    id: 'sac',
+    style: 'art',
+    name: 'Second Ink Sac',
+    desc: 'You hold one more art charge, they fill 40% faster, and you start every fight with one.',
+  },
+  {
+    id: 'rote',
+    style: 'art',
+    name: 'By Rote',
+    desc: 'After an art, your next cut is the last one in the chain, and gives back a third of the charge.',
+  },
+  { id: 'spit', style: 'throw', name: 'Spitting', desc: 'The last cut in a chain also spits a shell that hunts.' },
+  { id: 'splinter', style: 'throw', name: 'Splinter', desc: 'Shots you parry come back as three.' },
+  { id: 'hot', style: 'blood', name: 'Hot Blood', desc: 'Below 40% health you hit 45% harder.' },
+  {
+    id: 'hearts',
+    style: 'blood',
+    name: 'Three Hearts',
+    desc: 'Once per floor, a killing blow leaves you on 25 health.',
+  },
+  {
+    id: 'spite',
+    style: 'blood',
+    name: 'Spite',
+    desc: 'When you are hurt you burst. Everyone close is hurt back, and you gain half a charge.',
+  },
+  {
+    id: 'brood',
+    style: 'brood',
+    name: 'Brood Pouch',
+    desc: 'A small thing fights beside you. Break a stance and another hatches for a while.',
+  },
+  {
+    id: 'doting',
+    style: 'brood',
+    name: 'Doting',
+    desc: 'Parry and the egg on your back hatches a small thing. All of them bite when you parry.',
+  },
+  { id: 'stomach', style: 'heavy', name: 'Second Stomach', desc: '+30 maximum health. Heals 30 now.' },
+  { id: 'beak', style: 'heavy', name: 'Greedy Beak', desc: 'Eating a broken enemy heals 10 more.' },
+  { id: 'barbs', style: 'heavy', name: 'Barbed Suckers', desc: 'The last cut in a chain hits 60% harder.' },
+  { id: 'under', style: 'heavy', name: 'Undertow', desc: 'The last cut drags enemies into you.' },
+  {
+    id: 'brittle',
+    style: 'heavy',
+    name: 'Brittle Truth',
+    desc: 'You break stances 30% faster, and they take longer to get up.',
+  },
 ];
 
 export const FLOORS = [
@@ -936,7 +1012,8 @@ export const ENDINGS = {
   },
 };
 
-// Five swords. Each is a different rhythm. You start with one; beating a master finds the next.
+// Six swords. Each is a different rhythm. You start with one; beating a master finds the next, and the last is found by parrying.
+// What each one teaches you is in MAST in forge.js.
 // Step fields: pre/act/rec seconds, r reach, a arc in radians, step lunge, post stance damage, heavy, flip, thrust (narrow and long), shot (throws a flame).
 export const BLADES = {
   drowned: {
@@ -989,19 +1066,65 @@ export const BLADES = {
       { pre: 0.12, act: 0.1, rec: 0.28, r: 2.6, a: 2.6, dmg: 11, step: 0.4, heavy: 1, shot: 17 },
     ],
   },
+  stub: {
+    name: 'The Unfinished Sword',
+    from: null,
+    how: 'Parry eight blows in a row without being hurt.',
+    desc: 'Nobody finished it. Every parry adds a length, being hurt snaps one off. At full length the last cut spends it all.',
+    combo: [
+      { pre: 0.05, act: 0.08, rec: 0.19, r: 1.9, a: 2.2, dmg: 9, step: 0.6 },
+      { pre: 0.05, act: 0.08, rec: 0.19, r: 1.9, a: 2.2, dmg: 9, step: 0.6, flip: 1 },
+      { pre: 0.12, act: 0.1, rec: 0.28, r: 2.1, a: 2.8, dmg: 16, step: 0.9, heavy: 1 },
+    ],
+  },
 };
 // Deep mutations break a rule each. Only the stronger enemies carry them.
 export const DEEP = [
   {
     id: 'tongue',
+    style: 'parry',
     name: 'Red Tongue',
     desc: 'You can parry red attacks, if you are early enough to be brave and late enough to be right.',
   },
-  { id: 'knives', name: 'Stomach of Knives', desc: 'Eating a broken enemy spits five hunting blades.' },
-  { id: 'memory', name: 'Perfect Memory', desc: 'A parry gives back your dash, and your next cut is the last one in the chain.' },
-  { id: 'law', name: 'Tide Law', desc: 'Every third art is free.' },
-  { id: 'hunger', name: 'It Grows', desc: 'Each thing you have eaten this run adds 1.5% damage, up to 45%.' },
-  { id: 'husk', name: 'Left Behind', desc: 'Dashing leaves a husk of you that bursts.' },
+  {
+    id: 'memory',
+    style: 'parry',
+    name: 'Perfect Memory',
+    desc: 'A parry gives back your dash, and your next cut is the last one in the chain.',
+  },
+  {
+    id: 'slack',
+    style: 'still',
+    name: 'Slack Water',
+    desc: 'Stand still and the water near you stops. Shots hang in it, stances sag. Move, and the shots are yours.',
+  },
+  { id: 'husk', style: 'dash', name: 'Left Behind', desc: 'Dashing leaves a husk of you that bursts.' },
+  { id: 'law', style: 'art', name: 'Tide Law', desc: 'Every third art is free.' },
+  { id: 'knives', style: 'throw', name: 'Stomach of Knives', desc: 'Eating a broken enemy spits five hunting blades.' },
+  {
+    id: 'homesick',
+    style: 'throw',
+    name: 'Homesick',
+    desc: 'Everything you throw comes round and hits once more.',
+  },
+  {
+    id: 'famine',
+    style: 'blood',
+    name: 'Famine',
+    desc: 'Your health never goes above half. You hit 20% harder and every cut that lands feeds you.',
+  },
+  {
+    id: 'queen',
+    style: 'brood',
+    name: 'Something Bigger',
+    desc: 'Two small things fight beside you, and eating hatches more. When there are three, they climb on each other.',
+  },
+  {
+    id: 'hunger',
+    style: 'heavy',
+    name: 'It Grows',
+    desc: 'Each thing you have eaten this run adds 1.5% damage, up to 45%.',
+  },
 ];
 // What each master says if they know what you did to the one before. Most of these are also a promise: see bond() in run.js.
 export const HEARD = {
