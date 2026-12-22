@@ -47,9 +47,9 @@
   function matchbooks(area) {
     MATCH.filter(m => m.area === area).forEach(m => W.addCollectible({ id: 'mb_' + m.id, kind: 'match', x: m.x, y: m.y, z: m.z,
       avail: () => !pro() && !has('mb_' + m.id) && (!m.when || m.when()),
-      take() { set('mb_' + m.id); pl.scrip += 5; const n = found();
+      take() { pl.scrip += 5; set('mb_' + m.id); const n = found();
         U.toast('MATCHBOOK ' + n + '/' + MATCH.length + ': *' + m.title + '.* ' + m.text, 4.6);
-        if (n === MATCH.length && !has('mb_all')) { set('mb_all'); pl.scrip += 100; setTimeout(() => U.toast('EVERY MATCHBOOK IN THE CITY. IDA KRUPA WILL PAY FOR A SET LIKE THAT: *+100 SCRIP.*', 4.4), 4800); } } }));
+        if (n === MATCH.length && !has('mb_all')) { pl.scrip += 100; set('mb_all'); setTimeout(() => U.toast('EVERY MATCHBOOK IN THE CITY. IDA KRUPA WILL PAY FOR A SET LIKE THAT: *+100 SCRIP.*', 4.4), 4800); } } }));
   }
 
   /* ---------- Kestrel rush jobs ---------- */
@@ -117,7 +117,7 @@
     const r = rush.r, t = rush.t; rush = null; if (beacon) beacon.visible = false; const el = timerDom();
     if (!done) { el.style.display = 'none'; if (why) U.toast(why.toUpperCase(), 2.6); return; }
     const gold = t <= r.par, ok = t <= r.limit, prev = F()['rj_' + r.id], best = !prev || t < prev;
-    if (ok) { F()['rj_' + r.id] = best ? +t.toFixed(1) : prev; save(); pl.scrip += gold ? 40 : 20; }
+    if (ok) { F()['rj_' + r.id] = best ? +t.toFixed(1) : prev; pl.scrip += gold ? 40 : 20; save(); }
     el.innerHTML = r.title + ' · <b style="color:' + (gold ? '#ffc23a' : ok ? '#e8e2d2' : '#ff6a5a') + '">' + fmtT(t) + (gold ? ' · BONUS' : ok ? ' · ON TIME' : ' · LATE') + '</b>' + (best && ok ? ' · BEST' : '');
     setTimeout(() => { if (!rush) el.style.display = 'none'; }, 3200);
     SC.audio.sfx(ok ? 'path' : 'deny');
@@ -147,7 +147,7 @@
     W.dyn.push(() => {
       if (amb && amb.a === a) {
         const alive = SC.enemies.filter(x => x.enc === amb.e && x.state !== 'dead' && !x.gone).length;
-        if (!alive && SC.enemies.every(x => x.enc !== amb.e || x.state === 'dead' || x.gone)) { const k = amb; amb = null; set('am_' + a.id); pl.scrip += a.reward; SC.slowmo && SC.slowmo(0.3, 0.5);
+        if (!alive && SC.enemies.every(x => x.enc !== amb.e || x.state === 'dead' || x.gone)) { const k = amb; amb = null; pl.scrip += a.reward; set('am_' + a.id); SC.slowmo && SC.slowmo(0.3, 0.5);
           setTimeout(() => U.toast('*' + a.name + '*: SEEN OFF. *+' + a.reward + ' SCRIP.*', 3.4), 900); k.e.done = true; }
         return;
       }
