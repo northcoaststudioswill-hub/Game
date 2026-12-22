@@ -45,8 +45,10 @@ export function animateFace(an, weights, dt, talking) {
   let jaw = F.jaw;
   if (talking) {
     const t = an.time * 7.5, syl = Math.max(0, Math.sin(t) * 0.6 + Math.sin(t * 1.7 + 1) * 0.4), phrase = 0.55 + 0.45 * Math.sin(an.time * 1.3);
-    jaw += 0.34 * syl * (0.6 + 0.4 * phrase);
-    F.pucker += 0.45 * Math.max(0, Math.sin(t * 0.9 + 2)); F.wide += 0.3 * Math.max(0, Math.sin(t * 1.3)); F.lipUp += 0.25 * syl;
+    // words need the lips: a smile stays in the eyes while they talk, so it never turns into a fixed grin
+    F.smile *= 0.55; F.wide *= 0.6; F.lipUp *= 0.5;
+    jaw = jaw * 0.6 + 0.24 * syl * (0.6 + 0.4 * phrase);
+    F.pucker += 0.45 * Math.max(0, Math.sin(t * 0.9 + 2)); F.wide += 0.16 * Math.max(0, Math.sin(t * 1.3)); F.lipUp += 0.1 * syl;
     F.browRaise += 0.3 * Math.max(0, phrase - 0.6);
   }
 
