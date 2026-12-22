@@ -249,3 +249,8 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 55: shop fronts
 
 - `t56.mjs`: every shop dressed, open and shut on time, stock through the day, nothing blocking a door or a counter, level doorsteps, and the inn's regulars indoors.
+
+## Round 56: residents' own plans
+
+- `workaudit.mjs`: every project at every stage and every keepsake: dry, off the road, out of doorways, room to work at it, and none in another's way.
+- `t57.mjs`: stages, lending a hand, friends helping, unveilings, the clock, saving.

@@ -44,7 +44,7 @@ export class Workdays {
       const { r, d, done } = this.goal(n.id);
       if (done) { if (day - r.end >= 3) { r.i = (r.i + 1) % this.defs(n.id).length; r.s = 0; r.end = undefined; } continue; } // a few days' rest on their laurels
       if (day <= 1) continue;
-      r.wait = (r.wait || 0) + (r.help === day - 1 ? 2 : 1); if (r.wait < 2) continue; // a step every other day; every day with a kind word
+      r.wait = (r.wait || 0) + (r.help === day - 1 ? 2 : 1) + (r.aid === day - 1 ? 2 : 0) + (r.both === day - 1 ? 1 : 0); if (r.wait < 3) continue; // a step every third day; sooner with a kind word or a hand, and by morning with a friend's help or both of yours
       r.wait = 0; r.s++; if (r.s >= d.steps.length) this.finish(n, r, d);
     }
     this.showMarks();
@@ -226,7 +226,7 @@ export class Workdays {
     if (n.partKey !== k) { n.partKey = k; n.partJobs = G.jobs(n).filter((s) => this.settle(s)); } return n.partJobs;
   }
   choose(n) {
-    const all = n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
+    const all = n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.game.works ? [...this.jobs(n, n.entry[1], n.entry[2]), ...this.game.works.jobs(n)] : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
     for (const s of all) {
       if ((s.bad || 0) >= 2 || (s === n.lastJob && all.length > 1)) continue; const at = s.live ? s.live() : s; if (!at) continue;
       if (this.busy(at, n)) continue; for (let k = 0; k < (s.w || 1) * (s.last ? 1 : 3); k++) ok.push([s, at]);
@@ -330,7 +330,7 @@ export class Workdays {
     if (scan) this.welcome();
     this.fly(dt);
   }
-  load() { for (const n of this.game.npcs.list) this.end(n); this.flight = null; this.cache = {}; this.showMarks(); }
+  load() { for (const n of this.game.npcs.list) this.end(n); this.flight = null; this.cache = {}; this.showMarks(); if (this.game.works) this.game.works.load(); }
 }
 
 // ------------------------------------------------------------------ the things that grow

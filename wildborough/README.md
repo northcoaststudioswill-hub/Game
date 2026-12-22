@@ -1104,3 +1104,16 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
 * `jobaudit.mjs` had been crashing since the events round; it works again, and found three of the problems above.
 * Tests: `t56.mjs`.
 
+## Round 56: residents' own plans (Dec 2026)
+
+* **All 28 projects are things you can see** (`src/gen/works.js`). Residents have always had projects (`src/data/goals.js`), but only Kit's machine and
+  Juno's pumpkin existed; the rest was talk. Each now stands where its owner works on it and changes at every stage.
+* **Finished ones leave something for good**: a town clock on the hall that keeps time, Rosalind's boat afloat by the pier, Agnes's map, Marlo's
+  poem, a birthday board that knows who's next, a joke stand. You can look at them all.
+* **They ask each other** (`src/sim/works.js`). Every day or two someone's stuck and a friend comes over; the two of them work on it together and get
+  on better for it. It's on the map tab, and you can turn up instead.
+* **You can lend a hand** once a day each. Both of you on the same day moves it on by morning. They remember it.
+* Owners spend about a quarter of their working day on their own project, and neighbours gather when one is finished.
+* A project moves on every third day by itself (it was every other day), sooner with help.
+* Tests: `t57.mjs`, `workaudit.mjs`.
+
