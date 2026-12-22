@@ -19,6 +19,7 @@
  * added to the fitting pool for the next, so a coat fits over a waistcoat
  * over a shirt.
  */
+import { buildHat, buildGlasses } from './headwear.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sphere, cyl, torus, rbox, capsule, xf, limbShell, profileFn, dn } from './geom.js';
@@ -27,7 +28,7 @@ import { buildFoot } from './body.js';
 
 const PI = Math.PI;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const ORDER = ['shirt', 'trousers', 'skirt', 'waistcoat', 'robe', 'jacket', 'apron', 'armor', 'belt', 'scarf', 'cravat', 'boots', 'hat', 'gloves'];
+const ORDER = ['shirt', 'trousers', 'skirt', 'waistcoat', 'robe', 'jacket', 'apron', 'armor', 'belt', 'scarf', 'cravat', 'boots', 'hat', 'glasses', 'gloves'];
 
 /** Point pool for fitting, bucketed by bone. */
 class FitPool {
@@ -573,26 +574,8 @@ export function buildClothing(pb, rig, dna) {
         }
         break;
       }
-      case 'hat': {
-        const top = M.headH * 0.3 + M.headH * 0.5 * dna.face.length;
-        const hw = M.headW * 1.12, hd = M.headD * 1.1;
-        const C = item.color;
-        if (item.style === 'cap') {
-          pb.add(xf(sphere(1, 20, 10, { thetaLength: PI * 0.5 }), [0, top - M.headH * 0.28, -0.004 * H], [-6, 0, 0], [hw, M.headH * 0.32, hd]), 'head', 'fabric', C, { tag: 'garment' });
-          pb.add(xf(cyl(hw * 0.95, hw * 0.95, 0.003 * H, 20, false), [0, top - M.headH * 0.28 - 0.002 * H, hd * 0.55], [-10, 0, 0], [1, 1, 0.75]), 'head', 'leather', item.trim, { tag: 'garment' });
-        } else if (item.style === 'top') {
-          pb.add(xf(cyl(hw * 0.82, hw * 0.78, M.headH * 0.62, 22), [0, top + M.headH * 0.12, -0.004 * H], [-4, 0, 0], [1, 1, hd / hw]), 'head', 'fabric', C, { tag: 'garment' });
-          pb.add(xf(cyl(hw * 1.5, hw * 1.5, 0.004 * H, 26), [0, top - M.headH * 0.16, -0.004 * H], [-4, 0, 0], [1, 1, hd / hw]), 'head', 'fabric', C, { tag: 'garment' });
-          pb.add(xf(cyl(hw * 0.8, hw * 0.8, M.headH * 0.1, 22, true), [0, top - M.headH * 0.1, -0.004 * H], [-4, 0, 0], [1.01, 1, hd / hw * 1.01]), 'head', 'fabric', item.trim, { tag: 'garment' });
-        } else if (item.style === 'brimmed') {
-          pb.add(xf(sphere(1, 20, 10, { thetaLength: PI * 0.5 }), [0, top - M.headH * 0.3, -0.004 * H], [0, 0, 0], [hw * 1.02, M.headH * 0.42, hd * 1.02]), 'head', 'fabric', C, { tag: 'garment' });
-          pb.add(xf(cyl(hw * 1.75, hw * 1.75, 0.004 * H, 26), [0, top - M.headH * 0.3, -0.004 * H], [0, 0, 0], [1, 1, hd / hw]), 'head', 'fabric', C, { tag: 'garment' });
-          pb.add(xf(torus(hw * 1.03, 0.006 * H, 4, 22), [0, top - M.headH * 0.27, -0.004 * H], [90, 0, 0], [1, hd / hw, 1]), 'head', 'fabric', item.trim, { tag: 'garment' });
-        } else {
-          pb.add(xf(sphere(1, 20, 10), [hw * 0.12, top - M.headH * 0.08, -0.01 * H], [0, 0, -10], [hw * 1.25, M.headH * 0.16, hd * 1.2]), 'head', 'fabric', C, { tag: 'garment' });
-        }
-        break;
-      }
+      case 'hat': buildHat(pb, M, dna, item); break;
+      case 'glasses': buildGlasses(pb, M, dna, item); break;
       case 'gloves':
         break; // handled by body.js (material swap on the hand parts)
     }

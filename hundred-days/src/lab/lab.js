@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Character } from '../character/character.js';
-import { PRESETS, BODY_RANGES, FACE_RANGES, PERSONA_RANGES, CONDITION_RANGES, METALS, HAIR_STYLES, PAINT_STYLES, REPAIR_STYLES, GARMENTS, ARCHETYPES, randomCitizen, cloneDNA, sanitizeDNA } from '../character/dna.js';
+import { PRESETS, BODY_RANGES, FACE_RANGES, PERSONA_RANGES, CONDITION_RANGES, METALS, HAIR_STYLES, BEARD_STYLES, HAIR_FINISH, MARKS, EARS, PAINT_STYLES, REPAIR_STYLES, GARMENTS, ARCHETYPES, randomCitizen, cloneDNA, sanitizeDNA } from '../character/dna.js';
 import { EXPRESSIONS } from '../character/face.js';
 import { quality } from '../character/materials.js';
 import { Animator } from '../animation/animator.js';
@@ -624,6 +624,10 @@ function renderPanel() {
         select('Repairs', d.finish.repairs, REPAIR_STYLES, (v) => editDNA((x) => (x.finish.repairs = v), true)),
         colour('Iris glass', d.eyes.iris, (v) => editDNA((x) => (x.eyes.iris = v))),
         select('Hair sculpt', d.hair.style, HAIR_STYLES, (v) => editDNA((x) => (x.hair.style = v), true)),
+        select('Beard', d.hair.beard, BEARD_STYLES, (v) => editDNA((x) => (x.hair.beard = v), true)),
+        select('Hair finish', d.hair.finish, HAIR_FINISH, (v) => editDNA((x) => (x.hair.finish = v), true)),
+        select('Marks', d.finish.marks, MARKS, (v) => editDNA((x) => (x.finish.marks = v), true)),
+        select('Ears', d.finish.ears, EARS, (v) => editDNA((x) => (x.finish.ears = v), true)),
         colour('Hair lacquer', d.hair.color, (v) => editDNA((x) => (x.hair.color = v)))),
       section('Persona (drives posture and gait)', ...groupSliders(d.persona, PERSONA_RANGES, 'persona')),
       section('Condition (deterioration)', ...groupSliders(d.condition, CONDITION_RANGES, 'condition'),

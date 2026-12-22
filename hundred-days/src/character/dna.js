@@ -11,6 +11,7 @@
  * broken anatomy.
  */
 import { makeRng } from '../core/rng.js';
+import { castHead } from './casting.js';
 
 export const DNA_VERSION = 1;
 
@@ -39,7 +40,20 @@ export const FACE_RANGES = {
   browHeight: { min: -1,   max: 1,    step: 0.01, label: 'Brow height' },
   nose:       { min: 0.6,  max: 1.4,  step: 0.01, label: 'Nose length' },
   mouth:      { min: 0.8,  max: 1.2,  step: 0.01, label: 'Mouth width' },
+  fullness:   { min: 0,    max: 1,    step: 0.01, label: 'Gaunt to full' },
+  ridge:      { min: 0,    max: 1,    step: 0.01, label: 'Brow ridge' },
+  lips:       { min: 0.5,  max: 1.6,  step: 0.01, label: 'Lip fullness' },
+  noseWidth:  { min: 0.7,  max: 1.5,  step: 0.01, label: 'Nose width' },
+  noseShape:  { min: -1,   max: 1,    step: 0.01, label: 'Nose (snub to hooked)' },
+  eyeTilt:    { min: -1,   max: 1,    step: 0.01, label: 'Eye tilt' },
+  hood:       { min: 0,    max: 1,    step: 0.01, label: 'Heavy lids' },
+  lash:       { min: 0,    max: 1,    step: 0.01, label: 'Lashes' },
+  browThick:  { min: 0.4,  max: 1.8,  step: 0.01, label: 'Brow weight' },
+  browArch:   { min: -1,   max: 1,    step: 0.01, label: 'Brow arch' },
+  cleft:      { min: 0,    max: 1,    step: 0.01, label: 'Cleft chin' },
 };
+/** The first ten sliders, in the order randomCitizen has always rolled them (so old seeds keep their names and clothes). */
+const ROLLED_FACE = ['width', 'length', 'jaw', 'chin', 'cheek', 'eyeSize', 'eyeSpacing', 'browHeight', 'nose', 'mouth'];
 
 export const PERSONA_RANGES = {
   confidence: { min: 0, max: 1, step: 0.01, label: 'Confidence' },
@@ -58,7 +72,12 @@ export const CONDITION_RANGES = {
 };
 
 export const METALS = ['brass', 'gold', 'copper', 'steel', 'iron', 'gunmetal'];
-export const HAIR_STYLES = ['none', 'bob', 'swept', 'crest', 'braid', 'cropped'];
+export const HAIR_STYLES = ['none', 'bob', 'swept', 'crest', 'braid', 'cropped', 'bun', 'curls', 'long', 'receding', 'tousled', 'pompadour', 'coronet', 'ponytail', 'cloud', 'wisps'];
+const ROLLED_HAIR = HAIR_STYLES.slice(0, 6);
+export const BEARD_STYLES = ['none', 'stubble', 'moustache', 'handlebar', 'goatee', 'full', 'long', 'muttons'];
+export const HAIR_FINISH = ['lacquer', 'metal'];
+export const MARKS = ['none', 'freckles', 'mole', 'scar'];
+export const EARS = ['porcelain', 'brass'];
 export const PAINT_STYLES = ['none', 'tears', 'filigree', 'soot', 'guild', 'rouge'];
 export const REPAIR_STYLES = ['none', 'gold', 'brass', 'staples'];
 
@@ -79,7 +98,8 @@ export const GARMENTS = {
   scarf:     { slot: 'neck',   label: 'Scarf', params: {} },
   cravat:    { slot: 'neck2',  label: 'Cravat', params: {} },
   belt:      { slot: 'waist',  label: 'Belt', params: { tools: ['no', 'yes'] } },
-  hat:       { slot: 'head',   label: 'Hat', params: { style: ['cap', 'top', 'brimmed', 'beret'] } },
+  hat:       { slot: 'head',   label: 'Hat', params: { style: ['cap', 'top', 'brimmed', 'beret', 'bowler', 'helmet', 'kerchief', 'shawl', 'turban', 'bonnet'] } },
+  glasses:   { slot: 'eyes',   label: 'Spectacles', params: { style: ['round', 'half', 'square', 'monocle', 'goggles'] } },
   armor:     { slot: 'over2',  label: 'Plate harness', params: {} },
 };
 
@@ -104,14 +124,14 @@ export function defaultDNA() {
     role: 'citizen',
     seed: 1,
     body: { height: 1.74, build: 0.4, shoulders: 1, torso: 1, arms: 1, legs: 1, hands: 1, head: 1, hips: 1, posture: 0 },
-    face: { width: 1, length: 1, jaw: 1, chin: 1, cheek: 0.5, eyeSize: 1, eyeSpacing: 1, browHeight: 0, nose: 1, mouth: 1 },
+    face: { width: 1, length: 1, jaw: 1, chin: 1, cheek: 0.5, eyeSize: 1, eyeSpacing: 1, browHeight: 0, nose: 1, mouth: 1, fullness: 0.5, ridge: 0.35, lips: 1, noseWidth: 1, noseShape: 0, eyeTilt: 0.15, hood: 0.2, lash: 0.4, browThick: 1, browArch: 0.2, cleft: 0 },
     finish: {
       porcelain: '#efe8dc', gloss: 0.7, metal: 'brass', frame: '#3a3430',
       paint: 'none', paintColor: '#3b5b8c', blush: 0.25, lip: '#9c4a46', brow: '#3a2a22',
-      cracks: 0, repairs: 'none',
+      cracks: 0, repairs: 'none', marks: 'none', ears: 'porcelain',
     },
     eyes: { iris: '#4fa3c7' },
-    hair: { style: 'none', color: '#2a2220' },
+    hair: { style: 'none', color: '#2a2220', beard: 'none', finish: 'lacquer' },
     outfit: [],
     persona: { confidence: 0.5, vigor: 0.5, anxiety: 0.3, discipline: 0.5, grace: 0.5, age: 0.3 },
     condition: { energy: 1, legDamage: 0, armDamage: 0, wear: 0.2 },
@@ -146,9 +166,11 @@ export function sanitizeDNA(input) {
     brow: col(f.brow, d.finish.brow),
     cracks: clamp(Number(f.cracks) || 0, 0, 1),
     repairs: oneOf(f.repairs, REPAIR_STYLES),
+    marks: oneOf(f.marks, MARKS),
+    ears: oneOf(f.ears, EARS),
   };
   out.eyes = { iris: col(src.eyes?.iris, d.eyes.iris) };
-  out.hair = { style: oneOf(src.hair?.style, HAIR_STYLES), color: col(src.hair?.color, d.hair.color) };
+  out.hair = { style: oneOf(src.hair?.style, HAIR_STYLES), color: col(src.hair?.color, d.hair.color), beard: oneOf(src.hair?.beard, BEARD_STYLES), finish: oneOf(src.hair?.finish, HAIR_FINISH) };
   const seen = new Set();
   out.outfit = [];
   for (const g of Array.isArray(src.outfit) ? src.outfit : []) {
@@ -172,8 +194,8 @@ export const PRESETS = {
   ilse: sanitizeDNA({
     id: 'ilse', name: 'Ilse Varrow', role: 'Courier of the Commons', seed: 1117,
     body: { height: 1.71, build: 0.08, shoulders: 0.9, torso: 1.04, arms: 1.03, legs: 1.06, hands: 0.92, head: 0.98, hips: 0.95, posture: 0.25 },
-    face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.92 },
-    finish: { porcelain: '#f1ebe2', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.35, lip: '#a4515a', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
+    face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.95, fullness: 0.42, ridge: 0.12, lips: 1.08, noseWidth: 0.82, noseShape: -0.35, eyeTilt: 0.3, hood: 0.22, lash: 0.65, browThick: 0.75, browArch: 0.6, cleft: 0 },
+    finish: { porcelain: '#e4d0bc', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.4, lip: '#b0605c', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
     eyes: { iris: '#5ab0d6' },
     hair: { style: 'bob', color: '#22191a' },
     outfit: [
@@ -190,10 +212,10 @@ export const PRESETS = {
   brann: sanitizeDNA({
     id: 'brann', name: 'Brann Okafor-Hale', role: 'Mechanic, Iron Quarter', seed: 2203,
     body: { height: 1.8, build: 0.95, shoulders: 1.24, torso: 0.96, arms: 1.02, legs: 0.93, hands: 1.22, head: 1.04, hips: 1.12, posture: -0.25 },
-    face: { width: 1.12, length: 0.96, jaw: 1.22, chin: 1.15, cheek: 0.3, eyeSize: 0.9, eyeSpacing: 0.96, browHeight: -0.4, nose: 1.15, mouth: 1.1 },
-    finish: { porcelain: '#c9c3b8', gloss: 0.35, metal: 'steel', frame: '#2b2c2e', paint: 'soot', paintColor: '#2a2522', blush: 0.05, lip: '#6e4a42', brow: '#1d1a18', cracks: 0.55, repairs: 'staples' },
+    face: { width: 1.12, length: 0.96, jaw: 1.22, chin: 1.15, cheek: 0.3, eyeSize: 0.9, eyeSpacing: 0.96, browHeight: -0.4, nose: 1.1, mouth: 1.1, fullness: 0.68, ridge: 0.65, lips: 1.25, noseWidth: 1.35, noseShape: 0.05, eyeTilt: -0.15, hood: 0.3, lash: 0.05, browThick: 1.45, browArch: -0.1, cleft: 0 },
+    finish: { porcelain: '#93644a', gloss: 0.35, metal: 'steel', frame: '#2b2c2e', paint: 'soot', paintColor: '#2a2522', blush: 0.05, lip: '#7b4a3a', brow: '#1d1a18', cracks: 0.55, repairs: 'staples', ears: 'brass' },
     eyes: { iris: '#e0a040' },
-    hair: { style: 'cropped', color: '#3b3632' },
+    hair: { style: 'cropped', color: '#2c2a2a', beard: 'full' },
     outfit: [
       { type: 'shirt', color: '#8a8f86', trim: '#5b5a52', sleeve: 'rolled', collar: 'open' },
       { type: 'trousers', color: '#3f4a52', trim: '#6b6355', fit: 'loose' },
@@ -208,8 +230,8 @@ export const PRESETS = {
   casimir: sanitizeDNA({
     id: 'casimir', name: 'Casimir Vantreuil', role: 'Lord Assessor of Crown Hill', seed: 3301,
     body: { height: 1.83, build: 0.4, shoulders: 1.02, torso: 1.02, arms: 1, legs: 1.03, hands: 0.98, head: 1, hips: 0.96, posture: 0.85 },
-    face: { width: 0.98, length: 1.08, jaw: 1.02, chin: 1.25, cheek: 0.85, eyeSize: 0.95, eyeSpacing: 0.98, browHeight: 0.15, nose: 1.25, mouth: 0.9 },
-    finish: { porcelain: '#fbf8f3', gloss: 0.95, metal: 'gold', frame: '#3a2f24', paint: 'filigree', paintColor: '#c8a046', blush: 0.15, lip: '#8a3a40', brow: '#2c2420', cracks: 0, repairs: 'none' },
+    face: { width: 0.98, length: 1.08, jaw: 1.02, chin: 1.25, cheek: 0.85, eyeSize: 0.95, eyeSpacing: 0.98, browHeight: 0.15, nose: 1.22, mouth: 0.92, fullness: 0.22, ridge: 0.5, lips: 0.75, noseWidth: 0.85, noseShape: 0.55, eyeTilt: 0.1, hood: 0.4, lash: 0.12, browThick: 1.05, browArch: 0.35, cleft: 0.7 },
+    finish: { porcelain: '#ebe4d8', gloss: 0.95, metal: 'gold', frame: '#3a2f24', paint: 'filigree', paintColor: '#c8a046', blush: 0.12, lip: '#b07a70', brow: '#6e675e', cracks: 0, repairs: 'none' },
     eyes: { iris: '#7a5cc4' },
     hair: { style: 'swept', color: '#e8e2d4' },
     outfit: [
@@ -251,7 +273,7 @@ export function randomCitizen(seed, archetype) {
   b.height = 1.62 + r.next() * 0.3; b.build = r.next(); b.shoulders = 0.9 + r.next() * 0.25;
   b.torso = 0.92 + r.next() * 0.16; b.arms = 0.95 + r.next() * 0.1; b.legs = 0.94 + r.next() * 0.12;
   b.hands = 0.9 + r.next() * 0.25; b.hips = 0.88 + r.next() * 0.25; b.posture = r.range(-0.4, 0.6);
-  for (const k of Object.keys(FACE_RANGES)) {
+  for (const k of ROLLED_FACE) {
     const rg = FACE_RANGES[k];
     f[k] = rg.min + (rg.max - rg.min) * (0.2 + 0.6 * r.next());
   }
@@ -259,7 +281,7 @@ export function randomCitizen(seed, archetype) {
   fin.porcelain = r.pick(PORC); fin.gloss = 0.3 + r.next() * 0.6; fin.metal = r.pick(METALS);
   fin.paint = r.pick(PAINT_STYLES); fin.paintColor = r.pick(FABRIC); fin.blush = r.next() * 0.4;
   d.eyes.iris = r.pick(IRIS);
-  d.hair.style = r.pick(HAIR_STYLES); d.hair.color = r.pick(['#22191a', '#3b3632', '#e8e2d4', '#6a4a30', '#2a3340']);
+  d.hair.style = r.pick(ROLLED_HAIR); d.hair.color = r.pick(['#22191a', '#3b3632', '#e8e2d4', '#6a4a30', '#2a3340']);
   const c1 = r.pick(FABRIC), c2 = r.pick(FABRIC), trim = r.pick(['#b08d57', '#c49a5a', '#8a8a8a', '#d8b35a', '#6b6355']);
   const legs = r.chance(0.4) ? { type: 'skirt', color: c2, trim, length: r.pick(['calf', 'knee', 'ankle']) } : { type: 'trousers', color: c2, trim, fit: r.pick(['fitted', 'loose']) };
   d.outfit = [{ type: 'shirt', color: r.pick(['#e6dccb', '#c8c0b0', '#8a8f86', '#d8d0c0']), trim, sleeve: r.pick(['long', 'long', 'rolled']), collar: r.pick(['high', 'open', 'band']) }, legs, { type: 'boots', color: '#2b2420', trim, height: r.pick(['ankle', 'calf']) }];
@@ -300,6 +322,7 @@ export function randomCitizen(seed, archetype) {
       p.confidence = 0.5 + r.next() * 0.4;
       break;
   }
+  castHead(d, type, seed);
   return sanitizeDNA(d);
 }
 

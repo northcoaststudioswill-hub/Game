@@ -16,7 +16,6 @@ import * as THREE from 'three';
 import { makeRng } from '../core/rng.js';
 import { CAST, KEYS, KEY_OF } from './cast.js';
 import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
-import { starTex } from './stories.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -467,10 +466,9 @@ export class Campaign {
     if (day === 1 && !S.done.parcel) { this._card(COLD_OPEN); return; }
     if (day === 100) { this._lastParcel(); return; }
     if (!D && !pass) { if (told.length) G.toast(told[told.length - 1]); return; }
-    const chapter = ch.from === day || (pass && pass.from <= ch.from);
     const span = pass?.from ? (pass.from === pass.to ? `Day ${pass.from}` : `Days ${pass.from} to ${pass.to}`) : '';
     const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : [])].join('');
-    if (html) this._card([chapter ? `${ROMAN[ch.n]}. ${ch.name}` : `Day ${day}`, chapter ? `Day ${day} · ${ch.goal}` : `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
+    if (html) this._card([`Day ${day}`, `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
   }
   /** The hundredth morning: a parcel for the courier. */
   _lastParcel() {
@@ -499,7 +497,7 @@ export class Campaign {
       if (b.test?.(S, this)) { this.finish(b); continue; }
       if (b.over && ctx.hour > b.over) this._miss(b, true);
     }
-    if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
+    if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
     this._objective();
   }
 
@@ -524,25 +522,14 @@ export class Campaign {
     if (G.ended || this.muted === 'all') return;
     const g = this.goal(), key = g.text;
     if (key !== this.goalText || (g.pos && (!this._gp || this._gp.distanceTo(g.pos) > 0.5)) || (!g.pos && this._gp)) {
-      const said = key !== this.goalText;
       this.goalText = key; this._gp = g.pos ? g.pos.clone() : null;
-      if (G.objective) G.objective(g.text, g.pos ? g.pos.clone() : null);
-      else if (said && g.beat && !G.dialog) G.toast(g.text);
+      G.objective(g.text, g.who && g.who.awake ? g.who : this._gp);
     }
-    this._mark(G.objective ? null : g);
   }
-  /** Until the screen has its own marker: a star over whoever is wanted. */
-  _mark(g) {
-    const pos = g?.pos;
-    if (pos && !this.star) { this.star = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(), depthTest: false, transparent: true })); this.star.renderOrder = 10; this.star.scale.setScalar(0.34); this.G.scene.add(this.star); }
-    if (!this.star) return;
-    this.star.visible = !!pos;
-    if (pos) this.star.position.copy(pos).setY(g.who?.awake ? g.who.body.H + 0.42 : 2.1);
-  }
-
   journal() {
     const S = this.S;
-    return this.current().filter((b) => b.goal && (b.main || b.eve)).map((b) => `${val(b.goal, S, this)}${b.eve ? ' <small>(this evening, if you like)</small>' : ''}`);
+    const now = this.goalText; // the page already leads with this one
+    return this.current().filter((b) => b.goal && val(b.goal, S, this) !== now && (b.main || b.eve)).map((b) => `${val(b.goal, S, this)}${b.eve ? ' <small>(this evening, if you like)</small>' : ''}`);
   }
   carried() {
     const out = [], S = this.S;
@@ -552,7 +539,7 @@ export class Campaign {
     const n = this.lastHeld(); if (n.length) out.push(`<li><b>${plural(n.length, 'letter')}</b> for ${n.map((k) => this.lastTo(k).name.split(' ')[0]).join(', ')}<small>the last post</small></li>`);
     return out.join('');
   }
-  heading() { const ch = this.chapter; return { title: `${ROMAN[ch.n]}. ${ch.name}`, goal: ch.goal }; }
+  heading() { const ch = this.chapter; return { title: `${ROMAN[ch.n]}. ${ch.name}`, goal: ch.goal, from: ch.from }; }
   ending() { return ending(this.S, this); }
 
   save() { return this.S; }

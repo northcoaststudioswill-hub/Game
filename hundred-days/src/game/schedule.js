@@ -15,6 +15,8 @@
  *   patrol                    walk the ring, pausing to look around
  */
 
+import { personOf } from './cast.js';
+
 export const SCHEDULES = {
   worker: [[0, 'home'], [6.4, 'recharge'], [7.4, 'stand:workbench:work'], [10.2, 'stand:repair:repair'], [12, 'seat:bench'], [13, 'stand:workbench:work'], [17.4, 'social:tavern'], [21, 'home']],
   merchant: [[0, 'home'], [6.8, 'recharge'], [7.8, 'stand:stall:idle'], [12.5, 'social:market'], [13.3, 'stand:stall:idle'], [18.4, 'social:tavern'], [21.6, 'home']],
@@ -77,6 +79,7 @@ const RAIN = {
   worker: 'Rain gets in the joints. Mind your hinges.', merchant: 'Wet stock. I’ll call it “misted”.', scholar: 'Rain! It’s only a problem for paper. I’m carrying paper.', soldier: 'Rain keeps a crowd small. I’m fond of rain.',
   elder: 'I knew it’d rain. I knew it on Tuesday, in the left hip.', youth: 'If you stand under the tavern gutter it goes right through your hat.', aristocrat: 'One used to have a person for the umbrella.', outcast: 'There’s room under here, if you don’t mind the crates.',
 };
+const SNOW = ['Snow gets in the hinges. Keep moving.', 'It’s quiet, isn’t it? Snow does that. It’s got manners.', 'I’d forgotten the city could look clean.', 'Brush your shoulders off, courier. It melts, and then it freezes, and then you’re a statue.'];
 const MUM = ['Mm.', 'Go on with you.', 'Still me.', 'You’ll wear a path.', 'That’s all I’ve got, courier.'];
 
 const topics = {
@@ -110,7 +113,7 @@ export function lineFor(topic, c, p, G, extra) {
   if (extra && fresh([extra], 0, day)) return extra;
   if (c.greetDay !== day) {
     c.greetDay = day;
-    if (G.weather.raining && (seed & 1)) { const r = fresh([RAIN[c.arch] || RAIN.worker], 0, day); if (r) return r; }
+    if (G.weather.raining && (seed & 1)) { const r = fresh(G.weather.snowing ? SNOW : [RAIN[c.arch] || RAIN.worker], c.dna.seed, day); if (r) return r; }
     if (c.trust >= 6 && day % 3 === c.dna.seed % 3) { const f = fresh(p.friend, day, day); if (f) return f; }
     const l = fresh(split(p.greet[G.campaign.chapter.n - 1]), Math.floor(day / 2) + c.dna.seed, day);
     if (l) return l;
@@ -145,3 +148,5 @@ export function nextStory(c, p) {
   const unlocked = c.trust >= 7 ? 3 : c.trust >= 5 ? 2 : c.trust >= 3 ? 1 : 0;
   return told >= unlocked || told >= list.length ? null : { text: list[told], idx: told };
 }
+/** What someone has already told the courier about themselves (for the journal). */
+export function toldStories(c) { return (personOf(c)?.stories || []).slice(0, c.told || 0); }

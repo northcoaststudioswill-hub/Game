@@ -7,7 +7,8 @@
  *   zoom           camera distance delta (wheel, pinch, triggers)
  *   run            held (Shift, B / right trigger, touch toggle)
  *   pressed        Set of one-frame actions: interact, cancel, menu, journal, fast, choice1..7,
- *                  up / down / left / right (UI navigation, with key-repeat on sticks and d-pad)
+ *                  up / down / left / right (UI navigation, with key-repeat on sticks and d-pad),
+ *                  tabL / tabR (LB / RB, [ ]: sections of a book or a menu), info (d-pad up, I: show the HUD)
  *   scroll         UI scroll delta (right stick while a panel is open)
  * and calls endFrame() afterwards.
  *
@@ -49,7 +50,7 @@ export class Input {
   }
 
   _keyboard() {
-    const map = { ArrowLeft: 'left', ArrowRight: 'right', KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', KeyH: 'guide', KeyF: 'fullscreen', ArrowUp: 'up', ArrowDown: 'down' };
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', KeyI: 'info', BracketLeft: 'tabL', BracketRight: 'tabR', PageUp: 'tabL', PageDown: 'tabR', NumpadEnter: 'interact', KeyH: 'guide', KeyF: 'fullscreen', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input,select,textarea')) return;
       if (!e.repeat && map[e.code]) this.pressed.add(map[e.code]);
@@ -168,7 +169,7 @@ export class Input {
       const prev = this.pads[gp.index] || [];
       if (gp.buttons.some((b) => b.pressed)) this.mode = 'pad';
       const edge = (i, name) => { if (btn(i) && !prev[i]) { this.pressed.add(name); this.mode = 'pad'; } };
-      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(8, 'journal'); edge(2, 'journal');
+      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(8, 'journal'); edge(2, 'journal'); edge(12, 'info'); edge(4, 'tabL'); edge(5, 'tabR');
       // left-stick click toggles running, right trigger runs while held
       if (btn(10) && !prev[10]) this.runToggle = !this.runToggle;
       run = run || (gp.buttons[7]?.value || 0) > 0.35;

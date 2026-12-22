@@ -146,7 +146,7 @@ const inPage = function (cfg) {
     G.heroCap = 0; G.renderer.render = () => {}; // nobody is watching
     while (!G.ended && guard++ < 130) {
       const day = G.day, w0 = est.words; est.days++;
-      await until(() => G.dialog || G.campaign.S.dawned === day, 5000, 'dawn');
+      await until(() => G.dialog || G.campaign.S.dawned === day, 12000, 'dawn');
       if (cfg.shot) await cfg.shot;
       if (day === 1 || day === 100 || G.campaign.S.dawned === day) await readOut();
       await sleep(450);
@@ -162,7 +162,7 @@ const inPage = function (cfg) {
     const S = G.campaign.S;
     L.push('done: ' + Object.keys(S.done).join(' ')); L.push('missed: ' + Object.keys(S.missed).join(' '));
     L.push('flags: ' + JSON.stringify(Object.fromEntries(Object.entries(S).filter(([k, v]) => ['string', 'boolean', 'number'].includes(typeof v)))));
-    L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + [...document.querySelectorAll('#endText span')].map((e) => '  ' + e.textContent).join('\n'));
+    L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  '));
     return true;
   };
 };

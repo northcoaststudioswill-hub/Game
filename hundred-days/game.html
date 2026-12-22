@@ -3,192 +3,280 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1512">
+<meta name="theme-color" content="#150e0a">
 <title>The Last Hundred Days — Heartwell Plaza</title>
 <style>
 :root {
-  --ink: #2a211b; --parch: #efe4cf; --parch2: #e4d6bb; --brass: #c49a5a; --brass2: #8a6a3a; --night: #1b1512; --amber: #ffb64a; --rust: #8c3b2a;
-  --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: "Alegreya Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --ink: #2a1d13; --parch: #efe2c8; --parch2: #e2d1ae; --parch3: #f8f0de; --brass: #c1934c; --brass2: #8a6433; --brassL: #f3d68f; --night: #150e0a; --amber: #ffb64a; --rust: #9c3a24; --cream: #f6ead2; --soft: #dcc8a0; --umber: #5d4427;
+  --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "Liberation Serif", Georgia, serif;
+  --sans: "Alegreya Sans", "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --inkF: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M13 1.5H59A11.5 11.5 0 0 0 70.5 13V59A11.5 11.5 0 0 0 59 70.5H13A11.5 11.5 0 0 0 1.5 59V13A11.5 11.5 0 0 0 13 1.5Z' fill='%231a120d' fill-opacity='.93' stroke='%23a9824a' stroke-width='2'/%3E%3Cpath d='M17 6.5H55A11 11 0 0 0 65.5 17V55A11 11 0 0 0 55 65.5H17A11 11 0 0 0 6.5 55V17A11 11 0 0 0 17 6.5Z' fill='none' stroke='%235b4427' stroke-width='1'/%3E%3C/svg%3E"); --parF: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M13 1.5H59A11.5 11.5 0 0 0 70.5 13V59A11.5 11.5 0 0 0 59 70.5H13A11.5 11.5 0 0 0 1.5 59V13A11.5 11.5 0 0 0 13 1.5Z' fill='%23efe2c8' fill-opacity='1' stroke='%238a6433' stroke-width='2'/%3E%3Cpath d='M17 6.5H55A11 11 0 0 0 65.5 17V55A11 11 0 0 0 55 65.5H17A11 11 0 0 0 6.5 55V17A11 11 0 0 0 17 6.5Z' fill='none' stroke='%23c3a267' stroke-width='1'/%3E%3C/svg%3E");
+  --sl: max(1.1rem, env(safe-area-inset-left)); --sr: max(1.1rem, env(safe-area-inset-right)); --st: max(1rem, env(safe-area-inset-top)); --sb: max(1.1rem, env(safe-area-inset-bottom));
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden; font: 15px/1.4 var(--sans); color: var(--parch); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; }
+html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden; color: var(--cream); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: none; }
+body { font: 1rem/1.4 var(--sans); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; }
+button:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
 #view { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
-.hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000c; }
-#top { left: max(14px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: min(300px, 60vw); }
-#day { font: 600 22px/1 var(--serif); letter-spacing: .03em; }
-#clock { font: 500 13px var(--sans); color: #e9dcc4; margin: 4px 0 8px; letter-spacing: .04em; }
-.bar { position: relative; height: 9px; border-radius: 6px; background: #0008; border: 1px solid #c49a5a99; margin: 3px 0 9px; overflow: visible; }
-.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
-#reserve i { background: linear-gradient(90deg, #a0521e, var(--amber)); box-shadow: 0 0 8px #ffb64a88; }
-#energy i { background: linear-gradient(90deg, #6d8f9a, #cfe6ee); }
-#energy b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--brass); }
-#energy.low i { background: var(--rust); animation: pulse .8s infinite alternate; }
-@keyframes pulse { to { opacity: .45; } }
-.lbl { font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .16em; color: #d8c4a0; display: flex; justify-content: space-between; }
-#known, #won { font: italic 500 13px var(--serif); color: #e9dcc4; }
-#menuBtn { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
-#journalBtn { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 54px); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
-.journal h4 { margin: 10px 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
-.journal ul { margin: 0; padding-left: 18px; }
-.journal li { margin: 3px 0; }
-.journal .people { list-style: none; padding: 0; columns: 2; }
-.journal .people li { break-inside: avoid; }
-.pips { color: var(--brass); letter-spacing: 1px; font-size: 11px; }
-#dlgText:has(.journal) { max-height: 52vh; overflow-y: auto; }
-#prompt { left: 50%; bottom: 22%; transform: translateX(-50%); background: #1b1512d0; border: 1px solid var(--brass2); border-radius: 999px; padding: 7px 16px 7px 8px; display: flex; gap: 10px; align-items: center; font: 500 15px var(--sans); white-space: nowrap; }
-#prompt kbd, #dlgOpts kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; background: var(--parch); color: var(--ink); font: 700 12px var(--sans); }
-#toast { left: 50%; top: 18%; transform: translate(-50%, -10px); font: italic 500 20px var(--serif); opacity: 0; transition: opacity .5s, transform .5s; text-align: center; max-width: 90vw; }
-#toast.on { opacity: 1; transform: translate(-50%, 0); }
-#satchel { margin-top: 2px; }
-#satchel ul { list-style: none; margin: 2px 0 0; padding: 0; font: 13px/1.3 var(--sans); }
-#satchel li { margin: 0 0 5px; padding-left: 14px; position: relative; }
-#satchel li::before { content: ''; position: absolute; left: 0; top: 5px; width: 7px; height: 7px; background: #ffcf6a; transform: rotate(45deg); }
-#satchel b { font-weight: 600; color: #f6e7c8; }
-#satchel small { display: block; color: #d8c4a0; font-size: 11.5px; }
-#arrows .arrow { position: fixed; width: 0; height: 0; pointer-events: none; text-shadow: 0 1px 3px #000c; }
-#arrows .arrow i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; background: #ffcf6a; clip-path: polygon(100% 50%, 0 0, 25% 50%, 0 100%); filter: drop-shadow(0 0 2px #000); }
-#arrows .arrow span { position: absolute; left: -40px; width: 80px; top: 12px; text-align: center; font: 600 12px var(--sans); color: #ffe3a8; }
-#debug { right: 14px; bottom: 8px; font: 11px ui-monospace, Menlo, monospace; color: #e9dcc4aa; }
-#dialog { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(640px, 94vw); background: var(--parch); color: var(--ink); border: 3px double var(--brass2); border-radius: 12px; padding: 14px 18px 12px; box-shadow: 0 10px 40px #000a; }
-#dlgName { font: 600 22px/1.1 var(--serif); }
-#dlgSub { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .14em; color: #7a6450; margin: 3px 0 8px; }
-#dlgText { font: 500 18px/1.4 var(--serif); margin: 0 0 10px; }
-#dlgText p { margin: 0 0 6px; }
-#dlgOpts { display: flex; flex-wrap: wrap; gap: 6px; }
-#dlgOpts button { flex: 1 1 auto; display: flex; gap: 8px; align-items: center; border: 1px solid #b89c6c; background: #f7f2e8; color: var(--ink); border-radius: 8px; padding: 8px 12px; min-height: 44px; font: 500 15px var(--sans); cursor: pointer; text-align: left; }
-#dlgOpts button.sel, #dlgOpts button:hover { background: var(--ink); color: var(--parch); }
-#dlgOpts button.sel kbd { background: var(--brass); }
-#dlgHint { margin-top: 8px; font: 500 12px var(--sans); color: #6b5a44; display: flex; gap: 10px; align-items: center; }
-#dlgHint .gp { display: none; gap: 6px; align-items: center; }
-body.pad #dlgHint .kb { display: none; } body.pad #dlgHint .gp { display: flex; }
-.xb { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 800 12px var(--sans); font-style: normal; color: #fff; background: #3b3b3b; box-shadow: inset 0 -2px 0 #0004; }
-.xa { background: #3d9b35; } .xbb { background: #c8352b; } .xx { background: #2b6ccf; } .xy { background: #d6a516; }
-.xd, .xs { background: #4a4a4a; border-radius: 6px; }
-body.pad #prompt kbd { border-radius: 50%; width: 26px; min-width: 26px; padding: 0; background: #3d9b35; color: #fff; }
-body.pad #dlgOpts kbd { display: none; }
-body.pad #dlgOpts button.sel::before { content: 'A'; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #3d9b35; color: #fff; font: 800 12px var(--sans); flex: none; }
+.hud { position: fixed; pointer-events: none; }
+.plate { border: 1px solid transparent; border-image: var(--inkF) 22 fill / 1rem / 0 stretch; }
+
+/* ---- walking about ---- */
+#top { left: var(--sl); top: var(--st); width: min(21rem, 72vw); display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; transition: opacity .35s; }
+body:not(.playing) #top, body:not(.playing) #prompt, body:not(.playing) #guide, body:not(.playing) .corner, body:not(.playing) #arrows, body:not(.playing) #runBadge { opacity: 0; pointer-events: none; }
+#dayBox { display: flex; gap: .7rem; align-items: center; padding: .42rem 1.15rem .42rem .5rem; }
+#reserve { width: 3.7rem; height: 3.7rem; position: relative; } #reserve canvas { width: 100%; height: 100%; display: block; }
+#day { font: 600 1.42rem/1.05 var(--serif); letter-spacing: .01em; color: var(--cream); white-space: nowrap; }
+#clock { font: 500 .86rem/1.2 var(--sans); color: var(--soft); margin-top: .18rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#won { color: #ffd68c; font: italic 500 .86rem var(--serif); margin-left: .5rem; } #won:empty { display: none; }
+#spring, #objective, #satchel { opacity: 0; transform: translateX(-.5rem); transition: opacity .45s, transform .45s, max-height .45s, margin .45s; max-width: 100%; max-height: 0; margin-bottom: -.4rem; overflow: hidden; }
+#spring.on, #objective.on, #satchel.on { opacity: 1; transform: none; max-height: 24rem; margin-bottom: 0; }
+#spring { width: 15rem; padding: .45rem .95rem .6rem; }
+.lbl { font: 600 .8rem/1.2 var(--sans); color: var(--soft); display: flex; justify-content: space-between; margin-bottom: .28rem; } .lbl b { color: var(--cream); font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: .62rem; border-radius: .31rem; background: #050302; box-shadow: inset 0 0 0 1px #7c5d33; }
+.bar i { position: absolute; left: 2px; top: 2px; bottom: 2px; max-width: calc(100% - 4px); border-radius: .25rem; }
+/* a wound coil: the turns are drawn, the light is wind */
+#energy i { background: repeating-linear-gradient(102deg, #0003 0 .1rem, transparent .1rem .34rem), linear-gradient(#e6f4f6, #86b5bf 60%, #5b8c98); transition: width .3s; }
+#energy b { position: absolute; top: -.2rem; bottom: -.2rem; width: 2px; background: var(--brassL); box-shadow: 0 0 0 1px #1a120d; }
+#energy.low i { background: repeating-linear-gradient(102deg, #0003 0 .1rem, transparent .1rem .34rem), linear-gradient(#ffa27e, #c9472a); animation: pulse .8s infinite alternate; }
+@keyframes pulse { to { opacity: .5; } }
+#objective { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem 1.05rem .6rem .8rem; }
+#objective > i { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .12rem; background: var(--brassL); clip-path: polygon(50% 0, 88% 100%, 50% 76%, 12% 100%); }
+#objective > i.dot { clip-path: polygon(50% 8%, 86% 50%, 50% 92%, 14% 50%); }
+#objective span { font: 500 1rem/1.3 var(--sans); color: var(--cream); } #objective small { font: 600 .84rem/1.55 var(--sans); color: #ffd68c; white-space: nowrap; margin-left: auto; padding-left: .2rem; } #objective small:empty { display: none; }
+#satchel { padding: .55rem 1.05rem .5rem .95rem; }
+#satchel ul { list-style: none; margin: 0; padding: 0; } #satchel li { margin: 0 0 .35rem; padding-left: 1rem; position: relative; font: 500 .94rem/1.28 var(--sans); color: var(--cream); }
+#satchel li::before { content: ''; position: absolute; left: 0; top: .34rem; width: .5rem; height: .5rem; background: var(--brass); transform: rotate(45deg); }
+#satchel b { font-weight: 650; } #satchel small { display: block; color: var(--soft); font-size: .82rem; }
+.corner { position: fixed; top: var(--st); width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--brass); background: #1a120dee; box-shadow: inset 0 0 0 2px #1a120d, inset 0 0 0 3px #5b4427; color: var(--cream); transition: opacity .3s; }
+.corner svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.corner:hover { background: var(--brass2); } #menuBtn { right: var(--sr); } #journalBtn { right: calc(var(--sr) + 3.3rem); }
+body.pad .corner { display: none; }
+#prompt { left: 50%; bottom: max(9vh, 4.4rem); transform: translateX(-50%); padding: .42rem 1.3rem .42rem .55rem; display: flex; gap: .65rem; align-items: center; font: 600 1.08rem/1.2 var(--sans); color: var(--cream); white-space: nowrap; transition: opacity .15s; }
+kbd, .key { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .4rem; border-radius: .3rem; background: var(--parch); color: var(--ink); font: 700 .88rem/1 var(--sans); box-shadow: inset 0 -.14rem 0 #b99d68, 0 0 0 1px #6d4a1f; flex: none; }
+.xb { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: 800 .86rem/1 var(--sans); color: #fff; background: #40372f; box-shadow: inset 0 0 0 1.5px #ffffff30, 0 0 0 1px #0008; flex: none; }
+.xa { background: #2c7a2a; } .xbb { background: #b52d22; } .xx { background: #2459ad; } .xy { background: #8a6400; } .xd, .xs { border-radius: .35rem; width: auto; min-width: 1.6rem; padding: 0 .35rem; }
+body.pad #prompt kbd { border-radius: 50%; min-width: 1.7rem; width: 1.7rem; padding: 0; background: #2c7a2a; color: #fff; box-shadow: inset 0 0 0 1.5px #ffffff30, 0 0 0 1px #0008; }
 body.pad canvas { cursor: none; }
-#buildInfo { opacity: .65; font-size: 12px; margin: 4px 0 0; }
-.sheet .padfocus { outline: 3px solid #3d9b35; outline-offset: 2px; }
-#runBadge { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); font: 600 12px var(--sans); color: var(--parch); background: #1b1512c0; border: 1px solid var(--brass2); border-radius: 999px; padding: 3px 10px; pointer-events: none; }
-#stick { position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid #efe4cf66; background: #0003; opacity: 0; pointer-events: none; transition: opacity .15s; }
-#stick.on { opacity: 1; }
-#stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; background: #efe4cfcc; transform: translate(-50%, -50%); }
-.touch { display: none; }
-@media (pointer: coarse) { .touch { display: block; } #prompt { display: none !important; } #debug { display: none; } }
-@media (pointer: coarse) { body.pad #prompt:not([hidden]) { display: flex !important; } body.pad .touch { display: none !important; } }
-#actBtn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(110px + env(safe-area-inset-bottom)); max-width: 46vw; min-height: 56px; padding: 8px 16px; border-radius: 28px; border: 2px solid var(--brass); background: #1b1512dd; color: var(--parch); font: 600 15px var(--sans); }
-#runBtn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); width: 62px; height: 62px; border-radius: 50%; border: 2px solid #efe4cf88; background: #1b1512aa; color: var(--parch); font: 600 13px var(--sans); }
-#runBtn.on { background: var(--brass); color: var(--night); }
-.sheet { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0807bb; backdrop-filter: blur(3px); }
-.sheet > div { width: min(520px, 92vw); max-height: 88dvh; overflow: auto; background: var(--parch); color: var(--ink); border: 3px double var(--brass2); border-radius: 14px; padding: 18px 22px; }
-.sheet h2 { margin: 0 0 4px; font: 600 28px var(--serif); }
-.sheet h3 { margin: 14px 0 4px; font: 600 16px var(--serif); color: #5b4a3b; }
-.sheet p, .sheet li { font-size: 14px; color: #4a3a2c; }
-.sheet ul { padding-left: 18px; margin: 4px 0; }
-.btn { border: 1px solid var(--brass2); background: var(--brass); color: var(--night); border-radius: 8px; padding: 8px 14px; min-height: 42px; font: 600 14px var(--sans); cursor: pointer; }
-.btn.ghost { background: transparent; color: var(--ink); }
-.btn.on { background: var(--ink); color: var(--parch); }
-.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
-#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .8s; }
-#fade.on { opacity: 1; }
-#loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); text-align: center; z-index: 9; }
-#loading h1 { font: 600 34px var(--serif); margin: 0; letter-spacing: .04em; }
-#loading p { font: italic 18px var(--serif); color: var(--brass); }
-#won { color: #ffdc94; text-transform: none; letter-spacing: .02em; }
-#guide { position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(236px, 44vw); padding: 8px 12px 9px; border-radius: 10px; background: #1b1512b8; border: 1px solid #8a6a3a99; text-shadow: none; }
-#guide h4 { margin: 0 0 4px; font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .16em; color: #d8c4a0; }
-#guide button { position: absolute; right: 2px; top: 0; width: 32px; height: 30px; border: 0; background: none; color: #d8c4a0; font-size: 16px; cursor: pointer; pointer-events: auto; }
-#guide ul { list-style: none; margin: 0; padding: 0; font: 14px/1.35 var(--sans); }
-#guide li { position: relative; padding-left: 18px; margin: 2px 0; }
-#guide li::before { position: absolute; left: 0; color: var(--brass); content: '◇'; }
-#guide .done { color: #d8c4a0; opacity: .7; font-size: 12.5px; } #guide .done::before { content: '✓'; }
-#guide small { display: block; margin-top: 4px; font-size: 11px; color: #d8c4a0; opacity: .75; }
-body.pad #guide button { display: none; }
-#soundHint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: #1b1512d0; border: 1px solid #8a6a3a99; font: 500 13px var(--sans); color: var(--parch); pointer-events: none; z-index: 5; }
-#ending h2 { font-size: 32px; }
-#actionHud{position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:260px;max-width:min(420px,60vw);padding:8px 14px 10px;border-radius:10px;background:rgba(24,18,12,.82);border:1px solid rgba(196,154,84,.7);color:#f3e8d2;text-align:center;pointer-events:none;z-index:4}
-#actionHud[hidden]{display:none}
-#actionHud b{display:block;font-size:15px}#actionHud span{display:block;font-size:13px;opacity:.85;margin:2px 0 7px}
-#actionHud div{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#actionHud i{display:block;height:100%;background:#e0a94e}
-#actionHud.warn i{background:#d8523c}
+#toast { left: 50%; top: calc(var(--st) + .2rem); transform: translate(-50%, -.7rem); padding: .6rem 1.7rem .7rem; width: max-content; max-width: min(37rem, 48vw); font: 500 1.16rem/1.35 var(--serif); color: var(--cream); text-align: center; opacity: 0; transition: opacity .3s, transform .3s; z-index: 6; }
+body.sheeted #toast, body.sheeted #actionHud { visibility: hidden; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
+#actionHud:not([hidden]) ~ #toast { top: calc(var(--st) + 6.4rem); }
+#arrows { inset: 0; transition: opacity .25s; }
+.arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.arrow i { position: absolute; left: -2rem; top: -2rem; width: 4rem; height: 4rem; } .arrow i::before { content: ''; position: absolute; right: 0; top: 50%; width: 1rem; height: 1.3rem; margin-top: -.65rem; background: linear-gradient(#f3d68f, #a9772f); clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); }
+.arrow b { position: absolute; left: -1.2rem; top: -1.2rem; width: 2.4rem; height: 2.4rem; background: center / contain no-repeat; }
+.arrow span { position: absolute; left: 50%; top: 1.7rem; transform: translateX(-50%); padding: .05rem .5rem .1rem; border-radius: .25rem; background: #1a120dec; font: 600 .84rem/1.35 var(--sans); color: var(--cream); white-space: nowrap; } .arrow span:empty { display: none; }
+.arrow.faint { opacity: .62; } .arrow.faint b { transform: scale(.72); } .arrow.faint i { transform-origin: center; }
+.arrow[data-kind=key] i::before { background: linear-gradient(#ffb08c, #a83d26); } .arrow[data-kind=key] b { animation: pulse .7s infinite alternate; }
+#debug { right: 1rem; bottom: .5rem; font: 11px ui-monospace, Menlo, monospace; color: #e9dcc4; background: #150e0ac0; padding: 1px 6px; } #debug:empty { display: none; }
+#runBadge, #soundHint { position: fixed; left: 50%; transform: translateX(-50%); padding: .2rem .9rem .25rem; border-radius: 2rem; background: #1a120dee; border: 1px solid var(--brass2); font: 500 .84rem/1.3 var(--sans); color: var(--soft); pointer-events: none; white-space: nowrap; transition: opacity .3s; }
+#runBadge { bottom: var(--sb); } #soundHint { bottom: .6rem; z-index: 12; }
+#guide { right: var(--sr); top: calc(var(--st) + 3.4rem); width: 13.5rem; padding: .7rem 1rem .75rem; transition: opacity .3s; } body.pad #guide { top: var(--st); }
+#guide h4 { margin: 0 0 .3rem; font: 600 1.08rem/1.2 var(--serif); color: var(--cream); }
+#guide button { position: absolute; right: .35rem; top: .3rem; width: 2rem; height: 2rem; text-align: center; font-size: 1.1rem; color: var(--soft); pointer-events: auto; } body.pad #guide button { display: none; }
+#guide ul { list-style: none; margin: 0; padding: 0; } #guide li { position: relative; padding-left: 1.35rem; font: 500 .92rem/1.5 var(--sans); color: var(--soft); }
+#guide li::before { position: absolute; left: .1rem; content: ''; width: .5rem; height: .5rem; top: .45rem; border: 1.5px solid #a9824a; transform: rotate(45deg); }
+#guide .now { color: #fff3d8; font-weight: 650; } #guide .now::before { background: var(--brassL); border-color: var(--brassL); } #guide .done { color: #bda780; } #guide .done::before { content: '✓'; border: 0; transform: none; top: -.05rem; width: auto; height: auto; color: var(--brassL); }
+#guide small { display: block; margin-top: .35rem; font-size: .8rem; color: #bda780; }
+#actionHud { position: fixed; top: var(--st); left: 50%; transform: translateX(-50%); min-width: 18rem; max-width: min(28rem, 64vw); padding: .6rem 1.4rem .85rem; color: var(--cream); text-align: center; pointer-events: none; z-index: 4; }
+#actionHud b { display: block; font: 600 1.2rem/1.2 var(--serif); } #actionHud span { display: block; font: 500 .94rem/1.35 var(--sans); color: var(--soft); margin: .1rem 0 .45rem; }
+#actionHud div { height: .5rem; border-radius: .25rem; background: #050302; box-shadow: 0 0 0 1px #7c5d33; overflow: hidden; } #actionHud i { display: block; height: 100%; background: linear-gradient(#ffdc94, #d08c34); } #actionHud.warn i { background: linear-gradient(#ff9d78, #c33e22); }
+
+/* ---- conversation ---- */
+#dialog { position: fixed; left: 50%; bottom: var(--sb); transform: translateX(-50%); width: min(66rem, calc(100vw - 2rem)); color: var(--ink); border: 1px solid transparent; border-image: var(--parF) 22 fill / 1.3rem / 0 stretch; z-index: 5; filter: drop-shadow(0 .5rem 1.4rem #0009); padding: 1.5rem 1.4rem .75rem; display: grid; grid-template: "text opts" 1fr "hint opts" auto / minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 1.4rem; animation: rise .3s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, .8rem); } }
+#dlgHead { position: absolute; left: 1.5rem; top: -1.25rem; display: flex; align-items: center; gap: .9rem; padding: .3rem 1.3rem .4rem 1.1rem; border: 1px solid transparent; border-image: var(--inkF) 22 fill / .9rem / 0 stretch; max-width: calc(100% - 3rem); }
+#dlgName { font: 600 1.36rem/1.15 var(--serif); color: var(--cream); white-space: nowrap; } #dlgSub { font: 500 .88rem/1.2 var(--sans); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pips, #dlgTrust { display: inline-flex; gap: .2rem; } #dlgTrust:empty { display: none; }
+.pips i, #dlgTrust i { width: .5rem; height: .5rem; transform: rotate(45deg); border: 1.5px solid #8a6433; } .pips i.on, #dlgTrust i.on { background: var(--brass); } #dlgTrust i { border-color: #a9824a; } #dlgTrust i.on { background: var(--brassL); border-color: var(--brassL); }
+#dlgText { grid-area: text; font: 500 1.46rem/1.34 var(--serif); padding: .25rem .2rem; min-height: 5.6rem; max-height: 34dvh; overflow-y: auto; align-self: center; scrollbar-width: thin; scrollbar-color: #b08a4c transparent; user-select: text; }
+#dlgText .ghost { color: transparent; } #dlgText p { margin: 0 0 .55rem; }
+#dlgOpts { grid-area: opts; display: flex; flex-direction: column; justify-content: center; gap: .16rem; border-left: 1px solid #c3a267; padding-left: 1rem; transition: opacity .25s; min-height: 0; }
+#dlgOpts button { display: flex; gap: .6rem; align-items: center; padding: .3rem .8rem .34rem .5rem; min-height: 2.25rem; border-radius: .2rem; font: 500 1.02rem/1.2 var(--sans); color: var(--ink); }
+#dlgOpts.many button { min-height: 2rem; padding-block: .2rem; }
+#dlgOpts kbd { min-width: 1.45rem; height: 1.45rem; font-size: .8rem; }
+#dlgOpts button.sel { background: var(--ink); color: #fff3d8; box-shadow: 0 0 0 1.5px var(--brass); } .typing #dlgOpts button.sel { background: #5d4427; }
+body.pad #dlgOpts kbd { visibility: hidden; border-radius: 50%; } body.pad #dlgOpts button.sel kbd { visibility: visible; background: #2c7a2a; color: transparent; padding: 0; width: 1.5rem; height: 1.5rem; min-width: 1.5rem; box-shadow: inset 0 0 0 1.5px #ffffff30; position: relative; } body.pad #dlgOpts button.sel kbd::after { content: 'A'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+#dlgHint { grid-area: hint; font: 500 .84rem/1.3 var(--sans); color: var(--umber); display: flex; align-items: center; min-height: 1.7rem; } #dlgHint .gp { display: none; gap: .4rem; align-items: center; } #dlgHint .gp i { margin-left: .5rem; } #dlgHint .gp i:first-child { margin-left: 0; }
+#dlgHint .xb { width: 1.35rem; min-width: 1.35rem; height: 1.35rem; font-size: .74rem; } #dlgHint .xs { width: auto; }
+body.pad #dlgHint .kb { display: none; } body.pad #dlgHint .gp { display: flex; }
+/* a gauge, a notice board: something to read, in the middle of the screen */
+#dialog.reading, #dialog.book { bottom: auto; top: 50%; transform: translate(-50%, -50%); animation: none; padding: 1.8rem 2rem 1.1rem; }
+#dialog.reading { width: min(40rem, calc(100vw - 2rem)); grid-template: "text" auto "opts" auto / 1fr; } #dialog.reading #dlgText { font-size: 1.24rem; line-height: 1.45; max-height: 56dvh; } #dialog.reading #dlgText p { padding-bottom: .55rem; border-bottom: 1px solid #cdb27c; } #dialog.reading #dlgText p:last-child { border: 0; }
+#dialog.reading #dlgOpts, #dialog.book #dlgOpts { border: 0; padding: .4rem 0 0; flex-flow: row wrap; justify-content: flex-end; } #dialog.reading #dlgHint, #dialog.book #dlgHint { display: none; }
+/* the journal */
+#dialog.book { width: min(62rem, calc(100vw - 2rem)); height: min(44rem, calc(100dvh - 5rem)); grid-template: "text" minmax(0, 1fr) "opts" auto / 1fr; }
+#dialog.book #dlgText { max-height: none; min-height: 0; height: 100%; overflow: visible; align-self: stretch; padding: 0; font: 500 1.06rem/1.45 var(--sans); }
+.journal { height: 100%; display: flex; flex-direction: column; } .journal .pages { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem .4rem .5rem; scrollbar-width: thin; scrollbar-color: #b08a4c transparent; }
+.tabs { display: flex; align-items: center; gap: .2rem; border-bottom: 1.5px solid #b08a4c; flex: none; } .tabs .pad { display: none; } body.pad .tabs .pad { display: inline-grid; margin: 0 .3rem; }
+.tabs button { padding: .4rem 1rem .5rem; font: 600 1.12rem/1.2 var(--serif); color: var(--umber); border-bottom: .2rem solid transparent; margin-bottom: -1.5px; } .tabs button.on { color: var(--ink); border-color: var(--rust); } .tabs button:hover { color: var(--ink); }
+.journal h4, .mbody h4 { margin: 1rem 0 .3rem; font: 600 1.14rem/1.2 var(--serif); color: var(--rust); } .journal h4:first-child { margin-top: 0; }
+.journal ul { margin: 0; padding-left: 1.1rem; } .journal li { margin: .25rem 0; } .journal .none, .journal .foot, .journal .hint { color: var(--umber); } .journal .none { font: italic 500 1.2rem/1.45 var(--serif); max-width: 34rem; } .journal .lead { font: 600 1.3rem/1.35 var(--serif); padding-bottom: .7rem; border-bottom: 1px solid #cdb27c; }
+.journal .todo { list-style: none; padding: 0; } .journal .todo li { display: flex; gap: .8rem; align-items: center; margin: 0; padding: .5rem 0; border-bottom: 1px solid #d9c394; } .ic { flex: none; display: block; width: 2.3rem; height: 2.3rem; background: center / contain no-repeat; }
+.journal .p-people { display: grid; grid-template-columns: minmax(12rem, .8fr) minmax(0, 1.5fr); gap: 1.2rem; overflow: hidden; padding-bottom: 0; } .p-people .who, .p-people .card { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #b08a4c transparent; }
+.who button { display: flex; width: 100%; gap: .7rem; align-items: center; padding: .28rem .5rem; border-radius: .2rem; } .who button b { display: block; font: 600 1.06rem/1.15 var(--serif); } .who small { color: var(--umber); font-size: .84rem; } .who button.on { background: var(--ink); color: #fff3d8; } .who button.on small { color: var(--soft); } .who .gone .face { filter: grayscale(1) contrast(.8); }
+.face { flex: none; display: grid; place-items: center; width: 2.35rem; height: 2.85rem; border: 2px solid var(--brass2); outline: 1px solid #c3a267; background: #d8c596 center / cover; font: 600 1.3rem/1 var(--serif); color: var(--umber); filter: sepia(.25); }
+.card { padding: 0 .8rem 1rem 1.2rem; border-left: 1px solid #cdb27c; } .card header { display: flex; gap: 1rem; align-items: center; } .card header .face { width: 6rem; height: 7.27rem; font-size: 3rem; } .card h3 { margin: 0; font: 600 1.6rem/1.1 var(--serif); } .card header p { margin: .2rem 0 .5rem; color: var(--umber); } .bond { display: flex; gap: .7rem; align-items: center; font-weight: 600; } .nowat { margin: .8rem 0 0; }
+blockquote { margin: .3rem 0 .6rem; padding-left: .9rem; border-left: .18rem solid var(--brass); font: italic 500 1.16rem/1.4 var(--serif); } .mem { list-style: none; padding: 0 !important; } .mem small { display: inline-block; min-width: 3.6rem; color: var(--umber); font-variant-numeric: tabular-nums; }
+.keep { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.4rem; } .keep li { background: var(--parch3); box-shadow: 0 .1rem .5rem #4a2f1240, 0 0 0 1px #cdb27c; padding: 1.2rem 1.3rem 1rem; transform: rotate(var(--r)); } .keep p { font: 500 1.24rem/1.35 var(--serif); margin: .4rem 0; } .keep small { color: var(--umber); }
+.p-city { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-content: start; } .dialbox { text-align: center; } .dialbox canvas { width: 11.5rem; height: 11.5rem; } .dialbox p { font: 600 1.2rem/1.25 var(--serif); margin: .5rem 0; } .dialbox small { color: var(--umber); font-size: .95rem; }
+.count { display: flex; flex-wrap: wrap; gap: .5rem 1.7rem; } .count b { display: block; font: 600 1.75rem/1.05 var(--serif); } .count span { font-size: .9rem; color: var(--umber); }
+
+/* ---- title, pause, settings ---- */
+.sheet { position: fixed; inset: 0; z-index: 8; }
+#menu .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #120b07f5 0, #120b07d8 26%, #120b0766 52%, transparent 74%), linear-gradient(0deg, #120b0799, transparent 34%); }
+#menu[data-mode=pause] .shade { background: linear-gradient(90deg, #120b07f7 0, #120b07e6 30%, #120b07a6 100%); }
+#menu .col { position: absolute; left: max(6.5vw, var(--sl)); top: 0; bottom: 0; width: min(27rem, 84vw); display: flex; flex-direction: column; justify-content: center; padding-bottom: 2.6rem; }
+.tt { position: relative; margin-bottom: 1.7rem; } .tt h1 { margin: 0; position: relative; } .tt svg { display: block; width: 100%; max-height: 29dvh; overflow: visible; } .tt canvas { display: none; }
+#menu[data-mode=pause] .tt { margin-bottom: 1.2rem; } #menu[data-mode=pause] .tt svg { width: 58%; max-height: 19dvh; }
+.tt p { margin: .9rem 0 0; font: italic 500 1.22rem/1.4 var(--serif); color: #ead7b0; max-width: 25rem; } #menu[data-mode=pause] .tt .tag { display: none; } #menu[data-mode=title] #pauseLine { display: none; }
+#pauseLine { font: 500 1.02rem/1.3 var(--sans); color: var(--soft); display: flex; gap: .3rem 1.1rem; flex-wrap: wrap; align-items: baseline; margin-top: 1rem; } #pauseLine b { font: 600 1.6rem/1 var(--serif); color: var(--cream); }
+#mMain { display: flex; flex-direction: column; align-items: flex-start; } #mMain button, #mMain a { display: block; position: relative; padding: .34rem 1.4rem .4rem 0; font: 500 1.52rem/1.2 var(--serif); color: #eadbb9; text-decoration: none; transition: color .12s, padding .12s; text-align: left; border: 0; background: none; }
+#mMain .small { font-size: 1.16rem; } #mMain .padfocus, #mMain .on { color: #fff; padding-left: 1.6rem; } #mMain .padfocus::before, #mMain .on::before { content: ''; position: absolute; left: 0; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; background: linear-gradient(135deg, #f3d68f, #a9772f); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+#mMain .padfocus::after { content: ''; position: absolute; left: 1.6rem; right: .6rem; bottom: .12rem; height: 1.5px; background: linear-gradient(90deg, var(--brass), transparent); } #mMain [data-armed] { color: #ff9f7d !important; }
+.foot1 { position: absolute; left: max(6.5vw, var(--sl)); right: var(--sr); bottom: var(--sb); display: flex; gap: .4rem 1.6rem; flex-wrap: wrap; align-items: center; font: 500 .88rem/1.3 var(--sans); color: var(--soft); } .foot1 p { margin: 0; } .foot1 .gp { display: none; } body.pad .foot1 .gp { display: inline-flex; gap: .4rem; align-items: center; } body.pad .foot1 .kb { display: none; } .foot1 .gp i { margin-left: .5rem; } #buildInfo { margin-left: auto !important; color: #bda780; }
+#mPanel { position: absolute; right: max(4vw, var(--sr)); top: 50%; transform: translateY(-50%); z-index: 2; width: min(38rem, 52vw); height: min(41rem, calc(100dvh - 6.5rem)); display: flex; flex-direction: column; padding: 1.4rem 1.7rem 1.2rem; color: var(--ink); border: 1px solid transparent; border-image: var(--parF) 22 fill / 1.4rem / 0 stretch; filter: drop-shadow(0 .6rem 2rem #000a); animation: fade .18s; } @keyframes fade { from { opacity: 0; } }
+.mhead { display: flex; align-items: center; gap: .8rem; flex: none; } .mhead h2 { margin: 0; flex: 1; font: 600 1.85rem/1.1 var(--serif); } #mBack { padding: .25rem .8rem .3rem; font: 600 .96rem/1.3 var(--sans); color: var(--umber); border-radius: .2rem; }
+.mbody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b08a4c transparent; padding: .3rem .3rem .3rem; } .mbody .tabs { margin: .2rem 0 .7rem; position: sticky; top: -.3rem; background: var(--parch); z-index: 1; } .mbody .tabs button { padding-inline: .8rem; }
+.mbody p { margin: .5rem 0; color: #4a3522; } .mbody .note { font-size: .92rem; color: var(--umber); padding: 0 .7rem; }
+.set, .mbody .seg { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem .8rem; min-height: 2.9rem; border-bottom: 1px solid #d9c394; font: 500 1.08rem/1.25 var(--sans); } .set b { font-weight: 650; color: var(--rust); } .set::after { content: none; }
+.set em { flex: 1; max-width: 11rem; margin-left: auto; height: .7rem; border-radius: .35rem; background: #cdb588; box-shadow: inset 0 0 0 1px #8a6433; overflow: hidden; } .set u { display: block; height: 100%; background: linear-gradient(#e3b86c, #a9772f); } #volume b { min-width: 3.2rem; text-align: right; } #volume { touch-action: none; }
+.set.padfocus, .seg button.padfocus, .chips button.padfocus, #mBack.padfocus, .btn.padfocus, .tabs button.padfocus { outline: .19rem solid var(--rust); outline-offset: -.05rem; background: #fdf6e6; border-radius: .22rem; }
+.seg > div { display: flex; gap: .25rem; flex-wrap: wrap; justify-content: flex-end; } .seg button, .chips button, .chips a { padding: .32rem .85rem .38rem; font: 600 1rem/1.25 var(--sans); color: var(--ink); border: 1.5px solid #a9824a; border-radius: .2rem; text-decoration: none; } .seg button.on, .seg button.on.padfocus { background: var(--ink); color: #fff3d8; border-color: var(--ink); } .seg button.on.padfocus { outline-offset: .14rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; padding: .3rem .1rem .6rem; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: .42rem 1.1rem; align-items: center; margin: .3rem .5rem; font-size: 1.04rem; } .keys dt { display: flex; gap: .25rem; flex-wrap: wrap; } .keys dd { margin: 0; } .advice { list-style: none; margin: 0; padding: 0; } .advice li { padding: .5rem .3rem; border-bottom: 1px solid #d9c394; } .advice li b { font: 600 1.14rem/1.3 var(--serif); color: var(--rust); display: block; }
+.btn { display: inline-block; padding: .5rem 1.5rem .58rem; font: 600 1.16rem/1.2 var(--serif); border: 1.5px solid var(--brass); color: var(--cream); background: #1a120dee; border-radius: .2rem; }
+
+/* ---- fades, the day card, the ending ---- */
+#fade { position: fixed; inset: 0; background: #0b0705; opacity: 0; pointer-events: none; transition: opacity .8s; z-index: 7; } #fade.on { opacity: 1; }
+#dayCard { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 2rem; transition: opacity .6s; animation: fade .5s; } #dayCard.off { opacity: 0; }
+#dayCard canvas { width: 11rem; height: 11rem; } #dayCard h2 { margin: 1.2rem 0 0; font: 500 3.3rem/1.05 var(--serif); color: #fff3d8; } #dayCard p { margin: .5rem 0 0; font: italic 500 1.4rem/1.35 var(--serif); color: #ead7b0; } #dayCard small { margin-top: 1.1rem; font: 500 1.06rem/1.45 var(--sans); color: var(--soft); max-width: 34rem; text-wrap: balance; }
+#ending { background: radial-gradient(ellipse at 50% 20%, #2a1a10ee, #0b0705fa 70%); display: flex; flex-direction: column; align-items: center; z-index: 6; } #endScroll { flex: 1; min-height: 0; width: min(43rem, 92vw); overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 9%, #000 86%, transparent); text-align: center; padding: 11dvh 0 34dvh; }
+#ending canvas { width: 10.5rem; height: 10.5rem; } #ending h2 { margin: 1.3rem 0 1.6rem; font: 500 3.1rem/1.08 var(--serif); color: #fff3d8; text-wrap: balance; } #endPage p { margin: 0 0 1.5rem; font: 500 1.46rem/1.55 var(--serif); color: #f0e2c4; text-wrap: pretty; }
+#endCount { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 2.4rem; margin: 2.2rem 0 0; padding-top: 2rem; border-top: 1px solid #6d4a1f; } #endCount b { display: block; font: 500 2.5rem/1 var(--serif); color: var(--brassL); } #endCount span { font: 500 .96rem/1.4 var(--sans); color: var(--soft); }
+.endfoot { flex: none; display: flex; gap: 1rem; padding: .8rem 0 calc(var(--sb) + .4rem); } #ending .btn.padfocus { background: var(--parch); color: var(--ink); outline-color: var(--brassL); }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); text-align: center; z-index: 20; } #loading > div { width: min(24rem, 78vw); } #loading p { font: italic 1.15rem var(--serif); color: var(--soft); margin-top: 1.6rem; }
+
+/* ---- touch, portrait, small and wide ---- */
+#stick { position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid var(--brass); background: #1a120d55; opacity: 0; pointer-events: none; transition: opacity .15s; } #stick.on { opacity: 1; } #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3d68f, #a9772f); transform: translate(-50%, -50%); }
+.touch { display: none; } #actBtn, #runBtn { position: fixed; right: var(--sr); border: 2px solid var(--brass); background: #1a120df0; color: var(--cream); font: 600 1rem/1.2 var(--sans); text-align: center; }
+#actBtn { bottom: calc(var(--sb) + 5.4rem); max-width: 56vw; min-height: 3.5rem; padding: .5rem 1.1rem; border-radius: 1.8rem; } #runBtn { bottom: calc(var(--sb) + 1rem); width: 3.9rem; height: 3.9rem; border-radius: 50%; } #runBtn.on { background: var(--brass); color: var(--night); }
+@media (pointer: coarse) { .touch { display: block; } #prompt, #debug { display: none !important; } body.pad #prompt:not([hidden]) { display: flex !important; } body.pad .touch { display: none !important; } body:not(.playing) .touch { display: none !important; } body:not(.pad) #dlgHint { display: none; } #dlgOpts button { min-height: 2.75rem !important; } body:not(.pad) .foot1 .kb { display: none; } }
+@media (orientation: portrait) {
+  #toast { max-width: 92vw; } #dialog.speech { grid-template: "text" auto "opts" auto "hint" auto / 1fr; padding-top: 2.5rem; } #dialog.speech #dlgOpts { border: 0; border-top: 1px solid #c3a267; padding: .5rem 0 0; margin-top: .3rem; max-height: 40dvh; overflow-y: auto; justify-content: flex-start; } #dialog.speech #dlgText { min-height: 4.6rem; } #dlgHead { left: .9rem; max-width: calc(100% - 1.8rem); flex-wrap: wrap; gap: 0 .8rem; }
+  #dialog.reading, #dialog.book { padding-inline: 1.25rem; } #dialog.book { height: calc(100dvh - 6rem); } .journal .p-people { grid-template: minmax(0, .75fr) minmax(0, 1.4fr) / 1fr; gap: .6rem; } .card { border-left: 0; border-top: 1px solid #cdb27c; padding: .8rem .2rem; } .card header .face { width: 4.4rem; height: 5.33rem; } .p-city { grid-template-columns: 1fr; gap: .5rem; } .tabs button { padding-inline: .5rem; font-size: 1rem; } .p-people .who { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  #menu .shade { background: linear-gradient(0deg, #120b07f7 0, #120b07d8 52%, #120b0733 100%); } #menu .col { left: 7vw; right: 7vw; width: auto; justify-content: flex-end; padding-bottom: calc(var(--sb) + 4.4rem); } .foot1 { left: 7vw; } #buildInfo { margin-left: 0 !important; }
+  #mPanel { left: .7rem; right: .7rem; width: auto; height: calc(100dvh - 2rem); padding: 1.3rem 1.2rem; } #toast { top: auto; bottom: calc(var(--sb) + 10.5rem); } body.talking #toast { bottom: auto; top: var(--st); } #actionHud { top: calc(var(--st) + 5rem); max-width: 90vw; } #actionHud:not([hidden]) ~ #toast { top: auto; } #guide { display: none; } #menu[data-page] .foot1 { display: none; } .mbody .seg { flex-wrap: wrap; }
+}
+@media (max-aspect-ratio: 1.45) and (orientation: landscape) { #mPanel { width: 56vw; } }
+@media (min-aspect-ratio: 2.1) { #menu .col { left: 11vw; } .foot1 { left: 11vw; right: 6vw; } #mPanel { right: 15vw; } #top { left: 4vw; } .corner { margin-right: 3vw; } #guide { right: 4vw; } }
+@media (max-height: 560px) and (orientation: landscape) { #menu .tt svg { width: 62%; } .tt { margin-bottom: .6rem; } .tt .tag { display: none; } #mMain button, #mMain a { font-size: 1.2rem; padding-block: .15rem; } .foot1 { display: none; } #dlgText { min-height: 3rem; } #ending canvas, #dayCard canvas { width: 6rem; height: 6rem; } }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition-duration: .01s !important; }
+@media (forced-colors: active) { .padfocus, .sel { outline: 3px solid Highlight !important; } }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Heartwell Plaza. Move with WASD, a gamepad or the on-screen stick."></canvas>
 <div id="top" class="hud">
-  <div id="day">Day 1 of 100</div>
-  <div id="clock">07:00 · Morning</div>
-  <div class="lbl"><span>Heartwell reserve</span><span id="won"></span></div>
-  <div id="reserve" class="bar"><i></i></div>
-  <div class="lbl"><span>Your spring</span><span id="known"></span></div>
-  <div id="energy" class="bar"><i></i><b></b></div>
-  <div id="satchel"></div>
+  <div id="dayBox" class="plate"><div id="reserve"><canvas></canvas></div><div><div id="day">Day 1 of 100</div><div><span id="clock">07:00 · Morning</span><span id="won"></span></div></div></div>
+  <div id="spring" class="plate"><div class="lbl"><span>Your spring</span><b id="springPct"></b></div><div id="energy" class="bar"><i></i><b></b></div></div>
+  <div id="objective" class="plate"><i></i><span></span><small></small></div>
+  <div id="satchel" class="plate"></div>
+  <span id="known" class="sr"></span>
 </div>
 <div id="arrows" class="hud"></div>
-<button id="menuBtn" type="button" aria-label="Menu">☰</button>
-<button id="journalBtn" type="button" aria-label="Journal" title="Journal (J)">✎</button>
-<div id="prompt" class="hud" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
-<div id="toast" class="hud" role="status" aria-live="polite"></div>
+<button id="menuBtn" class="corner" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+<button id="journalBtn" class="corner" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.6 6.4 4.3 3 5v13.4c3.400-.7 6.500-.4 9 1.500 2.500-1.900 5.600-2.200 9-1.500V5c-3.400-.7-6.500-.4-9 1.500zM12 6.500v13.400"/></svg></button>
+<div id="prompt" class="hud plate" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
 <div id="debug" class="hud"></div>
-<div id="guide" class="hud" hidden><h4>First day</h4><button type="button" aria-label="Hide the guide">×</button><div></div></div>
+<div id="guide" class="hud plate" hidden><h4>First day</h4><button type="button" aria-label="Hide the guide">×</button><div></div></div>
 <div id="soundHint" hidden>Click or press any key for sound</div>
 <div id="runBadge" hidden>Running · click the left stick to walk</div>
 <div id="stick" class="touch" aria-hidden="true"><i></i></div>
 <button id="actBtn" class="touch" type="button" hidden></button>
 <button id="runBtn" class="touch" type="button" aria-pressed="false">Run</button>
 <div id="dialog" hidden role="dialog" aria-live="polite">
-  <div id="dlgName"></div><div id="dlgSub"></div>
+  <div id="dlgHead"><div id="dlgName"></div><div id="dlgTrust"></div><div id="dlgSub"></div></div>
   <div id="dlgText"></div>
   <div id="dlgOpts"></div>
-  <div id="dlgHint"><span class="kb">1–7 or ↑ ↓ and Enter to choose · Esc to leave</span><span class="gp"><i class="xb xa">A</i> choose <i class="xb xbb">B</i> leave <i class="xb xd">✥</i> move <i class="xb xs">R</i> scroll</span></div>
+  <div id="dlgHint"><span class="kb">1–7, or ↑ ↓ and Enter · Esc to leave</span><span class="gp"><i class="xb xa">A</i> answer <i class="xb xbb">B</i> leave <i class="xb xs">R</i> scroll</span></div>
 </div>
-<div id="actionHud" hidden><b></b><span></span><div><i></i></div></div>
-<div id="menu" class="sheet" hidden><div>
-  <h2>The Last Hundred Days</h2>
-  <p>The Heartwell winds every citizen of the city, and it has a hundred days of wind left. Walk the plaza, meet its people, keep your own spring wound, and rest at night.</p>
-  <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="newGame" class="btn ghost" type="button">New game</button><a class="btn ghost" href="lab.html" style="text-decoration:none;display:inline-flex;align-items:center">Character Laboratory</a></div>
-  <h3>Pace of time</h3>
-  <div class="row"><button class="btn ghost on" data-speed="1" type="button">Normal (1 day ≈ 10 min)</button><button class="btn ghost" data-speed="4" type="button">×4</button><button class="btn ghost" data-speed="12" type="button">×12</button></div>
-  <h3>Picture and sound</h3>
-  <div class="row"><button class="btn ghost" data-quality="high" type="button">High</button><button class="btn ghost" data-quality="balanced" type="button">Balanced</button><button class="btn ghost" data-quality="low" type="button">Low (no shadows)</button><button id="mute" class="btn ghost" type="button">Sound: on</button></div>
-  <h3>Playtest</h3>
-  <div class="row"><button id="guideBtn" class="btn ghost" type="button" hidden>First-day guide: shown</button><button id="actionBtn" class="btn ghost" type="button">Action moments: on</button><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
-  <p class="small" id="buildInfo"></p>
-  <h3>Controller</h3>
-  <div class="row"><button id="invertY" class="btn ghost" type="button">Invert camera: off</button><button id="lookSpeed" class="btn ghost" type="button">Camera speed: normal</button><button id="rumbleBtn" class="btn ghost" type="button">Rumble: on</button></div>
-  <h3>Controls</h3>
-  <ul>
-    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave (or open this menu), T to hurry time, J for the journal, F for fullscreen, H to hide or show the first-day guide, M for this menu.</li>
-    <li><b>Xbox controller:</b> left stick to move (click it to toggle running), right stick to look, RT to run, LB / RB to zoom, A to interact and choose, B to leave, X or View for the journal, hold Y to hurry time, Menu for this menu. The d-pad moves through answers and menus.</li>
-    <li><b>Touch:</b> drag on the left to move, drag on the right to look, pinch to zoom, use the buttons to act and run.</li>
-  </ul>
-  <h3>Things to do</h3>
-  <ul>
-    <li>You are the plaza's courier. People with something to send carry a small envelope above their heads: ask them. Parcels in your satchel show a brass diamond over the recipient, and an arrow at the screen edge when they're out of sight. If they've gone home, leave it at their door.</li>
-    <li>Talk to citizens. Once you have met them, you know their names. They remember what you do for them; earn enough trust and they'll tell you about themselves, and wave when they see you.</li>
-    <li>As the Heartwell weakens, some citizens run down where they stand. You can lend them a turn of your own spring. In the last weeks, those left lying at nightfall may never wake.</li>
-    <li>Some needs are bigger than a day: the Mender, the lamps going dark, an old gentleman's lost music box. Listen for them.</li>
-    <li>Every tenth day at noon, the whole plaza gathers around the Heartwell for the winding.</li>
-    <li>If you can reach someone who has run down before the Watch's handcart does, hold the action button to wind them. After dark, from day 5, take a flame from the Heartwell lamp or the night watch and carry it round the dying street lamps. Once a day, take a shift at the public crank beside the Heartwell and press on the beat. All three can be switched off above, under Action moments.</li>
-    <li>Speech bubbles mean someone wants a favour: a message passed on, something fetched, something lost, some company, or a race. Your journal (J, or ✎) lists everything you've taken on.</li>
-    <li>A gold star over someone means they have something personal to ask, once they know you well enough. Their stories take a few steps, and they give you a keepsake at the end.</li>
-    <li>Some days it rains, and the old folk go indoors. On the fiftieth night the plaza lets lanterns rise from the Heartwell.</li>
-    <li>Is there really nothing to be done? Get to know Brann the mechanic, and ask him.</li>
-    <li>Sit on a brass stool by the Heartwell to wind your spring. As the reserve falls, you can't wind as far.</li>
-    <li>Read the gauge on the Heartwell's south face, and the notice board by the tavern.</li>
-    <li>Go home to Rookery Row in the evening to rest until morning. If your spring runs down, you collapse.</li>
-  </ul>
-</div></div>
-<div id="ending" class="sheet" hidden><div>
-  <h2>The Heartwell is silent</h2>
-  <p id="endText"></p>
-  <div class="row"><button id="restart" class="btn" type="button">Begin again</button></div>
-</div></div>
+<div id="actionHud" class="plate" hidden><b></b><span></span><div><i></i></div></div>
+<div id="toast" class="hud plate" role="status" aria-live="polite"></div>
+<div id="menu" class="sheet" hidden data-mode="title" role="dialog" aria-label="Menu">
+  <div class="shade"></div>
+  <div class="col">
+    <header class="tt"><canvas></canvas><h1><svg viewBox="0 0 520 306" preserveAspectRatio="xMinYMid meet" role="img" aria-label="The Last Hundred Days"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6df"/><stop offset=".5" stop-color="#f0d9a2"/><stop offset="1" stop-color="#c1934c"/></linearGradient></defs>
+<g font-family="Cormorant Garamond, Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, URW Palladio L, Liberation Serif, Georgia, serif" fill="url(#mg)"><text x="4" y="46" font-size="46" font-weight="400" font-style="italic" textLength="156" lengthAdjust="spacingAndGlyphs">The Last</text><text x="0" y="157" font-size="142" font-weight="400" textLength="520" lengthAdjust="spacingAndGlyphs">Hundred</text><text x="0" y="284" font-size="142" font-weight="400" textLength="308" lengthAdjust="spacingAndGlyphs">Days</text></g>
+<g fill="none" stroke="#c1934c" stroke-width="2.2"><path d="M180 33H518"/><path d="M180 39H440" stroke-width="1" opacity=".6"/><path d="M432.4 204.1L433.1 194.1M437.3 204.7L439.2 194.9M442.1 205.9L445.1 196.4M446.6 207.7L450.9 198.7M450.9 210.1L456.3 201.6M454.9 212.9L461.2 205.2M458.4 216.3L465.7 209.5M461.6 220.1L469.6 214.2M464.2 224.2L472.9 219.4M466.3 228.6L475.6 225.0M467.8 233.3L477.5 230.8M468.7 238.1L478.6 236.9M469.0 243.0L479.0 243.0M468.7 247.9L478.6 249.1M467.8 252.7L477.5 255.2M466.3 257.4L475.6 261.0M464.2 261.8L472.9 266.6M461.6 265.9L469.6 271.8M458.4 269.7L465.7 276.5M454.9 273.1L461.2 280.8M450.9 275.9L456.3 284.4M446.6 278.3L450.9 287.3M442.1 280.1L445.1 289.6M437.3 281.3L439.2 291.1M432.4 281.9L433.1 291.9M427.6 281.9L426.9 291.9M422.7 281.3L420.8 291.1M417.9 280.1L414.9 289.6M413.4 278.3L409.1 287.3M409.1 275.9L403.7 284.4M405.1 273.1L398.8 280.8M401.6 269.7L394.3 276.5M398.4 265.9L390.4 271.8M395.8 261.8L387.1 266.6M393.7 257.4L384.4 261.0M392.2 252.7L382.5 255.2M391.3 247.9L381.4 249.1M391.0 243.0L381.0 243.0M391.3 238.1L381.4 236.9M392.2 233.3L382.5 230.8M393.7 228.6L384.4 225.0M395.8 224.2L387.1 219.4M398.4 220.1L390.4 214.2" stroke="#ffbd57" stroke-width="3"/><path d="M401.6 216.3L394.3 209.5M405.1 212.9L398.8 205.2M409.1 210.1L403.7 201.6M413.4 207.7L409.1 198.7M417.9 205.9L414.9 196.4M422.7 204.7L420.8 194.9M427.6 204.1L426.9 194.1" stroke="#7a5a30" stroke-width="2"/><circle cx="430" cy="243" r="54" stroke-width="1.2" opacity=".7"/><circle cx="430" cy="243" r="27" stroke-width="1.4"/><path d="M430 243V200" stroke="#fff0cf" stroke-width="3.4" stroke-linecap="round"/><path d="M430 243L406 235" stroke="#fff0cf" stroke-width="3" stroke-linecap="round"/><circle cx="430" cy="243" r="4.5" fill="#f3d68f" stroke="none"/></g></svg></h1><p class="tag">The Heartwell winds every citizen of the city. It has a hundred days of wind left, and you have a satchel.</p><div id="pauseLine"></div></header>
+    <nav id="mMain">
+      <button id="resume" type="button" data-first>Resume</button>
+      <button id="newGame" type="button">New game</button>
+      <button type="button" data-page="settings">Settings</button>
+      <button type="button" data-page="controls">Controls</button>
+      <button type="button" data-page="playtest" class="small">Playtest</button>
+      <button id="toTitle" type="button" class="small">Save and return to the title</button>
+    </nav>
+  </div>
+  <section id="mPanel" hidden>
+    <div class="mhead"><h2 id="mTitle"></h2><button id="mBack" type="button">Back</button></div>
+    <div class="mbody">
+      <div data-pg="settings" data-name="Settings">
+        <div class="tabs" role="tablist"><i class="xb xs pad">LB</i><button type="button" data-skip data-tab="picture">Picture</button><button type="button" data-skip data-tab="sound">Sound</button><button type="button" data-skip data-tab="controller">Controller</button><button type="button" data-skip data-tab="game">Game</button><i class="xb xs pad">RB</i></div>
+        <div data-of="picture">
+          <div class="seg"><span>Quality</span><div><button data-quality="high" type="button">High</button><button data-quality="balanced" type="button">Balanced</button><button data-quality="low" type="button">Low (no shadows)</button></div></div>
+          <button id="fullscreen" class="set" type="button">Fullscreen (F)</button>
+          <button id="textSize" class="set" type="button">Text size: normal</button>
+          <button id="hudMode" class="set" type="button">Heads-up display: quiet</button>
+          <button id="motionMode" class="set" type="button">Interface motion: as the system asks</button>
+          <p class="note">Quiet shows your spring, satchel and errand when they change or when you stand still. Reduced motion stills the title’s camera and cuts instead of gliding.</p>
+        </div>
+        <div data-of="sound">
+          <button id="mute" class="set" type="button">Sound: on</button>
+          <button id="volume" class="set" type="button">Volume: 80%</button>
+          <button id="speechMode" class="set" type="button">Speech: at reading pace</button>
+        </div>
+        <div data-of="controller">
+          <button id="lookSpeed" class="set" type="button">Camera speed: normal</button>
+          <button id="invertY" class="set" type="button">Invert camera: off</button>
+          <button id="rumbleBtn" class="set" type="button">Rumble: on</button>
+          <p class="note">An Xbox controller can be connected at any time.</p>
+        </div>
+        <div data-of="game">
+          <div class="seg"><span>Pace of time</span><div><button class="on" data-speed="1" type="button">Normal</button><button data-speed="4" type="button">×4</button><button data-speed="12" type="button">×12</button></div></div>
+          <button id="actionBtn" class="set" type="button">Action moments: on</button>
+          <button id="guideBtn" class="set" type="button" hidden>First-day guide: shown</button>
+          <p class="note">At the normal pace a day takes about ten minutes. Action moments are the rescue sprints, the lamp round and the winding rhythm; without them the days stay calm.</p>
+        </div>
+      </div>
+      <div data-pg="controls" data-name="Controls">
+        <div class="tabs" role="tablist"><i class="xb xs pad">LB</i><button type="button" data-skip data-tab="pad">Controller</button><button type="button" data-skip data-tab="keys">Keyboard</button><button type="button" data-skip data-tab="touch">Touch</button><button type="button" data-skip data-tab="work">Things to do</button><i class="xb xs pad">RB</i></div>
+        <div data-of="pad"><dl class="keys"><dt><i class="xb xs">L</i> stick</dt><dd>Walk. Click it to keep running.</dd><dt><i class="xb xs">R</i> stick</dt><dd>Look around. Scrolls pages and long speeches.</dd><dt><i class="xb xs">RT</i></dt><dd>Run, while held</dd><dt><i class="xb xs">LB</i><i class="xb xs">RB</i></dt><dd>Move the camera out and in; turn pages in the journal</dd><dt><i class="xb xa">A</i></dt><dd>Talk, take, sit, answer. While someone is speaking: show the whole line.</dd><dt><i class="xb xbb">B</i></dt><dd>Leave a conversation, go back, stand up</dd><dt><i class="xb xx">X</i><i class="xb xs">⧉</i></dt><dd>Journal</dd><dt><i class="xb xy">Y</i></dt><dd>Hold to hurry time</dd><dt><i class="xb xs">✥</i> up</dt><dd>Show the satchel, your spring and what you’re after</dd><dt><i class="xb xs">☰</i></dt><dd>Pause</dd></dl></div><div data-of="keys"><dl class="keys"><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk (or the arrow keys)</dd><dt><kbd>Shift</kbd></dt><dd>Run</dd><dt>Drag</dt><dd>Look around with the mouse; the wheel zooms</dd><dt><kbd>E</kbd></dt><dd>Talk, take, sit, answer (Enter and Space too)</dd><dt><kbd>1</kbd>–<kbd>7</kbd></dt><dd>Choose an answer</dd><dt><kbd>Esc</kbd></dt><dd>Leave, go back, pause</dd><dt><kbd>J</kbd></dt><dd>Journal; <kbd>[</kbd> <kbd>]</kbd> turn its pages</dd><dt><kbd>T</kbd></dt><dd>Hold to hurry time</dd><dt><kbd>I</kbd></dt><dd>Show the satchel, your spring and what you’re after</dd><dt><kbd>H</kbd></dt><dd>Hide or show the first-day list</dd><dt><kbd>F</kbd></dt><dd>Fullscreen</dd><dt><kbd>M</kbd></dt><dd>Menu</dd></dl></div><div data-of="touch"><dl class="keys"><dt>Left half</dt><dd>Drag to walk</dd><dt>Right half</dt><dd>Drag to look, pinch to zoom</dd><dt>Round buttons</dt><dd>Act and run</dd><dt>Top right</dt><dd>Journal and menu</dd></dl></div>
+        <div data-of="work"><ul class="advice"><li><b>Parcels</b>You are the plaza’s courier. An envelope over someone’s head means they have something to send. The tied parcel marks who it is for. If they’ve gone home, leave it at their door.</li><li><b>People</b>They remember what you do for them. Earn enough trust and they’ll tell you about themselves. A speech bubble is a favour; a gold star is something personal, and ends in a keepsake.</li><li><b>Your spring</b>Sit on a brass stool by the Heartwell to wind it. As the reserve falls you can’t be wound as far. If it runs down, you collapse. Rest at Rookery Row in the evening.</li><li><b>Those who run down</b>You can lend them a turn of your own spring. If you reach them before the Watch’s handcart, hold the action button to wind them. In the last weeks, those left lying at nightfall may never wake.</li><li><b>The lamps</b>After dark, from day 5, take a flame from the Heartwell lamp or the night watch and carry it round the dying street lamps.</li><li><b>The public crank</b>Once a day, beside the Heartwell: press on the beat.</li><li><b>The tenth day</b>Every tenth day at noon the whole plaza gathers around the Heartwell for the winding. On the fiftieth night, lanterns.</li><li><b>Bigger needs</b>The Mender, the lamps going dark, an old gentleman’s lost music box. Listen for them. And is there really nothing to be done? Get to know Brann the mechanic, and ask him.</li><li><b>The board and the gauge</b>The gauge is on the Heartwell’s south face, the notice board by the tavern.</li></ul></div>
+      </div>
+      <div data-pg="playtest" data-name="Playtest">
+        <p>Start the morning of a later day. The people you know and what you’ve done stay as they are.</p>
+        <div class="chips"><button data-jump="10" type="button">Jump to day 10</button><button data-jump="20" type="button">Day 20</button><button data-jump="50" type="button">Day 50</button><button data-jump="80" type="button">Day 80</button><button data-jump="100" type="button">Day 100</button></div>
+        <h4>Also in this build</h4>
+        <div class="chips"><a class="btn2 btn" href="lab.html">Character Laboratory</a></div>
+      </div>
+    </div>
+  </section>
+  <footer class="foot1"><p class="kb">Arrows and Enter, or the mouse · Esc to go back</p><p class="gp"><i class="xb xa">A</i> choose <i class="xb xbb">B</i> back <i class="xb xs">LB</i><i class="xb xs">RB</i> sections</p><p id="buildInfo"></p></footer>
+</div>
+<div id="ending" class="sheet" hidden role="dialog" aria-label="The ending">
+  <div id="endScroll"><canvas></canvas><h2>The Heartwell is silent</h2><div id="endPage"></div><p id="endText" hidden></p><div id="endCount"></div></div>
+  <div class="endfoot"><button id="restart" class="btn" type="button">Begin again</button><button id="endTitle" class="btn" type="button">Return to the title</button></div>
+</div>
 <div id="fade"></div>
-<div id="loading"><div><h1>The Last Hundred Days</h1><p>Laying the plaza…</p></div></div>
+<div id="dayCard" hidden><canvas></canvas><h2></h2><p></p><small></small></div>
+<div id="loading"><div><svg viewBox="0 0 520 306" preserveAspectRatio="xMinYMid meet" role="img" aria-label="The Last Hundred Days"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6df"/><stop offset=".5" stop-color="#f0d9a2"/><stop offset="1" stop-color="#c1934c"/></linearGradient></defs>
+<g font-family="Cormorant Garamond, Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, URW Palladio L, Liberation Serif, Georgia, serif" fill="url(#lg)"><text x="4" y="46" font-size="46" font-weight="400" font-style="italic" textLength="156" lengthAdjust="spacingAndGlyphs">The Last</text><text x="0" y="157" font-size="142" font-weight="400" textLength="520" lengthAdjust="spacingAndGlyphs">Hundred</text><text x="0" y="284" font-size="142" font-weight="400" textLength="308" lengthAdjust="spacingAndGlyphs">Days</text></g>
+<g fill="none" stroke="#c1934c" stroke-width="2.2"><path d="M180 33H518"/><path d="M180 39H440" stroke-width="1" opacity=".6"/><path d="M432.4 204.1L433.1 194.1M437.3 204.7L439.2 194.9M442.1 205.9L445.1 196.4M446.6 207.7L450.9 198.7M450.9 210.1L456.3 201.6M454.9 212.9L461.2 205.2M458.4 216.3L465.7 209.5M461.6 220.1L469.6 214.2M464.2 224.2L472.9 219.4M466.3 228.6L475.6 225.0M467.8 233.3L477.5 230.8M468.7 238.1L478.6 236.9M469.0 243.0L479.0 243.0M468.7 247.9L478.6 249.1M467.8 252.7L477.5 255.2M466.3 257.4L475.6 261.0M464.2 261.8L472.9 266.6M461.6 265.9L469.6 271.8M458.4 269.7L465.7 276.5M454.9 273.1L461.2 280.8M450.9 275.9L456.3 284.4M446.6 278.3L450.9 287.3M442.1 280.1L445.1 289.6M437.3 281.3L439.2 291.1M432.4 281.9L433.1 291.9M427.6 281.9L426.9 291.9M422.7 281.3L420.8 291.1M417.9 280.1L414.9 289.6M413.4 278.3L409.1 287.3M409.1 275.9L403.7 284.4M405.1 273.1L398.8 280.8M401.6 269.7L394.3 276.5M398.4 265.9L390.4 271.8M395.8 261.8L387.1 266.6M393.7 257.4L384.4 261.0M392.2 252.7L382.5 255.2M391.3 247.9L381.4 249.1M391.0 243.0L381.0 243.0M391.3 238.1L381.4 236.9M392.2 233.3L382.5 230.8M393.7 228.6L384.4 225.0M395.8 224.2L387.1 219.4M398.4 220.1L390.4 214.2" stroke="#ffbd57" stroke-width="3"/><path d="M401.6 216.3L394.3 209.5M405.1 212.9L398.8 205.2M409.1 210.1L403.7 201.6M413.4 207.7L409.1 198.7M417.9 205.9L414.9 196.4M422.7 204.7L420.8 194.9M427.6 204.1L426.9 194.1" stroke="#7a5a30" stroke-width="2"/><circle cx="430" cy="243" r="54" stroke-width="1.2" opacity=".7"/><circle cx="430" cy="243" r="27" stroke-width="1.4"/><path d="M430 243V200" stroke="#fff0cf" stroke-width="3.4" stroke-linecap="round"/><path d="M430 243L406 235" stroke="#fff0cf" stroke-width="3" stroke-linecap="round"/><circle cx="430" cy="243" r="4.5" fill="#f3d68f" stroke="none"/></g></svg><p>Laying the plaza…</p></div></div>
 <script>window.addEventListener('error', function (e) { var l = document.querySelector('#loading p'); if (l) l.textContent = 'Error: ' + e.message; });</script>
 <script src="dist/game.bundle.js"></script>
 </body>

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../core/rng.js';
 import { fresh } from './schedule.js';
+import { iconSprite } from './ui/icons.js';
 
 const ITEMS = [
   'a sealed letter', 'a flask of clock oil', 'a coil of spring steel', 'a bundle of gaskets', 'a borrowed book',
@@ -40,29 +41,11 @@ const THANKS = [
 ];
 const SATCHEL_MAX = 3;
 
-function markerTex(kind) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.translate(32, 32);
-  g.shadowColor = '#000a'; g.shadowBlur = 6;
-  if (kind === 'deliver') {
-    g.fillStyle = '#ffcf6a'; g.strokeStyle = '#5a3a12'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, -22); g.lineTo(16, 0); g.lineTo(0, 22); g.lineTo(-16, 0); g.closePath(); g.fill(); g.stroke();
-  } else {
-    g.fillStyle = '#efe4cf'; g.strokeStyle = '#5a3a12'; g.lineWidth = 3;
-    g.beginPath(); g.rect(-20, -13, 40, 26); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(-20, -13); g.lineTo(0, 3); g.lineTo(20, -13); g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 export class Courier {
   constructor(game) {
     this.game = game;
     this.jobs = []; // { id, from, to, item, state: 'offered' | 'carrying' | 'delivered', day }
     this.delivered = 0;
-    this.tex = { deliver: markerTex('deliver'), offer: markerTex('offer') };
     this.markers = new Map();
     this.group = new THREE.Group();
     game.scene.add(this.group);
@@ -171,52 +154,27 @@ export class Courier {
   }
 
   /** Markers above people, edge arrows for off-screen recipients. */
-  update(camera, arrowsEl) {
-    const want = new Map();
+  update() {
+    const want = new Map(), G = this.game;
     for (const j of this.jobs) {
       if (j.state === 'carrying') want.set(j.to, 'deliver');
-      else if (j.state === 'offered' && j.day === this.game.day && !want.has(j.from)) want.set(j.from, 'offer');
+      else if (j.state === 'offered' && j.day === G.day && !want.has(j.from)) want.set(j.from, 'offer');
     }
     for (const [id, m] of this.markers) if (!want.has(id)) { this.group.remove(m); this.markers.delete(id); }
     const t = performance.now() / 1000;
-    const arrows = [];
     for (const [id, kind] of want) {
       const c = this.byId(id);
       let m = this.markers.get(id);
-      if (!m || m.userData.kind !== kind) {
+      if (!m || m.userData.icon !== kind) {
         if (m) this.group.remove(m);
-        m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex[kind], depthTest: false, transparent: true }));
-        m.userData.kind = kind; m.renderOrder = 10;
-        this.group.add(m); this.markers.set(id, m);
+        m = iconSprite(kind); this.group.add(m); this.markers.set(id, m);
       }
-      const rest = c.stopped && kind === 'deliver' ? this.restingPlace(c) : null;
-      m.visible = c.awake || !!rest;
-      const s = kind === 'deliver' ? 0.32 : 0.26;
-      m.scale.set(s, s, s);
-      if (rest) m.position.copy(rest.mark).setY(2 + Math.sin(t * 2.5 + id.length) * 0.04);
-      else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.32 + Math.sin(t * 2.5 + id.length) * 0.04);
-      if (kind === 'deliver') {
-        const p = (c.awake || rest ? m.position : c.home ? c.home.door.outside.clone().setY(1.5) : c.pos.clone().setY(1.5)).clone().project(camera);
-        const off = p.z > 1 || Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.88;
-        if (off) {
-          let x = p.x, y = p.y;
-          if (p.z > 1) { x = -x; y = -y; }
-          const a = Math.atan2(y, x);
-          const k = 0.86 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-          arrows.push({ x: Math.cos(a) * k, y: Math.sin(a) * k, a, name: c.name.split(' ')[0] });
-        }
-      }
+      const rest = c.stopped && kind === 'deliver' ? this.restingPlace(c) : null, home = kind === 'deliver' && !c.awake && c.home;
+      m.visible = c.awake || !!rest || !!home;
+      if (rest || home) m.position.copy(rest ? rest.mark : c.home.door.outside).setY(2 + Math.sin(t * 2.5 + id.length) * 0.03);
+      else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
+      if (kind === 'deliver') G.arrows.put(`to-${id}`, 'deliver', m.position, c.name.split(' ')[0]);
     }
-    // edge arrows (HTML, pooled)
-    while (arrowsEl.children.length < arrows.length) { const d = document.createElement('div'); d.className = 'arrow'; d.innerHTML = '<i></i><span></span>'; arrowsEl.append(d); }
-    [...arrowsEl.children].forEach((d, i) => {
-      const a = arrows[i];
-      d.hidden = !a;
-      if (!a) return;
-      d.style.left = `${(a.x * 0.5 + 0.5) * 100}%`; d.style.top = `${(-a.y * 0.5 + 0.5) * 100}%`;
-      d.firstChild.style.transform = `rotate(${-a.a}rad)`;
-      d.lastChild.textContent = a.name;
-    });
   }
 
   save() { return { jobs: this.jobs, delivered: this.delivered, genDay: this.genDay }; }
