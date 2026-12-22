@@ -65,7 +65,7 @@ const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() 
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
-const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG;
+const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG || SP;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -8275,7 +8275,7 @@ const ZG_DRIFT = 2; // m/s: how fast someone comes at her in zero g (on foot it'
 function spineTick(dt) {
   const p = player;
   // the ride: gravity bleeds away as the car climbs toward the axis
-  if (XS.ride < XS.rideDur) { XS.ride += dt; const k = XS.ride / XS.rideDur; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
+  if (XS.ride < XS.rideDur) { XS.ride += dt; const k = XS.ride / XS.rideDur; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * .2 * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
     if (XS.ride >= XS.rideDur) { G.gravity = 0; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
       say('Zero g. My stomach arrives about a second after the rest of me.', 'Look up to rise, look down to sink. Hold sprint to thrust. Everything you push pushes back.');
       hint(COARSE ? 'Look up or down and move to float · SPRINT thrusts' : 'Look up or down and move to float · hold Shift to thrust', 7); objective('The hub window · the Cordon docks · the foundry'); } }
@@ -8302,7 +8302,7 @@ function spineTick(dt) {
   // the world in the windows turns with the Spine: nothing to do, it's all co-rotating. The cargo drifts; the metal floats.
   for (const c of XS.cargo) { c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.position.y = c.y0 + Math.sin(G.t * .3 + c.ph) * .4; }
   for (const m of XS.melt) { m.a += dt * m.sp; m.b += dt * m.sp * .7; m.m.position.set(Math.cos(m.a) * m.r, 9 + Math.sin(m.b) * m.r * .6, -113 + Math.sin(m.a) * m.r * .5); m.m.scale.setScalar(1 + Math.sin(G.t * 3 + m.r) * .06); }
-  XS.forge.intensity = 26 + Math.sin(G.t * 9) * 3;
+  XS.forge.intensity = 13 + Math.sin(G.t * 9) * 1.5;
   for (const f of XS.floaters) { f.h.root.position.set(f.x + Math.sin(G.t * .2 + f.ph) * .6, f.y + Math.sin(G.t * .3 + f.ph) * .5, f.z); f.h.root.rotation.set(Math.sin(G.t * .17 + f.ph) * .4, f.ph + G.t * .05, Math.cos(G.t * .13 + f.ph) * .3); f.h.pose(floatPose(G.t, f.ph), 3, dt); }
   if (G.zeroG) {
     if (!XS.seen.window && p.z < -6 && p.x < -6) { XS.seen.window = 1; say('From the axis the Floor is everywhere. Fields over my head, reservoirs under my feet, the lightline close enough to warm my face.', 'Six hundred thousand people, all of them standing on the outside of the same circle, all of them looking in at me.'); }
@@ -9919,6 +9919,7 @@ const QB_CTX = {
   get cap1() { return cap1; },
   get countLine() { return countLine; },
   get capEl() { return capEl; },
+  get queue() { return queue; },
   get capCur() { return capCur; }, set capCur(v) { capCur = v; },
   get say() { return say; },
   get flushStale() { return flushStale; },
@@ -9934,6 +9935,7 @@ const QB_CTX = {
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
   get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; },
+  get TOUCH() { return TOUCH; },
   get facingVec() { return facingVec; },
   get spark() { return spark; },
   get PUFF_TEX() { return PUFF_TEX; },
@@ -9955,6 +9957,7 @@ const QB_CTX = {
   get mwSealDone() { return mwSealDone; },
   get HBS() { return HBS; },
   get glow() { return glow; },
+  get WEIGHT() { return WEIGHT; },
   get item() { return item; },
   get ATMO() { return ATMO; },
   get hbFilter() { return hbFilter; },

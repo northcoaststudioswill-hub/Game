@@ -89,5 +89,13 @@ module.exports = {
   'tg-cockpit': ['Old spaceship cockpit, soft electronic hum, slow quiet instrument ticks, occasional gentle radar blip, faint radio static, continuous', 14, 1, .45, true],
   'tg-bay': ['Large cold metal hangar bay inside a small spaceship, low echoing hum, chain hoist creaking and clinking softly, air vents, continuous', 14, 1, .5, true],
   'tg-clink': ['Ceramic mug sliding slightly and clinking against another on a metal shelf', 1, 3, .5],
-  'tg-fit': ['Tool being clipped into a metal rack, ratchet strap clicking tight, satisfying final snap', 1.6, 1, .8]
+  'tg-fit': ['Tool being clipped into a metal rack, ratchet strap clicking tight, satisfying final snap', 1.6, 1, .8],
+  // ---- the Spine
+  'sp-lift': ['Inside a tall elevator car climbing a very long shaft, smooth electric motor hum, soft rhythmic passing of girders whooshing by, faint rattle, continuous', 12, 1, .5, true],
+  'sp-arrive': ['Elevator car slowing to a stop, soft brake sigh, pleasant two-note arrival chime, then heavy doors sliding open into a large airy hall', 4, 1, .8],
+  'sp-hub': ['Huge bright airy transit hall in a space station, gentle air flow, distant soft echoes, faint cloth flutter, a far away chime, no voices, calm, continuous', 14, 1, .5, true],
+  'sp-docks': ['Large spacecraft hangar in zero gravity, low hum, distant metal clanks echoing, soft pneumatic hisses, a power tool far away, no voices, continuous', 14, 1, .5, true],
+  'sp-foundry': ['Molten metal suspended in strong magnetic fields, deep pulsing electric throb, low roaring heat, soft crackle, continuous', 14, 1, .6, true],
+  'sp-jet': ['One short soft puff of compressed gas from a space suit thruster', .7, 3, .5],
+  'sp-push': ['Boots pushing off a padded wall, soft thud with a slight metal ring, then a whoosh of cloth', 1, 3, .6]
 };

@@ -422,6 +422,7 @@ const M = {
     ['Everything out there goes round once every two minutes. Wait, and it all comes back.', '[quietly]'],
     ['Up the stair. The floor stops having windows in it.', '[quietly] [dry]'] ],
   spine: [
+    ['Look up to rise, look down to sink. Hold sprint to thrust. Everything you push pushes back.', '[quietly]'],
     ['Zero g. My stomach arrives about a second after the rest of me.', '[dry]'],
     ['Push off the wall. In here a wall is just a floor you haven\'t used yet.', '[dry]'],
     ['From the axis the Floor is everywhere. Fields over my head, reservoirs under my feet, the lightline close enough to warm my face.', '[quietly] [awe]'],

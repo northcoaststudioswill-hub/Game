@@ -726,3 +726,16 @@ Same rooms, same terminals, same crew. It was dark boxes and flat green panels.
 - **Sound**: `tg-hum`, `tg-mess`, `tg-kettle`, `tg-cockpit`, `tg-bay`, `tg-clink`, `tg-fit`. **Voice**: group `tug`, 72 lines (the crate, the lessons, her bunk, relics, the galley, letters home, skills).
 - **Fixed on the way**: a side room's wall could run on through the room next door (`holesOf` in 06b).
 - **Phone**: typically 87 draws and 174k triangles, 180 and 355k at worst.
+
+### The Spine, brought up to the same level (22 Dec)
+Same rooms, same float, same fight. It was black walls with a white bar for a window.
+- **One light, from the side.** The lightline runs past the windows and everything on this side of the glass is lit by it. Behind it the Floor wraps all the way round: fields over her head, reservoirs under her feet.
+- **The car**: half a tram, half a lift. Red seats with belts, girders going past, a dial over the door from FLOOR to AXIS. The hand-straps hang when she gets on, and by the top they don't know which way to.
+- **The hub** is padded on all six sides, with rails wherever a hand might want one, the post in nets, a departures board, and a tea bar bolted to the wall.
+- **The docks**: four real cutters on arms, with rings round their middles. She can fly round one now, not through it. Racks of helmets, netted stores, loose cargo.
+- **The foundry**: three wound rings holding the melt, and a die in the end wall with a beam coming out of it, white at the wall and dull red by the far end.
+- **Sound**: `sp-lift`, `sp-arrive`, `sp-hub`, `sp-docks`, `sp-foundry`, `sp-jet`, `sp-push`. **Voice**: group `spine`, 20 lines.
+- **Phone**: typically 238 draws and 331k triangles, 310 and 518k at worst: as heavy as the Landing. The Floor's street trees and houses are no longer drawn from up here (176k triangles nobody could see).
+
+### Meridian between missions (22 Dec)
+The street was already done for Medals. Voice only: group `city`, and group `looks` for the things she stops to look at in every chapter, the Ox included.
