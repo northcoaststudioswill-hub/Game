@@ -299,7 +299,7 @@ export class Courier {
       }
       for (const { job, c } of this.doorDrops()) {
         const s = c.home.door.stand; if (!job.hot || !job.cold) offer(score(s, 1.6) + 0.42, { label: `Knock for ${this.first(job.to)}`, act: () => this._knock(c, s) });
-        offer(score(s, 1.6) + 0.35, { label: `Leave ${the(job.item)} at ${c.name}’s door`, act: () => { const o = this.complete(job, false); G.sound.click(); G.toast(`Left on the step at ${c.home.name}. ${this.first(job.to)} will find it.${o.broke ? ' There’ll be some of it to find.' : ''}`); } });
+        offer(score(s, 1.6) + 0.35, { label: `Leave ${the(job.item)} at ${c.name}’s door`, act: () => { G.life?.ilse.knock(); const o = this.complete(job, false); G.sound.click(); G.toast(`Left on the step at ${c.home.name}. ${this.first(job.to)} will find it.${o.broke ? ' There’ll be some of it to find.' : ''}`); } });
       }
       for (const j of bag) if ((j.sign || j.turn || j.quiet || j.piece) && !j.anon) { const c = this.byId(j.to); if (c.home && !c.stopped && c.state === 'inside') offer(score(c.home.door.stand, 1.6) + 0.42, { label: `Knock for ${this.first(j.to)}`, act: () => this._knock(c, c.home.door.stand) }); }
     }

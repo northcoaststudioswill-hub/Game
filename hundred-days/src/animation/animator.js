@@ -28,6 +28,7 @@ import { twoBoneIK, plantFoot } from './ik.js';
 import { makeRng } from '../core/rng.js';
 
 const D2R = Math.PI / 180;
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _tgt = new THREE.Vector3(), _off = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _e = new THREE.Euler();
 const DELAY = {
   hips: 0, spine1: 0, spine2: 0.02, chest: 0.035, neck: 0.06, head: 0.085, clav: 0.03,
@@ -48,8 +49,21 @@ function prepare(clip) {
   vals.hp = clip.keys.map((k) => k.s.hp || [0, 0, 0]);
   vals.rot = clip.keys.map((k) => k.s.rot || [0, 0, 0]);
   const num = (name) => clip.keys.map((k) => k.s[name] ?? 0);
-  clip._prep = { joints: [...joints], vals, seat: num('seat'), lie: num('lie'), times: clip.keys.map((k) => k.t) };
+  clip._prep = { joints: [...joints], vals, seat: num('seat'), lie: num('lie'), air: clip.keys.some((k) => k.s.air) ? num('air') : null, times: clip.keys.map((k) => k.t), hands: handPaths(clip) };
   return clip._prep;
+}
+
+/** The hands' paths through space (clips.js: at, aim, fing, along): where a key says nothing, the hand is free. */
+function handPaths(clip) {
+  let out = null;
+  for (const sd of ['L', 'R']) {
+    const says = (k) => k.s.at?.[sd] || k.s.along?.[sd] !== undefined;
+    if (!clip.keys.some(says)) continue;
+    const near = (i, f) => { for (let d = 0; d < clip.keys.length; d++) for (const j of [i - d, i + d]) { const v = clip.keys[j]?.s[f]?.[sd]; if (v !== undefined) return v; } return null; };
+    const list = (f) => (clip.keys.some((k) => k.s[f]?.[sd]) ? clip.keys.map((_, i) => near(i, f)) : null);
+    (out ||= {})[sd] = { w: clip.keys.map((k) => (says(k) ? 1 : 0)), at: list('at'), aim: list('aim'), fing: list('fing'), along: clip.keys.some((k) => k.s.along?.[sd] !== undefined) ? clip.keys.map((_, i) => near(i, 'along')) : null };
+  }
+  return out;
 }
 
 /** Short-lived [x, y, z] triples, handed out in rotation: a pose uses under two hundred and is done with them at once. */
@@ -89,6 +103,7 @@ export function sampleClip(clip, time, overlap = true) {
   out.rot = sampleChannel(P.vals.rot, k, eu, clip.loop);
   out.seat = P.seat[k] + (P.seat[Math.min(P.seat.length - 1, k + 1)] - P.seat[k]) * eu;
   out.lie = P.lie[k] + (P.lie[Math.min(P.lie.length - 1, k + 1)] - P.lie[k]) * eu;
+  if (P.air) out.air = Math.max(0, P.air[k] + (P.air[Math.min(P.air.length - 1, k + 1)] - P.air[k]) * eu);
   const ka = clip.keys[k], kb = clip.keys[Math.min(clip.keys.length - 1, k + 1)];
   const addW = (map, name, w) => { if (name) map[name] = (map[name] || 0) + w; };
   addW(out.face, ka.s.face || 'neutral', 1 - eu); addW(out.face, kb.s.face || 'neutral', eu);
@@ -97,6 +112,11 @@ export function sampleClip(clip, time, overlap = true) {
   for (const sd of ['L', 'R']) {
     const na = ka.s.ik?.[sd], nb = kb.s.ik?.[sd];
     if (na || nb) out.ik[sd] = { name: na || nb, w: (na ? 1 - eu : 0) + (nb ? eu : 0) };
+    const h = P.hands?.[sd], k2 = Math.min(clip.keys.length - 1, k + 1);
+    if (h) {
+      const w = h.w[k] + (h.w[k2] - h.w[k]) * eu;
+      if (w > 0) (out.at ||= {})[sd] = { w, abs: !!clip.abs, up: !!clip.upper && !clip.abs, p: h.at && sampleChannel(h.at, k, eu, clip.loop), aim: h.aim && sampleChannel(h.aim, k, eu, clip.loop), fing: h.fing && sampleChannel(h.fing, k, eu, clip.loop), d: h.along ? h.along[k] + (h.along[k2] - h.along[k]) * eu : null };
+    }
   }
   return out;
 }
@@ -345,6 +365,10 @@ export class Animator {
     // --- collision correction ---
     if (this.correct) this.stats.worst = resolveContacts(ch, 3);
     else this.stats.worst = 0;
+    // hands that have somewhere to be: after the arms have been kept out of the body, layer by layer
+    if (P?.at) this._place(P.at, 1 - fw);
+    if (A.at) this._place(A.at, fw * (1 - ow));
+    if (O?.at) this._place(O.at, ow);
     // legs may have been nudged: re-plant feet
     if (this.ik && lie < 0.5 && this.correct && !this.env.loose) this._footIK(A, P, fw, 1 - lie, true);
 
@@ -355,7 +379,7 @@ export class Animator {
     // props from clips
     const propRec = O && ow > 0.5 ? this.overlay.clip : this.base.clip;
     const pr = O && ow > 0.5 ? O.prop : A.prop;
-    this.props = { L: pr?.L ?? null, R: pr?.R ?? null };
+    this.props = { L: pr?.L ?? null, R: pr?.R ?? null, B: pr?.B ?? null };
     void propRec;
 
     // --- secondary motion ---
@@ -382,6 +406,33 @@ export class Animator {
     ch.group.updateMatrixWorld(true);
     updateProxies(ch);
     ch.pushout?.update();
+  }
+
+  /** Put the palms where a clip says, and turn the hands so that what they hold points where it should. */
+  _place(rec, w) {
+    if (w < 0.01) return;
+    const ch = this.char, B = ch.rig.bones, root = ch.group.matrixWorld, k = ch.M.H / 1.72;
+    // small habits are written for someone standing: seated, they go down with the chest
+    let sit = 0; if (rec.R?.up || rec.L?.up) { sit = _off.setFromMatrixPosition(B.chest.matrixWorld).applyMatrix4(_m.copy(root).invert()).y - ch.M.Y.chest; if (sit > -0.12) sit = 0; }
+    const order = rec.R && rec.R.d !== null ? ['L', 'R'] : ['R', 'L']; // whoever holds the tool goes first
+    for (const sd of order) {
+      const h = rec[sd]; if (!h) continue;
+      const hand = B['hand_' + sd], up = B['upperArm_' + sd], lo = B['foreArm_' + sd], sock = ch.sockets['hand_' + sd].pos, W = w * h.w;
+      if (h.d !== null) { // on the other hand's tool
+        const o = sd === 'L' ? 'R' : 'L'; _z.set(0, 0, 1).transformDirection(B['hand_' + o].matrixWorld);
+        _tgt.copy(ch.sockets['hand_' + o].pos).applyMatrix4(B['hand_' + o].matrixWorld).addScaledVector(_z, h.d);
+      } else { const s = h.abs ? 1 : k; _tgt.set(h.p[0] * s, h.p[1] * s + (h.up ? sit : 0), h.p[2] * s).applyMatrix4(root); _z.set(0, 0, 0); if (h.aim) _z.fromArray(h.aim).transformDirection(root); }
+      // the hand's own turn first, then the arm that carries it there (twice: turning moves the wrist)
+      hand.getWorldQuaternion(_q0);
+      if (h.aim && h.d !== null) _z.fromArray(h.aim).transformDirection(root);
+      if (h.fing && _z.lengthSq() > 0.1) { _y.fromArray(h.fing).transformDirection(root).negate(); _y.addScaledVector(_z, -_y.dot(_z)).normalize(); _x.crossVectors(_y, _z); _q1.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); }
+      else if (_z.lengthSq() > 0.1) { _x.set(0, 0, 1).applyQuaternion(_q0); _q1.setFromUnitVectors(_x, _z).multiply(_q0); }
+      else _q1.copy(_q0);
+      _q0.slerp(_q1, W);
+      _off.copy(sock).applyQuaternion(_q0);
+      twoBoneIK(up, lo, hand, _tgt.sub(_off), -1, W);
+      lo.getWorldQuaternion(_q1).invert(); hand.quaternion.copy(_q1.multiply(_q0)); hand.updateMatrixWorld(true);
+    }
   }
 
   /** Persona and condition: posture, breathing, tremble, damage. Degrees, applied multiplicatively. */

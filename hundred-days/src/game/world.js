@@ -764,8 +764,8 @@ export class District {
     for (let i = 0; i < this.lamps.length; i++) {
       const l = this.lamps[i];
       const margin = reserve - l.death;
-      const lit = margin < 0 ? 0 : margin < 0.012 ? (Math.sin(this.time * 9 + l.phase * 7) > 0.3 ? 1 : 0.15) : 1;
-      if (!lit) this.lampsOut++;
+      const lit = l.dark ? 0 : margin < 0 ? 0 : margin < 0.012 ? (Math.sin(this.time * 9 + l.phase * 7) > 0.3 ? 1 : 0.15) : 1;
+      if (!lit && !l.dark) this.lampsOut++; // (dark: waiting for the night watch and her pole, life/)
       if (lit !== l.lit) {
         l.lit = lit; dirty = true;
         this.bulbAttr.setX(i, lit === 1 ? 1 : lit > 0 ? 0.25 : 0); this.bulbAttr.needsUpdate = true;

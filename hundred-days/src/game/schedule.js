@@ -20,12 +20,12 @@
 import { personOf } from './cast.js';
 
 export const SCHEDULES = {
-  worker: [[0, 'home'], [6.4, 'recharge'], [7.4, 'stand:workbench:work'], [10.2, 'stand:repair:repair'], [12, 'seat:bench'], [13, 'stand:workbench:work'], [17.4, 'social:tavern'], [21, 'home']],
-  merchant: [[0, 'home'], [6.8, 'recharge'], [7.8, 'stand:stall:idle'], [12.5, 'social:market'], [13.3, 'stand:stall:idle'], [18.4, 'social:tavern'], [21.6, 'home']],
+  worker: [[0, 'home'], [6.4, 'recharge'], [7.4, 'stand:workbench:work'], [10.2, 'stand:repair:repair'], [12, 'seat:bench'], [13, 'stand:workbench:work'], [16.4, 'wander'], [17.6, 'social:tavern'], [21, 'home']],
+  merchant: [[0, 'home'], [6.6, 'recharge'], [7.5, 'stand:stall:idle'], [12.5, 'social:market'], [13.3, 'stand:stall:idle'], [18.4, 'social:tavern'], [21.6, 'home']],
   scholar: [[0, 'home'], [7.3, 'stand:lectern:read'], [9.8, 'seat:bench:read'], [12, 'wander'], [13, 'seat:bench:read'], [15, 'recharge'], [16, 'social'], [19.8, 'home']],
   soldier: [[0, 'home'], [6, 'recharge'], [7, 'patrol'], [11, 'stand:post:idle'], [15, 'patrol'], [19.5, 'social:tavern'], [22, 'home']],
-  nightwatch: [[0, 'patrol'], [3, 'stand:post:idle'], [6, 'recharge'], [7, 'home'], [15.5, 'social:tavern'], [18, 'stand:post:idle'], [21, 'patrol']],
-  elder: [[0, 'home'], [7.8, 'recharge'], [8.8, 'seat:bench'], [11.5, 'social'], [13.5, 'seat:bench'], [16.5, 'social'], [18, 'home']],
+  nightwatch: [[0, 'patrol'], [3, 'stand:post:idle'], [5, 'wander:lamps'], [6.4, 'recharge'], [7.3, 'home'], [15.5, 'social:tavern'], [17.5, 'wander:lamps'], [20.6, 'patrol']],
+  elder: [[0, 'home'], [7.8, 'recharge'], [8.8, 'seat:bench'], [10.4, 'wander'], [11.5, 'social'], [13.5, 'seat:draughts'], [16.5, 'social'], [18, 'home']],
   youth: [[0, 'home'], [7.6, 'wander'], [9, 'social'], [10.5, 'wander'], [12.6, 'recharge'], [13.4, 'wander'], [15, 'social:market'], [16.5, 'wander'], [18, 'social'], [20.2, 'home']],
   aristocrat: [[0, 'home'], [8.6, 'recharge'], [9.6, 'wander'], [11.5, 'social'], [14, 'seat:bench'], [15.5, 'wander'], [17, 'social:tavern'], [22, 'home']],
   outcast: [[0, 'seat:crate'], [7, 'wander'], [10.5, 'seat:crate'], [14, 'wander'], [16, 'seat:crate'], [22.5, 'recharge'], [23.5, 'seat:crate']],
@@ -48,11 +48,11 @@ export function describe(act) {
   switch (act.kind) {
     case 'home': return 'heading home';
     case 'recharge': return 'drawing wind at the Heartwell';
-    case 'seat': return act.group === 'mendseat' ? 'sitting down for five minutes at the Mender’s' : act.group === 'dobseat' ? 'minding the boat' : /seat$/.test(act.group) && act.group !== 'mendseat' ? 'sitting down before they’re tired' : act.group === 'crate' ? 'keeping to the corner' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
+    case 'seat': return act.group === 'mendseat' ? 'sitting down for five minutes at the Mender’s' : act.group === 'dobseat' ? 'minding the boat' : /seat$/.test(act.group) && act.group !== 'mendseat' ? 'sitting down before they’re tired' : act.group === 'crate' ? 'keeping to the corner' : act.group === 'draughts' ? 'at the draughts board' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
     case 'stand': return { workbench: 'at the workbench', repair: 'mending an engine', stall: 'minding the stall', post: 'standing watch', mendbench: 'working late at the Mender’s', lectern: 'reading at the lectern', lockgear: 'greasing the lock gear', eelstall: 'minding the eels', soupstall: 'stirring the soup', findstall: 'sorting what the canal brought', anvil: 'at the anvil', furnace: 'at the furnace', clockbench: 'mending a clock', washtub: 'at the washtub', mooring: 'watching the water', engine: 'having a look at the engine' }[act.group] || 'busy';
     case 'social': return act.group === 'tavern' ? 'at The Slack Spring' : { fishquay: 'on the Fish Quay', washlane: 'gossiping on Wash Lane', bridgefoot: 'looking at the bridge' }[act.group] || 'talking with friends';
     case 'ward': return 'resting at the Mender’s';
-    case 'wander': return 'taking a walk';
+    case 'wander': return act.group === 'lamps' ? 'seeing to the lamps' : 'taking a walk';
     case 'patrol': return 'on patrol';
     case 'ritual': return 'gathered at the Heartwell';
     case 'spot': return 'waiting';

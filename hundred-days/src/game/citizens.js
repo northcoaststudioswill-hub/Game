@@ -11,7 +11,9 @@ import * as THREE from 'three';
 import { Character } from '../character/character.js';
 import { Animator } from '../animation/animator.js';
 import { CLIPS } from '../animation/clips.js';
-import { PropRig } from '../lab/props.js';
+import '../animation/clips-life.js';
+import { dressWith } from './life/cut.js';
+import { HeldRig } from './life/held.js';
 import { makeRng } from '../core/rng.js';
 import { SCHEDULES, activityAt, parseActivity } from './schedule.js';
 
@@ -19,6 +21,7 @@ const TAU = Math.PI * 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const tmp = new THREE.Vector3();
 
+export { dressWith };
 export class Body {
   constructor(scene, dna, env, { lod = false } = {}) {
     this.scene = scene;
@@ -36,7 +39,7 @@ export class Body {
   _make(opts) {
     const char = new Character(this.dna, opts);
     const anim = new Animator(char, { env: this.env });
-    const props = new PropRig(char);
+    const props = new HeldRig(char);
     char.group.visible = false;
     this.scene.add(char.group);
     return { char, anim, props };
@@ -55,7 +58,7 @@ export class Body {
     const from = this.cur, to = on ? this.near : this.far;
     const b = from.anim.base;
     to.anim.play(b.name, { fade: 0, from: b.t });
-    if (from.anim.overlay) to.anim.setOverlay(from.anim.overlay.name, 0);
+    to.anim.overlay = null; if (from.anim.overlay?.target > 0) { to.anim.setOverlay(from.anim.overlay.name, 0); to.anim.overlay.t = from.anim.overlay.t; to.anim.overlay.w = 1; }
     to.anim.look = from.anim.look;
     to.anim.env = from.anim.env;
     from.char.group.visible = false;
@@ -67,7 +70,8 @@ export class Body {
   }
   setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
   play(name, opts) { this.anim.play(name, opts); }
-  overlay(name, fade = 0.4) { if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
+  /** cover: what the arms do when nothing else is asked of them (an umbrella in the rain; life/manner.js). */
+  overlay(name, fade = 0.4) { if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
   sync() { if (this.env.floor) this.pos.y = this.env.floor(this.pos.x, this.pos.z); const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
@@ -108,6 +112,8 @@ export class Citizen {
     this.speed = 1.2;
     this.radius = 0.27;
     this.recharged = false;
+    this.doing = null; // what they are at between the story's scenes (life/)
+    this.pace = 1;
   }
 
   get pos() { return this.body.pos; }
@@ -122,6 +128,8 @@ export class Citizen {
     this.actKey = act.key; this.act = act;
     if (act.kind === 'home' && this.home) return this._goInside(true);
     const target = this._chooseTarget(act);
+    if (target?.trip) { this.body.setVisible(true); return this.game.life.start(this, target.trip, true); }
+    this.chosen = target?.chosen || null;
     if (!target) { this._wanderNow(); return; }
     this.body.setVisible(true);
     if (target.station) {
@@ -143,17 +151,19 @@ export class Citizen {
 
   /* ---------------- running down and being helped ---------------- */
 
-  runDown() {
+  /** already: they were down before (a loaded game), so nobody watches them fall. */
+  runDown(already = false) {
     this._release(); this.env.surfaceY = 0;
     this.path = null;
     this.state = 'rundown';
     this.body.overlay(null);
-    this.body.play('collapse', { fade: 0.3 });
+    this.body.play('windDown', already ? { fade: 0, from: 5.6 } : { fade: 0.35 });
+    if (!already) this.game.life?.fell(this);
   }
   revive() {
     if (this.state !== 'rundown') return;
     this.state = 'getup';
-    this.body.play('getUp', { fade: 0.7 });
+    this.body.play('rise', { fade: 0.15 });
   }
 
   /** Run to a point (races). speedK scales the nominal run speed. */
@@ -178,6 +188,7 @@ export class Citizen {
   release() { this.busy = false; this.body.overlay(null, 0.4); if (this.state === 'hold' || this.state === 'idle') { this.state = 'idle'; this.timer = 0; } this.actKey = null; }
 
   _release() {
+    this.game.life?.drop(this);
     if (this.claim) { this.claim.occupant = null; this.claim = null; }
     this.gather = null;
     this.body.overlay(null);
@@ -189,20 +200,20 @@ export class Citizen {
     const W = this.world, indoors = this.game.rooms?.target(this, act);
     if (indoors !== undefined) return indoors;
     const freeStation = (group) => {
-      const list = W.stations.filter((s) => s.group === group && !s.occupant);
+      const list = [...W.stations, ...(this.game.life?.places || [])].filter((s) => s.group === group && !s.occupant);
       if (!list.length) return null;
       // prefer near, with some randomness so benches spread out
       list.sort((a, b) => a.pos.distanceTo(this.pos) * (0.6 + this.rng.next()) - b.pos.distanceTo(this.pos) * (0.6 + this.rng.next()));
       return list[0];
     };
     if (act.kind === 'recharge') { const s = freeStation('stool'); return s && { station: s }; }
-    if (act.kind === 'seat') { const s = freeStation(act.group === 'bench' ? 'bench' : act.group); return s && { station: s }; }
+    if (act.kind === 'seat') { const s = (act.group === 'draughts' && this.game.life?.wet ? null : freeStation(act.group)) || (act.group === 'draughts' ? freeStation('bench') : null); return s && { station: s }; }
     if (act.kind === 'stand') { const s = freeStation(act.group); return s && { station: s }; }
     if (act.kind === 'social') {
       const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id) && !g.zone) && g.slots.some((s) => !s.occupant));
       if (!spots.length) return null;
       // join circles that already have people first
-      spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5);
+      spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5 + this._draw(b) - this._draw(a));
       const g = spots[0], slot = g.slots.find((s) => !s.occupant);
       return { slot, gather: g };
     }
@@ -211,9 +222,12 @@ export class Citizen {
       return free.length ? { slot: free[0], gather: null } : null;
     }
     if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: (s.approach || s.pos).clone() } : s.kind ? { station: s } : { slot: s, gather: null }; }
-    if (act.kind === 'patrol') return { point: W.randomPoint(this.rng, this) };
+    const out = (act.kind === 'patrol' || act.kind === 'wander') && this.game.life?.outing(this, act); if (out) return out;
     return { point: W.randomPoint(this.rng, this) };
   }
+
+  /** How much a circle of people draws this one: friends in it, or somebody they don't speak to. */
+  _draw(g) { const m = this.game.life?.manner; if (!m) return 0; let k = 0; for (const s of g.slots) if (s.occupant?.dna) k += m.feud(this, s.occupant) ? -6 : m.tied(this, s.occupant) ? 1.2 : 0; return k; }
 
   /** Begin a new activity from wherever the citizen is now. */
   begin(act) {
@@ -229,10 +243,13 @@ export class Citizen {
   _goTo(act) {
     if (act.kind === 'home') {
       if (!this.home) return this._wanderNow();
+      this.game.life?.manner.homeward(this);
       return this._walk(this.home.door.stand, () => this._enterHome());
     }
     const t = this._chooseTarget(act);
     if (!t) return this._wanderNow();
+    if (t.trip) return this.game.life.start(this, t.trip);
+    this.chosen = t.chosen || null;
     if (t.station) { this.claim = t.station; t.station.occupant = this; return this._walk(t.station.approach, () => this._turnTo(t.station.yaw, () => this._arriveStation(t.station, act))); }
     if (t.slot) { this.claim = t.slot; t.slot.occupant = this; this.gather = t.gather; return this._walk(t.slot.pos, () => this._turnTo(t.slot.yaw, () => this._arriveSlot())); }
     this._walk(t.point, () => { this.state = 'idle'; this.timer = act.kind === 'patrol' ? this.rng.range(2, 5) : this.rng.range(3, 9); this.body.play('idle'); });
@@ -242,12 +259,14 @@ export class Citizen {
     this._walk(this.world.randomPoint(this.rng, this), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
   }
 
-  _walk(dest, then) {
+  /** run: jog there instead, at this share of a run. */
+  _walk(dest, then, run = 0) {
     this.path = this.world.path(this.pos.clone(), dest.clone());
     this.then = then;
     this.state = 'walk';
-    if (this.body.anim.base?.name !== 'walk') this.body.play('walk', { fade: 0.3, from: this.rng.next() });
-    this.speed = this.body.anim.strideLength('walk') / this.body.anim.clipDur(CLIPS.walk);
+    const gait = run ? 'run' : 'walk';
+    if (this.body.anim.base?.name !== gait) this.body.play(gait, { fade: 0.3, from: this.rng.next() });
+    this.speed = (this.body.anim.strideLength(gait) / this.body.anim.clipDur(CLIPS[gait])) * (run || 1);
   }
 
   _turnTo(yaw, then) { this.state = 'turn'; this.turnYaw = yaw; this.then = then; if (this.body.anim.base?.name !== 'idle') this.body.play('idle', { fade: 0.3 }); }
@@ -264,7 +283,7 @@ export class Citizen {
       this.body.pos.copy(s.pos); this.body.yaw = s.yaw;
       const seatedClip = act.kind === 'recharge' ? 'recharge' : 'sit';
       this.seatedClip = seatedClip;
-      if (instant) { this.state = 'seated'; this.body.play(seatedClip, { fade: 0, from: this.rng.next() * 4 }); if (act.clip === 'read') this.body.overlay('read', 0); return; }
+      if (instant) { this.state = 'seated'; this.body.play(seatedClip, { fade: 0, from: this.rng.next() * 4 }); if (act.clip === 'read') this.body.overlay('read', 0); this.game.life?.settle(this, s, act, true); return; }
       this.state = 'sitdown'; this.body.play('sitDown', { fade: 0.25 });
       return;
     }
@@ -272,6 +291,7 @@ export class Citizen {
     this.state = 'station';
     this.body.play(act.clip && CLIPS[act.clip] && !CLIPS[act.clip].upper ? act.clip : 'idle', { fade: instant ? 0 : 0.35, from: this.rng.next() * 2 });
     if (act.clip && CLIPS[act.clip]?.upper) this.body.overlay(act.clip, instant ? 0 : 0.5);
+    this.game.life?.settle(this, s, act, instant);
   }
 
   _arriveSlot(instant = false) {
@@ -312,9 +332,9 @@ export class Citizen {
   startChat(player) {
     this.chatWith = player;
     this.chatPrev = this.state;
-    if (['walk', 'idle', 'turn', 'social', 'station'].includes(this.state) && this.claim?.kind !== 'seat') {
+    if (['walk', 'idle', 'turn', 'social', 'station', 'rest', 'escort'].includes(this.state) && this.claim?.kind !== 'seat') {
       if (this.state === 'walk') this._chatGait = this.body.anim.base?.name;
-      if (this.state === 'walk' || this.state === 'turn') this.body.play('idle', { fade: 0.3 });
+      if (this.body.anim.base?.name !== 'idle') this.body.play('idle', { fade: 0.3 });
       this.state = 'chat';
     }
   }
@@ -322,6 +342,7 @@ export class Citizen {
     this.chatWith = null;
     this.body.overlay(null);
     if (this.state === 'chat') {
+      if (this.doing && !this.busy && this.game.life.resume(this)) return;
       if (this.chatPrev === 'station' || this.chatPrev === 'social') { this.state = this.chatPrev; if (this.chatPrev === 'station') this._arriveStation(this.claim, this.act); else this._arriveSlot(); }
       // sent somewhere by a story, a race or a quarrel: carry on walking there
       else if (this.busy && this.chatPrev === 'walk' && this.path?.length) { this.state = 'walk'; this.body.play(this._chatGait || 'walk', { fade: 0.3 }); }
@@ -336,10 +357,11 @@ export class Citizen {
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
     const want = this.wantAt(ctx.hour);
-    if (want !== this.actKey && !this.chatWith && !this.busy && this.state !== 'rundown' && this.state !== 'getup') {
+    if (want !== this.actKey && !this.chatWith && !this.busy && !(this.doing?.R && ctx.fast < 10 && !this.game.events.override(this, ctx.hour)) && // (a small event is let finish; the story isn't kept waiting)
+      this.state !== 'rundown' && this.state !== 'getup') {
       // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
       if (ctx.fast >= 10) this.placeForHour(ctx.hour);
-      else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state)) this.begin(parseActivity(want));
+      else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state) && !(this.state === 'station' && this.doing?.phase === 'stop' && this.doing.a.lamps)) this.begin(parseActivity(want));
     }
     if (this.state === 'inside') return;
     const B = this.body;
@@ -359,6 +381,7 @@ export class Citizen {
         if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) {
           this.state = 'seated'; B.play(this.seatedClip, { fade: 0.35 });
           if (this.act?.clip === 'read') B.overlay('read', 0.6);
+          if (this.claim) this.game.life?.settle(this, this.claim, this.act || {});
         }
         break;
       case 'standup':
@@ -384,6 +407,8 @@ export class Citizen {
       case 'exit': this._stepWalk(dt, ctx, true); break;
       case 'seated': if (this.gather && !this.chatWith) this._stepSocial(dt, ctx); break;
       case 'social': if (this.gather) this._stepSocial(dt, ctx); break;
+      case 'rest': this.timer -= dt; if (this.timer <= 0) this.game.life.manner.rested(this); break;
+      case 'escort': this.game.life.manner.escort(this, dt, ctx); break;
       case 'getup':
         if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) { B.play('idle', { fade: 0.3 }); this.state = 'idle'; this.timer = 0; this.actKey = null; }
         break;
@@ -404,15 +429,7 @@ export class Citizen {
       }
     }
     if (this._waveT > 0) { this._waveT -= dt; if (this._waveT <= 0) B.overlay(null, 0.4); }
-    // looking: at the player when near or chatting, else at the conversation
-    const L = B.anim.look;
-    const pl = ctx.player;
-    const dp = pl.pos.distanceTo(B.pos);
-    if (this.chatWith) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(1, L.weight + dt * 3); }
-    else if (dp < 2.6 && this.state !== 'seated' || dp < 1.8) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(0.85, L.weight + dt * 2); }
-    else if (this.act?.kind === 'ritual' && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).set(0, 3.55, 0); L.weight = Math.min(1, L.weight + dt * 2); }
-    else if (this.gather && (this.state === 'social' || this.state === 'seated')) { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(this.gather.center.y + 1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
-    else L.weight = Math.max(0, L.weight - dt * 1.5);
+    this.game.life.manner.look(this, dt, ctx);
   }
 
   _stepWalk(dt, ctx, noAvoid = false) {
@@ -437,6 +454,7 @@ export class Citizen {
     // someone the courier is just about to speak to has noticed, and lets her catch up
     if (!this.busy && this.game.prompt?.who === this) { this.heed = Math.min(1, (this.heed || 0) + dt * 4); } else if (this.heed) this.heed = Math.max(0, this.heed - dt * 1.5);
     if (this.heed) k *= 1 - 0.8 * this.heed;
+    if (!this.busy) k *= this.pace; // people move a little slower as the reserve falls
     B.anim.base.speed = Math.max(0.5, k);
     const step = Math.min(dist, this.speed * k * dt);
     B.pos.addScaledVector(tmp.normalize(), step);
@@ -469,9 +487,12 @@ export class Citizen {
       g._tick = ctx.frame;
       g.t = (g.t || 0) - dt;
       const members = g.slots.map((s) => s.occupant).filter((o) => o && (o.state === 'social' || o.state === 'seated') && !o.chatWith);
-      if (g.t <= 0 || !members.includes(g.speaker)) { g.speaker = members.length > 1 ? members[Math.floor(Math.random() * members.length)] : null; g.t = 3 + Math.random() * 4; }
+      if (g.t <= 0 || !members.includes(g.speaker)) { g.speaker = members.length > 1 ? members[Math.floor(Math.random() * members.length)] : null; g.t = 3 + Math.random() * 4; g.t0 = ctx.frame; }
     }
     const alone = g.slots.filter((s) => s.occupant).length < 2;
-    this.body.overlay(alone ? null : g.speaker === this ? 'talk' : 'listen', 0.6);
+    if (this.fid) return; // a cap straightened, a watch looked at: that first
+    const life = this.game.life.manner;
+    if (g.speaker === this) { if (this._talks !== g.t0) { this._talks = g.t0; this._gest = life.gesture(null, this); } } 
+    this.body.overlay(alone ? null : g.speaker === this ? this._gest || 'talk' : this.pos.x > 500 ? 'listen' : life.listens(this), 0.6);
   }
 }
