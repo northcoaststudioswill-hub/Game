@@ -4974,6 +4974,195 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.earT > 0) G.earT -= dt; var ear = G.earT > 0 ? Math.max(0.03, 1 - G.earT / 6.5) : 1;
     if (AC && muffle) muffle.frequency.value = (22000 - 21300 * k) * (G.slowT > 0 ? 0.08 : 1) * (ear < 1 ? Math.pow(ear, 2) : 1) + (ear < 1 ? 250 : 0);
   }
+  // ================= THE LOOK II (agent/look): lighting, water, fire, smoke, atmosphere =================
+  // Everything here only draws; it changes no rules. One tick (lookTick, called from frame) drives:
+  //   - a soft fill light and an exposure that follow the night: warm while the lamps burn, red when the power dies,
+  //     teal under water, cold moonlight for the plunge. You can always read the room.
+  //   - failing fixtures that arc and spit sparks; red emergency lamps that really light the corridor
+  //   - fire that lights its surroundings, with flames, embers and smoke that gathers under the ceiling
+  //   - blasts: a white flash, a fireball, flung debris, a scorch mark, dust shaken from the ceiling, lingering haze
+  //   - the underwater view (wobble, murk, caustics, shafts: src/post.js) and mist where the sea jets in
+  // Low graphics tiers get fewer particles and no extra light; nothing here is needed to play.
+  var LOOK = { expo: 1, smokeK: 0, fireK: 0, flashT: 0, flashK: 0, srcs: [], deb: [], scorch: [], moteT: 0, v: new THREE.Vector3(), v2: new THREE.Vector3() };
+  LOOK.fill = new THREE.HemisphereLight(0xFFD9A8, 0x1A2430, 0.3); scene.add(LOOK.fill);
+  LOOK.key = new THREE.PointLight(0xFFB060, 0, 26, 1.5); scene.add(LOOK.key); // the blast's flash; the plunge's moonlight
+  LOOK.sky = new THREE.Color(); LOOK.gnd = new THREE.Color(); LOOK.fogC = new THREE.Color(); LOOK.c1 = new THREE.Color();
+  function lookRate() { return [0.3, 0.6, 1, 1.3][NH_GFX.tier] || 1; }
+  // ---- soft particles: one draw call each for dark (smoke, dust, steam) and bright (flame, embers, bubbles)
+  function lookPuffs(n, additive) {
+    var g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 4)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+    var m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { scale: { value: 400 } },
+      vertexShader: 'attribute vec4 aCol; attribute float aSize; uniform float scale; varying vec4 vCol; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); float px = aSize * scale / max(0.25, -mv.z); vCol = aCol; vCol.a *= smoothstep(0.25, 1.1, -mv.z) * min(1.0, 480.0 / max(px, 1.0)); gl_PointSize = min(px, 480.0); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec4 vCol; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(vCol.rgb, vCol.a * a * a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' });
+    var pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = additive ? 4 : 3; ship.add(pts);
+    return { n: n, i: 0, pts: pts, pos: pos, col: col, sz: sz, P: new Array(n), live: 0 };
+  }
+  LOOK.dark = lookPuffs(380, false); LOOK.glow = lookPuffs(420, true);
+  // o: { dk, x, y, z (deck coords), vx, vy, vz, life, s0, s1 (size at birth, at death), r, g, b, a, drag, lift, in (fade-in share) }
+  function lookPuff(S, o) {
+    var i = S.i = (S.i + 1) % S.n, D = DECKS[o.dk]; o.t = 0; o.y0 = D.y; o.top = D.open ? 99 : D.H - 0.12; o.drag = o.drag == null ? 1 : o.drag; o.lift = o.lift || 0; o.vx = o.vx || 0; o.vy = o.vy || 0; o.vz = o.vz || 0; o['in'] = o['in'] || 0.12; S.P[i] = o;
+  }
+  function lookPuffTick(S, dt, dkNow, all) {
+    var live = 0;
+    for (var i = 0; i < S.n; i++) {
+      var o = S.P[i]; if (!o) { continue; } o.t += dt; var u = o.t / o.life;
+      if (u >= 1) { S.P[i] = null; S.col[i * 4 + 3] = 0; S.pos[i * 3 + 1] = -999; continue; }
+      var k = Math.max(0, 1 - dt * o.drag); o.vx *= k; o.vz *= k; o.vy = o.vy * k + o.lift * dt;
+      o.x += o.vx * dt; o.z += o.vz * dt; o.y += o.vy * dt;
+      if (o.y > o.top) { o.y = o.top; if (o.vy > 0) { o.vx += (Math.random() - 0.5) * o.vy * 0.8; o.vz += (Math.random() - 0.5) * o.vy * 0.5; o.vy = 0; } } // it pools under the ceiling and spreads
+      if (o.y < 0.02 && o.vy < 0) { o.y = 0.02; o.vy = 0; }
+      S.pos[i * 3] = o.x; S.pos[i * 3 + 1] = o.y0 + o.y; S.pos[i * 3 + 2] = o.z; S.sz[i] = o.s0 + (o.s1 - o.s0) * u;
+      var a = (all || o.dk === dkNow) ? o.a * Math.min(1, u / o['in']) * Math.min(1, (1 - u) * (o.out || 1.6)) : 0;
+      S.col[i * 4] = o.r; S.col[i * 4 + 1] = o.g; S.col[i * 4 + 2] = o.b; S.col[i * 4 + 3] = a; live++;
+    }
+    S.live = live; S.pts.visible = live > 0; if (!live) return;
+    S.pts.geometry.attributes.position.needsUpdate = true; S.pts.geometry.attributes.aCol.needsUpdate = true; S.pts.geometry.attributes.aSize.needsUpdate = true;
+    S.pts.material.uniforms.scale.value = 0.5 * renderer.domElement.height / Math.tan(camera.fov * Math.PI / 360);
+  }
+  function lookRnd(a) { return (Math.random() - 0.5) * 2 * a; }
+  function lookSmoke(dk, x, y, z, n, sp, o) {
+    o = o || {}; for (var i = 0; i < n; i++) { var g = 0.1 + Math.random() * 0.08, w = o.warm || 0;
+      lookPuff(LOOK.dark, { dk: dk, x: x + lookRnd(0.3), y: y, z: z + lookRnd(0.3), vx: lookRnd(sp), vy: (o.up == null ? 0.8 : o.up) * (0.5 + Math.random()), vz: lookRnd(sp), life: (o.life || 14) * (0.6 + Math.random() * 0.8), s0: o.s0 || 0.8, s1: (o.s1 || 2.6) * (0.7 + Math.random() * 0.6), r: g + w * 0.25, g: g + w * 0.1, b: g * 0.95, a: o.a || 0.34, drag: o.drag || 1.2, lift: o.lift == null ? 0.25 : o.lift }); }
+  }
+  function lookDust(dk, x, y, z, n, sp, a) {
+    for (var i = 0; i < n; i++) { var g = 0.42 + Math.random() * 0.14; lookPuff(LOOK.dark, { dk: dk, x: x + lookRnd(0.4), y: y, z: z + lookRnd(0.4), vx: lookRnd(sp), vy: lookRnd(sp * 0.4), vz: lookRnd(sp), life: 4 + Math.random() * 5, s0: 0.4, s1: 1.4 + Math.random(), r: g, g: g * 0.93, b: g * 0.8, a: a || 0.2, drag: 1.6, lift: -0.12 }); }
+  }
+  function lookFlame(dk, x, y, z, n, big) {
+    for (var i = 0; i < n; i++) { var hot = Math.random(); lookPuff(LOOK.glow, { dk: dk, x: x + lookRnd(0.55 * big), y: y + Math.random() * 0.2, z: z + lookRnd(0.55 * big), vx: lookRnd(0.3), vy: 1.1 + Math.random() * 1.2, vz: lookRnd(0.3), life: 0.45 + Math.random() * 0.45, s0: (0.55 + Math.random() * 0.4) * big, s1: 0.12, r: 1, g: 0.32 + hot * 0.4, b: 0.05 + hot * 0.12, a: 0.5, drag: 0.6, lift: 1.2, 'in': 0.2 }); }
+  }
+  function lookEmbers(dk, x, y, z, n, sp) {
+    for (var i = 0; i < n; i++) lookPuff(LOOK.glow, { dk: dk, x: x + lookRnd(0.4), y: y, z: z + lookRnd(0.4), vx: lookRnd(sp), vy: 0.6 + Math.random() * sp, vz: lookRnd(sp), life: 0.8 + Math.random() * 1.6, s0: 0.05, s1: 0.02, r: 1, g: 0.6, b: 0.2, a: 1, drag: 0.8, lift: 0.5 });
+  }
+  // ---- debris: one instanced mesh, flung by a blast, bouncing to rest
+  LOOK.debN = 44; LOOK.debM = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ color: 0x3A3028 }), LOOK.debN); LOOK.debM.frustumCulled = false; LOOK.debM.visible = false; LOOK.debDummy = new THREE.Object3D();
+  (function () { var z = new THREE.Matrix4().makeScale(0, 0, 0); for (var i = 0; i < LOOK.debN; i++) LOOK.debM.setMatrixAt(i, z); })();
+  function lookDebris(dk, x, z, n, pow) {
+    var D = DECKS[dk]; if (LOOK.debM.parent !== D.group) { D.group.add(LOOK.debM); LOOK.deb.length = 0; } LOOK.debM.visible = true; n = Math.min(LOOK.debN, Math.round(n * Math.max(0.4, lookRate())));
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, sp = pow * (0.3 + Math.random() * 0.9); LOOK.deb[(LOOK.debI = ((LOOK.debI || 0) + 1) % LOOK.debN)] = { x: x, y: 0.2 + Math.random() * 0.6, z: z, vx: Math.cos(a) * sp, vy: 1.5 + Math.random() * pow * 0.7, vz: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6, wx: lookRnd(12), wy: lookRnd(12), sx: 0.06 + Math.random() * 0.22, sy: 0.03 + Math.random() * 0.06, sz: 0.06 + Math.random() * 0.3, t: 0, dk: dk, top: D.H - 0.1 }; }
+  }
+  function lookDebrisTick(dt) {
+    if (!LOOK.debM.visible) return; var any = false, d = LOOK.debDummy;
+    for (var i = 0; i < LOOK.debN; i++) { var p = LOOK.deb[i]; if (!p) continue; p.t += dt; any = true;
+      if (!p.rest) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.wx * dt; p.ry += p.wy * dt;
+        if (p.y > p.top) { p.y = p.top; p.vy = -Math.abs(p.vy) * 0.3; }
+        if (p.z < 0.7 || p.z > 19.3) { p.vz *= -0.4; p.z = Math.max(0.7, Math.min(19.3, p.z)); }
+        if (p.y < p.sy) { p.y = p.sy; if (Math.abs(p.vy) < 1.2) { p.rest = true; p.rx = 0; } else { p.vy = -p.vy * 0.35; p.vx *= 0.6; p.vz *= 0.6; p.wx *= 0.5; p.wy *= 0.5; } } }
+      var k = p.t > 40 ? Math.max(0, 1 - (p.t - 40) / 3) : 1; if (k <= 0) { LOOK.deb[i] = null; k = 0; }
+      d.position.set(p.x, p.y, p.z); d.rotation.set(p.rx, p.ry, 0); d.scale.set(p.sx * k, p.sy * k, p.sz * k); d.updateMatrix(); LOOK.debM.setMatrixAt(i, d.matrix); }
+    LOOK.debM.instanceMatrix.needsUpdate = true; if (!any) LOOK.debM.visible = false;
+  }
+  // ---- a blast, seen: flash, fireball, debris, scorch, smoke that stays
+  LOOK.scorchT = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(0,0,0,.9)'); g2.addColorStop(0.5, 'rgba(8,6,4,.6)'); g2.addColorStop(1, 'rgba(10,8,6,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
+  function lookBlast(b) {
+    var E = G.ezra, D = DECKS[b.dk], here = b.dk === E.deck, d = here ? Math.hypot(E.x - b.x, E.z - b.z) : 99, near = Math.max(0, 1 - d / 26), R = lookRate();
+    // dust comes off the ceiling all through the hull
+    if (!DECKS[E.deck].open) for (var i = 0; i < Math.round(10 * R); i++) lookDust(E.deck, E.x + lookRnd(5), DECKS[E.deck].H - 0.15, E.z + lookRnd(3), 1, 0.3, here ? 0.22 : 0.14);
+    LOOK.srcs.push({ dk: b.dk, x: b.x, z: b.z, t: 0, life: 75, k: 1, kind: 'blast' });
+    var sc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 20), new THREE.MeshBasicMaterial({ map: LOOK.scorchT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); sc.rotation.x = -Math.PI / 2; sc.position.set(b.x, 0.045, b.z); sc.renderOrder = 2; D.group.add(sc); LOOK.scorch.push(sc);
+    if (!here) return;
+    LOOK.flashT = 1; LOOK.flashK = 0.35 + 0.65 * near; LOOK.key.color.setRGB(1, 0.72, 0.4); LOOK.keyAt = { dk: b.dk, x: b.x, y: 0.9, z: b.z };
+    lookPuff(LOOK.glow, { dk: b.dk, x: b.x, y: 0.7, z: b.z, life: 0.3, s0: 4, s1: 11, r: 1, g: 0.92, b: 0.75, a: 1, 'in': 0.04 });
+    for (var j = 0; j < Math.round(30 * R); j++) { var a = Math.random() * 6.283, sp = 2 + Math.random() * 8; lookPuff(LOOK.glow, { dk: b.dk, x: b.x, y: 0.5 + Math.random() * 0.5, z: b.z, vx: Math.cos(a) * sp, vy: lookRnd(2.5), vz: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.7, s0: 1.2, s1: 3.2 + Math.random() * 2, r: 1, g: 0.5 + Math.random() * 0.3, b: 0.12, a: 0.8, drag: 4, lift: 1.5, 'in': 0.08 }); }
+    lookEmbers(b.dk, b.x, 0.6, b.z, Math.round(46 * R), 5);
+    lookSmoke(b.dk, b.x, 0.7, b.z, Math.round(46 * R), 5.5, { life: 24, s0: 1.2, s1: 3.6, a: 0.5, drag: 2.0, up: 1.2, warm: 0.3 });
+    lookDebris(b.dk, b.x, b.z, 40, 7);
+  }
+  var lookBlow0 = blowBomb; blowBomb = function (b) { var r = lookBlow0(b); try { lookBlast(b); } catch (e) {} return r; };
+  var lookWall0 = blowWall; blowWall = function (dk, x, z) { var r = lookWall0(dk, x, z); try { if (r && G && dk === G.ezra.deck) { lookDust(dk, x, 0.9, z, Math.round(16 * lookRate()), 2.6, 0.3); lookDebris(dk, x, z, 14, 4); } } catch (e) {} return r; };
+  // a burst pipe throws steam as well as water
+  var lookPipe0 = pipeBurst; pipeBurst = function () { var n0 = JETS.length, r = lookPipe0(); try { var J = JETS[JETS.length - 1]; if (J && JETS.length > n0) LOOK.srcs.push({ dk: J.dk, x: J.x, z: J.z, t: 0, life: J.life, k: 0, kind: 'steam' }); } catch (e) {} return r; };
+  // ---- the water's surface: moving glints in the colour of whatever light is left, so rising water always shows
+  LOOK.glint = { value: new THREE.Color(0.5, 0.4, 0.28) };
+  ORDER.forEach(function (k) { var W = DECKS[k].water; if (!W || !W.material || !W.material.onBeforeCompile) return; var base = W.material.onBeforeCompile;
+    W.material.onBeforeCompile = function (sh) { base(sh); sh.uniforms.uGlint = LOOK.glint; if (sh.fragmentShader.indexOf('uniform float uT;') < 0) return;
+      sh.fragmentShader = sh.fragmentShader.replace('uniform float uT;', 'uniform float uT; uniform vec3 uGlint;').replace('#include <dithering_fragment>',
+        '{ vec3 vdL = normalize(cameraPosition - vWp); float frL = 0.25 + 0.75 * pow(1.0 - clamp(vdL.y, 0.0, 1.0), 2.0); float g1 = sin(vWp.x * 4.7 + uT * 0.9 + sin(vWp.z * 3.1 - uT * 0.7) * 1.6) * sin(vWp.z * 5.9 - uT * 1.1 + sin(vWp.x * 2.3 + uT * 0.5) * 1.6); float g2 = sin((vWp.x + vWp.z) * 9.0 + uT * 1.6) * sin((vWp.x - vWp.z) * 7.0 - uT * 1.2);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.42, 0.78, 0.74), 0.65); gl_FragColor.rgb += uGlint * (pow(max(g1, 0.0), 5.0) * 0.7 + pow(max(g1 * 0.6 + g2 * 0.4, 0.0), 9.0) * 0.9) * frL; gl_FragColor.rgb += uGlint * 0.05; }\n#include <dithering_fragment>'); };
+    W.material.needsUpdate = true; });
+  function lookReset() { LOOK.srcs.length = 0; LOOK.deb.length = 0; LOOK.debM.visible = false; LOOK.scorch.forEach(function (m) { if (m.parent) m.parent.remove(m); }); LOOK.scorch.length = 0; LOOK.dark.P.fill(null); LOOK.glow.P.fill(null); LOOK.dark.col.fill(0); LOOK.glow.col.fill(0); LOOK.flashT = 0; LOOK.keyAt = null; LOOK.gRef = G; }
+  function lookTick(subm, dt) {
+    if (!G || !G.ezra) return; if (LOOK.gRef !== G) lookReset();
+    var E = G.ezra, dk = E.deck, D = DECKS[dk], t = G.t, R = lookRate(), cine = G.cine, plg = cine && cine.kind === 'plunge', T = plg ? cine.t : 0, post = NH_POST.enabled, live = G.running || !!cine;
+    var keyOn = NH_GFX.tier >= 1; if (LOOK.key.visible !== keyOn) LOOK.key.visible = keyOn; // Low: no extra light, the fill does the flash
+    var under = G.underK || 0, dead = 0, lamps = D.lamps || []; lamps.forEach(function (L) { if (L.dead) dead++; });
+    var dark = D.open ? 0 : Math.max(D.powerOut ? 1 : 0, lamps.length ? dead / lamps.length : 0);
+    // ---- failing fixtures: lamps standing in water spit sparks; dead ones arc now and then
+    if (live && !D.open && !plg) lamps.forEach(function (L) {
+      if (L.arcT > 0) { L.arcT -= dt; if (L.arcT > 0) { L.l.color.setRGB(0.75, 0.86, 1); L.l.intensity = 2.5 + Math.random() * 2.5; } else L.l.color.set(L.dead ? 0xB0281E : L.color); return; }
+      if (Math.abs(L.x - E.x) > 22) return; var wet = depthAt(dk, L.x, t) > 0.15;
+      if (L.dead ? Math.random() < dt * 0.09 : (wet && Math.random() < dt * 0.5)) { L.arcT = 0.07 + Math.random() * 0.1; sparks(dk, L.x, L.z || 10, 5 + Math.round(8 * R)); }
+    });
+    // ---- red emergency lamps carry the corridor once the power is out
+    if (D.emerg && D.powerOut) D.emerg.forEach(function (l, i) { l.distance = 22; l.intensity = 1.5 + Math.sin(t * 2.2 + i * 2.1) * 0.55; });
+    // ---- fires: light, flame, embers, smoke
+    var fireK = 0;
+    function fireAt(x, z, k, big, light) {
+      var d = Math.hypot(E.x - x, E.z - z); fireK = Math.max(fireK, k * Math.max(0, 1 - d / 20));
+      if (light) { light.distance = 15; light.position.y = 1.0; light.intensity = k * (5.5 + Math.sin(t * 11 + x) * 1.2 + Math.random() * 1.6); }
+      if (!live || d > 30) return;
+      if (Math.random() < dt * 34 * R * k) lookFlame(dk, x, 0.1, z, 1 + (R > 0.9 ? 1 : 0), big);
+      if (Math.random() < dt * 5 * R * k) lookEmbers(dk, x, 0.5, z, 1, 1.4);
+      if (Math.random() < dt * 3.2 * R * k) lookSmoke(dk, x, 1.0, z, 1, 0.5, { life: 12, s0: 0.7, s1: 2.6, a: 0.3, warm: 0.5 });
+    }
+    BLAST_FIRES.forEach(function (F) { if (F.dk !== dk) return; var k = Math.max(0, Math.min(1, 1 - Math.max(0, F.t - F.life + 8) / 8)); if (!F.lookOn) { F.lookOn = 1; F.fl.forEach(function (c) { c.material.blending = THREE.AdditiveBlending; c.material.opacity = 0.4; }); LOOK.srcs.push({ dk: F.dk, x: F.x, z: F.z, t: 0, life: F.life, k: 0.55, kind: 'fire' }); } fireAt(F.x, F.z, k, 1, F.light); });
+    if (dk === 'B' && FIRE.group.visible && G.evDone && G.evDone.fire === 1) { FIRE.flames.forEach(function (f, i) { if (i % 2 === 0) fireAt(f.position.x, f.position.z, 1, 1.3, null); }); if (!LOOK.galley) { LOOK.galley = 1; LOOK.srcs.push({ dk: 'B', x: 70, z: 7, t: 0, life: 9999, k: 0.6, kind: 'galley' }); } }
+    LOOK.fireK += (fireK - LOOK.fireK) * Math.min(1, dt * 4);
+    // ---- smoke and steam sources; how thick the haze is where Ezra stands
+    var hz = 0;
+    for (var si = LOOK.srcs.length - 1; si >= 0; si--) { var S = LOOK.srcs[si]; if (live) S.t += dt;
+      if (S.kind === 'galley' && !(G.evDone && G.evDone.fire === 1)) S.life = Math.min(S.life, S.t + 20);
+      if (S.t > S.life) { LOOK.srcs.splice(si, 1); if (S.kind === 'galley') LOOK.galley = 0; continue; } if (S.dk !== dk) continue;
+      var sd = Math.hypot(E.x - S.x, E.z - S.z), age = Math.min(1, S.t / 2.5) * Math.min(1, (S.life - S.t) / (S.life * 0.45)), drowned = depthAt(dk, S.x, t, S.z) > 0.9 ? 0.3 : 1;
+      hz = Math.max(hz, S.k * age * drowned * Math.pow(Math.max(0, 1 - sd / 30), 1.3));
+      if (!live || sd > 34) continue;
+      if (S.kind === 'blast' && S.t < 40 && Math.random() < dt * 2.6 * R * drowned) lookSmoke(dk, S.x + lookRnd(1.2), 0.3, S.z + lookRnd(1.2), 1, 0.7, { life: 16, s0: 0.8, s1: 3, a: 0.3, warm: 0.15 });
+      if (S.kind === 'steam' && Math.random() < dt * 16 * R) { var g = 0.72 + Math.random() * 0.16; lookPuff(LOOK.dark, { dk: dk, x: S.x + lookRnd(0.2), y: D.H - 0.2 - Math.random() * 0.5, z: S.z + lookRnd(0.2), vx: lookRnd(1.8), vy: -0.4 - Math.random(), vz: lookRnd(1.8), life: 2.5 + Math.random() * 2.5, s0: 0.3, s1: 1.6 + Math.random(), r: g, g: g + 0.03, b: g + 0.05, a: 0.2, drag: 1.5, lift: 0.5 }); }
+    }
+    LOOK.smokeK += (hz - LOOK.smokeK) * Math.min(1, dt * 1.5);
+    // ---- mist where the sea jets in through the hull, and where it pours down a stair
+    if (live && SPRAY.jets[dk] && R > 0.5) SPRAY.jets[dk].forEach(function (j) { if (!j.core.visible || Math.abs(j.x - E.x) > 16 || Math.random() > dt * 9) return; lookPuff(LOOK.dark, { dk: dk, x: j.x + lookRnd(0.15), y: j.y, z: j.z + j.dir * 0.6, vx: lookRnd(0.6), vy: lookRnd(0.3), vz: j.dir * (1.5 + Math.random() * 2) * j.pow, life: 0.9 + Math.random() * 0.8, s0: 0.15, s1: 0.9 + Math.random() * 0.5, r: 0.74, g: 0.86, b: 0.9, a: 0.24, drag: 1.4, lift: -0.8 }); });
+    // ---- dust in the light of the working lamps
+    if (live && R >= 1 && !D.open && !subm && (LOOK.moteT -= dt) <= 0) { LOOK.moteT = 0.07; var ok = lamps.filter(function (L) { return !L.dead && Math.abs(L.x - E.x) < 9 && !D.powerOut; }), Lm = ok[Math.floor(Math.random() * ok.length)];
+      if (Lm) lookPuff(LOOK.glow, { dk: dk, x: Lm.x + lookRnd(0.9), y: 0.5 + Math.random() * (D.H - 0.7), z: (Lm.z || 10) + lookRnd(0.9), vx: lookRnd(0.05), vy: -0.03 - Math.random() * 0.04, vz: lookRnd(0.05), life: 3 + Math.random() * 3, s0: 0.022, s1: 0.022, r: 1, g: 0.85, b: 0.6, a: 0.55, drag: 0, 'in': 0.3, out: 3 }); }
+    // ---- the plunge: stay able to see. Moonlight through the water, the sea closing over the lens, bubbles
+    var wetK = under;
+    // (the old shot held the camera still in the world while the hull rolled and sank, so within two seconds the lens
+    // had gone through the deck into the dark between decks. Now it rides with the deck and keeps its own horizon:
+    // the corridor stands up around it.)
+    if (plg && cine.cam) { if (LOOK.pC !== cine) { LOOK.pC = cine; ship.updateMatrixWorld(); LOOK.pCam = ship.worldToLocal(cine.cam.clone()); LOOK.pAim = ship.worldToLocal((cine.look || cine.cam).clone()); }
+      var psh = Math.min(1, T / 2) * (1 - Math.max(0, T - 6) / 3) * 0.06; LOOK.v.copy(LOOK.pCam); ship.updateMatrixWorld(); ship.localToWorld(LOOK.v);
+      camera.position.set(LOOK.v.x + lookRnd(psh), LOOK.v.y + lookRnd(psh), LOOK.v.z + lookRnd(psh)); camera.up.set(0, 1, 0); LOOK.v2.copy(LOOK.pAim); ship.localToWorld(LOOK.v2); if (cine.look) LOOK.v2.lerp(cine.look, 0.3); camera.lookAt(LOOK.v2); camera.rotateZ(-Math.min(0.22, T * 0.03)); }
+    if (plg) { wetK = Math.max(0, Math.min(1, (T - 4.2) / 1.3)); G.underK = Math.max(G.underK || 0, wetK); $('under').style.opacity = wetK * 0.3;
+      LOOK.keyAt = null; LOOK.key.color.setRGB(0.62, 0.86, 1); LOOK.key.distance = 34; LOOK.key.intensity = 0.5 + wetK * 0.7; LOOK.key.position.copy(camera.position); LOOK.key.position.y += 1.2;
+      if (wetK > 0 && Math.random() < dt * 60 * R) { LOOK.v.copy(camera.position); LOOK.v2.set(lookRnd(1), lookRnd(1), -1.2 - Math.random() * 3).applyQuaternion(camera.quaternion); LOOK.v.add(LOOK.v2); ship.worldToLocal(LOOK.v); lookPuff(LOOK.glow, { dk: 'A', x: LOOK.v.x, y: LOOK.v.y - DECKS.A.y, z: LOOK.v.z, vx: lookRnd(0.3), vy: 1 + Math.random(), vz: lookRnd(0.3), life: 1.2 + Math.random(), s0: 0.03 + Math.random() * 0.05, s1: 0.06, r: 0.6, g: 0.85, b: 0.95, a: 0.7, drag: 0.2 }); }
+    } else if (subm && post) $('under').style.opacity = 0.22 + (1 - G.breath) * 0.55;
+    // ---- the blast flash: a hard key light and a jump in exposure that falls away
+    if (LOOK.flashT > 0) { LOOK.flashT = Math.max(0, LOOK.flashT - dt * 1.7); var fk = LOOK.flashT * LOOK.flashT * LOOK.flashK; if (LOOK.keyAt && !plg) { var KA = LOOK.keyAt; LOOK.key.distance = 26; LOOK.key.intensity = (DECKS[KA.dk].group.visible ? 1 : 0) * 42 * fk; LOOK.v.set(KA.x, KA.y, KA.z); DECKS[KA.dk].group.localToWorld(LOOK.v); LOOK.key.position.copy(LOOK.v); } }
+    else if (!plg) LOOK.key.intensity = 0;
+    var flashE = LOOK.flashT * LOOK.flashT * LOOK.flashK;
+    // ---- fill light and exposure follow the night
+    var sky = LOOK.sky, gnd = LOOK.gnd, fi, ex;
+    if (D.open && !plg) { sky.setRGB(0.6, 0.72, 1); gnd.setRGB(0.1, 0.12, 0.16); fi = 0.22; ex = 1.05; }
+    else { sky.setRGB(1, 0.84, 0.62).lerp(LOOK.c1.setRGB(1, 0.3, 0.22), dark * 0.9); gnd.setRGB(0.16, 0.15, 0.17).lerp(LOOK.c1.setRGB(0.06, 0.15, 0.27), dark); fi = 0.34 + dark * 0.26; ex = 1.06 + dark * 0.22; }
+    if (wetK > 0) { sky.lerp(LOOK.c1.setRGB(0.36, 0.9, 0.82), wetK); gnd.lerp(LOOK.c1.setRGB(0.04, 0.2, 0.24), wetK); fi += (0.62 - fi) * wetK; ex += (1.1 - ex) * wetK; }
+    if (plg) { var pk = Math.min(1, T / 1.5); sky.lerp(LOOK.c1.setRGB(0.55, 0.78, 1), pk * 0.7); fi += (0.75 - fi) * pk; ex += (1.2 - ex) * pk; var deep = Math.max(0, Math.min(1, (T - 6.4) / 1.8)); fi *= 1 - deep * 0.6; ex *= 1 - deep * 0.45; } // and at the end she takes the light down with her
+    if (LOOK.fireK > 0) { sky.lerp(LOOK.c1.setRGB(1, 0.5, 0.18), LOOK.fireK * 0.6); fi += LOOK.fireK * 0.35; }
+    if (flashE > 0) { sky.lerp(LOOK.c1.setRGB(1, 0.8, 0.55), Math.min(1, flashE)); fi += flashE * 3; }
+    var q = Math.min(1, dt * 3); LOOK.fill.color.lerp(sky, q); LOOK.fill.groundColor.lerp(gnd, q); LOOK.fill.intensity += (fi - LOOK.fill.intensity) * (flashE > 0.05 ? 1 : q);
+    LOOK.glint.value.copy(LOOK.fill.color).multiplyScalar(Math.min(1.3, 0.25 + LOOK.fill.intensity * 0.75)); if (!dark && !D.open) LOOK.glint.value.multiplyScalar(1.5);
+    LOOK.expo += (ex - LOOK.expo) * Math.min(1, dt * 1.2); var exNow = LOOK.expo * (1 + flashE * 2.2);
+    NH_POST.exposure = exNow; renderer.toneMappingExposure = 0.96 * exNow;
+    // ---- fog: underwater murk you can still see through; smoke haze that thickens toward the blast
+    NH_POST.under = post ? wetK : 0; NH_POST.caustics = NH_GFX.tier >= 2 ? 1 : 0.45;
+    var uw = NH_POST.underColor; uw[0] = 0.03 + 0.04 * dark; uw[1] = 0.21 - 0.07 * dark; uw[2] = 0.22 - 0.04 * dark; NH_POST.underReach = 0.15;
+    if (wetK > 0) { LOOK.fogC.setRGB(uw[0], uw[1], uw[2]); scene.fog.color.lerp(LOOK.fogC, wetK); if (!cine || plg) { scene.fog.near = 9 * (1 - wetK) + 0.5 * wetK; scene.fog.far = (plg ? 60 : 42) * (1 - wetK) + (post ? 17 : 10) * wetK; } SHAFTS.mt.opacity = 0.11 * wetK; }
+    var sk = LOOK.smokeK * (1 - wetK); if (sk > 0.01 && !cine) { LOOK.fogC.setRGB(0.15, 0.125, 0.11).lerp(LOOK.c1.setRGB(0.42, 0.2, 0.07), Math.min(1, LOOK.fireK * 0.8)); scene.fog.color.lerp(LOOK.fogC, sk * 0.92); scene.fog.near += (0.8 - scene.fog.near) * sk; scene.fog.far += (11 - scene.fog.far) * sk; }
+    if (!STORM.flash && (wetK > 0 || sk > 0.01)) scene.background.copy(scene.fog.color);
+    lookPuffTick(LOOK.dark, live ? dt : 0, dk, !!cine); lookPuffTick(LOOK.glow, live ? dt : 0, dk, !!cine); if (live) lookDebrisTick(dt);
+  }
+  window.__look = { plunge: function () { plunge(); }, fire: function (dk, x, z) { blastFire(dk, x, z); }, fires: true,
+    state: function () { return { smokeK: LOOK.smokeK, fireK: LOOK.fireK, fill: LOOK.fill.intensity, fillRed: LOOK.fill.color.r - LOOK.fill.color.b, expo: LOOK.expo, flash: LOOK.flashT, key: LOOK.key.intensity, dark: LOOK.dark.live, glow: LOOK.glow.live, debris: LOOK.deb.filter(function (p) { return !!p; }).length, scorch: LOOK.scorch.length, srcs: LOOK.srcs.length, under: NH_POST.under }; } };
+  // ================= end THE LOOK II =================
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (G.slowT > 0) { G.slowT -= dt; dt *= G.slowT > 0.25 ? 0.25 : 0.25 + 0.75 * (1 - Math.max(0, G.slowT) / 0.25); if (G.slowT <= 0) document.body.classList.remove('slowmo'); } if (G.slowCd > 0) G.slowCd -= dt;
@@ -4988,7 +5177,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.running) { barkTick(dt); if (!TUT) thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); }
     var subm = G.running && !G.cap && depthAt(G.ezra.deck, G.ezra.x, G.t, G.ezra.z) - (G.ezra.sy || 0) / VIS > 1.5 && !airPocket();
     $('under').style.opacity = subm ? (0.55 + (1 - G.breath) * 0.35) : 0;
-    underTick(subm, dt);
+    underTick(subm, dt); lookTick(subm, dt);
     var desat = Math.max(0, Math.min(1, Math.max(0.6 - G.breath, 0) * 1.6 + Math.max(0, 0.4 - (G.warm == null ? 1 : G.warm)) * 1.2));
     var fk = (desat * 20 | 0); if (fk !== G.fk) { G.fk = fk; canvas.style.filter = G.bk && NH_GFX.tier >= 2 ? 'blur(' + (G.bk / 4).toFixed(2) + 'px)' : ''; } G.desat = desat;
     perfTick(now); poolTick(); SEA_T.value = now / 1000 * 1.6;

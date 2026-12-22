@@ -324,6 +324,25 @@ const CHECKS = [
     const r = await p.evaluate(() => [document.body.classList.contains('close'), window.__api.RUN().pace < 0.6]);
     if (r[0]) return 'soft-focus blur still on with less motion';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['look: a blast flashes, throws debris and leaves smoke; dark decks and the plunge stay lit', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '2' } }); await FLOOD.start(p);
+    const L = () => p.evaluate(() => window.__look.state()), J = JSON.stringify;
+    const s0 = await L(); if (!(s0.fill > 0.2 && s0.expo > 0.9 && s0.debris === 0)) return 'no fill light at the start ' + J(s0);
+    const bs = await p.evaluate(() => window.__api.BOMBS().map((q) => [q.dk, q.x, q.z])); if (!bs.length) return 'no devices to set off';
+    await FLOOD.tp(p, bs[0][1] + (bs[0][1] > 46 ? -9 : 9), bs[0][2], bs[0][0]); await wait(p, 400);
+    await p.evaluate(() => window.__api.blow(0)); await wait(p, 200);
+    const s1 = await L(); if (!(s1.debris > 0 && s1.glow > 0 && s1.scorch === 1 && s1.srcs > 0)) return 'the blast had no fireball, debris or scorch ' + J(s1);
+    await p.waitForFunction(() => { const s = window.__look.state(); return s.smokeK > 0.08 && s.dark > 0; }, null, { timeout: 40000 }).catch(() => {});
+    const s2 = await L(); if (!(s2.smokeK > 0.08 && s2.dark > 0)) return 'no smoke hanging after the blast ' + J(s2);
+    await p.evaluate(() => window.__api.spectacle('lights'));
+    await p.waitForFunction(() => { const G = window.__G(); return window.__DECKS[G.ezra.deck].powerOut && window.__look.state().fill > 0.5; }, null, { timeout: 40000 }).catch(() => {});
+    const s3 = await L(); if (!(s3.fill > 0.5 && s3.expo > 1.1)) return 'a deck with the power out is not lit to read ' + J(s3);
+    await p.evaluate(() => window.__look.plunge());
+    await p.waitForFunction(() => { const c = window.__G().cine; return !c || c.t > 5.6; }, null, { timeout: 120000 }).catch(() => {});
+    const s4 = await L(), uo = await p.evaluate(() => +document.getElementById('under').style.opacity);
+    if (!(s4.fill > 0.6 && s4.expo > 1.1 && uo < 0.5)) return 'the plunge is too dark ' + J(s4) + ' overlay ' + uo;
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
