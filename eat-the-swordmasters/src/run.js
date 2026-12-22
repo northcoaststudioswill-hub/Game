@@ -1,5 +1,7 @@
 // The shape of a run: what is in each room, which ways lead on, and what they give you. Shared by the game and the bots.
-import { SEATS, DEEP, STRANGERS, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
+import { SEATS, DEEP, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
+import { SPECIAL } from './goals.js';
+import { known, visitor, later } from './strangers.js';
 export const ROOMS = 3; // fights per floor before the master
 const COST = {
   skit: 1,
@@ -28,6 +30,7 @@ export const DOORS = {
   shell: { name: 'The nursery', gives: '+20 maximum health', desc: 'A fight among the eggs.' },
   stranger: { name: 'Someone is sitting there', gives: 'Hard to say', desc: 'They have not seen you yet.' },
   pool: { name: 'A quiet pool', gives: 'Heal most wounds, one art charge', desc: 'Nobody is there. You rest.' },
+  ...SPECIAL, // one kind of room each; only after a first ending (run.after)
 };
 export function waves(rnd, floor, room, door) {
   const P = POOL[floor],
@@ -64,14 +67,20 @@ export function waves(rnd, floor, room, door) {
 export function offers(rnd, run) {
   const a = ['hunt', 'elite', 'whet', 'shell'];
   if (!run.pooled) a.push('pool');
-  if (!run.metNow && (run.met || []).length < STRANGERS.length) a.push('stranger');
+  if (!run.metNow && known(run).length) a.push('stranger');
   const o = [rnd() < 0.5 ? 'hunt' : 'elite'];
   const r = a.filter((x) => x !== o[0]);
   while (o.length < 3) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
+  // after a first ending the last way is usually somewhere you have not been this hunt
+  const s = run.after ? Object.keys(SPECIAL).filter((k) => !(run.spec || []).includes(k)) : [];
+  if (s.length && rnd() < 0.8) o[2] = s[(rnd() * s.length) | 0];
+  // a door that is shut keeps what is behind it to itself. The first is always open
+  run.shut = run.tide >= 3 ? [1, 2] : [];
   return o;
 }
-export function claim(sim, door) {
+export function claim(sim, door, shut) {
   const p = sim.p;
+  if (shut) p.meter = Math.min(sim.meterCap, p.meter + 1);
   if (door === 'whet') p.whet = (p.whet || 0) + 1;
   if (door === 'shell') {
     p.max += 20;
@@ -92,10 +101,8 @@ export function seat(rnd, known = {}) {
     return L[(rnd() * L.length) | 0];
   });
 }
-export function stranger(rnd, run) {
-  const L = STRANGERS.filter((s) => !(run.met || []).includes(s.id));
-  return L[(rnd() * L.length) | 0];
-}
+// mem: who they remember you as (led.tide.met)
+export const stranger = (rnd, run, mem) => visitor(rnd, run, mem);
 // resolves a choice; returns an extra line of text when the outcome was not known in advance
 export function resolve(sim, run, fx, rnd) {
   const p = sim.p,
@@ -166,6 +173,8 @@ export function resolve(sim, run, fx, rnd) {
     case 'long':
       p.mut.long = 1;
       break;
+    default:
+      return later(sim, run, fx, rnd);
   }
   return null;
 }
