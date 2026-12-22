@@ -15,6 +15,10 @@ export const G = {
   uT: { value: 0 },
   uShCol: { value: C(0x1a1030) },
   uOut: { value: C(0x160c26) },
+  // a frame in one ink: everything with a body goes to this colour by this much (payoff.js, for a tenth of a second at most)
+  uSil: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // two places the big bodies open up in dots, so whoever is behind them can be seen: x, y, depth, radius
+  uSee: { value: [new THREE.Vector4(), new THREE.Vector4()] },
 };
 
 const VS = `varying vec3 vN,vV,vW;varying vec3 vC;
@@ -36,17 +40,18 @@ vC=aC;
 vC=vec3(1.);
 #endif
 gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FS = `uniform vec3 uCol,uShade,uRim,uFog,uL;uniform float uGloss,uFlash,uDot,uGlow,uAlpha;varying vec3 vN,vV,vW,vC;
-void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=dot(n,uL);
+export const FSU = `uniform vec3 uCol,uShade,uRim,uFog,uL;uniform float uGloss,uFlash,uDot,uGlow,uAlpha;uniform vec4 uSil;varying vec3 vN,vV,vW,vC;`,
+  FSM = `vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=dot(n,uL);
 vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(g)-.5);
 float lit=smoothstep(-.05,.05,d-.12+(.42-dt)*.55);
 vec3 b=uCol*vC,c=mix(uShade*mix(vec3(1.),vC,.75),b,lit);c=mix(c,b,uGlow);
 float f=1.-max(dot(n,vV),0.);c=mix(c,uRim,smoothstep(.66,.74,f)*step(-.35,d)*.75);
 float s=dot(n,normalize(uL+vV));c=mix(c,vec3(1.),smoothstep(uGloss,uGloss+.012,s));
-c=mix(c,vec3(1.),uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,uAlpha);}`;
+c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,uAlpha);`;
+const FS = FSU + `\nvoid main(){${FSM}}`;
 export function ink(col, o = {}) {
   const c = C(col);
-  return new THREE.ShaderMaterial({
+  const m = new THREE.ShaderMaterial({
     vertexShader: VS,
     fragmentShader: FS,
     defines: o.vc ? { VC: 1 } : {},
@@ -63,16 +68,19 @@ export function ink(col, o = {}) {
       uFog: G.uFog,
       uL: G.uL,
       uDot: G.uDot,
+      uSil: G.uSil,
     },
   });
+  m.ink = !o.alpha; // batch.js may draw it together with its neighbours
+  return m;
 }
-const outM = new THREE.ShaderMaterial({
+export const outM = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   uniforms: { uOut: G.uOut, uFog: G.uFog, uW: { value: 0.032 } },
   vertexShader: `uniform float uW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*normal)*uW;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
 });
-const shM = new THREE.ShaderMaterial({
+export const shM = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   side: THREE.DoubleSide,
@@ -384,7 +392,8 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
       );
     m.position.set(shape.x, 0.035, shape.z);
     m.rotation.y = shape.a0 || 0;
-    m.renderOrder = 2;
+    // where marks overlap, the one that lands first is on top
+    m.renderOrder = 2.9 - (((this.now || 0) + T) % 1000) / 1200;
     m.userData = { t: 0, T, key, end: 0 };
     m.frustumCulled = false;
     this.scene.add(m);
@@ -515,6 +524,7 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
     return m;
   }
   update(dt, Glint) {
+    this.now = (this.now || 0) + dt;
     const o = this.m4;
     this.pt.forEach((p, i) => {
       if (p.t < p.T) {

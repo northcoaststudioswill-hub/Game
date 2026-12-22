@@ -130,7 +130,7 @@ const waterMat = (kind) =>
         vertexShader: FLAT,
         fragmentShader: `varying vec2 v;uniform float uT,uSurge;uniform vec4 uImp[4];uniform vec3 a,b,c,uFog;float h(vec2 p){return sin(p.x*.55+uT*.5)+sin(p.y*.7-uT*.4+p.x*.2)+sin((p.x+p.y)*.36+uT*.3)+.6*sin(p.x*1.3-p.y*.9+uT*.7);}
 void main(){float e=length(v/vec2(${(ARENA.x + 1.3).toFixed(1)},${(ARENA.z + 1.3).toFixed(1)})),k,l,t,tn,rp=0.;
-for(int i=0;i<4;i++){float A=uT-uImp[i].z,L=length(v-uImp[i].xy)-5.-A*13.;rp+=uImp[i].w*exp(-A*1.3-L*L*.45)*step(A,4.);}
+for(int i=0;i<4;i++){float A=uT-uImp[i].z;if(A<4.){float L=length(v-uImp[i].xy)-5.-A*13.;rp+=uImp[i].w*exp(-A*1.3-L*L*.45);}}
 {${WATER[kind]}}vec3 q=mix(c,a,tn);q=mix(q,b,max(t,smoothstep(.3,.36,rp)*step(1.,e)));float an=atan(v.x,v.y),f=1.065+uSurge*(.09+.05*sin(an*23.+uT*2.)+.03*sin(an*41.-uT*3.));q=mix(q,b,smoothstep(f+.03,f-.01,e)*.9);q=mix(q,uFog,smoothstep(18.,52.,length(v)));gl_FragColor=vec4(q,1.);}`,
       }),
   );
@@ -450,7 +450,8 @@ export class World {
       g.add(m);
       return m;
     };
-    const sky = add(SKYG, skyMat(), -6);
+    // nearest first: whatever a body or the floor already covers is never painted twice
+    const sky = add(SKYG, skyMat(), 0.4);
     sky.position.set(0, 26, -74);
     sky.material.uniforms.a.value.set(P.fog);
     sky.material.uniforms.b.value.set(P.fog).lerp(C(id === 'deep' ? P.wave : 0xffffff), id === 'deep' ? 0.35 : 0.3);
@@ -459,9 +460,9 @@ export class World {
     wu.a.value.set(P.water);
     wu.b.value.set(P.wave);
     wu.c.value.set(P.water).multiplyScalar(0.78);
-    this.water = add(QUAD, wm);
+    this.water = add(QUAD, wm, 0.3);
     this.water.position.y = -0.7;
-    const side = add(EDGEG, edgeMat());
+    const side = add(EDGEG, edgeMat(), 0.25);
     side.scale.set(RX, 1, RZ);
     side.position.y = -0.385;
     side.material.uniforms.a.value.set(P.edge);
@@ -471,7 +472,7 @@ export class World {
     fu.b.value.set(P.line);
     fu.c.value.set(P.edge);
     fu.d.value.set(P.sh).lerp(C(0xffffff), 0.78);
-    const top = add(QUAD, fm, -1);
+    const top = add(QUAD, fm, 0.2);
     const S = D.sun,
       sm = sunMat(D.mouth ? 1 : 0);
     sm.uniforms.a.value.set(P.sun);

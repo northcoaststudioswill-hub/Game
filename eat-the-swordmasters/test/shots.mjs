@@ -12,7 +12,7 @@ const b = await chromium.launch({
   errs = [];
 p.on('pageerror', (e) => errs.push(e.stack.slice(0, 400)));
 p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 600)));
-await p.goto(new URL('../dist/index.html', import.meta.url).href);
+await p.goto(process.env.GAME || new URL('../dist/index.html', import.meta.url).href);
 await p.waitForTimeout(1200);
 // adv(n): advance n exact 1/60 s frames without waiting for the slow software renderer
 await p.evaluate(() => {

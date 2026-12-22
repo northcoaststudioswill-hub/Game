@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, Feet, clamp, lerp, damp, TAU, lathe, ball, bladeGeo, merge } from './gfx.js';
 import { GLINT } from './data.js';
+import { batch, unbatch } from './batch.js';
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math;
 const ease = (u) => u * u * (3 - 2 * u),
   out3 = (u) => 1 - Math.pow(1 - u, 3);
@@ -17,6 +18,7 @@ export class Rig {
     this.w = new THREE.Group();
     this.scene = scene;
     scene.add(this.g, this.w);
+    batch(this);
     this.mats = [];
     this.t = Math.random() * 9;
     this.v = V();
@@ -44,6 +46,7 @@ export class Rig {
     return t;
   }
   dispose() {
+    unbatch(this);
     this.scene.remove(this.g, this.w);
     // the materials share programs with every other body, so only the shapes are let go
     for (const q of [this.g, this.w]) q.traverse((o) => o.geometry && o.geometry.dispose());

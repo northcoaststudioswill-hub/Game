@@ -74,10 +74,12 @@ const cases = {
 for (const [n, s] of Object.entries(cases)) {
   const p = await open(b, { save: s }),
     r = await p.evaluate(async () => {
+      // nobody is playing, and somebody standing still in the trench can die before we have looked
+      const live = () => __ets.run && (__ets.sim.p.hp = Math.max(60, __ets.sim.p.hp));
       document.getElementById('b-cont').click();
-      adv(150, null, false);
+      adv(150, live, false);
       __ets.endIntro && __ets.panel === 'minfo' && __ets.endIntro();
-      adv(90, null, false);
+      adv(90, live, false);
       const G = __ets,
         q = G.sim.p;
       G.larder();

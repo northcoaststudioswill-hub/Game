@@ -3,6 +3,7 @@
 // Nothing here waits for anything: the cards decide when to move on, and any press ends the climb.
 import * as THREE from 'three';
 import { C, V, clamp, lerp, damp, TAU } from './gfx.js';
+import { unbatch } from './batch.js';
 import { Kit, spun, sword, box, orb, cyl, poly, disc, ribbon } from './kit.js';
 import { PAL } from './world.js';
 import { Squid, RIGS, INKCOL } from './rigs.js';
@@ -32,6 +33,7 @@ const ghostM = (col, wob) =>
     fragmentShader: `uniform vec3 c;varying float y;void main(){if(y>-.72)discard;gl_FragColor=vec4(c,1.);}`,
   });
 const ghost = (rig, m, order = 0) => {
+  unbatch(rig);
   for (const g of [rig.g, rig.w])
     g.traverse((o) => {
       if (!o.material) return;
@@ -343,6 +345,46 @@ export const SCENES = {
         S.you().kick(3);
       }
       S.look(-0.9 + 0.25 * t * 0.3, 1.15, lerp(5.2, 7.6, s) + (pt ? 3 : 0), pt ? 0 : 0.35, pt ? 0.4 : 1.15, 0);
+    };
+  },
+  // ------------------------------------------------ a sword nobody is using any more. d.k: which
+  found(S, i, d) {
+    if (i) return 'keep';
+    const { world: W, q } = S,
+      r = new Squid(S.scene, {}),
+      col = { needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[d.k] ?? 0x7de3ff;
+    r.setBlade(d.k);
+    r.g.visible = false;
+    r.w.children.forEach((c) => (c.visible = c === r.sword || (d.k === 'pair' && c === r.sword2)));
+    // it stands in the ground until you take it, so it is ours to place and not the body's
+    S.cast.push({ r: { update() {}, dispose: () => r.dispose(), g: r.g, w: r.w }, o: q });
+    W.hush(C(col).lerp(C(0xffffff), 0.25).getHex(), 1, 0xfff4dc);
+    W.sun.position.set(2.4, 6.4, -60);
+    W.sun.scale.setScalar(9);
+    S.fn = (t) => {
+      const pt = S.portrait(),
+        u = ease((t - 0.35) / 0.9),
+        up = 2.35 + 0.05 * sin(t * 2);
+      [r.sword, r.sword2].forEach((s, j) => {
+        if (j && d.k !== 'pair') return;
+        s.position.set(1.1 + j * 0.5, lerp(-1.6, up, u), 0.2 - j * 0.3);
+        s.rotation.set(PI + 0.04 * sin(t * 1.7), 0.5 + t * 0.35 * u, 0.14 - j * 0.3);
+        s.scale.setScalar(1.25);
+      });
+      if (S.once(0.4)) {
+        S.play('found');
+        W.impact(1.1, 0.2, 0.7);
+        S.fx.burst(1.1, 0.1, 0.2, 18, 0, TAU, 3, W.P.line, { up: 5, s: 0.11, T: 0.7 });
+      }
+      if (S.once(1.25)) {
+        S.fx.ring(1.1, 0.2, 0.3, 3.4, 0.6, 0xffffff, 0.3);
+        S.you().kick(4);
+      }
+      q.x = -1.2;
+      q.z = 0.5;
+      q.a = 1.2 - 0.35 * ease((t - 1) / 0.5);
+      q.st = 'free';
+      S.look(-0.5 + 0.05 * t, 1.2, 7.6 + (pt ? 8 : 0), 0.1, pt ? 0.2 : 1.45, 0);
     };
   },
   // ------------------------------------------------ the two of you, afterwards, looking at the water. d.e: the sim's own master

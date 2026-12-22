@@ -12,6 +12,13 @@ import * as A from './audio.js';
 import * as I from './input.js';
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
+import { Frame, DIR } from './frame.js';
+import { batch, unbatch, install } from './batch.js';
+import { see, seeFight } from './see.js';
+import { Pace } from './pace.js';
+import { Payoff } from './payoff.js';
+import * as B from './babble.js';
+import { dress } from './grow.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -41,6 +48,7 @@ const $ = (id) => document.getElementById(id),
 const sv = store.get(),
   opt = O.clean(sv.opt),
   still = () => O.still(opt);
+const pace = new Pace(1.5, devicePixelRatio || 1);
 const canvas = $('c'),
   R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -49,6 +57,7 @@ const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(36, 1, 0.5, 120),
   world = new World(scene),
   fx = new FX(scene);
+install(R, scene);
 let you = new Squid(scene),
   rigs = new Map(),
   echoes = new Map(),
@@ -63,11 +72,8 @@ let you = new Squid(scene),
   shake = 0,
   kick = V(),
   focus = V(0, 0, 0),
-  zoom = 1,
   cine = null,
   tut = null,
-  px = 1.5,
-  fps = 16,
   hudT = 0,
   shotM = [],
   ringM = new Map(),
@@ -77,6 +83,7 @@ let you = new Squid(scene),
   crowns = new Map(),
   paused = false,
   flashA = 0;
+const uncrown = (c) => (unbatch(c.userData.b), scene.remove(c));
 const crownMat = ink(0xffc400, { shade: 0xc24a2a, gloss: 0.9 }),
   lampMat = ink(0xffc93d, { glow: 1, rim: 0xffffff }),
   lampCap = ink(0xc21d3a);
@@ -101,6 +108,24 @@ const stage = new Stage({
   aspect: () => cam.aspect,
   gaze: () => gazeX,
 });
+const tale = new B.Teller();
+const pay = new Payoff({
+  scene,
+  cam,
+  fx,
+  world,
+  A,
+  canvas,
+  you: () => you,
+  rig: (e) => rigs.get(e.id),
+  sim: () => sim,
+  tut: () => tut,
+  still,
+  flash: () => opt.flash,
+  slow: (v, t) => ((slow = v), (slowT = t)),
+  proj: (x, y, z) => proj(x, y, z),
+  float: (...a) => float(...a),
+});
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
 function runTimers() {
@@ -113,7 +138,7 @@ function runTimers() {
 function resize() {
   const w = innerWidth,
     h = innerHeight;
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, px));
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, pace.px));
   R.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -123,6 +148,7 @@ addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- panels
 function show(id, first) {
+  if (id !== 'talk') tale.stop();
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === id));
   panel = id;
   panelT = performance.now();
@@ -205,9 +231,13 @@ const tx = (el, s) => {
   };
 let cardsDone = null,
   cardL = [],
-  cardI = 0;
-function cards(lines, done, title) {
+  cardI = 0,
+  cardW = null; // whose words are in the quotes
+// one card, written out; what is in quotes is said by whoever said it
+const readCard = () => tale.tell([{ el: $('card-p').children[cardI], who: cardW, text: cardL[cardI], all: false }], nod);
+function cards(lines, done, title, who) {
   cardL = lines;
+  cardW = who || null;
   cardI = 0;
   cardsDone = done;
   mode = 'cards';
@@ -222,8 +252,10 @@ function cards(lines, done, title) {
   $('cards').classList.toggle('one', !!stage.on); // on a staged scene each line gets its own picture
   $('card-p').children[0].classList.add('now');
   show('cards');
+  readCard();
 }
 function nextCard() {
+  if (tale.busy) return tale.finish();
   A.play('ui');
   cardI++;
   if (cardI >= cardL.length) {
@@ -235,6 +267,7 @@ function nextCard() {
     [...$('card-p').children].forEach((q, j) => q.classList.toggle('now', j === cardI));
     $('card-p').children[cardI].classList.add('on');
     stage.beat(cardI);
+    readCard();
   }
 }
 let wiping = 0; // a newer change of scene replaces one still on its way
@@ -308,6 +341,7 @@ function load() {
   you.dispose();
   you = new Squid(scene);
   run.eaten.forEach((k) => you.mutate(k));
+  dress(you, Object.keys(sim.p.mut));
   if (!run.p) {
     sim.p.blade = run.blade || 'drowned';
     if ((led().pell || {}).n >= 5) sim.p.whet = 1; // Pell sharpened it
@@ -317,6 +351,7 @@ function load() {
   wipeRigs();
 }
 function wipeRigs() {
+  pay.clear();
   stage.stop();
   depths.undress();
   X.clear();
@@ -334,7 +369,7 @@ function wipeRigs() {
   afterM.clear();
   lampM.forEach((m) => scene.remove(m));
   lampM.clear();
-  crowns.forEach((m) => scene.remove(m));
+  crowns.forEach(uncrown);
   crowns.clear();
 }
 const F = () => ({ ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] });
@@ -444,6 +479,7 @@ const shore = new Shore({
   sim: () => sim,
   you: () => you,
   larder,
+  tale,
   setDiff(k) {
     opt.diff = k;
     saveOpt();
@@ -553,11 +589,13 @@ function home(o = {}) {
     you = new Squid(scene);
     // you come home wearing whoever you ate, or whatever you have chosen
     const back = grow.back(r, o);
+    if (o.from !== 'new') dress(you, Object.keys((r.p && r.p.mut) || {}));
     you.setBlade(sim.p.blade);
     grow.dress(o.from !== 'new' ? r.eaten || [] : null);
     world.set('tide');
     world.g.visible = false;
     mode = 'shore';
+    pace.moved();
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
     if (back) grow.arrived(back);
@@ -604,6 +642,20 @@ function startRoom() {
   hud();
 }
 let npc = null;
+// whoever is speaking moves with every syllable
+function nod(who, k) {
+  const r = cine && cine.e && rigs.get(cine.e.id),
+    q = npc && npc.L[0] ? npc.L[0].r : r;
+  if (q && q.kick) q.kick(0.9 * k);
+}
+// several lines, one after another, in the paragraphs of a panel. all: they are speech from end to end
+const other = (who, text, i) =>
+  (who === 'thread' && i % 2) || (who === 'puppet' && /dear|higher|up here/i.test(text)) ? who + '2' : who;
+const speech = (box, L, who, all = true, wait = 0.3) =>
+  tale.tell(
+    L.map((text, i) => ({ el: box.children[i], who: other(who, text, i), text, all, wait: i ? 0.32 : wait, hide: 1 })),
+    nod,
+  );
 function meet() {
   const q = depths.who(run.meet);
   run.met = run.met || [];
@@ -699,6 +751,7 @@ function askThem(name, text, opts, f) {
     }),
   );
   show('meet');
+  speech($('mt-t'), text, (npc && npc.L[0] && npc.L[0].o.k) || 'nobody', false); // whoever is sitting there
 }
 // people who are here to be talked to
 function seatThem(L, q) {
@@ -799,6 +852,7 @@ function introduce(e, name, epithet, lines) {
   tx($('mi-e'), epithet);
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
+  speech($('mi-l'), lines, e.k, true, 0.6);
 }
 // ---- people who know each other: terms before a fight, and guests in the middle of one
 function offerTerms(e, T) {
@@ -827,16 +881,18 @@ function offerTerms(e, T) {
     }),
   );
   show('meet');
+  speech($('mt-t'), [heard(run, led().m)[0], ...T.text], e.k);
 }
 function guestIntro(e) {
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
-  A.play('gong');
+  A.play('guest');
   const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
   tx($('mi-e'), L.epithet || e.d.epithet);
   $('mi-l').replaceChildren(...depths.guest(L.intro).map((l) => el('p', '', l)));
   show('minfo');
+  speech($('mi-l'), L.intro, e.k, true, 0.6);
 }
 let parting = null;
 function guestLeft(e, how) {
@@ -845,7 +901,7 @@ function guestLeft(e, how) {
     M = beaten(run, e, how);
   if (M) setLed({ pell: M });
   if (L.end) sim.p.whet++;
-  parting = { lines, name: L.name || e.d.name, end: L.end };
+  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k };
 }
 let fist = null;
 const friends = [];
@@ -857,12 +913,12 @@ function onBond(v) {
     case 'guest':
       return guestIntro(e);
     case 'left':
-      A.play('dash');
+      A.play('left');
       fx.burst(e.x, 1, e.z, 20, 0, TAU, 7, INKCOL[e.k], { up: 5, s: 0.13 });
       return guestLeft(e, v.how);
     case 'cue':
       if (v.c === 'hands') {
-        A.play('red');
+        A.play('hands');
         banner('Spare hands', 'Cut one down and he sags');
       }
       if (v.c === 'hand') {
@@ -886,11 +942,11 @@ function onBond(v) {
         friends.push({ r, o, T: 2.6 });
         banner('"Hello! I came back!"', 'Little Marrow');
         fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
-        A.play('heavy');
+        A.play('walkon');
       }
       if (v.c === 'ally') {
         fx.slash(e.x, 1.4, e.z, Math.random() * TAU, 3, 2.6, 1, INKCOL[v.who], { w: 1.4, T: 0.35 });
-        A.play('heavy');
+        A.play('ally');
         float(MASTERS[v.who].name, e.x, e.z, 'good');
         sh(0.25);
       }
@@ -908,7 +964,7 @@ function onBond(v) {
       break;
     case 'bow':
       float('she takes a bow', e.x, e.z, 'good');
-      A.play('win');
+      A.play('bow');
       for (let i = 0; i < 26; i++)
         fx.p(
           e.x + (Math.random() - 0.5) * 5,
@@ -925,6 +981,7 @@ function onBond(v) {
       break;
     case 'flowers':
       float('flowers', p.x, p.z, 'good');
+      A.play('flowers');
       for (let i = 0; i < 14; i++)
         fx.p(
           p.x + (Math.random() - 0.5) * 2,
@@ -940,37 +997,44 @@ function onBond(v) {
         );
       break;
     case 'feint':
-      A.play('ward');
+      A.play('feint');
       break;
     case 'reel':
-      A.play('dash');
+      A.play('reel');
       fx.burst(p.x, 1, p.z, 10, p.a, 1, 9, INKCOL[e.k], { s: 0.1 });
       break;
     case 'burst':
-      A.play('boom');
+      A.play('burst');
       fx.ring(e.x, e.z, 0.4, v.r * 1.1, 0.35, 0xffd21f, 0.6);
       fx.burst(e.x, 0.8, e.z, 26, 0, TAU, 9, 0xffd21f, { up: 5, s: 0.13 });
       sh(0.35);
       break;
     case 'poised':
-      A.play('charge');
+      A.play('poised');
       you.kick(2);
       fx.star(you.sword.position.x, 1.5, you.sword.position.z, 0.8, 0xffc400, 0, 0.5, cam);
       break;
     case 'slam':
-      A.play('boom');
+      A.play('slam');
       fx.ring(v.x, v.z, 0.4, 3.4, 0.4, 0x9be04a, 0.7);
       fx.burst(v.x, 0.2, v.z, 26, 0, TAU, 8, PAL[world.id].edge, { up: 6, s: 0.15 });
       sh(0.55);
       you.kick(-8);
       break;
     case 'curtain':
-      A.play('boom');
+      A.play('curtain');
       fx.ring(v.x, v.z, 0.4, 3.2, 0.4, 0xffecd2, 0.6);
       fx.burst(v.x, 1, v.z, 30, 0, TAU, 7, 0xffecd2, { up: 4, s: 0.16, T: 0.7 });
       break;
     case 'turn':
-      A.play('swing', { n: 1 });
+      A.play('turn');
+      break;
+    case 'tongue':
+      A.play('tongue');
+      fx.star(v.x, 1, v.z, 0.7, 0xff5fa8, 0.4, 0.7, cam);
+      break;
+    case 'hand':
+      A.play('hand');
       break;
   }
 }
@@ -1082,7 +1146,7 @@ function onClear() {
     const P = parting;
     parting = null;
     return later(
-      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name),
+      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name, P.who),
       500,
     );
   }
@@ -1102,6 +1166,21 @@ function nextWay() {
   sim.mercy = 1;
   if (run.room < ROOMS) doors();
   else wipe(startRoom);
+}
+// see it take hold before going anywhere
+function takeHold(id, deep) {
+  show(null);
+  mode = 'grow';
+  sim.p.a = -0.1;
+  cine = { k: 'grow' };
+  pay.takeHold(id, deep, () => {
+    if (mode !== 'grow') return;
+    mode = 'reward';
+    cine = null;
+    // some ways of setting out grow two things at a time (growth.js)
+    if (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two)) return reward();
+    nextWay();
+  });
 }
 function reward() {
   const p = sim.p;
@@ -1134,7 +1213,7 @@ function reward() {
     );
   }
   if (!Grow.pool(run, p, deep ? DEEP : MUTATIONS).length) return nextWay();
-  tx($('rw-t'), deep ? 'Something deep' : 'Grow something');
+  tx($('rw-t'), deep ? 'Something deep' : D.get(led().deeds, 'hunt') ? 'Grow something' : 'Grow something, for this hunt');
   $('reward').classList.toggle('deep', deep);
   const pool = Grow.pool(run, p, deep ? DEEP : MUTATIONS)
     .sort(() => Math.random() - 0.5)
@@ -1154,8 +1233,7 @@ function reward() {
           p.max += 30;
           p.hp += 30;
         }
-        if (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two)) return reward();
-        nextWay();
+        takeHold(m.id, deep);
       };
       return b;
     }),
@@ -1233,8 +1311,11 @@ function onKneel() {
     const last = k === 'first';
     tx($('ch-eat-d'), last ? 'Take the last of it. Take the chair.' : `Learn their art: ${TECHS[k].name}. ${TECHS[k].desc}`);
     tx($('ch-sp-d'), last ? 'Put the sword down.' : `They teach you ${LESSONS[k].name}. ${LESSONS[k].desc}`);
+    pay.done();
     show('choice', '#ch-eat');
-  }, 1300);
+    tale.tell([{ el: $('ch-l'), who: k, text: `“${M.down}”`, wait: 0.25 }], nod);
+  }, 1850);
+  if (D.get(run.deeds, 'hurt') === run.unhurt) later(() => pay.unhurt(), 1000);
 }
 // the walk up: a few seconds the first time, half that afterwards, over the moment anything is pressed
 function climb(from, to) {
@@ -1255,10 +1336,10 @@ function learn(k, eat) {
   L.m[k] = r;
   const home = { cook: 'abbot', puppet: 'thread', toad: 'reed', moth: 'lamp' }[k] || k,
     b = Object.keys(BLADES).find((q) => BLADES[q].from === home);
-  let got = null;
+  let got = null; // which sword, if it is a new one
   if (b && !L.blades.includes(b)) {
     L.blades.push(b);
-    got = BLADES[b].name;
+    got = b;
   }
   setLed(L);
   return got;
@@ -1289,7 +1370,6 @@ function choose(eat) {
     grow.chose(k, eat);
   }
   const fnd = [
-    found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
   ].filter(Boolean);
   const e = cine.e,
@@ -1298,8 +1378,17 @@ function choose(eat) {
     p = sim.p;
   mode = 'wait';
   show(null);
+  let shown = 0;
   const after = () => {
     if (k === 'first') return ending(eat);
+    if (found && !shown) {
+      // their sword, before you go on up
+      shown = 1;
+      return wipe(() => {
+        stage.start('found', { k: found });
+        cards([BLADES[found].desc, 'It will be waiting on the shore, for your next hunt.'], after, BLADES[found].name);
+      });
+    }
     if (depths.mends()) p.hp = p.max;
     p.saved = 0;
     run.floor++;
@@ -1343,7 +1432,7 @@ function choose(eat) {
       shake = 0.6;
       if (k === 'first') return later(after, 900);
       maw(() => stage.start('grown', { k }));
-      later(() => cards([M.eat, ...fnd], after, TECHS[k].name), 620);
+      later(() => cards([M.eat, ...fnd], after, TECHS[k].name, k), 620);
     }, 700);
   } else {
     run.spared.push(k);
@@ -1354,7 +1443,7 @@ function choose(eat) {
       if (k === 'lamp') p.meter = Math.min(sim.meterCap, p.meter + 1);
       wipe(() => {
         stage.start('shore', { e });
-        cards([M.spare, ...fnd], after, LESSONS[k].name);
+        cards([M.spare, ...fnd], after, LESSONS[k].name, k);
       });
     } else after();
   }
@@ -1498,13 +1587,25 @@ function title() {
 }
 
 // ---------------------------------------------------------------- tutorial
+// n: how much of it has been done, of how much. One new idea at a time, and nothing on the screen before it means anything
 const TUT = [
-  { t: () => 'Move', k: 'move', done: () => tut.n > 3 },
-  { t: () => 'Cut. Press again to chain three', k: 'atk', done: () => tut.hits >= 5 },
-  { t: () => 'Gold glint: parry as it lands', k: 'guard', done: () => tut.par >= 2 },
-  { t: () => 'Red cannot be parried: dash', k: 'dash', done: () => tut.dod >= 1 },
-  { t: () => 'Its stance is broken. Cut up close to eat it', k: 'atk', done: () => tut.ate },
-  { t: () => 'Spend a charge on an art', k: 'tech', done: () => tut.tech && !sim.enemies.length },
+  { t: () => 'Move', k: 'move', n: () => [tut.n, 3], done: () => tut.n > 3 },
+  { t: () => 'Cut. Press again to chain three', k: 'atk', n: () => [tut.hits, 5], done: () => tut.hits >= 5 },
+  { t: () => 'Gold glint: parry as it lands', k: 'guard', n: () => [tut.par, 2], done: () => tut.par >= 2 },
+  { t: () => 'Red cannot be parried: dash', k: 'dash', n: () => [tut.dod, 1], done: () => tut.dod >= 1 },
+  {
+    t: () => 'Cuts and parries fill its gold bar. Fill it',
+    k: 'atk',
+    n: () => [sim.enemies[0] ? sim.enemies[0].post : 1, sim.enemies[0] ? sim.enemies[0].postMax : 1],
+    done: () => sim.enemies.some((e) => e.st === 'broken'),
+  },
+  { t: () => 'Its stance is broken. Cut up close to eat it', k: 'atk', n: () => [tut.ate ? 1 : 0, 1], done: () => tut.ate },
+  {
+    t: () => 'You have a charge. Spend it on an art',
+    k: 'tech',
+    n: () => [tut.tech ? 1 : 0, 1],
+    done: () => tut.tech && !sim.enemies.length,
+  },
 ];
 function startTut() {
   cine = null;
@@ -1535,7 +1636,9 @@ const dummy = (steps, cool) => {
 };
 function tutNext() {
   tut.i++;
-  tut.t = 0;
+  tut.t = tut.ok = 0;
+  $('tip').classList.remove('done');
+  document.body.dataset.tut = tut.i;
   const p = sim.p;
   if (tut.i === 1) dummy(null);
   if (tut.i === 2) {
@@ -1544,14 +1647,18 @@ function tutNext() {
   }
   if (tut.i === 3) dummy([{ pre: 0.5, shape: { t: 'disc', r: 2.7 }, red: 1, dmg: 10, rec: 1 }]);
   if (tut.i === 4) {
-    sim.diff = DIFFS[run.diff];
-    const e = dummy(null);
-    e.postMax = 30;
-    e.hp = e.max = 60;
-    sim.brk(e);
-    e.hold = 1;
+    const e = dummy([{ ...ENEMIES.skit.strings[0].steps[0] }]);
+    e.postMax = 74;
+    e.hp = e.max = 1e5;
   }
   if (tut.i === 5) {
+    sim.diff = DIFFS[run.diff];
+    const e = sim.enemies.find((q) => q.st === 'broken') || dummy(null);
+    e.hp = e.max = 60;
+    e.d = { ...e.d, strings: [{ range: 0, steps: [] }] };
+    if (e.st !== 'broken') sim.brk(e);
+  }
+  if (tut.i === 6) {
     p.meter = 2;
     sim.spawn('skit', -3, -3);
     sim.spawn('skit', 3, -3);
@@ -1566,7 +1673,9 @@ function tutNext() {
   else A.play(tut.i ? 'charge' : 'ui');
 }
 function endTut() {
+  const back = tut && tut.back;
   tut = null;
+  delete document.body.dataset.tut;
   $('skip').hidden = true;
   $('tip').classList.remove('on');
   store.set({ tutDone: 1 });
@@ -1574,7 +1683,18 @@ function endTut() {
   sim.p.meter = 1;
   sim.diff = DIFFS[run.diff];
   A.play('win');
+  if (back) return home({ from: 'left' });
   wipe(floorIntro);
+}
+// it can always be taken again, from the menu on the shore
+function lesson() {
+  wipe(() => {
+    leaveShore();
+    run = newRun();
+    load();
+    startTut();
+    tut.back = 1;
+  });
 }
 function tutTick() {
   const T = TUT[tut.i],
@@ -1582,12 +1702,23 @@ function tutTick() {
   tut.t += DT;
   tut.n += Math.hypot(I.inp.mx, I.inp.mz) * DT * 4;
   if (p.hp < 40) p.hp = 40;
-  if (tut.i === 4) {
+  if (tut.i === 5) {
     const e = sim.enemies.find((q) => q.st === 'broken');
     if (e) e.t = Math.min(e.t, 0.5);
   }
-  if (tut.i === 5 && p.meter < 1 && !tut.tech) p.meter = 1;
-  if (T.done() && tut.t > 0.6) tutNext();
+  if (tut.i === 6 && p.meter < 1 && !tut.tech) p.meter = 1;
+  {
+    const [a, b] = T.n();
+    $('tip').style.setProperty('--n', T.done() ? 1 : clamp(a / b, 0, 1));
+  }
+  // done: a moment to see that it was, then the next thing
+  if (T.done() && tut.t > 0.6) {
+    if (!tut.ok) {
+      tut.ok = sim.t;
+      $('tip').classList.add('done');
+      A.play('ok');
+    } else if (sim.t - tut.ok > (tut.i === 4 ? 0.25 : 0.7)) tutNext();
+  }
   if (!tut) return;
   const L = I.LABEL[I.device];
   if ($('tip-t').textContent !== TUT[tut.i].t()) O.say(`${TUT[tut.i].t()}. ${L[TUT[tut.i].k]}`);
@@ -1601,7 +1732,10 @@ let banT = 0;
 function banner(a, b) {
   tx($('ban-a'), a);
   tx($('ban-b'), b || '');
-  $('ban').style.bottom = sim.enemies.some((e) => e.master) ? '17%' : '';
+  $('ban').classList.toggle(
+    'low',
+    sim.enemies.some((e) => e.master),
+  );
   O.say([a, b].filter(Boolean).join('. '));
   $('ban').classList.add('on');
   banT = 2.4;
@@ -1650,6 +1784,7 @@ function onEvent(v) {
     grow.event(v);
   }
   jolt(v);
+  if (!shore.on) pay.event(v);
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
@@ -2123,6 +2258,16 @@ const cp = V(0, 12, 11),
   cl = V(),
   ap = V(),
   aq = V();
+const frm = new Frame(),
+  view = () => ({
+    w: innerWidth,
+    h: innerHeight,
+    touch: document.body.dataset.dev === 'touch',
+    left: opt.hand === 'left',
+    size: opt.btn,
+    boss: sim.enemies.some((e) => e.master),
+    tip: !!tut,
+  });
 function camera(dt) {
   if (shore.on) {
     shake = Math.max(0, shake - dt * 2.4);
@@ -2135,7 +2280,6 @@ function camera(dt) {
   let tp,
     tl,
     k = 5;
-  const wide = clamp(1.55 / cam.aspect, 1, 1.9);
   if (cine && cine.k === 'scene') {
     tp = stage.tp.clone();
     tl = stage.tl.clone();
@@ -2145,6 +2289,10 @@ function camera(dt) {
     tp = V(p.x * 0.6 + 0.8 * Math.sin(clock * 0.1), pt ? 3 : 2.3, p.z + (pt ? 13 : 8.5));
     tl = V(p.x * 0.6, pt ? 4.4 : 2.6, p.z - 9);
     k = 2.6;
+  } else if (cine && cine.k === 'grow') {
+    tp = V(p.x - 1.1, 2.1, p.z + (pt ? 8.4 : 5.6));
+    tl = V(p.x, pt ? 1.0 : 1.15, p.z);
+    k = 9;
   } else if (cine && cine.k === 'beach') {
     tp = V(p.x + 2.6 * Math.sin(clock * 0.1), 1.6, p.z + 7.5);
     tl = V(p.x, pt ? 0.2 : 0.75, p.z);
@@ -2176,32 +2324,18 @@ function camera(dt) {
       tl = V(e.x - 1.3, (pt ? -1.4 : 0.35) * far + (cine.up || 0), e.z);
       k = 4;
     } else {
-      tp = V(e.x + (pt ? 0 : -1.4 * bg) + s, 1.5 * bg, e.z + 7.6 * bg * (pt ? 1.35 : 1));
-      tl = V(e.x - (pt ? 0 : 1.75 * bg), pt ? hh - 1.2 * bg : hh, e.z);
+      tp = V(e.x + (pt ? 0 : -1.4 * bg) + s, 1.5 * bg, e.z + 7.6 * bg * (pt ? 1.62 : 1));
+      tl = V(e.x - (pt ? 0 : 1.75 * bg), pt ? hh - 0.72 * bg : hh, e.z);
       k = 4;
     }
   } else {
-    let fx0 = p.x * 0.55,
-      fz = p.z * 0.8,
-      n = 1,
-      far = 0;
-    for (const e of sim.enemies)
-      if (e.st !== 'dead') {
-        fx0 += e.x * 0.35;
-        fz += e.z * 0.35;
-        n += 0.35;
-        far = Math.max(far, Math.hypot(e.x - p.x, e.z - p.z));
-      }
-    focus.x = damp(focus.x, clamp((fx0 / n) * 1.1, -5, 5), 3.5, dt);
-    focus.z = damp(focus.z, Math.max(clamp(fz / n, -3, 4.6), p.z - 1.1 * zoom), 4.5, dt);
-    {
-      const hx = 7.2 * zoom * Math.min(1, cam.aspect / 1.5);
-      focus.x = clamp(focus.x, p.x - hx, p.x + hx);
-    }
-    zoom = damp(zoom, (0.77 + clamp(far, 3, 11) * 0.03) * wide, 2.2, dt);
-    tp = V(focus.x * 0.92, 11.7 * zoom, focus.z + 12.1 * zoom);
-    tl = V(focus.x, 0.6, focus.z - 0.4);
-    k = 9;
+    frm.update(sim, dt, view());
+    focus.set(frm.x, 0, frm.z);
+    tp = V(frm.x + DIR[0] * frm.L, 0.6 + DIR[1] * frm.L, frm.z + DIR[2] * frm.L);
+    tl = V(frm.x, 0.6, frm.z);
+    k = 40; // it has already been smoothed
+    if (pay.fin && pay.fin.t > 0.09 && !still()) (pay.finCam(tp, tl, pt), (k = 30));
+    else pay.camera(tp, tl, dt);
     if (arr > 0) {
       // come in low, see where you are, then rise to the fight
       if (arr === ARR) camera.last = 0;
@@ -2380,6 +2514,7 @@ function draw(dt) {
     yq.eatPos = you.fake.e;
     yq.a = Math.atan2(you.fake.e.x - p.x, you.fake.e.z - p.z);
   }
+  if (you.bt) you.bt.solid = 1; // you never open up for anybody
   yq.low = shore.low;
   if (p.st === 'dead') yq.low = Math.min(0.9, p.t * 3);
   you.vis(
@@ -2428,10 +2563,14 @@ function draw(dt) {
       r = RIGS[e.k](scene);
       rigs.set(e.id, r);
     }
+    // held in the moment a blade is in them, they shiver
+    const jx = sim.stop > 0 && e.flash > 0.05 && !still() ? Math.sin(clock * 190) * 0.075 : 0;
+    e.x += jx;
     if (e.k === 'thread' && e.atk && e.atk.s.echo) {
       yq2.assign(e);
       r.update(yq2.o, dt, sim.glint);
     } else r.update(e, dt, sim.glint);
+    e.x -= jx;
     if (e.hasEcho || (e.d.echo && !e.guest)) {
       let q = echoes.get(e.id);
       if (!q) {
@@ -2480,6 +2619,7 @@ function draw(dt) {
             }),
           );
         }
+        c.userData.b = batch({ g: c });
         scene.add(c);
         crowns.set(e.id, c);
       }
@@ -2492,7 +2632,7 @@ function draw(dt) {
     }
   crowns.forEach((c, id) => {
     if (!sim.enemies.some((e) => e.id === id)) {
-      scene.remove(c);
+      uncrown(c);
       crowns.delete(id);
     }
   });
@@ -2543,6 +2683,7 @@ function draw(dt) {
   depths.draw(dt, clock);
   field(dt);
   if (shore.on) shore.draw(dt);
+  pay.update(dt);
   fx.update(dt);
   for (const s of stars) {
     s.t += dt;
@@ -2574,6 +2715,11 @@ const yq2 = {
 let foot = 0;
 function footfall() {
   const p = sim.p;
+  for (const e of sim.enemies)
+    if ((e.master || e.d.heavy) && e.st === 'idle' && e.mv > 0.6 && (e.tr = (e.tr || 0) + e.mv * DT) > 1.7) {
+      e.tr = 0;
+      A.play('tread', { k: e.k, x: e.x - focus.x });
+    }
   if (p.st !== 'free' && p.st !== 'guard') return;
   if ((foot += Math.hypot(p.vx, p.vz) * DT) > 1.15) {
     foot = 0;
@@ -2581,8 +2727,7 @@ function footfall() {
   }
 }
 let acc = 0,
-  last = 0,
-  slowN = 0;
+  last = 0;
 function sims(dt) {
   if (mode === 'shore') {
     if (!panel) {
@@ -2601,6 +2746,7 @@ function sims(dt) {
     mode === 'title' ||
     mode === 'wipe' ||
     mode === 'climb' ||
+    mode === 'grow' ||
     mode === 'end'
   ) {
     sim.p.t += dt;
@@ -2647,22 +2793,16 @@ function frame(now) {
   last = now;
   const dt = Math.min(0.05, Math.max(0.001, raw));
   step(dt);
-  if (raw < 0.2 && document.visibilityState === 'visible') {
-    fps = fps * 0.97 + raw * 1000 * 0.03;
-    if (++slowN > 90) {
-      if (fps > 21 && px > 0.8) {
-        px = Math.max(0.8, Math.min(px, devicePixelRatio || 1) * 0.82);
-        resize();
-        slowN = 0;
-        A.lite(true);
-      } else slowN = 60;
-    }
+  if (document.visibilityState === 'visible' && pace.frame(raw)) {
+    resize();
+    A.lite(pace.px < pace.top * 0.9);
   }
 }
 function step(dt) {
   if (!paused) {
     clock += dt;
     runTimers();
+    tale.update(dt);
   }
   const i = I.poll(aimAt);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
@@ -2695,7 +2835,9 @@ function step(dt) {
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
     if (panel === 'tides' && i.back) depths.back();
   }
-  if (mode === 'intro' && cine && cine.t > 5) endIntro();
+  // they finish what they were saying, and you have a moment to take it in
+  if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
+  if (mode === 'grow' && i.any) pay.hurry();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -2707,8 +2849,13 @@ function step(dt) {
     draw(dt);
   }
   camera(dt);
+  cam.updateMatrixWorld();
+  if (mode === 'fight' || mode === 'wait') seeFight(R, cam, sim, dt);
+  else if (shore.on) see(R, cam, sim.p, shore.bulk(), [], dt);
+  else see(R, cam, null, [], [], 1);
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
+  pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
   A.tick();
@@ -2844,7 +2991,15 @@ on('sm-we', () => grow.showWear());
 on('sm-la', larder);
 on('sm-op', opts);
 on('sm-ti', toTitle);
-on('skip', endTut);
+// a stray click at the edge of a fight must not throw the lesson away
+let skipT = -9;
+on('skip', () => {
+  if (clock - skipT < 3) return (tx($('skip'), 'Skip lesson'), (skipT = -9), endTut());
+  skipT = clock;
+  tx($('skip'), 'Sure? Press again');
+  later(() => tx($('skip'), 'Skip lesson'), 3000);
+});
+on('sm-le', lesson);
 on('ch-eat', () => choose(true));
 on('ch-sp', () => choose(false));
 on('t-pause', () => {
@@ -2854,6 +3009,8 @@ on('t-pause', () => {
 on('tech', () => {
   I.inp.swap = 1;
 });
+for (const id of ['meet', 'choice'])
+  $(id).addEventListener('click', (e) => !e.target.closest('button') && tale.busy && tale.finish());
 $('card-b').onclick = nextCard;
 $('cards').addEventListener('click', (e) => {
   if (e.target.id !== 'card-b') nextCard();
@@ -2867,7 +3024,8 @@ document.querySelectorAll('[data-diff]').forEach((b) => {
     A.play('ui');
   };
 });
-O.mount(opt, saveOpt);
+O.mount(opt, () => (saveOpt(), (tale.plain = !opt.said)));
+tale.plain = !opt.said;
 X.init(opt);
 addEventListener('pointerdown', () => A.start());
 addEventListener('keydown', () => A.start());
@@ -2908,10 +3066,14 @@ window.__ets = {
     return panel;
   },
   get px() {
-    return px;
+    return pace.px;
   },
   R,
   fx,
+  frm,
+  pay,
+  tale,
+  babble: B,
   rigs,
   I,
   meet(id) {
@@ -2937,6 +3099,7 @@ window.__ets = {
   },
   doors,
   redo: startRoom,
+  takeHold,
   shore,
   grow,
   depths,

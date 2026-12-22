@@ -4,7 +4,7 @@ import { THEMES, compile, sting as stingOf } from './score.js';
 import { band, RATE } from './voices.js';
 const rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const vol = { music: 0.6, sfx: 0.8 };
+export const vol = { music: 0.6, sfx: 0.8, voice: 0.8 };
 const MUS = 0.44,
   SFX = 2.3;
 let E = null, // the running engine: one audio context and everything hanging off it
@@ -47,6 +47,8 @@ function engine(ac) {
   // the warnings have their own way out, which nothing ever turns down
   e.cue = g(1, e.sfx);
   e.fx = g(1, e.sfx);
+  // people talking. babble.js makes what goes in here
+  e.say = g(0, e.out);
   e.lp = ac.createBiquadFilter();
   e.lp.type = 'lowpass';
   e.lp.frequency.value = 16000;
@@ -88,6 +90,14 @@ export function setVol() {
   const t = E.ac.currentTime;
   E.mus.gain.setTargetAtTime(vol.music * MUS * (want.hush ? 0.5 : 1), t, 0.03);
   E.sfx.gain.setTargetAtTime(vol.sfx * SFX, t, 0.03);
+  E.say.gain.setTargetAtTime(vol.voice * SAY, t, 0.03);
+}
+const SAY = 1;
+// what babble.js needs to speak: where, when and some noise. Null when nothing can be heard
+export const mouth = () => (live() ? { ac: E.ac, out: E.say, noise: E.noise, t: E.ac.currentTime } : null);
+// step back a little while somebody is talking
+export function listen(sec) {
+  if (live()) dip(E.duck, E.ac.currentTime, 0.6, sec, 0.3);
 }
 // the tab went away or came back
 export function away(on) {
@@ -244,6 +254,184 @@ export const MAT = {
   second: 'glass',
   snatch: 'paper',
   post: 'wood',
+  huff: 'puff',
+  angler: 'jelly',
+  half: 'string',
+  pell: 'wood',
+};
+// the rare ones: one for each thing payoff.js and the people in the fight do
+const MORE = {
+  // the blow that ends a room, or a master: one clean edge, and then nothing at all
+  last(t) {
+    nz(t, 0.05, 7000, { g: 0.55, q: 0.4 });
+    nz(t + 0.01, 0.5, 2600, { f2: 260, g: 0.34, q: 0.9 });
+    tone(64, t, 0.7, { f2: 31, g: 0.85 });
+    tone(1480, t + 0.02, 0.9, { f2: 1440, g: 0.05 });
+  },
+  // sword shaken dry
+  flick(t) {
+    nz(t, 0.09, 2200, { f2: 5200, g: 0.22, q: 1.6, a: 0.02 });
+    for (let i = 0; i < 4; i++) tone(rnd(700, 1300), t + 0.1 + i * 0.035, 0.03, { f2: rnd(300, 500), g: 0.05 });
+  },
+  // that would have been the end of you
+  near(t) {
+    tone(58, t, 0.16, { f2: 44, g: 0.7 });
+    tone(55, t + 0.2, 0.2, { f2: 40, g: 0.55 });
+    tone(2350, t, 1.0, { f2: 2330, g: 0.045, a: 0.05 });
+  },
+  clean(t) {
+    [523, 784, 1047, 1568].forEach((f, i) => tone(f, t + i * 0.075, 0.7 - i * 0.08, { g: 0.13, w: 'triangle' }));
+    nz(t, 0.05, 900, { g: 0.6, q: 0.8 });
+    tone(96, t, 0.2, { f2: 60, g: 0.6 });
+  },
+  // something new on your body
+  grow(t, p) {
+    for (let i = 0; i < 6; i++) nz(t + i * 0.055, 0.08, 220 + i * 150, { f2: 420 + i * 260, g: 0.36, q: 6 });
+    tone(110 * p, t, 0.42, { f2: 330, g: 0.22 });
+    tone(196, t + 0.36, 0.16, { f2: 392, g: 0.26, w: 'triangle' });
+  },
+  found(t) {
+    nz(t, 0.7, 900, { f2: 6200, g: 0.2, q: 1.8, a: 0.3 });
+    [587, 880, 1175].forEach((f, i) => tone(f, t + 0.55 + i * 0.02, 1.2 - i * 0.2, { g: 0.16 / (i + 1) }));
+  },
+  lid(t, p, o) {
+    const n = o.n || 0;
+    [1, 2.31, 3.9].forEach((m, i) => tone((430 + n * 9) * m, t, 0.16 - i * 0.03, { g: (0.2 * (1 - n * 0.045)) / (i + 1) }));
+    nz(t, 0.02, 3800, { g: 0.16 });
+  },
+  string(t, p, o) {
+    const f = [523, 494, 440, 392, 262][o.n || 0] || 262;
+    tone(f, t, 0.3, { f2: f * 0.7, g: 0.2, w: 'sawtooth' });
+    tone(f * 2, t, 0.12, { g: 0.1, w: 'triangle' });
+    nz(t, 0.03, 4400, { g: 0.4 });
+  },
+  glow(t) {
+    [294, 440, 587].forEach((f, i) => tone(f, t + i * 0.04, 1.3 - i * 0.2, { g: 0.1, a: 0.12 }));
+  },
+  // one person, clapping
+  clap(t) {
+    [0, 0.21, 0.42, 0.66].forEach((d, i) => {
+      nz(t + d, 0.05, 1500 + 90 * i, { g: 0.4, q: 1.1 });
+      nz(t + d + 0.012, 0.07, 900, { g: 0.2, q: 1 });
+    });
+  },
+  // a sword coming down out of the sky into the boards
+  blade(t, p, o) {
+    const f = 700 + (o.n || 0) * 74;
+    nz(t, 0.06, 2600, { g: 0.4, q: 0.7 });
+    [1, 2.76, 5.4].forEach((m, i) => tone(f * m, t, 0.4 - i * 0.1, { g: 0.12 / (i + 1) }));
+    tone(110, t, 0.12, { f2: 50, g: 0.4 });
+  },
+  // each master going down
+  fin(t, p, o) {
+    const k = o.k;
+    if (k === 'reed') for (let i = 0; i < 9; i++) nz(t + i * 0.024, 0.05, rnd(2400, 4600), { g: 0.55, q: 1.4 });
+    else if (k === 'toad') {
+      tone(70, t, 1.0, { f2: 168, g: 0.32, w: 'sawtooth', a: 0.3 });
+      nz(t, 1.0, 180, { f2: 700, g: 0.2, q: 5, a: 0.4 });
+    } else if (k === 'abbot')
+      [0, 0.3, 0.62].forEach((d, i) =>
+        [1, 2.4, 3.7].forEach((m, j) => tone((220 - i * 32) * m, t + d, 1.2 - j * 0.3, { g: 0.2 / (j + 1) })),
+      );
+    else if (k === 'thread') {
+      tone(247, t, 0.72, { f2: 392, g: 0.13, w: 'sawtooth', a: 0.05 });
+      tone(249, t, 0.72, { f2: 397, g: 0.13, w: 'sawtooth', a: 0.05 });
+    } else if (k === 'cook') for (let i = 0; i < 9; i++) tone(rnd(160, 380), t + i * 0.09, 0.09, { f2: rnd(420, 760), g: 0.18 });
+    else if (k === 'puppet') tone(98, t, 0.5, { f2: 73, g: 0.4, w: 'triangle' });
+    else if (k === 'lamp') {
+      nz(t, 0.3, 1800, { f2: 200, g: 0.3, q: 0.8 });
+      tone(880, t, 0.5, { f2: 220, g: 0.1 });
+    } else if (k === 'moth') nz(t, 0.7, 340, { f2: 1200, g: 0.4, q: 0.6, a: 0.12 });
+    else if (k === 'first') tone(41, t, 1.9, { f2: 36, g: 0.26, a: 0.2 });
+    else if (k === 'pell') {
+      nz(t, 0.14, 900, { f2: 3200, g: 0.3, q: 2 });
+      tone(330, t + 0.16, 0.06, { g: 0.3, w: 'square' });
+    } else tone(110, t, 0.8, { f2: 82, g: 0.4, w: 'triangle' });
+  },
+  // ---- people, in the middle of a fight
+  // somebody with a name walks in: a knock, then their note
+  guest(t) {
+    for (const d of [0, 0.17]) (tone(180, t + d, 0.09, { f2: 120, g: 0.45, w: 'triangle' }), nz(t + d, 0.03, 1100, { g: 0.3 }));
+    [147, 220, 370].forEach((f, i) => tone(f, t + 0.36, 1.5 - i * 0.3, { g: 0.24 / (i + 1) }));
+  },
+  left(t) {
+    nz(t, 0.35, 500, { f2: 3400, g: 0.3, q: 1.2, a: 0.03 });
+    tone(330, t, 0.3, { f2: 880, g: 0.12 });
+    tone(880, t + 0.3, 0.12, { f2: 660, g: 0.07 });
+  },
+  // his spare hands reaching in from above
+  hands(t) {
+    for (let i = 0; i < 4; i++) tone(392 - i * 41, t + i * 0.07, 0.16, { g: 0.15, w: 'triangle' });
+    nz(t, 0.3, 700, { f2: 260, g: 0.24, q: 2 });
+  },
+  // the big one: a long way up, and coming
+  hand(t) {
+    tone(520, t, 1.1, { f2: 74, g: 0.16, a: 0.1 });
+    nz(t, 1.1, 1600, { f2: 200, g: 0.24, q: 1.4, a: 0.5 });
+  },
+  walkon(t) {
+    [392, 523, 659, 523, 784].forEach((f, i) => tone(f, t + i * 0.07, 0.12, { g: 0.13, w: 'square' }));
+  },
+  ally(t, p) {
+    nz(t, 0.16, 900 * p, { f2: 3800, g: 0.34, q: 1.4, a: 0.02 });
+    tone(587, t + 0.1, 0.4, { g: 0.1 });
+    tone(150, t + 0.08, 0.2, { f2: 60, g: 0.4 });
+  },
+  bow(t) {
+    [659, 587, 494, 523].forEach((f, i) => tone(f, t + i * 0.1, 0.3, { g: 0.1, w: 'triangle' }));
+    for (let i = 0; i < 12; i++) nz(t + 0.2 + i * 0.05 + rnd(0, 0.03), 0.03, rnd(1200, 2000), { g: 0.13, q: 1 });
+  },
+  flowers(t) {
+    for (let i = 0; i < 5; i++) nz(t + i * 0.045, 0.06, rnd(3000, 5200), { g: 0.12, q: 1.2 });
+    [784, 988, 1175].forEach((f, i) => tone(f, t + i * 0.06, 0.26, { g: 0.07 }));
+  },
+  // all of the wind-up, and then: no
+  feint(t) {
+    nz(t, 0.12, 1600, { f2: 500, g: 0.24, q: 1.6, a: 0.01 });
+    tone(440, t + 0.03, 0.12, { f2: 415, g: 0.1, w: 'triangle' });
+    tone(330, t + 0.14, 0.14, { f2: 311, g: 0.1, w: 'triangle' });
+  },
+  reel(t) {
+    for (let i = 0; i < 7; i++) nz(t + i * 0.026, 0.018, 2600 + i * 160, { g: 0.3, q: 2 });
+    tone(160, t, 0.22, { f2: 420, g: 0.2 });
+  },
+  burst(t) {
+    tone(260, t, 0.05, { f2: 520, g: 0.4 });
+    nz(t + 0.03, 0.32, 1400, { f2: 240, g: 0.5, q: 0.6 });
+    tone(92, t + 0.03, 0.28, { f2: 40, g: 0.6 });
+  },
+  slam(t) {
+    tone(74, t, 0.42, { f2: 28, g: 0.9 });
+    nz(t, 0.12, 420, { f2: 1200, g: 0.4, q: 3 });
+    nz(t + 0.06, 0.3, 700, { f2: 160, g: 0.4, q: 1 });
+  },
+  curtain(t) {
+    nz(t, 0.4, 500, { f2: 1700, g: 0.4, q: 0.6, a: 0.05 });
+    nz(t + 0.1, 0.28, 2600, { g: 0.12, q: 0.8 });
+    tone(130, t, 0.22, { f2: 65, g: 0.4 });
+  },
+  poised(t) {
+    tone(294, t, 0.3, { g: 0.12, a: 0.04 });
+    tone(587, t + 0.1, 0.34, { g: 0.1 });
+    nz(t + 0.08, 0.06, 4200, { g: 0.1 });
+  },
+  turn(t, p) {
+    [1, 2.31].forEach((m) => tone(520 * m * p, t, 0.2, { f2: 640 * m * p, g: 0.09 / m }));
+    nz(t, 0.12, 1800, { f2: 3000, g: 0.14, q: 2 });
+  },
+  // cutting a tongue that has been left out
+  tongue(t, p) {
+    nz(t, 0.1, 380 * p, { f2: 1500, g: 0.5, q: 5 });
+    tone(640 * p, t, 0.14, { f2: 210, g: 0.2, w: 'triangle' });
+  },
+  // the big ones walking. Felt more than heard
+  tread(t, p, o) {
+    const m = MAT[o.k];
+    tone((m === 'shell' || m === 'bell' ? 96 : 78) * p, t, 0.09, { f2: 46, g: 0.22 });
+    if (m === 'shell' || m === 'wood') nz(t, 0.025, 1500 * p, { g: 0.08 });
+    else if (m === 'reed') nz(t, 0.05, 2800 * p, { g: 0.07 });
+    else nz(t, 0.05, 420 * p, { g: 0.1, q: 3 });
+  },
 };
 const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
   // importance when the voices run out. Warnings and what happens to you are never dropped.
@@ -263,6 +451,15 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
     dash: 5,
     kill: 4,
     step: 0,
+    tread: 0,
+    lid: 2,
+    last: 7,
+    near: 7,
+    fin: 6,
+    hand: 7,
+    guest: 6,
+    burst: 5,
+    slam: 5,
     shot: 2,
     swing: 3,
   },
@@ -292,6 +489,22 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
     ui: 2,
     ok: 2,
     boom: 1.2,
+    flick: 3.4,
+    lid: 2,
+    string: 2.2,
+    clap: 2.4,
+    left: 2.2,
+    hands: 1.5,
+    walkon: 1.5,
+    bow: 1.6,
+    flowers: 1.5,
+    feint: 2.1,
+    reel: 1.8,
+    poised: 1.4,
+    turn: 3,
+    tongue: 3.2,
+    guest: 0.85,
+    fin: 1.3,
   };
 const CAP = 14;
 function body(mat, t, p, k) {
@@ -324,6 +537,10 @@ function body(mat, t, p, k) {
   } else if (mat === 'paper') {
     nz(t, 0.1, 3000 * p, { f2: 1500, g: 0.5 * k, q: 0.6 });
     nz(t + 0.03, 0.05, 5200, { g: 0.3 * k });
+  } else if (mat === 'puff') {
+    // a full bag, and the air it lets go of
+    tone(210 * p, t, 0.09, { f2: 330, g: 0.26 * k });
+    nz(t + 0.03, 0.17, 1500 * p, { f2: 700, g: 0.42 * k, q: 1.2, a: 0.02 });
   } else {
     nz(t, 0.12, 420 * p, { g: 0.5 * k, q: 2 });
     nz(t, 0.04, 2400, { g: 0.35 * k, q: 0.7 });
@@ -494,6 +711,7 @@ const FXS = {
     [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.5, { g: 0.13, w: 'triangle' }));
   },
 };
+Object.assign(FXS, MORE);
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
   if (onPlay && !off) onPlay(k, o, E ? E.x : 0);
@@ -543,6 +761,13 @@ function dip(n, t, v, hold, back) {
   n.gain.cancelScheduledValues(t);
   n.gain.setTargetAtTime(v, t, 0.008);
   n.gain.setTargetAtTime(1, t + hold, back);
+}
+// everything but what you are hearing right now holds its breath. The warnings do not go through here, so they never wait
+export function breath(sec = 0.4) {
+  if (!live()) return;
+  const t = E.ac.currentTime;
+  dip(E.rest, t, 0.03, sec, 0.22);
+  dip(E.place, t, 0.03, sec, 0.3);
 }
 export const voices = () => (E ? E.voices.filter((v) => v.end > E.ac.currentTime).length : 0);
 
@@ -700,6 +925,7 @@ export async function render(sec, fill, o = {}) {
   if (o.vol) Object.assign(vol, o.vol);
   E.mus.gain.value = vol.music * MUS;
   E.sfx.gain.value = vol.sfx * SFX;
+  E.say.gain.value = vol.voice * SAY;
   off = true;
   const ac = E.ac;
   if (o.quiet) E.place.disconnect();

@@ -1346,7 +1346,8 @@ export function talk(c, k) {
       return { kind: 'on', id: r[0], lines: r[1] };
     }
   }
-  const x = c.more && c.more.soon(c, k);
+  // nobody asks you for anything the first time they meet you
+  const x = M.s.length && c.more && c.more.soon(c, k);
   if (x) return x;
   const s = nextStep(c, k);
   if (s) {

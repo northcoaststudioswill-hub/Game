@@ -14,6 +14,10 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/goals.js`: rooms that are not just waves, their doors and what they give; `src/strangers.js`: who comes back, and what they remember
 - `src/below.js`: under the bottom step: the clues, the four rooms, who lives there, every line of it. `src/supper.js` stages it
 - `src/deeprigs.js`, `src/underworld.js`: bodies and places for all of that; `src/depths.js`: the glue between it and `main.js`
+- `src/payoff.js`, `src/grow.js`: the big moments (chains, breaks, jaws, last blows, how each master goes down) and what mutations look like on you
+- `src/babble.js`: everybody's voice, and lines written out as they are said
+- `src/frame.js`, `src/see.js`: where the fight camera stands, and big bodies opening up in front of whoever is behind them
+- `src/batch.js`, `src/pace.js`: drawing a whole body in three calls; how sharp to draw
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -28,6 +32,8 @@ Tests:
 - `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
+- `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
+- `node test/cost.mjs`: draw calls and milliseconds for fights and a full shore; `node test/voices.mjs`: every voice by analysis; `node test/feel.mjs`: arithmetic
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:
