@@ -393,6 +393,9 @@ export const shared = {
   uGlow: { value: new Float32Array(MAX_GLOW) }, uFade: { value: new Float32Array(MAX_PROPS).fill(1) },
   uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) },
 };
+/** Desktop fades through the multisampling (a smooth ghost); phones, without it, dither whole pixels. */
+export const SOFT_FADE = !matchMedia('(pointer: coarse)').matches;
+export const COVER = (v) => (SOFT_FADE ? `diffuseColor.a = ${v} > 0.995 ? 1.0 : clamp(${v} + (${DITHER} - 0.5) * 0.25, 0.0, 1.0);` : '');
 export const DITHER = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
 const arr = (a) => `float[${a.length}](${a.map((x) => x.toFixed(4)).join(',')})`;
 
@@ -412,7 +415,7 @@ const VERT_END = `
 
 /** The district's one material. fade: props can dither out; move: parts follow uMove (their prop id is the mover). */
 export function cityMaterial(surf, { fade = false, move = false } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, alphaToCoverage: fade && SOFT_FADE });
   m.defines = { ...m.defines, ...(fade ? { CITY_FADE: '' } : {}), ...(move ? { CITY_MOVE: '' } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, { uSurf: { value: surf } });
@@ -455,8 +458,9 @@ const float WEATHER[${LAYERS}] = ${arr(WEATHER)};
 float cityGrime;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifdef CITY_FADE
-  if (vFade < 0.995 && ${DITHER} >= vFade) discard;
+  ${SOFT_FADE ? 'if (vFade < 0.01) discard;' : `if (vFade < 0.995 && ${DITHER} >= vFade) discard;`}
 #endif`)
+      .replace('#include <opaque_fragment>', `${fade ? COVER('vFade') : ''}\n#include <opaque_fragment>`)
       .replace('#include <map_fragment>', `
   vec3 cuv = vec3(vCityUv.xy, floor(vCityUv.z + 0.5)); int cl = int(cuv.z);
   vec4 surf = texture(uSurf, cuv);

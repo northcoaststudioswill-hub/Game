@@ -6,7 +6,7 @@
  * `drop` (0..255) is how far through the hundred days that card goes, so a tree thins leaf by leaf.
  */
 import * as THREE from 'three';
-import { canvas, shared, DITHER, MAX_PROPS } from './surfaces.js';
+import { canvas, shared, SOFT_FADE, COVER, DITHER, MAX_PROPS } from './surfaces.js';
 import { makeRng } from '../../core/rng.js';
 import { F } from './kit.js';
 
@@ -127,7 +127,7 @@ attribute vec4 aCol, aLeaf; uniform float uAge, uTime, uWind; varying vec2 vLeaf
   transformed += vec3(sin(tt) + 0.5 * sin(tt * 2.3 + position.y * 2.0), 0.4 * sin(tt * 1.7 + position.x * 3.0), cos(tt * 0.9 + position.y)) * w;
   bool gone = (kind == 0 || kind == 2) ? uAge >= drop : kind == 3 ? (uAge < drop || uAge > drop + 0.42) : false;
   if (gone) transformed = vec3(0.0, -50.0, 0.0);`;
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.82, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.82, side: THREE.DoubleSide, alphaToCoverage: SOFT_FADE });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, shared, { uLeaf: { value: map } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VP}
@@ -144,8 +144,9 @@ varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D 
   vec4 lf = texture2D(uLeaf, vLeafUv);
   vec2 td = fwidth(vLeafUv * vec2(${CELL * COLS}.0, ${CELL * ROWS}.0)); float mipl = max(0.0, log2(max(td.x, td.y)));
   if (lf.a * (1.0 + mipl * 0.3) < 0.45) discard; // smaller mips lose their edges: give some back
-  if (vFade < 0.995 && ${DITHER} >= vFade) discard;
+  ${SOFT_FADE ? 'if (vFade < 0.01) discard;' : `if (vFade < 0.995 && ${DITHER} >= vFade) discard;`}
   diffuseColor.rgb = vCol * lf.rgb * 1.75;`)
+        .replace('#include <opaque_fragment>', `${COVER('vFade')}\n#include <opaque_fragment>`)
         // the shading normal belongs to the whole crown, whichever side of a card is seen
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };

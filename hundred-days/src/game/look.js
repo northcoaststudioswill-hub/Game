@@ -81,6 +81,7 @@ export const SHARED = {
   uHazeA: { value: v4() }, // haze colour, density per metre
   uHazeB: { value: v4() }, // haze colour toward the sun, how fast it thins with height
   uHazeC: { value: v4(0, 1, 0, 0) }, // sun direction, emissive gain
+  uHazeD: { value: v4() }, // sky overhead, how strongly the sun side burns at the horizon
   uSurface: { value: v4() }, // wet film, puddles, time, snow cover
   uGradeA: { value: v4(1, 1, 1, 1) }, // shadow tint, saturation
   uGradeB: { value: v4(1, 1, 1, 1) }, // highlight tint, contrast
@@ -90,10 +91,17 @@ export const SHARED = {
 /* ------------------------------------------------------------------ GLSL */
 
 export const HAZE = /* glsl */`
-uniform vec4 uHazeA, uHazeB, uHazeC, uSurface;
+uniform vec4 uHazeA, uHazeB, uHazeC, uHazeD, uSurface;
 vec3 hazeColor(vec3 d) {
   float s = max(dot(d, uHazeC.xyz), 0.0);
   return mix(uHazeA.rgb, uHazeB.rgb, clamp(0.3 * s + 0.7 * s * s * s * s, 0.0, 1.0));
+}
+// the clear sky in a direction. Far roofs and hills fade into this, not into the horizon colour, so they never stand
+// as a flat band against it
+vec3 skyBehind(vec3 d) {
+  float y = max(d.y, 0.0), side = max(dot(normalize(d.xz + 1e-4), normalize(uHazeC.xz + 1e-4)), 0.0);
+  vec3 c = mix(uHazeD.rgb, hazeColor(d), exp(-y * 4.2));
+  return mix(c, uHazeB.rgb * 0.95, uHazeD.w * side * side * exp(-y * 6.0) * 0.8);
 }
 float hazeAmount(vec3 ray) { // ray: camera to surface, world space
   float l = length(ray), t = ray.y * uHazeB.w;
@@ -196,7 +204,8 @@ C.fog_pars_fragment = `#ifdef USE_FOG\n  varying vec3 vHazeRay;\n${HAZE}\n#ifdef
 C.fog_fragment = ''; // haze belongs in linear light, so it is added with the final colour instead
 C.opaque_fragment += `
 #ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(vHazeRay)), hazeAmount(vHazeRay));
+  { vec3 hd = normalize(vHazeRay); float hl = length(vHazeRay);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(hazeColor(hd), skyBehind(hd), smoothstep(45.0, 100.0, hl)), min(hazeAmount(vHazeRay), 0.93)); }
 #endif
 #ifndef TONE_MAPPING
   gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(12.0)); // keeps a single hot sample from defeating the multisampling

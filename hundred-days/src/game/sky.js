@@ -69,11 +69,7 @@ void main() {
   vec3 d = normalize(vD);
   float y = max(d.y, 0.0), sd = max(dot(d, sunDir), 0.0);
   vec3 low = hazeColor(d);
-  vec3 c = mix(zenith * skyGain, low, exp(-y * 4.2));
-  // the sun side burns up from the horizon at the ends of the day
-  float side = max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), 0.0);
-  float dusk = 1.0 - smoothstep(0.12, 0.6, sunDir.y);
-  c = mix(c, uHazeB.rgb * 0.95, dusk * side * side * exp(-y * 6.0) * 0.8);
+  vec3 c = skyBehind(d);
   float veil = 0.0;
   if (d.y > 0.0) {
     vec2 p = d.xz / (d.y + 0.16);
@@ -292,6 +288,7 @@ export class Sky {
     col2.copy(k.glow).multiplyScalar(gainH).lerp(col, gloom * 0.92);
     setRGB(S.uHazeB.value, col2, 1, 0.09 + 0.1 * smooth(0.012, 0.024, k.mist));
     set4(S.uHazeC.value, (up ? sunV : moon).x, (up ? sunV : moon).y, (up ? sunV : moon).z, LOOK.glow.day + (LOOK.glow.night - LOOK.glow.day) * this.night);
+    setRGB(S.uHazeD.value, u.zenith.value, this._skyGain, 1 - smooth(0.12, 0.6, sunV.y));
     set4(S.uSurface.value, extra.wet ?? rain, extra.puddles ?? rain, t % 1000, extra.snow || 0);
 
     // light
