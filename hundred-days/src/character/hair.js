@@ -33,7 +33,7 @@ class Comb {
   /** Point over the scalp at direction s, `off` head-widths out; hats press everything flat. */
   over(s, off) {
     const L = this.L, u = Math.atan2(s.x, s.z), Y = s.y;
-    if (L.hat && Y > L.hat(u) - 0.04) off = Math.min(off, 0.03);
+    if (L.hat && Y > L.hat(u) - 0.1) off = Math.min(off, mix(0.09, 0.025, sst(-0.1, 0.02, Y - L.hat(u))));
     base(L, u, Y, A); outward(L, A, NN);
     return A.clone().addScaledVector(NN, off * L.W);
   }
@@ -64,6 +64,7 @@ class Comb {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     if (closed) { const n = g.attributes.normal; for (let i = 0; i < n.count; i += closed + 1) { const j = i + closed; A.fromBufferAttribute(n, i).add(B.fromBufferAttribute(n, j)).normalize(); n.setXYZ(i, A.x, A.y, A.z); n.setXYZ(j, A.x, A.y, A.z); } }
+    if (this.bone === 'jaw') g.translate(-this.L.jawAt.x, -this.L.jawAt.y, -this.L.jawAt.z); // parts live in their bone's space
     this.pb.add(g, this.bone, this.mat, color, { tag, wear: 0.35, grime: 0.5 });
   }
   /** One lock: a tapered, ridged strip along pts (Vector3), w wide and th thick (head-widths). */
@@ -205,7 +206,8 @@ const STYLES = {
   cloud(c) { // a full halo of tight curls
     const e = hairline(0.5, 0.02, -0.4, 0.3), H = c.L.hat ? 0.12 : 0.42, r = c.r;
     c.cap(e, (u, Y, t) => { const k = Math.pow(Math.sin(PI * 0.5 * Math.min(1, t * 1.9 + 0.12)), 0.6); return H * k + 0.022 * Math.sin(u * 17 + Y * 9) * Math.sin(Y * 23 + u * 3); }, { k: 0.78, nu: 72, nv: 18 });
-    const N = c.far ? 0 : 120, g = PI * (3 - Math.sqrt(5));
+    if (!c.far) for (let i = 0; i < 26; i++) { const u = -PI + (2 * PI * i) / 26; const p = c.over(dirOf(u, e(u) + 0.035), H * 0.42); outward(c.L, p, NN); c.curl(p, NN.clone(), 0.16, 1.0, i % 2 ? 1 : -1); }
+    const N = c.far ? 0 : 110, g = PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) { const Y = 0.99 - 1.4 * (i / N), u = Math.atan2(Math.sin(i * g), Math.cos(i * g)); if (Y < e(u) + 0.03) continue; const p = c.over(dirOf(u, Y), H * Math.min(1, 0.5 + (Y - e(u)) * 1.5) - 0.04); outward(c.L, p, NN); c.curl(p, NN.clone(), 0.17 + 0.05 * r.next(), 1.0, i % 2 ? 1 : -1); }
   },
   receding(c) { // a horseshoe, and what's left combed over
@@ -217,8 +219,8 @@ const STYLES = {
     if (!L.hat) c.run(5, (q) => [c.path([-1.25, 0.5 + q * 0.12], [1.15 + 0.4 * q, 0.6 + 0.1 * q], (t) => 0.015 + 0.03 * Math.sin(PI * t), 8), 0.075, 0.02, { root: 0.8, tip: 0.1, seg: 14 }]);
   },
   wisps(c) { // fine white hair standing off the skull
-    const e = hairline(0.6, 0.1, -0.4, 0.44), r = c.r; c.cap(e, (u, Y) => 0.02 + 0.02 * Y, { k: 1.0 });
-    c.run(30, (q, i) => { const u = -PI + 2 * PI * ((i * 0.618) % 1), Y = mix(0.95, 0.1, r.next()); if (Y < e(u) + 0.03) return null; const p = c.path([u, Y], [u + r.range(-0.5, 0.5), Math.max(e(u) - 0.05, Y - 0.55)], (t) => 0.05 + (0.18 + 0.2 * r.next()) * t * t * (c.L.hat && Y > 0.3 ? 0.1 : 1)); return [p, 0.13, 0.03, { root: 0.6, tip: 0.02 }]; });
+    const e = hairline(0.72, 0.1, -0.4, 0.5), r = c.r; c.cap(e, (u, Y) => 0.02 + 0.02 * Y, { k: 1.0 });
+    c.run(30, (q, i) => { const u = -PI + 2 * PI * ((i * 0.618) % 1), Y = mix(0.95, 0.1, r.next()); if (Y < e(u) + (Math.abs(u) < 1.1 ? 0.12 : 0.03)) return null; const p = c.path([u, Y], [u + r.range(-0.5, 0.5), Math.max(e(u) - 0.05, Y - 0.55)], (t) => 0.05 + (0.18 + 0.2 * r.next()) * t * t * (c.L.hat && Y > 0.3 ? 0.1 : 1)); return [p, 0.13, 0.03, { root: 0.6, tip: 0.02 }]; });
   },
   // ---- shared pieces, not styles of their own ----
   gathered(c, front, { lift, to, n }) { // everything combed from the hairline to one point

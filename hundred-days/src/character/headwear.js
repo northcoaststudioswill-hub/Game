@@ -18,7 +18,7 @@ export function hatLine(dna) { const h = dna.outfit.find((g) => g.type === 'hat'
 export function buildHat(pb, M, dna, item) {
   const L = layout(dna, M), W = L.W, H = L.Hh, HK = 1.3 * L.Hh, style = item.style, line = lineFn(LINES[style]), NU = 44, far = DETAIL.k < 1;
   const C = new THREE.Color(item.color), TR = new THREE.Color(item.trim), LIN = C.clone().multiplyScalar(0.45), MET = METAL_COLORS[dna.finish.metal];
-  const bare = dna.hair.style === 'none' || dna.hair.style === 'receding', fit = bare ? 0.04 : 0.09;
+  const fit = dna.hair.style === 'none' ? 0.04 : 0.095;
   const tilt = Math.atan2((LINES[style][0] - LINES[style][1]) * H, 2 * L.D * 0.92); // the hat's own up leans back
   const up = new THREE.Vector3(0, Math.cos(tilt), -Math.sin(tilt)), mid = new THREE.Vector3();
   const rim = (u, out) => { base(L, u, line(u), out); const r = Math.hypot(out.x, out.z), k = 1 + (fit * W) / r; out.x *= k; out.z *= k; return out; };
@@ -47,8 +47,8 @@ export function buildHat(pb, M, dna, item) {
     case 'cap': { // eight panels, soft crown falling onto a stiff peak
       const slouch = (u, p) => { p.y -= 0.05 * H * Math.max(0, Math.cos(u)) + 0.02 * H * Math.sin(u * 2); };
       shell([[0.95, -0.02], [1.0, -0.03], [1.025, 0.02], [1.02, 0.09]], 'fabric', C, { k: 0.8 });
-      shell([[1.01, 0.08], [1.08, 0.12, 0.03, seam(0.012)], [1.12, 0.22, 0.05, seam(0.018)], [1.1, 0.34, 0.06, seam(0.018)], [0.98, 0.45, 0.06, (u, p) => { seam(0.018)(u, p); slouch(u, p); }], [0.66, 0.53, 0.05, slouch], [0.3, 0.56, 0.04, slouch], [0.02, 0.565, 0.04, slouch]], 'fabric', C);
-      at(sphere(0.055 * W, 10, 6), mid.clone().addScaledVector(up, 0.555 * HK).add(new THREE.Vector3(0, -0.05 * H, 0.04 * L.D)).toArray(), [0, 0, 0], 'fabric', C, [1, 0.55, 1]);
+      shell([[1.01, 0.08], [1.08, 0.12, 0.03, seam(0.012)], [1.12, 0.22, 0.05, seam(0.018)], [1.1, 0.34, 0.06, seam(0.018)], [0.98, 0.49, 0.06, (u, p) => { seam(0.018)(u, p); slouch(u, p); }], [0.68, 0.6, 0.05, slouch], [0.32, 0.645, 0.04, slouch], [0.02, 0.65, 0.04, slouch]], 'fabric', C);
+      at(sphere(0.055 * W, 10, 6), mid.clone().addScaledVector(up, 0.64 * HK).add(new THREE.Vector3(0, -0.05 * H, 0.04 * L.D)).toArray(), [0, 0, 0], 'fabric', C, [1, 0.55, 1]);
       const pk = (d, dy) => (u, p) => { const c = Math.max(0, Math.cos(u)), f = sst(0.32, 0.75, c); p.z += d * f * L.D; p.y -= (dy * f + 0.09 * f * d * (1 + 1.2 * Math.sin(u) ** 2)) * H; };
       shell([[1.0, 0.03], [1.02, 0.02, 0, pk(0.28, 0.04)], [1.03, 0.012, 0, pk(0.5, 0.12)], [1.03, -0.012, 0, pk(0.505, 0.13)], [1.0, -0.02, 0, pk(0.28, 0.06)], [0.98, -0.02]], 'leather', TR, { k: 0.7, flip: true });
       break;
@@ -70,8 +70,8 @@ export function buildHat(pb, M, dna, item) {
     case 'beret': {
       const sl = (a) => (u, p) => { p.x += 0.2 * a * W; p.y -= 0.17 * a * H * (0.5 + 0.5 * Math.sin(u)); p.z -= 0.05 * a * L.D; };
       band(-0.02, 0.07, 1.0, 'fabric', C.clone().multiplyScalar(0.7));
-      shell([[1.0, 0.05], [1.18, 0.07, 0, sl(0.5)], [1.4, 0.15, 0, sl(1)], [1.45, 0.22, 0, sl(1.1)], [1.36, 0.3, 0, sl(1)], [1.0, 0.385, 0, sl(0.9)], [0.5, 0.43, 0, sl(0.85)], [0.03, 0.44, 0, sl(0.85)]].map(([a, b, c, f]) => [a, b, c, f && ((u, p) => { const g = 0.012 * Math.sin(u * 7 + 1) * W; p.x += Math.sin(u) * g; p.z += Math.cos(u) * g; f(u, p); })]), 'fabric', C);
-      at(cyl(0.014 * W, 0.022 * W, 0.12 * H, 7), mid.clone().addScaledVector(up, 0.45 * HK).add(new THREE.Vector3(0.17 * W, -0.075 * H, -0.04 * L.D)).toArray(), [0, 0, -14], 'fabric', C);
+      shell([[1.0, 0.05], [1.18, 0.07, 0, sl(0.5)], [1.36, 0.17, 0, sl(1)], [1.4, 0.27, 0, sl(1.1)], [1.3, 0.42, 0, sl(1)], [1.0, 0.56, 0, sl(0.9)], [0.5, 0.64, 0, sl(0.7)], [0.03, 0.66, 0, sl(0.7)]].map(([a, b, c, f]) => [a, b, c, f && ((u, p) => { const g = 0.012 * Math.sin(u * 7 + 1) * W; p.x += Math.sin(u) * g; p.z += Math.cos(u) * g; f(u, p); })]), 'fabric', C);
+      at(cyl(0.014 * W, 0.022 * W, 0.12 * H, 7), mid.clone().addScaledVector(up, 0.68 * HK).add(new THREE.Vector3(0.17 * W, -0.075 * H, -0.04 * L.D)).toArray(), [0, 0, -14], 'fabric', C);
       if (!far) { rim(0.62, A); at(cyl(0.065 * W, 0.065 * W, 0.025 * W, 12), A.addScaledVector(up, 0.03 * H).toArray(), [90, 34, 0]); }
       break;
     }
@@ -99,10 +99,7 @@ export function buildHat(pb, M, dna, item) {
 /** Cloth over the head: kerchief (tied at the nape), shawl (over head and shoulders), bonnet (stiff brim, ribbons). */
 function headcloth(pb, L, style, { C, TR, LIN, MET, far }) {
   const W = L.W, H = L.Hh, nu = dn(56, 20), shawl = style === 'shawl', bonnet = style === 'bonnet', nv = dn(shawl ? 22 : 14, 7);
-  // edge angle around the face as a function of height: the opening is a tall oval
-  const open = (Y) => (bonnet ? 1.12 : shawl ? 1.16 : 1.02) * Math.pow(Math.max(0, 1 - ((Y - 0.62) / 0.02 > 0 ? 1 : 0)), 1) * (Y > 0.6 ? 0 : 1);
-  void open;
-  const rows = [], bottom = shawl ? -1.38 : bonnet ? -0.62 : -0.5;
+  const bottom = shawl ? -1.38 : bonnet ? -0.62 : -0.5;
   const pos = [], uv = [], idx = [];
   // columns run from one face edge, over the back, to the other; rows from the brow line back over the crown and down
   const edge = (t) => { // the face opening, t: 0 = chin left .. 0.5 = top .. 1 = chin right
@@ -121,18 +118,19 @@ function headcloth(pb, L, style, { C, TR, LIN, MET, far }) {
     if (Y0 < -0.95) p.y = L.c.y + Y0 * H;
     // side panels hang
     const low = sst(0.55, 1, Math.abs(ub)); p.y = mix(p.y, L.c.y + mix(Y0, bottom * 0.8, v) * H, low * (shawl ? 0.9 : 0.35));
-    if (bonnet && j < nv * 0.3) { const f = 1 - j / (nv * 0.3); p.z += 0.3 * f * f * L.D * (1 - 0.6 * Math.abs(ub)); p.y += 0.16 * f * H * topness; p.x *= 1 + 0.12 * f; }
+    if (bonnet && j < nv * 0.3) { const f = 1 - j / (nv * 0.3); p.z += 0.52 * f * L.D * (1 - 0.75 * ub * ub); p.y += 0.3 * f * f * H * topness; p.x *= 1 + 0.3 * f * f * (1 - ub ** 4); }
     pos.push(p.x, p.y, p.z); uv.push(t * 5, v * 3);
   }
   const push = (P, U, I, mat, col, k = 1) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); pb.add(g, 'head', mat, new THREE.Color(col).multiplyScalar(k), { tag: 'garment' }); };
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; idx.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; idx.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); }
   push(pos, uv, idx, 'fabric', C);
+  if (far) push(pos, uv, idx.slice().reverse(), 'fabric', LIN); // the crowd material is one-sided: give it a lining
   // trimmed edge with thickness
   const hem = (list, r, col, mat = 'fabric') => pb.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(list), dn(40, 14), r * W, 6), 'head', mat, col, { tag: 'garment' });
   const pt = (j, i) => new THREE.Vector3().fromArray(pos, (j * (nu + 1) + i) * 3), front = []; for (let i = 0; i <= nu; i += far ? 3 : 2) front.push(pt(0, i)); hem(front, shawl ? 0.05 : 0.035, TR);
   if (shawl) { // the fall behind and across the shoulders, crossed under the chin
     const P = [], U = [], I = [], m = dn(10, 5); for (let j = 0; j <= m; j++) for (let i = 0; i <= nu; i++) { const v = j / m; p.copy(pt(nv, i)); const t = i / nu, sd = Math.abs(t - 0.5) * 2; q.set(p.x, 0, p.z).normalize(); p.y -= (0.95 - 0.25 * sd) * v * H; p.addScaledVector(q, (0.1 * v + 0.38 * v * v + 0.03 * Math.sin(t * 30) * v) * W); P.push(p.x, p.y, p.z); U.push(t * 5, 3 + v * 1.4); }
-    for (let j = 0; j < m; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } push(P, U, I, 'fabric', C);
+    for (let j = 0; j < m; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); } push(P, U, I, 'fabric', C);
     const last = []; for (let i = 0; i <= nu; i += far ? 3 : 2) last.push(new THREE.Vector3().fromArray(P, (m * (nu + 1) + i) * 3)); hem(last, 0.035, TR);
     base(L, 0, -0.98, A); pb.add(xf(sphere(1, 12, 8), [0, A.y - 0.14 * H, A.z + 0.02 * L.D], [0, 0, 0], [0.3 * W, 0.15 * H, 0.14 * W]), 'head', 'fabric', C, { tag: 'garment' }); pb.add(xf(cyl(0.09 * W, 0.09 * W, 0.04 * W, 12), [0, A.y - 0.14 * H, A.z + 0.02 * L.D + 0.14 * W], [90, 0, 0]), 'head', 'metal', MET, { tag: 'garment' });
   } else if (bonnet) {
@@ -142,7 +140,6 @@ function headcloth(pb, L, style, { C, TR, LIN, MET, far }) {
     base(L, PI, -0.34, A); const z = A.z - 0.12 * L.D; pb.add(xf(sphere(1, 12, 8), [0, A.y, z], [0, 0, 0], [0.13 * W, 0.1 * W, 0.1 * W]), 'head', 'fabric', C, { tag: 'garment' });
     for (const s of [1, -1]) pb.add(xf(sphere(1, 12, 8), [s * 0.13 * W, A.y - 0.26 * H, z - 0.03 * L.D], [-8, 0, s * 16], [0.12 * W, 0.28 * H, 0.03 * W]), 'head', 'fabric', C, { tag: 'garment' });
   }
-  void rows; void LIN;
 }
 
 export function buildGlasses(pb, M, dna, item) {

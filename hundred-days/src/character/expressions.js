@@ -4,7 +4,7 @@
  * faceanim.js layers blinks, speech, gaze and each person's own resting face on top.
  * `pupil` opens the iris aperture (0.4 = rest).
  */
-const E = (o) => ({ browRaise: 0, browTilt: 0, furrow: 0, lidU: 0.7, lidD: 0.2, squint: 0, jaw: 0, smile: 0, frown: 0, pucker: 0, wide: 0, sneer: 0, lipUp: 0, pupil: 0.4, ...o });
+const E = (o) => ({ browRaise: 0, browTilt: 0, furrow: 0, lidU: 0.68, lidD: 0.22, squint: 0, jaw: 0, smile: 0, frown: 0, pucker: 0, wide: 0, sneer: 0, lipUp: 0, pupil: 0.4, ...o });
 export const EXPRESSIONS = {
   neutral:  E({ smile: 0.12 }),
   content:  E({ browRaise: 0.15, browTilt: 0.08, lidU: 0.68, lidD: 0.4, squint: 0.35, smile: 0.62, pupil: 0.5 }),
@@ -19,7 +19,7 @@ export const EXPRESSIONS = {
   thinking: E({ browRaise: 0.2, browTilt: -0.35, furrow: 0.5, lidU: 0.6, lidD: 0.35, frown: 0.12, pucker: 0.45, sneer: 0.15 }),
   disdain:  E({ browRaise: 0.45, browTilt: -0.3, lidU: 0.45, lidD: 0.32, smile: 0.1, frown: 0.35, sneer: 0.9, pupil: 0.25 }),
   weary:    E({ browRaise: 0.05, browTilt: 0.6, lidU: 0.4, lidD: 0.24, jaw: 0.03, frown: 0.4, pupil: 0.45 }),
-  asleep:   E({ browTilt: 0.2, lidU: 0, lidD: 0.45, jaw: 0.03, smile: 0.08 }),
+  asleep:   E({ browTilt: 0.2, lidU: 0, lidD: 0.45, smile: 0.1 }),
   pain:     E({ browRaise: -0.15, browTilt: 1, furrow: 1, lidU: 0.2, lidD: 0.72, squint: 1, jaw: 0.24, frown: 0.7, wide: 1, sneer: 0.4, lipUp: 0.7, pupil: 0.15 }),
 };
 export const FACE_KEYS = Object.keys(EXPRESSIONS.neutral);

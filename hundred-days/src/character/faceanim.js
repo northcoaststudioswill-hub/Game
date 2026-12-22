@@ -60,7 +60,7 @@ export function animateFace(an, weights, dt, talking) {
     B.eye_L.getWorldPosition(a); a.add(B.eye_R.getWorldPosition(b)).multiplyScalar(0.5);
     b.copy(look.target).sub(a).applyQuaternion(inv);
     const lw = look.weight, dist = Math.max(0.25, b.length());
-    ex = Math.max(-28, Math.min(28, Math.atan2(b.x, b.z) / D2R * 0.8)) * lw + sc.x * 0.22;
+    ex = Math.max(-28, Math.min(28, Math.atan2(b.x, b.z) / D2R * 0.72)) * lw + sc.x * 0.22;
     ey = Math.max(-20, Math.min(22, -Math.atan2(b.y, Math.hypot(b.x, b.z)) / D2R)) * lw + sc.y * 0.22;
     turnIn = Math.min(6, Math.atan2(L.ex * L.W, dist) / D2R) * lw;
   }
@@ -72,11 +72,12 @@ export function animateFace(an, weights, dt, talking) {
   const down = g.y * D2R;
   for (let i = 0; i < 2; i++) {
     const sd = i ? 'R' : 'L';
-    const lo = L.lidBottom + (L.lidShut - L.lidBottom) * (F.lidD * 0.9 + 0.35 * shut) - (down > 0 ? down * 0.35 : 0);
+    const meet = Math.max(shut, 1 - Math.min(1, open / 0.22)); // shut lids meet on one line, wherever the lower one was
+    const lo = L.lidBottom + (L.lidShut - L.lidBottom) * Math.max(F.lidD * 0.85, meet) - (down > 0 ? down * 0.35 : 0);
     let up = L.lidShut + (L.lidTop - L.lidShut) * Math.min(1.08, open) - down * 0.7 * Math.min(1, open * 1.6);
     up = Math.max(lo, up + (L.lidShut - up) * shut);
     B['lidU_' + sd].quaternion.setFromAxisAngle(X, -up);
-    B['lidD_' + sd].quaternion.setFromAxisAngle(X, -Math.min(lo, L.lidShut + 0.05));
+    B['lidD_' + sd].quaternion.setFromAxisAngle(X, -Math.min(lo, L.lidShut + 0.06));
     // brow bones only carry the crowd head's brows; up close the brows are part of the mask
     const br = B['brow_' + sd], r = ch.rig.restOffsets['brow_' + sd];
     br.position.set(r[0], r[1] + F.browRaise * 0.1 * L.Hh, r[2]);

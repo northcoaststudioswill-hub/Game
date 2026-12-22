@@ -17,14 +17,15 @@ const shadowMat = { one: new THREE.MeshBasicMaterial(), two: new THREE.MeshBasic
 const NO_PUSH = 65535;
 
 /** Merge skinned geometries, collapsing vertices closer than `cell`. look: keep normals and colours. */
-function simplify(geos, cell, { look = false, push = false } = {}) {
+function simplify(geos, cell0, { look = false, push = false, fine = null } = {}) {
   const names = ['position', 'skinIndex', 'skinWeight', ...(look ? ['normal', 'color'] : []), ...(push ? ['pushMask', 'pushRest'] : [])];
   const out = Object.fromEntries(names.map((k) => [k, []])), index = [];
   let count = 0;
   for (const g of geos) {
     const A = g.attributes, P = A.position, n = P.count, map = new Int32Array(n), cells = new Map();
     for (let i = 0; i < n; i++) {
-      let key = `${A.skinIndex.getX(i)},${Math.round(P.getX(i) / cell)},${Math.round(P.getY(i) / cell)},${Math.round(P.getZ(i) / cell)}`;
+      const bone = A.skinIndex.getX(i), cell = cell0 * (fine?.[bone] || 1); // faces keep their eyes, brows and mouths
+      let key = `${bone},${Math.round(P.getX(i) / cell)},${Math.round(P.getY(i) / cell)},${Math.round(P.getZ(i) / cell)}`;
       if (look) key += `,${Math.round(A.normal.getX(i))}${Math.round(A.normal.getY(i))}${Math.round(A.normal.getZ(i))},${Math.round(A.color.getX(i) * 4)}${Math.round(A.color.getY(i) * 4)}${Math.round(A.color.getZ(i) * 4)}`;
       if (push) key += `,${A.pushMask ? A.pushMask.getX(i) : 0}`;
       let v = cells.get(key);
@@ -72,7 +73,8 @@ function setup(char) {
   let levels = null;
   if (char.lod) {
     const m = char.meshes[0];
-    levels = [m.geometry, simplify([m.geometry], 0.02, { look: true }), simplify([m.geometry], 0.034, { look: true })];
+    const fine = char.rig.list.map((b) => (/^(jaw|lid|brow)/.test(b.name) ? 0.1 : b.name === 'head' ? 0.4 : 1));
+    levels = [m.geometry, simplify([m.geometry], 0.02, { look: true, fine }), simplify([m.geometry], 0.034, { look: true, fine })];
     for (const g of levels) g.boundingSphere = BOUNDS;
     addShadow(char, levels[2], shadowMat.one);
   } else {

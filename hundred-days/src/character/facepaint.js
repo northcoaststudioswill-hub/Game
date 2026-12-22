@@ -20,7 +20,7 @@ export const BLANK = [0.997, 0.003]; // an unused corner, kept white
 /** Outline of an eye opening: angle -> [X offset, Y offset] for the +X side. */
 export function eyeOutline(L, th) {
   const c = Math.cos(th), s = Math.sin(th);
-  const y = s >= 0 ? L.eyeUp * Math.pow(s, 1.12) * (1 - 0.1 * c) : -L.eyeDn * Math.pow(-s, 1.1) * (1 + 0.12 * c);
+  const y = s >= 0 ? L.eyeUp * Math.pow(s, 1.12) * (1 + 0.1 * c) : -L.eyeDn * Math.pow(-s, 1.1) * (1 + 0.12 * c);
   return [L.eyeW * c, y + L.tilt * L.eyeW * c];
 }
 
@@ -59,8 +59,8 @@ export function paintFace(dna, L) {
   // seams: mandible, and the joint where the mask meets the back plate
   for (const s of [-1, 1]) {
     const seam = [];
-    for (let i = 0; i <= 24; i++) { const u = s * (1.5 - 0.72 * (i / 24)); seam.push(at(u, seamY(L, u))); }
-    for (let i = 0; i < 24; i++) { line([seam[i], seam[i + 1]]); ctx.lineWidth = 2.4 * K; ctx.strokeStyle = `rgba(70,48,38,${0.6 * (1 - i / 24)})`; ctx.stroke(); }
+    for (let i = 0; i <= 24; i++) { const u = s * (1.5 - 0.5 * (i / 24)); seam.push(at(u, seamY(L, u))); }
+    for (let i = 0; i < 24; i++) { line([seam[i], seam[i + 1]]); ctx.lineWidth = 2.4 * K; ctx.strokeStyle = `rgba(70,48,38,${0.5 * (1 - i / 24)})`; ctx.stroke(); }
     const joint = [];
     for (let i = 0; i <= 24; i++) joint.push(at(s * 1.82, -0.5 + (1.2 * i) / 24));
     line(joint); ctx.lineWidth = 3 * K; ctx.strokeStyle = 'rgba(60,42,34,.7)'; ctx.stroke();

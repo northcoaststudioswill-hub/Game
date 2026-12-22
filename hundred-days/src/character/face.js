@@ -119,10 +119,10 @@ function buildMask(S, L, dna, eyes) {
     tint(L, fin, X, Y, f, u, c);
     if (inset) { outward(L, v, w); v.addScaledVector(w, -inset); }
     const jw = jawWeight(L, u, X, Y, lower);
-    return S.vert(v, faceUV(u, Y), inset && Math.abs(u) > 0.85 ? [c[0] * seamCol[0], c[1] * seamCol[1], c[2] * seamCol[2]] : c, jw > 0.002 ? ['head', 'jaw', jw] : 'head', f > 0 ? [X, Y, f] : null);
+    return S.vert(v, faceUV(u, Y), inset && Math.abs(u) > 1.02 ? [c[0] * seamCol[0], c[1] * seamCol[1], c[2] * seamCol[2]] : c, jw > 0.002 ? ['head', 'jaw', jw] : 'head', f > 0 ? [X, Y, f] : null);
   };
   // the mandible seam is cut only near the hinge; from there to the lips the cheek is one skin
-  const groove = (u) => 0.009 * L.W * sst(0.75, 1.05, Math.abs(u));
+  const groove = (u) => 0.009 * L.W * sst(0.95, 1.3, Math.abs(u));
   // ---- upper part: from the seam to the crown ----
   const tAt = (j) => { const t = j / UP; return t < 0.7 ? 0.6 * (t / 0.7) : 0.6 + 0.4 * Math.sin(((t - 0.7) / 0.3) * PI * 0.5); };
   const yUp = (u, j) => { const s = seamY(L, u); return s + (1 - s) * tAt(j); };
@@ -161,7 +161,7 @@ function buildMask(S, L, dna, eyes) {
     for (let j = h.j0; j < h.j1; j++) per.push([h.i1, j]);
     for (let i = h.i1; i > h.i0; i--) per.push([i, h.j1]);
     for (let j = h.j1; j > h.j0; j--) per.push([h.i0, j]);
-    const K = 7, R = L.re * 1.1, cx = h.s * L.ex, rings = [per.map(([i, j]) => rows[j][i])];
+    const K = 7, R = L.re * 1.115, cx = h.s * L.ex, rings = [per.map(([i, j]) => rows[j][i])];
     const info = per.map(([i, j]) => { const u = cols[i], Y = uy[j][i], X = surface(L, u, Y, v).X; const th = Math.atan2((Y - L.ey) / (Y > L.ey ? L.eyeUp : L.eyeDn), (h.s * (X - cx)) / L.eyeW); const e = eyeOutline(L, th < 0 ? th + PI * 2 : th); return { X, Y, xe: cx + h.s * e[0], ye: L.ey + e[1] }; });
     for (let r = 1; r <= K; r++) {
       const t = 1 - (1 - r / K) ** 1.5, ring = [];
@@ -221,7 +221,7 @@ function buildEar(S, L, s, col) {
 /** Brow: overlapping lacquer strokes following the sculpted ridge. */
 function browPath(L, t) {
   const F = L.f, X = 0.145 + 0.5 * t;
-  const Y = L.browY - 0.012 + 0.03 * (0.4 + F.browArch) * Math.sin(PI * Math.pow(t, 1.25)) - 0.035 * t * t - 0.012 * L.ridge * (1 - t);
+  const Y = L.browY - 0.012 - 0.022 * (1 - t) ** 2 + 0.03 * (0.4 + F.browArch) * Math.sin(PI * Math.pow(t, 1.25)) - 0.035 * t * t - 0.012 * L.ridge * (1 - t);
   return [X, Y, 0.034 * F.browThick * (0.55 + 0.75 * Math.sin(PI * Math.min(1, 0.22 + t * 0.62))) * (1 - 0.75 * Math.pow(t, 3))];
 }
 function buildBrow(S, L, s, col) {
@@ -246,8 +246,8 @@ function buildLids(S, L, eye, sd, s, P, fin) {
   const shade = new THREE.Color(fin.paintColor).lerp(new THREE.Color('#5a3630'), 0.65), dark = new THREE.Color(fin.brow).multiplyScalar(0.55);
   const n = 22, at = (R, az, el) => v.set(eye.x + R * Math.sin(az) * Math.cos(el), eye.y + R * Math.sin(el), eye.z + R * Math.cos(az) * Math.cos(el));
   for (const upper of [true, false]) {
-    const R = L.re * (upper ? 1.06 : 1.035), bone = (upper ? 'lidU_' : 'lidD_') + sd, sg = upper ? 1 : -1;
-    const edge = (az) => -sg * 0.36 * Math.min(1.5, Math.pow(Math.abs(Math.sin(az)) / 0.8, 2.2)) + L.tilt * 1.2 * s * Math.sin(az);
+    const R = L.re * (upper ? 1.075 : 1.05), bone = (upper ? 'lidU_' : 'lidD_') + sd, sg = upper ? 1 : -1;
+    const edge = (az) => -sg * (upper ? 0.25 : 0.3) * Math.min(1.5, Math.pow(Math.abs(Math.sin(az)) / 0.8, 2.2)) + L.tilt * 1.2 * s * Math.sin(az);
     const rows = [];
     for (const [de, r, k] of [[0.03, 0.95, 0.35], [0, 0.975, 0.6], [0.012, 1, 0.85], [0.1, 1.006, 0.8], [0.3, 1, 0.9], [0.65, 1, 1], [1.1, 1, 1], [1.6, 1, 1]]) {
       const tone = upper ? sst(0.75, 0.0, de) * (0.3 + 0.35 * L.f.lash) : sst(0.4, 0, de) * 0.25, row = [];
@@ -256,11 +256,11 @@ function buildLids(S, L, eye, sd, s, P, fin) {
     }
     S.strip(rows, !upper);
     // lash line, then the fringe
-    const fr = [], long = upper ? 0.05 + 0.27 * L.f.lash : 0.01 + 0.07 * L.f.lash, m = upper ? 54 : 30;
+    const fr = [], long = upper ? 0.04 + 0.23 * L.f.lash : 0.045 * L.f.lash, m = upper ? 81 : 45;
     for (const [r, e, k] of [[0.985, 0.03, 0], [1.02, 0.0, 0], [1.0, -0.035, 0], [1, 0, 1]]) {
       const row = [];
       for (let i = 0; i <= m; i++) {
-        const t = i / m, az = (-1.02 + 2.04 * t), out = clamp((s * Math.sin(az) + 1) / 2, 0, 1), spike = i % 3 === 1 ? 1 : 0.3;
+        const t = i / m, az = (-1.02 + 2.04 * t), out = clamp((s * Math.sin(az) + 1) / 2, 0, 1), spike = i % 3 === 1 ? 0.7 + 0.3 * ((i * 7) % 5) / 4 : 0.06;
         const len = k * long * (0.35 + 0.95 * out * out) * spike * sst(0, 0.08, t) * sst(1, 0.92, t);
         const th = k ? 1 : (0.45 + 0.55 * out);
         at(R * (r + len), az + k * s * 0.1 * out * L.f.lash, edge(az) + sg * (e * th * (upper ? 1 : 0.6) + len * 0.55));
@@ -301,7 +301,7 @@ function buildFar(S, L, dna, eyes, P) {
     const ids = pts.map(([X, Y]) => { surface(L, solveU(L, X, Y), Y, v); v.z += lift * L.D; if (turn) turn(v); return S.vert(v, BLANK, col, bone); });
     for (let i = 1; i + 1 < ids.length; i++) S.tri(ids[0], ids[i], ids[i + 1]);
   };
-  const neutral = -0.5 * L.lidRest;
+  const neutral = L.lidShut + (L.lidTop - L.lidShut) * 0.64; // where the lid bone rests: undo it, so the eye faces front
   [1, -1].forEach((s, k) => {
     const eye = eyes[k], sd = s > 0 ? 'L' : 'R', cx = s * L.ex, order = (a) => (s > 0 ? a : a.reverse());
     const disc = (rx, ryU, ryD, n, X0 = 0, Y0 = 0) => order(Array.from({ length: n }, (_, i) => { const a = (i / n) * PI * 2; return [cx + s * X0 + s * Math.cos(a) * rx, L.ey + Y0 + Math.sin(a) * (Math.sin(a) > 0 ? ryU : ryD)]; }));
@@ -313,16 +313,16 @@ function buildFar(S, L, dna, eyes, P) {
     patch(disc(ir, ir * 0.78, ir * 0.78, 8), C(dna.eyes.iris, 0.85), 'lidU_' + sd, 0, flat(1.215));
     patch(disc(ir * 0.52, ir * 0.42, ir * 0.42, 6), C('#0b0908'), 'lidU_' + sd, 0, flat(1.235));
     patch(disc(ir * 0.24, ir * 0.2, ir * 0.2, 5, s * -ir * 0.4, ir * 0.36), C('#ffffff'), 'lidU_' + sd, 0, flat(1.25));
-    patch(disc(L.eyeW * E, 0.016, 0.022, 6, 0, -L.eyeDn), C('#4a302a'), 'head', 0.075);
+    patch(disc(L.eyeW * E, 0.02, 0.012, 6, 0, -0.03), C('#3a2420'), 'head', 0.05);
     const top = [], bot = [];
     for (let i = 0; i <= 5; i++) { const [X, Y, h] = browPath(L, i / 5); const hh = Math.max(0.02, h * 1.25); top.push([s * X, Y + hh]); bot.unshift([s * X, Y - hh]); }
     // fan-friendly: emit as quads
     for (let i = 0; i < 5; i++) patch(order([bot[5 - i], bot[4 - i], top[i + 1], top[i]].map((p) => p.slice())), brow, 'brow_' + sd, 0.055);
   });
   const M = L.mw * 1.05, red = [lip.r, lip.g, lip.b];
-  patch([[-M, L.my], [M, L.my], [0.1, L.my + lipUp(L, 0.1) * 1.25], [0, L.my + lipUp(L, 0) * 1.15], [-0.1, L.my + lipUp(L, 0.1) * 1.25]], red.map((x) => x * 0.8), 'head', 0.035);
-  patch([[M, L.my - 0.008], [-M, L.my - 0.008], [-0.12, L.my - lipDn(L, 0) * 1.1], [0.12, L.my - lipDn(L, 0) * 1.1]], red, 'jaw', 0.035);
-  patch([[-M * 1.05, L.my - 0.012], [M * 1.05, L.my - 0.012], [M * 0.9, L.my + 0.012], [-M * 0.9, L.my + 0.012]], [0.09, 0.03, 0.03], 'jaw', 0.06);
+  patch([[0, L.my], [M, L.my + 0.014], [0.1, L.my + lipUp(L, 0.1) * 1.25], [0, L.my + lipUp(L, 0) * 1.15], [-0.1, L.my + lipUp(L, 0.1) * 1.25], [-M, L.my + 0.014]], red.map((x) => x * 0.72), 'head', 0.09);
+  patch([[M, L.my - 0.008], [-M, L.my - 0.008], [-0.12, L.my - lipDn(L, 0) * 1.2], [0.12, L.my - lipDn(L, 0) * 1.2]], red, 'jaw', 0.09);
+  patch([[0, L.my - 0.013], [M, L.my + 0.006], [M, L.my + 0.018], [0, L.my + 0.005], [-M, L.my + 0.018], [-M, L.my + 0.006]], [0.09, 0.03, 0.03], 'jaw', 0.1);
   patch([[-0.07, L.tipY - 0.085], [0.07, L.tipY - 0.085], [0.045, L.tipY - 0.055], [-0.045, L.tipY - 0.055]], porc.map((x, i) => x * [0.4, 0.28, 0.25][i]), 'head', 0.05);
 }
 const AX = new THREE.Vector3(1, 0, 0);
@@ -348,11 +348,12 @@ export function buildHead(pb, rig, dna) {
     bones['brow_' + sd].position.copy(v);
   }
   bones.jaw.position.set(0, L.c.y - 0.2 * L.Hh, -0.06 * L.D);
+  L.jawAt = bones.jaw.position.clone();
   bones.root.updateMatrixWorld(true);
   // angles (up positive) at which the lids clear the opening; faceanim.js moves between these
   L.lidTop = Math.asin(clamp((L.eyeUp * L.Hh) / (L.re * 1.06), 0, 0.95)) + 0.05;
   L.lidBottom = -Math.asin(clamp((L.eyeDn * L.Hh) / (L.re * 1.05), 0, 0.9)) - 0.04;
-  L.lidShut = -0.2;
+  L.lidShut = -0.3;
   L.lidRest = L.lidTop * 0.7;
   L.hat = hatLine(dna);
 
@@ -372,8 +373,8 @@ export function buildHead(pb, rig, dna) {
     const un = [Math.min(4, bc.r / P.r), Math.min(4, bc.g / P.g), Math.min(4, bc.b / P.b)];
     ['L', 'R'].forEach((sd, k) => { buildBrow(S, L, k ? -1 : 1, un); buildLids(S, L, eyes[k], sd, k ? -1 : 1, P, fin); });
     // teeth: one enamelled arc, behind the lips
-    const arc = xf(cyl(L.mw * 1.05 * L.W, L.mw * 0.98 * L.W, 0.085 * L.Hh, 26, true), [0, L.c.y + (L.my + 0.045) * L.Hh, 0.62 * L.D], [0, 0, 0], [1, 1, (0.24 * L.D) / (L.mw * L.W)]);
-    S.geo(arc, [1.02, 0.99, 0.93], 'head', (p) => { const a = Math.atan2(p.x, p.z - 0.62 * L.D); return 0.72 + 0.28 * Math.min(1, Math.abs(Math.sin(a * 6.5)) * 3); });
+    const arc = xf(cyl(L.mw * 1.3 * L.W, L.mw * 1.24 * L.W, 0.1 * L.Hh, 30, true), [0, L.c.y + (L.my + 0.04) * L.Hh, 0.56 * L.D], [0, 0, 0], [1, 1, (0.23 * L.D) / (L.mw * L.W)]);
+    S.geo(arc, [1.02, 0.99, 0.93], 'head', (p) => { const a = Math.atan2(p.x, p.z - 0.56 * L.D); return 0.62 + 0.38 * Math.min(1, Math.abs(Math.sin(a * 7.5)) * 3); });
     mat = faceMaterial(paintFace(dna, L), { color: P, gloss: fin.gloss, crackle: clamp(0.06 + 0.5 * dna.persona.age * dna.persona.age + 0.35 * dna.condition.wear, 0, 0.75) });
     const mask = mk(S.build(headWorld), mat, 'face:mask', true);
     mask.morphTargetInfluences = MORPHS.map(() => 0);
@@ -384,7 +385,7 @@ export function buildHead(pb, rig, dna) {
     ['L', 'R'].forEach((sd, k) => {
       const g = new THREE.SphereGeometry(1, 30, 20, 0, PI * 2, 0, PI * 0.62); g.rotateX(PI / 2);
       const n = g.attributes.position, o = pos.length / 3;
-      for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); nor.push(v.x, v.y, v.z); const bulge = 1 + 0.045 * sst(0.8, 0.95, v.z); v.multiplyScalar(L.re * bulge).add(eyes[k]); pos.push(v.x, v.y, v.z); si.push(index['eye_' + sd], 0, 0, 0); sw.push(1, 0, 0, 0); }
+      for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); nor.push(v.x, v.y, v.z); const bulge = 1 + 0.012 * sst(0.8, 0.95, v.z); v.multiplyScalar(L.re * bulge).add(eyes[k]); pos.push(v.x, v.y, v.z); si.push(index['eye_' + sd], 0, 0, 0); sw.push(1, 0, 0, 0); }
       for (let i = 0; i < g.index.count; i++) idx.push(o + g.index.getX(i));
       g.dispose();
     });
@@ -396,7 +397,7 @@ export function buildHead(pb, rig, dna) {
     // the dark inside of the head: what the seams, mouth and eye corners open onto
     pb.add(xf(sphere(1, 18, 12), [0, L.c.y + 0.06 * L.Hh, -0.05 * L.D], [0, 0, 0], [L.W * 0.7, L.Hh * 0.7, L.D * 0.66]), 'head', 'dark', '#fff', { tag: 'skull' });
     pb.add(xf(sphere(1, 16, 10), [0, L.c.y + (L.my - 0.03) * L.Hh, L.D * 0.4], [0, 0, 0], [L.W * 0.44, L.Hh * 0.2, L.D * 0.28]), 'head', 'dark', '#fff', { tag: 'mouth' });
-    pb.add(xf(sphere(1, 12, 8), [0, L.c.y + (L.my - 0.13) * L.Hh, L.D * 0.5], [14, 0, 0], [L.W * 0.17, L.Hh * 0.045, L.D * 0.22]), 'jaw', 'porcelain', '#8c3f3a', { tag: 'mouth' });
+    pb.add(xf(sphere(1, 12, 8), [0, L.c.y + (L.my - 0.13) * L.Hh - L.jawAt.y, L.D * 0.5 - L.jawAt.z], [14, 0, 0], [L.W * 0.17, L.Hh * 0.045, L.D * 0.22]), 'jaw', 'porcelain', '#8c3f3a', { tag: 'mouth' });
     // jaw hinge: a slotted pivot under each ear, and two pins holding the mask to the back plate
     if (!hideEars) for (const s of [1, -1]) {
       const at = (u, Y, r, h, matn, col, hex) => { base(L, u, Y, v); outward(L, v, w); const g2 = hex ? new THREE.CylinderGeometry(r, r * 1.15, h, hex) : cyl(r, r * 1.15, h, 16); q.set(0, 1, 0); g2.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(q, w)); g2.translate(v.x + w.x * h * 0.3, v.y + w.y * h * 0.3, v.z + w.z * h * 0.3); pb.add(g2, 'head', matn, col, { tag: 'ear' }); };
