@@ -396,9 +396,9 @@ export const shared = {
   uGlow: { value: new Float32Array(MAX_GLOW) }, uFade: { value: new Float32Array(MAX_PROPS).fill(1) },
   uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) },
 };
-/** Desktop fades through the multisampling (a smooth ghost); phones, without it, dither whole pixels. */
+/** Desktop fades through the multisampling (a smooth ghost: whole quarters are flat, a little dither carries it between them); phones, without it, dither whole pixels. */
 export const SOFT_FADE = !matchMedia('(pointer: coarse)').matches;
-export const COVER = (v) => (SOFT_FADE ? `diffuseColor.a = ${v} > 0.995 ? 1.0 : clamp(${v} + (${DITHER} - 0.5) * 0.25, 0.0, 1.0);` : '');
+export const COVER = (v) => (SOFT_FADE ? `diffuseColor.a = ${v} > 0.995 ? 1.0 : clamp(${v} + 0.01 + (${DITHER} - 0.5) * 0.25 * smoothstep(0.02, 0.2, abs(${v} * 4.0 - floor(${v} * 4.0 + 0.5))), 0.0, 1.0);` : '');
 export const DITHER = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
 const arr = (a) => `float[${a.length}](${a.map((x) => x.toFixed(4)).join(',')})`;
 

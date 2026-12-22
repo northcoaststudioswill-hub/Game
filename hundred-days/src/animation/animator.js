@@ -425,9 +425,10 @@ export class Animator {
     const e = _e;
     if (this._limitsOf !== L) { this._limitsOf = L; this._limits = null; } // rebuilt character
     this._limits ||= Object.entries(L).filter(([name]) => !NO_LIMIT.has(name) && !name.startsWith('sk')).map(([name, lim]) => ({ b: B[name], lim }));
+    if (this._chin === undefined) this._chin = /full|long|great|forked/.test(this.char.dna.hair?.beard || '') ? 0.21 : 0; // a big beard stops the chin before it is buried in the shirt
     for (const { b, lim } of this._limits) {
       e.setFromQuaternion(b.quaternion, 'XYZ');
-      const x = Math.min(lim.x[1], Math.max(lim.x[0], e.x));
+      const x = Math.min(this._chin && (b === B.neck || b === B.head) ? this._chin : lim.x[1], Math.max(lim.x[0], e.x));
       const y = Math.min(lim.y[1], Math.max(lim.y[0], e.y));
       const z = Math.min(lim.z[1], Math.max(lim.z[0], e.z));
       if (x !== e.x || y !== e.y || z !== e.z) { e.set(x, y, z, 'XYZ'); b.quaternion.setFromEuler(e); }
@@ -576,7 +577,7 @@ export class Animator {
       yaw = Math.atan2(d.x, d.z);
       pitch = -Math.atan2(d.y, Math.hypot(d.x, d.z));
       yaw = Math.max(-1.25, Math.min(1.25, yaw)) * L.weight;
-      pitch = Math.max(-0.6, Math.min(0.7, pitch)) * L.weight;
+      pitch = Math.max(-0.6, Math.min(this._chin ? 0.2 : 0.7, pitch)) * L.weight;
     }
     const k = dt > 0 ? Math.min(1, dt * 7) : 1;
     L.yaw += (yaw - L.yaw) * k;
