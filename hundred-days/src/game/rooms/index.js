@@ -196,7 +196,7 @@ export class Rooms {
     sky.hemi.color.set(m.hemi[0]); sky.hemi.groundColor.set(m.hemi[1]); sky.hemi.intensity = m.hemi[2];
     const lamps = [G.world.heart.light, ...sky.lampLights]; if (!this._was) { const h = lamps[0]; this._was = { p: h.position.clone(), d: h.distance, k: h.decay, near: h.shadow.camera.near, reach: LOOK.lamp.reach }; }
     lamps.forEach((l, i) => { const q = m.lights[i]; if (!q) { l.intensity = 0; return; } l.position.set(r.space.o.x + q.p[0], q.p[1], r.space.o.z + q.p[2]); if (q.c === 'day') l.color.copy(L.haze).lerp(L.light, 0.35); else l.color.set(q.c); l.intensity = q.i * (q.flick ? flick : 1); l.distance = q.r; l.decay = 1.7; });
-    if (lamps[0].castShadow) { const s = lamps[0].shadow; s.camera.near = 0.15; s.intensity = 0.8; s.autoUpdate = false; s.needsUpdate = this.frame % 2 === 0 || !s.map; }
+    if (lamps[0].castShadow && sky.heartShadows) { const s = lamps[0].shadow; s.camera.near = 0.15; s.intensity = 0.8; s.autoUpdate = false; s.needsUpdate = this.frame % 2 === 0 || !s.map; }
     // reflections, air and grade of an inside
     if (!this.env || this.env.gone) { this.env = sky.pmrem.fromScene(this.envScene, 0.02, 0.1, 50); sky._envStep = -1; sky._envHour = undefined; }
     G.scene.environment = this.env.texture; G.scene.environmentIntensity = m.env;
@@ -221,7 +221,9 @@ export class Rooms {
   }
   /** Give the lights back to the plaza. */
   _restore() { const s = this._was; if (!s) return; const h = this.G.world.heart.light; h.position.copy(s.p); h.distance = s.d; h.decay = s.k; h.shadow.camera.near = s.near; for (const l of this.G.sky.lampLights) { l.distance = LOOK.lamp.reach; l.decay = LOOK.lamp.decay; l.color.set(LOOK.lamp.color); } }
-  _out() { const G = this.G; this._restore(); if (G.sky.env) G.scene.environment = G.sky.env.texture; G.sky.dome.visible = true; for (const m of [G.air.leaves, G.air.motes, G.air.smoke, G.weather.lgroup]) m.visible = true; const h = G.world.heart.light; if (h.shadow) h.shadow.needsUpdate = true; G.sky.sun.shadow.autoUpdate = true; G.sky.sun.shadow.needsUpdate = true; }
+  _out() { const G = this.G; this._restore(); if (G.sky.env) G.scene.environment = G.sky.env.texture; G.sky.dome.visible = true; for (const m of [G.air.leaves, G.air.motes, G.air.smoke, G.weather.lgroup]) m.visible = true; const h = G.world.heart.light; if (h.shadow) h.shadow.needsUpdate = true; G.sky.relight(); }
+  /** Send every room's walls and furniture to the graphics card, one room a call, so the first door doesn't stall. Returns the undo. */
+  show(i) { const r = this.list[i]; if (!r || r === this.shown) return null; const list = []; r.group.traverse((m) => { if (m.isMesh) { list.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; } }); r.group.visible = true; return () => { r.group.visible = r === this.shown; for (const [m, v, f] of list) { m.visible = v; m.frustumCulled = f; } }; }
 
   /* ------------------------------------------------------------ the rest of the game */
 

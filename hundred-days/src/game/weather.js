@@ -18,31 +18,31 @@ const SNOW_DAY = 84; // from here on it falls as snow
 const DROPS = 2600, SPLASHES = 320, FLAKES = 1500;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Falling streaks, splashes and flakes: placed in the vertex shader from fixed seeds, wrapped around the camera. */
-const STREAK = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx; varying float vA; varying vec3 vRay;
+const STREAK = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx, uFloor; varying float vA; varying vec3 vRay;
   void main() {
     vec3 box = vec3(24.0, 13.0, 24.0), wind = vec3(2.2, -13.0, 0.6) * (0.85 + 0.3 * seed.w);
     vec3 p = seed.xyz * box + wind * uTime, c = cameraPosition + vec3(0.0, 2.5, 0.0);
     float near = step(fract(seed.w * 7.0), 0.4); box.xz *= mix(1.0, 0.36, near); // a thicker curtain close by
     p = mod(p - c, box) - box * 0.5 + c; p += wind * position.y * 0.034;
     vRay = p - cameraPosition; float l = length(vRay);
-    vA = step(fract(seed.w * 3.7), uLevel) * smoothstep(0.35, 1.1, l) * smoothstep(13.0, 7.0, l) * step(0.0, p.y) * (0.35 + 0.65 * position.y);
+    vA = step(fract(seed.w * 3.7), uLevel) * smoothstep(0.35, 1.1, l) * smoothstep(13.0, 7.0, l) * step(uFloor, p.y) * (0.35 + 0.65 * position.y);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }`;
-const SPLASH = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx; varying float vA; varying vec3 vRay;
+const SPLASH = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx, uFloor; varying float vA; varying vec3 vRay;
   void main() {
     float t = uTime * 3.2 + seed.w * 9.0, life = fract(t), k = floor(t); vec2 box = vec2(18.0);
     vec2 q = fract(sin((seed.xy + k * 0.017) * vec2(127.1, 311.7)) * 43758.5453) * box; q = mod(q - cameraPosition.xz, box) - box * 0.5 + cameraPosition.xz;
-    vec3 p = vec3(q.x, 0.02 + life * (1.0 - life) * 0.22, q.y); vRay = p - cameraPosition;
+    vec3 p = vec3(q.x, uFloor + 0.02 + life * (1.0 - life) * 0.22, q.y); vRay = p - cameraPosition;
     vA = (1.0 - life) * step(seed.z, uLevel) * smoothstep(9.0, 5.0, length(vRay));
-    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * 0.026 * (0.4 + life) / -v.z, 1.0, 9.0);
+    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * 0.026 * (0.4 + life) / -v.z, 1.0, uPx * 0.012);
   }`;
-const FLAKE = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx; varying float vA; varying vec3 vRay;
+const FLAKE = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx, uFloor; varying float vA; varying vec3 vRay;
   void main() {
     vec3 box = vec3(20.0, 9.0, 20.0); float t = uTime;
     vec3 p = seed.xyz * box + vec3(t * 0.55 + sin(t * 0.8 + seed.w * 50.0) * 0.5, -t * (0.75 + 0.5 * seed.w), t * 0.2 + cos(t * 0.7 + seed.x * 50.0) * 0.5), c = cameraPosition + vec3(0.0, 1.5, 0.0);
     p = mod(p - c, box) - box * 0.5 + c; vRay = p - cameraPosition; float l = length(vRay);
-    vA = step(fract(seed.w * 3.7), uLevel) * smoothstep(0.4, 1.2, l) * smoothstep(10.0, 7.0, l) * step(0.0, p.y);
-    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * (0.018 + 0.02 * seed.x) / -v.z, 1.0, 12.0);
+    vA = step(fract(seed.w * 3.7), uLevel) * smoothstep(0.4, 1.2, l) * smoothstep(10.0, 7.0, l) * step(uFloor, p.y);
+    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * (0.018 + 0.02 * seed.x) / -v.z, 1.0, uPx * 0.016);
   }`;
 const FALL = (round, k) => /* glsl */`uniform vec3 uSunCol, uAmbient; varying float vA; varying vec3 vRay; ${HAZE}
   void main() { if (vA < 0.01) discard; float a = vA; ${round ? 'vec2 q = gl_PointCoord * 2.0 - 1.0; a *= max(0.0, 1.0 - dot(q, q));' : ''}
@@ -63,13 +63,13 @@ function lanternTex() {
 export class Weather {
   constructor(game) {
     this.game = game;
-    this.level = 0;
+    this.level = 0; this.floor = { value: 0 }; // how high the stones are where the courier stands
     this.window = null;
     const seeds = (n, per) => { const a = new Float32Array(n * per * 4); for (let i = 0; i < n; i++) { const s = [Math.random(), Math.random(), Math.random(), Math.random()]; for (let k = 0; k < per; k++) a.set(s, (i * per + k) * 4); } return new THREE.BufferAttribute(a, 4); };
     const make = (Type, n, per, vert, frag) => {
       const g = new THREE.BufferGeometry(), pos = new Float32Array(n * per * 3); for (let i = 0; i < n * per; i++) pos[i * 3 + 1] = i % per;
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('seed', seeds(n, per));
-      const m = new Type(g, airMaterial({ uniforms: { uLevel: { value: 0 } }, vertexShader: vert, fragmentShader: frag }));
+      const m = new Type(g, airMaterial({ uniforms: { uLevel: { value: 0 }, uFloor: this.floor }, vertexShader: vert, fragmentShader: frag }));
       m.frustumCulled = false; m.visible = false; m.renderOrder = 6; game.scene.add(m); return m;
     };
     this.rain = make(THREE.LineSegments, DROPS, 2, STREAK, FALL(false, '0.42'));
@@ -82,6 +82,9 @@ export class Weather {
     this.lgroup = new THREE.Group(); game.scene.add(this.lgroup);
     this.released = 0;
   }
+
+  /** Something of every kind this file can put in the scene, for compiling ahead of time. Returns the way to undo it. */
+  sample() { this.release(new THREE.Vector3(0, -50, 0)); const s = this.lanterns.pop().s; return () => { s.visible = false; }; }
 
   /** The hours it rains or snows on a day, or null. */
   _spell(day) {
@@ -108,6 +111,7 @@ export class Weather {
     this.level += (target - this.level) * Math.min(1, dt * 0.25);
     if (this.raining && !this._rainSaid) { this._rainSaid = true; G.toast(this.snowing ? 'It’s starting to snow. The old folk hurry indoors.' : 'It’s starting to rain. The old folk hurry indoors.'); }
     if (!this.raining) this._rainSaid = false;
+    this.floor.value = G.world.floor(G.player.pos.x, G.player.pos.z);
     this._ground(dt, ctx);
     const wet = this.snowing ? 0 : this.level, white = this.snowing ? Math.max(this.level, this.flurry) : 0;
     this.rain.visible = this.splash.visible = wet > 0.01; this.flakes.visible = white > 0.01;
@@ -150,6 +154,7 @@ export class Weather {
   get look() { return { wet: this.wet, puddles: this.puddles, snow: this.snow, overcast: Math.max(this.level * (this.snowing ? 0.75 : 1), this.flurry * 0.9, this.snowing ? 0.25 : 0) }; }
 
   /** Take the lanterns out of the sky (a jump, a new game). */
+  // (the hidden sample stays, or its shader would be thrown away)
   clear() { for (const L of this.lanterns) { this.lgroup.remove(L.s); L.s.material.dispose(); } this.lanterns = []; }
 
   /** Held out ahead and above the head, so the glow doesn't cover the face. */

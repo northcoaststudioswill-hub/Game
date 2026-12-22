@@ -23,6 +23,9 @@ const TORSO = 0b11110000000000;
 const GROUP_BITS = { armL: 0b111, armR: 0b111000, legL: 0b11000000 | (1 << 14), legR: 0b1100000000 | (1 << 15), torso: TORSO, skirt: TORSO };
 const MARGIN = 0.003;
 
+/** Cloth is kept off the fingers too: for this purpose the hand reaches to the fingertips (arms still collide by the palm). */
+const reach = (name) => (/^hand_/.test(name) ? 1.42 : 1);
+
 export function ownGroup(boneName) {
   if (/_L$/.test(boneName)) return /Arm|hand|clav|f\d|t\d/.test(boneName) ? 'armL' : 'legL';
   if (/_R$/.test(boneName)) return /Arm|hand|clav|f\d|t\d/.test(boneName) ? 'armR' : 'legR';
@@ -30,7 +33,7 @@ export function ownGroup(boneName) {
   return 'torso';
 }
 
-const tmp = new THREE.Vector3(), ab = new THREE.Vector3(), cc = new THREE.Vector3();
+const tip = new THREE.Vector3(), tmp = new THREE.Vector3(), ab = new THREE.Vector3(), cc = new THREE.Vector3();
 function pushPoint(v, a, b, R) {
   ab.subVectors(b, a);
   const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / Math.max(1e-10, ab.lengthSq())));
@@ -51,7 +54,7 @@ export function buildPushMasks(char, geo) {
   const caps = PUSH_CAPS.map((n) => char.proxies.find((p) => p.name === n));
   const ends = caps.map((p) => {
     const m = char.rig.bones[p.bone].matrixWorld;
-    return [p.a.clone().applyMatrix4(m), p.b.clone().applyMatrix4(m), p];
+    return [p.a.clone().applyMatrix4(m), p.a.clone().lerp(p.b, reach(p.name)).applyMatrix4(m), p];
   });
   const pos = geo.attributes.position, si = geo.attributes.skinIndex;
   const n = pos.count, mask = new Float32Array(n), rest = new Float32Array(n * 4).fill(-1), P = pos.array, SI = si.array;
@@ -123,7 +126,7 @@ export function pushoutMaterial(base, uniforms) {
 
 /** Matching shadow-pass material, so cast shadows follow the pushed cloth too. */
 export function pushoutDepthMaterial(uniforms) {
-  return inject(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), uniforms, 'garment-pushout-depth');
+  return inject(new THREE.MeshDepthMaterial({ colorWrite: false }), uniforms, 'garment-pushout-depth');
 }
 
 /** Per-character uniform block, refreshed each frame from the posed proxies (group-local space). */
@@ -136,6 +139,7 @@ export class Pushout {
       uCapR: { value: PUSH_CAPS.map(() => 0) },
     };
     this.caps = PUSH_CAPS.map((n) => char.proxies.find((p) => p.name === n));
+    this.far = PUSH_CAPS.map(reach);
     this.inv = new THREE.Matrix4();
     this.enabled = true;
   }
@@ -145,7 +149,7 @@ export class Pushout {
     this.inv.copy(this.char.group.matrixWorld).invert();
     this.caps.forEach((p, i) => {
       u.uCapA.value[i].copy(p.wa).applyMatrix4(this.inv);
-      u.uCapB.value[i].copy(p.wb).applyMatrix4(this.inv);
+      u.uCapB.value[i].lerpVectors(p.wa, p.wb, this.far[i]).applyMatrix4(this.inv);
       u.uCapR.value[i] = this.enabled ? p.r + p.cloth + MARGIN : 0;
     });
   }
@@ -155,7 +159,7 @@ export class Pushout {
     for (let it = 0; it < 2; it++) this.caps.forEach((p, i) => {
       if ((mask >> i) & 1) return;
       const R = p.r + p.cloth + MARGIN;
-      pushPoint(v, p.wa, p.wb, ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : rj >= 0 && i === Math.round(rj) ? Math.min(R, re) : R);
+      pushPoint(v, p.wa, tip.lerpVectors(p.wa, p.wb, this.far[i]), ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : rj >= 0 && i === Math.round(rj) ? Math.min(R, re) : R);
     });
     return v;
   }

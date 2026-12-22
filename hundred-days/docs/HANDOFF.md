@@ -1,23 +1,25 @@
 # Handoff: The Last Hundred Days
 
-Read this first, then `docs/DEVLOG.md` (the B.3–B.9 passes and the playtest-prep notes).
+Read this first, then `docs/DEVLOG.md` (the B.3–B.10 passes and the playtest-prep notes).
 
 ## Where things stand
 
 - **Branch:** `claude/last-hundred-days-game-c5xd9b`. Everything is committed and pushed.
-- **Build label:** `playtest 3 (B.9)` (`BUILD` in `src/game/game.js`).
+- **Build label:** `playtest 4 (B.10)` (`BUILD` in `src/game/game.js`).
 - **Published artifact:** https://claude.ai/artifact/NFFX2Tm2huX51NWgmz6Qp9 (slug `ac0d457f-68d5-4a79-b0fe-dc837e1bf502`). Republish from `dist/game.html` (as `index.html`) and `dist/lab.html` (as `lab.html`) after `npm run build` in `hundred-days/`. Pass the live version as `base_version`.
 - **Playtest focus:** desktop and Xbox controller come first.
 
 ## Build and test
 
-- `npm run build` writes `dist/game.html` (~1.7 MB) and `dist/lab.html`.
+- `npm run build` writes `dist/game.html` (~1.9 MB) and `dist/lab.html`.
 - `bash tools/gb.sh` builds the dev bundle.
 - `tools/g.sh "<query>" name '<steps json>'` drives `game.html` in headless Chromium. Steps are `eval`, `wait`, `waitFor` and `shot`. Each run starts with fresh localStorage. Use `?new&debug&day=N&h=H` for direct setups. Use `run_in_background` for long runs, because headless runs at about 0.3–0.5× sim speed.
 - The simulated Xbox pad is `tools/pad.js`. Eval its contents in a page first. It overrides `navigator.getGamepads` and records rumble in `window.__rumbles`.
 - Debug hooks are on `window.__api`: `G`, `CHAINS`, `PARTS`, `load(force)`, `lendWind`, `turnWinder`, `giveSpring`.
 
 - `node tools/bot.cjs helpful|mixed|neglectful` plays the campaign to an ending (PAGE=dist/game.html for the release build).
+- `node tools/player.cjs helpful|average|careless` plays with the pad only and prints a table per day; `node tools/perf.cjs`
+  prints draws, triangles and texture reads for fixed views; `tools/sound.sh` renders music and sounds to WAV.
 - `tools/look.sh name [day] [hour]` makes the standard contact sheet; `tools/ui.sh` drives the interface with the pad only;
   `tools/faces.sh` and `tools/sheet.sh` render heads and line-ups; `tools/val.sh` checks clothes for clipping.
 
@@ -42,13 +44,13 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.9 passes and the playtest-pr
 
 ## Known limitations
 
-See the "Not verified" and "Known" lines of passes B.8 and B.9 in the devlog. Chrome also needs one click or key press before
+See the "Not verified" and "Known" lines of passes B.8 to B.10 in the devlog. Chrome also needs one click or key press before
 sound starts; the game now shows a hint.
 
 ## Next
 
 A person has to play it: frame rate on High, controller feel, pacing of the first five days, how fast trust grows, and the
-time limits in `rescue.js`, `lamprun.js` and `rhythm.js`. After that: rooms you can enter (the tavern and the Mender first).
+time limits in `rescue.js`, `lamprun.js` and `rhythm.js`.
 
 ## Conventions
 

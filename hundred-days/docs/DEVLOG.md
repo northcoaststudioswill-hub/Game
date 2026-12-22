@@ -97,6 +97,28 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.10: rooms, a score, a walked playthrough, smoothness (build "playtest 4 (B.10)")
+
+![Ilse's attic, the Mender, the Slack Spring](img/b10-rooms.jpg)
+
+- **Rooms** (`rooms/`): the Slack Spring, the Mender and Ilse's attic, entered through the real doors. Citizens use them on
+  schedule; five scenes moved indoors; bed, letters and keepsakes live in the attic.
+- **Sound** (`sound/`, `audio.js`): rendered instruments, an original theme that stops one note short until the best ending,
+  a version per chapter, a soundscape that follows place, weather and reserve, a voice per citizen. Checked by
+  measurement only: nobody has judged it by ear.
+- **A player that only uses the pad** (`tools/player.cjs`, about 20x real speed) finished the campaign as three kinds of player.
+  It found an unreachable goal on day 44, crowds that walled the courier in, and 50 idle minutes in an average game (now 3).
+  Measured length: careless about 1 h, average 2 h, helpful 3 h.
+- **Trust** (`trust.js`) grows by kind of help. **Passing time** (`wait.js`) from benches, the tavern and home.
+- **The winding**: people have to be asked. Twelve pairs of hands make the "Many hands" ending; waiting ten days for more is a
+  choice. An average player gets "A few more days", a helpful one "Many hands".
+- **Smoothness** (`pace.js`, `lighten.js`, `tools/perf.cjs`): resolution follows the frame rate, first quality guessed from the
+  GPU name, frame-rate limit, warm shaders. High, plaza: 170 → 123 draws, 945K → 686K triangles, 26 → 16 texture reads per
+  pixel in the scene pass.
+- **Not checked**: a real GPU, a real controller, ears, a person.
+
+---
+
 ## Pass B.9: the overhaul (build "playtest 3 (B.9)")
 
 ![The title](img/b9-title.jpg)

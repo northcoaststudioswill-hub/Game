@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { CLIPS } from '../animation/clips.js';
 import { Body } from './citizens.js';
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const UP = new THREE.Vector3(0, 1, 0), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Player {
   constructor(game, dna) {
     this.game = game;
     this.world = game.world;
     this.dna = dna;
-    this.env = { ground: () => this.world.ground(), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.env = { ground: (x, z) => this.lift === undefined ? this.world.ground(x, z) : { y: this.lift, n: UP }, floor: (x, z) => this.lift ?? this.world.floor(x, z), seatY: 0.46, surfaceY: 0, targets: {} };
     this.body = new Body(game.scene, dna, this.env);
     this.state = 'free';
     this.energy = 1;
@@ -211,7 +211,7 @@ export class FollowCam {
 
     const cam = this.camera;
     cam.position.set(p.x + dx * this.curDist, p.y + dy * this.curDist, p.z + dz * this.curDist);
-    cam.position.y = Math.max(0.25, cam.position.y);
+    cam.position.y = Math.max(W.floor(cam.position.x, cam.position.z) + 0.25, cam.position.y);
     cam.lookAt(p);
     const fov = (cam.userData.fov || 50) + 3.5 * this.run;
     if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }

@@ -156,7 +156,7 @@ export class Manner {
     // a friend who is near and has nothing in their hands comes over
     if (e < 0.5 || c.arch === 'elder') { const f = this._freeFriend(c, 7); if (f && f.rng.next() < 0.75) { this._goSteady(f, c); c.timer += 4; } }
   }
-  _freeFriend(c, max, ok = () => true) { let best = null, bd = max; for (const o of this.G.citizens) { if (o === c || !o.awake || o.busy || o.chatWith || o.stopped || !(this.tied(c, o)) || this.feud(c, o) || !ok(o)) continue; if (!((o.state === 'idle' && !o.claim) || (o.state === 'walk' && o.act?.kind === 'wander' && !o.doing) || (o.state === 'social' && !o.gather?.speaker))) continue; const d = o.pos.distanceTo(c.pos); if (d < bd && !this.G.world.roomAt(o.pos.x, o.pos.z)) { bd = d; best = o; } } return best; }
+  _freeFriend(c, max, ok = () => true) { let best = null, bd = max; for (const o of this.G.citizens) { if (o === c || !o.awake || o.busy || o.chatWith || o.stopped || !o.low !== !c.low || !(this.tied(c, o)) || this.feud(c, o) || !ok(o)) continue; if (!((o.state === 'idle' && !o.claim) || (o.state === 'walk' && o.act?.kind === 'wander' && !o.doing) || (o.state === 'social' && !o.gather?.speaker))) continue; const d = o.pos.distanceTo(c.pos); if (d < bd && !this.G.world.roomAt(o.pos.x, o.pos.z)) { bd = d; best = o; } } return best; }
   _goSteady(f, c) {
     const s = c.body.yaw, p = new THREE.Vector3(c.pos.x + Math.cos(s) * 0.62 + Math.sin(s) * 0.12, 0, c.pos.z - Math.sin(s) * 0.62 + Math.cos(s) * 0.12);
     f._release(); f._walk(p, () => { if (c.state !== 'rest') { f.state = 'idle'; f.timer = 0.5; return; }
@@ -198,7 +198,7 @@ export class Manner {
   /** Going over to somebody they know, wherever that is, for a word. */
   visit(c) {
     const W = this.G.world, list = []; for (const o of this.G.citizens) {
-      if (o === c || !o.awake || o.busy || o.stopped || o.chatWith || o.guest || !this.tied(c, o) || this.feud(c, o) || W.roomAt(o.pos.x, o.pos.z)) continue;
+      if (o === c || !o.awake || o.busy || o.stopped || o.chatWith || o.guest || o.low || !this.tied(c, o) || this.feud(c, o) || W.roomAt(o.pos.x, o.pos.z)) continue;
       if (o.state === 'station' && !o.doing?.trip || (o.state === 'seated' && o.claim?.group !== 'stool')) list.push(o);
     }
     list.sort((a, b) => a.pos.distanceTo(c.pos) - b.pos.distanceTo(c.pos)); const o = list[c.rng.next() < 0.6 ? 0 : Math.floor(c.rng.next() * list.length)]; if (!o) return null;

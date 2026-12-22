@@ -32,7 +32,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfaceTexture, pavingTexture, cityMaterial, cityDepthMaterial, groundMaterial, shared, canvas, noiseField, DITHER, MAX_PROPS } from './city/surfaces.js';
-import { Kit, F, tint, until, from, SHADOW_LAYER } from './city/kit.js';
+import { Kit, F, tint, until, from, SHADOW_LAYER, BODY_SHADOW } from './city/kit.js';
 import { Movers } from './city/movers.js';
 import { Leaves } from './city/foliage.js';
 import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
@@ -40,16 +40,17 @@ import { buildHeartwell, buildWinder, coreMaterial, HEART } from './city/heartwe
 import { streetEnds, skyline, street } from './city/backdrop.js';
 import { Birds } from './city/life.js';
 import * as P from './city/props.js';
+import { Quarter, SHORE } from './quarter/index.js';
 import { makeRng } from '../core/rng.js';
 
-export { SHADOW_LAYER };
+export { SHADOW_LAYER, BODY_SHADOW };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
 const FACADE_R = 18.3; // building fronts
 const STREET_HALF = 2.8;
 const STREET_END = 46;
 const HEART_CYL = [[3.5, 0.3], [2.9, 0.6], [2.2, 6.2]]; // radius, height
 const STREET_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), FLAT = { y: 0, n: UP };
 
 /* Fixed data the saves, stories and lamp runs were made with. */
 // flicker phase and the reserve at which each lamp dies
@@ -117,7 +118,7 @@ export class District {
     this.glow = shared.uGlow.value;
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
-    this.fades = shared.uFade.value.fill(1);
+    this.fades = shared.uFade.value.fill(1); this.fadeLevels = 4; // samples per pixel, set by the picture quality
     this.rooms = []; // Space per room (rooms/): places a kilometre off that answer the same questions
     this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
@@ -126,6 +127,7 @@ export class District {
     this.movers = new Movers();
     this._mats();
     this._build();
+    this.quarter = new Quarter(this); this.stations.push(...this.quarter.stations); this.gatherings.push(...this.quarter.gatherings); this.doors.push(...this.quarter.doors); this.chimneys.push(...this.quarter.smokes);
     this._buildNav();
     this.k = this.leaves.r = null;
   }
@@ -158,14 +160,21 @@ export class District {
     this._yards();
     streetEnds(k, this.movers);
     skyline(k, this.movers);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), m.ground);
-    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; g.add(ground);
+    const ground = new THREE.Mesh(this._groundPlane(), m.ground);
+    ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();
     this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
     this.movers.flush(g, m); this.leaves.flush(g);
     this.chimneys = k.smokes; // chimney tops, for whoever draws the smoke
     this.birds = new Birds(g, this._perches(), [[2.2, 12.2], [-9.2, 3.4], [9.6, -6.6]]);
     this._gatherings();
+  }
+
+  /** One flat plane, with the canal and the Low Water cut out of it (that has a floor of its own). */
+  _groundPlane() {
+    const pos = [], idx = [], B = [[-310, 310, -310, -40], [-310, 310, 40, 310], [-310, -108, -40, 40], [-47.3, 310, -40, 40]];
+    for (const [x0, x1, z0, z1] of B) { const i = pos.length / 3; pos.push(x0, 0, z1, x1, 0, z1, x1, 0, z0, x0, 0, z0); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); return g;
   }
 
   /**
@@ -177,7 +186,7 @@ export class District {
     const [a] = caps;
     let reach = 0;
     for (const c of caps) reach = Math.max(reach, Math.hypot(c[0] - a[0], c[2] - a[2]) + c[6], Math.hypot(c[3] - a[0], c[5] - a[2]) + c[6]);
-    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1 });
+    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1, thin: list.every((c) => c.r < 0.35) });
     if (this.props.length > MAX_PROPS) throw new Error('too many props');
     return this.props.length - 1;
   }
@@ -558,16 +567,21 @@ export class District {
   /** Whatever answers for this point: a room, or the district itself. */
   space(p) { return this.roomAt(p.x, p.z) || this; }
 
-  /** Ground for the animator: flat streets and plaza. */
-  ground() { return { y: 0, n: UP }; }
+  /** Ground for the animator: flat streets and plaza, and the levels of the Low Water. */
+  ground(x = 0, z = 0) { return this.quarter.has(x) ? this.quarter.ground(x, z) : FLAT; }
+  /** How high one stands at a point. */
+  floor(x, z) { return this.quarter.has(x) ? this.quarter.floor(x, z) : 0; }
+  /** Whose lamps light this place (sky.js). */
+  lit(p) { const Q = this.quarter; return Q.has(p.x + 6) ? (Q.asWorld ||= { heart: this.heart, poolMat: this.poolMat, lamps: Q.lamps.map((l) => l.light), away: true }) : this; }
 
   inWalkable(x, z, pad = 0) {
     const room = this.roomAt(x, z); if (room) return room.inWalkable(x, z, pad);
+    if (this.quarter?.has(x)) return this.quarter.inWalkable(x, z, pad);
     if (Math.hypot(x, z) < PLAZA_R - pad) return true;
     for (const a of STREET_ANGLES) {
       const c = Math.cos(a), s = Math.sin(a);
       const along = x * c + z * s, lat = -x * s + z * c;
-      if (along > 12 && along < STREET_END - pad && Math.abs(lat) < STREET_HALF - pad) return true;
+      if (along > 12 && (along < STREET_END - pad || (x < 0 && x > SHORE - 0.01)) && Math.abs(lat) < STREET_HALF - pad) return true;
     }
     return false;
   }
@@ -575,6 +589,7 @@ export class District {
   /** Push a circle (x,z,radius) out of obstacles and back into the walkable area. Mutates v. */
   resolve(v, radius = 0.28, ignoreBench = false) {
     const room = this.roomAt(v.x, v.z); if (room) return room.resolve(v, radius, ignoreBench);
+    if (this.quarter?.has(v.x)) return this.quarter.resolve(v, radius, ignoreBench);
     for (let it = 0; it < 2; it++) {
       for (const o of this.obstacles) {
         if (ignoreBench && o.bench) continue;
@@ -603,14 +618,14 @@ export class District {
   /** Is the straight segment clear of obstacles (inflated) and inside the walkable area? */
   los(a, b, inflate = 0.35) {
     const room = this.roomAt(a.x, a.z); if (room !== this.roomAt(b.x, b.z)) return false; if (room) return room.los(a, b, inflate);
-    const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
-    for (const o of this.obstacles) {
+    const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz, Q = this.quarter, qa = Q?.has(a.x), qb = Q?.has(b.x);
+    for (const o of qa && qb ? Q.obstacles : qa || qb ? [...this.obstacles, ...Q.obstacles] : this.obstacles) {
       const t = L2 > 0 ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L2)) : 0;
       const cx = a.x + dx * t - o.x, cz = a.z + dz * t - o.z;
       // (someone already standing close by a thing can still walk away from it)
       if (cx * cx + cz * cz < (o.r + inflate) ** 2 && !(t === 0 && cx * cx + cz * cz > (o.r + 0.2) ** 2)) return false;
     }
-    const n = Math.ceil(Math.sqrt(L2) / 0.8);
+    const n = Math.ceil(Math.sqrt(L2) / (qa || qb ? 0.3 : 0.8));
     for (let i = 1; i < n; i++) if (!this.inWalkable(a.x + (dx * i) / n, a.z + (dz * i) / n, 0.2)) return false;
     return true;
   }
@@ -628,14 +643,17 @@ export class District {
     for (let i = 0; i < 40; i++) { const a = ((i + 0.5) / 40) * Math.PI * 2; add(Math.cos(a) * 16.9, Math.sin(a) * 16.9, 'ring'); }
     for (const a of STREET_ANGLES) for (let d = 19; d < STREET_END; d += 6) add(Math.cos(a) * d, Math.sin(a) * d, 'street');
     for (const dr of this.doors) dr.node = add(dr.outside.x, dr.outside.z, 'door');
+    const over = this.quarter.waypoints(), Q = this.quarter; Q.setBridge(1); // paths are laid as if it were down; `los` and `_graph` know when it isn't
     // keep only nodes in open space
     this.nav = nodes.filter((n) => n.tag === 'door' || (this.inWalkable(n.p.x, n.p.z, 0.4) && this.obstacles.every((o) => Math.hypot(n.p.x - o.x, n.p.z - o.z) > o.r + 0.45)));
-    for (const dr of this.doors) dr.node = this.nav.findIndex((n) => n.p.equals(dr.outside));
+    for (const p of over) this.nav.push({ p, tag: 'low', e: [] });
+    for (const dr of this.doors) { const i = this.nav.findIndex((n) => n.p.x === dr.outside.x && n.p.z === dr.outside.z); this.nav[i].p.copy(dr.outside); dr.node = i; }
     const N = this.nav;
     for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
       const d = N[i].p.distanceTo(N[j].p);
       if (d < 8.5 && this.los(N[i].p, N[j].p)) { N[i].e.push([j, d]); N[j].e.push([i, d]); }
     }
+    Q.setBridge(0);
   }
 
   _nearestNode(p, W = this) {
@@ -690,7 +708,8 @@ export class District {
   }
 
   /** A random open point on the plaza (for wandering). */
-  randomPoint(rng) {
+  randomPoint(rng, who) {
+    if (who?.low) return this.quarter.randomPoint(rng);
     for (let k = 0; k < 40; k++) {
       const a = rng.next() * Math.PI * 2, r = 4.6 + rng.next() * 11;
       const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -731,7 +750,7 @@ export class District {
     const lampOn = night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0;
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
     this.mat.bulb.emissiveIntensity = lampOn * (0.6 + 2.4 * strength) * flick;
-    this.poolMat.opacity = lampOn * 0.55 * strength * flick;
+    this.poolMat.opacity = lampOn * 0.55 * strength * flick; this.pools.visible = this.poolMat.opacity > 0.002;
     // individual lamps failing: a few seconds of stutter near their threshold, then dark
     this.lampsOut = 0;
     let dirty = false;
@@ -761,6 +780,7 @@ export class District {
       this.glow[i] += (target - this.glow[i]) * Math.min(1, dt * 2);
     }
     this.glow[28] = 0.8 * night * (hour > 17 && hour < 23.5 ? 1 : 0.25) * (0.3 + 0.7 * reserve); // the rest of the city
+    this.quarter.update(dt, { reserve, night, hour, day, rain });
     // doors swing toward their wanted state
     for (const d of this.doors) {
       if (d.hold > 0) { d.hold -= dt; if (d.hold <= 0) d.want = 0; }
@@ -781,7 +801,9 @@ export class District {
   rayLimit(p, dx, dy, dz, max, margin = 0.3) {
     const room = this.roomAt(p.x, p.z); if (room) return room.rayLimit(p, dx, dy, dz, max, margin);
     let best = max;
-    if (dy < -1e-4) best = Math.min(best, Math.max(0, (p.y - 0.3) / -dy));
+    if (p.x < -36) best = this.quarter.rayLimit(p, dx, dy, dz, best, margin);
+    if (p.x < -56) return best;
+    if (dy < -1e-4 && !this.quarter.has(p.x)) best = Math.min(best, Math.max(0, (p.y - 0.3) / -dy));
     // the Heartwell: a stepped plinth, the drum, and the cage around the core
     for (const [r, h] of HEART_CYL) {
       const R = r + margin, top = h + margin, a = dx * dx + dz * dz, b = p.x * dx + p.z * dz, c = p.x * p.x + p.z * p.z - R * R;
@@ -836,10 +858,13 @@ export class District {
           const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
           let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
           f = Math.min(f, smooth(0.08, 0.5, line));
-          if (big < 0.8) f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
+          if (p.thin && near > 2.6) f = Math.max(f, 0.5); // half of a thin thing (a post, a bench) stays; close to the lens it would be a grey bar down the picture, so there it goes
           if (f < want) want = f;
         }
       }
+      // Rest only on whole numbers of samples (half, a quarter ...): anything between them shows as a grain that stays
+      // for as long as the camera stands still. A little reluctance keeps it from hopping between two of them.
+      const L = this.fadeLevels; if (want > 0 && want < 1) { if (p.aim === undefined || Math.abs(want - p.aim) > 0.68 / L) p.aim = Math.round(want * L) / L; want = p.aim; } else p.aim = want;
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);
         if (Math.abs(p.fade - want) < 0.004) p.fade = want;
@@ -853,5 +878,6 @@ export class District {
     }
     // the dithering shader is only used while something is fading (discard costs early depth tests)
     if (active !== this._fading) { this._fading = active; for (const m of this.fadeMeshes) m.material = active ? this.mat.plainFade : this.mat.plain; }
+    this.quarter?.updateFades(dt, cam, focus, snap);
   }
 }

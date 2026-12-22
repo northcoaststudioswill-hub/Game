@@ -59,7 +59,7 @@ export class Chalk {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const w = hop ? 0.92 : 1.05, h = hop ? 3.7 : 1.05, geo = new THREE.PlaneGeometry(w, h); geo.rotateX(-PI / 2); geo.rotateY(PI);
     this.m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, color: ['#f3efe2', '#f0d9c0', '#d6e2ea', '#f1e2a8'][(which.charCodeAt(5) || 0) % 4], transparent: true, opacity: 0, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    this.m.position.set(x, 0.012, z); this.m.rotation.y = yaw; this.m.visible = false; this.m.receiveShadow = true; this.m.renderOrder = 1; parent.add(this.m); this.k = 0;
+    this.m.position.set(x, 0.012, z); this.m.rotation.y = yaw; this.m.receiveShadow = true; this.m.renderOrder = 1; parent.add(this.m); this.k = 0;
   }
   set(k) { this.k = Math.max(0, Math.min(1, k)); this.m.visible = this.k > 0.01; this.m.material.opacity = this.k * 0.85; }
 }

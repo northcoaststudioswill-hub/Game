@@ -72,7 +72,7 @@ export class Body {
   play(name, opts) { this.anim.play(name, opts); }
   /** cover: what the arms do when nothing else is asked of them (an umbrella in the rain; life/manner.js). */
   overlay(name, fade = 0.4) { if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
-  sync() { const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
+  sync() { if (this.env.floor) this.pos.y = this.env.floor(this.pos.x, this.pos.z); const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
     this.anim.update(dt);
@@ -92,7 +92,7 @@ export class Citizen {
     this.world = game.world;
     this.dna = dna;
     this.base = { energy: dna.condition.energy };
-    this.env = { ground: () => this.world.ground(), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.env = { ground: (x, z) => this.world.ground(x, z), floor: (x, z) => this.world.floor(x, z), seatY: 0.46, surfaceY: 0, targets: {} };
     this.body = new Body(game.scene, dna, this.env, { lod: true });
     this.home = home; // building with a door, or null (sleeps out)
     this.schedule = SCHEDULES[schedule] || SCHEDULES.worker;
@@ -210,7 +210,7 @@ export class Citizen {
     if (act.kind === 'seat') { const s = (act.group === 'draughts' && this.game.life?.wet ? null : freeStation(act.group)) || (act.group === 'draughts' ? freeStation('bench') : null); return s && { station: s }; }
     if (act.kind === 'stand') { const s = freeStation(act.group); return s && { station: s }; }
     if (act.kind === 'social') {
-      const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id)) && g.slots.some((s) => !s.occupant));
+      const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id) && !g.zone) && g.slots.some((s) => !s.occupant));
       if (!spots.length) return null;
       // join circles that already have people first
       spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5 + this._draw(b) - this._draw(a));
@@ -223,7 +223,7 @@ export class Citizen {
     }
     if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: (s.approach || s.pos).clone() } : s.kind ? { station: s } : { slot: s, gather: null }; }
     const out = (act.kind === 'patrol' || act.kind === 'wander') && this.game.life?.outing(this, act); if (out) return out;
-    return { point: W.randomPoint(this.rng) };
+    return { point: W.randomPoint(this.rng, this) };
   }
 
   /** How much a circle of people draws this one: friends in it, or somebody they don't speak to. */
@@ -256,7 +256,7 @@ export class Citizen {
   }
 
   _wanderNow() {
-    this._walk(this.world.randomPoint(this.rng), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
+    this._walk(this.world.randomPoint(this.rng, this), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
   }
 
   /** run: jog there instead, at this share of a run. */

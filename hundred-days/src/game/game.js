@@ -10,13 +10,15 @@ import * as THREE from 'three';
 import { PRESETS, randomCitizen, cloneDNA } from '../character/dna.js';
 import { quality } from '../character/materials.js';
 import { District } from './world.js';
+import { surfaceTexture, pavingTexture } from './city/surfaces.js';
 import './look.js'; // shared shader code: before any material compiles
 import { Sky } from './sky.js';
 import { Post } from './post.js';
 import { Ambience } from './ambience.js';
 import { Citizen, dressWith } from './citizens.js';
 import { Player, FollowCam } from './player.js';
-import { prepareBody, setLevel, pose, move, updateScene } from './crowdlod.js';
+import { prepareBody, setLevel, upload, pose, move, updateScene, sortFrom, nearFirst } from './crowdlod.js';
+import { Pace, guessQuality } from './pace.js';
 import { Input } from './input.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
@@ -32,6 +34,7 @@ import { Weather } from './weather.js';
 import { Rooms } from './rooms/index.js';
 import { Action } from './action.js';
 import { Wait } from './wait.js';
+import { Low } from './quarter/low.js';
 import { Guide } from './guide.js';
 import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
@@ -42,7 +45,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 3 (B.9)';
+const BUILD = 'playtest 4 (B.10)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
 const TITLE_HOUR = 20.1;
@@ -53,22 +56,24 @@ const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar',
 /* ------------------------------------------------------------------ renderer */
 
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, // nothing but the finished picture is ever drawn to it (post.js)
+  powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.CustomToneMapping; // the shared curve in look.js, for direct (Low) rendering; post.js applies the same one itself
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if (isMobile) quality.level = 'low';
+renderer.setOpaqueSort(nearFirst);
 const scene = new THREE.Scene();
 scene.matrixWorldAutoUpdate = false; // see updateScene in crowdlod.js
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
 function resize() {
   const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(G.post ? G.post.screenRatio(w, h) : 1);
   renderer.setSize(w, h, false); // post.js resizes its targets to match on the next frame
   camera.aspect = w / h; camera.userData.fov = camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
 
 /* ------------------------------------------------------------------ game state */
 
@@ -81,6 +86,7 @@ const G = {
   run: 0, // goes up with every new game or jump, so timers from before it don't fire into it
 };
 window.__game = G;
+resize();
 G.toast = (t, o) => toast(t, o);
 /** A timeout that is dropped if the player starts over or jumps in the meantime. */
 const later = (ms, fn) => { const run = G.run; setTimeout(() => { if (G.run === run) fn(); }, ms); };
@@ -127,13 +133,16 @@ function makeRoster() {
 }
 
 async function build() {
-  const status = (t) => { $('#loading p').textContent = t; return new Promise((r) => setTimeout(r, 0)); };
-  await status('Laying the plaza…');
+  await status('Cutting the stones…', 0.02);
+  surfaceTexture();
+  await status('Cutting the stones…', 0.08);
+  pavingTexture();
+  await status('Laying the plaza…', 0.16);
   G.world = new District(11); dressWith(G.world);
   scene.add(G.world.group);
   G.world.group.matrixAutoUpdate = false;
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
-  G.post = new Post(renderer, scene, camera);
+  G.post = new Post(renderer, scene, camera); G.sky.camera = camera; G.pace = new Pace();
   G.ui = new UI(G);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
   G.input.onPad = (ev) => {
@@ -141,7 +150,8 @@ async function build() {
     else if (!G.ended && G.started && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
   };
   syncPadButtons();
-  await status('Winding the courier…');
+  chooseQuality();
+  await status('Winding the courier…', 0.34);
   const pdna = cloneDNA(PRESETS.ilse);
   G.player = new Player(G, pdna);
   G.home = G.world.buildings.find((b) => b.name === 'Rookery Row');
@@ -166,20 +176,20 @@ async function build() {
   const roster = makeRoster();
   for (let i = 0; i < roster.length; i++) {
     const r = roster[i];
-    if (i % 3 === 0) await status(`Waking the citizens… ${i}/${roster.length}`);
+    if (i === 1) warm(); // compiles on other threads while the rest are built here
+    if (i % 2 === 0) await status('Waking the citizens…', 0.42 + 0.26 * i / roster.length);
     const c = new Citizen(G, r.dna, { home: r.sched === 'outcast' ? null : homes.find((b) => b.name === personOf(r)?.home) || homes[i % homes.length], schedule: r.sched, offset: ((i * 37) % 11) / 10 - 0.5, seed: r.seed });
     c.arch = r.arch;
     G.citizens.push(c);
   }
-  // hero meshes are built now, not when the camera first comes close (100+ ms each)
-  for (let i = 0; i < G.citizens.length; i++) {
-    if (i % 3 === 0) await status(`Polishing faces… ${i}/${G.citizens.length}`);
-    G.citizens[i].body.prepareNear(); prepareBody(G.citizens[i].body);
-  }
+  // The detailed bodies take a while: with a title to look at they are built behind it (polish), else now.
+  G.low = new Low(G);
+  G.unpolished = [...G.citizens, ...G.low.people, 0, 1, 2]; // and the three rooms
+  const direct = params.has('day') || params.has('h') || params.has('nomenu');
+  if (direct) while (G.unpolished.length) { polish(); if (G.unpolished.length % 2 === 0) await status('Polishing faces…', 0.68 + 0.2 * (1 - G.unpolished.length / (G.citizens.length + 3))); }
   prepareBody(G.player.body);
   G.bodies = [G.player, ...G.citizens];
-  G.air = new Ambience(scene, G.world);
-  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; });
   G.life = new Life(G);
   G.byDist = G.citizens.map((c) => ({ c, d: 0 }));
   load();
@@ -187,19 +197,53 @@ async function build() {
   if (params.has('day')) G.day = Math.max(1, Math.min(100, +params.get('day')));
   startDay(false);
   if (!G.loadedPos && G.day === 1 && !params.has('day')) G.guide.start(); // no save: this is someone's first day
+  await warmed();
+}
+
+function status(text, part) {
+  $('#loading p').textContent = text; $('#loading u').style.width = `${Math.round(part * 100)}%`;
+  return new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); }); // painted first; hidden tabs go on too
+}
+/** Build one citizen's detailed body and send it to the graphics card. */
+let unshow = null;
+function polish() {
+  unshow?.(); unshow = null; const c = G.unpolished.shift(); if (!c) return;
+  if (typeof c === 'number') { unshow = G.rooms.show(c); return; }
+  c.body.prepareNear(); prepareBody(c.body); unshow = upload(c.body.near.char);
+}
+/** Begin was pressed while faces were still being polished: finish that first, with the bar showing. */
+async function polishAll(then) {
+  if (G.finishing) return; G.finishing = true; $('#loading').hidden = false;
+  while (G.unpolished.length) { const left = G.unpolished.length; await status('Polishing faces…', 1 - left / (G.citizens.length + 3)); polish(); }
+  await status('', 1); $('#loading').hidden = true; G.finishing = false; then();
+}
+/** Compile everything that can ever be drawn at this quality: rain, snow, lanterns, conversations, fading props. */
+function warm() {
+  G.weather.newDay(1); G.sky.update(TITLE_HOUR, new THREE.Vector3(), 0, 0, { world: G.world, reserve: 1, day: 1 });
+  const undo = G.weather.sample(), T = G.post.warm();
+  G.air ||= new Ambience(scene, G.world);
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  updateScene(scene); renderer.setRenderTarget(T); renderer.compile(scene, camera);
+  // the pair of materials that take turns on whatever is fading
+  const M = G.world.fadeMeshes, was = M.map((m) => m.material); for (const m of M) m.material = G.world.mat.plain; renderer.compile(scene, camera); M.forEach((m, i) => (m.material = was[i]));
+  renderer.setRenderTarget(null); undo();
+}
+async function warmed() {
+  const all = () => renderer.info.programs, ready = () => all().filter((p) => p.isReady()).length, t0 = performance.now();
+  for (let n = ready(); n < all().length && performance.now() - t0 < 30000; n = ready()) await status('Lighting the lamps…', 0.88 + 0.12 * n / all().length);
 }
 
 /** Put everyone where the clock says (start, load, after resting). */
 function startDay(wake) {
   // nothing carries on through the night: races, quarrels, appointments, someone walking behind you
   closeDialog();
-  G.errands.cancel(); G.stories.cancel(); G.wait.stop();
+  G.errands.cancel(); G.stories.cancel(); G.wait.stop(); G.low.cancel();
   for (const c of G.citizens) c.busy = false;
   G.rooms.settle(); G.life.cancel(); G.life.newDay();
   if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
   G.player.env.targets = {}; G.player.body.overlay(null, 0);
   G.weather.newDay(G.day); // before anyone is placed: rain keeps some indoors
-  G.campaign.newDay(G.day);
+  G.campaign.newDay(G.day); G.low.sync(); G.low.newDay(G.day);
   G.events.boostUntil = 0;
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
@@ -237,7 +281,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, bond: c.bond, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), life: G.life.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), low: G.low.save(), life: G.life.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load(force = false) {
@@ -245,6 +289,7 @@ function load(force = false) {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s || s.v !== 1) return;
+    G.low.preload(s); // the people over the canal, if they are part of this one
     G.day = Math.min(100, s.day); G.hour = s.day > 100 ? 23.99 : s.hour; G.player.energy = s.energy;
     for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.bond = k.bond || null; c.talkedDay = k.day; c.grewDay = k.grew || 0; c.memory = k.mem || []; c.told = k.told || 0; } }
     G.courier.load(s.courier);
@@ -253,7 +298,7 @@ function load(force = false) {
     G.errands.load(s.errands);
     G.projects.load(s.projects);
     G.stories.load(s.stories);
-    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.life.load(s.life); G.sacrifice = !!s.sacrifice;
+    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.low.load(s.low); G.life.load(s.life); G.sacrifice = !!s.sacrifice;
     G.action.load(s.action);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
@@ -270,7 +315,7 @@ function reset() {
   for (const c of G.citizens) { c.trust = 0; c.bond = null; c.talkedDay = 0; c.grewDay = 0; c.askedDay = 0; c.greetDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false;
-  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.life.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
+  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.low.reset(); G.life.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.reset();
@@ -335,7 +380,7 @@ function findInteractable() {
   G.projects.interactables(offer, score);
   G.stories.interactables(offer, score);
   G.weather.interactables(offer, score);
-  G.campaign.interactables(offer, score);
+  G.campaign.interactables(offer, score); G.low.interactables(offer, score);
   G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
@@ -570,7 +615,7 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c, personOf(c));
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
+  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${G.life.says(c) || describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -636,7 +681,7 @@ function openJournal() {
   if (Q.stage === 3) tasks.push(`Turn the hand-winder when the plaza gathers: the winding at noon on day ${Math.min(90, Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10)}, or the last night.`);
   if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${plural(Q.bonus, 'day')} added to the Heartwell. It will turn past the hundredth day.`);
   tasks.push(...G.projects.journal());
-  tasks.push(...G.stories.journal());
+  tasks.push(...G.stories.journal()); tasks.push(...G.low.journal());
   tasks.push(...G.action.journal());
   const E = G.errands.stats;
   const record = [[G.courier.delivered, 'parcels carried'], [E.done, 'errands run'], [E.races, 'races won'], [E.quarrels, 'quarrels settled'], [G.events.helped, 'given your wind'], [Q.bonus, 'days won for the Heartwell'], [G.projects.lamps.relit, 'lamps relit']].filter(([n], i) => n || i < 2);
@@ -685,6 +730,7 @@ function toTitle() {
   closeDialog(); G.started = false; openMenu();
 }
 function closeMenu() {
+  if (!G.started && G.unpolished.length) { polishAll(closeMenu); return; }
   G.ui.menu.hide(); G.paused = false; G.sound.start();
   G.input.pressed.clear(); // the press that closed the menu isn't also a press in the plaza
   if (!G.started) {
@@ -714,19 +760,20 @@ function updateHud(it) {
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
   G.ui.hud.draw({
     day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label, other: G.others && it ? G.others[(G.others.findIndex((o) => o.label === it.label && o.who === it.who) + 1) % G.others.length]?.label : '',
-    satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
+    satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.low.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
   });
-  if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
+  if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length} · ${G.quality} ${G.post.w}×${G.post.h} of ${canvas.width}×${canvas.height} · ${G.pace.state}`;
 }
 
 /* ------------------------------------------------------------------ main loop */
 
-let last = performance.now(), lodBudget = 0;
-const nearer = (a, b) => a.d - b.d;
+let last = performance.now(), due = 0, lodBudget = 0;
+const nearer = (a, b) => a.k - b.k; // k: distance, with a head start for whoever already has the detailed body, so two people side by side don't take turns
 const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.2), focus = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
-  const rawDt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (picture.limit) { const step = 1000 / picture.limit; if (now < due - 2) return; due = Math.max(due + step, now); } // skipped refreshes: nothing is read or drawn
+  const gap = now - last, rawDt = Math.min(0.1, gap / 1000); last = now;
   G.stats.fps = G.stats.fps * 0.95 + (1 / Math.max(1e-3, rawDt)) * 0.05;
   const t0 = performance.now();
   const I = G.input;
@@ -749,12 +796,12 @@ function tick(now) {
     G.hour += gameDt;
     if (G.hour >= 24) {
       if (G.day >= 100) { G.hour = 23.999; finale(); }
-      else { G.hour -= 24; G.day++; G.campaign.newDay(G.day); G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); G.events.boostUntil = 0; if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
+      else { G.hour -= 24; G.day++; G.campaign.newDay(G.day); G.low.newDay(G.day); G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); G.events.boostUntil = 0; if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
     }
   }
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: G.bodies };
-  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); }
+  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); G.low.update(dt, ctx); }
   G.rooms.update(paused ? 0 : dt, ctx);
   G.life.update(paused && !title ? 0 : dt, ctx);
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
@@ -804,9 +851,11 @@ function tick(now) {
   const camPos = camera.position;
   lodBudget -= rawDt;
   const byDist = G.byDist;
-  for (const e of byDist) e.d = e.c.pos.distanceTo(camPos);
+  for (const e of byDist) { e.d = e.c.pos.distanceTo(camPos); e.k = e.d - (e.c.body.isNear ? 1.5 : 0) - (G.dialog?.c === e.c ? 9 : 0); }
   byDist.sort(nearer);
   let heroes = 0;
+  const px = 2 * Math.tan(camera.fov * Math.PI / 360) / G.post.h; // metres a pixel covers at one metre
+  setLevel(P.body, P.pos.distanceTo(camPos), px);
   frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { c, d } of byDist) {
     if (!paused || title) {
@@ -815,11 +864,11 @@ function tick(now) {
       if (eh !== c._eh) { c._eh = eh; updateCitizenEnergy(c); }
     }
     if (!c.awake) continue;
-    const B = c.body, wantNear = heroes < (G.heroCap || 4) && (B.isNear ? d < 9 : d < 6.5);
+    const B = c.body, wantNear = heroes < (G.heroCap || 4) && (B.isNear ? d < G.heroReach + 2.5 : d < G.heroReach);
     if (wantNear) heroes++;
     if (wantNear !== B.isNear && (!wantNear || lodBudget <= 0)) { if (B.setNear(wantNear)) lodBudget = 0.35; }
-    setLevel(B, d);
-    sph.center.set(c.pos.x, 0.9, c.pos.z);
+    setLevel(B, d, px);
+    sph.center.set(c.pos.x, c.pos.y + 0.9, c.pos.z);
     const visible = frustum.intersectsSphere(sph);
     const interval = !visible ? 0.25 : d < 8 ? 0 : d < 18 ? 1 / 24 : 1 / 10;
     B.anim.correct = d < 8; B.anim.ik = d < 14; B.anim.secondaryOn = d < 12;
@@ -844,17 +893,17 @@ function tick(now) {
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
   G.cam.update(rawDt, focus, I, { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
-  if (title) G.ui.menu.camera(rawDt, camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
+  if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
   const T = G.ui.talkcam;
   G.ui.frame(rawDt, camera);
   // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
   const cp = camera.position;
-  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }
+  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.pos.y + c.body.H + 0.3; g.visible = c.body.visible && !G.world.quarter.hides(cp.x, c.pos.x) && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }
   P.body.char.group.visible = !(G.dialog?.c && T.hideSelf);
   const hour = title ? TITLE_HOUR : G.hour;
-  G.sky.update(hour, G.rooms.focus(P.pos), Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world, reserve: R, day: G.day, ...G.weather.look });
-  G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: !renderer.shadowMap.enabled });
+  G.sky.update(hour, G.rooms.focus(P.pos), Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world.lit(P.pos), reserve: R, day: G.day, ...G.weather.look });
+  G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: G.quality === 'low', indoors: !!G.rooms.shown, px: G.post.h });
   G.rooms.dress(camera, { hour, reserve: R, day: G.day });
   G.courier.update(camera);
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
@@ -864,11 +913,12 @@ function tick(now) {
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
-  updateScene(scene);
+  G.world.quarter.dress(camera); updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
-  G.ui.after(canvas, camera);
-  autoQuality(now, rawDt, paused);
+  G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
+  if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
+  autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
   I.endFrame();
@@ -877,51 +927,49 @@ function tick(now) {
 /* ------------------------------------------------------------------ quality */
 
 const QUALITY = {
-  high: { label: 'High', dpr: 2, shadow: 2048, heroes: 4, lamps: 4, heartShadows: true },
-  balanced: { label: 'Balanced', dpr: 1.5, shadow: 1024, heroes: 3, lamps: 3 },
-  low: { label: 'Low', dpr: 1, shadow: 0, heroes: 2, lamps: 2 },
+  high: { label: 'High', shadow: 2048, heroes: 4, reach: 8.5, lamps: 4, heartShadows: true, turns: true },
+  balanced: { label: 'Balanced', shadow: 1024, heroes: 3, reach: 7.5, lamps: 4, turns: true }, // turns: the sun's shadows are redrawn every other frame
+  low: { label: 'Low', shadow: 1024, heroes: 2, reach: 6.5, lamps: 2, still: true }, // still: a shadow map for the city alone, redrawn twice a second
 };
 /** by: 'player' (menu) or 'auto' (the fallback below) is remembered; a plain default is not. */
-function setQuality(name, by = null) {
+function setQuality(name, by = null, first = 1) {
   if (!QUALITY[name]) name = 'balanced';
   const q = QUALITY[name];
-  G.quality = name; G.heroCap = q.heroes;
+  G.quality = name; G.heroCap = q.heroes; G.heroReach = q.reach;
   if (by) {
     G.qualityBy = by;
     try { localStorage.setItem('lhd-quality', name); localStorage.setItem('lhd-quality-by', by); } catch (e) { /* */ }
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
-  resize();
-  const wasOn = renderer.shadowMap.enabled;
-  renderer.shadowMap.enabled = q.shadow > 0;
   G.sky?.setQuality(q); G.post?.setLevel(name);
-  // turning shadows on or off changes shader programs: recompile every material
-  if (wasOn !== renderer.shadowMap.enabled) {
-    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
-    if (G.world) G.world.mat.plain.needsUpdate = G.world.mat.plainFade.needsUpdate = true; // only one of the pair is in use
-  }
+  G.pace?.setRange(G.post?.q.min ?? 1, first); if (G.post && G.pace) G.post.scale = G.pace.scale;
+  resize();
   document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === name));
 }
 
 /**
- * One step down, once, if the game stays slow: after 8 s of play, 6 s in a row under 32 frames a
- * second. Never for a level the player picked (menu or URL), and never twice on the same device.
+ * Pace.js holds the frame rate by drawing fewer pixels. If the smallest size this quality allows is still too slow for
+ * some six seconds, quality goes one step down, once, and says so. Never for a level the player picked (menu or
+ * URL), and never twice on the same device.
  */
-const slow = { played: 0, t: 0, frames: 0, prev: 0 };
-function autoQuality(now, dt, paused) {
-  const gap = now - slow.prev; slow.prev = now;
-  if (G.qualityBy || paused || G.quality === 'low' || document.hidden || gap > 1500) { slow.t = slow.frames = 0; return; }
-  slow.played += dt;
-  if (slow.played < 8) return;
-  slow.t += gap / 1000; slow.frames++;
-  if (slow.t < 2) return;
-  // judged in 2 s windows, so one hitch doesn't count: three slow windows in a row
-  slow.run = slow.frames / slow.t < 32 ? (slow.run || 0) + 1 : 0;
-  slow.t = slow.frames = 0;
-  if (slow.run < 3) return;
-  const next = G.quality === 'high' ? 'balanced' : 'low';
-  setQuality(next, 'auto');
+const slow = { played: 0, t: 0 };
+function autoQuality(gap, cpu, paused) {
+  const gpu = G.post.timer.read();
+  if (document.hidden || paused && !G.ui.menu.title) return;
+  if (G.pace.frame(gap, cpu, gpu)) G.post.scale = G.pace.scale;
+  slow.played += gap / 1000; slow.t = G.pace.floor || (!G.pace.auto && G.pace.missed > 0.6) ? slow.t + gap / 1000 : 0;
+  if (G.qualityBy || G.quality === 'low' || slow.played < 8 || slow.t < 6 || G.stats.ms > 26) return;
+  const next = G.quality === 'high' ? 'balanced' : 'low'; slow.t = 0;
+  setQuality(next, 'auto', 0.8);
   toast(`Running slowly, so picture quality is now ${QUALITY[next].label}. You can change it in the menu.`);
+}
+/** Kept with the quality: a frame-rate limit (0: none) and whether the resolution may adjust itself. */
+const picture = { limit: 0, sharp: 'auto' };
+try { Object.assign(picture, JSON.parse(localStorage.getItem('lhd-picture') || '{}')); } catch (e) { /* */ }
+function applyPicture(save) {
+  if (save) try { localStorage.setItem('lhd-picture', JSON.stringify(picture)); } catch (e) { /* */ }
+  G.pace.limit = picture.limit; G.pace.auto = picture.sharp !== 'full' && !params.has('fullres'); G.pace.reset(); G.post.scale = G.pace.scale;
+  setRow('#frameLimit', 'Frame-rate limit', picture.limit ? `${picture.limit} a second` : 'off');
+  setRow('#resMode', 'Resolution', picture.sharp === 'full' ? 'always full' : 'adjusts to keep up');
 }
 
 /* ------------------------------------------------------------------ UI wiring */
@@ -944,6 +992,8 @@ $('#newGame').onclick = () => {
   setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; } }, 4000);
 };
 $('#fullscreen').onclick = toggleFullscreen;
+$('#frameLimit').onclick = () => { picture.limit = { 0: 60, 60: 30, 30: 0 }[picture.limit] ?? 0; applyPicture(true); };
+$('#resMode').onclick = () => { picture.sharp = picture.sharp === 'full' ? 'auto' : 'full'; applyPicture(true); };
 document.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jumpTo(+b.dataset.jump)));
 $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
@@ -957,17 +1007,24 @@ addEventListener('pagehide', save);
 
 window.__api = { G, BEATS, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, tryRest, openChat, openJournal, openMenu, endGame, morningCard, findInteractable, save, newGame, THREE };
 
-build().then(() => {
+/** What the player chose, what an earlier slow run settled on, or a first guess. */
+function chooseQuality() {
   let q = null, by = null; try { q = localStorage.getItem('lhd-quality'); by = localStorage.getItem('lhd-quality-by'); } catch (e) { /* */ }
   const normal = isMobile ? 'balanced' : 'high';
-  setQuality(params.get('quality') || q || normal);
+  // first time here: a guess from the graphics card's name. Under ?debug always the full picture, so tests agree
+  const guess = guessQuality(renderer.getContext()), big = innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2 > 5e6;
+  let first = isMobile ? 'balanced' : params.has('debug') ? 'high' : guess.level; if (first === 'balanced' && big && /intel|vega|radeon\(tm\) graphics/i.test(guess.name)) first = 'low';
+  G.gpuName = guess.name; setQuality(params.get('quality') || q || first); G.pace.i = 0; applyPicture();
   // older builds saved the default too, so an unsigned saved level only counts as a choice if it differs
   G.qualityBy = params.get('quality') || (params.has('debug') && !params.has('autoq')) ? 'url' : by || (q && q !== normal ? 'player' : null);
+}
+
+build().then(() => {
   syncPadButtons();
-  $('#loading').remove(); // its fonts and mark are the title's, so nothing jumps
+  $('#loading').hidden = true; // its fonts and mark are the title's, so nothing jumps
  
   $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
   if (!params.has('day') && !params.has('h') && !params.has('nomenu')) openMenu(); else G.started = true;
   window.__done = true;
   requestAnimationFrame((t) => { last = t; tick(t); });
-}).catch((e) => { $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });
+}).catch((e) => { $('#loading').hidden = false; $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });

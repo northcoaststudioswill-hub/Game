@@ -95,7 +95,7 @@ export class Life {
 
   /** Where someone with nothing particular to do goes next: { station }, { trip } or null for a plain walk. */
   outing(c, act) {
-    const G = this.G; if (G.world.roomAt(c.pos.x, c.pos.z)) return null;
+    const G = this.G; if (c.low || G.world.roomAt(c.pos.x, c.pos.z)) return null; // (over the canal they have their own places to go: quarter/)
     const only = act.group === 'lamps' ? 'lamps' : act.kind === 'patrol' ? 'patrol' : null, R = G.reserveNow();
     if (only === 'lamps') { const t = this._lampRound(c); if (t) return t; const s = this._free('post')[0]; return s ? { station: s } : null; }
     // running low: a bench, more and more often
@@ -149,9 +149,9 @@ export class Life {
     if (a.with) this._ring(c, name, s);
   }
   _play(c, instant) {
-    const { a, s } = c.doing, B = c.body, base = a.clip || (s.kind === 'seat' ? 'sit' : 'idle');
+    const { a, s } = c.doing, B = c.body, own = a.own && CLIPS[c.act?.clip], base = a.clip || (own && !own.upper ? c.act.clip : s.kind === 'seat' ? 'sit' : 'idle');
     if (B.anim.base.name !== base) B.play(base, { fade: instant ? 0 : 0.45, from: CLIPS[base].loop && instant ? c.rng.next() * (CLIPS[base].dur || 1) : 0 });
-    B.overlay(a.over || null, instant ? 0 : 0.5);
+    B.overlay(a.over || (own?.upper ? c.act.clip : null), instant ? 0 : 0.5);
   }
   _setFor(a, s) {
     if (!a.set) return a.draw || !s.set || s.def.always ? null : s.set;
@@ -255,6 +255,7 @@ export class Life {
   _rise(c) { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); }
   /** Four times a second at most: weather and night change what is out. */
   _slow(ctx) {
+    if (!this._drawn) { this._drawn = true; for (const k of this.chalks.values()) k.set(k.k); } // (shown until now so that it is compiled with everything else)
     const G = this.G, wet = this.wet, cold = this.cold;
     for (const m of this._covers()) if (this.stallWants(m.s) && (G.hour > 18.9 || G.hour < 6 || (G.hour > 8.4 && G.hour < 17)) && !(m.s.occupant?.doing?.a.cloth) && !this.moments.seen(m.position)) this._cover(m, m.k > 0.5 ? 0 : 1);
     for (const s of this.places) if (s.cold && s.set) { const on = cold; if (s.set.visible !== on) s.set.visible = on; }

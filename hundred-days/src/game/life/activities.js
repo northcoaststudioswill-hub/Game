@@ -18,6 +18,7 @@
  *   h, day  [from, to] hours of the clock, days of the hundred       when   (c, G) => anything else that must be true
  *   air     'dry' (not in rain or on snow), 'cold' (snow, or a bitter evening), 'wet' (only in rain)
  *   shift   [left, ahead] metres from where the place says to stand
+ *   own     do whatever the schedule entry says ('stand:furnace:work')
  *   set     a thing that is there only while this is being done      say    what the conversation panel says they are doing
  *   out     true: chosen by people out for a walk. Without it, it is only done by whoever is posted at that place
  *   trip    [{ at, clip, t }, ...]: several stops, one after another; `over` is held on the way, `run` hurries
@@ -70,31 +71,33 @@ export const ACTS = {
   hammer: { at: 'workbench', clip: 'hammer', t: [13, 20], w: 3, shift: [-0.36, 0], set: 'anvil', who: 'worker', say: 'hammering something flat' },
   filing: { at: 'workbench', clip: 'filing', t: [13, 20], w: 3, shift: [0.55, -0.2], who: 'worker', say: 'filing at the vice' },
   oiling: { at: 'workbench', clip: 'oiling', t: [8, 12], w: 1.6, shift: [-0.36, 0], set: 'anvil', who: 'worker', say: 'oiling a hinge' },
-  inspect: { at: 'workbench repair', clip: 'inspect', t: [5, 9], w: 1.6, who: 'worker', say: 'looking at a cog' },
+  inspect: { at: 'workbench repair clockbench furnace engine', clip: 'inspect', t: [5, 9], w: 1.6, not: 'merchant youth', say: 'looking at a cog' },
   kneelMend: { at: 'repair', clip: 'repair', t: [14, 22], w: 4, say: 'mending an engine' },
+  // what the schedule itself says to do there, as one choice among the others
+  asEver: { at: 'clockbench furnace anvil engine lockgear washtub soupstall eelstall findstall', own: 1, t: [12, 22], w: 4 },
   /* ------------------------------------------------ at the stalls */
   openUp: { at: 'stall', clip: 'uncover', t: [5.4, 5.4], w: 90, cloth: -1, when: (c, G) => G.life?.stallWants(c.claim) === -1, say: 'opening the stall' },
   shutUp: { at: 'stall', clip: 'drape', t: [6.4, 6.4], w: 90, cloth: 1, when: (c, G) => G.life?.stallWants(c.claim) === 1, say: 'shutting up the stall' },
   weigh: { at: 'stall', clip: 'weigh', t: [12, 18], w: 2, say: 'weighing cogs' },
   wrap: { at: 'stall', clip: 'wrap', t: [12.8, 12.8], w: 2, say: 'tying up a parcel' },
-  polish: { at: 'stall', clip: 'polish', t: [10, 19], w: 2, say: 'polishing a pot that is already clean' },
-  hawk: { at: 'stall', clip: 'hawk', t: [9, 14], w: 1.7, not: 'lunet', when: lively, voice: 'hawk', say: 'calling the prices' },
-  accounts: { at: 'stall lectern', clip: 'accounts', t: [11, 17], w: 1.8, say: 'doing the accounts' },
+  polish: { at: 'stall findstall', clip: 'polish', t: [10, 19], w: 2, say: 'polishing a pot that is already clean' },
+  hawk: { at: 'stall eelstall soupstall findstall', clip: 'hawk', t: [9, 14], w: 1.7, not: 'lunet', when: lively, voice: 'hawk', say: 'calling the prices' },
+  accounts: { at: 'stall lectern clockbench', clip: 'accounts', t: [11, 17], w: 1.8, say: 'doing the accounts' },
   sew: { at: 'stall', clip: 'rubHands', over: 'chin', t: [5, 8], w: 0.6, when: quiet, say: 'minding the stall' },
   browse: { at: 'buy', clip: 'leanRail', t: [9, 15], w: 2.4, out: true, shift: [0, 0.2], who: 'aristocrat scholar youth elder outcast worker', h: [8.2, 18], when: lively, say: 'looking at what’s for sale' },
   barter: { at: 'buy', over: 'tally', t: [7, 11], w: 1, out: true, shift: [0, 0.1], who: 'aristocrat scholar elder worker', h: [8.2, 18], when: lively, say: 'talking somebody down a penny' },
   /* ------------------------------------------------ the lectern, the post */
   study: { at: 'lectern', over: 'chin', t: [9, 15], w: 2, say: 'reading at the lectern' },
-  watch1: { at: 'post', over: 'behind', t: [9, 16], w: 2, say: 'standing watch' },
+  watch1: { at: 'post mooring', over: 'behind', t: [9, 16], w: 2, say: 'standing watch' },
   watch2: { at: 'post', over: 'folded', t: [8, 14], w: 1, say: 'standing watch' },
-  watch3: { at: 'post', t: [6, 10], w: 1.6, say: 'standing watch' },
+  watch3: { at: 'post mooring eelstall', t: [6, 10], w: 1.6, say: 'standing watch' },
   /* ------------------------------------------------ on a bench or a crate */
-  sitEasy: { at: 'bench crate', clip: 'sit', t: [9, 18], w: 2, say: 'sitting' },
+  sitEasy: { at: 'bench crate quayseat laneseat dobseat', clip: 'sit', t: [9, 18], w: 2, say: 'sitting' },
   darn: { at: 'bench crate', clip: 'darn', t: [16, 26], w: 3, who: 'lunet kesh corra', air: 'dry', say: 'darning a sock' },
   readSeat: { at: 'bench', clip: 'readSeat', t: [16, 28], w: 5, who: 'scholar', air: 'dry', say: 'reading on a bench' },
   readSome: { at: 'bench', clip: 'readSeat', t: [14, 22], w: 0.9, who: 'aristocrat elder youth', air: 'dry', say: 'reading on a bench' },
-  sitFolded: { at: 'bench crate', clip: 'sit', over: 'folded', t: [9, 15], w: 1, not: 'youth', say: 'resting' },
-  sitKey: { at: 'bench crate', clip: 'sit', over: 'holdKey', t: [10, 16], w: 3, when: (c) => c.dna.condition.energy < 0.42, say: 'listening to their own spring' },
+  sitFolded: { at: 'bench crate quayseat laneseat dobseat', clip: 'sit', over: 'folded', t: [9, 15], w: 1, not: 'youth', say: 'resting' },
+  sitKey: { at: 'bench crate quayseat laneseat dobseat', clip: 'sit', over: 'holdKey', t: [10, 16], w: 3, when: (c) => c.dna.condition.energy < 0.42, say: 'listening to their own spring' },
   waitFor: { at: 'bench', clip: 'sit', over: 'bareHead', t: [14, 24], w: 3, who: 'elder scholar merchant aristocrat worker', when: (c, G) => Object.keys(G.life.manner.gone(c)).some((k) => G.campaign.c(k)?.stopped), say: 'waiting for somebody who isn’t coming' },
   draughts: { at: 'draughts', clip: 'draughts', t: [30, 60], w: 5, say: 'losing at draughts' },
   /* ------------------------------------------------ out and about */

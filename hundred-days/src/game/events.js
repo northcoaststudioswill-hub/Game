@@ -10,6 +10,7 @@
  * Everything is deterministic per day, so a reload replays the same day.
  */
 import { makeRng } from '../core/rng.js';
+import { lowPlace } from './quarter/plan.js';
 import { activityAt, parseActivity } from './schedule.js';
 import { LANTERN_DAY, LANTERN_START, LANTERN_END } from './weather.js';
 
@@ -41,11 +42,12 @@ export class Events {
   override(c, hour) {
     const day = this.game.day;
     if (this.carried.length && this.isCarried(c, hour)) return this.carried.find((e) => e.id === c.dna.id).ward ? 'ward' : 'home';
-    if (day >= 100 && hour >= VIGIL_START) return 'ritual';
+    const early = c.low ? 2.3 : 0; // over the canal, they set out in good time
+    if (day >= 100 && hour >= VIGIL_START - early) return 'ritual';
     const wanted = this.game.campaign?.override(c, hour); // a scene is waiting for them (campaign.js)
     if (day === LANTERN_DAY && wanted) return wanted;
-    if (day === LANTERN_DAY && hour >= LANTERN_START && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
-    if (this.isRitualDay(day) && hour >= RITUAL_START && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
+    if (day === LANTERN_DAY && hour >= LANTERN_START - early && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
+    if (this.isRitualDay(day) && hour >= RITUAL_START - early && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
     if (wanted) return wanted;
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
@@ -53,7 +55,8 @@ export class Events {
       const curfew = 21 - (0.3 - R) * 15; // 21:00 falling to 16:30
       if (hour >= curfew && c.scheduleName !== 'nightwatch') return 'home';
     }
-    const inside = this.game.rooms?.override(c, hour); if (inside) return inside; // resting at the Mender's, or working there
+    if (c.low) { const o = this.game.low.override(c, hour); if (o) return o; }
+    const inside = this.game.rooms?.override(c, hour); if (inside && (!c.low || inside === 'ward')) return inside; // resting at the Mender's, or working there
     // rain: the old and the comfortable go in; benches empty into the tavern
     if (G_rain(this.game)) {
       const a = activityAt(c.schedule, hour, c.offset);
@@ -200,6 +203,7 @@ export class Events {
 
 export function placeName(p) {
   if (p.x > 500) return 'one of the tables';
+  if (p.x < -46) return lowPlace(p);
   const r = Math.hypot(p.x, p.z);
   if (r < 5.5) return 'the Heartwell';
   if (r < 11) return 'the benches';

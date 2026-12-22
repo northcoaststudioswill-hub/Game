@@ -177,7 +177,7 @@ export class Moments {
 
   /* ------------------------------------------------------------ who is free */
 
-  free(c, working) { const G = this.G; return c.awake && !c.stopped && !c.busy && !c.chatWith && !c.inTalk && !c.steady && !G.world.roomAt(c.pos.x, c.pos.z) && !['spot', 'ritual', 'home', 'ward', 'recharge'].includes(c.act?.kind) && !c.doing?.a.lamps && (working ? ['station', 'seated', 'walk', 'idle', 'social'] : ['idle', 'walk', 'social', 'station']).includes(c.state) && (working || c.act?.kind !== 'stand') && !c.doing?.R; }
+  free(c, working) { const G = this.G; return c.awake && !c.low && !c.stopped && !c.busy && !c.chatWith && !c.inTalk && !c.steady && !G.world.roomAt(c.pos.x, c.pos.z) && !['spot', 'ritual', 'home', 'ward', 'recharge'].includes(c.act?.kind) && !c.doing?.a.lamps && (working ? ['station', 'seated', 'walk', 'idle', 'social'] : ['idle', 'walk', 'social', 'station']).includes(c.state) && (working || c.act?.kind !== 'stand') && !c.doing?.R; }
   near(ok, max, working) { let b = null, bd = max; const P = this.G.player.pos; for (const c of this.G.citizens) if (this.free(c, working) && ok(c)) { const d = c.pos.distanceTo(P); if (d < bd) { bd = d; b = c; } } return b; }
   some(ok, max, n) { const P = this.G.player.pos, l = this.G.citizens.filter((c) => this.free(c) && ok(c) && c.pos.distanceTo(P) < max).sort((a, b) => a.pos.distanceTo(P) - b.pos.distanceTo(P)); return l.length >= n ? l.slice(0, n) : null; }
   pair(max) { const l = this.G.citizens.filter((c) => this.free(c) && c.pos.distanceTo(this.G.player.pos) < max && c.arch !== 'soldier'); for (const a of l) for (const b of l) if (a !== b && this.life.manner.tied(a, b) && !this.life.manner.feud(a, b) && a.pos.distanceTo(b.pos) < 9) return [a, b]; return null; }
@@ -218,7 +218,7 @@ export class Moments {
   update(dt, ctx) {
     const G = this.G, R = this.R;
     if (R) { R.t += dt; if (dt > 0) R.M.step(R, dt); if (R.over || R.t > 75 || G.player.pos.distanceTo(R.at || R.M.a?.pos || G.player.pos) > 34 || G.events.isRitualDay(G.day) && G.hour > 11.5 && G.hour < 12.6) this.end(); return; }
-    if (dt <= 0 || (this.wait -= dt) > 0) return; this.wait = 6; if (this.today >= 3 || G.day < 2 || !this.life.chatter.open || G.player.state !== 'free' || G.room || G.hour < 6.5 || (G.events.isRitualDay(G.day) && G.hour > 10.8 && G.hour < 12.8) || (G.day >= 100 && G.hour > 17.5) || G.action.lamprun.run) return;
+    if (dt <= 0 || (this.wait -= dt) > 0) return; this.wait = 6; if (this.today >= 3 || G.day < 2 || !this.life.chatter.open || G.player.state !== 'free' || G.room || G.player.pos.length() > 32 || G.hour < 6.5 || (G.events.isRitualDay(G.day) && G.hour > 10.8 && G.hour < 12.8) || (G.day >= 100 && G.hour > 17.5) || G.action.lamprun.run) return;
     const list = Object.keys(MOMENTS).filter((id) => this.ok(id)); let sum = 0; const w = list.map((id) => (sum += MOMENTS[id].w)); for (let n = 0; n < 4 && list.length; n++) { const r = Math.random() * sum, i = w.findIndex((x) => x >= r); if (i >= 0 && this.begin(list[i])) return; }
   }
   interactables(offer, score) { const o = this.R?.offer; if (!o || this.G.action.lamprun.run) return; const s = score(o.pos, o.r || 2); if (s > 0) offer(s + 0.5, { label: o.label, act: o.act }); }

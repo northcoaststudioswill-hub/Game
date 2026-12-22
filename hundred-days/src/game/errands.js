@@ -15,6 +15,7 @@ import { iconSprite } from './ui/icons.js';
 import { CLIPS } from '../animation/clips.js';
 import { makeRng } from '../core/rng.js';
 import { fresh } from './schedule.js';
+import { lowPlace } from './quarter/plan.js';
 import { CAST, KEY_OF } from './cast.js';
 
 const MESSAGES = [
@@ -129,7 +130,7 @@ export class Errands {
       // someone whose trust the hand-winder needs has a favour to ask (see quest.js `wary`)
       const wary = k ? null : G.quest?.wary?.() || [], first = wary?.length ? pool.indexOf(wary[(day + 1) % wary.length]) : -1;
       const c = pool.splice(first >= 0 ? first : r.int(0, pool.length - 1), 1)[0];
-      const types = c.arch === 'youth' ? ['race', 'race', 'lost', 'message'] : c.arch === 'elder' ? ['company', 'company', 'lost', 'message'] : c.arch === 'outcast' ? ['company', 'lost'] : c.arch === 'merchant' ? ['message', 'lost'] : ['message', 'fetch', 'lost', 'fetch'];
+      const types = c.arch === 'youth' && !c.low ? ['race', 'race', 'lost', 'message'] : c.arch === 'elder' ? ['company', 'company', 'lost', 'message'] : c.arch === 'outcast' ? ['company', 'lost'] : c.arch === 'merchant' ? ['message', 'lost'] : ['message', 'fetch', 'lost', 'fetch'];
       const type = r.pick(types);
       const e = { id: `e${day}-${k}`, type, from: c.dna.id, day, state: 'offered' };
       if (type === 'message') {
@@ -148,11 +149,11 @@ export class Errands {
         // somewhere they pass during the day: a walkable spot 5-14 m from where they spend the morning
         const home = c.home ? c.home.door.outside : c.pos;
         for (let t = 0; t < 40; t++) {
-          const p = G.world.randomPoint(r);
+          const p = G.world.randomPoint(r, c);
           const d = p.distanceTo(home);
           if (d > 5 && d < 16 && G.world.inWalkable(p.x, p.z, 0.4) && p.length() > 4.2) { e.spot = [p.x, p.z]; break; }
         }
-        if (!e.spot) { const p = G.world.randomPoint(r); e.spot = [p.x, p.z]; }
+        if (!e.spot) { const p = G.world.randomPoint(r, c); e.spot = [p.x, p.z]; }
       } else if (type === 'race') {
         e.target = r.int(0, RACE_TARGETS.length - 1);
       }
@@ -416,7 +417,7 @@ export class Errands {
     for (const e of this.list) {
       const c = this.byId(e.from);
       if (e.state === 'offered' && c.awake && !G.courier.markers.has(e.from)) want.set('o' + e.id, { kind: 'bubble', c });
-      if (e.type === 'lost' && e.state === 'active') want.set('g' + e.id, { kind: 'glint', p: new THREE.Vector3(e.spot[0], 0.12, e.spot[1]) });
+      if (e.type === 'lost' && e.state === 'active') want.set('g' + e.id, { kind: 'glint', p: new THREE.Vector3(e.spot[0], G.world.floor(...e.spot) + 0.12, e.spot[1]) });
     }
     if (q && !q.over && !q.done) want.set('quarrel', { kind: 'quarrel', p: q.spot });
     if (this.race) G.arrows.put('race', 'race', this.raceSprite.position, 'Finish');
@@ -430,10 +431,10 @@ export class Errands {
         this.group.add(s); this.sprites.set(id, s);
       }
       if (w.kind === 'bubble') {
-        s.position.copy(w.c.pos).setY(w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2 + id.length) * 0.03);
+        s.position.copy(w.c.pos).setY(w.c.pos.y + w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2 + id.length) * 0.03);
         s.visible = w.c.awake;
       } else if (w.kind === 'quarrel') {
-        s.position.copy(w.p).setY(2.05 + Math.sin(t * 7) * 0.02);
+        s.position.copy(w.p).setY(w.p.y + 2.05 + Math.sin(t * 7) * 0.02);
       } else {
         const d = P.pos.distanceTo(w.p);
         const tw = 0.5 + 0.5 * Math.sin(t * 5 + id.length * 3);
@@ -474,6 +475,7 @@ export class Errands {
 
 export function placeName(p) {
   if (p.x > 500) return 'one of the tables indoors'; // rooms/
+  if (p.x < -46) return lowPlace(p);
   const r = Math.hypot(p.x, p.z);
   if (r < 5.5) return 'the Heartwell';
   if (r < 11) return 'the benches';

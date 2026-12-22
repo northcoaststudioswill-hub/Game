@@ -75,6 +75,25 @@ const CAST = {
   138623: { // Corra Brindle, drifter: a big frame gone hollow, watching from behind her hair
     g: 'ash', r: 0.0, h: ['long', HAIR.slate], i: '#9fc4a8', m: 'scar', e: 'brass',
     f: { width: 1.02, length: 1.05, jaw: 1.02, chin: 1.0, cheek: 1.0, eyeSize: 1.06, eyeSpacing: 1.02, nose: 1.08, noseWidth: 1.05, noseShape: 0.15, mouth: 1.02, lips: 0.95, fullness: 0.1, ridge: 0.35, browThick: 1.0, browArch: -0.2, lash: 0.3, eyeTilt: -0.45, hood: 0.5 } },
+  /* the Low Water (game/quarter/people.js): glazes that have been mended, salvaged glass for eyes */
+  200017: { // Marrow Tench, lock-keeper: a face like a mooring post, one brow that does all the talking
+    g: 'clay', r: 0.05, h: ['cropped', HAIR.silver], i: '#7f9a86', m: 'scar', e: 'brass', w: [hat('cap', '#2f3532', '#c79a3c')],
+    f: { width: 1.12, length: 1.06, jaw: 1.24, chin: 1.12, cheek: 0.8, eyeSize: 0.86, eyeSpacing: 1.06, nose: 1.16, noseWidth: 1.3, noseShape: 0.3, mouth: 1.16, lips: 0.72, fullness: 0.45, ridge: 0.6, browThick: 1.55, browArch: -0.25, lash: 0.05, eyeTilt: -0.3, hood: 0.5 } },
+  200291: { // Jory Tench, lookout: all eyes, a front tooth's worth of grin, hair by candle
+    g: 'tea', r: 0.2, h: ['tousled', HAIR.straw], i: '#4fb6b0', m: 'freckles', e: 'brass',
+    f: { width: 0.98, length: 0.88, jaw: 0.8, chin: 0.72, cheek: 0.3, eyeSize: 1.28, eyeSpacing: 1.1, nose: 0.72, noseWidth: 1.0, noseShape: -0.95, mouth: 1.24, lips: 0.8, fullness: 0.6, ridge: 0.05, browThick: 0.95, browArch: 0.75, lash: 0.4, eyeTilt: 0.15, hood: 0 } },
+  200443: { // Nettle Achterby, soup: broad, flushed with steam, gap for a laugh
+    g: 'honey', r: 0.55, h: ['bun', HAIR.copper], i: '#6f9a3c', m: 'mole', w: [hat('kerchief', '#c79332', '#8a4a30')],
+    f: { width: 1.16, length: 0.9, jaw: 1.04, chin: 0.86, cheek: 0.45, eyeSize: 0.98, eyeSpacing: 1.02, nose: 0.94, noseWidth: 1.35, noseShape: -0.35, mouth: 1.22, lips: 1.2, fullness: 1.0, ridge: 0.12, browThick: 1.0, browArch: 0.55, lash: 0.35, eyeTilt: -0.15, hood: 0.2 } },
+  200618: { // Osric Thole, founder: singed, enormous whiskers, goggles for a hat
+    g: 'umber', r: 0.0, h: ['none', HAIR.ash], b: 'muttons', i: '#d9793a', m: 'scar', e: 'brass', w: [glasses('goggles', '#8a7a5c', '#3a2a1e')],
+    f: { width: 1.1, length: 1.0, jaw: 1.2, chin: 1.0, cheek: 0.4, eyeSize: 0.84, eyeSpacing: 0.98, nose: 1.26, noseWidth: 1.5, noseShape: 0.1, mouth: 1.1, lips: 0.8, fullness: 0.7, ridge: 0.8, browThick: 1.8, browArch: 0.3, lash: 0, eyeTilt: -0.45, hood: 0.45 } },
+  200831: { // Mina Sexton, keeper of the hours: fine-boned, crazed glaze, a very level look
+    g: 'celadon', r: 0.1, h: ['coronet', HAIR.snow], i: '#5d6fb0', w: [glasses('half', '#c9a45c')],
+    f: { width: 0.88, length: 1.08, jaw: 0.78, chin: 0.98, cheek: 1.0, eyeSize: 1.08, eyeSpacing: 1.0, nose: 1.1, noseWidth: 0.78, noseShape: 0.3, mouth: 0.86, lips: 0.75, fullness: 0.05, ridge: 0.15, browThick: 0.5, browArch: 0.35, lash: 0.45, eyeTilt: 0.05, hood: 0.35 } },
+  201104: { // Dob Farrow, bargee: long, damp and hopeful, a beard with things in it
+    g: 'moon', r: 0.05, h: ['long', HAIR.walnut], b: 'full', i: '#4f8fa8', m: 'freckles', w: [hat('brimmed', '#3f4a44', '#b0803a')],
+    f: { width: 0.92, length: 1.14, jaw: 0.9, chin: 0.9, cheek: 0.75, eyeSize: 1.06, eyeSpacing: 1.08, nose: 1.32, noseWidth: 1.0, noseShape: 0.45, mouth: 1.06, lips: 0.95, fullness: 0.15, ridge: 0.4, browThick: 1.1, browArch: 0.65, lash: 0.15, eyeTilt: -0.65, hood: 0.4 } },
 };
 
 const G = Object.keys(GLAZE), HC = Object.keys(HAIR);

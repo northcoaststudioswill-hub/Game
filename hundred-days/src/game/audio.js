@@ -26,6 +26,8 @@ const keep = (key, v) => { try { localStorage.setItem(key, v); } catch (e) { /* 
 
 export class Sound {
   /** ctx: an OfflineAudioContext, to render the game's sound to a file (tools/sound.sh). */
+/** One noise at a place in the world, if anything can be heard. */
+  at(name, x, z, o) { if (this.ctx?.state === 'running' && this.scape.ear) this.scape.at(name, x, z, o); }
   constructor(ctx = null) {
     this.ctx = null; this.mix = null; this.sag = 1; this.nextTick = 0; this.room = null; this.game = null; this.asleep = false;
     this.muted = false; try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }
@@ -79,7 +81,7 @@ export class Sound {
 
   update(dt, o) {
     if (this.muted) return;
-    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : clamp(dt * 120, 2, 11));
+    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : dt > 1 / 45 ? 1 : 2); // a machine that is already late gets less to do, not more
     if (!this._live || !G) return;
     const st = sense(G, this.scape.live), now = this.ctx.currentTime, was = this.state; this.state = st; this.room = st.room;
     // a menu left open: after half a minute of silence the whole desk goes to sleep

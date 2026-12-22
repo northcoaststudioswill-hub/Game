@@ -324,7 +324,10 @@ function arrayTex(data, size, layers, colorSpace = THREE.SRGBColorSpace) {
   return t;
 }
 
-export function surfaceTexture() {
+let surfaceMade = null, pavingMade = null; // painted once; the loading screen asks for them one at a time
+export function surfaceTexture() { return (surfaceMade ||= paintSurfaces()); }
+export function pavingTexture() { return (pavingMade ||= paintPaving()); }
+function paintSurfaces() {
   const r = makeRng(77), noise = noiseField(S, 5, r), out = new Uint8Array(S * S * 4 * LAYERS);
   const g = canvas(S), h = canvas(S);
   for (let i = 0; i < LAYERS; i++) {
@@ -349,7 +352,7 @@ function flip(c) {
 
 const PS = 1024, PAVE_M = 4; // pixels, metres
 /** Three pavings, 4 m to a repeat: setts laid in arcs, setts in rows, and big worn flagstones. */
-export function pavingTexture() {
+function paintPaving() {
   const r = makeRng(31), noise = noiseField(PS, 8, r), out = new Uint8Array(PS * PS * 4 * 3), g = canvas(PS), h = canvas(PS), m = PS / PAVE_M;
   const base = () => { for (const c of [g, h]) { c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'transparent'; } g.fillStyle = '#6b6259'; g.fillRect(0, 0, PS, PS); h.fillStyle = grey(30); h.fillRect(0, 0, PS, PS); };
   const stone = (x, y, w, d, a) => {
@@ -393,9 +396,9 @@ export const shared = {
   uGlow: { value: new Float32Array(MAX_GLOW) }, uFade: { value: new Float32Array(MAX_PROPS).fill(1) },
   uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) },
 };
-/** Desktop fades through the multisampling (a smooth ghost); phones, without it, dither whole pixels. */
+/** Desktop fades through the multisampling (a smooth ghost: whole quarters are flat, a little dither carries it between them); phones, without it, dither whole pixels. */
 export const SOFT_FADE = !matchMedia('(pointer: coarse)').matches;
-export const COVER = (v) => (SOFT_FADE ? `diffuseColor.a = ${v} > 0.995 ? 1.0 : clamp(${v} + (${DITHER} - 0.5) * 0.25, 0.0, 1.0);` : '');
+export const COVER = (v) => (SOFT_FADE ? `diffuseColor.a = ${v} > 0.995 ? 1.0 : clamp(${v} + 0.01 + (${DITHER} - 0.5) * 0.25 * smoothstep(0.02, 0.2, abs(${v} * 4.0 - floor(${v} * 4.0 + 0.5))), 0.0, 1.0);` : '');
 export const DITHER = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
 const arr = (a) => `float[${a.length}](${a.map((x) => x.toFixed(4)).join(',')})`;
 
@@ -501,7 +504,7 @@ float cityGrime;`)
 
 /** Shadow copies: same vertices, so what sways or is gone sways or is gone in the shadow too. */
 export function cityDepthMaterial(move = false) {
-  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  const m = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
