@@ -28,6 +28,7 @@ export class Story {
     return t;
   }
   save() {
+    this.fc = null;
     this.c.setLed({ tale: this.t0 });
   }
   facts(led = { ...this.c.led(), tale: this.t }) {
@@ -125,6 +126,7 @@ export class Story {
     const c = this.facts(),
       t = this.t;
     this.S = S;
+    this.fc = null;
     this.pell = null;
     this.sk = null;
     if (!S.on || !this.c.has('t_sand') || !this.c.homes()) return this.copy(S, null);
@@ -232,7 +234,10 @@ export class Story {
     if (P.endOf(this.t, 'pell') === 'keep') Sh.keeper(S, q.x, q.z);
   } // prettier-ignore
   has(k) {
-    return !!P.offer(this.t, this.facts(), k);
+    // asked every frame while you stand next to somebody, and it means reading the whole save
+    const n = performance.now();
+    if (!this.fc || n - this.fcT > 700) ((this.fc = this.facts()), (this.fcT = n));
+    return !!P.offer(this.t, this.fc, k);
   }
   // somebody has a part of their story to tell. Returns true if they are telling it
   talk(k) {

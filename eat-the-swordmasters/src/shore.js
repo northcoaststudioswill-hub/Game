@@ -274,6 +274,7 @@ export class Shore {
   }
   fresh() {
     this.c = this.ctx();
+    if (this.story) this.story.fc = null;
     this.dots.forEach(({ t, d }) => d.classList.toggle('on', !!t.new && t.new()));
   }
   put(geo, m, x, y, z, o = {}) {
