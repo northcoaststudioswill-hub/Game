@@ -1,0 +1,201 @@
+/**
+ * The look of the hour: one table of light, sky, haze and grading keyed by the clock, and the shader
+ * code every material in the game shares.
+ *
+ * The shared code replaces a few of three.js's own shader chunks when this file is imported, before
+ * anything compiles, so it reaches every built-in material whoever makes it:
+ *   fog        distance haze that thickens low down and warms toward the sun (linear light, before tone)
+ *   surface    rain (dark stone, puddles, ripples) and settled snow on upward faces
+ *   tone       one filmic curve and grade, used by the post pass and by direct rendering alike,
+ *              never both: three only adds it when a material draws straight to the screen
+ * Shared uniforms are plain objects on purpose: three clones vectors per material but keeps plain
+ * objects by reference, so writing to SHARED updates every material.
+ */
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------ the table */
+
+// One row per key hour; everything between is eased. Radiance values are scene-linear multiples of the colour.
+//  zenith/haze/glow: sky overhead, at the horizon, and at the horizon under the sun
+//  light, lightI:    sun or moon (the moon takes over while lightI is 0)
+//  sky:              brightness of the sky dome and of what it lights
+//  fill, fillI:      soft extra ambient, mostly for night
+//  mist:             haze per metre;  exposure;  sat, shade, high, contrast: the grade
+//  cloudLit/cloudDim
+export const HOURS = [
+  { h: 0, zenith: '#0c1531', haze: '#1b2748', glow: '#26345c', light: '#9db8f0', lightI: 0.62, sky: 0.42, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.0085, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.04, cloudLit: '#3a486e', cloudDim: '#151d36' },
+  { h: 4.4, zenith: '#0f1a3a', haze: '#26365c', glow: '#35456e', light: '#9db8f0', lightI: 0.5, sky: 0.45, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.013, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.03, cloudLit: '#42507a', cloudDim: '#1a2340' },
+  { h: 5.3, zenith: '#32456f', haze: '#8a7f98', glow: '#e79a76', light: '#ffb48a', lightI: 0.0, sky: 0.72, fill: '#7484b4', ground: '#4a3c3c', fillI: 0.3, mist: 0.024, exposure: 1.4, sat: 1.0, shade: '#a4aee0', high: '#ffe6d2', contrast: 1.02, cloudLit: '#e8a088', cloudDim: '#5a5a7c' },
+  { h: 6.3, zenith: '#5c82b4', haze: '#c8b6ac', glow: '#ffc78c', light: '#ffb478', lightI: 2.5, sky: 0.85, fill: '#90a4cc', ground: '#6a5444', fillI: 0.22, mist: 0.023, exposure: 1.12, sat: 1.04, shade: '#a8b4e0', high: '#ffeeda', contrast: 1.02, cloudLit: '#ffd8b0', cloudDim: '#8c8ca8' },
+  { h: 8, zenith: '#477ebd', haze: '#c4ccd2', glow: '#ffe2b0', light: '#ffd6a2', lightI: 3.5, sky: 0.92, fill: '#a6bcdc', ground: '#7a6450', fillI: 0.2, mist: 0.011, exposure: 0.98, sat: 1.06, shade: '#aab8e2', high: '#fff4e4', contrast: 1.05, cloudLit: '#fff0dc', cloudDim: '#a0acc4' },
+  { h: 11, zenith: '#3673ba', haze: '#b4c8dc', glow: '#efe6d4', light: '#fff0d8', lightI: 3.9, sky: 0.95, fill: '#aec4e4', ground: '#806a54', fillI: 0.2, mist: 0.0062, exposure: 0.88, sat: 1.08, shade: '#acbce4', high: '#fff8ee', contrast: 1.07, cloudLit: '#ffffff', cloudDim: '#a4b2ca' },
+  { h: 14, zenith: '#3673ba', haze: '#b6c6d8', glow: '#f2e4c8', light: '#ffedce', lightI: 3.8, sky: 0.95, fill: '#aec4e4', ground: '#806a54', fillI: 0.2, mist: 0.0064, exposure: 0.88, sat: 1.08, shade: '#acbce4', high: '#fff6e8', contrast: 1.07, cloudLit: '#fffaf2', cloudDim: '#a4b0c8' },
+  { h: 16.6, zenith: '#4274b2', haze: '#ccc0b0', glow: '#ffd694', light: '#ffce8c', lightI: 3.7, sky: 0.88, fill: '#a4b4d8', ground: '#7c604a', fillI: 0.2, mist: 0.0082, exposure: 0.93, sat: 1.1, shade: '#a6b0e0', high: '#fff0d8', contrast: 1.06, cloudLit: '#ffecc8', cloudDim: '#a0a2bc' },
+  { h: 18.4, zenith: '#42619c', haze: '#c89c86', glow: '#ffa85a', light: '#ff9e54', lightI: 3.3, sky: 0.78, fill: '#8c94c8', ground: '#6a4a3c', fillI: 0.22, mist: 0.0105, exposure: 1.06, sat: 1.12, shade: '#9ca4e0', high: '#ffe8cc', contrast: 1.05, cloudLit: '#ffbc84', cloudDim: '#8a7c9c' },
+  { h: 19.6, zenith: '#2c3f78', haze: '#8a6a88', glow: '#ff7c44', light: '#ff7a44', lightI: 1.1, sky: 0.68, fill: '#6a74b4', ground: '#4a3840', fillI: 0.28, mist: 0.0105, exposure: 1.32, sat: 1.1, shade: '#94a0e0', high: '#ffe4cc', contrast: 1.04, cloudLit: '#ff8c64', cloudDim: '#54486c' },
+  { h: 20.4, zenith: '#1a2a5a', haze: '#46507c', glow: '#a4685e', light: '#9db8f0', lightI: 0.0, sky: 0.56, fill: '#5468ae', ground: '#322c3c', fillI: 0.34, mist: 0.0095, exposure: 1.6, sat: 1.04, shade: '#90a0dc', high: '#ffeed8', contrast: 1.04, cloudLit: '#7c6484', cloudDim: '#2c3052' },
+  { h: 21.6, zenith: '#0e1838', haze: '#202e54', glow: '#2e3c66', light: '#9db8f0', lightI: 0.6, sky: 0.44, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.0085, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.04, cloudLit: '#3e4c74', cloudDim: '#17203c' },
+];
+HOURS.push({ ...HOURS[0], h: 24 });
+
+/** Everything that isn't tied to the hour. */
+export const LOOK = {
+  sunrise: 5.5, sunset: 20.1, sunHigh: 0.9, // sun path: hours, and radians at noon
+  moonrise: 20.5, moonset: 29.2, moonHigh: 0.82,
+  glow: { day: 1.7, night: 1.15 }, // gain on every emissive part (core, bulbs, windows, eyes)
+  lamp: { color: '#ffab58', intensity: 34, reach: 12, decay: 1.7, drop: 0.45 },
+  heart: { boost: 1.25 },
+  bloom: { threshold: 1.0, knee: 0.6, strength: 0.2, mist: 0.25 },
+  ao: { radius: 0.62, power: 1.55, strength: 1.0, reach: 45 },
+  shafts: 0.5,
+  vignette: 0.24,
+  dof: 3.2, // blur radius in half-resolution pixels at 800 lines
+  fail: { sat: 0.5, cool: 0.1, dim: 0.14 }, // how far the picture goes as the reserve runs out
+  rain: { sun: 0.1, sky: 0.55, mist: 0.014, sat: 0.86 },
+  env: { every: 0.34 }, // game hours between refreshes of the reflection map
+};
+
+/* ------------------------------------------------------------------ sampling the table */
+
+const COLORS = ['zenith', 'haze', 'glow', 'light', 'fill', 'ground', 'shade', 'high', 'cloudLit', 'cloudDim'];
+const NUMS = ['lightI', 'sky', 'fillI', 'mist', 'exposure', 'sat', 'contrast'];
+const ROWS = HOURS.map((r) => ({ ...r, ...Object.fromEntries(COLORS.map((c) => [c, new THREE.Color(r[c])])) }));
+const now = Object.fromEntries([...COLORS.map((c) => [c, new THREE.Color()]), ...NUMS.map((n) => [n, 0])]);
+
+/** The table at an hour (one shared result object). */
+export function lookAt(h) {
+  let k = 0;
+  while (k < ROWS.length - 2 && ROWS[k + 1].h <= h) k++;
+  const a = ROWS[k], b = ROWS[k + 1], u = Math.min(1, Math.max(0, (h - a.h) / (b.h - a.h)));
+  for (const c of COLORS) now[c].lerpColors(a[c], b[c], u);
+  for (const n of NUMS) now[n] = a[n] + (b[n] - a[n]) * u;
+  return now;
+}
+
+/* ------------------------------------------------------------------ shared uniforms */
+
+const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ x, y, z, w });
+export const set4 = (o, x, y, z, w) => { o.x = x; o.y = y; o.z = z; o.w = w; };
+export const setRGB = (o, c, k = 1, w = o.w) => { o.x = c.r * k; o.y = c.g * k; o.z = c.b * k; o.w = w; };
+export const SHARED = {
+  uHazeA: { value: v4() }, // haze colour, density per metre
+  uHazeB: { value: v4() }, // haze colour toward the sun, how fast it thins with height
+  uHazeC: { value: v4(0, 1, 0, 0) }, // sun direction, emissive gain
+  uSurface: { value: v4() }, // wet film, puddles, time, snow cover
+  uGradeA: { value: v4(1, 1, 1, 1) }, // shadow tint, saturation
+  uGradeB: { value: v4(1, 1, 1, 1) }, // highlight tint, contrast
+  uGradeC: { value: v4() }, // failing 0..1, spare
+};
+
+/* ------------------------------------------------------------------ GLSL */
+
+export const HAZE = /* glsl */`
+uniform vec4 uHazeA, uHazeB, uHazeC, uSurface;
+vec3 hazeColor(vec3 d) {
+  float s = max(dot(d, uHazeC.xyz), 0.0);
+  return mix(uHazeA.rgb, uHazeB.rgb, clamp(0.3 * s + 0.7 * s * s * s * s, 0.0, 1.0));
+}
+float hazeAmount(vec3 ray) { // ray: camera to surface, world space
+  float l = length(ray), t = ray.y * uHazeB.w;
+  float low = exp(-max(cameraPosition.y, 0.0) * uHazeB.w) * (abs(t) > 1e-3 ? (1.0 - exp(-t)) / t : 1.0);
+  float far = l / 125.0; far *= far; // the last streets dissolve into the sky
+  return 1.0 - exp(-(uHazeA.w * max(l - 3.0, 0.0) * low + far * far * far * 2.5));
+}`;
+
+export const NOISE = /* glsl */`
+float lhdHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float lhdNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lhdHash(i), lhdHash(i + vec2(1, 0)), f.x), mix(lhdHash(i + vec2(0, 1)), lhdHash(i + vec2(1, 1)), f.x), f.y);
+}
+float lhdPuddle(vec2 p, float amount) {
+  float n = lhdNoise(p * 0.42) * 0.62 + lhdNoise(p * 1.25 + 7.3) * 0.28 + lhdNoise(p * 4.1) * 0.1;
+  float e = 0.86 - 0.44 * amount;
+  return smoothstep(e, e + 0.09, n);
+}
+vec2 lhdRipple(vec2 p, float t) { // slope of expanding rings, one drop per cell
+  vec2 s = vec2(0.0);
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p * (k == 0 ? 2.6 : 3.7) + float(k) * 5.7, c = floor(q);
+    float h = lhdHash(c), age = fract(t * (0.9 + h * 0.5) + h * 7.0);
+    vec2 d = fract(q) - 0.5 - (vec2(lhdHash(c + 3.1), lhdHash(c + 9.7)) - 0.5) * 0.4;
+    float l = length(d), w = (l - age * 0.42) * 26.0;
+    s += d / max(l, 1e-3) * sin(w) * exp(-w * w * 0.12) * (1.0 - age);
+  }
+  return s;
+}`;
+
+export const TONE = /* glsl */`
+uniform vec4 uGradeA, uGradeB, uGradeC;
+vec3 lhdCurve(vec3 x) { return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); }
+vec3 lhdTone(vec3 c) { // c is already exposed
+  c = max(c, vec3(0.0));
+  float warm = smoothstep(0.02, 0.5, c.r - c.b * 1.25); // lamplight, brass and the core keep their colour to the end
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = 0.18 * pow(c / 0.18 + 1e-5, vec3(uGradeB.w));
+  float m = max(c.r, max(c.g, c.b)) + 1e-5;
+  c = mix(lhdCurve(c), c * (lhdCurve(vec3(m)).x / m), 0.45); // half per channel, half keeping the hue
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c *= mix(uGradeA.rgb, uGradeB.rgb, smoothstep(0.0, 0.5, l));
+  c += (uGradeA.rgb - 0.35) * 0.012 * (1.0 - smoothstep(0.0, 0.16, l)); // shadows never close completely
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, mix(uGradeA.w, max(uGradeA.w, 1.0), warm * uGradeC.x));
+  return clamp(c, 0.0, 1.0);
+}`;
+
+const SURFACE = /* glsl */`
+#ifdef USE_FOG
+totalEmissiveRadiance *= uHazeC.w;
+if (uSurface.x + uSurface.w > 0.002) {
+  vec3 lhdN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), lhdP = cameraPosition + vHazeRay;
+  float lhdUp = smoothstep(0.45, 0.95, lhdN.y);
+#if defined(USE_SKINNING)
+  float lhdBody = 0.35;
+#else
+  float lhdBody = 1.0;
+#endif
+  if (uSurface.x > 0.002) {
+    float porous = clamp(roughnessFactor * 1.15, 0.0, 1.0) * (1.0 - metalnessFactor);
+    float streak = lhdNoise(vec2((lhdP.x + lhdP.z) * 1.7, lhdP.y * 0.35));
+    float damp = uSurface.x * mix(0.45 + 0.55 * streak, 1.0, lhdUp) * lhdBody;
+    diffuseColor.rgb *= 1.0 - 0.52 * damp * porous;
+    roughnessFactor = mix(roughnessFactor, mix(roughnessFactor * 0.62, 0.26, lhdUp), damp);
+    float floor_ = lhdUp * (1.0 - smoothstep(0.03, 0.12, lhdP.y));
+    if (floor_ > 0.01) {
+      float dist = length(vHazeRay), pud = lhdPuddle(lhdP.xz, uSurface.y) * floor_;
+      vec2 rip = dist < 16.0 ? lhdRipple(lhdP.xz, uSurface.z) * uSurface.x * (1.0 - dist / 16.0) : vec2(0.0);
+      roughnessFactor = mix(roughnessFactor, 0.05, pud);
+      diffuseColor.rgb *= 1.0 - 0.45 * pud;
+      vec3 w = normalize(mix(lhdN, vec3(0.0, 1.0, 0.0), pud) + vec3(rip.x, 0.0, rip.y) * (0.05 + 0.16 * pud));
+      normal = normalize((viewMatrix * vec4(w, 0.0)).xyz);
+    }
+  }
+#ifndef USE_SKINNING
+  if (uSurface.w > 0.002) {
+    float n = lhdNoise(lhdP.xz * 1.6) * 0.6 + lhdNoise(lhdP.xz * 6.0 + lhdP.y) * 0.4;
+    float lie = smoothstep(1.02 - uSurface.w, 1.32 - uSurface.w, n * 0.45 + smoothstep(0.3, 0.9, lhdN.y) * 0.75) * smoothstep(0.25, 0.6, lhdN.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.88), lie * 0.94);
+    roughnessFactor = mix(roughnessFactor, 0.85, lie); metalnessFactor *= 1.0 - lie;
+    totalEmissiveRadiance *= 1.0 - lie;
+  }
+#endif
+}
+#endif
+`;
+
+const C = THREE.ShaderChunk;
+C.fog_pars_vertex = '#ifdef USE_FOG\n  varying vec3 vHazeRay;\n#endif\n';
+C.fog_vertex = '#ifdef USE_FOG\n  vHazeRay = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif\n';
+C.fog_pars_fragment = `#ifdef USE_FOG\n  varying vec3 vHazeRay;\n${HAZE}\n#ifdef STANDARD\n${NOISE}\n#endif\n#endif\n`;
+C.fog_fragment = ''; // haze belongs in linear light, so it is added with the final colour instead
+C.opaque_fragment += `
+#ifdef USE_FOG
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(vHazeRay)), hazeAmount(vHazeRay));
+#endif
+#ifndef TONE_MAPPING
+  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(12.0)); // keeps a single hot sample from defeating the multisampling
+#endif
+`;
+C.lights_physical_fragment = SURFACE + C.lights_physical_fragment;
+C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  `${TONE}\nvec3 CustomToneMapping( vec3 color ) { return lhdTone( color * toneMappingExposure ); }`);
+for (const s of Object.values(THREE.ShaderLib)) Object.assign(s.uniforms, SHARED);
