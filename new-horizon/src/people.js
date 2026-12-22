@@ -722,7 +722,7 @@
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
   // ================= THE FAR FIGURE =================
-  // Everyone too far off to read as a person is one small built figure (about 200 triangles), and all of them together
+  // Everyone too far off to read as a person is one small built figure (about 300 triangles), and all of them together
   // are ONE draw call: an instanced mesh whose instances carry their own colours (legs, torso, skin, hair), a walk phase
   // (the legs and arms swing in the vertex shader) and a dissolve (the same screen-door pattern the realistic bodies use,
   // inverted, so the two cross-fade without sorting). farCrowd(cap) -> { mesh, begin(), add(...), end() }.
@@ -735,18 +735,20 @@
       geo.dispose(); if (g !== geo) g.dispose();
     }
     // a figure one unit tall, feet at 0
-    var leg = function () { return new T.CylinderGeometry(0.047, 0.03, 0.47, 5, 1); }, arm = function () { return new T.CylinderGeometry(0.031, 0.023, 0.35, 4, 1); };
-    put(leg(), -0.052, 0.235, 0, 1, 1, 1, 0, 1, 0.47); put(leg(), 0.052, 0.235, 0, 1, 1, 1, 0, -1, 0.47);
-    put(new T.CylinderGeometry(0.105, 0.088, 0.37, 7, 1), 0, 0.65, 0, 1, 1, 0.6, 1, 0, 0);
-    put(arm(), -0.137, 0.645, 0, 1, 1, 1, 1, -1, 0.82); put(arm(), 0.137, 0.645, 0, 1, 1, 1, 1, 1, 0.82);
-    put(new T.SphereGeometry(0.026, 4, 3), -0.137, 0.455, 0, 1, 1.2, 1, 2, -1, 0.82); put(new T.SphereGeometry(0.026, 4, 3), 0.137, 0.455, 0, 1, 1.2, 1, 2, 1, 0.82);
-    put(new T.CylinderGeometry(0.03, 0.036, 0.06, 5, 1), 0, 0.85, 0, 1, 1, 1, 2, 0, 0);
-    put(new T.SphereGeometry(0.066, 7, 5), 0, 0.92, 0.004, 0.92, 1.1, 1, 2, 0, 0);
-    put(new T.SphereGeometry(0.071, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.925, -0.008, 0.95, 1.1, 1.02, 3, 0, 0);
+    var leg = function () { return new T.CylinderGeometry(0.056, 0.036, 0.48, 6, 1); }, arm = function () { return new T.CylinderGeometry(0.038, 0.027, 0.34, 5, 1); };
+    put(leg(), -0.062, 0.24, 0, 1, 1, 1, 0, 1, 0.48); put(leg(), 0.062, 0.24, 0, 1, 1, 1, 0, -1, 0.48);
+    put(new T.BoxGeometry(0.11, 0.035, 0.16), -0.062, 0.018, 0.03, 1, 1, 1, 0, 1, 0.48); put(new T.BoxGeometry(0.11, 0.035, 0.16), 0.062, 0.018, 0.03, 1, 1, 1, 0, -1, 0.48);
+    put(new T.CylinderGeometry(0.128, 0.105, 0.36, 8, 1), 0, 0.655, 0, 1, 1, 0.62, 1, 0, 0);
+    put(new T.SphereGeometry(0.05, 5, 3), -0.15, 0.805, 0, 1, 1, 1, 1, 0, 0); put(new T.SphereGeometry(0.05, 5, 3), 0.15, 0.805, 0, 1, 1, 1, 1, 0, 0);
+    put(arm(), -0.172, 0.645, 0, 1, 1, 1, 1, -1, 0.815); put(arm(), 0.172, 0.645, 0, 1, 1, 1, 1, 1, 0.815);
+    put(new T.SphereGeometry(0.031, 4, 3), -0.172, 0.455, 0.005, 1, 1.25, 1, 2, -1, 0.815); put(new T.SphereGeometry(0.031, 4, 3), 0.172, 0.455, 0.005, 1, 1.25, 1, 2, 1, 0.815);
+    put(new T.CylinderGeometry(0.034, 0.042, 0.06, 5, 1), 0, 0.855, 0, 1, 1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.072, 7, 5), 0, 0.925, 0.004, 0.9, 1.1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.078, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.93, -0.01, 0.94, 1.1, 1.04, 3, 0, 0);
     var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(NR, 3)); geo.setAttribute('aPart', new T.Float32BufferAttribute(PT, 1)); geo.setAttribute('aSw', new T.Float32BufferAttribute(SW, 2));
     var cols = [0, 1, 2, 3].map(function (k) { var a = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); a.setUsage(T.DynamicDrawUsage); geo.setAttribute('aC' + k, a); return a; });
     var anim = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(T.DynamicDrawUsage); geo.setAttribute('aAnim', anim);
-    var mat = new T.MeshLambertMaterial({ color: 0xffffff });
+    var mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }); // the same lighting model as the realistic bodies, so the two match in the same light
     mat.onBeforeCompile = function (sh) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec2 aSw; attribute vec3 aC0; attribute vec3 aC1; attribute vec3 aC2; attribute vec3 aC3; attribute vec3 aAnim; varying vec3 vNhC; varying float vNhF;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNhC = aPart < 0.5 ? aC0 : (aPart < 1.5 ? aC1 : (aPart < 2.5 ? aC2 : aC3)); vNhF = aAnim.z;\nfloat nhA = sin(aAnim.x) * aAnim.y * aSw.x, nhCs = cos(nhA), nhSn = sin(nhA); vec3 nhP = transformed - vec3(0.0, aSw.y, 0.0);\ntransformed = vec3(nhP.x, nhP.y * nhCs - nhP.z * nhSn, nhP.y * nhSn + nhP.z * nhCs) + vec3(0.0, aSw.y, 0.0);');

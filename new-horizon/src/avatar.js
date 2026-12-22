@@ -162,7 +162,7 @@
     'float wskin = step(wc.b, wc.g) * step(wc.g, wc.r) * smoothstep(0.12, 0.25, wsat) * (1.0 - smoothstep(0.66, 0.8, wsat)) * smoothstep(uSkinLo, uSkinLo * 1.5, wmx); nhSkin = wskin;',
     'diffuseColor.rgb = mix(wc, wc * uTone, wskin);',
     'float wn = fract(sin(dot(floor(vUv * 52.0), vec2(12.9898, 78.233))) * 43758.5453), wn2 = fract(sin(dot(floor(vUv * 11.0), vec2(39.3, 11.1))) * 1531.7);',
-    'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25); nhN = wn;',
+    'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25); nhN = dot(wc, vec3(0.3, 0.6, 0.1));',
     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.006, 0.005), clamp((uWear.x * 0.85 + uWear.z * 0.6) * wsm, 0.0, 0.85));',
     'diffuseColor.rgb *= 1.0 - (0.46 - 0.2 * wskin) * uWear.y;', // wet cloth and hair go darker than wet skin
     '#endif'].join('\n');
@@ -173,9 +173,10 @@
     'float nhCam = length(vViewPosition);',
     'if (nhCam < uCut.y && nhDth >= smoothstep(uCut.x, uCut.y, nhCam)) discard;',
     'if (uWear.w > 0.0 && nhDth < uWear.w) discard;'].join('\n');
-  // cloth is rougher thread to thread, skin a little glossier; wet makes everything shine, oil too
+  // roughness follows the cloth's own pattern (dark weave rougher, pale thread and buttons a little shinier), skin is a
+  // little glossier; wet makes everything shine, oil too
   var ROUGH_GLSL = [
-    'roughnessFactor = mix(roughnessFactor * (0.86 + 0.3 * nhN), roughnessFactor * 0.8, nhSkin);',
+    'roughnessFactor = mix(roughnessFactor * (1.1 - 0.32 * nhN), roughnessFactor * 0.8, nhSkin);',
     'roughnessFactor = clamp(roughnessFactor * (1.0 - 0.7 * uWear.y - 0.3 * uWear.z), 0.1, 1.0);'].join('\n');
   // a rim of light on the edges turned away from the camera (uRim: colour and strength, set by the page from where they
   // stand) so a face still reads in a dark corridor or under the red lamps, and a soft fill in the skin's shadows (uFill)

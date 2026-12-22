@@ -4401,7 +4401,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // pop. People on other decks, and anyone hidden, are skipped by the scene's matrix pass as well (chRoot).
   var CH = { frame: 0, syncMs: 0, scale: 1, n: [0, 0, 0, 0], proc: 0, list: [], list2: [], far: null, rendering: false, bg: 0, danger: null, dg: null, dgT: 0, cut: false, attT: 0, fr: new THREE.Frustum(), pm: new THREE.Matrix4(), sph: new THREE.Sphere(new THREE.Vector3(), 1.4), v: new THREE.Vector3(), rim: [1, 0.92, 0.8, 0.4], fill: [0.035, 0.028, 0.022] };
   //                 Low Med High Ultra
-  var CH_FULL_N = [3, 4, 8, 12], CH_FULL_R = [5, 6.5, 9, 12], CH_MID_N = [3, 6, 10, 18], CH_MID_R = [9, 13, 19, 27], CH_FAR_R = [36, 44, 64, 92], CH_EVERY = [3, 2, 2, 2];
+  var CH_FULL_N = [3, 4, 8, 12], CH_FULL_R = [5, 6.5, 9, 12], CH_MID_N = [6, 8, 12, 20], CH_MID_R = [12, 15, 20, 28], CH_FAR_R = [36, 44, 64, 92], CH_NEAR_R = [4.5, 5.5, 7, 9], CH_EVERY = [3, 2, 2, 2];
   var CH_BAND_R = [16, 20, 34, 60], CH_BAND_C = [0xC68E64, 0x8D5A3B].map(function (sk, k) { return { legs: new THREE.Color(0x15181F), torso: new THREE.Color(0x15181F), skin: new THREE.Color(sk), hair: new THREE.Color(k ? 0x111111 : 0x5A3D22) }; });
   NH_AVATAR.quality = function () { return NH_GFX.tier; }; // textures are sized for the tier the bodies are built on
   function chRoot(m) { m._chRoot = true; var base = m.root.updateMatrixWorld; m.root.updateMatrixWorld = function (force) { if (CH.rendering && (!this.visible || (this.parent && !this.parent.visible))) return; base.call(this, force); }; }
@@ -4458,6 +4458,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (must) lv = d > midR ? 1 : 0;
       else if (d < fullR * (cur === 0 ? 1.15 : 1) && nf < fullN) lv = 0;
       else if ((hasAv || !e._avBase) && d < (hasAv ? midR : midR * 0.6) * (cur != null && cur <= 1 ? 1.1 : 1) && nm < midN) lv = 1; // no realistic body to wear (still loading, or none): the built figure, but only close by
+      else if (hasAv && d < CH_NEAR_R[tier]) lv = 1; // over budget but right beside you: still a body, never a far figure at arm's length
       else lv = d < farR ? 2 : 3;
       if (lv === 0) nf++; else if (lv === 1) nm++;
       CH.sph.center.set(e.x, 0.8 + (e.sy || 0), e.z); D.group.localToWorld(CH.sph.center);
@@ -4502,7 +4503,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     CH.cut = cut;
     // the light on their edges follows where they stand: warm in the lit decks, red under the emergency lamps, cold on the open deck, green-blue under water
     var E = G.ezra, D = DECKS[E.deck], out = !!D.powerOut, sub = depthAt(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS > 1.5, lo = NH_GFX.tier <= 0 ? 0.75 : 1;
-    var tr = sub ? [0.4, 0.85, 0.95, 0.7] : out ? [1, 0.2, 0.12, 0.95] : E.deck === 'A' ? [0.6, 0.75, 1, 0.6] : [1, 0.92, 0.8, 0.4], tf = sub ? [0.012, 0.035, 0.04] : out ? [0.075, 0.016, 0.01] : E.deck === 'A' ? [0.02, 0.028, 0.045] : [0.035, 0.028, 0.022];
+    var tr = sub ? [0.4, 0.85, 0.95, 0.7] : out ? [1, 0.3, 0.2, 0.6] : E.deck === 'A' ? [0.6, 0.75, 1, 0.6] : [1, 0.92, 0.8, 0.4], tf = sub ? [0.012, 0.035, 0.04] : out ? [0.04, 0.012, 0.009] : E.deck === 'A' ? [0.02, 0.028, 0.045] : [0.035, 0.028, 0.022];
     for (var i = 0; i < 4; i++) { CH.rim[i] += (tr[i] - CH.rim[i]) * 0.06; if (i < 3) CH.fill[i] += (tf[i] - CH.fill[i]) * 0.06; }
     NH_AVATAR.env.uRim.value.set(CH.rim[0], CH.rim[1], CH.rim[2], CH.rim[3] * lo); NH_AVATAR.env.uFill.value.set(CH.fill[0] * lo, CH.fill[1] * lo, CH.fill[2] * lo); NH_AVATAR.env.glint = out ? 0.5 : 0.85;
   }

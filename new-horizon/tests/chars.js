@@ -25,7 +25,8 @@ const SHOTS = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : nul
     const tp = (x, z, dk) => p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; E.vx = E.vz = 0; G.trail.length = 0; G.pleaT = 999; }, [x, z, dk]);
     const fam = () => p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; ['noor', 'ila'].forEach((id, i) => { const e = G.byId[id]; if (!e) return; if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = E.deck; D[E.deck].group.add(e.m.root); e.x = E.x + (i ? 0.55 : -0.6); e.z = E.z + 0.15; e.vx = e.vz = 0; if (e.trail) e.trail.length = 0; }); });
     const cam = (c) => p.evaluate((c) => { window.__dbgCam = c; }, c);
-    const shot = async (name) => { if (!SHOTS) return; await p.waitForTimeout(700); await p.screenshot({ path: path.join(SHOTS, 't' + tier + '-' + name + '.png') }); };
+    // crowd shots are taken without the HUD (speech bubbles sit right over the people)
+    const shot = async (name) => { if (!SHOTS) return; await p.evaluate((hide) => { let st = document.getElementById('probeHud'); if (!st) { st = document.createElement('style'); st.id = 'probeHud'; document.head.appendChild(st); } st.textContent = hide ? 'body > *:not(canvas) { visibility: hidden !important; }' : ''; }, /^crowd/.test(name)); await p.waitForTimeout(700); await p.screenshot({ path: path.join(SHOTS, 't' + tier + '-' + name + '.png') }); };
     const measure = async (name) => {
       await p.waitForTimeout(1500);
       const r = await p.evaluate(() => new Promise((res) => {
@@ -63,7 +64,7 @@ const SHOTS = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : nul
       const es = G.ents.filter((e) => !e.family && e.state !== 'escaped' && e.state !== 'lost' && e.state !== 'trapped' && e.state !== 'pinned').sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, 14);
       es.forEach((e, i) => { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = dk; D.group.add(e.m.root); e.x = best[0] + 2.5 + i * (best[2] - 3) / 13; e.z = best[1] + (fan ? (0.7 + i * 0.3) * (i % 2 ? 1 : -1) : (i % 2 ? 0.5 : -0.5)); e.vx = e.vz = 0; e.state = 'idle'; if (e.trail) e.trail.length = 0; });
       return best; }, [dk, fan]);
-    const down = { yaw: -Math.PI / 2 + 0.3, dist: 1.1, h: 1.5, look: 1.3 };
+    const down = { yaw: -Math.PI / 2 + 0.12, dist: 1.2, h: 1.5, look: 1.3, xray: -0.6 }; // near plane past Ezra
     if (want('cabin')) {
     await line('C'); await cam(down); await p.waitForTimeout(2500); await line('C'); await measure('cabin deck crowd'); await line('C'); await shot('crowd-lit');
     await fam(); await cam({ yaw: 0.5, rel: true, dist: 1.9, h: 1.5, look: 1.2 }); await p.waitForTimeout(600); await shot('close-lit');
@@ -76,7 +77,7 @@ const SHOTS = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : nul
     }
     // the open deck: the same fourteen fanned out so each can be seen, nearest 2.5 m, farthest about 30 m
     if (want('boat')) {
-    const wide = { yaw: -Math.PI / 2, dist: 2.6, h: 1.75, look: 1.35 };
+    const wide = { yaw: -Math.PI / 2, dist: 2.6, h: 1.75, look: 1.35, xray: -0.7 }; // the near plane is pushed past Ezra, so he does not hide the line
     await line('A', true); await cam(wide); await p.waitForTimeout(2500); await line('A', true); await measure('boat deck crowd'); await line('A', true); await shot('crowd-boat');
     await fam(); await cam({ yaw: 0.5, rel: true, dist: 1.9, h: 1.5, look: 1.2 }); await p.waitForTimeout(600); await shot('close-boat');
     }
