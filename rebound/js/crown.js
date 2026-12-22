@@ -30,7 +30,7 @@ const ROLL = 0.12, SCALE = 0.85; // SCALE: the whole field, a first guess at a f
 const say = (n) => n.toLocaleString();
 const LINES = {
   locked: (n, cal) => [['Marquee', 'Ladies, gentlemen and assorted vermin: the CONCRETE CROWN! Scrap City\'s skate contest. Three heats, eight skaters, one crown.'],
-    ['Marquee', `But the locals won't share a stage with a nobody. Win ${cal ? '' : 'Cal\'s Canal Session (by the bridge) and '}${NEED_RIVALS} rival sessions first. Rivals beaten: ${n}/${NEED_RIVALS}.`]],
+    ['Marquee', `But the locals won't share a stage with a nobody. Win ${cal ? '' : 'Cal\'s Canal Session (by the bridge) and '}${NEED_RIVALS} rival sessions first, or come back when you're a SOMEBODY. Rivals beaten: ${n}/${NEED_RIVALS}.`]],
   rules: `Three heats of ${HEAT_T} seconds: the Plaza Skatepark, the Dry Canal, The Big Half. Everything you bank counts, and it all adds up.`,
   ask: [['Marquee', 'Top of the board after heat three wears the Crown. Ready?']],
   again: [['Marquee', 'Back for another go at the CROWN? The locals have been practising. Three heats, same rules.']],
@@ -53,7 +53,7 @@ export class Crown {
   serialize() { return this.s; }
   load(s) { if (s) Object.assign(this.s, s); this.g.kip?.setCrown?.(this.s.wins > 0 && this.s.wear !== false); }
   get rivalsBeaten() { return this.g.sessions?.cleared || 0; }
-  get open() { const st = this.g.act3?.s.step; if (st && st !== 'gilded') return true; /* he's won back the whole city: nobody calls him a nobody */ return this.g.missions?.s.cal === 'done' && this.rivalsBeaten >= NEED_RIVALS; }
+  get open() { const st = this.g.act3?.s.step; if (st && st !== 'gilded') return true; /* he's won back the whole city: nobody calls him a nobody */ if (this.g.rep?.rank >= 3) return true; /* a Somebody (js/rep.js) */ return this.g.missions?.s.cal === 'done' && this.rivalsBeaten >= NEED_RIVALS; }
 
   build() {
     const g = this.g, W = g.world, E = g.entities;

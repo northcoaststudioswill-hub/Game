@@ -3,6 +3,7 @@
 // The named characters call out too, when Kip goes by without stopping. Never during a scene, a conversation, the
 // opening or a timed run; at most two bubbles at once; nobody repeats themselves until the rest has been said.
 import THREE from './three.js';
+import { REP_LINES } from './rep.js';
 
 const V3 = () => new THREE.Vector3();
 // ------------------------------------------------------------------ what the street says, by where the story is
@@ -104,6 +105,7 @@ export class Chatter {
 
   lineFor(p) {
     if (p.kid && Math.random() < 0.7) return this.pick('kids', KIDS); const r = Math.random(), do_ = DOING[p.act]; if (do_ && r < 0.45) return this.pick('do_' + p.act, do_);
+    const rk = this.g.rep?.rank || 0; if (rk && Math.random() < 0.2) return this.pick('rep' + rk, REP_LINES[rk]); // they know his name (js/rep.js)
     const ch = this.chapter, far = !['plaza', 'street', 'diner', 'yard'].includes(p.area); if (HERE[p.area] && r < (far ? 0.85 : 0.65)) return this.pick('here_' + p.area, HERE[p.area]); return this.pick('st_' + ch, STORY[ch]);
   }
 

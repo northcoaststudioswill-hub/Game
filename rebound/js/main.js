@@ -48,6 +48,7 @@ import { Routines } from './routines.js';
 import { Mall } from './mall.js';
 import { Wardrobe, ShopCard } from './wardrobe.js';
 import { Arcade } from './arcade.js';
+import { Rep, RANKS } from './rep.js';
 import { Pets } from './pets.js';
 import { Chatter } from './chatter.js';
 import { Reservoir } from './reservoir.js';
@@ -140,7 +141,7 @@ class Game {
     this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
-    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.chatter = new Chatter(this);
+    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.rep = new Rep(this); this.chatter = new Chatter(this);
     this.reservoir = new Reservoir(this);
     this.photos = new Photos(this);
     this.tags = new Tags(this);
@@ -424,7 +425,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -436,7 +437,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.rep.load(s.rep); /* last: it's worked out from the rest */
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -618,13 +619,9 @@ class Game {
   setDeck(d) { this.deck = d === 'hover' && this.hoverUnlocked ? 'hover' : 'wheels'; this.moxie.deckStyle = this.deck; }
   wearKip() { this.hoodie = 7; this.kip.setHoodie(HOODIES[7]); this.save(); } // the ending
   // how much of the city he's done: the story counts for half
-  completion() {
-    const c = this.entities.counts(), R = (a, b) => Math.min(1, b ? a / b : 0), M = this.missions.s, st = ['', 'gilded', 'crown', 'chase', 'reveal', 'rally', 'gate', 'works', 'clanky', 'done'].indexOf(this.act3.s.step);
-    const story = (M.moe === 'done') + (M.tower === 'done') + (M.galleria === 'done') + !!this.lux.s.got + !!this.boss.s.beaten + st / 9 * 5;
-    return Math.round(100 * (0.5 * story / 10 + 0.12 * R(c.tapes, c.tapesTotal) + 0.1 * R(c.bolts, c.boltsTotal) + 0.14 * R(this.goals.count, GOALS.length) + 0.08 * R(this.sessions.cleared, this.sessions.list.length) + 0.06 * R(this.crown.s.wins, 1)));
-  }
-  rank(p = this.completion()) { return p >= 90 ? 'Legend' : p >= 65 ? 'Somebody' : p >= 35 ? 'Regular' : p >= 10 ? 'Local' : 'Nobody'; }
-  stats() { const c = this.entities.counts(), p = this.completion(); return `Rep: ${this.rank(p).toUpperCase()} · ${p}% of the city<br>Best combo ${(this.bestCombo || 0).toLocaleString()}<br>Coins ${c.bolts}/${c.boltsTotal} · Secret tapes ${c.tapes}/${c.tapesTotal} · City goals ${this.goals.count}/${GOALS.length}`; }
+  completion() { return Math.floor(100 * this.rep.points / this.rep.max); }
+  rank() { const n = RANKS[this.rep.rankOf(this.rep.points)].name; return n[0] + n.slice(1).toLowerCase(); }
+  stats() { const c = this.entities.counts(), p = this.completion(); return `Rep: ${this.rank().toUpperCase()} · ${p}% of the city<br>Best combo ${(this.bestCombo || 0).toLocaleString()}<br>Coins ${c.bolts}/${c.boltsTotal} · Secret tapes ${c.tapes}/${c.tapesTotal} · City goals ${this.goals.count}/${GOALS.length}`; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
     const locked = (i) => (i === 7 ? this.act3.s.step !== 'done' : i === 6 ? this.goals.count < GOALS.length : i >= n);
@@ -636,7 +633,7 @@ class Game {
     const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp'], ['dawn', 'Morning', this.tod.dawn ? '' : 'Finish the story']];
     $('#skies').innerHTML = skies.map(([k, label, lock]) => `<button class="sw deck skysw ${k === this.tod.mode ? 'on' : ''}" ${lock ? 'disabled' : ''} data-s="${k}" aria-label="${label} sky${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#skies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.tod.set(b.dataset.s); this.renderStyle(); this.nav.refresh(`.skysw[data-s="${this.tod.mode}"]`); this.save(); }));
-    this.wardrobe.render(); const cr = this.crown.s, co = $('#crownOpt');
+    this.wardrobe.render(); this.rep.render(); const cr = this.crown.s, co = $('#crownOpt');
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; if (cr.wear) this.wardrobe.wear('hat', null); this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
@@ -748,7 +745,7 @@ class Game {
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

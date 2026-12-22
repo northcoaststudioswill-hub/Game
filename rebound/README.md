@@ -31,6 +31,18 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Rep: the city learns his name
+
+- **One number, fed by everything** (`js/rep.js`): the story, rivals, goals, gaps, runs, deliveries, exploring, friends, building, the
+  Galleria and coins. It's worked out fresh each time, so old saves have it already. "City done" in the pause menu uses it too.
+- **Five ranks, and the city shows it.** *Local:* WHO IS THIS KID? posters, and people use his name. *Regular:* an OUR KID
+  mural on the Lockup and a tenth off in the Galleria. *Somebody:* a fan club in home-made ears who follow him and want things
+  signed, a hello from the blimp, and a place in the Concrete Crown without beating three rivals. *Legend:* a Moxie parade
+  balloon over the plaza, and fireworks after dark. Each arrives with a short scene and something to wear.
+- Finishing the story with a few side jobs makes most players a Regular or a Somebody; Legend takes about two thirds of everything.
+- **Bolts, added up:** the game pays out about 11,000; reopening and buying out the whole Galleria takes about 4,000.
+- Bot: `qa/bots/rep.txt`. The bot harness holds rank-up scenes back (`game.rep.hold`) unless a bot asks for them.
+
 ### The Galleria reopens: somewhere to spend all those bolts
 
 - **After you save it, the mall comes back** (`js/mall.js`). Penny turns the power on and Pretzel Planet opens. Six more dead
@@ -1426,6 +1438,7 @@ visited; from the city it points at the right tunnel.
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
 | `cast.js` | Moe and Nana, and the kit every character is built from: eyes, ink lines, shading, blinking, dropping detail far off |
+| `rep.js` | Rep: the points table, ranks, rank-up scenes, posters, mural, fan club, balloon, fireworks |
 | `mall.js` · `wardrobe.js` · `arcade.js` | The Galleria's seven shops and scenes · everything on sale, the shop card, what's worn · Boing Hotel |
 | `folkparts.js` · `chatter.js` · `pets.js` | The townsfolk's species, clothes, faces and props · speech bubbles and every line in them · dogs and cats |
 | `loose.js` · `dressing.js` | Things that go flying when hit · murals, posters, wall fittings, washing, people at windows |

@@ -197,11 +197,10 @@ The objective tracker always points at something, and the pause menu lists the r
   (about 3,000 for everything): hats, shoes, Moxie's paint, trails and tapes. All cosmetic, never stats. This replaced the planned
   Scrap Shop at the junkyard: spending your money on bringing a place back suits the story better than a new shop would.
   They still buy Playground pieces.
-- **Reputation (planned, small).** The opening narration promises that the Crown makes "the whole kingdom
-  know your name". Make that literal with one **Rep** number fed by everything (missions, medals, gaps,
-  rivals). Rep ranks run Nobody → Local → Regular → Somebody → Legend. A rank shows in the pause menu, and
-  locals greet you by it. It also replaces today's hard gate ("three rivals beaten") with "be a Somebody",
-  so players reach the Crown by whichever activities they like. It's one counter, not a new grind.
+- **Reputation (built, `js/rep.js`).** The opening calls it "a city that never noticed you"; Rep is the city noticing. One number fed
+  by everything, five ranks (Nobody, Local, Regular, Somebody, Legend), and each rank changes the city, not Kip's stats: posters,
+  an OUR KID mural, a fan club, a parade balloon. The mural plants Nana's line in Act 3 ("You were EVERYBODY'S"). Being a
+  Somebody is a second way into the Crown; three rivals still works.
 - **Getting around (planned, small).** The city is about 300 m across. Once a district is visited, let the
   City Map send Kip there ("hop the bus"), so medal retries and deliveries don't mean long skates home.
 
@@ -262,7 +261,7 @@ things only people and real hardware can settle, plus a shop and the store build
 | Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, skitching, focus, drainpipes, 5 forms, hoops | tuning on a real pad and phone |
 | Story | ~90% | three acts, 3 bosses, the contract, the fake ending, the chase, the favours, the ending and credits | the voice recordings; a person playing it through |
 | Side content | ~85% | rivals, runs, deliveries, gaps, tapes, goals, locals, tag walls, DIY, photo shoots, the Crown, the Playground | Ironworks gaps, tapes and a rival |
-| Progression and economy | ~65% | forms gate the map, bolts buy pieces, fast travel, a city percentage and a Rep rank on the Style page | ranks don't unlock anything yet |
+| Progression and economy | ~65% | forms gate the map, bolts buy pieces, fast travel, a city percentage and a Rep rank on the Style page | nothing known |
 | World | ~95% | Scrap City and six districts, including the Ironworks; dusk, night and morning | |
 | Art and audio | ~75% | the painted look in every district, a synthesized track for every chapter | composed music for the published version, real-device performance |
 | Ship-readiness | ~45% | menus, settings, accessibility options, save, TV and touch layouts, credits | real-device testing, more than one save, a store build |
@@ -295,7 +294,7 @@ playing on the TV with the pad would be worth more than any feature on this list
 3. **Kip's hoodie.** (Built as the warm version.) The warm version above (the furnace crew all looked after him; Nana knitted it), a
    different answer, or leave item 4 unanswered?
 4. **Grimlamp on the main path.** Should Grimlamp stop being optional?
-5. **Rep ranks** as the single progression number, replacing "beat three rivals" for the Crown?
+5. **Rep ranks** as the single progression number. (Built; for the Crown it's either a Somebody or three rivals.)
 6. **The contract choice.** Built, with the fake ending. Keep it?
 7. ~~The name~~ **Decided: Kip & Moxie: Concrete Kingdom.**
 8. **Where it's sold.** A paid Steam game with a free browser prologue (my recommendation), or free in the

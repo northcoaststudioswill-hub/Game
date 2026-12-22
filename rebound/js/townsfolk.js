@@ -10,6 +10,7 @@
 // clear of anything solid. Everything is instanced (js/folkparts.js), and people far from the camera aren't drawn.
 import THREE from './three.js';
 import { toon, outline } from './materials.js';
+import { FAN_SPOTS } from './rep.js';
 import { KitSet, gearParts, faceParts, wearParts, heldParts, torsoGeo, legGeo, shoeGeo, armGeo, handGeo, HEAD_Y } from './folkparts.js';
 
 const PI = Math.PI, ring = (x, z, r, n = 14) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * PI * 2) * r, z + Math.sin(i / n * PI * 2) * r]);
@@ -164,7 +165,7 @@ export class Townsfolk {
       rt.segs = segs; rt.len = len; const go = rt.go || 'walk';
       for (let k = 0; k < rt.n; k++) { const p = mk({ rt, area: rt.area, need: rt.need?.[k], s: (go === 'tag' ? k * 2.1 : (k + r() * 0.5) / rt.n * (rt.loop ? len : len * 2)), speed: go === 'jog' ? 2.6 + r() * 0.4 : go === 'tag' ? 3.1 : 1.0 + r() * 0.4, go, act: 'walk', kid: go === 'tag', stop: 6 + r() * 14 }); if (go === 'walk') p.held = pick2(CARRY); else { p.strap = p.bottom = 0; p.hat = go === 'jog' ? 25 : p.hat; } }
     }
-    const seats = {}; for (const [x, z, yaw, act, o = {}] of SPOTS) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
+    const seats = {}; for (const [x, z, yaw, act, o = {}] of [...SPOTS, ...FAN_SPOTS]) { const p = mk({ x, z, yaw, home: yaw, act, area: x < -2000 ? 'flats' : x > 700 && x < 1300 ? 'pier' : x > 1500 ? 'dam' : x < -1500 ? 'station' : x < -700 ? 'hill' : z > 95 && x > 50 ? 'yard' : z > 45 && x > 40 ? 'diner' : Math.abs(x) < 60 && z < 28 && z > -36 ? 'plaza' : 'street', ...o }); if (o.fan !== undefined) { p.shirt.set(0xf29d2a); p.acc.set(0xf29d2a); } if (o.grp) { p.seat = seats[o.grp] || 0; seats[o.grp] = p.seat + 1; } }
     for (const p of this.people) if (!p.rt) p.y = this.groundAt(p.x, p.z, this.topOf(p)); // ground heights for the standers
     this.check(); this.build();
   }
@@ -209,7 +210,7 @@ export class Townsfolk {
 
   // a big banked combo near people: they cheer
   // somebody who only turns up once a shop (or enough of them) is open
-  away(p) { const m = this.g.mall; return p.need !== undefined && !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
+  away(p) { const m = this.g.mall; if (p.need === undefined) return false; if (p.need === 'rep3') return !(this.g.rep?.rank >= 3); return !(m && (typeof p.need === 'string' ? m.isOpen(p.need) : m.count >= p.need)); }
   onBank(score) {
     if (score < 1500) return;
     const P = this.g.player.pos; let n = 0;
