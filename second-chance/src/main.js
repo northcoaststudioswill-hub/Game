@@ -134,7 +134,7 @@
     document.addEventListener('visibilitychange', () => {
       const ctx = SC.audio && SC.audio.ctx;   // a hidden tab goes quiet, and comes back with its sound
       if (document.hidden) { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); }
-      else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      else if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     });
     const st = SC.settings; SC.input.sens = [0.65, 1, 1.5].indexOf(+st.sens) >= 0 ? +st.sens : 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
     SC.story.title();

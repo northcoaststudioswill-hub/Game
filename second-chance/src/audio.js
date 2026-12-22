@@ -41,14 +41,20 @@
     next = ctx.currentTime + 0.1; seq = 0; lastT = ctx.currentTime;
   }
   A.build = build;
+  /* a context the browser has not let start yet (no click, tap or key so far: a pad's buttons do not count), or one put
+     to sleep with a hidden tab, holds its clock still: every sound made meanwhile waits at the same instant, and they all
+     go off together when it starts. So nothing is made until it runs. (The tests' offline contexts always run.) */
+  const asleep = () => ctx.state !== 'running' && !(window.OfflineAudioContext && ctx instanceof OfflineAudioContext);
   let leakIn, leakF, leakG, leakP, windF, windG, lastT = 0, leak = null, leakK = 0, windT = 0;
   // the places music comes out of: set by each night's script for the area Dez is in. { x, y, z, kind: 'bar' | 'hymn' | 'radio', r, when }
   A.emit = [];
   A.unlock = function () {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    // 'interrupted' is iOS after a call or Siri: it wants the same resume from a tap, or the game stays silent
+    if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
   };
-  A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.9 : 0; return A.on; };
+  // a quick fade, not a cut: a cut mid-note is a click
+  A.toggle = function () { A.on = !A.on; if (master) { const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(A.on ? 0.9 : 0, t + 0.05); } return A.on; };
 
   /* ---------- two instruments: a pitched tone and a burst of filtered noise ---------- */
   function out(g, o) {
@@ -62,13 +68,13 @@
     if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
     if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
-    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s: os, g });
   }
   function noise(dur, o) {
     o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
-    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s, g });
   }
   const now = () => ctx.currentTime;
 
@@ -182,7 +188,7 @@
   A.sfx = function (name, v, pos) {
     if (SC.input && SC.input.feel) SC.input.feel(name);
     if (name === 'clue') A.lift(0.75);
-    if (!ctx || !A.on || !S[name]) return;
+    if (!ctx || !A.on || !S[name] || asleep()) return;
     pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.25 - d / 26, 0.18, 1); }
@@ -193,12 +199,12 @@
   /* a recorded line (see cine.js): straight to the effects bus, the music ducked under it while it plays */
   let vox = null;
   A.voice = function (buf) {
-    if (!ctx || !A.on || !buf) return 0; A.voiceStop();
+    if (!ctx || !A.on || !buf || asleep()) return 0; A.voiceStop();
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 1; s.connect(g); g.connect(sfx); s.start();
     const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
     vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
   };
-  A.voiceStop = function () { if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
+  A.voiceStop = function () { hush(); if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
   const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
@@ -211,11 +217,19 @@
       if (Math.random() < 0.3) noise(0.035, { f: R(2600, 4200), q: 1.4, gain: 0.018, at: t, rev: 0 });
     }
   }
+  /* one voice speaking at a time: a murmur is scheduled whole, seconds ahead, so a new line (or a skipped scene) has
+     to stop the rest of the last one, or tapping through a scene piles voices up and they talk on after it */
+  let col = null; const talk = [];
+  function hush() {
+    if (ctx) { const t = ctx.currentTime; for (const v of talk) { try { const a = v.g.gain; if (a.cancelAndHoldAtTime) a.cancelAndHoldAtTime(t); else a.cancelScheduledValues(t); a.setTargetAtTime(0, t, 0.015); v.s.stop(t + 0.12); } catch (e) { /* already done */ } } }
+    talk.length = 0;
+  }
+  A.hush = hush;
   A.murmur = function (text, secs, who, pos) {
-    if (!ctx || !A.on || !text) return; pan = 0; vol = 1;
+    if (!ctx || !A.on || !text || asleep()) return; hush(); pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = (pos.y || 0) + 1.6 - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.2 - d / 22, 0.2, 1); }
-    try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ }
+    col = talk; try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ } col = null;
     pan = 0; vol = 1;
   };
 
@@ -299,7 +313,7 @@
     return 'street';
   };
   A.tick = function () {
-    if (!ctx || !A.on) return;
+    if (!ctx || !A.on || asleep()) return;
     const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
     A.combat = fight ? Math.min(1, A.combat + 0.06 * (1.2 - A.combat)) : Math.max(0, A.combat - 0.018);   // in fast, out slow
     if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
@@ -327,7 +341,8 @@
     // a crowd: voices, never words, from all round, in the market under the arches and in a full Lethe
     const P = SC.player && SC.player.pos, crowd = SC.state === 'play' && !fight && P && ((area === 'market' && P.z > -58.4) || (A.inside && !(SC.flags && SC.flags.otis === 'taken')));
     if (crowd && (A.crowdT = (A.crowdT || 0) - dtA) < 0) { A.crowdT = R(0.9, 2.2); const sp = pan, sv = vol; pan = R(-0.85, 0.85); vol = R(0.2, 0.42); try { murmur('x'.repeat(Math.round(R(8, 26))), R(0.8, 1.8), 'c' + Math.floor(R(0, 9))); } catch (e) { /* */ } pan = sp; vol = sv; }
-    if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
+    // the city's next sound counts down by the clock, not by the frame: a 120 Hz screen heard twice as much of it
+    if (SC.state === 'play' && !fight && (evT -= dtA) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
       const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
     const bpm = mode === 'boss' ? 114 : mode === 'fight' ? 108 : mode === 'chase' ? 140 : mode === 'bar' ? 76 : 86, stepT = 60 / bpm / 4;
     if (next < t0 - 0.3) next = t0 + 0.05;
@@ -412,7 +427,7 @@
   /* short pieces of music for moments: a clue falling into place, a chapter turning, a death, a second chance */
   A.sting = function (kind) {
     if (kind !== 'death' && kind !== 'dead') A.lift(1);
-    if (!ctx || !A.on) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
+    if (!ctx || !A.on || asleep()) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
     if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
     else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }
     else if (kind === 'dead') { [0, 0.5, 1.0].forEach((d, k) => n(57 - k * 2, d, 0.9, 0.08)); n(26, 1.5, 3, 0.2, 'sine'); }

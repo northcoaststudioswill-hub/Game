@@ -8,6 +8,16 @@
   G.uKey = { value: new THREE.Vector3(0.50, 0.56, 0.72) };   // a cold moon behind cloud
   const AMBIENT = [0.125, 0.14, 0.185];
   G.worldInk = false;          // no ink shells: shape comes from light now
+  /* three.js draws a see-through, two-sided material in two passes, back faces then front, and marks it changed before
+     each, so it looks its shader up again twice a frame: for every lamp's cone of light, the searchlights, the window
+     shafts. That was 100+ KB of garbage a frame on a street. Light that is added on does not care what order it is
+     drawn in, so those draw in one pass, the same picture. */
+  THREE.Material.prototype.onBeforeRender = function () {
+    if (this.side === THREE.DoubleSide && this.transparent && this.blending === THREE.AdditiveBlending && !this.forceSinglePass) this.forceSinglePass = true;
+  };
+  /* the same in the shadow pass: one depth material draws every caster, and each switch between a figure (skinned) and
+     the street (not) looks its shader up again, 50 KB a frame. The figures get a depth material of their own. */
+  THREE.SkinnedMesh.prototype.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
   G.init = function (canvas) {
     const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -72,6 +82,9 @@
       if (o.isSkinnedMesh && o.skeleton) skels.add(o.skeleton); if (o.userData.textures) o.userData.textures().forEach(t => more.add(t)); });
     skels.forEach(s => s.dispose()); more.forEach(t => { if (!keep.has(t)) t.dispose(); });
     mats.forEach(m => { if (m.userData && m.userData.keep) return; for (const k in m) { const v = m[k]; if (v && v.isTexture && !keep.has(v) && !v.userData.keep) v.dispose(); } m.dispose(); });
+    // and let go of any figure in it: the list of every figure made would otherwise hold each dead Hollow's drawn faces
+    // (half a megabyte apiece) until the next area, and Friday's block never changes area
+    if (SC.humanoids && SC.humanoids.length) { const gone = new Set(); root.traverse(o => gone.add(o)); SC.humanoids = SC.humanoids.filter(h => !gone.has(h.group)); }
   };
   G.toon = function (opts) {
     const rim = opts && opts.rim, wet = opts && opts.wet; if (opts && ('rim' in opts || 'wet' in opts)) { opts = Object.assign({}, opts); delete opts.rim; delete opts.wet; }
