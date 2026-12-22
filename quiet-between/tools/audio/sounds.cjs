@@ -118,5 +118,12 @@ module.exports = {
   'or-ping': ['Navigation beacon confirmed, two soft warm electronic tones, old ship instrument', 1.2, 1, .7],
   'or-cut': ['Short burst of a cutting torch on metal heard through a gloved hand, muffled crackle', .8, 3, .4],
   'or-creak': ['Old ship hull creaking once as the temperature changes, short, close', 2, 3, .4],
-  'or-clamp': ['Heavy magnetic docking clamps locking onto a ship hull, two deep thuds and a shudder, heard from inside', 3, 1, .8]
+  'or-clamp': ['Heavy magnetic docking clamps locking onto a ship hull, two deep thuds and a shudder, heard from inside', 3, 1, .8],
+  // ---- the League depot: a hole in a rock with people in it
+  'dp-room': ['Underground mining depot interior, low steady electrical hum, distant machinery through rock, faint far off murmur and clanks, no clear voices, continuous', 16, 1, .5, true],
+  'dp-pot': ['Thick soup simmering gently in a heavy pot on an electric hot plate, soft bubbling, close, continuous', 10, 1, .5, true],
+  'dp-step': ['Single boot footstep on a gritty steel plate laid over rock', .6, 4, .42],
+  'dp-drill': ['Rock drill working far away in a tunnel, muffled, starts and stops', 5, 2, .25],
+  'dp-rock': ['Rock settling in a tunnel, one deep creak of steel supports and a trickle of grit', 3, 3, .3],
+  'dp-scale': ['Brass weighing scales settling and a handful of metal tokens put down on a wooden counter', 1.8, 1, .8]
 };

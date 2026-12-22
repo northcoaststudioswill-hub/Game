@@ -765,3 +765,12 @@ It was a black room with holes in it. Now it's a promenade in the belly of the d
 - Markers are rings of buoys, the satellite is torn gold foil, the League's rock has its sheds and crane. You now start facing the markers.
 - **Sound:** 8 (`or-`), all through the hull. Nothing outside makes any.
 - **Checked:** the window job and the salvage job flown through to the end; all four jobs load and fly by touch; about 110 draws and 440 thousand triangles a frame. The dock and depot jobs weren't flown to their end. `phone-suite.cjs` can't run here (it waits for walking controls), so orbit was checked with `chapter-finish.cjs` and a touch script instead.
+
+### The League depot, brought up to the same level (22 Dec)
+
+- Bare rock on the left and overhead, held up with steel sets, bolts and net; the other two walls are hull plate off dead ships. An ore road with a full tub, the League stores under a striped canopy with scales and four shelves of stock, hot plates with the soup on, a port with Harbor in it.
+- The two things the Record points at are there to see: the hand-painted League mark, and the notice board with the rota, the long list and the rock soup.
+- **New, and worth your eye:** a wall of helmet lamps marked "WY 309 · THEY HELD THE LINE", for the League's side of the blockade the dockhand talks about. The board's wording and the sign over the dock ("TRADE. THEN LEAVE.", Karaca's own words) are placeholders too.
+- People walk round the counter now. They used to walk through it.
+- **Sound:** 6 (`dp-`). **Voice:** 54 lines (group `drops`) that had been missed: the depot's opening, what she says on contracts, the tug's window, and the four lines when she goes down, which now play. Lines with a number in them ("The pod's mine. 40 hours...") stay as text.
+- **Checked:** phone suite 29/29, played to its end, about 101 draws and 278 thousand triangles a frame (worst 167 and 481).

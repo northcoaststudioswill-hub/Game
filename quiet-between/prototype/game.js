@@ -65,7 +65,7 @@ const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() 
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
-const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG || SP || HU || VA;
+const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG || SP || HU || VA || DP;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -3695,7 +3695,7 @@ function resolveHit(name) {
   else SFX.whiff(name === 'heavy' || name === 'knee'); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
   player.landed = any;
 }
-function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; }, 1600); }
+function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; REC.speak('', dl); }, 1600); }
 // what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
 const DOWN_LINES = ['Hands. Clip. Breath. Then get up.', 'The floor has a point. I don\'t have to agree with it.', 'Somebody is going to write this down wrong.', 'Not here. Not like this. Up.'];
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
