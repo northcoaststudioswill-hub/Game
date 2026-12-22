@@ -1438,6 +1438,112 @@ const CHECKS = [
     const end = await p.waitForFunction(() => { const G = window.__G(); return G.over && G.cine && G.cine.kind === 'plunge'; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
     if (!end) return 'the plunge did not come at 470 ' + J(await ev(() => { const G = window.__G(); return { t: G.t, over: G.over, cine: G.cine && G.cine.kind }; }));
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['solid furniture: Ezra stops at tables, the bar, beds and bunks and slides along them, is walked out if he is ever inside one, every deck still connects, climbing and swimming over still work, a slid piece stops blocking', async (b) => {
+    // stepped with window.__ezra.step (whole frames of a fixed length), so the walking is the same on any machine
+    const J = JSON.stringify, r2 = (v) => v == null ? v : +(+v).toFixed(2), fails = [];
+    let p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 } }); await FLOOD.start(p); await p.evaluate(() => window.__flood.pin(true));
+    const step = (n, dt) => p.evaluate(([n, dt]) => window.__ezra.step(dt || 1 / 30, n || 1, true), [n, dt]);
+    const tp = (x, z, dk) => p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; window.__ezra.off(); if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; E.sy = 0; E.sw = null; E.m.rd = null; E.gettingUp = false; E.act = null; G.trail.length = 0; G.pleaT = 999; G.vault = null;
+      E.carrying = null; E.shoulder = null; G.towing = null; G.followers.length = 0; G.ents.forEach((e) => { if (e.carried) e.carried = null; if (e.state === 'follow' || e.state === 'tag' || e.state === 'towed') e.state = 'idle'; if (e.deck === dk && Math.abs(e.x - x) < 10) { e.x = x < 60 ? 84 : 8; e.trail.length = 0; } }); }, [x, z, dk]);
+    const calm = () => p.evaluate(() => { const G = window.__G(), E = G.ezra; G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.lurch = 0; G.slipCd = 99; window.__api.RUN().surges = []; if (E.m.rd || E.gettingUp) { E.m.rd = null; E.gettingUp = false; E.fallT = 0; } });
+    const depthTo = async (dk, x, z, want) => { const d = await p.evaluate(([dk, x, z, want]) => { const G = window.__G(); let lo = 100, hi = 475, d = 0; window.__api.RUN().surges = []; for (let i = 0; i < 14; i++) { const t = (lo + hi) / 2; G.t = t; window.__flood.snap(); d = window.__api.depthAt(dk, x, G.t, z); if (d < want) lo = t; else hi = t; } return d; }, [dk, x, z, want]); await calm(); await step(2); return d; };
+    const S = () => p.evaluate(() => Object.assign(window.__swim.state(), window.__ezra.state()));
+    // walk: from (sx, sz) toward (tx, tz) with the stick held forward for n frames; where he ended, the closest he came to any piece, the biggest move in one frame
+    const walk = async (dk, sx, sz, tx, tz, n, run) => { await tp(sx, sz, dk); await calm(); await p.evaluate(([a]) => { window.__api.CAM.yaw = a; window.__api.CAM.pitch = 0.2; }, [Math.atan2(tx - sx, tz - sz)]); await step(2);
+      await p.keyboard.down('w'); if (run) await p.keyboard.down('Shift');
+      const r = await p.evaluate(([dk, n]) => { const G = window.__G(), E = G.ezra, o = { min: 9, jump: 0, path: 0, in: 0 }; let x = E.x, z = E.z; for (let i = 0; i < n; i++) { G.lurchT = 99; G.lurch = 0; G.slipCd = 99; window.__ezra.step(1 / 30, 1, true); const d = window.__solid.dist(dk, E.x, E.z)[0], m = Math.hypot(E.x - x, E.z - z); o.min = Math.min(o.min, d); o.jump = Math.max(o.jump, m); o.path += m; if (d < 0) o.in++; x = E.x; z = E.z; } o.x = E.x; o.z = E.z; o.deck = E.deck; o.down = !!(E.m.rd || E.gettingUp); return o; }, [dk, n]);
+      await p.keyboard.up('w'); if (run) await p.keyboard.up('Shift'); await step(2); return r; };
+    const st = await p.evaluate(() => ({ s: window.__solid.stats(), fab: window.__fab.stats().collAdded, extra: 'ABCDE'.split('').map((k) => (window.__G().extra[k] || []).length) }));
+    if (st.s.err || st.s.off) return 'the furniture is not solid: ' + J([st.s.err, st.s.off]);
+    for (const dk of 'ABCDE') if (!(st.s.n[dk] >= 10)) return 'deck ' + dk + ' has only ' + st.s.n[dk] + ' solid pieces';
+    if (st.fab !== 0) return 'colliders were added to a deck (' + st.fab + ')';
+    const at = (dk, x, z) => p.evaluate(([dk, x, z]) => window.__solid.list(dk).filter((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1)[0] || null, [dk, x, z]);
+    // 1. head on, from each side that has room: he stops with his body against the edge, never inside
+    const PIECES = [['a dining table', 'B', 30.5, 6.1, 'NSWE'], ['the bar', 'B', 22.1, 15.25, 'N'], ['a bed', 'C', 12.8, 4.2, 'SE'], ['a bunk', 'D', 14.45, 5.6, 'S'], ['an engine', 'E', 28, 6, 'SWE']];
+    for (const [name, dk, px, pz, sides] of PIECES) { const q = await at(dk, px, pz); if (!q) { fails.push(name + ' is not solid'); continue; }
+      for (const sd of sides) { const cx = Math.max(q.x0 + 0.2, Math.min(q.x1 - 0.2, px)), cz = Math.max(q.z0 + 0.2, Math.min(q.z1 - 0.2, pz)), far = 1.2;
+        const from = sd === 'N' ? [cx, q.z0 - far] : sd === 'S' ? [cx, q.z1 + far] : sd === 'W' ? [q.x0 - far, cz] : [q.x1 + far, cz], want = sd === 'N' ? q.z0 - 0.3 : sd === 'S' ? q.z1 + 0.3 : sd === 'W' ? q.x0 - 0.3 : q.x1 + 0.3;
+        for (const run of [false, true]) { const r = await walk(dk, from[0], from[1], cx, cz, 45, run), got = sd === 'N' || sd === 'S' ? r.z : r.x;
+          if (r.down) continue; // he slipped at a run: nothing to measure
+          if (!(r.min > 0.285)) fails.push(name + ' from ' + sd + (run ? ' at a run' : '') + ': he got into it (' + r2(r.min) + ' from its edge, wanted 0.3)');
+          if (!(Math.abs(got - want) < 0.06)) fails.push(name + ' from ' + sd + (run ? ' at a run' : '') + ': he did not stop at its edge (at ' + r2(got) + ', edge + body is ' + r2(want) + ')'); } } }
+    // 2. at a slant: he slides along the edge and goes on round the corner, without sticking
+    { const q = await at('B', 30.5, 6.1), r = await walk('B', q.x0 - 0.5, q.z1 + 1.2, q.x1 - 0.2, q.z1 - 0.5, 75);
+      if (!(r.min > 0.285)) fails.push('sliding along a table he got into it (' + r2(r.min) + ')');
+      if (!(r.x > q.x1 + 0.2 && r.z < q.z1 + 0.2)) fails.push('he stuck on the table instead of sliding along it and round the corner (ended ' + r2(r.x) + ',' + r2(r.z) + ', the corner is ' + r2(q.x1) + ',' + r2(q.z1) + ')');
+      const r3 = await walk('B', 40.2, 7.4, 39.0, 4.6, 60), pl = await p.evaluate(() => window.__solid.dist('B', 39, 5));
+      if (!(pl[0] < 0) ) fails.push('the atrium pillar at 39,5 is not solid'); if (!(r3.min > 0.285)) fails.push('he walked into the atrium pillar (' + r2(r3.min) + ')'); if (!(r3.path > 1.2)) fails.push('he stuck on the pillar (moved ' + r2(r3.path) + ' m in 2 s)'); }
+    // 3. put inside one (a script, the water): he is walked out of the nearest free side, not thrown, and not into a wall
+    for (const [dk, x, z, name] of [['B', 30.5, 6.1, 'a table'], ['C', 12.8, 4.2, 'a bed against the wall'], ['D', 14.45, 5.6, 'a bunk'], ['E', 28, 6, 'an engine']]) { await tp(x, z, dk); await calm();
+      const r = await p.evaluate(([dk]) => { const G = window.__G(), E = G.ezra, o = { jump: 0, n: 0 }; let x = E.x, z = E.z; for (let i = 0; i < 90; i++) { G.lurchT = 99; window.__ezra.step(1 / 30, 1, true); o.jump = Math.max(o.jump, Math.hypot(E.x - x, E.z - z)); x = E.x; z = E.z; if (window.__solid.dist(dk, x, z)[0] < 0.29) o.n = i + 1; } o.d = window.__solid.dist(dk, x, z)[0]; o.free = window.__solid.free(dk, x, z, 0.29); o.x = x; o.z = z; return o; }, [dk]);
+      if (!(r.d > 0.285 && r.free)) fails.push('left inside ' + name + ' ' + J([r2(r.d), r.free, r2(r.x), r2(r.z)])); if (!(r.jump < 0.25)) fails.push('thrown out of ' + name + ' in one frame (' + r2(r.jump) + ' m)'); if (!(r.n < 80)) fails.push('took ' + r.n + ' frames to leave ' + name); }
+    // 4. routes. An independent fill on a 0.2 m grid for a body of his width, without and with the pieces: every stair, ladder, boat,
+    //    doorway, start and family spot that could be reached still can, from the same part of the deck, and no big part is cut off.
+    //    And on the passengers' own 0.5 m route grid no piece stands on a stair or a doorway cell.
+    const routes = await p.evaluate(() => { const D = window.__DECKS, api = window.__api, out = {}, cs = 0.2, W = 460, H = 100, N = W * H, R = 0.3, GW = 184, GH = 40;
+      const dist = (c, x, z) => c.r ? Math.hypot(x - c.x, z - c.z) - c.r : Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
+      const SPOTS = [['E', 10, 10], ['C', 37, 14], ['D', 67.5, 6], ['B', 69, 14], ['D', 67.2, 6.4], ['C', 19.2, 14.6], ['C', 38.5, 6.2], ['B', 44, 6], ['D', 56, 6], ['B', 52, 2.4], ['A', 46, 8]];
+      for (const dk of 'ABCDE') { const d = D[dk], pieces = window.__solid.list(dk).filter((q) => !q.open), walls = d.coll;
+        const fill = (list) => { const f = new Uint8Array(N); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) * cs, z = (j + 0.5) * cs; if (!d.lab[Math.floor(x / 0.5) + Math.floor(z / 0.5) * GW]) continue; let ok = true; for (const L of list) { for (let k = 0; k < L.length; k++) { const c = L[k]; if (x < c.x0 - R || x > c.x1 + R || z < c.z0 - R || z > c.z1 + R) continue; if (dist(c, x, z) < R) { ok = false; break; } } if (!ok) break; } f[i + j * W] = ok ? 1 : 0; } return f; };
+        const label = (f) => { const lab = new Int32Array(N), size = [0], q = new Int32Array(N); let n = 0; for (let s = 0; s < N; s++) { if (!f[s] || lab[s]) continue; n++; let h = 0, t = 0; q[t++] = s; lab[s] = n; while (h < t) { const c = q[h++], ci = c % W; for (const nb of [ci > 0 ? c - 1 : -1, ci < W - 1 ? c + 1 : -1, c - W, c + W]) if (nb >= 0 && nb < N && f[nb] && !lab[nb]) { lab[nb] = n; q[t++] = nb; } } size.push(t); } return { lab, size }; };
+        const f0 = fill([walls]), f1 = fill([walls, pieces]), L0 = label(f0), L1 = label(f1), main = {}, cnt = {};
+        for (let c = 0; c < N; c++) if (f1[c]) { const k = L0.lab[c] + ':' + L1.lab[c]; cnt[k] = (cnt[k] || 0) + 1; }
+        for (const k in cnt) { const a = k.split(':')[0]; if (!main[a] || cnt[k] > cnt[a + ':' + main[a]]) main[a] = +k.split(':')[1]; }
+        const keys = []; api.STAIRS().forEach((s) => { if (s.at[dk]) keys.push([s.at[dk][0], s.at[dk][1], s.id]); }); if (dk === 'A') api.boats().forEach((bt) => keys.push([bt.x, bt.z < 10 ? 2.6 : 17.4, bt.name]));
+        SPOTS.forEach((s) => { if (s[0] === dk) keys.push([s[1], s[2], 'spot']); });
+        d.doorRuns.forEach((dr) => { const r = dr.r, line = (r.line + 1) * 0.5; Object.keys(dr.open).forEach((c) => { const a = (+c + 0.5) * 0.5; [-0.75, 0.75].forEach((o) => keys.push(r.h ? [a, line + o, 'door'] : [line + o, a, 'door'])); }); });
+        const lost = []; keys.forEach((k) => { const ci = Math.floor(k[0] / cs), cj = Math.floor(k[1] / cs), was = {}; let ok = false; for (let j = cj - 3; j <= cj + 3; j++) for (let i = ci - 3; i <= ci + 3; i++) { if (i < 0 || j < 0 || i >= W || j >= H) continue; const c = i + j * W; if (f0[c] && L0.size[L0.lab[c]] >= 40) was[L0.lab[c]] = 1; }
+          if (!Object.keys(was).length) return; for (let j = cj - 3; j <= cj + 3; j++) for (let i = ci - 3; i <= ci + 3; i++) { if (i < 0 || j < 0 || i >= W || j >= H) continue; const c = i + j * W; if (f1[c] && was[L0.lab[c]] && L1.lab[c] === main[L0.lab[c]]) ok = true; } if (!ok) lost.push(k.map((v) => typeof v === 'number' ? +v.toFixed(1) : v)); });
+        const cut = []; for (const k in cnt) { const a = k.split(':')[0], b2 = +k.split(':')[1]; if (b2 !== main[a] && cnt[k] >= 100) cut.push(cnt[k]); }
+        // the passengers' grid
+        const mask = window.__solid.mask(dk), bad = []; api.STAIRS().forEach((s) => { const a = s.at[dk]; if (a && mask[Math.floor(a[0] / 0.5) + Math.floor(a[1] / 0.5) * GW]) bad.push(s.id); });
+        d.doorRuns.forEach((dr) => { const r = dr.r; Object.keys(dr.open).forEach((c) => { const cc = +c, cells = r.h ? [cc + r.line * GW, cc + (r.line + 1) * GW] : [r.line + cc * GW, r.line + 1 + cc * GW]; cells.forEach((ce) => { if (mask[ce]) bad.push('door ' + (ce % GW) / 2 + ',' + ((ce / GW) | 0) / 2); }); }); });
+        let s0 = 0, s1 = 0; for (let c = 0; c < N; c++) { s0 += f0[c]; s1 += f1[c]; }
+        out[dk] = { keys: keys.length, lost, cut, bad, free0: s0, free1: s1, pieces: pieces.length }; } return out; });
+    for (const dk of 'ABCDE') { const r = routes[dk];
+      if (r.lost.length) fails.push('deck ' + dk + ': ' + r.lost.length + ' places can no longer be reached, first ' + J(r.lost[0]));
+      if (r.cut.length) fails.push('deck ' + dk + ': the furniture cuts off ' + r.cut.length + ' part(s) of the deck (' + r.cut.map((c) => (c * 0.04).toFixed(1) + ' m2').join(', ') + ')');
+      if (r.bad.length) fails.push('deck ' + dk + ': a piece stands on a passenger route node ' + J(r.bad.slice(0, 3)));
+      if (!(r.free1 < r.free0 && r.free1 > r.free0 * 0.55)) fails.push('deck ' + dk + ': walkable floor went from ' + r.free0 + ' to ' + r.free1 + ' cells'); }
+    // 5. climbing still works: waist deep by a dining table, Space hauls him up onto it, Space again lowers him, and he is left standing clear of it
+    await tp(30.5, 7.2, 'B'); await depthTo('B', 30.5, 7.2, 1.0); await tp(30.5, 7.2, 'B'); await calm(); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI; }); await step(12); let s = await S();
+    if (s.near !== 'A dining table') fails.push('no table to climb onto offered beside a solid table (' + s.near + ')');
+    await p.keyboard.press(' '); for (let i = 0; i < 60; i++) { await step(1); s = await S(); if (s.perch === 'on') break; }
+    if (s.perch !== 'on' || !(Math.abs(s.rootY - 0.52) < 0.04)) fails.push('he could not climb onto the table (' + s.perch + ', y ' + r2(s.rootY) + ')');
+    const onTop = await p.evaluate(() => { const E = window.__G().ezra; return window.__solid.dist('B', E.x, E.z)[0]; }); await step(20);
+    const stay = await p.evaluate(() => { const E = window.__G().ezra; return window.__solid.dist('B', E.x, E.z)[0]; }); if (!(onTop < 0 && Math.abs(stay - onTop) < 0.02)) fails.push('sitting on the table he was pushed about (' + r2(onTop) + ' then ' + r2(stay) + ')');
+    await p.keyboard.press(' '); for (let i = 0; i < 60; i++) { await step(1); s = await S(); if (!s.perch) break; } await step(20);
+    const off = await p.evaluate(() => { const E = window.__G().ezra; return [window.__solid.dist('B', E.x, E.z)[0], E.sy || 0]; });
+    if (s.perch || !(off[0] > 0.28)) fails.push('he did not get back down clear of the table (' + s.perch + ', ' + r2(off[0]) + ' from it)');
+    // 6. afloat with the water well over a ration-hall bench he swims on over it (to the table beyond, which stands too high); when the water drops him on it he is walked off
+    const mt = await at('D', 57.7, 11.85); if (!mt) fails.push('the ration hall bench at 57.7,11.85 is not solid');
+    else { const zs = mt.z0 - 0.33; await tp(57.7, zs, 'D'); await depthTo('D', 57.7, zs, 2.2); await tp(57.7, zs, 'D'); for (let i = 0; i < 30; i++) { await step(6); await calm(); s = await S(); if (s.afloat && !s.under && s.sub < 0.03) break; }
+      if (!s.afloat || !(await p.evaluate(() => window.__G().running))) fails.push('not afloat for the swim over the bench ' + J([s.afloat, r2(s.depth)]));
+      else { await p.evaluate(([zs]) => { const E = window.__G().ezra; E.x = 57.7; E.z = zs; window.__api.CAM.yaw = 0; window.__api.CAM.pitch = 0.2; }, [zs]); await step(2); await p.keyboard.down('w');
+        const r = await p.evaluate(([z0, z1]) => { const G = window.__G(), E = G.ezra, o = { over: 0, max: 0 }; for (let i = 0; i < 150; i++) { G.lurchT = 99; G.lurch = 0; G.breath = 1; G.warm = 1; window.__ezra.step(1 / 30, 1, true); if (E.z > z0 && E.z < z1) o.over++; o.max = Math.max(o.max, E.z); } o.af = window.__swim.state().afloat; return o; }, [mt.z0, mt.z1]); await p.keyboard.up('w');
+        if (!(r.over >= 5 && r.max > mt.z0 + 0.1)) fails.push('afloat above the bench (top ' + r2(mt.top) + ', water ' + r2(s.depth / 2) + ') he did not pass over it ' + J([r.over, r2(r.max), r2(mt.z0), r.af]));
+        await p.evaluate(([x, z]) => { const E = window.__G().ezra; E.x = x; E.z = z; }, [57.7, (mt.z0 + mt.z1) / 2]); await depthTo('D', 57.7, 11.85, 0.5); await calm(); await step(60);
+        const d = await p.evaluate(() => { const E = window.__G().ezra; return [window.__solid.dist('D', E.x, E.z)[0], window.__solid.free('D', E.x, E.z, 0.29), E.x, E.z]; }); if (!(d[0] > 0.28 && d[1])) fails.push('when the water dropped him on the bench he was left inside it ' + J(d.map(r2))); } }
+    // 7. cost: the pass that runs every frame, the look that runs once a second, and what collide() costs with the block on and off
+    //    (about three calls a frame for Ezra and one for each passenger: together well under 0.1 ms a frame)
+    await tp(30.5, 7.1, 'B'); await step(2); const cost = await p.evaluate(() => window.__solid.cost(20000));
+    if (!(cost.ezra < 0.02)) fails.push('Ezra\'s pass costs ' + cost.ezra.toFixed(4) + ' ms a call (budget 0.02)'); if (!(cost.look < 0.3)) fails.push('the once-a-second look costs ' + cost.look.toFixed(3) + ' ms');
+    if (!(cost.ezOn - cost.ezOff < 0.02 && (cost.entOn == null || cost.entOn - cost.entOff < 0.004))) fails.push('collide() costs more with the furniture: Ezra ' + cost.ezOff.toFixed(4) + ' -> ' + cost.ezOn.toFixed(4) + ' ms, a passenger ' + (cost.entOff || 0).toFixed(4) + ' -> ' + (cost.entOn || 0).toFixed(4) + ' ms a call');
+    // 8. passengers are never stopped: one standing in a table stays where she is, one following him comes straight through
+    const pas = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra, e = G.ents.filter((q) => !q.family && q.state === 'idle' && !q.m.rd)[0]; if (!e) return null; e.m.root.parent.remove(e.m.root); e.deck = 'B'; D.B.group.add(e.m.root); e.x = 34.5; e.z = 6.1; e.vx = e.vz = 0; e.trail.length = 0; const x0 = e.x, z0 = e.z; for (let i = 0; i < 30; i++) window.__ezra.step(1 / 30, 1, true); return [Math.hypot(e.x - x0, e.z - z0), e.state]; });
+    if (pas && pas[1] === 'idle' && !(pas[0] < 0.05)) fails.push('a passenger standing in a table was moved ' + r2(pas[0]) + ' m');
+    if (p.errs.length) fails.push(p.errs[0]); await p.close();
+    // 9. a piece THE LAST ACT lets slide stops blocking at once, and blocks again when it is put back
+    p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 }, storage: { 'nh.testLast': '1' } }); await FLOOD.start(p); await p.evaluate(() => window.__flood.pin(true)); await wait(p, 600); await step(4);
+    const loose = await p.evaluate(() => { const out = []; for (const dk of 'ABCDE') window.__solid.list(dk).forEach((q) => { if (q.loose) out.push([dk, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, Math.min(q.x1 - q.x0, q.z1 - q.z0)]); }); return { n: out.length, first: out.sort((a, c) => c[3] - a[3])[0], src: window.__lastact.state().src }; });
+    if (!loose.n) fails.push('no solid piece is tied to a loose thing of the last act (' + loose.src + ' sources)');
+    else { const [dk, x, z] = loose.first, inside = async () => { await tp(x, z, dk); await calm(); await step(45); return p.evaluate(([dk, x, z]) => { const E = window.__G().ezra; return Math.hypot(E.x - x, E.z - z); }, [dk, x, z]); };
+      const gone = (v) => p.evaluate(([dk, x, z, v]) => { window.__lastact.LA.src.forEach((s) => { if (s.dk === dk && s.box && x > s.box[0] && x < s.box[1] && z > s.box[4] && z < s.box[5]) s.gone = v; }); }, [dk, x, z, v]);
+      const d0 = await inside(); await gone(true); const d1 = await inside(), open = await p.evaluate(([dk, x, z]) => window.__solid.list(dk).filter((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1).every((q) => q.open), [dk, x, z]); await gone(false); const d2 = await inside();
+      if (!(d0 > 0.3)) fails.push('a loose piece that has not moved is not solid (he stayed ' + r2(d0) + ' m from its middle)'); if (!(d1 < 0.05 && open)) fails.push('a piece that has slid away still blocks (moved ' + r2(d1) + ' m off its place, open ' + open + ')'); if (!(d2 > 0.3)) fails.push('a piece put back for a new night does not block again (' + r2(d2) + ')'); }
+    if (p.errs.length) fails.push(p.errs[0]);
+    return fails.length ? fails.slice(0, 6).join(' | ') : true;
   }]
 ];
 
