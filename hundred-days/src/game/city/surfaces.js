@@ -460,14 +460,14 @@ float cityGrime;`)
       .replace('#include <map_fragment>', `
   vec3 cuv = vec3(vCityUv.xy, floor(vCityUv.z + 0.5)); int cl = int(cuv.z);
   vec4 surf = texture(uSurf, cuv);
-  vec3 col = vCol * surf.rgb * 2.0;
+  vec3 col = vCol * surf.rgb * (vRM.y > 0.5 ? 2.0 : 2.25);
   // weathering: soot and damp creep up from the ground, rain streaks down from ledges, patches fade
   float wx = WEATHER[cl]; cityGrime = 0.0;
   if (wx > 0.0) {
     vec2 q = abs(vCityN.x) > abs(vCityN.z) ? vCityPos.zy : vCityPos.xy;
     float broad = texture(uSurf, vec3(q * 0.043, 1.0)).a, fine = texture(uSurf, vec3(q * vec2(0.9, 0.07), 1.0)).a;
     float low = 1.0 - smoothstep(0.0, 1.5 + broad * 1.5, vCityPos.y);
-    cityGrime = wx * clamp(low * 0.85 + smoothstep(0.52, 0.72, fine) * 0.4 + (broad - 0.42) * (0.8 + uAge), 0.0, 1.0);
+    cityGrime = wx * clamp(low * 0.85 + smoothstep(0.54, 0.74, fine) * 0.3 + (broad - 0.46) * (0.5 + 1.1 * uAge), 0.0, 1.0);
     vec3 dirt = mix(vec3(0.36, 0.31, 0.27), vec3(0.30, 0.33, 0.22), low * smoothstep(0.45, 0.6, broad));
     col = mix(col, col * dirt * 1.3, cityGrime * (0.66 + 0.28 * uAge));
   }
@@ -489,7 +489,7 @@ float cityGrime;`)
   }`)
       .replace('#include <emissivemap_fragment>', `
   // lamplight behind the glass: brighter near the lamp, tinted by the curtains; plain paint is a lantern's own glass
-  totalEmissiveRadiance += vLit * (cl == 0 ? vCol * vec3(2.6, 1.9, 1.3) : surf.a * surf.a * mix(vec3(1.0, 0.62, 0.27), surf.rgb * vec3(1.9, 1.25, 0.7), 0.45) * 1.7);`);
+  totalEmissiveRadiance += vLit * (cl == 0 ? vCol * vec3(2.3, 1.5, 0.9) : surf.a * surf.a * mix(vec3(1.0, 0.55, 0.2), surf.rgb * vec3(2.1, 1.2, 0.55), 0.55) * 1.15);`);
   };
   m.customProgramCacheKey = () => 'city' + fade + move;
   return m;
@@ -569,7 +569,7 @@ Pave paving(vec2 p) {
   float seam = smoothstep(0.018 + foot * 0.5, 0.0, P.edge) * min(1.0, 0.03 / (0.02 + foot * 0.5));
   vec4 plan = texture2D(uPlan, pp / ${planSize.toFixed(1)} + 0.5);
   float joint = max(1.0 - smoothstep(0.42, 0.56, px4.r), seam);
-  vec3 col = P.tint * stone * 2.0 * (0.58 + 0.78 * plan.r) * (1.0 - 0.45 * seam) * (1.0 - 0.28 * P.low);
+  vec3 col = P.tint * stone * 2.2 * (0.58 + 0.78 * plan.r) * (1.0 - 0.45 * seam) * (1.0 - 0.28 * P.low);
   float moss = clamp((plan.g + P.low * 0.1) * 1.5 * (0.35 + joint) - 0.2, 0.0, 0.85);
   col = mix(col, vec3(0.105, 0.125, 0.045) * (0.5 + px4.r), moss);
   col *= (1.0 - 0.16 * plan.b) * plan.a;

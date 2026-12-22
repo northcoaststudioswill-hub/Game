@@ -97,8 +97,10 @@ function stallLook(k, i) {
     for (let n = 0; n < 4; n++) item(() => oilCan(k, -0.8 + n * 0.52, y, 0.33, 0.8, n % 2 ? '#b98d4a' : '#a5603c', r.range(-0.5, 0.5)));
     for (const x of [-0.8, 0, 0.8]) item(() => lantern(k, x, 1.68, 0.3, 0.7, { lit: 0 }));
   } else if (S.trade === 'garden') {
-    for (let n = 0; n < 7; n++) k.with({ life: 0 }, () => { const x = -0.98 + n * 0.32, z = n % 2 ? 0.24 : -0.18; pot(k, x, y, z); const w = k.world(x, y + 0.13, z); k.leaves.bush(w.x, w.y, w.z, 0.15, r.pick(['#6d8a4a', '#7f9450']), 9, r.pick(['#c8574a', '#e8c15a', '#e9e0d4', '#a98fc4', '#d98f9a'])); });
+    for (let n = 0; n < 7; n++) k.with({ life: 0 }, () => { const x = -0.98 + n * 0.32, z = n % 2 ? 0.24 : -0.18; pot(k, x, y, z, n % 3 ? 1 : 1.25); const w = k.world(x, y + 0.13, z); k.leaves.bush(w.x, w.y, w.z, 0.15, r.pick(['#6d8a4a', '#7f9450']), 9, r.pick(['#c8574a', '#e8c15a', '#e9e0d4', '#a98fc4', '#d98f9a'])); });
     for (const [x, c] of [[-0.55, '#b53d2c'], [0.12, '#c2a13a']]) { k.at(x, y, 0.2, 0, () => { crate(k, 0.44, 0.14, 0.32, '#a37c50', { open: true }); }); for (let q = 0; q < 16; q++) k.with({ life: left(), cast: false }, () => round(k, x + r.range(-0.17, 0.17), y + 0.13 + (q > 10 ? 0.055 : 0), 0.2 + r.range(-0.11, 0.11), 0.042, q % 5 ? c : '#8f9a3c')); }
+    for (const x of [-0.85, 0, 0.85]) { k.use(F.iron); for (const s of [-1, 1]) k.tube([[x + s * 0.13, 1.72, 0.36], [x, 2.12, 0.4]], 0.006, 3); basket(k, x, 1.6, 0.36, 0.15, 0.13); const w = k.world(x, 1.7, 0.36); k.leaves.bush(w.x, w.y, w.z, 0.2, '#6d8a4a', 12, ['#d98f9a', '#e8c15a', '#c8574a'][Math.round(x + 1)]); }
+    item(() => { k.use(F.verdigris); k.at(0.72, y, -0.28, 0.4, () => { k.lathe([[0.1, 0], [0.09, 0.18], [0.07, 0.19]], 12); k.tube([[0.08, 0.05, 0], [0.18, 0.14, 0], [0.25, 0.22, 0]], [0.018, 0.014, 0.024], 6); k.tube([[-0.02, 0.18, 0], [-0.08, 0.28, 0], [-0.17, 0.2, 0], [-0.09, 0.05, 0]], 0.009, 5, { smooth: 2 }); }); });
     k.at(1.38, 0, 0.1, 0.2, () => { cask(k, 0.24, 0.5, '#7a5a3e'); }); const w = k.world(1.38, 0.5, 0.1); k.leaves.bush(w.x, w.y, w.z, 0.34, '#7f9450', 16, '#e8c15a');
   } else {
     const cols = ['#7d4a5c', '#48647a', '#b58a3e', '#5d7a5a', '#a8563f', '#d5c5a5']; for (let n = 0; n < 8; n++) item(() => { const x = -0.82 + (n % 4) * 0.42 + (n > 3 ? 0.18 : 0), yy = y + (n > 3 ? 0.19 : 0.075); k.at(x, yy, -0.02, 0, () => { k.use(F.cloth, cols[n % 6]); k.lathe([[0.012, -0.29], [0.075, -0.285], [0.075, 0.285], [0.012, 0.29]], 12); k.use(F.pale); k.lathe([[0.02, -0.33], [0.02, 0.33]], 6); }, PI / 2); });
@@ -107,7 +109,7 @@ function stallLook(k, i) {
     item(() => { basket(k, -1.0, y, 0.3, 0.12, 0.1); for (let q = 0; q < 7; q++) round(k, -1.0 + r.range(-0.07, 0.07), y + 0.1, 0.3 + r.range(-0.07, 0.07), 0.035, cols[q % 6], 0.95); });
   }
   // a price slate, and stock beside the stall
-  k.use(F.darkwood); k.at(-0.02, 0.72, 0.42, 0, () => { k.rbox(0, 0, 0, 0.4, 0.26, 0.02, 0.008, true); k.use(F.paper); k.with({ cast: false }, () => k.card(0, 0, 0.012, 0.35, 0.21, [0.5, 0.3, 0.72, 0.44])); });
+  k.use(F.darkwood); k.at(-0.02, 0.72, 0.42, 0, () => { k.rbox(0, 0, 0, 0.4, 0.26, 0.02, 0.008, true); k.use(F.paper); k.with({ cast: false }, () => k.card(0, 0, 0.012, 0.35, 0.21, [[0.5, 0.3, 0.72, 0.44], [0.03, 0.27, 0.22, 0.4], [0.28, 0.77, 0.47, 0.9], [0.76, 0.52, 0.97, 0.65]][i])); });
   k.at(1.6, 0, -0.32, 0.12, () => { crate(k, 0.5, 0.38, 0.4); }); k.with({ life: until(0.6) }, () => k.at(1.62, 0.39, -0.34, -0.2, () => crate(k, 0.42, 0.3, 0.34, '#ab8356')));
 }
 function clock3(k, item, y) { item(() => clockBox(k, -0.15, y, -0.12, 1.15, '#7a4630')); item(() => clockBox(k, 0.12, y, -0.2, 0.95, '#3f5a55')); item(() => clockBox(k, 0.55, y, -0.22, 1.2, '#5b3526')); }

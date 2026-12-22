@@ -80,7 +80,7 @@ export const HOUSES = {
 
   'Tallow House'(k, { W, ex }) {
     // the candle-maker: honey plaster under a scrolled gable, candles for finials and sign
-    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#c59b5a'), pale = tint(F.paint, '#cfc3a8', { r: 0.8 }), st = { frame: '#ddd2bc', trimF: pale, bars: [2, 3], shutters: '#7c4f3a' };
+    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#bc9861'), pale = tint(F.paint, '#cfc3a8', { r: 0.8 }), st = { frame: '#ddd2bc', trimF: pale, bars: [2, 3], shutters: '#7c4f3a' };
     const o = [DOOR, win(-2.4, 0.8, 1.75, 1.75), win(2.4, 0.95, 1.0, 1.55), win(-2.4, 4.05, 1.0, 1.65), win(0, 4.05, 1.0, 1.65), win(2.4, 4.05, 1.0, 1.65)];
     k.use(fin); wall(k, -X, 0, X, H, o); windowIn(k, o[1], { frame: '#7c4f3a', bars: [4, 2], shop: true, cell: 1, trim: 'wood', trimF: tint(F.wood, '#7c4f3a'), tw: 0.14, boards: 0.72 }); windowIn(k, o[2], st); o.slice(3).forEach((q, i) => windowIn(k, q, { ...st, flowers: i === 1 ? ['#e8c15a', '#e9dcc0'] : null }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.1 }], st: { trimF: pale } });
@@ -174,7 +174,7 @@ export const HOUSES = {
       k.use(F.dark); k.at(0, 4.15, 0.02, 0, () => { k.use(tint(F.paint, '#3a332c')); fill(k, win(0, 0, 0.9, 0.95, { rise: 0.4 }), 0, [0, 0, 1, 1]); k.use(F.trim); surround(k, win(0, 0, 0.9, 0.95, { rise: 0.4 }), 0.1, 0, 0.06); // a little automaton with a hammer
         k.use(F.brass); k.lathe([[0.17, 0], [0.13, 0.25], [0.09, 0.42], [0.05, 0.46]], 10); k.use(F.porcelain); k.ball(0, 0.55, 0, 0.1, 10); k.use(F.copper); k.tube([[0.1, 0.38, 0.02], [0.24, 0.46, 0.08], [0.28, 0.62, 0.1]], 0.025, 6); k.rbox(0.28, 0.66, 0.1, 0.16, 0.07, 0.07, 0.01, true); });
       gableZ(k, w, 4, 8.6, 1.75, F.slate, { over: 0.3, front: 0.32, wallF: tint(F.plaster, '#c7b691') }); });
-    gableX(k, W, D, 6.6, 3.0, F.slate, { over: 0.42, walls: fin }); vane(k, movers, 0, 10.4, 0); chimney(k, -2.9, 8.2, -4.5, 2.7); chimney(k, 2.9, 8.2, -4.5, 2.7, { pots: 3, w: 0.9 }); gutter(k, W, 6.6, 0.46, { side: -1 });
+    gableX(k, W, D, 6.6, 3.0, F.slate, { over: 0.42, walls: fin }); vane(k, movers, 0, 10.4, 0); chimney(k, -2.9, 8.2, -4.5, 2.7); chimney(k, 2.9, 8.2, -4.5, 2.7, { pots: 3, w: 0.9 }); for (const s of [-1, 1]) k.at(s * 2.78, 0, 0, 0, () => gutter(k, 2.1, 6.6, 0.46, { side: s }));
     doorway(k, { frame: tint(F.wood, '#6a4030') }); doorcase(k, { pediment: false, y: 2.62, fin: F.trim });
     return { h: 11, door: { style: 'panel', c: '#355548' } };
   },
@@ -266,7 +266,7 @@ export const HOUSES = {
 
 /* ---------------------------------------------------------------- the rows */
 
-const WALLS = ['#cdb48d', '#b9a58a', '#c59a72', '#a7b0a1', '#d6c6a2', '#b98a6c', '#a3b1b3', '#c9a65f'], BRICKS = ['#93584a', '#a06e52', '#94604e', '#b98f70'], WOODS = ['#3f5b50', '#7c4f3a', '#48606d', '#6d2f2a', '#54704e', '#5b4668'];
+const WALLS = ['#cdb48d', '#b9a58a', '#b9937a', '#a7b0a1', '#d6c6a2', '#b98a6c', '#a3b1b3', '#bb9d6c'], BRICKS = ['#93584a', '#a06e52', '#94604e', '#b98f70'], WOODS = ['#3f5b50', '#7c4f3a', '#48606d', '#6d2f2a', '#54704e', '#5b4668'];
 /** A plain house for the streets, no two quite alike. shop: ground floor window front. */
 export function rowHouse(k, W, floors, { ex = 0, door = true, shop = false, roof = null, simple = false } = {}) {
   const was = k.lite; k.lite = true;

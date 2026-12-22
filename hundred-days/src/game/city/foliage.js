@@ -57,6 +57,7 @@ export class Leaves {
    */
   tree(k, x, z, { h = 2.3, spread = 1.75, cards = 330, greens = ['#6f8f45', '#5f8340', '#86994a'], bark = '#6a5646', y = 0.4 } = {}) {
     const r = this.r, tips = [], caps = [[x, y, z, x, h + 0.6, z, 0.2]], pipe = (p, ...a) => k.at(x, 0, z, 0, () => k.tube(p.map(([a0, b, c0]) => [a0 - x, b, c0 - z]), ...a));
+    const was = k.m; k.m = new THREE.Matrix4(); k._frame(); // trees are placed in world coordinates, whatever frame is open
     k.use({ ...F.plaster, c: bark, r: 0.95 });
     const grow = (p, dir, len, rad, depth) => {
       const side = new THREE.Vector3(r.range(-1, 1), r.range(-0.2, 0.5), r.range(-1, 1)).multiplyScalar(len * 0.16), q = p.clone().addScaledVector(dir, len), mid = p.clone().lerp(q, 0.5).add(side);
@@ -69,6 +70,7 @@ export class Leaves {
     // root flare, then up
     for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + 0.3; pipe([[x + Math.cos(a) * 0.36, y - 0.02, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.16, y + 0.12, z + Math.sin(a) * 0.16], [x, y + 0.5, z]], [0.035, 0.075, 0.1], 5, { smooth: 2 }); }
     grow(new THREE.Vector3(x, y - 0.05, z), new THREE.Vector3(r.range(-0.07, 0.07), 1, r.range(-0.07, 0.07)).normalize(), h - y, 0.17, 3);
+    k.m = was; k._frame();
     const c = new THREE.Vector3(); tips.forEach((t) => c.add(t)); c.multiplyScalar(1 / tips.length);
     const p = new THREE.Vector3(), out = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3(), nn = new THREE.Vector3(); let low = 99;
     for (let i = 0; i < cards; i++) {
@@ -83,11 +85,13 @@ export class Leaves {
       this.card(p, R, U, nn, r.next() < 0.55 ? 0 : 1, r.pick(greens), { kind: 0, drop: Math.max(60, Math.min(228, drop)), sway: 14 + rel * 26, shade: 0.52 + 0.48 * rel * (0.72 + 0.28 * out.y) });
     }
     for (const [dx, dy, dz, s] of [[0, 0.1, 0, 0.72], [0.55, 0, 0.2, 0.55], [-0.5, 0, 0.35, 0.55], [0.1, 0, -0.58, 0.55], [0, 0.6, 0, 0.5]]) caps.push([c.x + dx * spread, c.y + dy * spread, c.z + dz * spread, c.x + dx * spread, c.y + dy * spread, c.z + dz * spread, s * spread]);
+    // fine twigs at the ends, which is what is left in winter
+    for (const t of tips) if (r.next() < 0.7) { out.copy(t).sub(c); out.y += 0.5; out.normalize(); rt.crossVectors(out, new THREE.Vector3(r.range(-1, 1), 0.2, r.range(-1, 1))).normalize(); const s = r.range(0.24, 0.36); this.card(t.clone().addScaledVector(out, s * 0.8), rt.clone().multiplyScalar(s), out.clone().multiplyScalar(s), out, CARD.TWIG, '#6a5646', { kind: 1, sway: 22 }); }
     // leaves on the ground around it, later
     for (let i = 0; i < 90; i++) { const a = r.next() * 6.3, d = 1.2 + Math.abs(r.gauss()) * 2.4; this.fallen(x + Math.cos(a) * d, z + Math.sin(a) * d); }
     return caps;
   }
-  fallen(x, z, y = 0.012) { const a = this.r.next() * 6.3, s = this.r.range(0.13, 0.3), c = Math.cos(a) * s, d = Math.sin(a) * s; this.card(new THREE.Vector3(x, y + this.r.next() * 0.012, z), new THREE.Vector3(c, 0, d), new THREE.Vector3(d, 0, -c), UP, CARD.FALLEN, this.r.pick(['#b9782e', '#9c5426', '#c79a3c', '#83502c']), { kind: 3, drop: 70 + this.r.next() * 120, sway: 0 }); }
+  fallen(x, z, y = 0.012) { const a = this.r.next() * 6.3, s = this.r.range(0.2, 0.42), c = Math.cos(a) * s, d = Math.sin(a) * s; this.card(new THREE.Vector3(x, y + this.r.next() * 0.012, z), new THREE.Vector3(c, 0, d), new THREE.Vector3(d, 0, -c), UP, CARD.FALLEN, this.r.pick(['#b9782e', '#9c5426', '#c79a3c', '#83502c']), { kind: 3, drop: 70 + this.r.next() * 120, sway: 0 }); }
   /** Plants along a trough: green tufts with flowers over them. at: world point of its middle, yaw: facing. */
   trough(at, yaw, w, colour) {
     const r = this.r, n = Math.max(3, Math.round(w / 0.17)), rx = Math.cos(yaw), rz = -Math.sin(yaw), fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
