@@ -18,7 +18,7 @@ function mwLightLantern() {
 function mwBreach() {
   MWS.phase = 'rescue'; G.windOn = true; G.musicSilentUntil = 0; G.musicForce = 'fight'; G.checkpoint = { x: 0, z: -10 };
   SFX.rumble(3); SFX.thunder(); shake(1.4); groan();
-  MWS.cover.visible = false; MWS.hole.visible = true; MWS.breach.on = true; MWS.alarm.intensity = 40;
+  MWS.cover.visible = false; MWS.hole.visible = true; MWS.breach.on = true; MWS.alarm.color.set(0xff3020); MWS.alarm.position.set(0, 6, -30); if (MER.near) MER.near.visible = false; // or it would show through the hole
   for (let i = 0; i < 40; i++) spark(rnd(-8, 8), .2, -38.5, 0xd8e8ff, 1, 6);
   MWS.civs.filter(c => c.rescue).forEach(c => { c.h.root.visible = true; });
   // fallen stock pins one of them
@@ -34,7 +34,7 @@ function mwBreach() {
 }
 function mwSealDone() {
   if (MWS.sealCut) { MWS.sealCut = false; G.cut = false; }
-  MWS.phase = 'sealed'; G.sealed = true; SAVE.mwDone = 1; saveGame(); G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
+  MWS.phase = 'sealed'; G.sealed = true; SAVE.mwDone = 1; saveGame(); G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.color.set(0xffa050); MWS.alarm.position.set(0, 5.4, -7.5);
   MWS.panelScr.material = M.screen; SFX.door(); SFX.big(); shake(.8);
   let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
   objective('');

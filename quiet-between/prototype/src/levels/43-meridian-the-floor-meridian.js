@@ -4,13 +4,14 @@
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
 const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55, capLampPts: [] };
-if (MF || SP || LM) {
+if (MF || SP || LM || MW) {
   MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
   scene.background.set(0x9ab0c0); scene.fog = new THREE.Fog(0xb8c4c8, 200, 12000);
   hemi.color.set(0xfff2dc); hemi.groundColor.set(0x6a6658); hemi.intensity = 1.5; keyLight.color.set(0xfff0d8); keyLight.intensity = 1.25;
-  if (MF) document.body.classList.add('bright');
+  if (MF || LM) document.body.classList.add('bright');
+  if (LM) { KEY_OFF.set(-.45, .85, .4).normalize().multiplyScalar(27); hemi.groundColor.set(0xa8977a); }
   if (MF) { KEY_OFF.set(-.62, .8, .34).normalize().multiplyScalar(27); hemi.groundColor.set(0xa8977a); player.x = 0; player.z = 6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: 4 }; }
   // ---- the Floor, painted: districts, roads, parks, reservoirs, fields, air plants. U goes round the drum, V down its length
   const big = !COARSE, TW = big ? 4096 : 2048, TH = big ? 2048 : 1024;
@@ -30,10 +31,10 @@ if (MF || SP || LM) {
   for (let k = 0; k < 12; k++) { const x = (k % 4) / 4 * TW, y = (1 - [460, 6800, 13100][k / 4 | 0] / L) * TH; g.fillStyle = '#3a3e42'; g.beginPath(); g.arc(x, TH - y, 14, 0, 7); g.fill(); } // spoke feet
   const mk = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   MER.U = { map: { value: mk(day) }, lit: { value: mk(nite) }, dayK: { value: 1 }, nightK: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color(0xb8c4c8) }, hazeD: { value: 15000 },
-    dayT: { value: .55 }, lag: { value: .07 }, sOff: { value: 0 }, sScale: { value: 1 } };
+    dayT: { value: .55 }, lag: { value: .07 }, sOff: { value: 0 }, sScale: { value: 1 }, wave: { value: MW ? 0 : -1 } }; // wave: Midwatch's lanterns, going down the drum from hand to hand
   const drumMat = (U, extra = {}) => new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, ...extra,
     vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD, dayT, lag, sOff, sScale; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
+    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD, dayT, lag, sOff, sScale, wave; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
       float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       void main(){
         // this stretch of the drum's own hour: the evening reaches the aft end a little after the forward cap
@@ -42,7 +43,7 @@ if (MF || SP || LM) {
         float on = (ni + am * .3) * 1.35, cell = hsh(floor(vUv * vec2(160., 220.))); float lightsOn = smoothstep(cell - .04, cell + .04, on); // districts come on block by block
         vec3 tn = mix(vec3(1.), vec3(1.15, .82, .58), am);
         vec3 c = texture2D(map, vUv).rgb * vec3(.8, .82, .78) * tn * (1. - ni * .92) + texture2D(lit, vUv).rgb * lightsOn * 3.2;
-        vec3 hz = mix(vec3(.24, .38, .50), vec3(.60, .38, .22), am) * (1. - ni * .85);
+        if (wave >= 0.) { float q = wave * 9000.; c *= .55; float up = 1. - smoothstep(q * .8, q + 1., vD); c += (texture2D(lit, vUv * vec2(1., .5) + .37).rgb * vec3(1.5, .8, .3) + texture2D(lit, vUv * vec2(.5, .8) + .11).rgb * vec3(1.6, .72, .24)) * 9. * up + vec3(.05, .026, .01) * up; }        vec3 hz = mix(vec3(.24, .38, .50), vec3(.60, .38, .22), am) * (1. - ni * .85);
         float f = 1. - exp(-vD / hazeD); c = mix(c, hz, f * .82);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
@@ -129,7 +130,7 @@ if (MF || SP || LM) {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float dayT, lag, k; varying vec2 vUv;
       void main(){ float d = fract(dayT - (1. - vUv.y) * lag); float am = smoothstep(.58, .66, d) * (1. - smoothstep(.74, .8, d)), ni = smoothstep(.72, .8, d) * (1. - smoothstep(.95, 1., d)) + (d < .06 ? 1. - smoothstep(0., .06, d) : 0.);
-        vec3 c = mix(vec3(1., .97, .9), vec3(1., .62, .26), am) * 3. * (1. - ni * .8) * k; gl_FragColor = vec4(c, ${add ? '.25' : '1.'});
+        vec3 c = mix(vec3(1., .97, .9), vec3(1., .62, .26), am) * 3. * (1. - ni * ${MW ? '.985' : '.8'}) * k; gl_FragColor = vec4(c, ${add ? '.25' : '1.'});
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -281,7 +282,7 @@ if (MF || SP || LM) {
 }
 const _cA = new THREE.Color();
 function meridianTick(dt) {
-  if (!MF && !SP && !LM) return;
+  if (!MF && !SP && !LM && !MW) return; if (MW) MER.day = .88; // Midwatch: always the middle of the night
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
   const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
@@ -296,12 +297,12 @@ function meridianTick(dt) {
   if (MER.facades) for (const m of MER.facades) m.emissiveIntensity = .12 + lit * 1.25;
   if (MER.lanterns) for (const m of MER.lanterns) m.material.color.setRGB(.25 + lit * 2.6, .2 + lit * 1.6, .12 + lit * .7);
   if (MER.work) { MER.work.material.opacity = .15 + night * .85; MER.work.material.size = 2.2 + night * 1.6; }
-  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95; if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
+  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95 * (MER.hush ?? 1); if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
   if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
     if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
-  hemi.intensity = (MF ? 1.05 : 1.5) * dayK + .25; hemi.color.set(MF ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = (MF ? 2.7 : 1.25) * dayK; keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
-  if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
+  if (!MW) hemi.intensity = (MF || LM ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
+  if (MER.lamps) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
   if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
   // ---- lift cars climbing their spokes, four minutes each way
   for (const c of MER.cars) { const u = (G.t / 480 + c.ph) % 1, k = u < .5 ? u * 2 : 2 - u * 2, r = 70 + (MER.R - 140) * k; c.car.position.set(Math.sin(c.a) * r, MER.R - Math.cos(c.a) * r, c.z); c.car.rotation.z = c.a; }

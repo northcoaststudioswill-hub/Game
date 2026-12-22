@@ -90,34 +90,20 @@ function bunting(x0, z0, x1, z1, y, cols, lanterns) {
   if (lg.length) { const m = new THREE.Mesh(mergeGeos(lg), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(1.6) })); level.add(m); return m; }
 }
 const STEAM = [];
+// a paper lantern hung from the hand on a loop of wire
+let _hlG; function handLantern(h, m) { _hlG = _hlG || mergeGeos([bakeGeo(new THREE.LatheGeometry([[.03, -.13], [.075, -.09], [.095, -.03], [.1, .02], [.085, .08], [.035, .12]].map(p => new THREE.Vector2(...p)), 9), 0, -.22, .02), bakeGeo(new THREE.CylinderGeometry(.004, .004, .12, 4), 0, -.05, .02)]); const l = new THREE.Mesh(_hlG, m); l.position.set(0, -.04, .04); h.hand.add(l); return l; }
 if (MW || LM) {
-  // the blocks of Lowmarket rising behind the shopfronts, windows lit for the festival
-  const fm = [1, 2, 3, 4].map(i => facadeTex(i * 97 + 13, .2));
-  for (const s of [-1, 1]) {
-    for (let z = 0; z > -15; z -= wr(4, 6)) block(s * wr(12, 13.5), z - 2.5, wr(3.5, 5), wr(4, 5.5), wr(11, 20), fm[(WRNG() * 4) | 0]);
-    for (let z = -14; z > -30; z -= wr(3.5, 5)) block(s * wr(5.6, 6.6), z - 2, wr(3.5, 4.5), wr(3.6, 4.6), wr(9, 16), fm[(WRNG() * 4) | 0]);
-    for (let z = -30; z > -46; z -= 5.5) block(s * 12, z - 2.75, 5, 5.4, wr(14, 22), fm[(WRNG() * 4) | 0]);
-  }
-  block(0, -50, 26, 4, 26, fm[1]); // the air plant's own block behind the fans
-  // bunting and paper lanterns across the square and the lane, festival colours
-  const fest = [0xc0392b, 0xd9a21b, 0x2f6a7a, 0xe8e0c8];
-  MWS.bunt = [bunting(-10, -2, 10, -2.5, 6.2, fest, true), bunting(-10, -7, 10, -6, 6.6, fest, true), bunting(-10, -12, 10, -12.5, 6.4, fest, true), bunting(-3.5, -18, 3.5, -22, 5.4, fest, true), bunting(3.5, -24, -3.5, -27, 5.4, fest, false)];
-  // stall signs, lit, and steam off the food stalls
-  for (const [x, z, ry, t, c] of [[-8.2, -3, Math.PI / 2, 'NOODLES', '#ffb347'], [-8.2, -10, Math.PI / 2, 'FILTERS', '#9fd2ff'], [8.2, -4, -Math.PI / 2, 'HOT TEA', '#ff8a50'], [8.2, -11, -Math.PI / 2, 'LANTERNS', '#ffd36a'], [-4.5, -1.4, 0, 'KEELWORK', '#d8e4f0'], [4.5, -1.4, 0, 'CLOTH', '#e8a0c0']]) {
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: signTex(t, '#141619', c), color: 0xffffff, side: THREE.DoubleSide }));
-    sg.material.color.multiplyScalar(1.25); sg.position.set(x, 2.95, z); sg.rotation.y = Math.atan2(0 - x, -7 - z); level.add(sg);
-    if (/NOODLES|TEA/.test(t)) STEAM.push({ x: x + Math.sin(ry) * .2, y: 1.1, z: z + Math.cos(ry) * .2, t: 0 });
-  }
+  for (const [x, z] of [[-7.9, -3.3], [7.9, -4.3]]) STEAM.push({ x, y: 1.35, z, t: 0 }); // the noodle pot and the urn; the streets themselves are 43b
   // the square's people: walking the stalls with lanterns, then running for the bulkhead's far side when the air goes
   const cc = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e], [0x5a3a5a, 0x241a24]];
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(1.5) });
-  const lamp = h => { const lp = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), lampMat); lp.position.set(0, -.08, .1); h.hand.add(lp); };
+  const lamp = h => { handLantern(h, lampMat); };
   const routes = [[[-6, -1.5, 2], [-6.4, -6, 1], [-6, -12, 2], [-2, -12.6], [2, -12.8, 1], [6.2, -12, 2], [6.4, -6, 1], [6, -1.5, 2], [2, -1, 0], [-2, -1]],
     [[-2.5, -4.5], [2.5, -5, 3], [3, -9.5], [-2.8, -9.8, 3]], [[7, -2.5, 3], [7, -13, 2], [-7, -13, 3], [-7, -2.5, 2]], [[-1.5, -13.2, 4], [1.5, -13.2, 4]],
     [[5, -7.5, 5], [-5, -8, 5]], [[-7, -5, 2], [-3, -2.5, 3], [3, -2.5, 2], [7, -5, 3]]];
   const n = COARSE ? 8 : 13;
   for (let i = 0; i < n; i++) { const r0 = routes[i % routes.length], off = wr(-.6, .6), path = (i % 2 ? [...r0].reverse() : r0).map(p => [p[0] + off, p[1] + wr(-.4, .4), p[2]]); const k = (WRNG() * path.length) | 0;
-    const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [...path.slice(k), ...path.slice(0, k)], { prop: WRNG() < .7 ? lamp : null, flee: () => MWS.phase !== 'festival', hide: [wr(-6, 6), 2.5] }); }
+    const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [...path.slice(k), ...path.slice(0, k)], { prop: WRNG() < .7 && MW ? lamp : null, flee: () => MWS.phase !== 'festival', hide: [wr(-6, 6), 2.5] }); }
 }
 if (BH) {
   // chandeliers down the hall, from the Patience's old bridge lamps

@@ -2,80 +2,60 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, COARSE, G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
+  const { $, COARSE, LMK, MER, handLantern,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
-  scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 26; scene.fog.far = 240;
-  hemi.color.set(0x8090bd); hemi.groundColor.set(0x3a2a1a); hemi.intensity = 1.35; keyLight.color.set(0xa8b6e0); keyLight.intensity = .4;
+  scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 60; scene.fog.far = 1500;
+  hemi.color.set(0x8494c4); hemi.groundColor.set(0x6a4426); hemi.intensity = 1.5; keyLight.color.set(0xa8b6e0); keyLight.intensity = .55;
   player.x = 0; player.z = -2.6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -9 };
-  // the drum overhead: the far side of Meridian, every district lit by hand-held lanterns, lightline dark
-  const far = canvasTex(2048, 1024, (g, w, h) => {
-    g.fillStyle = '#070910'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${26 + rnd(0, 18) | 0},${30 + rnd(0, 18) | 0},${40 + rnd(0, 22) | 0},.95)`; g.fillRect(rnd(0, w), rnd(0, h), rnd(12, 70), rnd(8, 40)); }
-    g.fillStyle = 'rgba(10,16,28,1)'; for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(40, 120), rnd(20, 60), 0, 0, 7); g.fill(); } // reservoirs
-    for (let c = 0; c < 140; c++) { const cx = rnd(0, w), cy = rnd(0, h), sp = rnd(15, 60); // districts: clusters of lantern light
-      for (let i = 0; i < 26; i++) { const b = Math.random(), x = cx + (Math.random() - .5) * sp * 2, y = cy + (Math.random() - .5) * sp, rr = 1 + b * 2.2, gr = g.createRadialGradient(x, y, 0, x, y, rr * 2.2);
-        gr.addColorStop(0, `rgba(255,${190 + rnd(0, 50) | 0},${110 + rnd(0, 40) | 0},${.35 + b * .5})`); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(x - rr * 2.2, y - rr * 2.2, rr * 4.4, rr * 4.4); } }
-    g.strokeStyle = 'rgba(255,190,120,.10)'; g.lineWidth = 2; for (let i = 0; i < 50; i++) { g.beginPath(); g.moveTo(0, rnd(0, h)); g.lineTo(w, rnd(0, h)); g.stroke(); }
-  }, true);
-  far.repeat.set(4, 2);
-  const R = 300, drumIn = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 3000, 72, 1, true), new THREE.MeshBasicMaterial({ map: far, side: THREE.BackSide, fog: false }));
-  drumIn.rotation.x = Math.PI / 2; drumIn.position.set(0, R - 3, -600); scene.add(drumIn);
-  const lightline = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3000, 8), new THREE.MeshBasicMaterial({ color: 0x4a3216, fog: false }));
-  lightline.rotation.x = Math.PI / 2; lightline.position.set(0, R - 3, -600); scene.add(lightline);
+  // the streets, the bulkhead and the plant are 43b's; the drum overhead is the Floor's own (43), at midnight
+  const K = LMK.K, lin = K.lin;
   // Bulkhead Eight: a district door, open for three hundred years
-  const plate = mat(null, 0x4c535b, .5, .8);
-  box(.9, 8, 1, M.beam, -4, 4, -14, level); box(.9, 8, 1, M.beam, 4, 4, -14, level); box(9, 1.3, 1, M.beam, 0, 8, -14, level);
-  box(8.9, .25, 1.02, M.hazard, 0, 7.3, -14, level, .5);
-  const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('8', 34, 100); }, false);
-  const nineM = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: nine })); nineM.position.set(0, 8, -13.48); level.add(nineM);
-  MWS.slab = box(7.2, 6.4, .45, plate, 0, 3.2 + 6.6, -14, level); MWS.slabY = 6.6; MWS.slabT = 6.6;
+  MWS.slab = new THREE.Group(); MWS.slab.position.set(0, 3.2 + 6.6, -14); level.add(MWS.slab); LMK.slab(MWS.slab); MWS.slabY = 6.6; MWS.slabT = 6.6;
   MWS.bk = { x0: -3.6, x1: 3.6, z0: -14.3, z1: -13.7, on: false }; blockers.push(MWS.bk);
   blockers.push({ x0: -4.45, x1: -3.55, z0: -14.5, z1: -13.5 }, { x0: 3.55, x1: 4.45, z0: -14.5, z1: -13.5 });
-  box(.4, .9, .5, M.dark, 4.9, 1.25, -12.9, level); MWS.panelScr = box(.05, .5, .38, M.stripRed, 4.68, 1.3, -12.9, level);
+  MWS.panelScr = box(.05, .5, .38, M.stripRed, 4.68, 1.3, -12.9, level);
   blockers.push({ x0: 4.6, x1: 5.2, z0: -13.2, z1: -12.6 });
-  // the yard floor, laid over Section Eight: water shielding two metres down, then nothing
-  box(18, .2, 6, M.cobble, 0, -.1, -43, level, 3); box(18, .2, 7, M.cobble, 0, -.1, -33.5, level, 3);
-  MWS.cover = box(18, .2, 3, M.cobble, 0, -.1, -38.5, level, 3);
+  // the yard floor, laid over Section Eight: setts, plate, two metres of water for shielding, plate again, the old keel, then nothing
+  MWS.cover = new THREE.Group(); level.add(MWS.cover); LMK.yardLid(MWS.cover);
   const hole = new THREE.Group(); level.add(hole); hole.visible = false; MWS.hole = hole;
-  const space = new THREE.Mesh(new THREE.PlaneGeometry(18, 3), new THREE.MeshBasicMaterial({ map: TEX.stars, fog: false })); space.rotation.x = -Math.PI / 2; space.position.set(0, -3.2, -38.5); hole.add(space);
-  const water = new THREE.MeshBasicMaterial({ color: 0x2a5a78, transparent: true, opacity: .8 });
-  for (const z of [-40, -37]) { box(18, 3, .15, M.dark, 0, -1.7, z, hole); box(18, 1.8, .16, water, 0, -1.2, z + (z < -38 ? .02 : -.02), hole); }
-  for (let i = 0; i < 14; i++) for (const z of [-40, -37]) { // torn edges: bent down, outward, toward space
-    const pl = box(rnd(.8, 1.6), .08, rnd(.5, 1), M.cobble, -8.5 + i * 1.25, -.3, z + (z < -38 ? .35 : -.35), hole, 1); pl.rotation.x = (z < -38 ? -1 : 1) * rnd(.5, 1.1); pl.rotation.z = rnd(-.2, .2);
-  }
+  { const R = K.R, st = TEX.stars.clone(); st.wrapS = THREE.RepeatWrapping; st.repeat.set(1, 1); st.wrapT = THREE.RepeatWrapping; st.needsUpdate = true; MWS.stars = st;
+    const sg = new THREE.SphereGeometry(70, 32, 20, 0, Math.PI); sg.rotateX(Math.PI / 2); const P = sg.attributes.position; let up = 0; for (let i = 0; i < P.count; i++) up += P.getY(i); if (up > 0) sg.rotateZ(Math.PI); // the half that's under the street
+    const sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: st, side: THREE.DoubleSide, fog: false, color: new THREE.Color(3.4, 3.4, 3.6) })); sky.position.set(0, -3.4, -38.5); hole.add(sky);
+    const o = { flat: 1, zone: 2 }, lay = [[0, -.18, '#7a705f', 'stone'], [-.18, -.42, '#5a666a', 'plate'], [-.42, -1.9, '#4c7488', 'wood'], [-1.9, -2.2, '#5a666a', 'plate'], [-2.2, -3.4, '#2c3236', 'plate']];
+    for (const [za, sg_] of [[-37, 1], [-40, -1]]) { for (const [y1, y0, c, k] of lay) for (let x = -9.8; x < 9.7; x += .7) { const d = R(0, .34) * (y1 < -1 ? 1.4 : 1); K.box(k, lin(c).map(v => v * R(.8, 1.15) * (k === 'wood' ? 1.05 : 1)), x, x + .72, y0, y1, za + sg_ * (.5 - d) - .5, za + sg_ * (.5 - d) + .5, o); }
+      for (let i = 0; i < 26; i++) { const x = R(-9.6, 9.6), l = R(.4, 1.3), g = new THREE.BoxGeometry(R(.5, 1.2), .07, l); g.translate(0, 0, -sg_ * l / 2); K.put('plate', K.at(g, x, i % 3 ? -.4 : -2, za + sg_ * .1, sg_ * -R(.7, 1.35), R(-.2, .2), R(-.15, .15)), lin(['#7a878c', '#5e6a70', '#8a7f6a'][i % 3]), o); } // every plate bent the same way: down, and out
+      for (let i = 0; i < 30; i++) { const l = R(.2, .9); K.put('wood', K.at(new THREE.ConeGeometry(R(.03, .09), l, 5), R(-9.6, 9.6), -1.9 - l / 2 + .1, za - sg_ * R(0, .15), Math.PI + R(-.2, .2)), lin('#d4ecf6').map(v => v * 1.6), o); } } // what's left of the water, frozen as it went
+    for (const x of [-7.4, -3.4, .8, 4.6, 8.2]) { const b = R(-.25, .25), broke = x === .8 || x === -3.4; for (const [a, c] of broke ? [[-41, -39.3], [-37.5, -36]] : [[-41, -36]]) { K.put('plate', K.at(K.cube(-.09, .09, -.45, .45, a + 38.5, c + 38.5), x, -2.9, -38.5, broke ? (a < -40 ? .16 : -.16) : 0, b * .3), lin('#6a5444'), o); for (const y of [-.45, .45]) K.put('plate', K.at(K.cube(-.26, .26, y - .05, y + .05, a + 38.5, c + 38.5), x, -2.9, -38.5, broke ? (a < -40 ? .16 : -.16) : 0, b * .3), lin('#7a6250'), o); } }
+    K.flush(hole); const rim = new THREE.Mesh(new THREE.PlaneGeometry(19, 3.4), new THREE.MeshBasicMaterial({ color: 0x6aa8d8, transparent: true, opacity: .025, blending: THREE.AdditiveBlending, depthWrite: false })); rim.rotation.x = -Math.PI / 2; rim.position.set(0, -.5, -38.5); hole.add(rim);
+    // everything loose, going out: streaks of air, and paper, pennants, somebody's hat
+    const N = COARSE ? 46 : 90, im = MWS.gale = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .8, fog: false }), N); im.frustumCulled = false; im.visible = false; level.add(im); MWS.galeP = [];
+    for (let i = 0; i < N; i++) { const air = i % 2; MWS.galeP.push({ air, x: rnd(-1, 1), y: rnd(.1, 1), u: Math.random(), v: rnd(.5, 1.1), s: air ? [.004, .004, rnd(1, 2.6)] : [rnd(.08, .22), .008, rnd(.08, .26)], r: rnd(0, 6) }); im.setColorAt(i, new THREE.Color(...(air ? [.55, .68, .8] : lin(['#e8dcc0', '#d8542a', '#e8b030', '#c8d4d8', '#2f7a8a'][i % 5])))); } }
   MWS.breach = { x0: -9, x1: 9, z0: -40.1, z1: -36.9, on: false }; blockers.push(MWS.breach);
-  // Number Four air plant: the yard's back wall, three big fans behind grilles
-  MWS.fans = [];
-  for (const fx_ of [-5.5, 0, 5.5]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, .22, 8, 32), M.beam); ring.position.set(fx_, 4.6, -45.6); level.add(ring);
-    const fan = new THREE.Group(); fan.position.set(fx_, 4.6, -45.7); level.add(fan); MWS.fans.push(fan);
-    for (let b = 0; b < 5; b++) { const bl = box(.35, 1.7, .05, M.dark, 0, .85, 0, fan); bl.parent.remove(bl); const pv = new THREE.Group(); pv.rotation.z = b / 5 * Math.PI * 2; pv.add(bl); fan.add(pv); }
-  }
-  const sign4 = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e7d9b0'; g.font = 'bold 44px monospace'; g.fillText('AIR PLANT No.4', 40, 64); }, false);
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: sign4 })); sg.position.set(0, 7.6, -45.65); level.add(sg);
+  MWS.fans = LMK.fans;
   // stalls and awnings along the lane and the square; laundry across the street
-  const cloth = [0x9a3b2a, 0x2f6a7a, 0xb08a2a, 0x5a3a6a, 0x3a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .9, side: THREE.DoubleSide }));
-  const stall = (x, z, rot = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; level.add(g);
-    box(1.8, .9, .8, M.crate, 0, .45, 0, g, 1); const aw = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.2), cloth[(Math.random() * cloth.length) | 0]); aw.position.set(0, 2.2, .1); aw.rotation.x = -1.1; g.add(aw);
-    box(.06, 2.2, .06, M.beam, -1, 1.1, -.35, g); box(.06, 2.2, .06, M.beam, 1, 1.1, -.35, g);
-    const c = Math.cos(rot), sn = Math.sin(rot); blockers.push({ x0: x - (Math.abs(c) * .9 + Math.abs(sn) * .4), x1: x + (Math.abs(c) * .9 + Math.abs(sn) * .4), z0: z - (Math.abs(sn) * .9 + Math.abs(c) * .4), z1: z + (Math.abs(sn) * .9 + Math.abs(c) * .4), y1: .9 }); };
+  const stall = (x, z, rot = 0) => {
+    const c = Math.cos(rot), sn = Math.sin(rot); blockers.push({ x0: x - (Math.abs(c) * .9 + Math.abs(sn) * .4), x1: x + (Math.abs(c) * .9 + Math.abs(sn) * .4), z0: z - (Math.abs(sn) * .9 + Math.abs(c) * .4), z1: z + (Math.abs(sn) * .9 + Math.abs(c) * .4), y1: .9 }); }; // the stalls themselves are 43b's
   stall(-8, -3, Math.PI / 2); stall(-8, -10, Math.PI / 2); stall(8, -4, -Math.PI / 2); stall(8, -11, -Math.PI / 2); stall(-4.5, -1.2); stall(4.5, -1.2);
-  for (let z = -16; z > -30; z -= 3.5) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(7, .5), cloth[(Math.abs(z) | 0) % 5]); ln.position.set(0, 4.2, z); ln.rotation.x = .2; level.add(ln); }
   // the first lantern: a post in the square, dark until she lights it
-  box(.16, 3.6, .16, M.beam, 0, 1.8, -7, level); box(.9, .08, .08, M.beam, .4, 3.55, -7, level);
-  MWS.lanternMat = new THREE.MeshStandardMaterial({ color: 0x3a2a18, emissive: 0xffa040, emissiveIntensity: 0 });
-  MWS.lantern = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), MWS.lanternMat); MWS.lantern.position.set(.8, 3.2, -7); level.add(MWS.lantern);
+  { const o = { flat: 1, zone: 0 }, ir = [.07, .08, .085], br = lin('#c9a050'), put = (k, g, c) => K.put(k, g, c, o), cyl = (a, b, h, x, y, z, n = 10) => K.at(new THREE.CylinderGeometry(a, b, h, n), x, y, z);
+    put('stone', cyl(.4, .44, .16, 0, .08, -7, 8), lin('#cbbfa8')); put('iron', cyl(.1, .17, .5, 0, .4, -7), ir); put('iron', cyl(.055, .085, 3, 0, 2, -7), ir); for (const y of [.66, 1.4, 3.4]) put('iron', K.at(new THREE.TorusGeometry(.085, .028, 6, 12), 0, y, -7, Math.PI / 2), br);
+    put('iron', K.at(new THREE.TorusGeometry(.4, .03, 6, 14, Math.PI), .4, 3.5, -7), ir); put('iron', cyl(.004, .012, .22, 0, 3.6, -7), br); put('iron', cyl(.012, .012, .16, .8, 3.44, -7, 5), ir); put('iron', cyl(.06, .2, .1, .8, 3.52, -7), br); put('iron', cyl(.13, .09, .05, .8, 2.88, -7), br);
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .2 + (i % 3) * .06; K.put('leaf', K.at(new THREE.IcosahedronGeometry(.09, 0), Math.cos(a) * r, .24, -7 + Math.sin(a) * r), lin(['#e8604a', '#f0c050', '#6b9a44', '#f0b8c0'][i % 4]), o); } // what people leave at the foot of it
+    K.flush(level); }
+  MWS.lanternMat = new THREE.MeshStandardMaterial({ color: 0xb09468, emissive: 0xff9838, emissiveIntensity: 0, roughness: .8 });
+  MWS.lantern = new THREE.Mesh(LMK.lantern(.3, .62), MWS.lanternMat); MWS.lantern.position.set(.8, 3.2, -7); level.add(MWS.lantern);
   blockers.push({ x0: -.25, x1: .25, z0: -7.25, z1: -6.75 });
   MWS.lanternLight = new THREE.PointLight(0xffa850, 0, 22, 1.3); MWS.lanternLight.position.set(.8, 3, -7); scene.add(MWS.lanternLight);
-  MWS.alarm = new THREE.PointLight(0xff3020, 0, 26, 1.2); MWS.alarm.position.set(0, 6, -30); scene.add(MWS.alarm);
+  MWS.alarm = new THREE.PointLight(0xffa050, 20, 26, 1.2); MWS.alarm.position.set(0, 5.4, -7.5); // the square's own light, until it's the alarm
+  scene.add(MWS.alarm);
   // the crowd in the square, each with a lantern
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb060 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, .4) });
   const civCols = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x4a4a4a, 0x202020], [0x3a5a4a, 0x1a261e]];
   const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, kind: 'civ', scale: o.scale || rnd(.88, 1) });
     h.root.position.set(x, 0, z); return { h, x, z, yaw: o.yaw || 0, state: o.state || 'crowd', phase: rnd(0, 6), speed: 0 }; };
   for (const [x, z] of [[-4, -4], [-2.4, -3.3], [3, -3.8], [4.4, -5.2], [-5.2, -8.5], [5.6, -9], [-3, -11.5], [3.4, -12]]) {
-    const c = civ(x, z, { state: 'crowd' }); c.yaw = Math.atan2(0 - x, -7 - z); const lp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), lampMat); lp.position.set(0, -.08, .12); c.h.hand.add(lp); MWS.civs.push(c);
+    const c = civ(x, z, { state: 'crowd' }); c.yaw = Math.atan2(0 - x, -7 - z); handLantern(c.h, lampMat); MWS.civs.push(c);
   }
   // the people who will need her: in the lane and the near yard; one pinned under fallen stock
   const spots = [[-2.4, -17], [2.6, -19.5], [-2.2, -23.5], [1.9, -27.5], [-6.2, -32], [5.6, -31.6], [-3.2, -35.3], [3.4, -35.6], [7.2, -33.8], [.3, -21.5]];
@@ -92,12 +72,12 @@ export function build(ctx) {
   MWS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
   MWS.samiS = { x: 2, z: -6.2, yaw: Math.PI * .8, state: 'idle', phase: 0, speed: 0, goal: null };
   // floating lanterns released when she lights the first one
-  const flMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a });
-  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.035, .06), 6, 5), flMat); m.position.set(rnd(-9, 9), rnd(3.5, 9), rnd(-13, -1)); m.visible = false; level.add(m); MWS.lanterns.push({ m, vy: rnd(.25, .6), ph: rnd(0, 6) }); }
+  { const N = COARSE ? 60 : 130, im = MWS.sky = new THREE.InstancedMesh(LMK.lantern(.11, .24), new THREE.MeshBasicMaterial({ color: 0xffffff }), N); im.frustumCulled = false; im.visible = false; level.add(im);
+    for (let i = 0; i < N; i++) { im.setColorAt(i, new THREE.Color(...[[2.6, 1.2, .4], [2.6, 1.5, .6], [2.5, .8, .3]][i % 3])); const near = i < 46; MWS.lanterns.push({ m: { visible: false, position: new THREE.Vector3(near ? rnd(-9, 9) : rnd(-60, 60), near ? 1.7 : rnd(6, 14), near ? rnd(-13, -1) : rnd(-80, 20)) }, vy: rnd(.35, .8), ph: rnd(0, 6), d: rnd(0, 7) }); } }
   const warnGeo = new THREE.RingGeometry(.85, 1.15, 32);
   MWS.dropHazard = (x, z) => {
     const ring = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .04, z); scene.add(ring);
-    const beam = box(.35, .35, 2.4, M.beam, x, 12, z, scene); beam.rotation.y = rnd(0, 3);
+    const beam = new THREE.Group(); box(.3, .07, 2.3, M.beam, 0, .16, 0, beam); box(.3, .07, 2.3, M.beam, 0, -.16, 0, beam); box(.07, .3, 2.3, M.dark, 0, 0, 0, beam); beam.position.set(x, 12, z); scene.add(beam); beam.rotation.set(rnd(-.12, .12), rnd(0, 3), rnd(-.3, .3)); // a length of somebody's roof frame
     MWS.hazards.push({ x, z, t: 0, ring, beam, hit: false });
   };
   USES.push({ id: 'lantern', x: 0, z: -7, r: 2.2, can: () => MWS.phase === 'festival' && MWS.samiDone, use: mwLightLantern });
@@ -212,8 +192,16 @@ MH.world = dt => {
   S.fans.forEach((f, i) => f.rotation.z += dt * (G.windOn ? 9 : 3) * (i % 2 ? 1 : -1));
   S.slabY = damp(S.slabY, S.slabT, 6, dt); S.slab.position.y = 3.2 + S.slabY;
   if (S.lanternMat.emissiveIntensity > 0) { S.lanternLight.intensity = 24 + Math.sin(G.t * 9) * 2; }
-  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; if ((S.silentT || 0) > 7 && S.phase === 'silent') l.m.position.z -= dt * .5; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 3.5; }
-  if (S.alarm.intensity > 0) S.alarm.intensity = 40 * (.55 + .45 * Math.sin(G.t * 5));
+  // the hour: windows go down all over the district, and the lanterns go up, near first and then right round the drum
+  const lit = S.phase !== 'festival', on = lit ? 1 : 0, gale = G.windOn ? 1 : 0; S.dim = damp(S.dim ?? 1, lit ? (gale ? .12 + (Math.random() < .06 ? .5 : 0) : .14) : 1, 1.1, dt);
+  for (const m of LMK.K.night) m.emissiveIntensity = .85 * S.dim; LMK.globes.material.color.setRGB(.2 + 2.3 * S.dim, .16 + 1.6 * S.dim, .12 + .8 * S.dim); LMK.pools.material.opacity = .14 + .24 * S.dim; MER.hush = S.dim;
+  if (on) { S.litT = (S.litT || 0) + dt; MER.U.wave.value = Math.min(1.6, S.litT / 11); }
+  LMK.wind = damp(LMK.wind, gale, gale ? 2.2 : .8, dt); LMK.works.color.setScalar(gale ? .5 + .5 * Math.random() : 1);
+  const O = S.O = S.O || new THREE.Object3D();
+  S.sky.visible = S.lanterns[0].m.visible; if (S.sky.visible) { S.lanterns.forEach((l, i) => { const k = clamp(((S.litT || 0) - l.d) / 1.4, 0, 1), p = l.m.position; if (k > 0) { p.y += l.vy * k * dt; if ((S.silentT || 0) > 7 && !G.sealed) p.z -= dt * (gale ? 3 : .5); p.x += Math.sin(G.t * .5 + l.ph) * dt * .2; if (p.y > 90) p.y = 12; } O.position.copy(p); O.rotation.set(Math.sin(G.t * .8 + l.ph) * .08, 0, Math.cos(G.t * .7 + l.ph) * .08); O.scale.setScalar(k); O.updateMatrix(); S.sky.setMatrixAt(i, O.matrix); }); S.sky.instanceMatrix.needsUpdate = true; }
+  S.gale.visible = !!gale; if (gale) { S.galeP.forEach((a, i) => { a.u += dt * a.v * (.35 + a.u * a.u * 1.5); if (a.u > 1) { a.u = 0; a.x = rnd(-1, 1); a.y = rnd(.1, 1); } const u = a.u, z = lerp(-14.5, -38.5, u), w = z > -30 ? 3.2 : 7.5, drop = clamp((u - .86) / .14, 0, 1); O.position.set(a.x * w, a.y * 3.2 * (1 - u * .55) + .15 - drop * 3.5, z); O.rotation.set(a.air ? drop * -.9 : G.t * 5 + a.r, a.air ? 0 : G.t * 3 + a.r, 0); O.scale.set(...a.s); O.updateMatrix(); S.gale.setMatrixAt(i, O.matrix); }); S.gale.instanceMatrix.needsUpdate = true; }
+  if (S.hole.visible) S.stars.offset.x += dt * MER.w / Math.PI; // the drum turns, so the stars go by underneath
+  S.alarm.intensity = S.phase === 'rescue' || S.phase === 'seal' ? 40 * (.55 + .45 * Math.sin(G.t * 5)) : 20 * S.dim;
 };
   }
 }

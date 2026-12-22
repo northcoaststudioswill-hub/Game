@@ -95,14 +95,14 @@ const ROOMS = OX ? {
   prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble', noFloor: true },
 } : LM ? {
   // Lowmarket by day: the same streets, the yard floor whole
-  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
-  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
-  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Eight at z = -14
-  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
-  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
-  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : {
   // Harbor: a landing pad, a dead shore of wreckage, and the inside of the crashed lander
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -151,7 +151,7 @@ function buildRoom(key) {
   const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
   if (!r.noFloor) box(w, .2, d, M[r.floor || 'floor'], cx, -.1, cz, level, r.floor ? 3 : 2);
   if (r.open) { // open-air rooms: optional storefront walls, no ceiling
-    if (!r.wallH) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
+    if (!r.wallH || r.noWall) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
     if (!r.sides) { wallRun('x', r.z1, r.x0, r.x1, r.wallH, ex('z1'), 1, M.shop); wallRun('x', r.z0, r.x0, r.x1, r.wallH, ex('z0'), -1, M.shop); }
     wallRun('z', r.x0, r.z0, r.z1, r.wallH, [], -1, M.shop); wallRun('z', r.x1, r.z0, r.z1, r.wallH, [], 1, M.shop);
     return;

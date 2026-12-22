@@ -529,11 +529,15 @@ const REC = window.QB_REC = (() => {
   const vol = () => typeof SET !== 'undefined' && SET.voice !== undefined ? SET.voice : 1;
   const bus = () => { if (vbus || !AC || !AU.master) return vbus; vbus = AC.createGain(); vbus.connect(AU.master); helm = AC.createBiquadFilter(); helm.type = 'peaking'; helm.frequency.value = 1500; helm.gain.value = 5; helm.Q.value = .8; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; helm.connect(hp).connect(vbus); return vbus; }; // spoken aloud she's inside a helmet; her thoughts aren't
   const line = (who, text) => idx && idx.voice && (who === '' || who === 'TENDER' || who === 'TENDER~') ? idx.voice[key(text)] : null;
-  const R_ = { ready, key, talking: 0, get on() { return !!idx; }, has: t => !!line('', t), dur: t => { const v = line('', t); return v ? v[1] : 0; },
-    prep(who, text) { const v = line(who, text); if (v) (AC ? open(v[0]) : get(v[0])); },
+  // a caption made up on the spot (who she got out, by name) can be said in pieces, if every piece has been recorded
+  const pieces = (who, text) => { const a = text.replace(/([.:]) /g, '$1|').split('|'); return a.length > 1 && a.every(t => line(who, t)) ? a : null; }, GAP = .16, span = (who, a) => a.reduce((n, t) => n + line(who, t)[1] + GAP, 0);
+  const R_ = { ready, key, talking: 0, get on() { return !!idx; }, has: t => !!(line('', t) || pieces('', t)), dur: t => { const v = line('', t), a = !v && pieces('', t); return v ? v[1] : a ? span('', a) : 0; },
+    prep(who, text) { const v = line(who, text); for (const f of v ? [v[0]] : (idx && pieces(who, text) || []).map(t => line(who, t)[0])) AC ? open(f) : get(f); },
     // starts a line; answers how long it runs, so the caption can stay up for it. Late by more than half a second, it's let go
-    speak(who, text) { const v = line(who, text); if (!v || vol() <= 0) return 0; R_.hush(.08); if (!AC || !bus()) return 0; const me = cur = { s: null, g: null, t0: performance.now() };
+    speak(who, text) { const v = line(who, text); if (!v && idx && vol() > 0) { const a = pieces(who, text); if (a) return R_.chain(who, a); } if (!v || vol() <= 0) return 0; R_.hush(.08); if (!AC || !bus()) return 0; const me = cur = { s: null, g: null, t0: performance.now() };
       open(v[0]).then(b => { if (!b || cur !== me || performance.now() - me.t0 > 600) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = 1; s.connect(g).connect(who ? helm : vbus); s.start(); me.s = s; me.g = g; R_.talking = 1; s.onended = () => { if (cur === me) { cur = null; R_.talking = 0; } }; }); return v[1]; },
+    chain(who, a) { R_.hush(.08); if (!AC || !bus()) return 0; const me = cur = { s: null, g: null, t0: performance.now() }; Promise.all(a.map(t => open(line(who, t)[0]))).then(B => { if (B.some(b => !b) || cur !== me || performance.now() - me.t0 > 900) return; const g = me.g = AC.createGain(); g.connect(who ? helm : vbus); R_.talking = 1; const S = []; let t = AC.currentTime + .02; for (const b of B) { const s = AC.createBufferSource(); s.buffer = b; s.connect(g); s.start(t); t += b.duration + GAP; S.push(s); }
+        me.s = { stop: w => S.forEach(s => { try { s.stop(w); } catch (e) { } }) }; S[S.length - 1].onended = () => { if (cur === me) { cur = null; R_.talking = 0; } }; }); return span(who, a); },
     hush(f = .15) { const c = cur; cur = null; R_.talking = 0; if (c && c.s && AC) { const t = AC.currentTime; try { c.g.gain.setTargetAtTime(0, t, f / 3); c.s.stop(t + f + .05); } catch (e) { } } },
     // a grunt or a breath: never over a line
     effort(k, v = .8) { if (cur || !idx || !idx.effort || !idx.effort[k] || vol() <= 0 || !AC || !bus()) return false; const L_ = idx.effort[k], f = L_[(Math.random() * L_.length) | 0]; if (f === R_.lastE && L_.length > 1) return R_.effort2(k, v, f); R_.lastE = f; return R_.shot(f, v * vol(), rnd(.97, 1.04), helm); },
@@ -769,14 +773,14 @@ const ROOMS = OX ? {
   prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble', noFloor: true },
 } : LM ? {
   // Lowmarket by day: the same streets, the yard floor whole
-  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
-  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
-  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Eight at z = -14
-  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
-  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
-  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, noWall: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
 } : {
   // Harbor: a landing pad, a dead shore of wreckage, and the inside of the crashed lander
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -825,7 +829,7 @@ function buildRoom(key) {
   const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
   if (!r.noFloor) box(w, .2, d, M[r.floor || 'floor'], cx, -.1, cz, level, r.floor ? 3 : 2);
   if (r.open) { // open-air rooms: optional storefront walls, no ceiling
-    if (!r.wallH) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
+    if (!r.wallH || r.noWall) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
     if (!r.sides) { wallRun('x', r.z1, r.x0, r.x1, r.wallH, ex('z1'), 1, M.shop); wallRun('x', r.z0, r.x0, r.x1, r.wallH, ex('z0'), -1, M.shop); }
     wallRun('z', r.x0, r.z0, r.z1, r.wallH, [], -1, M.shop); wallRun('z', r.x1, r.z0, r.z1, r.wallH, [], 1, M.shop);
     return;
@@ -4101,7 +4105,7 @@ function mwLightLantern() {
 function mwBreach() {
   MWS.phase = 'rescue'; G.windOn = true; G.musicSilentUntil = 0; G.musicForce = 'fight'; G.checkpoint = { x: 0, z: -10 };
   SFX.rumble(3); SFX.thunder(); shake(1.4); groan();
-  MWS.cover.visible = false; MWS.hole.visible = true; MWS.breach.on = true; MWS.alarm.intensity = 40;
+  MWS.cover.visible = false; MWS.hole.visible = true; MWS.breach.on = true; MWS.alarm.color.set(0xff3020); MWS.alarm.position.set(0, 6, -30); if (MER.near) MER.near.visible = false; // or it would show through the hole
   for (let i = 0; i < 40; i++) spark(rnd(-8, 8), .2, -38.5, 0xd8e8ff, 1, 6);
   MWS.civs.filter(c => c.rescue).forEach(c => { c.h.root.visible = true; });
   // fallen stock pins one of them
@@ -4117,7 +4121,7 @@ function mwBreach() {
 }
 function mwSealDone() {
   if (MWS.sealCut) { MWS.sealCut = false; G.cut = false; }
-  MWS.phase = 'sealed'; G.sealed = true; SAVE.mwDone = 1; saveGame(); G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
+  MWS.phase = 'sealed'; G.sealed = true; SAVE.mwDone = 1; saveGame(); G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.color.set(0xffa050); MWS.alarm.position.set(0, 5.4, -7.5);
   MWS.panelScr.material = M.screen; SFX.door(); SFX.big(); shake(.8);
   let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
   objective('');
@@ -6987,34 +6991,20 @@ function bunting(x0, z0, x1, z1, y, cols, lanterns) {
   if (lg.length) { const m = new THREE.Mesh(mergeGeos(lg), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(1.6) })); level.add(m); return m; }
 }
 const STEAM = [];
+// a paper lantern hung from the hand on a loop of wire
+let _hlG; function handLantern(h, m) { _hlG = _hlG || mergeGeos([bakeGeo(new THREE.LatheGeometry([[.03, -.13], [.075, -.09], [.095, -.03], [.1, .02], [.085, .08], [.035, .12]].map(p => new THREE.Vector2(...p)), 9), 0, -.22, .02), bakeGeo(new THREE.CylinderGeometry(.004, .004, .12, 4), 0, -.05, .02)]); const l = new THREE.Mesh(_hlG, m); l.position.set(0, -.04, .04); h.hand.add(l); return l; }
 if (MW || LM) {
-  // the blocks of Lowmarket rising behind the shopfronts, windows lit for the festival
-  const fm = [1, 2, 3, 4].map(i => facadeTex(i * 97 + 13, .2));
-  for (const s of [-1, 1]) {
-    for (let z = 0; z > -15; z -= wr(4, 6)) block(s * wr(12, 13.5), z - 2.5, wr(3.5, 5), wr(4, 5.5), wr(11, 20), fm[(WRNG() * 4) | 0]);
-    for (let z = -14; z > -30; z -= wr(3.5, 5)) block(s * wr(5.6, 6.6), z - 2, wr(3.5, 4.5), wr(3.6, 4.6), wr(9, 16), fm[(WRNG() * 4) | 0]);
-    for (let z = -30; z > -46; z -= 5.5) block(s * 12, z - 2.75, 5, 5.4, wr(14, 22), fm[(WRNG() * 4) | 0]);
-  }
-  block(0, -50, 26, 4, 26, fm[1]); // the air plant's own block behind the fans
-  // bunting and paper lanterns across the square and the lane, festival colours
-  const fest = [0xc0392b, 0xd9a21b, 0x2f6a7a, 0xe8e0c8];
-  MWS.bunt = [bunting(-10, -2, 10, -2.5, 6.2, fest, true), bunting(-10, -7, 10, -6, 6.6, fest, true), bunting(-10, -12, 10, -12.5, 6.4, fest, true), bunting(-3.5, -18, 3.5, -22, 5.4, fest, true), bunting(3.5, -24, -3.5, -27, 5.4, fest, false)];
-  // stall signs, lit, and steam off the food stalls
-  for (const [x, z, ry, t, c] of [[-8.2, -3, Math.PI / 2, 'NOODLES', '#ffb347'], [-8.2, -10, Math.PI / 2, 'FILTERS', '#9fd2ff'], [8.2, -4, -Math.PI / 2, 'HOT TEA', '#ff8a50'], [8.2, -11, -Math.PI / 2, 'LANTERNS', '#ffd36a'], [-4.5, -1.4, 0, 'KEELWORK', '#d8e4f0'], [4.5, -1.4, 0, 'CLOTH', '#e8a0c0']]) {
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: signTex(t, '#141619', c), color: 0xffffff, side: THREE.DoubleSide }));
-    sg.material.color.multiplyScalar(1.25); sg.position.set(x, 2.95, z); sg.rotation.y = Math.atan2(0 - x, -7 - z); level.add(sg);
-    if (/NOODLES|TEA/.test(t)) STEAM.push({ x: x + Math.sin(ry) * .2, y: 1.1, z: z + Math.cos(ry) * .2, t: 0 });
-  }
+  for (const [x, z] of [[-7.9, -3.3], [7.9, -4.3]]) STEAM.push({ x, y: 1.35, z, t: 0 }); // the noodle pot and the urn; the streets themselves are 43b
   // the square's people: walking the stalls with lanterns, then running for the bulkhead's far side when the air goes
   const cc = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e], [0x5a3a5a, 0x241a24]];
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(1.5) });
-  const lamp = h => { const lp = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), lampMat); lp.position.set(0, -.08, .1); h.hand.add(lp); };
+  const lamp = h => { handLantern(h, lampMat); };
   const routes = [[[-6, -1.5, 2], [-6.4, -6, 1], [-6, -12, 2], [-2, -12.6], [2, -12.8, 1], [6.2, -12, 2], [6.4, -6, 1], [6, -1.5, 2], [2, -1, 0], [-2, -1]],
     [[-2.5, -4.5], [2.5, -5, 3], [3, -9.5], [-2.8, -9.8, 3]], [[7, -2.5, 3], [7, -13, 2], [-7, -13, 3], [-7, -2.5, 2]], [[-1.5, -13.2, 4], [1.5, -13.2, 4]],
     [[5, -7.5, 5], [-5, -8, 5]], [[-7, -5, 2], [-3, -2.5, 3], [3, -2.5, 2], [7, -5, 3]]];
   const n = COARSE ? 8 : 13;
   for (let i = 0; i < n; i++) { const r0 = routes[i % routes.length], off = wr(-.6, .6), path = (i % 2 ? [...r0].reverse() : r0).map(p => [p[0] + off, p[1] + wr(-.4, .4), p[2]]); const k = (WRNG() * path.length) | 0;
-    const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [...path.slice(k), ...path.slice(0, k)], { prop: WRNG() < .7 ? lamp : null, flee: () => MWS.phase !== 'festival', hide: [wr(-6, 6), 2.5] }); }
+    const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [...path.slice(k), ...path.slice(0, k)], { prop: WRNG() < .7 && MW ? lamp : null, flee: () => MWS.phase !== 'festival', hide: [wr(-6, 6), 2.5] }); }
 }
 if (BH) {
   // chandeliers down the hall, from the Patience's old bridge lamps
@@ -7368,17 +7358,6 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .09, 10), plain([0x8a3a2a, 0x3a6a8a, 0xb89a3a, 0x6a6a6a][i], .4, .6)); t.position.set(-.95 + (i % 2) * .11, .86 + Math.floor(i / 2) * .09, -4.15); level.add(t); }
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), plain(0x2a2420, .9, 0)); cup.position.set(.7, .86, -4.85); level.add(cup);
   }
-  if (LM) { // Lowmarket: awnings, goods, lantern strings across the lane
-    const awn = [0xb8442a, 0x2a6a6a, 0xd8a040, 0x5a3a6a, 0x3a6a3a, 0xa86a2a];
-    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -2.6 - i * 4, a = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.4), new THREE.MeshStandardMaterial({ color: awn[(i + (sx > 0 ? 3 : 0)) % 6], roughness: .9, side: THREE.DoubleSide }));
-      a.position.set(sx * 9.4, 3, z); a.rotation.set(0, sx * Math.PI / 2, 0); a.rotateX(-.5); scene.add(a);
-      for (let k = 0; k < 3; k++) { const c = box(R(.35, .55), R(.25, .45), R(.35, .5), metal([0x8a7a52, 0x6a5a3a, 0x7a6a4a][k]), sx * R(8.7, 9.3), .2, z + R(-.9, .9), scene); c.position.y = c.geometry.parameters ? .2 : .2;
-        for (let g = 0; g < 4; g++) { const gd = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), plain([0xc8a040, 0x8ab84a, 0xd86a3a, 0xe8e0c8][g], .7, 0)); gd.position.set(c.position.x + R(-.12, .12), .45, c.position.z + R(-.12, .12)); scene.add(gd); } }
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1.1, 10), plain(awn[(i + 2) % 6], .95, 0)); bolt.position.set(sx * 9.6, .55, z - 1.4); bolt.rotation.z = sx * .25; scene.add(bolt); }
-    const lantM = new THREE.MeshBasicMaterial({ color: 0xffb060 });
-    for (let z = -16; z > -29; z -= 3) { const line = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 7, 4), plain(0x2a2420)); line.rotation.z = Math.PI / 2; line.position.set(0, 4.1, z); scene.add(line);
-      for (let x = -3; x <= 3; x += 1.2) { const l = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), lantM); l.position.set(x, 3.95 - Math.cos(x / 3.5 * Math.PI / 2) * .15, z); scene.add(l); } }
-  }
   if (HB && !LD) { // a Harbor site: what a landing three centuries back leaves lying about
     const rust = c => mat(TEX.hull, c, .9, .45), acidM = new THREE.MeshBasicMaterial({ color: 0x9ab83a, transparent: true, opacity: .35, depthWrite: false });
     for (let i = 0; i < 14; i++) { const side = rr() < .5 ? -1 : 1, near = i < 6, x = side * (near ? R(13, 15.5) : R(17, 34)), z = R(-38, -6), k = i % 4;
@@ -7730,13 +7709,14 @@ const makeStreet = (cfg = {}) => {
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
 const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55, capLampPts: [] };
-if (MF || SP || LM) {
+if (MF || SP || LM || MW) {
   MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
   scene.background.set(0x9ab0c0); scene.fog = new THREE.Fog(0xb8c4c8, 200, 12000);
   hemi.color.set(0xfff2dc); hemi.groundColor.set(0x6a6658); hemi.intensity = 1.5; keyLight.color.set(0xfff0d8); keyLight.intensity = 1.25;
-  if (MF) document.body.classList.add('bright');
+  if (MF || LM) document.body.classList.add('bright');
+  if (LM) { KEY_OFF.set(-.45, .85, .4).normalize().multiplyScalar(27); hemi.groundColor.set(0xa8977a); }
   if (MF) { KEY_OFF.set(-.62, .8, .34).normalize().multiplyScalar(27); hemi.groundColor.set(0xa8977a); player.x = 0; player.z = 6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: 4 }; }
   // ---- the Floor, painted: districts, roads, parks, reservoirs, fields, air plants. U goes round the drum, V down its length
   const big = !COARSE, TW = big ? 4096 : 2048, TH = big ? 2048 : 1024;
@@ -7756,10 +7736,10 @@ if (MF || SP || LM) {
   for (let k = 0; k < 12; k++) { const x = (k % 4) / 4 * TW, y = (1 - [460, 6800, 13100][k / 4 | 0] / L) * TH; g.fillStyle = '#3a3e42'; g.beginPath(); g.arc(x, TH - y, 14, 0, 7); g.fill(); } // spoke feet
   const mk = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   MER.U = { map: { value: mk(day) }, lit: { value: mk(nite) }, dayK: { value: 1 }, nightK: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color(0xb8c4c8) }, hazeD: { value: 15000 },
-    dayT: { value: .55 }, lag: { value: .07 }, sOff: { value: 0 }, sScale: { value: 1 } };
+    dayT: { value: .55 }, lag: { value: .07 }, sOff: { value: 0 }, sScale: { value: 1 }, wave: { value: MW ? 0 : -1 } }; // wave: Midwatch's lanterns, going down the drum from hand to hand
   const drumMat = (U, extra = {}) => new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, ...extra,
     vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD, dayT, lag, sOff, sScale; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
+    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD, dayT, lag, sOff, sScale, wave; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
       float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       void main(){
         // this stretch of the drum's own hour: the evening reaches the aft end a little after the forward cap
@@ -7768,7 +7748,7 @@ if (MF || SP || LM) {
         float on = (ni + am * .3) * 1.35, cell = hsh(floor(vUv * vec2(160., 220.))); float lightsOn = smoothstep(cell - .04, cell + .04, on); // districts come on block by block
         vec3 tn = mix(vec3(1.), vec3(1.15, .82, .58), am);
         vec3 c = texture2D(map, vUv).rgb * vec3(.8, .82, .78) * tn * (1. - ni * .92) + texture2D(lit, vUv).rgb * lightsOn * 3.2;
-        vec3 hz = mix(vec3(.24, .38, .50), vec3(.60, .38, .22), am) * (1. - ni * .85);
+        if (wave >= 0.) { float q = wave * 9000.; c *= .55; float up = 1. - smoothstep(q * .8, q + 1., vD); c += (texture2D(lit, vUv * vec2(1., .5) + .37).rgb * vec3(1.5, .8, .3) + texture2D(lit, vUv * vec2(.5, .8) + .11).rgb * vec3(1.6, .72, .24)) * 9. * up + vec3(.05, .026, .01) * up; }        vec3 hz = mix(vec3(.24, .38, .50), vec3(.60, .38, .22), am) * (1. - ni * .85);
         float f = 1. - exp(-vD / hazeD); c = mix(c, hz, f * .82);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
@@ -7855,7 +7835,7 @@ if (MF || SP || LM) {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float dayT, lag, k; varying vec2 vUv;
       void main(){ float d = fract(dayT - (1. - vUv.y) * lag); float am = smoothstep(.58, .66, d) * (1. - smoothstep(.74, .8, d)), ni = smoothstep(.72, .8, d) * (1. - smoothstep(.95, 1., d)) + (d < .06 ? 1. - smoothstep(0., .06, d) : 0.);
-        vec3 c = mix(vec3(1., .97, .9), vec3(1., .62, .26), am) * 3. * (1. - ni * .8) * k; gl_FragColor = vec4(c, ${add ? '.25' : '1.'});
+        vec3 c = mix(vec3(1., .97, .9), vec3(1., .62, .26), am) * 3. * (1. - ni * ${MW ? '.985' : '.8'}) * k; gl_FragColor = vec4(c, ${add ? '.25' : '1.'});
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -8007,7 +7987,7 @@ if (MF || SP || LM) {
 }
 const _cA = new THREE.Color();
 function meridianTick(dt) {
-  if (!MF && !SP && !LM) return;
+  if (!MF && !SP && !LM && !MW) return; if (MW) MER.day = .88; // Midwatch: always the middle of the night
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
   const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
@@ -8022,12 +8002,12 @@ function meridianTick(dt) {
   if (MER.facades) for (const m of MER.facades) m.emissiveIntensity = .12 + lit * 1.25;
   if (MER.lanterns) for (const m of MER.lanterns) m.material.color.setRGB(.25 + lit * 2.6, .2 + lit * 1.6, .12 + lit * .7);
   if (MER.work) { MER.work.material.opacity = .15 + night * .85; MER.work.material.size = 2.2 + night * 1.6; }
-  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95; if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
+  if (MER.streetLamps) MER.streetLamps.material.opacity = lit * .95 * (MER.hush ?? 1); if (MER.bridgeLamps) MER.bridgeLamps.material.opacity = lit; if (MER.capLamps) MER.capLamps.material.opacity = .2 + lit * .8;
   if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
     if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
-  hemi.intensity = (MF ? 1.05 : 1.5) * dayK + .25; hemi.color.set(MF ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = (MF ? 2.7 : 1.25) * dayK; keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
-  if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
+  if (!MW) hemi.intensity = (MF || LM ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
+  if (MER.lamps) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
   if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
   // ---- lift cars climbing their spokes, four minutes each way
   for (const c of MER.cars) { const u = (G.t / 480 + c.ph) % 1, k = u < .5 ? u * 2 : 2 - u * 2, r = 70 + (MER.R - 140) * k; c.car.position.set(Math.sin(c.a) * r, MER.R - Math.cos(c.a) * r, c.z); c.car.rotation.z = c.a; }
@@ -8066,6 +8046,152 @@ if (MF) MH.intro = () => {
   hint(`${KEY.lookUp} at the Floor overhead${COARSE || GP_ON() ? '' : ' · hold T to run the day fast'}`, 7);
 };
 
+// ================================================================ LOWMARKET: the square, the lane and the yard, built once for both
+// chapters that walk it, Midwatch (#midwatch, night, the whole district in the street) and by day (#lowmarket). Only seen: the two
+// levels keep their own blockers. Bulkhead Eight is a frame of the old Constancy with a district grown up against both sides of it.
+//   LMK.slab(parent)  the door itself, hung from its middle     LMK.lantern()  a paper lantern's shape     LMK.fans  three to turn
+const LMK = {};
+if (MW || LM) {
+  const K = LMK.K = makeStreet({ seed: 4409, zone: z => (z > -14.2 ? 0 : z > -30.1 ? 1 : 2), names: ['TEA', 'KEELWORK', 'FILTERS', 'COLDWATER BATHS', 'LANTERNS', 'SECOND-HAND SUITS', 'CLOTH', 'SPIN BAKERY', 'GLASS & PLATE', 'DISTRICT CLINIC', 'CORDON · ENLIST', 'KITES & STRING', 'FAN REPAIRS', 'NOODLES', 'BARBER', 'HARBOR MAPS'] });
+  const { lin, at } = K, PI = Math.PI, R = K.R, STEEL = lin('#7d8c90'), DARK = lin('#465258'), IRON = [.05, .056, .06], BRASS = lin('#c9a050'), WOOD = lin('#9a7248');
+  const V2 = (a, b) => new THREE.Vector2(a, b), lathe = (p, n = 10) => new THREE.LatheGeometry(p.map(q => V2(...q)), n);
+  LMK.night = MW;
+  // ---- a paper lantern: ribbed paper, a cap and a foot
+  const paper = (r = .16, h = .34) => { const p = []; for (let i = 0; i <= 8; i++) { const t = i / 8, b = Math.sin((.14 + t * .72) * PI) * r * (i % 2 ? 1 : .93); p.push([b, (t - .5) * h]); } return lathe(p, COARSE ? 7 : 10); };
+  LMK.lantern = paper; const PAPER = MW ? [[2.6, 1.25, .42], [2.7, 1.55, .6], [2.4, .72, .3], [2.6, 1.9, 1.05]] : [[.62, .26, .1], [.66, .42, .16], [.5, .1, .06], [.62, .54, .38]];
+
+  // the plant's three fans first: each is its own turning piece
+  { const z = -46.3;
+    const glow = canvasTex(256, 256, g => { const q = g.createRadialGradient(128, 140, 10, 128, 128, 128); q.addColorStop(0, '#ffb45c'); q.addColorStop(.5, '#8a4a20'); q.addColorStop(1, '#1c1008'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }); LMK.works = new THREE.MeshBasicMaterial({ map: glow }); LMK.fans = [];
+    for (const x of [-5.5, 0, 5.5]) { const d = new THREE.Mesh(new THREE.CircleGeometry(2, 24), LMK.works); d.position.set(x, 4.6, z - 2.6); level.add(d);
+      const f = new THREE.Group(); f.position.set(x, 4.6, z - .75); level.add(f); LMK.fans.push(f); K.put('iron', at(lathe([[0, .34], [.2, .28], [.34, .1], [.36, -.2]], 14), 0, 0, 0, PI / 2), lin('#8a7a4c'), { flat: 1 });
+      for (let b = 0; b < 6; b++) { const s = new THREE.Shape(); s.moveTo(-.16, .25); s.quadraticCurveTo(-.5, 1.2, -.42, 1.86); s.lineTo(.34, 1.86); s.quadraticCurveTo(.3, 1, .16, .25); const e = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false, curveSegments: 5 }), P = e.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), X = P.getX(i), a = .75 - y * .22; P.setZ(i, P.getZ(i) + X * Math.tan(a)); } e.computeVertexNormals(); K.put('iron', at(e, 0, 0, 0, 0, 0, b * PI / 3), lin('#7c8078'), { flat: 1 }); } K.flush(f); } }
+
+  // ================ the houses. The row behind the start is built facing sideways and turned round
+  { const back = new THREE.Group(); back.rotation.y = -PI / 2; level.add(back); for (const [z, h] of [[-7.4, 11], [0, 15], [7.4, 12]]) K.house({ s: 1, z, w: 7.2, d: 6, h, X: .9 }); LMK.back = K.flush(back); }
+  for (const [s, z, w, h] of [[-1, -3, 7.4, 12], [-1, -10.4, 6.9, 15], [1, -3.2, 7.2, 15], [1, -10.5, 6.8, 11]]) K.house({ s, z, w, d: 7, h, X: 10.9 });
+  for (const [s, z, w, h] of [[-1, -17.3, 4.9, 11], [-1, -22.4, 5, 14], [-1, -27.6, 5, 11], [1, -17.5, 5.2, 14], [1, -22.7, 4.9, 11], [1, -27.7, 4.8, 14]]) K.house({ s, z, w, d: 6, h, X: 4.3 });
+  for (const [s, z, w, h] of [[-1, -34.2, 7.4, 11], [-1, -41.8, 7.2, 14], [1, -34, 7.2, 14], [1, -41.7, 7.4, 11]]) K.house({ s, z, w, d: 6, h, X: 9.8, shop: z > -38 });
+  // the taller blocks behind them
+  { const by = [[], [], []]; let i = 0; for (const s of [-1, 1]) for (let z = 6; z > -58; z -= 13) { const h = R(19, 30), w = R(11, 14), g = new THREE.BoxGeometry(w, h, 12), U = g.attributes.uv; for (let k = 0; k < U.count; k++) U.setXY(k, U.getX(k), U.getY(k) * h / 12); by[i++ % 3].push(bakeGeo(g, s * (18.5 + w / 2), h / 2, z)); K.box('stone', lin('#cfc4ae'), s * 18.2, s * (18.8 + w), h, h + .5, z - 6.3, z + 6.3, { zone: 1, flat: 1 }); }
+    for (let k = 0; k < 3; k++) { const m = MER.facades[k]; m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.needsUpdate = true; }
+    by.forEach((g, k) => level.add(new THREE.Mesh(mergeGeos(g), MER.facades[k]))); }
+
+  // ================ the paving. Setts down the middle, flags along the walls, a brass-lipped drain round the square
+  const wallD = (d, k = .55) => 1 - k * Math.exp(-Math.max(0, d) * 1.15), pool = (x, z, px, pz, r) => Math.exp(-((x - px) ** 2 + (z - pz) ** 2) / (r * r)), C1 = MW ? [.43, .40, .385] : [.66, .62, .55], C2 = MW ? [.5, .465, .43] : [.76, .71, .64];
+  const sq = (x, z) => wallD(Math.min(10.9 - Math.abs(x), .9 - z, z + 13.7)) * (.86 + .5 * pool(x, z, .4, -7, 3.4)), ln = (x, z) => wallD(4.3 - Math.abs(x), .5) * (.84 + .12 * Math.cos(z * 1.1)), yd = (x, z) => wallD(Math.min(9.8 - Math.abs(x), z + 46.2)) * .95;
+  K.ground('sett', -9.3, 9.3, -13.7, -.6, 0, 5, C1, sq, .8); for (const s of [-1, 1]) K.ground('flag', s > 0 ? 9.3 : -10.9, s > 0 ? 10.9 : -9.3, -13.7, .9, .004, 3.2, C2, sq, .5); K.ground('flag', -9.3, 9.3, -.6, .9, .004, 3.2, C2, sq, .5);
+  K.ground('flag', -4.4, 4.4, -15.2, -13.7, .002, 3.2, C2, (x, z) => .7 + .3 * clamp(Math.abs(z + 14.3), 0, 1), .4); K.ground('sett', -4.3, 4.3, -30.2, -15.2, 0, 5, C1, ln, .7);
+  for (const s of [-1, 1]) { K.box('stone', lin('#cbbfa8'), s * 9.18, s * 9.34, 0, .022, -13.6, -.6, { flat: 1 }); K.box('iron', IRON, s * 9.02, s * 9.18, 0, .012, -13.6, -.6, { flat: 1 }); }
+  K.ground('sett', -9.8, 9.8, -37, -30.2, 0, 5, C1, yd, .8); K.ground('sett', -9.8, 9.8, -46.3, -40, 0, 5, C1, yd, .8);
+  LMK.yardLid = parent => { K.ground('sett', -9.8, 9.8, -40, -37, 0, 5, C1, yd, .8); return K.flush(parent); }; // the strip that goes
+
+  // ================ Bulkhead Eight. Ship's frame, ribbed plate, a gatehouse above the opening for the door to hang in
+  { const P = (c, ...a) => K.box('plate', c, ...a), I = (c, ...a) => K.box('iron', c, ...a, { flat: 1 }), z = -14;
+    for (const s of [-1, 1]) {
+      P(STEEL, s * 4.3, s * 11.6, 0, 11.4, z - .32, z + .32); P(DARK, s * 4.3, s * 11.6, 0, .9, z - .5, z + .5); P(DARK, s * 4.3, s * 11.8, 11.3, 11.9, z - .62, z + .62);
+      for (const y of [3.4, 6.9, 9.4]) for (const f of [-1, 1]) { P(STEEL.map(v => v * .86), s * 4.3, s * 11.6, y, y + .2, z + f * .3, z + f * .56); }
+      for (const x of [5.9, 7.5, 9.1, 10.7]) for (const f of [-1, 1]) { P(STEEL.map(v => v * .8), s * (x - .1), s * (x + .1), .9, 11.3, z + f * .3, z + f * .66); P(STEEL.map(v => v * .7), s * (x - .22), s * (x + .22), .9, 11.3, z + f * .62, z + f * .7); for (const y of [.9, 3.6, 7.1, 9.6]) I(BRASS.map(v => v * .5), s * (x - .3), s * (x + .3), y, y + .3, z + f * .6, z + f * .74); }
+      // the posts, and the groove the door runs in, polished by three hundred years of nobody using it
+      P(STEEL.map(v => v * .72), s * 3.68, s * 4.55, 0, 7.4, z - .7, z - .28); P(STEEL.map(v => v * .72), s * 3.68, s * 4.55, 0, 7.4, z + .28, z + .7); P(DARK, s * 4.0, s * 4.5, 0, 7.4, z - .3, z + .3); for (const f of [-1, 1]) { I(BRASS, s * 3.66, s * 3.74, 0, 7.3, z + f * .28, z + f * .36); P(DARK, s * 3.6, s * 4.7, 0, .7, z + f * .28, z + f * .86); for (let y = 1.2; y < 7; y += .72) for (const x of [3.86, 4.38]) K.put('iron', at(new THREE.SphereGeometry(.05, 6, 4), s * x, y, z + f * .7), IRON.map(v => v * 3), { flat: 1 }); } }
+    // the gatehouse
+    for (const f of [-1, 1]) { P(STEEL, -4.6, 4.6, 7.35, 14.2, z + f * .34, z + f * .62); P(DARK, -4.75, 4.75, 7.3, 7.75, z + f * .3, z + f * .8); P(DARK, -4.75, 4.75, 13.9, 14.5, z + f * .3, z + f * .82); for (const x of [-4.4, -2.5, 2.5, 4.4]) { P(STEEL.map(v => v * .76), x - .16, x + .16, 7.7, 14, z + f * .6, z + f * .86); for (const y of [8.1, 13.4]) I(BRASS.map(v => v * .5), x - .3, x + .3, y, y + .32, z + f * .6, z + f * .92); } for (const x of [-3.45, 3.45]) for (const y of [9, 10.4, 11.8]) K.quad('win', .9, .9, x, y + .3, z + f * .64, f > 0 ? 0 : PI, [.002, .248, .502, .998], undefined, { flat: 1 }); }
+    for (const s of [-1, 1]) P(STEEL.map(v => v * .8), s * 4.5, s * 4.62, 7.35, 14.2, z - .4, z + .4); P(DARK, -4.75, 4.75, 14.3, 14.5, z - .4, z + .4);
+    for (const x of [-3.1, 3.1]) K.put('iron', at(new THREE.TorusGeometry(.55, .1, 8, 20), x, 15, z, 0, PI / 2), IRON.map(v => v * 2)), I(IRON, x - .5, x + .5, 14.5, 14.9, z - .3, z + .3);
+    // the panel beside it: a cast pedestal, a hand wheel nobody has turned
+    I(lin('#5a666a'), 4.72, 5.18, 0, .78, -13.12, -12.68); I(lin('#3a4448'), 4.66, 5.24, 0, .12, -13.2, -12.6); I(lin('#4a565a'), 4.7, 5.1, .78, 1.72, -13.16, -12.64); I(BRASS, 4.68, 5.12, 1.7, 1.76, -13.18, -12.62); K.put('iron', at(new THREE.TorusGeometry(.17, .022, 6, 16), 4.9, 1.05, -12.6), lin('#b8402c'), { flat: 1 }); for (let i = 0; i < 3; i++) K.put('iron', at(boxGeo(.32, .025, .025, 1, 0), 4.9, 1.05, -12.6, 0, 0, i * PI / 3), lin('#b8402c'), { flat: 1 });
+    // its number, enamel on both sides, and the stripe over the opening
+    const num = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(512, 512, (g, w) => { g.clearRect(0, 0, w, w); g.fillStyle = '#16140f'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill(); g.fillStyle = '#e2ab24'; g.beginPath(); g.arc(256, 256, 232, 0, 7); g.fill(); g.fillStyle = '#16140f'; g.font = 'bold 350px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', 256, 268); for (let i = 0; i < 60; i++) { const a = R(0, 6.3), r = R(150, 250); g.fillStyle = i % 3 ? 'rgba(60,40,20,.25)' : 'rgba(90,50,26,.55)'; g.beginPath(); g.ellipse(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, R(2, 14), R(2, 7), R(0, 3), 0, 7); g.fill(); } }, false), transparent: true, emissive: 0xffffff, emissiveIntensity: MW ? .35 : 0 }); num.emissiveMap = num.map;
+    for (const f of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), num); m.position.set(0, 10.7, z + f * .66); m.rotation.y = f > 0 ? 0 : PI; level.add(m); box(8.9, .28, .04, M.hazard, 0, 7.53, z + f * .82, level, .5); }
+    // people have lived against it for ten generations: ivy, a shelf of pots, notices
+    for (const [x, top, f] of [[10.4, 9, 1], [-6.6, 6.2, 1], [-10.6, 7.5, -1]]) for (let i = 0, n = COARSE ? 18 : 40; i < n; i++) { const v = i / n; K.leafBall(x + (R() - .5) * (2.9 - 1.9 * v), .3 + v * top, z + f * .72, R(.26, .5) * (1.1 - .4 * v), K.pick(K.GREEN), { zone: f > 0 ? 0 : 1 }); }
+    K.box('wood', WOOD, 5.2, 9, 3.05, 3.13, z + .66, z + .98); for (let x = 5.4; x < 8.9; x += .5) K.pot(x, 3.13, z + .82, R(.1, .15));
+    for (const [x, y, k] of [[-8.3, 1.9, 9], [-5.2, 2.1, 10], [6.7, 1.9, 15], [8.3, 2, 11]]) { K.box('wood', lin('#5a4028'), x - .72, x + .72, y - .28, y + .28, z + .3, z + .69, { flat: 1 }); K.quad('sign', 1.34, .335, x, y, z + .7, 0, [(k % 4) / 4, (k % 4 + 1) / 4, 1 - ((k / 4 | 0) + 1) / 4, 1 - (k / 4 | 0) / 4], undefined, { flat: 1 }); }
+  }
+  // the door: ribbed plate, teeth along its foot, and one round port to see through
+  LMK.slab = parent => { const P = (c, x0, x1, y0, y1, a, b) => K.put('plate', K.cube(x0, x1, y0, y1, a, b), c, { flat: 1, zone: 0 }), c = lin('#8a9698'), d = lin('#4e5a60'), px = 1.2, py = -1.55, H = .4;
+    P(c, -3.62, px - H, -3.2, 3.6, -.13, .13); P(c, px + H, 3.62, -3.2, 3.6, -.13, .13); P(c, px - H, px + H, -3.2, py - H, -.13, .13); P(c, px - H, px + H, py + H, 3.6, -.13, .13);
+    for (const f of [-1, 1]) { for (const x of [-3.4, -2.2, -1, .2, 2.4, 3.4]) P(d, x - .11, x + .11, -3.1, 3.5, f * .12, f * .24); for (const y of [-3.1, -2.45, -.4, 1.6]) P(d, -3.6, 3.6, y - .1, y + .1, f * .12, f * .22); K.put('iron', at(new THREE.TorusGeometry(.44, .075, 8, 24), px, py, f * .15), BRASS, { flat: 1, zone: 0 }); for (let i = 0; i < 10; i++) K.put('iron', at(new THREE.SphereGeometry(.035, 6, 4), px + Math.cos(i * .628) * .56, py + Math.sin(i * .628) * .56, f * .14), IRON.map(v => v * 4), { flat: 1, zone: 0 }); }
+    for (let x = -3.4; x < 3.5; x += .4) K.put('iron', at(new THREE.ConeGeometry(.13, .24, 4), x, -3.28, 0, PI, PI / 4), IRON.map(v => v * 3), { flat: 1, zone: 0 });
+    const g = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0x9cc8e0, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false })); g.position.set(px, py, 0); parent.add(g);
+    const t = canvasTex(256, 256, g => { g.clearRect(0, 0, 256, 256); g.fillStyle = 'rgba(226,171,36,.8)'; g.font = 'bold 250px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', 128, 138); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(0,0,0,${R(.1, .7)})`; g.fillRect(R(0, 256), R(0, 256), R(1, 16), R(1, 4)); } }, false);
+    for (const f of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .6 })); m.position.set(-1.6 * f, .6, f * .255); m.rotation.y = f > 0 ? 0 : PI; parent.add(m); }
+    return K.flush(parent); };
+
+  // ================ the stalls: six trades, each counter showing what it sells
+  { const S = (x, z, ry, kind) => { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z), P = (k, g, c, o) => K.put(k, g.applyMatrix4(m), c, o), B = (k, c, x0, x1, y0, y1, a, b, o) => P(k, K.cube(x0, x1, y0, y1, a, b), c, o), cy = (r, h, X, Y, Z, c, r2 = r, k = 'wood') => P(k, at(new THREE.CylinderGeometry(r, r2, h, 10), X, Y + h / 2, Z), c, { flat: 1 }), T = 1.0, pal = [['#d8543a', 13], ['#3a8a94', 2], ['#c8743a', 0], ['#e0a834', 4], ['#4c6a8a', 1], ['#7a5a94', 6]][kind];
+      B('wood', WOOD.map(v => v * .8), -.88, .88, 0, .92, -.36, .36); B('wood', lin('#d8c49a'), -1, 1, .92, T, -.44, .46); for (let q = 0; q < 7; q++) B('wood', WOOD.map(v => v * R(.55, .95)), -.86 + q * .247, -.64 + q * .247, .1, .86, .35, .385);
+      for (const [a, b, h] of [[-.96, -.4, 2.75], [.96, -.4, 2.75], [-.96, .78, 2.25], [.96, .78, 2.25]]) B('wood', WOOD.map(v => v * .6), a - .03, a + .03, b > 0 ? 2.1 : 0, h, b - .03, b + .03); for (const e of [-1, 1]) { B('wood', WOOD.map(v => v * .6), e * .96 - .02, e * .96 + .02, 2.12, 2.17, -.4, .8); }
+      const col = lin(pal[0]).map(v => v * 1.5), g = new THREE.PlaneGeometry(2.3, 1.5, 8, 4), Q = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < Q.count; i++) { const v = .5 - Q.getY(i) / 1.5; Q.setY(i, 2.82 - v * .55 - Math.sin(v * PI) * .09); Q.setZ(i, -.55 + v * 1.5); U.setXY(i, Q.getX(i) / .62, 0); } g.computeVertexNormals(); P('cloth', g, col, { flat: 1 });
+      const v = new THREE.Shape(); v.moveTo(-1.15, 0); for (let i = 0; i < 6; i++) v.quadraticCurveTo(-1.15 + (i + .5) * .383, -.36, -1.15 + (i + 1) * .383, 0); const vg = new THREE.ShapeGeometry(v, 4); for (let i = 0; i < vg.attributes.uv.count; i++) vg.attributes.uv.setXY(i, vg.attributes.position.getX(i) / .62, 0); P('cloth', at(vg, 0, 2.28, .95), col.map(q => q * .8), { flat: 1 });
+      const n = pal[1], q = new THREE.PlaneGeometry(1.5, .375); for (let i = 0; i < 4; i++) q.attributes.uv.setXY(i, ((n % 4) + q.attributes.uv.getX(i)) / 4, 1 - ((n / 4 | 0) + 1 - q.attributes.uv.getY(i)) / 4); P('sign', at(q, 0, .5, .4), undefined, { flat: 1 });
+      B('wood', WOOD.map(v => v * .55), -.94, .94, 1.55, 1.6, -.44, -.2); // the shelf behind
+      const jar = (X, Y, Z, c) => { const h = R(.12, .24), r = R(.05, .08); cy(r, h, X, Y, Z, c); cy(r * .7, .03, X, Y + h, Z, lin('#5a4a3a')); }, any = a => lin(K.pick(a));
+      if (kind === 0) { cy(.27, .34, -.45, T, 0, lin('#8a9296'), .24); cy(.24, .02, -.45, T + .33, 0, lin('#d8a860')); for (let i = 0; i < 6; i++) { const X = .05 + (i % 3) * .3, Z = -.12 + (i / 3 | 0) * .3; P('wood', at(lathe([[.05, 0], [.12, .06], [.13, .1], [.11, .1], [.06, .04]], 10), X, T, Z), any(['#e8e0cc', '#4a7a94', '#b84a34']), { flat: 1 }); cy(.105, .01, X, T + .08, Z, lin('#e0b464')); } for (let i = 0; i < 7; i++) jar(-.8 + i * .26, 1.6, -.32, any(['#b84a34', '#d8a040', '#6a8a4a', '#e8dcc0'])); }
+      if (kind === 1) { for (let i = 0; i < 7; i++) { const X = -.78 + i * .26; cy(.09, .16, X, T, -.1, any(['#6a7a82', '#8a9a72', '#c8a050'])); cy(.07, .03, X, T + .16, -.1, lin('#2a2e30')); } for (let i = 0; i < 4; i++) { P('wood', at(new THREE.SphereGeometry(.13, 10, 8, 0, 6.3, 0, 1.7), -.65 + i * .43, T + .02, .22), any(['#3a4246', '#5a4a3a', '#46524a']), { flat: 1 }); for (const e of [-1, 1]) cy(.045, .05, -.65 + i * .43 + e * .07, T + .02, .36, lin('#b8a070')); } for (let i = 0; i < 6; i++) B('cloth', any(['#e8e0d0', '#c8d0c8', '#d8c8b0']), -.85 + i * .3, -.62 + i * .3, 1.6, 1.86, -.4, -.24, { flat: 1 }); }
+      if (kind === 2) { P('iron', at(lathe([[.1, 0], [.2, .08], [.24, .26], [.17, .42], [.09, .46], [.03, .54], [0, .54]], 14), -.4, T, -.05), BRASS.map(v => v * 1.3), { flat: 1 }); for (let i = 0; i < 9; i++) cy(.05, .1, .05 + (i % 3) * .24, T, -.2 + (i / 3 | 0) * .2, any(['#e8e0cc', '#7ab0a8', '#d88a5a']), .035); P('iron', at(lathe([[.06, 0], [.11, .07], [.08, .15], [.02, .18]], 10), -.02, T, .28), lin('#5a7a84'), { flat: 1 }); for (let i = 0; i < 8; i++) jar(-.82 + i * .23, 1.6, -.32, any(['#4a6a4a', '#8a5a34', '#c8a45a', '#7a3a34'])); }
+      if (kind === 3) { for (let i = 0; i < 5; i++) P('lamp', at(paper(R(.11, .16), R(.24, .34)), -.7 + i * .35, T + .17, R(-.15, .15)), K.pick(PAPER), { flat: 1 }); for (let i = 0; i < 5; i++) P('lamp', at(paper(.11, .24), -.78 + i * .39, 1.98 + (i % 2) * .1, .62), K.pick(PAPER).map(v => v * .8), { flat: 1 }); for (let i = 0; i < 9; i++) { const X = -.85 + i * .21; P('cloth', at(lathe([[.09, 0], [.11, .015], [.09, .03], [.11, .045], [.09, .06], [.11, .075], [0, .08]], 10), X, 1.6 + (i % 2) * .08, -.32), any(['#e8c890', '#d8603a', '#e0a030']), { flat: 1 }); } }
+      if (kind === 4) { for (let i = 0; i < 12; i++) { const X = -.8 + (i % 6) * .3, Z = i < 6 ? -.15 : .18; if (i % 3 === 0) P('iron', at(new THREE.TorusGeometry(.09, .03, 6, 6), X, T + .03, Z, PI / 2), IRON.map(v => v * 5), { flat: 1 }); else if (i % 3 === 1) { cy(.03, .2, X, T, Z, lin('#8a9296')); cy(.06, .05, X, T, Z, lin('#8a9296')); } else B('iron', IRON.map(v => v * 4), X - .13, X + .13, T, T + .04, Z - .03, Z + .03, { flat: 1 }); } for (let i = 0; i < 5; i++) { B('iron', lin(['#9aa4a8', '#b87a3a', '#6a7478'][i % 3]), -.8 + i * .36, -.76 + i * .36, 1.9, 2.4, -.42, -.38, { flat: 1 }); B('wood', lin('#7a4a2a'), -.81 + i * .36, -.75 + i * .36, 1.68, 1.92, -.43, -.37, { flat: 1 }); } }
+      if (kind === 5) { for (let i = 0; i < 7; i++) P('cloth', at(new THREE.CylinderGeometry(.075, .075, .72, 10), -.75 + i * .25, T + .08, 0, PI / 2 - .12), any(['#c8543a', '#3a6a8a', '#e0b050', '#6a8a5a', '#8a4a6a', '#e8dcc4']).map(v => v * 1.3), { flat: 1 }); for (let i = 0; i < 6; i++) P('cloth', at(new THREE.CylinderGeometry(.075, .075, .72, 10), -.62 + i * .25, T + .21, -.02, PI / 2 - .12), any(['#4a7a74', '#d88a4a', '#b8bcc0', '#5a4a7a']).map(v => v * 1.3), { flat: 1 }); for (let i = 0; i < 4; i++) B('cloth', any(['#c8543a', '#3a8a94', '#e0b050', '#8a6aa0']).map(v => v * 1.4), -.85 + i * .45, -.48 + i * .45, 1.3, 2.2, -.44, -.42, { flat: 1 }); }
+      if (kind < 3) for (const X of [-.5, .5]) { cy(.15, .05, X, .46, .85, lin('#a8543a')); for (let i = 0; i < 3; i++) { const a = i * 2.1; P('wood', at(new THREE.CylinderGeometry(.018, .018, .48, 5), X + Math.cos(a) * .1, .23, .85 + Math.sin(a) * .1, Math.sin(a) * .14, 0, -Math.cos(a) * .14), WOOD, { flat: 1 }); } }
+      P('lamp', at(paper(.13, .28), .72, 1.94, .7), K.pick(PAPER), { flat: 1 }); for (let i = 0; i < 2; i++) B('wood', WOOD.map(v => v * R(.7, 1)), -.8 + i * .5, -.36 + i * .5, 0, .34, -.86, -.5); };
+    S(-8, -3, PI / 2, 0); S(-8, -10, PI / 2, 1); S(8, -4, -PI / 2, 2); S(8, -11, -PI / 2, 3); S(-4.5, -1.2, PI, 4); S(4.5, -1.2, PI, 5); }
+
+  // ================ Number Four air plant: the yard's back wall. Three fans in tunnels, a warm works behind them
+  { const z = -46.3, sh = new THREE.Shape([[-10.4, 0], [10.4, 0], [10.4, 12.6], [-10.4, 12.6]].map(p => V2(...p))); for (const x of [-5.5, 0, 5.5]) { const h = new THREE.Path(); h.absarc(x, 4.6, 2, 0, PI * 2, true); sh.holes.push(h); }
+    const g = new THREE.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: false, curveSegments: 20 }), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) / 3, U.getY(i) / 3); K.put('plate', at(g, 0, 0, z - .5), lin('#a09a86'));
+    for (const x of [-10, -8.1, -2.75, 2.75, 8.1, 10]) { K.box('stone', lin('#b8ab90'), x - .28, x + .28, 0, 12.4, z, z + .26); K.box('stone', lin('#cbbd9e'), x - .36, x + .36, 0, .7, z, z + .36); } K.box('stone', lin('#cbbd9e'), -10.6, 10.6, 12.4, 12.95, z - .5, z + .55); K.box('stone', lin('#b8ab90'), -10.4, 10.4, 8.35, 8.6, z, z + .32); K.box('stone', lin('#8a806c'), -10.4, 10.4, 0, .6, z, z + .2);
+    for (const x of [-9, -6.4, -4.4, -1.4, 1.4, 4.4, 6.4, 9]) { K.quad('win', 1.15, 2.3, x, 10.4, z + .03, 0, [.002, .248, .502, .998], undefined, { flat: 1 }); K.box('stone', lin('#d8cbb0'), x - .72, x + .72, 9.05, 9.22, z, z + .22); }
+    // a tunnel, a ring of bolts, a grille you could just get an arm through
+    for (const x of [-5.5, 0, 5.5]) { const t = new THREE.CylinderGeometry(2, 2, 2.6, 28, 1, true), ix = t.index.array; for (let i = 0; i < ix.length; i += 3) { const a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a; } t.computeVertexNormals(); K.put('plate', at(t, x, 4.6, z - 1.6, PI / 2), lin('#6a6456'), { flat: 1 });
+      K.put('iron', at(new THREE.TorusGeometry(2.1, .2, 8, 36), x, 4.6, z + .06), lin('#8a7a4c'), { flat: 1 }); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; K.put('iron', at(new THREE.SphereGeometry(.06, 6, 4), x + Math.cos(a) * 2.1, 4.6 + Math.sin(a) * 2.1, z + .26), IRON.map(v => v * 4), { flat: 1 }); }
+      for (const r of [.55, 1.05, 1.55]) K.put('iron', at(new THREE.TorusGeometry(r, .022, 5, 28), x, 4.6, z + .1), IRON, { flat: 1 }); for (let i = 0; i < 6; i++) K.put('iron', at(boxGeo(4, .045, .045, 1, 0), x, 4.6, z + .08, 0, 0, i * PI / 6), IRON, { flat: 1 }); 
+      for (let i = 0; i < 7; i++) K.put('iron', at(boxGeo(2.6, .05, .26, 1, 0), x, .95 + i * .19, z + .1, .6), lin('#6a6a60'), { flat: 1 }); K.box('iron', IRON, x - 1.4, x + 1.4, .82, 2.25, z, z + .04, { flat: 1 }); }
+    // the plant door, where the night shift goes in
+    K.box('stone', lin('#cbbd9e'), 2.75 - .95, 2.75 + .95, 0, 2.65, z + .2, z + .42); K.quad('shop', 1.25, 2.3, 2.75, 1.2, z + .44, 0, [.251, .374, .002, .498], undefined, { flat: 1 }); K.box('iron', IRON, 1.7, 3.8, 2.68, 2.76, z + .2, z + 1.1, { flat: 1 }); K.put('lamp', at(new THREE.SphereGeometry(.11, 10, 8), 2.75, 2.56, z + .8), MW ? [2.4, 1.9, 1.2] : [.9, .85, .7], { flat: 1 });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1), new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(1024, 184, (g, w, h) => { g.fillStyle = '#1d3436'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d2a858'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#f0dca8'; g.font = '700 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AIR PLANT No.4', w / 2, h / 2 + 6); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(110,60,30,.3)'; g.fillRect(R(0, w), R(0, h), R(2, 20), R(1, 5)); } }, false), emissive: 0xffffff, emissiveIntensity: MW ? .5 : 0 })); sg.material.emissiveMap = sg.material.map; sg.position.set(0, 7.75, z + .34); level.add(sg);
+    // ventilators on the roof
+    for (const x of [-7, -2.4, 2.4, 7]) { K.put('plate', at(new THREE.CylinderGeometry(.75, .85, 2, 14), x, 13.9, z - 2.2), lin('#9a9484'), { flat: 1, zone: 2 }); K.put('plate', at(new THREE.ConeGeometry(1.25, .8, 14), x, 15.4, z - 2.2), lin('#7a6a52'), { flat: 1, zone: 2 }); } K.box('plate', lin('#8a8472'), -10.4, 10.4, 0, 12.6, z - 8, z - 3); }
+
+  // ================ lamps at the corners, trees in tubs, and the light everything throws on the ground
+  for (const [x, z, s] of [[-9.6, -7, -1], [9.6, -7.6, 1], [-3.7, -30.6, -1], [8.9, -44.6, 1], [-8.9, -44.6, -1]]) K.lampPost(x, z, s);
+  for (const [x, z, k] of [[-9.9, -13, .62], [9.9, -.2, .7], [-9.9, -.2, .7], [8.9, -30.9, .66]]) { K.put('wood', at(new THREE.CylinderGeometry(.42, .34, .6, 12), x, .3, z), lin('#8a5a3a')); K.tree(x, z, k, false, .4); }
+  LMK.street = K.flush(level); { const m = LMK.globes = new THREE.Mesh(K.merge(K.globes), new THREE.MeshBasicMaterial({ color: 0x302820 })); level.add(m); }
+  // ================ what hangs overhead: lanterns and pennants on lines that can lean, and washing across the lane
+  LMK.lines = []; const PEN = ['#d8432a', '#e8b030', '#2f7a8a', '#f0e6cc'].map(c => lin(c).map(v => v * 1.2));
+  const string = (x0, z0, x1, z1, y, wash) => { const g = new THREE.Group(), L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); g.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); g.rotation.y = a; const lean = new THREE.Group(); g.add(lean); level.add(g); const n = Math.max(6, Math.round(L / .5)), sag = Math.min(1, L * .055), Y = t => -Math.sin(t * PI) * sag, zone = 0;
+    for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, dx = L / n, dy = Y(t1) - Y(t0); K.put('iron', at(boxGeo(Math.hypot(dx, dy), .02, .02, 1, 0), (t0 + t1) / 2 * L - L / 2, (Y(t0) + Y(t1)) / 2, 0, 0, 0, Math.atan2(dy, dx)), IRON, { flat: 1, zone }); }
+    if (wash) { let x = -L / 2 + .5; while (x < L / 2 - .9) { const w = R(.45, 1.1), h = R(.5, 1.05), c = lin(K.pick(['#e8e0d0', '#7a9ab0', '#d88a5a', '#c8b48a', '#b05a4a', '#dce4e0'])), q = new THREE.PlaneGeometry(w, h, 5, 4), P = q.attributes.position, yy = Y((x + w / 2 + L / 2) / L); for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 9 + x) * .05 * (.5 - P.getY(i) / h)); q.computeVertexNormals(); const U = q.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, .75, .5); K.put('cloth', at(q, x + w / 2, yy - h / 2, 0), c.map(v => v * 1.15), { flat: 1, zone }); x += w + R(.08, .4); } }
+    else for (let i = 1; i < n; i++) { const t = i / n, X = t * L - L / 2; if (i % 3 === 0) { K.put('lamp', at(paper(.15, .32), X, Y(t) - .24, 0), K.pick(PAPER), { flat: 1, zone }); K.put('iron', at(new THREE.CylinderGeometry(.06, .06, .03, 7), X, Y(t) - .07, 0), IRON, { flat: 1, zone }); } else { const s = new THREE.Shape([[-.15, 0], [.15, 0], [0, -.38]].map(p => V2(...p))), q = new THREE.ShapeGeometry(s), U = q.attributes.uv; for (let j = 0; j < U.count; j++) U.setXY(j, .75, .5); K.put('cloth', at(q, X, Y(t) - .01, 0, R(-.2, .2)), PEN[i % 4], { flat: 1, zone }); } }
+    K.flush(lean); LMK.lines.push({ g: lean, ph: R(0, 6), dir: x1 > x0 ? 1 : -1, wash }); };
+  for (const a of [[-10.8, -1.6, 10.8, -2.4, 6.4], [-10.8, -6.8, 10.8, -5.6, 7], [-10.8, -11.6, 10.8, -12.4, 6.6], [-4.2, -17.4, 4.2, -18.6, 5.6], [-4.2, -25.6, 4.2, -24.4, 5.7], [-9.7, -33.4, 9.7, -32.6, 6.6]]) string(...a);
+  for (const a of [[-4.2, -20.8, 4.2, -21.2, 5.4], [-4.2, -27.8, 4.2, -28, 5.6], [-9.7, -36.6, 9.7, -36.2, 9.6]]) string(...a, true);
+  LMK.wind = 0; LMK.tick = dt => { const w = LMK.wind; for (const l of LMK.lines) l.g.rotation.x = l.dir * (w * 1.05 + Math.sin(G.t * (w ? 7 : .9) + l.ph) * (w ? .16 : .035)); };
+
+  if (LM) { MER.facades.push(...K.night); MER.lamps = [LMK.globes]; }
+  if (MW) { const t = canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 2, 64, 64, 64); q.addColorStop(0, 'rgba(255,170,80,.9)'); q.addColorStop(.45, 'rgba(255,130,50,.32)'); q.addColorStop(1, 'rgba(255,110,40,0)'); g.clearRect(0, 0, 128, 128); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }, false), L = [], P = (x, z, r) => L.push(bakeGeo(new THREE.PlaneGeometry(r * 2, r * 2), x, .02 + L.length * .0004, z, -PI / 2));
+    for (const z of [-2, -6.2, -12]) for (const x of [-7, -2.4, 2.4, 7]) P(x, z, 2.4); for (const z of [-18, -25]) P(0, z, 2.8); for (const x of [-6, 0, 6]) P(x, -33, 2.6); for (const [x, z] of [[-9, -7], [9, -7.6], [-3.4, -30.6], [8.4, -44.4], [-8.4, -44.4]]) P(x, z, 2.7); for (const s of [-1, 1]) { for (const z of [-3, -10.4]) P(s * 9.7, z, 2.3); for (const z of [-17.3, -22.5, -27.6]) P(s * 3.3, z, 1.8); P(s * 8.8, -34, 2.2); }
+    const m = LMK.pools = new THREE.Mesh(mergeGeos(L), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .34, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.renderOrder = 1; level.add(m); }
+  setTimeout(() => TICKS.push(LMK.tick), 0);
+}
+// ================================================================ LOWMARKET, RECORDED: the festival, the hour, the breach (#midwatch), and an ordinary day (#lowmarket)
+// Everything follows what's happening in MWS, so the level itself doesn't have to know. Names start mw-; steps are the Floor's.
+if (MW || LM) {
+  recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], ui: ['ui', 1], ...(MW ? { clang: ['mw-beam', 1], bell: ['mw-bell', 1, true], door: ['mw-slam', 1, true], thunder: ['mw-breach', 1, true] } : { clang: ['clang', .8] }) });
+  { const U = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'fl-step', ...(LM ? ['fl-street', 'mw-fans', 'fl-tram'] : [])], go = () => { if (AC && AU.sfx) REC.loadSfx(n => (MW && n.startsWith('mw-')) || U.includes(n)); else setTimeout(go, 400); }; go(); }
+  let stepN = 0, stepSt = '', ph = '', held = 0, groaned = 0, tram = 9; const near = (z, r) => clamp(1 - Math.abs(player.z - z) / r, 0, 1);
+  setTimeout(() => TICKS.push(dt => { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' && !G.paused ? 1 : 0, st = p.state, hush = REC.talking ? .5 : 1, S = MWS;
+    const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) REC.sfx('fl-step', clamp(.35 + p.speed * .12, .4, 1.1) * (S.phase === 'silent' ? .8 : 1)); }
+    if (st !== stepSt) { if (st === 'dodge') { REC.sfx('roll'); if (Math.random() < .35) REC.effort('move', .6); } else if (st === 'vault') { REC.sfx('vault'); REC.effort('move', .6); } else if (st === 'heavy') REC.effort('heavy'); else if (['jab', 'cross', 'knee', 'shove', 'throw'].includes(st)) { if (Math.random() < .3) REC.effort('strike', .65); } else if (st === 'hit') REC.effort('hurt'); else if (st === 'ragdoll' || st === 'down') { REC.effort('hurt', 1); REC.sfx('body-fall'); } stepSt = st; }
+    if (LM) { REC.loop('fl-street', on * .45 * hush * (1 - near(-42, 14) * .6), 1, .7); REC.loop('mw-fans', on * (.05 + .5 * near(-46, 26)) * hush, 1, .6); if (on && (tram -= dt) <= 0) { tram = rnd(20, 40); REC.sfx('fl-tram', .3); } return; }
+    if (S.phase !== ph) { if (S.phase === 'silent') REC.sfx('mw-lantern'); if (S.phase === 'rescue') REC.sfx('mw-screams', .9); ph = S.phase; }
+    if (S.beats.groan && !groaned) { groaned = 1; REC.sfx('mw-groan'); }
+    const h = S.civs.filter(c => c.state === 'follow').length; if (h > held) REC.sfx('mw-grab'); held = h;
+    const f = ph === 'festival', q = ph === 'silent', bad = ph === 'rescue' || ph === 'seal', shut = bad ? clamp(S.sealP, 0, 1) : 0;
+    REC.loop('mw-crowd', on * (f ? .5 : 0) * hush * (.45 + .55 * near(-6, 26)), 1, f ? .7 : 1.1); REC.loop('mw-hush', on * (q ? .5 : ph === 'sealed' ? .35 : 0), 1, 1.5);
+    REC.loop('mw-gale', on * (bad ? .22 + .55 * near(-38, 30) : 0) * (1 - shut * .75) * hush, .95 + .1 * near(-38, 16), ph === 'sealed' ? .12 : .35); REC.loop('mw-klaxon', on * (bad ? .3 : 0) * hush, 1, .5);
+    REC.loop('mw-fans', on * (bad ? .1 : .04 + .45 * near(-46, 22)) * hush, bad ? 1.15 : 1, .6); REC.loop('mw-door', on * (S.sealCut ? .75 : 0) * (REC.talking ? .6 : 1), 1, .15); }), 0);
+}
 // ================================================================ MERIDIAN, MORE OF IT
 // The Spine (#spine): up Spoke Seven to the zero-g axis, the Cordon's docks and the foundries, the lightline outside.
 // The Port Gallery (#hull): ports in the floor, space wheeling past under your feet, the Litter, the Listening aft.
@@ -9457,10 +9583,12 @@ const QB_CTX = {
   get signTex() { return signTex; },
   get LEDGE() { return LEDGE; },
   get block() { return block; },
+  get handLantern() { return handLantern; },
   get smooth() { return smooth; },
   get SPACE() { return SPACE; },
   get makeLook() { return makeLook; },
   get MER() { return MER; },
+  get LMK() { return LMK; },
   get XS() { return XS; },
   get floatPose() { return floatPose; },
   get spineTick() { return spineTick; },

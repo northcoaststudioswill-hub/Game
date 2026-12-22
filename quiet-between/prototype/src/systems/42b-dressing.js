@@ -19,17 +19,6 @@
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .09, 10), plain([0x8a3a2a, 0x3a6a8a, 0xb89a3a, 0x6a6a6a][i], .4, .6)); t.position.set(-.95 + (i % 2) * .11, .86 + Math.floor(i / 2) * .09, -4.15); level.add(t); }
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), plain(0x2a2420, .9, 0)); cup.position.set(.7, .86, -4.85); level.add(cup);
   }
-  if (LM) { // Lowmarket: awnings, goods, lantern strings across the lane
-    const awn = [0xb8442a, 0x2a6a6a, 0xd8a040, 0x5a3a6a, 0x3a6a3a, 0xa86a2a];
-    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -2.6 - i * 4, a = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.4), new THREE.MeshStandardMaterial({ color: awn[(i + (sx > 0 ? 3 : 0)) % 6], roughness: .9, side: THREE.DoubleSide }));
-      a.position.set(sx * 9.4, 3, z); a.rotation.set(0, sx * Math.PI / 2, 0); a.rotateX(-.5); scene.add(a);
-      for (let k = 0; k < 3; k++) { const c = box(R(.35, .55), R(.25, .45), R(.35, .5), metal([0x8a7a52, 0x6a5a3a, 0x7a6a4a][k]), sx * R(8.7, 9.3), .2, z + R(-.9, .9), scene); c.position.y = c.geometry.parameters ? .2 : .2;
-        for (let g = 0; g < 4; g++) { const gd = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), plain([0xc8a040, 0x8ab84a, 0xd86a3a, 0xe8e0c8][g], .7, 0)); gd.position.set(c.position.x + R(-.12, .12), .45, c.position.z + R(-.12, .12)); scene.add(gd); } }
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1.1, 10), plain(awn[(i + 2) % 6], .95, 0)); bolt.position.set(sx * 9.6, .55, z - 1.4); bolt.rotation.z = sx * .25; scene.add(bolt); }
-    const lantM = new THREE.MeshBasicMaterial({ color: 0xffb060 });
-    for (let z = -16; z > -29; z -= 3) { const line = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 7, 4), plain(0x2a2420)); line.rotation.z = Math.PI / 2; line.position.set(0, 4.1, z); scene.add(line);
-      for (let x = -3; x <= 3; x += 1.2) { const l = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), lantM); l.position.set(x, 3.95 - Math.cos(x / 3.5 * Math.PI / 2) * .15, z); scene.add(l); } }
-  }
   if (HB && !LD) { // a Harbor site: what a landing three centuries back leaves lying about
     const rust = c => mat(TEX.hull, c, .9, .45), acidM = new THREE.MeshBasicMaterial({ color: 0x9ab83a, transparent: true, opacity: .35, depthWrite: false });
     for (let i = 0; i < 14; i++) { const side = rr() < .5 ? -1 : 1, near = i < 6, x = side * (near ? R(13, 15.5) : R(17, 34)), z = R(-38, -6), k = i % 4;

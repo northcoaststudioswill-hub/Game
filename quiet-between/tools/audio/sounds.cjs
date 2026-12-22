@@ -33,4 +33,20 @@ module.exports = {
   'fl-street': ['Busy pedestrian shopping street in an old European town on a mild afternoon, footsteps on stone, many people chatting indistinctly, distant laughter, cafe cups, no cars, no music, no birds, continuous', 14, 1, .4, true], 'fl-water': ['Calm lake water lapping gently against a stone wall, close, continuous, no birds', 9, 1, .4, true], 'fl-leaves': ['Gentle steady breeze moving through leafy trees and cloth flags fluttering, continuous, no birds', 9, 1, .4, true],
   'fl-step': ['Single leather boot footstep on outdoor stone paving, crisp, short', .5, 4, .4], 'fl-tram': ['Electric tram gliding past on an elevated concrete track overhead, smooth hum rising and fading, light clatter over joints', 6, 1, .4], 'fl-kids': ['Two children laughing and calling out happily across a street, a rubber ball bouncing twice, no clear words', 3, 1, .35],
   'fl-shutter': ['Large old press camera flash bulb pop and shutter clunk, single', .8, 1, .9], 'fl-splash': ['Heavy man falling into deep water, big splash, then water settling', 2.2, 2, .9], 'fl-case': ['Heavy metal document case picked up off stone paving by its handle, scrape and clink', 1, 1, .7], 'fl-lift': ['Heavy brass double lift doors sliding shut, chime, then a powerful lift motor climbing away', 4, 1, .6],
+
+  // ---- Lowmarket on Midwatch. mw-
+  'mw-crowd': ['Large happy crowd at a night street festival in a stone square, many people chatting indistinctly, food stalls sizzling, distant laughter, no music, no birds, no distinct words, continuous', 14, 1, .4, true],
+  'mw-hush': ['Hundreds of people standing completely silent together outdoors at night, only faint cloth rustle, an occasional quiet cough far away, tiny lantern flames, near silence, continuous', 12, 1, .5, true],
+  'mw-gale': ['Violent roaring wind rushing continuously through a narrow street, explosive decompression, air screaming out through a hole, debris rattling, relentless, continuous', 12, 1, .5, true],
+  'mw-fans': ['Three very large slow industrial ventilation fans turning behind grilles, deep steady whoosh and low hum, continuous', 10, 1, .4, true],
+  'mw-klaxon': ['Old deep emergency district alarm horn far away through streets, slow repeating low blasts with echo, continuous', 10, 1, .35, true],
+  'mw-lantern': ['A match struck and an oil lantern catching light with a soft whoosh, then a small steady flame', 2.2, 1, .8],
+  'mw-bell': ['One single toll of an enormous deep bronze cathedral bell heard across a silent city, very long natural decay', 9, 1, .9],
+  'mw-groan': ['Gigantic steel ship keel groaning under strain deep below the ground, long, low, ominous metal moan', 5, 1, .9],
+  'mw-breach': ['Huge steel and stone street floor tearing open, massive metal ripping, plates shearing, then an explosive rush of escaping air', 5, 1, 1],
+  'mw-screams': ['Crowd of people screaming in shock and running away across stone paving, panic, receding', 5, 1, .5],
+  'mw-beam': ['Heavy steel girder falling from a height and slamming onto stone paving, hard metallic crash, short ring', 1.8, 2, .8],
+  'mw-grab': ['Hand grabbing hold of a thick leather belt and jacket cloth, tight, close, short', .7, 2, .7],
+  'mw-door': ['Enormous ancient steel bulkhead door grinding slowly down its tracks under its own weight, deep metal scraping, continuous', 9, 1, .7, true],
+  'mw-slam': ['Gigantic steel bulkhead door hitting the ground and locking, colossal deep boom, long reverberation, then sudden quiet', 5, 1, 1]
 };

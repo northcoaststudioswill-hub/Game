@@ -643,3 +643,14 @@ Same people, route, fights, choices and story. The chapter "Meridian" walks the 
 - **Words over daylight**: `body.bright` puts a dark band behind captions and darkens the touch buttons. Any bright place can use it.
 - **Sound** (`51b-the-floor-sound.js`): ten sounds, names start `fl-`. No birds: Meridian didn't bring any. The street hushes when there's a fight in it.
 - **Tender's voice**: group `medals`, 31 lines. The rest of "Meridian" is still unvoiced.
+
+### Midwatch and Lowmarket, brought up to the same level (22 Dec)
+Same people, route, choices and story; the chapter still runs about two minutes on a straight line.
+- **One Lowmarket for both chapters** (`43b-lowmarket-streets.js`): carved shops round the square, the lane and the yard, six stalls with their own goods, setts, washing, lanterns and pennants on lines that lean when the air goes. `LMK` holds what moves.
+- **Bulkhead Eight** is a frame of the old Constancy with a gatehouse for the door to hang in. The door has a real port you can see through once it's down.
+- **Air Plant Number Four**: three carved fans in lit tunnels, grilles, and the door Sami goes in by.
+- **The hour**: the windows go down, lanterns rise, and then the far side of the drum lights up from overhead outward (`MER.U.wave`). The drum is the Floor's own now, held at midnight, with the lightline out.
+- **The breach**: setts, plate, shield water and keel torn in layers, every edge bent down and out. The stars go by underneath because the drum turns. Paper and pennants stream toward it.
+- **Sound** (`43c-lowmarket-sound.js`): 14 sounds, names start `mw-`.
+- **Tender's voice**: groups `midwatch` (60) and `lowmarket` (7). She says every name. "On this side: ..." is put together from single recordings (`REC.chain`), so it's right for whoever you saved.
+- **Phone**: typically 342 draws and 324k triangles in Midwatch.
