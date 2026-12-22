@@ -28,7 +28,7 @@ export const STYLES = {
 // Two things you have grown, growing into each other.
 export const FUSIONS = [
   { id: 'note', of: ['eye', 'reverb'], style: 'parry', col: 0x7de3ff, name: 'The Long Note', desc: 'A parry rings three times, each wider than the last, and shots break on it.' }, // prettier-ignore
-  { id: 'word', of: ['streak', 'answer'], style: 'parry', col: 0xffe45c, name: 'The Last Word', desc: 'Every second parry in a row, your next cut reaches everyone.' }, // prettier-ignore
+  { id: 'word', of: ['streak', 'answer'], style: 'parry', col: 0xffe45c, name: 'The Last Word', desc: 'Every second parry, your next cut reaches everyone in the room, wherever they are.' }, // prettier-ignore
   { id: 'foregone', of: ['answer', 'memory'], style: 'parry', col: 0xffffff, name: 'Foregone', desc: 'Parry, and the cut that answers it has already happened. You may add another.' }, // prettier-ignore
   { id: 'red', of: ['eye', 'tongue'], style: 'parry', col: 0xff2f4e, name: 'Red Letter', desc: 'Parry a red attack and whoever sent it falls over.' }, // prettier-ignore
   { id: 'reef', of: ['root', 'crust'], style: 'still', col: 0xff8a6b, name: 'The Reef', desc: 'Stand still and coral closes over you. The next blow breaks on it, and it breaks back.' }, // prettier-ignore
@@ -100,7 +100,7 @@ export function draft(rnd, p, deep = false, n = 3) {
     if (q && q.style) own[q.style] = (own[q.style] || 0) + 1;
   });
   const pool = (deep ? DEEP : MUTATIONS).filter((m) => !p.mut[m.id]),
-    W = (m) => (completes(p, m.id) ? 2.6 : 1) * (own[m.style] ? 1.5 : 1),
+    W = (m) => (completes(p, m.id) ? 1.5 : 1) * (own[m.style] ? 1.35 : 1),
     out = [];
   while (out.length < n && pool.length) {
     // three cards of one kind is not a choice
@@ -575,7 +575,7 @@ function loose(S) {
   const p = S.p;
   for (const [k, dmg] of [
     ['orbit', 3.2],
-    ['breath', 14],
+    ['breath', 16],
   ]) {
     const n = p[k];
     if (!n) continue;
@@ -804,7 +804,7 @@ export function edge(S, c) {
       .slice(0, 4)
       .forEach((e) => {
         const far = hyp(e.x - p.x, e.z - p.z) > reach(p, c) + e.r;
-        later(S, disc(e.x, e.z, 0.9), 0.16, c.dmg * (far ? 1 : 0.8), c.dmg * (far ? 0.5 : 0.25), 'kelp');
+        later(S, disc(e.x, e.z, 0.9), 0.16, c.dmg * (far ? 1.2 : 1), c.dmg * (far ? 0.5 : 0.25), 'kelp');
       });
   if (c.word)
     for (const e of S.enemies.slice())
@@ -819,12 +819,13 @@ export function bite(S, e, c) {
   const p = S.p;
   let k = 1;
   if (p.rooted) k *= 1.3;
-  if (c.ans) k *= 2.1;
+  if (c.ans) k *= 2.3;
   if (c.word) k *= 3.4;
   if (p.frenzy > 0) k *= 1.4;
   if (p.mut.famine) k *= 1.25;
   if (p.gone > 0) {
     k *= 6;
+    e.post += e.postMax * 0.25;
     p.gone = 0.02; // they see you a moment too late to turn it aside
     S.emit('found', { e });
   }
@@ -951,7 +952,7 @@ export function dash(S) {
   p.dashN = S.gt - p.dashEnd < 0.45 ? p.dashN + 1 : 1;
   if (p.fus.nowhere && p.dashN >= 2 && p.goneT <= 0) {
     p.dashN = 0;
-    p.gone = 1.5;
+    p.gone = 2;
     p.goneT = 4;
     p.ghost = { x: p.x, z: p.z, a: p.a, vx: 0, vz: 0, r: p.r, st: 'free' };
     S.emit('nowhere', { x: p.x, z: p.z });
@@ -1008,7 +1009,7 @@ export function parried(S, a, e) {
     p.word = 1;
     S.emit('wordup', {});
   }
-  if (p.fus.note) [3.2, 4.7, 6.2].forEach((r, i) => later(S, disc(p.x, p.z, r), 0.01 + i * 0.32, 20, 14, 'note', { wipe: 1, i }));
+  if (p.fus.note) [3.2, 4.7, 6.2].forEach((r, i) => later(S, disc(p.x, p.z, r), 0.01 + i * 0.32, 24, 16, 'note', { wipe: 1, i }));
   if (p.mut.doting) {
     if (p.egg <= 0) {
       p.egg = 5;
@@ -1021,7 +1022,7 @@ export function parried(S, a, e) {
   }
   if (p.fus.foregone && foe) {
     S.emit('foregone', { x: foe.x, z: foe.z, a });
-    S.hurt(foe, 42 * S.dmgK(), 22, a, 'self');
+    S.hurt(foe, 48 * S.dmgK(), 24, a, 'self');
   }
   if (p.fus.reply && p.replyT <= 0 && p.meter >= 2 && !(S.bond && S.bond.plain)) {
     p.replyT = 2;
@@ -1058,7 +1059,7 @@ export function swallow(S, from, a) {
     p.coralT = 2.2;
     p.inv = Math.max(p.inv, 0.4);
     S.emit('coral', { up: 0, a });
-    for (const e of near(S, p.x, p.z, 3.3)) S.hurt(e, 44, 38, toward(p, e), 'tech');
+    for (const e of near(S, p.x, p.z, 3.3)) S.hurt(e, 52, 42, toward(p, e), 'tech');
     return true;
   }
   if (p.fus.eldest && p.guardian <= 0) {
@@ -1080,7 +1081,6 @@ export function wounded(S, d, a) {
   const p = S.p;
   S.F.hurt++;
   S.F.chain = 0;
-  p.wordN = p.word = 0;
   p.mom = 0;
   if (!p.form) build(S, -1);
   if (p.mut.spite) {

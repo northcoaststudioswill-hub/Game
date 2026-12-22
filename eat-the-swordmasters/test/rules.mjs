@@ -276,7 +276,7 @@ const want = [
   'kneel',
   'ward',
   // forge.js
-  ...'hatch pile snap coral loose root answer foregone wordup lastword nowhere found eddy crack blot skin chorus mine spite eldest jar knell slam duet move flood draw drawn length called home curtain gather breath'.split(
+  ...'hatch pile snap coral loose root answer foregone wordup nowhere found eddy crack blot skin chorus mine spite eldest jar knell slam duet move flood draw drawn length called home curtain gather breath'.split(
     ' ',
   ),
 ];
@@ -389,6 +389,17 @@ ok(
   };
   const both = one((p) => (Fg.take(p, 'eye'), Fg.take(p, 'tongue')), -6, true);
   ok('a red letter: parry red and they fall', both.r === 'parry' && both.seen.redletter && both.seen.break);
+  {
+    const s = new Sim({ seed: 2 });
+    s.startWaves([['skit', 'skit', 'spear']], 0);
+    Fg.take(s.p, 'streak');
+    Fg.take(s.p, 'answer');
+    s.enemies.forEach((e, i) => Object.assign(e, { spawnT: 0, cool: 99, x: [-7, 0, 7][i], z: -4 }));
+    s.parried(0);
+    s.parried(0);
+    for (let i = 0; i < 60; i++) s.step({ mx: 0, mz: 0, atk: i === 20 });
+    ok('the last word reaches everyone', s.enemies.every((e) => e.hp < e.max), s.enemies.map((e) => Math.round(e.hp)).join()); // prettier-ignore
+  }
   const c = one((p, s) => (Fg.take(p, 'crust'), (s.crusty = 1)), -14);
   ok('a crust: blocking costs next to nothing, and bites', c.r === 'block' && c.seen.crust && c.hp >= 98, c.hp);
   const j = one((p) => (p.jar = 5), 50);

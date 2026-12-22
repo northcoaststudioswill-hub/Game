@@ -37,6 +37,26 @@ if (on('chance')) {
       if (sk === 'ok') console.log('   ', JSON.stringify(c), 'never:', FUSIONS.filter((f) => !c[f.id]).map((f) => f.id).join()); // prettier-ignore
     }
 }
+if (on('chance')) {
+  const R = many({ plan: 'any' }).R;
+  console.log(
+    `  arts that changed: ${(R.reduce((a, r) => a + (r.sim ? Object.keys(r.sim.p.fork).length : 0), 0) / N).toFixed(2)} a hunt`,
+  );
+}
+if (on('skill')) {
+  console.log('Does playing better still pay, whatever you build?');
+  for (const [n, o] of [
+    ['no plan', { plan: 'none' }],
+    ...Object.keys(STYLES).map((s) => [s, { plan: s }]),
+    ['unfinished sword', { blade: 'stub' }],
+    ['all mastered', { blade: 'drowned', know: 3, form: 1 }],
+  ]) {
+    const q = ['new', 'ok', 'good'].map((k) => many(o, k));
+    console.log(
+      `  ${n.padEnd(18)} deaths ${q.map((x) => x.d.toFixed(2)).join(' > ')}   minutes ${q.map((x) => (x.t / 60).toFixed(2)).join(' > ')}`,
+    );
+  }
+}
 if (on('styles')) {
   console.log('Styles, drafted for');
   for (const s in STYLES) say(s, many({ plan: s }), base);
@@ -56,6 +76,19 @@ if (on('fusions') || FUSIONS.some((f) => what.includes(f.id))) {
   console.log('Fusions, held from the first room (against any two that do not fuse)');
   say('any two', b);
   for (const f of FUSIONS) if (on('fusions') || on(f.id)) say(f.id, many({ plan: 'none', start: f.of }), b);
+}
+if (on('crowned')) {
+  const b = many((i) => ({ plan: 'none', start: two(i) }));
+  console.log('Crowned: a fusion from the first room, and the rest of the hunt drafted to suit it');
+  say('any two, no plan', b);
+  for (const s in STYLES) {
+    const L = FUSIONS.filter((f) => f.style === s);
+    say(
+      s,
+      many((i) => ({ plan: s, start: L[i % L.length].of })),
+      b,
+    );
+  }
 }
 if (on('muts')) {
   const b = many((i) => ({ plan: 'none', start: two(i, 1) }));
