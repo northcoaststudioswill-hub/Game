@@ -48,5 +48,16 @@ module.exports = {
   'mw-beam': ['Heavy steel girder falling from a height and slamming onto stone paving, hard metallic crash, short ring', 1.8, 2, .8],
   'mw-grab': ['Hand grabbing hold of a thick leather belt and jacket cloth, tight, close, short', .7, 2, .7],
   'mw-door': ['Enormous ancient steel bulkhead door grinding slowly down its tracks under its own weight, deep metal scraping, continuous', 9, 1, .7, true],
-  'mw-slam': ['Gigantic steel bulkhead door hitting the ground and locking, colossal deep boom, long reverberation, then sudden quiet', 5, 1, 1]
+  'mw-slam': ['Gigantic steel bulkhead door hitting the ground and locking, colossal deep boom, long reverberation, then sudden quiet', 5, 1, 1],
+
+  // ---- Struck. st-
+  'st-graver': ['Steel engraving chisel dragged hard across an engraved metal plate, one long harsh scraping screech, then a small ring', 1.8, 1, .9],
+  'st-bell': ['Very small old brass bell on a leather strap, one delicate soft jingle', .9, 3, .6],
+  'st-chain': ['Short light rattle of wrist and ankle shackle chains as a person takes one step', .6, 4, .4],
+  'st-cell': ['Inside a small steel prison cell on a space station at night, low electric light hum, faint air vent, a door closing very far away, continuous', 12, 1, .4, true],
+  'st-celldoor': ['Heavy steel prison cell door unlocked with a clunk, creaking open, then shut again', 2.8, 1, .7],
+  'st-car': ['Inside a large old industrial elevator car climbing fast on a rail, deep electric motor hum, wheels clicking over rail joints, light rattle of metal panels, continuous', 12, 1, .5, true],
+  'st-doors': ['Heavy industrial elevator double doors rolling shut and locking with a clank, then the car lurches into motion', 3, 1, .8],
+  'st-dock': ['Large elevator car braking to a stop and docking with a heavy metal clunk, hiss of air, doors rolling open', 3.2, 1, .8],
+  'st-lander': ['Inside a battered metal cargo lander falling through thick atmosphere, violent wind roar outside, hull shaking and rattling, low rumble, continuous', 12, 1, .5, true]
 };

@@ -15,9 +15,10 @@ const ROOMS = OX ? {
   c4: { x0: -1.3, x1: 1.3, z0: -65, z1: -59, h: 2.8, corr: true },
   bridge: { x0: -5, x1: 5, z0: -73, z1: -65, h: 4.2, strip: 'cold', name: 'Bridge', window: { side: 'z0', a0: -4.2, a1: 4.2, y0: .9, y1: 3.7 } },
 } : ST ? {
-  // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
-  vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
-  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
+  // the Vaults under the forward cap (the Roll on the walls, 06e's room, where Chapter Two stands), her cell, and a spoke lift car. Not connected: she is moved between them
+  roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults' },
+  cell: { x0: 28, x1: 32, z0: -5, z1: 0, h: 3, strip: 'cold', name: 'Cordon cells' },
+  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, noFloor: false, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
   hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'amber', name: 'The Berth Hall', window: { side: 'z0', a0: -5, a1: 5, y0: .1, y1: 9.95 } },

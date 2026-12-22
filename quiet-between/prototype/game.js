@@ -693,9 +693,10 @@ const ROOMS = OX ? {
   c4: { x0: -1.3, x1: 1.3, z0: -65, z1: -59, h: 2.8, corr: true },
   bridge: { x0: -5, x1: 5, z0: -73, z1: -65, h: 4.2, strip: 'cold', name: 'Bridge', window: { side: 'z0', a0: -4.2, a1: 4.2, y0: .9, y1: 3.7 } },
 } : ST ? {
-  // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
-  vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
-  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
+  // the Vaults under the forward cap (the Roll on the walls, 06e's room, where Chapter Two stands), her cell, and a spoke lift car. Not connected: she is moved between them
+  roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults' },
+  cell: { x0: 28, x1: 32, z0: -5, z1: 0, h: 3, strip: 'cold', name: 'Cordon cells' },
+  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, noFloor: false, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
   hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'amber', name: 'The Berth Hall', window: { side: 'z0', a0: -5, a1: 5, y0: .1, y1: 9.95 } },
@@ -4471,15 +4472,15 @@ function stStrike() {
     'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.',
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
     L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
-    { fn: () => { STS.lineMat.color.set(0x2a2e33); SFX.clang(); shake(.2); } },
+    { fn: () => { STS.cutT = G.t; SFX.clang(); shake(.2); } },
     L('RUTH', 'Struck.'),
     'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',
-    { fn: () => { stFade(() => { STS.phase = 'bell'; G.input = true; objective('The cell'); hint(`${KEY.use} · take what she brought`, 6);
+    { fn: () => { stFade(() => { STS.phase = 'bell'; G.cut = false; player.x = 30.6; player.z = -3.9; player.yaw = Math.PI * -.15; camYaw = Math.PI * .85; Object.assign(STS.ruthS, { x: 30.2, z: -1, yaw: Math.PI }); G.input = true; objective('The cell'); hint(`${KEY.use} · take what she brought`, 6);
       say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.')); }); } });
 }
 function stBell() {
   STS.phase = 'given'; G.input = false; tone(1320, 1.4, 'sine', .08); tone(1980, 1, 'sine', .03);
-  const bellM = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, .09, 10), new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .9 })); bellM.position.set(-.17, .02, .14); player.h.parts.spine.add(bellM);
+  STS.bellT = G.t; const bellM = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, .09, 10), new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .9 })); bellM.position.set(-.17, .02, .14); player.h.parts.spine.add(bellM);
   say('His harness bell. Riggers wear them so the crew can hear where they are on the hull.',
     L('TENDER', 'You struck me.'), L('RUTH', 'I struck you so they\'d leave the rest of us alone. One day you\'ll understand it, and you\'ll hate that you do.'),
     L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'),
@@ -4487,7 +4488,7 @@ function stBell() {
 }
 function stFade(fn) { const f = $('flash'); f.style.background = '#000'; f.style.transition = 'opacity .6s'; f.style.opacity = 1; after(() => { fn(); f.style.opacity = 0; after(() => { f.style.background = '#ff2a1a'; f.style.transition = ''; }, 700); }, 700); }
 function stDescent() {
-  stFade(() => { objective(''); });
+  stFade(() => { objective(''); STS.phase = 'lander'; G.gravity = 8.8; $('fuel').style.display = 'none'; for (const e of enemies) e.h.root.visible = false; player.x = -1.2; player.z = -28.6; player.y = 0; player.yaw = Math.PI / 2; camYaw = -Math.PI / 2; });
   say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
     'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
     L('MIRIAM', 'Welcome to the promised land.'),
@@ -4795,7 +4796,7 @@ if (CO) {
 
   // ---------------------------------------------------------------- recorded sound, where there is any (04b): the game's own calls, and the level's
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', 1], thunder: ['thunder', 1], ui: ['ui', 1] });
-  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !/^(ox|bh|hb|fl|mw|st)-/.test(n)); else setTimeout(go, 400); }; go(); }
+  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !/^(ox|bh|hb|fl|mw|st|tg|sp|hu|va|or|dp)-/.test(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', stepAcid = 0; const bed = {}; // loops that run under the level: made once their recording has arrived
   const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const buf_ = AC && REC.buffer(n); if (!buf_ || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = buf_; s.loop = true; g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 12000; s.connect(f).connect(g).connect(AU.sfx); s.start(0, Math.random() * buf_.duration); b = bed[n] = { s, g, f }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .2); };
   function soundTick(dt) { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' ? 1 : 0, st = p.state;
@@ -7045,7 +7046,7 @@ function screensTick(dt) {
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
   for (const [key, r] of Object.entries(ROOMS)) {
-    if (r.corr || r.open || !r.strip || BH) continue; // Chapter Two dresses its own rooms
+    if (r.corr || r.open || !r.strip || BH || ST) continue; // Chapters Two and Four dress their own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
@@ -7478,6 +7479,48 @@ const OXK = OX ? (() => {
   M.glass.opacity = .012;
   return K;
 })() : null;
+// ================================================================ ROOMS THE CITY SHARES: skins for clean indoor places, and the Vaults where the Roll hangs
+// Chapter Two reads Quill onto the Roll here and Chapter Four strikes Tender off it, so it's one room, built once, at x 54..66.
+//   cityMats()                    { mats, rr }: stone, engraved steel, carpet, enamel, cloth, gold, for makeLook({ mats })
+//   rollRoom(K, rr, { slabTop })  the room; answers { newPlate }. The key in ROOMS has to be 'roll'
+const CITY = { ivory: [.7, .62, .49], navy: [.07, .1, .2], walnut: [.27, .125, .06], gold: [.78, .54, .2], black: [.05, .05, .055], ox: [.36, .055, .065], linen: [.82, .77, .68], silver: [.66, .68, .7], bronze: [.3, .21, .13], stone: [.5, .47, .43], dark: [.2, .19, .18] };
+const cityMats = () => { const PI = Math.PI;
+  let sd = 771; const rr = (a = 0, b = 1) => { sd = (sd * 48271) % 2147483647; return a + (b - a) * (sd / 2147483647); };
+  const stoneT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#b9b4aa'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rr() < .5 ? '60,54,48' : '255,250,240'},${rr(.015, .05)})`; g.beginPath(); g.ellipse(rr(0, w), rr(0, h), rr(8, 70), rr(4, 30), rr(0, 3), 0, 7); g.fill(); }
+    for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(${rr() < .6 ? '70,62,54' : '255,252,244'},${rr(.1, .3)})`; g.lineWidth = rr(.6, 2.2); let x = rr(0, w), y = rr(0, h), a = rr(0, 6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { a += rr(-.5, .5); x += Math.cos(a) * 26; y += Math.sin(a) * 26; g.lineTo(x, y); } g.stroke(); }
+    g.fillStyle = 'rgba(20,16,12,.75)'; for (const q of [0, 256]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } });
+  const nameT = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#8d8e8c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${rr() < .5 ? '0,0,0' : '255,255,255'},${rr(.01, .05)})`; g.fillRect(rr(0, w), rr(0, h), rr(40, 300), rr(.5, 2)); } // rolled steel, cut by hand, filled with gold
+    const fam = ['TENDER', 'COLDWRIGHT', 'LEDGER', 'LAMPKEEPER', 'SEALER', 'GAUGE', 'QUILL', 'FERRIER', 'TENDER', 'TENDER']; g.font = '600 21px "Barlow Condensed", "Arial Narrow", serif'; g.textBaseline = 'middle';
+    for (let r = 0; r < 37; r++) for (let c = 0; c < 2; c++) { const t = `${fam[(r * 3 + c * 7) % 10]}  ·  VY ${(r * 8 + c * 3) % 214}`, x = 26 + c * 240, y = 32 + r * 26.6; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, x - 1, y - 1.4); g.fillStyle = '#f2e3b6'; g.fillText(t, x, y); } });
+  const rugT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a1420'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(0,0,0,${rr(.02, .1)})`; g.fillRect(rr(0, w), rr(0, h), 2, 1); } g.fillStyle = '#c79a4a'; for (const x of [10, 20, 232, 243]) g.fillRect(x, 0, x % 20 ? 4 : 2, h); g.strokeStyle = '#c79a4a'; g.lineWidth = 3; for (const y of [64, 192]) { g.beginPath(); g.moveTo(128, y - 46); g.lineTo(168, y); g.lineTo(128, y + 46); g.lineTo(88, y); g.closePath(); g.stroke(); g.beginPath(); g.arc(128, y, 13, 0, 7); g.stroke(); } });
+  // clean paint and polish: the Ox's stains don't belong up here
+  const cleanT = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#e9e7e3'; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(${rr() < .6 ? '40,30,20' : '255,255,255'},${rr(.015, .06)})`; g.fillRect(rr(0, w), rr(-80, h), rr(.6, 2.4), rr(80, 420)); } });
+  const vc = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), mats = { paint: vc({ map: cleanT, roughness: .55, metalness: .08 }), stone: vc({ map: stoneT, roughness: .32, metalness: .12 }), names: vc({ map: nameT, roughness: .42, metalness: .2 }), rug: vc({ map: rugT, roughness: 1, metalness: 0 }), enamel: vc({ roughness: .36, metalness: .06 }), cloth: vc({ roughness: 1, metalness: 0, side: THREE.DoubleSide }), gold: vc({ roughness: .3, metalness: .35 }) };
+  return { mats, rr }; };
+const cityFloor = (K, key, kind, t, cut) => { const { put, at } = K, PI = Math.PI, r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, g = new THREE.PlaneGeometry(w, d, Math.ceil(w / cut), Math.ceil(d / cut)); at(g, (r.x0 + r.x1) / 2, .002, (r.z0 + r.z1) / 2, -PI / 2); const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / 2, P.getZ(i) / 2); put(kind, g, t); };
+const rollRoom = (K, rr) => { const PI = Math.PI, C = CITY, out = {}; const { put, bar, rod, ring, strut, line, at, plate, sign, glow, T } = K, V2 = (a, b) => new THREE.Vector2(a, b), lathe = (p, n, ...a) => at(new THREE.LatheGeometry(p.map(q => V2(...q)), n), ...a), ball = (r, ...a) => at(new THREE.SphereGeometry(r, 10, 7), ...a), bx = (w, h, d, ...a) => at(boxGeo(w, h, d, 2, 0), ...a);
+  // ================================ the Vaults: the Roll
+  { K.room('roll'); cityFloor(K, 'roll', 'stone', [.36, .34, .32], .3); const vault = x => 5 - 1.15 * ((x - 60) / 6) ** 2;
+    { const g = new THREE.PlaneGeometry(12, 14, 26, 26); at(g, 60, 0, -7, PI / 2); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, vault(P.getX(i)) - .02); g.computeVertexNormals(); put('paint', g, C.dark); } for (let k = 0; k < 6; k++) { const z = -.12 - k * 2.752; for (let i = 0; i < 12; i++) put('paint', strut(54 + i, vault(54 + i) - .08, z, 55 + i, vault(55 + i) - .08, z, .22), C.bronze); for (const s of [-1, 1]) { const x = 60 + s * 5.86; put('paint', bx(.26, 3.8, .24, x, 1.9, z), C.bronze); put('gold', bx(.34, .1, .32, x, 3.82, z), C.gold); } }
+    for (const s of ['x0', 'x1', 'z0', 'z1']) K.wall('roll', s, [[.4, C.black], [5, C.dark]], 1.5, .5);
+    // the plates. The one in the middle of the end wall is this year's: nearly bare
+    const slab = (w, x, z, ry, blank) => { const h = 3.24, g = plate(w - .1, h - .1, .22, .02, 1), U = g.attributes.uv, P = g.attributes.position; if (!blank) for (let i = 0; i < U.count; i++) U.setXY(i, P.getX(i) / (w - .1) + .5, P.getY(i) / (h - .1)); const n = [Math.sin(ry) * .09, Math.cos(ry) * .09]; put(blank ? 'paint' : 'names', at(g, x + n[0], .55, z + n[1], 0, ry), blank ? [.34, .33, .31] : [.62, .58, .52]); for (const [bw, bh, dx, dy] of [[w - .02, .07, 0, .02], [w - .02, .07, 0, h], [.06, h, -w / 2 + .04, h / 2], [.06, h, w / 2 - .04, h / 2]]) put('gold', at(boxGeo(bw, bh, .13, 2, 0), x + Math.cos(ry) * dx + n[0] * .7, .5 + dy, z - Math.sin(ry) * dx + n[1] * .7, 0, ry), C.bronze);
+      put('gold', at(boxGeo(w * .5, .05, .05, 2, 0), x + n[0] * 3.4, 3.98, z + n[1] * 3.4, 0, ry), C.gold); glow(at(boxGeo(w * .46, .015, .03, 2, 0), x + n[0] * 3.4, 3.95, z + n[1] * 3.4, 0, ry), 0xffc878, 1.7); };
+    for (let i = 0; i < 7; i++) slab(1.7, 60 + (i - 3) * 1.7, -13.98, 0, i === 3); for (const [x, ry] of [[54.02, PI / 2], [65.98, -PI / 2]]) for (let b = 0; b < 5; b++) for (const q of [-.62, .62]) slab(1.22, x, -1.5 - b * 2.752 + q, ry);
+    // the new one, still bright
+    const plateT = canvasTex(512, 192, (g, w, h) => { g.fillStyle = '#cfc8b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rr() < .5 ? '90,80,60' : '255,255,255'},${rr(.03, .1)})`; g.fillRect(rr(0, w), rr(0, h), rr(30, 200), 1); } g.textAlign = 'center'; g.fillStyle = '#2a2216'; g.font = '700 92px "Barlow Condensed", serif'; g.fillText('QUILL', w / 2, 96); g.font = '600 34px "Barlow Condensed", serif'; g.fillText('TROOPER OF THE CORDON', w / 2, 140); g.fillText('HE STOOD HIS WATCH', w / 2, 176); }, false);
+    out.newPlate = new THREE.Mesh(new THREE.BoxGeometry(1.3, .49, .05), new THREE.MeshStandardMaterial({ map: plateT, color: 0x8a8272, roughness: .3, metalness: .15 })); out.newPlate.position.set(60, 1.75, -13.83); level.add(out.newPlate); for (const [x, y] of [[-.6, .2], [.6, .2], [-.6, -.2], [.6, -.2]]) put('gold', at(new THREE.SphereGeometry(.022, 8, 6), 60 + x, 1.75 + y, -13.8), C.gold);
+    // a step along the foot of it, and what people have left there
+    put('stone', bar(11.6, .2, .36, 60, .1, -13.8), C.stone); for (const s of [-1, 1]) put('stone', bar(.3, .2, 13, 60 + s * 5.84, .1, -7), C.stone);
+    const lantern = (x, y, z, r = 1) => { put('gold', rod(.07 * r, .03, x, y + .015, z), C.gold); put('gold', lathe([[.075 * r, 0], [.05 * r, .05], [.015, .07]], 8, x, y + .22, z), C.gold); for (let i = 0; i < 4; i++) put('gold', bx(.01, .2, .01, x + Math.cos(i * 1.57 + .78) * .06 * r, y + .12, z + Math.sin(i * 1.57 + .78) * .06 * r), C.gold); glow(at(new THREE.SphereGeometry(.034, 8, 6).scale(1, 1.5, 1), x, y + .11, z), 0xffb050, 2.3); };
+    for (const x of [54.7, 55.4, 56.3, 57.3, 58.6, 61.5, 62.7, 63.5, 64.6, 65.2]) lantern(x, .2, -13.78, rr(.85, 1.2)); for (const s of [-1, 1]) for (const z of [-1.9, -4.7, -5.3, -7.4, -10.2, -10.7]) if (rr() < .8) lantern(60 + s * 5.82, .2, z, .9);
+    put('enamel', lathe([[.04, 0], [.045, .1]], 10, 58, .2, -13.76), C.linen); put('metal', bx(.05, .02, .3, 62.1, .215, -13.74, 0, 1.1), T.steel); put('cloth', bx(.12, .05, .2, 56.8, .225, -13.72, 0, .5), T.rubber); put('enamel', lathe([[.04, 0], [.045, .1]], 10, 64, .2, -13.75), [.2, .34, .4]); put('cloth', at(new THREE.ConeGeometry(.07, .12, 4), 57.7, .26, -13.72, 0, .4), C.linen); put('gold', at(new THREE.TorusGeometry(.06, .012, 6, 14), 63.1, .212, -13.72, PI / 2), C.gold);
+    for (const z of [-4.4, -9.2]) { put('gold', strut(60, vault(60), z, 60, 3.7, z, .03), C.gold); put('gold', at(new THREE.TorusGeometry(.42, .03, 7, 30), 60, 3.6, z, PI / 2), C.gold); for (let i = 0; i < 3; i++) put('gold', strut(60, 3.95, z, 60 + Math.cos(i * 2.09) * .42, 3.6, z + Math.sin(i * 2.09) * .42, .015), C.gold); for (let i = 0; i < 8; i++) glow(at(new THREE.SphereGeometry(.03, 7, 5).scale(1, 1.6, 1), 60 + Math.cos(i * .785) * .42, 3.66, z + Math.sin(i * .785) * .42), 0xffc470, 2); }
+    // what the place was built for: pods, stood open and empty since the Waking; and the door
+    for (const x of [55.6, 57.2, 62.8, 64.4]) { const g = new THREE.SphereGeometry(.62, 22, 16, 0, PI * 2, 0, PI); g.scale(1, 1.75, .62); put('paint', at(g, x, 1.3, -.12), T.steel); put('metal', at(new THREE.TorusGeometry(.5, .055, 8, 30).scale(1, 1.75, 1), x, 1.3, -.44), C.bronze); put('metal', at(new THREE.CircleGeometry(.47, 26).scale(1, 1.75, 1), x, 1.3, -.47, 0, PI), [.02, .03, .04]); put('paint', bx(1, .22, .5, x, .11, -.28), C.black); put('metal', bx(.3, .1, .06, x, .3, -.53), C.bronze); }
+    for (const s of [-1, 1]) { put('paint', at(plate(1.1, 2.7, .4, .05), 60 + s * .57, .02, -.02, 0, PI), C.bronze); put('gold', rod(.03, .5, 60 + s * .12, 1.3, -.14), C.gold); put('gold', bx(.16, 2.9, .16, 60 + s * 1.24, 1.45, -.08), C.bronze); } put('gold', bx(2.7, .18, .18, 60, 2.86, -.08), C.bronze); sign('TOUCH THEM. THEY\'D HAVE LIKED THAT.', 60, 3.22, -.05, PI, 2.8, .2, { col: '#d8c08a' });
+    K.done(); lightCone(0xffd8a0, 60, 4.1, -13.2, 1.25, 4, .1); }
+  return out; };
 // ================================================================ THE PATIENT OX, ROOM BY ROOM (built with 06b's kit; seen, never walked into)
 if (OX) { const K = OXK, { T, R, V3, put, bar, rod, ring, strut, line, at, plate, sign, glow, rail, lump } = K, PI = Math.PI;
   const strips = (key, col, k = 1.4) => { const r = ROOMS[key]; for (const x of [r.x0 + .4, r.x1 - .4]) glow(bar(.07, .07, r.z1 - r.z0 - 1, x, r.h - .5, (r.z0 + r.z1) / 2), col, k); };
@@ -7709,7 +7752,7 @@ const makeStreet = (cfg = {}) => {
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
 const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55, capLampPts: [] };
-if (MF || SP || LM || MW) {
+if (MF || SP || LM || MW || ST) { // Struck: the Floor, seen from the lift as it leaves
   MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
@@ -7987,7 +8030,7 @@ if (MF || SP || LM || MW) {
 }
 const _cA = new THREE.Color();
 function meridianTick(dt) {
-  if (!MF && !SP && !LM && !MW) return; if (MW) MER.day = .88; // Midwatch: always the middle of the night
+  if (!MF && !SP && !LM && !MW && !ST || ST && !MER.W.visible) return; if (MW) MER.day = .88; // Midwatch: always the middle of the night
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
   const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
@@ -8006,7 +8049,7 @@ function meridianTick(dt) {
   if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
     if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
-  if (!MW) hemi.intensity = (MF || LM ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
+  if (!MW && !ST) hemi.intensity = (MF || LM ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
   if (MER.lamps) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
   if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
   // ---- lift cars climbing their spokes, four minutes each way
@@ -8913,7 +8956,7 @@ lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
 // some stencilled with the year somebody fixed it. Merged into a few draws per mission.
 { const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
-  if (!BH) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
+  if (!BH && !ST) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
     for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
       let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
       if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
@@ -9501,6 +9544,7 @@ const QB_CTX = {
   get G() { return G; },
   get player() { return player; },
   get enemies() { return enemies; },
+  get bolts() { return bolts; },
   get acidPool() { return acidPool; },
   get MH() { return MH; },
   get USES() { return USES; },
@@ -9524,7 +9568,6 @@ const QB_CTX = {
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
   get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; },
-  get TOUCH() { return TOUCH; },
   get facingVec() { return facingVec; },
   get spark() { return spark; },
   get PUFF_TEX() { return PUFF_TEX; },
@@ -9535,6 +9578,7 @@ const QB_CTX = {
   get spawnEnemy() { return spawnEnemy; },
   get damageEnemy() { return damageEnemy; },
   get hurtPlayer() { return hurtPlayer; },
+  get HOLD() { return HOLD; },
   get E() { return E; },
   get enc() { return enc; },
   get endMission() { return endMission; },
@@ -9587,6 +9631,10 @@ const QB_CTX = {
   get smooth() { return smooth; },
   get SPACE() { return SPACE; },
   get makeLook() { return makeLook; },
+  get CITY() { return CITY; },
+  get cityMats() { return cityMats; },
+  get cityFloor() { return cityFloor; },
+  get rollRoom() { return rollRoom; },
   get MER() { return MER; },
   get LMK() { return LMK; },
   get XS() { return XS; },

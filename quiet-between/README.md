@@ -654,3 +654,13 @@ Same people, route, choices and story; the chapter still runs about two minutes 
 - **Sound** (`43c-lowmarket-sound.js`): 14 sounds, names start `mw-`.
 - **Tender's voice**: groups `midwatch` (60) and `lowmarket` (7). She says every name. "On this side: ..." is put together from single recordings (`REC.chain`), so it's right for whoever you saved.
 - **Phone**: typically 342 draws and 324k triangles in Midwatch.
+
+### Struck, brought up to the same level (22 Dec)
+Same scenes, lines, fight and ending. What changed on screen is where they happen.
+- **The Vaults are one room for two chapters** (`06e-city-rooms.js`: `cityMats`, `cityFloor`, `rollRoom`). Tender is struck from the Roll in the room where Quill was read onto it. Rows of opened chambers down both sides, Quill's plate, a plate of the Midwatch names cut small, and Tender's own line, which gets a score cut through it.
+- **The cell** is a real place now: bunk, basin, a port the size of a plate, days scratched in the wall, light through the door hatch. The bell scene used to play in the Vaults with a line saying it was her cell.
+- **The lift car**: a brass-framed window on the Floor itself (`43`'s drum, lowered as the car climbs), a dial over the doors that reads gravity, straps that hang and then drift, and small things that come off the deck near the top.
+- **The lander**: the last lines play in the same hold with cloud going up past the glass and the others aboard.
+- **Sound**: nine sounds, names start `st-`. Her chains sound on every step; once she has the harness bell, so does that.
+- **Tender's voice**: group `struck`, 17 lines.
+- **Phone**: typically 134 draws and 162k triangles in the lift fight.

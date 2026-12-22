@@ -16,6 +16,8 @@
 
 **And Midwatch and Lowmarket** (22 Dec, same voice): 67 lines (groups `midwatch`, `lowmarket`) and 14 sounds (`mw-`), 442 files in all, 18.3 MB. Not yet listened to, not published. Worth an ear: the single names, above all "Piet." and "Joss.", which are one word long. Wired up in `43c-lowmarket-sound.js`.
 
+**And Struck** (22 Dec, same voice): 17 lines (group `struck`) and 9 sounds (`st-`), 473 files in all, 20.0 MB. Not yet listened to, not published. Worth an ear: "That night she comes to my cell." (a transcriber hears "myself" in both takes), and "Lindqvist".
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.
