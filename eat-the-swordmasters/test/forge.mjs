@@ -7,8 +7,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   const p = await open(b, { save: { tutDone: 1, led: { blades: K, blade: 'penance', m: {}, mast: { needle: { lv: 1, n: 3 }, moon: 4 } } } }); // prettier-ignore
   const r = await p.evaluate(() => {
     const G = __ets,
-      F = G.forge,
-      txt = (s) => document.querySelector(s).innerText;
+      F = G.forge;
     window.G = G;
     G.goto(1, 1);
     adv(60);
@@ -21,8 +20,6 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
       F.reward();
       const c = [...document.querySelectorAll('#rw .pick')];
       card = c.find((q) => q.classList.contains('fuses'));
-      if (!card)
-        F.grow([Object.keys(G.sim.p.mut).length % 2 ? 'long' : 'eye', 'reverb'].filter((m) => !G.sim.p.mut[m]).slice(0, 1));
     }
     return { n, text: card && card.innerText };
   });
