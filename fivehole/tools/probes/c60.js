@@ -1,5 +1,5 @@
 /* v0.60 the couch: two fake pads. P1 on pad 0, P2 on pad 1 against P1. Each skater only moves from its own pad. */
-const GAME='file://'+require('path').resolve(__dirname,'../../index.html');const {chromium}=require('playwright');
+const GAME=process.env.GAME||'file://'+require('path').resolve(__dirname,'../../index.html');const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:960,height:600}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>{const mk=i=>({connected:true,id:'Xbox '+i,index:i,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),timestamp:0});window.__pads=[mk(0),mk(1)];navigator.getGamepads=()=>window.__pads});
 await p.clock.install();await p.goto(GAME);await p.clock.runFor(1500);
@@ -35,11 +35,14 @@ chk('P1 skates from pad 0',mv(p0.a,p1.a)>4,mv(p0.a,p1.a));
 const c2=await p.evaluate(()=>{const c=GM.couch[0].st.IN;return{mx:c.mx,my:c.my}});
 chk('P2 state untouched by pad 0',Math.abs(c2.mx)<.05,c2);
 /* a button on pad 1 is P2's: A while P2 has the puck passes or shoots for P2 */
+/* (the trigger is PASS: the puck has to leave his stick at some point. A mate can send it straight back, so watch the whole time, and start from open play) */
+for(let i=0;i<120&&!(await p.evaluate(()=>GM.phase==='live'&&!GM.foW&&!GM.tie&&GM.P[GM.couch[0].i].st==='skate'));i++)await p.clock.runFor(100);
+await p.evaluate(()=>{window.__left=0;window.__was=0;const s0=stepPuck;stepPuck=function(dt){s0(dt);const c=GM.P[GM.couch[0].i],o=GM.puck.own;if(o===c)__was=1;else if(__was&&(GM.puck.last===c||GM.puck.shooter===c))__left=1}});
 const sh=await p.evaluate(()=>{const c=GM.P[GM.couch[0].i];GM.puck.own=c;GM.puck.x=c.x;GM.puck.z=c.z;__pads[1].buttons[7].pressed=true;__pads[1].buttons[7].value=1;return 1});
 for(let i=0;i<8;i++)await p.clock.runFor(60);
 await p.evaluate(()=>{__pads[1].buttons[7].pressed=false;__pads[1].buttons[7].value=0});for(let i=0;i<8;i++)await p.clock.runFor(60);
 const st=await p.evaluate(()=>{const c=GM.P[GM.couch[0].i];return{own:GM.puck.own===c,shooter:GM.puck.shooter===c||GM.puck.last===c,st:c.st}});
-chk('P2 trigger fires P2 shot',!st.own||st.shooter,st);
+st.left=await p.evaluate(()=>__left);chk('P2 trigger sends the puck from P2',st.left===1,st);
 await p.screenshot({path:process.env.SHOT||'/tmp/c60.png'});/* the tag */
 const tag=await p.evaluate(()=>typeof couchTag==='function'?couchTag(GM.P[GM.couch[0].i]):'n/a');console.log('tag',tag);
 /* run a minute of game with both pads idle and random */
