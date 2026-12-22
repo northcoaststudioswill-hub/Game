@@ -437,6 +437,45 @@ const CHECKS = [
     const s4 = await L(), uo = await p.evaluate(() => +document.getElementById('under').style.opacity);
     if (!(s4.fill > 0.6 && s4.expo > 1.1 && uo < 0.5)) return 'the plunge is too dark ' + J(s4) + ' overlay ' + uo;
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the bomber: device kinds, carrying one, the man, evidence, new set pieces, end screen', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
+    const calm = await p.evaluate(() => { const A = window.__api, R = A.RUN(); return R.bomber === null && R.pieces2.length === 0 && A.BOMBS().length === 0; });
+    if (!calm) return 'a forced test night should roll no bomber, devices or new set pieces';
+    // set pieces: each can be forced, and none may take the last way off
+    await FLOOD.tp(p, 56, 10, 'C'); await wait(p, 300);
+    let r = await p.evaluate(() => { const A = window.__api, G = window.__G(), E = G.ezra, out = {}; out.tilt = A.piece('tilt') && !!A.night2().TILT; A.ff(4); E.x = 56; E.z = 10; out.swim = A.piece('crossSwim') && A.WX().pools.some((q) => q.n2);
+      A.piece('powerRoom'); out.power = A.breaker() && !window.__DECKS[E.deck].powerOut; out.boat = A.piece('boatEarly') && A.holdBoat(); out.way = A.wayOff(); return out; });
+    if (!r.tilt || !r.swim || !r.power || !r.boat || !r.way) return 'set pieces: ' + JSON.stringify(r);
+    await FLOOD.tp(p, 30, 10, 'C'); await wait(p, 300);
+    // devices: a davit, a dud, a chain, and a stair that is never the last way up
+    r = await p.evaluate(() => { const A = window.__api, G = window.__G(); const i = A.device('davit'), bm = A.BOMBS()[i], bt = bm.boat; A.blow(i);
+      const d = A.device('corridor', { near: true, dx: 20, secs: 0.4, dud: true }); A.ff(1.5);
+      const c1 = A.device('corridor', { near: true, dx: 22, secs: 900 }), c2 = A.device('corridor', { near: true, dx: 27, secs: 900 }); A.blow(c1); A.ff(6);
+      const ways = []; for (let n = 0; n < 6; n++) { A.blow(A.device('stair', { near: true })); ways.push(A.wayOff()); }
+      const B = A.BOMBS(); return { boat: bt.failed && bt.seats === 0, dud: B[d].fate, chain: B[c2].chained && B[c2].gone, ways: ways.every(Boolean), jam: A.STAIRS().some((s) => s.jammedOn && s.jammedOn.C) }; });
+    if (!r.boat) return 'a device on a davit did not wreck its boat'; if (r.dud !== 'dud') return 'a dud went off: ' + r.dud; if (!r.chain) return 'no chain reaction'; if (!r.ways || !r.jam) return 'stair devices: jam ' + r.jam + ', way off kept ' + r.ways;
+    // carry a device away from where it was found, then throw another over the side
+    let i = await p.evaluate(() => { const A = window.__api, i = A.device('corridor', { near: true, dx: 1, secs: 900, found: true }), q = A.BOMBS()[i]; window.__G().ezra.x = q.x - 0.7; window.__G().ezra.z = q.z; return i; });
+    await wait(p, 400); await p.keyboard.press('c'); await wait(p, 400);
+    if (!(await p.evaluate((i) => window.__api.BOMBS()[i].held, i))) return 'C did not pick the device up';
+    await FLOOD.tp(p, 50, 1.6, 'A'); await wait(p, 500); await p.keyboard.press('c'); await wait(p, 400);
+    r = await p.evaluate((i) => { const q = window.__api.BOMBS()[i]; return [q.held, q.moved, q.fate]; }, i); if (r.join() !== 'false,true,overboard') return 'device not thrown over the rail: ' + r;
+    // the man: seen walking the wrong way, then grabbed, and he drops a live device
+    await FLOOD.tp(p, 30, 10, 'C'); await wait(p, 300);
+    r = await p.evaluate(() => { const A = window.__api, G = window.__G(), E = G.ezra; let st = false; for (let n = 0; n < 8 && !st; n++) st = A.bomber('against'); if (!st) return { st };
+      const N = A.night2(), e = N.BM.e; N.BM.beat.spd = 0.0001; N.BM.beat.life = 999;
+      const stand = (d) => { for (const o of [[d, 0], [-d, 0], [0, d], [0, -d], [d * 0.7, d * 0.7], [-d * 0.7, d * 0.7], [d * 0.7, -d * 0.7], [-d * 0.7, -d * 0.7]]) { const g = A.gridCell(e.deck, e.x + o[0], e.z + o[1]); E.x = g[0]; E.z = g[1]; if (Math.hypot(E.x - e.x, E.z - e.z) > 0.6 && A.sees(e.x, e.z)) return true; } return false; };
+      stand(3); A.ff(2); const seen = !!N.BM.seen.against; stand(1.2); const n0 = A.BOMBS().length, c = A.confront('drops'); A.ff(2); const B = A.BOMBS();
+      return { st, seen, c, met: G.bomberMet, dropped: B.length === n0 + 1 && B[B.length - 1].kind === 'dropped' && !B[B.length - 1].gone, flee: N.BM.beat && N.BM.beat.kind }; });
+    if (!r.st) return 'the bomber did not appear'; if (!r.seen) return 'Ezra did not notice the man'; if (!r.c || r.met !== 'drops' || !r.dropped) return 'confrontation: ' + JSON.stringify(r);
+    await p.evaluate(() => { const B = window.__api.BOMBS(); B[B.length - 1].dud = true; });
+    // evidence: the marked deck plan
+    await FLOOD.tp(p, 36, 10, 'C'); await p.evaluate(() => { window.__api.device('corridor', { near: true, dx: 5, secs: 900, sealed: true }); window.__api.evidence('plan'); }); await wait(p, 400); await p.keyboard.press('e'); await wait(p, 400);
+    r = await p.evaluate(() => ({ ev: window.__G().evidence, known: window.__api.BOMBS().some((q) => q.known) })); if (r.ev.indexOf('plan') < 0 || !r.known) return 'deck plan not read: ' + JSON.stringify(r);
+    const sheet = await p.evaluate(() => window.__api.sheet());
+    for (const need of ['The man who planted them', 'dropped a device', 'His devices', 'went over the side', 'never fired', 'What the ship did']) if (sheet.indexOf(need) < 0) return 'end screen is missing "' + need + '"';
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

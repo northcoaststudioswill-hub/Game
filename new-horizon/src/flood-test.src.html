@@ -629,6 +629,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     RUN.ayaTrapped = TUT || Math.random() < 0.5;
     if (!TUT) try { localStorage.setItem('nh.lastCast', JSON.stringify(Object.keys(RUN.cast))); } catch (e) {}
     RUN.clues = CLUES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5).map(function (c) { return { c: c, at: c.at[Math.floor(Math.random() * c.at.length)], found: false }; });
+    rollNight2();
   }
 
   // ================= HIDDEN STORIES =================
@@ -1673,6 +1674,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
     placeClues(); placeVaults(); placeDoors(); placeBatteries(); placeAxes(); placeLows(); wxReset(); brainReset(); blastReset(); placeProps(); placeBombs(); nightSetup(); placeAirs(); applyDiff(); crowdAttach(); directorReset(); JETS.forEach(function (J) { if (J.g.parent) J.g.parent.remove(J.g); }); JETS = []; if (DIR.fall && DIR.fall.g.parent) DIR.fall.g.parent.remove(DIR.fall.g); ORDER.forEach(function (k) { DECKS[k].cascading = false; }); G.hold = null; G.drag = null; G.lift = null; G.pick = null; G.towing = null; G.crouch = false; G.crouchK = 0; G.holdKind = null; G.holdK = 0; G.pullT = 0;
+    night2Setup();
     if (TUT) setupDrill();
     else setTimeout(function () { if (G && G.running) think({ bow: 'She\'s going down by the head. Get aft, get up.', stern: 'The stern\'s settling. It\'s coming in from aft.', roll: 'She\'s rolling. Everything wants to go starboard.', 'break': 'Midships. She took it in the middle. Both ends are dry, for now.' }[RUN.sink], true); }, 7000); ORDER.forEach(function (dk) { DECKS[dk].powerOut = false; (DECKS[dk].emerg || []).forEach(function (l) { l.intensity = 0; }); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -1827,6 +1829,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.pick) return;
     if (G.hold && k === 'e') { throwHeld(); return; }
     if (G.hold && (k === 'q' || k === 'c')) { putDown(); if (k === 'q') return; }
+    if (!TUT && bmTap(k)) return;
     var nbm = !TUT && nearBomb(); if (nbm && k === 'e') { shoutBomb(nbm); return; }
     var nc = nearClue(); if (nc && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); readClue(nc); return; }
     if (k === 'e' && p && p.state === 'pocket' && dist(p, G.ezra) < 1.5) { p.state = 'towed'; G.towing = p; G.pullT = 1.2; endPlea(p, 'saved'); say(p.name, 'Grabs your collar with both hands.'); return; }
@@ -2663,6 +2666,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     ORDER.forEach(function (k) { var U = DECKS[k].holdU; if (!U) return; for (var j = hi[k] || 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); });
     rrTick(dt); cwTick(dt); atrTick(dt); wideTick(E); detailTick(G.t); bombsTick(dt); blastFireTick(dt); nightTick(dt); inflowTick(dt); airsTick(dt); if ((G.lodT = (G.lodT || 0) - dt) <= 0) { G.lodT = 0.4; crowdLod(); } directorTick(dt); jetsTick(dt); ceilingTick(dt);
+    night2Tick(dt);
   }
   // ---- the rising room
   function rrTick(dt) {
@@ -3079,7 +3083,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var E = G.ezra, opts = ['lights', 'pipe', 'ceiling'].filter(function (k) { return !DIR.used[k + E.deck]; });
     if (depthAt(E.deck, E.x, G.t, E.z) > 0.2 || a >= 2) opts.push('surge');
     if (!opts.length) opts = ['surge', 'pipe'];
+    opts = opts.concat(night2Opts());
     var k = opts[Math.floor(Math.random() * opts.length)]; DIR.used[k + E.deck] = 1; bigMoment(0.4);
+    if (night2Director(k)) return;
     if (k === 'lights') lightsCascade(E.deck, true);
     else if (k === 'pipe') pipeBurst();
     else if (k === 'ceiling') ceilingFall();
@@ -3186,9 +3192,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return g;
   }
   function placeBombs() {
-    BOMBS.forEach(function (b) { if (b.g.parent) b.g.parent.remove(b.g); if (b.smoke && b.smoke.parent) b.smoke.parent.remove(b.smoke); }); BOMBS = [];
+    BOMBS.forEach(function (b) { if (b.g.parent) b.g.parent.remove(b.g); if (b.smoke && b.smoke.parent) b.smoke.parent.remove(b.smoke); if (b.heap && b.heap.parent) b.heap.parent.remove(b.heap); }); BOMBS = [];
     if (TUT) return; var forcedN = null; try { forcedN = localStorage.getItem('nh.testBombs'); } catch (e) {}
-    var n = forcedN != null ? +forcedN : (RUN.forced ? 0 : 1 + Math.floor(Math.random() * 4)); if (!n) return;
+    var n = forcedN != null ? +forcedN : (RUN.forced ? 0 : RUN.bombN || 1 + Math.floor(Math.random() * 4)); if (!n) return;
     var spots = bombSpots().sort(function () { return Math.random() - 0.5; }), used = [];
     for (var i = 0; i < spots.length && BOMBS.length < n; i++) {
       var s = spots[i]; if (used.some(function (u) { return u.dk === s.dk && Math.abs(u.x - s.x) < 14; })) continue; used.push(s);
@@ -3196,6 +3202,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       BOMBS.push({ dk: s.dk, x: s.x, z: s.z, where: s.where, well: s.well, g: g, t: T_START + 25 + Math.random() * (BREAK + 50 - T_START - 25), found: false, gone: false, tickT: 0 });
     }
     BOMBS.sort(function (a, b) { return a.t - b.t; });
+    bombKinds();
   }
   // the tick: a dry click you can hear through a wall or two, faster as it gets close to going
   function tickSnd(v, hi) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(), now = AC.currentTime; o.type = 'square'; o.frequency.value = hi ? 2400 : 1700; f.type = 'bandpass'; f.frequency.value = hi ? 2600 : 1800; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.09 * v, now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 0.06); }
@@ -3204,10 +3211,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!BOMBS.length || TUT) return; var E = G.ezra, t = G.t;
     BOMBS.forEach(function (b) {
       if (b.gone) { if (b.smokeT > 0) smokeTick(b, dt); return; }
+      if (bombPre(b, dt)) return;
       var left = b.t - t, d = b.dk === E.deck ? Math.hypot(E.x - b.x, E.z - b.z) : 99;
       b.g.userData.led.visible = (Math.floor(performance.now() / (left < 15 ? 160 : 600)) % 2) === 0;
       // ticking: within earshot on this deck; quicker as it gets near
-      if (d < 11) { b.tickT -= dt; if (b.tickT <= 0) { b.tickT = left < 10 ? 0.22 : (left < 30 ? 0.45 : 0.9); if (nhaOn()) NH_AUDIO.tick3d(b.dk, b.x, b.z, left < 10); else tickSnd(Math.max(0.15, 1 - d / 11), left < 10); }
+      if (d < 11) { b.tickT -= dt; if (b.tickT <= 0) { b.tickT = tickGap(b); if (nhaOn()) NH_AUDIO.tick3d(b.dk, b.x, b.z, devSecs(b) < 9); else tickSnd(Math.max(0.15, 1 - d / 11), devSecs(b) < 9); }
         if (!b.heard && d < 9) { b.heard = 1; think(['Ticking. Under the water noise. Something is ticking.', 'What is that? That clicking. That\'s not the ship.'][Math.floor(Math.random() * 2)], true); } }
       if (!b.found && d < 1.7) { b.found = true; G.bombsFound = (G.bombsFound || 0) + 1; G.shake = Math.max(G.shake, 0.3); say('A device', 'Wires taped to a tin box, a red light blinking. Not part of the ship. You can\'t stop it. Get people away from it.'); var dl = DISTRUST.filter(function (l) { return !BR.said[l]; })[0]; if (dl) { BR.said[dl] = 1; setTimeout(function () { if (G && G.running) think(dl, true); }, 3200); } }
       if (left <= 0) blowBomb(b);
@@ -3219,7 +3227,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var E = G.ezra, n = 0; say('Ezra', ['GET BACK! There\'s a bomb- get AWAY from here!', 'Everybody out! OUT! Move!'][Math.floor(Math.random() * 2)]); G.shake = Math.max(G.shake, 0.2);
     G.ents.forEach(function (e) { if (!alive(e) || e.deck !== b.dk || e.carried || G.followers.indexOf(e) >= 0 || e.family || e.state === 'pinned' || e.state === 'trapped' || e.state === 'pocket') return; if (Math.hypot(e.x - b.x, e.z - b.z) > 12) return;
       e.flee = { x: b.x, z: b.z, t: 7 + Math.random() * 3 }; e.prevState = e.state === 'flee' ? e.prevState : e.state; e.state = 'flee'; n++; if (Math.random() < 0.4) bark(e, ['A bomb?! WHERE?', 'Run! RUN!', 'Oh god- oh god-'][Math.floor(Math.random() * 3)], true); });
-    G.warned = (G.warned || 0) + n; b.warned = true;
+    G.warned = (G.warned || 0) + n; b.warned = true; G.bombAlarm = { dk: b.dk, x: b.x, z: b.z, t: G.t };
   }
   function fleeState(e, dt, spdN) {
     var F = e.flee; F.t -= dt; var dx = e.x - F.x, dz = e.z - F.z, l = Math.hypot(dx, dz) || 1;
@@ -3228,6 +3236,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // the blast
   function blowBomb(b) {
+    if (blowPre(b)) return;
     b.gone = true; if (b.g.parent) b.g.parent.remove(b.g); var E = G.ezra, D = DECKS[b.dk], here = b.dk === E.deck, d = here ? Math.hypot(E.x - b.x, E.z - b.z) : 99, near = Math.max(0, 1 - d / 26);
     G.bombsGone = (G.bombsGone || 0) + 1; G.bombLog = (G.bombLog || []).concat([b.where + ' on ' + D.name.split(' · ')[1]]);
     // felt through the whole hull; seen and suffered on its deck
@@ -3241,7 +3250,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else if (de < 8) knockDown(e, (e.x - b.x) / (de || 1) * 4, (e.z - b.z) / (de || 1) * 4, 3, 2.4); });
     // what it does to the ship: chosen by where it was
     var fx = [];
-    if (b.well) fx.push('stair'); var hull = b.z < 4 || b.z > 16 || b.dk === 'E' || b.dk === 'D'; if (hull) fx.push('breach');
+    if (b.well) fx.push('stair'); var hull = b.dk !== 'A' && (b.z < 4 || b.z > 16 || b.dk === 'E' || b.dk === 'D'); if (hull) fx.push('breach');
     if (G.doors.some(function (dr) { return dr.dk === b.dk && Math.abs(dr.x - b.x) < 9; })) fx.push('door');
     if (Math.random() < 0.45) fx.push('fire'); if (Math.random() < 0.5) fx.push('wall');
     fx.push('wreck');
@@ -3257,6 +3266,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // lamps near the blast die
     D.lamps.forEach(function (L) { if (!L.dead && Math.hypot(L.x - b.x, (L.z || 10) - b.z) < 7) killLamp(L); });
     recomputeFlows(); if (typeof bigMoment === 'function') bigMoment(here ? 0.9 : 0.3);
+    blowPost(b, here, d);
   }
   // a stairwell choked with wreckage after a blast (same look as the night's jam)
   function jamWellAt(w, k) {
@@ -3276,6 +3286,526 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     b.smokeT -= dt; var P = b.smoke.geometry.attributes.position, H = DECKS[b.dk].H - 0.2;
     for (var i = 0; i < P.count; i++) { var v = b.smokeV[i]; v[0] *= 1 - dt * 0.6; v[2] *= 1 - dt * 0.6; v[1] *= 1 - dt * 0.8; P.setXYZ(i, P.getX(i) + v[0] * dt, Math.min(H, P.getY(i) + v[1] * dt), P.getZ(i) + v[2] * dt); }
     P.needsUpdate = true; b.smoke.material.opacity = 0.5 * Math.min(1, b.smokeT / 6); if (b.smokeT <= 0 && b.smoke.parent) b.smoke.parent.remove(b.smoke);
+  }
+
+  // ================= THE BOMBER, HIS DEVICES AND THE NIGHT'S NEW SET PIECES (night2) =================
+  // Everything here is rolled per night (rollNight2) and none of it is promised. A man planted the bombs: on some nights
+  // you glimpse him, find what he left behind, or get a hand on him; on others you never see him. Devices come in kinds
+  // (stair, corridor, engine room, davit, watertight door), some are duds, some speed up, some drown; you can warn people,
+  // carry one away, put it in the water or throw it over the side. The director gets six more set pieces. Test hooks are on
+  // window.__api (night2Api). Flags other systems can read: G.bomber {deck,x,z,vis,beat}, G.bombAlarm, G.crush, G.lightsBack.
+  var BM = { e: null }, EVID = [], N2 = { log: [], pieces: {} }, PANEL = null, CRUSH = null, TILT = null, BOMB_ID = 0;
+  function rndOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuf(a) { return a.slice().sort(function () { return Math.random() - 0.5; }); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function deckLabel(dk) { return (DECKS[dk].name.split(' · ')[1] || DECKS[dk].name).toLowerCase(); }
+  function cellXZ(c) { return [((c % GW) + 0.5) * CS, (((c / GW) | 0) + 0.5) * CS]; }
+  function paceK() { return RUN.pace || 0.4; }
+  // is there still a way up to the boat deck from where Ezra stands? Stairs and walls only: deep water can be swum.
+  // the nearest cell of the walking grid: stairwells and door sills are not on it
+  function gridCell(dk, x, z) {
+    var D = DECKS[dk], c0 = cellOf(x, z); if (D.lab[c0] !== 0) return c0; var ci = c0 % GW, cj = (c0 / GW) | 0, best = c0, bd = 1e9;
+    for (var j = Math.max(0, cj - 8); j <= Math.min(GH - 1, cj + 8); j++) for (var i = Math.max(0, ci - 8); i <= Math.min(GW - 1, ci + 8); i++) { var c = i + j * GW, dd = (i - ci) * (i - ci) + (j - cj) * (j - cj); if (D.lab[c] !== 0 && dd < bd) { bd = dd; best = c; } }
+    return best;
+  }
+  function wayOff(dk0, x0, z0) {
+    var E = G.ezra, q = [[dk0 || E.deck, gridCell(dk0 || E.deck, x0 == null ? E.x : x0, z0 == null ? E.z : z0)]], seen = {};
+    while (q.length) {
+      var cur = q.shift(), dk = cur[0]; if (dk === 'A') return true; if (seen[dk + ':' + cur[1]]) continue; seen[dk + ':' + cur[1]] = 1;
+      // a blast fire burns out in a minute or two: it is in the way, not the end of the way, so it is left out here
+      var D0 = DECKS[dk], kb = D0.blocked, nb = new Uint8Array(kb); for (var bi = 0; bi < nb.length; bi++) if (nb[bi] >= 95) nb[bi] = 0;
+      D0.blocked = nb; var dd = bfs(D0, [cur[1]]), up = upFrom(dk); D0.blocked = kb;
+      stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk) || !s.at[up]) return; var p = s.at[dk], c = cellOf(p[0], p[1]);
+        if (dd[c] >= 0) q.push([up, gridCell(up, s.at[up][0], s.at[up][1])]); });
+    }
+    return false;
+  }
+  // do something that blocks a route; take it back if it would leave no way off the ship
+  // the same question asked from Ezra and from the middle of every corridor below the boat deck, so a route is never
+  // judged only from wherever he happens to be shut in at that moment
+  function waySnap() { var out = [wayOff()]; ['E', 'D', 'C', 'B'].forEach(function (dk) { DECKS[dk].cors.forEach(function (c) { out.push(wayOff(dk, c[0] + c[2] / 2, c[1] + c[3] / 2)); }); }); return out; }
+  function wayLost(s0) { var s1 = waySnap(); return s0.some(function (ok, i) { return ok && !s1[i]; }); }
+  function guarded(apply, undo) { var s0 = waySnap(); apply(); recomputeFlows(); if (wayLost(s0)) { undo(); recomputeFlows(); return false; } return true; }
+  function unjamWell(st, dk) { if (st.jammedOn) st.jammedOn[dk] = false; for (var i = JAMS.length - 1; i >= 0; i--) { var j = JAMS[i]; if (j.k === dk && j.wid === st.id) { var c = DECKS[dk].coll, ci = c.indexOf(j.c); if (ci >= 0) c.splice(ci, 1); if (j.g.parent) j.g.parent.remove(j.g); JAMS.splice(i, 1); } } }
+  function n2log(k, text) { N2.log.push({ k: k, t: G.t, text: text }); }
+
+  // ---------- tonight's rolls ----------
+  var BM_LOOKS = [
+    { tag: 'a steward in a white jacket', o: { style: 'work', uniform: true, cloth: 0xE8E4DA, pants: 0x1D1D24 } },
+    { tag: 'a man in a grey coat', o: { style: 'coat', cloth: 0x5A5E66, pants: 0x2A2A30 } },
+    { tag: 'a man in a brown suit', o: { style: 'suit', cloth: 0x5A4632, tie: 0x2A3A2A, pants: 0x4A3A2A } },
+    { tag: 'a stoker in blue overalls', o: { style: 'work', overalls: 0x3A4A62, pants: 0x3A4A62, cloth: 0x4A4232, extras: ['rolled'] } },
+    { tag: 'a man in a galley apron', o: { style: 'work', cloth: 0x8A8A84, pants: 0x2A2A30, extras: ['rolled', 'apron'], apronColor: 0xC8C4BA } },
+    { tag: 'a man in a green jacket', o: { style: 'coat', cloth: 0x2E4A3A, pants: 0x3A3A34 } }
+  ];
+  var N2_PIECES = ['tilt', 'stairTear', 'crossSwim', 'powerRoom', 'boatEarly', 'crush'];
+  function rollNight2() {
+    var tb = lsGet('nh.testBomber'), tp = lsGet('nh.testPieces2'), off = TUT || RUN.forced;
+    RUN.bomber = null;
+    if (!TUT && (!off || tb)) {
+      var lastLook = +(lsGet('nh.lastBomberLook') || -1), li = Math.floor(Math.random() * BM_LOOKS.length); if (li === lastLook) li = (li + 1) % BM_LOOKS.length;
+      RUN.bomber = { look: li, beats: shuf(['against', 'case', 'leaves', 'watches']).slice(0, rndOf([0, 0, 1, 1, 1, 2, 2, 3])), evid: shuf(['case', 'wire', 'detonator', 'plan']).slice(0, rndOf([0, 0, 1, 1, 2, 3])), bold: Math.random() < 0.6, outcome: rndOf(['runs', 'drops', 'struggle', 'crowd']), first: 15 + Math.random() * 70 };
+      if (tb) { RUN.bomber.beats = tb === 'none' ? [] : tb.split(','); RUN.bomber.evid = tb === 'none' ? [] : ['case', 'wire', 'detonator', 'plan']; RUN.bomber.bold = true; RUN.bomber.first = 2; }
+      try { localStorage.setItem('nh.lastBomberLook', String(li)); } catch (e) {}
+    }
+    // how many devices, and how touchy they are
+    RUN.bombN = off ? 0 : rndOf([1, 2, 2, 3, 3, 4, 5]); RUN.dudP = 0.06 + Math.random() * 0.14; RUN.rushP = 0.15 + Math.random() * 0.3;
+    // the new set pieces: two to four of the six, each with its own moment and its own odds. Leans away from last night's.
+    var lastP = []; try { lastP = JSON.parse(lsGet('nh.lastPieces2') || '[]'); } catch (e) {}
+    var pool = shuf(N2_PIECES.filter(function (k) { return lastP.indexOf(k) < 0; })).concat(shuf(N2_PIECES.filter(function (k) { return lastP.indexOf(k) >= 0; })));
+    RUN.pieces2 = off ? [] : pool.slice(0, 2 + Math.floor(Math.random() * 3)).map(function (k) { return { k: k, t: T_START + 25 + Math.random() * (BREAK - T_START - 45), p: 0.5 + Math.random() * 0.4 }; });
+    if (tp != null && !TUT) RUN.pieces2 = tp ? tp.split(',').map(function (k) { return { k: k, t: T_START + 4, p: 1 }; }) : [];
+    if (!off) try { localStorage.setItem('nh.lastPieces2', JSON.stringify(RUN.pieces2.map(function (q) { return q.k; }))); } catch (e) {}
+  }
+
+  // ---------- devices: kinds, traits, carrying ----------
+  function addDevice(kind, o) {
+    var g = bombMesh(); g.position.set(o.x, 0, o.z); g.rotation.y = Math.random() * 6.28; DECKS[o.dk].group.add(g);
+    var b = { dk: o.dk, x: o.x, z: o.z, where: o.where, well: o.well || null, g: g, t: o.t, found: !!o.found, gone: false, tickT: 0, kind: kind, door: o.door || null, boat: o.boat || null, dud: !!o.dud, rush: !!o.rush, sealed: !!o.sealed, id: ++BOMB_ID, dk0: o.dk };
+    BOMBS.push(b); return b;
+  }
+  // where a device of a given kind would sit. near: [dk, x, z] keeps it close to that point (tests, the bomber's own work)
+  function deviceSpot(kind, near) {
+    var E = G.ezra, o = null;
+    if (kind === 'davit') { var lb0 = lastBoat(), bs = BOATS.filter(function (b) { return b !== lb0 && !b.failed && b.seats > 0 && G.t < b.time - 12; }), bt = bs.length ? rndOf(bs) : BOATS[0]; o = { dk: 'A', x: bt.x + 2.3, z: bt.z + (bt.side === 'P' ? 0.5 : -0.5), where: 'the davit of ' + bt.name, boat: bt }; }
+    else if (kind === 'wtdoor') { var ds = G.doors.filter(function (d) { return !near || d.dk === near[0]; }); if (!ds.length) ds = G.doors; if (!ds.length) return null; var dr = rndOf(ds); o = { dk: dr.dk, x: dr.x + (Math.random() < 0.5 ? 0.7 : -0.7), z: (dr.z0 + dr.z1) / 2 + (Math.random() - 0.5) * 0.8, where: 'a watertight door', door: dr }; }
+    else if (kind === 'stair') { var ws = []; STAIRWELLS.forEach(function (w) { w.decks.forEach(function (dk) { if (dk !== 'A' && (!near || dk === near[0])) ws.push([w, dk]); }); }); if (!ws.length) return null; var wk = rndOf(ws); o = { dk: wk[1], x: wk[0].xn - wk[0].dir * 0.9, z: wk[0].zc + (Math.random() - 0.5), where: 'the foot of the ' + (wk[0].id === 'S-G' ? 'grand staircase' : 'stairs'), well: wk[0] }; }
+    else if (kind === 'engine') { var rs = DECKS.E.rooms.filter(function (r) { return (DECKS.E.sealed || []).indexOf(r[0]) < 0; }), r = rndOf(rs); o = { dk: 'E', x: r[2] + 0.6 + Math.random() * (r[4] - 1.2), z: r[3] + 0.6 + Math.random() * (r[5] - 1.2), where: r[1] }; }
+    else { var dk = near ? near[0] : rndOf(['B', 'C', 'D']), cs = DECKS[dk].cors, c = rndOf(cs);
+      if (kind === 'room') { var rr = DECKS[dk].rooms.filter(function (q) { return (DECKS[dk].sealed || []).indexOf(q[0]) < 0 && (!near || Math.abs(q[2] + q[4] / 2 - near[1]) < 22); }); if (rr.length) { var q2 = rndOf(rr); o = { dk: dk, x: q2[2] + 0.6 + Math.random() * (q2[4] - 1.2), z: q2[3] + 0.6 + Math.random() * (q2[5] - 1.2), where: q2[1] }; } }
+      if (!o) o = { dk: dk, x: near ? near[1] : c[0] + 1 + Math.random() * (c[2] - 2), z: near ? near[2] : c[1] + 0.25 + Math.random() * 0.3, where: dk === 'C' ? 'the cabin corridor' : 'the corridor' }; }
+    var p = { x: o.x, z: o.z, r: 0.2, deck: o.dk }; collide(p); o.x = p.x; o.z = p.z; return o;
+  }
+  function moveDevice(b, o) { if (b.g.parent) b.g.parent.remove(b.g); DECKS[o.dk].group.add(b.g); b.g.position.set(o.x, 0, o.z); b.dk = b.dk0 = o.dk; b.x = o.x; b.z = o.z; b.where = o.where; b.well = o.well || null; b.door = o.door || null; b.boat = o.boat || null; }
+  // called at the end of placeBombs: name each device's kind, move a few to the special places, hand out traits
+  function bombKinds() {
+    BOMBS.forEach(function (b) { b.id = ++BOMB_ID; b.dk0 = b.dk; b.kind = b.well ? 'stair' : b.dk === 'E' ? 'engine' : /corridor/.test(b.where) ? 'corridor' : 'room'; if (b.kind === 'corridor' && b.dk === 'C') b.where = 'the cabin corridor'; });
+    // test nights keep their devices exactly where and what they were: none drowns, none is a dud
+    if (TUT || RUN.forced || lsGet('nh.testBombs') != null) { BOMBS.forEach(function (b) { b.sealed = true; }); return; }
+    var took = {};
+    BOMBS.forEach(function (b) {
+      var r = Math.random(), k = r < 0.16 && !took.davit ? 'davit' : r < 0.36 && !took.wtdoor && G.doors.length ? 'wtdoor' : r < 0.5 && !took.engine && b.kind !== 'engine' ? 'engine' : null;
+      if (k) { var o = deviceSpot(k); if (o) { took[k] = 1; moveDevice(b, o); b.kind = k; if (k === 'davit') b.t = Math.max(T_START + 30, Math.min(b.t, o.boat.time - 8 - Math.random() * 25)); } }
+      b.dud = Math.random() < RUN.dudP; b.rush = Math.random() < RUN.rushP; b.sealed = Math.random() < 0.35;
+    });
+    BOMBS.sort(function (a, b) { return a.t - b.t; });
+  }
+  // seconds of real time left on a device's clock, and the gap between ticks: it never stops getting quicker
+  function devSecs(b) { return (b.t - G.t) / paceK() / (b.rushing ? 2.6 : 1); }
+  function tickGap(b) { return Math.max(0.09, Math.min(0.9, devSecs(b) / 45)); }
+  function fizzle(b, why) {
+    b.gone = true; b.fate = why; if (G.devHeld === b) { G.devHeld = null; b.held = false; }
+    if (why === 'dud') { b.g.userData.led.visible = false; if (b.g.parent !== DECKS[b.dk].group) { if (b.g.parent) b.g.parent.remove(b.g); DECKS[b.dk].group.add(b.g); b.g.position.set(b.x, 0, b.z); b.g.scale.setScalar(1); } } else if (b.g.parent) b.g.parent.remove(b.g);
+    var E = G.ezra, near = b.dk === E.deck && Math.hypot(E.x - b.x, E.z - b.z) < 9; G.bombsFailed = (G.bombsFailed || 0) + 1;
+    if (near) { pop(); if (why === 'dud') { sparks(b.dk, b.x, b.z, 6); think(['It clicked. Nothing. Nothing happened.', 'A dud. He got one wrong.'][Math.floor(Math.random() * 2)], true); } else if (why === 'drowned') think('The ticking stopped. The water got into it.', true); }
+  }
+  // per-device work before the old tick logic. Returns true when the device needs nothing more this frame.
+  function bombPre(b, dt) {
+    var E = G.ezra;
+    if (b.held) { b.dk = E.deck; b.x = E.x; b.z = E.z; if (E.m.rd || G.over) devPut(true); }
+    var dep = depthAt(b.dk, b.x, G.t, b.z);
+    if (!b.held && !b.wetRoll && dep > 0.9) { b.wetRoll = 1; if (!b.sealed && Math.random() < 0.5) { fizzle(b, 'drowned'); return true; } }
+    if (b.rush && !b.rushing && b.dk === E.deck && Math.hypot(E.x - b.x, E.z - b.z) < 5) { b.rushing = 1; b.tickT = 0; if (b.found || b.heard) think(['It\'s getting faster. Why is it getting FASTER?', 'The ticking changed. It knows I\'m here.'][Math.floor(Math.random() * 2)], true); }
+    if (b.rushing) b.t -= dt * paceK() * 1.6;
+    return false;
+  }
+  function nearDev(r) { var E = G.ezra, best = null, bd = r || 1.6; BOMBS.forEach(function (b) { if (b.gone || b.held || !b.found || b.dk !== E.deck) return; var d = Math.hypot(E.x - b.x, E.z - b.z); if (d < bd) { bd = d; best = b; } }); return best; }
+  function devPick(b) {
+    var E = G.ezra; G.devHeld = b; b.held = true; b.moved = true; b.from = b.where; if (b.g.parent) b.g.parent.remove(b.g); E.m.fig.add(b.g); b.g.position.set(0, 0.92, 0.3); b.g.rotation.set(0, 0, 0); b.g.scale.setScalar(0.9);
+    try { NH_ANIM.play(E.m, 'pickup'); } catch (e) {} if (b.rush && !b.rushing) { b.rushing = 1; b.tickT = 0; }
+    think(b.rushing ? 'It\'s ticking faster in my hands. Move. MOVE.' : ['Don\'t drop it. Don\'t run. Don\'t drop it.', 'Away from the stairs. Away from people. Water, or the rail.'][Math.floor(Math.random() * 2)], true);
+  }
+  function devPut(fell) {
+    var E = G.ezra, b = G.devHeld; if (!b) return; var f = E.m.fig.rotation.y; G.devHeld = null; b.held = false; if (b.g.parent) b.g.parent.remove(b.g);
+    b.dk = E.deck; var p = { x: E.x + Math.sin(f) * 0.6, z: E.z + Math.cos(f) * 0.6, r: 0.2, deck: b.dk }; collide(p); b.x = p.x; b.z = p.z; DECKS[b.dk].group.add(b.g); b.g.position.set(b.x, 0, b.z); b.g.scale.setScalar(1);
+    // what it sits next to now decides what it wrecks
+    b.well = null; STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(b.dk) >= 0 && Math.hypot(w.xn - w.dir * 0.9 - b.x, w.zc - b.z) < 2.6) b.well = w; });
+    b.door = G.doors.filter(function (d) { return d.dk === b.dk && Math.abs(d.x - b.x) < 2; })[0] || null; b.boat = b.dk === 'A' ? BOATS.filter(function (bt) { return Math.hypot(bt.x - b.x, bt.z - b.z) < 4; })[0] || null : null;
+    b.where = 'where you left it'; if (b.gone) return;
+    if (b.dk === 'A' && (b.z < 2.6 || b.z > 17.4) && !fell) { splash('A', b.x, b.z, 20, 1); fizzle(b, 'overboard'); say('Ezra', 'You swing it over the rail. It turns once in the air and the sea takes it.'); think('One less. One less.', true); return; }
+    var dep = depthAt(b.dk, b.x, G.t, b.z);
+    if (dep > 0.45) { b.wetRoll = 1; splash(b.dk, b.x, b.z, 16, 0.8); if (!b.sealed && Math.random() < 0.65) { fizzle(b, 'flooded'); if (!fell) think('Under. Stay under. ...It stopped. It STOPPED.', true); } else if (!fell) think('Still ticking. Under the water, still ticking. It\'s sealed.', true); }
+  }
+
+  // ---------- what a blast does beyond the old list ----------
+  function blowPre(b) {
+    if (b.held) { var E = G.ezra; G.devHeld = null; b.held = false; b.inHands = true; b.dk = E.deck; b.x = E.x + 0.3; b.z = E.z; }
+    if (b.dud) { fizzle(b, 'dud'); return true; }
+    b._ok0 = waySnap(); b._jams = JAMS.length; return false;
+  }
+  function blowPost(b, here, d) {
+    var E = G.ezra, D = DECKS[b.dk]; b.fate = 'blew'; b.blewAt = G.t; if (JAMS.length > b._jams && b.well) JAMS[JAMS.length - 1].wid = b.well.id;
+    if (b.inHands) { G.breath = Math.max(0.05, G.breath - 0.35); }
+    // the davit: the boat beside it is finished
+    var bt = b.boat || (b.dk === 'A' ? BOATS.filter(function (q) { return Math.hypot(q.x - b.x, q.z - b.z) < 5; })[0] : null);
+    if (bt && !bt.failed && bt !== lastBoat()) { bt.failed = true; bt.wrecked = true; bt.seats = 0; bt.mesh.rotation.z = 0.5; bt.mesh.position.y = bt.baseY - 0.5; b.took = bt.name; if (E.deck === 'A') { say('Boat deck', bt.name + ' hangs in splinters from one davit. Nobody is leaving in that.'); think('He went for the boats. He went for the BOATS.', true); } else say('Somewhere above', 'A blast on the boat deck. Screaming, then the sound of something heavy hitting the sea.'); }
+    // the engine rooms: the generators go, so the lights go early below
+    if (b.dk === 'E' || b.kind === 'engine') { ['E', 'D'].forEach(function (k) { if (!DECKS[k].powerOut && !DECKS[k].open) lightsCascade(k, false); }); if (RUN.powerDeck) RUN.powerAt = Math.min(RUN.powerAt, G.t + 4); b.dark = true; }
+    // a watertight door: half the time it is blown clean off instead of welded shut
+    if (b.door && Math.random() < 0.5) { var dr = b.door; dr.forced = true; dr.blown = true; if (dr.stuck) { dr.stuck = false; unblock(dr.dk, dr.tag); } dr.cowardT = 0; b.doorOff = true; if (here && d < 14) think('The door\'s gone. Nothing will hold the water back on this deck now.', true); }
+    // the cabin corridor: the partitions are thin, it always opens something
+    if (b.kind === 'corridor' && !b.moved) { if (Math.random() < 0.6) blowWall(b.dk, b.x + 1.5, b.z); }
+    if (b.leftBy && BM.seen && BM.seen.leaves && here) { think('That room. He came out of that room. I watched him walk away from it.', true); bmNote('leftblew', 'The room you saw him leave was ' + b.where + '. It blew.'); }
+    // chain reaction: a device close enough to feel this one goes soon after
+    BOMBS.forEach(function (o) { if (o === b || o.gone || o.chained) return; var i0 = ORDER.indexOf(o.dk), i1 = ORDER.indexOf(b.dk), dd = Math.hypot(o.x - b.x, o.z - b.z);
+      if ((i0 === i1 && dd < 18) || (Math.abs(i0 - i1) === 1 && dd < 7)) { o.chained = true; o.t = Math.min(o.t, G.t + (1.2 + Math.random() * 2.6) * paceK()); b.chainN = (b.chainN || 0) + 1; } });
+    // never the last way up: if this blast shut it, something gives
+    recomputeFlows();
+    if (wayLost(b._ok0)) {
+      G.doors.forEach(function (dr2) { if (dr2.dk === b.dk && dr2.stuck && dr2.cowardT > 9000 && Math.abs(dr2.x - b.x) < 9) { dr2.forced = true; dr2.stuck = false; dr2.cowardT = 0; unblock(dr2.dk, dr2.tag); } }); recomputeFlows();
+      if (wayLost(b._ok0) && b.well) { var st = STAIRS.filter(function (s) { return s.id === b.well.id; })[0]; if (st && JAMS.length > b._jams) { st.jammedOn[b.dk] = false; var j = JAMS.pop(); if (j) { var c = DECKS[j.k].coll, ci = c.indexOf(j.c); if (ci >= 0) c.splice(ci, 1); if (j.g.parent) j.g.parent.remove(j.g); } b.spared = true; } recomputeFlows(); }
+    }
+  }
+
+  // ---------- the man himself ----------
+  function bmNote(key, text) { BM.notes = BM.notes || []; if (BM.noteKeys[key]) return; BM.noteKeys[key] = 1; BM.notes.push(text); }
+  function bmLook() { return BM_LOOKS[RUN.bomber ? RUN.bomber.look : 0]; }
+  function bmMake() {
+    if (BM.e) return BM.e; var L = bmLook();
+    var o = Object.assign({ id: 'stranger', name: 'A man', skin: SKIN[Math.floor(Math.random() * SKIN.length)], hair: rndOf([0x2A1C14, 0x1A1410, 0x5A4A3A, 0x8A8A88]), hairStyle: 'short', gait: 'brisk', beard: Math.random() < 0.4 }, L.o);
+    var e = { id: 'stranger', name: 'A man', role: L.tag, deck: 'C', x: 20, z: 10, vx: 0, vz: 0, r: 0.28, state: 'go', deepT: 0, phase: Math.random() * 6, trail: [], traits: [], vis: false, suspect: true };
+    e.m = personMesh(o, 1.02); var cs = new THREE.Mesh(BOX, mat(0x3A2A1A)); cs.scale.set(0.12, 0.3, 0.42); cs.position.set(0.27, 0.45, 0.04); e.m.fig.add(cs); e.caseMesh = cs; e.m.root.visible = false; BM.e = e; return e;
+  }
+  function bmShow(dk, x, z, withCase) { var e = bmMake(); if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = dk; DECKS[dk].group.add(e.m.root); e.x = x; e.z = z; e.vx = e.vz = 0; e.trail.length = 0; collide(e); e.vis = true; e.hasCase = !!withCase; e.caseMesh.visible = !!withCase; e.m.root.visible = true; e.m.root.position.set(e.x, 0, e.z); }
+  function bmHide() { var e = BM.e; if (!e) return; e.vis = false; e.m.root.visible = false; if (e.m.root.parent) e.m.root.parent.remove(e.m.root); BM.beat = null; G.bomber = { vis: false }; }
+  // a cell at a walking distance from Ezra between a and b metres; ahead = toward the way out (he then walks back against it)
+  function bmCell(a, b, ahead) {
+    var E = G.ezra, D = DECKS[E.deck], c0 = gridCell(E.deck, E.x, E.z), dd = bfs(D, [c0]), F = G.flows[E.deck], out = [];
+    for (var c = 0; c < dd.length; c += 3) { var m = dd[c] * CS; if (dd[c] < 0 || m < a || m > b) continue; var p = cellXZ(c); if (depthAt(E.deck, p[0], G.t, p[1]) > 0.7) continue; if (ahead && F && !(F[c] >= 0 && F[c] < F[c0])) continue; out.push(c); }
+    return out.length ? cellXZ(rndOf(out)) : null;
+  }
+  // walk one step along a distance field: sign -1 downhill (toward its source), +1 uphill (away from it)
+  function bmWalk(e, field, sign, spd, dt) {
+    var D = DECKS[e.deck], c = cellOf(e.x, e.z), best = c, bv = field ? field[c] : -1; if (!field || bv < 0) { e.vx = e.vz = 0; return false; }
+    [c + 1, c - 1, c + GW, c - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && field[n] >= 0 && canStep(D, c, n) && (field[n] - bv) * sign > 0) { bv = field[n]; best = n; } });
+    if (best === c) { e.vx = e.vz = 0; return false; } var p = cellXZ(best); moveToward(e, p[0], p[1], spd, dt); collide(e); return true;
+  }
+  var BM_THINK = {
+    against: ['That man. Everyone is going up and he is walking down. Carrying something.', 'Who walks TOWARD the water? With a case?'],
+    'case': ['He put that case down like it was glass. Then he just left it.', 'Nobody leaves a case behind tonight. Nobody sets one down that gently.'],
+    leaves: ['He came out of that room and shut the door behind him. Tonight. Who shuts a door tonight?', 'He walked out of there calm. Not running. Checking his watch.'],
+    watches: ['There\'s a man on the landing. Not moving. Watching the stairs like he\'s counting.', 'He\'s just standing there. Looking at his watch. Looking at us.']
+  };
+  var BM_NOTE = { against: 'walking the wrong way, toward the water, carrying a case', 'case': 'setting a case down by the wall and walking away from it', leaves: 'coming out of a room and closing the door behind him', watches: 'standing on a landing, watching the stairs and his watch' };
+  function bmBeatStart(kind) {
+    var E = G.ezra, dk = E.deck, e, p, i; if (['B', 'C', 'D'].indexOf(dk) < 0 || G.climb || G.cine || G.cap) return false;
+    if (kind === 'against' || kind === 'case') {
+      // he starts out of sight along the way and comes toward Ezra: against the crowd, past him, and on toward the water
+      p = bmCell(11, 17, true) || bmCell(11, 17, false); if (!p) return false; bmShow(dk, p[0], p[1], true); e = BM.e;
+      BM.beat = { kind: kind, t: 0, approach: true, spawnF: bfs(DECKS[dk], [gridCell(dk, p[0], p[1])]), field: null, sign: -1, spd: 1.7, life: kind === 'case' ? 14 + Math.random() * 6 : 32 + Math.random() * 10 };
+    } else if (kind === 'leaves') {
+      // a doorway Ezra can see from where he stands: the man steps out of it, pulls the door to, and walks off with the others
+      var ddE = bfs(DECKS[dk], [gridCell(dk, E.x, E.z)]), Fl = G.flows[dk], pickL = null; if (!Fl) return false;
+      var famR = DECKS[RUN.fam[1]].rooms.filter(function (r) { return r[0] === RUN.fam[0]; })[0], famRoom = famR ? famR[1] : '';
+      var cors = DECKS[dk].cors, doorOf = function (bx, bz) { var bc = -1, bd2 = 64; for (var ci = 0; ci < Fl.length; ci++) { if (Fl[ci] < 0 || ddE[ci] < 0) continue; var pc = cellXZ(ci); if (!cors.some(function (q) { return pc[0] > q[0] && pc[0] < q[0] + q[2] && pc[1] > q[1] && pc[1] < q[1] + q[3]; })) continue; var dq2 = (pc[0] - bx) * (pc[0] - bx) + (pc[1] - bz) * (pc[1] - bz); if (dq2 < bd2) { bd2 = dq2; bc = ci; } }
+        if (bc < 0) return null; var m = ddE[bc] * CS, pp = cellXZ(bc); return m > 5 && m < 15 && Math.hypot(pp[0] - E.x, pp[1] - E.z) > 4.5 && Math.hypot(pp[0] - E.x, pp[1] - E.z) < 13 && sees(dk, E.x, E.z, pp[0], pp[1]) ? pp : null; };
+      BOMBS.forEach(function (q) { if (pickL || q.gone || q.found || q.dk !== dk || q.kind !== 'room' || /landing|atrium|promenade|hall/i.test(q.where)) return; var dp = doorOf(q.x, q.z); if (dp) pickL = [q, dp]; });
+      for (i = 0; i < 6 && !pickL; i++) { var o = deviceSpot('room', [dk, E.x + (Math.random() - 0.5) * 30, E.z]); if (!o || /corridor|landing|atrium|promenade|hall/i.test(o.where) || o.where === famRoom) continue; var dp2 = doorOf(o.x, o.z); if (dp2) { o.t = G.t + 30 + Math.random() * 60; o.sealed = true; var nbl = addDevice('room', o); nbl.late = true; pickL = [nbl, dp2]; } }
+      if (!pickL) return false; pickL[0].leftBy = true; bmShow(dk, pickL[1][0], pickL[1][1], false); BM.beat = { kind: kind, t: 0, field: Fl, sign: -1, spd: 1.9, life: 14 + Math.random() * 6, b: pickL[0] };
+    } else if (kind === 'watches') {
+      // a landing Ezra can actually walk to and see: not behind the chained service door
+      var ddw = bfs(DECKS[dk], [gridCell(dk, E.x, E.z)]), spots = [];
+      stairsOn(dk).forEach(function (s) { if (s.locked) return; var q = s.at[dk], w2 = STAIRWELLS.filter(function (w) { return w.id === s.id; })[0], c2 = gridCell(dk, w2 ? w2.xn - w2.dir * 1.8 : q[0] + (Math.random() - 0.5) * 1.6, q[1] + (Math.random() - 0.5) * 0.8), m = ddw[c2] * CS, sp = cellXZ(c2);
+        if (ddw[c2] >= 0 && m > 7.5 && m < 30 && Math.hypot(sp[0] - E.x, sp[1] - E.z) > 7.5 && Math.hypot(sp[0] - q[0], sp[1] - q[1]) < 4.5 && depthAt(dk, sp[0], G.t, sp[1]) < 0.5) spots.push([sp, q]); });
+      if (!spots.length) return false; var pick = rndOf(spots), sp2 = pick[0], q2 = pick[1]; bmShow(dk, sp2[0], sp2[1], Math.random() < 0.5); BM.beat = { kind: kind, t: 0, life: 22 + Math.random() * 14, hold: true, at: q2 };
+    } else return false;
+    BM.beatN = (BM.beatN || 0) + 1; return true;
+  }
+  // can one point see another along the deck? Walks the grid between them: walls, shut doors and fires block it.
+  function sees(dk, x0, z0, x1, z1) {
+    var D = DECKS[dk], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2), prev = cellOf(x0, z0);
+    for (var i = 1; i <= n; i++) { var c = cellOf(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (c === prev) continue; var df = Math.abs(c - prev);
+      if ((i * 0.2 < 1.3 || (n - i) * 0.2 < 1.3) && (D.lab[c] === 0 || D.lab[prev] === 0)) { prev = c; continue; } // an end standing in a stair mouth, off the grid
+      if (df === 1 || df === GW) { if (!canStep(D, prev, c)) return false; }
+      else { var m1 = prev + ((c % GW) - (prev % GW)), m2 = c - ((c % GW) - (prev % GW)); if (!((canStep(D, prev, m1) && canStep(D, m1, c)) || (canStep(D, prev, m2) && canStep(D, m2, c)))) return false; }
+      prev = c; }
+    return true;
+  }
+  function bmSeen() { var k = BM.beat.kind; if (BM.seen[k]) return; BM.seen[k] = BM.beat.b || 1; G.bomberSeen = (G.bomberSeen || 0) + 1; think(rndOf(BM_THINK[k]), true); bmNote('saw' + k, 'You saw ' + bmLook().tag + ' ' + BM_NOTE[k] + ' on the ' + deckLabel(BM.e.deck) + '.'); }
+  function bmRun(note) { var e = BM.e, E = G.ezra; BM.beat = { kind: 'flee', t: 0, field: bfs(DECKS[e.deck], [cellOf(E.x, E.z)]), sign: 1, spd: 4.5, life: 7 }; if (note) bmNote('ran', note); }
+  function bmTick(dt) {
+    var E = G.ezra, e = BM.e, R = RUN.bomber; if (!R) return;
+    if (!BM.beat) {
+      if (BM.done || !BM.queue.length || G.t > BREAK + 10) return; BM.cd -= dt; if (BM.cd > 0) return; BM.cd = 6;
+      if (bmBeatStart(BM.queue[0])) { BM.queue.shift(); BM.cd = 45 + Math.random() * 90; } else if ((BM.tries = (BM.tries || 0) + 1) > 30) { BM.queue.shift(); BM.tries = 0; }
+      return;
+    }
+    var B = BM.beat; B.t += dt; if (e.deck !== E.deck) { bmHide(); return; }
+    var d = Math.hypot(e.x - E.x, e.z - E.z); G.bomber = { deck: e.deck, x: e.x, z: e.z, vis: true, beat: B.kind };
+    if (G.bmFight) return;
+    if (B.kind !== 'flee' && d < 14 && B.t > 0.8 && !BM.seen[B.kind] && sees(e.deck, E.x, E.z, e.x, e.z)) bmSeen();
+    if (B.hold) { e.vx = e.vz = 0; e.m.fig.rotation.y = Math.atan2(E.x - e.x, E.z - e.z); if (d < 6.5 || B.t > B.life) { B.hold = false; B.kind2 = 'up'; B.leave = 1.6; if (d < 6.5 && BM.seen.watches) think('He saw me coming and went up the stairs. Not hurrying.', true); } }
+    else if (B.leave) { B.leave -= dt; moveToward(e, B.at[0], B.at[1], 2.2, dt); if (B.leave <= 0) { bmHide(); return; } }
+    else if (B.stop) { e.vx = e.vz = 0; e.m.fig.rotation.y = Math.atan2(E.x - e.x, E.z - e.z) + 2.4; }
+    else {
+      if (B.approach) { // toward Ezra until they pass (or, with the case, until he is in plain view), then on
+        if ((B.reT = (B.reT || 0) - dt) <= 0) { B.reT = 0.6; B.field = bfs(DECKS[e.deck], [gridCell(E.deck, E.x, E.z)]); } B.sign = -1;
+        if (B.kind === 'against' ? d < 2.4 : (d < 8 && BM.seen[B.kind])) { B.approach = false; if (B.kind === 'against') { B.field = B.spawnF; B.sign = 1; } else { B.stop = true; B.life = Math.min(B.life, B.t + 1.4); } } }
+      if (!bmWalk(e, B.field, B.sign, B.spd, dt) && B.t > 1.5 && B.kind !== 'case' && !B.approach) { if (d > 7) { bmHide(); return; } }
+    }
+    // the case goes down by the wall and becomes tonight's newest device
+    if (B.kind === 'case' && e.hasCase && B.t > B.life) { e.hasCase = false; e.caseMesh.visible = false; var w = null; STAIRWELLS.forEach(function (sw) { if (sw.decks.indexOf(e.deck) >= 0 && Math.hypot(sw.xn - sw.dir * 0.9 - e.x, sw.zc - e.z) < 3) w = sw; });
+      var nb = addDevice(w ? 'stair' : 'corridor', { dk: e.deck, x: e.x + 0.3, z: e.z, where: w ? 'the foot of the stairs' : (e.deck === 'C' ? 'the cabin corridor' : 'the corridor'), well: w, t: G.t + 28 + Math.random() * 60, rush: Math.random() < 0.3 }); nb.late = true; nb.byHim = true; B.planted = nb; B.approach = false; B.stop = false; B.field = B.spawnF; B.sign = -1; B.spd = 2.3; B.life = 99; B.t2 = 12; }
+    if (B.t2 != null) { B.t2 -= dt; if ((B.t2 <= 0 && d > 7) || B.t2 < -14) { bmHide(); return; } }
+    if (B.kind === 'flee' && (d > 15 || B.t > B.life)) { bmHide(); return; }
+    if (B.kind !== 'flee' && !B.hold && !B.leave && (B.t > B.life + 10 || (B.t > 4 && d > 20))) { bmHide(); return; }
+    if (depthAt(e.deck, e.x, G.t, e.z) > 0.9) { bmHide(); return; }
+    // a careful man: on some nights he will not let you get near him
+    if (!R.bold && B.kind !== 'flee' && d < 4.5 && BM.seen[B.kind]) { bmRun('He saw you looking at him, and he ran.'); BM.done = true; think('He RAN. Why would he run from ME?', true); }
+  }
+  function bmNear() { var e = BM.e, E = G.ezra; return e && e.vis && BM.beat && BM.beat.kind !== 'flee' && !G.bmFight && e.deck === E.deck && Math.hypot(e.x - E.x, e.z - E.z) < 1.9 ? e : null; }
+  // face to face. A short scuffle, never a fight to win: he runs, drops what he carries, tears loose, or melts into the crowd.
+  function confront(kind) {
+    var e = BM.e, E = G.ezra; if (!e || !e.vis) return false; kind = kind || RUN.bomber.outcome;
+    BM.met = kind; G.bomberMet = kind; BM.done = true; G.bmFight = { kind: kind, t: 0, dur: /^struggle/.test(kind) ? 2.4 : 0.9, ex: E.x, ez: E.z }; e.vx = e.vz = 0;
+    e.m.fig.rotation.y = Math.atan2(E.x - e.x, E.z - e.z); E.m.fig.rotation.y = Math.atan2(e.x - E.x, e.z - E.z); G.shake = Math.max(G.shake, 0.5); buzz([80, 40, 80]); bark(e, rndOf(['Let go.', 'Get your hands off me.', 'You don\'t understand.']), true); e.talkT = 1.2;
+    think(rndOf(['His hands are steady. Everyone\'s hands are shaking but his.', 'Oil and almonds. He smells like the thing in the wall.']), true); bigMoment(0.5); return true;
+  }
+  function fightTick(dt) {
+    var F = G.bmFight, e = BM.e, E = G.ezra; if (!F) return; F.t += dt;
+    if (F.t < F.dur) { var a = Math.sin(F.t * 16) * 0.06; E.x = F.ex + a; E.z = F.ez; E.vx = E.vz = 0; e.x += Math.sin(F.t * 13) * 0.004; G.shake = Math.max(G.shake, 0.35); if (/^struggle/.test(F.kind) && Math.random() < dt * 3) { try { NH_ANIM.play(E.m, 'flinch'); } catch (er) {} } return; }
+    G.bmFight = null; var k = F.kind, dx = (E.x - e.x) || 0.1, dz = E.z - e.z, l = Math.hypot(dx, dz) || 1, live = BOMBS.filter(function (b) { return !b.gone && !b.dud && !b.held; });
+    if (k === 'struggle') k = Math.random() < 0.5 ? 'struggleWin' : 'struggleLose';
+    if (k === 'runs') {
+      // he bolts, and whatever was next goes early
+      var nx = live.sort(function (a2, b2) { return a2.t - b2.t; })[0]; if (nx) { nx.t = Math.min(nx.t, G.t + (10 + Math.random() * 12) * paceK()); nx.early = true; }
+      bmRun(); bmNote('met', 'You got a hand on his sleeve. He tore free and ran.' + (nx ? ' Something went off not long after.' : '')); think('He looked at his watch. Then he ran. He looked at his WATCH.', true);
+    } else if (k === 'drops') {
+      // what he was carrying lands at your feet, already running
+      e.hasCase = false; e.caseMesh.visible = false; var nb = addDevice('dropped', { dk: e.deck, x: (e.x + E.x) / 2, z: (e.z + E.z) / 2 + 0.3, where: 'where he dropped it', t: G.t + (9 + Math.random() * 5) * paceK(), found: true }); nb.late = true; nb.byHim = true; nb.heard = 1; G.bombsFound = (G.bombsFound || 0) + 1;
+      bmRun(); bmNote('met', 'You grabbed him and he dropped a device at your feet, already ticking.'); think('It\'s TICKING. It\'s right here and it\'s ticking.', true);
+    } else if (k === 'struggleWin') {
+      // you come away with the thing in his fist: one of his devices will never get its signal
+      var cut = live.filter(function (b) { return !b.late; }); cut = cut.length ? rndOf(cut) : null; if (cut) { cut.dud = true; cut.cut = true; }
+      bmRun(); G.evidence.push('trigger'); bmNote('met', 'You fought him for what was in his hand and came away with it: a brass trigger on a cut wire.' + (cut ? ' One device never fired.' : '')); think('A switch. Wires cut. Whatever this was for, it\'s dead now.', true);
+    } else if (k === 'struggleLose') {
+      knockDown(E, dx / l * 3, dz / l * 3, 2.5, 1.6); bmRun(); bmNote('met', 'You fought him. He put you on the deck and walked away.'); setTimeout(function () { if (G && G.running) think('Strong. Calm. He wasn\'t even breathing hard.', true); }, 1800);
+    } else {
+      // gone among the others: nothing changes but what Ezra knows
+      var crowd = G.ents.filter(function (c) { return alive(c) && c.deck === e.deck && Math.hypot(c.x - e.x, c.z - e.z) < 7; }).length;
+      if (crowd >= 2) bmHide(); else bmRun(); bmNote('met', 'You had him by the coat. He slipped it and was gone among the others.'); think('Gone. One more frightened face in a hundred. He could be anyone now.', true);
+    }
+  }
+
+  // ---------- what he left behind ----------
+  var EVID_NAME = { 'case': 'An open case', wire: 'Wire', detonator: 'A brass plunger', plan: 'A deck plan' };
+  function evidMesh(kind) {
+    var g = new THREE.Group(), glint = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFE8B0 })); glint.position.y = 0.2; g.add(glint);
+    if (kind === 'case') { var b = new THREE.Mesh(BOX, mat(0x3A2A1A)); b.scale.set(0.44, 0.1, 0.3); b.position.y = 0.05; g.add(b); var lid = new THREE.Mesh(BOX, mat(0x3A2A1A)); lid.scale.set(0.44, 0.3, 0.03); lid.position.set(0, 0.2, -0.16); lid.rotation.x = -0.3; g.add(lid); var foam = new THREE.Mesh(BOX, mat(0x8A8A7A)); foam.scale.set(0.4, 0.02, 0.26); foam.position.y = 0.11; g.add(foam); }
+    else if (kind === 'wire') { var w = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 5, 14), mat(0xA8322A)); w.rotation.x = Math.PI / 2; w.position.y = 0.02; g.add(w); var w2 = new THREE.Mesh(BOX, mat(0xA8322A)); w2.scale.set(0.5, 0.012, 0.012); w2.position.set(0.3, 0.015, 0.05); g.add(w2); }
+    else if (kind === 'detonator') { var c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), mat(0xC79A3E)); c.rotation.z = Math.PI / 2; c.position.y = 0.035; g.add(c); var k = new THREE.Mesh(BOX, mat(0x2A2620)); k.scale.set(0.05, 0.05, 0.05); k.position.set(0.1, 0.035, 0); g.add(k); }
+    else { var pl = new THREE.Mesh(BOX, mat(0xD8D0B8)); pl.scale.set(0.42, 0.008, 0.3); pl.position.y = 0.01; g.add(pl); for (var i = 0; i < 4; i++) { var x = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: 0xB02018 })); x.scale.set(0.035, 0.004, 0.035); x.position.set(-0.15 + Math.random() * 0.3, 0.017, -0.1 + Math.random() * 0.2); g.add(x); } }
+    return g;
+  }
+  function placeEvid(kind, at) {
+    var o = at ? { dk: at[0], x: at[1], z: at[2] } : null;
+    if (!o && kind === 'wire') { var b = rndOf(BOMBS.filter(function (q) { return !q.gone && q.dk !== 'A' && q.dk !== 'E'; })); if (b) { o = { dk: b.dk, x: b.x + (Math.random() < 0.5 ? -4 : 4), z: b.z + (Math.random() - 0.5) * 2, b: b }; } }
+    if (!o) { var dk = rndOf(['B', 'C', 'D']), c = rndOf(DECKS[dk].cors); o = { dk: dk, x: c[0] + 1 + Math.random() * (c[2] - 2), z: c[1] + 0.3 + Math.random() * (c[3] - 0.6) }; }
+    var p = { x: o.x, z: o.z, r: 0.25, deck: o.dk }; collide(p); var g = evidMesh(kind); g.position.set(p.x, 0, p.z); g.rotation.y = Math.random() * 6.28; DECKS[o.dk].group.add(g);
+    var ev = { kind: kind, dk: o.dk, x: p.x, z: p.z, g: g, b: o.b || null, found: false }; EVID.push(ev); return ev;
+  }
+  function nearEvid() { var E = G.ezra, r = null; EVID.forEach(function (ev) { if (!ev.found && ev.dk === E.deck && Math.hypot(ev.x - E.x, ev.z - E.z) < 1.4) r = ev; }); return r; }
+  function readEvid(ev) {
+    ev.found = true; if (ev.g.parent) ev.g.parent.remove(ev.g); G.evidence.push(ev.kind); try { NH_ANIM.play(G.ezra.m, 'pickup'); } catch (e) {}
+    var live = BOMBS.filter(function (b) { return !b.gone; }), txt, th;
+    if (ev.kind === 'case') { var n = BOMBS.filter(function (b) { return !b.byHim || b.kind !== 'dropped'; }).length; txt = 'A workman\'s case, open and empty. Grey foam inside with ' + n + (n === 1 ? ' shape' : ' shapes') + ' cut out of it.'; th = n > 1 ? 'Count the holes. ' + n + '. He carried ' + n + ' of them aboard.' : 'One hole in the foam. One more of them, somewhere.'; bmNote('evcase', 'An open case with ' + n + (n === 1 ? ' shape' : ' shapes') + ' cut in the foam: how many devices he brought.'); }
+    else if (ev.kind === 'wire') { var b = ev.b && !ev.b.gone ? ev.b : null; if (b) b.known = true; txt = 'A coil of bell wire and a stripped end.' + (b ? ' It runs off along the skirting, toward ' + b.where + '.' : ' Whatever it ran to is gone.'); th = b ? 'It goes somewhere. Follow it, or get everyone away from where it goes.' : 'Cut clean. He had time. He wasn\'t afraid.'; bmNote('evwire', 'A coil of wire' + (b ? ' that led toward ' + b.where + ' on the ' + deckLabel(b.dk) + '.' : '.')); }
+    else if (ev.kind === 'detonator') { var cut = live.filter(function (q) { return !q.dud && !q.late && !q.held; }); cut = cut.length && Math.random() < 0.4 ? rndOf(cut) : null; if (cut) { cut.dud = true; cut.cut = true; } txt = 'A brass plunger with two terminals, dropped in a hurry. Still warm from a hand.'; th = 'He dropped this. He was HERE. Minutes ago.'; bmNote('evdet', 'A dropped plunger, still warm.' + (cut ? ' Without it, one device never fired.' : '')); }
+    else { live.forEach(function (q) { q.known = true; }); var pl = live.slice(0, 4).map(function (q) { return q.where + ' (' + deckLabel(q.dk) + ')'; }); txt = 'A deck plan torn from the passenger guide. Red crosses in pencil' + (pl.length ? ': ' + pl.join('; ') + '.' : ', every one of them already gone.'); th = 'He planned this with a pencil. Sitting down. With a pencil.'; bmNote('evplan', 'A deck plan marked with red crosses' + (pl.length ? ': ' + pl.join('; ') + '.' : '.')); }
+    say(EVID_NAME[ev.kind], txt); setTimeout(function () { if (G && G.running) think(th, true); }, 2600);
+  }
+
+  // ---------- six more set pieces for the director ----------
+  // 1. the corridor tips: everything loose goes down its length, and so does everybody
+  function pieceTilt() {
+    var E = G.ezra, dk = E.deck; if (dk === 'A' || TILT) return false; var dir = Math.random() < 0.5 ? -1 : 1, n = 0;
+    TILT = { dk: dk, dir: dir, t: 0, dur: 3.4 };
+    PROPS.forEach(function (p) { if (p.dk !== dk || p.held || p.heavy || p.fly || Math.abs(p.x - E.x) > 30 || (NH_GFX.tier <= 1 && n >= 6)) return; n++; p.fly = true; p.hitIds = null; p.y = 0.1; p.vx = dir * (3.5 + Math.random() * 3.5); p.vy = 1.2 + Math.random() * 1.6; p.vz = (Math.random() - 0.5) * 1.5; p.spin = (Math.random() - 0.5) * 8; });
+    G.ents.forEach(function (e) { if (alive(e) && e.deck === dk && !e.carried && !e.family && Math.abs(e.x - E.x) < 22 && e.state !== 'pinned' && e.state !== 'trapped' && e.state !== 'pocket' && Math.random() < 0.4) knockDown(e, dir * (2.5 + Math.random() * 2), (Math.random() - 0.5), 2.2, 2 + Math.random() * 1.5); });
+    G.shake = Math.max(G.shake, 1.3); creakBig(); setTimeout(creakBig, 700); G.wideT = Math.max(G.wideT || 0, 2); crowdReact(true);
+    think(rndOf(['The whole corridor just tipped. Everything\'s coming down it.', 'She\'s standing on her end. Hold on to something. HOLD ON.']), true); n2log('tilt', 'The ' + deckLabel(dk) + ' tipped along its length and everything loose went down it.'); return true;
+  }
+  function tiltTick(dt) {
+    if (!TILT) return; var T = TILT, E = G.ezra; T.t += dt; var k = Math.sin(Math.min(1, T.t / T.dur) * Math.PI), push = T.dir * 2.4 * k * dt;
+    if (E.deck === T.dk && !E.m.rd && !G.climb) { E.x += push * (G.brace ? 0.3 : 1); collide(E); }
+    G.ents.forEach(function (e) { if (alive(e) && e.deck === T.dk && !e.carried && !e.m.rd && e.state !== 'pinned' && e.state !== 'trapped' && e.state !== 'pocket' && e.state !== 'hiding') { e.x += push * 0.8; collide(e); } });
+    if (T.t >= T.dur) TILT = null;
+  }
+  // 2. a stair tears off the bulkhead with people on it
+  function pieceStairTear() {
+    var E = G.ezra, dk = E.deck, cand = [];
+    STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(dk) < 0) return; var st = STAIRS.filter(function (s) { return s.id === w.id; })[0]; if (!st || st.locked || !stairGoesUp(st, dk)) return; var fx = w.xn - w.dir * 0.9, dq = Math.hypot(fx - E.x, w.zc - E.z); if (dq < 3 || dq > 24 || (E.x > w.x0 - 1 && E.x < w.x1 + 1 && E.z > w.z0 - 1 && E.z < w.z1 + 1)) return; cand.push([w, st, fx]); });
+    if (!cand.length) return false; var c = rndOf(cand), w = c[0], st = c[1];
+    var ok = guarded(function () { st.jammedOn = st.jammedOn || {}; st.jammedOn[dk] = true; jamWellAt(w, dk); JAMS[JAMS.length - 1].wid = st.id; }, function () { unjamWell(st, dk); });
+    if (!ok) return false; var hit = 0;
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== dk || e.carried) return; var de = Math.hypot(e.x - c[2], e.z - w.zc); if (de < 4 || (e.x > w.x0 && e.x < w.x1 && e.z > w.z0 && e.z < w.z1)) { if (e.stairGo) e.stairGo = null; knockDown(e, -w.dir * (2 + Math.random() * 2), (Math.random() - 0.5) * 2, 2.5, 2.5 + Math.random()); e.stairFell = true; hit++; } });
+    for (var i = 0; i < 5; i++) sparks(dk, c[2] + (Math.random() - 0.5) * 2, w.zc + (Math.random() - 0.5) * 2, 20); boom(); creakBig(); G.shake = Math.max(G.shake, 1.2); G.wideT = Math.max(G.wideT || 0, 2); crowdReact(true);
+    think(rndOf(['The stair came off the wall. With people ON it.', 'It just folded. The whole flight just folded up.']), true); say(st.name, 'The flight tears off its bolts and folds into the well.');
+    n2log('stairTear', 'The ' + st.name.toLowerCase() + ' tore away on the ' + deckLabel(dk) + (hit ? ' with ' + hit + (hit > 1 ? ' people' : ' person') + ' on it.' : '.')); return true;
+  }
+  // 3. the cross-passage ahead fills to the ceiling: swim it, or find another way
+  function pieceCrossSwim() {
+    var E = G.ezra, dk = E.deck, D = DECKS[dk], F = G.flows[dk]; if (dk === 'A' || !F || WX.pools.some(function (p) { return p.kind === 'breach' && p.n2; })) return false;
+    var c = cellOf(E.x, E.z); if (F[c] < 0) return false;
+    for (var s = 0; s < 16; s++) { var best = c, bv = F[c]; [c + 1, c - 1, c + GW, c - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && F[n] >= 0 && F[n] < bv && canStep(D, c, n)) { bv = F[n]; best = n; } }); if (best === c) break; c = best; }
+    var p = cellXZ(c); if (Math.hypot(p[0] - E.x, p[1] - E.z) < 5) return false;
+    var cor = D.cors.filter(function (q) { return p[0] > q[0] && p[0] < q[0] + q[2] && p[1] > q[1] && p[1] < q[1] + q[3]; })[0], z0 = cor && cor[3] < 5 ? cor[1] : p[1] - 2, z1 = cor && cor[3] < 5 ? cor[1] + cor[3] : p[1] + 2;
+    var pool = addPool({ dk: dk, x0: p[0] - 3.5, z0: Math.max(0.6, z0), x1: p[0] + 3.5, z1: Math.min(19.4, z1), mode: 'fill', lvl: 0.25, kind: 'breach', target: 2.0 }); pool.n2 = true;
+    WX.flows.push({ dk: dk, x: p[0], z: p[1], radial: 1.4, r: 3.5, life: 25 }); for (var i = 0; i < 5; i++) splash(dk, p[0] + (Math.random() - 0.5) * 3, p[1], 24, 1.6); hiss(); creakBig(); G.shake = Math.max(G.shake, 0.8);
+    think(rndOf(['The passage ahead is filling. To the ceiling. I\'ll have to swim it.', 'A seam just opened up ahead. That\'s the way out and it\'s going under.']), true); n2log('crossSwim', 'A passage on the ' + deckLabel(dk) + ' flooded to the ceiling and had to be swum.'); return true;
+  }
+  // 4. the breaker panel: bring a dark deck's lights back for a while, or leave it alone
+  function panelMake(dk, x, z) {
+    if (PANEL && PANEL.g.parent) PANEL.g.parent.remove(PANEL.g); var g = new THREE.Group(), bx = new THREE.Mesh(BOX, mat(0x4A4E54)); bx.scale.set(0.5, 0.7, 0.14); bx.position.y = 1.15; g.add(bx);
+    var lv = new THREE.Mesh(BOX, mat(0xA8322A)); lv.scale.set(0.06, 0.26, 0.06); lv.position.set(0.1, 1.05, 0.1); lv.rotation.x = 0.6; g.add(lv); var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFB020 })); lamp.position.set(-0.12, 1.36, 0.08); g.add(lamp);
+    var p = { x: x, z: z, r: 0.3, deck: dk }; collide(p); g.position.set(p.x, 0, p.z); DECKS[dk].group.add(g); PANEL = { dk: dk, x: p.x, z: p.z, g: g, lever: lv, lamp: lamp, used: false, left: 0, said: false }; return PANEL;
+  }
+  function nearPanel() { var E = G.ezra; return PANEL && !PANEL.used && PANEL.dk === E.deck && DECKS[PANEL.dk].powerOut && Math.hypot(PANEL.x - E.x, PANEL.z - E.z) < 1.5 ? PANEL : null; }
+  function throwBreaker() {
+    var P = PANEL, D = DECKS[P.dk]; P.used = true; P.left = 40 + Math.random() * 45; P.short = Math.random() < 0.35; P.lever.rotation.x = -0.6; P.lamp.material.color.set(0x40FF60);
+    D.powerOut = false; D.cascading = false; D.lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; });
+    sparks(P.dk, P.x, P.z, 30); pop(); G.shake = Math.max(G.shake, 0.3); G.lightsBack = { dk: P.dk, t: G.t }; say('Breaker panel', 'The lever goes over. The lights stutter and come back. The panel hums and smells of burning.');
+    think('Light. Everyone can see the stairs now. It won\'t last.', true); n2log('powerRoom', 'You threw the breaker and brought the lights back on the ' + deckLabel(P.dk) + ' for a while.'); bigMoment(0.3); return true;
+  }
+  function panelTick(dt) {
+    var P = PANEL, E = G.ezra; if (!P) return; var D = DECKS[P.dk];
+    if (!P.used) { P.lamp.visible = (Math.floor(performance.now() / 400) % 2) === 0; if (!P.said && D.powerOut && E.deck === P.dk && Math.hypot(P.x - E.x, P.z - E.z) < 16) { P.said = true; think('A breaker panel, with a lamp still blinking on it. I could bring the lights back. For a while.', true); } return; }
+    if (P.left <= 0) return; P.left -= dt; if (RUN.powerDeck === P.dk) RUN.powerAt = Math.max(RUN.powerAt, G.t + 2);
+    if (D.powerOut) { P.left = 0; return; } // the water got to the junction first
+    if (P.left <= 0) { if (P.short) { blastFire(P.dk, P.x, P.z + (P.z < 10 ? 0.9 : -0.9)); if (E.deck === P.dk) think('The panel\'s burning. That\'s what I get.', true); n2log('powerShort', 'The breaker panel shorted and caught fire.'); } lightsCascade(P.dk, true); P.lamp.material.color.set(0x401010); }
+  }
+  function piecePowerRoom() {
+    if (PANEL && !PANEL.used) return true; var E = G.ezra, dk = ['B', 'C', 'D'].indexOf(E.deck) >= 0 && DECKS[E.deck].powerOut ? E.deck : (RUN.powerDeck || rndOf(['B', 'C', 'D'])), c = rndOf(DECKS[dk].cors);
+    panelMake(dk, c[0] + 2 + Math.random() * (c[2] - 4), c[1] + 0.2); return true;
+  }
+  // 5. a boat starts down half empty: a sailor has lost his nerve at the falls
+  function pieceBoatEarly() {
+    var E = G.ezra, lb = lastBoat(), bs = BOATS.filter(function (b) { return b !== lb && !b.failed && !b.early && b.seats > 1 && G.t < b.time - 10; }); if (!bs.length) return false;
+    var b = E.deck === 'A' ? bs.sort(function (a2, b2) { return Math.hypot(a2.x - E.x, a2.z - E.z) - Math.hypot(b2.x - E.x, b2.z - E.z); })[0] : bs[0];
+    b.early = { left: 10 + Math.random() * 6, on: E.deck === 'A' }; creakBig();
+    if (b.early.on) { say(b.name, 'A sailor is letting the falls run. The boat is going down half empty.'); think('Half the seats are EMPTY. Stop him. Somebody stop him.', true); G.wideT = Math.max(G.wideT || 0, 1.5); }
+    else say('Somewhere above', 'Shouting on the boat deck. A boat is going down the side too soon.');
+    return true;
+  }
+  function nearBoatEarly() { var E = G.ezra, r = null; if (E.deck !== 'A') return null; BOATS.forEach(function (b) { if (b.early && b.early.left > 0 && Math.hypot(b.x - E.x, b.z - E.z) < 3.2) r = b; }); return r; }
+  function holdBoat(b) { b.early.left = 0; b.early.held = true; b.mesh.position.y = b.baseY; b.seats += 1; G.boatHeld = b.name; say('Ezra', 'HOLD that boat! There are people here! HOLD IT!'); bark(G.ezra, 'Hold the boat!', true); n2log('boatEarly', b.name + ' started down half empty. You made them hold it.'); think('He stopped. He\'s shaking, but he stopped.', true); }
+  function boatEarlyTick(dt) {
+    BOATS.forEach(function (b) { var X = b.early; if (!X || X.left <= 0) return; X.left -= dt; b.mesh.position.y = b.baseY - (1 - Math.max(0, X.left) / 16) * 0.5;
+      if (X.left <= 0) { if (!X.on && Math.random() < 0.5) { b.mesh.position.y = b.baseY; n2log('boatEarly', b.name + ' started down half empty. Someone on deck stopped it.'); return; }
+        b.time = Math.min(b.time, G.t); b.wentEarly = true; b.seats = 0; recomputeFlows(); n2log('boatEarly', b.name + ' went down the side half empty.'); if (G.ezra.deck === 'A') think('Empty seats. Going down the side with empty seats.', true); } });
+  }
+  // 6. a crush at the foot of a stair: nobody gets through until somebody makes them take turns
+  function pieceCrush() {
+    var E = G.ezra, dk = E.deck; if (CRUSH || dk === 'A') return false;
+    var ups = stairsOn(dk).filter(function (s) { return !s.locked && stairGoesUp(s, dk); }), cnt = {}; if (!ups.length) return false;
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== dk || e.family || e.carried || (e.state !== 'go' && e.state !== 'panic')) return; var best = null, bd = 13; ups.forEach(function (s) { var q = s.at[dk], dq = Math.hypot(q[0] - e.x, q[1] - e.z); if (dq < bd) { bd = dq; best = s; } }); if (best) cnt[best.id] = (cnt[best.id] || 0) + 1; });
+    var sts = ups.filter(function (s) { var q = s.at[dk]; return (cnt[s.id] || 0) >= 3 && Math.hypot(q[0] - E.x, q[1] - E.z) < 20; }).sort(function (a2, b2) { return cnt[b2.id] - cnt[a2.id]; });
+    if (!sts.length) return false; var s = sts[0], p = s.at[dk]; CRUSH = { dk: dk, x: p[0], z: p[1], left: 14 + Math.random() * 9, name: s.name, n: 0 }; G.crush = { dk: dk, x: p[0], z: p[1] };
+    crowdReact(true); think(rndOf(['They\'ve jammed the foot of the stair. Nobody\'s getting up. Nobody.', 'Too many at once. They\'re crushing each other.']), true); return true;
+  }
+  function nearCrush() { var E = G.ezra; return CRUSH && CRUSH.dk === E.deck && Math.hypot(CRUSH.x - E.x, CRUSH.z - E.z) < 5 ? CRUSH : null; }
+  function calmCrush() { var C = CRUSH; say('Ezra', 'ONE AT A TIME! Children first! You, then you. GO.'); G.crushCalmed = (G.crushCalmed || 0) + 1; n2log('crush', 'A crush at the ' + C.name.toLowerCase() + '. You shouted them into a line.'); CRUSH = null; G.crush = null; think('They listened. God. They listened.', true); }
+  function stairCrushTick(dt) {
+    var C = CRUSH; if (!C) return; C.left -= dt; var E = G.ezra, n = 0;
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== C.dk || e.carried || e.family || G.followers.indexOf(e) >= 0 || e.m.rd || (e.state !== 'go' && e.state !== 'panic')) return; var dx = C.x - e.x, dz = C.z - e.z, d = Math.hypot(dx, dz) || 0.01; if (d > 12) return;
+      if (d > 1.5) { e.x += dx / d * dt * 1.0; e.z += dz / d * dt * 1.0; } else { e.x = C.x - dx / d * 1.5; e.z = C.z - dz / d * 1.5; n++; } collide(e); e.inCrush = true;
+      if (d < 3 && Math.random() < dt * 0.12 && E.deck === C.dk) { bark(e, rndOf(['Stop pushing!', 'I can\'t breathe-', 'There\'s a child down here!', 'Get BACK!']), true); e.talkT = 1.5; } });
+    C.n = Math.max(C.n, n);
+    if (C.left <= 0) { var hurt = G.ents.filter(function (e) { return alive(e) && e.deck === C.dk && e.inCrush && !e.m.rd && Math.hypot(e.x - C.x, e.z - C.z) < 3; }).slice(0, 2); hurt.forEach(function (e) { knockDown(e, (e.x - C.x), (e.z - C.z), 2, 2.6); e.crushed = true; });
+      n2log('crush', 'A crush at the ' + C.name.toLowerCase() + ' on the ' + deckLabel(C.dk) + (hurt.length ? '. ' + hurt.length + (hurt.length > 1 ? ' people went' : ' person went') + ' down under it.' : '. It broke up on its own.')); G.ents.forEach(function (e) { e.inCrush = false; }); CRUSH = null; G.crush = null; }
+  }
+  var N2_STAGE = { tilt: pieceTilt, stairTear: pieceStairTear, crossSwim: pieceCrossSwim, powerRoom: piecePowerRoom, boatEarly: pieceBoatEarly, crush: pieceCrush };
+  function stagePiece(k) { var ok = false; try { ok = !!N2_STAGE[k](); } catch (e) { if (window.console) console.error('night2 piece ' + k + ': ' + e.message); } if (ok) { N2.pieces[k] = (N2.pieces[k] || 0) + 1; bigMoment(0.4); } return ok; }
+  // pieces rolled for tonight that the director may still reach for when things go quiet
+  function night2Opts() { return (RUN.pieces2 || []).filter(function (q) { return !q.done && !q.skip && q.k !== 'powerRoom' && q.k !== 'boatEarly'; }).map(function (q) { return q.k; }); }
+  function night2Director(k) { if (!N2_STAGE[k]) return false; var q = (RUN.pieces2 || []).filter(function (x) { return x.k === k; })[0]; if (stagePiece(k)) { if (q) q.done = true; } else pipeBurst(); return true; }
+  function piecesTick(dt) {
+    (RUN.pieces2 || []).forEach(function (q) {
+      if (q.done || q.skip || G.t < q.t) return; if (!q.rolled) { q.rolled = true; if (Math.random() > q.p) { q.skip = true; return; } }
+      // a crush needs a crowd in the right place, so it gets longer to find one
+      if (G.t > q.t + (q.k === 'crush' ? 120 : 45)) { q.skip = true; return; } if ((q.cd = (q.cd || 0) - dt) > 0 || G.climb || G.cine || G.cap) return; q.cd = 2; if (stagePiece(q.k)) q.done = true;
+    });
+  }
+
+  // ---------- setup, tick, input, hints ----------
+  function night2Setup() {
+    EVID.forEach(function (ev) { if (ev.g.parent) ev.g.parent.remove(ev.g); }); EVID = []; if (PANEL && PANEL.g.parent) PANEL.g.parent.remove(PANEL.g); PANEL = null; CRUSH = null; TILT = null;
+    if (BM.e && BM.e.m.root.parent) BM.e.m.root.parent.remove(BM.e.m.root);
+    BM = { e: null, queue: RUN.bomber ? RUN.bomber.beats.slice() : [], cd: RUN.bomber ? RUN.bomber.first : 0, seen: {}, notes: [], noteKeys: {}, beat: null, done: false, met: null };
+    N2 = { log: [], pieces: {} }; G.evidence = []; G.devHeld = null; G.bmFight = null; G.bomber = { vis: false }; G.crush = null;
+    if (TUT || !RUN.bomber) return;
+    RUN.bomber.evid.forEach(function (k) { placeEvid(k); });
+  }
+  function night2Tick(dt) {
+    if (TUT || !G.running) return;
+    bmTick(dt); fightTick(dt); piecesTick(dt); tiltTick(dt); panelTick(dt); boatEarlyTick(dt); stairCrushTick(dt);
+    if (BM.e && BM.e.vis) { var e = BM.e; e.caseMesh.visible = !!e.hasCase; pushTrail(e); }
+  }
+  function bmSync(sync) { var e = BM.e; if (!e || !e.vis) return; if (e.deck !== G.ezra.deck) { e.m.root.visible = false; return; } sync(e, false); if (e.m.ring) e.m.ring.material.opacity = Math.min(e.m.ring.material.opacity, 0.7); }
+  // E and C near the new things. Returns true when the key was used.
+  function bmTap(k) {
+    var E = G.ezra; if (G.bmFight) return true;
+    if (k === 'c') { if (G.devHeld) { devPut(); return true; } var b = nearDev(1.6); if (b && !G.hold && !E.shoulder && !E.carrying && !G.drag) { devPick(b); return true; } return false; }
+    if (k !== 'e') return false;
+    if (bmNear()) { confront(); return true; }
+    var ev = nearEvid(); if (ev) { readEvid(ev); return true; }
+    if (nearPanel()) { throwBreaker(); return true; }
+    var be = nearBoatEarly(); if (be) { holdBoat(be); return true; }
+    if (nearCrush() && !nearDev(6) && !G.devHeld) { calmCrush(); return true; }
+    return false;
+  }
+  function bmHint() {
+    var K = function (k, t) { return '<span class="k"><b>' + k + '</b>' + t + '</span>'; }, b;
+    if (G.bmFight) return ['The man<span>You have him by the arm.</span>', [], 1];
+    if (G.devHeld) { b = G.devHeld; var E = G.ezra, rail = E.deck === 'A' && (E.z < 3.2 || E.z > 16.8), wet = depthAt(E.deck, E.x, G.t, E.z) > 0.45; return ['The device<span>' + (rail ? 'Ticking in your hands. The rail is right there.' : wet ? 'Ticking in your hands. The water here is deep enough to drown it, maybe.' : 'Ticking in your hands. Away from stairs and people, into water, or over the side.') + '</span>', [K('C', rail ? 'Throw it over' : wet ? 'Put it under' : 'Put it down'), K('E', 'Shout a warning')], 1]; }
+    if (bmNear()) return ['A man<span>' + bmLook().tag.replace(/^a /, 'A ').replace(/^A man/, 'He is') + '. He will not look at you.</span>', [K('E', 'Stop him')], 1];
+    b = nearDev(1.6); if (b) return ['A device<span>Ticking' + (b.rushing ? ', and getting faster' : '') + '. You can\'t stop it. Warn people, carry it away, or leave it.</span>', [K('E', 'Shout a warning'), K('C', 'Pick it up')], 1];
+    var ev = nearEvid(); if (ev) return [EVID_NAME[ev.kind] + '<span>Left on the deck. Not the ship\'s.</span>', [K('E', 'Look')]];
+    if (nearPanel()) return ['Breaker panel<span>The lever is down. It could bring the lights back on this deck for a while. It smells hot.</span>', [K('E', 'Throw the breaker')]];
+    var be = nearBoatEarly(); if (be) return [be.name + '<span>Going down half empty. The sailor at the falls has lost his nerve.</span>', [K('E', 'Make them hold it')]];
+    if (nearCrush() && !nearBomb()) return ['A crush<span>Too many people at the foot of the stair. Nobody is getting through.</span>', [K('E', 'Shout them into a line')]];
+    return null;
+  }
+  // ---------- the end screen ----------
+  var FATE = { blew: 'went off', dud: 'never fired: a dud', drowned: 'drowned before it could go', flooded: 'died when you put it under the water', overboard: 'went over the side, by your hand' };
+  function deviceLines() {
+    return BOMBS.map(function (b) {
+      var s = (b.moved && b.from ? b.from : b.where) + ' (' + deckLabel(b.dk0 || b.dk) + '): ', f = b.gone ? (FATE[b.fate] || 'went off') : 'still ticking when you left';
+      if (b.fate === 'blew') { if (b.inHands) f = 'went off in your hands'; else if (b.moved) f = 'went off where you carried it, on the ' + deckLabel(b.dk); if (b.early) f += ', early, after he ran'; if (b.chained) f += ', set off by another blast'; if (b.took) f += ', and took ' + b.took + ' with it'; if (b.doorOff) f += ', and blew a watertight door off'; if (b.dark) f += ', and put the lights out below'; if (b.spared) f += '; the stair beside it held'; }
+      if (b.cut && b.fate === 'dud') f = 'never fired: you had taken its trigger';
+      var x = []; if (b.byHim) x.push(b.kind === 'dropped' ? 'he dropped it' : 'you saw him leave it'); if (b.found) x.push('you found it'); if (b.moved) x.push('you moved it'); if (b.warned) x.push('you warned people off');
+      return '<li><span class="' + (b.gone && b.fate !== 'blew' ? 'ok' : 'bad') + '">' + s.charAt(0).toUpperCase() + s.slice(1) + '</span>' + f + (x.length ? ' <span style="color:var(--muted)">(' + x.join(', ') + ')</span>' : '') + '</li>';
+    });
+  }
+  function night2Sheet() {
+    if (TUT) return ''; var h = '', R = RUN.bomber, notes = (BM.notes || []).slice();
+    h += '<h3>The man who planted them</h3><ul>' + (notes.length ? notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') : '<li style="color:var(--muted)">You never saw him tonight, and found nothing he left behind.</li>') + '</ul>';
+    var past = []; try { past = JSON.parse(lsGet('nh.bomberLog') || '[]'); } catch (e) {}
+    if (R && notes.length) { past.push({ at: Date.now(), look: bmLook().tag, saw: Object.keys(BM.seen), met: BM.met, evid: (G.evidence || []).slice() }); past = past.slice(-8); try { localStorage.setItem('nh.bomberLog', JSON.stringify(past)); } catch (e) {} }
+    var looks = []; past.forEach(function (q) { if ((q.saw.length || q.met) && looks.indexOf(q.look) < 0) looks.push(q.look); });
+    if (looks.length > 1) h += '<p class="note" style="color:var(--muted)">Across your nights he has been ' + looks.join(', ') + '. Never the same man twice, or always the same man.</p>';
+    var dl = deviceLines(); if (dl.length) h += '<h3>His devices (' + dl.length + ')</h3><ul>' + dl.join('') + '</ul>';
+    if (N2.log.length) h += '<h3>What the ship did</h3><ul>' + N2.log.map(function (l) { return '<li>' + l.text + '</li>'; }).join('') + '</ul>';
+    return h;
+  }
+  // ---------- test hooks ----------
+  function night2Api(A) {
+    A.wayOff = function (dk, x, z) { return wayOff(dk, x, z); }; A.waySnap = function () { return waySnap(); }; A.gridCell = function (dk, x, z) { return cellXZ(gridCell(dk, x, z)); }; A.sees = function (x, z) { var E = G.ezra; return sees(E.deck, E.x, E.z, x, z); };
+    A.night2 = function () { return { BM: BM, N2: N2, EVID: EVID, PANEL: PANEL, CRUSH: CRUSH, TILT: TILT, fight: G.bmFight, held: G.devHeld, fires: BLAST_FIRES, jams: JAMS }; };
+    // device('davit'|'wtdoor'|'stair'|'engine'|'corridor'|'room', { near: true, secs: 20, dud: true, rush: true, sealed: true }) -> index in BOMBS()
+    A.device = function (kind, o) { o = o || {}; var E = G.ezra, sp = deviceSpot(kind, o.near ? [E.deck, E.x + (o.dx == null ? 3 : o.dx), E.z] : null); if (!sp) return -1; sp.t = G.t + (o.secs == null ? 60 : o.secs) * paceK(); sp.dud = o.dud; sp.rush = o.rush; sp.sealed = o.sealed; sp.found = o.found; var b = addDevice(kind, sp); b.late = !!o.late; return BOMBS.indexOf(b); };
+    A.devPick = function (i) { devPick(BOMBS[i]); }; A.devPut = function () { devPut(); }; A.devSecs = function (i) { return devSecs(BOMBS[i]); }; A.tickGap = function (i) { return tickGap(BOMBS[i]); };
+    A.deviceLines = function () { return deviceLines(); }; A.sheet = function () { return night2Sheet(); };
+    // bomber('against'|'case'|'leaves'|'watches') starts a beat now; confront('runs'|'drops'|'struggleWin'|'struggleLose'|'crowd')
+    A.bomber = function (kind) { if (!RUN.bomber) RUN.bomber = { look: Math.floor(Math.random() * BM_LOOKS.length), beats: [], evid: [], bold: true, outcome: 'runs', first: 0 }; if (BM.beat) bmHide(); BM.done = false; return bmBeatStart(kind); };
+    A.confront = function (kind) { return confront(kind); };
+    A.evidence = function (kind, near) { var E = G.ezra; if (!RUN.bomber) RUN.bomber = { look: 0, beats: [], evid: [], bold: true, outcome: 'runs', first: 0 }; var ev = placeEvid(kind, near === false ? null : [E.deck, E.x + 0.8, E.z]); return [ev.dk, ev.x, ev.z]; };
+    A.readEvidence = function (kind) { var ev = EVID.filter(function (q) { return q.kind === kind && !q.found; })[0]; if (ev) readEvid(ev); return !!ev; };
+    A.piece = function (k) { if (k === 'powerRoom') { var E = G.ezra; panelMake(E.deck, E.x + 1, E.z); DECKS[E.deck].powerOut = true; return true; } return stagePiece(k); };
+    A.breaker = function () { return PANEL && !PANEL.used ? throwBreaker() : false; }; A.holdBoat = function () { var b = BOATS.filter(function (q) { return q.early && q.early.left > 0; })[0]; if (b) holdBoat(b); return !!b; }; A.calmCrush = function () { if (CRUSH) calmCrush(); };
+    A.pieces2 = function () { return RUN.pieces2; };
+    // fast-forward the simulation without drawing: secs of real play time at 20 steps a second
+    A.ff = function (secs) { var n = Math.round(secs * 20), i = 0; for (; i < n && G.running && !G.over && !G.climb && !G.cap && !G.cine; i++) { G.t += 0.05 * RUN.pace; update(0.05); } return i / 20; };
   }
 
   // ================= TONIGHT: who is where, what's shut, what happened to the family =================
@@ -4450,6 +4980,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
     }
     sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) sync(e, false); });
+    bmSync(sync);
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
@@ -4575,6 +5106,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nbh2 = nearBattery(); if (nbh2 && !who) { who = 'Crew locker<span>A box of flashlight batteries on the shelf.</span>'; ks.push('<span class="k"><b>E</b>Take</span>'); }
     var ncl = nearClue(); if (ncl && !who) { who = 'Something on the floor<span>It glints in the light.</span>'; ks.push('<span class="k"><b>E</b>Look</span>'); }
     var sdr = nearStuckDoor(); if (sdr && !who) { who = 'Watertight door<span>Shut under pressure. Water is leaning on the other side.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
+    var n2h = !TUT && !G.hold && bmHint(); if (n2h && !who) { who = n2h[0]; ks = ks.concat(n2h[1]); } else if (n2h && n2h[2]) { who = n2h[0]; ks = n2h[1]; }
     var nbh3 = !TUT && nearBomb(); if (nbh3 && !who && !G.hold) { who = 'A device<span>Ticking. You can\'t stop it. Get people away from it.</span>'; ks.push('<span class="k"><b>E</b>Shout a warning</span>'); }
     if (G.hold) { who = PROP_NAME[G.hold.kind] + '<span>' + (G.hold.kind === 'ring' ? 'Throw it to someone in the water.' : 'In your hands.') + '</span>'; ks = ['<span class="k"><b>E</b>Throw</span>', '<span class="k"><b>Q</b>Put down</span>']; }
     var nlh = !who && nearLight(); if (nlh) { who = PROP_NAME[nlh.kind] + '<span>' + (nlh.kind === 'ring' ? 'Red and white, on a bracket.' : 'You could pick it up.') + '</span>'; ks.push('<span class="k"><b>E</b>Pick up</span>'); }
@@ -4804,6 +5336,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.seatsGiven) h += '<p class="note">You gave ' + G.seatsGiven + (G.seatsGiven > 1 ? ' seats' : ' seat') + ' in the last boat.</p>';
     if (G.lostInCrush) h += '<p class="note">' + G.lostInCrush + (G.lostInCrush > 1 ? ' people' : ' person') + ' you were leading lost in the crush.</p>';
     h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>The ship took about ' + Math.round(RUN.minutes + T_START / 60) + ' minutes to go down (' + Math.round(RUN.minutes) + ' minutes of play)</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + (RUN.breach2 ? '<li>A second breach opened aft at ' + fmt(RUN.breach2.t0) + '</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
+    h += night2Sheet();
     G.ents.forEach(function (e) { if (e.plea) endPlea(e, e.state === 'pinned' ? 'left' : 'ignored'); });
     var jr = journal(), jn = Object.keys(jr).length;
     h += '<h3>Journal · ' + jn + ' of ' + CLUES.length + ' found across runs</h3><ul>' + (G.cluesFound.length ? G.cluesFound.map(function (id) { var c = CLUES.filter(function (x) { return x.id === id; })[0]; return '<li><span class="ok">' + c.title + '</span>: ' + c.text + '</li>'; }).join('') : '<li style="color:var(--muted)">Nothing found this run. Things that glint on the floor are worth a second look.</li>') + '</ul>';
@@ -5380,5 +5913,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
       ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; }, BOMBS: function () { return BOMBS; }, blow: function (i) { blowBomb(BOMBS[i]); }, DIR: function () { return DIR; }, spectacle: function (k) { if (k === 'lights') lightsCascade(G.ezra.deck, true); else if (k === 'pipe') pipeBurst(); else if (k === 'ceiling') ceilingFall(); else spectacle(2); } };
+  night2Api(window.__api);
 })();
 </script>
