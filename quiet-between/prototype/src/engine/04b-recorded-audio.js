@@ -7,7 +7,7 @@
 // Files are fetched small and unpacked only when they're about to be used: unpacked sound is what fills a phone's memory
 const REC = window.QB_REC = (() => {
   const proto = !!document.querySelector('script[src="game.js"]'), im = document.querySelector('script[type="importmap"]'), single = !proto && !!im && im.textContent.includes('data:text/javascript'), /* the one-file edition carries no recordings */ base = (proto ? 'assets/' : './') + 'audio/';
-  let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [];
+  let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [], beds = {};
   const key = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const ready = single ? Promise.resolve(null) : fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => (idx = j)).catch(() => null);
   const get = f => { if (!raw.has(f)) raw.set(f, fetch(base + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return raw.get(f); };
@@ -29,6 +29,8 @@ const REC = window.QB_REC = (() => {
     loadSfx(want) { /* want(name): which of them this level uses */ return ready.then(() => idx && AC ? Promise.all(Object.keys(idx.sfx || {}).filter(want || (() => true)).flatMap(n => (idx.sfx[n] || { f: [] }).f.map(f => open(f, true)))) : null).then(() => { if (idx && idx.effort && AC) for (const k in idx.effort) for (const f of idx.effort[k]) open(f, true); }); },
     sfx(n, v = 1, rate = 1) { const e = idx && idx.sfx && idx.sfx[n]; if (!e || !AC || !AU.sfx) return false; const a = e.f.filter(f => buf.get(f) && buf.get(f).b); if (!a.length) return false; let f = a[(Math.random() * a.length) | 0]; if (a.length > 1 && f === e.last) f = a[(a.indexOf(f) + 1) % a.length]; e.last = f; return R_.shot(f, (e.v || 1) * v, rate * rnd(.95, 1.05)); },
     buffer(n) { const e = idx && idx.sfx && idx.sfx[n], p = e && buf.get(e.f[0]); return p && p.b || null; },
+    // a sound that runs under a level: call every frame with how loud it should be now
+    loop(n, v, rate = 1, to = .4) { let b = beds[n]; if (!b) { const a = AC && R_.buffer(n); if (!a || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = a; s.loop = true; g.gain.value = 0; s.connect(g).connect(AU.sfx); s.start(0, Math.random() * a.duration); b = beds[n] = { s, g }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .3); },
     wake() { audio(); }, running() { return !!AC && AC.state === 'running'; },
     tick() { if (vbus && AC) vbus.gain.setTargetAtTime(vol() * 1.15, AC.currentTime, .05); } };
   return R_; })();

@@ -520,7 +520,7 @@ function updateAudio(dt) {
 // Files are fetched small and unpacked only when they're about to be used: unpacked sound is what fills a phone's memory
 const REC = window.QB_REC = (() => {
   const proto = !!document.querySelector('script[src="game.js"]'), im = document.querySelector('script[type="importmap"]'), single = !proto && !!im && im.textContent.includes('data:text/javascript'), /* the one-file edition carries no recordings */ base = (proto ? 'assets/' : './') + 'audio/';
-  let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [];
+  let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [], beds = {};
   const key = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const ready = single ? Promise.resolve(null) : fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => (idx = j)).catch(() => null);
   const get = f => { if (!raw.has(f)) raw.set(f, fetch(base + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return raw.get(f); };
@@ -542,6 +542,8 @@ const REC = window.QB_REC = (() => {
     loadSfx(want) { /* want(name): which of them this level uses */ return ready.then(() => idx && AC ? Promise.all(Object.keys(idx.sfx || {}).filter(want || (() => true)).flatMap(n => (idx.sfx[n] || { f: [] }).f.map(f => open(f, true)))) : null).then(() => { if (idx && idx.effort && AC) for (const k in idx.effort) for (const f of idx.effort[k]) open(f, true); }); },
     sfx(n, v = 1, rate = 1) { const e = idx && idx.sfx && idx.sfx[n]; if (!e || !AC || !AU.sfx) return false; const a = e.f.filter(f => buf.get(f) && buf.get(f).b); if (!a.length) return false; let f = a[(Math.random() * a.length) | 0]; if (a.length > 1 && f === e.last) f = a[(a.indexOf(f) + 1) % a.length]; e.last = f; return R_.shot(f, (e.v || 1) * v, rate * rnd(.95, 1.05)); },
     buffer(n) { const e = idx && idx.sfx && idx.sfx[n], p = e && buf.get(e.f[0]); return p && p.b || null; },
+    // a sound that runs under a level: call every frame with how loud it should be now
+    loop(n, v, rate = 1, to = .4) { let b = beds[n]; if (!b) { const a = AC && R_.buffer(n); if (!a || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = a; s.loop = true; g.gain.value = 0; s.connect(g).connect(AU.sfx); s.start(0, Math.random() * a.duration); b = beds[n] = { s, g }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .3); },
     wake() { audio(); }, running() { return !!AC && AC.state === 'running'; },
     tick() { if (vbus && AC) vbus.gain.setTargetAtTime(vol() * 1.15, AC.currentTime, .05); } };
   return R_; })();
@@ -692,7 +694,7 @@ const ROOMS = OX ? {
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
-  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'amber', name: 'The Berth Hall', window: { side: 'z0', a0: -5, a1: 5, y0: .1, y1: 9.95 } },
   roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults · the Roll' },
 } : LD ? {
   // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive
@@ -4734,7 +4736,7 @@ if (CO) {
 
   // ---------------------------------------------------------------- recorded sound, where there is any (04b): the game's own calls, and the level's
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', 1], thunder: ['thunder', 1], ui: ['ui', 1] });
-  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !n.startsWith('ox-')); else setTimeout(go, 400); }; go(); }
+  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !/^(ox|bh)-/.test(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', stepAcid = 0; const bed = {}; // loops that run under the level: made once their recording has arrived
   const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const buf_ = AC && REC.buffer(n); if (!buf_ || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = buf_; s.loop = true; g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 12000; s.connect(f).connect(g).connect(AU.sfx); s.start(0, Math.random() * buf_.duration); b = bed[n] = { s, g, f }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .2); };
   function soundTick(dt) { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' ? 1 : 0, st = p.state;
@@ -5351,7 +5353,7 @@ function tfLogs() {
 const BHS = { step: 'roll', flags: {}, npcs: {} };
 // berth: lifted to game/levels/berth.js (loaded on demand)
 function bhMarguerite() {
-  BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; BHS.quiet = 0; flushStale(0);
   say(L('MARGUERITE', 'Commander. There you are. You\'ll need a statement for the newsfeeds. Something about duty.'),
     L('MARGUERITE', 'Short words, dear. People will be reading it in lifts.'),
     { fn: () => choose('Marguerite Lindqvist wants a statement for the newsfeeds.', [
@@ -5364,13 +5366,13 @@ function bhRoll() {
   G.input = false; G.cut = true; flushStale(0); const R = BHS.roll; R[0].talk = G.t + 14;
   say(L('RUTH', 'Quill. Trooper of the Cordon. Nineteen years. His first boarding.'), L('RUTH', 'He stood his watch.'),
     'My mother has a voice for the Roll. She has never once used it on me.',
-    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); } },
+    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
     ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Check your line. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },
     L('RUTH', 'You knew his name before they read it, Commander?'), L('TENDER', 'I know all of them.'), L('RUTH', 'Your father knew every rigger on his shift by name. ...Go to your party. They\'ll want you smiling.'),
     'Commander, she calls me, in public. In private she doesn\'t call me anything.',
-    { fn: () => { $('fade').classList.add('on'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
+    { fn: () => { $('fade').classList.add('on'); REC.sfx('bh-doors'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
       say('Evening. The Berth Hall. Harbor in the window, gold on the sideboards, and me, the Council\'s favourite ornament.'); objective('Find Marguerite Lindqvist'); hint('Walk to Marguerite (lilac, near the door) · talk with ' + KEY.use, 7); }, 1300); } });
 }
 function bhNext(step) {
@@ -5379,7 +5381,7 @@ function bhNext(step) {
     if (step === 'ask') { objective('Ask Tobias about Lowmarket'); hint(`${KEY.use} on Tobias`, 5); } }, 1500);
 }
 function bhSteward() {
-  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; BHS.quiet = 1; /* the room stops talking to listen to him */ flushStale(0);
   say('Harbor hangs in the window, blue and white and perfectly still. The rich get the still view. Everyone else gets it in flashes.',
     L('TOBIAS', 'Friends. Berth-holders. Steward. Our Commander boarded a stolen hauler yesterday and brought it home.'),
     L('TOBIAS', 'When the Steward\'s seat is next empty, I intend to propose her for it. If she will make the Asking.'),
@@ -5387,10 +5389,10 @@ function bhSteward() {
     { fn: () => choose('Tobias Lindqvist has just proposed you for Steward, in front of the Council.', [
       { text: 'Thank him, graciously.', fn: () => { BHS.flags.thanked = 1; say(L('TENDER', 'Thank you, Berth Lindqvist. I\'ll try to deserve it.'), L('TOBIAS', 'You already do. That\'s why I asked.')); bhNext('ask'); } },
       { text: '"I\'m a soldier, not a Steward."', fn: () => { say(L('TENDER', 'I\'m a soldier, Berth Lindqvist. Not a Steward.'), L('TOBIAS', 'Every good Steward says that. The good ones mean it.')); bhNext('ask'); } },
-      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
+      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), { fn: () => { BHS.quiet = 0; REC.sfx('bh-laugh'); } }, 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
 }
 function bhAsk() {
-  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; BHS.quiet = 0; flushStale(0);
   say(L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
     L('TOBIAS', 'Section Eight. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
     L('TOBIAS', 'If there were something to fix, I\'d have it fixed by morning.'),
@@ -5403,17 +5405,17 @@ function bhAsk() {
 }
 function bhRest() {
   if (BHS.flags.pressed) standAdd('shift', 1); if (BHS.flags.thanked || BHS.flags.gracious) standAdd('council', 1);
-  after(() => {
-    BHS.feedTex.image.getContext('2d').fillStyle = '#e8d9b0'; const g = BHS.feedTex.image.getContext('2d'); g.font = '24px monospace';
-    g.fillText('KARACA SENTENCED TO THE DROP', 24, 110); g.fillText('PATIENT OX HIJACKER, 25, LIFE', 24, 150); g.fillStyle = '#ff6a4a'; g.fillText('LISTENING DISH LOST', 24, 200); BHS.feedTex.needsUpdate = true;
-    objective(''); SFX.radio();
+  const feed = () => { if (captionsBusy()) { after(feed, 300); return; } /* the last thing he said gets its room; waiting behind it, the forty days used to go stale and vanish */
+    const g = BHS.feedTex.image.getContext('2d'), W = g.canvas.width, H = g.canvas.height; g.fillStyle = '#0b1420'; g.fillRect(0, 62, W, H - 62); g.fillStyle = '#f6ead0'; g.font = '700 34px "Barlow Condensed", sans-serif';
+    g.fillText('KARACA SENTENCED TO THE DROP', 22, 112); g.fillText('PATIENT OX HIJACKER, 25, LIFE', 22, 154); g.fillStyle = '#ff6a4a'; g.fillText('LISTENING DISH LOST', 22, 206); BHS.feedTex.needsUpdate = true;
+    objective(''); if (!REC.sfx('bh-feed')) SFX.radio();
     say('On the feed by the sideboard: Derya Karaca, sentenced to the Drop. Life. Nobody at the reception looks up.',
       'Then forty days of medals pass in a page.',
       'A ribbon from the Steward. A plaque from Structure. A child in the Floor Gardens who asks if I\'m the statue.',
       L('MARGUERITE', 'Commander. The Council would like you to light Lowmarket\'s first lantern, on Midwatch. It plays well.'),
       L('TENDER', 'Of course it does.'),
       { fn: () => after(() => endMission('Forty days later: Midwatch.', `Day 1 to Day 40 · Quill read onto the Roll · Proposed for Steward by Tobias Lindqvist · Asked about Lowmarket: ${BHS.flags.pressed ? 'pressed, then let it go' : 'let it go'} · Next: Interlude, Medals (Day 19), then Midwatch`), 1500) });
-  }, 2200);
+  }; after(feed, 2200);
 }
 // berth: lifted to game/levels/berth.js (loaded on demand)
 // berth: lifted to game/levels/berth.js (loaded on demand)
@@ -7001,7 +7003,6 @@ if (BH) {
   const tray = h => { const t = box(.36, .03, .36, mat(null, 0xc0c4c8, .3, .9), 0, 0, .12, h.hand); for (const x of [-.08, .08]) box(.05, .14, .05, new THREE.MeshBasicMaterial({ color: 0xe8d8a8, transparent: true, opacity: .7 }), x, .08, 0, t); };
   for (const path of [[[-6, -9, 1], [-1, -9.5], [0, -14, 1], [5.6, -16.5, 2], [5.6, -9, 1]], [[6, -19, 2], [0, -17], [-6, -19.5, 2], [-5.5, -12, 1]], [[-1.2, -2.5, 3], [1.2, -10, 2], [-1.2, -15, 2]]])
     walker({ suit: 0xe8e4dc, trim: 0x1a1a1e, visor: 0x2a2a30, scale: .95 }, path, { prop: tray, sp: .9 });
-  for (const g of Object.values(BHS.npcs)) LOOKERS.push(g);
 }
 if (TG) for (const c of Object.values(typeof CREW !== 'undefined' ? CREW : {})) LOOKERS.push(c);
 // ---- ship interiors: worn walkways, stencils, cable runs, working consoles, vents, netted cargo, ore underfoot
@@ -7031,7 +7032,7 @@ function screensTick(dt) {
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
   for (const [key, r] of Object.entries(ROOMS)) {
-    if (r.corr || r.open || !r.strip || (BH && key === 'hall')) continue;
+    if (r.corr || r.open || !r.strip || BH) continue; // Chapter Two dresses its own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
@@ -7370,7 +7371,8 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 //   Light is worked out once, here, and painted into the corners of every piece (OXK.lit): lamps, the window's sun, the core's heat,
 //   the dark along the foot of a wall. A phone draws it for nothing. LAMPS and SUNS are where to change it.
 //   put(kind, geometry, tint)   paint · metal · ore : adds to the room being built; done(key) bakes the room into one mesh per kind
-const OXK = OX ? (() => {
+// The kit itself is for any indoor level: makeLook({ amb, lamps, sunAt, sunc, tint }) (Chapter Two's rooms, in game/levels/berth.js, use it too)
+const makeLook = cfg => {
   let sd = 9241; const R = (a = 0, b = 1) => { sd = (sd * 48271) % 2147483647; return a + (b - a) * (sd / 2147483647); };
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   // painted plate, nearly white, so a room's own colour comes through: wear, chips along the edges, runs of rust
@@ -7388,26 +7390,8 @@ const OXK = OX ? (() => {
   const T = { green: [.25, .43, .41], cream: [.7, .7, .62], dado: [.17, .2, .21], iron: [.13, .14, .15], steel: [.42, .44, .45], red: [.5, .1, .06], mustard: [.72, .42, .08], white: [.82, .86, .88], teal: [.16, .33, .36], rubber: [.05, .05, .055], rust: [.34, .15, .08], brass: [.7, .5, .2] };
 
   // ---- light. amb: what's there with no lamp at all. A lamp: [x, y, z, colour, strength, reach]
-  const AMB = { airlock: [.34, .4, .47], c1: [.3, .26, .22], hold1: [.27, .32, .35], galley: [.4, .33, .25], hull: [.09, .1, .13], c2: [.26, .23, .21], hold2: [.21, .23, .26], c3: [.26, .2, .17], engine: [.25, .15, .13], c4: [.27, .22, .2], bridge: [.2, .27, .32] };
-  const LAMPS = {
-    airlock: [[0, 2.7, -2, 0xdcecff, .95, 2.2], [0, 1.9, -3.9, 0xff5a40, .5, 1.1]],
-    c1: [[0, 2.5, -6, 0xffb060, 1.2, 1.5], [0, 2.5, -10, 0xffb060, 1.2, 1.5]],
-    hold1: [[-4.6, 5.6, -15, 0xffd9ac, 1.9, 3.2], [4.4, 5.6, -21.4, 0xffd9ac, 1.4, 3], [0, 2.7, -23.7, 0xff5a38, .9, 1.6], [-6.4, 2.4, -16.4, 0xffd9a0, .8, 1.4], [0, 2.6, -12.4, 0xffc890, .9, 1.7]],
-    galley: [[-10, 2.6, -15.6, 0xffdcb0, 1.6, 2.1], [-12.4, 1.7, -17.9, 0xff9040, .7, 1]],
-    c2: [[0, 2.5, -25.4, 0xffb060, 1.1, 1.4], [0, 2.4, -29.2, 0xbfdcff, 1, 1.5]],
-    hold2: [[0, 5, -33.2, 0xc4deff, 3, 2.8], [-5, 3.4, -40.6, 0xff9a48, 1.5, 2.4], [4.8, 3.4, -39.6, 0xff9a48, 1.3, 2.3], [6, 2.3, -35.5, 0x9fd2ff, .9, 1.3], [0, 2.7, -41.7, 0xff5a38, .9, 1.4]],
-    c3: [[0, 2.4, -43.4, 0xffb060, .9, 1.3], [0, 1.4, -45.9, 0xff6a30, 1.3, 1.7]],
-    engine: [[0, 1.4, -50.3, 0xff7a34, 2.1, 2.7], [0, 1.4, -55.7, 0xff7a34, 2.1, 2.7], [-2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [0, 7.4, -53, 0xff4a24, 1.6, 4], [6, 1.8, -50.5, 0xff5038, .8, 1.3], [0, 2.7, -58.7, 0xff5a38, .7, 1.4]],
-    c4: [[0, 2.5, -61, 0xffb060, 1, 1.4], [0, 2.3, -64.4, 0xa8d8ff, 1.2, 1.7]],
-    bridge: [[0, 1.3, -71.2, 0x58d8a0, .9, 1.3], [-4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [0, 3.9, -66.6, 0xdcecff, .9, 1.8], [0, 2.6, -73, 0xcfe4ff, 1.4, 2.6]],
-    hull: [[44, 1.7, -22.4, 0x9fd2ff, 1.6, 1.6], [44, 1.7, -61.7, 0x9fd2ff, 1.6, 1.6], [44, .5, -26, 0xff4a38, .6, 1], [44, .5, -38, 0xff4a38, .6, 1], [44, .5, -50, 0xff4a38, .6, 1]] };
-  const SUN = V3(.8, .52, .3).normalize(); KEY_OFF.copy(SUN).multiplyScalar(26); // the same sun for the floor, the hull and everybody standing on them
-  // sun through a window: only what the glass and its bars let past
-  const W1 = ROOMS.hold1.window, BARS = [-16.25, -18, -19.75];
-  const sunAt = (key, x, y, z, nx, ny, nz) => { const f = nx * SUN.x + ny * SUN.y + nz * SUN.z; if (f <= 0) return 0; if (key === 'hull') return f * 2.7; if (key !== 'hold1') return 0;
-    const s = (7 - x) / SUN.x; if (s < .02) return 0; const wy = y + SUN.y * s, wz = z + SUN.z * s, e = (v, a, b) => clamp((v - a) / .12, 0, 1) * clamp((b - v) / .12, 0, 1); let k = e(wy, W1.y0, W1.y1) * e(wz, W1.a0, W1.a1); for (const b of BARS) k *= clamp((Math.abs(wz - b) - .07) / .1, 0, 1); k *= clamp((Math.abs(wy - 3.3) - .06) / .1, 0, 1); return k * (.35 + f) * 3.3; };
+  const { amb: AMB, lamps: LAMPS, sunAt = () => 0, sunc: SUNC = {} } = cfg;
   const LC = {}; for (const k in LAMPS) LC[k] = LAMPS[k].map(([x, y, z, c, i, r]) => ({ x, y, z, c: new THREE.Color(c), i, r2: r * r }));
-  const SUNC = { hold1: [1, .86, .66], hull: [1, .93, .82] };
   const lit = (key, x, y, z, nx, ny, nz, out) => { const a = AMB[key], r = ROOMS[key]; let o = 1; // the dark where surfaces meet
     if (key !== 'hull') { const near = (d, n) => { if (Math.abs(n) < .5) o *= .5 + .5 * clamp(d / .8, 0, 1); }; near(y, ny); near(r.h - y, ny); near(x - r.x0, nx); near(r.x1 - x, nx); if (!r.corr) { near(z - r.z0, nz); near(r.z1 - z, nz); } }
     const up = ny < -.5 ? 1.7 : 1; let R_ = a[0] * o * up, G_ = a[1] * o * up, B_ = a[2] * o * up; o = .35 + .65 * o;
@@ -7431,7 +7415,7 @@ const OXK = OX ? (() => {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const out = !i || !j || i === W - 1 || j === H - 1; p.push(X[i], Y[j], out ? 0 : lift); u.push(X[i] / tex + a, Y[j] / tex + b); if (i < W - 1 && j < H - 1) { const k = j * W + i; ix.push(k, k + 1, k + W + 1, k, k + W + 1, k + W); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
   let bins = {}, cur = 'airlock'; const put = (k, g, t = T.steel) => { (bins[k] = bins[k] || []).push(bake(g, cur, t)); }, meshes = [];
-  const done = () => { for (const k in bins) { const m = new THREE.Mesh(merge(bins[k]), MAT[k]); m.castShadow = cur === 'hull' && k !== 'deck'; m.receiveShadow = true; /* indoors the dark is already painted in, so nothing here needs drawing twice */ m.userData.own = true; level.add(m); meshes.push([m, cur]); } bins = {}; };
+  const done = () => { for (const k in bins) { const m = new THREE.Mesh(merge(bins[k]), (cfg.mats && cfg.mats[k]) || MAT[k]); m.castShadow = cur === 'hull' && k !== 'deck'; m.receiveShadow = true; /* indoors the dark is already painted in, so nothing here needs drawing twice */ m.userData.own = true; level.add(m); meshes.push([m, cur]); } bins = {}; };
   // glowing things don't take the light
   const glows = {}; const glow = (g, c, k = 1.5) => { const id = c + '|' + k; (glows[id] = glows[id] || []).push(g); };
   const sign = (txt, x, y, z, ry, w, h, o = {}) => { const lines = [].concat(txt), t = canvasTex(512, Math.round(512 * h / w), (g, W, H) => { if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, W, H); g.strokeStyle = o.col || '#222'; g.lineWidth = 7; if (o.edge !== false) g.strokeRect(12, 12, W - 24, H - 24); } g.fillStyle = o.col || '#ece4cd'; g.textAlign = 'center'; g.textBaseline = 'middle'; const fs = Math.min(H / lines.length * .74, o.fs || 999); lines.forEach((l, i) => { g.font = `${o.w || 700} ${fs}px ${o.font || '"Barlow Condensed", "Arial Narrow", sans-serif'}`; g.fillText(l, W / 2, H * (i + .5) / lines.length + (o.dy || 0), W * .92); });
@@ -7458,14 +7442,39 @@ const OXK = OX ? (() => {
   const chain = (x, y0, y1, z, hook = true) => { for (let y = y0; y > y1; y -= .13) put('metal', ring(.05, .014, x, y, z, 0, ((y / .13 | 0) % 2) * Math.PI / 2).scale(1, 1, 1), T.steel); if (hook) put('metal', at(new THREE.TorusGeometry(.13, .032, 6, 14, 4.2), x, y1 - .14, z, 0, 0, -.6), T.mustard); };
   const suit = (x, z, ry, c) => { const o = (g, m = 'paint', t = c) => put(m, at(g, x, 0, z, 0, ry, 0), t), n = 12; const pr = [[.02, .62], [.17, .64], [.19, 1], [.2, 1.28], [.23, 1.46], [.15, 1.6], [.09, 1.63]].map(([a, b]) => new THREE.Vector2(a, b)); const g = new THREE.LatheGeometry(pr, n); g.scale(1, 1, .72); o(g); for (const s of [-1, 1]) { o(strut(s * .23, 1.5, 0, s * .27, .92, .05, .11)); o(strut(s * .1, .68, 0, s * .11, .14, .02, .15)); o(bar(.12, .1, .26, s * .11, .1, .05), 'metal', T.rubber); o(bar(.1, .12, .08, s * .27, .86, .05), 'metal', T.rubber); } o(at(new THREE.SphereGeometry(.17, 14, 10), 0, 1.82, 0)); o(at(new THREE.SphereGeometry(.15, 12, 8, 0, 6.3, .7, 1), 0, 1.81, .05, .5), 'metal', [.05, .09, .13]); o(bar(.3, .06, .03, 0, 1.36, .16), 'metal', T.mustard); o(strut(0, 1.98, 0, 0, 2.2, -.06, .03), 'metal', T.steel); };
 
+  for (const b of blockers) if (!Object.values(doors).some(d => d.b === b) && b.on !== false) foot.push(b);
+  const shine = () => { for (const id in glows) { const [c, k] = id.split('|'), g = glows[id]; delete glows[id]; for (const q of g) if (!q.attributes.normal) q.computeVertexNormals(); level.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshBasicMaterial({ color: new THREE.Color(+c).multiplyScalar(+k) }))); } };
+  // only what could be in sight is drawn: the rooms near the camera inside, her back outside
+  const sight = () => { const c = camera.position, out = c.x > 25; for (const [m, k] of meshes) { const r = ROOMS[k]; m.visible = k === 'hull' ? out : !out && Math.max(c.z - r.z1, r.z0 - c.z) < 26; } };
+  return { sight, shine, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, AMB, meshes, room(k) { cur = k; }, moving: [] };
+};
+
+const OXK = OX ? (() => {
+  const AMB = { airlock: [.34, .4, .47], c1: [.3, .26, .22], hold1: [.27, .32, .35], galley: [.4, .33, .25], hull: [.09, .1, .13], c2: [.26, .23, .21], hold2: [.21, .23, .26], c3: [.26, .2, .17], engine: [.25, .15, .13], c4: [.27, .22, .2], bridge: [.2, .27, .32] };
+  const LAMPS = {
+    airlock: [[0, 2.7, -2, 0xdcecff, .95, 2.2], [0, 1.9, -3.9, 0xff5a40, .5, 1.1]],
+    c1: [[0, 2.5, -6, 0xffb060, 1.2, 1.5], [0, 2.5, -10, 0xffb060, 1.2, 1.5]],
+    hold1: [[-4.6, 5.6, -15, 0xffd9ac, 1.9, 3.2], [4.4, 5.6, -21.4, 0xffd9ac, 1.4, 3], [0, 2.7, -23.7, 0xff5a38, .9, 1.6], [-6.4, 2.4, -16.4, 0xffd9a0, .8, 1.4], [0, 2.6, -12.4, 0xffc890, .9, 1.7]],
+    galley: [[-10, 2.6, -15.6, 0xffdcb0, 1.6, 2.1], [-12.4, 1.7, -17.9, 0xff9040, .7, 1]],
+    c2: [[0, 2.5, -25.4, 0xffb060, 1.1, 1.4], [0, 2.4, -29.2, 0xbfdcff, 1, 1.5]],
+    hold2: [[0, 5, -33.2, 0xc4deff, 3, 2.8], [-5, 3.4, -40.6, 0xff9a48, 1.5, 2.4], [4.8, 3.4, -39.6, 0xff9a48, 1.3, 2.3], [6, 2.3, -35.5, 0x9fd2ff, .9, 1.3], [0, 2.7, -41.7, 0xff5a38, .9, 1.4]],
+    c3: [[0, 2.4, -43.4, 0xffb060, .9, 1.3], [0, 1.4, -45.9, 0xff6a30, 1.3, 1.7]],
+    engine: [[0, 1.4, -50.3, 0xff7a34, 2.1, 2.7], [0, 1.4, -55.7, 0xff7a34, 2.1, 2.7], [-2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [0, 7.4, -53, 0xff4a24, 1.6, 4], [6, 1.8, -50.5, 0xff5038, .8, 1.3], [0, 2.7, -58.7, 0xff5a38, .7, 1.4]],
+    c4: [[0, 2.5, -61, 0xffb060, 1, 1.4], [0, 2.3, -64.4, 0xa8d8ff, 1.2, 1.7]],
+    bridge: [[0, 1.3, -71.2, 0x58d8a0, .9, 1.3], [-4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [0, 3.9, -66.6, 0xdcecff, .9, 1.8], [0, 2.6, -73, 0xcfe4ff, 1.4, 2.6]],
+    hull: [[44, 1.7, -22.4, 0x9fd2ff, 1.6, 1.6], [44, 1.7, -61.7, 0x9fd2ff, 1.6, 1.6], [44, .5, -26, 0xff4a38, .6, 1], [44, .5, -38, 0xff4a38, .6, 1], [44, .5, -50, 0xff4a38, .6, 1]] };
+  const SUN = new THREE.Vector3(.8, .52, .3).normalize(); KEY_OFF.copy(SUN).multiplyScalar(26); // the same sun for the floor, the hull and everybody standing on them
+  // sun through a window: only what the glass and its bars let past
+  const W1 = ROOMS.hold1.window, BARS = [-16.25, -18, -19.75];
+  const sunAt = (key, x, y, z, nx, ny, nz) => { const f = nx * SUN.x + ny * SUN.y + nz * SUN.z; if (f <= 0) return 0; if (key === 'hull') return f * 2.7; if (key !== 'hold1') return 0;
+    const s = (7 - x) / SUN.x; if (s < .02) return 0; const wy = y + SUN.y * s, wz = z + SUN.z * s, e = (v, a, b) => clamp((v - a) / .12, 0, 1) * clamp((b - v) / .12, 0, 1); let k = e(wy, W1.y0, W1.y1) * e(wz, W1.a0, W1.a1); for (const b of BARS) k *= clamp((Math.abs(wz - b) - .07) / .1, 0, 1); k *= clamp((Math.abs(wy - 3.3) - .06) / .1, 0, 1); return k * (.35 + f) * 3.3; };
+  const SUNC = { hold1: [1, .86, .66], hull: [1, .93, .82] };
+  const K = Object.assign(makeLook({ amb: AMB, lamps: LAMPS, sunAt, sunc: SUNC }), { SUN, BARS, W1 });
   // 06's plain floors, ceilings and ribs step aside; its walls stay behind the panels (they are the thickness you see in a doorway)
   const inside = Object.entries(ROOMS); for (const m of level.children.slice()) { if (!m.isMesh) continue; const p = m.position, q = m.material, hr = inside.find(([, r]) => p.x > r.x0 - .5 && p.x < r.x1 + .5 && p.z > r.z0 - .5 && p.z < r.z1 + .5); if (!hr) continue; const [k, r] = hr;
     if ((q === M.floor || q === M.ceil || (k === 'hull' && q === M.wall && p.y < 0)) || (q === M.beam && (Math.abs(p.x - r.x0 - .18) < .011 || Math.abs(p.x - r.x1 + .18) < .011) && Math.abs(p.y - r.h / 2) < .01) || (q === M.beam && k !== 'hull' && Math.abs(p.y - r.h + .15) < .011) || (q === M.beam && r.corr && Math.abs(p.y - r.h + .1) < .011) || (q === M.wall && Math.abs(p.x + 7) < .2 && p.z > -18.7 && p.z < -11.9)) m.visible = false; } // the last: hold one and the galley share a wall, and each room's own was standing in the other
   M.glass.opacity = .012;
-  for (const b of blockers) if (!Object.values(doors).some(d => d.b === b) && b.on !== false) foot.push(b);
-  // only what could be in sight is drawn: the rooms near the camera inside, her back outside
-  const sight = () => { const c = camera.position, out = c.x > 25; for (const [m, k] of meshes) { const r = ROOMS[k]; m.visible = k === 'hull' ? out : !out && Math.max(c.z - r.z1, r.z0 - c.z) < 26; } };
-  return { sight, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, SUN, BARS, W1, meshes, room(k) { cur = k; }, moving: [] };
+  return K;
 })() : null;
 // ================================================================ THE PATIENT OX, ROOM BY ROOM (built with 06b's kit; seen, never walked into)
 if (OX) { const K = OXK, { T, R, V3, put, bar, rod, ring, strut, line, at, plate, sign, glow, rail, lump } = K, PI = Math.PI;
@@ -7569,7 +7578,7 @@ if (OX) { const K = OXK, { T, R, V3, put, bar, rod, ring, strut, line, at, plate
     const add = (g, t) => { g.translate(0, DOOR_H / 2, z0); K.bake(g, key, t); g.translate(0, -DOOR_H / 2, -z0); L.push(g); }; for (const f of [1, -1]) { const ry = f > 0 ? 0 : PI; for (const [x, y, w, h] of [[-.64, .05, 1.2, 1.2], [.64, .05, 1.2, 1.2], [-.64, -1.3, 1.2, 1.24], [.64, -1.3, 1.2, 1.24]]) add(at(plate(w, h, .3, .05), f * x, y, f * .126, 0, ry), id === 'press' ? T.mustard : T.steel); for (const s of [-1, 1]) add(strut(s * 1.15, -1.2, f * .17, s * .3, -.12, f * .17, .1), T.iron); add(ring(.27, .035, 0, 0, f * .25), T.red); for (let i = 0; i < 3; i++) add(bar(.52, .035, .03, 0, 0, f * .25, 0, 0, i * PI / 3), T.red); add(rod(.06, .2, 0, 0, f * .2, PI / 2), T.iron); }
     sl.add(new THREE.Mesh(K.merge(L), K.MAT.paint)); }
 
-  for (const id in K.glows) { const [c, k] = id.split('|'), g = K.glows[id]; for (const q of g) if (!q.attributes.normal) q.computeVertexNormals(); level.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshBasicMaterial({ color: new THREE.Color(+c).multiplyScalar(+k) }))); }
+  K.shine();
   setTimeout(() => TICKS.push(dt => { K.sight(); for (const f of K.moving) f(dt, G.t); }), 0);
   scene.fog.color.set(0x0b0c0f); scene.fog.near = 16; scene.fog.far = 60;
 }
@@ -7579,8 +7588,8 @@ if (OX) {
   const USED = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'gun'], out = () => (G.onHull ? .45 : 1); // no air out there: a blow only arrives through the suit
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => (.55 + p * .5) * out()], swing: ['swing', () => out()], whiff: [b => (b ? 'swing-big' : 'swing'), () => out()], clang: ['clang', () => .8 * out()], ui: ['ui', 1], door: ['ox-door', () => out()] });
   { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => n.startsWith('ox-') || USED.includes(n)); else setTimeout(go, 400); }; go(); }
-  const bed = {}, was = {}; let stepN = 0, stepSt = '', groan = 14, chain = 6;
-  const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const a = REC.buffer(n); if (!a || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = a; s.loop = true; g.gain.value = 0; s.connect(g).connect(AU.sfx); s.start(0, Math.random() * a.duration); b = bed[n] = { s, g }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .3); };
+  const was = {}; let stepN = 0, stepSt = '', groan = 14, chain = 6;
+  const loop = REC.loop;
   const once = (id, on, n, v = 1) => { if (on && !was[id]) REC.sfx(n, v); was[id] = on; }; // plays as something becomes true
   setTimeout(() => TICKS.push(dt => { if (!AC || !REC.on) return; const p = player, on = (G.phase === 'play' && !G.paused) ? 1 : 0, st = p.state, hull = !!G.onHull;
     const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && !G.cut && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) REC.sfx(hull || G.zeroG ? 'ox-mag' : 'ox-step', clamp(.35 + p.speed * .12, .4, 1.1)); }
@@ -9081,22 +9090,29 @@ const QB_CTX = {
   get keyLight() { return keyLight; },
   get exileDone() { return exileDone; },
   get exileNext() { return exileNext; },
+  get GFXQ() { return GFXQ; }, set GFXQ(v) { GFXQ = v; },
+  get KEY_OFF() { return KEY_OFF; },
   get texBudget() { return texBudget; },
   get POST() { return POST; },
   get postResize() { return postResize; },
   get TITLE_VIEW() { return TITLE_VIEW; }, set TITLE_VIEW(v) { TITLE_VIEW = v; },
+  get AC() { return AC; }, set AC(v) { AC = v; },
+  get AU() { return AU; },
   get tone() { return tone; },
   get SFX() { return SFX; },
   get groan() { return groan; },
   get REC() { return REC; },
+  get recordedSfx() { return recordedSfx; },
   get canvasTex() { return canvasTex; },
   get TEX() { return TEX; },
   get mat() { return mat; },
   get M() { return M; },
+  get boxGeo() { return boxGeo; },
   get box() { return box; },
   get ROOMS() { return ROOMS; },
   get blockers() { return blockers; },
   get level() { return level; },
+  get FIX() { return FIX; },
   get lightCone() { return lightCone; },
   get doors() { return doors; },
   get crates() { return crates; },
@@ -9131,6 +9147,7 @@ const QB_CTX = {
   get cap1() { return cap1; },
   get countLine() { return countLine; },
   get capEl() { return capEl; },
+  get capCur() { return capCur; }, set capCur(v) { capCur = v; },
   get say() { return say; },
   get flushStale() { return flushStale; },
   get L() { return L; },
@@ -9145,6 +9162,7 @@ const QB_CTX = {
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
   get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; },
+  get TOUCH() { return TOUCH; },
   get facingVec() { return facingVec; },
   get spark() { return spark; },
   get PUFF_TEX() { return PUFF_TEX; },
@@ -9204,6 +9222,8 @@ const QB_CTX = {
   get LEDGE() { return LEDGE; },
   get block() { return block; },
   get smooth() { return smooth; },
+  get SPACE() { return SPACE; },
+  get makeLook() { return makeLook; },
   get MER() { return MER; },
   get XS() { return XS; },
   get floatPose() { return floatPose; },

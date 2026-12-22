@@ -8,6 +8,8 @@
 
 **Since then: Chapter One too** (22 Dec, same voice): 56 more lines and 15 sounds (27 takes), 244 files in all, about 9 MB. Same state: checked by speech recognition, not yet listened to, not published. Its sounds are wired up in `src/levels/06d-the-ox-sound.js`.
 
+**And Chapter Two** (22 Dec, same voice): 27 more lines (groups `roll`, `hall`) and 11 sounds (`bh-`), 291 files in all, about 11 MB. Checked by speech recognition, not yet listened to, not published. Wired up in `sound()` in `game/levels/berth.js`.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.

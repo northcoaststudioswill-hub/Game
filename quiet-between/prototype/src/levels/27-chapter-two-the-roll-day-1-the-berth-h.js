@@ -5,7 +5,7 @@
 const BHS = { step: 'roll', flags: {}, npcs: {} };
 // berth: lifted to game/levels/berth.js (loaded on demand)
 function bhMarguerite() {
-  BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; BHS.quiet = 0; flushStale(0);
   say(L('MARGUERITE', 'Commander. There you are. You\'ll need a statement for the newsfeeds. Something about duty.'),
     L('MARGUERITE', 'Short words, dear. People will be reading it in lifts.'),
     { fn: () => choose('Marguerite Lindqvist wants a statement for the newsfeeds.', [
@@ -18,13 +18,13 @@ function bhRoll() {
   G.input = false; G.cut = true; flushStale(0); const R = BHS.roll; R[0].talk = G.t + 14;
   say(L('RUTH', 'Quill. Trooper of the Cordon. Nineteen years. His first boarding.'), L('RUTH', 'He stood his watch.'),
     'My mother has a voice for the Roll. She has never once used it on me.',
-    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); } },
+    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
     ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Check your line. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },
     L('RUTH', 'You knew his name before they read it, Commander?'), L('TENDER', 'I know all of them.'), L('RUTH', 'Your father knew every rigger on his shift by name. ...Go to your party. They\'ll want you smiling.'),
     'Commander, she calls me, in public. In private she doesn\'t call me anything.',
-    { fn: () => { $('fade').classList.add('on'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
+    { fn: () => { $('fade').classList.add('on'); REC.sfx('bh-doors'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
       say('Evening. The Berth Hall. Harbor in the window, gold on the sideboards, and me, the Council\'s favourite ornament.'); objective('Find Marguerite Lindqvist'); hint('Walk to Marguerite (lilac, near the door) · talk with ' + KEY.use, 7); }, 1300); } });
 }
 function bhNext(step) {
@@ -33,7 +33,7 @@ function bhNext(step) {
     if (step === 'ask') { objective('Ask Tobias about Lowmarket'); hint(`${KEY.use} on Tobias`, 5); } }, 1500);
 }
 function bhSteward() {
-  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; BHS.quiet = 1; /* the room stops talking to listen to him */ flushStale(0);
   say('Harbor hangs in the window, blue and white and perfectly still. The rich get the still view. Everyone else gets it in flashes.',
     L('TOBIAS', 'Friends. Berth-holders. Steward. Our Commander boarded a stolen hauler yesterday and brought it home.'),
     L('TOBIAS', 'When the Steward\'s seat is next empty, I intend to propose her for it. If she will make the Asking.'),
@@ -41,10 +41,10 @@ function bhSteward() {
     { fn: () => choose('Tobias Lindqvist has just proposed you for Steward, in front of the Council.', [
       { text: 'Thank him, graciously.', fn: () => { BHS.flags.thanked = 1; say(L('TENDER', 'Thank you, Berth Lindqvist. I\'ll try to deserve it.'), L('TOBIAS', 'You already do. That\'s why I asked.')); bhNext('ask'); } },
       { text: '"I\'m a soldier, not a Steward."', fn: () => { say(L('TENDER', 'I\'m a soldier, Berth Lindqvist. Not a Steward.'), L('TOBIAS', 'Every good Steward says that. The good ones mean it.')); bhNext('ask'); } },
-      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
+      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), { fn: () => { BHS.quiet = 0; REC.sfx('bh-laugh'); } }, 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
 }
 function bhAsk() {
-  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; flushStale(0);
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; BHS.quiet = 0; flushStale(0);
   say(L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
     L('TOBIAS', 'Section Eight. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
     L('TOBIAS', 'If there were something to fix, I\'d have it fixed by morning.'),
@@ -57,17 +57,17 @@ function bhAsk() {
 }
 function bhRest() {
   if (BHS.flags.pressed) standAdd('shift', 1); if (BHS.flags.thanked || BHS.flags.gracious) standAdd('council', 1);
-  after(() => {
-    BHS.feedTex.image.getContext('2d').fillStyle = '#e8d9b0'; const g = BHS.feedTex.image.getContext('2d'); g.font = '24px monospace';
-    g.fillText('KARACA SENTENCED TO THE DROP', 24, 110); g.fillText('PATIENT OX HIJACKER, 25, LIFE', 24, 150); g.fillStyle = '#ff6a4a'; g.fillText('LISTENING DISH LOST', 24, 200); BHS.feedTex.needsUpdate = true;
-    objective(''); SFX.radio();
+  const feed = () => { if (captionsBusy()) { after(feed, 300); return; } /* the last thing he said gets its room; waiting behind it, the forty days used to go stale and vanish */
+    const g = BHS.feedTex.image.getContext('2d'), W = g.canvas.width, H = g.canvas.height; g.fillStyle = '#0b1420'; g.fillRect(0, 62, W, H - 62); g.fillStyle = '#f6ead0'; g.font = '700 34px "Barlow Condensed", sans-serif';
+    g.fillText('KARACA SENTENCED TO THE DROP', 22, 112); g.fillText('PATIENT OX HIJACKER, 25, LIFE', 22, 154); g.fillStyle = '#ff6a4a'; g.fillText('LISTENING DISH LOST', 22, 206); BHS.feedTex.needsUpdate = true;
+    objective(''); if (!REC.sfx('bh-feed')) SFX.radio();
     say('On the feed by the sideboard: Derya Karaca, sentenced to the Drop. Life. Nobody at the reception looks up.',
       'Then forty days of medals pass in a page.',
       'A ribbon from the Steward. A plaque from Structure. A child in the Floor Gardens who asks if I\'m the statue.',
       L('MARGUERITE', 'Commander. The Council would like you to light Lowmarket\'s first lantern, on Midwatch. It plays well.'),
       L('TENDER', 'Of course it does.'),
       { fn: () => after(() => endMission('Forty days later: Midwatch.', `Day 1 to Day 40 · Quill read onto the Roll · Proposed for Steward by Tobias Lindqvist · Asked about Lowmarket: ${BHS.flags.pressed ? 'pressed, then let it go' : 'let it go'} · Next: Interlude, Medals (Day 19), then Midwatch`), 1500) });
-  }, 2200);
+  }; after(feed, 2200);
 }
 // berth: lifted to game/levels/berth.js (loaded on demand)
 // berth: lifted to game/levels/berth.js (loaded on demand)

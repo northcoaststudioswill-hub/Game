@@ -4,8 +4,8 @@ if (OX) {
   const USED = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'gun'], out = () => (G.onHull ? .45 : 1); // no air out there: a blow only arrives through the suit
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => (.55 + p * .5) * out()], swing: ['swing', () => out()], whiff: [b => (b ? 'swing-big' : 'swing'), () => out()], clang: ['clang', () => .8 * out()], ui: ['ui', 1], door: ['ox-door', () => out()] });
   { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => n.startsWith('ox-') || USED.includes(n)); else setTimeout(go, 400); }; go(); }
-  const bed = {}, was = {}; let stepN = 0, stepSt = '', groan = 14, chain = 6;
-  const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const a = REC.buffer(n); if (!a || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = a; s.loop = true; g.gain.value = 0; s.connect(g).connect(AU.sfx); s.start(0, Math.random() * a.duration); b = bed[n] = { s, g }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .3); };
+  const was = {}; let stepN = 0, stepSt = '', groan = 14, chain = 6;
+  const loop = REC.loop;
   const once = (id, on, n, v = 1) => { if (on && !was[id]) REC.sfx(n, v); was[id] = on; }; // plays as something becomes true
   setTimeout(() => TICKS.push(dt => { if (!AC || !REC.on) return; const p = player, on = (G.phase === 'play' && !G.paused) ? 1 : 0, st = p.state, hull = !!G.onHull;
     const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && !G.cut && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) REC.sfx(hull || G.zeroG ? 'ox-mag' : 'ox-step', clamp(.35 + p.speed * .12, .4, 1.1)); }

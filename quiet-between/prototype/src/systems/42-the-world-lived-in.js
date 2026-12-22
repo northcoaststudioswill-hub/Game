@@ -129,7 +129,6 @@ if (BH) {
   const tray = h => { const t = box(.36, .03, .36, mat(null, 0xc0c4c8, .3, .9), 0, 0, .12, h.hand); for (const x of [-.08, .08]) box(.05, .14, .05, new THREE.MeshBasicMaterial({ color: 0xe8d8a8, transparent: true, opacity: .7 }), x, .08, 0, t); };
   for (const path of [[[-6, -9, 1], [-1, -9.5], [0, -14, 1], [5.6, -16.5, 2], [5.6, -9, 1]], [[6, -19, 2], [0, -17], [-6, -19.5, 2], [-5.5, -12, 1]], [[-1.2, -2.5, 3], [1.2, -10, 2], [-1.2, -15, 2]]])
     walker({ suit: 0xe8e4dc, trim: 0x1a1a1e, visor: 0x2a2a30, scale: .95 }, path, { prop: tray, sp: .9 });
-  for (const g of Object.values(BHS.npcs)) LOOKERS.push(g);
 }
 if (TG) for (const c of Object.values(typeof CREW !== 'undefined' ? CREW : {})) LOOKERS.push(c);
 // ---- ship interiors: worn walkways, stencils, cable runs, working consoles, vents, netted cargo, ore underfoot
@@ -159,7 +158,7 @@ function screensTick(dt) {
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
   for (const [key, r] of Object.entries(ROOMS)) {
-    if (r.corr || r.open || !r.strip || (BH && key === 'hall')) continue;
+    if (r.corr || r.open || !r.strip || BH) continue; // Chapter Two dresses its own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);

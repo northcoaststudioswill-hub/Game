@@ -4,7 +4,8 @@
 //   Light is worked out once, here, and painted into the corners of every piece (OXK.lit): lamps, the window's sun, the core's heat,
 //   the dark along the foot of a wall. A phone draws it for nothing. LAMPS and SUNS are where to change it.
 //   put(kind, geometry, tint)   paint · metal · ore : adds to the room being built; done(key) bakes the room into one mesh per kind
-const OXK = OX ? (() => {
+// The kit itself is for any indoor level: makeLook({ amb, lamps, sunAt, sunc, tint }) (Chapter Two's rooms, in game/levels/berth.js, use it too)
+const makeLook = cfg => {
   let sd = 9241; const R = (a = 0, b = 1) => { sd = (sd * 48271) % 2147483647; return a + (b - a) * (sd / 2147483647); };
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   // painted plate, nearly white, so a room's own colour comes through: wear, chips along the edges, runs of rust
@@ -22,26 +23,8 @@ const OXK = OX ? (() => {
   const T = { green: [.25, .43, .41], cream: [.7, .7, .62], dado: [.17, .2, .21], iron: [.13, .14, .15], steel: [.42, .44, .45], red: [.5, .1, .06], mustard: [.72, .42, .08], white: [.82, .86, .88], teal: [.16, .33, .36], rubber: [.05, .05, .055], rust: [.34, .15, .08], brass: [.7, .5, .2] };
 
   // ---- light. amb: what's there with no lamp at all. A lamp: [x, y, z, colour, strength, reach]
-  const AMB = { airlock: [.34, .4, .47], c1: [.3, .26, .22], hold1: [.27, .32, .35], galley: [.4, .33, .25], hull: [.09, .1, .13], c2: [.26, .23, .21], hold2: [.21, .23, .26], c3: [.26, .2, .17], engine: [.25, .15, .13], c4: [.27, .22, .2], bridge: [.2, .27, .32] };
-  const LAMPS = {
-    airlock: [[0, 2.7, -2, 0xdcecff, .95, 2.2], [0, 1.9, -3.9, 0xff5a40, .5, 1.1]],
-    c1: [[0, 2.5, -6, 0xffb060, 1.2, 1.5], [0, 2.5, -10, 0xffb060, 1.2, 1.5]],
-    hold1: [[-4.6, 5.6, -15, 0xffd9ac, 1.9, 3.2], [4.4, 5.6, -21.4, 0xffd9ac, 1.4, 3], [0, 2.7, -23.7, 0xff5a38, .9, 1.6], [-6.4, 2.4, -16.4, 0xffd9a0, .8, 1.4], [0, 2.6, -12.4, 0xffc890, .9, 1.7]],
-    galley: [[-10, 2.6, -15.6, 0xffdcb0, 1.6, 2.1], [-12.4, 1.7, -17.9, 0xff9040, .7, 1]],
-    c2: [[0, 2.5, -25.4, 0xffb060, 1.1, 1.4], [0, 2.4, -29.2, 0xbfdcff, 1, 1.5]],
-    hold2: [[0, 5, -33.2, 0xc4deff, 3, 2.8], [-5, 3.4, -40.6, 0xff9a48, 1.5, 2.4], [4.8, 3.4, -39.6, 0xff9a48, 1.3, 2.3], [6, 2.3, -35.5, 0x9fd2ff, .9, 1.3], [0, 2.7, -41.7, 0xff5a38, .9, 1.4]],
-    c3: [[0, 2.4, -43.4, 0xffb060, .9, 1.3], [0, 1.4, -45.9, 0xff6a30, 1.3, 1.7]],
-    engine: [[0, 1.4, -50.3, 0xff7a34, 2.1, 2.7], [0, 1.4, -55.7, 0xff7a34, 2.1, 2.7], [-2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [0, 7.4, -53, 0xff4a24, 1.6, 4], [6, 1.8, -50.5, 0xff5038, .8, 1.3], [0, 2.7, -58.7, 0xff5a38, .7, 1.4]],
-    c4: [[0, 2.5, -61, 0xffb060, 1, 1.4], [0, 2.3, -64.4, 0xa8d8ff, 1.2, 1.7]],
-    bridge: [[0, 1.3, -71.2, 0x58d8a0, .9, 1.3], [-4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [0, 3.9, -66.6, 0xdcecff, .9, 1.8], [0, 2.6, -73, 0xcfe4ff, 1.4, 2.6]],
-    hull: [[44, 1.7, -22.4, 0x9fd2ff, 1.6, 1.6], [44, 1.7, -61.7, 0x9fd2ff, 1.6, 1.6], [44, .5, -26, 0xff4a38, .6, 1], [44, .5, -38, 0xff4a38, .6, 1], [44, .5, -50, 0xff4a38, .6, 1]] };
-  const SUN = V3(.8, .52, .3).normalize(); KEY_OFF.copy(SUN).multiplyScalar(26); // the same sun for the floor, the hull and everybody standing on them
-  // sun through a window: only what the glass and its bars let past
-  const W1 = ROOMS.hold1.window, BARS = [-16.25, -18, -19.75];
-  const sunAt = (key, x, y, z, nx, ny, nz) => { const f = nx * SUN.x + ny * SUN.y + nz * SUN.z; if (f <= 0) return 0; if (key === 'hull') return f * 2.7; if (key !== 'hold1') return 0;
-    const s = (7 - x) / SUN.x; if (s < .02) return 0; const wy = y + SUN.y * s, wz = z + SUN.z * s, e = (v, a, b) => clamp((v - a) / .12, 0, 1) * clamp((b - v) / .12, 0, 1); let k = e(wy, W1.y0, W1.y1) * e(wz, W1.a0, W1.a1); for (const b of BARS) k *= clamp((Math.abs(wz - b) - .07) / .1, 0, 1); k *= clamp((Math.abs(wy - 3.3) - .06) / .1, 0, 1); return k * (.35 + f) * 3.3; };
+  const { amb: AMB, lamps: LAMPS, sunAt = () => 0, sunc: SUNC = {} } = cfg;
   const LC = {}; for (const k in LAMPS) LC[k] = LAMPS[k].map(([x, y, z, c, i, r]) => ({ x, y, z, c: new THREE.Color(c), i, r2: r * r }));
-  const SUNC = { hold1: [1, .86, .66], hull: [1, .93, .82] };
   const lit = (key, x, y, z, nx, ny, nz, out) => { const a = AMB[key], r = ROOMS[key]; let o = 1; // the dark where surfaces meet
     if (key !== 'hull') { const near = (d, n) => { if (Math.abs(n) < .5) o *= .5 + .5 * clamp(d / .8, 0, 1); }; near(y, ny); near(r.h - y, ny); near(x - r.x0, nx); near(r.x1 - x, nx); if (!r.corr) { near(z - r.z0, nz); near(r.z1 - z, nz); } }
     const up = ny < -.5 ? 1.7 : 1; let R_ = a[0] * o * up, G_ = a[1] * o * up, B_ = a[2] * o * up; o = .35 + .65 * o;
@@ -65,7 +48,7 @@ const OXK = OX ? (() => {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const out = !i || !j || i === W - 1 || j === H - 1; p.push(X[i], Y[j], out ? 0 : lift); u.push(X[i] / tex + a, Y[j] / tex + b); if (i < W - 1 && j < H - 1) { const k = j * W + i; ix.push(k, k + 1, k + W + 1, k, k + W + 1, k + W); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
   let bins = {}, cur = 'airlock'; const put = (k, g, t = T.steel) => { (bins[k] = bins[k] || []).push(bake(g, cur, t)); }, meshes = [];
-  const done = () => { for (const k in bins) { const m = new THREE.Mesh(merge(bins[k]), MAT[k]); m.castShadow = cur === 'hull' && k !== 'deck'; m.receiveShadow = true; /* indoors the dark is already painted in, so nothing here needs drawing twice */ m.userData.own = true; level.add(m); meshes.push([m, cur]); } bins = {}; };
+  const done = () => { for (const k in bins) { const m = new THREE.Mesh(merge(bins[k]), (cfg.mats && cfg.mats[k]) || MAT[k]); m.castShadow = cur === 'hull' && k !== 'deck'; m.receiveShadow = true; /* indoors the dark is already painted in, so nothing here needs drawing twice */ m.userData.own = true; level.add(m); meshes.push([m, cur]); } bins = {}; };
   // glowing things don't take the light
   const glows = {}; const glow = (g, c, k = 1.5) => { const id = c + '|' + k; (glows[id] = glows[id] || []).push(g); };
   const sign = (txt, x, y, z, ry, w, h, o = {}) => { const lines = [].concat(txt), t = canvasTex(512, Math.round(512 * h / w), (g, W, H) => { if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, W, H); g.strokeStyle = o.col || '#222'; g.lineWidth = 7; if (o.edge !== false) g.strokeRect(12, 12, W - 24, H - 24); } g.fillStyle = o.col || '#ece4cd'; g.textAlign = 'center'; g.textBaseline = 'middle'; const fs = Math.min(H / lines.length * .74, o.fs || 999); lines.forEach((l, i) => { g.font = `${o.w || 700} ${fs}px ${o.font || '"Barlow Condensed", "Arial Narrow", sans-serif'}`; g.fillText(l, W / 2, H * (i + .5) / lines.length + (o.dy || 0), W * .92); });
@@ -92,12 +75,37 @@ const OXK = OX ? (() => {
   const chain = (x, y0, y1, z, hook = true) => { for (let y = y0; y > y1; y -= .13) put('metal', ring(.05, .014, x, y, z, 0, ((y / .13 | 0) % 2) * Math.PI / 2).scale(1, 1, 1), T.steel); if (hook) put('metal', at(new THREE.TorusGeometry(.13, .032, 6, 14, 4.2), x, y1 - .14, z, 0, 0, -.6), T.mustard); };
   const suit = (x, z, ry, c) => { const o = (g, m = 'paint', t = c) => put(m, at(g, x, 0, z, 0, ry, 0), t), n = 12; const pr = [[.02, .62], [.17, .64], [.19, 1], [.2, 1.28], [.23, 1.46], [.15, 1.6], [.09, 1.63]].map(([a, b]) => new THREE.Vector2(a, b)); const g = new THREE.LatheGeometry(pr, n); g.scale(1, 1, .72); o(g); for (const s of [-1, 1]) { o(strut(s * .23, 1.5, 0, s * .27, .92, .05, .11)); o(strut(s * .1, .68, 0, s * .11, .14, .02, .15)); o(bar(.12, .1, .26, s * .11, .1, .05), 'metal', T.rubber); o(bar(.1, .12, .08, s * .27, .86, .05), 'metal', T.rubber); } o(at(new THREE.SphereGeometry(.17, 14, 10), 0, 1.82, 0)); o(at(new THREE.SphereGeometry(.15, 12, 8, 0, 6.3, .7, 1), 0, 1.81, .05, .5), 'metal', [.05, .09, .13]); o(bar(.3, .06, .03, 0, 1.36, .16), 'metal', T.mustard); o(strut(0, 1.98, 0, 0, 2.2, -.06, .03), 'metal', T.steel); };
 
+  for (const b of blockers) if (!Object.values(doors).some(d => d.b === b) && b.on !== false) foot.push(b);
+  const shine = () => { for (const id in glows) { const [c, k] = id.split('|'), g = glows[id]; delete glows[id]; for (const q of g) if (!q.attributes.normal) q.computeVertexNormals(); level.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshBasicMaterial({ color: new THREE.Color(+c).multiplyScalar(+k) }))); } };
+  // only what could be in sight is drawn: the rooms near the camera inside, her back outside
+  const sight = () => { const c = camera.position, out = c.x > 25; for (const [m, k] of meshes) { const r = ROOMS[k]; m.visible = k === 'hull' ? out : !out && Math.max(c.z - r.z1, r.z0 - c.z) < 26; } };
+  return { sight, shine, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, AMB, meshes, room(k) { cur = k; }, moving: [] };
+};
+
+const OXK = OX ? (() => {
+  const AMB = { airlock: [.34, .4, .47], c1: [.3, .26, .22], hold1: [.27, .32, .35], galley: [.4, .33, .25], hull: [.09, .1, .13], c2: [.26, .23, .21], hold2: [.21, .23, .26], c3: [.26, .2, .17], engine: [.25, .15, .13], c4: [.27, .22, .2], bridge: [.2, .27, .32] };
+  const LAMPS = {
+    airlock: [[0, 2.7, -2, 0xdcecff, .95, 2.2], [0, 1.9, -3.9, 0xff5a40, .5, 1.1]],
+    c1: [[0, 2.5, -6, 0xffb060, 1.2, 1.5], [0, 2.5, -10, 0xffb060, 1.2, 1.5]],
+    hold1: [[-4.6, 5.6, -15, 0xffd9ac, 1.9, 3.2], [4.4, 5.6, -21.4, 0xffd9ac, 1.4, 3], [0, 2.7, -23.7, 0xff5a38, .9, 1.6], [-6.4, 2.4, -16.4, 0xffd9a0, .8, 1.4], [0, 2.6, -12.4, 0xffc890, .9, 1.7]],
+    galley: [[-10, 2.6, -15.6, 0xffdcb0, 1.6, 2.1], [-12.4, 1.7, -17.9, 0xff9040, .7, 1]],
+    c2: [[0, 2.5, -25.4, 0xffb060, 1.1, 1.4], [0, 2.4, -29.2, 0xbfdcff, 1, 1.5]],
+    hold2: [[0, 5, -33.2, 0xc4deff, 3, 2.8], [-5, 3.4, -40.6, 0xff9a48, 1.5, 2.4], [4.8, 3.4, -39.6, 0xff9a48, 1.3, 2.3], [6, 2.3, -35.5, 0x9fd2ff, .9, 1.3], [0, 2.7, -41.7, 0xff5a38, .9, 1.4]],
+    c3: [[0, 2.4, -43.4, 0xffb060, .9, 1.3], [0, 1.4, -45.9, 0xff6a30, 1.3, 1.7]],
+    engine: [[0, 1.4, -50.3, 0xff7a34, 2.1, 2.7], [0, 1.4, -55.7, 0xff7a34, 2.1, 2.7], [-2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [2.7, 1.6, -53, 0xff7a34, 1.9, 2.6], [0, 7.4, -53, 0xff4a24, 1.6, 4], [6, 1.8, -50.5, 0xff5038, .8, 1.3], [0, 2.7, -58.7, 0xff5a38, .7, 1.4]],
+    c4: [[0, 2.5, -61, 0xffb060, 1, 1.4], [0, 2.3, -64.4, 0xa8d8ff, 1.2, 1.7]],
+    bridge: [[0, 1.3, -71.2, 0x58d8a0, .9, 1.3], [-4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [4, 1.4, -68.5, 0x58d8a0, .75, 1.3], [0, 3.9, -66.6, 0xdcecff, .9, 1.8], [0, 2.6, -73, 0xcfe4ff, 1.4, 2.6]],
+    hull: [[44, 1.7, -22.4, 0x9fd2ff, 1.6, 1.6], [44, 1.7, -61.7, 0x9fd2ff, 1.6, 1.6], [44, .5, -26, 0xff4a38, .6, 1], [44, .5, -38, 0xff4a38, .6, 1], [44, .5, -50, 0xff4a38, .6, 1]] };
+  const SUN = new THREE.Vector3(.8, .52, .3).normalize(); KEY_OFF.copy(SUN).multiplyScalar(26); // the same sun for the floor, the hull and everybody standing on them
+  // sun through a window: only what the glass and its bars let past
+  const W1 = ROOMS.hold1.window, BARS = [-16.25, -18, -19.75];
+  const sunAt = (key, x, y, z, nx, ny, nz) => { const f = nx * SUN.x + ny * SUN.y + nz * SUN.z; if (f <= 0) return 0; if (key === 'hull') return f * 2.7; if (key !== 'hold1') return 0;
+    const s = (7 - x) / SUN.x; if (s < .02) return 0; const wy = y + SUN.y * s, wz = z + SUN.z * s, e = (v, a, b) => clamp((v - a) / .12, 0, 1) * clamp((b - v) / .12, 0, 1); let k = e(wy, W1.y0, W1.y1) * e(wz, W1.a0, W1.a1); for (const b of BARS) k *= clamp((Math.abs(wz - b) - .07) / .1, 0, 1); k *= clamp((Math.abs(wy - 3.3) - .06) / .1, 0, 1); return k * (.35 + f) * 3.3; };
+  const SUNC = { hold1: [1, .86, .66], hull: [1, .93, .82] };
+  const K = Object.assign(makeLook({ amb: AMB, lamps: LAMPS, sunAt, sunc: SUNC }), { SUN, BARS, W1 });
   // 06's plain floors, ceilings and ribs step aside; its walls stay behind the panels (they are the thickness you see in a doorway)
   const inside = Object.entries(ROOMS); for (const m of level.children.slice()) { if (!m.isMesh) continue; const p = m.position, q = m.material, hr = inside.find(([, r]) => p.x > r.x0 - .5 && p.x < r.x1 + .5 && p.z > r.z0 - .5 && p.z < r.z1 + .5); if (!hr) continue; const [k, r] = hr;
     if ((q === M.floor || q === M.ceil || (k === 'hull' && q === M.wall && p.y < 0)) || (q === M.beam && (Math.abs(p.x - r.x0 - .18) < .011 || Math.abs(p.x - r.x1 + .18) < .011) && Math.abs(p.y - r.h / 2) < .01) || (q === M.beam && k !== 'hull' && Math.abs(p.y - r.h + .15) < .011) || (q === M.beam && r.corr && Math.abs(p.y - r.h + .1) < .011) || (q === M.wall && Math.abs(p.x + 7) < .2 && p.z > -18.7 && p.z < -11.9)) m.visible = false; } // the last: hold one and the galley share a wall, and each room's own was standing in the other
   M.glass.opacity = .012;
-  for (const b of blockers) if (!Object.values(doors).some(d => d.b === b) && b.on !== false) foot.push(b);
-  // only what could be in sight is drawn: the rooms near the camera inside, her back outside
-  const sight = () => { const c = camera.position, out = c.x > 25; for (const [m, k] of meshes) { const r = ROOMS[k]; m.visible = k === 'hull' ? out : !out && Math.max(c.z - r.z1, r.z0 - c.z) < 26; } };
-  return { sight, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, SUN, BARS, W1, meshes, room(k) { cur = k; }, moving: [] };
+  return K;
 })() : null;

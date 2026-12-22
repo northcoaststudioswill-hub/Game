@@ -616,3 +616,13 @@ How the Patient Ox plays is unchanged: same rooms, blockers, doors and fights. W
 - **The bridge scene can be seen.** Its camera stood inside a wall, so Meridian and the dish played out behind black. It now looks through the doorway. Weightlessness in the engine trick lasts about eight seconds (was four), until she says "And now we light it".
 - **Long lines no longer eat the next one.** A caption over nine seconds made the line after it count as stale and vanish (`updateCaptions`).
 - **Chapters run straight on**: a name on black while the next one loads, then play. `tests/handover.cjs`.
+
+### Chapter Two, brought up to the same level (22 Dec)
+Nobody moved: same people, conversations, choices and tables. Six blockers are new or restated in `rooms()`: the tables and sideboards where they were, and the pods by the Vaults' door.
+- **The kit is now for any indoor level.** `makeLook({ amb, lamps, sunAt, sunc, mats })` in `06b-the-ox-look.js`; the Ox calls it for `OXK`, and a lifted level gets it through `ctx`. `K.shine()` adds the glowing parts.
+- **The Vaults**: walls of engraved steel plates under small lamps, a nearly bare one for this year with Quill's new plate on it (it brightens when he's read), lanterns and small things left along the foot, a ribbed vault, empty pods by the door. The names repeat from one texture and are the lore's families.
+- **The Berth Hall**: a round window with Harbor in it and its light down the carpet, the ninety seats in a gallery round three sides, the old bridge consoles as sideboards, clothed tables where ore crates stood, a gilded ceiling of stars. The banner marks, the map ("TEN LIGHT-YEARS") and the sign over the Vaults' door are placeholders.
+- **Sound** (`sound()` in `game/levels/berth.js`): 11 recorded sounds, names start `bh-`. Stone or carpet underfoot; the room goes quiet when Tobias speaks. `REC.loop(name, volume, rate)` is now shared by every level.
+- **Tender's voice**: groups `roll` and `hall`.
+- **The forty days could vanish.** If he'd been pressed about Lowmarket, the closing lines waited too long and were dropped. They now wait for the conversation to finish.
+- Whoever's caption is up is the one who moves as if talking.

@@ -100,7 +100,7 @@ if (OX) { const K = OXK, { T, R, V3, put, bar, rod, ring, strut, line, at, plate
     const add = (g, t) => { g.translate(0, DOOR_H / 2, z0); K.bake(g, key, t); g.translate(0, -DOOR_H / 2, -z0); L.push(g); }; for (const f of [1, -1]) { const ry = f > 0 ? 0 : PI; for (const [x, y, w, h] of [[-.64, .05, 1.2, 1.2], [.64, .05, 1.2, 1.2], [-.64, -1.3, 1.2, 1.24], [.64, -1.3, 1.2, 1.24]]) add(at(plate(w, h, .3, .05), f * x, y, f * .126, 0, ry), id === 'press' ? T.mustard : T.steel); for (const s of [-1, 1]) add(strut(s * 1.15, -1.2, f * .17, s * .3, -.12, f * .17, .1), T.iron); add(ring(.27, .035, 0, 0, f * .25), T.red); for (let i = 0; i < 3; i++) add(bar(.52, .035, .03, 0, 0, f * .25, 0, 0, i * PI / 3), T.red); add(rod(.06, .2, 0, 0, f * .2, PI / 2), T.iron); }
     sl.add(new THREE.Mesh(K.merge(L), K.MAT.paint)); }
 
-  for (const id in K.glows) { const [c, k] = id.split('|'), g = K.glows[id]; for (const q of g) if (!q.attributes.normal) q.computeVertexNormals(); level.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshBasicMaterial({ color: new THREE.Color(+c).multiplyScalar(+k) }))); }
+  K.shine();
   setTimeout(() => TICKS.push(dt => { K.sight(); for (const f of K.moving) f(dt, G.t); }), 0);
   scene.fog.color.set(0x0b0c0f); scene.fog.near = 16; scene.fog.far = 60;
 }

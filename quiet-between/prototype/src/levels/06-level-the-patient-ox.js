@@ -20,7 +20,7 @@ const ROOMS = OX ? {
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {
   // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
-  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'amber', name: 'The Berth Hall', window: { side: 'z0', a0: -5, a1: 5, y0: .1, y1: 9.95 } },
   roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults · the Roll' },
 } : LD ? {
   // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive

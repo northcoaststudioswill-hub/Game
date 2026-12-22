@@ -28,7 +28,7 @@ if (CO) {
 
   // ---------------------------------------------------------------- recorded sound, where there is any (04b): the game's own calls, and the level's
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', 1], thunder: ['thunder', 1], ui: ['ui', 1] });
-  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !n.startsWith('ox-')); else setTimeout(go, 400); }; go(); }
+  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => !/^(ox|bh)-/.test(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', stepAcid = 0; const bed = {}; // loops that run under the level: made once their recording has arrived
   const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const buf_ = AC && REC.buffer(n); if (!buf_ || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = buf_; s.loop = true; g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 12000; s.connect(f).connect(g).connect(AU.sfx); s.start(0, Math.random() * buf_.duration); b = bed[n] = { s, g, f }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .2); };
   function soundTick(dt) { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' ? 1 : 0, st = p.state;
