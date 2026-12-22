@@ -47,6 +47,7 @@ ORDER = [
     'vault.js',      # Chapter 3: the Hanging Vault, a sky dungeon built from data; the paint palette
     'tide.js',       # Chapter 3: the Tide's Bay, one big open place: Halcyon, the moorings, the Vault on its chains
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
+    'batch.js',      # still things drawn together; far copies not drawn
     'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
     'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes

@@ -537,7 +537,12 @@
       n.pos.y = n.yFix != null ? n.yFix : S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
       n.fig.group.position.copy(n.pos); n.fig.group.rotation.y = n.yaw;
       const a = n.fig.anim; a.speed = n.moving || 0; a.mode = n.talking ? 'talk' : (n.pose || 'idle'); a.speaking = n.talking;
-      n.fig.update(dt);
+      // far off she cannot see a finger move: people are posed every other frame past 30 m, every fifth past 70, and not
+      // drawn at all once the air has swallowed them
+      const cd = S.gfx.camera.position.distanceTo(n.pos), every = cd > 70 ? 5 : cd > 30 ? 2 : 1; n.fdt = (n.fdt || 0) + dt; n.fk = (n.fk == null ? (A.npcs.indexOf(n) * 3) : n.fk) + 1;
+      n.fig.group.visible = cd < (S.gfx.scene.fog ? Math.max(90, S.gfx.scene.fog.far * 0.95) : 150);
+      if (S.batch && S.batch.on && n.fk % 15 === 0) S.batch.small(n.fig, S.cam.mode === 'follow' ? cd : 0);
+      if (n.fk % every === 0 || S.cam.mode !== 'follow') { if (n.fig.group.visible) n.fig.update(Math.min(0.1, n.fdt)); n.fdt = 0; }
     }
   };
 

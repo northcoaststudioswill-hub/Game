@@ -212,6 +212,7 @@
       const a = S.rnd(seed + i) * 6.3, d = 0.3 + S.rnd(seed * 2 + i) * h * 0.34, r = h * (i < 9 ? 0.18 + S.rnd(seed + i * 3) * 0.12 : 0.1 + S.rnd(seed + i * 3) * 0.06);
       const b = M(new THREE.IcosahedronGeometry(r, 1), c[i % 3], { flat: true }); b.position.set(Math.cos(a) * d, h * (0.78 + S.rnd(seed + i * 5) * 0.25), Math.sin(a) * d); g.add(b);
     }
+    S.gfx.mergeStatic(g);   // it sways as one, so it is drawn as one: a trunk and three colours of blossom, not sixteen pieces
     P.swayers = P.swayers || []; P.swayers.push({ g, ph: seed });   // it sways in the wind
     return g;
   };

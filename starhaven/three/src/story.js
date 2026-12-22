@@ -1004,7 +1004,7 @@
         starObjs.forEach(s => s.scale.setScalar(1.2)); S.fx.shockwave(v3(X, base + 33, fz + 60), '#fff0c8', 30, 2, true); S.audio.sfx('stair'); S.star.skyMural = sky;
         scene.remove(ladder); await wait(0.6); res(done.slice());
       };
-      const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      const rc = new THREE.Raycaster(); rc.layers.enableAll(); const ndc = new THREE.Vector2();
       const onTap = e => { if (!S.story.busy) return; const r = S.gfx.renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(ndc, S.gfx.camera);
         let best = -1, bd = 0.9; pos.forEach((pp, i) => { if (done.includes(i)) return; const d = rc.ray.distanceToPoint(pp); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { e.stopPropagation(); e.preventDefault(); paint(best); } };
       window.addEventListener('pointerdown', onTap, true);

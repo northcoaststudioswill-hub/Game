@@ -86,6 +86,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 | Menu | `menu.js`: tabs, settings rows; `set()` toggles booleans. Defaults are in `core.js` (`S.settings`). |
 | Rigs | `body.js`, `head.js`, `faces.js` for the cast; `rig.js` and `brig.js` for the bosses (see "How the bosses are made" in README). |
 | Camera | `camera.js`. Every correction goes through `ease()` (a critically damped spring), never a switch. It passes through trees and thin posts (`W.ray(..., eye)`), which fade as whole objects instead (`WHOLE` in `gfx.js`; give a material `soft: <how far out it reaches, in metres>`). `tests/feel-camera.js` measures it frame by frame: run it after any camera change. |
+| Drawing cost | `batch.js` draws still things together by itself: nothing to call. A thing that moves, hides or changes is let go within a few frames; set `userData.noBatch` to keep one out. It also turns off the village when she is elsewhere, and people's sub-pixel parts. `tests/perf.js` measures every map; `tests/batch.js` proves the picture is the same. Build with `S.decor.inst` for many copies. |
 | Faded places | `faded.js`: twelve grey corners she paints the colour back into (`PLACES`: Rooftops, Vault, Tide's Bay, city). Add one by adding a line there. Kept in the save as `faded`. Test: `tests/faded.js`. |
 | World and blocking | `world.js` (`S.world.blocked`, `inVault`, `inTide`, `inUmbra`). |
 
@@ -109,6 +110,10 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Cost and detail:** the automatic batcher (above); far people posed less often; shadow edges hold still as she walks. The
+  Ash Yard dressed with what people left (a shrine of candles, stalls, a trunk, the fountain) and the quarter beyond; the
+  Training Ring with raked sand, strung lanterns, the house's timbers, ivy and balcony, and the city's roofs.
 
 - **Prologue detail:** the scene at the foot of the Stair and Rowan's welcome reshot, a shot per speaker (`St.faceShot`);
   the star's clear line; lock-on moves to the next foe and stands off to one side; the pavilion dome painted inside;

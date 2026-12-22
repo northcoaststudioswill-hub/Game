@@ -90,7 +90,7 @@
       S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); if (!(S.dev && S.dev.frozen())) S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); if (S.wren) S.wren.tick(gdt); if (S.lampl) S.lampl.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.siege.tick(gdt); S.side.tick(dt); S.air.tick(dt); S.vault.tick(dt); S.tide.tick(gdt); S.house.tick(gdt);
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
-    S.world.tick(dt, t);
+    S.world.tick(dt, t); if (started && S.batch) S.batch.tick(dt);
     S.cam.update(dt); if (started && S.hud) S.hud.tick();
     S.gfx.skyMat.uniforms.t.value = t;
   }

@@ -121,7 +121,7 @@
     if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.material.color.set(e.warned || e.state === 'crouch' || e.state === 'raise' ? '#ff5a6a' : '#ffffff'); reticle.position.set(e.pos.x, e.pos.y + (e.isStar || e.isMark ? 0 : 1.1 * (e.size || 1)), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world
-    const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; G.key.position.set(p.pos.x + ko[0], p.pos.y + ko[1], p.pos.z + ko[2]); G.key.target.position.copy(p.pos);
+    const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; { const g = 48 / (G.key.shadow.mapSize.x || 1024) * 4, sx = Math.round(p.pos.x / g) * g, sz = Math.round(p.pos.z / g) * g, sy = Math.round(p.pos.y / g) * g; G.key.position.set(sx + ko[0], sy + ko[1], sz + ko[2]); G.key.target.position.set(sx, sy, sz); }   /* in whole steps, so shadow edges hold still while she walks */
     G.sky.position.copy(c.position); if (cam.mode === 'follow') { c.updateMatrixWorld(); G.fadeP.value.set(p.pos.x, p.pos.y + 1.1, p.pos.z).applyMatrix4(c.matrixWorldInverse); } else G.fadeP.value.set(0, 0, 0);
   };
   function setFov(f) { const c = S.gfx.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = S.damp(c.fov, f, 9, 1 / 60 * Math.min(3, (S.dtCam || 1 / 60) * 60)); c.updateProjectionMatrix(); } }

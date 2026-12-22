@@ -189,6 +189,7 @@
         .replace('#include <opaque_fragment>', gold ? 'float gl = pow(max(0.0, sin(vViewPosition.x * 3.0 + vViewPosition.y * 2.0 - gT * 1.8)), 26.0);\noutgoingLight += vec3(1.0, 0.92, 0.7) * gl * 0.8 + vec3(0.06, 0.04, 0.0);\n#include <opaque_fragment>' : '#include <opaque_fragment>')
         .replace('#include <opaque_fragment>', 'float lr = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.001);\noutgoingLight *= mix(vec3(0.86, 0.88, 1.1), vec3(1.0), smoothstep(0.5, 0.8, lr));\nfloat rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');   // shade goes cool, as anime paints it
     };
+    if (soft) m.userData.noBatch = 1;   // it fades by where its own middle is
     m.customProgramCacheKey = () => 'rim' + k + (gold ? 'g' : '') + (soft ? 's' + soft : '');
   };
   // ---- ink: an inverted hull. The same shape drawn again from inside, pushed out along its normals by a width that

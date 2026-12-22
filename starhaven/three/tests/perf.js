@@ -1,0 +1,20 @@
+// Starhaven 3D cost: for each part, what a frame costs: draw calls and triangles for the picture and for the shadows, the
+// game's own thinking time, and what the draw calls are spent on. Numbers, not pass/fail.
+// Usage: node starhaven/three/tests/perf.js [gameHtml] [parts,comma,separated]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const html = path.resolve(process.argv[2] || path.resolve(__dirname, '..', 'starhaven3d.html')), Q = (process.argv[3] || 'begin,jumpDawn,jumpUmbra,jumpCh1,jumpHub,jumpAsh,jumpRing,jumpLib,jumpRoofs,jumpWall,jumpTide,jumpVault,jumpSiege,jumpLamps').split(',');
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const one = async j => { const page = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage(); await page.route(/fonts\./, r => r.abort()); const ev = (f, a) => page.evaluate(f, a); await page.goto('file://' + html); await page.waitForTimeout(1000);
+    await ev(j => { localStorage.setItem('starhaven3d.howto', '1'); SH.test.fast = true; SH.settings.textSpeed = 'instant'; if (j === 'begin') { SH.test.auto = true; SH.test.hold = 30; SH.start(); } else SH.startAt(j); }, j);
+    const t0 = Date.now(); while (Date.now() - t0 < 60000 && !(await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control && !SH.ui.blocking()))) { if (await ev(() => document.querySelectorAll('#choices .choice').length)) await page.click('#choices .choice').catch(() => {}); else if (j !== 'begin') await page.mouse.click(320, 280); await page.waitForTimeout(130); }
+    const r = await ev(() => { SH.test.frozen = true; const R = SH.gfx.renderer, S = SH, p = S.actors.player; if (S.story.step === 'home') { p.pos.set(84, S.world.height(84, 0), 0); p.yaw = 1.57; } S.cam.snapBehind(); S.test.step(40); for (let i = 0; i < 12; i++) { S.test.step(30); S.test.render(); }
+      const views = []; for (let i = 0; i < 4; i++) { S.cam.yaw += i ? 1.57 : 0; S.cam.sinceLook = 0; S.test.step(4); R.info.autoReset = false; R.info.reset(); S.test.render(); const all = [R.info.render.calls, R.info.render.triangles]; const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.shadowMap.needsUpdate = false; R.info.reset(); S.test.render(); const main = [R.info.render.calls, R.info.render.triangles]; R.shadowMap.enabled = sh; views.push([...main, all[0] - main[0], all[1] - main[1]]); } R.info.autoReset = true;
+      const w = views.sort((a, b) => b[0] - a[0])[0]; let t = performance.now(); for (let i = 0; i < 120; i++) S.test.step(1); const cpu = (performance.now() - t) / 120;
+      // what the draw calls of the picture are spent on
+      const owner = {}, people = new Map(); for (const n of S.actors.npcs) people.set(n.fig.group, 'person'); people.set(p.fig.group, 'wren'); for (const q of S.actors.wolves) if (q.g) people.set(q.g, 'foe');
+      const real = R.renderBufferDirect; R.renderBufferDirect = function (cam, sc, geo, mat, o, gr) { let tag = 'world'; for (let q = o; q; q = q.parent) if (people.has(q)) { tag = people.get(q); break; } const k = tag + (o.userData.batch ? ' batch' : o.isSprite ? ' sprite' : o.isInstancedMesh ? ' copies' : o.isPoints || o.isLine ? ' points' : '') + (o.userData.isInk || (mat.userData && mat.userData.ink) ? ' ink' : ''); owner[k] = (owner[k] || 0) + 1; return real.call(this, cam, sc, geo, mat, o, gr); }; R.shadowMap.enabled = false; S.test.render(); R.renderBufferDirect = real;
+      return { main: w[0], ktri: Math.round(w[1] / 1000), shadow: w[2], shKtri: Math.round(w[3] / 1000), cpu: +cpu.toFixed(2), tier: S.gfx.tier, owner }; });
+    console.log(j.padEnd(10), 'draw', String(r.main).padStart(5), String(r.ktri).padStart(4) + 'k', ' shadow', String(r.shadow).padStart(4), String(r.shKtri).padStart(4) + 'k', ' think', r.cpu, 'ms ', JSON.stringify(r.owner)); await page.close(); };
+  await Promise.all([0, 1, 2].map(async () => { while (Q.length) { const j = Q.shift(); await one(j).catch(e => console.log(j, 'ERR', String(e).slice(0, 160))); } })); await b.close();
+})();
