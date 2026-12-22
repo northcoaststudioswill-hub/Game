@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { makeRng } from '../core/rng.js';
+import { fresh } from './schedule.js';
 
 const ITEMS = [
   'a sealed letter', 'a flask of clock oil', 'a coil of spring steel', 'a bundle of gaskets', 'a borrowed book',
@@ -19,14 +20,23 @@ const ITEMS = [
 ];
 const ASK = [
   'Could you take {item} to {to}? {hint}',
-  'I’ve been meaning to send {item} to {to}. Would you? {hint}',
-  '{to} is waiting on {item}. My legs aren’t what they were. {hint}',
+  'I’ve been meaning to send {item} to {to} since the needle dropped. Before that, actually. {hint}',
+  '{to} is waiting on {item}. Say I’d have come myself. I wouldn’t have, but say it. {hint}',
+  'It’s only {item}. It’s for {to}. It’s only that I said I would. {hint}',
+  'Would {to} think it was odd, if you turned up with {item}? Good. Take it before I decide they would. {hint}',
+  'This is {item}, for {to}. Don’t let them say it’s too much. It’s exactly enough. {hint}',
 ];
 const THANKS = [
   'From {from}? Oh, that’s kind of them. And of you.',
-  'At last. Tell {from} I said thank you, would you?',
-  'You didn’t have to come all this way. Thank you, courier.',
-  'I’d given up on this. Thank you.',
+  'At last. Tell {from} I said thank you. Tell them I said it nicely.',
+  'You came all this way with that? It’s not even my birthday.',
+  'I’d given up on this. I’d got quite good at it, too.',
+  '{from}! I was only thinking of {from}. No, I wasn’t. But I will be now.',
+  'Oh. I wasn’t expecting anything. That’s the best time for it, isn’t it?',
+  'Is there something to sign? I used to like signing.',
+  'From {from}. Well, now I’ll have to be civil to them.',
+  'You’ve kept it dry. In this bag? Thank you.',
+  'I’ll open it later. I like to have something to open later.',
 ];
 const SATCHEL_MAX = 3;
 
@@ -72,6 +82,7 @@ export class Courier {
     this.genDay = day;
     this.jobs = this.jobs.filter((j) => j.state === 'carrying' || (j.state === 'offered' && j.day === day && !this.byId(j.from).stopped));
     if (made) return;
+    if (this.game.campaign?.S.upto === 1 && day === 1) return this._first();
     const r = makeRng(day * 7919 + 13);
     const cs = this.game.citizens.filter((c) => !c.stopped);
     if (cs.length < 2) return;
@@ -84,6 +95,12 @@ export class Courier {
       this.jobs.push({ id: `${day}-${k}`, from: from.dna.id, to: to.dna.id, item: r.pick(ITEMS), state: 'offered', day, ask: r.int(0, ASK.length - 1) });
       k++;
     }
+  }
+
+  /** The first day has two parcels: Quill's, which is short and near, and one that asks for a walk. */
+  _first() {
+    const id = (n) => this.game.citizens.find((c) => c.name.startsWith(n))?.dna.id;
+    [['Quill', 'Dmitri', 'a drawing of three rings'], ['Odile', 'Hollis', 'a borrowed book']].forEach(([a, b, item], k) => { if (id(a) && id(b)) this.jobs.push({ id: `1-${k}`, from: id(a), to: id(b), item, state: 'offered', day: 1, ask: k * 2 }); });
   }
 
   /** Dialogue options this citizen adds to a conversation. */
@@ -105,9 +122,9 @@ export class Courier {
     const to = this.byId(job.to);
     if (job.ret) return `Since you’re going back that way… would you take ${job.item} to ${to.name.split(' ')[0]}? Tell them it’s my answer.`;
     const hint = to.home ? `${to.home.name}, if they’re not about.` : 'They keep to the plaza.';
-    return ASK[job.ask].replace('{item}', job.item).replace('{to}', to.name).replace('{hint}', hint);
+    return ASK[(job.ask + job.day) % ASK.length].replace('{item}', job.item).replace('{to}', to.name).replace('{hint}', hint);
   }
-  thanksLine(job) { return THANKS[(job.item.length + job.day) % THANKS.length].replace('{from}', this.byId(job.from).name.split(' ')[0]); }
+  thanksLine(job) { return (fresh(THANKS, job.item.length + job.day, this.game.day) || 'Thank you, courier.').replaceAll('{from}', this.byId(job.from).name.split(' ')[0]); }
 
   accept(job) {
     if (this.carrying().length >= SATCHEL_MAX) return false;

@@ -1,0 +1,774 @@
+/**
+ * The campaign as data: chapters, played days, scenes, the letters under the door, what happened to
+ * people while the days went by, and the endings. campaign.js runs it.
+ *
+ * A beat   { id, day, main, eve, who, spot, hours, goal, label, scene, after, when, until, test, miss }
+ *   who      whose conversation it is (a cast key, or a function of S); they wait at `spot` meanwhile
+ *   place    instead of who: a spot in the world with a prompt
+ *   test     instead of a scene: done when this is true
+ *   after    beats that must be finished (or missed) first
+ *   until    the last day it can still be done; by default, the day before the next played day
+ *   miss     what becomes true if it never was
+ * A scene is a list of nodes
+ *   'text' or [speaker, 'text', button]   someone speaks (the default speaker is `who`)
+ *   ['-', 'text', button]                 narration
+ *   { choose: [[label, reply nodes, flags, effects], ...] }
+ *   (S, C) => node(s)                     decided when it is reached
+ */
+export const CHAPTERS = [
+  { n: 1, from: 1, name: 'The Last Parcel', goal: 'Find out what a courier is for, with a hundred days left.' },
+  { n: 2, from: 6, name: 'Small Repairs', goal: 'Mend what can be mended: the Mender’s stores, the lamps, an old machine.' },
+  { n: 3, from: 22, name: 'Fair Shares', goal: 'There isn’t enough wind. Decide who it goes to.' },
+  { n: 4, from: 42, name: 'Halfway', goal: 'Learn why the Heartwell is running down.' },
+  { n: 5, from: 54, name: 'The Long Quiet', goal: 'Get enough hands on the winder, while there are hands.' },
+  { n: 6, from: 86, name: 'Last Post', goal: 'Carry what people still have to say.' },
+];
+export const chapterOf = (day) => CHAPTERS.filter((c) => day >= c.from).pop();
+
+/** The days worth playing. The rest can be lived one at a time, or allowed to go by. */
+export const DAYS = {
+  1: { dawn: '' },
+  2: { next: 'the queue', dawn: 'There’s a notice on the board: the stools open at six, first come, first wound. It’s ten to six. There are forty people in the queue, all pretending to have been passing.' },
+  4: { next: 'a visitor', dawn: 'You are being followed. Whoever it is has been behind you since Tuesday and isn’t very good at it.' },
+  6: { next: 'a note from the Mender', dawn: 'A note under the door, in careful round letters. “Fen says do you know anyone with oil. Fen doesn’t say please when Fen’s busy. Please. Quill Dunmore.”' },
+  10: { next: 'the first winding', dawn: 'The tenth day. The first winding since the needle dropped. Nobody has said anything about it, but everyone has got their good coat out.' },
+  14: { next: 'a hard frost', dawn: 'Frost on the inside of the window. The Heartwell used to keep that off.<br><br>There’s nobody on the crates by the west side this morning. There’s always somebody on the crates.' },
+  18: { next: 'something for Lunet', dawn: 'Lunet Sallow is standing outside your door, sewing. Judging by the hem, they’ve been there an hour.' },
+  22: { next: 'the order', dawn: 'The Watch read out an order at six. From today it’s one share each at the stools, and no more. On the thirtieth the council will settle whose share comes first.<br><br>All across the plaza, people stop talking just before you get there.' },
+  26: { next: 'a pencilled map', dawn: 'Ulric Voss has sent you a map of the wind pipes. It’s a very good map. One of the cellars has been shaded in, lightly, as if the pencil was embarrassed.' },
+  30: { next: 'the council', dawn: 'The thirtieth. The winding is at noon. The council sits at one, and there’s a chair with your name on it. It’s spelled wrong.' },
+  36: { next: 'what it costs', dawn: (S) => ({ list: 'The List has been up for six days. People read it the way you’d press a bruise. In the mornings there’s a small crowd at the board, and all of them are looking for somebody else’s name.', shares: 'Six days of equal shares. In the mornings everyone looks well. By mid-afternoon you can tell who’s old, and who’s small, and who’s been giving some of theirs away.', need: 'Six days with Fen’s hand on the tap. There’s a queue outside the Mender’s that goes round the corner. You’ve never seen so many people limping. Some of them change legs.' }[S.policy]) },
+  40: { next: 'the fortieth winding', dawn: 'The fortieth day. Three lamps out on the north street and nobody has mentioned them. Winding at noon.' },
+  44: { next: 'a discovery', dawn: 'A letter from Hollis Quarry, written on both sides, up the margins and over the flap. The gist is COME AT ONCE. The rest is about supper.' },
+  47: { next: 'Kesh’s letter', dawn: 'Kesh Dunmore said the forty-seventh. It’s the forty-seventh.' },
+  50: { next: 'Lantern Night', dawn: 'Halfway. Somebody has been up all night stringing paper lanterns along the shopfronts, and they aren’t straight, and nobody will hear a word against them.' },
+  56: { next: 'the clutch goes in', dawn: (S) => (S.truth === 'hushed' ? 'There’s hammering from the north side of the Heartwell, early, with long gaps in it. It’s the sound of a man hoping not to be asked.' : 'There’s hammering from the north side of the Heartwell. It started before light. By the time you have your boots on, somebody has taken him a chair, and somebody else a lamp.') },
+  60: { next: 'the sixtieth winding', dawn: 'The sixtieth day. Winding at noon. You can hear the gaps between the ticks now, if you’re not careful.' },
+  66: { next: 'a letter for Fen', dawn: 'Kesh Dunmore has sent word: something to carry, not far, today. It’s underlined twice. The second time tore the paper.' },
+  72: { next: 'a bad morning', dawn: (S, C) => (S.lost ? `${C.name(S.lost)} didn’t wake this morning. The Watch went round at six, and again at seven, and then they sent for you.` : 'Someone’s hammering on your door. It’s Quill Dunmore, in slippers, with a key too big for one hand.') },
+  80: { next: 'the needle at twenty', dawn: 'Somebody has written across the notice board, over all the other notices, in very neat capitals: WHO IS IT FOR.<br><br>Winding at noon. Vesna wants you at the stools by dusk.' },
+  88: { next: 'the last collection', dawn: 'You write the notice yourself, and pin it up yourself.<br><br><b>THE COMMONS POST. LAST COLLECTION. NO STAMPS REQUIRED. EVERYTHING WILL ARRIVE.</b><br><br>By the time you’ve put the hammer away there are people standing behind you, not quite in a queue.' },
+  90: { next: 'the last winding', dawn: 'The ninetieth day, and the last winding there’ll be. Noon, as ever.' },
+  95: { next: 'a word from Casimir', dawn: 'It’s a beautiful day. Everyone seems slightly offended by it.' },
+  99: { next: 'the last evening but one', dawn: 'Tamsin Whitlock is already outside. They’ve swept your step.' },
+  100: { next: 'the hundredth day', dawn: '' },
+};
+export const CAMPAIGN_DAYS = Object.keys(DAYS).map(Number);
+
+export const COLD_OPEN = ['The Commons Post', 'Day 1 · seven in the morning', 'The Post closed last night, for good. You’d swept up. You’d hung up your whistle. And there, at the back of the top shelf, was one parcel.<br><br>It’s about the size of a loaf. The label says <b>Kesh Dunmore, at the Heartwell</b>, and across it, in red: <b>HELD. INSUFFICIENT POSTAGE.</b> The date stamp is forty-one years old.<br><br>You are Ilse Varrow. You were a courier until yesterday. You have never lost a letter, and you’re not going to start with somebody else’s.', 'One more, then'];
+export const NEEDLE = ['The needle', 'Eighteen minutes past seven', 'The needle on the Heartwell has sat at FULL since before you were born. Everybody took that for good news.<br><br>It drops. It goes down past a thousand, past five hundred, without a sound, and stops with a click that you feel in your teeth.<br><br>The dial is marked in days. Nobody had ever needed to know that.<br><br><b>One hundred.</b>', 'Look round'];
+
+const three = (S) => S.policy || 'list';
+
+export const BEATS = [
+  /* ------------------------------------------------------------ I. The Last Parcel */
+  {
+    id: 'parcel', day: 1, main: true, only: true, who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'Parcel for Kesh Dunmore?',
+    goal: 'Take the last parcel to Kesh Dunmore, by the Heartwell.',
+    scene: [
+      ['kesh', 'You’re Anselm’s girl. Put it — no, I’ll have it from your hand. Forty-one years late. How much was owing on it?', 'A ha’penny.'],
+      ['kesh', 'A ha’penny. …I know this writing. He’s been gone since the year of the plums and he still can’t do a K.', 'Aren’t you going to open it?'],
+      ['kesh', 'Not this minute. I’ve a feeling it’s the sort of letter that has been right for a very long time, and it can stay right until —', 'Until?'],
+      ['-', 'Behind you, the Heartwell misses a beat.', 'Turn round'],
+      { do: 'needle' },
+    ],
+  },
+  {
+    id: 'keep', day: 1, main: true, only: true, after: ['parcel'], who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'What happens now?',
+    goal: 'Talk to Kesh.',
+    scene: [
+      ['kesh', 'Fourteen seconds to the turn. It’s been slow for years. I told myself it was me.', 'Can it be stopped?'],
+      ['kesh', 'I should think it’ll do that by itself. …Look at them. A whole plaza, and not one of them saying a word to another. What have you got in that bag?', 'Nothing. The Post’s closed.'],
+      ['kesh', 'Is it? Well. Every one of those people has something to say to somebody, and a hundred days to go on not saying it. I’d call that a full bag.', 'I’m not a courier any more.'],
+      ['kesh', 'You brought me this. Start with whoever’s holding an envelope and looking at their shoes.'],
+    ],
+  },
+  {
+    id: 'round', day: 1, main: true, after: ['keep'],
+    goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the brass arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
+    pos: (S, C) => C.parcelPos(), test: (S, C) => C.G.courier.delivered > 0,
+    done: 'One parcel. It’s a start. When the light goes, home to Rookery Row.',
+  },
+  {
+    id: 'queue', day: 2, main: true, who: 'vesna', spot: 'stools', hours: [6, 18], label: 'Trouble, Sergeant?',
+    goal: 'Vesna Hask of the Watch is having trouble with the queue at the stools.',
+    scene: [
+      ['vesna', 'Post. Good. You’re neutral. Those two got here at the same moment. I know they did, I was watching. They’ve each said “after you” four times and it’s getting ugly.', 'What do they want?'],
+      ['vesna', 'The last stool. One’s got a stick, one’s got a shift to start. Go on. You settle it, they’ll both be cross with me otherwise.'],
+      { choose: [
+        ['Toss a coin.', [['vesna', 'Toss a… all right. …It worked. I’m writing that down. I’m not writing down that it was a coin.']], { queue: 'coin' }],
+        ['Half a turn each.', [['vesna', 'Half each. They’re both cross. I suppose that’s how you know it’s fair.']], { queue: 'half' }, { trust: { vesna: 1 } }],
+        ['Which of them is worse off?', [['vesna', 'The one with the stick. …I’d have asked who was first. I’ll remember that you didn’t.']], { queue: 'need' }, { trust: { vesna: 1 } }],
+      ] },
+      ['vesna', 'Here’s my real trouble. Eight stools, and the keepers have gone home to sit with their families. That crank on the east side feeds the stools. Somebody’s got to turn it.', 'Is it hard?'],
+      ['vesna', 'It’s all in the timing. You’ll get the hang of it or you’ll get a blister.'],
+    ],
+  },
+  { id: 'crank', day: 2, main: true, after: ['queue'], place: 'crank', goal: 'Take a shift at the public crank, on the east side of the Heartwell.', test: (S, C) => !C.G.action.enabled || C.G.action.rhythm.shifts > 0, done: 'Forty people go home ticking. Nobody thanks you. One of them nods.' },
+  {
+    id: 'spring', day: 2, eve: true, who: 'dmitri', spot: 'tavern:0', cast: { perrin: 'tavern:1', odile: 'tavern:2', brann: 'tavern:3' }, hours: [17.5, 22], label: 'Evening, Dmitri',
+    goal: 'They’re talking about it at The Slack Spring this evening.',
+    scene: [
+      ['dmitri', 'Here’s the Post! Settle something. I’m running a book on the last day. Perrin’s got a shilling on the ninety-ninth.', 'Why the ninety-ninth?'],
+      ['perrin', 'Everything’s always a bit less than it says on the tin, friend. Professional knowledge.', 'And you, Odile?'],
+      ['odile', 'I’ve put nothing on it. Who’d pay out?'],
+      ['dmitri', 'You see what I’m working with. So. A hundred days. What’s the Post going to do with them?'],
+      { choose: [
+        ['Deliver the letters.', [['dmitri', 'Hark at that. The end of the world, and somebody’ll have to sign for it.']], { vow: 'carry' }],
+        ['Find someone who can mend it.', [['brann', 'It was mended once. …That’s all. Drink up.']], { vow: 'mend' }, { trust: { brann: 1 } }],
+        ['I don’t know yet.', [['dmitri', 'Good. Never trust anyone with a plan in the first week.']], { vow: 'unsure' }, { trust: { dmitri: 1 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'tamsin', day: 4, main: true, who: 'tamsin', spot: 'home', hours: [6, 18], label: 'Are you following me?',
+    goal: 'Have a word with whoever’s behind you.',
+    scene: [
+      ['tamsin', 'I wasn’t following you. I was going the same way at the same speed.', 'For two days?'],
+      ['tamsin', 'I want a job. I know there isn’t one. I know how many days there are; people keep doing the sum at me. I could take the north side. You hate the north side. You always leave it till last.'],
+      { choose: [
+        ['Read me this address.', [['tamsin', 'Copperleaf, second door, knock twice, they’re shy. …Is that a yes? That was a yes. I’m going to need a bag.']], { tamsin: 'hired' }, { trust: { tamsin: 3 } }],
+        ['Go and enjoy yourself, Tamsin.', [['tamsin', 'Everybody says that. Nobody ever says how.']], { tamsin: 'no' }],
+      ] },
+    ],
+    miss: { tamsin: 'no' },
+  },
+  {
+    id: 'seat', day: 4, main: true, who: 'casimir', spot: 'records:0', hours: [9, 20], label: 'You wanted a word, my lord?',
+    goal: 'The Lord Assessor would like a word, outside the Hall of Records.',
+    scene: [
+      ['casimir', 'Courier. I closed the Post on Monday. On Tuesday I received eleven letters complaining about it. You delivered them.', 'They had stamps on.'],
+      ['casimir', 'There’s a difficulty. The Council of Winding sits on the thirtieth, and the Post has a chair. It has had one for two centuries. It’s been empty since your postmaster stopped, and nobody noticed, which tells you something about councils.', 'What does it decide?'],
+      ['casimir', 'Who is wound, and who isn’t, and in what order. I had hoped to have thought of a nicer way to put it by the thirtieth.'],
+      { choose: [
+        ['Then I’ll sit in it.', [['casimir', 'I was rather hoping you’d refuse. It would have been simpler. Thank you for not being simple.']], { seat: 'taken' }, { trust: { casimir: 1 } }],
+        ['I carry things. I don’t decide them.', [['casimir', 'Yes. I used to say that I only signed them. …The chair will be there. It’s the one with the wobble.']], { seat: 'refused' }],
+      ] },
+    ],
+  },
+
+  /* ------------------------------------------------------------ II. Small Repairs */
+  {
+    id: 'oil', day: 6, main: true, until: 21, who: 'fen', spot: 'mender', hours: [6, 20], label: 'Quill says you need oil',
+    goal: 'Fen Dunmore needs oil. The Mender’s is on the west side.', skip: (S, C) => C.G.projects.mender.stage > 0,
+    scene: [
+      ['fen', 'Don’t tread on that. That’s someone’s ankle. Oil, yes. Did Quill say please? They always put please.', 'Who’s it for?'],
+      ['fen', 'People are running down. Two, yesterday. They’re not ill, they’re just at the end of a short winding. With oil I’d have them on their feet in ten minutes. Without it I’d be winding them dry, and you don’t want to hear that.', 'Where do I get it?'],
+      ['fen', 'The merchants. Three flasks would do me. They’ll each say they haven’t any, and then they’ll look at the shelf.'],
+      { do: 'startMender' },
+    ],
+  },
+  { id: 'oil2', day: 6, main: true, until: 21, after: ['oil'], goal: (S, C) => (C.G.projects.mender.carry && C.G.projects.mender.carry + C.G.projects.mender.delivered >= 3 ? 'Take the clock oil to Fen, at the Mender’s.' : `Ask the three merchants for clock oil (${C.G.projects.mender.carry + C.G.projects.mender.delivered} of 3).`), pos: (S, C) => C.oilPos(), test: (S, C) => C.G.projects.menderOpen, done: 'The Mender’s lamp stays lit all night. It can be seen from your window.' },
+  {
+    id: 'lamps', day: 6, eve: true, who: 'rosamund', spot: 'post', hours: [18.6, 20.4], label: 'You’re short of a lamp or two',
+    goal: 'The night watch, on the north side, is looking for a runner at dusk.', skip: (S, C) => C.G.action.lamprun.stats.nights > 0,
+    scene: [
+      ['rosamund', 'Thirty-two lamps, and three of them guttering, and one of me. They’ll take a flame if you catch them before they’re cold. I can’t run. I’ve got the boots for standing.', 'I’ve got the other sort.'],
+      ['rosamund', 'I thought you might. It burns down as you go, mind. Each one you light gives you a bit back. People are like that too, I’ve found, but slower.'],
+    ],
+  },
+  { id: 'lamps2', day: 6, eve: true, after: ['lamps'], place: 'post', hours: [18.6, 20.4], goal: 'Take a flame from Rosamund and run it round the lamps.', test: (S, C) => !C.G.action.enabled || C.G.action.lamprun.stats.nights > 0 },
+  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', goal: (S, C) => (C.G.hour < 11.7 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
+  {
+    id: 'brann', day: 10, main: true, until: 43, after: ['winding10'], who: 'brann', spot: 'north', hours: [12.4, 21], label: 'You didn’t go in with the others',
+    goal: 'Brann stayed behind, on the north side of the Heartwell.', skip: (S, C) => C.G.quest.stage > 0,
+    scene: [
+      ['brann', 'Don’t lean on that. …You watched it, did you? The winding. What did you see?'],
+      { choose: [
+        ['People standing close together.', [['brann', 'Aye. It’s good for that.']], { saw: 'people' }],
+        ['The needle didn’t move.', [['brann', '…No. It didn’t, did it.']], { saw: 'needle' }, { trust: { brann: 1 } }],
+      ] },
+      ['brann', 'There was another winder, before my time. Just about. On this side. Eight handles. The whole plaza turned it and Kesh called the time. They took it out when the third ring went in. Safer, they said.', 'Could you build it again?'],
+      ['brann', 'I’ve got the shape of it in my head. I’d want spring steel, the big gaskets, the old drawings, and a proper winding key. There’s people who have them. They’ll not say so to me. I owe half of them a spanner.', 'They might say so to me.'],
+      ['brann', 'They might. You’ve a face like a receipt.'],
+      { do: 'startWinder' },
+    ],
+  },
+  { id: 'fall', day: 14, main: true, only: true, stage: { corra: 'crates' }, goal: (S, C) => (S.fell === 14 ? 'Corra has run down by the crates. Hold their key and wind them, before the cart comes.' : 'Nobody has seen Corra Brindle this morning. Look by the crates, on the west side.'), pos: (S, C) => C.c('corra').pos, test: (S, C) => C.corraSettled(), skip: (S) => !!S.corra, miss: { corra: 'cart' } },
+  {
+    id: 'corra', day: 14, main: true, after: ['fall'], when: (S) => S.corra === 'you', who: 'corra', spot: 'crates', hours: [6, 22], label: 'Are you all right?',
+    goal: 'See how Corra is.',
+    scene: [
+      ['corra', 'Don’t. Don’t say anything nice.', 'You’d run down.'],
+      ['corra', 'I do it every day. Round about noon. I just usually do it sitting, so it looks like a nap. It was early today. That’s the frost.', 'Every day?'],
+      ['corra', 'Six years. You find a corner and you wait for someone to trip on you. You lot’ll get used to it. …When it’s someone in a good hat, have a look how fast they come.'],
+      { choose: [
+        ['I’ll come by at noon tomorrow.', [['corra', 'What for? …Suit yourself. I might not be in.']], { noon: true }, { trust: { corra: 2 } }],
+        ['You should let Fen look at you.', [['corra', 'Fen’s got a queue. I’ve got a crate. …I’ll think about it.']], {}, { trust: { corra: 1 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'cart', day: 14, main: true, after: ['fall'], when: (S) => S.corra === 'cart', who: 'vesna', spot: 'watch', hours: [6, 22], label: 'Is Corra here?',
+    goal: 'The Watch has Corra. Ask at the Watch House.',
+    scene: [
+      ['vesna', 'Inside, by the stove. Warmest room in the city. Everyone assumes it’s a cell.', 'Will they be all right?'],
+      ['vesna', 'This time. I’ve one cart, and two people to pull it, and there were fourteen yesterday. By the seventieth… I won’t give you the number. Ulric has it. They looked quite ill, telling me.'],
+      ['vesna', 'I’d take it as a kindness if you were quicker than us, courier. I don’t say that to be modest. It’s a horrible cart.'],
+    ],
+  },
+  {
+    id: 'envelope', day: 18, main: true, who: 'lunet', spot: 'home', hours: [6, 18], label: 'Were you waiting for me?',
+    goal: 'See what Lunet Sallow wants. They’re outside your door.',
+    scene: [
+      ['lunet', 'It’s a letter. It’s for Rosamund. On nights. We share a wall. I could shout it, that isn’t the point. Don’t shake it.', 'It weighs nothing at all.'],
+      ['lunet', 'Well, it’s sealed. It’s all in there. Just give it to them, would you? They’re up by four. I’ll be… hemming. Somewhere.'],
+      { set: { envelope: 'held' } },
+    ],
+  },
+  {
+    id: 'envelope2', day: 18, main: true, after: ['envelope'], when: (S) => S.envelope === 'held', who: 'rosamund', spot: 'tavern:0', hours: [15.5, 20.5], label: 'A letter. From next door',
+    goal: 'Take Lunet’s letter to Rosamund. They’re up from four, at The Slack Spring.',
+    scene: [
+      ['rosamund', 'From Lunet? My Lunet?', 'Your Lunet.'],
+      ['-', 'Rosamund opens it. Looks inside. Turns it upside down and gives it a shake. Nothing falls out.', 'Wait'],
+      ['rosamund', 'There’s nothing in it.'],
+      { choose: [
+        ['They didn’t know how to start.', [['rosamund', 'No. They never did. I always had to start everything. …I suppose I’d better start this, then.']], { sallow: 'made' }, { trust: { rosamund: 2, lunet: 2 } }],
+        ['It’s an envelope. It’s somewhere to put something.', [['rosamund', 'You’ve been a courier too long. …It is, though, isn’t it? There’s room in it. Have you got a pencil?']], { sallow: 'made' }, { trust: { rosamund: 2, lunet: 2 } }],
+        ['I only carry them.', [['rosamund', 'Yes. Well. Thank you for bringing it all this way.']], { sallow: 'cold' }],
+      ] },
+    ],
+    miss: { sallow: 'cold' },
+  },
+
+  /* ------------------------------------------------------------ III. Fair Shares */
+  {
+    id: 'hearVesna', day: 22, main: true, until: 29, who: 'vesna', spot: 'stools', hours: [6, 19], label: 'What will you vote for?',
+    goal: 'Before the council sits, hear them out: Vesna, at the stools.',
+    scene: [
+      ['vesna', 'The same for everybody. I’ll tell you why. It’s short.'],
+      ['vesna', 'I’m the one who has to say no. If there’s a list, I say no to a child because of a piece of paper. If it’s need, I say no to a child because there’s a worse-off child. If it’s the same for everyone I never say no. I say, that one’s yours.', 'Some people’s springs leak.'],
+      ['vesna', 'I know. I’m who carries them home. …I didn’t say it was good. I said it was short.'],
+    ],
+  },
+  {
+    id: 'hearFen', day: 22, main: true, until: 29, who: 'fen', spot: 'mender', hours: [6, 20], label: 'What will you vote for?',
+    goal: 'Before the council sits, hear them out: Fen, at the Mender’s.',
+    scene: [
+      ['fen', 'Shares! Lists! I’ve got somebody in there whose spring holds two hours, and somebody out here with a spring like a bridge, and they’d like me to give them both the same.', 'What would you do?'],
+      ['fen', 'Give me the tap. I’ll put the wind where it’s running out. That’s all mending is. Nobody stops. Not one.', 'And when there are two of them, and one turn?'],
+      ['-', 'Fen wipes one hand, and then the other, and then the first one again.', 'Wait'],
+      ['fen', 'Then I pick. Somebody’s going to be picking, courier, whichever way you vote. I’d just like it to be somebody who’s looking at them.'],
+    ],
+  },
+  {
+    id: 'hearCasimir', day: 22, main: true, until: 29, who: 'casimir', spot: 'records:0', hours: [6, 20], label: 'What will you vote for?',
+    goal: 'Before the council sits, hear them out: Casimir, at the Hall of Records.',
+    scene: [
+      ['casimir', 'You’d like to know what sort of person writes a list.', 'I would, rather.'],
+      ['casimir', 'When I was nine there was a rumour that the stools were closing. Everybody came. Nobody pushed; people never believe that. There were simply too many people being polite in one place. Nineteen of them didn’t get up. I can give you the names.', 'And a list stops that.'],
+      ['casimir', 'A list means you know, when you wake, whether to come. The Mender first. The Watch. Whoever keeps the pipes from freezing. After that, as far as it goes. It’s cruel, and it’s quiet, and nobody is trodden on.', 'And past where it goes?'],
+      ['casimir', '…There’s a ruled line. I’ve been trying to think of another word for it.'],
+    ],
+  },
+  {
+    id: 'sum', day: 22, eve: true, until: 25, after: ['hearVesna', 'hearFen', 'hearCasimir'], who: 'ulric', spot: 'records:2', hours: [12, 21], label: 'Which of them is right?',
+    goal: 'Ulric Voss has done the sums on all three.',
+    scene: [
+      ['ulric', 'All of them. I’ve checked. I can’t tell you which is best. I can tell you how each of them fails.', 'Go on.'],
+      ['ulric', 'The list fails the people below the line, at once, and nobody else till the end. Shares fail everyone, a little sooner each day, beginning with the old. Need fails Fen.', 'That’s not very cheerful.'],
+      ['ulric', 'I did a cheerful version. It didn’t add up. …There’s one other thing. Eighteen parts in every hundred are going somewhere I can’t find. I mention it because you go into everybody’s cellar.'],
+    ],
+  },
+  {
+    id: 'grating', day: 26, main: true, place: 'copperleaf', hours: [6, 21], label: 'Listen at the cellar grating', goal: 'Ulric’s map: something is drawing wind under Copperleaf.', miss: { line: 'lost' }, title: 'Copperleaf',
+    scene: [
+      ['-', 'Copperleaf is shut up for the winter, except that it isn’t. There’s a pipe going in by the cellar. It’s new brass, and somebody has painted it to look like old iron.', 'Put your ear to it'],
+      ['-', 'Ticking. Not a clock. Slow, and even, and looked after.<br><br>Behind you, someone says “Oh.”', 'Turn round'],
+    ],
+  },
+  {
+    id: 'elspeth', day: 26, main: true, after: ['grating'], when: (S) => !S.missed?.grating, who: 'penwick', spot: 'copperleaf:1', hours: [6, 22], label: 'What’s in the cellar?',
+    goal: 'Ask Auberon Penwick what’s in the cellar.',
+    scene: [
+      ['penwick', 'It’s you. I’d been hoping that when it came it would be someone I disliked.', 'What’s in the cellar?'],
+      ['penwick', 'Elspeth. We’ve been married thirty years. She ran down four winters ago, and the Mender of the day said the spring was gone. I said gone isn’t the same as stopped. And I had a pipe put in.', 'Does she wake?'],
+      ['penwick', 'No. But she’s warm. I read to her. …It’s eighteen parts in the hundred, isn’t it? I worked it out. I worked it out, and then I went on reading.'],
+      (S, C) => ({ choose: [
+        ['I won’t say anything.', [['penwick', 'Why not? …No, don’t tell me. I’d only remember it.']], { line: 'kept' }, { trust: { penwick: 2 } }],
+        ['The council has to know.', [['penwick', 'Yes. I expect it does. Could it be tomorrow? Could it… no. That’s what I’ve been saying for four years.']], { line: 'told' }, { trust: { penwick: -1, ulric: 2, vesna: 1 } }],
+        ...(C.trust('penwick') >= 4 ? [['What would Elspeth say?', [['penwick', 'She’d say… she’d say, “Auberon, how long is the queue?”', 'Sit down on the step with them'], ['penwick', 'Give me a few days. I’ll do it. I should like to be the one who does it.']], { line: 'given' }, { trust: { penwick: 3 } }]] : []),
+      ] }),
+    ],
+    miss: { line: 'kept' },
+  },
+  {
+    id: 'council', day: 30, main: true, only: true, who: 'casimir', spot: 'records:0', cast: { vesna: 'records:1', ulric: 'records:2', fen: 'records:3' }, hours: [12.6, 20], label: 'Take the Post’s chair',
+    goal: (S, C) => (C.G.hour < 12.5 ? 'Winding at noon. The council sits after it, on the steps of the Hall of Records.' : 'Take the Post’s chair at the council, on the steps of the Hall of Records.'),
+    scene: [
+      ['casimir', 'We are five, and that’s a quorum, and somebody has given the Post the chair with the wobble. I apologise.', 'I’ve sat on worse.'],
+      ['casimir', 'Three motions. I move the List: the people the city can’t run without, first; and the rest, as far as the wind goes.'],
+      ['vesna', 'Shares. Same for everyone. Me included.'],
+      ['fen', 'Need. Give me the tap. I’m due back in ten minutes.'],
+      ['ulric', 'I abstain. I’ve seen the figures.'],
+      ['casimir', 'Then it’s one, and one, and one. And the Post.'],
+      { choose: [
+        ['The List.', [['vesna', 'Right. …Right. I’ll want that in writing.', '…'], ['-', 'Fen has already gone. The door is still moving.', '…'], ['casimir', 'Thank you. It’ll be up by six. I’m so sorry. That isn’t what one says, is it, when one’s won?']], { policy: 'list', vote: 'list' }, { trust: { casimir: 3, vesna: -1, corra: -2, fen: -1 } }],
+        ['The same for everyone.', [['casimir', 'I hope very much that I’m wrong.', '…'], ['ulric', 'It’ll begin with the old. I’ll keep the count.', '…'], ['vesna', 'Then I’ll be first in the queue tomorrow, so they can all watch me get what they get.']], { policy: 'shares', vote: 'shares' }, { trust: { vesna: 3, corra: 1, dmitri: 1 } }],
+        ['Give Fen the tap.', [['fen', 'Good. …Good. Oh, help.', '…'], ['casimir', 'You do realise what you’ve just handed them?', '…'], ['vesna', 'I’ll put someone on your door, Fen. Not to guard it. To make you sit down.']], { policy: 'need', vote: 'need' }, { trust: { fen: 3, quill: 1, casimir: -1 } }],
+      ] },
+    ],
+    miss: { policy: 'list', vote: 'absent' }, missToast: 'The council sat without you. The List was carried by one vote. The chair with the wobble was empty.',
+  },
+  {
+    id: 'costList', day: 36, main: true, when: (S) => three(S) === 'list', who: 'quill', spot: 'board', hours: [6, 20], label: 'What are you looking for?',
+    goal: 'Quill Dunmore has been standing at the notice board since it got light.',
+    scene: [
+      ['quill', 'I found where I’m not. It goes up to seventeen and then there’s a line. I thought I’d be under the line. But there isn’t an under. It just stops.', 'I’m sorry, Quill.'],
+      ['quill', 'You’re nine. It says “Post”. What do you have to do, to be nine?'],
+      { choose: [
+        ['Take mine.', [['quill', 'Is that allowed? …I’ll be really careful with it.']], { place: 'given' }, { trust: { quill: 4, fen: 2, kesh: 1 } }],
+        ['I’ll bring you a turn each morning.', [['quill', 'You’ll run out sooner. I’ve done it on paper. …All right. Yes please.']], { place: 'shared' }, { trust: { quill: 3 } }],
+        ['It isn’t fair. It’s the best we’ve got.', [['quill', 'You sounded like Casimir, then. He always sounds sad as well.']], { place: 'kept' }],
+      ] },
+    ],
+    miss: { place: 'kept' },
+  },
+  {
+    id: 'costShares', day: 36, main: true, when: (S) => three(S) === 'shares', who: 'dmitri', spot: 'benches', hours: [9, 20], label: 'You’ve been sitting there a while',
+    goal: 'Dmitri Lattimer is on a bench, and has been for some time.',
+    scene: [
+      ['dmitri', 'Don’t get up. I can’t. I’ve had my share, same as the sergeant’s. It turns out the sergeant isn’t ninety.', 'How long have you been here?'],
+      ['dmitri', 'I get as far as this, and then I have a sit-down till tomorrow. It’s not so bad. You meet people. You meet their knees.'],
+      { choose: [
+        ['Have some of mine.', [['dmitri', 'No, no. Equal is equal. …Is it? …Well. Just enough to get me to the end of the one about the bishop.']], { place: 'given' }, { trust: { dmitri: 4 }, energy: -0.2 }],
+        ['Tell me the one about the bishop.', [['-', 'It takes an hour. It’s terrible. Dmitri runs slower and slower, and gets to the end, and you laugh, and it isn’t to be kind.', '…'], ['dmitri', 'There. I’d been saving that. Go on, off you go. You’ve got doors.']], { place: 'sat' }, { trust: { dmitri: 3 }, hours: 1 }],
+        ['I’ll have a word with Vesna.', [['dmitri', 'Don’t you dare. Vesna hasn’t bent a rule in nine years. If they start now they’ll fall over.']], { place: 'kept' }],
+      ] },
+    ],
+    miss: { place: 'kept' },
+  },
+  {
+    id: 'costNeed', day: 36, main: true, when: (S) => three(S) === 'need', who: 'perrin', spot: 'mender:1', hours: [6, 20], label: 'Wasn’t it the other leg yesterday?',
+    goal: 'Something’s going on in the queue at the Mender’s.',
+    scene: [
+      ['perrin', 'Friend! Don’t look at the leg. …Is it? So it is. There’s somebody ahead of me who’s limping with both.', 'Fen’s been up for two nights.'],
+      ['perrin', 'I know. I know that. I’m frightened, friend. There. No charge.'],
+      { choose: [
+        ['Fen needs somebody to run this queue. Loudly.', [['perrin', '…Roll up. Roll up! Worst first! You, sir, on the good legs, home! …Oh, I could do this. I could do this very well.']], { place: 'given' }, { trust: { perrin: 4, fen: 2 } }],
+        ['I didn’t see anything.', [['perrin', 'You’re a gentleman, friend. You know what I mean.']], { place: 'kept' }, { trust: { perrin: 1 } }],
+        ['Go home, Perrin.', [['perrin', 'Yes. Yes, all right. On both legs.']], { place: 'sent' }, { trust: { perrin: -1, fen: 1 } }],
+      ] },
+    ],
+    miss: { place: 'kept' },
+  },
+  {
+    id: 'lineTold', day: 40, main: true, when: (S) => S.line === 'told', who: 'penwick', spot: 'benches', hours: [7, 20], label: 'I heard they closed the pipe',
+    goal: 'Auberon Penwick is out on the benches. Nobody’s sitting near them.',
+    scene: [
+      ['penwick', 'They were very decent. Sergeant Hask took their cap off. Fen held her hand, and I held the other one, and then it was just… two hands.', 'I’m sorry.'],
+      ['penwick', 'I’d like to write a letter. The trouble is, all my letters were to the same address.'],
+      { choose: [
+        ['Write it. I’ll take it to the Heartwell.', [['penwick', 'Yes. It’s got most of her, hasn’t it? …Yes. I’ll put “care of”.']], {}, { trust: { penwick: 3 } }],
+        ['Write it. I’ll keep it in the bag.', [['penwick', 'With the others? So it’s got company. …Thank you. I’m still a little angry with you. I thought I should say.']], {}, { trust: { penwick: 3 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'lineGiven', day: 40, main: true, when: (S) => S.line === 'given', who: 'penwick', spot: 'mender:1', hours: [7, 20], label: 'Those are heavy casks',
+    goal: 'Auberon Penwick is outside the Mender’s, with a wheelbarrow.',
+    scene: [
+      ['penwick', 'It’s done. I did it myself, at six, with the window open. There are forty people in these. I counted it in people. I’d never thought to count it in people.', 'How are you?'],
+      ['penwick', 'I’ve been awake since six. I don’t know what one does with a morning.'],
+      { choose: [
+        ['Come and carry something.', [['penwick', 'I’ve never carried anything. Is there a knack to it?', 'You pick it up. You don’t put it down.'], ['penwick', 'Good heavens. Is that all?']], { penwickHelps: true }, { trust: { penwick: 3 } }],
+        ['Nothing, for a bit.', [['penwick', 'Nothing. Yes. I believe I could manage nothing. Would you sit here while I start?']], {}, { trust: { penwick: 2 }, hours: 0.5 }],
+      ] },
+    ],
+  },
+  {
+    id: 'lineKept', day: 40, main: true, when: (S) => S.line === 'kept' && !S.missed?.grating, who: 'ulric', spot: 'records:2', hours: [7, 20], label: 'You sent for me?',
+    goal: 'Ulric Voss would like to see you at the Hall of Records. Bring nothing.',
+    scene: [
+      ['ulric', 'I’ve found my eighteen parts. I’ve also found that you were at that house on the twenty-sixth, for twenty minutes. I’m not the Watch. I should simply like to know whether the Post knew.'],
+      { choose: [
+        ['I knew.', [['ulric', 'Thank you. I’d got as far as writing “unknown”, and I dislike writing things that aren’t so. I’ll have to think what one does with a true thing.']], { owned: true }, { trust: { ulric: 2 } }],
+        ['She’s somebody’s wife, Ulric.', [['ulric', 'Yes. It’s very hard to put that in a column. I’ve tried it in three.']], { owned: true }, { trust: { ulric: 2 } }],
+        ['No.', [['ulric', 'I see. Then I’ll put “no”.']], { owned: false }, { trust: { ulric: -2 } }],
+      ] },
+    ],
+  },
+  { id: 'winding40', day: 40, main: true, only: true, place: 'heart', goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [10.5, 12.6], test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
+
+  /* ------------------------------------------------------------ IV. Halfway */
+  {
+    id: 'drawing', day: 44, main: true, who: 'hollis', spot: 'records:1', hours: [6, 18], label: 'I came at once',
+    goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
+    scene: [
+      ['hollis', 'It’s the old drawings! Look. No, the other way up. Here’s the crank, here’s the shaft, here’s the Heartwell. And here, where the one joins on to the other…', 'There’s nothing there.'],
+      ['hollis', 'There’s nothing there! It’s been scraped out. So I went and looked at the real one. I crawled underneath. I’m not built for underneath. Courier, the winding shaft stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
+      ['hollis', 'Every tenth day, for as long as anybody can remember, they’ve been turning a handle in the air. I wanted to tell somebody. And then I wanted very much not to. …Nobody’s been behind that ring but Brann.'],
+    ],
+  },
+  {
+    id: 'evasion', day: 44, main: true, after: ['drawing'], who: 'brann', spot: 'workshop', hours: [6, 21], label: 'The winding shaft isn’t joined on',
+    goal: 'Ask Brann about the winding shaft. He’s at Gearwright Hall.',
+    scene: [
+      ['-', 'He puts the file down very carefully, as if it might go off.', 'Wait'],
+      ['brann', 'Who’s been under there?', 'Did you know, Brann?'],
+      ['brann', 'It’s old work. Old work’s full of gaps. I’m busy, courier.', 'Your bench is empty.'],
+      ['brann', '…Kesh was the keeper. You ask Kesh.'],
+    ],
+  },
+  {
+    id: 'notyet', day: 44, eve: true, after: ['evasion'], who: 'kesh', spot: 'benches', hours: [12, 21.5], label: 'Brann says to ask you',
+    goal: 'Kesh is on the benches, with an unopened letter.',
+    scene: [
+      ['kesh', 'Does he? …I’ve had this out of my pocket eleven times. Quill’s keeping a tally.', 'You know what it says.'],
+      ['kesh', 'I know who sent it, and I know when, and I can count. Come on the forty-seventh. I’ll have my good glasses, and I’ll have worked myself up to it.'],
+    ],
+  },
+  {
+    id: 'letter', day: 47, main: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'It’s the forty-seventh',
+    goal: 'Kesh is ready to open the parcel. They’re on the benches.',
+    scene: [
+      ['kesh', 'You read it. There’s nothing wrong with my eyes. It’s the rest of me.', 'Open the letter'],
+      ['-', '“Kesh. By the time you have this they’ll have retired you, with a cake. I wanted you to know before that, and I haven’t the nerve to say it across a bench, so I’m sending it by post.<br><br>After the trouble at the stools the Assessor wants no more crowds round the Heartwell. The third ring’s to do the work. Only it doesn’t. All it does is keep the needle still. They had us take the clutch out of the winding shaft, and leave the handles on so nobody would ask.', 'Read on'],
+      ['-', 'Your crew’s been turning nothing since the autumn. They’re the best crew I ever saw.<br><br>It’ll run on what was put in. I’ve done the sum. It’s forty years or so. I thought by then somebody would have said something.<br><br>The boy did the fine work. He doesn’t know what it was for. Don’t let them put it on the boy.<br><br>O. Hale.<br><br>P.S. I kept the clutch. It’s in with this. Mind your toes.”', 'Fold it up'],
+      ['kesh', '…Read me the bit about the crew again.', '“They’re the best crew I ever saw.”'],
+      ['kesh', 'Perfect time, we were. Over nothing at all.', '…'],
+      ['-', 'Kesh laughs, once. It sounds like a cough that’s changed its mind.', '…'],
+      ['kesh', 'A ha’penny. If one person in that office had had a ha’penny in their pocket. …Take this lump of iron to Brann. He’ll have been sat in there for three days thinking you’re the Watch.'],
+      { set: { clutch: true } },
+    ],
+    miss: { clutch: true },
+  },
+  {
+    id: 'confession', day: 47, main: true, after: ['letter'], when: (S) => !S.missed?.letter, who: 'brann', spot: 'workshop', hours: [6, 22], label: 'This is yours, I think',
+    goal: 'Take the clutch to Brann, at Gearwright Hall.',
+    scene: [
+      ['brann', '“Don’t put it on the boy.” He wrote that? Old Hale?', 'He wrote that.'],
+      ['brann', 'I was fourteen. I was thin. He said fetch it out, and I fetched it out, and I filed the ends so you’d never know there’d been anything there. I was proud of that. I showed my mum.', 'You didn’t know.'],
+      ['brann', 'Not then. I worked it out when I was twenty. I’ve been working it out ever since. …It’ll go back in. It’s a morning’s work. It’s been a morning’s work for forty years.'],
+      ['brann', 'They’ll want to know where it’s been, though. And it’s the lanterns on the fiftieth. Everybody’ll be stood there.'],
+      (S, C) => ({ choose: [
+        ['You should tell them, Brann.', C.trust('brann') >= 4 ? [['brann', '…Will you stand where I can see you?', 'I will.'], ['brann', 'Then I’ll do it. I’ll be sick first. But I’ll do it.']] : [['brann', 'I can’t. I’d get as far as “I”. You do it, if it’s to be done. Leave my name in.']], { plan: C.trust('brann') >= 4 ? 'brann' : 'ilse' }, { trust: { brann: 2 } }],
+        ['I’ll tell them for you.', [['brann', 'You’d do that? …Then leave my name in. Don’t you go leaving it out to be kind.']], { plan: 'ilse' }, { trust: { brann: 2 } }],
+        ['Just put it back. Nobody needs to know.', [['brann', 'They’d never… no. They never would, would they? …Aye. All right.']], { plan: 'hush' }, { trust: { brann: 1 } }],
+      ] }),
+    ],
+    miss: { plan: 'hush' },
+  },
+  {
+    id: 'lanterns', day: 50, main: true, only: true, who: 'brann', spot: 'north', cast: { kesh: 'north:1', quill: 'north:2', casimir: 'north:3' }, hours: [20, 23.6],
+    label: (S) => ({ brann: 'Go on, Brann. I’m here', ilse: 'Stand up on the step, and tell them', hush: 'Stand with Brann' }[S.plan || 'hush']),
+    goal: (S, C) => (C.G.hour < 20 ? 'Lantern Night. The plaza gathers at the Heartwell after half past eight.' : 'Brann is on the north side of the Heartwell, holding a lantern he hasn’t lit.'),
+    scene: [(S) => (S.plan === 'brann' ? [
+      ['brann', 'I’m… hello. It’s Brann. From the workshop.', '…'],
+      ['brann', 'There’s a part of this that’s been missing for forty-one years, and I’m the one who took it out.', '…'],
+      ['-', 'Nobody says anything. Somebody’s lantern goes up on its own, with nobody watching it.', '…'],
+      ['brann', 'I was told to. I was fourteen. And then I was thirty, and nobody was telling me anything, and I still didn’t say.', '…'],
+      ['kesh', 'Louder, Brann.', '…'],
+      ['brann', 'IT WASN’T JOINED ON! The winding! It hasn’t been joined on! …But I’ve got the part here, and it can be.', '…'],
+      ['casimir', 'It was my father’s order.', '…'],
+      ['quill', 'So if it’s joined on, it works?', '…'],
+      ['brann', 'If there’s enough hands on it. Aye. It works.'],
+      { set: { truth: 'brann' }, trust: { brann: 3, kesh: 1, casimir: 1, quill: 1 }, all: 1 },
+    ] : S.plan === 'ilse' ? [
+      ['-', 'You’ve never made a speech. You do it the way you’d read out an address. The shaft. The clutch. The forty-one years. Hale’s name, and the old Assessor’s, and Brann’s.', '…'],
+      ['casimir', 'It was my father’s order. I found the entry. I had been hoping somebody else would.', '…'],
+      ['-', 'There’s a silence that could go either way. Then Kesh Dunmore starts, slowly, to clap, in perfect time.', '…'],
+      ['quill', 'So if it’s joined on, it works?', '…'],
+      ['brann', 'If there’s enough hands on it.'],
+      { set: { truth: 'told' }, trust: { brann: 2, kesh: 1, quill: 1 }, all: 1 },
+    ] : [
+      ['brann', 'They look happy. Look at them. Holding hands like it’s done them some good.'],
+      { choose: [
+        ['Tell them. Now. All of it.', [['-', 'You get up on the step before you can think about it. The shaft. The clutch. The forty-one years. When you say Brann’s name he takes his hat off, and stands there holding it.', '…'], ['kesh', 'Well? You’ve all got hands, haven’t you?', '…'], ['quill', 'So if it’s joined on, it works?', '…'], ['brann', 'If there’s enough of them. Aye.']], { truth: 'told' }, { trust: { brann: 1, kesh: 1, quill: 1 }, all: 1 }],
+        ['Say nothing. Light the lantern.', [['brann', '…Aye. It’s a nice night. I’ll put it in quietly. Nobody’ll know it was ever out.', '…'], ['-', 'His lantern goes up a little crooked. He watches it for longer than anyone watches theirs.']], { truth: 'hushed' }],
+      ] },
+    ])],
+    miss: { truth: 'hushed' },
+  },
+
+  /* ------------------------------------------------------------ V. The Long Quiet */
+  {
+    id: 'clutch', day: 56, main: true, until: 99, who: 'brann', spot: 'north', hours: [6, 21], label: 'Is it in?', skip: (S, C) => C.G.quest.stage >= 4,
+    goal: 'See how Brann is getting on, on the north side of the Heartwell.',
+    scene: [
+      ['brann', 'It’s in. Four bolts. I put it in, and took it out, and put it in again. So I’d have done it once for him and once for me.', 'Then it works.'],
+      (S, C) => ['brann', C.G.quest.stage >= 2 ? 'The clutch works. The winder’s built, and it turns. What it wants is people. Eight handles, two to a handle.' : `The clutch works. But I’ve no winder to put on it till I’ve got ${C.missingParts()}.`, 'How many people?'],
+      ['brann', 'Six’ll shift it. More’s better. But it has to be folk who’ll pull together, so it has to be folk who’ve been asked. I’m no good at asking.'],
+      { do: 'startWinder' },
+    ],
+  },
+  { id: 'crew', day: 56, main: true, until: 99, after: ['clutch'], goal: (S, C) => `Ask people to take hold of the hand-winder: ${S.pledged.length} have said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk.' },
+  { id: 'turn', day: 60, main: true, until: 100, place: 'winder', goal: (S, C) => C.turnGoal(), idle: (S, C) => C.G.day < 100 && C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
+  {
+    id: 'pencil', day: 66, main: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'Something to carry?', when: (S, C) => !C.c('kesh').stopped,
+    goal: 'Kesh has a letter that needs carrying. The benches.',
+    scene: [
+      ['kesh', 'This is for Fen. I want it carried. I don’t want it discussed.', 'What does it say?'],
+      ['kesh', 'It says don’t wind me any more. Politely.', '…'],
+      ['kesh', 'I’m ninety-one. I’ve got my sentence very nearly finished, and every time I reach for the last word, somebody winds me back to the middle.', 'Fen will say it’s too soon.'],
+      ['kesh', 'Of course it’s too soon. It’s always too soon. That’s not the same as not being mine to say.'],
+      { set: { kesh: 'unsent' } },
+    ],
+  },
+  {
+    id: 'forFen', day: 66, main: true, until: 79, after: ['pencil'], when: (S) => S.kesh === 'unsent', who: 'fen', spot: 'mender', hours: [6, 21], label: 'I’ve something from Kesh',
+    goal: 'Take Kesh’s letter to Fen, at the Mender’s.',
+    scene: [
+      ['fen', 'From Kesh? Is it the stairs? Is it the hip? Give me one minute, I’ll get my —'],
+      (S, C) => ({ choose: [
+        ['Hand over the letter.', [['-', 'Fen reads it standing up. Then sitting down.', '…'], ['fen', 'No. No. I can wind them in their sleep. I’ve done it.', '…'], ['fen', '…It’s in pencil. They wrote it in pencil, so I could rub it out. They knew I’d want to.', '…'], ['fen', 'Tell them I’ll come round after the evening patients. Tell them I’m not bringing the key.']], { kesh: 'rest' }, { trust: { kesh: 2, fen: 1 } }],
+        ...(C.trust('fen') >= 5 ? [['Come and sit with Kesh. Now. Leave the key.', [['fen', 'I’ve got four people waiting.', 'They’ll wait.'], ['-', 'You walk Fen across the plaza. It’s eighty steps. Fen starts to turn back at thirty, and at fifty, and doesn’t.', '…'], ['-', 'You don’t hear what’s said. It takes a long time, and there’s some shouting, all of it Fen’s. At the end they’re both looking at a small diary.', '…'], ['fen', 'After the ninetieth. They want to call the last winding. After that, it’s theirs. …I said all right. I said it out loud.']], { kesh: 'talk' }, { trust: { kesh: 3, fen: 3, quill: 1 }, hours: 1 }]] : []),
+        ['Keep winding them, Fen. Kesh is just frightened.', [['fen', 'You think so? You do think so. …Oh, thank you. I needed someone to say that.', '…'], ['-', 'You still have the letter. It weighs about what a letter weighs.']], { kesh: 'wound' }, { trust: { fen: 2, kesh: -3 } }],
+      ] }),
+    ],
+  },
+  {
+    id: 'box', day: 72, main: true, when: (S) => !!S.lost, who: 'vesna', spot: 'watch', hours: [6, 21], label: 'You sent for me',
+    goal: 'Vesna Hask is waiting outside the Watch House.',
+    scene: [
+      (S, C) => ['vesna', `${C.name(S.lost)}. In the night. There wasn’t anything to be done. I keep saying that to people. It’s true and I don’t like how easy it’s got.`, '…'],
+      (S) => ['vesna', { list: 'Not on the List. I’d been giving them the end of mine. I was on nights this week.', kept: 'Ulric came by. They said there’d been wind enough. Eighteen parts in the hundred. They said it to the wall.', mender: 'The Mender’s was shut. Fen’s never had the oil to open it at night.', shares: 'They’d had their share. Everybody’d had their share.' }[three(S) === 'list' ? 'list' : ['kept', 'lost'].includes(S.line) ? 'kept' : S.menderShut ? 'mender' : 'shares'], '…'],
+      ['vesna', 'There’s a box. There’s always a box. Everything in it’s got somebody’s name on. I’d take them round myself, but they’ll see the uniform and think it’s about something.', 'It is about something.'],
+      ['vesna', 'Yes. Well. That’s why I sent for you.'],
+    ],
+  },
+  { id: 'effects', day: 72, main: true, until: 79, after: ['box'], when: (S) => !!S.lost && !S.missed?.box, goal: (S, C) => `Take what ${C.first(S.lost)} left to ${C.effectsLeft().map((k) => C.first(k)).join(' and ')}.`, pos: (S, C) => C.c(C.effectsLeft()[0])?.pos, test: (S, C) => !C.effectsLeft().length },
+  {
+    id: 'mender', day: 72, main: true, when: (S) => !S.lost, who: 'quill', spot: 'mender', hours: [6, 20], label: 'What’s happened?',
+    goal: 'Go with Quill to the Mender’s.',
+    scene: [
+      ['quill', 'It’s Fen. They sat down and they didn’t get up. I’ve got the key. I’ve never done it on someone I’m related to.', 'Quarter turns.'],
+      ['quill', 'And hum if I’m nervous. I know. They taught me. …Will you hold their other hand? It’s supposed to help. I don’t know if it’s supposed to help them or me.', '…'],
+      ['-', 'Nineteen turns. Quill hums the whole way, one note, slightly flat. At fourteen Fen says “sorry” to nobody in the room.', '…'],
+      ['fen', 'What time is it? Who’s on the — why are you all standing there?'],
+      { choose: [
+        ['Shut the back room at night, Fen.', [['fen', 'And if someone comes?', '…'], ['quill', 'Then there’s me.', '…'], ['fen', '…Then there’s you. All right. Nights. Just nights.']], { rests: true }, { trust: { quill: 3, fen: 1 } }],
+        ['There are nine people outside.', [['fen', 'Nine. Right. Pass me that. No, the other one. …Thank you, Quill. Go to bed.', '…'], ['-', 'Quill doesn’t go to bed. Quill sits by the door and holds the key.']], { rests: false }, { trust: { fen: 1 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'night', day: 80, main: true, only: true, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:5' }, hours: [17.5, 23], label: 'I’m here',
+    goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
+    scene: [
+      ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
+      ['-', 'There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at twenty. Somebody at the back is breathing as if they’ve been running.', '…'],
+      ['ione', 'We only want to see the tap. Just see it. That it’s still running.', '…'],
+      ['vesna', 'I believe them. That’s what frightens me. “Nobody pushed.” That’s what he always says about it. Nobody pushed.'],
+      (S, C) => ({ choose: [
+        ['Call the count.', C.friends(4) >= 8 || C.G.quest.stage >= 4 ? [['quill', 'One.', '…'], ['-', 'It’s a small voice and it’s on the beat. You say two. Vesna says three. By nine the whole plaza is counting, and you can’t count and push. By sixty they’re swaying a bit. By a hundred, some of them have gone home to bed.', '…'], ['vesna', '…I’d have used the staff. I had it in both hands.']] : [['quill', 'One.', '…'], ['-', 'You say two. Vesna says three. Nobody knows you well enough to say four.', '…'], ['-', 'It’s nobody’s fault. The back moves up, and the front has nowhere to go. It lasts about a minute.']], { night: C.friends(4) >= 8 || C.G.quest.stage >= 4 ? 'held' : 'broken' }, { trust: { quill: 1, vesna: 1 } }],
+        ['Say their names.', C.friends(3) >= 12 ? [['-', 'You start on the left. You’ve carried something to nearly all of them. Ione. Bastien. Perrin. You ask Perrin about the spoon. Every name you say takes one step back, and turns into somebody.', '…'], ['vesna', 'You just… said hello to them.', 'It’s most of the job.']] : [['-', 'You start on the left. You get four names in, and then there’s a face you don’t know, and another, and a boy who asks how come you know her and not him.', '…'], ['-', 'The back moves up. It lasts about a minute.']], { night: C.friends(3) >= 12 ? 'held' : 'broken' }, { trust: { vesna: 1 } }],
+        ['Move aside, Vesna. Let them see.', three(S) === 'shares' ? [['-', 'Vesna looks at you. Then the staff goes down on the stones, and Vesna steps to one side.', '…'], ['-', 'They come forward. They look at the tap. They’ve had the same as each other for fifty days, and it’s a habit by now. Somebody says “after you”.', '…'], ['vesna', 'I’m going to have to sit down.']] : [['-', 'Vesna steps to one side. They come forward to look, and there’s only room for some of them to see, and nobody pushes.', '…'], ['-', 'It lasts about a minute.']], { night: three(S) === 'shares' ? 'held' : 'broken' }],
+      ] }),
+      (S) => (S.night === 'broken' ? ['vesna', 'Two stools. One wrist. Nobody stopped. I’ll write “nobody stopped”. …Go home, courier.'] : ['vesna', 'Go home, courier. I’ll stand here a bit. I’d like to look at it being empty.']),
+    ],
+    miss: { night: 'broken' }, missToast: 'There was a crush at the stools last night. Two stools broken, and somebody’s wrist. Vesna had been expecting you.',
+  },
+
+  /* ------------------------------------------------------------ VI. Last Post */
+  { id: 'collect', day: 88, main: true, until: 98, goal: (S, C) => `The last collection: ask people if they’ve anything to send (${Object.keys(S.last).length} so far; three is a round).`, test: (S) => Object.keys(S.last).length >= 3, done: 'Three letters. It’s a round. There’s room in the bag for as many as you like.' },
+  { id: 'deliver', day: 88, main: true, until: 100, after: ['collect'], when: (S) => !S.missed?.collect, goal: (S, C) => { const n = C.lastHeld(); return `Deliver the last post: ${n.length} still in the bag. ${n.length ? `Next, ${C.first(C.lastTo(n[0]))}.` : ''}`; }, pos: (S, C) => { const n = C.lastHeld()[0]; return n && C.whereabouts(C.lastTo(n)); }, test: (S, C) => Object.keys(S.last).length > 0 && !C.lastHeld().length, done: 'The bag’s empty. You’d forgotten how light it is.' },
+  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', hours: [9, 12.6], goal: 'The last winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
+  {
+    id: 'reckoning', day: 95, main: true, who: 'casimir', spot: 'board', hours: [7, 21], label: 'You’re without a coat, my lord',
+    goal: 'Casimir Vantreuil is at the notice board, in his shirtsleeves.',
+    scene: [
+      (S) => ['casimir', { list: 'I’ve taken it down. The List. With five days to go, I know. It worked, you see. That’s what I can’t get past. Nobody was trodden on. I used to lie awake being grateful for how quiet it was. …It was very quiet, courier.', shares: 'I owe you an apology with a number in it. The number is nought. I’ve counted, every morning for sixty-five days, how many people were crushed. I’d no other plan, you know. If you’d been wrong I had nothing.', need: 'I went and sat in the Mender’s queue. I wanted to hear how they chose. Do you know what Fen does? They ask you your name, and then they ask how you slept. That’s all. That was the whole of the thing I thought couldn’t be done.' }[three(S)]],
+      { choose: [
+        ['You were trying to keep people safe.', [['casimir', 'I was trying to keep people still. I’ve only lately noticed there’s a difference. …Thank you, though.']], { casimir: 'thanked' }, { trust: { casimir: 2 } }],
+        ['You could have asked them.', [['casimir', 'Yes. I’ve been standing here thinking exactly that. It would have taken one afternoon and a bell.']], { casimir: 'told' }, { trust: { casimir: 1 } }],
+        ['You live in Corra Brindle’s house.', [['casimir', '…Yes. I do. I’ve known it for years, in the way one knows about a noise. …Would you excuse me? I have to find a pen.']], { casimir: 'house' }, { trust: { casimir: 1, corra: 1 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'satchel', day: 99, main: true, who: 'tamsin', spot: 'home', hours: [6, 18], label: 'You’re early', when: (S, C) => !C.c('tamsin').stopped,
+    goal: 'Tamsin is outside your door.',
+    scene: [
+      (S) => ['tamsin', S.tamsin === 'hired' ? 'I’ve done the north side. I’ve done the south side. I did it in the night, so you could have the morning.' : 'I know you said no. I’m not asking. I just thought, tomorrow’s tomorrow, and somebody ought to sweep your step.', 'What do you want to do with it?'],
+      ['tamsin', 'With tomorrow? The round. What else would I do?'],
+      { choose: [
+        ['Then you’ll need this.', [['-', 'You take off the satchel. The strap has worn a groove in your coat, and it’s a strange thing to feel the air there.', '…'], ['tamsin', 'It’s heavy. …It’s empty. Why’s it heavy?', 'You get used to it.']], { heir: 'tamsin' }, { trust: { tamsin: 4 } }],
+        ['We’ll do it together.', [['tamsin', 'You take the west, I’ll take the east, last one back’s a parcel. …Can we go slowly, though? Just this once?']], { heir: 'both' }, { trust: { tamsin: 4 } }],
+        ['Spend it with somebody, Tamsin.', [['tamsin', 'I am. I’m spending it with everybody. That’s what it’s for.']], { heir: 'none' }, { trust: { tamsin: 1 } }],
+      ] },
+    ],
+  },
+  {
+    id: 'lastorders', day: 99, eve: true, who: (S, C) => C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), spot: 'tavern:0', cast: { perrin: 'tavern:1', odile: 'tavern:2', brann: 'tavern:3', ione: 'tavern:4', penwick: 'tavern:5' }, hours: [16.5, 23], label: 'Is it always this loud?',
+    goal: 'Everybody’s at The Slack Spring tonight.',
+    scene: [
+      (S, C) => [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), 'We’re settling up the book. Turns out everyone put their money on “longer”. Every last one of them. It’s a terrible market, there’s nobody to take it off.', '…'],
+      (S, C) => [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), 'So. Tomorrow night. You’ll be standing with somebody. Who’s it to be?'],
+      (S, C) => ({ choose: [...C.closest(4).map((k) => [C.name(k), [['-', `You say ${C.first(k)}’s name, and nobody is surprised, and somebody buys you a drink.`]], { with: k }, { trust: { [k]: 1 } }]), ['Whoever’s on their own.', [['-', 'Somebody buys you a drink. Then somebody else does.']], { with: 'anyone' }]] }),
+    ],
+  },
+  {
+    id: 'vigil', day: 100, main: true, only: true, who: (S, C) => C.vigilWith(), spot: 'gauge', hours: [19.2, 23.98], label: 'May I stand here?',
+    goal: (S, C) => (C.G.hour < 19 ? 'The hundredth day. It’s yours. Be at the Heartwell by nightfall.' : `Stand with ${C.first(C.vigilWith())} at the Heartwell.`), pos: (S, C) => (C.G.hour < 19 ? null : C.c(C.vigilWith()).pos),
+    scene: [(S, C) => [C.vigilWith(), VIGIL[C.vigilWith()], '…'], ['-', 'You stand there. The rings go round.']],
+  },
+  { id: 'midnight', day: 100, main: true, only: true, after: ['vigil'], place: 'gauge:2', hours: [19.2, 23.8], label: 'Stay until midnight', goal: (S, C) => (C.G.quest.stage === 3 ? 'The winder is ready, and everyone is here. Turn it, or stay with them until midnight.' : 'Stay with them until midnight.'), title: 'The hundredth night', scene: [['-', 'Nobody goes home. Somebody has brought blankets, and somebody else is telling the one about the bishop. The gaps between the ticks are long enough to hold a conversation in, and people do.', 'Stay'], { do: 'midnight' }] },
+];
+
+/** What each of them says on the last night. */
+export const VIGIL = {
+  brann: 'Listen to that. Every cog I ever cursed. …I’m glad it’s you. You don’t fidget.',
+  ione: 'My hands have stopped shaking. Isn’t that something? Look. Steady as you like. Tonight of all nights.',
+  fen: 'I’ve left the key at home. Did you ever see me without it? I keep patting my pocket.',
+  odile: 'If you tell anybody I held your arm I’ll send you a bill.',
+  perrin: 'I had a line for this, friend. It was a very good line. I think I’ll just stand here.',
+  lunet: 'Six stitches to the turn. Five. I brought my needle. Silly, isn’t it? I thought I might as well do your cuff.',
+  hollis: 'I’m not writing it down. I want you to notice that. I haven’t even got a pencil.',
+  ulric: 'I make it four hours and eleven minutes. …I’ve decided not to say it again.',
+  vesna: 'Everyone’s here. I’ve counted. I count when I’m happy too, it turns out. I’d never had the chance to find out.',
+  rosamund: 'I’ve seen nine years of nights. This is the best one. Don’t tell the others.',
+  dmitri: 'Now, stand where I can see your face. There’s this bishop.',
+  kesh: 'Count with me. You needn’t say it out loud. …There. You’ve got it. You’ve always had it.',
+  bastien: 'I thought I’d want to be somewhere else. I don’t. That’s so annoying.',
+  quill: 'I’m scared. I’m saying it out loud. …Oh. You are as well? Good. That’s two. That’s even.',
+  tamsin: 'I’ve done the round. Everything’s delivered. I wanted to tell you that. Everything’s delivered.',
+  casimir: 'So many people. So close together. …Would you mind if I held on to your sleeve? Thank you. No, I’m quite all right.',
+  penwick: 'Elspeth would have liked your scarf. She’d have said so, too. She’d have crossed the whole plaza to say so.',
+  corra: 'I’m in the middle. Have you noticed? I’m standing right in the middle.',
+};
+
+/** What someone left behind, and to whom. The one who is lost on day 72 is one of these. */
+export const EFFECTS = {
+  dmitri: { hollis: ['a page of jokes, with a note', 'It’s the punchlines. Just the punchlines. All year they’d never tell me how they — oh, that one’s awful. That one’s wonderful.'], ione: ['a brass hook', 'It’s off the shelf. It says, “It never fell down. I checked daily.” …I’m going to put up another one. I’m going to put up a lot of shelves.'] },
+  perrin: { tamsin: ['a spoon', 'The first spoon? THE spoon? …“Sell it, buy two.” I’m never going to sell it. They’d be furious.'], odile: ['a price ticket', 'It says “Not for sale.” That’s the only thing on that stall that ever was honest. …Go away, courier. I’ve something in my eye and I’m charging it for rent.'] },
+  lunet: { rosamund: ['an umbrella', '…It’s dry. They kept it dry. Six years. Give me a moment. No, don’t go. Just look at something else.'], bastien: ['a pair of trousers with leather knees', 'They did the knees already. For next time. They knew there’d be a next time.'] },
+  bastien: { quill: ['a pencil', 'For the last lamp. I told them to take one. They’d sharpened it both ends, so there’d be some left to bring back.'], vesna: ['a very bad drawing of a sergeant', 'I’m smiling, in it. I never smiled at them. I walked them home nine times. I thought there’d be a tenth and I’d say.'] },
+};
+export const LOSABLE = Object.keys(EFFECTS);
+
+/** Under the door, on the evenings of played days. [from, text]. */
+export const LETTERS = {
+  1: () => ['Kesh Dunmore', '“You did not lose it. I thought someone should put that in writing. K.D.”'],
+  2: (S) => ['the Watch', { coin: '“Received from the Post: one coin, returned herewith. It has settled three more since. V. Hask, Sgt.”', half: '“For the record, the half-turn has been adopted. Nobody likes it. V. Hask, Sgt.”', need: '“The one with the stick came back to thank you. I said you’d gone. I should have asked their name. V. Hask, Sgt.”' }[S.queue] || '“Forty this morning. If you’re passing tomorrow, pass slowly. V. Hask, Sgt.”'],
+  4: (S) => ['Tamsin Whitlock', S.tamsin === 'hired' ? '“DAY ONE. 6 doors. 0 lost. 1 dog (friendly). Is there a form?”' : '“This isn’t a letter, it’s just to show I can find your door.”'],
+  6: (S, C) => ['Quill Dunmore', C.G.projects.menderOpen ? '“Fen slept for four hours. I counted. Thank you for the oil.”' : '“Fen didn’t say anything about the oil. I could tell by how.”'],
+  10: (S, C) => ['nobody, by the look of it', C.G.quest.stage >= 1 ? 'A drawing, on the back of a bill, of eight handles and a great many stick people. One of them has a scarf.' : 'A programme from the winding. On the back someone has written, “Did you see it move? I didn’t like to say.”'],
+  14: (S) => (S.corra === 'you' ? ['the crates', 'No letter. A single cog, polished. It isn’t worth anything. Somebody has polished it for a long time.'] : ['Rosamund Sallow', '“I walked Corra home from the Watch House. They don’t have one. We went round twice while I thought what to say. R.S., Nights.”']),
+  18: (S) => (S.sallow === 'made' ? ['Lunet Sallow', '“There’s been a knock on the wall. I don’t know what one does. I’ve knocked back. L.”'] : ['Lunet Sallow', '“Did they say anything? You needn’t answer. L.”']),
+  22: () => ['the Council of Winding', '“Members are reminded that the thirtieth is a formal sitting, and that the Post’s chair has a wobble. C.V.”'],
+  26: (S) => (S.missed?.grating || !S.line ? ['Ulric Voss', '“I trust the map arrived. I’m not asking whether you went. I am merely noting that I haven’t asked. U.V.”'] : S.line === 'given' ? ['Auberon Penwick', '“Tuesday, I think. I’ve told her. She took it very well. A.P.”'] : S.line === 'told' ? ['the Watch', '“We’ll be gentle. V. Hask.” It isn’t signed Sergeant.'] : ['Auberon Penwick', 'An empty envelope with your name on it. They must have sat for a long time over it. The pen has rested in one place and made a blot.']),
+  30: (S) => ({ list: ['Kesh Dunmore', '“I’m on it, I see. So are you. Look who isn’t. K.D.”'], shares: ['Casimir Vantreuil', '“I’ve asked for an extra cart to be made ready, and I hope to be laughed at for it. C.V.”'], need: ['Fen Dunmore', '“what have you done” And, under it, in a different pencil: “sorry. thank you. sorry.”'] }[three(S)]),
+  36: (S) => ({ given: ['someone', { list: '“I practised being number nine today. I stood up straighter. Quill.”', shares: '“The bishop sends regards. D.L.”', need: '“Friend! Forty-one seen before supper! Worst first! I’m hoarse! P.F.”' }[three(S)]], shared: ['Quill Dunmore', '“I’ve done you a chart of when to sit down.”'], sat: ['Dmitri Lattimer', '“You laughed at the wrong bit. It was better. I’ve changed it. D.L.”'] }[S.place] || ['nobody', 'There’s nothing under the door tonight. You look twice.']),
+  40: (S) => (S.line === 'given' ? ['Fen Dunmore', '“Forty people. FORTY. Who IS this Penwick? F.”'] : S.line === 'told' ? ['Auberon Penwick', '“I slept in the other room. One gets used to a sound. A.P.”'] : ['Corra Brindle', '“They say there’s a pipe going somewhere it shouldn’t. I’m only telling you what they say. C.B.”']),
+  44: () => ['Hollis Quarry', '“I’ve told no one. I’ve told Ulric. Ulric doesn’t count. That’s a joke, tell Ulric. H.Q.”'],
+  47: (S) => ['Brann Okafor-Hale', { brann: '“I’ve written it out. It’s four lines. How do you say four lines? B.”', ilse: '“Say my name clear. It’s got a hyphen. B.”', hush: '“Best this way. B.” It’s been folded and unfolded a good many times.' }[S.plan] || '“Shop’s shut. B.”'],
+  50: (S) => (S.truth === 'hushed' ? ['Kesh Dunmore', '“I waited for one of you to say it. So did the other one. K.D.”'] : ['everyone, apparently', 'Eleven notes. They say “What time?” and “Do I need gloves?” and “I can’t lift much but I’m heavy.” One just says “FINALLY,” and has a jam stain on it.']),
+  56: (S) => ['Ione Gearing', S.pledged.length >= 4 ? '“I’ve sanded the handles. You’d have had splinters. I.G.”' : '“Nobody likes to be first. Somebody has to go and stand there looking daft. I’ve found that’s usually you. I.G.”'],
+  60: (S, C) => (C.G.quest.stage >= 4 ? ['Ulric Voss', '“Please find enclosed the revised figure. Please find enclosed also a biscuit. I’m not myself. U.V.”'] : ['Brann Okafor-Hale', '“There’s another winding on the seventieth. It’ll keep. I’ll oil it. B.”']),
+  66: (S) => ({ rest: ['Fen Dunmore', '“I didn’t bring the key. We had supper. They told me I hold a fork like a spanner. F.”'], talk: ['Kesh Dunmore', '“I’ve a date in my diary. You’ve no idea how it bucks one up. K.D.”'], wound: ['Fen Dunmore', '“Wound them at nine. They looked at the wall. You’re right though. You are right. F.”'] }[S.kesh] || ['Kesh Dunmore', '“I notice Fen hasn’t mentioned a letter. I expect it’s in the post. K.D.”']),
+  72: (S, C) => (S.lost ? ['the Watch', '“I put your name in the book next to theirs. Under ‘delivered by’. V. Hask.”'] : ['Quill Dunmore', S.rests ? '“Fen is asleep and I’m in charge and nothing has happened. This is what it’s like being a grown-up. It’s very quiet.”' : '“Fen went back to work. I’m keeping the key in my slipper.”']),
+  80: (S) => (S.night === 'held' ? ['Casimir Vantreuil', '“I had my coat on. C.V.”'] : ['Bastien Rook', '“I threw the cap. I didn’t throw the other thing. I wanted you to know which.”']),
+  88: (S) => ['Tamsin Whitlock', `“Letters taken in: ${Object.keys(S.last).length}. I kept the tally on your door, hope that’s all right, it’s chalk.”`],
+  90: (S) => (S.kesh === 'talk' ? ['Kesh Dunmore', '“Full stop. K.D.”'] : ['the notice board', 'Somebody has copied it out for you: “There will be no further windings. Thank you all for coming.”']),
+  95: (S) => (S.casimir === 'house' ? ['Corra Brindle', '“Someone’s been to see me about a chair. What did you DO? C.B.”'] : ['Casimir Vantreuil', '“I have no coat, no list, and a cold. I feel remarkably well. C.V.”']),
+  99: () => ['the Commons Post', 'You wrote this one yourself. You can’t remember when. “One more, then.”'],
+};
+
+/** What became of people while you weren't looking. [day, who, condition, text, otherwise] */
+export const NEWS = [
+  [3, 'perrin', '', 'Perrin sold out of candles, and put up a sign saying so, and sold the sign.'],
+  [5, 'bastien', '', 'Bastien got as far as the east lamp. Vesna walked them home the long way.'],
+  [7, 'dmitri', '', 'Dmitri’s book on the last day is up to nineteen shillings. Nobody will bet under a hundred.'],
+  [8, 'ione', '', 'Ione put a rail up by the stools, for people to lean on. It’s dead level. They check it each morning.'],
+  [9, 'corra', '', 'Somebody left oil by the crates again. Corra has asked everyone. Everyone has denied it, Odile loudest.'],
+  [12, 'hollis', '', 'Hollis lost chapter nine and found it in a bread oven. It’s now a shorter chapter.'],
+  [13, 'tamsin', 'tamsin:hired', 'Tamsin did the north side alone, in the wet, and lost nothing. They’d like that written down.', 'Tamsin has been carrying things for people on the north side. No one asked them to.'],
+  [16, 'fen', 'mender', 'The Mender’s back room took in nine people. Nine people walked home.', 'The Watch cart went out eleven times. It’s only meant for ten.'],
+  [17, 'vesna', 'corra:you', 'The Watch has started sending the cart to the crates first. Vesna says it’s on the way. It isn’t.', 'Corra has moved the crates further back, out of the way of the cart.'],
+  [20, 'kesh', '', 'At the twentieth winding Kesh called the time from the bench. This time the keepers didn’t pretend.'],
+  [21, 'lunet', 'sallow:made', 'Two cups have been seen on the step at Weller House. Lunet says they’re both theirs.', 'Lunet has taken up embroidering very small umbrellas.'],
+  [24, 'ulric', '', 'Ulric recounted the wind and got the same answer. They’ve asked Hollis to check it. Hollis got a poem.'],
+  [25, 'ione', 'story:spanner', 'Ione hung a bell over The Slack Spring. It’s slightly flat. Ione says so before anyone else can.', 'Ione dropped a tray of rivets in the street. Eleven people stopped to help. Ione thanked them and went home early.'],
+  [28, 'penwick', 'music', 'The music box has been wound so often that the tavern’s taken to closing late. Penwick listens from across the road.', 'Penwick has been seen pacing Copperleaf’s garden at night, with a book.'],
+  [33, 'odile', 'policy:list', 'Odile has put a second set of prices on the stall, for people below the line. They’re all nought.', 'Odile has been weighing out short measures of nothing and calling it change.'],
+  [34, 'vesna', 'policy:list', 'Vesna turned away nine people at the stools and learned all their names.', 'Vesna stood in the queue, in uniform, for an hour and ten minutes, and took what everyone took.'],
+  [38, 'bastien', 'story:edge', 'Bastien has been giving tours of the last lamp. There’s nothing there. It’s very popular.', 'Bastien went to the last lamp on their own and stood there until Vesna came.'],
+  [39, 'rosamund', 'sallow:made', 'Rosamund traded two hours of the night with Vesna, so as to be home for breakfast.', 'Rosamund walked the round twice, because it was warmer than stopping.'],
+  [42, 'quill', 'policy:need', 'Quill has been put in charge of the Mender’s keys, and wears all of them. You can hear them coming.', 'Quill has counted every cobble as far as the tavern. It’s two thousand and eleven. One’s loose.'],
+  [45, 'perrin', 'line:any', 'Perrin sent back what Penwick paid for the oil. It came in a sock.', 'Perrin sold Penwick another cask, and didn’t sleep, and sold a mattress in the morning.'],
+  [48, 'lunet', '', 'Lunet has sewn thirty-one lanterns. Eighteen of them have names in.'],
+  [52, 'casimir', 'truth:any', 'Casimir took down his father’s plaque with a butter knife. There’s a pale square on the wall. People stop and read it.', 'Someone’s been cleaning the third ring’s plaque at night. Brann’s hands smell of brass polish.'],
+  [53, 'hollis', '', 'Hollis read aloud at The Slack Spring. It was meant to be ten minutes. The candles went out and nobody left.'],
+  [55, 'dmitri', '', 'Dmitri has started telling the bishop one in instalments, so that people will have to come back.'],
+  [58, 'tamsin', '', 'Tamsin knocked on forty doors to see who’d answer. Thirty-eight did. They sat with the other two.'],
+  [61, 'ulric', 'turned', 'Ulric corrected the figure on the notice board, in ink, and stood next to it all afternoon in case of questions.', 'Ulric has stopped putting the figure on the board. People come and read the space.'],
+  [63, 'corra', 'story:lantern', 'Corra had tea at Lantern House. Twice. They won’t say how it was. They’ve started wearing a clean collar.', 'Corra has been sitting up with people who’ve nobody. There’s a second crate now, and a third.'],
+  [64, 'brann', 'truth:hushed', 'Brann hasn’t opened the workshop since Tuesday. He says it’s his back.', 'Someone’s chalked “BEST CREW” on the workshop door. Brann has oiled the hinge and left the chalk.'],
+  [68, 'fen', 'kesh:rest', 'Fen took a whole evening off. They sat on Kesh’s bench. They didn’t mend anything.', 'Fen worked through two nights. Quill has started hiding the lamp oil at ten.'],
+  [70, 'rosamund', '', 'Nine lamps left on the north street. Rosamund says goodnight to the others too.'],
+  [74, 'bastien', '', 'Bastien ran messages for the Watch, unpaid. They went to the last lamp and back each time, and each time came back.'],
+  [76, 'odile', '', 'Odile’s stall has no prices on it at all. A few people have been quite upset.'],
+  [78, 'ione', '', 'Ione held the hammer in both hands and hung one last bell, by the crates, where there’s never been one.'],
+  [82, 'vesna', 'night:held', 'Vesna has hung up the staff. It’s behind the Watch House door, with a coat on it.', 'The Watch mended the two broken stools. Half the crowd turned up to hold things.'],
+  [83, 'penwick', '', 'Penwick opened Copperleaf and let people take the chairs. Every street corner has a gilt chair now.'],
+  [85, 'hollis', 'story:memories', 'Hollis left the Book of First Memories open on the lectern. There’s a queue.', 'Hollis wrote the last page, and then sat there with the pen up, like someone waiting for a bus.'],
+  [87, 'lunet', '', 'Lunet ran out of thread and went round asking people for theirs. It took all day. They got a lot of buttons, too.'],
+  [89, 'perrin', '', 'Perrin’s stall is empty. They’re minding it anyway, in case someone would like to look.'],
+  [92, 'quill', '', 'Quill went to every house and told the people in it how many of them there were.'],
+  [93, 'dmitri', '', 'Dmitri finished the one about the bishop. There was a silence, and then somebody at the back got it.'],
+  [94, 'rosamund', '', 'Rosamund slept through a night. The whole street kept quiet for it.'],
+  [96, 'brann', '', 'Brann has put every tool on the plaza back where it came from. It took him two days. He owed eleven spanners.'],
+  [97, 'casimir', '', 'Casimir wound his forty clocks and gave them away. None of them agree. You can hear them all over the city, not agreeing.'],
+  [98, 'corra', '', 'Corra walked across the middle of the plaza, sat down on the best bench, and was asked to budge up.'],
+];
+
+/** How the days between can be spent. */
+export const STANCES = [
+  { id: 'carry', label: 'Carry the post', text: 'You’ll walk the round, and see people.', did: (n) => `You carried ${n} parcels.` },
+  { id: 'mend', label: 'Sit with the ones who run down', from: 14, text: 'You’ll lend your turns to whoever needs one. Nobody will stop while you’re there.', did: (n) => (n ? `You lent your wind to ${n} ${n === 1 ? 'person' : 'people'} who had run down, and walked them home.` : 'You sat with people. Nobody ran down. It was good to have been there in case.') },
+  { id: 'lamps', label: 'Keep the lamps', from: 6, text: 'You’ll go round with Rosamund and a can of oil. The streets will stay lit.', did: (n) => (n ? `You kept ${n} lamp${n === 1 ? '' : 's'} burning that would have gone out.` : 'You walked the lamps with Rosamund. None of them needed you yet. Rosamund was glad of the company.') },
+];
+
+/* ------------------------------------------------------------ endings */
+
+/** The last page: a title and a few paragraphs, from what was done and what wasn't. */
+export function ending(S, C) {
+  const G = C.G, turned = G.quest.stage >= 4, days = Math.round(G.reserveNow() * 100), hands = G.quest.helpers || 0;
+  const known = G.citizens.filter((c) => c.trust >= 3).length, gone = G.events.stopped.length, sac = !!G.sacrifice, chose = ['rest', 'talk'].includes(S.kesh) && C.c('kesh').stopped;
+  const lost = gone - (chose ? 1 : 0);
+  const helped = (G.events.helped || 0) + (S.helped || 0), carried = G.courier.delivered + (S.carried || 0), lastPost = Object.values(S.last).filter((v) => v === 'sent').length;
+  const here = (k) => !C.c(k).stopped;
+  const out = [];
+  let title, id;
+  if (turned && hands >= 6 && S.truth !== 'hushed') { id = 'hands'; title = 'Many hands'; out.push(`Midnight came, and the Heartwell didn’t stop. ${days} more days, said the needle. It was joined on now. In the morning ${here('kesh') ? 'Kesh' : 'Quill'} stood on the step and called one, and people put down whatever they were holding and came. They’ve done it every tenth day since. It adds a little less than it takes. Ulric has shown them the sum. They keep coming.`); }
+  else if (turned && hands >= 1) { id = 'days'; title = 'A few more days'; out.push(`Midnight came, and the Heartwell didn’t stop. You had won it ${days} more day${days === 1 ? '' : 's'}, you and ${hands === 1 ? 'one other pair' : `${hands} other pairs`} of hands.${S.truth === 'hushed' ? ' Nobody ever learned why the winding worked, that once, when it never had before. Brann sat up all night in the workshop with the light on.' : ''} It wasn’t for ever. It was long enough for people to say the second thing, the one that comes after goodbye.`); }
+  else if (sac) { id = 'spring'; title = 'One more, then'; }
+  else if (known <= 3 && G.courier.delivered < 12) { id = 'nobody'; title = 'Return to sender'; out.push('The Heartwell stopped at midnight. You were a courier, and there was still a shelf of things that nobody had asked you to carry, because you hadn’t asked. People stood on the plaza a long way apart from each other. It was very orderly.'); }
+  else if (three(S) === 'list') { id = 'list'; title = 'The List'; out.push('The Heartwell stopped at midnight. The List had held to the end: nobody was trodden on. The people above the line stood in good order, wound tight, with a great deal of room around them. It was the room that everybody noticed.'); }
+  else if (three(S) === 'shares') { id = 'shares'; title = 'The same for everyone'; out.push('The Heartwell stopped at midnight, and because they had all had the same, for seventy days, they all slowed together. Nobody was first and nobody was left. Vesna had saved nothing back. When somebody checked, there was a tally in the Watch book, one mark for each person each day, and Vesna’s column was exactly as long as the rest.'); }
+  else { id = 'need'; title = 'Whoever needs it'; out.push('The Heartwell stopped at midnight. The Mender’s book had four hundred and six names in it, and what each one had needed, and beside nearly all of them, in Fen’s handwriting, “went home”. For seventy days the wind had gone wherever it was running out. By the end that was everywhere, and Fen was allowed to sit down.'); }
+  if (sac) out.push(`You gave it your own wind, all of it, the way you’d hand over a parcel. They say the core lit up like noon.${days ? ` It ran for ${days} days on that and the rest.` : ''} ${S.heir === 'tamsin' || S.heir === 'both' || S.tamsin === 'hired' ? 'In the morning Tamsin picked up the satchel from where it lay, and looked at who had been carrying it for a long time, and then did the round.' : 'Somebody put your satchel on the shelf at the Post, at the back, at the top.'}`);
+  else if (S.with && S.with !== 'anyone' && here(S.with)) out.push(`You were standing with ${C.name(S.with)}. ${C.first(S.with)} was holding your sleeve, or you were holding theirs.`.replace(/theirs/, S.with === 'brann' || S.with === 'casimir' ? 'his' : 'theirs'));
+  else if (G.atVigil) out.push('You were there, in among them, when it struck.');
+
+  // the dilemma, in retrospect
+  if (S.line === 'given') out.push(`Forty people got up and walked on what was in Penwick’s casks.${here('penwick') ? ' Penwick knows most of their names, now, and sends them cards.' : ''}`);
+  else if (S.line === 'kept' && S.owned === false) out.push('In Ulric’s ledger, beside eighteen parts in a hundred, there is a neat “no”. You never saw it. It’s the only untrue thing in the book.');
+  else if (S.line === 'kept') out.push('Under Copperleaf, someone read aloud to someone until midnight, on wind that eighteen other people could have used. You knew. You’ve gone on not knowing whether that was kindness.');
+  else if (S.line === 'lost') out.push('Ulric never did find the eighteen parts in a hundred. There was a map with one cellar shaded in. It was still in your bag.');
+  else if (S.line === 'told') out.push(`They buried Elspeth Penwick with her list of things that Auberon had lost. ${here('penwick') ? 'Penwick added one more line to it, and forgave you on a Thursday, quite suddenly, over soup.' : ''}`);
+  if (S.kesh === 'rest') out.push('Kesh Dunmore finished the sentence. “I’ll have the window seat.” Quill was there, and says it wasn’t frightening, and Fen had not brought the key.');
+  else if (S.kesh === 'talk' && chose) out.push('Kesh Dunmore called the last winding, on the ninetieth day, forty turns and not one of them late. The next evening, on the bench, with a grandchild on either side, Kesh got to the end of what they were saying.');
+  else if (S.kesh === 'wound') out.push('Fen wound Kesh every night at nine, to the end, for love. Kesh never got to the last word. There was a letter about it, in pencil. You have it still.');
+  else if (S.kesh === 'unsent') out.push('There was a letter for Fen, in pencil, that never got there. In all your years it’s the only one.');
+  if (S.lost) out.push(`${C.name(S.lost)} wasn’t there to see it. ${lost > 1 ? `${lost - 1 === 1 ? 'One other' : `${lost - 1} others`} from the plaza had stopped before the end. ` : ''}${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
+  else if (lost > 0) out.push(`${lost === 1 ? 'One person' : `${lost} people`} from the plaza had stopped before the end. ${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
+  else if (gone === 0 || (chose && lost === 0)) out.push('Of the plaza, nobody else was missing. Vesna counted twice.');
+
+  // people
+  const bits = [];
+  if (S.tamsin === 'hired' || S.heir === 'tamsin' || S.heir === 'both') bits.push('Tamsin Whitlock blew Anselm’s whistle outside your door at six the next morning. It was very loud.');
+  if (S.sallow === 'made' && here('lunet') && here('rosamund')) bits.push('At Weller House they knocked a door through the wall. It took an afternoon. They’d have done it years ago if either of them had mentioned it.');
+  if (S.last.casimir === 'sent' && here('corra')) bits.push('Corra Brindle sat in every chair in Lantern House, one after the other, and then opened a window.');
+  if (S.last.dmitri === 'sent') bits.push('The best page in the Book of First Memories is one line long.');
+  if (S.last.perrin === 'sent' && here('odile')) bits.push('Odile Ember and Perrin Fallow are still haggling.');
+  if (G.projects.menderOpen) bits.push('The Mender never closed its door.');
+  if (G.projects.musicOn) bits.push('The music box played at The Slack Spring, and people danced to it, badly.');
+  bits.push(...G.stories.endings().slice(0, 4));
+  if (bits.length) out.push(bits.join(' '));
+  const vow = { carry: 'You’d told Dmitri you would deliver the letters.', mend: 'You’d told Dmitri you would find someone who could mend it.', unsure: 'You’d told Dmitri you didn’t know what you’d do with a hundred days.' }[S.vow];
+  out.push(`${vow ? `${vow} ` : ''}You carried ${carried} parcel${carried === 1 ? '' : 's'}${helped ? `, gave away a turn of your own wind ${helped === 1 ? 'once' : `${helped} times`}` : ''}${lastPost ? `, and brought in the last post, ${lastPost} letter${lastPost === 1 ? '' : 's'}, all of ${lastPost === 1 ? 'it' : 'them'} delivered` : ''}. ${id === 'nobody' ? 'You never lost one. You never asked what was in one, either.' : 'You never lost one.'}${S.kesh === 'unsent' ? ' You only kept it.' : ''}`);
+  return { id, title, paras: out };
+}

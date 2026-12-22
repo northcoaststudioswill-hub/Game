@@ -50,6 +50,7 @@ export function describe(act) {
     case 'wander': return 'taking a walk';
     case 'patrol': return 'on patrol';
     case 'ritual': return 'gathered at the Heartwell';
+    case 'spot': return 'waiting';
     case 'rundown': return 'run down';
     default: return 'about';
   }
@@ -57,126 +58,90 @@ export function describe(act) {
 
 /* ------------------------------------------------------------------ dialogue */
 
-const GREET = {
-  worker: ['Mind the oil on your boots.', 'Hands are full, but I can talk.', 'Morning, courier. Or is it afternoon already?'],
-  merchant: ['Looking to trade? Springs, gaskets, a good brass polish.', 'Prices go up as the wind goes down. Nothing personal.', 'Ah, the courier. Anything in your satchel for me?'],
-  scholar: ['Careful, I lose my page when people startle me.', 'Did you know the Heartwell has been wound four hundred and eleven times?', 'Courier. I have a question about the north road, if you have a moment.'],
-  soldier: ['Keep moving, citizen. Nothing amiss, I hope?', 'The watch sees you, courier.', 'Quiet day. I like quiet days.'],
-  elder: ['Sit, sit. My knees click less when I have company.', 'You walk like my sister did. Quick, like there was always somewhere to be.', 'I remember the first winding. I was polished then.'],
-  youth: ['Race you to the lamp! No? Fine.', 'Is it true you have been past the edge of the district?', 'I counted the rings on the Heartwell. Three! Everyone says two.'],
-  aristocrat: ['Courier. How quaint, you still deliver by foot.', 'One does what one can. Mostly one waits.', 'Do try not to scuff the stones.'],
-  outcast: ['You don’t have to talk to me. Most don’t.', 'They wind the plaza first. The corners get whatever’s left.', 'Spare a turn of the key? No. I didn’t think so.'],
+/**
+ * What people say is written per person in cast.js; this chooses. Nothing is said twice in a day:
+ * `fresh` remembers every line spoken since morning, and a topic with nothing new left isn't offered.
+ */
+const today = { day: 0, said: new Set() };
+const saidOn = (day) => { if (today.day !== day) { today.day = day; today.said.clear(); } return today.said; };
+/** A line from `arr` that nobody has said today, starting from `seed`; null when they are all used. */
+export function fresh(arr, seed, day) {
+  const said = saidOn(day), n = arr.length, at = Math.abs(Math.floor(seed)) % n;
+  for (let i = 0; i < n; i++) { const t = arr[(at + i) % n]; if (!said.has(t)) { said.add(t); return t; } }
+  return null;
+}
+const unsaid = (arr, day) => arr.some((t) => !saidOn(day).has(t));
+const split = (s) => (Array.isArray(s) ? s : s.split('|'));
+
+const RAIN = {
+  worker: 'Rain gets in the joints. Mind your hinges.', merchant: 'Wet stock. I’ll call it “misted”.', scholar: 'Rain! It’s only a problem for paper. I’m carrying paper.', soldier: 'Rain keeps a crowd small. I’m fond of rain.',
+  elder: 'I knew it’d rain. I knew it on Tuesday, in the left hip.', youth: 'If you stand under the tavern gutter it goes right through your hat.', aristocrat: 'One used to have a person for the umbrella.', outcast: 'There’s room under here, if you don’t mind the crates.',
 };
+const MUM = ['Mm.', 'Go on with you.', 'Still me.', 'You’ll wear a path.', 'That’s all I’ve got, courier.'];
 
-const HEART = [
-  // by reserve, high to low
-  [0.75, ['The Heartwell sounds strong today. Listen: you can hear it ticking from here.', 'Plenty of wind left. People are almost cheerful.', 'Ninety-odd days. It feels like a lot, until you count them.']],
-  [0.5, ['The rings turn slower than last month. Or I imagine it.', 'Half the wind is gone. Nobody says it, but everyone checks the gauge.', 'The lamps came on late last night. Did you notice?']],
-  [0.25, ['I wake up and the first thing I do is look at the gauge.', 'The core has started to stutter. Like it’s thinking.', 'Some are saying we should ration the stools. Some are saying worse.']],
-  [0, ['When it stops, do we just… stop? Mid-step?', 'I’ve stopped counting the days. It’s easier.', 'Stay close to the light, courier. It won’t last.']],
-];
-
-const ACTIVITY = {
-  home: ['I’m going home before my springs give out.', 'Long day. The door will be glad to see me.'],
-  recharge: ['Just a few turns. The stool is warm, you know. Like it remembers us.', 'They say you shouldn’t take more than your share. I never do.'],
-  seat: ['A bench, a bit of sun. You need very little, at the end.', 'I like watching the rings go round.'],
-  stand: ['Work keeps the hands from shaking.', 'If I stop, I think. If I think, I worry. So I don’t stop.'],
-  social: ['We were just talking about you, actually. Kindly. Mostly.', 'Join us. Everyone has a theory about the Heartwell.'],
-  wander: ['Just stretching the gears.', 'I walk the plaza every day. Same stones, different light.'],
-  patrol: ['Round and round. The plaza is safe while the watch walks.', 'Report anything odd to the Watch House.'],
-  ritual: ['Every tenth day we stand here and watch it turn. It’s all we can give it.', 'Hush. They’re about to wind it.'],
+const topics = {
+  heart: (p, G) => [p.heart[[0.75, 0.5, 0.25, 0].findIndex((r) => G.reserveNow() >= r)]],
+  doing: (p) => p.doing,
 };
+const friendOf = (p, G) => { const k = Object.keys(p.of); return k[(G.day + p.name.length) % k.length]; };
 
-const FAREWELL = ['Wind keep you.', 'Mind the hours, courier.', 'Until the next turn.', 'Go on, then. Places to be.'];
+/** What this person can still be asked today: [topic, the question]. */
+export function questions(c, p, G) {
+  if (!p) return [];
+  const out = [], other = friendOf(p, G), o = G.campaign.c(other), of = o?.stopped ? p.gone[other] : p.of[other];
+  if (of && c.trust >= 2 && unsaid([of], G.day)) out.push(['of', `Ask about ${o.name.split(' ')[0]}`]);
+  if (unsaid(topics.heart(p, G), G.day)) out.push(['heart', 'Ask about the Heartwell']);
+  if (c.askedDay !== G.day && unsaid(topics.doing(p), G.day)) out.push(['doing', 'What are you up to?']);
+  return out;
+}
 
-export function pick(arr, seed) { return arr[Math.abs(Math.floor(seed)) % arr.length]; }
-
-export function lineFor(topic, dna, ctx) {
-  const seed = (dna.seed || 1) + ctx.day * 13 + (ctx.n || 0) * 7;
-  const arch = ctx.arch in GREET ? ctx.arch : dna.role in GREET ? dna.role : 'worker';
-  if (topic === 'greet') return pick(GREET[arch], seed);
-  if (topic === 'heart') { const tier = HEART.find(([r]) => ctx.reserve >= r) || HEART[HEART.length - 1]; return pick(tier[1], seed); }
-  if (topic === 'doing') return pick(ACTIVITY[ctx.act.kind] || ACTIVITY.wander, seed);
-  if (topic === 'bye') return pick(FAREWELL, seed);
-  return '…';
+/** topic: 'greet' (extra: a memory of the courier, if there is one), 'heart', 'doing', 'of', 'bye' */
+export function lineFor(topic, c, p, G, extra) {
+  const day = G.day, seed = (c.dna.seed || 1) + day * 13;
+  if (!p) return 'Good day, courier.';
+  if (topic === 'of') { const k = friendOf(p, G), o = G.campaign.c(k); return fresh([o.stopped ? p.gone[k] || p.of[k] : p.of[k]], 0, day) || fresh(MUM, seed, day); }
+  if (topic === 'doing') c.askedDay = day;
+  if (topic === 'heart' || topic === 'doing') return fresh(topics[topic](p, G), seed, day) || fresh(MUM, seed, day) || 'Mm.';
+  if (topic === 'bye') return fresh(split(p.bye), seed, day) || 'Courier.';
+  // greeting: a stranger, then news, then something remembered, then the chapter's own lines
+  if (c.metNow) { c.metNow = false; return p.meet; }
+  const news = G.campaign.newsFor(c);
+  if (news) return news;
+  if (extra && fresh([extra], 0, day)) return extra;
+  if (c.greetDay !== day) {
+    c.greetDay = day;
+    if (G.weather.raining && (seed & 1)) { const r = fresh([RAIN[c.arch] || RAIN.worker], 0, day); if (r) return r; }
+    if (c.trust >= 6 && day % 3 === c.dna.seed % 3) { const f = fresh(p.friend, day, day); if (f) return f; }
+    const l = fresh(split(p.greet[G.campaign.chapter.n - 1]), Math.floor(day / 2) + c.dna.seed, day);
+    if (l) return l;
+  }
+  return fresh(split(p.again), seed, day) || fresh(MUM, seed, day) || 'Mm.';
 }
 
 /* ------------------------------------------------------------------ memory and stories */
 
 /** A greeting that remembers what the courier did for this citizen. Returns null if nothing stands out. */
 export function memoryLine(c, day, names) {
-  const m = (c.memory || []).filter((e) => day - e.day <= 6).sort((a, b) => b.day - a.day)[0];
+  const m = (c.memory || []).filter((e) => day - e.day <= 6 && !e.said).sort((a, b) => b.day - a.day)[0];
   if (!m) return null;
-  const ago = day - m.day, when = ago === 0 ? 'today' : ago === 1 ? 'yesterday' : 'the other day';
-  const who = m.who ? names(m.who) : 'them';
-  switch (m.kind) {
-    case 'wound': return ago === 0 ? 'I’m still ticking. Thanks to you.' : `You gave me a turn of your own spring ${when}. I haven’t forgotten. I won’t.`;
-    case 'got': return `You brought me ${m.item} ${when}. From ${who}. It meant more than you’d think.`;
-    case 'sent': return `Did ${who} get ${m.item}? ${ago === 0 ? 'Of course they did. Thank you.' : 'I knew you’d see to it.'}`;
-    case 'sat': return `I liked sitting with you ${when}. We should do it again. Not today, I’m busy being old.`;
-    case 'story': return ago <= 1 ? 'I keep thinking about what you did for me. I don’t know how to say it properly.' : null;
-    default: return null;
-  }
+  const ago = day - m.day, when = ago === 0 ? 'earlier' : ago === 1 ? 'yesterday' : 'the other day';
+  const who = m.who ? names(m.who) : null, k = (c.dna.seed + m.day) % 3;
+  const line = {
+    wound: ago === 0 ? ['Still ticking. That’s your doing.', 'I’ve got some of your wind in me. I keep wanting to run about.', 'I’m up. Look. Upright and everything.'] : [`You gave me a turn of your own ${when}. I haven’t forgotten. I’m not going to.`, `I told someone about ${when}. They didn’t believe a person would stop.`, `I’ve been walking differently since ${when}. More like you. It’s quite tiring.`],
+    got: who ? [`I’ve put ${m.item} where I can see it. From ${who}! I’d never have thought.`, `About ${when}. ${who} never sends anybody anything. What did you say to them?`, `I still haven’t thanked ${who} properly. I’m working up to it.`] : [`I’d have been lost without ${m.item}. Well. It would have been lost without me.`, `I’ve kept hold of ${m.item} since ${when}. Both hands.`, `Somebody asked how I got ${m.item} back. I said, by post.`],
+    sent: [`Did ${who} like ${m.item}? …No, don’t tell me. Did they, though?`, `${who} nodded at me ${when}. That’s because of ${m.item}, that is.`, `I nearly took ${m.item} back, you know, when you’d gone round the corner. I’m glad you walk fast.`],
+    sat: ['That was a good sit, that. I’ve been comparing others to it.', `I liked it, ${when}. You’re very good at not saying anything.`, 'The bench has been asking after you.'],
+    msg: [`I’ve been thinking about what ${who} said. Through you. It sounded kinder in your voice.`, `I went round to see ${who}. Halfway. I’ll do the other half tomorrow.`, null],
+    story: ago <= 1 ? ['I keep thinking about what you did for me. I’ve not got the words. I’ve looked.', 'I slept. After all that. Straight through.', 'I don’t know how to pay for a thing like that, so I’ve swept your street.'] : [],
+  }[m.kind]?.[k];
+  if (!line) return null;
+  m.said = true;
+  return line;
 }
 
-const STORIES = {
-  worker: [
-    'I was built to hang bells. Forty years of bells. Now I fix whatever’s brought in, and nobody brings in bells.',
-    'My hands are newer than the rest of me. The old ones wore smooth. I kept them in a drawer. Is that strange?',
-    'If the Heartwell stops, I’ve decided I’ll be holding a spanner. Seems right.',
-  ],
-  merchant: [
-    'My mother kept this stall before me. Her prices were worse. Her polish was better.',
-    'I keep a ledger of who owes what. Lately I’ve been crossing things out instead of adding them.',
-    'Between us: I don’t sell the last coil of spring steel. I keep it. In case someone needs it more than I need the money.',
-  ],
-  scholar: [
-    'I’m writing down everyone’s first memory. Mine is the smell of hot brass. Most people say the same.',
-    'The archive says the Heartwell was wound by hand, once. A thousand turns. Nobody knows who did it.',
-    'If I finish the book before the wind runs out, I’ll leave it open on the lectern. Somebody should read the end.',
-  ],
-  soldier: [
-    'I joined the Watch because my brother did. He wound down at his post, thirty years back. I took his post.',
-    'There’s nothing to guard against, not really. But people sleep better when they hear boots.',
-    'When it comes, I’ll ring the bell. Someone should. I’ve practised the pull.',
-  ],
-  elder: [
-    'I’ve outlived two keys. You don’t forget the turn of a key you were wound with.',
-    'My husband used to dance with me under the lamps. He was terrible. I miss terrible dancing.',
-    'I’m not afraid of stopping. I’m afraid of stopping mid-sentence.',
-  ],
-  youth: [
-    'I’ve never seen the Heartwell full. Everyone says it used to sing. I’d like to have heard that.',
-    'I keep a list of things to do before the hundredth day. It’s mostly running. And touching the top ring.',
-    'Don’t tell anyone, but I’m scared. You can’t be scared out loud when you’re young. They expect you to be brave.',
-  ],
-  aristocrat: [
-    'My family paid for the third gimbal ring. There’s a plaque. Nobody reads plaques.',
-    'I have more wind than I need. Wound privately. It doesn’t feel the way I thought it would.',
-    'I’ve been giving my turns at the stools to the corner folk. Don’t make a thing of it.',
-  ],
-  outcast: [
-    'I had a house once. Lantern House. The key stopped fitting and nobody would say why.',
-    'They wind the plaza first. I used to be angry. Now I just get there early.',
-    'You’re the only one who asks. I don’t know what to do with that.',
-  ],
-  brann: [
-    'You want my story? I fixed the Heartwell’s third ring when I was younger than you. It still turns because of me.',
-    'I never married. Married the workshop. She’s louder than a wife and smells worse.',
-    'If you find a way to save it, courier, come and get me first. I want to hold the spanner.',
-  ],
-  casimir: [
-    'I sit on the council that decides who gets wound first. You’d be surprised how little I enjoy it.',
-    'I collect clocks. Isn’t that funny? Surrounded by clocks, running out of time.',
-    'If there’s a list, courier, I’ve put your name above mine. Don’t thank me. Just keep walking.',
-  ],
-};
-
 /** Fragments unlock at trust 3, 5 and 7. Returns { text, idx } for the next untold one, or null. */
-export function nextStory(c) {
-  const list = STORIES[c.dna.id] || STORIES[c.arch] || STORIES.worker;
-  const told = c.told || 0;
+export function nextStory(c, p) {
+  const list = p?.stories || [], told = c.told || 0;
   const unlocked = c.trust >= 7 ? 3 : c.trust >= 5 ? 2 : c.trust >= 3 ? 1 : 0;
-  if (told >= unlocked || told >= list.length) return null;
-  return { text: list[told], idx: told };
+  return told >= unlocked || told >= list.length ? null : { text: list[told], idx: told };
 }

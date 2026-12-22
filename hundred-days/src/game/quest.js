@@ -13,25 +13,25 @@
 
 export const PARTS = [
   {
-    id: 'steel', item: 'a coil of spring steel', arch: 'merchant', trust: 2,
+    id: 'steel', item: 'a coil of spring steel', arch: 'merchant', trust: 3,
     ask: 'Brann needs a coil of spring steel. For the old hand-winder.',
     give: 'My last coil. I was keeping it back for someone who needed it more than I need the money. Seems that’s everyone. Take it.',
     no: 'Spring steel is worth more than wind right now. Come back when I know you better.',
   },
   {
-    id: 'gaskets', item: 'a bundle of winder gaskets', arch: 'worker', trust: 2,
+    id: 'gaskets', item: 'a bundle of winder gaskets', arch: 'worker', trust: 3,
     ask: 'Brann says you have gaskets that fit the old winding gear.',
-    give: 'The big ones? Nobody’s asked for those in thirty years. Here. Tell Brann he still owes me a spanner.',
+    give: 'The big ones? Nobody’s asked for those in forty years. Here. Tell Brann he still owes me a spanner.',
     no: 'Those gaskets are the last of their kind. I don’t hand them to strangers.',
   },
   {
-    id: 'drawings', item: 'the winder drawings', arch: 'scholar', trust: 3,
+    id: 'drawings', item: 'the winder drawings', arch: 'scholar', trust: 4,
     ask: 'Brann needs the drawings for the hand-winder. He says the archive has them.',
     give: 'The archive lost them years ago. I copied them first, of course. Every line. Mind the folds.',
     no: 'Drawings? I couldn’t say. Not to someone I hardly know.',
   },
   {
-    id: 'key', item: 'an old brass key', arch: 'outcast', trust: 3,
+    id: 'key', item: 'an old brass key', arch: 'outcast', trust: 4,
     ask: 'Brann needs a winding key. The old kind, made for the hand-winder.',
     give: 'This? It never fit my door. It was never a door key, was it. They took my house for it and never found it. Here. Use it well.',
     no: 'I don’t know what you mean. Go away.',
@@ -43,9 +43,10 @@ const BRANN = {
   more: 'Bring me what you find. Spring steel from the stalls, gaskets from the workshop, the drawings from whoever reads too much, and the key… ask around the corners.',
   got: 'That’s one more. Keep going.',
   done: 'That’s all of it. Give me two days and two nights. Don’t let anyone touch the north side of the Heartwell.',
+  held: 'Oh, it’s built. It’s under the sheet. It spins like a dream. …It just isn’t turning anything. Leave it with me, courier.',
   building: 'Still building. Two days, I said. Go and be useful.',
   ready: 'It’s done. North side of the Heartwell. It needs everyone, though: wait for the plaza to gather, at a winding or at the end. When everyone’s there, you turn it, and they’ll join in.',
-  after: 'I heard it turn. Thirty years I waited to hear that. Thank you, courier.',
+  after: 'I heard it turn. Forty years I waited to hear that. Thank you, courier.',
 };
 
 export class Quest {
@@ -67,7 +68,7 @@ export class Quest {
     const out = [];
     const G = this.game;
     if (c === this.brann()) {
-      if (this.stage === 0 && G.day >= 8 && c.trust >= 2) out.push(['Is there nothing anyone can do?', () => { this.stage = 1; ui.say(c, BRANN.start); ui.refresh(); ui.toast('Brann needs four parts for the hand-winder. Check your satchel.'); }]);
+      if (this.stage === 0 && G.day >= 8 && c.trust >= 2 && !G.campaign.open('brann') && !G.campaign.open('clutch')) out.push(['Is there nothing anyone can do?', () => { this.stage = 1; ui.say(c, BRANN.start); ui.refresh(); ui.toast('Brann needs four parts for the hand-winder. Check your satchel.'); }]);
       for (const id of this.have) {
         const p = PARTS.find((q) => q.id === id);
         out.push([`Give Brann ${p.item}`, () => {
@@ -79,7 +80,7 @@ export class Quest {
         }]);
       }
       if (this.stage === 1 && !this.have.length) out.push(['What do you still need?', () => { ui.say(c, BRANN.more + ` (${PARTS.length - this.given.length} to go.)`); ui.refresh(); }]);
-      if (this.stage === 2) out.push(['How is the winder coming?', () => { ui.say(c, BRANN.building); ui.refresh(); }]);
+      if (this.stage === 2) out.push(['How is the winder coming?', () => { ui.say(c, G.day >= this.readyDay ? BRANN.held : BRANN.building); ui.refresh(); }]);
       if (this.stage === 3) out.push(['The winder?', () => { ui.say(c, BRANN.ready); ui.refresh(); }]);
       if (this.stage === 4 && !this._thanked) out.push(['We turned it.', () => { this._thanked = true; ui.say(c, BRANN.after); ui.refresh(); }]);
     }
@@ -102,12 +103,14 @@ export class Quest {
   /** How many citizens are standing at the Heartwell for a gathering. */
   gathered() { return this.game.citizens.filter((c) => c.act?.kind === 'ritual' && c.state === 'social').length; }
 
-  newDay(day) { if (this.stage === 2 && day >= this.readyDay) { this.stage = 3; return true; } return false; }
+  /** Built or not, it turns nothing until the clutch is back in the shaft (campaign, day 56). */
+  newDay(day) { if (this.stage === 2 && day >= this.readyDay && day >= 56) { this.stage = 3; return true; } return false; }
 
   /** Turn the crank: every citizen who trusts the courier joins in. */
   turn() {
     const G = this.game;
-    const friends = G.citizens.filter((c) => c.trust >= 3 && c.act?.kind === 'ritual');
+    const S = G.campaign.S, enough = ['told', 'brann'].includes(S.truth) ? 2 : 5; // told the truth, most will come; otherwise it's friends, and whoever was asked
+    const friends = G.citizens.filter((c) => (c.trust >= enough || S.pledged.includes(G.campaign.key(c))) && c.act?.kind === 'ritual');
     this.helpers = friends.length;
     this.bonus = Math.round(2 + friends.length * 0.75);
     this.stage = 4;
