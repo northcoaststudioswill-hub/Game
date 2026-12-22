@@ -14,6 +14,7 @@ import { part, group, sphere, cyl, torus, capsule, roundedBox, lathe, bakeStatic
 import { M } from '../render/materials.js';
 import { holdProp } from '../gen/character.js';
 import { firstName } from '../core/names.js';
+import { festivalOn } from './festivals.js';
 import { WORLD, PROPS } from '../world/layout.js';
 import { GOALS, ANY_GOALS, TOGETHER, JOIN } from '../data/goals.js';
 
@@ -110,10 +111,11 @@ export class Workdays {
     }
   }
   // ------------------------------------------------------------------ early closing
-  today() { return TOGETHER[((this.game.state.day % 7) + 7) % 7]; }
+  /** Whose afternoon off it is (nobody's on fair day: they're all at the fair). */
+  today(day = this.game.state.day) { const d = ((day % 7) + 7) % 7; return festivalOn(day) ? null : TOGETHER[d === 2 && Math.floor(day / 7) % 2 ? 3 : d]; }
   entry(n, h) {
-    if (h < CLOSE || h >= OPEN || this.game.state.day < 2) return null; const T = this.today(); if (!T.pair.includes(n.id)) return null;
-    const B = this.game.npcs, o = B.byId[T.pair[0] === n.id ? T.pair[1] : T.pair[0]]; if (!o || o.away || B.rec(o.id).employer) return null;
+    if (h < CLOSE || h >= OPEN || this.game.state.day < 2) return null; const T = this.today(); if (!T || !T.pair.includes(n.id)) return null;
+    const B = this.game.npcs, o = B.byId[T.pair[0] === n.id ? T.pair[1] : T.pair[0]]; if (!o || o.away || B.rec(o.id).employer || (this.game.gatherings && this.game.gatherings.part(o, h))) return null;
     const c = this.off || (this.off = {}); if (c.T !== T) { c.T = T; c.e = [CLOSE, T.place, 'leisure']; } return c.e;
   }
   // ------------------------------------------------------------------ where the jobs are
@@ -212,14 +214,20 @@ export class Workdays {
   // ------------------------------------------------------------------ doing them
   can(n) {
     const g = this.game, a = n.entry && n.entry[2];
-    return n.visible && n.loc === 'world' && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !n.poi && !n.errand && !n.chore && !n.greet && !n.escort && !n.umb && (a === 'work' || a === 'eat' || a === 'leisure') && !g.npcs.rec(n.id).employer;
+    return n.visible && n.loc === 'world' && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !n.poi && !n.errand && !n.chore && !n.greet && !n.escort && !n.umb && (a === 'work' || a === 'eat' || a === 'leisure' || a === 'gather') && !g.npcs.rec(n.id).employer;
+  }
+  /** What there is to do at whatever's on (sim/gatherings.js), for as long as they have the same part in it. */
+  events(n) {
+    const G = this.game.gatherings, c = G.part(n), k = c && `${this.game.state.day}|${c.s.id}|${c.role}|${G.ceremony()}`; if (!c) return [];
+    if (n.partKey !== k) { n.partKey = k; n.partJobs = G.jobs(n).filter((s) => this.settle(s)); } return n.partJobs;
   }
   choose(n) {
-    const all = this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
+    const all = n.entry[2] === 'gather' ? this.events(n) : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
     for (const s of all) {
       if ((s.bad || 0) >= 2 || (s === n.lastJob && all.length > 1)) continue; const at = s.live ? s.live() : s; if (!at) continue;
       if (this.busy(at, n)) continue; for (let k = 0; k < (s.w || 1) * (s.last ? 1 : 3); k++) ok.push([s, at]);
     }
+    if (!ok.length && n.entry[2] === 'gather') for (const s of all) s.bad = 0; // a part to play: keep trying, however thick the crowd
     const first = ok.filter(([s]) => s.meal); return ok.length ? pick(first.length ? first : ok) : null;
   }
   busy(at, n) {
@@ -241,7 +249,7 @@ export class Workdays {
   arrive(n, J) {
     const s = J.s, at = J.at, g = this.game; J.phase = 'do'; J.t = 0; J.k = 0; n.speed = 0; n.yaw = at.yaw !== undefined ? at.yaw : n.yaw;
     if (J.load) { J.load.parent && J.load.parent.remove(J.load); J.load = null; n.anim.stopAction('bear'); }
-    this.give(n, J);
+    this.give(n, J); if (s.hold) { J.load = createProp(s.hold); J.load.position.set(0, 0.0, 0.42); n.ch.J.chest.add(J.load); }
     if (at.seat) { n.dest = null; J.d = null; n.activity = 'sit'; n.pos.set(at.seat.x, at.seat.y, at.seat.z); }
     if (s.fish) this.cast(n, J); if (s.kite) this.kiteUp(n, J);
     if (s.board) { const o = J.extra = chess(); o.position.set(at.table[0], g.world.height(at.table[0], at.table[1]) + 0.8, at.table[1]); o.rotation.y = at.yaw; g.scene.add(o); }
@@ -257,7 +265,7 @@ export class Workdays {
     if (J.extra) { g.scene.remove(J.extra); } if (J.line) { g.scene.remove(J.line); J.line.geometry.dispose(); }
     for (const a of [J.s.act, 'bear']) if (a && n.anim.action === a) n.anim.stopAction(a);
     if (J.phase === 'do' && J.at.seat) { n.pos.set(J.at.x, g.world.height(J.at.x, J.at.z), J.at.z); if (n.entry) n.activity = n.entry[2]; }
-    if (J.s.run) n.boost = 0;
+    if (J.s.run || J.s.quick) n.boost = 0;
     if (settle && (!n.dest || n.dest === J.d) && n.entry && n.visible) n.dest = g.npcs.destination(n, n.entry);
   }
   step(n, dt) {
@@ -270,12 +278,12 @@ export class Workdays {
       if (J.at.seat) { n.pos.set(J.at.seat.x, J.at.seat.y, J.at.seat.z); n.yaw = J.at.yaw; n.speed = 0; }
       if (J.at.watch) n.yaw += Math.atan2(Math.sin(Math.atan2(J.at.watch.pos.x - n.pos.x, J.at.watch.pos.z - n.pos.z) - n.yaw), Math.cos(Math.atan2(J.at.watch.pos.x - n.pos.x, J.at.watch.pos.z - n.pos.z) - n.yaw)) * Math.min(1, dt * 2);
       if (s.act) { if (s.every) { J.k -= dt; if (J.k <= 0 && !n.anim.action) { J.k = s.every * (0.8 + Math.random() * 0.5); n.anim.play(s.act, Math.min(2.4, s.every * 0.7)); } } else if (!n.anim.action || n.anim.action === s.act) n.anim.keep(s.act, 0.5); }
-      this.after(n, J); if (J.t > J.dur) { if (g.lives) g.lives.lift(n.id, 0.004); this.end(n); }
+      this.after(n, J); if (J.t > J.dur) { if (g.lives) g.lives.lift(n.id, 0.004); this.end(n); if (n.entry[2] === 'gather') g.gatherings.finished(n, s); }
       return;
     }
     // on the way (with something in their arms, if they fetched it)
     const to = J.d, dd = hyp(n.pos.x - to.x, n.pos.z - to.z); if (dd < J.best - 0.5) { J.best = dd; J.bestT = J.t; }
-    if (J.load) n.anim.keep('bear', 0.4); n.boost = J.phase === 'run' ? 2.3 : n.boost;
+    if (J.load) n.anim.keep('bear', 0.4); if (s.quick) n.boost = 1.5; n.boost = J.phase === 'run' ? 2.3 : n.boost;
     if (J.t - J.bestT > 7) { s.bad = (s.bad || 0) + 1; this.end(n); return; }
     if (dd > (J.phase === 'run' ? 1.4 : 0.62)) return;
     if (J.phase === 'fetch') { J.load = createProp(s.chest); J.load.position.set(0, -0.08, 0.4); n.ch.J.chest.add(J.load); J.phase = 'go'; this.walk(n, J.at); }
@@ -298,7 +306,7 @@ export class Workdays {
   kiteUp(n, J) { const g = this.game; J.extra = g.pastimes.kiteMesh(['#D46A4C', '#E8B84B']); J.extra.scale.setScalar(1.8); g.scene.add(J.extra); this.string(J); }
   /** Two friends on an afternoon off wave you over, once each time. */
   welcome() {
-    const g = this.game, T = this.today(), a = g.npcs.byId[T.pair[0]], b = g.npcs.byId[T.pair[1]]; if (!a || !b || !a.job || !b.job || !a.job.s.pal || !b.job.s.pal || a.job.phase !== 'do' || b.job.phase !== 'do') return;
+    const g = this.game, T = this.today(), a = T && g.npcs.byId[T.pair[0]], b = T && g.npcs.byId[T.pair[1]]; if (!a || !b || !a.job || !b.job || !a.job.s.pal || !b.job.s.pal || a.job.phase !== 'do' || b.job.phase !== 'do') return;
     if (g.bonds && this.palDay !== g.state.day) { this.palDay = g.state.day; g.bonds.nudge(a.id, b.id, 4, `an afternoon ${T.what.replace(/ with my \w+$/, '')}`); }
     for (const p of g.players) { if (!p || p.loc !== 'world' || p.dialog || p.mode !== 'foot' || this.D.joined[p.slot] === g.state.day || hyp(p.pos.x - a.pos.x, p.pos.z - a.pos.z) > 5) continue;
       this.D.joined[p.slot] = g.state.day; const n = Math.random() < 0.5 ? a : b; if (g.reactions) g.reactions.say(n, pick(JOIN[T.kind]), 3.4); for (const o of [a, b]) { g.npcs.befriend(o.id, p.slot, 0.15); if (g.lives) g.lives.lift(o.id, 0.03); } }

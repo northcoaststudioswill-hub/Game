@@ -13,7 +13,7 @@ import { part, group, sphere, cyl } from '../gen/geo.js';
 import { rng, pick, dist } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
-const MERCHANT = { x: -16, z: 18 };
+const MERCHANT = { x: -20, z: 19 }; // on the grass, clear of the harbour road
 export class WorldEvents {
   constructor(game) {
     this.game = game; this.breakdown = null; this.festival = null;
@@ -71,7 +71,9 @@ export class WorldEvents {
     if (!b || p.loc !== 'world' || dist(p.pos.x, p.pos.z, b.x, b.z) > 4.5) return false;
     b.fix = (b.fix || 0) + 1; p.anim.play('tool', 0.8); g.audio.sfx('clank', p.pos);
     if (b.fix < 3) { g.toast(p, `Tightening… (${b.fix}/3)`); return true; }
-    g.scene.remove(b.root); g.world.col.remove(b.col); this.breakdown = null;
+    // off they go: a toot, and away down the road
+    g.world.col.remove(b.col); this.breakdown = null; b.smoke.visible = false; b.leaving = 0; this.driveOff = b; const o = g.npcs.byId[b.npc];
+    if (o && g.reactions && o.visible && dist(o.pos.x, o.pos.z, b.x, b.z) < 12) { g.reactions.say(o, pick(Math.random, ['You marvel! You absolute marvel!', 'It\'s purring! Listen to it!', 'I owe you a cake.']), 3.4); o.anim.play('celebrate', 1.8); o.ch.face.expression = 'laugh'; o.exprT = 3; }
     g.addFunds(b.reward, `${b.owner}'s thanks`); g.npcs.befriend(b.npc, p.slot, 2); g.npcs.remember(b.npc, `${p.name} fixed my car on the roadside`);
     p.rec.xp.steward += 4; g.state.stats.repairs = (g.state.stats.repairs || 0) + 1;
     g.share(p, `${p.name} repaired ${b.owner}'s car.`);
@@ -88,6 +90,7 @@ export class WorldEvents {
       if (near) { if (!m.anim.action && Math.random() < dt * 0.1) m.anim.play('gesture', 2); m.anim.update(dt, { state: 'loco', speed: 0, grounded: true }); }
     }
     if (this.breakdown) { const s = this.breakdown.smoke; s.children.forEach((c, i) => { c.position.y = ((g.time * 0.6 + i * 0.4) % 1.6); c.scale.setScalar(0.6 + c.position.y * 0.6); }); }
+    if (this.driveOff) { const b = this.driveOff, y = b.root.rotation.y; b.leaving += dt; const v = Math.max(0, b.leaving - 1.6) * 2.4; if (b.leaving > 1.2 && !b.toot) { b.toot = true; if (g.roadLife && g.roadLife.horn) g.audio.sfx('chime', b.root.position); } b.root.position.x += Math.sin(y) * v * dt; b.root.position.z += Math.cos(y) * v * dt; b.root.position.y = g.world.height(b.root.position.x, b.root.position.z); if (b.leaving > 7) { g.scene.remove(b.root); this.driveOff = null; } }
     // Lantern Night: lanterns float over the plaza, residents gather, reputation rises if you attend
     const fest = this.ev && this.ev.festivalDay && this.st.hour >= 19 && this.st.hour < 23;
     if (fest && !this.festival) this.startFestival();
@@ -110,8 +113,6 @@ export class WorldEvents {
       lanterns.push(l);
     }
     this.festival = { root, lanterns, attended: {} };
-    // residents gather
-    for (const n of g.npcs.list) if (n.visible && n.loc === 'world' && !g.npcs.rec(n.id).employer && Math.random() < 0.7) n.dest = { x: 6 + (Math.random() - 0.5) * 18, z: 10 + (Math.random() - 0.5) * 18, loc: 'world', wander: 3 };
   }
   endFestival() { this.game.scene.remove(this.festival.root); this.festival = null; }
 }

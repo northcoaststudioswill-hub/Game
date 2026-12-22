@@ -1001,3 +1001,24 @@ Still nothing new, only what was there, looked at harder.
 * **Cost:** about 0.5 ms a frame in town on a desktop.
 * Tests: `t50.mjs` (20 checks), `lifeaudit.mjs`, `jobaudit.mjs`.
 
+## Round 50: events people actually go to (Dec 2026)
+
+Every event used to give residents a nudge toward it, and their timetable pulled them straight home. Measured with a player standing
+there, a fair averaged 0.6 residents, Market Day 0.7, the Pet Show none. (Round 49 had made the fairs worse: about 8 before it.) Now an
+event is part of the day (`src/sim/gatherings.js`), with parts to play and visitors who come for a while in their own time.
+
+* **Fairs** (9 to 10 people): four entry tables with the rivals minding them, the Mayor going round with his notebook, people looking,
+  sipping and dancing. Derby rivals really fish off the pier; Frostlight rivals really hunt. Scores climb through the day. At six the
+  town gathers at the booth and the Mayor reads out third, second and first, with clapping and confetti.
+* **Market Day** (10): Fennel, Rosalind, Juno and Bettina behind the four plaza stalls, calling out, with customers who go away
+  carrying something.
+* **Lantern Night** (11): everyone holds a paper lantern and lets it go. You can send one up too, once a night; two together is better.
+* **Pet Show and concerts** (8): owners beside the stage, a judge who goes from pet to pet, an audience that sways and claps.
+* **Bonfire**: people stay up for it, and sit on logs.
+* **Breakdowns**: the owner waits by the steaming car and calls out to you. Mend it and they drive away.
+* **The week**: months are a week long, so the fair is on the same weekday every week; the afternoons off are arranged round that.
+* Wren the Wanderer no longer stands in the harbour road. Nobody climbs on the fountain. People with a part to play go to their post
+  before they stop to natter.
+* **Cost:** an ordinary day is unchanged. A fair, the busiest scene in the game, takes about a third longer to draw.
+* Tests: `t51.mjs` (32 checks), `eventaudit.mjs`.
+

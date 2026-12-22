@@ -50,22 +50,27 @@ export class Festivals {
   get today() { return festivalOn(this.game.state.day); }
   open() { const h = this.game.state.hour; return !!this.today && h >= FEST_HOURS[0] && h < FEST_HOURS[1]; }
   /** Today's record, reset when a new festival day starts. */
-  rec() { const st = this.st, d = this.game.state.day; st.history = st.history || {}; if (st.day !== d) Object.assign(st, { day: d, score: 0, joined: false, entries: [], found: {}, result: null }); return st; }
+  rec() { const st = this.st, d = this.game.state.day; st.history = st.history || {}; if (st.day !== d) Object.assign(st, { day: d, score: 0, joined: false, entries: [], found: {}, result: null, told: false }); return st; }
   morning(day) {
     const g = this.game, f = festivalOn(day);
     if (f) g.toast(null, `${f.icon} Today: the ${f.name} at the plaza, 9am–6pm! ${f.how}`, 'big');
     else { const n = nextFestival(day); if (n === day + 2 && g.mail) { const nf = festivalOn(n); g.mail.send({ from: NPC_BY_ID.hollis ? NPC_BY_ID.hollis.name : 'The Mayor', npc: 'hollis', subject: `You're invited: the ${nf.name}`, text: `The ${nf.name} is the day after tomorrow at the plaza, from nine until six. ${nf.how} Team Brightwater is expected! There are prizes, and I'm told the bunting is new. — Mayor Hollis`, gift: null }); } }
   }
-  /** Residents' scores, fixed per festival day. */
-  rivals() { const f = this.today, r = rng(this.game.state.day * 61 + 5); return f.rivals.map(([id, a, b]) => ({ id, name: firstName(id), score: Math.round(a + r() * (b - a)) })).sort((x, y) => y.score - x.score); }
+  /** Residents' scores: where they'll end up is fixed per festival day, and they climb towards it as the day goes on. */
+  rivals() { const h = this.game.state.hour, k = Math.min(1, Math.max(0.12, (h - 9) / 8.4)), f = this.today, r = rng(this.game.state.day * 61 + 5); return f.rivals.map(([id, a, b]) => ({ id, name: firstName(id), score: Math.round((a + r() * (b - a)) * k) })).sort((x, y) => y.score - x.score); }
   standings() { const st = this.rec(); return [...this.rivals(), { id: 'us', name: 'Team Brightwater', score: st.score, us: true }].sort((a, b) => b.score - a.score || (a.us ? -1 : 1)); }
   update(dt) {
-    const g = this.game, open = this.open();
+    const g = this.game, open = this.open(), st0 = this.rec();
+    if (st0.told && !st0.result && st0.joined && !(g.gatherings && g.gatherings.cer) && g.state.hour >= FEST_HOURS[1]) st0.told = false; // (the game was closed halfway through the results)
     if (this.fair && this.fair.day !== g.state.day) this.teardown();
     if (open && !this.fair) this.build();
-    if (!open && this.fair) this.teardown();
+    if (!open && this.fair && (g.state.hour >= FEST_HOURS[1] + 0.45 || g.state.hour < FEST_HOURS[0])) this.teardown(); // (the stalls stay up for the results)
     const st = this.rec();
-    if (this.today && st.joined && !st.result && g.state.hour >= FEST_HOURS[1]) this.results();
+    if (this.today && !st.result && !st.told && g.state.hour >= FEST_HOURS[1]) {
+      // in the crowd? Then the Mayor reads them out. Otherwise you hear about it
+      if (this.fair && g.gatherings && g.players.some((p) => p && p.loc === 'world' && dist(p.pos.x, p.pos.z, BOOTH.x, BOOTH.z) < 28)) { st.told = true; const joined = st.joined; g.gatherings.results(this.standings(), () => { if (joined && !st.result) this.results(); }); }
+      else if (st.joined) this.results(); else st.told = true;
+    }
     if (!this.fair) return;
     this.fair.t += dt;
     for (const [i, b] of this.fair.balloons.entries()) b.position.y = b.userData.y + Math.sin(this.fair.t * 0.9 + i) * 0.25;
@@ -76,11 +81,6 @@ export class Festivals {
       g.toast(p, `${this.today.icon} Welcome to the ${this.today.name}! The judge's booth is by the fountain. (+Reputation)`, 'big');
       g.npcs.rememberAll(`${p.name} came to the ${this.today.name}`, (n) => n.visible && dist(n.pos.x, n.pos.z, PLAZA.x, PLAZA.z) < 30);
     }
-    // keep a crowd at the plaza
-    this.fair.crowdT -= dt;
-    if (this.fair.crowdT <= 0) { this.fair.crowdT = 20;
-      const judge = g.npcs.list.find((n) => n.id === 'hollis'); // the Mayor keeps to the booth
-      if (judge && judge.visible && judge.loc === 'world') judge.dest = { x: BOOTH.x - 1.6, z: BOOTH.z + 1.2, loc: 'world', wander: 0.3 }; for (const n of g.npcs.list) if (n.visible && n.loc === 'world' && !g.npcs.rec(n.id).employer && !n.dest && Math.random() < 0.5) n.dest = { x: PLAZA.x + (Math.random() - 0.5) * 22, z: PLAZA.z + (Math.random() - 0.5) * 22, loc: 'world', wander: 3 }; }
   }
   build() {
     const g = this.game, f = this.today, root = group(g.scene), y = g.world.height(BOOTH.x, BOOTH.z);
@@ -92,11 +92,12 @@ export class Festivals {
     for (let i = 0; i < 10; i++) { const a = i * 0.63, x = BOOTH.x + Math.cos(a) * 1.4, z = BOOTH.z + Math.sin(a) * 1.0, by = y + 3.2 + (i % 3) * 0.4; const bl = group(root, { p: [x, by, z] }); bl.userData.y = by; part(bl, sphere(0.32, 12, 10), M('enamel', f.colors[i % f.colors.length]), { s: [1, 1.2, 1], cast: false }); part(bl, cyl(0.006, 0.006, 1.6, 3), M('porcelain', 'white'), { p: [0, -1.1, 0], cast: false }); balloons.push(bl); }
     this.fair = { root, y, balloons, lanterns: [], seen: {}, crowdT: 0, t: 0, day: g.state.day };
     if (f.id === 'frost') this.hideLanterns();
-    for (const n of g.npcs.list) if (n.visible && n.loc === 'world' && !g.npcs.rec(n.id).employer && Math.random() < 0.6) n.dest = { x: PLAZA.x + (Math.random() - 0.5) * 22, z: PLAZA.z + (Math.random() - 0.5) * 22, loc: 'world', wander: 3 };
+    this.fair.cols = g.gatherings ? g.gatherings.dress(root, f) : [];
   }
   teardown() {
     const g = this.game;
     for (const l of this.fair.lanterns) g.interactions.remove('frostlantern_' + l.i);
+    for (const c of this.fair.cols || []) g.world.col.remove(c);
     g.scene.remove(this.fair.root); this.fair = null;
   }
   // ---- Frostlight Hunt: twelve lanterns hidden in a ring of town, the same for both players

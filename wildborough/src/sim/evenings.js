@@ -4,6 +4,8 @@
 // Walk up and you're welcomed into the circle. The people there are whoever is free and gets on with each other,
 // so it's different every night, and they talk about the town, each other and you.
 import { createProp } from '../gen/props.js';
+import { part, capsule } from '../gen/geo.js';
+import { M } from '../render/materials.js';
 import { weekday } from './bandstand.js';
 import { firstName } from '../core/names.js';
 import { dist, rng } from '../core/util.js';
@@ -30,13 +32,17 @@ export class Evenings {
   get spot() { const b = this.game.world.places.beach; return b ? { x: b.x + 2, y: this.game.world.height(b.x + 2, b.z), z: b.z } : null; }
   /** A bonfire tonight? Fine weather, not a band night, and (most nights) someone's up for it. */
   tonight(day = this.game.state.day) {
+    if (day % 5 === 0) return false; // Lantern Night: everyone's at the plaza
     const w = weekday(day); if (w === 4 || w === 6) return false;
     return rng(day * 389 + 11)() < 0.7;
   }
   on() { const g = this.game, h = g.state.hour; return this.tonight() && h >= START && h < END && !(g.weather && g.weather.now.rain > 0.25); }
   light() {
     const g = this.game, s = this.spot; if (!s) return;
-    const o = createProp('campfire'); o.position.set(s.x, s.y, s.z); g.scene.add(o); this.fire = o; this.flames = o.getObjectByName('flames'); this.welcomed = [false, false];
+    const o = createProp('campfire'); o.position.set(s.x, s.y, s.z); g.scene.add(o); this.fire = o;
+    // a log for everyone
+    for (let i = 0; i < 6; i++) { const q = this.seat(i), l = part(o, capsule(0.15, 0.55, 5, 12), M('wood', 'clay'), { p: [q.x - s.x - Math.sin(q.yaw) * 0.02, g.world.height(q.x, q.z) - s.y + 0.14, q.z - s.z - Math.cos(q.yaw) * 0.02], r: [0, q.yaw, Math.PI / 2] }); l.rotation.order = 'YXZ'; }
+    this.flames = o.getObjectByName('flames'); this.welcomed = [false, false];
   }
   douse() {
     const g = this.game; if (this.fire && this.fire.parent) this.fire.parent.remove(this.fire); this.fire = null;
@@ -48,14 +54,15 @@ export class Evenings {
   invite() {
     const g = this.game, L = g.lives; if (!L || this.ring.length >= 6) return;
     const taken = new Set(this.ring.map((n) => n.evening.i));
-    const cand = g.npcs.list.filter((n) => !n.evening && n.visible && n.loc === 'world' && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.errand && !n.chore && n.entry && FREE.has(n.entry[2]));
+    const cand = g.npcs.list.filter((n) => !n.evening && n.visible && n.loc === 'world' && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.errand && !n.chore && n.entry && (FREE.has(n.entry[2]) || ((g.gatherings && g.gatherings.part(n)) || {}).role === 'fireside'));
     if (!cand.length) return;
     // friends of whoever's already there come first
     const B = g.bonds, score = (n) => (this.ring.length && B ? this.ring.reduce((s, o) => s + B.get(n.id, o.id), 0) / this.ring.length : 0) + Math.random() * 30;
     const n = cand.sort((a, b) => score(b) - score(a))[0];
     if (this.ring.length && B && this.ring.some((o) => B.rivals(n.id, o.id))) return;
     let i = 0; while (taken.has(i)) i++;
-    const s = this.seat(i); n.evening = { i, s, arrived: false }; L.send(n, s.x, s.z, s.yaw, 'evening'); this.ring.push(n);
+    const s = this.seat(i); n.evening = { i, s, arrived: false }; L.send(n, s.x, s.z, s.yaw, 'evening'); n.eventDest.sit = true; this.ring.push(n);
+    if (!g.players.some((p) => p && p.loc === 'world' && (dist(p.pos.x, p.pos.z, n.pos.x, n.pos.z) < 35 || dist(p.pos.x, p.pos.z, s.x, s.z) < 35))) n.pos.set(s.x, g.world.height(s.x, s.z), s.z); // nobody saw them arrive: they've been there a while
   }
   join(p) {
     const g = this.game, here = this.ring.filter((n) => n.evening.arrived);
@@ -84,7 +91,7 @@ export class Evenings {
     if (on && !this.fire) this.light();
     if (!on && this.fire) { this.douse(); return; }
     if (!on) return;
-    if (this.ring.length < 6 && Math.random() < 0.25) this.invite();
+    if (this.ring.length < 6 && Math.random() < 0.6) this.invite();
     // stories, laughter and the odd sing-song (only worth animating with someone close enough to see)
     const here = this.ring.filter((n) => n.evening.arrived && n.lod === 0); if (here.length < 2) return;
     this.storyT -= 1; if (this.storyT > 0) return; this.storyT = 5 + Math.random() * 6;

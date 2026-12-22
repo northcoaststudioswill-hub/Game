@@ -36,14 +36,15 @@ export const ANY_GOALS = [
   { name: 'learning the valley paths', steps: ['I got lost behind the inn.', 'I got lost further away. That\'s progress.', 'I gave somebody directions, and they were right!'], done: 'walked every path in the valley without a map', then: 'Not one wrong turn. You may ask me the way to anywhere.' },
 ];
 /** Early closing: one afternoon a week, two people who get on (or say they don't) spend it together. Index: day of the week. */
+// (Fair day is the same day every week, so the pair at index 3 takes turns with the pair before it: see Workdays.today.)
 export const TOGETHER = [
   { pair: ['ilse', 'rosalind'], place: 'beach', kind: 'comb', what: 'looking for shells' },
   { pair: ['bettina', 'agnes'], place: 'bakery', kind: 'table', what: 'having tea with my sister' },
   { pair: ['oona', 'dash'], place: 'commons', kind: 'kite', what: 'flying a kite' },
-  { pair: ['sable', 'juno'], place: 'park', kind: 'sketch', what: 'drawing the flowers' },
+  { pair: ['hollis', 'fennel'], place: 'inn', kind: 'chess', what: 'playing chess' },
   { pair: ['teddy', 'marlo'], place: 'pier', kind: 'fish', what: 'fishing with my cousin' },
   { pair: ['kit', 'pim'], place: 'commons', kind: 'kite', what: 'flying a kite' },
-  { pair: ['hollis', 'fennel'], place: 'inn', kind: 'chess', what: 'playing chess' },
+  { pair: ['sable', 'juno'], place: 'park', kind: 'sketch', what: 'drawing the flowers' },
 ];
 export const JOIN = {
   comb: ['Come and look! This one\'s got a door.', 'You take that end, we\'ll take this one.'], table: ['Sit, sit! There\'s plenty.', 'We were just talking about you. Nicely!'], kite: ['Look at it go! Stand here, you can see better.', 'Mind the string! Isn\'t it grand?'],

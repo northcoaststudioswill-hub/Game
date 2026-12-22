@@ -11,7 +11,7 @@ import { Paths } from '../world/paths.js';
 
 /** Sitting down somewhere and staying put: on a bench they picked in town, or in a seat indoors. Chats and goodbyes
  *  never pull someone like this to their feet; they turn their head instead. */
-export const seated = (n) => !!n && n.activity === 'sit' && (n.job ? n.job.phase === 'do' && !!n.job.at.seat : n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat);
+export const seated = (n) => (!!n && n.activity === 'sit' && (n.job ? n.job.phase === 'do' && !!n.job.at.seat : n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat)) || !!(n && n.eventDest && n.eventDest.sit && n.evening && n.evening.arrived);
 /** Settled at a spot they mean to stay at for now: seated, or waiting out the rain under an awning. */
 export const settled = (n) => seated(n) || !!(n && n.poi && n.poi.phase === 'do' && n.poi.s.kind === 'shelter');
 
@@ -62,6 +62,7 @@ export class NPCs {
     const h = this.game.state.hour, sch = n.def.schedule;
     const emp = this.rec(n.id).employer;
     if (emp && h >= 8 && h < 17) return [8, 'business:' + emp, 'work'];
+    const ev = this.game.gatherings && this.game.gatherings.entry(n, h); if (ev) return ev; // something's on in town
     const off = this.game.workdays && this.game.workdays.entry(n, h); if (off) return off; // early closing
     let cur = sch[sch.length - 1];
     for (const e of sch) if (h >= e[0]) cur = e;
@@ -71,6 +72,7 @@ export class NPCs {
   destination(n, entry) {
     const g = this.game, [, place, act] = entry;
     if (place.startsWith('business:')) return g.economy.workSpot(place.slice(9), n);
+    if (act === 'gather' && g.gatherings) return g.gatherings.dest(n);
     if (act === 'leisure' && g.workdays) return g.workdays.dest();
     const pl = g.world.places[place];
     if (!pl) return { x: 6, z: 10, loc: 'world' };
@@ -238,7 +240,7 @@ export class NPCs {
         // with their eyes as both move rather than staring at the spot where they first noticed them
         if (!lookAt && n.chatWith && seated(n)) { const o = n.chatWith, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.6) lookAt = [a, -0.04]; }
         if (!lookAt && n.glanceAt && n.glanceAt.pos) { const o = n.glanceAt, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.5) lookAt = [a, -0.03]; }
-        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: 0.42, umbrella: !!n.umb, mood: n.mood });
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: n.eventDest && n.eventDest.sit ? 0.3 : 0.42, umbrella: !!n.umb, mood: n.mood });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
       }

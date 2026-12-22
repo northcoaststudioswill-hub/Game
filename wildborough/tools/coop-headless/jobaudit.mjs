@@ -4,7 +4,7 @@ const S = await start({}), g = S.g, W = g.workdays, p = S.P(0), sh = +process.ar
 let why = ''; const end0 = W.end.bind(W); W.end = (n, st) => { if (n.job) { const e = n.eventDest; why = n.entry !== n.job.entry ? 'timetable ' + n.entry : e ? 'taken: ' + Object.keys(e).filter((k) => !['x','z','loc','faceYaw'].includes(k)) : n.errand ? 'errand' : n.poi ? 'poi' : n.greet ? 'greet' : n.chore ? 'chore' : n.umb ? 'umbrella' : n.lod ? 'lod' + n.lod : !n.visible ? 'hidden' : n.job.d && n.dest !== n.job.d ? 'dest changed' : ''; } return end0(n, st); };
 let ok = 0; const bad = []; const T = [];
 g.npcs.list.forEach((n, i) => { if (i % of !== sh) return; const seen = new Set(); for (const e of n.def.schedule) { if (!['work', 'eat'].includes(e[2]) || seen.has(e[1] + e[2])) continue; seen.add(e[1] + e[2]); T.push([n, e, e[0] + 0.4]); } });
-if (sh === 0) (await import('../../src/data/goals.js')).TOGETHER.forEach((t, d) => { for (const id of t.pair) T.push([g.npcs.byId[id], [14, t.place, 'leisure'], 14.4, 7 + d]); });
+if (sh === 0) (await import('../../src/data/goals.js')).TOGETHER.forEach((t) => { let d = 7; while (d < 40 && W.today(d) !== t) d++; for (const id of t.pair) T.push([g.npcs.byId[id], [14, t.place, 'leisure'], 14.4, d]); });
 for (const [n, e, h, day] of T) { g.state.day = day || 3; if (!day && W.today().pair.includes(n.id) && h >= 14) g.state.day = 4; g.state.hour = h; g.npcs.place(n, true); n.job = null; n.poi = null; n.eventDest = null; n.errand = null; n.chore = null; W.taken.clear();
   const L = W.jobs(n, e[1], e[2]); if (!L.length) { bad.push(`${n.id} ${e[1]} ${e[2]}: NO JOBS`); continue; }
   for (const s of L) { const at = s.live ? s.live() : s; if (!at) { continue; } g.state.hour = h; if (n.job) W.end(n); g.npcs.place(n, true); n.stuck = 0;

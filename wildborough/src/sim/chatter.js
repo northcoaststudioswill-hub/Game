@@ -53,6 +53,7 @@ export class Chatter {
   }
   free(n) {
     if (!(n.visible && !n.talkingTo && !n.chatWith && !(n.waitT > 0) && (n.chatCool || 0) <= 0 && n.activity !== 'work' && n.activity !== 'sleep')) return false;
+    if (this.g.gatherings && !(n.job && n.job.phase === 'do') && this.g.gatherings.busy(n)) return false; // on their way to a stall or a stage: no stopping to natter
     // indoors: regulars sitting at the same table talk among themselves while you're in there with them
     if (n.loc !== 'world') return seated(n) && n.inside === n.loc && this.g.players.some((p) => p && p.loc === n.loc);
     // in the rain nobody stops in the open for a natter; neighbours waiting under the same awning do

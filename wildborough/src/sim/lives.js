@@ -325,7 +325,7 @@ export class Lives {
       // the rhythm of the day: a stretch and a yawn (and the plants watered) on the way out in the morning,
       // and the doorstep swept when the shop opens
       const act = n.entry && n.entry[2];
-      if (n.prevAct === 'sleep' && act !== 'sleep' && n.visible && n.loc === 'world' && n.lod === 0) this.morningRitual(n);
+      if (n.prevAct === 'sleep' && act !== 'sleep' && act !== 'gather' && h < 11.5 && n.visible && n.loc === 'world' && n.lod === 0) this.morningRitual(n);
       n.prevAct = act;
       if (act === 'work' && SWEEPERS.has(n.entry[1]) && h < n.entry[0] + 0.7 && !(D.swept || (D.swept = {}))[n.id] && n.visible && n.loc === 'world' && n.lod === 0 && !n.eventDest && !n.talkingTo && !n.chatWith && !n.umb && !n.ch.held && !n.chore) {
         const fr = this.front(n.entry[1], 1.9); D.swept[n.id] = true;

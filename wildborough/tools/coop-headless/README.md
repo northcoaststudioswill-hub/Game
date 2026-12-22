@@ -218,3 +218,8 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `jobaudit.mjs [shard of]`: walks every resident to every job they have and lists the ones they can't get to, with the reason.
   "taken" means another system (an errand, the bonfire) called them away, which is fine.
 - `t50.mjs`: work, meals, personal projects, afternoons off, dry feet, paths.
+
+## Round 50: events
+
+- `eventaudit.mjs [name,name]`: goes to each of the town's events and prints how many residents are there and what they are doing.
+- `t51.mjs`: fairs and their results, market, lanterns, bandstand, bonfire, breakdowns.

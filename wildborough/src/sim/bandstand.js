@@ -107,16 +107,14 @@ export class Bandstand {
   // ------------------------------------------------------------ concerts
   startConcert() {
     const g = this.game, r = rng(g.state.day * 17 + 3);
-    const pool = g.npcs.list.filter((n) => !n.away && !n.companion && !g.npcs.rec(n.id).employer).sort(() => r() - 0.5).slice(0, 7);
-    for (const n of pool) if (!n.visible || n.loc !== 'world') { const hb = g.world.buildings[n.def.home] || g.world.buildings.hall; n.loc = 'world'; n.pos.set(hb.door.x, g.world.height(hb.door.x, hb.door.z), hb.door.z); n.visible = true; n.ch.root.visible = true; }
-    const crowd = pool.map((n, i) => { const a = Math.PI * 0.35 + (i / Math.max(1, pool.length - 1)) * Math.PI * 1.3 + Math.PI, rr = 6 + (i % 2) * 1.4, x = BX + Math.sin(a) * rr, z = BZ + Math.cos(a) * rr; n.eventDest = { x, z, loc: 'world', faceYaw: Math.atan2(BX - x, BZ - z) }; n.dest = n.eventDest; n.wpt = null; return { n, danced: {} }; });
+    const crowd = g.npcs.list.map((n) => ({ n, danced: {} })); // whoever's come to listen (sim/gatherings.js)
     this.concert = { crowd, song: Math.floor(r() * SONGS.length), i: 0, req: false };
     for (const b of this.band) b.ch.root.visible = true; if (this.drum) this.drum.visible = true;
     g.toast(null, '🎶 The Harbour Players are tuning up at the park bandstand.', 'big');
   }
   endConcert() {
     const g = this.game, C = this.concert; if (!C) return; this.concert = null;
-    for (const a of C.crowd) { a.n.eventDest = null; g.npcs.resume(a.n); }
+    if (g.gatherings) g.gatherings.clap(BX, BZ, 12, 3.5);
     for (const b of this.band) b.ch.root.visible = false; if (this.drum) this.drum.visible = false;
     if (this.gig) this.gig = null;
   }
@@ -173,7 +171,7 @@ export class Bandstand {
     R.t += dt; const r = q.rec;
     let x = BX - 2.4 + Math.min(1, R.t / 1.5) * 2.4, z = BZ + 0.4, state = R.t < 1.5 ? 'walk' : 'sit', speed = R.t < 1.5 ? 1.6 : 0;
     if (R.t >= 1.5 && R.t < 4.5) { const known = Object.keys(r.tricks || {}).filter((k) => TRICKS[k] && (TRICKS[k].both || TRICKS[k].kind === r.look.kind)); const best = ['dance', 'roll', 'spin', 'paw', 'boop', 'beg', 'speak', 'sit'].find((k) => known.includes(k)); state = best ? TRICKS[best].state : (r.look.kind === 'cat' ? 'slowblink' : 'bow'); }
-    if (R.t > 4.5 && !R.cheered) { R.cheered = true; g.audio.sfx('cheer', q.pos); if (g.toys && g.toys.cheerNpcs) g.toys.cheerNpcs(BX, BZ, 16); }
+    if (R.t > 4.5 && !R.cheered) { R.cheered = true; if (g.gatherings) g.gatherings.clap(BX, BZ, 12, 2.6); g.audio.sfx('cheer', q.pos); if (g.toys && g.toys.cheerNpcs) g.toys.cheerNpcs(BX, BZ, 16); }
     q.pos.set(x, this.y + STAGE, z); q.yaw = R.t < 1.5 ? Math.PI / 2 : Math.PI; q.loc = 'world';
     q.view.root.visible = true; q.view.update(dt, { speed, state, look: 0 }); q.view.root.position.copy(q.pos); q.view.root.rotation.y = q.yaw;
     if (R.t > 6.5) this.results(R);
@@ -205,8 +203,8 @@ export class Bandstand {
       for (const b of this.band) { if (b.anim.action !== b.inst) b.anim.play(b.inst, Infinity); if (b.inst === 'fiddle') { const w = b.anim.bow || 0, o = this.bow.userData.o; this.bow.position.set(o[0] - 0.8 * w, o[1], o[2] + 0.6 * w); } b.anim.update(dt, { state: 'loco', speed: 0, grounded: true }); }
       for (const a of C.crowd) {
         const n = a.n; if (!n.visible) continue;
-        const atSpot = n.eventDest && Math.hypot(n.pos.x - n.eventDest.x, n.pos.z - n.eventDest.z) < 1.5;
-        if (atSpot && !n.anim.action && Math.random() < dt * 0.25) n.anim.play(Math.random() < 0.6 ? 'dance' : 'celebrate', 1.5 + Math.random() * 2);
+        const atSpot = n.loc === 'world' && n.lod === 0 && n.speed < 0.3 && Math.hypot(n.pos.x - BX, n.pos.z - BZ) < 9; if (!atSpot) continue;
+        if (atSpot && !n.anim.action && Math.random() < dt * 0.05) n.anim.play(Math.random() < 0.7 ? 'dance' : 'celebrate', 1.5 + Math.random() * 2);
         for (const p of g.players) if (p && p.emote === 'dance' && p.loc === 'world' && Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 3.5 && !a.danced[p.slot]) {
           a.danced[p.slot] = true; g.npcs.befriend(n.id, p.slot, 0.6); n.anim.play('dance', 3); n.ch.face.expression = 'laugh'; n.exprT = 2;
           this.data.concerts.danced++; g.toast(p, `💃 ${n.def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0]} dances with you!`); if (g.cozy) g.cozy.tick('concert');
@@ -215,7 +213,10 @@ export class Bandstand {
     }
     if (this.show) {
       for (const r of this.show.rivals) r.v.update(dt, { speed: 0, state: Math.sin(this.t * 0.4 + r.score) > 0.6 ? 'happy' : 'sit', look: Math.sin(this.t * 0.5 + r.score) * 0.6 });
-      this.judge.anim.update(dt, { state: 'loco', speed: 0, grounded: true }); if (!this.judge.anim.action && Math.random() < dt * 0.15) this.judge.anim.play(pick(Math.random, ['think', 'nod', 'gesture']), 1.6);
+      // the judge goes from one to the next with a serious face, and the crowd likes what it sees
+      { const J = this.judge, r = J.ch.root, T = this.t % 27, i = Math.floor(T / 9), x = this.show.run ? 2.2 : -1.8 + i * 1.8 + 0.1, dx = x - r.position.x, mv = Math.abs(dx) > 0.06; r.position.z += (-0.75 - r.position.z) * Math.min(1, dt * 2); if (mv) r.position.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 0.9); const want = this.show.run ? -1.9 : mv ? Math.sign(dx) * Math.PI / 2 : Math.PI; r.rotation.y += Math.atan2(Math.sin(want - r.rotation.y), Math.cos(want - r.rotation.y)) * Math.min(1, dt * 5); J.sp = mv ? 0.9 : 0;
+        if (this.was !== i) { this.was = i; if (near < 25 && g.gatherings && Math.random() < 0.5) g.gatherings.clap(BX, BZ, 12, 1.6); } }
+      this.judge.anim.update(dt, { state: 'loco', speed: this.judge.sp || 0, grounded: true }); if (!this.judge.anim.action && Math.random() < dt * 0.15) this.judge.anim.play(pick(Math.random, ['think', 'nod', 'gesture']), 1.6);
       if (this.show.run && this.show.run.t > 9) this.results(this.show.run); // safety
     }
   }

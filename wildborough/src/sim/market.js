@@ -97,7 +97,7 @@ export class Market {
     s.items = {}; s.open = false; this.dress();
   }
   // ------------------------------------------------------------------ shoppers
-  pool() { const g = this.game, busy = new Set(this.queue.map((c) => c.n)); return g.npcs.list.filter((n) => !n.away && !n.companion && !n.eventDest && !busy.has(n) && !g.npcs.rec(n.id).employer); }
+  pool() { const g = this.game, busy = new Set(this.queue.map((c) => c.n)); return g.npcs.list.filter((n) => !n.away && !n.companion && !n.eventDest && !busy.has(n) && !(g.gatherings && g.gatherings.busy(n)) && !g.npcs.rec(n.id).employer); }
   spawn() {
     const g = this.game, s = this.stall, keys = Object.keys(s.items); if (!keys.length) return;
     const n = pick(Math.random, this.pool()); if (!n) return;

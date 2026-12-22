@@ -10,12 +10,12 @@ export class Paths {
   /** Work a route out over the next few frames, then call back with it (or null). */
   ask(ax, az, bx, bz, done) { this.queue.push({ it: this.search(ax, az, bx, bz), done }); }
   key(i, j) { return (i + 4096) * 8192 + j + 4096; }
-  /** Height you'd stand at in a cell, or null if you can't. */
+  /** Height you'd stand at in a cell, or null if you can't (or shouldn't: nobody strolls over the fountain or along a bench). */
   cell(i, j) {
     const k = this.key(i, j); let v = this.seen.get(k); if (v !== undefined) return v;
     const W = this.world, x = i * CELL, z = j * CELL, h = W.height(x, z), y = Math.max(h, W.col.topAt(x, z, Math.max(h, 0) + 0.9, 'world'));
     const q = this.q || (this.q = { x: 0, z: 0 }); q.x = x; q.z = z;
-    v = y < 0.15 || W.col.resolve(q, 0.36, y, 1.6, 'world') ? null : y; this.seen.set(k, v); return v;
+    v = y < 0.15 || (h > 0.2 && y - h > 0.45) || W.col.resolve(q, 0.36, y, 1.6, 'world') ? null : y; this.seen.set(k, v); return v;
   }
   /** Straight there, nothing in the way? */
   clear(ax, az, bx, bz) {
