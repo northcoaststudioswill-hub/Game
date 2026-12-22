@@ -27,6 +27,11 @@ import * as Grow from './growth.js';
 import { Home } from './homecoming.js';
 import { GLYPH } from './wants.js';
 import { Depths, GLY } from './depths.js';
+import { Coast } from './coast.js'; // the other way out of the shore: road.js, roadsim.js and the rest
+import { tune } from './roadscore.js';
+import { off as offLand } from './roadsim.js';
+import { name as roadName } from './road.js';
+import { isCoast } from './roaddata.js';
 import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who come back, and under the bottom step
 import * as Fg from './forge.js';
 import * as FF from './forgefx.js';
@@ -214,7 +219,7 @@ function navUI() {
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
-  ['fuse', 'reward', 'doors', 'choice', 'meet', 'dead', 'cards'].includes(panel) && performance.now() - panelT < 350;
+  ['fuse', 'reward', 'doors', 'choice', 'meet', 'dead', 'cards', 'road'].includes(panel) && performance.now() - panelT < 350;
 addEventListener(
   'click',
   (e) => {
@@ -364,6 +369,8 @@ function load() {
 function wipeRigs() {
   pay.clear();
   stage.stop();
+  coast.wipe();
+  fx.off = null;
   depths.undress();
   X.clear();
   endMeet();
@@ -384,7 +391,10 @@ function wipeRigs() {
   crowns.forEach(uncrown);
   crowns.clear();
 }
-const F = () => ({ ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] });
+const F = () =>
+  run.road
+    ? { ...FLOORS[run.floor], id: tune(world.id) }
+    : { ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] };
 // the room we are in decides what it looks like; the last one is the master's own
 const place = () => world.set(F().id, run.room, run.room >= ROOMS || run.floor > 3 ? F().master : null);
 let rushNext = false,
@@ -470,6 +480,7 @@ function cont() {
   A.start();
   run = mendRun(store.get().run);
   if (!run) return begin();
+  if (run.road) return (load(), wipeOr(() => coast.map()));
   run.seats = run.seats || FLOORS.map((f) => f.master);
   load();
   soften();
@@ -497,13 +508,13 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => depths.build(S),
+  extra: (S) => (depths.build(S), coast.build(S)),
   up(k, asked) {
     if (k === 'new' && !asked && depths.ask(() => shore.up(k, 1), shore.askBack)) return;
     wipe(() => {
       leaveShore();
       covered = true;
-      ({ new: begin, cont, rush: beginRush })[k]();
+      ({ new: begin, cont, rush: beginRush, road: beginRoad })[k]();
       covered = false;
     });
   },
@@ -581,6 +592,41 @@ const depths = new Depths({
     return sim;
   },
 });
+// what coast.js needs that depths.js did not
+const coast = new Coast(depths.c, {
+  calm,
+  still,
+  shore: () => shore,
+  up: (k) => shore.up(k, 1),
+  panel: () => panel,
+  tide: () => Math.min(depths.top(), depths.T.set || 0),
+  path: (k) => glyph(k).firstChild.getAttribute('d'),
+  quiet: () => (tale.stop(), endMeet(), depths.undress()),
+  ripen: (...a) => ripen(...a),
+  elder: () => elderly(),
+  fused: (f) => GU.reveals(Fg.fuse(sim.p), f),
+  endMeet: () => endMeet(),
+  lit: (s) => ((fx.off = s.A.id ? (x, z) => offLand(s.A, x, z) > -0.2 : null), (s.p.old = GU.history())),
+  unhurt: () => (run.unhurt = D.get(run.deeds, 'hurt')),
+  pan: () => (arr = calm || run.fell ? 0 : ARR),
+  finDone: () => pay.done(),
+  say: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
+  wear: (id) => dress(you, [id]),
+});
+// set out along the coast, with whatever you packed
+function beginRoad() {
+  A.start();
+  huntOver(store.get().run, 'left');
+  run = newRun();
+  grow.ready(run);
+  coast.began(run);
+  store.set({ run: null });
+  load();
+  coast.loaded();
+  shore.began();
+  shore.takeGift(sim.p);
+  wipeOr(() => coast.setOut());
+}
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
@@ -622,6 +668,7 @@ function leaveShore() {
 }
 let endId = null;
 function floorIntro() {
+  if (run.road) return coast.arrived();
   cine = null;
   place();
   wipeRigs();
@@ -637,6 +684,7 @@ function floorIntro() {
 }
 function startRoom() {
   if (run.below) return depths.level();
+  if (run.road) return coast.level();
   cine = null;
   wipeRigs();
   place();
@@ -699,14 +747,8 @@ function meet() {
         ],
     q,
   );
-  if (q.k === 'elder') {
-    const r = new Squid(scene, {
-      size: 1.5,
-      c: { skin: 0xf3e6d2, deep: 0x9c7fb0, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26 },
-      rim: 0xffffff,
-    });
-    npc.L.push({ r, o: { x: 1.6, z: 0.2, a: Math.PI * 0.8, st: 'free', t: 0 } });
-  } else if (q.id === 'student' && !q.k) depths.ground(q.text[0].includes('bowl'));
+  if (q.k === 'elder') elderly();
+  else if (q.id === 'student' && !q.k) depths.ground(q.text[0].includes('bowl'));
   else if (!q.k) {
     const s = new Squid(scene, {});
     npc.L.push({
@@ -751,6 +793,15 @@ function meet() {
       q.name,
     );
   });
+}
+// somebody your own shape, much bigger, facing the other way
+function elderly() {
+  const r = new Squid(scene, {
+    size: 1.5,
+    c: { skin: 0xf3e6d2, deep: 0x9c7fb0, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26 },
+    rim: 0xffffff,
+  });
+  npc.L.push({ r, o: { x: 1.6, z: 0.2, a: Math.PI * 0.8, st: 'free', t: 0 } });
 }
 // somebody says something, and you answer
 function askThem(name, text, opts, f) {
@@ -1156,6 +1207,7 @@ function onClear() {
   A.sting('win');
   O.say('Quiet again.');
   if (run && run.below) return depths.clear();
+  if (run && run.road) coast.cleared();
   mode = 'wait';
   parting = parting || depths.parting();
   if (parting) {
@@ -1171,6 +1223,7 @@ function onClear() {
   }, 700);
 }
 function nextWay() {
+  if (run.road) return coast.next();
   if (run.rush) {
     if (run.picks > 0) return reward();
     run.fell = 0;
@@ -1248,6 +1301,7 @@ function growCards() {
         if (panel !== 'reward') return;
         A.play('ok');
         const f = Fg.take(p, m.id);
+        coast.grew(m.id);
         f ? GU.reveals([f], grown) : takeHold(m.id, deep);
       };
       return b;
@@ -1403,6 +1457,7 @@ function glyph(id) {
 }
 function onKneel() {
   if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
+  if (run.road && sim.enemies.some((q) => q.k === 'rest')) return coast.kneel(sim.enemies.find((q) => q.k === 'rest'));
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
@@ -1509,6 +1564,7 @@ function choose(eat) {
     }
     if (depths.mends()) p.hp = p.max;
     p.saved = 0;
+    if (run.road) return coast.after(k, eat);
     run.floor++;
     run.room = 0;
     run.fell = 0;
@@ -1613,7 +1669,7 @@ function ending(ate) {
         se = Math.floor(run.time % 60);
       tx(
         $('en-s'),
-        `${run.eaten.length} eaten, ${run.spared.length} spared, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}, ${m}:${String(se).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. Endings found: ${Object.keys(got).length} of ${got.supper ? 4 : 3}. ${depths.after2(run)}`,
+        `${run.eaten.length} eaten, ${run.spared.length} spared, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}, ${m}:${String(se).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. Endings found: ${Object.keys(got).filter((k) => k !== 'tide').length} of ${got.supper ? 4 : 3}. ${depths.after2(run)}`,
       );
       show('ending');
     });
@@ -1647,6 +1703,7 @@ function onDead() {
   slowT = 1;
   A.music(world.id, 0);
   A.sting('death');
+  if (run.road) return later(() => mode === 'dead' && coast.carried(), 1500);
   later(() => {
     if (mode === 'dead') show('dead');
   }, 1200);
@@ -1700,7 +1757,13 @@ function title() {
     const n = homes(shore.S, led()).length;
     tx($('b-new-d'), n ? `By way of the shore, where ${n} ${n === 1 ? 'lives' : 'live'}` : 'By way of the shore');
   }
-  if (s.run) tx($('b-cont-d'), `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`);
+  if (s.run)
+    tx(
+      $('b-cont-d'),
+      s.run.road
+        ? `Along the coast, ${roadName(s.run)}`
+        : `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`,
+    );
   diffUI();
   show('title', s.run ? '#b-cont' : '#b-new');
   A.music('tide', 0);
@@ -1915,6 +1978,7 @@ function onEvent(v) {
   A.from((v.x ?? (e ? e.x : p.x)) - focus.x);
   onBond(v);
   depths.event(v);
+  coast.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -2316,7 +2380,7 @@ function tickHud() {
     if (pk !== progK) {
       progK = pk;
       $('prog').replaceChildren(
-        ...(run && !run.rush && !run.below && run.floor < 4 && !tut
+        ...(run && !run.rush && !run.below && !run.road && run.floor < 4 && !tut
           ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
           : []),
       );
@@ -2453,11 +2517,28 @@ function camera(dt) {
           moth: 1.3,
           pell: 0.85,
           nobody: 1.5,
+          horse: 1.5,
+          pen: 1.4,
+          house: 2.15,
+          rest: 1.75,
         }[e.k] || 1,
       hh =
-        { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8, toad: 1.7, moth: 2.2, pell: 1.35, nobody: 2.5 }[
-          e.k
-        ] || 1.8;
+        {
+          abbot: 2.0,
+          reed: 2.0,
+          lamp: 2.1,
+          first: 1.8,
+          puppet: 2.7,
+          cook: 1.8,
+          toad: 1.7,
+          moth: 2.2,
+          pell: 1.35,
+          nobody: 2.5,
+          horse: 2.3,
+          pen: 1.9,
+          house: 3.3,
+          rest: 2.5,
+        }[e.k] || 1.8;
     if (cine.k === 'kneel') {
       const far = cine.far || 1;
       tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1) * far);
@@ -2503,6 +2584,7 @@ function camera(dt) {
   cam.position.x += (Math.random() - 0.5) * q;
   cam.position.y += (Math.random() - 0.5) * q;
   cam.lookAt(cl.x + kick.x, cl.y, cl.z + kick.z);
+  if (coast.roll && !shore.on && mode !== 'climb') cam.rotateZ(coast.roll);
   // tip down so the picture sits above the words
   const low = innerHeight < 480;
   if (cine && cine.k === 'scene' && (panel === 'cards' || panel === 'ending')) cam.rotateX(low ? -0.12 : -0.075);
@@ -2541,7 +2623,17 @@ function field(dt) {
   for (let i = 0; i < shotM.length; i++) {
     const s = L[i];
     let m = shotM[i];
-    const ty = s ? (s.wave ? 'w' : s.own ? FF.kindOf(s) || 'o' : s.back && s.e.k === 'nobody' ? 'h' : 'e') : null;
+    const ty = s
+      ? s.rally || s.mail
+        ? 'l'
+        : s.wave
+          ? 'w'
+          : s.own
+            ? FF.kindOf(s) || 'o'
+            : s.back && s.e.k === 'nobody'
+              ? 'h'
+              : 'e'
+      : null;
     if (m && m.userData.ty !== ty) {
       scene.remove(m);
       m = shotM[i] = null;
@@ -2550,11 +2642,13 @@ function field(dt) {
     if (!m) {
       m = s.wave
         ? new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ color: 0x7de3ff, side: THREE.DoubleSide, toneMapped: false }))
-        : ty === 'h'
-          ? thrownHat()
-          : ty.length && 'GKNS'.includes(ty)
-            ? FF.shotMesh(ty)
-            : orbM(s.own);
+        : ty === 'l'
+          ? coast.letter()
+          : ty === 'h'
+            ? thrownHat()
+            : ty.length && 'GKNS'.includes(ty)
+              ? FF.shotMesh(ty)
+              : orbM(s.own);
       m.userData.ty = ty;
       m.traverse((o) => {
         o.frustumCulled = false;
@@ -2564,6 +2658,10 @@ function field(dt) {
     }
     m.position.set(s.x, s.wave ? 0.8 : 1, s.z);
     m.rotation.y = s.a;
+    if (ty === 'l') {
+      coast.pose(m, s, clock, s.own ? 0x7de3ff : 0xffc400);
+      continue;
+    }
     if (s.wave) m.scale.setScalar(s.r / 1.25);
     if (s.back) m.scale.set(1.9, 0.5, 1.9);
     else if (!s.wave) m.scale.setScalar(1 + 0.12 * Math.sin(clock * 30));
@@ -2824,6 +2922,7 @@ function draw(dt) {
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
   drawBond(dt);
   depths.draw(dt, clock);
+  coast.draw(dt, clock);
   field(dt);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
@@ -2979,6 +3078,8 @@ function step(dt) {
     if (panel === 'opts' && i.back) optBack();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
     if (panel === 'tides' && i.back) depths.back();
+    if (panel === 'pack' && (i.back || i.pause)) coast.back();
+    if (panel === 'road' && (i.pause || i.back)) pause();
   }
   // they finish what they were saying, and you have a moment to take it in
   if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
@@ -3055,10 +3156,12 @@ function larder() {
   };
   sec(
     'Masters',
-    Object.keys(MASTERS).map((k) => {
-      const r = L.m[k];
-      return r ? [MASTERS[k].name, `eaten ${r.ate}, spared ${r.spared}`, 1] : ['Someone', 'not met', 0];
-    }),
+    Object.keys(MASTERS)
+      .filter((k) => !isCoast(k) || L.m[k])
+      .map((k) => {
+        const r = L.m[k];
+        return r ? [MASTERS[k].name, `eaten ${r.ate}, spared ${r.spared}`, 1] : ['Someone', 'not met', 0];
+      }),
   );
   sec(
     'Swords',
@@ -3073,7 +3176,7 @@ function larder() {
     'Endings',
     Object.keys(ENDINGS)
       .map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0]))
-      .concat(depths.larder()),
+      .concat(depths.larder(), s.ends && s.ends.tide ? [['There and Back', 'found', 1]] : []),
   );
   sec('Best times', [
     ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
@@ -3267,6 +3370,7 @@ window.__ets = {
   shore,
   grow,
   depths,
+  coast,
   home,
   larder,
   pickBlade,

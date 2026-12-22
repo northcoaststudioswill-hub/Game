@@ -4,6 +4,7 @@ import { ROOMS, DOORS } from './run.js';
 import { mend as mendGrow } from './growth.js'; // which also adds its mutations to the tables, so this comes before MUT
 import { mendTide, MAXTIDE } from './tides.js';
 import { mendMast } from './forge.js';
+import { mendRoad, mendRoadLed } from './road.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -34,6 +35,12 @@ export function mendRun(r) {
   r.deeds = counts(r.deeds);
   if (r.below) return null; // you cannot be half way down: the step is still open, and it remembers how far you got
   r.after = r.after ? 1 : 0;
+  if (r.road) {
+    r.road = mendRoad(r.road);
+    if (!r.road) return null;
+    r.after = 1;
+    r.floor = Math.min(3, r.floor);
+  }
   r.tide = num(r.tide, 0, 0, MAXTIDE) | 0;
   r.spec = (Array.isArray(r.spec) ? r.spec : []).filter((k) => Object.hasOwn(DOORS, k));
   r.help = (Array.isArray(r.help) ? r.help : []).filter((k) => typeof k === 'string');
@@ -73,6 +80,7 @@ export function mendLedger(l) {
     m,
     deeds: counts(l.deeds),
     tide: mendTide(l.tide),
+    ...(l.road ? { road: mendRoadLed(l.road) } : {}),
     mast: mendMast(l.mast),
   };
 }

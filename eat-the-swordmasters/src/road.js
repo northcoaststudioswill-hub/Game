@@ -8,7 +8,7 @@
 import { COAST, isCoast } from './roaddata.js';
 import { MASTERS, TECHS, LESSONS } from './data.js';
 import { land } from './roadsim.js';
-import { TRAITS } from './run.js';
+import { TRAITS, claim } from './run.js';
 import { has, habit, newTide } from './tides.js';
 import { mutation } from './forge.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -356,19 +356,22 @@ export function settle(run, k, eat) {
   const R = run.road;
   R.fates = { ...(R.fates || {}), [k]: eat ? 'ate' : 'spared' };
 }
-// what clearing a place gives, apart from the choice of something to grow. Returns 'deep', 'grow' or null
-export function takings(sim, run) {
+// a place is dealt with
+export function cleared(sim, run) {
   const R = run.road,
-    q = node(R),
-    p = sim.p;
+    q = node(R);
   R.done[q.id] = 1;
   shoo(R);
-  if (q.kind === 'whet') p.whet = (p.whet || 0) + 1;
-  if (q.kind === 'shell' || q.kind === 'deep') {
-    const n = q.kind === 'deep' ? 25 : 20;
-    p.max += n;
-    p.hp += n;
+  if (q.kind === 'deep') {
+    sim.p.max += 25;
+    sim.p.hp += 25;
   }
+}
+// the same, with what main.js hands out itself. Returns 'deep', 'grow' or null
+export function takings(sim, run) {
+  const q = node(run.road);
+  cleared(sim, run);
+  if (['whet', 'shell'].includes(q.kind)) claim(sim, q.kind);
   return { hunt: 'grow', elite: 'deep', deep: 'deep' }[q.kind] || null;
 }
 export function restHere(sim, run) {
@@ -399,6 +402,8 @@ export function begin(rnd, run, led, tide = 0) {
   run.wet = -1;
   return run;
 }
+// what to call where you are
+export const name = (run) => (node(run.road).kind === 'start' ? 'the raft' : node(run.road).name);
 // ---------------------------------------------------------------- saves
 export const blankRoad = () => ({ n: 0, done: 0, last: '', kept: 0, sat: 0, asked: 0, day: 0, met: {} });
 const num = (v, d, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : d);

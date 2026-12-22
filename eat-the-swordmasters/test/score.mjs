@@ -1,5 +1,6 @@
 // Reads the score, no audio: bars add up, notes stay in key, long notes agree with their chord, every theme is its own.
 import { THEMES, STINGS, compile, sting } from '../src/score.js';
+import '../src/roadscore.js';
 const V = process.argv.includes('-v'),
   F = {};
 let bad = 0;

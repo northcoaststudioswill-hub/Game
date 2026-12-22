@@ -191,6 +191,8 @@ export function follow(o, x, y, z, k, dt) {
   return o.p;
 }
 
+// what people who are not in this file look like on you: id -> f(squid). squid.late holds what has to be moved every frame
+export const MUTE = {};
 export class Squid extends Rig {
   // you, and the one who ate first
   constructor(scene, o = {}) {
@@ -409,6 +411,7 @@ export class Squid extends Rig {
       this.bb = tipLag();
     }
     if (id === 'thread') this.sword2.visible = true;
+    if (MUTE[id]) MUTE[id](this);
     if (id === 'lamp') {
       this.lampS = this.strands(1, 8, 5, this.m(0x5b2a9d));
       this.lamp = part(ball(0.17, 12, 10), this.m(0xffd23d, { glow: 1, rim: 0xffffff }), {});
@@ -573,6 +576,7 @@ export class Squid extends Rig {
       this.scarf.bez(i, a, L[0].p, L[1].p, L[2].p, 0.1 * S, 0.13 * S);
     }
     this.scarf.done();
+    if (this.late) for (const f of this.late) f(q, dt);
     if (this.strs) {
       this.L(0, 3.1, -0.5, b);
       const p = follow(this.bb, b.x, b.y, b.z, 6, dt);

@@ -6,6 +6,7 @@
 //   need   masters who will be in their seats while this is wanted      seek   a stranger who will turn up sooner
 //   v      how it feels, when nobody is asking      ask, after   what they say before and since
 //   open   what it leads to: 'way:', 'mut:', 'stranger:', 'shore:' or 'wear:' and an id
+import { isCoast } from './roaddata.js';
 import { MASTERS, BLADES, ENEMIES } from './data.js';
 const kindName = (k) => (ENEMIES[k] || ENEMIES.skit).name;
 const ATE = Object.keys(MASTERS).filter((k) => k !== 'first');
@@ -626,7 +627,7 @@ export const NEWSTRANGERS = [
         fx: (sim, run, rnd) => {
           hurt(sim, 30);
           const p = sim.p,
-            L = ATE.filter((k) => !p.techs.includes(k)),
+            L = ATE.filter((k) => !p.techs.includes(k) && !isCoast(k)),
             k = L[(rnd() * L.length) | 0];
           if (!k) return null;
           p.techs.push(k);
