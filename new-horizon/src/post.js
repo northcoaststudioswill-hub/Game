@@ -347,15 +347,21 @@
     G.lowN = G.highN = 0;
     if (G.onChange) G.onChange(t);
   };
-  G.set = function (choice) { G.choice = String(choice); lsSet('nh.gfx', G.choice); if (G.choice !== 'auto') G.apply(+G.choice); else { var l = lsGet('nh.gfxLearned'); G.apply(l != null ? +l : G.guess(G.h.renderer)); } G.settled = false; };
+  G.set = function (choice) { G.cap = null; G.choice = String(choice); lsSet('nh.gfx', G.choice); if (G.choice !== 'auto') G.apply(+G.choice); else { var l = lsGet('nh.gfxLearned'); G.apply(l != null ? +l : G.guess(G.h.renderer)); } G.settled = false; };
   G.label = function () { return (G.choice === 'auto' ? 'Auto (' + G.names[G.tier] + ')' : G.names[G.tier]); };
   // call once a frame; adjusts only in Auto
   G.tick = function (now) {
-    G.n++; if (now - G.t0 < 2500) return; var fps = G.n * 1000 / (now - G.t0); G.n = 0; G.t0 = now; G.fps = fps;
+    // for the fast step down below (G.fast, set by a page before init): count the frames of this window that were slow, and start the window again after a pause
+    var gap = now - (G.last || now); G.last = now; if (gap > 50) G.slowF = (G.slowF || 0) + 1; if (G.fast && gap > 1000) { G.n = 0; G.slowF = 0; G.t0 = now; return; }
+    G.n++; if (now - G.t0 < 2500) return; var fps = G.n * 1000 / (now - G.t0), slowF = G.slowF || 0, nF = G.n; G.n = 0; G.slowF = 0; G.t0 = now; G.fps = fps; G.wins = (G.wins || 0) + 1;
     if (G.choice !== 'auto' || document.hidden) return;
+    // A frame rate far below playable is not worth a second look, or one tier at a time: after ONE window under 20 fps
+    // (most of its frames slow, so not a single stall; never the first window, which holds the shader compiles) go straight
+    // to Low, and never climb back to the tier that did this (G.cap), so it cannot swing up and down.
+    if (G.fast && fps < 20 && G.tier > 0 && G.wins > 1 && slowF >= nF * 0.6) { G.cap = Math.max(0, G.tier - 1); G.apply(0); lsSet('nh.gfxLearned', '0'); return; }
     if (fps < 30) { G.lowN++; G.highN = 0; } else if (fps > 57) { G.highN++; G.lowN = 0; } else { G.lowN = 0; G.highN = 0; G.settled = true; }
     if (G.lowN >= 2 && G.tier > 0) { G.apply(G.tier - 1); lsSet('nh.gfxLearned', String(G.tier)); }
-    else if (G.highN >= 4 && G.tier < G.maxFor() && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
+    else if (G.highN >= 4 && G.tier < Math.min(G.maxFor(), G.cap == null ? 9 : G.cap) && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
   };
   // ================= PERFORMANCE READOUT =================
   // A small on-screen meter (Options > "Show performance", or #perf in the address): frames per second, the slowest frame

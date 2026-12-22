@@ -649,6 +649,47 @@ const CHECKS = [
     if (!(s2.lod.full + s2.lod.mid < full1.full + full1.mid)) return 'cutting the budget did not cut the bodies ' + JSON.stringify([full1, s2.lod]);
     if (typeof s2.syncMs !== 'number' || typeof s2.driveMs !== 'number') return 'the stats hook does not report posing time';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['opening: the party within its draw budget, far guests one mesh each, whoever speaks or stands by Ezra whole', async (b) => {
+    // everything the renderer draws in two whole frames (shadow pass, mirror and picture), halved
+    const frame = (p) => p.evaluate(() => new Promise((res) => { const R = window.__R, was = R.info.autoReset; R.info.autoReset = false;
+      requestAnimationFrame(() => { R.info.reset(); requestAnimationFrame(() => requestAnimationFrame(() => { const L = window.__O.lod, r = { calls: Math.round(R.info.render.calls / 2), tris: Math.round(R.info.render.triangles / 2), full: L.full, lite: L.lite }; R.info.autoReset = was; res(r); })); }); }));
+    // budgets: the most the wide view of the party measured after the work (Low 267 calls / 149k triangles, High 303 / 204k;
+    // it moves with who is walking past) plus about 30%. Before the work: Low 2,440 calls / 518k triangles, High 3,750 / 1,020k.
+    for (const [tier, maxCalls, maxTris] of [[0, 350, 195000], [2, 400, 265000]]) {
+      const p = await page(b, 'opening.html', { storage: { 'nh.gfx': String(tier) }, viewport: { width: 960, height: 540 } });
+      await p.click('#startBtn'); await wait(p, 6500);
+      await p.evaluate(() => { const O = window.__O; O.E.x = 0; O.E.z = 4.5; O.CAM.yaw = Math.PI; O.CAM.pitch = 0.22; O.CAM.dist = 3.4; }); await wait(p, 1500);
+      const f = await frame(p), tn = ['Low', 'Medium', 'High', 'Ultra'][tier];
+      if (process.env.NH_BUDGET) console.log('    ' + tn + ' ' + JSON.stringify(f)); // NH_BUDGET=1 prints the numbers, to set the budgets again after a change
+      if (f.calls > maxCalls) return tn + ': ' + f.calls + ' draw calls a frame, the budget is ' + maxCalls + ' ' + JSON.stringify(f);
+      if (f.tris > maxTris) return tn + ': ' + f.tris + ' triangles a frame, the budget is ' + maxTris + ' ' + JSON.stringify(f);
+      if (!(f.lite >= 20)) return tn + ': the far guests are not on the light figure ' + JSON.stringify(f);
+      if (tier === 0) {
+        // a named guest beside Ezra is the full figure; the singer across the room is the light one until she speaks
+        await p.evaluate(() => { const O = window.__O; O.E.x = 4.6; O.E.z = 2.9; }); await wait(p, 900);
+        const s = await p.evaluate(() => new Promise((res) => { const O = window.__O, P = O.people, isolde = P[0], merriam = P[3];
+          const out = { near: merriam.lite.on, far: isolde.lite.on, rig: isolde.lite.mesh.isSkinnedMesh && isolde.lite.mesh.skeleton.bones.indexOf(isolde.N.head) >= 0, tris: isolde.lite.tris, parts: isolde.lite.parts.length };
+          isolde.talk = true; setTimeout(() => { out.speaking = isolde.lite.on; out.back = isolde.lite.parts.every((q) => !!q[0].parent); isolde.talk = false; O.lod.on = false; setTimeout(() => { out.allFull = O.lod.lite; O.lod.on = true; res(out); }, 400); }, 400); }));
+        if (s.near) return 'a named guest two steps from Ezra is on the light figure';
+        if (!s.far) return 'the singer across the room is not on the light figure';
+        if (!s.rig) return 'the light figure is not on the same rig as the full one';
+        if (!(s.tris < 4000 && s.parts > 50)) return 'the light figure is not light: ' + JSON.stringify(s);
+        if (s.speaking || !s.back) return 'a named guest who speaks did not get the full figure back: ' + JSON.stringify(s);
+        if (s.allFull !== 0) return 'the switch that turns the light figures off left ' + s.allFull + ' on';
+        // Auto on this page: the first window never steps; one window far under 20 fps goes straight to Low; it never climbs back to the tier that failed
+        const g = await p.evaluate(() => { const X = window.NH_GFX; X.set('auto'); X.apply(2); X.wins = 0; let t = performance.now() + 1e6; X.t0 = t; X.n = 0; X.slowF = 0; X.last = t;
+          const run = (ms, n) => { for (let i = 0; i < n; i++) { t += ms; X.tick(t); } return X.tier; };
+          const out = { first: run(70, 40), second: run(70, 40), up: run(15, 2500), cap: X.cap }; X.apply(2); X.wins = 5; X.cap = null; t += 5000; X.tick(t); out.stall = run(16, 200);
+          X.set('0'); try { localStorage.removeItem('nh.gfx'); localStorage.removeItem('nh.gfxLearned'); } catch (e) {} X.t0 = performance.now(); X.last = X.t0; X.n = 0; return out; });
+        if (g.first !== 2 || g.second !== 0) return 'Auto did not go straight to Low after one very slow window (or stepped on the first): ' + JSON.stringify(g);
+        if (g.up > 1 || g.cap !== 1) return 'Auto climbed back to the tier that was far too slow: ' + JSON.stringify(g);
+        if (g.stall !== 2) return 'one long stall was taken for a slow frame rate: ' + JSON.stringify(g);
+      }
+      if (p.errs.length) return p.errs[0];
+      await p.close();
+    }
+    return true;
   }]
 ];
 
