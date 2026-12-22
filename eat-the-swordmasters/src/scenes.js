@@ -3,6 +3,7 @@
 // Nothing here waits for anything: the cards decide when to move on, and any press ends the climb.
 import * as THREE from 'three';
 import { C, V, clamp, lerp, damp, TAU } from './gfx.js';
+import { unbatch } from './batch.js';
 import { Kit, spun, sword, box, orb, cyl, poly, disc, ribbon } from './kit.js';
 import { PAL } from './world.js';
 import { Squid, RIGS, INKCOL } from './rigs.js';
@@ -32,6 +33,7 @@ const ghostM = (col, wob) =>
     fragmentShader: `uniform vec3 c;varying float y;void main(){if(y>-.72)discard;gl_FragColor=vec4(c,1.);}`,
   });
 const ghost = (rig, m, order = 0) => {
+  unbatch(rig);
   for (const g of [rig.g, rig.w])
     g.traverse((o) => {
       if (!o.material) return;

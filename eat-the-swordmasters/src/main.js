@@ -28,6 +28,7 @@ import * as I from './input.js';
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
 import { Frame, DIR } from './frame.js';
+import { batch, unbatch, install } from './batch.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -60,6 +61,7 @@ const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(36, 1, 0.5, 120),
   world = new World(scene),
   fx = new FX(scene);
+install(R, scene);
 let you = new Squid(scene),
   rigs = new Map(),
   echoes = new Map(),
@@ -643,10 +645,10 @@ function doors() {
   const o = offers(Math.random, run);
   $('dr').replaceChildren(
     ...o.map((k, i) => {
-      const D = DOORS[k],
+      const W = DOORS[k],
         b = el('button', 'pick door ' + k);
       if (!i) b.dataset.first = 1;
-      b.append(glyph(k), el('b', '', D.name), el('em', '', D.gives), el('span', '', D.desc));
+      b.append(glyph(k), el('b', '', W.name), el('em', '', W.gives), el('span', '', W.desc));
       b.onclick = () => {
         if (panel !== 'doors') return;
         A.play('ok');

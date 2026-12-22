@@ -88,7 +88,7 @@ const { chromium } = createRequire('/')('playwright');
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  U = new URL('../dist/index.html', import.meta.url).href,
+  U = process.env.GAME || new URL('../dist/index.html', import.meta.url).href,
   errs = [];
 const open = async (save, o = {}) => {
   const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }),

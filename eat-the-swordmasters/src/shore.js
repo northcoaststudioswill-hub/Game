@@ -5,6 +5,7 @@ import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp,
 import { RIGS, echoRig, INKCOL } from './rigs.js';
 import { MASTERS, ENEMIES, BLADES, DIFFS, FLOORS } from './data.js';
 import * as T from './shoretalk.js';
+import { batch, unbatch } from './batch.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
 const DT = 1 / 60;
@@ -184,6 +185,7 @@ export class Shore {
   tear() {
     if (!this.g) return;
     this.actors.forEach((a) => a.rig.dispose());
+    unbatch(this);
     this.scene.remove(this.g);
     this.g.traverse((o) => {
       if (o.geometry && !o.geometry.keep) o.geometry.dispose();
@@ -202,6 +204,7 @@ export class Shore {
       g = (this.g = new THREE.Group());
     this.tall = tall;
     this.scene.add(g);
+    batch(this);
     G.uFog.value.set(P.sky);
     G.uShCol.value.set(P.sh);
     G.uOut.value.set(P.out);
@@ -341,7 +344,7 @@ gl_FragColor=vec4(q,1.);}`,
       }),
     );
     m.frustumCulled = false;
-    m.renderOrder = -2;
+    m.renderOrder = 0.3; // after everything that stands on it
     this.g.add(m);
     const s = new THREE.Mesh(
       new THREE.CircleGeometry(sun[1], 72),
