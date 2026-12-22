@@ -204,7 +204,7 @@ export class Playground {
         break;
       }
     }
-    if (ghost) grp.traverse((o) => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
+    if (ghost === true) grp.traverse((o) => { /* 'show': the real thing, with nothing to bump into (js/film.js) */ if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
     this.scene.add(grp);
     return { grp, cols, rails, anchors };
   }

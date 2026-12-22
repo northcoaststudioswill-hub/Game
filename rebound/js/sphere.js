@@ -312,7 +312,7 @@ export class Moxie {
     this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
-    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || camera.position.distanceTo(this.group.position) < 2.6)) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || player.g.cine.focus?.distanceTo(this.group.position) < 0.75)) /* the shot's about her */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
     const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
     const r = this.radius * sc;
     this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');

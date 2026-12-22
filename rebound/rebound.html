@@ -877,6 +877,16 @@ body.look-noir #game canvas { filter: grayscale(1) contrast(1.28) brightness(1.0
 #repBox { margin: 4px 0 14px; padding: 10px 14px 12px; background: var(--ink); color: var(--cream); border-radius: 14px; } #repBox header { display: flex; justify-content: space-between; align-items: baseline; } #repBox header b { font: 400 26px var(--head); color: var(--yellow); } #repBox header span { font: 400 16px var(--head); } #repBox .bar { height: 16px; margin: 6px 0; background: rgba(255,255,255,.14); border: 3px solid var(--cream); border-radius: 10px; overflow: hidden; } #repBox .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--orange)); } #repBox p { margin: 0 0 8px; font: 600 15px/1.35 var(--body); }
 #repBox ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; } #repBox li { display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: 8px; font: 600 13px var(--body); } #repBox li > i { height: 8px; background: rgba(255,255,255,.14); border-radius: 5px; overflow: hidden; } #repBox li u { display: block; height: 100%; background: var(--cyan); } #repBox li.full u { background: var(--yellow); } @media (max-width: 520px) { #repBox ul { grid-template-columns: 1fr; } }
 
+/* the join between play and a cutscene (js/cine.js wipe): a slab of ink with three stripes of paint on its trailing edge */
+#cineWipe { position: fixed; top: -2vh; bottom: -2vh; left: -30vw; width: 175vw; z-index: 14; pointer-events: none; visibility: hidden; background: linear-gradient(90deg, transparent 0 1px, var(--cyan) 1px 4vw, var(--pink) 4vw 8vw, var(--yellow) 8vw 12vw, #07060c 12vw); }
+#cineWipe.on { animation: cwipe .62s cubic-bezier(.55, .05, .6, .95) both; } @keyframes cwipe { 0% { visibility: visible; transform: skewX(-12deg); } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(145vw) skewX(-12deg); } }
+@media (prefers-reduced-motion: reduce) { #cineWipe.on { animation: cwipeFade .5s linear both; } } @keyframes cwipeFade { 0% { visibility: visible; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
+
+/* people are talking: everything but the words gets out of the way */
+#topLeft, #objective, #scoreBox, #placeCard, #school, #ctrls, #forms, #toasts, #repPop { transition: opacity .2s; } body.chat #topLeft, body.chat #objective, body.chat #scoreBox, body.chat #placeCard, body.chat #school, body.chat #ctrls, body.chat #forms, body.chat #toasts, body.chat #repPop { opacity: 0 !important; }
+#slamCard.place b { color: var(--cream); } #slamCard.place p { background: var(--ink); color: var(--yellow); } #slamCard.place.on { animation-duration: 3.9s; } #slamCard.prize b { color: var(--cyan); } #slamCard.prize p { background: var(--ink); color: var(--cream); }
+body.portrait #slamCard.who { top: auto; bottom: 21vh; } /* below the faces, above the subtitles */
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -8443,7 +8453,7 @@ class Audio {
     l.g.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.05);
     if (freq) l.f.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
   }
-  setVolumes(m, s) { this.musicVol = m; this.sfxVol = s; if (this.ctx) { this.music.gain.value = m * 0.55; this.sfx.gain.value = s; } }
+  setVolumes(m, s) { this.musicVol = m; this.sfxVol = s; if (this.ctx) { this.music.gain.value = m * 0.55 * (this.mood ? 0.2 : 1); if (this.filmBus) this.filmBus.gain.value = this.mood ? m * 0.6 : 0; this.sfx.gain.value = s; } }
 
   // ---------- primitive voices ----------
   tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, dest) {
@@ -8531,7 +8541,7 @@ class Audio {
   }
   // fades between songs, follows the Music volume and ducks under voice lines
   _songsTick(dt) {
-    const duck = this.songDuck ?? 1;
+    const duck = (this.songDuck ?? 1) * (this.mood ? 0.3 : 1);
     for (const k in this.songEls) {
       const e = this.songEls[k];
       e.vol += Math.max(-dt / 1.2, Math.min(dt / 0.8, e.want - e.vol));
@@ -8540,9 +8550,34 @@ class Audio {
       if (e.want === 1 && e.blocked && this.ctx?.state === 'running') { e.blocked = false; e.el.play()?.catch?.(() => { e.blocked = true; }); }
     }
   }
+  // Music under a scene: the tune in the street drops right back and a few soft chords take over, by mood (MOODS below).
+  // film(null) hands the street back. Nothing here is needed for the scene to work: no sound, no problem.
+  film(mood) {
+    mood = MOODS[mood] ? mood : null; if (this.mood === mood) return; this.mood = mood; const c = this.ctx; if (!c) return; const t = c.currentTime;
+    if (!this.filmBus) { this.filmBus = c.createGain(); this.filmBus.gain.value = 0; this.filmBus.connect(this.master); }
+    this.music.gain.cancelScheduledValues(t); this.music.gain.setTargetAtTime(this.musicVol * 0.55 * (mood ? 0.2 : 1), t, mood ? 0.25 : 0.7);
+    this.filmBus.gain.cancelScheduledValues(t); this.filmBus.gain.setTargetAtTime(mood ? this.musicVol * 0.6 : 0, t, mood ? 0.15 : 0.5); if (mood) { this.filmN = 0; this.filmT = t + 0.12; }
+  }
+  _filmTick() {
+    const M = MOODS[this.mood], c = this.ctx; if (!M) return; const e = 30 / M.bpm; if (this.filmT < c.currentTime - 1) this.filmT = c.currentTime + 0.05; // (the tab slept)
+    while (this.filmT < c.currentTime + 0.2) {
+      const n = this.filmN++, i = n % 8, ch = M.prog[Math.floor(n / 8) % M.prog.length], t = this.filmT; this.filmT += e;
+      if (i === 0) { for (const m of ch) this._pad(t, NOTE(m), e * 8, M); this._pad(t, NOTE(ch[0] - 12), e * 8, { ...M, pad: 'sine', vol: M.vol * 1.7, cut: 400 }); }
+      const a = M.arp[n % M.arp.length]; if (a !== '.') { const q = +a, m = ch[q % ch.length] + 12 * (1 + Math.floor(q / ch.length)); this._pluck(t, NOTE(m), M); }
+      if (M.hit?.[i] === 'x') this._thump(t, M.hitF || 70);
+    }
+  }
+  _pad(t, f, dur, M) {
+    const c = this.ctx, lp = c.createBiquadFilter(), g = c.createGain(), up = Math.min(M.up || 0.5, dur * 0.4); lp.type = 'lowpass'; lp.frequency.setValueAtTime(M.cut * 0.6, t); lp.frequency.linearRampToValueAtTime(M.cut, t + dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(M.vol, t + up); g.gain.setValueAtTime(M.vol, t + dur - 0.05); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.5); lp.connect(g); g.connect(this.filmBus);
+    for (const d of [-5, 5]) { const o = c.createOscillator(); o.type = M.pad; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + 0.55); }
+  }
+  _pluck(t, f, M) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = M.pl; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(M.plv, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + (M.ring || 0.9)); o.connect(g); g.connect(this.filmBus); o.start(t); o.stop(t + (M.ring || 0.9) + 0.05); }
+  _thump(t, f) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.25); g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); o.connect(g); g.connect(this.filmBus); o.start(t); o.stop(t + 0.65); }
   duckSongs(on) { this.songDuck = on ? 0.35 : 1; }
   setIntensity(x) { this.intensity = clamp(x, 0, 1); }
   tick() {
+    if (this.ctx && this.mood) this._filmTick();
     if (!this.ctx || !this.track) return;
     const now = performance.now() / 1000, dt = Math.min(0.1, now - (this._lastTick || now)); this._lastTick = now;
     this._songsTick(dt);
@@ -8607,6 +8642,15 @@ class Audio {
   }
 }
 
+// Under the scenes. prog: a chord a bar (MIDI notes, lowest first). arp: which note of it is picked on each eighth
+// ('.' rests; numbers past the chord go up an octave). hit: a low drum on those eighths.
+const MOODS = {
+  warm: { bpm: 84, prog: [[53, 57, 60, 64], [50, 57, 60, 65], [46, 53, 57, 62], [48, 55, 58, 64]], arp: '0.2.1.3.4.2.3.1.', pad: 'triangle', pl: 'triangle', cut: 900, vol: 0.045, plv: 0.07 },
+  wonder: { bpm: 76, prog: [[50, 57, 61, 66], [52, 56, 62, 66], [47, 54, 61, 66], [45, 52, 61, 64]], arp: '02345432', pad: 'triangle', pl: 'sine', cut: 1500, vol: 0.04, plv: 0.07, ring: 1.6, up: 0.9 },
+  sly: { bpm: 108, prog: [[45, 52, 57, 60], [45, 53, 57, 62], [44, 52, 56, 62], [45, 52, 57, 60]], arp: '0..2.1.30..2..4.', pad: 'triangle', pl: 'triangle', cut: 500, vol: 0.03, plv: 0.09, ring: 0.22, hit: '....x...', hitF: 95 },
+  menace: { bpm: 58, prog: [[33, 40, 45], [33, 40, 46], [32, 39, 45], [33, 40, 48]], arp: '.....3..', pad: 'sawtooth', pl: 'sine', cut: 260, vol: 0.09, plv: 0.05, ring: 2, up: 1.2, hit: 'x..x....', hitF: 52 },
+  triumph: { bpm: 126, prog: [[48, 55, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 52, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [55, 60, 62, 67]], arp: '0.123.45', pad: 'sawtooth', pl: 'square', cut: 1300, vol: 0.035, plv: 0.028, ring: 0.35, up: 0.06, hit: 'x...x.x.', hitF: 75 },
+};
 // patterns: 16 steps. bass digits are semitone offsets from root.
 // recorded songs: which track plays which file (music/<id>.mp3). build.py writes the list of files that exist
 // into the single-file build; the unbuilt page reads music/list.json. Tracks without a file use the synth.
@@ -10517,7 +10561,7 @@ class Moxie {
     this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
-    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || camera.position.distanceTo(this.group.position) < 2.6)) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && (this.lookCam || player.g.cine.focus?.distanceTo(this.group.position) < 0.75)) /* the shot's about her */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
     const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
     const r = this.radius * sc;
     this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');
@@ -12661,27 +12705,39 @@ class CamRig {
   // a two-shot for a conversation: Kip and whoever he's talking to, from the side, three-quarters on Kip.
   // talk = where the other one stands (set by game.dialog, cleared by endTalk)
   talkCam(dt, player) {
-    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 1.25;
+    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 0.95;
     const ax = N.x - K.x, az = N.z - K.z, L = Math.hypot(ax, az) || 1, ux = ax / L, uz = az / L;
     const dist = clamp(L * 1.2 + 2.6, 3.4, 6.5);
+    // whoever's speaking gets the shot (js/main.js showLine sets `cover`): 1 Kip, 2 them, 0 the pair. A cut each time, over
+    // the other one's shoulder and always from the same side; a wall in the way means the pair again
+    const cv = this.cover || 0, new1 = this._cov !== cv; this._cov = cv; this._cut = new1; let single = null;
+    if (cv && this._talkP && L > 0.8) {
+      const on = cv === 1 ? K : N, H = cv === 1 ? 1.12 : (this.talkH || 1.6) * 0.72, s = this._side || 1, tx = (cv === 1 ? ux : -ux), tz = (cv === 1 ? uz : -uz), at = on.clone(); at.y += H;
+      const d = new THREE.Vector3(tx * 0.86 + uz * s * 0.52, 0.1, tz * 0.86 - ux * s * 0.52).normalize(), D = cv === 1 ? 2.9 : 1.5 + (this.talkH || 1.6) * 1.15, room = this.world.raycast(at, d, D + 0.4); if (room > D * 0.72) single = { at, D, pos: at.clone().addScaledVector(d, Math.min(D, room - 0.35)) };
+    }
+    if (single) {
+      if (new1 || !this._single) { this._talkP.copy(single.pos).addScaledVector(single.pos.clone().sub(single.at), 0.07); this._talkL.copy(single.at); this._talkL.y -= single.D * 0.13; this._cut = true; } this._single = true;
+      this._talkP.lerp(single.pos, 1 - Math.exp(-0.7 * dt)); this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL); this.lens(this.portrait ? 58 : 46); return;
+    }
     if (!this._talkP) {
       // which side: the one nearer where the camera is now, unless a wall is in the way
       const c = this.cam.position, side = Math.sign((c.x - mid.x) * uz - (c.z - mid.z) * ux) || 1;
       const pick = (s) => { const d = new THREE.Vector3(uz * s - ux * 0.55, 0.32, -ux * s - uz * 0.55).normalize(); return { d, room: this.world.raycast(mid, d, dist + 0.4) }; };
-      let a = pick(side); const b = pick(-side); if (a.room < dist && b.room > a.room) a = b;
-      this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
+      let a = pick(side), way = side; const b = pick(-side); if (a.room < dist && b.room > a.room) { a = b; way = -side; }
+      this._side = way; this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
     }
     const room = this.world.raycast(mid, this._talkD, dist + 0.4), want = mid.clone().addScaledVector(this._talkD, Math.max(1.2, Math.min(dist, room - 0.35)));
-    const k = 1 - Math.exp(-4 * dt);
+    const k = this._single ? 1 : 1 - Math.exp(-4 * dt); if (this._single) this._cut = true; this._single = false; this.lens(this.portrait ? 78 : 62);
     this._talkP.lerp(want, k); this._talkL.lerp(mid, k);
     this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL);
   }
+  lens(f) { this.fov = f; if (Math.abs(this.cam.fov - f) > 0.05) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } }
   // back to following: carry on from where the two-shot is, no snap
   endTalk(player) {
     const c = this.cam.position, t = this.target;
     this.yaw = Math.atan2(t.x - c.x, t.z - c.z);
     this.curDist = Math.max(1, Math.hypot(c.x - t.x, c.z - t.z)); this.idle = 0;
-    this.talk = null; this._talkP = null;
+    this.talk = null; this._talkP = null; this._single = false; this._cov = this.cover = 0;
   }
   update(dt, player, input, shake = 0) {
     if (this.talk) { this.talkCam(dt, player); return; }
@@ -13607,7 +13663,8 @@ class Missions {
     if (c.score >= c.goal) {
       const first = s.cal !== 'done';
       s.cal = 'done';
-      g.dialog([
+      const say = (lines, then) => first ? g.film.win({ id: 'cal', name: 'Canal Session', lines: lines.slice(0, 2), prize: 'megarail', prizeName: 'Mega Rail' }, then) : g.dialog(lines, then);
+      say([
         ['Coo-Coo Cal', `${c.score.toLocaleString()}!! THE CANAL IS SHAKING. That's a session, baby!`],
         ...(first ? [['Coo-Coo Cal', 'Take this — a MEGA RAIL and a SPRING PAD for that playground of yours. Coo coo!']] : []),
         ...(newBest ? [['Coo-Coo Cal', 'New personal record, too. Framing it. On my boombox.']] : []),
@@ -13847,7 +13904,7 @@ class Playground {
         break;
       }
     }
-    if (ghost) grp.traverse((o) => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
+    if (ghost === true) grp.traverse((o) => { /* 'show': the real thing, with nothing to bump into (js/film.js) */ if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
     this.scene.add(grp);
     return { grp, cols, rails, anchors };
   }
@@ -15493,7 +15550,8 @@ class Sessions {
       if (q.letters || q.gates) st.best = Math.max(st.best ?? 0, info.left);
       else if (q.goal) st.best = Math.max(st.best ?? 0, a.best);
       g.entities.cheer(g.player.pos, 40, 3.5); g.celebrate(); g.audio.bigCollect?.(); g.fx.ring?.(g.player.pos.clone().add(V3(0, 0.5, 0)), 0xffd23f, 5);
-      g.dialog([...T.win(info), ...(first ? T.first : [])], () => {
+      const say = (then) => first ? g.film.win({ id: q.id, name: q.name, lines: [...T.win(info), ...T.first], prize: q.reward.piece, prizeName: q.reward.pieceName }, then) : g.dialog(T.win(info), then);
+      say(() => {
         if (first) {
           g.boltCount += q.reward.bolts; g.playground.give(q.reward.piece);
           g.hud.toast(`${q.name} cleared! +${q.reward.bolts} bolts and a ${q.reward.pieceName} for the Playground`, 'good');
@@ -17158,6 +17216,7 @@ const __m_post = (function () {
 //   1. High: soft contact shade (ambient occlusion) from the depth, at half size, blurred without crossing edges;
 //      sun shafts, a quarter-size march toward the sun through the gaps between buildings,
 //   2. a soft-knee bright pass and a five-step down/up blur chain make the bloom,
+//      in scenes and close talk, a soft-focus copy of the picture for whatever the lens isn't focused on,
 //   3. one composite adds it all, draws thin ink lines where a near thing overlaps a far one, stretches the
 //      edges of the view at speed, then tone-maps (the renderer's Neutral curve: colours stay clean, only
 //      highlights roll off), grades and converts to sRGB.
@@ -17168,6 +17227,8 @@ const { LOOK } = __m_look;
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEVELS = 5;
+// how soft the lens leaves something z metres away when it's focused at foc.x (foc.y: how much of the effect to use)
+const COC = 'float coc(float z, vec2 foc){ return clamp((abs(z - foc.x) - foc.x * 0.2 - 0.25) / max(z, 0.1) * 2.1, 0.0, 1.0) * foc.y; }';
 
 function pass(frag, uniforms) {
   return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: true });
@@ -17180,12 +17241,13 @@ class Post {
     this.enabled = quality !== 'low' && renderer.capabilities.isWebGL2 !== false && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
     this.strength = 0.6; this.threshold = 1.0; this.vignette = 0.16;
     this.speed = 0; this.rush = 0; // set by the game each frame: 0..1 how fast Kip is moving, and a burst on top
+    this.foc = 5; this.dof = 0; // the lens (js/cine.js): how far away it's focused, and how soft everything else gets
     this.shafts = 0.55; this.lite = false; // the frame rate fell: skip the depth effects first, before lowering the resolution
     if (!this.enabled) return;
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.deep = quality === 'high'; // depth effects
     this.scene = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples: quality === 'high' ? 4 : 2, ...(this.deep ? { depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) } : {}) });
-    if (this.deep) { this.ao = new THREE.WebGLRenderTarget(2, 2, opt); this.ao2 = new THREE.WebGLRenderTarget(2, 2, opt); this.rays = new THREE.WebGLRenderTarget(2, 2, opt); }
+    if (this.deep) { this.ao = new THREE.WebGLRenderTarget(2, 2, opt); this.ao2 = new THREE.WebGLRenderTarget(2, 2, opt); this.rays = new THREE.WebGLRenderTarget(2, 2, opt); this.soft = new THREE.WebGLRenderTarget(2, 2, opt); this.soft2 = new THREE.WebGLRenderTarget(2, 2, opt); }
     this.down = []; this.up = [];
     for (let i = 0; i < LEVELS; i++) { this.down.push(new THREE.WebGLRenderTarget(2, 2, opt)); if (i < LEVELS - 1) this.up.push(new THREE.WebGLRenderTarget(2, 2, opt)); }
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -17236,11 +17298,22 @@ class Post {
         void main(){ vec2 d = sun.xy - vUv; float far = length(d * vec2(asp, 1.0)), j = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))), s = 0.0;
           for (int i = 0; i < 16; i++) { vec2 q = vUv + d * ((float(i) + j) / 16.0) * 0.92; s += step(0.99999, texture2D(tZ, clamp(q, 0.001, 0.999)).r) * step(abs(q.x - 0.5), 0.52) * step(abs(q.y - 0.5), 0.6); }
           s /= 16.0; gl_FragColor = vec4(vec3(s * s * sun.z * exp(-far * 1.9)), 1.0); }`, { tZ: depthU.tZ, sun: { value: new THREE.Vector3() }, asp: { value: 1.7 } });
+      // soft focus: the picture at half size with how soft each spot is beside it, then a round blur that never picks up
+      // what's in focus (so a sharp face has no glow round it)
+      const F = { foc: { value: new THREE.Vector2(5, 0) } }; this.focU = F.foc;
+      this.mSoft = pass(`uniform sampler2D tD; uniform vec2 foc; ${Z} ${COC}
+        void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(texture2D(tD, vUv + px * vec2(i < 2 ? -0.25 : 0.25, (i == 0 || i == 2) ? -0.25 : 0.25)).rgb, vec3(4.0));
+          gl_FragColor = vec4(c * 0.25, coc(lin(vUv), foc)); }`, { ...depthU, ...F, tD: { value: null } });
+      this.mSoft2 = pass(`uniform sampler2D tD; uniform float asp; varying vec2 vUv;
+        void main(){ vec4 o = texture2D(tD, vUv); vec3 c = o.rgb * 0.02; float w = 0.02, a = 0.0;
+          for (int i = 0; i < 26; i++) { a += 2.3999632; float r = sqrt((float(i) + 0.5) / 26.0) * 0.0135 * max(o.a, 0.25); vec4 s = texture2D(tD, vUv + vec2(cos(a) / asp, sin(a)) * r); float k = s.a * s.a + 0.0005; c += s.rgb * k; w += k; }
+          gl_FragColor = vec4(c / w, 1.0); }`, { tD: { value: null }, asp: { value: 1.7 } });
       this.depthU = depthU;
-      for (const m of [this.mAO, this.mBlur, this.mRays]) m.toneMapped = false;
+      for (const m of [this.mAO, this.mBlur, this.mRays, this.mSoft, this.mSoft2]) m.toneMapped = false;
     }
-    this.mOut = pass(`uniform sampler2D tD, tBloom, tAO, tRays, tZ, lkNoise; uniform float strength, vig, spd, rush, time, deep; uniform vec2 px, nf; uniform vec3 sunC, ink; varying vec2 vUv;
+    this.mOut = pass(`uniform sampler2D tD, tBloom, tAO, tRays, tZ, tSoft, lkNoise; uniform float strength, vig, spd, rush, time, deep; uniform vec2 px, nf, foc; uniform vec3 sunC, ink; varying vec2 vUv;
       float w(vec2 u){ float z = texture2D(tZ, u).r * 2.0 - 1.0; return (nf.y + nf.x - z * (nf.y - nf.x)); } // 1/depth, up to a scale: flat surfaces are straight lines in it
+      ${COC}
       void main(){
         vec2 q = vUv - 0.5; float rr = dot(q, q) * 2.0; vec3 c;
         // speed: the edges of the view smear outward, with a little colour split; the middle stays sharp
@@ -17248,10 +17321,11 @@ class Post {
           for (int i = 0; i < 5; i++) { float t = float(i) / 4.0, g = 1.0 - t * 0.55; vec2 u = 0.5 + q * (1.0 - k * t); c += vec3(texture2D(tD, u + q * k * 0.06).r, texture2D(tD, u).g, texture2D(tD, u - q * k * 0.06).b) * g; tot += g; } c /= tot;
         } else c = texture2D(tD, vUv).rgb;
         if (deep > 0.5) {
-          float ao = texture2D(tAO, vUv).r; c *= mix(ink * 0.9 + 0.12, vec3(1.0), ao);
+          float bl = 0.0; if (foc.y > 0.01) { bl = coc(2.0 * nf.x * nf.y / w(vUv), foc); c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.04, 0.5, bl)); }
+          float ao = mix(texture2D(tAO, vUv).r, 1.0, bl * 0.7); c *= mix(ink * 0.9 + 0.12, vec3(1.0), ao);
           float o = w(vUv), l = (w(vUv + vec2(px.x, 0.0)) + w(vUv - vec2(px.x, 0.0)) + w(vUv + vec2(0.0, px.y)) + w(vUv - vec2(0.0, px.y)) - 4.0 * o) / o, z = 2.0 * nf.x * nf.y / o;
           float e = smoothstep(0.05, 0.22, -l) * (1.0 - smoothstep(18.0, 60.0, z));
-          c *= mix(vec3(1.0), ink * 0.55, e * 0.78);
+          c *= mix(vec3(1.0), ink * 0.55, e * 0.78 * (1.0 - bl));
           c += sunC * texture2D(tRays, vUv).r;
         }
         c += texture2D(tBloom, vUv).rgb * strength;
@@ -17266,7 +17340,7 @@ class Post {
         g = mix(g, g * g * (3.0 - 2.0 * g), 0.16); // a gentle S-curve
         gl_FragColor.rgb = clamp(g, 0.0, 1.0);
         #include <colorspace_fragment>
-      }`, { tD: { value: null }, tBloom: { value: null }, tAO: { value: null }, tRays: { value: null }, tZ: { value: null }, lkNoise: LOOK.lkNoise, strength: { value: 0.55 }, vig: { value: 0.2 }, spd: { value: 0 }, rush: { value: 0 }, time: { value: 0 }, deep: { value: 0 },
+      }`, { tD: { value: null }, tBloom: { value: null }, tAO: { value: null }, tRays: { value: null }, tZ: { value: null }, tSoft: { value: null }, foc: this.focU || { value: new THREE.Vector2(5, 0) }, lkNoise: LOOK.lkNoise, strength: { value: 0.55 }, vig: { value: 0.2 }, spd: { value: 0 }, rush: { value: 0 }, time: { value: 0 }, deep: { value: 0 },
       px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(0.1, 600) }, sunC: { value: new THREE.Color() }, ink: { value: new THREE.Color() } });
     this._s = new THREE.Vector3(); this._f = new THREE.Vector3();
   }
@@ -17276,7 +17350,7 @@ class Post {
     if (!this.enabled) return;
     w = Math.max(4, Math.floor(w)); h = Math.max(4, Math.floor(h));
     this.scene.setSize(w, h);
-    if (this.deep) { const a = w >> 1, b = h >> 1; this.ao.setSize(a, b); this.ao2.setSize(a, b); this.rays.setSize(w >> 2, h >> 2); }
+    if (this.deep) { const a = w >> 1, b = h >> 1; this.ao.setSize(a, b); this.ao2.setSize(a, b); this.rays.setSize(w >> 2, h >> 2); this.soft.setSize(a, b); this.soft2.setSize(a, b); }
     let dw = w, dh = h;
     for (let i = 0; i < LEVELS; i++) { dw = Math.max(2, dw >> 1); dh = Math.max(2, dh >> 1); this.down[i].setSize(dw, dh); if (this.up[i]) this.up[i].setSize(dw, dh); }
   }
@@ -17294,6 +17368,8 @@ class Post {
       const U = this.depthU, t = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1); U.tZ.value = O.tZ.value = this.scene.depthTexture;
       U.nf.value.set(camera.near, camera.far); O.nf.value.copy(U.nf.value); U.tanF.value.set(t * camera.aspect, t); U.px.value.set(1 / this.ao.width, 1 / this.ao.height);
       this.blit(this.mAO, this.ao); this.mBlur.uniforms.tD.value = this.ao.texture; this.blit(this.mBlur, this.ao2);
+      this.focU.value.set(this.foc, this.dof);
+      if (this.dof > 0.01) { this.mSoft.uniforms.tD.value = this.scene.texture; this.blit(this.mSoft, this.soft); this.mSoft2.uniforms.tD.value = this.soft.texture; this.mSoft2.uniforms.asp.value = camera.aspect; this.blit(this.mSoft2, this.soft2); O.tSoft.value = this.soft2.texture; }
       // where the sun is on screen; the shafts fade out as it leaves the view, and there are none at night
       const s = this._s.copy(LOOK.lkSunD.value), front = s.dot(camera.getWorldDirection(this._f)); s.multiplyScalar(100).add(camera.position).project(camera);
       const out = Math.max(Math.abs(s.x), Math.abs(s.y)), k = front > 0.05 ? Math.max(0, 1 - Math.max(0, out - 0.8) / 0.9) * this.shafts : 0;
@@ -18274,7 +18350,7 @@ const RANKS = [
   { name: 'NOBODY', at: 0 },
   { name: 'LOCAL', at: 80, perk: 'Posters go up, and people use your name', gift: ['shoe', 'locals', 'Locals Only shoes'], lines: [['Kip', 'Somebody just said my name. And I don\'t even owe them money.', { pose: 'shrug' }], ['Moxie', '*boing!*', { t: 1.2, sfx: 'boing' }]] },
   { name: 'REGULAR', at: 350, perk: 'A mural, and a tenth off in the Galleria', gift: ['trail', 'chalk', 'Chalk Dust trail'], lines: [['Kip', '"Our kid."', { t: 2.2, pose: 'read' }], ['Kip', '...Whose kid?', { t: 2, pose: 'shrug' }], ['Moxie', '*boing.*', { t: 1.2, sfx: 'boing' }]] },
-  { name: 'SOMEBODY', at: 700, perk: 'A fan club, and the Concrete Crown opens to you', gift: ['hat', 'fanears', 'Fan-Made Ears'], lines: [['Pip', 'IT\'S HIM. IT\'S ACTUALLY HIM. Be cool. Everybody be COOL.'], ['Kip', 'Are those... my ears?', { pose: 'wary' }], ['Pip', 'We made them from a sofa!']] },
+  { name: 'SOMEBODY', at: 700, perk: 'A fan club, and the Concrete Crown opens to you', gift: ['hat', 'fanears', 'Fan-Made Ears'], lines: [['Pip', 'IT\'S HIM. IT\'S ACTUALLY HIM. Be cool. Everybody be COOL.', { near: true }], ['Kip', 'Are those... my ears?', { pose: 'wary' }], ['Pip', 'We made them from a sofa!', { near: true }]] },
   { name: 'LEGEND', at: 1500, perk: 'The whole city turns out', gift: ['moxie', 'legend', 'Legend paint'], lines: [['Kip', 'That\'s you. That\'s you, but BIG.', { pose: 'point' }], ['Moxie', '*vmmmmmMMMM!*', { t: 1.8, sfx: 'boing' }], ['Kip', 'A city that never noticed us. Look at it.', { t: 3, pose: 'say' }]] },
 ];
 // what to look at when the rank arrives: camera from, to, and what it's pointed at
@@ -19355,6 +19431,259 @@ class Arcade {
 return { Arcade };
 })();
 
+// ---- js/entrances.js
+const __m_entrances = (function () {
+"use strict";
+// ENTRANCES: meeting the rivals for the first time, and the Concrete Crown's line-up, heats and coronation.
+//   rival(n, o): they arrive their own way (ARRIVE), a name card slams in, they and Kip have a word, the camera
+//                shows the course they mean, and it ends on their question (a normal dialogue: A starts the run).
+//   lineUp / heat / coronation: Marquee's show (js/crown.js decides who won).
+// A rival on its marks is `staged`: js/entities.js leaves its place and facing to the scene.
+const THREE = __three;
+const { clamp, damp } = __m_util;
+const { crownMesh } = __m_cast;
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
+const ease = (t) => t * t * (3 - 2 * t), K = 'Kip', X = 'Moxie', MQ = 'Marquee';
+const CONFETTI = [0xff4fa3, 0x3ff2d6, 0xffd23f, 0x6a7df2, 0xff7a2f, 0xffffff];
+// who they are, how they arrive, and what Kip says to that
+const WHO = {
+  dot: { name: 'DOT', sub: 'runs the skatepark', how: 'ollie', re: 'Honestly? Depends on the day.', pose: 'shrug' },
+  vex: { name: 'VEX', sub: 'collects gaps', how: 'dive', re: '...Egg?', pose: 'wary', mox: ['*grrr.*', 'grr'] },
+  penny: { name: 'PENNY', sub: 'mall security, retired', how: 'spin', re: 'You\'ve been guarding this for nine YEARS?', pose: 'startle' },
+  gully: { name: 'GULLY', sub: 'dock foreman. Loud', how: 'drop', re: 'We can go around.', pose: 'shrug' },
+  bramble: { name: 'BRAMBLE', sub: 'rules the Big Half', how: 'air', re: 'How long have you been up there?', pose: 'wary' },
+  gus: { name: 'GUS', sub: 'skates the tide line', how: 'drop', re: 'Is something in your mouth... waving?', pose: 'wary' },
+  shelly: { name: 'MYRTLE', sub: 'in no hurry whatsoever', how: 'slow', re: 'No, no. Take your time.', pose: 'shrug' },
+  bea: { name: 'BEA', sub: 'does not brake', how: 'bomb', re: 'Are you OKAY?', pose: 'startle' },
+  rivet: { name: 'OZZIE', sub: 'conductor. No trains', how: 'steam', re: 'I\'ve got a ball. Does a ball count?', pose: 'shrug' },
+  fig: { name: 'FIG', sub: 'flatground purist', how: 'flip', re: 'What did ramps ever do to you?', pose: 'shrug' },
+  cal: { name: 'COO-COO CAL', sub: 'the canal\'s own DJ', how: 'beat', re: 'Is it always this LOUD?', pose: 'wary', mox: ['*boing boing boing!*', 'boing'] },
+};
+const LINE_AT = [['dot', -6.2], ['vex', -4.4], ['penny', -2.6], ['gully', -0.8], ['bramble', 1.0], ['fig', 2.8], ['cal', 4.8]], LINE_Z = 21.5;
+
+class Entrances {
+  constructor(game) { this.g = game; }
+  npc(id) { return this.g.entities.npcs.find((n) => n.id === id); }
+  ground(p) { return this.g.world.ground(p.x, p.z, p.y + 0.8, { y: 0, col: null, normal: V3() }).y; }
+
+  // the clearest way in to a spot: how far you can go in each direction before a wall or a drop (never straight at Kip)
+  lane(at, toKip, max = 8) {
+    let best = null; for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI * 0.72, -Math.PI * 0.72, Math.PI]) {
+      const d = toKip.clone().applyAxisAngle(UP, a), hit = Math.min(max, (this.g.world.raycast?.(at.clone().add(V3(0, 0.8, 0)), d, max + 1) ?? max) - 0.8); let l = 0; for (; l < hit; l += 0.5) if (Math.abs(this.ground(at.clone().addScaledVector(d, l)) - at.y) > 0.25) break;
+      if (!best || l > best.l + 0.6) best = { d, l: Math.max(0, l - 0.3) };
+    } return best;
+  }
+
+  rival(id, lines, ask, label, go, course) {
+    const g = this.g, S = g.scenes, P = g.player, n = this.npc(id), W = WHO[id], m = n.m, pose = m.pose, at = n.p.clone(); let toKip = P.pos.clone().sub(at).setY(0); if (toKip.lengthSq() < 0.04) toKip.set(Math.sin(n.g.rotation.y), 0, Math.cos(n.g.rotation.y)); toKip.normalize();
+    // Kip a couple of metres off, if the ground there is good; otherwise where he is
+    let kip = P.pos.clone(); { const w = at.clone().addScaledVector(toKip, 2.7); w.y = P.pos.y; if (Math.abs(this.ground(w) - this.ground(P.pos)) < 0.3 && (g.world.raycast?.(at.clone().add(V3(0, 0.9, 0)), toKip, 3.4) ?? 9) > 3.1) kip = w; }
+    const sd = V3(toKip.z, 0, -toKip.x), yaw = Math.atan2(toKip.x, toKip.z), solo = g.moxie.away; if (!solo) S.stage(kip, yaw + Math.PI, kip.clone().addScaledVector(sd, 1.5)); else { P.setMode('foot', true); P.pos.copy(kip); P.vel.set(0, 0, 0); P.yaw = yaw + Math.PI; P.state = 'ground'; }
+    n.staged = true; const lane = this.lane(at, toKip), H = { shelly: 0.95, vex: 1.9, gus: 1.75, bea: 2.05, marquee: 2.1 }[id] || 1.65, face = at.clone().add(V3(0, H, 0)); if (id === 'shelly') face.addScaledVector(toKip, 0.6);
+    const slow = W.how === 'slow', T = { ollie: 2.5, dive: 2.5, spin: 2.6, drop: 2.2, air: 2.8, slow: 3.4, bomb: 4.0, steam: 2.8, flip: 2.4, beat: 2.8 }[W.how], out = [['~', '', { t: T }]]; if (slow) out.push(['~', '(Four minutes later.)', { t: 1.6 }]);
+    out.push(lines[0]); if (W.mox && !solo) out.push([X, W.mox[0], { t: 1.3, sfx: W.mox[1] }]); out.push([K, W.re, { pose: W.pose }], ...lines.slice(1)); const first = slow ? 2 : 1, last = out.length - 1, ev = {}; const once = (k, f) => { if (!ev[k]) { ev[k] = 1; f(); } };
+    const land = (hard = 0.35) => once('land', () => { g.audio.tone(120, 60, 0.18, 'sine', 0.2); g.audio.clank?.(); g.fx.dust(at.clone(), 12); g.fx.addShake(hard); g.input.rumble(0.3, 0.4, 140); this.card(W); });
+    const from = (l) => at.clone().addScaledVector(lane.d, l), L = Math.max(1.5, lane.l), inYaw = Math.atan2(-lane.d.x, -lane.d.z);
+    const place = (p, y = yaw, x = 0, z = 0) => { n.g.position.copy(p); n.g.rotation.set(x, y, z); };
+    const arrive = (t, dt) => {
+      pose.ride = pose.cheer = pose.point = 0;
+      if (W.how === 'ollie' || W.how === 'flip') { // rides in, pops it, lands on the spot
+        const u = clamp(t / 1.35, 0, 1), up = clamp((u - 0.42) / 0.58, 0, 1), p = from(L * (1 - u)); p.y = at.y + Math.sin(up * Math.PI) * 1.5; pose.ride = t < 1.45 ? 1 : Math.max(0, 1 - (t - 1.45) * 4); place(p, inYaw + (yaw - inYaw + Math.PI * 2) * ease(up)); if (u > 0.05 && u < 0.42 && Math.random() < 0.4) g.fx.dust(p, 1); if (u > 0.42) once('pop', () => g.audio.tone(300, 620, 0.12, 'square', 0.1)); if (m.board && up > 0 && up < 1) m.board.rotation.z = up * Math.PI * 2; else if (m.board && up >= 1 && W.how === 'flip') m.board.rotation.set(0, 0, 0); if (u >= 1) land(); pose.cheer = t > 1.7 ? Math.min(1, (t - 1.7) * 5) * Math.min(1, Math.max(0, (T - t) * 4)) : 0;
+      } else if (W.how === 'dive') { const u = clamp(t / 1.5, 0, 1), k = ease(u), p = at.clone().addScaledVector(lane.d, 9 * (1 - k)); p.y = at.y + 8 * (1 - u) ** 2 + Math.sin(u * Math.PI) * 0.8; pose.ride = 1 - ease(clamp((t - 1.3) / 0.4, 0, 1)); place(p, inYaw + (yaw - inYaw) * k, 0.7 * (1 - k)); if (u > 0.2) once('caw', () => { g.audio.tone(620, 380, 0.22, 'sawtooth', 0.08); g.audio.tone(600, 340, 0.26, 'sawtooth', 0.08, 0.3); }); if (u >= 1) land(0.15); }
+      else if (W.how === 'spin') { const u = clamp(t / 1.7, 0, 1), k = 1 - (1 - u) ** 2, p = from(L * (1 - k)); place(p, yaw + Math.PI * 6 * (1 - k), 0, (1 - k) * 0.25); if (t > 0.1 + (ev.n || 0) * 0.3 && (ev.n || 0) < 5) { ev.n = (ev.n || 0) + 1; g.audio.tone(ev.n % 2 ? 880 : 660, ev.n % 2 ? 880 : 660, 0.26, 'square', 0.05); } if (u >= 1) { land(0.2); once('tw', () => g.audio.tone(2600, 2900, 0.5, 'square', 0.05, 0.1)); } pose.point = t > 1.8 ? 1 : 0; }
+      else if (W.how === 'drop' || W.how === 'air') { const D = W.how === 'air' ? 1.6 : 1.0, u = clamp(t / D, 0, 1), p = at.clone(); if (W.how === 'air') p.addScaledVector(lane.d, Math.min(L, 5) * (1 - u)); p.y += W.how === 'air' ? Math.sin((0.25 + u * 0.75) * Math.PI) * 6.5 : 9 * (1 - u * u); pose.ride = u < 1 ? 1 : 0; place(p, yaw + (W.how === 'air' ? Math.PI * 3 * (1 - u) : 0)); if (u > 0.25 && W.how === 'drop') once('sq', () => { g.audio.tone(520, 900, 0.3, 'sawtooth', 0.09); }); if (u >= 1) land(0.55); pose.cheer = t > D + 0.35 && t < T - 0.5 ? 0.9 : 0; }
+      else if (W.how === 'slow') { const p = at.clone().addScaledVector(lane.d, Math.min(L, 2.6) - t * 0.09); place(p, inYaw); if (t > 1.1) once('tick', () => { for (let i = 0; i < 6; i++) g.audio.tone(1500, 1500, 0.03, 'square', 0.03, i * 0.36); }); }
+      else if (W.how === 'bomb') { // straight through the shot, a crash, and back
+        if (t < 0.9) { const u = t / 0.9, p = from(L).lerp(at.clone().addScaledVector(lane.d, -10), u); p.y = at.y; pose.ride = 1; place(p, inYaw); g.fx.dust(p, 1); once('whoosh', () => g.audio.noise(0.8, 700, 0.3, 'bandpass')); } else if (t < 2.3) { place(at.clone().addScaledVector(lane.d, -40)); if (t > 1.05) once('crash', () => { g.audio.smash(); g.audio.clank(); g.audio.tone(700, 200, 0.5, 'sine', 0.08, 0.35); g.fx.addShake(0.6); }); } else { const u = clamp((t - 2.3) / 1.2, 0, 1), p = at.clone().addScaledVector(lane.d, -Math.min(6, 8) * (1 - u)); p.y = at.y + Math.abs(Math.sin(u * 12)) * 0.1 * (1 - u); place(p, u < 0.9 ? inYaw + Math.PI : yaw); if (u >= 1) land(0.05); } }
+      else if (W.how === 'steam') { const u = clamp(t / 1.9, 0, 1), p = from(L * (1 - ease(u))); place(p, u < 0.95 ? inYaw : yaw); p.y = at.y; if (Math.random() < 0.85) g.fx.spawn(p.clone().add(V3((Math.random() - 0.5) * 1.6, 0.2, (Math.random() - 0.5) * 1.6)), V3((Math.random() - 0.5) * 2, 1.4, (Math.random() - 0.5) * 2), 0xf0e8e4, 1.4, 5, 0.6, 2, 0); once('fwee', () => { g.audio.tone(980, 1010, 0.5, 'square', 0.05); g.audio.tone(1240, 1270, 0.9, 'square', 0.05, 0.6); }); if (u >= 1) land(0.1); pose.cheer = 0; }
+      else { const b = Math.floor(t / 0.36); if (b !== ev.b && t < 2.6) { ev.b = b; g.audio.tone(70, 40, 0.18, 'sine', 0.24); if (b % 2) g.audio.noise(0.08, 3000, 0.12, 'highpass'); g.fx.ring(at.clone().add(V3(0, 0.1, 0)), [0xff4fa3, 0x3ff2d6, 0xffd23f][b % 3], 3 + b * 0.3); } place(at.clone().add(V3(0, Math.abs(Math.sin(t / 0.36 * Math.PI)) * 0.35, 0)), yaw + Math.sin(t * 4.4) * 0.5); pose.cheer = b % 4 > 1 ? 1 : 0; if (t > 1.1) once('land', () => this.card(W)); }
+      void dt;
+    };
+    const mid = at.clone().lerp(kip, 0.5), cs = lane.d.dot(sd) > 0 ? -1 : 1; // film from the side they don't come in on
+    g.cine.play({ id: 'rv_' + id, marks: [at, kip], lines: out, camera: (dt, i, t) => {
+      if (!solo) S.park(out[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.35 : 0);
+      if (i === 0) arrive(t, dt); else { pose.ride = pose.cheer = 0; pose.point = i === last && course ? 1 : 0; if (m.board && id === 'fig') m.board.rotation.set(0, 0, 0); place(at); if (slow && i === 1) once('land', () => this.card(W)); }
+      if (i === 0) { const q = S.clear(mid.clone().add(V3(0, 1, 0)), mid.clone().addScaledVector(sd, 4.4 * cs).addScaledVector(toKip, 1.2).add(V3(0, 0.75, 0))), hi = clamp(n.g.position.y - at.y, 0, 5), look = at.clone().lerp(n.g.position, W.how === 'bomb' ? 0 : 0.45).add(V3(0, H * 0.62 + hi * 0.3, 0)); g.cine.glide([q, look, q, look], 1, 1); }
+      else if (out[i][0] === K) g.cine.frame(S.head(), toKip.clone().negate().addScaledVector(sd, 0.45 * cs).normalize(), 2.0, 0.05, t); else if (out[i][0] === X) g.cine.frame(S.mox.clone(), toKip.clone().negate().addScaledVector(sd, 0.2).normalize(), 1.7, 0.1, t);
+      else if (i === last && course && t > 0.9) { course.on?.(true); g.cine.glide(course.shot, t - 0.9, 5); } else g.cine.frame(face, toKip.clone().addScaledVector(sd, (i % 2 ? -0.35 : 0.4) * cs).normalize(), (i === first ? 2.5 : 2.2) - (id === 'shelly' ? 0.6 : 0), 0.08, t);
+    }, onDone: () => { course?.on?.(false); pose.ride = pose.cheer = pose.point = 0; if (m.board && id === 'fig') m.board.rotation.set(0, 0, 0); n.staged = false; n.g.position.copy(at); n.g.rotation.set(0, yaw, 0); if (!solo) S.end(); else g.camRig.snap(P); g.save(); if (ask) g.dialog(ask, go, label); else go?.(); } });
+  }
+  card(W) { this.g.cine.title(W.name, W.sub, 'who'); }
+
+  // ================================================================ the Concrete Crown
+  // everyone who's in it, in a row in front of the fountain. Returns a function that sends them home
+  gather() {
+    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.p.clone(), r: n.life?.home ?? n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
+    return { list, home: () => { for (const q of list) { q.n.m.pose.cheer = q.n.m.pose.ride = q.n.m.pose.point = 0; q.n.staged = false; q.n.g.position.copy(q.was.p); q.n.g.rotation.set(0, q.was.r, 0); if (q.n.m.base) { q.n.m.base.position.copy(q.was.bp); q.n.m.base.rotation.y = q.was.br; } } } };
+  }
+  confetti(at, n = 3) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 9, 4 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 2, -1.2, (Math.random() - 0.5) * 2), CONFETTI[Math.floor(Math.random() * 6)], 2.6, 1.5, 1.2, 1, 1); }
+
+  lineUp(rules, then) {
+    const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.id, q])); let hit = 0; const kip = V3(-5.4, 0, 14.6); S.stage(kip, Math.atan2(M0.x - kip.x, M0.z - kip.z), kip.clone().add(V3(1.2, 0, 0.5))); mq.staged = true;
+    const calls = { 1: [['dot', 0.9], ['vex', 2.6], ['penny', 4.4]], 2: [['gully', 0.7], ['bramble', 2.3], ['fig', 4.0], ['cal', 5.6]] };
+    g.cine.play({ id: 'crown_line', marks: [M0, kip, ...crew.list.map((q) => q.p)], lines: [[MQ, 'Ladies, gentlemen and assorted vermin... the CONCRETE CROWN!', { t: 4 }], [MQ, 'From the skatepark: DOT! From the rooftops, as ever: VEX! Retired, allegedly: PENNY!', { t: 6 }], [MQ, 'From the docks, GULLY! Off a very tall ramp, BRAMBLE! Off no ramp at all, FIG! And on the boombox... COO-COO CAL!', { t: 7.4 }], [MQ, 'And from behind a soda sign on a roof... some kid. With a ball.', { t: 3.6 }], [K, '...That\'s us.', { t: 1.8, pose: 'point' }], [MQ, rules, { t: 4.6 }]],
+      camera: (dt, i, t) => {
+        S.park(i === 4 ? Math.abs(Math.sin(t * 8)) * 0.35 : 0); const mp = mq.m.pose; mp.cheer = i === 0 && t > 1.6 ? 1 : 0; mq.g.rotation.y = i === 0 || i === 5 ? Math.PI * 0.75 : 0.5; const cl = calls[i]; for (const q of crew.list) q.n.m.pose.cheer = 0; let cur = null;
+        if (cl) { for (const [id, a] of cl) if (t >= a) cur = [id, a]; if (cur) { by[cur[0]].n.m.pose.cheer = clamp((t - cur[1]) * 5, 0, 1); if (hit !== cur[0]) { hit = cur[0]; const W = WHO[cur[0]]; this.card(W); g.audio.tone(196, 98, 0.25, 'square', 0.1); g.audio.noise(0.7, 1800, 0.12, 'bandpass'); g.fx.burst(by[cur[0]].p.clone().add(V3(0, 2.4, 0)), CONFETTI, 14, 4); g.fx.addShake(0.15); } } }
+        if (i === 0) { const c = M0.clone().add(V3(0, 1.9, 0)), d = V3(Math.sin(Math.PI * 0.75), 0, Math.cos(Math.PI * 0.75)); g.cine.glide([c.clone().addScaledVector(d, 5.2).add(V3(1.6, -0.9, 0)), c.clone().add(V3(0, 1.1, 0)), c.clone().addScaledVector(d, 3.0).add(V3(0.8, -0.2, 0)), c], t, 3.4); }
+        else if (cl) { const x = cur ? by[cur[0]].p.x : cl[0][0] === 'dot' ? -6.2 : -0.8; this.cx = i === 1 && t < 0.05 ? x : damp(this.cx ?? x, x, 7, dt); const c = V3(this.cx, 1.35, LINE_Z), q = c.clone().add(V3(0.9, 0.1, 3.5)); g.cine.glide([q, c, q, c], 1, 1); }
+        else if (i === 5) g.cine.glide([M0.clone().add(V3(3.4, 2.4, -1.6)), M0.clone().add(V3(0, 3.2, 0)), M0.clone().add(V3(2.6, 3.0, -1.6)), M0.clone().add(V3(0, 3.3, 0))], t, 4.6); else g.cine.frame(S.head(i === 3 ? 0.95 : 1.12), V3(-0.5, 0.05, -0.85).normalize(), i === 3 ? 3.0 : 2.0, 0.1, t);
+      }, onDone: () => { crew.home(); mq.m.pose.cheer = 0; mq.staged = false; S.end(); then(); } });
+  }
+
+  // before each heat: a look down the venue, then in behind Kip
+  heat(n, name, sec, then) {
+    const g = this.g, P = g.player, f = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), s = V3(f.z, 0, -f.x), p = P.pos.clone(); let on = 0;
+    g.cine.play({ lines: [['~', '', { t: 2.7 }]], skipLabel: 'Go!', camera: (dt, i, t) => { if (!on) { on = 1; g.cine.title(`HEAT ${n}`, `${name} · ${sec} seconds · bank everything`, 'who'); g.audio.tone(220, 220, 0.2, 'square', 0.08); g.audio.tone(330, 330, 0.4, 'square', 0.08, 0.22); } g.cine.glide([p.clone().addScaledVector(f, 16).addScaledVector(s, 10).add(V3(0, 9, 0)), p.clone().addScaledVector(f, 9).add(V3(0, 1, 0)), p.clone().addScaledVector(f, -4.4).add(V3(0, 2.3, 0)), p.clone().addScaledVector(f, 6).add(V3(0, 0.8, 0))], t, 2.6); }, onDone: () => { g.camRig.snap(P); g.camRig.yaw = P.yaw; then(); } });
+  }
+
+  // first place, the first time: the crown, the confetti and everyone who's just been beaten by a kid and a ball
+  coronation(winLine, cheers, then) {
+    const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.n.name, q])), kip = V3(-1.2, 0, 24.2), C = crownMesh(0.14); g.scene.add(C); S.stage(kip, 0.15, kip.clone().add(V3(1.25, 0, 0.1))); let set = false; mq.staged = true; mq.g.position.set(-4.3, this.ground(V3(-4.3, 0, 23.6)) - 0.42, 23.6); mq.g.rotation.y = 0.5;
+    const lines = [[MQ, winLine, { t: 4.6 }], ['~', '', { t: 3.6 }], [K, 'It\'s a bit big.', { t: 1.8, pose: 'shrug' }], [X, '*boing!*', { t: 1.4, sfx: 'boing' }], ...cheers, ['~', '', { t: 3.2, pose: 'celebrate' }]], end = lines.length - 1;
+    g.cine.play({ id: 'crown_win', marks: [mq.g.position, kip, ...crew.list.map((q) => q.p)], lines, camera: (dt, i, t) => {
+      S.park(i === 3 || i === end ? Math.abs(Math.sin(t * 8)) * 0.45 : 0); const who = by[lines[i][0]]; for (const q of crew.list) q.n.m.pose.cheer = (i === 1 && t > 2) || i === end ? 1 : 0; mq.m.pose.cheer = i === end ? 1 : 0;
+      if (i >= 1) { const k = i === 1 ? ease(clamp(t / 2.0, 0, 1)) : 1, h = S.head(1.78); if (!set) { C.visible = true; C.position.copy(h).add(V3(0, 3.2 * (1 - k), 0)); C.rotation.y += dt * 4 * (1 - k); } if (k >= 1 && !set) { set = true; C.visible = false; g.kip.setCrown(true); g.cine.flash(0xffe9b0, 0.6); g.audio.bigCollect(); g.audio.tone(523, 523, 1.2, 'triangle', 0.1); g.audio.tone(659, 659, 1.2, 'triangle', 0.1, 0.08); g.audio.tone(784, 784, 1.6, 'triangle', 0.1, 0.16); g.fx.addShake(0.4); g.input.rumble(0.7, 1, 400); } } else C.visible = false;
+      if (set) this.confetti(kip, 2);
+      if (i === 0) g.cine.frame(mq.g.position.clone().add(V3(0, 2.05, 0)), V3(0.35, 0, 1).normalize(), 2.6, 0, t); else if (i === 1) g.cine.glide([kip.clone().add(V3(0.6, 1.0, 3.4)), kip.clone().add(V3(0, 2.6, 0)), kip.clone().add(V3(0.4, 1.2, 2.5)), kip.clone().add(V3(0, 1.5, 0))], t, 2.4); else if (who) g.cine.frame(who.p.clone().add(V3(0, 1.65, 0)), V3(0.3, 0.02, 1).normalize(), 2.5, 0.05, t); else if (i === 3) g.cine.frame(S.mox.clone(), V3(0.2, 0.08, 1).normalize(), 1.8, 0.1, t); else if (i === end) g.cine.glide([kip.clone().add(V3(1.5, 1.6, 5.5)), kip.clone().add(V3(0, 1.4, -1.5)), kip.clone().add(V3(3.5, 4.5, 9.5)), kip.clone().add(V3(0, 1.2, -2.5))], t, 3.2); else g.cine.frame(S.head(1.2), V3(0.25, 0.02, 1).normalize(), 2.0, 0.05, t);
+    }, onDone: () => { g.scene.remove(C); g.kip.setCrown(true); crew.home(); mq.m.pose.cheer = 0; mq.staged = false; mq.g.position.copy(M0); mq.g.rotation.set(0, Math.PI * 0.75, 0); S.end(); then(); } });
+  }
+}
+return { WHO, Entrances };
+})();
+
+// ---- js/film.js
+const __m_film = (function () {
+"use strict";
+// FILM: two kinds of scene that happen once each.
+//   see(id)   the first time Kip and Moxie come out into a district: two looks at the place, its name, and what they
+//             make of it. It waits for a quiet moment (never in a combo, a run or the air) and hands back the board and
+//             the speed he had.
+//   win(...)  the first time a rival is beaten: Kip gets his moment, the rival takes it their own way, and the prize
+//             comes down out of the sky.
+// The camera kit (lens, focus, wipes, music) is js/cine.js. `hold` keeps arrivals back (the test harness sets it).
+const THREE = __three;
+const { WHO } = __m_entrances;
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const K = 'Kip', X = 'Moxie';
+const COL = [0xff4fa3, 0x3ff2d6, 0xffd23f, 0x6a7df2, 0xff7a2f, 0xffffff];
+
+// shots are [camera from, looking at, camera to, looking at, lens]; home is where he stands if he's somewhere awkward
+const SEE = {
+  pier: { name: 'SALTWATER PIER', sub: 'Where the road runs out of road', a: [V3(1034, 1.3, 170), V3(1090, 5, 140), V3(1046, 3.4, 158), V3(1093, 9, 138), 50], b: [V3(961, 11, 192), V3(1056, 1, 116), V3(972, 6.5, 184), V3(1062, 2, 112), 54],
+    lines: [[K, 'Is that... the actual SEA?', { pose: 'startle' }], [X, '*boing?*', { t: 1.2, sfx: 'ask' }], [K, 'No. You can\'t bounce on it. ...Probably.', { pose: 'shrug' }]] },
+  canyon: { name: 'COYOTE DAM', sub: 'No water. Plenty of dam', a: [V3(1763, 15, -118), V3(1850, 0, -168), V3(1773, 10, -127), V3(1852, 0, -170), 54], b: [V3(1764, 1.5, -148), V3(1769, 3, -170), V3(1774, 2.3, -149), V3(1768, 3, -170), 50],
+    lines: [[K, 'A desert. We skated through a hole in a wall to a DESERT.', { pose: 'startle' }], [X, '*vmmm...*', { t: 1.3, sfx: 'sad' }], [K, 'I know it\'s hot. You\'re a metal ball. That\'s what happens.', { pose: 'say' }]] },
+  hill: { name: 'MISSION HILL', sub: 'It only goes one way', a: [V3(-966, 5.2, -131), V3(-1060, -13, -112), V3(-984, 2.4, -131), V3(-1062, -12, -108), 52], b: [V3(-1052, 3, -152), V3(-985, -9, -92), V3(-1064, 0, -146), V3(-996, -9, -92), 54],
+    lines: [[K, 'So it\'s just... down. The whole place is DOWN.', { pose: 'wary' }], [X, '*boing boing!*', { t: 1.2, sfx: 'boing' }], [K, 'That wasn\'t a complaint.', { pose: 'point' }]] },
+  yard: { name: 'JUNCTION YARD', sub: 'All change. Nobody did', a: [V3(-1787, 14, 142), V3(-1858, 0, 92), V3(-1800, 9, 134), V3(-1862, 0, 92), 54], b: [V3(-1795, 2.6, 118), V3(-1860, 3, 105), V3(-1808, 1.9, 117.4), V3(-1862, 3.4, 105), 50],
+    lines: [[K, 'No trains. Just everywhere the trains used to go.', { pose: 'read' }], [X, '*vmm?*', { t: 1.1, sfx: 'ask' }], [K, 'They\'re not coming back. So I guess it\'s ours.', { pose: 'shrug' }]] },
+  flats: { name: 'RUST FLATS', sub: 'The far side of everything', a: [V3(-2664, 2.4, 56), V3(-2640, 6, 92), V3(-2674, 4.4, 62), V3(-2646, 6, 92), 54], b: [V3(-2806, 2, 40), V3(-2802, 5.4, -6), V3(-2802, 3.2, 26), V3(-2802, 5.6, -6), 50],
+    lines: [[K, 'Somebody built half a road, looked at it, and went home.', { pose: 'read' }], [X, '*boing.*', { t: 1.1, sfx: 'boing' }], [K, '...Yeah. I like it here too.', { pose: 'say' }]] },
+};
+
+// what Kip says to the prize, and how the rival takes losing (REACT)
+const WIN = {
+  dot: { re: 'I can\'t actually spell. She did it.', pose: 'shrug' },
+  vex: { re: 'I\'m going to ask whose nest.', pose: 'wary' },
+  penny: { re: 'What was it confiscated FOR?', pose: 'wary' },
+  gully: { re: 'How do you fall off a ship CAREFULLY?', pose: 'shrug' },
+  bramble: { re: 'I don\'t have hooves. ...Moxie, do I have hooves?', pose: 'read' },
+  gus: { re: 'Why is it still damp?', pose: 'wary' },
+  shelly: { re: 'Look, Moxie. It\'s got your eyes.', pose: 'point' },
+  bea: { re: 'What have the alpacas got to do with it?', pose: 'shrug' },
+  rivet: { re: 'Does anyone ever come back for the rail?', pose: 'wary' },
+  fig: { re: 'You\'re FLOATING. She\'s FLOATING!', pose: 'startle' },
+  cal: { re: 'Can you turn it down? ...No, wait. Turn it UP.', pose: 'shrug' },
+};
+const FACE = { shelly: 0.95, vex: 1.9, gus: 1.75, bea: 2.05 };
+
+class Film {
+  constructor(game) { this.g = game; this.s = { seen: {} }; this.still = 0; this.hold = false; }
+  serialize() { return { seen: { ...this.s.seen } }; }
+  // a save from before these scenes: wherever he's already been needs no introduction
+  load(s) { this.s = { seen: { ...(s?.seen || this.g.districts.visited || {}) } }; this.still = 0; }
+
+  get calm() {
+    const g = this.g, P = g.player; return g.state === 'play' && !this.hold && !g.dlg && !g.cine.on && !g.talking && !g.opening?.hush && !g.shopCard?.on && !g.sessions?.active && !g.runs?.active && !g.deliveries?.active && !g.crown?.active && !g.skate?.active && !g.missions.challenge && !g.act3?.chase && !g.act3?.busy
+      && !g.moxie.away && !g.combo.active && P.state === 'ground' && !P.locked && !P.carrying && !g.playground?.building;
+  }
+  update(dt) {
+    const id = this.g.districts.current.id, S = SEE[id]; if (!S || this.s.seen[id]) return;
+    if (!this.calm || !this.out(id)) { this.still = 0; return; }
+    if ((this.still += dt) > 0.35) { this.still = 0; this.see(id); }
+  }
+  // clear of the tunnel he came in by
+  out(id) { const p = this.g.player.pos, x = { pier: p.x - 958, canyon: p.x - 1758, hill: -958 - p.x, yard: -1758 - p.x, flats: -2558 - p.x }[id]; return x > 6; }
+
+  see(id) {
+    const g = this.g, Q = SEE[id], S = g.scenes, P = g.player, was = { mode: P.mode, pos: P.pos.clone(), vel: P.vel.clone(), yaw: P.yaw }, f = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), sd = V3(f.z, 0, -f.x); this.s.seen[id] = true; let said = false;
+    // whichever side of him has room for her, and for the camera in front
+    const roomy = (d, n) => (g.world.raycast?.(was.pos.clone().add(V3(0, 0.8, 0)), d, n + 0.5) ?? 9) > n; const m = roomy(sd, 1.8) ? 1 : -1; let front = f.clone(); for (const a of [0.45, -0.45, 1.2, -1.2, 2.2, -2.2]) { const d = f.clone().applyAxisAngle(V3(0, 1, 0), a); if (roomy(d, 3.6)) { front = d; break; } }
+    S.stage(was.pos, Math.atan2(front.x, front.z) - 0.35, was.pos.clone().addScaledVector(sd, 1.35 * m));
+    const lines = [['~', '', { t: 3.5 }], ['~', '', { t: 3.3 }], ...Q.lines.map(([w, t, o]) => [w, t, { ...o }])];
+    g.cine.play({ id: 'see_' + id, lines, camera: (dt, i, t) => {
+      S.park(lines[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.4 : 0);
+      if (i === 0) { if (!said) { said = true; g.cine.title(Q.name, Q.sub, 'who place'); } g.cine.glide(Q.a, t, 4.2); } else if (i === 1) g.cine.glide(Q.b, t, 4);
+      else if (lines[i][0] === X) g.cine.frame(S.mox.clone().add(V3(0, 0.1, 0)), front, 1.8, 0.1, t); else g.cine.frame(S.head(i === 2 ? 1.0 : 1.12), front.clone().addScaledVector(sd, (i === 2 ? 0.25 : -0.3) * m).normalize(), i === 2 ? 2.7 : 2.0, 0.05, t);
+    }, onDone: () => { S.end(); P.pos.copy(was.pos); P.yaw = was.yaw; if (was.mode !== 'foot' && was.mode !== P.mode) P.setMode(was.mode, true); P.vel.copy(was.vel).multiplyScalar(0.85); g.camRig.snap(P); g.save(); } });
+  }
+
+  confetti(at, n) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 5, 3 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 1.5, -0.6 - Math.random(), (Math.random() - 0.5) * 1.5), COL[Math.floor(Math.random() * 6)], 2.4, 1.6, 0.8, 1); }
+
+  // o: { id, name (of the run), lines (the rival's, the last of them about the prize), prize: a playground piece or null, prizeName, sub }
+  win(o, done) {
+    const g = this.g, S = g.scenes, P = g.player, n = g.entities.npcs.find((q) => q.id === o.id), W = WIN[o.id], T = WHO[o.id]; if (!n?.m?.pose || !W || g.moxie.away) { g.dialog(o.lines, done); return; }
+    const pose = n.m.pose, at = n.p.clone(), home = n.g.rotation.y, E = g.entrances; let to = V3(Math.sin(home), 0, Math.cos(home)), best = -1;
+    // the clearest side of them to stand on, the way they're facing if there's a choice
+    for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const d = V3(Math.sin(home + a), 0, Math.cos(home + a)), room = Math.min(6, g.world.raycast?.(at.clone().add(V3(0, 0.9, 0)), d, 7) ?? 7), flat = Math.abs(E.ground(at.clone().addScaledVector(d, 2.7)) - at.y) < 0.35, v = room + (flat ? 6 : 0) - Math.abs(a) * 0.8; if (v > best) { best = v; to = d; } }
+    const sd = V3(to.z, 0, -to.x), yaw = Math.atan2(to.x, to.z), kip = at.clone().addScaledVector(to, 2.7), H = FACE[o.id] || 1.65, face = at.clone().add(V3(0, H, 0)); if (o.id === 'shelly') face.addScaledVector(to, 0.6); kip.y = at.y + 0.3;
+    const cs = (g.world.raycast?.(at.clone().add(V3(0, 1, 0)).addScaledVector(to, 1.3), sd, 6) ?? 6) >= (g.world.raycast?.(at.clone().add(V3(0, 1, 0)).addScaledVector(to, 1.3), sd.clone().negate(), 6) ?? 6) ? 1 : -1;
+    S.stage(kip, yaw + Math.PI, kip.clone().addScaledVector(sd, -1.4 * cs).addScaledVector(to, 0.3)); n.staged = true;
+    // the prize, small enough to stand between them
+    let gift = null, size = 1; const spot = at.clone().addScaledVector(to, 1.4).addScaledVector(sd, -1.5 * cs); spot.y = Math.min(at.y, E.ground(spot) || at.y);
+    if (o.prize) { gift = g.playground.makePiece(o.prize, 0, 0, 0, 'show').grp; const b = new THREE.Box3().setFromObject(gift), z = b.getSize(V3()); size = (z.y < 0.28 * Math.max(z.x, z.z) ? 2.9 : 1.9) / Math.max(z.x, z.y, z.z, 0.5); gift.scale.setScalar(size); gift.visible = false; }
+    // a shaft of light on it: some of these are only a pole
+    const beam = this.beam ||= new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.25, 5, 28, 1, true).translate(0, 2.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float h, e; void main(){ h = uv.y; vec4 v = modelViewMatrix * vec4(position, 1.0); e = abs(dot(normalize(normalMatrix * normal), normalize(v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float h, e; uniform float k; void main(){ gl_FragColor = vec4(vec3(1.0, 0.72, 0.3) * (1.0 - h) * (1.0 - h) * e * e * k, 1.0); }' })); beam.visible = false; beam.position.copy(spot); g.scene.add(beam);
+    const re = [K, W.re, { pose: W.pose }], lines = [['~', '', { t: 2.6, pose: 'celebrate' }], ...o.lines.map(([w, t], i) => [w, t, i === 0 ? { v: '' } : {}]), ['~', '', { t: 2.5, pose: 'startle' }], re, ['~', '', { t: 2.3, pose: 'celebrate' }]], drop = lines.length - 3, ev = {}, once = (k, f) => { if (!ev[k]) { ev[k] = 1; f(); } };
+    g.cine.play({ id: 'win_' + o.id, marks: [at, kip], lines, camera: (dt, i, t) => {
+      S.park(i === 0 || i >= drop + 2 ? Math.abs(Math.sin(t * 7)) * 0.5 : 0); pose.cheer = pose.point = pose.ride = 0; n.g.position.copy(at); n.g.rotation.set(0, yaw, 0);
+      if (i > 0 && i < drop) { if (i === 1) this.react(o.id, n, t, at, yaw, once); else pose.point = t < 1.6 ? 1 : 0; }
+      if (gift) {
+        const u = i < drop ? -1 : i === drop ? t / 0.55 : 9; gift.visible = u >= 0; const k = Math.min(1, u), q = u > 1 && i === drop ? Math.exp(-(t - 0.55) * 7) * Math.cos((t - 0.55) * 24) * 0.3 : 0; gift.position.set(spot.x, spot.y + 7 * (1 - k * k), spot.z); gift.scale.set(size * (1 + q * 0.5), size * (1 - q), size * (1 + q * 0.5)); if (u >= 0) gift.rotation.y = 0.5 + Math.max(0, t - 0.55) * 0.35 * (i === drop ? 1 : 0) + (i > drop ? 0.7 : 0);
+      } else if (i === drop && o.id === 'fig') { S.park(0.25 + Math.sin(t * 2.4) * 0.12); if (Math.random() < 0.5) g.fx.spawn(S.mox.clone().add(V3((Math.random() - 0.5) * 0.8, -0.3, (Math.random() - 0.5) * 0.8)), V3(0, -1.6, 0), 0x3ff2d6, 0.5, 1.4, 0, 1); }
+      beam.visible = i >= drop; beam.material.uniforms.k.value = i === drop ? Math.min(0.2, Math.max(0, t - 0.5) * 0.6) : 0.12;
+      if (i === drop && t > 0.55) once('thud', () => { if (gift) { g.audio.smash?.(); g.fx.addShake(0.4); g.fx.dust(spot.clone(), 16); g.input.rumble(0.6, 0.6, 180); } else g.audio.transform?.('crystal'); g.fx.ring?.(spot.clone().add(V3(0, 0.06, 0)), 0xffd23f, 4); g.audio.bigCollect(); g.cine.title(o.prizeName.toUpperCase(), o.sub || 'for the Playground', 'who prize'); });
+      if (i === 0) { once('t0', () => { g.cine.title('BEATEN', `${T.name} · ${o.name}`, 'who'); g.audio.bigCollect(); }); if (Math.random() < 0.5) this.confetti(kip, 1);
+        const shot = (w) => { const a = yaw + Math.PI + (0.75 - t * 0.16) * w; return S.clear(S.head(1.0), kip.clone().add(V3(Math.sin(a) * 3, -0.35, Math.cos(a) * 3))); }; once('side', () => { /* the roomier side; she's on the far one */ ev.w = shot(cs).distanceTo(kip) > 2.6 ? cs : shot(-cs).distanceTo(kip) > shot(cs).distanceTo(kip) + 0.4 ? -cs : cs; }); const q = shot(ev.w), l = S.head(0.85); g.cine.glide([q, l, q, l, 46], 1, 1); }
+      else if (i < drop) g.cine.frame(face, to.clone().addScaledVector(sd, (i % 2 ? 0.45 : 0.1) * cs).normalize(), 2.4 - (o.id === 'shelly' ? 0.6 : 0), 0.06, t);
+      else if (i === drop) { const L = gift ? spot.clone().add(V3(0, 0.75, 0)) : S.mox.clone(); g.cine.frame(L, to.clone().multiplyScalar(gift ? 0 : 0.6).addScaledVector(sd, cs).normalize(), gift ? 3.3 : 2, 0.25, t, 0.03); }
+      else if (i === drop + 1) g.cine.frame(S.head(), to.clone().negate().addScaledVector(sd, 0.45 * cs).normalize(), 2.0, 0.05, t);
+      else { pose.cheer = Math.min(1, t * 3); n.g.position.y = at.y + (o.id === 'shelly' ? 0 : Math.abs(Math.sin(t * 7 + 1)) * 0.16); if (Math.random() < 0.5) this.confetti(at.clone().lerp(kip, 0.5), 1); const mid = at.clone().lerp(kip, 0.5).add(V3(0, 1.0, 0)); g.cine.frame(mid, sd.clone().multiplyScalar(cs).add(V3(0, 0.05, 0)).normalize(), 3.7, 0.1, t, 0.03); }
+    }, onDone: () => { g.scene.remove(beam); if (gift) g.scene.remove(gift); pose.cheer = pose.point = pose.ride = 0; if (n.m.board && o.id === 'fig') n.m.board.rotation.set(0, 0, 0); n.staged = false; n.g.position.copy(at); n.g.rotation.set(0, home, 0); S.end(); g.save(); done?.(); } });
+  }
+
+  // how they take it
+  react(id, n, t, at, yaw, once) {
+    const g = this.g, G = n.g, p = n.m.pose, hop = (r, h) => { G.position.y = at.y + Math.abs(Math.sin(t * r)) * h; };
+    if (id === 'dot') { hop(8, t < 1.6 ? 0.35 : 0); p.cheer = t < 1.8 ? 1 : 0; } // delighted
+    else if (id === 'vex') { G.rotation.x = 0.42 * Math.sin(Math.min(1, t / 1.6) * Math.PI); p.ride = t < 1.6 ? 0.8 : 0; } // a deep bow, wings out
+    else if (id === 'penny') { G.rotation.y = yaw + Math.min(1, t / 0.8) * Math.PI * 2; p.point = t > 0.9 && t < 2.4 ? 1 : 0; once('tw', () => g.audio.tone(2600, 2900, 0.5, 'square', 0.05)); }
+    else if (id === 'gully') { const k = Math.floor(t / 0.45); hop(7, t < 1.4 ? 0.14 : 0); p.cheer = t < 1.5 ? 1 : 0; if (t < 1.4) once('st' + k, () => { g.fx.addShake(0.18); g.audio.tone(80, 40, 0.15, 'sine', 0.2); g.fx.dust(at.clone(), 4); }); }
+    else if (id === 'bramble') { G.rotation.x = 0.2 * Math.max(0, Math.sin(t * 3)) * (t < 2 ? 1 : 0); } // slow nods: high praise
+    else if (id === 'gus') { p.cheer = t < 2 ? 0.5 + 0.5 * Math.sin(t * 16) : 0; G.rotation.z = Math.sin(t * 5) * 0.06; } // applause, flippers
+    else if (id === 'shelly') { p.cheer = Math.min(1, t * 0.18); } // she's getting there
+    else if (id === 'bea') { G.rotation.y = yaw + (t < 1.1 ? t / 1.1 * Math.PI * 4 : 0); hop(10, t < 1.1 ? 0.2 : 0); }
+    else if (id === 'rivet') { p.cheer = t < 1.4 ? 1 : 0; once('fw', () => { g.audio.tone(980, 1010, 0.4, 'square', 0.05); g.audio.tone(1240, 1270, 0.8, 'square', 0.05, 0.5); }); if (t < 1.6) g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 1.4, 0.2, (Math.random() - 0.5) * 1.4)), V3(0, 1.6, 0), 0xf0e8e4, 1.2, 4, 0.6, 2, 0); }
+    else if (id === 'fig') { hop(3.6, t < 0.87 ? 0.7 : 0); if (n.m.board) n.m.board.rotation.z = t < 0.87 ? t / 0.87 * Math.PI * 2 : 0; }
+    else { const b = Math.floor(t / 0.36); if (t < 2.4) once('b' + b, () => { g.audio.tone(70, 40, 0.18, 'sine', 0.24); if (b % 2) g.audio.noise(0.08, 3000, 0.12, 'highpass'); g.fx.ring(at.clone().add(V3(0, 0.1, 0)), COL[b % 3], 3); }); hop(8.7, t < 2.4 ? 0.25 : 0); p.cheer = b % 4 > 1 ? 1 : 0; }
+  }
+}
+return { SEE, Film };
+})();
+
 // ---- js/pets.js
 const __m_pets = (function () {
 "use strict";
@@ -19924,6 +20253,7 @@ const __m_cine = (function () {
 //   meta.v     voice id (voice/<id>.mp3, listed in VOICE.md); without a file the line babbles as usual
 //   meta.t     the least time the line stays up (for beats with action and no words)
 //   meta.pose  a Kip pose to hold (sleep, startle, shrug, read, point, cheer); null = whatever he's doing
+//   meta.near  keep the camera in close (something's in the way further back)
 //   meta.on    called once when the line starts (spawn things, play a sound, cut to a new shot)
 // Lines with empty text show no caption: they're for action beats. Lines move on by themselves once the
 // voice (or the reading time) runs out; A moves on sooner; Start or the Skip button skips the scene.
@@ -19939,6 +20269,14 @@ const ACTS = {
 const ease = (t) => t * t * (3 - 2 * t);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
+// the music under each scene (js/audio.js film). Scenes that start a tune of their own aren't listed; scene.mood wins
+const MOOD = {
+  a1_meet: 'warm', a1_yard: 'menace', a1_spring: 'wonder', a1_heavy: 'wonder', a1_sticky: 'wonder', a1_lot: 'warm', a2_crystal: 'wonder', a2_grim: 'menace', a2_lights: 'triumph',
+  gone: 'menace', walk: 'warm', mall_meet: 'sly', mall_all: 'triumph', crown_line: 'triumph', crown_win: 'triumph', rv_cal: null,
+};
+const PRE = { mall: 'warm', rep: 'triumph', rv: 'sly', win: 'triumph', see: 'wonder' };
+const moodOf = (sc) => sc.mood !== undefined ? sc.mood : sc.id in MOOD ? MOOD[sc.id] : PRE[(sc.id || '').split('_')[0]] || null;
+
 class Cine {
   constructor(game) { this.g = game; this.scene = null; this.i = -1; }
   get on() { return !!this.scene; }
@@ -19951,6 +20289,7 @@ class Cine {
     if (scene.id) { const pre = scene.id.includes('_') ? scene.id : 'a3_' + scene.id; scene.lines.forEach((l, i) => { if (l[0] !== '~' && l[0] !== 'Moxie' && /[a-z]/i.test(l[1])) (l[2] ||= {}).v ??= `${pre}_${i + 1}`; }); }
     if (g.entities?.boltMesh) g.entities.boltMesh.visible = false; // no coins floating across a shot
     g.voice.preload(scene.lines.map((l) => l[2]?.v));
+    this.wipe(); this._fz = null; g.audio.film?.(moodOf(scene));
     document.body.classList.add('cine', 'cine-sub');
     g.dialog(scene.lines, () => this.done(), scene.lastLabel, { skip: true, cine: true, timed: true, scene, skipLabel: scene.skipLabel || 'Skip' });
   }
@@ -19969,7 +20308,7 @@ class Cine {
   }
 
   done() {
-    const g = this.g, sc = this.scene; this.scene = null; this.i = -1;
+    const g = this.g, sc = this.scene; this.scene = null; this.i = -1; g.post.dof = 0; if (!sc?.keepCine) { this.wipe(); g.audio.film?.(null); }
     g.voice.stop(); g.player.cineClip = null; this.focus = null; if (g.entities?.boltMesh) g.entities.boltMesh.visible = true;
     if (this._ti?.classList.contains('who')) { clearTimeout(this._tiT); this._ti.classList.remove('on'); document.body.classList.remove('act-on'); this.titleTill = 0; } // a name card goes with its scene
     if (!sc?.keepCine) document.body.classList.remove('cine');
@@ -19980,20 +20319,38 @@ class Cine {
   // after the camera rig, each step
   update(dt) {
     const g = this.g, d = g.dlg, sc = this.scene;
-    if (!sc) return;
+    if (!sc) { const R = g.camRig; if (R.talk && R._talkP) this.lens(dt, R._talkL, R._cut); else if (g.post.dof > 0) g.post.dof = Math.max(0, g.post.dof - dt * 4); return; }
     if (!d || d.scene !== sc) return;
     const line = d.lines[d.i], meta = line[2] || {};
-    if (d.i !== this.i) { this.i = d.i; this.t = 0; meta.on?.(this); }
+    const cut = d.i !== this.i; if (cut) { this.i = d.i; this.t = 0; meta.on?.(this); }
     this.t += dt; d.t = (d.t || 0) + dt;
     g.player.cineClip = meta.pose !== undefined ? meta.pose : (sc.pose ? sc.pose(d.i) : null);
     if (sc.camera) {
-      sc.camera(dt, d.i, this.t, line, this);
+      this._shot = false; this._near = meta.near; sc.camera(dt, d.i, this.t, line, this);
       // the sun and its shadows follow the shot, not Kip
-      this.apart(); const C = g.camera; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
+      this.apart(); const C = g.camera; if (this._shot) { this.lens(dt, this.focus, cut); this.drift(); } else g.post.dof = 0; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
       g.followSun(_a);
     }
     if (d.t >= d.dur) g.advanceDialog();
   }
+
+  // a sweep of paint across the join between play and a scene (never on top of a fade, or the quick looks in js/scenes.js cut)
+  wipe() {
+    if (this.scene?.plain || document.body.classList.contains('fading')) return;
+    const e = this._wi || (this._wi = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'cineWipe' }))); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+  }
+  // focus: on whatever the shot is about, pulling into it on a cut. Close shots go soft behind; wide ones stay sharp
+  lens(dt, at, cut) {
+    const po = this.g.post, d = Math.max(0.6, this.g.camera.position.distanceTo(at)), want = Math.min(1, Math.max(0, (13 - d) / 7));
+    if (cut || this._fz === null || this._fz === undefined) this._fz = d * 1.45; this._fz += (d - this._fz) * (1 - Math.exp(-7 * dt)); po.foc = this._fz; po.dof = want;
+  }
+  // nobody's hands are perfectly still: a held shot breathes a little (off with Camera shake in Settings)
+  drift() {
+    const k = Math.min(1, this.g.settings.shake ?? 1) * 0.0034, t = this.g.entities.time, C = this.g.camera; if (!k) return;
+    C.rotateX((Math.sin(t * 0.83) + Math.sin(t * 1.9 + 1.3) * 0.4) * k); C.rotateY((Math.sin(t * 0.61 + 2) + Math.sin(t * 1.57) * 0.4) * k); C.rotateZ(Math.sin(t * 0.47 + 4) * k * 0.7);
+  }
+  get base() { return this.g.camRig.portrait ? 78 : 62; }
+  fov(f) { const C = this.g.camera; if (Math.abs(C.fov - f) > 0.02) { C.fov = f; C.updateProjectionMatrix(); } }
 
   // Moxie never overlaps Kip in a shot: if she's drifted in close she's nudged out to his side
   apart() {
@@ -20022,19 +20379,31 @@ class Cine {
   // camera helpers for scenes
   // move from one framing to another over `dur` seconds: [fromPos, fromLook, toPos, toLook]
   glide(shot, t, dur) {
+    this._shot = true; this.fov(shot[4] || this.base);
     const [p0, l0, p1, l1] = shot, k = ease(Math.min(1, t / dur)), C = this.g.camera;
     C.position.copy(p0).lerp(p1, k); _b.copy(l0).lerp(l1, k); C.lookAt(_b); (this.focus ||= new THREE.Vector3()).copy(_b);
   }
   // a framing on a talker: the camera sits `dist` out along `dir` from `at`, raised by `h`, looking at `at`
   // (with a slow push-in so a held shot doesn't feel frozen)
+  // Shot on a longer lens from further back: the same size in the frame, a kinder face, less background. Where there's
+  // no room behind the camera it comes in and goes wider to match.
   // (pulled in short of any wall between the camera and the subject, so a scene can start anywhere)
   frame(at, dir, dist, h, t, push = 0.06) {
     const C = this.g.camera, k = 1 - Math.min(1, t * push);
     _a.copy(dir).multiplyScalar(dist * (0.92 + 0.08 * k)); _a.y += h;
-    const len = _a.length(); _a.divideScalar(len || 1);
-    const hit = this.g.world.raycast?.(at, _a, len + 0.3) ?? len + 0.3;
-    C.position.copy(at).addScaledVector(_a, Math.max(0.45, Math.min(len, hit - 0.3)));
+    const near = _a.length(); _a.divideScalar(near || 1); const T = Math.tan(this.base * Math.PI / 360), len = this._near ? near : this.room(at, _a, near, near * T / Math.tan(this.base * 0.7 * Math.PI / 360));
+    const hit = this.g.world.raycast?.(at, _a, len + 0.3) ?? len + 0.3, got = Math.max(0.45, Math.min(len, hit - 0.3)); this._shot = true;
+    this.fov(Math.min(this.base + 8, 2 * Math.atan(T * near / got) * 180 / Math.PI)); C.position.copy(at).addScaledVector(_a, got);
     C.lookAt(at); (this.focus ||= new THREE.Vector3()).copy(at);
+  }
+
+  // how far back the camera can go (from `near`, up to `far`) before somebody in the scene would be standing in front of it
+  room(at, dir, near, far) {
+    const g = this.g, P = g.player.pos, M = g.moxie.group; let len = far;
+    const inWay = (x, y, z, r) => { const dx = x - at.x, dy = y - at.y, dz = z - at.z, u = dx * dir.x + dy * dir.y + dz * dir.z; if (u < 0.8 || u > far + 0.6) return; if (Math.hypot(dx - dir.x * u, dz - dir.z * u) < r + 0.12 * u) len = Math.min(len, Math.max(near, u - 0.75)); };
+    inWay(P.x, P.y + 1, P.z, 0.45); if (M.visible) inWay(M.position.x, M.position.y, M.position.z, 0.45);
+    for (const n of g.entities.npcs) if (n.g?.visible && Math.abs(n.g.position.x - at.x) + Math.abs(n.g.position.z - at.z) < 14) inWay(n.g.position.x, n.g.position.y + 1, n.g.position.z, 0.5);
+    return len;
   }
 }
 return { Cine };
@@ -21062,6 +21431,9 @@ class Skate {
       g.boltCount += bolts;
       g.goals?.complete('skateWin');
       g.celebrate(); g.audio.bigCollect?.();
+      if (first) { // the first time: the whole scene (js/film.js). Moxie has been watching those wheels
+        g.film.win({ id: 'fig', name: 'S.K.A.T.E.', lines: [['Fig', `F-I-G... S-K-A-T-E. That's me out${a.you ? '' : ', and not a letter on you'}. You've got a clean pop, kid.`], ['Fig', 'And your friend\'s been watching my wheels all game. Watch HER.']], prize: null, prizeName: 'Hover Deck', sub: 'Pause → Style to switch boards' }, () => { g.save(); g.hud.toast(`+${bolts} bolts`, 'good'); g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); }); return;
+      }
       g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', '*vmmmm...* (Moxie\'s wheels fold up. She\'s hovering.)'], ['Kip', 'Did you just learn that from WATCHING? ...Okay. Hover deck. It\'s in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
     } else {
       this.s.losses++;
@@ -22970,7 +23342,7 @@ class Scenes {
   head(d = 1.12) { return this.g.player.pos.clone().add(V3(0, d, 0)); }
   end() { const g = this.g, M = g.moxie; this.orb.visible = this.bell.visible = false; M.lookCam = false; M.group.scale.setScalar(1); if (M.state !== 'ridden' && M.state !== 'carried') { M.setForm('ball', true); M.state = 'follow'; } g.camRig.snap(g.player); }
   // a quick look at something that just changed in the world: a shutter going up, a door
-  cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
+  cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ plain: true, lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
 
   // swallow, swell, burst. Returns a function of (dt, t) to call from the shot's camera; the beat lasts 3.4 s
   morph(form, from) {
@@ -22997,7 +23369,7 @@ class Scenes {
   meetMoe() {
     const g = this.g, moe = g.entities.moe, m = moe.p, e = g.entities, big = e.enemies.find((q) => q.kind === 'bulwark'), bell = this.bell; g.missions.s.moe = 'unseen';
     this.stage(m.clone().add(V3(3.7, 0, -0.2)), -Math.PI / 2, m.clone().add(V3(3.5, 0, 1.25))); const face = m.clone().add(V3(0.35, 2.12, 0)); let dings = 0;
-    g.cine.play({ id: 'a1_meet', lines: [[MOE, 'HEY! You! The kid with the bouncy thing! C\'mere. ...Please.'], [K, 'Huh. Nobody ever says please to me.', { pose: 'shrug' }], [MOE, 'Name\'s Moe. I collect doorbells. Two thousand, one hundred and nine of \'em. Rang every one myself.'], [MOE, 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL.', { t: 5 }], [MOE, 'You and your pal look like trouble. So go be trouble at THEM.'], [X, '*BOING!*', { t: 1.4, sfx: 'boing' }], [K, 'She says we\'d love to.', { pose: 'point' }]],
+    g.cine.play({ id: 'a1_meet', lines: [[MOE, 'HEY! You! The kid with the bouncy thing! C\'mere. ...Please.'], [K, 'Huh. Nobody ever says please to me.', { pose: 'shrug' }], [MOE, 'Name\'s Moe. I collect doorbells. Two thousand, one hundred and nine of \'em. Rang every one myself.'], [MOE, 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL.', { t: 5 }], [MOE, 'You and your pal look like trouble. So go be trouble at THEM.', { near: true }], [X, '*BOING!*', { t: 1.4, sfx: 'boing' }], [K, 'She says we\'d love to.', { pose: 'point' }]],
       camera: (dt, i, t) => {
         this.park(i === 5 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); g.tod.film(i === 3 ? 1 : null, 0.9); bell.visible = i === 3; bell.position.copy(big.p).add(V3(0, 3.35 + Math.abs(Math.sin(t * 5)) * 0.12, 0)); bell.rotation.y = t * 1.6; if (i === 3) { big.md.g.rotation.y = Math.PI + 0.5; if (Math.random() < 0.12) g.fx.burst(bell.position, 0xffe9a0, 2, 1.5); }
         if (i === 0) g.cine.frame(face, V3(1, 0.02, 0.42).normalize(), 3.1, 0, t, 0.05); else if (i === 2) { if (t > 0.9 + dings * 0.62 && dings < 5) { g.audio.tone([988, 784, 1175, 660, 880][dings], [988, 784, 1175, 660, 880][dings], 0.6, 'sine', 0.08); dings++; } g.cine.glide([m.clone().add(V3(2.6, 1.7, -4.6)), m.clone().add(V3(-1.6, 1.7, -2.6)), m.clone().add(V3(2.9, 1.9, -2.4)), m.clone().add(V3(-0.8, 1.9, -0.9))], t, 5); }
@@ -23119,128 +23491,6 @@ class Scenes {
   }
 }
 return { FORM_INFO, Scenes };
-})();
-
-// ---- js/entrances.js
-const __m_entrances = (function () {
-"use strict";
-// ENTRANCES: meeting the rivals for the first time, and the Concrete Crown's line-up, heats and coronation.
-//   rival(n, o): they arrive their own way (ARRIVE), a name card slams in, they and Kip have a word, the camera
-//                shows the course they mean, and it ends on their question (a normal dialogue: A starts the run).
-//   lineUp / heat / coronation: Marquee's show (js/crown.js decides who won).
-// A rival on its marks is `staged`: js/entities.js leaves its place and facing to the scene.
-const THREE = __three;
-const { clamp, damp } = __m_util;
-const { crownMesh } = __m_cast;
-
-const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
-const ease = (t) => t * t * (3 - 2 * t), K = 'Kip', X = 'Moxie', MQ = 'Marquee';
-const CONFETTI = [0xff4fa3, 0x3ff2d6, 0xffd23f, 0x6a7df2, 0xff7a2f, 0xffffff];
-// who they are, how they arrive, and what Kip says to that
-const WHO = {
-  dot: { name: 'DOT', sub: 'runs the skatepark', how: 'ollie', re: 'Honestly? Depends on the day.', pose: 'shrug' },
-  vex: { name: 'VEX', sub: 'collects gaps', how: 'dive', re: '...Egg?', pose: 'wary', mox: ['*grrr.*', 'grr'] },
-  penny: { name: 'PENNY', sub: 'mall security, retired', how: 'spin', re: 'You\'ve been guarding this for nine YEARS?', pose: 'startle' },
-  gully: { name: 'GULLY', sub: 'dock foreman. Loud', how: 'drop', re: 'We can go around.', pose: 'shrug' },
-  bramble: { name: 'BRAMBLE', sub: 'rules the Big Half', how: 'air', re: 'How long have you been up there?', pose: 'wary' },
-  gus: { name: 'GUS', sub: 'skates the tide line', how: 'drop', re: 'Is something in your mouth... waving?', pose: 'wary' },
-  shelly: { name: 'MYRTLE', sub: 'in no hurry whatsoever', how: 'slow', re: 'No, no. Take your time.', pose: 'shrug' },
-  bea: { name: 'BEA', sub: 'does not brake', how: 'bomb', re: 'Are you OKAY?', pose: 'startle' },
-  rivet: { name: 'OZZIE', sub: 'conductor. No trains', how: 'steam', re: 'I\'ve got a ball. Does a ball count?', pose: 'shrug' },
-  fig: { name: 'FIG', sub: 'flatground purist', how: 'flip', re: 'What did ramps ever do to you?', pose: 'shrug' },
-  cal: { name: 'COO-COO CAL', sub: 'the canal\'s own DJ', how: 'beat', re: 'Is it always this LOUD?', pose: 'wary', mox: ['*boing boing boing!*', 'boing'] },
-};
-const LINE_AT = [['dot', -6.2], ['vex', -4.4], ['penny', -2.6], ['gully', -0.8], ['bramble', 1.0], ['fig', 2.8], ['cal', 4.8]], LINE_Z = 21.5;
-
-class Entrances {
-  constructor(game) { this.g = game; }
-  npc(id) { return this.g.entities.npcs.find((n) => n.id === id); }
-  ground(p) { return this.g.world.ground(p.x, p.z, p.y + 0.8, { y: 0, col: null, normal: V3() }).y; }
-
-  // the clearest way in to a spot: how far you can go in each direction before a wall or a drop (never straight at Kip)
-  lane(at, toKip, max = 8) {
-    let best = null; for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI * 0.72, -Math.PI * 0.72, Math.PI]) {
-      const d = toKip.clone().applyAxisAngle(UP, a), hit = Math.min(max, (this.g.world.raycast?.(at.clone().add(V3(0, 0.8, 0)), d, max + 1) ?? max) - 0.8); let l = 0; for (; l < hit; l += 0.5) if (Math.abs(this.ground(at.clone().addScaledVector(d, l)) - at.y) > 0.25) break;
-      if (!best || l > best.l + 0.6) best = { d, l: Math.max(0, l - 0.3) };
-    } return best;
-  }
-
-  rival(id, lines, ask, label, go, course) {
-    const g = this.g, S = g.scenes, P = g.player, n = this.npc(id), W = WHO[id], m = n.m, pose = m.pose, at = n.p.clone(); let toKip = P.pos.clone().sub(at).setY(0); if (toKip.lengthSq() < 0.04) toKip.set(Math.sin(n.g.rotation.y), 0, Math.cos(n.g.rotation.y)); toKip.normalize();
-    // Kip a couple of metres off, if the ground there is good; otherwise where he is
-    let kip = P.pos.clone(); { const w = at.clone().addScaledVector(toKip, 2.7); w.y = P.pos.y; if (Math.abs(this.ground(w) - this.ground(P.pos)) < 0.3 && (g.world.raycast?.(at.clone().add(V3(0, 0.9, 0)), toKip, 3.4) ?? 9) > 3.1) kip = w; }
-    const sd = V3(toKip.z, 0, -toKip.x), yaw = Math.atan2(toKip.x, toKip.z), solo = g.moxie.away; if (!solo) S.stage(kip, yaw + Math.PI, kip.clone().addScaledVector(sd, 1.5)); else { P.setMode('foot', true); P.pos.copy(kip); P.vel.set(0, 0, 0); P.yaw = yaw + Math.PI; P.state = 'ground'; }
-    n.staged = true; const lane = this.lane(at, toKip), H = { shelly: 0.95, vex: 1.9, gus: 1.75, bea: 2.05, marquee: 2.1 }[id] || 1.65, face = at.clone().add(V3(0, H, 0)); if (id === 'shelly') face.addScaledVector(toKip, 0.6);
-    const slow = W.how === 'slow', T = { ollie: 2.5, dive: 2.5, spin: 2.6, drop: 2.2, air: 2.8, slow: 3.4, bomb: 4.0, steam: 2.8, flip: 2.4, beat: 2.8 }[W.how], out = [['~', '', { t: T }]]; if (slow) out.push(['~', '(Four minutes later.)', { t: 1.6 }]);
-    out.push(lines[0]); if (W.mox && !solo) out.push([X, W.mox[0], { t: 1.3, sfx: W.mox[1] }]); out.push([K, W.re, { pose: W.pose }], ...lines.slice(1)); const first = slow ? 2 : 1, last = out.length - 1, ev = {}; const once = (k, f) => { if (!ev[k]) { ev[k] = 1; f(); } };
-    const land = (hard = 0.35) => once('land', () => { g.audio.tone(120, 60, 0.18, 'sine', 0.2); g.audio.clank?.(); g.fx.dust(at.clone(), 12); g.fx.addShake(hard); g.input.rumble(0.3, 0.4, 140); this.card(W); });
-    const from = (l) => at.clone().addScaledVector(lane.d, l), L = Math.max(1.5, lane.l), inYaw = Math.atan2(-lane.d.x, -lane.d.z);
-    const place = (p, y = yaw, x = 0, z = 0) => { n.g.position.copy(p); n.g.rotation.set(x, y, z); };
-    const arrive = (t, dt) => {
-      pose.ride = pose.cheer = pose.point = 0;
-      if (W.how === 'ollie' || W.how === 'flip') { // rides in, pops it, lands on the spot
-        const u = clamp(t / 1.35, 0, 1), up = clamp((u - 0.42) / 0.58, 0, 1), p = from(L * (1 - u)); p.y = at.y + Math.sin(up * Math.PI) * 1.5; pose.ride = t < 1.45 ? 1 : Math.max(0, 1 - (t - 1.45) * 4); place(p, inYaw + (yaw - inYaw + Math.PI * 2) * ease(up)); if (u > 0.05 && u < 0.42 && Math.random() < 0.4) g.fx.dust(p, 1); if (u > 0.42) once('pop', () => g.audio.tone(300, 620, 0.12, 'square', 0.1)); if (m.board && up > 0 && up < 1) m.board.rotation.z = up * Math.PI * 2; else if (m.board && up >= 1 && W.how === 'flip') m.board.rotation.set(0, 0, 0); if (u >= 1) land(); pose.cheer = t > 1.7 ? Math.min(1, (t - 1.7) * 5) * Math.min(1, Math.max(0, (T - t) * 4)) : 0;
-      } else if (W.how === 'dive') { const u = clamp(t / 1.5, 0, 1), k = ease(u), p = at.clone().addScaledVector(lane.d, 9 * (1 - k)); p.y = at.y + 8 * (1 - u) ** 2 + Math.sin(u * Math.PI) * 0.8; pose.ride = 1 - ease(clamp((t - 1.3) / 0.4, 0, 1)); place(p, inYaw + (yaw - inYaw) * k, 0.7 * (1 - k)); if (u > 0.2) once('caw', () => { g.audio.tone(620, 380, 0.22, 'sawtooth', 0.08); g.audio.tone(600, 340, 0.26, 'sawtooth', 0.08, 0.3); }); if (u >= 1) land(0.15); }
-      else if (W.how === 'spin') { const u = clamp(t / 1.7, 0, 1), k = 1 - (1 - u) ** 2, p = from(L * (1 - k)); place(p, yaw + Math.PI * 6 * (1 - k), 0, (1 - k) * 0.25); if (t > 0.1 + (ev.n || 0) * 0.3 && (ev.n || 0) < 5) { ev.n = (ev.n || 0) + 1; g.audio.tone(ev.n % 2 ? 880 : 660, ev.n % 2 ? 880 : 660, 0.26, 'square', 0.05); } if (u >= 1) { land(0.2); once('tw', () => g.audio.tone(2600, 2900, 0.5, 'square', 0.05, 0.1)); } pose.point = t > 1.8 ? 1 : 0; }
-      else if (W.how === 'drop' || W.how === 'air') { const D = W.how === 'air' ? 1.6 : 1.0, u = clamp(t / D, 0, 1), p = at.clone(); if (W.how === 'air') p.addScaledVector(lane.d, Math.min(L, 5) * (1 - u)); p.y += W.how === 'air' ? Math.sin((0.25 + u * 0.75) * Math.PI) * 6.5 : 9 * (1 - u * u); pose.ride = u < 1 ? 1 : 0; place(p, yaw + (W.how === 'air' ? Math.PI * 3 * (1 - u) : 0)); if (u > 0.25 && W.how === 'drop') once('sq', () => { g.audio.tone(520, 900, 0.3, 'sawtooth', 0.09); }); if (u >= 1) land(0.55); pose.cheer = t > D + 0.35 && t < T - 0.5 ? 0.9 : 0; }
-      else if (W.how === 'slow') { const p = at.clone().addScaledVector(lane.d, Math.min(L, 2.6) - t * 0.09); place(p, inYaw); if (t > 1.1) once('tick', () => { for (let i = 0; i < 6; i++) g.audio.tone(1500, 1500, 0.03, 'square', 0.03, i * 0.36); }); }
-      else if (W.how === 'bomb') { // straight through the shot, a crash, and back
-        if (t < 0.9) { const u = t / 0.9, p = from(L).lerp(at.clone().addScaledVector(lane.d, -10), u); p.y = at.y; pose.ride = 1; place(p, inYaw); g.fx.dust(p, 1); once('whoosh', () => g.audio.noise(0.8, 700, 0.3, 'bandpass')); } else if (t < 2.3) { place(at.clone().addScaledVector(lane.d, -40)); if (t > 1.05) once('crash', () => { g.audio.smash(); g.audio.clank(); g.audio.tone(700, 200, 0.5, 'sine', 0.08, 0.35); g.fx.addShake(0.6); }); } else { const u = clamp((t - 2.3) / 1.2, 0, 1), p = at.clone().addScaledVector(lane.d, -Math.min(6, 8) * (1 - u)); p.y = at.y + Math.abs(Math.sin(u * 12)) * 0.1 * (1 - u); place(p, u < 0.9 ? inYaw + Math.PI : yaw); if (u >= 1) land(0.05); } }
-      else if (W.how === 'steam') { const u = clamp(t / 1.9, 0, 1), p = from(L * (1 - ease(u))); place(p, u < 0.95 ? inYaw : yaw); p.y = at.y; if (Math.random() < 0.85) g.fx.spawn(p.clone().add(V3((Math.random() - 0.5) * 1.6, 0.2, (Math.random() - 0.5) * 1.6)), V3((Math.random() - 0.5) * 2, 1.4, (Math.random() - 0.5) * 2), 0xf0e8e4, 1.4, 5, 0.6, 2, 0); once('fwee', () => { g.audio.tone(980, 1010, 0.5, 'square', 0.05); g.audio.tone(1240, 1270, 0.9, 'square', 0.05, 0.6); }); if (u >= 1) land(0.1); pose.cheer = 0; }
-      else { const b = Math.floor(t / 0.36); if (b !== ev.b && t < 2.6) { ev.b = b; g.audio.tone(70, 40, 0.18, 'sine', 0.24); if (b % 2) g.audio.noise(0.08, 3000, 0.12, 'highpass'); g.fx.ring(at.clone().add(V3(0, 0.1, 0)), [0xff4fa3, 0x3ff2d6, 0xffd23f][b % 3], 3 + b * 0.3); } place(at.clone().add(V3(0, Math.abs(Math.sin(t / 0.36 * Math.PI)) * 0.35, 0)), yaw + Math.sin(t * 4.4) * 0.5); pose.cheer = b % 4 > 1 ? 1 : 0; if (t > 1.1) once('land', () => this.card(W)); }
-      void dt;
-    };
-    const mid = at.clone().lerp(kip, 0.5), cs = lane.d.dot(sd) > 0 ? -1 : 1; // film from the side they don't come in on
-    g.cine.play({ id: 'rv_' + id, marks: [at, kip], lines: out, camera: (dt, i, t) => {
-      if (!solo) S.park(out[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.35 : 0);
-      if (i === 0) arrive(t, dt); else { pose.ride = pose.cheer = 0; pose.point = i === last && course ? 1 : 0; if (m.board && id === 'fig') m.board.rotation.set(0, 0, 0); place(at); if (slow && i === 1) once('land', () => this.card(W)); }
-      if (i === 0) { const q = S.clear(mid.clone().add(V3(0, 1, 0)), mid.clone().addScaledVector(sd, 4.4 * cs).addScaledVector(toKip, 1.2).add(V3(0, 0.75, 0))), hi = clamp(n.g.position.y - at.y, 0, 5), look = at.clone().lerp(n.g.position, W.how === 'bomb' ? 0 : 0.45).add(V3(0, H * 0.62 + hi * 0.3, 0)); g.cine.glide([q, look, q, look], 1, 1); }
-      else if (out[i][0] === K) g.cine.frame(S.head(), toKip.clone().negate().addScaledVector(sd, 0.45 * cs).normalize(), 2.0, 0.05, t); else if (out[i][0] === X) g.cine.frame(S.mox.clone(), toKip.clone().negate().addScaledVector(sd, 0.2).normalize(), 1.7, 0.1, t);
-      else if (i === last && course && t > 0.9) { course.on?.(true); g.cine.glide(course.shot, t - 0.9, 5); } else g.cine.frame(face, toKip.clone().addScaledVector(sd, (i % 2 ? -0.35 : 0.4) * cs).normalize(), (i === first ? 2.5 : 2.2) - (id === 'shelly' ? 0.6 : 0), 0.08, t);
-    }, onDone: () => { course?.on?.(false); pose.ride = pose.cheer = pose.point = 0; if (m.board && id === 'fig') m.board.rotation.set(0, 0, 0); n.staged = false; n.g.position.copy(at); n.g.rotation.set(0, yaw, 0); if (!solo) S.end(); else g.camRig.snap(P); g.save(); if (ask) g.dialog(ask, go, label); else go?.(); } });
-  }
-  card(W) { this.g.cine.title(W.name, W.sub, 'who'); }
-
-  // ================================================================ the Concrete Crown
-  // everyone who's in it, in a row in front of the fountain. Returns a function that sends them home
-  gather() {
-    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.p.clone(), r: n.life?.home ?? n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
-    return { list, home: () => { for (const q of list) { q.n.m.pose.cheer = q.n.m.pose.ride = q.n.m.pose.point = 0; q.n.staged = false; q.n.g.position.copy(q.was.p); q.n.g.rotation.set(0, q.was.r, 0); if (q.n.m.base) { q.n.m.base.position.copy(q.was.bp); q.n.m.base.rotation.y = q.was.br; } } } };
-  }
-  confetti(at, n = 3) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 9, 4 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 2, -1.2, (Math.random() - 0.5) * 2), CONFETTI[Math.floor(Math.random() * 6)], 2.6, 1.5, 1.2, 1, 1); }
-
-  lineUp(rules, then) {
-    const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.id, q])); let hit = 0; const kip = V3(-5.4, 0, 14.6); S.stage(kip, Math.atan2(M0.x - kip.x, M0.z - kip.z), kip.clone().add(V3(1.2, 0, 0.5))); mq.staged = true;
-    const calls = { 1: [['dot', 0.9], ['vex', 2.6], ['penny', 4.4]], 2: [['gully', 0.7], ['bramble', 2.3], ['fig', 4.0], ['cal', 5.6]] };
-    g.cine.play({ id: 'crown_line', marks: [M0, kip, ...crew.list.map((q) => q.p)], lines: [[MQ, 'Ladies, gentlemen and assorted vermin... the CONCRETE CROWN!', { t: 4 }], [MQ, 'From the skatepark: DOT! From the rooftops, as ever: VEX! Retired, allegedly: PENNY!', { t: 6 }], [MQ, 'From the docks, GULLY! Off a very tall ramp, BRAMBLE! Off no ramp at all, FIG! And on the boombox... COO-COO CAL!', { t: 7.4 }], [MQ, 'And from behind a soda sign on a roof... some kid. With a ball.', { t: 3.6 }], [K, '...That\'s us.', { t: 1.8, pose: 'point' }], [MQ, rules, { t: 4.6 }]],
-      camera: (dt, i, t) => {
-        S.park(i === 4 ? Math.abs(Math.sin(t * 8)) * 0.35 : 0); const mp = mq.m.pose; mp.cheer = i === 0 && t > 1.6 ? 1 : 0; mq.g.rotation.y = i === 0 || i === 5 ? Math.PI * 0.75 : 0.5; const cl = calls[i]; for (const q of crew.list) q.n.m.pose.cheer = 0; let cur = null;
-        if (cl) { for (const [id, a] of cl) if (t >= a) cur = [id, a]; if (cur) { by[cur[0]].n.m.pose.cheer = clamp((t - cur[1]) * 5, 0, 1); if (hit !== cur[0]) { hit = cur[0]; const W = WHO[cur[0]]; this.card(W); g.audio.tone(196, 98, 0.25, 'square', 0.1); g.audio.noise(0.7, 1800, 0.12, 'bandpass'); g.fx.burst(by[cur[0]].p.clone().add(V3(0, 2.4, 0)), CONFETTI, 14, 4); g.fx.addShake(0.15); } } }
-        if (i === 0) { const c = M0.clone().add(V3(0, 1.9, 0)), d = V3(Math.sin(Math.PI * 0.75), 0, Math.cos(Math.PI * 0.75)); g.cine.glide([c.clone().addScaledVector(d, 5.2).add(V3(1.6, -0.9, 0)), c.clone().add(V3(0, 1.1, 0)), c.clone().addScaledVector(d, 3.0).add(V3(0.8, -0.2, 0)), c], t, 3.4); }
-        else if (cl) { const x = cur ? by[cur[0]].p.x : cl[0][0] === 'dot' ? -6.2 : -0.8; this.cx = i === 1 && t < 0.05 ? x : damp(this.cx ?? x, x, 7, dt); const c = V3(this.cx, 1.35, LINE_Z), q = c.clone().add(V3(0.9, 0.1, 3.5)); g.cine.glide([q, c, q, c], 1, 1); }
-        else if (i === 5) g.cine.glide([M0.clone().add(V3(3.4, 2.4, -1.6)), M0.clone().add(V3(0, 3.2, 0)), M0.clone().add(V3(2.6, 3.0, -1.6)), M0.clone().add(V3(0, 3.3, 0))], t, 4.6); else g.cine.frame(S.head(i === 3 ? 0.95 : 1.12), V3(-0.5, 0.05, -0.85).normalize(), i === 3 ? 3.0 : 2.0, 0.1, t);
-      }, onDone: () => { crew.home(); mq.m.pose.cheer = 0; mq.staged = false; S.end(); then(); } });
-  }
-
-  // before each heat: a look down the venue, then in behind Kip
-  heat(n, name, sec, then) {
-    const g = this.g, P = g.player, f = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), s = V3(f.z, 0, -f.x), p = P.pos.clone(); let on = 0;
-    g.cine.play({ lines: [['~', '', { t: 2.7 }]], skipLabel: 'Go!', camera: (dt, i, t) => { if (!on) { on = 1; g.cine.title(`HEAT ${n}`, `${name} · ${sec} seconds · bank everything`, 'who'); g.audio.tone(220, 220, 0.2, 'square', 0.08); g.audio.tone(330, 330, 0.4, 'square', 0.08, 0.22); } g.cine.glide([p.clone().addScaledVector(f, 16).addScaledVector(s, 10).add(V3(0, 9, 0)), p.clone().addScaledVector(f, 9).add(V3(0, 1, 0)), p.clone().addScaledVector(f, -4.4).add(V3(0, 2.3, 0)), p.clone().addScaledVector(f, 6).add(V3(0, 0.8, 0))], t, 2.6); }, onDone: () => { g.camRig.snap(P); g.camRig.yaw = P.yaw; then(); } });
-  }
-
-  // first place, the first time: the crown, the confetti and everyone who's just been beaten by a kid and a ball
-  coronation(winLine, cheers, then) {
-    const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.n.name, q])), kip = V3(-1.2, 0, 24.2), C = crownMesh(0.14); g.scene.add(C); S.stage(kip, 0.15, kip.clone().add(V3(1.25, 0, 0.1))); let set = false; mq.staged = true; mq.g.position.set(-4.3, this.ground(V3(-4.3, 0, 23.6)) - 0.42, 23.6); mq.g.rotation.y = 0.5;
-    const lines = [[MQ, winLine, { t: 4.6 }], ['~', '', { t: 3.6 }], [K, 'It\'s a bit big.', { t: 1.8, pose: 'shrug' }], [X, '*boing!*', { t: 1.4, sfx: 'boing' }], ...cheers, ['~', '', { t: 3.2, pose: 'celebrate' }]], end = lines.length - 1;
-    g.cine.play({ id: 'crown_win', marks: [mq.g.position, kip, ...crew.list.map((q) => q.p)], lines, camera: (dt, i, t) => {
-      S.park(i === 3 || i === end ? Math.abs(Math.sin(t * 8)) * 0.45 : 0); const who = by[lines[i][0]]; for (const q of crew.list) q.n.m.pose.cheer = (i === 1 && t > 2) || i === end ? 1 : 0; mq.m.pose.cheer = i === end ? 1 : 0;
-      if (i >= 1) { const k = i === 1 ? ease(clamp(t / 2.0, 0, 1)) : 1, h = S.head(1.78); if (!set) { C.visible = true; C.position.copy(h).add(V3(0, 3.2 * (1 - k), 0)); C.rotation.y += dt * 4 * (1 - k); } if (k >= 1 && !set) { set = true; C.visible = false; g.kip.setCrown(true); g.cine.flash(0xffe9b0, 0.6); g.audio.bigCollect(); g.audio.tone(523, 523, 1.2, 'triangle', 0.1); g.audio.tone(659, 659, 1.2, 'triangle', 0.1, 0.08); g.audio.tone(784, 784, 1.6, 'triangle', 0.1, 0.16); g.fx.addShake(0.4); g.input.rumble(0.7, 1, 400); } } else C.visible = false;
-      if (set) this.confetti(kip, 2);
-      if (i === 0) g.cine.frame(mq.g.position.clone().add(V3(0, 2.05, 0)), V3(0.35, 0, 1).normalize(), 2.6, 0, t); else if (i === 1) g.cine.glide([kip.clone().add(V3(0.6, 1.0, 3.4)), kip.clone().add(V3(0, 2.6, 0)), kip.clone().add(V3(0.4, 1.2, 2.5)), kip.clone().add(V3(0, 1.5, 0))], t, 2.4); else if (who) g.cine.frame(who.p.clone().add(V3(0, 1.65, 0)), V3(0.3, 0.02, 1).normalize(), 2.5, 0.05, t); else if (i === 3) g.cine.frame(S.mox.clone(), V3(0.2, 0.08, 1).normalize(), 1.8, 0.1, t); else if (i === end) g.cine.glide([kip.clone().add(V3(1.5, 1.6, 5.5)), kip.clone().add(V3(0, 1.4, -1.5)), kip.clone().add(V3(3.5, 4.5, 9.5)), kip.clone().add(V3(0, 1.2, -2.5))], t, 3.2); else g.cine.frame(S.head(1.2), V3(0.25, 0.02, 1).normalize(), 2.0, 0.05, t);
-    }, onDone: () => { g.scene.remove(C); g.kip.setCrown(true); crew.home(); mq.m.pose.cheer = 0; mq.staged = false; mq.g.position.copy(M0); mq.g.rotation.set(0, Math.PI * 0.75, 0); S.end(); then(); } });
-  }
-}
-return { WHO, Entrances };
 })();
 
 // ---- js/gilding.js
@@ -23654,7 +23904,7 @@ class Act3 {
       g.tod.set('night', true); this.stand(at, Math.atan2(giltAt.x - at.x, giltAt.z - at.z), moxAt); g.audio.playTrack('gilt'); const C = crownMesh(0.16); g.scene.add(C); C.visible = false; const first = !g.kip.crown?.visible;
       const cage = this.cage, cab = this.cable; let y = 14; const GF = V3(0.55, 0.05, -1).normalize(), KF = V3(-0.35, 0.05, 1).normalize();
       const up = (yy) => { cage.position.set(moxAt.x, yy, moxAt.z); cage.visible = true; cab.visible = true; cab.position.copy(cage.position).add(V3(0, 1.7, 0)); cab.scale.y = 40; };
-      g.cine.play({ id: 'cere', lines: [[G, 'Citizens! Gilt Holdings is proud to present the Concrete Crown to our champion: Kip!', { t: 3.8 }], ['Marquee', '(They told me to clap. I\'m clapping. This is me clapping.)', { t: 2.6 }], [G, 'And a gift to you all. I am reopening... the IRONWORKS.', { t: 3.4 }], [G, 'Jobs! Lights! A city run properly at last. All she needs is a spark.', { t: 3.8 }], [G, 'And look. Somebody\'s brought me one.', { t: 2.8 }], [X, '*!!!*', { t: 1.5, sfx: 'ask', pose: 'startle' }], [K, 'MOXIE!', { t: 1.6, pose: 'startle' }], [G, 'Thank you for looking after her. I\'ll take it from here.', { t: 3 }], ['~', '', { t: 3 }]],
+      g.cine.play({ id: 'cere', lines: [[G, 'Citizens! Gilt Holdings is proud to present the Concrete Crown to our champion: Kip!', { t: 3.8 }], ['Marquee', '(They told me to clap. I\'m clapping. This is me clapping.)', { t: 2.6 }], [G, 'And a gift to you all. I am reopening... the IRONWORKS.', { t: 3.4 }], [G, 'Jobs! Lights! A city run properly at last. All she needs is a spark.', { t: 3.8 }], [G, 'And look. Somebody\'s brought me one.', { t: 2.8 }], [X, '*!!!*', { t: 1.5, sfx: 'ask', pose: 'startle' }], [K, 'MOXIE!', { t: 1.6, pose: 'startle', near: true }], [G, 'Thank you for looking after her. I\'ll take it from here.', { t: 3 }], ['~', '', { t: 3 }]],
         camera: (dt, i, t) => {
           md.g.visible = true; md.g.position.copy(giltAt); md.g.rotation.y = Math.atan2(at.x - giltAt.x, at.z - giltAt.z); Gi.talkT = [0, 2, 3, 4, 7].includes(i) ? Gi.talkT + dt : 0; if (first) { C.visible = i < 6; C.position.copy(giltAt).add(V3(0.62, 1.5 + Math.sin(this.t * 2) * 0.03, -0.3)); C.rotation.y += dt; }
           if (i < 5) { mox.vel.set(0, 0, 0); mox.pos.copy(moxAt); mox.group.position.copy(moxAt); }
@@ -24099,6 +24349,7 @@ const { Mall } = __m_mall;
 const { Wardrobe, ShopCard } = __m_wardrobe;
 const { Arcade } = __m_arcade;
 const { Rep, RANKS } = __m_rep;
+const { Film } = __m_film;
 const { Pets } = __m_pets;
 const { Chatter } = __m_chatter;
 const { Reservoir } = __m_reservoir;
@@ -24191,7 +24442,7 @@ class Game {
     this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
-    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.rep = new Rep(this); this.chatter = new Chatter(this);
+    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.rep = new Rep(this); this.film = new Film(this); this.chatter = new Chatter(this);
     this.reservoir = new Reservoir(this);
     this.photos = new Photos(this);
     this.tags = new Tags(this);
@@ -24388,7 +24639,7 @@ class Game {
     // a talk with somebody standing here: a two-shot of Kip and them, and Kip turns to face them (js/camera.js talk)
     if (!opts.timed && !opts.cine) {
       const who = lines.find((l) => l[0] && l[0] !== 'Kip' && l[0] !== 'Moxie' && l[0] !== '~')?.[0], at = who && this.speakerAt(who);
-      if (at) { const P = this.player; this.camRig.talk = at.clone(); if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
+      if (at) { this.dlg.with = who; const P = this.player; this.camRig.talk = at.clone(); { const n = this._spoke; if (n._tall === undefined && n.g) { const b = new THREE.Box3().setFromObject(n.g); n._tall = b.isEmpty() ? 1.6 : clamp(b.max.y - n.g.position.y, 0.9, 2.3); } this.camRig.talkH = n._tall; } if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
     }
     this.showLine();
   }
@@ -24397,13 +24648,14 @@ class Game {
     const P = this.player, first = name.split(' ')[0];
     for (const n of [...(this.entities?.npcs || []), ...(this.locals?.list || [])]) {
       if (!n?.p || !(n.name === name || n.name.split(' ')[0] === first)) continue;
-      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) return n.p;
+      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) { this._spoke = n; return n.p; }
     }
     return null;
   }
   showLine() {
     const d = this.dlg; const [who, text, meta] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
+    if (this.camRig.talk) this.camRig.cover = d.i === 0 || d.i % 4 === 3 ? 0 : who === 'Kip' ? 1 : who === d.with ? 2 : 0; // the pair first, then whoever's speaking
     // timed scenes (js/cine.js): an empty line is an action beat with no caption
     if (d.timed && !text) this.hud.dialogue(null);
     else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
@@ -24475,7 +24727,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), film: this.film.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -24487,7 +24739,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.rep.load(s.rep); /* last: it's worked out from the rest */
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.film.load(s.film); this.rep.load(s.rep); /* last: it's worked out from the rest */
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -24785,17 +25037,18 @@ class Game {
       const want = !bd && !p.lit ? 0 : st === 'grind' ? 0.9 : clamp((hs - 8) / 8, 0, 0.75) + (p.lit ? 0.35 : 0);
       this.fx.ribbon.update(dt, (this._rp ||= new THREE.Vector3()).copy(p.pos).setY(p.pos.y + 0.16), this.cine?.on ? 0 : tr && bd ? Math.max(want, clamp((hs - 3) / 7, 0, 0.8)) : want, st === 'grind' ? tr?.grind ?? 0xffb030 : st === 'air' ? tr?.air ?? 0xff5fae : tr?.roll ?? 0x4ff0e0, p.lit ? 1 : tr?.hot ?? 0, this.camera.position, 0.17);
     }
+    if (!!this.camRig.talk !== this._chat) { this._chat = !!this.camRig.talk; document.body.classList.toggle('chat', this._chat); }
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.followSun(p.pos);
-    this.hud.quiet ||= () => !!this.opening?.hush;
+    this.hud.quiet ||= () => !!this.opening?.hush || !!this.cine.on || !!this.camRig.talk; /* pop-ups wait for the talking to stop */
     this.hud.tickToasts(dt);
     this.opening.update(dt);
     this.firstday.update(dt);
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.film.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

@@ -226,6 +226,9 @@ export class Skate {
       g.boltCount += bolts;
       g.goals?.complete('skateWin');
       g.celebrate(); g.audio.bigCollect?.();
+      if (first) { // the first time: the whole scene (js/film.js). Moxie has been watching those wheels
+        g.film.win({ id: 'fig', name: 'S.K.A.T.E.', lines: [['Fig', `F-I-G... S-K-A-T-E. That's me out${a.you ? '' : ', and not a letter on you'}. You've got a clean pop, kid.`], ['Fig', 'And your friend\'s been watching my wheels all game. Watch HER.']], prize: null, prizeName: 'Hover Deck', sub: 'Pause → Style to switch boards' }, () => { g.save(); g.hud.toast(`+${bolts} bolts`, 'good'); g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); }); return;
+      }
       g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', '*vmmmm...* (Moxie\'s wheels fold up. She\'s hovering.)'], ['Kip', 'Did you just learn that from WATCHING? ...Okay. Hover deck. It\'s in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
     } else {
       this.s.losses++;

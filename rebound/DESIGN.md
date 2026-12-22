@@ -197,6 +197,8 @@ The objective tracker always points at something, and the pause menu lists the r
   (about 3,000 for everything): hats, shoes, Moxie's paint, trails and tapes. All cosmetic, never stats. This replaced the planned
   Scrap Shop at the junkyard: spending your money on bringing a place back suits the story better than a new shop would.
   They still buy Playground pieces.
+- **How scenes are shot (built, `js/cine.js`, `js/film.js`).** Faces on a longer lens with the city soft behind them; wide shots stay
+  sharp, because the place is the subject. Everything skips, nothing interrupts a combo, and big moments happen once.
 - **Reputation (built, `js/rep.js`).** The opening calls it "a city that never noticed you"; Rep is the city noticing. One number fed
   by everything, five ranks (Nobody, Local, Regular, Somebody, Legend), and each rank changes the city, not Kip's stats: posters,
   an OUR KID mural, a fan club, a parade balloon. The mural plants Nana's line in Act 3 ("You were EVERYBODY'S"). Being a

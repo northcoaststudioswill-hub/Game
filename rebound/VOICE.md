@@ -382,6 +382,48 @@ Where a line names a button, say "the button"; the caption shows the right one f
 | `mall_all_5` | Penny | Nine years I've been practising that. My beep's gone all wobbly. |
 | `mall_all_6` | Penny | Here. It's my spare. You'd make a TERRIBLE guard. |
 
+## First sight of a district, and beating a rival
+
+Each plays once (`js/film.js`). A rival's first line has the score or time in it, so it isn't recorded.
+
+| id | who | line |
+|---|---|---|
+| `see_pier_3` | Kip | Is that... the actual SEA? |
+| `see_pier_5` | Kip | No. You can't bounce on it. ...Probably. |
+| `see_canyon_3` | Kip | A desert. We skated through a hole in a wall to a DESERT. |
+| `see_canyon_5` | Kip | I know it's hot. You're a metal ball. That's what happens. |
+| `see_hill_3` | Kip | So it's just... down. The whole place is DOWN. |
+| `see_hill_5` | Kip | That wasn't a complaint. |
+| `see_yard_3` | Kip | No trains. Just everywhere the trains used to go. |
+| `see_yard_5` | Kip | They're not coming back. So I guess it's ours. |
+| `see_flats_3` | Kip | Somebody built half a road, looked at it, and went home. |
+| `see_flats_5` | Kip | ...Yeah. I like it here too. |
+
+| id | who | line |
+|---|---|---|
+| `win_dot_3` | Dot | Take my spare WALLRIDE WALL for that junk lot down south-west. Ride it sideways, it's rude not to. |
+| `win_dot_5` | Kip | I can't actually spell. She did it. |
+| `win_vex_3` | Vex | A SPRING PAD, for your lot. Found it in a nest. Do not ask whose nest. |
+| `win_vex_5` | Kip | I'm going to ask whose nest. |
+| `win_penny_3` | Penny | Confiscated property, unclaimed for nine years: a QUARTER PIPE. It's yours. Please sign nothing. |
+| `win_penny_5` | Kip | What was it confiscated FOR? |
+| `win_gully_3` | Gully | Here: a CONTAINER KICKER for your lot. Fell off a ship. Fell off it very carefully, on purpose. |
+| `win_gully_5` | Kip | How do you fall off a ship CAREFULLY? |
+| `win_bramble_3` | Bramble | Here: a SPINE RAMP for your lot. Two walls back to back. Air over the middle and land on the other side. |
+| `win_bramble_5` | Kip | I don't have hooves. ...Moxie, do I have hooves? |
+| `win_gus_3` | Gus | Washed up last winter: a FUNBOX. Salt-cured. Take it home to your lot. |
+| `win_gus_5` | Kip | Why is it still damp? |
+| `win_shelly_3` | Myrtle | Here: a MOXIE MONUMENT. It sat in the motel lobby for forty years. It wants to see the city. |
+| `win_shelly_5` | Kip | Look, Moxie. It's got your eyes. |
+| `win_bea_3` | Bea | A SPRING PAD, for jumping up hills the lazy way. Don't tell the alpacas. |
+| `win_bea_5` | Kip | What have the alpacas got to do with it? |
+| `win_rivet_3` | Ozzie | Here, from the lost property office: a FLAT RAIL. Somebody lost a whole rail. I don't ask. |
+| `win_rivet_5` | Kip | Does anyone ever come back for the rail? |
+| `win_fig_3` | Fig | And your friend's been watching my wheels all game. Watch HER. |
+| `win_fig_5` | Kip | You're FLOATING. She's FLOATING! |
+| `win_cal_3` | Coo-Coo Cal | Take this — a MEGA RAIL and a SPRING PAD for that playground of yours. Coo coo! |
+| `win_cal_5` | Kip | Can you turn it down? ...No, wait. Turn it UP. |
+
 ## Rep: the four rank-up scenes
 
 Played once each, when Kip becomes a Local, a Regular, a Somebody and a Legend (`js/rep.js`).

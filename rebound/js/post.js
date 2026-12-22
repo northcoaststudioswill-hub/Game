@@ -3,6 +3,7 @@
 //   1. High: soft contact shade (ambient occlusion) from the depth, at half size, blurred without crossing edges;
 //      sun shafts, a quarter-size march toward the sun through the gaps between buildings,
 //   2. a soft-knee bright pass and a five-step down/up blur chain make the bloom,
+//      in scenes and close talk, a soft-focus copy of the picture for whatever the lens isn't focused on,
 //   3. one composite adds it all, draws thin ink lines where a near thing overlaps a far one, stretches the
 //      edges of the view at speed, then tone-maps (the renderer's Neutral curve: colours stay clean, only
 //      highlights roll off), grades and converts to sRGB.
@@ -13,6 +14,8 @@ import { LOOK } from './look.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEVELS = 5;
+// how soft the lens leaves something z metres away when it's focused at foc.x (foc.y: how much of the effect to use)
+const COC = 'float coc(float z, vec2 foc){ return clamp((abs(z - foc.x) - foc.x * 0.2 - 0.25) / max(z, 0.1) * 2.1, 0.0, 1.0) * foc.y; }';
 
 function pass(frag, uniforms) {
   return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: true });
@@ -25,12 +28,13 @@ export class Post {
     this.enabled = quality !== 'low' && renderer.capabilities.isWebGL2 !== false && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
     this.strength = 0.6; this.threshold = 1.0; this.vignette = 0.16;
     this.speed = 0; this.rush = 0; // set by the game each frame: 0..1 how fast Kip is moving, and a burst on top
+    this.foc = 5; this.dof = 0; // the lens (js/cine.js): how far away it's focused, and how soft everything else gets
     this.shafts = 0.55; this.lite = false; // the frame rate fell: skip the depth effects first, before lowering the resolution
     if (!this.enabled) return;
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.deep = quality === 'high'; // depth effects
     this.scene = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples: quality === 'high' ? 4 : 2, ...(this.deep ? { depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) } : {}) });
-    if (this.deep) { this.ao = new THREE.WebGLRenderTarget(2, 2, opt); this.ao2 = new THREE.WebGLRenderTarget(2, 2, opt); this.rays = new THREE.WebGLRenderTarget(2, 2, opt); }
+    if (this.deep) { this.ao = new THREE.WebGLRenderTarget(2, 2, opt); this.ao2 = new THREE.WebGLRenderTarget(2, 2, opt); this.rays = new THREE.WebGLRenderTarget(2, 2, opt); this.soft = new THREE.WebGLRenderTarget(2, 2, opt); this.soft2 = new THREE.WebGLRenderTarget(2, 2, opt); }
     this.down = []; this.up = [];
     for (let i = 0; i < LEVELS; i++) { this.down.push(new THREE.WebGLRenderTarget(2, 2, opt)); if (i < LEVELS - 1) this.up.push(new THREE.WebGLRenderTarget(2, 2, opt)); }
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -81,11 +85,22 @@ export class Post {
         void main(){ vec2 d = sun.xy - vUv; float far = length(d * vec2(asp, 1.0)), j = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))), s = 0.0;
           for (int i = 0; i < 16; i++) { vec2 q = vUv + d * ((float(i) + j) / 16.0) * 0.92; s += step(0.99999, texture2D(tZ, clamp(q, 0.001, 0.999)).r) * step(abs(q.x - 0.5), 0.52) * step(abs(q.y - 0.5), 0.6); }
           s /= 16.0; gl_FragColor = vec4(vec3(s * s * sun.z * exp(-far * 1.9)), 1.0); }`, { tZ: depthU.tZ, sun: { value: new THREE.Vector3() }, asp: { value: 1.7 } });
+      // soft focus: the picture at half size with how soft each spot is beside it, then a round blur that never picks up
+      // what's in focus (so a sharp face has no glow round it)
+      const F = { foc: { value: new THREE.Vector2(5, 0) } }; this.focU = F.foc;
+      this.mSoft = pass(`uniform sampler2D tD; uniform vec2 foc; ${Z} ${COC}
+        void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(texture2D(tD, vUv + px * vec2(i < 2 ? -0.25 : 0.25, (i == 0 || i == 2) ? -0.25 : 0.25)).rgb, vec3(4.0));
+          gl_FragColor = vec4(c * 0.25, coc(lin(vUv), foc)); }`, { ...depthU, ...F, tD: { value: null } });
+      this.mSoft2 = pass(`uniform sampler2D tD; uniform float asp; varying vec2 vUv;
+        void main(){ vec4 o = texture2D(tD, vUv); vec3 c = o.rgb * 0.02; float w = 0.02, a = 0.0;
+          for (int i = 0; i < 26; i++) { a += 2.3999632; float r = sqrt((float(i) + 0.5) / 26.0) * 0.0135 * max(o.a, 0.25); vec4 s = texture2D(tD, vUv + vec2(cos(a) / asp, sin(a)) * r); float k = s.a * s.a + 0.0005; c += s.rgb * k; w += k; }
+          gl_FragColor = vec4(c / w, 1.0); }`, { tD: { value: null }, asp: { value: 1.7 } });
       this.depthU = depthU;
-      for (const m of [this.mAO, this.mBlur, this.mRays]) m.toneMapped = false;
+      for (const m of [this.mAO, this.mBlur, this.mRays, this.mSoft, this.mSoft2]) m.toneMapped = false;
     }
-    this.mOut = pass(`uniform sampler2D tD, tBloom, tAO, tRays, tZ, lkNoise; uniform float strength, vig, spd, rush, time, deep; uniform vec2 px, nf; uniform vec3 sunC, ink; varying vec2 vUv;
+    this.mOut = pass(`uniform sampler2D tD, tBloom, tAO, tRays, tZ, tSoft, lkNoise; uniform float strength, vig, spd, rush, time, deep; uniform vec2 px, nf, foc; uniform vec3 sunC, ink; varying vec2 vUv;
       float w(vec2 u){ float z = texture2D(tZ, u).r * 2.0 - 1.0; return (nf.y + nf.x - z * (nf.y - nf.x)); } // 1/depth, up to a scale: flat surfaces are straight lines in it
+      ${COC}
       void main(){
         vec2 q = vUv - 0.5; float rr = dot(q, q) * 2.0; vec3 c;
         // speed: the edges of the view smear outward, with a little colour split; the middle stays sharp
@@ -93,10 +108,11 @@ export class Post {
           for (int i = 0; i < 5; i++) { float t = float(i) / 4.0, g = 1.0 - t * 0.55; vec2 u = 0.5 + q * (1.0 - k * t); c += vec3(texture2D(tD, u + q * k * 0.06).r, texture2D(tD, u).g, texture2D(tD, u - q * k * 0.06).b) * g; tot += g; } c /= tot;
         } else c = texture2D(tD, vUv).rgb;
         if (deep > 0.5) {
-          float ao = texture2D(tAO, vUv).r; c *= mix(ink * 0.9 + 0.12, vec3(1.0), ao);
+          float bl = 0.0; if (foc.y > 0.01) { bl = coc(2.0 * nf.x * nf.y / w(vUv), foc); c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.04, 0.5, bl)); }
+          float ao = mix(texture2D(tAO, vUv).r, 1.0, bl * 0.7); c *= mix(ink * 0.9 + 0.12, vec3(1.0), ao);
           float o = w(vUv), l = (w(vUv + vec2(px.x, 0.0)) + w(vUv - vec2(px.x, 0.0)) + w(vUv + vec2(0.0, px.y)) + w(vUv - vec2(0.0, px.y)) - 4.0 * o) / o, z = 2.0 * nf.x * nf.y / o;
           float e = smoothstep(0.05, 0.22, -l) * (1.0 - smoothstep(18.0, 60.0, z));
-          c *= mix(vec3(1.0), ink * 0.55, e * 0.78);
+          c *= mix(vec3(1.0), ink * 0.55, e * 0.78 * (1.0 - bl));
           c += sunC * texture2D(tRays, vUv).r;
         }
         c += texture2D(tBloom, vUv).rgb * strength;
@@ -111,7 +127,7 @@ export class Post {
         g = mix(g, g * g * (3.0 - 2.0 * g), 0.16); // a gentle S-curve
         gl_FragColor.rgb = clamp(g, 0.0, 1.0);
         #include <colorspace_fragment>
-      }`, { tD: { value: null }, tBloom: { value: null }, tAO: { value: null }, tRays: { value: null }, tZ: { value: null }, lkNoise: LOOK.lkNoise, strength: { value: 0.55 }, vig: { value: 0.2 }, spd: { value: 0 }, rush: { value: 0 }, time: { value: 0 }, deep: { value: 0 },
+      }`, { tD: { value: null }, tBloom: { value: null }, tAO: { value: null }, tRays: { value: null }, tZ: { value: null }, tSoft: { value: null }, foc: this.focU || { value: new THREE.Vector2(5, 0) }, lkNoise: LOOK.lkNoise, strength: { value: 0.55 }, vig: { value: 0.2 }, spd: { value: 0 }, rush: { value: 0 }, time: { value: 0 }, deep: { value: 0 },
       px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(0.1, 600) }, sunC: { value: new THREE.Color() }, ink: { value: new THREE.Color() } });
     this._s = new THREE.Vector3(); this._f = new THREE.Vector3();
   }
@@ -121,7 +137,7 @@ export class Post {
     if (!this.enabled) return;
     w = Math.max(4, Math.floor(w)); h = Math.max(4, Math.floor(h));
     this.scene.setSize(w, h);
-    if (this.deep) { const a = w >> 1, b = h >> 1; this.ao.setSize(a, b); this.ao2.setSize(a, b); this.rays.setSize(w >> 2, h >> 2); }
+    if (this.deep) { const a = w >> 1, b = h >> 1; this.ao.setSize(a, b); this.ao2.setSize(a, b); this.rays.setSize(w >> 2, h >> 2); this.soft.setSize(a, b); this.soft2.setSize(a, b); }
     let dw = w, dh = h;
     for (let i = 0; i < LEVELS; i++) { dw = Math.max(2, dw >> 1); dh = Math.max(2, dh >> 1); this.down[i].setSize(dw, dh); if (this.up[i]) this.up[i].setSize(dw, dh); }
   }
@@ -139,6 +155,8 @@ export class Post {
       const U = this.depthU, t = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1); U.tZ.value = O.tZ.value = this.scene.depthTexture;
       U.nf.value.set(camera.near, camera.far); O.nf.value.copy(U.nf.value); U.tanF.value.set(t * camera.aspect, t); U.px.value.set(1 / this.ao.width, 1 / this.ao.height);
       this.blit(this.mAO, this.ao); this.mBlur.uniforms.tD.value = this.ao.texture; this.blit(this.mBlur, this.ao2);
+      this.focU.value.set(this.foc, this.dof);
+      if (this.dof > 0.01) { this.mSoft.uniforms.tD.value = this.scene.texture; this.blit(this.mSoft, this.soft); this.mSoft2.uniforms.tD.value = this.soft.texture; this.mSoft2.uniforms.asp.value = camera.aspect; this.blit(this.mSoft2, this.soft2); O.tSoft.value = this.soft2.texture; }
       // where the sun is on screen; the shafts fade out as it leaves the view, and there are none at night
       const s = this._s.copy(LOOK.lkSunD.value), front = s.dot(camera.getWorldDirection(this._f)); s.multiplyScalar(100).add(camera.position).project(camera);
       const out = Math.max(Math.abs(s.x), Math.abs(s.y)), k = front > 0.05 ? Math.max(0, 1 - Math.max(0, out - 0.8) / 0.9) * this.shafts : 0;

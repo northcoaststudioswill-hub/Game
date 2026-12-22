@@ -169,7 +169,8 @@ export class Missions {
     if (c.score >= c.goal) {
       const first = s.cal !== 'done';
       s.cal = 'done';
-      g.dialog([
+      const say = (lines, then) => first ? g.film.win({ id: 'cal', name: 'Canal Session', lines: lines.slice(0, 2), prize: 'megarail', prizeName: 'Mega Rail' }, then) : g.dialog(lines, then);
+      say([
         ['Coo-Coo Cal', `${c.score.toLocaleString()}!! THE CANAL IS SHAKING. That's a session, baby!`],
         ...(first ? [['Coo-Coo Cal', 'Take this — a MEGA RAIL and a SPRING PAD for that playground of yours. Coo coo!']] : []),
         ...(newBest ? [['Coo-Coo Cal', 'New personal record, too. Framing it. On my boombox.']] : []),

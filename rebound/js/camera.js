@@ -21,27 +21,39 @@ export class CamRig {
   // a two-shot for a conversation: Kip and whoever he's talking to, from the side, three-quarters on Kip.
   // talk = where the other one stands (set by game.dialog, cleared by endTalk)
   talkCam(dt, player) {
-    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 1.25;
+    const K = player.pos.clone(), N = this.talk, mid = K.clone().lerp(N, 0.5); mid.y = Math.max(K.y, N.y) + 0.95;
     const ax = N.x - K.x, az = N.z - K.z, L = Math.hypot(ax, az) || 1, ux = ax / L, uz = az / L;
     const dist = clamp(L * 1.2 + 2.6, 3.4, 6.5);
+    // whoever's speaking gets the shot (js/main.js showLine sets `cover`): 1 Kip, 2 them, 0 the pair. A cut each time, over
+    // the other one's shoulder and always from the same side; a wall in the way means the pair again
+    const cv = this.cover || 0, new1 = this._cov !== cv; this._cov = cv; this._cut = new1; let single = null;
+    if (cv && this._talkP && L > 0.8) {
+      const on = cv === 1 ? K : N, H = cv === 1 ? 1.12 : (this.talkH || 1.6) * 0.72, s = this._side || 1, tx = (cv === 1 ? ux : -ux), tz = (cv === 1 ? uz : -uz), at = on.clone(); at.y += H;
+      const d = new THREE.Vector3(tx * 0.86 + uz * s * 0.52, 0.1, tz * 0.86 - ux * s * 0.52).normalize(), D = cv === 1 ? 2.9 : 1.5 + (this.talkH || 1.6) * 1.15, room = this.world.raycast(at, d, D + 0.4); if (room > D * 0.72) single = { at, D, pos: at.clone().addScaledVector(d, Math.min(D, room - 0.35)) };
+    }
+    if (single) {
+      if (new1 || !this._single) { this._talkP.copy(single.pos).addScaledVector(single.pos.clone().sub(single.at), 0.07); this._talkL.copy(single.at); this._talkL.y -= single.D * 0.13; this._cut = true; } this._single = true;
+      this._talkP.lerp(single.pos, 1 - Math.exp(-0.7 * dt)); this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL); this.lens(this.portrait ? 58 : 46); return;
+    }
     if (!this._talkP) {
       // which side: the one nearer where the camera is now, unless a wall is in the way
       const c = this.cam.position, side = Math.sign((c.x - mid.x) * uz - (c.z - mid.z) * ux) || 1;
       const pick = (s) => { const d = new THREE.Vector3(uz * s - ux * 0.55, 0.32, -ux * s - uz * 0.55).normalize(); return { d, room: this.world.raycast(mid, d, dist + 0.4) }; };
-      let a = pick(side); const b = pick(-side); if (a.room < dist && b.room > a.room) a = b;
-      this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
+      let a = pick(side), way = side; const b = pick(-side); if (a.room < dist && b.room > a.room) { a = b; way = -side; }
+      this._side = way; this._talkD = a.d; this._talkP = this.cam.position.clone(); this._talkL = this._look.clone();
     }
     const room = this.world.raycast(mid, this._talkD, dist + 0.4), want = mid.clone().addScaledVector(this._talkD, Math.max(1.2, Math.min(dist, room - 0.35)));
-    const k = 1 - Math.exp(-4 * dt);
+    const k = this._single ? 1 : 1 - Math.exp(-4 * dt); if (this._single) this._cut = true; this._single = false; this.lens(this.portrait ? 78 : 62);
     this._talkP.lerp(want, k); this._talkL.lerp(mid, k);
     this.cam.position.copy(this._talkP); this.cam.lookAt(this._talkL); this._look.copy(this._talkL);
   }
+  lens(f) { this.fov = f; if (Math.abs(this.cam.fov - f) > 0.05) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } }
   // back to following: carry on from where the two-shot is, no snap
   endTalk(player) {
     const c = this.cam.position, t = this.target;
     this.yaw = Math.atan2(t.x - c.x, t.z - c.z);
     this.curDist = Math.max(1, Math.hypot(c.x - t.x, c.z - t.z)); this.idle = 0;
-    this.talk = null; this._talkP = null;
+    this.talk = null; this._talkP = null; this._single = false; this._cov = this.cover = 0;
   }
   update(dt, player, input, shake = 0) {
     if (this.talk) { this.talkCam(dt, player); return; }

@@ -31,6 +31,19 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Shot like a film
+
+- **One camera kit for every scene** (`js/cine.js`): close-ups on a longer lens from further back, which comes in and goes wider
+  by itself where there's no room or somebody's in the way; soft focus behind whoever the shot is about (High quality,
+  `js/post.js`); a little hand-held drift (off with Camera shake); a sweep of paint between play and a scene.
+- **Music under scenes** (`js/audio.js` `film`): the street's tune drops back and a few chords take over, by mood: warm, wonder,
+  sly, menace, triumph.
+- **Ordinary talk is cut like a scene too** (`js/camera.js`): the pair, then over a shoulder to whoever's speaking. The HUD steps aside.
+- **First sight of each district** (`js/film.js`): two looks at the place, its name, and what Kip and Moxie make of it. Never in
+  a combo, and he keeps his board and his speed.
+- **Beating a rival** is a scene the first time: Kip's moment, the rival taking it their own way, and the prize landing with a thud.
+- Bot: `qa/bots/film.txt` (every shot has its subject in frame with nothing solid in front). Bots hold arrivals back with `game.film.hold`.
+
 ### Rep: the city learns his name
 
 - **One number, fed by everything** (`js/rep.js`): the story, rivals, goals, gaps, runs, deliveries, exploring, friends, building, the
@@ -1440,6 +1453,7 @@ visited; from the city it points at the right tunnel.
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
 | `cast.js` | Moe and Nana, and the kit every character is built from: eyes, ink lines, shading, blinking, dropping detail far off |
+| `film.js` | Scenes that happen once: first sight of each district, first win over each rival |
 | `rep.js` | Rep: the points table, ranks, rank-up scenes, posters, mural, fan club, balloon, fireworks |
 | `mall.js` · `wardrobe.js` · `arcade.js` | The Galleria's seven shops and scenes · everything on sale, the shop card, what's worn · Boing Hotel |
 | `folkparts.js` · `chatter.js` · `pets.js` | The townsfolk's species, clothes, faces and props · speech bubbles and every line in them · dogs and cats |

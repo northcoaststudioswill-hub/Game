@@ -49,6 +49,7 @@ import { Mall } from './mall.js';
 import { Wardrobe, ShopCard } from './wardrobe.js';
 import { Arcade } from './arcade.js';
 import { Rep, RANKS } from './rep.js';
+import { Film } from './film.js';
 import { Pets } from './pets.js';
 import { Chatter } from './chatter.js';
 import { Reservoir } from './reservoir.js';
@@ -141,7 +142,7 @@ class Game {
     this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
-    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.rep = new Rep(this); this.chatter = new Chatter(this);
+    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.wardrobe = new Wardrobe(this); this.shopCard = new ShopCard(this); this.arcade = new Arcade(this); this.mall = new Mall(this); this.rep = new Rep(this); this.film = new Film(this); this.chatter = new Chatter(this);
     this.reservoir = new Reservoir(this);
     this.photos = new Photos(this);
     this.tags = new Tags(this);
@@ -338,7 +339,7 @@ class Game {
     // a talk with somebody standing here: a two-shot of Kip and them, and Kip turns to face them (js/camera.js talk)
     if (!opts.timed && !opts.cine) {
       const who = lines.find((l) => l[0] && l[0] !== 'Kip' && l[0] !== 'Moxie' && l[0] !== '~')?.[0], at = who && this.speakerAt(who);
-      if (at) { const P = this.player; this.camRig.talk = at.clone(); if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
+      if (at) { this.dlg.with = who; const P = this.player; this.camRig.talk = at.clone(); { const n = this._spoke; if (n._tall === undefined && n.g) { const b = new THREE.Box3().setFromObject(n.g); n._tall = b.isEmpty() ? 1.6 : clamp(b.max.y - n.g.position.y, 0.9, 2.3); } this.camRig.talkH = n._tall; } if (P.speedH < 1.5) P.yaw = Math.atan2(at.x - P.pos.x, at.z - P.pos.z); }
     }
     this.showLine();
   }
@@ -347,13 +348,14 @@ class Game {
     const P = this.player, first = name.split(' ')[0];
     for (const n of [...(this.entities?.npcs || []), ...(this.locals?.list || [])]) {
       if (!n?.p || !(n.name === name || n.name.split(' ')[0] === first)) continue;
-      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) return n.p;
+      if (Math.hypot(n.p.x - P.pos.x, n.p.z - P.pos.z) < 7 && Math.abs(n.p.y - P.pos.y) < 2.5) { this._spoke = n; return n.p; }
     }
     return null;
   }
   showLine() {
     const d = this.dlg; const [who, text, meta] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
+    if (this.camRig.talk) this.camRig.cover = d.i === 0 || d.i % 4 === 3 ? 0 : who === 'Kip' ? 1 : who === d.with ? 2 : 0; // the pair first, then whoever's speaking
     // timed scenes (js/cine.js): an empty line is an action beat with no caption
     if (d.timed && !text) this.hud.dialogue(null);
     else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
@@ -425,7 +427,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), mall: this.mall.serialize(), rep: this.rep.serialize(), film: this.film.serialize(), wardrobe: this.wardrobe.serialize(), arcade: this.arcade.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -437,7 +439,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.rep.load(s.rep); /* last: it's worked out from the rest */
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets); this.mall.load(s.mall); this.wardrobe.load(s.wardrobe); this.arcade.load(s.arcade); this.film.load(s.film); this.rep.load(s.rep); /* last: it's worked out from the rest */
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -735,17 +737,18 @@ class Game {
       const want = !bd && !p.lit ? 0 : st === 'grind' ? 0.9 : clamp((hs - 8) / 8, 0, 0.75) + (p.lit ? 0.35 : 0);
       this.fx.ribbon.update(dt, (this._rp ||= new THREE.Vector3()).copy(p.pos).setY(p.pos.y + 0.16), this.cine?.on ? 0 : tr && bd ? Math.max(want, clamp((hs - 3) / 7, 0, 0.8)) : want, st === 'grind' ? tr?.grind ?? 0xffb030 : st === 'air' ? tr?.air ?? 0xff5fae : tr?.roll ?? 0x4ff0e0, p.lit ? 1 : tr?.hot ?? 0, this.camera.position, 0.17);
     }
+    if (!!this.camRig.talk !== this._chat) { this._chat = !!this.camRig.talk; document.body.classList.toggle('chat', this._chat); }
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.followSun(p.pos);
-    this.hud.quiet ||= () => !!this.opening?.hush;
+    this.hud.quiet ||= () => !!this.opening?.hush || !!this.cine.on || !!this.camRig.talk; /* pop-ups wait for the talking to stop */
     this.hud.tickToasts(dt);
     this.opening.update(dt);
     this.firstday.update(dt);
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.mall.update(dt); this.rep.update(dt); this.film.update(dt); this.shopCard.update(dt); this.arcade.update(dt); this.wardrobe.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

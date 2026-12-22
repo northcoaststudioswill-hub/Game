@@ -44,7 +44,7 @@ export class Scenes {
   head(d = 1.12) { return this.g.player.pos.clone().add(V3(0, d, 0)); }
   end() { const g = this.g, M = g.moxie; this.orb.visible = this.bell.visible = false; M.lookCam = false; M.group.scale.setScalar(1); if (M.state !== 'ridden' && M.state !== 'carried') { M.setForm('ball', true); M.state = 'follow'; } g.camRig.snap(g.player); }
   // a quick look at something that just changed in the world: a shutter going up, a door
-  cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
+  cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ plain: true, lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
 
   // swallow, swell, burst. Returns a function of (dt, t) to call from the shot's camera; the beat lasts 3.4 s
   morph(form, from) {
@@ -71,7 +71,7 @@ export class Scenes {
   meetMoe() {
     const g = this.g, moe = g.entities.moe, m = moe.p, e = g.entities, big = e.enemies.find((q) => q.kind === 'bulwark'), bell = this.bell; g.missions.s.moe = 'unseen';
     this.stage(m.clone().add(V3(3.7, 0, -0.2)), -Math.PI / 2, m.clone().add(V3(3.5, 0, 1.25))); const face = m.clone().add(V3(0.35, 2.12, 0)); let dings = 0;
-    g.cine.play({ id: 'a1_meet', lines: [[MOE, 'HEY! You! The kid with the bouncy thing! C\'mere. ...Please.'], [K, 'Huh. Nobody ever says please to me.', { pose: 'shrug' }], [MOE, 'Name\'s Moe. I collect doorbells. Two thousand, one hundred and nine of \'em. Rang every one myself.'], [MOE, 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL.', { t: 5 }], [MOE, 'You and your pal look like trouble. So go be trouble at THEM.'], [X, '*BOING!*', { t: 1.4, sfx: 'boing' }], [K, 'She says we\'d love to.', { pose: 'point' }]],
+    g.cine.play({ id: 'a1_meet', lines: [[MOE, 'HEY! You! The kid with the bouncy thing! C\'mere. ...Please.'], [K, 'Huh. Nobody ever says please to me.', { pose: 'shrug' }], [MOE, 'Name\'s Moe. I collect doorbells. Two thousand, one hundred and nine of \'em. Rang every one myself.'], [MOE, 'Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL.', { t: 5 }], [MOE, 'You and your pal look like trouble. So go be trouble at THEM.', { near: true }], [X, '*BOING!*', { t: 1.4, sfx: 'boing' }], [K, 'She says we\'d love to.', { pose: 'point' }]],
       camera: (dt, i, t) => {
         this.park(i === 5 ? Math.abs(Math.sin(t * 7)) * 0.4 : 0); g.tod.film(i === 3 ? 1 : null, 0.9); bell.visible = i === 3; bell.position.copy(big.p).add(V3(0, 3.35 + Math.abs(Math.sin(t * 5)) * 0.12, 0)); bell.rotation.y = t * 1.6; if (i === 3) { big.md.g.rotation.y = Math.PI + 0.5; if (Math.random() < 0.12) g.fx.burst(bell.position, 0xffe9a0, 2, 1.5); }
         if (i === 0) g.cine.frame(face, V3(1, 0.02, 0.42).normalize(), 3.1, 0, t, 0.05); else if (i === 2) { if (t > 0.9 + dings * 0.62 && dings < 5) { g.audio.tone([988, 784, 1175, 660, 880][dings], [988, 784, 1175, 660, 880][dings], 0.6, 'sine', 0.08); dings++; } g.cine.glide([m.clone().add(V3(2.6, 1.7, -4.6)), m.clone().add(V3(-1.6, 1.7, -2.6)), m.clone().add(V3(2.9, 1.9, -2.4)), m.clone().add(V3(-0.8, 1.9, -0.9))], t, 5); }

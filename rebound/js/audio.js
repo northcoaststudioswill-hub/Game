@@ -62,7 +62,7 @@ export class Audio {
     l.g.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.05);
     if (freq) l.f.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
   }
-  setVolumes(m, s) { this.musicVol = m; this.sfxVol = s; if (this.ctx) { this.music.gain.value = m * 0.55; this.sfx.gain.value = s; } }
+  setVolumes(m, s) { this.musicVol = m; this.sfxVol = s; if (this.ctx) { this.music.gain.value = m * 0.55 * (this.mood ? 0.2 : 1); if (this.filmBus) this.filmBus.gain.value = this.mood ? m * 0.6 : 0; this.sfx.gain.value = s; } }
 
   // ---------- primitive voices ----------
   tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, dest) {
@@ -150,7 +150,7 @@ export class Audio {
   }
   // fades between songs, follows the Music volume and ducks under voice lines
   _songsTick(dt) {
-    const duck = this.songDuck ?? 1;
+    const duck = (this.songDuck ?? 1) * (this.mood ? 0.3 : 1);
     for (const k in this.songEls) {
       const e = this.songEls[k];
       e.vol += Math.max(-dt / 1.2, Math.min(dt / 0.8, e.want - e.vol));
@@ -159,9 +159,34 @@ export class Audio {
       if (e.want === 1 && e.blocked && this.ctx?.state === 'running') { e.blocked = false; e.el.play()?.catch?.(() => { e.blocked = true; }); }
     }
   }
+  // Music under a scene: the tune in the street drops right back and a few soft chords take over, by mood (MOODS below).
+  // film(null) hands the street back. Nothing here is needed for the scene to work: no sound, no problem.
+  film(mood) {
+    mood = MOODS[mood] ? mood : null; if (this.mood === mood) return; this.mood = mood; const c = this.ctx; if (!c) return; const t = c.currentTime;
+    if (!this.filmBus) { this.filmBus = c.createGain(); this.filmBus.gain.value = 0; this.filmBus.connect(this.master); }
+    this.music.gain.cancelScheduledValues(t); this.music.gain.setTargetAtTime(this.musicVol * 0.55 * (mood ? 0.2 : 1), t, mood ? 0.25 : 0.7);
+    this.filmBus.gain.cancelScheduledValues(t); this.filmBus.gain.setTargetAtTime(mood ? this.musicVol * 0.6 : 0, t, mood ? 0.15 : 0.5); if (mood) { this.filmN = 0; this.filmT = t + 0.12; }
+  }
+  _filmTick() {
+    const M = MOODS[this.mood], c = this.ctx; if (!M) return; const e = 30 / M.bpm; if (this.filmT < c.currentTime - 1) this.filmT = c.currentTime + 0.05; // (the tab slept)
+    while (this.filmT < c.currentTime + 0.2) {
+      const n = this.filmN++, i = n % 8, ch = M.prog[Math.floor(n / 8) % M.prog.length], t = this.filmT; this.filmT += e;
+      if (i === 0) { for (const m of ch) this._pad(t, NOTE(m), e * 8, M); this._pad(t, NOTE(ch[0] - 12), e * 8, { ...M, pad: 'sine', vol: M.vol * 1.7, cut: 400 }); }
+      const a = M.arp[n % M.arp.length]; if (a !== '.') { const q = +a, m = ch[q % ch.length] + 12 * (1 + Math.floor(q / ch.length)); this._pluck(t, NOTE(m), M); }
+      if (M.hit?.[i] === 'x') this._thump(t, M.hitF || 70);
+    }
+  }
+  _pad(t, f, dur, M) {
+    const c = this.ctx, lp = c.createBiquadFilter(), g = c.createGain(), up = Math.min(M.up || 0.5, dur * 0.4); lp.type = 'lowpass'; lp.frequency.setValueAtTime(M.cut * 0.6, t); lp.frequency.linearRampToValueAtTime(M.cut, t + dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(M.vol, t + up); g.gain.setValueAtTime(M.vol, t + dur - 0.05); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.5); lp.connect(g); g.connect(this.filmBus);
+    for (const d of [-5, 5]) { const o = c.createOscillator(); o.type = M.pad; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + 0.55); }
+  }
+  _pluck(t, f, M) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = M.pl; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(M.plv, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + (M.ring || 0.9)); o.connect(g); g.connect(this.filmBus); o.start(t); o.stop(t + (M.ring || 0.9) + 0.05); }
+  _thump(t, f) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.25); g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); o.connect(g); g.connect(this.filmBus); o.start(t); o.stop(t + 0.65); }
   duckSongs(on) { this.songDuck = on ? 0.35 : 1; }
   setIntensity(x) { this.intensity = clamp(x, 0, 1); }
   tick() {
+    if (this.ctx && this.mood) this._filmTick();
     if (!this.ctx || !this.track) return;
     const now = performance.now() / 1000, dt = Math.min(0.1, now - (this._lastTick || now)); this._lastTick = now;
     this._songsTick(dt);
@@ -226,6 +251,15 @@ export class Audio {
   }
 }
 
+// Under the scenes. prog: a chord a bar (MIDI notes, lowest first). arp: which note of it is picked on each eighth
+// ('.' rests; numbers past the chord go up an octave). hit: a low drum on those eighths.
+const MOODS = {
+  warm: { bpm: 84, prog: [[53, 57, 60, 64], [50, 57, 60, 65], [46, 53, 57, 62], [48, 55, 58, 64]], arp: '0.2.1.3.4.2.3.1.', pad: 'triangle', pl: 'triangle', cut: 900, vol: 0.045, plv: 0.07 },
+  wonder: { bpm: 76, prog: [[50, 57, 61, 66], [52, 56, 62, 66], [47, 54, 61, 66], [45, 52, 61, 64]], arp: '02345432', pad: 'triangle', pl: 'sine', cut: 1500, vol: 0.04, plv: 0.07, ring: 1.6, up: 0.9 },
+  sly: { bpm: 108, prog: [[45, 52, 57, 60], [45, 53, 57, 62], [44, 52, 56, 62], [45, 52, 57, 60]], arp: '0..2.1.30..2..4.', pad: 'triangle', pl: 'triangle', cut: 500, vol: 0.03, plv: 0.09, ring: 0.22, hit: '....x...', hitF: 95 },
+  menace: { bpm: 58, prog: [[33, 40, 45], [33, 40, 46], [32, 39, 45], [33, 40, 48]], arp: '.....3..', pad: 'sawtooth', pl: 'sine', cut: 260, vol: 0.09, plv: 0.05, ring: 2, up: 1.2, hit: 'x..x....', hitF: 52 },
+  triumph: { bpm: 126, prog: [[48, 55, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 52, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [55, 60, 62, 67]], arp: '0.123.45', pad: 'sawtooth', pl: 'square', cut: 1300, vol: 0.035, plv: 0.028, ring: 0.35, up: 0.06, hit: 'x...x.x.', hitF: 75 },
+};
 // patterns: 16 steps. bass digits are semitone offsets from root.
 // recorded songs: which track plays which file (music/<id>.mp3). build.py writes the list of files that exist
 // into the single-file build; the unbuilt page reads music/list.json. Tracks without a file use the synth.

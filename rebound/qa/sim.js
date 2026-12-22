@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
    set('UP',true); g.input.update(1/60); set('UP',false); g.input.update(1/60); // wake the pad
    g.start(false); if(!window.SKATER){ g.settings.padLayout='standard'; g.applySettings(); } g.missions.s.intro=1; g.dlg=null; g.player.locked=false; g.talking=false; g.hud.dialogue(null);
    g.renderer.setAnimationLoop(null);
-   if (g.rep) g.rep.hold = true; // bots set the story any way they like: no rank-up scenes unless a bot asks (rep.txt)
+   if (g.film) g.film.hold = true; /* and no district arrivals (film.txt) */ if (g.rep) g.rep.hold = true; // bots set the story any way they like: no rank-up scenes unless a bot asks (rep.txt)
    window.T = {
      set, BTN, shots: [],
      // render now and keep a JPEG of the frame (written by sim.js as SHOTS/<name>.jpg)

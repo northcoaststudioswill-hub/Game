@@ -379,7 +379,8 @@ export class Sessions {
       if (q.letters || q.gates) st.best = Math.max(st.best ?? 0, info.left);
       else if (q.goal) st.best = Math.max(st.best ?? 0, a.best);
       g.entities.cheer(g.player.pos, 40, 3.5); g.celebrate(); g.audio.bigCollect?.(); g.fx.ring?.(g.player.pos.clone().add(V3(0, 0.5, 0)), 0xffd23f, 5);
-      g.dialog([...T.win(info), ...(first ? T.first : [])], () => {
+      const say = (then) => first ? g.film.win({ id: q.id, name: q.name, lines: [...T.win(info), ...T.first], prize: q.reward.piece, prizeName: q.reward.pieceName }, then) : g.dialog(T.win(info), then);
+      say(() => {
         if (first) {
           g.boltCount += q.reward.bolts; g.playground.give(q.reward.piece);
           g.hud.toast(`${q.name} cleared! +${q.reward.bolts} bolts and a ${q.reward.pieceName} for the Playground`, 'good');

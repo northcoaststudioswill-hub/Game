@@ -19,7 +19,7 @@ export const RANKS = [
   { name: 'NOBODY', at: 0 },
   { name: 'LOCAL', at: 80, perk: 'Posters go up, and people use your name', gift: ['shoe', 'locals', 'Locals Only shoes'], lines: [['Kip', 'Somebody just said my name. And I don\'t even owe them money.', { pose: 'shrug' }], ['Moxie', '*boing!*', { t: 1.2, sfx: 'boing' }]] },
   { name: 'REGULAR', at: 350, perk: 'A mural, and a tenth off in the Galleria', gift: ['trail', 'chalk', 'Chalk Dust trail'], lines: [['Kip', '"Our kid."', { t: 2.2, pose: 'read' }], ['Kip', '...Whose kid?', { t: 2, pose: 'shrug' }], ['Moxie', '*boing.*', { t: 1.2, sfx: 'boing' }]] },
-  { name: 'SOMEBODY', at: 700, perk: 'A fan club, and the Concrete Crown opens to you', gift: ['hat', 'fanears', 'Fan-Made Ears'], lines: [['Pip', 'IT\'S HIM. IT\'S ACTUALLY HIM. Be cool. Everybody be COOL.'], ['Kip', 'Are those... my ears?', { pose: 'wary' }], ['Pip', 'We made them from a sofa!']] },
+  { name: 'SOMEBODY', at: 700, perk: 'A fan club, and the Concrete Crown opens to you', gift: ['hat', 'fanears', 'Fan-Made Ears'], lines: [['Pip', 'IT\'S HIM. IT\'S ACTUALLY HIM. Be cool. Everybody be COOL.', { near: true }], ['Kip', 'Are those... my ears?', { pose: 'wary' }], ['Pip', 'We made them from a sofa!', { near: true }]] },
   { name: 'LEGEND', at: 1500, perk: 'The whole city turns out', gift: ['moxie', 'legend', 'Legend paint'], lines: [['Kip', 'That\'s you. That\'s you, but BIG.', { pose: 'point' }], ['Moxie', '*vmmmmmMMMM!*', { t: 1.8, sfx: 'boing' }], ['Kip', 'A city that never noticed us. Look at it.', { t: 3, pose: 'say' }]] },
 ];
 // what to look at when the rank arrives: camera from, to, and what it's pointed at
