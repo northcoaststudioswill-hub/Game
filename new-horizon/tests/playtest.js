@@ -757,7 +757,7 @@ const CHECKS = [
   // (agent/swim) Ezra in the water. Time is held still while each thing is measured (the flood would otherwise rise
   // under the measurement), and a clock of its own counts game seconds, so it does not matter how slow the machine is.
   ['swimming: depth bands, afloat at the surface, diving and buoyancy, a current, holding on, climbing out, the lens and the surface', async (b) => {
-    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 } }); await FLOOD.start(p);
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 } }); await FLOOD.start(p); await p.evaluate(() => { window.__api.RUN().breach2 = null; }); // a rolled second hole near the aft stair spoils the stair staging
     const S = () => p.evaluate(() => window.__swim.state());
     const calm = () => p.evaluate(() => { const G = window.__G(); G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.slipCd = 99; window.__api.RUN().surges = []; });
     await p.evaluate(() => {
@@ -1389,6 +1389,54 @@ const CHECKS = [
     if (!(rt.has && rt.round.safe > rt.round.n * 0.8 && rt.round.wet <= 0.76 && rt.round.n > 10)) return 'with the low side flooded they do not go round by the high side ' + J(rt);
     if (!(rt.through.wet > 0.76)) return 'the staged water is not on the usual route ' + J(rt);
     const cost = await ev(() => { const C = window.__crowdwater, t0 = performance.now(); for (let i = 0; i < 20; i++) C.map('B'); return (performance.now() - t0) / 20; }); if (!(cost < 12)) return 'the route map is slow: ' + cost.toFixed(1) + ' ms';
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the sea level: the water is level in the world on a tilted deck, the low side floods and the high side stays dry, the boat deck\'s sea does not follow the camera, the centre line and the run length are unchanged', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a);
+    if (!(await ev(() => !!(window.__sea && window.__sea.state().on && window.__flood && window.__flood.state().live)))) return 'the sea level block is not running';
+    const setT = async (t) => { await ev((t) => { const G = window.__G(); G.t = t; G.breath = 1; G.warm = 1; window.__api.RUN().breach2 = null; window.__flood.snap(); }, t); await wait(p, 700); };
+    // the night's curve on the centre line is the closed form it always was (bow first, calm night), and the settled model still agrees with it there
+    const cl = await ev(() => { const A = window.__api, D = window.__DECKS, BR = 390, bad = []; A.RUN().breach2 = null; // (a second hole is its own term in the curve; this is the plain one)
+      for (const t of [200, 260, 330, 380, 400, 440]) for (const dk of ['E', 'D', 'C', 'B', 'A']) for (const x of [8, 30, 52, 74, 88]) { const d = D[dk], f = Math.min(d.start + (100 - x) / 100 * d.spread, d.cap); let w = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2; if (t > BR) w += Math.min(1.6, (t - BR) / 30 * 1.2); const g = A.depth(dk, x, t); if (Math.abs(g - w) > 1e-6) bad.push([dk, x, t, g, w]); }
+      return { bad: bad.slice(0, 3), k: A.RUN().floodK }; });
+    if (cl.bad.length) return 'depthAt without z is not the night\'s curve any more ' + J(cl);
+    await setT(385); await FLOOD.tp(p, 30, 10, 'B'); await wait(p, 500);
+    const eq = await ev(() => { const G = window.__G(), o = []; window.__flood.snap(); for (const dk of ['B', 'C', 'D']) for (const x of [44.5, 52.5, 60.5]) { const a = window.__api.depth(dk, x, G.t, 10), c = window.__api.depth(dk, x, G.t); if (Math.abs(a - c) > 0.12) o.push([dk, x, a, c]); } return o; });
+    if (eq.length) return 'the settled model left the curve on the centre line ' + J(eq);
+    // inside a listed hull: across the ship the surface is one level in the world, deep on the low side, dry on the high side
+    const ins = await ev(() => { window.__flood.snap(); const G = window.__G(), S = window.__sea, A = window.__api, F = window.__flood.FL.decks.B, cap = window.__DECKS.B.H / 0.5 + 0.2, out = { cols: [], st: S.state() };
+      for (const x of [44.5, 48.5, 52.5]) { let lo = 1e9, hi = -1e9, flo = 1e9, fhi = -1e9, dmin = 1e9, dmax = 0, n = 0; for (let z = 4.5; z < 16; z += 1) { if (!F.open[(x | 0) + (z | 0) * 92]) continue; const d = A.depth('B', x, G.t, z); if (d < 0.06 || d > cap) continue; const y = S.surfaceY('B', x, z), fy = S.floorY('B', x, z); n++; lo = Math.min(lo, y); hi = Math.max(hi, y); flo = Math.min(flo, fy); fhi = Math.max(fhi, fy); dmin = Math.min(dmin, d); dmax = Math.max(dmax, d); }
+        out.cols.push({ x, n, spread: +(hi - lo).toFixed(3), floor: +(fhi - flo).toFixed(2), dmin: +dmin.toFixed(2), dmax: +dmax.toFixed(2), high: +A.depth('B', x, G.t, 5.5).toFixed(2), low: +A.depth('B', x, G.t, 14.5).toFixed(2), mid: +A.depth('B', x, G.t, 10.5).toFixed(2) }); }
+      return out; });
+    if (!ins.cols.every((c) => c.n >= 4 && c.spread < 0.03 && c.floor > 0.5 && c.dmax > c.dmin + 1)) return 'the water inside is not level in the world across a listed deck ' + J(ins);
+    if (!ins.cols.every((c) => c.high < 0.1 && c.low > c.mid + 1 && c.low > 2)) return 'the low side is not deep and the high side dry ' + J(ins.cols);
+    // Ezra wading across the listed atrium: the water he stands in deepens as he goes down the slope
+    const wade = []; for (const z of [7.5, 11, 13, 14.5]) { await FLOOD.tp(p, 48.5, z, 'B'); await wait(p, 350); await ev(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); wade.push(await ev(() => { const s = window.__swim.state(); window.__G().breath = 1; return +s.depth.toFixed(2); })); }
+    if (!(wade[0] < 0.2 && wade[1] > wade[0] + 0.3 && wade[2] > wade[1] + 0.5 && wade[3] > wade[2] + 0.4)) return 'the depth Ezra reads does not change as he crosses a listed deck ' + J(wade);
+    // the boat deck late on: one level sea, the model's water and the drawn sea agree, part of the deck under it and part clear
+    const frames = (n) => ev((n) => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    await setT(432); await FLOOD.tp(p, 24, 8, 'A'); await wait(p, 1200); await frames(8); // (432: before the last minute's groans shove the water about)
+    const deck = () => ev(() => { const G = window.__G(), S = window.__sea, A = window.__api, st = S.state(), at = S.at(G.t), F = window.__flood.FL.decks.A; let n = 0, wet = 0, off = 0, lo = 1e9, hi = -1e9, flo = 1e9, fhi = -1e9;
+      for (let x = 2.5; x < 92; x += 3) for (let z = 0.5; z < 20; z += 1.5) { if (!F.open[(x | 0) + (z | 0) * 92]) continue; n++; const y = S.surfaceY('A', x, z); if (y == null) continue; wet++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (Math.abs(y - st.sea) > 0.05) off++; const fy = S.floorY('A', x, z); flo = Math.min(flo, fy); fhi = Math.max(fhi, fy); }
+      G.breath = 1; G.warm = 1; return { t: +G.t.toFixed(2), sea: +st.sea.toFixed(3), pure: +at.sea.toFixed(3), mesh: +st.seaMeshY.toFixed(3), n, wet, off, lo: +lo.toFixed(3), hi: +hi.toFixed(3), floor: +(fhi - flo).toFixed(2), low: +A.depth('A', 88.5, G.t, 16.5).toFixed(2), high: A.depth('A', 6.5, G.t, 4.5), cam: [+window.__cam.position.x.toFixed(1), +window.__cam.position.z.toFixed(1)], ez: [+G.ezra.x.toFixed(1), +G.ezra.z.toFixed(1)] }; });
+    const d1 = await deck();
+    if (!(d1.wet > d1.n * 0.2 && d1.wet < d1.n * 0.97 && d1.low > 6 && d1.high === 0 && d1.floor > 3.5)) return 'the sea has not taken the low part of the boat deck and left the high part ' + J(d1);
+    if (!(d1.lo > d1.sea - 0.03 && d1.off <= d1.wet * 0.1)) return 'the water on the boat deck is not one level surface ' + J(d1);
+    if (!(Math.abs(d1.mesh - d1.sea) < 0.2 && Math.abs(d1.sea - d1.pure) < 0.05)) return 'the sea is not drawn at the level the model has ' + J(d1);
+    // walk 20 m along the deck and look the other way: the sea is still where the clock puts it
+    await FLOOD.tp(p, 44, 9, 'A'); await ev(() => { window.__api.CAM.yaw += 2.2; }); await wait(p, 1200); await frames(8); const d2 = await deck();
+    if (!(Math.hypot(d2.cam[0] - d1.cam[0], d2.cam[1] - d1.cam[1]) > 12)) return 'the camera did not move with Ezra ' + J([d1.cam, d2.cam]);
+    if (!(Math.abs(d2.mesh - d2.pure) < 0.2 && Math.abs(d2.sea - d2.pure) < 0.05 && Math.abs((d2.mesh - d2.pure) - (d1.mesh - d1.pure)) < 0.2 && d2.pure >= d1.pure - 0.01 && d2.pure - d1.pure < 0.9)) return 'the sea followed the camera ' + J([d1, d2]);
+    // the look that comes with it compiled, and nothing fell back
+    const lk = await ev(() => ({ st: window.__sea.state(), wl: window.__wl.state().ok, bad: window.__R.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length }));
+    if (!(lk.st.fsOk && lk.st.damp && lk.wl && lk.bad === 0 && !lk.st.glassErr)) return 'the damp floor / glass shaders are not in ' + J(lk);
+    // the run still ends when the clock says: not before 470, at once after
+    await ev(() => { const G = window.__G(); G.t = 468.6; G.breath = 1; G.warm = 1; G.hp = 1; }); await wait(p, 400);
+    const pre = await ev(() => { const G = window.__G(); return { over: !!G.over, t: G.t }; }); if (pre.over && pre.t < 470) return 'the run ended before the clock said ' + J(pre);
+    await ev(() => { const G = window.__G(); if (!G.over) G.t = 470.01; });
+    const end = await p.waitForFunction(() => { const G = window.__G(); return G.over && G.cine && G.cine.kind === 'plunge'; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
+    if (!end) return 'the plunge did not come at 470 ' + J(await ev(() => { const G = window.__G(); return { t: G.t, over: G.over, cine: G.cine && G.cine.kind }; }));
     return p.errs.length ? p.errs[0] : true;
   }]
 ];
