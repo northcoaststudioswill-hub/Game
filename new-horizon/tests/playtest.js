@@ -649,6 +649,66 @@ const CHECKS = [
     if (!(s2.lod.full + s2.lod.mid < full1.full + full1.mid)) return 'cutting the budget did not cut the bodies ' + JSON.stringify([full1, s2.lod]);
     if (typeof s2.syncMs !== 'number' || typeof s2.driveMs !== 'number') return 'the stats hook does not report posing time';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the night III: kinds of night, tension and release, rockets, steam, the dark rising, the slide, a fouled boat, the account', async (b) => {
+    // a test night stays plain: no kind, no new pieces, the planner off
+    let p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
+    const calm = await p.evaluate(() => { const N = window.__night, s = N.state(); return N.kind() === 'plain' && N.pieces().length === 0 && !!s && !s.on && s.quiets === 0 && s.fills === 0; });
+    if (!calm) return 'a test night is not plain, with the planner off';
+    // steam across the way out
+    await FLOOD.tp(p, 30, 10, 'C'); await wait(p, 600);
+    if (!(await p.evaluate(() => window.__night.piece('steam')))) return 'the steam burst did not start';
+    await p.waitForFunction(() => window.__look.state().dark >= 3, null, { timeout: 40000 }).catch(() => {});
+    const st = await p.evaluate(() => ({ s: window.__night.state().steam, look: window.__look.state() }));
+    if (!st.s || st.s.dk !== 'C' || st.look.srcs < 1 || st.look.dark < 3) return 'no steam in the corridor ' + JSON.stringify(st);
+    // the planner: a big beat raises the tension, holds the director back, and leaves a named line on the timeline
+    await p.evaluate(() => { window.__night.plannerOn(true); window.__api.spectacle('any'); }); await p.waitForFunction(() => window.__night.timeline().some((l) => /^dir:/.test(l.k)), null, { timeout: 40000 }).catch(() => {});
+    const pl = await p.evaluate(() => { const s = window.__night.state(), T = window.__night.timeline(); return { hold: s.hold, tension: s.tension, cd: window.__api.DIR().cd, big: T.filter((l) => l.big).map((l) => l.k) }; });
+    if (!(pl.hold > 5) || !(pl.tension > 0.2) || !(pl.cd >= pl.hold - 1) || !pl.big.some((k) => /^dir:/.test(k))) return 'a big beat did not start a held breath ' + JSON.stringify(pl);
+    const q = await p.evaluate(() => [window.__night.quiet('settle'), window.__night.timeline().slice(-1)[0].k]);
+    if (q[0] !== 'settle' || q[1] !== 'quiet:settle') return 'the quiet moment did not play ' + q;
+    await p.evaluate(() => window.__night.plannerOn(false));
+    // once she is listing, everything loose goes across the deck
+    await p.evaluate(() => { window.__G().t = 262; }); await FLOOD.tp(p, 50, 6, 'B'); await wait(p, 500);
+    const z0 = await p.evaluate(() => window.__G().ezra.z);
+    if (!(await p.evaluate(() => window.__night.piece('slide')))) return 'the slide did not start';
+    await p.waitForFunction((z) => window.__G().ezra.z > z + 0.25, z0, { timeout: 40000 }).catch(() => {});
+    const sl = await p.evaluate(() => ({ z: window.__G().ezra.z, tl: window.__night.timeline().some((l) => l.k === 'slide' && l.big) }));
+    if (!(sl.z > z0 + 0.25) || !sl.tl) return 'the slide did not carry Ezra to the low side ' + JSON.stringify([z0, sl]);
+    // the engines stop, once
+    const eng = await p.evaluate(() => { const N = window.__night; N.plan().engAt = 0; return [N.quiet('engines'), N.state().engStopped, N.quiet('engines')]; });
+    if (eng[0] !== 'engines' || !eng[1] || eng[2] !== null) return 'the engines did not stop exactly once ' + eng;
+    // rockets over the boat deck
+    await FLOOD.tp(p, 50, 10, 'A'); await wait(p, 500); await p.evaluate(() => window.__night.piece('flares'));
+    await p.waitForFunction(() => window.__night.state().flare > 0.5, null, { timeout: 30000 }).catch(() => {});
+    const fl = await p.evaluate(() => ({ s: window.__night.state(), glow: window.__look.state().glow })); if (!(fl.s.flare > 0.3) || !(fl.s.hemi > 0.6) || !(fl.glow > 3)) return 'the rocket did not light the deck ' + JSON.stringify([fl.s.flare, fl.s.hemi, fl.glow]);
+    // a boat fouled in its falls: nobody can board it until the fall is cleared
+    const fo = await p.evaluate(() => { const N = window.__night, ok = N.piece('foul'), name = N.state().foul, b0 = window.__api.boats().filter((x) => x.name === name)[0]; return { ok, name, seats0: b0 && b0.seats }; });
+    if (!fo.ok || !fo.name || fo.seats0 !== 0) return 'no boat hung up in its falls ' + JSON.stringify(fo);
+    const fr = await p.evaluate((name) => { const N = window.__night; N.freeFoul(); const b1 = window.__api.boats().filter((x) => x.name === name)[0]; return { seats: b1.seats, foul: N.state().foul, text: N.timeline().filter((l) => l.k === 'foul').map((l) => l.text).join(' ') }; }, fo.name);
+    if (!(fr.seats > 1) || fr.foul || !/You cleared/.test(fr.text)) return 'clearing the fall did not free the boat ' + JSON.stringify(fr);
+    // the account, on the end sheet and on the sheet you get when the water takes you
+    const sh = await p.evaluate(() => [window.__night.sheet(), window.__night.death()]);
+    if (!/The night<\/h3>/.test(sh[0]) || !/Distress rockets/.test(sh[0]) || !/The man who did this/.test(sh[0]) || !/of the six boats/.test(sh[0])) return 'the end sheet does not tell the night ' + sh[0].slice(0, 300);
+    if (!/as far as you got/.test(sh[1]) || !/The man who did this/.test(sh[1])) return 'the death sheet has no account of the night or of the man';
+    if (p.errs.length) return p.errs[0]; await p.close();
+    // a night in the dark: the kind is rolled into the systems, and the lights die from the bottom deck up
+    p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '', 'nh.testKind': 'dark', 'nh.testPieces3': 'darkRise', 'nh.testPlan': '1' } }); await FLOOD.start(p);
+    const dk = await p.evaluate(() => { const N = window.__night, R = window.__api.RUN(); window.__dkT = {}; window.__dkIv = setInterval(() => { ['E', 'D', 'C', 'B'].forEach((k) => { if (window.__DECKS[k].powerOut && !window.__dkT[k]) window.__dkT[k] = performance.now(); }); }, 100); return { kind: N.kind(), on: N.state().on, p3: N.pieces().map((x) => x.k), powerAt: R.powerAt, panel: R.pieces2.some((x) => x.k === 'powerRoom') }; });
+    if (dk.kind !== 'dark' || !dk.on || dk.p3.join() !== 'darkRise' || !(dk.powerAt < 180 + 100) || !dk.panel) return 'the dark night was not rolled into the systems ' + JSON.stringify(dk);
+    for (let i = 0; i < 60 && !(await p.evaluate(() => ['E', 'D', 'C', 'B'].every((k) => window.__DECKS[k].powerOut))); i++) { await p.evaluate(() => window.__api.ff(2)); await wait(p, 500); }
+    const dr = await p.evaluate(() => { clearInterval(window.__dkIv); return { t: window.__dkT, tl: window.__night.timeline().map((l) => l.k), sheet: window.__night.sheet() }; });
+    if (!(dr.t.E && dr.t.B) || !(dr.t.E < dr.t.B)) return 'the decks did not go dark from the bottom up ' + JSON.stringify(dr.t);
+    if (dr.tl.indexOf('darkRise') < 0 || !/A night in the dark/.test(dr.sheet)) return 'the dark night is not on the timeline or the sheet ' + dr.tl;
+    if (p.errs.length) return p.errs[0]; await p.close();
+    // a night of the list: past twelve degrees the port boats cannot be lowered, and the starboard boats take more
+    p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '', 'nh.testKind': 'list' } }); await FLOOD.start(p);
+    const l0 = await p.evaluate(() => ({ kind: window.__night.kind(), listK: window.__api.RUN().listK, hung: window.__night.state().hung }));
+    if (l0.kind !== 'list' || !(l0.listK > 1.2) || l0.hung) return 'the list night was not rolled ' + JSON.stringify(l0);
+    await p.evaluate(() => { window.__G().t = 252; }); await p.waitForFunction(() => window.__night.state().hung, null, { timeout: 30000 }).catch(() => {});
+    const l1 = await p.evaluate(() => ({ hung: window.__night.state().hung, boats: window.__api.boats().map((x) => x.seats), sheet: window.__night.sheet() }));
+    if (!l1.hung || l1.hung.indexOf('Lifeboat 4') < 0 || l1.boats[3] !== 0 || !(l1.boats[2] >= 5) || !/could not be lowered/.test(l1.sheet)) return 'the port boats were not lost to the list ' + JSON.stringify([l1.hung, l1.boats]);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
