@@ -48,6 +48,13 @@ from before never loses what it had. To add a feature:
 Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
 Aim for nothing at all in the first two hunts, and at most two new things in any later one.
 
+## Panels and bodies
+- `src/ui.css` comes last and wins. A new panel is a `.panel` holding `.in` or `.sheet`, with `.pick`, `.opt` or `.big` to choose from, one `.btn`
+  for what you most likely want and `.btn.alt` for the rest. Leave sizes, edges, shadows and focus to it. No inline colours on buttons.
+- Any `Squid` is slime. `you.goo.shove(x, y, z)` pushes the soft part, `goo.string(A, B)` ties a string between two moving places,
+  `goo.swallow(shape, colour, size)` puts something in it. What the head wears follows the head by itself.
+- On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
+
 ## Voice
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.
 Short sentences. No exposition, no lore names to memorise, no em dashes. Read `HEARD`, `POOLS` and `STRANGERS` in `src/data.js` for the pitch.
