@@ -158,6 +158,7 @@ function resize() {
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
   G.uDot.value = Math.max(3, 4.2 * R.getPixelRatio());
+  O.fit();
 }
 addEventListener('resize', resize);
 // the machine can take the picture away: it is busy, or has been asleep. It usually gives it back, and three.js puts everything in it again
@@ -192,7 +193,7 @@ function show(id, first) {
 }
 function navUI() {
   const P = panel && $(panel);
-  if (!P) return;
+  if (!P || !(I.inp.nav || I.inp.ok)) return; // looking for every button on the page is not cheap
   const F = [...P.querySelectorAll('button,input,textarea,summary')].filter(
     (b) => b.offsetParent && !b.disabled && b.tabIndex >= 0,
   );
@@ -3409,18 +3410,30 @@ const worth = () => {
 };
 const woke = () => (quietT = drawn = 0);
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'resize']) addEventListener(k, woke, { passive: true });
+let busyT = 3, // milliseconds of work in a frame, lately
+  busyN = 0,
+  heavy = 0;
+const lean = () => Math.max(heavy, pace.px < pace.top * 0.9 ? 1 : 0);
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000;
   if (raw < 0.0101) return;
   last = now;
   quietT += raw;
-  const dt = Math.min(0.05, Math.max(0.001, raw));
+  const dt = Math.min(0.05, Math.max(0.001, raw)),
+    now0 = performance.now();
   step(dt, !worth());
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();
     A.lite(pace.px < pace.top * 0.9);
-    thrift(pace.px < pace.top * 0.9);
+    thrift(lean());
+  }
+  // a slow machine is not always slow at the picture. When it is the working out that takes too long, work out less
+  busyT = busyT * 0.98 + (performance.now() - now0) * 0.02;
+  if (++busyN > 150) {
+    const was = heavy;
+    heavy = busyT > 13 ? 2 : busyT > 8.5 ? Math.max(1, heavy) : busyT < 4 ? 0 : heavy;
+    if (heavy !== was) (thrift(lean()), A.lite(!!heavy), (busyN = 60));
   }
   ship.tick(raw, document.visibilityState === 'visible' && mode !== 'title' && !paused && quietT < 120);
   shell.beat(); // it got to the end of a frame

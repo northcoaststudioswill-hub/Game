@@ -1,4 +1,6 @@
-// node build.mjs [folder] -> dist/index.html (or folder/index.html), one self-contained file. Spaces are squeezed out of the script; names are kept, so an error still says where it was.
+// node build.mjs          -> dist/index.html, one self-contained file, and release/: a version to open and a version to host, each with a zip
+// node build.mjs [folder] -> folder/index.html and nothing else. SITE=https://... says where the hosted one will live, for link previews
+// Spaces are squeezed out of the script; names are kept, so an error still says where it was.
 import { build } from 'esbuild';
 import fs from 'fs';
 const out = process.argv[2] || 'dist';
@@ -69,3 +71,9 @@ const h = fs
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/index.html', h);
 console.log((h.length / 1024).toFixed(0) + ' KB');
+if (!process.argv[2]) {
+  const { pack } = await import('./tools/pack.mjs'),
+    version = /VERSION = '([^']+)'/.exec(fs.readFileSync('src/shipwords.js', 'utf8'))[1];
+  pack(h, { licences: licences(), version });
+  console.log('release/ is ready: "to open", "to host", and a zip of each');
+}

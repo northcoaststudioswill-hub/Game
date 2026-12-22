@@ -196,7 +196,7 @@ const ACT = [
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:480px){.o{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}.o p{grid-column:1;margin:0}#opts .sheet{--pad:18px;padding:0 18px 20px}}
 /* text size */
-.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
+.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip,#mk>*,#talk-b,#sh-name,#sh-gift,#sh-chip>*,#prog{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
 #hp{max-width:calc(46vw/var(--ts,1))}.pick>*,.opt,.big{min-width:0;overflow-wrap:anywhere}body[data-big] h2{font-size:clamp(24px,4.4vw,40px)!important}#opts .top{gap:10px}
 @media(max-width:760px){.pick{grid-template-columns:52px minmax(0,1fr)}}@media(max-width:760px),(max-height:480px){body[data-big] :is(#title,#cards,#minfo)>.in{zoom:calc(1 + (var(--ts) - 1)*.5)}body[data-big] .big .d{font-size:24px;overflow-wrap:normal}}
 @media(max-width:760px),(max-height:480px){#diff-d{margin-top:-10px}}
@@ -223,13 +223,18 @@ const el = (t, p = {}, ...k) => {
   e.append(...k);
   return e;
 };
+// everything was drawn for a window about 1280 by 720. In a bigger one it grows, though not as fast as the window does
+export function fit() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  document.documentElement.style.setProperty('--ts', (O ? O.text : 1) * (k > 1.08 ? Math.min(2.2, 1 + (k - 1) * 0.72) : 1));
+}
 export function apply() {
   const b = document.body,
     r = document.documentElement.style,
     s = still(O);
   s ? (b.dataset.still = '1') : delete b.dataset.still;
   O.text > 1 ? (b.dataset.big = '1') : delete b.dataset.big;
-  r.setProperty('--ts', O.text);
+  fit();
   r.setProperty('--bs', O.btn);
   b.dataset.hand = O.hand;
   A.vol.music = O.music;
