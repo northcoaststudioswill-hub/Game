@@ -1698,15 +1698,21 @@ dl.facts dd { margin: 0; }
     G.lowN = G.highN = 0;
     if (G.onChange) G.onChange(t);
   };
-  G.set = function (choice) { G.choice = String(choice); lsSet('nh.gfx', G.choice); if (G.choice !== 'auto') G.apply(+G.choice); else { var l = lsGet('nh.gfxLearned'); G.apply(l != null ? +l : G.guess(G.h.renderer)); } G.settled = false; };
+  G.set = function (choice) { G.cap = null; G.choice = String(choice); lsSet('nh.gfx', G.choice); if (G.choice !== 'auto') G.apply(+G.choice); else { var l = lsGet('nh.gfxLearned'); G.apply(l != null ? +l : G.guess(G.h.renderer)); } G.settled = false; };
   G.label = function () { return (G.choice === 'auto' ? 'Auto (' + G.names[G.tier] + ')' : G.names[G.tier]); };
   // call once a frame; adjusts only in Auto
   G.tick = function (now) {
-    G.n++; if (now - G.t0 < 2500) return; var fps = G.n * 1000 / (now - G.t0); G.n = 0; G.t0 = now; G.fps = fps;
+    // for the fast step down below (G.fast, set by a page before init): count the frames of this window that were slow, and start the window again after a pause
+    var gap = now - (G.last || now); G.last = now; if (gap > 50) G.slowF = (G.slowF || 0) + 1; if (G.fast && gap > 1000) { G.n = 0; G.slowF = 0; G.t0 = now; return; }
+    G.n++; if (now - G.t0 < 2500) return; var fps = G.n * 1000 / (now - G.t0), slowF = G.slowF || 0, nF = G.n; G.n = 0; G.slowF = 0; G.t0 = now; G.fps = fps; G.wins = (G.wins || 0) + 1;
     if (G.choice !== 'auto' || document.hidden) return;
+    // A frame rate far below playable is not worth a second look, or one tier at a time: after ONE window under 20 fps
+    // (most of its frames slow, so not a single stall; never the first window, which holds the shader compiles) go straight
+    // to Low, and never climb back to the tier that did this (G.cap), so it cannot swing up and down.
+    if (G.fast && fps < 20 && G.tier > 0 && G.wins > 1 && slowF >= nF * 0.6) { G.cap = Math.max(0, G.tier - 1); G.apply(0); lsSet('nh.gfxLearned', '0'); return; }
     if (fps < 30) { G.lowN++; G.highN = 0; } else if (fps > 57) { G.highN++; G.lowN = 0; } else { G.lowN = 0; G.highN = 0; G.settled = true; }
     if (G.lowN >= 2 && G.tier > 0) { G.apply(G.tier - 1); lsSet('nh.gfxLearned', String(G.tier)); }
-    else if (G.highN >= 4 && G.tier < G.maxFor() && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
+    else if (G.highN >= 4 && G.tier < Math.min(G.maxFor(), G.cap == null ? 9 : G.cap) && !G.settled) { G.apply(G.tier + 1); lsSet('nh.gfxLearned', String(G.tier)); }
   };
   // ================= PERFORMANCE READOUT =================
   // A small on-screen meter (Options > "Show performance", or #perf in the address): frames per second, the slowest frame
@@ -2176,6 +2182,7 @@ dl.facts dd { margin: 0; }
     // a realistic body over the rig, where one exists for this character (NH_AVATAR, Rocketbox)
     res._skin = o.avatar && o.skin != null && AVS_TONE(o) ? o.skin : null;
     var AVS = root.NH_AVATARS, avId = o.avatar || o.id; if (AVS && root.NH_AVATAR && AVS[avId] && o.avatar !== false) { try { root.NH_AVATAR.attach(res, AVS[avId]); } catch (e) { if (root.console) console.warn('avatar', e); } }
+    if (o.lite && !res.avatar) { try { var lt0 = typeof performance !== 'undefined' ? performance.now() : 0; liteBuild(res); if (lt0) LITE_STATS.ms += performance.now() - lt0; } catch (e) { if (root.console) console.warn('lite figure', e); } } // a one-draw-call copy for when this person is far off (see THE LIGHT FIGURE)
     return res;
   }
 
@@ -2511,7 +2518,107 @@ dl.facts dd { margin: 0; }
       },
       end: function () { mesh.count = n; if (n) { mesh.instanceMatrix.needsUpdate = true; cols.forEach(function (a) { a.needsUpdate = true; }); anim.needsUpdate = true; } return n; } };
   }
-  root.NH_PEOPLE = { farCrowd: farCrowd, wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
+  // ================= THE LIGHT FIGURE (look.lite) =================
+  // A built figure is about a hundred meshes and 16,000 triangles: right for a face across a table, far too much for a
+  // guest across a ballroom. make({ lite: true }) also bakes the same figure into ONE mesh: every part at a fraction of
+  // its triangles, coloured per vertex, each vertex stuck to the joint its part hangs from (rigid skinning on the same
+  // rig), so it stands, sits, walks and dances exactly as the full figure does. NH_PEOPLE.lod(m, 1) shows the light
+  // copy and takes the hundred parts out of the scene (nothing to cull or to move); lod(m, 0) puts them back; lod(m, 2)
+  // shows a second, lighter copy for people right across a room.
+  // What the light copy does not have: cloth and skin textures, a moving face, cloth drape. Pages decide the distance.
+  var LITEG = {}, LITEM = null, LITESH = null, LITE_STATS = { figures: 0, tris: 0, farTris: 0, on: 0, ms: 0 };
+  function pick(n, want) { var out = [], last = -1; want = Math.max(1, Math.min(n, want)); for (var k = 0; k <= want; k++) { var v = Math.round(k * n / want); if (v !== last) out.push(v); last = v; } return out; }
+  // the same shape with fewer rows and columns: lathes (heads, limbs, gowns, capsules), spheres and rings are all grids of vertices
+  function liteGeo(geo, far) {
+    var key = geo.uuid + (far ? 'f' : ''), c = LITEG[key]; if (c !== undefined) return c || geo;
+    var P = geo.parameters, ty = geo.type, pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, R = 0, C = 0, at = null, pr = null, pc = null, flip = false;
+    if (P && geo.index && nor) {
+      // how much to keep goes by the size of the part: an eyelid or a curl keeps a third of its rows, a gown half
+      if (!geo.boundingSphere) geo.computeBoundingSphere(); var rad = geo.boundingSphere.radius, f = far ? (rad < 0.03 ? 0.25 : rad < 0.25 ? 0.3 : 0.36) : (rad < 0.03 ? 0.34 : rad < 0.25 ? 0.42 : 0.5);
+      if (ty === 'LatheGeometry' || ty === 'CapsuleGeometry') {
+        var segs = ty === 'CapsuleGeometry' ? P.radialSegments : P.segments, np = n / (segs + 1), twig = ty === 'CapsuleGeometry' && P.radius < 0.015; // fingers
+        if (np === Math.floor(np) && np >= 2) { R = segs; C = np - 1; at = function (r, cc) { return r * np + cc; }; pr = pick(R, Math.min(far ? 12 : 18, Math.max(twig || far && R <= 8 ? 3 : (R <= 8 || far ? 4 : 5), Math.round(R * f)))); pc = pick(C, twig ? 2 : (C <= (far ? 2 : 3) ? C : Math.min(far ? 6 : 10, Math.max(far ? 2 : 3, Math.round(C * f))))); }
+      } else if (ty === 'SphereGeometry' && n === (P.widthSegments + 1) * (P.heightSegments + 1)) {
+        R = P.heightSegments; C = P.widthSegments; at = function (r, cc) { return r * (C + 1) + cc; }; pr = pick(R, Math.max(P.thetaLength < 3 ? 2 : 3, Math.round(R * f))); pc = pick(C, Math.max(4, Math.round(C * f)));
+      } else if (ty === 'TorusGeometry' && n === (P.radialSegments + 1) * (P.tubularSegments + 1)) {
+        R = P.radialSegments; C = P.tubularSegments; at = function (r, cc) { return r * (C + 1) + cc; }; pr = pick(R, 3); pc = pick(C, Math.max(far ? 4 : 5, Math.round(C * f))); flip = true;
+      }
+    }
+    if (!at || pr.length * pc.length >= n) { LITEG[key] = null; return geo; }
+    var np2 = [], nn2 = [], ix = [], W = pc.length, a = pos.array, b = nor.array;
+    for (var i = 0; i < pr.length; i++) for (var j = 0; j < W; j++) { var v = at(pr[i], pc[j]) * 3; np2.push(a[v], a[v + 1], a[v + 2]); nn2.push(b[v], b[v + 1], b[v + 2]); }
+    function same(p, q) { return np2[p * 3] === np2[q * 3] && np2[p * 3 + 1] === np2[q * 3 + 1] && np2[p * 3 + 2] === np2[q * 3 + 2]; }
+    function tri(p, q, r) { if (same(p, q) || same(q, r) || same(p, r)) return; if (flip) ix.push(p, r, q); else ix.push(p, q, r); }
+    for (var i2 = 0; i2 < pr.length - 1; i2++) for (var j2 = 0; j2 < W - 1; j2++) { var p00 = i2 * W + j2, p01 = p00 + 1, p10 = p00 + W, p11 = p10 + 1; tri(p00, p10, p11); tri(p00, p11, p01); }
+    var out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(np2, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nn2, 3)); out.setIndex(ix);
+    return LITEG[key] = out;
+  }
+  // the average colour of a painted texture (fabric weave, hair strands, the iris), so the light copy matches without it
+  function texAvg(tex) {
+    if (!tex) return null; if (tex.userData.nhAvg) return tex.userData.nhAvg; var out = [0.75, 0.75, 0.75];
+    try { var im = tex.image, w = Math.min(32, im.width), h = Math.min(32, im.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h; var x = cv.getContext('2d'); x.drawImage(im, 0, 0, w, h); var d = x.getImageData(0, 0, w, h).data, s = [0, 0, 0];
+      for (var i = 0; i < d.length; i += 4) for (var k = 0; k < 3; k++) s[k] += Math.pow(d[i + k] / 255, 2.2); out = s.map(function (v) { return v / (d.length / 4); }); } catch (e) {}
+    return tex.userData.nhAvg = out;
+  }
+  function liteColor(mt, out) {
+    out.copy(mt.color); var av = texAvg(mt.map); if (av) { out.r *= av[0]; out.g *= av[1]; out.b *= av[2]; }
+    if (mt.emissive) { out.r += mt.emissive.r * 0.6; out.g += mt.emissive.g * 0.6; out.b += mt.emissive.b * 0.6; }
+    if (mt.isMeshBasicMaterial) out.multiplyScalar(0.8); // unlit parts (the whites of the eyes) are lit in the light copy
+    return out;
+  }
+  function liteBuild(m) {
+    var g = m.fig, N = m.N; if (!N || typeof document === 'undefined') return null;
+    m.root.updateMatrixWorld(true);
+    var joints = [], jix = new Map(); Object.keys(N).forEach(function (k) { jix.set(N[k], -1); });
+    var inv = new T.Matrix4().copy(g.matrixWorld).invert(), mx = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), col = new T.Color(), sc = new T.Vector3(), parts = [];
+    g.traverse(function (o) { if (o.isMesh && o !== m.ring) parts.push(o); });
+    if (!LITEM) { LITEM = painterly(new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, metalness: 0, side: T.DoubleSide })); LITEM.customProgramCacheKey = function () { return 'nh-painterly-lite'; }; }
+    // two copies: "near" (about 2,300 triangles, good from three metres) and "far" (under half of that, no fingers, for across the room)
+    function bake(far) {
+      var P = [], NR = [], CL = [], SI = [], IX = [], base = 0;
+      parts.forEach(function (o) {
+        var mt = o.material, shown = true, j = null;
+        for (var x = o; x && x !== g; x = x.parent) { if (!x.visible) shown = false; if (!j && x !== o && jix.has(x)) j = x; }
+        if (!shown || !mt || !mt.color || Array.isArray(mt) || (mt.transparent && mt.opacity < 0.5)) return;
+        if (far && o.geometry.type === 'CapsuleGeometry' && o.geometry.parameters.radius < 0.015) return; // fingers
+        var geo = liteGeo(o.geometry, far); if (!geo.attributes.normal) return;
+        mx.multiplyMatrices(inv, o.matrixWorld); sc.setFromMatrixScale(mx);
+        if (!geo.boundingSphere) geo.computeBoundingSphere(); if (geo.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < 0.0085) return; // buttons, nostrils, glints: nothing at this distance
+        j = j || N.pelvis; var bi = jix.get(j); if (bi < 0) { bi = joints.length; joints.push(j); jix.set(j, bi); }
+        nm.getNormalMatrix(mx); liteColor(mt, col);
+        var p = geo.attributes.position, n = geo.attributes.normal;
+        for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mx); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); NR.push(v.x, v.y, v.z); CL.push(col.r, col.g, col.b); SI.push(bi, 0, 0, 0); }
+        if (geo.index) { var ia = geo.index.array; for (var q = 0; q < ia.length; q += 3) { IX.push(base + ia[q], base + ia[q + 1], base + ia[q + 2]); } }
+        else for (var q2 = 0; q2 < p.count; q2 += 3) IX.push(base + q2, base + q2 + 1, base + q2 + 2);
+        base += p.count;
+      });
+      if (!IX.length) return null;
+      var geo2 = new T.BufferGeometry(), nv = P.length / 3, sw = new Float32Array(nv * 4); for (var w = 0; w < nv; w++) sw[w * 4] = 1;
+      geo2.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo2.setAttribute('normal', new T.Float32BufferAttribute(NR, 3)); geo2.setAttribute('color', new T.Float32BufferAttribute(CL, 3));
+      geo2.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); geo2.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); geo2.setIndex(IX);
+      geo2.boundingSphere = new T.Sphere(new T.Vector3(0, 0.85, 0), 1.6); // generous: a seated or reaching figure must never be culled while part of it shows
+      var sm = new T.SkinnedMesh(geo2, LITEM); sm.castShadow = true; sm.visible = false; sm.name = far ? 'nhFar' : 'nhLite'; sm.userData.tris = IX.length / 3; g.add(sm); return sm;
+    }
+    var near = bake(false), farM = bake(true); if (!near || !farM) return null;
+    var sk = new T.Skeleton(joints); near.bind(sk); farM.bind(sk, near.bindMatrix);
+    m.lite = { mesh: near, far: farM, parts: parts.map(function (o) { return [o, o.parent, o.visible, o.castShadow]; }), on: false, level: 0, proxy: false, tris: near.userData.tris, farTris: farM.userData.tris };
+    LITE_STATS.figures++; LITE_STATS.tris += m.lite.tris; LITE_STATS.farTris += m.lite.farTris;
+    return m.lite;
+  }
+  // proxy (for pages with shadows on): while the full figure shows, the light copy still casts its shadow for it, so the
+  // shadow pass draws one mesh per person instead of a hundred. The copy is then in the picture pass too, but writes nothing.
+  // level: 0 / false = the full figure, 1 / true = the near copy, 2 = the far copy.
+  function lod(m, level, proxy) {
+    var L = m.lite; if (!L) return false; level = level === true ? 1 : (level | 0); var on = level > 0; proxy = !on && !!proxy;
+    if (L.level === level && L.proxy === proxy) return false;
+    if (!LITESH) LITESH = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    if (L.proxy !== proxy) { L.proxy = proxy; for (var k = 0; k < L.parts.length; k++) L.parts[k][0].castShadow = proxy ? false : L.parts[k][3]; }
+    L.level = level; L.mesh.visible = level === 1; L.far.visible = level === 2 || proxy; L.far.material = proxy ? LITESH : LITEM; // the shadow stand-in is the far copy
+    if (L.on === on) return true; L.on = on; m.clothFar = on; LITE_STATS.on += on ? 1 : -1;
+    for (var i = 0; i < L.parts.length; i++) { var o = L.parts[i][0]; if (o.children.length) { o.visible = on ? false : L.parts[i][2]; continue; } if (on) { L.parts[i][1] = o.parent || L.parts[i][1]; if (o.parent) o.parent.remove(o); } else if (L.parts[i][1]) L.parts[i][1].add(o); }
+    return true;
+  }
+  root.NH_PEOPLE = { lod: lod, liteStats: LITE_STATS, farCrowd: farCrowd, wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
 })(typeof window !== 'undefined' ? window : this);
 
 /*
