@@ -7,7 +7,7 @@ import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
-import { lighten, cloneCharacter } from '../char/crowd.js';
+import { lighten, join, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { Fighter } from './fighter.js';
@@ -333,9 +333,9 @@ async function boot() {
 // time, since nothing at the desk needs them; leaving the desk waits for them (see toValley).
 async function buildCast() {
   await yieldFrame();
-  const kc = await buildCharacterAsync(KAEL, { quality: P.char }, SLICE); mark('kael');
+  const kc = join(await buildCharacterAsync(KAEL, { quality: P.char }, SLICE)); mark('kael');
   await yieldFrame();
-  const vc = await buildCharacterAsync(CAPTAIN, { quality: P.char }, SLICE); mark('vant');
+  const vc = join(await buildCharacterAsync(CAPTAIN, { quality: P.char }, SLICE)); mark('vant');
   G.kael = new Fighter(kc, { scene, world: G.world, fx: G.fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true, guardBlocks: 3 });
   G.kael.onLand = (how) => { if (how === 'plunge' && G.mode === 'fight') plungeLand(); };
   G.kael.fuelSec = 6; G.kael.liftCap = 3.0;   /* his boots: a longer burn and a higher ceiling than the jump ever gave */
@@ -353,7 +353,7 @@ async function buildCast() {
   const watch = [[{ ...LUCAN, expressive: true }, [-1.8, -12.6], 0.0, 0.36]];   // figures in the tree line, a thumb high: they were 700,000 triangles between them
   if (P.watchers) watch.push([TEAL_CADET, [5.5, -11.2], -0.3, 0.3], [VIOLET_CADET, [-6.2, 8.4], 2.6, 0.3]);
   for (const [def, [x, z], f, q] of watch) {
-    const c = await buildCharacterAsync(def, { quality: q * P.char }, SLICE);
+    const c = join(await buildCharacterAsync(def, { quality: q * P.char }, SLICE));
     c.root.position.set(x, G.world.height(x, z), z); c.root.rotation.y = Math.atan2(0 - x, 0 - z) + f * 0;
     scene.add(c.root);
     const an = new Animator(c, { scene });
@@ -384,7 +384,7 @@ const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, expressive: true, name: 'Violet c
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
   if (!G.dorian) {
-    const dc = await buildCharacterAsync(DORIAN, { quality: P.char * 0.85 }, SLICE);
+    const dc = join(await buildCharacterAsync(DORIAN, { quality: P.char * 0.85 }, SLICE));
     G.dorian = new Fighter(dc, { scene, world: G.world, fx: G.fx, pos: [2, 0, 90], facing: -Math.PI / 2, hp: 150, poise: 34, speed: 3.6, team: 'none', name: 'Dorian' });
     G.dorian.trail = G.fx.trail(dc.sockets.blade, [0.9, 0.95, 1]); G.dorian.update(1 / 60); chalked(G.dorian); dc.root.visible = false;
     if (dc.expr) dc.expr.cap = Math.max(dc.expr.cap, 14);
@@ -2035,7 +2035,7 @@ const SEE = 3.3, SEE_HALF = 0.62;   // how far a Warden sees, and the half-angle
 let GUARDS = null;
 async function nightGuards(n) {
   if (!GUARDS) {
-    G.waiting = true; const c0 = await buildCharacterAsync(WARDEN_POST, { quality: P.char * 0.7 }, SLICE); G.waiting = false;
+    G.waiting = true; const c0 = join(await buildCharacterAsync(WARDEN_POST, { quality: P.char * 0.7 }, SLICE)); G.waiting = false;
     GUARDS = [c0, cloneCharacter(c0)].map(c => {
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.4, team: 'none', name: 'A Warden' });
       f.trail = G.fx.trail(c.sockets.blade, [1, 1, 1]); f.anim.guard = posesFor(c).post; f.update(1 / 60); chalked(f); c.root.visible = false; return f; });
@@ -2068,7 +2068,7 @@ async function nightRoom(room) {
   if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
   if (N.kestrel) {
     if (!KESTREL_F) {
-      G.waiting = true; const c = await buildCharacterAsync(KESTREL_STACK, { quality: P.char * 0.75 }, SLICE); G.waiting = false;
+      G.waiting = true; const c = join(await buildCharacterAsync(KESTREL_STACK, { quality: P.char * 0.75 }, SLICE)); G.waiting = false;
       const f = KESTREL_F = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3, team: 'none', name: 'The apprentice' });
       f.trail = { on: false }; f.anim.guard = posesFor(c).stand; f.update(1 / 60); chalked(f); c.root.visible = false; warmAll();
     }
@@ -3049,7 +3049,7 @@ const FOLKF = {}, OWN_BODY = new Set(['petra', 'oswin', 'thorne', 'merrow', 'ans
 async function folkFighter(id, name) {
   if (id === 'lucan' || ASSAY2[id]) return bossFighter(id, ASSAY2[id]?.name || name);
   if (FOLKF[id]) return FOLKF[id];
-  G.waiting = true; const c = await buildCharacterAsync({ ...FOLK_OWN[id], expressive: true }, { quality: P.char * 0.75 }, SLICE);   /* a face that moves when they speak (char/expression.js) */
+  G.waiting = true; const c = join(await buildCharacterAsync({ ...FOLK_OWN[id], expressive: true }, { quality: P.char * 0.75 }, SLICE));   /* a face that moves when they speak (char/expression.js) */
   if (c.expr) for (const _ of c.expr.warmSome(qName === 'mobile' ? ['mask', 'stern'] : ['mask', 'stern', 'worry', 'set', 'grief', 'smirk', 'fury'], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 24, poise: 12, speed: 3.6, team: id === 'merrow' ? 'teal' : 'violet', name });
@@ -3131,7 +3131,7 @@ const BOSSP = {};   // builds under way: asked for twice before the first is don
 function bossFighter(id, name) { return BOSSF[id] ? Promise.resolve(BOSSF[id]) : BOSSP[id] ||= buildBoss(id, name).finally(() => { delete BOSSP[id]; }); }
 async function buildBoss(id, name) {
   G.waiting = true;
-  const c = await buildCharacterAsync({ ...(id === 'lucan' ? LUCAN_KEEP : ASSAY2[id]), expressive: true }, { quality: P.char * 0.8 }, SLICE);
+  const c = join(await buildCharacterAsync({ ...(id === 'lucan' ? LUCAN_KEEP : ASSAY2[id]), expressive: true }, { quality: P.char * 0.8 }, SLICE));
   if (c.expr) for (const _ of c.expr.warmSome(qName === 'mobile' ? (BOSS_FACE[id] || ['stern', 'strain']) : [...new Set([...(BOSS_FACE[id] || ['stern', 'strain']), 'strike', 'shout', 'hurt', 'shut', 'strain', ...Object.values(SAY_BY[id === 'ansa' || id === 'oria' ? 'vey' : id] || {})])], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.6, team: id === 'corin' ? 'none' : 'teal', boss: true, name });
@@ -3148,7 +3148,7 @@ async function court() {
   if (!COURT) {
     G.waiting = true;
     const q = P.char * 0.7;
-    const her = await buildCharacterAsync(AUDITOR, { quality: q }, SLICE), w1 = await buildCharacterAsync(WARDEN_POST, { quality: q }, SLICE), w2 = cloneCharacter(w1);
+    const her = join(await buildCharacterAsync(AUDITOR, { quality: q }, SLICE)), w1 = join(await buildCharacterAsync(WARDEN_POST, { quality: q }, SLICE)), w2 = cloneCharacter(w1);
     G.waiting = false;
     COURT = [her, w1, w2].map((c, i) => {
       scene.add(c.root); const an = new Animator(c, { scene, cape: false }); an.rig.ground = () => ct.y;
@@ -3494,7 +3494,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { closeUp, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { closeUp, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -3713,7 +3713,9 @@ function loop(now) {
     else if (V.state === 'down' && V.hp > 0 && V.t > 1.3) V.getUp();
   }
   // watchers: they breathe and watch
-  for (const w of G.watchers) { const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; if (w.c.expr) { w.c.expr.update(dt, 'curious'); w.an.look = (w.eye || (w.eye = new THREE.Vector3())).set(hp.x, hp.y + 1.55, hp.z); } w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
+  for (const w of G.watchers) { const p = w.c.root.position, e = camera.matrixWorld.elements;   /* in the trees, and only drawn when they can be seen: a skinned body is never culled by itself */
+    w.c.root.visible = !G.world.inside && (p.x - camera.position.x) * -e[8] + (p.z - camera.position.z) * -e[10] > -2 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 70;
+    const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; if (w.c.expr) { w.c.expr.update(dt, 'curious'); w.an.look = (w.eye || (w.eye = new THREE.Vector3())).set(hp.x, hp.y + 1.55, hp.z); } w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
   pumpVoice();
   G.fx.update(dt * ts);
   // the camera holds Kael and whoever he is fighting

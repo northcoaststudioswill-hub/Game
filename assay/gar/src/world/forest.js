@@ -159,18 +159,18 @@ function stone(rnd) {
   const g = blob(0.5, 2, rnd, 0.6, 0.18);
   return finalize([{ g, col: (x, y, z) => C('#6d6a62').lerp(C('#8d8a7f'), fbm(x * 3, z * 3 + y)).lerp(C('#4f5a3a'), Math.max(0, y) * 0.5 * (fbm(x * 5, z * 5) > 0.55 ? 1 : 0)), sway: () => 0 }]);
 }
-function blade() {
+function blade(far = false) {   /* far: what is left of a tuft at a dozen paces, three broader blades of one piece each */
   // a tuft: five thin blades that lean out from one root, bent at the tip; dry olive at the ends
   const P = [], N = [], S = [], I = [], col = [];
   // four blades of two segments: 16 triangles a tuft. At five blades of three it was 30, and ninety thousand tufts
   // made 2.7 million triangles of grass, most of the valley's cost, for a difference nobody can see at a tuft's size
-  const segs = 2, NB = 4, base = C('#3e5220'), tipA = C('#8a9845'), tipB = C('#a9a060');
+  const segs = far ? 1 : 2, NB = far ? 3 : 4, base = C('#3e5220'), tipA = C('#8a9845'), tipB = C('#a9a060');
   for (let b = 0; b < NB; b++) {
     const a = b / NB * Math.PI * 2 + b * 0.7, lean = 0.12 + (b % 3) * 0.07, h = 0.22 + ((b * 37) % 10) / 10 * 0.16;
     const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx, o = P.length / 3;
     const tip = (b % 2 ? tipA : tipB);
     for (let i = 0; i <= segs; i++) {
-      const t = i / segs, w = 0.0125 * (1 - t * 0.9), y = t * h, out = t * t * lean;
+      const t = i / segs, w = (far ? 0.021 : 0.0125) * (1 - t * 0.9), y = t * h, out = t * t * lean;
       P.push(dx * out - px * w, y, dz * out - pz * w, dx * out + px * w, y, dz * out + pz * w);
       N.push(dx * 0.3, 0.9, dz * 0.3, dx * 0.3, 0.9, dz * 0.3); S.push(t * t, t * t);
       const c = base.clone().lerp(tip, Math.pow(t, 0.8)); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
@@ -340,7 +340,7 @@ export function buildForest(opts = {}) {
   }
   // grass
   {
-    const geo = blade(), mat = patch(lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false });
+    const geo = blade(), geoFar = blade(true), mat = patch(lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false });
     const n = Math.round(78000 * q), im = new Cells(geo, mat, false, true, 12);
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let made = 0;
@@ -356,7 +356,7 @@ export function buildForest(opts = {}) {
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.05, 0.3, 0.45 + rnd() * 0.12).multiplyScalar(1.9));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
     }
-    im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
+    im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius, hi: geo, lo: geoFar });
   }
   // What grows between: reeds standing in the shallows (canon: the reeds by the ford), ferns under the trees, small flowers in the
   // open grass, and a few trees that have come down. None of it stands where the fights are but the flowers, which are short.
@@ -392,7 +392,7 @@ export function buildForest(opts = {}) {
   let high = false;   /* seen from the stack: no blade of grass can be made out, so none is drawn */
   function update(cam) {
     for (const L of lods) { const d = Math.hypot(L.c.x - cam.x, L.c.z - cam.z) - L.r * 0.6; const g = d > LOD ? L.lo : L.hi; if (L.m.geometry !== g) L.m.geometry = g; }
-    for (const G of grassCells) G.m.visible = !high && Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r < GF.value;
+    for (const G of grassCells) { const d = Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r; G.m.visible = !high && d < GF.value; if (G.lo) { const g = d > 7 ? G.lo : G.hi; if (G.m.geometry !== g) G.m.geometry = g; } }
   }
   function light(t, sunDir) {
     LEAF.uSunDir.value.copy(sunDir); LEAF.uSunCol.value.set(t.col).multiplyScalar(Math.min(1.2, t.I / 2.6)); LEAF.uSkyCol.value.set(t.sky).multiplyScalar(0.4 + t.hemi * 0.5);

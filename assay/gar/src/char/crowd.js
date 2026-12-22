@@ -60,6 +60,38 @@ export function lighten(c) {
   return c;
 }
 
+// The same for somebody with a name, who is seen close and dressed by the scenes. Nothing about the look changes, only how many
+// times the phone is asked: a hundred and twenty pieces became some thirty, and each is asked for again by every shadow. Left as
+// they are: what a scene swaps, hides or moves (hands, a crown, the head, the blade as a whole, the ram's piston, wheel and needle).
+export function join(c) {
+  const flipped = (g) => { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } };
+  const merge = (list) => { try { return mergeGeometries(list, false); } catch { return null; } };
+  const by = (map, key, m) => { if (!map.has(key)) map.set(key, []); map.get(key).push(m); };
+  const fixed = /^(hand|crown|head|eye)/, plain = THREE.Object3D.prototype.onBeforeRender;
+  const skins = new Map();
+  for (const m of c.meshes) if (m.isSkinnedMesh && !Array.isArray(m.material) && !fixed.test(m.name) && m.geometry.index && m.visible && m.parent === c.root && m.onBeforeRender === plain && !m.children.length) by(skins, m.material.uuid + '|' + sig(m.geometry), m);
+  for (const list of skins.values()) {
+    if (list.length < 2) continue; const geo = merge(list.map(m => m.geometry)); if (!geo) continue;
+    const m = new THREE.SkinnedMesh(geo, list[0].material); m.name = list[0].name + '+'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    c.root.add(m); m.bind(c.skeleton, new THREE.Matrix4());
+    for (const o of list) { c.root.remove(o); o.geometry.dispose(); } c.meshes = c.meshes.filter(o => !list.includes(o)); c.meshes.push(m);
+  }
+  // what something else holds on to stays where it hangs, and is what the pieces under it are gathered on
+  const held = new Set(c.skeleton.bones); held.add(c.root);
+  const hold = (o, d) => { if (!o || typeof o !== 'object') return; if (o.isObject3D) held.add(o); else if (d && !ArrayBuffer.isView(o)) for (const v of Object.values(o)) hold(v, d - 1); };
+  hold(c.sockets, 2); hold(c.ram, 1); hold(c.eyes, 1);
+  const rigid = new Map();
+  (function walk(o) { for (const m of o.children) { if (!m.visible) continue; if (m.isMesh && !m.isSkinnedMesh && !held.has(m) && !m.children.length && !Array.isArray(m.material) && !fixed.test(m.name) && m.onBeforeRender === plain && m.geometry.index) {
+    let a = m.parent; while (!held.has(a)) a = a.parent; by(rigid, [a.uuid, m.material.uuid, sig(m.geometry), m.castShadow].join('|'), [m, a]); } else walk(m); } })(c.root);
+  for (const list of rigid.values()) {
+    if (list.length < 2) continue; const [m0, at] = list[0];
+    const geo = merge(list.map(([m]) => { const M = new THREE.Matrix4(); for (let o = m; o !== at; o = o.parent) { o.updateMatrix(); M.premultiply(o.matrix); } const g = m.geometry.clone().applyMatrix4(M); if (M.determinant() < 0) flipped(g); return g; })); if (!geo) continue;
+    const m = new THREE.Mesh(geo, m0.material); m.name = (m0.name || 'part') + '+'; m.castShadow = m0.castShadow; m.receiveShadow = m0.receiveShadow; at.add(m);
+    for (const [o] of list) { o.parent.remove(o); o.geometry.dispose(); }
+  }
+  return c;
+}
+
 // Another man of the same build. Shares every geometry with `c`; owns its bones, materials and wear.
 export function cloneCharacter(c) {
   const t0 = performance.now();

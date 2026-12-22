@@ -13,7 +13,7 @@ import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacterAsync } from '../char/builder.js';
-import { cloneCharacter } from '../char/crowd.js';
+import { join, cloneCharacter } from '../char/crowd.js';
 import { Animator } from '../anim/animator.js';
 import { BEFORE } from '../char/before.js';
 import { guardPose } from '../anim/moves.js';
@@ -267,7 +267,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (shelf[id + '|' + keyName]) return (actors[id] = shelf[id + '|' + keyName]);
     let c;
     const tpl = templates.get(keyName);
-    if (!tpl) { c = await buildCharacterAsync(BEFORE[keyName], { quality: (opts.quality ?? 0.8) * (EXTRAS.has(keyName) ? 0.75 : 1) }, 30); templates.set(keyName, { c, used: false, rest: Object.entries(c.bones).map(([n, b]) => [n, b.position.clone(), b.quaternion.clone()]) }); }
+    if (!tpl) { c = join(await buildCharacterAsync(BEFORE[keyName], { quality: (opts.quality ?? 0.8) * (EXTRAS.has(keyName) ? 0.75 : 1) }, 30)); templates.set(keyName, { c, used: false, rest: Object.entries(c.bones).map(([n, b]) => [n, b.position.clone(), b.quaternion.clone()]) }); }
     if (tpl && tpl.used) {
       c = cloneCharacter(tpl.c);
       // a copy taken of someone already standing is copied mid-pose, and his rig then measures him from it: he ends up head down under

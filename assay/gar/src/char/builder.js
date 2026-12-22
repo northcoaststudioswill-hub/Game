@@ -140,7 +140,7 @@ function* buildSteps(def, opts = {}) {
   const wear = wearState();
   const pal = def.palette;
   const mat = {};
-  const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, o, wear));
+  const near = opts.coarse ? {} : { close: def.worn ?? 0.35 }, mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, { ...o, ...near, ...(key === 'under' && !opts.coarse && def.gear?.plate !== false ? { quilt: true } : {}) }, wear));
   mk('skin', 'skin', { color: def.skin });
   if (def.palms) mk('palm', 'skin', { color: def.skin, vcol: true });
   mk('face', 'skin', { color: def.skin, vcol: true, face: true });
@@ -187,7 +187,8 @@ function* buildSteps(def, opts = {}) {
   // armour first: the body under it is hidden
   const gear = buildGear(def, J, body, bodyF, { u, mat, q });
   const covered = (x, y, z) => { for (const c of gear.covers) if (c(x, y, z) < -0.006 * u) return true; return false; };
-  const bodyH = 0.0115 * u / q;
+  // an arm with no plate on it is the thinnest thing there is to find: a step wider than its radius missed most of it, and left a stick
+  const slim = def.gear?.plate === false && !opts.coarse, bodyH = slim ? Math.min(0.0115 * u / q, 0.0145 * u) : 0.0115 * u / q;
   yield;
   const bg = geomFrom((x, y, z) => body.d(x, y, z), bb, bodyH, { aoField: (x, y, z) => Math.min(body.d(x, y, z), gear.solid(x, y, z)) });
   yield;
@@ -347,7 +348,10 @@ export function headParts(def, J, mat, wear, q = 1, coarse = 1) {
   const extras = [], eyes = [];
   const ft = faceTextures(def, hs.yl), iris = irisTextures(def.face.iris || '#d9a43c');
   const eL = eyeShape(def.face, 1, hs.yl), eR = eyeShape(def.face, -1, hs.yl);
+  // where the hair begins on the brow: the face ellipsoid hair.js cuts it back to. Combed-back hair shows its root there
+  const back = ['tied', 'tail', 'pinned', 'bun'].includes(def.hair.style) && !def.hair.hood ? 1 : 0;
   const fu = mat.face.userData.face = {
+    uHl: { value: new THREE.Vector4(...J.head, hs.s) }, uHlR: { value: new THREE.Vector2(0.083 - (def.hair.line ?? 0) * 0.02, back) }, uHlC: { value: new THREE.Color(def.hair.color).multiplyScalar(0.72) },
     uFaceLine: { value: ft.line }, uFaceMask: { value: ft.mask }, uIris: { value: iris.col },
     uEyeC: { value: new THREE.Vector4() }, uEyeS: { value: FACE.span * 0.3 / eL.irisR },
   };
@@ -378,7 +382,7 @@ export function buildHead(def, opts = {}) {
   const t0 = performance.now();
   const J = layout(def), O = J.head;
   const wear = wearState(), mat = {};
-  const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, o, wear));
+  const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, { ...o, close: def.worn ?? 0.35 }, wear));
   mk('face', 'skin', { color: def.skin, vcol: true, face: true });
   mk('hair', 'hair', { color: def.hair.color });
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });

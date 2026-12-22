@@ -57,7 +57,7 @@ export class Cape {
     g.setAttribute('ao', new THREE.Float32BufferAttribute(ao, 1));
     g.setIndex(idx);
     this.geo = g;
-    this.mat = makeMaterial('cloth', { color: spec.color, hem: spec.hem, lining: spec.lining, side: THREE.DoubleSide, cape: true }, char.wear);
+    this.mat = makeMaterial('cloth', { color: spec.color, hem: spec.hem, lining: spec.lining, side: THREE.DoubleSide, cape: true, close: char.def?.worn ?? 0.35 }, char.wear);
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
     (scene || char.root).add(this.mesh);

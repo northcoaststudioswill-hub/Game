@@ -333,11 +333,12 @@ export function buildFord(renderer, scene, q = {}) {
     for (const o of outdoor) o.visible = !inside;
     setVista(inside === 'keep' || inside === 'stack' ? inside : null, level);
     light.sky.material.uniforms.uGround.value.set('#56604a');
+    light.sun.shadow.autoUpdate = inside !== 'pairing'; light.sun.shadow.intensity = inside === 'pairing' ? 0 : 1;   /* a sealed room: the sun's shadows are not drawn there */
     if (inside === 'keep' || inside === 'stack') { scene.background = null; light.sky.visible = true; setTime(hourName); fireLight.intensity = 0;
     }
     else if (inside) {
-      light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.16; light.hemi.color.set('#6a6f88');
-      scene.fog.color.set('#0b0a0c'); scene.fog.near = 9; scene.fog.far = 26; scene.environmentIntensity = 0.12; fireLight.intensity = 0;
+      light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.2; light.hemi.color.set('#74768c'); BOUNCE.uBounce.value.set(0.022, 0.018, 0.014);   /* what comes back up off a pale floor */
+      scene.fog.color.set('#0b0a0c'); scene.fog.near = 10; scene.fog.far = 34; scene.environmentIntensity = 0.16; fireLight.intensity = 0;
       scene.background = new THREE.Color('#0b0a0c');
     } else { scene.background = null; setTime(hourName); }
   }
@@ -371,7 +372,7 @@ export function buildFord(renderer, scene, q = {}) {
     update(t, dt) {
       if (inside === 'keep') { keep.update(t); sea.userData.tick(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); return; }
       if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); forest.update(camV.copy(FADE.uCamPos.value).sub(vO)); smokeUp(t); return; }
-      if (inside) { chamber.update(t, airC, dt); return; }
+      if (inside) { chamber.update(t, airC, dt, FADE.uCamPos.value); return; }
       if (stormOn || heat || strike) stormTick(dt);
       forest.update(FADE.uCamPos.value);
       props.update(t);

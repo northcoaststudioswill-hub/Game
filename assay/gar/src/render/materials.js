@@ -88,6 +88,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; sh.uniforms.uLining = { value: new THREE.Color(k.lining || k.color).multiplyScalar(k.lining ? 1 : 0.55) }; m.userData.capeU = { hem: sh.uniforms.uHem.value, lining: sh.uniforms.uLining.value }; }
     if (k.face && m.userData.face) { sh.defines.GFACE = 1; Object.assign(sh.uniforms, m.userData.face); }
     if (m.userData.jaw) { sh.defines.GJAW = 1; Object.assign(sh.uniforms, m.userData.jaw); }
+    if (k.close !== undefined) { sh.defines.GCLOSE = 1; sh.uniforms.uWorn = { value: k.close }; if (k.quilt) sh.defines.GQUILT = 1; }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -146,10 +147,13 @@ export function makeMaterial(kind, opts = {}, wear) {
         uniform vec4 uBloodPts[8]; uniform vec4 uSmudge; uniform vec3 uRim, uTeleCol; uniform float uPaint;
         float gWet = 0.0; float gMud = 0.0; float gEye = 0.0; float gWhite = 0.0; float gH = 0.0; float gGilt = 0.0;
         #ifdef GFACE
-        varying float vFw; uniform sampler2D uFaceLine, uFaceMask, uIris; uniform vec4 uEyeC; uniform float uEyeS;
+        varying float vFw; uniform sampler2D uFaceLine, uFaceMask, uIris; uniform vec4 uEyeC; uniform float uEyeS; uniform vec4 uHl; uniform vec2 uHlR; uniform vec3 uHlC;
         #endif
         #ifdef GTRIM
         varying vec4 vTw; uniform vec3 uTrimCol;
+        #endif
+        #ifdef GCLOSE
+        uniform float uWorn;
         #endif
         #ifdef GCAPE
         uniform vec3 uHem, uLining;
@@ -234,6 +238,17 @@ export function makeMaterial(kind, opts = {}, wear) {
             gWhite = gEye * smoothstep(0.3, 0.32, length(iuv - 0.5));
             col = mix(col, eyeC, gEye);
             vec4 ln = texture2D(uFaceLine, vGuv);
+            {
+              // the hairline: fine short hairs running out of it onto the skin, and the shade under it, so hair grows out of a head
+              vec3 hp = (vRest - uHl.xyz) / uHl.w, hr = vec3(0.073, uHlR.x, 0.1), hq = (hp - vec3(0.0, 0.07, 0.1)) / hr; float he = length(hq), hd = (1.0 - he) * 0.076 + 0.0105, hk = smoothstep(0.086, 0.108, hp.y);
+              if (uHlR.y > 0.5 && hk > 0.0 && hd > -0.004 && hd < 0.02 && hp.z > 0.0) {
+                float ha = atan(hq.x, hq.y) * 58.0 + gn(vec3(hp.x * 170.0, hd * 190.0, 1.0)) * 2.2, hi = floor(ha), hw = fwidth(ha);
+                float ln1 = 0.0035 + 0.008 * gh(vec3(hi, 3.0, 1.0)), tp = clamp(1.0 - hd / ln1, 0.0, 1.0);
+                float st = (1.0 - smoothstep(0.26 * tp, 0.26 * tp + max(hw, 0.14), abs(fract(ha) - 0.3 - 0.4 * gh(vec3(hi, 5.0, 2.0))))) * step(0.001, tp) * (0.25 + 0.75 * gh(vec3(hi, 9.0, 4.0)));
+                col = mix(col, col * vec3(0.8, 0.66, 0.6), (1.0 - smoothstep(0.0, 0.011, hd)) * 0.42 * hk);
+                col = mix(col, uHlC, st * hk * 0.75 * (1.0 - smoothstep(0.7, 1.6, hw)));
+              }
+            }
             col = mix(col, ln.rgb, ln.a * fwt);
             roughnessFactor = mix(roughnessFactor, 0.3, gEye * (1.0 - ln.a));
           }
@@ -248,7 +263,7 @@ export function makeMaterial(kind, opts = {}, wear) {
             float ly = abs(vTw.y), la = max(fwidth(vTw.y), 0.015);
             // a designed line crosses the surface at a known slope; where its coordinate leaps (the far side of a
             // limb, where the sign turns over) there is no line to draw
-            float lok = 1.0 - smoothstep(700.0, 1300.0, fwidth(vTw.y) / max(fwidth(vRest.x) + fwidth(vRest.y) + fwidth(vRest.z), 1e-6));
+            float lok = 1.0 - smoothstep(420.0, 620.0, fwidth(vTw.y) / max(fwidth(vRest.x) + fwidth(vRest.y) + fwidth(vRest.z), 1e-6));
             float line = (1.0 - smoothstep(1.0 - la, 1.0 + la, ly)) * lok;
             float seat = smoothstep(1.0 - aa, 1.0 + aa, e) * (1.0 - smoothstep(1.2, 1.2 + aa * 2.0, e)) * gz;
             seat = max(seat, smoothstep(1.0 - la, 1.0 + la, ly) * (1.0 - smoothstep(1.3, 1.3 + la * 2.0, ly)) * lok);
@@ -283,8 +298,78 @@ export function makeMaterial(kind, opts = {}, wear) {
             // relief for the light: a half-round bead on the band, a raised line, cut lines
             // (the bead sits a little in from the rim, so the plate's cut edge stays flat)
             float ec = smoothstep(0.22, 0.62, e) * (1.0 - smoothstep(0.62, 1.02, e));
-            gH = 0.0015 * ec * gz + 0.001 * (1.0 - ly * ly) * line + 0.0007 * clamp(embH, 0.0, 1.0)
+            gH = 0.0015 * ec * gz * mix(0.3, 1.0, iz) + 0.001 * (1.0 - ly * ly) * line + 0.0007 * clamp(embH, 0.0, 1.0)
                - 0.0005 * inc - 0.0007 * grv;
+          }
+          #endif
+          #ifdef GCLOSE
+          // Seen close: what a harness and a coat are made of. Named people only, and only within a few paces: past that it is
+          // smaller than a pixel, so none of it is worked out.
+          float cpx = length(fwidth(vRest)), cl = 1.0 - smoothstep(0.0032, 0.0062, cpx);
+          if (cl > 0.01) {
+            #ifdef GTRIM
+            // along the edge: the way the edge coordinate does not change
+            vec3 te = dFdx(rp) * dFdy(vTw.x) - dFdy(rp) * dFdx(vTw.x); bool up = abs(te.y) > 0.75 * length(te.xz);
+            #endif
+            #if GK == 1
+              // planished: the hammer's faces are still in it, so the light breaks up as it slides over
+              gH += (gn(rp * 44.0) * 0.00042 + gn(rp * 105.0) * 0.00009) * cl * (1.0 - gGilt);
+              // what runs down out of the seams and dries there
+              float run = gn(vec3(rp.x * 75.0, rp.y * 5.0, rp.z * 75.0)) * 0.65 + n2 * 0.35;
+              col = mix(col, col * vec3(0.74, 0.66, 0.54), smoothstep(0.5, 0.78, run) * (0.12 + 0.5 * uWorn + 0.5 * (1.0 - vAO)) * cl * (1.0 - gGilt));
+              // knocks: the ivory gone in a chip, the steel under it dull, a bright lip on its upper side
+              vec3 kp = rp * 30.0, ki = floor(kp); float kr = gh(ki + 4.0);
+              #ifdef GTRIM
+              kr += 0.12 * uWorn * (1.0 - smoothstep(1.5, 4.0, vTw.x));
+              #endif
+              if (kr > 1.0 - 0.34 * uWorn) {
+                vec3 kc = 0.3 + 0.4 * vec3(gh(ki + 1.0), gh(ki + 2.0), gh(ki + 3.0)), kd = fract(kp) - kc; kd.x += kd.y * (gh(ki + 6.0) - 0.5);
+                float kq = length(kd * vec3(1.0, 1.7, 1.0)) + (n3 - 0.5) * 0.16, kz = 0.04 + 0.15 * gh(ki + 5.0) * gh(ki + 8.0), kw = cpx * 30.0;
+                float chip = (1.0 - smoothstep(kz - kw * 0.5, kz + kw * 0.5, kq)) * cl * (1.0 - gGilt), lip = (1.0 - smoothstep(0.0, 0.03 + kw, abs(kq - kz))) * step(0.0, kd.y) * cl * (1.0 - gGilt);
+                col = mix(col, vec3(0.2, 0.19, 0.185), chip * 0.8); col = mix(col, vec3(0.95, 0.92, 0.86), lip * 0.4); metalnessFactor = mix(metalnessFactor, 0.6, chip); roughnessFactor = mix(roughnessFactor, 0.5, chip); gH -= 0.0004 * chip;
+              }
+              // hairline scores, all roughly the way a blade slides
+              float sl = dot(rp, vec3(0.75, 0.6, 0.5)) * 520.0 + gn(rp * 9.0) * 26.0, sk = abs(fract(sl) - 0.5), sw = fwidth(sl);
+              col *= 1.0 - (1.0 - smoothstep(0.03, 0.05 + sw, sk)) * step(0.985 - 0.07 * uWorn, gh(vec3(floor(sl), floor(rp.y * 34.0 + rp.x * 20.0), 2.0))) * 0.2 * cl * (1.0 - smoothstep(0.5, 1.2, sw));
+              #ifdef GTRIM
+              // rivets, a finger apart, inside the border of the trunk's own plates
+              if (vTw.z > 0.9 && abs(rp.x) < 0.17 && rp.y > 0.95) {
+                float rs = (up ? rp.y : atan(rp.x, rp.z + 0.02) * 0.14) / 0.03, rd = length(vec2((fract(rs) - 0.5) * 0.03, (vTw.x - 3.0) * 0.0128)), ra = cpx * 0.6;
+                float rv = (1.0 - smoothstep(0.0031 - ra, 0.0031 + ra, rd)) * cl, rh = (1.0 - smoothstep(0.003, 0.0055 + ra, rd)) * cl;
+                col *= 1.0 - 0.45 * (rh - rv * rh); col = mix(col, uTrimCol * 0.92, rv); metalnessFactor = mix(metalnessFactor, 0.9, rv); roughnessFactor = mix(roughnessFactor, 0.34, rv); gH += 0.0016 * rv * (1.0 - rd / 0.0034); gGilt = max(gGilt, rv);
+              }
+              #endif
+            #elif GK == 6 && !defined(GCAPE)
+              #ifdef GTRIM
+              // a hung panel: long folds down it, a line of stitching inside the border, and the hem has been through wet grass
+              float fo = gn(vec3(rp.x * 27.0 + rp.y * 1.5, rp.y * 2.2, 3.0)) * 0.7 + gn(vec3(rp.x * 58.0 - rp.y * 4.0, rp.y * 5.0, 8.0)) * 0.3;
+              gH += fo * 0.0062 * cl * (1.0 - gGilt); col *= mix(1.0, 0.72 + 0.5 * fo, cl * (1.0 - gGilt));
+              float stS = (up ? rp.y : rp.x) / 0.0105, sta = max(fwidth(vTw.x), 0.02), stitch = (1.0 - smoothstep(0.09, 0.09 + sta, abs(vTw.x - 2.0))) * smoothstep(0.18, 0.3, abs(fract(stS) - 0.5) + 0.06) * cl * step(0.5, vTw.z);
+              col = mix(col, col * 0.45 + uTrimCol * 0.4, stitch * 0.85);
+              col = mix(col, vec3(0.2, 0.16, 0.11), uWorn * 0.55 * smoothstep(0.35, 0.7, n1 + 0.3 * n2) * (1.0 - smoothstep(0.55, 0.95, rp.y)) * cl);
+              #elif defined(GQUILT)
+              // the arming doublet: quilted on the cross, each square a little proud of its stitching
+              float qa = (rp.x + rp.z + rp.y) / 0.034, qb = (rp.x + rp.z - rp.y) / 0.034, q1 = abs(fract(qa) - 0.5), q2 = abs(fract(qb) - 0.5), qe = 0.5 - max(q1, q2);
+              gH += 0.0034 * smoothstep(0.0, 0.36, qe) * cl; col *= mix(1.0, 0.62 + 0.46 * smoothstep(0.0, 0.16, qe), cl);
+              #else
+              // worn cloth: it breaks across the body and gathers
+              float cf = gn(vec3(rp.x * 13.0, rp.y * 9.0 + rp.x * 11.0, rp.z * 13.0)), cr = 1.0 - abs(cf * 2.0 - 1.0), cf2 = 1.0 - abs(gn(vec3(rp.x * 31.0 + 5.0, rp.y * 17.0 - rp.x * 20.0, rp.z * 31.0)) * 2.0 - 1.0);
+              gH += (cr * cr * 0.0052 + cf2 * cf2 * 0.0014) * cl; col *= mix(1.0, 0.84 + 0.2 * cr + 0.05 * cf2, cl);
+              #endif
+              #ifdef GTRIM
+              // the thread itself: a twill, on the cross
+              float tw1 = (rp.x + rp.y * 1.1 + rp.z) * 1050.0, twf = 1.0 - smoothstep(0.7, 2.4, fwidth(tw1)); col *= 1.0 + 0.09 * sin(tw1) * twf * cl;
+              #endif
+            #elif GK == 7
+              // hide: a fine pebble, rubbed pale on the high places
+              float pb = gn(rp * 210.0); gH += (pb * 0.00022 + n2 * 0.0006) * cl; col = mix(col, col * 1.5 + 0.012, smoothstep(0.55, 0.85, n2) * (0.15 + 0.4 * uWorn) * cl);
+            #elif GK == 5
+              // skin is not one colour: small warm and cool under it
+              float mo = gn(rp * 95.0) * 0.6 + n3 * 0.4; col *= mix(vec3(1.0), mix(vec3(0.965, 0.95, 0.955), vec3(1.03, 1.0, 0.985), mo), cl * (1.0 - gEye));
+            #elif GK == 8
+              if (vGuv.x <= 0.0) { float cb = gn(vec3(rp.x * 330.0, rp.y * 16.0, rp.z * 16.0)) * 0.6 + gn(vec3(rp.x * 130.0 + 9.0, rp.y * 9.0, rp.z * 9.0)) * 0.4; col *= mix(1.0, 0.56 + 0.82 * cb, cl); }   /* the scalp: combed */
+              else { float fs = gn(vec3(vGuv.x * 84.0, vGuv.y * 2.4, 3.3)); col *= mix(1.0, 0.8 + 0.4 * fs, cl); }
+            #endif
           }
           #endif
           // ---- deterioration
@@ -353,7 +438,7 @@ export function makeMaterial(kind, opts = {}, wear) {
           roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        #ifdef GTRIM
+        #if defined(GTRIM) || defined(GCLOSE)
         {
           // relief drawn in the shader, lit as form
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
@@ -364,7 +449,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         }
         #endif`)
       .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
-        #if defined(GTRIM) && defined(USE_CLEARCOAT)
+        #if (defined(GTRIM) || defined(GCLOSE)) && defined(USE_CLEARCOAT)
         clearcoatNormal = normal;
         #endif`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -463,7 +548,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '') + (m.userData.jaw ? 'j' : '');
+  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '') + (m.userData.jaw ? 'j' : '') + (k.close !== undefined ? 'C' + (k.quilt ? 'q' : '') : '');
   return m;
 }
 

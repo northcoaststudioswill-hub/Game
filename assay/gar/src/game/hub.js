@@ -14,6 +14,7 @@ import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
+import { join } from '../char/crowd.js';
 import { RING_CAST } from '../char/before.js';
 import { posesFor } from './recall.js';
 import { CLERK } from '../char/defs.js';
@@ -89,6 +90,44 @@ function pageTexture(seed) {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+
+// One bay of the ring's wall, door to door, from the floor to the gilt course: marble laid in slabs above the rail, panels
+// below it, the dark that gathers under a ledge and along a floor, and a little lamp-smoke. (Canon: a white corridor. The
+// slabs and the panels are OURS.)
+const pic = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+function bayTexture(px, bay, tall) {
+  const t = pic(px, px, (g, W, H) => {
+    let s = 77; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, X = (m) => m / bay * W, Y = (m) => H - m / tall * H;
+    g.fillStyle = '#f2ece0'; g.fillRect(0, 0, W, H);
+    const slab = (a, b, y0, y1) => { const x = X(a), y = Y(y1), w = X(b) - x, h = Y(y0) - y; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.fillStyle = `rgba(${rnd() < 0.5 ? '150,150,166' : '196,178,146'},${0.05 + rnd() * 0.12})`; g.fillRect(x, y, w, h);
+      for (let k = 0; k < 5; k++) { let vx = x + rnd() * w, vy = y - 4; const lean = (rnd() - 0.4) * 1.7; g.strokeStyle = `rgba(112,112,128,${0.07 + rnd() * 0.2})`; g.lineWidth = Math.max(0.6, W / 1024 * (0.7 + rnd() * 2.6)); g.beginPath(); g.moveTo(vx, vy); while (vy < y + h + 8) { vy += h * 0.09; vx += h * 0.09 * (lean + (rnd() - 0.5) * 1.6); g.lineTo(vx, vy); } g.stroke(); }
+      g.restore(); const e = Math.max(1, W / 512); g.fillStyle = 'rgba(70,64,60,.42)'; g.fillRect(x, y + h - e, w, e); g.fillRect(x + w - e, y, e, h); g.fillStyle = 'rgba(255,252,244,.6)'; g.fillRect(x, y, w, e); g.fillRect(x, y, e, h); };
+    // three courses, the joints broken; a slab that runs off one side comes in at the other
+    for (let r = 0; r < 3; r++) { const y0 = 0.98 + r * 0.74, y1 = Math.min(tall, y0 + 0.74), o = r % 2 ? 0.675 : 0; for (let k = -1; k < 3; k++) { const keep = s; slab(o + k * 1.35, o + (k + 1) * 1.35, y0, y1); if (k === -1 && o) { /* the same stone at both ends */ s = keep; } } }
+    const panel = (a, b, y0, y1) => { const x = X(a), y = Y(y1), w = X(b) - x, h = Y(y0) - y, e = W / 170; g.fillStyle = 'rgba(92,84,76,.5)'; g.fillRect(x, y, w, h); g.fillStyle = '#fbf6ea'; g.fillRect(x + e * 0.5, y + e * 0.5, w - e * 0.5, h - e * 0.5); g.fillStyle = 'rgba(120,110,98,.75)'; g.fillRect(x + e * 1.4, y + e * 1.4, w - e * 2.4, h - e * 2.4); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#d8d0c2'); q.addColorStop(0.3, '#ebe4d7'); q.addColorStop(1, '#efe8db'); g.fillStyle = q; g.fillRect(x + e * 2.4, y + e * 2.4, w - e * 3.9, h - e * 3.9); };
+    panel(0.6, 0.92, 0.19, 0.88); panel(1.01, 1.69, 0.19, 0.46); panel(1.78, 2.1, 0.19, 0.88);
+    const fade = (x, y, w, h, x2, y2, a, c = '52,44,44') => { const q = g.createLinearGradient(x, y, x2, y2); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x, y, w, h); };
+    fade(0, 0, W, H * 0.12, 0, H * 0.12, 0.34); fade(0, Y(0.95), W, X(0.14), 0, Y(0.95) + X(0.14), 0.26); fade(0, H, W, -H * 0.1, 0, H * 0.9, 0.36, '64,52,42');   // under the course, under the rail, up from the floor
+    fade(X(0.5), Y(2.5), X(0.12), Y(0) - Y(2.5), X(0.62), Y(2.5), 0.28); fade(X(bay - 0.5), Y(2.5), -X(0.12), Y(0) - Y(2.5), X(bay - 0.62), Y(2.5), 0.28);        // either side of the door
+    { const q = g.createRadialGradient(X(0.82), Y(2.62), 0, X(0.82), Y(2.62), X(0.3)); q.addColorStop(0, 'rgba(40,36,38,.36)'); q.addColorStop(1, 'rgba(40,36,38,0)'); g.fillStyle = q; g.save(); g.translate(0, 0); g.fillRect(X(0.5), Y(3.1), X(0.64), Y(2.2) - Y(3.1)); g.restore(); }   // smoke over the lamp
+  }); t.wrapS = THREE.RepeatWrapping; return t;
+}
+// a door's panel: beaten gilt, a raised border, and the Authority's sun
+const doorTexture = () => pic(256, 232, (g, W, H) => {
+  const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, '#f0cc78'); q.addColorStop(0.5, '#dcb258'); q.addColorStop(1, '#c0964a'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < 420; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,226,150,.12)' : 'rgba(84,54,14,.12)'; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 3 + rnd() * 6, 3 + rnd() * 5, 0, 0, 7); g.fill(); }
+  const line = (fn, w) => { for (const [d, c] of [[1.6, 'rgba(74,46,10,.85)'], [-1.2, 'rgba(255,236,176,.9)'], [0, '#cda24c']]) { g.save(); g.translate(d, d); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); fn(); g.stroke(); g.restore(); } };
+  line(() => g.rect(12, 12, W - 24, H - 24), 4); line(() => g.rect(22, 22, W - 44, H - 44), 1.6);
+  const cx = W / 2, cy = H / 2; line(() => g.arc(cx, cy, 25, 0, 7), 4.5); line(() => { for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 58 : 76; g.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } }, 3.6);
+  for (const [x, y] of [[32, 32], [W - 32, 32], [32, H - 32], [W - 32, H - 32]]) line(() => { g.moveTo(x + 4, y); g.arc(x, y, 4, 0, 7); }, 2.4);
+  const v = g.createRadialGradient(cx, cy, H * 0.35, cx, cy, W * 0.72); v.addColorStop(0, 'rgba(60,36,8,0)'); v.addColorStop(1, 'rgba(60,36,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+});
+// the vault over it: a rib at every door, coffers between
+const vaultTexture = () => { const t = pic(256, 512, (g, W, H) => { g.fillStyle = '#d6cfc3'; g.fillRect(0, 0, W, H); const n = 6, h = H / n;
+  for (let r = 0; r < n; r++) for (let k = 0; k < 2; k++) { const x = 26 + k * 106, y = r * h + 10, w = 98, d = h - 20; g.fillStyle = 'rgba(62,56,60,.6)'; g.fillRect(x, y, w, d); g.fillStyle = '#a9a39c'; g.fillRect(x + 6, y + 6, w - 8, d - 8); g.fillStyle = '#c4bdb2'; g.fillRect(x + 12, y + 12, w - 22, d - 22); g.fillStyle = '#c99e48'; g.beginPath(); g.arc(x + w / 2, y + d / 2, 6, 0, 7); g.fill(); }
+  g.fillStyle = '#8f6d2c'; g.fillRect(0, 0, 16, H); g.fillStyle = '#d9b25a'; g.fillRect(3, 0, 9, H); }); t.wrapS = THREE.RepeatWrapping; return t; };
 
 export function buildHub(renderer, opts = {}) {
   const scene = new THREE.Scene();
@@ -206,6 +245,7 @@ export function buildHub(renderer, opts = {}) {
   // each; tall windows; the bell and its plate; Sable's stall; the painted line. At this hour, the night before the
   // Stair, it is empty: Aldane's lamp is out, the stall is shuttered. The things on it open the nights he remembers.
   const ring = new THREE.Group(); scene.add(ring);
+  const bayMat = std('#ffffff', { map: bayTexture((opts.quality ?? 1) < 0.7 ? 512 : 1024, 2.7, 3.2), roughness: 0.62 }), leafMat = std('#ffffff', { map: doorTexture(), roughness: 0.42, metalness: 0.12, emissive: '#2a1c06' });
   const x0 = xR + 0.3, zF = 1.0, zc = (zB + zF) / 2, BAY = 2.7, D0 = 4.7, NDOOR = 10, x1 = D0 + NDOOR * BAY + 0.7;
   const doorX = (i) => D0 + i * BAY, lampX = (i) => doorX(i) + 0.82, winX = (i) => doorX(i) + 1.35;   // door, lamp, window, the next door's slate: nothing on top of anything
   { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - xR, zF - zB + 3.3), marble); fl.rotation.x = -Math.PI / 2; fl.position.set((xR + x1) / 2, 0, zc + 1.65); fl.receiveShadow = true; ring.add(fl);
@@ -213,7 +253,9 @@ export function buildHub(renderer, opts = {}) {
     for (let x = x0 + 0.45; x < x1; x += 0.9) ring.add(box(0.01, 0.003, zF - zB, joint, x, 0.002, zc));
     for (const z of [zB + 0.42, zF - 0.3]) ring.add(box(x1 - x0, 0.003, 0.07, inlay, (x0 + x1) / 2, 0.003, z));
     ring.add(box(x1 - x0, 7.6, 0.2, white, (x0 + x1) / 2, 3.8, zB - 0.02));
+    { const g = new THREE.PlaneGeometry(x1 - x0, 3.2), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setX(i, (p.getX(i) + (x0 + x1) / 2 - D0) / BAY); const m = new THREE.Mesh(g, bayMat); m.position.set((x0 + x1) / 2, 1.6, zB + 0.083); m.receiveShadow = true; ring.add(m); }
     ring.add(box(x1 - x0, 0.14, 0.24, gilt, (x0 + x1) / 2, 3.2, zB + 0.1));               // the gilt string course
+    ring.add(box(x1 - x0, 0.05, 0.17, gilt, (x0 + x1) / 2, 3.095, zB + 0.1)); ring.add(box(x1 - x0, 0.06, 0.32, std('#cfc8bb'), (x0 + x1) / 2, 3.3, zB + 0.1));   // its moulding, and the ledge over it
     ring.add(box(x1 - x0, 0.05, 0.1, gilt, (x0 + x1) / 2, 0.98, zB + 0.07));              // a dado rail
     ring.add(box(x1 - x0, 0.08, 0.1, std('#cfc8bb'), (x0 + x1) / 2, 0.04, zB + 0.07));     // the skirting
     ring.add(box(0.3, 7.6, 7 - zB, white, x1 + 0.15, 3.8, (zB + 7) / 2));   // out to the camera, so there is no black past the end
@@ -232,10 +274,11 @@ export function buildHub(renderer, opts = {}) {
   const nightMat = new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false });   // one night, seen from every window
   const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
   const BELL_BAY = 3, STALL_BAY = 5, WATCH_BAY = 8, SVC_X = doorX(9) + 2.2;
+  const leaves = [];
   for (let i = 0; i < NDOOR; i++) {
     const x = doorX(i);
     ring.add(box(1.0, 2.5, 0.06, gilt, x, 1.25, zB + 0.1)); ring.add(box(0.86, 2.36, 0.08, std('#e8e0cc', { roughness: 0.5 }), x, 1.2, zB + 0.12));
-    for (const dy of [0.7, 1.7]) ring.add(box(0.66, 0.6, 0.02, gilt, x, dy, zB + 0.17));
+    for (const dy of [0.7, 1.7]) { ring.add(box(0.7, 0.64, 0.012, gilt, x, dy, zB + 0.166)); leaves.push(new THREE.PlaneGeometry(0.66, 0.6).translate(x, dy, zB + 0.1735)); }
     { const h = cyl(0.025, 0.025, 0.05, gilt, x + 0.33, 1.05, zB + 0.2); h.rotation.x = Math.PI / 2; ring.add(h); }
     if (i !== STALL_BAY + 1) { const sl = SLATES[i] ? words(SLATES[i], 0.36, 0.13) : new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.13), std('#24262a')); sl.position.set(x - 0.72, 1.62, zB + 0.185); ring.add(sl); ring.add(box(0.4, 0.17, 0.02, gilt, x - 0.72, 1.62, zB + 0.17)); }
     if (i === 2) ring.add(box(0.02, 0.025, 0.004, std('#1a1612'), x + 0.33, 1.05, zB + 0.24));   // a thumbprint of grease on the handle
@@ -251,6 +294,7 @@ export function buildHub(renderer, opts = {}) {
       const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.6), nightMat); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
       ring.add(box(0.74, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.74, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
   }
+  { const pn = new THREE.Mesh(mergeGeometries(leaves), leafMat); pn.receiveShadow = true; ring.add(pn); leaves.forEach(g => g.dispose()); }
   spur(xR + 0.2, -1.05);   // and to his door
   // his own slate, on the ring side: a dead boy's name, in gilt
   { const sl = words(['SORREL, E.', 'CLERK OF THE COUNT'], 0.4, 0.14, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.6, rough: 0.4 }); sl.rotation.y = Math.PI / 2; sl.position.set(xR + 0.305, 1.62, doorZ[1] + 0.36); ring.add(sl); }
@@ -323,6 +367,10 @@ export function buildHub(renderer, opts = {}) {
   const farZ = 2.45, far = new THREE.Group(), farL = new THREE.Group(); scene.add(far, farL);
   { const w = x1 - xR, m = (x1 + xR) / 2, pale = std('#cfc8bb'), teal = new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false });
     far.add(box(w, 7.6, 0.2, white, m, 3.8, farZ + 0.1)); far.add(box(w, 0.14, 0.14, gilt, m, 3.2, farZ - 0.04)); far.add(box(w, 0.05, 0.08, gilt, m, 0.98, farZ - 0.03)); far.add(box(w, 0.1, 0.08, pale, m, 0.05, farZ - 0.03));
+    { const g = new THREE.PlaneGeometry(w, 3.2), uv = g.attributes.uv, p = g.attributes.position; g.rotateY(Math.PI); for (let i = 0; i < p.count; i++) uv.setX(i, (p.getX(i) + m - (xR + 2.2)) / BAY + 0.5); const pl = new THREE.Mesh(g, bayMat); pl.position.set(m, 1.6, farZ - 0.004); far.add(pl); }
+    // a vault over it, where there was only the dark
+    { const n = 12, P = [], U = [], N = [], I = [], za = zB + 0.08, zd = farZ, mid = (za + zd) / 2, hw = (zd - za) / 2; for (let j = 0; j <= n; j++) { const a = Math.PI * (0.12 + 0.76 * j / n), z = mid - Math.cos(a) / Math.cos(Math.PI * 0.12) * hw, y = 3.62 + (Math.sin(a) - Math.sin(Math.PI * 0.12)) * 0.95; for (const x of [xR, x1]) { P.push(x, y, z); N.push(0, -Math.sin(a), Math.cos(a)); U.push((x - D0) / BAY, j / n); } if (j) { const k = j * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); far.add(new THREE.Mesh(g, std('#ffffff', { map: vaultTexture(), roughness: 0.8 }))); }
     const sky = [], lamps = [];
     for (let x = xR + 2.2; x < x1 - 1; x += BAY) { const g = new THREE.PlaneGeometry(0.7, 2.1); g.rotateY(Math.PI); g.translate(x, 2.08, farZ - 0.02); sky.push(g); for (const y of [1.0, 3.14]) far.add(box(0.82, 0.05, 0.08, gilt, x, y, farZ - 0.04)); far.add(box(0.03, 2.1, 0.04, gilt, x, 2.08, farZ - 0.03));
       const l = new THREE.CylinderGeometry(0.06, 0.05, 0.18, 10); l.translate(x + BAY / 2, 2.05, farZ - 0.1); lamps.push(l); far.add(box(0.05, 0.26, 0.05, gilt, x + BAY / 2, 1.86, farZ - 0.06)); }
@@ -346,7 +394,7 @@ export function buildHub(renderer, opts = {}) {
   // boots on the ring's stone, his and whoever walks near him
   let bootAt = 0; const boot = (h, k) => { const now = performance.now(); if (h < 0.045 || k < 0.05 || now - bootAt < 90) return; bootAt = now; Audio.play('step', k); };
   // ---------------------------------------------------------------- the clerk
-  const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.56 });   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
+  const c = join(buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.56 }));   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
   const blob = () => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.016; return b; };
   c.root.add(blob());   // the ring has no shadow light: a soft dark under the feet
@@ -535,7 +583,7 @@ export function buildHub(renderer, opts = {}) {
   calm(an, CLERK);
   async function person(who) {
     let q = byWho.get(who); if (q) return q;
-    const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.56 }, 30);
+    const pc = join(await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.56 }, 30));
     scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
     const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; pa.onStep = (sd, x, z, h) => { if (pc.root.visible) boot(h, Math.max(0, 0.6 - Math.hypot(x - c.root.position.x, z - c.root.position.z) * 0.07)); }; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     calm(pa, pc.def); pa.gait = an.gait; pa.altRate = 3.4;
@@ -723,7 +771,7 @@ export function buildHub(renderer, opts = {}) {
         if (cut) { cut = false; camPos.copy(tmpP); camAt.copy(tmpA); } else { camPos.lerp(tmpP, shot ? k * 0.7 : k); camAt.lerp(tmpA, shot ? k * 0.7 : k); }
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }
-      const fz = shot && camPos.z < farZ - 0.1; far.visible = fz && !svcOn; farL.visible = fz && svcOn;
+      const fz = shot && camPos.z < farZ - 0.1; far.visible = !!fz && !svcOn; farL.visible = !!fz && !!svcOn;   /* (three draws whatever is not exactly false: a null here drew the far wall all night) */
       if (G_RING) { carry(me, dt); const u = t - me.dirT, l = at(me.dir.look, u); an.look = l ? place(me, l, me.eye) : null; }
       an.update(dt);
       if (G_RING) { const i = at(me.dir.iris, t - me.dirT); irises(me, i ? place(me, i, _hd) : an.look, dt); clerkFace = at(me.dir.f, t - me.dirT); } else irises(me, null, dt);

@@ -51,6 +51,9 @@ export class Rig {
       this.blade = { aim: tip.sub(base).normalize(), edge: edge.normalize() };
     }
     this.lens = {};
+    // arms with nothing strapped to them (no plate, no ram, no bracer): see apply()
+    const G = this.c.def?.gear || {}, free = G.plate === false && !G.vambrace; this.turned = { R: 0, L: 0 }; this.bare = { R: free && G.ram !== 'R', L: free && G.ram !== 'L' };
+    this.along = { R: v3(J.handR).sub(v3(J.foreR)).normalize(), L: v3(J.handL).sub(v3(J.foreL)).normalize() };
     for (const [a, b] of [['upperR', 'foreR'], ['foreR', 'handR'], ['upperL', 'foreL'], ['foreL', 'handL'], ['thighR', 'shinR'], ['shinR', 'footR'], ['thighL', 'shinL'], ['shinL', 'footL']])
       this.lens[a] = v3(J[b]).distanceTo(v3(J[a]));
     this.ground = null; // optional (x, z) => y in world space, for feet
@@ -130,6 +133,13 @@ export class Rig {
       if (H.blade && this.blade && s === 'R') q = orient(this.blade.aim, this.blade.edge, v3(H.aim), v3(H.up));
       else q = orient(rest.a, rest.n, v3(H.aim || rest.a.toArray()), v3(H.up || rest.n.toArray()));
       this.setWorld(b['hand' + s], cq.clone().multiply(q));
+      if (this.bare[s]) {
+        // a hand turned over takes the forearm round with it: left to the wrist alone, a bare arm or a sleeve wrung itself thin there.
+        // Half the turn goes to the forearm, about its own length, so nothing moves but the skin between
+        const hb = b['hand' + s], ax = this.along[s], hq = hb.quaternion; let tw = 2 * Math.atan2(hq.x * ax.x + hq.y * ax.y + hq.z * ax.z, hq.w);
+        const was = this.turned[s]; tw += Math.round((was - tw) / (Math.PI * 2)) * Math.PI * 2; if (Math.abs(tw) > 4.2) tw -= Math.sign(tw) * Math.PI * 2; this.turned[s] = tw;   /* the way round he was already going */
+        _q.setFromAxisAngle(ax, tw * 0.5); b['fore' + s].quaternion.multiply(_q); hq.premultiply(_q.invert()); b['fore' + s].updateMatrixWorld(true);
+      }
       // grip: curl the fingers toward the palm
       const g = P['grip' + s] ?? 0.2, gi = P['index' + s] ?? g;   // the first finger may be told apart from the rest (a point)
       for (const f of ['I', 'M', 'R', 'P']) for (let i = 0; i < 3; i++) {

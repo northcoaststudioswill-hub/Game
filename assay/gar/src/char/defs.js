@@ -4,7 +4,7 @@
 // Canon sources: sootborn/docs/STORY_BIBLE.md (v0.92). Where canon gives no physical description
 // the design is provisional and marked so; it can change without touching the builder.
 
-export const KAEL = {
+export const KAEL = { worn: 0.6,
   name: 'Kael', canon: 'Gilded Kael Brennick, cadet of House Violet under a bought name. Day nineteen.',
   height: 1.86,                 // the Gilding wired his long bones for height
   build: { shoulders: 0.212, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.1, thigh: 1.05, calf: 1.05, neckW: 1.06, hand: 1.14, head: 1.12, torso: 0.96, leg: 1.06, arm: 1.0 },   // long bones: the Gilding's height is in the legs
@@ -32,7 +32,7 @@ export const KAEL = {
 
 // Captain Vant, House Teal. Canon: captains Teal at the Ford; later Dockmaster; remembers the Assay fondly.
 // Appearance is PROVISIONAL: canon gives none. Tall, long-necked, upright; a formally trained duellist.
-export const VANT = {
+export const VANT = { worn: 0.15,
   name: 'Vant', canon: 'Captain Vant of House Teal. Appearance provisional.', provisional: true,
   height: 1.9,
   build: { shoulders: 0.194, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 1.04, head: 1.08, torso: 1.02, leg: 1.05, arm: 1.03 },
@@ -59,7 +59,7 @@ export const VANT = {
 export const CAPTAIN = { ...VANT, expressive: true, gear: { ...VANT.gear, cape: { w: 0.3, len: 0.62, color: '#1d6a66', hem: '#cdb27c', lining: '#12302f' } } };
 
 // Lucan Aurel, Celestine's son: on the ridge at the Ford, watching. Gold cloak lined in blue, a circlet, finned pauldrons.
-export const LUCAN = {
+export const LUCAN = { worn: 0.04,
   name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',   // his look is canon (bible, v0.69): crown of five with a blue stone, gilt collar, blue tabard hemmed in gilt, gold cloak lined dark blue
   height: 1.88,
   build: { shoulders: 0.204, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.08, head: 1.1, torso: 1.0, leg: 1.04, arm: 1.0 },
@@ -79,7 +79,7 @@ export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet ca
 
 // Edric Sorrel, Clerk of the Count, fourth ring of the Spire, nine years after the furnace: the same man
 // out of plate. Canon gives the name, the post and the gloves. The clothes are PROVISIONAL.
-export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorrel, Clerk of the Count, the night before the Stair. Dress provisional.', provisional: true,
+export const CLERK = { ...KAEL, worn: 0.15, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorrel, Clerk of the Count, the night before the Stair. Dress provisional.', provisional: true,
   // A clerk of the Accredited, dressed in layers (ours): a dark shirt and trousers, the pale gilt-trimmed robe canon gives
   // the Accredited, an ink-blue mantle and sash, and the plate of an office, not a war: a gorget, one pauldron, bracers, greaves.
   palette: { ...KAEL.palette, plate: '#efe8d6', cloth: '#2c3444', coat: '#e6dcc4', mantle: '#2c3444', under: '#1f1d24', trouser: '#24222a', glove: '#2a211b', boot: '#211a15', leather: '#3a2a1e' },
@@ -90,7 +90,7 @@ export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorr
 // Dorian Aldane, sixteen, the youngest in the Assay. Canon: he shared his bread on the lift; somebody loved him
 // enough to pay for lessons; he is paired with Kael on the first night and carried out by the other door.
 // Canon gives no description: everything below is PROVISIONAL. Not yet sorted into a House, so no House colour.
-export const DORIAN = { ...VANT, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true, expressive: true,
+export const DORIAN = { ...VANT, worn: 0.5, name: 'Dorian', canon: 'Dorian Aldane, sixteen. The Pairing, the first night. Appearance provisional.', provisional: true, expressive: true,
   height: 1.7, skin: '#e0b894', lip: '#b98070',
   build: { ...VANT.build, shoulders: 0.19, chest: 0.96, muscle: 0.9, neckW: 0.94, neck: 1.0, head: 1.04 },
   face: { jaw: 0.94, chin: 0.96, cheek: 1.1, narrow: 1.02, faceLen: 0.95, eyeSize: 1.12, eyeSpacing: 1.0, eyeTilt: -2, eyeSharp: 0.2, lidOpen: 0.86, nose: 0.92, mouth: 0.96, brow: 0.0015, browAngle: -1.2, browArch: 1.0, browThick: 0.95, smile: 0.0, iris: '#6a7f9a', irisSize: 0.58, browCol: '#5a4028' },

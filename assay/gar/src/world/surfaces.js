@@ -22,6 +22,7 @@ function surface(key, o, body, uniforms = {}) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (gBumpK > 0.0) normal = surfBump(-vViewPosition, normal, gBump, gBumpK);')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uBounce;\n#include <opaque_fragment>');
   };
+  m.userData.own = !['rock', 'timber', 'flag'].includes(key);   /* its pattern is laid out from the piece's own middle, so it can't be joined to one standing elsewhere */
   m.customProgramCacheKey = () => 'surf-' + key; return m;
 }
 const U = (type, value) => ({ type, value });
@@ -82,6 +83,17 @@ export function canvas(o = {}) {
   { uTall: U('float', o.tall ?? 1.35), uBand: U('float', o.band ?? 0.7), uHouse: U('vec3', new THREE.Color(o.house || '#4f3690')) });
 }
 
+// marble: cloud and veins through the solid, so a column and the wall behind it need no picture. drum: the radius of a round wall, to lay it in courses
+export function marble(o = {}) {
+  return surface('marble', { rough: 0.5, ...o }, `
+    float near = 1.0 - smoothstep(0.01, 0.07, fwidth(p.x) + fwidth(p.y) + fwidth(p.z)); vec3 q = p + (gf(p * 1.3) - 0.5) * 1.1;
+    float v1 = 1.0 - abs(gn(q * vec3(1.6, 0.9, 1.6)) * 2.0 - 1.0), v2 = 1.0 - abs(gn(q * 4.3 + 7.0) * 2.0 - 1.0), cl = gf(p * 1.7 + 3.0);
+    col *= 0.86 + cl * 0.26; col = mix(col, col * vec3(0.62, 0.63, 0.68), smoothstep(0.9, 0.995, v1) * 0.6 + smoothstep(0.93, 1.0, v2) * 0.25 * near);
+    if (uDrum > 0.0) { float u = atan(p.x, p.z) * uDrum, row = floor(p.y / uCourse), cu = u / uBlock + row * 0.5, id = floor(cu), a = fract(cu) * uBlock, b = fract(p.y / uCourse) * uCourse, px = fwidth(p.y) + fwidth(p.x) + fwidth(p.z);
+      float e = min(min(a, uBlock - a), min(b, uCourse - b)), j = 1.0 - smoothstep(0.006, 0.02 + px, e); col *= 0.9 + gh(vec3(id, row, 2.0)) * 0.18; col *= 1.0 - j * 0.5; gBump = smoothstep(0.0, 0.03, e) * 0.01; gBumpK = near * 0.8; }
+    col *= 1.0 - uGrime * (1.0 - smoothstep(0.0, 1.5, p.y + (cl - 0.5) * 1.1)) * 0.55;`,
+  { uDrum: U('float', o.drum ?? 0), uCourse: U('float', o.course ?? 0.8), uBlock: U('float', o.block ?? 1.55), uGrime: U('float', o.grime ?? 0) });
+}
 // posts, poles and planks: grain, checks where it has dried, paler where the weather has had it
 export function timber(o = {}) {
   return surface('timber', { rough: 0.9, ...o }, `
@@ -99,10 +111,10 @@ export function flag(o = {}) {
 
 // Things built of many small pieces, joined into one mesh for each material, in the group's own space. What moves, what is put
 // away on some days, and what has two materials is left as it is (keep: pieces, or the groups they are in).
-export function bakeStill(grp, keep = []) {
+export function bakeStill(grp, keep = [], far = false) {   /* far: pieces that stand apart from each other */
   const by = new Map(), inv = new THREE.Matrix4(), rel = new THREE.Matrix4(); grp.updateWorldMatrix(true, true); inv.copy(grp.matrixWorld).invert();
   const held = (m) => { for (let q = m; q && q !== grp; q = q.parent) if (keep.includes(q) || q.visible === false) return true; return false; };
-  grp.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.children.length || Array.isArray(m.material) || held(m)) return;
+  grp.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.children.length || Array.isArray(m.material) || (far && m.material.userData.own) || held(m)) return;
     const k = m.material.uuid + '|' + m.castShadow + m.receiveShadow + m.renderOrder; (by.get(k) || by.set(k, []).get(k)).push(m); });
   for (const list of by.values()) {
     if (list.length < 2) continue;

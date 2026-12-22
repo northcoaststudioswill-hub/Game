@@ -160,6 +160,18 @@ export function faceTextures(def, yl = (y) => y, x = {}) {
       }
       path(g, [...top, ...bot.reverse()]); g.fillStyle = lipC; g.fill();
     }
+    // the lips themselves: a little of their own colour, the upper in shade with its bow, the lower fuller and catching the light
+    {
+      const L0 = f.lips ?? 1, tint = cs(new THREE.Color(def.lip || '#a8705c')), up = [], dn = [], T = op * 0.3, B = op * 0.62;
+      for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, e2 = Math.pow(1 - u * u, 0.8), y = cy(u); up.push([u * mw, y + T * e2 + 0.0043 * L0 * e2 * (1 - 0.24 * Math.exp(-((u / 0.13) ** 2)))]); dn.push([u * mw * 0.92, y - B * e2 - 0.0056 * L0 * Math.pow(1 - u * u, 0.9)]); }
+      const midU = [], midD = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, e2 = Math.pow(1 - u * u, 0.8), y = cy(u); midU.push([u * mw, y + T * e2]); midD.push([u * mw * 0.97, y - B * e2]); }
+      const deep = tint.clone().multiply(new THREE.Color(0.8, 0.66, 0.66));
+      g.save(); g.filter = `blur(${Math.max(0.6, px(0.0007))}px)`;
+      path(g, [...up, ...midU.slice().reverse()]); g.fillStyle = css(deep, 0.5); g.fill(); path(g, [...dn, ...midD.slice().reverse()]); g.fillStyle = css(tint, 0.46); g.fill();
+      g.filter = `blur(${Math.max(0.8, px(0.0011))}px)`; g.fillStyle = 'rgba(255,236,224,0.26)'; g.beginPath(); g.ellipse(X(0.0012), Y(my - B - 0.0029 * L0), px(mw * 0.36), px(0.00105 * L0), 0, 0, 7); g.fill();
+      // the groove under the nose
+      const gy = (my + yl(FACE.noseY)) / 2 - 0.0008; g.fillStyle = shadeS(0.2); g.beginPath(); g.ellipse(X(0), Y(gy), px(0.0016), px(0.0042), 0, 0, 7); g.fill(); g.restore();
+    }
     const ly = my - 0.0105 - op * 0.8, lg = g.createRadialGradient(X(0), Y(ly), 0, X(0), Y(ly), px(0.0085));
     lg.addColorStop(0, shadeS(0.42)); lg.addColorStop(1, shadeS(0));
     g.save(); g.translate(X(0), Y(ly)); g.scale(1, 0.32); g.translate(-X(0), -Y(ly)); g.fillStyle = lg; g.fillRect(X(-0.01), Y(ly) - px(0.01), px(0.02), px(0.02)); g.restore();
