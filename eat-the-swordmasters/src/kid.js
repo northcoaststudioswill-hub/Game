@@ -259,6 +259,8 @@ function grow(K, c, { d, t, E, S }) {
     K.trust += 0.5 + (Q.saved ? 0.3 : 0);
   }
   for (const f of ['fell', 'saved', 'both']) K[f] += Q[f] || 0;
+  // what it did up there it can do down here
+  for (const f of ['slip', 'parry']) K.sk[f] = Math.min(4, K.sk[f] + Math.min(0.5, 0.12 * (Q['n_' + f] || 0)));
   // whose fault is it if somebody who was teaching it is not there any more
   const gone = E.find((k) => (c.lost || []).includes(k));
   const h = habit(K, d, { how: c.how, ate: E.length, spared: S.length, worn: c.worn, time: t, bare: run.bare }, rnd);
@@ -284,7 +286,7 @@ function grow(K, c, { d, t, E, S }) {
     const L = K.age === 1 ? ['sulk', 'itchy', 'glad', 'thinking', 'proud'] : ['glad', 'thinking', 'itchy', 'proud'];
     set(L[(rnd() * L.length) | 0]);
   }
-  for (const f of ['fell', 'saved', 'both', 'first']) delete Q[f];
+  for (const f of ['fell', 'saved', 'both', 'first', 'n_slip', 'n_parry']) delete Q[f];
   K.trust = clamp(K.trust, 0, 10);
   if (K.at >= READY && K.age === 3) tell('duel');
   // nobody asked. It is not going to make a fuss about it

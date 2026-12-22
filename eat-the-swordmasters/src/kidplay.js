@@ -705,6 +705,8 @@ export class Kid {
     this.forget();
     if (this.going && this.here) K.setOut(run);
     this.going = 0;
+    // it cannot be down here and practising up there as well, unless somebody has asked you to look
+    if (this.instead && !(run.seek || []).includes('student') && !run.met.includes('student')) run.met.push('student');
     K.seat(run, this.k);
   }
   install() {
@@ -932,18 +934,20 @@ export class Kid {
   }
   words(dt) {
     const c = this.c,
-      put = (e, x, y, z) => {
+      put = (e, x, y, z, under) => {
         const q = c.proj(x, y, z),
           w = e.offsetWidth;
-        e.style.transform = `translate(${clamp(q[0] - w / 2, 8, innerWidth - w - 8).toFixed(1)}px,${clamp(q[1] - e.offsetHeight, 8, innerHeight - 60).toFixed(1)}px)`; // prettier-ignore
+        e.style.transform = `translate(${clamp(q[0] - w / 2, 8, innerWidth - w - 8).toFixed(1)}px,${clamp(q[1] - (under ? -4 : e.offsetHeight), 8, innerHeight - 60).toFixed(1)}px)`; // prettier-ignore
       };
+    if (c.panel() && c.getMode() === 'shore') return this.mute();
     if (this.sayT > 0) {
       const A = this.sayAt,
         k = (this.L && this.L.at && this.L.at()) || c.sim().kid || (this.A && this.S && this.S.on ? this.A : null),
         q = A || k;
       if ((this.sayT -= dt) <= 0 || !q) $('kd-say').className = '';
-      else
-        put($('kd-say'), q.x, (q.top ? q.top() : [1.35, 2.15, 2.3, 2.8][this.k.age]) + (this.S && this.S.on ? 0.75 : 0.1), q.z);
+      else if (this.S && this.S.on)
+        put($('kd-say'), q.x, 0, q.z + 0.5, 1); // over its head is where its name goes
+      else put($('kd-say'), q.x, (q.top ? q.top() : [1.35, 2.15, 2.3, 2.8][this.k.age]) + 0.1, q.z);
     }
     if (this.sideT > 0) {
       if ((this.sideT -= dt) <= 0) $('kd-side').className = '';
@@ -991,6 +995,11 @@ export class Kid {
   }
   // it went while you were out
   arrived() {
+    // the first line under the name of the place, on the day somebody turns up
+    if (this.k.st === 'asking' && !this.k.said.asked && this.S && this.S.on) {
+      const q = T.ARRIVE[{ taught: 'taught', eaten: 'eaten' }[this.S.S.student] || 'passed'];
+      $('sh-s').textContent = this.k.past.length ? T.ARRIVE.passed.here : q.here;
+    }
     if (!this.left) return;
     const q = this.left;
     this.left = null;

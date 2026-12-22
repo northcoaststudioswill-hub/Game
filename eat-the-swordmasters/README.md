@@ -20,6 +20,9 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/babble.js`: everybody's voice, and lines written out as they are said
 - `src/frame.js`, `src/see.js`: where the fight camera stands, and big bodies opening up in front of whoever is behind them
 - `src/batch.js`, `src/pace.js`: drawing a whole body in three calls; how sharp to draw
+- `src/kid.js`: the student you raise: what it learns from watching you, its ages, moods, lessons, wishes, the last duel and what becomes of it. Rules only
+- `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
+- `src/kidplay.js`: all of that on the page, one object made once in `main.js`; `src/arena.js`: the size of the floor
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -38,6 +41,8 @@ Tests:
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
 - `node test/cost.mjs`: draw calls and milliseconds for fights and a full shore; `node test/voices.mjs`: every voice by analysis; `node test/feel.mjs`: arithmetic
+- `node test/kid.mjs`: two hundred whole lives of a student, every line, and bots who take it along. `lives 40`, `help 24` and `duel 24` print the tables
+- `node test/kidpage.mjs`: the same in the page: arriving, every moment and lesson, hunts together, six last duels, old and broken saves, phones
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:
@@ -46,4 +51,6 @@ Rules the design keeps:
 - The camera is never the player's job.
 - Nothing has a human skeleton.
 - Nothing past the first ending shows before it, except as things people say.
+- The student never blocks you, never kills, never breaks a stance, and never stands on a mark that is not for it. It can only spend a share of the harm you do, so it is worth 10 to 15% of a room to anybody.
+- `MASTERS.kid`, `TECHS.kid` and `LESSONS.kid` exist but do not enumerate, so nothing that lists masters needs to know about them.
 - `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.

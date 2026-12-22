@@ -40,6 +40,11 @@ function first(S, k) {
   tell(S, 'first', { id: k });
   return true;
 }
+// it went right, so it will go right a little more often, starting now
+function better(k, what, odds) {
+  k.run['n_' + what] = (k.run['n_' + what] || 0) + 1;
+  k.q[odds] = Math.min(0.9, k.q[odds] + 0.012);
+}
 const go = (k, st) => ((k.st = st), (k.t = 0));
 
 // you hurt somebody. It was watching
@@ -86,6 +91,7 @@ export function landed(S, e, s) {
   if (e.mk !== k || !e.atk || !e.atk.shape || k.inv > 0 || !up(k)) return;
   if (!S.inShape(e.atk.shape, k.x, k.z, k.r)) {
     if (k.plan === 'slip') {
+      better(k, 'slip', 'dodge');
       tell(S, 'slip', { e });
       first(S, 'slip');
       k.tie = Math.min(1, k.tie + 0.03);
@@ -98,6 +104,7 @@ export function landed(S, e, s) {
     go(k, 'parry');
     k.inv = 0.5;
     if (e.st !== 'broken') e.post = Math.max(e.post, Math.min(e.postMax * 0.94, e.post + 6 + s.dmg * 0.3));
+    better(k, 'parry', 'parry');
     tell(S, 'parry', { e, a });
     first(S, 'parry');
     return;
