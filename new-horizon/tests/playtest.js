@@ -324,6 +324,60 @@ const CHECKS = [
     const r = await p.evaluate(() => [document.body.classList.contains('close'), window.__api.RUN().pace < 0.6]);
     if (r[0]) return 'soft-focus blur still on with less motion';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['Ezra\'s body: momentum, swim, wade, ladder and vault poses, planted feet', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    const kind = () => p.evaluate(() => window.NH_ANIM.bodyKind(window.__G().ezra.m));
+    const calm = () => p.evaluate(() => { const G = window.__G(); G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.slipCd = 99; });
+    const floodTo = (dk, x, want) => p.evaluate(([dk, x, want]) => { const G = window.__G(); let best = 150, bd = 1e9; for (let t = 100; t < 470; t += 0.5) { const d = window.__api.depth(dk, x, t); if (Math.abs(d - want) < bd) { bd = Math.abs(d - want); best = t; } } G.t = best; }, [dk, x, want]);
+    // every frame: is any joint NaN, how fast is he going, and how far does the planted foot travel over the deck
+    await p.evaluate(() => {
+      const R = window.__rec = { on: false, sp: [], slide: 0, body: 0, n: 0, last: null, bad: null }, v = new THREE.Vector3();
+      const tick = () => { requestAnimationFrame(tick); const G = window.__G(), E = G.ezra, m = E.m, par = m.root.parent; if (!par || !m.N) return;
+        const ok = window.NH_ANIM.bodyOK(m); if (ok !== true && !R.bad) R.bad = ok + ' (' + (window.NH_ANIM.bodyKind(m) || 'rig') + ')';
+        if (!R.on) { R.last = null; return; }
+        const sp = Math.hypot(E.vx, E.vz); R.sp.push(sp);
+        const feet = ['ankleL', 'ankleR'].map((n) => { v.setFromMatrixPosition(m.N[n].matrixWorld); par.worldToLocal(v); return [v.x, v.y, v.z]; }), low = feet[0][1] <= feet[1][1] ? 0 : 1, f = feet[low];
+        if (R.last && R.last.low === low && R.last.t !== G.t && sp > 0.5 && Math.abs(E.x - R.last.x) < 0.3 && window.NH_ANIM.bodyKind(m) === R.want) { R.slide += Math.hypot(f[0] - R.last.f[0], f[2] - R.last.f[2]); R.body += Math.hypot(E.x - R.last.x, E.z - R.last.z); R.n++; }
+        R.last = { low, f, t: G.t, x: E.x, z: E.z }; };
+      requestAnimationFrame(tick);
+    });
+    const fails = [];
+    // momentum: he speeds up and slows down over several frames, and still reaches walking speed and stops
+    await FLOOD.tp(p, 12, 10, 'C'); await p.evaluate(() => { window.__G().t = 150; window.__api.CAM.yaw = Math.PI / 2; window.__rec.on = true; });
+    const spd = (f) => p.waitForFunction(f, null, { timeout: 30000 }).catch(() => {});
+    await p.keyboard.down('w'); await spd(() => { const R = window.__rec; return R.sp.length > 8 && R.sp[R.sp.length - 1] > 1.8 && R.sp[R.sp.length - 1] === R.sp[R.sp.length - 3]; });
+    await p.keyboard.up('w'); await spd(() => { const R = window.__rec; return R.sp[R.sp.length - 1] < 0.05 && R.sp[R.sp.length - 2] < 0.05; });
+    const mo = await p.evaluate(() => { const R = window.__rec; R.on = false; const mx = Math.max.apply(null, R.sp), mid = R.sp.filter((s) => s > mx * 0.05 && s < mx * 0.9).length; return [mx, mid, R.sp[R.sp.length - 1]]; });
+    if (!(mo[0] > 1.8)) fails.push('walk speed ' + mo[0].toFixed(2)); if (!(mo[1] >= 2)) fails.push('no acceleration (' + mo[1] + ' in-between frames)'); if (!(mo[2] < 0.05)) fails.push('did not stop (' + mo[2].toFixed(2) + ')');
+    // wading: the action is on, and the planted foot stays put while the body moves past it
+    await FLOOD.tp(p, 35, 10, 'D'); await floodTo('D', 35, 0.8); await p.evaluate(() => { const R = window.__rec; R.sp = []; R.want = 'wade'; R.on = true; window.__api.CAM.yaw = Math.PI / 2; });
+    await p.keyboard.down('w'); for (let i = 0; i < 16; i++) { await calm(); await wait(p, 500); if (await p.evaluate(() => window.__rec.n >= 25)) break; }
+    const wk = await p.evaluate(() => window.__rec.n > 0 ? 'wade' : window.NH_ANIM.bodyKind(window.__G().ezra.m)); await p.keyboard.up('w');
+    const sl = await p.evaluate(() => { const R = window.__rec; R.on = false; return [R.slide, R.body, R.n]; });
+    if (wk !== 'wade') fails.push('wading pose (' + wk + ')');
+    if (!(sl[2] >= 4)) fails.push('no planted-foot samples (' + sl[2] + ')'); else if (!(sl[0] < sl[1] * 0.35)) fails.push('feet slide while wading (' + sl[0].toFixed(2) + ' of ' + sl[1].toFixed(2) + ')');
+    // swimming, under water and at the surface
+    await FLOOD.tp(p, 40, 10, 'D'); await floodTo('D', 40, 2.1); await p.evaluate(() => { window.__api.CAM.yaw = -Math.PI / 2; });
+    await p.keyboard.down('w'); for (let i = 0; i < 12; i++) { await calm(); await p.evaluate(() => { window.__G().ezra.x = 40; }); await wait(p, 500); if (i >= 2 && (await kind()) === 'swim') break; }
+    const sk = await kind(); await p.evaluate(() => { window.__ezUnder = false; }); await calm(); await wait(p, 700); const sk2 = await kind(); await p.keyboard.up('w'); await p.evaluate(() => { window.__ezUnder = null; });
+    if (sk !== 'swim' || sk2 !== 'swim') fails.push('swimming pose (' + sk + ', ' + sk2 + ')');
+    // a hatch ladder: hands on the rungs above him
+    const lad = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra, st = window.__api.STAIRS().find((s) => s.id === 'L-H1'); E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = st.at.D[0]; E.z = st.at.D[1]; G.t = 200; window.__api.showDeck('D'); window.__api.changeDeck(st, 1); return !!G.climb; });
+    if (!lad) fails.push('ladder did not start');
+    else { await p.keyboard.down('w'); await p.waitForFunction(() => { const C = window.__G().climb; return C && C.k > 0.2; }, null, { timeout: 30000 }).catch(() => {});
+      const hd = await p.evaluate(() => { const m = window.__G().ezra.m, par = m.root.parent, v = new THREE.Vector3(); return ['wristL', 'wristR'].map((n) => { v.setFromMatrixPosition(m.N[n].matrixWorld); par.worldToLocal(v); return [v.y - m.root.position.y, v.z]; }); });
+      if (!hd.every((h) => h[0] > 0.8 && h[0] < 1.8 && Math.abs(h[1] - 0.14) < 0.2)) fails.push('hands not on the ladder ' + JSON.stringify(hd.map((h) => h.map((x) => +x.toFixed(2)))));
+      await p.evaluate(() => { const C = window.__G().climb; if (C) C.k = 0.995; }); await p.waitForFunction(() => !window.__G().climb, null, { timeout: 30000 }).catch(() => {}); await p.keyboard.up('w');
+      if (await p.evaluate(() => !!window.__G().climb)) fails.push('ladder did not finish'); }
+    // a vault
+    const v = await p.evaluate(() => { const v = window.__G().vaults[0]; window.__G().t = 200; return [v.dk, v.x0, (v.z0 + v.z1) / 2]; });
+    await FLOOD.tp(p, v[1] - 0.4, v[2], v[0]); await wait(p, 600); await p.keyboard.press(' '); await p.waitForFunction(() => window.NH_ANIM.bodyKind(window.__G().ezra.m) === 'vault', null, { timeout: 8000 }).catch(() => {});
+    const vk = await kind(); await p.evaluate(() => { const V = window.__G().vault; if (V) V.t = 0.97; }); await p.waitForFunction(() => !window.__G().vault, null, { timeout: 20000 }).catch(() => {}); await wait(p, 300);
+    if (vk !== 'vault') fails.push('vault pose (' + vk + ')');
+    const bad = await p.evaluate(() => window.__rec.bad); if (bad) fails.push('NaN joint: ' + bad);
+    if (fails.length) return fails.join(', ');
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

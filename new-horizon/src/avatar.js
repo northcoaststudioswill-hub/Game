@@ -221,8 +221,11 @@
     if (w > 0.5) B.Pelvis.position.lerp(st.pelvisRest, w);
     // keep the head turning toward what Ezra looks at
     if (B.Head && m._lookY) { var hw = wq(B.Head, q1); q3.setFromAxisAngle(v1.set(0, 1, 0), m._lookY * 0.8 * w); var want = q3.multiply(hw), pq2 = wq(B.Head.parent, q2).invert(); B.Head.quaternion.copy(pq2.multiply(want)); }
+    // worn out or hurt, it shows in the captured walk too: the chest sinks forward and the head hangs
+    var tk = Math.min(1, m.tiredK || 0) * w; if (tk > 0.08 && B.Spine1) { m.fig.getWorldQuaternion(q3); v2.set(1, 0, 0).applyQuaternion(q3); bip.updateWorldMatrix(false, true); lean(B.Spine1, v2, 0.2 * tk); lean(B.Head, v2, 0.13 * tk); }
     bip.updateWorldMatrix(false, true);
   }
+  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); }
   // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
   function face(st) {
     var m = st.m, mesh = st.av.mesh, dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences, f = m.face || {};
