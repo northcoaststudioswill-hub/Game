@@ -13,6 +13,8 @@
  *   social[:spot]             join a conversation circle
  *   wander                    stroll between open points on the plaza
  *   patrol                    walk the ring, pausing to look around
+ *   ward                      lie in a cot at the Mender's (rooms/)
+ * social:tavern is mostly indoors: rooms/index.js picks the seat.
  */
 
 import { personOf } from './cast.js';
@@ -46,9 +48,10 @@ export function describe(act) {
   switch (act.kind) {
     case 'home': return 'heading home';
     case 'recharge': return 'drawing wind at the Heartwell';
-    case 'seat': return act.group === 'crate' ? 'keeping to the corner' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
-    case 'stand': return { workbench: 'at the workbench', repair: 'mending an engine', stall: 'minding the stall', post: 'standing watch', lectern: 'reading at the lectern' }[act.group] || 'busy';
-    case 'social': return 'talking with friends';
+    case 'seat': return act.group === 'mendseat' ? 'sitting down for five minutes at the Mender’s' : act.group === 'crate' ? 'keeping to the corner' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
+    case 'stand': return { workbench: 'at the workbench', repair: 'mending an engine', stall: 'minding the stall', post: 'standing watch', mendbench: 'working late at the Mender’s', lectern: 'reading at the lectern' }[act.group] || 'busy';
+    case 'social': return act.group === 'tavern' ? 'at The Slack Spring' : 'talking with friends';
+    case 'ward': return 'resting at the Mender’s';
     case 'wander': return 'taking a walk';
     case 'patrol': return 'on patrol';
     case 'ritual': return 'gathered at the Heartwell';

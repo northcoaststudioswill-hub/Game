@@ -17,13 +17,13 @@ const near = (G, list) => list.sort((a, b) => a.pos.distanceToSquared(G.player.p
 const WHERE = {
   wind: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
   gauge: () => [0, 3.6],
-  rest: (G) => (G.hour >= 17.5 || G.hour < 5 ? G.home.door.stand : null),
+  rest: (G) => (G.hour >= 17.5 || G.hour < 5 ? G.rooms.home.bed.approach : null),
 };
 
 const GOALS = [
   { id: 'wind', short: 'Wind your spring', text: (k) => `Sit on a brass stool to wind your spring (${k.act}).`, test: (G) => G.player.state === 'seated' && G.player.seat?.group === 'stool' },
   { id: 'gauge', short: 'Read the gauge', text: (k) => `Read the gauge on the Heartwell’s south face (${k.act}).` },
-  { id: 'rest', short: 'Go home and rest', text: (k, G) => (G.hour >= 17.5 || G.hour < 5 ? `Go home to Rookery Row and rest (${k.act}).` : 'After 17:30, go home and rest. Until then the day is yours.') },
+  { id: 'rest', short: 'Go home and rest', text: (k, G) => (G.hour >= 17.5 || G.hour < 5 ? G.room?.id === 'home' ? `Sit down on the bed (${k.act}).` : `Go home to Rookery Row and rest (${k.act}).` : 'After 17:30, go home and rest. Until then the day is yours.') },
 ];
 
 export class Guide {

@@ -236,6 +236,7 @@ export class Campaign {
 
   /** A standing place for a scene: 'records:2' is the third place outside the Hall of Records. */
   spot(id) {
+    const indoors = this.G.rooms?.spot(id); if (indoors) return indoors; // 'slack:n' in the tavern, 'ward:n' at the Mender's (rooms/)
     if (this.slots.has(id)) return this.slots.get(id);
     const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
     const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
@@ -396,7 +397,7 @@ export class Campaign {
   /** At the door in the evening: the letter, and how long to sleep. False if there is nothing to ask. */
   rest() {
     const G = this.G, S = this.S, day = G.day, next = nextDayAfter(day);
-    const L = LETTERS[day] && G.hour >= 15 ? LETTERS[day](S, this) : null;
+    const L = G.rooms.letter(); // once; after that it's on her wall
     const left = this.current().filter((b) => b.main && lastDay(b) === day), later = this.current().filter((b) => b.main && lastDay(b) > day);
     if (!L && next <= day + 1 && !left.length) return false;
     const lines = [];
@@ -409,7 +410,7 @@ export class Campaign {
     const opts = [];
     if (next > day + 1) opts.push([`Let the days go by, until day ${next}: ${DAYS[next].next}`, () => this._chooseStance(next)]);
     opts.push(['Sleep until morning', () => { G.closeDialog(); G.sleep(false); }], ['Not yet', () => G.closeDialog()]);
-    G.panel('Rookery Row', `The evening of day ${day}`, lines.join('') || '<p>The kettle, the chair, the other chair.</p>', opts);
+    G.panel(G.room?.id === 'home' ? 'Your room' : 'Rookery Row', `The evening of day ${day}`, lines.join('') || '<p>The kettle, the chair, the other chair.</p>', opts);
     return true;
   }
   _chooseStance(to) {
@@ -510,7 +511,7 @@ export class Campaign {
     const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => today(a) - today(b));
     const b = list[0] || all.filter((x) => x.main && x.hours && h < x.hours[0])[0];
     if (!b) {
-      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.home.door.outside };
+      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.rooms.home.bed.approach };
       return { text: 'The rest of the day is yours. Home to Rookery Row by dark.', pos: null };
     }
     const w = this.whoKey(b), c = w && this.c(w);

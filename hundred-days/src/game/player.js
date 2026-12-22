@@ -158,7 +158,8 @@ export class FollowCam {
     this.run += ((auto && auto.moving === 2 ? 1 : 0) - this.run) * ease(1.8, dt);
     this._auto(dt, auto);
 
-    const dist = this.zoomed * (1 + 0.14 * this.run);
+    const room = this.world.roomAt(focus.x, focus.z); // less of a run-up indoors
+    const dist = Math.min(this.zoomed * (1 + 0.14 * this.run), room ? room.camDist : 99);
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
     this._place(dt, this._focus.copy(focus), this.yaw, this.pitch, dist, 0.3, side, snap);
   }

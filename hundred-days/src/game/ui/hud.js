@@ -23,7 +23,7 @@ export class Hud {
     if (line) this.goals[slot] = { line, pos }; else delete this.goals[slot];
   }
   get current() { return this.goals.main || this.goals.guide || null; }
-  _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(p.pos || p); }
+  _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(this.game.lead ? this.game.lead(p.pos || p) : p.pos || p); }
 
   /** o: { day, clock, reserve, bonus, energy, cap, satchel (html), known, prompt, touch, running } */
   draw(o) {
@@ -62,8 +62,8 @@ export class Hud {
     const at = g?.pos ? this._where(g.pos) : null, arrow = $('#objective i'), far = $('#objective small');
     arrow.classList.toggle('dot', !at);
     if (at) {
-      const d = Math.hypot(at.x - P.pos.x, at.z - P.pos.z), a = Math.atan2(at.x - P.pos.x, at.z - P.pos.z) - (G.cam.yaw + Math.PI);
-      arrow.style.transform = `rotate(${(-a).toFixed(2)}rad)`; text(far, d > 4 ? `${Math.round(d)} m` : 'here');
+      const real = typeof g.pos === 'function' ? g.pos() : g.pos, d = Math.hypot(at.x - P.pos.x, at.z - P.pos.z), far_ = !real || Array.isArray(real) || !G.gap ? d : G.gap(P.pos, real.pos || real), a = Math.atan2(at.x - P.pos.x, at.z - P.pos.z) - (G.cam.yaw + Math.PI);
+      arrow.style.transform = `rotate(${(-a).toFixed(2)}rad)`; text(far, far_ > 4 ? `${Math.round(far_)} m` : 'here'); // through the door, if there's one between
       this.goal.position.set(at.x, (at.y > 0.5 ? at.y : 0) + 2.15, at.z);
       this.goal.visible = d > 3 && !iconNear(at, 1.4, this.goal); this.goal.userData.dim = this.t.objective > 0 ? 0.95 : 0.6;
       if (this.t.objective > 0 && d > 6 && playing) G.arrows.put('goal', 'goal', this.goal.position, '');

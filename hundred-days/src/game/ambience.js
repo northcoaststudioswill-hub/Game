@@ -116,9 +116,9 @@ export class Ambience {
   }
 
   /** sky, camera, bodies: [Player, ...Citizens]; day, hour, rain, snow; low: no shadow map this frame. */
-  update({ sky, camera, bodies, day, hour, rain, snow, reserve, low, px = 800 }) {
+  update({ sky, camera, bodies, day, hour, rain, snow, reserve, low, indoors = false, px = 800 }) {
     AIR.uPx.value = px;
-    const D = sky.sunDir, flat = Math.hypot(D.x, D.z) || 1, cast = low ? Math.min(0.42, sky.sun.intensity * 0.16) : 0;
+    const D = sky.sunDir, flat = Math.hypot(D.x, D.z) || 1, cast = low && !indoors ? Math.min(0.42, sky.sun.intensity * 0.16) : 0;
     this.contact.material.uniforms.uCast.value.set(-D.x / flat, -D.z / flat, cast > 0.01 ? Math.min(3.6, 1.6 * flat / D.y) : 0, cast); this._n = (this._n || 0) + 1;
     AIR.uTime.value = (performance.now() / 1000) % 3600;
     const k = 1 / Math.PI;

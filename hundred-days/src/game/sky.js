@@ -337,6 +337,8 @@ export class Sky {
     }
   }
 
+  /** Back from somewhere else: the shadows are drawn afresh, whatever their timetable. */
+  relight() { this._laidHour = undefined; this._odd = false; this.sun.shadow.needsUpdate = true; }
   /** Low: redraw when the sun has moved half a second's worth, or the player nears the edge of the fine square. */
   _relay(sh, focus) {
     const far = Math.hypot(focus.x - this._laid.x, focus.z - this._laid.z) > 3, late = this._laidHour === undefined || Math.abs(this._hour - this._laidHour) > 0.022;

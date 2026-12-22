@@ -38,7 +38,7 @@ export class Dialogue {
 
   /** Someone says something. The whole line is in the page at once; only its ink comes in time. */
   speak(text) {
-    this.text = text; const line = `“${text}”`; this.line = line; this.n = 0; this.acc = 0; this.said = 0;
+    this.text = text; const line = `“${text}”`; this.line = line; this.n = 0; this.acc = 0;
     this.speech.innerHTML = '<span></span><span class="ghost"></span>';
     this.speech.lastChild.textContent = line; this.speech.scrollTop = 0;
     this.typing = true; this.el.classList.add('typing');
@@ -46,10 +46,11 @@ export class Dialogue {
     const cam = this.ui.talkcam, asked = this.asked; this.asked = false;
     this.wait = asked ? 0.75 : 0.25; this.shotT = 0; this.reacted = line.length < 110;
     if (cam.on && this.d?.c) cam.cut(asked ? 'answer' : 'single');
-    if (prefs.speech === 'instant') this.finish();
+    if (prefs.speech === 'instant') { this.finish(); const c = this.d?.speaker || this.d?.c; if (c) this.game.sound.voice(c.dna.seed, 3 + text.length / 25, 0.055, { force: true }); }
   }
   finish() {
     if (!this.typing) return;
+    if (this.n < this.line.length) this.game.sound.hush();
     this.typing = false; this.el.classList.remove('typing'); this.speech.firstChild.textContent = this.line; if (this.speech.lastChild !== this.speech.firstChild) this.speech.lastChild.remove();
     const d = this.game.dialog; if (d?.c) d.talkT = Math.min(d.talkT ?? 0, 0.7);
   }
@@ -86,7 +87,7 @@ export class Dialogue {
       this.acc += dt * CPS; const was = this.n;
       while (this.acc >= 1 && this.n < this.line.length) { const ch = this.line[this.n++]; this.acc -= '.?!…'.includes(ch) ? 11 : ',;:'.includes(ch) ? 5 : 1; }
       if (this.n !== was) { this.speech.firstChild.textContent = this.line.slice(0, this.n); this.speech.lastChild.textContent = this.line.slice(this.n); }
-      if (this.n >= this.said) { this.said = this.n + 13 + Math.random() * 7; this.game.sound.voice((d.speaker || d.c).dna.seed, 2 + Math.floor(Math.random() * 2), 0.05); }
+      if (this.n !== was) this.game.sound.speak(d.speaker || d.c, this.line, this.n);
       d.talkT = Math.max(0.5, (this.line.length - this.n) / CPS);
       // a long speech: once, look at who is listening
       if (!this.reacted && this.n > this.line.length * 0.5 && this.line.length - this.n > 40) { this.reacted = true; cam.cut('answer'); this.shotT = 0; }

@@ -26,13 +26,15 @@ export class Menu {
     cycle('#speechMode', 'Speech', 'speech', [['typed', 'at reading pace'], ['instant', 'all at once']]);
     cycle('#motionMode', 'Interface motion', 'motion', [['auto', 'as the system asks'], ['reduced', 'reduced'], ['full', 'full']]);
     cycle('#hudMode', 'Heads-up display', 'hud', [['quiet', 'quiet'], ['always', 'always shown']]);
-    // volume: left and right on the pad, a drag with the mouse
-    const vol = $('#volume'), S = () => game.sound, show = () => { if (!S()) return; vol.innerHTML = `<span>Volume<i class="sr">: </i></span><em><u style="width:${S().volume * 100}%"></u></em><b>${Math.round(S().volume * 100)}%</b>`; };
-    this.showVolume = show;
-    vol._step = (d) => { S().setVolume(Math.round((S().volume + d * 0.1) * 10) / 10); show(); };
-    vol.onclick = () => {};
-    const drag = (e) => { const r = vol.querySelector('em').getBoundingClientRect(); if (e.clientX > r.left - 12) { S().setVolume(Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 20) / 20); show(); } };
-    vol.addEventListener('pointerdown', (e) => { drag(e); vol.setPointerCapture(e.pointerId); }); vol.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); });
+    // volumes: left and right on the pad, a drag with the mouse
+    const shows = [['#volume', 'Volume', 'volume', 'setVolume'], ['#volMusic', 'Music', 'music', 'setMusic'], ['#volFx', 'Effects and voices', 'effects', 'setEffects']].map(([id, label, key, set]) => {
+      const vol = $(id), S = () => game.sound, show = () => { if (!S()) return; const p = Math.round(S()[key] * 100); vol.innerHTML = `<span>${label}<i class="sr">: </i></span><em><u style="width:${p}%"></u></em><b>${p}%</b>`; };
+      vol._step = (d) => { S()[set](Math.round((S()[key] + d * 0.1) * 10) / 10); show(); };
+      vol.onclick = () => {};
+      const drag = (e) => { const r = vol.querySelector('em').getBoundingClientRect(); if (e.clientX > r.left - 12) { S()[set](Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 20) / 20); show(); } };
+      vol.addEventListener('pointerdown', (e) => { drag(e); vol.setPointerCapture(e.pointerId); }); vol.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); }); return show;
+    });
+    this.showVolume = () => shows.forEach((f) => f());
   }
   get isOpen() { return !this.el.hidden; }
   get title() { return this.isOpen && this.el.dataset.mode === 'title'; }

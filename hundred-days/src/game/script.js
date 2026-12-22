@@ -9,6 +9,7 @@
  *   after    beats that must be finished (or missed) first
  *   until    the last day it can still be done; by default, the day before the next played day
  *   miss     what becomes true if it never was
+ *   spots    'gauge', 'mender:1' … are places on the plaza (campaign.js spot); 'slack:n' and 'ward:n' are indoors (rooms/)
  * A scene is a list of nodes
  *   'text' or [speaker, 'text', button]   someone speaks (the default speaker is `who`)
  *   ['-', 'text', button]                 narration
@@ -107,8 +108,8 @@ export const BEATS = [
   },
   { id: 'crank', day: 2, main: true, after: ['queue'], place: 'crank', goal: 'Take a shift at the public crank, on the east side of the Heartwell.', test: (S, C) => !C.G.action.enabled || C.G.action.rhythm.shifts > 0, done: 'Forty people go home ticking. Nobody thanks you. One of them nods.' },
   {
-    id: 'spring', day: 2, eve: true, who: 'dmitri', spot: 'tavern:0', cast: { perrin: 'tavern:1', odile: 'tavern:2', brann: 'tavern:3' }, hours: [17.5, 22], label: 'Evening, Dmitri',
-    goal: 'They’re talking about it at The Slack Spring this evening.',
+    id: 'spring', day: 2, eve: true, who: 'dmitri', spot: 'slack:0', cast: { perrin: 'slack:1', odile: 'slack:2', brann: 'slack:3' }, hours: [17.5, 22], label: 'Evening, Dmitri',
+    goal: 'They’re talking about it in The Slack Spring this evening, at the table by the fire.',
     scene: [
       ['dmitri', 'Here’s the Post! Settle something. I’m running a book on the last day. Perrin’s got a shilling on the ninety-ninth.', 'Why the ninety-ninth?'],
       ['perrin', 'Everything’s always a bit less than it says on the tin, friend. Professional knowledge.', 'And you, Odile?'],
@@ -218,8 +219,8 @@ export const BEATS = [
     ],
   },
   {
-    id: 'envelope2', day: 18, main: true, after: ['envelope'], when: (S) => S.envelope === 'held', who: 'rosamund', spot: 'tavern:0', hours: [15.5, 20.5], label: 'A letter. From next door',
-    goal: 'Take Lunet’s letter to Rosamund. They’re up from four, at The Slack Spring.',
+    id: 'envelope2', day: 18, main: true, after: ['envelope'], when: (S) => S.envelope === 'held', who: 'rosamund', spot: 'slack:6', hours: [15.5, 20.5], label: 'A letter. From next door',
+    goal: 'Take Lunet’s letter to Rosamund. They’re up from four, at the bar in The Slack Spring.',
     scene: [
       { do: 'give' },
       ['rosamund', 'From Lunet? My Lunet?', 'Your Lunet.'],
@@ -510,7 +511,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'forFen', day: 66, main: true, until: 79, after: ['pencil'], when: (S) => S.kesh === 'unsent', who: 'fen', spot: 'mender', hours: [6, 21], label: 'I’ve something from Kesh',
+    id: 'forFen', day: 66, main: true, until: 79, after: ['pencil'], when: (S) => S.kesh === 'unsent', who: 'fen', spot: 'ward:3', hours: [6, 21], label: 'I’ve something from Kesh',
     goal: 'Take Kesh’s letter to Fen, at the Mender’s.',
     scene: [
       ['fen', 'From Kesh? Is it the stairs? Is it the hip? Give me one minute, I’ll get my —'],
@@ -533,8 +534,8 @@ export const BEATS = [
   },
   { id: 'effects', day: 72, main: true, until: 79, after: ['box'], when: (S) => !!S.lost && !S.missed?.box, goal: (S, C) => `Take what ${C.first(S.lost)} left to ${C.effectsLeft().map((k) => C.first(k)).join(' and ')}.`, pos: (S, C) => C.c(C.effectsLeft()[0])?.pos, test: (S, C) => !C.effectsLeft().length },
   {
-    id: 'mender', day: 72, main: true, when: (S) => !S.lost, who: 'quill', spot: 'mender', hours: [6, 20], label: 'What’s happened?',
-    goal: 'Go with Quill to the Mender’s.',
+    id: 'mender', day: 72, main: true, when: (S) => !S.lost, who: 'quill', spot: 'ward:1', cast: { fen: 'ward:0' }, hours: [6, 20], label: 'What’s happened?',
+    goal: 'Go with Quill to the Mender’s, and in.',
     scene: [
       ['quill', 'It’s Fen. They sat down and they didn’t get up. I’ve got the key. I’ve never done it on someone I’m related to.', 'Quarter turns.'],
       ['quill', 'And hum if I’m nervous. I know. They taught me. …Will you hold their other hand? It’s supposed to help. I don’t know if it’s supposed to help them or me.', '…'],
@@ -594,10 +595,11 @@ export const BEATS = [
     ],
   },
   {
-    id: 'lastorders', day: 99, eve: true, who: (S, C) => C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), spot: 'tavern:0', cast: { perrin: 'tavern:1', odile: 'tavern:2', brann: 'tavern:3', ione: 'tavern:4', penwick: 'tavern:5' }, hours: [16.5, 23], label: 'Is it always this loud?',
+    id: 'lastorders', day: 99, eve: true, who: (S, C) => C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), spot: 'slack:0', cast: { perrin: 'slack:1', odile: 'slack:2', brann: 'slack:3', ione: 'slack:4', penwick: 'slack:5' }, hours: [16.5, 23], label: 'Is it always this loud?',
     goal: 'Everybody’s at The Slack Spring tonight.',
     scene: [
       (S, C) => [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), 'We’re settling up the book. Turns out everyone put their money on “longer”. Every last one of them. It’s a terrible market, there’s nobody to take it off.', '…'],
+      (S, C) => { const b = C.G.rooms.S.bet; return b && [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), b.on === 'longer' ? `First one on it was the Post, mind. Day ${b.day}. ${b.day < 60 ? 'There wasn’t even a column.' : 'Well. First one to write it neatly.'}` : `There was a ha’penny on the hundredth, from the Post. Day ${b.day}. Somebody’s rubbed it out and moved it over. Nobody’s owning up.`, '…']; },
       (S, C) => [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), 'So. Tomorrow night. You’ll be standing with somebody. Who’s it to be?'],
       (S, C) => ({ choose: [...C.closest(4).map((k) => [C.name(k), [['-', `You say ${C.first(k)}’s name, and nobody is surprised, and somebody buys you a drink.`]], { with: k }, { trust: { [k]: 1 } }]), ['Whoever’s on their own.', [['-', 'Somebody buys you a drink. Then somebody else does.']], { with: 'anyone' }]] }),
     ],

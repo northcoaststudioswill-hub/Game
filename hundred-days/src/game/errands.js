@@ -303,7 +303,7 @@ export class Errands {
 
   _startQuarrel() {
     const G = this.game;
-    const cand = G.citizens.filter((c) => c.awake && !c.busy && !c.chatWith && ['social', 'idle', 'walk'].includes(c.state) && c.pos.length() > 4.5);
+    const cand = G.citizens.filter((c) => c.awake && !G.world.roomAt(c.pos.x, c.pos.z) && !c.busy && !c.chatWith && ['social', 'idle', 'walk'].includes(c.state) && c.pos.length() > 4.5);
     if (cand.length < 2) return false;
     // two people close to each other, preferably in the same circle
     let best = null, bd = 1e9;
@@ -461,6 +461,7 @@ export class Errands {
 }
 
 export function placeName(p) {
+  if (p.x > 500) return 'one of the tables indoors'; // rooms/
   const r = Math.hypot(p.x, p.z);
   if (r < 5.5) return 'the Heartwell';
   if (r < 11) return 'the benches';

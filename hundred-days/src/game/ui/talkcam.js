@@ -45,7 +45,7 @@ export class TalkCam {
     const W = this.game.world, cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp;
     const room = W.rayLimit(from, dx, dy, dz, dist, 0.22); let pen = (dist - room) * 2.2;
     const cam = this.tmp.set(from.x + dx * room, 0, from.z + dz * room), len = Math.hypot(dx, dz) * room;
-    for (const o of W.obstacles) { const vx = o.x - from.x, vz = o.z - from.z, t = (vx * dx + vz * dz) / Math.max(1e-3, Math.hypot(dx, dz)); if (t > 0 && t < len + 0.3) { const off = Math.abs(vx * dz - vz * dx) / Math.max(1e-3, Math.hypot(dx, dz)) - (o.r || 0); if (off < 0.15) pen += o.bench ? 0.15 : 0.5; } }
+    for (const o of W.space(from).obstacles) { const vx = o.x - from.x, vz = o.z - from.z, t = (vx * dx + vz * dz) / Math.max(1e-3, Math.hypot(dx, dz)); if (t > 0 && t < len + 0.3) { const off = Math.abs(vx * dz - vz * dx) / Math.max(1e-3, Math.hypot(dx, dz)) - (o.r || 0); if (off < 0.15) pen += o.bench ? 0.15 : 0.5; } }
     for (const o of this.game.citizens) {
       if (skip.includes(o) || !o.awake) continue;
       const vx = o.pos.x - from.x, vz = o.pos.z - from.z, h = Math.max(1e-3, Math.hypot(dx, dz)), t = (vx * dx + vz * dz) / h;
@@ -62,17 +62,18 @@ export class TalkCam {
     const toO = Math.atan2(O.x - S.x, O.z - S.z), gap = Math.hypot(O.x - S.x, O.z - S.z), dy = O.y - S.y;
     // someone at a stall or on a bench only turns as far as their neck does
     const B = subject.body, faceYaw = subject === P || c.c.state === 'chat' ? toO : B.yaw + Math.max(-1.2, Math.min(1.2, wrap(toO - B.yaw))), head = subject.body.char.M.headH, tall = innerHeight > innerWidth;
+    const lying = !talkTo && c.c.state === 'bed'; // somebody in a cot is looked down at
     const over = c.shot !== 'single', fov = over ? (tall ? 44 : 32) : tall ? 38 : 27, free = this.free.bottom - this.free.top;
     // how much of the free height the face takes decides the distance
     let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : 0.5));
-    dist = over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
+    dist = lying ? 1.45 : over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
     const angles = over ? [0.3, 0.38, 0.24, 0.5, 0.7] : [0.42, 0.55, 0.3, 0.75, 0.18];
     const sides = c.side ? [c.side] : [1, -1]; let best = null;
     const off = wrap(faceYaw - toO), swung = Math.abs(off) > 0.5 && c.shot === 'single' ? [off * 0.8, off, off * 0.55] : []; // half turned away: come round to where the face is
     for (const s of sides) for (const [i, a] of [...angles, ...swung].entries()) {
       // on the answer the same side of the line is the other hand
       const yaw = toO + (i < angles.length ? a * s * (talkTo ? -1 : 1) : a);
-      const pitch = Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.1 : 0.02)));
+      const pitch = lying ? 0.72 : Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.1 : 0.02)));
       const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += Math.min(i, 5) * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.6) * 1.6 + (s === 1 ? 0 : 0.02);
       if (!best || r.pen < best.pen) best = { ...r, yaw, pitch, s, a, dist };
     }
@@ -122,7 +123,7 @@ export class TalkCam {
     const L = this.pos, len = Math.hypot(f.x - L.x, f.z - L.z) || 1, ux = (f.x - L.x) / len, uz = (f.z - L.z) / len;
     for (const o of G.citizens) { if (o === p.subject || o === p.other || !o.awake) continue; const x = o.pos.x - L.x, z = o.pos.z - L.z, t = x * ux + z * uz; if (t > -0.4 && t < len + 0.1 && Math.abs(x * uz - z * ux) < 0.42) this.blockers.add(o); }
     // and her own shoulder, if there is no room for it
-    this.hideSelf = p.subject !== G.player && (c.shot === 'single' ? this._inWay(G.player.pos, L, ux, uz, len) : Math.hypot(G.player.pos.x - L.x, G.player.pos.z - L.z) < 0.34);
+    this.hideSelf = p.subject !== G.player && (c.shot === 'single' || c.c.state === 'seated' ? this._inWay(G.player.pos, L, ux, uz, len) : Math.hypot(G.player.pos.x - L.x, G.player.pos.z - L.z) < 0.34);
     this.hideThem = p.subject === G.player && Math.hypot(c.c.pos.x - L.x, c.c.pos.z - L.z) < 0.34;
     G.world.updateFades(dt, L, f, c.fadeFor !== p); c.fadeFor = p;
     return f;

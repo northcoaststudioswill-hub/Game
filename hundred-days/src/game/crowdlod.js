@@ -164,8 +164,8 @@ export function updateScene(scene) {
  * (three.js groups by material instead; with a handful of materials the changes cost less than the overdraw.) City
  * chunks all sit at the origin, so they are measured to their box, once a frame.
  */
-const from = new THREE.Vector3();
-const near = (o) => { const b = o.geometry.boundingBox, e = o.matrixWorld.elements; return b && !o.isSkinnedMesh && e[12] === 0 && e[14] === 0 ? b.distanceToPoint(from) : Math.hypot(e[12] - from.x, e[13] - from.y, e[14] - from.z); };
+const from = new THREE.Vector3(), at = new THREE.Vector3();
+const near = (o) => { const b = o.geometry.boundingBox, e = o.matrixWorld.elements; return b && !o.isSkinnedMesh && e[0] === 1 && e[5] === 1 ? b.distanceToPoint(at.set(from.x - e[12], from.y - e[13], from.z - e[14])) : Math.hypot(e[12] - from.x, e[13] - from.y, e[14] - from.z); };
 let stamp = 0; const seen = new WeakMap();
 /** Call before each frame is drawn. */
 export function sortFrom(camera) { from.copy(camera.position); stamp++; }

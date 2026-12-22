@@ -19,6 +19,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game
 const VIEWS = {
   plaza: [3, 10, 3, 13, 0.25, 0.16, 5], overlook: [3, 10, 3, 13, 2.4, 0.6, 9], street: [3, 10, 22, 0, 1.4, 0.1, 4.6],
   talk: [3, 10, 3, 13, 0.25, 0.16, 5, 1], night: [3, 21.6, 3, 13, 0.25, 0.16, 5], rain: ['rain', 0, 3, 13, 0.25, 0.16, 5],
+  tavern: [12, 20.5, 'tavern'], attic: [12, 11, 'home'], window: [12, 17, 'home', 0, Math.PI], // looking out of her window, which shows a picture of the plaza
 };
 /* runs in the page before anything else */
 function inject() {
@@ -54,7 +55,8 @@ function lib() {
     else { G.hour = h; if (G.day !== day) G.day = day; __api.startDay(false); }
     G.post.render = () => {}; // only the last frames are drawn
     let q = Math.random; let s = 7; Math.random = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    __step(90); G.player.body.pos.set(x, 0, z); G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.dist = dist; G.cam.cur = null;
+    __step(90); const room = typeof x === 'string' && G.rooms[x]; if (typeof x === 'string' && !room) throw new Error('no such room'); if (room) { G.rooms.put(room); if (yaw) G.cam.yaw = yaw; __step(150); Math.random = q; delete G.post.render; __step(12); return; }
+    G.player.body.pos.set(x, 0, z); G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.dist = dist; G.cam.cur = null;
     if (chat) { const c = G.citizens.filter((c) => c.awake && !c.busy && c.state !== 'rundown').sort((a, b) => a.pos.distanceTo(G.player.pos) - b.pos.distanceTo(G.player.pos))[0]; G.player.body.pos.copy(c.pos).x += 1.1; __api.openChat(c); }
     __step(150); Math.random = q; delete G.post.render; __step(2);
   };
@@ -65,7 +67,7 @@ function lib() {
   const rt = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, depthBuffer: true });
   P.count = (detail) => { // layers and texture reads, scene then each post pass
     const post = G.post, V = r.getDrawingBufferSize(new THREE.Vector2()), out = { passes: {} }, auto = r.shadowMap.autoUpdate;
-    out.draws = out.tris = 0; const shot = () => { const p = G.post.render; G.post.render = function (...a) { p.apply(this, a); out.draws += r.info.render.calls / 4; out.tris += r.info.render.triangles / 4; }; __step(4); delete G.post.render; }; shot(); // four real frames: shadow maps may take turns
+    out.draws = out.tris = 0; const N = G.rooms?.shown ? 15 : 4, shot = () => { const p = G.post.render; G.post.render = function (...a) { p.apply(this, a); out.draws += r.info.render.calls / N; out.tris += r.info.render.triangles / N; }; const V = G.rooms?.view, take = V?.take; let extra = 0; if (take) V.take = function (...a) { r.info.autoReset = false; r.info.reset(); take.apply(this, a); extra++; out.view = [r.info.render.calls, r.info.render.triangles]; }; __step(N); if (take) { delete V.take; out.views = extra / N; } delete G.post.render; }; shot(); // four real frames: shadow maps may take turns
     { const ry = r.shadowMap.enabled; r.info.reset(); r.shadowMap.autoUpdate = false; const h = G.world.heart.light.shadow, n = h.needsUpdate, sn = G.sky.sun.shadow.needsUpdate; h.needsUpdate = false; G.sky.sun.shadow.needsUpdate = false; r.setRenderTarget(post.t ? post.t.scene : null); r.render(G.scene, G.camera); out.sceneDraws = r.info.render.calls; out.sceneTris = r.info.render.triangles; r.setRenderTarget(null); h.needsUpdate = n; G.sky.sun.shadow.needsUpdate = sn; r.shadowMap.enabled = ry; }
     r.shadowMap.autoUpdate = false;
     const keep = [...mats()].map((m) => [m, m.blending, m.blendSrc, m.blendDst, m.blendEquation, m.blendSrcAlpha, m.blendDstAlpha, m.alphaToCoverage, m.premultipliedAlpha]);
@@ -152,7 +154,7 @@ function lib() {
       if (only && !only.includes(name)) continue;
       await page.evaluate((v) => __perf.view(v), v); const c = await page.evaluate((d) => __perf.count(d), !!process.env.DETAIL); c.near = await page.evaluate('__perf.near()'); c.soft = await page.evaluate('__perf.soft()'); await page.evaluate('__perf.leave()');
       out[level][name] = c;
-      console.log(`${name.padEnd(9)} ${level.padEnd(9)} ${String(Math.round(c.draws)).padStart(4)}  ${f(c.tris / 1e3, 0).padStart(5)} (${f(c.sceneTris / 1e3, 0).padStart(4)})     ${f(c.layers, 2)}    ${f(c.reads)} + ${f(c.postReads)}`.padEnd(80) + `${f(c.soft, 0).padStart(5)}     ${c.near.join(' ')}`);
+      console.log(`${name.padEnd(9)} ${level.padEnd(9)} ${String(Math.round(c.draws)).padStart(4)}  ${f(c.tris / 1e3, 0).padStart(5)} (${f(c.sceneTris / 1e3, 0).padStart(4)})     ${f(c.layers, 2)}    ${f(c.reads)} + ${f(c.postReads)}`.padEnd(80) + `${f(c.soft, 0).padStart(5)}     ${c.near.join(' ')}${c.view ? `   + window picture ${c.view[0]} draws, ${f(c.view[1] / 1e3, 0)}K, every ${f(1 / c.views, 0)} frames` : ''}`);
       if (process.env.DETAIL) console.log('    ' + JSON.stringify(c.passes) + '\n    layers x reads each: ' + JSON.stringify(c.kinds));
     }
     const m = (out[level].memory = await page.evaluate('__perf.memory()')); console.log(`memory    ${level.padEnd(9)} geometry ${f(m.geometryMB)} MB, textures ${f(m.textureMB)} MB, render targets ${f(m.targetMB)} MB at 640x400`);
