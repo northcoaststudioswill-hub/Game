@@ -10,7 +10,8 @@
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
   let lookX = 0, lookY = 0, padPrev = []; const stickNav = { dir: null, next: 0 };
   const now = () => performance.now() / 1000;
-  I.press = n => { press[n] = now(); };
+  let hush = 0; I.hush = s => { hush = now() + s; };   // a talk has just ended: the press that was hurrying it along does not start it over
+  I.press = n => { if (n === 'interact' && now() < hush) return; press[n] = now(); };
   I.take = n => { if (press[n] !== undefined && now() - press[n] <= 0.25) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
   const KEY = { Digit1: 'paint1', Digit2: 'paint2', Digit3: 'paint3', KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', KeyQ: 'paint', Escape: 'pause' };
@@ -30,7 +31,7 @@
       if (HOLD[e.code]) I.held[HOLD[e.code]] = true;
       if (/^paint\d$/.test(KEY[e.code] || '')) { const i = +KEY[e.code].slice(5) - 1; if (S.paint && S.paint.list[i]) { S.paint.i = i; S.paint.show(); S.audio.sfx('ui'); } return; }   // 1, 2, 3: choose a paint
       if (e.code === 'Escape' && I.noteEsc) I.noteEsc();
-      if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else S.ui.key('any');
+      if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else if (!/^(Key[WASD]|Arrow|Shift|Control|Alt|Meta)/.test(e.code)) S.ui.key('any');   /* any key goes on, but not the ones her fingers rest on */
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; if (HOLD[e.code]) I.held[HOLD[e.code]] = false; });
@@ -76,8 +77,8 @@
     const canLock = () => S.settings.mouseLock !== false && !I.noLock && !I.touch && !!stage.requestPointerLock && !S.ui.blocking() && document.getElementById('title').hidden && !(S.test && S.test.fast);
     let want = false, freeing = false, escT = 0;
     function mouseBtn(b, down) {
-      if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
-      else if (b === 2) { I.held.bow = I.mBow = down; if (down && !S.ui.blocking()) I.press('bow'); }
+      if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking() && !S.ui.remark()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
+      else if (b === 2) { I.held.bow = I.mBow = down; if (down && (!S.ui.blocking() || S.ui.remark())) I.press('bow'); }
     }
     document.addEventListener('mousemove', e => { if (!lockOn()) return; const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
     document.addEventListener('pointerlockchange', () => {
@@ -104,7 +105,7 @@
     let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
     if (I.freeMouse && S.ui.navActive && S.ui.navActive()) I.freeMouse();
-    { const cue = I.toldLock && !document.pointerLockElement && I.device === 'keys' && !I.touch && !I.noLock && S.settings.mouseLock !== false
+    { const cue = !!I.toldLock && !document.pointerLockElement && I.device === 'keys' && !I.touch && !I.noLock && S.settings.mouseLock !== false
         && document.getElementById('title').hidden && !S.ui.blocking() && !S.paused;   // the mouse was freed (a menu, a choice): say how to take it back
       if (cue !== !!I.cueOn) { I.cueOn = cue; document.body.classList.toggle('mcue', cue); } }   // a menu, a choice or the title: the cursor comes back
     // the controller: an Xbox pad reports the standard layout. Some other device (a headset, a wheel, a virtual pad)
@@ -125,6 +126,7 @@
           if (dir && (dir !== stickNav.dir || t > stickNav.next)) { S.ui.key(dir); stickNav.next = t + (dir === stickNav.dir ? 0.16 : 0.38); } stickNav.dir = dir; } }
       break;
     }
+    { const p0 = pads[0], talk = !!(keys.KeyE || keys.KeyF || keys.Enter || (p0 && p0.buttons[0] && p0.buttons[0].pressed)); I.talkT = talk ? I.talkT || performance.now() : 0; }   // how long the talk button has been held: held down, the lines run past
     if (I.script) { mx = I.script.x; my = I.script.y; }
     const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     I.move.x = m < 0.02 ? 0 : mx; I.move.y = m < 0.02 ? 0 : my; I.look.x = lx; I.look.y = ly;
