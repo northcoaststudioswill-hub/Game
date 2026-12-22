@@ -597,14 +597,16 @@
     var kickL = Math.max(0, Math.sin(phase)) * sp, kickR = Math.max(0, -Math.sin(phase)) * sp;
     var bill = wade > 0.35 && !hair ? Math.min(0.3, (wade - 0.35) * 0.35) : 0, cling = wet * (wade < 0.35 ? 0.13 : 0);
     var flut = (0.004 + sp * 0.012) * amp;
-    for (var i = 0; i < a.length; i += 3) {
-      var x = b[i], y = b[i + 1], z = b[i + 2], h = Math.max(0, Math.min(1, (c.top - y) / span)), r = Math.hypot(x, z);
+    // what never changes for a vertex (how far out and round it sits, how far down the cloth) is worked out once
+    var pre = c.pre; if (!pre) { pre = c.pre = new Float64Array(a.length / 3 * 5); for (var q = 0, j0 = 0; q < a.length; q += 3, j0 += 5) { var hq = Math.max(0, Math.min(1, (c.top - b[q + 1]) / span)); pre[j0] = Math.hypot(b[q], b[q + 2]); pre[j0 + 1] = Math.atan2(b[q + 2], b[q]); pre[j0 + 2] = hq; pre[j0 + 3] = Math.pow(hq, 1.5); pre[j0 + 4] = Math.exp(-Math.pow(Math.abs(b[q]) - c.hipX, 2) / 0.004); } }
+    for (var i = 0, j = 0; i < a.length; i += 3, j += 5) {
+      var x = b[i], y = b[i + 1], z = b[i + 2], h = pre[j + 2], r = pre[j];
       if (r < 0.0001) continue;
-      var ang = Math.atan2(z, x), h2 = h * h, h15 = Math.pow(h, 1.5);
+      var ang = pre[j + 1], h2 = h * h, h15 = pre[j + 3];
       var nr = r * (1 + bill * h - cling * h) + Math.sin(ang * 7 + t * 5.5 + phase * 0.5) * flut * h2 + Math.sin(ang * 3 - t * 2.1) * 0.004 * h2;
       var nx = x / r * nr, nz = z / r * nr;
       nz -= trail * h15; nx += sway * h15;
-      if (c.kind === 'skirt' && z > 0) { var side = x < 0 ? kickL : kickR, near = Math.exp(-Math.pow(Math.abs(x) - c.hipX, 2) / 0.004); nz += side * 0.11 * h * near; }
+      if (c.kind === 'skirt' && z > 0) { var side = x < 0 ? kickL : kickR, near = pre[j + 4]; nz += side * 0.11 * h * near; }
       a[i] = nx; a[i + 1] = y + (bill > 0 ? bill * 0.15 * h2 : 0); a[i + 2] = nz;
     }
     p.needsUpdate = true; if (c.fr === 0) c.geo.computeVertexNormals();
@@ -619,7 +621,7 @@
       if (c.kind === 'hair') { tx = Math.min(0.5, speed * 0.12) - (wade > 1.3 ? 0.9 : 0); tz = Math.sin(phase * 0.5) * 0.08 * Math.min(1, speed / 2); if (m.wetK > 0.5 && wade < 1.3) { tx *= 0.3; tz *= 0.3; } }
       c.vx += (tx - c.x) * 40 * dt; c.vz += (tz - c.z) * 40 * dt; c.vx *= 0.86; c.vz *= 0.86; c.x += c.vx * dt * 8; c.z += c.vz * dt * 8;
       c.p.rotation.x = c.geo ? c.x * 0.45 : c.x; c.p.rotation.z = c.geo ? c.z * 0.5 : c.z;
-      if (c.geo) drape(m, c, speed, phase, dt, wade);
+      if (c.geo && !m.clothFar && !(m.avatar && m.avatar.on)) drape(m, c, speed, phase, dt, wade); // not for cloth that is hidden under a realistic body, or far away
       var fl = wade > 0.35 && c.kind === 'skirt' ? 1 + Math.min(0.35, (wade - 0.35) * 0.4) : 1; c.p.scale.set(fl, 1, fl);
     });
   }

@@ -205,7 +205,9 @@
     ctx.lookTarget = function () { return ctx.look; };
     var soles = ['heelL', 'heelR', 'footL', 'footR'].map(function (n) { return m.N[n]; }), tv = new T.Vector3();
     ctx.plantFeet = function (dt, lift) {
-      var pel = m.N.pelvis; pel.position.y = m.rest.pelvis.y; m.fig.updateMatrixWorld(true);
+      var pel = m.N.pelvis; pel.position.y = m.rest.pelvis.y;
+      // the crowd (m.feetFast, set by the page): only the four sole chains are needed here, not all ~260 parts of the body
+      if (m.feetFast) { for (var si = 0; si < soles.length; si++) soles[si].updateWorldMatrix(true, false); } else m.fig.updateMatrixWorld(true);
       var low = Infinity; soles.forEach(function (sp) { m.fig.worldToLocal(tv.setFromMatrixPosition(sp.matrixWorld)); low = Math.min(low, tv.y); });
       var target = Math.max(m.rest.pelvis.y * 0.15, Math.min(m.rest.pelvis.y * 1.12, m.rest.pelvis.y + (0.018 - low)));
       ctx.anim.nhH = ctx.anim.nhH == null ? target : ctx.anim.nhH + (target - ctx.anim.nhH) * Math.min(1, (dt || 0.016) * 30);

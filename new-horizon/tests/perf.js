@@ -24,6 +24,10 @@ const ROOT = path.resolve(__dirname, '..'), THREE_JS = path.join(__dirname, 'ven
         res({ ms: +((performance.now() - t0) / n).toFixed(0), calls, tris, lights, meshes, visible, geo: R.info.memory.geometries, tex: R.info.memory.textures, prog: R.info.programs.length, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(0) : 0 }); };
       requestAnimationFrame(step); }));
     console.log(name.padEnd(22), JSON.stringify(r));
+    // JS cost of the game's own code (not the renderer): ms per frame by section, biggest first (window.__prof)
+    const pr = await p.evaluate(() => new Promise((res) => { if (!window.__prof) return res(null); window.__prof.start(); let n = 0; const st = () => { if (++n < 30) return requestAnimationFrame(st); const o = window.__prof.read(); window.__prof.stop(); res(o); }; requestAnimationFrame(st); }));
+    if (pr) { const skip = { frames: 1, jsTotal: 1, idle: 1, render: 1 }; const top = Object.keys(pr).filter((k) => !skip[k]).sort((a, b) => pr[b] - pr[a]).slice(0, 9).map((k) => k + ' ' + pr[k].toFixed(2)).join(', ');
+      console.log('  js'.padEnd(22), 'game code ' + pr.jsTotal.toFixed(2) + ' ms/frame (render ' + (pr.render || 0).toFixed(0) + ' ms): ' + top); }
   };
   console.log('moment'.padEnd(22), 'ms = frame time on the software renderer; calls/tris are per frame (all passes)');
   await measure('wake on deck');

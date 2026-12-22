@@ -80,8 +80,13 @@
   }
 
   var q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
-  function wq(o, out) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(out); }
-  function wp(o, out) { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); }
+  // World transforms. Outside drive() these walk the whole parent chain every call (always right, slow). Inside drive()
+  // they remember what they already worked out this pass (MEMO): each node's world matrix is built once, so a body costs
+  // about a hundred matrix products a frame instead of a few thousand.
+  var MEMO = false, STAMP = 0, vMp = new T.Vector3(), vMs = new T.Vector3();
+  function uw(o) { if (o._nhS === STAMP) return; var p = o.parent; if (p) uw(p); if (o.matrixAutoUpdate) o.updateMatrix(); if (p) o.matrixWorld.multiplyMatrices(p.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o._nhS = STAMP; }
+  function wq(o, out) { if (!MEMO) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(out); } uw(o); o.matrixWorld.decompose(vMp, out, vMs); return out; }
+  function wp(o, out) { if (!MEMO) { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); } uw(o); return out.setFromMatrixPosition(o.matrixWorld); }
 
   // put an avatar on a people.js figure: m from NH_PEOPLE.make, A the avatar data
   function attach(m, A) {
@@ -129,7 +134,8 @@
       c.customProgramCacheKey = function () { return 'nhav' + (c.transparent ? 't' : ''); }; return c; });
     var st = { U: U, sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
-    st.on = true; cont.updateMatrixWorld = function (force) { if (st.on) drive(st); return base.call(this, force); };
+    // a body that is switched off (far away, light figure shown instead) costs nothing: its 80 bones are not walked
+    st.on = true; cont.updateMatrixWorld = function (force) { if (!st.on) { st.stale = true; return; } if (st.stale) { st.stale = false; force = true; } drive(st); return base.call(this, force); };
     m.avatar = st;
     return st;
   }
@@ -161,6 +167,13 @@
   var wpPel = new T.Vector3(), wpPel2 = new T.Vector3(), invM = new T.Matrix4();
   function drive(st) {
     var m = st.m, N = m.N;
+    // once per frame is enough (the scene is drawn more than once a frame: mirror, post); the page counts frames in
+    // NH_AVATAR.frame. m.animHold: the page did not move this body's rig this frame (far or off screen), keep the pose.
+    var fr = root.NH_AVATAR.frame; if (fr && st.fr === fr) return; st.fr = fr; if (m.animHold && st.driven) { st.held = (st.held || 0) + 1; return; } st.driven = true;
+    MEMO = true; STAMP++;
+    try { driveBody(st, m, N); } finally { MEMO = false; st.held = 0; }
+  }
+  function driveBody(st, m, N) {
     // pelvis follows the driver pelvis
     var B = st.av.bones;
     wp(N.pelvis, wpPel).add(st.pelvisOff);
@@ -168,7 +181,7 @@
     for (var i = 0; i < st.pairs.length; i++) {
       var p = st.pairs[i];
       var dq = wq(p.d, q1).multiply(p.restD).multiply(p.restB); // desired world rotation
-      var pq = wq(p.b.parent, q2).invert(); p.b.quaternion.copy(pq.multiply(dq)); p.b.updateWorldMatrix(false, false);
+      var pq = wq(p.b.parent, q2).invert(); p.b.quaternion.copy(pq.multiply(dq)); p.b.updateWorldMatrix(false, false); p.b._nhS = STAMP;
     }
     loco(st);
     face(st);
@@ -200,7 +213,7 @@
   }
   function loco(st) {
     var C = clips(), m = st.m, L = m.loco || {}; if (!C) return;
-    var now = performance.now() / 1000, dt = Math.min(0.05, Math.max(0, now - (st.lt || now))); st.lt = now;
+    var now = performance.now() / 1000, dt = Math.min(0.05 * (1 + Math.min(4, st.held || 0)), Math.max(0, now - (st.lt || now))); st.lt = now;
     var ok = L.ok && L.t && now - L.t < 0.75; // a page that stops saying 'plain movement' hands the body back to the rig
     st.w = (st.w || 0) + ((ok ? 1 : 0) - (st.w || 0)) * Math.min(1, dt * 8); if (st.w < 0.01) return;
     var picks = pickClips(L, st.sex).filter(function (pk) { return C[pk[0]]; }); if (!picks.length) return;
@@ -215,17 +228,19 @@
       picks.forEach(function (pk) { if (!sample(C[pk[0]], ph, bn, tmpA)) return; qa.fromArray(tmpA); if (!acc) { acc = qb.copy(qa); acc.wt = pk[1]; } else { acc.slerp(qa, pk[1] / (acc.wt + pk[1])); acc.wt += pk[1]; } });
       if (acc) bone.quaternion.slerp(acc, w);
     });
+    STAMP++; // every bone just moved: nothing remembered is still true
     // the body's bob comes from the clip's root height (the rig still places him; this only lifts or drops the hips)
     var y = picks.reduce(function (a, pk) { return a + pk[1] * sampleY(C[pk[0]], ph); }, 0), bip = B.Pelvis.parent;
     if (st.bipY0 == null) st.bipY0 = bip.position.y; bip.position.y = st.bipY0 + (y - st.bipY0) * w;
     if (w > 0.5) B.Pelvis.position.lerp(st.pelvisRest, w);
+    STAMP++;
     // keep the head turning toward what Ezra looks at
     if (B.Head && m._lookY) { var hw = wq(B.Head, q1); q3.setFromAxisAngle(v1.set(0, 1, 0), m._lookY * 0.8 * w); var want = q3.multiply(hw), pq2 = wq(B.Head.parent, q2).invert(); B.Head.quaternion.copy(pq2.multiply(want)); }
     // worn out or hurt, it shows in the captured walk too: the chest sinks forward and the head hangs
     var tk = Math.min(1, m.tiredK || 0) * w; if (tk > 0.08 && B.Spine1) { m.fig.getWorldQuaternion(q3); v2.set(1, 0, 0).applyQuaternion(q3); bip.updateWorldMatrix(false, true); lean(B.Spine1, v2, 0.2 * tk); lean(B.Head, v2, 0.13 * tk); }
     bip.updateWorldMatrix(false, true);
   }
-  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); }
+  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); STAMP++; }
   // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
   function face(st) {
     var m = st.m, mesh = st.av.mesh, dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences, f = m.face || {};
@@ -239,5 +254,5 @@
   }
   // swap between the realistic body and the light procedural one (for people far from the camera)
   function setOn(m, on) { var st = m.avatar; if (!st || st.on === on) return; st.on = on; st.cont.visible = on; m.fig.traverse(function (o) { if (o.userData.nhHidden) o.visible = !on; }); }
-  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn, wear: wear, cut: cut };
+  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn, wear: wear, cut: cut, frame: 0 };
 })(typeof window !== 'undefined' ? window : this);
