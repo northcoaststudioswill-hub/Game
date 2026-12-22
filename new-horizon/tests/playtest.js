@@ -502,6 +502,27 @@ const CHECKS = [
     const t = await p.evaluate(([id, c]) => { const G = window.__G(), e = G.byId[id]; return { wrong: e.warden.wrong, stair: e.sc && e.sc.stair, pref: G.byId[c].pref, notes: window.__people.notes().join(' | ') }; }, [w.id, w.c]);
     if (t.wrong || t.stair === 'S-3' || t.pref === 'S-3') return 'Q did not set the warden right ' + JSON.stringify(t); if (!/until you set them right/.test(t.notes)) return 'end screen account misses the warden: ' + t.notes;
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['water II: the flood is one shader sheet, the post stack steps down, sea and sky only where they can be seen', async (b) => {
+    const p = await page(b, 'flood-test.html', { post: true, storage: { 'nh.gfx': '1', 'nh.testWater': '' } }); await FLOOD.start(p);
+    const W = () => p.evaluate(() => window.__water.state()), PS = () => p.evaluate(() => window.NH_POST.stats()), J = JSON.stringify;
+    const frames = (n) => p.evaluate((n) => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    const w0 = await W(); if (!(w0.ok && w0.shader && w0.seaTris <= 13000)) return 'the water sheet or the small sea is not in place ' + J(w0);
+    // the post stack: Medium is bloom + one composite; the knobs step it down to one pass and to nothing, and scale the picture
+    await frames(3); const s2 = await PS(); if (!(s2.on && s2.quality === 2 && s2.passes >= 2 && s2.passes <= 7 && s2.float)) return 'Medium stack is wrong ' + J(s2);
+    const cv = await p.evaluate(() => { const c = document.getElementById('scene'); return [c.width, c.height]; });
+    if (!s2.targets.every((t) => { const m = /(\d+)x(\d+)/.exec(t); return +m[1] <= cv[0] && +m[2] <= cv[1]; })) return 'a render target is larger than the canvas ' + J(s2.targets);
+    await p.evaluate(() => window.NH_POST.setQuality(1)); await frames(3); const s1 = await PS(); if (!(s1.on && s1.passes === 1 && !s1.float && s1.targets.length === 1)) return 'lite stack is not one pass ' + J(s1);
+    await p.evaluate(() => { window.NH_POST.renderScale = 0.5; }); await frames(3); const sh = await PS(); if (!(Math.abs(sh.scale - 0.5) < 0.02 && sh.targetPx < s1.targetPx * 0.3)) return 'render scale did not shrink the scene ' + J(sh);
+    await p.evaluate(() => { window.NH_POST.renderScale = 1; window.NH_POST.setQuality(0); }); await frames(2); if (await p.evaluate(() => window.NH_POST.enabled)) return 'quality 0 did not switch the stack off';
+    await p.evaluate(() => window.NH_POST.setQuality(3)); await frames(3); const s3 = await PS(); if (!(s3.on && s3.passes > s2.passes && s3.passes <= 14)) return 'High stack is wrong ' + J(s3);
+    await p.evaluate(() => { window.NH_POST.enabled = false; window.NH_POST.setQuality(2); }); if (await p.evaluate(() => window.NH_POST.enabled)) return 'NH_POST.enabled = false did not stick';
+    // wading on the cabin deck: the sheet is drawn, it knows Ezra is in it and which lamps to reflect; nothing of the sea is drawn
+    await FLOOD.tp(p, 40, 10, 'C'); await p.evaluate(() => { const G = window.__G(); let lo = 0, hi = 460; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (window.__api.depthAt('C', 40, m) < 0.45) lo = m; else hi = m; } G.t = hi; G.breath = 1; }); await frames(12);
+    const w1 = await W(); if (!(w1.sheet && !w1.caustic && w1.dist >= 1 && w1.lamps >= 1 && w1.rings === 0 && w1.wall === 1)) return 'the flood sheet is not live on a wet deck ' + J(w1);
+    if (w1.sea || w1.sky) return 'the sea is being drawn from a deck that cannot see it ' + J(w1);
+    await FLOOD.tp(p, 55, 17, 'A'); await frames(6); const w2 = await W(); if (!(w2.sea && w2.sky)) return 'no sea or sky from the boat deck ' + J(w2);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
