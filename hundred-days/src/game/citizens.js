@@ -122,6 +122,7 @@ export class Citizen {
 
   /** Start of day or after loading: put the citizen where their schedule says, without walking there. */
   placeForHour(hour) {
+    if (this.caught) return; // in the Stillness: still/people.js has put them where they are
     this._release();
     this.env.surfaceY = 0;
     const act = parseActivity(this.wantAt(hour));
@@ -197,10 +198,15 @@ export class Citizen {
   /* ---------------- planning ---------------- */
 
   _chooseTarget(act) {
+    const t = this._pickTarget(act), S = this.game.still, p = t && (t.station?.pos || t.slot?.pos || t.point); // nobody walks into the Stillness
+    return p && S && S.near(p) < 1.2 ? null : t;
+  }
+  _pickTarget(act) {
     const W = this.world, indoors = this.game.rooms?.target(this, act);
     if (indoors !== undefined) return indoors;
+    const still = this.game.still;
     const freeStation = (group) => {
-      const list = [...W.stations, ...(this.game.life?.places || [])].filter((s) => s.group === group && !s.occupant);
+      const list = [...W.stations, ...(this.game.life?.places || [])].filter((s) => s.group === group && !s.occupant && !(still && still.near(s.pos) < 1.2));
       if (!list.length) return null;
       // prefer near, with some randomness so benches spread out
       list.sort((a, b) => a.pos.distanceTo(this.pos) * (0.6 + this.rng.next()) - b.pos.distanceTo(this.pos) * (0.6 + this.rng.next()));
@@ -353,6 +359,7 @@ export class Citizen {
   /* ---------------- per frame ---------------- */
 
   update(dt, ctx) {
+    if (this.caught) return;
     this.body.lying = this.state === 'bed';
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }

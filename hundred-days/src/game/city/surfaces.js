@@ -8,6 +8,7 @@
  * Decline codes: 0 always there, 1..127 disappears as the hundred days pass, 128..255 appears.
  */
 import * as THREE from 'three';
+import { STILL_VERT } from '../still/glsl.js';
 import { makeRng } from '../../core/rng.js';
 
 export const MAX_PROPS = 128, MAX_MOVERS = 40, MAX_GLOW = 32;
@@ -405,11 +406,12 @@ const arr = (a) => `float[${a.length}](${a.map((x) => x.toFixed(4)).join(',')})`
 /** Decline and wind, shared by the lit pass and the shadow pass. */
 const VERT_PARS = `
 attribute vec4 aFx;
-uniform float uTime, uDecline, uWind;
+uniform float uTime, uDecline, uWind; ${STILL_VERT}
 bool gone(float c) { return c > 127.5 ? uDecline < (c - 128.0) / 127.0 : c > 0.5 && uDecline >= (c - 1.0) / 126.0; }
 vec3 breeze(vec3 p, float amount) {
-  float t = uTime * 1.7 + p.x * 0.55 + p.z * 0.4;
-  float g = 0.65 + 0.35 * sin(uTime * 0.37 + p.x * 0.09);
+  float clock = amount > 0.0 && stopped(p.xz) ? 41.0 : uTime; // a flag keeps the shape it had
+  float t = clock * 1.7 + p.x * 0.55 + p.z * 0.4;
+  float g = 0.65 + 0.35 * sin(clock * 0.37 + p.x * 0.09);
   return vec3(sin(t) + 0.45 * sin(t * 2.7 + p.y * 3.0), 0.3 * sin(t * 1.9 + p.x), cos(t * 0.83 + p.y)) * amount * uWind * g;
 }`;
 const VERT_END = `

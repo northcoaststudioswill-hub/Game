@@ -7,8 +7,10 @@ import { drawDial, iconURL } from './icons.js';
 import { describe, parseActivity, toldStories } from '../schedule.js';
 import { CHAINS } from '../stories.js';
 import { personOf } from '../cast.js';
+import { LivesPage } from '../loop/page.js';
+import { drawMap } from '../still/map.js';
 const $ = (s, r = document) => r.querySelector(s);
-const TABS = [['tasks', 'Tasks'], ['post', 'The round'], ['dead', 'Dead letters'], ['people', 'People'], ['keepsakes', 'Keepsakes'], ['city', 'The city']];
+const TABS = [['tasks', 'Tasks'], ['post', 'The round'], ['dead', 'Dead letters'], ['people', 'People'], ['keepsakes', 'Keepsakes'], ['city', 'The city'], ['lives', 'Lives']];
 const BOND = ['Stranger', 'Met', 'Acquaintance', 'Friendly', 'Trusted', 'Close', 'Dear to you', 'Dear to you', 'Family, or near it'];
 const first = (c) => c.name.split(' ')[0];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -17,7 +19,7 @@ const FACES = 'lhd-faces';
 
 export class Journal {
   constructor(game, ui) {
-    this.game = game; this.ui = ui; this.tab = 'tasks'; this.who = null; this.faces = {};
+    this.game = game; this.ui = ui; this.livesPage = new LivesPage(game); this.tab = 'tasks'; this.who = null; this.faces = {};
     try { this.faces = JSON.parse(localStorage.getItem(FACES) || '{}'); } catch (e) { /* */ }
   }
   forget() { this.faces = {}; try { localStorage.removeItem(FACES); } catch (e) { /* */ } }
@@ -35,7 +37,7 @@ export class Journal {
   }
   /** Once it is in the page. */
   mount() {
-    this.root = $('#dlgText .journal'); this.root.onclick = (e) => { const t = e.target.closest('[data-tab]'), p = e.target.closest('[data-who]'); if (t) this.turn(t.dataset.tab); if (p) this.person(p.dataset.who); };
+    this.root = $('#dlgText .journal'); this.root.onclick = (e) => { const t = e.target.closest('[data-tab]'), p = e.target.closest('[data-who]'), l = e.target.closest('[data-life]'); if (l) { this.livesPage.at = +l.dataset.life; this.turn('lives'); } if (t) this.turn(t.dataset.tab); if (p) this.person(p.dataset.who); };
     this.turn(this.tab, true);
   }
   turn(tab, quiet) {
@@ -43,6 +45,7 @@ export class Journal {
     const page = $('.pages', this.root); page.className = `pages p-${tab}`; page.innerHTML = this[`_${tab}`](); page.scrollTop = 0;
     if (tab === 'people') this.person(this.who || this.people()[0]?.dna.id, true);
     if (tab === 'dead') page.querySelectorAll('[data-dead]').forEach((c) => this.game.courier.desk.picture(c, c.dataset.dead));
+    if (tab === 'city') drawMap($('.stillmap', page), this.game.still);
     if (tab === 'city') { const c = $('canvas', page), r = this.game.reserveNow(); drawDial(c, { px: c.clientWidth || 170, frac: r, number: Math.round(r * 100), light: true }); }
     if (!quiet) this.game.sound.ui?.('page');
   }
@@ -95,15 +98,16 @@ ${mem.length ? `<h4>Between you</h4><ul class="mem">${mem.join('')}</ul>` : ''}`
     const k = this.game.stories.keepsakes;
     return k.length ? `<ul class="keep">${k.map((x, i) => `<li style="--r:${((i * 37) % 5) - 2}deg"><i class="ic" style="background-image:url(${iconURL('star')})"></i><p>${x.text[0].toUpperCase()}${x.text.slice(1)}</p><small>from ${x.who}</small></li>`).join('')}</ul>` : '<p class="none">Nothing yet. People give you something of their own when you have seen their story through to the end. A gold star marks someone who has one to begin.</p>';
   }
+  _lives() { return this.livesPage.html(); }
   _city() {
-    const G = this.game, R = G.reserveNow(), W = G.world, next = G.day >= 90 ? null : Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10;
+    const nx = this.game.still.next(), G = this.game, R = G.reserveNow(), W = G.world, next = G.day >= 90 ? null : Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10;
     const facts = [
       `Your spring can be wound to ${Math.round(G.player.cap(R) * 100)}%.`,
       W.lampsOut ? `${W.lampsOut} of the ${W.lamps.length} street lamps have gone dark.` : 'Every street lamp still burns.',
       next === null ? 'There will be no more windings at noon.' : next === G.day ? 'The plaza gathers for the winding today at noon.' : `The plaza gathers for the winding at noon on day ${next}.`,
       ...(G.projects.menderOpen ? ['The Mender takes in everyone who runs down.'] : []), ...(G.quest.stage >= 3 ? ['The hand-winder stands on the north side of the Heartwell.'] : []),
     ];
-    return `<div class="dialbox"><canvas></canvas><p>${plural(Math.round(R * 100), 'day')} of wind${G.quest.bonus ? `<br><small>${plural(G.quest.bonus, 'day')} of it won by hand</small>` : ''}</p></div><div><h4>The Heartwell and the streets</h4><ul>${facts.map((f) => `<li>${f}</li>`).join('')}</ul><h4>Your work so far</h4><div class="count">${this.data.record.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>${G.events.stopped.length ? `<h4>In memory</h4><ul>${G.events.stopped.map((e) => `<li>${G.citizens.find((c) => c.dna.id === e.id)?.name}, day ${e.day}</li>`).join('')}</ul>` : ''}</div>`;
+    return `<div class="dialbox"><canvas></canvas><p>${plural(Math.round(R * 100), 'day')} of wind${G.quest.bonus ? `<br><small>${plural(G.quest.bonus, 'day')} of it won by hand</small>` : ''}</p><canvas class="stillmap" style="width:19rem;height:15.5rem;border:1px solid #b99a62;border-radius:.3rem;margin-top:.6rem"></canvas><p><small>${nx ? `Grey is what has stopped. Next: ${nx.name}, ${nx.days <= 1 ? 'tomorrow' : `in ${nx.days} days`}.<br>Dotted: ten days from now, if nobody winds it.` : ''}</small></p></div><div><h4>The Heartwell and the streets</h4><ul>${facts.map((f) => `<li>${f}</li>`).join('')}</ul><h4>Your work so far</h4><div class="count">${this.data.record.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>${G.events.stopped.length ? `<h4>In memory</h4><ul>${G.events.stopped.map((e) => `<li>${G.citizens.find((c) => c.dna.id === e.id)?.name}, day ${e.day}</li>`).join('')}</ul>` : ''}</div>`;
   }
 
   scroller() { return $('.card', this.root) || $('.pages', this.root); }
@@ -113,6 +117,7 @@ ${mem.length ? `<h4>Between you</h4><ul class="mem">${mem.join('')}</ul>` : ''}`
     if (turn) { const i = TABS.findIndex(([id]) => id === this.tab); this.turn(TABS[(i + turn + TABS.length) % TABS.length][0]); return true; }
     const dy = p.has('down') ? 1 : p.has('up') ? -1 : 0;
     if (dy) {
+      if (this.tab === 'lives' && this.livesPage.step(dy)) { this.turn('lives'); return true; }
       if (this.tab === 'people') { const l = this.people(), i = l.findIndex((c) => c.dna.id === this.who); if (l[i + dy]) this.person(l[i + dy].dna.id); }
       else { const s = this.scroller(); s.scrollBy({ top: dy * s.clientHeight * 0.35, behavior: 'smooth' }); }
       return true;

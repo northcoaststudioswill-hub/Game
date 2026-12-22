@@ -63,7 +63,7 @@ export class Player {
         const nominal = B.anim.strideLength(gait) / B.anim.clipDur(CLIPS[gait]);
         // a run gathers way over the first second; a walk at full stick is a courier's walk, not a stroll
         this.pace = run ? Math.min(1, this.pace + dt) : 0;
-        const k = (run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12) * (bag ? bag.pace(run) : 1) * MV.pace;
+        const k = (run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12) * (bag ? bag.pace(run) : 1) * MV.pace * (this.game.still?.pace ?? 1);
         B.anim.base.speed = clip === 'idle' ? 1 : k;
         const facing = Math.max(0, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
         sp = nominal * k * (0.35 + 0.65 * facing);

@@ -116,7 +116,7 @@ export class Scape {
     const E = this.ear, r = Math.hypot(E.x, E.z), snow = W?.snow || 0, rain = o.rain, frozen = st.paused, still = st.ending || st.finale || (title ? 0 : 0);
     // the room: everything outside goes through a wall
     M.setSpace(room ? 'room' : r > 19 ? 'street' : 'plaza');
-    const wall = room ? 520 : snow > 0.3 ? 7200 - 2600 * snow : 18000; if (wall !== this._wall) { this._wall = wall; M.muffle.frequency.setTargetAtTime(wall, now, 0.25); M.out.gain.setTargetAtTime((room ? 0.5 : 1) * (1 - 0.22 * snow), now, 0.3); }
+    const hush = Math.round((G.still?.hush || 0) * 20) / 20, wall = room ? 520 : Math.max(240, (snow > 0.3 ? 7200 - 2600 * snow : 18000) * (1 - hush) ** 2); if (wall !== this._wall) { this._wall = wall; M.muffle.frequency.setTargetAtTime(wall, now, 0.25); M.out.gain.setTargetAtTime((room ? 0.5 : 1) * (1 - 0.22 * snow) * (1 - hush) ** 1.5, now, 0.3); M.music.gain.setTargetAtTime(1 - 0.94 * hush, now, 0.8); } // near the Stillness everything goes quiet: that is the first of it
     const level = frozen ? 0 : st.card ? 0.12 : st.finale ? 0.25 : 1; if (level !== this._level) { this._level = level; for (const b of [M.outDuck2, M.nearVol]) b.gain.setTargetAtTime(level, now, frozen ? 0.08 : 0.6); }
     if (frozen) { S.nextTick = Math.max(S.nextTick, now + 0.3); return; }
     this._heart(st, o.heart);

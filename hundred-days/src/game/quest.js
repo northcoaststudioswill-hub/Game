@@ -109,7 +109,7 @@ export class Quest {
   gathered() { return this.game.citizens.filter((c) => c.act?.kind === 'ritual' && c.state === 'social').length; }
 
   /** Built or not, it turns nothing until the clutch is back in the shaft (campaign, day 56). */
-  newDay(day) { if (this.stage === 2 && day >= this.readyDay && day >= 56) { this.stage = 3; return true; } return false; }
+  newDay(day) { if (this.stage === 2 && day >= this.readyDay && (day >= 56 || this.game.campaign.S.done.clutch)) { this.stage = 3; return true; } return false; }
 
   /** Turn the crank: every citizen who trusts the courier joins in. */
   turn() {
