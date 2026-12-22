@@ -83,7 +83,8 @@
 #fuse .in {
   background: var(--cream);
   color: var(--ink);
-  padding: 26px 30px;
+  --pad: 30px;
+  padding: 26px var(--pad);
   gap: 14px;
   box-shadow: var(--drop);
   outline: 2px solid var(--ink);
@@ -310,6 +311,7 @@ body[data-dev='touch'] #boss {
 }
 @media (max-width: 760px) {
   .sheet {
+    --pad: 20px;
     padding: 20px 20px 22px;
   }
   #vit {
@@ -332,6 +334,7 @@ body[data-dev='touch'] #boss {
     --h2: 16px;
   }
   .sheet {
+    --pad: 20px;
     padding: 14px 20px 16px;
     gap: 9px;
   }

@@ -13,8 +13,7 @@ import { Theatre, place } from './theatre.js';
 import { Album } from './album.js';
 import { Duo } from './duo.js';
 import { props } from './ringprops.js';
-const BOOK = 'eat-the-swordmasters.book',
-  clone = (o) => JSON.parse(JSON.stringify(o)),
+const clone = (o) => JSON.parse(JSON.stringify(o)),
   obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 export const nameOf = (k) => (k === 'pell' ? HUNTER.name : (MASTERS[k] || { name: 'Somebody' }).name);
 // The order things turn up on the shore. Never more than one at a time, and only when you come back to it
@@ -48,7 +47,7 @@ export class Ringside {
     if (!this.bk) {
       let b = {};
       try {
-        b = obj(JSON.parse(localStorage.getItem(BOOK)));
+        b = obj(JSON.parse(localStorage.getItem(window.__ship.saves.book)));
       } catch (e) {}
       const L = (a) => (Array.isArray(a) ? a.filter((f) => f && typeof f.code === 'string') : []);
       this.bk = { fights: L(b.fights), recent: L(b.recent), best: obj(b.best), pics: (Array.isArray(b.pics) ? b.pics : []).filter((p) => p && /^data:image\//.test(p.src)) }; // prettier-ignore
@@ -56,6 +55,7 @@ export class Ringside {
     return this.bk;
   }
   keep() {
+    const BOOK = window.__ship.saves.book; // each save has its own
     // nowhere to put anything at all: it lasts as long as the page does, and that is something
     try {
       localStorage.setItem(BOOK + '.try', '1');

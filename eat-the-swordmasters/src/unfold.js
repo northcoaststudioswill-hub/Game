@@ -23,6 +23,7 @@ export const STEPS = [
   { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
   { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
+  { id: 'marks', at: 'home', since: 3, when: (c) => c.homes >= 5 }, // somebody has been counting (ship.js)
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
   { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // the raft: another way to go altogether

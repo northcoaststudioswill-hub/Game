@@ -166,7 +166,7 @@ const ACT = [
 .o .seg{background:none;gap:4px;width:100%}.o .seg button{flex:1 1 auto;text-align:center;background:color-mix(in srgb,var(--ink) 11%,var(--cream));min-width:64px}.o .seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 #keyt{display:grid;grid-template-columns:minmax(84px,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px 8px;align-items:center}#keyt b{font-size:16px}#keyt i{font-style:normal;font-weight:700;font-size:14px}#keyt button{background:color-mix(in srgb,var(--ink) 11%,var(--cream));min-height:44px;padding:6px 10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}#keyt button.ask{background:var(--gold)}#keyt button:hover{background:var(--gold)}#keyr{margin-top:10px;justify-self:start}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:480px){.o{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}.o p{grid-column:1;margin:0}#opts .sheet{padding:0 18px 20px}}
+@media(max-width:480px){.o{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}.o p{grid-column:1;margin:0}#opts .sheet{--pad:18px;padding:0 18px 20px}}
 /* text size */
 .panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
 #hp{max-width:calc(46vw/var(--ts,1))}.pick>*,.opt,.big{min-width:0;overflow-wrap:anywhere}body[data-big] h2{font-size:clamp(24px,4.4vw,40px)!important}#opts .top{gap:10px}

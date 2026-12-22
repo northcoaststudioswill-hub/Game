@@ -8,6 +8,9 @@ export const launch = () =>
   });
 let bad = 0,
   openPage = null;
+// a long file is made of parts, and test/all.mjs runs them side by side: PART=front,sizes node test/ship.mjs. With no names it is all of them
+const PARTS = process.env.PART ? process.env.PART.split(',') : null;
+export const part = (n) => !PARTS || PARTS.includes(n);
 // a page left open keeps drawing in software and starves the rest, so opening one closes the last unless told to keep it
 export const ok = (n, v, more = '') => {
   if (!v) bad++;
@@ -21,7 +24,7 @@ export const done = async (b) => {
   process.exit(bad ? 1 : 0);
 };
 // still: stop the page's own frames; then adv(n) steps n sixtieths of a second and draws only the last
-export async function open(b, { still = true, save, init, keep = false, ...o } = {}) {
+export async function open(b, { still = true, save, init, keep = false, raw = false, ...o } = {}) {
   if (openPage && !keep)
     await openPage
       .context()
@@ -42,6 +45,7 @@ export async function open(b, { still = true, save, init, keep = false, ...o } =
     );
     await p.reload();
   }
+  if (raw) return p; // it is not going to start
   await p.waitForFunction(() => window.__ets);
   if (still) await freeze(p);
   return p;
@@ -67,4 +71,13 @@ export async function freeze(p) {
       document.body.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: c, bubbles: true, cancelable: true }));
   });
   await p.waitForTimeout(80);
+}
+
+// asks from out here until it is so. Anything that waits inside the page stops waiting when the game starts again from nothing
+export async function until(p, f, ms = 15000, arg) {
+  for (const t = Date.now(); Date.now() - t < ms;) {
+    if (await p.evaluate(f, arg).catch(() => 0)) return true;
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return false;
 }

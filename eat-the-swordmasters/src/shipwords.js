@@ -1,0 +1,51 @@
+// What the front of the game says. Everything here has to be true.
+export const VERSION = '1.0';
+// ---- THE MAKER'S NAME GOES BETWEEN THESE QUOTES. While there is nothing there, the game says nothing about it.
+export const MAKER = '';
+// newest first. what: short lines, one thing each
+export const NEWS = [
+  {
+    v: '1.0',
+    name: 'The whole of it',
+    what: [
+      'Three places to keep a game, each with a picture of who is in it.',
+      'A save can be copied out as text, and brought in on another machine.',
+      'A copy from before is kept, in case something happens to the real one.',
+      'Marks: over fifty things worth having done. You may have some already.',
+      'Every key and every button can be moved, and the pictures match your pad.',
+      'It can be put on a phone or a computer and played with no connection.',
+    ],
+  },
+  {
+    v: '0.9',
+    name: 'Before it had a number',
+    what: [
+      'A ring on the shore, thirty trials, and fights you can watch again.',
+      'A coast, for afterwards.',
+      'Somebody small who would like to know how you do that.',
+    ],
+  },
+];
+// what somebody might like to know before they hand it to somebody else
+export const NOTE = [
+  [
+    'What happens in it',
+    'You fight people with a sword, and then you may eat them. They are made of shell, stilts, string and paper lanterns. There is a bite, and some ink. There is no blood, and nobody is hurt who is anything like a person.',
+  ],
+  ['How it feels', 'It is mostly funny. It is also about being hungry, and about teachers, and some of the endings are sad.'],
+  [
+    'Light and noise',
+    'Hard blows flash and shake. Options can turn all of that down or off, and can draw the sounds, or sound the marks on the ground.',
+  ],
+  [
+    'What it asks for',
+    'Nothing. There is nothing to buy, nothing to sign, and no adverts. It does not go on the internet, and what you do in it stays on this machine.',
+  ],
+];
+export const MADE = [
+  ['three.js', 'draws it', 'MIT licence'],
+  ['Dela Gothic One', 'the large letters', 'SIL Open Font License 1.1'],
+  ['Familjen Grotesk', 'the small letters', 'SIL Open Font License 1.1'],
+];
+export const REST =
+  'Every body, place, sound and note of music is worked out by the game while you play. There are no pictures or recordings in it.';

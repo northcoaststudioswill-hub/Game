@@ -195,6 +195,7 @@ export function release() {
 const ARROW = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 export function init(canvas, game) {
   addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA' && e.code !== 'Escape') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (grab) {
       e.preventDefault();

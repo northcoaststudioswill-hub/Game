@@ -3,6 +3,12 @@ import { build } from 'esbuild';
 import fs from 'fs';
 const out = process.argv[2] || 'dist';
 process.chdir(new URL('.', import.meta.url).pathname);
+// what the libraries and the letters ask in return: that this comes with them
+function licences() {
+  const L = (f) => fs.readFileSync(`node_modules/${f}/LICENSE`, 'utf8').trim(),
+    [a, b] = ['@fontsource/dela-gothic-one', '@fontsource/familjen-grotesk'].map(L);
+  return `three.js\n${L('three')}\n\nDela Gothic One: ${a.split('\n')[0]}\nFamiljen Grotesk: ${b.split('\n')[0].split(' FamiljenGrotesk-Italic')[0]}\n${a.split('\n').slice(1).join('\n').trim()}`;
+}
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -12,7 +18,18 @@ const r = await build({
   legalComments: 'none',
   charset: 'utf8',
   minifyWhitespace: true,
+  define: { __LICENCES__: JSON.stringify(licences()) },
   alias: { three: './node_modules/three/build/three.module.min.js' },
+});
+// what is still standing when the rest is not: a script of its own, before the game (src/shipshell.js)
+const shell = await build({
+  entryPoints: ['src/shipshell.js'],
+  bundle: true,
+  format: 'iife',
+  write: false,
+  target: 'es2021',
+  charset: 'utf8',
+  minify: true,
 });
 const f = (n, file, w) =>
   `@font-face{font-family:${n};font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format("woff2")}`;
@@ -25,7 +42,7 @@ const boot = (t) => {
   const a = t.indexOf('(()=>{'),
     b = t.lastIndexOf('})();');
   if (a < 0 || b < a) throw new Error('esbuild wraps things differently now: see build.mjs');
-  return `function __boot() {${t.slice(a + 6, b)}}\nrequestAnimationFrame(() => setTimeout(__boot));`;
+  return `function __boot() {${t.slice(a + 6, b)}}\nrequestAnimationFrame(() => setTimeout(__ship.start));`;
 };
 const h = fs
   .readFileSync('src/index.html', 'utf8')
@@ -36,7 +53,11 @@ const h = fs
       .replace(/\/\*[^]*?\*\//g, '')
       .replace(/\s+/g, ' '),
   )
-  .replace('<!--APP-->', () => `<script>\n${boot(r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'))}</script>`);
+  .replace(
+    '<!--APP-->',
+    () =>
+      `<script>${shell.outputFiles[0].text.trim().replace(/<\/script/g, '<\\/script')}</script>\n<script>\n${boot(r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'))}</script>`,
+  );
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/index.html', h);
 console.log((h.length / 1024).toFixed(0) + ' KB');
