@@ -1,6 +1,8 @@
 // Builds: what grows out of what (fusions), arts that fork, arts that answer each other, and swords that remember you.
 // No DOM and no three.js, and nothing imported from sim.js, so bots play all of it. sim.js calls in here at a few named moments.
 import * as W from './roadarts.js'; // the three arts from the coast
+import * as Wd from './wideforge.js'; // the longer climb: five swords and what grows there
+import { WMAST } from './widedata.js';
 import { MUTATIONS, DEEP, BLADES, TECHS } from './data.js';
 import { Exact as Math } from './exact.js';
 const DT = 1 / 60,
@@ -306,6 +308,7 @@ export const MAST = {
     ],
   },
 };
+Object.assign(MAST, WMAST);
 // everything one sword has to say about itself: how far you are, and the one thing it wants next
 export function mastery(mast, k) {
   const M = MAST[k],
@@ -431,6 +434,7 @@ export function blank(S) {
   });
   S.F = { hurt: 0, arts: 0, brk: 0, kill: -9, chain: 0 };
   W.blank2(S);
+  Wd.blank3(S);
 }
 export function fresh(S) {
   const p = S.p;
@@ -601,6 +605,7 @@ export const later = (S, shape, T, dmg, post, k, o) => S.mine.push({ shape, t: 0
 export function tick(S, inp, moving) {
   const p = S.p,
     was = p.stood;
+  Wd.tick3(S);
   for (const k of ['coralT', 'gone', 'goneT', 'frenzy', 'table', 'egg', 'guardian', 'replyT', 'jar', 'run'])
     p[k] = Math.max(0, p[k] - DT);
   p.heldT = inp.atkH ? p.heldT + DT : 0;
@@ -715,6 +720,7 @@ export function swing(S, tg) {
     c = { ...c, word: 1, heavy: 1 };
     p.word = 0;
   }
+  c = Wd.swing3(S, c, tg);
   p.c = c;
   p.did = {};
   if (p.table > 0) {
@@ -757,6 +763,7 @@ export function reach(p, c) {
 }
 // the first moment of the cut that counts: whatever leaves the blade leaves now
 export function edge(S, c) {
+  Wd.edge3(S, c);
   const p = S.p,
     t = S.target(14, p.a),
     from = (d = 1) => ({ x: p.x + Math.sin(p.a) * d, z: p.z + Math.cos(p.a) * d });
@@ -823,7 +830,7 @@ export function edge(S, c) {
 }
 // a cut has reached someone: how much harder it lands
 export function bite(S, e, c) {
-  return W.bite2(S) * bite1(S, e, c);
+  return W.bite2(S) * Wd.bite3(S, e, c) * bite1(S, e, c);
 }
 function bite1(S, e, c) {
   const p = S.p;
@@ -882,6 +889,7 @@ export function struck(S, e, c) {
     e.vx = Math.sin(p.a) * 9;
     e.vz = Math.cos(p.a) * 9;
   }
+  Wd.struck3(S, e, c);
   if (c.key) build(S, 1);
   if (p.form && p.blade === 'stub' && !p.did.wear) {
     p.did.wear = 1;
@@ -959,6 +967,7 @@ export function finished(S, e) {
 export function dash(S) {
   const p = S.p;
   p.gaff = new Set();
+  Wd.dash3(S);
   loose(S);
   p.dashN = S.gt - p.dashEnd < 0.45 ? p.dashN + 1 : 1;
   if (p.fus.nowhere && p.dashN >= 2 && p.goneT <= 0) {
@@ -1093,6 +1102,7 @@ export const steady = (p) => p.fus.fever && p.hp > 0 && p.hp < p.max * 0.5;
 export function wounded(S, d, a) {
   const p = S.p;
   W.wounded2(S);
+  Wd.wounded3(S);
   S.F.hurt++;
   S.F.chain = 0;
   p.mom = 0;
@@ -1372,6 +1382,7 @@ export function curtain(S, q) {
 export function field(S) {
   const p = S.p;
   W.field2(S);
+  Wd.field3(S);
   stepPals(S);
   if (p.crowd > 0) p.crowd -= DT;
   for (const q of S.mine.slice()) {

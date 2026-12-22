@@ -6,6 +6,7 @@ import { school, redden } from './tides.js';
 import * as F from './forge.js';
 import { Exact as Math } from './exact.js';
 import * as R from './roadsim.js'; // the coast: other shapes of ground, and what people do on them
+import * as Wd from './wideforge.js'; // the longer climb
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 export const DT = 1 / 60,
@@ -810,6 +811,7 @@ export class Sim {
     );
   }
   cut(p, c) {
+    if (Wd.hang(this, c)) return;
     for (const l of this.lamps)
       if (
         !l.dead &&
@@ -825,7 +827,7 @@ export class Sim {
     const reach = F.reach(p, c);
     R.cutThings(this, c, reach);
     for (const e of this.enemies) {
-      if (p.hits.has(e) || !this.alive(e)) continue;
+      if (p.hits.has(e) || !this.alive(e) || Wd.miss(this, e, c)) continue;
       const dx = e.x - p.x,
         dz = e.z - p.z,
         d = hyp(dx, dz),
@@ -1181,6 +1183,7 @@ export class Sim {
     }
     const a = ang(sx - p.x, sz - p.z);
     this.foe = from;
+    if (!red && Wd.replies(this, a)) return (this.parried(a, dmg * (this.mercy ?? 1)), 'parry');
     if (!(p.st === 'guard' && p.t <= p.win && (!red || p.mut.tongue)) && F.swallow(this, from, a)) return 'miss';
     if (p.st === 'guard' && (!red || (p.mut.tongue && p.t <= p.win))) {
       p.a = a;
