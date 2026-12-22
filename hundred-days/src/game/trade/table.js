@@ -172,7 +172,7 @@ export class Table {
     if (j.hot) add('hot', 'It’s hot now. It won’t be in an hour. First door, for choice.');
     if (j.stopped && !j.mended) add('cog', 'It’s stopped. Put it right at the bench first, or take it as it is.');
     if (j.mended) add('cog', j.stopped ? 'It’s going again. It’s very pleased about it.' : 'You’ve put it back together. The join shows, a bit.');
-    if (j.by) add('clock', `Wanted by ${clock(j.by)}.`);
+    if (j.by && !j.turn) add('clock', `Wanted by ${clock(j.by)}.`);
     if (j.quiet) add('shut', `Not in front of ${J.byId(j.quiet).name}. Look for the eye: when it’s shut, they aren’t looking. The Heartwell’s good to stand behind.`);
     if (j.sign) add('sign', 'To be signed for. It has to go into their hand. Knock, if they’re in.');
     if (j.turn) add('key', `${J.first(j.to)} is running short. With this by ${clock(j.by)} they’ll last the day. Without it, they won’t.`);

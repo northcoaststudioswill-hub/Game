@@ -106,5 +106,5 @@ export function drawPost(cv, o, cw = cv.clientWidth || 360, ch = cv.clientHeight
 /** What a job looks like. */
 export function lookOf(j, from, to, key) {
   const seed = [...j.id].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 997, place = to?.home ? to.home.name : 'The crates, north street';
-  return { kind: j.size >= 4 ? 'heavy' : j.glass ? 'glass' : j.hot ? 'hot' : j.size >= 2 ? 'parcel' : 'letter', hand: j.anon ? 'none' : key(from), to: j.label ? j.label.match(/.{1,26}(\s|$)/g).map((s) => s.trim()) : [to?.name || '', place], seed, stamp: { motif: ['well', 'cog', 'bell', 'key'][seed % 4], c: ['#2f6f74', '#8c3b2a', '#6b3f63', '#7a6a24'][(seed >> 2) % 4] }, cross: !!j.quiet, held: j.sign ? 'SIGN FOR' : j.by ? `BY ${Math.floor(j.by)}` : '', crack: j.crack >= 1, size: j.label ? 0.115 : 0.14 };
+  return { kind: j.size >= 4 ? 'heavy' : j.glass ? 'glass' : j.hot ? 'hot' : j.size >= 2 ? 'parcel' : 'letter', hand: j.anon ? 'none' : key(from), to: j.label ? j.label.match(/.{1,26}(\s|$)/g).map((s) => s.trim()) : [to?.name || '', place], seed, stamp: { motif: ['well', 'cog', 'bell', 'key'][seed % 4], c: ['#2f6f74', '#8c3b2a', '#6b3f63', '#7a6a24'][(seed >> 2) % 4] }, cross: !!j.quiet, held: j.sign ? 'SIGN FOR' : j.by && !j.turn ? (j.by % 1 ? `BY HALF ${Math.floor(j.by)}` : `BY ${j.by}`) : '', crack: j.crack >= 1, size: j.label ? 0.115 : 0.14 };
 }

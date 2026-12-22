@@ -65,7 +65,7 @@ const PACKED = {
   18: [['casimir', 'ione', 'L', { item: 'a letter with a crest on it', sign: true, by: 9 }], ['dmitri', 'tamsin', 'S', { n: 2 }], ['', '', '?', {}], ['hollis', 'casimir', 'L', { item: 'a thick letter', by: 7.5 }], ['fen', 'odile', 'G', { item: 'a flask of hinge tonic', due: 18 }], ['kesh', 'penwick', 'L', { item: 'an invitation' }], ['brann', 'perrin', 'P', { item: 'a bag of odd screws', due: 18 }]],
 };
 
-if (typeof window !== 'undefined') window.__trade = { DEAD, PIECES }; // for the test drivers in tools/
+if (typeof window !== 'undefined') window.__trade = { DEAD, PIECES, noise }; // for the test drivers in tools/
 
 export class Courier {
   constructor(game) {
@@ -183,7 +183,7 @@ export class Courier {
     return out.sort((a, b) => a.hour - b.hour)[0] || null;
   }
   /** Days go by in a summary. If they were spent carrying, what was waiting has gone where it was going. */
-  pass(stance) { for (const j of this.jobs) if (['table', 'carrying', 'tamsin'].includes(j.state) && !j.anon && !j.piece && (stance === 'carry' || j.state === 'tamsin') && !this.byId(j.to).stopped && !(j.crack >= 1) && !(j.stopped && !j.mended)) { j.state = 'delivered'; j.done = this.game.day; this.delivered++; } this.out = null; }
+  pass(stance) { for (const j of this.jobs) if (['table', 'carrying', 'tamsin'].includes(j.state) && !j.anon && !j.piece && (stance === 'carry' || j.state === 'tamsin') && !this.byId(j.to).stopped && !(j.crack >= 1) && !(j.stopped && !j.mended)) { if (j.state !== 'table') this.delivered++; j.state = 'delivered'; j.done = this.game.day; } this.out = null; }
   /** Nobody took it. */
   _lapse(j) {
     j.state = 'lapsed'; if (j.piece) return; const from = this.byId(j.from);
@@ -361,7 +361,7 @@ export class Courier {
       m.visible = eye ? c.awake && c.pos.distanceTo(G.player.pos) < 24 : !!at || c.awake;
       if (at && (c.home || at !== c.pos)) m.position.copy(at).setY(2 + Math.sin(t * 2.5 + id.length) * 0.03);
       else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
-      if (kind === 'deliver') { m.userData.dim = j === nx ? 1 : 0.7; G.arrows.put(`to-${id}`, 'deliver', m.position, c.name.split(' ')[0], { main: j === nx }); }
+      if (kind === 'deliver') { m.userData.dim = j === nx ? 1 : 0.7; if (j === nx) G.arrows.put('next-door', 'deliver', m.position, c.name.split(' ')[0]); }
     }
   }
 
