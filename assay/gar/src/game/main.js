@@ -25,6 +25,7 @@ import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
 import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
+import { makeInserts } from '../world/inserts.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
@@ -75,6 +76,7 @@ const PAIRING = {
   outro: ['HE SAID: I HOPE SHE WAS WORTH IT. I HAD NOT TOLD HIM THERE WAS A SHE.', 'THEY CARRIED HIM OUT BY THE OTHER DOOR. NOBODY SAYS WHERE IT GOES.', 'SEREN WOULD NOT HAVE KNOWN ME. THAT WAS THE PRICE OF THE DOOR.'],
 };
 // The opening: what the Assay is and where he is. Kael's own narration from the canon opening, quoted; the plates are place names from the bible.
+const PLATES = ['home', 'seren', 'furnace', 'kael', 'table', 'auditor', 'auditor2', 'invoice'];   /* the stills (plates/), fetched behind the card */
 const OPENING = [
   { cap: 'MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.', where: ['The valley', 'Above the rock · the Assay'], shot: [[[12, 9, 20], [-8, 1.5, 0]], [[6.4, 4.4, 15.2], [-1.2, 1.4, 4.6]]] },   // and down to him, standing in it (OURS)
   { cap: 'THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.', where: ['Teal\'s island', 'The vent stack · drawn from Riser Nine'], shot: [[[-14, 6, 10], [-26, 5.5, 0]], [[-14.8, 6.6, 10], [-26, 7.2, 0]]] },
@@ -549,7 +551,7 @@ async function memoryBreaks() {
     G.cam.cut([d.to, d.look], [far, d.look], 5.2); }
   ui.drain(true);
   await wait(2.9); ui.setVeil(true); await wait(0.9);
-  ui.card('THE MEMORY BREAKS', 'He is back at the desk. The thread is lost for now.', 0);
+  ui.card('THE MEMORY BREAKS', 'He is back at the desk. The thread is lost for now.', 0, ui.life(5));
   await wait(2.8); ui.hideCard();
   endRun('broken');
 }
@@ -580,7 +582,7 @@ async function victory() {
     await capW(TEXT.outro[1][1], 3.0, 3.0);
     const lf = { c: G.lucan.c, forward: () => new THREE.Vector3(Math.sin(G.lucan.c.root.rotation.y), 0, Math.cos(G.lucan.c.root.rotation.y)) };
     G.cam.cut(closeUp(lf, 2.4, -0.75, 0.06), closeUp(lf, 1.5, -0.45, 0.02), 4);   /* from his left: on the other side the standard's pole stood across his face */
-    await capW(TEXT.outro[2][1], 3.0, 3.0);
+    { const t = TEXT.outro[2][1], L = Math.max(3.4, Voice.len(null, t) + 0.4); ui.caption(t, L); await hold(L, [onWord(t, 'THE HIGH AUDITOR') - 0.1, () => ui.plate('auditor')], [onWord(t, 'HAD A SON'), () => ui.plate(null)]); }   /* who she is, for whoever has not yet opened the memory she is in; and then her son again */
     ui.clearCaption();
     // and what Kael looks back at him with
     G.cam.cut(closeUp(K, 1.7, -0.5, -0.05), closeUp(K, 1.35, -0.38, -0.05), 2); cue(K, { face: 'set' });
@@ -676,7 +678,7 @@ function hubAct(spot) {
 async function recall(id, spotId) {
   if (G.mode !== 'hub' || G.bookOpen) return;
   G.mode = 'recall'; ui.desk(false); ui.hubPrompt(null); ui.clearCaption(); input.showTouch(false); G.hub.stop(); ui.setVeil(true);
-  { const m = BEFORE_MEMORIES.find(x => x.id === id); if (m) ui.card(m.name.toUpperCase(), m.when, 0); }   /* the name is up before the first memory's engine is built, not a black wait */
+  { const m = BEFORE_MEMORIES.find(x => x.id === id); if (m) ui.card(m.name.toUpperCase(), m.when, 0, ui.life(m.at)); }   /* the name is up before the first memory's engine is built, not a black wait */
   await wait(0.6);
   if (!G.recall) G.recall = makeRecall(renderer, ui, { quality: 0.6 * P.char, shadow: P.shadow, shadows: !P.noShadow, note: (who, text) => bookNote(G.ledger, G.bookCtx, who, text) });
   { const m = BEFORE_MEMORIES.find(x => x.id === id); G.bookCtx = m ? { key: 'mem:' + id, kind: 'mem', label: m.name, where: m.name } : null; }
@@ -715,8 +717,10 @@ async function toValley(title, sub) {
   G.mode = 'cine'; ui.ledger(false); ui.desk(false); ui.setVeil(true);
   await wait(0.7);
   G.view = 'valley'; G.bookOpen = false;
-  if (title) ui.card(title, sub, 0);
-  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); G.waiting = true; G.blind = true; await G.poolReady; G.waiting = false; G.blind = false; if (title) ui.card(title, sub, 0); }
+  ui.loadPlates(PLATES);
+  const life = title === 'THE ASSAY' ? ui.life(3) : '';
+  if (title) ui.card(title, sub, 0, life);
+  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0, life); G.waiting = true; G.blind = true; await G.poolReady; G.waiting = false; G.blind = false; if (title) ui.card(title, sub, 0, life); }
 }
 
 // ------------------------------------------------------------------------------ not for the record: the duel alone, and the melee
@@ -797,6 +801,7 @@ async function opening() {
   G.world.setInterior(false); G.world.storm(false); G.kael.boots = false; G.world.arena = null; setHour('morning');
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); G.ease = true;
   K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  ui.loadPlates(PLATES);   /* what he says of himself, seen: stills of his own memories (OURS: which, and on which words) */
   ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
   await wait(3.2);
   ui.hideCard(); ui.setVeil(false);
@@ -808,6 +813,10 @@ async function opening() {
     else G.cam.cut(o.shot[0], o.shot[1], 6);
     ui.where(o.where?.[0], o.where?.[1]);
     ui.caption(o.cap, 0);
+    const at = (w) => onWord(o.cap, w), L = Math.max(3.2, o.cap.length * 0.045, Voice.len(null, o.cap) + 0.35);
+    const seen = o.cap.startsWith('I WAS NOT') ? [[at('I WAS BORN SIX') - 0.1, () => { ui.plate('home'); ui.where('Cinderwell', 'Tier Six · before the furnace'); }], [at('THEY BURNED') - 0.1, () => { ui.plate('seren'); ui.where('Seren', 'His wife'); }], [at('FOR A CRIME') - 0.35, () => { ui.plate('furnace'); ui.where('The heart-furnace', 'Four years ago'); }], [at('THAT WAS') + 0.1, () => { ui.plate(null); ui.where(null); K.pose = 'washer'; }]]
+      : o.cap.startsWith('SO I LET') ? [[0.05, () => { ui.plate('kael'); ui.where('Kael Brennick', 'As he was'); }], [at('INTO THEIR SHAPE') - 0.15, () => { ui.plate('table'); ui.where('The Table', 'Half a year after the furnace'); }], [at('AND CAME UP') - 0.1, () => { ui.plate(null); ui.where('Edric Sorrel', 'As they know him'); }]] : null;
+    if (seen) { await hold(L + (o.cap.startsWith('I WAS NOT') ? 0.5 : 0), ...seen); ui.plate(null); K.pose = null; continue; }
     // (OURS) her washer, when he comes to her; his hand is down again before the next line, and he is one of them
     const burned = o.cap.indexOf('THEY BURNED MY WIFE') > 0; K.pose = null;
     await hold(Math.max(3.2, o.cap.length * 0.045, Voice.len(null, o.cap) + 0.35), ...(burned ? [[onWord(o.cap, 'THEY BURNED') - 0.3, () => { K.pose = 'washer'; }]] : []));
@@ -1205,7 +1214,7 @@ async function pairingOut() {
   { const t = PAIRING.outro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   G.cam.cut(closeUp(K, 2.2, 0.72, -0.32), closeUp(K, 1.4, 0.44, -0.2), 4.4); K.pose = 'washer';   /* from below his eyeline, so the gallery stands behind him, not the dark */
   { const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)); cue(K, { look: K.pos.clone().addScaledVector(fw, 2.6).setY(0.85) }); }   /* and then at nothing, at the floor */
-  { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.6); await hold(readT(t) + 0.6, [onWord(t, 'THAT WAS') + 0.2, () => { K.pose = null; const fw = K.forward(); cue(K, { look: K.pos.clone().addScaledVector(fw, 6).setY(1.6) }); }]); }   /* the hand comes off her washer, his head comes up, and the face he wears here goes on */
+  { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.6); await hold(readT(t) + 0.6, [0.05, () => ui.plate('seren')], [Math.max(1.3, onWord(t, 'THAT WAS') - 0.5), () => ui.plate(null)], [onWord(t, 'THAT WAS') + 0.8, () => { K.pose = null; const fw = K.forward(); cue(K, { look: K.pos.clone().addScaledVector(fw, 6).setY(1.6) }); }]); }   /* the hand comes off her washer, his head comes up, and the face he wears here goes on */
   ui.clearCaption(); G.cue.clear();
   const opts = offer(run, G.ledger);
   if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the Assay.', opts));
@@ -1460,6 +1469,21 @@ const LAST_BIZ = {
   cadv1: { rest: 'oil', blade: true, steps: [['oil', 0.7, 'mask', 4, 'blade', 'mutter'], ['oil2', 0.8, 'mask', 4, 'blade', 'mutter']] },   /* she hums it */
   cadv2: { rest: 'sitWrite', letter: true, steps: [['sitWrite', 6, 'worry', 2.2, 'letter']] },
 };
+// how two of them walk, which is what the prints on the ridge come down to. Corin: the left heel, worn through, drags; he does not
+// favour it and nobody has remarked on it. Oswin: the right, opened two days ago, and he drops onto it. Seen from day three on (Corin)
+// and from night twenty-eight (Oswin), so that whoever watches them walk already knows. Each walks a few paces and back between
+// jobs, and stops when Kael comes up. The legs are the words'; the pacing is OURS
+const LAME = { corin: { side: 'L', drag: 0.95, dip: 0.12 }, oswin: { side: 'R', drag: 0.7, dip: 1 } };
+const BEAT = { corin: [[-4.2, 10.0], 7, 3], oswin: [[4.7, 8.9], 8, 4] };
+function beatWalk(W, dt) {
+  for (const o of W.folk) {
+    if (!o.beat || o.fol ) continue; const f = o.f, b = o.bt || (o.bt = { home: [f.pos.x, f.pos.z], face: f.facing, i: 0, t: o.beat[1] * 0.5 }), K = G.kael;
+    if (G.mode !== 'fight' || W.busy || W.circle || o.acting || W.foe === f || Math.hypot(K.pos.x - f.pos.x, K.pos.z - f.pos.z) < 2.4) { if (f.move.lengthSq()) f.move.set(0, 0); if (W.circle || W.foe) o.beat = null; continue; }
+    const to = b.i ? o.beat[0] : b.home, dx = to[0] - f.pos.x, dz = to[1] - f.pos.z, d = Math.hypot(dx, dz);
+    if (d > 0.12) { const m = Math.min(0.4, 0.14 + d * 0.4); f.move.set(dx / d * m, dz / d * m); b.on = true; }
+    else { f.move.set(0, 0); if (b.on) { b.on = false; b.t = o.beat[1 + b.i]; if (!b.i) f.spin = Math.atan2(Math.sin(b.face - f.facing), Math.cos(b.face - f.facing)); } b.t -= dt; if (b.t <= 0) b.i = 1 - b.i, b.t = 1e9; }
+  }
+}
 const bizTable = (N) => (!N ? BUSINESS : { 28: NIGHT_BIZ, 31: N.camp && CLOAK_BIZ, 49: LAST_BIZ }[N.day] || null);
 const BIZ_AT = { fire: new THREE.Vector3(3.3, 0.5, 9.6), ridge: new THREE.Vector3(10.2, 1.6, 10.4),  cache: new THREE.Vector3(-8.7, 0.8, 7.0), cairn: new THREE.Vector3(-2.6, 0.5, 4.0), board: new THREE.Vector3(5.75, 1.7, 8.35) };
 // Thorne on the captain's wood: sat on the pile's lower step, on its south side (the pile is turned half a radian)
@@ -1591,6 +1615,34 @@ function speakerOf(who, f) {
 // how high a person's eyes are when he is stood up straight, whatever he was bent over when the talk began
 const eyeOf = (f) => { const v = head(f); if (!f.sit && !f.perch && f.c.J?.head) v.set(f.pos.x + Math.sin(f.facing) * 0.04, f.pos.y + (f.c.J.head[1] + 0.02) * f.c.root.scale.y, f.pos.z + Math.cos(f.facing) * 0.04); return v; };
 const turnTo = (f, p) => { const d = Math.atan2(p.x - f.pos.x, p.z - f.pos.z) - f.facing; return Math.atan2(Math.sin(d), Math.cos(d)); };
+// ---- the thing itself (src/world/inserts.js). Which of his lines goes to which close set, and to which of its shots. OURS:
+// the lines are the story's; that the picture goes there on them is staging. A line starts with the words given here.
+const CLOSE = [
+  ['Half a loaf, wrapped in a lift ticket', 'bread', 0], ['Dorian Aldane. Sixteen.', 'bread', 1],
+  ['At the foot of her slate', 'slateP', 1], ['A slate propped on a bedroll', 'childslate', 0], ['There is a sun drawn in the corner', 'childslate', 1],
+  ['Two cairns. The heirs do not bury', 'cairn', 0], ['Somebody has scratched BALANCED', 'cairn', 1],
+  ['Twelve bars, repainted', 'board3', 0], ['It is the shift rota.', 'board3', 1], ['Their board faces the ford', 'board25', 0], ['Violet: fourth.', 'board28', 0], ['Somebody is reading this board', 'board28', 1], ['The board. Violet is first.', 'board49', 0], ['POSITIONS ARE PROVISIONAL. After tomorrow', 'board49', 1],
+  ['The stores, under an oilcloth', 'stores', 0], ['I count nine flasks.', 'stores', 1], ['The top of the ridge path', 'ridge', 0], ['Beside them, a ring in the grass', 'lampring', 0],
+  ['The quartermaster\'s tent. Everything squared.', 'tent', 0], ['They are our picket counts.', 'tent', 1], ['And a boot, set to dry', 'tent', 2],
+  ['The grading book. Every cut', 'gradebook', 0], ['House Teal: three standards credited', 'gradebook', 1], ['House Violet: nothing.', 'gradebook', 2], ['It is the Count. A smaller book', 'gradebook', 3],
+  ['A viewing glass, warm from use', 'glass', 0], ['There is a note pinned to the frame', 'glass', 1], ['"My son is to reach the last day.', 'glass', 2],
+  ['SORREL, E. House Violet.', 'roster', 0], ['"Origin unverified.', 'roster', 1], ['Removal. They have a furnace word', 'roster', 2],
+  ['A strongbox, not locked.', 'wagers', 0], ['A column for each Assayer', 'wagers', 1], ['They are not grading the Assay. They are delivering it.', 'wagers', 2],
+  ['Tucked under the top log', 'gauge', 0], ['"Stack pressure, two. It has held', 'gauge', 1], ['I put it in my collar with the page and the washer', 'collar', 0], ['Dorian Aldane\'s bread. Half a heel', 'heel', 0],
+];
+const SIGHT = [
+  ['There is a note pinned to the frame', 'I have a tin', 'invoice'], ['So she is watching.', 'She watched the furnace', 'auditor2'],
+  ['Two standards, and a gap for a third.', 'They called us to a furnace', 'furnace'], ['Tomorrow I take the keep, and they pin the sun', 'I go to work for', 'auditor2', 'That was always'],
+];
+const PAPER = new Set(['gradebook', 'roster', 'wagers', 'gauge', 'glass']);
+// a thing he has seen before, brought up by a line that speaks of it: [words, the word it comes on, still, seconds]
+function closeTo(text) {
+  const c = text && !Array.isArray(text) && CLOSE.find(x => text.startsWith(x[0]));
+  if (!c) { G.ins?.hide(); return; }
+  if (!G.ins) G.ins = makeInserts({ shadows: !P.noShadow });
+  if (PAPER.has(c[1]) && G.ins.key !== c[1]) Audio.play('page');
+  G.ins.show(c[1], c[2], Math.max(5, Voice.len(null, text) || text.length * 0.055));
+}
 async function talkLines(lines, f, shots) {
   const K = G.kael, W = G.walk || {};
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false); ui.hubPrompt(null); ui.where(null); W.talks = (W.talks || 0) + 1;   /* a talk inside a talk (what a choice leads to) leaves the putting back to the outer one */
@@ -1633,6 +1685,7 @@ async function talkLines(lines, f, shots) {
     if (!shots && !W.shotOf) { onThem(); shot = f; }
   }
   for (const L of lines) {
+    closeTo(L[1]);
     if (L.choice) {
       if (FM) play(f, fo, FM.hear[1], FM.hear[0], 'level');   /* waiting on his answer */
       const pick = await choose(L.title || 'DAY THREE', L.sub || '', L.choice); pick.fx?.(W, G.run); if (pick.then) await talkLines(pick.then, W.night?.stay ? W.folk?.find(o => o.id === pick.id)?.f || f : undefined); shot = null; if (FM) { bizStop(fo); touched.add(fo); } continue;
@@ -1659,14 +1712,17 @@ async function talkLines(lines, f, shots) {
     if (!own && !shots && !W.shotOf) { const want = !sp ? (f && KA?.endsWith('>') ? K : shot) : sp === K ? (f ? K : shot) : o || sp === f ? sp : shot; if (want !== shot) { want === K ? onHim() : onThem(want); shot = want; } }
     if (own) shot = null;
     ui.sub(who, text); W.tap = false;
+    const sg = SIGHT.find(x => text.startsWith(x[0])), sOn = sg ? onWord(text, sg[1], dur) : 0, sOff = sg?.[3] ? onWord(text, sg[3], dur) : 1e9; if (sg) ui.loadPlates([sg[2]]); let sN = 0;
     await new Promise(res => { const k = () => {
+      if (sg && !sN && G.t - t0 > sOn) { sN = 1; ui.plate(sg[2]); } else if (sN === 1 && G.t - t0 > sOff) { sN = 2; ui.plate(null); }
       if (beats && bi + 1 < beats.length && G.t - t0 > beats[bi + 1][0] * dur) { bi++; const sat = who1.sit; play(who1, o1, beats[bi][1], beats[bi][2], beats[bi][3]); if (sat && !who1.sit && shot === who1) onto(who1, K, 0.3, 1.8, true); }   /* he gets up, and the lens with him */
       if ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur) { for (const b of beats?.slice(bi + 1) || []) if (b[2]?.startsWith('stand:')) play(who1, o1, null, b[2]); res(); }   /* tapped on before he was up: he is up */
       else setTimeout(k, 30); }; k(); });
     if (sp && sp !== K && !M) { cue(sp, { face: undefined }); if (o && !o.guard) sp.pose = o.pose1 || null; }
     if (o?.guard) sp.pose = null;
-    G.talker = null; ui.sub(null); await wait(0.12);
+    G.talker = null; ui.sub(null); if (sg) ui.plate(null); await wait(0.12);
   }
+  closeTo(null);
   G.talkSp = null; G.lineFace = null; cue(K, null); if (f) cue(f, null);
   for (const o of touched) { cue(o.f, null); o.acting = false; if (!o.f.sit) o.f.pose = o.pose1 || null; }
   if (!--W.talks) { for (const [o, a] of turned) if (!o.guard && !o.still && !o.f.sit && !(W.night && !W.night.stay)) o.f.spin = Math.atan2(Math.sin(a - o.f.facing), Math.cos(a - o.f.facing)); W.turned = null; }   /* and back to what he was doing, the way he was facing */
@@ -1693,7 +1749,8 @@ async function campDay(day, A) {
     f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
     f.atEase = true; f.folk = true; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;   // four practice blades for forty: the camp stands about empty-handed
     const [face1, pose1] = FOLK_REST[o.id] || []; f.pose = pose1 || null;
-    return { ...o, f, n: 0, face1, pose1: BUSINESS[o.id]?.rest || pose1 };
+    f.anim.lame = o.id === 'corin' ? LAME.corin : null;   /* the heel, for anybody who is watching him walk (night twenty-eight) */
+    return { ...o, f, n: 0, face1, pose1: BUSINESS[o.id]?.rest || pose1, beat: o.id === 'corin' ? BEAT.corin : null };
   });
   // Thorne is sitting on the wood, as the story finds him
   { const T = folk.find(o => o.id === 'thorne'); if (T) { const f = T.f; f.pos.set(THORNE_SEAT.x, 0, THORNE_SEAT.z); f.facing = THORNE_SEAT.facing; f.place(); f.anim.replant(); f.pose = T.pose1 = 'perch'; f.perch = true; } }
@@ -1729,6 +1786,7 @@ function walkNear() {
 }
 function walkTick(dt, pressed) {
   const W = G.walk, K = G.kael; if (!W) return;
+  beatWalk(W, dt);
   // people stand where they are; he goes round them
   for (const o of W.folk) {
     if (!o.f.c.root.visible || o.f === W.foe) continue;
@@ -1931,6 +1989,7 @@ async function fireScene() {
 }
 function campDone() {
   const W = G.walk; if (!W) return;
+  G.ins?.drop(); ui.plate(null); G.world.camp.day(0); for (const o of W.folk) if (o.f.anim) o.f.anim.lame = null;
   for (const o of W.folk) { o.f.c.root.visible = false; o.f.anim.look = null; o.f.hp = 0; o.f.folk = false; o.f.sit = false; o.f.pose = null; }
   G.cue.clear(); G.talkSp = null;
   G.kael.sit = false;
@@ -1989,13 +2048,14 @@ async function nightRoom(room) {
   ui.card(N.card[0], 'Calling them up', 0);
   let folk = [], guards = [];
   if (N.camp) {
-    G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit');
+    G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit'); G.world.camp.day(N.day);
     const B = campBodies(), use = { v0: 0, v1: 0 };
     const own = await ownBodies(N.folk);   /* those with a face of their own */
     folk = N.folk.map(o => {
       const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
       dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
       f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
+      f.anim.lame = o.id === 'oswin' ? LAME.oswin : o.id === 'corin' ? LAME.corin : null; o.beat = N.day === 28 ? BEAT[o.id] : null;
       f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; f.pose = null; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
       return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
     });
@@ -2118,7 +2178,7 @@ function nightTick(dt, paused) {
     const t = W.trail, l = t[t.length - 1];
     if (!l || Math.hypot(K.pos.x - l[0], K.pos.z - l[1]) > 0.4) { t.push([K.pos.x, K.pos.z]); if (t.length > 200) t.shift(); }
     for (const o of W.folk) {
-      if (!o.fol || paused) { o.f.move.set(0, 0); continue; }
+      if (!o.fol || paused) { if (!o.beat || paused) o.f.move.set(0, 0); continue; }
       const p = t[Math.max(0, t.length - 1 - o.fol * 3)], dx = p[0] - o.f.pos.x, dz = p[1] - o.f.pos.z, d = Math.hypot(dx, dz);
       if (d > 0.45 && Math.hypot(K.pos.x - o.f.pos.x, K.pos.z - o.f.pos.z) > 1.1) { const m = Math.min(1, 0.3 + d * 0.35); o.f.speedMax = K.speedMax * 0.98; o.f.move.set(dx / d * m, dz / d * m); } else o.f.move.set(0, 0);
     }
@@ -2836,6 +2896,7 @@ function impact(point, k = 1) {
 }
 function draw(dt) {
   const I = G.imp;
+  if (G.ins?.key) { G.ins.update(dt); G.ins.render(renderer, innerWidth / innerHeight); return; }   /* the thing he is looking at, close to, in place of the valley */
   if (I.t <= 0) { renderer.render(scene, camera); return; }
   I.t -= dt;
   const inv = I.two && I.t < I.d * 0.42, bg = scene.background, auto = renderer.shadowMap.autoUpdate;
@@ -3069,7 +3130,7 @@ async function buildBoss(id, name) {
   if (c.expr) for (const _ of c.expr.warmSome(qName === 'mobile' ? (BOSS_FACE[id] || ['stern', 'strain']) : [...new Set([...(BOSS_FACE[id] || ['stern', 'strain']), 'strike', 'shout', 'hurt', 'shut', 'strain', ...Object.values(SAY_BY[id === 'ansa' || id === 'oria' ? 'vey' : id] || {})])], renderer)) await new Promise(r => setTimeout(r, 0));
   G.waiting = false;
   const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 100, poise: 40, speed: 3.6, team: id === 'corin' ? 'none' : 'teal', boss: true, name });
-  f.who = id; f.faces = BOSS_FACE[id] || ['stern', 'strain'];
+  f.who = id; f.faces = BOSS_FACE[id] || ['stern', 'strain']; if (id === 'corin') f.anim.lame = LAME.corin;
   f.trail = G.fx.trail(c.sockets.blade, [0.85, 0.95, 1]); f.update(1 / 60); chalked(f); c.root.visible = false;
   warmAll();
   return BOSSF[id] = f;

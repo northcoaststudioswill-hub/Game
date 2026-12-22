@@ -14,6 +14,10 @@ A list for any session working on the game to pick up from. Newest at the top.
 - **Not yet voiced:** the memories' second-person narration (67 lines) and the two Spire lines that change with
   what you did.
 
+## Making it follow (README)
+- Done: time strip, stills, close sets, Corin's and Oswin's walks, the camp by day. Not yet looked at by anybody new to the story: that is the real test.
+- Still only told, not shown: the island's crate and tents on night twenty-five, day three's campaign chest, the dais boots and cloak crate, him eating the bread.
+
 ## Things to think about
 - **How the voice clips are bundled.** A published page may hold at most 512 files, and the loose clips would have
   passed it, so they travel in packs (`voice/packs/`): one for Kael's spoken lines, one per part of his thoughts, one

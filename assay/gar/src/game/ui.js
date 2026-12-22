@@ -155,6 +155,11 @@ export class UI {
       .acal i{width:7px;height:7px;margin-top:-4px;border-radius:50%;border:1px solid rgba(244,236,216,.8);background:#1d1812;box-sizing:border-box}
       .acal .past i{background:rgba(244,236,216,.9)}
       .acal .on{color:var(--gold)}.acal .on i{background:var(--gold);border-color:var(--gold);animation:lit 1.5s .5s both}
+      .acal.life{width:min(94vw,620px)}.acal.life b{font-weight:500;opacity:.75;letter-spacing:.06em}.acal.life span:last-child i{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,160,74,.35)}
+      #plate{position:fixed;inset:0;opacity:0;transition:opacity .28s;pointer-events:none;background:#0d0b09 center/cover no-repeat}
+      #plate.show{opacity:1}#plate.push{animation:push 7s ease-out both}
+      #plate:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,4,0) 42%,rgba(20,10,4,.72) 100%)}
+      @keyframes push{from{transform:scale(1)}to{transform:scale(1.07)}}
       .acal u{position:absolute;top:-6px;width:3px;height:11px;margin-left:-1.5px;background:var(--gold);animation:lit 1.5s .5s both}
       @keyframes lit{0%{box-shadow:0 0 0 0 rgba(232,194,90,0)}35%{box-shadow:0 0 0 7px rgba(232,194,90,.5)}100%{box-shadow:0 0 0 2px rgba(232,194,90,.28)}}
       #big.tr-strip:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 72%,rgba(232,194,90,.6),rgba(232,194,90,0) 70%);animation:wash 1.7s ease-out both}
@@ -272,6 +277,7 @@ export class UI {
     document.head.appendChild(css);
     const el = (id, html, cls = '') => { const d = document.createElement('div'); d.id = id; d.className = 'ui ' + cls; d.innerHTML = html; document.body.appendChild(d); return d; };
     this.load = el('load', `<div class="lbl" style="opacity:.8">SOOTBORN · THE ASSAY</div><div class="nm" style="font-size:20px">Opening the ledger</div><div class="bar"><i style="width:0%"></i></div><div class="lbl" id="loadmsg" style="opacity:.6">&nbsp;</div>`);
+    this.plateEl = document.createElement('div'); this.plateEl.id = 'plate'; document.body.appendChild(this.plateEl); this.plates = {};
     // the grade sits over the picture and under everything written on it
     this.gradeEl = document.createElement('div'); this.gradeEl.id = 'grade'; this.gradeEl.innerHTML = '<b class="vig"></b><b class="grain"></b><b class="line"></b>'; document.body.appendChild(this.gradeEl);
     { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), d = g.createImageData(96, 96);
@@ -368,6 +374,20 @@ export class UI {
     if (k < 0) { let j = 0; while (j < B.length - 2 && B[j + 1][0] <= day) j++; const f = Math.min(1, Math.max(0, (day + (night ? 0.5 : 0) - B[j][0]) / (B[j + 1][0] - B[j][0]))); tick = `<u style="left:${((j + 0.5 + f) / B.length * 100).toFixed(2)}%"></u>`; }
     return `<div class="acal">${B.map((b, i) => `<span class="${i === k ? 'on' : b[0] < day ? 'past' : ''}"><i></i>${b[2]}</span>`).join('')}${tick}</div>`;
   }
+  // His life, on one line: where in it this is. Every jump in time carries it (the desk, a run, a memory, the ring), and the last mark,
+  // where he is remembering from, is always ringed. The years are the story's, counted as it counts them, from the furnace; the strip is OURS
+  life(k) {
+    const B = [['CINDERWELL', 'before'], ['THE FURNACE', 'year 0'], ['THE PIT', 'to year 4'], ['THE ASSAY', 'year 4'], ['THE RING', 'years 4 to 6'], ['THE DESK', 'year 9']];
+    return `<div class="acal life">${B.map(([a, b], i) => `<span class="${i === k ? 'on' : i < k ? 'past' : ''}"><i></i>${a}<b>${b}</b></span>`).join('')}</div>`;
+  }
+  // something he has seen before, for the length of a phrase: a still of the game's own scene (plates/), under the words. Nothing to show
+  // (the pictures live beside the page, not in it) is nothing shown
+  plate(name) {
+    const e = this.plateEl; if (!name) { e.classList.remove('show'); return; }
+    this.loadPlates([name]); if (!this.plates[name].ok) return;
+    e.style.backgroundImage = `url(plates/${name}.webp)`; e.classList.remove('push'); if (!this.still) { void e.offsetWidth; e.classList.add('push'); } e.classList.add('show');
+  }
+  loadPlates(names) { for (const n of names) if (!this.plates[n]) { const im = this.plates[n] = new Image(); im.onload = () => { im.ok = true; }; im.src = `plates/${n}.webp`; } }
   // the look of the place. name: assay | grey | ford | night | spire
   attach(canvas) { this.canvas = canvas; }
   grade(name) {
@@ -518,7 +538,7 @@ export class UI {
     if (out !== undefined) this.deskOut = out;   // out on the ring: the ledger is back in his room
     this.deskEl.classList.toggle('show', !!show); this.hubSpot = null; if (!show) { this.hubPrompt(null); return; }
     const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
-    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
+    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">Nine years after the furnace · the Sun Spire, fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
       <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' || this.deskOut ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)

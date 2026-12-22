@@ -38,6 +38,7 @@ export class Animator {
     this.sink = 0;
     // eyes on the opponent
     this.look = null; this.lookW = 0;
+    this.lame = null; this.lameA = 0;   // a leg he favours: { side: 'R' | 'L', drag: how little the foot is lifted, dip: how far he drops onto it }
     const J = char.J;
     this.leg = Math.hypot(J.shinR[0] - J.thighR[0], J.shinR[1] - J.thighR[1], J.shinR[2] - J.thighR[2]) + Math.hypot(J.footR[0] - J.shinR[0], J.footR[1] - J.shinR[1], J.footR[2] - J.shinR[2]);
     this.hip = { R: J.thighR, L: J.thighL };
@@ -180,7 +181,8 @@ export class Animator {
           const quick = clip ? 0.8 : 1;
           const dur = Math.max(0.1, sp > 0.35 ? Math.min(0.22, 0.25 - 0.035 * sp) : Math.min(0.24, 0.12 + err * 0.16)) * quick / cadence;
           const h = (0.022 + Math.min(0.085, err * 0.2 + sp * 0.012)) * (formal ? 0.55 : 1) * (m.bounce ?? 1);
-          f.step = { u: 0, dur, h, x0: f.x, z0: f.z, y0: f.yaw };
+          const lm = this.lame, bad = lm && lm.side === sd;   /* the bad foot is dragged, low and slow; the good one is hurried down to take the weight back */
+          f.step = { u: 0, dur: lm ? dur * (bad ? 1 + 0.35 * lm.dip : 1 - 0.25 * lm.dip) : dur, h: bad ? h * (1 - lm.drag) : h, x0: f.x, z0: f.z, y0: f.yaw };
         }
       }
       f.lift = lift;
@@ -200,6 +202,14 @@ export class Animator {
     }
     this.sink += (Math.min(0.24, Math.max(0, need)) * pw - this.sink) * Math.min(1, dt * 22 + (dt === 0 ? 1 : 0));
     if (this.sink > 1e-4) out.hips = [hipsOff[0], hipsOff[1] - this.sink, hipsOff[2]];
+    if (this.lame) {
+      const l = this.lame, bad = l.side, good = bad === 'R' ? 'L' : 'R', sg = bad === 'R' ? 1 : -1;
+      // run and ring walk: the foot that stays low is the bad one, and he is on it while the other is in the air
+      if (runW > 0.4 && out['f' + bad]) { const F = out['f' + bad], q = [...F.p]; q[1] = 0.086 + Math.max(0, q[1] - 0.086) * (1 - l.drag * 0.8); out['f' + bad] = { ...F, p: q }; }
+      const on = this.speed > 0.15 && (runW > 0.4 ? (out['f' + good]?.p[1] || 0) > 0.11 : !!this.pin[good].step);
+      this.lameA += ((on ? 1 : 0) - this.lameA) * Math.min(1, dt * 13);
+      const k = this.lameA * l.dip; if (k > 0.004) { const h = out.hips || [0, 0, 0], r = out.hipRot || [0, 0, 0], s = out.spine || [0, 0, 0]; out.hips = [h[0], h[1] - 0.04 * k, h[2]]; out.hipRot = [r[0], r[1], r[2] + sg * 6 * k]; out.spine = [s[0] + 4 * k, s[1], s[2] - sg * 7 * k]; }
+    }
     return out;
   }
 

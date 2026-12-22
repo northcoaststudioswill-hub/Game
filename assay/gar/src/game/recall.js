@@ -20,14 +20,14 @@ import { buildSquare, buildBay, buildPumpRoom, buildK7 } from '../world/before.j
 
 // what each memory is, for the hub and the ledger
 export const BEFORE_MEMORIES = [
-  { id: 'firstfire', name: 'The First Fire', when: 'Eleven months before the furnace' },
-  { id: 'serenline', name: 'Seren and the Line', when: 'Three weeks before the furnace' },
-  { id: 'theline', name: 'The Line', when: 'Four days before the furnace' },
-  { id: 'liftzero', name: 'Lift Zero', when: 'The fourth morning' },
-  { id: 'lastbell', name: 'Last Bell', when: 'The heart-furnace' },
-  { id: 'table', name: 'The Table', when: 'Half a year after the furnace' },
-  { id: 'nogloves', name: 'No Gloves', when: 'Two years after the furnace' },
-  { id: 'seatknife', name: 'The Seat Knife', when: 'The night before the lift' },
+  { id: 'firstfire', at: 0, name: 'The First Fire', when: 'Eleven months before the furnace' },
+  { id: 'serenline', at: 0, name: 'Seren and the Line', when: 'Three weeks before the furnace' },
+  { id: 'theline', at: 0, name: 'The Line', when: 'Four days before the furnace' },
+  { id: 'liftzero', at: 0, name: 'Lift Zero', when: 'The fourth morning' },
+  { id: 'lastbell', at: 1, name: 'Last Bell', when: 'The heart-furnace' },
+  { id: 'table', at: 2, name: 'The Table', when: 'Half a year after the furnace' },
+  { id: 'nogloves', at: 2, name: 'No Gloves', when: 'Two years after the furnace' },
+  { id: 'seatknife', at: 2, name: 'The Seat Knife', when: 'The night before the lift' },
 ];
 
 class Skip extends Error {}
@@ -514,7 +514,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   let loadCard = false;
   const dropLoad = () => { if (loadCard) { loadCard = false; ui.hideCard(); } };
   async function card(title, sub, dur = 3.2) {
-    check(); loadCard = false; ui.sub(null); ui.card(title, sub, 0); nextHit = false; const t0 = t;
+    check(); loadCard = false; ui.sub(null); ui.card(title, sub, 0, /FURNACE|MORNING$|^LAST BELL|SEAT KNIFE/.test(title) ? ui.life(BEFORE_MEMORIES.find(q => q.id === curId)?.at) : ''); nextHit = false; const t0 = t;
     await new Promise((res, rej) => { const k = () => { if (skipping) return rej(new Skip()); if ((nextHit && t - t0 > 0.6) || t - t0 > dur) return res(); requestAnimationFrame(k); }; k(); });
     ui.hideCard(); nextHit = false; await wait(0.4);
   }
@@ -1537,7 +1537,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     async play(id) {
       busy = true; skipping = false; nextHit = false; pressed.clear(); ui.grade('before'); curId = id;
       const m = BEFORE_MEMORIES.find(q => q.id === id); ui.recallBar(m?.name, m?.when);
-      if (m) { ui.card(m.name.toUpperCase(), m.when, 0); loadCard = true; }   /* while the people are built: the memory's name on the dark, not a black screen */
+      if (m) { ui.card(m.name.toUpperCase(), m.when, 0, ui.life(m.at)); loadCard = true; }   /* while the people are built: the memory's name on the dark, not a black screen */
       let done = true;
       try { await S[id](); } catch (e) { done = false; if (!(e instanceof Skip)) console.error(e); }
       ui.sub(null); ui.recallBar(null); ui.hideCard(); loadCard = false; if (ui.choiceCb) { ui.choiceCb = null; ui.choiceEl.classList.remove('show'); }

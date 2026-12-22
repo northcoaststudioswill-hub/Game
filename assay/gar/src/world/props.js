@@ -16,7 +16,7 @@ const M = {
   white: makeMaterial('plate', { color: '#eee9dc', rough: 0.5 }, wear),
   cut: makeMaterial('leather', { color: '#b8945e', rough: 0.9 }, wear),
 };
-const HOUSE = { violet: '#4f3690', teal: '#23807a' };
+const HOUSE = { violet: '#4f3690', teal: '#23807a', amber: '#c9832a' };
 // The Watcher: a gold sun with an open eye, on white cloth. The same cloth hangs over Ashgate Square.
 function watcherTexture(bg = '#f1ece0') {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -86,6 +86,16 @@ function ventStack() {
   return shadow(g);
 }
 
+// The bars on the Assayers' board, twelve of them, longest first. Only the Houses the story places that day have a name
+// beside them; the other colours and lengths are OURS.
+const OTHERS = ['#c8452e', '#e8c25a', '#3a6ac8', '#58b848', '#c85a9a', '#e88a3a', '#8a8a92', '#40c8e8', '#a03a3a', '#d9d3c4', '#7a5a3a'];
+export function boardBars(g, { violet = 11, teal = 0 } = {}, title = true) {
+  let k = 0; g.textBaseline = 'alphabetic';
+  if (title) { g.fillStyle = '#2a2118'; g.textAlign = 'center'; g.font = '700 34px Georgia, serif'; g.fillText('THE STANDING', 384, 56); }
+  for (let i = 1; i <= 12; i++) { const y = 82 + (i - 1) * 28, nm = i === violet ? 'VIOLET' : i === teal ? 'TEAL' : null; g.fillStyle = nm ? HOUSE[nm.toLowerCase()] : OTHERS[k++ % OTHERS.length]; g.globalAlpha = 0.92; g.fillRect(150, y, 520 * (0.94 - (i - 1) * 0.065), 18); g.globalAlpha = 1;
+    if (nm) { g.fillStyle = '#2a2118'; g.font = '700 22px Georgia, serif'; g.textAlign = 'right'; g.fillText(nm, 140, y + 16); } }
+  g.fillStyle = '#2a2118'; g.textAlign = 'center'; g.font = 'italic 500 26px Georgia, serif'; g.fillText('Positions are provisional. Debts are not.', 384, 478);
+}
 // The ranking board at the camp.
 function rankingBoard() {
   const g = new THREE.Group();
@@ -94,13 +104,11 @@ function rankingBoard() {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.06, 0.4), M.woodDark); roof.position.set(0, 2.25, 0.05); roof.rotation.x = 0.25; g.add(roof);
   // twelve bars, one a House, repainted from the air each dawn. Violet was eleventh on day three and fourth by
   // night twenty-eight; where it stands on these days is not fixed by the story (here: in the middle, provisional).
-  const sheet = (() => {
-    const t = textTexture([['THE STANDING', 34, 'Georgia, serif', '700']], { w: 768, h: 512, grain: true, top: 44 }), c = t.image, g = c.getContext('2d');
-    const bars = [['#c8452e', 0.94], ['#e8c25a', 0.88], ['#3a6ac8', 0.8], ['#58b848', 0.74], ['#c85a9a', 0.7], [HOUSE.teal, 0.66, 'TEAL'], [HOUSE.violet, 0.6, 'VIOLET'], ['#e88a3a', 0.52], ['#8a8a92', 0.44], ['#40c8e8', 0.38], ['#a03a3a', 0.3], ['#d9d3c4', 0.22]];
-    bars.forEach(([col, f, nm], k) => { const y = 82 + k * 28; g.fillStyle = col; g.globalAlpha = 0.92; g.fillRect(150, y, 520 * f, 18); g.globalAlpha = 1; if (nm) { g.fillStyle = '#2a2118'; g.font = '600 18px Georgia, serif'; g.textAlign = 'right'; g.fillText(nm, 140, y + 9); } });
-    g.fillStyle = '#2a2118'; g.textAlign = 'center'; g.font = 'italic 500 26px Georgia, serif'; g.fillText('Positions are provisional. Debts are not.', 384, 490);
-    t.needsUpdate = true; return t;
-  })();
+  const t = textTexture([['THE STANDING', 34, 'Georgia, serif', '700']], { w: 768, h: 512, grain: true, top: 44 }), blank = document.createElement('canvas'); blank.width = 768; blank.height = 512; blank.getContext('2d').drawImage(t.image, 0, 0);
+  // painted again each dawn, as the words have it: { violet: place, teal: place }
+  g.userData.paint = (at) => { const c = t.image.getContext('2d'); c.drawImage(blank, 0, 0); boardBars(c, at, false); t.needsUpdate = true; };
+  g.userData.paint({ violet: 11, teal: 2 });
+  const sheet = t;
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.08), new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.9 }));
   paper.position.set(0, 1.55, 0.035); paper.rotation.z = 0.012; g.add(paper);
   for (const [x, y] of [[-0.78, 2.04], [0.78, 2.04], [-0.78, 1.06], [0.78, 1.06]]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M.iron); n.position.set(x, y, 0.045); g.add(n); }
@@ -287,6 +295,10 @@ export function buildProps() {
   for (const [x, z, k] of [[-7, -10.5, 'teal'], [-1.5, -12, 'watch'], [4.5, -11.5, 'teal'], [9.5, -9.5, 'teal']]) {
     const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
   }
+  // what the days add (the counts are the words': two cairns, then six, then nine; one standard, then two, then Violet, Teal and
+  // Amber). Where each stands is OURS. Hidden until the day that has them
+  const later = [[-4.3, 4.2, 6], [-2.55, 3.0, 6], [-3.95, 2.9, 6], [-1.25, 3.4, 6], [-5.3, 3.5, 9], [-4.9, 2.5, 9], [-2.1, 2.3, 9]].map(([x, z, n], i) => { const c = place(cairn('violet', false), x, z); c.scale.setScalar(0.74 + (i * 7 % 4) * 0.07); c.rotation.y = i * 1.9; c.visible = false; group.add(c); return [c, n]; });
+  const won = [['teal', 8.5, 10.7, 28], ['amber', 9.3, 10.1, 34]].map(([h, x, z, d]) => { const s = place(houseStandard(h), x, z); s.rotation.y = 2.5; s.visible = false; group.add(s); return [s, d]; });
   // Teal's island (canon: the old game's island map). The only pump house in the valley, a gas line off the vent stack
   // for their lamps, three tents, their standard at the east end, their dead behind the pump house, a patron's crate
   // not yet unhooked, and their board on the south bank facing the ford, so that we can read it. Where each stands is ours.
@@ -324,6 +336,8 @@ export function buildProps() {
   // day three: the ring cold, then lit; the wood taken; the pump made to draw
   const camp = {
     fire(state) { const u = fire.userData; u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit'; },
+    // the camp as it is on a day: the board as painted that morning, the cairns, the standards taken. 0: as the fights have it
+    day(d) { const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
     woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
     pump(t, f) { turn = t; flow = f; },
     fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 10.8],

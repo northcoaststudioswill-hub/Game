@@ -387,6 +387,23 @@ On the Island and the Dais: kick throws a pebble the way he faces, and any lamp 
 
 Effects: the swing of a blade as its trail opens, and the hit by its result (cut, thud, guard, parry ring, guard broken, down), the dash, jump, hook and ram, the heartbeat of a second wind, the ELEVEN count, win and loss, menu moves and page turns, a bell when a memory comes back, and on day three the wheel, the water, the flint, the breath and the fire catching. Browsers start sound only after a key, click or tap; **M** or **Sound** on the pause card mutes it (kept in `localStorage`, `gar.sound`).
 
+### Making it follow
+
+Staging that lets somebody new follow the story. The words are the story's and none changed; what is shown on which word is OURS.
+
+- **When this is.** `ui.life(k)`: one strip, Cinderwell to the desk, on every jump in time (a run, a memory, the way back after a death).
+  The last mark, the desk, is always ringed: it is where he is remembering from. The Assay keeps its own calendar (`ui.cal`).
+- **Stills** (`plates/*.webp`, taken from the game's own memories). `ui.plate(name)` puts one up for a phrase: Cinderwell, Seren, the
+  furnace, his old face and the Table in the opening; Seren at the end of the Pairing; Celestine when Lucan is named; the invoice and
+  Celestine at the viewing glass. `SIGHT` in main.js lists those that come up in talk. If a picture is missing, nothing is shown.
+- **Close sets** (`src/world/inserts.js`). When he reads or finds a thing, the picture goes to it: a small scene of its own, drawn in
+  place of the valley. `CLOSE` in main.js maps the start of a line to a set and a shot. Night twenty-eight's clues are all here.
+  Ours: the figures on Corin's two slates (7, 4, 7 and seven ropes; the barred sevens match on purpose) and every scribbled line.
+- **Two walks.** `anim.lame` = `{ side, drag, dip }`. Corin's left heel drags from day three; Oswin drops onto the right from night
+  twenty-eight. Both pace a little (`BEAT`) so it can be seen before anybody is accused.
+- **The camp by day.** `camp.day(n)`: the board as painted that morning (eleventh, fourth, first), the cairns (two, six, nine), the
+  standards taken (Teal, then Amber).
+
 ### The mix
 - **Voices.** Every recorded line has its own gain (`voice/gen/levels.py` measures all 683 and writes `levels.json`; run it and
   then `voice/gen/gen_voice.py` after adding clips). The cast was up to 10 dB apart; they now sit within a few dB, and a line that
