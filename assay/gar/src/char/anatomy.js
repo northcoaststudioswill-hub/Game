@@ -182,10 +182,14 @@ export function headSculpt(def, J) {
   if (f.hump) S.add(E([0, ny + 0.021, 0.0912 + 0.0028 * f.hump], [0.0042, 0.0085, 0.0042 + 0.0016 * f.hump]), 0.008, T('skin'));
   S.sub(E([0, ny - 0.0094, tipZ + 0.002], [0.0125, 0.0046, 0.0085]), 0.004);
   // neck: slimmer than the jaw, set back under the skull
-  S.add(cone(P(0, def.gear?.plate === false ? -0.052 : -0.08, def.gear?.plate === false ? -0.036 : -0.03), P(0, 0.05, -0.034), 0.044 * s * (def.build.neckW ?? 1), 0.038 * s * (def.build.neckW ?? 1)), 0.014, T('skin', 'neck'));
+  // (its foot stands in the middle of the collar and is narrower front to back than across: set further back it came out through every collar behind)
+  const shirt = def.gear?.plate === false, footZ = shirt ? -0.021 : -0.017;
+  S.add(cone(P(0, shirt ? -0.056 : -0.08, footZ), P(0, 0.05, -0.036), 0.044 * s * (def.build.neckW ?? 1), 0.0385 * s * (def.build.neckW ?? 1), { ax: [0, 0, 1], k: 0.84 }), 0.014, T('skin', 'neck'));
+  // the nape: the muscle that carries the back of the skull down into the neck (it stood out over it like a shelf)
+  S.add(cone(P(0, 0.058, -0.064), P(0, -0.012, -0.03), 0.031 * s, 0.03 * s * (def.build.neckW ?? 1)), 0.022, T('skin', 'neck'));
   // what a neck is made of: the two long muscles from behind the ears to the notch, the hollow between them, the throat
   {
-    const nw2 = def.build.neckW ?? 1, z0 = def.gear?.plate === false ? -0.036 : -0.03, thr = f.throat ?? sst(0.96, 1.1, jw), mus = 0.75 + 0.25 * (def.build.muscle ?? 1);
+    const nw2 = def.build.neckW ?? 1, z0 = shirt ? -0.029 : -0.025, thr = f.throat ?? sst(0.96, 1.1, jw), mus = 0.75 + 0.25 * (def.build.muscle ?? 1);
     for (const k of [-1, 1]) S.add(cone(P(k * 0.0365 * nw2, 0.044, -0.032), P(k * 0.0135, -0.082, z0 + 0.0385 * nw2), 0.0088 * s * mus, 0.0066 * s * mus), 0.011, T('skin', 'neck'));
     S.sub(E([0, -0.079, z0 + 0.05 * nw2], [0.0085, 0.012, 0.0085]), 0.008);
     if (thr > 0.05) S.add(E([0, -0.034, z0 + 0.0385 * nw2], [0.0068, 0.0092, 0.0052 + 0.003 * thr]), 0.009, T('skin', 'neck'));

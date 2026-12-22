@@ -28,13 +28,36 @@ let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return see
 const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
 
 // ------------------------------------------------------------------ surfaces: grime over a base, drawn once
+// (stains are soft and wrap at the edges: as plain rectangles they read as blocks on every wall. The draws on rnd() are the
+// same in number and order as they were, because the sets are laid out from the same sequence)
+let stains = null;
+const stain = (k) => (stains || (stains = ['255,240,220', '0,0,0'].map((c) => [0, 1, 2].map((v) => {
+  const e = document.createElement('canvas'); e.width = e.height = 48; const g = e.getContext('2d');
+  for (let i = 0; i < 7; i++) { const a = i * 2.4 + v, q = i ? 8 : 0, x = 24 + Math.cos(a) * q, y = 24 + Math.sin(a * 1.3) * q, r = i ? 9 + (i * 5 + v * 3) % 6 : 20, f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, `rgba(${c},.42)`); f.addColorStop(1, `rgba(${c},0)`); g.fillStyle = f; g.fillRect(0, 0, 48, 48); }
+  return e;
+}))))[k];
 function grime(base, o = {}) {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < (o.blots ?? 500); i++) { const k = rnd(); g.fillStyle = `rgba(${k > 0.55 ? '255,240,220' : '0,0,0'},${(k > 0.55 ? 0.04 : 0.1) * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * (o.size ?? 22), 1 + rnd() * (o.size ?? 22) * 0.6); }
-    if (o.streaks) for (let i = 0; i < o.streaks; i++) { const x = rnd() * w; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + rnd() * 6, h * (0.3 + rnd() * 0.7)); }
-    if (o.joints) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; const n = o.joints; for (let r = 0; r < n; r++) { const y = r * h / n; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (r % 2) * (w / n / 2); x < w; x += w / n * (0.8 + rnd() * 0.5)) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h / n); g.stroke(); } } }
-    if (o.rivets) { g.fillStyle = 'rgba(255,230,200,.18)'; for (let y = 8; y < h; y += o.rivets) for (let x = 8; x < w; x += o.rivets) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); } }
+    let own = 7; const mine = () => { own = (own * 16807) % 2147483647; return own / 2147483647; };   // for what is new here, so the shared sequence is left alone
+    const joints = []; joints.n = o.joints;
+    const marks = [];
+    for (let i = 0; i < (o.blots ?? 500); i++) { const k = rnd(), a = (k > 0.55 ? 0.05 : 0.13) * rnd(), x = rnd() * w, y = rnd() * h, sw = 2 + rnd() * (o.size ?? 22), sh = 1 + rnd() * (o.size ?? 22) * 0.6; marks.push([k > 0.55 ? 0 : 1, a, x, y, sw * 1.7, sh * 2.1, i % 3]); }
+    const streaks = []; if (o.streaks) for (let i = 0; i < o.streaks; i++) { const x = rnd() * w; streaks.push([x, 2 + rnd() * 6, h * (0.3 + rnd() * 0.7)]); }
+    if (o.joints) { const n = o.joints; for (let r = 0; r < n; r++) { const y = r * h / n; for (let x = (r % 2) * (w / n / 2); x < w; x += w / n * (0.8 + rnd() * 0.5)) joints.push([x, y]); } }
+    // each stone its own shade, a lit top edge and a dark foot
+    if (o.joints) joints.forEach(([x, y], i) => {
+      const nx = joints[i + 1] && joints[i + 1][1] === y ? joints[i + 1][0] : w, hh = h / joints.n, v = mine();
+      g.fillStyle = v > 0.5 ? `rgba(255,240,220,${(v - 0.5) * 0.12})` : `rgba(0,0,0,${(0.5 - v) * 0.3})`; g.fillRect(x, y, nx - x, hh);
+      g.fillStyle = 'rgba(255,240,220,.07)'; g.fillRect(x + 1, y + 1, nx - x - 2, 2); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 1, y + hh - 3, nx - x - 2, 2);
+    });
+    for (const [k, a, x, y, sw, sh, v] of marks) { g.globalAlpha = Math.min(1, a * 3); const e = stain(k)[v]; g.drawImage(e, x, y, sw, sh); if (x + sw > w) g.drawImage(e, x - w, y, sw, sh); if (y + sh > h) g.drawImage(e, x, y - h, sw, sh); }
+    g.globalAlpha = 1;
+    // fine grit, so a wall close to the camera isn't a smooth sheet
+    for (let i = 0; i < 700; i++) { const v = mine(); g.fillStyle = v > 0.5 ? 'rgba(255,240,220,.05)' : 'rgba(0,0,0,.11)'; g.fillRect(mine() * w, mine() * h, 1, 1); }
+    for (const [x, sw, len] of streaks) { const gr = g.createLinearGradient(0, 0, 0, len); gr.addColorStop(0, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, 0, sw, len); g.fillRect(x + sw * 0.25, 0, sw * 0.5, len * 0.8); }
+    if (o.joints) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; const hh = h / joints.n; for (let r = 0; r < joints.n; r++) { g.beginPath(); g.moveTo(0, r * hh); g.lineTo(w, r * hh); g.stroke(); } for (const [x, y] of joints) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + hh); g.stroke(); } }
+    if (o.rivets) for (let y = 8; y < h; y += o.rivets) for (let x = 8; x < w; x += o.rivets) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 0.6, y + 0.9, 2.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,230,200,.2)'; g.beginPath(); g.arc(x, y, 2.1, 0, 7); g.fill(); }
   }, o.rep || [1, 1]);
 }
 const grimy = (base, o = {}) => std('#ffffff', { map: grime(base, o), roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });

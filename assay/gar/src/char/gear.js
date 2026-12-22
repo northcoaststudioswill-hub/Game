@@ -467,13 +467,13 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const v = G.vest === true ? {} : G.vest;
     // open down the front, cut away round the arms and the neck; it stops a hand below the belt
     const mask = M.andS(U(0.006),
-      M.slab(yBelt - U(v.low ?? 0.07), J.neck[1] - U(0.02)),
+      M.slab(yBelt - U(v.low ?? 0.07), J.neck[1] + U(0.018)),   /* over the shoulders: it stopped short of them, and front and back hung there apart */
       M.cyl([0, 0, -U(0.01)], U(0.21) * ch),
-      noArms(v.arm ?? 0.082),
-      M.not(M.ell([0, J.neck[1], J.neck[2]], [U(0.07), U(0.13), U(0.07)])),
+      noArms((v.arm ?? 0.082) + 0.008),
+      M.not(M.ell([0, J.neck[1], J.neck[2] + U(0.006)], [U(0.074), U(0.13), U(0.074)])),
       // the front opening widens toward the neck
       (x, y, z) => z > 0 ? U(v.gap ?? 0.018) + U(0.04) * sstep(J.chest[1] - U(0.06), J.neck[1], y) - Math.abs(x) : -1);
-    plate('vest', { off: 0.026, thick: 0.005, mask, m: v.m || 'leather', trimW: v.trim === false ? 0 : 0.006, trimMat: v.trimMat || 'gilt', flare: 0.003, flareW: 0.02, cover: false, bones: ['spine1', 'spine2', 'chest'], box: torsoBox() });
+    plate('vest', { off: 0.026, thick: 0.005, mask, m: v.m || 'leather', trimW: v.trim === false ? 0 : 0.006, trimMat: v.trimMat || 'gilt', flare: 0.003, flareW: 0.02, cover: false, bones: ['spine1', 'spine2', 'chest'], box: [-U(0.27), yBelt - U(0.12), -U(0.2), U(0.27), J.neck[1] + U(0.075), U(0.2)] });
   }
   if (G.braces) {
     // two straps from the belt over the shoulders, crossing nothing: plain and parallel
@@ -489,7 +489,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const tail = (x, y, z, dx, len, w) => {   // a flat tapering end lying down the breastbone
       const t = (kn[1] - y) / U(len), tt = Math.max(0, Math.min(1, t)), cx = kn[0] + U(dx) * tt, ww = U(w) * (0.35 + 0.65 * Math.sin(Math.min(1, tt * 1.25) * 1.9));
       const dl = B.d(x, y, z) - U(0.03) - U(0.002) * Math.sin((x - cx) / U(0.0065));
-      return Math.max(Math.abs(x - cx) - ww, (t - 1) * U(len) + Math.abs(x - cx) * 0.8, -t * U(len), Math.abs(dl) - U(0.0055));
+      return Math.max(C0[2] - z, Math.abs(x - cx) - ww, (t - 1) * U(len) + Math.abs(x - cx) * 0.8, -t * U(len), Math.abs(dl) - U(0.0055));
     };
     const fn = (x, y, z) => {
       const dx = x - C0[0], dz = z - C0[2], an = Math.atan2(dx / ra, dz / rb), front = 0.5 + 0.5 * Math.cos(an);

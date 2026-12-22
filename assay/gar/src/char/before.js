@@ -16,7 +16,7 @@ export const KAEL_BEFORE = { ...KAEL, name: 'Kael', canon: 'Kael Brennick, valve
   height: 1.76, skin: '#c48a64', lip: '#9a6450',
   build: { ...KAEL.build, leg: 1.0, torso: 1.0, head: 1.08 },
   face: { ...KAEL.face, iris: '#4a3020', browCol: '#3a1c10', eyeSharp: 0.4, lidOpen: 0.74 },
-  hair: { style: 'crop', color: '#6a2e18', seed: 31 },
+  hair: { style: 'crop', cut: 'rough', color: '#6a2e18', seed: 31 },
   palette: { ...KAEL.palette, cloth: '#3d5a6a', under: '#3d5a6a', leather: '#3d2a1e', boot: '#2b2019' },
   gloved: false, gear: { ...civ, braces: true, cuffs: true },
   move: { ...KAEL.move, formal: 0.1, confidence: 0.9 } };
@@ -56,7 +56,7 @@ export const IVO = { name: 'Ivo', canon: 'Ivo, Crew Three. Look provisional.', p
   build: { shoulders: 0.22, chest: 1.1, waist: 1.0, hipW: 1.0, depth: 1.08, muscle: 1.1, thigh: 1.08, calf: 1.06, neckW: 1.1, hand: 1.12, head: 1.06, torso: 1.0, leg: 0.98, arm: 1.0 },
   skin: '#d8a07a', lip: '#b07a62',
   face: { jaw: 1.1, chin: 1.0, cheek: 1.0, narrow: 1.02, faceLen: 0.98, eyeSize: 1.02, eyeSpacing: 1.02, eyeTilt: -3, eyeSharp: 0.2, lidOpen: 0.8, nose: 1.04, mouth: 1.06, brow: 0.001, browAngle: -1, browArch: 0.9, browThick: 1.2, smile: 0.2, iris: '#5a6a3a', irisSize: 0.55, browCol: '#a88030' },
-  hair: { style: 'crop', color: '#c8a040', seed: 71, goggles: true },
+  hair: { style: 'crop', cut: 'mop', color: '#c8a040', seed: 71, goggles: true },
   palette: { plate: '#bdb4a2', gilt: '#8a6a3a', cloth: '#5a6a3a', under: '#5a6a3a', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#8a6236', steel: '#b8bcc2' },
   gloved: false, gear: { ...civ, vest: true },
   move: { ...plain } };
@@ -67,7 +67,7 @@ export const TAVI = { name: 'Tavi', canon: 'Tavi Brennick, Kael\'s brother. Look
   build: { shoulders: 0.17, chest: 0.9, waist: 0.92, hipW: 0.92, depth: 0.92, muscle: 0.75, thigh: 0.92, calf: 0.9, neckW: 0.86, hand: 0.9, head: 1.22, torso: 0.98, leg: 0.96, arm: 0.96 },
   skin: '#c48a64', lip: '#a06a54',
   face: { jaw: 0.88, chin: 0.9, cheek: 1.12, narrow: 1.02, faceLen: 0.92, eyeSize: 1.2, eyeSpacing: 1.02, eyeTilt: 0, eyeSharp: 0.15, lidOpen: 0.86, nose: 0.86, mouth: 0.92, brow: 0.0012, browAngle: -0.8, browArch: 1.0, browThick: 0.9, smile: 0.0, iris: '#4a3020', irisSize: 0.6, browCol: '#4a2214' },
-  hair: { style: 'crop', color: '#6a2e18', seed: 13 },
+  hair: { style: 'crop', cut: 'mop', color: '#6a2e18', seed: 13 },
   palette: { plate: '#bdb4a2', gilt: '#8a6a3a', cloth: '#6a5a40', under: '#6a5a40', leather: '#3a2a20', glove: '#2f231c', boot: '#2a1f18', bronze: '#8a6236', steel: '#b8bcc2' },
   gloved: false, gear: { ...civ, braces: true },
   move: { ...plain, nerves: 0.3 } };
@@ -106,7 +106,7 @@ export const BRAND = { name: 'Brand', canon: 'Brand, who trained Kael in a seale
   build: { shoulders: 0.225, chest: 1.12, waist: 1.04, hipW: 1.0, depth: 1.1, muscle: 1.15, thigh: 1.08, calf: 1.06, neckW: 1.16, hand: 1.14, head: 1.06, torso: 1.02, leg: 1.0, arm: 1.02 },
   skin: '#b88a6a', lip: '#94685a',
   face: { jaw: 1.14, chin: 1.04, cheek: 0.98, narrow: 1.02, faceLen: 1.04, eyeSize: 0.9, eyeSpacing: 1.0, eyeTilt: -4, eyeSharp: 0.8, lidOpen: 0.5, nose: 1.1, mouth: 0.94, brow: -0.0004, browAngle: -1.4, browArch: 0.6, browThick: 1.4, smile: -0.2, iris: '#5a5a58', irisSize: 0.5, browCol: '#7a7a78' },
-  hair: { style: 'crop', color: '#8a8a8a', seed: 97, beard: true },
+  hair: { style: 'crop', cut: 'brush', color: '#8a8a8a', seed: 97, beard: true },
   palette: { plate: '#8c9096', gilt: '#6a5a4a', cloth: '#4a4e58', under: '#4a4e58', leather: '#2a2622', glove: '#1e1c1a', boot: '#1c1a18', bronze: '#6a5a4a', steel: '#5a5652', accent: '#4a4e58' },
   gloved: false,
   gear: { ...civ, vest: { m: 'cloth' }, cuffs: true, sword: { len: 0.56, width: 0.032, guard: 0.07, guardMat: 'leather', gripMat: 'leather' } },   // the baton

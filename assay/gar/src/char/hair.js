@@ -43,12 +43,13 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   const mass = (MASS[h.style] || []).map(([c, r, rot, k]) => [ellipsoid(P(V(c[0] * (c[0] ? (h.part ?? -1) : 1), c[1], c[2])), r.map(v => v * s), rot && rot.map((a, i) => i === 2 ? a * (h.part ?? -1) : a)), k * s]);
   // how far the mass has sunk toward the scalp at a point, from its distance to the hairline cuts
   const thin = (fd, nd) => 0.0075 * (1 - Math.min(1, Math.max(0, Math.min(fd, nd) / (0.03 * s))));
-  const sunk = (p) => { const m = P(p), fd = face.d(m[0], m[1], m[2]), nd = nape.d(m[0], m[1], m[2]); return thin(Math.abs(fd), Math.abs(nd)); };
+  const low = h.style === 'crop' && h.cut !== 'mop' ? (y) => 0.0035 * ss((0.1 - y) / 0.06) : () => 0;   // cut closer toward the neck
+  const sunk = (p) => { const m = P(p), fd = face.d(m[0], m[1], m[2]), nd = nape.d(m[0], m[1], m[2]); return thin(Math.abs(fd), Math.abs(nd)) + low(p.y); };
   const capD = (x, y, z) => {
     let d = cap.d(x, y, z);
     // toward the hairline the mass thins away into the scalp, so hair grows out of the head instead of sitting on it like a cap
     const fd = face.d(x, y, z), nd = nape.d(x, y, z);
-    d += thin(fd, nd) * s;
+    d += (thin(fd, nd) + low((y - O[1]) / s)) * s;
     d = smax(smax(d, -fd, 0.01 * s), -nd, 0.018 * s);
     for (const e of ears) d = smax(d, -e.d(x, y, z), 0.012 * s);
     for (const [e, k] of mass) d = smin(d, e.d(x, y, z), k);
@@ -132,11 +133,12 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const W = L.w, pw = L.taper ?? 1.5, ridge = (L.ridge ?? (rand() - 0.5) * 0.5), seedU = li * 4;
     const rw = L.rw ?? 0.86, rt = L.root ?? 0.25;   // how wide and how thick the lock is where it leaves the scalp
     const wAt = (t) => W * (t < 0.2 ? rw + (1 - rw) * ss(t / 0.2) : 1 - Math.pow((t - 0.2) / 0.8, pw)) + 0.0005;
+    const RN = L.rings ? Math.max(6, Math.round(L.rings * Math.sqrt(q / 0.7))) : RINGS;
     const c0 = pos.length / 3, shade = 0.9 + rand() * 0.2;
     const lc = (L.streak ? streak : base).clone().multiplyScalar(L.streak ? 1 : shade * (L.tone ?? 1));
     let flip = false;
-    for (let r = 0; r <= RINGS; r++) {
-      const t = r / RINGS, c = curve.getPoint(t), tan = curve.getTangent(t);
+    for (let r = 0; r <= RN; r++) {
+      const t = r / RN, c = curve.getPoint(t), tan = curve.getTangent(t);
       const n0 = shellN(c), side = V().crossVectors(tan, n0).normalize(), n = V().crossVectors(side, tan).normalize();
       const w = wAt(t), T = (L.flat ?? 0.4) * (w * 0.75 + W * 0.25) * (rt + (1 - rt) * ss(t / (rt < 0.1 ? 0.2 : 0.1))) * (1 - ss((t - 0.86) / 0.14) * 0.85);
       const wrap = stuck[Math.min(steps, Math.round(t * steps))], rc = shellR(c);
@@ -158,7 +160,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
         flip = V().crossVectors(B.sub(A), D.sub(A)).dot(n) < 0;
       }
     }
-    for (let r = 0; r < RINGS; r++) for (let j = 0; j < RING; j++) {
+    for (let r = 0; r < RN; r++) for (let j = 0; j < RING; j++) {
       const a = c0 + r * RING + j, b = c0 + r * RING + (j + 1) % RING, c = a + RING, d = b + RING;
       if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
     }
@@ -217,7 +219,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   if (h.goggles) {
     const brass = mat.gilt, lea = mat.leather || new THREE.MeshStandardMaterial({ color: def.palette.leather || '#3a2a20', roughness: 0.7 }), glass = new THREE.MeshPhysicalMaterial({ color: '#2a3a38', roughness: 0.08, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.92 });
     const G = h.goggles === true ? {} : h.goggles, ph0 = G.at ?? 0.92;
-    const strap = []; for (let i = 0; i <= 40; i++) { const th = i / 40 * Math.PI * 2; strap.push(V(...P(overHair(th, ph0 + 0.36 * (1 - Math.cos(th)) * 0.5, 0.0085)))); }
+    const strap = []; for (let i = 0; i <= 40; i++) { const th = i / 40 * Math.PI * 2; strap.push(V(...P(overHair(th, ph0 + 0.36 * (1 - Math.cos(th)) * 0.5, h.cut === 'mop' ? 0.012 : 0.0085)))); }
     tube(strap, 0.0042, lea, true, 'goggleStrap');
     for (const k of [-1, 1]) {
       const th = k * 0.34, c = overHair(th, ph0 + 0.02, 0.012), n0 = onCap(th, ph0).n;
@@ -405,23 +407,50 @@ const STYLES = {
     for (let i = 0; i < 5; i++) L.push({ a: [PI + (i - 2) * 0.06, 0.78], b: [PI + (i - 2) * 0.13, 1.15], w: 0.017, flat: 0.45, lift: [0.018, 0.034, 0.04], taper: 1.25, ext: { len: 0.22 + j(0.05), fall: 0.16, dir: V((i - 2) * 0.12, -0.7, -0.6) } });
     for (const k of [-1, 1]) L.push({ a: [k * 0.96, 1.3], b: [k * 1.0, 1.78], w: 0.012, flat: 0.45, lift: [0, 0.006, 0.006], taper: 1.2, ext: { len: 0.1, fall: 0.2, dir: V(0, -1, 0.1) } });
   },
-  // Short crop: cut close and brushed out from the whorl in long flat layers, with a short lifted front.
-  crop(L, { rand, hairline, edge }) {
+  // Short hair, four cuts of it (h.cut; OURS). Round the sides and back it lies in short rows, down and back, thinning to the
+  // neck; the top grows out of the whorl; and the front is what tells one man from another.
+  //   close: a guard's or a cadet's, short and forward   rough: grown out, falling over the brow to one side (Kael, before)
+  //   brush: swept up off the forehead and back (Brand)   mop: thick, and every lock its own way (Ivo, Tavi)
+  crop(L, { rand, h, hairline, edge }) {
+    const cut = h.cut || 'close', m = -(h.part ?? -1), mop = cut === 'mop', j = (a) => (rand() - 0.5) * a;
     const brow = (th) => { let a = th % (2 * PI); if (a > PI) a -= 2 * PI; const f = 1 - ss((Math.abs(a) - 0.9) / 0.5); return hairline(th) + (edge(th) - hairline(th)) * f; };   // over the forehead the tips reach the true edge
-    const j = (a) => (rand() - 0.5) * a, wh = [2.6, 0.42];
-    const wx = wh[1] * Math.sin(wh[0]), wz = wh[1] * Math.cos(wh[0]);
-    const at = (r, a2) => { const x = wx + r * Math.sin(a2), z = wz + r * Math.cos(a2); return [Math.atan2(x, z), Math.hypot(x, z)]; };
-    // two layers out from the whorl, measured on the scalp as seen from above: the under layer reaches
-    // the hairline all round, the upper one lies over it and stops short, so the edge is stepped, not scaled
-    for (const [n, r0, back, w, lift, tone, ph] of [[17, 0.16, 0.0, 0.03, 0.004, 0.9, 0], [15, 0.05, 0.42, 0.031, 0.0075, 1.0, 0.5]]) for (let i = 0; i < n; i++) {
-      const an = (i + ph) / n * 2 * PI + j(0.08), tw = 0.32;
-      const a = at(r0 + j(0.03), an);
-      let b = at(2.6, an + tw);
-      b = [b[0], brow(b[0]) + 0.03 - back - (i % 2) * 0.07 + j(0.04)];
-      if (b[1] < a[1] + 0.3) continue;
-      L.push({ a, b, comb: true, root: 0.03, rw: 0.5, w, flat: 0.16, lift: [0, lift, 0.002 + (i % 3) * 0.001], taper: 1.5, ridge: j(0.8), tone: tone + (i % 2) * 0.08 });
+    // the sides and the back: long, flat and narrow, started anywhere rather than in rows (rows read as scales), the lowest first
+    {
+      const N = mop ? 58 : 66, S = [];
+      for (let i = 0; i < N; i++) {
+        const u = (i * 0.618034) % 1, th = 1.0 + (i + 0.5) / N * (2 * PI - 2.0) + j(0.06), bk = (PI - th) / (PI - 1);   // 1 at the temple, 0 at the nape, -1 at the other temple
+        const a1 = 0.98 + u * 1.02, tb = th + bk * (0.3 + j(0.1)) + j(mop ? 0.4 : 0.07), end = hairline(tb), ear = Math.abs(bk) > 0.5 && Math.abs(bk) < 0.82;
+        const past = ear ? 0 : 0.05 + rand() * 0.13, b1 = Math.min(a1 + (mop ? 0.62 : 0.72) * (0.8 + rand() * 0.4), end + past);
+        if (b1 < a1 + 0.2) continue;
+        S.push({ a: [th, a1], b: [tb, b1], w: (0.0115 + rand() * 0.0045) * (mop ? 1.35 : 1), rings: 6, root: 0.02, rw: 0.35, flat: mop ? 0.3 : 0.15, lift: mop ? [0.001, 0.008, 0.006 + j(0.006)] : [0, 0.003, 0.0004], taper: mop ? 1.35 : 1.7, bow: mop ? j(0.3) : j(0.05), ridge: j(0.8), tone: 0.95 + rand() * 0.1 });
+      }
+      S.sort((p, q) => q.a[1] - p.a[1]).forEach(l => L.push(l));
     }
-    for (let i = 0; i < 6; i++) { const th = (i / 5 - 0.5) * 1.7; L.push({ a: [th + 0.12, 0.72], b: [th - 0.12, brow(th - 0.12) + 0.04 + j(0.07)], w: 0.022, flat: 0.24, root: 0.05, lift: [0, 0.008, 0.004], taper: 1.35, bow: -0.06 }); }
+    // in front of the ears
+    for (const k of [-1, 1]) for (const [t, w, e] of [[1.06, 0.008, 1.84], [1.15, 0.0095, 2.06], [1.24, 0.0095, 1.96]]) L.push({ a: [k * (t + 0.05), 1.24], b: [k * t, e + (mop ? 0.06 : 0) + j(0.05)], w, rings: 8, root: 0.03, rw: 0.7, flat: 0.2, lift: [0.001, 0.0022, 0.0006], taper: 2, tone: 0.94 });
+    // the top, out of the whorl
+    const wh = [2.6, 0.42], wx = wh[1] * Math.sin(wh[0]), wz = wh[1] * Math.cos(wh[0]);
+    const at = (r, a2) => { const x = wx + r * Math.sin(a2), z = wz + r * Math.cos(a2); return [Math.atan2(x, z), Math.hypot(x, z)]; };
+    for (const [n, r0, len, w, lift, ph] of [[15, 0.14, 0.95, 0.026, 0.005, 0], [11, 0.03, 0.72, 0.024, 0.008, 0.5]]) for (let i = 0; i < n; i++) {
+      const an = (i + ph) / n * 2 * PI + j(0.16), a = at(r0 + j(0.05), an), b = at(r0 + len * (0.85 + rand() * 0.3), an + 0.34 + j(mop ? 0.6 : 0.16));
+      b[1] = Math.min(b[1], brow(b[0]) - 0.12); if (b[1] < a[1] - 0.2 && Math.abs(b[0]) < 1) continue;
+      L.push({ a, b, comb: true, rings: 8, root: 0.03, rw: 0.5, w, flat: mop ? 0.3 : 0.18, lift: [0, lift * (mop ? 1.4 : 1), 0.003 + rand() * 0.003], taper: 1.45, bow: mop ? j(0.25) : 0, ridge: j(0.8), tone: 0.96 + (i % 2) * 0.08 });
+    }
+    const F = (a, b, o) => L.push({ a: [a[0] * m + j(0.05), a[1] + j(0.04)], b: [b[0] * m + j(0.06), b[1] + j(0.05)], root: 0.05, rw: 0.6, flat: 0.26, taper: 1.35, tone: 0.97 + rand() * 0.12, rings: 10, ...o, bow: (o.bow ?? 0) * m });
+    const at2 = (th) => brow(th * m);
+    if (cut === 'brush') {
+      // up off the forehead and over to one side, two rows, the front one the longer
+      for (let i = 0; i < 8; i++) { const t = (i / 7 - 0.5) * 1.9; F([t, at2(t) - 0.05], [t * 1.05 - 0.5, 0.56], { comb: true, w: 0.019, lift: [0.0005, 0.0125, 0.007], root: 0.12 }); }
+      for (let i = 0; i < 7; i++) { const t = (i / 6 - 0.5) * 2.0 + 0.1; F([t, at2(t) - 0.3], [t - 0.75, 0.42], { comb: true, w: 0.019, lift: [0.004, 0.0145, 0.008] }); }
+    } else if (cut === 'rough' || mop) {
+      const big = mop ? 1.12 : 1, over = h.goggles ? 0.55 : 1;
+      for (let i = 0; i < 7; i++) { const t = (i / 6 - 0.5) * 1.9; F([t + 0.3, 0.86], [t - 0.12, at2(t - 0.12) + 0.02], { w: 0.018 * big, lift: [0.001, 0.007, 0.003], bow: 0.05 }); }
+      // the ones that fall over the brow, no two as long as each other
+      for (const [t, r, tip, w, bow] of [[0.78, 0.7, 0.04, 0.016, 0.02], [0.5, 0.58, 0.16, 0.02, 0.08], [0.24, 0.56, 0.05, 0.018, 0.12], [0.02, 0.54, 0.25, 0.021, 0.12], [-0.22, 0.56, 0.1, 0.019, 0.1], [-0.46, 0.6, 0.2, 0.02, 0.08], [-0.74, 0.68, 0.07, 0.018, 0.04]])
+        F([t + 0.42, r], [t - 0.12 + (mop ? j(0.3) : 0), at2(t - 0.12) + tip * (mop ? 1.1 : 1) * over], { w: w * big, lift: [0.004, 0.0145 * over * big, 0.006], bow });
+    } else {
+      for (const [r, n, back, w, lift] of [[0.92, 9, 0, 0.0145, 0.0045], [0.66, 8, 0.2, 0.017, 0.0065]]) for (let i = 0; i < n; i++) { const t = (i / (n - 1) - 0.5) * (2.0 - back); F([t + 0.14, r], [t - 0.06, at2(t - 0.06) - back + 0.015 + j(0.06)], { w, lift: [0.001, lift, 0.002], bow: 0.03, flat: 0.2 }); }
+    }
   },
   // Long and loose (Seren): a centre part, combed back behind the ears, falling free past the shoulders.
   long(L, { rand, edge, h }) {

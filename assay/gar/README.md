@@ -572,6 +572,16 @@ No words changed. The staging below is OURS.
   paddle, and the first finger was on the wrong side, away from the thumb. Each finger is its own now, the palm is built out to the knuckles, and in
   `rig.js` an open hand comes apart a little (`fanR`/`fanL` on a pose to set it by hand). A fist is as it was.
 
+### Hair, collars and memory walls
+Looks only; no words changed. The cuts and who wears which are OURS.
+
+- **Short hair (`STYLES.crop` in `src/char/hair.js`).** It was one bowl with a row of teeth. Four cuts now, by `hair.cut`: `close` (guards and
+  cadets, and anybody not told otherwise), `rough` (Kael before), `brush` (Brand), `mop` (Ivo, Tavi). A lock may give its own `rings`, so small ones cost less.
+- **The neck (`src/char/anatomy.js`)** stood two centimetres behind its own collar and came out through the back of every shirt and breastplate. It stands in the middle now.
+- **Waistcoats (`vest` in `src/char/gear.js`)** go over the shoulders; front and back used to hang apart.
+- **Grime (`grime` in `src/world/before.js`)** is soft stains, not rectangles, and each stone has its own shade. It draws on the shared `rnd()` exactly as
+  often as before, because the sets are laid out from the same sequence: keep it so.
+
 ### Less work for the same picture
 Measured at phone quality; nothing here is meant to be seen.
 
