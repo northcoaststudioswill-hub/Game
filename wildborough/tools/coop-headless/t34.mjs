@@ -1,7 +1,7 @@
 // Round 34: quiet corners of the valley. New benches, lookout telescopes, picnic tables, birdbaths and signposts:
 // each bench seats you (and your partner beside you), each telescope answers day and night, nobody gets wedged among them.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { PROPS } = await import(W + '/world/layout.js');
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };

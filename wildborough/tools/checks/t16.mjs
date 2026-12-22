@@ -15,7 +15,7 @@ globalThis.addEventListener = () => {};
 const pads = [null, null, null, null];
 const mkPad = (i) => ({ index: i, id: 'Xbox Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
 try { navigator.getGamepads = () => pads; } catch (e) { Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true }); }
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { Input } = await import(W + '/input/input.js');
 const { Dialogue } = await import(W + '/ui/dialogue.js');
 const { Device } = await import(W + '/ui/device.js');

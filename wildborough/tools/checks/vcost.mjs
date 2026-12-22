@@ -1,7 +1,7 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 const THREE = await import('three');
-const { createWorld } = await import('/home/claude/game/wildborough/src/world/world.js');
+const { createWorld } = await import(new URL('../../src/world/world.js', import.meta.url).href);
 const scene = new THREE.Scene(); const w = createWorld(scene);
 const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 const ims = []; w.root.traverse((o) => { if (o.isInstancedMesh) ims.push(o); });

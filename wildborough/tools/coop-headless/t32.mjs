@@ -1,6 +1,6 @@
 // Round 34: the new things to buy. Both players can buy and place each new indoor piece and each new yard piece, they cost money, block where they should, and nothing throws.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { FURNITURE, FURN_ORDER } = await import(W + '/sim/homedecor.js');
 const { ORDER, PLACEABLES } = await import(W + '/sim/builder.js').then(async (m) => ({ ORDER: m.ORDER, PLACEABLES: (await import(W + '/data/progression.js')).PLACEABLES }));
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];

@@ -2,7 +2,7 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 const THREE = await import('three');
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { NPCs } = await import(W + '/sim/npcs.js'); const { Chatter } = await import(W + '/sim/chatter.js'); const { Dialogue } = await import(W + '/ui/dialogue.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const mk = (id, x, z, speed = 0) => ({ id, def: { id, name: id, look: {} }, pos: new THREE.Vector3(x, 0, z), speed, visible: true, lod: 0, loc: 'world', played: [], anim: { action: null, play(a) { this.owner.played.push(a); } }, ch: { face: { expression: 'neutral' } } });

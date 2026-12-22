@@ -3,7 +3,7 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 const THREE = await import('three');
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { Friends } = await import(W + '/sim/friends.js'); const { Reactions } = await import(W + '/sim/reactions.js'); const { Dialogue } = await import(W + '/ui/dialogue.js');
 const fs = await import('fs');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };

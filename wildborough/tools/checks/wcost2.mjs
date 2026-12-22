@@ -1,14 +1,14 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 const THREE = await import('three');
-const { createWorld } = await import('/home/claude/game/wildborough/src/world/world.js');
+const { createWorld } = await import(new URL('../../src/world/world.js', import.meta.url).href);
 const scene = new THREE.Scene(); const w = createWorld(scene); scene.updateMatrixWorld(true);
 const st = w.root.children.find((c) => c.name === 'static');
 const tri = (o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
 let meshes = 0, tris = 0; st.traverse((o) => { if (o.isMesh) { meshes++; tris += tri(o); } });
 console.log('static chunks', st.children.length, 'meshes', meshes, 'tris', Math.round(tris));
 // what a phone camera at a few town spots sees, and what the 68 m shadow box covers
-const { BUILDINGS } = await import('/home/claude/game/wildborough/src/world/layout.js');
+const { BUILDINGS } = await import(new URL('../../src/world/layout.js', import.meta.url).href);
 const spots = [['plaza', 6, 10], ...BUILDINGS.slice(0, 4).map((b) => [b.id, b.x, b.z + 10])];
 const fr = new THREE.Frustum(), m = new THREE.Matrix4(), sph = new THREE.Sphere(), box = new THREE.Box3();
 for (const [n, x, z] of spots) {

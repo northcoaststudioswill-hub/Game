@@ -1,7 +1,7 @@
 // Round 40: the valley's own picnic tables seat players and residents alike (they were scenery before), residents
 // lie back in a deck chair one at a time, and nobody is thanked for a table that was always there.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { PROPS } = await import(W + '/world/layout.js');
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };

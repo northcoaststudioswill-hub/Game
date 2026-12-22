@@ -1,7 +1,7 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 globalThis.localStorage = { getItem() { return null; }, setItem() {} };
-const S = '/home/claude/game/wildborough/src';
+const S = new URL('../../src', import.meta.url).pathname;
 const f = await import(S + '/gen/furniture.js'); const p = await import(S + '/gen/props.js');
 const h = await import(S + '/sim/homedecor.js');
 const sold = new Set(Object.keys(h.FURNITURE));

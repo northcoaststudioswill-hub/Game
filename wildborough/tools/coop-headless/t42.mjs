@@ -2,7 +2,7 @@
 // ground under it, so no corner hangs in the air, and the seats, the colliders and the people sitting all share that
 // height. A few seats moved or turned to level ground, and two signposts and three crates moved off the road.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { PROPS } = await import(W + '/world/layout.js'); const { PROP_COLLIDE, propBaseY } = await import(W + '/world/world.js');
 const { ROAD_POINTS } = await import(W + '/world/terrain.js');
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)]; const H = (x, z) => g.world.height(x, z);

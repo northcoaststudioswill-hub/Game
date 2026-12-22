@@ -3,7 +3,7 @@
 // the floor; both players can still walk in, reach the counter and leave; the three vehicles keep their seats, lamps
 // and wheels with their new fittings; and every resident's trade pieces build, with the far copy still matching.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const THREE = await import('three');
 const { INTERIORS } = await import(W + '/world/interiors.js');
 const { F } = await import(W + '/gen/furniture.js');

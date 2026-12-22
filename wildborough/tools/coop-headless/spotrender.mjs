@@ -1,7 +1,7 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
 const fs = await import('node:fs'); const THREE = await import('three');
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { createWorld } = await import(W + '/world/world.js'); const { BUILDINGS } = await import(W + '/world/layout.js');
 const scene = new THREE.Scene(); const w = createWorld(scene);
 const WD = 480, HT = 270;

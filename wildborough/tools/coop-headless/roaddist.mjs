@@ -1,5 +1,5 @@
 // How far each prop's edge is from the nearest road's centre line, in metres, against that road's half width.
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { ROAD_POINTS } = await import(W + '/world/terrain.js'); const L = await import(W + '/world/layout.js'); const { PROP_COLLIDE } = await import(W + '/world/world.js');
 const seg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; let t = l ? ((x - ax) * dx + (z - az) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 const SKIP = new Set(['lamppost', 'streetTree', 'bunting', 'mast', 'raceFlag', 'pier', 'fountain', 'fountainWater', 'washline', 'umbrella', 'gate']);

@@ -1,6 +1,6 @@
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
-const THREE = await import('three'); const W = '/home/claude/game/wildborough/src';
+const THREE = await import('three'); const W = new URL('../../src', import.meta.url).pathname;
 const { createWorld } = await import(W + '/world/world.js'); const L = await import(W + '/world/layout.js');
 const w = createWorld(new THREE.Scene());
 for (const [k, [x, z]] of Object.entries(L.PLACES)) {

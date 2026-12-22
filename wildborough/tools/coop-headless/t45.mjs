@@ -2,7 +2,7 @@
 // Tree, the Skywatch Tower, Fernwater Springs and Saltwind Camp. Each is found by walking up to it, nothing floats
 // or is buried on its slope, both of you can use each one at the same time, and nobody gets wedged among the pieces.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { POIS, POI_IDS } = await import(W + '/sim/pois.js');
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };

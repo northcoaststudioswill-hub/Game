@@ -1,7 +1,7 @@
 // round 21: lighter shapes for far-off residents, counted words
 const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ctx2d, width: 0, height: 0, style: {} }) };
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { createCharacter, setFar, holdProp } = await import(W + '/gen/character.js'); const { NPCS } = await import(W + '/data/npcs.js');
 const { nWord } = await import(W + '/core/util.js'); const { createProp } = await import(W + '/gen/props.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };

@@ -1,7 +1,7 @@
 // Round 37: a rest stop in the deep forest and a seat at the old ruins, and every wayside signpost can be read
 // (the two nearest places, how far, and which way from where you stand). Signs never steal another prompt.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { PROPS, PLACES } = await import(W + '/world/layout.js');
 const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)];
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };

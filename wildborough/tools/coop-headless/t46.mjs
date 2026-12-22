@@ -2,7 +2,7 @@
 // the festival never lands on Market Day or the Pet Show, every birthday still falls on a real date, seasonal seeds
 // aren't sold when they can't ripen, and a save from the 28-day calendar keeps the season it was in.
 import { start } from './common.mjs';
-const W = '/home/claude/game/wildborough/src';
+const W = new URL('../../src', import.meta.url).pathname;
 const { dateOf, dateText, MONTH_LEN, BIRTHDAYS, MONTHS } = await import(W + '/sim/calendar.js');
 const { festivalOn, nextFestival, FEST_DATE, FESTIVALS } = await import(W + '/sim/festivals.js');
 const { weekday } = await import(W + '/sim/bandstand.js');
