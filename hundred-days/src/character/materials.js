@@ -90,56 +90,140 @@ export function getMaterials(gloss = 0.7) {
     fabric: new Phys({ vertexColors: true, roughness: 0.86, metalness: 0, normalMap: weaveNormal(), normalScale: new THREE.Vector2(0.55, 0.55), side: THREE.DoubleSide, ...(hi ? { sheen: 0.22, sheenRoughness: 0.7, sheenColor: new THREE.Color('#8a8070') } : {}) }),
     leather: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.0, normalMap: leatherNormal(), normalScale: new THREE.Vector2(0.4, 0.4), side: THREE.DoubleSide }),
     dark: new THREE.MeshStandardMaterial({ color: '#141010', roughness: 0.9, metalness: 0 }),
-    lacquer: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05 }),
+    lacquer: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.08, normalMap: strandNormal(), normalScale: new THREE.Vector2(0.38, 0.38) }),
   };
   cache.set(key, m);
   return m;
 }
 
-/** Iris texture: aperture-blade glass iris, drawn in polar strip layout for a +Z-pole sphere. */
-const irisCache = new Map();
-export function irisTexture(hex) {
-  if (irisCache.has(hex)) return irisCache.get(hex);
-  const w = 128, h = 64, c = canvas(w, h), ctx = c.getContext('2d');
-  const col = new THREE.Color(hex);
-  // sclera (porcelain-glass white with faint warmth)
-  ctx.fillStyle = '#f4efe6'; ctx.fillRect(0, 0, w, h);
-  // rows from top (v=1, pole facing forward) downward
-  const pupil = 0.07 * h, iris = 0.2 * h, limbal = 0.235 * h;
-  const grd = ctx.createLinearGradient(0, 0, 0, limbal);
-  grd.addColorStop(0, '#050505');
-  grd.addColorStop(pupil / limbal, '#050505');
-  grd.addColorStop(pupil / limbal + 0.04, '#' + col.clone().multiplyScalar(0.45).getHexString());
-  grd.addColorStop(0.55, '#' + col.getHexString());
-  grd.addColorStop(0.86, '#' + col.clone().lerp(new THREE.Color('#ffffff'), 0.25).getHexString());
-  grd.addColorStop(0.93, '#1b1612');
-  grd.addColorStop(1, '#3a332c');
-  ctx.fillStyle = grd; ctx.fillRect(0, 0, w, limbal);
-  // aperture blades: angled strokes across the iris band
-  ctx.globalAlpha = 0.35; ctx.strokeStyle = '#000';
-  for (let i = 0; i < 12; i++) {
-    const x = (i / 12) * w;
-    ctx.beginPath(); ctx.moveTo(x, pupil); ctx.lineTo(x + w / 12 * 1.6, iris); ctx.stroke();
+let strandTex = null;
+/** Combed strands for sculpted hair: u runs across a lock, v along it. */
+function strandNormal() {
+  if (strandTex) return strandTex;
+  const w = 128, h = 64, hf = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = (x / w) * Math.PI * 2, b = (y / h) * Math.PI * 2;
+    hf[y * w + x] = 1.1 * Math.abs(Math.sin(a * 2 + 0.25 * Math.sin(b))) + 0.4 * Math.sin(a * 7 + 0.5 * Math.sin(b)) + 0.0 * Math.sin(a * 17 + 0.7 * Math.sin(b + 1));
   }
-  ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff';
-  for (let i = 0; i < 24; i++) { const x = (i / 24) * w + 2; ctx.beginPath(); ctx.moveTo(x, pupil + 3); ctx.lineTo(x + 1, iris - 2); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = THREE.RepeatWrapping;
-  irisCache.set(hex, t);
-  return t;
+  strandTex = heightToNormal(hf, w, h, 0.55);
+  strandTex.anisotropy = 4;
+  return strandTex;
 }
 
-export function eyeMaterial(hex, energy = 1) {
+let crackleTex = null;
+/** Fine crazing in old glaze: cell borders of a tileable Voronoi pattern (r) and pooled tea-stain (g). */
+function crackleMap() {
+  if (crackleTex) return crackleTex;
+  const S = 256, n = 9, c = canvas(S, S), ctx = c.getContext('2d'), img = ctx.createImageData(S, S);
+  let s = 11;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const px = [], py = [];
+  for (let i = 0; i < n * n; i++) { px.push(((i % n) + 0.1 + rnd() * 0.8) / n); py.push((Math.floor(i / n) + 0.1 + rnd() * 0.8) / n); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const gx = Math.floor((x / S) * n), gy = Math.floor((y / S) * n);
+    let a = 9, b = 9;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const k = ((gy + j + n) % n) * n + ((gx + i + n) % n);
+      let dx = Math.abs(px[k] - x / S), dy = Math.abs(py[k] - y / S);
+      if (dx > 0.5) dx = 1 - dx; if (dy > 0.5) dy = 1 - dy;
+      const d = Math.hypot(dx, dy);
+      if (d < a) { b = a; a = d; } else if (d < b) b = d;
+    }
+    const e = (b - a) * n, o = (y * S + x) * 4;
+    img.data[o] = 255 * Math.min(1, e / 0.07); img.data[o + 1] = 255 * Math.min(1, 0.4 + e * 1.4); img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  crackleTex = new THREE.CanvasTexture(c);
+  crackleTex.wrapS = crackleTex.wrapT = THREE.RepeatWrapping;
+  crackleTex.anisotropy = 4;
+  return crackleTex;
+}
+
+/**
+ * Painted, glazed porcelain for one face. Thin edges glow warm, as if light passed into the clay a
+ * little way, and old glaze shows crazing when you stand close.
+ */
+export function faceMaterial(map, { color, gloss, crackle }) {
   const hi = quality.level === 'high';
-  const Phys = hi ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
-  const col = new THREE.Color(hex);
-  return new Phys({
-    map: irisTexture(hex), roughness: 0.15, metalness: 0,
-    emissive: col, emissiveMap: irisTexture(hex), emissiveIntensity: 0.18 * energy,
-    ...(hi ? { clearcoat: 1, clearcoatRoughness: 0.05 } : {}),
+  const m = new (hi ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
+    color, map, vertexColors: true, roughness: 0.66 - 0.36 * gloss, metalness: 0,
+    ...(hi ? { clearcoat: 0.15 + 0.5 * gloss, clearcoatRoughness: 0.34 - 0.18 * gloss } : {}),
   });
+  m.userData.crackle = crackle;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCrackleMap = { value: crackleMap() };
+    sh.uniforms.uCrackle = { value: crackle };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCrackleMap; uniform float uCrackle;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 k = texture2D(uCrackleMap, vMapUv * 3.6).rg;
+          diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.31, 0.24), vec3(1.0), k.r) * mix(vec3(0.9, 0.84, 0.76), vec3(1.0), k.g), uCrackle); }`)
+      .replace('#include <lights_physical_fragment>', `
+        { float g = 1.0 - saturate(dot(normal, normalize(vViewPosition))); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.8, 0.7), g * g * 0.75); }
+        #include <lights_physical_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'porcelain-face';
+  return m;
+}
+
+/**
+ * Glass eye. One sphere, but the iris is drawn on a disc set back inside it and seen through a curved
+ * lens, so it shifts as you walk past; the catchlight is always there, dimmer in the dark.
+ * Brass aperture blades close the iris: `pupil` opens them (0..1).
+ */
+export function eyeMaterial(hex, energy = 1) {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.18, metalness: 0, emissive: new THREE.Color(hex), emissiveIntensity: 0.18 * energy });
+  const U = (m.userData.uniforms = { uIris: { value: new THREE.Color(hex) }, uPupil: { value: 0.4 } });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEyeN, vEyeV;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vEyeN = normal;
+        { vec3 oc = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - transformed;
+        #ifdef USE_SKINNING
+          oc = transpose(mat3(skinMatrix)) * oc;
+        #endif
+          vEyeV = oc; }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vEyeN, vEyeV; uniform vec3 uIris; uniform float uPupil;
+        float eyeInside;
+        vec3 glassEye(vec3 n, vec3 v, float up) {
+          const float RI = 0.56, Z = 0.74;
+          vec3 white = mix(vec3(0.86, 0.835, 0.80), vec3(0.62, 0.44, 0.38), smoothstep(0.5, 1.0, length(n.xy)));
+          white *= mix(1.0, 0.5, smoothstep(0.1, 0.8, up));
+          vec3 d = refract(-v, n, 0.74);
+          vec2 q = n.xy;
+          if (n.z > Z && d.z < -0.05) q += d.xy * min(0.6, (n.z - Z) / -d.z);
+          float r = length(q) / RI, a = atan(q.y, q.x);
+          float rn = length(n.xy) / RI;
+          float inside = 1.0 - smoothstep(0.97, 1.03, rn);
+          float pr = mix(0.26, 0.6, uPupil);
+          // eight aperture blades, edged in light, over the coloured glass
+          float bl = fract(a * 1.2732 + r * 1.5), edge = smoothstep(0.0, 0.07, bl) * smoothstep(1.0, 0.9, bl);
+          float fib = 0.5 + 0.5 * sin(a * 46.0 + 3.0 * sin(r * 9.0 + a * 5.0));
+          float pool = 0.5 + 0.95 * smoothstep(-0.7, 0.9, -q.y / RI) * smoothstep(0.2, 0.9, r); // light collects low in the glass
+          vec3 c = uIris * pool * (0.72 + 0.4 * fib) * mix(0.62, 1.0, edge);
+          c += uIris * 0.5 * smoothstep(0.14, 0.0, abs(r - pr - 0.09));
+          c *= 1.0 - 0.85 * smoothstep(0.78, 1.0, r);
+          c = mix(vec3(0.008, 0.007, 0.01), c, smoothstep(pr - 0.03, pr + 0.03, r));
+          c *= mix(1.0, 0.6, smoothstep(0.2, 0.9, up));
+          eyeInside = inside * smoothstep(pr, pr + 0.1, r) * (1.0 - smoothstep(0.8, 1.0, r));
+          return mix(white * mix(1.0, 0.45, smoothstep(1.16, 1.0, rn)), c, inside);
+        }`)
+      .replace('#include <map_fragment>', 'diffuseColor.rgb = glassEye(normalize(vEyeN), normalize(vEyeV), normalize(vNormal).y);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= eyeInside;')
+      .replace('#include <opaque_fragment>', `
+        { vec3 n = normalize(vNormal);
+          float lit = clamp(dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(1.2)), 0.22, 1.0);
+          float big = smoothstep(0.984, 0.989, dot(n, normalize(vec3(-0.33, 0.40, 0.86))));
+          float small = smoothstep(0.9955, 0.998, dot(n, normalize(vec3(0.24, -0.26, 0.93))));
+          outgoingLight += lit * (big * vec3(1.25, 1.2, 1.1) + small * vec3(0.5, 0.55, 0.6)); }
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'glass-eye';
+  return m;
 }
 
 /** Energy core glow: hue drifts from warm gold (full) to dim ember (failing). */

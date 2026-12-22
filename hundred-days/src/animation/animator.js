@@ -21,6 +21,7 @@ import { CLIPS } from './clips.js';
 import { NEUTRAL, quatFromDeg, HAND_SHAPES, EASE, catmull } from './pose.js';
 import { gaitParams, gaitSpec } from './gait.js';
 import { EXPRESSIONS, FACE_KEYS } from '../character/face.js';
+import { animateFace } from '../character/faceanim.js';
 import { resolveContacts, updateProxies } from '../physics/capsules.js';
 import { SkirtSim } from '../physics/secondary.js';
 import { twoBoneIK, plantFoot } from './ik.js';
@@ -532,66 +533,7 @@ export class Animator {
     return w;
   }
 
-  _face(weights, dt, talking) {
-    const ch = this.char, B = ch.rig.bones, H = ch.M.H;
-    const target = Object.fromEntries(FACE_KEYS.map((k) => [k, 0]));
-    let tot = 0;
-    for (const [n, w] of Object.entries(weights)) { const e = EXPRESSIONS[n] || EXPRESSIONS.neutral; tot += w; for (const k of FACE_KEYS) target[k] += e[k] * w; }
-    if (tot > 0) for (const k of FACE_KEYS) target[k] /= tot;
-    const k = dt > 0 ? Math.min(1, dt * 9) : 1;
-    for (const key of FACE_KEYS) this.face[key] += (target[key] - this.face[key]) * k;
-    const F = { ...this.face };
-    const e = ch.dna.condition.energy;
-    // blinks
-    const bl = this.blink;
-    bl.t += dt;
-    if (bl.t > bl.next) { bl.t = 0; bl.next = 1.6 + this.rng.next() * 3.5; }
-    const bp = bl.t < 0.16 ? Math.sin((bl.t / 0.16) * Math.PI) : 0;
-    const droop = 0.55 + 0.45 * Math.min(1, e * 1.4);
-    const lidU = F.lidU * droop * (1 - bp);
-    // speech: syllable-rate jaw and lip motion
-    let jaw = F.jaw;
-    if (talking) {
-      const s = this.time * 7.5;
-      const syl = Math.max(0, Math.sin(s) * 0.6 + Math.sin(s * 1.7 + 1) * 0.4);
-      jaw += 0.32 * syl;
-      F.pucker += 0.25 * Math.max(0, Math.sin(s * 0.9 + 2));
-      F.wide += 0.15 * Math.max(0, Math.sin(s * 1.3));
-    }
-    const q = new THREE.Quaternion();
-    for (const [sd, sx] of [['L', 1], ['R', -1]]) {
-      B['lidU_' + sd].quaternion.copy(quatFromDeg([88 - 128 * Math.min(1, lidU * 1.22), 0, 0], q));
-      B['lidD_' + sd].quaternion.copy(quatFromDeg([32 - 58 * F.lidD - 10 * bp, 0, 0], q));
-      const br = B['brow_' + sd];
-      const rest = ch.rig.restOffsets['brow_' + sd];
-      br.position.set(rest[0], rest[1] + F.browRaise * 0.0042 * H, rest[2] + Math.abs(F.browRaise) * 0.0006 * H);
-      br.quaternion.copy(quatFromDeg([0, 0, -sx * F.browTilt * 13], q));
-    }
-    B.jaw.quaternion.copy(quatFromDeg([Math.min(1, jaw) * 22, 0, 0], q));
-    // eyes: follow look target (residual after the head) plus saccades
-    const sc = this.saccade;
-    sc.t += dt;
-    if (sc.t > sc.next) { sc.t = 0; sc.next = 0.4 + this.rng.next() * 2.2; sc.x = (this.rng.next() - 0.5) * 8; sc.y = (this.rng.next() - 0.5) * 5; }
-    let ex = sc.x, ey = sc.y;
-    if (this.look.target && this.look.weight > 0) {
-      const hq = B.head.getWorldQuaternion(new THREE.Quaternion()).invert();
-      const ep = B.eye_L.getWorldPosition(new THREE.Vector3()).add(B.eye_R.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
-      const d = this.look.target.clone().sub(ep).applyQuaternion(hq);
-      ex = Math.max(-30, Math.min(30, Math.atan2(d.x, d.z) / D2R)) * this.look.weight + sc.x * 0.4;
-      ey = Math.max(-25, Math.min(25, -Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R)) * this.look.weight + sc.y * 0.4;
-    }
-    B.eye_L.quaternion.copy(quatFromDeg([ey, ex, 0], q));
-    B.eye_R.quaternion.copy(quatFromDeg([ey, ex, 0], q));
-    for (const m of ch.faceMeshes) {
-      const inf = m.morphTargetInfluences;
-      inf[ch.morphIndex.smile] = Math.max(0, F.smile);
-      inf[ch.morphIndex.frown] = Math.max(0, F.frown);
-      inf[ch.morphIndex.pucker] = Math.max(0, F.pucker);
-      inf[ch.morphIndex.wide] = Math.max(0, F.wide);
-      inf[ch.morphIndex.sneer] = Math.max(0, F.sneer);
-    }
-    this.faceState = F;
-  }
+  _face(weights, dt, talking) { animateFace(this, weights, dt, talking); }
 
   /** Jump to a time without blending (scrubbing, validation). */
   seek(name, t, settle = 0) {
