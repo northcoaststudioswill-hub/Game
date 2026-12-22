@@ -5,95 +5,14 @@
 // local for the first time pays 10 bolts; Records counts how many you've met.
 import { npcLife, turnTo, breathe, wrapPi } from './npclife.js';
 import { nanaModel } from './cast.js';
+import { puddleModel, glintModel, shellyModel, pinchModel, chipModel } from './neighbours.js';
 import THREE from './three.js';
-import { toon, outline } from './materials.js';
-import { bakeGroup } from './builder.js';
 import { GAPS } from './gaps.js';
 import { damp } from './util.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-function ol(mesh, w = 0.025) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
-const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = ol(M(new THREE.SphereGeometry(r, 14, 10), mat, x, y, z)); m.scale.set(sx, sy, sz); return m; };
-const dark = toon(0x1a1220), white = toon(0xfff3e0);
-function eyes(head, y, z, dx = 0.12, r = 0.07) { for (const sx of [-1, 1]) { head.add(M(new THREE.SphereGeometry(r, 8, 6), white, dx * sx, y, z)); head.add(M(new THREE.SphereGeometry(r * 0.5, 6, 4), dark, dx * sx, y, z + r * 0.6)); } }
 
 // ---------------------------------------------------------------- models (each returns { g, body, head, bob })
-function puddleModel() { // frog with a fishing rod, line dangling into the dry canal, bucket of nothing
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const skin = toon(0x5ac86a), belly = toon(0xe6f0a0), hat = toon(0xf2c84a), rod = toon(0x7a4a2e), bucket = toon(0x6a8ac8);
-  body.add(S(0.5, skin, 0, 0.6, 0, 1.15, 0.85, 1));
-  body.add(S(0.34, belly, 0, 0.55, 0.25, 1, 0.9, 0.6));
-  const head = new THREE.Group(); head.position.set(0, 1.1, 0.05); body.add(head);
-  head.add(S(0.36, skin, 0, 0, 0, 1.3, 0.75, 1));
-  for (const sx of [-1, 1]) { head.add(S(0.12, skin, 0.22 * sx, 0.2, 0.08)); head.add(M(new THREE.SphereGeometry(0.08, 8, 6), white, 0.22 * sx, 0.24, 0.16)); head.add(M(new THREE.SphereGeometry(0.04, 6, 4), dark, 0.22 * sx, 0.24, 0.23)); }
-  const brim = M(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 18), hat, 0, 0.3, 0); head.add(brim); head.add(ol(M(new THREE.CylinderGeometry(0.22, 0.26, 0.2, 14), hat, 0, 0.4, 0), 0.02));
-  const r = M(new THREE.CylinderGeometry(0.025, 0.035, 2.4, 6), rod, 0.35, 1.4, 0.7); r.rotation.x = 0.9; body.add(r);
-  const line = M(new THREE.CylinderGeometry(0.006, 0.006, 2.2, 4), white, 0.35, 1.3, 1.62); body.add(line);
-  for (const sx of [-1, 1]) body.add(S(0.14, skin, 0.35 * sx, 0.12, 0.25, 1, 0.5, 1.6));
-  g.add(ol(M(new THREE.CylinderGeometry(0.2, 0.16, 0.35, 12), bucket, -0.65, 0.18, 0.2), 0.02));
-  return { g, body, head, kind: 'sit' };
-}
-function glintModel() { // magpie with a monocle and a sack of shiny bolts
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const ink = toon(0x1e1a2e), wing = toon(0x3a5ab8), snow = toon(0xf4f0ea), beak = toon(0x3a3446), sack = toon(0xb08a5a), gold = toon(0xffd23f);
-  body.add(S(0.42, ink, 0, 0.95, 0, 0.9, 1.1, 1.1)); body.add(S(0.3, snow, 0, 0.9, 0.18, 0.9, 1, 0.6));
-  for (const sx of [-1, 1]) body.add(S(0.26, wing, 0.36 * sx, 1.0, -0.05, 0.35, 0.9, 1.2));
-  const tail = M(new THREE.BoxGeometry(0.16, 0.05, 0.9), wing, 0, 0.75, -0.6); tail.rotation.x = -0.35; body.add(tail);
-  const head = new THREE.Group(); head.position.set(0, 1.55, 0.1); body.add(head);
-  head.add(S(0.25, ink, 0, 0, 0)); eyes(head, 0.05, 0.2, 0.1, 0.055);
-  const b = M(new THREE.ConeGeometry(0.06, 0.3, 8), beak, 0, -0.02, 0.32); b.rotation.x = Math.PI / 2; head.add(b);
-  const mono = M(new THREE.TorusGeometry(0.075, 0.012, 6, 14), gold, 0.1, 0.05, 0.27); head.add(mono);
-  for (const sx of [-1, 1]) body.add(M(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), gold, 0.12 * sx, 0.27, 0));
-  g.add(S(0.3, sack, 0.6, 0.3, 0.1, 1, 0.9, 1)); for (let i = 0; i < 5; i++) g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 6), gold, 0.55 + (i % 3) * 0.07, 0.6 + i * 0.01, 0.05 + (i % 2) * 0.08));
-  return { g, body, head, kind: 'hop' };
-}
-function shellyModel() { // snail mall-walker in a tracksuit and headband, still doing laps of a dead mall
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const skin = toon(0xc8a8e8), shell = toon(0xf28a3a), swirl = toon(0xffd23f), suit = toon(0x35d1c0), band = toon(0xff4fa3);
-  body.add(S(0.32, skin, 0, 0.25, 0.25, 1, 0.6, 2.2));
-  body.add(S(0.5, shell, 0, 0.75, -0.2, 0.75, 1, 1));
-  const sw = M(new THREE.TorusGeometry(0.25, 0.05, 6, 18), swirl, 0, 0.75, -0.2); sw.rotation.y = Math.PI / 2; sw.scale.set(1, 1, 1); body.add(sw);
-  body.add(ol(M(new THREE.CylinderGeometry(0.2, 0.26, 0.6, 12), suit, 0, 0.75, 0.45)));
-  const head = new THREE.Group(); head.position.set(0, 1.25, 0.5); body.add(head);
-  head.add(S(0.22, skin, 0, 0, 0)); eyes(head, 0.02, 0.18, 0.08, 0.05);
-  head.add(M(new THREE.TorusGeometry(0.21, 0.035, 6, 18), band, 0, 0.08, 0)).rotation.x = Math.PI / 2;
-  for (const sx of [-1, 1]) { const st = M(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), skin, 0.08 * sx, 0.3, 0); st.rotation.z = -0.3 * sx; head.add(st); head.add(M(new THREE.SphereGeometry(0.045, 6, 4), dark, 0.13 * sx, 0.44, 0)); }
-  return { g, body, head, kind: 'walk' };
-}
-function pinchModel() { // crab dockworker in a hard hat, clipboard in one claw
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const red = toon(0xe8503a), pale = toon(0xf6c8a8), hat = toon(0xffd23f), vest = toon(0xff8a2f), board = toon(0x8a6a4a);
-  body.add(S(0.55, red, 0, 0.75, 0, 1.3, 0.7, 1));
-  body.add(M(new THREE.BoxGeometry(0.9, 0.3, 0.05), vest, 0, 0.78, 0.52));
-  const head = new THREE.Group(); head.position.set(0, 1.15, 0.25); body.add(head);
-  for (const sx of [-1, 1]) { const st = M(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), red, 0.14 * sx, 0.1, 0); head.add(st); head.add(M(new THREE.SphereGeometry(0.08, 8, 6), white, 0.14 * sx, 0.28, 0.02)); head.add(M(new THREE.SphereGeometry(0.04, 6, 4), dark, 0.14 * sx, 0.28, 0.08)); }
-  const hh = ol(M(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 0.32, -0.15), 0.02); body.add(hh);
-  for (const sx of [-1, 1]) {
-    const arm = M(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), red, 0.7 * sx, 0.95, 0.1); arm.rotation.z = 0.9 * sx; body.add(arm);
-    body.add(S(0.17, red, 0.92 * sx, 1.15, 0.2, 1.2, 0.8, 0.7));
-    for (let i = 0; i < 3; i++) { const leg = M(new THREE.CylinderGeometry(0.04, 0.03, 0.5, 6), red, (0.45 + i * 0.12) * sx, 0.3, -0.2 + i * 0.2); leg.rotation.z = 0.5 * sx; body.add(leg); }
-  }
-  body.add(ol(M(new THREE.BoxGeometry(0.3, 0.4, 0.03), board, 0.92, 1.45, 0.3), 0.015)); body.add(M(new THREE.BoxGeometry(0.24, 0.3, 0.01), white, 0.92, 1.45, 0.32));
-  return { g, body, head, kind: 'sway' };
-}
-function chipModel() { // beaver site foreman: hi-vis, hard hat, tape measure, a pencil behind the ear
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const fur = toon(0x9a6a42), pale = toon(0xe8cfa8), vis = toon(0xd8f23a), hat = toon(0xff8a2f), tail = toon(0x5a3a2a), tooth = toon(0xfff8e0);
-  body.add(S(0.5, fur, 0, 0.95, 0, 1, 1.2, 0.95));
-  body.add(ol(M(new THREE.CylinderGeometry(0.45, 0.48, 0.55, 14, 1, true), vis, 0, 1.0, 0)));
-  const head = new THREE.Group(); head.position.set(0, 1.72, 0.04); body.add(head);
-  head.add(S(0.35, fur, 0, 0, 0)); head.add(S(0.17, pale, 0, -0.08, 0.27, 1.2, 0.8, 0.8)); eyes(head, 0.08, 0.27, 0.12, 0.06);
-  head.add(M(new THREE.BoxGeometry(0.12, 0.1, 0.03), tooth, 0, -0.2, 0.36));
-  head.add(ol(M(new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 0.08, 0), 0.02));
-  head.add(M(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 18), hat, 0, 0.1, 0.05));
-  const pencil = M(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), hat, 0.3, 0.1, 0.05); pencil.rotation.z = 1.2; head.add(pencil);
-  for (const sx of [-1, 1]) { const arm = ol(M(new THREE.CapsuleGeometry(0.1, 0.4, 4, 8), fur, 0.55 * sx, 1.0, 0.05), 0.02); arm.rotation.z = 0.3 * sx; body.add(arm); body.add(M(new THREE.CapsuleGeometry(0.11, 0.28, 4, 8), fur, 0.2 * sx, 0.3, 0)); }
-  const t = M(new THREE.BoxGeometry(0.5, 0.08, 0.7), tail, 0, 0.12, -0.6); body.add(t);
-  body.add(M(new THREE.BoxGeometry(0.16, 0.16, 0.08), toon(0xffd23f), -0.6, 0.75, 0.15));
-  return { g, body, head, kind: 'sway' };
-}
-
 // ---------------------------------------------------------------- who they are, where, and what they know
 // tips: tape ids (entities.tapes) and gap ids (gaps.js) this local knows about, with the hint for each
 const TAPE_TIPS = {
@@ -202,7 +121,6 @@ export class Locals {
     for (const q of PEOPLE) {
       const y = W.ground(q.at[0], q.at[1], 4, { normal: V3() }).y;
       const m = q.model();
-      bakeGroup(m.head); bakeGroup(m.body, [m.head]); bakeGroup(m.g, [m.body]);
       m.g.position.set(q.at[0], y, q.at[1]); m.g.rotation.y = q.face; g.scene.add(m.g);
       const npc = { id: 'local_' + q.id, name: q.name, g: m.g, p: V3(q.at[0], y, q.at[1]), r: 2.8, m, q };
       E.npcs.push(npc); this.list.push(npc);
@@ -258,6 +176,7 @@ export class Locals {
       m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
       if (k !== 'hop') m.body.position.y = life.greet * 0.14;
       else m.body.position.y += life.greet * 0.14;
+      if (m.pose) m.lookY = m.head.rotation.y;
       m.act?.(t, life.talk, life.listen, g.camera.position.distanceTo(n.p));
       breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }

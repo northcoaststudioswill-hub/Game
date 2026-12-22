@@ -5,6 +5,7 @@
 // (paid once per tier per job, like the runs), and the best time per job is saved. Talk to Ladle for the
 // next job, or pick any job from Pause → Rush Deliveries.
 import THREE from './three.js';
+import { ladleModel } from './neighbours.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 
@@ -39,42 +40,6 @@ const LINES = {
   done: [['Ladle', 'Every order, gold. You\'re the fastest thing in Scrap City and I\'m including the rats.'], ['Ladle', 'Still, the griddle never sleeps. Pick any job from the pause menu, or take another now.']],
 };
 const THANKS = ['Still warm! Nice.', 'Finally. Tell Ladle I said hi.', 'Ooh, extra napkins. Classy.', 'That was fast. Suspiciously fast.', 'Smells like the good stuff.'];
-
-function ladleModel() { // badger short-order cook: paper hat, apron, a spatula, and a stack of parcels
-  const g = new THREE.Group(), npc = new THREE.Group(), body = new THREE.Group(); npc.add(body);
-  const fur = toon(0x6a6470), pale = toon(0xf1ebe2), dark = toon(0x221c28), apron = toon(0xf6f2ea), red = toon(0xe8503a), steel = toon(0xc8ccd8), card = toon(0xc89a62), tape = toon(0xffd23f);
-  const torso = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 0.85, 0)); torso.scale.set(1.05, 1.1, 0.95); body.add(torso);
-  const ap = M(new THREE.SphereGeometry(0.42, 14, 10), apron, 0, 0.78, 0.2); ap.scale.set(1, 1.2, 0.55); body.add(ap);
-  body.add(M(new THREE.BoxGeometry(0.22, 0.12, 0.05), red, 0, 0.75, 0.43));
-  for (const sx of [-1, 1]) body.add(ol(M(new THREE.SphereGeometry(0.16, 10, 8), fur, 0.25 * sx, 0.16, 0.05), 0.02));
-  const head = new THREE.Group(); head.position.set(0, 1.55, 0.05); body.add(head);
-  head.add(ol(M(new THREE.SphereGeometry(0.34, 16, 12), pale, 0, 0, 0)));
-  // the badger stripes: two dark bands over the eyes, back over the crown
-  for (const sx of [-1, 1]) { const s = M(new THREE.SphereGeometry(0.345, 12, 10, 0, Math.PI * 0.25, 0, Math.PI * 0.7), dark, 0, 0, 0); s.rotation.y = sx * 0.55 - Math.PI * 0.125; head.add(s); }
-  const sn = M(new THREE.ConeGeometry(0.13, 0.3, 10), pale, 0, -0.08, 0.36); sn.rotation.x = Math.PI / 2; head.add(sn);
-  head.add(M(new THREE.SphereGeometry(0.055, 8, 6), dark, 0, -0.08, 0.52));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xfff3e0), 0.12 * sx, 0.05, 0.28)); head.add(M(new THREE.SphereGeometry(0.026, 6, 4), dark, 0.12 * sx, 0.05, 0.32));
-    head.add(ol(M(new THREE.SphereGeometry(0.08, 8, 6), fur, 0.27 * sx, 0.2, -0.04), 0.015));
-  }
-  // paper hat
-  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.27, 0.22, 16), apron, 0, 0.3, -0.02), 0.015));
-  head.add(M(new THREE.CylinderGeometry(0.305, 0.305, 0.05, 16), red, 0, 0.22, -0.02));
-  // the spatula, waved about
-  const arm = new THREE.Group(); arm.position.set(0.48, 1.05, 0.05); body.add(arm);
-  arm.add(ol(M(new THREE.SphereGeometry(0.13, 10, 8), fur, 0, 0, 0), 0.02));
-  arm.add(M(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), dark, 0.05, 0.3, 0.05));
-  arm.add(ol(M(new THREE.BoxGeometry(0.2, 0.22, 0.02), steel, 0.05, 0.62, 0.05), 0.012));
-  // the parcel stack on a crate beside Ladle (fixed)
-  g.add(ol(M(new THREE.BoxGeometry(0.8, 0.5, 0.6), toon(0x8a6a4a), -1.0, 0.25, 0), 0.02));
-  [[0, 0.62, 0, 0.5, 0.25, 0.4, 0.1], [0.03, 0.86, 0.02, 0.4, 0.22, 0.34, -0.2], [-0.02, 1.07, 0, 0.32, 0.2, 0.3, 0.35]].forEach(([x, y, z, w, h, d, r]) => {
-    const b = ol(M(new THREE.BoxGeometry(w, h, d), card, -1.0 + x, y, z), 0.015); b.rotation.y = r; g.add(b);
-    const t = M(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.06), tape, -1.0 + x, y, z); t.rotation.y = r; g.add(t);
-  });
-  for (const o of [g, npc]) o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-  bakeGroup(head); bakeGroup(arm); bakeGroup(body, [head, arm]); bakeGroup(g);
-  return { g, npc, body, head, arm };
-}
 
 // the parcel Kip carries: cardboard, yellow tape, a little red RUSH label (soup: a steaming pot)
 function parcelMesh(soup) {
@@ -125,7 +90,7 @@ export class Deliveries {
     this.m = ladleModel();
     this.m.g.position.set(HOME[0], y, HOME[1]); this.m.g.rotation.y = FACE; g.scene.add(this.m.g);
     this.m.npc.position.set(HOME[0], y, HOME[1]); this.m.npc.rotation.y = FACE; g.scene.add(this.m.npc);
-    this.npc = { id: 'ladle', name: 'Ladle', g: this.m.npc, p: V3(HOME[0], y, HOME[1]), r: 3.2, m: this.m };
+    this.npc = { id: 'ladle', name: 'Ladle', g: this.m.npc, p: V3(HOME[0], y, HOME[1]), r: 3.2, m: this.m, live: true, act: this.m.act };
     E.npcs.push(this.npc);
     this.beacon = beaconMesh(); g.scene.add(this.beacon);
   }
@@ -208,7 +173,6 @@ export class Deliveries {
   update(dt) {
     const g = this.g, a = this.active;
     // Ladle waves the spatula; the beacon pulses
-    if (this.m) { const t = g.entities.time; this.m.arm.rotation.z = -0.3 + Math.sin(t * 3.2) * 0.35; this.m.head.rotation.z = Math.sin(t * 1.3) * 0.06; }
     if (!a) return;
     const b = this.beacon.userData, t = g.entities.time;
     b.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.06); b.box.rotation.y = t * 1.5; b.box.position.y = 1.6 + Math.sin(t * 2.4) * 0.15;

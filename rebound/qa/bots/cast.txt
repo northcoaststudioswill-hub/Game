@@ -1,0 +1,18 @@
+// Every named character (js/cast.js, js/crew.js, js/neighbours.js): stands near Kip, turns to Kip, talks, blinks, and is drawn
+// whole: no part at a not-a-number place, the head above the body, nothing far from its owner, and a fair triangle count
+// (less from far away).
+return (async()=>{
+const g=game,P=g.player,E=g.entities,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+Object.assign(g.missions.s,{intro:1,moe:'done',tower:'done',galleria:'done',act:3}); g.opening.cine=g.opening.line=false; g.opening.callT=0; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog(); const V=P.pos.constructor;
+const list=[...E.npcs.filter(n=>n.act||n.m?.act).map(n=>({id:n.id,name:n.name,g:n.g,p:n.p,m:n.m||n,act:n.act||n.m.act})),{id:'grout',name:'Grout',g:g.diy.grout.g,p:g.diy.grout.g.position,m:g.diy.grout,act:g.diy.grout.act}];
+ok(list.length>=21,`${list.length} characters`); let near=0,far=0;
+const tris=(r)=>{ let n=0; r.traverse(o=>{ let v=o.visible,q=o.parent; while(q&&v){ v=q.visible; q=q.parent; } if(o.isMesh&&v) n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position?.count||0)/3; }); return n; };
+for(const c of list){ const bad=[], a=c.g.rotation.y; T.place(c.p.x+Math.sin(a)*2.6,c.p.y+.1,c.p.z+Math.cos(a)*2.6,a+Math.PI); T.run(.6); if(g.dlg) g.endDialog(); if(g.cine.on) g.cine.skip(); if(g.dlg) g.endDialog();
+  g.dialog([[c.name,'La la la la.']]); const snap=()=>{ const o=[]; c.g.updateMatrixWorld(true); c.g.traverse(m=>{ if(m.isMesh||m.isGroup) o.push(m.matrixWorld.elements.slice()); }); return o; }; T.run(.3); const s1=snap(); T.run(.25); const s2=snap();
+  if(s2.some(e=>e.some(v=>!Number.isFinite(v)))) bad.push('a part is nowhere (NaN)'); else { const mv=s2.filter((e,i)=>e.some((v,k)=>Math.abs(v-s1[i][k])>1e-4)).length; if(mv<3) bad.push('does not move'); const ds=s2.map(e=>Math.hypot(e[12]-c.p.x,e[13]-c.p.y,e[14]-c.p.z)); if(Math.max(...ds)>4.2) bad.push('a part is '+Math.max(...ds).toFixed(1)+' m away'); }
+  { const h=c.m.head||c.m.g, snapH=()=>{ const o=[]; h.traverse(m=>{ if(m!==h) o.push([m.rotation.x,m.position.y,m.scale.y]); }); return o; }; let still=true; const q0=snapH(); for(let i=0;i<30&&still;i++){ T.run(.05); const q=snapH(); still=q.every((e,i2)=>e.every((v,k)=>Math.abs(v-(q0[i2]?.[k]??v))<1e-4)); } if(still) bad.push('the face never moves'); }
+  if(c.m.head){ const h=c.m.head.getWorldPosition(new V()); if(!(h.y-c.p.y>.6)) bad.push('head at '+(h.y-c.p.y)); } const f=Math.cos(Math.atan2(P.pos.x-c.p.x,P.pos.z-c.p.z)-c.g.rotation.y); if(f<.55) bad.push('not facing Kip '+f.toFixed(2)); const n=tris(c.g); near+=n; if(n>13000) bad.push(Math.round(n)+' triangles'); g.endDialog();
+  c.act.call(c.m,g.entities.time,0,0,30); const n2=tris(c.g); far+=n2; if(c.id!=='cal'&&n2>n*.8) bad.push('no cheaper far off ('+Math.round(n2)+' of '+Math.round(n)+')'); ok(!bad.length,`${c.name}${bad.length?': '+bad.join('; '):` (${Math.round(n)} triangles near, ${Math.round(n2)} far)`}`); }
+out.push(`all together ${Math.round(near/1000)}k near, ${Math.round(far/1000)}k far`);
+return out.join('\n');
+})()

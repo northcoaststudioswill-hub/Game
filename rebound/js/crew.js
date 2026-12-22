@@ -7,15 +7,14 @@ import { toon } from './materials.js';
 import { bakeGroup } from './builder.js';
 import { M, ol, S, cap, shade, eye, blink, distance, crownMesh } from './cast.js';
 
-const G = (x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); return g; };
-const box = (w, h, d, m, x, y, z, o = 0) => { const q = M(new THREE.BoxGeometry(w, h, d), m, x, y, z); return o ? ol(q, o) : q; };
-const cyl = (a, b, h, m, x, y, z, o = 0, n = 12) => { const q = M(new THREE.CylinderGeometry(a, b, h, n), m, x, y, z); return o ? ol(q, o) : q; };
-const cone = (r, h, m, x, y, z, n = 8, o = 0) => { const q = M(new THREE.ConeGeometry(r, h, n), m, x, y, z); return o ? ol(q, o) : q; };
-const tor = (r, t, m, x, y, z, n = 16, o = 0) => { const q = M(new THREE.TorusGeometry(r, t, 6, n), m, x, y, z); return o ? ol(q, o) : q; };
-const rot = (m, x = 0, y = 0, z = 0) => { m.rotation.set(x, y, z); return m; };
-const add = (g, ...a) => { for (const m of a) g.add(m); return g; };
-const ink = toon(0x1a1220), white = toon(0xfffaf0), cream = toon(0xfff0d2), gold = toon(0xffc93a);
-const two = (f) => [-1, 1].map(f);
+export const G = (x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); return g; };
+export const box = (w, h, d, m, x, y, z, o = 0) => { const q = M(new THREE.BoxGeometry(w, h, d), m, x, y, z); return o ? ol(q, o) : q; };
+export const cyl = (a, b, h, m, x, y, z, o = 0, n = 12) => { const q = M(new THREE.CylinderGeometry(a, b, h, n), m, x, y, z); return o ? ol(q, o) : q; };
+export const cone = (r, h, m, x, y, z, n = 8, o = 0) => { const q = M(new THREE.ConeGeometry(r, h, n), m, x, y, z); return o ? ol(q, o) : q; };
+export const tor = (r, t, m, x, y, z, n = 16, o = 0) => { const q = M(new THREE.TorusGeometry(r, t, 6, n), m, x, y, z); return o ? ol(q, o) : q; };
+export const rot = (m, x = 0, y = 0, z = 0) => { m.rotation.set(x, y, z); return m; };
+export const ink = toon(0x1a1220), white = toon(0xfffaf0), cream = toon(0xfff0d2), gold = toon(0xffc93a);
+export const two = (f) => [-1, 1].map(f);
 
 // a skateboard: a rounded deck with kicked ends, a coloured underside, trucks and wheels
 export function deckModel(top, under, wheel = 0xfff3dc) {
@@ -23,17 +22,17 @@ export function deckModel(top, under, wheel = 0xfff3dc) {
   for (const z of [-0.27, 0.27]) { g.add(box(0.26, 0.04, 0.05, st, 0, 0.065, z)); for (const s of [-1, 1]) g.add(cyl(0.05, 0.05, 0.05, w, 0.14 * s, 0.05, z, 0, 8).rotateZ(Math.PI / 2)); } bakeGroup(g); return g;
 }
 // an arm that swings from the shoulder: a sleeve, a forearm and a hand (or a wing tip)
-function arm(par, s, x, y, z, len, sleeve, hand, o = {}) {
+export function arm(par, s, x, y, z, len, sleeve, hand, o = {}) {
   const a = G(x * s, y, z); par.add(a); const r = o.r || 0.085; a.add(cap(r, len * 0.42, sleeve, 0, -len * 0.27, 0, 0.014)); a.add(cap(r * 0.8, len * 0.36, o.fore || hand, 0, -len * 0.68, 0.01, 0.014)); a.add(S(r * 1.25, hand, 0, -len, 0.02, 1, 1.05, 0.85, 0.012)); if (o.cuff) a.add(rot(tor(r * 1.05, 0.022, o.cuff, 0, -len * 0.84, 0.01, 12), Math.PI / 2)); a.userData = { s, rest: o.rest || [-0.12, 0, 0.32 * s] }; return a;
 }
-function wing(par, s, x, y, z, len, m, tip, o = {}) { // feathers: three broad fingers off a flat arm
+export function wing(par, s, x, y, z, len, m, tip, o = {}) { // feathers: three broad fingers off a flat arm
   const a = G(x * s, y, z); par.add(a); const up = S(0.17, m, 0, -len * 0.3, 0, 0.55, 1.9, 1.15, 0.014); a.add(up); for (let k = -1; k <= 1; k++) a.add(rot(S(0.085, tip, 0.01 * s, -len * 0.86 + Math.abs(k) * 0.05, 0.02 + k * 0.1, 0.5, 2.1, 0.8, 0.01), k * -0.28)); a.userData = { s, rest: o.rest || [-0.1, 0, 0.2 * s] }; return a;
 }
-function leg(par, s, x, len, m, shoe, o = {}) { const l = G(x * s, len + 0.06, 0); par.add(l); l.add(cap(o.r || 0.1, len * 0.55, m, 0, -len * 0.5, 0, 0.014)); const f = G(0, -len, 0.05); l.add(f); f.add(S(0.13, shoe, 0, 0.03, 0.04, 0.95, 0.72, 1.5, 0.014)); f.add(box(0.21, 0.045, 0.36, o.sole || white, 0, -0.035, 0.045)); if (o.pad) l.add(S(0.115, o.pad, 0, -len * 0.42, 0.07, 1, 1, 0.75, 0.01)); l.userData = { s }; return l; }
-const brow = (h, s, x, y, z, m, w = 0.13, t = 0.035) => { const b = G(x * s, y, z); h.add(b); b.add(rot(M(new THREE.CapsuleGeometry(t * 0.6, w, 2, 6), m), 0, 0, Math.PI / 2)); b.userData = { s, y }; return b; };
+export function leg(par, s, x, len, m, shoe, o = {}) { const l = G(x * s, len + 0.06, 0); par.add(l); l.add(cap(o.r || 0.1, len * 0.55, m, 0, -len * 0.5, 0, 0.014)); const f = G(0, -len, 0.05); l.add(f); f.add(S(0.13, shoe, 0, 0.03, 0.04, 0.95, 0.72, 1.5, 0.014)); f.add(box(0.21, 0.045, 0.36, o.sole || white, 0, -0.035, 0.045)); if (o.pad) l.add(S(0.115, o.pad, 0, -len * 0.42, 0.07, 1, 1, 0.75, 0.01)); l.userData = { s }; return l; }
+export const brow = (h, s, x, y, z, m, w = 0.13, t = 0.035) => { const b = G(x * s, y, z); h.add(b); b.add(rot(M(new THREE.CapsuleGeometry(t * 0.6, w, 2, 6), m), 0, 0, Math.PI / 2)); b.userData = { s, y }; return b; };
 
 // one way of acting for everybody
-function actor(o) {
+export function actor(o) {
   const { g, body, head, eyes = [], brows = [], arms = [], legs = [], mouth, jaw } = o, ph = o.ph || 0, pose = { ride: 0, cheer: 0, point: 0 }, by = body.position.y, hy = head.position.y, m0 = mouth?.scale.y, j0 = jaw?.rotation.x || 0, bd = o.board, b0 = bd && { p: bd.position.clone(), q: bd.quaternion.clone() }, b1 = new THREE.Quaternion();
   shade(g); const lids = eyes.map((e) => e.lid), pup = eyes.map((e) => e.pupil), keep = [...(o.keep || []), mouth, jaw, bd].filter(Boolean);
   pup.forEach((q) => bakeGroup(q)); brows.forEach((q) => bakeGroup(q)); arms.forEach((a) => bakeGroup(a, keep)); legs.forEach((l) => bakeGroup(l)); if (jaw) bakeGroup(jaw, keep); bakeGroup(head, [...lids, ...pup, ...brows, ...keep]); bakeGroup(body, [head, ...arms, ...legs, ...keep]); bakeGroup(g, [body, ...keep]);
@@ -45,7 +44,7 @@ function actor(o) {
     brows.forEach((r) => { const s = r.userData.s; r.position.y = r.userData.y + talk * Math.max(0, w) * 0.035 + cheer * 0.05; r.rotation.z = (o.brow ?? 0.12) * s + talk * Math.max(0, w2) * -0.25 * s; });
     arms.forEach((a, i) => { const { s, rest } = a.userData, k = i ? w2 : w; let x = rest[0] - talk * (0.65 + k * 0.4) * (o.wave ?? 1), z = rest[2] + s * talk * 0.18, y = rest[1]; x += (-2.75 + Math.sin(t * 11 + i) * 0.22 - x) * cheer; z += (s * 0.4 - z) * cheer; x += (-0.25 - x) * ride; z += (s * (1.25 + w * 0.08) - z) * ride; if (i === (o.points ?? 1)) { x += (-1.5 - x) * point; z += (s * 0.1 - z) * point; } a.rotation.set(x, y, z); });
     legs.forEach((l) => { l.rotation.z = l.userData.s * 0.32 * ride; }); if (!self.busy) { body.position.y = by - ride * 0.07 + cheer * Math.abs(Math.sin(t * 7 + ph)) * 0.12; body.rotation.x = ride * 0.14; }
-    head.position.y = hy; head.rotation.set(talk * w2 * 0.07 + listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.1 - cheer * 0.15, Math.sin(t * 0.6 + ph) * 0.12 * (1 - talk) * (1 - listen), Math.sin(t * 0.9 + ph) * 0.04 + talk * w * 0.05);
+    head.position.y = hy; head.rotation.set(talk * w2 * 0.07 + listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.1 - cheer * 0.15, (self.lookY ?? Math.sin(t * 0.6 + ph) * 0.12 * (1 - talk) * (1 - listen)), Math.sin(t * 0.9 + ph) * 0.04 + talk * w * 0.05);
     if (bd && !o.boardOwned) { bd.position.copy(b0.p).multiplyScalar(1 - ride); bd.quaternion.copy(b0.q).slerp(b1, ride); }
     o.sig?.(t, talk, listen, pose);
   };

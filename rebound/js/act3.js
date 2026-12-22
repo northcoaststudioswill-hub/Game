@@ -189,7 +189,7 @@ export class Act3 {
   // everybody at the gate
   sceneGate() {
     const g = this.g, P = g.player, bull = g.entities.enemies.find((e) => e.kind === 'bulwark')?.md.g, was = bull && { p: bull.position.clone(), v: bull.visible, r: bull.rotation.y }, kip = GATE.clone().add(V3(3.2, 0.05, 6)); g.audio.playTrack('challenge');
-    const cast = [[g.entities.moe?.g, -4.4, 10.5], [g.entities.cal?.g, -2.6, 5.2], [g.locals.list.find((n) => n.id === 'local_nana')?.g, 5.4, 7.6], [g.locals.list.find((n) => n.id === 'local_chip')?.g, 6.6, 5.6], [g.crown.m?.npc, -7.4, 7]].filter((c) => c[0]).map(([m, x, z]) => ({ m, p: m.position.clone(), r: m.rotation.y, x, z }));
+    const cast = [[g.entities.moe?.g, -4.4, 10.5], [g.entities.cal?.g, -2.6, 5.2], [g.locals.list.find((n) => n.id === 'local_nana')?.g, 5.4, 7.6], [g.locals.list.find((n) => n.id === 'local_chip')?.g, 6.6, 5.6], [g.crown.m?.npc, -7.4, 7], ...[['dot', -1.0, 12.4], ['penny', 1.6, 13.4], ['bramble', -9.4, 10.8], ['fig', 8.8, 8.6], ['gully', 4.2, 13.6]].map(([id, x, z]) => [g.entities.npcs.find((n) => n.id === id)?.g, x, z])].filter((c) => c[0]).map(([m, x, z]) => ({ m, p: m.position.clone(), r: m.rotation.y, x, z }));
     this.fade(() => {
       this.stand(kip, Math.PI); let hit = false;
       g.cine.play({ id: 'gate', lines: [[K, 'You all came.', { t: 2, pose: 'wary' }], ['Moe Grubbins', 'Every bell in the city went off, kid. What were we gonna do, NOT answer?', { t: 3.8 }], ['Coo-Coo Cal', 'Pigeons are GO. Guards are covered in, uh. Well. They\'re covered.', { t: 3.4 }], [NANA, 'That was our gate. We painted it every spring. ...Knock.', { t: 3.6 }], ['~', '', { t: 2.4 }], [K, 'Hold on, Moxie.', { t: 2, pose: 'point' }]],

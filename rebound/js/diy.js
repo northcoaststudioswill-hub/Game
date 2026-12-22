@@ -9,6 +9,7 @@
 //   Pour 3, the Spine: the council sent a man with a clipboard. Land the Overpass Gap while he watches.
 // Each pour is a short scene and pays bolts; the third names the spot. All of it is saved.
 import THREE from './three.js';
+import { groutModel } from './neighbours.js';
 import { Builder } from './builder.js';
 import { toon, outline } from './materials.js';
 
@@ -84,32 +85,6 @@ export function buildDIY(ctx) {
   return pieces.flatMap((p) => p.meshes).concat(crew);
 }
 
-// Grout: a raccoon in overalls with a trowel and a head torch
-function groutModel() {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const ol = (m, w = 0.025) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
-  const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-  const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = ol(M(new THREE.SphereGeometry(r, 14, 10), mat, x, y, z)); m.scale.set(sx, sy, sz); return m; };
-  const fur = toon(0x7d7a80), pale = toon(0xe6e0d6), mask = toon(0x2a2630), denim = toon(0x3d5a8a), white = toon(0xfff3e0), dark = toon(0x1a1220), lamp = toon(0xfff2a0), trowel = toon(0xb8bcc4);
-  body.add(S(0.46, fur, 0, 0.9, 0, 1, 1.15, 0.9));
-  body.add(ol(M(new THREE.CylinderGeometry(0.42, 0.46, 0.6, 14, 1, true), denim, 0, 0.75, 0)));
-  body.add(M(new THREE.BoxGeometry(0.34, 0.32, 0.05), denim, 0, 1.15, 0.38));
-  const head = new THREE.Group(); head.position.set(0, 1.6, 0.04); body.add(head);
-  head.add(S(0.32, fur, 0, 0, 0));
-  head.add(M(new THREE.BoxGeometry(0.56, 0.13, 0.1), mask, 0, 0.04, 0.26));
-  head.add(S(0.15, pale, 0, -0.1, 0.27, 1.1, 0.8, 1));
-  head.add(M(new THREE.SphereGeometry(0.05, 8, 6), dark, 0, -0.06, 0.42));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), white, 0.12 * sx, 0.05, 0.3)); head.add(M(new THREE.SphereGeometry(0.03, 6, 4), dark, 0.12 * sx, 0.05, 0.35));
-    head.add(S(0.1, fur, 0.22 * sx, 0.27, 0, 1, 1.2, 0.5));
-  }
-  head.add(M(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 16), dark, 0, 0.17, 0)); head.add(M(new THREE.CylinderGeometry(0.07, 0.07, 0.07, 10).rotateX(Math.PI / 2), lamp, 0, 0.2, 0.32));
-  for (const sx of [-1, 1]) { const arm = ol(M(new THREE.CapsuleGeometry(0.09, 0.38, 4, 8), fur, 0.5 * sx, 0.95, 0.05), 0.02); arm.rotation.z = 0.3 * sx; body.add(arm); body.add(M(new THREE.CapsuleGeometry(0.1, 0.25, 4, 8), denim, 0.18 * sx, 0.28, 0)); }
-  const tr = M(new THREE.BoxGeometry(0.22, 0.02, 0.32), trowel, 0.62, 0.65, 0.22); tr.rotation.x = 0.4; body.add(tr);
-  // the tail: rings
-  for (let i = 0; i < 4; i++) body.add(S(0.13 - i * 0.015, i % 2 ? mask : fur, 0, 0.35 + i * 0.05, -0.45 - i * 0.16));
-  return { g, body, head };
-}
 function bagModel() {
   const g = new THREE.Group();
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.32, 0.46), toon(0xd8c8a0)); m.position.y = 0.16; g.add(m);
@@ -203,7 +178,7 @@ export class Diy {
     const g = this.g, P = g.player; this.t += dt;
     // Grout: a little sway, and he turns to watch Kip when he's close
     const gm = this.grout, d = Math.hypot(P.pos.x - DIY.grout[0], P.pos.z - DIY.grout[1]);
-    gm.body.rotation.z = Math.sin(this.t * 1.6) * 0.04;
+    { const say = g.dlg?.lines[g.dlg.i]?.[0] === 'Grout' ? 1 : 0; this.sayT = (this.sayT || 0) + (say - (this.sayT || 0)) * Math.min(1, dt * 8); gm.act(this.t, this.sayT, g.dlg && !say && d < 7 ? 1 : 0, g.camera.position.distanceTo(gm.g.position)); }
     if (d < 9) {
       const want = Math.atan2(P.pos.x - DIY.grout[0], P.pos.z - DIY.grout[1]);
       let diff = want - gm.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
