@@ -177,7 +177,7 @@ export class District {
     const [a] = caps;
     let reach = 0;
     for (const c of caps) reach = Math.max(reach, Math.hypot(c[0] - a[0], c[2] - a[2]) + c[6], Math.hypot(c[3] - a[0], c[5] - a[2]) + c[6]);
-    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1 });
+    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1, thin: list.every((c) => c.r < 0.35) });
     if (this.props.length > MAX_PROPS) throw new Error('too many props');
     return this.props.length - 1;
   }
@@ -832,7 +832,7 @@ export class District {
           const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
           let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
           f = Math.min(f, smooth(0.08, 0.5, line));
-          if (big < 0.8 && near > 2.6) f = Math.max(f, 0.5); // half of a small thing stays; close to the lens it would be a grey bar down the picture, so there it goes
+          if (p.thin && near > 2.6) f = Math.max(f, 0.5); // half of a thin thing (a post, a bench) stays; close to the lens it would be a grey bar down the picture, so there it goes
           if (f < want) want = f;
         }
       }

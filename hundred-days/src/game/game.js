@@ -874,7 +874,7 @@ function tick(now) {
 /* ------------------------------------------------------------------ quality */
 
 const QUALITY = {
-  high: { label: 'High', shadow: 2048, heroes: 4, reach: 8.5, lamps: 4, heartShadows: true },
+  high: { label: 'High', shadow: 2048, heroes: 4, reach: 8.5, lamps: 4, heartShadows: true, turns: true },
   balanced: { label: 'Balanced', shadow: 1024, heroes: 3, reach: 7.5, lamps: 4, turns: true }, // turns: the sun's shadows are redrawn every other frame
   low: { label: 'Low', shadow: 1024, heroes: 2, reach: 6.5, lamps: 2, still: true }, // still: a shadow map for the city alone, redrawn twice a second
 };

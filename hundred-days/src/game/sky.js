@@ -346,7 +346,7 @@ export class Sky {
     // near the player the fine square, beyond it the wide one (view depths; the player is at most 9 m from the lens)
     sh._cascadeData[0].set(-1e10, 11, 9, 0); sh._cascadeData[1].set(9, 90, 70, 0);
   }
-  /** Balanced: the sun's shadows every other frame, unless the view swings fast enough to leave them behind. */
+  /** High and Balanced: the sun's shadows every other frame, unless the view swings fast enough to leave them behind. */
   _everyOther(sh) {
     const e = this.camera?.matrixWorld.elements; this._odd = !this._odd;
     const swing = e ? Math.abs(e[8] - this._seen.x) + Math.abs(e[10] - this._seen.y) + 0.1 * (Math.abs(e[12] - this._seen.z) + Math.abs(e[14] - this._seen.w)) : 1;
@@ -369,7 +369,7 @@ export class Sky {
       const on = !!this.heartShadows && h.castShadow && this.night > 0.04, sun = this.sun.shadow;
       sun.autoUpdate = !on && !this.still && !this.turns;
       if (this.still) this._relay(sun, focus);
-      else if (this.turns) this._everyOther(sun);
+      else if (this.turns && !on) this._everyOther(sun);
       if (h.castShadow) {
         h.shadow.intensity = this.heartShadows ? smooth(0.04, 0.4, this.night) * 0.85 : 0; h.shadow.autoUpdate = false;
         // at night the moon's shadows and the Heartwell's are redrawn on alternate frames, so neither costs a full frame
