@@ -27,10 +27,12 @@ function noise(g, w, h, r, n, a, colors) {
 function blotches(g, w, h, r, n, color, size, a) {
   for (let i = 0; i < n; i++) {
     const x = r() * w, y = r() * h, s = size * (0.3 + r());
-    const gr = g.createRadialGradient(x, y, 0, x, y, s);
-    gr.addColorStop(0, color.replace('A', (a * (0.4 + r() * 0.6)).toFixed(3)));
-    gr.addColorStop(1, color.replace('A', '0'));
-    g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2);
+    const k = (a * (0.4 + r() * 0.6)).toFixed(3);
+    // wrapped at the edges, so a tile never shows its square
+    for (const ox of [0, x < s ? w : x > w - s ? -w : NaN]) for (const oy of [0, y < s ? h : y > h - s ? -h : NaN]) {
+      if (ox !== ox || oy !== oy) continue; const X = x + ox, Y = y + oy, gr = g.createRadialGradient(X, Y, 0, X, Y, s);
+      gr.addColorStop(0, color.replace('A', k)); gr.addColorStop(1, color.replace('A', '0')); g.fillStyle = gr; g.fillRect(X - s, Y - s, s * 2, s * 2);
+    }
   }
 }
 function crack(g, r, x, y, len, w) {
@@ -40,41 +42,71 @@ function crack(g, r, x, y, len, w) {
   g.stroke();
 }
 
+// ---- painter's helpers. Everything wraps at the edges, so tiles join.
+const wrap = (S, x, y, R, fn) => { for (const ox of [0, x < R ? S : x > S - R ? -S : 0]) for (const oy of [0, y < R ? S : y > S - R ? -S : 0]) { if ((ox === 0 && oy === 0) || ox || oy) fn(x + ox, y + oy); if (!oy) break; } };
+// short dry-brush strokes in two tones: a hand-painted grain
+function strokes(g, S, r, n, cols, a) {
+  g.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, L = 14 + r() * 44, t = r() * 0.5 - 0.25; g.strokeStyle = cols[i % cols.length].replace('A', (a * (0.5 + r())).toFixed(3)); g.lineWidth = 4 + r() * 12; for (const o of x + L > S - 12 ? [0, -S] : [0]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + L / 2, y + t * L + 4, x + o + L, y + t * L * 2); g.stroke(); } }
+}
+// slab joints with a lit lower lip, so they read as grooves
+function joints(g, S, step) {
+  for (let k = 0; k < S; k += step) for (const v of [0, 1]) { const q = (o, w, col) => { g.fillStyle = col; if (v) g.fillRect(k + o, 0, w, S); else g.fillRect(0, k + o, S, w); };
+    q(0, 3, 'rgba(82,66,84,0.62)'); q(3, 2, 'rgba(255,246,226,0.38)'); if (k === 0) { q(S - 2, 2, 'rgba(82,66,84,0.4)'); } }
+}
+function crackLit(g, r, x, y, len, w, col = 'rgba(66,48,66,0.5)') {
+  const pts = [[x, y]]; let a = r() * 6.28; for (let i = 0; i < len; i++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * 8; y += Math.sin(a) * 8; pts.push([x, y]); }
+  for (const [o, c2] of [[1.4, 'rgba(255,246,228,0.32)'], [0, col]]) { g.strokeStyle = c2; g.lineWidth = w; g.beginPath(); pts.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px + o, py + o)); g.stroke(); }
+}
+function pebbles(g, S, r, n, cols) {
+  for (let i = 0; i < n; i++) { const s = 2 + r() * 5; wrap(S, r() * S, r() * S, 9, (x, y) => { g.fillStyle = 'rgba(70,36,50,0.3)'; g.beginPath(); g.ellipse(x + 1.5, y + 2, s, s * 0.7, 0, 0, 7); g.fill(); g.fillStyle = cols[i % cols.length]; g.beginPath(); g.ellipse(x, y, s, s * 0.7, 0, 0, 7); g.fill(); }); }
+}
+function tufts(g, S, r, n) {
+  g.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S; for (let k = 0; k < 6; k++) { g.strokeStyle = ['#7d9a4a', '#a0b858', '#5f8246'][k % 3]; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (k - 2.5) * 3, y - 7 - r() * 8); g.stroke(); } }
+}
+function ripples(g, S, r, dark, lit, n) {
+  for (let i = 0; i < n; i++) { const y0 = (i + 0.5) * S / n; for (const [o, col, w] of [[0, dark, 5], [5, lit, 4]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let x = 0; x <= S; x += 16) { const y = y0 + o + Math.sin(x / S * Math.PI * 4 + i * 1.7) * 9 + Math.sin(x / S * Math.PI * 10 + i) * 3; g[x ? 'lineTo' : 'moveTo'](x, y); } g.stroke(); } }
+}
+
 const makers = {
+  // poured slabs: a clean warm grey, each slab a shade apart, bevelled joints, a few hairline cracks. Dirt is
+  // big and soft: small dark blots read as stains from the riding camera
   concrete() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(11);
-    g.fillStyle = '#9a948a'; g.fillRect(0, 0, 512, 512);
-    blotches(g, 512, 512, r, 40, 'rgba(70,64,58,A)', 60, 0.25);
-    blotches(g, 512, 512, r, 30, 'rgba(190,180,165,A)', 50, 0.2);
-    noise(g, 512, 512, r, 9000, 0.35, ['#6b655d', '#bdb4a6', '#857e73']);
-    g.strokeStyle = 'rgba(40,36,32,0.45)'; g.lineWidth = 2;
-    g.strokeRect(1, 1, 510, 510); g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
-    for (let i = 0; i < 5; i++) crack(g, r, r() * 512, r() * 512, 10 + r() * 14, 1.2);
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = ['#c3b8a9', '#bcb1a4', '#c9beae', '#beb4a8'][y * 2 + x]; g.fillRect(x * 256, y * 256, 256, 256); }
+    blotches(g, 512, 512, r, 12, 'rgba(120,106,112,A)', 150, 0.16);
+    blotches(g, 512, 512, r, 12, 'rgba(240,228,206,A)', 130, 0.2);
+    strokes(g, 512, r, 260, ['rgba(255,246,228,A)', 'rgba(120,104,110,A)'], 0.06);
+    noise(g, 512, 512, r, 2600, 0.22, ['#94897f', '#ddd2c0', '#a99e92']);
+    joints(g, 512, 256);
+    for (let i = 0; i < 3; i++) crackLit(g, r, 40 + r() * 430, 40 + r() * 430, 7 + r() * 8, 1.3);
     return tex(c);
   },
+  // street: cool blue-grey tarmac, pale aggregate, soft lanes of wear, tar-sealed cracks
   asphalt() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(12);
-    g.fillStyle = '#4a4650'; g.fillRect(0, 0, 512, 512);
-    blotches(g, 512, 512, r, 50, 'rgba(25,22,30,A)', 70, 0.3);
-    noise(g, 512, 512, r, 16000, 0.5, ['#2c2932', '#6c6774', '#58535e', '#7b7480']);
-    for (let i = 0; i < 8; i++) crack(g, r, r() * 512, r() * 512, 8 + r() * 20, 1.5);
-    // tar patches
-    g.fillStyle = 'rgba(20,18,24,0.35)';
-    for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(r() * 512, r() * 512, 20 + r() * 40, 8 + r() * 20, r() * 3, 0, 7); g.fill(); }
+    g.fillStyle = '#716d80'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 12, 'rgba(66,60,84,A)', 170, 0.3);
+    blotches(g, 512, 512, r, 10, 'rgba(150,146,162,A)', 140, 0.22);
+    strokes(g, 512, r, 240, ['rgba(52,48,68,A)', 'rgba(170,166,184,A)'], 0.07);
+    noise(g, 512, 512, r, 5200, 0.34, ['#4e4a5c', '#8f8b9e', '#a29eb0', '#5d596c']);
+    g.lineCap = 'round'; g.lineJoin = 'round'; // tar snakes
+    for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(48,44,60,0.7)'; g.lineWidth = 3.5; let x = r() * 512, y = r() * 512, a = r() * 6.3; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 3; i++) crackLit(g, r, 40 + r() * 430, 40 + r() * 430, 7 + r() * 9, 1.4);
     return tex(c);
   },
   brick() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(13);
-    g.fillStyle = '#5a3a30'; g.fillRect(0, 0, 512, 512);
-    const bw = 64, bh = 28;
-    for (let y = 0; y < 512 / bh + 1; y++) for (let x = -1; x < 512 / bw + 1; x++) {
-      const ox = (y % 2) * bw / 2;
-      const hue = 8 + r() * 14, l = 32 + r() * 14;
-      g.fillStyle = `hsl(${hue},${45 + r() * 15}%,${l}%)`;
-      g.fillRect(x * bw + ox + 2, y * bh + 2, bw - 4, bh - 4);
+    g.fillStyle = '#7d5a56'; g.fillRect(0, 0, 512, 512);
+    const bw = 64, rows = 18, bh = 512 / rows;
+    for (let y = 0; y < rows; y++) for (let x = -1; x < 512 / bw + 1; x++) {
+      const px = x * bw + (y % 2) * bw / 2 + 2, py = y * bh + 2, k = r();
+      g.fillStyle = k < 0.07 ? '#8a4a58' : k > 0.93 ? '#d98a62' : `hsl(${9 + r() * 9},${48 + r() * 12}%,${44 + r() * 9}%)`;
+      g.beginPath(); g.roundRect(px, py, bw - 4, bh - 4, 3); g.fill();
+      g.fillStyle = 'rgba(255,220,190,0.22)'; g.fillRect(px + 2, py + 1, bw - 8, 2.5); g.fillStyle = 'rgba(50,16,40,0.24)'; g.fillRect(px + 2, py + bh - 8, bw - 8, 3);
     }
-    noise(g, 512, 512, r, 7000, 0.3, ['#2a1a16', '#a0705a']);
-    blotches(g, 512, 512, r, 16, 'rgba(30,24,22,A)', 90, 0.35);
+    noise(g, 512, 512, r, 2200, 0.2, ['#5a2c30', '#e0a080']);
+    blotches(g, 512, 512, r, 8, 'rgba(60,30,60,A)', 150, 0.22);
     return tex(c);
   },
   farwin() { return farWindows(); },
@@ -167,8 +199,8 @@ const makers = {
   // old-town cobbles: offset rows of rounded setts with dark mortar and the odd mossy or missing stone
   cobble() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(31);
-    g.fillStyle = '#2e2a30'; g.fillRect(0, 0, 512, 512);
-    const cols = ['#77707c', '#857c84', '#6a6470', '#8f8588', '#7d7480', '#6f6a66'];
+    g.fillStyle = '#544c5c'; g.fillRect(0, 0, 512, 512);
+    const cols = ['#9a90a4', '#a99fa8', '#8b8396', '#b4a8a8', '#a096a4', '#948c8c'];
     const rows = 12, rh = 512 / rows;
     for (let j = 0; j < rows; j++) {
       const n = 8, w = 512 / n, off = (j % 2) * w / 2;
@@ -207,10 +239,10 @@ const makers = {
   // skatepark slab: smooth pale concrete, saw-cut joints, grey wheel marks and wax stains
   skatecrete() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(33);
-    g.fillStyle = '#b9b4ac'; g.fillRect(0, 0, 512, 512);
-    blotches(g, 512, 512, r, 30, 'rgba(120,112,104,A)', 90, 0.18);
-    blotches(g, 512, 512, r, 20, 'rgba(235,228,214,A)', 70, 0.2);
-    noise(g, 512, 512, r, 7000, 0.2, ['#8f897f', '#d6cfc2', '#a39c92']);
+    g.fillStyle = '#d3cabd'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 12, 'rgba(140,124,130,A)', 150, 0.16);
+    blotches(g, 512, 512, r, 12, 'rgba(250,240,220,A)', 130, 0.22);
+    noise(g, 512, 512, r, 2600, 0.18, ['#9f978c', '#e6ddcc', '#b3aa9e']);
     g.lineCap = 'round';
     for (let i = 0; i < 26; i++) { // wheel and truck marks: long shallow arcs
       g.strokeStyle = `rgba(40,36,44,${(0.05 + r() * 0.12).toFixed(3)})`; g.lineWidth = 1.5 + r() * 3;
@@ -249,10 +281,10 @@ const makers = {
   // building-site gravel: packed grey-tan stones with tyre tracks pressed in
   gravel() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(34);
-    g.fillStyle = '#7a6c58'; g.fillRect(0, 0, 512, 512);
-    blotches(g, 512, 512, r, 30, 'rgba(60,48,36,A)', 80, 0.35);
-    blotches(g, 512, 512, r, 20, 'rgba(170,150,120,A)', 70, 0.25);
-    const cols = ['#9a8c78', '#5e5244', '#b0a48c', '#84765e', '#6c6458', '#c0b49a'];
+    g.fillStyle = '#a08c74'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 12, 'rgba(96,74,66,A)', 140, 0.25);
+    blotches(g, 512, 512, r, 12, 'rgba(210,186,150,A)', 120, 0.3);
+    const cols = ['#b8a68c', '#7e6c60', '#ccbca0', '#a08e76', '#8a7a70', '#dccfb2'];
     for (let i = 0; i < 2600; i++) {
       const x = r() * 512, y = r() * 512, s = 2 + r() * 5;
       g.fillStyle = 'rgba(30,24,18,0.35)'; g.beginPath(); g.ellipse(x + 1, y + 1.5, s, s * 0.8, r() * 3, 0, 7); g.fill();
@@ -269,8 +301,8 @@ const makers = {
   // junkyard ground: oily packed dirt, rust stains, rainbow oil slicks and scattered bolts
   scrapdirt() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(35);
-    g.fillStyle = '#54453a'; g.fillRect(0, 0, 512, 512);
-    blotches(g, 512, 512, r, 40, 'rgba(30,24,22,A)', 80, 0.5);
+    g.fillStyle = '#86695a'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 14, 'rgba(62,42,52,A)', 140, 0.4);
     blotches(g, 512, 512, r, 24, 'rgba(150,80,36,A)', 60, 0.4);
     blotches(g, 512, 512, r, 14, 'rgba(120,110,90,A)', 70, 0.25);
     noise(g, 512, 512, r, 14000, 0.5, ['#2a221e', '#7a6450', '#8a4e2a', '#40362e']);
@@ -326,10 +358,41 @@ const makers = {
     return tex(c, false);
   },
   dirt() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(22);
-    g.fillStyle = '#6e5a3e'; g.fillRect(0, 0, 256, 256);
-    blotches(g, 256, 256, r, 30, 'rgba(90,110,50,A)', 40, 0.4);
-    noise(g, 256, 256, r, 6000, 0.6, ['#4a3a28', '#8e7650', '#5d6a34']);
+    const c = canvas(512), g = c.getContext('2d'), r = rng(22);
+    g.fillStyle = '#a5805a'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 14, 'rgba(120,130,64,A)', 120, 0.4);
+    blotches(g, 512, 512, r, 14, 'rgba(206,164,112,A)', 110, 0.35);
+    strokes(g, 512, r, 260, ['rgba(90,58,44,A)', 'rgba(232,196,140,A)'], 0.09);
+    pebbles(g, 512, r, 90, ['#c9a47c', '#8a6a50', '#d8bc94']);
+    tufts(g, 512, r, 46);
+    return tex(c);
+  },
+  // beach: pale sand, wind ripples, shells
+  sand() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(51);
+    g.fillStyle = '#efd6a4'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 12, 'rgba(214,170,120,A)', 150, 0.32); blotches(g, 512, 512, r, 12, 'rgba(255,244,212,A)', 130, 0.4);
+    ripples(g, 512, r, 'rgba(196,148,100,0.30)', 'rgba(255,246,218,0.5)', 11);
+    noise(g, 512, 512, r, 3600, 0.3, ['#c99f6c', '#fff3d2', '#dcb884']);
+    for (let i = 0; i < 16; i++) { g.fillStyle = ['#fff6ea', '#f3b8a4', '#d8c0d0'][(r() * 3) | 0]; g.beginPath(); g.ellipse(r() * 512, r() * 512, 3 + r() * 2, 2 + r(), r() * 3, 0, 7); g.fill(); }
+    return tex(c);
+  },
+  // desert floor: baked orange earth, plates of dried mud, pebbles
+  desert() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(52);
+    g.fillStyle = '#e09a62'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 14, 'rgba(186,98,66,A)', 150, 0.35); blotches(g, 512, 512, r, 12, 'rgba(255,206,146,A)', 130, 0.4);
+    strokes(g, 512, r, 300, ['rgba(158,82,60,A)', 'rgba(255,220,170,A)'], 0.09);
+    for (let i = 0; i < 7; i++) crackLit(g, r, r() * 512, r() * 512, 8 + r() * 10, 1.6, 'rgba(140,66,52,0.5)');
+    pebbles(g, 512, r, 110, ['#f2bd8a', '#b8694a', '#d88a5c', '#ffd8a8']);
+    return tex(c);
+  },
+  // limewashed walls and warm flagstones for the hill
+  stucco() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(53);
+    g.fillStyle = '#f3e6d6'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 16, 'rgba(226,190,170,A)', 140, 0.3); blotches(g, 512, 512, r, 12, 'rgba(255,255,250,A)', 120, 0.5);
+    strokes(g, 512, r, 420, ['rgba(214,184,168,A)', 'rgba(255,255,255,A)'], 0.13);
     return tex(c);
   },
   tile() {
@@ -352,8 +415,9 @@ const makers = {
   },
   canal() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(24);
-    g.fillStyle = '#8c8f86'; g.fillRect(0, 0, 512, 512);
-    noise(g, 512, 512, r, 9000, 0.4, ['#6a6d66', '#a9ab9f']);
+    g.fillStyle = '#b3b4a8'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 10, 'rgba(110,128,120,A)', 150, 0.25); strokes(g, 512, r, 200, ['rgba(236,234,216,A)', 'rgba(104,112,110,A)'], 0.08);
+    noise(g, 512, 512, r, 2600, 0.25, ['#8b8e86', '#d0d1c4']);
     for (let i = 0; i < 26; i++) { // water streaks
       const x = r() * 512; const gr = g.createLinearGradient(x, 0, x, 512);
       gr.addColorStop(0, 'rgba(40,60,50,0.35)'); gr.addColorStop(1, 'rgba(40,60,50,0)');
@@ -363,9 +427,12 @@ const makers = {
     return tex(c);
   },
   grass() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(25);
-    g.fillStyle = '#4f6e2e'; g.fillRect(0, 0, 256, 256);
-    noise(g, 256, 256, r, 8000, 0.7, ['#3a5a20', '#6d8e3a', '#8aa44a', '#2f4a1a']);
+    const c = canvas(512), g = c.getContext('2d'), r = rng(25);
+    g.fillStyle = '#6fa04a'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 16, 'rgba(52,112,74,A)', 120, 0.45); blotches(g, 512, 512, r, 14, 'rgba(178,206,92,A)', 100, 0.4);
+    g.lineCap = 'round';
+    for (let i = 0; i < 1500; i++) { const x = r() * 512, y = r() * 512, h = 5 + r() * 9; g.strokeStyle = ['#4d8a48', '#8fbe58', '#a9d066', '#3f7a4c'][(r() * 4) | 0]; g.globalAlpha = 0.55; g.lineWidth = 1.5 + r(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 5, y - h); g.stroke(); }
+    g.globalAlpha = 1; for (let i = 0; i < 26; i++) { g.fillStyle = ['#fff3dc', '#ffd23f', '#ffb0d0'][(r() * 3) | 0]; g.beginPath(); g.arc(r() * 512, r() * 512, 2.2, 0, 7); g.fill(); }
     return tex(c);
   },
   car() {
@@ -505,7 +572,7 @@ export function signTexture(text, bg, fg, w = 512, h = 128, font = 'Impact') {
 
 export function gradientMap() {
   if (cache.grad) return cache.grad;
-  const data = new Uint8Array([70, 140, 200, 255]);
+  const data = new Uint8Array([96, 150, 214, 255]);
   const t = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   cache.grad = t; return t;

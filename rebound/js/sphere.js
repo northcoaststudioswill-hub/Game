@@ -3,6 +3,7 @@
 // objects; physics properties change with the form.
 import THREE from './three.js';
 import { outline, rimUniform } from './materials.js';
+import { attachLook } from './look.js';
 import { clamp, lerp, damp, Spring } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';
 
@@ -73,6 +74,7 @@ export class Moxie {
     this.geo = buildGeometry();
     this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true });
     this.mat.onBeforeCompile = (sh) => {
+      attachLook(sh);
       sh.uniforms.rimColor = rimUniform;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor;')
         .replace('#include <opaque_fragment>', 'outgoingLight += rimColor * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)),0.0,1.0), 3.0) * 0.5;\n#include <opaque_fragment>');

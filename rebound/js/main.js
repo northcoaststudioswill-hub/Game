@@ -167,7 +167,7 @@ class Game {
     this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1; // keeps colours clean: only highlights roll off
     this.renderer.shadowMap.enabled = this.settings.quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
@@ -175,7 +175,13 @@ class Game {
     this.post = new Post(this.renderer, this.settings.quality);
   }
   // one frame to the screen, through the post pass (bloom, grade) where it's on
-  draw() { this.post.render(this.scene, this.camera); if (this.photos?.pending) this.photos.capture(); }
+  draw() {
+    // the speed effect: starts at a good roll, full at top speed; off with Camera shake (Settings), in menus and shots
+    const P = this.player, live = this.state === 'play' && !this.dlg && !this.opening?.cine && !this.cine?.on, hs = live ? Math.hypot(P.vel.x, P.vel.z) : 0, m = Math.min(1, this.settings.shake ?? 1), po = this.post;
+    const ease = (a, b) => a + (b - a) * 0.12;
+    po.speed = ease(po.speed, clamp((hs - 8) / 12, 0, 1) * m); po.rush = ease(po.rush, clamp((hs - 13.5) / 8, 0, 1) * m);
+    if (po.speed < 0.004) po.speed = 0; if (po.rush < 0.004) po.rush = 0;
+    this.post.render(this.scene, this.camera); if (this.photos?.pending) this.photos.capture(); }
   sizeRenderer() {
     const pr = this.pixelRatio();
     this.renderer.setPixelRatio(pr); this.renderer.setSize(innerWidth, innerHeight);
@@ -702,7 +708,7 @@ class Game {
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
-    this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    this.followSun(p.pos);
     this.hud.quiet ||= () => !!this.opening?.hush;
     this.hud.tickToasts(dt);
     this.opening.update(dt);
@@ -723,6 +729,14 @@ class Game {
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     this.hoops.late(dt);
     if (last) this.updateHUD();
+  }
+
+  // the shadow box moves in whole shadow-map texels, so shadow edges don't crawl as Kip rides
+  followSun(at) {
+    const L = this.sun, t = 90 / L.shadow.mapSize.x, d = this._sd ||= new THREE.Vector3(), x = this._sx ||= new THREE.Vector3(), y = this._sy ||= new THREE.Vector3();
+    d.copy(this.sunOff).normalize(); x.set(0, 1, 0).cross(d).normalize(); y.copy(d).cross(x);
+    const a = Math.round(at.dot(x) / t) * t, b = Math.round(at.dot(y) / t) * t, c = at.dot(d);
+    L.target.position.set(0, 0, 0).addScaledVector(x, a).addScaledVector(y, b).addScaledVector(d, c); L.position.copy(L.target.position).add(this.sunOff);
   }
 
   updateHUD() {
@@ -757,6 +771,7 @@ class Game {
     if (this.frames.length === 120 && this.settings.quality !== 'low') {
       const avg = this.frames.reduce((a, b) => a + b, 0) / 120;
       if (avg > 1 / 28 && !this._perfDropped) {
+        if (this.post.deep && !this.post.lite) { this.post.lite = true; this.frames.length = 0; return; } // first drop contact shade, ink and shafts
         this._perfDropped = true;
         this._perfScale = 0.7; this.sizeRenderer();
         this.renderer.shadowMap.enabled = this.settings.quality === 'high';

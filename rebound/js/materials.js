@@ -2,12 +2,14 @@
 // "lost GameCube game" look), plus an inverted-hull outline material.
 import THREE from './three.js';
 import { gradientMap } from './textures.js';
+import { attachLook } from './look.js';
 
 export const rimUniform = { value: new THREE.Color(0xffd6a8) };
 export const rimPower = { value: 0.45 };
 
 function addRim(mat) {
   mat.onBeforeCompile = (sh) => {
+    attachLook(sh);
     sh.uniforms.rimColor = rimUniform;
     sh.uniforms.rimStrength = rimPower;
     sh.fragmentShader = sh.fragmentShader
@@ -42,6 +44,7 @@ export function toon(color, opts = {}) {
 // Lambert-ish world material with texture; cheaper and softer than toon on big surfaces.
 export function world(map, color = 0xffffff, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors: !!opts.vc, emissive: opts.emissive || 0, emissiveMap: opts.emissiveMap || null, transparent: !!opts.transparent, side: opts.side ?? THREE.FrontSide, alphaTest: opts.alphaTest || 0 });
+  if (opts.wet) m.defines = { LK_WET: '' }; // puddles that mirror the sky (js/look.js)
   return m;
 }
 
@@ -53,6 +56,7 @@ export function outline(width = 0.012, color = 0x1a1220) {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   outlineCache.set(key, m);
   m.onBeforeCompile = (sh) => {
+    attachLook(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${width.toFixed(4)};`);
   };
   m.customProgramCacheKey = () => 'outline' + width;

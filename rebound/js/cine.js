@@ -64,7 +64,7 @@ export class Cine {
       sc.camera(dt, d.i, this.t, line, this);
       // the sun and its shadows follow the shot, not Kip
       const C = g.camera; _a.set(0, 0, -12).applyQuaternion(C.quaternion).add(C.position);
-      g.sun.position.copy(_a).add(g.sunOff); g.sun.target.position.copy(_a);
+      g.followSun(_a);
     }
     if (d.t >= d.dur) g.advanceDialog();
   }

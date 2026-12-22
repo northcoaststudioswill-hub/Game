@@ -31,11 +31,11 @@ export function buildWorld(scene, cw, opts = {}) {
   // HDR colour for things that are lights: over 1.0, so the post pass blooms them
   const hdr = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
   const M = {
-    asphalt: wmat(TX.get('asphalt')), concrete: wmat(TX.get('concrete')), concreteDark: wmat(TX.get('concrete'), 0x9a96a0),
+    asphalt: wmat(TX.get('asphalt'), 0xffffff, { wet: true }), concrete: wmat(TX.get('concrete')), concreteDark: wmat(TX.get('concrete'), 0x9a96a0),
     brick: wmat(TX.get('brick')), f1: fmat('facade'), f2: fmat('facade2'), f3: fmat('facade3'), f4: fmat('facade4'),
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
-    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar')),
+    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar'), 0xffffff, { wet: true }),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
     pipe: railMaterial(), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
@@ -74,7 +74,7 @@ export function buildWorld(scene, cw, opts = {}) {
   const vhash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
   const vnoise = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
     return (vhash(xi, zi) * (1 - u) + vhash(xi + 1, zi) * u) * (1 - v) + (vhash(xi, zi + 1) * (1 - u) + vhash(xi + 1, zi + 1) * u) * v; };
-  const asphaltVC = wmat(TX.get('asphalt'), 0xffffff, { vc: true });
+  const asphaltVC = wmat(TX.get('asphalt'), 0xffffff, { vc: true, wet: true });
   const street = (x0, x1, z0, z1) => {
     const nx = Math.max(1, Math.round((x1 - x0) / 6)), nz = Math.max(1, Math.round((z1 - z0) / 6));
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, -0.006, (z0 + z1) / 2); // a hair under the paving laid on it
@@ -94,7 +94,7 @@ export function buildWorld(scene, cw, opts = {}) {
   street(-150, 150, -150, -90); street(-150, 94, -90, -78); street(125.6, 150, -90, -78); street(94, 125.6, -90, -88.6); // (carved round the Old Reservoir: js/reservoir.js)
   street(-150, -90, -78, -62); street(90, 94, -78, -62); street(125.6, 150, -78, -62);
   // ---- district grounds: each part of town has its own surface (visual only; the ground is still flat)
-  const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel')), scrap: wmat(TX.get('scrapdirt')) };
+  const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel'), 0xffffff, { wet: true }), scrap: wmat(TX.get('scrapdirt'), 0xffffff, { wet: true }) };
   ground(-126, 94, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
   ground(94, 126, -90, -88.6, G.cobble, 0.012, 5);           // (the strip past the reservoir wall)
   ground(-58, 58, -36, -26.02, G.pavers, 0.007, 4);          // shop-row sidewalk

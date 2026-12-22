@@ -12,7 +12,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function buildPier(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
-  const sand = wmat(TX.get('concrete'), 0xf8e2a8), deckW = wmat(TX.get('wood'), 0xd8b890), prom = wmat(TX.get('tile'), 0xe8dccb);
+  const sand = wmat(TX.get('sand')), deckW = wmat(TX.get('wood'), 0xd8b890), prom = wmat(TX.get('tile'), 0xe8dccb);
   const X0 = 958, X1 = 1102, Z0 = 58, Z1 = 202, SEA = 1060;
   // ground: boardwalk plaza, sand, sea floor; the sea is a pit with water over it
   // promenade paving, carved round the Sea Bowl (x 966..994, z 150..178)

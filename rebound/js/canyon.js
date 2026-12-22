@@ -21,7 +21,7 @@ export const CANYON = {
 export function buildCanyon(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
   const { X0, X1, Z0, Z1, RES, DAM, SHOP, CANOPY, POOL, WALK } = CANYON;
-  const sand = wmat(TX.get('concrete'), 0xf6d6a4), stone = wmat(TX.get('concrete'), 0xe0a070), deck = wmat(TX.get('tile'), 0xf0e4d0);
+  const sand = wmat(TX.get('desert')), stone = wmat(TX.get('concrete'), 0xe0a070), deck = wmat(TX.get('tile'), 0xf0e4d0);
   const damC = wmat(TX.get('concrete'), 0xd8d0c4);
   // ---- ground: the road through the middle, desert either side, carved round the reservoir and the pool
   ground(X0, X1, -137, -125, M.asphalt, 0, 6);

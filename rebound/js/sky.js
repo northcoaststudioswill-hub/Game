@@ -1,54 +1,102 @@
-// TIME OF DAY: Scrap City at dusk (the slice's look) or at night. Night is the reward for beating Grimlamp:
-// the moment it falls, the sky fades to a starry night over a few seconds while every street lamp comes back
-// on at full strength. After that, Pause → Style & Records picks Dusk or Night.
+// SKY, AIR AND TIME OF DAY. Every district has its own hour and weather (SCENES below): the city's magic hour,
+// the pier's sunset over the sea, the dam's hard blue afternoon, the hill's pastel morning, the yard under a
+// storm with fire on the horizon, the flats in a dust haze. Night is the reward for beating Grimlamp: the sky
+// fades to stars over a few seconds while every street lamp comes back on at full strength. After that,
+// Pause → Style & Records picks Dusk or Night.
 // Until Grimlamp is beaten its drain shows: the street lamps run dim and brown out now and then.
-// Everything here is a blend between two presets, so a transition is one number going from 0 to 1.
+// Everything here is a set of numbers and colours, so a change of place or time is one number going 0 to 1.
 import THREE from './three.js';
 import { rimUniform } from './materials.js';
+import { LOOK, SKY_GLSL, attachLook } from './look.js';
 import * as TX from './textures.js';
 
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
-// dusk is the look the slice has always had; night is new
-const PRESET = {
-  dusk: { fog: C(0xc89ab4), fogNear: 85, fogFar: 300, hemiSky: C(0xffe2cc), hemiGround: C(0x40509a), hemi: 0.95, sun: C(0xffcf9e), sunI: 3.0, fill: C(0x7aa4ff), fillI: 0.55,
-    rim: C(0xffc89a), exposure: 1.08, lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, far: C(0xffffff), mall: 40 },
-  night: { fog: C(0x2a2440), fogNear: 45, fogFar: 230, hemiSky: C(0xa4a6c8), hemiGround: C(0x3a2e40), hemi: 0.62, sun: C(0xc4ccf0), sunI: 0.75, fill: C(0x8a70b0), fillI: 0.22,
-    rim: C(0xb0b8ff), exposure: 1.3, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, far: C(0xffffff, 1.25), mall: 55 },
+const D = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+// zen/mid/hor/low: the sky from top to under the horizon. sunC: glow round the sun. shadow: the colour of sun
+// shadows (over 0 = lighter). bounce: light off the ground. near/far: where haze starts and fills. haze: how
+// much lies on the ground. cover: cloud amount. wet: puddles. cloudSh: how dark the drifting cloud shadows are.
+const base = { hemiSky: C(0xffe4d2), hemiGround: C(0x6a5aa0), hemi: 1.75, sun: C(0xffc588), sunI: 3.1, fill: C(0x7aa4ff), fillI: 0.4, rim: C(0xffc89a), exposure: 1.0,
+  near: 90, far: 430, haze: 0.16, max: 0.93, wet: 0, cloudSh: 0.34, macro: 0.3, cover: 0.5, cloudLit: C(0xffe2bc, 1.15), cloudDark: C(0xb56a9c), star: 0,
+  lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, mall: 40 };
+export const SCENES = {
+  city: { ...base, horB: C(0xd98ad0), zen: C(0x3a3fa8), mid: C(0xb874c4), hor: C(0xffb080, 1.1), low: C(0xd88a80), sunC: C(0xffa850), sunD: D(-0.62, 0.42, -0.5), shadow: C(0x6a4aa8), bounce: C(0xff9a70, 0.55), wet: 1 },
+  pier: { ...base, horB: C(0xd8e6ea), zen: C(0x1c86c4), mid: C(0x86d2d8), hor: C(0xffdca6, 1.12), low: C(0xa8d8d0), sunC: C(0xffc470), sunD: D(0.66, 0.40, 0.46), sun: C(0xffd9a0), sunI: 3.2, hemiSky: C(0xe2f2ff), hemiGround: C(0xb89a86), shadow: C(0x4a72b0), bounce: C(0xffd9a0, 0.6),
+    near: 90, far: 460, haze: 0.14, cover: 0.46, cloudLit: C(0xfff4e2, 1.25), cloudDark: C(0xe7a7a8), wet: 0.35, rim: C(0xffe2b0) },
+  canyon: { ...base, horB: C(0xe2e4ee), zen: C(0x1f63bc), mid: C(0x62b2e2), hor: C(0xffe8c0, 1.1), low: C(0xe8b888), sunC: C(0xfff0c0, 0.8), sunD: D(-0.5, 0.72, -0.42), sun: C(0xfff0d2), sunI: 3.6, hemiSky: C(0xd2e8ff), hemiGround: C(0xc87a50), hemi: 1.7, shadow: C(0x5a5ab0), bounce: C(0xff9a58, 0.7),
+    near: 90, far: 480, haze: 0.16, cover: 0.34, cloudLit: C(0xffffff, 1.2), cloudDark: C(0xb9c6e6), cloudSh: 0.4, rim: C(0xffe8c0) },
+  hill: { ...base, horB: C(0xd6d6fa), zen: C(0x4a86e0), mid: C(0xb4c6f6), hor: C(0xffd9cc, 1.1), low: C(0xd8c4d0), sunC: C(0xffd0b0), sunD: D(-0.34, 0.6, 0.62), sun: C(0xffe6cc), sunI: 3.1, hemiSky: C(0xe6ecff), hemiGround: C(0xb48a9a), hemi: 1.85, shadow: C(0x7a74c4), bounce: C(0xffc0a8, 0.55),
+    near: 80, far: 430, haze: 0.2, cover: 0.52, cloudLit: C(0xffffff, 1.22), cloudDark: C(0xd2b4dc), wet: 0.4, rim: C(0xffe0d0) },
+  yard: { ...base, horB: C(0x8a86b4), zen: C(0x2a3660), mid: C(0x66709c), hor: C(0xff9a58, 1.1), low: C(0x8a6a70), sunC: C(0xff7a30, 1.1), sunD: D(-0.74, 0.3, 0.36), sun: C(0xffa868), sunI: 3.0, hemiSky: C(0xc4d2f0), hemiGround: C(0x5a5a80), hemi: 1.75, shadow: C(0x3a5a98), bounce: C(0xff8a50, 0.45),
+    near: 70, far: 400, haze: 0.2, cover: 0.78, cloudLit: C(0xffa878, 1.05), cloudDark: C(0x4a4e78), wet: 1, rim: C(0xffb080), cloudSh: 0.45 },
+  flats: { ...base, horB: C(0xd8b494), zen: C(0x5a7a94), mid: C(0xe0a868), hor: C(0xffd48a, 1.1), low: C(0xd89a5a), sunC: C(0xffd890, 1.1), sunD: D(0.56, 0.46, -0.52), sun: C(0xffdca0), sunI: 3.3, hemiSky: C(0xfff0d0), hemiGround: C(0xa06a50), hemi: 1.6, shadow: C(0x7a5a8c), bounce: C(0xffb060, 0.6),
+    near: 50, far: 400, haze: 0.26, cover: 0.42, cloudLit: C(0xffeec8, 1.1), cloudDark: C(0xd89a78), rim: C(0xffe0a0), cloudSh: 0.2 },
 };
+const nightBase = { horB: C(0x3e3878), zen: C(0x0b0f34), mid: C(0x23255e), hor: C(0x7a4a86, 0.75), low: C(0x2c2348), sunC: C(0x6a7ad8, 0.35), sunD: D(0.45, 0.55, -0.6), shadow: C(0x3a3a80), bounce: C(0x8a5aa8, 0.3),
+  hemiSky: C(0x9aa4e4), hemiGround: C(0x5a4478), hemi: 1.25, sun: C(0xb4c4ff), sunI: 1.15, fill: C(0x8a70b0), fillI: 0.25, rim: C(0xb0b8ff), exposure: 1.12, near: 45, far: 300, haze: 0.34, max: 0.94,
+  cloudSh: 0.25, macro: 0.3, cover: 0.42, cloudLit: C(0x5a62a8, 0.8), cloudDark: C(0x1c1c48), star: 1, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, mall: 55 };
+// each district keeps a little of itself after dark
+const NIGHT = Object.fromEntries(Object.entries({ city: {}, pier: { hor: C(0x2f7a90, 0.7), mid: C(0x1a3a6a) }, canyon: { hor: C(0x9a5a50, 0.6) }, hill: { hor: C(0x8a6aa8, 0.7) }, yard: { hor: C(0xa8502c, 0.6) }, flats: { hor: C(0xa87a40, 0.55) } }).map(([k, o]) => [k, { ...nightBase, wet: SCENES[k].wet, ...o }]));
 
+// out = a blended toward b by k, field by field
+function mix(out, a, b, k) {
+  for (const f in a) { const x = a[f], y = b[f];
+    if (x.isColor) (out[f] ||= new THREE.Color()).copy(x).lerp(y, k);
+    else if (x.isVector3) (out[f] ||= new THREE.Vector3()).copy(x).lerp(y, k).normalize();
+    else out[f] = x + (y - x) * k; }
+  return out;
+}
+
+export const skyU = { t: { value: 0 }, night: { value: 0 }, cover: { value: 0.5 }, lit: { value: C(0xffffff) }, dark: { value: C(0x888888) }, moonDir: { value: D(0.45, 0.42, -0.6) } };
 export function makeSky() {
-  return new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { t: { value: 0 }, night: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.6, 0.28, -0.5).normalize() }, moonDir: { value: new THREE.Vector3(0.45, 0.42, -0.6).normalize() } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform float t; uniform float night; uniform vec3 sunDir; uniform vec3 moonDir; varying vec3 vP;
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+    // drawn round the eye wherever it is, and always behind everything
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = q.xyww; }',
+    fragmentShader: `uniform float t, night, cover; uniform vec3 lit, dark, moonDir; varying vec3 vP;
+      ${SKY_GLSL}
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5); }
-      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      // one bank of painted cumulus: u runs round the horizon, e is height above it
+      float bank(vec2 u, float e, float lo, float hi){
+        float n = texture2D(lkNoise, u).r * 0.55 + texture2D(lkNoise, u * 1.5 + 0.31).b * 0.30 + texture2D(lkNoise, u * 4.0).b * 0.15;
+        return n - mix(1.02 - cover * 0.95, 1.25, smoothstep(lo, hi, e)) + 0.10 * (1.0 - smoothstep(0.0, lo, e)) * cover;
+      }
+      vec4 cloud(vec3 d, float turn, float squash, float lo, float hi, float sp){
+        float az = atan(d.z, d.x) / 6.2831853, saz = atan(lkSunD.z, lkSunD.x) / 6.2831853;
+        vec2 u = vec2(az * 2.0 + turn + t * sp, d.y * squash);
+        float a = bank(u, d.y, lo, hi);
+        float side = fract(saz - az + 0.5) - 0.5; // which way round the sun lies
+        float b = bank(u + vec2(sign(side) * min(abs(side), 0.02) * 1.2, 0.05), d.y + 0.03, lo, hi);
+        float shade = clamp(0.55 + (a - b) * 3.4, 0.0, 1.0); shade = mix(shade, smoothstep(0.34, 0.66, shade), 0.7); // two painted tones with a soft step
+        return vec4(mix(dark, lit, shade), smoothstep(0.0, 0.045, a));
+      }
       void main(){
-        float y = vP.y;
-        // dusk: purple zenith, orange horizon, a low hot sun
-        vec3 zen = vec3(0.13,0.13,0.42), mid = vec3(0.5,0.3,0.68), hor = vec3(1.35,0.62,0.3), low = vec3(0.9,0.5,0.42);
-        vec3 c = y > 0.0 ? mix(hor, mix(mid, zen, smoothstep(0.25,0.8,y)), smoothstep(0.0,0.3,y)) : low;
-        float sd = max(dot(vP, sunDir), 0.0);
-        c += vec3(1.0,0.42,0.14) * pow(sd, 6.0) * 0.4 + vec3(1.0,0.55,0.2) * pow(sd, 28.0) * 0.8 + vec3(1.0,0.85,0.6) * pow(sd, 500.0) * 8.0;
-        vec2 uv = vP.xz / max(0.12, y + 0.18) * 1.6 + vec2(t*0.01, 0.0);
-        float cl = smoothstep(0.55, 0.85, n(uv) * 0.6 + n(uv*2.3) * 0.3 + n(uv*5.0)*0.1) * smoothstep(0.02, 0.25, y);
-        c = mix(c, mix(vec3(1.5,0.95,0.62), vec3(0.8,0.42,0.55), 1.0 - pow(sd, 3.0)), cl * 0.8);
-        // night: deep blue sky, the city's sodium glow on the horizon, stars, a moon, moonlit clouds
-        vec3 nz = vec3(0.012,0.016,0.06), nm = vec3(0.04,0.04,0.12), nh = vec3(0.32,0.16,0.26), nl = vec3(0.14,0.09,0.16);
-        vec3 nc = y > 0.0 ? mix(nh, mix(nm, nz, smoothstep(0.2,0.75,y)), smoothstep(0.0,0.22,y)) : nl;
-        vec3 sp = vP / max(abs(vP.x), max(abs(vP.y), abs(vP.z))) * 180.0;
-        vec2 cell = floor(sp.xz + sp.y * 0.37); float sh = h(cell + floor(sp.y));
-        float star = step(0.985, sh) * smoothstep(0.08, 0.3, y) * (0.6 + 0.4 * sin(t * (1.5 + sh * 4.0) + sh * 40.0));
-        nc += vec3(0.9,0.95,1.0) * star * 1.6;
-        float md = max(dot(vP, moonDir), 0.0);
-        nc += vec3(0.55,0.65,1.0) * pow(md, 40.0) * 0.35 + vec3(1.0,0.97,0.88) * smoothstep(0.9993, 0.9996, md) * 3.0;
-        nc = mix(nc, vec3(0.16,0.15,0.28) + vec3(0.3,0.33,0.5) * pow(md, 8.0), cl * 0.7);
-        c = mix(c, nc, night);
+        vec3 d = normalize(vP); vec3 c = lookSky(d);
+        float up = smoothstep(0.0, 0.05, d.y), sd = max(dot(d, lkSunD), 0.0);
+        // stars, twinkling, and a milky band
+        if (night > 0.01) {
+          vec3 sp = d / max(abs(d.x), max(abs(d.y), abs(d.z))) * 170.0; vec2 cell = floor(sp.xz + sp.y * 0.37); float sh = h(cell + floor(sp.y));
+          vec2 f = fract(sp.xz + sp.y * 0.37) - 0.5; float st = step(0.982, sh) * smoothstep(0.42, 0.0, length(f)) * smoothstep(0.05, 0.3, d.y) * (0.55 + 0.45 * sin(t * (1.5 + sh * 4.0) + sh * 40.0));
+          float band = exp(-pow(dot(d, normalize(vec3(0.5, 0.35, 0.8))) * 3.2, 2.0)) * texture2D(lkNoise, d.xz * 0.6).r;
+          c += night * (vec3(0.95, 0.97, 1.0) * st * 2.2 + vec3(0.12, 0.10, 0.24) * band * smoothstep(0.1, 0.5, d.y));
+          float md = dot(d, moonDir), face = smoothstep(0.9982, 0.9985, md), bite = smoothstep(0.9982, 0.9986, dot(d, normalize(moonDir + vec3(0.018, 0.014, 0.0))));
+          c += night * (vec3(0.45, 0.55, 1.0) * pow(max(md, 0.0), 60.0) * 0.30); c = mix(c, vec3(2.2, 2.1, 1.8) * (0.86 + 0.14 * texture2D(lkNoise, d.xy * 3.0).r), night * face * (1.0 - bite * 0.86));
+        }
+        // the sun: a hot disc inside a tight glow
+        c += lkSunC * (pow(sd, 180.0) * 0.9 + smoothstep(0.99925, 0.9995, sd) * 7.0) * (1.0 - night);
+        // high streaks, then two banks of cumulus sliding at different speeds
+        vec2 q = d.xz / (d.y + 0.22); float ci = texture2D(lkNoise, vec2(q.x * 0.05 + q.y * 0.02, q.y * 0.23) + t * 0.0006).g;
+        c = mix(c, mix(lit, lkHor, 0.35), smoothstep(0.56, 0.86, ci) * smoothstep(0.12, 0.45, d.y) * 0.42);
+        vec4 a = cloud(d, 0.13, 0.62, 0.10, 0.62, 0.0004); c = mix(c, mix(a.rgb, lkMid, 0.18), a.a * up * 0.9);
+        vec4 b = cloud(d, 0.57, 0.9, 0.02, 0.32, 0.0009); c = mix(c, mix(b.rgb, lkHor, 0.30 * (1.0 - smoothstep(0.0, 0.16, d.y))), b.a * up);
+        c += lit * lkSunC * pow(sd, 22.0) * (a.a + b.a) * 0.35 * (1.0 - night); // silver lining
         gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  }));
+  });
+  m.onBeforeCompile = attachLook;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), m); mesh.frustumCulled = false;
+  return mesh;
 }
 
 export class TimeOfDay {
@@ -57,6 +105,7 @@ export class TimeOfDay {
     this.g = game; this.L = lights; this.W = world;
     this.k = 0; this.target = 0; this.speed = 0.25; // night amount 0..1 and how fast it moves (per second)
     this.mode = 'dusk'; this.drain = 0; this.flick = 0; this.flickT = 0;
+    this.place = 'city'; this.now = mix({}, SCENES.city, SCENES.city, 0); this.nowN = mix({}, NIGHT.city, NIGHT.city, 0); this.out = {}; this.move = 1; // which district's sky is up
     this.farDay = world.far[0].map; this.farNight = TX.get('farwinNight');
     this.farTint = world.far.map((m) => m.color.clone());
     this.apply();
@@ -71,7 +120,17 @@ export class TimeOfDay {
   // Grimlamp is down: the lights come back on and the sky goes dark, slowly
   lightsBack() { this.speed = 0.16; this.set('night'); }
 
+  // a new district brings its own sky: walk in through a tunnel and it blends while you're inside; arrive any
+  // other way (the map, a load) and it's simply there
+  goto(id, blend) {
+    if (!SCENES[id] || id === this.place) return;
+    this.place = id; this.from = mix({}, this.now, this.now, 0); this.fromN = mix({}, this.nowN, this.nowN, 0); this.move = blend ? 0 : 1;
+    if (!blend) { mix(this.now, SCENES[id], SCENES[id], 0); mix(this.nowN, NIGHT[id], NIGHT[id], 0); }
+  }
   update(dt) {
+    const D = this.g.districts?.current; if (D) { const lx = Math.abs(this.g.player.pos.x - D.ox); this.goto(D.id, lx > 116 && lx < 160 && !!this.g.camera && this.g.state === 'play'); }
+    if (this.move < 1) { this.move = Math.min(1, this.move + dt / 1.6); const k = this.move * this.move * (3 - 2 * this.move); mix(this.now, this.from, SCENES[this.place], k); mix(this.nowN, this.fromN, NIGHT[this.place], k); }
+    LOOK.lkMisc.value.x += dt; // clouds, their shadows and ripples move
     if (this.k !== this.target) { const d = this.target - this.k, st = this.speed * dt; this.k = Math.abs(d) <= st ? this.target : this.k + Math.sign(d) * st; if (this.k === this.target) this.speed = 0.25; }
     // Grimlamp drinking the power: the lamps sag to a dim glow, with a stutter every few seconds
     const drained = !this.unlocked;
@@ -85,17 +144,20 @@ export class TimeOfDay {
   }
 
   apply() {
-    const a = PRESET.dusk, b = PRESET.night, k = this.k * this.k * (3 - 2 * this.k), L = this.L, W = this.W, s = this.g.scene;
+    const k = this.k * this.k * (3 - 2 * this.k), a = this.now, b = this.nowN, o = mix(this.out, a, b, k), L = this.L, W = this.W, s = this.g.scene;
     const lerp = (x, y) => x + (y - x) * k;
-    this.g.sky.material.uniforms.night.value = this.k;
-    s.fog.color.copy(a.fog).lerp(b.fog, k); s.fog.near = lerp(a.fogNear, b.fogNear); s.fog.far = lerp(a.fogFar, b.fogFar);
+    LOOK.lkZen.value.copy(o.zen); LOOK.lkMid.value.copy(o.mid); LOOK.lkHor.value.copy(o.hor); LOOK.lkHorB.value.copy(o.horB); LOOK.lkLow.value.copy(o.low);
+    LOOK.lkSunC.value.copy(o.sunC); LOOK.lkSunD.value.copy(o.sunD); LOOK.lkShadow.value.copy(o.shadow); LOOK.lkBounce.value.copy(o.bounce);
+    LOOK.lkFog.value.set(o.near, o.far, o.haze, o.max); const M = LOOK.lkMisc.value; M.y = o.wet; M.z = o.cloudSh; M.w = o.macro;
+    skyU.night.value = this.k; skyU.cover.value = o.cover; skyU.lit.value.copy(o.cloudLit); skyU.dark.value.copy(o.cloudDark);
+    s.fog.color.copy(o.hor); if (k > 0) s.fog.color.lerp(o.mid, k * 0.8); s.fog.near = o.near; s.fog.far = o.far;
     if (s.background?.isColor) s.background.copy(s.fog.color);
-    L.hemi.color.copy(a.hemiSky).lerp(b.hemiSky, k); L.hemi.groundColor.copy(a.hemiGround).lerp(b.hemiGround, k); L.hemi.intensity = lerp(a.hemi, b.hemi);
-    L.sun.color.copy(a.sun).lerp(b.sun, k); L.sun.intensity = lerp(a.sunI, b.sunI);
-    L.fill.color.copy(a.fill).lerp(b.fill, k); L.fill.intensity = lerp(a.fillI, b.fillI);
-    L.mall.intensity = lerp(a.mall, b.mall);
-    rimUniform.value.copy(a.rim).lerp(b.rim, k);
-    this.g.renderer.toneMappingExposure = lerp(a.exposure, b.exposure);
+    L.hemi.color.copy(o.hemiSky); L.hemi.groundColor.copy(o.hemiGround); L.hemi.intensity = o.hemi;
+    L.sun.color.copy(o.sun); L.sun.intensity = o.sunI; this.g.sunOff.copy(o.sunD).multiplyScalar(95);
+    L.fill.color.copy(o.fill); L.fill.intensity = o.fillI; L.fill.position.set(-o.sunD.x * 60, 30, -o.sunD.z * 60);
+    L.mall.intensity = o.mall;
+    rimUniform.value.copy(o.rim);
+    this.g.renderer.toneMappingExposure = o.exposure; if (this.g.post) this.g.post.shafts = 0.6 * (1 - this.k);
     // lamps: full strength, less what Grimlamp drains (a dim 35%, dipping lower in a brownout)
     const power = 1 - this.drain * (0.65 + this.flick * 0.3);
     W.lamp.color.setRGB(1, 0.878, 0.627).multiplyScalar(Math.max(0.25, lerp(a.lamp, b.lamp) * power));
@@ -108,7 +170,7 @@ export class TimeOfDay {
     W.far.forEach((m, i) => {
       const map = nightFar ? this.farNight : this.farDay;
       if (m.map !== map) { m.map = map; m.needsUpdate = true; }
-      if (nightFar) m.color.copy(b.far); else m.color.copy(this.farTint[i]);
+      if (nightFar) m.color.setScalar(1.25); else m.color.copy(this.farTint[i]);
     });
   }
 }

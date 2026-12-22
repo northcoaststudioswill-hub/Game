@@ -23,7 +23,7 @@ export const HILL = {
 export function buildHill(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
   const { X0, X1, Z0, Z1, F, ST1, PIN, ST2, AQ } = HILL;
-  const stucco = wmat(TX.get('concrete'), 0xf6e8d4), terra = wmat(TX.get('concrete'), 0xf2b48c), stone = wmat(TX.get('concrete'), 0xd8c8b0);
+  const stucco = wmat(TX.get('stucco')), terra = wmat(TX.get('stucco'), 0xf6b48c), stone = wmat(TX.get('concrete'), 0xd8c8b0);
   const roofTile = toon(0xc0583a), olive = toon(0x7a8a4a), trunk = toon(0x6a5040);
   // ---- the ground: the whole district sits 14 m down; the streets are embankments built up from it
   cw.pits.push({ x0: X0, x1: X1, z0: Z0, z1: Z1, y: F, noMap: true });
