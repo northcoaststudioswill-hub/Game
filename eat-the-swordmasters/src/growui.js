@@ -56,7 +56,6 @@ export function both(a, b) {
 const CSS = `
 .kin{display:block;font-size:14px!important;line-height:1.35;margin-top:auto!important;padding-top:7px;border-top:2px dashed color-mix(in srgb,var(--ink) 38%,transparent)}
 .kin b{display:inline!important;font:700 14px/1.35 Familjen,system-ui,sans-serif!important}
-.sty{align-self:flex-start;font-size:13px!important;font-weight:700;letter-spacing:.02em;opacity:.72}
 .pick.fuses{background:#fff;box-shadow:inset 0 0 0 5px var(--gold),inset 0 0 0 7px var(--ink),7px 7px 0 var(--ink)}
 .pick.fuses .kin{border:0;background:var(--gold);padding:7px 9px;margin:auto 8px 0!important}
 .pick.fuses .kin i{display:block;font-style:normal;margin-top:2px}
@@ -72,7 +71,7 @@ const CSS = `
 #pz .sw{display:grid;gap:4px;padding-bottom:9px;border-bottom:3px solid var(--ink)}#pz .sw .dots{margin:2px 0}#pz .gr b::before{content:'';display:inline-block;width:11px;height:11px;background:var(--fc);border:2px solid var(--ink);margin-right:7px}
 .bw:nth-child(3n+2) .pick{--pc:#ffd36b;--ac:#ff5fa8}.bw:nth-child(3n) .pick{--pc:#ff9f86;--ac:#fff4dc}.blade.pick.pick{gap:5px;animation:none;min-height:0}
 @media(min-width:761px){#blades h2{font-size:38px}#blades .in{gap:14px}.blade.pick svg,.blade.pick:nth-child(n) svg{height:58px;padding:5px 0}.blade.pick.pick>span{font-size:15px;line-height:1.35}}
-@media(max-width:760px){#bl-g{grid-template-columns:1fr}.sty,.kin,.dots{grid-column:2}.pick svg,.pick:nth-child(n) svg{grid-row:1/6}.kin{margin-top:2px!important}.dots{margin:0 6px}#fuse{padding:12px}#fuse .in{grid-template-columns:76px 1fr;padding:16px 18px;column-gap:14px}#fuse svg{width:76px;height:76px}#fuse p{font-size:16px}#reward .in{max-height:100%;overflow:auto;touch-action:pan-y;padding:0 8px 8px 0}body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}}
+@media(max-width:760px){#bl-g{grid-template-columns:1fr}.kin,.dots{grid-column:2}.pick svg,.pick:nth-child(n) svg{grid-row:1/6}.kin{margin-top:2px!important}.dots{margin:0 6px}#fuse{padding:12px}#fuse .in{grid-template-columns:76px 1fr;padding:16px 18px;column-gap:14px}#fuse svg{width:76px;height:76px}#fuse p{font-size:16px}#reward .in{max-height:100%;overflow:auto;touch-action:pan-y;padding:0 8px 8px 0}body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}}
 @media(max-width:559px){#reward .in.duo #rw{grid-template-columns:1fr}}
 @media(max-height:480px){body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}#rw-s{margin-top:-6px}.kin{padding-top:4px}#fuse{padding:8px}#fuse .in{padding:12px 18px;grid-template-columns:76px 1fr auto}#fuse svg{width:70px;height:70px}#fuse .btn{grid-column:3;grid-row:1/5;margin:0}#fuse p{font-size:15px;line-height:1.3}#reward{padding:10px 18px}#reward h2{font-size:26px}}
 @media(max-height:480px) and (min-width:560px){#rw{grid-template-columns:repeat(3,minmax(0,1fr))}#reward .pick{display:flex;flex-direction:column;padding:8px 6px 10px}#reward .pick svg,#reward .pick:nth-child(n) svg{width:100%;height:40px;min-height:0;padding:4px 0;border-right:0;border-bottom:3px solid var(--ink)}#reward .pick b{font-size:16px}#reward .pick>span{font-size:13.5px;line-height:1.28}.kin,.kin b{font-size:13px!important;line-height:1.25!important}.sty{display:none}.pick.fuses .kin{padding:4px 7px}#bl-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -102,7 +101,6 @@ export const history = () => {
 export function dress(b, p, m) {
   const k = F.kinship(p, m.id);
   const L = [];
-  if (F.STYLES[m.style]) L.push(el('span', 'sty', F.STYLES[m.style]));
   if (k.f) {
     b.classList.add('fuses');
     const s = el('span', 'kin');
@@ -148,7 +146,7 @@ const dots = (lv) => {
 // under a sword on the card you pick it from. Returns the card in a wrapper, with a choice of form once it has two
 export function bladeCard(b, k, has) {
   const w = el('div', 'bw'),
-    q = has && F.mastery(H.led().mast, k);
+    q = has && H.teaches() && F.mastery(H.led().mast, k);
   w.append(b);
   if (!q) return w;
   b.append(dots(q.lv), el('span', 'teach', F.tell(H.led().mast, k)));
@@ -181,10 +179,10 @@ const row = (name, desc, c, col) => {
   return d;
 };
 // the pause sheet: your sword and what it knows, then what you have become, then the rest
-export function sheet(p) {
+export function sheet(p, teach = true) {
   const L = [],
     B = BLADES[p.blade],
-    q = F.mastery(H.led().mast, p.blade),
+    q = teach && F.mastery(H.led().mast, p.blade),
     s = row(B.name, (q && q.form ? q.second.desc : B.desc) + (p.whet ? ` Sharpened ${p.whet} ${p.whet === 1 ? 'time' : 'times'}.` : ''), 'sw'); // prettier-ignore
   if (q) {
     s.append(dots(q.lv));
@@ -197,22 +195,22 @@ export function sheet(p) {
     if (p.fus[f.id]) L.push(row(f.name, `${f.desc} (${f.of.map((m) => F.mutation(m).name).join(', ')})`, 'gr', f.col));
   return L;
 }
-export function artRow(p, k) {
+export function artRow(p, k, forks = true) {
   const f = F.forkOf(p, k),
     n = F.RIPE - ((p.fed || {})[k] || 0),
     o = p.techs.find((q) => F.duetOf(k, q)),
     d = o && F.duetOf(k, o);
   return row(
     F.artName(p, k),
-    (f ? f.desc : TECHS[k].desc + (F.FORKS[k] ? (n > 0 ? ` Use it ${n} more ${n === 1 ? 'time' : 'times'} and it will change.` : ' It is about to change.') : '')) + // prettier-ignore
-      (d ? (seen('duet_' + d.id) ? ` Straight after ${TECHS[o].name}: ${d.name}.` : ` It hums whenever you think of ${TECHS[o].name}.`) : ''), // prettier-ignore
+    (f ? f.desc : TECHS[k].desc + (forks && F.FORKS[k] ? (n > 0 ? ` Use it ${n} more ${n === 1 ? 'time' : 'times'} and it will change.` : ' It is about to change.') : '')) + // prettier-ignore
+      (d && forks ? (seen('duet_' + d.id) ? ` Straight after ${TECHS[o].name}: ${d.name}.` : ` It hums whenever you think of ${TECHS[o].name}.`) : ''), // prettier-ignore
   );
 }
-export const mutRows = (p) =>
+export const mutRows = (p, kin = true) =>
   [...MUTATIONS, ...DEEP]
     .filter((m) => p.mut[m.id])
     .map((m) => {
-      const k = F.spent(p, m.id) ? '' : F.kinship({ ...p, mut: { ...p.mut, [m.id]: 0 } }, m.id).goes;
+      const k = !kin || F.spent(p, m.id) ? '' : F.kinship({ ...p, mut: { ...p.mut, [m.id]: 0 } }, m.id).goes;
       return row(m.name, m.desc + (k ? ` Would go with ${k}.` : ''));
     });
 // what the larder says about all this

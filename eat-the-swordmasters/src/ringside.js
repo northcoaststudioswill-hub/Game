@@ -446,6 +446,7 @@ export class Ringside {
     this.news = '';
     if (this.came === this.c.shoreDay() + ':' + g.n) return;
     this.came = this.c.shoreDay() + ':' + g.n;
+    if (this.c.shown()) return; // one new thing a visit, whoever brings it
     for (const [k, f, say] of PARTS)
       if (!g.has[k]) {
         if (!f(g, m)) break;

@@ -99,7 +99,7 @@ export class Depths {
   // called as you set off. It only stops you when the water has just risen; otherwise it stays where you left it, and there is a mark
   // by the stair to change it at. Returns true if it has a question first
   ask(go, back) {
-    return this.after() && this.T.best > (this.T.asked || 0) && this.mark(go, back);
+    return this.after() && this.c.has('tides') && this.T.best > (this.T.asked || 0) && this.mark(go, back);
   }
   mark(go, back) {
     const T = { ...this.T, best: this.top() },
@@ -177,7 +177,7 @@ export class Depths {
     run.spec = [];
     if (!run.after || run.rush) return;
     const T = this.T;
-    newTide(Math.random, run, Math.min(this.top(), T.set || 0), this.c.led().deeds);
+    newTide(Math.random, run, this.c.has('tides') ? Math.min(this.top(), T.set || 0) : 0, this.c.led().deeds);
     run.bare = T.below && T.bare ? 1 : 0;
     D.add(run.deeds, 'tide', run.tide);
   }
@@ -577,8 +577,8 @@ export class Depths {
       n = B.heardN(T);
     this.S = S;
     this.know = { t: 0, n: 0, st: 'off', still: 0 };
-    this.ready = B.ready(T, this.ends());
-    if (n || T.open)
+    this.ready = this.c.has('clues') && B.ready(T, this.ends());
+    if (T.open || (n && this.c.has('clues')))
       S.thing({
         id: 'understep',
         x: x + 1.25,
@@ -592,7 +592,7 @@ export class Depths {
         verb: () => (T.open ? 'Go under' : ''),
         use: () => this.under(true),
       });
-    if (this.after()) {
+    if (this.after() && this.c.has('tides')) {
       // a pole with a ring on it, at whatever height you last left the water
       const X = x + 3.25,
         Z = z + 0.9,

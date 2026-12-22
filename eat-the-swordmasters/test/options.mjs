@@ -131,7 +131,7 @@ const count = (p, k) =>
   // a keyboard, no mouse
   const p = await open(b, { still: false });
   const at = () => p.evaluate(() => document.activeElement.id || document.activeElement.textContent.slice(0, 20));
-  await p.waitForTimeout(200);
+  await p.waitForFunction(() => document.activeElement.id === 'b-new' && __ets.stage.t > 0.3);
   await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(120);
   await p.keyboard.press('Space');

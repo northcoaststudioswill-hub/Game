@@ -1,0 +1,406 @@
+/* The one system the interface is made of. It comes last, so what it says goes. A panel is made of these and nothing else:
+   a plate   dark, with a hairline inside: somebody speaking, or the name of where you are
+   a sheet   cream, two edges, one hard shadow: something to read through (pause, options, larder, the menus)
+   a card    the same, smaller, and it can be picked
+   a button  .btn is the thing you most likely want and there is one of it; .btn.alt is everything else
+   Sizes: 13 14 15 17 20 for reading, --h1 for the one heading a panel has, --h2 inside it. Everything moves for 0.12s, once. */
+:root {
+  --h1: clamp(28px, 4.2vw, 44px);
+  --h2: 20px;
+  --line: color-mix(in srgb, var(--cream) 45%, var(--ink));
+  --drop: 6px 6px 0 var(--ink);
+  --edge: inset 0 0 0 4px var(--cream), inset 0 0 0 6px var(--ink);
+  --scrim: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+/* buttons */
+.btn {
+  font-size: 17px;
+  line-height: 1.2;
+  min-height: 48px;
+  padding: 11px 20px;
+  background: var(--ink);
+  color: var(--cream);
+  transform: none;
+}
+.btn.alt,
+.later,
+#td-b .btn {
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+#td-b #td-go:not(:hover, :focus-visible) {
+  background: var(--gold);
+}
+.btn:is(:hover, :focus-visible),
+.btn.alt:is(:hover, :focus-visible),
+#td-b .btn.btn:is(:hover, :focus-visible),
+#td-b #td-go:is(:hover, :focus-visible),
+#card-b:is(:hover, :focus-visible),
+.later:is(:hover, :focus-visible) {
+  background: var(--red);
+  color: var(--cream);
+  transform: none;
+}
+.btn:active,
+.pick:active,
+.opt:active,
+.big:active {
+  transform: translate(2px, 2px);
+}
+.btn small {
+  font-size: 13px;
+}
+:is(button, input, [tabindex]):focus-visible {
+  outline: 4px solid var(--pink);
+  outline-offset: 3px;
+}
+/* plates */
+#meet .q,
+#choice .q,
+#cards .in,
+#td-r,
+.pl.met {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 4px var(--ink),
+    inset 0 0 0 5.5px var(--line);
+}
+:is(#reward, #doors, #blades, #wants, #shask, #tides) h2,
+#cm-t,
+#sh-t {
+  background: var(--ink);
+  color: var(--cream);
+  width: max-content;
+  max-width: 100%;
+  padding: 0.06em 0.36em 0.18em;
+  font-size: var(--h1);
+}
+/* sheets */
+.sheet,
+#wear .in,
+#fuse .in {
+  background: var(--cream);
+  color: var(--ink);
+  padding: 26px 30px;
+  gap: 14px;
+  box-shadow: var(--drop);
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
+}
+:is(.sheet, #wear .in, #fuse .in, #ending .sheet) h2 {
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  font-size: var(--h1);
+}
+#wear h2 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+.sheet h3,
+#lard-g h3,
+.pzw h3 {
+  font:
+    400 var(--h2) / 1.15 Dela,
+    Impact;
+}
+:is(#reward, #doors, #blades, #larder, #pause, #opts, #dead, #wants, #shask, #shmenu, #tides) {
+  background: var(--scrim);
+}
+#reward,
+#doors,
+#blades {
+  background: linear-gradient(to bottom, transparent, var(--scrim) 62%);
+}
+/* cards */
+.pick,
+.opt,
+.big,
+.wn {
+  box-shadow: var(--edge), var(--drop);
+}
+:is(.pick, .opt, .big, .wn) b,
+#fuse h2,
+.pl b,
+.big .d {
+  text-wrap: balance;
+}
+.pick b,
+.opt b,
+.wn b,
+.pl b,
+#td-r b,
+#ch-n,
+#mt-n {
+  font:
+    400 var(--h2) / 1.15 Dela,
+    Impact;
+}
+.pick span,
+.wn p,
+.opt span,
+.big span,
+#fuse p {
+  font-size: 15px;
+  line-height: 1.38;
+}
+.pick em {
+  font-size: 14px;
+}
+.pick:is(:hover, :focus-visible),
+.opt:is(:hover, :focus-visible),
+.big:is(:hover, :focus-visible) {
+  transform: translateY(-5px);
+}
+.opt:is(:hover, :focus-visible) {
+  background: #fff;
+}
+/* everything arrives the same way */
+.panel.on > :is(.in, .sheet) {
+  animation: rise 0.2s cubic-bezier(0.2, 1, 0.4, 1);
+}
+#title > .in,
+#minfo > .in,
+#came > .in {
+  animation: none !important;
+}
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+/* ---- the fight: who you are, how much of you there is, what you can do. Nothing else until it changes ---- */
+#vit {
+  grid-template-columns: 42px auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+#me {
+  grid-row: 1/3;
+  width: 42px;
+  height: 46px;
+  overflow: visible;
+}
+#me .b {
+  fill: #8234e0;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+#me .g {
+  fill: #ff6fd0;
+}
+#me .w {
+  fill: #fff;
+}
+#me .y {
+  fill: #e9ff4d;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+#hud.low #me .b {
+  fill: #b03a8a;
+}
+#hud.low #me .y {
+  transform: scaleY(0.45);
+  transform-origin: 50% 62%;
+}
+#hp {
+  height: 20px;
+  padding: 0;
+  background: var(--ink);
+  max-width: calc(40vw / var(--ts, 1));
+}
+#hp i {
+  inset: 3px;
+}
+#hp #hp-f {
+  background:
+    linear-gradient(#fff 0 0) 0 2px/100% 2px no-repeat,
+    var(--red);
+}
+#hp-n {
+  right: 7px;
+  line-height: 20px;
+  font-size: 13px;
+  text-shadow: none;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+}
+#tech {
+  gap: 8px;
+  min-height: 24px;
+}
+#pips {
+  gap: 4px;
+}
+#pips b {
+  width: 16px;
+  height: 22px;
+  padding: 3px;
+}
+#pips .full i {
+  background: radial-gradient(circle at 38% 34%, #fff 0 17%, transparent 19%), #7de3ff;
+}
+#tech > div:last-child {
+  display: flex;
+  align-items: center;
+}
+#tech-k {
+  order: -1;
+  margin-right: 5px;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 0 7px;
+}
+/* the name of the art says itself when it changes, and then gets out of the way */
+#tech-n {
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0 9px;
+  animation: said 4.5s both;
+}
+@keyframes said {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#prog {
+  gap: 5px;
+}
+#prog i {
+  width: 13px;
+  height: 13px;
+  border-width: 3px;
+}
+#boss,
+body[data-dev='touch'] #boss {
+  width: min(520px, calc(88vw / var(--ts, 1)));
+}
+#boss-n {
+  font-size: 18px;
+  padding: 2px 11px 5px;
+}
+#boss .b {
+  height: 18px;
+  padding: 0;
+}
+#boss .b i {
+  inset: 3px;
+  background:
+    linear-gradient(#fff 0 0) 0 2px/100% 2px no-repeat,
+    var(--red);
+}
+#boss .s {
+  height: 9px;
+  padding: 0;
+  width: 56%;
+}
+#boss .s i {
+  inset: 0 3px 3px;
+}
+#ban-a {
+  font-size: var(--h1);
+}
+@media (max-width: 760px) {
+  .sheet {
+    padding: 20px 20px 22px;
+  }
+  #vit {
+    grid-template-columns: 36px auto;
+  }
+  #me {
+    width: 36px;
+    height: 40px;
+  }
+  #tech-n {
+    font-size: 13px;
+  }
+  #tech-k {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  :root {
+    --h1: 24px;
+    --h2: 16px;
+  }
+  .sheet {
+    padding: 14px 20px 16px;
+    gap: 9px;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 16px;
+  }
+  .pick span,
+  .opt span,
+  .big span,
+  #fuse p {
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .pick em {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel.on > :is(.in, .sheet) {
+    animation: none;
+  }
+}
+body[data-still] .panel.on > :is(.in, .sheet) {
+  animation: none;
+}
+/* large text: what stood at the bottom of the picture still does */
+body[data-big] :is(#choice, #meet, #fuse, #came, #ending).panel.panel.on {
+  align-items: safe end;
+  align-content: safe end;
+}
+body[data-big] #boss-n {
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  body[data-big] #hp {
+    max-width: calc(36vw / var(--ts, 1));
+  }
+}
+/* a notch, a rounded corner, a bar along the bottom */
+@supports (padding: max(0px)) {
+  .panel {
+    padding-left: max(clamp(18px, 4vw, 56px), env(safe-area-inset-left));
+    padding-right: max(clamp(18px, 4vw, 56px), env(safe-area-inset-right));
+    padding-bottom: max(clamp(18px, 4vw, 56px), env(safe-area-inset-bottom));
+  }
+  #vit {
+    left: max(clamp(12px, 2.4vw, 30px), env(safe-area-inset-left));
+    top: max(clamp(12px, 2.4vw, 26px), env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 480px) {
+  body[data-dev='touch'] #boss {
+    width: auto;
+  }
+  body[data-dev='touch'] #boss .b {
+    height: 15px;
+    padding: 0;
+  }
+  body[data-dev='touch'] #boss .s {
+    height: 8px;
+    padding: 0;
+  }
+}
+/* in a short window the words have the whole of it */
+@media (max-height: 600px) {
+  body:is([data-panel='reward'], [data-panel='doors'], [data-panel='blades']) #hud {
+    opacity: 0;
+  }
+}

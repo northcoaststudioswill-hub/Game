@@ -109,13 +109,13 @@ export class Shore {
     addEventListener('pointerdown', (e) => {
       if (!this.on || this.panel()) return;
       if (['c', 'pad', 'touch'].includes(e.target.id))
-        this.press = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+        this.press = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
     });
     addEventListener('pointerup', (e) => {
       const q = this.press;
       this.press = null;
       if (!q || q.id !== e.pointerId || !this.on || this.panel()) return;
-      if (performance.now() - q.t < 320 && hypot(e.clientX - q.x, e.clientY - q.y) < 12) this.tap = [e.clientX, e.clientY];
+      if (e.timeStamp - q.t < 320 && hypot(e.clientX - q.x, e.clientY - q.y) < 12) this.tap = [e.clientX, e.clientY];
     });
     $('talk').addEventListener('click', (e) => {
       if (!e.target.closest('#talk-o')) this.next();
@@ -242,7 +242,7 @@ export class Shore {
     this.rack();
     this.larderShelf();
     this.tidePost();
-    if (Object.keys(c.ends).length) this.gong();
+    if (Object.keys(c.ends).length && (!this.kept || this.kept.has('rush'))) this.gong();
     this.litter();
     const led = this.led();
     for (const k of Object.keys(MASTERS)) {

@@ -38,6 +38,23 @@ What went wrong last time when four branches met, so do not repeat it:
 - `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `grow`, `pay`) and one-line calls.
 `src/deeds.js` stays the one record of what the player has done. `node test/all.mjs` must pass before you finish: 330 checks today.
 
+## When things turn up
+`src/unfold.js` is the one table of what a player meets and in what order. Nothing new shows before its turn, one idea at a time, and a save
+from before never loses what it had. To add a feature:
+1. One line in `STEPS`: `{ id: 'road', at: 'home', when: (c) => c.homes >= 5, since: 2 }`. `at` is where it can first turn up: `room`, `grow`,
+   `door` or `home`. Put it where it belongs in the order: when two are ready, the higher one goes first and the other waits a beat.
+2. Ask `unfold.has('road')` in `main.js` (or pass `has: (k) => unfold.has(k)` to your object) before you show anything of it.
+   `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
+Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
+Aim for nothing at all in the first two hunts, and at most two new things in any later one.
+
+## Panels and bodies
+- `src/ui.css` comes last and wins. A new panel is a `.panel` holding `.in` or `.sheet`, with `.pick`, `.opt` or `.big` to choose from, one `.btn`
+  for what you most likely want and `.btn.alt` for the rest. Leave sizes, edges, shadows and focus to it. No inline colours on buttons.
+- Any `Squid` is slime. `you.goo.shove(x, y, z)` pushes the soft part, `goo.string(A, B)` ties a string between two moving places,
+  `goo.swallow(shape, colour, size)` puts something in it. What the head wears follows the head by itself.
+- On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
+
 ## Voice
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.
 Short sentences. No exposition, no lore names to memorise, no em dashes. Read `HEARD`, `POOLS` and `STRANGERS` in `src/data.js` for the pitch.

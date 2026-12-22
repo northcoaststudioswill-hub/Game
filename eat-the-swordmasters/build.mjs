@@ -18,10 +18,24 @@ const f = (n, file, w) =>
 const fonts =
   f('Dela', 'dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2', 400) +
   ['500', '600', '700'].map((w) => f('Familjen', `familjen-grotesk/files/familjen-grotesk-latin-${w}-normal.woff2`, w)).join('');
+// The title is only words, so it is painted first. Nearly two megabytes of script is then run as one function, which the browser skims
+// on the way past instead of reading twice, once there is something to look at
+const boot = (t) => {
+  const a = t.indexOf('(() => {'),
+    b = t.lastIndexOf('})();');
+  if (a < 0 || b < a) throw new Error('esbuild wraps things differently now: see build.mjs');
+  return `function __boot() {${t.slice(a + 8, b)}}\nrequestAnimationFrame(() => setTimeout(__boot));`;
+};
 const h = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*FONTS*/', () => fonts)
-  .replace('<!--APP-->', () => `<script>\n${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
+  .replace('/*UI*/', () =>
+    fs
+      .readFileSync('src/ui.css', 'utf8')
+      .replace(/\/\*[^]*?\*\//g, '')
+      .replace(/\s+/g, ' '),
+  )
+  .replace('<!--APP-->', () => `<script>\n${boot(r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'))}</script>`);
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/index.html', h);
 console.log((h.length / 1024).toFixed(0) + ' KB');

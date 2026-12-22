@@ -13,17 +13,30 @@ const vec4 AWAY=vec4(2.,2.,2.,1.);`;
 const HOLE = `uniform vec4 uSee[2];uniform float uDot;
 bool open(float o){if(o<.5)return false;vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(g)-.5);
 for(int i=0;i<2;i++){vec4 s=uSee[i];if(s.w>0.&&1./gl_FragCoord.w<s.z&&dt>.72*smoothstep(.45,1.,length((gl_FragCoord.xy-s.xy)*vec2(1.,.8))/s.w))return true;}return false;}`;
-const inkMat = (hole, side) =>
+// a bit of the hero's slime on somebody (slime.js): it lies on their own shape, runs down it, and has an edge and a shine
+const GOO = `if(uGo[0].w+uGo[1].w+uGo[2].w>0.){float q=0.;for(int i=0;i<3;i++){vec3 e=vW-uGo[i].xyz;e.y*=e.y<0.?.45+.3*sin(vW.x*13.+vW.z*9.):1.3;q=max(q,uGo[i].w-length(e));}
+if(q>0.){vec3 h=normalize(uL+normalize(vV));c=q<.035?uGoo*.35:lit>.5?uGoo:uGoo*.62;c=mix(c,vec3(1.),step(.9,dot(n,h))*step(.05,q));}}`,
+  FSG = FSM.replace('float f=1.', GOO + 'float f=1.');
+const inkMat = (hole, side, goo) =>
   new THREE.ShaderMaterial({
     side,
-    uniforms: { uP: { value: null }, uFog: G.uFog, uL: G.uL, uDot: G.uDot, uSil: G.uSil, uSee: G.uSee },
+    uniforms: {
+      uP: { value: null },
+      uFog: G.uFog,
+      uL: G.uL,
+      uDot: G.uDot,
+      uSil: G.uSil,
+      uSee: G.uSee,
+      uGo: { value: goo },
+      uGoo: G.uGoo,
+    },
     vertexShader: `${READ}
 attribute vec3 aC;varying vec3 vN,vV,vW,vC;flat varying vec4 A,B,D;flat varying float vO;
 void main(){vec4 f=T(3);if(f.x<.5){gl_Position=AWAY;return;}A=T(4);B=T(5);D=T(6);vO=f.w;vC=aC;
 vW=at(position);vN=normalize(turn(normal));vV=normalize(cameraPosition-vW);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
     fragmentShader:
       (hole ? HOLE : 'uniform float uDot;') +
-      FSU.replace(/uniform vec3 [^;]+;uniform float [^;]+;/, 'uniform vec3 uFog,uL;') +
+      FSU.replace(/uniform vec3 [^;]+;uniform float [^;]+;/, 'uniform vec3 uFog,uL,uGoo;uniform vec4 uGo[3];') +
       `flat varying vec4 A,B,D;flat varying float vO;
 #define uCol A.rgb
 #define uGloss A.a
@@ -32,7 +45,7 @@ vW=at(position);vN=normalize(turn(normal));vV=normalize(cameraPosition-vW);gl_Po
 #define uRim D.rgb
 #define uFlash D.a
 #define uAlpha 1.
-void main(){${hole ? 'if(open(vO))discard;' : ''}${FSM}}`,
+void main(){${hole ? 'if(open(vO))discard;' : ''}${FSG}}`,
   });
 const edgeMat = (hole) =>
   new THREE.ShaderMaterial({
@@ -51,7 +64,7 @@ uniform vec3 uL;void main(){if(T(3).z<.5){gl_Position=AWAY;return;}vec3 w=at(pos
 };
 // one or more groups drawn together. o: { g, w } like a body, or { g } alone. o.solid: never opens up
 export function batch(o) {
-  o.bt = { L: [], roots: [o.g, o.w].filter(Boolean), M: null, solid: 0 };
+  o.bt = { L: [], roots: [o.g, o.w].filter(Boolean), M: null, solid: 0, goo: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) };
   o.bt.roots.forEach((r) => (r.userData.bt = 1));
   LIVE.add(o);
   return o;
@@ -131,7 +144,16 @@ function build(b) {
   // the ones that can open up throw pixels away, which stops a graphics card skipping hidden ones, so they are only used when needed
   const f = THREE.FrontSide,
     d = THREE.DoubleSide;
-  b.mats = [inkMat(0, f), edgeMat(0), shadeMat(), inkMat(0, d), inkMat(1, f), edgeMat(1), 0, inkMat(1, d)];
+  b.mats = [
+    inkMat(0, f, b.goo),
+    edgeMat(0),
+    shadeMat(),
+    inkMat(0, d, b.goo),
+    inkMat(1, f, b.goo),
+    edgeMat(1),
+    0,
+    inkMat(1, d, b.goo),
+  ];
   b.mats.forEach((m) => m && (m.uniforms.uP.value = b.tex));
   b.M = b.mats.slice(0, 4).map((mat, k) => {
     const g = new THREE.BufferGeometry();

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, Feet, clamp, lerp, damp, TAU, lathe, ball, bladeGeo, merge } from './gfx.js';
 import { GLINT } from './data.js';
 import { batch, unbatch } from './batch.js';
+import { Goo, SHAPE } from './slime.js';
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math;
 const ease = (u) => u * u * (3 - 2 * u),
   out3 = (u) => 1 - Math.pow(1 - u, 3);
@@ -191,14 +192,16 @@ export function follow(o, x, y, z, k, dt) {
   return o.p;
 }
 
+// how much of you is holding itself up
+const st0 = (q) => (q.st === 'dead' ? 2.5 : q.st === 'hurt' ? 0.8 : q.sag || 0);
 export class Squid extends Rig {
   // you, and the one who ate first
   constructor(scene, o = {}) {
     super(scene);
     this.S = o.size || 1;
     const c = (this.c = {
-      skin: 0x5b2a9d,
-      deep: 0x2b1260,
+      skin: 0x8234e0,
+      deep: 0x43139a,
       tip: 0xff5fa8,
       eye: 0xe9ff4d,
       cloth: 0xff3b2f,
@@ -206,23 +209,12 @@ export class Squid extends Rig {
       ...o.c,
     });
     const S = this.S;
-    const skin = this.m(c.skin, { shade: c.deep, rim: o.rim ?? 0xc9a0ff, gloss: 0.955 }),
-      vc = this.m(0xffffff, { vc: 1, shade: 0x6b5aa8, rim: o.rim ?? 0xffb8dc, gloss: 0.95 });
-    const hg = ball(0.6 * S, 28, 20),
-      p = hg.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i) / S,
-        y = p.getY(i) / S,
-        z = p.getZ(i) / S;
-      const u = max(0, y);
-      z -= u * u * 1.35;
-      y *= 1 + u * 0.75;
-      x *= 1 - u * 0.42;
-      if (z > 0 && y < 0.15) z *= 0.92;
-      p.setXYZ(i, x * S, y * S, z * S);
-    }
-    hg.computeVertexNormals();
-    this.head = this.add(hg, skin, { p: [0, 1.28 * S, 0] });
+    // the soft part, all in one piece (slime.js). The head itself is only a place for things to hang from
+    this.head = new THREE.Group();
+    this.head.position.set(0, 1.28 * S, 0);
+    this.g.add(this.head);
+    this.goo = new Goo(this, { glow: 0xff6fd0, rim: o.rim ?? 0xe0b0ff, ...c }, S, { a: o.a, open: o.open });
+    this.mats.push(this.goo.mat);
     const eg = ball(0.17 * S, 14, 10);
     this.eyes = [-1, 1].map((s) => {
       const e = this.add(eg, this.m(c.eye, { glow: 1, gloss: 0.9 }), {
@@ -242,7 +234,6 @@ export class Squid extends Rig {
       );
       return e;
     });
-    this.legs = this.strands(8, 9, 7, vc);
     this.feet = new Feet(
       Array.from({ length: 8 }, (_, i) => {
         const a = ((i + 0.5) / 8) * TAU;
@@ -250,17 +241,11 @@ export class Squid extends Rig {
       }),
       { step: 0.5 * S, T: 0.1, lift: 0.22, lead: 0.07, max: 4 },
     );
-    this.face = this.strands(6, 9, 6, vc);
-    this.arm = this.strands(2, 10, 7, vc);
-    for (let i = 0; i < 8; i++) this.legs.color(i, c.skin, c.tip);
-    for (let i = 0; i < 6; i++) this.face.color(i, c.skin, c.tip);
-    this.arm.color(0, c.skin, c.tip);
-    this.arm.color(1, c.skin, c.tip);
     this.fl = Array.from({ length: 6 }, tipLag);
     this.scarf = this.strands(2, 8, 4, this.m(c.cloth, { shade: 0x9a1440 }));
     this.sl = [0, 1].map(() => [tipLag(), tipLag(), tipLag()]);
-    this.add(new THREE.TorusGeometry(0.42 * S, 0.12 * S, 8, 20), this.mats[this.mats.length - 1], {
-      p: [0, 0.88 * S, 0.02],
+    this.add(new THREE.TorusGeometry(0.4 * S, 0.13 * S, 8, 20), this.mats[this.mats.length - 1], {
+      p: [0, 0.77 * S, 0.02],
       r: [PI / 2, 0, 0],
     });
     const mkB = (L) => {
@@ -320,6 +305,7 @@ export class Squid extends Rig {
     this.grow[id] = 1;
     const S = this.S;
     const H = this.head;
+    this.goo.put(SHAPE.blade, INKCOL[id] ?? 0xffffff, 0.17, 0); // and their sword, which is taking its time
     if (id === 'reed') {
       const m = this.m(0xfff4e0, { shade: 0xffa58c });
       for (let i = 0; i < 5; i++)
@@ -420,6 +406,8 @@ export class Squid extends Rig {
     // q: {x,z,y,a,st,t,combo,c,win,eatPos,flash,e (enemy sim object when it is a foe), guard}
     const S = this.S;
     this.base(q.x, q.y || 0, q.z, q.a, dt, q.flash || 0);
+    const goo = this.goo;
+    goo.motion(dt, q.x, q.z, st0(q));
     const t = this.t,
       st = q.st,
       h = this.hd,
@@ -454,9 +442,8 @@ export class Squid extends Rig {
       tip.y += 0.05 + (q.y || 0) * 0.8;
       _w.set(f.p.x + (f.p.x - q.x) * 0.25, 0.02 + tip.y, f.p.z + (f.p.z - q.z) * 0.25);
       _u.set(lerp(q.x, f.p.x, 0.9), 0.05 + tip.y, lerp(q.z, f.p.z, 0.9));
-      this.legs.bez(i, a, b, _u, _w, 0.2 * S, 0.035 * S, 0.8);
+      goo.limb(i, a, b, _u, _w, 0.2 * S, 0.045 * S, 0.8, f.t >= 1 ? 0.035 * S : 0);
     });
-    this.legs.done();
     // face tentacles
     for (let i = 0; i < 6; i++) {
       const k = (i - 2.5) / 2.5;
@@ -470,7 +457,7 @@ export class Squid extends Rig {
         _u.lerpVectors(b, _w, r);
         follow(this.fl[i], _u.x, _u.y, _u.z, 40, dt);
         this.L(k * 1.1 * S, 1.6 * S, 0.9 * S, b);
-        this.face.bez(i, a, b, _u.lerpVectors(b, this.fl[i].p, 0.6), this.fl[i].p, 0.1 * S, 0.05 * S);
+        goo.limb(8 + i, a, b, _u.lerpVectors(b, this.fl[i].p, 0.6), this.fl[i].p, 0.11 * S, 0.06 * S);
         continue;
       }
       this.L((k * 0.52 + w) * S, (0.36 + 0.08 * sin(t * 2.2 + i * 2)) * S, (0.72 - abs(k) * 0.2 + w * 0.6) * S, b);
@@ -478,9 +465,8 @@ export class Squid extends Rig {
       this.L(k * 0.42 * S, 0.78 * S, 0.82 * S, b);
       _u.lerpVectors(b, tp, 0.55);
       _u.y -= 0.1;
-      this.face.bez(i, a, b, _u, tp, 0.1 * S, 0.028 * S, 0.8);
+      goo.limb(8 + i, a, b, _u, tp, 0.105 * S, 0.034 * S, 0.8);
     }
-    this.face.done();
     // sword
     let k = 24;
     if (q.e) pose(q.e, 1.15 * S, h, d, t, q.gl || GLINT);
@@ -545,7 +531,7 @@ export class Squid extends Rig {
     this.L(0.85 * S, 1.15 * S, 0.1 * S, b);
     _u.copy(this.sword.position).addScaledVector(_y.set(0, 1, 0).applyQuaternion(this.sword.quaternion), -0.55);
     _w.copy(this.sword.position).addScaledVector(_y, -0.1);
-    this.arm.bez(0, a, b, _u, _w, 0.13 * S, 0.07 * S);
+    goo.limb(14, a, b, _u, _w, 0.14 * S, 0.075 * S);
     this.L(-0.4 * S, 1.0 * S, 0.12 * S, a);
     this.L(-0.85 * S, 1.05 * S, 0.1 * S, b);
     if (this.sword2.visible) {
@@ -557,8 +543,11 @@ export class Squid extends Rig {
     } else if (st === 'guard') this.L(-0.35, 1.0, 0.85, _w);
     else this.L(-0.62 * S, (0.45 + 0.05 * sin(t * 2 + 1)) * S, 0.42 * S, _w);
     _u.lerpVectors(b, _w, 0.6);
-    this.arm.bez(1, a, b, _u, _w, 0.13 * S, 0.05 * S);
-    this.arm.done();
+    goo.limb(15, a, b, _u, _w, 0.14 * S, 0.055 * S);
+    goo.web();
+    goo.drawHead(dt, this.head);
+    goo.strings(dt);
+    goo.done();
     // scarf trails
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1,
@@ -1175,7 +1164,7 @@ class Lamp extends Foe {
   constructor(s) {
     super(s, 1);
     this.R = 1.0;
-    const cl = this.m(0x2c1a6b, { shade: 0x120838, rim: 0xffb84d, side: THREE.DoubleSide });
+    const cl = this.m(0x4b35b4, { shade: 0x20135e, rim: 0xffb84d, side: THREE.DoubleSide });
     this.bd = this.add(
       lathe(
         [
@@ -1249,9 +1238,12 @@ class First {
   constructor(s) {
     this.q = new Squid(s, {
       size: 1.45,
-      c: { skin: 0xf3e6d2, deep: 0x9c7fb0, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26, blade: 0xffe0d8 },
+      c: { skin: 0xf0d3bd, deep: 0x8a5a9a, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26, blade: 0xffe0d8, glow: 0xff5a6a },
       rim: 0xffffff,
+      a: 0.8,
     });
+    // it has been doing this for longer than you have
+    [0xb01c3c, 0x5b2a9d, 0xb01c3c].forEach((c) => this.q.goo.put(SHAPE.blade, c, 0.26, 0));
     ['reed', 'abbot', 'thread', 'lamp'].forEach((k) => this.q.mutate(k));
     this.q.setBlade && 0;
     this.o = {};
@@ -1286,7 +1278,7 @@ class Clam extends Foe {
   constructor(s) {
     super(s);
     this.R = 0.8;
-    const m = this.m(0x7b5cff, { shade: 0x35208f, rim: 0xd9ccff, gloss: 0.95 });
+    const m = this.m(0x2f9a6a, { shade: 0x0f4a52, rim: 0xc8ffd8, gloss: 0.95 });
     const half = () => {
       const g = ball(0.72, 22, 10),
         p = g.attributes.position;
@@ -2453,7 +2445,7 @@ export const INKCOL = {
   shell: 0xf7a59b,
   eel: 0xff4f8b,
   bell: 0xffc21f,
-  clam: 0x7b5cff,
+  clam: 0x2f9a6a, // not your own purple
   urchin: 0xff5fa8,
   nurse: 0xff7fb4,
   cook: 0xffc93d,

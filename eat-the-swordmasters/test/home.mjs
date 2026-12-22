@@ -75,8 +75,8 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   ok('coming home stops to look at what it came to', (await st(p)).panel === 'came', await p.textContent('#cm-t'));
   const t = await p.evaluate(() => [...document.querySelectorAll('.pl')].map((e) => e.textContent));
   ok(
-    'it says what happened, what went well, what the sea brought and what is next',
-    t.length >= 4 && t.some((s) => /sea brought/.test(s)) && t.some((s) => /want next/.test(s)),
+    'it says what happened, one good thing about it, and one thing you got',
+    t.length === 3 && /You wanted this|had not known|sea brought|want next/.test(t[2]),
     t,
   );
   let s = await kv(p);
@@ -211,6 +211,8 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   await p.waitForTimeout(400);
   await p.click('#rw button');
   await adv(p, 150);
+  // two at once now and then grow into each other, which has a page of its own
+  if ((await st(p)).panel === 'fuse') (await p.waitForTimeout(400), await p.click('#fu-b'), await adv(p, 150));
   ok(
     'and then the way on',
     (await st(p)).panel === 'doors' && (await p.evaluate(() => Object.keys(__ets.sim.p.mut).length)) === 2,

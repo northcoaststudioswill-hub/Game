@@ -15,6 +15,10 @@ export const G = {
   uT: { value: 0 },
   uShCol: { value: C(0x1a1030) },
   uOut: { value: C(0x160c26) },
+  uGoo: { value: C(0x8a3cf0) }, // your own colour, where some of you has been left on somebody
+  uEdge: { value: C(0x1a0d2b) }, // round every ground mark
+  uLift: { value: 0 },
+  uUnder: { value: C(0xfff0c9) }, // the floor's own colour: what mostly shows through anything see-through
   // a frame in one ink: everything with a body goes to this colour by this much (payoff.js, for a tenth of a second at most)
   uSil: { value: new THREE.Vector4(0, 0, 0, 0) },
   // two places the big bodies open up in dots, so whoever is behind them can be seen: x, y, depth, radius
@@ -112,6 +116,10 @@ export function part(geo, mat, o = {}) {
   return g;
 }
 
+const circles = {};
+const circle = (n) =>
+  circles[n] ||
+  (circles[n] = Float32Array.from({ length: n * 2 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) / n) * TAU)));
 export class Strands {
   // n tubes in one mesh, rebuilt from curves each frame
   constructor(n, segs, rad, mat, o = {}) {
@@ -177,23 +185,65 @@ export class Strands {
       }
     }
   }
+  // the usual curve, worked out without making anything: there are hundreds of these a frame
   bez(i, a, b, c, d, r0, r1, pw = 1) {
-    this.set(
-      i,
-      (u, o) => {
-        const v = 1 - u,
-          k0 = v * v * v,
-          k1 = 3 * v * v * u,
-          k2 = 3 * v * u * u,
-          k3 = u * u * u;
-        o.set(
-          a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3,
-          a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3,
-          a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3,
-        );
-      },
-      (u) => lerp(r0, r1, Math.pow(u, pw)),
-    );
+    const S = this.S,
+      R = this.R,
+      P = this.pos,
+      N = this.nor,
+      T = circle(R);
+    let tx = 0,
+      ty = 1,
+      tz = 0;
+    for (let s = 0; s <= S; s++) {
+      const u = s / S,
+        v = 1 - u,
+        k0 = v * v * v,
+        k1 = 3 * v * v * u,
+        k2 = 3 * v * u * u,
+        k3 = u * u * u,
+        x = a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3,
+        y = a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3,
+        z = a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3,
+        X = v * v * (b.x - a.x) + 2 * v * u * (c.x - b.x) + u * u * (d.x - c.x),
+        Y = v * v * (b.y - a.y) + 2 * v * u * (c.y - b.y) + u * u * (d.y - c.y),
+        Z = v * v * (b.z - a.z) + 2 * v * u * (c.z - b.z) + u * u * (d.z - c.z);
+      let l = X * X + Y * Y + Z * Z;
+      if (l > 1e-9) {
+        l = 1 / Math.sqrt(l);
+        tx = X * l;
+        ty = Y * l;
+        tz = Z * l;
+      }
+      // two directions across it
+      const up = Math.abs(ty) > 0.92;
+      let ax = up ? 0 : tz,
+        ay = up ? -tz : 0,
+        az = up ? ty : -tx;
+      l = 1 / Math.sqrt(ax * ax + ay * ay + az * az || 1);
+      ax *= l;
+      ay *= l;
+      az *= l;
+      const bx = ty * az - tz * ay,
+        by = tz * ax - tx * az,
+        bz = tx * ay - ty * ax,
+        rr = r0 + (r1 - r0) * (pw === 1 ? u : Math.pow(u, pw)),
+        o = (i * (S + 1) + s) * R * 3;
+      for (let k = 0; k < R; k++) {
+        const e = T[k * 2],
+          n = T[k * 2 + 1],
+          j = o + k * 3,
+          nx = ax * e + bx * n,
+          ny = ay * e + by * n,
+          nz = az * e + bz * n;
+        N[j] = nx;
+        N[j + 1] = ny;
+        N[j + 2] = nz;
+        P[j] = x + nx * rr;
+        P[j + 1] = y + ny * rr;
+        P[j + 2] = z + nz * rr;
+      }
+    }
   }
   leg(i, h, k, f, r0, r1) {
     this.set(
@@ -383,11 +433,12 @@ export class FX {
             uC: { value: C(red ? 0xff1f3d : 0xffae00) },
             uRed: { value: red ? 1 : 0 },
             uSafe: G.uSafe,
+            uEdge: G.uEdge,
           },
           vertexShader: `varying vec2 v;uniform float uS;void main(){v=position.xz*uS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x*uS,0.,position.z*uS,1.);}`,
-          fragmentShader: `varying vec2 v;uniform float uK,uA,uR,uW,uLn,uP,uF,uRed,uSafe;uniform vec3 uC;
+          fragmentShader: `uniform vec3 uEdge;varying vec2 v;uniform float uK,uA,uR,uW,uLn,uP,uF,uRed,uSafe;uniform vec3 uC;
 void main(){float d,r;if(uK<.5){r=length(v)/uR;float an=abs(atan(v.x,v.y));d=max(length(v)-uR,(an-uA)*max(length(v),.3));}else if(uK<1.5){r=v.y/uLn;d=max(abs(v.x)-uW,max(-v.y,v.y-uLn));}else{r=length(v)/uR;d=length(v)-uR;}
-if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float fill=step(r,uP);float st=uRed>.5?step(.5,fract((v.x+v.y)*1.6)):0.;float a=mix(.3+st*.3,.8,fill);a=max(a,max(e,k));vec3 c=mix(uC,vec3(1.),uF);if(uSafe>.5){vec2 h=abs(fract(vec2(v.x+v.y,v.x-v.y)*.8)-.5);float x=step(.36,max(h.x,h.y));c=uRed>.5?mix(mix(vec3(.3,.02,.1),vec3(.08,0.,.05),fill),vec3(1.),x):vec3(1.,.95,.62);c=mix(c,vec3(1.),uF);a=uRed>.5?mix(.62,.92,max(fill,x)):mix(.34,.85,fill);a=max(a,max(e,k));}c=mix(c,vec3(.1,.05,.17),k*(1.-uF));gl_FragColor=vec4(c,a*(uP>1.?max(0.,1.-uF*0.)*max(0.,2.-uP):1.));}`,
+if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float fill=step(r,uP);float st=uRed>.5?step(.5,fract((v.x+v.y)*1.6)):0.;float a=mix(.42+st*.26,.84,fill);a=max(a,max(e,k));vec3 c=mix(uC,vec3(1.),uF);if(uSafe>.5){vec2 h=abs(fract(vec2(v.x+v.y,v.x-v.y)*.8)-.5);float x=step(.36,max(h.x,h.y));c=uRed>.5?mix(mix(vec3(.3,.02,.1),vec3(.08,0.,.05),fill),vec3(1.),x):vec3(1.,.95,.62);c=mix(c,vec3(1.),uF);a=uRed>.5?mix(.62,.92,max(fill,x)):mix(.34,.85,fill);a=max(a,max(e,k));}c=mix(c,uEdge,k*(1.-uF));gl_FragColor=vec4(c,a*(uP>1.?max(0.,1.-uF*0.)*max(0.,2.-uP):1.));}`,
         }),
       );
     m.position.set(shape.x, 0.035, shape.z);
