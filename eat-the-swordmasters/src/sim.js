@@ -1062,7 +1062,7 @@ export class Sim {
         this.gain(0.2);
         this.cheer();
         if (p.mut.slip) p.slip = 2;
-        this.emit('slip', { x: p.x, z: p.z });
+        this.emit('slip', { x: p.x, z: p.z, d: dmg * (this.mercy ?? 1) });
       }
       return 'miss';
     }
@@ -1070,7 +1070,7 @@ export class Sim {
     if (p.st === 'guard' && (!red || (p.mut.tongue && p.t <= p.win))) {
       p.a = a;
       if (p.t <= p.win) {
-        this.parried(a);
+        this.parried(a, dmg * (this.mercy ?? 1));
         return 'parry';
       }
       const d = dmg * 0.3;
@@ -1097,7 +1097,8 @@ export class Sim {
     if (L.from && this.enemies.includes(L.from)) this.deflected(L.from, L);
     return true;
   }
-  parried(a) {
+  // d: what it would have done to you, for whoever draws it
+  parried(a, d = 0) {
     const p = this.p;
     this.stats.parry++;
     p.streak++;
@@ -1114,7 +1115,7 @@ export class Sim {
     p.vz = -Math.cos(a) * 2.6;
     p.st = 'free';
     p.inv = Math.max(p.inv, 0.1);
-    this.emit('parry', { a, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9 });
+    this.emit('parry', { a, d, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9 });
     if (p.mut.reverb) {
       this.emit('reverb', { x: p.x, z: p.z });
       for (const e of this.enemies)

@@ -30,6 +30,8 @@ import { homes } from './shoretalk.js';
 import { Frame, DIR } from './frame.js';
 import { batch, unbatch, install } from './batch.js';
 import { see, seeFight } from './see.js';
+import { Pace } from './pace.js';
+import { Payoff } from './payoff.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -54,6 +56,7 @@ const $ = (id) => document.getElementById(id),
 const sv = store.get(),
   opt = O.clean(sv.opt),
   still = () => O.still(opt);
+const pace = new Pace(1.5, devicePixelRatio || 1);
 const canvas = $('c'),
   R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -79,8 +82,6 @@ let you = new Squid(scene),
   focus = V(0, 0, 0),
   cine = null,
   tut = null,
-  px = 1.5,
-  fps = 16,
   hudT = 0,
   shotM = [],
   ringM = new Map(),
@@ -115,6 +116,23 @@ const stage = new Stage({
   aspect: () => cam.aspect,
   gaze: () => gazeX,
 });
+const pay = new Payoff({
+  scene,
+  cam,
+  fx,
+  world,
+  A,
+  canvas,
+  you: () => you,
+  rig: (e) => rigs.get(e.id),
+  sim: () => sim,
+  tut: () => tut,
+  still,
+  flash: () => opt.flash,
+  slow: (v, t) => ((slow = v), (slowT = t)),
+  proj: (x, y, z) => proj(x, y, z),
+  float: (...a) => float(...a),
+});
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
 function runTimers() {
@@ -127,7 +145,7 @@ function runTimers() {
 function resize() {
   const w = innerWidth,
     h = innerHeight;
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, px));
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, pace.px));
   R.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -327,6 +345,7 @@ function load() {
   wipeRigs();
 }
 function wipeRigs() {
+  pay.clear();
   stage.stop();
   X.clear();
   endMeet();
@@ -486,6 +505,7 @@ function home(o = {}) {
     world.set('tide');
     world.g.visible = false;
     mode = 'shore';
+    pace.moved();
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
     A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
@@ -1106,8 +1126,10 @@ function onKneel() {
     const last = k === 'first';
     tx($('ch-eat-d'), last ? 'Take the last of it. Take the chair.' : `Learn their art: ${TECHS[k].name}. ${TECHS[k].desc}`);
     tx($('ch-sp-d'), last ? 'Put the sword down.' : `They teach you ${LESSONS[k].name}. ${LESSONS[k].desc}`);
+    pay.fin = null;
     show('choice', '#ch-eat');
-  }, 1300);
+  }, 1850);
+  if (D.get(run.deeds, 'hurt') === run.unhurt) later(() => pay.unhurt(), 1000);
 }
 // the walk up: a few seconds the first time, half that afterwards, over the moment anything is pressed
 function climb(from, to) {
@@ -1516,6 +1538,7 @@ function huntOver(r, how) {
 function onEvent(v) {
   if (run && !tut) D.tally(run.deeds, v, sim.p);
   jolt(v);
+  if (!shore.on) pay.event(v);
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
@@ -2044,6 +2067,8 @@ function camera(dt) {
     tp = V(frm.x + DIR[0] * frm.L, 0.6 + DIR[1] * frm.L, frm.z + DIR[2] * frm.L);
     tl = V(frm.x, 0.6, frm.z);
     k = 40; // it has already been smoothed
+    if (pay.fin && pay.fin.t > 0.09 && !still()) (pay.finCam(tp, tl, pt), (k = 30));
+    else pay.camera(tp, tl, dt);
     if (arr > 0) {
       // come in low, see where you are, then rise to the fight
       if (arr === ARR) camera.last = 0;
@@ -2384,6 +2409,7 @@ function draw(dt) {
   drawBond(dt);
   field(dt);
   if (shore.on) shore.draw(dt);
+  pay.update(dt);
   fx.update(dt);
   for (const s of stars) {
     s.t += dt;
@@ -2422,8 +2448,7 @@ function footfall() {
   }
 }
 let acc = 0,
-  last = 0,
-  slowN = 0;
+  last = 0;
 function sims(dt) {
   if (mode === 'shore') {
     if (!panel) for (const v of shore.step(I.inp, dt)) onEvent(v);
@@ -2482,16 +2507,9 @@ function frame(now) {
   last = now;
   const dt = Math.min(0.05, Math.max(0.001, raw));
   step(dt);
-  if (raw < 0.2 && document.visibilityState === 'visible') {
-    fps = fps * 0.97 + raw * 1000 * 0.03;
-    if (++slowN > 90) {
-      if (fps > 21 && px > 0.8) {
-        px = Math.max(0.8, Math.min(px, devicePixelRatio || 1) * 0.82);
-        resize();
-        slowN = 0;
-        A.lite(true);
-      } else slowN = 60;
-    }
+  if (document.visibilityState === 'visible' && pace.frame(raw)) {
+    resize();
+    A.lite(pace.px < pace.top * 0.9);
   }
 }
 function step(dt) {
@@ -2544,6 +2562,7 @@ function step(dt) {
   else see(R, cam, null, [], [], 1);
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
+  pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
   A.tick();
@@ -2736,11 +2755,12 @@ window.__ets = {
     return panel;
   },
   get px() {
-    return px;
+    return pace.px;
   },
   R,
   fx,
   frm,
+  pay,
   rigs,
   I,
   meet(id) {

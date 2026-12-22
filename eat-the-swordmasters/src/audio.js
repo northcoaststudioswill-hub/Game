@@ -532,6 +532,13 @@ function dip(n, t, v, hold, back) {
   n.gain.setTargetAtTime(v, t, 0.008);
   n.gain.setTargetAtTime(1, t + hold, back);
 }
+// everything but what you are hearing right now holds its breath. The warnings do not go through here, so they never wait
+export function breath(sec = 0.4) {
+  if (!live()) return;
+  const t = E.ac.currentTime;
+  dip(E.rest, t, 0.03, sec, 0.22);
+  dip(E.place, t, 0.03, sec, 0.3);
+}
 export const voices = () => (E ? E.voices.filter((v) => v.end > E.ac.currentTime).length : 0);
 
 // ---- music

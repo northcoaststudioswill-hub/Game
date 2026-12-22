@@ -47,7 +47,7 @@ float lit=smoothstep(-.05,.05,d-.12+(.42-dt)*.55);
 vec3 b=uCol*vC,c=mix(uShade*mix(vec3(1.),vC,.75),b,lit);c=mix(c,b,uGlow);
 float f=1.-max(dot(n,vV),0.);c=mix(c,uRim,smoothstep(.66,.74,f)*step(-.35,d)*.75);
 float s=dot(n,normalize(uL+vV));c=mix(c,vec3(1.),smoothstep(uGloss,uGloss+.012,s));
-c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,uAlpha);`;
+c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,uAlpha);`;
 const FS = FSU + `\nvoid main(){${FSM}}`;
 export function ink(col, o = {}) {
   const c = C(col);
@@ -392,7 +392,8 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
       );
     m.position.set(shape.x, 0.035, shape.z);
     m.rotation.y = shape.a0 || 0;
-    m.renderOrder = 2;
+    // where marks overlap, the one that lands first is on top
+    m.renderOrder = 2.9 - (((this.now || 0) + T) % 1000) / 1200;
     m.userData = { t: 0, T, key, end: 0 };
     m.frustumCulled = false;
     this.scene.add(m);
@@ -523,6 +524,7 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
     return m;
   }
   update(dt, Glint) {
+    this.now = (this.now || 0) + dt;
     const o = this.m4;
     this.pt.forEach((p, i) => {
       if (p.t < p.T) {
