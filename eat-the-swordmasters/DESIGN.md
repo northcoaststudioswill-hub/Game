@@ -14,18 +14,29 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 7. One self-contained `dist/index.html`: no external requests, no alert/confirm/prompt, audio and fullscreen only after a click, localStorage in try/catch. Old saves (`eat-the-swordmasters.v1`) must keep loading: add fields, never rename.
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
-## This round: deeper and more rewarding
-Will's words: "keep building this game out more and more and more and make it deeper and more rewarding."
-Deeper means more to discover, combine and master, not more menus or more text. Rewarding means every hunt, won or lost, leaves you
-with something you can feel, and you always know one thing you want next. Never timers, daily chores, currencies for their own sake,
-or numbers that only make old content easier. New power should open a new way to play.
-- `src/deeds.js` is the one record of what the player has done, per hunt (`run.deeds`) and ever (`led().deeds`), plus `led().lastHunt`.
-  Read it, add keys to it, and do not keep a second tally.
-- Save keys by owner: growth `led.grow`, sword mastery `led.mast`, deeper stair `led.tide` and `run.tide`. Everything survives `src/save.js`.
-- Other people's new things arrive at merge, so iterate over the tables (MUTATIONS, DEEP, BLADES, TECHS, MASTERS, STRANGERS, TALK) and
-  cope with ids you have never seen.
-- `node test/all.mjs` runs the whole suite in about a minute (3 processes): use it before you finish, not while iterating. Add your
-  checks to it. Run single tests while you work.
+## This round: the big one
+Will asked for "a massive super upgrade". Everything he has said so far, which outranks anything below:
+- What he loves most is "the swords and how they hit". Never dull it.
+- The hero should be "really slimy". He has asked for this from the start.
+- He hated bodies that looked amateur (human arms and shoulders), a game that was hard to control, and not knowing what to do.
+- "Take risks." "Don't be forced into a box." "Deeper and more rewarding." He likes this game as it is: grow it, do not replace it.
+
+Nobody has told us yet whether the last round was too much at once. So: every new thing must arrive when a player is ready for it, one
+at a time, and explain itself by being used. If a first-time player can see it in their first two hunts, it needs a very good reason.
+
+Four pieces are being built at once, each in its own branch:
+- **road**: a second journey, along the coast. Save key `led.road`, `run.road`.
+- **kid**: the student you raise. `led.kid`, `run.kid`.
+- **ring**: duels, trials, replays, the picture book. `led.ring`.
+- **slime**: the hero's body, the look of everything, pacing, phones, speed. `led.pace`.
+
+What went wrong last time when four branches met, so do not repeat it:
+- Two people used the same field on the same object for different things (`squid.worn`). Prefix fields you add to shared objects.
+- A local variable hid an import (`D`), and renamed parameters left dead names behind. `npx eslint src` catches undefined names: run it.
+- Tests pressed once where two presses were now needed. Write tests against outcomes, with loops, not exact press counts.
+- Tuning foes for one mode broke another. If you change a shared number, run `test/deep.mjs` and `test/bot.mjs` too, and say so.
+- `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `grow`, `pay`) and one-line calls.
+`src/deeds.js` stays the one record of what the player has done. `node test/all.mjs` must pass before you finish: 330 checks today.
 
 ## Voice
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.
