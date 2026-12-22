@@ -55,7 +55,7 @@
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
   /* the press after the one that closed a conversation, a page or a menu (a thumb still mashing, a double click) does not
      carry on into the street: no talking to the same man again, no punch at the air, no power spent, for a moment */
-  const ACT = { interact: 1, attack: 1, dodge: 1, power: 1 }; I.calm = 0;
+  const ACT = { interact: 1, attack: 1, power: 1 }; I.calm = 0;   // a dodge is never held back: straight out of the pause menu, a fight may need one
   const act = n => { if (I.calm > 0 && ACT[n]) return; I.press(n); };
 
   const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyL: 'power', KeyQ: 'power', KeyE: 'interact', KeyF: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause', KeyP: 'pause', Enter: 'interact', KeyC: 'board', KeyM: 'map' };
