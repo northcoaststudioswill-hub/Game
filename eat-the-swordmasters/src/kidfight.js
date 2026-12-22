@@ -2,7 +2,8 @@
 // Three promises. It is never in the way: nothing bumps into it, it stands to one side, and it gets off marks that are not for it.
 // It never takes a good blow: it cannot kill and it cannot break a stance. And it only ever does a share of what you do: every cut
 // of yours fills it up a little, and that is all it has to spend, so it is worth about as much to everybody and nothing to nobody.
-import { ARENA, DT } from './arena.js';
+import { ARENA, DT } from './sim.js';
+import { Exact as Math } from './exact.js';
 const hyp = Math.hypot,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   ang = (dx, dz) => Math.atan2(dx, dz),
@@ -22,9 +23,28 @@ const THROWN = { slip: 1, trick: 1, hungry: 1 };
 // q: party() from kid.js. run: run.kid, where what happens to it is written down
 const still = () => ({ vx: 0, vz: 0, st: 'idle', t: 0, y: 0, inv: 0, cool: 1.5, dmg: 0, post: 0, falls: 0, who: null, last: null, plan: null, now: 0, hit: 0, shy: 0, slow: 0, fed: 0, home: 0 }); // prettier-ignore
 export function make(q, run = {}) {
-  return { q, run, x: 0, z: 0, a: 0, r: 0.35, first: run.f || (run.f = {}), side: 1, tie: 0.35, ...still() };
+  return {
+    q,
+    run,
+    x: 0,
+    z: 0,
+    a: 0,
+    r: 0.35,
+    first: run.f || (run.f = {}),
+    side: 1,
+    tie: 0.35,
+    keep: 0,
+    ...still(),
+    toJSON: plain,
+  };
+}
+// What it brings into a room, as plain data. A fight written down (replay.js) can keep sim.kid like anything else: this is what gets
+// kept, and place() makes a student of it again
+function plain() {
+  return { q: { ...this.q, hab: this.q.hab.slice() }, tie: this.tie, side: this.side, keep: this.keep };
 }
 export function place(S) {
+  if (!S.kid.toJSON) S.kid = Object.assign(make(S.kid.q), S.kid);
   const k = S.kid,
     p = S.p;
   Object.assign(k, still(), { x: p.x - 1.9, z: p.z + 0.5, a: p.a });

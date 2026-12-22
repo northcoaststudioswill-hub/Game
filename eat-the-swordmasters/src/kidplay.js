@@ -11,7 +11,7 @@ import { INKCOL, RIGS } from './rigs.js';
 import { GLYPH } from './wants.js';
 import { VOICES } from './babble.js';
 import { V, ink, part, lathe, ball, damp, clamp, TAU } from './gfx.js';
-import { ARENA, DT } from './arena.js';
+import { ARENA, DT } from './sim.js';
 import { MASTERS } from './data.js';
 const $ = (id) => document.getElementById(id),
   { sin, cos, PI, hypot, atan2, min, max } = Math,
@@ -67,7 +67,7 @@ export class Kid {
     this._k = null;
   }
   get name() {
-    return K.nameOf(this.k);
+    return this.k.st === 'asking' ? 'A reedling' : K.nameOf(this.k); // nobody has said the word yet
   }
   get here() {
     return this.k.st === 'here';
@@ -150,7 +150,7 @@ export class Kid {
   edge(S) {
     const k = this.k,
       { rx, rz } = S.L,
-      [x, z] = S.tall ? [-rx * 0.5, rz * 0.62] : [-rx * 0.16, rz * 0.86],
+      [x, z] = S.tall ? [-rx * 0.5, rz * 0.62] : [1.7, rz * 0.84],
       A = (this.A = S.actor('kid', x, z, 0.3, (w) => new KidRig(w, this.look()), 1.02)),
       w = T.arriveLines(k, this.ctx(S));
     A.top = () => 1.4;
@@ -721,7 +721,7 @@ export class Kid {
     this.going = 0;
     // it cannot be down here and practising up there as well, unless somebody has asked you to look
     if (this.instead && !(run.seek || []).includes('student') && !run.met.includes('student')) run.met.push('student');
-    K.seat(run, this.k);
+    K.seat(run, this.k, Math.random);
     this.fresh = run;
   }
   install() {
@@ -737,6 +737,7 @@ export class Kid {
     this.rig0();
     if (!run || run.below || run.kidL) return;
     this.install();
+    if (run.seats && run.seats[K.SEATFLOOR] === 'kid') sim.kidIs = K.seated(k) || undefined;
     if (fresh && this.fresh === run) {
       this.fresh = null;
       const g = K.unwrap(k, sim.p);
@@ -920,7 +921,9 @@ export class Kid {
       p = sim.p;
     r.vis(true);
     let act;
-    if (m === 'fight' || m === 'wait' || m === 'dead') {
+    const fighting = m === 'fight' || m === 'wait' || m === 'dead';
+    if (fighting) {
+      this.rest = null;
       act = { idle: 'idle', land: 'up', now: k.how === 'throw' ? 'tuck' : 'now' }[k.st] || k.st;
       const v = hypot(k.vx, k.vz);
       if (act === 'idle' && v > 1.3) act = k.shy > 0 ? 'shy' : 'walk';
@@ -933,14 +936,23 @@ export class Kid {
     } else {
       // nobody is fighting. It sits where you sit
       const rest = m === 'reward' || (m === 'cards' && cine && cine.k === 'beach');
-      k.x = damp(k.x, p.x + (rest ? 1.35 : -1.25), 5, dt);
-      k.z = damp(k.z, p.z + (rest ? 0.25 : 0.35), 5, dt);
-      k.a = rest && cine && cine.k !== 'beach' ? damp(k.a, PI, 4, dt) : damp(wrap(k.a), p.a, 5, dt);
-      k.y = 0;
+      // (only in the picture: somebody may have come in half way through a fight, and that fight has to go on from where it was)
+      const w = this.rest || (this.rest = { x: k.x, z: k.z, a: k.a });
+      w.x = damp(w.x, p.x + (rest ? 1.35 : -1.25), 5, dt);
+      w.z = damp(w.z, p.z + (rest ? 0.25 : 0.35), 5, dt);
+      w.a = rest && cine && cine.k !== 'beach' ? damp(w.a, PI, 4, dt) : damp(wrap(w.a), p.a, 5, dt);
       act = rest ? 'sit' : 'look';
       o.see = null;
     }
-    Object.assign(o, { x: k.x, z: k.z, a: k.a, y: k.y || 0, act, flash: k.st === 'down' && k.t < 0.09 ? 0.1 : 0 });
+    const at_ = fighting ? k : this.rest;
+    Object.assign(o, {
+      x: at_.x,
+      z: at_.z,
+      a: at_.a,
+      y: fighting ? k.y || 0 : 0,
+      act,
+      flash: k.st === 'down' && k.t < 0.09 ? 0.1 : 0,
+    });
     o.t += dt;
     if (k.st === 'down' && k.t > 0.3 && Math.random() < 0.12)
       c.fx.p(k.x + 0.5 * sin(t * 7), 1.0, k.z + 0.5 * cos(t * 7), 0, 0.3, 0, 0xffe45c, 0.09, 0.35, 0);
@@ -996,6 +1008,7 @@ export class Kid {
         student: S.student || (r && r.student),
         lost: (S.tale || {}).lost,
         worn: this.c.worn(),
+        rnd: Math.random,
       });
     if (Q && was === 'here') this.news = T.came(this.name, Q, k);
     else if (was === 'here' && k.st === 'done') this.news = K.last(k).name + ' was not by the fire.';
@@ -1417,9 +1430,8 @@ export class Kid {
   duel(L) {
     const c = this.c,
       sim = c.sim(),
-      q = K.sum(this.k),
-      d = K.duelDef(q);
-    Object.assign(MASTERS.kid, d);
+      q = K.sum(this.k);
+    sim.kidIs = { ...q, proper: 1 }; // the rules make its moves out of this, so the fight can be written down
     setLook(this.look());
     sim.p.z = 4.4;
     const e = sim.startMaster('kid', 0);

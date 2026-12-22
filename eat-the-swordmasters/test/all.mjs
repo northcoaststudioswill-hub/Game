@@ -6,6 +6,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 const root = new URL('..', import.meta.url).pathname,
   t0 = Date.now(),
+  slow = +process.env.SLOW || 1, // SLOW=4 on a machine that is busy with something else
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-'));
 const run = (name, args, limit, env = {}) =>
   new Promise((res) => {
@@ -15,7 +16,7 @@ const run = (name, args, limit, env = {}) =>
       late = false;
     c.stdout.on('data', (d) => (out += d));
     c.stderr.on('data', (d) => (out += d));
-    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * 1000);
+    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * slow * 1000);
     c.on('close', (code) => {
       clearTimeout(k);
       const s = ((Date.now() - t) / 1000).toFixed(0) + 's',
@@ -46,7 +47,7 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['feel', ['test/feel.mjs'], 10],
     ['input', ['test/input.mjs'], 60],
     ['options', ['test/options.mjs'], 60],
-    ['fuzz', ['test/fuzz.mjs', '14', String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
+    ['fuzz', ['test/fuzz.mjs', String(14 * slow), String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
     ['deep', ['test/deep.mjs'], 110],
     ['depths', ['test/depths.mjs'], 90],
     ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 60],
@@ -61,7 +62,7 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
   ],
   done = [];
 await Promise.all(
-  [0, 1, 2].map(async () => {
+  [0, 1, 2].slice(slow > 1 ? 1 : 0).map(async () => {
     for (let j; (j = jobs.shift());) done.push(await run(...j, env));
   }),
 );

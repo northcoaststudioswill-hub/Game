@@ -6,6 +6,7 @@
 // 'done' it has grown up and what became of it is the last thing in past. It ages by how much you hunt (at), never by the clock.
 // w is what it has seen you do. Nothing here ever takes anything away from a player who leaves it alone.
 import * as D from './deeds.js';
+import { Exact as Math } from './exact.js';
 import { MASTERS, TECHS, LESSONS, HEARD, BLADES } from './data.js';
 import { SWORDS, NAMES, CUTS, masterWords, STAGES, WAYNAME } from './kidtalk.js';
 
@@ -189,7 +190,7 @@ export const huntsOf = (led, run) =>
 // c: { led, run (may be null), how: 'won' | 'rush' | 'left', day, student: what you did to the one on the stair, home: who lives here, worn, rnd }
 // Returns true if anything about it changed.
 export function home(K, c) {
-  const { run, rnd = Math.random } = c,
+  const { run, rnd } = c,
     N = huntsOf(c.led, run);
   let hunted = null;
   if (run && run.deeds) {
@@ -223,7 +224,7 @@ export function home(K, c) {
   return grow(K, c, hunted);
 }
 function grow(K, c, { d, t, E, S }) {
-  const { run, rnd = Math.random } = c,
+  const { run, rnd } = c,
     kills = D.get(d, 'kill') + 6 * (E.length + S.length),
     with_ = !!(run.kid && run.kid.on),
     u = clamp(kills / 50, 0.25, 1),
@@ -337,7 +338,7 @@ export function unwrap(K, p) {
 }
 
 // ---- lessons. One a day counts; it will do more if you like, and learn nothing from them
-export function lessonFor(K, c, rnd = Math.random) {
+export function lessonFor(K, c, rnd) {
   if (K.st !== 'here' || K.day === c.day || K.mood === 'sulk') return null;
   const L = [
     ['show', 0, 3],
@@ -580,8 +581,10 @@ const NOBODY_ = {
 };
 export const seated = (K) => [...K.past].reverse().find((q) => q.way === 'seat' || q.way === 'own') || null;
 // makes MASTERS.kid be this one
+// proper: the last duel, down on the sand. Without it, it is up there and somebody's landlord
+export const foeDef = (q) => (q.proper ? duelDef({ ...NOBODY_, ...q }) : duelDef({ ...NOBODY_, ...q }, 960, 250, 0.98));
 export function install(q) {
-  hide(MASTERS, 'kid', duelDef({ ...NOBODY_, ...q }, 960, 250, 0.98));
+  hide(MASTERS, 'kid', foeDef(q));
   return MASTERS.kid;
 }
 install(NOBODY_);
@@ -589,7 +592,7 @@ hide(TECHS, 'kid', STAGES.tech);
 hide(LESSONS, 'kid', STAGES.lesson);
 HEARD.first.kid = STAGES.after;
 // a new hunt: is it up there today?
-export function seat(run, K, rnd = Math.random) {
+export function seat(run, K, rnd) {
   const q = seated(K);
   if (!q || run.rush || !run.seats) return false;
   install(q);

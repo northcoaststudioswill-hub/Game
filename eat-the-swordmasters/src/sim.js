@@ -4,9 +4,10 @@ import { FOES, shade } from './below.js';
 import { GOALS } from './goals.js';
 import { school, redden } from './tides.js';
 import * as F from './forge.js';
-import { DT, ARENA } from './arena.js';
 import * as Kid from './kidfight.js';
-export { DT, ARENA };
+import { foeDef } from './kid.js';
+export const DT = 1 / 60,
+  ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   hyp = Math.hypot;
@@ -54,7 +55,8 @@ export class Sim {
     this.T = {}; // what the tide has changed about this room: rulesFor() in tides.js
     this.goal = null; // what this room asks for besides a fight: goals.js
     this.risen = []; // things that are about to get up again
-    this.kid = null; // the student, if it came: kidfight.js
+    this.kid = undefined; // the student, if it came: kidfight.js
+    this.kidIs = undefined; // and who it is, if it is the one being fought: a sum() from kid.js
     this.uid = 1;
     this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0 };
     this.floor = 0;
@@ -327,6 +329,7 @@ export class Sim {
     const sh = k[0] === '%'; // what is left of somebody you ate
     if (sh) k = k.slice(1);
     let d = k === 'pell' ? HUNTER : sh ? shade(k) : FOES[k] || (master ? MASTERS[k] : ENEMIES[k]);
+    if (k === 'kid' && this.kidIs) d = foeDef(this.kidIs);
     if (this.T.red && !master) d = redden(d);
     // how far foes keep pace with what you grow. Not at all if you left your sword behind; a little less on a rising tide
     const up = this.bare ? 0 : this.T.eased ? 0.88 : 1;

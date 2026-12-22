@@ -1,4 +1,5 @@
 # Eat the Swordmasters
+
 Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file.
 
 - `src/data.js`: every enemy, master, art, mutation, difficulty and line of text
@@ -22,10 +23,11 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/batch.js`, `src/pace.js`: drawing a whole body in three calls; how sharp to draw
 - `src/kid.js`: the student you raise: what it learns from watching you, its ages, moods, lessons, wishes, the last duel and what becomes of it. Rules only
 - `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
-- `src/kidplay.js`: all of that on the page, one object made once in `main.js`; `src/arena.js`: the size of the floor
+- `src/kidplay.js`: all of that on the page, one object made once in `main.js`
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
+
 - `node test/all.mjs`: builds and runs everything below but `play`, three at a time, in about a minute
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
 - `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
@@ -46,6 +48,7 @@ Tests:
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:
+
 - Every attack glints, then lands a fixed moment later, exactly on its ground mark.
 - Gold can be parried, red must be dodged.
 - The camera is never the player's job.
