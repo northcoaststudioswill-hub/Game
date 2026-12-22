@@ -231,7 +231,10 @@ const v1 = {
   ok('she talks', (await p.st()).panel === 'talk' && /thin/.test(await p.textContent('#talk-t')), await p.textContent('#talk-t'));
   await p.t(15);
   await p.key('KeyJ');
-  ok('one press writes out the rest of the line', /thin/.test(await p.textContent('#talk-t')) && (await p.g(() => !__ets.tale.busy)));
+  ok(
+    'one press writes out the rest of the line',
+    /thin/.test(await p.textContent('#talk-t')) && (await p.g(() => !__ets.tale.busy)),
+  );
   await p.key('KeyJ');
   ok('and goes on', /Sit/.test(await p.textContent('#talk-t')));
   await p.t(150);

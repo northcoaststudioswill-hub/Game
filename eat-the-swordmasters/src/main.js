@@ -1177,7 +1177,7 @@ function onKneel() {
     const last = k === 'first';
     tx($('ch-eat-d'), last ? 'Take the last of it. Take the chair.' : `Learn their art: ${TECHS[k].name}. ${TECHS[k].desc}`);
     tx($('ch-sp-d'), last ? 'Put the sword down.' : `They teach you ${LESSONS[k].name}. ${LESSONS[k].desc}`);
-    pay.fin = null;
+    pay.done();
     show('choice', '#ch-eat');
     tale.tell([{ el: $('ch-l'), who: k, text: `“${M.down}”`, wait: 0.25 }], nod);
   }, 1850);

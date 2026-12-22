@@ -55,7 +55,12 @@ export class Payoff {
     this.pull = this.hold = null;
     this.heat = 0;
     this.seal.className = this.count.className = 'd';
+    this.done();
+  }
+  // the choice is on the screen, or the room has changed
+  done() {
     this.fin = null;
+    delete document.body.dataset.fin;
   }
   // ---- the tools
   // something that lives for T seconds: f(t, dt, group)
@@ -305,6 +310,12 @@ export class Payoff {
       f = this['on_' + v.k];
     if (f) f.call(this, v, p, e);
   }
+  // the third cut goes on into the floor
+  on_hit(v, p) {
+    if (v.how !== 'heavy') return;
+    const a = v.a + (p.combo % 2 ? 0.5 : -0.5);
+    this.fx.pierce(v.x - sin(a) * 2.2, 0.05, v.z - cos(a) * 2.2, a, 4.6, INKED, 0.16, 0.4);
+  }
   on_parry(v, p) {
     const n = p.streak,
       a = v.a;
@@ -461,6 +472,7 @@ export class Payoff {
     this.A.play('last');
     this.cut(e.x, 1.3, e.z, D.a ?? -0.3);
     this.fin = { e, t: 0 };
+    document.body.dataset.fin = 1; // no buttons in the picture
     this.later(() => D.call(this, e, p, q), 60);
   }
   // you beat them and they never touched you
@@ -602,9 +614,9 @@ export class Payoff {
       p = this.sim().p,
       u = ease(this.fin.t / 1.7),
       a = Math.atan2(e.x - p.x, e.z - p.z),
-      r = (pt ? 15 : 9.4) * (e.r > 1 ? 1.15 : 1) - u * 1.2;
-    tp.set(e.x + sin(a * 0.4) * 1.5 - 0.6 + u * 0.8, pt ? 4.2 : 2.7, e.z + r);
-    tl.set(lerp(e.x, p.x, 0.25), pt ? 1.6 : 1.7, e.z - 1);
+      r = (pt ? 20 : 9.4) * (e.r > 1 ? 1.15 : 1) - u * 1.2;
+    tp.set((pt ? lerp(e.x, p.x, 0.42) : e.x + sin(a * 0.4) * 1.5 - 0.6) + u * 0.8, pt ? 4.2 : 2.7, e.z + r);
+    tl.set(lerp(e.x, p.x, pt ? 0.42 : 0.25), pt ? 0.9 : 1.7, e.z - 1);
   }
 }
 const HOT = C(0xffc400),

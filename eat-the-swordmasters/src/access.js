@@ -21,6 +21,16 @@ const WORDS = {
   slip: 'You slip past',
   hurt: 'That was you',
   kill: 'One fewer',
+  guest: 'Somebody comes in',
+  left: 'Somebody goes',
+  hands: 'Hands, from above',
+  hand: 'Something very large, coming down',
+  feint: 'Nothing. It was nothing',
+  burst: 'A pop',
+  near: 'All three of your hearts',
+  last: 'Then it is quiet',
+  poised: 'You are standing very still',
+  bow: 'Polite applause',
 };
 const side = (x) => (x < -2.5 ? ', left' : x > 2.5 ? ', right' : '');
 export function init(opt) {
