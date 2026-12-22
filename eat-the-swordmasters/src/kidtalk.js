@@ -265,8 +265,15 @@ export const HOW = {
   stay: [['This is where I live.', '*It walks round you once, to see how big it is.*']],
 }; // prettier-ignore
 export const MOODY = {
-  glad: ['*It looks up. It had saved you a place. The place is the whole beach.*', 'You are back! I was not waiting. I was facing that way.', 'Listen. HUP. That was you.'],
-  proud: ['*It is standing so straight that it has to look at you out of the bottom of its eye.*', 'I beat the post. It did not say anything. That is how you know.'],
+  glad: [
+    '*It looks up. It had saved you a place. The place is the whole beach.*',
+    'You are back! I was not waiting. I was facing that way.',
+    'Listen. HUP. That was you.',
+  ],
+  proud: [
+    '*It is standing so straight that it has to look at you out of the bottom of its eye.*',
+    'I beat the post. It did not say anything. That is how you know.',
+  ],
   sulk: ['*It is not sulking. It says so, to the sea.*', '*It shuffles round until it has its back to you.*', 'I am not here.'],
   sore: ['*It gets up in stages.*', 'I am only sitting because the ground is nice.'],
   itchy: ['Are we going? Is it now? What about now?', '*It has worn a groove from here to the stair and back.*'],
@@ -338,7 +345,10 @@ export const BYHABIT = {
 export const OFFER = {
   show: ['Do some. I will do what you do.', 'Show me one. A new one. Or the same one.'],
   hit: ['Can I hit you?', 'You have to let me. It does not count if you do the thing.'],
-  parry: ['I am going to hit you, and you are going to stop me. Do not help.', 'Hit me with that one. No. I hit you. Then you do the bong.'],
+  parry: [
+    'I am going to hit you, and you are going to stop me. Do not help.',
+    'Hit me with that one. No. I hit you. Then you do the bong.',
+  ],
   catch: ['You cannot catch me.', 'Bet you cannot.'],
   still: ['I have to stand still today. Will you do it as well?', 'I can do it for ages, if somebody else is.'],
   both: ['What if we both did it at once?', 'I want to try the thing where it is both of us.'],
@@ -402,7 +412,9 @@ export const FIRSTS = {
   both: ['Both of you', 'It is never going to stop talking about this'],
   mk: ['They are after it', 'Parry that blow for it, or let it learn'],
 };
-export const LOST = ['*You wake at the edge of the room. It is sitting beside you. It has put a stone on your scarf so that you would not blow away.*'];
+export const LOST = [
+  '*You wake at the edge of the room. It is sitting beside you. It has put a stone on your scarf so that you would not blow away.*',
+];
 
 // ================================================================ a lesson, while it is going on
 export const LESSON = {
@@ -510,8 +522,10 @@ export function masterWords(q) {
     ate = q.beat === 2;
   let intro;
   if (own && first) intro = ['You found it, then.', 'I waited for you to ask me. Then I thought: I know the way.'];
-  else if (first) intro = [`I have swept. Mind the third step, it is loose. I kept it loose.`, 'You said not to be nice. No. I said that.'];
-  else if (ate) intro = ['You ate me last time.', 'I have had a think about it, and I left an opening. It was here. I have shut it.'];
+  else if (first)
+    intro = [`I have swept. Mind the third step, it is loose. I kept it loose.`, 'You said not to be nice. No. I said that.'];
+  else if (ate)
+    intro = ['You ate me last time.', 'I have had a think about it, and I left an opening. It was here. I have shut it.'];
   else intro = ['You are late. I had soup on.', `Ready? It is ${q.cut}. I have made it worse.`];
   if (q.did && q.did.hit > 1 && !first && !ate) intro = ['You used to stand still and let me.', 'Do not do that. I will know.'];
   const swords = SWORDS[q.sword] || SWORDS.bone;
@@ -529,7 +543,10 @@ export const STAGES = {
   lesson: { name: 'Falling Over Properly', desc: 'After you are hurt, your next cut hits twice as hard.' },
   after: {
     ate: ['You had somebody who knew how you walk, and you ate them.', 'I did that. Sit down. It does not get quieter.'],
-    spared: ['It came up here first, to tell me that you were on your way.', 'It said to mind your left side. It asked me quite nicely.'],
+    spared: [
+      'It came up here first, to tell me that you were on your way.',
+      'It said to mind your left side. It asked me quite nicely.',
+    ],
   },
 };
 // ================================================================ afterwards, on the shore
@@ -591,7 +608,9 @@ export function came(name, q, K) {
   if (q.fell >= 4) return `${name} fell over ${q.fell} times. It says that it was three.`;
   if (q.saved) return `You got in the way of something that was meant for ${name}. Neither of you has mentioned it.`;
   if (q.fell) return `${name} fell over, and got up, and would like it known that this was the plan.`;
-  return K.age > 1 ? `${name} walked home on your left side.` : `${name} came home on your back. It says that it was tired for you.`;
+  return K.age > 1
+    ? `${name} walked home on your left side.`
+    : `${name} came home on your back. It says that it was tired for you.`;
 }
 
 // ================================================================ who says what, and when

@@ -130,7 +130,9 @@ export const sum = (K) => ({
   cut: K.cut || CUTS[styleOf(K)][0],
   hab: K.hab.slice(),
   did: { ...K.did },
-  ate: Object.keys(K.ate).sort((a, b) => K.ate[b] - K.ate[a]).slice(0, 3),
+  ate: Object.keys(K.ate)
+    .sort((a, b) => K.ate[b] - K.ate[a])
+    .slice(0, 3),
   kind: Object.keys(K.spared).length >= Object.keys(K.ate).length ? 1 : 0,
   hunts: K.hunts,
   trust: K.trust,
@@ -180,7 +182,8 @@ const since = (now, was) => {
   return o;
 };
 // how many hunts a player has been on, this one too
-export const huntsOf = (led, run) => D.get(led.deeds, 'hunt') + (run && run.deeds && !run.over && D.get(run.deeds, 'kill') ? 1 : 0);
+export const huntsOf = (led, run) =>
+  D.get(led.deeds, 'hunt') + (run && run.deeds && !run.over && D.get(run.deeds, 'kill') ? 1 : 0);
 
 // ------------------------------------------------------------ coming home
 // c: { led, run (may be null), how: 'won' | 'rush' | 'left', day, student: what you did to the one on the stair, home: who lives here, worn, rnd }
