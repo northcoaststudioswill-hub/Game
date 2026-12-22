@@ -1139,7 +1139,7 @@ const _grimeCol = new THREE.Color(0x5c4a26);
 // ---- the rest of the skeleton, worked out from the big joints: hands that make fists and open to talk, wrists that
 // follow through, a chest that breathes and counter-turns against the hips, collarbones that lift with the arms,
 // ankles that keep the feet under her and roll through a step, toes that push off
-function poseFor(s) { const own = s.tender && (FMOVES[s.state] || TREACT[s.state]), p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderMove(tenderFight(p, s), s) : p; }
+function poseFor(s) { if (!s.tender) return castPose(s); /* everyone else: 08d */ const own = s.tender && (FMOVES[s.state] || TREACT[s.state]), p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderMove(tenderFight(p, s), s) : p; }
 // ---- Tender fights like someone who was taught: a bladed stance (left side forward, hips turned away), fists at the jaw,
 // chin down, weight on the balls of her feet. Every strike starts from there and goes back there, and the hips drive it:
 // they turn through a cross, through the heavy, through the throw. Only she uses this; everyone else keeps the plain guard.
@@ -1659,6 +1659,213 @@ function tenderLandLift(pl) { const H = pl.h; H.root.updateMatrixWorld(true); le
 // whole-body lean into a turn (on the figure's tilt group, so the feet stay under her): rad
 function tenderBank(pl) { const mv = pl.mv; if (!mv || pl.state !== 'idle' && pl.state !== 'run') return 0;
   return clamp(-mv.turn * (pl.speed || 0) * TMOVE.bank * tmS(1.5, 4, pl.speed || 0), -TMOVE.bankMax, TMOVE.bankMax); }
+// ---------------------------------------------------------------- how everyone else moves: enemies, allies, crew, civilians
+// poseFor hands every figure but Tender to castPose. Two halves:
+//   feet    Each foot is a place on the floor. A planted foot stays at that place whatever the body does (walks on, strafes,
+//           backs off, gets shouldered aside, turns, lunges); a clock geared to the ground actually covered says when it
+//           lifts, and it comes down where the body is going to be. Nothing here moves a figure: it reads where the root is
+//           and answers it, so the callers' own movement code stands. Same terms as Tender's gait (08b), whose smoothstep
+//           and clavicle rules it uses; the leg solve is its own because these feet also go sideways and backwards.
+//   body    A look is a row of numbers in CAST: how that kind of person carries, stands, walks and winds up. The poses are
+//           rows in CPOSE. A new family is a new row, not new code.
+// Needs s.h (the figure). Without it, in zero g or off the floor, the shared pose (08) stands, as it does for the states
+// this file doesn't own: hit, float, down, getup, cower and the rest.
+const CPOSE = { // left arm x, y(turn), z(out), elbow · right arm x, y, z, elbow · trunk x, y, z · head x · crouch · weapon pitch in the world (0 level ahead, -1.6 up, -2.6 back over the shoulder, + down)
+  // ---- carried, nobody to fight
+  hang: [-.06, 0, .13, -.26, -.06, 0, -.13, -.26, .02, 0, 0, 0, 0, .3],
+  shoulder: [-.02, 0, .17, -.32, -.42, 0, -.12, -2.0, .07, 0, 0, .03, .01, -2.62], // bar or maul over the right shoulder
+  present: [-.05, 0, .16, -1.15, -.06, 0, -.14, -1.35, -.04, 0, 0, -.06, 0, -1.55], // upright in the fist: drilled
+  prowl: [-.3, 0, .24, -.8, .22, 0, -.3, -.5, .22, 0, 0, -.16, .06, .75], // low, the bar trailing at the knee
+  wide: [-.16, 0, .42, -.62, -.16, 0, -.42, -.72, .03, 0, 0, 0, .01, .1], // arms off the body, as if they might drift
+  gunlow: [-.5, .5, -.05, -.95, .1, 0, -.2, -.95, .05, .14, 0, 0, .02, .5],
+  stiff: [.02, 0, .13, -.12, .02, 0, -.13, -.12, 0, 0, 0, 0, 0, .15],
+  // ---- squared up
+  gCrew: [-.95, 0, .34, -1.15, -.35, 0, -.62, -1.15, .2, -.2, 0, -.02, .08, -1.0], // bar cocked out to the side, free hand out
+  gBrawl: [-.8, 0, .42, -1.55, -.62, 0, -.42, -1.75, .24, .12, 0, .1, .1, 0],
+  gWarden: [-.7, .3, .12, -1.35, -.5, 0, -.4, -1.75, .05, .22, 0, -.02, .06, -1.75],
+  gPoach: [-1.0, 0, .3, -.75, .5, 0, -.55, -.75, .38, -.35, 0, -.28, .11, .15], // down on the haunches, bar held back
+  gOut: [-.75, 0, .72, -.95, -.7, 0, -.78, -1.35, .1, .1, 0, 0, .07, -1.35],
+  gMaul: [-.85, .45, -.1, -1.0, -.45, 0, -.35, -1.5, .14, -.25, 0, -.02, .08, -2.1],
+  gGun: [-.95, .5, -.1, -.8, -.25, 0, -.32, -1.2, .1, .22, 0, .02, .06, .05],
+  gMach: [-.45, 0, .3, -.75, -.45, 0, -.3, -.75, .02, 0, 0, 0, .05, .05],
+  gCordon: [-1.0, 0, .06, -1.75, -.7, 0, -.2, -1.8, .12, .22, 0, .1, .08, -1.9],
+  // ---- windups: coil (reached early and held), cock (the last of it), hit (contact), through (the follow-through)
+  sideA: [-1.3, 0, .1, -.25, -1.35, 0, -1.25, -.75, .05, -.7, -.12, .02, .12, -2.0], sideB: [-1.4, 0, .1, -.15, -1.45, 0, -1.45, -.95, .0, -.95, -.16, .02, .15, -2.45],
+  sideH: [-.2, 0, .55, -.9, -1.45, 0, .05, -.15, .32, .5, .06, -.1, .16, -.1], sideF: [.25, 0, .5, -.9, -.95, 0, .55, -.25, .5, .85, .12, -.25, .22, .7],
+  // the long-armed overhand: tall, the whole arm thrown back
+  longA: [-1.0, 0, .75, -.2, -2.35, 0, -.95, -.25, -.12, -.5, -.1, .05, .02, -1.75], longB: [-1.05, 0, .95, -.15, -2.5, 0, -1.05, -.35, -.26, -.75, -.14, .1, .0, -2.2],
+  longH: [.1, 0, .6, -.6, -1.4, 0, 0, -.08, .34, .45, .06, -.1, .1, -.05], longF: [.5, 0, .65, -.6, -.75, 0, .4, -.12, .55, .8, .1, -.25, .14, .6],
+  chopA: [-.8, .3, .1, -1.35, -2.5, 0, -.3, -.55, -.14, -.25, 0, .05, .06, -1.8], chopB: [-.85, .3, .1, -1.35, -2.75, 0, -.25, -.75, -.22, -.35, 0, .08, .05, -2.35],
+  chopH: [-.55, .3, .2, -1.3, -1.25, 0, -.05, -.1, .32, .3, 0, -.05, .13, .1], chopF: [-.4, .3, .2, -1.2, -.65, 0, .1, -.15, .48, .42, 0, -.15, .18, .95],
+  lowA: [-1.2, 0, .45, -.4, .15, 0, -1.55, -.2, .34, -.55, -.12, -.25, .18, 1.75], lowB: [-1.25, 0, .5, -.3, .3, 0, -2.4, -.15, .38, -.8, -.2, -.28, .24, 2.1], // the body stays down, the bar goes up behind like a sting
+  lowH: [.1, 0, .5, -1.0, -1.15, 0, -.15, -.2, .5, .4, .1, -.25, .2, .15], lowF: [.35, 0, .55, -1.0, -.7, 0, .5, -.25, .6, .85, .15, -.35, .26, .8],
+  fistA: [-1.3, 0, .3, -.3, -.2, 0, -1.5, -.95, .06, -.75, -.16, .05, .1, 0], fistB: [-1.4, 0, .35, -.2, 0, 0, -1.75, -1.1, .0, -1.05, -.22, .05, .12, 0],
+  fistH: [-.3, 0, .45, -1.7, -1.55, 0, .1, -.35, .32, .6, .08, -.1, .14, 0], fistF: [.1, 0, .4, -1.6, -1.35, 0, .6, -.7, .42, .95, .14, -.2, .18, 0],
+  maulA: [-2.3, 0, .1, -.55, -2.4, 0, -.12, -.45, -.16, -.12, 0, .1, .08, -1.5], maulB: [-2.55, 0, .08, -.6, -2.65, 0, -.1, -.5, -.34, -.14, 0, .2, .05, -1.95],
+  maulH: [-1.15, .25, -.05, -.15, -1.15, 0, .05, -.1, .5, .12, 0, -.2, .14, .25], maulF: [-.95, .25, -.05, -.15, -.95, 0, .05, -.1, .74, .16, 0, -.35, .19, .6],
+  buttA: [-1.15, .4, .1, -1.35, .55, 0, -.7, -1.55, .12, -.65, -.08, .02, .1, -.45], buttB: [-1.1, .4, .1, -1.5, .75, 0, -.8, -1.7, .1, -.85, -.1, .02, .13, -.35],
+  buttH: [-1.3, .4, -.1, -.35, -1.2, 0, -.1, -.35, .35, .45, .05, -.15, .14, -.2], buttF: [-1.2, .4, -.1, -.4, -1.25, 0, 0, -.25, .45, .55, .05, -.2, .16, -.1],
+  machA: [-2.2, 0, .5, -.2, -2.2, 0, -.5, -.2, -.05, 0, 0, 0, .02, -1.65], machB: [-2.6, 0, .3, -.3, -2.6, 0, -.3, -.3, -.12, 0, 0, 0, 0, -1.95],
+  machH: [-1.0, 0, .05, -.05, -1.0, 0, -.05, -.05, .5, 0, 0, 0, .16, .3], machF: [-.9, 0, .05, -.05, -.9, 0, -.05, -.05, .62, 0, 0, 0, .16, .55],
+  // ---- shooting: up to the shoulder, then the kick; the net is whirled and let go; a boss's charge
+  aimA: [-1.55, .45, -.05, -.25, -1.1, 0, -.4, -1.25, .12, .35, 0, .1, .11, 0], aimK: [-1.45, .45, -.05, -.7, -1.0, 0, -.5, -1.6, -.1, .2, 0, -.05, .07, -.35],
+  netA: [-1.2, 0, .5, -.4, -2.6, 0, -.55, -.5, -.08, -.5, -.08, 0, .08, 0], netK: [.1, 0, .5, -.6, -1.3, 0, .15, -.1, .45, .55, 0, -.15, .14, 0],
+  rushA: [-1.0, 0, .5, -1.4, -.5, 0, -.25, -2.0, .85, -.45, 0, -.6, .28, -1.9], rushR: [-1.15, 0, .3, -1.7, -.5, 0, -.2, -2.0, .68, -.5, 0, -.45, .14, -2.15], // the shoulder goes first, the maul rides on it
+};
+// step: metres a step at a crawl, and more per m/s · width: feet apart · stag: lead foot ahead in guard · toe: turned out · sway, twist,
+// swing: pelvis, shoulders, arms · lean: into a run · lift: of the swinging foot · heel: heel peels up (0: a machine puts its foot down flat)
+// · sink: soft knees · bounce · slack: seconds of recovery after a swing · atk: which row of CPOSE it swings with
+const CAST_D = { step: [.33, .163], width: .1, stag: .13, toe: .12, sway: 1, twist: 1, swing: 1, lean: 1, lift: 1, heel: 1, sink: .014, bounce: 1, breath: 1, stoop: 0, slack: .5, load: .09, carry: 'hang', guard: 'gBrawl', atk: 'fist' };
+const CAST = {
+  // rival convict crews: hard used, heavy-footed, bar over the shoulder; swing it flat from the side like a pry on a hatch
+  crew: { step: [.33, .141], width: .13, stag: .13, toe: .24, sway: 1.7, swing: 1.1, lean: 1.2, sink: .026, stoop: .1, carry: 'shoulder', guard: 'gCrew', atk: 'side' },
+  // the League's outworkers: raised where nothing holds you down. Long loose bounding steps, arms off the body
+  out: { step: [.4, .192], width: .11, stag: .15, toe: .1, sway: .8, twist: 1.3, swing: 1.3, lift: 1.5, bounce: 2, sink: .01, carry: 'wide', guard: 'gOut', atk: 'long' },
+  // poachers: down for a night and gone. Low, quick, quiet; the bar comes up from behind the knee
+  poach: { step: [.3, .178], width: .13, stag: .2, toe: .05, sway: .5, twist: .8, swing: .5, lean: 1.4, lift: .7, bounce: .4, sink: .055, stoop: .06, slack: .38, carry: 'prowl', guard: 'gPoach', atk: 'low' },
+  // concession wardens: drilled and paid. Upright, short even steps, square to you; the blow is straight down over the shield
+  warden: { step: [.3, .148], width: .1, stag: .1, toe: .04, sway: .35, twist: .5, swing: .5, lean: .5, bounce: .6, sink: .008, stoop: -.03, slack: .42, carry: 'present', guard: 'gWarden', atk: 'chop' },
+  // the Cordon: her own service. Compact, balanced, hands up
+  cordon: { step: [.3, .148], width: .1, stag: .16, toe: .06, sway: .6, twist: .9, swing: .8, guard: 'gCordon', atk: 'chop' },
+  // convicts with nothing in their hands: brawlers. Round shoulders, wide feet, a haymaker you can see from the lift
+  con: { step: [.32, .148], width: .14, stag: .15, toe: .25, sway: 1.6, twist: 1.2, swing: 1, lean: 1.2, sink: .03, stoop: .12, carry: 'hang', guard: 'gBrawl', atk: 'fist' },
+  // the big ones, any crew: slow, rolling, all of it over the feet
+  big: { step: [.34, .148], width: .15, stag: .16, toe: .26, sway: 2.1, twist: 1.2, swing: .8, lift: .8, bounce: 1.3, sink: .03, stoop: .06, slack: .95, load: .14, carry: 'shoulder', guard: 'gMaul', atk: 'maul' },
+  // the Landing's machines: metronomes. Flat feet, no sway, no breath, a windup in clicks
+  mach: { step: [.3, .118], width: .14, stag: .06, toe: 0, sway: 0, twist: 0, swing: .35, lean: .15, lift: 1.1, heel: 0, bounce: .3, breath: 0, sink: .01, slack: .8, load: 0, clicks: 4, carry: 'stiff', guard: 'gMach', atk: 'mach' },
+  // ---- people
+  civ: { swing: .9, lean: .8 },
+  shift: { step: [.31, .163], sway: 1.3, toe: .16, stoop: .04, swing: .8 }, // the end of a long one
+  rowed: { step: [.33, .178], sway: .7, toe: .06, swing: 1, sink: .008 },
+  berthed: { step: [.29, .148], sway: .5, twist: .5, toe: .1, swing: .4, lean: .4, sink: .006, bounce: .5, stoop: -.02 }, // unhurried; others make way
+  kid: { step: [.36, .222], sway: .8, twist: 1.4, swing: 1.6, lift: 1.4, bounce: 2 },
+  old: { step: [.26, .111], width: .12, sway: 1.3, twist: .5, swing: .4, lift: .6, stoop: .16, sink: .03 }, // Miriam: 74, and a hip
+  noor: { step: [.29, .155], sway: .5, twist: 1.1, swing: 1.1, stoop: .02 },
+  sealer: { step: [.35, .148], width: .13, sway: 1.6, toe: .28, swing: .9, stoop: .05 },
+  ruslan: { step: [.36, .148], width: .15, stag: .16, toe: .2, sway: 1.8, twist: 1.1, sink: .035, stoop: .07, carry: 'hang', guard: 'gBrawl', atk: 'fist' },
+};
+for (const k in CAST) CAST[k] = Object.assign({}, CAST_D, CAST[k]);
+const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer' };
+const CAST_TYPE = [[/^(warden|captain|ashcombe)/, 'warden'], [/^(poacher|chief)/, 'poach'], [/^(loader|colony|sentry|buried)/, 'mach'], [/^ruslan/, 'ruslan'], [/^convict/, 'con'], [/^(rival|boss)/, 'crew'], [/./, 'out']]; // bruisers, gunners, outworkers, the League: outworkers all
+window.CAST = CAST; window.CPOSE = CPOSE; // tuning from the console
+// which row a figure moves by. The big ones keep their family's feet and swing the maul
+function castFor(e) { let k = 'out'; for (const [r, n] of CAST_TYPE) if (r.test(e.type)) { k = n; break; }
+  const T = e.T, L = { ...CAST[k] }; if (T.weapon === 'maul' && k !== 'mach') Object.assign(L, k === 'crew' || k === 'out' ? CAST.big : { atk: 'maul', guard: 'gMaul', carry: 'shoulder', slack: .85, load: .13 });
+  if (T.ranged) { L.carry = k === 'mach' ? 'gGun' : 'gunlow'; L.guard = 'gGun'; L.atk = 'butt'; } if (T.net) { L.carry = 'wide'; L.guard = 'gOut'; L.atk = 'fist'; L.net = true; }
+  if (T.shield && k !== 'warden') { L.guard = 'gWarden'; L.atk = 'chop'; L.step = [.3, .19]; } if (T.runner || !T.weapon && k === 'out') L.atk = 'fist';
+  e.h.wk = T.weapon || null; return e.h.cast = L; }
+function castLook(h) { if (h.cast) return h.cast; const nm = h.face && h.face.name, L = CAST[CAST_NAME[nm]] || (h.scale < .8 ? CAST.kid : CAST[{ berthed: 'berthed', rowed: 'rowed', shift: 'shift', escort: 'cordon', convict: 'con', outworker: 'out' }[h.cls]] || (h.fig === 'cordon' ? CAST.cordon : CAST.civ));
+  return h.cast = h.wk === 'gun' ? { ...L, carry: 'gunlow', guard: 'gGun', atk: 'butt' } : h.wk ? { ...L, carry: L === CAST.cordon ? 'present' : 'shoulder', guard: L === CAST.cordon ? 'gCordon' : 'gCrew' } : L; }
+
+// ---- the feet
+let CF_T, CF_S, CF_D, CF_A; // thigh, shin, the leg's reach, the ankle over the floor when the foot is flat (from FIG, which loads after this file)
+const cfFoot = side => ({ side, x: 0, z: 0, w: 0, y: 0, u: -1, T: .3, x0: 0, z0: 0, w0: 0, lx: 0, lz: 0 });
+function castLift(f, T) { if (f.u >= 0) return; f.u = 0; f.T = T; f.x0 = f.x; f.z0 = f.z; f.w0 = f.w; }
+// where this foot belongs under a body standing at x, z and facing yaw
+function castHome(f, g, C, x, z, yaw) { const sc = g.sc, X = f.side * (C.width + .03 * g.gw) * sc, Z = (f.side > 0 ? 1 : -1) * (C.stag * g.gw + g.load * C.load) * sc, c = Math.cos(yaw), s = Math.sin(yaw);
+  g.hx = x + X * c + Z * s; g.hz = z - X * s + Z * c; }
+const _cv = new THREE.Vector3();
+// once a frame per figure: read what the root did, run the clock, lift and set down feet
+function castGait(h, C, st) { const r = h.root.position, yaw = h.root.rotation.y; let g = h.gait;
+  if (!g) { CF_T = FIG.thigh; CF_S = FIG.shin; CF_D = (CF_T + CF_S) * .992; CF_A = FIG.hip - CF_T - CF_S; }
+  if (!g) g = h.gait = { on: false, t: 0, x: 0, z: 0, w: 0, vx: 0, vz: 0, v: 0, ph: Math.random(), mt: 0, mov: false, l: cfFoot(1), r: cfFoot(-1), gw: 0, sc: h.scale, hx: 0, hz: 0, air: .4, Ls: .5, run: 0, load: 0, skip: 0, lunge: false, dt: 0, st: '', fd: 1, sd: 0, lx: h.parts.lLeg.position.x };
+  const dt = Math.min(.1, G.t - g.t), dx = r.x - g.x, dz = r.z - g.z; g.dt = 0; if (dt <= 0 && g.on) return g;
+  const jump = G.t - g.t > .4 || dt <= 0 || dx * dx + dz * dz > 1; g.t = G.t; g.x = r.x; g.z = r.z;
+  if (!g.on || jump) { const back = !g.on && !jump && g.mt > 0; g.on = true; g.vx = g.vz = g.v = 0; g.mov = false; g.mt = 0; for (const f of [g.l, g.r]) { castHome(f, g, C, r.x, r.z, yaw); f.x = g.hx; f.z = g.hz; f.w = yaw + f.side * C.toe; f.u = -1; f.y = 0;
+      if (back) { const o = h.parts[f === g.l ? 'lAnkle' : 'rAnkle'].getWorldPosition(_cv), ex = o.x - g.hx, ez = o.z - g.hz, e = Math.hypot(ex, ez), q = Math.min(1, .6 * g.sc / (e || 1)); f.x = g.hx + ex * q; f.z = g.hz + ez * q; } } // out of a stagger: the feet are where the stagger left them
+    g.w = yaw; return g; }
+  g.dt = dt; g.mt += dt; const a = 1 - Math.exp(-16 * dt); g.vx += (dx / dt - g.vx) * a; g.vz += (dz / dt - g.vz) * a; const v = g.v = Math.sqrt(g.vx * g.vx + g.vz * g.vz), sc = g.sc; g.w = yaw;
+  // the way they're going against the way they're facing: 1 ahead, 0 sideways, -1 backing off
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), fd = v > .05 ? (g.vx * sy + g.vz * cy) / v : 1, sd = v > .05 ? (g.vx * cy - g.vz * sy) / v : 0, k6 = Math.min(1, dt * 8); g.fd += (fd - g.fd) * k6; g.sd += (sd - g.sd) * k6;
+  const vs = v / sc, run = g.run = tmS(1.9, 3.3, vs), Ls = g.Ls = Math.min(1.45, C.step[0] + C.step[1] * vs) * sc * (.62 + .38 * fd * fd - (fd < 0 ? .12 * fd * fd : 0)), duty = lerp(.6, .38, run) - .06 * tmS(3.6, 6, vs), rate = v / (2 * Ls); g.air = 1 - duty;
+  const attack = st === 'strike', was = g.mov; g.mov = !attack && v > (was ? .1 : .2) * sc; const T = clamp((1 - duty) / Math.max(rate, .01), .13, .4);
+  if (attack && g.st !== 'strike') { g.l.u = -1; castLift(g.l, .13); g.lunge = true; } // a blow steps in with the lead foot; the back foot holds the floor
+  else if (g.mov && !was) { const p = f => (f.x - r.x) * g.vx + (f.z - r.z) * g.vz + f.side * .02 * sd, L = p(g.l) <= p(g.r); g.ph = L ? 0 : .5; castLift(L ? g.l : g.r, T); } // the foot left behind goes first
+  else if (g.mov) { const p0 = g.ph; g.ph += rate * dt; if (Math.floor(g.ph) > Math.floor(p0)) castLift(g.l, T); if (Math.floor(g.ph + .5) > Math.floor(p0 + .5)) castLift(g.r, T); }
+  if (!attack) g.lunge = false; g.st = st;
+  const ld = st === 'windup' || st === 'rushup' ? 1 : 0; g.load += (ld - g.load) * Math.min(1, dt * 12);
+  const half = g.mov ? duty / (2 * Math.max(rate, .01)) : 0, reach = g.mov ? Ls * duty + .3 * sc : (ld ? .09 : .13) * sc;
+  for (const f of [g.l, g.r]) { const o = f === g.l ? g.r : g.l;
+    if (f.u >= 0) { f.u = Math.min(1, f.u + dt / f.T); const u = f.u, rem = f.T * (1 - u) + half, lead = attack ? .1 : rem; // comes down where the body will be, half a stance ahead of it
+      castHome(f, g, C, r.x + g.vx * lead, r.z + g.vz * lead, yaw); if (g.lunge && f === g.l) { g.hx += sy * .14 * sc; g.hz += cy * .14 * sc; }
+      const e = u * u * (3 - 2 * u); f.x = f.x0 + (g.hx - f.x0) * e; f.z = f.z0 + (g.hz - f.z0) * e; f.w = f.w0 + angDiff(f.w0, yaw + f.side * C.toe) * e;
+      f.y = (g.mov ? lerp(.065, .17, run) * C.lift : attack ? .07 : .045) * Math.sin(Math.PI * Math.pow(u, 1 - .3 * run)); if (u >= 1) { f.u = -1; f.y = 0; } }
+    else { castHome(f, g, C, r.x, r.z, yaw); const ex = f.x - g.hx, ez = f.z - g.hz, e = Math.sqrt(ex * ex + ez * ez), tw = Math.abs(angDiff(f.w, yaw + f.side * C.toe));
+      if (o.u < 0 && !attack && (e > reach || !g.mov && tw > .5)) castLift(f, g.mov ? T : .24); // pushed, turned or left standing awkwardly: take a step
+      const far = (attack ? .75 : .85) * sc; if (e > far) { f.x = g.hx + ex / e * far; f.z = g.hz + ez / e * far; } }
+    const wx = f.x - r.x, wz = f.z - r.z; f.lx = (wx * cy - wz * sy) / sc; f.lz = (wx * sy + wz * cy) / sc; }
+  return g; }
+// hip, knee and ankle that put a foot at (lx, y, lz) under this pelvis. hy, hz: the pelvis' turn and drop (x is never used here)
+function castLeg(p, L, K, A, To, side, hx, lx, y, lz, hy, hz, crouch, pitch, yaw, planted) {
+  const sp = Math.sin(pitch), cp = Math.cos(pitch), up = pitch > 0 ? .07 * (cp - 1) + .1 * sp : -.05 * sp * .5; if (pitch > 0) lz += .1 * (1 - cp) + .07 * sp; // a raised heel turns on the ball of the foot, which stays put
+  let ty = CF_A + y + up - (FIG.hip - crouch); const c1 = Math.cos(hy), s1 = Math.sin(hy), c2 = Math.cos(hz), s2 = Math.sin(hz);
+  let x = lx * c1 - lz * s1, z = lx * s1 + lz * c1; const x2 = x * c2 + ty * s2; ty = ty * c2 - x * s2; x = x2 - side * hx;
+  let d = Math.sqrt(x * x + ty * ty + z * z); if (d > CF_D) { const k = CF_D / d; x *= k; ty *= k; z *= k; d = CF_D; }
+  const kn = Math.PI - Math.acos(clamp((CF_T * CF_T + CF_S * CF_S - d * d) / (2 * CF_T * CF_S), -1, 1)), c = CF_T + CF_S * Math.cos(kn), sn = CF_S * Math.sin(kn), b = Math.asin(clamp(x / c, -.9, .9));
+  let a = Math.atan2(z, ty) - Math.atan2(-sn, -c * Math.cos(b)); if (a > Math.PI) a -= 2 * Math.PI; else if (a < -Math.PI) a += 2 * Math.PI;
+  L[0] = a; L[1] = 0; L[2] = b; K[0] = kn; K[1] = K[2] = 0; A[0] = -a - kn + pitch; A[1] = clamp(yaw - hy, -.7, .7); A[2] = -b - hz; To[0] = planted ? -Math.max(0, pitch) * .85 : pitch * .2; To[1] = To[2] = 0; }
+const cfReach = (lx, lz) => { const r2 = Math.min(lx * lx + lz * lz, CF_D * CF_D * .8); return FIG.hip - CF_A - Math.sqrt(CF_D * CF_D * .995 - r2); }; // how far the hips must drop for the leg to get there
+function castFeet(p, g, C, crouch, hy, hz) { const run = g.run, mw = g.mw, span = Math.max(.24, g.Ls * (1 - g.air) / g.sc);
+  for (const f of [g.l, g.r]) { const back = -f.lz / span, u = f.u; let pt;
+    if (u >= 0 && g.mov) pt = g.fd < 0 ? .25 * (1 - tmS(.2, .8, u)) : .6 * C.heel * (1 - tmS(.05, .4, u)) - .2 * C.heel * tmS(.45, .9, u) * (1 - run); else if (u >= 0) pt = .25 * C.heel * Math.sin(Math.PI * u);
+    else pt = C.heel * (.62 * tmS(.45, 1.1, back) - .2 * tmS(.6, 1, -back) * (1 - run) * mw * Math.max(0, g.fd));
+    f.pt = f.pt === undefined ? pt : f.pt + (pt - f.pt) * Math.min(1, g.dt * 26); }
+  for (const f of [g.l, g.r]) if (f.u < 0) crouch = Math.max(crouch, Math.min(.17, cfReach(f.lx - f.side * g.lx, f.lz) - (f.pt > 0 ? .1 * Math.sin(f.pt) : 0)));
+  g.cr = g.cr === undefined ? crouch : Math.max(crouch, g.cr + (crouch - g.cr) * Math.min(1, g.dt * 34)); p.crouch = g.cr;
+  castLeg(p, p.lLeg, p.lKnee, p.lAnkle, p.lToe, 1, g.lx, g.l.lx, g.l.y, g.l.lz, hy, hz, g.cr, g.l.pt, angDiff(g.w, g.l.w), g.l.u < 0);
+  castLeg(p, p.rLeg, p.rKnee, p.rAnkle, p.rToe, -1, g.lx, g.r.lx, g.r.y, g.r.lz, hy, hz, g.cr, g.r.pt, angDiff(g.w, g.r.w), g.r.u < 0); }
+
+// ---- the body
+const CAST_FAR = 18; // metres from the camera
+const _cb = new Float32Array(14); // the row being mixed
+const cbSet = a => { for (let i = 0; i < 14; i++) _cb[i] = a[i]; }, cbMix = (a, w) => { if (w > 0) for (let i = 0; i < 14; i++) _cb[i] += (a[i] - _cb[i]) * w; };
+const CAST_OWN = { idle: 1, run: 1, windup: 1, strike: 1, aim: 1, rushup: 1, rush: 1 }, CAST_FEET = { talk: 1, use: 1, lantern: 1 };
+const CAST_EXACT = ['lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle', 'lToe', 'rToe', 'hips'], CAST_QUICK = ['lArm', 'rArm', 'lFore', 'rFore', 'spine', 'chest', 'head'];
+const cSet = (a, x, y, z) => { a[0] = x; a[1] = y; a[2] = z; };
+function castWeapon(h, tgt, dt) { const n = h.hand.rotation; n.x += (tgt - n.x) * Math.min(1, dt * 16); } // the grip turns in the hand so a bar or a barrel points where the pose says
+function castPose(s) { const h = s.h, st = s.state;
+  if (!h || !h.fig || G.zeroG || h.root.position.y > .3 || !(CAST_OWN[st] || CAST_FEET[st])) { if (h && h.gait) { const g = h.gait; g.on = false; g.t = G.t; g.x = h.root.position.x; g.z = h.root.position.z; if (h.wk) castWeapon(h, 0, 1 / 60); } return poseDetail(poseBase(s), s); }
+  const G0 = h.gait; if (G0 && G0.on && G0.st === st && st === 'idle') { const r = h.root.position, c = camera.position, ax = r.x - c.x, az = r.z - c.z; // too far off to see a foot land: worked out every third frame, held in between
+    if (ax * ax + az * az > CAST_FAR * CAST_FAR && (G0.skip = (G0.skip + 1) % 3)) return h.castP; }
+  const C = castLook(h), g = castGait(h, C, st), dt = g.dt, t = s.t || 0, own = CAST_OWN[st], att = st === 'windup' || st === 'strike' || st === 'aim' || st === 'rushup', k = clamp(s.k || 0, 0, 1);
+  g.gw += ((s.guard || att ? 1 : 0) - g.gw) * Math.min(1, dt * 6); if (!g.mt) g.gw = s.guard ? 1 : 0;
+  const mw = g.mw = g.mov || g.v > .1 ? tmS(.05, .7, g.v) : 0, run = g.run, gw = g.gw, air = g.air, ph = g.ph, tau = Math.PI * 2, mid = air + (1 - air) / 2, fast = tmS(3.6, 6, g.v / g.sc);
+  let p; if (own) p = h.castP || (h.castP = ZERO()); else p = poseDetail(poseBase({ ...s, speed: 0 }), s);
+  // the pelvis: turned with the swinging leg and part of the way to where they're going, dropped on the swinging side
+  const sw = Math.cos(tau * (ph - air)), way = g.mov ? clamp(Math.atan2(g.sd * Math.sign(g.fd || 1), Math.abs(g.fd)), -1, 1) * .5 * mw : 0; g.way = (g.way || 0) + (way - (g.way || 0)) * Math.min(1, dt * 7);
+  const ws = Math.sin((t + h.root.id) * .4) * (1 - mw) * (1 - gw * .7), hz = (.035 * C.sway * Math.cos(tau * (ph - mid)) * (1 - .5 * run) * mw + .03 * ws * C.breath);
+  let hy = -.1 * C.twist * sw * mw + g.way, crouch;
+  if (own) {
+    cbSet(CPOSE[C.carry]); cbMix(CPOSE[C.guard], gw); let blade = 0; const A = C.atk;
+    if (st === 'windup') { let c = C.clicks ? Math.min(1, Math.ceil(k * C.clicks) / (C.clicks - 1)) : tmS(0, .42, k); cbMix(CPOSE[A + 'A'], c); cbMix(CPOSE[A + 'B'], C.clicks ? tmS(.7, .8, k) : tmS(.4, 1, k)); // in early, held, then drawn that last bit further
+      if (!C.clicks) _cb[7] += Math.sin(t * 38) * .02 * k; blade = -.4 * c * (_cb[9] < 0 ? 1 : 0); }
+    else if (st === 'strike') { const e = tmS(0, .24, k), f = tmS(.22, .6, k); cbSet(CPOSE[A + 'B']); cbMix(CPOSE[A + 'H'], e * e); cbMix(CPOSE[A + 'F'], f); blade = lerp(-.4, .3, e); } // contact is at .08 s of .35: all of the swing is spent getting there
+    else if (st === 'aim') { if (C.net) { cbMix(CPOSE.netA, tmS(0, .3, k)); const a = t * 11; _cb[4] += Math.sin(a) * .28; _cb[6] += Math.cos(a) * .28; } else cbMix(CPOSE.aimA, tmS(0, .35, k)); blade = -.3 * tmS(0, .35, k); }
+    else if (st === 'rushup') { cbMix(CPOSE.rushA, tmS(0, .4, k)); _cb[8] += Math.sin(t * 9) * .04; blade = -.4; }
+    else if (st === 'rush') cbMix(CPOSE.rushR, 1);
+    else if (s.since < 1.2) { const big = C.slack, w = 1 - tmS(big * .25, big, s.since); if (w > 0) { cbMix(CPOSE[s.shot ? (C.net ? 'netK' : 'aimK') : A + 'F'], s.shot ? w * (C.net ? 1 : 1 - tmS(.05, .3, s.since)) : w); } } // the swing has to be hauled back in before he's any use again
+    const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free, armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
+    // arms answer the legs, bent up as the pace rises (less with something in the hand)
+    const el = (-.95 * run - .2 * fast) * free;
+    cSet(p.lArm, b[0] + as, b[1], b[2] + .06 * run * free); cSet(p.lFore, b[3] + el * (b[3] > -1 ? 1 : .2), 0, 0); cSet(p.rArm, b[4] - as * armed, b[5], b[6] - .06 * run * free); cSet(p.rFore, b[7] + el * armed * (b[7] > -1 ? 1 : .2), 0, 0);
+    // trunk into the run, shoulders against the pelvis, eyes on whoever or whatever is ahead
+    const lean = (lerp(.045, .15, run) + .1 * fast) * C.lean * mw * g.fd, ty = b[9] + .1 * C.twist * (1 + .5 * run) * sw * mw * (1 - .5 * gw) - g.way;
+    hy += blade * .5; cSet(p.spine, b[8] + C.stoop + lean + br, ty - blade * .5, b[10] - hz * .8 + .035 * ws * C.breath);
+    cSet(p.chest, br + p.spine[0] * .2, p.spine[1] * .25, 0); const tw = hy + p.spine[1] + p.chest[1];
+    cSet(p.head, b[11] - (C.stoop + lean) * .75 - b[8] * .45 - br, -tw * (gw || att ? .72 : .5), -p.spine[2] * .8);
+    crouch = b[12] + C.sink + (C.bounce * (run > 0 ? lerp(.016, .035, run) * (.5 + (run > .5 ? .5 : -.5) * cb2) : .016 * (.5 - .5 * cb2))) * mw + Math.abs(ws) * .012 + (gw && !att && C.breath ? .008 * Math.sin(t * 4.2 + h.root.id) * gw : 0);
+    // hands: a fist when it matters or when it's round something, loose otherwise
+    const fist = gw > .5 || att, gl = fist ? .95 : .36 + .4 * run; cSet(p.lGrip, gl, .12, fist ? .92 : .45); const gr = h.wk ? .95 : gl; cSet(p.rGrip, gr, .12, gr > .9 ? .92 : .45);
+    cSet(p.lWrist, fist ? -.05 : .15, 0, fist ? 0 : .1); cSet(p.rWrist, fist || h.wk ? -.05 : .15, 0, fist ? 0 : -.1); tmFinish(p);
+    if (h.wk && dt) castWeapon(h, clamp(b[13] - p.rArm[0] - p.rFore[0] - p.spine[0] - p.chest[0], -1.1, 2.5), st === 'strike' ? dt * 3 : dt);
+  } else crouch = p.crouch + C.sink;
+  cSet(p.hips, 0, hy, hz); castFeet(p, g, C, crouch, hy, hz);
+  // the rig follows the pose with a lag the callers choose (6 to 12 a second), which smears a stride. The feet go on exactly
+  // (after a moment to settle in), the swing nearly so; the caller's own blend then has nothing left to do
+  const cur = h.cur, ex = g.mt > .22 ? 1 : 1 - Math.exp(-22 * dt), q = 1 - Math.exp(-(st === 'strike' ? 60 : att ? 14 : 11 * mw) * dt);
+  for (const n of CAST_EXACT) { const c = cur[n], a = p[n]; for (let i = 0; i < 3; i++) a[i] = c[i] += (a[i] - c[i]) * ex; } p.crouch = cur.crouch += (p.crouch - cur.crouch) * ex;
+  if (own && q > 0) for (const n of CAST_QUICK) { const c = cur[n], a = p[n]; for (let i = 0; i < 3; i++) c[i] += (a[i] - c[i]) * q; }
+  return p; }
 // ---------------------------------------------------------------- faces and helmets: shared skin, hair, face map, helmet stencils
 const SKIN = [0x8d5a3c, 0xc68a62, 0xe0b48f, 0x5e3a26, 0xa86f4c, 0xf0c8a8, 0x7a4a30, 0xb47a52, 0x4a2e1e], HAIR = [0x1a1410, 0x2e2018, 0x4a3020, 0x6a4a2a, 0x8a8478, 0x9a5a2a, 0x3a2a24, 0xc8b890];
 const FACE_MATS = {}, HAIR_MATS = {}, FACES = [], FING_GEO = {};
@@ -3698,7 +3905,7 @@ function endChapter() {
 function spawnAlly(name, o, x, z) {
   o.name = o.name || name;
   const h = humanoid(o); const a = { name, h, x, z, y: 0, yaw: Math.PI, state: 'idle', phase: 0, speed: 0, cd: rnd(0, 1), down: false, script: false, follow: o.follow };
-  h.root.position.set(x, 0, z); allies.push(a); return a;
+  h.wk = o.weapon || null; h.root.position.set(x, 0, z); allies.push(a); return a;
 }
 var deryaA;
 if (OX) {
@@ -4478,7 +4685,8 @@ if (TG) MH.update = dt => {
     if (!c.path && (near || c.talking > G.t)) c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * dt * 3;
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
     const busy = !near && !c.path ? c.busy : '';
-    c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : busy === 'train' ? (Math.sin(G.t * 3) > 0 ? 'strike' : 'idle') : 'idle', t: G.t + c.x, phase: c.wph || c.ph, speed: c.walk || 0, guard: busy === 'train' }), 6, dt);
+    const tr = busy === 'train' ? (G.t * .48) % 1 : 1; // a slow swing, the blow, the haul back
+    c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : tr < .4 ? 'windup' : tr < .57 ? 'strike' : 'idle', t: G.t + c.x, phase: c.wph || c.ph, speed: c.walk || 0, guard: busy === 'train', k: tr < .4 ? tr / .4 : (tr - .4) / .17, since: tr < 1 ? (tr - .57) * 2.1 : 9, h: c.h }), 6, dt);
     if (busy === 'fix' || busy === 'count') { c.h.parts.spine.rotation.x = .5; c.h.parts.rArm.rotation.x = -1.1 + Math.sin(G.t * 4) * .2; }
     if (busy === 'read') { c.h.parts.head.rotation.x = .45; c.h.parts.lArm.rotation.x = -1.2; c.h.parts.rArm.rotation.x = -1.2; }
     if (busy === 'kettle') { c.h.parts.rArm.rotation.x = -.9; }
@@ -5702,6 +5910,8 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
 // after a fight she checks her line: the next time she's still, that's the fidget she does first
 function mannerAfterFight() { MANNER.lineT = G.t; MANNER.fid = null; MANNER.next = .6; MANNER.lastFid = 'look'; MANNER.forceLine = true; }
 // ---------------------------------------------------------------- update: enemies, allies, crates, bolts
+// how a group shares the floor. space: metres between two people of ordinary size; push, pushMax: how briskly they make room; start, stop: how fast a walk builds and dies (per second)
+const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window.CROWD = CROWD;
 function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
 function updateEnemy(e, dt) {
   e.st += dt; e.cd -= dt; e.wake -= dt;
@@ -5786,7 +5996,11 @@ function updateEnemy(e, dt) {
   const wr = e.h.warn;
   if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(T.reach * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
   else wr.visible = false;
-  if (sp && e.y === 0) { moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
+  // people have weight: the walk builds and dies over a few steps' worth of milliseconds instead of switching on and off, which was a shiver at the edge of reach
+  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state);
+    if (off) e.mx = e.mz = 0; e.mx = (e.mx || 0) + (Math.sin(mvA) * sp - (e.mx || 0)) * k; e.mz = (e.mz || 0) + (Math.cos(mvA) * sp - (e.mz || 0)) * k;
+    if (!go) { if (sp && e.y === 0) moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
+    else if (e.mx * e.mx + e.mz * e.mz > .0025) moveCircle(e, e.mx * dt, e.mz * dt, .36 * (T.scale || 1)); }
   // acid: anyone knocked into a pool burns
   if (e.alive && e.y < .2 && POOLS.length && inPool(e.x, e.z)) { e.acidT = (e.acidT || 0) - dt; if (e.acidT <= 0) { e.acidT = .3; damageEnemy(e, T.poise ? 4 : 6, 0, 0, .4, 'acid'); spark(e.x, .3, e.z, 0xd8ff40, 6, 2);
     if (!G.acidQuip) { G.acidQuip = true; say('The acid doesn\'t care whose side anyone is on. I find that restful.'); } } }
@@ -5806,20 +6020,26 @@ function updateEnemy(e, dt) {
   // crates block the living
   if (e.alive && e.y < .5) for (const c of crates) { if (c.y > .5) continue; const cx = e.x - c.x, cz = e.z - c.z, r = c.s / 2 + .36; if (Math.abs(cx) < r && Math.abs(cz) < r) { if (r - Math.abs(cx) < r - Math.abs(cz)) moveCircle(e, Math.sign(cx) * (r - Math.abs(cx)), 0, .36); else moveCircle(e, 0, Math.sign(cz) * (r - Math.abs(cz)), .36); } }
   // separation
-  for (const o of enemies) { if (o === e || !o.alive || !e.alive) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz); if (od < .8 && od > .001) moveCircle(e, ox / od * (.8 - od) * .5, oz / od * (.8 - od) * .5, .36); }
+  if (e.alive) { let px = 0, pz = 0; const hold = e.state === 'windup' || e.state === 'strike' ? .25 : 1; /* nobody gets jostled out of a swing: the others make room */
+    for (const o of enemies) { if (o === e || !o.alive || o.y > 1) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), R = CROWD.space * ((T.scale || 1) + (o.T.scale || 1)) / 2; if (od < R && od > .001) { const f = (R - od) / od; px += ox * f; pz += oz * f; } }
+    const pl = Math.hypot(px, pz); if (pl > .02) { const m = Math.min(CROWD.push * pl, CROWD.pushMax) * hold * dt / pl; moveCircle(e, px * m, pz * m, .36); } }
   // render
   e.h.root.position.set(e.x, e.y, e.z); e.h.root.rotation.y = e.yaw; hpBar(e);
   e.h.shadow.position.y = .015 - e.y; e.h.shadow.material.opacity = .35 / (1 + e.y);
   if (e.state === 'down') { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, -1.5, 8, dt); e.h.tilt.position.y = damp(e.h.tilt.position.y, .2, 8, dt); }
   else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
   else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, 0, 8, dt); e.h.tilt.position.y = 0; }
-  const ps = e.state === 'idle' ? 'idle' : e.state === 'stagger' ? 'hit' : e.state;
-  e.h.pose(poseFor({ state: ps, t: G.t + e.x, phase: e.phase, speed: e.speed, guard: d < 4, k: 0 }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
+  if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
+  const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
+  const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
+  const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
+  if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
+  e.h.pose(poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
-  let sp = 0, state = 'idle';
-  if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0 }), 8, dt); return; }
+  let sp = 0, state = 'idle', k = 0;
+  if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0, h: a.h }), 8, dt); return; }
   if (a.script) { sp = 0; }
   else if (a.name === 'LEDGER' && G.quillDown && enc.hold2.done) { // stays with Quill
     const q = allies.find(x => x.name === 'QUILL'); const tx = q.x + .9, tz = q.z - .3, d = Math.hypot(tx - a.x, tz - a.z);
@@ -5833,15 +6053,15 @@ function updateAlly(a, dt) {
       if (a.cd <= 0) { const lv = HB ? crewLvl(a.name) : 1; a.cd = rnd(1.1, 1.7) - .1 * (lv - 1); a.swing = .3; damageEnemy(tgtE, 4 + 3 * (lv - 1), Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
     } else {
       const d = Math.hypot(tx - a.x, tz - a.z);
-      if (d > .4 && (inWalk(tx, tz, .3))) { const ang = Math.atan2(tx - a.x, tz - a.z); sp = Math.min(5.4, d * 2.5); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 8); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); }
+      a.go = d > (a.go ? .3 : .7); /* set off once she's really gone, then come all the way: no shuffling on the spot */ if (a.go && inWalk(tx, tz, .3)) { const ang = Math.atan2(tx - a.x, tz - a.z); sp = Math.min(5.4, d * 2.5); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 8); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); }
       else a.yaw += angDiff(a.yaw, player.yaw) * Math.min(1, dt * 3);
     }
-    a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) state = 'strike';
+    a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) { state = 'strike'; k = 1 - a.swing / .3; a.rec = 0; } else { a.rec = (a.rec ?? 9) + dt; if (tgtE && !G.zeroG && a.cd < .4) { state = 'windup'; k = 1 - a.cd / .4; } } // drawn back before it lands
   }
   // keep allies from passing closed doors: simple — they use inWalk too
   a.speed = damp(a.speed, sp, 8, dt); a.phase += dt * strideRate(a.speed);
   a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw;
-  a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k: 0 }), 12, dt);
+  a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k, since: a.rec, h: a.h }), 12, dt);
 }
 function updateCrates(dt) {
   for (const c of crates) {
@@ -6048,7 +6268,7 @@ function walkersTick(dt) {
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
-    w.h.pose(poseFor({ state: 'idle', t: G.t + w.x, phase: w.ph, speed: w.speed * 1.3 }), 8, dt);
+    w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt);
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
@@ -6816,7 +7036,7 @@ function meridianTick(dt) {
   MER.trailLine.material.opacity = B.state === 'fly' ? .6 : Math.max(0, MER.trailLine.material.opacity - dt * .4);
   for (const [i, h] of MER.kids.entries()) { const s = K[i]; s.speed = damp(s.speed, Math.abs((s.px ?? s.x) - s.x) / Math.max(dt, 1e-3), 6, dt); s.px = s.x; s.ph += dt * strideRate(s.speed);
     s.yaw = i === 0 ? Math.PI / 2 : -Math.PI / 2; h.root.position.set(s.x, 0, s.z); h.root.rotation.y = s.yaw;
-    h.pose(poseFor({ state: 'idle', t: G.t + i, phase: s.ph, speed: s.speed }), 8, dt); if (B.state === 'fly' || (i === 0 && B.state === 'hold' && B.t < .35)) { h.parts.rArm.rotation.x = -2.6; h.parts.head.rotation.x = -.7; } }
+    h.pose(poseFor({ state: 'idle', t: G.t + i, phase: s.ph, speed: s.speed, h }), 8, dt); if (B.state === 'fly' || (i === 0 && B.state === 'hold' && B.t < .35)) { h.parts.rArm.rotation.x = -2.6; h.parts.head.rotation.x = -.7; } }
   // ---- places worth seeing
   const near = (x, z, r) => Math.hypot(player.x - x, player.z - z) < r;
   if (!MER.seen.statue && near(-24, -150, 9)) { MER.seen.statue = 1; merSeen(); say('The Floor Gardens. They put me in bronze after the bearing.', 'The chin is wrong. Everyone tells me the chin is wrong, like I did it.', 'Pigeons would be worse. We didn\'t bring pigeons.'); }
@@ -7046,7 +7266,7 @@ function crowdTick(dt) {
     if (d > .3 && sp > 0) { const m = Math.min(d, sp * dt); c.x += dx / d * m; c.z += dz / d * m; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7); }
     else if (c.state === 'watch' || c.state === 'follow') c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * Math.min(1, dt * 4);
     c.speed = damp(c.speed, d > .3 ? sp : 0, 6, dt); c.ph += dt * strideRate(c.speed); c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
-    c.h.pose(poseFor({ state: 'idle', t: G.t + c.slot, phase: c.ph, speed: c.speed, guard: c.state === 'flee' }), 8, dt);
+    c.h.pose(poseFor({ state: 'idle', t: G.t + c.slot, phase: c.ph, speed: c.speed, guard: c.state === 'flee' && c.speed < .5, h: c.h }), 8, dt);
     if (c.state === 'watch' && c.speed < .3 && c.kid) { c.h.parts.rArm.rotation.x = -2.4 + Math.sin(G.t * 6 + c.slot) * .3; } // waving at the Commander
   }
 }
@@ -7098,6 +7318,7 @@ function familyInit(e) {
   if (e.type === 'warden') { e.family = 'warden'; if (!e.T.shield) { e.T = { ...e.T, shield: true }; leagueDress(e); if (e.shieldM && e.shieldM.material && e.shieldM.material.color) e.shieldM.material.color.setHex(0x2a3a50); } }
   else if (e.type === 'rival' && HB) e.family = 'thief';
   else if (MACHINES.test(e.type)) { e.family = 'machine'; e.T = { ...e.T, noFlinch: true }; }
+  castFor(e); // how this one stands, walks and swings (08d)
 }
 // movement for the families that move differently; null means "fight like anyone else"
 function familyMove(e, d, toP) {
