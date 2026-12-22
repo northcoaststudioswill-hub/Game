@@ -112,7 +112,7 @@ export class Moving {
     J.done = true; J.x = J.tx; J.z = J.tz; this.place(); if (n && g.lives) g.lives.release(n, 'moving');
     g.addFunds(two ? 90 : 60); g.audio.sfx('goal', this.obj.position);
     for (const q of who) { if (n) g.npcs.befriend(n.id, q.slot, 0.5); if (to) g.npcs.befriend(to.id, q.slot, 0.2); q.rec.journal.unshift({ day: g.state.day, text: `Carried ${n ? first(n) : 'a neighbour'}'s ${it.name} round to ${to ? first(to) : 'a friend'}'s.` }); q.anim.play('celebrate', 1.2); }
-    if (n) { n.anim.play('celebrate', 1.4); if (g.reactions) g.reactions.say(n, pick(THANKS).replace('{to}', to ? first(to) : 'they'), 4); g.npcs.remember(n.id, `${who.map((q) => q.name).join(' and ')} carried my ${it.name} to ${to ? first(to) : 'my friend'}'s`); }
+    if (n) { n.anim.play('celebrate', 1.4); if (g.reactions) g.reactions.say(n, pick(THANKS).replace('{to}', to ? first(to) : 'they'), 4); if (g.memory) g.memory.add(n.id, 'carry', who.map((q) => q.slot), { what: it.name }); g.npcs.remember(n.id, `${who.map((q) => q.name).join(' and ')} carried my ${it.name} to ${to ? first(to) : 'my friend'}'s`); }
     if (to && g.reactions && to.visible && Math.hypot(to.pos.x - J.tx, to.pos.z - J.tz) < 20) setTimeout(() => g.reactions.say(to, `For me? Oh, a ${it.name}! Thank you!`, 3.5), 1600);
     g.toast(null, `🛋️ Delivered! +◈${two ? 90 : 60}${two ? ' · teamwork' : ''}`);
     if (two && g.together) g.together.grow(50);

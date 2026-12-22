@@ -73,6 +73,7 @@ export class Chatter {
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
   end(c) {
+    if (this.g.squabbles && !c.rivals && c.t > 4) setTimeout(() => this.g.squabbles.parted(c.a, c.b), 900);
     if (this.g.bonds && c.t > 4) this.g.bonds.nudge(c.a.id, c.b.id, this.g.bonds.rivals(c.a.id, c.b.id) ? -1 : 1.2);
     if (this.g.lives) this.g.lives.chatted(c.a, c.b, c.t);
     for (const n of [c.a, c.b]) { n.chatWith = null; n.chatCool = 35 + Math.random() * 50; n.chatTalk = false; }
@@ -99,6 +100,7 @@ export class Chatter {
     for (const c of this.chats.slice()) {
       const { a, b } = c; c.t += dt;
       if (c.t > c.dur || a.talkingTo || b.talkingTo || !a.visible || !b.visible || a.loc !== b.loc || (a.loc !== 'world' && !(seated(a) && seated(b))) || dist(a.pos.x, a.pos.z, b.pos.x, b.pos.z) > 7 || (a.loc === 'world' && this.wet() && !(this.dry(a) && this.dry(b)))) { this.end(c); continue; }
+      if (g.squabbles && !c.rivals) g.squabbles.greet(c, dt); // old friends: a hug first
       // face each other; take turns talking
       if (!seated(a)) a.yaw = dampAngle(a.yaw, Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), 5, dt);
       if (!seated(b)) b.yaw = dampAngle(b.yaw, Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z), 5, dt);

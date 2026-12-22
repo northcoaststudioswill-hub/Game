@@ -4,6 +4,8 @@ import { holdProp, setFar } from '../gen/character.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 /** Could this resident come and play? Not if they're with you, talking, at a party, or needed at a fair. */
+/** They asked you themselves: they'll be there whatever else was on, unless they really can't. */
+export function keen(g, n) { return !!n && !n.away && !n.companion && !n.talkingTo && !(n.inside && g.players.some((p) => p && p.loc === n.loc)); }
 export function free(g, n, watch = false) {
   if (n.away || n.companion || n.talkingTo || n.eventDest || g.npcs.rec(n.id).employer) return false;
   if (n.inside && g.players.some((p) => p && p.loc === n.loc)) return false;
@@ -12,7 +14,7 @@ export function free(g, n, watch = false) {
 }
 function drop(g, n) {
   if (n.job && g.workdays) g.workdays.end(n, false); if (n.umb) g.npcs.umbrella(n, false);
-  n.inside = null; n.insideSeat = null; n.insideRole = null; n.insideSlot = null; n.chatWith = null; n.poi = null; n.errand = null; n.loc = 'world'; n.speed = 0;
+  n.eventDest = null; n.greet = null; n.chore = null; n.inside = null; n.insideSeat = null; n.insideRole = null; n.insideSlot = null; n.chatWith = null; n.poi = null; n.errand = null; n.loc = 'world'; n.speed = 0;
 }
 export function borrow(g, n) { drop(g, n); n.away = true; n.borrowed = true; n.anim.stopAction && n.anim.stopAction(); setFar(n.ch, false); return n; }
 /** Our borrowed resident's body, this frame (npcs.update hides everyone who's away, and runs before us). */

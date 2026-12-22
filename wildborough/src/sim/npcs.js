@@ -50,13 +50,13 @@ export class NPCs {
   save() { /* state is live in game.state.npcs */ }
   /** o.own: something that happened to them (not gossip); o.w ≥ 2: they'll still bring it up weeks later. */
   remember(id, text, o = {}) {
-    const r = this.rec(id), m = { day: this.game.state.day, text }; if (o.own) m.own = true; if (o.w) m.w = o.w;
+    const r = this.rec(id), m = { day: this.game.state.day, text }; if (o.own) m.own = true; if (o.w) m.w = o.w; if (o.heard) m.heard = true;
     r.memories.unshift(m); r.memories.length = Math.min(6, r.memories.length);
     if ((o.w || 0) >= 2) { const K = r.keep || (r.keep = []); K.unshift({ ...m, said: 0 }); if (K.length > 12) K.length = 12; }
   }
   /** An older memory worth bringing up again (a week or more ago, not mentioned recently). */
   keepsake(id) { const r = this.rec(id), day = this.game.state.day, K = (r.keep || []).filter((m) => day - m.day >= 7 && day - (m.saidDay || -99) >= 10); return K.length ? K[Math.floor(Math.random() * K.length)] : null; }
-  rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text); }
+  rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text, { heard: true }); }
   befriend(id, slot, amt) { const r = this.rec(id), pl = this.game.players[slot]; if (amt > 0 && pl && this.game.kitchen && this.game.kitchen.has(pl, 'charm')) amt *= 2; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'charm')) amt *= 1.25; if (amt > 0 && pl && this.game.skills && this.game.skills.has(pl, 'warm')) amt *= 1.1; if (amt > 0 && this.game.standing) amt *= this.game.standing.friendMult(); if (amt > 0 && this.game.projects && this.game.projects.isBuilt('gardens')) amt *= 1.1; const before = r.friendship[slot] || 0; r.friendship[slot] = clamp(before + amt, 0, 10); if (this.game.friends && amt > 0) this.game.friends.levelUp(id, slot, before, r.friendship[slot]); }
   scheduleEntry(n) {
     const h = this.game.state.hour, sch = n.def.schedule;

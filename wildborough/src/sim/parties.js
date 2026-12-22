@@ -357,7 +357,7 @@ export class Parties {
     g.log && g.log(`${P.T.name} at ${g.houses.name(P.loc)}: ${stars} stars.`);
     if (g.cozy) g.cozy.tick('party');
     if (g.bonds) for (const a of P.guests) for (const b of P.guests) if (a.id < b.id && !g.friends.isVisitor(a.id) && !g.friends.isVisitor(b.id)) g.bonds.nudge(a.id, b.id, 1 + stars * 1.5, 'a party');
-    g.bus.emit('partyDone', { stars, loc: P.loc, ids: P.guests.map((x) => x.id) });
+    g.bus.emit('partyDone', { name: P.T.name, stars, loc: P.loc, ids: P.guests.map((x) => x.id) });
   }
   // ------------------------------------------------------------ HUD
   hud(p) {

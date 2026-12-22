@@ -93,7 +93,7 @@ export class RoadLife {
         continue;
       }
       if (spam && !scolded && d < 12) { // leaning on it
-        scolded = true; n.anim.play('hips', 1.4); n.ch.face.expression = 'angry'; n.exprT = 1.8; Rx.say(n, pick(SPAM).replace('{p}', p.name));
+        if (g.memory) g.memory.add(n.id, 'honk', [p.slot]); scolded = true; n.anim.play('hips', 1.4); n.ch.face.expression = 'angry'; n.exprT = 1.8; Rx.say(n, pick(SPAM).replace('{p}', p.name));
         const day = g.state.day; if (this.spamDay[p.slot] !== day) { this.spamDay[p.slot] = day; g.npcs.befriend(n.id, p.slot, -0.03); }
         continue;
       }

@@ -74,7 +74,7 @@ export class Reactions {
       if (n.eventDest && n.eventDest.react) { n.dest = n.eventDest; if (n.companion && n.boost < 1.5) n.boost = 1.8; } // companions too (their outing steers them otherwise)
       if (n.sayT > 0) {
         n.sayT -= dt; if (n.sayT <= 0 || !n.visible) n.say.visible = false;
-        else n.say.visible = true; // hidden per view in perView() when a camera is right up against them
+        else n.say.visible = true; if (n.lifeB) n.lifeB.position.y = n.sayT > 0 ? 2.98 : 2.3; // (an emoji floats above the words) hidden per view in perView() when a camera is right up against them
       }
       if (n.dodge) { // hop clear of a car
         n.dodge.t -= dt; n.pos.x += n.dodge.x * dt; n.pos.z += n.dodge.z * dt; g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, 'world');
@@ -226,7 +226,8 @@ export class Reactions {
         const tod = h < 5 || h >= 22 ? 'late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
         let line;
         const heard = g.lives && g.lives.heardLine(n, p); // word gets round
-        if (heard) line = heard;
+        const mem = !heard && g.memory && (g.memory.hello(n, p) || (two && g.memory.hello(n, two)));
+        if (heard) line = heard; else if (mem) line = mem;
         else if (two && g.together) line = g.together.pairHello(n, p, two);
         else if (two) line = pick(['Hello, you two!', `Hi ${p.name}, hi ${two.name}!`]);
         else if (tod === 'late') line = pick(['Up late, aren\'t you?', 'Can\'t sleep either?', 'Lovely night for it.']);
@@ -275,7 +276,7 @@ export class Reactions {
         w.gone = true; n.anim.stopAction('dance');
         if (w.on && w.t > 5 && p.emote !== 'dance') {
           n.anim.play('celebrate', 1.4); n.ch.face.expression = 'laugh'; n.exprT = 1.6; this.say(n, pick(['Bravo! 👏', 'That was fun!', 'Again sometime!', 'Phew!']));
-          const R = this.rx(n), day = g.state.day; if (R.danceDay !== day) { R.danceDay = day; g.npcs.befriend(n.id, p.slot, 0.2); g.npcs.remember(n.id, `${p.name} got the whole street dancing`); (this.thanks || (this.thanks = {}))[p.slot] = [...((this.thanks || {})[p.slot] || []), first(n)]; }
+          const R = this.rx(n), day = g.state.day; if (R.danceDay !== day) { if (g.memory) g.memory.add(n.id, 'dance', [p.slot]); R.danceDay = day; g.npcs.befriend(n.id, p.slot, 0.2); g.npcs.remember(n.id, `${p.name} got the whole street dancing`); (this.thanks || (this.thanks = {}))[p.slot] = [...((this.thanks || {})[p.slot] || []), first(n)]; }
           setTimeout(() => this.release(n), 1600);
         } else this.release(n);
         continue;
@@ -316,7 +317,7 @@ export class Reactions {
         p.helped = n; p.koT = 1.1;
         const R = this.rx(n), day = g.state.day;
         setTimeout(() => this.release(n), 2400);
-        if (R.helpDay !== day) { R.helpDay = day; g.npcs.befriend(n.id, p.slot, 0.25); g.npcs.remember(n.id, `I helped ${p.name} up when they took a tumble`); }
+        if (R.helpDay !== day) { if (g.memory) g.memory.add(n.id, 'up', [p.slot]); R.helpDay = day; g.npcs.befriend(n.id, p.slot, 0.25); g.npcs.remember(n.id, `I helped ${p.name} up when they took a tumble`); }
       }
     }
     this.helpers = this.helpers.filter((w) => !w.gone);

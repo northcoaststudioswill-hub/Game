@@ -23,6 +23,9 @@ const hyp = Math.hypot, TAU = Math.PI * 2, CLOSE = 14, OPEN = 18; // early closi
 const MACHINE = [31.5, 32.5], PATCH = [-12.5, 49.5]; // where Kit builds, and where the pumpkin grows
 const WORDS = { pour: 'giving the plants a drink', sweep: 'sweeping up', write: 'making a note or two' };
 
+/** "the flying machine", "my flying machine", but just "counting every nest". */
+const the = (name, w = 'the') => (/^\w+ing /.test(name) ? name : `${w} ${name}`);
+
 export class Workdays {
   constructor(game) {
     this.game = game; this.t = 0; this.taken = new Map(); this.cache = {}; this.marks = {};
@@ -49,17 +52,17 @@ export class Workdays {
   finish(n, r, d) {
     const g = this.game, own = !GOALS[n.id], text = own ? `${firstName(n.def)} ${d.done}` : d.done; r.end = g.state.day;
     if (g.chronicle) g.chronicle.note('🏅', text);
-    g.npcs.remember(n.id, `I finished my ${d.name}`, { own: true }); g.npcs.rememberAll(text.charAt(0).toLowerCase() === 't' ? text.charAt(0).toLowerCase() + text.slice(1) : text, (o) => o.id !== n.id && Math.random() < 0.3);
-    if (g.lives) { g.lives.lift(n.id, 0.3, `I finally finished my ${d.name}`, d.then); g.lives.friendsOf(n.id, 0.05, `${firstName(n.def)} finished that ${d.name}`); }
+    g.npcs.remember(n.id, `I finished ${the(d.name, 'my')}`, { own: true }); g.npcs.rememberAll(text.charAt(0).toLowerCase() === 't' ? text.charAt(0).toLowerCase() + text.slice(1) : text, (o) => o.id !== n.id && Math.random() < 0.3);
+    if (g.lives) { g.lives.lift(n.id, 0.3, `I finally finished ${the(d.name, 'my')}`, d.then); g.lives.friendsOf(n.id, 0.05, `${firstName(n.def)} finished ${the(d.name, 'that')}`); }
     if (d.seen === 'machine') this.flight = { day: g.state.day, n };
   }
   /** "How's the … coming along?" for the talk menu. */
   option(p, n) {
     const { r, d, done } = this.goal(n.id), day = this.game.state.day; if (r.asked[p.slot] === day) return null;
-    return { label: done ? `🏅 Ask about the ${d.name}` : `💭 How's the ${d.name} coming along?`, fn: () => {
+    return { label: done ? `🏅 Ask about ${the(d.name)}` : `💭 How's ${the(d.name)} coming along?`, fn: () => {
       const g = this.game; r.asked[p.slot] = day; n.talkLine = 3; n.anim.play(done ? 'celebrate' : 'gesture', 1.4); n.ch.face.expression = 'happy'; n.exprT = 2;
       const kind = !done && r.help !== day; if (kind) r.help = day;
-      g.npcs.befriend(n.id, p.slot, 0.2); if (g.lives) g.lives.lift(n.id, 0.05, kind ? `${p.name} asked after my ${d.name}` : undefined);
+      g.npcs.befriend(n.id, p.slot, 0.2); if (g.lives) g.lives.lift(n.id, 0.05, kind ? `${p.name} asked after ${the(d.name, 'my')}` : undefined);
       p.dialog.text = done ? d.then : `${d.steps[Math.min(r.s, d.steps.length - 1)]} ${kind ? pick(['It helps, being asked.', 'Thank you for asking. I\'ll do a bit extra tonight.', 'Nobody ever asks! I\'ll get on with it.']) : 'You two are good to me.'}`;
       g.dialogue.npcOptions(p);
     } };
@@ -73,7 +76,7 @@ export class Workdays {
   /** Something to tell a neighbour about their own project or someone else's. */
   news(a) {
     const o = Math.random() < 0.5 ? a : pick(this.game.npcs.list), { r, d, done } = this.goal(o.id); if (done && this.game.state.day - r.end > 3) return null;
-    const nm = firstName(o.def), t = [['💭', '🛠️', '✨'], () => (o === a ? (done ? d.then : d.steps[r.s]) : done ? `${GOALS[o.id] ? d.done : `${nm} ${d.done}`}!` : pick([`How's ${nm} getting on with the ${d.name}?`, `${nm} was up half the night over the ${d.name}.`]))];
+    const nm = firstName(o.def), t = [['💭', '🛠️', '✨'], () => (o === a ? (done ? d.then : d.steps[r.s]) : done ? `${GOALS[o.id] ? d.done : `${nm} ${d.done}`}!` : pick([`How's ${nm} getting on with ${the(d.name)}?`, `${nm} was up half the night over ${the(d.name)}.`]))];
     return t;
   }
   // ------------------------------------------------------------------ things you can watch grow

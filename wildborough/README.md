@@ -1055,3 +1055,20 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
 * Sharing one screen: two score cards no longer draw on top of each other.
 * Tests: `t53.mjs`, `raceaudit.mjs`, `ladderaudit.mjs`.
 
+## Round 53: friendships and memory (Dec 2026)
+
+* **They remember you** (`src/sim/memory.js`). Each resident keeps up to 24 memories of things they did with each of you: races, matches,
+  suppers, parties, outings, gifts, favours, promises kept and forgotten, and mischief (bumping, honking, near misses). They bring them up in
+  conversation and call them out as you pass, days or weeks later, and always to whoever was there. Until now a resident kept six
+  one-line notes and only ever mentioned the newest, once, within a day.
+* **"Remember when…"** in any conversation picks one to talk over. If you were both there and both nearby, it warms them to you both.
+  Mischief can be apologised for. Friend cards count what you've done together.
+* **Promises.** Look into someone's request and you've said you'll see what you can do. They notice either way.
+* **Squabbles** (`src/sim/squabbles.js`). Every few days two residents stop speaking over something daft. They huff and turn their backs. Hear
+  both sides, then find the right thing to say; one of you with each settles it at once. They make up in the street with a hug and end up
+  better friends. Left alone, it blows over in three days. This replaces overnight falling-outs that could turn into lasting feuds.
+* **Friends** hug when they meet, once a day, and sometimes walk along together afterwards.
+* **Asking you along** (`src/sim/invites.js`): to a race, a doubles match, supper at theirs or a night at the inn, that same day. If they ask,
+  they turn up. It's on the map tab, and nobody minds if you can't.
+* Tests: `t54.mjs`, `memoryaudit.mjs`.
+

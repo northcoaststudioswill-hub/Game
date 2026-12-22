@@ -13,7 +13,7 @@ export const BOND_NAMES = [[-1000, 'not speaking'], [-60, 'rivals'], [-25, 'fros
 export class Bonds {
   constructor(game) { this.game = game; game.bus.on('newDay', () => this.overnight()); }
   /** Life goes on when you're not looking: housemates and workmates warm to each other, a few pairs natter in the
-   *  street somewhere, and now and then two acquaintances have a falling-out over something silly. */
+   *  street somewhere. */
   overnight() {
     const g = this.game, ids = Object.keys(NPC_BY_ID).filter((id) => g.npcs && g.npcs.byId[id]);
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
@@ -21,8 +21,7 @@ export class Bonds {
       if (A.home === B.home || A.work === B.work) this.nudge(ids[i], ids[j], 0.6);
     }
     for (let k = 0; k < 3; k++) { const a = ids[Math.floor(Math.random() * ids.length)], b = ids[Math.floor(Math.random() * ids.length)]; if (a !== b && !this.rivals(a, b)) this.nudge(a, b, 1.5); }
-    if (Math.random() < 0.06) { const a = ids[Math.floor(Math.random() * ids.length)], b = ids[Math.floor(Math.random() * ids.length)], v = this.get(a, b);
-      if (a !== b && v > -5 && v < 30) this.nudge(a, b, -(30 + v), ['a parking space', 'the last pastry', 'whose turn it was', 'a borrowed ladder', 'the fishing spot', 'a noisy cockerel'][Math.floor(Math.random() * 6)]); }
+    // (falling out over silly things: sim/squabbles.js, where it can be mended)
   }
   get data() { const st = this.game.state; return st.bonds || (st.bonds = {}); }
   key(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
@@ -35,7 +34,7 @@ export class Bonds {
   get(a, b) { if (a === b) return 100; const D = this.data, k = this.key(a, b); return D[k] !== undefined ? D[k] : this.base(a, b); }
   name(v) { let n = BOND_NAMES[0][1]; for (const [t, s] of BOND_NAMES) if (v >= t) n = s; return n; }
   label(a, b) { return this.name(this.get(a, b)); }
-  rivals(a, b) { return this.get(a, b) < -25; }
+  rivals(a, b) { return this.get(a, b) < -25 || !!(this.game.squabbles && this.game.squabbles.on(a, b)); }
   /** Move how a and b get on. Crossing a line (rivals → frosty, acquaintances → friends…) is news. */
   nudge(a, b, n, why) {
     if (!NPC_BY_ID[a] || !NPC_BY_ID[b] || a === b) return;

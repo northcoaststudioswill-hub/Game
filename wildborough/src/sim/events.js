@@ -74,7 +74,7 @@ export class WorldEvents {
     // off they go: a toot, and away down the road
     g.world.col.remove(b.col); this.breakdown = null; b.smoke.visible = false; b.leaving = 0; this.driveOff = b; const o = g.npcs.byId[b.npc];
     if (o && g.reactions && o.visible && dist(o.pos.x, o.pos.z, b.x, b.z) < 12) { g.reactions.say(o, pick(Math.random, ['You marvel! You absolute marvel!', 'It\'s purring! Listen to it!', 'I owe you a cake.']), 3.4); o.anim.play('celebrate', 1.8); o.ch.face.expression = 'laugh'; o.exprT = 3; }
-    g.addFunds(b.reward, `${b.owner}'s thanks`); g.npcs.befriend(b.npc, p.slot, 2); g.npcs.remember(b.npc, `${p.name} fixed my car on the roadside`);
+    g.addFunds(b.reward, `${b.owner}'s thanks`); g.npcs.befriend(b.npc, p.slot, 2); if (g.memory) g.memory.add(b.npc, 'car', [p.slot]); g.npcs.remember(b.npc, `${p.name} fixed my car on the roadside`);
     p.rec.xp.steward += 4; g.state.stats.repairs = (g.state.stats.repairs || 0) + 1;
     g.share(p, `${p.name} repaired ${b.owner}'s car.`);
     if (g.state.businesses.repair && g.state.businesses.repair.open) g.state.businesses.repair.reputation += 3;

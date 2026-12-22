@@ -11,7 +11,7 @@ import { part, group, roundedBox, cyl, sphere, torus } from '../gen/geo.js';
 import { createProp } from '../gen/props.js';
 import { clamp, wrapAngle, fmtMoney } from '../core/util.js';
 import { firstName } from '../core/names.js';
-import { Crowd, free, borrow, show, giveBack } from './crowd.js';
+import { Crowd, free, keen, borrow, show, giveBack } from './crowd.js';
 
 const hyp = Math.hypot, PI = Math.PI, pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a);
 const STEP = 2, LANE = 1.6, TURN = 4.4, OPEN = [8, 21.5], nth = (n) => ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][n];
@@ -23,7 +23,7 @@ export const COURSES = {
   long: { name: 'The Long Coast', icon: '🌊', say: 'The whole beach road and back. Bring a sandwich.', pay: 130, lead: 40, pts: () => [...WEST(), ...cut(ROADS.harbor, (q) => q[1] < 86), ...ROADS.coast] },
 };
 // how each of them drives: pace and corner (1 = as fast as it goes), wob (how much they wander), slip (lapses a minute), start, ace
-const RIVALS = {
+export const RIVALS = {
   dash: { pace: 1, corner: 1.02, wob: 0.1, slip: 0.4, start: 0.9, ace: true, on: ['car', 'scooter'], say: ['Try to keep up!', 'Blink and you\'ll miss me.'], win: 'Told you. Best of three?', lose: 'You BEAT me? Again. Right now.' },
   pim: { pace: 1, corner: 1.06, wob: 0.15, slip: 0.5, start: 1, ace: true, on: ['scooter'], say: ['Express delivery!', 'Neither rain nor you!'], win: 'Signed, sealed, delivered!', lose: 'You should do my round!' },
   oona: { pace: 0.93, corner: 0.86, wob: 0.1, slip: 0.6, start: 0.6, on: ['car', 'scooter'], say: ['I tuned this myself.', 'Listen to that engine.'], win: 'It\'s all in the carburettor.', lose: 'Fine. I\'ll look at your engine.' },
@@ -90,7 +90,7 @@ export class Racing {
     for (const p of players) { if (g.emotes) g.emotes.stop(p); if (p.mode === 'vehicle') V.exit(p); }
     const R = this.race = { id, cls, C, t: -4.4, state: 'grid', racers: [], out: 0, meshes: [], beep: 4 }, taken = [];
     // who turns up: always one of the quick ones if they're about, and whoever else fancies it
-    const pool = Object.keys(RIVALS).filter((k) => RIVALS[k].on.includes(cls) && g.npcs.byId[k] && free(g, g.npcs.byId[k])).sort(() => Math.random() - 0.5), ace = pool.find((k) => RIVALS[k].ace), who = [ace, ...pool.filter((k) => !RIVALS[k].ace)].filter(Boolean).slice(0, 5 - players.length);
+    const pool = Object.keys(RIVALS).filter((k) => RIVALS[k].on.includes(cls) && g.npcs.byId[k] && free(g, g.npcs.byId[k])).sort(() => Math.random() - 0.5), ace = pool.find((k) => RIVALS[k].ace), al = g.invites && g.state.invites && g.state.invites.along, dare = al && al.kind === 'race' && al.day === g.state.day && RIVALS[al.npc].on.includes(cls) && keen(g, g.npcs.byId[al.npc]) ? al.npc : null, who = [...new Set([ace, dare, ...pool.filter((k) => !RIVALS[k].ace)])].filter(Boolean).slice(0, 5 - players.length);
     // the grid: the quick ones at the back
     const order = [...rev(who), ...players]; order.splice(1, 0, ...order.splice(order.length - players.length, players.length)); // you start on the second row
     order.forEach((o, k) => {
@@ -210,7 +210,7 @@ export class Racing {
     }
     const sum = pays.reduce((a, b) => a + b, 0); if (sum) g.state.funds += sum; if (best <= 3) D.paid[R.id] = g.state.day; if (best === 1) D.wins++; if (!D.place[key] || best < D.place[key]) D.place[key] = best;
     const foe = R.table.find((r) => r.n && r.T.ace) || R.table.find((r) => r.n); if (foe && foe.place > best) this.say(foe, foe.T.lose); if (fin.length > 1 && g.together) g.together.grow(20); if (g.cozy) g.cozy.tick('race');
-    g.bus.emit('raceRun', { id: R.id, name: COURSES[R.id].name, place: best, winner: R.table[0] }); g.log && g.log(`${COURSES[R.id].name}: ${R.table.slice(0, 3).map((r) => r.name).join(', ')}.`);
+    g.bus.emit('raceRun', { id: R.id, name: COURSES[R.id].name, place: best, winner: R.table[0], racers: R.racers }); g.log && g.log(`${COURSES[R.id].name}: ${R.table.slice(0, 3).map((r) => r.name).join(', ')}.`);
   }
   /** Everyone climbs down. Machines nobody owns are wheeled away once you're not looking. */
   finish() {

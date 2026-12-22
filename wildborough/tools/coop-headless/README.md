@@ -234,3 +234,8 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `raceaudit.mjs lay`: every road clear of posts, water and steps. `raceaudit.mjs coast2 car 0.7 5`: runs races and prints who came where, and anyone left behind afterwards.
 - `ladderaudit.mjs tennis 2 0.6`: wins per rung.
 - `t53.mjs`: races and ladders end to end.
+
+## Round 53: friendships and memory
+
+- `memoryaudit.mjs 56`: weeks of ordinary life; prints how many conversations open with something shared, how old it is, how often lines repeat, and how many squabbles come and go.
+- `t54.mjs`: memories, promises, squabbles, hugs, walks and being asked along.

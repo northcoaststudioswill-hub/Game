@@ -73,7 +73,7 @@ export class Evenings {
       this.welcomed[p.slot] = true;
       for (const n of here) { g.npcs.befriend(n.id, p.slot, 0.15); if (g.lives) g.lives.lift(n.id, 0.04); }
       g.toast(p, `🔥 An evening by the fire with ${here.map((n) => firstName(n.def)).join(', ')}. Friendship +`);
-      if (g.lives) for (const n of here) g.npcs.remember(n.id, `${p.name} joined us round the bonfire`);
+      if (g.lives) for (const n of here) if (g.memory) g.memory.add(n.id, 'fire', [p.slot]); if (g.lives) for (const n of here) g.npcs.remember(n.id, `${p.name} joined us round the bonfire`);
     }
     p.yaw = Math.atan2(this.spot.x - p.pos.x, this.spot.z - p.pos.z);
   }

@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { fmtMoney } from '../core/util.js';
 import { firstName } from '../core/names.js';
 
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const first = firstName;
 const FORAGE = ['mushroom', 'herb', 'wildflower', 'seashell', 'berries', 'glowcap', 'seaglass', 'feather', 'blossom', 'pearl', 'chestnut', 'frostberry', 'clover'];
@@ -153,7 +154,7 @@ export class Asks {
   morning() {
     const g = this.game, D = this.data, day = g.state.day; if (D.day === day) return; D.day = day;
     // old requests lapse
-    for (const a of D.list.filter((x) => day > x.until)) { if (g.npcs) g.npcs.remember(a.npc, 'nobody had time to help me with my little errand – never mind', { own: true }); }
+    for (const a of D.list.filter((x) => day > x.until)) { if (a.by !== undefined && g.memory) { g.memory.add(a.npc, 'broke', [a.by], { what: cap(g.memory.favour(a)) }); if (g.lives) g.lives.lift(a.npc, -0.04, 'somebody forgot about me'); } else if (g.npcs) g.npcs.remember(a.npc, 'nobody had time to help me with my little errand – never mind', { own: true }); }
     D.list = D.list.filter((x) => day <= x.until);
     const want = g.standing ? g.standing.asksPerDay() : 1, room = Math.max(0, Math.min(want, 4 - D.list.length));
     const free = NPCS.filter((d) => !this.of(d.id) && g.npcs.byId[d.id] && !g.npcs.rec(d.id).employer).sort(() => Math.random() - 0.5);
@@ -196,11 +197,11 @@ export class Asks {
     if (a.kind === 'split') return { label: `🧺 (Delivering: ${this.need(a)})`, fn: () => { p.dialog.text = 'Any luck?'; } };
     if (a.kind === 'fetch' && !a.carrying) return { label: `🧺 ${this.need(a)}`, fn: () => { p.dialog.text = a.text; } };
     if (a.kind === 'both' && !this.have(p, a)) return { label: `🧺 ${this.need(a)}`, fn: () => { p.dialog.text = `${a.text} (Bring your partner – I need both of you here.)`; } };
-    if (a.kind === 'deliver' && !a.carrying) return { label: `🧺 ${a.text.replace(/\?$/, '')} – sure`, fn: () => { a.carrying = true; p.dialog.text = `Thank you! ${first(a.to)} should be ${pick(['in town', 'around somewhere', 'easy to find'])}.`; g.toast(p, `📦 You're carrying ${a.thing} for ${first(a.to)}.`); done && done(); } };
+    if (a.kind === 'deliver' && !a.carrying) return { label: `🧺 ${a.text.replace(/\?$/, '')} – sure`, fn: () => { a.carrying = true; a.by = p.slot; p.dialog.text = `Thank you! ${first(a.to)} should be ${pick(['in town', 'around somewhere', 'easy to find'])}.`; g.toast(p, `📦 You're carrying ${a.thing} for ${first(a.to)}.`); done && done(); } };
     if (a.kind === 'deliver') return { label: `🧺 (Taking ${a.thing} to ${first(a.to)})`, fn: () => { p.dialog.text = `Did you find ${first(a.to)}? No rush.`; } };
     if (a.kind === 'meet') return { label: `🧺 ${this.need(a)}`, fn: () => { p.dialog.text = a.text; } };
     const ok = this.have(p, a);
-    return { label: `🧺 ${ok ? 'Here you go' : 'Your request'}: ${this.need(a)}`, fn: () => { if (!ok) { p.dialog.text = `${a.text} (${this.need(a)} · ${fmtMoney(a.pay)} · ${a.until - this.game.state.day > 0 ? `${a.until - this.game.state.day + 1} days left` : 'today\'s the last day'})`; return; } this.complete(p, a); done && done(); } };
+    return { label: `🧺 ${ok ? 'Here you go' : 'Your request'}: ${this.need(a)}`, fn: () => { if (!ok) { if (a.by === undefined && a.until > this.game.state.day - 1) { a.by = p.slot; g.toast(p, `🤝 You told ${first(a.npc)} you'd see what you can do.`); } p.dialog.text = `${a.text} (${this.need(a)} · ${fmtMoney(a.pay)} · ${a.until - this.game.state.day > 0 ? `${a.until - this.game.state.day + 1} days left` : 'today\'s the last day'})`; return; } this.complete(p, a); done && done(); } };
   }
   complete(p, a, recv) {
     const g = this.game, D = this.data, n = g.npcs.byId[a.npc];

@@ -186,7 +186,7 @@ export class Friends {
         q.rec.journal.unshift({ day: g.state.day, text: `${O.name} with ${first(n.def.name)} and ${p.name}.` });
         g.banner(q, `${O.icon} ${first(n.def.name)}`, `${pick(Math.random, ['Thanks for coming along too!', 'The more the merrier.', 'That was even better with the both of you.'])} ${hearts(this.f(n.id, q.slot))}`);
       }
-      g.npcs.remember(n.id, q ? `${p.name}, ${q.name} and I went out: ${O.name.toLowerCase()}` : `${p.name} and I went out: ${O.name.toLowerCase()}`);
+      if (g.memory) g.memory.add(n.id, 'outing', q ? [p.slot, q.slot] : [p.slot], { what: O.name.toLowerCase() }); g.npcs.remember(n.id, q ? `${p.name}, ${q.name} and I went out: ${O.name.toLowerCase()}` : `${p.name} and I went out: ${O.name.toLowerCase()}`);
       g.banner(p, `${O.icon} ${first(n.def.name)}`, `${pick(Math.random, ['What a lovely time.', 'We should do that again.', 'I needed that. Thank you.'])} ${hearts(this.f(n.id, p.slot))}`);
       p.rec.journal.unshift({ day: g.state.day, text: `${O.name} with ${first(n.def.name)}.` });
       if (g.cozy) g.cozy.tick('hangout');
@@ -258,7 +258,7 @@ export class Friends {
       const talks = [...new Set([...K.ints, ...(lv >= 4 ? n.interests : [])])];
       const where = lv >= 3 && N ? (N.visible ? (N.loc === 'world' ? `Out and about (${Math.round(Math.hypot(N.pos.x - p.pos.x, N.pos.z - p.pos.z))} m)` : `Indoors: ${N.loc}`) : 'At home') : '';
       rows.push({ label: `${LEVELS[lv][2]} ${first(n.name)} ${hearts(f)}`, right: LEVELS[lv][1],
-        sub: [n.role, lv >= 2 && g.bonds ? g.bonds.summary(n.id) : '', bd ? `Birthday ${MONTHS[bd[0]]} ${bd[1]}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
+        sub: [n.role, lv >= 2 && g.bonds ? g.bonds.summary(n.id) : '', g.memory && p ? g.memory.summary(n.id, p.slot) : '', bd ? `Birthday ${MONTHS[bd[0]]} ${bd[1]}` : '', loves.length ? `Loves ${loves.slice(0, 3).join(', ')}` : '', talks.length ? `Talks about ${talks.slice(0, 3).join(', ')}` : (lv < 4 ? 'Spend time together to learn more' : ''), where].filter(Boolean).join(' · '),
         fn: () => { if (lv >= 3 && N && N.visible && N.loc === 'world') { p.rec.pin = { x: N.pos.x, z: N.pos.z, name: first(n.name) }; g.toast(p, `📍 ${first(n.name)} pinned on your compass.`); } else g.toast(p, lv < 3 ? `Become friends with ${first(n.name)} to see where they are.` : `${first(n.name)} is indoors right now.`); } });
     });
     const met = this.vis.filter((v) => (d.visitors[v.id] || {}).met);

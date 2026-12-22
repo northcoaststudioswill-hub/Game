@@ -47,7 +47,7 @@ export class Homelife {
     p.vel.set(0, 0, 0); p.holdFor('bowl', 3.4); p.anim.play('sip', 3.2); g.audio.sfx('pickup', p.pos); if (p.heal) p.heal(20);
     for (const n of here) { g.npcs.befriend(n.id, p.slot, 0.2); if (g.lives) g.lives.lift(n.id, 0.03); } const h = pick(here.filter((n) => n.insideRole === 'host').concat(here)); if (h && g.reactions) g.reactions.say(h, pick(['There\'s more! There\'s always more.', 'Too much pepper? Be honest. No, don\'t.', 'It\'s my gran\'s. She\'d have liked you.', 'Take the good spoon.']), 3.2);
     if (o && o.loc === id && this.ate(o, id) && this.lastAte !== undefined && this.t - this.lastAte < 25) { g.toast(null, `🍲 Supper at ${this.room(id).def.name}, all round one pot.`, 'big'); if (g.together) g.together.grow(35); } else g.toast(p, '🍲 Hot, a bit lumpy, and exactly right.');
-    this.lastAte = this.t; if (h) g.npcs.remember(h.id, `${p.name} had supper with us`, { w: 2 });
+    this.lastAte = this.t; if (g.memory) for (const n of here) if (n.insideRole === 'host') g.memory.add(n.id, 'supper', [p.slot]); g.bus.emit('supper', { p, id }); if (h) g.npcs.remember(h.id, `${p.name} had supper with us`, { w: 2 });
   }
   /** Is this someone we look after: in a room with one of you, with nothing else claiming them? */
   can(n) { return n.visible && !!n.inside && n.inside === n.loc && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !!n.insideRole && this.game.players.some((p) => p && p.loc === n.loc); }

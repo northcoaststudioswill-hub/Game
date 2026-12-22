@@ -13,7 +13,7 @@ import { M } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, torus } from '../gen/geo.js';
 import { clamp, dampAngle, fmtMoney } from '../core/util.js';
 import { firstName } from '../core/names.js';
-import { Crowd, free, borrow, show, giveBack } from './crowd.js';
+import { Crowd, free, keen, borrow, show, giveBack } from './crowd.js';
 
 // the ladder: who, what they call themselves, how good they are (0 gentle, 1 ace) and what they say about it
 export const LADDER = {
@@ -111,6 +111,7 @@ export class Court {
     const q = g.partnerOf && g.partnerOf(p), ok = (o) => o && o.loc === 'world' && o.mode === 'foot' && !o.dialog && !o.menuOpen && !o.court && !(g.park && g.park.golf && g.park.golf.rounds[o.slot]) && !o.fishing && !o.carry && !o.benchAt && !o.photo && Math.hypot(o.pos.x - c.x, o.pos.z - c.z) < 40, near = ok(q);
     const d = this.data, w = d.wins[this.id] || 0, L = LADDER[this.id], rung = Math.min(d.rung[this.id] || 0, L.length), T = L[Math.min(rung, L.length - 1)], who = T.who.map((id) => g.npcs.byId[id]), here = who.every((n) => n && free(g, n)), team = () => { const o = g.partnerOf && g.partnerOf(p); return ok(o) ? [p, o] : [p]; };
     const opts = [{ label: `🪜 ${rung >= L.length ? 'Defend the top' : `Ladder ${rung + 1}/${L.length}`} · ${T.name}`, hint: here ? `Doubles: ${near ? `you and ${q.name}` : `you and ${c.opp}`} against ${who.map((n) => firstName(n.def)).join(' and ')}. Win for ${fmtMoney(this.pay(rung))}.` : `${who.map((n) => firstName(n.def)).join(' and ')} can't both make it just now. Try later.`, disabled: !here, fn: () => { g.dialogue.close(p); this.ladder(team(), Math.min(rung, L.length - 1)); } }];
+    const al = g.state.invites && g.state.invites.along; if (al && al.kind === 'match' && al.court === this.id && al.day === g.state.day) { const D2 = L[al.rung], w2 = D2.who.map((id) => g.npcs.byId[id]); if ((D2 !== T || !here) && w2.every((n) => keen(g, n))) opts.unshift({ label: `🎾 ${D2.name} asked you to play`, hint: `Doubles against ${w2.map((n) => firstName(n.def)).join(' and ')}.`, fn: () => { g.dialogue.close(p); this.ladder(team(), al.rung, true); } }); }
     opts.push({ label: `${c.emoji} Play ${c.opp} · first to ${c.points}`, hint: `Win for ${fmtMoney(d.paid[this.id] === g.state.day ? Math.round(c.pay * 0.3) : c.pay)}.`, fn: () => { g.dialogue.close(p); this.start(p, null); } });
     if (near) opts.push({ label: `🤝 Play against ${q.name}`, hint: 'Your partner takes the far side.', fn: () => { g.dialogue.close(p); this.start(p, q); } });
     opts.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
@@ -121,8 +122,8 @@ export class Court {
   coach(s, lane) { return { npc: this.npc, ch: this.npc.ch, anim: this.npc.anim, pos: this.npc.pos, name: this.c.opp, s, lane, skill: 0.5, cd: 0, speed: 0, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2 }; }
   start(p, q) { this.begin([{ p }], [q ? { p: q } : this.coach(1, 0)], { kind: q ? 'friendly' : 'coach' }); }
   /** Doubles up the ladder: whoever's playing (and the coach, if that's one of you) against a pair of residents. */
-  ladder(ps, rung) {
-    const g = this.game, T = LADDER[this.id][rung], who = T.who.map((id) => g.npcs.byId[id]); if (this.match || !who.every((n) => n && free(g, n))) return false;
+  ladder(ps, rung, asked) {
+    const g = this.game, T = LADDER[this.id][rung], who = T.who.map((id) => g.npcs.byId[id]); if (this.match || !who.every((n) => n && (asked ? keen(g, n) : free(g, n)))) return false;
     const pair = who.map((n, i) => { borrow(g, n); holdProp(n.ch, createProp(this.c.prop, {})); return { n, ch: n.ch, anim: n.anim, pos: n.pos, name: firstName(n.def), s: 1, lane: i ? 1 : -1, skill: T.skill, cd: 0, speed: 0, yaw: -Math.PI / 2 }; });
     this.begin(ps.length > 1 ? [{ p: ps[0] }, { p: ps[1] }] : [{ p: ps[0] }, { ...this.coach(-1, 1), skill: 0.75 }], pair, { kind: 'ladder', rung, T }); if (g.reactions) g.reactions.say(who[0], T.say, 3.6); return true;
   }
@@ -208,7 +209,7 @@ export class Court {
     const g = this.game, m = this.match, c = this.c, d = this.data, winner = m.score[-1] > m.score[1] ? -1 : 1, lad = m.kind === 'ladder', L = LADDER[this.id], people = this.all().filter((k) => k.p);
     d.played[this.id] = (d.played[this.id] || 0) + 1; let extra = '', up = false;
     if (winner < 0 && m.kind !== 'friendly') {
-      const rung = d.rung[this.id] || 0, key = lad ? 'ladder_' + this.id : this.id, pay = lad ? this.pay(rung) : d.paid[key] === g.state.day ? Math.round(c.pay * 0.3) : c.pay;
+      const rung = d.rung[this.id] || 0, key = lad ? 'ladder_' + this.id : this.id, pay = lad ? this.pay(rung >= L.length ? rung : Math.min(m.rung, rung)) : d.paid[key] === g.state.day ? Math.round(c.pay * 0.3) : c.pay;
       d.paid[key] = g.state.day; d.wins[this.id] = (d.wins[this.id] || 0) + 1; g.state.funds += pay; extra = ` · +${fmtMoney(pay)}`; if (lad && m.rung === rung) { d.rung[this.id] = rung + 1; up = true; }
     }
     for (const k of people) {
@@ -220,7 +221,7 @@ export class Court {
     g.audio.sfx(people.some((k) => k.s === winner) ? (up ? 'fanfare' : 'discover') : 'chime');
     g.log && g.log(`${c.name}: ${this.nameOf(-1)} ${m.score[-1]} – ${m.score[1]} ${this.nameOf(1)}.`);
     if (g.cozy) g.cozy.tick('match');
-    g.bus.emit('matchPlayed', { id: this.id, winner: m.h[winner] || null });
+    g.bus.emit('matchPlayed', { id: this.id, winner: m.h[winner] || null, name: c.name, ids: lad ? m.T.who : null, slots: people.map((k) => k.p.slot), won: winner < 0 });
     this.end('done');
   }
 
