@@ -75,7 +75,7 @@ export class Chatter {
     this.g = game; this.idle = 3; this.said = new Map(); this.live = []; this.log = []; this.namedCD = {}; this.queue = [];
     const box = document.createElement('div'); box.id = 'chatter'; const hud = document.getElementById('hud'); if (hud) hud.prepend(box); else document.body.appendChild(box); // first in the HUD: every card sits over it
     this.pool = [0, 1].map(() => { const el = document.createElement('div'); el.className = 'bub'; box.appendChild(el); return { el, t: 0, who: null, at: V3() }; });
-    this._v = V3(); this._d = V3();
+    this._v = V3(); this._d = V3(); this.top = 40; this.cardR = this.cardT = this.cardB = 0;
   }
   // where the story is, as the street sees it
   get chapter() {
@@ -122,11 +122,13 @@ export class Chatter {
     if (p.act === 'talk') { const other = g.townsfolk.people.find((q) => q !== p && q.grp === p.grp); if (other) { const [a, b] = this.pick('pairs', PAIRS); other.quietT = p.quietT; this.say(p, a, 0, this.pitchOf(p)); this.queue.push({ in: 1.9 + a.split(' ').length * 0.27, who: other, text: b, if: () => other.dd < 500 }); this.idle += 4; return; } }
     this.say(p, this.lineFor(p), 0, this.pitchOf(p));
   }
+  // where the HUD's own cards are, so a bubble never hides behind the objective bar or the controls card
+  edges() { const r = (q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).opacity === '0') return null; const b = e.getBoundingClientRect(); return b.width ? b : null; }, o = r('#objective'), k = r('#ctrls'); this.top = o ? o.bottom : 40; this.cardR = k ? k.right : 0; this.cardT = k ? k.top : -1; this.cardB = k ? k.bottom : -1; }
   place(b, dt) {
     if (b.t <= 0) { if (b.who) this.drop(b); return; } b.t -= dt; b.age += dt; const g = this.g, cam = g.camera, v = this.headOf(b.who, b.at), d = this._d.copy(v).sub(cam.position), L = d.length(); if (b.t <= 0 || L > 24) return this.drop(b);
-    b.chk = (b.chk || 0) - dt; if (b.chk <= 0) { b.chk = 0.25; b.hid = (g.world.raycast?.(cam.position, d.clone().divideScalar(L), L) ?? 99) < L - 0.6; }
+    b.chk = (b.chk || 0) - dt; if (b.chk <= 0) { b.chk = 0.25; b.h = b.el.offsetHeight; this.edges(); b.hid = (g.world.raycast?.(cam.position, d.clone().divideScalar(L), L) ?? 99) < L - 0.6; }
     this._v.copy(v).project(cam); const W = window.innerWidth, H = window.innerHeight, front = this._v.z < 1, x = (this._v.x * 0.5 + 0.5) * W, y = (-this._v.y * 0.5 + 0.5) * H, on = front && !b.hid && x > -40 && x < W + 40 && y > 30 && y < H; b.el.classList.toggle('on', on); if (!on) return;
-    const s = Math.max(0.72, Math.min(1.08, 7.5 / L)), half = (b.w = b.age < dt * 2 || !b.w ? b.el.offsetWidth : b.w) * s / 2 + 10, cx = Math.max(half, Math.min(W - half, x)); b.el.style.transform = `translate(${cx.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${s.toFixed(3)})`; b.el.style.setProperty('--tail', `${((x - cx) / s).toFixed(0)}px`);
+    const s = Math.max(0.72, Math.min(1.08, 7.5 / L)), half = (b.w = b.age < dt * 2 || !b.w ? b.el.offsetWidth : b.w) * s / 2 + 10, h = (b.h || 40) * s, by = Math.max(y, this.top + h + 14), lo = by - h < this.cardB && by > this.cardT ? this.cardR + half : half, cx = Math.max(lo, Math.min(W - half, x)); b.el.style.transform = `translate(${cx.toFixed(1)}px,${by.toFixed(1)}px) translate(-50%,-100%) scale(${s.toFixed(3)})`; b.el.style.setProperty('--tail', `${((x - cx) / s).toFixed(0)}px`);
   }
 }
 export const CHATTER_LINES = { STORY, HERE, KIDS, DOING, PAIRS, REACT, NAMED };

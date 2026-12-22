@@ -825,9 +825,10 @@ body.portrait #slamCard.who { bottom: 30vh; }
 
 /* street chatter (js/chatter.js): comic bubbles over people's heads */
 #chatter { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.bub { position: absolute; left: 0; top: 0; max-width: min(300px, 46vw); padding: 7px 13px 8px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 15px; font: 700 clamp(14px, 1.25vw, 22px)/1.22 var(--body); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .14s; transform-origin: 50% 100%; box-shadow: 3px 4px 0 rgba(26,18,32,.35); --tail: 0px; }
+.bub { position: absolute; left: 0; top: 0; max-width: min(calc(300px * var(--uiz, 1)), 46vw); padding: 7px 13px 8px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 15px; font: 700 max(14px, calc(clamp(14px, 1.2vw, 22px) * var(--uiz, 1)))/1.22 var(--body); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .14s; transform-origin: 50% 100%; box-shadow: 3px 4px 0 rgba(26,18,32,.35); --tail: 0px; }
 .bub.on { opacity: 1; }
 .bub::after { content: ''; position: absolute; left: calc(50% + clamp(-90px, var(--tail), 90px)); bottom: -11px; width: 16px; height: 11px; margin-left: -8px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 40% 100%); }
 .bub::before { content: ''; position: absolute; left: calc(50% + clamp(-90px, var(--tail), 90px)); bottom: -5px; width: 9px; height: 7px; margin-left: -4px; background: var(--cream); clip-path: polygon(0 0, 100% 0, 40% 100%); z-index: 1; }
 .bub.loud { font-family: var(--head); font-weight: 400; background: var(--yellow); letter-spacing: .3px; }
+#hud > #chatter { zoom: 1; } /* bubbles are placed in real screen pixels; only their lettering grows with the UI scale */
 body.cine .bub, body.replay .bub { display: none; }
