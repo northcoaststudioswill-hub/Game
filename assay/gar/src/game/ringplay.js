@@ -101,7 +101,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
   async function scene(spot) {
     if (T.busy || G.mode !== 'hub') return;
     const def = RING[spot.ring], R = st(), n = R.v[spot.ring] || 0, H = hub();
-    begin(); H.face(spot.face); H.begin(spot.at); T.org = spot.at;
+    begin(); H.face(spot.face); H.begin(spot.at, def.visits?.[n]?.era); T.org = spot.at;
     T.ctx = { key: `ring/${spot.ring}`, kind: 'spot', label: spot.label, where: 'The fourth ring' };
     if (n >= def.visits.length) {   // all given: what is there now
       const last = def.visits[def.visits.length - 1], ls = def.again || (typeof last.lines === 'function' ? last.lines(R.flags, R.noticed) : last.lines).filter(l => Array.isArray(l) && !l[0]).slice(-1);

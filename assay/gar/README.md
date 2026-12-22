@@ -430,6 +430,11 @@ Nothing was added to the story here. These are the same places, built closer to 
 - **The Pairing chamber** (`chamber.js`): a round marble room with half columns, a chequered floor with a gold ring, a gallery of
   hooded Assayers with their candles. *Ours:* the ribbon and wax on the south door, the score desks, the half loaf on a lift ticket.
 - **The fourth ring** (`hub.js`). *Canon:* a white corridor, gilt doors, teal lamps, tall windows, the ochre line. *Ours:* the marble
+- **The Spire (`src/world/spire.js`, used by `game/hub.js`).** Canon: windows full of sky, the cloud sea, lesser spires in it with gold rings of lit windows, the lower rings and their lamps going down, the service stair outside the Spire, dark stone on the service landing, Maren Aldane's lamp lit under her door (in the first two of the three years he remembers; in the last it is out, and it is out tonight), and chard, kale and sorrel at the stall. OURS: the arches over the gilt course, the floor's inlay, the panelling, beams and carpet in his room, the plank doors.
+  - One night picture (2048 × 512, meets itself at the ends) is behind every window. The material looks it up by the direction you are looking, so the sky holds still and the windows slide across it.
+  - The polished floor draws nothing twice. `mirror()` takes one flat picture of the wall when the hub is built; the floor works out where each glance would strike the wall and looks there. The people in it are soft posts (four at most). It is taken again if a phone loses its graphics and gets them back.
+  - Lamp glow, moonlight and light on the floor are flat additive pieces, joined into one mesh each.
+  - `bake()` only joins stone, plaster and wood that is worked out in the shader to its own kind.
   slabs and panelling, the sun beaten into the door panels, and the coffered vault, which is drawn only for close shots.
 - **Cost.** Props that never move are joined by material (`bakeStill`). Over the same 18 views of the valley at high quality, the busiest went from 656 draw calls to about 470, and triangles rose about 6%.
 

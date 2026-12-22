@@ -306,10 +306,10 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   if (G.belt) {
     const y = J.spine1[1] - U(0.05);
     const mask = M.andS(U(0.004), M.slab(y - U(0.016), y + U(0.016)), M.cyl([0, 0, 0], U(0.27)));
-    const bo = G.robe ? 0.016 : G.vest ? 0.008 : 0;
-    plate('belt', { off: 0.021 + bo, thick: 0.006, mask, m: 'leather', flare: 0, cover: false, fixed: { spine1: 0.5, pelvis: 0.5 }, box: [-U(0.25), y - U(0.04), -U(0.2), U(0.25), y + U(0.04), U(0.2)] });
+    const bo = G.robe ? 0.017 : G.vest ? 0.008 : 0;
+    plate('belt', { body: HANG, off: 0.021 + bo, thick: 0.006, mask, m: 'leather', flare: 0, cover: false, fixed: { spine1: 0.5, pelvis: 0.5 }, box: [-U(0.25), y - U(0.04), -U(0.2), U(0.25), y + U(0.04), U(0.2)] });
     const bm = M.andS(U(0.003), M.ell([0, y, U(0.15)], [U(0.027), U(0.021), U(0.1)]), M.half([0, 0, -1], [0, 0, U(0.03)]));
-    pieces.push({ name: 'buckle', mat: 'gilt', fn: shell(B, U(0.0235 + bo), U(0.006), bm, U(0.002)), box: [-U(0.05), y - U(0.04), 0, U(0.05), y + U(0.04), U(0.2)], h: H * 0.6, fixed: { spine1: 0.5, pelvis: 0.5 } });
+    pieces.push({ name: 'buckle', mat: 'gilt', fn: shell(HANG, U(0.0235 + bo), U(0.006), bm, U(0.002)), box: [-U(0.05), y - U(0.04), 0, U(0.05), y + U(0.04), U(0.2)], h: H * 0.6, fixed: { spine1: 0.5, pelvis: 0.5 } });
   }
   if (G.sash) {
     const sa = G.sash, y1 = J.spine1[1] - U(0.05), y0 = J.thighR[1] - U(sa.len ?? 0.2), w = U(sa.w ?? 0.06);

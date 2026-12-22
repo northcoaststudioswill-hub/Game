@@ -21,10 +21,12 @@ import { CLERK } from '../char/defs.js';
 import { faceFor } from '../char/expression.js';
 import { Animator } from '../anim/animator.js';
 import { watcherTex } from '../world/before.js';
+import { masonry } from '../world/surfaces.js';
+import { nightMaterial, archTexture, floorMaterial, mirror, glowTexture, glow, paneTexture, shaftTexture, quad, plaster as limePlaster, carpetTexture, wood as waxed, grain } from '../world/spire.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
-const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
+const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); if (m.userData.grain) grain(b.geometry); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
 // The set is hundreds of small boxes. Drawn one by one they cost a draw call each, every frame, twice with shadows:
 // once it is built, the still pieces that look alike are joined into one mesh per look.
 const bake = (grp, keep = []) => {
@@ -33,7 +35,7 @@ const bake = (grp, keep = []) => {
   grp.traverse(m => {
     if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.children.length || Array.isArray(m.material) || held(m)) return;
     const a = m.material; if (!a.isMeshStandardMaterial || a.map || a.transparent || a.side !== THREE.FrontSide || !m.geometry.index) return;
-    const k = [a.color.getHex(), a.roughness, a.metalness, a.emissive.getHex(), m.castShadow, m.receiveShadow].join('|');
+    const k = [a.color.getHex(), a.roughness, a.metalness, a.emissive.getHex(), m.castShadow, m.receiveShadow, a.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : a.uuid].join('|');   // (stone, plaster and wood that is worked out in the shader is only joined to its own kind)
     (by.get(k) || by.set(k, []).get(k)).push(m);
   });
   for (const list of by.values()) {
@@ -45,23 +47,9 @@ const bake = (grp, keep = []) => {
     for (const m of list) { m.parent.remove(m); m.geometry.dispose(); }
   }
 };
-const cyl = (r0, r1, h, m, x = 0, y = 0, z = 0, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); c.castShadow = true; c.receiveShadow = true; return c; };
+const cyl = (r0, r1, h, m, x = 0, y = 0, z = 0, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); if (m.userData.grain) grain(c.geometry); c.position.set(x, y, z); c.castShadow = true; c.receiveShadow = true; return c; };
 
 // The window: night over the lower rings. Painted, not lit.
-function nightTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
-  const sky = g.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, '#0a1024'); sky.addColorStop(0.55, '#1c2a4a'); sky.addColorStop(0.8, '#3a3f5c'); sky.addColorStop(1, '#5a4a52');
-  g.fillStyle = sky; g.fillRect(0, 0, 256, 512);
-  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 90; i++) { const y = rnd() * 330; g.fillStyle = `rgba(230,236,255,${0.25 + rnd() * 0.6})`; g.fillRect(rnd() * 256, y, 1.4, 1.4); }
-  // the rings below: tiers of lamps going down into haze
-  for (let tier = 0; tier < 5; tier++) {
-    const y = 380 + tier * 26;
-    g.fillStyle = `rgba(20,22,34,${0.85 - tier * 0.1})`; g.fillRect(0, y, 256, 30);
-    for (let i = 0; i < 46; i++) { if (rnd() < 0.45) continue; g.fillStyle = `rgba(255,${190 + Math.floor(rnd() * 40)},${110 + Math.floor(rnd() * 50)},${0.35 + rnd() * 0.55})`; g.fillRect(i * 5.6 + rnd() * 3, y + 6 + rnd() * 14, 2, 2.4); }
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 // Mosi's drawing, from the fever ward: a figure with a sun for a head, in a child's hand
 function drawingTexture() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 200; const g = c.getContext('2d');
@@ -136,26 +124,33 @@ export function buildHub(renderer, opts = {}) {
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.035;
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 60);
 
-  const stone = std('#4b443d', { roughness: 0.9 }), plaster = std('#8d8272', { roughness: 0.95 }), wood = std('#4a3222', { roughness: 0.7 }), dark = std('#2a1c14', { roughness: 0.6 });
+  const stone = std('#4b443d', { roughness: 0.9 }), plaster = limePlaster({ color: '#a49b8c' }), wood = waxed({ color: '#614735', rough: 0.55 }), dark = waxed({ color: '#3c2b21', rough: 0.5 });
   const brass = std('#b08a42', { roughness: 0.35, metalness: 0.9 }), paper = std('#e8dfc6', { roughness: 0.9 });
   const white = std('#e4ded2', { roughness: 0.8 }), gilt = std('#d9b25a', { roughness: 0.42, metalness: 0.3, emissive: '#2a1c06' }), marble = std('#d8d2c6', { roughness: 0.45 });
   const room = new THREE.Group(); scene.add(room);
   const zB = -2.3, xR = 2.6, doorZ = [-1.55, -0.55];
   // floor: flagstones in the room; the ring outside is pale stone
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), stone); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.3); floor.receiveShadow = true; room.add(floor);
-  for (let i = -2; i <= 3; i++) { room.add(box(5.2, 0.004, 0.012, dark, 0, 0.002, i * 0.9 + 0.2)); room.add(box(0.012, 0.004, 5.2, dark, i * 0.9 + 0.35, 0.002, 0.3)); }
-  room.add(box(1.5, 0.012, 1.1, std('#5a2f38', { roughness: 1 }), 0, 0.006, 0.15));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), masonry({ color: '#6b6058', course: 0.62, block: 0.86, moss: 0, rough: 0.78 })); floor.geometry.rotateX(-Math.PI / 2); floor.position.set(0, 0, 0.3); floor.receiveShadow = true; room.add(floor);
+  room.add(box(1.9, 0.012, 1.4, std('#2c2740', { roughness: 1 }), 0, 0.006, 0.2));
+  { const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.4), new THREE.MeshStandardMaterial({ map: carpetTexture(), roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.0135, 0.2); rug.receiveShadow = true; room.add(rug); }
   // back wall with the tall window, left wall with the shelves, right wall with the door to the ring
   const wW = 0.95, wH = 2.5, wX = -0.95, wY = 0.75;
   room.add(box(5.2, 0.75, 0.3, plaster, 0, 0.375, zB));
   room.add(box(5.2, 1.4, 0.3, plaster, 0, wY + wH + 0.7, zB));
   room.add(box(2.6 + wX - wW / 2, wH, 0.3, plaster, (-2.6 + wX - wW / 2) / 2, wY + wH / 2, zB));
   room.add(box(2.6 - wX - wW / 2, wH, 0.3, plaster, (2.6 + wX + wW / 2) / 2, wY + wH / 2, zB));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false })); glass.position.set(wX, wY + wH / 2, zB - 0.05); room.add(glass);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), nightMaterial()); glass.position.set(wX, wY + wH / 2, zB - 0.05); room.add(glass);
   room.add(box(0.035, wH, 0.05, dark, wX, wY + wH / 2, zB + 0.1));
   for (const y of [0.33, 0.66]) room.add(box(wW, 0.035, 0.05, dark, wX, wY + wH * y, zB + 0.1));
   room.add(box(wW + 0.2, 0.06, 0.42, stone, wX, wY - 0.03, zB + 0.06));                                   // the sill
   room.add(box(0.3, 4.2, 5.2, plaster, -2.75, 2.1, 0.3));
+  // panelling to the height of the sill, a casing to the window, beams (OURS: canon does not describe his room)
+  { const zf = zB + 0.15, run = (a, b) => { const m = (a + b) / 2, w = b - a; room.add(box(w, 0.7, 0.025, wood, m, 0.35, zf + 0.012)); room.add(box(w, 0.055, 0.065, wood, m, 0.665, zf + 0.032)); room.add(box(w, 0.13, 0.045, wood, m, 0.065, zf + 0.022)); const n = Math.max(1, Math.round(w / 0.52)); for (let i = 0; i <= n; i++) room.add(box(0.075, 0.5, 0.045, wood, Math.min(b - 0.04, Math.max(a + 0.04, a + w * i / n)), 0.385, zf + 0.022)); };
+    run(-2.6, 2.6);
+    for (let i = 0; i <= 5; i++) room.add(box(0.045, 0.5, 0.075, wood, -2.578, 0.385, 0.2 + i * 0.52)); room.add(box(0.025, 0.7, 2.7, wood, -2.588, 0.35, 1.5)); room.add(box(0.065, 0.055, 2.7, wood, -2.568, 0.665, 1.5)); room.add(box(0.045, 0.13, 2.7, wood, -2.578, 0.065, 1.5));
+    for (const sx of [-1, 1]) room.add(box(0.1, wH + 0.1, 0.05, wood, wX + sx * (wW / 2 + 0.05), wY + wH / 2 + 0.05, zf + 0.025)); room.add(box(wW + 0.36, 0.13, 0.07, wood, wX, wY + wH + 0.1, zf + 0.035)); room.add(box(wW + 0.44, 0.04, 0.11, wood, wX, wY + wH + 0.185, zf + 0.05));
+    for (const [sz, h] of [[doorZ[0] - 0.05, 2.36], [doorZ[1] + 0.05, 2.36]]) room.add(box(0.05, h, 0.1, wood, xR - 0.025, h / 2, sz)); room.add(box(0.06, 0.12, doorZ[1] - doorZ[0] + 0.3, wood, xR - 0.03, 2.4, (doorZ[0] + doorZ[1]) / 2));
+    for (const x of [-2.1, -1.05, 0, 1.05, 2.1]) room.add(box(0.17, 0.22, 5.1, dark, x, 3.6, 0.35)); room.add(box(5.2, 0.24, 0.16, dark, 0, 3.55, zf + 0.08)); room.add(box(5.2, 0.08, 5.2, plaster, 0, 3.76, 0.3)); }
   // the right wall, with the doorway out to the ring
   let wallF = null;
   { const d0 = doorZ[0], d1 = doorZ[1], zf = 2.9;
@@ -163,7 +158,7 @@ export function buildHub(renderer, opts = {}) {
     wallF = box(0.3, 4.2, zf - d1, plaster, xR + 0.15, 2.1, (d1 + zf) / 2); room.add(wallF);
     room.add(box(0.3, 4.2 - 2.3, d1 - d0, plaster, xR + 0.15, 2.3 + (4.2 - 2.3) / 2, (d0 + d1) / 2));
     // his door, open onto the ring: gilt on the ring side, plain wood on his
-    const leaf = box(0.06, 2.24, d1 - d0 - 0.04, wood, 0, 1.12, 0); leaf.position.set(xR + 0.02, 1.12, d0 + 0.02); leaf.geometry.translate(0, 0, (d1 - d0) / 2 - 0.02); leaf.rotation.y = 1.25; room.add(leaf); }
+    const leaf = box(0.06, 2.24, d1 - d0 - 0.04, wood, 0, 1.12, 0); leaf.position.set(xR + 0.02, 1.12, d0 + 0.02); leaf.geometry.translate(0, 0, (d1 - d0) / 2 - 0.02); leaf.rotation.y = 1.25; room.add(leaf); const L = d1 - d0 - 0.04; for (const sx of [-1, 1]) { for (const [y, h] of [[-0.62, 0.72], [0.36, 0.98]]) { const f = box(0.018, h, L - 0.26, dark, sx * 0.034, y, L / 2 - 0.02), g2 = box(0.022, h - 0.12, L - 0.38, wood, sx * 0.038, y, L / 2 - 0.02); leaf.add(f, g2); } const kn = cyl(0.028, 0.028, 0.06, brass, sx * 0.05, -0.1, L - 0.1); kn.rotation.z = Math.PI / 2; leaf.add(kn); } }
   // shelves of ledgers down the side wall: the Count is many books
   const shelves = new THREE.Group(); shelves.rotation.y = Math.PI / 2; shelves.position.set(-0.45, 0, 0.1); scene.add(shelves);
   const leathers = ['#4a2f22', '#3a2a24', '#5a3a26', '#2f2a2c', '#4b3a2a', '#3f2f3a'];
@@ -178,11 +173,14 @@ export function buildHub(renderer, opts = {}) {
       if (rnd() < 0.1) { x += 0.08 + rnd() * 0.1; continue; }
       if (row === 1 && x > 1.0 && x < 1.3) { x = 1.32; continue; }   // the gap where the tin sits
       const b = box(w, h, 0.2 + rnd() * 0.04, std(leathers[Math.floor(rnd() * leathers.length)], { roughness: 0.75 }), x + w / 2, y + 0.018 + h / 2, zB + 0.3); b.rotation.z = lean; room.add(b);
-      if (rnd() < 0.5) room.add(box(w + 0.002, 0.012, 0.005, brass, x + w / 2, y + 0.018 + h * 0.78, zB + 0.41));
+      if (rnd() < 0.5) { const zs = zB + 0.3 + b.geometry.parameters.depth / 2 + 0.001, k = rnd(); for (const v of k < 0.4 ? [0.78, 0.84] : k < 0.7 ? [0.2, 0.78] : [0.78]) { const q = box(w + 0.001, 0.007, 0.004, brass, x + w / 2 - Math.sin(lean) * h * (v - 0.5), y + 0.018 + h * v, zs); q.rotation.z = lean; room.add(q); } if (k > 0.55 && !lean) room.add(box(w * 0.72, h * 0.16, 0.004, std('#a08f70'), x + w / 2, y + 0.018 + h * 0.56, zs)); }
       x += w + 0.004;
     }
   }
-  room.add(box(0.05, 2.2, 0.3, wood, 0.02, 1.3, zB + 0.3)); room.add(box(0.05, 2.2, 0.3, wood, 2.28, 1.3, zB + 0.3)); }
+  room.add(box(0.05, 2.5, 0.32, wood, 0.02, 1.25, zB + 0.3)); room.add(box(0.05, 2.5, 0.32, wood, 2.28, 1.25, zB + 0.3));
+  // it stands on a cupboard, with a moulding over it and a back to it
+  room.add(box(2.3, 2.5, 0.02, dark, 1.15, 1.25, zB + 0.16)); room.add(box(2.3, 0.46, 0.3, wood, 1.15, 0.29, zB + 0.3)); room.add(box(2.36, 0.08, 0.36, wood, 1.15, 0.04, zB + 0.3)); for (let i = 0; i < 4; i++) { room.add(box(0.5, 0.34, 0.02, dark, 0.32 + i * 0.555, 0.3, zB + 0.456)); room.add(box(0.44, 0.28, 0.025, wood, 0.32 + i * 0.555, 0.3, zB + 0.46)); room.add(box(0.03, 0.03, 0.03, brass, 0.32 + i * 0.555 + (i % 2 ? -0.17 : 0.17), 0.36, zB + 0.485)); }
+  room.add(box(2.4, 0.06, 0.4, wood, 1.15, 2.5, zB + 0.32)); room.add(box(2.46, 0.05, 0.44, wood, 1.15, 2.555, zB + 0.33)); }
   // the tin, in the gap on the second shelf: Authority grey, a little sun stamped on the lid
   const tin = new THREE.Group(); tin.position.set(-2.4, 1.088, -1.05); scene.add(tin);
   tin.add(cyl(0.055, 0.055, 0.09, std('#7d8084', { roughness: 0.45, metalness: 0.7 }), 0, 0.045, 0, 20));
@@ -207,7 +205,7 @@ export function buildHub(renderer, opts = {}) {
   lamp.add(cyl(0.05, 0.065, 0.03, brass, 0, 0.015, 0)); lamp.add(cyl(0.035, 0.045, 0.06, brass, 0, 0.06, 0)); lamp.add(cyl(0.012, 0.012, 0.03, brass, 0, 0.1, 0));
   const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.042, 0.17, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#fff3dc', transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })); chimney.position.y = 0.19; lamp.add(chimney);
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })); flame.scale.set(1, 1.9, 1); flame.position.y = 0.135; lamp.add(flame);
-  const glow = new THREE.PointLight('#ffad5c', 2.2, 7, 1.7); glow.position.set(0.74, 1.3, 0.62); scene.add(glow);
+  const lampLight = new THREE.PointLight('#ffad5c', 2.6, 8, 1.6); lampLight.position.set(0.74, 1.3, 0.62); scene.add(lampLight);
   // a writing table against the back wall: his spare gloves laid out on it, palms up
   const wt = new THREE.Group(); wt.position.set(1.35, 0, -1.95); room.add(wt);
   wt.add(box(0.9, 0.04, 0.5, wood, 0, 0.76, 0)); for (const [x, z] of [[-0.41, -0.21], [0.41, -0.21], [-0.41, 0.21], [0.41, 0.21]]) wt.add(box(0.04, 0.74, 0.04, wood, x, 0.37, z));
@@ -247,10 +245,11 @@ export function buildHub(renderer, opts = {}) {
   const ring = new THREE.Group(); scene.add(ring);
   const bayMat = std('#ffffff', { map: bayTexture((opts.quality ?? 1) < 0.7 ? 512 : 1024, 2.7, 3.2), roughness: 0.62 }), leafMat = std('#ffffff', { map: doorTexture(), roughness: 0.42, metalness: 0.12, emissive: '#2a1c06' });
   const x0 = xR + 0.3, zF = 1.0, zc = (zB + zF) / 2, BAY = 2.7, D0 = 4.7, NDOOR = 10, x1 = D0 + NDOOR * BAY + 0.7;
+  const small = (opts.quality ?? 1) < 0.7, REF = { x0, x1, wall: zB + 0.1, tall: 3.4, small }, ringFloor = floorMaterial(small ? 512 : 1024, REF), glowMap = glowTexture(), archMat = std('#ffffff', { map: archTexture(small ? 384 : 768), roughness: 0.8 });
   const doorX = (i) => D0 + i * BAY, lampX = (i) => doorX(i) + 0.82, winX = (i) => doorX(i) + 1.35;   // door, lamp, window, the next door's slate: nothing on top of anything
-  { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - xR, zF - zB + 3.3), marble); fl.rotation.x = -Math.PI / 2; fl.position.set((xR + x1) / 2, 0, zc + 1.65); fl.receiveShadow = true; ring.add(fl);
-    const joint = std('#bdb6aa'), inlay = std('#a9a294', { roughness: 0.5 });
-    for (let x = x0 + 0.45; x < x1; x += 0.9) ring.add(box(0.01, 0.003, zF - zB, joint, x, 0.002, zc));
+  { const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - xR, zF - zB + 3.3), ringFloor); fl.rotation.x = -Math.PI / 2; fl.position.set((xR + x1) / 2, 0, zc + 1.65); fl.receiveShadow = true; ring.add(fl);
+    { const p = fl.geometry.attributes.position, u = fl.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + fl.position.x) / 2.7, (p.getY(i) - fl.position.z) / 2.7); }
+    const inlay = std('#a9a294', { roughness: 0.5 });
     for (const z of [zB + 0.42, zF - 0.3]) ring.add(box(x1 - x0, 0.003, 0.07, inlay, (x0 + x1) / 2, 0.003, z));
     ring.add(box(x1 - x0, 7.6, 0.2, white, (x0 + x1) / 2, 3.8, zB - 0.02));
     { const g = new THREE.PlaneGeometry(x1 - x0, 3.2), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setX(i, (p.getX(i) + (x0 + x1) / 2 - D0) / BAY); const m = new THREE.Mesh(g, bayMat); m.position.set((x0 + x1) / 2, 1.6, zB + 0.083); m.receiveShadow = true; ring.add(m); }
@@ -258,7 +257,18 @@ export function buildHub(renderer, opts = {}) {
     ring.add(box(x1 - x0, 0.05, 0.17, gilt, (x0 + x1) / 2, 3.095, zB + 0.1)); ring.add(box(x1 - x0, 0.06, 0.32, std('#cfc8bb'), (x0 + x1) / 2, 3.3, zB + 0.1));   // its moulding, and the ledge over it
     ring.add(box(x1 - x0, 0.05, 0.1, gilt, (x0 + x1) / 2, 0.98, zB + 0.07));              // a dado rail
     ring.add(box(x1 - x0, 0.08, 0.1, std('#cfc8bb'), (x0 + x1) / 2, 0.04, zB + 0.07));     // the skirting
+    // over the course: arches going up into the dark, a rib between each on a gilt corbel
+    { const g = new THREE.PlaneGeometry(x1 - x0, 4.27), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setX(i, (p.getX(i) + (x0 + x1) / 2 - D0) / BAY); const m = new THREE.Mesh(g, archMat); m.position.set((x0 + x1) / 2, 3.33 + 2.135, zB + 0.083); ring.add(m);
+      const ribs = []; for (let i = 0; i < NDOOR; i++) { const x = doorX(i); { const g = new THREE.BoxGeometry(0.2, 4.0, 0.12, 1, 12, 1), y = g.attributes.position, C = [], a = new THREE.Color('#b9b2a6'), b = new THREE.Color('#0c0c14'), t = new THREE.Color(); for (let j = 0; j < y.count; j++) { t.copy(a).lerp(b, Math.min(1, (y.getY(j) + 2) / 4 * 1.25) ** 0.6); C.push(t.r, t.g, t.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.translate(x, 5.55, zB + 0.12); ribs.push(g); } ring.add(box(0.3, 0.07, 0.22, gilt, x, 3.52, zB + 0.17)); ring.add(box(0.24, 0.1, 0.18, std('#cfc8bb'), x, 3.44, zB + 0.15)); ring.add(box(0.14, 0.07, 0.12, gilt, x, 3.365, zB + 0.13)); } ring.add(new THREE.Mesh(mergeGeometries(ribs), std('#ffffff', { vertexColors: true }))); ribs.forEach(g => g.dispose()); }
     ring.add(box(0.3, 7.6, 7 - zB, white, x1 + 0.15, 3.8, (zB + 7) / 2));   // out to the camera, so there is no black past the end
+    // the two end walls are the same wall turned: slabs and panels, the course, the arches. His own doorway falls where a bay's door would
+    { const turned = (X, face, za, zb, y0, y1, mat, u) => { const s = face, g = new THREE.BufferGeometry(), a = face > 0 ? zb : za, b = face > 0 ? za : zb, v = (y) => mat === bayMat ? y / 3.2 : (y - 3.33) / 4.27; g.setAttribute('position', new THREE.Float32BufferAttribute([X, y0, a, X, y0, b, X, y1, b, X, y1, a], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([s, 0, 0, s, 0, 0, s, 0, 0, s, 0, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([u(a), v(y0), u(b), v(y0), u(b), v(y1), u(a), v(y1)], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+      const put = (par, gs, mat) => { const m = new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], mat); m.receiveShadow = true; par.add(m); };
+      const e = x1 - 0.002, eu = (z) => (z + 0.9) / BAY, zz = (zB + 7) / 2, zl = 7 - zB; put(ring, [turned(e, -1, zB, 7, 0, 3.2, bayMat, eu)], bayMat); put(ring, [turned(e, -1, zB, 7, 3.33, 7.6, archMat, eu)], archMat);
+      ring.add(box(0.16, 0.14, zl, gilt, e - 0.06, 3.2, zz)); ring.add(box(0.22, 0.06, zl, std('#cfc8bb'), e - 0.06, 3.3, zz)); for (const [a, b] of [[zB, -1.5], [-0.3, 7]]) { ring.add(box(0.07, 0.05, b - a, gilt, e - 0.02, 0.98, (a + b) / 2)); ring.add(box(0.07, 0.08, b - a, std('#cfc8bb'), e - 0.02, 0.04, (a + b) / 2)); }
+      const h = xR + 0.303, hu = (z) => -(z + 1.05) / BAY, d0 = doorZ[0], d1 = doorZ[1]; put(ring, [turned(h, 1, zB, d0, 0, 3.2, bayMat, hu), turned(h, 1, d0, d1, 2.3, 3.2, bayMat, hu)], bayMat); put(wallF, [turned(h, 1, d1, 2.9, 0, 3.2, bayMat, hu).translate(-wallF.position.x, -wallF.position.y, -wallF.position.z)], bayMat);
+      const G = [], add = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x - wallF.position.x, y - wallF.position.y, z - wallF.position.z); G.push(g); }; add(0.14, 0.14, 2.9 - d1, h + 0.05, 3.2, (d1 + 2.9) / 2); add(0.06, 0.05, 2.9 - d1 - 0.1, h + 0.02, 0.98, (d1 + 3.0) / 2); add(0.07, 2.42, 0.1, h + 0.02, 1.21, d1 + 0.05); wallF.add(new THREE.Mesh(mergeGeometries(G), gilt)); G.forEach(g => g.dispose());
+      ring.add(box(0.14, 0.14, d1 - zB, gilt, h + 0.05, 3.2, (d1 + zB) / 2)); ring.add(box(0.07, 2.42, 0.1, gilt, h + 0.02, 1.21, d0 - 0.05)); ring.add(box(0.07, 0.11, d1 - d0 + 0.2, gilt, h + 0.02, 2.4, (d0 + d1) / 2)); }
     for (let i = 0; i < 1; i++) { const x = doorX(i) - 1.1; ring.add(box(0.16, 3.1, 0.1, white, x, 1.6, zB + 0.12)); ring.add(box(0.2, 0.08, 0.14, gilt, x, 3.12, zB + 0.13)); ring.add(box(0.2, 0.1, 0.14, std('#cfc8bb'), x, 0.1, zB + 0.13)); } }
   // the ochre line: from the service stair to every lamp and every door, and nowhere else
   const ochre = std('#c48a2e', { roughness: 0.8 }), lineZ = -0.6, lw = 0.09;
@@ -270,8 +280,10 @@ export function buildHub(renderer, opts = {}) {
     lines.forEach((t, i) => { g.font = `${i ? 500 : 700} ${Math.round((i ? o.s2 || 0.16 : o.s1 || 0.26) * c.height)}px Georgia, serif`; g.fillText(t, c.width / 2, c.height * (i + 0.5 + (o.pad || 0)) / (lines.length + 2 * (o.pad || 0)), c.width - 16); });
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
     return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: o.rough ?? 0.8, metalness: o.metal ?? 0 })); };
+  // a lamp's glass: teal, paler where the flame stands in it
+  const shadeMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), shade = () => { const g = new THREE.LatheGeometry([[0.03, 0], [0.055, 0.02], [0.074, 0.08], [0.074, 0.13], [0.06, 0.19], [0.045, 0.215]].map(([r, y]) => new THREE.Vector2(r, y)), 14), y = g.attributes.position, C = [], a = new THREE.Color('#2f9f98'), b = new THREE.Color('#d6fff6'), t = new THREE.Color(); for (let i = 0; i < y.count; i++) { const k = Math.exp(-(((y.getY(i) - 0.085) / 0.075) ** 2)); t.copy(a).lerp(b, k); C.push(t.r, t.g, t.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
   // gilt doors, a slate by each, a teal lamp between each, tall windows
-  const nightMat = new THREE.MeshBasicMaterial({ map: nightTexture(), toneMapped: false });   // one night, seen from every window
+  const nightMat = nightMaterial(), panes = [], halos = [], shades = [], falls = [], shafts = [];   // one night, seen from every window; and what is joined into one piece once the bays are laid out
   const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
   const BELL_BAY = 3, STALL_BAY = 5, WATCH_BAY = 8, SVC_X = doorX(9) + 2.2;
   const leaves = [];
@@ -285,16 +297,23 @@ export function buildHub(renderer, opts = {}) {
     spur(x, zB + 0.2);
     // the lamp
     if (i !== STALL_BAY) { const lx = lampX(i), l = new THREE.Group(); l.position.set(lx, 1.95, zB + 0.16); ring.add(l);
-      l.add(box(0.06, 0.3, 0.06, gilt, 0, -0.1, 0)); const g = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.2, 12), new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false })); g.position.set(0, 0.12, 0.05); l.add(g);
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: '#4fd0c4', transparent: true, opacity: 0.13, depthWrite: false, toneMapped: false })); halo.position.set(0, 0.12, -0.03); l.add(halo);
+      l.add(box(0.13, 0.34, 0.03, gilt, 0, -0.03, -0.03)); l.add(box(0.03, 0.03, 0.12, gilt, 0, -0.06, 0.03)); l.add(cyl(0.05, 0.025, 0.05, gilt, 0, -0.015, 0.09, 12)); l.add(cyl(0.012, 0.055, 0.05, gilt, 0, 0.235, 0.09, 12)); l.add(cyl(0.012, 0.012, 0.05, gilt, 0, 0.275, 0.09, 8));
+      shades.push(shade().translate(lx, 1.95, zB + 0.25)); { const h = new THREE.PlaneGeometry(1.9, 1.9); h.translate(lx, 2.06, zB + 0.24); halos.push(h); const k = new THREE.PlaneGeometry(0.42, 0.52); k.translate(lx, 2.06, zB + 0.34); halos.push(k); }
       if (i % 3 === 1 || i === 9) { const pl = new THREE.PointLight('#4fd0c4', 2.0, 8, 1.6); pl.position.set(lx, 2.05, zB + 0.6); ring.add(pl); tealLights.push(pl); }
       spur(lx, zB + 0.2); }
     // the window, where the bay has one
     if (i !== BELL_BAY && i !== STALL_BAY && i !== WATCH_BAY && i !== 9) { const wx = winX(i);
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.6), nightMat); g.position.set(wx, 1.9, zB + 0.09); ring.add(g);
-      ring.add(box(0.74, 0.06, 0.12, gilt, wx, 0.57, zB + 0.12)); ring.add(box(0.74, 0.06, 0.12, gilt, wx, 3.17, zB + 0.12)); ring.add(box(0.03, 2.6, 0.04, gilt, wx, 1.9, zB + 0.11)); }
+      { const g = new THREE.PlaneGeometry(0.6, 2.5); g.translate(wx, 1.85, zB + 0.09); panes.push(g); }
+      ring.add(box(0.84, 0.07, 0.2, std('#cfc8bb'), wx, 0.565, zB + 0.16)); ring.add(box(0.76, 0.03, 0.16, gilt, wx, 0.615, zB + 0.14)); ring.add(box(0.8, 0.07, 0.14, gilt, wx, 3.05, zB + 0.13));
+      for (const sx of [-1, 1]) { ring.add(box(0.075, 2.5, 0.13, std('#cfc8bb'), wx + sx * 0.335, 1.85, zB + 0.13)); ring.add(box(0.02, 2.44, 0.1, gilt, wx + sx * 0.29, 1.84, zB + 0.13)); } ring.add(box(0.026, 2.44, 0.05, gilt, wx, 1.84, zB + 0.115)); for (const y of [1.42, 2.24]) ring.add(box(0.58, 0.02, 0.05, gilt, wx, y, zB + 0.112));
+      falls.push(quad([wx - 0.24, 0.0085, zB + 0.35], [wx + 0.3, 0.0085, zB + 0.35], [wx + 0.95, 0.0085, zB + 2.75], [wx + 0.2, 0.0085, zB + 2.75])); shafts.push(quad([wx - 0.28, 3.0, zB + 0.16], [wx + 0.28, 3.0, zB + 0.16], [wx + 0.95, 0.02, zB + 2.6], [wx + 0.2, 0.02, zB + 2.6])); }
   }
   { const pn = new THREE.Mesh(mergeGeometries(leaves), leafMat); pn.receiveShadow = true; ring.add(pn); leaves.forEach(g => g.dispose()); }
+  // the lamps' glass and their glow, the windows, the moon on the floor: one piece each
+  const join1 = (gs, mat) => { const m = new THREE.Mesh(mergeGeometries(gs), mat); gs.forEach(g => g.dispose()); ring.add(m); return m; }, haloMat = glow(glowMap, '#3fc4b8', 0.42), aldaneLit = new THREE.Group();
+  join1(panes, nightMat); join1(shades, shadeMat); join1(falls, glow(paneTexture(), '#7d9cf0', 0.2)).renderOrder = 2; join1(shafts, glow(shaftTexture(), '#7f9ce8', 0.085)).renderOrder = 4; join1(halos, haloMat).renderOrder = 3;
+  // Maren Aldane's lamp shows under her door in the first two of the years he remembers; in the last it is out (canon), and it is out tonight
+  ring.add(aldaneLit); { const x = doorX(0), s = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.018), new THREE.MeshBasicMaterial({ color: '#ffc478', toneMapped: false })); s.position.set(x, 0.013, zB + 0.166); const f = new THREE.Mesh(quad([x - 0.7, 0.0095, zB - 0.42], [x + 0.7, 0.0095, zB - 0.42], [x + 0.7, 0.0095, zB + 0.78], [x - 0.7, 0.0095, zB + 0.78]), glow(glowMap, '#ffb060', 0.5)); f.renderOrder = 2; aldaneLit.add(s, f); aldaneLit.visible = false; }
   spur(xR + 0.2, -1.05);   // and to his door
   // his own slate, on the ring side: a dead boy's name, in gilt
   { const sl = words(['SORREL, E.', 'CLERK OF THE COUNT'], 0.4, 0.14, { bg: '#c9a04a', fg: '#2a1c10', metal: 0.6, rough: 0.4 }); sl.rotation.y = Math.PI / 2; sl.position.set(xR + 0.305, 1.62, doorZ[1] + 0.36); ring.add(sl); }
@@ -307,13 +326,19 @@ export function buildHub(renderer, opts = {}) {
   // Sable's stall: a hatch in the wall, a counter, cold crates chalked F3. Shuttered at this hour
   const stallX = winX(STALL_BAY), stall = new THREE.Group(); stall.position.set(stallX, 0, zB); ring.add(stall);
   const shutter = new THREE.Group(), greens = new THREE.Group(); stall.add(shutter, greens);
-  { const crate = std('#9a8a6a', { roughness: 0.9 }), leaf = [std('#3f6a3a', { roughness: 0.8 }), std('#5a8a3e', { roughness: 0.8 }), std('#7a3a4a', { roughness: 0.8 })];
+  { const crate = std('#9a8a6a', { roughness: 0.9 }), gap = std('#3a3024'), leaves = [];
     stall.add(box(1.5, 1.5, 0.06, std('#17130f'), 0, 1.65, 0.1));                                       // the dark of the hatch
     stall.add(box(1.62, 0.07, 0.14, wood, 0, 2.43, 0.14)); for (const sx of [-0.78, 0.78]) stall.add(box(0.07, 1.6, 0.14, wood, sx, 1.65, 0.14));
     stall.add(box(1.6, 0.9, 0.5, wood, 0, 0.45, 0.36)); stall.add(box(1.7, 0.05, 0.6, dark, 0, 0.92, 0.38));   // the counter
-    for (const [cx, cz, ry] of [[-0.45, 0.4, 0.1], [0.2, 0.42, -0.06], [0.55, 0.36, 0.2]]) { const c = box(0.42, 0.2, 0.3, crate, cx, 1.05, cz); c.rotation.y = ry; stall.add(c);
+    for (const [cx, cz, ry] of [[-0.45, 0.4, 0.1], [0.2, 0.42, -0.06], [0.55, 0.36, 0.2]]) { const c = new THREE.Group(); c.position.set(cx, 1.05, cz); c.rotation.y = ry; stall.add(c); c.add(box(0.4, 0.18, 0.28, gap, 0, -0.01, 0)); for (const y of [-0.068, 0, 0.068]) { for (const sz of [-1, 1]) c.add(box(0.42, 0.056, 0.012, crate, 0, y, sz * 0.146)); for (const sx of [-1, 1]) c.add(box(0.012, 0.056, 0.29, crate, sx * 0.206, y, 0)); } for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.add(box(0.024, 0.2, 0.024, crate, sx * 0.19, 0, sz * 0.13));
       const f3 = words(['F3'], 0.16, 0.1, { bg: '#9a8a6a', fg: '#f2ecdc', s1: 0.7 }); f3.position.set(cx, 1.05, cz + 0.156); f3.rotation.y = ry; stall.add(f3);
-      for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), leaf[(k + (cx > 0 ? 1 : 0)) % 3]); m.scale.set(1.2, 0.7 + rnd() * 0.5, 1); m.position.set(cx + (rnd() - 0.5) * 0.3, 1.17, cz + (rnd() - 0.5) * 0.18); greens.add(m); } }
+      // what she sells (canon): chard, kale, and a thing the kitchens call sorrel. A crate of each, in leaf
+      const kind = cx < 0 ? 0 : cx < 0.4 ? 1 : 2, [ln, wd, dk, lt, st] = [[0.21, 0.075, '#1f4a2a', '#4f8a3c', '#c0304a'], [0.17, 0.07, '#24483c', '#6a9a78', '#a8c09a'], [0.14, 0.034, '#3f7a2c', '#9ac852', '#b8d878']][kind], A = new THREE.Color(dk), B2 = new THREE.Color(lt), S2 = new THREE.Color(st), T = new THREE.Color();
+      for (let k = 0; k < (kind === 2 ? 34 : 22); k++) { const g = new THREE.PlaneGeometry(1, 1, 4, 5), q = g.attributes.position, C = [], bend = 0.5 + rnd() * 0.9, tone = rnd() * 0.5;
+        for (let i = 0; i < q.count; i++) { const u = q.getX(i) * 2, v = q.getY(i) + 0.5, w = wd * (v < 0.28 ? 0.14 : Math.sin(Math.min(1, (v - 0.2) / 0.8) * Math.PI) ** 0.6 + 0.06), fr = kind === 1 && v > 0.28 ? Math.sin(v * 26 + u * 9) * 0.012 * Math.abs(u) : 0, a = v * bend; q.setXYZ(i, u * w, Math.sin(a) / bend * ln * 1.0 - fr, (1 - Math.cos(a)) / bend * ln * 1.6 - Math.abs(u) * w * 0.35 + fr);
+          T.copy(A).lerp(B2, Math.min(1, v * 0.7 + tone * 0.6)); if (Math.abs(u) < 0.2 || v < 0.25) T.lerp(S2, 0.85); C.push(T.r, T.g, T.b); }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.rotateY(rnd() * 6.3); g.translate(cx + (rnd() - 0.5) * 0.3, 1.09 + rnd() * 0.03, cz + (rnd() - 0.5) * 0.18); g.computeVertexNormals(); leaves.push(g); } }
+    { const m = new THREE.Mesh(mergeGeometries(leaves), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 })); m.castShadow = true; greens.add(m); leaves.forEach(g => g.dispose()); }
     stall.add(box(0.8, 0.08, 0.3, crate, -0.3, 0.06, 0.9)); stall.add(box(0.5, 0.3, 0.36, crate, 0.6, 0.15, 0.85));
     const sl = words(['CHARD', 'KALE', 'SORREL'], 0.26, 0.32, { s1: 0.2, s2: 0.2, pad: 0.3 }); sl.position.set(0.62, 1.3, 0.62); sl.rotation.set(-0.25, -0.3, 0); greens.add(sl);
     for (let k = 0; k < 9; k++) shutter.add(box(1.5, 0.15, 0.03, std(k % 2 ? '#8a775a' : '#7d6b50', { roughness: 0.8 }), 0, 0.98 + 0.075 + k * 0.16, 0.19));
@@ -330,10 +355,15 @@ export function buildHub(renderer, opts = {}) {
   const watchX = winX(WATCH_BAY);
   { const pl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), new THREE.MeshStandardMaterial({ map: watcherTex('#e8e2d4', '#b08830'), roughness: 0.35, metalness: 0.5 })); pl.position.set(watchX, 1.85, zB + 0.13); ring.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.02, 8, 48), gilt); rim.position.copy(pl.position); ring.add(rim); }
+  // the service's own doors: planks, two iron straps, a ring to pull (OURS)
+  const plankDoor = (par, X) => { const iron = std('#3c3c42', { metalness: 0.6, roughness: 0.5 }); for (let i = 0; i < 5; i++) par.add(box(0.162, 2.16, 0.05 + (i % 2) * 0.008, wood, X - 0.336 + i * 0.168, 1.08, zB + 0.12)); for (const sx of [-1, 1]) par.add(box(0.09, 2.2, 0.12, dark, X + sx * 0.465, 1.1, zB + 0.13)); par.add(box(1.02, 0.11, 0.14, dark, X, 2.2, zB + 0.13)); for (const y of [0.42, 1.68]) { par.add(box(0.74, 0.055, 0.015, iron, X - 0.04, y, zB + 0.157)); for (let i = 0; i < 4; i++) par.add(box(0.022, 0.022, 0.012, iron, X - 0.34 + i * 0.2, y, zB + 0.168)); } const r = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.009, 6, 18), iron); r.position.set(X + 0.29, 1.0, zB + 0.175); par.add(r); };
   // the service stair at the far end: a dark opening, steps going down. Beside it, a door no clerk uses
   ring.add(box(0.1, 2.4, 1.0, std('#14100c'), x1 - 0.02, 1.2, -0.9));
+  { const g = new THREE.PlaneGeometry(1.0, 2.36); g.rotateY(-Math.PI / 2); g.translate(x1 - 0.075, 1.2, -0.9); ring.add(new THREE.Mesh(g, nightMaterial(true)));   // the stair goes down the outside of the Spire (canon): there is nothing past the door but the night
+    for (const z of [-1.46, -0.34]) ring.add(box(0.16, 2.5, 0.12, gilt, x1 - 0.06, 1.25, z)); ring.add(box(0.18, 0.14, 1.36, gilt, x1 - 0.06, 2.5, -0.9)); ring.add(box(0.05, 0.05, 0.95, std('#2a2830'), x1 - 0.1, 0.95, -0.9)); for (const z of [-1.25, -0.9, -0.55]) ring.add(box(0.03, 0.95, 0.03, std('#2a2830'), x1 - 0.1, 0.475, z));
+    const f = new THREE.Mesh(quad([x1 - 0.1, 0.0085, -1.35], [x1 - 0.1, 0.0085, -0.45], [x1 - 2.3, 0.0085, 0.1], [x1 - 2.3, 0.0085, -0.9]), glow(paneTexture([]), '#7d9cf0', 0.3)); f.renderOrder = 2; ring.add(f); }
   for (let i = 0; i < 4; i++) ring.add(box(0.35, 0.05, 0.9, std('#6a6258'), x1 - 0.25, -0.02 - i * 0.18, -0.9));
-  ring.add(box(0.84, 2.1, 0.07, std('#6a5a48', { roughness: 0.85 }), SVC_X, 1.05, zB + 0.11)); ring.add(box(0.92, 0.06, 0.09, std('#4a3e32'), SVC_X, 2.13, zB + 0.11)); spur(SVC_X, zB + 0.2);
+  plankDoor(ring, SVC_X); spur(SVC_X, zB + 0.2);
 
   // ---------------------------------------------------------------- behind the painted line: the service landing
   // Canon (bible v0.73): a door no clerk uses, a line painted across the floor, and on the far side the Spire's own
@@ -341,31 +371,37 @@ export function buildHub(renderer, opts = {}) {
   // down the outside of the Spire from here. The layout is OURS.
   const land = new THREE.Group(); scene.add(land);
   const Lx0 = 40, Lx1 = 52.6, wheelX = (k) => 44.2 + k * 0.6, SEIZED = 3, wheels = [];
-  { const lst = std('#3a3840', { roughness: 0.92 }), lfl = std('#34323a', { roughness: 0.95 }), iron = std('#4a4a50', { metalness: 0.7, roughness: 0.5 }), red = std('#7a2a22', { metalness: 0.5, roughness: 0.5 });
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(Lx1 - Lx0, zF - zB + 3.3), lfl); fl.rotation.x = -Math.PI / 2; fl.position.set((Lx0 + Lx1) / 2, 0, zc + 1.65); fl.receiveShadow = true; land.add(fl);
-    for (let x = Lx0 + 0.5; x < Lx1; x += 1.0) land.add(box(0.012, 0.003, zF - zB, std('#1e1c22'), x, 0.002, zc));
+  { const lst = masonry({ color: '#5a5864', course: 0.36, block: 0.74, foot: -3.8, moss: 0.12 }), lfl = masonry({ color: '#5c5a64', course: 0.7, block: 1.0, moss: 0, rough: 0.6 }), iron = std('#8b8d96', { metalness: 0.4, roughness: 0.45 }), red = std('#b0382a', { metalness: 0.3, roughness: 0.45 }), glows = [];
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(Lx1 - Lx0, zF - zB + 3.3), lfl); fl.geometry.rotateX(-Math.PI / 2); fl.position.set((Lx0 + Lx1) / 2, 0, zc + 1.65); fl.receiveShadow = true; land.add(fl);
     land.add(box(Lx1 - Lx0, 7.6, 0.2, lst, (Lx0 + Lx1) / 2, 3.8, zB - 0.02)); land.add(box(0.3, 7.6, 7 - zB, lst, Lx0 - 0.15, 3.8, (zB + 7) / 2)); land.add(box(0.3, 7.6, 7 - zB, lst, Lx1 + 0.15, 3.8, (zB + 7) / 2));
-    land.add(box(0.84, 2.1, 0.07, std('#6a5a48', { roughness: 0.85 }), Lx0 + 0.95, 1.05, zB + 0.11));          // the door back to the ring
+    plankDoor(land, Lx0 + 0.95);          // the door back to the ring
     land.add(box(0.14, 0.004, zF - zB, std('#e8dcc0', { roughness: 0.7 }), Lx0 + 1.9, 0.004, zc)); land.add(box(0.05, 0.004, zF - zB, ochre, Lx0 + 2.0, 0.0045, zc));   // the line across
     land.add(box(Lx1 - 0.3 - (Lx0 + 2.0), 0.004, lw, ochre, (Lx1 - 0.3 + Lx0 + 2.0) / 2, 0.004, lineZ));
     land.add(cyl(0.06, 0.06, Lx1 - Lx0 - 4, iron, (wheelX(0) + wheelX(11)) / 2, 2.75, zB + 0.2, 10).rotateZ(Math.PI / 2));   // the main, overhead
     for (let k = 0; k < 12; k++) { const x = wheelX(k);
+      for (const y of [0.05, 0.8, 1.5, 2.1, 2.62]) land.add(cyl(0.062, 0.062, 0.045, iron, x, y, zB + 0.2, 10));
       land.add(cyl(0.04, 0.04, 2.75, iron, x, 1.375, zB + 0.2, 10)); land.add(box(0.2, 0.26, 0.2, iron, x, 1.15, zB + 0.22));
       const w = new THREE.Group(); w.position.set(x, 1.15, zB + 0.37); land.add(w); wheels.push(w);
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.014, 8, 24), k === SEIZED ? red : iron); t.castShadow = true; w.add(t);
       for (let q = 0; q < 2; q++) { const sp = box(0.24, 0.016, 0.014, k === SEIZED ? red : iron, 0, 0, 0); sp.rotation.z = q * Math.PI / 2; w.add(sp); }
-      const g = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), std('#d8d0be', { roughness: 0.5 })); g.position.set(x, 1.72, zB + 0.25); land.add(g);
+      const g = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), std('#d8d0be', { roughness: 0.5 })); g.position.set(x, 1.72, zB + 0.25); land.add(g); { const rim = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.011, 6, 20), brass); rim.position.set(x, 1.72, zB + 0.25); land.add(rim); for (let a = 0; a < 7; a++) { const w = -2.1 + a * 0.7, tk = box(0.004, 0.012, 0.003, std('#1a1612'), x + Math.sin(w) * 0.047, 1.72 + Math.cos(w) * 0.047, zB + 0.252); tk.rotation.z = -w; land.add(tk); } }
       const nd = box(0.004, 0.05, 0.004, std('#1a1612'), x, 1.735, zB + 0.255); nd.rotation.z = k === SEIZED ? -0.9 : (rnd() - 0.5) * 0.5; land.add(nd); if (k === SEIZED) land.needle = nd; }
     for (const [x, on] of [[Lx0 + 3.0, 1], [48.4, 0], [Lx1 - 1.3, 1]]) { land.add(box(0.05, 0.22, 0.05, iron, x, 2.05, zB + 0.15));
-      const g = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffc880', toneMapped: false })); g.position.set(x, 2.2, zB + 0.2); land.add(g);
-      if (on) { const pl = new THREE.PointLight('#ffb060', 6.5, 9, 1.4); pl.position.set(x, 2.2, zB + 0.6); land.add(pl); } }
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: on ? '#ffd9a0' : '#7a5a34', toneMapped: false })); g.position.set(x, 2.2, zB + 0.2); land.add(g);
+      for (let a = 0; a < 6; a++) land.add(box(0.008, 0.2, 0.008, iron, x + Math.cos(a * 1.047) * 0.075, 2.2, zB + 0.2 + Math.sin(a * 1.047) * 0.075)); land.add(cyl(0.03, 0.1, 0.05, iron, x, 2.32, zB + 0.2, 12)); for (const y of [2.13, 2.27]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.005, 5, 16), iron); t.rotation.x = Math.PI / 2; t.position.set(x, y, zB + 0.2); land.add(t); }
+      if (on) { const h = new THREE.PlaneGeometry(2.6, 2.6); h.translate(x, 2.2, zB + 0.3); glows.push(h); }
+      if (on) { const pl = new THREE.PointLight('#ffb060', 8, 11, 1.4); pl.position.set(x, 2.2, zB + 0.6); land.add(pl); } }
+    { const m = new THREE.Mesh(mergeGeometries(glows), glow(glowMap, '#ff9c48', 0.4)); m.renderOrder = 3; land.add(m); }
+    // two more mains, high and low, on their brackets
+    for (const [y, r] of [[3.05, 0.09], [0.16, 0.05]]) { land.add(cyl(r, r, Lx1 - Lx0 - 2.6, iron, (Lx0 + Lx1) / 2 + 0.9, y, zB + (y > 1 ? 0.22 : 0.34), 12).rotateZ(Math.PI / 2)); for (let x = Lx0 + 3; x < Lx1; x += 1.9) { const f = cyl(r * 1.3, r * 1.3, 0.05, iron, x, y, zB + (y > 1 ? 0.22 : 0.34), 12); f.rotation.z = Math.PI / 2; land.add(f); if (y > 1) land.add(box(0.05, 0.3, 0.2, iron, x + 0.3, y + 0.02, zB + 0.16)); } }
+    { const g = new THREE.PlaneGeometry(1.2, 2.46); g.rotateY(-Math.PI / 2); g.translate(Lx1 - 0.075, 1.25, -0.9); land.add(new THREE.Mesh(g, nightMaterial(true))); for (const z of [-1.55, -0.25]) land.add(box(0.2, 2.6, 0.14, iron, Lx1 - 0.06, 1.3, z)); land.add(box(0.2, 0.16, 1.44, iron, Lx1 - 0.06, 2.6, -0.9)); const f = new THREE.Mesh(quad([Lx1 - 0.1, 0.0085, -1.45], [Lx1 - 0.1, 0.0085, -0.35], [Lx1 - 2.6, 0.0085, 0.3], [Lx1 - 2.6, 0.0085, -0.9]), glow(paneTexture([]), '#7d9cf0', 0.4)); f.renderOrder = 2; land.add(f); }
     land.add(box(0.1, 2.5, 1.2, std('#0c0e14'), Lx1 - 0.02, 1.25, -0.9)); for (let i = 0; i < 4; i++) land.add(box(0.4, 0.05, 1.1, std('#2a2830'), Lx1 - 0.3, -0.02 - i * 0.18, -0.9));
-    const cold = new THREE.PointLight('#7a9ad8', 1.6, 6, 1.6); cold.position.set(Lx1 - 0.6, 1.4, -0.9); land.add(cold); }
+    const cold = new THREE.PointLight('#7a9ad8', 4.5, 8, 1.6); cold.position.set(Lx1 - 0.6, 1.4, -0.9); land.add(cold); }
 
   // the other side of the ring, and of the landing (OURS): only drawn when a close shot looks out from the wall side, so
   // there is a corridor behind a face and not the dark past the edge of the set
   const farZ = 2.45, far = new THREE.Group(), farL = new THREE.Group(); scene.add(far, farL);
-  { const w = x1 - xR, m = (x1 + xR) / 2, pale = std('#cfc8bb'), teal = new THREE.MeshBasicMaterial({ color: '#6fe0d4', toneMapped: false });
+  { const w = x1 - xR, m = (x1 + xR) / 2, pale = std('#cfc8bb'), teal = shadeMat;
     far.add(box(w, 7.6, 0.2, white, m, 3.8, farZ + 0.1)); far.add(box(w, 0.14, 0.14, gilt, m, 3.2, farZ - 0.04)); far.add(box(w, 0.05, 0.08, gilt, m, 0.98, farZ - 0.03)); far.add(box(w, 0.1, 0.08, pale, m, 0.05, farZ - 0.03));
     { const g = new THREE.PlaneGeometry(w, 3.2), uv = g.attributes.uv, p = g.attributes.position; g.rotateY(Math.PI); for (let i = 0; i < p.count; i++) uv.setX(i, (p.getX(i) + m - (xR + 2.2)) / BAY + 0.5); const pl = new THREE.Mesh(g, bayMat); pl.position.set(m, 1.6, farZ - 0.004); far.add(pl); }
     // a vault over it, where there was only the dark
@@ -373,7 +409,7 @@ export function buildHub(renderer, opts = {}) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); far.add(new THREE.Mesh(g, std('#ffffff', { map: vaultTexture(), roughness: 0.8 }))); }
     const sky = [], lamps = [];
     for (let x = xR + 2.2; x < x1 - 1; x += BAY) { const g = new THREE.PlaneGeometry(0.7, 2.1); g.rotateY(Math.PI); g.translate(x, 2.08, farZ - 0.02); sky.push(g); for (const y of [1.0, 3.14]) far.add(box(0.82, 0.05, 0.08, gilt, x, y, farZ - 0.04)); far.add(box(0.03, 2.1, 0.04, gilt, x, 2.08, farZ - 0.03));
-      const l = new THREE.CylinderGeometry(0.06, 0.05, 0.18, 10); l.translate(x + BAY / 2, 2.05, farZ - 0.1); lamps.push(l); far.add(box(0.05, 0.26, 0.05, gilt, x + BAY / 2, 1.86, farZ - 0.06)); }
+      lamps.push(shade().translate(x + BAY / 2, 1.96, farZ - 0.12)); far.add(box(0.05, 0.26, 0.05, gilt, x + BAY / 2, 1.86, farZ - 0.06)); }
     far.add(new THREE.Mesh(mergeGeometries(sky), nightMat), new THREE.Mesh(mergeGeometries(lamps), teal)); [...sky, ...lamps].forEach(g => g.dispose());
     const ln = box(Lx1 - Lx0, 7.6, 0.2, std('#3a3840', { roughness: 0.92 }), (Lx0 + Lx1) / 2, 3.8, farZ + 0.1); farL.add(ln, box(Lx1 - Lx0, 0.1, 0.1, std('#4a4a50', { metalness: 0.7, roughness: 0.5 }), (Lx0 + Lx1) / 2, 2.6, farZ - 0.06));
     far.traverse(o => { o.castShadow = false; }); farL.traverse(o => { o.castShadow = false; }); }
@@ -390,6 +426,9 @@ export function buildHub(renderer, opts = {}) {
   const motes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffd9a8', size: 0.012, transparent: true, opacity: 0.5, depthWrite: false }));
   { const P = []; for (let i = 0; i < 70; i++) P.push(0.5 + (rnd() - 0.5) * 1.6, 0.9 + rnd() * 1.2, 0.5 + (rnd() - 0.5) * 1.4); motes.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); }
   scene.add(motes);
+  // the lamp's own glow in the air of the room, and the moon coming in
+  const lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: '#ff9a44', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); lampHalo.position.set(0.74, 1.16, 0.62); lampHalo.scale.setScalar(1.1); scene.add(lampHalo);
+  { const m = new THREE.Mesh(quad([wX - 0.44, wY + wH - 0.05, zB + 0.1], [wX + 0.44, wY + wH - 0.05, zB + 0.1], [wX + 1.35, 0.03, 0.75], [wX + 0.3, 0.03, 0.75]), glow(shaftTexture(), '#7f9ce8', 0.1)); m.renderOrder = 4; scene.add(m); }
 
   // boots on the ring's stone, his and whoever walks near him
   let bootAt = 0; const boot = (h, k) => { const now = performance.now(); if (h < 0.045 || k < 0.05 || now - bootAt < 90) return; bootAt = now; Audio.play('step', k); };
@@ -721,7 +760,8 @@ export function buildHub(renderer, opts = {}) {
       if (d?.pose && q !== me) setPose(q, d.pose);
     },
     // while a night on the ring plays he is directed as well (his eyes are the Accredited's: front). base: where it is played
-    begin(base) { if (mode === 'desk') mode = 'walk'; an.guard = WALK; G_RING = true; hub.base = base; me.dir = {}; me.turn = null; me.to = null; me.on = true; },
+    era: 3,   // which of the three years he is remembering: her lamp is out in the last of them
+    begin(base, era = 3) { hub.era = era; if (mode === 'desk') mode = 'walk'; an.guard = WALK; G_RING = true; hub.base = base; me.dir = {}; me.turn = null; me.to = null; me.on = true; },
     // cut to a shot, or let the camera go back to walking with him
     shot(s) { if (!s) { if (shot) { shot = null; cut = true; } return; } s = typeof s === 'string' ? { on: s } : s; const same = shot && shot.on === s.on && shot.az === s.az && shot.d === s.d && !s.pt; shot = s; if (!same) { cut = true; shotT = t; } },
     ungloved(v) { for (const m of c.meshes) if (/^hand/.test(m.name)) m.material = v ? c.mat.palm || c.mat.skin : c.mat.glove; },
@@ -772,6 +812,8 @@ export function buildHub(renderer, opts = {}) {
         camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.33) * 0.01; camera.lookAt(camAt);
       }
       const fz = shot && camPos.z < farZ - 0.1; far.visible = !!fz && !svcOn; farL.visible = !!fz && !!svcOn;   /* (three draws whatever is not exactly false: a null here drew the far wall all night) */
+      aldaneLit.visible = G_RING && hub.era < 3; haloMat.opacity = 0.42 + Math.sin(t * 1.7) * 0.02 + Math.sin(t * 4.3) * 0.012;
+      if (pos.x > xR) { const U = ringFloor.userData.u.uWho.value; let n = 0; U[n++].set(pos.x, pos.z, headOf(me, _hd).y + 0.12, 2); for (const q of people) if (q.on && n < 4) { headOf(q, _hd); U[n++].set(_hd.x, _hd.z, _hd.y + 0.12, 1); } while (n < 4) U[n++].z = 0; }
       if (G_RING) { carry(me, dt); const u = t - me.dirT, l = at(me.dir.look, u); an.look = l ? place(me, l, me.eye) : null; }
       an.update(dt);
       if (G_RING) { const i = at(me.dir.iris, t - me.dirT); irises(me, i ? place(me, i, _hd) : an.look, dt); clerkFace = at(me.dir.f, t - me.dirT); } else irises(me, null, dt);
@@ -786,13 +828,15 @@ export function buildHub(renderer, opts = {}) {
       if (bellT > 0) { bellT += dt; const k = Math.max(0, 1 - bellT / (1.4 + bellN * 0.6)); bell.rotation.z = Math.sin(bellT * 9) * 0.35 * k; if (k <= 0) { bellT = 0; bell.rotation.z = 0; } }
       // the one fill light goes with him; for a close shot it comes round to the camera's side of the face
       if (shot && shot.on !== 'wide' && !shot.pt) { const k = Math.min(1, dt * 6), dx = camPos.x - camAt.x, dz = camPos.z - camAt.z, l = Math.hypot(dx, dz) || 1; ringFill.position.x += (camAt.x + dx / l * 2.1 + dz / l * 1.1 - ringFill.position.x) * k; ringFill.position.z += (camAt.z + dz / l * 2.1 - dx / l * 1.1 - ringFill.position.z) * k; ringFill.position.y += (2.05 - ringFill.position.y) * k; ringFill.intensity += ((svcOn ? 7 : 6.5) - ringFill.intensity) * k; }
-      else { ringFill.position.set(Math.max(x0 + 2, Math.min(pos.x, pos.x > Lx0 - 2 ? Lx1 : x1 - 2)), 3.3, 1.8); ringFill.intensity = 5.5; }
+      else if (pos.x < xR && mode === 'walk') { ringFill.position.set(pos.x + 0.7, 1.95, Math.min(2.9, pos.z + 2.0)); ringFill.color.set('#ffc48c'); ringFill.intensity = 2.2; }   // in his room, away from the lamp: enough of its light come round to see his face by
+      else { ringFill.position.set(Math.max(x0 + 1.4, Math.min(pos.x + 0.5, pos.x > Lx0 - 2 ? Lx1 : x1 - 1.6)), 2.7, 2.6); ringFill.color.set('#fff0dc'); ringFill.intensity = mode === 'walk' ? 5.0 : 3.4; }
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
-      glow.intensity = 2.2 * f; key.intensity = 16 * f; flame.scale.y = 1.9 * (0.94 + (f - 1) * 1.5);
+      lampLight.intensity = 2.6 * f; lampHalo.material.opacity = 0.5 * f; key.intensity = 16 * f; flame.scale.y = 1.9 * (0.94 + (f - 1) * 1.5);
       const p = motes.geometry.attributes.position.array;
       for (let i = 0; i < p.length; i += 3) { p[i] += Math.sin(t * 0.4 + i) * dt * 0.01; p[i + 1] += dt * 0.012; if (p[i + 1] > 2.1) p[i + 1] = 0.9; }
       motes.geometry.attributes.position.needsUpdate = true;
     },
   };
+  mirror(renderer, ring, ringFloor, REF);   // the wall as the floor will show it: taken once
   return hub;
 }
