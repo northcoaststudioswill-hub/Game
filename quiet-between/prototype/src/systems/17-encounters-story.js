@@ -3,12 +3,16 @@ const ENC = [];
 function E(def) { ENC.push(def); return def; }
 const enc = {};
 if (OX) {
+// the hatch opens on a man who was busy welding it shut: the first punch of the story lands a few seconds in
+enc.knock = E({ id: 'knock', trigger: () => doors.lock && doors.lock.open, cp: { x: 0, z: -2 },
+  spawn() { const e = spawnEnemy('bruiser', .3, -6.4, 0); e.wake = .7; e.hp = 26; spark(.3, 1.3, -4.6, 0xffc070, 14, 4); },
+  start() { objective('Through the hatch'); hint(`${KEY.atk} strikes · tap it again to chain`, 6); },
+  clear() { objective('Aft · into ore hold one'); } });
 enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, cp: { x: 0, z: -10 },
   spawn() { spawnEnemy('bruiser', -2.5, -21.5); spawnEnemy('bruiser', 2.5, -22); spawnEnemy('bruiser', 0, -20); },
   start() { objective('Clear ore hold one');
     say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.',
       L('DERYA~', 'Ship-wide, so everyone hears it: the Cordon is aboard. Riggers, don\'t be heroes. Commander, don\'t be you.'));
-    hint(`${KEY.atk} strikes · tap it again to chain`, 6);
     after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 9000); },
   clear() { say(countLine(this.c0, G.count), 'Hands. Clip. Breath. My father checked his line every morning for thirty years. The one morning it mattered, it had been signed off by somebody else.', L('LEDGER', 'Hatch is welded.'), L('QUILL', 'I\'ve got the cutter. Let me, Ledger.'), L('LEDGER', '...Let the boy.'));
     after(weldStart, 9000); } });
@@ -30,8 +34,8 @@ enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2,
       L('DERYA~', 'Three good riggers under a pressure door. You fight like your posters, Commander.')); objective('Push aft');
     setDoor('press', false); // shut while they talk; it opens on the last word
     let opened = false; const open = () => { if (opened) return; opened = true; G.quillTalked = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
-    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
-      L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
+    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly. Check your line. Then check it again.'),
+      L('QUILL', 'We\'re not on lines, Commander.'), L('TENDER', 'Everyone\'s on a line, Quill. Find out what\'s holding you up before you lean on it.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
 enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done && G.quillTalked, cp: { x: 0, z: -28.5 }, // Quill gets his last talk before hold two, wherever she finished the door fight,
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
@@ -76,8 +80,8 @@ enc.bridge = E({ id: 'bridge', trigger: () => enc.guard.done && player.z < -66, 
 // the Ox's cook, hiding in the first corridor: the crew are safe in the galley, and the first time anyone says her name
 if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, trim: 0x6a5a48, visor: 0x9fd2ff, skin: 0xc48a62, hair: 0x2a2220, hairStyle: 0 }); ck.root.position.set(.95, 0, -8.6); ck.root.rotation.y = -Math.PI / 2;
   blockers.push({ x0: .65, x1: 1.25, z0: -8.9, z1: -8.3 }); let met = false;
-  setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true; G.cookTalking = true; after(() => { G.cookTalking = false; }, 20000);
-    say(L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
+  setTimeout(() => TICKS.push(() => { if (met || !enc.knock.done || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true; G.cookTalking = true; after(() => { G.cookTalking = false; }, 20000);
+    say(L('LEDGER', 'They were welding us out.'), L('TENDER', 'Then they know what a door\'s for.'), L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
       L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.'), { fn: () => { G.cookTalking = false; } }); }), 0); }
 // ---- Quill's weld: he cuts, she covers him; the galley's crew; the long way round over the hull
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
@@ -97,7 +101,7 @@ if (OX) {
     const W = G.weld; if (W && W.on && G.phase === 'play') { const q = allies.find(a => a.name === 'QUILL'), threat = q && enemies.some(e => e.alive && Math.hypot(e.x - q.x, e.z - q.z) < 3);
       if (!threat) W.p = Math.min(1, W.p + dt / 38); W.spark -= dt; if (W.spark <= 0 && W.p < 1) { W.spark = .12; spark(rnd(-.4, .4), rnd(.8, 1.9), -23.7, 0xffc46a, 3, 2.5); }
       const pc = Math.floor(W.p * 10) * 10; if (pc !== W.last && (!G.enc || G.enc.done || G.enc.id !== 'weld')) { W.last = pc; if (G.crewFreed || !enc.weld.done) objective(W.p >= 1 ? (G.crewFreed ? 'Push aft' : 'The galley · the Ox\'s crew') : `Quill's weld · ${pc}%`); }
-      if (W.p >= 1 && G.crewFreed && (!G.enc || G.enc.done)) { W.on = false; setDoor('hatch1', true); if (q) q.script = false; objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.'), L('LEDGER', 'Don\'t frame it.')); } }
+      if (W.p >= 1 && G.crewFreed && (!G.enc || G.enc.done)) { W.on = false; setDoor('hatch1', true); if (q) q.script = false; objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.'), L('LEDGER', 'Don\'t frame it.'), L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.')); } }
     // out on the hull: debris you can see coming, and the edge
     if (G.onHull && G.phase === 'play' && !G.paused) { HULL.t -= dt;
       if (HULL.t <= 0) { HULL.t = rnd(2.2, 3.6); const z = player.z - rnd(3, 8), dir = Math.random() < .5 ? 1 : -1;

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
 const MISSIONS = {
-  coldopen: { kicker: 'Harbor · fifty days from now', sub: 'Cold open', blurb: 'Convict grey, a filter at half, and a data core forty metres from the skiff. This is where she ends up.', go: 'Begin', label: 'Cold open · Fifty days from now' },
+  coldopen: { kicker: 'Harbor · fifty days from now', sub: 'Cold open', blurb: 'A storm wall coming in over the coast, a rival captain with her salvage on his back, and one skiff that will not wait. This is where she ends up.', go: 'Begin', label: 'Cold open · Fifty days from now' },
   ff2: { kicker: 'Harbor · day sixty-three', sub: 'Flash forward', blurb: 'Thirteen days into the Drop. The air wants her suit, the acid wants anyone, and the other crews want whatever is on her back.', go: 'Drop', label: 'Flash forward · Day 63' },
   ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
   berth: { kicker: 'Waking Year 318 · Day 1', sub: 'Chapter Two · The Roll', blurb: 'Quill is read onto the Roll in the morning. In the evening the Council throws a reception, and its favourite soldier is the centrepiece.', go: 'Go to the reception', label: 'Chapter Two · The Roll' },
@@ -26,7 +26,7 @@ const MISSIONS = {
 };
 // a new player starts with the cold open (Harbor, fifty days on), then the Ox; anyone who's seen it starts at the Ox
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() => { try { const s = JSON.parse(localStorage.getItem('qb-save') || '{}'); return MISSIONS[s.at] ? s.at : s.coldOpen ? 'ox' : 'coldopen'; } catch (e) { return 'ox'; } })(); // Continue goes to the last place she reached
-const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', FF = MISSION === 'coldopen' || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of

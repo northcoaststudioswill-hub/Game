@@ -27,6 +27,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
 }
 // title: this mission's card, plus the chapter select
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'DOWN';
+document.querySelector('#count .lbl').hidden = $('cnt').hidden = !MW && !TG; // she doesn't keep a tally, so there's nothing to show
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop

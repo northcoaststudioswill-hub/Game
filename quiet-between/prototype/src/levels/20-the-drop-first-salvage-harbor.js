@@ -47,7 +47,7 @@ if (HB) {
   wallTex.repeat.set(3, 1);
   HBS.stormMat = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false });
   const storm = new THREE.Mesh(new THREE.CylinderGeometry(640, 640, 420, 48, 1, true, -.4, 2.6), HBS.stormMat); storm.position.set(0, 150, -40); scene.add(storm);
-  for (const [x, z, s] of [[-140, -90, 60], [-110, -200, 90], [-180, 10, 70], [-90, -320, 120]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(s, s * 1.3, 7), mat(null, 0x4a463a, 1, 0)); c.position.set(x, s * .5, z); scene.add(c); }
+  for (const [x, z, s] of [[-140, -90, 60], [-110, -200, 90], [-180, 10, 70], [-90, -320, 120]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(s, s * 1.3, 7), mat(null, 0x4a463a, 1, 0)); c.position.set(x, s * .5, z); scene.add(c); (HBS.peaks = HBS.peaks || []).push(c); }
   // Meridian, a moving point of light when the cloud breaks
   HBS.star = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6e0, fog: false, transparent: true, opacity: 0 })); scene.add(HBS.star);
   // acid rain
@@ -188,7 +188,6 @@ if (HL) {
 }
 function hbTake(it) {
   if (HBS.done) return; // the skiff's books are closed: a pick-up finishing now used to be on the card and never paid
-  if (FF && window.flashTakeGuard && window.flashTakeGuard(it)) return; // a flash-forward can hold an item back (the cold open's clamped core)
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
   // Bible: "working stiff, bad at it". The first plate she grabs by the face, not the seam, and it goes back in the grit.
@@ -203,7 +202,7 @@ function hbTake(it) {
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + (skillHas('air') ? .6 : .45)); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
   hint(`+${it.hours} h · ${it.name}`, 3.5); { /* a pick-up never rubs out what she was doing: the goal stays, with the haul in front of it */ const goal = $('obj').textContent.replace(/^Haul: \d+ h · /, ''), fight = G.enc && !G.enc.done;
-  objective(HBS.extract ? 'Back to the pad' : HL ? (fight ? goal : `Haul: ${HBS.hours} h · ${it.kind === 'core' || HBS.beats.core ? 'back to the skiff' : 'find the lander\'s data core'}`) : FF ? (G.enc && !G.enc.done ? (G.enc.id === 'flash-captain' ? 'Fletcher · between you and the skiff' : 'A rival crew · get to the skiff') : 'Bank it at the skiff') : fight ? goal : `Haul: ${HBS.hours} h · ${goal}`); }
+  objective(HBS.extract ? 'Back to the pad' : HL ? (fight ? goal : `Haul: ${HBS.hours} h · ${it.kind === 'core' || HBS.beats.core ? 'back to the skiff' : 'find the lander\'s data core'}`) : FF ? (G.enc && !G.enc.done ? 'A rival crew · get to the skiff' : 'Bank it at the skiff') : fight ? goal : `Haul: ${HBS.hours} h · ${goal}`); }
   if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', ...(ES || SAVE.landing ? [] : [L('MIRIAM~', 'Gently with that one. They used to sing to them.')])); /* not on the band after the Landing */ }
   if (it.kind === 'core' && HL && !HBS.beats.core) { HBS.beats.core = 1;
     say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),

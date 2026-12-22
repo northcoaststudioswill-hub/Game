@@ -109,6 +109,17 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #bA svg{width:30px;height:30px}
 #bR{flex-direction:row;gap:4px}#bR svg{width:16px;height:16px}
 #bA.charging{background:#e2534a80}
+/* the cold open's prompts: one control, big, under her feet, and its button lit */
+#count [hidden]{display:none}
+#coach{position:absolute;left:50%;top:27%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 16px 9px 10px;border-radius:4px;background:#0b0f0fe6;border:1px solid #ffb34788;box-shadow:0 8px 28px #000a;color:var(--cream,#f4ead2);font-size:16px;white-space:nowrap;pointer-events:none;animation:coachin .16s ease-out}
+#coach[hidden]{display:none}#coach b{font-family:var(--sign,inherit);font-size:20px;letter-spacing:.12em;color:#12100a;background:#ffb347;border-radius:3px;padding:3px 11px;text-transform:uppercase}
+.coarse #coach{font-size:14px;gap:9px;top:25%}.coarse #coach b{font-size:17px;padding:2px 9px}
+@keyframes coachin{from{opacity:0;transform:translateX(-50%) scale(1.25)}}
+.b.call{background:#ffb347d0!important;border-color:#fff!important;opacity:1!important;animation:callp .5s ease-in-out infinite alternate}
+@keyframes callp{to{box-shadow:0 0 0 12px #ffb34744,0 0 26px #ffb347;transform:scale(1.1)}}
+/* a staged moment: nothing on screen but the picture and the line */
+.cine #hp,.cine #count,.cine #obj,.cine #haul,.cine #stick,.cine #bR,.cine #hint,.cine #tip,.cine .b:not(.call){opacity:0!important;pointer-events:none}
+@media (max-width:520px) and (orientation:portrait){#coach{white-space:normal;width:82vw;top:30%}}
 #bA::before{content:"";position:absolute;inset:-15px;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(var(--lantern) var(--ch,0%),#0b0f0f99 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 11px),#000 calc(100% - 10px));mask:radial-gradient(closest-side,#0000 calc(100% - 11px),#000 calc(100% - 10px))}
 #bA.charging::before{opacity:1}
 #bA.ready{background:#f0a840c0;border-color:#fff}#bA.ready::before{background:#fff;animation:chready .32s ease-in-out infinite alternate}

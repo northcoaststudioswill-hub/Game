@@ -50,6 +50,13 @@ const ROOMS = OX ? {
   fwd2: { x0: -1.1, x1: 1.1, z0: 10, z1: 12, h: 2.6, corr: true },
   cockpit: { x0: -3.2, x1: 3.2, z0: 12, z1: 17.2, h: 2.9, strip: 'cold', name: 'Cockpit', window: { side: 'z1', a0: -2.8, a1: 2.8, y0: 1.2, y1: 2.6 } },
   hold: { x0: -14, x1: -5.5, z0: -20, z1: -10, h: 4.5, strip: 'amber', name: 'Hold', holes: { x1: [{ a0: -11.8, a1: -10.2, y1: 2.4 }] } },
+} : CO ? {
+  // the cold open: a shelf, a wreck lying across the way, the yard behind it, a spur of old ribs, and the edge the storm comes over
+  shelf: { x0: -8, x1: 8, z0: -12, z1: 5, h: 40, open: true, link: true, floor: 'ground' },
+  wreck: { x0: -4, x1: 4, z0: -34, z1: -12, h: 6.6, open: true, link: true, floor: 'ground' },
+  yard: { x0: -14, x1: 14, z0: -62, z1: -34, h: 40, open: true, floor: 'ground' },
+  spur: { x0: -5, x1: 5, z0: -74, z1: -62, h: 40, open: true, link: true, floor: 'ground' },
+  edge: { x0: -12, x1: 12, z0: -98, z1: -74, h: 40, open: true, floor: 'ground' },
 } : FF ? {
   // a flash-forward site: a shelf for the skiff and open ground beyond it
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },

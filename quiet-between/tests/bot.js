@@ -99,7 +99,7 @@ window.BOT = (() => {
     outpost: () => X() ? PAD() : loot() || any('op-lock', 'op-core') || walk(9, -36, 1.5, 'the evidence room'),
     escape: () => X() ? PAD() : loot() || any('es-transponder', 'es-cache') || halt() || true,
     medals: () => any('talk-marguerite', 'take-case') || (t => t ? walk(t.x, t.z, 1.5, 'the marker') : (halt(), true))(marker()),
-    coldopen: () => flash('co-core', ['co-filt']), ff2: () => flash('f2-pod', ['f2-filt']),
+    coldopen: () => any('co-core') || (t => t ? walk(t.x, t.z, 1, 'the marker') : (halt(), true))(marker()), ff2: () => flash('f2-pod', ['f2-filt']),
     depot: () => !BOTS.traded ? use('quartermaster') || true : U('dockhand') ? use('dockhand') : use('undock') || true,
     // the hub: a word with everyone, the crate if there is one, then the next story drop on the board (or a contract)
     tug: () => { for (const n of ['SEALER', 'NOOR', 'MIRIAM', 'RUSLAN']) if (!uses['talk-' + n] && U('talk-' + n)) return use('talk-' + n); if (U('crate')) return use('crate'); if (now() - S0 < 20) return halt(), true;
@@ -113,7 +113,7 @@ window.BOT = (() => {
     run: contract, daily: contract, outworks: contract };
   // the flash-forwards: a filter, the thing worth carrying, whoever wants it, back to the skiff
   function flash(want, first) { for (const id of first) if (items().some(i => i.id === id)) return use(id); const it = QB.HBS.items.find(i => i.id === want), G = QB.G, p = QB.player;
-    if (!it.taken) { if (want === 'co-core' && (/Break the clamps/.test(lastObj) || uses[want]) && /Break the clamps|Get the data core/.test(lastObj)) { if (!near2(it.x, it.z, 1.3)) return walk(it.x, it.z, 1.1, 'the clamps'); halt(); G.useHeld = true; note('holding the clamps'); return true; } return use(want) || true; }
+    if (!it.taken) return use(want) || true;
     return PAD(); }
   const BOTS = { traded: false };
   // panels: trade once, take the board's contract, close
@@ -146,13 +146,13 @@ window.BOT = (() => {
     if ($('dead') && !$('dead').hidden) { halt(); if (deadT === null) { deadT = now(); deaths++; event('down'); log(`DOWN (${deaths}) at ${p.x.toFixed(1)},${p.z.toFixed(1)} in ${G.enc ? G.enc.id + (G.enc.done ? ' (over)' : '') : 'no fight'} · enemies ${QB.enemies.filter(e => e.alive).length} · "${($('deadline') || {}).textContent || ''}"`); deadT = performance.now(); } else if (performance.now() - deadT > 1500) { deadT = null; $('retry').click(); } return; }
     deadT = null;
     const ch = $('choice'); if (ch && !ch.hidden) { halt(); if (!choiceT) choiceT = performance.now(); if (performance.now() - choiceT < 1200) return; const os = [...ch.querySelectorAll('.opt,button')].filter(b => !b.disabled); if (os.length) { const k = CFG.choice === 'last' ? os.length - 1 : Math.min(+CFG.choice || 0, os.length - 1); log('CHOICE ' + (($('chq') || {}).textContent || '').slice(0, 120) + ' -> ' + os[k].textContent.slice(0, 70)); event('choice'); choiceT = 0; os[k].click(); } return; } choiceT = 0;
-    if ($('onboard')) { $('obGo').click(); log('controls card dismissed'); return; }
     if (G.phase !== 'play' || G.paused) { halt(); return; }
     if ($('panel') && !$('panel').hidden) return panel();
     if (M === 'orbit' && !G.travelling) return orbit();
     if (!G.input || G.cut) { halt(); if (M === 'midwatch' && QB.MWS.sealCut) G.useHeld = true; last.t = now(); return; }
     // no headway for 2 s while pushing the stick: mark the spot, back off, try another way
     if (now() - last.t > 2) { const m = Math.hypot(p.x - last.x, p.z - last.z), push = Math.abs(QB.stick.y) + Math.abs(QB.stick.x) > .5; if (m < .35 && push && p.state !== 'pant') { stuckN++; side = -side; unstick = now() + .7; bad.push({ x: p.x + (QB.stick.x || 0) * .5, z: p.z - (QB.stick.y || 0) * .5, until: now() + 25 }); plan = null; if (stuckN < 40) log(`  no headway at ${p.x.toFixed(1)},${p.z.toFixed(1)} (${p.state}) while ${goalNote} · doors ${QB.doors ? Object.entries(QB.doors).map(([k, d]) => k + (d.open ? '+' : '-')).join(' ') : ''}`); } last = { t: now(), x: p.x, z: p.z }; }
+    const running = window.COS && COS.run && COS.run.on; if (running) { const n = QB.enemies.find(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 1.7); if (n && now() > nextAtk) { nextAtk = now() + .6; QB.press('shove'); } return walk(0, -1, 1, 'the skiff, with the wall behind'); }
     const live = QB.enemies.filter(e => e.alive && !e.fled), near = live.map(e => [e, Math.hypot(e.x - p.x, e.z - p.z)]).sort((a, b) => a[1] - b[1])[0];
     if (near && near[1] < 20) { fightT += dt; event('fight'); }
     if (M === 'ox' && G.enc && G.enc.id === 'engine' && !G.trickUsed && (!near || near[1] > 2) && U('console')) return use('console');

@@ -246,6 +246,7 @@ if (HB && !LD) {
   const hgt = (x, z) => { const d = Math.max(0, PB.x0 - x, x - PB.x1, PB.z0 - z, z - PB.z1); let h = 0;
     if (d > 0) { const k = smooth(0, 50, d), n = fbm(x * .014, z * .014); h = k * (2.5 + 11 * n) + smooth(0, 20, d) * Math.sin(x * .11 + z * .05 + n * 6) * (.6 + 1.4 * n); }
     if (HL) h = lerp(h, -2.6, smooth(20.5, 34, x));
+    if (CO) h = lerp(h, -46, smooth(-101, -160, z)); // the edge: the land falls away and the storm wall stands clear from its foot up
     return h - .04; };
   TERRA.h = hgt;
   const S = COARSE ? 150 : 210, geo = new THREE.PlaneGeometry(900, 900, S, S); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -60);

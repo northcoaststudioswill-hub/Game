@@ -67,9 +67,9 @@ const LOOKS_AT = {
     [-6.9, -53, 'The engine-hall port', 'Meridian, filling the port. Six old ships welded into a drum, turning once every two minutes. Six hundred thousand people, and every one of them inside it.', 'meridian'],
     [.9, -62, 'A note by the bridge door', 'Taped at eye height, in pencil: "D. If this goes wrong, tell Yusuf I chose it. Nobody made me. B." I leave it where it is.', null]],
   // the cold open: Harbor, fifty days on
-  coldopen: [[4.6, -2.6, 'The skiff\'s flank', 'SECOND OPINION · CONCESSION SALVAGE, stencilled over three older stencils. The patches have patches. It has never once failed to lift. I don\'t say that out loud.', 'concession'],
-    [10.5, -20, 'A lander strut', 'Voyage alloy, still bright under the grit. It crossed ten light-years bolted to a ship, and then stood here for three hundred more, holding up nothing.', 'voyage'],
-    [-12, -29, 'A row of cairns', 'Seven piles of stones, squared off, the way surveyors mark a line. Some crew, some year when they still came down here to try. Nobody\'s touched them since.', 'terraforming']],
+  coldopen: [[-5.6, -5.4, 'A Gannet crate', 'GANNET, stencilled over SURVEY, stencilled over something older. Everything on this coast has belonged to somebody else first. The Concession takes its cut every time it changes hands.', 'concession'],
+    [3.4, -14.6, 'The lander\'s frame', 'Voyage alloy, still bright under the grit. It crossed ten light-years bolted to a ship, and then lay here for three hundred more, holding up nothing.', 'voyage'],
+    [-12, -41, 'A row of cairns', 'Seven piles of stones, squared off, the way surveyors mark a line. Some crew, some year when they still came down here to try. Nobody\'s touched them since.', 'terraforming']],
   meridian: [[-11.4, -60, 'A Long Stoppage plaque', 'A brass plaque on a planter: "WY 96. WE STOPPED SO THAT WE COULD BE COUNTED." Somebody polishes it. Somebody always does.', 'stoppage'],
     [10.4, -112, 'A Cordon recruiting board', 'Me, on a poster, younger, chin up. "STAND A WATCH." I didn\'t know they still had these up. I really, really wish I didn\'t know.', 'cordon'],
     [-10.6, -260, 'A Silence shrine', 'A ledge with forty small paper dishes on it, one torn. People leave a minute of quiet for the Listening. I leave one too. It\'s the least I owe it.', 'silence'],
@@ -122,7 +122,7 @@ const AIRWAVES = {
   HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
-function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || FF ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,

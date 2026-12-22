@@ -1,0 +1,266 @@
+// ================================================================ COLD OPEN · THE WALL (Harbor, fifty days on)
+// The first thing anyone plays. It starts inside a fight and never stops to explain: each control is asked for once, on
+// screen, at the second it's needed. One idea runs through all of it, the wind off the storm wall:
+//   shown     the first gust knocks two men flat by itself
+//   given     anyone off their feet in a gust gets thrown, so a shove becomes a weapon; crates and loose plate go too
+//   turned    Fletcher is too heavy to throw, unless she has him staggered when it blows
+//   against   then the wall comes, and it's a run for the skiff with the wind at her back and the coast coming down
+// The wind always blows the same way, off the wall and up the coast (+z): into her face going out, at her back going home.
+// Rooms (06): shelf, wreck, yard, spur, edge. Tuning is in COW, from the console too: COW.push = 4
+const COW = { warn: 1.5, blow: 2.1, every: 7.5, push: 2.9, throwV: 15, crateV: 11, cover: 2.6, plateV: 17, runV: 5.3, runMin: 4, runMax: 7.4, gap: 15 };
+const COS = { goal: null, wz: -430, wzT: -430, dark: .12, darkT: .12, k: 0, crates: [], plates: [], strikes: [], falls: [], run: null, beats: {} };
+if (CO) {
+  window.COW = COW; window.COS = COS;
+  const C = c => new THREE.Color(c), S = HBS, hullM = mat(TEX.hull, 0xffffff, .9, .12), darkM = mat(TEX.hull, 0xffffff, .92, .1), ribM = mat(TEX.hull, 0xffffff, .9, .1);
+  hullM.color.setRGB(1.9, 1.75, 1.5); darkM.color.setRGB(1.75, 1.15, .72); ribM.color.setRGB(1.5, 1.0, .66); // three hundred years of weather: pale plate, and rust where the paint went
+  M.ground.color.setRGB(1.5, 1.22, .9);
+  const coreM_ = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x4fd8f0, emissiveIntensity: .75, roughness: .4, metalness: .5 });
+  POST.sat = .84; POST.vig = .6; POST.grade.setRGB(1.0, .99, 1.02);
+  // no skiff landing, no filter, no haul: this mission is about the people in front of her
+  $('fuel').style.display = 'none'; S.lastLoad = 0; S.noRain = true; S.padRing.visible = false; S.skiff.visible = false; S.skiff.position.set(0, 40, 3.4); player.h.root.visible = true; G.firstSteps = true;
+  for (const b of blockers) if (b.x0 === -10.2 && b.z0 === .7) b.on = false; // where the skiff stands on other drops
+  if (ATMO.mist) for (const m of ATMO.mist) m.o *= .6;
+  player.x = 0; player.z = -2; G.checkpoint = { x: 0, z: -3 };
+
+  // ---------------------------------------------------------------- the place
+  const solid = (w, h, d, x, z, o = {}) => { const m = box(w, h, d, o.m || hullM, x, h / 2 + (o.y || 0), z, level); if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz;
+    const b = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (h < 1.36) b.y1 = h; blockers.push(b); return m; };
+  const scrap = (n, x0, x1, z0, z1) => { const g = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .06, 1), hullM, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < n; i++) { const s = rnd(.15, .7); m4.compose(new THREE.Vector3(rnd(x0, x1), .03, rnd(z0, z1)), q.setFromEuler(e.set(rnd(-.2, .2), rnd(0, 6), rnd(-.2, .2))), new THREE.Vector3(s, 1, s * rnd(.4, 1.6))); g.setMatrixAt(i, m4); } g.receiveShadow = true; scene.add(g); };
+  scrap(26, -8, 8, -11, 5); scrap(30, -4, 4, -34, -12); scrap(46, -14, 14, -61, -35); scrap(24, -11, 11, -97, -75);
+  // the shelf: somebody else's camp, half struck
+  solid(1.4, 1, 1, -5.6, -6.5, { m: M.crate }); solid(1, .8, 1, -6.6, -5.4, { m: M.crate }); solid(2.4, .9, .5, 5.6, -7.2, { ry: .1 });
+  // the wreck: a lander's hull lying on its side, torn open along the top. Drawn from inside only while she's in it, so it never hides her
+  const shells = [];
+  for (const [z, len, gap0, gap1, tw] of [[-15.6, 7, .35, 1.0, .02], [-22.6, 6.6, .75, .55, -.03], [-29.8, 7.4, .3, 1.25, .03]]) {
+    const g = new THREE.CylinderGeometry(4.95, 4.95, len, 30, 1, true, Math.PI + gap1, Math.PI * 2 - gap0 - gap1);
+    const inn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.hull, color: 0xe8d8b8, roughness: .95, metalness: .05, side: THREE.BackSide })), out = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.hull, color: 0xfff0d8, roughness: .9, metalness: .1, side: THREE.FrontSide }));
+    for (const m of [inn, out]) { m.rotation.set(Math.PI / 2, 0, tw); m.position.set(0, 2.65, z); m.castShadow = m === out; m.receiveShadow = true; scene.add(m); } shells.push(out); }
+  for (const z of [-12.2, -19, -26, -33.6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(4.9, .2, 6, 30, Math.PI * 1.62), ribM); r.position.set(0, 2.65, z); r.rotation.z = Math.PI * .78 + rnd(-.12, .12); scene.add(r); }
+  for (const z of [-14.5, -17.3, -21, -24.2, -28, -31]) box(6.4, .05, 1.7, M.floor, rnd(-.4, .4), .02, z, level).rotation.y = rnd(-.05, .05);
+  for (const [x, z, l] of [[-2.8, -16, 2.6], [3.1, -21.4, 1.9], [-3.2, -27.5, 2.9], [2.2, -31.5, 1.5]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, l, 5), M.dark); c.position.set(x, 6.2 - l / 2, z); c.rotation.z = rnd(-.2, .2); scene.add(c); }
+  for (const [x, z] of [[-3.7, -18], [3.7, -25.4], [-3.7, -31.8]]) { box(.12, .5, .12, M.dark, x, 1.5, z, level); box(.07, .3, .07, M.stripRed, x * .97, 1.5, z, level); }
+  solid(5.2, .85, .55, -1.5, -22.4, { m: darkM }); // a fallen frame across most of the hull: over it, or round the end
+  solid(1.1, 1.5, 1, 3.3, -28.6, { m: darkM });
+  // the yard: open ground, two pools, cover the wind has to go round
+  acidPool(-6.6, -46.5, 1.7); acidPool(6.8, -52.5, 1.9);
+  for (const [w, h, d, x, z] of [[3.4, 1.25, .5, -3, -42.5], [2.6, 1.7, .6, 7.8, -43], [3, .9, .55, 1.6, -49.5], [2.4, 1.8, .6, -9.6, -53.5], [3.2, 1.25, .5, 1, -57], [2, 1.7, .6, 11.4, -56.8]]) solid(w, h, d, x, z);
+  { const mast = box(.5, 21, .5, M.beam, 13.2, 1.4, -50, scene); mast.rotation.set(1.45, 0, .1); for (let i = 0; i < 5; i++) box(1.7, .1, .1, M.beam, 13 + i * .1, 1.6, -42 - i * 3.6, scene); }
+  // the spur: the ribs of whatever landed first, standing over the way out to the edge
+  const ribs = []; for (const z of [-63.5, -67, -70.5, -74]) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(6.2, .26, 6, 14, Math.PI * .46), darkM); r.position.set(sx * .4, .1, z); r.rotation.y = sx < 0 ? Math.PI : 0; r.castShadow = true; scene.add(r); ribs.push(r); }
+  // the edge: a surveyors' mast, and past it nothing but weather
+  solid(1.5, 1.9, 1.3, -8.6, -80, { m: darkM }); solid(1.4, 1.9, 1.5, 8.8, -86.5, { m: darkM }); solid(2.6, .9, .6, -4.6, -92.5);
+  { const m = box(.36, 15, .36, M.beam, 9.6, 7.5, -95.6, scene); m.rotation.z = -.05; for (const y of [5, 9, 13]) box(2.2, .1, .1, M.beam, 9.6 + y * .05, y, -95.6, scene); COS.mast = m; blockers.push({ x0: 9.2, x1: 10, z0: -96, z1: -95.2 }); }
+  const mkCrates = L_ => L_.map(([x, z, s]) => { const c = crate(x, z, s || .9); c.hx = x; c.hz = z; return c; });
+  const CR = { wreck: mkCrates([[-2.4, -33.2], [-.6, -32.7, .8], [1.4, -33.4]]), yard: mkCrates([[-5, -60.4], [3.6, -60.8], [9.6, -60.2, 1], [-11.4, -58.2]]) };
+  const crateHome = L_ => { for (const c of L_) { c.x = c.hx; c.z = c.hz; c.y = c.vx = c.vy = c.vz = 0; } };
+
+  // ---------------------------------------------------------------- the wall: a front a hundred and ninety metres high
+  const wall = new THREE.Group(); scene.add(wall); COS.wall = wall;
+  const billow = (dark, lit, low, solidTo) => canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const N = 620;
+    // heaped cloud, painted top down so each heap sits in front of the one above it: a dark body with light caught on its shoulder, dustier and warmer toward the ground
+    for (let i = 0; i < N; i++) { const u = i / N, y = h * (.07 + .98 * u), r = rnd(30, 105) * (.55 + u * .55), x = rnd(0, w), k = Math.random(), mx = (a, b_, t) => a.map((v, j) => Math.round(v + (b_[j] - v) * t)).join(','), body = mx(dark, low, u * u * u * .8 + k * .1), rim = mx(lit, dark, clamp(u * 1.3 - .1, 0, .5) * (1 - k * .5)), a = u < solidTo ? .95 : .5;
+      for (const ox of [-w, 0, w]) { if (x + ox + r < 0 || x + ox - r > w) continue; const q = g.createRadialGradient(x + ox - r * .32, y - r * .42, r * .06, x + ox, y, r); q.addColorStop(0, `rgba(${rim},${a * (.5 + .4 * k)})`); q.addColorStop(.42, `rgba(${body},${a})`); q.addColorStop(.8, `rgba(${body},${a * .8})`); q.addColorStop(1, `rgba(${body},0)`); g.fillStyle = q; g.beginPath(); g.arc(x + ox, y, r, 0, 7); g.fill(); } } }, true);
+  S.stormMat.visible = false; for (const b of S.wallBolts || []) b.s.visible = false; // the everyday storm on the horizon makes way for this one
+  // a front, not a column: it bends round toward her at the ends, so close to it there's no edge to see
+  const WR = 700, WL = [[WR, [21, 18, 23], [138, 104, 80], [92, 66, 46], 9, 3, .0009, 1], [WR - 9, [34, 26, 28], [150, 112, 78], [98, 70, 46], .16, 4, -.0021, .34]].map(([r, dk, lt, lo, st, rep, sp, op]) => { const t = billow(dk, lt, lo, st); t.repeat.set(rep, 1); t.wrapT = THREE.ClampToEdgeWrapping;
+    const ge = new THREE.CylinderGeometry(r, r, 250, 60, 1, true, Math.PI - .95, 1.9), uv = ge.attributes.uv, col = new Float32Array(uv.count * 4); for (let i = 0; i < uv.count; i++) { const e = Math.min(uv.getX(i), 1 - uv.getX(i)); col.set([1, 1, 1, Math.min(1, e / .14)], i * 4); } ge.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    const m = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: op, vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.position.set(0, 76, WR); m.renderOrder = -4; wall.add(m); return { m, t, sp }; });
+  for (const o of S.peaks || []) if (o.position.z < 0) o.visible = false; // nothing stands between her and it
+  // its foot: dust rolling over itself along the ground
+  const foot = []; for (let i = 0; i < (COARSE ? 11 : 18); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: C(i % 3 ? 0x6b5640 : 0x9a7a50), transparent: true, opacity: .85, depthWrite: false, fog: false })); s.renderOrder = -3; wall.add(s); foot.push({ s, x: (i / (COARSE ? 10 : 17) - .5) * 150 + rnd(-5, 5), p: rnd(0, 6), r: rnd(20, 38) }); }
+  // and close to, three banks of the same cloud stacked in front of each other, each rolling its own way, so it has depth when it fills the view
+  const banks = [[360, 104, 6, 1.7, .006], [320, 66, 13, 2.4, -.012], [290, 36, 20, 4, .024]].map(([w, h, z, rep, sp], i) => { const t = WL[0].t.clone(); t.needsUpdate = true; t.repeat.set(rep, 1); t.offset.x = i * .37; const ge = new THREE.PlaneGeometry(w, h, 16, 1), uv = ge.attributes.uv, col = new Float32Array(uv.count * 4); for (let k = 0; k < uv.count; k++) col.set([1, 1, 1, Math.min(1, Math.min(uv.getX(k), 1 - uv.getX(k)) / .2)], k * 4); ge.setAttribute('color', new THREE.BufferAttribute(col, 4)); ge.translate(0, h / 2 - 5, 0);
+    const m = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ map: t, transparent: true, vertexColors: true, fog: false, depthWrite: false })); m.position.z = z; m.renderOrder = -4 + (i + 1) * .1; wall.add(m); return { m, t, sp, i }; });
+  // streaks of grit on the wind, round the camera
+  const SN = COARSE ? 110 : 200, sp_ = new Float32Array(SN * 6); for (let i = 0; i < SN; i++) sp_.set([rnd(-14, 14), rnd(.05, 5), rnd(-18, 18), 0, 0, 0], i * 6);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp_, 3)); const streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xf0d8a4, transparent: true, opacity: 0, depthWrite: false })); streaks.frustumCulled = false; scene.add(streaks);
+
+  // ---------------------------------------------------------------- the wind
+  const W = COS.wind = { on: false, phase: 'calm', t: 0, next: 0, n: 0 };
+  const sheltered = o => blockers.some(b => b.on !== false && o.x > b.x0 - .3 && o.x < b.x1 + .3 && o.z > b.z1 - .1 && o.z - b.z1 < COW.cover);
+  function gust() { W.phase = 'warn'; W.t = 0; W.n++; noise(COW.warn + .3, .3, 520, 'bandpass', null, 1.4); tone(70, COW.warn + .4, 'sawtooth', .03, 50); if (COS.onWarn) COS.onWarn(W.n); }
+  const windOn = first => { W.on = true; W.phase = 'calm'; W.next = first; }, windOff = () => { W.on = false; if (W.phase !== 'blow') W.phase = 'calm'; };
+  const blowing = () => W.phase === 'blow' || (COS.run && COS.run.on);
+  // loose plate off the wreck, down a marked lane: hers to step out of, theirs to stand in
+  const PLM = new THREE.MeshBasicMaterial({ color: 0xff5a24, transparent: true, opacity: .4, depthWrite: false });
+  for (let i = 0; i < 3; i++) { const lane = new THREE.Mesh(new THREE.BoxGeometry(1.5, .02, 26), PLM.clone()), body = box(1.5, .09, 1.15, hullM, 0, 1, 0, scene); lane.visible = body.visible = false; scene.add(lane); COS.plates.push({ lane, body, on: false }); }
+  function plate(x, z0 = player.z - 15) { const q = COS.plates.find(o => !o.on); if (!q) return; Object.assign(q, { on: true, t: 0, x, z: z0, hit: false }); q.lane.position.set(x, .035, z0 + 13); q.lane.visible = true; SFX.warn(false); }
+  function platesTick(dt) { for (const q of COS.plates) { if (!q.on) continue; q.t += dt;
+    if (q.t < .85) { q.lane.material.opacity = .18 + .3 * Math.abs(Math.sin(q.t * 13)); continue; }
+    q.body.visible = true; q.lane.material.opacity = .14; q.z += COW.plateV * dt; q.body.position.set(q.x, .85 + Math.abs(Math.sin(q.t * 9)) * .55, q.z); q.body.rotation.set(q.t * 11, q.t * 3, q.t * 5);
+    if (!q.hit && Math.abs(player.x - q.x) < .95 && Math.abs(player.z - q.z) < .8 && player.state !== 'dodge') { q.hit = true; if (hurtPlayer(12, 0, 1.2)) SFX.clang(); }
+    for (const e of enemies) if (e.alive && !e.plated && Math.abs(e.x - q.x) < 1 && Math.abs(e.z - q.z) < .9) { e.plated = true; after(() => { e.plated = false; }, 900); damageEnemy(e, 22, 0, COW.throwV * .8, 2.6, 'body'); SFX.clang(); }
+    if (q.t > 2.7) { q.on = false; q.lane.visible = q.body.visible = false; } } }
+  function windTick(dt) {
+    const run = COS.run && COS.run.on;
+    if (W.phase === 'calm' && W.on && !run) { W.next -= dt; if (W.next <= 0) gust(); }
+    else if (W.phase !== 'calm') { W.t += dt; if (W.phase === 'warn' && W.t > COW.warn) { W.phase = 'blow'; W.t = 0; SFX.rumble(1.8); noise(COW.blow + .4, .7, 360); noise(COW.blow, .22, 1500, 'bandpass', null, .7); shake(.35); if (COS.onBlow) COS.onBlow(W.n); }
+      else if (W.phase === 'blow' && W.t > COW.blow) { W.phase = 'calm'; W.next = COW.every; for (const e of enemies) e.blown = false; } }
+    COS.k = damp(COS.k, run ? .8 : W.phase === 'blow' ? 1 : W.phase === 'warn' ? .28 : W.on ? .1 : .05, W.phase === 'blow' ? 7 : 3, dt); const k = COS.k; S.storm = k > .3;
+    // the grit
+    const c = camera.position, v = 5 + k * 30, L_ = .15 + k * 1.5; streaks.material.opacity = Math.min(.75, .05 + k * .6);
+    for (let i = 0; i < SN; i++) { const o = i * 6; let x = sp_[o] + dt * v * .1, y = sp_[o + 1], z = sp_[o + 2] + dt * v; if (z > c.z + 18) { z -= 36; x = c.x + rnd(-14, 14); y = rnd(.05, 5); } else if (z < c.z - 18) z += 36; if (x > c.x + 14) x -= 28; else if (x < c.x - 14) x += 28; sp_[o] = x; sp_[o + 1] = y; sp_[o + 2] = z; sp_[o + 3] = x - L_ * .1; sp_[o + 4] = y; sp_[o + 5] = z - L_; }
+    sg.attributes.position.needsUpdate = true;
+    if (!blowing()) return;
+    if (Math.random() < dt * 9 * k) puff(player.x + rnd(-6, 6), .1, player.z - rnd(1, 9), DUST, 1, 1.5, .9, .4);
+    // her: leaned on, never lifted
+    const p = player; if (!run && !COS.scene && !p.vault && !['ragdoll', 'down', 'dodge'].includes(p.state) && !sheltered(p)) moveCircle(p, 0, COW.push * k * dt, .38);
+    // them: on their feet they give ground; off their feet they go
+    for (const e of enemies) { if (!e.alive || e.wake > 9 || e.z > p.z + 20) continue; const off = e.y > .05 || e.state === 'stagger' || e.thrown, big = e.T.poise;
+      if (off && !e.blown && !e.chg) { e.blown = true; e.thrown = true; e.vz = Math.max(e.vz, 0) + COW.throwV; e.vy = Math.max(e.vy, big ? 2.6 : 3.2); e.y = Math.max(e.y, .02); if (e.alive) { e.state = 'stagger'; e.st = -.9; } puff(e.x, .4, e.z, DUST, 6, 1, .9, .7); shake(.25); SFX.whiff(true);
+        if (COS.onThrown) COS.onThrown(e); damageEnemy(e, big ? 26 : 14, 0, 0, 0, 'body'); }
+      else if (!off && !big && !sheltered(e)) moveCircle(e, 0, COW.push * .75 * k * dt, .36); }
+    for (const c_ of crates) if (Math.abs(c_.z - p.z) < 26 && !sheltered(c_)) { c_.vz = Math.max(c_.vz, COW.crateV * k); if (!c_.hitT || G.t > c_.hitT) if (Math.hypot(c_.vx, c_.vz) > 5 && Math.abs(c_.x - p.x) < c_.s / 2 + .4 && Math.abs(c_.z - p.z) < c_.s / 2 + .45) { c_.hitT = G.t + 1; hurtPlayer(8, 0, 1); c_.vx = (Math.sign(c_.x - p.x) || 1) * 4; } }
+    for (const h of ragdolls) if (h !== p.h && h.rd && h.rd.on) { h.rd.sleep = false; h.rd.still = 0; for (const q of h.rd.list) if (q.p.z - q.o.z < 7 / 120) q.o.z -= 34 * k * dt / 120; }
+  }
+
+  // ---------------------------------------------------------------- lightning: a ring on the ground says where, then it's there
+  for (let i = 0; i < 3; i++) { const g = new THREE.Group(), bm = new THREE.MeshBasicMaterial({ color: C(0xffffff).multiplyScalar(3.2), fog: false }); let x = 0, z = 0; for (let y = 0; y < 60; y += 5) { const nx = y ? x + rnd(-1.6, 1.6) : 0, nz = y ? z + rnd(-1.2, 1.2) : 0, b = new THREE.Mesh(new THREE.CylinderGeometry(.05 + y * .002, .05 + y * .002, Math.hypot(nx - x, 5, nz - z) + .1, 5), bm); b.position.set((x + nx) / 2, y + 2.5, (z + nz) / 2); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx - x, 5, nz - z).normalize()); g.add(b); x = nx; z = nz; }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.62, 1.8, 36), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: .9, depthWrite: false })), fill = new THREE.Mesh(new THREE.CircleGeometry(1.62, 30), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: .35, depthWrite: false }));
+    for (const m of [ring, fill]) { m.rotation.x = -Math.PI / 2; m.position.y = .05; m.visible = false; scene.add(m); } g.visible = false; scene.add(g); COS.strikes.push({ g, ring, fill, on: false }); }
+  function strike(x, z) { const q = COS.strikes.find(o => !o.on); if (!q) return; Object.assign(q, { on: true, t: 0, x, z, done: false }); for (const m of [q.ring, q.fill]) { m.visible = true; m.position.x = x; m.position.z = z; } tone(1200, 1.1, 'square', .012, 900); }
+  function strikesTick(dt) { for (const q of COS.strikes) { if (!q.on) continue; q.t += dt; const T = 1.25, u = Math.min(1, q.t / T); q.fill.scale.setScalar(Math.max(.02, u)); q.ring.material.opacity = .5 + .5 * Math.abs(Math.sin(q.t * 14));
+    if (u < 1) continue;
+    if (!q.done) { q.done = true; q.ring.visible = q.fill.visible = false; q.g.visible = true; q.g.position.set(q.x, 0, q.z); q.g.rotation.y = rnd(0, 6); S.flash = .3; SFX.thunder(); shake(.55); spark(q.x, .3, q.z, 0xcfeaff, 16, 7); puff(q.x, .2, q.z, 0x8a8078, 5, 1.4, 1.2, .8);
+      const dp = Math.hypot(player.x - q.x, player.z - q.z); if (dp < 1.75) hurtPlayer(15, (player.x - q.x) / (dp || 1), (player.z - q.z) / (dp || 1));
+      for (const e of enemies) { const d = Math.hypot(e.x - q.x, e.z - q.z); if (e.alive && d < 2) { damageEnemy(e, 32, (e.x - q.x) * 3, (e.z - q.z) * 3, 1.6, 'slam'); if (!COS.beats.lit) { COS.beats.lit = 1; say('The sky picks a side. It won\'t last.'); } } } }
+    q.g.visible = q.t < T + .07 || (q.t > T + .11 && q.t < T + .17); if (q.t > T + .3) { q.on = false; q.g.visible = false; } } }
+
+  // ---------------------------------------------------------------- one control at a time, when it's needed
+  const coachEl = document.createElement('div'); coachEl.id = 'coach'; coachEl.hidden = true; ($('hud') || document.body).appendChild(coachEl); let CC = null;
+  function coach(id, key, text, btn, done, secs = 9) { if (COS.beats['c-' + id]) return; COS.beats['c-' + id] = 1; coachOff(); hintEl.classList.remove('on'); CC = { id, btn, done, t: secs }; coachEl.innerHTML = `<b>${key}</b><span>${text}</span>`; coachEl.hidden = false; if (btn && $(btn)) $(btn).classList.add('call'); }
+  function coachOff() { if (!CC) return; if (CC.btn && $(CC.btn)) $(CC.btn).classList.remove('call'); CC = null; coachEl.hidden = true; }
+  const did = { atk: 0, sh: 0, heavy: 0, dg: 0 }; let lastSt = '';
+  function coachTick(dt) { const st = player.state; if (st !== lastSt) { if (['jab', 'cross', 'knee'].includes(st)) did.atk++; if (st === 'shove' || st === 'throw') did.sh++; if (st === 'heavy') did.heavy++; if (st === 'dodge' || st === 'counter') did.dg++; lastSt = st; }
+    if (CC) { CC.t -= dt; if (CC.done() || CC.t <= 0) coachOff(); } }
+
+  // ---------------------------------------------------------------- Fletcher, ahead of her the whole way with the core on his back
+  const FT = ENEMY_TYPES.boss, F = COS.fletcher = { h: humanoid({ suit: FT.suit, trim: FT.trim, visor: FT.visor, weapon: FT.weapon, scale: FT.scale, kind: 'work', stripe: 0xff6a00 }), x: 1.2, z: -10.6, yaw: 0, tx: 1.2, tz: -10.6, v: 2.6, speed: 0, phase: 0, on: true };
+  F.h.wk = FT.weapon; const coreM = () => { const g = new THREE.Group(); box(.36, .4, .3, coreM_, 0, 0, 0, g); box(.44, .1, .38, M.beam, 0, -.24, 0, g); box(.44, .1, .38, M.beam, 0, .24, 0, g); for (const sx of [-.19, .19]) box(.05, .5, .06, M.beam, sx, 0, .16, g); for (const sx of [-.19, .19]) box(.05, .5, .06, M.beam, sx, 0, -.16, g); return g; };
+  { const c = coreM(); c.position.set(0, .28, -.4); F.h.parts.spine.add(c); F.core = c; }
+  const send = (x, z, v = 3) => { F.tx = x; F.tz = z; F.v = v; }, put = (x, z) => { F.x = F.tx = x; F.z = F.tz = z; };
+  function fletcherTick(dt) { F.h.root.visible = F.on; if (!F.on) return; const dx = F.tx - F.x, dz = F.tz - F.z, d = Math.hypot(dx, dz), go = d > .15; if (go) { const s = Math.min(d, F.v * dt); F.x += dx / d * s; F.z += dz / d * s; }
+    F.yaw += angDiff(F.yaw, go ? Math.atan2(dx, dz) : Math.atan2(player.x - F.x, player.z - F.z)) * Math.min(1, dt * 5); F.speed = damp(F.speed, go ? F.v : 0, 8, dt); F.phase += dt * strideRate(F.speed);
+    F.h.root.position.set(F.x, 0, F.z); F.h.root.rotation.y = F.yaw; F.h.pose(poseFor({ state: 'idle', t: G.t, phase: F.phase, speed: F.speed, guard: false, k: 0, since: 9, h: F.h }), 12, dt); }
+  const core = coreM(); core.position.set(3.2, .5, -94); core.visible = false; scene.add(core);
+  const coreL = new THREE.PointLight(0x5fe8ff, 0, 7, 1.6); coreL.position.set(3.2, 1.1, -94); scene.add(coreL);
+  USES.push({ id: 'co-core', x: 3.2, z: -94, r: 2, can: () => COS.down && !COS.run && G.input, use: () => runStart() });
+
+  // ---------------------------------------------------------------- 1 · on the ground, with a bar coming down
+  const live = () => enemies.filter(e => e.alive).length;
+  E({ id: 'co-knock', trigger: () => true, cp: { x: 0, z: -3 },
+    spawn() { const again = COS.beats.woke; const a = spawnEnemy('rival', 0, again ? -7 : -3.95, 0); a.wake = again ? .4 : 0; a.flank = 0; if (!again) { a.state = 'windup'; a.st = .26; COS.first = a; }
+      const b = spawnEnemy('rival', -4.6, -8.8); b.wake = 3.2; const c = spawnEnemy('rival', 4.8, -9.6); c.wake = 5.6; put(1.2, -10.6); F.on = true; COS.gone = false; },
+    start() { G.musicForce = 'fight'; G.callout = G.enc; G.crateQuip = G.wallQuip = true; COS.wzT = -400; },
+    clear() { G.musicForce = null; send(0, -36, 3.4); COS.goal = { x: 0, z: -24 }; objective('Fletcher has the core · after him');
+      say(L('NOOR~', 'Tender. That black line on the horizon isn\'t the horizon.'), L('NOOR~', 'It\'s the storm wall. When it gets to me I\'m lifting, core or no core. You or no you.'), 'Noor is nineteen. She doesn\'t like me. She\'s allowed.');
+      hint(COARSE && !GP_ON() ? 'Left thumb moves · drag the right side to look' : `${KEY.move} · ${KEY.look}`, 5); } });
+  // time stops with the bar over her head until she does something about it
+  function freeze() { const e = COS.first; if (!e || COS.beats.woke) return; if (e.state === 'windup' && e.alive && !['counter', 'jab', 'cross', 'knee', 'shove', 'throw', 'dodge', 'charging'].includes(player.state)) {
+      e.st = Math.min(e.st, .43); G.slowmo = .7; G.slowK = .045; player.x = 0; player.z = -2; player.vx = player.vz = 0; player.yaw = Math.PI; COS.fz = (COS.fz || 0) + 1 / 60; G.ride = { p: [1.25 - Math.min(.25, COS.fz * .03), 1.02, -.62 - Math.min(.35, COS.fz * .04)], l: [-.12, 1.42, -3.9] }; coach('dodge', KEY.dg, 'slip it and take the bar off him', 'bD', () => COS.beats.woke, 99); return; }
+    COS.beats.woke = 1; G.slowmo = 0; if (G.ride) { camPos.set(...G.ride.p); G.ride = null; } send(.4, -20, 2.5); objective('Get up. Get them off you.');
+    say(L('FLETCHER!', 'Leave her. Bring the core. The Gannet won\'t sit in this weather for any of you.'), 'Captain Fletcher, of the salvage tug Gannet. That\'s my core on his back.');
+    after(() => coach('strike', KEY.atk, 'tap it to chain: jab, cross, knee', 'bA', () => did.atk >= 3, 10), 1500); }
+
+  // ---------------------------------------------------------------- 2 · the wreck: what the wind does
+  E({ id: 'co-wreck', trigger: () => player.z < -16.2, cp: { x: 0, z: -14.8 },
+    spawn() { crateHome(CR.wreck); W.phase = 'calm'; windOn(COS.beats.wreck ? 2.6 : 1.3); spawnEnemy('rival', -2.2, -28.8).wake = .2; spawnEnemy('rival', .4, -29.6).wake = .5; spawnEnemy('rival', 2.4, -25.8).wake = 2.6; put(0, -37); F.on = true; },
+    start() { COS.goal = null; COS.beats.wreck = 1; G.musicForce = 'fight'; COS.wzT = -330; COS.darkT = .3; objective('Through the wreck'); say(L('CREW!', 'She\'s in the hull! Hold her there!'), 'Something behind them starts to howl.');
+      COS.onBlow = n => { if (!COS.beats.blew) { COS.beats.blew = 1; say('The wind comes down the hull like a train and takes their crates with it. Then it takes them.', L('NOOR~', 'Gusts off the wall. Anyone who isn\'t standing properly is leaving. Stand properly.')); } };
+      COS.onWarn = () => { if (COS.beats.blew && live()) coach('shove', KEY.sh, 'shove him as it blows', 'bS', () => did.sh > 0 && W.phase === 'calm', 8); };
+      COS.onThrown = () => { if (!COS.beats.thrown && COS.beats.blew) { COS.beats.thrown = 1; after(() => say('I only push. The coast does the rest.'), 700); } }; },
+    clear() { G.musicForce = null; COS.goal = { x: 0, z: -41 }; objective('After Fletcher'); send(3, -60, 3.6); W.next = Math.max(W.next, 5); COS.wzT = -270;
+      say(countLine(this.c0, G.count), L('NOOR~', 'It\'s moved. It wasn\'t supposed to move that fast.')); } });
+
+  // ---------------------------------------------------------------- 3 · the yard: her and the wind against all of them
+  let wave = 0;
+  E({ id: 'co-yard', trigger: () => player.z < -39, cp: { x: 0, z: -37 },
+    spawn() { wave = 0; crateHome(CR.yard); W.phase = 'calm'; windOn(5); spawnEnemy('rival', -5, -51.5).wake = .3; spawnEnemy('rival', 4.4, -49).wake = .7; spawnEnemy('rivalGun', 8.6, -58).wake = 1.5; put(2, -60); F.on = true; send(0, -72, 2.2); },
+    start() { COS.goal = null; G.musicForce = 'fight'; COS.wzT = -215; COS.darkT = .5; objective('The Gannet\'s crew'); say(L('FLETCHER!', 'You\'re one convict with a bent bar! Somebody sit on her!'), 'I have a bent bar, two acid pools and a hurricane. I\'ve had worse mornings.');
+      COS.onWarn = n => { if (!COS.beats.cover) { COS.beats.cover = 1; hint('Wind coming · get behind something, or use it', 4); } if (live() > 1) after(() => { if (live()) plate(clamp(player.x + rnd(-2.5, 2.5), -12, 12)); }, 900); }; COS.onBlow = null; },
+    clear() { G.musicForce = null; COS.goal = { x: 0, z: -80 }; objective('Fletcher · out on the edge'); put(0, -88); COS.wzT = -172; COS.darkT = .68; W.next = Math.max(W.next, 6);
+      say(countLine(this.c0, G.count), L('NOOR~', 'I can see it from the pad now. I can see it from everywhere now.'), L('TENDER', 'How long?'), L('NOOR~', 'Stop asking me how long and get it.')); } });
+
+  // ---------------------------------------------------------------- 4 · Fletcher, with the sky behind him
+  let B = null, ltT = 6;
+  E({ id: 'co-fletcher', trigger: () => player.z < -77.5, cp: { x: 0, z: -77 },
+    spawn() { F.on = false; F.h.root.visible = false; B = COS.boss = spawnEnemy('boss', 0, -88.5, 0); B.T = { ...B.T, hp: 230, dmg: 18 }; B.hp = 230; B.wake = COS.beats.duel ? .8 : 2.6; B.chT = 5; COS.half = false; ltT = 7; W.phase = 'calm'; windOn(9); core.visible = true; COS.down = false; },
+    start() { COS.goal = null; queue.length = 0; G.musicForce = 'fight'; COS.wzT = -146; COS.darkT = .8; objective('Fletcher'); COS.onWarn = COS.onBlow = null;
+      if (!COS.beats.duel) { COS.beats.duel = 1; COS.scene = 'reveal'; COS.st = 0; G.input = false; coachOff(); }
+      say(L('FLETCHER!', 'Three hundred years that core\'s been lying here. You think it cares who carries it out?'), 'Twice my weight, and he\'s planted like a gatepost. I can\'t throw that.', 'Not by myself.');
+      COS.onWarn = () => { if (B.alive) coach('heavy', 'HOLD ' + KEY.atk, 'stagger him, let the wind have him', 'bA', () => COS.beats.flung, 9); };
+      COS.onThrown = e => { if (e === B && !COS.beats.flung) { COS.beats.flung = 1; after(() => say('One point one g, a hundred and thirty kilos, and he goes like washing.'), 500); } }; },
+    clear() { G.musicForce = null; COS.down = true; COS.goal = { x: 3.2, z: -94 }; windOff(); objective('Take the core'); COS.wzT = -132; COS.darkT = .9; coach('use', KEY.use, 'take the core', 'bU', () => !!COS.run, 40);
+      say(L('FLETCHER!', '...Take it, then. See how far it gets you.'), L('NOOR~', 'Tender? Tender, it\'s jumped the ridge. Tender!')); } });
+  function duelTick(dt) { if (!B || !B.alive || !G.enc || G.enc.id !== 'co-fletcher' || COS.scene) return;
+    chargeAI(B, dt); if (W.phase === 'blow' && B.state === 'idle' && !B.chg) B.wake = Math.max(B.wake, .15); // he plants himself and waits it out: the opening
+    if (!COS.half && B.hp < B.T.hp * .5) { COS.half = true; queue.length = 0; B.T = { ...B.T, speed: 3, windup: .7 }; SFX.warn(true); shake(.3); ltT = 1.2; if (!COS.beats.door) { COS.beats.door = 1;
+      say(L('FLETCHER!', 'I know that stance. That\'s Cordon.'), L('FLETCHER!', 'You\'re her. You\'re the one who shut the door.'), 'Everybody on this coast has a name for me. That\'s the one that fits.'); } }
+    ltT -= dt; if (ltT <= 0) { ltT = COS.half ? rnd(2.6, 3.6) : rnd(4.4, 6); strike(clamp(player.x + player.vx * .5, -11, 11), clamp(player.z + player.vz * .5, -97, -75)); if (!COS.beats.ring) { COS.beats.ring = 1; hint('Lightning · get out of the ring, leave him in it', 4); } } }
+
+  // ---------------------------------------------------------------- 5 · the run: the wall behind her, the skiff ahead
+  // frames and hull plate that come down ahead of her, half across the way: a shadow first, then the thing, then something to vault or go round
+  for (const [x, z, w] of [[-2.6, -71.5, 5], [2.6, -65.8, 5], [-5.5, -54.6, 6], [5, -39.6, 6], [2, -17.4, 4]]) { const m = box(w, .85, .7, darkM, x, 12, z, scene), sh = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.MeshBasicMaterial({ color: 0xff5a24, transparent: true, opacity: .4, depthWrite: false })), b = { x0: x - w / 2, x1: x + w / 2, z0: z - .35, z1: z + .35, y1: .85, on: false };
+    sh.rotation.x = -Math.PI / 2; sh.position.set(x, .04, z); m.visible = sh.visible = false; scene.add(sh); blockers.push(b); COS.falls.push({ m, sh, b, x, z, w, t: -1 }); }
+  const fallsReset = () => { for (const f of COS.falls) { f.t = -1; f.m.visible = f.sh.visible = false; f.b.on = false; } };
+  function runReset() { const R = COS.run; Object.assign(R, { on: true, t: 0, z: -112, dead: false, plateT: 2.2 }); fallsReset(); for (const q of COS.plates) { q.on = false; q.lane.visible = q.body.visible = false; }
+    for (const e of enemies.splice(0)) { scene.remove(e.h.root); rdRemove(e.h); if (e.aimLine) scene.remove(e.aimLine); if (e.bar) scene.remove(e.bar.g); }
+    const m = spawnEnemy('rival', .5, -43); m.wake = 4; m.hp = 26; const n = spawnEnemy('rival', -1, -27.5); n.wake = 6; n.hp = 26;
+    player.yaw = 0; camYaw = Math.PI; camPitch = .2; lastLook = G.t + 1; COS.goal = { x: 0, z: -1 }; objective('RUN · the skiff'); G.musicForce = 'fight'; }
+  function runStart() { queue.length = 0; core.visible = false; coreL.intensity = 0; coachOff(); COS.run = { on: false }; COS.scene = 'wall'; COS.st = 0; G.input = false; G.checkpoint = { x: 0, z: -91 }; SFX.thunder(); SFX.rumble(4); strike(9.6, -95.4);
+    { const c = coreM(); c.position.set(0, .3, -.36); c.scale.setScalar(.8); if (player.h.parts && player.h.parts.spine) player.h.parts.spine.add(c); COS.carry = c; }
+    S.skiff.visible = true; S.skiff.position.set(0, 16, 6); say(L('NOOR~', 'I\'m putting down on the pad. I\'m not landing twice. RUN!')); }
+  function runTick(dt) { const R = COS.run, p = player; if (!R || !R.on) return;
+    if (p.state === 'down') { R.dead = true; return; } if (R.dead) { runReset(); return; }
+    R.t += dt; const gap = p.z - R.z; R.z += clamp(COW.runV + (gap - COW.gap) * .16, COW.runMin, COW.runMax) * dt; COS.wz = COS.wzT = R.z; COS.darkT = 1;
+    G.shake = Math.max(G.shake, .06 + .16 * clamp(1 - gap / 16, 0, 1)); if (p.state !== 'down' && !p.vault) moveCircle(p, 0, 1.35 * dt, .38); // the wind helps
+    if (R.t > .5) coach('sprint', KEY.sprint, 'don\'t look back', 'bR', () => p.sprinting && R.t > 2.5, 6);
+    if (R.t > 3.2 && !COS.beats.over) { COS.beats.over = 1; hint('Keep sprinting at low wreckage to go straight over it', 4); }
+    if (gap < 2.2) { p.hp -= dt * 16; p.lastHurt = G.t; $('flash').style.opacity = .16; setTimeout(() => { $('flash').style.opacity = 0; }, 120); if (!COS.beats.caught) { COS.beats.caught = 1; say('It\'s got my heels. It\'s got my heels.'); } if (p.hp <= 0) { p.hp = 0; playerDown(); return; } }
+    R.plateT -= dt; if (R.plateT <= 0 && p.z < -8) { R.plateT = rnd(1.1, 1.7); const lim = p.z > -35 && p.z < -11 ? 3 : p.z < -61 && p.z > -75 ? 4 : 11; plate(clamp(p.x + rnd(-2.2, 2.2), -lim, lim), p.z - 11); }
+    for (const f of COS.falls) { if (f.t < 0 && p.z > f.z - 12 && p.z < f.z) { f.t = 0; f.sh.visible = f.m.visible = true; SFX.warn(true); } if (f.t < 0 || f.t > 1) continue; const u0 = f.t; f.t += dt / 1.05; const u = Math.min(1, f.t); f.m.position.y = 12 - 11.6 * u * u; f.m.rotation.z = (1 - u) * .7; f.sh.material.opacity = .15 + .4 * u;
+      if (u0 < 1 && u >= 1) { f.sh.visible = false; f.m.rotation.z = 0; f.b.on = true; SFX.clang(); SFX.rumble(.6); shake(.5); puff(f.x, .2, f.z, DUST, 10, 1.6, 1.3, .7); debris(f.x, .5, f.z, 8); if (Math.abs(p.x - f.x) < f.w / 2 + .2 && Math.abs(p.z - f.z) < .9) { hurtPlayer(14, 0, 1); p.z = f.z + (p.z > f.z ? .85 : -.85); } stepClear(p); } }
+    if (!COS.beats.mid && p.z > -40) { COS.beats.mid = 1; say(L('NOOR~', 'I see you. Behind you, don\'t look behind you.')); }
+    if (p.z > -4.2 && Math.abs(p.x) < 5 && p.state !== 'ragdoll') arrive(); }
+
+  // ---------------------------------------------------------------- 6 · the hand
+  const N_ = { h: humanoid({ suit: 0x55606a, trim: 0x2c3238, visor: 0xffe0a0, scale: .95, ...crewSuit('NOOR') }) }; N_.h.root.visible = false; scene.add(N_.h.root);
+  const gate = box(2, .1, 1.1, M.beam, 0, .52, -2.7, S.skiff); gate.material = M.dark;
+  function arrive() { const R = COS.run; R.on = false; COS.scene = 'hand'; COS.st = 0; G.input = false; coachOff(); windOff(); for (const e of enemies) { e.alive = false; e.h.root.visible = false; } for (const f of COS.falls) f.sh.visible = false; for (const q of COS.plates) { q.on = false; q.lane.visible = q.body.visible = false; }
+    G.musicForce = 'bridge'; queue.length = 0; player.inv = 99; player.sprinting = false; if (!COARSE) G.sprintHeld = false; objective(''); COS.goal = null;
+    say('Noor puts a hand out for me. It stops a hand\'s width short of mine.', 'The whole coast is coming down behind me, and she takes one second to think about it.', L('NOOR', '...Get in.'), { fn: () => { COS.took = COS.st; } }, 'She takes my wrist. Not my hand. The way you\'d take cargo.', { fn: lift }); }
+  function lift() { S.done = true; COS.scene = 'lift'; COS.st = 0; N_.h.root.visible = false; SFX.rumble(2.5); SAVE.coldOpen = 1; SAVE.onboarded = 1; SAVE.tutDone = 1; saveGame(); try { sessionStorage.setItem('qb-from-flash', MISSION); } catch (e) { }
+    say('Fifty days ago I was the most famous soldier in the sky. There\'s a statue. They got the chin wrong.', 'Let me tell you how that went.', { fn: () => { $('fade').classList.add('on'); after(() => { location.hash = 'ox'; }, 1500); } }); }
+  function sceneTick(dt) { if (!COS.scene) return; COS.st += dt; const t = COS.st, p = player;
+    if (COS.scene === 'reveal') { G.ride = { p: [lerp(2.6, 1.5, Math.min(1, t / 2.4)), .55, -82.4 - t * .5], l: [.2, 3.1 + t * .5, -92] }; if (t > 2.3) { COS.scene = null; G.ride = null; G.input = true; camYaw = 0; camPitch = .12; lastLook = G.t; } }
+    if (COS.scene === 'wall') { COS.wzT = -112; G.ride = { p: [p.x + 1.7, 1.15, p.z + 4.6 + t * .5], l: [p.x - .6, 3.4 + t * 1.6, p.z - 12] }; p.yaw = Math.PI; if (t > 2.5) { COS.scene = null; G.ride = null; G.input = true; p.x = clamp(p.x, -3, 3); runReset(); camPos.set(p.x, 2.4, p.z - 4.4); } }
+    if (COS.scene === 'hand' || COS.scene === 'lift') { const sk = S.skiff.position;
+      if (COS.scene === 'hand') { p.x = damp(p.x, 0, 6, dt); p.z = damp(p.z, -.75, 5, dt); p.yaw = 0; p.vx = p.vz = 0; sk.set(Math.sin(G.t * 1.3) * .05, .8 + Math.sin(G.t * 2.1) * .06, 3.6); S.skFlame.visible = true; S.skFlame.scale.setScalar(.8 + Math.random() * .2); COS.wzT = COS.wz = damp(COS.wz, -9.5, .5, dt);
+        if (t < 3.4) { G.slowmo = .6; G.slowK = .5; } const reach = clamp(t / .8, 0, 1), got = COS.took ? clamp((t - COS.took) / .35, 0, 1) : 0;
+        N_.h.root.visible = true; N_.h.root.position.set(.05, sk.y + .57, sk.z - 2.75); N_.h.root.rotation.y = Math.PI; N_.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: N_.h }), 12, dt); const P = N_.h.parts; P.spine.rotation.x = .5 + .15 * got; P.lArm.rotation.set(-1.05 - .0 * got, 0, -.1); P.lFore.rotation.x = lerp(-.55, -.12, got) ; P.head.rotation.x = .25;
+        const Q = p.h.parts; Q.rArm.rotation.set(-2.35 * reach, 0, .05); Q.rFore.rotation.x = -.1; Q.head.rotation.x = -.3 * reach;
+        G.ride = { p: [3.1 - t * .03, 1.75, -2.1], l: [0, 1.75, .1] }; }
+      else { COS.wzT = COS.wz = COS.wz + dt * 5; p.h.root.visible = false; sk.y = .8 + t * t * 2.1; sk.x = Math.sin(t * .8) * .6; sk.z = 3.6 + t * .8; S.skiff.rotation.z = Math.sin(t * 1.1) * .07; S.liftT = .5 + 3 * clamp((sk.y - 60) / 120, 0, 1); S.skFlame.visible = true; S.skFlame.scale.setScalar(1.3 + Math.random() * .4);
+        G.ride = { p: [7.6, 2.4 + sk.y, sk.z + 9.5], l: [0, sk.y * .985 + .2, sk.z - 3] }; } } }
+
+  // ---------------------------------------------------------------- the frame
+  MH.intro = () => { if (TERRA.mesh) TERRA.mesh.material.color.setRGB(1.5, 1.22, .9); player.x = 0; player.z = -2; player.yaw = Math.PI; camYaw = .42; camPitch = .1; lastLook = G.t + 4; G.input = true; COS.goal = null;
+    const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = 'HARBOR · FIFTY DAYS FROM NOW'; document.body.appendChild(c); setTimeout(() => c.remove(), 5200); objective(''); };
+  MH.update = dt => { freeze(); coachTick(dt); windTick(dt); platesTick(dt); strikesTick(dt); duelTick(dt); runTick(dt); fletcherTick(dt); sceneTick(dt);
+    if (G.enc && G.enc.id === 'co-yard' && !G.enc.done && !wave && live() <= 1) { wave = 1; spawnEnemy('rival', -10.5, -57).wake = .5; spawnEnemy('rival', 5.6, -60).wake = 1; say(L('CREW!', 'Two more, coming round!')); }
+    if (core.visible) { core.rotation.y += dt; core.position.y = .55 + Math.sin(G.t * 2) * .05; coreL.intensity = COS.down ? 8 + 3 * Math.sin(G.t * 5) : 4; }
+    if (S.skiff.visible && COS.run && COS.run.on) { const s = S.skiff.position; s.y = damp(s.y, 1, .7, dt); s.x = Math.sin(G.t * 1.3) * .08; s.z = damp(s.z, 3.6, 1, dt); S.skFlame.visible = true; S.skFlame.scale.setScalar(.9 + Math.random() * .2); S.padRing.visible = true; S.padRing.material.opacity = .5 + .4 * Math.sin(G.t * 6); }
+    document.body.classList.toggle('cine', !!COS.scene || !COS.beats.woke && G.phase === 'play');
+    const inWreck = player.z < -11.5 && player.z > -34.5; for (const m of shells) m.visible = !inWreck || !!COS.scene;
+    if (!COS.wxT || G.t > COS.wxT) { COS.wxT = G.t + .3; const o = $('obj'); if (o.textContent && COS.beats.wreck) o.dataset.wx = `WALL ${Math.max(0, Math.round((player.z - COS.wz) / 5) * 5)} M`; else delete o.dataset.wx; } };
+  const world0 = MH.world, hor0 = ATMO.ground.hor.clone(), top0 = ATMO.ground.top.clone(), horD = C(0x5e4a36), topD = C(0x26211f);
+  MH.world = dt => { world0(dt);
+    COS.wz = damp(COS.wz, COS.wzT, .55, dt); COS.dark = damp(COS.dark, COS.darkT, .7, dt); const D = COS.dark;
+    ATMO.ground.hor.copy(hor0).lerp(horD, D); ATMO.ground.top.copy(top0).lerp(topD, D); ATMO.fog0.copy(ATMO.ground.hor); scene.fog.near = lerp(20, 9, D); scene.fog.far = lerp(135, 74, D); hemi.intensity *= lerp(1, .66, D); keyLight.intensity = lerp(1.05, .5, D);
+    wall.position.set(player.x * .6, 0, COS.wz); const fy = TERRA.h ? TERRA.h(0, COS.wz) : 0; for (const w of WL) { w.t.offset.x += dt * w.sp; w.m.material.color.setScalar(1 + Math.max(0, S.flash || 0) * 4); }
+    for (const f of foot) { f.p += dt * .7; const k = (f.p % 3) / 3; f.s.position.set(f.x, fy + 3 + k * f.r * .42, 2 + Math.sin(f.p + f.x) * 3); f.s.scale.setScalar(f.r * (.6 + k * .7)); f.s.material.opacity = .8 * Math.sin(Math.PI * k); f.s.material.rotation = f.p * .2 * (f.x > 0 ? 1 : -1); }
+    const near = clamp((230 - Math.abs(player.z - COS.wz)) / 110, 0, 1); for (const b of banks) { b.m.visible = near > .01; b.m.material.opacity = near; b.t.offset.x += dt * b.sp; b.m.position.y = fy + Math.sin(G.t * .5 + b.i * 2) * 1.6; b.m.scale.y = 1 + Math.sin(G.t * .37 + b.i) * .07; b.m.material.color.setScalar(1.5 + b.i * .55 + Math.max(0, S.flash || 0) * 4); }
+    if (S.lt > 4) S.lt = rnd(2, 4); // more lightning than a normal day
+  };
+}

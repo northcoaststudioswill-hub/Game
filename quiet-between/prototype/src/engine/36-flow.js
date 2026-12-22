@@ -3,18 +3,14 @@ function begin() {
   if (G.levelLoading) { G.beginQueued = true; return; } // a lifted level is still loading
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); G.t0 = G.t; /* the game clock: stops while paused */ SFX.ui();
   SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
-  if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
+  if (HB && !CO) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox · the airlock is cycling');
-  let cycled = false; const cycle = () => { if (cycled) return; cycled = true; setDoor('lock', true); SFX.rumble(.5); objective('Board the Patient Ox'); hint('The inner hatch is open · aft, into ore hold one', 5); };
-  after(cycle, 45000); // never held longer than this, whatever happens to the lines
+  let cycled = false; const cycle = () => { if (cycled) return; cycled = true; setDoor('lock', true); SFX.rumble(.5); objective('Board the Patient Ox'); };
+  after(cycle, 8000); // never held longer than this, whatever happens to the lines
   say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
-    L('SANTOS~', 'Eight and a half. I was being nice.'),
-    'The Patient Ox is a hauler the size of a district, carrying nine thousand tonnes of ore toward six hundred thousand people.',
-    'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
-    L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
-    L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
-    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Check your line. Then check it again.'), L('QUILL', 'We\'re not on lines, Commander.'), L('TENDER', 'Everyone\'s on a line, Quill. Find out what\'s holding you up before you lean on it.'), { fn: cycle });
+    L('SANTOS~', 'Eight and a half. I was being nice.'), { fn: cycle },
+    'The Patient Ox. A stolen hauler the size of a district, pointed at six hundred thousand people. That isn\'t a crime. That\'s a bullet with a mortgage.');
   hint(`${KEY.move} · ${KEY.look}`, 6);
 }
 $('start').onclick = begin;
