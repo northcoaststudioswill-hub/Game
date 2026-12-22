@@ -700,12 +700,13 @@ export function arrive(g, led, run, o = {}) {
   if (has(ENEMIES, run.by)) g.by = run.by;
   g.last = { ate: run.eaten.slice(), spared: run.spared.slice(), by: !run.over && run.fell ? run.by : null, floor: run.floor || 0, how: run.over || 'left', way: run.way || 'plain', falls: D.get(run.deeds, 'died'), eat: D.get(run.deeds, 'eat'), streak: D.get(run.deeds, 'streak'), dry: D.get(run.deeds, 'feat_dry') }; // prettier-ignore
   const c = context(g, led, { ...o, run });
-  const now = check(g, c, o.rnd);
-  if (first && !run.fed) now.push(...surprise(g, c));
+  // o.shy: they do not know about wanting yet, so nothing is met behind their back (unfold.js)
+  const now = o.shy ? [] : check(g, c, o.rnd);
+  if (first && !run.fed && !o.shy) now.push(...surprise(g, c));
   tire(g, c);
   const t = tell(g, c, o);
   g.told = [...g.told.filter((k) => !t.ids.includes(k)), ...t.ids].slice(-8);
-  t.find = first ? findFor(g, run, o.rnd) : null;
+  t.find = first && o.sea !== false ? findFor(g, run, o.rnd) : null;
   if (t.find) g.finds.push(t.find.id);
   t.met = g.news.map((q) => ({ id: q.id, text: textOf(q), odd: q.odd, old: q.old, open: opened(WANT[q.id].open) }));
   g.news = [];

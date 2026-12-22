@@ -120,6 +120,7 @@ export class Home {
   }
   // has anything you wanted just happened?
   look() {
+    if (!this.has('wants')) return;
     const out = Grow.check(this.g, this.c());
     if (!out.length) return;
     this.save();
@@ -177,6 +178,8 @@ export class Home {
       shore: this.shore().S,
       ends: this.store.get().ends || {},
       life: this.life,
+      shy: !this.has('wants'),
+      sea: this.has('finds'),
       left: o.from !== 'end',
     });
     // a hunt you can still go back to remembers that it has been home
@@ -206,14 +209,12 @@ export class Home {
         to.push(e);
         return e;
       };
-    t.what.forEach((s) => plate(L, 'say', el('p', '', s)));
-    t.well.forEach((s, i) => plate(L, i ? 'say w2' : 'say', el('p', '', s)));
-    if (t.best) plate(L, 'best', el('p', '', t.best));
-    if (t.find)
-      plate(L, 'find', el('small', '', 'The sea brought something in'), el('b', '', t.find.name), el('p', '', t.find.note));
+    // what happened, one thing about it, and one thing on the other side: the best of what you got, or what you are after next
     const M = t.met.filter((m) => !m.old),
       O = t.met.filter((m) => m.old);
-    M.slice(0, 2).forEach((m) =>
+    [...t.what.slice(0, 1), ...t.well.slice(0, 1)].forEach((s, i) => plate(L, i ? 'say w2' : 'say', el('p', '', s)));
+    if (M.length) {
+      const m = M[0];
       plate(
         R,
         'met',
@@ -222,18 +223,22 @@ export class Home {
         el('small', 'nu', m.open.head),
         el('b', '', m.open.name),
         el('p', 'ds', m.open.desc),
-      ),
-    );
-    const more = M.length - 2;
-    if (more > 0)
-      plate(R, 'say', el('p', '', `And ${more === 1 ? 'one more thing' : more + ' more things'} you wanted. Have a look round.`));
-    if (O.length)
-      plate(R, 'met', el('small', '', 'Before you thought to count'), el('p', '', `You had already done ${O.length} ${O.length === 1 ? 'thing' : 'things'} worth wanting. It has all come up on the sand.`)); // prettier-ignore
-    if (t.want.length) {
+      );
+      if (M.length > 1)
+        plate(
+          R,
+          'say',
+          el('p', '', `And ${M.length === 2 ? 'one more thing' : M.length - 1 + ' more things'} you wanted. Have a look round.`),
+        );
+    } else if (O.length)
+      plate(R, 'met', el('small', '', 'Before you thought to count'), el('p', '', `You had already done ${O.length} ${O.length === 1 ? 'thing' : 'things'} worth wanting. Have a look round.`)); // prettier-ignore
+    else if (t.find)
+      plate(R, 'find', el('small', '', 'The sea brought something in'), el('b', '', t.find.name), el('p', '', t.find.note));
+    else if (t.want.length && this.has('wants')) {
       const w = t.want[0],
         e = plate(R, 'want', el('small', '', 'What you want next'), el('b', '', w.text));
       if (w.n[1] > 1) e.append(this.pips(w.n));
-    }
+    } else if (t.best) plate(R, 'best', el('p', '', t.best));
     $('cm-t').textContent = t.title;
     box.replaceChildren(...L);
     side.replaceChildren(...R);
@@ -516,6 +521,7 @@ export class Home {
   }
   // the one line under the name of the place, when nobody new has come
   hint() {
+    if (!this.has('wants')) return '';
     const w = this.wants(this.c(null))[0];
     return w ? w.text : '';
   }
@@ -525,6 +531,7 @@ export class Home {
       r = this.run,
       d = el('div', 'pzw');
     if (r && r.way && r.way !== 'plain') d.append(el('b', '', WAYS[r.way].name), el('span', '', WAYS[r.way].desc));
+    if (!this.has('wants')) L.length = 0;
     if (L.length) d.append(el('h3', '', 'You want'));
     L.forEach((q) => {
       const p = el('p', '', q.text);

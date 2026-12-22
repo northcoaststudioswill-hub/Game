@@ -1,0 +1,103 @@
+// The order things arrive in. One table, and everything asks it. A new player meets one new idea at a time, each when it is some use,
+// and nobody who has already seen something ever has it taken away. Rules only, no DOM.
+//
+// To add something: one line in STEPS, and unfold.has('your-id') wherever it would show.
+//   at     where it can turn up: 'room' walking into a fight, 'grow' choosing what to grow, 'door' choosing a way on, 'home' on the shore
+//   when   c => is it any use yet? c is: rooms (fights begun, ever), homes (times you have come home), floor, room, hp (0 to 1),
+//          muts, arts (how many you have now), fell (deaths in this room), ended (seen an ending), ripe (an art is ready to change), has(id)
+//   since  2 for anything new in this round. People with older saves meet those one at a time too; the rest they already have
+// Higher in the table goes first. Never more than one a beat: a beat is a fight begun, or a time you come home.
+export const STEPS = [
+  // the first hunt. Rooms are 1, 2, 3 and a master, then 5, 6, 7
+  { id: 'shell', at: 'door', when: (c) => c.rooms >= 2 }, // the first time there is more than one way on
+  { id: 'pool', at: 'door', when: (c) => c.rooms >= 5 || (c.rooms >= 2 && c.hp < 0.45) },
+  { id: 'whet', at: 'door', when: (c) => c.rooms >= 6 },
+  { id: 'kin', at: 'grow', when: (c) => c.rooms >= 7 && c.muts >= 3 }, // some things you grow go together, and become something else
+  { id: 'elite', at: 'door', when: (c) => c.rooms >= 9 },
+  { id: 'stranger', at: 'door', when: (c) => c.rooms >= 10 },
+  { id: 'fork', at: 'grow', when: (c) => c.ripe && c.rooms >= 11 }, // an art used often enough changes
+  // the hunts after that
+  { id: 'pell', at: 'room', when: (c) => c.homes >= 1 && c.floor >= 1 }, // somebody is hunting you back
+  { id: 'sword', at: 'room', when: (c) => c.homes >= 2 }, // what your sword has to teach
+  { id: 'early', at: 'room', when: (c) => c.homes >= 3 && c.floor >= 1 }, // masters who do not wait their turn
+  { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
+  { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
+  { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
+  // after an ending
+  { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
+  { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
+  { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
+  { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
+];
+export const ROUND = 2; // which round of work this is. Old saves have everything from before it
+export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });
+const num = (v) => (Number.isFinite(v) ? Math.max(0, v) : 0);
+// led.pace, made safe. old: { taught, hunts }: what we know about somebody whose save is from before there was any of this
+export function mend(p, old = {}) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    if (!old.taught) return blank();
+    const h = num(old.hunts);
+    return { ...blank(), all: ROUND - 1, homes: h, rooms: h * 12 };
+  }
+  return {
+    ...p,
+    v: 1,
+    rooms: num(p.rooms),
+    homes: num(p.homes),
+    all: num(p.all),
+    last: Number.isFinite(p.last) ? p.last : -1,
+    open: Object.fromEntries(
+      Object.entries(p.open && typeof p.open === 'object' ? p.open : {}).filter(([, v]) => Number.isFinite(v)),
+    ),
+  };
+}
+export const has = (p, id) => {
+  if (p.open[id] != null) return true;
+  const s = STEPS.find((q) => q.id === id);
+  return !s || (s.since || 1) <= p.all; // nothing that is not in the table is ever held back
+};
+export const beat = (p) => p.rooms + p.homes;
+// is there something new for this place? Opens at most one, and says which
+export function next(p, at, c = {}) {
+  if (p.last === beat(p)) return null;
+  const C = { rooms: p.rooms, homes: p.homes, floor: 0, room: 0, hp: 1, muts: 0, arts: 0, fell: 0, ended: false, ripe: false, ...c, has: (k) => has(p, k) }; // prettier-ignore
+  const s = STEPS.find((q) => q.at === at && !has(p, q.id) && q.when(C));
+  if (!s) return null;
+  p.open[s.id] = p.last = beat(p);
+  return s.id;
+}
+export class Unfold {
+  // get() gives led.pace as saved (or nothing), set(p) saves it, old() is for mend, about() is whatever `when` needs to know
+  constructor(d) {
+    this.d = d;
+    this.p = null;
+  }
+  get pace() {
+    return this.p || (this.p = mend(this.d.get(), this.d.old()));
+  }
+  has(id) {
+    return has(this.pace, id);
+  }
+  // opened a moment ago, so it ought to be in front of you
+  fresh(id) {
+    return this.pace.open[id] === beat(this.pace);
+  }
+  // 'rooms' or 'homes': another one of those
+  tick(k) {
+    this.pace[k]++;
+    this.d.set(this.pace);
+  }
+  at(place) {
+    const id = next(this.pace, place, this.d.about());
+    if (id) this.d.set(this.pace);
+    return id;
+  }
+  // what is not to turn up yet, for rules that have to be told (run.js)
+  shy(...L) {
+    return L.filter((k) => !this.has(k));
+  }
+  // write it down before the first lesson, so that nobody new is mistaken for somebody old
+  keep() {
+    this.d.set(this.pace);
+  }
+}

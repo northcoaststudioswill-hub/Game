@@ -17,6 +17,7 @@ import { batch, unbatch, install } from './batch.js';
 import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
 import { Wet } from './slime.js';
+import { Unfold } from './unfold.js';
 import { Payoff } from './payoff.js';
 import * as B from './babble.js';
 import { dress } from './grow.js';
@@ -303,6 +304,23 @@ function wipe(f) {
   }, 380);
 }
 
+// ---------------------------------------------------------------- what turns up when (unfold.js)
+const unfold = new Unfold({
+  get: () => led().pace,
+  set: (pace) => setLed({ pace }),
+  old: () => ({ taught: sv2().tutDone, hunts: Math.max(D.get(led().deeds, 'hunt'), (sv2().shore || {}).hunts || 0) }),
+  about: () => ({
+    floor: run ? run.floor : 0,
+    room: run ? run.room : 0,
+    fell: run ? run.fell || 0 : 0,
+    hp: sim.p.hp / sim.p.max,
+    muts: Object.keys(sim.p.mut).length,
+    arts: sim.p.techs.length,
+    ripe: !!(run && Fg.ripe(sim.p)),
+    ended: Object.keys(sv2().ends || {}).length > 0,
+    led: led(),
+  }),
+});
 // ---------------------------------------------------------------- run
 const newRun = () => ({
   v: 2,
@@ -459,6 +477,7 @@ function begin() {
     way = grow.intro();
   if (way) later(() => run && banner(...way), 3000);
   if (gift) later(() => run && banner(gift.name, gift.desc.replace(' for the next hunt', '')), way ? 5800 : 3000);
+  unfold.keep();
   if (sv2().tutDone) return wipeOr(floorIntro);
   wipe(() => {
     world.set('tide');
@@ -539,6 +558,7 @@ const grow = new Home({
   float: (...a) => float(...a),
   say: (s) => O.say(s),
   still,
+  has: (k) => unfold.has(k),
 });
 shore.kept = grow;
 // what depths.js may touch. It is told: ask, began, room, master, table, prize, met, won, clear, kneel, event, draw, build, shoreStep
@@ -568,6 +588,7 @@ const depths = new Depths({
   later: (f, ms) => later(f, ms),
   shoreS: () => shore.S,
   shoreStir: () => (shore.S.stir = 1),
+  has: (k) => unfold.has(k),
   over: (r, how) => huntOver(r, how),
   floorId: () => F().id,
   device: () => I.device,
@@ -610,6 +631,7 @@ function home(o = {}) {
     sim.p.blade = led().blade;
     you.dispose();
     you = new Squid(scene);
+    if (o.from !== 'new') (unfold.tick('homes'), unfold.at('home'));
     // you come home wearing whoever you ate, or whatever you have chosen
     const back = grow.back(r, o);
     if (o.from !== 'new') dress(you, Object.keys((r.p && r.p.mut) || {}));
@@ -649,6 +671,8 @@ function floorIntro() {
 function startRoom() {
   if (run.below) return depths.level();
   cine = null;
+  if (!run.fell) (unfold.tick('rooms'), run.rush || unfold.at('room'));
+  run.shy = unfold.shy('pell', 'early');
   wipeRigs();
   place();
   snap();
@@ -829,7 +853,17 @@ const sitDown = () => cine || (cine = { k: 'rest' });
 function doors() {
   mode = 'reward';
   sitDown();
+  run.first = unfold.at('door');
+  run.shy = unfold.shy('elite', 'whet', 'shell', 'pool', 'stranger', 'special');
   const o = offers(Math.random, run);
+  if (o.length < 2) {
+    // only one way on is not a question
+    run.door = o[0];
+    run.sealed = run.fell = 0;
+    sim.mercy = 1;
+    snap();
+    return wipe(startRoom);
+  }
   $('dr').replaceChildren(
     ...o.map((k, i) => {
       const sh = depths.door(k, i),
@@ -917,9 +951,10 @@ function guestIntro(e) {
   const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
   tx($('mi-e'), L.epithet || e.d.epithet);
-  $('mi-l').replaceChildren(...depths.guest(L.intro).map((l) => el('p', '', l)));
+  const lines = depths.guest(L.intro);
+  $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
-  speech($('mi-l'), L.intro, e.k, true, 0.6);
+  speech($('mi-l'), lines, e.k, true, 0.6);
 }
 let parting = null;
 function guestLeft(e, how) {
@@ -1242,7 +1277,9 @@ function growCards() {
       undefined
     );
   }
-  const from = Grow.pool(run, p, deep ? DEEP : MUTATIONS);
+  unfold.at('grow');
+  const kin = unfold.has('kin'),
+    from = Grow.pool(run, p, deep ? DEEP : MUTATIONS).filter((m) => kin || !Fg.completes(p, m.id));
   if (!from.length) return nextWay();
   tx($('rw-t'), deep ? 'Something deep' : D.get(led().deeds, 'hunt') ? 'Grow something' : 'Grow something, for this hunt');
   $('reward').classList.toggle('deep', !!deep);
@@ -1254,7 +1291,7 @@ function growCards() {
       const b = el('button', 'pick');
       if (!i) b.dataset.first = 1;
       b.append(glyph(m.id), el('b', '', m.name), el('span', '', m.desc));
-      GU.dress(b, p, m);
+      if (kin) GU.dress(b, p, m);
       b.onclick = () => {
         if (panel !== 'reward') return;
         A.play('ok');
@@ -1275,6 +1312,7 @@ function dressUp() {
 }
 FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh: (v) => sh(v) });
 GU.init({
+  teaches: () => unfold.has('sword'),
   led,
   setLed: (o) => setLed(o),
   run: () => run,
@@ -1308,7 +1346,7 @@ GU.init({
 // an art that has been used enough, or is resting by a pool, turns into one of two things
 function ripen(rest, then) {
   const p = sim.p,
-    k = run.rush ? null : Fg.ripe(p, rest);
+    k = run.rush || !(unfold.has('fork') || (Fg.ripe(p, rest) && unfold.at('grow') === 'fork')) ? null : Fg.ripe(p, rest);
   if (!k) return then();
   mode = 'reward';
   sitDown();
@@ -1354,7 +1392,7 @@ function studied(v) {
     A.sting('chain2');
     banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you');
   }
-  if (v.k !== 'feat') return;
+  if (v.k !== 'feat' || !unfold.has('sword')) return;
   const m = structuredClone(led().mast || {}),
     n = Fg.study(m, sim, v);
   if (!n) return;
@@ -1659,7 +1697,18 @@ function onDead() {
   A.music(world.id, 0);
   A.sting('death');
   later(() => {
-    if (mode === 'dead') show('dead');
+    if (mode !== 'dead') return;
+    // it says what dying is once, and after that it only asks. Whoever is stuck is offered a hand
+    const easy = run.fell >= 3 && run.diff !== 'tide';
+    $('dead-p').hidden = !easy && D.get(led().deeds, 'died') + D.get(run.deeds, 'died') > 1;
+    tx(
+      $('dead-p'),
+      easy
+        ? 'It could be gentler. Nobody up there would know.'
+        : 'It always does. You wake at the edge of the same room, with everything you had.',
+    );
+    $('b-easy').hidden = !easy;
+    show('dead');
   }, 1200);
 }
 const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
@@ -1696,8 +1745,9 @@ function title() {
   const s = { ...store.get() };
   s.run = mendRun(s.run);
   $('b-cont').hidden = !s.run;
-  $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length);
-  $('b-lard').hidden = !s.led;
+  $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length && unfold.has('rush'));
+  $('b-lard').hidden = !s.led || !s.tutDone;
+  $('diff').hidden = $('diff-d').hidden = !s.tutDone; // not a question for somebody who has not held the sword yet
   you.setBlade(led().blade);
   {
     const m = led().m,
@@ -2979,7 +3029,7 @@ function step(dt) {
       if (panel === 'talk' && (i.pause || i.back)) shore.skip();
     } else if (panel === 'shask' && i.pause) shore.askBack();
     else if (panel === 'shmenu' && (i.pause || i.back)) show(null);
-    else if (!panel && i.pause) show('shmenu');
+    else if (!panel && i.pause) shoreMenu();
     i.pause = false;
   }
   if (panel) {
@@ -3026,10 +3076,10 @@ function pause() {
   A.hush(true);
   const p = sim.p;
   $('pz').replaceChildren(
-    ...GU.sheet(p),
+    ...GU.sheet(p, unfold.has('sword')),
     ...Object.keys(p.lesson).map((k) => row(LESSONS[k])),
-    ...p.techs.map((k) => GU.artRow(p, k)),
-    ...GU.mutRows(p),
+    ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
+    ...GU.mutRows(p, unfold.has('kin')),
   );
   grow.pause($('pz'));
   show('pause');
@@ -3132,11 +3182,24 @@ on('b-res', unpause);
 on('b-quit', () => home({ from: 'left' }));
 on('b-retry', retry);
 on('b-dquit', () => home({ from: 'left' }));
+on('b-easy', () => {
+  run.diff = opt.diff = 'tide';
+  saveOpt();
+  diffUI();
+  retry();
+});
 $('b-oback').onclick = () => {
   A.play('ok');
   optBack();
 };
 on('b-end', () => home({ from: 'end', end: endId }));
+// only what there is some use in
+function shoreMenu() {
+  $('sm-wa').hidden = !unfold.has('wants');
+  $('sm-we').hidden = !unfold.has('wear');
+  $('sm-bl').hidden = led().blades.length < 2;
+  show('shmenu');
+}
 on('sm-back', () => show(null));
 on('sm-bl', () =>
   pickBlade(false, (k) => {
@@ -3165,7 +3228,7 @@ on('ch-eat', () => choose(true));
 on('ch-sp', () => choose(false));
 on('t-pause', () => {
   if (mode === 'fight') pause();
-  if (mode === 'shore') show('shmenu');
+  if (mode === 'shore') shoreMenu();
 });
 on('tech', () => {
   I.inp.swap = 1;

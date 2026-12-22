@@ -65,17 +65,21 @@ export function waves(rnd, floor, room, door) {
   return W;
 }
 export function offers(rnd, run) {
-  const a = ['hunt', 'elite', 'whet', 'shell'];
-  if (!run.pooled) a.push('pool');
-  if (!run.metNow && known(run).length) a.push('stranger');
-  const o = [rnd() < 0.5 ? 'hunt' : 'elite'];
+  const shy = run.shy || [], // what this player has not been shown yet (unfold.js)
+    a = ['hunt', 'elite', 'whet', 'shell'].filter((k) => !shy.includes(k));
+  if (!run.pooled && !shy.includes('pool')) a.push('pool');
+  if (!run.metNow && known(run).length && !shy.includes('stranger')) a.push('stranger');
+  const o = [rnd() < 0.5 || shy.includes('elite') ? 'hunt' : 'elite'];
   const r = a.filter((x) => x !== o[0]);
   if ((run.seek || []).length && r.includes('stranger')) o.push(...r.splice(r.indexOf('stranger'), 1));
-  while (o.length < 3) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
+  // a way they have never been offered is always one of them, the first time
+  if (r.includes(run.first)) o.push(...r.splice(r.indexOf(run.first), 1));
+  while (o.length < 3 && r.length) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
   // after a first ending the last way is usually somewhere you have not been this hunt
-  const s = run.after ? Object.keys(SPECIAL).filter((k) => !(run.spec || []).includes(k)) : [];
+  const s = run.after && !shy.includes('special') ? Object.keys(SPECIAL).filter((k) => !(run.spec || []).includes(k)) : [];
   if (s.length && rnd() < 0.8) o[2] = s[(rnd() * s.length) | 0];
   // a door that is shut keeps what is behind it to itself. The first is always open
+  if (run.first === 'special' && s.length && o.length > 2) o[2] = s[(rnd() * s.length) | 0];
   run.shut = run.tide >= 3 ? [1, 2] : [];
   return o;
 }
@@ -264,10 +268,11 @@ export function room(rnd, run) {
   const W = waves(rnd, run.floor, run.room, run.door),
     k = (run.seats || [])[run.floor],
     B = bond(run),
-    H = run.hunt;
+    H = run.hunt,
+    shy = run.shy || [];
   if (run.room < 1 || run.rush) return W;
-  if (B && B.early && EARLY[k]) return [W[0], ['@' + k]];
-  if (H && !H.done && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
+  if (B && B.early && EARLY[k] && !shy.includes('early')) return [W[0], ['@' + k]];
+  if (H && !H.done && !shy.includes('pell') && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
   return W;
 }
 // the words for a guest, before and after

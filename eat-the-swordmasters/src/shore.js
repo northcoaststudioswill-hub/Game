@@ -242,7 +242,7 @@ export class Shore {
     this.rack();
     this.larderShelf();
     this.tidePost();
-    if (Object.keys(c.ends).length) this.gong();
+    if (Object.keys(c.ends).length && (!this.kept || this.kept.has('rush'))) this.gong();
     this.litter();
     const led = this.led();
     for (const k of Object.keys(MASTERS)) {

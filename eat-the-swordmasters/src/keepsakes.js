@@ -207,9 +207,9 @@ export function dress(sh, G) {
   sh.free = [at.cord, at.pool].map(([x, z]) => ({ x, z, r: 1 }));
   for (const k of [-1.6, 0, 1.6]) sh.free.push({ x: at.plank[0] + k, z: at.plank[1], r: 0.9 });
   sh.free.push({ x: at.pool[0], z: at.pool[1] + 1.8, r: 1.2 }); // somewhere to stand while you look
-  cord(sh, G, at.cord);
-  pool(sh, G, at.pool);
-  plank(sh, G, at.plank);
+  if (G.has('wants')) cord(sh, G, at.cord);
+  if (G.has('wear')) pool(sh, G, at.pool);
+  if (G.has('finds')) plank(sh, G, at.plank);
   ways(sh, G, at.ways);
   for (const k of Object.keys(PLACES)) if (g.open['shore:' + k] != null && HERE[k]) HERE[k](sh, G, k);
 }

@@ -48,7 +48,7 @@ const HOOK = () => {
 };
 await p.evaluate(HOOK);
 await p.waitForTimeout(100);
-await p.click(`[data-diff=${diff}]`);
+await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
 if (way === 'rush') {
   await p
     .evaluate(() => {
@@ -83,7 +83,7 @@ if (way === 'rush') {
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
-  await p.click(`[data-diff=${diff}]`);
+  await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
   await p.click('#b-new');
   await p.evaluate(() => adv(90));
   if (way === 'under') {
