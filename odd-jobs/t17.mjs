@@ -1,0 +1,14 @@
+import { makeEnv, loadGame } from './dom.mjs';
+const touch = process.argv.includes('--touch');
+const env = makeEnv(touch ? { touch: true, w: 390, h: 844 } : {});
+const errs = []; const oj = loadGame(env, '/home/user/oddjobs/index.html');
+const step = (n, l) => { try { env.frames(n); } catch (e) { errs.push(l + ': ' + e.message.slice(0, 300)); } };
+step(5); env.el('tNew').onclick(); oj.skipTalk(); step(60, 'start');
+const W = env.g.window, X = W.__oj17, log = console.log;
+log('roofs', X.P17.roofs, 'walk', X.P17.walk, 'mats', Object.keys(X.MAT17).length);
+const L = W.__oj14.toonLib; const sh = { vertexShader: L.vertexShader, fragmentShader: L.fragmentShader }; W.__oj16.patchToon(sh); const f = sh.fragmentShader;
+log('toon17 in', ['SHINGLE17', 'ROOFFLAT17', 'PAVE17', 'SIDING16', 'GRASS14'].every(k => f.includes(k)), 'after color', f.indexOf('SHINGLE17') > f.indexOf('#include <color_fragment>'), 'before normal', f.indexOf('SHINGLE17') < f.indexOf('#include <normal_fragment_begin>'), 'once', f.split('SHINGLE17').length);
+const bal = s => [...s].reduce((a, c) => a + (c === '{' ? 1 : c === '}' ? -1 : 0), 0) + ',' + [...s].reduce((a, c) => a + (c === '(' ? 1 : c === ')' ? -1 : 0), 0);
+log('balance', bal(X.TOON17_FS_COLOR));
+for (let i = 0; i < 6; i++) step(200, 'run ' + i);
+log(errs.length ? 'ERRORS\n' + errs.join('\n') : 'NO ERRORS');

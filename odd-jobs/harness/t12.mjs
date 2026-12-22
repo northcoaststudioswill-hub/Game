@@ -1,0 +1,16 @@
+import { makeEnv, loadGame } from './dom.mjs';
+const touch = process.argv.includes('--touch');
+const env = makeEnv(touch ? { touch: true, w: 390, h: 844 } : {});
+const errs = []; const oj = loadGame(env, '/home/user/oddjobs/index.html');
+const step = (n, l) => { try { env.frames(n); } catch (e) { errs.push(l + ': ' + e.stack.split('\n').slice(0, 6).join(' | ')); } };
+step(5); env.el('tNew').onclick(); oj.skipTalk(); step(60);
+const W = env.g.window, X = W.__oj12, Q = X.P12, log = console.log;
+log('windows', Q.windows, 'marks', JSON.stringify(Q.marks), 'oldDash', Q.oldDash, 'blobs', Q.blobs, 'sky', !!Q.sky, 'done', Q.done, 'blob visible', X.BLOB_MAT12.visible);
+oj.tp(oj.car.x + 2, oj.car.z); step(2); oj.enter(); step(40, 'enter');
+const c = X.car(), w = c.mesh.userData.wheels; log('in car', !oj.P.onFoot, 'pivots', w.length, 'front', w.map(p => p.userData.front).join(','));
+const fov0 = X.cam.fov, s0 = w[0].userData.spin.rotation.x;
+env.key('KeyW'); step(90, 'accel'); log('speed', Math.hypot(c.vx, c.vz).toFixed(1), 'fov', fov0.toFixed(1), '->', X.cam.fov.toFixed(1), 'spin moved', Math.abs(w[0].userData.spin.rotation.x - s0) > 1);
+env.key('KeyD'); env.key('Space'); step(30, 'drift'); log('steer wheel', w[0].rotation.y.toFixed(2), 'skids', Q.skidI); env.key('KeyD', false); env.key('Space', false); env.key('KeyW', false);
+step(60, 'coast');
+X.tickStack12(1); const st = env.g.document.getElementById('stack12'); log('stack', !!st, 'kids', st ? st.children.length : 0);
+log(errs.length ? 'ERRORS\n' + errs.join('\n') : 'NO ERRORS');

@@ -1,0 +1,14 @@
+import { makeEnv, loadGame } from './dom.mjs';
+const env = makeEnv({}); const oj = loadGame(env, '/home/user/oddjobs/index.html');
+env.frames(5); env.el('tNew').onclick(); oj.skipTalk(); env.frames(90);
+const W = env.g.window; let sc = W.__oj.world; while (sc.parent) sc = sc.parent;
+let rigs = 0, vis = 0, rt = 0, tot=0;
+sc.traverse(o => { if (o.userData && o.userData.rig15) { rigs++; let v = true; for (let a = o; a; a = a.parent) if (!a.visible) v = false; if (v) vis++; } });
+let verts=0,tris=0; sc.traverse(o => { if (!o.isMesh) return; let v = true; for (let a = o; a; a = a.parent) if (!a.visible) v = false; if (!v) return; const g=o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
+console.log('rigs', rigs, 'visible', vis, 'tris', Math.round(tris), JSON.stringify(W.__oj14 && W.__oj14.P14));
+let rt2=0, n2=0; const per={};
+sc.traverse(o => { if (!o.userData || !o.userData.rig15) return; let v = true; for (let a = o; a; a = a.parent) if (!a.visible) v = false; if (!v) return; n2++; o.traverse(m => { if (!m.isMesh || !m.visible) return; const g=m.geometry; const t=(g.index ? g.index.count : g.attributes.position.count) / 3; rt2 += t; const k=g.type+(m.userData.isOutline?'-out':''); per[k]=(per[k]||0)+t; }); });
+console.log('visible rigs', n2, 'tris in them', Math.round(rt2), 'per rig', Math.round(rt2/n2), JSON.stringify(per));
+let one=null; sc.traverse(o => { if (!one && o.userData && o.userData.rig15) one=o; });
+const c={}; one.traverse(m=>{ if(!m.isMesh) return; const g=m.geometry; const t=(g.index ? g.index.count : g.attributes.position.count) / 3; const p=g.parameters||{}; const k=g.type+':'+(p.widthSegments||'')+'x'+(p.heightSegments||'')+(m.userData.isOutline?'-out':''); c[k]=(c[k]||[0,0]); c[k][0]++; c[k][1]+=t; });
+console.log(JSON.stringify(c));

@@ -1,0 +1,10 @@
+import { makeEnv, loadGame } from './dom.mjs';
+const touch = process.argv.includes('--touch');
+const env = makeEnv(touch ? { touch: true } : {});
+const t0 = Date.now();
+const oj = loadGame(env, '/home/user/oddjobs/odd-jobs/index.html');
+console.log('loaded', Date.now() - t0, 'ms', 'keys', Object.keys(oj).length);
+env.frames(5); env.el('tNew').onclick(); console.log('mode', oj.mode); oj.skipTalk(); 
+const t1 = Date.now(); env.frames(120); console.log('120 frames', Date.now() - t1, 'ms', 'mode', oj.mode, 'P', oj.P.x.toFixed(1), oj.P.z.toFixed(1));
+console.log(Object.keys(oj).join(' '));
+console.log('logs', env.logs.slice(0, 10));

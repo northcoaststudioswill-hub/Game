@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ODD JOBS — Mistake Bay x Pocket Lantern</title>
+<meta name="claude:search" content="Odd Jobs is a cartoon open-world driving and on-foot game set in two domed towns, Mistake Bay and Pocket Lantern. You drive between odd-job missions, walk into shops, and use plumbing and garden tools like a plunger, a pipe wrench and a hydro jet. Chunky toon 3D look with touch controls for phones; a mission-based crossover driving game.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#101820;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;touch-action:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+.pill{background:rgba(12,18,30,.72);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:6px 12px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#tl{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#money{font-size:26px;font-weight:900;color:#7dff8a;text-shadow:0 2px 0 #0a3a10;letter-spacing:1px}
+#hr.full{animation:flash .4s infinite alternate}@keyframes flash{to{background:rgba(200,30,30,.8)}}
+#tr{position:absolute;right:12px;top:max(10px,env(safe-area-inset-top));text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#clock{font-size:20px;font-weight:800}
+#day{font-size:12px;opacity:.85;letter-spacing:1px}
+#where{font-size:13px;color:#ffd866;font-weight:700}
+#mapwrap{position:absolute;left:12px;bottom:12px;width:180px;height:180px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.5);background:#203020;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#mini{width:100%;height:100%}
+#speed{position:absolute;left:204px;bottom:16px;font-size:30px;font-weight:900;font-style:italic;text-shadow:0 2px 0 #000}
+#speed small{font-size:13px;opacity:.7}
+#gig{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);min-width:260px;max-width:min(520px,60vw);text-align:center}
+#gigname{font-weight:900;color:#ffd866;font-size:15px;letter-spacing:1px}
+#gigobj{font-size:14px;margin-top:2px}
+#gigtimer{font-size:22px;font-weight:900;color:#fff}
+#gigtimer.low{color:#ff5050}
+.meter{height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5f5,#fd4,#f44);transition:width .1s}
+#talk{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(680px,92vw);pointer-events:auto;cursor:pointer}
+#talk .box{background:rgba(250,246,234,.97);color:#222;border-radius:16px;padding:12px 16px 14px;border:4px solid #222;box-shadow:0 6px 0 #222}
+#talk .who{font-weight:900;font-size:15px;letter-spacing:1px;margin-bottom:4px}
+#talk .txt{font-size:18px;line-height:1.3}
+#talk .tap{font-size:11px;opacity:.55;text-align:right;margin-top:4px}
+#toast{position:absolute;left:50%;top:32%;transform:translateX(-50%);text-align:center;font-weight:900;font-size:28px;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6);transition:opacity .3s;opacity:0;white-space:pre-line;width:90vw}
+#prompt{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);font-weight:800;font-size:16px}
+#news{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#1340a8,#0b2a70);border-top:4px solid #ffd000;padding:10px 16px calc(10px + env(safe-area-inset-bottom));pointer-events:auto}
+#news .hd{font-weight:900;color:#ffd000;letter-spacing:2px;font-size:13px}
+#news .ln{font-size:17px;margin-top:3px}
+#news .tk{font-size:12px;opacity:.8;margin-top:5px;white-space:nowrap;overflow:hidden}
+.panel{position:fixed;inset:0;background:rgba(6,10,20,.82);display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:20;padding:12px}
+.card{background:#1a2438;border:3px solid #ffd866;border-radius:18px;padding:18px;width:min(560px,96vw);max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.card h2{color:#ffd866;font-size:24px;margin-bottom:8px;letter-spacing:1px}
+.card h3{color:#9fd8ff;font-size:15px;margin:10px 0 4px}
+.card p,.card li{font-size:14px;line-height:1.4;opacity:.92}
+.card ul{padding-left:18px}
+.btn{display:block;width:100%;margin:7px 0;padding:12px;font-size:17px;font-weight:800;border-radius:12px;border:none;background:#ffd866;color:#222;cursor:pointer;font-family:inherit}
+.btn.alt{background:#34445e;color:#fff}
+.btn:disabled{opacity:.4}
+.btn.sel{outline:3px solid #fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#243250;border-radius:10px;padding:8px 10px;margin:5px 0;font-size:14px}
+.row .btn{width:auto;margin:0;padding:7px 12px;font-size:14px}
+#title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,190,80,.25),rgba(8,12,24,.92) 70%);pointer-events:auto;text-align:center;padding:16px}
+#title h1{font-size:clamp(54px,12vw,120px);font-weight:900;color:#ffd866;text-shadow:0 6px 0 #a04a10,0 10px 30px rgba(0,0,0,.6);letter-spacing:4px;transform:rotate(-3deg)}
+#title .sub{font-size:clamp(14px,3vw,20px);margin:6px 0 22px;opacity:.9}
+#title .btn{width:min(320px,80vw)}
+#title .fine{font-size:11px;opacity:.6;margin-top:14px;max-width:520px}
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none;z-index:10}
+#stick{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.35);pointer-events:auto}
+#knob{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.55)}
+.tb{position:absolute;border-radius:50%;background:rgba(20,30,50,.6);border:3px solid rgba(255,255,255,.45);color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;pointer-events:auto;text-align:center;line-height:1}
+.tb.on{background:rgba(255,216,102,.7);color:#222}
+#bGas{right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:92px;height:92px;background:rgba(40,140,60,.65)}
+#bBrake{right:calc(122px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:74px;height:74px;background:rgba(160,40,40,.65)}
+#bAct{right:calc(30px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));width:70px;height:70px;background:rgba(200,160,40,.7)}
+#bHand{right:calc(116px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:11px}
+#bMenu{right:calc(12px + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top));width:46px;height:46px;font-size:18px}
+#bCam{right:calc(64px + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top));width:46px;height:46px;font-size:11px}
+body.phone #mapwrap{width:120px;height:120px;left:auto;right:12px;top:calc(160px + env(safe-area-inset-top));bottom:auto}
+body.phone #speed{left:auto;right:16px;bottom:calc(240px + env(safe-area-inset-bottom));font-size:24px}
+body.phone #talk{bottom:calc(200px + env(safe-area-inset-bottom))}
+body.phone #news{bottom:calc(190px + env(safe-area-inset-bottom))}
+body.phone #gig{top:calc(160px + env(safe-area-inset-top));left:12px;right:142px;transform:none;max-width:none;min-width:0;width:auto;padding:5px 8px}
+body.phone #gigobj{font-size:12px}body.phone #gigtimer{font-size:18px}
+body.phone #where{display:none}
+body.phone #money{font-size:20px}
+body.phone #hr .meter,body.phone #carhp .meter{width:100px!important}
+body.phone #prompt{bottom:calc(250px + env(safe-area-inset-bottom))}
+@media (orientation:landscape){body.phone #mapwrap{top:auto;bottom:12px;left:50%;right:auto;transform:translateX(-50%);width:96px;height:96px}
+ body.phone #talk{bottom:calc(8px + env(safe-area-inset-bottom));width:min(520px,56vw)}
+ body.phone #news{bottom:0;left:190px;right:230px}
+ body.phone #gig{top:calc(8px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);max-width:40vw}
+ body.phone #speed{bottom:calc(200px + env(safe-area-inset-bottom))}
+ body.phone #prompt{bottom:120px}
+ body.phone #bMenu{top:calc(84px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+ body.phone #bCam{top:calc(84px + env(safe-area-inset-top));right:calc(64px + env(safe-area-inset-right))}}
+#photo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;pointer-events:auto}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" class="hide">
+ <div id="tl"><div id="money" class="pill">$0</div><div id="hr" class="pill"><div style="font-size:11px;font-weight:900;letter-spacing:1px">HIT &amp; RUN</div><div class="meter" style="width:150px"><i id="hrbar" style="background:linear-gradient(90deg,#ffd040,#ff3030)"></i></div></div><div id="carhp" class="pill" style="font-size:11px;font-weight:900">CAR<div class="meter" style="width:150px"><i id="carbar" style="background:#5f5"></i></div></div></div>
+ <div id="tr"><div class="pill"><div id="clock">8:00 AM</div><div id="day">DAY 1468 UNDER THE DOME</div></div><div id="where" class="pill">Mistake Bay</div></div>
+ <div id="gig" class="pill hide"><div id="gigname"></div><div id="gigobj"></div><div id="gigtimer"></div><div class="meter hide" id="gigmeter"><i></i></div><div id="gigsub" style="font-size:12px;opacity:.85"></div></div>
+ <div id="mapwrap"><canvas id="mini" width="240" height="240"></canvas></div>
+ <div id="speed">0<small> MPH</small></div>
+ <div id="prompt" class="pill hide"></div><div id="arrow" class="hide" style="position:absolute;left:50%;top:22%;width:0;height:0;margin-left:-16px;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid #ff4060;filter:drop-shadow(0 2px 0 #000)"></div>
+ <div id="toast"></div>
+ <div id="news" class="hide"><div class="hd">CHANNEL SIX • LIVE FROM THE BLUE DESK</div><div class="ln"></div><div class="tk"></div></div>
+ <div id="talk" class="hide"><div class="box"><div class="who"></div><div class="txt"></div><div class="tap">tap / E / A ▸</div></div></div>
+</div>
+<div id="touch" class="hide">
+ <div id="stick"><div id="knob"></div></div>
+ <div class="tb" id="bGas">GAS</div><div class="tb" id="bBrake">BRAKE</div>
+ <div class="tb" id="bAct">ACT</div><div class="tb" id="bHand">DRIFT</div>
+ <div class="tb" id="bMenu">☰</div><div class="tb" id="bCam">CAM</div>
+</div>
+<div id="title">
+ <h1>ODD JOBS</h1>
+ <div class="sub">Mistake Bay × Pocket Lantern • ridiculous gigs, one long day under the "temporary" Dome</div>
+ <button class="btn" id="tContinue">CONTINUE</button>
+ <button class="btn" id="tNew">NEW GAME</button>
+ <button class="btn alt" id="tHow">HOW TO PLAY</button>
+ <div class="fine">Keyboard + mouse • Gamepad • Touch. No spawns were harmed. Several were filed.</div>
+</div>
+<div id="panel" class="panel hide"><div class="card" id="pcard"></div></div>
+<button id="photo" class="btn hide" style="width:auto;padding:10px 18px">EXIT PHOTO MODE</button>
