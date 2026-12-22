@@ -30,6 +30,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Look** (`src/game/look.js`, `sky.js`, `post.js`, `ambience.js`): all light tuning is in the table in `look.js`.
 - **City** (`src/game/city/`), **people** (`src/character/`), **interface** (`src/game/ui/`).
 
+- **Whose side** (`src/game/sides/`, map in `docs/SIDES.md`): the three sides, nobody's, the way out; what scenes can ask for besides talk (`play.js`); standing, warnings, losses. `tools/bot.cjs watch|share|mend|none|double-dealer|last-life` plays each.
 - **Low Water** (`src/game/quarter/`, checks in `tools/quarter.cjs`): the second district, open from day 24. `plan.js` holds its heights.
 - **The post** (`src/game/trade/`, `courier.js`): sorting table, parcels, dead letters, mending.
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
