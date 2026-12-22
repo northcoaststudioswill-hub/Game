@@ -4,11 +4,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
+// SLOW=4 gives everything four times as long, for a machine that is busy with other things
 const root = new URL('..', import.meta.url).pathname,
   t0 = Date.now(),
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-'));
 const run = (name, args, limit, env = {}) =>
   new Promise((res) => {
+    limit *= +process.env.SLOW || 1;
     const t = Date.now(),
       c = spawn(process.execPath, args, { cwd: root, env: { ...process.env, ...env } });
     let out = '',

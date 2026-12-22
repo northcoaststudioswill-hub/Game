@@ -1447,14 +1447,15 @@ export class Sim {
         you.x -= Math.sin(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
         you.z -= Math.cos(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
       }
-      if (s.feint && e.t >= s.pre) {
+      const pre = s.pre * (e.master && e.phase > 1 ? 0.92 : 1);
+      if (s.feint && e.t >= pre) {
         // all of the wind-up and none of the glint. The ground never lies about it
         e.st = 'rec';
         e.t = 0;
         this.emit('feint', { e });
         return;
       }
-      if (e.t >= s.pre * (e.master && e.phase > 1 ? 0.92 : 1)) {
+      if (e.t >= pre) {
         e.st = 'glint';
         e.t = 0;
         this.lock(e, fx, fz, w);

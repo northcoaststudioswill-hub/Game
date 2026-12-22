@@ -117,6 +117,7 @@ function stair(i) {
 }
 const sizes = [];
 let bad = 0,
+  odd = 0,
   lost = 0,
   steps = 0,
   codes = 0,
@@ -149,6 +150,7 @@ for (let i = 0; i < N; i++) {
   see('fusion', Object.keys(p.fus));
   see('sword', [p.blade]);
   see('art', p.techs);
+  if (![p.hp, p.x, p.meter, ...o.sim.enemies.map((e) => e.hp)].every(Number.isFinite)) odd++;
   const live = sum(o.sim),
     q = alone(() => check(d));
   if (!q.ok || live !== d.r.sum) {
@@ -168,6 +170,7 @@ for (let i = 0; i < N; i++) {
 }
 ok(`${N} fights are the same when read back`, !bad, bad ? `${bad} differ ${JSON.stringify(first)}` : `${steps} steps in ${((Date.now() - t0) / 1000).toFixed(0)}s, with no clock, no chance and no borrowed trigonometry`); // prettier-ignore
 ok(`${codes} codes come back whole`, !lost, lost ? `${lost} did not ${JSON.stringify(first)}` : `about ${Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length)} letters for a minute`); // prettier-ignore
+ok('nobody’s health ever stops being a number', !odd, odd);
 const all = { master: M, mutation: MUT, fusion: FUSIONS.map((f) => f.id), sword: Object.keys(BLADES), art: Object.keys(TECHS) },
   miss = Object.entries(all).flatMap(([k, L]) => L.filter((v) => !seen[k].has(v)).map((v) => k + ' ' + v));
 ok('every master, mutation, fusion, sword and art was in one', !miss.length || N < 300, miss.join(', '));
