@@ -3357,10 +3357,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // ---- hooks into the systems above
   // heavy furniture is a real obstacle: mark the floor under it so routes go round it (and stop when it seals a door)
-  var ppRecompute0 = recomputeFlows; recomputeFlows = function () {
-    if (!TUT && !PP_OFF && G && G.extra) ORDER.forEach(function (dk) { var D = DECKS[dk], B = D.blocked; if (!B) return; for (var q = 0; q < B.length; q++) if (B[q] === 201) B[q] = 0;
+  var ppRecompute0 = recomputeFlows; recomputeFlows = function (only) {
+    if (!TUT && !PP_OFF && G && G.extra) ORDER.forEach(function (dk) { if (only && dk !== only) return; var D = DECKS[dk], B = D.blocked; if (!B) return; for (var q = 0; q < B.length; q++) if (B[q] === 201) B[q] = 0;
       G.extra[dk].forEach(function (c) { if (!c.prop || c.prop.held) return; for (var j = Math.floor(c.z0 / CS); j <= Math.floor(c.z1 / CS); j++) for (var i = Math.floor(c.x0 / CS); i <= Math.floor(c.x1 / CS); i++) { var x = (i + 0.5) * CS, z = (j + 0.5) * CS; if (i >= 0 && j >= 0 && i < GW && j < GH && x > c.x0 - 0.12 && x < c.x1 + 0.12 && z > c.z0 - 0.12 && z < c.z1 + 0.12 && !B[i + j * GW]) B[i + j * GW] = 201; } }); });
-    ppRecompute0();
+    ppRecompute0(only);
   };
   var ppBrainReset0 = brainReset; brainReset = function () { ppBrainReset0(); PP = { on: false, clock: 0 }; };
   var ppBrainTick0 = brainTick; brainTick = function (dt) { ppBrainTick0(dt); if (TUT || PP_OFF || !G.running) return; PP.now = (PP.now || 0) + dt; PP.tickT = (PP.tickT || 0) - dt; if (PP.tickT > 0) return; PP.tickT = 0.5; ppTick(); };
@@ -4380,7 +4380,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function crowdAttach() {
     if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
     Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
-    var i = 0; G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; i++; setTimeout(function () { if (!e.m.avatar) try { e.m._skin = e.skin; NH_AVATAR.attach(e.m, NH_AVATARS[b]); NH_AVATAR.setOn(e.m, false); } catch (err) {} }, i * 30); });
+    crowdQueue(); // one body at a time, nearest first (FRAME COST 5a)
   }
   window.NH_CROWD_READY = function () { crowdAttach(); };
   // near: realistic; far: light. Fewer of them on the lower graphics tiers.
@@ -5450,7 +5450,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
-    mwGate(E.m.root); sync(E, true); var dtAll = dt; G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) { dt = animLod(e, dtAll); if (dt > 0) sync(e, false); } }); dt = dtAll;
+    sync(E, true); var dtAll = dt; G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) { dt = animLod(e, dtAll); if (dt > 0) sync(e, false); } }); dt = dtAll;
     bmSync(sync); PF('sync.people');
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
@@ -6373,7 +6373,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (d < near && !(d > 5 && e.state === 'idle' && Math.abs(e.vx) + Math.abs(e.vz) < 0.1)) return animGo(e, dt); // (someone just standing there, a little way off, is posed every other frame)
     else n = d < near * 2 || COST.ms1 > 0.034 ? 2 : 3;                               // in view, far: every other frame; every third only when frames are quick
     e._lodT = (e._lodT || 0) + dt;
-    if (n <= 1 || (COST.frame + (e._lodK || (e._lodK = 1 + (Math.random() * 12 | 0)))) % n === 0) return animGo(e, e._lodT);
+    if (n <= 1 || (COST.frame + (e._lodK || (e._lodK = 1 + (COST.seq = (COST.seq || 0) + 5) % 12))) % n === 0) return animGo(e, e._lodT);
     m.root.position.x = e.x; m.root.position.z = e.z; m.animHold = true; COST.held++; return 0;
   }
   function animGo(e, dt) { e._lodT = 0; e.m.animHold = false; COST.synced++; return dt; }
@@ -6395,6 +6395,45 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var now = performance.now(); if (now - BUBR.t < 400 && BUBR.t >= 0) return BUBR.r.slice(); BUBR.t = now; var taken = [];
     BUB_AVOID.forEach(function (q) { Array.prototype.forEach.call(document.querySelectorAll(q), function (el) { if (el.hidden || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return; var cs = getComputedStyle(el); if (cs.display === 'none' || +cs.opacity < 0.2) return; var r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) taken.push([r.left, r.top, r.right, r.bottom]); }); });
     BUBR.r = taken; return taken.slice();
+  }
+  // 5. Start-up. (a) Realistic crowd bodies used to be built for all sixty people in the first two seconds of play, each
+  //    one a stall. Now one at a time, whoever is nearest on Ezra's deck first; people on other decks wait their turn
+  //    at a slower beat. (b) The first look at a deck used to compile its shaders and upload its meshes in one long frame.
+  //    While the title card is up (or the game is paused) each deck is drawn once from above, off screen: by the time
+  //    you take a stair the deck is ready. Not on a software renderer or under automation (window.__gov.warm does it by hand).
+  var CROWDQ = { tok: 0, left: 0 };
+  function crowdQueue() {
+    var tok = ++CROWDQ.tok, G0 = G;
+    var step = function () {
+      if (tok !== CROWDQ.tok || G !== G0) return; var E = G.ezra, best = null, bd = 1e9, left = 0;
+      G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || e._avTried || !NH_AVATARS[b] || !e.m.N) return; left++; var d = e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 1000 + Math.abs(ORDER.indexOf(e.deck) - ORDER.indexOf(E.deck)) * 100; if (d < bd) { bd = d; best = e; } });
+      CROWDQ.left = left; if (!best) return; best._avTried = true;
+      try { best.m._skin = best.skin; NH_AVATAR.attach(best.m, NH_AVATARS[CROWD_MAP[best.id]]); NH_AVATAR.setOn(best.m, false); } catch (err) {}
+      CROWDQ.left = left - 1; setTimeout(step, bd < 30 ? 30 : (bd < 1000 ? 80 : 160));
+    };
+    setTimeout(step, 30);
+  }
+  var WARM = { q: null, done: [], next: 0, busy: false };
+  function warmAllowed() { return !/SwiftShader|llvmpipe|Software|Basic Render/i.test(NH_GFX.info || '') && !navigator.webdriver; }
+  function warmDeck(dk) {
+    var D = DECKS[dk]; if (!D || WARM.busy) return 0; WARM.busy = true;
+    var t0 = performance.now(), vis = ORDER.map(function (k) { return DECKS[k].group.visible; }), cp = camera.position.clone(), cq = camera.quaternion.clone(), far = camera.far;
+    // Ezra stands on that deck for the picture, as he will when he gets there: the lights he carries are part of every shader
+    var er = G && G.ezra && G.ezra.m.root, ep = er && er.parent;
+    try {
+      ORDER.forEach(function (k) { DECKS[k].group.visible = k === dk; }); if (ep && ep !== D.group) D.group.add(er);
+      camLocal.set(46, D.y + 200, 10.5); ship.localToWorld(camLocal); camera.position.copy(camLocal); lookV.set(46, D.y, 10); ship.localToWorld(lookV); camera.lookAt(lookV); camera.far = 700; camera.updateProjectionMatrix();
+      postFrame(); NH_POST.render(renderer, scene, camera);
+    } catch (e) {} finally {
+      if (ep && er.parent !== ep) ep.add(er); ORDER.forEach(function (k, i) { DECKS[k].group.visible = vis[i]; }); camera.position.copy(cp); camera.quaternion.copy(cq); camera.far = far; camera.updateProjectionMatrix(); WARM.busy = false;
+    }
+    WARM.done.push(dk); return performance.now() - t0;
+  }
+  // called every frame just before the real draw (the warm-up picture is drawn over before anyone sees it)
+  function warmTick(now) {
+    if (!G || G.running || !G.ezra) return;
+    if (!WARM.q) { WARM.q = warmAllowed() ? ORDER.filter(function (k) { return k !== G.ezra.deck; }).sort(function (a, b) { return Math.abs(ORDER.indexOf(a) - ORDER.indexOf(G.ezra.deck)) - Math.abs(ORDER.indexOf(b) - ORDER.indexOf(G.ezra.deck)); }) : []; WARM.next = now + 500; return; }
+    if (!WARM.q.length || now < WARM.next) return; warmDeck(WARM.q.shift()); WARM.next = performance.now() + 300;
   }
   // 4. The governor. Watches real frame time and trims in this order: render resolution (two steps), the extra post
   //    effects, then particles and how often the far crowd is posed; when all of that is not enough it drops a graphics
@@ -6443,6 +6482,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // tests: take the governor over and feed it whole windows (fps values); nothing is read from the clock or saved
     test: function (on) { GOV.test = !!on; GOV.trim = 0; GOV.locked = false; GOV.fps0 = 0; GOV.upNeed = 5; GOV.sinceUp = 99; GOV.cool = 0; GOV.lowN = GOV.veryLowN = GOV.highN = 0; GOV.log = []; govLoad(); govPost(); NH_GFX.apply(NH_GFX.tier); return GOV.on; },
     feed: function (fps, n) { for (var i = 0; i < (n || 1); i++) if (GOV.on) govWindow(fps); return window.__gov.state(); },
+    warm: function (dk) { var R = renderer, p0 = R.info.programs.length, g0 = R.info.memory.geometries, ms = warmDeck(dk); return { ms: ms, newPrograms: R.info.programs.length - p0, newGeometries: R.info.memory.geometries - g0 }; }, warmState: function () { return { left: WARM.q ? WARM.q.slice() : null, done: WARM.done.slice(), crowdLeft: CROWDQ.left }; },
     cost: COST };
   (function () { var oc = NH_GFX.onChange; NH_GFX.onChange = function (t) { if (oc) oc(t); govPost(); }; try { var tr = +(localStorage.getItem('nh.gfxTrim') || 0); if (govAllowed() && tr > 0 && tr < GOV_STEPS.length) { GOV.trim = tr; govLoad(); NH_GFX.apply(NH_GFX.tier); } } catch (e) {} govPost(); })();
   // ================= end FRAME COST =================
@@ -6451,7 +6491,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // (window.__prof.start()); window.__prof.read() gives ms per section averaged over the frames seen.
   var PROF = { on: false, last: 0, acc: {}, frames: 0, t0: 0 };
   function PF(k) { if (!PROF.on) return; var n = performance.now(); PROF.acc[k] = (PROF.acc[k] || 0) + (n - PROF.last); PROF.last = n; }
-  window.__prof = { start: function () { PROF.on = true; PROF.acc = {}; PROF.frames = 0; PROF.last = PROF.t0 = performance.now(); }, stop: function () { PROF.on = false; },
+  window.__prof = { flows: function (only) { var t = performance.now(); for (var i = 0; i < 5; i++) recomputeFlows(only); return (performance.now() - t) / 5; }, start: function () { PROF.on = true; PROF.acc = {}; PROF.frames = 0; PROF.last = PROF.t0 = performance.now(); }, stop: function () { PROF.on = false; },
     read: function () { var o = {}, n = Math.max(1, PROF.frames), tot = 0; for (var k in PROF.acc) { o[k] = +(PROF.acc[k] / n).toFixed(3); if (k !== 'idle') tot += PROF.acc[k] / n; } o.frames = PROF.frames; o.jsTotal = +(tot - (o.render || 0)).toFixed(3); return o; } };
   // ================= end FRAME COST profiler =================
   function frame(now) {
@@ -6481,7 +6521,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (Math.abs(camera.fov - fovT) > 0.02) { camera.fov += (fovT - camera.fov) * 0.08; camera.updateProjectionMatrix(); }
     var blurPx = Math.max((G.lurch || 0) * 1.6, (G.shake || 0) > 0.6 ? 1.0 : 0) * MOTION(); var bk = Math.round(blurPx * 4); if (bk !== G.bk) { G.bk = bk; G.fk = -1; }
     if (window.__dbgCam && G && G.ezra) dbgCam(); else if (dbgOn) { dbgOn = false; camera.near = 0.05; camera.updateProjectionMatrix(); }
-    PF('misc'); if (window.NH_AVATAR) NH_AVATAR.frame = COST.frame; /* realistic bodies follow their rigs once, at draw time */ postFrame(); PF('postFrame'); NH_POST.render(renderer, scene, camera); PF('render');
+    PF('misc'); warmTick(now); if (window.NH_AVATAR) NH_AVATAR.frame = COST.frame; /* realistic bodies follow their rigs once, at draw time */ postFrame(); PF('postFrame'); NH_POST.render(renderer, scene, camera); PF('render');
     requestAnimationFrame(frame);
   }
   $('tutSkip').addEventListener('click', function () { location.href = 'opening.html'; });

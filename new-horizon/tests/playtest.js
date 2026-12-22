@@ -502,6 +502,49 @@ const CHECKS = [
     const t = await p.evaluate(([id, c]) => { const G = window.__G(), e = G.byId[id]; return { wrong: e.warden.wrong, stair: e.sc && e.sc.stair, pref: G.byId[c].pref, notes: window.__people.notes().join(' | ') }; }, [w.id, w.c]);
     if (t.wrong || t.stair === 'S-3' || t.pref === 'S-3') return 'Q did not set the warden right ' + JSON.stringify(t); if (!/until you set them right/.test(t.notes)) return 'end screen account misses the warden: ' + t.notes;
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['frame cost: profiler, hidden decks and far crowd skipped, governor steps down and back up', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p); await wait(p, 600);
+    // the profiler reports ms per section
+    await p.evaluate(() => window.__prof.start()); await wait(p, 1500);
+    const pr = await p.evaluate(() => { const o = window.__prof.read(); window.__prof.stop(); return o; });
+    if (!(pr.frames > 0) || pr['sync.people'] == null || pr.render == null || !(pr.jsTotal > 0)) return 'profiler gave nothing useful: ' + JSON.stringify(pr);
+    // hidden decks are not walked, and a deck that is shown again is right on its first frame
+    const g1 = await p.evaluate(() => window.__gov.state().lod.gated); if (!(g1 >= 1)) return 'no hidden deck was skipped';
+    const E0 = await p.evaluate(() => { const G = window.__G(); return { dk: G.ezra.deck, x: G.ezra.x, z: G.ezra.z }; }); const other = E0.dk === 'C' ? 'B' : 'C';
+    await FLOOD.tp(p, 45, 10, other); await wait(p, 700);
+    const stale = await p.evaluate((dk) => { const D = window.__DECKS[dk]; let worst = 0, n = 0; D.group.traverse((o) => { if (n > 400 || !o.isMesh) return; let v = true; for (let q = o; q; q = q.parent) if (!q.visible) v = false; if (!v) return; n++; const a = o.matrixWorld.elements.slice(); o.updateWorldMatrix(true, false); const c = o.matrixWorld.elements; for (let i = 0; i < 16; i++) worst = Math.max(worst, Math.abs(a[i] - c[i])); }); return { worst, n }; }, other);
+    if (!(stale.n > 20) || stale.worst > 0.02) return 'a deck shown again has stale positions: ' + JSON.stringify(stale);
+    // someone standing behind the camera keeps their pose most frames but still moves; family never waits
+    const who = await p.evaluate(() => { const G = window.__G(), E = G.ezra, CAM = window.__api.CAM; const e = G.ents.filter((c) => !c.family && c.state === 'idle' && !c.sc && !c.plea && !c.leader && c.m.N)[0]; if (!e) return null;
+      e.m.root.parent.remove(e.m.root); e.deck = E.deck; window.__DECKS[E.deck].group.add(e.m.root); e.x = E.x - Math.sin(CAM.yaw) * 8; e.z = E.z - Math.cos(CAM.yaw) * 8; e.trail.length = 0; e.barkCd = 999; return e.id; });
+    if (!who) return 'no idle passenger to test with';
+    // (while Ezra is still coming to, the camera is staged and everyone is posed every frame: wait for the follow camera)
+    try { await p.waitForFunction(() => window.__gov.cost.camOk && !window.__G().setCam, null, { timeout: 40000 }); } catch (e) { return 'the follow camera never took over after the start'; }
+    await wait(p, 400);
+    const lod = await p.evaluate((id) => new Promise((res) => { const G = window.__G(), e = G.byId[id], n = G.byId.noor; let held = 0, fam = 0, off = 0, k = 0; const f = () => { e.talkT = 0; e.barkCd = 999; if (e.m.animHold) held++; if (n.m.animHold) fam++; if (e.m.root.visible && (Math.abs(e.m.root.position.x - e.x) > 0.02 || Math.abs(e.m.root.position.z - e.z) > 0.02)) off++; if (++k < 12) requestAnimationFrame(f); else res({ held, fam, off, d: Math.hypot(e.x - G.ezra.x, e.z - G.ezra.z), st: e.state, vis: e.m.root.visible }); }; requestAnimationFrame(f); }), who);
+    if (lod.vis && lod.st === 'idle' && lod.d > 5 && lod.held < 4) return 'a passenger behind the camera was still posed every frame: ' + JSON.stringify(lod);
+    if (lod.fam) return 'family was put on the slow animation path'; if (lod.off) return 'a held passenger stopped following their position: ' + JSON.stringify(lod);
+    // the governor: off here (software renderer, automation); by hand it trims resolution first, then drops a tier,
+    // comes back up slowly, waits longer after a step up that did not hold, and leaves a tier picked in Options alone
+    const gv = await p.evaluate(() => { const g = window.__gov, X = window.NH_GFX, out = { off: g.state().on === false };
+      X.set('auto'); X.apply(2); g.test(true); const s0 = g.state(); out.on = s0.on; out.pr0 = s0.pixelRatio;
+      let s = g.feed(20, 4); out.trim1 = s.trim; out.tier1 = s.tier; out.pr1 = s.pixelRatio;
+      s = g.feed(20, 16); out.tierDown = s.tier; out.trimDown = s.trim; out.whyDown = s.log.map((l) => l.why).join('>');
+      s = g.feed(60, 7); out.tierUp = s.tier; out.trimUp = s.trim; out.need0 = s.upNeed;
+      s = g.feed(20, 4); out.need1 = s.upNeed; out.afterFail = [s.tier, s.trim];
+      const calm = g.feed(55, 30); out.steady = [calm.tier, calm.trim].join() === out.afterFail.join();
+      X.set('2'); const pin0 = g.state(); s = g.feed(10, 30); out.pinned = { on: pin0.on, tier: s.tier, trim: s.trim, pr: s.pixelRatio === pin0.pixelRatio };
+      X.set('auto'); g.test(false); X.apply(0); try { localStorage.removeItem('nh.gfx'); } catch (e) {} out.end = g.state(); return out; });
+    if (!gv.off) return 'the governor was running on its own under automation'; if (!gv.on) return 'the governor would not start in test mode';
+    if (gv.trim1 !== 1 || gv.tier1 !== 2 || !(gv.pr1 < gv.pr0)) return 'the first step down was not render resolution: ' + JSON.stringify(gv);
+    if (gv.tierDown !== 1 || gv.trimDown !== 0) return 'it did not drop a tier once the trims ran out: ' + JSON.stringify(gv);
+    if (gv.tierUp !== 2 || gv.trimUp !== 4) return 'it did not come back up a tier (trimmed) after a steady spell: ' + JSON.stringify(gv);
+    if (!(gv.need1 > gv.need0)) return 'no back-off after a step up that did not hold: ' + JSON.stringify(gv); if (!gv.steady) return 'it changed quality at a steady 55 fps';
+    if (gv.pinned.on || gv.pinned.tier !== 2 || gv.pinned.trim !== 0 || !gv.pinned.pr) return 'it changed a tier the player picked: ' + JSON.stringify(gv.pinned);
+    if (gv.end.on || gv.end.trim !== 0) return 'the governor did not switch back off: ' + JSON.stringify(gv.end);
+    await wait(p, 600);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
