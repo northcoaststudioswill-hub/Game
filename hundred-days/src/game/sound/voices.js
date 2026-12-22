@@ -135,7 +135,7 @@ export class Voices {
     const b = new AudioBuffer({ length: r.value.length, numberOfChannels: 1, sampleRate: SR }); b.copyToChannel(r.value, 0); return (v.syl[i] = b);
   }
   _say(v, s, t, gain, { pan = 0, lp = 0, to, energy = 1 } = {}) {
-    const M = this.S.mix, tired = clamp((0.55 - energy) / 0.45, 0, 1), rate = 2 ** ((step(v.V.deg + s.deg) - step(v.V.deg)) / 12) * this.S.sag * (1 - tired * 0.06);
+    const M = this.S.mix, tired = clamp((0.55 - energy) / 0.45, 0, 1), rate = 2 ** ((step(Math.max(-4, v.V.deg + s.deg)) - step(v.V.deg)) / 12) * this.S.sag * (1 - tired * 0.06);
     const b = this._take(v, Math.max(0, s.v ?? 0) + (s.big ? 1 : 0)), dur = b.duration / rate;
     const h = M.play(b, { t, rate, gain: gain * s.gain * (1 - tired * 0.3), pan, lp: lp || (tired ? 4200 - tired * 2200 : 0), to: to || M.voice, slide: s.slide - tired * 1.4, dur: dur * Math.min(1, s.len), rel: 0.05, pri: 4 });
     this.until = Math.max(this.until, t + dur); return h;

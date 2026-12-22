@@ -37,7 +37,7 @@ export async function instrument(name, { notes, secs = 3, gain = 1 } = {}) {
 }
 export async function foley(names, { secs } = {}) {
   names = names?.length ? names : Object.keys(FOLEY); const L = []; let t = 0.1; const plan = names.flatMap((n) => Array.from({ length: FOLEY[n].loop ? 1 : FOLEY[n].n || 1 }, (_, i) => { const d = FOLEY[n].loop ? 4 : 1.4, e = { t, name: n, i }; t += d; return e; }));
-  const out = await run(secs || t, 5, (S) => { make(S, names); for (const e of plan) { const b = S.bank.fx[e.name][e.i]; L.push({ ...e, dur: +b.duration.toFixed(2) }); S.mix.play(b, { t: e.t, gain: 0.5, loop: !!FOLEY[e.name].loop, dur: FOLEY[e.name].loop ? 3.6 : 0 }); } });
+  const out = await run(secs || t, 5, (S) => { make(S, names); return (t0) => { for (const e of plan) if (e.t >= t0 && e.t < t0 + 5) { const b = S.bank.fx[e.name][e.i]; L.push({ ...e, dur: +b.duration.toFixed(2) }); S.mix.play(b, { t: e.t, gain: 0.5, loop: !!FOLEY[e.name].loop, dur: FOLEY[e.name].loop ? 3.6 : 0 }); } }; });
   return { ch: out.ch, log: L };
 }
 /** A pretend game, enough of one for scape.js: day, hour, where the courier stands, who is about. */
@@ -49,19 +49,19 @@ function pretend({ day = 3, hour = 10, pos = [3, 7], yaw = 0, people = 8, rain =
   return { G, V, rain, walk, speak, yaw };
 }
 export async function scene(o = {}) {
-  const { secs = 20 } = o, D = 0.05, w = pretend(o), { G, V } = w; let said = 0, ph = 0; const music = o.music ? { pos: V(9.5, 12), level: 1 } : null;
-  const out = await run(secs, D, (S) => {
-    make(S, [...S.scape.first, 'rainStone', 'rainCanvas', 'drip', 'stepSnow', 'stepWet', 'fire', 'cart', 'squeak', 'room:hall', 'room:plaza', 'room:street', 'room:room', ...(o.score ? CUES.world.need({ ch: G.campaign.chapter.n, hour: G.hour }) : []), ...(music ? CUES.tavern.need() : [])]);
+  const { secs = 20 } = o, D = 0.05, w = pretend(o), { G, V } = w; let said = 0, ph = 0, ms = 0, top = 0, n = 0; const music = o.music ? { pos: V(9.5, 12), level: 1 } : null;
+  let t0; const out = await run(secs, D, (S) => {
+    setTimeout(() => (t0 ??= performance.now())); make(S, [...S.scape.first, 'rainStone', 'rainCanvas', 'drip', 'stepSnow', 'stepWet', 'fire', 'cart', 'squeak', 'room:hall', 'room:plaza', 'room:street', 'room:room', ...(o.score ? CUES.world.need({ ch: G.campaign.chapter.n, hour: G.hour }) : []), ...(music ? CUES.tavern.need() : [])]);
     return (t) => {
       G.hour += D / 25; for (const c of G.citizens) { const g = c.body.anim.lastRecord?.gait; if (g) g.phase = (g.phase + D / 1.1) % 1; }
       if (o.script) o.script.filter(([a]) => a >= t && a < t + D).forEach(([, f, ...a]) => S[f](...a));
       if (o.path) { const [x, z] = o.path; G.player.pos.x += x * D; G.player.pos.z += z * D; }
-      S.update(D, { listener: G.player.pos, listenerYaw: w.yaw, heart: V(0, 0), night: G.hour > 19.5 || G.hour < 5.5 ? 1 : 0, talkers: 2, paused: false, music, rain: w.rain });
+      const p0 = performance.now(); S.update(D, { game: G, listener: G.player.pos, listenerYaw: w.yaw, heart: V(0, 0), night: G.hour > 19.5 || G.hour < 5.5 ? 1 : 0, talkers: 2, paused: false, music, rain: w.rain }); const p1 = performance.now() - p0; ms += p1; n++; if (t > 1) top = Math.max(top, p1);
       if (w.walk) { const p = ph; ph = (ph + D * (w.walk === 2 ? 1.4 : 0.92)) % 1; if ((p < 0.5 && ph >= 0.5) || ph < p) S.step(w.walk === 2); }
       if (w.speak) { G.dialog = { c: G.citizens[o.who || 0] }; if (t > 1) { said = Math.min(w.speak.length, said + D * 44 * (/[.?!…]/.test(w.speak[said | 0]) ? 0.09 : 1)); S.speak(G.dialog.c, w.speak, said | 0); } }
     };
   });
-  return { ch: out.ch, log: [{ played: out.S.mix.played }] };
+  return { ch: out.ch, log: [{ played: out.S.mix.played, wall: performance.now() - t0, updateMs: ms / n, worstMs: top, score: out.S.score.key, source: !!out.S.score.src }] };
 }
 /** Every trade says the same line. */
 export async function voices(line = 'Good morning, courier. You’re late! Is that for me? No… I didn’t think so.', { n = 8, secs = 6 } = {}) {

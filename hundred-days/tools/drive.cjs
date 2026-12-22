@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const [q, prefix, stepsJson, w = 1280, h = 800] = process.argv.slice(2);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: (process.env.CHROME_ARGS || '').split(' ').filter(Boolean) });
   const page = await browser.newPage(process.env.MOBILE ? { viewport: { width: +w, height: +h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: +w, height: +h } });
   const logs = [];
   page.on('console', (m) => { if (m.type() !== 'log' || logs.length < 40) logs.push(m.type() + ': ' + m.text()); });

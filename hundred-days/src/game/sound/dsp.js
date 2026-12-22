@@ -115,4 +115,4 @@ export function seam(src, sr, x = 0.5) {
   for (let i = 0; i < k; i++) { const a = i / k; out[i] = src[i] * Math.sqrt(a) + src[n - k + i] * Math.sqrt(1 - a); }
   return out;
 }
-export function rms(out, target) { let e = 0; for (let i = 0; i < out.length; i++) e += out[i] ** 2; const g = target / Math.sqrt(e / out.length + 1e-12); for (let i = 0; i < out.length; i++) out[i] *= g; return out; }
+export function rms(out, target) { let m = 0, e = 0; for (let i = 0; i < out.length; i++) m += out[i]; m /= out.length; for (let i = 0; i < out.length; i++) out[i] -= m; for (let i = 0; i < out.length; i++) e += out[i] ** 2; const g = target / Math.sqrt(e / out.length + 1e-12); for (let i = 0; i < out.length; i++) out[i] *= g; return out; }

@@ -39,7 +39,7 @@ export class Sound {
     for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, start);
     addEventListener('visibilitychange', () => { if (!this.ctx || this.muted) return; if (document.hidden) { this._hid = this.running; this.ctx.suspend?.().catch(() => {}); } else if (this._hid) this.ctx.resume?.().catch(() => {}); });
     // between frames too, so that a slow one doesn't run the score dry
-    setInterval(() => { if (this._live && this.score) { this.score.pump(); } }, 300);
+    setInterval(() => { if (!this._live || !this.score) return; this.score.pump(); if (this.score.wait) this.bank.work(8); }, 300);
   }
 
   get running() { return this.ctx?.state === 'running'; }
@@ -79,7 +79,7 @@ export class Sound {
 
   update(dt, o) {
     if (this.muted) return;
-    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : clamp(dt * 110, 2, 7));
+    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : clamp(dt * 120, 2, 11));
     if (!this._live || !G) return;
     const st = sense(G, this.scape.live), now = this.ctx.currentTime, was = this.state; this.state = st; this.room = st.room;
     // a menu left open: after half a minute of silence the whole desk goes to sleep

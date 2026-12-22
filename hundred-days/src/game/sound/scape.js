@@ -134,7 +134,7 @@ export class Scape {
     this.bed('whistle', 'air', (0.05 * night + 0.05 * street) * g * g * (0.4 + quiet) * out, { take: 1, type: 'bandpass', q: 9, lp: 430 + 330 * g, pan: Math.sin(now * 0.07) * 0.5, tc: 0.9 });
     // rain on stone everywhere, on canvas near the stalls
     const near = Math.min(...STALLS.map((s) => Math.hypot(s.x - E.x, s.z - E.z))), cloth = smooth(8, 1.5, near), tarp = STALLS.reduce((a, s) => (Math.hypot(s.x - E.x, s.z - E.z) < Math.hypot(a.x - E.x, a.z - E.z) ? s : a));
-    this.bed('rain', 'rainStone', rain * 0.4 * (1 - 0.35 * cloth), { lp: 9500, tc: 0.8 }); this.bed('canvas', 'rainCanvas', rain * (room ? 0.4 : 0.6 * cloth), { pan: room ? 0 : this.place(tarp.x, tarp.z).pan * 0.6, lp: 2600 });
+    this.bed('rain', 'rainStone', rain * 0.32 * (1 - 0.3 * cloth), { lp: 9500, tc: 0.8 }); this.bed('canvas', 'rainCanvas', rain * (room ? 0.35 : 0.42 * cloth), { pan: room ? 0 : this.place(tarp.x, tarp.z).pan * 0.6, lp: 2600 });
     // people: a murmur that grows with who is near, from where they are
     let crowd = 0, px = 0, pz = 0, alive = 0; for (const c of G.citizens || []) { if (!c.stopped) alive++; if (!c.awake || c.state === 'inside' || c.state === 'rundown') continue; const d = Math.hypot(c.pos.x - E.x, c.pos.z - E.z), w = (c.body?.anim?.overlay?.name === 'talk' || c.state === 'social' ? 1.6 : 0.35) / (1 + (d / 6) ** 2); crowd += w; px += c.pos.x * w; pz += c.pos.z * w; }
     const m = crowd > 0.05 ? this.place(px / crowd, pz / crowd) : { pan: 0 }, hush = st.vigil || st.winding ? 0.35 : 1; alive /= G.citizens?.length || 1;

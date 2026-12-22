@@ -21,7 +21,9 @@ import { bassOf, CHAPTER, chords, COUNTER, HURRY, midi, MINOR, ROUND, SPRING, TH
  *   drone   fixed notes          hit    percussion on given beats        notes  written out
  */
 export function arrange(o) {
-  const { meter = 3, bpm, parts, seed = 1, rit = 0.12, loose = 1 } = o, r = makeRng(seed * 2654435 + 11), mel = o.t ? tune(o.t, meter) : [], C = chords(o.c, meter), V = voices(C, mel, o.lead), bars = Math.round((C[C.length - 1].b + C[C.length - 1].d) / meter);
+  const { meter = 3, bpm, parts, seed = 1, rit = 0.12, loose = 1 } = o, r = makeRng(seed * 2654435 + 11), mel = o.t ? tune(o.t, meter) : [], C = chords(o.c, meter),
+    // a tune that is only played an octave down needs the inner parts out of its way, and fewer of them
+    tunes = parts.filter((p) => p.k === 'mel'), low = tunes.length > 0 && tunes.every((p) => p.oct === -1), V = voices(C, low ? mel.map((n) => ({ ...n, m: n.m - 12 })) : mel, o.lead || (low ? { n: 2, lo: 50, hi: 66 } : undefined)), bars = Math.round((C[C.length - 1].b + C[C.length - 1].d) / meter);
   // tempo: seconds at every quarter of a beat
   const Q = 4, N = bars * meter * Q, clock = new Float64Array(N + 1);
   for (let q = 0; q < N; q++) { const bar = q / (Q * meter), ph = (bar % 4) / 4, last = bars - bar; let k = 1 - 0.035 * Math.sin(ph * Math.PI) * loose + 0.04 * loose * Math.max(0, ph - 0.8) * 5 * 0.5; if (last < 1.4) k += rit * (1.4 - last) / 1.4; clock[q + 1] = clock[q] + (60 / bpm / Q) * k * (o.slow ? 1 + o.slow * bar / bars : 1); }
@@ -85,15 +87,15 @@ function dress(ch, tod, sect, r, R) {
       ? [box(0.48), { k: 'pad', i: 'harm', v: 0.24, p: -0.1 }, { k: 'bass', i: 'pluck', v: 0.42 }, ...ans('harm', 0.35)]
       : [P(0.6), { k: 'arp', i: 'pluck', v: 0.3, pat: alt ? [0, 2, 1, 3, 2, 1] : [0, 1, 3, 2, 1, 2], p: -0.25 }, { k: 'bass', i: 'piano', v: 0.4 }, { k: 'hit', i: 'knock', v: 0.12, on: [1], every: 2, p: 0.5 }, { k: 'hit', i: 'gear', v: 0.08, on: [2.5], every: 4, ph: 3, p: 0.5 }, ...(sect === 'B' ? [{ k: 'pad', i: 'harm', v: 0.18, p: 0.1 }] : []), { k: 'fill', i: 'celesta', v: 0.26, bars: [7], oct: 1, p: 0.3 }, ...ans('piano', 0.5)];
     case 3: return tod === 'evening'
-      ? [{ k: 'mel', i: 'brass', v: 0.32, oct: -1, p: 0.1, lp: 1500 }, { k: 'pad', i: 'harm', v: 0.18, n: [0, 1], p: -0.1 }, { k: 'bass', i: 'pluck', v: 0.4 }, ...ans('piano', 0.45)]
-      : [P(0.56, { oct: sect === 'B' ? 0 : -1 }), str(0.26, { n: [0, 1] }), { k: 'bass', i: 'pluck', v: 0.42, p: -0.15 }, { k: 'chop', i: 'piano', v: 0.2, on: [1, 2], n: [1, 2], thin: 0.12, p: 0.15 }, ...ans('piano', 0.45)];
+      ? [{ k: 'mel', i: 'brass', v: 0.52, oct: -1, p: 0.1, lp: 1700 }, { k: 'pad', i: 'harm', v: 0.17, n: [0, 1], p: -0.1 }, { k: 'bass', i: 'pluck', v: 0.4 }, ...ans('piano', 0.45)]
+      : [P(0.56, { oct: sect === 'B' ? 0 : -1 }), str(0.26, { n: [0, 1] }), { k: 'bass', i: 'pluck', v: 0.42, p: -0.15 }, { k: 'chop', i: 'piano', v: 0.2, on: [1, 2], thin: 0.12, p: 0.15 }, ...ans('piano', 0.45)];
     case 4: return tod === 'evening'
       ? [{ k: 'mel', i: 'celesta', v: 0.44, p: 0.1 }, { k: 'pad', i: 'choir', v: 0.24 }, { k: 'bass', i: 'strings', v: 0.3, p: -0.1 }, ...ans('piano', 0.4)]
-      : [box(0.46), str(0.24), { k: 'bass', i: 'piano', v: 0.4 }, ...(sect === 'B' ? [{ k: 'mel', i: 'strings', v: 0.26, oct: -1, p: -0.2 }] : [{ k: 'arp', i: 'piano', v: 0.2, pat: [-1, -1, 1, 2, 3, 2], p: -0.15 }]), ...ans('piano', 0.42)];
+      : [box(0.58), str(0.22), { k: 'bass', i: 'piano', v: 0.4 }, ...(sect === 'B' ? [{ k: 'mel', i: 'strings', v: 0.26, oct: -1, p: -0.2 }] : [{ k: 'arp', i: 'piano', v: 0.2, pat: [-1, -1, 1, 2, 3, 2], p: -0.15 }]), ...ans('piano', 0.42)];
     case 5: return [box(tod === 'night' ? 0.34 : 0.42, { skip: broken(R), thin: 0.06 }), { k: 'drone', i: tod === 'evening' ? 'choir' : 'glass', v: 0.16, m: tod === 'evening' ? [50, 57] : [62, 69] }, ...(alt ? [{ k: 'notes', i: 'piano', v: 0.32, list: [[0, 'D2', 3], [12, 'D3', 3, 0.8]] }] : [{ k: 'notes', i: 'strings', v: 0.2, list: [[6, 'Bb2', 6], [12, 'A2', 6]] }])];
     default: return tod === 'evening'
-      ? [{ k: 'mel', i: 'choir', v: 0.4, oct: -1, p: 0.05 }, { k: 'pad', i: 'harm', v: 0.2, p: -0.1 }, { k: 'bass', i: 'strings', v: 0.3 }, ...ans('piano', 0.45)]
-      : [P(0.58), { k: 'block', i: 'piano', v: 0.34, roll: 0.03, p: -0.12 }, { k: 'bass', i: 'piano', v: 0.42 }, str(0.18, { n: [0, 1] }), ...(sect !== 'A' ? [{ k: 'mel', i: 'brass', v: 0.2, oct: -1, p: 0.2, lp: 1200 }] : []), ...ans('brass', 0.32)];
+      ? [{ k: 'mel', i: 'choir', v: 0.6, oct: -1, p: 0.05 }, { k: 'pad', i: 'harm', v: 0.18, p: -0.1 }, { k: 'bass', i: 'strings', v: 0.3 }, ...ans('piano', 0.45)]
+      : [P(0.64), { k: 'block', i: 'piano', v: 0.31, roll: 0.03, p: -0.12 }, { k: 'bass', i: 'piano', v: 0.42 }, str(0.18, { n: [0, 1] }), ...(sect !== 'A' ? [{ k: 'mel', i: 'brass', v: 0.2, oct: -1, p: 0.2, lp: 1200 }] : []), ...ans('brass', 0.32)];
   }
 }
 export const partOfDay = (h) => (h < 5.5 || h >= 21 ? 'night' : h < 10.5 ? 'morning' : h < 17 ? 'day' : 'evening');
@@ -199,7 +201,7 @@ export const CUES = {
   winding: { need: () => ['brass', 'strings', 'drum', 'harm', 'choir'],
     *play(s) {
       const ch = s.ch, K = CHAPTER[ch], big = s.R > 0.45;
-      yield { rest: 7 };
+      yield { rest: 10 };
       yield arrange({ t: K.t.A, c: K.A, bpm: 66, seed: s.seed, rit: 0.2, parts: [{ k: 'mel', i: 'brass', v: 0.4, oct: -1, lp: 1700 }, { k: 'pad', i: 'harm', v: 0.24 }, { k: 'bass', i: 'strings', v: 0.36 }, { k: 'hit', i: 'drum', v: 0.3, on: [0] }] });
       if (big) yield arrange({ t: K.t.Z, c: K.Z || K.A, bpm: 64, seed: s.seed + 1, rit: 0.35, parts: [{ k: 'mel', i: 'choir', v: 0.42, oct: -1 }, { k: 'mel', i: 'brass', v: 0.24, oct: -1, lp: 1300 }, { k: 'pad', i: 'strings', v: 0.32 }, { k: 'bass', i: 'strings', v: 0.38 }, { k: 'hit', i: 'drum', v: 0.32, on: [0, 2] }, ...answer(K, 'brass', 0.4)] });
     } },
