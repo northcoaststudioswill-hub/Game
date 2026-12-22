@@ -204,6 +204,7 @@
     const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
     const cb = $('caseBtn'); if (cb) cb.innerHTML = (SC.story.caseLabel || 'CASE') + (t ? '' : '<small>' + I.name('board') + '</small>');
     const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
+    const sk = $('cineSkip'); if (sk) sk.innerHTML = I.device === 'pad' ? 'HOLD ' + I.glyph('back') + ' TO SKIP' : 'SKIP &#9656;&#9656;';   // a held B on a pad; a click, a tap or ESC otherwise
     if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
     // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
     if (I.device === 'pad' && !U.toldSound && SC.audio.ctx && SC.audio.ctx.state !== 'running') { U.toldSound = true; U.toast('NO SOUND YET: BROWSERS ONLY START IT AFTER A *CLICK*, A *TAP* OR A *KEY*.', 5); }
