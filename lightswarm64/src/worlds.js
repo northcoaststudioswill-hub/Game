@@ -14,10 +14,10 @@
 'use strict';
 Object.assign(EN,{
  /* THE BLOOD PIT (Guttercrown) */
- PITFODDER:{hp:12,spd:30,dmg:8,r:7,sz:18,xp:1,n:'PIT FODDER',c:'#7a5a3a'},
+ PITFODDER:{hp:11,spd:28,dmg:7,r:7,sz:18,xp:1,n:'PIT FODDER',c:'#7a5a3a'},
  PITBAT:{hp:6,spd:52,dmg:5,r:5,sz:12,xp:1,ai:'zig',n:'PIT BAT',c:'#2a2028'},
  CROSSBOW:{hp:14,spd:26,dmg:8,r:7,sz:18,xp:2,spit:1,n:'GUILD CROSSBOW',c:'#5a1f3a'},
- GUILDTHUG:{hp:30,spd:34,dmg:12,r:8,sz:20,xp:2,ai:'charge',n:'GUILD THUG',c:'#3b4048'},
+ GUILDTHUG:{hp:28,spd:31,dmg:10,r:8,sz:20,xp:2,ai:'charge',n:'GUILD THUG',c:'#3b4048'},
  GRUBB:{hp:560,spd:40,dmg:15,r:13,sz:38,xp:0,elite:1,spit:1,n:'GRUBB, THE RAT-CATCHER',c:'#5b4a2a',ln:'FRESH MEAT. I GET PAID BY THE TAIL, YOU KNOW.'},
  DOLLY:{hp:720,spd:36,dmg:17,r:13,sz:34,xp:0,elite:1,ai:'charge',n:'DOLLY TWO-TEETH',c:'#c8a24a',ln:'I BUILT THIS ARMOUR OUT OF PEOPLE WHO THOUGHT I WAS SHORT.'},
  SISTERMAUL:{hp:620,spd:30,dmg:15,r:13,sz:36,xp:0,elite:1,heal:1,n:'SISTER MAUL',c:'#5a2a2a',ln:'KNEEL NOW AND I WILL MAKE THE SERMON SHORT.'},
@@ -25,7 +25,7 @@ Object.assign(EN,{
  BRAKK:{hp:900,spd:34,dmg:19,r:16,sz:46,xp:0,elite:1,ai:'charge',n:'BRAKK IRONJAW',c:'#3b4048',ln:'FORTY FIGHTS. FORTY STRETCHERS. YOU ARE NUMBER FORTY-ONE.'},
  VEXA:{hp:5000,spd:30,dmg:19,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'PITFODDER',shot:'#c79bff',blink:5,n:'VEXA, THE PALE QUEEN',c:'#d8d2e6',ln:'YOU CLIMBED ALL THIS WAY TO BLEED ON MY FLOOR. HOW THOUGHTFUL.'},
  /* HALLORAN ALLEY (Second Chance) */
- HOLLOW2:{hp:14,spd:36,dmg:9,r:7,sz:18,xp:1,n:'HOLLOW',c:'#56608a'},
+ HOLLOW2:{hp:12,spd:32,dmg:8,r:7,sz:18,xp:1,n:'HOLLOW',c:'#56608a'},
  KNIFER:{hp:12,spd:44,dmg:8,r:7,sz:18,xp:1,ai:'charge',n:'KNIFER',c:'#9c2f3f'},
  CALLER:{hp:14,spd:24,dmg:8,r:7,sz:18,xp:2,spit:1,n:'CALLER',c:'#5b3f78'},
  RUNNER:{hp:8,spd:54,dmg:6,r:6,sz:16,xp:1,ai:'zig',n:'RUNNER',c:'#b5613a'},
@@ -95,8 +95,8 @@ const MAPEDGE=[['hollow','woods'],['hollow','yard'],['woods','badlands'],['yard'
  ['woods','pit'],['pit','alley'],['pit','winter'],['winter','peak'],['block','alley'],['wastes','cinderwell'],['cinderwell','harbor'],['tower','cinderwell'],['gloom','drawer'],['alley','drawer'],['drawer','cages'],['gloom','cages'],['thornback','mall'],['mall','harbor'],['cages','mall']];
 PLACES.push(
  {id:'pit',n:'THE BLOOD PIT',g:'VEXA',sig:'GUILD SIGIL',goal:null,d:"Guttercrown's arena. Gibbets, a guild box, eyes behind the bars. The crowd pays to watch you lose.",
-  pick:t=>W8(t,[['PITFODDER',0,8],['PITBAT',30,6],['CROSSBOW',30,4],['GUILDTHUG',60,4],['RAT',90,3]]),
-  pack:'PITBAT',pack2:'GUILDTHUG',ringD:'PITFODDER',e1:'GRUBB',e2:'BRAKK',el:['GRUBB','DOLLY','SISTERMAUL','KESSA','BRAKK'],bossQ:'THE PALE QUEEN HAS COME DOWN TO THE SAND.',
+  pick:t=>W8(t,[['PITFODDER',0,8],['PITBAT',30,4],['CROSSBOW',45,3],['GUILDTHUG',75,3],['RAT',90,1]]),
+  pack:'PITBAT',pack2:'PITFODDER',ringD:'PITFODDER',e1:'GRUBB',e2:'BRAKK',el:['GRUBB','DOLLY','SISTERMAUL','KESSA','BRAKK'],bossQ:'THE PALE QUEEN HAS COME DOWN TO THE SAND.',
   rw:['Vexa folds herself back into the shadows of the guild box. The Guild Sigil is home.','Vexa is lit again. The crowd is quiet for once.'],
   radio:[[30,'marc','will','I HAVE YOU AT NINE TO ONE IN THE PIT. NO OFFENCE.'],[150,'scout','erin','NOTE: THE BARS HAVE EYES BEHIND THEM. THE EYES HAVE BETS.'],[270,'marc','will','THE QUEEN IS UP. I HAVE STOPPED TAKING BETS.']]},
  {id:'alley',n:'HALLORAN ALLEY',g:'DEACONVOSS',sig:'COURIER SIGIL',goal:null,d:"Second Chance's alley. Nearly black and white. Masked men, a red coat somewhere, and a man with a hook who counts.",
@@ -256,12 +256,12 @@ function buildWorlds(){let b,h;const M=f=>{const b=new MB();f(b);return b.done()
  /* --- grounds and props --- */
  GROUND.pit=tex('#3a2018',['#2e1810','#4a2a1e','#5a3424','#7a1c22','#2a1410'],41);
  GROUND.alley=tex('#2a2a2e',['#202024','#3a3a40','#34343a','#5a5a62','#18181c'],43);
- GROUND.winter=tex('#d8e0ec',['#c8d0e0','#e8eef8','#b8c4d8','#ffffff','#a8b8d8'],47);
+ GROUND.winter=tex('#6c7890',['#626e88','#7a869e','#566280','#8894ac','#5e6c8c'],47);
  GROUND.cinderwell=tex('#1e1410',['#120b0f','#2a1a14','#3a2418','#ff6a3d','#ffb35a'],53);
  GROUND.harbor=tex('#5a5640',['#4a4632','#6a6648','#5a5238','#8a8460','#3a3a2a'],59);
  GROUND.drawer=tex('#6a4a2a',['#5a3e22','#7a5632','#6a4628','#8a6a42','#4a321a'],61);
  GROUND.cages=tex('#3a3a40',['#2e2e34','#46464e','#ff2d78','#f2c14e','#ffffff'],67);
- GROUND.mall=tex('#c8c4bc',['#b8b4ac','#d8d4cc','#a8a49c','#e8e4dc','#908c84'],71);
+ GROUND.mall=tex('#6e6a66',['#625e5a','#7a7672','#58544f','#86827c','#4c4844'],71);
  PROPS.pit=[M(b=>{b.cyl(0,0,0,.8,.8,24,5,'#3a2a1a');b.box(4,22,0,9,1,1,'#3a2a1a');b.cyl(8,10,0,3,3,10,6,'#2a2028','#3a3038')}),M(b=>{b.cyl(0,0,0,3,4,8,8,'#3a3038','#5a5058');b.sph(0,10,0,3,4,3,6,4,'#ff7030','#ffd070')}),M(b=>{for(let i=0;i<6;i++)b.cyl(-10+i*4,0,0,.6,.6,16,4,'#3a3a40')})];
  PROPS.alley=[M(b=>{b.box(0,14,0,30,28,6,'#3a3638','#4a4648');for(let i=0;i<3;i++)b.box(-9+i*9,18,3.1,5,6,.2,i===1?'#b8202e':'#14141a')}),M(b=>{b.cyl(0,0,0,4,4,10,10,'#4a4a50','#6a6a72');b.cyl(0,10,0,4.4,4.4,1,10,'#3a3a40')}),M(b=>{b.cyl(0,0,0,.6,.6,22,5,'#2a2a30');b.box(2,22,0,5,1,1,'#2a2a30');b.sph(4,20,0,1.6,1.6,1.6,5,3,'#f8e8a0','#fff8d0')})];
  PROPS.winter=[M(b=>{b.cyl(0,0,0,1.6,1,30,6,'#f0f0f4','#d8d8e0');for(let i=0;i<5;i++)b.box(0,5+i*5,1.6,.6,.6,.2,'#2a2a30');b.sph(0,30,0,6,5,6,6,4,'#c8d8a0','#f8f8ff')}),M(b=>{b.cyl(0,0,0,5,0,12,4,'#78a8d8','#e0f4ff');b.cyl(4,0,2,3,0,8,4,'#a8d8f8','#ffffff')}),M(b=>{b.sph(0,3,0,8,4,6,6,3,'#e8eef8','#ffffff')})];

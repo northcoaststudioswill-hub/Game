@@ -82,7 +82,7 @@ function buildRoster(){let b;
   for(let i=0;i<260;i++){x.fillStyle=dots[i%dots.length];x.fillRect((rnd()*64)|0,(rnd()*64)|0,1+(rnd()*2|0),2+(rnd()*3|0))}return mkTex(c,false)};
  GROUND.hollow=TEXGRASS;
  GROUND.woods=tex('#2e5230',['#22422a','#3a6236','#2a4a2c','#4a7240','#5a4a30'],11);
- GROUND.yard=tex('#5a5650',['#4a4642','#6a6660','#3e3a36','#7a7066','#8a5a30'],13);
+ GROUND.yard=tex('#37332f',['#2c2926','#423e3a','#24211f','#4a443d','#5e3d20'],13);
  GROUND.badlands=tex('#6a4a6a',['#5a3a5a','#7a5a7a','#8a5a6a','#4a3a5a','#c87aa0'],17);
  PROPS.hollow=PROP;
  const tree=()=>{const b=new MB();b.cyl(0,0,0,3,2.4,16,7,'#4a3220','#6a4a30');b.sph(0,24,0,12,12,12,8,5,'#1c4a20','#3c7838');b.sph(5,18,3,8,7,8,7,4,'#24522a','#46884a');return b.done()};

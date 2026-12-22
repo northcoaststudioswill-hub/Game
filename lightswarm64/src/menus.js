@@ -195,7 +195,7 @@ const BIGX={STONESQUIRE:()=>MESH.squire,BOTTIEPRIME:()=>MESH.prime,ALGORITHM:()=
 function codex3D(dt){const c=G.cx;{const n=c.tab?HERO.length:CODEX().length;if(!(c.i>=0&&c.i<n))c.i=0}if(c.tab){const h=HERO[c.i];drawCamp(dt,heroOpen(h)?h.id:'will',.2,80,0,.18);return}
  const id=CODEX()[c.i],D=EN[id],m=SV.met&&SV.met[id],pl=FPL[id]||'hollow',bm=BIGM[id]||(BIGX[id]&&BIGX[id]()),big=id!=='PYTHORN'&&D.boss&&bm;lightField(.35,pl);
  const py=id==='PYTHORN',wide=HW>HH*1.3,th=big||py?30:16,d=(big||py?190:120)*(wide?1:1.15);setCam([0,th+d*.22,d],[0,th-d*(wide?.12:.24),0],.84);frameBegin();ground(0,0,160,220,160,70,pl);pool(0,0,big?50:26,'#ffd890',.35);
- const o={c:m?[1,1,1]:[.1,.08,.16],add:m?.05:0},yaw=GT*.7;
+ const o={c:m?[1,1,1]:[.1,.08,.16],add:m?.05:0,rim:m?.3:.12},yaw=GT*.7;walkPose(big?bm:BUDDY[id],o,GT*6,m?1:0,m&&(GT%5)>3.6?.5-.5*Math.cos(GT*8):0);
  if(py){for(let n=8;n>0;n--){const a=yaw+n*.55,x=Math.sin(a)*n*7,z=Math.cos(a)*n*7-20;mPush();mT(x,0,z);mS(1.25-n*.05);draw(MESH.pySeg,o);mPop()}mPush();mRY(yaw+1.6);mS(1.25);draw(MESH.pyHead,o);mPop()}else if(big){mPush();mRY(yaw);mS(BIGS[id]||1);draw(bm,o);mPop()}else buddy(id,0,0,yaw,Object.assign({s:(D.boss?3:1)*30/D.sz},o));
  frameEnd()}
 /* who you have met and calmed */

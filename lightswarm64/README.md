@@ -130,6 +130,19 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### Buddies that move (`src/rig.js`)
+
+- Every buddy, big one and Guardian used to be one stiff shape that slid along. Now they walk, gallop, flap, roll, hop
+  or shake along on treads, in step with the ground they cover. They swing when they reach you, rear up before a charge,
+  raise an arm before they shoot, flinch when hit and wobble when stunned. Weapons stay in the hand.
+- Nothing was modelled again: the rig looks at the shapes each buddy was built from and works out which are legs, arms,
+  wings, rotors and tails. The movement happens on the graphics card. Friends and the Collection move too.
+- Dark buddies are lifted and have a cool edge light, so they no longer read as holes in the ground. The keeper is drawn
+  up to 40% bigger on tall phone screens (looks only; hits are the same).
+- The Clanker Yard, Winter Wood and Empty Mall floors are darker, so your light shows on them.
+- Everything that shares a model is drawn in one go (`src/engine.js`). With a full swarm that is about 29 draw calls a
+  frame instead of about 1,390.
+
 ### A longer Keeper's Trail (`src/trail.js`)
 
 The newer places and keepers are earned now instead of all open from the start. The trail has 58 steps (was 30).
@@ -187,8 +200,10 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 
 ## Files
 
-- `src/engine.js`, `src/anim.js`: copied from Rootdeep 64 (`rootdeep64/` on its branch). The only change: the
-  renderer's state object is named `GL3` instead of `RN`, because the cartridge's rules already use `RN`.
+- `src/engine.js`, `src/anim.js`: copied from Rootdeep 64 (`rootdeep64/` on its branch), then changed here only: the
+  renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), and the drawing is
+  batched and can pose limbs. Rootdeep 64's own copy is untouched.
+- `src/rig.js` (which shapes are limbs, and the poses): new.
 - `src/fx.js`: the weapon-trail part of Rootdeep 64's fx.js (anim.js calls it).
 - `src/sim.js`: the cartridge's rules. `src/audio.js`, `src/input.js`, `src/models.js`, `src/draw.js`,
   `src/main.js`, `src/shell.html`: new for this game.
@@ -203,6 +218,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
 - `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
   milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
+- `test/weapons.js` (every auto weapon alone, measured; about 40 seconds for all 47).
 - `test/balance.js` (a bot plays whole expeditions; `node balance.js will,fenty hollow,yard 0,1,2 2` for keepers,
   places, difficulties and runs each; prints who did the damage in each place).
 - `test/menus.js` (first launch, making, switching, renaming and deleting profiles, every settings tab, settings
@@ -268,20 +284,30 @@ the yardstick. What it found and what changed:
   the bot never stands still; a person probably does better with her. She and the levelling curve are the cartridge's
   own, so they were left alone.
 
+Weapon and movement pass (`test/weapons.js`, `test/balance.js`, same setup). Each auto weapon was measured on its own with
+the bot steering, at four points of a run:
+- Before, the strongest did about 10 times the damage of the weakest. The homing ones (Erin, Bibi, Corbin, the Hero,
+  Slopez) did about a sixth of a typical weapon, and the Crow's pets a quarter. Now the gap is about 2.5 times.
+- Homing shots and the Crow's birds burst on what they hit, and send more as you level. Spiral shots go through more
+  buddies as you level, chains start in more places, orbits, walls and cones grow, and novas hit Guardians harder. A few
+  of the strongest came down (Chromewell, Grok, Trump, Ribbert).
+- That was Erin's problem too: the bot won 2 of 36 with her before and 8 of 12 straight after.
+- The Block is no longer the easy one: the bot won 19 of 24 there before, 8 of 16 now. Its animals are tougher.
+- Halloran Alley: 5 of 16, the same as Crooked Hollow in the same run. The Blood Pit: 6 of 16. Squire's Woods: 5 of 16
+  after slowing its quickest hare. The other places were only run four times each; all but Thornback's Hollow (3 of 16) were
+  won at least once in four.
+- All ten test scripts ran with no script errors, and the game still draws on a browser without batched drawing.
+
 Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in
 software). With up to 240 buddies, flying chunks and splats on screen, frame rate on a phone is the biggest
 unknown. Winning against any of the fourteen newest Guardians has not been tried.
 
 Known rough edges:
-- The keeper is small on the field on a phone; the camera may want to come in closer.
-- Some buddies (Clover Imps especially) read as dark shapes; they may need more colour.
 - The emoji over the hallucinations use the device's emoji font, so they look different on each phone.
-- The Clanker Yard ground is bright; the keeper's light pool is hard to see there.
 - The map's region labels at the edge of the screen are cut off until the camera pans over.
-- The auto weapons are first guesses: some (auras, beams) are likely much stronger than others.
-- The newest foes are static figures that slide; they do not walk or swing.
-- The Block is much easier than the other places (see the balance pass).
+- Orbit and wall weapons still do less damage than most, though they also keep buddies off you.
+- Thornback's Hollow may be the hardest place now (see the weapon pass).
 - Nothing on the map is locked: the eight newest places are open from the start.
 - Zephyr Peak's snow is very bright.
 - Zipwig's paper wings are single-sided and vanish from some angles.

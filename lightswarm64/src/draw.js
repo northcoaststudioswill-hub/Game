@@ -52,7 +52,7 @@ function ground(cx,cz,rx,rf,rb,clear,pl){const GT_=GROUND[pl||'hollow']||TEXGRAS
 function pool(x,z,rad,col,a){if(rad<1)return;mPush();mT(x,.6,z);mS(rad,1,rad);drawT(MESH.flat,{tex:TEXGLOW,c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function ringAt(x,z,rad,col,a,y){if(rad<.5||a<=0)return;mPush();mT(x,y||.9,z);mS(rad);drawT(MESH.ring,{c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function zig(pts,col,w){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],c=hex(col);ribbon([a[0],a[1]-w,a[2]],[a[0],a[1]+w,a[2]],[b[0],b[1]+w,b[2]],[b[0],b[1]-w,b[2]],c,c,c,c)}}
-const DIM=[.86,.83,.96];
+const DIM=[.86,.83,.96],FOEC=[1,.97,1.08];
 
 /* ---------- any keeper: the jointed cast, Louie, or one of the rigid ones (the King, Grok, Fable, Astra) ---------- */
 const KST={};
@@ -67,9 +67,12 @@ function drawKeeper(kind,x,z,yaw,o){if(KSC[kind])o=Object.assign({},o,{scale:(o.
  return S}
 /* ---------- the field ---------- */
 const A3={aT:9,prevA:0,hurt:9,py:[]};
-function heroOpts(N,P){const o={id:'hero',scale:.9};if(A3.aT<.55)o.cast=A3.aT/.55;if(N.hurtT>0)o.hurt=clamp(1-N.hurtT/.3,0,1);if(N.cheer>0)o.cheer=1;if(G.s==='super')o.sup=clamp(G.su.t/1.2,0,1);if(N.spy>0)o.c=[.45,.5,.85];
+/* on a tall phone screen the camera sits further out, so the keeper is drawn bigger to match (looks only: hits are the same) */
+const keeperK=()=>clamp(1+(VIEWD()/camK()-150)/90*.4,1,1.4);
+function heroOpts(N,P){const o={id:'hero',scale:.9*(G.s==='super'?1:keeperK())};if(A3.aT<.55)o.cast=A3.aT/.55;if(N.hurtT>0)o.hurt=clamp(1-N.hurtT/.3,0,1);if(N.cheer>0)o.cheer=1;if(G.s==='super')o.sup=clamp(G.su.t/1.2,0,1);if(N.spy>0)o.c=[.45,.5,.85];
  if(P.inv>0&&N.hurtT<=0&&((GT*20)|0)%2&&!N.ch&&N.dome<=0)o.hide=1;if(N.dead>1.2)o.hide=1;return o}
-function buddy(id,x,z,yaw,o){const m=BUDDY[id];if(!m)return;mPush();mT(x,o.y||0,z);mRY(yaw);const sc=(o.s||1)*(BSCALE[id]||1);if(sc!==1)mS(sc);const tn=BTINT[id];if(tn){const c=o.c||[1,1,1];o=Object.assign({},o,{c:[c[0]*tn[0],c[1]*tn[1],c[2]*tn[2]]})}draw(m,o);mPop()}
+function poseM(p){if(!p)return;if(p.lean)mRX(p.lean);if(p.roll)mRZ(p.roll);if(p.w!==1||p.h!==1)mS(p.w,p.h,p.w);if(p.spin){mT(0,5,0);mRX(p.spin);mT(0,-5,0)}}
+function buddy(id,x,z,yaw,o){const m=BUDDY[id];if(!m)return;mPush();mT(x,o.y||0,z);mRY(yaw);const sc=(o.s||1)*(BSCALE[id]||1);if(sc!==1)mS(sc);poseM(o.pose);const tn=BTINT[id];if(tn){const c=o.c||[1,1,1];o=Object.assign({},o,{c:[c[0]*tn[0],c[1]*tn[1],c[2]*tn[2]]})}draw(m,o);mPop()}
 function eyes(id,x,z,yaw,sz,col,y0){const E=BEYE[id];if(!E)return;const f=[Math.sin(yaw),Math.cos(yaw)],rr=[Math.cos(yaw),-Math.sin(yaw)],y=(y0||0)+E[0]*sz;
  for(const s of[-1,1]){const ex=x+f[0]*E[1]*sz+rr[0]*s*E[2]*sz,ez=z+f[1]*E[1]*sz+rr[1]*s*E[2]*sz;sprite(ex,y,ez,sz>30?4.6:3.4,hex(col),.95,true)}}
 function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
@@ -95,23 +98,23 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  for(const b of N.lob)if(b.u>=0)shadow(b.tx,b.ty,6+b.u*8);
  /* buddies */
  for(const e of N.en){const D=e.D;if(Math.hypot(e.x-cex,e.y-cez)<30)continue;if(Math.abs(e.x-P.x)>d*1.3||e.y-P.y>d*.9||P.y-e.y>d*1.9)continue;
-  const yaw=Math.atan2(P.x-e.x,P.y-e.y),hop=e.stun>0?0:Math.abs(Math.sin(e.a*7*3.14159))*1.6,wind=(D.ai==='charge')&&e.ph===1?Math.sin(GT*60)*1.5:0;
-  if(D.boss){if(e.id==='PYTHORN')drawBoss(e,yaw);else if(BIGM[e.id]||e.id==='STONESQUIRE'||e.id==='BOTTIEPRIME'||e.id==='ALGORITHM')drawBig(e,yaw);else{buddy(e.id,e.x,e.y,yaw,{c:e.fl>0?WHITE:DIM,add:e.fl>0?.6:0,s:3});eyes(e.id,e.x,e.y,yaw,D.sz,'#ff70a0',0)}continue}
+  const yaw=Math.atan2(P.x-e.x,P.y-e.y),ps=foePose(e,D.boss&&BIGM[e.id]||BUDDY[e.id]||(e.id==='STONESQUIRE'?MESH.squire:e.id==='BOTTIEPRIME'?MESH.prime:null),dt,P),hop=ps.y,ln=Math.sin(ps.lean)*D.sz*.55,fx=Math.sin(yaw)*ln,fz=Math.cos(yaw)*ln;
+  if(D.boss){if(e.id==='PYTHORN')drawBoss(e,yaw);else if(BIGM[e.id]||e.id==='STONESQUIRE'||e.id==='BOTTIEPRIME'||e.id==='ALGORITHM')drawBig(e,yaw,ps);else{buddy(e.id,e.x,e.y,yaw,{y:hop,c:e.fl>0?WHITE:FOEC,add:e.fl>0?.6:0,s:3,rim:.5,an:ps.an,pose:ps});eyes(e.id,e.x+fx,e.y+fz,yaw,D.sz,'#ff70a0',hop)}continue}
   shadow(e.x,e.y,D.sz*.34);
   if(D.wisp){const by=6+Math.sin(GT*3+e.a)*2;buddy(e.id,e.x,e.y,yaw,{y:by,unlit:true,add:.25});sprite(e.x,by+10,e.y,30,[1,.92,.55],.55+.2*Math.sin(GT*6),true);pool(e.x,e.y,26,'#f8e896',.3);continue}
-  const o={y:hop,c:e.fl>0?WHITE:DIM,add:e.fl>0?.7:e.stun>0?[.05,.08,.02]:0};buddy(e.id,e.x+wind,e.y,yaw,o);
-  if(((e.a*1.3)|0)%9!==0)eyes(e.id,e.x+wind,e.y,yaw,D.sz,D.elite?'#ff70a0':'#c890ff',hop);
+  const o={y:hop,c:e.fl>0?WHITE:FOEC,add:e.fl>0?.7:e.stun>0?[.05,.08,.02]:0,rim:.55,an:ps.an,pose:ps};buddy(e.id,e.x,e.y,yaw,o);
+  if(((e.a*1.3)|0)%9!==0)eyes(e.id,e.x+fx,e.y+fz,yaw,D.sz,D.elite?'#ff70a0':'#c890ff',hop);
   if(EMOJI[e.id])emo(EMOJI[e.id][((e.a*.5)|0)%EMOJI[e.id].length],e.x,D.sz*.95+hop+4,e.y,D.elite?16:9)}
  /* the swarm */
  const fy=Math.atan2(P.fx,P.fy);
  for(const s of N.sw){const hop=N.cheer>0?Math.abs(Math.sin(GT*11+s.i*.9))*5:s.mv?Math.abs(Math.sin(GT*10+s.a*3))*1.6:0;shadow(s.x,s.y,3.2,.3);drawBud(s.t,s.x,s.y,fy,hop,.85)}
  if(N.w[2]){const lv=N.w[2],n=lv>=5?6:lv>=4?5:lv>=2?4:3,rad=lv>=3?40:31,sp=lv>=5?3.6:2.7;for(let i=0;i<n;i++){const a=N.t*sp+i*TAU/n,x=P.x+Math.cos(a)*rad,z=P.y-1+Math.sin(a)*rad;drawBud(2,x,z,a*3,5,.8);sprite(x,8,z,12,[.4,.7,1],.45,true)}}
  /* friends who walk with you, Louie */
- for(const f of N.fr){const s=(f.sm?20:30)/EN[f.id].sz,y=Math.abs(Math.sin(GT*8+f.x))*1.4;shadow(f.x,f.y,EN[f.id].sz*.3*s);buddy(f.id,f.x,f.y,f.tg?Math.atan2(f.tg.x-f.x,f.tg.y-f.y):(f.fx>0?1.57:-1.57),{s,y,add:f.star?[.12,.1,0]:0});pool(f.x,f.y,24,'#f8e060',.2)}
+ for(const f of N.fr){const s=(f.sm?20:30)/EN[f.id].sz,y=Math.abs(Math.sin(GT*8+f.x))*1.4;f._ph=(f._ph||0)+dt*(f.tg?14:8);const wo=walkPose(BUDDY[f.id],{s,add:f.star?[.12,.1,0]:0,rim:.3},f._ph,1,f.cd>.45?1:0);shadow(f.x,f.y,EN[f.id].sz*.3*s);buddy(f.id,f.x,f.y,f.tg?Math.atan2(f.tg.x-f.x,f.tg.y-f.y):(f.fx>0?1.57:-1.57),wo);pool(f.x,f.y,24,'#f8e060',.2)}
  if(N.lou){const L=N.lou;shadow(L.x,L.y,5);drawCast('LOUIE',L.x,L.y,L.fx>0?1.57:-1.57,{id:'lou',scale:.75});if(L.n)sprite(L.x,14,L.y,5,[1,.95,.6],.9,true);pool(L.x,L.y,14,'#ffd890',.2)}
  /* the keeper and the lantern */
- if(!(N.dead>1.2)){shadow(P.x,P.y,6);const ho=heroOpts(N,P);drawKeeper(KIND[N.h.id],P.x,P.y,fy,ho);
-  const side=P.fx<0?-1:1,lx=P.x+Math.cos(fy)*7*side*-1,lz=P.y-Math.sin(fy)*7*side*-1;if(!ho.hide){mPush();mT(lx,8,lz);draw(MESH.lantern,{unlit:true,add:.15});mPop()}sprite(lx,9,lz,9,[1,.9,.5],.9,true)}
+ if(!(N.dead>1.2)){shadow(P.x,P.y,6*keeperK());const ho=heroOpts(N,P);drawKeeper(KIND[N.h.id],P.x,P.y,fy,ho);
+  const side=P.fx<0?-1:1,kk=ho.scale/.9,lx=P.x+Math.cos(fy)*7*kk*side*-1,lz=P.y-Math.sin(fy)*7*kk*side*-1;if(!ho.hide){mPush();mT(lx,8*kk,lz);mS(kk);draw(MESH.lantern,{unlit:true,add:.15});mPop()}sprite(lx,9*kk,lz,9*kk,[1,.9,.5],.9,true)}
  /* things in flight */
  for(const p of N.pr){if(p.g==='heart'){sprite(p.x,7,p.y,10,[1,.35,.55],.9,true);sprite(p.x,7,p.y,4,[1,.85,.9],1,true)}else if(p.g==='rock'){mPush();mT(p.x,6,p.y);mRY(p.a);mRX(p.a*.7);mS(1.6);draw(MESH.rock);mPop()}
   else if(p.g==='bullet')sprite(p.x,6,p.y,5,[.3,.65,1],1,true);
@@ -156,10 +159,10 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  if(N.won&&N.won>.6){const y=22+Math.min(60,N.won*14);mPush();mT(P.x,y,P.y);mRY(GT*2);draw(MESH.sigil,{unlit:true,add:.2});mPop();sprite(P.x,y,P.y,30,[1,.9,.5],.6,true)}
  frameEnd()}
 /* a camera-facing picture (the hallucinations' emoji) */
-function emo(tex,x,y,z,s){const r=GL3.right,u=GL3.up,f=GL3.fwd;const m=new Float32Array([r[0]*s,r[1]*s,r[2]*s,0,u[0]*s,u[1]*s,u[2]*s,0,-f[0],-f[1],-f[2],0,x,y,z,1]);GL3.tq.push({mesh:MESH.quad,M:m,o:{tex,a:1,unlit:true,nocull:true}})}
+function emo(tex,x,y,z,s){drawTM(MESH.quad,face4(x,y,z,s,s),{tex,a:1,unlit:true,nocull:true})}
 /* the other Guardians: one big model each */
-function drawBig(e,yaw){const o={c:e.fl>0?WHITE:DIM,add:e.fl>0?.6:0},m=BIGM[e.id]||(e.id==='STONESQUIRE'?MESH.squire:e.id==='BOTTIEPRIME'?MESH.prime:MESH.algo),bob=e.id==='BOTTIEPRIME'?6+Math.sin(GT*2)*3:e.id==='ALGORITHM'?8+Math.sin(GT*1.5)*4:Math.abs(Math.sin(e.a*4))*2;
- shadow(e.x,e.y,26);mPush();mT(e.x,bob,e.y);mRY(e.id==='ALGORITHM'?yaw*.6:yaw);mS(BIGS[e.id]||(e.id==='ALGORITHM'?1.1:1));draw(m,o);mPop();
+function drawBig(e,yaw,ps){const o={c:e.fl>0?WHITE:FOEC,add:e.fl>0?.6:0,rim:.45,an:ps.an},m=BIGM[e.id]||(e.id==='STONESQUIRE'?MESH.squire:e.id==='BOTTIEPRIME'?MESH.prime:MESH.algo),bob=e.id==='BOTTIEPRIME'?6+Math.sin(GT*2)*3:e.id==='ALGORITHM'?8+Math.sin(GT*1.5)*4:ps.y;
+ shadow(e.x,e.y,26);mPush();mT(e.x,bob,e.y);mRY(e.id==='ALGORITHM'?yaw*.6:yaw);mS(BIGS[e.id]||(e.id==='ALGORITHM'?1.1:1));poseM(ps);draw(m,o);mPop();
  eyes(e.id,e.x,e.y,yaw,64,'#ff70a0',bob);pool(e.x,e.y,34,e.D.shot||'#c060ff',.18);
  if(e.id==='BOTTIEPRIME'){sprite(e.x-9,bob,e.y,10,[.34,.72,1],.8,true);sprite(e.x+9,bob,e.y,10,[.34,.72,1],.8,true)}
  if(e.id==='ALGORITHM'){for(let i=0;i<3;i++)ringAt(e.x,e.y,40+i*10,['#ff2e88','#ffd400','#40a0ff'][i],.5,20+bob+i*8+Math.sin(GT*2+i)*4);const L=['👍','❤️','🔔','📉','💬','👀'];if(!EMOJI._algo)EMOJI._algo=L.map(s=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,32,36);return mkTex(c,true)});
@@ -196,7 +199,7 @@ function drawScene(dt){GT=G.t;const s=G.s;ADT=s==='cards'||s==='pause'?0:dt;
 function drawHud(){hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hudCv.width,hudCv.height);HIT=[];hudSpace();
  hx.setTransform(hudS*HK,0,0,hudS*HK,0,0);MX=0;CW=HW;
  switch(G.s){case 'play':hudPlay();break;case 'cards':hudPlay(1);menuCards();break;case 'pause':hudPlay(1);menuPause();break;case 'super':menuSuper();break;
-  default:{r('rgba(8,6,24,'+(G.s==='title'?0:G.s==='pick'||G.s==='place'?.35:.74)+')',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);
+  default:{r('rgba(8,6,24,'+(G.s==='title'?0:G.s==='pick'||G.s==='place'||G.s==='codex'?.35:.74)+')',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);
    (XDRAW[G.s]||({title:menuTitle,story:menuStory,how:menuHow,pick:menuPick,place:menuPlace,trail:menuTrail,shop:menuShop,report:menuReport})[G.s])()}}}
 function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
  /* projected words: what buddies say going home, the keeper's own line */

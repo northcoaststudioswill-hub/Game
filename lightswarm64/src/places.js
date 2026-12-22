@@ -18,7 +18,7 @@
 /* ---------- new buddies, big ones and Guardians (same fields as EN; n = the name shown) ---------- */
 Object.assign(EN,{
  /* Squire's Woods (Sproutwild species, Rootdeep's foes and mini-bosses) */
- VOLTHARE:{hp:9,spd:62,dmg:6,r:6,sz:16,xp:1,ai:'zig'},
+ VOLTHARE:{hp:9,spd:54,dmg:6,r:6,sz:16,xp:1,ai:'zig'},
  MAGMOSS:{hp:40,spd:16,dmg:11,r:9,sz:22,xp:3},
  TIDEBUD:{hp:14,spd:32,dmg:7,r:7,sz:18,xp:1},
  GRUBLET:{hp:11,spd:30,dmg:7,r:6,sz:16,xp:1},

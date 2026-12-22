@@ -16,20 +16,20 @@
 /* ---------- buddies, big ones and Guardians ---------- */
 Object.assign(EN,{
  /* THE BLOCK (Outdoor Cat) */
- SQUIRREL:{hp:9,spd:58,dmg:6,r:6,sz:14,xp:1,ai:'zig',n:'SQUIRREL',c:'#9a6a40'},
- ALLEYCAT:{hp:14,spd:46,dmg:8,r:7,sz:16,xp:1,n:'ALLEY CAT',c:'#8a8a90'},
- RACCOON:{hp:20,spd:34,dmg:9,r:8,sz:18,xp:2,n:'RACCOON CREW',c:'#6a6a72'},
- CROW:{hp:7,spd:64,dmg:6,r:6,sz:14,xp:1,ai:'zig',n:'CROW',c:'#2a2a34'},
+ SQUIRREL:{hp:12,spd:58,dmg:7,r:6,sz:14,xp:1,ai:'zig',n:'SQUIRREL',c:'#9a6a40'},
+ ALLEYCAT:{hp:20,spd:46,dmg:9,r:7,sz:16,xp:1,n:'ALLEY CAT',c:'#8a8a90'},
+ RACCOON:{hp:27,spd:36,dmg:10,r:8,sz:18,xp:2,n:'RACCOON CREW',c:'#6a6a72'},
+ CROW:{hp:9,spd:64,dmg:7,r:6,sz:14,xp:1,ai:'zig',n:'CROW',c:'#2a2a34'},
  SKUNK:{hp:18,spd:28,dmg:8,r:7,sz:16,xp:2,n:'SKUNK',c:'#1c1c22',gas:1},
  GOOSE:{hp:24,spd:40,dmg:12,r:8,sz:18,xp:2,ai:'charge',n:'GOOSE',c:'#f0f0f0',honk:1},
- RAT:{hp:5,spd:62,dmg:5,r:5,sz:11,xp:1,n:'RAT',c:'#6a5a50'},
+ RAT:{hp:9,spd:60,dmg:6,r:5,sz:11,xp:1,n:'RAT',c:'#6a5a50'},
  COYOTE:{hp:30,spd:52,dmg:12,r:8,sz:20,xp:3,ai:'charge',n:'COYOTE',c:'#a08050'},
  OWL:{hp:16,spd:40,dmg:9,r:7,sz:16,xp:2,ai:'zig',n:'OWL',c:'#8a6a40'},
  HAWK:{hp:14,spd:70,dmg:10,r:7,sz:16,xp:2,ai:'charge',n:'HAWK',c:'#7a5030'},
  DEER:{hp:40,spd:36,dmg:12,r:9,sz:24,xp:3,ai:'charge',n:'DEER',c:'#b08050'},
  LOOSEDOG:{hp:520,spd:40,dmg:15,r:13,sz:38,xp:0,elite:1,n:'LOOSE DOG',c:'#c08040'},
  BIGTOM:{hp:760,spd:34,dmg:17,r:15,sz:44,xp:0,elite:1,ai:'charge',n:'BIG TOM',c:'#e08a30'},
- DUMPSTERKING:{hp:4800,spd:24,dmg:18,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'RACCOON',shot:'#a8c050',n:'THE DUMPSTER KING',c:'#6a6a72'},
+ DUMPSTERKING:{hp:5600,spd:24,dmg:18,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'RACCOON',shot:'#a8c050',n:'THE DUMPSTER KING',c:'#6a6a72'},
  /* EMBER WASTES (Sproutwild, Rootdeep) */
  EMBERCAP:{hp:22,spd:30,dmg:10,r:8,sz:20,xp:2,n:'EMBERCAP',c:'#d84a28'},
  EMBERWISP:{hp:10,spd:56,dmg:7,r:6,sz:14,xp:1,ai:'zig',n:'EMBER WISP',c:'#f8a040'},

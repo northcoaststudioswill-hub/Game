@@ -304,7 +304,7 @@ function others(dt){const N=RN,P=N.P,M=mul();
  /* calmed big ones that walk with you */
  for(const f of N.fr){f.cd-=dt;if(f.life!==undefined){f.life-=dt;if(f.life<=0){f.done=1;N.fx.push({k:'poof',x:f.x,y:f.y,t:0});continue}}if(f.tg&&(f.tg.gone||Math.hypot(f.tg.x-P.x,f.tg.y-P.y)>120))f.tg=null;if(!f.tg&&f.cd<=0)f.tg=near(P.x,P.y,3,95).filter(e=>!N.fr.some(o=>o!==f&&o.tg===e))[0]||null;
   const fi=N.fr.indexOf(f),tx=f.tg?f.tg.x:P.x+Math.cos(fi*1.05+2.6)*30,ty=f.tg?f.tg.y:P.y+10+Math.sin(fi*1.05+2.6)*18,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy)||1,s=Math.min(d,(f.tg?130:80)*dt);if(d>4){f.x+=dx/d*s;f.y+=dy/d*s;f.fx=dx>0?1:-1}
-  if(f.tg&&d<f.tg.D.r+12&&f.cd<=0){hit(f.tg,f.star?34:f.sm?15:26,dx/d*150,dy/d*150);f.cd=.7;f.tg=null}}
+  if(f.tg&&d<f.tg.D.r+12&&f.cd<=0){hit(f.tg,f.star?34:f.dm||(f.sm?15:26),dx/d*150,dy/d*150);f.cd=.7;f.tg=null}}
  N.fr=N.fr.filter(f=>!f.done);
  /* the swarm: a loose crowd behind you; it surges on CHARGE */
  const c=N.ch,n=N.sw.length;if(N.cheer>0)N.cheer-=dt;for(const s of N.sw){const k=Math.sqrt(s.i+.6)*8.5,a=s.i*2.4+Math.sin(N.t*1.3+s.a)*.5;let tx=P.x-P.fx*(14+k*.5)+Math.cos(a)*k,ty=P.y+4-P.fy*(14+k*.5)+Math.sin(a)*k*.8;if(c){const f=Math.sin(Math.min(1,c.t/.4)*Math.PI)*62;tx+=c.dx*f;ty+=c.dy*f}
