@@ -34,6 +34,9 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
 - `src/kidplay.js`: all of that on the page, one object made once in `main.js`
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
+- `src/widedata.js`: the longer climb's tables: five swords, eleven small ones, thirteen growths and what they fuse into. `src/widerun.js` how many rooms a floor has (`rooms(run, floor)`, the only place that says), and what is in them
+- `src/wideforge.js`, `src/widefoes.js`, `src/wideground.js`, `src/wideset.js`, `src/widerivals.js`, `src/wideerrands.js`, `src/widegoals.js`: its rules: swords and growths, small ones, places, set pieces, people who come back, stops where nobody fights, and the table goals live in
+- `src/wide.js`: the one object `main.js` talks to about all of that; `src/wideblades.js`, `src/widefx.js`, `src/widesound.js`, `src/widerigs.js`, `src/widegrow.js`, `src/wideview.js` its swords, blows, sounds, bodies, growths and places. `sound/wide.md` says what each should sound like
 
 Tests:
 - `node test/all.mjs`: builds and runs everything below but `play` and `hunts`, three at a time, in a few minutes (`SLOW=3` on a busy machine)
@@ -50,6 +53,7 @@ Tests:
 - `node test/table.mjs 40`, `node test/pair.mjs`: how long people sit at the long table; whether two people are a fair fight
 - `node test/ring.mjs`: all of it in the page, and fights played there at odd frame rates read back in node
 - `node test/deep.mjs`, `node test/depths.mjs`: bots climb every tide and go under the step; the same in the page, with old saves and a phone
+- `node test/wide.mjs`, `node test/widepage.mjs`: the longer climb by bots, and in the page at two sizes (`node test/wide.mjs 24 table` prints minutes, deaths and every sword). `WIDE=oar node test/play.mjs eat good swim 570` plays all of it in the page with that sword
 - `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/road.mjs`, `node test/coast.mjs`: bots travel the whole coast at every skill; the same in the page, left and picked up again at every kind of place. `node test/road.mjs 20 table` prints win rates, `TIDE=n` at a tide
 - `node test/play.mjs coast ok swim 300`: a bot plays a journey in the real page. `LEG=3` starts it near the end
