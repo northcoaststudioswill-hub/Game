@@ -394,7 +394,9 @@ export const COAST = {
     ],
   },
 };
-export const isCoast = (k) => Object.hasOwn(COAST, k);
+// masters who are not on the first five floors: these, and whoever else puts themselves in here (upperdata.js)
+export const AWAY = new Set();
+export const isCoast = (k) => Object.hasOwn(COAST, k) || AWAY.has(k);
 
 export const ROADTECHS = {
   horse: {

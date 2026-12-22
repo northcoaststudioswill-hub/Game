@@ -6,6 +6,7 @@ import { school, redden } from './tides.js';
 import * as F from './forge.js';
 import { Exact as Math } from './exact.js';
 import * as R from './roadsim.js'; // the coast: other shapes of ground, and what people do on them
+import * as U from './uppersim.js'; // above the chair: more ground, and what people do on it
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 export const DT = 1 / 60,
@@ -119,6 +120,7 @@ export class Sim {
       decoy: null,
     };
     F.blank(this);
+    U.blank(this);
   }
   rnd() {
     let t = (this.seed += 0x6d2b79f5);
@@ -192,6 +194,7 @@ export class Sim {
       decoy: null,
     });
     F.blank(this);
+    U.blank(this);
     if (p.lesson.lamp || p.mut.sac) p.meter = Math.max(p.meter, 1);
   }
   startWaves(waves, floor = 0, haz = null, goal = null) {
@@ -439,10 +442,13 @@ export class Sim {
     }
     this.gt += DT;
     this.stepPlayer(inp);
-    for (const e of this.enemies) this.stepEnemy(e);
-    if (this.kid) Kid.step(this);
-    this.stepField();
-    R.ground(this);
+    if (!U.held(this)) {
+      for (const e of this.enemies) this.stepEnemy(e);
+      if (this.kid) Kid.step(this);
+      this.stepField();
+      R.ground(this);
+    }
+    U.ground(this);
     if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);
     this.collide();
     this.enemies = this.enemies.filter((e) => !(e.st === 'dead' && e.t > 0.9));
@@ -717,7 +723,7 @@ export class Sim {
     }
     if (p.st === 'free' || p.st === 'guard' || p.st === 'atk' || p.st === 'wind') {
       if (this.T.flood) sp *= 0.93;
-      const k = p.st === 'atk' && sp === 0 ? 0.6 : this.T.flood ? 0.12 : 0.26;
+      const k = p.st === 'atk' && sp === 0 ? 0.6 : U.slick(this) ? 0.055 : this.T.flood ? 0.12 : 0.26;
       p.vx += (mx * sp - p.vx) * k;
       p.vz += (mz * sp - p.vz) * k;
       if (p.st !== 'atk' || sp) {
@@ -824,6 +830,7 @@ export class Sim {
       }
     const reach = F.reach(p, c);
     R.cutThings(this, c, reach);
+    U.cutThings(this, c, reach);
     for (const e of this.enemies) {
       if (p.hits.has(e) || !this.alive(e)) continue;
       const dx = e.x - p.x,
@@ -853,6 +860,7 @@ export class Sim {
       this.hurt(e, c.dmg * k, c.dmg * (c.post ?? 0.62), p.a, c.heavy ? 'heavy' : 'cut');
       this.gain(0.045 * (c.gain || 1));
       F.struck(this, e, c);
+      U.struck(this, e, c);
       if (p.lastCut && p.mut.under && !e.d.heavy && !e.master) {
         e.vx = -Math.sin(p.a) * 6;
         e.vz = -Math.cos(p.a) * 6;
@@ -865,7 +873,7 @@ export class Sim {
       }
   }
   hurt(e, dmg, post, a, how) {
-    if (!this.alive(e) || this.p.st === 'dead') return;
+    if (!this.alive(e) || this.p.st === 'dead' || U.saved(this, e, dmg, post, a, how)) return;
     if (e.st === 'broken') dmg *= 1.5;
     if (e.st === 'bow' || this.outSeg(e)) dmg *= 1.3;
     if (e.hunter || e.learned) {
@@ -885,7 +893,7 @@ export class Sim {
       post *= 0.3;
       this.emit('ward', { e, a });
     }
-    const g = R.guarded(this, e, a, how);
+    const g = R.guarded(this, e, a, how) || U.guarded(this, e, a, how);
     if (g) {
       dmg *= g[0];
       post *= g[1];
@@ -1079,6 +1087,7 @@ export class Sim {
         }
       }
       if (e.d.pop && !e.popped) this.pop(e);
+      U.killed(this, e);
     }
   }
   // on some tides whatever you did not eat gets up again, once, a little the worse for it
@@ -1181,7 +1190,8 @@ export class Sim {
     }
     const a = ang(sx - p.x, sz - p.z);
     this.foe = from;
-    if (!(p.st === 'guard' && p.t <= p.win && (!red || p.mut.tongue)) && F.swallow(this, from, a)) return 'miss';
+    if (!(p.st === 'guard' && p.t <= p.win && (!red || p.mut.tongue)) && (F.swallow(this, from, a) || U.coat(this, a)))
+      return 'miss';
     if (p.st === 'guard' && (!red || (p.mut.tongue && p.t <= p.win))) {
       p.a = a;
       if (p.t <= p.win) {
@@ -1320,6 +1330,7 @@ export class Sim {
       return;
     }
     R.tick(this, e);
+    U.tick(this, e);
     if (e.st === 'dead') {
       e.x += e.vx * DT;
       e.z += e.vz * DT;
@@ -1398,6 +1409,7 @@ export class Sim {
       e.a += clamp(wrap(to - e.a), -(d.turn || 0.14), d.turn || 0.14);
       e.cool -= DT;
       if (d.flee) return GOALS.chase.flee(this, e, dist, to);
+      if (U.idle(this, e, dist)) return;
       const sp = d.speed * (e.slow > 0 ? 0.45 : 1);
       let f = 0;
       if (dist > d.keep + 0.5) f = 1;
@@ -1484,7 +1496,7 @@ export class Sim {
         you.x -= Math.sin(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
         you.z -= Math.cos(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
       }
-      const pre = s.pre * (e.master && e.phase > 1 ? 0.92 : 1);
+      const pre = s.pre * (e.master && e.phase > 1 && !d.even ? 0.92 : 1);
       if (s.feint && e.t >= pre) {
         // all of the wind-up and none of the glint. The ground never lies about it
         e.st = 'rec';
@@ -1611,7 +1623,7 @@ export class Sim {
       return false;
     if (e.guest && s.steps.some((q) => q.echo || q.both)) return false;
     if (e.plain && s.steps.some((q) => q.zones || q.dust || q.light)) return false;
-    return R.may(this, e, s);
+    return R.may(this, e, s) && U.may(this, e, s);
   }
   begin(e, str) {
     // the small ones have been to the theatre: sometimes the wind-up comes first and the blow comes second
@@ -1654,6 +1666,7 @@ export class Sim {
     if (e.atk) e.atk.par = true;
     e.postT = 1.6;
     R.parried(this, e, s);
+    U.parried(this, e);
     if (e.d.sit) return this.sat(e);
     if (e.tell) {
       e.tell--;
@@ -1764,6 +1777,7 @@ export class Sim {
         });
       }
     }
+    U.lock(this, e, A, s, w);
     this.emit('glint', { e, red: !!s.red, echo: !!s.echo });
   }
   fire(e) {
@@ -1780,6 +1794,7 @@ export class Sim {
     }
     this.emit('strike', { e, s, shape: e.atk.shape });
     if (R.fire(this, e, s, e.atk)) return;
+    U.fire(this, e, s, e.atk);
     // knee deep: anything heavy makes a wave, and a wave can be turned aside like anything else
     if (
       this.T.flood &&
@@ -2071,6 +2086,7 @@ export class Sim {
           b.z += (dz / d) * m * (1 - wa);
         }
       }
+    U.collide(this, L);
     if (this.A.id) return R.shore(this, L);
     for (const o of L) {
       const q = hyp(o.x / this.A.x, o.z / this.A.z);

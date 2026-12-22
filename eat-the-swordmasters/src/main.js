@@ -41,6 +41,7 @@ import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
 import { Kid } from './kidplay.js'; // the student
+import './upperplay.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -3662,6 +3663,7 @@ window.__ets = {
   R,
   fx,
   frm,
+  masters: { ...ENEMIES, ...MASTERS },
   pay,
   tale,
   babble: B,

@@ -3,14 +3,16 @@
 import { Exact as Math } from './exact.js';
 import { ROADFORKS } from './roaddata.js';
 import { spot } from './roadsim.js';
+import * as X from './upperarts.js'; // and five more from above the chair
 const DT = 1 / 60,
   hyp = Math.hypot,
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z),
   disc = (x, z, r) => ({ t: 'disc', x, z, r, a0: 0 }),
   later = (S, shape, T, dmg, post, k, o) => S.mine.push({ shape, t: 0, T, dmg, post, how: 'tech', k, ...o });
-export const FORKS2 = ROADFORKS;
+export const FORKS2 = { ...ROADFORKS, ...X.UPFORKS };
 export const DUETS2 = [
+  ...X.UPDUETS,
   { id: 'derby', of: ['reed', 'horse'], name: 'The Derby', desc: 'She arrives, and you are on her.' },
   { id: 'call', of: ['toad', 'house'], name: 'House Call', desc: 'You come down on somebody, and so does the house.' },
   { id: 'express', of: ['lamp', 'pen'], name: 'Express', desc: 'Five letters, all of them on fire.' },
@@ -34,7 +36,7 @@ function post(S, e, o = {}) {
   const p = S.p;
   S.mail.push({ x: p.x, z: p.z, a: e ? to(p, e) : p.a, v: 15, st: 'out', n: 0, e, t: 0, ...o });
 }
-export function cast2(S, id, tg, k, ghost) {
+export function cast2(S, id, tg, k, ghost, again) {
   const p = S.p,
     f = (p.fork || {})[id];
   if (id === 'horse') {
@@ -48,7 +50,7 @@ export function cast2(S, id, tg, k, ghost) {
     S.room = { x: p.x, z: p.z, t: 0, T: f === 'let' ? 8 : 4, r: 2.4, k, step: 0.2, evict: f === 'evict', soup: f === 'let' };
     p.inv = Math.max(p.inv, 0.4);
     S.emit('letin', { x: p.x, z: p.z });
-  }
+  } else X.cast3(S, id, tg, k, ghost, again);
 }
 export function duet2(S, id, tg, jump) {
   const p = S.p;
@@ -62,7 +64,7 @@ export function duet2(S, id, tg, jump) {
     const q = tg || { x: p.x, z: p.z };
     later(S, disc(q.x, q.z, 4.4), 0.6, 58, 60, 'lands');
   } else if (id === 'express') for (let i = 0; i < 5; i++) post(S, tg, { a: p.a + (i - 2) * 0.5, auto: 3, k: 0.7, fire: 1 });
-  else return false;
+  else return X.duet3(S, id, tg);
   return true;
 }
 // who a letter is for next: somebody who has not just had it

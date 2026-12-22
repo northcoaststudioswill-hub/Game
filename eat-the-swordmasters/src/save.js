@@ -6,6 +6,7 @@ import { mendTide, MAXTIDE } from './tides.js';
 import { mendMast } from './forge.js';
 import { mendRoad, mendRoadLed } from './road.js';
 import { mend as mendKid } from './kid.js';
+import { mendUp, mendUpLed } from './upper.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -42,6 +43,11 @@ export function mendRun(r) {
     r.after = 1;
     r.floor = Math.min(3, r.floor);
   }
+  if (r.upper && !r.road) {
+    // above the chair
+    r.upper = mendUp(r.upper);
+    if (r.upper) r.floor = 4;
+  } else delete r.upper;
   r.tide = num(r.tide, 0, 0, MAXTIDE) | 0;
   r.spec = (Array.isArray(r.spec) ? r.spec : []).filter((k) => Object.hasOwn(DOORS, k));
   r.help = (Array.isArray(r.help) ? r.help : []).filter((k) => typeof k === 'string');
@@ -85,5 +91,6 @@ export function mendLedger(l) {
     ...(l.road ? { road: mendRoadLed(l.road) } : {}),
     mast: mendMast(l.mast),
     ...(l.kid ? { kid: mendKid(l.kid) } : {}),
+    ...(l.upper ? { upper: mendUpLed(l.upper) } : {}),
   };
 }
