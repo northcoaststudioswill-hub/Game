@@ -10,45 +10,45 @@ const low = (k) => MASTERS[k].name.replace(/^The /, 'the '),
 // ---------------------------------------------------------------- turning a page. [picture, line]; the pictures are in talescenes.js
 export const PAGES = {
   student: () => [
-    ['wake', 'You wake up on the sand with one arm out. It has been busy without you.'],
+    ['wake', 'You wake up with one arm out on the sand. It has been busy without you.'],
     ['read:SHE HAD A WHISTLE|SHE WENT UP FIRST', 'It is very good handwriting. You cannot write.'],
-    ['stairs', 'So that is what she was doing here, the one you ate. She was going up to look for somebody.'],
-    ['stairs', 'They will have seen her go by, up there. You could ask. You would have to hit them first.'],
+    ['stairs', 'The one you ate was going up to look for somebody.'],
+    ['stairs', 'You could ask, up there. You would have to hit them first.'],
   ],
   chair: () => [
-    ['read:UP|UP|UP', 'Your arm has written the same word three times. It is pressing harder.'],
-    ['stairs', 'Everybody up there remembers the one with the whistle. Not one of them saw her come down.'],
-    ['chair', 'There is only one floor left, and there is a chair on it, and somebody has been in the chair for a long time.'],
+    ['read:UP|UP|UP', 'It is pressing harder.'],
+    ['stairs', 'Everybody remembers the one with the whistle. Nobody saw her come down.'],
+    ['chair', 'There is one floor left. There is a chair on it, and somebody has been in the chair for a long time.'],
   ],
   water: () => [
-    ['nine', 'There were nine people in the one at the top. One of them could whistle, but only breathing in.'],
+    ['nine', 'There were nine people in the one at the top. One of them could whistle.'],
     ['read:OH', 'You go down to the sand to write it, and your arm has already heard.'],
-    ['tide', 'In the morning the word is gone, and so is a yard of beach. The sea has come closer, to see what you will do.'],
-    ['tide', 'You are still hungry. You had thought that was what the stair was for.'],
+    ['tide', 'In the morning the word is gone, and so is a yard of beach.'],
+    ['tide', 'You are still hungry.'],
   ],
   raft: () => [
-    ['home', 'It has all come back with you, everything that you ever left somewhere. It takes up less room than you would think.'],
-    ['scarf', 'One thing in it is not yours. It is a scarf. It is red, and folded, and nobody has ever worn it.'],
-    ['scarf', 'She was wearing one when you ate her. This is the other one. She was taking it to somebody.'],
+    ['home', 'Everything that you ever left somewhere has come back with you. It takes up less room than you would think.'],
+    ['scarf', 'One thing in it is not yours. It is a red scarf, and nobody has ever worn it.'],
+    ['scarf', 'She was wearing one when you ate her. This is the other one.'],
   ],
   step: () => [
-    ['stephat', 'In the morning there are two hats on the bottom step. That is as far up as they can come.'],
-    ['stephat', '“I had a thing to say to her,” says the one with the cough. “I had it ready, all the way here. I was going to say it at the door.”'],
-    ['stephat', 'It is no good saying it down here, so she tells you. It is five words long. You say it back until she stops wincing.'],
+    ['stephat', 'There are two hats on the bottom step. That is as far up as they can come.'],
+    ['stephat', '“I had a thing to say to her,” says the one with the cough. “I was going to say it at the door.”'],
+    ['stephat', 'So she tells you. It is five words long. You say it back until she stops wincing.'],
   ],
   kid: (c) => {
     const L = c.kid.last || {},
       n = L.name || 'It';
     return L.way === 'eaten'
       ? [
-          ['alone', 'You practise by yourself. Your arm makes its small mistake, and waits for somebody to copy it.'],
+          ['alone', 'Your arm makes its small mistake, and waits for somebody to copy it.'],
           ['alone', 'That is two students. The first one was nobody’s fault.'],
-          ['read:', 'You go and look at the sand. Your arm has nothing to say to you.'],
+          ['read:', 'Your arm has nothing to say to you.'],
         ]
       : [
-          ['follow', `${n} makes the cut wrong in a way that you have never seen before. Nobody showed it that.`],
-          ['follow', 'So the one you ate has taught somebody, who has taught somebody. She would have been unbearable about it.'],
-          ['read:GOOD ELBOW', 'You go down to the sand to tell her. She has heard.'],
+          ['follow', `${n} makes the cut wrong in a way that you have never seen before.`],
+          ['follow', 'The one you ate has taught somebody, who has taught somebody. She would have been unbearable about it.'],
+          ['read:GOOD ELBOW', 'You go down to tell her. She has heard.'],
         ];
   },
   night: (c) => {
@@ -56,11 +56,11 @@ export const PAGES = {
       reed = c.home.includes('reed');
     return [
       n >= 3
-        ? ['crowd', 'They have all come down to look at the sand. It is not a good place for it. There is nowhere to stand.']
-        : ['wake', 'It has written more than usual. It goes all the way down to the water, and you have to walk along it to read it.'],
+        ? ['crowd', 'They have all come down to look at the sand. There is nowhere to stand.']
+        : ['wake', 'It has written so much that you have to walk along it.'],
       reed
-        ? ['crowd', '“That is her hand,” says Mother Reed. “That is her terrible R.” She reads it out. She has to do it twice.']
-        : ['crowd', 'Pell reads it out. It had never seen her writing. It has only ever heard it, from inside.'],
+        ? ['crowd', '“That is her terrible R,” says Mother Reed. She reads it out. She has to do it twice.']
+        : ['crowd', 'Pell reads it out. It had only ever heard her write, from inside.'],
       ['read:SHE NEVER GOT THROUGH|THE DOOR. NOR DID I|YOU HAVE MORE ARMS', 'Nobody says anything. Then somebody very small asks: what door?'],
       ['stairs', 'Everybody looks up.'],
     ];
@@ -72,17 +72,17 @@ export const PAGES = {
       c.kid.last && c.kid.last.way !== 'eaten' && 'somebody who will want to know how it went',
     ].filter(Boolean);
     return [
-      ['chair', 'The chair at the top has its back to something. You had thought that was only how chairs were.'],
-      ['door', 'There is a door behind it. It is not a large one. There is cold coming out from underneath.'],
+      ['chair', 'The chair at the top has its back to something.'],
+      ['door', 'It is not a large door. There is cold coming out from underneath.'],
       ['door', `You have ${list(b.length ? b : ['a sword', 'eight arms'])}. It is about the right amount.`],
     ];
   },
   after: (c) => [
-    !c.above && ['door', 'You go up one more time. You tie the scarf to the handle, and you knock, and you come down again, because there is soup.'],
-    ['two', 'In the morning there are no sandals by the water. Somebody has gone somewhere in them. Two people have.'],
-    ['wake', 'Your arm has slept all night. It is only an arm. It is quite a good one.'],
-    ['yours', 'You find a stick. It takes you until lunch, and the letters go in all directions.'],
-    ['yours', 'The sea comes up and reads it, and goes away, and comes back to read it again.'],
+    !c.above && ['door', 'You go up once more. You tie the scarf to the handle, and knock, and come down again, because there is soup.'],
+    ['two', 'In the morning there are no sandals by the water. Two people have gone somewhere.'],
+    ['wake', 'Your arm has slept all night. It is only an arm.'],
+    ['yours', 'You find a stick. It takes you until lunch.'],
+    ['yours', 'The sea comes up and reads it, and goes away, and comes back.'],
   ],
 }; // prettier-ignore
 
@@ -90,21 +90,21 @@ export const PAGES = {
 const FLOORS_LEFT = (T) => [0, 1, 2, 3].filter((f) => !T.trace[f]);
 export const SAND = {
   cont: () => [['GO ON'], 'You were part of the way along the coast. The raft is still packed.'],
-  up: () => [['UP'], 'That is all it says. The stair is right there.'],
+  up: () => [['UP'], 'The stair is right there.'],
   ask: (c, T) => {
     const f = FLOORS_LEFT(T)[0] ?? 0;
     return [['SHE HAD A WHISTLE', 'ASK THEM'], c.traces ? `Go up as far as ${floor(f)}, and ask whoever is there.` : 'Go up. The first master will have seen her go by.']; // prettier-ignore
   },
   top: () => [['UP UP UP'], 'All the way up this time. There is somebody in the chair who would know.'],
   duel: () => [['IT IS READY'], 'Your student wants to fight you properly. Go and say yes.'],
-  cold: () => [['IT IS COLD'], 'There is a reedling at the edge of the water. It has gone blue. Go up to it.'],
+  cold: () => [['IT IS COLD'], 'A reedling at the edge of the water has gone blue. Go up to it.'],
   under: () => [['UNDER'], 'The bottom step is open. Leave the sword, and go under.'],
-  knock: () => [['ANSWER IT'], 'Somebody is knocking under the bottom step. Stand by it, and parry each knock as it lands. Three times.'],
-  along: () => [['NOT UP', 'ALONG'], 'There is a raft. It does not go up. It goes along, and something out there has been calling.'],
+  knock: () => [['ANSWER IT'], 'Somebody is knocking under the bottom step. Stand by it, and parry each knock. Three times.'],
+  along: () => [['NOT UP', 'ALONG'], 'There is a raft. Something along the coast has been calling.'],
   listen: (c) => [['LISTEN'], `Something knocks under the bottom step. ${c.step.heard < 2 ? 'Pools have heard it, and people sitting on the stair. Stop for them.' : 'One more pool, or one more stranger, and you will know what it wants.'}`], // prettier-ignore
-  teach: () => [['SHOW IT'], 'Your student has been watching the way that you do things. Go and show it something, and then take it up with you.'],
-  grow: () => [['TAKE IT WITH YOU'], 'Go up again. Your student is learning from everything you do. Be careful what that is.'],
-  again: (c) => [['AGAIN'], c.tide.out ? 'Go up again. The water is higher, and so are they. There is a pole by the stair, to say how high.' : 'Go up again. Things turn up after somebody has been to the top.'], // prettier-ignore
+  teach: () => [['SHOW IT'], 'Go and show your student something, and then take it up with you.'],
+  grow: () => [['TAKE IT WITH YOU'], 'Go up again. Your student is learning from everything you do.'],
+  again: (c) => [['AGAIN'], c.tide.out ? 'Go up again. The pole by the stair says how high the water is.' : 'Go up again. Things turn up after somebody has been to the top.'], // prettier-ignore
   pell: (c) => [['ASK PELL'], c.pell.part >= 3 ? 'Pell would like to fight you once more, properly.' : 'Pell was there that night. It is by the water, and it is not passing.'],
   door: () => [['THE DOOR'], 'It is behind the chair. Up, past everybody, one more time.'],
   // yours, after it is over
@@ -114,11 +114,11 @@ export const SAND = {
   f_arc: () => [['SOMEBODY', 'WANTS YOU'], 'Somebody on the beach has something to say that is not about the weather.'],
   f_bag: () => [['DO NOT FORGET'], 'You said that you would take something up.'],
   f_tide: (c) => [['HIGHER'], `The water has been as high as ${num(c.tide.done)}. It can come up to ${num(c.tide.best)}, if you like.`],
-  f_school: () => [['NOBODY AT ALL'], 'You have never gone all the way up and left everybody breathing. You could see what that is like.'],
-  f_eater: () => [['EVERYBODY'], 'You have never eaten all of them. You do not have to. It is only that you have thought about it.'],
+  f_school: () => [['NOBODY AT ALL'], 'You have never gone all the way up and left everybody breathing.'],
+  f_eater: () => [['EVERYBODY'], 'You have never eaten all of them. You have thought about it.'],
   f_pell: () => [['PELL'], 'Pell is in. The door is open.'],
-  f_sit: (c) => [['SIT DOWN'], `There is nothing that needs doing. ${MASTERS[c.home[c.homes % c.home.length]].name} is in.`],
-  f_none: () => [['HELLO'], 'There is nothing that needs doing. The stair is there if you want it.'],
+  f_sit: (c) => [['SIT DOWN'], `Nothing needs doing. ${MASTERS[c.home[c.homes % c.home.length]].name} is in.`],
+  f_none: () => [['HELLO'], 'Nothing needs doing. The stair is there if you want it.'],
 }; // prettier-ignore
 
 // with a hunt half done: where it is, and then the same thing in fewer words
@@ -144,12 +144,12 @@ export const HELP = {
   urchin: 'It was a Burr that got you. It only rolls in a straight line. Let it go by, and then cut it.',
   nurse: 'It was a Midwife that got you. She mends the others. See to her first.',
   huff: 'It was a Huff that got you. Cut it down a long way from you, and close to its friends.',
-  angler: 'It was an Angler that got you. Its hook is gold. If it lands, parry what comes next.',
+  angler: 'It was an Angler that got you. Its hook is gold. Parry it.',
   hop: 'It was Several that got you. Keep moving, and cut wide. Any one of them is nothing much.',
   brolly: 'It was a Brolly that got you. Cuts run off the front of it. Parry it, or get round the back.',
-  splice: 'It was a Splice that got you. There are two of them, on a rope. Cut the rope.',
+  splice: 'It was a Splice that got you. Cut the rope.',
   moor: 'It was a Mooring that got you. Once you are chained, cut the chain before anything else.',
-  skim: 'It was a Skimmer that got you. The stones come in a line. Step out of the line.',
+  skim: 'It was a Skimmer that got you. Step out of the line.',
   bellow: 'It was a Bellows that got you. Parry it, and everybody else gets blown away and not you.',
   limp: 'It was a Limpet that got you. It is shut while you stand close. Step back, and it opens.',
   ditto: 'It was a Ditto that got you. It only does what you do. Do one thing, and be ready for it.',
@@ -159,7 +159,7 @@ export const HELP = {
   rest: 'It was the sea that got you. It does not mean it. Let the red ones go by.',
   pell: 'It was Pell that got you. It hops. It always lands on the mark.',
   reed: 'It was Mother Reed that got you. She comes in straight lines, three at a time, and then stands still. That is when.',
-  toad: 'It was Old Verdict that got you. He is slower than you think. So is everybody who gets hit by him.',
+  toad: 'It was Old Verdict that got you. He is slower than you think.',
   abbot: 'It was the Abbot that got you. After two slow ones there is a red one. Be somewhere else for it.',
   cook: 'It was Auntie Salt that got you. When she glints red, look at the floor. That is where the soup will be.',
   thread: 'It was the Twice-Born that got you. There are two of them. Watch the one that glints.',
@@ -173,7 +173,7 @@ export const HELP = {
     'Four parries in a row will open nearly anybody.',
     'You can come home with a hunt half done. It keeps.',
   ],
-  post: 'There is a striped post by the water with a ring on it. It goes down as well as up. Nobody will mention it.',
+  post: 'The ring on the striped post goes down as well as up. Nobody will mention it.',
 };
 
 // ---------------------------------------------------------------- where you were, for somebody who has been away
@@ -183,12 +183,12 @@ export const WAS = (c, T, ch) => {
     n = c.home.length;
   L.push(
     {
-      bite: 'You ate a swordmaster. It was nobody’s fault. Now you know one cut, and you live by some water, at the bottom of a stair.',
-      student: 'The one you ate was going up the stair to find somebody who had a whistle. You had started asking after her.',
-      chair: 'The one with the whistle went up the stair, and did not come down. You had asked everybody but the one at the top.',
-      water: 'You got to the top. The one with the whistle had been eaten, a long time ago, and it did not make you any less hungry.',
-      night: 'You know nearly all of it now: the two students, the door they never got through, and your own arm, writing at night.',
-      door: 'There is a door behind the chair at the top. You had been about to go and see.',
+      bite: 'You ate a swordmaster. Now you know one cut, and you live at the bottom of a stair.',
+      student: 'The one you ate was going up to find somebody who had a whistle. You had started asking after her.',
+      chair: 'The one with the whistle went up, and did not come down. You had asked everybody but the one at the top.',
+      water: 'You got to the top. The one with the whistle had been eaten, a long time ago.',
+      night: 'There were two students, and a door that they never got through. Your arm writes about it at night.',
+      door: 'There is a door behind the chair at the top. You were about to go and see.',
       after: 'You finished. You are allowed to come back and look at it.',
     }[ch.id],
   );

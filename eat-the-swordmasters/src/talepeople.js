@@ -58,18 +58,18 @@ export const ARCS = {
         go('"Both, then."'),
       ],
       do: { fight: ['reed'], hard: 0.5, name: 'Both feet', sub: 'She has not done this before either' },
-      won: ['*She is sitting down in the water. It was not on purpose.*', 'So that is what it is like. It is much further to fall.', 'Again tomorrow.'],
+      won: ['*She is sitting down in the water.*', 'It is much further to fall.', 'Again tomorrow.'],
       lost: ['Both feet. The whole time.', '*She looks at them as if somebody had given them to her.*', 'You dropped your elbow.'],
     },
     {
       r: 5,
       say: [
-        '*There is a door standing up in the shallows. It has a frame, and no wall. She has made it out of planks.*',
+        '*There is a door standing up in the shallows. She has made it out of planks.*',
         'I thought that I should practise.',
         {
           ask: [
             ['Go through it with her', ['*On the other side there is the rest of the beach.*', 'Yes. I thought it might be that.'], 'through'],
-            ['Hold it open', ['*She goes through by herself, and comes back by herself. It takes most of the evening.*', 'Leave it open.'], 'held'],
+            ['Hold it open', ['*She goes through, and comes back. It takes most of the evening.*', 'Leave it open.'], 'held'],
           ],
         },
       ],
@@ -82,13 +82,12 @@ export const ARCS = {
       r: 2,
       say: [
         'I am ready to begin your case.',
-        '*You wait.*',
         'We need a jury. It should be somebody with no opinion of you.',
         {
           ask: [
-            ['"The crab."', ['It says that it has several opinions, but they are all about its left side.', 'Sworn.'], 'crab'],
-            ['"The fly."', ['*The fly thinks about it from the other nostril.*', 'It says that it will be fair, but not for long. Sworn.'], 'fly'],
-            ['"The sea."', ['*You both listen to it.*', 'It keeps changing its mind. It will do very well. Sworn.'], 'sea'],
+            ['"The crab."', ['It has several opinions, but they are all about its left side.', 'Sworn.'], 'crab'],
+            ['"The fly."', ['It will be fair, but not for long. Sworn.'], 'fly'],
+            ['"The sea."', ['It keeps changing its mind. It will do very well. Sworn.'], 'sea'],
           ],
         },
       ],
@@ -96,23 +95,23 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'Somebody has to be told that there is a trial. That is the law. It does not say who.',
+        'Somebody has to be told that there is a trial. The law does not say who.',
         '*He holds out a notice. It has been folded so many times that it is nearly round.*',
         'Put it up on the second floor. Somebody will come past.',
       ],
       do: { carry: 'A notice, folded', f: 1, left: 'You pin the notice up in the abbey. Somebody has already drawn a fly on it.' },
-      back: ['Did anybody come?', '*You tell him that nobody came.*', 'Nobody. Good. It is always the first to arrive.'],
+      back: ['Did anybody come?', '*Nobody came.*', 'Good. Nobody is always the first to arrive.'],
     },
     {
       r: 4,
       say: [
         'The jury is asleep.',
-        'There is an older way. We hit each other, and whoever is left was right. I have never liked it. It is so quick.',
+        'There is an older way. We hit each other, and whoever is left was right. It is so quick.',
         go('"I will be right, then."'),
       ],
       do: { fight: ['toad'], hard: 0.5, name: 'The older way', sub: 'Whoever is left was right' },
       won: ['*He lies on his back and looks at the sky for some time.*', 'You were right.', 'What about, we shall have to look up.'],
-      lost: ['I was right.', '*He is not as pleased as you would expect.*', 'I had rather hoped that it was you.'],
+      lost: ['I was right.', 'I had rather hoped that it was you.'],
     },
     {
       r: 5,
@@ -122,7 +121,7 @@ export const ARCS = {
         'That is all of it. I had never got as far as that before.',
         {
           ask: [
-            ['"Find what?"', ['All of it, I should think. Come back tomorrow and be sorry. It suits you.'], 'guilty'],
+            ['"Find what?"', ['All of it, I should think. Come back tomorrow and be sorry.'], 'guilty'],
             ['"Thank you."', ['*He takes his hand away. The stone says: STAY.*'], 'stay'],
           ],
         },
@@ -136,11 +135,11 @@ export const ARCS = {
       r: 2,
       say: [
         'Two of the shrimps would like to be married.',
-        'I have only ever done funerals. I have been practising not saying the last part.',
+        'I have only ever done funerals.',
         'Should it be long, or short?',
         {
           ask: [
-            ['"Long."', ['Yes. They only live three years. I would like them to feel they had got their money’s worth.'], 'long'],
+            ['"Long."', ['Yes. They only live three years. They should have their money’s worth.'], 'long'],
             ['"Short."', ['Yes. They only live three years.'], 'short'],
           ],
         },
@@ -149,18 +148,17 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'There is a bell in the abbey no bigger than your thumb. It was for waking one novice at a time.',
-        'It is in the wall on the second floor, if they have not found it. I would like it for the day.',
+        'There is a bell in the abbey, for waking one novice at a time.',
+        'It is in the wall on the second floor. I would like it for the day.',
       ],
       do: { fetch: 'A very small bell', f: 1, left: 'It is in the wall, behind a candle. It is still warm.' },
-      back: ['*He holds it up to the crack, and rings it. Something inside him cheers.*', 'They say that it is deafening. They are delighted.'],
+      back: ['*He holds it up to the crack, and rings it. Something inside him cheers.*', 'They say that it is deafening.'],
     },
     {
       r: 4,
       say: [
-        'It is today. There is only one thing left. Somebody has to object.',
-        'It is traditional. Nobody likes to ask.',
-        '*He is already getting up. It takes a while.*',
+        'It is today. Somebody has to object.',
+        'It is traditional.',
         go('"I object."'),
       ],
       do: { fight: ['abbot'], hard: 0.1, name: 'An objection', sub: 'It is traditional' },
@@ -171,8 +169,8 @@ export const ARCS = {
       r: 5,
       say: [
         '*There is a curtain across the crack.*',
-        'They have asked for some privacy. I said that I would look at the sea for a week.',
-        'I have done four days. It is a very good sea.',
+        'They have asked for some privacy. I am looking at the sea for a week.',
+        'I have done four days.',
         'They have named the first one after you. It is called Somebody With Arms.',
       ],
       end: 'bell',
@@ -187,7 +185,7 @@ export const ARCS = {
         'I am not complaining. I am telling you how many there have been.',
         {
           ask: [
-            ['"Have one."', ['And who would do this?', '*She points at the pot with everything she has. You point at yourself, with rather more.*', 'Hm.'], 'offer'],
+            ['"Have one."', ['And who would do this?', '*You point at yourself, with everything you have.*', 'Hm.'], 'offer'],
             ['"What would you do?"', ['Sit down, I suppose. I have seen it done.'], 'sit'],
           ],
         },
@@ -202,14 +200,14 @@ export const ARCS = {
       ],
       do: { fight: [['skit', 'skit', 'skit'], ['spear', 'clam'], ['shell', 'skit', 'skit']], hard: 0.8, name: 'Minding the pot', sub: 'It is not ready' },
       won: ['*She has a spoonful. She has another.*', 'It is burnt on one side.', 'It is the side that I would have burnt it on.'],
-      lost: ['They have had the lot.', '*She looks at all the very small, very full people lying on the sand.*', 'Well. That is what it is for.'],
+      lost: ['They have had the lot.', 'Well. That is what it is for.'],
     },
     {
       r: 4,
       say: [
-        'I went and looked at the other side of the island. It is the same sea. I enjoyed it very much.',
-        'Now. Nobody ever cooks for whoever is up there. Take this to the fourth floor.',
-        'Do not lift the lid. Do not look at me like that.',
+        'I went and looked at the other side of the island. It is the same sea.',
+        'Nobody ever cooks for whoever is up there. Take this to the fourth floor.',
+        'Do not lift the lid.',
       ],
       do: { carry: 'A covered dish', f: 3, left: 'You leave the dish where it is darkest. When you look round, the lid is off.' },
       back: ['*The dish is back already. It has been washed up, with a very small cloth.*', 'Somebody up there has manners.'],
@@ -221,7 +219,7 @@ export const ARCS = {
         'I am not here.',
         {
           ask: [
-            ['Sit down as well', ['Then who is going to', '*She stops. You both look at the pot. It goes on perfectly well without either of you.*'], 'sat'],
+            ['Sit down as well', ['Then who is going to', '*The pot goes on perfectly well without either of you.*'], 'sat'],
             ['"Is there any left?"', ['Get it yourself.', '*She says it as if she had been saving it for forty years.*'], 'self'],
           ],
         },
@@ -256,7 +254,7 @@ export const ARCS = {
       ],
       do: { fight: ['half'], hard: 1, tw: { hpK: 3.6, postK: 2.4 }, name: 'One at a time', sub: 'One of them is only holding the coat' },
       won: ['2:I was going to go left.', 'You always go left.', '2:I know. I was going to do it on purpose.'],
-      lost: ['2:I won.', '*She says it to the other one first.*', 'I know. I was watching. I did not do anything. It was awful.'],
+      lost: ['2:I won.', 'I know. I was watching. It was awful.'],
     },
     {
       r: 4,
@@ -266,7 +264,6 @@ export const ARCS = {
         '2:Nobody won.',
         'I said sorry first.',
         '2:I said it at the same time.',
-        'I know. I was so cross.',
       ],
     },
     {
@@ -290,8 +287,8 @@ export const ARCS = {
     {
       r: 1,
       say: [
-        'I was at the TOP of that! But I was carried! It does not COUNT if you are carried!',
-        '2:He would like to walk up it, dear. By himself. I have said that we will see.',
+        'I was at the TOP of that! It does not COUNT if you are carried!',
+        '2:He would like to walk up it, dear. By himself.',
         {
           ask: [
             ['"Start with one step."', ['ONE!', '*He goes and stands on it. He waves. He falls off.*'], 'one'],
@@ -303,7 +300,7 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'I have done NINE! I have gone up nine and I have come down nine! Some of them on my FEET!',
+        'I have gone up NINE and I have come down nine! Some of them on my FEET!',
         'Take my bow, and put it where the first floor is! Then I will know what I am LOOKING for!',
       ],
       do: { carry: 'A pink bow', f: 0, left: 'You tie the bow to a reed, low down, where somebody small would see it.' },
@@ -312,21 +309,21 @@ export const ARCS = {
     {
       r: 4,
       say: [
-        '2:He got there, dear. Last night. He did not wake anybody.',
-        '2:I heard him go. I counted. I sat on my own thumb.',
-        'I touched the BOW! And then I had nothing to hold on to! I came down ALL of it! In ONE!',
+        '2:He got there, dear. Last night.',
+        '2:I heard him go. I sat on my own thumb.',
+        'I touched the BOW! And I came down ALL of it! In ONE!',
       ],
     },
     {
       r: 5,
       say: [
         'Will you fight me? Properly? With nobody holding me, and nobody holding YOU?',
-        '2:I shall be over there, dear. Behind the rock. Facing the other way.',
+        '2:I shall be behind the rock, dear. Facing the other way.',
         go('"Properly."'),
       ],
       do: { fight: ['puppet'], hard: 0, name: 'Just Marrow', sub: 'Nobody is holding him' },
       won: ['I LOST!', '*He is lying on his back with his arms out. You have never seen anybody so happy.*', 'I lost all by MYSELF!'],
-      lost: ['*He looks at his sword. He looks at you. He looks at where the strings would be.*', '2:That was him, dear.', '*From behind the rock there is the sound of a very large nose being blown.*'],
+      lost: ['*He looks at where the strings would be.*', '2:That was him, dear.', '*From behind the rock there is the sound of a very large nose being blown.*'],
       end: 'flag',
     },
   ],
@@ -336,11 +333,11 @@ export const ARCS = {
       r: 2,
       say: [
         'There is somebody out there, at night. Three short ones, and then they wait.',
-        'I thought that it was a boat. It has been in the same place for a week.',
+        'It has been in the same place for a week.',
         {
           ask: [
-            ['"Answer it."', ['I have. I said good evening.', '*It is not clear how you say that with a lantern. They show you. It is very clear.*'], 'answer'],
-            ['"It could be a trap."', ['It could. They are very bad at it. They keep stopping, to see if I am all right.'], 'trap'],
+            ['"Answer it."', ['I have. I said good evening.', '*They show you how you say that with a lantern. It is very clear.*'], 'answer'],
+            ['"It could be a trap."', ['They are very bad at it. They keep stopping, to see if I am all right.'], 'trap'],
           ],
         },
       ],
@@ -348,22 +345,22 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'Something has got in between us. It has a light as well, but it is holding it wrong.',
+        'Something has got in between us. It has a light, but it is holding it wrong.',
         'I would go myself. But then who would be the light?',
         go('Go and see'),
       ],
       do: { fight: [['angler', 'jelly'], ['angler', 'angler']], hard: 0.9, tw: { dark: 1, hpK: 1.7, postK: 1.6 }, name: 'Somebody holding it wrong', sub: 'You will see the glints' },
-      won: ['*Out on the water there are three short flashes, and then a great many, with no gaps in them at all.*', 'They say thank you. They have been saying it for some time.'],
-      lost: ['Never mind. You put it off.', '*Out on the water: one long one.*', 'They say that they have been bitten by those too. It is something to have in common.'],
+      won: ['*Out on the water there are three short flashes, and then a great many, with no gaps in them at all.*', 'They say thank you.'],
+      lost: ['Never mind. You put it off.', '*Out on the water: one long one.*', 'They have been bitten by those too. It is something to have in common.'],
     },
     {
       r: 4,
       say: [
-        'I have asked them in. They have never landed. They do not know how far down it is.',
+        'I have asked them in. They have never landed.',
         {
           ask: [
             ['"Go out to them."', ['*They look at the water. It is a great deal of water.*', 'Half way. I could do half way.'], 'half'],
-            ['"Wait."', ['Yes. Somebody waited for me. It did not feel like being waited for. It felt like a beach.'], 'wait'],
+            ['"Wait."', ['Yes. Somebody waited for me. It felt like a beach.'], 'wait'],
           ],
         },
       ],
@@ -372,8 +369,8 @@ export const ARCS = {
       r: 5,
       say: [
         '*There are two lanterns tonight. One of them is a very long way up.*',
-        'They have come in. They are only not coming down yet.',
-        'I said, take your time. I said that there is soup.',
+        'They have come in. They are not coming down yet.',
+        'I said that there is soup.',
         '*The other one flashes, three times. Everybody on the beach waves at it.*',
       ],
       end: 'second',
@@ -385,13 +382,12 @@ export const ARCS = {
       r: 2,
       say: [
         'I am writing a play about a thing that comes out of the sea, and is hungry.',
-        '*You look behind you.*',
-        'You, darling. Who should play it?',
+        'Who should play it?',
         {
           ask: [
             ['"The toad."', ['Too slim.'], 'toad'],
-            ['"Somebody small."', ['He has asked if he can be the sea as well. I have said yes. I could not think how to stop him.'], 'small'],
-            ['"Me."', ['*She looks at you with her head on one side, as if you were a long way off and getting nearer.*', 'Yes. It would have to be.'], 'me'],
+            ['"Somebody small."', ['He has asked if he can be the sea as well.'], 'small'],
+            ['"Me."', ['*She looks at you with her head on one side.*', 'Yes. It would have to be.'], 'me'],
           ],
         },
       ],
@@ -403,18 +399,18 @@ export const ARCS = {
         'There is a hat of mine on the fourth floor. It has died in everything. Would you?',
       ],
       do: { fetch: 'A hat that has died in everything', f: 3, left: 'The hat is on a hook by itself. It does not look surprised to see you.' },
-      back: ['*She throws it into the sea, and watches it go down. She goes to take her own hat off, and she is not wearing one.*', 'It has never been better.'],
+      back: ['*She throws it into the sea, and watches it go down.*', 'It has never been better.'],
     },
     {
       r: 4,
       say: [
         'This is the scene where you fight the last one. I am the last one. I am also the lighting.',
-        'Do not let me win. But do not let them see you not let me.',
+        'Do not let me win.',
         go('Take your place'),
       ],
       do: { fight: ['moth'], hard: 0.3, name: 'Opening night', sub: 'She is also the lighting' },
-      won: ['*She goes down slowly, so that everybody can see. At the very end she opens one eye, to see how it is going.*', 'It is going very well.'],
-      lost: ['*She is standing over you, and has no idea what comes next. It was not written that way.*', 'Stay down. They are crying. I think that I am.'],
+      won: ['*She goes down slowly. At the very end she opens one eye.*', 'It is going very well.'],
+      lost: ['*She is standing over you. It was not written that way.*', 'Stay down. They are crying. I think that I am.'],
     },
     {
       r: 5,
@@ -423,7 +419,7 @@ export const ARCS = {
         'They would like to know if the creature goes home at the end.',
         {
           ask: [
-            ['"It is home."', ['*She writes it down. She does not say anything. She writes it down again.*'], 'home'],
+            ['"It is home."', ['*She writes it down. She writes it down again.*'], 'home'],
             ['"It does not know."', ['Then that is how I shall play the sea.'], 'sea'],
           ],
         },
@@ -442,7 +438,7 @@ export const ARCS = {
         {
           ask: [
             ['"She came to find her."', ['Yes. I ate the one, and you ate the other. They have never been so close.', '*It puts one arm flat on its own front, and leaves it there.*'], 'near'],
-            ['Say nothing', ['No. I would not know what to say either, and I have had forty years.'], 'quiet'],
+            ['Say nothing', ['No. And I have had forty years.'], 'quiet'],
           ],
         },
       ],
@@ -455,18 +451,18 @@ export const ARCS = {
         go('"I will."'),
       ],
       do: { fight: ['first'], hard: 0, name: 'In the middle', sub: 'It would like to stop' },
-      won: ['*It has already stopped. It has been standing there with its arms down for some time.*', 'There. Did you see? I was winning, and I stopped.', '*It was not winning.*'],
-      lost: ['*It is standing over you with everything raised. It stays like that. You can hear the sea.*', '*It puts the swords down one at a time, like somebody putting children to bed.*', 'There.'],
+      won: ['*It has been standing there with its arms down for some time.*', 'Did you see? I was winning, and I stopped.', '*It was not winning.*'],
+      lost: ['*It is standing over you with everything raised. You can hear the sea.*', '*It puts the swords down one at a time, like somebody putting children to bed.*', 'There.'],
     },
     {
       r: 5,
       say: [
-        'That door. I had my back to it for forty years. I told people that there was nothing there.',
+        'That door. I had my back to it for forty years.',
         'There was a draught. I said that it was me.',
         {
           ask: [
             ['"What is behind it?"', ['I do not know. I was too full to get up and look.'], 'what'],
-            ['"You could have said."', ['Yes.', '*It does not say anything else. It is getting very good at that.*'], 'said'],
+            ['"You could have said."', ['Yes.'], 'said'],
           ],
         },
       ],
@@ -478,8 +474,8 @@ export const ARCS = {
         '*It says it as if it had been carrying it.*',
         {
           ask: [
-            ['Burn it', ['*It goes up all at once. It was very dry. Everybody comes over to get warm.*', 'That is the most use it has ever been.'], 'burnt'],
-            ['Make a bench of it', ['*You turn it on its side. It takes five people, and they argue. In the end there is room on it for four, if nobody minds.*', 'Nobody minds, says somebody. It moves up.'], 'bench'],
+            ['Burn it', ['*It goes up all at once. Everybody comes over to get warm.*', 'That is the most use it has ever been.'], 'burnt'],
+            ['Make a bench of it', ['*You turn it on its side. There is room on it for four, if nobody minds.*', 'Nobody minds.'], 'bench'],
           ],
         },
       ],
@@ -493,11 +489,11 @@ export const ARCS = {
       say: [
         'I have got a clock!',
         '*It has no hands.*',
-        'It came without! But I know what time it is. It is late!',
+        'But I know what time it is. It is late!',
         {
           ask: [
-            ['"Late for what?"', ['That is the one thing I have never found out. I always get there after.'], 'what'],
-            ['"It is early."', ['*She looks at the clock. She looks at you. She sits down, one end and then the other.*', 'Nobody has ever said that to me.'], 'early'],
+            ['"Late for what?"', ['I have never found out. I always get there after.'], 'what'],
+            ['"It is early."', ['*She sits down, one end and then the other.*', 'Nobody has ever said that to me.'], 'early'],
           ],
         },
       ],
@@ -511,12 +507,12 @@ export const ARCS = {
       ],
       do: { fight: ['horse'], hard: 0.3, name: 'On time', sub: 'She has already charged' },
       won: ['I was first!', 'I was first, and THEN I lost! Do you know how rarely one gets them in that order?'],
-      lost: ['*She has stopped a hand’s breadth away. She is shaking all over.*', 'I was here. It happened, and I was here.'],
+      lost: ['*She has stopped a hand’s breadth away.*', 'I was here. It happened, and I was here.'],
     },
     {
       r: 5,
       say: [
-        '*The clock is up on a post. Somebody has painted hands on it. They are actual hands.*',
+        '*The clock is up on a post. Somebody has painted hands on it. Actual hands.*',
         'It says ten to. I asked, ten to what? They said, just ten to.',
         'So there is always a bit of time!',
       ],
@@ -527,24 +523,24 @@ export const ARCS = {
     {
       r: 4,
       say: [
-        'I have a letter here with no name on the front. I find that I have written to somebody, and I do not know whom.',
+        'I find that I have written to somebody, and I do not know whom.',
         'To whom should I send it?',
         {
           ask: [
-            ['"Whoever is lost."', ['*He writes that down. It fits very well on an envelope.*'], 'lost'],
+            ['"Whoever is lost."', ['*It fits very well on an envelope.*'], 'lost'],
             ['"Whoever finds it."', ['How very forward.', '*He is already licking the stamp.*'], 'finds'],
           ],
         },
       ],
       do: { carry: 'A letter to somebody', f: 2, left: 'You wedge the letter into the weir. By the time you look back, it is not there.' },
-      back: ['Has it gone? It has gone.', 'Now one waits. I have always been good at this part. I do not care for it at all.'],
+      back: ['Has it gone? It has gone.', 'Now one waits. I do not care for it at all.'],
     },
     {
       r: 5,
       say: [
-        '*There is an envelope on his desk. He has put a plate over it, and a stone on the plate.*',
+        '*There is an envelope on his desk, with a stone on it.*',
         'It came this morning. I have not opened it.',
-        '*You move the stone. He lifts the plate. You read it to him, because he has his eyes shut.*',
+        '*You read it to him, because he has his eyes shut.*',
         '“Dear whoever you are,” it says. “Yes, I was. Not so much now.”',
       ],
       end: 'flagup',
@@ -555,10 +551,10 @@ export const ARCS = {
       r: 4,
       say: [
         'There is a book in the hall, for visitors. You put your name, and what you thought of the eggs.',
-        'It has been a while. The last one says: “Goodbye.” I never knew if that was about the eggs.',
+        'The last one says: “Goodbye.” I never knew if that was about the eggs.',
         {
           ask: [
-            ['Sign it', ['*You make a ring of small round marks. It takes up the whole page.*', 'Oh, that is a proper signature. I shall have to get another book.'], 'signed'],
+            ['Sign it', ['*It takes up the whole page.*', 'Oh, that is a proper signature. I shall have to get another book.'], 'signed'],
             ['"What did you put?"', ['Me? I live here.', '*The curtain moves.*', 'I suppose I could put that.'], 'she'],
           ],
         },
@@ -567,13 +563,13 @@ export const ARCS = {
     {
       r: 5,
       say: [
-        'I have never turned anybody away. Not once. I would like to know that I could.',
+        'I have never turned anybody away. I would like to know that I could.',
         'You come up the path, and you ask for a room. I shall say no.',
         go('Go up the path'),
       ],
       do: { fight: ['house'], hard: 0.3, name: 'No vacancies', sub: 'She would like to know that she could' },
-      won: ['You got in.', '*There is a very small bed made up. There is a hot stone in it.*', 'I knew that you would. I had put the stone in before we started.'],
-      lost: ['I said no! Did you hear me? I said it and I shut the door!', '*The door opens.*', 'You had better come in. You are soaked.'],
+      won: ['You got in.', '*There is a very small bed made up. There is a hot stone in it.*', 'I had put the stone in before we started.'],
+      lost: ['I said no! I said it and I shut the door!', '*The door opens.*', 'You had better come in. You are soaked.'],
       end: 'novac',
     },
   ],
@@ -584,11 +580,11 @@ export const ARCS = {
       say: [
         'I was passing.',
         '*It is not passing. It has brought a cushion.*',
-        'It has started raining. In here. It has been at it since you got to the top.',
+        'It has started raining. In here. Since you got to the top.',
         {
           ask: [
-            ['"What did she talk about?"', ['The weather, mostly.', 'She used to say the weather so as not to say the other thing. You could always tell. It was very good weather, some days.'], 'asked'],
-            ['Move the cushion over', ['*It gets on. It does not say anything. The rain in there gets a little less.*'], 'sat'],
+            ['"What did she talk about?"', ['The weather, mostly.', 'She used to say the weather so as not to say the other thing.'], 'asked'],
+            ['Move the cushion over', ['*It gets on. The rain in there gets a little less.*'], 'sat'],
           ],
         },
       ],
@@ -596,14 +592,14 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'Would you do the cut? The way she did it. You need not look at me.',
+        'Would you do the cut? The way she did it.',
         'I will have my eyes shut. I only ever heard it.',
       ],
       do: { cuts: 3 },
       back: [
         '*Whoosh, and then the bit where she drops it.*',
         'And then she would say, sorry, Pell.',
-        '*You say it. It does not sound right. It is mostly beak.*',
+        '*You say it. It is mostly beak.*',
         'Yes. That is what it sounded like through the lacquer.',
       ],
     },
@@ -616,7 +612,7 @@ export const ARCS = {
         'It was her. She was under the water, and I was the nearest thing, and she knocked.',
         {
           ask: [
-            ['"It was nobody’s fault."', ['No. Nobody has said so too. It came round and sat with me.', 'It is only that it opens from the inside. I was the one who could have.'], 'fault'],
+            ['"It was nobody’s fault."', ['No. Nobody came round and sat with me.', 'It is only that it opens from the inside.'], 'fault'],
             ['Knock three times', ['*It takes a long time. Then there is a click, and the lid goes up.*', '“Hello,” says Pell. “Is something the matter?”', '*That is all that it had wanted to say.*'], 'knock'],
           ],
         },
@@ -630,7 +626,7 @@ export const ARCS = {
         go('Draw', '"Give me a minute."'),
       ],
       do: { fight: ['pell'], hard: 1.4, tw: { hpK: 1.7, postK: 1.4 }, name: 'Pell', sub: 'All of it, this time', tune: 'pelllast' },
-      won: ['*It is lying in the sand in two halves, the way a clam does. It is laughing. You had not known that it could.*', 'There she is.'],
+      won: ['*It is lying in the sand in two halves, the way a clam does. It is laughing.*', 'There she is.'],
       lost: ['*It is standing over you. It holds out the scabbard to help you up.*', 'There she is. You dropped it at the end. You always do.'],
       then: [
         'You are going up again. I can tell. You have got your scarf on.',
@@ -648,8 +644,8 @@ export const ARCS = {
       say: [
         'It has stopped. In here.',
         '*You listen. It has.*',
-        'I had got used to it. I keep going to say something, and then there is no weather to say it with.',
-        '*So it tells you about her. All of it, from the beginning. It takes until dark.*',
+        'I had got used to it.',
+        '*It tells you about her, from the beginning. It takes until dark.*',
         'And she was always sorry. And I never once said that it was all right.',
         '“It is all right,” says Pell.',
       ],
