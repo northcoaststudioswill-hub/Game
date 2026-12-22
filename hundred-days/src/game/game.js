@@ -44,7 +44,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 3 (B.9)';
+const BUILD = 'playtest 4 (B.10)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
 const TITLE_HOUR = 20.1;
