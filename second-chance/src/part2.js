@@ -1424,7 +1424,7 @@
     NOTICES.forEach(n => W.addInteract({ id: 'mn_' + n.id, x: n.at[0], y: 0, z: n.at[1], r: 1.7, label: 'LOOK', marker: 'clue', mh: 2.0, when: () => F.c_card && !F['mn_' + n.id], act: () => readNotice(n) }));
   }
   function mondayNell() {
-    flag('m_nell'); pl.control = false;
+    pl.control = false;   // m_nell is saved when she has had her say: a game shut in the middle plays it again
     talkers.forEach(tk => tk.ps.forEach(p => { p.on = false; })); talkers = [];   // the street goes indoors when the grey men come
     if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     U.say([{ who: 'nell', face: 'smirk', text: 'You look worse on a Monday.' }, { who: 'hero', text: 'Everybody does.' },
@@ -1432,7 +1432,7 @@
       { who: 'nell', face: 'hurt', text: F.burned ? 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who burns other people\'s property.' : 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who keeps his word, and whether he\'d care to keep it again.' },
       { who: 'nell', face: 'shock', text: 'Dez. Behind you.' },
       { who: 'cap', text: 'They came out of the fog in a line, the same hat, the same coat, the same face that was not quite a face, like a column of figures adding up.' }], () => {
-      if (nell) nell.pose = t => P.idle(t); pl.control = true; startEnc('grey1');
+      if (nell) nell.pose = t => P.idle(t); flag('m_nell'); pl.control = true; startEnc('grey1');
       after(0.8, () => U.barks([{ text: 'MR. CALLOWAY. YOUR ACCOUNT.', who: SC.enemies.find(e => e.kind === 'grey') || null, dur: 2.4 }, { text: 'IT\'S CLOSED.', dur: 1.8 }]));
       after(2.4, () => { if (!F.tip_grey && S.enc) { F.tip_grey = 1; U.toast('THEY GUARD A PLAIN BLOW FROM THE FRONT. *GET ROUND THEM, THROW THEM, COUNTER THEM,* OR HIT HARD.', 5); } });
     });
@@ -1499,7 +1499,7 @@
     F.m_patrol_seen = 1; S.cp = { area: 'hill', at: 'stair' }; save(); startEnc('patrol');   // a fall here starts again at the foot of the Rise, not back on Canal Street
   }
   function theDoor() {
-    flag('m_door'); scene(true); cam.orbit(v3(-3, 10.8, -18.4), 4.6, 0.12, 0.7, PI + 0.4, 42);
+    scene(true); cam.orbit(v3(-3, 10.8, -18.4), 4.6, 0.12, 0.7, PI + 0.4, 42);
     const knew = SC.rumoursKnown ? SC.rumoursKnown(F).length : 0;
     U.say([{ who: 'cap', text: 'Dez knocked. Three times, the way the police do and the dead don\'t.' },
       { who: 'cap', text: 'The door opened by itself. A hall, a clock in it that had stopped at a quarter to twelve, a smell of lilies and ink.' },
@@ -1509,7 +1509,7 @@
       { who: 'cap', text: knew >= 5 ? '*"Mr. Tally tells me you have been asking the whole street who he works for. You might have asked me. I hold the pen."*' : '*"I hold the pen, dear. Mr. Tally only keeps the books."*' },
       { who: 'hero', text: 'He tells you a lot.' },
       { who: 'cap', text: '*"He tells me everything. That is what a clerk is for. Come up. And shut the door behind you: it lets the fog in."*' },
-      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
+      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); flag('m_door'); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
   }
   /* the grey men talk while they work: politely, and never about anything but the account */
   const GREY_SAY = { swing: ['HOLD STILL, MR. CALLOWAY.', 'THIS IS FOR YOUR OWN GOOD.', 'ARREARS.', 'SIGN HERE.', 'PLEASE DO NOT STRUGGLE. IT ADDS INTEREST.'],
@@ -1630,8 +1630,8 @@
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function otisFirst() {
-    flag('t_otis'); pl.control = false;
-    SC.cine('tue.otis', () => { if (otisP) otisP.pose = t => P.barkeep(t); objective(); });
+    pl.control = false;
+    SC.cine('tue.otis', () => { if (otisP) otisP.pose = t => P.barkeep(t); flag('t_otis'); });
   }
   function talkGhost() {
     pl.control = false; know('ghost');
@@ -1643,10 +1643,10 @@
       { who: 'cap', text: '"...Funny. I had it a minute ago. It\'s on the board at the end of the ferry landing, with the others. They painted us all up there after the water went down."' }], () => { pl.control = true; objective(); });
   }
   function readFloodBoard() {
-    pl.control = false; flag('t_name');
+    pl.control = false;
     U.say([{ who: 'cap', text: 'A board on the last post of the landing, the paint gone soft: HIGH WATER, MARCH 1938, a line at the height of a man\'s chest, and under it forty-one names.' },
       { who: 'cap', text: 'One of them has been touched so often the letters have worn pale. *WALTER AMES, FERRYMAN.*' },
-      { who: 'hero', text: 'The man who took the last ferry out.' }], () => { pl.control = true; U.toast('THE FLOOD BOARD: *WALTER AMES.* TELL HIM.', 3); objective(); });
+      { who: 'hero', text: 'The man who took the last ferry out.' }], () => { pl.control = true; flag('t_name'); U.toast('THE FLOOD BOARD: *WALTER AMES.* TELL HIM.', 3); objective(); });
   }
   function tellAmes() {
     pl.control = false; if (ghostP) face(ghostP, pl.pos.x, pl.pos.z);
@@ -1666,13 +1666,13 @@
       { who: 'cap', text: 'None of them are in Mrs. Calder\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
   }
   function otisConfess() {
-    flag('t_confess'); pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
+    pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
     U.say([{ who: 'hero', text: 'Thirty years of free drinks.' }, { who: 'otis', text: 'Thirty-one in March.' },
       { who: 'otis', text: 'They come in off the river, out of the alley, off the roofs. Wet, mostly. Lost, always. They don\'t know they\'re dead yet. You didn\'t.' },
       { who: 'otis', text: 'I pour them one, and they sit, and they drink it, and they go. Not to her. Somewhere she can\'t put in a column.' },
       { who: 'hero', text: 'You\'ve been robbing her.' }, { who: 'otis', face: 'smirk', text: 'I\'ve been running a bar. A bar has to have a policy.' },
       { who: 'otis', text: 'She sent you to collect me. So collect, or don\'t. Her men will be here at closing either way. They always come at closing.' }],
-      () => { if (otisP) otisP.pose = t => P.barkeep(t); run([0.5, n => { fade(true); n(); }, 1.0, closingTime]); });
+      () => { if (otisP) otisP.pose = t => P.barkeep(t); flag('t_confess'); run([0.5, n => { fade(true); n(); }, 1.0, closingTime]); });
   }
   function closingTime() {
     here(() => { doorGrey = [[-6, 19.9], [-7.3, 20.6], [-4.8, 20.7]].map((q, i) => person('grey', q[0], 0, q[1], 0.0, t => P.idle(t * 0.4 + i), { look: false, face: 'neutral' })); });
@@ -1769,7 +1769,7 @@
     SC.audio.emit = [];
   }
   function aberFirst() {
-    flag('w_aber'); pl.control = false; if (aber) { face(aber, pl.pos.x, pl.pos.z); aber.pose = t => P.talk(t * 0.7); }
+    pl.control = false; if (aber) { face(aber, pl.pos.x, pl.pos.z); aber.pose = t => P.talk(t * 0.7); }
     U.say([{ who: 'abernethy', text: 'Counsellor. I wondered which night it would be. You always did come in after hours, like a man who thought the law slept.' },
       { who: 'hero', text: 'I need my file, Mr. Abernethy. The deal with my name on it.' },
       { who: 'abernethy', face: 'hurt', text: 'Records is closed to the public. You are, if you\'ll forgive me, very much the public now.' },
@@ -1777,16 +1777,16 @@
         { label: '"Eleven years, and you never cleared my desk?"', tone: 'smart', lines: [{ who: 'abernethy', face: 'smirk', text: 'Nobody would take that office. Bad luck, they said. I said it was only bad company, and it had gone.' }] },
         { label: '"Why help me now?"', tone: 'straight', lines: [{ who: 'abernethy', face: 'hurt', text: 'Because I kept my mouth shut once, for my grandchildren. They\'re grown now. They can keep their own mouths.' }] }] },
       { who: 'abernethy', text: 'Up the stairs, along the gallery, at the end. The name on the door is painted out. The paint was cheap.' }], () => {
-      if (aber) aber.pose = t => P.idle(t * 0.6); pl.control = true; objective(); });
+      if (aber) aber.pose = t => P.idle(t * 0.6); pl.control = true; flag('w_aber'); });
   }
   function oldOffice() {
-    flag('w_office'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'His desk, under eleven years of dust. His chair, pushed in, the way he never once left it. The blotter still has the ghost of his handwriting on it, backwards.' },
       { who: 'cap', text: 'On the floor by the desk, where somebody set it down and nobody picked it up: a briefcase with brass corners.' },
       { who: 'hero', face: 'hurt', text: 'Mags remembered this. I\'d forgotten I ever carried it.' },
       { who: 'cap', text: 'Inside: his last notes on the Long Night case, in his own bad handwriting. *WHO IS THE MONEY? A HOUSE. NO ADDRESS. NO ROAD.* And, in the lid pocket, a ring with one brass key on it: RECORDS.' },
       { who: 'hero', text: 'Eleven years ago I was one road away from her. They made sure I never found it.' }], () => {
-      pl.control = true; U.toast('THE RECORDS KEY. *THE CAGE AT THE BACK OF THE LOBBY.*', 3.2); objective(); });
+      pl.control = true; flag('w_office'); U.toast('THE RECORDS KEY. *THE CAGE AT THE BACK OF THE LOBBY.*', 3.2); });
   }
   function openRecords() {
     flag('w_gate'); SC.audio.sfx('door'); S.cp = { area: 'court', at: 'records' }; save();
@@ -1794,21 +1794,21 @@
     U.barks([{ text: 'STILL FITS.', dur: 1.8 }]);
   }
   function readPlea() {
-    flag('w_file'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'The third drawer from the bottom, under L, and it bit: PEOPLE v. LONG NIGHT HOLDINGS. Three hundred pages. Then the last nine, stapled on, in a different paper.' },
       { who: 'cap', text: 'A plea deal. The people\'s case withdrawn, the Long Night\'s men walking, for consideration received. Page nine, bottom right: *D. Calloway, Asst. D.A.*' },
       { who: 'hero', face: 'angry', text: 'My name. In copperplate. I never wrote a copperplate D in my life. I write like a man falling down stairs.' },
       { who: 'cap', text: 'Stamped on the back, small, in violet ink: *RECEIVED BY HAND. THE HOUSE.*' },
       { who: 'hero', text: 'I\'ve seen that hand before. Every night this week. On my own account.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('plea'); pl.control = true; afterRecords(); });
+      F.w_file = 1; if (SC.bigCase) SC.bigCase.learn('plea'); save(); pl.control = true; afterRecords(); });
   }
   function readDocket() {
-    flag('w_docket'); pl.control = false; SC.audio.sfx('clue');
+    pl.control = false; SC.audio.sfx('clue');
     U.say([{ who: 'cap', text: 'The court\'s docket book for that year, left open on the table as if somebody had been reading it lately.' },
       { who: 'cap', text: '*PEOPLE v. CALLOWAY, D. FORGERY OF A PUBLIC INSTRUMENT.* Filed on a Monday. Withdrawn three weeks later, on a Friday. No motion. No judge\'s name.' },
       { who: 'cap', text: 'And in the margin, in violet ink, in that same perfect hand: *SETTLED. SEE ACCOUNT OF CALLOWAY, J.*' },
       { who: 'hero', face: 'shock', text: 'They forged the deal that ruined me. Then they sold my sister the cure.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('docket'); pl.control = true; afterRecords(); });
+      F.w_docket = 1; if (SC.bigCase) SC.bigCase.learn('docket'); save(); pl.control = true; afterRecords(); });
   }
   function afterRecords() {
     objective(); if (!F.w_file || !F.w_docket) return;
@@ -1817,12 +1817,12 @@
       { who: 'hero', face: 'angry', text: 'They came for the file. Of course they did. It\'s theirs.' }], () => objective()));
   }
   function pellDoor() {
-    flag('w_pell'); pl.control = false;
+    pl.control = false;
     U.say([{ who: 'cap', text: 'CHAMBERS. The judge\'s name on the door has been painted over, but the paint is thinner than the gold leaf under it: *HON. A. PELL.*' },
       { who: 'cap', text: 'Under the door, a card nobody ever picked up, eleven years yellow: *WITH THE HOUSE\'S COMPLIMENTS, ON YOUR RETIREMENT.*' },
       { who: 'hero', text: F.bc_dinner ? 'Teddy\'s judge. "The House, that keeps its books, and keeps its friends." It kept him, all right.' : 'The judge who let my case die retired the year I was ruined. The House sent flowers. Of course it did.' },
       { who: 'cap', text: 'The lock was older than the door, and the door was older than Dez. He put his shoulder to it, the way he used to put it to a hostile witness.' }], () => {
-      pl.control = true; if (SC.bigCase) SC.bigCase.learn('pell'); F.w_chambers = 1; save(); SC.audio.sfx('door'); if (W.chambersDoor) { W.chambersDoor.open = true; W.chambersDoor.sol.on = false; } U.toast('THE JUDGE\'S CHAMBERS. *NOBODY HAS BEEN IN HERE IN ELEVEN YEARS.*', 3.2); objective(); });
+      pl.control = true; F.w_pell = 1; if (SC.bigCase) SC.bigCase.learn('pell'); F.w_chambers = 1; save(); SC.audio.sfx('door'); if (W.chambersDoor) { W.chambersDoor.open = true; W.chambersDoor.sol.on = false; } U.toast('THE JUDGE\'S CHAMBERS. *NOBODY HAS BEEN IN HERE IN ELEVEN YEARS.*', 3.2); objective(); });
   }
   /* the judge's chambers: a desk, a photograph, a decanter, a drawer. Nobody cleared them, because nobody wanted to */
   function chambers() {
@@ -1878,7 +1878,7 @@
     { at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
       ['holloway', 'Mr. Calloway. You have been to the courthouse. You have the look of a man who has read his own file.']] }] }));
   function calderTerms() {
-    flag('w_terms'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
+    scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
     SC.cine('wed.calder', () => { if (hollo) hollo.pose = t => P.talk(t * 0.6); cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40); terms(); }, { keep: true });
     const terms = () => U.say([
       { who: 'hero', text: 'Somebody forged my name onto a plea deal eleven years ago. Your house carried it to the court. Three weeks later my charges went away, paid for, on my sister\'s account.' },
@@ -1902,7 +1902,7 @@
       { who: 'hero', text: 'I used to do this for a living, Mrs. Calder. A contract with a forged name on it isn\'t a contract. It\'s evidence. And I have the file.' },
       { who: 'holloway', face: 'smirk', text: 'Then bring your evidence to my court, counsellor. Thursday, at midnight. I do so enjoy an argument. Nobody has offered me one in three hundred years.' },
       { who: 'holloway', text: 'Go and see your sister. She is on the lift bridge. She has been there since dusk, which is a long time to stand in the cold deciding what to tell a brother.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('terms'); if (hollo) hollo.pose = t => P.write(t); scene(false); S.cp = { area: 'canal', at: 'bridge' }; save();
+      F.w_terms = 1; if (SC.bigCase) SC.bigCase.learn('terms'); if (hollo) hollo.pose = t => P.write(t); scene(false); S.cp = { area: 'canal', at: 'bridge' }; save();
       after(0.8, () => U.chapter(16, 'THE TRUTH', 'WEDNESDAY')); objective(); });
   }
   /* ---------- Canal Street on Wednesday: Nell at the stall, Josie on the bridge ---------- */
@@ -1937,7 +1937,7 @@
     { at: [-27.2, 1.7, 2.3], look: [-29.4, 1.5, 0.5], to: [-27.5, 1.7, 2.1], fov: 34, lines: [
       ['josie', 'You\'ve been up the hill.'], ['hero', 'Page nine, Jo.'], ['josie', '...Page nine.']] }] }));
   function josieTruth() {
-    flag('w_josie'); scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
+    scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
     SC.cine('wed.josie', () => { cam.orbit(v3(-28.6, 1.5, 0.7), 4.2, 0.12, 0.5, PI * 0.25, 40); truth(); }, { keep: true });
     const truth = () => U.say([
       { who: 'hero', text: 'You signed for me. Sixteen years old.' },
@@ -1967,7 +1967,7 @@
       { who: 'hero', face: 'angry', text: 'You wrote my name, Tally. Twice.' },
       { who: 'clerk', text: 'I write everybody\'s name, Mr. Calloway. It is the only thing I was ever good at.' },
       { who: 'clerk', text: 'For what it is worth, I wrote yours very carefully.' }], () => {
-      hideClerk(); if (SC.bigCase) SC.bigCase.learn('hand'); after(1.2, () => { fade(true); after(1.2, () => { scene(false); closing('wed.end', endWednesday); }); });
+      hideClerk(); F.w_josie = 1; if (SC.bigCase) SC.bigCase.learn('hand'); save(); after(1.2, () => { fade(true); after(1.2, () => { scene(false); closing('wed.end', endWednesday); }); });
     });
   }
   SC.cineDef('wed.end', () => ({ title: 'Wednesday: the end of the night', music: 'still', shots: [
@@ -2032,7 +2032,6 @@
   function thuNell() {
     if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     if (F.u_nell) { U.say([{ who: 'nell', text: F.u_verdict ? 'Struck. One line through it. I heard the pen from the back row. Best sound I ever heard in a courtroom.' : F.u_josie ? 'Go on, then. Midnight. I\'ll be at the back with a thermos. Same as last time. Better ending, this time.' : 'Josie\'s on the bridge. Ask her exactly what happened. Exactly, Dez. Lawyers live in the exactly.' }], () => { if (nell) nell.pose = t => P.idle(t); }); return; }
-    flag('u_nell');
     U.say([{ who: 'nell', face: 'smirk', text: 'Tonight\'s the night, then. Her court. Josie told me. Josie tells me things. You never do.' },
       { who: 'hero', text: 'I need a witness, Nell. Eleven years ago, the night Josie signed, she called Kestrel looking for me.' },
       { who: 'nell', face: 'hurt', text: 'Eleven forty-seven. I wrote it down. I was twenty and I wrote everything down.' },
@@ -2041,10 +2040,10 @@
       { who: 'nell', text: 'And Dez? Ask your questions short. You always won when you asked them short.', choices: [
         { label: '"Come and watch. Bring a thermos."', tone: 'smart', lines: [{ who: 'nell', face: 'smirk', text: 'I sat at the back of your last hearing with a thermos. I\'ll sit at the back of this one. Somebody has to clap.' }] },
         { label: '"If this goes wrong, Nell..."', tone: 'straight', lines: [{ who: 'nell', face: 'hurt', text: 'Then it goes wrong with me in the room. That\'s the deal. That was always the deal.' }] }] }], () => {
-      if (SC.bigCase && !F.bc_log) SC.bigCase.learn('log'); if (nell) nell.pose = t => P.idle(t); objective(); });
+      F.u_nell = 1; if (SC.bigCase && !F.bc_log) SC.bigCase.learn('log'); if (nell) nell.pose = t => P.idle(t); save(); objective(); });
   }
   function josiePrep() {
-    flag('u_josie'); pl.control = false; if (uJosie) { face(uJosie, pl.pos.x, pl.pos.z); uJosie.pose = t => P.talk(t * 0.6); }
+    pl.control = false; if (uJosie) { face(uJosie, pl.pos.x, pl.pos.z); uJosie.pose = t => P.talk(t * 0.6); }
     U.say([{ who: 'josie', face: 'smirk', text: 'You look the way you used to before a trial. Like you\'d swallowed a clock.' },
       { who: 'hero', text: 'Tell me about that night, Jo. Exactly. Where you signed, who was there, what they gave you.' },
       { who: 'josie', text: 'Her study. Her, me, and the little clerk. Nobody else. I called Kestrel from the telephone in her hall, by the lilies, and you weren\'t on the board.' },
@@ -2054,7 +2053,7 @@
       { who: 'josie', face: 'hurt', text: 'He wrote you in after I\'d gone. I never saw it till you told me. I never looked. I couldn\'t look at it.' },
       { who: 'hero', text: 'She\'ll say I was there. This says I wasn\'t. That\'s a case, Jo.' },
       { who: 'josie', text: 'Then walk me there at midnight. I\'m not going into that house\'s court on my own. I did that once.' }], () => {
-      if (SC.bigCase) SC.bigCase.learn('copy'); if (uJosie) uJosie.pose = t => P.idle(t * 0.6); pl.control = true; objective(); });
+      F.u_josie = 1; if (SC.bigCase) SC.bigCase.learn('copy'); if (uJosie) uJosie.pose = t => P.idle(t * 0.6); pl.control = true; save(); objective(); });
   }
   function toCourt() {
     pl.control = false; F.u_court = 1; S.cp = { area: 'court', at: 'door' }; save(); fade(true);
@@ -2287,7 +2286,7 @@
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function letheGoodbyes() {
-    flag('f_lethe'); pl.control = false; const j = fin.p.josie; if (j) { face(j, pl.pos.x, pl.pos.z); }
+    pl.control = false; const j = fin.p.josie; if (j) { face(j, pl.pos.x, pl.pos.z); }
     const bar = F.otis === 'taken' ? 'mags' : 'otis';
     U.say([{ who: 'cap', text: 'They were all outside the Lethe in the rain, as if somebody had sent out invitations. Nobody had. In this city nobody ever has to.' },
       { who: bar, face: bar === 'otis' ? 'smirk' : 'hurt', text: bar === 'otis' ? 'I kept your father\'s stool. And your tab. Both still open. Don\'t make me close either of them tonight.' : 'The sign\'s still off. I come and stand under it anyway. Habit. Like you.' },
@@ -2298,7 +2297,7 @@
         { label: '"I\'ve been dead a week, Jo. I\'ve gotten good at it."', tone: 'smart', lines: [{ who: 'josie', face: 'smirk', text: 'You were always good at everything except staying.' }] },
         { label: '"Whatever happens, it isn\'t on you. It never was."', tone: 'straight', lines: [{ who: 'josie', face: 'hurt', text: 'It was always on me. I just let you carry it for a week.' }] }] },
       { who: 'josie', text: 'Go on. We\'ll be right here. We\'re always right here. That\'s what we\'re for.' }].filter(Boolean), () => {
-      if (j) j.pose = t => P.idle(t * 0.6); pl.control = true; S.cp = { area: 'block', at: 'ferry' }; save(); objective(); });
+      if (j) j.pose = t => P.idle(t * 0.6); pl.control = true; F.f_lethe = 1; S.cp = { area: 'block', at: 'ferry' }; save(); objective(); });
   }
   /* ---------- 11:47: the lender in the alley, and a last hearing ---------- */
   const FSPOT = { calder: [0.4, 0, 21.6, PI], dez: [0.4, 0, 16.4, 0] };
@@ -2852,6 +2851,10 @@
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp && typeof d.cp === 'object' && W.AREAS[d.cp.area] ? d.cp : { area: 'canal', at: 'cross' }; S.time = SC.num(d.time, 0, 1e7, 0);
     if (!F.monday) Object.keys(F).forEach(k => { if (/^m_/.test(k)) { F['spk_' + k.slice(2)] = 1; delete F[k]; } });   // saves from before v1.0: m_ meant 'has spoken with'
     F.bc_card = F.bc_card || 1; F.bc_ticket = F.bc_ticket || 1;   // the afternoon's two leads open the big case, whatever saved this game
+    // saves from v1.0.3 and before marked these scenes done as they began, and gave their lead at the end: a game shut
+    // partway had the scene and never the lead, and Thursday's trial wants it. Give it now.
+    [['w_file', 'plea'], ['w_docket', 'docket'], ['w_terms', 'terms'], ['w_josie', 'hand'], ['w_pell', 'pell'], ['u_nell', 'log'], ['u_josie', 'copy']].forEach(([k, id]) => { if (F[k] && !F['bc_' + id]) F['bc_' + id] = 1; });
+    if (F.w_pell) F.w_chambers = 1;
     Object.keys(SC.up).forEach(k => { SC.up[k] = SC.upLevel(k, d.up && d.up[k]); }); pl.scrip = Math.max(0, Math.floor(+d.scrip || 0)); if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = Math.round(SC.num(d.rank, 1, 2, 1)); pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(SC.PATHS[d.path] ? d.path : 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
     G.setTime(F.f_end ? 'dawn' : F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);

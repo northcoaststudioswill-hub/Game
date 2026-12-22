@@ -446,7 +446,7 @@
 
   /* ---------- the docket, and what Nell did ---------- */
   function confront() {
-    F.nell_talk = 1; save(); pl.control = false; pl.vel.set(0, 0, 0);
+    pl.control = false; pl.vel.set(0, 0, 0);   // nell_talk is saved at the end: a game shut halfway has her say it again
     SC.audio.sfx('static');
     U.say([
       { who: 'nell', text: 'Dez? You went quiet on me.' },
@@ -459,11 +459,11 @@
           { who: 'nell', face: 'hurt', text: 'I know. I\'ll be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
         { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
           { who: 'nell', face: 'smirk', text: 'Somebody has to. You\'re *terrible* at it.' }] },
-        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
+        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; if (!F.clue_warning) { F.clue_warning = 1; pl.echoes++; } }, lines: [
           { who: 'nell', text: 'That you\'d be in danger the moment she reached out. And one more thing. I wrote it down.' },
           { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
           { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
-      pl.control = true; save(); boardTip();
+      F.nell_talk = 1; pl.control = true; save(); boardTip();
       if (F.nell_mood === 'angry') U.toast('ANGER IS FUEL. *POWER BAR FULL.*', 3);
       if (F.nell_mood === 'kind') U.toast('SOMETHING EASES. *HEALTH FULL.*', 3);
       if (F.nell_mood === 'ask') U.toast('NEW CLUE: *"NOT THE MAN WITH THE LEDGER"*.', 3.5);
@@ -1002,12 +1002,12 @@
       { who: 'hero', face: 'shock', text: 'She\'s not collecting them for Mercy. She\'s getting them *out*. One at a time, from the inside.' },
       { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
     W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
-      F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
+      SC.audio.sfx('static'); pl.control = false;
       U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Kestrel Couriers, night dispatch. Nell, reading out the jobs.' },
         { who: 'hero', face: 'hurt', text: 'She\'s been listening to my runs. Every address, every night.' },
-        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
+        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { F.radio_heard = 1; save(); pl.control = true; }); } });
     W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
-      F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
+      pl.control = false; U.showHud(false);
       pl.place(26.6, 7.6, -30.6, Math.atan2(30.1 - 26.6, -33 + 30.6)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
       const shot = () => { SC.emit('flash', '#ffffff'); cam.shake(0.25); SC.audio.sfx('gunshot'); SC.echo.over('jo', P.hurt(1), 0.25); };
       SC.echo.play({
@@ -1019,7 +1019,7 @@
         cam: [v3(25.2, 9.2, -37.4), v3(30.3, 8.6, -33), v3(25.7, 9.0, -36.6), v3(30.3, 8.7, -33), 38]
       }, () => U.say([
         { who: 'hero', face: 'hurt', text: 'She heard it. Three shots, eleven blocks away, and she knew which ones they were.' },
-        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
+        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { F.echo_josie = 1; save(); U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
     } });
     // the strongbox the Hollows were guarding on the pier
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
