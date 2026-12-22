@@ -9,7 +9,7 @@ const ALLF={kb:true,touch:true,pad:()=>true},NOK={};
 let DEVF=null,COUCHP=-1;
 const couchOn=()=>!!(GM&&GM.couch&&GM.couch.length);
 /* what P1 reads while the couch is on: everything nobody else has claimed */
-function devP1(){if(!couchOn())return ALLF;const C=GM.couch;return{kb:!C.some(c=>c.dev==='kb'),touch:true,pad:i=>!C.some(c=>c.dev===i)}}
+function devP1(){if(!couchOn())return DUO.on&&MENUS.length?duoDev():ALLF;const C=GM.couch;return{kb:!C.some(c=>c.dev==='kb'),touch:true,pad:i=>!C.some(c=>c.dev===i)}}
 function devOf(d){return d==='kb'?{kb:true,touch:false,pad:()=>false}:{kb:false,touch:false,pad:i=>i===d}}
 function inState(){const I={rx:0,ry:0,mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false,dev:'pad'};for(const b of BTN){I.cur[b]=I.prev[b]=I.pr[b]=I.rl[b]=false}
  return{IN:I,RSG:{w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false,toe:0,p0:0},OTD:{c:-9,m:-9,d:-9,on:false,hold:0,lat:0,lon:0,f:-9},RMV:{path:[],t0:0,rs:0,hold:0,done:false},BMV:{last:-9,hold:0,laxed:false},PSS:{on:false,t:0},KEYS:{}}}

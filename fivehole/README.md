@@ -10,6 +10,19 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.79 — two pads, three moves, and sticks that bend
+- **TWO PLAYERS** (Pond menu): press A on the other pad and you're in. 1 ON 1 on half the ice, 2 ON 2 and 3 ON 3, against each other or on the same side. P2 picks a skater on their own pad. EVEN SKATERS brings P2 level with P1. The camera stays as close as it can with both of you in it, each pad shakes for its own hits, RUN IT BACK keeps the all-time score.
+- **Three new moves**, bought at the Pro Shop or earned on the Road (steps 18, 24, 32), free to try in FREE SKATE:
+  - **KICK TO STICK** (LB + A · B key · DEKE twice): back to the skates, kicked up ahead, and gone.
+  - **SLAPPER DRAG** (wind up, then LB · L key · DEKE): he goes down to block it and you go round him.
+  - **THE LONG REACH** (LB + RB · N key · DEKE + PASS): one hand, way out wide. In tight it tucks in behind a keeper going the other way. From in alone it scores about 1 in 2 at the Pond, 3 in 10 at the Dome.
+- **Shots:** the blade comes down through the puck before it follows through, the shaft bows and whips straight, there's a proper backhand, and holding SHOOT for a pass has you wound up waiting.
+- **Passes** look like what they are: hard ones driven, saucers scooped, drops left, backhands swept.
+- **Fixed:** computer skaters walked into the front of the net when the puck was behind it. They go round.
+- **Fixed:** rink stars. Any finished 3-on-3 gave you WIN THERE, even a loss, since v0.75.
+
+Checked on the test rig with two pretend pads, `d79.js` and `c80.js`.
+
 ## v0.78 — hits you can feel
 - **A check stops the man who throws it.** He used to keep driving for a quarter of a second after it landed and ride along with whoever he hit, ending up stood on top of him. Now he plants, drives up through him and rocks back on his heels, and the other man goes.
 - **Getting hit has a direction and a size.** From the front you fold over it, from behind your head snaps back, from the side you bend round the shoulder. Hard ones take you off your feet. Nobody ends up inside anybody.

@@ -64,9 +64,9 @@ function setsMenu(){shoreSave();SHOW={id:myCh().id};const m=openMenu({title:'OUT
 /* ---- the Road ---- */
 /* what each step pays: hc, bp (a badge point in every category), em emote, ce celly, dr clothes, it crib, ti title */
 const ROAD=[['hc',60],['em','clap'],['ti','r3'],['hc',100],['ce','ce8'],['dr','dg20'],['bp',1],['em','bow'],['it','cr_guitar'],['ce','ce9'],
- ['hc',200],['em','jacks'],['dr','dh20'],['ti','r14'],['bp',2],['em','robot'],['ce','ce11'],['hc',300],['dr','dw30'],['it','cr_arcade'],
- ['em','mad'],['ti','r22'],['ce','ce12'],['hc',400],['dr','db20'],['em','moon'],['bp',3],['ce','ce13'],['it','cr_tub'],['dr','dw31'],
- ['em','zen'],['hc',600],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['ti','r40']];
+ ['hc',200],['em','jacks'],['dr','dh20'],['ti','r14'],['bp',2],['em','robot'],['ce','ce11'],['mv','kick'],['dr','dw30'],['it','cr_arcade'],
+ ['em','mad'],['ti','r22'],['ce','ce12'],['mv','fslap'],['dr','db20'],['em','moon'],['bp',3],['ce','ce13'],['it','cr_tub'],['dr','dw31'],
+ ['em','zen'],['mv','fors'],['ti','r33'],['ce','ce14'],['dr','ds20'],['bp',4],['em','baton'],['hc',1000],['ce','ce15'],['ti','r40']];
 const roadAt=n=>n<=40?Math.round(6.9*n*n+20*n):11840+(n-40)*430;
 function roadS(){if(!S.road||typeof S.road!=='object')S.road={at:0};return S.road}
 /* how many steps your Respect has reached */
@@ -74,23 +74,24 @@ const roadReach=()=>{let n=0;while(n<ROAD.length&&S.rep>=roadAt(n+1))n++;return 
 const roadWait=()=>Math.max(0,roadReach()-roadS().at);
 /* the ones that live with your gear, or in the stick rack */
 const ROADG=k=>k==='st'?STICKS:(GKEYS.find(x=>x[0]===k)||[])[1],ROADGN={skate:'SKATES',horn:'GOAL HORN',gfx:'GOAL EFFECT',trail:'TRAIL',tape:'TAPE',puck:'PUCK',steel:'STEEL',st:'STICK'};
-function roadName(q){const[k,v]=q;return ROADGN[k]?ROADGN[k]+': '+ROADG(k).find(x=>x.id===v).n:k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
-const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5',skate:'#7de3ff',horn:'#e84a5f',gfx:'#ff9af0',trail:'#58f0b0',tape:'#c8a060',puck:'#a8a0c0',steel:'#c8ccd8',st:'#e88020'};
+function roadName(q){const[k,v]=q;return k==='mv'?'MOVE: '+HMX[v].n:ROADGN[k]?ROADGN[k]+': '+ROADG(k).find(x=>x.id===v).n:k==='hc'?v+' HC':k==='bp'?v+' BADGE POINT'+(v>1?'S':'')+' IN EVERYTHING':k==='em'?'EMOTE: '+EMX[v].n:k==='ce'?'CELLY: '+ITEM[v].n:k==='dr'?DRIPX[v].n:k==='it'?'CRIB: '+CRIB.find(c=>c.id===v).n:'TITLE: '+TITLES.find(t=>t.id===v).n}
+const ROADK={hc:'#58d078',bp:'#9ff5ff',em:'#f078a8',ce:'#ffd94d',dr:'#58a8f8',it:'#ff8a3a',ti:'#e8e4f5',skate:'#7de3ff',horn:'#e84a5f',gfx:'#ff9af0',trail:'#58f0b0',tape:'#c8a060',puck:'#a8a0c0',steel:'#c8ccd8',st:'#e88020',mv:'#7de3ff'};
 /* hand one over. Already bought the thing? It pays what it cost */
 function roadGive(q){const[k,v]=q;shoreSave();if(k==='hc'){S.hc+=v;return}if(k==='bp'){smartsInit();for(const c in S.bp)S.bp[c]+=v;return}
+ if(k==='mv'){if(mvsS().includes(v)){S.hc+=HMX[v].cost;toast('YOU KNEW THAT ONE · +'+HMX[v].cost+' HC','#ffd94d')}else mvsS().push(v);return}
  if(k==='st'){if(!S.owned.includes(v))S.owned.push(v);return}if(ROADGN[k]){const g=earnS();if(!g.own.includes(v))g.own.push(v);return}
  if(k==='em'){emoS();if(!S.emo.includes(v))S.emo.push(v)}else if(k==='ce'){if(!S.owned.includes(v))S.owned.push(v)}else if(k==='dr'){if(!S.drip.own.includes(v))S.drip.own.push(v)}
  else if(k==='it'){if(cribHas(v)){const c=CRIB.find(c=>c.id===v).cost;S.hc+=c;toast('YOU HAD ONE. PAID '+c+' HC','#58d078')}else S.crib.own.push(v)}}
 function roadClaim(){const R=roadS(),got=[];while(R.at<roadReach()){const q=ROAD[R.at];R.at++;roadGive(q);got.push(q)}if(!got.length){sfx('no');return}
  save();homeTrophies();sfx('rank');const an=got.slice().reverse().find(q=>q[0]==='em'||q[0]==='ce');
- infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':ROADGN[q[0]]?'PRO SHOP':'PAID',ROADK[q[0]]]),
+ infoMenu('THE ROAD · STEP '+R.at,got.map(q=>[roadName(q),q[0]==='em'?'EMOTES':q[0]==='ce'?'LOCKER ROOM':q[0]==='dr'?'THE CLOSET':q[0]==='it'?'YOUR CRIB':q[0]==='ti'?'TITLES':q[0]==='mv'?'LEARNED':ROADGN[q[0]]?'PRO SHOP':'PAID',ROADK[q[0]]]),
   /* and you try the new move on the spot */
   ()=>{const y=SCR==='hub'&&GM&&GM.P[0];if(an&&y){closeAll();if(an[0]==='em')emote(y,an[1]);else{y.celly=CELLYS.findIndex(c=>c.id===an[1]);y.st='celeb';y.t=0;setTimeout(()=>{if(y.st==='celeb'){y.st='skate';refreshMe()}},2600)}}})}
 function animOf(q){return q[0]==='em'?{st:'emote',em:q[1]}:q[0]==='ce'?{st:'celeb',celly:CELLYS.findIndex(c=>c.id===q[1])}:null}
 function roadMenu(){const R=roadS();SHOW={id:myCh().id};const m=openMenu({title:'THE ROAD',low:1,onClose:()=>{SHOW=null},sub:()=>{const n=roadReach();return'STEP '+R.at+' OF '+ROAD.length+(n<ROAD.length?' · NEXT AT '+roadAt(n+1)+' RESPECT (YOU HAVE '+S.rep+')':' · THE END OF IT')},
   rows:()=>{const w=roadWait(),out=[w?{t:'PICK UP '+w+(w>1?' THINGS':' THING'),col:'#58d078',on:()=>{closeMenu();roadClaim()}}:{t:'NOTHING WAITING',dis:1,why:'KEEP PLAYING',col:'#8d84a8',d:'Games, drills and odd jobs all pay Respect. Respect moves you along.'}];
    ROAD.forEach((q,i)=>{const got=i<R.at,rdy=i<roadReach();out.push({t:(i+1)+'. '+roadName(q),r:got?'GOT IT':rdy?'READY':roadAt(i+1)+'',rc:got?'#8d84a8':rdy?'#58d078':'#a8a0c0',col:got?'#8d84a8':ROADK[q[0]],anim:animOf(q),drip:q[0]==='dr'?q[1]:undefined,
-    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':ROADGN[q[0]]?(g=>(g.buff?buffTxt(g)+'. ':'')+(g.d||''))(ROADG(q[0]).find(x=>x.id===q[1])):q[0]==='bp'?'Spends in Rink Smarts.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
+    d:q[0]==='dr'?DRIPX[q[1]].say:q[0]==='it'?CRIB.find(c=>c.id===q[1]).d:q[0]==='ti'?'A line under your name. Pick it in the Locker Room.':q[0]==='em'?'For the Pond and the bank.':q[0]==='ce'?'For when it goes in.':q[0]==='mv'?HMX[q[1]].d+' '+howOf(HMX[q[1]])+'.':ROADGN[q[0]]?(g=>(g.buff?buffTxt(g)+'. ':'')+(g.d||''))(ROADG(q[0]).find(x=>x.id===q[1])):q[0]==='bp'?'Spends in Rink Smarts.':'',on:()=>{if(rdy&&!got){closeMenu();roadClaim()}}})});
    if(SHOW){const s=out[Math.min(m?m.sel:0,out.length-1)];SHOW.anim=s&&s.anim;SHOW.drip=s&&s.drip}return out}});m.sel=roadWait()?0:Math.min(ROAD.length,R.at+1);return m}
 /* a line on the results screen when a step comes up */
 function roadLine(rep0,L){const a=S.rep-rep0;if(a<=0)return;let n0=0;while(n0<ROAD.length&&rep0>=roadAt(n0+1))n0++;const n1=roadReach();if(n1>n0)L.push(['THE ROAD: STEP '+n1,roadName(ROAD[n1-1])+(n1-n0>1?' +'+(n1-n0-1)+' MORE':''),'#ffd94d'])}

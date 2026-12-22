@@ -32,9 +32,9 @@ function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)retur
  p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
  /* v0.76 no shove at the start: the body goes over with the puck, through the move (moveShift) */
  p.mvFree=0;if(k==='toe'){p.vx*=.86;p.vz*=.86}else if(k==='spin'){p.vx*=.93;p.vz*=.93}
- mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
+ if(MVGO[k])MVGO[k](p,side);mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
  /* the defender in front has to read it */
- beatGuess(p,k==='toe'?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
+ beatGuess(p,MVEX[k]?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
 /* where the puck sits on the stick: [forward, side, height] in the carrier's frame */
 /* where the puck rides: CL out on the forehand side, so the camera behind you sees it past your body.
@@ -44,16 +44,18 @@ const CL=4.4,LAT=u=>u>=0?CL+u*4.6:CL+u*9;
 /* v0.76 a move is four beats: sell it, plant, bring it across, drive out. u is how far through, 0 to 1 */
 const mvU=p=>clamp(p.t/(MV[p.st]?MV[p.st].dur:1),0,1);
 /* how far the whole man has gone over, in feet of ice, by then: + is the side the move was called to */
+/* more moves can be hung on these (hands.js): where the puck goes, what happens at the start, which side it stays on and he goes out of it */
+const MVP={},MVGO={},MVCS={toe:-.75,btl:-.75,deke:.55,spin:0},MVEX={toe:-1,btl:-1};
 const MSH={deke:u=>-1.2*ss(0,.2,u)+11.5*ss(.2,.85,u),toe:u=>2.6*ss(0,.28,u)-13.5*ss(.3,.92,u),btl:u=>7.5*ss(.1,.8,u),spin:u=>10*ss(.05,.8,u)};
 function moveShift(p,dt){const F=MSH[p.st];if(!F||p.mvFree)return;const D=MV[p.st].dur,a=clamp((p.t-dt)/D,0,1),b=clamp(p.t/D,0,1),k=(F(b)-F(a))*(p.dk||1)*(.8+p.attr.hnd*.0035),f=fwd(p);p.x+=f[1]*k;p.z-=f[0]*k}
 /* the hands are quick, not instant. What the puck is asked to do is walked there, so it never jumps across a body; after a move it stays on the side it finished and drifts back */
 function carryAt(p,dt){const pk=GM.puck,w=carryOff(p);
  /* a pass into the feet: in off the skate first, then up to the blade */
  {const kA=GM.t-(p.kickT||-9);if(kA<.32){const k=1-ss(.14,.32,kA);w[0]=w[0]*(1-k)+1.2*k;w[1]=w[1]*(1-k)-1.6*k}}
- if(MSH[p.st]&&!p.mvFree)p.cs=(p.st==='toe'||p.st==='btl'?-.75:p.st==='deke'?.55:0)*(p.dk||1),p.csT=GM.t;else if(GM.t-(p.csT||-9)>.18)p.cs=(p.cs||0)*(1-Math.min(1,1.7*dt));
+ if(MSH[p.st]&&!p.mvFree)p.cs=(MVCS[p.st]||0)*(p.dk||1),p.csT=GM.t;else if(GM.t-(p.csT||-9)>.18)p.cs=(p.cs||0)*(1-Math.min(1,1.7*dt));
  if(!p.co||pk.coO!==p||p.coT===undefined||GM.t-p.coT>.1){pk.coO=p;const sy=p.yaw+spinYaw(p),s=Math.sin(sy),c=Math.cos(sy),dx=pk.x-p.x,dz=pk.z-p.z;let a=dx*s+dz*c,b=dx*c-dz*s;const l=hyp(a,b);if(l>12){a*=12/l;b*=12/l}p.co=[a,b,Math.min(pk.y||0,4)]}
  p.coT=GM.t;const r=(78+p.attr.hnd*.55)*dt,o=p.co,dx=w[0]-o[0],dy=w[1]-o[1],l=hyp(dx,dy),k=l>r?r/l:1;o[0]+=dx*k;o[1]+=dy*k;o[2]+=clamp(w[2]-o[2],-40*dt,40*dt);return[o[0],o[1],o[2]]}
-function carryOff(p){const T=p.t,s=p.dk||1;
+function carryOff(p){const T=p.t,s=p.dk||1;if(MVP[p.st])return MVP[p.st](p);
  switch(p.st){
   case'toe':{const u=mvU(p),a=ss(0,.26,u),e=ss(.3,.7,u),g=ss(.72,1,u);return[8.2+.8*a-6*Math.sin(e*3.14)*(1-g)-1.4*e*(1-g),LAT(s*(1.12*a*(1-e)-.8*e)),0]}            /* offered out wide on the forehand, the toe goes over it and drags it back to the feet and across, then it's pushed ahead */
   case'btl':{const u=mvU(p),k=ss(.08,.92,u);return[7.4-10*Math.sin(k*3.14),LAT(s*(.7*ss(0,.2,u)-1.5*ss(.25,.85,u))),0]}                       /* back through the skates and out the other side */
@@ -126,6 +128,9 @@ function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){info
  ['SAUCER · DROP · DUMP','RB · RB with LS let go · RB hold + RS ▲','#7de3ff',''],
  ['ONE-TOUCH DEKES','LB + flick LS','#ffd94d','Side is a cut, back is a pull back.'],
  ['DEKE MOVES','LB + RS','#ffd94d','LB + RS ▲ jumps the defender (chip it past him). LB + RS ▼ drops it to your skates. LB + RS side, back, round: toe drag, between the legs, spin, lacrosse.'],
+ ['KICK TO STICK','LB + A','#ffd94d','Back to your skates, up ahead, burst. Learn it at the Pro Shop or on the Road.'],
+ ['SLAPPER DRAG','winding up: LB','#ffd94d','He goes down to block. You go round.'],
+ ['THE LONG REACH','LB + RB','#ffd94d','One hand, way out wide. In tight it tucks it in.'],
  ['SPIN · VISION','LT tap · LT hold','#ffd94d','Hold LT to face up ice and skate backwards with it. Let go at speed and you open up and drive.'],
  ['PROTECT PUCK','A (hold)','#ffd94d','Slower, but pokes mostly miss.'],
  ['SWITCH','RT (no puck)','#58d078','With LINE CONTROL on. Otherwise it calls for the puck.'],
@@ -191,7 +196,8 @@ function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){info
 /* the computer's carriers use them too */
 function aiMove(p,I,no){if(!no||p.cdM>0)return false;const sk=p.attr.hnd/100*(.5+GM.ai*.5);if(Math.random()>sk)return false;
  const f=fwd(p),dx=no.x-p.x,dz=no.z-p.z,side=(dx*f[1]-dz*f[0])>0?-1:1,ahead=dx*f[0]+dz*f[1],r=Math.random();
- I.mvSide=side;I.mv=ahead>4?(r<.35?'toe':r<.65?'btl':'spin'):'toe';if(I.mv==='spin'&&hyp(p.vx,p.vz)<25)I.mv='toe';return true}
+ I.mvSide=side;if(ahead>4&&handsAI(p,I,no))return true;I.mv=ahead>4?(r<.35?'toe':r<.65?'btl':'spin'):'toe';if(I.mv==='spin'&&hyp(p.vx,p.vz)<25)I.mv='toe';return true}
 function aiLax(p,I){const d=tdir(p.team),bx=(p.x-d*GX)*d;
  if(p.lax>0){if(Math.abs(p.z)<GW+12&&bx>-34)I.wrist=true;return}
- if(p.attr.hnd>62&&p.cdM<=0&&bx>-34&&bx<16&&Math.abs(p.z)>8&&Math.abs(p.z)<44&&Math.random()<.14*GM.ai){I.mv='lax';I.mvSide=1}}
+ if(p.attr.hnd>62&&p.cdM<=0&&bx>-34&&bx<16&&Math.abs(p.z)>8&&Math.abs(p.z)<44&&Math.random()<.14*GM.ai){I.mv='lax';I.mvSide=1}
+ handsAlone(p,I,d,bx)}

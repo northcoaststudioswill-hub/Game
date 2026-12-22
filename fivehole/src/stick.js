@@ -122,6 +122,7 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  if(IN.touch&&two&&has&&sh&&OTD.hold>=.25&&p.st==='skate'&&GM.phase==='live'&&(p.vis||visT)){I.vision=true;I.strafe=true;p.vis=1}else if(!sh||!has){if(p.vis)p.visE=GM.t;p.vis=0}
  /* phone: DEKE held with the puck and no vision is the pad's A held, protect the puck; a move on the right stick still goes */
  if(IN.touch&&two&&has&&sh&&OTD.hold>=.25&&!p.vis&&GM.phase==='live'&&hyp(IN.rx||0,IN.ry||0)<.3)I.protect=true;
+ handsInput(p,I);
  if(GM.dr&&GM.dr.hold){I.mx=I.mz=0;I.turbo=false;I.bHeld=I.bDown=I.wrist=I.slap=I.roll=I.sp=I.a=I.sup=false}}
 /* NHL 14 on a pad: the buttons the manual gives, on top of the skill stick (which is the same on every scheme) */
 function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG;
@@ -153,7 +154,7 @@ function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG
   if(X.r3Pr){const m=hyp(I.mx,I.mz),f=fwd(p);I.sp=true;p.hipNext=1;I.ckx=m>.3?I.mx/m:f[0];I.ckz=m>.3?I.mz/m:f[1]}   /* click RS: hip check */
  }}
 /* a dump: high and hard into the far end, nobody's in particular */
-function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0?-1:1)*30-p.z),sp=165;loose(Math.sin(a)*sp,Math.cos(a)*sp,p,p);pk.vy=34;pk.y=2;pk.last=p;pk.lastTeam=p.team;pk.rel=GM.t;pk.relK='pass';p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DUMP';p.mvShowT=.7}}
+function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0?-1:1)*30-p.z),sp=165;loose(Math.sin(a)*sp,Math.cos(a)*sp,p,p);pk.vy=34;pk.y=2;pk.last=p;pk.lastTeam=p.team;pk.rel=GM.t;pk.relK='pass';p.st='pass';p.t=0;p.psT=GM.t;p.psK='hd';fxs('pass');if(p.i===GM.you){p.mvName='DUMP';p.mvShowT=.7}}
 /* the draw: pull back just as it drops and it goes to your line */
 function faceoffDraw(){if(GM.half)return;const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===t&&p.slot===0&&p.box<=0)),q=[0,0];
  /* v0.55: timed against the landing (G.foD). Within 0.3 s either side is good, dead on is best; earlier than that is TOO EARLY. The AI draws a little better than it did */

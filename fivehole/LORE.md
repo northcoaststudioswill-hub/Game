@@ -1904,13 +1904,13 @@ A signpost on the bank by the Shack. A hundred steps up on Respect; each one pay
 | 15 | 1853 | 2 BADGE POINTS IN EVERYTHING |
 | 16 | 2086 | EMOTE: THE CLANKER |
 | 17 | 2334 | CELLY: GOODNIGHT |
-| 18 | 2596 | 300 HC |
+| 18 | 2596 | MOVE: KICK TO STICK |
 | 19 | 2871 | HOMEGROWN |
 | 20 | 3160 | CRIB: FIVE HOLE '86 |
 | 21 | 3463 | EMOTE: STILL MAD |
 | 22 | 3780 | TITLE: LANTERN LIGHTER |
 | 23 | 4110 | CELLY: ICE ANGEL |
-| 24 | 4454 | 400 HC |
+| 24 | 4454 | MOVE: SLAPPER DRAG |
 | 25 | 4813 | NORTHERN LIGHTS SKATES |
 | 26 | 5184 | EMOTE: BACKWARDS SHUFFLE |
 | 27 | 5570 | 3 BADGE POINTS IN EVERYTHING |
@@ -1918,7 +1918,7 @@ A signpost on the bank by the Shack. A hundred steps up on Respect; each one pay
 | 29 | 6383 | CRIB: THE HOT TUB |
 | 30 | 6810 | THE BIG FREEZE |
 | 31 | 7251 | EMOTE: THREE TENTS |
-| 32 | 7706 | 600 HC |
+| 32 | 7706 | MOVE: THE LONG REACH |
 | 33 | 8174 | TITLE: THE BIG FREEZE |
 | 34 | 8656 | CELLY: THE JIG |
 | 35 | 9153 | NORTHERN LIGHTS SCARF |
@@ -2281,3 +2281,14 @@ At every rink: WIN THERE · WIN BY 3 · A HAT TRICK · SHUT THEM OUT · WIN ON L
 Ten stars: the STARDUST trail. Twenty: THE BUCKET goal horn. All thirty: THE ELDER'S OWN skates. *"I DO NOT NEED THEM. I REMEMBER THEM."*
 
 Ranks past IMMORTAL: FOLKLORE (16000), OLDER THAN THE POND (30000).
+
+
+## Three moves (v0.79)
+
+| Move | On the shelf | How you get it |
+|---|---|---|
+| KICK TO STICK | Leave it back at your skates, kick it up ahead, and burst. For when a man is reaching for it. | 700 HC, LOCAL. Or step 18 of the Road |
+| SLAPPER DRAG | Load the slapper and mean it. He goes down to block. Pull it round him. | 1100 HC, REGULAR. Or step 24 |
+| THE LONG REACH | One hand on the stick, puck way out wide. In tight it tucks in at the post he just left. | 1600 HC, PROBLEM. Or step 32 |
+
+If you already know one when the Road gets there, it pays you what it costs.
