@@ -199,7 +199,7 @@ export const COAST = {
   pen: {
     name: 'The Correspondent',
     epithet: 'Is waiting to hear back',
-    hp: 540,
+    hp: 500,
     post: 180,
     speed: 3.5,
     r: 0.8,

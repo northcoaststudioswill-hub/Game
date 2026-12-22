@@ -32,7 +32,7 @@ const BETWEEN = ['back', 'deck'];
 export const LEGS = 3,
   ENDCOL = LEGS * 4 + 1;
 // how strong things are on each stretch, counted in floors of the stair
-export const DEPTH = [0.15, 1.35, 2.6, 3.7];
+export const DEPTH = [0.4, 1.7, 3, 3.9];
 export const WATER = ['Low water', 'Coming in', 'High water', 'Going out'];
 export const WAYS = {
   sand: { name: 'Over the sand', shut: 'Under water', open: (w) => w !== 2, cost: 1 },

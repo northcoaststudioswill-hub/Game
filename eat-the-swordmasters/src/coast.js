@@ -228,6 +228,35 @@ export class Coast {
     if (g === 'whet') p.whet = (p.whet || 0) + 1;
     this.set({ gift: null });
   }
+  // ------------------------------------------------------------ what it changes on the stair
+  // whoever you spared out here knows where you live now, and that you go up a stair
+  stair(run) {
+    if (!this.L.n || run.rush) return;
+    const home = Talk.homes(this.x.shore().S, this.c.led());
+    if (home.includes('horse')) run.cavalry = 1;
+    if (home.includes('pen')) run.letters = 1;
+    if (home.includes('house')) run.lodging = 1;
+  }
+  lodging() {
+    return !!this.c.run.lodging && !this.on();
+  }
+  door(k) {
+    return k === 'pool' && this.lodging() ? T.LODGING : null;
+  }
+  pool() {
+    const { run } = this.c;
+    if (run.lodging) return T.LODGED[run.floor % T.LODGED.length];
+    if (!run.letters || run.wrote) return null;
+    run.wrote = 1;
+    this.c.sim.p.whet++;
+    return [...T.POSTED[(this.x.shore().S.day || 0) % T.POSTED.length], 'Your blade cuts 12% harder.'];
+  }
+  // it always took you back. You had never thought of it as somebody
+  dead() {
+    if (!this.L.done) return;
+    const p = $('dead').querySelector('p');
+    p.firstChild.textContent = p.textContent.replace('It always does. You are mostly tide.', 'It is very careful about it now. It has put something over you, in case you are cold.'); // prettier-ignore
+  }
   // ------------------------------------------------------------ setting out
   ask() {
     const { c } = this,
@@ -433,6 +462,7 @@ export class Coast {
     if (q.kind === 'pool') {
       R.restHere(c.sim, c.run);
       c.sim.p.x = -1;
+      c.sim.p.z = 0.5 + this.front(q);
       c.cine({ k: 'beach' });
       c.mode('cards');
       return c.cards(T.QUIET[(J.seed + q.id) % T.QUIET.length], () => this.x.ripen(true, () => this.map()), q.name);
@@ -440,15 +470,26 @@ export class Coast {
     if (q.kind === 'flotsam') return this.washed(q);
     this.someone(q);
   }
+  // where there is a hole in the middle, people sit in front of it
+  front(q) {
+    return q.region === 'ring' ? 4.2 : 0;
+  }
+  // and where somebody goes down on their knees
+  seat(e) {
+    if (!this.on() || !this.c.sim.A.id) return;
+    if (this.c.sim.A.hole) Object.assign(e, { x: clamp(e.x, 0, 1.6), z: 4.5 });
+    else if (this.c.sim.A.kind === 'bar') e.z = clamp(e.z, -1.2, 0.8);
+  }
   washed(q) {
     const { c } = this,
       J = this.J(),
       m = R.giveBack(c.sim, c.run);
     J.done[q.id] = 1;
+    const Z = this.front(q);
     c.sim.p.x = -1.2;
-    c.sim.p.z = 1;
+    c.sim.p.z = 1 + Z;
     c.sim.p.a = 1.2;
-    this.parcel(1.2, 0.6);
+    this.parcel(1.2, 0.6 + Z);
     let L;
     if (m) L = T.WASHED.yours(m.name);
     else {
@@ -458,7 +499,7 @@ export class Coast {
       if (i === 1) ((c.sim.p.meter = min(c.sim.meterCap, c.sim.p.meter + 1)), (L = [...L, 'One art charge.']));
       if (i === 2) (c.sim.heal(45), (L = [...L, 'You feel looked after. Heal 45.']));
     }
-    c.cine({ k: 'kneel', e: { x: 1.2, z: 0.6, k: 'npc' } });
+    c.cine({ k: 'kneel', e: { x: 1.2, z: 0.6 + Z, k: 'npc' } });
     c.A.play('found');
     c.cards(L, () => (this.clean(), this.map()), q.name);
   }
@@ -483,15 +524,17 @@ export class Coast {
       led = c.led(),
       home = Talk.homes(this.x.shore().S, led),
       ctx = { is: (k) => home.includes(k), gone: Object.keys(MASTERS).filter((k) => k !== 'first' && k !== 'rest' && !isCoast(k) && Talk.isGone(this.x.shore().S, led, k)), n: this.L.done, road: this.J() }, // prettier-ignore
-      m = T.someone(Math.random, run, ctx),
+      m = (this.force && T.MEET.find((o) => o.id === this.force)) || T.someone(Math.random, run, ctx), // force: tests
       text = typeof m.text === 'function' ? m.text(ctx) : m.text;
     (run.met = run.met || []).push('r_' + m.id);
-    Object.assign(sim.p, { x: -1.6, z: 1.2, a: PI / 2 - 0.5 });
+    const Z = this.front(q);
+    Object.assign(sim.p, { x: -1.6, z: 1.2 + Z, a: PI / 2 - 0.5 });
     const big = { toad: 1.2, abbot: 1.2, cook: 1.1, thread: 1 }[m.k] || 1;
     c.npc(m.k && m.k !== 'elder' ? [{ k: m.k, x: 1.5 * big, z: 0.5, a: -PI / 2 + 0.75, d: MASTERS[m.k] || {}, ex: 3.6, ez: -0.6, ea: -1.2, master: MASTERS[m.k] ? 1 : 0, st: ['abbot', 'toad'].includes(m.k) ? 'kneel' : 'idle' }] : [], m); // prettier-ignore
-    if (m.k === 'elder') this.x.elder();
-    if (!m.k) this.picnic(1.6, 0.6);
-    c.cine({ k: 'kneel', e: { x: 1.4 * big, z: 0.6, k: 'npc' }, far: m.k === 'toad' ? 1.2 : 1.05 });
+    this.x.disarm(Z);
+    if (m.k === 'elder') this.x.elder(Z);
+    if (!m.k) this.picnic(1.6, 0.6 + Z);
+    c.cine({ k: 'kneel', e: { x: 1.4 * big, z: 0.6 + Z, k: 'npc' }, far: m.k === 'toad' ? 1.2 : 1.05 });
     c.mode('choice');
     c.ask(m.name, text, m.opts, (o) => {
       c.A.play('ok');

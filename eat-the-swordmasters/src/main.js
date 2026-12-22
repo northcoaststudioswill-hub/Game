@@ -451,6 +451,7 @@ function begin() {
   run = newRun();
   grow.ready(run);
   depths.began(run);
+  coast.stair(run);
   store.set({ run: null });
   load();
   shore.began();
@@ -603,7 +604,16 @@ const coast = new Coast(depths.c, {
   path: (k) => glyph(k).firstChild.getAttribute('d'),
   quiet: () => (tale.stop(), endMeet(), depths.undress()),
   ripen: (...a) => ripen(...a),
-  elder: () => elderly(),
+  elder: (z) => elderly(z),
+  // nobody brings a sword to be talked to
+  disarm(z) {
+    npc.L.forEach((n) => {
+      const q = n.r.q || n.r;
+      if (n.o.ez != null) n.o.ez += z;
+      n.o.z += z;
+      [q.sword, q.sword2, q.s2].forEach((s) => s && s.isObject3D && (s.visible = false));
+    });
+  },
   fused: (f) => GU.reveals(Fg.fuse(sim.p), f),
   endMeet: () => endMeet(),
   lit: (s) => ((fx.off = s.A.id ? (x, z) => offLand(s.A, x, z) > -0.2 : null), (s.p.old = GU.history())),
@@ -795,13 +805,13 @@ function meet() {
   });
 }
 // somebody your own shape, much bigger, facing the other way
-function elderly() {
+function elderly(z = 0) {
   const r = new Squid(scene, {
     size: 1.5,
     c: { skin: 0xf3e6d2, deep: 0x9c7fb0, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26 },
     rim: 0xffffff,
   });
-  npc.L.push({ r, o: { x: 1.6, z: 0.2, a: Math.PI * 0.8, st: 'free', t: 0 } });
+  npc.L.push({ r, o: { x: 1.6, z: 0.2 + z, a: Math.PI * 0.8, st: 'free', t: 0 } });
 }
 // somebody says something, and you answer
 function askThem(name, text, opts, f) {
@@ -844,16 +854,17 @@ function poolRoom() {
   run.pooled = 1;
   A.music(F().id, 0);
   claim(sim, 'pool');
+  if (coast.lodging()) sim.heal(999);
   hud();
   cards(
-    depths.pool(),
+    coast.pool() || depths.pool(),
     () =>
       ripen(true, () => {
         run.room++;
         run.door = 'hunt';
         run.room < ROOMS ? doors() : wipe(startRoom);
       }),
-    'A quiet pool',
+    coast.lodging() ? 'A room to let' : 'A quiet pool',
   );
 }
 const GL = {
@@ -873,7 +884,7 @@ function doors() {
   $('dr').replaceChildren(
     ...o.map((k, i) => {
       const sh = depths.door(k, i),
-        way = sh || DOORS[k],
+        way = sh || coast.door(k) || DOORS[k],
         b = el('button', 'pick door ' + (sh ? 'shut' : k));
       if (!i) b.dataset.first = 1;
       b.append(glyph(sh ? 'shut' : k), el('b', '', way.name), el('em', '', way.gives), el('span', '', way.desc));
@@ -1471,6 +1482,7 @@ function onKneel() {
     world.hush(HUSH[world.id][0], 1, HUSH[world.id][1]);
     e.x = clamp(e.x, -5, 6);
     e.z = clamp(e.z, -4, 3);
+    coast.seat(e);
     {
       const p = sim.p;
       p.x = e.x - 2.3 - e.r;
@@ -1706,7 +1718,7 @@ function onDead() {
   A.sting('death');
   if (run.road) return later(() => mode === 'dead' && coast.carried(), 1500);
   later(() => {
-    if (mode === 'dead') show('dead');
+    if (mode === 'dead') (coast.dead(), show('dead'));
   }, 1200);
 }
 const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
@@ -3108,7 +3120,9 @@ function step(dt) {
   A.tick();
   I.clear();
 }
+let pausedAt = null;
 function pause() {
+  pausedAt = panel;
   paused = true;
   A.hush(true);
   const p = sim.p;
@@ -3129,7 +3143,7 @@ const row = (m) => {
 function unpause() {
   paused = false;
   A.hush(false);
-  show(null);
+  show(pausedAt === 'road' ? 'road' : null);
 }
 let optFrom = 'title';
 function opts() {

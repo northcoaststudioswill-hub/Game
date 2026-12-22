@@ -151,10 +151,141 @@ const show = (rs, title) => {
   );
 };
 if (process.argv[1].endsWith('road.mjs')) {
-  const N = +process.argv[2] || 8;
+  const N = +process.argv[2] || 8,
+    LEVELS = [
+      ['new', 'tide'],
+      ['new', 'swim'],
+      ['ok', 'swim'],
+      ['good', 'swim'],
+      ['ok', 'abyss'],
+      ['good', 'abyss'],
+    ];
   if (process.argv[3] === 'table') {
-    for (const [sk, df] of [['new', 'tide'], ['new', 'swim'], ['ok', 'swim'], ['good', 'swim'], ['ok', 'abyss'], ['good', 'abyss']]) show(many(sk, df, N, { tide: +(process.env.TIDE || 0), first: process.env.FIRST }), `${sk} @ ${df}`); // prettier-ignore
+    for (const [sk, df] of LEVELS)
+      show(many(sk, df, N, { tide: +(process.env.TIDE || 0), first: process.env.FIRST }), `${sk} @ ${df}`);
     console.log(JSON.stringify(CNT));
+  } else {
+    let bad = 0;
+    const ok = (n, v, m = '') => (v || bad++, console.log(v ? 'pass' : 'FAIL', n, m));
+    // ---- the map, on its own
+    {
+      let lost = '',
+        waits = 0,
+        same = 0,
+        last = '';
+      const paths = new Set(),
+        led = { road: { n: 3, last: '' } },
+        r = rng(5);
+      for (let i = 0; i < 500; i++) {
+        const J = R.newRoad(r, led),
+          run = { road: J };
+        if (J.order.join() === last) same++;
+        led.road.last = last = J.order.join();
+        let n = 0;
+        while (R.node(J).kind !== 'end' && n++ < 120) {
+          J.done[J.at] = 1;
+          R.shoo(J);
+          const W = R.ways(J).filter((w) => !w.no && !w.back);
+          if (W.length) R.travel(J, W[(r() * W.length) | 0].to.id);
+          else (R.wait(J), waits++);
+        }
+        if (R.node(J).kind !== 'end') lost = `seed ${J.seed} stops at ${R.node(J).name}`;
+        paths.add(J.path.map((q) => R.chart(J).N[q].name).join());
+        void run;
+      }
+      ok(
+        'every map can be crossed, whatever the water is doing',
+        !lost && waits < 1500,
+        lost || `${(waits / 500).toFixed(1)} waits a journey`,
+      );
+      ok('no two journeys go the same way', paths.size === 500 && !same);
+    }
+    // ---- saves
+    {
+      let off = '';
+      const r = rng(9);
+      for (let i = 0; i < 60 && !off; i++) {
+        const J = R.newRoad(r, { road: { n: 1 } }),
+          sim = new Sim({}),
+          run = { road: J };
+        sim.p.mut = { eye: 1, slick: 1, barbs: 1 };
+        J.grown = ['eye', 'slick', 'barbs'];
+        for (let n = 0; n < 30; n++) {
+          const M = R.mendRoad(JSON.parse(JSON.stringify(J))),
+            f = (q) => JSON.stringify([q.at, q.step, q.w0, q.sea, q.kept, q.path, R.ways(q).map((w) => [w.to.id, w.way, w.no])]);
+          if (f(M) !== f(J)) off = `step ${n}: ${f(M)} for ${f(J)}`;
+          if (r() < 0.15 && J.at) R.carry(sim, run);
+          J.done[J.at] = 1;
+          const W = R.ways(J).filter((w) => !w.no);
+          if (W.length && r() < 0.8) R.travel(J, W[(r() * W.length) | 0].to.id);
+          else R.wait(J);
+          if (R.node(J).kind === 'end') break;
+        }
+      }
+      ok('a journey saved anywhere comes back exactly', !off, off);
+      const junk = [
+        null,
+        7,
+        'x',
+        {},
+        { seed: 'a' },
+        {
+          seed: 5,
+          order: ['spit'],
+          at: 999,
+          sea: 'far',
+          path: 'no',
+          kept: ['nothing', 'eye'],
+          fates: { reed: 'ate', pen: 'ate' },
+          done: [1],
+        },
+      ].map((q) => {
+        const m = R.mendRoad(q);
+        return m && [m.at, m.kept.join(), Object.keys(m.fates).join(), R.ways(m).length > 0].join('|');
+      });
+      ok(
+        'a broken one is mended or let go',
+        !junk[0] && !junk[1] && !junk[3] && junk[5] === '0|eye|pen|true' && R.mendRoadLed('x').n === 0,
+        junk.join(' '),
+      );
+    }
+    // ---- everybody travels it
+    const all = { region: {}, kind: {}, who: {}, foe: {} },
+      A = {},
+      orders = [['spit', 'ring', 'bank'], ['bank', 'spit', 'ring'], ['ring', 'bank', 'spit'], ['spit', 'bank', 'ring'], ['bank', 'ring', 'spit'], ['ring', 'spit', 'bank']]; // prettier-ignore
+    let spike = '';
+    for (const [sk, df] of LEVELS) {
+      const rs = many(sk, df, N * 2, (i) => ({ order: orders[i % 6] })),
+        d = (A[sk + df] = avg(rs, (r) => r.tries));
+      A['t' + sk + df] = avg(rs, (r) => r.log.reduce((a, l) => a + l.t, 0)) / 60;
+      rs.forEach((r) => Object.keys(all).forEach((k) => Object.assign(all[k], r.seen[k])));
+      const W = {};
+      rs.forEach((r) => r.log.forEach((l) => ((W[l.rm] = W[l.rm] || [0, 0]), W[l.rm][0]++, (W[l.rm][1] += l.win))));
+      for (const k in W)
+        if (W[k][0] > 5 && W[k][1] / W[k][0] < (sk === 'good' ? 0.6 : 0.3))
+          spike = `${k} ${W[k][1]}/${W[k][0]} for ${sk} @ ${df}`;
+      ok(`${sk} @ ${df} gets to the end ${rs.filter((r) => r.done).length}/${rs.length}, picked up ${d.toFixed(1)} times`, rs.every((r) => r.done), CNT.stuckAt || ''); // prettier-ignore
+    }
+    ok('skill pays, and a new player is picked up about once or twice', A.newswim > A.okswim && A.okswim >= A.goodswim && A.newtide < A.newswim && A.newswim > 0.6 && A.newswim < 3.5 && A.goodabyss < A.okabyss); // prettier-ignore
+    ok('nobody and nowhere is a wall', !spike, spike);
+    const st = Array.from({ length: 8 }, (_, i) => hunt('ok', 'swim', i + 1)),
+      T = avg(st, (r) => r.log.reduce((a, l) => a + l.t, 0)) / 60;
+    ok(
+      'about as long as a hunt up the stair',
+      A.tokswim > T * 0.65 && A.tokswim < T * 1.5,
+      `${A.tokswim.toFixed(1)} minutes of fighting to ${T.toFixed(1)}`,
+    );
+    const want = { region: Object.keys(R.REGION), kind: Object.keys(R.KINDS).filter((k) => k !== 'start'), who: ['horse', 'pen', 'house', 'rest'], foe: R.NEWFOLK }, // prettier-ignore
+      miss = Object.entries(want).flatMap(([k, L]) => L.filter((q) => !all[k][q]));
+    ok('every place, kind of place, master and small person is met', !miss.length, miss.join());
+    ok('everything anybody can do happens', ['sank', 'trod', 'flow', 'volley', 'delivered', 'snapped', 'fray', 'moored', 'clank', 'blown', 'backfire', 'gasp', 'splash', 'lean', 'gust', 'land', 'whistled', 'letin', 'letter', 'cue:helper', 'here', 'key'].every((k) => CNT[k]) , ['sank', 'trod', 'flow', 'volley', 'delivered', 'snapped', 'fray', 'moored', 'clank', 'blown', 'backfire', 'gasp', 'splash', 'lean', 'gust', 'land', 'whistled', 'letin', 'letter', 'cue:helper', 'here', 'key'].filter((k) => !CNT[k]).join()); // prettier-ignore
+    const td = [1, 6, 11].map((t) => many('ok', 'swim', 4, { tide: t }));
+    ok(
+      'it can be travelled at any tide',
+      td.flat().every((r) => r.done),
+      td.map((L) => avg(L, (r) => r.tries).toFixed(1)).join(' '),
+    );
+    ok('every blow landed exactly when it said it would', !CNT.LATE, CNT.LATE || '');
+    process.exit(bad ? 1 : 0);
   }
 }
-void hunt;

@@ -354,6 +354,19 @@ export const END = {
   after: (n) =>
     n ? 'It will be in again this evening.' : 'The sea comes in to the shore now, and goes out again. It leaves things.',
 };
+// ------------------------------------------------------------------ and on the stair
+export const LODGING = { name: 'A room to let', gives: 'Heal everything, one art charge', desc: 'There is a house on the landing. It is out of breath.' }; // prettier-ignore
+export const LODGED = [
+  ['She has come up all those stairs, on those knees. “I was passing,” she says.', 'There is an egg. The towel has your name on it. She has guessed at the spelling.'], // prettier-ignore
+  ['You sleep in a bed. You did not know that you folded.', 'In the morning she has turned the card in the window to face the stair, so that you will know where it is.'], // prettier-ignore
+  ['“You will be wanting the back room,” she says. “It is quieter. It only has the one ghost.”', 'It is a very tidy ghost. It has left you half of the blanket.'], // prettier-ignore
+  ['She will not hear of money. You had not thought of money.', 'You do the washing up. Somebody above you is walking up and down, sharpening something. She bangs on the ceiling with a broom.'], // prettier-ignore
+];
+export const POSTED = [
+  ['There is a letter by the pool, under a stone. It is addressed to you, Care Of The Stair.', '“Dear You,” it says. “Elbow. Yours, and so on. P.S. How does one stop?”'], // prettier-ignore
+  ['There is a letter by the pool. It has come up four floors by itself, one step at a time, on a gust.', '“I find I have nothing to report,” it says, for eleven pages.'], // prettier-ignore
+  ['There is a letter by the pool. It has been answered already, by somebody else, in the margins, rather well.', 'You add a line at the bottom, and leave it for whoever is next.'], // prettier-ignore
+];
 // ------------------------------------------------------------------ on the shore, afterwards
 // it comes in every other day. These are read out in order, one a visit
 export const VISITS = [
@@ -380,6 +393,36 @@ export const LEFT = [
   ],
 ];
 
+// what the people who already live there make of it
+for (const [k, L] of Object.entries({
+  reed: [
+    'It asked me if I minded. The sea did. In a hundred years it had not once asked.',
+    'I said that I would think about it. I let it stand there.',
+  ],
+  toad: ['I have found for both of you.', 'You may go. It may miss you. Costs to be shared.'],
+  abbot: ['It knocked. It has been hitting me since I was nine, and this morning it knocked.', '*He is still holding the door.*'],
+  cook: [
+    'It had three bowls. It put the whole beach down each time and picked it up again.',
+    'It wiped the spoon. SOMEBODY brought that up nicely.',
+  ],
+  thread: ['It went out this morning.', '2:It came back.', 'We held the string the whole time, in case. Neither end moved.'],
+  puppet: ['The SEA came! It waved! It is ALL waves!', '2:Yes, dear. Wave back.'],
+  lamp: [
+    'It stopped at the edge of the light, and asked if it was for anybody.',
+    'I said, for whoever is out there. It went out there, to see.',
+  ],
+  moth: [
+    'It cried at the ending. There were rock pools in the front row.',
+    'I have changed the ending. They both go home. It is not the same home. Nobody has noticed. I am a genius.',
+  ],
+  first: [
+    'It came up and stood by the chair. It did not say anything about how long it had been.',
+    '*It pulls at something on the arm of the chair.*',
+    'I said that I had been busy. It said, I know. It said, you look well.',
+  ],
+}))
+  // prettier-ignore
+  if (TALK[k]) TALK[k].on.end.tide = L;
 Object.assign(TALK, {
   horse: {
     here: 'Somebody has arrived, at speed, and is standing very still',
