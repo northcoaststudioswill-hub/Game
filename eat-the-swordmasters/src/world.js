@@ -130,7 +130,7 @@ const waterMat = (kind) =>
         vertexShader: FLAT,
         fragmentShader: `varying vec2 v;uniform float uT,uSurge;uniform vec4 uImp[4];uniform vec3 a,b,c,uFog;float h(vec2 p){return sin(p.x*.55+uT*.5)+sin(p.y*.7-uT*.4+p.x*.2)+sin((p.x+p.y)*.36+uT*.3)+.6*sin(p.x*1.3-p.y*.9+uT*.7);}
 void main(){float e=length(v/vec2(${(ARENA.x + 1.3).toFixed(1)},${(ARENA.z + 1.3).toFixed(1)})),k,l,t,tn,rp=0.;
-for(int i=0;i<4;i++){float A=uT-uImp[i].z,L=length(v-uImp[i].xy)-5.-A*13.;rp+=uImp[i].w*exp(-A*1.3-L*L*.16)*step(A,4.);}
+for(int i=0;i<4;i++){float A=uT-uImp[i].z,L=length(v-uImp[i].xy)-5.-A*13.;rp+=uImp[i].w*exp(-A*1.3-L*L*.45)*step(A,4.);}
 {${WATER[kind]}}vec3 q=mix(c,a,tn);q=mix(q,b,max(t,smoothstep(.3,.36,rp)*step(1.,e)));float an=atan(v.x,v.y),f=1.065+uSurge*(.09+.05*sin(an*23.+uT*2.)+.03*sin(an*41.-uT*3.));q=mix(q,b,smoothstep(f+.03,f-.01,e)*.9);q=mix(q,uFog,smoothstep(18.,52.,length(v)));gl_FragColor=vec4(q,1.);}`,
       }),
   );
@@ -153,7 +153,7 @@ const floorMat = (key, art) =>
         fragmentShader: `varying vec2 v;uniform vec3 a,b,c,d;uniform float uDot,uT,uPh;${GLSL}
 void main(){float e=length(v/vec2(${RX},${RZ}));if(e>1.)discard;float p=0.,s=0.,hl=0.;{${art}}
 vec3 q=mix(a,b,clamp(p,0.,1.));${DOT}q=mix(q,vec3(1.),step(dt,hl*.72)*.5);q*=mix(vec3(1.),d,step(dt,s*.72));q=mix(q,b,step(dt,.42*smoothstep(.62,1.,e)));
-if(uPh>0.){float an=atan(v.x/${RX},v.y/${RZ})*.159155*26.;float w=abs(fract(an)-.5)*2.;q=mix(q,c,step(1.-uPh*(.05+.13*(1.-w)),e));}
+if(uPh>0.){float an=atan(v.x/${RX},v.y/${RZ})*.159155*26.;float w=abs(fract(an)-.5)*2.;q=mix(q,mix(a,c,.34),step(1.-uPh*(.03+.13*(1.-w)),e));}
 q=mix(q,c,smoothstep(.972,.976,e));gl_FragColor=vec4(q,1.);}`,
       }),
   );
@@ -226,30 +226,33 @@ const FG = {
     }
   },
   shell(k, R, a, b) {
-    k.add(
-      poly([
-        [-0.1, -0.1],
-        [0.42, -0.1],
-        [0.34, 0.08],
-        [0.2, 0.05, 0.16, 0.24],
-        [0.06, 0.2, 0.02, 0.5],
-        [-0.1, 0.46],
-      ]),
-      a,
-    );
-    for (let i = 0; i < 4; i++)
+    for (const [x, h, w] of [
+      [0.03, 0.36, 0.05],
+      [0.13, 0.22, 0.042],
+      [0.22, 0.12, 0.036],
+    ]) {
       k.add(
-        ribbon(
-          [
-            [-0.02 + i * 0.09, -0.1],
-            [-0.01 + i * 0.075, 0.12 - i * 0.02],
-            [-0.02 + i * 0.055, 0.4 - i * 0.09],
-          ],
-          0.012,
-        ),
-        b,
-        { p: [0, 0, 0.001] },
+        poly([
+          [-w, 0],
+          [w, 0],
+          [w * 0.86, h],
+          [w * 0.4, h - 0.02],
+          [-w * 0.2, h + 0.012],
+          [-w * 0.86, h - 0.01],
+        ]),
+        a,
+        { p: [x, -0.02, 0] },
       );
+      k.add(
+        poly([
+          [0, 0],
+          [0.034, 0.03, 0, 0.105],
+          [-0.034, 0.03, 0, 0],
+        ]),
+        0xffc400,
+        { p: [x, h - 0.005, 0], sway: 6, base: h, ph: x * 40 },
+      );
+    }
   },
   ladle(k, R, a, b) {
     for (const [x, h, r, l] of [
@@ -273,30 +276,43 @@ const FG = {
     }
   },
   thread(k, R, a, b) {
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 3; i++)
       k.add(
         ribbon(
           [
-            [-0.05, 0.62 - i * 0.07],
-            [0.14 + i * 0.02, 0.3 - i * 0.05],
-            [0.5 - i * 0.045, -0.06],
+            [-0.05, 0.6 - i * 0.13],
+            [0.13, 0.27 - i * 0.07],
+            [0.44 - i * 0.1, -0.06],
           ],
-          0.011,
+          0.013,
         ),
-        i % 2 ? b : a,
+        i === 1 ? b : a,
         { sway: 0.4, base: 0, ph: 60 + i },
       );
     k.add(
       poly([
-        [0, 0.44],
-        [0.075, 0.36, 0.06, 0.24],
-        [0.04, 0.14, 0, 0.12],
-        [-0.05, 0.14, -0.07, 0.24],
-        [-0.075, 0.36, 0, 0.44],
+        [0, 0.3],
+        [0.075, 0.22, 0.06, 0.1],
+        [0.04, 0, 0, -0.02],
+        [-0.04, 0, -0.06, 0.1],
+        [-0.075, 0.22, 0, 0.3],
       ]),
       a,
-      { p: [0.13, -0.08, 0.001], r: [0, 0, 0.35] },
+      { p: [0.12, 0.04, 0.001], r: [0, 0, 0.35] },
     );
+    for (let i = 0; i < 3; i++)
+      k.add(
+        ribbon(
+          [
+            [-0.055, 0],
+            [0, -0.012],
+            [0.055, 0],
+          ],
+          0.01,
+        ),
+        b,
+        { p: [0.105 - i * 0.022, 0.1 + i * 0.07, 0.002], r: [0, 0, 0.35] },
+      );
   },
   lamp(k, R, a, b) {
     k.add(

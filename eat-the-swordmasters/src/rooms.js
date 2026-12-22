@@ -712,7 +712,7 @@ const ABBEY = [
     water: 1,
     floor:
       SCALE +
-      `p*=.75;vec2 c=rot(v-vec2(2.,.6),.12)*vec2(1.,1.25);float r=length(c),a=atan(c.x,c.y)/TA;float m=F(r-5.4)*(1.-L(r-1.5,.09))*(1.-L(r-3.6,.09))*step(.55/max(r,.1)*.16,abs(fract(a*12.)-.5)*1.);hl=m*.7;`,
+      `p*=.75;vec2 c=rot(v-vec2(2.,.6),.12)*vec2(1.,1.25);float r=length(c),a=atan(c.x,c.y)/TA;float m=F(r-5.4)*(1.-L(r-1.5,.09))*(1.-L(r-3.6,.09))*step(.55/max(r,.1)*.16,abs(fract(a*12.)-.5)*1.);hl=m*.55;`,
     build(k, f, R, P, W) {
       stairway(f, -23, 0, -54, 3.1, mix(P.fog, P.prop, 0.2), mix(P.fog, P.prop, 0.3), 4);
       for (let i = 0; i < 7; i++) {
@@ -1336,7 +1336,7 @@ const DEEP = [
     fg: 'lamp',
     sun: [10, 10, 5],
     water: 3,
-    floor: `p=L(fract(v.y*.62+.2*sin(v.x*.7+floor(v.y*.62)))-.5,.025)*step(.3,fract(v.x*.11+floor(v.y*.62)*.37));float x=v.x+.045*v.y*v.y-1.2;s=.75*step(.7,fract(x*.27))*smoothstep(9.,5.,abs(v.x-1.))*step(v.y,4.4-abs(v.x)*.2);`,
+    floor: `p=L(fract(v.y*.62+.2*sin(v.x*.7+floor(v.y*.62)))-.5,.025)*step(.3,fract(v.x*.11+floor(v.y*.62)*.37));float x=v.x+.045*v.y*v.y-1.2;s=.5*step(.7,fract(x*.27))*smoothstep(9.,5.,abs(v.x-1.))*step(v.y,4.4-abs(v.x)*.2);`,
     build(k, f, R, P, W) {
       stairway(f, -20, 0, -54, 3.9, mix(P.fog, P.wave, 0.4), mix(P.fog, P.wave, 0.65), 2);
       hills(f, R, -46, 5, mix(P.fog, P.prop, 0.4), 12);

@@ -1191,6 +1191,7 @@ function onEvent(v) {
       I.rumble(1, 0.4, 160);
       break;
     case 'glint': {
+      if (!e.atk) break; // cut short in the same step it began
       A.play(v.red ? 'red' : 'glint');
       const s = e.atk.s,
         q = s.echo ? [e.ex, e.ez] : [e.x, e.z];
@@ -1630,7 +1631,10 @@ function camera(dt) {
   cam.position.x += (Math.random() - 0.5) * q;
   cam.position.y += (Math.random() - 0.5) * q;
   cam.lookAt(cl.x + kick.x, cl.y, cl.z + kick.z);
-  if (cine && cine.k === 'scene' && (panel === 'cards' || panel === 'ending')) cam.rotateX(-0.075); // leave room for the words
+  // tip down so the picture sits above the words
+  const low = innerHeight < 480;
+  if (cine && cine.k === 'scene' && (panel === 'cards' || panel === 'ending')) cam.rotateX(low ? -0.12 : -0.075);
+  if (cine && cine.k === 'kneel' && panel && low) cam.rotateX(-0.1);
 }
 const orbM = (() => {
   const g = new THREE.SphereGeometry(0.32, 12, 10);
@@ -2203,21 +2207,27 @@ self0();
 function self0() {
   resize();
   title();
-  /* draw every effect once out of sight, so nothing compiles mid-fight */ fx.mark(
-    { t: 'arc', x: 0, z: 0, r: 1, a: 1, a0: 0 },
-    false,
-    1,
-    -1,
-  ).position.y = -60;
+  // Draw every effect once out of sight, so nothing compiles mid-fight. The originals are kept for good:
+  // three.js throws a program away with its last material, and would compile it again on the next cut.
+  fx.mark({ t: 'arc', x: 0, z: 0, r: 1, a: 1, a0: 0 }, false, 1, -1).position.y = -60;
   fx.slash(0, -60, 0, 0, 1, 1, 1, 0xffffff);
+  fx.pierce(0, -60, 0, 0, 1, 0xffffff);
   fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2, -60);
   fx.star(0, -60, 0, 1, 0xffffff, 0, 1, cam);
-  {
-    const o = orbM(1);
+  const keep = [
+    orbM(1),
+    orbM(0),
+    new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })),
+  ];
+  for (const s of stars) keep.push(s.m.clone());
+  for (const o of keep) {
     o.position.y = -60;
+    o.visible = true;
+    o.traverse((q) => (q.frustumCulled = false));
     scene.add(o);
-    later(() => scene.remove(o), 200);
   }
+  for (const L of [fx.marks, fx.sl, fx.rg, fx.stars]) keep.push(...L.splice(0));
+  later(() => keep.forEach((o) => (o.visible = false)), 200);
   last = performance.now();
   requestAnimationFrame(frame);
 }
@@ -2269,6 +2279,7 @@ window.__ets = {
   endIntro,
   step,
   stage,
+  world,
   climb,
   toTitle,
   ending,
