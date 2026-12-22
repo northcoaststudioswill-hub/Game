@@ -16,6 +16,7 @@ import { Frame, DIR } from './frame.js';
 import { batch, unbatch, install } from './batch.js';
 import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
+import { Wet } from './slime.js';
 import { Payoff } from './payoff.js';
 import * as B from './babble.js';
 import { dress } from './grow.js';
@@ -129,6 +130,15 @@ const pay = new Payoff({
   slow: (v, t) => ((slow = v), (slowT = t)),
   proj: (x, y, z) => proj(x, y, z),
   float: (...a) => float(...a),
+});
+// what you leave on the floor, on them and on the glass (slime.js)
+const wet = new Wet({
+  scene,
+  you: () => you,
+  rig: (e) => rigs.get(e.id),
+  sim: () => sim,
+  still,
+  ink: (k) => INKCOL[k] ?? 0xff3b2f,
 });
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
@@ -363,6 +373,7 @@ function load() {
 }
 function wipeRigs() {
   pay.clear();
+  wet.clear();
   stage.stop();
   depths.undress();
   X.clear();
@@ -1909,6 +1920,7 @@ function onEvent(v) {
   FF.event(v, sim);
   jolt(v);
   if (!shore.on) pay.event(v);
+  wet.event(v);
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
@@ -2645,6 +2657,7 @@ function draw(dt) {
     flash: p.gone > 0.03 ? 0.55 : p.frenzy > 0 ? 0.25 + 0.2 * Math.sin(clock * 14) : 0,
     y: p.y || 0,
     low: 0,
+    sag: run && !stage.on ? clamp(0.75 - (p.hp / p.max) * 1.5, 0, 0.6) : 0, // you hang when there is not much of you left
   });
   if (stage.on) {
     stage.update(dt);
@@ -2822,6 +2835,8 @@ function draw(dt) {
   for (const e of sim.enemies)
     if (e.k === 'clam' && e.y < -0.8 && Math.random() < 0.7)
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
+  wet.mouth(dt);
+  wet.update(dt, { on: !stage.on && (mode === 'shore' || !!run), foes: sim.enemies });
   drawBond(dt);
   depths.draw(dt, clock);
   field(dt);

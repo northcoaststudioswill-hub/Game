@@ -436,6 +436,7 @@ export class World {
     LIFE.uSky.value.set(P.fog);
     G.uShCol.value.set(P.sh);
     G.uOut.value.set(P.out);
+    G.uUnder.value.set(P.floor);
     this.scene.background = C(P.fog);
     this.phaseTo = WPH.value = 0;
     FLOCK.uFly.value = 99;

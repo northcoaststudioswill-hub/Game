@@ -15,6 +15,8 @@ export const G = {
   uT: { value: 0 },
   uShCol: { value: C(0x1a1030) },
   uOut: { value: C(0x160c26) },
+  uGoo: { value: C(0x8a3cf0) }, // your own colour, where some of you has been left on somebody
+  uUnder: { value: C(0xfff0c9) }, // the floor's own colour: what mostly shows through anything see-through
   // a frame in one ink: everything with a body goes to this colour by this much (payoff.js, for a tenth of a second at most)
   uSil: { value: new THREE.Vector4(0, 0, 0, 0) },
   // two places the big bodies open up in dots, so whoever is behind them can be seen: x, y, depth, radius
