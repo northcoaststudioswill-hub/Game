@@ -505,7 +505,7 @@
     { card: 'MONDAY  \u00b7  5:40 PM  \u00b7  CANAL STREET', at: [13.6, 2.6, 10.4], look: [-8, 1.5, 6], to: [11.8, 2.8, 9.6], fov: 46, lines: [
       ['vo', 'Monday. The city went back to work as if nothing had happened. That\'s what cities are for.'],
       ['vo', 'Josie slept through most of the day in my chair, with her shoes on, the way she did when she was nine.']] },
-    { at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38, lines: [
+    { at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38, lines: [
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
     { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
@@ -1297,7 +1297,7 @@
   /* the end of each night: a few shots, what it cost, and a line toward tomorrow; then the card */
   function closing(id, then) { fade(false); SC.cine(id, then); }
   SC.cineDef('sat.end', () => ({ title: 'Saturday: the end of the night', music: 'street', shots: [
-    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-10.8, 1.85, 13.8], look: [-15.2, 1.4, 7.9], to: [-11.6, 1.8, 13.0], fov: 38, lines: [
+    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-9.6, 1.85, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.8, 10.6], fov: 38, lines: [
       ['vo', 'Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.'],
       ['vo', 'Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie\'s, written in by hand.']] },
     { at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.4, 2.6, 9.0], fov: 46, lines: [
@@ -2012,7 +2012,7 @@
     return ['THURSDAY\'S DONE. ON TO FRIDAY FROM THE PAUSE MENU.', null];
   }
   SC.cineDef('thu.open', () => ({ title: 'Thursday: the cold open', music: 'still', shots: [
-    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38,
+    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38,
       setup: () => { pl.place(-6.4, 0, 10.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'Thursday. Trial day. I used to sleep badly the night before a trial, then walk in at nine and win. I hadn\'t slept since Friday. I liked my chances.'],
       ['vo', 'Mrs. Calder\'s court would sit at midnight. A lawyer needs three things: a witness, an exhibit, and the nerve to stand up when nobody wants him to.']] },
