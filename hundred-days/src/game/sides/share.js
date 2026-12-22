@@ -34,7 +34,7 @@ export const SHARE_BEATS = [
   },
   /* ---------------------------------------------------------- job: reading people */
   {
-    id: 's_look', day: 40, main: true, until: 49, after: ['s_bell'], when: share, who: 'corra', spot: 'crates', hours: [6.5, 21], label: 'Who’s not saying?',
+    id: 's_look', day: 40, eve: true, until: 49, after: ['s_bell'], when: share, who: 'corra', spot: 'crates', hours: [6.5, 21], label: 'Who’s not saying?',
     goal: 'Somebody at the crates is short, and won’t say so. Corra says it takes one to know one. By the north street.',
     scene: [
       ['corra', 'There’s three of them come and sat here since the bell. They all say they’re fine. Two of them are. I’ve half a turn in this jar and I’m not giving it to somebody who’ll be polite about it. You look. They’ve got used to me looking.'],
@@ -56,7 +56,7 @@ export const SHARE_BEATS = [
   },
   /* ---------------------------------------------------------- job: winding */
   {
-    id: 's_turn', day: 50, main: true, until: 59, when: share, who: (S, C) => C.firstOf('dmitri', 'ulric', 'corra'), spot: 'stools:2', hours: [6.5, 19.5], label: 'Is it always one person turning?',
+    id: 's_turn', day: 50, eve: true, until: 59, when: share, who: (S, C) => C.firstOf('dmitri', 'ulric', 'corra'), spot: 'stools:2', hours: [6.5, 19.5], label: 'Is it always one person turning?',
     goal: 'The same share for everyone, and one tired keeper on the crank to make it. They’d like a hand at the stools.',
     scene: [
       [null, 'It struck me that we all get the same out, and one poor soul puts it all in. That’s not equal. That’s just having a poor soul. So we’re taking turns. It’s your turn. It’s everyone’s. Get hold.', 'Take hold'],
@@ -70,9 +70,8 @@ export const SHARE_BEATS = [
     id: 's_store', day: 50, main: true, until: 59, when: (S, C) => share(S) && alive(C, 'odile'), who: 'ulric', spot: 'records:2', hours: [6.5, 19], label: 'You’ve found something in the sum',
     goal: 'Ulric’s jars come out even, and his people don’t. They’re at the Hall of Records.',
     scene: [
-      ['ulric', 'Eleven people drew a full share this morning and had run down by two. It isn’t leaks. I asked one what they’d done with it. They said that they’d sold it. I said, to whom? They said, “Somebody very fair. Weighs it to the grain.”', 'Odile Ember.'],
-      ['ulric', 'There’s a store behind the market stalls. There are people on the door. I’ve been as far as the corner, twice, and had to go home and lie down.', 'Go round there'],
-      ['-', 'It’s a neat green door. There are two large people on either side of it, who look at your bag, and at what’s on your back, and move so as to be exactly in the way. “Trade only,” one says.'],
+      ['ulric', 'Eleven people drew a full share this morning and had run down by two. It isn’t leaks. I asked one what they’d done with it. They said that they’d sold it. I said, to whom? They said, “Somebody very fair.” There’s a store, behind the market stalls. I’ve been as far as the corner, twice.', 'Go round there'],
+      ['-', 'It’s a neat green door. There are two large people beside it, who move so as to be exactly in the way. “Trade only,” one says.'],
       { choose: [
         ['Hold the key low. “I’ve a delivery for Odile.”', [['-', 'They think about it. You can see it going round. “What sort?” “The sort you sign for.” And it turns out that nobody has ever got into trouble for letting the post through.']], { storeBy: 'post' }, { stand: { share: 1 } }],
         ['Draw it. “Open the door.”', [{ fight: { foes: [{ kind: 'hired', n: 2 }], place: 'board:2', can: { spare: true, yield: true, flee: true } },
@@ -80,10 +79,9 @@ export const SHARE_BEATS = [
           lost: [['-', 'They’re quite careful with you. They put you down on a sack. When you’ve got your wind back, the green door’s open, and Odile Ember is standing in it with her arms folded.'], { set: { storeBy: 'sack' } }],
           talk: [['-', 'They look at it. They look at each other. “It’s only by the hour,” one says, and holds the door for you.'], { set: { storeBy: 'key' } }] }]],
       ] },
-      ['-', 'Inside it’s shelves. It’s jars, on shelves, each with a ticket: a name, and a weight, and what was paid. There must be two hundred turns in here.', '…'],
-      ['odile', 'Don’t touch that. …Well, go on. Say it.', 'You’re buying their wind.'],
-      ['odile', 'I’m buying it off people who’d sell it to somebody worse. I know who’s in debt. I’ve got it written down. Three pence, for a day of your life, and they’d take two. So I pay four, and I write the name on it, and I put it where they can’t get at it. When they’re on their knees I go round, and leave it on the step.', 'And who told you that you could?'],
-      ['odile', 'Nobody! Nobody tells anybody anything! You gave them all the same and went home and called it finished. Same’s not finished. Same’s where you start. …Your lot can’t see who’s going under. I can. They come to me to do it.'],
+      ['-', 'Inside it’s jars, on shelves, each with a ticket: a name, a weight, and what was paid. Two hundred turns. And Odile Ember, with folded arms.', 'You’re buying their wind.'],
+      ['odile', 'Off people who’d sell it to somebody worse. They’d take two pence for a day of their life. So I pay four, and write the name on it, and when they’re on their knees I go round, and leave it on the step.', 'Who told you that you could?'],
+      ['odile', 'Nobody! You gave them all the same and went home and called it finished. Same’s not finished. Same’s where you START. Your lot can’t see who’s going under. I can. They come to me to do it.'],
       { choose: [
         ['Open the store. Give it all back today.', [['odile', 'They’ll be back here with it by Friday. …They will, you know. Take it. Take the tickets off first. They needn’t all know who else.']], { store: 'open' }, { stand: { share: 2 }, trust: { odile: -1 } }],
         ['Come and do it with us. In the daylight.', [['odile', 'With him? With the ledger? He doesn’t put a column for “too proud”. I’ve got a column for that. …He could use my column.', 'He’d be delighted.'], ['odile', 'He’ll dispute it. Good. I haven’t had a proper dispute since the bridge went up.']], { store: 'joined' }, { stand: { share: 2, watch: 1 }, trust: { odile: 3, ulric: 1 } }],
@@ -137,7 +135,7 @@ export const SHARE_BEATS = [
   },
   /* ---------------------------------------------------------- what only the Low Water knows */
   {
-    id: 's_pass', day: 60, main: true, until: 74, after: ['s_crumb'], when: (S, C) => share(S) && down(S) && S.crumb !== 'cut' && alive(C, 'nettle'), who: 'nettle', spot: 'quay:0', cast: { marrow: 'quay:1' }, hours: [6, 21], label: 'What do you do when there’s none?',
+    id: 's_pass', day: 70, main: true, until: 74, when: (S, C) => share(S) && down(S) && S.crumb !== 'cut' && alive(C, 'nettle'), who: 'nettle', spot: 'quay:0', cast: { marrow: 'quay:1' }, hours: [6, 21], label: 'What do you do when there’s none?',
     goal: 'Nettle Achterby says there’s a size of share under the smallest, and that they’ve lived on it. The Fish Quay, over the canal.',
     scene: [
       ['nettle', 'None? We’ve had none. The winter the pipe froze. Sit down. No, properly. Give me your hand.', 'What did you do?'],

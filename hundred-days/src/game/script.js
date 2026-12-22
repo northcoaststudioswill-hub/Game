@@ -445,7 +445,7 @@ export const BEATS = [
 
   /* ------------------------------------------------------------ IV. Halfway */
   {
-    id: 'beacons', day: 40, eve: true, until: 49, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
+    id: 'beacons', day: 60, eve: true, until: 69, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
     goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
     scene: [
       ['rosamund', 'North street’s shut. I’ve put a rope across it. It’s too dark to walk down, and you can’t see to mend a lamp when there’s no lamp to see by.', 'And the roofs?'],
@@ -457,8 +457,7 @@ export const BEATS = [
     id: 'drawing', day: 40, main: true, until: 49, who: 'hollis', spot: 'records:1', hours: [6, 18], label: 'I came at once',
     goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
     scene: [
-      (S, C) => ['hollis', `It’s the old drawings! ${C.G.quest.given.includes('drawings') || C.G.quest.have.includes('drawings') ? 'My other copy. I always make two, in case somebody nice asks for one. ' : ''}Look. No, the other way up. Here’s the crank, here’s the shaft, here’s the Heartwell. And here, where the one joins on to the other…`, 'There’s nothing there.'],
-      ['hollis', 'There’s nothing there! It’s been scraped out. So I went and looked at the real one. I crawled underneath. I’m not built for underneath. Courier, the winding shaft stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
+      ['hollis', 'It’s the old drawings! Look. No, the other way up. Here’s the crank, here’s the shaft. And here, where the one joins on to the other: nothing! It’s been scraped out. So I crawled underneath and looked at the real one. Courier, it stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
       ['hollis', 'Every tenth day, for as long as anybody can remember, they’ve been turning a handle in the air. I wanted to tell somebody. And then I wanted very much not to. …Nobody’s been behind that ring but Brann.'],
     ],
   },
@@ -469,15 +468,8 @@ export const BEATS = [
       ['-', 'He puts the file down very carefully, as if it might go off.', 'Wait'],
       ['brann', 'Who’s been under there?', 'Did you know, Brann?'],
       ['brann', 'It’s old work. Old work’s full of gaps. I’m busy, courier.', 'Your bench is empty.'],
-      ['brann', '…Kesh was the keeper. You ask Kesh.'],
-    ],
-  },
-  {
-    id: 'notyet', day: 40, eve: true, until: 49, after: ['evasion'], who: 'kesh', spot: 'benches', hours: [12, 21.5], label: 'Brann says to ask you',
-    goal: 'Kesh is by the benches, with a parcel they haven’t opened.',
-    scene: [
-      ['kesh', 'Does he? …I’ve had this on my knee eleven times. Quill’s keeping a tally.', 'You know what it says.'],
-      ['kesh', 'I know who sent it, and I know when, and I can count. Come on the fiftieth. I’ll have my good glasses, and I’ll have worked myself up to it.'],
+      ['brann', '…Kesh was the keeper. You ask Kesh.', 'Ask Kesh'],
+      ['-', 'Kesh is on a bench across the way, with a parcel they haven’t opened. They’ve heard. “Not today,” says Kesh. “I know who sent it, and I can count. Come on the fiftieth. I’ll have my good glasses, and I’ll have worked myself up to it.”'],
     ],
   },
   {

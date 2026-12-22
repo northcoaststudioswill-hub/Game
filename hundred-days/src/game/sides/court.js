@@ -2,7 +2,7 @@
  * Days 1 to 30, and the promise made twice: how the three sides ask for her, the council and what follows it, and what
  * happens to somebody who has said yes in more than one room.
  */
-import { FACE, SIDES, SIDE_NAME, all3, down } from './nodes.js';
+import { FACE, SIDES, SIDE_NAME, all3 } from './nodes.js';
 
 const promised = (S, but) => SIDES.filter((s) => S.promised[s] && s !== but);
 /** The end of a pitch: yes, not yet, no. */
@@ -39,12 +39,10 @@ export const COURT_BEATS = [
     id: 'hearCasimir', day: 22, main: true, until: 29, who: 'casimir', spot: 'records:0', cast: { vesna: 'records:1' }, hours: [6, 20], label: 'You wanted a word?',
     goal: 'Casimir and the Watch would like a word, before the council sits. The Hall of Records.',
     scene: [
-      ['casimir', 'You’d like to know what sort of person writes a list.', 'I would, rather.'],
-      ['casimir', 'When I was nine there was a rumour that the stools were closing. Everybody came. Nobody pushed; people never believe that. There were simply too many people being polite in one place. Nineteen of them didn’t get up.', 'And a list stops that.'],
-      ['casimir', 'A list means you know, when you wake, whether to come. The Mender first. The Watch. Whoever keeps the pipes from freezing. After that, as far as it goes. It’s cruel, and it’s quiet, and nobody is trodden on.', 'And past where it goes?'],
+      ['casimir', 'When I was nine there was a rumour that the stools were closing. Everybody came. Nobody pushed; people never believe that. Nineteen of them didn’t get up.', 'And a list stops that.'],
+      ['casimir', 'With a list you know, when you wake, whether to come. The Mender first. The Watch. After that, as far as it goes. It’s cruel, and it’s quiet, and nobody is trodden on.', 'And past where it goes?'],
       ['casimir', '…There’s a ruled line. I’ve been trying to think of another word for it.'],
-      ['vesna', 'I’ll tell you what I think, since he won’t. I think it ought to be the same for everybody. I’ve said so. And he said, who holds the door, while they’re all being the same? And that’s me. It’s always going to be me. So I’d like there to be a door.', 'What do you want from the Post?'],
-      ['vesna', 'You know where everyone lives, and they open to you. I’d like the bad news to come from somebody they’d ask in.'],
+      ['vesna', 'I think it ought to be the same for everybody. I’ve said so. He said, and who holds the door, while they’re all being the same? That’s me. It’s always going to be me. …They open to you, courier. I’d like the bad news to come from somebody they’d ask in.'],
       ANSWER('watch', [['vesna', 'Right. …Right. Good. I’d got ready for no. I’d polished it and everything.']], [['casimir', 'That’s fair. I should only like you to know that the thirtieth will come. They do.']], [['vesna', 'Fair enough. I’d not want to be with us either, some mornings.']]),
     ],
   },
@@ -52,11 +50,9 @@ export const COURT_BEATS = [
     id: 'hearUlric', day: 22, main: true, until: 29, who: 'ulric', spot: 'benches', cast: { corra: 'benches:1', dmitri: 'benches:2' }, hours: [6.5, 20], label: 'You wanted a word?',
     goal: 'Ulric Voss would like a word before the council sits, by the benches. They’ve brought two chairs and a number.',
     scene: [
-      ['ulric', 'I’ve done the sum on all three. They’re all correct. I can’t tell you which is best. I can tell you how each of them fails.', 'Go on.'],
+      ['ulric', 'I’ve done the sum on all three. I can’t tell you which is best. I can tell you how each of them fails.', 'Go on.'],
       ['ulric', 'The List fails whoever’s below the line, at once, and nobody else till the end. Need fails Fen. The same for everyone fails everyone, a little sooner each day.', 'That’s not much of a pitch.'],
       ['ulric', 'No. But it’s the only one of the three I could read out to the person it was about. I tried it on the others. I tried it in a mirror.', '…'],
-      ['corra', 'I’m not on the List. I’ll save you looking.', '…'],
-      (S) => (down(S) ? ['-', 'There’s a bowl on the bench between them, with a Low Water glaze. It’s going round. Nobody has said what it’s for. When it gets to you it’s still warm.', 'Pass it on'] : null),
       ['ulric', 'I can count it. I can’t carry it. And people don’t like being told they’re equal by somebody with a ledger. They’d take it from the Post.'],
       ANSWER('share', [['corra', 'You’re sure? You’ll get what I get. You’ve not seen what I get.', '…'], ['ulric', 'Thank you. I’ve entered you as “one”. It’s what everybody’s entered as.']], [['ulric', 'Eight days. I’ll put a query. I don’t mind a query. It’s an honest sort of mark.']], [['ulric', 'I see. I’d hoped the mirror was wrong.']]),
     ],
@@ -67,7 +63,6 @@ export const COURT_BEATS = [
     scene: [
       ['fen', 'Shares! Lists! I’ve got somebody in there whose spring holds two hours, and somebody out here with a spring like a bridge, and they’d like me to give them both the same.', 'What would you do?'],
       ['fen', 'Give me the tap. I’ll put the wind where it’s running out. That’s all mending is. Nobody stops. Not one.', 'And when there are two of them, and one turn?'],
-      ['-', 'Fen wipes one hand, and then the other, and then the first one again.', 'Wait'],
       ['fen', 'Then I pick. Somebody’s going to be picking, courier, whichever way you vote. I’d just like it to be somebody who’s looking at them.', '…'],
       ['fen', 'And then I’d like to stop picking. There’s a thing out there the size of a house that isn’t well, and everyone’s arguing over how to share out the cough. Nobody’s had the lid off. I want the lid off.'],
       ANSWER('mend', [['fen', 'You are? Good. Hold this. No, that’s a foot. Hold it higher.']], [['fen', 'The thirtieth. Fine. People do keep breaking before the thirtieth, but fine.']], [['fen', 'Right. Well. The door’s open anyway. It’s that sort of door.']]),

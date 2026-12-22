@@ -38,7 +38,6 @@ export const LOW_BEATS = [
       ['vesna', 'Which bridge? …Oh. That’s on the third hook. I dust it.', 'Do you know what it’s for?'],
       ['vesna', 'It came with the building. There’s an order in a frame. “West bridge to be raised until tempers cool.” Signed by the Assessor. The old one. Nobody’s ever reported the tempers.', 'There are sixty-one people over there.'],
       ['-', 'Vesna Hask doesn’t move at all, for a while. It’s the kind of standing still that’s done with the whole back.', 'Wait'],
-      ['vesna', 'I’ve got a map in there. I count windows off it. It stops at the canal. I thought that was where it stopped.'],
       { choose: [
         ['Give me the key, Vesna.', [['vesna', 'It isn’t mine to give. It’s an order. …It isn’t anybody’s, is it? He’s been dead twenty years. Here. It’s clean. I’ll say that for me.']], { bridgeBy: 'post' }, { trust: { vesna: 1 } }],
         ['Come and turn it with me.', [['vesna', 'In the uniform? …No. You’re right. It ought to be in the uniform. I’ll be along. You start; I’ll be the one behind you trying to look as if I’d given an order.']], { bridgeBy: 'watch' }, { trust: { vesna: 2 } }],
@@ -60,8 +59,7 @@ export const LOW_BEATS = [
     id: 'crossing', day: 14, main: true, until: LAST, after: ['lower'], when: down, who: 'marrow', spot: 'footing:0', cast: { jory: 'footing:1' }, hours: [5.5, 21.8], label: 'I’m sorry it took so long',
     goal: 'Nobody has set foot on the bridge yet. There’s somebody standing at the other end of it. Go across.',
     scene: [
-      ['marrow', 'What did?', 'The bridge.'],
-      ['marrow', 'That. Well. It went down nicely. I was more worried about the noise. …You walked on it, you know. You’re the first. Jory’s been going to be first for eleven years and now look.', '…'],
+      ['marrow', 'It went down nicely. I was more worried about the noise. …You walked on it, you know. You’re the first. Jory’s been going to be first for eleven years and now look.', '…'],
       ['jory', 'I don’t mind! I’m second! I’m going to be second in a MINUTE. I’m just getting ready.', '…'],
       ['marrow', 'Tench. I raised it. I may as well say so before anybody else does. I was nineteen, and they said a week.', 'How have you lived?'],
       ['marrow', 'There’s a pipe. Under the cut. Comes from your side. It’s what’s left over, when you’ve all been wound: the bit that leaks. Four parts in a hundred, your Records man would say, if he knew. We get a quarter turn a day each out of it. Mostly.', 'Sixty-one people? On a quarter turn?'],
@@ -77,7 +75,7 @@ export const LOW_BEATS = [
       ['-', 'It’s been painted, and painted over, and painted again a good many times. <b>IF YOU ARE SHORT SAY SO. IF YOU ARE NOT, HUSH AND PASS IT.</b>', 'And that works?'],
       ['nettle', 'No. It’s dreadful. You’ve got to stand up, in front of everyone you know, and say it. “I’m short.” Grown people cry. I’ve seen Osric Thole go round the block four times. And then you say it, and somebody passes you the bowl, and that’s that. You’d be amazed what you can live on, if nobody’s pretending.', '…'],
       ['dob', 'We tried a list, once. The one who wrote it was top.', '…'],
-      ['nettle', 'And then we tried the same for everybody, and the big ones fell over. So. What do you do, your side?'],
+      ['nettle', 'So. What do you do, your side?'],
       { choose: [
         [(S) => (S.policy ? 'We had a vote.' : 'We’re going to have a vote.'), [['nettle', 'On what? …On WHO? Oh, my love. Sit down. Eat something.']], { tally: 'ate' }, { trust: { nettle: 1 }, stand: { share: 1 } }],
         ['Mostly we say we’re fine.', [['nettle', 'All of you? At the same time? …That must be exhausting.']], { tally: 'ate' }, { trust: { nettle: 2 }, stand: { share: 1 } }],
@@ -87,7 +85,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'nineteen', day: 22, eve: true, until: LAST, after: ['tally'], when: down, who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'Your clocks have stopped',
+    id: 'nineteen', day: 50, eve: true, until: LAST, after: ['tally'], when: down, who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'Your clocks have stopped',
     goal: 'There’s a chapel at the top of the Low Water, at the end of Wash Lane, with nineteen clocks on the front. All of them have stopped.',
     scene: [
       ['mina', 'They haven’t stopped, dear. I stopped them. Ten past four. It’s when it was over.', 'When what was over?'],
@@ -104,7 +102,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'column', day: 40, eve: true, until: 59, after: ['tally'], when: down, who: 'ulric', spot: 'records:2', hours: [7, 20.5], label: 'Your sum stops at the canal',
+    id: 'column', day: 50, eve: true, until: 69, after: ['tally'], when: down, who: 'ulric', spot: 'records:2', hours: [7, 20.5], label: 'Your sum stops at the canal',
     goal: 'Ulric Voss’s sum has never counted the people of the Low Water. They’re at the Hall of Records. Have it out with them.',
     scene: [
       ['ulric', 'It does. I had been wondering when you’d say so. I’ve been wondering since the bridge came down. I had rather hoped you’d shout.', 'Sixty-one people, Ulric.'],
@@ -119,7 +117,7 @@ export const LOW_BEATS = [
     miss: { low: 'apart' },
   },
   {
-    id: 'edge', day: 40, eve: true, until: 59, after: ['nineteen'], when: (S) => down(S) && !!S.nineteen, who: 'casimir', spot: 'canal:1', hours: [8, 19.5], label: 'Are you going over, my lord?',
+    id: 'edge', day: 60, eve: true, until: 69, after: ['nineteen'], when: (S) => down(S) && !!S.nineteen, who: 'casimir', spot: 'canal:1', hours: [8, 19.5], label: 'Are you going over, my lord?',
     goal: 'Casimir Vantreuil has been standing at the end of the west street since the morning, looking at the bridge.',
     scene: [
       ['casimir', 'I’m admiring the engineering.', 'You’ve been admiring it for three hours.'],
@@ -132,7 +130,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'saying', day: 40, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'walk', who: 'casimir', spot: 'chapel:1', cast: { mina: 'chapel:0' }, hours: [6.5, 21], label: 'I’m here',
+    id: 'saying', day: 60, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'walk', who: 'casimir', spot: 'chapel:1', cast: { mina: 'chapel:0' }, hours: [6.5, 21], label: 'I’m here',
     goal: 'Casimir has got as far as the Chapel of All Hours, at the end of Wash Lane. Go and stand with him.',
     scene: [
       ['mina', 'You’ll be the boy.', '…'],
@@ -147,7 +145,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'sent', day: 40, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'letter', who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'A letter, from over the bridge',
+    id: 'sent', day: 60, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'letter', who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'A letter, from over the bridge',
     goal: 'Take Casimir’s letter to Mina Sexton, at the Chapel of All Hours, at the end of Wash Lane.',
     scene: [
       { do: 'give' },
@@ -159,7 +157,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'moving', day: 90, main: true, until: 98, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
+    id: 'moving', day: 90, eve: true, until: 98, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
     goal: 'There are people on the west bridge with chairs on their heads. Marrow Tench is at the far end, directing.',
     scene: [
       (S) => ['marrow', { asking: 'Chairs. Your lot asked. Stood up on the plaza, at noon, some tall fellow with a ledger, and said, “We’re rather short of people.” So. We’re not short of people. We’re bringing them.', book: 'Chairs. If it’s the last ten days we’re not spending it looking at you through a window. We’re in the book now. We may as well be in the room.', apart: 'Chairs. Nobody asked us. I know. We’ve decided not to mind. Somebody’s got to go first, and it’s usually whoever’s got furthest to come.' }[S.low || 'apart'], 'The whole quarter?'],

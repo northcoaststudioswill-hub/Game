@@ -23,13 +23,13 @@ export const NONE_BEATS = [
         ['Put four.', [['ulric', 'Yes. They’d know if it weren’t. …I shall put it on one side of the paper. On the other I’ll put the three hundred and eighty.']], { post2: 'true' }, { stand: { share: 1, mend: 1 }, trust: { ulric: 2 } }],
         ['Put “go to bed”.', [['ulric', 'That’s not a figure. …It’s an answer, though, isn’t it? I’ll put it down. I’ll put it down in ink.']], { post2: 'kind' }, { stand: { share: 1, mend: 1 }, trust: { fen: 2 } }],
       ] },
-    ]],
+    ], { day: 50 }],
     ['vesna', 'watch', 'From the Records', [
       { do: 'give' },
       ['vesna', 'It’s a table of how many people have been hurt at the stools. By week. It’s all noughts. They’ve ruled a line under it, and they’ve written, “Well stood.”', '…'],
       ['vesna', 'Nobody’s ever sent me a nought before. …It’s a funny thing, courier. We’re none of us speaking. And I’ve never known so much about how everybody is.'],
       { set: { post3: 'yes' }, stand: { watch: 1, share: 1 } },
-    ]],
+    ], { main: false, eve: true }],
   ]),
   {
     id: 'n_corner', day: 50, main: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',

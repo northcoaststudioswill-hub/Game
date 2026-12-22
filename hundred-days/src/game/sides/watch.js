@@ -11,7 +11,7 @@ const watch = on('watch'), hard = (S) => watch(S) && S.order === 'hard';
 
 export const WATCH_BEATS = [
   /* ---------------------------------------------------------- job: carry */
-  ...round({ id: 'w_slip', day: 40, main: true, until: 49, when: watch, hours: [6.5, 20.5], goal: (k) => ({ lunet: 'Vesna has given you three slips, folded once. One’s for Lunet Sallow. They’re by the benches.', dmitri: 'A slip from the Watch, for Dmitri Lattimer, on the bench they’ve named Tuesday.', corra: 'The last slip is for Corra Brindle, at the crates by the north street.' }[k]) }, [
+  ...round({ id: 'w_slip', day: 40, main: true, until: 49, when: watch, hours: [6.5, 20.5], goal: (k) => ({ lunet: 'Vesna has given you three slips, folded once. One’s for Lunet Sallow. They’re by the benches.', dmitri: 'A slip from the Watch, for Dmitri Lattimer, on the bench they’ve named Tuesday.', corra: 'Another slip is for Corra Brindle, at the crates by the north street.' }[k]) }, [
     ['lunet', 'benches:4', 'Something from the Watch', [
       { do: 'give' },
       ['-', '“You are not at present on the List. You may apply.” Under it there’s a space for reasons. It’s about as long as your thumb.', '…'],
@@ -24,13 +24,13 @@ export const WATCH_BEATS = [
     ]],
     ['dmitri', 'benches:0', 'Something from the Watch', [
       { do: 'give' },
-      ['dmitri', '“May apply.” It’s well printed. I’ve had worse notices. I had one that said “also appeared”.', '…'],
+      ['dmitri', '“May apply.” I’ve had worse notices. I had one that said “also appeared”.', '…'],
       ['dmitri', 'What do I put for reasons? “Will be missed by draughts.” …Go on, you write it. You’ve got the hand.'],
       { choose: [
         ['Write: “Makes people laugh.”', [['dmitri', 'They’ll want evidence. …You’ve put it in ink. You daft girl. You’ve put it in ink.']], { slip2: 'wrote' }, { trust: { dmitri: 3 } }],
         ['They don’t read them, Dmitri.', [['dmitri', 'No. I didn’t think they would. But you came and said so, and sat down to do it. That’s a better class of notice altogether.']], { slip2: 'true' }, { trust: { dmitri: 1 } }],
       ] },
-    ]],
+    ], { main: false, eve: true, until: 59 }],
     ['corra', 'crates', 'Something from the Watch', [
       { do: 'give' },
       ['corra', 'I can’t read that. …I can read it. I’m not going to. What’s it say?', '“You are not at present on the List.”'],

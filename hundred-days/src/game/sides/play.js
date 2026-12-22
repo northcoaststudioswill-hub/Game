@@ -34,7 +34,7 @@ export const play = {
   sideDo(what) {
     const S = this.S, G = this.G;
     if (what === 'arm') { if (G.fight) G.fight.armed = true; }
-    if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const k of MEMBERS.share) this.safe(k); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
+    if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const c of G.low?.people || []) this.safe(this.key(c)); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
     if (what === 'castOut') { this.stand(S.side || S.double, -4); this.stand(S.double, -4); S.side = null; S.double = null; }
     if (what === 'markCorra') this.warnQuiet('corra', 'They’ve been put out of the Watch House, and below a line of seven.', 69);
     if (what === 'warnFen') this.warnQuiet('fen', 'They haven’t slept for days, and nobody has made them stop.', 69);
