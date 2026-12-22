@@ -318,7 +318,7 @@ kbd.gp.nin{background:#3a3a44}
 #coach kbd.gp,#toast kbd.gp{font-size:.8em}
 .card table.ctl td{padding:3px 8px;vertical-align:middle}.card table.ctl kbd{background:var(--yel);color:var(--ink);padding:1px 7px;font:inherit}.card table.ctl kbd.gp{padding:0 .35em;color:#fff;background:#23232e;font:900 .82em/1 var(--hand)}
 .card table.ctl kbd.gp.gp-w{background:#f4f1e6;color:#07070d}.card table.ctl kbd.gp.xbox.gp-a{background:#3aa655}.card table.ctl kbd.gp.xbox.gp-b{background:#d83b3b}.card table.ctl kbd.gp.xbox.gp-x{background:#2f6fd8}.card table.ctl kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
-#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
+#caseBtn{text-align:center}#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
 body.dev-pad #stick,body.dev-pad #dragHint{display:none!important}
 body.dev-pad .btn{pointer-events:none}
 body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;display:inline-block;margin-top:3px}
@@ -514,6 +514,8 @@ body.dev-pad .mapcard canvas,body.dev-keys .mapcard canvas{max-height:calc(100vh
 @media (max-width:520px){.nb .tabs{flex-wrap:wrap;gap:4px}.nb .tabs .mbtn{flex:1 1 44%;padding:4px 4px;font-size:10px;letter-spacing:.06em}#menu .trial>.row .mbtn{padding:7px 2px;font-size:10px;letter-spacing:.04em}#menu .trial>.row .mbtn kbd.gp{display:none}#menu .trial .stmt{font-size:15px}}
 /* a big screen (a desktop, a TV): menus, talk and the HUD read from the sofa */
 @media (min-width:1600px) and (min-height:900px){#menu>*:not(.padhint){zoom:1.3}#menu .card{max-height:calc(96vh / 1.3)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.3)}#menu .padhint{zoom:1.25}#dlg,#dlgCh{zoom:1.2}#obj,#caseBtn,#toast,#radio,#bark{zoom:1.15}}
+/* a 1440p screen: the same again, a third larger, the HUD's corner included, or it all reads small on a big monitor */
+@media (min-width:2400px) and (min-height:1300px){#menu>*:not(.padhint){zoom:1.7}#menu .card{max-height:calc(96vh / 1.7)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.7)}#menu .padhint{zoom:1.6}#dlg{zoom:1.55}#dlgCh{zoom:1.2}#obj,#caseBtn,#pause,#toast,#radio,#bark,#who,#prompt{zoom:1.45}}
 #menu .padcard .sub{font-size:clamp(9px,2.3vh,12px);margin:6px 0 4px}
 body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
@@ -628,12 +630,15 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 /* the pause menu's settings: a label that wraps sits in the middle of its box, as its one-line neighbour does */
 .card.split .opts .mbtn{display:flex;align-items:center;justify-content:center;letter-spacing:.16em}
 /* a phone held upright: a long page name in two lines, not three */
-@media (max-width:520px){.card.nb h2,.card.amap h2,.castpg h3{font-size:clamp(20px,7.4vw,30px)}}
+@media (max-width:520px){.card.nb h2,.card.amap h2,.castpg h3{font-size:clamp(20px,7.4vw,30px)}#dlg .pic{width:64px;height:64px}}   /* and the talk box keeps the width for its words */
 /* on a touch screen the small buttons get a fingertip's worth of height: Tally's prices, the court's MENU */
 body.dev-touch .ledger .up .mbtn{padding-top:7px;padding-bottom:7px}
+@media (max-width:520px){body.dev-touch .nb .tabs .mbtn{padding-top:8px;padding-bottom:8px}}
 body.dev-touch #menu .card.trial .who .tpause{padding:8px 14px;margin:-8px -6px -4px 0}
 /* CHAPTERS: room in the list for the highlighted chapter's frame, so a pad's cursor is never cut off at the edge */
 .chapters .chlist{padding:6px 10px 10px;scroll-padding:12px}
+/* a button as wide as its card does not swell when it has the cursor: the card's edge cut it off. The frame still shows */
+#menu .mapcard .mbtn.foc,#menu .board .side .mbtn.foc,#menu .amap>.mbtn.foc,#menu .padcard>.mbtn.foc,#menu .nb .foot .mbtn.foc,#menu .trial.ev>.mbtn.foc{scale:1}
 </style>
 </head>
 <body>
