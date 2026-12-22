@@ -67,7 +67,7 @@ export class Body {
   }
   setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
   play(name, opts) { this.anim.play(name, opts); }
-  overlay(name, fade = 0.4) { if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
+  overlay(name, fade = 0.4) { if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
   sync() { const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
@@ -332,6 +332,7 @@ export class Citizen {
   /* ---------------- per frame ---------------- */
 
   update(dt, ctx) {
+    this.body.lying = this.state === 'bed';
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
     const want = this.wantAt(ctx.hour);

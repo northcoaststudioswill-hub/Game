@@ -3,7 +3,7 @@
  * back with the good table by it, windows on the plaza. There has been no landlord for six years.
  */
 import { F, tint } from '../city/kit.js';
-import { cask, tavernTable } from '../city/props.js';
+import { cask, caskTable, sack } from '../city/props.js';
 import { signBoard } from '../city/masonry.js';
 import { Room } from './room.js';
 import { fire } from './window.js';
@@ -92,10 +92,10 @@ export class Tavern extends Room {
     // two booths against the east wall; the settles' high backs make a corner of each
     [-2.35, 0.5].forEach((z, b) => {
       const t = this.table(4.95, z); k.at(4.98, 0, z, 0, () => { P.plankTable(k, 1.75, 0.68, b ? '#7a5033' : '#86603f'); P.mug(k, -0.45, 0.77, 0.14, { a: 1 }); P.mug(k, 0.3, 0.77, -0.16, { a: 3, c: b ? '#a8563f' : null }); P.candle(k, 0.62, 0.77, 0.02, 0.08); if (b) { P.plate(k, -0.1, 0.77, -0.05); } else { k.use(tint(F.wood, '#d8c49a')); for (let i = 0; i < 5; i++) k.at(-0.12 + i * 0.05, 0.775, 0.02 - i * 0.02, i * 0.4, () => k.rbox(0, 0.006, 0, 0.045, 0.012, 0.025, 0.003)); } });
-      S.box(4.1, z - 0.34, 6, z + 0.34);
+      S.box(4.1, z - 0.29, 6, z + 0.29);
       for (const s of [-1, 1]) {
-        k.at(5.02, 0, z + s * 0.86, s < 0 ? 0 : PI, () => P.settle(k, 1.75, { c: GREEN, cushion: OX })); S.box(4.1, z + s * 0.86 - (s < 0 ? 0.36 : 0.16), 6, z + s * 0.86 + (s < 0 ? 0.16 : 0.36));
-        for (const x of [4.6, 5.4]) this.seat(`slack-b${b}${s < 0 ? 'n' : 's'}${x}`, 'slackseat', x, z + s * 0.84, s < 0 ? 0 : PI, { y: 0.47, front: 0.34, table: t });
+        k.at(5.02, 0, z + s * 1.0, s < 0 ? 0 : PI, () => P.settle(k, 1.75, { c: GREEN, cushion: OX })); S.box(4.1, z + s * 1.0 - (s < 0 ? 0.36 : 0.12), 6, z + s * 1.0 + (s < 0 ? 0.12 : 0.36));
+        for (const x of [4.6, 5.4]) this.seat(`slack-b${b}${s < 0 ? 'n' : 's'}${x}`, 'slackseat', x, z + s * 0.97, s < 0 ? 0 : PI, { y: 0.47, front: 0.34, table: t });
       }
     });
     const chairs = (t, cx, cz, list, id) => list.forEach(([a, style, c], i) => { const R = 0.93, x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, yaw = Math.atan2(cx - x, cz - z); k.at(x, 0, z, yaw, () => P.chair(k, style, c)); S.round(x, z, 0.2); this.seat(`slack-${id}${i}`, 'slackseat', x, z, yaw, { y: style === 'arm' ? 0.47 : 0.465, front: 0.34, table: t }); });
@@ -107,8 +107,12 @@ export class Tavern extends Room {
     k.with({ cast: false }, () => { k.use(F.cloth, '#5d3a36'); k.at(1.75, 0.008, -3.15, 0, () => k.box(0, 0, 0, 2.0, 0.014, 0.75, 'tlrf')); });
     k.at(3.35, 0, -4.05, 0.4, () => { k.use(tint(F.cloth, '#a77f4c')); k.lathe([[0.2, 0], [0.24, 0.3], [0.25, 0.32], [0.22, 0.3], [0.2, 0.1], [0, 0.1]], 12); k.use(tint(F.wood, '#7a5a3e')); for (let i = 0; i < 6; i++) k.at(-0.08 + (i % 3) * 0.08, 0.28 + (i > 2 ? 0.08 : 0), 0, 0.2 * i, () => k.tube([[0, 0, -0.2], [0, 0.03, 0.2]], 0.036, 6, { caps: true })); }); S.round(3.35, -4.05, 0.25);
     S.box(-2.35, -4.6, -0.35, -3.0); S.box(0.35, -4.6, 3.05, -3.75);
-    this.ring = this.circle(-0.55, 0.35, 5, 0.95, 0.7);
-    S.waypoints([[0, 3.7], [0, 2.4], [-1.6, 2.4], [1.6, 2.3], [-1.7, 0.3], [-1.75, -1.3], [-1.6, -2.5], [0.1, -0.9], [0.1, -2.5], [1.6, 0.4], [3.0, 0.9], [3.1, -0.1], [3.0, -2.35], [3.3, -3.2], [2.0, 1.5], [3.8, 2.25], [-3.4, 2.4], [-4.75, 2.05], [-4.8, 0], [-4.8, -2], [-4.6, -3.4], [-3, -3.9], [3.7, 0.5], [3.7, -2.35], [0.4, 3.0], [2.2, 3.6]]);
+    // the middle of the floor: a barrel to stand round on an old carpet, a smaller one nearer the door, a runner worn to the thread
+    this.rings = [this.circle(-0.55, 0.2, 5, 0.98, 0.7), this.circle(1.75, 1.75, 3, 0.86, 0.3)];
+    k.at(-0.55, 0, 0.2, 0.4, () => caskTable(k)); S.round(-0.55, 0.2, 0.32); k.at(1.75, 0, 1.75, 2, () => { cask(k, 0.25, 0.92, '#6f4d34'); k.use(tint(F.wood, '#8a5f3c')); k.at(0, 0.92, 0, 0, () => k.lathe([[0.3, 0], [0.31, 0.015], [0.3, 0.035], [0, 0.035]], 18)); P.mug(k, 0.1, 0.955, 0.08, { a: 2 }); P.mug(k, -0.12, 0.955, -0.04, { a: 5, c: '#a8563f' }); }); S.round(1.75, 1.75, 0.28);
+    P.rug(k, -0.55, 0.2, 3.1, 2.5, 0.08, ['#5d2f33', '#b08a52', '#2f4a48']); P.rug(k, 0, 3.05, 0.95, 2.3, 0, ['#4b4a3c', '#8a7a58', '#4b4a3c']); P.rug(k, 1.75, -1.55, 2.6, 2.3, -0.1, ['#3f4f4a', '#a8905e', '#5d2f33'], 0.002);
+    for (const [x, z, r] of [[-5.35, 2.65, 0.29], [-5.4, 3.3, 0.26]]) k.at(x, 0, z, x, () => cask(k, r, 0.78, '#7a5236')); for (const [x, z, a] of [[1.55, 4.2, 0], [1.95, 4.28, 1.3]]) k.at(x, 0, z, a, () => sack(k, 0.95)); S.round(1.75, 4.25, 0.32);
+    S.waypoints([[0, 3.7], [0, 2.4], [-1.6, 2.4], [1.6, 2.3], [-1.7, 0.3], [-1.75, -1.3], [-1.6, -2.5], [0.55, -0.75], [0.1, -2.5], [1.2, 0.7], [2.8, 0.7], [3.1, -0.1], [3.0, -2.35], [3.3, -3.2], [0.75, 1.5], [2.75, 1.55], [3.8, 2.25], [-3.4, 2.4], [-4.75, 2.05], [-4.8, 0], [-4.8, -2], [-4.6, -3.4], [-3, -3.9], [3.7, 0.5], [3.7, -2.35], [0.4, 3.0], [2.2, 3.6]]);
     // the corner by the hearth is kept for whoever has something to say (script.js spots 'slack:n')
     const by = (id) => this.stations.find((s) => s.id === id);
     this.spots = [by('slack-fire1'), by('slack-fire2'), by('slack-fire3'), { pos: S.p(0.35, -2.2), yaw: 1.05, occupant: null }, { pos: S.p(0.35, -0.75), yaw: 1.9, occupant: null }, { pos: S.p(3.2, -1.75), yaw: -1.5, occupant: null }, by('slack-bar3')];
@@ -131,7 +135,7 @@ export class Tavern extends Room {
 
   /** hour, day 0..1 (light outside), dark 0..1, reserve. */
   mood({ hour, dark, day, reserve }) {
-    const open = hour > 15.3 || hour < 1.2 ? 1 : 0, gone = Math.max(0.35, Math.min(1, reserve * 1.6 + 0.25)), lamp = open * (0.55 + 0.45 * dark) * gone;
+    const open = hour > 15.3 || hour < 1.2 || this.G.weather.raining ? 1 : 0, gone = Math.max(0.35, Math.min(1, reserve * 1.6 + 0.25)), lamp = open * (0.55 + 0.45 * dark) * gone;
     return {
       glow: lamp, fire: open ? 1 : 0.22, exposure: 1.12 + 0.25 * dark * (1 - lamp), hemi: ['#c4b8a4', '#80634a', 0.2 + 0.85 * day + 0.85 * lamp], env: 0.1 + 0.3 * day + 0.12 * lamp, beam: day,
       lights: [

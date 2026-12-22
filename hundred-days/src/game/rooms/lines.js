@@ -91,7 +91,7 @@ export class Doings {
   }
   music(room) {
     const G = this.G; if (this.tune > 0) return;
-    this.tune = 26; G.danceMusic = this.song = { pos: room.music, level: 1 }; G.player.body.overlay('work', 0.3); G.later(1500, () => { if (G.player.state === 'free') G.player.body.overlay(null, 0.5); });
+    this.tune = 26; G.danceMusic = this.song = { pos: room.music, level: 1 }; G.rumble?.(0.15, 0.3, 500);
     const here = G.citizens.filter((c) => c.awake && this.R.of(c.pos) === room && !c.chatWith), glad = here.sort((a, b) => a.pos.distanceTo(room.music) - b.pos.distanceTo(room.music)).slice(0, 3);
     G.toast(here.some((c) => G.campaign.key(c) === 'penwick') ? 'Penwick puts down their glass, and doesn’t pick it up again until it’s finished.' : here.length > 2 ? 'It only knows the one. The whole room knows it too, by now, and leaves the same gap where the dent is.' : 'It only knows the one. It plays it to the chairs.');
     glad.forEach((c, i) => G.later(2600 + i * 900, () => { if (!c.chatWith && c.awake) { c.body.overlay('laugh', 0.5); G.later(2600, () => c.body.anim.overlay?.name === 'laugh' && c.body.overlay(null, 0.6)); } }));

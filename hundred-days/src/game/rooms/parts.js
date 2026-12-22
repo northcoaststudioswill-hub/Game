@@ -130,6 +130,15 @@ export function settle(k, w = 1.5, { c = '#33564a', cushion = '#6d2f2f', h = 1.2
 }
 export function plankTable(k, w, d, c = '#7f5636') { k.use(tint(F.wood, c)); k.rbox(0, 0.745, 0, w, 0.05, d, 0.014, true); k.use(tint(F.wood, '#54402f')); for (const s of [-1, 1]) { k.rbox(s * (w / 2 - 0.2), 0.37, 0, 0.07, 0.7, d * 0.5, 0.015); k.rbox(s * (w / 2 - 0.2), 0.035, 0, 0.1, 0.07, d * 0.86, 0.02); } k.rbox(0, 0.2, 0, w - 0.4, 0.07, 0.045, 0.012, true); }
 
+/** A worn carpet with a border, fringed at the ends. */
+export function rug(k, x, z, w, d, a, [c, edge, mid], y = 0) {
+  k.with({ cast: false, chunk: 'mid' }, () => k.at(x, y + 0.004, z, a, () => {
+    const lay = (W, D, h, q) => { k.use(tint(F.cloth, q, { r: 1 })); k.quad([-W / 2, h, D / 2], [W / 2, h, D / 2], [W / 2, h, -D / 2], [-W / 2, h, -D / 2]); };
+    lay(w, d, 0.004, c); lay(w - 0.16, d - 0.16, 0.007, edge); lay(w - 0.26, d - 0.26, 0.010, c); if (w > 1.5) { lay(w * 0.5, d * 0.5, 0.013, edge); lay(w * 0.5 - 0.08, d * 0.5 - 0.08, 0.016, mid); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.at(s * w * 0.36, 0.014, (i - 2) * d * 0.15, PI / 4, () => k.quad([-0.07, 0, 0.07], [0.07, 0, 0.07], [0.07, 0, -0.07], [-0.07, 0, -0.07])); }
+    k.use(F.pale); const n = Math.round((w > d ? d : w) / 0.09), L = w > d; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * (L ? d : w); if (L) k.box(s * (w / 2 + 0.03), 0.004, t, 0.07, 0.004, 0.02, 't'); else k.box(t, 0.004, s * (d / 2 + 0.03), 0.02, 0.004, 0.07, 't'); }
+  }));
+}
+
 /* ---------------------------------------------------------------- small things */
 
 export function mug(k, x, y, z, { over = false, c = null, a = 0, s = 1 } = {}) { k.use(c ? tint(F.paint, c, { r: 0.35 }) : tint(F.steel, '#8d8f8c')); k.at(x, y + (over ? 0.105 * s : 0), z, a, () => { k.lathe([[0.04, 0], [0.037, 0.1], [0.043, 0.105], [0.035, 0.1], [0.033, 0.02], [0, 0.02]], 10); k.tube([[0.038, 0.085, 0], [0.074, 0.075, 0], [0.071, 0.03, 0], [0.038, 0.02, 0]], 0.007, 5, { smooth: 2 }); }, over ? PI : 0, 0, s); }

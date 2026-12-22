@@ -4,11 +4,17 @@
  * Before Fen has oil it is cold, sheeted and mostly shut; afterwards it is the warmest place open late.
  */
 import { F, tint } from '../city/kit.js';
-import { lectern } from '../city/props.js';
+import { lectern, spareParts, crate } from '../city/props.js';
 import { Room } from './room.js';
 import * as P from './parts.js';
+import { CLIPS } from '../../animation/clips.js';
+import { expand } from '../../animation/pose.js';
 
 const PI = Math.PI, X = 5.1, Z = 4.2, TOP = 3.35, WIN = [[-3.0, 0.95, 2.1, 1.6], [3.0, 0.95, 2.1, 1.6]];
+/** Talking flat on one's back: the arms stay on the blanket. */
+const flat = (h) => expand({ head: [-4, h, 0], 'upperArm_*': [-6, 0, 7], 'foreArm_*': [-16, 0, 0], 'hand_*': [0, 0, 8], face: 'neutral' });
+CLIPS.murmur = { kind: 'social', loop: true, dur: 4, upper: true, talk: CLIPS.talk.talk, keys: [[0, 8], [2, 14], [4, 8]].map(([t, h]) => ({ t, s: flat(h), ease: 'inOut' })) };
+
 const VG = '#55877a', TILE = '#6f9a8d';
 
 export class Mender extends Room {
@@ -70,6 +76,11 @@ export class Mender extends Room {
     this.thing(1.0, 2.45, -2.4, [[0, 0.4, 0, 0, 1.0, 0, 0.35]], () => lectern(k)); S.round(1.0, 2.45, 0.34, false); this.bookAt = S.p(0.6, 2.05);
     k.at(0.75, 0, -2.6, 0.25, () => P.chair(k, 'arm', '#54402f')); S.round(0.75, -2.6, 0.24);
     k.at(-2.3, 0, 3.35, 2.6, () => P.chair(k, 'ladder', '#4f7f73')); S.round(-2.3, 3.35, 0.2); k.at(-3.2, 0, 3.55, PI, () => P.chair(k, 'round', '#8a5f3c')); S.round(-3.2, 3.55, 0.2);
+    // what fills the floor of a place like this: a trolley, a bench to wait on, parts that came in this morning, mats where people stand
+    this.thing(0.55, -0.55, 0.35, [[0, 0.5, 0, 0, 0.8, 0, 0.35]], () => { k.use(tint(F.paint, '#e2dac6', { r: 0.35 })); for (const y of [0.32, 0.8]) k.rbox(0, y, 0, 0.62, 0.03, 0.42, 0.012, true); k.use(F.brass); for (const x of [-0.28, 0.28]) for (const z of [-0.18, 0.18]) { k.tube([[x, 0.06, z], [x, 0.86, z]], 0.012, 6); k.ball(x, 0.04, z, 0.035, 8); } k.tube([[0.28, 0.86, -0.18], [0.36, 0.9, -0.18], [0.36, 0.9, 0.18], [0.28, 0.86, 0.18]], 0.012, 6, { smooth: 2 }); P.flask(k, -0.2, 0.815, -0.08, 0.2, '#3f7f86'); P.flask(k, -0.1, 0.815, -0.1, 0.16, '#c98b2e'); k.use(F.steel); for (let i = 0; i < 5; i++) k.box(0.02 + i * 0.045, 0.822, 0.06, 0.012, 0.01, 0.17, 'tlrf'); k.use(F.cloth, '#d8cfb6'); k.rbox(0.12, 0.37, 0, 0.3, 0.09, 0.26, 0.03); k.at(-0.17, 0.36, 0.02, 0.3, () => P.limb(k, 'arm', 0.5), PI / 2); }); S.round(0.55, -0.55, 0.33, false);
+    k.at(3.05, 0, 3.72, PI, () => P.settle(k, 1.9, { c: '#4f7f73', cushion: '#7a6a4a', h: 1.0 })); S.box(2.0, 3.55, 4.1, 4.2); this.seat('mend-wait2', 'mendseat', 2.6, 3.68, PI, { y: 0.47 }); this.seat('mend-wait3', 'mendseat', 3.5, 3.68, PI, { y: 0.47 });
+    k.at(-4.05, 0, 3.55, 0.35, () => spareParts(k)); k.at(-4.2, 0, 2.95, -0.2, () => crate(k, 0.44, 0.34, 0.4, '#a87f52')); S.round(-4.1, 3.3, 0.55);
+    P.rug(k, -1.3, -0.2, 2.7, 2.0, 0.18, ['#5f7f74', '#d2c7a8', '#7a5a4c']); P.rug(k, 2.45, -0.5, 0.75, 4.6, 0, ['#7a4f3c', '#c0a874', '#7a4f3c']); P.rug(k, 0, 3.2, 1.1, 1.5, 0, ['#5a5a48', '#a59a74', '#5a5a48']);
     this.seat('mend-chair', 'mendseat', 0.75, -2.6, 0.25, { y: 0.47 }); this.seat('mend-wait0', 'mendseat', -2.3, 3.35, 2.6); this.seat('mend-wait1', 'mendseat', -3.2, 3.55, PI);
     this.seat('mend-bench0', 'mendbench', -2.6, -2.93, PI, { kind: 'stand' }); this.seat('mend-table', 'mendbench', -1.2, 0.5, PI + 0.18, { kind: 'stand' }); this.seat('mend-bench1', 'mendbench', -0.9, -2.93, PI, { kind: 'stand' });
   }
@@ -86,7 +97,7 @@ export class Mender extends Room {
     });
     S.box(4.5, -3.4, 5.1, 2.4);
     k.with({ cast: false }, () => { for (const z of [-1.45, 0.35]) { k.use(F.brass); k.tube([[2.9, 2.3, z], [5.1, 2.3, z]], 0.014, 6); k.use(F.cloth, '#a9b9ac'); for (let i = 0; i < 9; i++) k.at(4.98 - i * 0.085, 0.45, z + (i % 2) * 0.05 - 0.02, 0, () => k.lathe([[0.065, 0], [0.055, 1.2], [0.04, 1.84]], 6)); } });
-    S.waypoints([[0, 3.3], [0, 2.4], [-1.6, 2.2], [-3.3, 2.6], [-3.3, 1.0], [-3.3, -1.0], [-3.2, -2.5], [-1.3, 0.9], [-1.6, -1.9], [0.3, -1.6], [0.4, 0.4], [1.2, 1.1], [2.4, 1.25], [2.4, -0.55], [2.4, -2.35], [1.4, -1.4], [1.9, 2.4], [3.6, 3.1], [0.4, -2.0]]);
+    S.waypoints([[0, 3.3], [0, 2.4], [-1.6, 2.2], [-3.3, 2.6], [-3.3, 1.0], [-3.3, -1.0], [-3.2, -2.5], [-1.3, 0.9], [-1.6, -1.9], [0.2, -1.7], [0.3, 0.55], [1.45, -0.4], [1.2, 1.1], [2.4, 1.25], [2.4, -0.55], [2.4, -2.35], [1.4, -1.4], [1.9, 2.4], [3.6, 3.1], [0.4, -2.0]]);
     const by = (id) => this.stations.find((s) => s.id === id);
     // 'ward:n' in script.js: Fen's chair, beside it, across from it, the bench, the end of a cot
     this.spots = [by('mend-chair'), { pos: S.p(1.35, -1.75), yaw: -2.5, occupant: null }, { pos: S.p(0.15, -1.75), yaw: 2.5, occupant: null }, by('mend-bench0'), by('mend-bench1'), { pos: S.p(2.35, 0.4), yaw: 1.57, occupant: null }];
@@ -106,7 +117,7 @@ export class Mender extends Room {
     });
     A.add('names', (k) => k.at(0, 0, Z, PI, () => { for (let i = 0; i < 6; i++) P.letter(k, -3.0 - 1.35 + (i % 2) * 0.02, 1.75 - i * 0.1, 0.014 + i * 0.004, 0.24, (i % 3 - 1) * 0.07, i % 2 ? '#e9dcbf' : '#d9e0cf', { lines: 3, h: 0.13 }); }));
   }
-  refresh() { const open = this.G.projects.menderOpen; this.space.obstacles[0] && 0; this.parts.show(open ? ['open', ...(this.G.rooms.S.ward.length > 2 ? ['names'] : [])] : ['shut']); }
+  refresh() { const open = this.G.projects.menderOpen; this.parts.show(open ? ['open', ...(this.G.rooms.S.ward.length > 2 ? ['names'] : [])] : ['shut']); }
 
   mood({ hour, dark, day, reserve }) {
     const open = this.G.projects.menderOpen, gone = Math.max(0.4, Math.min(1, reserve * 1.6 + 0.3)), lamp = open ? (0.3 + 0.7 * dark) * gone : 0.05 * dark;

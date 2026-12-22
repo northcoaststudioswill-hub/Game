@@ -16,6 +16,7 @@ import { lookAt, setRGB, set4, SHARED, LOOK } from '../look.js';
 import { shared } from '../city/surfaces.js';
 
 import { LETTERS } from '../script.js';
+import { activityAt } from '../schedule.js';
 import { View } from './window.js';
 import { FAR } from './space.js';
 import { LAMP } from './parts.js';
@@ -75,10 +76,22 @@ export class Rooms {
     G.sound.door?.(into ? 'in' : 'out'); if (!G.sound.door) G.sound.click();
     this.veil.style.opacity = 1;
     G.later(290, () => {
-      if (into) this.put(room); else { const o = S.outside; P.body.pos.copy(o); G.world.resolve(P.body.pos, 0.3); P.body.yaw = D.yaw + Math.PI; D.want = 1; D.hold = 0.9; this._look(P.body.yaw); }
+      if (into) this.put(room); else { const o = S.outside; D.want = 1; D.hold = 0.5; this._step(D); }
       P.body.play('idle', { fade: 0 }); this._done(); if (P.state === 'door') P.state = 'free';
       G.save();
     });
+  }
+  /** Out on the stones: a couple of steps from the door, turned whichever way has room behind for the camera and nothing standing in the view. */
+  _step(D) {
+    const G = this.G, W = G.world, P = G.player.body, o = D.outside, out = D.yaw + Math.PI, eye = this._eye ||= new THREE.Vector3(); let best = null;
+    for (const dist of [1.5, 2.2, 2.9]) for (const side of [0, -0.9, 0.9]) for (const turn of [0, 0.45, -0.45, 0.85, -0.85, 1.15, -1.15]) {
+      const p = o.clone(); p.x += Math.sin(out) * dist + Math.cos(out) * side; p.z += Math.cos(out) * dist - Math.sin(out) * side; const at = p.clone(); W.resolve(p, 0.4);
+      const yaw = out + turn, fx = Math.sin(yaw), fz = Math.cos(yaw), back = W.rayLimit(eye.copy(p).setY(1.45), -fx * 0.97, 0.23, -fz * 0.97, 4.6, 0.32); let bad = p.distanceTo(at) * 2 + Math.abs(turn) * 0.35 + Math.abs(side) * 0.3 - back * 0.9 + Math.max(0, 2.3 - Math.hypot(p.x - fx * back - D.stand.x, p.z - fz * back - D.stand.z)) * 4; // clear of the lanterns by the door
+      for (const q of W.obstacles) { const x = q.x - p.x, z = q.z - p.z, t = x * fx + z * fz, off = Math.abs(x * fz - z * fx) - q.r; if (q.r > 3) continue; if (t > 0 && t < 9 && off < 0.5) bad += (q.bench ? 0.3 : 1.6) * (1 - t / 11) * (q.r > 1 ? 1.8 : 1); if (t < 0.3 && t > -back - 0.3 && off < 0.45) bad += q.bench ? 0.2 : 2.2; }
+      for (const c of G.citizens) if (c.awake) { const x = c.pos.x - p.x, z = c.pos.z - p.z; if (Math.hypot(x, z) < 1) bad += 2; const t = x * fx + z * fz; if (t < 0 && t > -back && Math.abs(x * fz - z * fx) < 0.6) bad += 1; }
+      if (!best || bad < best.bad) best = { bad, p, yaw };
+    }
+    P.pos.copy(best.p).setY(0); P.yaw = best.yaw; this._look(best.yaw);
   }
   enter(id) { this.go(this[id], true); }
   leave() { const r = this.of(this.G.player.pos); if (r) this.go(r, false); }
@@ -96,6 +109,8 @@ export class Rooms {
     const G = this.G; if (this.S.ward.some((w) => w.id === c.dna.id && w.day === G.day && hour >= w.from && hour < w.from + REST)) return 'ward';
     if (!G.projects?.menderOpen) return null;
     const k = G.campaign.key(c); if (k === 'fen' && hour >= 13 && hour < 20.4) return hour < 16 || hour > 17 ? 'stand:mendbench:work' : 'seat:mendseat';
+    // a morning surgery, and a short one after dinner: whoever's joints are bad today
+    if (((hour >= 9.4 && hour < 11.4) || (hour >= 14 && hour < 15.2)) && !['fen', 'brann'].includes(k) && ((c.dna.seed * 13 + G.day * 7) >>> 0) % 5 === 0 && /^(seat:bench|wander|social$)/.test(activityAt(c.schedule, hour, c.offset))) return 'seat:mendseat';
     if (k === 'quill' && hour >= 15.2 && hour < 17.4) return 'seat:mendseat';
     return null;
   }
@@ -110,8 +125,8 @@ export class Rooms {
     if (h < 1 && !G.weather.raining && G.day < 84 && G.weather.snow < 0.1) return undefined; // a few always stand about outside
     const seats = () => { const l = T.stations.filter((s) => s.group === 'slackseat' && free(s)).map((s) => [s, (s.gather.slots.some((q) => q.occupant) ? 0 : 1) + c.rng.next() * 1.3]).sort((a, b) => a[1] - b[1]); return l[0] && { station: l[0][0] }; };
     const bar = () => { const l = T.stations.filter((s) => s.group === 'slackbar' && free(s)); return l.length && { station: l[Math.floor(c.rng.next() * l.length)] }; };
-    const ring = () => { const s = T.ring.slots.find((q) => !q.occupant); return s && { slot: s, gather: T.ring }; };
-    return (h < 6 ? seats() || bar() : h < 8 ? bar() || seats() : ring() || seats()) || ring() || undefined;
+    const ring = () => { for (const g of T.rings) { const s = g.slots.find((q) => !q.occupant); if (s) return { slot: s, gather: g }; } return undefined; };
+    return (h < 5 ? seats() || bar() : h < 7 ? bar() || seats() : ring() || seats()) || ring() || undefined;
   }
   /** Places a scene that is open today has asked for: nobody else sits there. */
   _held() { const C = this.G.campaign, out = new Set(); for (const b of C._staged()) for (const id of [b.spot, ...Object.values(b.cast || {}), ...Object.values(b.stage || {})]) { const s = typeof id === 'string' && this.spot(id); if (s) out.add(s); } return out; }
@@ -155,7 +170,7 @@ export class Rooms {
   /** The plaza is worth keeping in motion: outdoors, or while its picture is being taken. */
   get outdoors() { return !this.shown || (this.view.u.uOn.value > 0 && this.frame % 2 === 0); }
   /** Where the sky should think we are. */
-  focus(p) { return this.shown ? this.shown.space.outside : p; }
+  focus(p) { const r = this.of(p); return r ? r.space.outside : p; }
 
   /** After the sky, the air and the weather have been set for outdoors. */
   dress(camera, { hour, reserve, day }) {
