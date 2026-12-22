@@ -72,6 +72,7 @@ export class Score {
     if (st.turning) return null;
     if (st.rescue) return ['rescue', 'rescue'];
     if (st.lamp) return ['lamp', 'lamp'];
+    if (st.fight) return [st.fight, st.fight];
     if (st.dance) return null;
     if (st.vigil) return ['vigil', 'vigil'];
     if (st.winding) return [`winding:${st.day}`, 'winding'];
@@ -92,6 +93,7 @@ export class Score {
     if (this.wait && S.bank.has(this.wait.need)) { const { w: k } = this.wait; this.wait = null; if (k[0] === this.key) this._begin(k, st); }
     // layers
     const P = this.now; if (P && this.key === 'rescue') { P.layer('drive', st.live.urge > 0.45 || st.live.hold ? 1 : 0, 0.8); P.layer('call', st.live.hold || st.live.near ? 1 : 0, 0.5); }
+    if (P && /^fight/.test(this.key)) { P.layer('press', st.live.press ? 1 : 0, 0.7); P.layer('high', st.live.high ? 1 : 0, 0.9); }
     if (P && this.key === 'lamp') for (let i = 0; i <= 5; i++) P.layer('l' + i, i <= 1 || st.live.lit >= i ? 1 : 0, 0.6);
     this._source(st, now);
     this.pump();

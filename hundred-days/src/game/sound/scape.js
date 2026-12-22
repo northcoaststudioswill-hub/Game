@@ -31,7 +31,7 @@ export function sense(G, live) {
   if (res) { live.urge = 1 - res.left / res.limit; live.hold = !!A.rescue.holding; live.near = G.player.pos.distanceTo(res.c.pos) < 5; live.wind = res.wind; live.who = res.c; live.saved = false; } else if (live.who) { live.saved = live.wind > 0.9; live.who = null; }
   if (lamp) { live.lit = T.lit.length; live.full = false; } else if (live.lit !== undefined && T) live.full = T.done === 'full';
   return { live, paused: G.paused && !title, title, card, finale: !!G.finale && !end, ending: end, day: G.day, hour: h, ch: C?.chapter?.n || 1, chapterDay: C?.heading?.().from === G.day, R,
-    chat: !!G.dialog?.c, reading: !!G.dialog && !G.dialog.c, beat, mood: moodOf(beat), turning: !!A?.rhythm?.run, rescue: !!res, lamp: !!lamp, dance: !!G.danceMusic, vigil: G.day >= 100 && h >= 19,
+    chat: !!G.dialog?.c, reading: !!G.dialog && !G.dialog.c, beat, mood: moodOf(beat), turning: !!A?.rhythm?.run, rescue: !!res, lamp: !!lamp, fight: G.fight?.tune || null, dance: !!G.danceMusic, vigil: G.day >= 100 && h >= 19,
     winding: G.day % 10 === 0 && h >= 12 && h < 12.4 && !!G.events?.ritualDay, lantern: !!G.weather?.isLanternNight?.(G.day, h), busy: !!G.fadeTo || !!G.errands?.race, fast: G.input?.fastHeld ? 30 : G.speed || 1, room: G.room?.id || null };
 }
 
