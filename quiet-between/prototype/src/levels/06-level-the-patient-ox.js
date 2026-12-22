@@ -70,9 +70,9 @@ const ROOMS = OX ? {
   // Survey Station Fourteen: a ridge pad, the yard, and three half-buried Structure modules
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   yard: { x0: -16, x1: 16, z0: -30, z1: -8, h: 40, open: true, floor: 'ground' },
-  dorm: { x0: -13, x1: -5, z0: -40, z1: -30, h: 3, link: true, strip: 'amber', name: 'Bunk module', holes: { z1: [{ a0: -10, a1: -8, y1: 2.4 }] } },
-  lab: { x0: -4, x1: 4, z0: -42, z1: -30, h: 3.2, link: true, strip: 'cold', name: 'Survey module', holes: { z1: [{ a0: -1, a1: 1, y1: 2.4 }] } },
-  core: { x0: 5, x1: 13, z0: -40, z1: -30, h: 3, link: true, strip: 'red', name: 'Core module', holes: { z1: [{ a0: 8, a1: 10, y1: 2.4 }] } },
+  dorm: { x0: -13, x1: -5, z0: -40, z1: -30, h: 3, link: true, strip: 'amber', name: 'Bunk module', window: { side: 'z1', a0: -7.5, a1: -5.8, y0: 1.2, y1: 2.1 }, holes: { z1: [{ a0: -10, a1: -8, y1: 2.4 }] } },
+  lab: { x0: -4, x1: 4, z0: -42, z1: -30, h: 3.2, link: true, strip: 'cold', name: 'Survey module', window: { side: 'z1', a0: 1.7, a1: 3.4, y0: 1.2, y1: 2.1 }, holes: { z1: [{ a0: -1, a1: 1, y1: 2.4 }] } },
+  core: { x0: 5, x1: 13, z0: -40, z1: -30, h: 3, link: true, strip: 'red', name: 'Core module', window: { side: 'z1', a0: 5.8, a1: 7.2, y0: 1.5, y1: 2.1 }, holes: { z1: [{ a0: 8, a1: 10, y1: 2.4 }] } },
 } : TF ? {
   // Terraforming Station Six: landing pad, machine yard, and the processor hall
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },

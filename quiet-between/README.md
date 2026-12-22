@@ -685,3 +685,13 @@ Same haul, same race with Derya, same machines to fight. The station was black b
 - `OWNROOMS` in `02` lists the chapters that build their own rooms, so the old general dressing stays out of them. Add a chapter there when it gets its own.
 - **Sound**: `hb-hall`, `hb-fans`, `hb-power`, `hb-bigdoor`. **Voice**: group `terra`, 17 lines, two of them the glimpse of Meridian that any Harbor drop can show.
 - **Phone**: typically 154 draws and 242k triangles, 210 and 408k at worst.
+
+### Survey Station Fourteen, brought up to the same level (22 Dec)
+Same haul, same wardens, same Ashcombe. The modules were black boxes and the wardens were people in dark suits.
+- **The site**: late sun, violet shade. Three pressed-steel modules with sand up their backs, a guyed mast and dish, a drill rig, crates of core samples, survey pegs with yellow tape. Behind it in the haze, the first of the sea-wall footings the logs are about.
+- **Inside**: 14-A has made beds, one empty coat hook and a mug with a ring in it. 14-B has racks of cores and a table with the coast drawn on it. 14-C is running, and always was.
+- **The lock** is the only clean thing there. The hatch now slides along a rail outside.
+- **The beacon** sweeps blue over the yard once the core is out.
+- **Wardens** (`22h-wardens.js`): `WARDENS.dress(e)` gives every warden in the game issued plate, a number and a shield with a slit; officers have gold and half a coat. `WARDENS.ship(group)` is what they come down in.
+- **Sound**: `hb-module`, `hb-slide`, `hb-mast`. **Voice**: group `outpost`, 23 lines.
+- **Phone**: typically 152 draws and 248k triangles, 206 and 363k at worst.

@@ -68,5 +68,9 @@ module.exports = {
   'hb-hall': ['Inside a colossal empty concrete machine hall, rain on a very high roof, long echoing drips, low wind across broken windows, continuous', 14, 1, .5, true],
   'hb-fans': ['Several enormous industrial ventilation fans turning slowly, deep rhythmic whooshing and heavy electric hum, continuous', 12, 1, .5, true],
   'hb-power': ['Huge old machine complex powering up after centuries, heavy relay clunk, electrical surge, giant motors slowly winding up one after another', 7, 1, .9],
-  'hb-bigdoor': ['Massive concrete and steel blast door grinding upward into a wall, deep scraping rumble, stops with a boom', 4, 1, .8]
+  'hb-bigdoor': ['Massive concrete and steel blast door grinding upward into a wall, deep scraping rumble, stops with a boom', 4, 1, .8],
+  // ---- Survey Station Fourteen
+  'hb-module': ['Inside a small half-buried metal shelter in the wind, sand hissing over the roof, quiet electronics humming, a loose panel ticking, continuous', 14, 1, .5, true],
+  'hb-slide': ['Heavy metal sliding hatch forced open with a crowbar, seal cracking, then rolling along a steel rail and stopping hard', 3, 1, .8],
+  'hb-mast': ['Old radio beacon mast waking up, relay clunk, rising electronic tone, then three slow deep pulsing warning tones outdoors', 5, 1, .8]
 };
