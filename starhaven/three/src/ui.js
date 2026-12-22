@@ -76,7 +76,7 @@
   const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
     if (act === 'dev') { if ($('menu').classList.contains('show') && S.menu.tab === 'dev') U.menu(false); else if ($('title').hidden && S.dev) S.dev.open(); return true; }   // the controller's View button, with developer options on
-    if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if (!$('title').hidden) { if (S.input.device === 'pad' && $('chapters').hidden) titleKey('interact'); return true; }   /* the START button starts */ if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
+    if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if (!$('title').hidden) { if (S.input.device === 'pad' && $('chapters').hidden) $($('continue').hidden ? 'start' : 'continue').click(); return true; }   /* the START button starts, or goes on from where she left off */ if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
     if ($('menu').classList.contains('show')) { if (S.menu && S.menu.key) S.menu.key(act); return true; }
     if (U.padHook && U.padHook(act)) return true;
     if (howDone) { if (PICK[act] || act === 'back' || act === 'any') U.howtoClose(); else if (act === 'tabL' || act === 'tabR' || MOVE[act]) howtoTab(MOVE[act] || (act === 'tabL' ? -1 : 1)); return true; }

@@ -57,6 +57,19 @@ const { chromium } = require('playwright'); const path = require('path');
   await page.waitForTimeout(200); await press('DOWN'); await press('DOWN'); await press('A');
   check('In a choice, DOWN DOWN A picks the third', (await pick) === 2);
   await advanceA();
+  // words still being written: A finishes them, and only the next A goes on; held down, the lines run past
+  await ev(() => { SH.settings.textSpeed = 'slow'; window.__said = 0; SH.ui.say('nessa', 'a long line of words. '.repeat(40)).then(() => { window.__said = 1; }); });
+  await press('A'); const typed = await ev(() => [document.getElementById('d-text').textContent.length, window.__said]);
+  await press('A'); check('A finishes a line that is still being written, and the next A goes on', typed[0] === 880 && typed[1] === 0 && await ev(() => window.__said === 1), typed);
+  await ev(() => { window.__said = 0; (async () => { for (let i = 0; i < 4; i++) await SH.ui.say('nessa', 'a long line of words. '.repeat(40)); window.__said = 1; })(); });
+  await press('A', 4000); check('Holding A runs the lines past', await ev(() => window.__said === 1)); await ev(() => { SH.settings.textSpeed = 'instant'; }); await advanceA();
+  const hurried = await ev(() => { window.__pick = null; SH.ui.choose(['one', 'two']).then(i => { window.__pick = i; }); SH.ui.key('interact'); return document.querySelectorAll('#choices .choice').length; });
+  await page.waitForTimeout(450); const still = await ev(() => window.__pick); await press('A');
+  check('The press that hurried the last line along does not pick the choice under it', hurried === 2 && still === null && await ev(() => window.__pick === 0));
+  const rem = await ev(() => { SH.ui.say('wren', 'There you are.'); const a = SH.ui.key('attack'), b = SH.ui.key('dodge'), up = document.getElementById('dialog').classList.contains('show'); return { a, b, up }; });
+  check('A remark in the middle of things leaves X and B to her', rem.a === false && rem.b === false && rem.up, rem); await advanceA();
+  const cue = await ev(async () => { let n = 0; for (let i = 0; i < 8; i++) { await new Promise(r => requestAnimationFrame(r)); if (document.body.classList.contains('mcue')) n++; } return n; });
+  check('"Click to look around" is not shown to someone holding a controller', cue === 0, cue);
   // the bow, held on Y
   await ev(() => { SH.actors.player.state = 'free'; SH.actors.player.cool = 0; });
   await ev(i => { window.__pad.buttons[i] = { pressed: true, value: 1 }; }, BTN.Y); for (let i = 0; i < 80 && !(await ev(() => SH.actors.player.draw >= 1)); i++) await page.waitForTimeout(100);
@@ -73,6 +86,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await shot('chapters');
   await press('B');
   check('B closes the list again', await ev(() => document.getElementById('chapters').hidden));
+  await press('START'); await page.waitForTimeout(400); check('START on the title starts', await ev(() => document.getElementById('title').hidden));
   check('No script errors', errs.length === 0, errs.slice(0, 3));
   console.log(results.filter(Boolean).length + ' of ' + results.length + ' passed'); await b.close();
   async function advanceA() { for (let i = 0; i < 40 && await ev(() => SH.ui.blocking()); i++) await press('A'); }

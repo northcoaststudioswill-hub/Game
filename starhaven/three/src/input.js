@@ -82,6 +82,7 @@
     }
     document.addEventListener('mousemove', e => { if (!lockOn()) return; const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
     document.addEventListener('pointerlockchange', () => {
+      if (S.hud && S.hud.deviceChanged) S.hud.deviceChanged();   // the look hint says to click first, until she has
       if (lockOn()) { want = false; document.body.classList.add('mlock'); if (!I.toldLock) { I.toldLock = true; S.ui.toast('The mouse turns the camera. Left click strikes, hold right to aim the bow. Esc frees the mouse.'); } return; }
       document.body.classList.remove('mlock'); I.held.attack = I.held.bow = I.mAtk = I.mBow = false;
       if (freeing) { freeing = false; return; }
@@ -122,6 +123,7 @@
       I.held.attack = !nav && (!!(gp.buttons[2] && gp.buttons[2].pressed) || !!(gp.buttons[7] && gp.buttons[7].pressed) || !!keys.KeyJ || !!I.mAtk);   // held: the charged cut
       gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav) { if (!/^(up|down|left|right)$/.test(a)) I.press(a); else if (a === 'up') S.ui.tipAgain(); else if ((a === 'left' || a === 'right') && !(S.paint && S.paint.cycle(a === 'left' ? -1 : 1)) && S.cam.lock) S.cam.switchLock(a === 'left' ? -1 : 1); } } }   /* in play the d-pad: up repeats the last tip, left and right move the lock */ padPrev[i] = b.pressed; });
       { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
+        if (S.paused && Math.abs(gp.axes[3] || 0) > 0.2) { const cd = document.querySelector('#menu.show .card'); if (cd) cd.scrollTop += gp.axes[3] * 900 * rdt; }   // the right stick scrolls a long page
         if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat
           if (dir && (dir !== stickNav.dir || t > stickNav.next)) { S.ui.key(dir); stickNav.next = t + (dir === stickNav.dir ? 0.16 : 0.38); } stickNav.dir = dir; } }
       break;
