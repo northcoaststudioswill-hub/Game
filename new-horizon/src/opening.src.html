@@ -875,15 +875,33 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     'Eleven days. I have never been anywhere for eleven days.',
     'Look at those two. They dance like they\'re still in the same city.',
     'My grandmother swore there\'d be a ship one day. She said it would have a glass roof.'
-  ], overT = 0, overI = 0;
+  ], OV = G.ov || (G.ov = { t: 0, i: 0, n: 0, k: 0 }); // kept on G: this block sits inside the frame function, so plain vars here start again every frame (agent/talk)
+  // ---- overheard, two or three voices (agent/talk): what the room says about where it is going, before anything goes wrong.
+  // Same caption as the single lines, one line after another; the two guests nearest Ezra do the talking. No new figures.
+  // Placeholder writing: rewrite freely. Each entry is the lines in order; speakers alternate.
+  var OVER_TALK = [
+    ['Is it true there are Ithari aboard? Actual ones?', 'A mechanic in steerage. And a nurse, half. They eat with the workers.', 'And nobody minds?', 'Nobody has asked them.'],
+    ['Dinner was an hour late. An hour!', 'The cook came to every table himself to apologise. Lovely man.', 'He looked as if he hadn\'t slept.'],
+    ['Our hosts didn\'t send anyone to the sailing. Not a flag, not a letter.', 'Reluctant hosts. That was the word in the leaflet.', 'I have been a reluctant host. I still put out the good plates.'],
+    ['My husband signed us up for civil defense. I said, defense against what?', 'And?', 'He said, ask me when we land.'],
+    ['The judge says the charter gives them a veto.', 'Over what?', 'He changed the subject. To the soup.'],
+    ['Empty land, the brochure says. Surveyed and unclaimed.', 'Then who are the hosts?', 'Don\'t be clever, darling. It\'s a party.'],
+    ['They say some of them swore no ship would ever land.', 'Some of anybody will swear anything. Dance with me.']
+  ];
+  function overTalk(near, lines) {
+    var el = $('over'), a = near[0], b = near[1], gap = 3600;
+    lines.forEach(function (ln, i) { setTimeout(function () { if (!ball.visible || G.dlg || G.dance || Math.hypot(a.root.position.x - E.x, a.root.position.z - E.z) > 5) { el.classList.remove('on'); return; } var who = i % 2 ? b : a, other = i % 2 ? a : b; who.talk = true; NH_PEOPLE.look(other, who.root.position.x, who.root.position.z, 0.8); el.textContent = '\u201C' + ln + '\u201D'; el.classList.add('on'); setTimeout(function () { who.talk = false; }, gap - 700); }, i * gap); });
+    setTimeout(function () { el.classList.remove('on'); }, lines.length * gap); OV.t = lines.length * gap / 1000 + 3.5;
+  }
   function overheardTick(dt) {
     if (G.here === 'corr') return;
     if (!ball.visible || G.dlg || G.dance || G.step === 'transit') { $('over').classList.remove('on'); return; }
-    overT -= dt; if (overT > 0) return;
+    OV.t -= dt; if (OV.t > 0) return;
     var near = extras.concat([merriam, liora, paolo, viktor, silas]).filter(function (p) { var pp = p.root.position; return Math.hypot(pp.x - E.x, pp.z - E.z) < 2.4 && pp.y < 1; });
-    if (!near.length) { $('over').classList.remove('on'); overT = 0.5; return; }
+    if (!near.length) { $('over').classList.remove('on'); OV.t = 0.5; return; }
+    if (near.length >= 2 && OV.n++ % 2 === 1 && OV.k < OVER_TALK.length) { overTalk(near, OVER_TALK[OV.k++]); return; } // every other time, two of them talking to each other (agent/talk)
     var who = near[Math.floor(Math.random() * near.length)]; who.talk = true; setTimeout(function () { who.talk = false; }, 2600);
-    $('over').textContent = '“' + OVERHEARD[overI++ % OVERHEARD.length] + '”'; $('over').classList.add('on'); overT = 6.5;
+    $('over').textContent = '“' + OVERHEARD[OV.i++ % OVERHEARD.length] + '”'; $('over').classList.add('on'); OV.t = 6.5;
     setTimeout(function () { $('over').classList.remove('on'); }, 4800);
   }
   // the room is alive: sips, laughs, nods, and everyone near a conversation watches whoever is talking
@@ -947,5 +965,6 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   paintSky(0); resize(); requestAnimationFrame(frame);
   window.__scene = scene; window.__R = renderer; window.__cam = camera; // test hooks, as in the main game
   window.__O = { mirror: function () { return [MIRROR, mirrorSheet]; }, bfx: function () { return BFX; }, hit: function () { hit(); }, goDown: function () { goDown(); }, ezra: ezra, G: G, E: E, CAM: CAM, pf: PF, lod: LOD, people: LODP, room: ROOM, jump: function (step) { G.step = step; } };
+  window.__O.overhear = function () { var o = G.ov || (G.ov = { t: 0, i: 0, n: 0, k: 0 }); o.t = 0; return o; }; // test hook (agent/talk): the next overheard line or exchange is due now
 })();
 </script>

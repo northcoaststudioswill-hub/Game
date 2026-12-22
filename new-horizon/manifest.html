@@ -589,6 +589,21 @@ dl.facts dd { margin: 0; }
   FAMILY.forEach(function (f) { f.voice = FAMVOICES[f.id]; });
   // one person aboard knew Ezra and Noor before tonight
   R.forEach(function (p) { if (p.id === 'amos') { p.oldFriend = 'Grew up three doors down from Ezra. Stood beside him at the wedding, cried louder than Noor\'s mother. Calls Ila "the little boss". Took the welding job so they could all go to Lumen together.'; p.ties = (p.ties || []).concat([['ezra', 'oldest friend']]); } });
+  // Who aboard is Ithari, or part Ithari (agent/talk). blood: 'ithari' | 'mixed'. known: true means they have never hidden it
+  // and the people around them know; false means nobody aboard has been told (see their secret). `suspected` is for people
+  // who are not Ithari at all but whom frightened passengers decide are close enough.
+  var ITHARI = {
+    samir: { blood: 'ithari', known: true, note: 'Born in the Basin, raised in the colonies. Wears his mother\'s knotted prayer cord on his wrist. The first Ithari mechanic the Charter hired, and proud of it until tonight.' },
+    marisol: { blood: 'mixed', known: true, note: 'Ithari father, colony mother. Says so when asked. Eleven days of dressing cuts and nobody minded.' },
+    ines: { blood: 'mixed', known: true, note: 'Her mother was Ithari and sold fish in Vessmark. It is written on the citizenship papers in the oilskin pouch.' },
+    talia: { blood: 'mixed', known: false, note: 'Born on Lumen\'s shore to an Ithari mother. Has told no one.' },
+    rafael: { blood: 'ithari', known: false, note: 'Aboard on forged credentials. Nobody knows, and nobody finds out during the sinking.' }
+  };
+  var SUSPECTED = {
+    zuri: 'Told everyone she is joining an aunt in Lumen. After the blast, family over there is enough for some people.',
+    bao: 'Traded with Ithari boats for thirty years, sings to the sea in words nobody else knows, and will not hear them blamed.'
+  };
+  R.forEach(function (p) { if (ITHARI[p.id]) p.ithari = ITHARI[p.id]; if (SUSPECTED[p.id]) p.suspected = SUSPECTED[p.id]; });
   var api = { people: R, family: FAMILY, loreWorld: LORE_WORLD, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NH_ROSTER = api;
 })(typeof window !== 'undefined' ? window : this);

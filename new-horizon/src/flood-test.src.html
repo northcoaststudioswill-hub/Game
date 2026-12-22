@@ -3312,7 +3312,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       here.forEach(function (c) {
         if (c === e || c.family || !ppFree(c) || dist(c, e) > 6.5) return;
         if (W.wrong && c.learned && c.learned[sc.stair]) { ppSay(c, ['It\'s BLOCKED down there! You\'re sending them the wrong way!', 'Not that stair! It\'s gone!'], true); ppTurnWarden(e, false); return; }
-        if (c.sc || c.pref || has(c, 'proud') || c.warden) return;
+        if (c.sc || c.pref || has(c, 'proud') || c.warden || c.tkRefuse) return;
         if (c.state === 'panic' && Math.random() < 0.3) { c.state = 'go'; busy++; c.pref = sc.stair; c.prefBy = e.id; }
         else if (c.state === 'go' && !c.pointed) { c.pref = sc.stair; c.prefBy = e.id; busy++; }
         else if (c.state === 'idle' && !c.child && !c.leader && !has(c, 'stays') && !c.luggage && !c.shelter && !c.rrCaller && Math.random() < 0.03) { c.pref = sc.stair; c.prefBy = e.id; busy++; ppGo(c); }
@@ -5078,6 +5078,564 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       return { kind: RUN.kind, on: N3.on, rt: +N3.rt.toFixed(0), longestGap: +gaps.toFixed(0), worstPile: pile, bigs: N3.bigs, quiets: N3.quiets, fills: N3.fills, peak: +N3.peak.toFixed(2), deferred: N3.deferred, pieces3: (RUN.pieces3 || []).map(function (q) { return q.k + (q.done ? '+' : q.skip ? '-' : '?'); }), staged: N3.staged, quietUsed: N3.quietUsed, crushRolled: !!N3.crush, crush: N2.pieces.crush || 0, hung: N3.hung, firesLit: N3.firesLit, gusts: N3.gusts, eng: !!G.engStopped, theBreak: L.some(function (l) { return l.k === 'theBreak'; }), log: L.map(function (l) { return [l.k, l.rt, l.big ? 1 : 0]; }) }; }
   };
   // ================= end THE NIGHT III =================
+
+  // ================= TALK (agent/talk): what people say to each other, and what the world they are sailing to has done to them =================
+  // Two or three people near Ezra stop, turn to each other and have a short exchange he overhears: fear, blame, rumour,
+  // defence, shame, papers, the boats, and under all of it the Ithari question. It hangs off MINDS (stress, ties, belief,
+  // deference) and uses the same speech bubbles as every other line aboard. One exchange at a time, never the same one
+  // twice in a night. The water, a lurch, a blast or a warden cuts them off. Ezra can cut in with the verbs he already
+  // has (hold F to talk someone down, Q to send someone on), and in a few he is asked to.
+  // Cost: one look round a second while nobody is talking; while they are, a few lines of work a frame for three people.
+  // Off on calm test nights (nh.testSink) unless nh.testTalk is set; nh.testTalk=off switches it off; nh.debugTalk=1 lists
+  // what has been said tonight. Test hook: window.__talk.
+  //
+  // WHO IS ITHARI is not decided here: it is the `ithari` field in data/roster.js ({ blood, known }) and `suspected`.
+  //
+  // ---------------------------------------------------------------------------------------------------------------------
+  // THE TEXT. Everything anyone says in an exchange is in TALK below (and TALK_CUTS / TALK_EZRA under it). Placeholder
+  // writing: rewrite freely, the engine only reads the shape.
+  //   id     short name (used by window.__talk.stage and the night's log)
+  //   when   what must be true tonight, space separated, all of them; a|b is either. Words:
+  //            early late notearly      how far through the night
+  //            A B C D E upper below    Ezra's deck (upper = A B C, below = D E)
+  //            dark wet dry list fire   this deck: lights out, water here, no water here, she is leaning, the galley fire
+  //            shut rum                 a stair on this deck is really shut / is falsely said to be ({stair} is its name)
+  //            blast2                   another device has gone off tonight, after the first
+  //            boats boatGone boatHalf  a boat is loading here / one has left / one left with seats empty ({boat})
+  //            near:ith                 someone openly Ithari is standing close by ({ith} is their first name)
+  //   cast   who can speak each part, filled in order. Words: sponsor settler worker refugee crew, child elder,
+  //            charter doubt (which side of the old argument), ith (openly Ithari or mixed), susp (wrongly suspected),
+  //            hero coward calm strong proud shaken steady warden parent, hard (not one of the gentle ones: see TK_SOFT), id:<roster id>, tie:<part> (their own person),
+  //            bond:<part> (tonight's pair, not family), kid:<part> (that part's child). !word means not. Parts are
+  //            adults who are not Ithari unless the words say otherwise.
+  //   lines  [part, text, gesture]. Gestures: pt (points at them), ptE (points at Ezra), up (points the way), no (shakes
+  //            head), open (open hands), fold (hands clasped), down (looks down), hand (reaches for their arm),
+  //            back (steps back), sh (shouts). {a} {b} {c} are first names.
+  //   hot/at who is having a go at whom (decides what Ezra's cutting in means)
+  //   fx     what it changes if they finish: a+ a- (stress up, down), tie:a>b (b goes with a), cut:a,b (a pair splits),
+  //            shun:b (b loses their place and stands back), vouch:a>b, refuse:a (a will not be sent anywhere by a
+  //            warden tonight), look:a (a stops believing hearsay and goes to see), panic:a, steady:a
+  //   ez     a thought of Ezra's afterwards, if he was close enough to hear
+  //   ask    { by, line }: that part turns to Ezra at the end. ezra: { part: { say: [part, text], think, fx } } is what
+  //            happens when he talks that part down or sends them on; none: the same shape, when he does nothing.
+  //   note   a line for the end screen, if Ezra was there for it
+  //   w      how likely against the others (default 1)
+  var TALK = [
+    // ---------------- the first minutes: what was that, and who ----------------
+    { id: 'first_word', when: 'early', cast: { a: 'charter', b: 'doubt|worker|settler' },
+      lines: [['a', 'That was no boiler. I know what a boiler sounds like.'], ['b', 'Then what?'], ['a', 'You know what. They said no ship would ever reach Lumen.', 'pt'], ['b', 'Who said? I only ever heard it from people like you.', 'no']],
+      fx: ['a+', 'b+'], ez: 'Ten minutes ago nobody on this deck had an opinion.' },
+    { id: 'swore', when: 'early', cast: { a: 'settler|sponsor', b: 'worker|refugee' },
+      lines: [['a', 'The Ithari. It has to be. They swore it.'], ['b', 'A few of them swore it. I have eaten beside two for eleven days who never did.', 'open'], ['a', 'And where are those two now?'], ['b', 'Same place as us. Looking for the stairs.', 'up']] },
+    { id: 'two_bangs', when: 'blast2', w: 2, cast: { a: '', b: '' },
+      lines: [['a', 'That\'s two. Two is not an accident.'], ['b', 'Nobody said accident.'], ['a', 'The purser did. Over the speaker. "A mechanical fault."'], ['b', 'Then the purser is the only man aboard who believes it.', 'no']],
+      fx: ['a+'] },
+    { id: 'told_us', cast: { a: 'refugee', b: 'settler' },
+      lines: [['a', 'They told us at the lottery office. "The hosts are glad of you."'], ['b', 'They told us "reluctant". We got the honest leaflet.'], ['a', 'Reluctant. Is this what reluctant looks like?', 'open'], ['b', 'I don\'t know. I don\'t know what any of it looks like.', 'down']],
+      ez: 'Reluctant hosts. I read that leaflet. I thought it meant bad weather and no welcome band.' },
+    { id: 'letters', when: 'notearly', cast: { a: 'worker doubt', b: 'settler|sponsor charter' }, hot: 'b', at: 'a',
+      lines: [['a', 'A year of letters. "Do not send the ship." You think nobody read them?'], ['b', 'Letters from who? There is no office over there to send one.'], ['a', 'So we came anyway. Onto their doorstep. With a brass band.', 'open'], ['b', 'My children are on this ship. Do not tell me we had it coming.', 'pt'], ['a', 'I didn\'t say that.'], ['b', 'You came close.']],
+      fx: ['b+'], ez: 'They\'re both right. That\'s the trouble with tonight.' },
+    { id: 'children_aboard', cast: { a: 'parent', b: '' },
+      lines: [['a', 'Who puts a bomb on a ship full of children?'], ['b', 'Someone who thinks the ship is the bomb.'], ['a', 'What does that mean?'], ['b', 'I don\'t know. Something my father said about armies. Forget it. Keep hold of that hand.', 'down']] },
+    { id: 'from_inside', when: 'notearly', cast: { a: '', b: 'calm|steady' },
+      lines: [['a', 'It didn\'t come from outside. It came up through the floor.'], ['b', 'Meaning?'], ['a', 'Meaning somebody carried it on. Somebody with a berth and a meal ticket.'], ['b', 'Don\'t. Not here. People will start picking.', 'no'], ['a', 'They already have.']],
+      fx: ['a+', 'b+'], ez: 'Somebody with a berth. That\'s sixty of us. Sixty-three.' },
+    { id: 'ask_the_crew', cast: { a: 'worker|settler', b: 'crew' },
+      lines: [['a', 'You\'re crew. Did nobody see anything coming?'], ['b', 'I\'m crew, not the bridge. They don\'t tell us either.'], ['a', 'Somebody up there knew.'], ['b', 'Maybe. Ask them from the boat. Move.', 'up']] },
+    { id: 'the_hold', when: 'below', cast: { a: 'worker', b: 'worker' },
+      lines: [['a', 'It came from the hold. Under the cargo.'], ['b', 'The cargo we loaded. In crates we never opened.'], ['a', 'Don\'t.', 'no'], ['b', 'Half those crates were stamped Civil Defense. Did you read them?'], ['a', 'I read "this way up". That\'s all I read.']],
+      ez: 'Civil Defense crates. Nobody showed me those at the sign-up table.' },
+
+    // ---------------- the Ithari aboard: blamed, avoided, vouched for ----------------
+    { id: 'cord', w: 3, cast: { b: 'id:samir', a: 'worker|settler charter hard' }, hot: 'a', at: 'b',
+      lines: [['a', 'That cord on your wrist. Take it off.', 'pt'], ['b', 'My mother tied it. It is a prayer, not a flag.'], ['a', 'Those are their colours. Tonight it\'s a flag.'], ['b', 'I have a boy on the next sailing. You think I wanted this?', 'open']],
+      ask: { by: 'a', line: 'You. Laundry man. You heard it go off. Tell him to take it off.' },
+      ezra: { a: { say: ['b', 'Thank you. I will remember which of you spoke.'], think: 'Civil defense, day one. Apparently this is the job.', fx: ['b-', 'vouch:E>b'] },
+        b: { say: ['a', 'See? Even he knows.'], think: 'I moved him along. Like he was the problem.', fx: ['b+', 'shun:b'] } },
+      none: { say: ['b', 'There. It\'s under my sleeve. Are you safer?', 'down'], think: 'I stood there. I had a whole opinion and I stood there.', fx: ['b+'] },
+      note: '{a} told {b} to take the Ithari prayer cord off his wrist.' },
+    { id: 'not_your_hands', w: 2.5, cast: { b: 'id:marisol', a: 'charter hard|shaken', c: '!coward' }, hot: 'a', at: 'b',
+      lines: [['b', 'Hold still. You\'re bleeding into your eye.', 'hand'], ['a', 'Not you. Get someone else.', 'back'], ['b', 'There is no one else. There\'s me and there\'s the floor.'], ['c', 'She set my shoulder on day three. Let her work.'], ['a', 'Fine. Fine. Do it.', 'down']],
+      fx: ['vouch:c>b', 'a-'], ez: 'Marisol\'s father was Ithari. For eleven days nobody cared.', note: '{a} would not let {b} near a cut until {c} spoke up for her.' },
+    { id: 'tuesday', w: 2, cast: { b: 'id:marisol', a: 'charter' }, hot: 'a', at: 'b',
+      lines: [['b', 'Give me your arm. The stair is slick.', 'hand'], ['a', 'I can manage.', 'back'], ['b', 'You took my arm at the drill on Tuesday.'], ['a', 'Tuesday was Tuesday.'], ['b', 'All right. Mind the third step.', 'down']],
+      fx: ['b+'], ez: 'She told him about the step anyway.', note: '{a} would not take {b}\'s arm on the stair. She gave the warning about the third step anyway.' },
+    { id: 'back_of_the_line', w: 3, cast: { b: 'id:ines', c: 'id:tomas', a: 'charter hard' }, hot: 'a', at: 'b',
+      lines: [['a', 'Not her. She goes to the back.', 'pt'], ['c', 'She\'s my wife.'], ['a', 'Her mother\'s people did this.'], ['b', 'My mother sold fish in Vessmark for thirty years. Tomas, leave it.', 'hand'], ['c', 'No. She stands where I stand.', 'no']],
+      ask: { by: 'a', line: 'You saw what they did. Back of the line. Tell them.' },
+      ezra: { a: { say: ['c', 'Thank you. Ines, in front of me. Go.'], think: 'He\'ll remember my face. Fine. So will they.', fx: ['b-', 'vouch:E>b'] },
+        b: { say: ['c', 'You too? Come on, Ines. We\'ll find another stair.'], think: 'I just sent a woman to the back of a queue for her mother.', fx: ['b+', 'shun:b', 'refuse:c'] },
+        c: { say: ['b', 'It\'s all right. It\'s all right. We\'ll wait.'], think: 'I calmed down the wrong one. That\'s what that was.', fx: ['b+', 'shun:b'] } },
+      none: { say: ['b', 'We\'ll wait. It costs nothing to wait.', 'down'], fx: ['shun:b', 'b+', 'c+'] },
+      note: '{a} wanted {b} sent to the back of the line for her mother\'s people. {c} would not have it.' },
+    { id: 'papers_say', w: 2, cast: { a: 'id:ines', b: 'id:tomas' },
+      lines: [['a', 'If they check papers at the boats, mine say Ithari. Mother\'s side.'], ['b', 'Nobody is checking papers at the boats.'], ['a', 'They will check them somewhere. After this they will check them everywhere.'], ['b', 'Then we stand in that line together too.', 'hand']],
+      fx: ['a-'], ez: 'One word on a form. Yesterday it got her a discount on the fare.' },
+    { id: 'next_sailing', w: 2, cast: { a: 'id:samir', b: 'worker' },
+      lines: [['a', 'They will stop the next sailing. My wife and my boy are on the next sailing.'], ['b', 'They can\'t stop it. Everything\'s paid.'], ['a', 'After tonight? With my name on the list? An Ithari name?', 'open'], ['b', 'You fixed the pump in our hall twice. I\'ll say so. To anyone.', 'hand']],
+      fx: ['vouch:b>a'], ez: 'He isn\'t afraid of the water. He\'s afraid of the paperwork after.' },
+    { id: 'caught_bag', w: 2, cast: { a: 'id:samir', b: 'charter' }, at: 'a',
+      lines: [['a', 'Your bag is caught on the rail. Here.', 'hand'], ['b', 'Don\'t touch it.', 'back'], ['a', 'It is caught. You will go over with it.'], ['b', 'Get it loose, then.'], ['a', 'It\'s loose. Go.', 'up']],
+      ez: 'No thank you. Samir didn\'t wait for one.', note: '{b} did not want {a} touching the bag. {a} freed it from the rail all the same.' },
+    { id: 'was_it_yours', w: 2.5, cast: { b: 'ith', a: 'shaken|hard charter' }, hot: 'a', at: 'b',
+      lines: [['a', 'You! Was it your people? WAS it?', 'sh'], ['b', 'I was asleep. I was asleep the same as you.', 'open'], ['a', 'Somebody knows something!', 'sh'], ['b', 'Then go and find somebody. I have to get up these stairs too.']],
+      fx: ['a+', 'b+'], ez: 'He needs it to be somebody. {b} was nearest.', note: '{a} shouted at {b}, asking if it was {b}\'s people.' },
+    { id: 'thirty_years', w: 2, cast: { b: 'id:bao', a: 'charter hard' }, hot: 'a', at: 'b',
+      lines: [['a', 'You talk to the sea, old man. Ask it who did this.'], ['b', 'I traded with Ithari boats thirty years. They would give you water before they asked your name.'], ['a', 'Somebody\'s cousin never got that lesson.'], ['b', 'Every people has that cousin. Yours too.', 'pt']],
+      ez: 'Bao has been called worse by better. He told me so on day four.' },
+    { id: 'their_language', w: 2, cast: { c: 'id:bao', a: 'charter hard', b: '' }, hot: 'a', at: 'c',
+      lines: [['a', 'The old fisherman speaks their language. I heard him at the rail, at night.'], ['b', 'He talks to the water. That isn\'t a language.'], ['a', 'It had words in it.'], ['c', 'It was a song for my boat. You can have the words if you want them.', 'open'], ['a', '...', 'down']],
+      fx: ['c+', 'a-'], ez: 'A song for a boat. And he got a trial for it.' },
+    { id: 'the_aunt', w: 3, cast: { b: 'id:zuri', a: 'charter hard' }, hot: 'a', at: 'b',
+      lines: [['a', 'You\'ve got family over there. An aunt, you said. In Lumen.', 'pt'], ['b', 'So?'], ['a', 'So what does your aunt say about us? What do they say at her table?'], ['b', 'I don\'t... she isn\'t... I\'ve never met her.', 'back'], ['a', 'Convenient.']],
+      ask: { by: 'b', line: 'Mister. Please. Tell them I\'m nobody.' },
+      ezra: { a: { say: ['b', 'Thank you. Thank you.'], think: 'Nineteen and on her own. Pick on someone with a lawyer.', fx: ['b-', 'vouch:E>b'] },
+        b: { say: ['a', 'Watch that one. I mean it.'], think: 'She asked me for help and I pointed at the stairs.', fx: ['b+'] } },
+      none: { say: ['b', 'Nobody. I\'m nobody. Leave me alone.', 'down'], fx: ['b+', 'shun:b'] },
+      note: '{a} decided {b}\'s aunt in Lumen made her one of them.' },
+    { id: 'drawn_around', w: 2, cast: { b: 'id:talia', a: '' },
+      lines: [['a', 'You\'re the architect. You\'ve seen the maps. How many of them live near the landing?'], ['b', 'Enough that the town was drawn around them.'], ['a', 'Around them. Or over them?'], ['b', 'I drew what I was given.', 'down']],
+      fx: ['b+'], ez: 'She looked at the water when she said it. She always looks at the water.' },
+    { id: 'saw_you_see', w: 2, cast: { a: 'id:talia', b: 'id:bao' },
+      lines: [['b', 'You saw the light before the noise. I watched you see it.'], ['a', 'Everyone saw it.'], ['b', 'Not everyone knew what it was.'], ['a', 'Please. Not tonight. Not with them listening.', 'back'], ['b', 'I am a quiet old man. Go on up, daughter.', 'up']],
+      fx: ['a+', 'vouch:b>a'], ez: 'I didn\'t catch all of that. I don\'t think I was meant to.' },
+    { id: 'who_else', cast: { a: 'sponsor|settler charter', b: 'settler|sponsor' },
+      lines: [['a', 'There are three or four of them aboard. It\'s in the manifest. The purser told our table.'], ['b', 'The mechanic. The nurse, half. Who else?'], ['a', 'That\'s the point. Who else.'], ['b', 'The nurse stitched my boy\'s lip.'], ['a', 'I\'m not saying her. I\'m saying who else.']],
+      fx: ['a+', 'b+'], ez: 'Three or four. And sixty people doing sums.' },
+    { id: 'i_shouted', when: 'late', cast: { a: 'charter', b: 'calm|steady' },
+      lines: [['a', 'I shouted at the mechanic. Down on the bunk deck. In front of everyone.', 'down'], ['b', 'Everyone shouted at someone.'], ['a', 'He was carrying somebody\'s grandmother at the time.'], ['b', 'Then tell him. If he\'s up there.'], ['a', 'If he\'s up there.']],
+      fx: ['a-'] },
+    { id: 'are_they_bad', w: 2, cast: { b: 'parent', a: 'child kid:b' },
+      lines: [['a', 'Are the Ithari bad?'], ['b', 'Some people are bad. Tonight some of them were Ithari.'], ['a', 'Is Mr Samir bad? He fixed my bunk light.'], ['b', 'No. No, he isn\'t. Hold my hand.', 'hand']],
+      ez: 'Ila is going to ask me that. I\'d better have something by then.' },
+    { id: 'where_we_belong', w: 2, cast: { b: 'id:idris', a: 'id:nadia' },
+      lines: [['a', 'Baba, that man said it\'s good we\'re at the back. He said it\'s where we belong.'], ['b', 'That man is frightened. Frightened people say what\'s nearest.'], ['a', 'I\'m frightened and I didn\'t say anything bad.'], ['b', 'No. You didn\'t.', 'hand']] },
+    { id: 'reckoning', w: 2, cast: { b: 'id:idris', a: 'charter hard' },
+      lines: [['a', 'When we land there\'ll be a reckoning. Every one of them will answer.'], ['b', 'I have seen a reckoning. It doesn\'t knock on the right doors.'], ['a', 'So we do nothing?'], ['b', 'We get off this ship. Then we find the ones who did it. Those ones.', 'up']],
+      fx: ['a-'], ez: 'He said that like a man who has stood at the wrong door.' },
+    { id: 'taking_names', cast: { a: 'settler charter', b: 'settler' },
+      lines: [['a', 'Civil defense has been taking names since Vessmark. Now you know why.'], ['b', 'I thought that was for floods.'], ['a', 'It\'s for whatever comes. Tonight it came.'], ['b', 'I signed the form to stack sandbags.', 'open']],
+      ez: 'So did I, more or less. Noor read the form. I signed where she pointed.' },
+    { id: 'empty_land', cast: { a: 'worker|refugee doubt', b: 'settler|sponsor' },
+      lines: [['a', 'The brochure says "empty land". Empty of who?'], ['b', 'Surveyed and unclaimed. That\'s the wording.'], ['a', 'My village was surveyed once. Then it was a reservoir.'], ['b', 'That isn\'t the same.'], ['a', 'Tell me how. Slowly. I\'ve got until the water gets here.']],
+      fx: ['b+'] },
+    { id: 'not_empty', w: 2, cast: { a: 'id:benedikt', b: 'charter' },
+      lines: [['b', 'They\'ve no right. That coast was empty. It\'s in the charter.'], ['a', 'It wasn\'t empty.'], ['b', 'What?'], ['a', 'I mapped it. There are walls on that coast older than Vessmark. Somebody left the photographs out.'], ['b', 'And you tell me this now?'], ['a', 'I\'m telling you it doesn\'t make this right. It only makes it not simple.', 'open']],
+      fx: ['b+'], ez: 'Walls. On the empty coast. I\'d like to sit down. There\'s nowhere to sit down.' },
+    { id: 'one_line', w: 2, cast: { a: 'id:augustin', b: 'sponsor|settler' },
+      lines: [['b', 'Judge. You wrote the thing. Can they do this? Under the charter?'], ['a', 'Nobody may do this under anything.'], ['b', 'But they can refuse us.'], ['a', 'They can refuse a ship that disturbs the deep water. It is one line. I argued for it to be shorter.'], ['b', 'And did we? Disturb it?'], ['a', 'Help me to the stairs, would you.', 'hand']],
+      fx: ['tie:b>a'], ez: 'A judge changing the subject. That\'s an answer.' },
+    { id: 'over_the_rail', w: 2, cast: { a: 'strong|proud|coward charter hard', b: 'calm|steady|hero' }, hot: 'a',
+      lines: [['a', 'First Ithari I see on that boat deck, I\'m putting him over the rail.'], ['b', 'And then what are you?'], ['a', 'Alive. Angry. I\'ll take it.'], ['b', 'You\'ll be the story they tell the next ones. "See what they\'re like."', 'pt'], ['a', 'Don\'t be clever at me tonight.']],
+      ezra: { a: { say: ['a', 'I wouldn\'t. I only said it. God.'], think: 'He wouldn\'t. Probably. I\'d rather not find out on the boat deck.', fx: ['a-'] } },
+      fx: ['a-'] },
+    { id: 'tuck_it_in', w: 2.5, cast: { a: 'id:marisol', b: 'id:samir' },
+      lines: [['a', 'Keep your head down at the boats. Let me do the talking.'], ['b', 'Why you?'], ['a', 'Because I\'m half, and I\'ve a nurse\'s bag. They forgive the bag.'], ['b', 'And me?'], ['a', 'You, they\'ll remember the cord. Tuck it in, Samir. Just for tonight.', 'hand'], ['b', 'My mother would know.', 'down']],
+      fx: ['tie:a>b'], ez: 'She\'s telling him how to hide. From us. I\'m "us".' },
+    { id: 'steerage_next', when: 'below', cast: { a: 'refugee', b: 'refugee' },
+      lines: [['a', 'They\'ll blame us next. You watch. Ithari first, then steerage.'], ['b', 'Why us?'], ['a', 'Because we talked to them. We were the only ones who sat at their table.'], ['b', 'It was the only table with room.']] },
+    { id: 'father_abel', w: 2, cast: { a: 'id:abel', b: 'charter|shaken' },
+      lines: [['b', 'Father. Tell me they\'ll burn for it.'], ['a', 'I can tell you the stairs are that way.', 'up'], ['b', 'That\'s not what I asked.'], ['a', 'No. But it\'s the one I\'m sure of tonight.']],
+      fx: ['b-'] },
+    { id: 'the_cook', w: 1.5, cast: { a: 'id:rafael', b: 'parent|settler|worker' },
+      lines: [['b', 'Cook! Which way? You know the back passages.'], ['a', 'Crew stair. Past the galley, left. Don\'t go through the galley.', 'up'], ['b', 'Why not?'], ['a', 'There\'s a fire. Go left. Take the children first.'], ['b', 'Bless you.'], ['a', 'Don\'t.', 'down']],
+      ez: 'The cook sings all day. Not a note tonight.' },
+    { id: 'five_minutes', w: 1.5, when: 'notearly', cast: { b: 'id:rafael', a: 'charter hard' },
+      lines: [['a', 'When I find who did it, I\'d like five minutes. That\'s all.'], ['b', 'And if he\'s sorry?'], ['a', 'Sorry. Is that a joke?'], ['b', 'No. No. Go on up. Mind the smoke.', 'up']] },
+    { id: 'dont_stand_near', when: 'near:ith', w: 2, cast: { a: 'charter hard', b: '' }, hot: 'a',
+      lines: [['a', 'Don\'t stand so near {ith}.'], ['b', '{ith} is holding the door for us.'], ['a', 'I\'m only saying. If somebody comes looking for that sort, I don\'t want to be in the way.'], ['b', 'Then hold the door yourself.', 'no']],
+      fx: ['a+'], ez: 'That sort. It took one evening.' },
+    { id: 'not_with_me', w: 2.5, cast: { a: 'charter hard', b: 'bond:a' }, hot: 'a',
+      lines: [['a', 'I\'m not sharing a boat with any of them. I mean it.'], ['b', 'Then you\'re not sharing one with me.', 'back'], ['a', 'You\'d pick them over me?'], ['b', 'I\'d pick not being that. Come or don\'t.', 'no']],
+      fx: ['cut:a,b', 'a+'], note: '{a} and {b} came aboard together. They parted on {deck} over who they would share a boat with.' },
+    { id: 'our_sort', cast: { a: 'charter hard', b: '!charter|calm|hero', c: 'charter' },
+      lines: [['a', 'We stick together. Our sort. Watch each other\'s backs up there.'], ['b', 'Our sort being?'], ['a', 'People with papers. Proper ones.'], ['c', 'Mine are proper. I\'m in.'], ['b', 'Mine are proper too. I\'ll walk on my own, thanks.', 'back']],
+      fx: ['tie:a>c'] },
+    { id: 'with_me', cast: { a: 'hero|steady', b: '', c: 'elder|shaken' },
+      lines: [['a', 'You. With me. We take this one up between us.', 'pt'], ['b', 'I don\'t know you.'], ['a', '{a}. Now you do. Take the other arm.', 'hand'], ['c', 'I can walk. I\'m only slow.'], ['b', 'Then we\'re slow together. Come on.']],
+      fx: ['tie:a>c', 'c-', 'b-'] },
+
+    // ---------------- money, skills and papers ----------------
+    { id: 'good_coats', when: 'boatGone|late', cast: { a: 'worker|refugee', b: 'sponsor' }, hot: 'a', at: 'b',
+      lines: [['a', 'First boat went half empty. I counted the coats. All good ones.'], ['b', 'Nobody stopped you getting in it.'], ['a', 'Three decks and a locked gate stopped me.'], ['b', 'I didn\'t lock it.'], ['a', 'No. Your sort never has to.', 'pt']],
+      fx: ['b+'] },
+    { id: 'empty_berths', w: 2, cast: { b: 'id:viktor', a: 'refugee|worker' },
+      lines: [['a', 'There were empty berths in steerage. Forty names on the lottery list never came aboard.'], ['b', 'People change their minds.'], ['a', 'People who waited three years?'], ['b', 'I really couldn\'t say. Excuse me.', 'back']],
+      ez: 'Viktor Sandell, excusing himself. Tonight. Consistent, at least.' },
+    { id: 'the_stamp', cast: { a: 'settler', b: 'tie:a' },
+      lines: [['a', 'The papers. Are they dry?'], ['b', 'They\'re in the pouch.'], ['a', 'Without the stamp we\'re nobody over there. We\'re just people who turned up.'], ['b', 'Tonight that\'s everyone.']] },
+    { id: 'weaver', w: 2, cast: { a: 'id:mei', b: 'worker|refugee' },
+      lines: [['a', 'My visa says weaver. If there is no mill now, what does it say?'], ['b', 'It says you\'re alive. Start there.'], ['a', 'They send back the ones with no work. It is in the small print.'], ['b', 'Then I\'ll say you\'re my cousin. I\'ve got a lot of cousins.', 'hand']],
+      fx: ['vouch:b>a', 'a-'] },
+    { id: 'who_for', cast: { a: 'worker charter', b: 'worker doubt' },
+      lines: [['a', 'They need us. Welders, fitters. They can\'t send the skilled ones back.'], ['b', 'Need us for a town that isn\'t built. On land somebody else is angry about.'], ['a', 'So?'], ['b', 'So I\'d like to know who I\'m building it for. Before I pour a floor.']] },
+    { id: 'clause_nine', cast: { a: 'settler|worker', b: '' },
+      lines: [['a', 'The purser let it slip last week. Lumen can turn a ship round. Any ship, any time.'], ['b', 'Turn it round to where? There\'s nothing behind us but water.'], ['a', 'That\'s what I said.'], ['b', 'And?'], ['a', 'He went and counted the spoons.']],
+      ez: 'Nothing behind us but water. Someone should put that on the brochure.' },
+    { id: 'my_nose', w: 2, cast: { a: 'id:mira', b: 'id:aleks' },
+      lines: [['b', 'If they count us into the boats they\'ll see I\'m not on the list.'], ['a', 'Nobody\'s counting. Look at them.'], ['b', 'And at the other end?'], ['a', 'At the other end you\'re my brother. You\'ve got my nose. Say it.', 'pt'], ['b', 'I\'ve got your nose.']],
+      fx: ['b-'] },
+    { id: 'head_start', w: 2, cast: { a: 'id:liora', b: 'id:merriam' },
+      lines: [['a', 'The families in steerage. They\'re three flights below us.'], ['b', 'Then they have three flights to climb. So have we.'], ['a', 'We had a head start we didn\'t earn.'], ['b', 'Darling, we have had that all our lives. Use it. Go and hold a door.', 'up']],
+      fx: ['steady:a'] },
+    { id: 'not_the_seam', w: 2, cast: { a: 'id:pell', b: 'id:amos' },
+      lines: [['a', 'It was a bomb. Everyone says. So it wasn\'t the seam.'], ['b', 'It was a bomb.'], ['a', 'So it wasn\'t us.'], ['b', 'Pell. Carry that lady\'s bag and stop doing sums.', 'up']],
+      ez: 'Amos only talks that quietly when he\'s lying.' },
+    { id: 'two_things', w: 2, cast: { a: 'id:wen', b: 'id:silas' }, hot: 'a', at: 'b',
+      lines: [['a', 'A sound hull takes one hole and floats. I wrote that down for your father\'s office.'], ['b', 'This is hardly the time.'], ['a', 'It was the time in March.'], ['b', 'It was a BOMB. Blame the people who planted it.', 'sh'], ['a', 'I do. I can blame two things. I\'m an engineer.']],
+      fx: ['b+'] },
+    { id: 'ask_ruth', w: 2, cast: { a: 'id:ruth', b: '' },
+      lines: [['b', 'Ruth. You know everything on this ship. Who was it?'], ['a', 'I know who snores and who steals soap.'], ['b', 'You see every corridor.'], ['a', 'And if I said a name tonight, they\'d hang whoever was nearest with that name. Ask me on dry land.', 'no']],
+      ez: 'That wasn\'t "I don\'t know". I work with her. I know her "I don\'t know".' },
+    { id: 'first_page', when: 'A', w: 2, cast: { a: 'sponsor proud|sponsor', b: 'crew' }, hot: 'a',
+      lines: [['a', 'I am a charter sponsor. There is a list. I am on the first page.'], ['b', 'Tonight it\'s one page, and it\'s in order of who\'s nearest.'], ['a', 'I shall remember your name.', 'pt'], ['b', 'It\'s on my jacket. Children first.', 'up']] },
+
+    // ---------------- tonight: the lights, the stairs, the water, what somebody saw ----------------
+    { id: 'the_wires', when: 'dark', w: 2, cast: { a: '', b: 'calm|steady|worker' },
+      lines: [['a', 'Lights went the same second as the bang. Somebody knew where the wires run.'], ['b', 'Or water got in the board. That\'s all it takes.'], ['a', 'You\'d make an excuse for a shark.'], ['b', 'I\'d want to see its teeth first.']] },
+    { id: 'keep_talking', when: 'dark', w: 3, cast: { b: 'ith|susp', a: 'shaken|charter' }, at: 'b',
+      lines: [['a', 'Who\'s that? Who\'s behind me?'], ['b', '{b}. Same as yesterday. Same as every day.'], ['a', 'Stay where I can see you.'], ['b', 'There\'s no light. Nobody can see anybody.'], ['a', 'Then talk. Keep talking so I know where you are.'], ['b', 'All right. I\'m here. I\'m still here. Step.', 'hand']],
+      fx: ['a-', 'tie:b>a'], ez: 'Keep talking so I know where you are. That\'s nearly trust. In the dark it\'ll do.', note: 'In the dark on {deck}, {a} did not want {b} walking behind. They went up together, {b} talking the whole way.' },
+    { id: 'chained', when: 'shut', w: 2.5, cast: { a: 'doubt|worker', b: 'charter' },
+      lines: [['a', 'The {stair} is shut. Chained, somebody said. From the other side.'], ['b', 'The crew wouldn\'t.'], ['a', 'Somebody would. Ask yourself who is on the other side of it.'], ['b', 'People who got there first. That\'s all it ever is.', 'down']],
+      fx: ['a+', 'b+'] },
+    { id: 'to_trap_us', when: 'rum', w: 3, cast: { a: 'shaken|charter', b: 'calm|steady|doubt' },
+      lines: [['a', 'They say the Ithari blew the {stair} to trap us down here.'], ['b', 'Who says?'], ['a', 'A man. He was running.'], ['b', 'Then he didn\'t stop to look, did he. I\'m going to look.', 'up']],
+      fx: ['look:b', 'look:a'], ez: 'A man. He was running. Half of what I know tonight came from that man.' },
+    { id: 'who_put_you', w: 2.5, cast: { b: 'warden', a: 'doubt' }, hot: 'a',
+      lines: [['b', 'This way! Keep moving! Up and out!', 'up'], ['a', 'Who put you in charge?'], ['b', 'Nobody. I\'m just the one pointing.'], ['a', 'The last people who pointed me somewhere pointed me onto this ship.', 'no']],
+      fx: ['refuse:a'], note: '{a} would not be sent anywhere by {b}, or by anyone, and found their own way.' },
+    { id: 'wet_shoes', when: 'notearly', w: 2.5, cast: { b: 'ith', a: 'charter hard', c: '!coward' }, hot: 'a', at: 'b',
+      lines: [['b', 'Not that way. The water is coming along that passage. Go round.', 'up'], ['a', 'And why would I go where you send me?'], ['b', 'Because I just came from there and my shoes are wet.'], ['c', 'It\'s true. I saw it too. Come on.'], ['a', '...', 'down']],
+      fx: ['vouch:c>b', 'tie:c>a'], note: '{a} would not take directions from {b} until {c} said the same thing.' },
+    { id: 'our_deck_first', when: 'D wet', w: 2, cast: { a: 'refugee|worker doubt', b: 'refugee|worker' },
+      lines: [['a', 'It comes to our deck first. Has anyone noticed? Always our deck first.'], ['b', 'It\'s the bottom of the ship. Water isn\'t political.'], ['a', 'Who decided who sleeps at the bottom?'], ['b', 'All right. That part is.']],
+      ez: 'I sleep at the bottom. I never asked who drew the plan.' },
+    { id: 'which_way_she_leans', when: 'list', cast: { a: 'charter', b: '' },
+      lines: [['a', 'She\'s leaning toward their coast. Did you notice?'], ['b', 'She\'s leaning toward the hole.'], ['a', 'I\'m only saying.'], ['b', 'Say it going up.', 'up']] },
+    { id: 'dark_jacket', when: 'notearly', cast: { a: '', b: 'calm|steady|doubt' },
+      lines: [['a', 'A man came up the engine ladder with a box. Before. Somebody saw him.'], ['b', 'Which man?'], ['a', 'Dark jacket. Could have been anyone.'], ['b', 'Dark jacket. That\'s every man on this ship but the band.'], ['a', 'I know. I know it is.', 'down']],
+      ez: 'I own a dark jacket. Good. Great.' },
+    { id: 'something_answered', w: 2, cast: { a: 'id:hugo', b: '' },
+      lines: [['b', 'You\'re the radio boy. Did Lumen answer? Are they coming?'], ['a', 'Something answered.'], ['b', 'What does that mean, something?'], ['a', 'It means keep climbing. I\'ll tell you in the boat.', 'up']],
+      fx: ['b+'] },
+    { id: 'saw_nothing', w: 2, cast: { a: 'id:jonah', b: 'worker|settler' },
+      lines: [['b', 'You were on deck tonight. What did you see out there?'], ['a', 'Nothing.'], ['b', 'Nothing at all? On a clear night?'], ['a', 'I said nothing. Leave it.', 'back']],
+      fx: ['a+'], ez: 'A man who saw nothing shouldn\'t look like that.' },
+    { id: 'fire_and_water', when: 'fire', w: 2.5, cast: { a: '', b: '' },
+      lines: [['a', 'The galley\'s burning. Fire above, water below.'], ['b', 'Who thinks of that? Who sits down and plans that?'], ['a', 'Someone who has been angry a long time.'], ['b', 'I\'ve been angry a long time. I never burned a kitchen.', 'no']] },
+    { id: 'bulkheads', w: 2, cast: { a: 'id:teodor', b: '!coward' },
+      lines: [['a', 'The bulkheads stop at the bunk deck. Should run to the top. I told them. Fifty years ago, another ship.'], ['b', 'It was a bomb, grandfather.'], ['a', 'The bomb makes the hole. The bulkheads decide if you drown. Two different men to hang.'], ['b', 'Come on. Lean on me.', 'hand']],
+      fx: ['tie:b>a'], ez: 'Two different men to hang. He\'s eighty-one and he\'s the only one counting properly.' },
+    { id: 'what_was_under_us', when: 'notearly', cast: { a: 'id:nia|id:priya|worker', b: '' },
+      lines: [['a', 'There was a light under us before the bang. Did you see it? Green, and moving.'], ['b', 'That was the bomb.'], ['a', 'Bombs don\'t swim alongside for a mile first.'], ['b', 'Then what does?'], ['a', 'Ask the people who live on that water. If any of them will still talk to us.']] },
+
+    // ---------------- the boats ----------------
+    { id: 'real_number', when: 'A boats', w: 2, cast: { a: '', b: 'crew' },
+      lines: [['a', 'How many seats? Tell me the real number.'], ['b', 'Enough if nobody argues.'], ['a', 'And if they argue?'], ['b', 'Then fewer. So don\'t.', 'up']] },
+    { id: 'it_has_a_seat', when: 'A', w: 3, cast: { b: 'ith', a: 'charter hard', c: '!coward' }, hot: 'a', at: 'b',
+      lines: [['a', 'Not in this boat. Not on the bench beside me.', 'pt'], ['b', 'It\'s a boat. It has a seat.'], ['c', 'Let them in or get out yourself. I\'m not rowing with you shouting.'], ['a', 'On your head, then.', 'back']],
+      ask: { by: 'a', line: 'You. You\'d put one of them in beside your little girl?' },
+      ezra: { a: { say: ['b', 'Thank you. Go and find your girl.'], think: 'Beside my little girl. He knew exactly where to put the knife.', fx: ['b-', 'vouch:E>b'] },
+        b: { say: ['c', 'Shame on you. Both of you.'], think: 'I walked {b} away from a lifeboat. Write that on the form, Ezra.', fx: ['b+', 'shun:b'] } },
+      fx: ['vouch:c>b'], note: '{a} tried to keep {b} out of a lifeboat. {c} said {a} could get out instead.' },
+    { id: 'empty_seats', when: 'boatHalf', w: 2.5, cast: { a: 'doubt|worker|refugee', b: '' },
+      lines: [['a', '{boat} went down with empty seats. I counted eleven.'], ['b', 'Why would they lower it early?'], ['a', 'Because the people in it wanted to be gone before our sort arrived.'], ['b', 'Or the deck was tilting and somebody panicked.'], ['a', 'You can call it that.']],
+      fx: ['a+'] },
+    { id: 'take_my_place', when: 'A', w: 3, cast: { a: 'ith', b: 'parent|elder' },
+      lines: [['a', 'Take my place. Go on. I can wait.', 'up'], ['b', 'An hour ago I called you things.'], ['a', 'I heard. Get in the boat.'], ['b', 'I\'m sorry. I\'m so sorry.', 'down']],
+      fx: ['b-'], ez: 'I\'d like to think I\'d do that. I\'d like to think a lot of things.', note: '{a} gave up a place in the line for the boats to {b}, who had said things earlier.' },
+    { id: 'whose_beach', when: 'A|late', cast: { a: '', b: 'calm|steady|doubt' },
+      lines: [['a', 'Say we get in the boat. Say we row. Whose beach do we land on?'], ['b', 'Theirs.'], ['a', 'And they\'ll bring blankets?'], ['b', 'Some will. Some will stand at the top of the sand and watch. Same as anywhere.']],
+      ez: 'Same as anywhere. I\'d take anywhere right now.' },
+    { id: 'the_anthem', when: 'A', cast: { a: '', b: '' },
+      lines: [['a', 'The band is still playing.'], ['b', 'It\'s the Lumen anthem. They practised all week for the landing.'], ['a', 'Somebody should tell them.'], ['b', 'I think they know.', 'down']] },
+    { id: 'row_with_them', when: 'A|late', cast: { a: 'charter', b: 'worker|refugee' },
+      lines: [['a', 'If we\'re picked up, it\'ll be their boats that do it. Fishing boats. Think about that.'], ['b', 'I am thinking about it. I\'m thinking I\'ll say thank you.'], ['a', 'After this?'], ['b', 'A man pulls me out of the sea, I don\'t ask who his cousins are.', 'open']] },
+
+    // ---------------- the old, the young, the quiet ----------------
+    { id: 'bees', w: 2, cast: { a: 'id:hadley', b: '' },
+      lines: [['a', 'Do they keep bees, the Ithari? Does anyone know?'], ['b', 'What? I don\'t know.'], ['a', 'People who keep bees don\'t blow up ships. You have to be patient for bees.'], ['b', 'I hope you\'re right.']],
+      ez: 'Hadley\'s theory of nations. I\'ve heard worse from men with offices.' },
+    { id: 'the_list', w: 2, cast: { a: 'id:tomasz', b: 'charter|shaken' },
+      lines: [['a', 'Four hundred and six names from my town. The floods. I read them every night.'], ['b', 'Why are you telling me?'], ['a', 'Because I wanted someone to pay for those too. And there was only water to blame.'], ['a', 'So I know how it feels, wanting a face. Be careful whose you pick.', 'pt']],
+      fx: ['b-'] },
+    { id: 'who_paid', w: 2, cast: { a: 'id:esi', b: 'id:samira' },
+      lines: [['a', 'Whoever paid your passage, bless them. They\'ll be up top by now.'], ['b', 'I\'d like to thank them. I never got a name.'], ['a', 'Rich people give to feel clean. Take it anyway.'], ['b', 'This one didn\'t want anything. That\'s what frightens me.']] },
+    { id: 'fields', w: 2, cast: { a: 'id:kofi', b: 'id:greta' },
+      lines: [['a', 'I was promised fields. Nobody said the fields belonged to anybody.'], ['b', 'Every field belongs to somebody, Kofi. That\'s what a field is.'], ['a', 'Then what are we?'], ['b', 'Tonight? Wet. Come on, I\'ve got you.', 'hand']],
+      fx: ['a-'] },
+    { id: 'not_from_me', w: 2, cast: { a: 'id:leah', b: 'parent|settler' },
+      lines: [['b', 'What do we tell the children? About who did it?'], ['a', 'That some men did it. Not which kind.'], ['b', 'They\'ll hear it anyway.'], ['a', 'Then let them hear it from somebody else first. Not from me.', 'no']] },
+    { id: 'samira_noor', w: 2, cast: { a: 'id:samira', b: 'charter hard' }, hot: 'b',
+      lines: [['b', 'Your friend upstairs. The laundry man\'s wife. They signed up for civil defense, did you know?'], ['a', 'Noor told me herself.'], ['b', 'Defense against the likes of whoever did this. Whose side does that make you on?'], ['a', 'Noor\'s. She queued with me for bread. You never did.', 'pt']],
+      ez: 'Noor makes a friend in every line she stands in. I just stand in them.' },
+    { id: 'same_boat', when: 'late', cast: { a: 'sponsor|settler', b: 'refugee|worker' },
+      lines: [['a', 'I didn\'t know your deck had no windows. Eleven days and I never came down.'], ['b', 'You\'re down now.'], ['a', 'I am. Which way did you say?'], ['b', 'Left, then the ladder. Mind your good shoes.', 'up']],
+      fx: ['tie:b>a'] }
+  ];
+  // what the speaker says when something cuts them off
+  var TALK_CUTS = {
+    water: ['The water. It\'s here. MOVE.', 'Never mind. It\'s at my feet. Go!', 'Later. If there is a later. Up!'],
+    lurch: ['Hold on. Hold ON.', 'She\'s going. Grab something!'],
+    brace: ['Whoa-', 'Hold on-', 'Steady. Steady.'],
+    blast: ['Another one. God. Another one.', 'Down! Get down!'],
+    warden: ['Argue in the boat. MOVE.', 'Not here. Not on my stair. Up, the lot of you.', 'Save it for dry land. Go!']
+  };
+  // Ezra, when he cuts in on an exchange that has no outcome of its own, and the hint the first time he is asked
+  var TALK_EZRA = {
+    cut: ['Not now. Any of you. Stairs.', 'Fine speech. Give it from the boat.', 'I broke it up. That\'s all I did. I didn\'t fix it.'],
+    asked: ['Me. Of course, me.', 'Why does everyone ask the laundry man?'],
+    hint: ' (Hold F on one of them to talk them down. Q sends one on.)'
+  };
+  // ---------------------------------------------------------------------------------------------------------------------
+  var TK = { on: false }, TK_TEST = null, TK_DBG = false; try { TK_TEST = localStorage.getItem('nh.testTalk'); TK_DBG = localStorage.getItem('nh.debugTalk') === '1'; } catch (err) {}
+  var TK_TUNE = { hear: 9.5, reach: 4.6, gapMin: 5, gapMax: 12, first: 6, ask: 7 }; // metres Ezra can overhear from, metres between the speakers, seconds between exchanges, seconds Ezra has to answer
+  var TK_SOFT = ['amos', 'tova', 'kofi', 'esi', 'liora', 'delia', 'rosa', 'samira', 'greta']; // never handed the hard lines (the word `hard` in a cast): the roster makes them gentle or decent
+  function tkLive() { return !TUT && !PP_OFF && TK_TEST !== 'off' && (mnLive() || !!TK_TEST); }
+  function tkManual() { return !!TK_TEST && TK_TEST !== 'auto'; } // under the test switch nothing starts by itself (nh.testTalk=auto lets it)
+  function tkSetup() {
+    var ros = {}, ties = {}; window.NH_ROSTER.people.forEach(function (r) { ros[r.id] = r; (r.ties || []).forEach(function (t) { (ties[r.id] = ties[r.id] || {})[t[0]] = 1; (ties[t[0]] = ties[t[0]] || {})[r.id] = 1; }); });
+    var kin = {}; window.NH_ROSTER.people.forEach(function (r) { if (r.ithari && r.ithari.known) (r.ties || []).forEach(function (t) { kin[t[0]] = 1; }); });
+    TK = { on: true, kin: kin, now: 0, cd: tkManual() ? 1e9 : TK_TUNE.first, used: {}, log: [], cur: null, ros: ros, ties: ties, n: 0, asked: 0, st: { started: 0, done: 0, cut: 0, ezra: 0, ties: 0, split: 0, shunned: 0, vouched: 0, refused: 0 } };
+    G.ents.forEach(function (e) { e.tkIn = null; e.tkCd = 0; });
+  }
+  function tkRos(e) { return TK.ros[e.id] || {}; }
+  function tkIth(e, open) { var i = tkRos(e).ithari; return !!i && (!open || !!i.known); }
+  function tkTied(a, b) { return a.leader === b.id || b.leader === a.id || a.mate === b.id || !!(TK.ties[a.id] && TK.ties[a.id][b.id]); }
+  function tkStress(e) { return e.mn ? e.mn.stress : (e.state === 'panic' ? 0.7 : 0.2); }
+  // can this person be given a part at all right now
+  function tkFree(e, wardenOk) {
+    if (!alive(e) || e.family || e.carried || e.fallT > 0 || e.m.rd || e.plea || e.tutHold || e.stairGo || e.tkIn || (e.tkCd || 0) > TK.now || (e.talkT || 0) > 0.3) return false;
+    if (depthAt(e.deck, e.x, G.t, e.z) > 0.4) return false; // nobody stops to talk in water over their shins
+    var s = e.state; if (s === 'scene') return !!wardenOk && !!e.sc && (e.sc.kind === 'warden' || e.sc.kind === 'steady');
+    return s === 'go' || s === 'idle' || s === 'tag' || s === 'panic' || (s === 'direct' && !!wardenOk);
+  }
+  // one word of a cast line
+  function tkWord(e, w, cast) {
+    var neg = w.charAt(0) === '!'; if (neg) w = w.slice(1); var r = tkRos(e), v, k = w.indexOf(':'), arg = k > 0 ? w.slice(k + 1) : '', o = arg && cast[arg];
+    if (k > 0) w = w.slice(0, k);
+    if (w === 'id') v = e.id === arg;
+    else if (w === 'tie') v = !!o && tkTied(e, o);
+    else if (w === 'bond') v = !!o && e.mate === o.id && !(TK.ties[e.id] && TK.ties[e.id][o.id]);
+    else if (w === 'kid') v = !!o && e.child && e.leader === o.id;
+    else if (w === 'child') v = !!e.child;
+    else if (w === 'elder') v = has(e, 'elderly');
+    else if (w === 'ith') v = tkIth(e, true);
+    else if (w === 'susp') v = !!r.suspected;
+    else if (w === 'charter') v = (e.side || (r.group === 'refugee' ? 'doubt' : 'charter')) === 'charter' && r.group !== 'crew';
+    else if (w === 'doubt') v = (e.side || (r.group === 'refugee' ? 'doubt' : 'charter')) === 'doubt';
+    else if (w === 'crew') v = r.group === 'crew';
+    else if (w === 'warden') v = (e.state === 'scene' && !!e.sc && (e.sc.kind === 'warden' || e.sc.kind === 'steady')) || e.state === 'direct';
+    else if (w === 'parent') v = G.ents.some(function (c) { return c.child && c.leader === e.id && alive(c) && c.deck === e.deck; });
+    else if (w === 'hero' || w === 'coward') v = e.moral === w;
+    else if (w === 'shaken') v = e.state === 'panic' || tkStress(e) > 0.45;
+    else if (w === 'steady') v = e.state !== 'panic' && (e.mn ? e.mn.nerve > 0.55 : has(e, 'calm'));
+    else if (w === 'hard') v = !has(e, 'calm') && !has(e, 'elderly') && e.moral !== 'hero' && r.group !== 'crew' && TK_SOFT.indexOf(e.id) < 0;
+    else if (w === 'calm' || w === 'strong' || w === 'proud') v = has(e, w);
+    else v = r.group === w;
+    return neg ? !v : v;
+  }
+  function tkFits(e, spec, cast) {
+    var named = /(^|[ |!])(ith|susp|id:|kid:)/.test(spec);
+    if (!/child|kid:|id:/.test(spec) && (e.child || tkRos(e).age < 18)) return false; // the young ones only say lines written for them
+    if (!named && (tkIth(e) || TK.kin[e.id] || e.id === 'rafael')) return false; // nobody who is Ithari, or married to someone who is, is handed a line written for someone who is not
+    if (e.state === 'panic' && !/shaken|ith|id:|kid:/.test(spec)) return false;
+    if (!spec) return true; var ws = spec.split(' ');
+    for (var i = 0; i < ws.length; i++) { var alt = ws[i].split('|'), ok = false; for (var j = 0; j < alt.length && !ok; j++) ok = tkWord(e, alt[j], cast); if (!ok) return false; }
+    return true;
+  }
+  function tkArea(e) { return DECKS[e.deck].lab[cellOf(e.x, e.z)]; }
+  // find people for every part: all within reach of the first, and in the same room or passage
+  // `near` is the people close to Ezra who are free to talk (tkFree)
+  function tkCast(X, near, memo) {
+    var parts = Object.keys(X.cast), cast = {}, used = [], wardenOk = /warden/.test(JSON.stringify(X.cast));
+    // who could take a part, worked out once per look round for every line that does not depend on who else was picked
+    var pool = function (spec) { if (/(tie|bond|kid):/.test(spec)) return near; var k = (wardenOk && /warden/.test(spec) ? 'W ' : '') + spec, L = memo && memo[k]; if (!L) { L = near.filter(function (e) { return ((wardenOk && /warden/.test(spec)) || (e.state !== 'scene' && e.state !== 'direct')) && tkFits(e, spec, cast); }); if (memo) memo[k] = L; } return L; };
+    var go = function (i) {
+      if (i === parts.length) return true; var p = parts[i], spec = X.cast[p], first = used[0], rel = /(tie|bond|kid):/.test(spec), L = pool(spec);
+      for (var k = 0; k < L.length; k++) { var e = L[k]; if (used.indexOf(e) >= 0) continue;
+        if (first && (Math.hypot(e.x - first.x, e.z - first.z) > TK_TUNE.reach || tkArea(e) !== tkArea(first))) continue;
+        if (rel && (e.state === 'scene' || e.state === 'direct' || !tkFits(e, spec, cast))) continue; cast[p] = e; used.push(e); if (go(i + 1)) return true; used.pop(); delete cast[p]; }
+      return false; };
+    for (var q = 0; q < parts.length; q++) if (!pool(X.cast[parts[q]]).length) return null; // a part nobody here can take
+    return go(0) ? cast : null;
+  }
+  // what is true tonight, here, for the `when` words
+  function tkCtx(near) {
+    var E = G.ezra, dk = E.deck, t = G.t, f = (t - T_START) / Math.max(1, BREAK - T_START), c = { dk: dk, f: f }, i;
+    c.early = f < 0.28; c.late = f > 0.6; c.notearly = f > 0.12; c[dk] = true; c.upper = dk === 'A' || dk === 'B' || dk === 'C'; c.below = !c.upper;
+    c.dark = !!DECKS[dk].powerOut; var d = depthAt(dk, E.x, t, E.z); c.wet = d > 0.04 || near.some(function (e) { return depthAt(dk, e.x, t, e.z) > 0.04; }); c.dry = !c.wet; c.list = listDeg(t) > 7;
+    c.fire = dk === 'B' && !!FIRE.group.visible;
+    var ss = stairsOn(dk); for (i = 0; i < ss.length; i++) if (/^S-/.test(ss[i].id) && mnUp(ss[i], dk) && !mnOpen(ss[i], dk)) { c.shut = true; c.stair = ss[i].name.toLowerCase(); break; }
+    if (MN.on && MN.rum) for (i = 0; i < MN.rum.length; i++) if (MN.rum[i].dk === dk && !c.shut) { c.rum = true; c.stair = MN.rum[i].name.toLowerCase(); }
+    var gone = 0; for (i = 0; i < BOMBS.length; i++) if (BOMBS[i].gone) gone++; c.blast2 = gone >= 2; c.blasts = gone;
+    for (i = 0; i < BOATS.length; i++) { var b = BOATS[i]; if (t >= b.time) { c.boatGone = true; if (b.seats > 0 && !c.boatHalf) { c.boatHalf = true; c.boat = b.name; } } else if (dk === 'A' && b.seats > 0) c.boats = true; }
+    for (i = 0; i < near.length; i++) if (tkIth(near[i], true) && !near[i].child) { c['near:ith'] = true; c.ith = ppFirst(near[i]); c.ithE = near[i]; break; }
+    return c;
+  }
+  function tkWhen(X, c) { if (!X.when) return true; var ws = X.when.split(' '); for (var i = 0; i < ws.length; i++) { var alt = ws[i].split('|'), ok = false; for (var j = 0; j < alt.length && !ok; j++) ok = !!c[alt[j]]; if (!ok) return false; } return true; }
+  function tkNear() { var E = G.ezra, out = [], H = TK_TUNE.hear; for (var i = 0; i < G.ents.length; i++) { var e = G.ents[i]; if (e.deck !== E.deck || Math.abs(e.x - E.x) > H || Math.abs(e.z - E.z) > H || !alive(e) || e.family) continue; out.push(e); } return out; }
+  function tkFind() {
+    var E = G.ezra; if (G.cine || G.over || G.climb || G.t > BREAK - 12 || (G.toastT || 0) > 1.5) return;
+    var near = tkNear().filter(function (e) { return tkFree(e, true); }); if (near.length < 2) { TK.cd = 2; return; }
+    near.sort(function () { return Math.random() - 0.5; });
+    var c = tkCtx(near), opts = [], tot = 0, memo = {};
+    if (depthAt(E.deck, E.x, G.t, E.z) > 0.5) { TK.cd = 2; return; } // nobody stands talking while Ezra is up to his waist
+    for (var i = 0; i < TALK.length; i++) { var X = TALK[i]; if (TK.used[X.id] || !tkWhen(X, c)) continue; var cast = tkCast(X, near, memo); if (!cast) continue;
+      if (X.when && /near:ith/.test(X.when) && Object.keys(cast).some(function (k) { return cast[k] === c.ithE; })) continue;
+      var w = X.w || 1; opts.push([w, X, cast]); tot += w; }
+    if (!opts.length) return; var r = Math.random() * tot, pick = opts[0]; for (i = 0; i < opts.length; i++) { r -= opts[i][0]; if (r <= 0) { pick = opts[i]; break; } }
+    tkStart(pick[1], pick[2], c);
+  }
+  function tkFill(s, c) { return String(s).replace(/\{(\w+)\}/g, function (m0, k) { var e = c.cast[k]; if (e) return ppFirst(e); if (k === 'deck') return deckWord(c.ctx.dk) || 'the ship'; if (c.ctx[k] != null) return c.ctx[k]; return k === 'stair' ? 'aft stair' : k === 'boat' ? 'Lifeboat 1' : k === 'ith' ? 'that one' : m0; }); }
+  function tkStart(X, cast, ctx) {
+    var ps = Object.keys(cast).map(function (k) { return cast[k]; }), anchor = ps[0], c;
+    ps.forEach(function (p) { if (p.state === 'scene' || p.state === 'direct') { anchor = p; } });
+    c = TK.cur = { x: X, cast: cast, ps: ps, anchor: anchor, ctx: ctx || tkCtx(tkNear()), i: -1, t: 0, lineT: 0.9, sp: null, to: null, g: '', wait: 0, asking: false, said: [], blasts: 0, lurch: G.lurch || 0, hold: {} };
+    for (var i = 0; i < BOMBS.length; i++) if (BOMBS[i].gone) c.blasts++;
+    ps.forEach(function (p) { p.tkIn = c; p.tkPrev = p.state; if (p.state !== 'scene' && p.state !== 'direct') { p.prevState = p.state; p.state = 'argue'; p.argT = 999; c.hold[p.id] = 1; } p.vx = p.vz = 0; });
+    TK.used[X.id] = 1; TK.n++; TK.st.started++; return c;
+  }
+  function tkSay(c, who, text, g, quiet) {
+    var e = typeof who === 'string' ? c.cast[who] : who; if (!e || !alive(e)) return 0; text = tkFill(text, c);
+    var dur = Math.max(1.9, Math.min(4.8, 1.3 + text.length * 0.055)), E = G.ezra;
+    if (text === '...') dur = 1.4; else if (e.deck === E.deck) { for (var i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].e === e) { bubbles[i].el.remove(); bubbles.splice(i, 1); } bark(e, text, g === 'sh'); bubbles[bubbles.length - 1].life = dur + 0.35; }
+    e.talkT = dur; c.sp = e; c.g = g || ''; c.spT = dur;
+    // who they are talking to: whoever spoke last, or the first other person
+    var to = g === 'ptE' ? E : (c.last && c.last !== e ? c.last : c.ps.filter(function (p) { return p !== e; })[0]); c.to = to; c.last = e;
+    if (g === 'back' && c.hold[e.id] && to) { var dx = e.x - to.x, dz = e.z - to.z, dl = Math.hypot(dx, dz) || 1, nx = e.x + dx / dl * 0.45, nz = e.z + dz / dl * 0.45; if (tkArea({ deck: e.deck, x: nx, z: nz }) === tkArea(e)) { e.x = nx; e.z = nz; } }
+    if (!quiet) c.said.push([e.id, text]);
+    PP.sayCd = Math.max(PP.sayCd || 0, PP.clock + dur * 0.8); if (BR.chatT < dur + 0.6) BR.chatT = dur + 0.6; if (BR.argT < 12) BR.argT = 12;
+    return dur;
+  }
+  // ---- what an exchange changes
+  function tkBump(e, v) { if (e && e.mn) e.mn.stress = Math.max(0, Math.min(1, e.mn.stress + v)); }
+  function tkFx(c, list) {
+    (list || []).forEach(function (f) {
+      var m, C = c.cast, a, b, st = TK.st;
+      if ((m = /^(\w)(\+\+?|-)$/.exec(f))) { tkBump(C[m[1]], m[2] === '-' ? -0.18 : m[2] === '+' ? 0.15 : 0.3); return; }
+      m = /^(\w+):(\w)(?:[>,](\w))?$/.exec(f); if (!m) return; a = m[2] === 'E' ? G.ezra : C[m[2]]; b = m[3] && C[m[3]]; if (!a) return;
+      if (m[1] === 'tie' && b) { // b goes with a from here on, if neither is already somebody's
+        if (!b.leader && !a.leader && !b.mate && !b.warden && !b.director && !membersOf(b).length && alive(a) && alive(b) && (b.state === 'argue' || b.state === 'go' || b.state === 'idle')) { b.leader = a.id; b.tkPrev = 'tag'; b.tkTie = a.id; st.ties++; ppLog('tkTie', a, b, c.x.id); } tkBump(b, -0.1); }
+      else if (m[1] === 'cut' && b) { if (a.mate === b.id) { a.mate = b.mate = null; if (a.leader === b.id) a.leader = null; if (b.leader === a.id) b.leader = null; if (a.mn) a.mn.bond = null; if (b.mn) b.mn.bond = null; if (MN.bonds) MN.bonds = MN.bonds.filter(function (q) { return !(q[0] === a.id && q[1] === b.id) && !(q[0] === b.id && q[1] === a.id); }); a.tkPrev = b.tkPrev = 'go'; st.split++; ppLog('tkSplit', a, b, c.x.id); } }
+      else if (m[1] === 'shun') { // loses their place: steps back from the stair (or from whoever sent them) and lets the others by
+        var ss = stairsOn(a.deck), from = c.cast[c.x.hot] || c.ps.filter(function (p) { return p !== a; })[0], fx = from ? from.x : a.x + 1, fz = from ? from.z : a.z, bd = 6; for (var i = 0; i < ss.length; i++) { var p = ss[i].at[a.deck], d = Math.hypot(p[0] - a.x, p[1] - a.z); if (d < bd) { bd = d; fx = p[0]; fz = p[1]; } }
+        var dx = a.x - fx, dz = a.z - fz, dl = Math.hypot(dx, dz) || 1, nx = a.x + dx / dl * 0.9, nz = a.z + dz / dl * 0.9; if (tkArea({ deck: a.deck, x: nx, z: nz }) === tkArea(a)) { a.x = nx; a.z = nz; }
+        tkBump(a, 0.2); if (a.mn) a.mn.stopT = 3; a.tkShun = (a.tkShun || 0) + 1; st.shunned++; ppLog('tkShun', a, from, c.x.id); }
+      else if (m[1] === 'vouch' && b) { tkBump(b, -0.2); b.tkVouch = a === G.ezra ? 'ezra' : a.id; if (a === G.ezra) b.repX = (b.repX || 0) + 1; else if (a.mn) a.mn.self = Math.min(0.97, a.mn.self + 0.1); st.vouched++; ppLog('tkVouch', a === G.ezra ? null : a, b, c.x.id); }
+      else if (m[1] === 'refuse') { a.tkRefuse = 1; if (a.mn) { a.mn.defer = Math.max(0.03, a.mn.defer - 0.35); if (!a.mn.mine) a.pref = null; } else a.pref = null; st.refused++; ppLog('tkRefuse', a, null, c.x.id); }
+      else if (m[1] === 'look') { if (a.mn) Object.keys(a.mn.bel).forEach(function (k) { if (a.mn.bel[k] < 0 && a.mn.bel[k] > -3) a.mn.bel[k] = 0; }); if (a.mn && a.mn.mine) { a.pref = null; a.mn.mine = 0; a.mn.head = null; } }
+      else if (m[1] === 'panic') { if (a.state === 'argue') a.tkPrev = 'panic'; tkBump(a, 0.3); }
+      else if (m[1] === 'steady') { tkBump(a, -0.3); if (a.tkPrev === 'panic') a.tkPrev = 'go'; }
+    });
+  }
+  function tkEnd(why, by) {
+    var c = TK.cur; if (!c) return; TK.cur = null; var E = G.ezra, d = E.deck === c.anchor.deck ? Math.hypot(E.x - c.anchor.x, E.z - c.anchor.z) : 99;
+    if (why === 'done') { tkFx(c, c.x.fx); TK.st.done++; } else if (why.indexOf('ezra') === 0) TK.st.ezra++; else if (why !== 'none' && why !== 'left') TK.st.cut++;
+    c.ps.forEach(function (p) {
+      if (p.tkIn !== c) return; p.tkIn = null; p.tkCd = TK.now + 22 + Math.random() * 10;
+      if (p.state === 'argue') { var prev = p.tkPrev || 'go'; if (prev === 'tag') { var L = leaderOf(p); prev = L && alive(L) && L.deck === p.deck ? 'tag' : 'go'; } p.state = prev; p.argT = 0; }
+    });
+    var names = {}; Object.keys(c.cast).forEach(function (k) { names[k] = c.cast[k].id; });
+    var L2 = { id: c.x.id, t: Math.round(G.t), dk: c.anchor.deck, cast: names, lines: c.said, end: why + (by ? ':' + by : ''), near: +d.toFixed(1), heard: d < TK_TUNE.hear + 3 };
+    if (c.x.note && L2.heard && (why === 'done' || why === 'none' || why.indexOf('ezra') === 0) && c.said.length >= 3) L2.note = tkFill(c.x.note, c);
+    TK.log.push(L2); TK.cd = tkManual() ? 1e9 : TK_TUNE.gapMin + Math.random() * (TK_TUNE.gapMax - TK_TUNE.gapMin);
+    if (why === 'done' && c.x.ez && d < 8 && !G.over) { var ez = tkFill(c.x.ez, c); setTimeout(function () { if (G && G.running && !G.over) think(ez, true); }, 700); }
+    if (TK_DBG) tkDebug();
+  }
+  // an outcome block: { say: [part, text, gesture], think, fx }
+  function tkOutcome(c, o) { if (!o) return; if (o.say) tkSay(c, o.say[0], o.say[1], o.say[2]); if (o.fx) tkFx(c, o.fx); if (o.think) { var s = tkFill(o.think, c); setTimeout(function () { if (G && G.running && !G.over) think(s, true); }, 900); } }
+  function tkCut(c, kind, who) {
+    var sp = who || c.sp || c.anchor, L = TALK_CUTS[kind]; if (L && sp && alive(sp) && !(sp.fallT > 0)) { tkSay(c, sp, ppPick(L), 'sh', false); }
+    c.ps.forEach(function (p) { tkBump(p, kind === 'warden' ? -0.05 : 0.12); });
+    tkEnd(kind);
+  }
+  function tkRun(c, dt) {
+    var E = G.ezra, t = G.t, i, p, X = c.x; c.t += dt;
+    // ---- has the night stepped in, or has Ezra
+    var gone = 0; for (i = 0; i < BOMBS.length; i++) if (BOMBS[i].gone) gone++; if (gone > c.blasts) { tkCut(c, 'blast'); return; }
+    var lu = G.lurch || 0, lurched = lu > 0.85 && c.lurch < 0.5; c.lurch = lu;
+    if (lurched) { // she lurches: mostly they grab something, wait, and pick it up where they left off; sometimes that is the end of it
+      if (Math.random() < 0.3 || c.asking) { tkCut(c, 'lurch'); return; }
+      if (c.sp && c.i >= 0 && c.lineT > c.spT * 0.5) c.i--; if (c.sp) tkSay(c, c.sp, ppPick(TALK_CUTS.brace), 'sh', true); c.braced = (c.braced || 0) + 1; c.lineT = 1.9; return; }
+    for (i = 0; i < c.ps.length; i++) { p = c.ps[i];
+      if (!alive(p) || p.deck !== c.anchor.deck || p.carried || p.fallT > 0 || p.m.rd) { tkEnd('broken', !alive(p) ? 'gone' : p.fallT > 0 || p.m.rd ? 'fell' : p.carried ? 'carried' : 'deck'); return; }
+      if (c.hold[p.id] && p.state !== 'argue') { // only Ezra's own verbs take someone out of it: F (talked down), Q (sent on), E (leading them off)
+        var tst = G.toast || {}, fresh = (G.toastT || 0) > 2.6, byE = p.state === 'follow' || (fresh && tst.name === p.name && /Not now/.test(tst.text)) || (fresh && tst.name === 'Ezra' && /^Go up\./.test(tst.text));
+        if (!byE || E.deck !== p.deck || Math.hypot(E.x - p.x, E.z - p.z) > 2.8) { p.tkIn = null; tkEnd('broken', p.state); return; } // something else moved them on
+        var part = Object.keys(c.cast).filter(function (k) { return c.cast[k] === p; })[0], led = p.state === 'follow', key = led && X.at === part && X.hot ? X.hot : part, o = X.ezra && X.ezra[key];
+        c.hold[p.id] = 0; p.tkIn = null; p.tkCd = TK.now + 30; c.ps.forEach(function (q) { tkBump(q, -0.1); });
+        if (o) tkOutcome(c, o); else { var rest = c.ps.filter(function (q) { return q !== p && alive(q); })[0]; if (rest && X.hot) tkSay(c, rest, ppPick(['All right. All right.', 'He\'s right. Not now.', 'Fine. Later.']), 'down', true); var tl = TALK_EZRA.cut.filter(function (l) { return !BR.said[l]; })[0]; if (tl) { BR.said[tl] = 1; think(tl, true); } }
+        ppLog('tkEzra', p, null, X.id); tkEnd('ezra', key); return; }
+      if (depthAt(p.deck, p.x, t, p.z) > 0.55) { tkCut(c, 'water', p); return; }
+    }
+    if (E.deck !== c.anchor.deck || Math.hypot(E.x - c.anchor.x, E.z - c.anchor.z) > TK_TUNE.hear + 8) { tkFx(c, X.fx); tkEnd('left'); return; }
+    if (G.cine || G.over) { tkEnd('broken'); return; }
+    // ---- the lines, one at a time
+    if ((c.lineT -= dt) > 0) return;
+    if (c.asking) { tkOutcome(c, X.none); if (!X.none) tkFx(c, X.fx); tkEnd('none'); return; }
+    c.i++;
+    // a warden or an officer close by has heard enough
+    if (X.hot && c.i === Math.max(2, X.lines.length - 2) && Math.random() < 0.4) { var w = null; for (i = 0; i < G.ents.length && !w; i++) { p = G.ents[i]; if (p.deck === c.anchor.deck && c.ps.indexOf(p) < 0 && alive(p) && ((p.state === 'scene' && p.sc && p.sc.kind === 'warden') || p.state === 'direct') && Math.hypot(p.x - c.anchor.x, p.z - c.anchor.z) < 6) w = p; } if (w) { tkCut(c, 'warden', w); return; } }
+    if (c.i < X.lines.length) { var ln = X.lines[c.i]; c.lineT = tkSay(c, ln[0], ln[1], ln[2]) + 0.3; return; }
+    if (X.ask && !c.asked && E.deck === c.anchor.deck && Math.hypot(E.x - c.anchor.x, E.z - c.anchor.z) < 6.5) {
+      c.asked = c.asking = true; c.lineT = tkSay(c, X.ask.by, X.ask.line, 'ptE') + TK_TUNE.ask;
+      var th = TALK_EZRA.asked[TK.asked % TALK_EZRA.asked.length] + (TK.asked ? '' : TALK_EZRA.hint); TK.asked++; setTimeout(function () { if (G && G.running && TK.cur === c) think(th, true); }, 1500); return; }
+    tkEnd('done');
+  }
+  function tkTick(dt) {
+    if (!TK.on) { if (!tkLive() || !G.ents.length) return; tkSetup(); }
+    TK.now += dt; var c = TK.cur; if (c) { tkRun(c, dt); return; }
+    if ((TK.cd -= dt) > 0) return; TK.cd = 1; tkFind();
+  }
+  // ---- how it shows: they turn to each other, the speaker uses their hands, the others watch
+  function tkPose(e, m, t, dt) {
+    var c = e.tkIn, P = NH_PEOPLE; if (!c || c !== TK.cur || !c.sp) return; var sp = c.sp, to = e === sp ? c.to : sp; if (!to || to === e) return;
+    if (!c.hold[e.id]) { if (e !== sp) return; } // a warden keeps their own pose while they listen
+    P.turn(m, Math.atan2(to.x - e.x, to.z - e.z), dt * 0.5);
+    if (e !== sp || e.talkT <= 0) { P.look(m, to.x, to.z, 1); if (c.x.at && c.cast[c.x.at] === e && c.x.hot && c.cast[c.x.hot] === sp) { m.head.rotation.x += 0.14; if (m.spine) m.spine.rotation.x -= 0.05; } return; } // the one being had at: chin down, a little back on the heels
+    var g = c.g, s = Math.sin(t * 3);
+    if (g === 'pt' || g === 'ptE') { m.armR.rotation.set(-1.45 + s * 0.08, 0, 0.12); m.elbowR.rotation.x = -0.08; m.curlR = 0.6; m.head.rotation.x -= 0.05; }
+    else if (g === 'up') { m.armR.rotation.set(-1.75 + s * 0.1, 0, -0.55); m.elbowR.rotation.x = -0.15; m.curlR = 0.6; m.head.rotation.y += -0.35; }
+    else if (g === 'no') { P.gesture(m, t, 0.5); m.head.rotation.y += Math.sin(t * 8) * 0.24; }
+    else if (g === 'open') { m.armL.rotation.set(-0.75 + s * 0.06, 0, -0.5); m.armR.rotation.set(-0.75 - s * 0.06, 0, 0.5); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.55; m.curlL = m.curlR = 0; }
+    else if (g === 'fold') { P.gesture(m, t, 0.3); }
+    else if (g === 'down') { m.head.rotation.x += 0.38; m.armL.rotation.x += -0.05; }
+    else if (g === 'hand') { var fy = m.fig.rotation.y, lx = (to.x - e.x) * Math.cos(fy) - (to.z - e.z) * Math.sin(fy); m.armR.rotation.set(-1.05, 0, lx > 0 ? 0.3 : -0.1); m.elbowR.rotation.x = -0.3; m.curlR = 0.1; }
+    else if (g === 'back') { m.armL.rotation.set(-0.9, 0, -0.35); m.armR.rotation.set(-0.9, 0, 0.35); m.elbowL.rotation.x = m.elbowR.rotation.x = -1.3; m.curlL = m.curlR = 0; if (m.spine) m.spine.rotation.x -= 0.08; }
+    else if (g === 'sh') { P.gesture(m, t, 1.5); m.shout = 1; }
+    else P.gesture(m, t, 1);
+  }
+  // ---- nh.debugTalk=1: what has been said tonight, newest last
+  function tkDebug() {
+    var box = TK.dbgEl; if (!box || !box.parentNode) { box = TK.dbgEl = document.createElement('div'); box.id = 'tkDebug'; box.style.cssText = 'position:fixed;right:6px;bottom:6px;width:420px;max-height:46%;overflow:hidden;pointer-events:none;z-index:40;font:11px/1.3 monospace;color:#F1EAD9;background:rgba(10,12,16,.72);padding:6px 8px;border-radius:6px;white-space:pre-wrap'; document.body.appendChild(box); }
+    box.textContent = tkSaid(6);
+  }
+  function tkSaid(n) { var nm = function (id) { return G.byId[id] ? ppFirst(G.byId[id]) : id; }; return TK.log.slice(n ? -n : 0).map(function (l) { return '[' + l.t + 's ' + l.dk + ' ' + l.id + ' -> ' + l.end + ']\n' + l.lines.map(function (q) { return '  ' + nm(q[0]) + ': ' + q[1]; }).join('\n'); }).join('\n'); }
+  // ---- the end screen: one or two things that were said in front of Ezra
+  function tkNotes(who) { var seen = 0; TK.log.forEach(function (l) { if (l.note && seen < 2) { who.push(l.note); seen++; } }); }
+  // ---- hooks into the systems above
+  var tkBrainTick0 = brainTick; brainTick = function (dt) { tkBrainTick0(dt); if (G.running) tkTick(dt); };
+  var tkBrainState0 = brainState; brainState = function (e, dt, d, spdN) { var c = e.tkIn; if (c && c === TK.cur && e.state === 'argue' && e !== c.anchor && c.t < 2.2) { var a = c.anchor; if (Math.hypot(a.x - e.x, a.z - e.z) > 1.9) { moveToward(e, a.x, a.z, 1.5, dt); return true; } } return tkBrainState0(e, dt, d, spdN); };
+  var tkLayers0 = layers; layers = function (e, m, isE, sp, swimming, d, t, dt) { tkLayers0(e, m, isE, sp, swimming, d, t, dt); if (!isE && e.tkIn && !swimming) tkPose(e, m, t, dt); };
+  var tkNotes0 = ppNotes; ppNotes = function (who) { tkNotes0(who); if (TK.on) tkNotes(who); };
+  var tkBrainReset0 = brainReset; brainReset = function () { tkBrainReset0(); if (TK.dbgEl && TK.dbgEl.parentNode) TK.dbgEl.parentNode.removeChild(TK.dbgEl); TK = { on: false }; };
+  // stage(id, { a: 'samir', b: 'tomasz' }, { place: true }) puts those people in front of Ezra and starts that exchange now
+  window.__talk = { TK: function () { return TK; }, table: TALK, cuts: TALK_CUTS, tune: TK_TUNE, live: tkLive, setup: tkSetup, tick: tkTick, find: tkFind, pose: tkPose, said: function (text) { return text ? tkSaid(0) : TK.log; }, ctx: function () { return tkCtx(tkNear()); },
+    ith: function () { return window.NH_ROSTER.people.filter(function (r) { return r.ithari || r.suspected; }).map(function (r) { return { id: r.id, ithari: r.ithari || null, suspected: r.suspected || null }; }); },
+    castable: function () { if (!TK.on) tkSetup(); var near = tkNear().filter(function (e) { return tkFree(e, true); }), c = tkCtx(near); return TALK.filter(function (X) { return tkWhen(X, c) && !!tkCast(X, near); }).map(function (X) { return X.id; }); },
+    stage: function (id, who, o) {
+      if (!TK.on) tkSetup(); if (TK.cur) tkEnd('broken'); var X = TALK.filter(function (q) { return q.id === id; })[0]; if (!X) return null; o = o || {}; if (o.place) G.ents.forEach(function (q) { q.tkCd = 0; q.talkT = 0; }); var E = G.ezra, cast = {}, parts = Object.keys(X.cast), near = tkNear(), k = 0, fy = o.yaw != null ? o.yaw : CAM.yaw;
+      for (var i = 0; i < parts.length; i++) { var p = parts[i], e = who && who[p] ? G.byId[who[p]] : null;
+        if (e && alive(e) && !e.carried) { if (e.state !== 'go' && e.state !== 'idle' && e.state !== 'tag') { e.sc = null; e.state = 'go'; } e.fallT = 0; e.tkIn = null; } // someone asked for by name is pulled out of whatever they were doing
+        else { e = (o.place ? G.ents.slice().sort(function () { return Math.random() - 0.5; }) : near).filter(function (q) { return tkFree(q, true) && Object.keys(cast).every(function (c2) { return cast[c2] !== q; }) && tkFits(q, X.cast[p], cast); })[0]; }
+        if (!e) return null; cast[p] = e;
+        if (o.place) { var ang = fy + (k - (parts.length - 1) / 2) * (o.spread || 0.62), dd = o.dist || 2.4, ea = tkArea(E); if (e.deck !== E.deck) moveEnt(e, E.deck, E.x, E.z); for (var tr = 0; tr < 6; tr++) { e.x = E.x + Math.sin(ang) * dd; e.z = E.z + Math.cos(ang) * dd; if (tkArea(e) === ea) break; dd *= 0.8; } collide(e); e.trail.length = 0; k++; } }
+      var c = tkStart(X, cast, null); c.lineT = o.place ? 0.4 : 0.9; return Object.keys(cast).map(function (q) { return cast[q].id; }); },
+    end: function () { if (TK.cur) tkEnd('broken'); }, debug: function (on) { TK_DBG = !!on; if (on) tkDebug(); else if (TK.dbgEl && TK.dbgEl.parentNode) TK.dbgEl.parentNode.removeChild(TK.dbgEl); } };
+  // ================= end TALK =================
 
   // ================= TONIGHT: who is where, what's shut, what happened to the family =================
   function moveEnt(e, dk, x, z) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = dk; DECKS[dk].group.add(e.m.root); e.x = x; e.z = z; collide(e); e.trail.length = 0; }

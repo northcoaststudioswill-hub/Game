@@ -1179,6 +1179,57 @@ const CHECKS = [
     if (s.perch !== 'on') fails.push('phone: the button did not get him up (' + s.perch + ')');
     if (fails.length) return fails.join(', ');
     return p.errs.length ? p.errs[0] : true;
+  }],
+  // (agent/talk) People talking to each other. Nothing here waits on the clock: the exchange is stepped by hand, so a
+  // slow machine cannot change the result.
+  ['talk: people talk to each other about the night and the Ithari aboard, take turns, are cut off, Ezra can cut in, off on calm nights', async (b) => {
+    const p0 = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0' } }); await FLOOD.start(p0); await wait(p0, 2500);
+    const off = await p0.evaluate(() => ({ hook: !!window.__talk, live: window.__talk && window.__talk.live(), on: window.__talk && window.__talk.TK().on, busy: window.__G().ents.filter((e) => e.tkIn).length }));
+    if (!off.hook) return 'no window.__talk hook'; if (off.live || off.on || off.busy) return 'people hold exchanges on a calm test night ' + JSON.stringify(off); await p0.close();
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0', 'nh.testMinds': '1', 'nh.testTalk': '1' } }); await FLOOD.start(p);
+    await p.waitForFunction(() => window.__talk && window.__talk.TK().on && window.__minds.MN().on, null, { timeout: 30000 }).catch(() => {});
+    // the table and the roster
+    const tab = await p.evaluate(() => { const T = window.__talk, X = T.table, ids = {}, bad = []; let lines = 0, named = 0;
+      X.forEach((x) => { if (ids[x.id]) bad.push('twice: ' + x.id); ids[x.id] = 1; const parts = Object.keys(x.cast); if (parts.length < 2 || parts.length > 3) bad.push('parts: ' + x.id);
+        x.lines.forEach((l) => { lines++; if (parts.indexOf(l[0]) < 0) bad.push('no such part in ' + x.id); if (/Rafael|Duarte/.test(l[1])) named++; if (l[1].length > 130) bad.push('long line in ' + x.id); }); });
+      const ith = T.ith(); return { on: T.TK().on, n: X.length, lines, bad, named, known: ith.filter((q) => q.ithari && q.ithari.known).map((q) => q.id), hidden: ith.filter((q) => q.ithari && !q.ithari.known).map((q) => q.id), susp: ith.filter((q) => q.suspected).length, about: X.filter((x) => /ith|susp|samir|marisol|ines|talia|bao|zuri/.test(JSON.stringify(x.cast))).length }; });
+    if (!tab.on) return 'the talk section never started with nh.testTalk set'; if (tab.n < 60) return 'only ' + tab.n + ' exchanges in the table'; if (tab.bad.length) return 'the table is malformed: ' + tab.bad.slice(0, 3).join('; ');
+    if (tab.named) return 'somebody names the bomber'; if (tab.known.length < 2 || tab.hidden.indexOf('rafael') < 0 || !tab.susp) return 'the roster does not say who is Ithari ' + JSON.stringify(tab); if (tab.about < 12) return 'too few exchanges involve the Ithari aboard';
+    // one exchange, stepped by hand: two people stop, face each other, take turns, and the bubble carries the line
+    await FLOOD.tp(p, 42, 12, 'B'); await wait(p, 400);
+    const ex = await p.evaluate(() => { const T = window.__talk, G = window.__G(), TK = T.TK(), out = {}; const step = (f) => { let n = 0; while (TK.cur && n++ < 3000 && !f(TK.cur)) T.tick(0.05); };
+      G.ents.forEach((e) => { if (!e.family && e.deck === 'B' && Math.hypot(e.x - 42, e.z - 12) < 6) e.x += 12; });
+      const cast = T.stage('cord', null, { place: true }); if (!cast) return null; out.cast = cast; const sam = G.byId.samir, a = G.byId[cast[1]], c = TK.cur; out.acc = a.id; out.accIth = !!T.ith().find((q) => q.id === a.id);
+      step((q) => q.i >= 0); out.states = [sam.state, a.state]; out.sp0 = c.sp && c.sp.id; out.bub = [...document.querySelectorAll('.bubble')].some((el) => /cord on your wrist/.test(el.textContent)); a.talkT = 2;
+      T.pose(a, a.m, 1, 1); T.pose(sam, sam.m, 1, 1); const want = Math.atan2(sam.x - a.x, sam.z - a.z), d = Math.atan2(Math.sin(want - a.m.fig.rotation.y), Math.cos(want - a.m.fig.rotation.y)); out.faceErr = +Math.abs(d).toFixed(2); out.arm = +a.m.armR.rotation.x.toFixed(2);
+      const want2 = Math.atan2(a.x - sam.x, a.z - sam.z), d2 = Math.atan2(Math.sin(want2 - sam.m.fig.rotation.y), Math.cos(want2 - sam.m.fig.rotation.y)); out.faceErr2 = +Math.abs(d2).toFixed(2);
+      step((q) => q.i >= 1); out.sp1 = c.sp && c.sp.id; step((q) => q.asking); out.asking = !!c.asking; out.said = c.said.length; out.rep0 = sam.repX || 0;
+      // Ezra talks the man with the finger down (what holding F on him does)
+      G.ezra.x = a.x + 0.8; G.ezra.z = a.z; a.state = 'go'; G.calmed[a.id] = 1; G.toast = { name: a.name, text: 'Fine. FINE. Not now.' }; G.toastT = 3.8; T.tick(0.05); const L = T.said().slice(-1)[0]; out.end = L && L.end; out.rep1 = sam.repX || 0; out.free = [sam.state, a.state, !!sam.tkIn, !!a.tkIn]; out.note = window.__people.notes().join(' | '); out.st = Object.assign({}, TK.st); return out; });
+    if (!ex) return 'could not stage the exchange about the prayer cord'; if (ex.cast[0] !== 'samir' || ex.accIth || ex.acc === 'tomas') return 'the wrong people were given the parts ' + JSON.stringify(ex.cast);
+    if (ex.states[0] !== 'argue' || ex.states[1] !== 'argue') return 'the two of them did not stop to talk ' + JSON.stringify(ex.states); if (ex.sp0 !== ex.acc || ex.sp1 !== 'samir') return 'they did not take turns ' + JSON.stringify(ex); if (!ex.bub) return 'the line was not put in a speech bubble';
+    if (ex.faceErr > 0.2 || ex.faceErr2 > 0.2) return 'they did not turn to face each other ' + JSON.stringify(ex); if (ex.arm > -1.2) return 'the speaker did not point ' + ex.arm;
+    if (!ex.asking || ex.said < 5) return 'Ezra was not asked to take a side ' + JSON.stringify(ex); if (ex.end !== 'ezra:a' || ex.rep1 <= ex.rep0 || !ex.st.ezra) return 'talking the accuser down did not count for Samir ' + JSON.stringify(ex);
+    if (ex.free[0] === 'argue' || ex.free[2] || ex.free[3]) return 'they were not let go afterwards ' + JSON.stringify(ex.free); if (!/prayer cord/.test(ex.note)) return 'the end screen does not mention it: ' + ex.note;
+    // a lurch cuts them off; an exchange that runs its course changes something
+    const fx = await p.evaluate(() => { const T = window.__talk, G = window.__G(), TK = T.TK(), out = {}; const step = (f) => { let n = 0; while (TK.cur && n++ < 3000 && !f(TK.cur)) T.tick(0.05); }; const fresh = () => G.ents.forEach((e) => { e.tkCd = 0; e.talkT = 0; });
+      G.ezra.x = 42; G.ezra.z = 12; fresh(); let cast = T.stage('swore', null, { place: true }); if (!cast) return { err: 'swore' }; step((q) => q.i >= 1); const rnd = Math.random; Math.random = () => 0.9; G.lurch = 1; T.tick(0.05); out.braced = !!TK.cur && TK.cur.braced === 1; G.lurch = 0; T.tick(0.05); Math.random = () => 0.1; G.lurch = 1; T.tick(0.05); Math.random = rnd; let L = T.said().slice(-1)[0]; out.cut = L.end; out.cutLine = L.lines.slice(-1)[0][1]; out.after = cast.map((id) => G.byId[id].state); G.lurch = 0;
+      fresh(); const ted = G.byId.teodor; ted.leader = null; ted.mate = null; const helper = G.ents.find((e) => !e.family && !e.child && !e.leader && !e.mate && e.id !== 'teodor' && !T.ith().find((q) => q.id === e.id) && (e.state === 'go' || e.state === 'idle') && !G.ents.some((c) => c.leader === e.id)); if (!helper) return { err: 'no helper' };
+      cast = T.stage('bulkheads', { a: 'teodor', b: helper.id }, { place: true }); if (!cast) return { err: 'bulkheads' }; step(() => false); L = T.said().slice(-1)[0]; out.done = L.end; out.tie = ted.leader === helper.id; out.tieState = ted.state; out.turns = L.lines.map((q) => q[0]).join(',');
+      fresh(); const w = G.ents.find((e) => !e.family && !e.child && e.mn && e !== ted && e !== helper && (e.state === 'go' || e.state === 'idle')), r = G.ents.find((e) => !e.family && !e.child && e.mn && e !== w && e !== ted && e !== helper && (e.state === 'go' || e.state === 'idle')); const d0 = r.mn.defer;
+      cast = T.stage('who_put_you', { b: w.id, a: r.id }, { place: true }); if (!cast) return { err: 'who_put_you' }; step(() => false); out.refuse = r.tkRefuse === 1 && r.mn.defer < d0 + 1e-9; out.st = Object.assign({}, TK.st);
+      // left alone, the people round Ezra find something to say for themselves, and it is never the same thing twice
+      fresh(); G.ents.forEach((e) => { if (!e.family && e.deck === 'B' && e.state === 'argue') e.state = 'go'; }); out.castable = T.castable().length; const seen = {}; let rep = 0, started = 0;
+      out.why = [G.toastT, !!G.cine, !!G.climb, window.__api.depth('B', 42, G.t, 12)]; for (let k = 0; k < 6; k++) { fresh(); G.toastT = 0; TK.cd = 0; T.find(); if (!TK.cur) continue; started++; const id = TK.cur.x.id; if (seen[id]) rep++; seen[id] = 1; step(() => false); } out.started = started; out.rep = rep; out.log = T.said().length; out.text = T.said(true).length;
+      // what it costs when nobody is talking and when they are
+      fresh(); TK.cd = 0; let t0 = performance.now(); for (let i = 0; i < 300; i++) { TK.cd = 0; G.toastT = 0; T.find(); if (TK.cur) T.end(); fresh(); } out.findMs = +((performance.now() - t0) / 300).toFixed(3);
+      T.debug(true); out.dbg = !!document.getElementById('tkDebug'); T.debug(false); out.dbgGone = !document.getElementById('tkDebug'); return out; });
+    if (fx.err) return 'could not stage ' + fx.err; if (!fx.braced) return 'a lurch did not make them stop and hold on'; if (fx.cut !== 'lurch' || !fx.cutLine || fx.after.indexOf('argue') >= 0) return 'a lurch did not cut them off ' + JSON.stringify(fx);
+    if (fx.done !== 'done' || !fx.tie || fx.tieState !== 'tag') return 'the old man was not taken along by the one who listened ' + JSON.stringify(fx); if (fx.turns !== 'teodor,' + fx.turns.split(',')[1] + ',teodor,' + fx.turns.split(',')[1]) return 'the lines were not said in turn: ' + fx.turns;
+    if (!fx.refuse || !fx.st.refused) return 'an exchange with a warden did not leave anyone refusing to be sent ' + JSON.stringify(fx);
+    if (fx.castable < 4 || fx.started < 3 || fx.rep) return 'people near Ezra do not start exchanges of their own, or repeat themselves ' + JSON.stringify(fx); if (fx.findMs > 1.5) return 'looking for an exchange costs ' + fx.findMs + ' ms';
+    if (!fx.dbg || !fx.dbgGone || fx.log < 5 || fx.text < 200) return 'the list of what was said tonight is missing ' + JSON.stringify(fx);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
