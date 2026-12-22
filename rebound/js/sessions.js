@@ -89,6 +89,8 @@ export const SESSIONS = [
 ];
 export const LIP_NAMES = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
 
+// after a couple of losses
+const KIND = ['Tell you what. {what}. Don\'t tell anyone.', 'My stopwatch\'s a bit slow today. {what}, let\'s say.', 'You\'re close. {what} this time. Between us.', '{what}. I never liked the old rules anyway.'];
 const TALK = {
   bramble: {
     ask: 'Maaa-ready?',
@@ -247,7 +249,7 @@ export class Sessions {
     const g = this.g, q = SESSIONS.find((x) => x.id === id); if (!q) return false;
     if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
     const T = TALK[id], seen = this.s[id].seen;
-    if (seen) { g.dialog(this.fmt(T.again, q), () => this.start(q), 'Start the run!'); return true; }
+    if (seen) { const R = this.rules(q); g.dialog(this.fmt(T.again, R), () => this.start(R), 'Start the run!'); return true; }
     // the first time: they make an entrance (js/entrances.js), ending on the ask
     const lines = this.fmt(T.hi, q); g.entrances.rival(id, lines, [[q.who, T.ask || 'You in?']], 'Start the run!', () => { this.s[id].seen = true; this.start(q); }, this.course(q));
     return true;
@@ -261,6 +263,11 @@ export class Sessions {
     if (q.id === 'bramble') return { shot: [V3(96, 9, 12), V3(110, 2, 2), V3(94, 7, 3), V3(112, 3, -1)] };
     return null;
   }
+  // nobody should be stuck behind a rival. Two losses change nothing; after that each one buys a little more time and, where
+  // there's a score to reach, a lower one (up to half as long again, and two thirds of the points). Once they're beaten it's
+  // the full rules for good
+  bend(q) { const st = this.s[q.id]; return st.done ? 0 : Math.min(4, Math.max(0, (st.fails || 0) - 1)); }
+  rules(q) { const e = this.bend(q); return e ? { ...q, time: Math.round(q.time * (1 + 0.125 * e)), ...(q.goal ? { goal: Math.round(q.goal * (1 - 0.085 * e) / 100) * 100 } : {}) } : q; }
   start(q) {
     const g = this.g;
     this.active = { q, t: q.time, got: 0, list: [], best: 0 };
@@ -382,7 +389,7 @@ export class Sessions {
         g.save();
       });
     } else {
-      g.dialog(T.lose(info), () => g.save());
+      const was = this.bend(q); st.fails = (st.fails || 0) + (st.done ? 0 : 1); const now = this.rules(q); g.dialog([...T.lose(info), ...(this.bend(q) > was ? [[q.who, KIND[st.fails % KIND.length].replace('{what}', q.goal ? `${now.goal.toLocaleString()} will do` : `${now.time} seconds`)]] : [])], () => g.save());
     }
   }
   // Pause → City Goals

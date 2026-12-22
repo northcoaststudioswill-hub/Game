@@ -119,19 +119,21 @@ export class Missions {
       }
       const best = s.challengeBest;
       g.dialog([
-        ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
+        ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score ' + this.calGoal.toLocaleString() + '.'],
         ['Coo-Coo Cal', 'Grinds, flips, manuals, bounces, smashing stuff — it ALL counts. Mix it up, repeats get stale.'],
         ['Coo-Coo Cal', best ? `Your best: ${best.toLocaleString()}. Run it back?` : 'Hit me with a combo. You in?'],
       ], () => this.startChallenge(), 'Start the session!');
     }
   }
 
+  // like the rivals (js/sessions.js): after two losses Cal asks for a little less, until he's beaten
+  get calGoal() { const s = this.s; return s.cal === 'done' ? 15000 : 15000 - 1500 * Math.min(4, Math.max(0, (s.calFails || 0) - 1)); }
   startChallenge() {
     const g = this.g;
     if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
-    this.challenge = { t: 60, score: 0, goal: 15000 };
+    this.challenge = { t: 60, score: 0, goal: this.calGoal };
     g.audio.playTrack('challenge');
-    g.hud.challenge(true, 60, 0, 15000);
+    g.hud.challenge(true, 60, 0, this.calGoal);
     g.hud.toast('GO! 60 seconds — make it count!');
     if (g.player.mode === 'foot') g.player.tryForm('board');
   }
@@ -173,7 +175,8 @@ export class Missions {
         ...(newBest ? [['Coo-Coo Cal', 'New personal record, too. Framing it. On my boombox.']] : []),
       ], () => { if (first) { g.playground.give('megarail'); g.playground.give('spring'); g.hud.toast('New playground pieces: Mega Rail, Spring Pad'); } g.save(); });
     } else {
-      g.dialog([['Coo-Coo Cal', `${c.score.toLocaleString()}. Not bad, not BAD... but the canal wants ${c.goal.toLocaleString()}. Mix your tricks, keep that combo alive with manuals ({manual})!`]], () => g.save());
+      const was = this.calGoal; if (s.cal !== 'done') s.calFails = (s.calFails || 0) + 1; const less = this.calGoal < was;
+      g.dialog([['Coo-Coo Cal', `${c.score.toLocaleString()}. Not bad, not BAD... but the canal wants ${c.goal.toLocaleString()}. Mix your tricks, keep that combo alive with manuals ({manual})!`], ...(less ? [['Coo-Coo Cal', `Tell you what, baby. ${this.calGoal.toLocaleString()} and we call it a session. The canal's feeling generous.`]] : [])], () => g.save());
     }
   }
 

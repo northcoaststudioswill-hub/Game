@@ -39,7 +39,9 @@ there are no asset files.
   mural on the Lockup and a tenth off in the Galleria. *Somebody:* a fan club in home-made ears who follow him and want things
   signed, a hello from the blimp, and a place in the Concrete Crown without beating three rivals. *Legend:* a Moxie parade
   balloon over the plaza, and fireworks after dark. Each arrives with a short scene and something to wear.
-- Finishing the story with a few side jobs makes most players a Regular or a Somebody; Legend takes about two thirds of everything.
+- Finishing the story with a few side jobs makes him a Somebody; Legend takes about two thirds of everything.
+- **Nobody gets stuck behind a rival.** Lose twice and nothing changes; after that each loss buys a little more time or a lower
+  target (Cal and Fig too), the rival says so, and the full rules come back once they're beaten. Bot: `qa/bots/mercy.txt`.
 - **Bolts, added up:** the game pays out about 11,000; reopening and buying out the whole Galleria takes about 4,000.
 - Bot: `qa/bots/rep.txt`. The bot harness holds rank-up scenes back (`game.rep.hold`) unless a bot asks for them.
 

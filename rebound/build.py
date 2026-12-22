@@ -34,6 +34,18 @@ def fail(msg):
     sys.exit('build.py: ' + msg)
 
 
+STR = re.compile(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`")
+CODE = re.compile(r"\b(?:if|for|while) \(.*\) *(?:\{|\w+[.(=])|; *(?:if|for|const|let|return)\b|\bp\.s\(|\w\(.*\)\.\w+\(.*\);")
+def swallowed(name, src):
+    """A // comment dropped into the middle of a long line silently switches off the code after it. That has happened
+    three times (every passer-by vanished; Kip was pulled into the mall from across the map), so the build refuses it."""
+    for n, line in enumerate(src.split('\n'), 1):
+        t = STR.sub(lambda m: '_' * len(m.group(0)), line)
+        k = re.search(r'(?<!:)//(.*)$', t)
+        if k and t[:k.start()].strip() and CODE.search(k.group(1)):
+            fail(f'{name}:{n}: there is code after a // comment: {line[k.start():][:120]}')
+
+
 def read(p):
     with open(p, encoding='utf-8') as f:
         return f.read()
@@ -118,7 +130,7 @@ def bundle():
         if not os.path.exists(p):
             fail(f'missing module js/{name}')
         visiting.append(name)
-        deps, js = convert(name, read(p))
+        swallowed(name, read(p)); deps, js = convert(name, read(p))
         for d in deps:
             visit(d)
         visiting.pop(); done.add(name); order.append(name); chunks[name] = js

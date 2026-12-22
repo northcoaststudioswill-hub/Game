@@ -239,7 +239,8 @@ function fidget(p, t, c, board) {
     p.mix('armL', -1.4, 0, 1.45, w).mix('armR', -1.4, 0, -1.45, w).mix('foreL', -1.8, 0, 0, w).mix('foreR', -1.8, 0, 0, w).add('head', -0.1 * w).hand('B', 'grip', w); // pinching the band
   } else if (k === 'yawn' && !board) { // head back, mouth wide, a hand over it
     const y = Math.sin(clamp(u * 1.4, 0, 1) * PI);
-    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w).hand('R', 'flat', w); // hand over the mouth (searched: 0.11 m from it) p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
+    p.add('head', -0.35 * w).add('spine', -0.15 * w).mix('armR', -1.2, 1.2, 0.8, w).mix('foreR', -2.2, 0, 0, w).hand('R', 'flat', w); // hand over the mouth (searched: 0.11 m from it)
+    p.s('mouth', Math.max(0, y) * w).s('lid', 0.8 * w);
   }
 }
 const CLIPS = {

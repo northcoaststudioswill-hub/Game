@@ -123,7 +123,9 @@ export class Skate {
     }
     return trick(['Kickflip']);
   }
-  figMakes(t, setting) { const d = difficulty(t); return this.rng() < (setting ? 0.92 - d * 0.4 : Math.min(0.88, Math.max(0.2, 0.88 - d))); }
+  // until Kip has beaten Fig once, every loss after the second finds Fig a little more tired
+  get tired() { return this.s.wins ? 0 : Math.min(0.24, Math.max(0, this.s.losses - 1) * 0.06); }
+  figMakes(t, setting) { const d = difficulty(t); return this.rng() < (setting ? 0.92 - d * 0.4 : Math.min(0.88, Math.max(0.2, 0.88 - d))) - this.tired; }
 
   // the player's attempts
   landed() {
