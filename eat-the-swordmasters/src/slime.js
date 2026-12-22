@@ -88,7 +88,7 @@ vec4 k=thing(uIc[i].a,p,uIc[i].rgb);if(k.a>.5){best=t;ic=mix(k.rgb,b,uIc[i].a<.5
 if(best<8.){c=ic;a=.97;}}
 c=mix(c,uRim,smoothstep(.66,.74,f)*step(-.2,d)*(1.-gl)*.85);
 vec3 H=normalize(uL+vV);float s=dot(n,H);vec3 T=normalize(cross(H,vec3(.35,.2,1.)));float q=dot(n,T);
-float w1=smoothstep(.0,.014,s-mix(.962,.935,vK))*step(.045,abs(q-.13));
+float w1=smoothstep(.0,.014,s-mix(.962,.948,vK))*step(.045,abs(q-.13));
 float w2=vK*smoothstep(.0,.01,dot(n,normalize(H+T*-.62-vec3(0.,.28,0.)))-.9925);
 float wet=max(w1,w2);c=mix(c,vec3(1.),wet);a=max(a,wet);
 c=max((c-(1.-a)*uUnder)/a,0.);
@@ -341,7 +341,7 @@ export class Goo {
     const t = this.t,
       w =
         1 +
-        0.022 * sin(y * 4.2 - t * 3.1) +
+        0.032 * sin(y * 4.2 - t * 3.1) +
         0.016 * sin(x * 5 + t * 2.3) +
         this.rip * 0.13 * sin(abs(y - this.ry) * 9 - this.rt * 27) * exp(-abs(y - this.ry) * 0.7);
     W3[0] = x * w;
@@ -369,6 +369,11 @@ export class Goo {
         this.lag.z -= vz * dt * 0.62;
       }
       const K = far ? 45 : 170;
+      // it is never quite still
+      const t = this.t;
+      this.lv.x += 10 * sin(t * 1.9) * dt;
+      this.lv.z += 9 * sin(t * 1.4 + 1) * dt;
+      this.lv.y += 13 * sin(t * 2.7) * dt;
       const n = max(1, Math.ceil(dt / 0.009)),
         h = dt / n;
       for (let i = 0; i < n; i++) {
