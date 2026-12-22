@@ -314,7 +314,7 @@ export class Rhythm {
     if (this.spin > 0) { this.spin -= dt; this.crank.wheel.rotation.x -= dt * 4 * Math.min(1, this.spin * 4); }
     // a glint over the crank while today's shift is open
     const d = G.player.pos.distanceTo(CRANK.pos), s = this.crank.glint;
-    s.visible = this.open && !this.run && d > 1.2 && d < 22;
+    s.visible = this.open && !this.run && !G.dialog && d > 1.2 && d < 22;
     if (s.visible) { const tw = 0.5 + 0.5 * Math.sin(performance.now() / 260); s.scale.setScalar(0.3 + 0.16 * tw); s.material.opacity = 0.5 + 0.5 * tw; }
     if (!this.shifts && !this.told && !this.run && this.open && d < 6 && G.player.state === 'free') { this.told = true; G.toast('The public crank stands idle. It could use a pair of hands.'); }
   }

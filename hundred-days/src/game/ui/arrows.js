@@ -32,6 +32,7 @@ export class Arrows {
           const cx = (L + R) / 2, cy = (T + B) / 2, k = Math.min((R - L) / 2 / Math.max(1e-3, Math.abs(Math.cos(a))), (B - T) / 2 / Math.max(1e-3, Math.abs(Math.sin(a))));
           x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k;
           if (x < this.hud.right + r * 2.4 && y < this.hud.bottom + r * 2.4) y = this.hud.bottom + r * 2.4;
+          if (Math.abs(x - W / 2) < r * 13 && y > H - r * 9) y = H - r * 9; // nor the prompt's
           for (let n = 0; n < 6 && used.some((u) => Math.hypot(u[0] - x, u[1] - y) < r * 3.2); n++) { if (Math.abs(Math.cos(a)) * (B - T) > Math.abs(Math.sin(a)) * (R - L)) y += r * 3.4 * (y > cy ? -1 : 1); else x += r * 4 * (x > cx ? -1 : 1); }
           used.push([x, y]);
         }

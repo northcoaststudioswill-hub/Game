@@ -37,6 +37,8 @@ export function navigate(root, I, sound) {
       const s = (dx ? gapX + gapY * 6 : gapY + gapX * 3) + along * 0.2 + Math.abs(dx ? cy : cx) * 0.05;
       if (s < bs) { bs = s; best = e; }
     }
+    // off the end of a list and round to the other
+    if (!best && dy) { const edge = els.filter((e) => { const b = e.getBoundingClientRect(); return b.left < a.right && b.right > a.left; }).sort((p, q) => dy * (p.getBoundingClientRect().top - q.getBoundingClientRect().top))[0]; if (edge !== cur) best = edge; }
     if (best) { cur = best; setFocus(root, cur); sound?.('move'); }
   }
   if (I.pressed.has('interact')) { I.pressed.delete('interact'); sound?.('select'); cur.click(); }
