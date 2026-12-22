@@ -1,7 +1,7 @@
 // The set pieces: one in the middle of every floor of a long climb, each with a rule of its own. Same shape as GOALS in goals.js, and put
 // in the same table, so the sim measures them as it measures the small fire and the lost chick. Every one of them ends by itself sooner
 // or later, whether or not anybody has understood it. No DOM, so the bots play all of them.
-import { GOALS } from './goals.js';
+import { GOALS } from './widegoals.js';
 import { MASTERS } from './data.js';
 import { Exact as Math } from './exact.js';
 import { twin } from './wideforge.js';
@@ -76,7 +76,7 @@ const finish = (S, g, x = S.p.x, z = S.p.z) => {
   g.open = 0;
   g.done = 1;
   S.emit('goal', { x, z });
-  S.emit('wpiece', { k: g.k, clean: !!g.clean });
+  S.emit('wpiece', { id: g.k, clean: !!g.clean });
   leave(S);
 };
 // somebody else comes in, if there is room for them

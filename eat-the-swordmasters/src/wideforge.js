@@ -49,7 +49,7 @@ export function swing3(S, c, tg) {
     if (c.shot) c.shot *= 1.3;
     const g = tg ? hyp(tg.x - p.x, tg.z - p.z) - tg.r - (c.thrust ? 2.1 : 1.2) : 9;
     p.step = clamp(g, 0, c.step + 0.8);
-    S.emit('wending', { k, c });
+    S.emit('wending', { whose: k });
     if (p.fus.another && tg) {
       const a = ang(tg.x - p.x, tg.z - p.z),
         d = hyp(tg.x - p.x, tg.z - p.z) + 1.5;
@@ -614,7 +614,7 @@ export function round3(S, e) {
     sp: Math.max(3.4, e.d.speed),
   });
   Object.assign(e, { st: 'dead', left: 1, t: 9, atk: null, wround: 1 });
-  S.emit('wround', { x: e.x, z: e.z, k: e.k });
+  S.emit('wround', { x: e.x, z: e.z });
   return true;
 }
 function friends(S) {

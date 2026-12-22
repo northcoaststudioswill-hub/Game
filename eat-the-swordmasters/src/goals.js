@@ -2,6 +2,8 @@
 // the glint, catch a thief. The feast is a decision and has no fight. No DOM, so the bots play all of them.
 import { DT, ARENA } from './sim.js';
 import { Exact as Math } from './exact.js';
+import { GOALS } from './widegoals.js';
+export { GOALS };
 const hyp = Math.hypot,
   TAU = Math.PI * 2,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -130,7 +132,7 @@ const leave = (sim, e) => {
   if (e.st === 'dead') return;
   Object.assign(e, { st: 'dead', atk: null, t: 0, left: 1, vx: 0, vz: 0, y: 0 });
 };
-export const GOALS = {
+Object.assign(GOALS, {
   hold: {
     step(sim, g) {
       const p = sim.p,
@@ -308,7 +310,7 @@ export const GOALS = {
       }
     },
   },
-};
+});
 // what you come away with. Returns [title, line, what next]; 'mut' means the usual choice of three as well
 export function prize(sim, run, door) {
   const p = sim.p,

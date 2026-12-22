@@ -57,7 +57,8 @@ export const wideSound = (tone, nz, rnd) => ({
     }
   },
   wclose(t, p) {
-    nz(t, 0.05, 700 * p, { g: 0.25, q: 2 });
+    nz(t, 0.07, 700 * p, { g: 0.6, q: 1.2 });
+    tone(190 * p, t, 0.07, { f2: 120, g: 0.25 });
   },
   // an answer. Two notes, the second one lower: yes. thank you
   wreply(t) {

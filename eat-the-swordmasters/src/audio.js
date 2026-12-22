@@ -259,6 +259,20 @@ export const MAT = {
   angler: 'jelly',
   half: 'string',
   pell: 'wood',
+  doze: 'puff',
+  cask: 'wood',
+  pod: 'reed',
+  pea: 'reed',
+  crock: 'shell',
+  ladle: 'bell',
+  drum: 'wood',
+  stitch: 'string',
+  kite: 'paper',
+  snuff: 'bell',
+  pane: 'glass',
+  nettle: 'reed',
+  plank: 'wood',
+  bunting: 'puff',
 };
 // the rare ones: one for each thing payoff.js and the people in the fight do
 const MORE = {

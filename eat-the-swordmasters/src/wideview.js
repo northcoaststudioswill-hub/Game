@@ -272,7 +272,8 @@ export class Ground {
     if (o.f) this.g.remove(o.f);
     o.bt = o.own = o.f = null;
   }
-  draw(dt, S, t) {
+  draw(dt, S, t, face) {
+    for (const o of this.L) if (o.own) o.own.visible = !face || o.q.z < face.z + 0.4 || abs(o.q.x - face.x) > 6;
     if (!this.g && (S.wst.length || S.wpud.length || S.wplots.length)) this.build(S);
     if (!this.g) return;
     const { fx } = this.c,
@@ -861,5 +862,123 @@ STUFF.seats = (c, S, G0, run) => {
   };
 };
 export const stage = (k, c, S, g, run) => (STUFF[k] ? STUFF[k](c, S, g, run) : null);
+// what is standing about at a stop where nobody fights. Behind whoever it is, or beside them
+export function errandProps(id) {
+  const g = new THREE.Group(),
+    wood = mat(0xc07a4a, { shade: 0x5e2a3a, gloss: 0.97 }),
+    put = (geo, m, p, r, o = {}) => (g.add(part(geo, m, { p, ...(r ? { r } : {}), ...o })), g.children[g.children.length - 1]);
+  if (id === 'cloak') {
+    for (const k of [0, 1]) put(cyl(0.06, 0.08, 2.7, 8), wood, [2.5 + k * 3.4, 1.35, -1.2]);
+    put(cyl(0.05, 0.05, 3.7, 8), wood, [4.2, 2.68, -1.2], [0, 0, PI / 2]);
+    [0xff5a4a, 0x2f55d0, 0xffd23d, 0x8234e0, 0x37c6b0].forEach((c, i) => {
+      const m = mat(c, { shade: mixc(c, 0x1a0a30, 0.55), side: THREE.DoubleSide }),
+        x = 2.95 + i * 0.62;
+      put(lathe([[0.08, 1.35], [0.26, 1.15], [0.24, 0.6], [0.4 + 0.05 * (i % 2), 0]], 12), m, [x, 1.05 - 0.12 * (i % 3), -1.2 + 0.05 * (i % 2)], [0, 0, 0.05 * (i % 2 ? 1 : -1)], { s: [1, 1, 0.55] }); // prettier-ignore
+      put(new THREE.TorusGeometry(0.09, 0.02, 5, 10, PI * 1.4), mat(0x2a1330), [x, 2.55, -1.2], [0, 0, 0.4], { sh: false });
+    });
+    put(
+      lathe(
+        [
+          [0, 0],
+          [0.34, 0.02],
+          [0.38, 0.85],
+          [0.3, 0.85],
+          [0, 0.1],
+        ],
+        14,
+      ),
+      mat(0xb0402c, { shade: 0x5e1030 }),
+      [3.1, 0, 0.4],
+    );
+    [0.25, -0.1, -0.35].forEach((l, i) =>
+      put(cyl(0.05, 0.05, 0.5, 6), mat([0x2a1330, 0xffc93d, 0xff5a7a][i]), [3.1 + l * 0.5, 1.15, 0.4], [0, 0, -l * 0.7]),
+    );
+  }
+  if (id === 'loan') {
+    put(
+      lathe(
+        [
+          [0, 0],
+          [0.4, 0.02],
+          [0.14, 0.14],
+          [0.11, 1.0],
+          [0.2, 1.1],
+          [0, 1.1],
+        ],
+        12,
+      ),
+      wood,
+      [0.35, 0, 1.6],
+    );
+    put(new THREE.BoxGeometry(1.1, 0.08, 0.75), mat(0x9a1a4a, { shade: 0x4a0a2a }), [0.35, 1.2, 1.6], [0.45, 0.3, 0]);
+    for (const k of [-1, 1]) put(new THREE.BoxGeometry(0.5, 0.09, 0.66), mat(0xfff4dc, { shade: 0xd0a0b0 }), [0.35 + 0.25 * k, 1.28, 1.6 - 0.07 * k], [0.45, 0.3, 0.1 * k], { sh: false }); // prettier-ignore
+    for (let i = 0; i < 6; i++) put(cyl(0.16, 0.16, 0.06, 12), mat(i % 2 ? 0xffc93d : 0xe08a4a, { shade: 0x9a4a2a, gloss: 0.92 }), [3.6 + 0.04 * sin(i * 3), 0.05 + i * 0.065, 1.4], null, { sh: !i }); // prettier-ignore
+  }
+  if (id === 'seed') {
+    put(
+      lathe(
+        [
+          [0, 0],
+          [0.36, 0],
+          [0.5, 0.62],
+          [0.58, 0.64],
+          [0.58, 0.8],
+          [0.46, 0.8],
+          [0, 0.72],
+        ],
+        18,
+      ),
+      mat(0xe0703c, { shade: 0x8a2a3a, gloss: 0.95 }),
+      [1.5, 0, 0.6],
+    );
+    put(cyl(0.45, 0.45, 0.04, 16), mat(0x3a1a2a), [1.5, 0.76, 0.6], null, { sh: false });
+    put(bladeGeo(0.75, 0.05, 0.3), mat(0x5fcf5a, { shade: 0x1f7a4a }), [1.5, 0.76, 0.6]);
+    for (const k of [-1, 1])
+      put(
+        bladeGeo(0.42, 0.16, 0.5),
+        mat(k > 0 ? 0x9be04a : 0x5fcf5a, { shade: 0x1f7a4a }),
+        [1.5, 1.25, 0.55],
+        [0.2, k * 1.4, -k * 0.9],
+      );
+    put(ball(0.11, 12, 8), mat(0xff9ad0, { shade: 0xa8206e, gloss: 0.9 }), [1.5, 1.55, 0.4]);
+    put(new THREE.BoxGeometry(0.5, 0.36, 0.02), mat(0xfff4dc, { shade: 0xd0a0b0 }), [1.72, 0.42, 1.16], [-0.12, 0.25, -0.1]);
+    for (let i = 0; i < 3; i++) put(new THREE.BoxGeometry(0.34 - 0.08 * i, 0.03, 0.02), mat(0x5b3a8a), [1.72, 0.5 - i * 0.09, 1.185 + i * 0.011], [-0.12, 0.25, -0.1], { out: false, sh: false }); // prettier-ignore
+  }
+  if (id === 'signs') {
+    put(cyl(0.08, 0.1, 3.4, 8), wood, [3.6, 1.7, 0.1]);
+    [
+      [2.9, 0xffc93d, -0.12, 1],
+      [2.3, 0xff5a4a, 0.1, -1],
+    ].forEach(([y, c, t, k]) => {
+      const s = new THREE.Shape();
+      [
+        [-0.85, -0.2],
+        [0.6, -0.2],
+        [0.95, 0],
+        [0.6, 0.2],
+        [-0.85, 0.2],
+      ].forEach(([x, q], i) => s[i ? 'lineTo' : 'moveTo'](x * k, q));
+      const q = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false });
+      q.setIndex(Array.from({ length: q.attributes.position.count }, (_, i) => i));
+      put(q, mat(c, { shade: 0x9a2a4a }), [3.6 + 0.2 * k, y, 0.2], [0, 0, t]);
+    });
+    for (const k of [-1, 1]) put(cyl(0.045, 0.05, 2.6, 6), wood, [2.4 + k * 0.3, 1.25, -0.5], [-0.22, 0, 0]);
+    for (let i = 0; i < 6; i++)
+      put(cyl(0.03, 0.03, 0.62, 5), wood, [2.4, 0.35 + i * 0.38, -0.3 - i * 0.085], [0, 0, PI / 2], { sh: false });
+  }
+  if (id === 'pawn') {
+    put(new THREE.BoxGeometry(3.6, 1.0, 0.7), wood, [2.5, 0.5, 1.35]);
+    put(new THREE.BoxGeometry(3.8, 0.1, 0.86), mat(0xffe3b8, { shade: 0xc08a7a }), [2.5, 1.04, 1.35]);
+    put(
+      new THREE.SphereGeometry(0.2, 14, 7, 0, TAU, 0, PI / 2),
+      mat(0xffc93d, { shade: 0xb5602b, gloss: 0.9 }),
+      [1.35, 1.1, 1.35],
+    );
+    put(ball(0.045, 8, 6), mat(0xff5a4a), [1.35, 1.32, 1.35], null, { sh: false });
+    [[3.3, 0x7de3ff], [3.75, 0xff9ad0], [2.85, 0x9be04a]].forEach(([x, c], i) => put(lathe([[0, 0], [0.15, 0], [0.18, 0.3], [0.1, 0.4], [0.12, 0.46], [0, 0.46]], 12), mat(c, { shade: mixc(c, 0x2a0a40, 0.5), gloss: 0.88 }), [x, 1.09, 1.3 + 0.1 * (i % 2)])); // prettier-ignore
+  }
+  g.traverse((m) => (m.frustumCulled = false));
+  return g;
+}
 void Feet;
 void UP;

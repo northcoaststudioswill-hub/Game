@@ -2,7 +2,7 @@
 // It is told: began, room, entered, prize, left, dead, over, event, draw, wipe, dress.
 import * as THREE from 'three';
 import { TAU, clamp } from './gfx.js';
-import { Ground, stage } from './wideview.js';
+import { Ground, stage, errandProps } from './wideview.js';
 import { plan, lengthen, rooms, pieceAt, isPiece, isErrand } from './widerun.js';
 import { PIECES, prizeOf } from './wideset.js';
 import { PLACES, mine } from './wideground.js';
@@ -44,7 +44,7 @@ const CSS = `
 .door[class*=' p_']{--pc:#37e0c0!important;--ac:#1c0a26}.door[class*=' e_']{--pc:#ffd36b!important;--ac:#6a3fd0}
 #prog .p{border-radius:0;clip-path:polygon(50% 0,64% 34%,100% 50%,64% 66%,50% 100%,36% 66%,0 50%,36% 34%);background:var(--ink);border:0;width:21px;height:21px}#prog .p.now{background:var(--gold);width:27px;height:27px}#prog .p.next{background:var(--cream)}
 #wbar{position:absolute;left:50%;top:clamp(12px,2.6vw,26px);transform:translateX(-50%);background:var(--ink);color:var(--cream);font-weight:700;font-size:17px;padding:4px 16px 6px;display:none;white-space:nowrap}#wbar.on{display:block}#wbar u{display:block;height:6px;background:linear-gradient(var(--gold) 0 0) 0 0/calc(100%*var(--v,0)) 100% no-repeat #4a3a5c;margin-top:3px;text-decoration:none}
-@media(max-width:760px){#wbar{top:92px;font-size:15px}}@media(max-height:480px){#wbar{top:10px;font-size:14px}}`;
+@media(min-width:900px){#bl-g:has(:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:760px){#wbar{top:196px;font-size:15px}}@media(max-height:480px){#wbar{top:10px;font-size:14px}}`;
 export class Wide {
   // c: see the call in main.js
   constructor(c) {
@@ -183,8 +183,7 @@ export class Wide {
   }
   // what is on the floor beside whoever it is
   props(id) {
-    const g = new THREE.Group();
-    this.c.prop(g, id);
+    this.c.prop(errandProps(id), id);
     void ENEMIES;
   }
   // ------------------------------------------------------------ the fight has just been set up
@@ -455,11 +454,13 @@ export class Wide {
   }
   // ------------------------------------------------------------ every frame
   draw(dt, t, sim, live) {
+    const c0 = this.c.getCine();
     if (sim !== this.sim0 && this.sim0 && (this.st || this.ground.g)) {
       // another fight entirely
       if (!sim.wst.length && !sim.goal) return this.wipe();
     }
-    this.ground.draw(dt, sim, t);
+    const cn = c0 && c0.k === 'master' ? c0.e : null;
+    this.ground.draw(dt, sim, t, cn);
     const g = sim.goal;
     if (this.st && g && g.k === this.sk) this.st.f(dt, t, g, sim);
     // asleep: it says so

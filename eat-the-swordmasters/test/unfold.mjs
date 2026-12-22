@@ -75,6 +75,7 @@ function live(p, hunts, floors, won) {
   STEPS.push({ id: 'x1', at: 'home', since: 2, when: () => true }, { id: 'x2', at: 'home', since: 2, when: () => true });
   ok('but what is new to everybody is new to them', !has(p, 'x1') && !has(p, 'x2'));
   p.homes++;
+  STEPS.forEach((q) => q.since === 3 && (p.open[q.id] = 1)); // somebody who has seen all that
   const a = next(p, 'home', {}),
     b = next(p, 'home', {});
   p.homes++;

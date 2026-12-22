@@ -41,12 +41,12 @@ export function errand(sim, run, id, rnd) {
       two = [];
     while (two.length < 2 && L.length) two.push(L.splice((rnd() * L.length) | 0, 1)[0]);
     return {
-      name: 'A moth, minding the coats',
+      name: 'A lampling, minding the coats',
       k: 'jelly',
       text: ['“Yours is the damp one,” it says. “I hung it at the back, so that it would not upset the others.”', 'There are swords in the umbrella stand. Some of them are yours.'],
       opts: [
         ...two.map((k) => o(`Take ${BLADES[k].name}`, BLADES[k].desc, () => ((p.blade = run.blade = k), (E.cloak = 1), null), 'It gives you a ticket. The ticket is for a hat.')),
-        o('Keep what you have', 'They have sharpened it. Your blade cuts 12% harder.', () => (p.whet++, (E.cloak = 1), null), '“It was in a state,” says the moth. “I did not like to say.”'),
+        o('Keep what you have', 'They have sharpened it. Your blade cuts 12% harder.', () => (p.whet++, (E.cloak = 1), null), '“It was in a state,” says the lampling. “I did not like to say.”'),
       ],
     };
   }

@@ -444,8 +444,8 @@ export function event(v, S) {
       fx.ring(p.x, p.z, 0.5, 2.2 + v.n * 0.5, 0.3, 0xc9a0ff, 0.4);
       break;
     case 'wending':
-      H.float((BLADES[v.k] || {}).name.replace(/^The /, '').toLowerCase(), p.x, p.z, 'good');
-      fx.star(H.you().sword.position.x, 1.5, H.you().sword.position.z, 0.8, BL[v.k], 0, 0, H.cam);
+      H.float((BLADES[v.whose] || {}).name.replace(/^The /, '').toLowerCase(), p.x, p.z, 'good');
+      fx.star(H.you().sword.position.x, 1.5, H.you().sword.position.z, 0.8, BL[v.whose], 0, 0, H.cam);
       break;
     case 'wraw':
       fx.ring(v.x, v.z, 0.5, 8, 0.4, 0xff6a5a, 0.3);

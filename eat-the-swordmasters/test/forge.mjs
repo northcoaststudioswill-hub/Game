@@ -60,7 +60,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
     G.larder();
     return document.querySelector('#lard-g').innerText;
   });
-  ok('the larder keeps what you grew into', w.includes(m.name) && /1 of 27/.test(w));
+  ok('the larder keeps what you grew into', w.includes(m.name) && /1 of 40/.test(w));
   const l = await p.evaluate(() => {
     G.goto(0, 0);
     adv(60);

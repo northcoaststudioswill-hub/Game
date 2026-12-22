@@ -837,6 +837,7 @@ const wide = new Wide({
   fighting: () => mode === 'fight',
   mode: (m) => ((mode = m), hud()),
   cine: (q) => (cine = q),
+  getCine: () => cine,
   ask: askThem,
   npc: seatThem,
   prop: (g, id) => npc && errandProps(npc, g, id),

@@ -322,6 +322,7 @@ export class Sim {
   guest(k) {
     const p = this.p,
       e = this.spawn(k, clamp(-p.x * 0.3, -4, 4), p.z < -0.5 ? 3.8 : -3.8, true);
+    if (this.A.id) Object.assign(e, R.spot(this.A, e.x, e.z));
     e.spawnT = 0;
     e.guest = true;
     e.cool = 0.8;

@@ -429,8 +429,9 @@ gl_FragColor=vec4(q,1.);}`,
     return g;
   }
   rack() {
-    const [x, z, gap] = this.L.blades,
+    const [x, z, room] = this.L.blades,
       K = Object.keys(BLADES).filter((k) => !this.shows || this.shows(k)),
+      gap = Math.min(room, (room * 7.2) / (K.length - 1)), // a longer log, and closer together on it
       led = this.led(),
       w = (K.length - 1) * gap;
     this.put(new THREE.CylinderGeometry(0.26, 0.33, w + 1.5, 9), this.M.wood, x, 0.2, z, { r: [0, 0.04, PI / 2] });
