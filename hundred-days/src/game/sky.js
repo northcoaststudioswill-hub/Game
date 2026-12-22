@@ -281,7 +281,7 @@ export class Sky {
     if (dir.y < 0.07) { dir.y = 0.07; dir.normalize(); }
     this.sunDir.copy(dir);
     this.night = hour > 12 ? smooth(18.3, 20.5, hour) : 1 - smooth(4.9, 6.9, hour);
-    this.lampOn = clamp01((this.night - 0.15) * 3);
+    this.lampOn = Math.max(clamp01((this.night - 0.15) * 3), Math.max(0, gloom - 0.3) * 0.85); // and in the gloom of a wet day
     const strength = this._strength = 0.25 * Math.min(1, R * 100) + 0.75 * R;
     this._skyGain = k.sky * (1 - fail * 0.25) * (1 - gloom * 0.12);
 

@@ -38,7 +38,7 @@ varying vec3 vCityPos; varying vec4 vPave; varying vec3 vTint; uniform sampler2D
   float moss = clamp(plan.g * 1.5 * (0.35 + joint) - 0.2, 0.0, 0.9);
   col = mix(col, vec3(0.075, 0.105, 0.045) * (0.5 + px4.r), moss);
   col *= (1.0 - 0.34 * plan.b) * plan.a; diffuseColor.rgb = col;
-  float trod = 0.8 * smoothstep(0.66, 0.84, plan.r + (px4.r - 0.5) * 0.2);`)
+  float trod = 0.7 * smoothstep(0.47, 0.66, plan.r + (px4.r - 0.5) * 0.2);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(0.95 - plan.r * 0.1 - plan.b * 0.34 + joint * 0.05, 0.28, 1.0);')
       .replace('#include <normal_fragment_maps>', `
   { vec2 sl = (px4.ba - 0.502) * 1.5; vec3 up = normalize(turn ? vec3(sl.y, 1.0, sl.x) : vec3(sl.x, 1.0, sl.y)); normal = normalize((viewMatrix * vec4(up, 0.0)).xyz); }`);

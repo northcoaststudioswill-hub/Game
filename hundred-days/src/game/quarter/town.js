@@ -16,7 +16,7 @@ const PI = Math.PI, E = PI / 2, S = 0, N = PI, W = -PI / 2; // which way a front
 const win = (x, y, w, h, o) => ({ x, y, w, h, ...o });
 const DOOR = { x: 0, y: 0, w: 1.1, h: 2.35, d: 0 };
 export const ALWAYS = 30, FIRE = 29;
-const TAR = tint(F.plank, '#3d3a36', { r: 0.7 }), TARRED = tint(F.wood, '#2f2a27', { r: 0.62 }), WET = tint(F.rubble, '#7a7568'), BRICK = tint(F.brick, '#7d4a3c'), SOOT = tint(F.brick, '#5e4238'), DECK = tint(F.plank, '#6d5844'), RUST = tint(F.paint, '#7a4630', { r: 0.8, m: 0.3 }), GREEN = tint(F.paint, '#3f5e54', { r: 0.6 }), COPING = tint(F.slab, '#8b8272');
+const TAR = tint(F.plank, '#4d4740', { r: 0.7 }), TARRED = tint(F.wood, '#2f2a27', { r: 0.62 }), WET = tint(F.rubble, '#7a7568'), BRICK = tint(F.brick, '#7d4a3c'), SOOT = tint(F.brick, '#5e4238'), DECK = tint(F.plank, '#6d5844'), RUST = tint(F.paint, '#7a4630', { r: 0.8, m: 0.3 }), GREEN = tint(F.paint, '#3f5e54', { r: 0.6 }), COPING = tint(F.slab, '#8b8272');
 const PAINTS = ['#47646a', '#7d4a34', '#a5803c', '#5d5468', '#4f6b4a', '#8a3f38', '#3f5a66'];
 
 export function buildTown(q) {

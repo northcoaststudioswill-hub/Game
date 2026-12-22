@@ -45,7 +45,7 @@ export class Quarter {
     const k = (this.k = new Kit()); k.rng = makeRng(2027); k.smokes = []; k.stopped = []; k.leaves = new Leaves(77); k.lite = false;
     this.movers = new Works(this.U.uMove.value);
     this.parts = buildTown(this); this.lamps = this.parts.lamps;
-    this._finish(k); this._waters(); this._places();
+    this._finish(k); this._pools(); this._waters(); this._places();
     this.k = null;
     this.setBridge(0);
   }
@@ -79,6 +79,15 @@ export class Quarter {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#33443f'; g.fillRect(0, 0, 1024, 80); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 2 ? '20,24,22' : '120,130,110'},0.09)`; g.fillRect((i * 173) % 1024, (i * 37) % 80, 90 + (i * 29) % 160, 3 + i % 5); }
     g.font = '600 37px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [dx, col] of [[2, 'rgba(120,60,40,0.55)'], [0, '#dccfa6']]) { g.fillStyle = col; g.fillText('IF YOU ARE SHORT SAY SO · IF YOU ARE NOT, HUSH AND PASS IT', 512 + dx, 42 + dx, 990); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.position.set(-u, y, z); m.name = 'law'; this.far.add(m); m.updateMatrix(); m.matrixAutoUpdate = false;
+  }
+  /** Light on the ground under the lamps too far off to be real lights, as on the plaza; a pool stops at the edge of its own floor. */
+  _pools() {
+    const pos = [], uv = [], idx = [], R = 3.2; this.lamps.forEach((l, i) => {
+      const x = l.light.x, z = l.light.z, y = this.plan.floor(x, z), ext = (dx, dz) => { let d = 0.3; while (d < R && this.plan.room(x + dx * d, z + dz * d) > 0 && Math.abs(this.plan.floor(x + dx * d, z + dz * d) - y) < 0.05) d += 0.15; return Math.min(R, d); }, a = ext(-1, 0), b = ext(1, 0), c = ext(0, -1), d = ext(0, 1);
+      for (const [px, pz] of [[-a, d], [b, d], [b, -c], [-a, -c]]) { pos.push(x + px, y + 0.02, z + pz); uv.push(0.5 + px / R / 2, 0.5 + pz / R / 2); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', (this.poolColors = new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3))); g.setIndex(idx);
+    this.poolMat = this.world.poolMat.clone(); this.pools = new THREE.Mesh(g, this.poolMat); this.pools.name = 'pools'; this.pools.renderOrder = 4; this.pools.matrixAutoUpdate = false; this.group.add(this.pools);
   }
   _waters() {
     const m = waterMaterial(); this.water = {};
@@ -193,9 +202,10 @@ export class Quarter {
     // windows late, lamps by the wind there is, or by the engine's
     const wind = on === 'low' ? 1 : 0.2 + 0.8 * reserve, eve = (hour > 17 && hour < 23.4) || (hour > 4.6 && hour < 7.2) ? 1 : 0.12;
     for (let i = 1; i < 12; i++) { const lit = eve * (((i * 0.61) % 1) < 0.35 + 0.65 * (on === 'low' ? 1 : 1 - smooth(40, 105, day) * 0.8) ? 1 : 0) * Math.max(night, rain * 0.4) * (0.35 + 0.45 * wind); g[i] += (lit - g[i]) * Math.min(1, dt * 2); }
-    const lampOn = night > 0.12 ? Math.min(1, (night - 0.12) * 3) : 0;
+    const lampOn = Math.max(night > 0.12 ? Math.min(1, (night - 0.12) * 3) : 0, rain * 0.7);
     for (const l of this.lamps) { const m = reserve - l.death; l.lit = on === 'low' ? 1 : m < 0 ? 0 : m < 0.02 ? (Math.sin(t * 9 + l.phase * 7) > 0.2 ? 1 : 0.2) : 1; l.light.lit = l.fire ? this.fire * (0.92 + 0.08 * Math.sin(t * 7.3)) : l.lit * (l.wall ? 0.8 : 0.9); }
     for (let s = 12; s < 28; s++) { let n = 0, c = 0; for (const l of this.lamps) if (l.slot === s) { n += l.lit; c++; } g[s] = c ? (n / c) * lampOn * (0.45 + 0.4 * wind) * (0.94 + 0.06 * Math.sin(t * 5 + s)) : 0; }
+    this.poolMat.opacity = lampOn * 0.3 * (0.35 + 0.65 * wind); this.pools.visible = this.poolMat.opacity > 0.002; let dirty = false; this.lamps.forEach((l, i) => { if (l.lit === l._pool) return; l._pool = l.lit; dirty = true; for (let v = 0; v < 4; v++) this.poolColors.setXYZ(i * 4 + v, l.lit, l.lit, l.lit); }); if (dirty) this.poolColors.needsUpdate = true;
     if (this.signal !== undefined) g[11] = this.signal;
     const burn = (this.fire = this.heat ?? (hour > 6 && hour < 20 ? 1 : 0.35)); g[FIRE] = burn * (0.75 + 0.14 * Math.sin(t * 7.3) + 0.1 * Math.sin(t * 17.1)); flow.uFire.value = g[FIRE] * (0.15 + 0.5 * night); g[ALWAYS] = 0.12 + night * 0.9;
     const nm = this.G?.campaign?.S.names; this.wound = nm === 'said' ? 2 : nm === 'sent' ? 1 : 0; const told = this.wound ? Math.floor(hour * 30) / 30 + this.wound * 100 : -1; if (told !== this._told && this.far.visible) { this._told = told; this._tell(this.wound ? hour : null); }

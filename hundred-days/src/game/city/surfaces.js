@@ -167,7 +167,7 @@ const PAINT = {
   },
   [L.CLOTH](g, h) {
     for (let i = 0; i < S; i += 8) { g.fillStyle = grey(140, 0.16); g.fillRect(i, 0, 3, S); g.fillRect(0, i, S, 3); h.fillStyle = grey(210, 0.35); h.fillRect(i, 0, 4, S); h.fillStyle = grey(30, 0.35); h.fillRect(0, i, S, 4); }
-    return [0.18, 0.1];
+    return [0.08, 0.1];
   },
   [L.ENGRAVED](g, h, r) {
     // chased metal: a scrolling band between beaded borders, on a stippled field

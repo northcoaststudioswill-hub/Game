@@ -754,7 +754,7 @@ export class District {
     this._near ||= [{ x: 0, z: 0, r: 2.6 }]; this._near[0].x = this.focus.x; this._near[0].z = this.focus.z;
     this.birds.update(Math.min(dt, 0.1), this.time, this._near, night, this.age);
     // lamps: on at dusk, dimmer and flickering as the reserve falls
-    const lampOn = night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0;
+    const lampOn = Math.max(night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0, rain * 0.6); // somebody lights them for the rain, too
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
     this.mat.bulb.emissiveIntensity = lampOn * (0.6 + 2.4 * strength) * flick;
     this.poolMat.opacity = lampOn * 0.55 * strength * flick; this.pools.visible = this.poolMat.opacity > 0.002;
