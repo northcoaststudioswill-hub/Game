@@ -471,7 +471,7 @@
     if (id === 'grey1') { flag('m_grey'); S.cardAt = S.lastGrey || [-14, 11.6]; dropCard(); after(1.0, () => U.toast('THE LAST OF THEM WENT INTO THE FOG. *SOMETHING ON THE STONES WHERE HE WAS.*', 3.6)); objective(); return; }
     if (id === 'patrol') { U.boss(null); flag('m_patrol'); S.cp = { area: 'hill', at: 'landB' }; save(); if (W.hillGate) { W.hillGate.open = true; W.hillGate.sol.on = false; } SC.audio.sfx('door');
       after(0.8, () => U.say([{ who: 'cap', text: 'The tall one had a key on a ring of keys, each of them labelled in a small neat hand. GATE. HOUSE. CALLOWAY.' }, { who: 'hero', face: 'angry', text: '...Calloway.' }], () => { U.toast('THE GATE IS OPEN. *THE HOUSE AT THE TOP.*', 3.2); objective(); })); return; }
-    if (id === 'gang') { U.boss(null); flag('gang_done'); pl.scrip += 60;
+    if (id === 'gang') { U.boss(null); pl.scrip += 60; flag('gang_done');
       after(1.0, () => U.say([{ who: 'cap', text: 'Big Saul went down like a wardrobe. In his coat: a ring of keys, one of them for the door in the north wall marked THE PASSAGE.' },
         { who: 'hero', text: 'Round the back of the chapel to Canal Street. That\'ll save some walking.' }], () => U.toast('*+60 SCRIP.* THE PASSAGE IS OPEN: BELL LANE TO CANAL STREET.', 4))); return; }
     flag('e_' + id);
@@ -858,7 +858,7 @@
       if (S.tp.done && !F.tommy_done) {
         U.say([{ who: 'tommy', text: 'Mister. The man on the lift bridge. Every night he comes for soup and they give him an envelope instead.' },
           { who: 'hero', face: 'angry', text: 'By arrangement.' }, { who: 'tommy', text: 'Sunday he raises the bridge. That\'s what the envelopes are for.' }], () => {
-          flag('tommy_done'); know('bridge'); pl.scrip += 20; U.toast('TOMMY\'S GOING HOME. *+20 SCRIP*', 3);
+          pl.scrip += 20; flag('tommy_done'); know('bridge'); U.toast('TOMMY\'S GOING HOME. *+20 SCRIP*', 3);
           tommy.moving = true; S.tail.state = 'gone'; after(0.1, () => { FX.puff(v3(tommy.x, 1, tommy.z), 3, 0.8, 0x7a7a7a); }); });
       }
     });
@@ -870,7 +870,7 @@
     if (F.hat && !F.rosa_done) {
       U.say([{ who: 'hero', text: 'Grey homburg. A. FELD, in the band.' }, { who: 'rosa', face: 'smirk', text: 'That\'s it. That\'s his hat. It still smells of his hair oil. Forty years of the same hair oil.' }]
         .concat(F.c_list ? [{ who: 'hero', face: 'hurt', text: 'Rosa. His name\'s on a list. Sunday they mean to ship him somewhere.' }, { who: 'rosa', face: 'angry', text: 'Then Sunday I\'ll be at that lock with a frying pan.' }] : [])
-        .concat([{ who: 'rosa', text: 'Take this. It\'s not much. Don\'t argue with a woman in a soup line.' }]), () => { pl.control = true; flag('rosa_done'); know('rosa'); pl.scrip += 30; U.toast('*+30 SCRIP*', 2); });
+        .concat([{ who: 'rosa', text: 'Take this. It\'s not much. Don\'t argue with a woman in a soup line.' }]), () => { pl.control = true; pl.scrip += 30; flag('rosa_done'); know('rosa'); U.toast('*+30 SCRIP*', 2); });
       return;
     }
     U.say([
@@ -1655,7 +1655,7 @@
       { who: 'cap', text: '"Thank you, son. I think I\'ll have that drink now."' },
       { who: 'cap', text: 'He drank it. Then the glass was empty, and so was the stool. On the bar where his hand had been: a 1938 silver dollar, for the drink.' },
       { who: 'otis', face: 'hurt', text: F.t_close ? 'All those years on that stool. Good night, Walt.' : 'All those years on that stool. That was my best customer, Dez. I hope you\'re pleased.' }], () => {
-      if (ghostP) { FX.puff(v3(ghostP.x, 1, ghostP.z), 4, 1.0, 0x9fd7ff); ghostP.on = false; } pl.control = true; flag('t_ames'); pl.scrip += 25; SC.audio.sfx('path');
+      if (ghostP) { FX.puff(v3(ghostP.x, 1, ghostP.z), 4, 1.0, 0x9fd7ff); ghostP.on = false; } pl.control = true; pl.scrip += 25; flag('t_ames'); SC.audio.sfx('path');
       U.toast('WALTER AMES WENT. *25 SCRIP*: IDA KRUPA PAYS WELL FOR OLD SILVER.', 3.4); objective(); });
   }
   function readTab() {

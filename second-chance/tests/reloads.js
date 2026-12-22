@@ -71,6 +71,13 @@ const path = require('path');
     const r = await page.evaluate(want => { const F = SC.story.flags(); return { has: want.filter(k => F[k]), obj: (document.getElementById('obj') || {}).textContent || '' }; }, want);
     check(r.has.length === want.length && r.obj.length > 3, 'an old save shut mid-scene at ' + name + ' gets ' + want.join(', ') + ' back ' + JSON.stringify(r));
   }
+  // money: a matchbook picked up, and the game shut straight after, keeps its five scrip
+  await page.goto(idx); await page.waitForTimeout(400); await p2(10, { area: 'canal', at: 'cross' }, { monday: 1 }, []);
+  await page.goto(idx); await page.waitForTimeout(900); await page.evaluate(helpers);
+  const m0 = await page.evaluate(() => { const pl = SC.player, s0 = pl.scrip; pl.pos.set(-12.6, 0, 8.2); pl.vel.set(0, 0, 0); T.ST(1); return { s0, got: !!SC.story.flags().mb_stall, s1: pl.scrip }; });
+  await page.goto(idx); await page.waitForTimeout(900); await page.evaluate(helpers);
+  const m1 = await page.evaluate(() => ({ got: !!SC.story.flags().mb_stall, scrip: SC.player.scrip }));
+  check(m0.got && m1.got && m1.scrip === m0.s1 && m0.s1 === m0.s0 + 5, 'a matchbook and the game shut at once: the flag and its scrip both kept ' + JSON.stringify([m0, m1]));
   check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(ok ? 'PASS' : 'FAIL'); await browser.close(); process.exit(ok ? 0 : 1);
 })();
