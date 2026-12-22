@@ -75,6 +75,7 @@ export class Mover {
   /** Player has moved her from (x0, z0): keep her on what there is. sp: metres a second. Returns true if a move began. */
   walk(x0, z0, dt, { m, run, sp, want }) {
     const P = this.P, p = this.pos, W = this.W, F = this.F, yaw = P.body.yaw;
+    if (this.aloft && p.x < -44.6 && p.y < 1.5) this.aloft = false;
     if (!this.aloft) {
       const nx = p.x, nz = p.z; W.resolve(p, P.radius); this.narrow = false;
       if (p.x < -44 || p.x > 400) { const j = this.buffer > 0 && p.x < 0; this.buffer = 0; if (j) this._skip(m > 0.3 ? want : yaw, sp); return j; }

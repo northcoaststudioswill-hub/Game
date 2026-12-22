@@ -81,7 +81,7 @@ export class High {
   fell(m) {
     const G = this.G; if (this.run?.fell) this.run.fell(m);
     const near = G.citizens.filter((c) => c.awake && c.state !== 'rundown' && flat(c.pos, G.player.pos) < 9).sort((a, b) => flat(a.pos, G.player.pos) - flat(b.pos, G.player.pos))[0];
-    if (near && !this.run) { near.body.overlay('fear', 0.2); G.later(1800, () => near.body.anim.overlay?.name === 'fear' && near.body.overlay(null, 0.5)); this._say(near, FELL, true); }
+    if (near && !this.at_work) { near.body.overlay('fear', 0.2); G.later(1800, () => near.body.anim.overlay?.name === 'fear' && near.body.overlay(null, 0.5)); this._say(near, FELL, true); }
   }
   _say(c, list, now) {
     const G = this.G, k = Object.keys(CAST).find((q) => CAST[q].id === c.dna.id), mine = Array.isArray(list) ? list : list[k] ? [list[k]] : list.any; this._n = (this._n || 0) + 1; if (!now && this.talkT > 0) return; this.talkT = 38;
@@ -93,7 +93,7 @@ export class High {
     const c = G.citizens.filter((q) => q.awake && !q.busy && ['idle', 'social', 'station'].includes(q.state) && !q.chatWith && flat(q.pos, p) < 13 && !((q._up || 0) > this.t)).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0]; if (!c) return;
     c._up = this.t + 45 + Math.random() * 40; const o = c.arch === 'youth' ? 'celebrate' : c.arch === 'elder' || c.arch === 'soldier' ? 'point' : Math.random() < 0.5 ? 'point' : 'wave';
     if (CLIPS[o]?.upper && !c.body.anim.overlay) { c.body.overlay(o, 0.3); G.later(2400, () => c.body.anim.overlay?.name === o && c.body.overlay(null, 0.5)); }
-    if (this.talkT <= 0 && !this.run) this._say(c, LINES);
+    if (this.talkT <= 0 && !this.at_work) this._say(c, LINES);
   }
   /** Children copy what they see. */
   _hop(dt) {
@@ -108,6 +108,8 @@ export class High {
     if (this.run && !G.dialog) { if (!G.fadeTo) this.run.update?.(dt, ctx); } else if (!this.run) this._bird(dt, ctx);
     const r = this.run; const m = r?.mark; this.mark.visible = !!m; if (m) { this.mark.position.copy(m).setY(m.y + 1.5 + 0.06 * Math.sin(this.t * 3)); G.arrows.put('high', 'goal', this.mark.position, r.name || ''); }
   }
+  /** Something with a clock on it is under way (the bird keeps no hours). */
+  get at_work() { return !!this.run && !this.run.perch; }
   get busy() { return !!this.run?.holds; }
   hud(o) { return this.G.action.hud('high', o); }
   newDay() { this.cancel(); }
@@ -132,13 +134,13 @@ export class High {
     if (G.day === 2 && !G.campaign.S.done.queue && !G.campaign.muted) return;
     const perch = [V(22.4, 1.12, -3.2), this.at([11, 4.0, -6.0]), V(21.62, 8.76, 0.2), this.at([0, 0, -1.0])];
     if (!S.bird) { S.bird = 1; }
-    B.t = 1; B.wait = 1e9; B.down = false; B.p.copy(perch[0]); let i = 0, told = false;
+    B.t = 1; B.wait = 1e9; B.down = false; B.p.copy(perch[0]); let i = 0, told = false, shown = 0;
     this.run = {
       name: 'Number nine', task: 'A Post pigeon has come home late. It’s about the east street, on somebody’s wall, or somebody’s roof.', mark: B.p, perch,
       update: () => {
-        B.wait = 1e9; const p = G.player.pos, d = B.p.distanceTo(p); if (!told && (d < 26 || G.frame % 600 === 0)) { told = true; G.toast(LINES.bird[0]); }
-        this.run.mark = d < 40 || told ? B.p : null; if (B.t < 1) return;
-        if (i < 3 && d < 2.5) { i++; this.world.birds._fly(B, perch[i].clone(), true); G.toast(LINES.bird[i], { now: true }); G.sound.fx?.('wings', { gain: 0.5 }); this._ready(); }
+        B.wait = 1e9; const p = G.player.pos, d = B.p.distanceTo(p); if (!told && (d < 26 || G.frame % 600 === 0)) { told = true; shown = this.t + 14; G.toast(LINES.bird[0]); }
+        this.run.mark = d < 13 || this.t < shown ? B.p : null; if (B.t < 1) return; // pointed at for a while, and then left to be noticed
+        if (i < 3 && d < 2.5) { i++; shown = this.t + 25; this.world.birds._fly(B, perch[i].clone(), true); G.toast(LINES.bird[i], { now: true }); G.sound.fx?.('wings', { gain: 0.5 }); this._ready(); }
       },
       prompt: (p) => (i === 3 && B.t >= 1 && B.p.distanceTo(p) < 1.7 ? { label: 'Take the letter off its leg', act: () => { S.bird = 2; const r = this.run; this.run = null; r.stop(); G.openPanel('Number nine', 'Posted in the spring, in Anselm’s writing', LINES.letter); G.sound.fx?.('paper', { gain: 0.5 }); G.save(); } } : null),
       stop: () => { B.wait = 6; },

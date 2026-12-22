@@ -228,7 +228,7 @@ const inPage = function (cfg) {
       if (G.dialog) { yield* scene(); continue; } if (G.fadeTo) { yield; continue; }
       const label1 = G.prompt?.label || ''; if (MV.high && /^(Take the letter|Listen at|Tell Corra)/.test(label1)) { yield* wait(MODE.react); yield* press(0); yield* wait(0.3); continue; }
       if (/^Hold to free/.test(label1)) { rest(); set(0, 1); const w = now(); while (H.run === r0 && now() - w < 7) yield; set(0, 0); continue; }
-      const m = r0.mark; if (!m) { yield; continue; }
+      const m = r0.mark || (r0.perch && G.world.birds.b[25].p); if (!m) { yield; continue; }
       if (r0.name === 'Penwick') { // along with them, a little ahead, wherever there is roof
         if (P.pos.y < 2) { const c = MV.R.climbs.find((q) => q.id === 'tallow'); yield* over(c.head, { max: 20 }); continue; }
         const a = Math.atan2(m.x, m.z), q = new THREE.Vector3(Math.sin(a) * 21.5, 9, Math.cos(a) * 21.5); if (flat(P.pos, q) > 3 && flat(P.pos, m) > 7) yield* over(q, { max: 14, done: () => flat(P.pos, m) < 7 || r0.name !== 'Penwick' }); else { rest(); yield* wait(0.6); } continue;
