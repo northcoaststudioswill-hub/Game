@@ -24,7 +24,7 @@ const PITCH = [880, 659, 523, 415],
   MOUTH = [2.0, 1.7, 1.45, 1.25];
 const CSS = `#kd-say,#kd-side{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;font-weight:700;width:max-content}
 #kd-say{font:400 20px Dela,Impact;color:#fff;-webkit-text-stroke:5px #1d2a8a;paint-order:stroke fill;white-space:nowrap}#kd-say.aside{font:700 16px Familjen,sans-serif;-webkit-text-stroke:0;color:var(--ink);background:#d3ecff;border:3px solid var(--ink);padding:2px 11px 3px;max-width:min(300px,80vw);white-space:normal}
-body[data-kl] #boss{display:none}body[data-kl] #ban{top:auto;bottom:27%}body[data-kl] #prog{display:none}
+body[data-kl]:not([data-kl=duel]) #boss{display:none}body[data-kl]:not([data-kl=duel]) #ban{top:auto;bottom:27%}body[data-kl] #prog{display:none}
 #kd-side{background:var(--cream);border:3px solid var(--ink);font-size:16px;padding:3px 12px;max-width:min(260px,60vw)}
 #kd-say.on,#kd-side.on{opacity:1;animation:fi .1s}
 @media(max-width:760px){#kd-say{font-size:18px}#kd-side{font-size:15px;max-width:46vw}}
@@ -149,7 +149,7 @@ export class Kid {
   edge(S) {
     const k = this.k,
       { rx, rz } = S.L,
-      [x, z] = S.tall ? [-rx * 0.5, rz * 0.62] : [rx * 0.28, rz * 0.88],
+      [x, z] = S.tall ? [-rx * 0.5, rz * 0.62] : [-rx * 0.16, rz * 0.86],
       A = (this.A = S.actor('kid', x, z, 0.3, (w) => new KidRig(w, this.look()), 1.02)),
       w = T.arriveLines(k, this.ctx(S));
     A.top = () => 1.4;
@@ -864,7 +864,9 @@ export class Kid {
           // once in its life, everybody stops to look
           this.k.said['f_' + v.id] = 1;
           this.save();
-          this.c.later(() => this.c.fighting() && this.c.banner(F[0], v.id === 'throw' || v.id === 'now' ? F[1] : F[1]), 60);
+          // what you have to do about it goes across the screen. What it is proud of goes over its head
+          if (['now', 'throw', 'mk'].includes(v.id)) this.c.later(() => this.c.fighting() && this.c.banner(...F), 60);
+          else this.c.later(() => this.c.fighting() && this.say(`*${F[1][0].toLowerCase()}${F[1].slice(1)}*`), 950);
         }
       }
     }
@@ -1014,7 +1016,7 @@ export class Kid {
       const sim = c.sim();
       sim.clearField();
       sim.state = 'lesson';
-      if (id !== 'duel') document.body.dataset.kl = id;
+      document.body.dataset.kl = id;
       const L = (this.L = { id, t: 0, n: 0, bad: 0, w: {}, side: 4, over: 0 });
       this.props = [];
       setLook(this.look());
@@ -1039,7 +1041,7 @@ export class Kid {
       W = id === 'still' && home.includes('reed') ? ['reed', ...home.filter((k) => k !== 'reed')] : home.map((_, i) => home[(i + d) % home.length]); // prettier-ignore
     L.crowd = W.slice(0, 2).map((k, i) => {
       const r = RIGS[k](c.scene),
-        o = { k, x: (i ? 1 : -1) * 6.9, z: -4.9, a: i ? -0.75 : 0.75, y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: MASTERS[k], r: 1, master: 1, hp: 1, max: 1, phase: 1, atk: null }; // prettier-ignore
+        o = { k, x: id === 'duel' ? 5.6 + i * 3.4 : (i ? 1 : -1) * 6.9, z: id === 'duel' ? -6.2 + i * 1.8 : -4.9, a: i || id === 'duel' ? -0.75 : 0.75, y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: MASTERS[k], r: 1, master: 1, hp: 1, max: 1, phase: 1, atk: null }; // prettier-ignore
       this.props.push(() => r.dispose());
       return { r, o, k };
     });
@@ -1437,6 +1439,7 @@ export class Kid {
     e.a = -0.7;
     e.act = how === 'won' ? 'sat' : 'proud';
     sim.state = 'done';
+    c.mode('choice');
     c.cine({ k: 'kneel', e });
     const W = T.DUEL[how],
       w = K.wish(k),
