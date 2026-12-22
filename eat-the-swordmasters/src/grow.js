@@ -3,6 +3,7 @@
 // dress(you, ids) puts on whatever is missing. grow(you, id) puts one on and returns a function that makes it arrive.
 import * as THREE from 'three';
 import { ink, part, clamp, TAU, ball, bladeGeo, C } from './gfx.js';
+import { BODY as MORE } from './widegrow.js';
 const { sin, cos, PI, abs } = Math;
 const ball8 = (r) => ball(r, 10, 7),
   cone = (r, h, n = 5) => new THREE.ConeGeometry(r, h, n),
@@ -136,6 +137,7 @@ const BODY = {
     ]),
   husk: () => [[new THREE.SphereGeometry(0.66, 14, 8, PI * 0.95, PI * 1.1, 0.5, 1.2), 0xe8d8ff, 0x9a7fd0, [0, 0.06, -0.12], [-0.45, 0, 0], [1.05, 1.1, 1.1], 0, 1]], // prettier-ignore
 };
+Object.assign(BODY, MORE);
 // somebody else's idea, that nobody has drawn yet: a wart of its own colour, in its own place
 const wart = (id) => {
   let h = 7;

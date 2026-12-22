@@ -1,6 +1,7 @@
 // What each fusion looks like on you. A few hard shapes each, printed like everything else, big enough to read from the fight camera.
 import * as THREE from 'three';
 import { part, ball, lathe, bladeGeo, TAU, damp } from './gfx.js';
+import { WORN } from './widegrow.js';
 const { sin, cos, PI } = Math,
   cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n),
   tor = (r, w, arc = TAU) => new THREE.TorusGeometry(r, w, 7, 24, arc),
@@ -69,6 +70,7 @@ const G = {
   },
   big: (a) => N(3, (i, k) => a(ball(0.13, 8, 6), 0xff5fa8, [k * 0.75, 0.5 - Math.abs(k) * 0.3, -0.52], [0, 0, 0], { s: [1.2, 0.5, 1.2] })), // prettier-ignore
 };
+Object.assign(G, WORN);
 function small(a, x, y, z, c, r, i) {
   a(ball(r, 12, 8), c, [x, y, z], [0, 0, 0], { beat: 0.6, off: i });
   [-1, 1].forEach((s) =>

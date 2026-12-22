@@ -37,6 +37,8 @@ const ART = {
   soup: `float r=length(v);if(r>1.)discard;float k=fract(an*.955/2.+r*1.6-uT*.18);vec3 q=mix(a,b,step(.7,k)*.7);for(int i=0;i<4;i++){float f=float(i);vec2 o=vec2(sin(f*2.4+floor(uT*.7+f*.25)*2.1),cos(f*3.7+floor(uT*.7+f*.25)*1.3))*.6;float u=fract(uT*.7+f*.25),m=length(v-o);q=mix(q,vec3(1.,.95,.75),step(abs(m-.17*u),.02)*step(u,.92));}q=mix(q,c,step(.93,r));gl_FragColor=vec4(q,1.);`,
   glow: `float r=length(v);if(r>1.)discard;float o=step(dt,.62*(1.-r))*uK;if(o<.5)discard;gl_FragColor=vec4(a,.75);`,
   shade: `float r=length(v*vec2(1.,1.15)+vec2(.05*sin(v.y*9.+uT*2.),0.));if(r>1.)discard;float o=step(dt,.8*(1.-r)+.1)*uK;if(o<.5)discard;gl_FragColor=vec4(c,.8);`,
+  // furrows, and something coming up in them
+  plot: `float r=length(v);if(r>1.)discard;float k=fract(v.y*2.4+.5),f=step(.5,k);vec3 q=a;float o=0.;if(r>.93){q=c;o=1.;}else if(r>.86){q=b;o=.9;}else if(abs(k-.5)<.07){q=c;o=.85;}else{vec2 s=vec2(fract(v.x*4.+floor(v.y*2.4+.5)*.5)-.5,k-.62);float l=min(length((s-vec2(.09,0.))*vec2(1.,2.)),length((s+vec2(.09,0.))*vec2(1.,2.)));if(l<.15){q=mix(a,b,step(dt,.3));o=1.;}else o=step(dt,.16)*.6;}if(o<.05)discard;gl_FragColor=vec4(q,o);`,
   steps: `float x=w.x+uT*2.7;float k=fract(x*.5);vec3 q=mix(a,b,step(.5,fract(floor(x*.5)*.5)));float o=.0;if(k<.07){q=c;o=1.;}else if(k<.2){q=vec3(1.);o=.35;}else o=step(.5,fract(floor(x*.5)*.5))*.35;gl_FragColor=vec4(q,o);`,
   hot: `float r=length(v)+.05*sin(an*5.+uT*1.3)+.03*sin(an*8.-uT*2.);if(r>1.)discard;float k=step(.5,fract((v.x+v.y)*3.));vec3 q=mix(a,b,k*.55);float u=fract(uT*.9),m=length(v-vec2(.25*sin(floor(uT*.9)*2.7),.25*cos(floor(uT*.9)*1.9)));q=mix(q,vec3(1.,.95,.7),step(abs(m-.22*u),.045));q=mix(q,c,step(.88,r));gl_FragColor=vec4(q,uK);`,
 };
@@ -207,6 +209,8 @@ export class Ground {
     this.L = [];
     this.puds.forEach((m) => this.c.scene.remove(m));
     this.puds = [];
+    (this.pl || []).forEach((m) => this.c.scene.remove(m));
+    this.pl = [];
   }
   build(S) {
     this.wipe();
@@ -214,7 +218,13 @@ export class Ground {
       id = this.c.world.id,
       P = this.c.world.P || PAL[id] || PAL.reeds;
     this.c.scene.add(g);
-    for (const q of S.wst) {
+    this.P = P;
+    this.id = id;
+    S.wst.forEach((q) => this.add(q));
+  }
+  add(q) {
+    const { g, P, id } = this;
+    {
       const o = { q, g: null, t: 0, k: 1 };
       if (q.k === 'pool')
         g.add((o.f = ground('pool', 'pool', q.x, q.z, q.r, q.r, [id === 'deep' ? 0x2fb0c8 : 0x4fc8dc, 0xc8fff4, P.edge], 0.013 + q.i * 0.0004))); // prettier-ignore
@@ -263,9 +273,13 @@ export class Ground {
     o.bt = o.own = o.f = null;
   }
   draw(dt, S, t) {
+    if (!this.g && (S.wst.length || S.wpud.length || S.wplots.length)) this.build(S);
     if (!this.g) return;
     const { fx } = this.c,
       p = S.p;
+    // whatever has turned up since
+    for (const q of S.wst) if (q.own && !q.seen0) ((q.seen0 = 1), this.L.some((o) => o.q === q) || this.add(q));
+    this.plots(S);
     for (const o of this.L) {
       const q = o.q;
       if (q.gone && (o.own || o.f)) {
@@ -319,6 +333,25 @@ export class Ground {
       m.scale.set(q.r * u, 1, q.r * u);
       if (random() < 0.12)
         fx.p(q.x + (random() - 0.5) * q.r, 0.1, q.z + (random() - 0.5) * q.r, 0, 1.4, 0, 0xffffff, 0.12, 0.6, -0.6);
+    });
+  }
+  // ground of yours
+  plots(S) {
+    const L = S.wplots;
+    this.pl = this.pl || [];
+    while (this.pl.length < L.length) {
+      const m = ground('plot', 'plot', 0, 0, 1, 1, [0x5fcf5a, 0xd8ffb0, 0x1f7a4a], 0.017, 0.55);
+      this.c.scene.add(m);
+      this.pl.push(m);
+    }
+    this.pl.forEach((m, i) => {
+      const q = L[i];
+      m.visible = !!q;
+      if (!q) return;
+      q.t0 = (q.t0 || 0) + 1 / 60;
+      const u = min(1, q.t0 * 4);
+      m.position.set(q.x, 0.017 + i * 0.0005, q.z);
+      m.scale.set(q.r * u, 1, q.r * u);
     });
   }
   // something here has been hit

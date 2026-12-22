@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { V, C, G, TAU } from './gfx.js';
 import { reach } from './forge.js';
+import { RIGS } from './rigs.js';
+import { BLADES, ENEMIES } from './data.js';
 const { sin, cos, PI, random, min, max } = Math;
 let H = null; // { scene, fx, play, cam, you, float, sh, later, still, sim, rig, pay }
 const still = [], // the cuts that have not landed yet: { q, m, t }
@@ -19,6 +21,8 @@ export function mount(h) {
 export function wipe() {
   still.forEach((s) => gone(s));
   still.length = 0;
+  pals.forEach((o) => o.r.dispose());
+  pals.clear();
 }
 const arcPts = (x, y, z, a, r, ang, dir = 1, n = 26, tilt = 0) =>
   Array.from({ length: n + 1 }, (_, i) => {
@@ -191,6 +195,7 @@ function waiting(q) {
 }
 const gone = (s) => (H.scene.remove(s.m), s.m.geometry.dispose(), s.m.material.dispose());
 export function draw(dt, S) {
+  friends(dt, S);
   for (let i = still.length - 1; i >= 0; i--) {
     const s = still[i];
     s.t += dt;
@@ -209,6 +214,63 @@ export function draw(dt, S) {
   }
 }
 // ================================================================ what happened
+function mine(v, S) {
+  const s = v.shape,
+    { fx } = H;
+  if (v.what === 'wown') {
+    if (s.t === 'line') fx.pierce(s.x, 1, s.z, s.a0, s.len, 0xffb0d8, Math.max(0.35, s.w * 0.4), 0.3);
+    else if (s.t === 'arc') fx.slash(s.x, 1.05, s.z, s.a0, s.r, min(5.4, s.a), 1, 0xffb0d8, { w: 1.1, T: 0.32 });
+    else fx.ring(s.x, s.z, 0.4, s.r * 1.1, 0.35, 0xffb0d8, 0.6);
+    H.play('heavy');
+  } else if (v.what === 'wplot') {
+    // it comes up out of the ground
+    if (s.t === 'arc') fx.slash(s.x, 0.4, s.z, s.a0, s.r, min(5.4, s.a), -1, 0x9be04a, { w: 0.7, T: 0.26, tilt: 0 });
+    else fx.ring(s.x, s.z, 0.4, s.r, 0.3, 0x9be04a, 0.4);
+    for (let i = 0; i < 6; i++) {
+      const a = s.t === 'arc' ? s.a0 + (random() - 0.5) * min(5, s.a) : random() * TAU,
+        r = s.r * (0.4 + 0.5 * random());
+      fx.p(s.x + sin(a) * r, 0.1, s.z + cos(a) * r, 0, 5, 0, i % 2 ? 0x5fcf5a : 0xd8ffb0, 0.13, 0.4, 12);
+    }
+  } else if (v.what === 'wloud') {
+    fx.pierce(s.x, 1.05, s.z, s.a0, s.len, 0xc9a0ff, 1.15, 0.42);
+    fx.pierce(s.x, 0.5, s.z, s.a0, s.len, 0xffffff, 0.4, 0.5);
+    H.sh(0.5);
+    H.play('boom');
+  }
+}
+// somebody you talked round: themselves, in your colours
+const pals = new Map(),
+  MINE = C(0x9a4af0);
+function friends(dt, S) {
+  for (const q of S.wpals) {
+    let o = pals.get(q.id);
+    if (!o) {
+      if (!RIGS[q.k]) continue;
+      const r = RIGS[q.k](H.scene);
+      (r.mats || []).forEach((m) => {
+        m.uniforms.uCol.value.lerp(MINE, 0.62);
+        m.uniforms.uShade.value.lerp(C(0x3a1090), 0.62);
+        m.uniforms.uRim.value.set(0xff9ad0);
+      });
+      pals.set(q.id, (o = { r, e: { k: q.k, d: ENEMIES[q.k] || {}, y: 0, spawnT: 0, flash: 0, r: 0.6 } }));
+    }
+    const cut = q.st === 'cut';
+    Object.assign(o.e, {
+      x: q.x,
+      z: q.z,
+      a: q.a,
+      t: q.st0,
+      mv: q.mv,
+      st: cut ? (q.st0 < 0.08 ? 'act' : 'rec') : 'idle',
+      atk: cut ? { s: { shape: { t: 'arc', r: 2, a: 2.2 }, rec: 0.3 }, str: { steps: [{}] }, i: 0 } : null,
+    });
+    o.r.update(o.e, dt, 0.34);
+    if (random() < 0.06) H.fx.p(q.x, 2.1, q.z, 0, 0.8, 0, 0xff9ad0, 0.1, 0.8, -0.4);
+  }
+  pals.forEach((o, id) => {
+    if (!S.wpals.some((q) => q.id === id)) (o.r.dispose(), pals.delete(id));
+  });
+}
 const turnArrow = (e) => {
   const r = e.r + 0.75;
   H.fx.stroke(arcPts(e.x, 0.35, e.z, random() * TAU, r, 4.6, 1, 30), 0.36, 0xffd36b, 0.34);
@@ -290,6 +352,107 @@ export function event(v, S) {
     case 'wcaught':
       play('ward');
       H.you().kick(2);
+      break;
+    // ---- things you have grown
+    case 'wborrow':
+      fx.star(H.you().sword.position.x, 1.4, H.you().sword.position.z, 0.8, 0xffb0d8, 0.3, 0.6, H.cam);
+      break;
+    case 'mine':
+      return mine(v, S);
+    case 'wswap':
+      fx.stroke(
+        [
+          [v.x0, 0.6, v.z0],
+          [(v.x0 + v.x) / 2 + (v.z - v.z0) * 0.3, 1.5, (v.z0 + v.z) / 2 - (v.x - v.x0) * 0.3],
+          [v.x, 0.6, v.z],
+        ],
+        0.4,
+        0x7de3ff,
+        0.32,
+      );
+      fx.stroke(
+        [
+          [v.x, 0.6, v.z],
+          [(v.x0 + v.x) / 2 - (v.z - v.z0) * 0.3, 1.5, (v.z0 + v.z) / 2 + (v.x - v.x0) * 0.3],
+          [v.x0, 0.6, v.z0],
+        ],
+        0.4,
+        0xff9ad0,
+        0.32,
+      );
+      play('turn');
+      H.float('after you', v.x0, v.z0, 'good');
+      break;
+    case 'wmeant':
+      fx.star(e.x, 1.3, e.z, 1.4, 0xff9ad0, 0, 1, H.cam);
+      H.float('that was meant for you', e.x, e.z, 'good');
+      play('heavy');
+      break;
+    case 'wpool':
+      drops(v.x, v.z, 0, 14, 4, 0x7de3ff, { w: TAU, up: 6, y: 0.1 });
+      fx.ring(v.x, v.z, 0.2, 1.7, 0.4, 0xffffff, 0.2);
+      break;
+    case 'wspring':
+      drops(v.x, v.z, p.da, 26, 9, 0x7de3ff, { w: 1.4, up: 8, s: 0.16 });
+      play('wsplash');
+      break;
+    case 'wplot':
+      play('charge');
+      fx.ring(v.x, v.z, 0.3, 2.4, 0.4, 0x9be04a, 0.25);
+      H.float('yours', v.x, v.z, 'good');
+      break;
+    case 'wvolley':
+      play('parry', { n: v.n });
+      fx.star(v.x, 1, v.z, 0.6 + 0.14 * v.n, 0x9fe8ff, 0, 0, H.cam);
+      if (v.n > 1) H.float(`${v.n}`, v.x, v.z, 'good');
+      break;
+    case 'wpacked':
+      H.float(`${v.n} saved`, p.x, p.z, 'good');
+      play('charge');
+      break;
+    case 'wmeal':
+      play('eat');
+      H.float('lunch', p.x, p.z, 'good');
+      fx.ring(p.x, p.z, 2.4, 0.4, 0.35, 0xffd9a0, 0.3);
+      break;
+    case 'wround':
+      play('flowers');
+      H.float('oh, all right', v.x, v.z, 'good');
+      fx.ring(v.x, v.z, 0.3, 1.8, 0.4, 0xff9ad0, 0.3);
+      break;
+    case 'wpalcut':
+      fx.slash(v.x, 0.9, v.z, v.a, 2.0, 2.2, random() < 0.5 ? 1 : -1, 0xc79bff, { w: 0.7, T: 0.24 });
+      play('swing', { n: 1 });
+      break;
+    case 'wwaltz':
+      fx.stroke(
+        arcPts(v.x, 0.3, v.z, random() * TAU, (u) => 1.5 - 0.7 * u, 9, 1, 40),
+        0.26,
+        0x8dffd0,
+        0.5,
+      );
+      H.float('and one, two, three', v.x, v.z, 'good');
+      break;
+    case 'wvowed':
+      play('poised');
+      fx.ring(p.x, p.z, 2.6, 0.5, 0.25, 0xc9a0ff, 0.25);
+      fx.star(H.you().sword.position.x, 1.5, H.you().sword.position.z, 0.7 + 0.2 * v.n, 0xc9a0ff, 0, 0, H.cam);
+      break;
+    case 'wsaid':
+      H.sh(0.2 + 0.1 * v.n);
+      play('heavy');
+      fx.ring(p.x, p.z, 0.5, 2.2 + v.n * 0.5, 0.3, 0xc9a0ff, 0.4);
+      break;
+    case 'wending':
+      H.float((BLADES[v.k] || {}).name.replace(/^The /, '').toLowerCase(), p.x, p.z, 'good');
+      fx.star(H.you().sword.position.x, 1.5, H.you().sword.position.z, 0.8, BL[v.k], 0, 0, H.cam);
+      break;
+    case 'wraw':
+      fx.ring(v.x, v.z, 0.5, 8, 0.4, 0xff6a5a, 0.3);
+      play('boom');
+      break;
+    case 'wwhole':
+      H.float('on the house', p.x, p.z, 'good');
       break;
     case 'hit':
       return hit(v, S);

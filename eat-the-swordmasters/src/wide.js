@@ -214,6 +214,7 @@ export class Wide {
     this.wipe();
     this.sim0 = sim;
     if (sim.wst.length || mine(sim.A)) this.ground.build(sim);
+    void sim;
     const g = sim.goal;
     if (g && PIECES[g.k]) {
       this.st = stage(g.k, this.vc, sim, g, run || this.c.run);

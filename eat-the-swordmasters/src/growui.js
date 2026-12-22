@@ -41,6 +41,8 @@ export const GLY = {
   lamp: 'M16 16h16l4 18H12zM18 16q6-14 12 0M24 22v7M20 40h8',
   moth: 'M24 14v24M24 18Q8 2 6 20t18 10M24 18q16-16 18 2T24 30M20 8l4 6 4-6',
 };
+import { GLYPHS } from './widegrow.js';
+Object.assign(GLY, GLYPHS);
 const NS = 'http://www.w3.org/2000/svg';
 // both drawings in one, one behind the other
 export function both(a, b) {
