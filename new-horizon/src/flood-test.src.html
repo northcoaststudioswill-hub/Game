@@ -8842,7 +8842,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     vSwimmer: 1.0, vStrong: 0.6, v: 0.4, vWeak: 0.25, vHelped: 1.5, vChest: 0.8, // swimming speeds, and pushing through chest deep // swimming speeds, units a second
     safeDepth: 0.75,      // the careful route stays out of water deeper than this
     clear: 0.3,           // ...and is only for the clear-headed: the calm, and anyone whose stress is under this
-    haul: 2.5, haulChest: 1.4, haulWaist: 0.6, // seconds to get out of the water and onto a stair: afloat / chest deep / waist deep (more when cold, or weak)
+    haul: 3, haulChest: 1.6, haulWaist: 0.7, // seconds to get out of the water and onto a stair: afloat / chest deep / waist deep (more when cold, or weak)
     detour: 50,           // ...if it is no more than this many half-metre cells further
     hotSpeed: 1.1,        // ...and this far from water moving faster than this through a door or down a stair
     braceFlow: 0.75, sweepFlow: 0.9, // moving water: brace against it / it takes the ones afloat
@@ -8850,7 +8850,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     admit: 1.1,           // an officer lets one aboard this often
     breakAt: 0.6,         // mean stress in a boat queue above which it breaks
     rouseP: 0.5,          // not everyone gets up for a knock on the door
-    cold: 0.5, coldSecs: 14, coldAfloat: 6, // soaked to the waist for this long (or afloat for this long) and they are this much slower for the rest of the night
+    cold: 0.6, coldSecs: 14, coldAfloat: 6, // soaked to the waist for this long (or afloat for this long) and they are this much slower for the rest of the night
     sweepWeak: 0.8, sweep: 0.45, sweepStrong: 0.15, // fast water at the thighs and nothing to hold: the chance each second it takes their feet
     leave: 1, rouse: 1, safe: 1, brace: 1 // switches, for comparing nights
   }; try { Object.assign(CW_TUNE, JSON.parse(localStorage.getItem('nh.testWaterPeopleTune') || '{}')); } catch (err) {}
@@ -9121,7 +9121,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       req = { kind: 'towed', surf: 0.8, kick: Math.min(1, Math.hypot(E.vx, E.vz) / 1.2), grip: true, rateIn: 4 };
     } else if (swimming) {
       if (near < (lo ? 9 : 16)) {
-        if (cwFresh(w) && (w.k > 0.3 || w.under)) req = { kind: 'struggle', surf: 0.86, k: w.k, under: w.under, rateIn: 3, rateOut: 3 };
+        if (cwFresh(w) && (w.k > 0.3 || w.under)) req = { kind: 'struggle', surf: 0.8, k: w.k, under: w.under, rateIn: 3, rateOut: 3 };
         else req = { kind: 'swim', speed: sp, under: false, surf: cwFresh(w) && w.v < 0.5 ? 0.74 : 0.78, floor: sy - m.root.position.y, tow: !!e.carrying, hold: cwFresh(w) && w.hold > 0, rateIn: 3, rateOut: 3 };
       }
     } else if (cwFresh(w) && w.hold > 0 && d > 0.3 && near < 12) {
@@ -9138,7 +9138,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var afl = cr === G.ezra ? EZ.afloat : (cwFresh(cr.cw) && cr.cw.afloat); if (!afl) { if (m._bd && m._bd.cur) NH_ANIM.body(m, null, dt, t); return false; }
     var cy = cr.m.fig.rotation.y, fx = Math.sin(cy), fz = Math.cos(cy), ys = depthAt(e.deck, cr.x, G.t, cr.z) * VIS + (cr.sy || 0), under = cr === G.ezra ? EZ.sub : (cr.cw.sink || 0);
     NH_PEOPLE.clothTick(m, 0, 0, dt, 1); m.root.visible = true;
-    m.root.position.set(cr.x - fx * 0.3, ys - 0.47 - under, cr.z - fz * 0.3); m.fig.rotation.y = cy; m.fig.position.y = 0; m.fig.rotation.x = 0;
+    m.root.position.set(cr.x - fx * 0.3, ys - 0.52 - under, cr.z - fz * 0.3); m.fig.rotation.y = cy; m.fig.position.y = 0; m.fig.rotation.x = 0;
     NH_PEOPLE.snap(m); NH_ANIM.begin(m); animate(m, e, 0, false, t);
     NH_ANIM.body(m, { kind: 'cling', surf: 0.56, side: Math.sin(t * 0.5 + e.phase) > 0 ? 1 : -1, rateIn: 4 }, dt, t); if (m.loco) m.loco.ok = false; NH_ANIM.end(m);
     NH_PEOPLE.wet(m, 1, dt); if (dist(e, G.ezra) < 10) { express(m, 'fear', dt); NH_ANIM.eyes(m, dt, true); } e.exKind = 'fear'; if (m.ring) m.ring.material.opacity = 0;
