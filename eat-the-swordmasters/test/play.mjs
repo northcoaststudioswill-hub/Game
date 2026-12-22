@@ -136,6 +136,7 @@ while (Date.now() - t0 < lim * 1000) {
       f: r && (r.below ? 'under ' + r.level : r.floor),
       rm: r && r.room,
       hp: Math.round(G.sim.p.hp),
+      third: !!document.querySelector('#ch-3:not([hidden])'),
       tip: document.querySelector('#tip.on #tip-t')?.textContent,
       d: r && r.deaths,
       dc: G.R.info.render.calls,
@@ -164,7 +165,9 @@ while (Date.now() - t0 < lim * 1000) {
     blades: '#bl-g button:not([disabled])',
     choice:
       way === 'under'
-        ? ['#ch-eat', '#ch-sp', '#ch-3'][under++ % 3]
+        ? s.third
+          ? '#ch-3'
+          : ['#ch-eat', '#ch-sp'][under++ % 2]
         : way === 'spare' || (way === 'mix' && s.f % 2)
           ? '#ch-sp'
           : '#ch-eat',
