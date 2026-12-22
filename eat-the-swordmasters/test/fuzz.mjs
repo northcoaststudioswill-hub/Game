@@ -20,7 +20,8 @@ const lanes = [
 ];
 await Promise.all(
   lanes.map(async ([o, n]) => {
-    const p = await open(b, { save, keep: true, ...o });
+    const p = await open(b, { save, keep: true, ...o }),
+      t1 = Date.now();
     await p.evaluate(
       ([seed, touch]) => {
         let s = seed;
@@ -138,7 +139,7 @@ await Promise.all(
       },
       [seed * 977 + n, !!o.hasTouch],
     );
-    while (Date.now() - t0 < sec * 1000 && !errs.length) {
+    while (Date.now() - t1 < sec * 1000 && !errs.length) {
       const r = await p.evaluate(() => fuzz(60));
       actions += r.acts;
       frames++;

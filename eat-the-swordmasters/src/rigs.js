@@ -193,7 +193,7 @@ export function follow(o, x, y, z, k, dt) {
 }
 
 // how much of you is holding itself up
-const st0 = (q) => (q.st === 'dead' ? 1 : q.st === 'hurt' ? 0.8 : q.sag || 0);
+const st0 = (q) => (q.st === 'dead' ? 2.5 : q.st === 'hurt' ? 0.8 : q.sag || 0);
 export class Squid extends Rig {
   // you, and the one who ate first
   constructor(scene, o = {}) {

@@ -310,7 +310,7 @@ export class Goo {
       fat = 1 + s * 0.3 * smooth(0.35, -0.5, y) - s * 0.08 * u;
     x *= fat;
     z *= fat;
-    y *= 1 - s * 0.24;
+    y *= max(0.36, 1 - s * 0.26); // and when there is nothing left holding it up, a puddle
     // a mouthful on its way up
     if (this.gulp < 0.5) {
       const c = lerp(-0.6, 0.5, this.gulp / 0.5),
@@ -1156,6 +1156,11 @@ export class Wet {
     for (let i = 0; i < 2; i++) g.put(SHAPE.bubble, 0xffb8f0, 0.05 + 0.03 * random(), 9, _w.set(random() * 0.3 - 0.15, -0.3, 0.1)); // prettier-ignore
     this.lick(e.master ? 1 : 0.4);
     if (!e.master && this.prey) this.prey.in = 1;
+  }
+  on_dead(v, p, e, g) {
+    g.wave(1.2);
+    for (let i = 0; i < 5; i++)
+      this.splat(p.x + sin(i * 1.3) * 0.55 * min(1, i), p.z + cos(i * 1.3) * 0.5 * min(1, i), 1 - i * 0.08);
   }
   on_heal(v, p, e, g) {
     g.wave(0.5);

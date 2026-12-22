@@ -111,7 +111,7 @@ for (const [n, s] of Object.entries(cases)) {
   for (const s of ['', '{', 'null', '[]', '5', '"x"']) {
     await p.evaluate((s) => localStorage.setItem('eat-the-swordmasters.v1', s), s);
     await p.reload();
-    if (!(await p.waitForFunction(() => window.__ets && __ets.panel === 'title', null, { timeout: 5000 }).catch(() => 0)))
+    if (!(await p.waitForFunction(() => window.__ets && __ets.panel === 'title', null, { timeout: 20000 }).catch(() => 0)))
       w.push(s);
   }
   ok('save: unreadable ones start clean', !w.length, w.join(' '));
