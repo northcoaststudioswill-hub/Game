@@ -88,7 +88,7 @@ const inPage = function (cfg) {
   function* go(target, { reach = 1.2, done = null, max = 75, run = true, calm = false } = {}) {
     { const t1 = now(); while (P.state === 'move' && now() - t1 < 12) { if (MV.mode === 'climb') { steer(MV.c.yaw + (MV.c.open || MV.s > MV.c.len * 0.6 ? 0 : Math.PI)); set(7, 1); } yield; } rest(); } // not left hanging on a ladder
     if (P.pos.y < 0.3 && MV.aloft && !calm && Math.abs(P.pos.x) < 44) { const a = Math.abs(P.pos.x) > Math.abs(P.pos.z), t1 = now(); let t2 = 0.9; while (MV.aloft && now() - t1 < 6) { steer(a ? (P.pos.z > 0 ? Math.PI : 0) : P.pos.x > 0 ? -Math.PI / 2 : Math.PI / 2); set(7, 1); if (now() - t1 > t2) { t2 += 0.8; set(1, 1); yield* wait(0.08); set(1, 0); } yield; } rest(); } // over the garden wall
-    if (MV.high && P.state === 'free' && !calm) { rest(); const c = MV.R.climbs.filter((q) => !q.open && !q.low).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0]; yield* over(new THREE.Vector3(c.foot.x, c.foot.y, c.foot.z), { max: 40, done: () => P.pos.y < 0.3 && P.state === 'free' }); if (MV.aloft && P.pos.y < 0.3) return yield* go(target, arguments[1]); }
+    if (MV.high && P.state === 'free' && !calm) { rest(); const c = MV.R.climbs.filter((q) => !q.open && !q.low && q.foot.y < 0.2).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0]; yield* over(new THREE.Vector3(c.foot.x, c.foot.y, c.foot.z), { max: 40, done: () => P.pos.y < 0.3 && P.state === 'free' }); if (MV.aloft && P.pos.y < 0.3) return yield* go(target, arguments[1]); }
     let p = spotOf(target); if (!p) return 'lost';
     let goal = p.clone(), path = [], rp = 0, seen = 0, wob = 0, stuckAt = P.pos.clone(), stuckT = now(), side = 0, sideT = 0, stucks = 0, turning = false; const t0 = now();
     for (;;) {
