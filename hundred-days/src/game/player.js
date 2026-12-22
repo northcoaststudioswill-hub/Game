@@ -109,13 +109,18 @@ export class Player {
       this.energy += gain; this.drawn += gain;
       this.rationed = ctx.ration && this.drawn >= ctx.ration - 1e-4;
     }
+    // the Low Water lives on what the plaza breathes out: any seat there gives a little back, slowly
+    else if (this.state === 'seated' && this.leaks(this.seat)) this.energy = Math.max(this.energy, Math.min(cap, 0.35, this.energy + hoursDt * 0.2));
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
-    else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0) * (this.moving && this.game.courier ? this.game.courier.round.effort(this.moving === 2) : 1)));
+    else this.energy = Math.max(0, this.energy - hoursDt * (this.energy < 0.18 ? 0.5 : 1) * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0) * (this.moving && this.game.courier ? this.game.courier.round.effort(this.moving === 2) : 1)));
     if (ctx.day >= 100 && ctx.hour >= 18) this.energy = Math.max(0.03, this.energy); // on the last night there is always an arm to hold
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
     this.dna.condition.energy = Math.max(0.12, this.energy);
     if (this._gaitE === undefined || Math.abs(this._gaitE - this.energy) > 0.08) { this._gaitE = this.energy; B.anim.updateGait(); }
   }
+
+  /** Is this a seat over one of the Low Water's warm gratings? (all of them are) */
+  leaks(seat) { return typeof seat?.id === 'string' && seat.id.startsWith('low:'); }
 
   sitOn(seat) {
     if (seat.occupant) return false;

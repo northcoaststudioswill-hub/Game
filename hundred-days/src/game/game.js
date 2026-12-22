@@ -371,7 +371,7 @@ function findInteractable() {
     if (s.kind !== 'seat' || s.occupant) continue;
     if (s.group === 'stool' && P.rationed) continue;
     if (s.group === 'bed') { offer(score(s.approach, 1.5) + 0.25, { label: G.hour > 5 && G.hour < 17.5 ? 'Sit on the bed' : 'Go to bed', act: () => G.player.sitOn(s) }); continue; }
-    offer(score(s.approach, 1.4) + (s.group === 'stool' && P.energy < 0.35 ? 0.45 : 0.15), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
+    offer(score(s.approach, 1.4) + (s.group === 'stool' && P.energy < 0.35 ? 0.45 : 0.15), { label: s.group === 'stool' ? 'Sit and draw wind' : P.leaks(s) && P.energy < 0.33 ? 'Sit where the warm air comes up' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
   G.errands.interactables(offer, score);
@@ -815,6 +815,9 @@ function tick(now) {
   if (!paused) {
     P.update(dt, G.dialog || G.action.busy ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
     if (P.rationed && P.state === 'seated' && !G._rationSaid) { G._rationSaid = true; toast('A watchman taps the stool. “That’s your share for today, courier.”'); P.standUp(); }
+    if (P.energy > 0 && P.energy < 0.15 && P.state === 'free' && !G.dialog && !G.action.busy && G.lowDay !== G.day) { // said once a day, while there's still time to do something about it
+      G.lowDay = G.day; G.toast(P.pos.x < -35 ? 'Your spring is getting low. The seats over here have warm air under them: it’s slow, but it’s wind.' : 'Your spring is getting low. The stools are round the Heartwell.');
+    }
     if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
       P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 }); G.rumble(0.8, 0.3, 600);
       toast('Your spring runs down…');
