@@ -42,7 +42,7 @@ function walkersTick(dt) {
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
-    w.h.pose(poseFor({ state: 'idle', t: G.t + w.x, phase: w.ph, speed: w.speed * 1.3 }), 8, dt);
+    w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt);
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }

@@ -321,7 +321,7 @@ function meridianTick(dt) {
   MER.trailLine.material.opacity = B.state === 'fly' ? .6 : Math.max(0, MER.trailLine.material.opacity - dt * .4);
   for (const [i, h] of MER.kids.entries()) { const s = K[i]; s.speed = damp(s.speed, Math.abs((s.px ?? s.x) - s.x) / Math.max(dt, 1e-3), 6, dt); s.px = s.x; s.ph += dt * strideRate(s.speed);
     s.yaw = i === 0 ? Math.PI / 2 : -Math.PI / 2; h.root.position.set(s.x, 0, s.z); h.root.rotation.y = s.yaw;
-    h.pose(poseFor({ state: 'idle', t: G.t + i, phase: s.ph, speed: s.speed }), 8, dt); if (B.state === 'fly' || (i === 0 && B.state === 'hold' && B.t < .35)) { h.parts.rArm.rotation.x = -2.6; h.parts.head.rotation.x = -.7; } }
+    h.pose(poseFor({ state: 'idle', t: G.t + i, phase: s.ph, speed: s.speed, h }), 8, dt); if (B.state === 'fly' || (i === 0 && B.state === 'hold' && B.t < .35)) { h.parts.rArm.rotation.x = -2.6; h.parts.head.rotation.x = -.7; } }
   // ---- places worth seeing
   const near = (x, z, r) => Math.hypot(player.x - x, player.z - z) < r;
   if (!MER.seen.statue && near(-24, -150, 9)) { MER.seen.statue = 1; merSeen(); say('The Floor Gardens. They put me in bronze after the bearing.', 'The chin is wrong. Everyone tells me the chin is wrong, like I did it.', 'Pigeons would be worse. We didn\'t bring pigeons.'); }

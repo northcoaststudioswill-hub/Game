@@ -1,4 +1,6 @@
 // ---------------------------------------------------------------- update: enemies, allies, crates, bolts
+// how a group shares the floor. space: metres between two people of ordinary size; push, pushMax: how briskly they make room; start, stop: how fast a walk builds and dies (per second)
+const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window.CROWD = CROWD;
 function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
 function updateEnemy(e, dt) {
   e.st += dt; e.cd -= dt; e.wake -= dt;
@@ -83,7 +85,11 @@ function updateEnemy(e, dt) {
   const wr = e.h.warn;
   if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(T.reach * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
   else wr.visible = false;
-  if (sp && e.y === 0) { moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
+  // people have weight: the walk builds and dies over a few steps' worth of milliseconds instead of switching on and off, which was a shiver at the edge of reach
+  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state);
+    if (off) e.mx = e.mz = 0; e.mx = (e.mx || 0) + (Math.sin(mvA) * sp - (e.mx || 0)) * k; e.mz = (e.mz || 0) + (Math.cos(mvA) * sp - (e.mz || 0)) * k;
+    if (!go) { if (sp && e.y === 0) moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
+    else if (e.mx * e.mx + e.mz * e.mz > .0025) moveCircle(e, e.mx * dt, e.mz * dt, .36 * (T.scale || 1)); }
   // acid: anyone knocked into a pool burns
   if (e.alive && e.y < .2 && POOLS.length && inPool(e.x, e.z)) { e.acidT = (e.acidT || 0) - dt; if (e.acidT <= 0) { e.acidT = .3; damageEnemy(e, T.poise ? 4 : 6, 0, 0, .4, 'acid'); spark(e.x, .3, e.z, 0xd8ff40, 6, 2);
     if (!G.acidQuip) { G.acidQuip = true; say('The acid doesn\'t care whose side anyone is on. I find that restful.'); } } }
@@ -103,20 +109,26 @@ function updateEnemy(e, dt) {
   // crates block the living
   if (e.alive && e.y < .5) for (const c of crates) { if (c.y > .5) continue; const cx = e.x - c.x, cz = e.z - c.z, r = c.s / 2 + .36; if (Math.abs(cx) < r && Math.abs(cz) < r) { if (r - Math.abs(cx) < r - Math.abs(cz)) moveCircle(e, Math.sign(cx) * (r - Math.abs(cx)), 0, .36); else moveCircle(e, 0, Math.sign(cz) * (r - Math.abs(cz)), .36); } }
   // separation
-  for (const o of enemies) { if (o === e || !o.alive || !e.alive) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz); if (od < .8 && od > .001) moveCircle(e, ox / od * (.8 - od) * .5, oz / od * (.8 - od) * .5, .36); }
+  if (e.alive) { let px = 0, pz = 0; const hold = e.state === 'windup' || e.state === 'strike' ? .25 : 1; /* nobody gets jostled out of a swing: the others make room */
+    for (const o of enemies) { if (o === e || !o.alive || o.y > 1) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), R = CROWD.space * ((T.scale || 1) + (o.T.scale || 1)) / 2; if (od < R && od > .001) { const f = (R - od) / od; px += ox * f; pz += oz * f; } }
+    const pl = Math.hypot(px, pz); if (pl > .02) { const m = Math.min(CROWD.push * pl, CROWD.pushMax) * hold * dt / pl; moveCircle(e, px * m, pz * m, .36); } }
   // render
   e.h.root.position.set(e.x, e.y, e.z); e.h.root.rotation.y = e.yaw; hpBar(e);
   e.h.shadow.position.y = .015 - e.y; e.h.shadow.material.opacity = .35 / (1 + e.y);
   if (e.state === 'down') { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, -1.5, 8, dt); e.h.tilt.position.y = damp(e.h.tilt.position.y, .2, 8, dt); }
   else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
   else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, 0, 8, dt); e.h.tilt.position.y = 0; }
-  const ps = e.state === 'idle' ? 'idle' : e.state === 'stagger' ? 'hit' : e.state;
-  e.h.pose(poseFor({ state: ps, t: G.t + e.x, phase: e.phase, speed: e.speed, guard: d < 4, k: 0 }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
+  if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
+  const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
+  const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
+  const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
+  if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
+  e.h.pose(poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
-  let sp = 0, state = 'idle';
-  if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0 }), 8, dt); return; }
+  let sp = 0, state = 'idle', k = 0;
+  if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0, h: a.h }), 8, dt); return; }
   if (a.script) { sp = 0; }
   else if (a.name === 'LEDGER' && G.quillDown && enc.hold2.done) { // stays with Quill
     const q = allies.find(x => x.name === 'QUILL'); const tx = q.x + .9, tz = q.z - .3, d = Math.hypot(tx - a.x, tz - a.z);
@@ -130,15 +142,15 @@ function updateAlly(a, dt) {
       if (a.cd <= 0) { const lv = HB ? crewLvl(a.name) : 1; a.cd = rnd(1.1, 1.7) - .1 * (lv - 1); a.swing = .3; damageEnemy(tgtE, 4 + 3 * (lv - 1), Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
     } else {
       const d = Math.hypot(tx - a.x, tz - a.z);
-      if (d > .4 && (inWalk(tx, tz, .3))) { const ang = Math.atan2(tx - a.x, tz - a.z); sp = Math.min(5.4, d * 2.5); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 8); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); }
+      a.go = d > (a.go ? .3 : .7); /* set off once she's really gone, then come all the way: no shuffling on the spot */ if (a.go && inWalk(tx, tz, .3)) { const ang = Math.atan2(tx - a.x, tz - a.z); sp = Math.min(5.4, d * 2.5); a.yaw += angDiff(a.yaw, ang) * Math.min(1, dt * 8); moveCircle(a, Math.sin(ang) * sp * dt, Math.cos(ang) * sp * dt, .35); }
       else a.yaw += angDiff(a.yaw, player.yaw) * Math.min(1, dt * 3);
     }
-    a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) state = 'strike';
+    a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) { state = 'strike'; k = 1 - a.swing / .3; a.rec = 0; } else { a.rec = (a.rec ?? 9) + dt; if (tgtE && !G.zeroG && a.cd < .4) { state = 'windup'; k = 1 - a.cd / .4; } } // drawn back before it lands
   }
   // keep allies from passing closed doors: simple — they use inWalk too
   a.speed = damp(a.speed, sp, 8, dt); a.phase += dt * strideRate(a.speed);
   a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw;
-  a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k: 0 }), 12, dt);
+  a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k, since: a.rec, h: a.h }), 12, dt);
 }
 function updateCrates(dt) {
   for (const c of crates) {

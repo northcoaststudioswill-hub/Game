@@ -9,6 +9,7 @@ function familyInit(e) {
   if (e.type === 'warden') { e.family = 'warden'; if (!e.T.shield) { e.T = { ...e.T, shield: true }; leagueDress(e); if (e.shieldM && e.shieldM.material && e.shieldM.material.color) e.shieldM.material.color.setHex(0x2a3a50); } }
   else if (e.type === 'rival' && HB) e.family = 'thief';
   else if (MACHINES.test(e.type)) { e.family = 'machine'; e.T = { ...e.T, noFlinch: true }; }
+  castFor(e); // how this one stands, walks and swings (08d)
 }
 // movement for the families that move differently; null means "fight like anyone else"
 function familyMove(e, d, toP) {

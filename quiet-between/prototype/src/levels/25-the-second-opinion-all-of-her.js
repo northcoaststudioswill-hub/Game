@@ -94,7 +94,8 @@ if (TG) MH.update = dt => {
     if (!c.path && (near || c.talking > G.t)) c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * dt * 3;
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
     const busy = !near && !c.path ? c.busy : '';
-    c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : busy === 'train' ? (Math.sin(G.t * 3) > 0 ? 'strike' : 'idle') : 'idle', t: G.t + c.x, phase: c.wph || c.ph, speed: c.walk || 0, guard: busy === 'train' }), 6, dt);
+    const tr = busy === 'train' ? (G.t * .48) % 1 : 1; // a slow swing, the blow, the haul back
+    c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : tr < .4 ? 'windup' : tr < .57 ? 'strike' : 'idle', t: G.t + c.x, phase: c.wph || c.ph, speed: c.walk || 0, guard: busy === 'train', k: tr < .4 ? tr / .4 : (tr - .4) / .17, since: tr < 1 ? (tr - .57) * 2.1 : 9, h: c.h }), 6, dt);
     if (busy === 'fix' || busy === 'count') { c.h.parts.spine.rotation.x = .5; c.h.parts.rArm.rotation.x = -1.1 + Math.sin(G.t * 4) * .2; }
     if (busy === 'read') { c.h.parts.head.rotation.x = .45; c.h.parts.lArm.rotation.x = -1.2; c.h.parts.rArm.rotation.x = -1.2; }
     if (busy === 'kettle') { c.h.parts.rArm.rotation.x = -.9; }

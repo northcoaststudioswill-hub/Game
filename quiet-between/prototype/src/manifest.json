@@ -12,6 +12,7 @@
   "levels/07-backdrop-space-harbor-meridian.js",
   "engine/08-characters.js",
   "engine/08b-tender-move.js",
+  "engine/08d-cast-move.js",
   "engine/09-faces-and-helmets-shared-skin-hair-fac.js",
   "engine/09b-suit-design.js",
   "engine/09c-tender-head.js",

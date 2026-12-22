@@ -20,7 +20,7 @@ function crowdTick(dt) {
     if (d > .3 && sp > 0) { const m = Math.min(d, sp * dt); c.x += dx / d * m; c.z += dz / d * m; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7); }
     else if (c.state === 'watch' || c.state === 'follow') c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * Math.min(1, dt * 4);
     c.speed = damp(c.speed, d > .3 ? sp : 0, 6, dt); c.ph += dt * strideRate(c.speed); c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
-    c.h.pose(poseFor({ state: 'idle', t: G.t + c.slot, phase: c.ph, speed: c.speed, guard: c.state === 'flee' }), 8, dt);
+    c.h.pose(poseFor({ state: 'idle', t: G.t + c.slot, phase: c.ph, speed: c.speed, guard: c.state === 'flee' && c.speed < .5, h: c.h }), 8, dt);
     if (c.state === 'watch' && c.speed < .3 && c.kid) { c.h.parts.rArm.rotation.x = -2.4 + Math.sin(G.t * 6 + c.slot) * .3; } // waving at the Commander
   }
 }
