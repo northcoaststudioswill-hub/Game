@@ -40,6 +40,7 @@ import * as FF from './forgefx.js';
 import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
+import { Kid } from './kidplay.js'; // the student
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -393,6 +394,7 @@ function load() {
   }
   you.setBlade(sim.p.blade);
   grow.arm(run, !run.p);
+  kid.arm(run, !run.p);
   Fg.mend(sim.p);
   sim.p.old = GU.history();
   dressUp();
@@ -405,6 +407,7 @@ function wipeRigs() {
   coast.wipe();
   fx.off = null;
   depths.undress();
+  kid.wipe();
   X.clear();
   endMeet();
   endBond();
@@ -485,6 +488,7 @@ function begin() {
   grow.ready(run);
   depths.began(run);
   coast.stair(run);
+  kid.began(run);
   store.set({ run: null });
   load();
   shore.began();
@@ -543,9 +547,12 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S)),
+  kidHere: () => kid.instead,
+  kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
     if (k === 'new' && !asked && depths.ask(() => shore.up(k, 1), shore.askBack)) return;
+    if (k === 'new' && asked !== 2 && kid.ask(() => shore.up(k, 2), shore.askBack)) return;
     wipe(() => {
       leaveShore();
       covered = true;
@@ -645,7 +652,7 @@ const ring = new Ringside({
   slow: (k, t) => ((slow = k), (slowT = t)),
   lives: (k) => homes(shore.S, led()).includes(k),
   shoreDay: () => shore.S.day,
-  shown: () => unfold.showed(), // something else is already new on the shore today
+  shown: () => !!news, // something else is already new on the shore today
   shore: () => shore,
   dress: (s) => depths.dress(s.T, s.goal),
   rest: () => ((cine = null), sitDown()),
@@ -757,10 +764,60 @@ function beginRoad() {
   shore.takeGift(sim.p);
   wipeOr(() => coast.setOut());
 }
+// the student (kid.js, kidplay.js). It is told: began, arm, event, tick, draw, wipe, back, tell, landed, arrived, chose, kneel, beaten
+const kid = new Kid({
+  scene,
+  cam,
+  fx,
+  stage,
+  world,
+  A,
+  B,
+  store,
+  led,
+  rigs,
+  pay,
+  tale,
+  show,
+  cards,
+  wipe,
+  banner,
+  float,
+  proj,
+  load,
+  home,
+  newRun,
+  leaveShore,
+  room: () => !news,
+  ask: askThem,
+  intro: introduce,
+  sh: (v) => sh(v),
+  setLed: (p) => setLed(p),
+  later: (f, ms) => later(f, ms),
+  shore: () => shore,
+  sim: () => sim,
+  you: () => you,
+  panel: () => panel,
+  input: () => I.inp,
+  device: () => I.device,
+  label: () => I.LABEL[I.device],
+  worn: () => ((grow.g && grow.g.worn) || []).length,
+  fighting: () => mode === 'fight',
+  getMode: () => mode,
+  getCine: () => cine,
+  mode: (m) => ((mode = m), hud()),
+  cine: (q) => (cine = q),
+  setRun: (r) => (run = r),
+  slow: (k, t) => ((slow = k), (slowT = t)),
+  get run() {
+    return run;
+  },
+});
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
+let news = null; // what has just turned up on the shore, if anything
 function home(o = {}) {
   const r = o.from === 'ring' ? {} : run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
   if (!sv2().tutDone) return toTitle();
@@ -775,13 +832,20 @@ function home(o = {}) {
     sim.p.blade = led().blade;
     you.dispose();
     you = new Squid(scene);
-    if (o.from !== 'new') (unfold.tick('homes'), unfold.at('home'));
+    news = ['new', 'ring', 'lesson'].includes(o.from) ? null : (unfold.tick('homes'), unfold.at('home'));
     // you come home wearing whoever you ate, or whatever you have chosen
     const back = grow.back(r, o),
       plain = o.from === 'new' || o.from === 'ring';
+    if (o.from !== 'ring') {
+      const had = kid.k.st;
+      kid.back(r, o);
+      if (had !== 'asking' && kid.k.st === 'asking') news = 'kid';
+      kid.tell(back);
+    }
+    kid.tidy();
     if (!plain) dress(you, Object.keys((r.p && r.p.mut) || {}));
     you.setBlade(sim.p.blade);
-    grow.dress(!plain ? r.eaten || [] : null);
+    grow.dress(!plain && o.from !== 'lesson' ? r.eaten || [] : null);
     if (!plain && r.p) sim.p.fus = { ...r.p.fus };
     dressUp();
     world.set('tide');
@@ -791,7 +855,9 @@ function home(o = {}) {
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
     if (o.from === 'ring') ring.landed(shore);
+    if (o.from === 'lesson') kid.landed();
     if (back) grow.arrived(back);
+    kid.arrived();
     A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
   });
 }
@@ -1351,7 +1417,7 @@ function endIntro() {
 }
 function onClear() {
   const p = sim.p;
-  if (tut || ring.over('clear')) return;
+  if (tut || kid.busy || ring.over('clear')) return;
   A.sting('win');
   O.say('Quiet again.');
   if (run && run.below) return depths.clear();
@@ -1610,6 +1676,7 @@ function onKneel() {
   if (ring.over('kneel')) return;
   if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
   if (run.road && sim.enemies.some((q) => q.k === 'rest')) return coast.kneel(sim.enemies.find((q) => q.k === 'rest'));
+  if (kid.busy) return kid.kneel(sim.enemies.find((q) => q.master));
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
@@ -1706,6 +1773,7 @@ function choose(eat) {
     if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
     D.add(d, 'floor', run.floor + 1);
     grow.chose(k, eat);
+    kid.chose(k, eat);
   }
   const fnd = [
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
@@ -1861,6 +1929,7 @@ function endText(id, E) {
 }
 function onDead() {
   if (ring.over('dead')) return;
+  if (kid.busy) return kid.beaten();
   mode = 'dead';
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
@@ -2145,7 +2214,7 @@ function huntOver(r, how) {
 }
 function onEvent(v) {
   const rung = ring.event(v);
-  if (run && !tut && !rung) {
+  if (run && !tut && !rung && !run.kidL) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
     studied(v);
@@ -2161,6 +2230,7 @@ function onEvent(v) {
   if (!rung || (v.k !== 'guest' && v.k !== 'left')) onBond(v);
   depths.event(v);
   coast.event(v);
+  kid.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -2594,7 +2664,7 @@ function tickHud() {
     let b = bars.get(e.id);
     if (!b) {
       b = el('div', 'eb');
-      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter ? 'BITE' : 'EAT')));
+      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter || e.k === 'kid' ? 'BITE' : 'EAT')));
       if (e.elite) b.append(el('s', '', `${TRAITS[e.elite]} ${e.d.name}`));
       $('floats').append(b);
       bars.set(e.id, b);
@@ -3124,6 +3194,7 @@ function draw(dt) {
   depths.draw(dt, clock);
   ring.draw(dt);
   coast.draw(dt, clock);
+  kid.draw(dt, clock);
   field(dt);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
@@ -3180,6 +3251,7 @@ function sims(dt) {
       const E = shore.step(I.inp, dt);
       E.forEach(onEvent);
       if (mode === 'shore') depths.shoreStep(E, dt);
+      if (mode === 'shore') kid.shoreStep(E, dt);
     }
     return;
   }
@@ -3222,10 +3294,11 @@ function sims(dt) {
       A.play('ui');
     }
     i.swap = 0;
-    if (run && !tut && !ring.on) grow.gate(i);
+    const own = run && !tut && !ring.on && !run.kidL;
+    if (own) grow.gate(i);
     sim.step(i);
     if (ring.on) ring.tick();
-    else if (run && !tut) grow.tick(DT);
+    else if (own) grow.tick(DT);
     X.listen(sim);
     footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -3234,6 +3307,7 @@ function sims(dt) {
     sim.ev = [];
     for (const v of E) onEvent(v);
     if (tut) tutTick();
+    kid.tick();
     if (mode !== 'fight' && mode !== 'wait' && mode !== 'dead') break;
   }
 }
@@ -3342,7 +3416,7 @@ function pause() {
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
     ...GU.mutRows(p, unfold.has('kin')),
   );
-  if (!ring.on) grow.pause($('pz'));
+  if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')));
   picture();
   show('pause');
 }
@@ -3422,6 +3496,7 @@ function larder() {
     ...depths.tideRow(),
   ]);
   grow.larder(sec);
+  kid.larder(sec);
   $('lard-g').replaceChildren(...G0);
   show('larder');
 }
@@ -3494,6 +3569,7 @@ on('sm-ti', toTitle);
 // a stray click at the edge of a fight must not throw the lesson away
 let skipT = -9;
 on('skip', () => {
+  if (kid.skip()) return;
   if (clock - skipT < 3) return (tx($('skip'), 'Skip lesson'), (skipT = -9), endTut());
   skipT = clock;
   tx($('skip'), 'Sure? Press again');
@@ -3636,6 +3712,7 @@ window.__ets = {
   depths,
   ring,
   coast,
+  kid,
   home,
   larder,
   pickBlade,

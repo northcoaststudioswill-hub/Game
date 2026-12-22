@@ -83,10 +83,6 @@ export class Unfold {
   fresh(id) {
     return this.pace.open[id] === beat(this.pace);
   }
-  // has anything at all opened this beat?
-  showed() {
-    return this.pace.last === beat(this.pace);
-  }
   // 'rooms' or 'homes': another one of those
   tick(k) {
     this.pace[k]++;

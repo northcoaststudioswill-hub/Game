@@ -8,6 +8,7 @@ import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
 import { tally } from '../src/deeds.js';
 import { dress, enterBelow, LEVELS, TEXT } from '../src/below.js';
 import { later } from '../src/strangers.js';
+import * as Kf from '../src/kidfight.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
 export const SKILL = {
@@ -138,6 +139,14 @@ export function bot(sim, S, R) {
       i.mx = (at.x - p.x) / q;
       i.mz = (at.z - p.z) / q;
     }
+    // the student wants to be thrown, and whoever is playing has noticed
+    const kid = sim.kid;
+    if (kid && kid.st === 'now' && kid.how === 'throw' && kid.t > S.react * 2 && !plan && p.dash > 0 && R() > S.miss * 0.9) {
+      const kx = kid.x - p.x,
+        kz = kid.z - p.z,
+        kd = Math.hypot(kx, kz);
+      if (kd < 2.6 && R() < 0.12) return { ...i, dash: 1, mx: kx / kd, mz: kz / kd };
+    }
     if (plan && R() > S.greed) return i;
     // styles that are about dashing do not wait to be attacked first
     if (
@@ -248,6 +257,7 @@ export function run(skill, diff, seed, opt = {}) {
     log = [];
   let tries = 0;
   p.blade = opt.blade || 'drowned';
+  if (opt.kid) sim.kid = Kf.make(opt.kid);
   Fg.arm(p, { [p.blade]: { lv: opt.know || 0, form: opt.form || 0 } });
   // opt.start: mutations to begin with. opt.fork: { art: fork }. opt.plan: 'none' never fuses, a style chases that style, unset is anyone
   const grown = [];
@@ -270,6 +280,7 @@ export function run(skill, diff, seed, opt = {}) {
       while (sim.state === 'fight' && n++ < 60 * 300) {
         for (const v of sim.ev) {
           CNT[v.k] = (CNT[v.k] || 0) + 1;
+          if (v.k === 'kid') CNT['kid_' + v.w] = (CNT['kid_' + v.w] || 0) + 1;
           if (v.k === 'glint') v.e.gAt = sim.gt;
           // rule one, checked on every attack of every run
           if (v.k === 'strike' && Math.abs(sim.gt - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;

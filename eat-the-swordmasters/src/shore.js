@@ -252,7 +252,7 @@ export class Shore {
     }
     this.grow();
     this.stage();
-    if (this.S.student === 'taught') this.student();
+    if (this.S.student === 'taught' && !(this.kidHere && this.kidHere())) this.student();
     if (this.kept) this.kept.build(this); // keepsakes.js
     this.extra && this.extra(this); // the bottom step, and what is under it: depths.js
     this.bake();
@@ -1423,7 +1423,7 @@ gl_FragColor=vec4(q,1.);}`,
     sim.ev = [];
     for (const v of ev)
       if (v.k === 'swing') {
-        const a = this.actors.find((q) => MASTERS[q.k] && hypot(q.x - p.x, q.z - p.z) < 5);
+        const a = this.actors.find((q) => q.k !== 'kid' && MASTERS[q.k] && hypot(q.x - p.x, q.z - p.z) < 5);
         if (a && !(this.quip > 0)) {
           this.quip = 2.6;
           this.mutter(a, T.cutLine(a.k, this.swings++));
@@ -1528,9 +1528,10 @@ gl_FragColor=vec4(q,1.);}`,
             : { w: k, t: l },
     );
   }
-  speak(lines, at, k) {
+  // then: called once, when it is over, however it ended
+  speak(lines, at, k, then) {
     this.save();
-    this.say0 = { L: lines, i: -1, at, k };
+    this.say0 = { L: lines, i: -1, at, k, then };
     this.show('talk');
     this.audio.play('ui');
     this.next(true);
@@ -1550,7 +1551,7 @@ gl_FragColor=vec4(q,1.);}`,
     if (l.ask) {
       s.ask = true;
       $('talk-go').hidden = true;
-      l.ask.forEach(([t, L, m], i) => {
+      l.ask.forEach(([t, L, m, f], i) => {
         const b = document.createElement('button');
         b.textContent = t;
         if (!i) b.dataset.first = 1;
@@ -1558,6 +1559,7 @@ gl_FragColor=vec4(q,1.);}`,
           s.ask = false;
           s.age = 1;
           if (m) this.S.mem[m] = this.S.day;
+          if (f) f();
           this.save();
           s.L = [...s.L.slice(0, s.i + 1), ...this.parse(L, s.k), ...s.L.slice(s.i + 1)];
           this.next();
@@ -1587,7 +1589,11 @@ gl_FragColor=vec4(q,1.);}`,
     $('talk-n').textContent = w
       ? w === 'puppet2'
         ? 'The hand'
-        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : w === 'rest' ? 'The Rest of You' : '' }).name
+        : w === 'kid' && this.kidName
+          ? this.kidName()
+          : w === 'kid0' && this.kidName
+            ? this.kidName(1)
+            : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : w === 'rest' ? 'The Rest of You' : '' }).name
       : '';
     $('talk-n').hidden = !w;
     $('talk-n').style.background =
@@ -1634,6 +1640,7 @@ gl_FragColor=vec4(q,1.);}`,
     this.save();
     this.fresh();
     if (this.tall !== this.cam.aspect < 0.95) this.build();
+    if (s && s.then) s.then();
     return s;
   }
   // walk away in the middle. they will not mind, and you will not hear it again

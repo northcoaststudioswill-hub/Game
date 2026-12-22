@@ -1,6 +1,7 @@
 // What you have done: this hunt (run.deeds) and ever (led.deeds). Plain counts, no DOM, so growth, mastery, the deeper stair and
 // the bots can all read the same record. Everything that rewards the player should look here rather than keep its own tally.
 //   deeds.parry, .slip, .kill, .kill_skit, .eat, .break, .hurt (damage taken), .tech, .tech_reed, .cut, .heavy
+//   deeds.blocked (held up too early), .empty (reached for an art that was not there)
 //   deeds.master_reed, .ate_reed, .spared_reed, .clean_reed (beaten without being hurt), .died, .floor (furthest, 1 to 5)
 //   deeds.hunt, .won, .rush (Five courses finished), .end_school, .door_elite, .met_student, .blade_needle (masters beaten carrying it)
 //   most_* (best in one fight or hunt), feat_*, bit_reed, wonway_loud and trench are added by growth.js
@@ -22,6 +23,10 @@ export function tally(o, v, p) {
     case 'hurt':
     case 'block':
       add(o, 'hurt', v.d || 0);
+      if (v.k === 'block') add(o, 'blocked');
+      break;
+    case 'empty':
+      add(o, 'empty');
       break;
     case 'hit':
       if (v.how === 'cut' || v.how === 'heavy') add(o, v.how);

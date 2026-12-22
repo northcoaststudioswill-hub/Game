@@ -1,4 +1,5 @@
 # Eat the Swordmasters
+
 Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file.
 
 - `src/data.js`: every enemy, master, art, mutation, difficulty and line of text
@@ -29,6 +30,9 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/babble.js`: everybody's voice, and lines written out as they are said
 - `src/frame.js`, `src/see.js`: where the fight camera stands, and big bodies opening up in front of whoever is behind them
 - `src/batch.js`, `src/pace.js`: drawing a whole body in three calls; how sharp to draw
+- `src/kid.js`: the student you raise: what it learns from watching you, its ages, moods, lessons, wishes, the last duel and what becomes of it. Rules only
+- `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
+- `src/kidplay.js`: all of that on the page, one object made once in `main.js`
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -56,14 +60,19 @@ Tests:
 - `node test/hunts.mjs new 15`: a bot plays from the first launch and writes down every new idea it meets and in which room; `node test/unfold.mjs` checks the table
 - `node test/budget.mjs`: what a phone can afford, as limits: size, first picture, rubbish per frame, how often a pixel is painted, what a pause costs
 - `node test/colour.mjs`: how far apart you, foes, marks and floors are, for four kinds of eye
+- `node test/kid.mjs`: two hundred whole lives of a student, every line, and bots who take it along. `lives 40`, `help 24` and `duel 24` print the tables
+- `node test/kidpage.mjs`: the same in the page: arriving, every moment and lesson, hunts together, six last duels, old and broken saves, phones
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:
+
 - Every attack glints, then lands a fixed moment later, exactly on its ground mark.
 - Gold can be parried, red must be dodged.
 - The camera is never the player's job.
 - Nothing has a human skeleton.
 - A fight is its start and what was pressed. Nothing in the rules may ask for chance, a clock, or the page. Change the sim outside a step only through `sim.tape` or replays will part
 - Nothing past the first ending shows before it, except as things people say.
+- The student never blocks you, never kills, never breaks a stance, and never stands on a mark that is not for it. It can only spend a share of the harm you do, so it is worth 10 to 15% of a room to anybody.
+- `MASTERS.kid`, `TECHS.kid` and `LESSONS.kid` exist but do not enumerate, so nothing that lists masters needs to know about them.
 - `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.
 - A journey along the coast is `run.road` inside the ordinary saved run, and `led.road` is what lasts of it. `sim.A` is the ground being fought on: use it, never a fixed size.

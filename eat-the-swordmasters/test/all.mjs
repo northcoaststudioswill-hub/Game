@@ -49,8 +49,8 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['feel', ['test/feel.mjs'], 10],
     ['input', ['test/input.mjs'], 60],
     ['options', ['test/options.mjs'], 60],
-    ['fuzz', ['test/fuzz.mjs', '14', String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
-    ['fuzz2', ['test/fuzz.mjs', '14', String((Date.now() % 9967) + 1), 'coast'], 60],
+    ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
+    ['fuzz2', ['test/fuzz.mjs', String(14 * SLOW), String((Date.now() % 9967) + 1), 'coast'], 60],
     ['deep', ['test/deep.mjs'], 110],
     ['depths', ['test/depths.mjs'], 90],
     ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 60],
@@ -70,10 +70,12 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['ring', ['test/ring.mjs'], 150],
     ['road', ['test/road.mjs', '6'], 110],
     ['coast', ['test/coast.mjs'], 200],
+    ['kid', ['test/kid.mjs'], 60],
+    ['kidpage', ['test/kidpage.mjs'], 150],
   ],
   done = [];
 await Promise.all(
-  [0, 1, 2].map(async () => {
+  [0, 1, 2].slice(slow > 1 ? 1 : 0).map(async () => {
     for (let j; (j = jobs.shift());) done.push(await run(...j, env));
   }),
 );

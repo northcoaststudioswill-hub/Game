@@ -5,6 +5,7 @@ import { mend as mendGrow } from './growth.js'; // which also adds its mutations
 import { mendTide, MAXTIDE } from './tides.js';
 import { mendMast } from './forge.js';
 import { mendRoad, mendRoadLed } from './road.js';
+import { mend as mendKid } from './kid.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -45,6 +46,7 @@ export function mendRun(r) {
   r.spec = (Array.isArray(r.spec) ? r.spec : []).filter((k) => Object.hasOwn(DOORS, k));
   r.help = (Array.isArray(r.help) ? r.help : []).filter((k) => typeof k === 'string');
   if (r.red && !Array.isArray(r.red)) r.red = [];
+  r.kid = obj(r.kid) || undefined;
   if (!obj(r.owed) || !Array.isArray(r.owed.help)) r.owed = null;
   const p = obj(r.p);
   r.p = p;
@@ -82,5 +84,6 @@ export function mendLedger(l) {
     tide: mendTide(l.tide),
     ...(l.road ? { road: mendRoadLed(l.road) } : {}),
     mast: mendMast(l.mast),
+    ...(l.kid ? { kid: mendKid(l.kid) } : {}),
   };
 }

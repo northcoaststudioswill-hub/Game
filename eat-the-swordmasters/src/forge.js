@@ -1227,6 +1227,11 @@ export function cast(S, id, tg, o = {}) {
         jump(S, tg);
       }
       break;
+    case 'kid':
+      // the wrong way first. then the other one
+      later(S, { t: 'arc', x, z, a0: p.a + Math.PI, r: 3.3, a: 2.6 }, 0.03, 18 * k, 16 * k, 'wrong');
+      later(S, { t: 'arc', x, z, a0: p.a, r: 4.3, a: 2.7 }, 0.3, 44 * k, 42 * k, 'right', { how: 'tech' });
+      break;
     case 'moth':
       if (g) S.husks.push({ x, z, a: p.a, t: 0 });
       else {

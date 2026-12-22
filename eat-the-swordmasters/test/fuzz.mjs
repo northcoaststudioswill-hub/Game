@@ -6,7 +6,23 @@ const b = await launch(),
   save = {
     tutDone: 1,
     ends: { eater: 1 },
-    led: { blades: ['drowned', 'needle', 'penance', 'pair', 'wick'], blade: 'pair', m: {} },
+    led: {
+      blades: ['drowned', 'needle', 'penance', 'pair', 'wick'],
+      blade: 'pair',
+      m: {},
+      // and somebody to take along, or be fought by
+      deeds: { hunt: 9 },
+      kid: {
+        st: 'here',
+        n: 1,
+        at: seed % 2 ? 22.5 : 6,
+        lead: 'trick',
+        sword: 'brolly',
+        trust: 6,
+        hunts: 2,
+        said: { came: 1, duel: 1 },
+      },
+    },
   };
 const seen = {};
 let actions = 0,
