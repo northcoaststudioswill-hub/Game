@@ -763,7 +763,7 @@ function tick(now) {
   pose(P.body, dt);
 
   // world, sky, camera
-  G.world.update(dt, { reserve: R, night: G.sky.night, hour: title ? TITLE_HOUR : G.hour });
+  G.world.update(dt, { reserve: R, night: G.sky.night, hour: title ? TITLE_HOUR : G.hour, day: G.day, rain: G.weather.level });
   P.body.char.bone('hips').getWorldPosition(focus).y += 0.45;
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades

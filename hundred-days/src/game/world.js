@@ -5,6 +5,14 @@
  * Twelve buildings face it, four streets leave it, and benches, lamps, market
  * stalls, workbenches, trees and recharge stools give citizens places to be.
  *
+ * This file is the district as the game knows it: data, collision, paths, camera limits and what
+ * changes from frame to frame. What it looks like lives in city/:
+ *   surfaces.js  painted textures and the shared materials     kit.js       the vertex writer
+ *   masonry.js   walls, windows, roofs, trimmings              buildings.js the twelve houses and the rows
+ *   heartwell.js the machine                                   movers.js    all turning parts, one draw
+ *   props.js     furniture, goods, carts, bunting              foliage.js   trees and plants, one draw
+ *   backdrop.js  street ends and skyline                       life.js      pigeons
+ *
  * Everything gameplay needs is exposed as data, not meshes:
  *   - stations: places a body occupies (seat / stand / door), with position,
  *     heading, seat height and an owner group ("bench", "stool", "stall" ...)
@@ -16,15 +24,25 @@
  *   - solids: building boxes the follow camera can't enter (rayLimit)
  *   - props: things that fade out when they come between the camera and the player
  *
- * Every untextured static part shares one material (colour, roughness and metalness live in
- * vertex attributes), split into five chunks for culling. Facades and awnings use atlases, doors
- * and bulbs are instanced. Shadows are cast by merged position-only copies on SHADOW_LAYER,
- * which only the sun's shadow camera sees.
+ * Static parts share one material (surface layer, tint, roughness, light and decline code live in vertex
+ * attributes), merged per part of town for culling; parts that can fade are kept apart so the others
+ * never pay for it. Shadows are cast by copies sharing the same vertices on SHADOW_LAYER, which only the
+ * sun's shadow camera sees. The city's decline costs nothing per frame: a uniform hides and shows vertices.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { surfaceTexture, pavingTexture, cityMaterial, cityDepthMaterial, groundMaterial, shared, canvas, noiseField, DITHER, MAX_PROPS } from './city/surfaces.js';
+import { Kit, F, tint, until, from, SHADOW_LAYER } from './city/kit.js';
+import { Movers } from './city/movers.js';
+import { Leaves } from './city/foliage.js';
+import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
+import { buildHeartwell, buildWinder, coreMaterial, HEART } from './city/heartwell.js';
+import { streetEnds, skyline, street } from './city/backdrop.js';
+import { Birds } from './city/life.js';
+import * as P from './city/props.js';
 import { makeRng } from '../core/rng.js';
 
+export { SHADOW_LAYER };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
 const FACADE_R = 18.3; // building fronts
 const STREET_HALF = 2.8;
@@ -32,286 +50,20 @@ const STREET_END = 46;
 const HEART_CYL = [[3.5, 0.3], [2.9, 0.6], [2.2, 6.2]]; // radius, height
 const STREET_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 const UP = new THREE.Vector3(0, 1, 0);
-export const SHADOW_LAYER = 1; // drawn into the shadow map only
 
-/* ------------------------------------------------------------------ textures */
+/* Fixed data the saves, stories and lamp runs were made with. */
+// flicker phase and the reserve at which each lamp dies
+const LAMP_SEED = [[3.152,0.020855391796212645],[2.594,0.06975408253259957],[2.086,0.0754295127140358],[7.907,0.09958656784379855],[1.412,0.06535571234999224],[1.436,0.05029780219309032],[0.114,0.05217212077928707],[5.649,0.08690468204440548],[8.276,0.2584190862206742],[7.351,0.4357572394539602],[0.686,0.28497086419723927],[4.444,0.38333302152575927],[8.966,0.4232076497306116],[7.633,0.37018995128804816],[3.584,0.32377713796449825],[5.915,0.2973309773113578],[6.934,0.24525725201703608],[8.194,0.35954646721947936],[3.396,0.39809751596767456],[5.302,0.3550768797635101],[1.452,0.3378572072717361],[8.437,0.3350478231953457],[4.326,0.24323019325733186],[4.709,0.4448487933143042],[6.238,0.2953162976028398],[0.329,0.38969156802864746],[6.129,0.36803674712777135],[8.341,0.19574129229644313],[8.466,0.25116597851039846],[6.061,0.18935941903386266],[4.692,0.32119272401556376],[0.58,0.1501077230111696]];
+// how late each house keeps its lights on, plaza first, then the rows
+const WINDOW_SEED = [0.3427,0.5323,0.8373,0.3806,0.9226,0.2755,0.493,0.1832,0.0343,0.8099,0.6843,0.9873,0.2319,0.1538,0.1839,0.3837,0.4287,0.8867,0.6559,0.5515,0.6505,0.4378,0.7692,0.6483,0.8454,0.8683,0.8972,0.5886];
+const NO_DOOR = new Set(['s12', 's18', 's22', 's25']); // rows without a front door
+// things left standing by house corners: [x, z, what]
+const CLUTTER = [[17.4888, 3.8491, 'planter'], [-10.3413, 14.6196, 'firewood'], [-15.2088, 9.4534, 'parts'], [-17.4888, -3.8491, 'crates'], [-10.3413, -14.6196, 'velocipede'], [-9.4534, -15.2088, 'casks'], [14.6196, -10.3413, 'handcart'], [17.4888, -3.8491, 'planter'], [28.4, 2.55, 'crates'], [-2.55, 42.8, 'casks'], [-28.4, 2.55, 'sacks'], [-36.6, 2.55, 'crates'], [-36.6, -2.55, 'planter'], [-2.55, -28.4, 'coal']];
 
-function canvasTex(w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(...repeat);
-  t.anisotropy = 8;
+function canvasTex(w, h, draw) {
+  const g = canvas(w, h); draw(g, w, h);
+  const t = new THREE.CanvasTexture(g.canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
-}
-
-function cobbleTex(rng, base, spread) {
-  return canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#3d3630'; g.fillRect(0, 0, w, h);
-    const n = 14;
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const s = w / n, off = (r % 2) * s * 0.5;
-      const x = c * s + off + s * 0.08 + rng.range(-1.5, 1.5), y = r * s + s * 0.08 + rng.range(-1.5, 1.5);
-      const l = base + rng.range(-spread, spread);
-      g.fillStyle = `hsl(${30 + rng.range(-6, 6)},${8 + rng.range(0, 6)}%,${l}%)`;
-      g.beginPath();
-      g.roundRect(x, y, s * 0.84, s * 0.84, s * 0.22);
-      g.fill();
-      g.fillStyle = `rgba(255,240,220,${0.05 + rng.next() * 0.05})`;
-      g.beginPath(); g.roundRect(x + 3, y + 2, s * 0.6, s * 0.3, s * 0.15); g.fill();
-      if (x + s > w) { g.fillStyle = `hsl(30,10%,${l}%)`; g.beginPath(); g.roundRect(x - w, y, s * 0.84, s * 0.84, s * 0.22); g.fill(); }
-    }
-  }, { repeat: [1, 1] });
-}
-
-/** Radial paving for the plaza: rings of setts around the Heartwell. */
-function plazaTex(rng) {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#3a332d'; g.fillRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2, R = w / 2;
-    for (let ring = 0; ring < 34; ring++) {
-      const r0 = 40 + ring * 13.5, r1 = r0 + 12;
-      if (r1 > R) break;
-      const n = Math.max(12, Math.round((Math.PI * 2 * r0) / 15));
-      const accent = ring % 8 === 3;
-      for (let i = 0; i < n; i++) {
-        const a0 = (i / n) * Math.PI * 2 + ring * 0.13, a1 = a0 + (Math.PI * 2) / n * 0.86;
-        const l = accent ? 34 + rng.range(-3, 3) : 52 + rng.range(-7, 7);
-        g.fillStyle = accent ? `hsl(18,22%,${l}%)` : `hsl(${32 + rng.range(-5, 5)},${9 + rng.range(0, 5)}%,${l}%)`;
-        g.beginPath(); g.arc(cx, cy, r1, a0, a1); g.arc(cx, cy, r0, a1, a0, true); g.closePath(); g.fill();
-      }
-    }
-    // worn path rings where feet go
-    const grd = g.createRadialGradient(cx, cy, R * 0.25, cx, cy, R * 0.5);
-    grd.addColorStop(0, 'rgba(255,235,200,0)'); grd.addColorStop(0.6, 'rgba(255,235,200,0.07)'); grd.addColorStop(1, 'rgba(255,235,200,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  });
-}
-
-const FACADE_COLORS = ['#cdb89a', '#b9a284', '#c9a98d', '#a8a08e', '#d2c3a2', '#b48f74', '#9fa39a', '#c4ad8a'];
-
-/** Facade texture + matching emissive (lit windows) texture for one building front. */
-function facadeTex(rng, wM, hM, floors, cols, color, door, sign) {
-  const ppm = 34, W = Math.round(wM * ppm), H = Math.round(hM * ppm);
-  const lit = [];
-  const draw = (g, emissive) => {
-    g.fillStyle = emissive ? '#000' : color; g.fillRect(0, 0, W, H);
-    if (!emissive) {
-      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rng.next() < 0.5 ? '90,70,50' : '255,245,225'},${rng.next() * 0.06})`; g.fillRect(rng.next() * W, rng.next() * H, 3 + rng.next() * 9, 2 + rng.next() * 6); }
-      // plinth, string courses, cornice
-      g.fillStyle = 'rgba(60,48,38,0.55)'; g.fillRect(0, H - 0.7 * ppm, W, 0.7 * ppm);
-      g.fillStyle = 'rgba(255,248,232,0.35)';
-      for (let f = 1; f < floors; f++) g.fillRect(0, H - f * (hM / floors) * ppm - 4, W, 5);
-      g.fillStyle = 'rgba(70,56,44,0.6)'; g.fillRect(0, 0, W, 0.35 * ppm);
-      // quoins
-      g.fillStyle = 'rgba(255,248,232,0.22)';
-      for (let y = 0; y < H; y += 0.6 * ppm) { g.fillRect(0, y, (y / ppm) % 1.2 < 0.6 ? 0.5 * ppm : 0.35 * ppm, 0.55 * ppm); g.fillRect(W - ((y / ppm) % 1.2 < 0.6 ? 0.5 * ppm : 0.35 * ppm), y, 0.5 * ppm, 0.55 * ppm); }
-    }
-    const fh = hM / floors;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const cxm = (c + 0.5) * (wM / cols);
-      if (f === 0 && door && Math.abs(cxm - wM / 2) < 1.0) continue;
-      const ww = 0.95, wh = f === 0 ? 1.5 : 1.7;
-      const x = (cxm - ww / 2) * ppm, y = H - (f * fh + (f === 0 ? 1.0 : 0.85) + wh) * ppm;
-      const key = f * 99 + c;
-      if (emissive) {
-        if (lit[key]) { g.fillStyle = lit[key]; g.fillRect(x + 4, y + 4, ww * ppm - 8, wh * ppm - 8); }
-        continue;
-      }
-      lit[key] = rng.next() < 0.55 ? `hsl(${32 + rng.range(-6, 8)},${70 + rng.range(0, 20)}%,${42 + rng.range(0, 18)}%)` : null;
-      g.fillStyle = 'rgba(240,230,210,0.85)'; g.fillRect(x - 5, y - 6, ww * ppm + 10, wh * ppm + 10); // stone surround
-      g.fillStyle = '#2b2a2c'; g.fillRect(x, y, ww * ppm, wh * ppm);
-      const gl = g.createLinearGradient(x, y, x + ww * ppm, y + wh * ppm);
-      gl.addColorStop(0, '#5d6f80'); gl.addColorStop(0.5, '#2f3a46'); gl.addColorStop(1, '#4a5866');
-      g.fillStyle = gl; g.fillRect(x + 4, y + 4, ww * ppm - 8, wh * ppm - 8);
-      g.fillStyle = '#e8dcc6'; g.fillRect(x + ww * ppm / 2 - 1.5, y, 3, wh * ppm); g.fillRect(x, y + wh * ppm * 0.42, ww * ppm, 3); // mullions
-      g.fillStyle = 'rgba(40,30,24,0.8)'; g.fillRect(x - 7, y + wh * ppm + 2, ww * ppm + 14, 6); // sill
-      if (f > 0 && rng.next() < 0.3) { // shutters
-        const sc = rng.pick(['#3f5a4a', '#5a3a32', '#3a4658', '#6a5a3a']);
-        g.fillStyle = sc; g.fillRect(x - 0.42 * ppm, y, 0.38 * ppm, wh * ppm); g.fillRect(x + ww * ppm + 0.04 * ppm, y, 0.38 * ppm, wh * ppm);
-      }
-    }
-    if (sign && !emissive) {
-      const sw = Math.min(wM - 1.2, 4.6) * ppm, sx = (W - sw) / 2, sy = H - (hM / floors) * ppm + 0.15 * ppm;
-      g.fillStyle = '#2d2119'; g.fillRect(sx, sy, sw, 0.62 * ppm);
-      g.strokeStyle = '#b08d57'; g.lineWidth = 3; g.strokeRect(sx + 4, sy + 4, sw - 8, 0.62 * ppm - 8);
-      g.fillStyle = '#e8c98a'; g.font = `italic 600 ${Math.round(0.38 * ppm)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(sign, W / 2, sy + 0.32 * ppm);
-    }
-  };
-  const paint = (emissive) => {
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    draw(c.getContext('2d'), emissive); return c;
-  };
-  const map = paint(false); // draws first: it decides which windows are lit
-  return { map, em: paint(true), W, H };
-}
-
-/** Pack the facades into two shared textures (colour, lit windows). Returns the uv rectangle of each. */
-function facadeAtlas(tiles) {
-  const PAD = 12, S = 2048; // the padding repeats the edge pixels, so mipmaps don't bleed
-  const order = tiles.map((t, i) => i).sort((a, b) => tiles[b].H - tiles[a].H);
-  const at = []; let x = 0, y = 0, row = 0;
-  for (const i of order) {
-    const w = tiles[i].W + PAD * 2, h = tiles[i].H + PAD * 2;
-    if (x + w > S) { x = 0; y += row; row = 0; }
-    at[i] = { x: x + PAD, y: y + PAD }; x += w; row = Math.max(row, h);
-  }
-  const height = y + row;
-  const paint = (key) => canvasTex(S, height, (g) => tiles.forEach((t, i) => {
-    const { x: ax, y: ay } = at[i], c = t[key], { W, H } = t;
-    g.drawImage(c, 0, 0, 1, H, ax - PAD, ay, PAD, H); g.drawImage(c, W - 1, 0, 1, H, ax + W, ay, PAD, H);
-    g.drawImage(c, 0, 0, W, 1, ax, ay - PAD, W, PAD); g.drawImage(c, 0, H - 1, W, 1, ax, ay + H, W, PAD);
-    g.drawImage(c, ax, ay);
-  }));
-  const map = paint('map'), em = paint('em');
-  for (const t of [map, em]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  return { map, em, rects: tiles.map((t, i) => ({ u: at[i].x / S, v: 1 - (at[i].y + t.H) / height, w: t.W / S, h: t.H / height })) };
-}
-
-/** Striped awning cloth, one row per stall. */
-function awningTex(pairs) {
-  return canvasTex(128, 64 * pairs.length, (g, w) => pairs.forEach(([c1, c2], k) => {
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect((i * w) / 8, k * 64, w / 8, 64); }
-    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, k * 64 + 56, w, 8);
-  }));
-}
-
-function gaugeTex() {
-  return canvasTex(256, 256, (g, w) => {
-    const c = w / 2;
-    g.fillStyle = '#efe4cf'; g.beginPath(); g.arc(c, c, c - 4, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#8a6a3a'; g.lineWidth = 8; g.stroke();
-    g.fillStyle = '#2a211b'; g.font = 'italic 600 22px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
-      g.save(); g.translate(c, c); g.rotate(a);
-      g.fillStyle = i < 2 ? '#8c3b2a' : '#2a211b';
-      g.fillRect(c - 34, -2, 20, 4);
-      g.restore();
-      if (i % 2 === 0) g.fillText(String(i * 10), c + Math.cos(a) * (c - 58), c + Math.sin(a) * (c - 58));
-    }
-    g.font = '600 15px Georgia, serif'; g.fillText('DAYS OF WIND', c, c + 52);
-  }, { srgb: true });
-}
-
-/* ------------------------------------------------------------------ builder */
-
-/**
- * Collects geometry and merges it at the end (few draw calls). Plain materials all land in the
- * shared vertex-coloured material; `prop` is the fade id the following parts belong to (0 = never fades).
- */
-class Batcher {
-  constructor() { this.bins = new Map(); this.shadow = new Map(); this.prop = 0; }
-  add(geo, mat, matrix, { cast = true } = {}) {
-    const g = geo.clone();
-    const plain = mat.isMeshStandardMaterial && !mat.map && !mat.transparent && mat.side === THREE.FrontSide;
-    let src = g;
-    if (mat.flatShading) { src = g.index ? g.toNonIndexed() : g; src.computeVertexNormals(); }
-    const cnt = src.attributes.position.count;
-    for (const k of Object.keys(src.attributes)) if (!['position', 'normal', 'uv'].includes(k)) src.deleteAttribute(k);
-    if (!src.index) src.setIndex(Array.from({ length: cnt }, (_, i) => i));
-    if (src.morphAttributes) src.morphAttributes = {};
-    src.clearGroups();
-    src.applyMatrix4(matrix);
-    src.computeBoundingSphere();
-    const c = src.boundingSphere.center;
-    const chunk = Math.hypot(c.x, c.z) < 10 ? 'mid' : 'q' + ((Math.floor(Math.atan2(c.z, c.x) / (Math.PI / 2)) + 4) % 4);
-    if (cast) {
-      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', src.attributes.position); sg.setIndex(src.index);
-      const two = mat.side === THREE.DoubleSide, sk = chunk + (two ? '2' : '');
-      if (!this.shadow.has(sk)) this.shadow.set(sk, { two, geos: [] });
-      this.shadow.get(sk).geos.push(sg);
-    }
-    if (plain) {
-      const col = new Float32Array(cnt * 3), rm = new Float32Array(cnt * 2);
-      for (let i = 0; i < cnt; i++) { mat.color.toArray(col, i * 3); rm[i * 2] = mat.roughness; rm[i * 2 + 1] = mat.metalness; }
-      src.deleteAttribute('uv');
-      src.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      src.setAttribute('aRM', new THREE.BufferAttribute(rm, 2));
-    } else if (!src.attributes.uv) src.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
-    src.setAttribute('aProp', new THREE.BufferAttribute(new Float32Array(cnt).fill(this.prop), 1));
-    const key = plain ? (this.prop ? 'fade' : 'plain') + chunk : mat.uuid;
-    if (!this.bins.has(key)) this.bins.set(key, { plain, fades: plain && !!this.prop, mat, geos: [] });
-    this.bins.get(key).geos.push(src);
-  }
-  /** plainMat: the shared material. Returns the meshes whose parts can fade. */
-  flush(parent, plainMat) {
-    const fading = [];
-    const put = (m) => { m.updateMatrix(); m.matrixAutoUpdate = false; parent.add(m); return m; };
-    for (const { plain, fades, mat, geos } of this.bins.values()) {
-      const m = put(new THREE.Mesh(mergeGeometries(geos), plain ? plainMat : mat));
-      m.receiveShadow = true;
-      if (fades) fading.push(m);
-    }
-    for (const { two, geos } of this.shadow.values()) {
-      const m = put(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ side: two ? THREE.DoubleSide : THREE.FrontSide })));
-      m.name = 'shadow'; m.castShadow = true; m.layers.set(SHADOW_LAYER);
-    }
-    for (const { geos } of this.bins.values()) geos.forEach((g) => g.dispose());
-    this.bins.clear(); this.shadow.clear();
-    return fading;
-  }
-}
-
-/* ------------------------------------------------------------------ shaders */
-
-const MAX_PROPS = 128;
-const DITHER = `
-#ifdef USE_FADE
-  if (vFade < 0.995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vFade) discard;
-#endif`;
-
-/**
- * Extends a standard material: `rm` reads roughness and metalness from the aRM attribute, `fade`
- * dithers a prop out by its entry in fades, `glow` scales the emissive light per building.
- */
-function extend(m, { rm = false, fades = null, glow = null }) {
-  m.defines = { ...m.defines, ...(rm ? { USE_RM: '' } : {}), ...(fades ? { USE_FADE: '' } : {}), ...(glow ? { USE_GLOW: '' } : {}) };
-  m.onBeforeCompile = (sh) => {
-    if (fades) sh.uniforms.uFade = { value: fades };
-    if (glow) sh.uniforms.uGlow = { value: glow };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-#if defined(USE_FADE) || defined(USE_GLOW)
-  attribute float aProp;
-#endif
-#ifdef USE_RM
-  attribute vec2 aRM; varying vec2 vRM;
-#endif
-#ifdef USE_FADE
-  uniform vec4 uFade[${MAX_PROPS / 4}]; varying float vFade;
-#endif
-#ifdef USE_GLOW
-  uniform float uGlow[32]; varying float vGlow;
-#endif`).replace('#include <begin_vertex>', `#include <begin_vertex>
-#ifdef USE_RM
-  vRM = aRM;
-#endif
-#ifdef USE_FADE
-  { int pi = int(aProp + 0.5); vFade = uFade[pi / 4][pi % 4]; }
-#endif
-#ifdef USE_GLOW
-  vGlow = uGlow[int(aProp + 0.5)];
-#endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-#ifdef USE_RM
-  varying vec2 vRM;
-#endif
-#ifdef USE_FADE
-  varying float vFade;
-#endif
-#ifdef USE_GLOW
-  varying float vGlow;
-#endif`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + DITHER)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_RM\n  roughnessFactor = vRM.x;\n#endif')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef USE_RM\n  metalnessFactor = vRM.y;\n#endif')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_GLOW\n  totalEmissiveRadiance *= vGlow;\n#endif');
-  };
-  m.customProgramCacheKey = () => 'district';
-  return m;
 }
 
 /** Lamp bulbs: one instanced draw; aLamp = (glow, fade) per lamp. */
@@ -320,7 +72,7 @@ function bulbMaterial() {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLamp; varying vec2 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLamp = aLamp;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLamp;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + DITHER.replace(/vFade/g, 'vLamp.y').replace(/#.*\n?/g, ''))
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + `\n  if (vLamp.y < 0.995 && ${DITHER} >= vLamp.y) discard;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLamp.x > 0.0 ? 1.0 : 0.3;') // a dead bulb is bare glass
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vLamp.x;');
   };
@@ -348,11 +100,12 @@ function segDist(px, py, pz, dx, dy, dz, c) {
   return Math.hypot(rx + dx * s - ex * t, ry + dy * s - ey * t, rz + dz * s - ez * t);
 }
 
-const M4 = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(s, s, s));
+const M4 = (x = 0, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
+const PI = Math.PI;
+const PLAN_N = 1024, PLAN_M = 100; // the ground map: pixels, metres
 
 export class District {
   constructor(seed = 11) {
-    this.rng = makeRng(seed);
     this.group = new THREE.Group();
     this.stations = []; // { id, kind, group, pos, yaw, seatY?, approach, occupant }
     this.gatherings = []; // { id, center, slots: [{pos,yaw,occupant}], speaker }
@@ -360,73 +113,57 @@ export class District {
     this.buildings = [];
     this.obstacles = []; // { x, z, r }
     this.lamps = [];
-    this.windows = []; // { type, seed, glow } per facade
-    this.glow = new Float32Array(32);
+    this.windows = []; // { type, seed } per building: its slot in the window lights
+    this.glow = shared.uGlow.value;
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
-    this.fades = new Float32Array(MAX_PROPS).fill(1);
-    this.time = 0;
+    this.fades = shared.uFade.value.fill(1);
+    this.time = 0; this.age = -1;
+    this.focus = new THREE.Vector3(0, 0, 99);
+    this.k = new Kit(); this.k.rng = makeRng(seed * 7 + 1); this.k.smokes = [];
+    this.k.leaves = this.leaves = new Leaves(seed);
+    this.movers = new Movers();
     this._mats();
     this._build();
     this._buildNav();
+    this.k = this.leaves.r = null;
   }
 
   _mats() {
-    const r = this.rng;
-    this.tex = { cobble: cobbleTex(r, 46, 8), plaza: plazaTex(r), gauge: gaugeTex() };
-    this.tex.cobble.repeat.set(16, 16);
-    const S = (o) => new THREE.MeshStandardMaterial(o);
+    const S = (o) => new THREE.MeshStandardMaterial(o), surf = surfaceTexture();
     this.mat = {
-      street: S({ map: this.tex.cobble, roughness: 0.92 }),
-      plaza: S({ map: this.tex.plaza, roughness: 0.88 }),
-      stone: S({ color: '#a89a86', roughness: 0.9 }),
-      darkstone: S({ color: '#6e6458', roughness: 0.9 }),
-      plaster: S({ color: '#bfae92', roughness: 0.95 }),
-      slate: S({ color: '#3f4650', roughness: 0.75, metalness: 0.05 }),
-      roofRed: S({ color: '#6e3b30', roughness: 0.8 }),
-      wood: S({ color: '#6a4228', roughness: 0.65 }),
-      darkwood: S({ color: '#3a2417', roughness: 0.6 }),
-      brass: S({ color: '#c9a45c', roughness: 0.32, metalness: 0.9 }),
-      oldbrass: S({ color: '#8f7442', roughness: 0.5, metalness: 0.85 }),
-      iron: S({ color: '#2f2d2b', roughness: 0.5, metalness: 0.75 }),
-      copper: S({ color: '#a5603c', roughness: 0.4, metalness: 0.85 }),
-      verdigris: S({ color: '#5f8a78', roughness: 0.7, metalness: 0.3 }),
-      interior: new THREE.MeshBasicMaterial({ color: '#120d0a', side: THREE.BackSide }),
-      leaf: S({ color: '#4d6a3c', roughness: 0.9, flatShading: true }),
-      bark: S({ color: '#4a3626', roughness: 0.95 }),
-      canvas: S({ color: '#d8ccb4', roughness: 0.95, side: THREE.DoubleSide }),
-      glass: S({ color: '#ffd9a0', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false }),
-      core: S({ color: '#3a2008', emissive: '#ff8a26', emissiveIntensity: 1.5 }),
-      bulb: bulbMaterial(),
-      plain: extend(S({ vertexColors: true, roughness: 1 }), { rm: true }),
-      plainFade: extend(S({ vertexColors: true, roughness: 1 }), { rm: true, fades: this.fades }),
-      gauge: S({ map: this.tex.gauge, roughness: 0.6 }),
-      goods: [S({ color: '#b04a2e', roughness: 0.7 }), S({ color: '#d8a040', roughness: 0.6 }), S({ color: '#5a7a3a', roughness: 0.7 }), S({ color: '#e6dccb', roughness: 0.9 })],
+      // plain ones for things other systems build (the public crank, held props)
+      wood: S({ color: '#6a4228', roughness: 0.65 }), brass: S({ color: '#c9a45c', roughness: 0.32, metalness: 0.9 }),
+      iron: S({ color: '#2f2d2b', roughness: 0.5, metalness: 0.75 }), copper: S({ color: '#a5603c', roughness: 0.4, metalness: 0.85 }),
+      glass: S({ color: '#ffe2b8', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false }),
+      core: coreMaterial(), bulb: bulbMaterial(),
+      // the district's own: everything static, the same with fading parts, and turning parts
+      plain: cityMaterial(surf), plainFade: cityMaterial(surf, { fade: true }), move: cityMaterial(surf, { move: true }),
+      depth: cityDepthMaterial(), moveDepth: cityDepthMaterial(true),
+      ground: groundMaterial(pavingTexture(), this.plan = this._plan(), PLAN_M),
     };
   }
 
   _build() {
-    const B = new Batcher();
-    const m = this.mat, g = this.group;
-    // ground: streets everywhere, plaza disc on top
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), m.street);
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
-    const pl = new THREE.Mesh(new THREE.CircleGeometry(FACADE_R + 0.2, 96), m.plaza);
-    pl.rotation.x = -Math.PI / 2; pl.position.y = 0.005; pl.receiveShadow = true; g.add(pl);
-    // kerb ring
-    B.add(new THREE.TorusGeometry(FACADE_R + 0.2, 0.08, 6, 120), m.darkstone, M4(0, 0, 0, 0, Math.PI / 2), { cast: false });
-
-    this._heartwell(B);
-    this._benchesAndLamps(B);
-    this._buildings(B);
-    this._stalls(B);
-    this._workshopYard(B);
-    this._trees(B);
-    this._clutter(B);
-    this._facades(B);
-    this._doors();
-    this.fadeMeshes = B.flush(g, m.plain);
-    for (const x of this.fadeMeshes) x.material = m.plainFade; // compiled up front; swapped when nothing fades
+    const m = this.mat, g = this.group, k = this.k;
+    this._heartwell();
+    this._benchesAndLamps();
+    this._buildings();
+    this._stalls();
+    this._workshopYard();
+    this._trees();
+    this._clutter();
+    this._strings();
+    this._yards();
+    streetEnds(k, this.movers);
+    skyline(k, this.movers);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), m.ground);
+    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; g.add(ground);
+    this._drawPlan();
+    this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
+    this.movers.flush(g, m); this.leaves.flush(g);
+    this.chimneys = k.smokes; // chimney tops, for whoever draws the smoke
+    this.birds = new Birds(g, this._perches(), [[2.2, 12.2], [-9.2, 3.4], [9.6, -6.6]]);
     this._gatherings();
   }
 
@@ -443,122 +180,65 @@ export class District {
     if (this.props.length > MAX_PROPS) throw new Error('too many props');
     return this.props.length - 1;
   }
+  /** Build a fading thing in its own frame. caps are local; leaves made inside fade with it. */
+  _thing(x, z, yaw, caps, fn) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), W = (px, pz) => [x + c * px + s * pz, z - s * px + c * pz];
+    const id = this._prop(caps.map(([ax, ay, az, bx, by, bz, r]) => { const a = W(ax, az), b = W(bx, bz); return [a[0], ay, a[1], b[0], by, b[1], r]; }));
+    this.leaves.prop = id;
+    this.k.with({ prop: id }, () => this.k.at(x, 0, z, yaw, fn));
+    this.leaves.prop = 0;
+    return id;
+  }
 
   /* ---------------- the Heartwell ---------------- */
-  _heartwell(B) {
-    const m = this.mat;
-    B.add(new THREE.CylinderGeometry(3.3, 3.5, 0.3, 8), m.stone, M4(0, 0.15, 0, Math.PI / 8));
-    B.add(new THREE.CylinderGeometry(2.7, 2.9, 0.3, 8), m.stone, M4(0, 0.45, 0, Math.PI / 8));
-    B.add(new THREE.CylinderGeometry(1.7, 2.0, 1.3, 32), m.oldbrass, M4(0, 1.25, 0));
-    for (const y of [0.68, 1.3, 1.88]) B.add(new THREE.TorusGeometry(1.86 - (y - 0.68) * 0.22, 0.05, 8, 48), m.iron, M4(0, y, 0, 0, Math.PI / 2));
-    // ribs: eight curved brass ribs cradle the core
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const pts = [[1.6, 1.85], [2.05, 2.9], [1.9, 4.2], [1.2, 5.3], [0.45, 5.95]].map(([r, y]) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-      B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.09, 8), m.brass, new THREE.Matrix4());
-      // rivets
-      for (const p of pts.slice(1, 4)) B.add(new THREE.SphereGeometry(0.075, 8, 6), m.iron, M4(p.x, p.y, p.z));
-    }
-    B.add(new THREE.ConeGeometry(0.42, 1.6, 16), m.brass, M4(0, 6.7, 0));
-    B.add(new THREE.SphereGeometry(0.16, 16, 12), m.brass, M4(0, 7.55, 0));
-    B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.16, 24), m.iron, M4(0, 5.98, 0));
-    // pipes: the Heartwell feeds the inner lamps
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(c * 1.8, 0.75, s * 1.8), new THREE.Vector3(c * 2.6, 0.62, s * 2.6), new THREE.Vector3(c * 3.4, 0.08, s * 3.4), new THREE.Vector3(c * 7.3, 0.07, s * 7.3)]);
-      B.add(new THREE.TubeGeometry(curve, 20, 0.065, 8), m.copper, new THREE.Matrix4(), { cast: false });
-    }
-    // gauge (south face, +z)
-    B.add(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 32), m.brass, M4(0, 1.35, 1.95, 0, Math.PI / 2 - 0.1));
-    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.54, 40), m.gauge);
-    dial.position.set(0, 1.35, 2.0); dial.rotation.x = -0.1; this.group.add(dial);
-    const needle = new THREE.Group(); needle.position.set(0, 1.35, 2.02); needle.rotation.x = -0.1; this.group.add(needle);
-    const nm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.012), m.iron); nm.position.y = 0.17; needle.add(nm);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12), m.brass); hub.rotation.x = Math.PI / 2; needle.add(hub);
-    // living parts: core, glass, gimbal rings
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.9, 40, 28), m.core);
+  _heartwell() {
+    const m = this.mat, k = this.k;
+    const parts = buildHeartwell(k, this.movers);
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 5), m.core);
     core.position.y = 3.55; this.group.add(core);
-    const glass = new THREE.Mesh(new THREE.SphereGeometry(1.18, 40, 28), m.glass);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(1.2, 40, 28), m.glass);
     glass.position.y = 3.55; glass.renderOrder = 2; this.group.add(glass);
-    const rings = [];
-    let parent = this.group;
-    [[1.52, 0.05], [1.38, 0.045], [1.25, 0.04]].forEach(([r, t], i) => {
-      const piv = new THREE.Group();
-      if (i === 0) piv.position.y = 3.55;
-      parent.add(piv);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, t, 10, 72), i === 1 ? m.copper : m.brass);
-      ring.castShadow = true;
-      if (i === 1) ring.rotation.y = Math.PI / 2;
-      piv.add(ring);
-      rings.push(piv);
-      parent = piv;
-    });
     const light = new THREE.PointLight('#ffb050', 30, 26, 1.6);
     light.position.y = 3.6; this.group.add(light);
-    this.heart = { core, rings, needle, light, pos: new THREE.Vector3(0, 0, 0) };
+    this.heart = { core, light, pos: new THREE.Vector3(0, 0, 0), ...parts };
     // the hand-winder (north face): hidden until Brann builds it
-    const wd = new THREE.Group(); wd.position.set(0, 0, -3.78); wd.visible = false; this.group.add(wd);
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), m.iron); ped.position.y = 0.475; ped.castShadow = true; wd.add(ped);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), m.brass); cap.position.y = 0.98; wd.add(cap);
-    const wheel = new THREE.Group(); wheel.position.set(0.24, 0.8, 0); wd.add(wheel);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 32), m.brass); rim.rotation.y = Math.PI / 2; wheel.add(rim);
-    for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.66, 0.03), m.brass); sp.rotation.x = (k / 6) * Math.PI; wheel.add(sp); }
-    for (let k = 0; k < 12; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.07), m.brass); const a = (k / 12) * Math.PI * 2; t.position.set(0, Math.cos(a) * 0.38, Math.sin(a) * 0.38); wheel.add(t); }
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), m.wood); handle.rotation.z = Math.PI / 2; handle.position.set(0.12, 0.3, 0); wheel.add(handle);
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), m.copper); tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.7, 0.3); wd.add(tube);
-    this.winder = { group: wd, wheel, stand: new THREE.Vector3(0.75, 0, -4.05), yaw: -Math.PI / 2, spin: 0 };
+    const { group, wheel } = buildWinder({ solid: m.plain }); this.group.add(group);
+    this.winder = { group, wheel, stand: new THREE.Vector3(0.75, 0, -4.05), yaw: -PI / 2, spin: 0 };
     this.obstacles.push({ x: 0, z: -3.78, r: 0.3 });
     this.obstacles.push({ x: 0, z: 0, r: 3.45 });
     // recharge stools on the plinth edge, facing the core
     for (let i = 0; i < 8; i++) {
-      const a = ((i + 0.5) / 8) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r = 4.5;
+      const a = ((i + 0.5) / 8) * PI * 2, c = Math.cos(a), s = Math.sin(a), r = 4.5;
       const x = c * r, z = s * r, yaw = Math.atan2(-c, -s);
-      B.add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), m.brass, M4(x, 0.43, z));
-      B.add(new THREE.CylinderGeometry(0.05, 0.07, 0.4, 8), m.iron, M4(x, 0.2, z));
-      B.add(new THREE.CylinderGeometry(0.17, 0.2, 0.03, 16), m.iron, M4(x, 0.015, z));
+      k.at(x, 0, z, yaw, () => P.stool(k));
       this.addStation({ id: 'stool' + i, kind: 'seat', group: 'stool', x, z, yaw, seatY: 0.46 });
       this.obstacles.push({ x, z, r: 0.2, bench: true });
     }
   }
 
   /* ---------------- benches, lamps ---------------- */
-  _benchesAndLamps(B) {
-    const m = this.mat;
+  _benchesAndLamps() {
+    const m = this.mat, k = this.k;
     for (let i = 0; i < 8; i++) {
-      const a = ((i + 0.5) / 8) * Math.PI * 2, r = 8.0;
+      const a = ((i + 0.5) / 8) * PI * 2, r = 8.0;
       const c = Math.cos(a), s = Math.sin(a), x = c * r, z = s * r;
       const yaw = Math.atan2(-c, -s); // facing the Heartwell
-      const T = M4(x, 0, z, yaw);
-      const part = (geo, mat, lx, ly, lz) => B.add(geo, mat, T.clone().multiply(M4(lx, ly, lz)));
-      const bl = this._local(x, z, yaw, -0.75, -0.2, 0), br = this._local(x, z, yaw, 0.75, -0.2, 0);
-      B.prop = this._prop([[bl.x, 0.5, bl.z, br.x, 0.5, br.z, 0.3]]);
-      for (let k = 0; k < 5; k++) part(new THREE.BoxGeometry(1.9, 0.035, 0.085), m.wood, 0, 0.44, -0.2 + k * 0.095);
-      for (let k = 0; k < 3; k++) part(new THREE.BoxGeometry(1.9, 0.08, 0.03), m.wood, 0, 0.62 + k * 0.13, -0.3);
-      for (const lx of [-0.85, 0.85]) {
-        part(new THREE.BoxGeometry(0.06, 0.44, 0.45), m.iron, lx, 0.22, -0.02);
-        part(new THREE.BoxGeometry(0.06, 0.5, 0.05), m.iron, lx, 0.67, -0.32);
-        part(new THREE.BoxGeometry(0.06, 0.05, 0.38), m.iron, lx, 0.62, -0.08);
-      }
+      this._thing(x, z, yaw, [[-0.75, 0.5, -0.2, 0.75, 0.5, -0.2, 0.3]], () => P.bench(k));
       for (const lx of [-0.45, 0.45]) this.addStation({ id: `bench${i}${lx < 0 ? 'a' : 'b'}`, kind: 'seat', group: 'bench', x: x + Math.cos(yaw) * lx, z: z - Math.sin(yaw) * lx, yaw, seatY: 0.465 });
       for (const lx of [-0.7, 0, 0.7]) this.obstacles.push({ ...this._local(x, z, yaw, lx, -0.1, 0.3), bench: true });
     }
     const lamp = (x, z, h = 3.4, fed = false) => {
-      B.prop = this._prop([[x, 0, z, x, h, z, 0.09], [x, h + 0.1, z, x, h + 0.6, z, 0.22]]);
-      B.add(new THREE.CylinderGeometry(0.06, 0.09, h, 10), m.iron, M4(x, h / 2, z));
-      B.add(new THREE.CylinderGeometry(0.17, 0.2, 0.25, 12), m.iron, M4(x, 0.12, z));
-      B.add(new THREE.CylinderGeometry(0.2, 0.12, 0.06, 6), m.brass, M4(x, h + 0.03, z));
-      B.add(new THREE.ConeGeometry(0.26, 0.24, 6), m.iron, M4(x, h + 0.62, z));
-      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; B.add(new THREE.BoxGeometry(0.02, 0.5, 0.02), m.iron, M4(x + Math.cos(a) * 0.17, h + 0.3, z + Math.sin(a) * 0.17)); }
+      const prop = this._thing(x, z, Math.atan2(-x, -z), [[0, 0, 0, 0, h, 0, 0.09], [0, h + 0.1, 0, 0, h + 0.6, 0, 0.22]], () => P.lamp(k, h, fed));
       const bulb = new THREE.Object3D(); // where the light is; all bulbs are drawn by one instanced mesh
       bulb.position.set(x, h + 0.3, z);
       // the lamp goes out for good when the reserve falls below `death`: street lamps first, the Heartwell's own last
-      const death = fed ? 0.01 + this.rng.next() * 0.09 : 0.12 + this.rng.next() * 0.33;
-      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, prop: B.prop, death, death0: death, lit: 1 });
+      const [phase, death] = LAMP_SEED[this.lamps.length];
+      this.lamps.push({ x, z, h, fed, phase, bulb, prop, death, death0: death, lit: 1 });
       this.obstacles.push({ x, z, r: 0.2 });
     };
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; lamp(Math.cos(a) * 7.45, Math.sin(a) * 7.45, 3.4, true); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; lamp(Math.cos(a) * 7.45, Math.sin(a) * 7.45, 3.4, true); }
     for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) / 12) * Math.PI * 2;
+      const a = ((i + 0.5) / 12) * PI * 2;
       if (STREET_ANGLES.some((s) => Math.abs(Math.atan2(Math.sin(a - s), Math.cos(a - s))) < 0.2)) continue;
       lamp(Math.cos(a) * 15.6, Math.sin(a) * 15.6, 3.8);
     }
@@ -566,8 +246,7 @@ export class District {
       const c = Math.cos(sa), s = Math.sin(sa);
       lamp(c * d - s * (STREET_HALF - 0.35), s * d + c * (STREET_HALF - 0.35), 3.8);
     }
-    B.prop = 0;
-    const bg = new THREE.SphereGeometry(0.11, 12, 10);
+    const bg = new THREE.LatheGeometry([[0, -0.13], [0.05, -0.12], [0.085, -0.04], [0.09, 0.03], [0.055, 0.1], [0.03, 0.15], [0.032, 0.18], [0, 0.18]].map((p) => new THREE.Vector2(...p)), 14);
     this.bulbAttr = new THREE.InstancedBufferAttribute(new Float32Array(this.lamps.length * 2).fill(1), 2);
     bg.setAttribute('aLamp', this.bulbAttr);
     this.bulbs = new THREE.InstancedMesh(bg, m.bulb, this.lamps.length);
@@ -580,19 +259,18 @@ export class District {
       g.fillStyle = gr; g.fillRect(0, 0, w, w);
     });
     this.poolMat = new THREE.MeshBasicMaterial({ map: pool, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
-    const geos = this.lamps.map((l) => { const p = new THREE.PlaneGeometry(6, 6); p.rotateX(-Math.PI / 2); p.translate(l.x, 0.02, l.z); return p; });
+    const geos = this.lamps.map((l) => { const p = new THREE.PlaneGeometry(6, 6); p.rotateX(-PI / 2); p.translate(l.x, 0.02, l.z); return p; });
     const merged = mergeGeometries(geos);
     merged.setAttribute('color', new THREE.BufferAttribute(new Float32Array(merged.attributes.position.count * 3).fill(1), 3));
     this.poolMat.vertexColors = true;
     this.poolColors = merged.attributes.color;
     this.poolVerts = merged.attributes.position.count / this.lamps.length;
-    const pools = new THREE.Mesh(merged, this.poolMat);
-    pools.renderOrder = 1; this.group.add(pools);
+    this.pools = new THREE.Mesh(merged, this.poolMat);
+    this.pools.renderOrder = 1; this.group.add(this.pools);
   }
 
   /* ---------------- buildings ---------------- */
-  _buildings(B) {
-    const r = this.rng, m = this.mat;
+  _buildings() {
     // 3 per quadrant, between the streets
     const plan = [
       ['home', 'Rookery Row'], ['workshop', 'Gearwright Hall'], ['home', 'Tallow House'],
@@ -603,20 +281,18 @@ export class District {
     const gap = Math.asin((STREET_HALF + 0.6) / FACADE_R);
     let k = 0;
     for (let q = 0; q < 4; q++) {
-      const a0 = STREET_ANGLES[q] + gap, a1 = STREET_ANGLES[q] + Math.PI / 2 - gap;
+      const a0 = STREET_ANGLES[q] + gap, a1 = STREET_ANGLES[q] + PI / 2 - gap;
       for (let j = 0; j < 3; j++, k++) {
         const a = a0 + ((j + 0.5) / 3) * (a1 - a0);
         const width = 2 * FACADE_R * Math.tan((a1 - a0) / 6) + 0.25;
         const [type, name] = plan[k];
-        this._building(B, { id: 'b' + k, type, name, angle: a, r: FACADE_R, width, floors: type === 'home' ? r.int(2, 3) : 3, plaza: true });
+        this._building({ id: 'b' + k, type, name, angle: a, r: FACADE_R, width, plaza: true, ex: j - 1 });
       }
     }
-    // street buildings (scenery, facing the street)
-    // (plaza buildings reach back to r ~27, so the street rows start beyond that)
+    // the rows along the streets (plaza buildings reach back to r ~27, so these start beyond that)
     for (const sa of STREET_ANGLES) for (const side of [-1, 1]) for (let d = 31.5; d < STREET_END; d += 8.2) {
       const c = Math.cos(sa), s = Math.sin(sa), off = STREET_HALF + 0.4;
-      // front centre beside the street; the front faces the street axis (-normal * side)
-      this._building(B, { id: `s${k++}`, type: 'scenery', name: '', x: c * d - s * off * side, z: s * d + c * off * side, width: 7.8, floors: r.int(2, 4), plaza: false, dir: [s * side, -c * side] });
+      this._building({ id: `s${k++}`, type: 'scenery', name: '', x: c * d - s * off * side, z: s * d + c * off * side, width: 7.8, plaza: false, dir: [s * side, -c * side], ex: d < 32 ? (side > 0 ? -1 : 1) : 0 });
     }
   }
 
@@ -624,50 +300,20 @@ export class District {
    * One building. Local frame: front face at z = 0 facing +z, body extends to -z.
    * Plaza buildings are placed on a circle facing the centre; street buildings face the street.
    */
-  _building(B, o) {
-    const r = this.rng, m = this.mat;
-    const W = o.width, D = 9, floors = o.floors, H = floors * 3.3 + 0.6;
+  _building(o) {
+    const W = o.width, D = 9, k = this.k, i = this.windows.length;
     let x, z, yaw;
     if (o.plaza) { x = Math.cos(o.angle) * o.r; z = Math.sin(o.angle) * o.r; yaw = Math.atan2(-Math.cos(o.angle), -Math.sin(o.angle)); }
     else { x = o.x; z = o.z; yaw = Math.atan2(o.dir[0], o.dir[1]); }
-    const T = M4(x, 0, z, yaw);
-    const at = (lx, ly, lz, ry = 0) => T.clone().multiply(M4(lx, ly, lz, ry));
-    const color = FACADE_COLORS[r.int(0, FACADE_COLORS.length - 1)];
-    const hasDoor = o.type !== 'scenery' || r.next() < 0.7;
-    const signs = { workshop: o.name, tavern: o.name, mender: o.name, archive: o.name, watch: o.name };
-    const tile = facadeTex(r, W, H, floors, Math.max(2, Math.round(W / 2.2)), color, hasDoor, signs[o.type]);
-    this.windows.push({ type: o.type, seed: r.next(), glow: 0 });
-    this._sideMats ||= {};
-    const sideMat = (this._sideMats[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
-    // body: sides/back/top, no front face (the facade with its doorway replaces it)
-    const body = new THREE.BoxGeometry(W, H, D);
-    const idx = Array.from(body.index.array);
-    body.setIndex([...idx.slice(0, 24), ...idx.slice(30)]);
-    B.add(body, sideMat, at(0, H / 2, -D / 2 - 0.01));
-    // front with a doorway cut out
-    const shape = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, H), new THREE.Vector2(-W / 2, H)]);
-    if (hasDoor) shape.holes.push(new THREE.Path([new THREE.Vector2(-0.55, 0), new THREE.Vector2(-0.55, 2.35), new THREE.Vector2(0.55, 2.35), new THREE.Vector2(0.55, 0)].reverse()));
-    const fg = new THREE.ShapeGeometry(shape);
-    const uv = fg.attributes.uv, pos = fg.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / W + 0.5, pos.getY(i) / H);
-    (this._facadeParts ||= []).push({ geo: fg, matrix: at(0, 0, 0), tile });
-    // roof
-    const roofH = 2.2 + r.next() * 1.4;
-    const rs = new THREE.Shape([new THREE.Vector2(-D / 2 - 0.4, 0), new THREE.Vector2(D / 2 + 0.4, 0), new THREE.Vector2(0, roofH)]);
-    const rg = new THREE.ExtrudeGeometry(rs, { depth: W + 0.3, bevelEnabled: false });
-    rg.translate(0, 0, -(W + 0.3) / 2); rg.rotateY(Math.PI / 2);
-    this.solids.push({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hw: W / 2, depth: D, h: H + roofH });
-    B.add(rg, r.next() < 0.6 ? m.slate : m.roofRed, at(0, H, -D / 2));
-    B.add(new THREE.BoxGeometry(W + 0.3, 0.3, 0.5), m.darkstone, at(0, H - 0.1, 0.1)); // cornice
-    for (let c = 0; c < r.int(1, 2); c++) B.add(new THREE.BoxGeometry(0.7, 1.8, 0.7), m.darkstone, at(r.range(-W / 2 + 1, W / 2 - 1), H + roofH * 0.6, -D / 2 + r.range(-1.5, 1.5)));
-    if (o.type === 'scenery' && !hasDoor) return;
-    // door, frame, step, alcove interior
-    B.add(new THREE.BoxGeometry(1.1, 2.35, 1.4), m.interior, at(0, 1.175, -0.7), { cast: false });
-    B.add(new THREE.BoxGeometry(0.14, 2.5, 0.14), m.darkwood, at(-0.62, 1.25, 0.03));
-    B.add(new THREE.BoxGeometry(0.14, 2.5, 0.14), m.darkwood, at(0.62, 1.25, 0.03));
-    B.add(new THREE.BoxGeometry(1.38, 0.18, 0.16), m.darkwood, at(0, 2.44, 0.03));
-    B.add(new THREE.BoxGeometry(1.5, 0.12, 0.5), m.stone, at(0, 0.06, 0.22));
-    if (o.type !== 'scenery') {
+    const hasDoor = o.type !== 'scenery' || !NO_DOOR.has(o.id);
+    this.windows.push({ type: o.type, seed: WINDOW_SEED[i] });
+    let look;
+    k.glow = i;
+    k.at(x, 0, z, yaw, () => { look = o.plaza ? HOUSES[o.name](k, { W, ex: o.ex, movers: this.movers }) : rowHouse(k, W, 2 + (i * 7 % 3), { ex: o.ex, door: hasDoor, shop: hasDoor && i % 3 === 0 }); });
+    this.solids.push({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hw: W / 2, depth: D, h: look.h });
+    if (!hasDoor) { k.glow = 0; return; }
+    if (o.type === 'scenery') k.at(x, 0, z, yaw, () => k.at(-0.53, 0, -0.04, 0, () => doorLeaf(k, look.door)));
+    else {
       const hinge = new THREE.Group();
       hinge.position.set(-0.53, 0, -0.04);
       const holder = new THREE.Group(); holder.position.set(x, 0, z); holder.rotation.y = yaw; holder.add(hinge); this.group.add(holder);
@@ -675,56 +321,21 @@ export class District {
       const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
       const door = {
         id: o.id, building: o, hinge, knob, swung: -1, open: 0, want: 0, hold: 0,
-        yaw: yaw + Math.PI, // facing into the door
+        yaw: yaw + PI, // facing into the door
         stand: new THREE.Vector3(x, 0, z).addScaledVector(fwd, 0.68).add(new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(0.22)),
         outside: new THREE.Vector3(x, 0, z).addScaledVector(fwd, 1.4),
         inside: new THREE.Vector3(x, 0, z).addScaledVector(fwd, -0.9),
         handle: new THREE.Vector3(),
+        mover: this.movers.add(k, [0, 0, 0], 'free', (q) => doorLeaf(q, look.door)),
       };
       this.doors.push(door);
       o.door = door;
     }
+    k.glow = 0;
     o.pos = new THREE.Vector3(x, 0, z); o.yaw = yaw;
     this.buildings.push(o);
-    // shop fronts: a hanging lantern and a bit of character
-    if (o.type === 'tavern') {
-      for (const lx of [-2.2, 2.2]) { const q = this._local(x, z, yaw, lx, 0.6, 0); B.prop = this._prop([[q.x, 0.2, q.z, q.x, 0.7, q.z, 0.3]]); B.add(new THREE.CylinderGeometry(0.25, 0.3, 0.9, 10), m.wood, at(lx, 0.45, 0.6)); this.obstacles.push(this._local(x, z, yaw, lx, 0.6, 0.35)); }
-    }
-    if (o.type === 'watch') { const q = this._local(x, z, yaw, 2.6, 0.9, 0); B.prop = this._prop([[q.x, 0.5, q.z, q.x, 1.6, q.z, 0.55]]); B.add(new THREE.BoxGeometry(0.9, 2.1, 0.9), m.darkwood, at(2.6, 1.05, 0.9)); }
-    B.prop = 0;
-    if (o.type === 'watch') this.obstacles.push(this._local(x, z, yaw, 2.6, 0.9, 0.65));
-  }
-
-  /** All facades in one draw: a shared atlas, with each building's window light in `glow`. */
-  _facades(B) {
-    const parts = this._facadeParts, { map, em, rects } = facadeAtlas(parts.map((p) => p.tile));
-    const mat = extend(new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: 1, roughness: 0.92 }), { glow: this.glow });
-    parts.forEach(({ geo, matrix }, i) => {
-      const uv = geo.attributes.uv, q = rects[i];
-      for (let k = 0; k < uv.count; k++) uv.setXY(k, q.u + uv.getX(k) * q.w, q.v + uv.getY(k) * q.h);
-      B.prop = i; // here the id picks the building's glow
-      B.add(geo, mat, matrix);
-    });
-    B.prop = 0;
-    this._facadeParts = null;
-  }
-
-  /** Doors: leaf, panels and knob merged, one instanced draw per door colour. */
-  _doors() {
-    const m = this.mat;
-    this.doorMeshes = [true, false].map((home) => {
-      const list = this.doors.filter((d) => (d.building.type === 'home') === home);
-      const D = new Batcher(), wood = home ? m.wood : m.darkwood, tmp = new THREE.Group();
-      D.add(new THREE.BoxGeometry(1.06, 2.32, 0.06), wood, M4(0.53, 1.16, 0), { cast: false });
-      for (let i = 0; i < 3; i++) D.add(new THREE.BoxGeometry(0.8, 0.52, 0.015), m.darkwood, M4(0.53, 0.45 + i * 0.66, 0.035), { cast: false });
-      D.add(new THREE.SphereGeometry(0.035, 12, 8), m.brass, M4(0.92, 1.0, 0.07), { cast: false });
-      D.flush(tmp, m.plain);
-      const mesh = new THREE.InstancedMesh(tmp.children[0].geometry, m.plain, list.length);
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-      list.forEach((d, i) => { d.mesh = mesh; d.slot = i; });
-      this.group.add(mesh);
-      return mesh;
-    });
+    if (o.type === 'tavern') for (const lx of [-2.2, 2.2]) { const q = this._local(x, z, yaw, lx, 0.6, 0.35); this._thing(q.x, q.z, yaw, [[0, 0.2, 0, 0, 0.7, 0, 0.3]], () => P.caskTable(k)); this.obstacles.push(q); }
+    if (o.type === 'watch') { const q = this._local(x, z, yaw, 2.6, 0.9, 0.65); this._thing(q.x, q.z, yaw, [[0, 0.5, 0, 0, 1.6, 0, 0.55]], () => P.sentryBox(k)); this.obstacles.push(q); }
   }
 
   _local(x, z, yaw, lx, lz, r) {
@@ -733,130 +344,174 @@ export class District {
   _localPos(b, lx, lz) { const o = this._local(b.pos.x, b.pos.z, b.yaw, lx, lz, 0); return new THREE.Vector3(o.x, 0, o.z); }
 
   /* ---------------- market stalls ---------------- */
-  _stalls(B) {
-    const m = this.mat;
-    const spots = [0.38, 0.72, -0.38, -0.72].map((a) => a + Math.PI * 0.5); // around the south street
-    const colors = [['#8c3b2a', '#e6dccb'], ['#3a5a6a', '#e6dccb'], ['#4f7a63', '#efe4cf'], ['#8a6a3a', '#efe4cf']];
-    const cloth = extend(new THREE.MeshStandardMaterial({ map: awningTex(colors), roughness: 0.9, side: THREE.DoubleSide }), { fades: this.fades });
+  _stalls() {
+    const spots = [0.38, 0.72, -0.38, -0.72].map((a) => a + PI * 0.5); // around the south street
     spots.forEach((a, i) => {
       const r = 13.2, x = Math.cos(a) * r, z = Math.sin(a) * r, yaw = Math.atan2(-Math.cos(a), -Math.sin(a));
-      const T = M4(x, 0, z, yaw), at = (lx, ly, lz) => T.clone().multiply(M4(lx, ly, lz));
-      const cap = (x1, y1, z1, x2, y2, z2, r2) => { const p = this._local(x, z, yaw, x1, z1, 0), q = this._local(x, z, yaw, x2, z2, 0); return [p.x, y1, p.z, q.x, y2, q.z, r2]; };
-      B.prop = this._prop([cap(-0.85, 0.5, 0, 0.85, 0.5, 0, 0.5), cap(-0.85, 2.35, -0.25, 0.85, 2.35, -0.25, 0.6), ...[[-1.15, 0.4], [1.15, 0.4], [-1.15, -0.95], [1.15, -0.95]].map(([lx, lz]) => cap(lx, 0, lz, lx, 2.3, lz, 0.06))]);
-      B.add(new THREE.BoxGeometry(2.4, 0.08, 0.9), m.wood, at(0, 0.92, 0));
-      B.add(new THREE.BoxGeometry(2.4, 0.86, 0.06), m.darkwood, at(0, 0.45, 0.42));
-      for (const [lx, lz] of [[-1.15, 0.4], [1.15, 0.4], [-1.15, -0.95], [1.15, -0.95]]) B.add(new THREE.BoxGeometry(0.07, 2.3, 0.07), m.darkwood, at(lx, 1.15, lz));
-      const ag = new THREE.PlaneGeometry(2.6, 1.8); ag.rotateX(-Math.PI / 2 + 0.32);
-      const auv = ag.attributes.uv; for (let k = 0; k < auv.count; k++) auv.setY(k, 1 - (i + 1 - (0.01 + auv.getY(k) * 0.98)) / colors.length);
-      B.add(ag, cloth, at(0, 2.35, -0.25));
-      for (let k = 0; k < 7; k++) {
-        const gm = m.goods[(i + k) % 4];
-        if (k % 2) B.add(new THREE.SphereGeometry(0.09, 10, 8), gm, at(-0.95 + k * 0.3, 1.05, 0.05 + (k % 3) * 0.1));
-        else B.add(new THREE.BoxGeometry(0.22, 0.18, 0.2), gm, at(-0.95 + k * 0.3, 1.05, -0.05));
-      }
-      B.add(new THREE.BoxGeometry(0.5, 0.4, 0.4), m.wood, at(1.6, 0.2, -0.3));
+      const posts = [[-1.17, 0.42], [1.17, 0.42], [-1.17, -0.98], [1.17, -0.98]].map(([lx, lz]) => [lx, 0, lz, lx, 2.3, lz, 0.06]);
+      this._thing(x, z, yaw, [[-0.85, 0.5, 0, 0.85, 0.5, 0, 0.5], [-0.85, 2.45, -0.25, 0.85, 2.45, -0.25, 0.7], ...posts], () => P.stall(this.k, i));
       // merchant behind (outer side), customers in front
       this.addStation({ id: 'stall' + i, kind: 'stand', group: 'stall', x: x - Math.cos(a) * -0.75, z: z - Math.sin(a) * -0.75, yaw });
-      this.addStation({ id: 'buy' + i, kind: 'stand', group: 'buy', x: x - Math.cos(a) * 1.05, z: z - Math.sin(a) * 1.05, yaw: yaw + Math.PI });
+      this.addStation({ id: 'buy' + i, kind: 'stand', group: 'buy', x: x - Math.cos(a) * 1.05, z: z - Math.sin(a) * 1.05, yaw: yaw + PI });
       for (const lx of [-0.75, 0, 0.75]) this.obstacles.push(this._local(x, z, yaw, lx, -0.1, 0.55));
     });
-    B.prop = 0;
   }
 
   /* ---------------- workshop yard ---------------- */
-  _workshopYard(B) {
-    const m = this.mat;
+  _workshopYard() {
+    const k = this.k;
     const shop = this.buildings.find((b) => b.type === 'workshop');
     [-2.3, 2.3].forEach((lx, i) => {
       const p = this._localPos(shop, lx, 2.3), yaw = shop.yaw;
-      const T = M4(p.x, 0, p.z, yaw), at = (x, y, z) => T.clone().multiply(M4(x, y, z));
-      B.prop = this._prop([[p.x, 0.5, p.z, p.x, 0.7, p.z, 0.6]]);
-      B.add(new THREE.BoxGeometry(1.5, 0.08, 0.75), m.wood, at(0, 0.9, 0));
-      for (const [x, z] of [[-0.68, -0.32], [0.68, -0.32], [-0.68, 0.32], [0.68, 0.32]]) B.add(new THREE.BoxGeometry(0.07, 0.88, 0.07), m.darkwood, at(x, 0.44, z));
-      B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), m.brass, at(-0.3, 1.0, 0));
-      B.add(new THREE.TorusGeometry(0.12, 0.03, 8, 20), m.copper, at(0.25, 0.97, 0.1));
-      B.add(new THREE.BoxGeometry(0.3, 0.12, 0.18), m.iron, at(0.4, 0.99, -0.15));
+      this._thing(p.x, p.z, yaw, [[-0.3, 0.6, 0, 0.3, 0.6, 0, 0.55]], () => P.workbench(k, i));
       const st = this._local(p.x, p.z, yaw, 0, 0.62, 0);
-      this.addStation({ id: 'bench_w' + i, kind: 'stand', group: 'workbench', x: st.x, z: st.z, yaw: yaw + Math.PI });
+      this.addStation({ id: 'bench_w' + i, kind: 'stand', group: 'workbench', x: st.x, z: st.z, yaw: yaw + PI });
       this.obstacles.push({ x: p.x, z: p.z, r: 0.62 });
     });
-    B.prop = 0;
     // repair pit: a disassembled engine on the ground (crouched repair)
     const p = this._localPos(shop, 0, 4.6);
-    B.add(new THREE.CylinderGeometry(0.4, 0.45, 0.5, 14), m.oldbrass, M4(p.x, 0.25, p.z, 0, 0, Math.PI / 2));
-    B.add(new THREE.TorusGeometry(0.3, 0.05, 8, 20), m.copper, M4(p.x, 0.25, p.z + 0.3, 0.6));
+    k.at(p.x, 0, p.z, shop.yaw + PI, () => P.engine(k));
     this.obstacles.push({ x: p.x, z: p.z, r: 0.5 });
     const rp = this._local(p.x, p.z, shop.yaw, 0, -0.72, 0);
     this.addStation({ id: 'repair0', kind: 'stand', group: 'repair', x: rp.x, z: rp.z, yaw: shop.yaw });
     // archive: reading lectern
     const ar = this.buildings.find((b) => b.type === 'archive');
     const lp = this._localPos(ar, 2.4, 1.6);
-    B.prop = this._prop([[lp.x, 0.3, lp.z, lp.x, 1.0, lp.z, 0.35]]);
-    B.add(new THREE.BoxGeometry(0.5, 1.1, 0.4), m.darkwood, M4(lp.x, 0.55, lp.z, ar.yaw));
-    B.add(new THREE.BoxGeometry(0.6, 0.04, 0.5), m.wood, M4(lp.x, 1.14, lp.z, ar.yaw, -0.35));
-    B.prop = 0;
+    this._thing(lp.x, lp.z, ar.yaw, [[0, 0.3, 0, 0, 1.0, 0, 0.35]], () => P.lectern(k));
     this.obstacles.push({ x: lp.x, z: lp.z, r: 0.4 });
     const lst = this._local(lp.x, lp.z, ar.yaw, 0, 0.55, 0);
-    this.addStation({ id: 'lectern', kind: 'stand', group: 'lectern', x: lst.x, z: lst.z, yaw: ar.yaw + Math.PI });
+    this.addStation({ id: 'lectern', kind: 'stand', group: 'lectern', x: lst.x, z: lst.z, yaw: ar.yaw + PI });
     // watch post
     const wa = this.buildings.find((b) => b.type === 'watch');
     for (const [lx, id] of [[-2.3, 'post0'], [1.4, 'post1']]) { const q = this._local(wa.pos.x, wa.pos.z, wa.yaw, lx, 1.3, 0); this.addStation({ id, kind: 'stand', group: 'post', x: q.x, z: q.z, yaw: wa.yaw }); }
     // the outcasts' corner: crates by the north street
     const oc = [[-3.4, -14.6], [3.6, -14.4]];
     oc.forEach(([x, z], i) => {
-      B.add(new THREE.BoxGeometry(0.62, 0.44, 0.55), m.wood, M4(x, 0.22, z, 0.3 * i));
-      B.add(new THREE.BoxGeometry(0.55, 0.5, 0.5), m.wood, M4(x + 0.5, 0.25, z - 0.7, -0.4));
+      k.at(x, 0, z, Math.atan2(-x, -z) + 0.1, () => { P.crate(k, 0.62, 0.45, 0.55, '#8a6a4a'); k.use(F.cloth, i ? '#6b6a58' : '#7a5a4c'); k.box(0.02, 0.456, 0, 0.54, 0.014, 0.44, 'lrtfk'); });
+      k.at(x + 0.5, 0, z - 0.7, -0.4, () => { P.crate(k, 0.55, 0.5, 0.5, '#96704a'); k.at(0.05, 0.5, 0, 0.5, () => (i ? P.sack(k, 0.7, '#9a8a6c') : P.crate(k, 0.34, 0.2, 0.3, '#8a6242', { open: true }))); });
       this.obstacles.push({ x: x + 0.5, z: z - 0.7, r: 0.4 });
       this.addStation({ id: 'crate' + i, kind: 'seat', group: 'crate', x, z, yaw: Math.atan2(-x, -z), seatY: 0.45 });
     });
   }
 
-  _trees(B) {
-    const m = this.mat, r = this.rng;
-    const at = [[-0.25 * Math.PI, 12.6], [-0.78 * Math.PI, 12.6], [0.12 * Math.PI, 12.4], [0.9 * Math.PI, 12.4]];
-    for (const [a, rr] of at) {
+  _trees() {
+    const k = this.k;
+    const at = [[-0.25 * PI, 12.6], [-0.78 * PI, 12.6], [0.12 * PI, 12.4], [0.9 * PI, 12.4]];
+    at.forEach(([a, rr], i) => {
       const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-      B.add(new THREE.CylinderGeometry(1.05, 1.15, 0.45, 18), m.darkstone, M4(x, 0.22, z));
-      B.add(new THREE.CylinderGeometry(0.98, 0.98, 0.05, 18), m.bark, M4(x, 0.45, z), { cast: false });
-      const caps = [[x, 0.5, z, x, 3, z, 0.17]], leaves = [];
-      for (let k = 0; k < 5; k++) {
-        const s = 0.9 + r.next() * 0.6;
-        const lx = x + r.range(-0.7, 0.7), ly = 3.4 + r.range(-0.3, 0.9), lz = z + r.range(-0.7, 0.7);
-        leaves.push(M4(lx, ly, lz, r.next() * 6, 0, 0, s));
-        caps.push([lx, ly, lz, lx, ly, lz, s]);
-      }
-      B.prop = this._prop(caps); // trunk and canopy fade together; the planter stays
-      B.add(new THREE.CylinderGeometry(0.11, 0.17, 3.1, 8), m.bark, M4(x, 1.8, z, 0, 0.05, 0.04));
-      for (const M of leaves) B.add(new THREE.IcosahedronGeometry(1, 1), m.leaf, M);
-      B.prop = 0;
+      k.at(x, 0, z, i, () => { // stone ring to sit by, soil, and what grows under a tree
+        k.use(tint(F.stone, '#ab9e88')); k.lathe([[1.13, 0], [1.13, 0.06], [1.08, 0.1], [1.06, 0.36]], 24); k.use(F.slab, '#bdb097'); k.lathe([[1.06, 0.35], [1.17, 0.37], [1.18, 0.43], [1.15, 0.46], [0.9, 0.46], [0.88, 0.38]], 24); k.use(F.soil); k.lathe([[0.89, 0.4], [0.3, 0.44], [0, 0.45]], 14);
+      });
+      const r = this.leaves.r;
+      for (let j = 0; j < 9; j++) { const b = j / 9 * 6.28, d = r.range(0.55, 0.78); this.leaves.bush(x + Math.cos(b) * d, 0.42, z + Math.sin(b) * d, r.range(0.14, 0.22), r.pick(['#6d8a4a', '#587a44']), 7, j % 2 ? ['#d98f9a', '#e8c15a', '#e9e0d4', '#a98fc4'][i] : null); }
+      // trunk and canopy fade together; the planter stays
+      const id = this.props.length; this.props.push(null);
+      this.leaves.prop = id;
+      let caps; k.with({ prop: id }, () => { caps = this.leaves.tree(k, x, z, { h: 2.35 + (i % 2) * 0.2, spread: 1.8, cards: 340, greens: [['#6f8f45', '#5f8340', '#86994a'], ['#7d9a48', '#6d8c3f', '#94a653'], ['#5f8648', '#50783f', '#78934a'], ['#85973f', '#718a3c', '#9aa24c']][i] }); });
+      this.leaves.prop = 0;
+      this.props.pop(); if (this._prop(caps) !== id) throw new Error('prop order');
       this.obstacles.push({ x, z, r: 1.2 });
-    }
+    });
   }
 
-  _clutter(B) {
-    const m = this.mat, r = this.rng;
-    // barrels and crates by building corners
-    for (const b of this.buildings) {
-      if (r.next() < 0.45) continue;
-      const lx = (r.next() < 0.5 ? -1 : 1) * (b.width / 2 - 0.8);
-      const p = this._localPos(b, lx, 0.65);
-      B.prop = this._prop([[p.x, 0.2, p.z, p.x, 0.6, p.z, 0.35]]);
-      if (r.next() < 0.5) B.add(new THREE.CylinderGeometry(0.3, 0.27, 0.85, 12), m.wood, M4(p.x, 0.43, p.z));
-      else B.add(new THREE.BoxGeometry(0.6, 0.55, 0.6), m.wood, M4(p.x, 0.28, p.z, r.next()));
-      this.obstacles.push({ x: p.x, z: p.z, r: 0.45 });
-    }
-    B.prop = 0;
-    // notice board by the tavern
+  _clutter() {
+    const k = this.k, r = k.rng;
+    const make = {
+      planter: () => P.planter(k, r.pick(['#d98f9a', '#e8c15a', '#c8574a']), r.next() < 0.6), firewood: () => k.at(0, 0, -0.12, 0, () => P.firewood(k)), parts: () => P.spareParts(k), velocipede: () => k.at(0, 0, -0.16, 0, () => P.velocipede(k)),
+      casks: () => { P.cask(k, 0.28, 0.8); k.at(-0.42, 0, -0.18, 1, () => P.cask(k, 0.22, 0.58, '#7a5236')); }, handcart: () => k.at(0, 0, 0, 1.45, () => P.handcart(k, 'crates')), coal: () => k.at(0, 0, 0, 1.2, () => P.handcart(k, 'coal')),
+      crates: () => { P.crate(k); k.at(0.08, 0.45, -0.02, 0.35, () => P.crate(k, 0.44, 0.34, 0.4, '#a87f52')); }, sacks: () => { for (const [x, z, a] of [[-0.2, -0.05, 0], [0.18, -0.1, 1], [0, 0.18, 2]]) k.at(x, 0, z, a, () => P.sack(k)); },
+    };
+    CLUTTER.forEach(([x, z, what]) => {
+      const st = Math.hypot(x, z) > 19, yaw = !st ? Math.atan2(-x, -z) : Math.abs(x) > Math.abs(z) ? (z > 0 ? PI : 0) : x > 0 ? -PI / 2 : PI / 2;
+      this._thing(x, z, yaw, [[0, 0.2, 0, 0, 0.6, 0, 0.35]], make[what]);
+      this.obstacles.push({ x, z, r: 0.45 });
+    });
+    // a low table outside the tavern, clear of the talkers and the lamp
     const tv = this.buildings.find((b) => b.type === 'tavern');
+    { const q = this._local(tv.pos.x, tv.pos.z, tv.yaw, 3.25, 1.75, 0.42); this._thing(q.x, q.z, tv.yaw + 0.5, [[0, 0.3, 0, 0, 0.7, 0, 0.4]], () => P.tavernTable(k)); this.obstacles.push(q); }
+    // notice board by the tavern
     const nb = this._localPos(tv, -3.7, 1.8);
-    { const p = this._local(nb.x, nb.z, tv.yaw, -0.6, 0, 0), q = this._local(nb.x, nb.z, tv.yaw, 0.6, 0, 0); B.prop = this._prop([[p.x, 1.3, p.z, q.x, 1.3, q.z, 0.5]]); }
-    B.add(new THREE.BoxGeometry(1.4, 1.0, 0.08), m.wood, M4(nb.x, 1.5, nb.z, tv.yaw));
-    for (const lx of [-0.6, 0.6]) { const q = this._local(nb.x, nb.z, tv.yaw, lx, 0, 0); B.add(new THREE.BoxGeometry(0.08, 2.0, 0.08), m.darkwood, M4(q.x, 1.0, q.z, tv.yaw)); }
-    const paper = new THREE.MeshStandardMaterial({ color: '#efe4cf', roughness: 1 });
-    for (let k = 0; k < 4; k++) { const q = this._local(nb.x, nb.z, tv.yaw, -0.45 + k * 0.3, 0.05, 0); B.add(new THREE.PlaneGeometry(0.24, 0.32), paper, M4(q.x, 1.5 + (k % 2) * 0.12, q.z, tv.yaw, 0, 0.1 * (k - 1.5))); }
-    B.prop = 0;
+    this._thing(nb.x, nb.z, tv.yaw, [[-0.6, 1.3, 0, 0.6, 1.3, 0, 0.5]], () => P.noticeBoard(k));
     this.obstacles.push({ x: nb.x, z: nb.z, r: 0.75 });
     this.noticeBoard = { pos: nb, yaw: tv.yaw };
+    // drains in the gutter, inspection covers with the city's wheel on them
+    k.with({ cast: false }, () => {
+      for (let i = 0; i < 12; i++) { const a = (i + 0.25) / 12 * PI * 2; k.at(Math.cos(a) * 14.52, 0, Math.sin(a) * 14.52, PI / 2 - a, () => P.drain(k)); }
+      for (const [x, z, s] of [[-3.2, 11.6, 1], [11.2, 0.6, 1], [-0.7, -12.3, 1], [-12.6, -0.9, 0.9], [0.4, 27, 1], [30, -0.6, 1], [-26, 0.7, 1]]) k.at(x, 0, z, x, () => P.cover(k), 0, 0, s);
+    });
+    for (let i = 0; i < 260; i++) { const a = r.next() * PI * 2, d = r.next() < 0.6 ? r.range(14.4, 17.9) : r.range(5, 14); this.leaves.fallen(Math.cos(a) * d, Math.sin(a) * d); }
+    for (const sa of STREET_ANGLES) for (let i = 0; i < 40; i++) { const d = r.range(18, 46), l = r.next() < 0.7 ? (r.next() < 0.5 ? -1 : 1) * r.range(1.7, 2.9) : r.range(-1.6, 1.6); this.leaves.fallen(Math.cos(sa) * d - Math.sin(sa) * l, Math.sin(sa) * d + Math.cos(sa) * l); }
+    // grass in the cracks where the wall meets the ground
+    for (const b of this.buildings) if (b.type !== 'scenery') for (let i = 0; i < 9; i++) { const lx = r.range(-3.7, 3.7); if (Math.abs(lx) < 1) continue; const q = this._localPos(b, lx, 0.1); this.leaves.tuft(q.x, -0.01, q.z, r.range(0.04, 0.1), '#7a8a4c', 0, 1); }
+  }
+
+  /** Bunting round the market, washing over the streets. */
+  _strings() {
+    const k = this.k, at = (deg, r, y) => { const a = deg * PI / 180; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+    k.chunk = 'mid';
+    const cols = ['#b5523f', '#e8d6ac', '#48727a', '#d29a3e', '#5d7f5c'];
+    P.bunting(k, at(15, 15.6, 3.75), at(45, 15.6, 3.75), 0.55, cols); P.bunting(k, at(45, 15.6, 3.75), at(75, 15.6, 3.75), 0.55, cols); P.bunting(k, at(75, 15.6, 3.75), at(105, 15.6, 3.75), 0.6, cols); P.bunting(k, at(105, 15.6, 3.75), at(135, 15.6, 3.75), 0.55, cols); P.bunting(k, at(135, 15.6, 3.75), at(165, 15.6, 3.75), 0.55, cols);
+    for (const a of [45, 135]) P.bunting(k, at(a, 7.45, 3.35), at(a, 15.6, 3.75), 0.5, cols);
+    k.chunk = null;
+    for (const [i, list] of [[0, [[33, 6.4], [40.5, 5.6]]], [1, [[30.5, 6.0]]], [2, [[29.8, 6.2], [32.5, 5.4], [38.5, 6.6]]], [3, [[30.2, 5.7], [37, 6.3]]]]) for (const [d, y] of list) street(k, i, () => k.at(0, 0, d, 0, () => { if (i === 1) P.bunting(k, [-3.2, y, 0], [3.2, y + 0.3, 1.5], 0.6, cols); else P.laundry(k, [-3.3, y, 0], [3.3, y + 0.25, 0.4], 0.35); }));
+    street(k, 1, () => k.at(0, 0, 0, 0, () => { for (const d of [34.5, 38.5, 42]) k.at(0, 0, d, 0, () => P.bunting(k, [-3.2, 5.4, 0], [3.2, 5.7, 0.8], 0.6, cols)); }));
+  }
+
+  /** The wedges between the plaza houses and the rows: gardens, a pump, sheds. Beyond where anyone walks. */
+  _yards() {
+    const k = this.k, r = k.rng, wallCaps = [[-3.6, 0.5, 0, 3.6, 0.5, 0, 0.6]];
+    const inStreet = (i, side, d, lat) => { const a = STREET_ANGLES[i], c = Math.cos(a), s = Math.sin(a); return [c * d - s * lat * side, s * d + c * lat * side]; };
+    const facing = (i, side) => { const a = STREET_ANGLES[i]; return Math.atan2(Math.sin(a) * side, -Math.cos(a) * side); }; // toward the street
+    const wallAt = (i, side, opt = {}) => { const [x, z] = inStreet(i, side, opt.d || 23.6, 3.2); this._thing(x, z, facing(i, side), wallCaps, () => P.gardenWall(k, opt.w || 7.6, opt.h || 0.95, opt.fin || F.rubble, opt.rail)); };
+    const tree = (i, side, d, lat, o = {}) => { const [x, z] = inStreet(i, side, d, lat), id = this.props.length; this.props.push(null); this.leaves.prop = id; let caps; k.with({ prop: id }, () => { caps = this.leaves.tree(k, x, z, { y: 0, h: 2.6, spread: 1.55, cards: 190, ...o }); }); this.leaves.prop = 0; this.props.pop(); this._prop(caps); };
+    const put = (i, side, d, lat, fn, turn = 0) => { const [x, z] = inStreet(i, side, d, lat); k.at(x, 0, z, facing(i, side) + turn, fn); };
+    const green = (i, side, n, flowers) => { for (let q = 0; q < n; q++) { const d = r.range(20.2, 27), lat = 3.7 + r.next() * Math.max(0.1, (d - 19.4) * 0.38 - 0.4), [x, z] = inStreet(i, side, d, lat); this.leaves.bush(x, 0, z, r.range(0.3, 0.6), r.pick(['#66824a', '#587a44', '#7f9450']), 14, r.next() < 0.6 ? r.pick(flowers) : null); } };
+    const FL = ['#d98f9a', '#e8c15a', '#e9e0d4', '#a98fc4', '#c8574a'];
+    for (let i = 0; i < 4; i++) for (const side of [-1, 1]) put(i, side, 27.0, 6.9, () => P.gardenWall(k, 2.4, 2.3), -PI / 2 * side); // shuts the back corner
+    wallAt(0, 1, { rail: true, h: 0.6 }); tree(0, 1, 24.6, 4.7); green(0, 1, 6, FL);
+    wallAt(0, -1); green(0, -1, 8, FL); put(0, -1, 25.4, 4.8, () => P.handcart(k, 'sacks'), 0.6);
+    put(1, 1, 22.6, 3.75, () => P.pump(k)); put(1, 1, 25.4, 3.9, () => { P.planter(k, '#c8574a', true); k.at(0.9, 0, 0.1, 0, () => P.planter(k, '#e8c15a')); k.at(-0.1, 0, -1.1, 0, () => P.crate(k)); }); tree(1, 1, 25.6, 5.6); put(1, 1, 20.2, 3.5, () => P.cask(k));
+    wallAt(1, -1, { rail: true, h: 0.6 }); tree(1, -1, 24.2, 4.6); green(1, -1, 6, FL); put(1, -1, 22, 3.02, () => P.velocipede(k, '#48606d'));
+    wallAt(2, 1); green(2, 1, 5, FL); put(2, 1, 24.9, 4.9, () => { for (const s of [-1.4, 1.4]) { k.use(F.timber); k.rbox(s, 1.1, 0, 0.09, 2.2, 0.09, 0.01); } P.laundry(k, [-1.4, 2.1, 0], [1.4, 2.1, 0], 0.12); k.at(-0.7, 0, -0.9, 0, () => P.cask(k, 0.32, 0.6)); });
+    wallAt(2, -1, { rail: true, h: 0.6 }); tree(2, -1, 24.8, 4.8, { greens: ['#7d9a48', '#94a653', '#6d8c3f'] }); green(2, -1, 6, FL);
+    wallAt(3, 1, { d: 24.7, w: 5.2 }); put(3, 1, 25.4, 4.6, () => P.firewood(k)); green(3, 1, 3, FL); put(3, 1, 21.1, 3.5, () => { P.rubbish(k); k.with({ life: from(0.4) }, () => k.at(0.4, 0, -0.5, 0.4, () => P.handcart(k, 'none'))); });
+    wallAt(3, -1); tree(3, -1, 25.2, 4.9, { cards: 90, spread: 1.4 }); green(3, -1, 3, FL); put(3, -1, 20.9, 4.0, () => P.crate(k));
+    // posters: some from before, more as things get worse, all of them peeling in the end
+    const wallsAt = (i, side, d, n, z = 0.05) => put(i, side, d, 3.2, () => { for (let q = 0; q < n; q++) { const t = 0.12 + q * 0.13; P.paper(k, -2.9 + q * 0.62 + r.range(-0.05, 0.05), 1.75 + r.range(-0.14, 0.14), z + 0.075, 0.5, r.range(-0.05, 0.05), q % 2 ? from(t) : until(0.45 + t)); } });
+    for (const [i, side, d] of [[0, -1, 39.7], [1, -1, 31.5], [2, 1, 39.7], [2, -1, 31.5], [3, -1, 31.5], [3, 1, 39.7]]) wallsAt(i, side, d, 3);
+  }
+
+  /** Where birds sit: lamp tops, cornices, the nest, the crown of the Heartwell. */
+  _perches() {
+    const out = this.lamps.map((l) => [l.x, l.h + 0.88, l.z]), b = (n, x, y, z) => { const h = this.buildings.find((q) => q.name === n), p = this._localPos(h, x, z); out.push([p.x, y, p.z]); };
+    for (const x of [-2, 0, 2.2]) { b('Weller House', x, 6.73, 0.36); b('Hall of Records', x, 8.23, 0.4); b('The Slack Spring', x, 6.74, 0.3); b('Copperleaf', x === 0 ? 1.8 : x, 8.61, 0.36); b('Watch House', x > 0 ? -3 : x - 0.6, 7.37, 0.05); }
+    for (const x of [-0.3, 0.2, 0.4]) b('Rookery Row', x, 12.95, 0.7);
+    return out;
+  }
+
+  /** A map of the ground: worn where people walk, mossy by the walls, dark under things. */
+  _plan() { const t = new THREE.DataTexture(new Uint8Array(PLAN_N * PLAN_N * 4), PLAN_N, PLAN_N); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; return t; }
+  _drawPlan() {
+    const N = PLAN_N, q = N / PLAN_M, X = (v) => (v + PLAN_M / 2) * q, r = this.k.rng, layer = (base) => { const g = canvas(N); g.fillStyle = `rgb(${base},${base},${base})`; g.fillRect(0, 0, N, N); return g; };
+    const blob = (g, x, z, rad, v, a, hard = 0) => { const gr = g.createRadialGradient(X(x), X(z), rad * q * hard, X(x), X(z), rad * q); gr.addColorStop(0, `rgba(${v},${v},${v},${a})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.fillRect(X(x - rad), X(z - rad), rad * 2 * q, rad * 2 * q); };
+    const wear = layer(118), moss = layer(0), damp = layer(60), shade = layer(255);
+    // paths: round the Heartwell, along the avenues, out into the streets
+    wear.lineCap = 'round'; const line = (g, pts, w, v, a) => { g.strokeStyle = `rgba(${v},${v},${v},${a})`; for (const s of [1, 0.6]) { g.lineWidth = w * q * s; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), X(z)) : g.moveTo(X(x), X(z)))); g.stroke(); } };
+    const ring = (g, R, w, v, a) => { g.strokeStyle = `rgba(${v},${v},${v},${a})`; for (const s of [1, 0.6]) { g.lineWidth = w * q * s; g.beginPath(); g.arc(X(0), X(0), R * q, 0, 7); g.stroke(); } };
+    ring(wear, 6.0, 1.8, 200, 0.3); ring(wear, 10.9, 1.8, 190, 0.25); for (const a of STREET_ANGLES) line(wear, [[Math.cos(a) * 6, Math.sin(a) * 6], [Math.cos(a) * 46, Math.sin(a) * 46]], 1.6, 205, 0.28); for (const d of this.doors) line(wear, [[d.outside.x * 1.07, d.outside.z * 1.07], [d.outside.x * 0.72, d.outside.z * 0.72]], 1.0, 195, 0.25);
+    for (let i = 0; i < 26; i++) blob(wear, r.range(-17, 17), r.range(-17, 17), r.range(0.8, 2.6), r.next() < 0.6 ? 50 : 200, 0.22);
+    // walls: moss and shade at their feet
+    for (const s of this.solids) { const pt = (lx, lz) => [s.x + s.c * lx + s.s * lz, s.z - s.s * lx + s.c * lz]; line(moss, [pt(-s.hw, 0.05), pt(s.hw, 0.05)], 0.5, 190, 0.5); line(damp, [pt(-s.hw, 0.1), pt(s.hw, 0.1)], 0.7, 150, 0.35); for (const [w, a] of [[1.5, 0.12], [0.8, 0.18], [0.35, 0.3]]) line(shade, [pt(-s.hw, 0), pt(s.hw, 0)], w, 60, a); line(shade, [pt(-s.hw, 0), pt(-s.hw, -9)], 1.2, 60, 0.25); line(shade, [pt(s.hw, 0), pt(s.hw, -9)], 1.2, 60, 0.25); }
+    for (const o of this.obstacles) if (o.r < 3) blob(shade, o.x, o.z, o.r * 1.5 + 0.12, 40, o.r > 1 ? 0.5 : 0.42, 0.35);
+    ring(shade, 3.5, 0.7, 50, 0.3); for (const s of this.stations) if (s.kind === 'seat') blob(shade, s.pos.x, s.pos.z, 0.5, 50, 0.3);
+    ring(moss, 14.5, 0.35, 120, 0.4); ring(damp, 14.52, 0.6, 170, 0.5); for (const [a, R] of [[-0.25, 12.6], [-0.78, 12.6], [0.12, 12.4], [0.9, 12.4]]) blob(moss, Math.cos(a * PI) * R, Math.sin(a * PI) * R, 1.9, 200, 0.75, 0.5);
+    for (let i = 0; i < 90; i++) { const a = r.next() * PI * 2, d = r.next() < 0.6 ? r.range(15, 18.4) : r.range(9, 15); blob(moss, Math.cos(a) * d, Math.sin(a) * d, r.range(0.4, 1.5), 160, r.range(0.15, 0.55)); }
+    for (let i = 0; i < 140; i++) { const s = r.int(0, 3), a = STREET_ANGLES[s], d = r.range(18, 50), l = (r.next() < 0.5 ? -1 : 1) * r.range(1.9, 6), x = Math.cos(a) * d - Math.sin(a) * l, z = Math.sin(a) * d + Math.cos(a) * l; blob(moss, x, z, r.range(0.5, 1.8), 170, Math.abs(l) > 3.2 ? 0.8 : s === 3 ? 0.5 : 0.25); }
+    // shallow places the rain finds
+    for (const [x, z, R] of [[3.4, 11.9, 1.5], [-6.8, 9.2, 1.1], [-11.9, 0.9, 1.7], [-7.6, -10.6, 1.4], [2.2, -11.4, 1.6], [11.6, -5.4, 1.3], [9.9, 3.5, 1.2], [5.2, -6.1, 0.9], [-2.9, 6.6, 0.9], [15.9, 1.4, 1.1], [23, 1.3, 1.3], [-30, -1.0, 1.6], [0.8, 24, 1.4], [-1.1, -26, 1.7], [36, -1, 1.4], [1, 37, 1.3], [-0.8, -36, 1.6]]) for (let i = 0; i < 4; i++) blob(damp, x + r.range(-0.6, 0.6) * R, z + r.range(-0.5, 0.5) * R, R * r.range(0.5, 0.95), 235, 0.6, 0.1);
+    const px = [wear, moss, damp, shade].map((g) => g.getImageData(0, 0, N, N).data), out = this.plan.image.data, n = noiseField(256, 32, makeRng(3)), n2 = noiseField(256, 7, makeRng(8));
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const a = n[(y & 255) * 256 + (x & 255)] - 0.5, b = n2[((y >> 1) & 255) * 256 + ((x >> 1) & 255)] - 0.5, j = i * 4; out[j] = Math.max(0, Math.min(255, px[0][j] + a * 60 + b * 80)); out[j + 1] = Math.max(0, Math.min(255, px[1][j] * (0.75 + a * 1.6) + b * 50 - 8)); out[j + 2] = Math.max(0, Math.min(255, px[2][j] + b * 90 + a * 26)); out[j + 3] = px[3][j]; }
+    this.plan.needsUpdate = true;
   }
 
   _gatherings() {
@@ -1022,24 +677,31 @@ export class District {
   /* ------------------------------------------------------------ per frame */
 
   /**
-   * reserve: Heartwell reserve 0..1; night: 0 day .. 1 night; hour: clock.
+   * reserve: Heartwell reserve 0..1; night: 0 day .. 1 night; hour: clock; day: 1..100; rain: 0..1.
    */
-  update(dt, { reserve, night, hour }) {
+  update(dt, { reserve, night, hour, day = 1 + (1 - reserve) * 100, rain = 0 }) {
     this.time += dt;
     const h = this.heart;
+    // the city ages a night at a time (never while you look), a little slower if the winder bought days
+    if (day !== this._day || Math.abs(1 - reserve - this.age) > 0.02) { this._day = day; this.age = 1 - reserve; }
+    shared.uTime.value = this.time; shared.uDecline.value = shared.uAge.value = this.age;
+    shared.uWind.value = 0.75 + 0.35 * Math.sin(this.time * 0.13) + rain * 0.7;
     // on the last day the remaining glow drains with the last hundredth of the reserve
-    const strength = 0.25 * Math.min(1, reserve * 100) + 0.75 * reserve;
+    const last = Math.min(1, reserve * 100), strength = 0.25 * last + 0.75 * reserve;
     // the core breathes; spin slows as the reserve drains
     const beat = 0.85 + 0.15 * Math.sin(this.time * (1.2 + reserve)) + (reserve < 0.25 && Math.random() < 0.02 ? -0.5 : 0);
     this.flare = this.flare || 0;
-    const last = Math.min(1, reserve * 100); // the final day: the ember goes out
     this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat * last + this.flare * 2.5;
     h.light.intensity = (8 + 60 * night) * strength * beat + this.flare * 40;
-    h.rings[0].rotation.y += dt * (0.35 * strength + this.flare * 1.5);
+    this.glow[HEART] = (0.1 + 0.55 * strength) * (0.7 + 0.3 * beat) * last + this.flare; this.glow[30] = night * 1.1;
     if (this.winder.spin > 0) { this.winder.spin = Math.max(0, this.winder.spin - dt * 0.15); this.winder.wheel.rotation.x -= dt * 4 * Math.min(1, this.winder.spin * 3); }
-    h.rings[1].rotation.x += dt * 0.5 * strength;
-    h.rings[2].rotation.z += dt * 0.7 * strength;
-    h.needle.rotation.z = Math.PI * 0.75 - reserve * Math.PI * 1.5;
+    // failing machinery hesitates: the train sticks, then catches up
+    const stick = reserve < 0.4 ? 1 - 0.85 * smooth(0.55, 0.9, Math.sin(this.time * 0.9) * Math.sin(this.time * 0.37 + 1)) * (1 - reserve / 0.4) : 1;
+    this.movers.update(dt, { strength: strength * stick + this.flare * 3, town: reserve > 0.12 ? 0.3 + 0.7 * reserve : 0, hour, time: this.time });
+    this._turn(h.needle, PI * 0.75 - reserve * PI * 1.5 + 0.006 * Math.sin(this.time * 7) * (1 - reserve));
+    for (const l of h.levels) this._turn(l, 0, Math.max(0.004, reserve));
+    this._near ||= [{ x: 0, z: 0, r: 2.6 }]; this._near[0].x = this.focus.x; this._near[0].z = this.focus.z;
+    this.birds.update(Math.min(dt, 0.1), this.time, this._near, night, this.age);
     // lamps: on at dusk, dimmer and flickering as the reserve falls
     const lampOn = night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0;
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
@@ -1070,9 +732,10 @@ export class District {
       else if (w.type === 'watch') on = 1;
       else if (w.type === 'scenery') on = (hour > 18 && hour < 22 + w.seed * 2) ? 1 : 0;
       else on = hour > 7 && hour < 19 ? 0.6 : 0;
-      const target = on * night * (0.5 + 0.9 * strength);
-      this.glow[i] = w.glow += (target - w.glow) * Math.min(1, dt * 2);
+      const target = on * Math.max(night, rain * 0.45) * (0.5 + 0.9 * strength);
+      this.glow[i] += (target - this.glow[i]) * Math.min(1, dt * 2);
     }
+    this.glow[28] = 0.8 * night * (hour > 17 && hour < 23.5 ? 1 : 0.25) * (0.3 + 0.7 * reserve); // the rest of the city
     // doors swing toward their wanted state
     for (const d of this.doors) {
       if (d.hold > 0) { d.hold -= dt; if (d.hold <= 0) d.want = 0; }
@@ -1081,9 +744,11 @@ export class District {
       d.swung = d.open;
       d.hinge.rotation.y = -d.open * 1.15;
       d.knob.getWorldPosition(d.handle);
-      d.mesh.setMatrixAt(d.slot, d.hinge.matrixWorld); d.mesh.instanceMatrix.needsUpdate = true;
+      d.mover.out.copy(d.hinge.matrixWorld);
     }
   }
+
+  _turn(m, z, sy = 1) { Movers.turn(m, z, sy); }
 
   /* ------------------------------------------------------------ camera */
 
@@ -1131,6 +796,7 @@ export class District {
     const dx = (focus.x - cam.x) * 0.94, dy = (focus.y - cam.y) * 0.94, dz = (focus.z - cam.z) * 0.94;
     const len = Math.hypot(dx, dz), out = 1 - Math.exp(-dt * 11), back = 1 - Math.exp(-dt * 4.5);
     let active = false;
+    this.focus.copy(focus);
     for (let i = 1; i < this.props.length; i++) {
       const p = this.props[i];
       let want = 1;
