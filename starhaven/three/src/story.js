@@ -3,7 +3,7 @@
 // white Stair coming down to the well before dawn. The lines are the 2D game's where the moment is the same.
 // The story owns the camera only for its big moments; everything else happens while you walk about.
 (function (S) {
-  const St = S.story = { busy: false, step: 'home', seen: {} };
+  const St = S.story = { busy: false, step: 'home', seen: { hollowmere: 1 } };
   const U = () => S.ui, A = () => S.actors, F = S.flags;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
@@ -80,7 +80,7 @@
 
   // ---------------------------------------------------------------- dusk in Hollowmere
   St.begin = async function () {
-    S.gfx.setHour('dusk');
+    S.gfx.setHour('dusk'); St.seen.hollowmere = 1;   // its name is shown once, when she can walk
     await run(async () => {
       S.ui.cine(true);
       S.cam.orbit(v3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);
@@ -98,11 +98,12 @@
         ['nessa', 'Be back before dark. People have seen low stars in the trees again. Don\'t go near them. You know what the Accord says.', 'worry'],
         ['wren', 'I know what Corvin pays.'],
       ]);
+      { const p = A().player; p.yaw = Math.atan2(16 - p.pos.x, -p.pos.z); p.vx = p.vz = 0; S.cam.snapBehind(); }   // she turns for the road, and the view is behind her when it is hers
       S.cam.endCine(0.9); S.ui.cine(false);
     });
     S.ui.area('HOLLOWMERE', 'The last village Below'); St.seen.hollowmere = 1; St.ready = true;
     S.ui.goal('Check the three snares in the Winter Wood, east past the Accord stone');
-    setTimeout(() => S.ui.tip('Walk with {move}; look round with {look}. {interact} to talk.'), 3600);
+    if (!S.settings.hints) setTimeout(() => S.ui.tip('Walk with {move}; look round with {look}. {interact} to talk.'), 3600);   // the hint cards teach these one at a time; once is enough
   };
 
   async function talkNessa(n) {
@@ -210,9 +211,13 @@
       }
     }
     if (name === 'thinIce' && !F.bridge && !St.busy) {
-      if (!F.sawIce) { F.sawIce = 1; await run(async () => { await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
-        ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); });
-        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.tip('{bow} to aim, let go to loose. {lock} locks onto the knot.'); }
+      if (!F.sawIce) { F.sawIce = 1; await run(async () => { const f = S.world.fallTree, k = f.knotPos, p = A().player, sx = f.bx - 6, sz = f.bz - 3.9;
+        // the leaning pine, its line and the knot, all in one picture; and she steps back off the ice to where the shot is clear
+        S.ui.cine(true); S.cam.move(v3(sx - 1.5, 2.6, sz - 2.6), v3(k.x + 0.6, k.y - 0.5, k.z), v3(sx - 0.4, 2.3, sz - 1.6), v3(k.x, k.y - 0.1, k.z), 7, 40);
+        p.pos.set(sx, S.world.height(sx, sz), sz); p.vx = p.vz = 0; p.speed = 0; p.yaw = Math.atan2(k.x - sx, k.z - sz);
+        await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
+        ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.8); });
+        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.tip('{bow} to aim: put the reticle on the ice knot, and let go. Or {lock} to lock onto it.', 7000); }
       else S.ui.toast('The ice is too thin. Bring the pine down.');
     }
     if (name === 'bridge') {

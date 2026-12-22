@@ -36,9 +36,9 @@ body.lofi #stage::after { display: none; }
 #goal { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; max-width: min(520px, 60vw); padding: 5px 14px 6px; background: var(--plate);
   box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge), 0 0 0 3px var(--ink); font: 600 12px/1.35 var(--display); letter-spacing: .06em; color: var(--cream); text-align: center; transition: opacity .4s; }
 #goal b { color: var(--gold); font-weight: 800; margin-right: 6px; }
-#area { position: absolute; top: 34%; left: 50%; translate: -50% 0; text-align: center; opacity: 0; transition: opacity 1s; }
+#area { position: absolute; top: 21%; left: 50%; translate: -50% 0; text-align: center; opacity: 0; transition: opacity 1s; }
 #area.show { opacity: 1; }
-#area h2 { margin: 0; font: 800 clamp(22px, 4.5vw, 40px)/1.1 var(--display); letter-spacing: .22em; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6); }
+#area h2 { margin: 0; font: 800 clamp(20px, 3.2vw, 32px)/1.1 var(--display); letter-spacing: .2em; white-space: nowrap; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6); }
 #area p { margin: 6px 0 0; font: italic 16px var(--body); color: #e8dcc0; text-shadow: 0 1px 0 var(--ink); }
 #prompt { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 22px); translate: -50% 0; padding: 4px 14px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d);
   font: 700 13px var(--display); letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; }
@@ -201,7 +201,7 @@ body.talking #touch { display: none !important; }
 @media (orientation: portrait) {
   #wings { top: max(10px, env(safe-area-inset-top)); left: 10px; padding: 4px 6px; } .wing { width: 16px; height: 14px; }
   #goal { top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 10px; right: 64px; translate: none; max-width: none; font-size: 11px; text-align: left; }
-  #area { top: 26%; width: 92vw; } #area h2 { font-size: 26px; letter-spacing: .16em; } #area p { font-size: 14px; }
+  #area { top: 24%; width: 92vw; } #area h2 { white-space: normal; font-size: 24px; letter-spacing: .16em; } #area p { font-size: 14px; }
   #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 40px); font-size: 12px; }
   body.dev-touch #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px); }   /* just above the buttons */
   #toast { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 250px); max-width: 88vw; font-size: 13px; text-align: center; }

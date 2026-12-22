@@ -85,11 +85,11 @@
   // ---- materials: one toon material per colour, shared
   const mats = {};
   G.mat = function (color, o) {
-    o = o || {}; const key = color + '|' + (o.emissive || '') + '|' + (o.vc ? 1 : 0) + '|' + (o.side || '') + '|' + (o.flat ? 1 : 0) + '|' + (o.op || '') + '|' + (o.skin ? 1 : 0);
+    o = o || {}; const key = color + '|' + (o.emissive || '') + '|' + (o.vc ? 1 : 0) + '|' + (o.side || '') + '|' + (o.flat ? 1 : 0) + '|' + (o.op || '') + '|' + (o.skin ? 1 : 0) + (o.soft ? '|s' + o.soft : '');
     if (mats[key]) return mats[key];
     const m = new THREE.MeshToonMaterial({ color, gradientMap: o.skin ? G.gmapSkin : G.gmap, vertexColors: !!o.vc });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei || 1; }
-    if (!o.flat && !o.vc) G.rimify(m, o.skin ? 0.35 : 0.5);
+    if ((!o.flat || o.soft) && !o.vc) G.rimify(m, o.skin ? 0.35 : 0.5, o.soft);
     if (o.side) m.side = o.side; if (o.flat) m.flatShading = true;
     if (o.op) { m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
     return (mats[key] = m);
@@ -158,39 +158,50 @@
   };
 
   // a rim of light round the edge of anything rounded, in the colour of the sky: the anime glow on a cheek or a shoulder
+  // what comes between the camera and her thins out to a fine stipple instead of pushing the camera about: `soft` things
+  // (trees, boughs) almost away, and well before they reach the lens; anything else by half on the line from the eye to her
+  G.fadeP = { value: new THREE.Vector3() };   // where she is, seen from the camera (0: a staged shot, nothing thins)
+  const FADE = 'float fdN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n', NEAR = 'if (smoothstep(0.95, 0.45, length(fdV)) > fdN) discard;\n',
+    SOFT = 'float fdL = length(fadeP); if (fdL > 0.5) { vec3 fdD = fadeP / fdL; float fdT = dot(fdV, fdD); float fdR = length(fdV - fdD * fdT); float fdA = max(smoothstep(2.0, 1.2, fdR) * smoothstep(0.7, 1.3, fdL - fdT) * 1.02, smoothstep(4.2, 3.1, length(fdV)) * 1.02); if (fdA > fdN) discard; }\n',
+    HALF = 'float fdL = length(fadeP); if (fdL > 1.6) { vec3 fdD = fadeP / fdL; float fdT = dot(fdV, fdD); float fdR = length(fdV - fdD * fdT); if (smoothstep(0.8, 0.4, fdR) * smoothstep(1.0, 1.5, fdL - fdT) * 0.65 > fdN) discard; }\n';
+  // small round things (bushes) go all at once, by where their middle is, so no half of one is ever cut open
+  const WHOLE = 'float fdL = length(fadeP); if (fdL > 0.5) { vec3 fdM = (modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, fdD = fadeP / fdL; float fdT = dot(fdM, fdD); vWh = max(smoothstep(1.7, 1.1, length(fdM - fdD * fdT)) * smoothstep(0.3, 0.9, fdL - fdT) * step(0.0, fdT), smoothstep(3.6, 2.6, length(fdM))) * 0.9; }\n';
+  const wholeVS = v => v.replace('void main', 'uniform vec3 fadeP; varying float vWh;\nvoid main');
   G.time = { value: 0 }; G.gust = { value: 0 };
   // the wind: one breath for the whole world, a slow swell with gusts riding on it
   S.wind = t => 0.35 + 0.25 * Math.sin(t * 0.21) + Math.max(0, Math.sin(t * 0.13 + 1.3)) * 0.6;
   // a material that sways: toon and rim as usual, and its vertices pushed sideways by the wind, more the higher they sit
   G.swayMat = function (color, o) {
-    o = o || {}; const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap }); if (o.side) m.side = o.side; G.rimify(m, 0.5); const rim = m.onBeforeCompile;
+    o = o || {}; const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap }); if (o.side) m.side = o.side; G.rimify(m, 0.5, true); const rim = m.onBeforeCompile;
     m.onBeforeCompile = sh => { rim(sh); sh.uniforms.gust = G.gust; sh.uniforms.gT = G.time;
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float gust; uniform float gT;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[3].xyz;\n#else\nvec3 ip = vec3(0.0);\n#endif\nfloat sw = (sin(gT * 1.4 + ip.x * 0.31 + ip.z * 0.17) * 0.6 + sin(gT * 2.3 + ip.z * 0.4) * 0.25) * gust * max(position.y + 0.8, 0.0) * ' + (o.amp || 0.06).toFixed(3) + ';\ntransformed.x += sw; transformed.z += sw * 0.4;'); };
     m.customProgramCacheKey = () => 'sway' + (o.amp || 0.06);
     return m;
   };
   const GOLDS = ['#e8c070', '#ffd27a', '#c8a050', '#e0b050', '#d8a840', '#d8b060', '#ffe09a', '#e8c070'];
-  G.rimify = function (m, k) {
+  G.rimify = function (m, k, soft) {
     const gold = m.color && GOLDS.some(h => m.color.getHexString() === h.slice(1));   // gold catches a moving glint
     m.onBeforeCompile = sh => {
-      sh.uniforms.rimCol = G.rim; sh.uniforms.gT = G.time;
-      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol; uniform float gT;\nvoid main() {')
+      sh.uniforms.rimCol = G.rim; sh.uniforms.gT = G.time; sh.uniforms.fadeP = G.fadeP;
+      if (soft === 'whole') { sh.vertexShader = wholeVS(sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvWh = 0.0;\n' + WHOLE); sh.fragmentShader = 'varying float vWh;\n' + sh.fragmentShader; }
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol; uniform float gT; uniform vec3 fadeP;\nvoid main() {\nvec3 fdV = -vViewPosition;\n' + FADE + NEAR + (soft === 'whole' ? 'if (vWh > fdN) discard;\n' : soft ? SOFT : HALF))
         .replace('#include <opaque_fragment>', gold ? 'float gl = pow(max(0.0, sin(vViewPosition.x * 3.0 + vViewPosition.y * 2.0 - gT * 1.8)), 26.0);\noutgoingLight += vec3(1.0, 0.92, 0.7) * gl * 0.8 + vec3(0.06, 0.04, 0.0);\n#include <opaque_fragment>' : '#include <opaque_fragment>')
         .replace('#include <opaque_fragment>', 'float lr = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.001);\noutgoingLight *= mix(vec3(0.86, 0.88, 1.1), vec3(1.0), smoothstep(0.5, 0.8, lr));\nfloat rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');   // shade goes cool, as anime paints it
     };
-    m.customProgramCacheKey = () => 'rim' + k + (gold ? 'g' : '');
+    m.customProgramCacheKey = () => 'rim' + k + (gold ? 'g' : '') + (soft ? 's' + soft : '');
   };
   // ---- ink: an inverted hull. The same shape drawn again from inside, pushed out along its normals by a width that
   // grows with distance, so the line stays the same thickness on screen. It fades into the fog like everything else.
   const inks = {};
-  function inkMat(w, col) {
-    const key = w + '|' + col; if (inks[key]) return inks[key];
+  function inkMat(w, col, soft) {
+    const key = w + '|' + col + (soft ? 's' + soft : ''); if (inks[key]) return inks[key];
     const m = new THREE.ShaderMaterial({
-      uniforms: { w: { value: w }, col: { value: new THREE.Color(col) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 30 }, fogFar: { value: 150 } },
-      vertexShader: 'uniform float w; varying float vD; void main(){ vec4 p = vec4(position,1.0); vec3 nn = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\n vec4 mv = modelViewMatrix * p; vec3 n = normalize(normalMatrix * nn); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0032; vD = d; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 col; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vD; void main(){ float f = smoothstep(fogNear, fogFar, vD); gl_FragColor = vec4(mix(col, fogColor, f), 1.0); }',
+      uniforms: { fadeP: G.fadeP, w: { value: w }, col: { value: new THREE.Color(col) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 30 }, fogFar: { value: 150 } },
+      vertexShader: 'uniform float w; varying float vD; varying vec3 vP; void main(){ vec4 p = vec4(position,1.0); vec3 nn = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\n' + (soft === 'whole' ? 'vWh = 0.0;\n' + WHOLE : '') + ' vec4 mv = modelViewMatrix * p; vec3 n = normalize(normalMatrix * nn); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0032; vD = d; vP = mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 col; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vD; varying vec3 vP; uniform vec3 fadeP; void main(){ vec3 fdV = vP;\n' + FADE + NEAR + (soft === 'whole' ? 'if (vWh > fdN) discard;\n' : soft ? SOFT : HALF) + ' float f = smoothstep(fogNear, fogFar, vD); gl_FragColor = vec4(mix(col, fogColor, f), 1.0); }',
       side: THREE.BackSide,
     });
+    if (soft === 'whole') { m.vertexShader = wholeVS(m.vertexShader); m.fragmentShader = 'varying float vWh; ' + m.fragmentShader; }
     m.userData.ink = true; return (inks[key] = m);
   }
   G.ink = function (mesh, w, col) {
@@ -199,8 +210,8 @@
     mesh.add(o); return mesh;
   };
   // the same for many copies of one shape drawn in one call (the pines): the outline shares their placements
-  G.inkMany = function (im, w, col) {
-    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840')), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
+  G.inkMany = function (im, w, col, soft) {
+    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840'), soft || true), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
   };
   G.syncInkFog = function () { const f = G.scene.fog; for (const k in inks) { const u = inks[k].uniforms; u.fogColor.value.copy(f.color); u.fogNear.value = f.near; u.fogFar.value = f.far; } };
 

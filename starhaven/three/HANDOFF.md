@@ -85,6 +85,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 | HUD | `hud.js`. `H.target()` drives the objective marker for every part, so add a branch for any new objective. |
 | Menu | `menu.js`: tabs, settings rows; `set()` toggles booleans. Defaults are in `core.js` (`S.settings`). |
 | Rigs | `body.js`, `head.js`, `faces.js` for the cast; `rig.js` and `brig.js` for the bosses (see "How the bosses are made" in README). |
+| Camera | `camera.js`. Every correction goes through `ease()` (a critically damped spring), never a switch. It passes through trees and thin posts (`W.ray(..., eye)`), which thin out instead (`FADE`, `SOFT`, `WHOLE` in `gfx.js`; give a material `soft: true`, or `'whole'` for bushes). `tests/feel-camera.js` measures it frame by frame: run it after any camera change. |
 | Faded places | `faded.js`: twelve grey corners she paints the colour back into (`PLACES`: Rooftops, Vault, Tide's Bay, city). Add one by adding a line there. Kept in the save as `faded`. Test: `tests/faded.js`. |
 | World and blocking | `world.js` (`S.world.blocked`, `inVault`, `inTide`, `inUmbra`). |
 
@@ -97,6 +98,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 3. **Studio download button.** Waiting on the owner's yes or no to declare `downloads`.
 
 **Pending from the owner's list:**
+- Keep polishing the playable slice before adding more. Film each part (step frames, screenshot, look) as well as testing it.
 - Wren overhaul, part done: movement (`tests/feel-move.js`), physical combat (`tests/feel-combat.js`) and archery
   (`tests/feel-bow.js`) are merged. Still to do: the Wren design pass (her look with each upgrade) and the animation and
   integration pass.
@@ -108,6 +110,9 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 
 ## Recent history (newest first)
 
+- **Opening and camera polish (from the owner's play notes):** the camera's snaps, swings and sway measured and removed;
+  aiming tilts freely; the branch shot at the creek restaged so it can be made by hand; the first view is behind her;
+  place names shown once and clear of her; fewer overlapping prompts; snow kept off the lens.
 - **Maps and play:** the faded places (above). The Rooftops' houses have real windows, timbers, dormers and chimneys, and
   the roofs are lived on. The Vault has columns, roof ribs, floor stars, pearl lamps and swimming shoals. The true shot:
   loose within `S.T.trueShot` (0.35 s) of a full draw for one more damage. Rooftops draw calls went up about 20%.

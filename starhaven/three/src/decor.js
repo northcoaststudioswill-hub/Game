@@ -15,7 +15,7 @@
     o = o || {}; const im = new THREE.InstancedMesh(geo, o.mat || S.gfx.mat(col, o), list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V(), p = V();
     list.forEach((t, i) => { e.set(t.rx || 0, t.ry || 0, t.rz || 0, 'YXZ'); q.setFromEuler(e);   /* turn to face, then tilt */ const s = t.s || 1; sc.set(s * (t.sx || 1), s * (t.sy || 1), s * (t.sz || 1)); p.set(t.x, t.y, t.z); m.compose(p, q, sc); im.setMatrixAt(i, m); if (t.c) im.setColorAt(i, new THREE.Color(t.c)); });
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.castShadow = o.cast !== false; im.receiveShadow = true; if (o.ink !== false) S.gfx.inkMany(im, o.inkW || 1); S.gfx.scene.add(im); return im;
+    im.castShadow = o.cast !== false; im.receiveShadow = true; if (o.ink !== false) S.gfx.inkMany(im, o.inkW || 1, null, o.soft); S.gfx.scene.add(im); return im;
   }
   D.inst = inst;
 
@@ -172,14 +172,14 @@
     // birches: white trunks with dark marks, bare twigs, a few last gold leaves
     { const bt = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, 32, 128); g.fillStyle = '#3a3448';
         for (let i = 0; i < 14; i++) { const y = (i * 37) % 128, w = 6 + (i * 13) % 14; g.fillRect((i * 11) % 32, y, w, 2 + (i % 3)); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-      const bm = new THREE.MeshToonMaterial({ map: bt, gradientMap: S.gfx.gmap }); S.gfx.rimify(bm, 0.4);
+      const bm = new THREE.MeshToonMaterial({ map: bt, gradientMap: S.gfx.gmap }); S.gfx.rimify(bm, 0.4, true);
       const trunks = [], twigs = [], leaves = [];
       for (let i = 0; i < 400 && trunks.length < 70; i++) { const x = S.lerp(44, 144, rnd(i * 5.7 + 3)), z = S.lerp(-42, 42, rnd(i * 9.3 + 1)); if (!inWood(x, z) || !freeOfPines(x, z, 1.6)) continue;
         const h = 4 + rnd(i * 2.1) * 3, y = H(x, z), lean = (rnd(i * 4.4) - 0.5) * 0.15; trunks.push({ x, y: y + h / 2, z, sy: h, rz: lean, ry: rnd(i) * 6 }); W.circle(x, z, 0.2, h);
         for (let k = 0; k < 4; k++) { const ty = y + h * (0.55 + k * 0.12), a = rnd(i * 3 + k) * 6.28; twigs.push({ x: x + Math.sin(a) * 0.35, y: ty, z: z + Math.cos(a) * 0.35, ry: a, rz: 0.9, s: 1 - k * 0.15 });
           if (rnd(i * 7 + k) < 0.5) leaves.push({ x: x + Math.sin(a) * 0.8, y: ty + 0.4, z: z + Math.cos(a) * 0.8, s: 0.8 + rnd(i + k) * 0.5, c: rnd(i * 2 + k) < 0.5 ? '#ffd27a' : '#f0a050' }); } }
       inst(new THREE.CylinderGeometry(0.11, 0.16, 1, 7), '#ffffff', trunks, { mat: bm });
-      inst(new THREE.CylinderGeometry(0.015, 0.035, 1.1, 4), '#5a4a50', twigs.map(t => ({ x: t.x, y: t.y + 0.35, z: t.z, ry: t.ry, rx: 0.6, s: t.s })), { ink: false });
+      inst(new THREE.CylinderGeometry(0.015, 0.035, 1.1, 4), '#5a4a50', twigs.map(t => ({ x: t.x, y: t.y + 0.35, z: t.z, ry: t.ry, rx: 0.6, s: t.s })), { ink: false, soft: true });
       inst(new THREE.IcosahedronGeometry(0.22, 0), '#ffffff', leaves, { ink: false, flat: true }); }
     // bare oaks: dark, crooked, their branches holding snow
     { const tr = [], br = [], sn = [];
@@ -188,16 +188,16 @@
         for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + rnd(i + k), up = 0.55 + rnd(i * k + 1) * 0.45, L = 1.6 + rnd(k * 9 + i) * 1.0, by0 = y + h * (0.72 + k * 0.07);   // a branch leaves the trunk and rises outward
           const bx = x + Math.sin(a) * Math.sin(up) * L * 0.5, bz = z + Math.cos(a) * Math.sin(up) * L * 0.5, by = by0 + Math.cos(up) * L * 0.5;
           br.push({ x: bx, y: by, z: bz, ry: a, rx: up, sy: L }); sn.push({ x: bx, y: by + 0.09, z: bz, ry: a, rx: up, sy: L * 0.75 }); } }
-      inst(new THREE.CylinderGeometry(0.22, 0.34, 1, 7), '#5a4650', tr);
-      inst(new THREE.CylinderGeometry(0.05, 0.12, 1, 5), '#5a4650', br);
-      inst(new THREE.CylinderGeometry(0.03, 0.08, 1, 5), '#f4f6ff', sn, { ink: false }); }
+      inst(new THREE.CylinderGeometry(0.22, 0.34, 1, 7), '#5a4650', tr, { soft: true });
+      inst(new THREE.CylinderGeometry(0.05, 0.12, 1, 5), '#5a4650', br, { soft: true });
+      inst(new THREE.CylinderGeometry(0.03, 0.08, 1, 5), '#f4f6ff', sn, { ink: false, soft: true }); }
     // berry bushes: round, dark teal under a cap of snow, studded with red berries
     { const bu = [], caps = [], berries = [];
       const tryBush = (x, z, i) => { const s = 0.6 + rnd(i * 3.3) * 0.5, y = H(x, z); bu.push({ x, y: y + s * 0.45, z, s, sy: 0.75 }); caps.push({ x, y: y + s * 0.62, z, s: s * 0.92, sy: 0.4 });
         for (let k = 0; k < 7; k++) { const a = k * 0.9 + i, e = 0.2 + (k % 3) * 0.2; berries.push({ x: x + Math.sin(a) * s * 0.95 * Math.cos(e), y: y + s * 0.45 + Math.sin(e) * s * 0.6, z: z + Math.cos(a) * s * 0.95 * Math.cos(e), s: 0.9 + (k % 2) * 0.3 }); } };
       let n = 0; for (let i = 0; i < 600 && n < 70; i++) { const x = S.lerp(30, 144, rnd(i * 8.1 + 2)), z = S.lerp(-42, 42, rnd(i * 4.7 + 5)); if ((x > 42 && !inWood(x, z)) || Math.abs(z - W.roadZ(x)) < 3.2 || (x <= 42 && Math.abs(z - W.roadZ(x)) > 9) || W.isCreek(x, z) || !freeOfPines(x, z, 1.3)) continue; tryBush(x, z, i); n++; }
-      inst(new THREE.IcosahedronGeometry(1, 1), '#2f6e6a', bu, { flat: true });
-      inst(new THREE.IcosahedronGeometry(1, 1), '#f4f6ff', caps, { ink: false, flat: true });
+      inst(new THREE.IcosahedronGeometry(1, 1), '#2f6e6a', bu, { flat: true, soft: 'whole' });
+      inst(new THREE.IcosahedronGeometry(1, 1), '#f4f6ff', caps, { ink: false, flat: true, soft: 'whole' });
       inst(new THREE.SphereGeometry(0.06, 6, 4), '#e8384a', berries, { ink: false, cast: false, emissive: '#801020', ei: 0.4 }); }
     // ice crystals growing out of the snow by the creek and round the glade, glowing faintly blue
     { const cr = [];

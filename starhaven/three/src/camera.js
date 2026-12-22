@@ -14,9 +14,11 @@
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14); g.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); g.stroke(); }
     reticle = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); reticle.renderOrder = 40; reticle.visible = false; S.gfx.scene.add(reticle);
   };
+  // every correction the camera makes to itself is eased in and out (a critically damped spring), never switched on
+  const ease = (k, to, time, dt, max) => { const w = 2 / time, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), m = (max || 1e6) * time, c = S.clamp((cam[k] || 0) - to, -m, m), v = cam[k + 'V'] || 0, q = (v + w * c) * dt; cam[k + 'V'] = (v - w * q) * e; cam[k] = (cam[k] || 0) - c + (c + q) * e; return cam[k]; };
   cam.shake = a => { a *= S.settings.calm ? 0.25 : 1; cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };   // calmer: much less shake
   cam.kick = (x, z, a) => { a *= S.settings.calm ? 0.3 : 1; cam.kx = S.clamp((cam.kx || 0) + x * a, -0.3, 0.3); cam.kz = S.clamp((cam.kz || 0) + z * a, -0.3, 0.3); };   // a blow knocks the camera along its line, and it springs back
-  cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
+  cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; for (const k of ['lift', 'dist', 'push', 'recen', 'focX', 'focZ']) cam[k + 'V'] = 0; cam.push = cam.recen = cam.focX = cam.focZ = 0; };
   const ok = e => e && !e.dead && !e.gone && !e.fallen;
   // lock on: the first press takes what is in front of her; pressing again moves to the next one along, left to
   // right, and past the last lets go. A flick of the right stick (or a hard drag) while locked jumps that way.
@@ -34,11 +36,11 @@
     if (o[0]) { cam.lock = o[0]; S.audio.sfx('talk'); }
   };
   let flick = 0, flickCool = 0;
-  function clearance(pitch, yaw, want) { const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4; }
+  function clearance(pitch, yaw, want) { const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4, true) - 0.4; }
 
   cam.update = function (dt) {
     if (cam.mode === 'flight') return;   // the flight sets its own camera
-    const c = S.gfx.camera, p = S.actors.player, inp = S.input, T = S.T;
+    const c = S.gfx.camera, p = S.actors.player, inp = S.input, T = S.T; S.dtCam = dt;
     if (S.input.take('lock')) cam.toggleLock();
     flickCool -= dt; flick = flick * Math.exp(-10 * dt) + inp.look.x;
     if (cam.lock && flickCool <= 0 && Math.abs(flick) > 0.14) { cam.switchLock(flick > 0 ? 1 : -1); flick = 0; flickCool = 0.45; }
@@ -52,52 +54,62 @@
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
       const ek = 1 - Math.exp(-12 * dt); let ax = cam.qx * ek, ay = cam.qy * ek;   /* the view has a little weight: it eases after the stick or the mouse */ cam.qx -= ax; cam.qy -= ay;
-      const aiming = p.state === 'bow' && p.control; cam.aimK = S.damp(cam.aimK, aiming ? 1 : 0, aiming ? 9 : 6, dt);
-      if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 7, dt);   // raising the bow levels the view, unless she is aiming low on purpose
+      const aiming = p.state === 'bow' && p.control; cam.aimK = S.clamp(ease('aimK', aiming ? 1 : 0, aiming ? 0.24 : 0.32, dt), 0, 1);
+      if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 5, dt);   // raising the bow levels the view, unless she is aiming low on purpose
       if (!cam.lock && aiming && S.settings.aimAssist && S.input.device !== 'keys') {   // aim assist: near a target the view slows and eases onto it
         let best = null, bd = 0.13; for (const e of S.actors.targets()) { const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d > 32 || d < 1) continue; const da = Math.abs(S.angDiff(cam.yaw, Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z))); if (da < bd) { bd = da; best = e; } }
         cam.assist = best; if (best) { ax *= 0.55; ay *= 0.6; cam.yaw = S.dampAng(cam.yaw, Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z), 2.2, dt); }
       } else cam.assist = null;
-      if (p.state === 'bow' && (p.fullT || 0) > 0.6 && !cam.lock) { const b = Math.min(1, ((p.fullT || 0) - 0.6) / 2.5), t = S.now || 0; cam.yaw += Math.sin(t * 1.3) * 0.0009 * b; cam.pitch += Math.sin(t * 0.9 + 1) * 0.0007 * b; }   // her breath, in the view, the longer she holds
-      if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -0.42, cam.aimK), 1.05);   // finer turning while she aims
-      const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
+      if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -1.0, cam.aimK), 1.05);   // finer turning while she aims
+      // a fight is one that is near: it begins at 16 m and is over at 24 (so it never flickers on the line)
+      const fight = S.actors.wolves.some(w => w.aggro && !w.dead && !w.gone && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < (cam.inFight ? 24 : 16)); cam.inFight = fight;
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
       if (cam.lock && !ok(cam.lock)) cam.lock = null;
       let sep = 0;
       if (cam.lock) { const e = cam.lock, dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; sep = Math.hypot(dx, dz); if (sep > 34) cam.lock = null; else if (sep > 0.6) cam.yaw = S.dampAng(cam.yaw, Math.atan2(dx, dz), 5.5, dt); }
-      else if (p.control && cam.sinceLook > 1.0 && p.speed > 1.5) { const diff = S.angDiff(cam.yaw, p.yaw); if (Math.abs(diff) < 2.5) cam.yaw += diff * (1 - Math.exp(-1.1 * (p.speed / T.run) * dt)); cam.pitch = S.damp(cam.pitch, T.camPitch, 0.8, dt); }
+      // coming round behind her as she runs: gently, more for a run across the view, not at all for a run at the camera (or
+      // it would lead her in circles), and later with a mouse, whose hand is on the view already
+      { let rate = 0; if (!cam.lock && !aiming && p.control && cam.sinceLook > (S.input.device === 'keys' ? 2.2 : 1.0) && p.speed > 1.5) { const diff = S.angDiff(cam.yaw, p.yaw), a = Math.abs(diff); rate = diff * 0.95 * (p.speed / T.run) * (1 - S.smooth(S.clamp((a - 1.1) / 0.9, 0, 1))); cam.pitch = S.damp(cam.pitch, T.camPitch, 0.8, dt); }
+        cam.yaw += ease('recen', rate, 0.45, dt) * dt; }
+      if (cam.lock && aiming) { const e = cam.lock, ty = e.pos.y + (e.aimY != null ? e.aimY : 0.5 * (e.size || 1)), c0 = S.gfx.camera.position; cam.pitch = S.damp(cam.pitch, S.clamp(-Math.atan2(ty - c0.y, Math.max(1, Math.hypot(e.pos.x - c0.x, e.pos.z - c0.z))), -1.0, 0.6), 7, dt); }   // locked on and drawn: up or down to it as well as round
       const ty = p.pos.y + 1.2 - (p.state === 'roll' ? 0.18 : 0);   /* a small dip with her */
-      const rl = p.state === 'roll', la = p.climb || rl ? 0 : 0.32, fk = rl ? 4.5 : 7; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, fk, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, fk, dt);   /* in a dodge it lets her go a little, then catches up */   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
+      const rl = p.state === 'roll', la = p.climb || rl ? 0 : 0.2, fk = rl ? 4.5 : 7; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, fk, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, fk, dt);   /* in a dodge it lets her go a little, then catches up */   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
       want = S.lerp(want, (S.gfx.portrait ? 3.0 : 2.3) - (p.state === 'bow' ? 0.25 * S.smooth(S.clamp(p.draw, 0, 1)) : 0), cam.aimK);   /* in a touch closer as the string comes back */
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
-      cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); want += S.smooth(Math.min(1, cam.revealK * 1.6)) * 7;   /* a new place: the camera pulls back for a wider look */
+      cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); ease('rv', S.smooth(Math.min(1, cam.revealK * 1.6)), 0.8, dt); want += cam.rv * 5;   /* a new place: the camera pulls back for a wider look */
       if (S.world.inHouse && S.world.inHouse(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
       let lift = 0, best = -1;
       const indoor = S.world.inHouse(p.pos.x) || S.world.inLib(p.pos.x);   // under a ceiling, rising over a wall only looks down on her head
       for (let i = 0; i < (indoor ? 2 : 5); i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       // backed against a wall: rather than tip up over her head, swing round along the wall toward open space (unless she is steering the camera)
       if (best < 2.2 && cam.sinceLook > 0.8 && !cam.lock) { let by = 0, bc = best; for (const dy of [0.5, -0.5, 1.0, -1.0, 1.5, -1.5]) { const cl = clearance(cam.pitch, cam.yaw + dy, want); if (cl > bc + 0.6) { bc = cl; by = dy; } }
-        if (by) { cam.yaw += S.clamp(by, -1, 1) * dt * 3.2; lift *= 0.5; } }
-      cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
-      const pitch = Math.min(1.3, cam.pitch + cam.lift + S.smooth(Math.min(1, (cam.revealK || 0) * 1.6)) * 0.22), cp = Math.cos(pitch);
+        ease('push', by ? Math.sign(by) * 1.1 : 0, 0.35, dt); if (by) lift *= 0.5; } else ease('push', 0, 0.25, dt);
+      cam.yaw += (cam.push || 0) * dt;
+      if (Math.abs(lift - (cam.liftT || 0)) > 0.05) { cam.liftW = (cam.liftW || 0) + dt; if (cam.liftW > (lift > (cam.liftT || 0) ? 0.12 : 0.6)) { cam.liftT = lift; cam.liftW = 0; } } else cam.liftW = 0;   // it makes up its mind: up when it has to, down only once the way has stayed clear
+      ease('lift', cam.liftT || 0, (cam.liftT || 0) > cam.lift ? 0.36 : 0.9, dt, 1.4);
+      const pitch = Math.min(1.3, S.lerp(cam.pitch, S.clamp(cam.pitch * 0.6, -0.14, 0.7), cam.aimK) + cam.lift * (1 - cam.aimK * 0.7) + (cam.rv || 0) * 0.16), cp = Math.cos(pitch);   /* aiming, the camera stays at her shoulder and only the view tilts */
       _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp);
-      let d = S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4;
-      d = S.clamp(d, 0.7, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);   // in close if a wall is that close: never through it
+      // how far back it can sit: the line behind her, and a fan of feelers to each side. The nearer a corner is to swinging in
+      // behind her the more it counts, so the camera has already come in by the time it gets there; a jump is the last resort
+      const dx0 = _d.x, dy0 = _d.y, dz0 = _d.z, hit = S.clamp(clearance(pitch, cam.yaw, want), 0.7, want); let d = hit;
+      for (const a of [0.12, 0.26, 0.42, 0.6]) for (const sd of [-1, 1]) { const cl = S.clamp(clearance(pitch, cam.yaw + a * sd, want), 0.7, want); if (cl < want) d = Math.min(d, S.lerp(cl, want, S.smooth(a / 0.68))); }
+      { const v = Math.hypot(p.vx || 0, p.vz || 0); if (v > 1) { const x0 = cam.pivot.x, z0 = cam.pivot.z; for (const t of [0.15, 0.32]) { cam.pivot.x = x0 + p.vx * t; cam.pivot.z = z0 + p.vz * t; if (S.world.blocked && S.world.blocked(cam.pivot.x, cam.pivot.z)) break; const cl = S.clamp(clearance(pitch, cam.yaw, want), 0.7, want); d = Math.min(d, S.lerp(cl, want, t * 1.6)); } cam.pivot.x = x0; cam.pivot.z = z0; } }   // and where she will be a moment from now
+      _d.set(dx0, dy0, dz0); ease('dist', d, d < cam.dist ? 0.2 : 0.7, dt); if (cam.dist > hit + 0.35) { cam.dist = Math.max(hit + 0.35, cam.dist - 14 * dt); cam.distV = Math.min(0, cam.distV); } if (cam.dist < 0.7) { cam.dist = 0.7; cam.distV = 0; }
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
-      const gy = S.world.height(_p.x, _p.z) + 0.5; if (_p.y < gy) _p.y = gy;
-      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2 * (1 - cam.aimK);
+      { const g0 = S.world.height(_p.x, _p.z), need = Math.max(0, g0 + 0.5 - _p.y); cam.gl = S.damp(cam.gl || 0, Math.min(need, 6), need > (cam.gl || 0) ? 14 : 4, dt); _p.y = Math.max(_p.y + cam.gl, g0 + 0.12); }   // over a rise in the ground, eased, not bumped
+      { const vp = pitch - 0.073, L = Math.max(3, cam.dist), cv = Math.cos(vp) * L; _l.set(_p.x + Math.sin(cam.yaw) * cv, _p.y - Math.sin(vp) * L, _p.z + Math.cos(cam.yaw) * cv); }   // it looks along its own line, so coming in close never tips the view
       if (cam.aimK > 0.001) { const k = cam.aimK, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), sh = S.gfx.portrait ? 0.4 : 0.62;
-        _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; _l.x += (rx * sh + fx * 8) * k; _l.z += (rz * sh + fz * 8) * k; _l.y += (0.22 - Math.sin(cam.pitch) * 3) * k; }
-      if (!cam.lock && fight) { let nw = null, nd = 14; for (const w of S.actors.wolves) { if (w.dead || w.gone || !w.aggro) continue; const dd = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (dd < nd) { nd = dd; nw = w; } }
-        if (nw) { const k = 0.25 * cam.combatK; _l.x += (nw.pos.x - p.pos.x) * k; _l.z += (nw.pos.z - p.pos.z) * k; } }   // in a fight, the nearest wolf is kept in frame
-      if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
+        _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; const cq = Math.cos(cam.pitch) * 10; _l.x = S.lerp(_l.x, _p.x + fx * cq, k); _l.z = S.lerp(_l.z, _p.z + fz * cq, k); _l.y = S.lerp(_l.y, _p.y - Math.sin(cam.pitch) * 10, k); }   // the view goes exactly where she aims, up into a tree or down off a roof
+      { let sx = 0, sz = 0, sw = 0; if (!cam.lock && fight && !aiming) for (const w of S.actors.wolves) { if (w.dead || w.gone || !w.aggro) continue; const wx = w.pos.x - p.pos.x, wz = w.pos.z - p.pos.z, dd = Math.hypot(wx, wz); if (dd > 14) continue; const k = (1 - dd / 14) / (1 + dd * 0.3); sx += wx * k; sz += wz * k; sw += k; }
+        ease('focX', sw ? S.clamp(sx / sw * 0.16, -0.8, 0.8) : 0, 0.9, dt); ease('focZ', sw ? S.clamp(sz / sw * 0.16, -0.8, 0.8) : 0, 0.9, dt); _l.x += cam.focX * (1 - cam.aimK); _l.z += cam.focZ * (1 - cam.aimK); }   // in a fight it leans a little toward the middle of them, the near ones most, and never jumps from one to the next
+      if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)) * (1 - cam.aimK); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
       cam.punch = S.damp(cam.punch || 0, 0, 10, dt);
       setFov((cam.airK || 0) * 7 + (p.dashT > 0 ? 9 : 0) - cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, (S.gfx.portrait ? 60 : 46) - (p.state === 'bow' && p.draw >= 1 ? 5 : 0), cam.aimK));
     }
-    if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
+    if (cam.shakeAmt) { const t = (S.now || 0), a = cam.shakeAmt * 0.11; c.position.x += (Math.sin(t * 53) + Math.sin(t * 37 + 1)) * 0.5 * a; c.position.y += (Math.sin(t * 61 + 2) + Math.sin(t * 43)) * 0.5 * a; }   // a shudder, the same at any frame rate: never a scramble of random jumps
     if (cam.kx || cam.kz) { c.position.x += cam.kx; c.position.z += cam.kz; const f = Math.exp(-16 * dt); cam.kx *= f; cam.kz *= f; if (Math.abs(cam.kx) + Math.abs(cam.kz) < 1e-4) cam.kx = cam.kz = 0; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2));
       const tru = full && (p.fullT || 0) <= S.T.trueShot; if (tru !== b.contains('trueshot')) b.toggle('trueshot', tru);   // the moment for a true shot
@@ -109,9 +121,9 @@
     else reticle.visible = false;
     // the key light and its shadows follow her round the world
     const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; G.key.position.set(p.pos.x + ko[0], p.pos.y + ko[1], p.pos.z + ko[2]); G.key.target.position.copy(p.pos);
-    G.sky.position.copy(c.position);
+    G.sky.position.copy(c.position); if (cam.mode === 'follow') { c.updateMatrixWorld(); G.fadeP.value.set(p.pos.x, p.pos.y + 1.1, p.pos.z).applyMatrix4(c.matrixWorldInverse); } else G.fadeP.value.set(0, 0, 0);
   };
-  function setFov(f) { const c = S.gfx.camera; if (Math.abs(c.fov - f) > 0.05) { c.fov = S.lerp(c.fov, f, 0.25); c.updateProjectionMatrix(); } }
+  function setFov(f) { const c = S.gfx.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = S.damp(c.fov, f, 9, 1 / 60 * Math.min(3, (S.dtCam || 1 / 60) * 60)); c.updateProjectionMatrix(); } }
 
   // ---- staged shots, for the story's big moments only
   cam.cine = function (pos, look, fov, fn) { cam.mode = 'cine'; cam.shot = { pos: pos.clone(), look: look.clone(), fov: fov || 42, t: 0, fn: fn || null }; S.gfx.camera.fov = cam.shot.fov; S.gfx.camera.updateProjectionMatrix(); };

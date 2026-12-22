@@ -135,14 +135,15 @@
     if (W.inStar(x) && x < 700 && S.story.step === 'hub') { const lx = x - S.star.SX; if (S.low.open && lx > 12.6 && lx < 124 && z < -27 && z > -104) return lx < 24 && (z > -38.7 || z < -44);   /* the Low Town is open air; only its lane has walls */ return Math.abs(lx) > 12.6 || z > 51.4 || z < -43.6; }   // the city between parts: the street's own edges
     return false;
   };
-  W.ray = function (x, y, z, dx, dy, dz, max) {
+  // `eye`: asked for the camera, which goes through trees, posts and other thin round things (they thin out for it)
+  W.ray = function (x, y, z, dx, dy, dz, max, eye) {
     const list = W.nearList || W.colliders;
     for (let t = 0.3; t < max; t += 0.25) {
       const px = x + dx * t, py = y + dy * t, pz = z + dz * t;
       if (py < W.height(px, pz) + 0.25) return t;
       if (W.camWall(px, py, pz)) return t;
       for (const c of list) {
-        if (c.off || c.noCam) continue;
+        if (c.off || c.noCam || (eye && !c.box && (c.camR || c.r < 1.0))) continue;
         if (c.box) { if (c.y0 == null) c.y0 = W.height(c.x, c.z) > -5 ? W.height(c.x, c.z) : 0; if (py > c.y0 + c.h) continue;   /* its height from the ground it stands on (the Lamp Road climbs 8 m) */ const cs = Math.cos(c.rot), sn = Math.sin(c.rot), lx = (px - c.x) * cs - (pz - c.z) * sn, lz = (px - c.x) * sn + (pz - c.z) * cs; if (Math.abs(lx) < c.hw && Math.abs(lz) < c.hd) return t; continue; }
         const dd = Math.hypot(px - c.x, pz - c.z);
         if (c.camR) {   // a pine: its trunk low down, then the cone of its boughs narrowing to the top
@@ -247,7 +248,7 @@
       const trunk = S.gfx.mesh(new THREE.CylinderGeometry(0.16, 0.42, L, 9), '#8a7466', { inkW: 1.2 }); trunk.position.y = L / 2; tree.add(trunk);
       for (let i = 0; i < 7; i++) { const y = 2.6 + i * 0.95, br = S.gfx.mesh(new THREE.CylinderGeometry(0.03, 0.07, 1.6 - i * 0.12, 5), '#7a6456'); br.position.set(0, y, 0); br.rotation.set(0, i * 2.2, 1.05 + (i % 2) * 0.2); br.translateY(0.7); tree.add(br); }
       const snow = S.gfx.mesh(new THREE.CylinderGeometry(0.1, 0.3, L * 0.7, 7, 1, true, -1.2, 2.4), '#f4f6ff', { ink: false }); snow.position.set(-0.08, L * 0.55, 0); tree.add(snow);
-      W.circle(bx, bz, 0.55, 3);
+      W.circle(bx, bz, 0.55, 1.2);   /* only its foot: it leans away above that, and the knot hangs where a straight trunk would be */
       const stake = S.gfx.mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.3, 6), '#4a4a58'); stake.position.set(bx - 3.6, W.height(bx - 3.6, bz) + 0.5, bz); scene.add(stake); W.circle(bx - 3.6, bz, 0.25, 1);
       const rope = S.gfx.mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 5), '#c8b48a', { ink: false }); scene.add(rope);
       const knot = new THREE.Group(); scene.add(knot);
@@ -352,7 +353,7 @@
     // soft round flakes in three sizes: near ones larger and blurrier, so the snow has depth
     const sz = new Float32Array(n); for (let i = 0; i < n; i++) sz[i] = [0.07, 0.11, 0.18][i % 3] * (0.8 + Math.random() * 0.4); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { op: { value: 0.9 } },
-      vertexShader: 'attribute float sz; varying float vB; varying float vN; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vB = clamp(1.0 - d / 6.0, 0.0, 1.0); vN = smoothstep(0.5, 1.6, d); gl_PointSize = min(sz * 520.0 / max(d, 0.3) * (1.0 + vB * 0.8), 34.0); }',   /* a flake right at the lens fades away rather than filling the view */
+      vertexShader: 'attribute float sz; varying float vB; varying float vN; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vB = clamp(1.0 - d / 6.0, 0.0, 1.0); vN = smoothstep(1.8, 5.0, d); gl_PointSize = min(sz * 520.0 / max(d, 0.3) * (1.0 + vB * 0.5), 13.0); }',   /* a flake right at the lens fades away rather than filling the view */
       fragmentShader: 'uniform float op; varying float vB; varying float vN; void main(){ float r = length(gl_PointCoord - 0.5); float a = (1.0 - smoothstep(mix(0.42, 0.12, vB), 0.5, r)) * vN; if (a <= 0.01) discard; gl_FragColor = vec4(1.0, 1.0, 1.0, a * op * mix(1.0, 0.5, vB)); }' });
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
   }

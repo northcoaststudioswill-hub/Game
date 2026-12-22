@@ -435,7 +435,7 @@
   function loose(p) {
     const J = p.fig.J, full = p.draw >= 1, tru = full && (p.fullT || 0) <= S.T.trueShot, spF = S.T.arrowSpeed, sp0 = spF * (0.55 + p.draw * 0.45);
     S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38; p.lastLoose = p.t;   /* the follow-through */
-    S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12); S.input.rumble(0.15 + p.draw * 0.3, 60 + p.draw * 40);   // the string snaps forward; the camera and the hands feel it
+    S.cam.punch = 0.2 + p.draw * 0.3; S.input.rumble(0.15 + p.draw * 0.3, 60 + p.draw * 40);   // the string snaps forward; the camera and the hands feel it
     // it leaves from where it lay: on the string at her cheek, across the rest of the bow
     const from = J.nocked && J.nocked.visible ? v3().setFromMatrixPosition(J.nocked.matrixWorld) : v3(p.pos.x + Math.sin(p.yaw) * 0.3 - Math.cos(p.yaw) * 0.08, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.08);
     let tg = p.snap || S.cam.lock, to; p.snap = null;
@@ -452,7 +452,7 @@
     for (let i = 0; i < 3; i++) { to.y = ty + 0.5 * gv * tf * (tf + 1 / 60); tf = Math.min(to.distanceTo(from), 35) / sp; }
     const dir = to.sub(from).normalize();
     p.nockT = S.T.nock; p.draw = 0;   // the string is empty; the next arrow from the quiver before she can draw again
-    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight; past the middle distance it falls, so aim a touch high. {attack} looses while you keep aiming. Loose just as the reticle flares gold and it bites deeper.', 7500), 900); }
+    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; const say = () => S.story.busy || S.cam.mode !== 'follow' ? setTimeout(say, 700) : S.ui.tip('A full draw flies truest. Let go just as the reticle flares gold, and it bites deeper.', 5500); setTimeout(say, 1500); }   // once the moment it was loosed for is over, never across a scene
     const g = S.props.arrow(), pos = from.clone().addScaledVector(dir, 0.45); g.position.copy(pos); g.lookAt(pos.clone().add(dir)); S.gfx.scene.add(g);
     const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos, pos, pos, pos, pos, pos]), new THREE.LineBasicMaterial({ color: full ? (S.flags.silver ? '#e8f0ff' : '#fff0c0') : '#ffffff', transparent: true, opacity: full ? 0.55 : 0.28, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     trail.frustumCulled = false; S.gfx.scene.add(trail);
