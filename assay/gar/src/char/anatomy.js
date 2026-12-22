@@ -11,6 +11,7 @@ const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 export function bodySculpt(def, J) {
   const H = def.height, u = H / 1.86, b = def.build;
   const mus = b.muscle ?? 1, ch = b.chest ?? 1, wa = b.waist ?? 1, hp = b.hipW ?? 1, dep = b.depth ?? 1;
+  const plain = def.gear?.plate === false;
   const S = new Sculpt();
   const T = (bone, region = 'cloth') => ({ bone, region });
   const E = (c, r, rot) => ellipsoid(c, r.map(v => v * u), rot);
@@ -26,7 +27,7 @@ export function bodySculpt(def, J) {
     S.add(E(add3(P, [k * 0.058 * u, -0.07 * u, -0.054 * u]), [0.07, 0.082, 0.066]), 0.03, T('pelvis'));                       // gluteal
     S.add(E(add3(s1, [k * 0.088 * u * wa, -0.01 * u, 0.018 * u]), [0.04, 0.08, 0.062]), 0.04, T('spine1'));                       // oblique
     // trapezius slope from neck to shoulder
-    S.add(cone(add3(N, [k * 0.02 * u, -0.01 * u, -0.012 * u]), add3(J['upper' + (k < 0 ? 'R' : 'L')], [-k * 0.03 * u, 0.025 * u, -0.01 * u]), 0.044 * u, 0.038 * u), 0.03, T('chest'));
+    S.add(cone(add3(N, [k * 0.02 * u, -0.01 * u, -0.012 * u]), add3(J['upper' + (k < 0 ? 'R' : 'L')], [-k * (plain ? 0.022 : 0.03) * u, (plain ? 0.013 : 0.025) * u, -0.01 * u]), (plain ? 0.048 : 0.044) * u, 0.038 * u), 0.03, T('chest'));
   }
   // neck (skin)
   S.add(cone(add3(N, [0, -0.04 * u, -0.004 * u]), add3(J.head, [0, 0.03 * u, 0.004 * u]), 0.047 * u * (b.neckW ?? 1), 0.042 * u * (b.neckW ?? 1)), 0.03, T('neck', 'skin'));
@@ -35,8 +36,11 @@ export function bodySculpt(def, J) {
     const sh = J['upper' + s], el = J['fore' + s], wr = J['hand' + s];
     const dir = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]];
     // deltoid caps the shoulder joint
-    S.add(E(add3(sh, [k * 0.012 * u, 0.006 * u, 0.0]), [0.054 * mus, 0.06, 0.056 * mus], [0, 0, k * 30 * D2R]), 0.035, T('upper' + s));
-    S.add(cone(sh, el, 0.044 * u * mus, 0.034 * u), 0.03, T('upper' + s));
+    // (the arm is modelled held away from the side; let down, a full deltoid turns up and out into a padded shoulder,
+    // which plate hides and a shirt does not: in plain clothes it is smaller and sits under the joint)
+    if (plain) S.add(E(add3(sh, [-k * 0.002 * u, -0.008 * u, 0.0]), [0.041 * mus, 0.05, 0.046 * mus], [0, 0, k * 40 * D2R]), 0.035, T('upper' + s));
+    else S.add(E(add3(sh, [k * 0.012 * u, 0.006 * u, 0.0]), [0.054 * mus, 0.06, 0.056 * mus], [0, 0, k * 30 * D2R]), 0.035, T('upper' + s));
+    S.add(cone(sh, el, (plain ? 0.038 : 0.044) * u * mus, 0.034 * u), 0.03, T('upper' + s));
     S.add(E(lerp3(sh, el, 0.45), [0.036 * mus, 0.07, 0.038 * mus], [0, 0, k * 50 * D2R]), 0.03, T('upper' + s));           // biceps/triceps mass
     S.add(cone(el, wr, 0.038 * u * mus, 0.026 * u, { ax: [0, 0, 1], k: 0.82 }), 0.025, T('fore' + s));
     S.add(E(lerp3(el, wr, 0.22), [0.032 * mus, 0.06, 0.034], [0, 0, k * 50 * D2R]), 0.03, T('fore' + s));                  // forearm belly
@@ -117,6 +121,8 @@ export function headSculpt(def, J) {
   const g = (v, w) => Math.exp(-((v / w) ** 2));
   const bra = f.browAsym ?? 0, es = f.eyeSpacing ?? 1, ez = f.eyeSize ?? 1, ex = FACE.eyeX * es, bz = f.browDepth ?? 1;
   const mw = f.mouth ?? 1, my = yl(FACE.mouthY), lp = f.lips ?? 1;
+  // what the years take (age 0..1): the cheek falls in under its bone, the flesh gathers at the jaw, the eye sinks
+  const age = f.age ?? 0, gaunt = (f.gaunt ?? 0) + age * 0.7;
   const relief = (lx, ly) => {
     const ax = Math.abs(lx);
     // brow: a soft ridge arching over the eye, dying into the temple and the root of the nose
@@ -127,6 +133,10 @@ export function headSculpt(def, J) {
     // the cheek's fullness under the eye
     d += 0.0013 * ck * g(ax - 0.037, 0.02) * g(ly - yl(0.058), 0.016);
     // the mouth: a slight forward set, two shallow lips, the hollow above the chin
+    d -= 0.0034 * gaunt * g(ax - 0.044, 0.013) * g(ly - yl(0.036), 0.016);
+    d += 0.0016 * gaunt * g(ax - 0.045, 0.014) * g(ly - yl(0.067), 0.008);
+    d += 0.0022 * age * g(ax - 0.034, 0.011) * g(ly - yl(0.013), 0.010);
+    d -= 0.0012 * age * g(ax - ex, 0.016) * g(ly - (FACE.eyeY - 0.013), 0.006);
     d += 0.0014 * g(lx, 0.024) * g(ly - (my + 0.002), 0.016);
     d += 0.0015 * lp * g(lx, 0.0125 * mw) * g(ly - (my + 0.0036), 0.0032);
     d += 0.002 * lp * g(lx, 0.0105 * mw) * g(ly - (my - 0.0042), 0.0038);
@@ -150,7 +160,7 @@ export function headSculpt(def, J) {
   // where the lips are, for their tint: 0 skin, 1 lip
   const lipW = (lx, ly) => {
     const u = Math.abs(lx) / (0.0142 * mw); if (u >= 1) return 0;
-    const top = my + 0.0056 * Math.pow(1 - u * u, 0.75) - 0.0012 * g(lx, 0.0035), bot = my - 0.0074 * Math.pow(1 - Math.min(1, u * 1.18) ** 2, 0.8);
+    const lh = 0.45 + 0.55 * lp, top = my + 0.0056 * lh * Math.pow(1 - u * u, 0.75) - 0.0012 * g(lx, 0.0035), bot = my - 0.0074 * lh * Math.pow(1 - Math.min(1, u * 1.18) ** 2, 0.8);
     return sst(bot - 0.0012, bot + 0.0012, ly) * (1 - sst(top - 0.0012, top + 0.0012, ly));
   };
   // ears: close to the head, between the eye and nose lines
@@ -159,13 +169,15 @@ export function headSculpt(def, J) {
     S.sub(E([k * 0.0805 * nar, 0.07, -0.01], [0.004, 0.0125, 0.0078], [0.12, k * 0.3, 0]), 0.004);                  // concha
   }
   // nose: a low straight bridge that rises out of the face to a small tip; a clean plane under it
-  const nz = f.nose ?? 1, ny = yl(FACE.noseY), tipZ = 0.0975 + nz * 0.0055;
+  // (noseW: how broad across the tip and wings; hump: a bridge that stands out; both 'ours', to tell people apart)
+  const nz = f.nose ?? 1, nw = f.noseW ?? 1, ny = yl(FACE.noseY), tipZ = 0.0975 + nz * 0.0055 - (nw - 1) * 0.004;
   S.add(cone(P(0, 0.094, 0.081), P(0, ny + 0.005, tipZ - 0.004), 0.0044 * s, 0.0047 * s * nz, { ax: [1, 0, 0], k: 0.85 }), 0.015, T('skin'));
-  S.add(E([0, ny + 0.0005, tipZ], [0.0049 * nz, 0.0046 * nz, 0.005 * nz]), 0.008, T('skin'));
-  for (const k of [-1, 1]) S.add(E([k * 0.0054, ny - 0.0032, tipZ - 0.0078], [0.0037, 0.003, 0.0042]), 0.008, T('skin'));
+  S.add(E([0, ny + 0.0005, tipZ], [0.0049 * nz * nw, 0.0046 * nz, 0.005 * nz]), 0.008, T('skin'));
+  for (const k of [-1, 1]) S.add(E([k * 0.0054 * nw, ny - 0.0032, tipZ - 0.0078], [0.0037 * (0.4 + 0.6 * nw), 0.003, 0.0042]), 0.008, T('skin'));
+  if (f.hump) S.add(E([0, ny + 0.021, 0.0912 + 0.0028 * f.hump], [0.0042, 0.0085, 0.0042 + 0.0016 * f.hump]), 0.008, T('skin'));
   S.sub(E([0, ny - 0.0094, tipZ + 0.002], [0.0125, 0.0046, 0.0085]), 0.004);
   // neck: slimmer than the jaw, set back under the skull
-  S.add(cone(P(0, -0.08, -0.03), P(0, 0.05, -0.034), 0.044 * s * (def.build.neckW ?? 1), 0.038 * s * (def.build.neckW ?? 1)), 0.014, T('skin', 'neck'));
+  S.add(cone(P(0, def.gear?.plate === false ? -0.052 : -0.08, def.gear?.plate === false ? -0.036 : -0.03), P(0, 0.05, -0.034), 0.044 * s * (def.build.neckW ?? 1), 0.038 * s * (def.build.neckW ?? 1)), 0.014, T('skin', 'neck'));
   // the hair is its own sculpt and mesh (hair.js), so the hairline is a clean line on the skin
   return { S, s, P, yl, lipW };
 }

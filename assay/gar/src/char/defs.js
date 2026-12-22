@@ -59,16 +59,16 @@ export const CAPTAIN = { ...VANT, expressive: true, gear: { ...VANT.gear, cape: 
 
 // Lucan Aurel, Celestine's son: on the ridge at the Ford, watching. Gold cloak lined in blue, a circlet, finned pauldrons.
 export const LUCAN = {
-  name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',
+  name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',   // his look is canon (bible, v0.69): crown of five with a blue stone, gilt collar, blue tabard hemmed in gilt, gold cloak lined dark blue
   height: 1.88,
   build: { shoulders: 0.204, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.08, head: 1.1, torso: 1.0, leg: 1.04, arm: 1.0 },
   skin: '#e6c3a2', lip: '#b8806e',
   // the High Auditor's son: fine-boned, heavy-lidded, sure of the room
   face: { jaw: 0.95, chin: 1.04, cheek: 1.1, narrow: 0.96, faceLen: 1.02, eyeSize: 1.02, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 0.7, lidOpen: 0.56, nose: 0.98, mouth: 0.95, brow: 0.0006, browAsym: 0, browAngle: 0.2, browArch: 0.9, browThick: 0.95, smile: 0.3, lash: 1.2, iris: '#6f9fd8', irisSize: 0.54, browCol: '#a8802e' },
-  hair: { style: 'tail', color: '#e8c873', seed: 23, band: true, line: 0.1 },
-  palette: { plate: '#f3ecda', gilt: '#e0b452', cloth: '#d6a842', under: '#24345c', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#a77a42', steel: '#d8dcdf', accent: '#d6a842' },
+  hair: { style: 'tail', color: '#e8c873', seed: 23, line: 0.1, crown: { rays: 5, span: 1.15, stone: '#3f6fd0' } },
+  palette: { stone: '#2f62cc', plate: '#f3ecda', gilt: '#e0b452', cloth: '#2f55a6', under: '#24345c', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#a77a42', steel: '#d8dcdf', accent: '#d6a842' },
   gloved: true,
-  gear: { cuirass: {}, gorget: { high: 0.04 }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', flare: 1.5 } },
+  gear: { cuirass: { stone: true }, gorget: { high: 0.05, m: 'gilt' }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, sash: { len: 0.3, w: 0.075 }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', lining: '#1e2c58', flare: 1.5 } },
   move: { cadence: 0.9, stride: 1.0, stance: 1.0, guardHigh: 1.0, lean: 0, bounce: 0.5, anticipation: 1.0, recovery: 1.0, turn: 1.0, formal: 1.0, confidence: 1.0, nerves: 0 },
 };
 // Cadets watching from the tree line. Faces and names are not canon; they are the crowd.

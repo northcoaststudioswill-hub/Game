@@ -4,7 +4,7 @@
 // The locks are built as surfaces directly, not carved from a field, so every edge is crisp and
 // every one can be designed. Styles are recipes of rows, flow and length, not hand-placed spikes.
 import * as THREE from 'three';
-import { ellipsoid, smin, smax, mesh as surfaceNets, bakeAO } from '../core/sdf.js';
+import { ellipsoid, cone, smin, smax, mesh as surfaceNets, bakeAO } from '../core/sdf.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -64,7 +64,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     hlCache.set(key, ph - 0.02); return ph - 0.02;
   };
   const locks = [];
-  (STYLES[h.style] || STYLES.swept)(locks, { rand, h, def, hairline });
+  if (!h.hood) (STYLES[h.style] || STYLES.swept)(locks, { rand, h, def, hairline });
   const base = new THREE.Color(h.color), streak = new THREE.Color(h.streak || h.color);
   const pos = [], nrm = [], col = [], strand = [], along = [], ao = [], uv = [], idx = [];
   let capVerts = 0;
@@ -246,6 +246,32 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     }
     const sm = new THREE.MeshStandardMaterial({ color: S2.color || '#e8b4a4', roughness: 0.35 });
     tube(pts, 0.0012, sm, false, 'scar');
+  }
+  // an Assayer's hood (canon: a tall white hood with a gilt band and a stone; the senior one's has a small crown on it)
+  if (h.hood) {
+    const HD = h.hood === true ? {} : h.hood, E = (c, r) => ellipsoid(P(V(...c)), r.map(v => v * s)), hd = 0.0046 * s;
+    const skull = E([0, 0.112, -0.022], [0.099, 0.118, 0.126]), tall = cone(P(V(0, 0.16, -0.03)), P(V(0, 0.24, -0.058)), 0.096 * s, 0.079 * s);   // tall, and round at the top like a cowl: never a point
+    const cowl = cone(P(V(0, 0.04, -0.025)), P(V(0, -0.075, -0.028)), 0.094 * s, 0.112 * s), face2 = E([0, 0.052, 0.12], [0.064, 0.098, 0.1]);
+    const outer = (x, y, z) => {
+      const yl = (y - O[1]) / s, xl = (x - O[0]) / s, zl = (z - O[2]) / s, an = Math.atan2(xl, -zl);
+      return smin(smin(skull.d(x, y, z), tall.d(x, y, z), 0.05 * s), cowl.d(x, y, z), 0.04 * s) - s * 0.0022 * Math.sin(an * 9 + yl * 14) * (1 - ss((yl - 0.02) / 0.12));   // soft folds at the neck
+    };
+    const cut = (x, y, z) => Math.max(-face2.d(x, y, z), (O[1] - 0.068 * s) - y), T = 0.0155 * s;   // the thickness lies inward, where it is not seen
+    const lo = P(V(-0.14, -0.09, -0.17)), hi = P(V(0.14, 0.38, 0.14)), box = [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]];
+    const add = (fn, m, step, name) => {
+      const r = surfaceNets(fn, box, step), bg2 = new THREE.BufferGeometry(), n = r.pos.length / 3;
+      bg2.setAttribute('position', new THREE.BufferAttribute(r.pos, 3)); bg2.setAttribute('normal', new THREE.BufferAttribute(r.nrm, 3)); bg2.setIndex(new THREE.BufferAttribute(r.idx, 1));
+      bg2.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); bg2.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+      const o = new THREE.Mesh(bg2, m); o.name = name; group.add(o);
+    };
+    add((x, y, z) => smax(Math.abs(outer(x, y, z) + T / 2) - T / 2, cut(x, y, z), 0.003 * s), mat.cloth, hd, 'hood');
+    // its gilt: the edge about the face, the band across the brow and round, and a seam from it over the crown
+    const bandY = (z) => O[1] + 0.176 * s - (z - O[2]) * 0.16;
+    add((x, y, z) => { const o = outer(x, y, z); return Math.min(Math.max(Math.abs(o) - 0.0045 * s, Math.abs(face2.d(x, y, z) - 0.003 * s) - 0.0042 * s, (O[1] - 0.066 * s) - y), Math.max(Math.abs(o) - 0.0045 * s, Math.abs(y - bandY(z)) - 0.0075 * s),
+      Math.max(Math.abs(o) - 0.004 * s, Math.abs(x - O[0]) - 0.0052 * s, bandY(z) - y)); }, mat.gilt, 0.0034 * s, 'hoodGilt');
+    const at = (th, up = 0) => { let r = 0.05; for (; r < 0.2; r += 0.001) { const z = Math.cos(th) * r - 0.02, m = P(V(Math.sin(th) * r, 0, z)), y = bandY(m[2]) + up * s; if (outer(m[0], y, m[2]) > 0.001 * s) return V(Math.sin(th) * r, (y - O[1]) / s, z); } return V(0, 0.18, 0.1); };
+    if (HD.crown !== false) for (let i = 0; i < 7; i++) { const th = (i - 3) * 0.3, L = i === 3 ? 0.044 : i % 2 ? 0.032 : 0.024, c = new THREE.ConeGeometry(0.0062 * s, L * s, 4); c.translate(0, L * s / 2, 0); solid(c, mat.gilt, at(th, 0.005), null, 'hoodRay'); }
+    solid(new THREE.OctahedronGeometry(0.0095 * s, 1), new THREE.MeshStandardMaterial({ color: HD.stone || '#7a5ac8', roughness: 0.15, metalness: 0.1, emissive: HD.stone || '#7a5ac8', emissiveIntensity: 0.3 }), at(0).add(V(0, 0, 0.004)), null, 'hoodStone');
   }
   // a beard, close-cut (Brand): a skin of hair over the jaw and chin, up the cheeks to the ears, a moustache,
   // the mouth left clear. Sculpted from the head itself, so it fits whatever face it is put on.

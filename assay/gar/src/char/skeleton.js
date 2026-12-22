@@ -17,7 +17,9 @@ export function layout(def) {
   const sp1 = pelvisY + t, sp2 = sp1 + t, chest = sp2 + t * 1.15;
   const neck = chest + 0.088 * H * torso, head = neck + 0.042 * H * (b.neck ?? 1);
   const sw = (b.shoulders ?? 0.2) * H * 0.5 / 0.2 * 0.2; // half shoulder width
-  const shY = neck - 0.018 * H;
+  // out of harness a shoulder is a slope, not a shelf: set a little lower and closer in than the frame plate is hung on
+  const plain = def.gear?.plate === false, sw1 = plain ? sw * 0.94 : sw;
+  const shY = neck - (plain ? 0.04 : 0.018) * H;
   const aA = (def.aPose ?? 50) * D2R;
   const ua = 0.17 * H * arm, fa = 0.146 * H * arm, hand = 0.06 * H * (b.hand ?? 1);
   const hipX = (b.hips ?? 0.095) * H * 0.5;
@@ -32,7 +34,7 @@ export function layout(def) {
   J.jaw = [0, head + 0.004 * H, 0.012 * H];
   for (const [s, k] of [['R', -1], ['L', 1]]) {
     J['clav' + s] = [k * 0.014 * H, shY - 0.006 * H, 0.012 * H];
-    const sh = [k * sw, shY, -0.008 * H];
+    const sh = [k * sw1, shY, -0.008 * H];
     J['upper' + s] = sh;
     const dx = Math.sin(aA) * k, dy = -Math.cos(aA);
     const el = [sh[0] + dx * ua, sh[1] + dy * ua, sh[2] - 0.006 * H];

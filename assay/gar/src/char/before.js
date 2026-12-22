@@ -262,3 +262,26 @@ dress(CREW[3], { ...work, vest: { low: 0.04 } }, { trouser: '#403630', under: '#
 // the year). Nobody says so there. It is in the beard, the grey coming, and what his face does after (the look is OURS).
 export const WARDEN_BRAND = { ...WARDEN, canon: 'The Warden who struck Hollis. Look provisional.', skin: BRAND.skin, lip: BRAND.lip, face: { ...BRAND.face, browCol: '#4a4846' }, hair: { style: 'crop', color: '#5e5c5a', seed: 97, beard: true }, expressive: true, rest: 'stern' };
 BEFORE.wardenBrand = WARDEN_BRAND;
+
+// ---------------- the years, and a face of one's own
+// The Gilding is bought for this ("the Accredited live long": canon). Up there a woman of sixty-four has a girl's skin; below, the
+// furnace air is in every face by thirty. So the lines are drawn on the people of Cinderwell and the service, by age, and on
+// nobody Accredited: Celestine, Vale and the clerks have none. Ilse was struck off, and hers have begun. (Canon: who is old, who
+// is Accredited. The amounts, the noses, freckles and scars are OURS.)
+const own = (d, f) => { d.face = { ...d.face, ...f }; };
+own(KAEL_BEFORE, { freckles: 0.8 });                       // his and his brother's: gone with the rest of his face at the Table
+own(TAVI, { freckles: 1 });
+own(SEREN, { noseW: 1.12, lips: 1.25 });
+own(MARA, { age: 0.6, noseW: 1.06, hump: 0.7 });
+own(IVO, { freckles: 0.55, noseW: 1.2, hump: 0.9 });
+own(BRAND, { age: 0.65, hump: 1.7, noseW: 1.14, gaunt: 0.2, cut: [0.047, 0.118, 0.041, 0.093] });
+own(ORIN, { age: 1, noseW: 1.2, hump: 0.8, gaunt: 0.35 });
+own(ILSE, { age: 0.4, gaunt: 0.5, hump: 0.9, noseW: 0.94, lips: 0.8 });
+own(NELL, { age: 0.3, noseW: 1.38, lips: 1.4 });
+own(CELESTINE, { gaunt: 0.35, noseW: 0.92 }); own(VALE, { gaunt: 0.3, hump: 0.5, noseW: 0.95, lips: 0.85 });
+own(TALLYMAN, { age: 0.6, gaunt: 0.7, hump: 0.4 });
+own(WARDEN_BRAND, { age: 0.5, hump: 1.7, noseW: 1.14, cut: BRAND.face.cut });
+own(PORTER1, { noseW: 1.35, lips: 1.35, gaunt: 0.3 }); own(PORTER2, { age: 0.75, noseW: 1.3, hump: 0.6 });
+own(CLERK4, { noseW: 0.94, lips: 0.9, gaunt: 0.2 }); own(SABLE, { age: 0.28, noseW: 1.28, lips: 1.35 });
+own(KESTREL, { freckles: 0.9, noseW: 1.02 }); own(KESTREL_RING, { freckles: 0.9, noseW: 1.02 });
+own(VALVEHAND, { age: 0.55, noseW: 1.45, lips: 1.3, hump: 0.5 }); own(PLATES, { age: 0.45, noseW: 1.15, lips: 1.1 }); own(TRIMMER, { age: 1, hump: 1.2, gaunt: 0.4 });

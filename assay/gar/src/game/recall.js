@@ -97,11 +97,11 @@ export function posesFor(c) {
     lie: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
       // the arms laid along the sides, elbows down on the boards, palms flat by the thighs: let go, not held
       R: hand(us([-0.2, -0.5, -0.07]), [0.08, -1, -0.04], [0.1, 0, -1], [-0.3, 0, -1]), L: hand(us([0.2, -0.5, -0.07]), [-0.08, -1, -0.04], [-0.1, 0, -1], [0.3, 0, -1]), gripR: 0.38, gripL: 0.38,
-      fR: { p: [-0.11, 0.1, 0.42], yaw: -12, pitch: -66 }, fL: { p: [0.11, 0.1, 0.42], yaw: 12, pitch: -66 } },
+      fR: { p: [-0.11, 0.1, 0.42], yaw: -12, pitch: -66, knee: [-0.3, 4, 0] }, fL: { p: [0.11, 0.1, 0.42], yaw: 12, pitch: -66, knee: [0.3, 4, 0] } },
     // sick in bed (Tavi): on his back, the head turned a little, hands folded on his stomach
     rest: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-86, 0, 0], spine: [-2, 0, 0], neck: [6, 6, 0], head: [8, 14, 4],
       R: hand(us([-0.05, -0.3, 0.13]), [0.9, -0.3, 0.1], [0, 0, -1], [-0.8, 0, -0.6]), L: hand(us([0.06, -0.26, 0.15]), [-0.9, -0.2, 0.1], [0, 0, -1], [0.8, 0, -0.6]), gripR: 0.55, gripL: 0.5,
-      fR: { p: [-0.1, 0.1, 0.4], yaw: -14, pitch: -64 }, fL: { p: [0.12, 0.12, 0.38], yaw: 16, pitch: -62 } },
+      fR: { p: [-0.1, 0.1, 0.4], yaw: -14, pitch: -64, knee: [-0.3, 4, 0] }, fL: { p: [0.12, 0.12, 0.38], yaw: 16, pitch: -62, knee: [0.3, 4, 0] } },
     // at the anvil (the forge, OURS): Brand's hammer raised and come down, the right hand; the left on his knee
     hammerUp: { ...stand, hips: [0, -0.03, 0], spine: [16, -8, 0], neck: [4, 0, 0], head: [14, 0, 0], R: blade([-0.26, 0.08, 0.1], [0, 0.55, -0.85], [0, 0.85, 0.5], [-0.9, -0.3, -0.2]), gripR: 1,
       L: hand([0.18, -0.48, 0.2], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.6 },
@@ -272,7 +272,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     c.expr?.ready([c.def.rest || 'mask']);
     const P = posesFor(c); P.stand2 = ownStand(P.stand, id + '#', true); P.stand = ownStand(P.stand, id); Object.assign(P, handsFor(c, P.stand));
     // shoulders carried lower than the fighters' (OURS): people who work, at rest
-    { const d = /^(celestine|vale|warden)/.test(keyName) ? 5 : keyName === 'tavi' ? 7 : 10; for (const k in P) if (P[k]?.spine) P[k] = { ...P[k], clavR: [0, 0, d], clavL: [0, 0, -d] }; }
+    { const d = /^(celestine|vale|warden)/.test(keyName) ? 1 : keyName === 'tavi' ? 2 : 4; for (const k in P) if (P[k]?.spine) P[k] = { ...P[k], clavR: [0, 0, d], clavL: [0, 0, -d] }; }
     an.guard = P.stand; an.pose = P.stand;
     a = actors[id] = { id, key: keyName, c, an, P, pos: c.root.position, facing: 0, face: c.def.rest || 'mask', walkTo: null, speed: 1.2, lookAt: null, lift: 0, home: 'stand', eye: new THREE.Vector3() };
     return a;
@@ -382,6 +382,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   function pose(id, name, fade = 0.45) {
     const a = actors[id], P = a.P[name], free = /kneel|bowed|fold|lie|rest/.test(name);
     a.an.prev = a.an.pose; a.an.fade = 0; a.an.fadeDur = fade;
+    a.an.rig.flat = !!P.lieFlag;
     if (free) a.an.override = P; else { a.an.override = null; a.an.guard = P; }
     a.an.force = true; if (!free) a.an.replant();
   }

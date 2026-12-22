@@ -159,6 +159,8 @@ function* buildSteps(def, opts = {}) {
   mk('bronze', 'bronze', { color: pal.bronze || '#9c6a3a' });
   mk('steel', 'steel', { color: pal.steel || '#c9ccd0' });
   mk('accent', 'plate', { color: pal.accent || pal.cloth, clearcoat: 0.8, ccRough: 0.15, rough: 0.4 });
+  if (pal.stole) mk('stole', 'cloth', { color: pal.stole });
+  if (pal.stone) mat.stone = new THREE.MeshStandardMaterial({ color: pal.stone, roughness: 0.14, metalness: 0.1, emissive: pal.stone, emissiveIntensity: 0.22 });
   mk('hair', 'hair', { color: def.hair.color });
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });

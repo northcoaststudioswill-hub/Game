@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 
 const D2R = Math.PI / 180;
+const DROOP_R = [0, 0, 7], DROOP_L = [0, 0, -7];
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
@@ -98,6 +99,7 @@ export class Rig {
     ang(b.pelvis, P.hipRot);
     ang(b.spine1, P.spine, 'YXZ', 0.3); ang(b.spine2, P.spine, 'YXZ', 0.3); ang(b.chest, P.spine, 'YXZ', 0.4);
     ang(b.neck, P.neck); ang(b.head, P.head);
+    if (this.c.def?.gear?.plate === false) { ang(b.clavR, DROOP_R); ang(b.clavL, DROOP_L); }   /* out of harness the shoulders come down (skeleton.js) */
     ang(b.clavR, P.clavR); ang(b.clavL, P.clavL);
     root.updateMatrixWorld(true);
     const rq = root.getWorldQuaternion(new THREE.Quaternion());
@@ -105,7 +107,7 @@ export class Rig {
     for (const s of ['R', 'L']) {
       const F = P['f' + s]; if (!F) continue;
       const T = root.localToWorld(v3(F.p));
-      if (this.ground) T.y += this.ground(T.x, T.z) - root.position.y;
+      if (this.ground && !this.flat) T.y += this.ground(T.x, T.z) - root.position.y;   // (flat: lying on something, and the feet lie on it too, not on the floor through it)
       const yaw = (F.yaw || 0) * D2R;
       const pole = new THREE.Vector3(Math.sin(yaw) + (s === 'R' ? -0.05 : 0.05), 0, Math.cos(yaw)).applyQuaternion(rq);
       if (F.knee) pole.add(v3(F.knee).applyQuaternion(rq));

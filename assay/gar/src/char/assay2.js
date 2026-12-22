@@ -28,14 +28,14 @@ export const CORIN = { ...KAEL, name: 'Corin Ashby', canon: 'Corin Ashby, House 
   gear: { cuirass: { sun: false }, gorget: { high: 0.044 }, fauld: 2, pauldron: { size: 0.84, lames: 0 }, tassetLen: 0.24, belt: true, kit: ['book', 'keys', 'purse', 'pouch'],   /* buttoned to the chin, narrow in the shoulder, and everything he keeps count of hung on him */ sword: { len: 0.84, width: 0.022, guard: 0.15 } },   /* the slate and the keys to the stores (ours) */
   move: { ...KAEL.move, formal: 0.7, confidence: 0.4, nerves: 0.7, cadence: 1.1 } };
 
-export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the senior Assayer: ivory, a violet stole, a small crown. Look provisional.', provisional: true,
+export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the senior Assayer. Canon: a tall white hood with a gilt band and a stone and a small crown on it, gold eyes, ivory, a violet stole with tally marks. The harness is provisional.', provisional: true,
   height: 1.96, skin: '#ecdccc', lip: '#b89088',
   build: { ...VANT.build, shoulders: 0.21, chest: 1.04, waist: 0.96, muscle: 0.95, neckW: 1.0, head: 1.06 },
   face: { jaw: 1.02, chin: 1.06, cheek: 1.0, narrow: 0.96, faceLen: 1.06, eyeSize: 0.9, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 1.0, lidOpen: 0.44, nose: 1.14, mouth: 0.9, brow: 0.0004, browAsym: 0, browAngle: 1.0, browArch: 0.8, browThick: 1.15, smile: 0.2, iris: '#e8c25a', irisSize: 0.5, browCol: '#8a7a62' },
-  hair: { style: 'crop', color: '#e8e4dc', crown: true, seed: 83, line: 0.06 },
-  palette: { plate: '#fbf8f0', gilt: '#e8c25a', cloth: '#f4f0e6', under: '#e6dfd0', leather: '#cfc2a8', glove: '#b8a47a', boot: '#d8cfbe', bronze: '#c09a50', steel: '#e4e6e8', accent: '#7a5ac8' },
-  gear: { cuirass: { sun: false }, gorget: { high: 0.05 }, fauld: 2, fauldMat: 'cloth', pauldron: { size: 1.2, lames: 2, mat: 'accent' }, tassetLen: 0.4,
-    sword: { len: 0.98, width: 0.03, guard: 0.1, guardMat: 'gilt', gripMat: 'cloth', halberd: true, butt: 0.5 }, tabard: { len: 0.5, w: 0.1 },
+  hair: { style: 'crop', color: '#e8e4dc', hood: { stone: '#7a5ac8' }, seed: 83, line: 0.06 },
+  palette: { plate: '#fbf8f0', gilt: '#e8c25a', cloth: '#f4f0e6', under: '#e6dfd0', leather: '#cfc2a8', glove: '#b8a47a', boot: '#d8cfbe', bronze: '#c09a50', steel: '#e4e6e8', accent: '#7a5ac8', stole: '#6a48b8' },
+  gear: { cuirass: { sun: false }, gorget: { high: 0.02 }, fauld: 2, fauldMat: 'cloth', pauldron: { size: 1.2, lames: 2, mat: 'accent' }, tassetLen: 0.4,
+    sword: { len: 0.98, width: 0.03, guard: 0.1, guardMat: 'gilt', gripMat: 'cloth', halberd: true, butt: 0.5 }, tabard: false, stole: { len: 0.16 },
     cape: { w: 0.38, len: 1.0, color: '#f6f2e8', hem: '#e8c25a', lining: '#e8e0d0', flare: 1.4 } },
   move: { ...VANT.move, cadence: 0.85, formal: 1, confidence: 1, nerves: 0, bounce: 0.3, stance: 1.05 } };
 
@@ -44,7 +44,7 @@ export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the se
 export const BLADE = { ...WARDEN, name: "The Auditor's Blade", canon: "The Auditor's Blade, her own champion: thirty years behind her chair. Look provisional.", provisional: true,
   height: 1.97, skin: '#d8b496', lip: '#a87a6a',
   build: { ...WARDEN.build, shoulders: 0.205, chest: 1.02, waist: 0.98, muscle: 0.9, neckW: 1.02, head: 1.04 },
-  face: { ...WARDEN.face, jaw: 1.06, chin: 1.04, cheek: 0.94, faceLen: 1.06, eyeSize: 0.88, lidOpen: 0.4, eyeSharp: 1.0, nose: 1.1, mouth: 0.86, smile: -0.25, browAngle: 0.8, browThick: 1.0, iris: '#7a7a72', browCol: '#a8a49c' },
+  face: { ...WARDEN.face, jaw: 1.06, chin: 1.04, cheek: 0.94, faceLen: 1.06, eyeSize: 0.88, lidOpen: 0.4, eyeSharp: 1.0, nose: 1.1, mouth: 0.86, smile: -0.25, browAngle: 0.8, browThick: 1.0, iris: '#7a7a72', browCol: '#a8a49c', age: 0.35, gaunt: 0.5, hump: 1, cut: [-0.052, 0.07, -0.036, 0.046] },
   hair: { style: 'crop', color: '#a8a49c', seed: 113, line: 0.04 },
   palette: { plate: '#ece6d8', gilt: '#d4b060', cloth: '#e6dcc4', under: '#cfc4ac', leather: '#8a7454', glove: '#6a5a44', boot: '#5a4c3c', bronze: '#b08a48', steel: '#d4d6d8', accent: '#d4b060' },
   gear: { cuirass: { sun: true }, gorget: { high: 0.06 }, fauld: 2, pauldron: { size: 1.1, lames: 2, mat: 'accent' }, tassetLen: 0.38,
@@ -81,8 +81,8 @@ export const OSWIN = { ...KAEL, name: 'Oswin Hale', canon: 'Oswin Hale, House Vi
 export const THORNE = { ...KAEL, name: 'Cassel Thorne', canon: 'Cassel Thorne, House Violet, elected captain on the lift. Look provisional.', provisional: true, expressive: false, smudge: null,
   height: 1.83, skin: '#ecd0b6', lip: '#bc8a7c',
   build: { ...KAEL.build, shoulders: 0.2, chest: 1.0, waist: 0.9, hipW: 0.94, muscle: 0.92, neckW: 0.96, neck: 1.08, head: 1.06, hand: 1.0 },
-  face: { jaw: 0.98, chin: 1.12, cheek: 1.06, narrow: 0.97, faceLen: 1.04, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: 3, eyeSharp: 0.7, lidOpen: 0.5, nose: 1.1, mouth: 0.9, brow: 0.0008, browAsym: 0, browAngle: 0.9, browArch: 1.1, browThick: 0.9, smile: 0.2, lash: 1.0, iris: '#7a9ac0', irisSize: 0.5, browCol: '#8a6a3a' },
-  hair: { style: 'tail', color: '#d8c090', seed: 139, line: 0.1 },   /* long and tied back, a paler gold than Kael's, who is the other fair head in the camp */
+  face: { jaw: 0.98, chin: 1.12, cheek: 1.06, narrow: 0.97, faceLen: 1.04, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: 3, eyeSharp: 0.7, lidOpen: 0.5, nose: 1.1, mouth: 0.9, brow: 0.0008, browAsym: 0, browAngle: 0.9, browArch: 1.1, browThick: 0.9, smile: 0.2, lash: 1.0, iris: '#7a9ac0', irisSize: 0.5, browCol: '#54432f' },
+  hair: { style: 'tail', color: '#8a7660', seed: 139, line: 0.1 },   /* long and tied back, ash brown: the gold heads are Kael's and Lucan's, and nobody should be taken for either (ours) */
   palette: { ...VPAL, plate: '#ece0c4', gilt: '#e0b452', cloth: '#6a46b4', accent: '#e0b452', leather: '#4a3424', boot: '#2a1e18' },
   gear: { cuirass: { sun: false }, gorget: { high: 0.04 }, fauld: 3, pauldron: { size: 1.1, lames: 2, mat: 'accent' }, tassetLen: 0.32, belt: true, sash: { len: 0.24, w: 0.06 },
     cape: { w: 0.36, len: 0.86, color: '#6a46b4', hem: '#e0b452', lining: '#2c2058' },   /* "He takes off his cloak and folds it." */
@@ -112,3 +112,14 @@ export const WARDEN_POST = { ...WARDEN, name: 'A Warden', gear: { ...WARDEN.gear
 export const KESTREL_STACK = { ...KESTREL, name: 'The apprentice', canon: 'Kestrel Dray as an apprentice at the vent stack, night twenty-five. Grey coat, no House. Look provisional.',
   palette: { ...KESTREL.palette, cloth: '#8a8d92', coat: '#8a8d92', under: '#8a8d92', trouser: '#3c4048', mantle: '#6c7078', scarf: '#c8a24a' },
   gear: { plate: false, belt: true, trousers: {}, boots: {}, sleeves: { m: 'coat', from: -0.1 }, cuffs: true, robe: { len: 0.3, open: 0.12, buttons: 4, arm: 0.06, trim: false }, scarf: true, kit: ['tools', 'book', 'keys'] } };   /* a working coat, the cuffs turned back off the hands, a lamp-yellow scarf against the river */
+
+// Told apart feature by feature (OURS): noses, lips and cheeks that belong to one person each. The heirs are nineteen and
+// unmarked: no lines on any of them, which is the point of an heir.
+const own = (d, f) => { d.face = { ...d.face, ...f }; };
+own(CORIN, { noseW: 0.94, gaunt: 0.35, lips: 0.8, browThick: 0.8 });
+own(OSWIN, { noseW: 1.25, lips: 1.15, freckles: 0.7, cheek: 1.12 });
+own(PETRA, { noseW: 0.94, hump: 0.6, lips: 0.85, chin: 1.08 });
+own(THORNE, { hump: 1.3, noseW: 0.92, gaunt: 0.4, lips: 0.8, chin: 1.14 });
+own(MERROW, { noseW: 1.05, lips: 1.2, gaunt: 0.25 });
+own(ANSA, { gaunt: 0.4, hump: 0.7, lips: 0.95 }); own(ORIA, { gaunt: 0, hump: 0.7, lips: 1.1 });
+own(VOSS, { gaunt: 0.9, hump: 1.6, lips: 0.6 });

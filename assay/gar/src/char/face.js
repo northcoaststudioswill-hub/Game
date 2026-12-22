@@ -165,15 +165,46 @@ export function faceTextures(def, yl = (y) => y, x = {}) {
       cg.addColorStop(0, shadeS(0.7)); cg.addColorStop(1, shadeS(0)); g.fillStyle = cg; g.fillRect(ccx - r, ccy - r, 2 * r, 2 * r);
     }
   }
+  // the years, drawn: a few lines where a face folds, and no more (age 0..1)
+  if (f.age) {
+    const A = f.age, ln = (pts, a, w) => { const n = pts.length - 1; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; g.beginPath(); g.moveTo(X(pts[i][0]), Y(pts[i][1])); g.lineTo(X(pts[i + 1][0]), Y(pts[i + 1][1])); g.strokeStyle = shadeS(a); g.lineWidth = px(w * (0.25 + 0.75 * Math.sin(Math.PI * t))); g.stroke(); } };
+    const curve = (a, c, b, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, m = 1 - t; return [m * m * a[0] + 2 * m * t * c[0] + t * t * b[0], m * m * a[1] + 2 * m * t * c[1] + t * t * b[1]]; });
+    g.lineCap = 'round';
+    for (const k of [-1, 1]) {
+      const e = eyeShape({ ...def.face, lidOpen: open0 }, k, yl), my = yl(FACE.mouthY), ny = yl(FACE.noseY), mw = 0.0168 * (f.mouth ?? 1);
+      // from the wing of the nose past the corner of the mouth
+      ln(curve([k * 0.0115, ny - 0.001], [k * 0.021, ny - 0.009], [k * (mw + 0.0065), my - 0.003 - 0.004 * A]), 0.3 + 0.35 * A, 0.0013);
+      // under the eye: the pouch, and a second line when he is old
+      ln(curve(e.at(-0.75, -1.0), e.at(0.05, -2.0), e.at(0.85, -1.05)), 0.22 + 0.36 * A, 0.001);
+      if (A > 0.6) ln(curve(e.at(-0.3, -1.75), e.at(0.3, -2.5), e.at(1.0, -1.6)), 0.3 * A, 0.0008);
+      // the corner of the eye, from squinting at gauges
+      const cr = A > 0.6 ? 3 : 2;
+      for (let i = 0; i < cr; i++) { const d = (i - (cr - 1) / 2), p = e.at(1.38, 0.1 + d * 0.5), q = e.at(1.86, 0.0 + d * 1.15); ln(curve(p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.0008], q, 8), 0.24 + 0.3 * A, 0.0008); }
+      // the corner of the mouth, let down a little
+      if (A > 0.4) ln(curve([k * (mw + 0.001), my - 0.0015], [k * (mw + 0.0035), my - 0.006], [k * (mw + 0.0022), my - 0.0105], 8), 0.36 * A, 0.0009);
+    }
+    // the brow: one line, then two, then three
+    for (let i = 0; i < Math.ceil(A * 3); i++) { const y = 0.1172 + i * 0.0046, w = 0.026 - i * 0.004, dx = (i % 2 ? 1 : -1) * 0.003; ln(curve([-w + dx, y - 0.0012], [dx, y + 0.0016], [w + dx, y - 0.0012], 18), 0.2 + 0.24 * A, 0.0009); }
+  }
+  // freckles: over the nose and the tops of the cheeks, the same ones every time
+  if (f.freckles) {
+    let r = 7919 + (def.hair.seed || 1) * 31; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, fc = cs(skin.clone().multiply(new THREE.Color(0.66, 0.42, 0.3)));
+    for (let i = 0; i < 64; i++) {
+      const u = (rnd() + rnd() + rnd()) / 1.5 - 1, x1 = u * 0.05, y1 = yl(0.0635 - Math.abs(u) * 0.003 + (rnd() + rnd() - 1) * 0.0125), s1 = 0.0006 + rnd() * 0.0008;
+      g.beginPath(); g.ellipse(X(x1), Y(y1), px(s1), px(s1 * 0.85), 0, 0, 7); g.fillStyle = css(fc, (0.42 + 0.45 * rnd()) * f.freckles); g.fill();
+    }
+  }
+  // an old cut, healed pale: [x0, y0, x1, y1] on the face
+  if (f.cut) { const [a, b, c, d] = f.cut, pale = cs(skin.clone().lerp(new THREE.Color('#f4d8c8'), 0.55)); g.lineCap = 'round'; path(g, [[a, yl(b)], [(a + c) / 2 + 0.0008, (yl(b) + yl(d)) / 2], [c, yl(d)]], false); g.strokeStyle = shadeS(0.4); g.lineWidth = px(0.002); g.stroke(); g.strokeStyle = css(pale, 0.95); g.lineWidth = px(0.0012); g.stroke(); }
   // under the tip of the nose: one short drawn shadow, which is all an anime nose needs from the front
   {
-    const ny = yl(FACE.noseY) - 0.0072, w = 0.0062 * (f.nose ?? 1), pts = [];
+    const ny = yl(FACE.noseY) - 0.0072, w = 0.0062 * (f.nose ?? 1) * (f.noseW ?? 1), pts = [];
     for (let i = 0; i <= 16; i++) { const u = -1 + 2 * i / 16; pts.push([u * w, ny - 0.0011 * (1 - u * u)]); }
     g.lineCap = 'round'; path(g, pts, false); g.strokeStyle = shadeS(0.5); g.lineWidth = px(0.0011); g.stroke();
   }
   // the nostrils: two small soft marks under the tip
   for (const k of [-1, 1]) {
-    const nx = X(k * 0.0046), ny = Y(yl(FACE.noseY) - 0.0062), r = px(0.0026), ng = g.createRadialGradient(nx, ny, 0, nx, ny, r);
+    const nx = X(k * 0.0046 * (f.noseW ?? 1)), ny = Y(yl(FACE.noseY) - 0.0062), r = px(0.0026), ng = g.createRadialGradient(nx, ny, 0, nx, ny, r);
     ng.addColorStop(0, shadeS(0.75)); ng.addColorStop(1, shadeS(0)); g.save(); g.translate(nx, ny); g.scale(1, 0.6); g.translate(-nx, -ny); g.fillStyle = ng; g.fillRect(nx - r, ny - r, 2 * r, 2 * r); g.restore();
   }
   const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

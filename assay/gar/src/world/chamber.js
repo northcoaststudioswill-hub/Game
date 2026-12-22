@@ -58,7 +58,7 @@ function assayer(stole, seed) {
   const g = new THREE.Group();
   const robe = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.34, 0], [0.3, 0.3], [0.24, 0.8], [0.22, 1.2], [0.26, 1.38], [0.12, 1.46], [0.001, 1.47]].map(([x, y]) => new THREE.Vector2(x, y)), 14), M.robe); robe.position.y = 0.12; g.add(robe);
   const hem = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.016, 5, 20), M.gilt); hem.rotation.x = Math.PI / 2; hem.position.y = 0.14; g.add(hem);
-  const hood = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.15, 0.02], [0.16, 0.2], [0.11, 0.42], [0.001, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)), 12), M.robe); hood.position.y = 1.5; g.add(hood);
+  const hood = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.15, 0.02], [0.165, 0.2], [0.155, 0.34], [0.115, 0.44], [0.055, 0.49], [0.001, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 12), M.robe); hood.position.y = 1.5; g.add(hood);
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.014, 5, 16), M.gilt); band.rotation.x = Math.PI / 2; band.position.y = 1.72; g.add(band);
   const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), new THREE.MeshStandardMaterial({ color: stole, metalness: 0.3, roughness: 0.3 })); stone.position.set(0, 1.72, 0.16); g.add(stone);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), M.dark); shade.position.set(0, 1.6, 0.135); g.add(shade);
