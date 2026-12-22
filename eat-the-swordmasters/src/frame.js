@@ -19,6 +19,8 @@ export function clear(w, h, o = {}) {
     o.left ? (r.l = -1 + m) : (r.r = 1 - m);
   } else if (o.touch) r.b = -1 + py(30 + 175 * k);
   if (o.boss) o.touch ? (r.t = 1 - py(h > w ? 158 : 66)) : (r.b = -1 + py(h * 0.034 + 72));
+  // and nothing of what is being taught stands behind the words that teach it
+  if (o.tip) o.touch ? (h > w ? (r.t = 1 - py(196)) : (r.b = -1 + py(84))) : (r.b = -1 + py(h * 0.15 + 62));
   return r;
 }
 // is there a look-point from which all of these fit, from this far away? null if not
@@ -90,7 +92,7 @@ export class Frame {
     this.L = 15;
     this.lost = []; // attackers who could not be fitted in this time
   }
-  // o: { w, h, touch, left, size, boss }
+  // o: { w, h, touch, left, size, boss, tip }
   update(sim, dt, o) {
     const p = sim.p,
       asp = o.w / o.h,

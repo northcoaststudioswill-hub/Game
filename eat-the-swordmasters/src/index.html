@@ -69,6 +69,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 @media(prefers-reduced-motion:reduce){.pick{animation:none}#maw i{transition:none!important}}
 @media(max-width:760px) and (orientation:portrait){body[data-dev=touch] #sh-chip{max-width:calc(100vw - 142px);text-align:left}body[data-dev=touch] #sh-chip em{margin:0}}
 @media(max-width:760px){.big .d{font-size:clamp(24px,7.2vw,44px)}#choice .big{padding:16px 14px 18px 18px}}
+/* ---- the lesson ---- */
+#tip::after{content:'';position:absolute;left:0;bottom:-8px;height:8px;width:100%;background:linear-gradient(var(--gold) 0 0) 0 0/calc(100%*var(--n,0)) 100% no-repeat var(--ink)}#tip.done{background:var(--gold)}#tip.done::after{background:#fff}body[data-tut] #tech{visibility:hidden}body[data-tut="6"] #tech{visibility:visible}
+@media(orientation:portrait){body[data-dev=touch] #tip{top:108px;flex-direction:row;width:94vw;text-align:left;font-size:18px}body[data-dev=touch] #tip b{min-width:92px;padding:10px 12px}body[data-dev=touch] #tip span{padding:10px 14px}}@media(orientation:landscape) and (max-height:480px){body[data-dev=touch] #tip{top:auto;bottom:18px;left:36%;font-size:17px;max-width:58vw}body[data-dev=touch] #tip b,body[data-dev=touch] #tip span{padding:8px 13px}}
+body[data-tut="0"] .tb,body[data-tut="1"] :is(#t-gd,#t-da,#t-te),body[data-tut="2"] :is(#t-da,#t-te),body[data-tut="3"] #t-te,body[data-tut="4"] #t-te,body[data-tut="5"] #t-te{visibility:hidden}body[data-tut="1"] #t-atk,body[data-tut="2"] #t-gd,body[data-tut="3"] #t-da,body[data-tut="4"] #t-atk,body[data-tut="5"] #t-atk,body[data-tut="6"] #t-te{background:var(--gold);opacity:1}
+/* ---- names go over the fight, not on you; under a master's feet if there is one ---- */
+#ban{bottom:auto;top:13%}#ban.low{top:auto;bottom:17%}
 /* ---- lines written out as they are said ---- */
 .unsaid{opacity:0!important}#mi-l p{opacity:1;animation:none}#mi-l p.unsaid{transform:translateX(-14px)}#mi-l p{transition:transform .16s}#talk-b:has(.unsaid:not(:empty)) #talk-go{opacity:.3;animation:none}
 /* ---- payoff.js: the cut picture, the chain, the seal ---- */
@@ -99,5 +105,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 <section class="panel" id="ending"><div class="sheet"><h2 id="en-t"></h2><p id="en-s"></p><button class="btn" id="b-end" data-first>Back to the water</button></div></section>
 <section class="panel" id="talk"><div id="talk-b"><div class="d" id="talk-n"></div><p id="talk-t"></p><div id="talk-o"></div><i id="talk-go"></i><i id="talk-i"></i></div></section>
 <section class="panel" id="shask"><div class="in"><h2>You were half way up</h2><div id="sa-o"></div></div></section>
-<section class="panel" id="shmenu"><div class="sheet"><h2>No hurry</h2><div class="row"><button class="btn" id="sm-back" data-first>Stay</button><button class="btn alt" id="sm-bl">Swords</button><button class="btn alt" id="sm-la">Larder</button><button class="btn alt" id="sm-op">Options</button><button class="btn alt" id="sm-ti">Title</button></div></div></section><div id="maw"><i></i><i></i></div><div id="wipe"></div>
+<section class="panel" id="shmenu"><div class="sheet"><h2>No hurry</h2><div class="row"><button class="btn" id="sm-back" data-first>Stay</button><button class="btn alt" id="sm-bl">Swords</button><button class="btn alt" id="sm-la">Larder</button><button class="btn alt" id="sm-op">Options</button><button class="btn alt" id="sm-le">First lesson</button><button class="btn alt" id="sm-ti">Title</button></div></div></section><div id="maw"><i></i><i></i></div><div id="wipe"></div>
 <!--APP--></body></html>

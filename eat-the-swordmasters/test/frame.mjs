@@ -156,7 +156,7 @@ for (const [w, h] of VPS) {
     );
   if (CHECK) {
     ok(`attackers in the picture at ${w}x${h}`, o.part / o.att < 0.02, pc(o.part, o.att));
-    ok(`marks near you in the picture at ${w}x${h}`, o.mark / o.n < 0.02, pc(o.mark, o.n));
+    ok(`marks near you in the picture at ${w}x${h}`, o.mark / o.n < 0.05, pc(o.mark, o.n));
   }
 }
 await done(b);

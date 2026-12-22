@@ -1080,7 +1080,7 @@ function reward() {
     );
   }
   if (deep && DEEP.every((m) => p.mut[m.id])) return nextWay();
-  tx($('rw-t'), deep ? 'Something deep' : 'Grow something');
+  tx($('rw-t'), deep ? 'Something deep' : D.get(led().deeds, 'hunt') ? 'Grow something' : 'Grow something, for this hunt');
   $('reward').classList.toggle('deep', deep);
   const pool = (deep ? DEEP : MUTATIONS)
     .filter((m) => !p.mut[m.id])
@@ -1450,13 +1450,25 @@ function title() {
 }
 
 // ---------------------------------------------------------------- tutorial
+// n: how much of it has been done, of how much. One new idea at a time, and nothing on the screen before it means anything
 const TUT = [
-  { t: () => 'Move', k: 'move', done: () => tut.n > 3 },
-  { t: () => 'Cut. Press again to chain three', k: 'atk', done: () => tut.hits >= 5 },
-  { t: () => 'Gold glint: parry as it lands', k: 'guard', done: () => tut.par >= 2 },
-  { t: () => 'Red cannot be parried: dash', k: 'dash', done: () => tut.dod >= 1 },
-  { t: () => 'Its stance is broken. Cut up close to eat it', k: 'atk', done: () => tut.ate },
-  { t: () => 'Spend a charge on an art', k: 'tech', done: () => tut.tech && !sim.enemies.length },
+  { t: () => 'Move', k: 'move', n: () => [tut.n, 3], done: () => tut.n > 3 },
+  { t: () => 'Cut. Press again to chain three', k: 'atk', n: () => [tut.hits, 5], done: () => tut.hits >= 5 },
+  { t: () => 'Gold glint: parry as it lands', k: 'guard', n: () => [tut.par, 2], done: () => tut.par >= 2 },
+  { t: () => 'Red cannot be parried: dash', k: 'dash', n: () => [tut.dod, 1], done: () => tut.dod >= 1 },
+  {
+    t: () => 'Cuts and parries fill its gold bar. Fill it',
+    k: 'atk',
+    n: () => [sim.enemies[0] ? sim.enemies[0].post : 1, sim.enemies[0] ? sim.enemies[0].postMax : 1],
+    done: () => sim.enemies.some((e) => e.st === 'broken'),
+  },
+  { t: () => 'Its stance is broken. Cut up close to eat it', k: 'atk', n: () => [tut.ate ? 1 : 0, 1], done: () => tut.ate },
+  {
+    t: () => 'You have a charge. Spend it on an art',
+    k: 'tech',
+    n: () => [tut.tech ? 1 : 0, 1],
+    done: () => tut.tech && !sim.enemies.length,
+  },
 ];
 function startTut() {
   cine = null;
@@ -1487,7 +1499,9 @@ const dummy = (steps, cool) => {
 };
 function tutNext() {
   tut.i++;
-  tut.t = 0;
+  tut.t = tut.ok = 0;
+  $('tip').classList.remove('done');
+  document.body.dataset.tut = tut.i;
   const p = sim.p;
   if (tut.i === 1) dummy(null);
   if (tut.i === 2) {
@@ -1496,14 +1510,18 @@ function tutNext() {
   }
   if (tut.i === 3) dummy([{ pre: 0.5, shape: { t: 'disc', r: 2.7 }, red: 1, dmg: 10, rec: 1 }]);
   if (tut.i === 4) {
-    sim.diff = DIFFS[run.diff];
-    const e = dummy(null);
-    e.postMax = 30;
-    e.hp = e.max = 60;
-    sim.brk(e);
-    e.hold = 1;
+    const e = dummy([{ ...ENEMIES.skit.strings[0].steps[0] }]);
+    e.postMax = 74;
+    e.hp = e.max = 1e5;
   }
   if (tut.i === 5) {
+    sim.diff = DIFFS[run.diff];
+    const e = sim.enemies.find((q) => q.st === 'broken') || dummy(null);
+    e.hp = e.max = 60;
+    e.d = { ...e.d, strings: [{ range: 0, steps: [] }] };
+    if (e.st !== 'broken') sim.brk(e);
+  }
+  if (tut.i === 6) {
     p.meter = 2;
     sim.spawn('skit', -3, -3);
     sim.spawn('skit', 3, -3);
@@ -1518,7 +1536,9 @@ function tutNext() {
   else A.play(tut.i ? 'charge' : 'ui');
 }
 function endTut() {
+  const back = tut && tut.back;
   tut = null;
+  delete document.body.dataset.tut;
   $('skip').hidden = true;
   $('tip').classList.remove('on');
   store.set({ tutDone: 1 });
@@ -1526,7 +1546,18 @@ function endTut() {
   sim.p.meter = 1;
   sim.diff = DIFFS[run.diff];
   A.play('win');
+  if (back) return home({ from: 'left' });
   wipe(floorIntro);
+}
+// it can always be taken again, from the menu on the shore
+function lesson() {
+  wipe(() => {
+    leaveShore();
+    run = newRun();
+    load();
+    startTut();
+    tut.back = 1;
+  });
 }
 function tutTick() {
   const T = TUT[tut.i],
@@ -1534,12 +1565,23 @@ function tutTick() {
   tut.t += DT;
   tut.n += Math.hypot(I.inp.mx, I.inp.mz) * DT * 4;
   if (p.hp < 40) p.hp = 40;
-  if (tut.i === 4) {
+  if (tut.i === 5) {
     const e = sim.enemies.find((q) => q.st === 'broken');
     if (e) e.t = Math.min(e.t, 0.5);
   }
-  if (tut.i === 5 && p.meter < 1 && !tut.tech) p.meter = 1;
-  if (T.done() && tut.t > 0.6) tutNext();
+  if (tut.i === 6 && p.meter < 1 && !tut.tech) p.meter = 1;
+  {
+    const [a, b] = T.n();
+    $('tip').style.setProperty('--n', T.done() ? 1 : clamp(a / b, 0, 1));
+  }
+  // done: a moment to see that it was, then the next thing
+  if (T.done() && tut.t > 0.6) {
+    if (!tut.ok) {
+      tut.ok = sim.t;
+      $('tip').classList.add('done');
+      A.play('ok');
+    } else if (sim.t - tut.ok > (tut.i === 4 ? 0.25 : 0.7)) tutNext();
+  }
   if (!tut) return;
   const L = I.LABEL[I.device];
   if ($('tip-t').textContent !== TUT[tut.i].t()) O.say(`${TUT[tut.i].t()}. ${L[TUT[tut.i].k]}`);
@@ -1553,7 +1595,10 @@ let banT = 0;
 function banner(a, b) {
   tx($('ban-a'), a);
   tx($('ban-b'), b || '');
-  $('ban').style.bottom = sim.enemies.some((e) => e.master) ? '17%' : '';
+  $('ban').classList.toggle(
+    'low',
+    sim.enemies.some((e) => e.master),
+  );
   O.say([a, b].filter(Boolean).join('. '));
   $('ban').classList.add('on');
   banT = 2.4;
@@ -2079,6 +2124,7 @@ const frm = new Frame(),
     left: opt.hand === 'left',
     size: opt.btn,
     boss: sim.enemies.some((e) => e.master),
+    tip: !!tut,
   });
 function camera(dt) {
   if (shore.on) {
@@ -2768,7 +2814,15 @@ on('sm-bl', () =>
 on('sm-la', larder);
 on('sm-op', opts);
 on('sm-ti', toTitle);
-on('skip', endTut);
+// a stray click at the edge of a fight must not throw the lesson away
+let skipT = -9;
+on('skip', () => {
+  if (clock - skipT < 3) return (tx($('skip'), 'Skip lesson'), (skipT = -9), endTut());
+  skipT = clock;
+  tx($('skip'), 'Sure? Press again');
+  later(() => tx($('skip'), 'Skip lesson'), 3000);
+});
+on('sm-le', lesson);
 on('ch-eat', () => choose(true));
 on('ch-sp', () => choose(false));
 on('t-pause', () => {
