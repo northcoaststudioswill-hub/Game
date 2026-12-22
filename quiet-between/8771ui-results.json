@@ -1,0 +1,302 @@
+[
+ [
+  "PASS",
+  "iPhone portrait harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: pause menu fits or scrolls",
+  "{\"sh\":1407,\"ch\":664,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone portrait harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone portrait harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: pause menu fits or scrolls",
+  "{\"sh\":1407,\"ch\":664,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone portrait tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":342,\"h\":610.875,\"r\":366,\"b\":624.875}"
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone portrait tug)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: pause menu fits or scrolls",
+  "{\"sh\":778,\"ch\":342,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone landscape harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone landscape harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: pause menu fits or scrolls",
+  "{\"sh\":800,\"ch\":342,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "iPhone landscape tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":702,\"h\":304,\"r\":726,\"b\":318}"
+ ],
+ [
+  "PASS",
+  "no page errors (iPhone landscape tug)",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: pause menu fits or scrolls",
+  "{\"sh\":1376,\"ch\":839,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "Pixel portrait harbor: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "no page errors (Pixel portrait harbor)",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: touch controls visible",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: HUD panels on screen",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: health and count panels don't collide",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: buttons clear of health panel",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: tutorial clear of buttons and HUD",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: tip banner clear of buttons",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: II pauses on touch",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: pause menu fits or scrolls",
+  "{\"sh\":1376,\"ch\":839,\"ov\":\"auto\"}"
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: graphics default is Medium on a phone",
+  ""
+ ],
+ [
+  "PASS",
+  "Pixel portrait tug: gear panel fits the screen",
+  "{\"x\":24,\"y\":14,\"w\":364,\"h\":771.875,\"r\":388,\"b\":785.875}"
+ ],
+ [
+  "PASS",
+  "no page errors (Pixel portrait tug)",
+  ""
+ ]
+]

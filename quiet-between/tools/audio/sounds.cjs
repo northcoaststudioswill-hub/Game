@@ -77,5 +77,9 @@ module.exports = {
   'hb-dome': ['Wind singing through the bare steel frame of an enormous ruined glass dome, low hollow moaning tones, distant glass tinkling, no birds, continuous', 14, 1, .5, true],
   'hb-archive': ['Inside a large abandoned stone library half flooded once, slow drips echoing, paper rustling faintly, muffled sea outside, continuous', 14, 1, .5, true],
   'hb-wade': ['One heavy step wading through shin-deep water, slosh', .8, 3, .5],
-  'hb-surge': ['Storm surge arriving, a huge wave breaking over stone, long roaring wash, distant thunder', 7, 1, .9]
+  'hb-surge': ['Storm surge arriving, a huge wave breaking over stone, long roaring wash, distant thunder', 7, 1, .9],
+  // ---- Reported Killed
+  'hb-clamp': ['Heavy magnetic clamp locking onto a steel mast, ratchet, then two short electronic beeps from a radio transponder', 2, 1, .8],
+  'hb-wallhit': ['A gigantic storm wall arriving, sudden roaring wall of wind and rain hitting a beach, metal wreckage groaning, thunder', 6, 1, .9],
+  'hb-above': ['Vast quiet above the clouds at the edge of space, very soft low warm drone, faint distant ship engines idling, peaceful, continuous', 14, 1, .5, true]
 };

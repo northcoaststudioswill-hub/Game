@@ -231,6 +231,7 @@ if (HB && !LD) {
   const hgt = (x, z) => { const d = Math.max(0, PB.x0 - x, x - PB.x1, PB.z0 - z, z - PB.z1); let h = 0;
     if (d > 0) { const k = smooth(0, 50, d), n = fbm(x * .014, z * .014); h = k * (2.5 + 11 * n) + smooth(0, 20, d) * Math.sin(x * .11 + z * .05 + n * 6) * (.6 + 1.4 * n); }
     if (HL) h = lerp(h, -2.6, smooth(20.5, 34, x));
+    if (ES) h = lerp(h, -3.4, smooth(-41.5, -56, z + 1.6 * Math.sin(x * .13))); // the beach runs down into it
     if (CO) h = lerp(h, -46, smooth(-101, -160, z)); // the edge: the land falls away and the storm wall stands clear from its foot up
     if (CO) h -= 26 * smooth(-54.5, -60, z) * (1 - smooth(-70, -75, z)); // the cut: bare rock and a long way down, crossed by one bridge (22c dresses the sides)
     return h - .04; };
@@ -274,7 +275,7 @@ if (HB) {
           #endif`)
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, position.z + wh);'); };
     const near = new THREE.Mesh(new THREE.PlaneGeometry(260, 420, COARSE ? 90 : 140, COARSE ? 140 : 220), sm); near.rotation.x = -Math.PI / 2;
-    if (LD) near.position.set(0, -.62, -170); else near.position.set(150, -.62, -60);
+    if (LD || ES) near.position.set(0, -.62, -170); else near.position.set(150, -.62, -60);
     scene.add(near); TERRA.sea = near;
     if (HL) { const ft = canvasTex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,245,${Math.random() * .55})`; g.fillRect(Math.random() * w, Math.random() * h * (Math.random() < .6 ? .5 : 1), Math.random() * 30 + 4, Math.random() * 3 + 1); } }, true);
       ft.repeat.set(40, 1); TERRA.foam = new THREE.Mesh(new THREE.PlaneGeometry(4, 500), new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: .55, depthWrite: false, color: 0xe8e2c8 }));

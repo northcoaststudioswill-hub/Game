@@ -706,3 +706,12 @@ Same causeway, same fights, same scene at the Charter. It was wire domes over a 
 - **The tide** is a swell of water over the low middle of the causeway. After the Charter the sky, sea and Hall go dark together, with lightning through the roof.
 - **Sound**: `hb-dome`, `hb-archive`, `hb-wade`, `hb-surge`. **Voice**: group `landing`, 25 lines, the closing line in all three versions.
 - **Phone**: typically 193 draws and 332k triangles, 244 and 482k at worst: the heaviest drop, so the first to try on a real phone.
+
+### Reported Killed, brought up to the same level (22 Dec)
+Same plan, same clock, same fight. The end of Act Two used to be captions over a skiff going up.
+- **The beach**: the sky's an old bruise with one yellow gap low on the right, and all the light comes through that. The sea stands up along the horizon and keeps getting taller.
+- **The storm wall** comes in over the wreck on the two-minute clock, so she works facing it and leaves with it behind her. When it lands, the light goes.
+- **The wreck**: an old lander on her side with her back broken, sixty winters of sand in her, and the mast. The transponder is a real box with a green light that blinks once she's clamped it on.
+- **The ending is shown now**: up through the inside of the storm; out above the cloud with four League ships sitting dark and the Second Opinion on the tow lines; then one last look at the mast, the water coming up, and the green light stopping.
+- **Sound**: `hb-clamp`, `hb-wallhit`, `hb-above`. **Voice**: group `escape`, 11 lines.
+- **Phone**: typically 102 draws and 147k triangles, 148 and 270k at worst.

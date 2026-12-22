@@ -47,7 +47,7 @@ if (HB) {
   player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD; if (LD) sea.position.set(0, -.7, -200);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD || ES; if (LD || ES) sea.position.set(0, -.7, -200);
   // the storm wall: weather that crosses an ocean for days
   const wallTex = canvasTex(512, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(150,140,110,0)'); gr.addColorStop(.25, 'rgba(90,86,74,.85)'); gr.addColorStop(1, 'rgba(36,36,34,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

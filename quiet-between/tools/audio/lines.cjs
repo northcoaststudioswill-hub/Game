@@ -287,6 +287,19 @@ const M = {
     ['The skiff lifts out of the storm with a Charter, nothing else, and one empty seat.', '[quietly] [grief]'],
     ['The skiff lifts out of the storm with a Charter, one archive core, and one empty seat.', '[quietly] [grief]'],
     ['The skiff lifts out of the storm with a Charter, two archive cores, and one empty seat.', '[quietly] [grief]'] ],
+  // ---- Reported Killed
+  escape: [
+    ['I clamp the Second Opinion\'s transponder to the wreck\'s mast. As of now the tug is right here, on the beach, in the path of the storm.', '[quietly] [tense]'],
+    ['They came to count the dead before the storm did. They\'re early.', '[dry] [tense]'],
+    ['Nobody will report them. In an hour, nobody will be able to.', '[breathless] [quietly]'],
+    ['The coast. The sky\'s gone the colour of an old bruise and the sea\'s standing up in a line along the horizon.', '[quietly] [awe]'],
+    ['The plan is simple. That\'s what worries me. Make the concession believe the Second Opinion went down on this beach with everyone aboard.', '[dry]'],
+    ['"Read it to them slowly, Commander." Miriam isn\'t here. I hear her anyway.', '[quietly] [grief]'],
+    ['The wall comes over the beach like a door closing.', '[tense]'],
+    ['The skiff claws up through the storm. Lightning on both sides, the hull singing, the cache strapped down like a passenger.', '[tense] [breathless]'],
+    ['Then the cloud tears open and there are stars, and four Outwork League ships sitting dark in the gap, and the Second Opinion already in a tow line between them.', '[quietly] [awe]'],
+    ['Later.', '[tired]'],
+    ['Below us, the transponder on the beach goes quiet under the water. On the concession\'s board, a tug with five convicts aboard turns from green to grey.', '[quietly]'] ],
   bark: [
     ['Ow. Noted.', '[in pain] [dry]'], ['That one I felt in a tooth I don\'t have any more.', '[in pain]'], ['Fine. My fault. I was standing where he was hitting.', '[in pain] [dry]'], ['Twenty-one years and I still lead with my face.', '[in pain] [dry]'], ['He hits like a door. I should know. I\'ve been hit by doors.', '[in pain] [dry]'],
     ['I\'ve had worse. I was younger when I had worse.', '[exhausted]'], ['Bleeding is just the body filing a complaint.', '[exhausted] [dry]'], ['Ribs are a suggestion at this point.', '[exhausted]'], ['If I sit down now I won\'t get up. So. Not sitting down.', '[exhausted] [determined]'],

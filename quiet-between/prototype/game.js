@@ -65,7 +65,7 @@ const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() 
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
-const OWNROOMS = BH || ST || HL || TF || OP || LD;
+const OWNROOMS = BH || ST || HL || TF || OP || LD || ES;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -4221,7 +4221,7 @@ if (HB) {
   player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD; if (LD) sea.position.set(0, -.7, -200);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD || ES; if (LD || ES) sea.position.set(0, -.7, -200);
   // the storm wall: weather that crosses an ocean for days
   const wallTex = canvasTex(512, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(150,140,110,0)'); gr.addColorStop(.25, 'rgba(90,86,74,.85)'); gr.addColorStop(1, 'rgba(36,36,34,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -6841,6 +6841,7 @@ function camClear() {
     else if (!off && inY && d < .86 * sc && h.root.visible) { h.camHid = true; h.root.children[0].visible = false; } }
 }
 function camStep(dt) {
+  if (HB && HBS.finale) { camera.position.set(...HBS.finale.p); camera.lookAt(...HBS.finale.l); applyShake(dt); return; } // the end of the Exile, above the weather
   if (HB && !CO && HBS.skiff && ((HBS.dropT !== undefined && !HBS.landed) || HBS.liftT > .5)) {
     // the skiff coming down or going up: pull back and watch it
     const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
@@ -7154,6 +7155,7 @@ if (HB && !LD) {
   const hgt = (x, z) => { const d = Math.max(0, PB.x0 - x, x - PB.x1, PB.z0 - z, z - PB.z1); let h = 0;
     if (d > 0) { const k = smooth(0, 50, d), n = fbm(x * .014, z * .014); h = k * (2.5 + 11 * n) + smooth(0, 20, d) * Math.sin(x * .11 + z * .05 + n * 6) * (.6 + 1.4 * n); }
     if (HL) h = lerp(h, -2.6, smooth(20.5, 34, x));
+    if (ES) h = lerp(h, -3.4, smooth(-41.5, -56, z + 1.6 * Math.sin(x * .13))); // the beach runs down into it
     if (CO) h = lerp(h, -46, smooth(-101, -160, z)); // the edge: the land falls away and the storm wall stands clear from its foot up
     if (CO) h -= 26 * smooth(-54.5, -60, z) * (1 - smooth(-70, -75, z)); // the cut: bare rock and a long way down, crossed by one bridge (22c dresses the sides)
     return h - .04; };
@@ -7197,7 +7199,7 @@ if (HB) {
           #endif`)
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, position.z + wh);'); };
     const near = new THREE.Mesh(new THREE.PlaneGeometry(260, 420, COARSE ? 90 : 140, COARSE ? 140 : 220), sm); near.rotation.x = -Math.PI / 2;
-    if (LD) near.position.set(0, -.62, -170); else near.position.set(150, -.62, -60);
+    if (LD || ES) near.position.set(0, -.62, -170); else near.position.set(150, -.62, -60);
     scene.add(near); TERRA.sea = near;
     if (HL) { const ft = canvasTex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,245,${Math.random() * .55})`; g.fillRect(Math.random() * w, Math.random() * h * (Math.random() < .6 ? .5 : 1), Math.random() * 30 + 4, Math.random() * 3 + 1); } }, true);
       ft.repeat.set(40, 1); TERRA.foam = new THREE.Mesh(new THREE.PlaneGeometry(4, 500), new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: .55, depthWrite: false, color: 0xe8e2c8 }));
@@ -8837,7 +8839,7 @@ function harborSite(o) {
     // rain hitting the ground, wherever she's looking
     const N = COARSE ? 60 : 110, sp = new THREE.InstancedMesh(new THREE.RingGeometry(.7, 1, 12).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: Y.hor, transparent: true, opacity: .26, depthWrite: false }), N), P = Array.from({ length: N }, () => [0, 0, Math.random()]), m4 = new THREE.Matrix4(); sp.frustumCulled = false; sp.renderOrder = 1; scene.add(sp); for (const s of TERRA.spl || []) s.m.material.visible = false;
     for (const it of S.items) caster(it.g); if (q.sound) harborSound(q.sound);
-    setTimeout(() => TICKS.push(dt => { const p = player, gust = (q.wind ?? .22) + .16 * Math.sin(G.t * .5) * Math.sin(G.t * 1.3), inside = p.z < S.insideZ; T.value += dt * (.7 + gust); K.gust = gust; K.flags(dt, gust); K.snakes(dt, q.snakes ?? .06, inside ? 0 : .4); if (acid) acid.tick(dt); if (front) front.tick(dt, { z: F.z ?? -430, x: 0, D: F.D ?? .35, flash: S.flash, fy: F.fy ?? -6, near: 999 });
+    setTimeout(() => TICKS.push(dt => { const p = player, gust = (q.wind ?? .22) + .16 * Math.sin(G.t * .5) * Math.sin(G.t * 1.3), inside = p.z < S.insideZ; T.value += dt * (.7 + gust); K.gust = gust; K.flags(dt, gust); K.snakes(dt, q.snakes ?? .06, inside ? 0 : .4); if (acid) acid.tick(dt); if (front) front.tick(dt, { z: F.z ?? -430, x: 0, D: F.D ?? .35, flash: S.flash, fy: F.fy ?? -6, near: F.near ?? 999 });
       const L_ = []; if (p.h.root.visible && !(p.h.rd && p.h.rd.on) && !inside) L_.push([p.x, Math.max(0, p.h.root.position.y), p.z, 1.75]); for (const e of enemies) if (e.alive && e.z > S.insideZ) L_.push([e.x, e.y, e.z, 1.75 * (e.T.scale || 1)]); K.shades(L_, FALL, q.shade ?? .7); lamps.forEach((l, i) => l.material.opacity = (G.t * .9 + i * .2) % 1 < .3 ? .95 : .25);
       if (S.rainMesh.visible) { const c = camera.position; P.forEach((s, i) => { s[2] += dt * 3.4; if (s[2] >= 1) { const a = Math.random() * 6.28, r = 2 + Math.random() * 13; s[0] = c.x - Math.sin(camYaw) * 6 + Math.cos(a) * r; s[1] = c.z - Math.cos(camYaw) * 6 + Math.sin(a) * r; s[2] = Math.random() * .3; } const k = s[1] < S.insideZ ? .0001 : .012 + s[2] * .06; sp.setMatrixAt(i, m4.makeScale(k, 1, k).setPosition(s[0], .035, s[1])); }); sp.instanceMatrix.needsUpdate = true; } sp.visible = S.rainMesh.visible;
       for (const f of K.ticks) f(dt, inside, gust); }), 0); };
@@ -9165,7 +9167,7 @@ const AIRWAVES = {
   HB: [['TUG BAND~', 'This is the Kittiwake, anyone on the band: storm wall moving east off the north coast. Don\'t say nobody told you.'], ['TUG BAND~', '...lost a man on the Gull Shelf this morning. Filter seal. Read him onto your own roll, whoever\'s keeping one.'], ['TUG BAND~', 'Wardens on the coast road again, heading for the line. If you\'re near the Landing, you aren\'t.'], ['TUG BAND~', 'Concession tally\'s down this week. Lindqvist\'s people say work harder. Lindqvist\'s people say a lot of things.']],
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
-function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing) return;
+function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing || HB && HBS.done) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
@@ -9463,7 +9465,7 @@ function tipTick(dt) {
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
   tip.gap -= dt;
-  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || HB && HBS.done || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
     if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
     if (!ok) continue;

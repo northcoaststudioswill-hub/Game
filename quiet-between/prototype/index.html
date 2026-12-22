@@ -392,6 +392,7 @@ html:has(#title:not([hidden])) #hud,html:has(#title:not([hidden])) #touch{visibi
 body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:23;pointer-events:none;transition:height .7s ease}
 body::before{top:0}body::after{bottom:0}
 body.cutting::before,body.cutting::after{height:8.5vh}
+body.finale::before,body.finale::after{height:8.5vh}body.finale #hp,body.finale #obj,body.finale #hint,body.finale #edge{opacity:0}body.finale #count{margin-top:8.5vh}
 #hp,#count,#obj,#haul,#fuel{transition:opacity 1.6s ease}
 body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #fuel{opacity:.12}
 @media (prefers-reduced-motion:reduce){#roomCard.on{animation-duration:.01s;opacity:1}}
