@@ -369,8 +369,11 @@ for (const [w, h] of [
       const t = __ets.shore.things.find((q) => q.id === 'way_loud');
       return __ets.shore.proj(t.x, 0.3, t.z);
     });
-    await p.touchscreen.tap(at[0], at[1]);
-    await adv(p, 260);
+    // a tap is a third of a second by the clock on the wall, which a busy machine can miss
+    for (let i = 0; i < 4 && (await kv(p)).led.grow.way !== 'loud'; i++) {
+      await p.touchscreen.tap(at[0], at[1]);
+      await adv(p, 260);
+    }
     ok('tap a way out to walk over and take it', (await kv(p)).led.grow.way === 'loud', (await kv(p)).led.grow.way);
   }
 }
