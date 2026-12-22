@@ -59,7 +59,7 @@ export class Mover {
     const P = this.P, p = this.pos;
     if (this.last && (Math.hypot(p.x - this.last.x, p.z - this.last.z) > 3 || (this.mode && P.state !== 'move'))) { if (P.state === 'move') P.state = 'free'; this.reset(); }
     if (P.state === 'move' && !this.mode) { P.state = 'free'; }
-    this.buffer = Math.max(0, this.buffer - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt);
+    this.buffer = Math.max(0, this.buffer - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
     this.ready = P.state === 'free' || P.state === 'move' ? (this.ready || 0) + dt : 0; // the press that closed a conversation isn't a jump
     if (this.ready > 0.12 && input.pressed?.has('leap')) this.buffer = 0.16;
     this.ctx = ctx; this.wet = P.game.weather ? Math.max(P.game.weather.level, P.game.weather.snow || 0) : 0;
@@ -87,7 +87,7 @@ export class Mover {
     if (this.buffer > 0) { this.buffer = 0; if (this.leap(m > 0.3 ? want : yaw, m, run, sp)) return true; }
     if (l > 1e-5) {
       if (run && m > 0.6 && this._flow(yaw, sp)) return true;
-      const free = (x, z) => { for (let a = 0; a < 8; a++) if (F.wall(x + Math.cos(a * 0.785) * 0.2, z + Math.sin(a * 0.785) * 0.2, y)) return false; return true; };
+      const shut = (x, z) => { let n = 0; for (let a = 0; a < 8; a++) if (F.wall(x + Math.cos(a * 0.785) * 0.2, z + Math.sin(a * 0.785) * 0.2, y)) n++; return n; }, was = shut(x0, z0), free = (x, z) => shut(x, z) <= Math.max(0, was - 1) || (was > 0 && shut(x, z) <= was && !F.wall(x, z, y));
       const span = this.R.spans.find((s) => s.w < 0.8 && Math.abs(s.a.y - y) < 0.9 && onSpan(s, x0, z0, 0.1)); this.narrow = !!span;
       const ok = (x, z) => { if (!free(x, z)) return -1; const h = F.floor(x, z, y); if (y - h > 0.5) return 0; const n = F.normal(x, z, y, _n); return n.y < 0.5 && h > y + 0.02 ? -1 : 1; };
       let nx = x0 + dx, nz = z0 + dz;
@@ -107,6 +107,10 @@ export class Mover {
       p.x = nx; p.z = nz;
     }
     this.teeter = Math.max(0, this.teeter - dt); this.blockT = Math.max(0, this.blockT - dt);
+    { // set down too near a wall: eased off it
+      let ax = 0, az = 0; for (let a = 0; a < 8; a++) { const c = Math.cos(a * 0.785), q = Math.sin(a * 0.785); if (F.wall(p.x + c * 0.2, p.z + q * 0.2, y)) { ax -= c; az -= q; } }
+      const n = Math.hypot(ax, az); if (n > 0.1) { const x = p.x + (ax / n) * dt * 1.2, z = p.z + (az / n) * dt * 1.2; if (!F.wall(x, z, y) && y - F.floor(x, z, y) < 0.4) { p.x = x; p.z = z; } }
+    }
     const h = F.floor(p.x, p.z, y); y += (h - y) * Math.min(1, dt * (h > y ? 22 : 16)); if (Math.abs(h - y) < 0.004) y = h; p.y = y;
     // steep ground gives way, sooner in the wet
     const n = F.normal(p.x, p.z, y, _n); this.slope = n.y;
@@ -123,7 +127,7 @@ export class Mover {
   /** Running: what is in the way is taken in her stride. */
   _flow(yaw, sp) {
     const q = this._probe(yaw, 0.42 + sp * 0.07); if (q && this._over(q, yaw, sp, 1.3)) return true;
-    const c = this._climbAt(yaw, 0.75, 0.86); if (c && this.F && this.holdRun(c)) return this._mount(c, 0);
+    const c = this.cool > 0 ? null : this._climbAt(yaw, 0.75, 0.86); if (c && this.holdRun()) return this._mount(c, 0);
     return false;
   }
   holdRun() { return this.help !== 'off'; }
@@ -382,7 +386,8 @@ export class Mover {
       else this._do({ clip: this.side > 0 ? 'mantle' : 'mantleR', T: 0.85, u0: 0.42, yaw: c.yaw, fade: 0.14, out: 1.5, at: (u, o) => { const w = (u - 0.42) / 0.58, b = smooth(0.15, 1, w); o.x = x0 + (h.x - x0) * b; o.z = z0 + (h.z - z0) * b; o.y = y0 + (h.y - y0) * smooth(0, 0.8, w); }, hold: (u, R) => { const w = 1 - smooth(0.7, 0.86, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this.aloft = true; p.copy(h); } });
     } else if (this.s <= 0.02 && this.dir < 0) { if (!c.open) this._off(); else if (this.tryT <= 0) { this.tryT = 0.3; const q = this.plan(c.yaw + Math.PI, 2.6, true); if (q) this._launch(q); } }
   }
-  _off() { const c = this.c, P = this.P, p = this.pos; this.mode = null; P.state = 'free'; P.env.loose = 0; P.env.reach = null; p.copy(c.foot); P.body.anim.shift = 0; this.aloft = c.foot.y > 0.1 || !this.W.inWalkable(p.x, p.z, 0.05); if (!this.aloft) this._makeRoom(); P.body.play('idle', { fade: 0.25 }); this.slow = 0; }
+  /** Down off the bottom of a ladder; and not straight back up it. */
+  _off() { const c = this.c, P = this.P, p = this.pos; this.cool = 0.9; this.mode = null; P.state = 'free'; P.env.loose = 0; P.env.reach = null; p.copy(c.foot); P.body.anim.shift = 0; this.aloft = c.foot.y > 0.1 || !this.W.inWalkable(p.x, p.z, 0.05); if (!this.aloft) this._makeRoom(); P.body.play('idle', { fade: 0.25 }); this.slow = 0; }
   /** Hands and feet take the rungs two at a time, left and right in turn. */
   _rungs(c, w) {
     const R = (this.P.env.reach = {}), f = c.f, H = this.hands, q = _b;

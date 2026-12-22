@@ -35,7 +35,7 @@ export function buildRoutes(W) {
   for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) LOTS.forEach(([a, b, turn, roof], j) => {
     if (sx < 0 && a > 40) return;
     const x = a * sx, z = b * sz, yaw = Math.atan2(-sx * (j === 1 ? 0 : 1), -sz * (j === 0 ? 0 : 1)), c = Math.cos(yaw), s = Math.sin(yaw), px = x + s * 4.5, pz = z + c * 4.5; void turn;
-    k.at(px, 0, pz, yaw, () => rowHouse(k, 7.8, 2, { door: false, simple: true, roof: j === 2 ? (sx * sz > 0 ? 'x' : 'man') : roof }));
+    k.with({ chunk: 'lot' + (sx > 0 ? 1 : 0) + (sz > 0 ? 1 : 0) }, () => k.at(px, 0, pz, yaw, () => rowHouse(k, 7.8, 2, { door: false, simple: true, roof: j === 2 ? (sx * sz > 0 ? 'x' : 'man') : roof })));
     W.solids.push({ x: px, z: pz, c, s, hw: 3.9, depth: 9, h: 9.4, back: true });
   });
   k.cast = cast;
@@ -141,7 +141,7 @@ function draw(k, c) {
       if (c.kind === 'ladder') {
         const up = last ? len + (n > 2 ? 0.1 : 0.62) : len; k.use(WOOD);
         for (const s of [-1, 1]) k.box(s * 0.235, up / 2, -0.06, 0.055, up, 0.075, 'lrtfk');
-        for (let y = 0.28; y < len + 0.02; y += 0.3) k.box(0, y, -0.06, 0.44, 0.04, 0.045, 'btfk');
+        k.with({ cast: false }, () => { for (let y = 0.28; y < len + 0.02; y += 0.3) k.box(0, y, -0.06, 0.44, 0.04, 0.045, 'btfk'); });
         k.use(F.iron); k.with({ cast: false }, () => { for (const y of [len * 0.12, len * 0.9]) for (const s of [-1, 1]) k.box(s * 0.235, y, -0.16, 0.03, 0.05, 0.24, 'lrtb'); });
       } else if (c.kind === 'rungs') {
         k.use(F.iron); for (let y = 0.3; y < len + (last ? 0.05 : 0); y += 0.32) { k.box(0, y, -0.07, 0.42, 0.034, 0.034, 'btfk'); for (const s of [-1, 1]) k.box(s * 0.2, y, -0.15, 0.032, 0.032, 0.17, 'lrtb'); }

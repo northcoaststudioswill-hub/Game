@@ -42,7 +42,9 @@ export class High {
 
   tick(dt) {
     const G = this.G, P = G.player, M = P.move, p = P.pos; this.t += dt; const outdoors = G.rooms.outdoors;
-    this.mesh.visible = outdoors && p.x > -60;
+    this.mesh.visible = outdoors && G.camera.position.y > 4 && p.x > -60;
+    // the back lots are behind everything from the plaza floor
+    const cam = G.camera.position, far = cam.x > -62 && (cam.y > 3.6 || Math.hypot(cam.x, cam.z) > 19.5); (this.lots ||= this.world.group.children.filter((o) => /:lot/.test(o.name))).forEach((o) => { o.visible = far; });
     // the hint
     if (G.frame % 5 === 0) {
       let h = !G.dialog && !G.action.busy && !G.fadeTo && outdoors && P.state === 'free' && G.started ? M.look() : null;
