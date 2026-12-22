@@ -315,7 +315,10 @@
   POSE.swim = function (m, s, o, dt, t) {
     var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, sp = o.speed || 0;
     if (s.ph == null) { s.ph = seed(m) * 3; s.mv = sp > 0.5 ? 1 : 0; s.un = o.under ? 1 : 0; }
-    s.mv = ease(s.mv, cl((sp - 0.2) / 0.6, 0, 1), dt * 3.2); s.un = ease(s.un, o.under ? 1 : 0, dt * 2.2);
+    s.mv = ease(s.mv, cl((sp - 0.2) / 0.6, 0, 1), dt * 3.2); s.un = ease(s.un, o.under ? 1 : 0, dt * (o.under ? 3.4 : 2.6));
+    // (agent/swim) bank: lean into a turn; tight: face tipped up to a low ceiling; hold: one hand on a rail or a door frame
+    s.bk = ease(s.bk || 0, cl(o.bank || 0, -0.6, 0.6), dt * 5); s.tg = ease(s.tg || 0, o.tight ? 1 : 0, dt * 3); s.hk = ease(s.hk || 0, o.hold ? 1 : 0, dt * 6);
+    var bk = s.bk, tg = s.tg, hk = s.hk;
     if (o.phase != null) s.ph = o.phase; else s.ph += dt * lerp(0.6, 0.82, cl(sp / 1.6, 0, 1)) * (0.4 + 0.6 * s.mv);
     var ph = s.ph, tt = t + seed(m) * 9;
     reset(m);
@@ -328,10 +331,12 @@
       n['shoulder' + S].rotation.set(-0.38 + 0.12 * Math.cos(a), sg * 0.3 * Math.sin(a), sg * (1.18 + 0.2 * Math.sin(a))); n['elbow' + S].rotation.x = -0.6 - 0.28 * Math.cos(a); n['wrist' + S].rotation.set(0.2, 0, sg * 0.3 * Math.cos(a));
       n['hip' + S].rotation.set(-0.75 + 0.3 * Math.sin(bb), 0, sg * (0.38 + 0.14 * Math.cos(bb))); n['knee' + S].rotation.x = 1.3 + 0.45 * Math.cos(bb); n['ankle' + S].rotation.x = 0.3; n['foot' + S].rotation.x = 0.2;
     });
+    n.pelvis.rotation.z -= bk * 0.35; n.pelvis.position.y -= 0.05 * tg; n.neck.rotation.x -= 0.3 * tg; n.head.rotation.x -= 0.38 * tg;
+    if (hk > 0.01) { var hs = n.shoulderL.rotation, he = n.elbowL.rotation; hs.set(lerp(hs.x, -1.75, hk), lerp(hs.y, 0, hk), lerp(hs.z, -0.2, hk)); he.x = lerp(he.x, -0.3, hk); n.pelvis.rotation.x += 0.12 * hk; }
     // head-up front crawl on the surface: reach, catch, pull under the body, elbow-high recovery; the body rolls
     layer(m, s.mv * (1 - s.un), function () {
       reset(m); var pR = frac(ph), roll = 0.36 * Math.cos(TAU * (pR - 0.775));
-      n.pelvis.rotation.set(1.36, roll, 0); n.pelvis.position.y = surf - 0.1 + 0.012 * Math.sin(TAU * ph * 2);
+      roll -= bk * 0.8; n.pelvis.rotation.set(1.36, roll, 0); n.pelvis.position.y = surf - 0.1 + (o.rise || 0) / sc * (1 - tg) - 0.05 * tg + 0.012 * Math.sin(TAU * ph * 2);
       spineSet(n, -0.2, roll * 0.5, 0); n.neck.rotation.set(-0.55, -roll * 0.6, 0); n.head.rotation.set(-0.5, -roll * 0.5, 0);
       SD.forEach(function (sd) {
         var S = sd[0], sg = sd[1], p = frac(ph + (sg > 0 ? 0 : 0.5)), u, sh = n['shoulder' + S], kk = TAU * 3 * ph + (sg > 0 ? 0 : Math.PI);
@@ -356,7 +361,7 @@
     // under water, moving: breaststroke. Pull, fold, frog kick, glide.
     layer(m, s.un * s.mv, function () {
       reset(m); var p = frac(ph * 0.8), glide = p > 0.66 ? 1 : 0;
-      n.pelvis.rotation.set(1.42 + 0.08 * Math.sin(TAU * p) - cl((o.vy || 0) * 0.5, -0.5, 0.5), 0, 0); n.pelvis.position.y = deep - 0.03 * glide;
+      n.pelvis.rotation.set(1.42 + 0.08 * Math.sin(TAU * p) - cl((o.vy || 0) * 0.5, -0.5, 0.5), -bk * 0.9, 0); n.pelvis.position.y = deep - 0.03 * glide;
       var hd = p < 0.3 ? Math.sin(Math.PI * p / 0.3) : 0; spineSet(n, -0.12 - 0.1 * hd, 0, 0); n.neck.rotation.x = -0.4 - 0.1 * hd; n.head.rotation.x = -0.38;
       var ar = kf(BR_ARM, p), ax = ar[0], az = ar[1], ae = ar[2], lg = kf(BR_LEG, p), lx = lg[0], lz = lg[1], lk = lg[2], la = lg[3];
       SD.forEach(function (sd) {
