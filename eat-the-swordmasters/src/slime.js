@@ -122,7 +122,7 @@ const depthM = new THREE.ShaderMaterial({ transparent: true, colorWrite: false, 
     uniforms: { uOut: G.uOut, uFog: G.uFog, uSil: G.uSil },
     // the line stands a little behind the shape it goes round, so that two arms that touch have no line between them and no splinters of
     // one. Down at the floor it does not, or feet would have no edge
-    vertexShader: `attribute vec4 aT;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);float back=.30*smoothstep(.02,.35,w.y);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036*aT.x;if(back<.1)w.y=max(w.y,.008);vD=length(w.xz);vec4 v=viewMatrix*w,p=projectionMatrix*v,q=projectionMatrix*(v-vec4(0.,0.,back,0.));gl_Position=vec4(p.xy,q.z/q.w*p.w,p.w);}`,
+    vertexShader: `attribute vec4 aT;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);float back=.30*smoothstep(.02,.35,w.y);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036*aT.x;if(back<.1&&w.y>-.08)w.y=max(w.y,.008);vD=length(w.xz);vec4 v=viewMatrix*w,p=projectionMatrix*v,q=projectionMatrix*(v-vec4(0.,0.,back,0.));gl_Position=vec4(p.xy,q.z/q.w*p.w,p.w);}`,
     fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
   }),
   shadeM = (col) => {
@@ -248,7 +248,7 @@ export class Goo {
       B.aC.needsUpdate = true;
     }
     Object.assign(this, { D, geo: B.geo, aP: B.aP, aN: B.aN, aG: B.aG, P: B.aP.array, N: B.aN.array, H: B.aG.array, rest: B.rest, hp: B.hp, mid: B.mid }); // prettier-ignore
-    this.P.fill(0, D.oS * 3);
+    this.P.fill(-99, D.oS * 3);
     if (this.meshes) {
       for (const m of this.meshes) m.geometry = B.geo;
       this.u.uNear.value = D === NEAR ? 1 : 0;
@@ -696,6 +696,7 @@ export class Goo {
       end = Q[7],
       side = sqrt(1 - end * end),
       root = Q[11],
+      low = this.rig.py < -0.05 ? -99 : 0.012, // in the water there is no floor
       C1 = R === this.D.RAD ? this.D.CR : this.D.CS;
     // carried along from the last one and only straightened, so that it never twists
     let ax = F3[0],
@@ -759,7 +760,7 @@ export class Goo {
         Z = az * e + bz * s,
         j = (o + k) * 3,
         px = x + X * r,
-        py = max(0.012, y + Y * r), // it rests on the floor, and goes flat where it does
+        py = max(low, y + Y * r), // it rests on the floor, and goes flat where it does
         pz = z + Z * r;
       let nx = X * side + tx * end,
         ny = Y * side + ty * end,
@@ -824,7 +825,7 @@ export class Goo {
           y += 0.035 * S;
         }
         P[j] = x;
-        P[j + 1] = max(0.02, y);
+        P[j + 1] = this.rig.py < -0.05 ? y : max(0.02, y);
         P[j + 2] = z;
       }
     }
@@ -891,7 +892,7 @@ export class Goo {
       const s = this.str[i],
         o = oS + i * (SS + 1) * SR;
       if (!s.on) {
-        if (s.was) P.fill(0, o * 3, (o + (SS + 1) * SR) * 3);
+        if (s.was) P.fill(-99, o * 3, (o + (SS + 1) * SR) * 3);
         s.was = 0;
         continue;
       }
