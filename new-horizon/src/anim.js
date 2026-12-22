@@ -652,6 +652,51 @@
     n.clavicleL.rotation.z -= 0.09 * Math.max(0, br) * k; n.clavicleR.rotation.z += 0.09 * Math.max(0, br) * k;
   };
 
+  // ---------- (agent/crowdwater) other people in the water. Three poses for the ones who are not swimming on their own:
+  // struggle: cannot keep their head up. Upright, head tipped back, arms out sideways pressing down on the water, hardly
+  //   any kick. o: surf (water surface above the figure's origin, world units), k (0..1 how far gone), under (slipping below)
+  // towed:    on their back, face up, feet trailing, pulled along by someone ahead of their head. o: surf, kick (0..1), grip
+  // cling:    holding on round a swimmer's neck from behind (a child on a parent's back). o: surf, side (-1..1 head turn)
+  POSE.struggle = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, k = cl(o.k == null ? 1 : o.k, 0, 1), tt = t + seed(m) * 9;
+    var un = s.un = ease(s.un || 0, o.under ? 1 : 0, dt * 1.6), a = tt * (6 + 2.5 * k), b = tt * 4.6;
+    reset(m);
+    n.pelvis.rotation.set(-0.1 - 0.12 * k + 0.07 * Math.sin(tt * 3.1), 0.14 * Math.sin(tt * 1.7), 0.09 * Math.sin(tt * 2.3));
+    n.pelvis.position.y = surf - (D.neckY - m.rest.pelvis.y) + 0.02 - 0.03 * k * (0.5 + 0.5 * Math.sin(tt * 2.6));
+    spineSet(n, -0.2 + 0.3 * un, 0, 0); n.neck.rotation.x = lerp(-0.42, 0.25, un); n.head.rotation.set(lerp(-0.5, 0.2, un), Math.sin(tt * 2.2) * 0.28 * (1 - un), 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], up = Math.max(0, Math.sin(a + (sg > 0 ? 0 : 1.9))), bb = b + (sg > 0 ? 0 : Math.PI);
+      // arms out to the sides slapping the surface; once under they drift up over the head
+      n['shoulder' + S].rotation.set(lerp(-0.4 - 1.15 * up, -2.45 + 0.1 * Math.sin(tt * 1.3 + sg), un), 0, sg * lerp(1.05 + 0.2 * up, 0.4, un)); n['elbow' + S].rotation.x = lerp(-0.3 - 0.6 * (1 - up), -0.55, un); n['wrist' + S].rotation.x = lerp(0.45, -0.25, un);
+      n['hip' + S].rotation.set(lerp(-0.3 + 0.22 * Math.sin(bb), 0.06, un), 0, sg * 0.14); n['knee' + S].rotation.x = lerp(0.65 + 0.3 * Math.cos(bb), 0.4, un); n['ankle' + S].rotation.x = 0.5;
+    });
+    m.curlL = m.curlR = 0.05; m.shout = 1 - un;
+  };
+  POSE.towed = function (m, s, o, dt, t) {
+    var n = m.N, sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, tt = t + seed(m) * 9, kk = tt * (2 + 3 * cl(o.kick || 0, 0, 1));
+    reset(m);
+    n.pelvis.rotation.set(-1.3 + 0.05 * Math.sin(tt * 1.9), 0.07 * Math.sin(tt * 1.3), 0); n.pelvis.position.y = surf - 0.13 + 0.015 * Math.sin(tt * 2.3);
+    spineSet(n, 0.16, 0, 0); n.neck.rotation.x = 0.28; n.head.rotation.set(0.22, Math.sin(tt * 0.8) * 0.18, 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], lb = kk + (sg > 0 ? 0 : Math.PI), gr = !!o.grip && sg > 0;
+      n['shoulder' + S].rotation.set(gr ? -2.95 : 0.2 + 0.1 * Math.sin(tt * 2 + sg), 0, sg * (gr ? 0.12 : 0.6 + 0.15 * Math.sin(tt * 1.7 + sg))); n['elbow' + S].rotation.x = gr ? -0.35 : -0.25;
+      n['hip' + S].rotation.set(0.08 + 0.12 * Math.sin(lb), 0, sg * 0.1); n['knee' + S].rotation.x = 0.18 + 0.2 * Math.max(0, Math.cos(lb)); n['ankle' + S].rotation.x = 0.6;
+    });
+    m.curlL = 0.2; m.curlR = o.grip ? 0.9 : 0.2;
+  };
+  POSE.cling = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.6 : o.surf) / sc, tt = t + seed(m) * 9;
+    reset(m);
+    n.pelvis.rotation.set(0.62 + 0.05 * Math.sin(tt * 2.1), 0, 0.05 * Math.sin(tt * 1.6)); n.pelvis.position.y = surf - (D.neckY - m.rest.pelvis.y) * 0.8 + 0.015 * Math.sin(tt * 2.3);
+    spineSet(n, -0.22, 0, 0); n.neck.rotation.x = -0.35; n.head.rotation.set(-0.3, (o.side || 0) * 0.5, 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], lb = tt * 3.1 + (sg > 0 ? 0 : Math.PI);
+      n['shoulder' + S].rotation.set(-1.95, 0, -sg * 0.12); n['elbow' + S].rotation.x = -0.65;
+      n['hip' + S].rotation.set(0.1 + 0.2 * Math.sin(lb), 0, sg * 0.1); n['knee' + S].rotation.x = 0.3 + 0.25 * Math.max(0, Math.cos(lb)); n['ankle' + S].rotation.x = 0.6;
+    });
+    m.curlL = m.curlR = 0.9;
+  };
+
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
   A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
   var BB = null;

@@ -1284,6 +1284,112 @@ const CHECKS = [
     const pc = await ev(() => { const G = window.__G(), l = document.getElementById('cineLine').textContent; if (G.cine) G.cine.t = G.cine.dur - 0.3; return l; }); await until(sheet, 30000); sh = await sheet();
     if (!(/door is uphill/.test(pc) && sh && sh.h1 === 'She took you down with her' && /inside the bridge/.test(sh.lead))) return 'no death inside the bridge ' + J([pc, sh]);
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the others in the water and the crew: depth stages, weak and strong swimmers, going under, a child on a swimmer\'s back, a tow, the careful route, bracing, a steward, a boat queue, an engineer who goes down', async (b) => {
+    const J = JSON.stringify;
+    // calm test nights leave the section off: the old rule, untouched
+    const p0 = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0' }, viewport: { width: 640, height: 400 } }); await FLOOD.start(p0); await p0.evaluate(() => window.__people.sim(2));
+    const off = await p0.evaluate(() => ({ hook: !!window.__crowdwater, live: window.__crowdwater && window.__crowdwater.live(), on: window.__crowdwater && window.__crowdwater.CW().on, cw: window.__G().ents.filter((e) => e.cw || e.cwRole).length }));
+    if (!off.hook) return 'no window.__crowdwater hook'; if (off.live || off.on || off.cw) return 'the section runs on a calm test night ' + J(off); await p0.close();
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0', 'nh.testWaterPeople': '1', 'nh.testMinds': '1', 'nh.testWaterPeopleTune': '{"rouseP":1}', 'nh.gfx': '2' }, viewport: { width: 480, height: 300 } }); await FLOOD.start(p); // (a higher tier than the software renderer picks: its body budget is too small for the poses checked here)
+    const ev = (f, a) => p.evaluate(f, a), sim = (s) => p.evaluate((s) => { window.__people.sim(s); }, s), of = (id) => p.evaluate((id) => window.__crowdwater.of(id), id);
+    const setT = (t) => p.evaluate((t) => { const G = window.__G(); G.t = t; window.__api.RUN().pace = 0.0001; window.__flood.snap(); }, t);
+    const put = (id, x, z, dk, st) => p.evaluate(([id, x, z, dk, st]) => { const G = window.__G(), D = window.__DECKS, e = G.byId[id]; if (e.deck !== dk) { e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); } e.x = x; e.z = z; e.sy = 0; e.trail.length = 0; e.fallT = 0; e.stairGo = null; e.sc = null; e.leader = null; e.pref = null; e.plea = null; e.waitDone = 3; e.tutHold = false; e.talkT = 12; /* (someone speaking is always posed, wherever the lens is) */ if (e.mn) e.mn.stopT = 0; if (st) e.state = st; if (e.cw) { e.cw.st = e.cw.cap; e.cw.afloat = false; e.cw.hold = 0; e.cw.holdCd = 0; } }, [id, x, z, dk, st]);
+    await sim(2); await ev(() => { window.__api.RUN().pace = 0.0001; }); // the clock is held from here: the sea comes up only when the check moves it
+    // the crew have stations (checked first, on a dry ship)
+    const crew = await ev(() => window.__crowdwater.crewSetup()); if (crew.length < 2) return 'tonight\'s crew have no stations ' + J(crew);
+    // who is free differs from night to night; the check puts these four to work itself
+    await ev(() => { const G = window.__G(), C = window.__crowdwater, D = window.__DECKS, at = (id, dk, x, z) => { const e = G.byId[id]; if (e.deck !== dk) { e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); } if (x != null) { e.x = x; e.z = z; } e.trail.length = 0; e.leader = null; e.plea = null; e.fallT = 0; };
+      G.ents.forEach((e) => { if (e.cwRole) e.cwRole.done = 1; if (e.sc && e.sc.cw) { e.sc = null; e.state = 'idle'; } });
+      at('ruth', 'C', 34.5, 15.2); C.role('ruth', 'steward'); at('kit', 'A', 61, 15); C.role('kit', 'officer', { boat: -1 }); at('halvard', 'E', 30, 9); C.role('halvard', 'pumps'); });
+    // an engineer who goes DOWN, and the chief at his valves
+    const goDown = () => ev(() => { const G = window.__G(), C = window.__crowdwater, D = window.__DECKS, n = G.ents.filter((e) => !e.family && !e.child && !e.cwRole && !e.sc && !e.plea && !e.leader && !e.mate && !e.moral && e.state === 'idle' && e.id !== 'rafael' && !e.shelter && !e.rrCaller && !e.luggage && !G.ents.some((c) => c.leader === e.id) && e.traits.every((t) => ['elderly', 'injured', 'slow', 'stays'].indexOf(t) < 0))[0]; // tonight's second engineer, wherever the roster put the real one
+      const lad = window.__api.STAIRS().filter((S) => S.at.D && S.at.E && !S.locked && window.__api.goesDown(S, 'D') && window.__api.depth('E', S.at.E[0], G.t, S.at.E[1]) < 0.5).sort((a, b) => Math.abs(a.at.D[0] - 36) - Math.abs(b.at.D[0] - 36))[0]; if (!lad) return { err: 'no way down to the engine deck tonight' };
+      n.m.root.parent.remove(n.m.root); n.deck = 'D'; D.D.group.add(n.m.root); n.x = lad.at.D[0] + 1.2; n.z = lad.at.D[1]; n.trail.length = 0; n.stairGo = null; C.role(n.id, 'godown');
+      for (let i = 0; i < 90 && !(n.deck === 'E' && n.sc && n.sc.work); i++) window.__people.sim(1); const h = G.byId.halvard;
+      return { deck: n.deck, state: n.state, sc: n.sc && n.sc.kind, work: !!(n.sc && n.sc.work), down: C.CW().st.wentDown, chief: h.cwRole && h.cwRole.role, chiefSc: h.sc && h.sc.kind, chiefWork: !!(h.sc && h.sc.work), t: G.t, wet: Math.max(window.__api.depth('E', 30, G.t, 9), window.__api.depth('E', n.x, G.t, n.z), window.__api.depth('E', 32, G.t, 4), window.__api.depth('E', 32, G.t, 16)) }; });
+    let eng = await goDown(); if (eng.err) return eng.err; if (eng.deck !== 'E' || !eng.work) eng = await goDown(); // (once more with someone else if the first was knocked down or carried off on the way)
+    if (eng.deck !== 'E' || eng.down < 1 || (!eng.work && eng.wet < 0.9)) return 'the engineer did not go down to the valves ' + J(eng); if (eng.chief !== 'pumps' || (!eng.chiefWork && eng.wet < 0.9)) return 'the chief is not at his valves ' + J(eng); // (a night with the engine room already flooding sends them both back up: that is the rule working)
+    // an officer at the next boat to go: a line, children and the old first, one at a time, until it breaks
+    const q0 = await ev(() => { const G = window.__G(), C = window.__crowdwater, off = G.byId.kit; G.ents.forEach((e) => { if (e.deck === 'A' && !e.cwRole && !e.family) { e.x = 30; e.z = 10; e.state = 'idle'; e.sc = null; } });
+      for (let i = 0; i < 40 && !(off.sc && off.sc.atPost); i++) window.__people.sim(1);
+      if (!off.sc || !off.sc.atPost) return { err: 'the officer never reached a boat ' + off.state + ' ' + (off.sc && off.sc.kind) };
+      const bi = off.sc.boat, B = window.__api.boats()[bi], free = G.ents.filter((e) => !e.family && !e.cwRole && !e.sc && !e.plea && e.state !== 'escaped' && e.state !== 'lost' && e.state !== 'trapped' && e.state !== 'pinned' && e.id !== 'rafael');
+      const kid = free.filter((e) => e.child)[0], adults = free.filter((e) => !e.child && e.traits.indexOf('elderly') < 0 && e.traits.indexOf('injured') < 0), old = free.filter((e) => !e.child && e.traits.indexOf('elderly') >= 0)[0];
+      const line = adults.slice(0, 4).concat(old ? [old] : []), par = adults[4]; line.push(par);
+      const inw = B.z < 10 ? 1 : -1; G.ents.forEach((e) => { if (e.leader && line.indexOf(G.byId[e.leader]) >= 0) e.leader = null; });
+      line.forEach((e, i) => { if (e.deck !== 'A') { e.m.root.parent.remove(e.m.root); e.deck = 'A'; window.__DECKS.A.group.add(e.m.root); } e.x = B.x - 1.5 - i * 0.6; e.z = B.z + inw * (2.2 + (i % 2) * 0.5); e.state = 'go'; e.leader = null; e.pref = null; e.cw = null; e.trail.length = 0; e.mate = null; e.waitDone = 3; if (e.mn) { e.mn.stress = 0.1; e.mn.boatDone = 1; } });
+      if (kid) { if (kid.deck !== 'A') { kid.m.root.parent.remove(kid.m.root); kid.deck = 'A'; window.__DECKS.A.group.add(kid.m.root); } kid.x = par.x + 0.3; kid.z = par.z + 0.3; kid.leader = par.id; kid.state = 'tag'; kid.trail.length = 0; }
+      const esc0 = line.filter((e) => e.state === 'escaped').length, n0 = C.queue(bi).order.length; window.__people.sim(0.8); const held = line.filter((e) => e.cw && e.cw.q === bi && !e.cw.adm).length, escA = line.filter((e) => e.state === 'escaped').length;
+      window.__people.sim(2.2); const Q = C.queue(bi), escB = line.filter((e) => e.state === 'escaped').length;
+      Q.order = Q.order.slice(n0); return { bi, n: line.length, held, esc0, escA, escB, Q, par: par.id, old: old && old.id, kid: kid && kid.id, seats: B.seats, pose: off.sc.kind }; });
+    if (q0.err) return q0.err;
+    if (q0.held < q0.n - 2) return 'people at an officer\'s boat do not stand in a line ' + J(q0);
+    if (q0.escB > 4) return 'the officer lets them all in at once ' + J(q0);
+    { const cls = (id) => id === q0.par ? 0 : id === q0.old ? 1 : 2, o = q0.Q ? q0.Q.order : [], first = o.map(cls); // whoever of them reached the line: a plain adult never goes in while the parent or the old man is still waiting, and those two go first
+      if (!o.length || (o.some((id) => cls(id) === 2) && q0.Q.waiting.some((id) => cls(id) < 2)) || first.some((c, i) => i > 0 && c < first[i - 1])) return 'the line is not loaded children and the old first ' + J(q0); }
+    const q1 = await ev((bi) => { const G = window.__G(), C = window.__crowdwater, off = G.byId.kit; const w0 = C.queue(bi).waiting.length; off.sc.forceBreak = 1; window.__people.sim(1); const Q = C.queue(bi); return { w0, broken: Q.broken, waiting: Q.waiting.length, broke: C.CW().st.broke, still: G.ents.filter((e) => e.cw && e.cw.q === bi && !e.cw.adm).length }; }, q0.bi);
+    if (!q1.broken || q1.waiting || q1.broke !== 1) return 'the queue does not break ' + J(q1);
+    // a steward goes door to door and the cabins empty toward the stair she names
+    const st = await ev(() => { const G = window.__G(), C = window.__crowdwater, s = G.byId.ruth; let seen = false; s.x = 36; s.z = 10; s.sy = 0; s.trail.length = 0; s.fallT = 0; s.stairGo = null; C.role('ruth', 'steward'); const k0 = C.CW().st.knocked; // from the corridor outside the laundry, with every door still to do
+      const g = G.ents.filter((e) => !e.family && !e.child && !e.cwRole && !e.sc && !e.plea && !e.leader && !e.mate && e.state === 'idle' && e.traits.indexOf('stays') < 0 && e.id !== 'rafael' && !e.shelter && !e.rrCaller && !e.luggage && !G.ents.some((c) => c.leader === e.id))[0]; // someone still sitting in a suite further along
+      if (g.deck !== 'C') { g.m.root.parent.remove(g.m.root); g.deck = 'C'; window.__DECKS.C.group.add(g.m.root); } g.x = 52.5; g.z = 14; g.sy = 0; g.stairGo = null; g.fallT = 0; g.trail.length = 0; g.tutHold = false;
+      for (let i = 0; i < 70 && (C.CW().st.knocked - k0 < 4 || g.state === 'idle'); i++) { window.__people.sim(1); if (i === 25 && C.CW().st.knocked === k0) { s.x = 53; s.z = 10; s.fallT = 0; s.trail.length = 0; C.role('ruth', 'steward'); } /* (caught on something, or knocked over: start her again further along) */ const cur = s.cwRole.cur; if (g.state === 'idle' && cur && !cur.done) { g.x = (cur.rc[0] + cur.rc[2]) / 2; g.z = (cur.rc[1] + cur.rc[3]) / 2; } /* (in whichever cabin she is making for) */ if (s.sc && s.sc.kind === 'knock' && s.sc.at > 0) seen = true; }
+      return { id: s.id, dk: s.deck, state: s.state, at: [s.x, s.z], rd: !!s.m.rd, role: s.cwRole && [s.cwRole.done, s.cwRole.started], st: C.CW().st, knocked: C.CW().st.knocked - k0, seen, sent: g.movedBy === s.id ? 1 : 0, g: [g.id, g.state, g.pref], doors: C.doors(s.cwRole.dk || s.deck).length }; });
+    if (st.knocked < 4 || !st.seen) return 'the steward does not knock along the corridor ' + J(st); if (st.doors < 5) return 'the steward has no doors ' + J(st); if (st.st.roused < 1 || !st.sent || st.g[1] === 'idle') return 'someone sitting in a cabin she knocked at was not got up and sent to a stair ' + J(st);
+    // ---- in the water. A plain adult in the bunk deck corridor as it fills.
+    const sub = await ev(() => { const G = window.__G(); G.ents.forEach((e) => { if (e.deck === 'D' && !e.family) e.x = Math.min(e.x, 38); }); const ok = (e) => !e.family && !e.child && !e.cwRole && e.id !== 'rafael' && e.state !== 'escaped' && e.state !== 'lost' && e.state !== 'trapped' && e.state !== 'pinned' && e.state !== 'hiding';
+      const plain = G.ents.filter((e) => ok(e) && !e.mate && !e.moral && !G.ents.some((c) => c.leader === e.id) && e.traits.every((t) => ['elderly', 'injured', 'swimmer', 'slow', 'stays', 'strong'].indexOf(t) < 0)), old = G.ents.filter((e) => ok(e) && e.traits.indexOf('elderly') >= 0)[0], sw = G.ents.filter((e) => ok(e) && e.traits.indexOf('swimmer') >= 0 && e.id !== 'neve')[0] || G.byId.neve, kid = G.ents.filter((e) => e.child && !e.family && e.state !== 'escaped' && e.state !== 'lost')[0];
+      const C = window.__crowdwater, mk = (e) => { const w = C.make(e.id); return { fl: w.fl, cap: w.cap, v: w.v }; };
+      plain.slice(0, 3).forEach((e, i) => { if (e.deck !== 'A') { e.m.root.parent.remove(e.m.root); e.deck = 'A'; window.__DECKS.A.group.add(e.m.root); } e.x = 26 + i; e.z = 10; e.state = 'idle'; e.tutHold = true; e.sc = null; e.plea = null; }); // parked out of harm's way until each is needed
+      return { a: plain[0].id, b: plain[1].id, c: plain[2].id, A: mk(plain[0]), old: old && mk(old), sw: mk(sw), kid: kid && mk(kid), noor: mk(G.byId.noor) }; });
+    if (!(sub.sw.cap > sub.A.cap * 2 && sub.sw.v > sub.A.v) || (sub.old && !(sub.old.cap < sub.A.cap * 0.6 && sub.old.fl < sub.A.fl)) || (sub.kid && !(sub.kid.fl < sub.A.fl * 0.75 && sub.kid.cap < sub.A.cap * 0.4)) || !(sub.noor.cap > sub.A.cap)) return 'weak and strong swimmers do not differ ' + J(sub);
+    const stage = async (t) => { await setT(t); await put(sub.a, 59, 10, 'D', 'go'); await FLOOD.tp(p, 57, 10.2, 'D'); await sim(0.5); return of(sub.a); };
+    const stage1 = stage, stageP = async (t) => { let r = null; for (let i = 0; i < 4; i++) { r = await stage1(t); if (r.pose) break; } return r; }; // (a body can take a moment to be given to someone who has just arrived)
+    const tFor = (want) => ev((want) => { const G = window.__G(), f = window.__flood; window.__api.RUN().pace = 0.0001; for (let t = 196; t < 300; t += 1.5) { G.t = t; f.snap(); if (window.__api.depth('D', 59, t, 10) >= want) return t; } return 300; }, want); // the moment the corridor is that deep tonight
+    const tKnee = await tFor(0.55), tChest = await tFor(1.48), tDeep = await tFor(2.1);
+    const knee = await stageP(tKnee), chest = await stageP(tChest); let deep = await stageP(tDeep);
+    if (!(knee.d > 0.25 && knee.d < 0.9 && !knee.afloat && knee.pose === 'wade')) return 'knee deep: not wading ' + J(knee);
+    if (!(chest.d > 1.2 && chest.d < 1.8 && !chest.afloat && chest.pose === 'wade')) return 'chest deep: still on their feet, pushing ' + J(chest);
+    if (!(deep.d > 1.8 && deep.afloat && !deep.under && deep.pose === 'swim' && Math.abs(deep.rootY - (deep.d * 0.5 - 0.8)) < 0.12)) return 'past their depth: not afloat at the surface ' + J(deep);
+    await put(sub.a, 62, 10, 'D', 'go'); await sim(6); deep = await of(sub.a);
+    if (!(deep.afloat && deep.deepT === 0 && (deep.state === 'go' || deep.state === 'panic') && deep.st < deep.cap - 3)) return 'six seconds afloat: the old three-second rule still drowns them, or it costs nothing ' + J(deep);
+    // strength gone: struggling, then under, and only then the drowning clock (Ezra a deck away, so nobody is saved)
+    await setT(tDeep); await FLOOD.tp(p, 30, 10, 'C'); await put(sub.a, 62, 10, 'D', 'go'); await sim(0.5); await ev((id) => { const w = window.__G().byId[id].cw; w.st = w.thr * 0.4; }, sub.a); await sim(0.6); const strug = await of(sub.a);
+    if (!(strug.k > 0.3 && strug.afloat && !strug.under && strug.vmax < 0.6)) return 'low on strength: no struggle ' + J(strug);
+    await ev((id) => { window.__G().byId[id].cw.st = 0.2; }, sub.a); await sim(1.5); const und = await of(sub.a); await sim(4); const gone = await ev((id) => window.__G().byId[id].state, sub.a);
+    if (!(und.under && und.deepT > 0.5)) return 'nothing left: not under ' + J(und); if (gone !== 'lost') return 'under for four seconds and still ' + gone;
+    // the struggle shows, close to
+    await setT(tDeep); await FLOOD.tp(p, 59.6, 10.2, 'D'); await put(sub.b, 62, 10, 'D', 'go'); await sim(0.6); await ev((id) => { const w = window.__G().byId[id].cw; w.st = w.thr * 0.35; w.dr = 0; }, sub.b); let sp = null; for (let i = 0; i < 5; i++) { await FLOOD.tp(p, 59.6, 10.2, 'D'); await ev((id) => { const e = window.__G().byId[id]; e.x = 60.6; e.z = 10.2; e.cw.st = e.cw.thr * 0.35; }, sub.b); await sim(0.5); sp = await of(sub.b); if (sp.pose === 'struggle') break; }
+    if (sp.pose !== 'struggle') return 'someone struggling beside Ezra is not posed struggling ' + J(sp);
+    // a follower going under beside him takes hold, and is towed on their back
+    await setT(tDeep); await FLOOD.tp(p, 61, 10, 'D'); await ev(([id]) => { const G = window.__G(), e = G.byId[id]; e.x = 61.8; e.z = 10.2; e.state = 'follow'; if (G.followers.indexOf(e) < 0) G.followers.push(e); e.cw.st = e.cw.thr * 0.2; e.cw.dr = 0; G.breath = 1; }, [sub.b]);
+    let tow = null; for (let i = 0; i < 8; i++) { await sim(0.7); tow = await ev((id) => { const G = window.__G(), e = G.byId[id]; return { state: e.state, towing: G.towing && G.towing.id, pose: window.NH_ANIM.bodyKind(e.m), ez: window.__swim.state().afloat, grabbed: window.__crowdwater.CW().st.grabbed }; }, sub.b); if (tow.state === 'towed' && tow.pose === 'towed') break; }
+    if (!(tow.state === 'towed' && tow.towing === sub.b && tow.pose === 'towed')) return 'a follower going under beside Ezra is not towed ' + J(tow);
+    await ev(() => { const G = window.__G(); if (G.towing) { G.towing.state = 'go'; G.towing = null; } G.followers.length = 0; });
+    // Noor past her depth with Ila: afloat, Ila on her back, neither of them drowning
+    await setT(tDeep + 5); await FLOOD.tp(p, 61, 10, 'D');
+    await ev(() => { const G = window.__G(), D = window.__DECKS; ['noor', 'ila'].forEach((id, i) => { const e = G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = 'D'; D.D.group.add(e.m.root); e.x = 62 + i * 0.4; e.z = 10 + i * 0.2; e.trail.length = 0; e.cw = null; e.stairGo = null; e.sy = 0; e.fallT = 0; }); const n = G.byId.noor; n.state = 'follow'; G.followers.unshift(n); G.byId.ila.state = 'tag'; G.byId.ila.leader = 'noor'; });
+    await sim(4); const fam = await ev(() => { const G = window.__G(), n = G.byId.noor, i = G.byId.ila; return { noor: window.__crowdwater.of('noor'), carried: i.carried && i.carried.id, pose: window.NH_ANIM.bodyKind(i.m), iy: i.m.root.position.y, states: [n.state, i.state], ez: [G.ezra.x, G.ezra.z], deepT: [n.deepT, i.deepT] }; });
+    if (!(fam.noor.afloat && fam.noor.pose === 'swim' && fam.states[0] === 'follow' && fam.deepT[0] === 0)) return 'Noor past her depth beside Ezra is not swimming ' + J(fam);
+    if (!(fam.carried === 'noor' && fam.pose === 'cling' && fam.iy > fam.noor.rootY)) return 'Ila is not on the back of the swimmer who has her ' + J(fam);
+    if (Math.hypot(fam.noor.x - fam.ez[0], fam.noor.z - fam.ez[1]) > 2.2) return 'Noor does not stay beside Ezra in deep water ' + J(fam);
+    // fast water: someone wading by a wall braces on it
+    await ev(() => { const G = window.__G(); G.followers.length = 0; G.byId.noor.state = 'idle'; G.byId.ila.state = 'idle'; G.byId.noor.x = 20; G.byId.ila.x = 20; });
+    await setT(tKnee + 3); await put(sub.c, 59, 9.6, 'D', 'go'); await FLOOD.tp(p, 57, 10.2, 'D'); await sim(0.6);
+    const br = await ev((id) => { const G = window.__G(), e = G.byId[id], F = window.__flood.FL.decks.D, C = window.__crowdwater; e.traits = e.traits.concat(['calm']); e.state = 'go'; e.fallT = 0; const c = (e.x | 0) + (e.z | 0) * 92; F.vx[c] = -1.6; const d0 = e.cw.d; C.think(id); const hold = e.cw.hold > 0, x0 = e.x; for (let i = 0; i < 12; i++) { F.vx[(e.x | 0) + (e.z | 0) * 92] = -1.6; window.__people.sim(0.05); } return { d0, hold, moved: Math.abs(e.x - x0), pose: window.NH_ANIM.bodyKind(e.m), braced: C.CW().st.braced, state: e.state }; }, sub.c);
+    if (!(br.hold && br.braced >= 1 && br.moved < 0.5 && br.pose === 'brace')) return 'someone wading in fast water by a wall does not brace ' + J(br);
+    // the careful route: the low side of the atrium deck under water, and a clear-headed person goes round by the high side
+    const rt = await ev(() => { const G = window.__G(), C = window.__crowdwater, f = window.__flood, D = window.__DECKS; G.t = 200; f.snap();
+      const e = G.ents.filter((x) => !x.family && !x.child && !x.cwRole && x.state !== 'escaped' && x.state !== 'lost' && x.id !== 'rafael' && x.state !== 'trapped' && x.state !== 'pinned')[0]; if (e.deck !== 'B') { e.m.root.parent.remove(e.m.root); e.deck = 'B'; D.B.group.add(e.m.root); } e.state = 'go'; e.pref = null; e.sc = null; e.leader = null; if (e.mn) e.mn.stress = 0.1;
+      const walk = () => { let wet = 0, zmin = 99, n = 0, safe = 0; e.x = 48; e.z = 10; for (let i = 0; i < 90; i++) { const q = C.next(e.id); if (!q.tgt || Math.hypot(q.tgt[0] - e.x, q.tgt[1] - e.z) < 0.1) break; e.x = q.tgt[0]; e.z = q.tgt[1]; n++; if (q.safe) safe++; wet = Math.max(wet, window.__api.depth('B', e.x, G.t, e.z)); zmin = Math.min(zmin, e.z); } return { wet: +wet.toFixed(2), zmin, n, safe, end: [e.x, e.z] }; };
+      C.map('B'); const none0 = C.CW().safe.B, dry = walk(); f.set('B', 50, 12, 70, 20, 1.0); C.map('B'); const has = !!C.CW().safe.B, round = walk(); const keep = C.tune.detour; C.tune.detour = -1e9; const through = walk(); C.tune.detour = keep;
+      return { dry, round, through, has, none0: !none0 }; });
+    if (!(rt.dry.wet < 0.1 && rt.dry.n > 10 && rt.none0)) return 'the dry atrium deck: there is water on the usual way, or a careful route with nothing to avoid ' + J(rt);
+    if (!(rt.has && rt.round.safe > rt.round.n * 0.8 && rt.round.wet <= 0.76 && rt.round.n > 10)) return 'with the low side flooded they do not go round by the high side ' + J(rt);
+    if (!(rt.through.wet > 0.76)) return 'the staged water is not on the usual route ' + J(rt);
+    const cost = await ev(() => { const C = window.__crowdwater, t0 = performance.now(); for (let i = 0; i < 20; i++) C.map('B'); return (performance.now() - t0) / 20; }); if (!(cost < 12)) return 'the route map is slow: ' + cost.toFixed(1) + ' ms';
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

@@ -3494,6 +3494,51 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     n.clavicleL.rotation.z -= 0.09 * Math.max(0, br) * k; n.clavicleR.rotation.z += 0.09 * Math.max(0, br) * k;
   };
 
+  // ---------- (agent/crowdwater) other people in the water. Three poses for the ones who are not swimming on their own:
+  // struggle: cannot keep their head up. Upright, head tipped back, arms out sideways pressing down on the water, hardly
+  //   any kick. o: surf (water surface above the figure's origin, world units), k (0..1 how far gone), under (slipping below)
+  // towed:    on their back, face up, feet trailing, pulled along by someone ahead of their head. o: surf, kick (0..1), grip
+  // cling:    holding on round a swimmer's neck from behind (a child on a parent's back). o: surf, side (-1..1 head turn)
+  POSE.struggle = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, k = cl(o.k == null ? 1 : o.k, 0, 1), tt = t + seed(m) * 9;
+    var un = s.un = ease(s.un || 0, o.under ? 1 : 0, dt * 1.6), a = tt * (6 + 2.5 * k), b = tt * 4.6;
+    reset(m);
+    n.pelvis.rotation.set(-0.1 - 0.12 * k + 0.07 * Math.sin(tt * 3.1), 0.14 * Math.sin(tt * 1.7), 0.09 * Math.sin(tt * 2.3));
+    n.pelvis.position.y = surf - (D.neckY - m.rest.pelvis.y) + 0.02 - 0.03 * k * (0.5 + 0.5 * Math.sin(tt * 2.6));
+    spineSet(n, -0.2 + 0.3 * un, 0, 0); n.neck.rotation.x = lerp(-0.42, 0.25, un); n.head.rotation.set(lerp(-0.5, 0.2, un), Math.sin(tt * 2.2) * 0.28 * (1 - un), 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], up = Math.max(0, Math.sin(a + (sg > 0 ? 0 : 1.9))), bb = b + (sg > 0 ? 0 : Math.PI);
+      // arms out to the sides slapping the surface; once under they drift up over the head
+      n['shoulder' + S].rotation.set(lerp(-0.4 - 1.15 * up, -2.45 + 0.1 * Math.sin(tt * 1.3 + sg), un), 0, sg * lerp(1.05 + 0.2 * up, 0.4, un)); n['elbow' + S].rotation.x = lerp(-0.3 - 0.6 * (1 - up), -0.55, un); n['wrist' + S].rotation.x = lerp(0.45, -0.25, un);
+      n['hip' + S].rotation.set(lerp(-0.3 + 0.22 * Math.sin(bb), 0.06, un), 0, sg * 0.14); n['knee' + S].rotation.x = lerp(0.65 + 0.3 * Math.cos(bb), 0.4, un); n['ankle' + S].rotation.x = 0.5;
+    });
+    m.curlL = m.curlR = 0.05; m.shout = 1 - un;
+  };
+  POSE.towed = function (m, s, o, dt, t) {
+    var n = m.N, sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, tt = t + seed(m) * 9, kk = tt * (2 + 3 * cl(o.kick || 0, 0, 1));
+    reset(m);
+    n.pelvis.rotation.set(-1.3 + 0.05 * Math.sin(tt * 1.9), 0.07 * Math.sin(tt * 1.3), 0); n.pelvis.position.y = surf - 0.13 + 0.015 * Math.sin(tt * 2.3);
+    spineSet(n, 0.16, 0, 0); n.neck.rotation.x = 0.28; n.head.rotation.set(0.22, Math.sin(tt * 0.8) * 0.18, 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], lb = kk + (sg > 0 ? 0 : Math.PI), gr = !!o.grip && sg > 0;
+      n['shoulder' + S].rotation.set(gr ? -2.95 : 0.2 + 0.1 * Math.sin(tt * 2 + sg), 0, sg * (gr ? 0.12 : 0.6 + 0.15 * Math.sin(tt * 1.7 + sg))); n['elbow' + S].rotation.x = gr ? -0.35 : -0.25;
+      n['hip' + S].rotation.set(0.08 + 0.12 * Math.sin(lb), 0, sg * 0.1); n['knee' + S].rotation.x = 0.18 + 0.2 * Math.max(0, Math.cos(lb)); n['ankle' + S].rotation.x = 0.6;
+    });
+    m.curlL = 0.2; m.curlR = o.grip ? 0.9 : 0.2;
+  };
+  POSE.cling = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.6 : o.surf) / sc, tt = t + seed(m) * 9;
+    reset(m);
+    n.pelvis.rotation.set(0.62 + 0.05 * Math.sin(tt * 2.1), 0, 0.05 * Math.sin(tt * 1.6)); n.pelvis.position.y = surf - (D.neckY - m.rest.pelvis.y) * 0.8 + 0.015 * Math.sin(tt * 2.3);
+    spineSet(n, -0.22, 0, 0); n.neck.rotation.x = -0.35; n.head.rotation.set(-0.3, (o.side || 0) * 0.5, 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], lb = tt * 3.1 + (sg > 0 ? 0 : Math.PI);
+      n['shoulder' + S].rotation.set(-1.95, 0, -sg * 0.12); n['elbow' + S].rotation.x = -0.65;
+      n['hip' + S].rotation.set(0.1 + 0.2 * Math.sin(lb), 0, sg * 0.1); n['knee' + S].rotation.x = 0.3 + 0.25 * Math.max(0, Math.cos(lb)); n['ankle' + S].rotation.x = 0.6;
+    });
+    m.curlL = m.curlR = 0.9;
+  };
+
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
   A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
   var BB = null;
@@ -6413,9 +6458,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.tutHold && e.state !== 'follow' && e.state !== 'go' && e.state !== 'towed') { e.vx = e.vz = 0; pushTrail(e); return; }
       if (e.shoulder && e.carried) { e.x = e.carried.x; e.z = e.carried.z; e.vx = e.carried.vx; e.vz = e.carried.vz; e.deepT = 0; pushTrail(e); return; }
       if (e.state === 'towed') { towTick(e, dt); return; }
-      if (e.state !== 'pocket' && !e.pocketed && !e.family && !e.child && e.deck === E.deck && dist(e, E) < 22 && d > limitOf(e) && e.deepT > DIFF.drownSecs * 0.6 && (e.state === 'idle' || e.state === 'go' || e.state === 'panic')) { e.state = 'pocket'; e.pocketed = true; e.deepT = 0; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); e.plea = { kind: 'pocket', t: EASY() ? 42 : 26, cd: 0, heard: true }; pleaMarks(e, true); think('Someone\'s under there. There\'s air in that room. Hold your breath and go.', true); }
+      if (e.state !== 'pocket' && !e.pocketed && !e.family && !e.child && e.deck === E.deck && dist(e, E) < 22 && cwOver(e, d) && e.deepT > DIFF.drownSecs * 0.6 && (e.state === 'idle' || e.state === 'go' || e.state === 'panic')) { e.state = 'pocket'; e.pocketed = true; e.deepT = 0; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); e.plea = { kind: 'pocket', t: EASY() ? 42 : 26, cd: 0, heard: true }; pleaMarks(e, true); think('Someone\'s under there. There\'s air in that room. Hold your breath and go.', true); }
       if (e.state === 'pocket' || e.state === 'hiding') { e.vx = e.vz = 0; pushTrail(e); return; }
-      if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.lostFrom = e.state + (e.m.rd ? '+down' : '') + (e.leader ? '+tag' : '') + (e.moral ? '+' + e.moral : ''); mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      if (e.id !== 'rafael' && cwOver(e, d) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.lostFrom = e.state + (e.m.rd ? '+down' : '') + (e.leader ? '+tag' : '') + (e.moral ? '+' + e.moral : ''); mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) { var nm0 = e.name.split(' ')[0]; think(e.family ? 'No. No no no. NO.' : [nm0 + '... I was right there.', 'I didn\'t even know ' + (e.id.length % 2 ? 'him' : 'her') + '. I knew the name. That\'s all.', 'Don\'t look. Keep moving. Don\'t look.'][Math.floor(Math.random() * 3)], true); } if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else { if (e.deepT > 1.2) { e.coughT = 2.5; } e.deepT = Math.max(0, e.deepT - dt); }
       if (!e.carried && e.state !== 'pinned' && e.state !== 'trapped' && e.state !== 'hiding' && !TUT) waterPush(e, dt);
       if (e.director && !e.directDone && e.state === 'go') { var nst = null; stairsOn(e.deck).forEach(function (st2) { if (!st2.locked && stairGoesUp(st2, e.deck) && Math.hypot(st2.at[e.deck][0] - e.x, st2.at[e.deck][1] - e.z) < 2.4) nst = st2; }); if (nst) { e.state = 'direct'; e.dirStair = nst; e.vx = e.vz = 0; } }
@@ -9770,7 +9815,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // someone far off or out of sight: where they are, which way they face and how wet they are, and nothing else
   function chSkip(e, m, dt, t) {
-    var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = d > limitOf(e) * 0.95, sp = Math.hypot(e.vx, e.vz);
+    var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = cwSwimming(e, d), sp = Math.hypot(e.vx, e.vz);
     m.root.position.set(e.x, swimming ? d * VIS - 0.8 + sy : sy, e.z); m.root.visible = false;
     if (sp > 0.1) { NH_PEOPLE.turn(m, Math.atan2(e.vx, e.vz), dt); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1) * (e.vary ? e.vary.rate : 1); }
     if (e.talkT > 0) e.talkT -= dt; if (e.griefT > 0) e.griefT -= dt;
@@ -10820,7 +10865,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
-      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = (isE && EZ.afloat) || (!isE && d > limitOf(e) * 0.95);
+      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = (isE && EZ.afloat) || (!isE && cwSwimming(e, d));
       if (e.shoulder && e.carried) {
         // fireman's carry: hips on Ezra's right shoulder, torso down his back, legs down his front
         var cr = e.carried, cy = cr.m.fig.rotation.y, sc = cr.m.fig.scale.y || 1, rx = Math.cos(cy), rz = -Math.sin(cy), fx2 = Math.sin(cy), fz2 = Math.cos(cy);
@@ -10833,7 +10878,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.armL.rotation.set(0, 0, -0.15 - sway * 2); m.armR.rotation.set(0.15, 0, 0.1 - sway * 2); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.2;
         if (m.ring) m.ring.material.opacity = 0; return;
       }
-      if (e.carried && e.carried.m) { NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
+      if (e.carried && e.carried.m) { if (cwCarried(e, m, dt, t)) return; NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       var onPile = !isE && G.vaults.some(function (v) { return v.dk === e.deck && e.x > v.x0 && e.x < v.x1 && e.z > v.z0 && e.z < v.z1; });
       m.root.position.set(e.x, isE ? ezRootY(e, d, sy, swimming, dt) : swimming ? d * VIS - 0.8 + sy : (onPile ? 0.45 : 0) + sy, e.z);
       var sp = Math.hypot(e.vx, e.vz);
@@ -14825,6 +14870,413 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     seal: function (dk, x0, z0, x1, z1) { blockRect(dk, x0, z0, x1, z1, 97); }, noAirs: function () { AIRS.forEach(function (a) { if (a.g.parent) a.g.parent.remove(a.g); }); AIRS = []; },
     bomb: function (dk, x, z) { var g = bombMesh(), b = { dk: dk, x: x, z: z, where: 'against the hull', well: null, g: g, t: G.t, found: false, gone: false, tickT: 0 }; g.position.set(x, 0, z); DECKS[dk].group.add(g); BOMBS.push(b); blowBomb(b); return b.gone; } };
   // ================= end WAYS OUT =================
+  // ================= THE OTHERS IN THE WATER, AND THE CREW (agent/crowdwater) =================
+  // Ezra has a water model; this gives everyone else one, and gives the crew something to do.
+  //   in the water   each person has a depth where their feet leave the floor (their height; lower for the old, the hurt
+  //                  and a child alone) and so many seconds they can keep themselves up (a stoker who swims: minutes; an
+  //                  old man: a few breaths). Wading and chest deep they walk; past their depth they are AFLOAT, head
+  //                  clear, swimming at their own pace; as their strength goes they STRUGGLE (upright, head back, arms
+  //                  slapping, dipping under); with none left they are UNDER, and only then does the old drowning clock
+  //                  run. Someone beside Ezra, or holding on to their own person, lasts far longer. A child rides on the
+  //                  back of whoever carries them. Someone Ezra tows lies on their back behind his hand.
+  //   the real water people who are thinking clearly walk by a field that keeps out of water above the knee and away
+  //                  from water bursting through a door or down a stair (the flood model, read with z), where that is
+  //                  not much further. A stair counts as shut by the depth at its own mouth, not the centre line. In
+  //                  fast water people brace on a wall or a rail, or it takes them. Someone idle in a room that is
+  //                  filling gets out.
+  //   the crew       a steward goes door to door along the cabins and tells each one which stair; an officer stands at
+  //                  the next boat to go and loads it in an order (children and the old first) until the queue breaks;
+  //                  the chief stays at his valves and a stoker goes back DOWN to him.
+  // Cost: one depth read per person per frame; each person thinks about once a second, at most four a frame; the route
+  // field is one deck every 0.6 s; the poses in src/anim.js are only asked for close to Ezra.
+  // Off on calm test nights (nh.testSink) unless nh.testWaterPeople is set. Test hook: window.__crowdwater.
+  var CW = { on: false, frame: 0 }, CW_TEST = null; try { CW_TEST = localStorage.getItem('nh.testWaterPeople'); } catch (err) {}
+  var CW_TUNE = {
+    capSwimmer: 40, capStrong: 16, cap: 10, capSlow: 6, capOld: 5, capHurt: 4, capChild: 3.5, capNoor: 60, // seconds afloat, and the cold gives none of them back
+    flOld: 0.72, flHurt: 0.68, flSlow: 0.8, flChild: 0.8, // the old, the hurt and a child alone lose their feet sooner (times their height)
+    struggle: 0.24,       // the last part of their strength is a struggle
+    flAdult: 0.92,        // most people are shorter than Ezra, and lose their footing a little sooner
+    downDepth: 0.6,       // knocked off their feet in water deeper than this, their head is under until they are up
+    chestDrain: 1.2,      // chest deep and still on their feet costs this much of it
+    gapNoAir: 0.12,       // water this close to the deckhead: nobody afloat there is breathing
+    helped: 0.3, held: 0.45, // how fast strength goes beside Ezra / holding on to their own person
+    vSwimmer: 1.0, vStrong: 0.6, v: 0.4, vWeak: 0.25, vHelped: 1.5, vChest: 0.8, // swimming speeds, and pushing through chest deep // swimming speeds, units a second
+    safeDepth: 0.75,      // the careful route stays out of water deeper than this
+    clear: 0.3,           // ...and is only for the clear-headed: the calm, and anyone whose stress is under this
+    haul: 3, haulChest: 1.6, haulWaist: 0.7, // seconds to get out of the water and onto a stair: afloat / chest deep / waist deep (more when cold, or weak)
+    detour: 50,           // ...if it is no more than this many half-metre cells further
+    hotSpeed: 1.1,        // ...and this far from water moving faster than this through a door or down a stair
+    braceFlow: 0.75, sweepFlow: 0.9, // moving water: brace against it / it takes the ones afloat
+    knockSecs: 1.6,       // a steward at each door
+    admit: 1.1,           // an officer lets one aboard this often
+    breakAt: 0.6,         // mean stress in a boat queue above which it breaks
+    rouseP: 0.5,          // not everyone gets up for a knock on the door
+    cold: 0.6, coldSecs: 14, coldAfloat: 6, // soaked to the waist for this long (or afloat for this long) and they are this much slower for the rest of the night
+    sweepWeak: 0.8, sweep: 0.45, sweepStrong: 0.15, // fast water at the thighs and nothing to hold: the chance each second it takes their feet
+    leave: 1, rouse: 1, safe: 1, brace: 1 // switches, for comparing nights
+  }; try { Object.assign(CW_TUNE, JSON.parse(localStorage.getItem('nh.testWaterPeopleTune') || '{}')); } catch (err) {}
+  function cwLive() { return !TUT && CW_TEST !== 'off' && (!RUN.forced || !!CW_TEST); }
+  function cwReset() { CW = { on: cwLive(), frame: 0, now: 0, cur: 0, mapT: 0, mapI: 0, crewT: 0, safe: {}, q: {}, crew: null, grab: null, sideN: 1,
+    st: { afloat: 0, struggled: 0, under: 0, braced: 0, swept: 0, rescues: 0, grabbed: 0, safeSteps: 0, maps: 0, left: 0, knocked: 0, roused: 0, admitted: 0, broke: 0, wentDown: 0 } }; }
+  function cwFresh(w) { return !!w && w.fr >= CW.frame - 2; }
+  function cwMake(e) {
+    var T = CW_TUNE, sc = e.m && e.m.fig ? (e.m.fig.scale.y || 1) : 1, hk = Math.max(0.55, Math.min(1.05, sc)), kid = !!e.child || has(e, 'child');
+    var cap = e.id === 'noor' ? T.capNoor : has(e, 'swimmer') ? T.capSwimmer : kid ? T.capChild : has(e, 'injured') ? T.capHurt : has(e, 'elderly') ? T.capOld : has(e, 'slow') ? T.capSlow : has(e, 'strong') ? T.capStrong : T.cap;
+    if (e.mn) cap *= 0.7 + 0.6 * e.mn.fit; if (EASY()) cap *= 1.5;
+    var fl = SWIM.floatOn * hk * (kid ? T.flChild : has(e, 'injured') ? T.flHurt : has(e, 'elderly') ? T.flOld : has(e, 'slow') ? T.flSlow : e.family ? 1 : T.flAdult);
+    var v = e.id === 'noor' || has(e, 'swimmer') ? T.vSwimmer : kid || has(e, 'injured') || has(e, 'elderly') || has(e, 'slow') ? T.vWeak : has(e, 'strong') ? T.vStrong : T.v;
+    return e.cw = { fl: fl, hk: hk, cap: cap, st: cap, thr: cap < 9 ? cap * 0.6 : Math.max(4, cap * T.struggle), v: v, vmax: v, afloat: false, under: false, k: 0, dr: 1, d: 0, d1: 0, cold: 0, flow: 0, hold: 0, holdCd: 0, wall: null, ry: null, sink: 0, fr: -9, next: Math.random() * 1.2, q: null, adm: 0, slot: null, side: 0, rank: 0, said: 0 };
+  }
+  // once a frame per person, from the water's push: are they afloat, how much have they left
+  function cwStep(e, dt) {
+    var w = e.cw || cwMake(e), d = depthAt(e.deck, e.x, G.t, e.z) - Math.max(0, e.sy || 0) / VIS, E = G.ezra, near = e.deck === E.deck && Math.abs(e.x - E.x) < 14;
+    w.fr = CW.frame; w.d = d; if (w.hold > 0) w.hold -= dt;
+    if (d > w.fl * 0.5) { if (w.cold < 1) w.cold = Math.min(1, w.cold + dt / (d > w.fl ? CW_TUNE.coldAfloat : CW_TUNE.coldSecs)); } else if (w.cold > 0 && d < 0.1) w.cold = Math.max(0, w.cold - dt / 240); // the cold gets into them and stays
+    if (!w.afloat && d > w.fl) { w.afloat = true; CW.st.afloat++; if (near) splash(e.deck, e.x, e.z, 5, 0.5); }
+    else if (w.afloat && d < w.fl - 0.16) { w.afloat = false; w.under = false; if (w.k > 0.3) e.coughT = 2.5; if (near) splash(e.deck, e.x, e.z, 4, 0.4); }
+    if (w.afloat) {
+      if (e.id !== 'rafael') w.st -= dt * w.dr; if (w.st < 0) w.st = 0; if (w.st > w.cap) w.st = w.cap;
+      var k = w.st < w.thr ? 1 - w.st / w.thr : 0; if (k > 0.3 && w.k <= 0.3) CW.st.struggled++; w.k = k;
+      var D = DECKS[e.deck], un = w.st <= 0 || (!D.open && D.H - (e.sy || 0) - d * VIS < CW_TUNE.gapNoAir); if (un && !w.under) CW.st.under++; w.under = un; // nothing left, or no air left
+      w.sink += ((un ? 0.42 : 0) - w.sink) * Math.min(1, dt * 1.2);
+      if (near && k > 0.3 && !un && Math.random() < dt * 2.5) splash(e.deck, e.x + (Math.random() - 0.5) * 0.5, e.z + (Math.random() - 0.5) * 0.5, 2, 0.35 + 0.3 * k);
+      w.vmax = (e.state === 'follow' || e.state === 'tag' ? Math.max(w.v, CW_TUNE.vHelped) : w.v) * (1 - 0.65 * k) * (un ? 0.2 : 1);
+    } else {
+      // on their feet. Chest deep it is costing them, and when it has all gone they slip under where they stand; so does anyone knocked down in more than knee-deep water, until they are up
+      var chest = d > w.fl * 0.83, down = (e.m.rd || e.fallT > 0) && d > CW_TUNE.downDepth && !e.gettingUp;
+      if (chest && e.id !== 'rafael') w.st = Math.max(0, w.st - dt * w.dr * CW_TUNE.chestDrain); else if (e.family && w.st < w.cap && d < w.fl * 0.5) w.st = Math.min(w.cap, w.st + dt * w.cap / 25);
+      w.k = chest && w.st < w.thr ? 1 - w.st / w.thr : 0; var un2 = (chest && w.st <= 0 && !e.family) || (down && e.id !== 'rafael'); if (un2 && !w.under) CW.st.under++; w.under = un2;
+      w.sink += ((un2 && !down ? 0.3 : 0) - w.sink) * Math.min(1, dt * 1.2);
+    } // (only Noor and Ila get their breath back: Ezra is going to take them through more of it)
+  }
+  // the two questions the old rule asked with one number
+  function cwOver(e, d) { var w = e.cw; if (!CW.on || !cwFresh(w) || e.state === 'towed') return d > limitOf(e); return w.under; }
+  function cwSwimming(e, d) { var w = e.cw; if (!CW.on || !cwFresh(w)) return d > limitOf(e) * 0.95; return w.afloat || (w.under && !e.m.rd && !(e.fallT > 0)); }
+  function cwWall(e, r) { var list = DECKS[e.deck].coll, best = null, bd = r; for (var i = 0; i < list.length; i++) { var b = list[i]; if (e.x < b.x0 - r || e.x > b.x1 + r || e.z < b.z0 - r || e.z > b.z1 + r) continue; var cx = Math.max(b.x0, Math.min(e.x, b.x1)), cz = Math.max(b.z0, Math.min(e.z, b.z1)), dd = Math.hypot(e.x - cx, e.z - cz); if (dd < bd) { bd = dd; best = [cx - e.x, cz - e.z]; } } return best; }
+  function cwSay(e, lines, panic, r) { return PP.on ? ppSay(e, lines, panic, r) : false; }
+  // about once a second per person: who is holding them up, what the water is doing, what they should get away from
+  function cwThink(e, w, el) {
+    var st = e.state; if (e.carried || e.m.rd || e.fallT > 0 || st === 'towed' || st === 'pinned' || st === 'trapped' || st === 'pocket' || st === 'hiding' || st === 'stairs' || e.stairGo || e.tutHold || !cwFresh(w)) return;
+    var T = CW_TUNE, E = G.ezra, dk = e.deck, t = G.t, now = CW.now, d = w.d, nearE = E.deck === dk ? Math.hypot(E.x - e.x, E.z - e.z) : 99, S = CW.st, R = Math.random;
+    var c = curVec(dk, e.x, e.z, t), fm = Math.hypot(c[0], c[1]); w.flow = fm;
+    var rise = (d - w.d1) / Math.max(0.3, el); w.d1 = d;
+    // ---- who is holding them up
+    var L = leaderOf(e), dr = 1;
+    if (st === 'follow' && nearE < 3 && !(EZ.spent > 0)) dr = T.helped;
+    else if (L && alive(L) && L.deck === dk && Math.hypot(L.x - e.x, L.z - e.z) < 1.6 && !(L.cw && L.cw.k > 0.4)) dr = T.held;
+    if (st === 'panic') dr *= 1.4; if (fm > 0.8) dr *= 1.4; if (e.carrying) dr *= 1.3; dr *= 1 + (e.tired || 0); // the later it is, the colder and the more tired
+    w.dr = dr;
+    if (e.rescued && !w.resc) { w.resc = 1; w.cap *= 1.3; w.st = Math.max(w.st, w.cap * 0.6); }
+    if (st === 'follow') { var fi = G.followers.indexOf(e); w.side = fi % 2 ? 1 : -1; w.rank = fi >> 1; }
+    if (e.family) return;
+    // ---- going under: they call out, and someone who can swim goes to them
+    if (w.afloat && w.k > 0.3) {
+      if (nearE < 13 && (w.sayCd || 0) < now && !w.under) { w.sayCd = now + 3 + R() * 2; if (cwSay(e, ['Help- I can\'t-', 'I can\'t swim! I can\'t-', 'Can\'t keep- up-', 'Somebody- please-'], true, 13) && !CW.saidStr && st !== 'follow') { CW.saidStr = 1; think('They can\'t keep their head up. Get hold of them.', false); } }
+      if (!L && st !== 'follow' && (w.helpCd || 0) < now) { w.helpCd = now + 4; var here = (MN.on && MN.deck && MN.deck[dk]) || G.ents;
+        for (var i = 0; i < here.length; i++) { var h = here[i]; if (h === e || h.deck !== dk || h.state !== 'go' || h.child || h.family || h.helping || Math.abs(h.x - e.x) > 7 || Math.hypot(h.x - e.x, h.z - e.z) > 7) continue;
+          if (!(h.moral === 'hero' || has(h, 'swimmer') || (h.gallant && has(h, 'strong'))) || membersOf(h).length || (h.cw && h.cw.k > 0.2)) continue;
+          h.state = 'rescue'; h.rescueOf = e.id; S.rescues++; cwSay(h, ['Hold on! I\'m coming to you!', 'Keep your head back! I\'m coming!'], true); break; } }
+    }
+    // ---- fast water: brace on a wall or a rail, or be taken
+    if (T.brace && fm > T.braceFlow && d > 0.35 && w.hold <= 0 && w.holdCd < now && (st === 'go' || st === 'panic' || st === 'tag') && !e.carrying) {
+      var wl = cwWall(e, w.afloat ? 1.1 : 0.9), steady = has(e, 'strong') || has(e, 'calm') || (e.mn ? e.mn.nerve > 0.45 : R() < 0.6);
+      if (wl && (steady || R() < 0.35)) { w.hold = 1.6 + R() * 1.6; w.wall = wl; w.holdCd = now + 6 + R() * 3; S.braced++; e.curT = 0; if (R() < 0.5) cwSay(e, w.afloat ? ['Got the rail! I\'ve got the rail!', 'Hold on to something!'] : ['Brace! Hold the wall!', 'Hold on! Let it go past!'], true); }
+      else if (fm > T.sweepFlow && (w.afloat || d > 0.5)) { w.holdCd = now + 3; S.swept++; cwSay(e, ['It\'s taking me-', 'I can\'t hold- I can\'t-'], true);
+        if (w.afloat) w.st = Math.max(0, w.st - 2); // rolled under and carried
+        else if (R() < (w.v < 0.3 ? T.sweepWeak : has(e, 'strong') ? T.sweepStrong : T.sweep)) knockDown(e, c[0] / fm * 2.6, c[1] / fm * 2.6, 2.2, 1.8 + R()); } // off their feet and away with it
+    }
+    // ---- a room that is filling: nobody waits in it
+    if (T.leave && st === 'idle' && PP.on && d > 0.3 && rise > 0.02 && !has(e, 'stays') && !e.shelter && !e.rrCaller && !e.plea && !e.sc && e.id !== 'rafael') { S.left++; ppGo(e, !has(e, 'calm') && R() < 0.3); cwSay(e, ['It\'s coming in! Out, out!', 'The floor\'s wet. We\'re not staying here.'], true); return; }
+    if (st === 'errand' && e.errAt && depthAt(dk, e.errAt[0], t, e.errAt[1]) > 0.9) { e.state = 'go'; e.luggage = false; e.errF = null; cwSay(e, ['It\'s full of water in there. Leave it. LEAVE it.'], true); }
+  }
+  // ---- the careful route: one deck at a time, the whole deck's water read once from the model
+  function cwMap(dk) {
+    var D = DECKS[dk], T = CW_TUNE, t = G.t, keep = D.blocked, bl = CW.bl || (CW.bl = new Uint8Array(GW * GH)), i, j, c, wet = 0, hs = floodHot(dk), q, src = [], hotSrc = [];
+    CW.st.maps++; if (dk === 'A' || !keep) { CW.safe[dk] = null; return; }
+    bl.set(keep);
+    for (j = 0; j < 20; j++) for (i = 0; i < 92; i++) { if (depthAt(dk, i + 0.5, t, j + 0.5) > T.safeDepth) { c = 2 * i + 2 * j * GW; bl[c] = bl[c] || 1; bl[c + 1] = bl[c + 1] || 1; bl[c + GW] = bl[c + GW] || 1; bl[c + GW + 1] = bl[c + GW + 1] || 1; wet++; } }
+    var hot = []; for (q = 0; q < hs.length; q++) if (hs[q].speed > T.hotSpeed && hs[q].kind !== 'breach') hot.push(hs[q]);
+    for (q = 0; q < hot.length; q++) { var hx = Math.round(hot[q].x * 2), hz = Math.round(hot[q].z * 2); for (j = hz - 3; j <= hz + 3; j++) for (i = hx - 3; i <= hx + 3; i++) if (i >= 0 && j >= 0 && i < GW && j < GH) { c = i + j * GW; bl[c] = bl[c] || 1; } }
+    if (!wet && !hot.length) { CW.safe[dk] = null; return; }
+    stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk) || (s.id === 'S-G' && WX.pour)) return; var p = s.at[dk]; if (depthAt(dk, p[0], t, p[1]) > 1.1 || depthAt(dk, p[0], t) > 1.1) return; var cc = cellOf(p[0], p[1]); // under at its own mouth, or on a part of the deck the plan has written off
+      for (var k = 0; k < hot.length; k++) if (Math.hypot(hot[k].x - p[0], hot[k].z - p[1]) < 2.2) { hotSrc.push(cc); return; } bl[cc] = keep[cc]; src.push(cc); });
+    if (!src.length) { CW.safe[dk] = null; return; }
+    D.blocked = bl; CW.safe[dk] = bfs(D, src); D.blocked = keep;
+  }
+  function cwSafeFor(e) {
+    if (e.state !== 'go' || e.pref || !CW_TUNE.safe) return null; var F = CW.safe[e.deck]; if (!F) return null;
+    if (!(e.mn ? e.mn.stress < CW_TUNE.clear || e.mn.crew : has(e, 'calm'))) return null; // frightened people go the way they know, water or not
+    var c = cellOf(e.x, e.z), v = F[c]; if (v < 0) return null; var G0 = G.flows[e.deck], v0 = G0 ? G0[c] : -1;
+    if (v0 >= 0 && v > v0 + CW_TUNE.detour) return null; return F;
+  }
+  // ---- the crew
+  function cwRoleOk(e) { return !!e && alive(e) && !e.family && !e.child && !e.sc && !e.leader && !e.plea && !e.rrCaller && !e.shelter && !e.luggage && !e.cwRole && e.moral !== 'coward' && !(RUN.cast || {})[e.id] && (e.state === 'idle' || e.state === 'go') && !e.stairGo && !has(e, 'injured'); }
+  function cwDoors(dk) {
+    var D = DECKS[dk], out = [];
+    D.rooms.forEach(function (r) { if (/LAND|AFTL|WELL/.test(r[0])) return; var cx = r[2] + r[4] / 2; D.cors.forEach(function (co) { if (cx < co[0] || cx > co[0] + co[2]) return;
+      var rc = [r[2], r[3], r[2] + r[4], r[3] + r[5]]; if (Math.abs(r[3] + r[5] - co[1]) < 0.6) out.push({ x: cx, z: co[1] + 0.45, fz: co[1] - 1, room: r[0], name: r[1], rc: rc }); else if (Math.abs(r[3] - (co[1] + co[3])) < 0.6) out.push({ x: cx, z: co[1] + co[3] - 0.45, fz: co[1] + co[3] + 1, room: r[0], name: r[1], rc: rc }); }); });
+    return out;
+  }
+  // tonight's stations, from where the night has put the crew: whoever is free does the job nearest to hand
+  function cwCrewSetup() {
+    var C = CW.crew = { list: [] }, B = G.byId, R = Math.random, down = 0;
+    var add = function (e, role, o) { e.cwRole = Object.assign({ role: role, delay: 1 + R() * 4, cd: 0 }, o || {}); e.directDone = true; C.list.push(e); };
+    ['C', 'D'].forEach(function (dk) {
+      var e = cwRoleOk(B.ruth) && B.ruth.deck === dk ? B.ruth : null; // the laundry steward if she is on this deck; otherwise, most nights, someone steady takes it on
+      if (!e && (CW_TEST || R() < 0.7)) e = G.ents.filter(function (c) { return c.deck === dk && cwRoleOk(c) && !c.warden && !c.director && !c.mate && !membersOf(c).length && (has(c, 'calm') || has(c, 'strong')) && !has(c, 'stays') && !has(c, 'elderly') && c.moral !== 'hero' && ['amos', 'isolde', 'rafael'].indexOf(c.id) < 0; })[0];
+      if (e) add(e, 'steward'); });
+    G.ents.forEach(function (e) { if (e.group !== 'crew' || e.id === 'rafael' || !cwRoleOk(e) || e.warden) return;
+      if (e.deck === 'A' && ['sunniva', 'kit', 'renaud', 'otto'].indexOf(e.id) >= 0) add(e, 'officer', { boat: -1 });
+      else if (e.id === 'halvard' || e.id === 'neve') { if (e.deck === 'E') add(e, 'pumps'); else if (!down && e.deck !== 'A' && (CW_TEST || R() < 0.75)) { down = 1; add(e, 'godown', { delay: 2 + R() * 5 }); } } });
+  }
+  // a route for someone with work to do on this deck: never through a stairwell, which would carry them off it
+  function cwField(dk, x, z) {
+    var D = DECKS[dk], keep = D.blocked, ws = STAIRWELLS.filter(function (q) { return q.decks.indexOf(dk) >= 0; }), tc = cellOf(x, z); if (!ws.length || !keep) return bfs(D, [tc]);
+    var bl = CW.bl2 || (CW.bl2 = new Uint8Array(GW * GH)), i, j; bl.set(keep);
+    ws.forEach(function (w) { for (j = Math.floor(w.z0 * 2); j < Math.ceil(w.z1 * 2); j++) for (i = Math.floor(w.x0 * 2); i < Math.ceil(w.x1 * 2); i++) if (i + j * GW !== tc) bl[i + j * GW] = bl[i + j * GW] || 1; });
+    D.blocked = bl; var F = bfs(D, [tc]); D.blocked = keep; return F;
+  }
+  function cwInWell(e) { for (var i = 0; i < STAIRWELLS.length; i++) { var w = STAIRWELLS[i]; if (w.decks.indexOf(e.deck) >= 0 && e.x > w.x0 - 0.6 && e.x < w.x1 + 0.6 && e.z > w.z0 - 0.6 && e.z < w.z1 + 0.6) return true; } return false; }
+  function cwNextCell(D, F, x, z) { var c = cellOf(x, z), best = c, bd = F[c]; if (bd < 0) return null; var ns = [c + 1, c - 1, c + GW, c - GW]; for (var k = 0; k < 4; k++) { var n = ns[k]; if (n >= 0 && n < GW * GH && F[n] >= 0 && F[n] < bd && canStep(D, c, n)) { bd = F[n]; best = n; } } return [(best % GW + 0.5) * CS, (((best / GW) | 0) + 0.5) * CS]; }
+  function cwWalk(e, sc, x, z) { if (sc.wx !== x || sc.wz !== z || sc.wdk !== e.deck) { sc.wx = x; sc.wz = z; sc.wdk = e.deck; sc.F = cwField(e.deck, x, z); } }
+  function cwStairFrom(e, x, z) {
+    var best = null, bv = 1e9, dk = e.deck, c = cellOf(x, z); stairsOn(dk).forEach(function (S) { if (!/^S-/.test(S.id) || !ppStairOk(S, dk) || (S.id === 'S-G' && WX.pour)) return; if (e.mn && e.mn.bel[dk + S.id] < 0) return;
+      var F = ppStairField(dk, S.id), v = F ? F[c] : -1; if (v >= 0 && v < bv) { bv = v; best = S; } });
+    return best || ppBestStair(e, 0);
+  }
+  function cwCrewTick() {
+    var C = CW.crew, t = G.t, now = CW.now, i, e, r, d;
+    for (i = 0; i < C.list.length; i++) {
+      e = C.list[i]; r = e.cwRole; if (!r || r.done) continue; if (!alive(e)) { r.done = 1; continue; }
+      d = depthAt(e.deck, e.x, t, e.z); var sc = e.state === 'scene' && e.sc && e.sc.cw ? e.sc : null;
+      if (!sc) { // not at their work: start it, or take it up again after something interrupted
+        if (e.carried || e.fallT > 0 || e.m.rd || e.stairGo || e.state === 'stairs' || e.sc || (e.state !== 'idle' && e.state !== 'go') || t < T_START + r.delay || r.cd > now || d > 0.5) { if (r.started && e.state === 'go' && d > 0.5) r.done = 1; continue; }
+        if (r.role === 'steward') { if (e.deck !== r.dk && r.started) { r.done = 1; e.directDone = false; continue; } if (!r.doors) { r.dk = e.deck; r.doors = cwDoors(e.deck); r.i = 0; r.n = 0; r.dir = 0; } ppScene(e, 'knock', { cw: 1, at: 0 }); }
+        else if (r.role === 'officer') { if (e.deck !== 'A') { r.done = 1; continue; } if (cwInWell(e)) { if (e.state === 'idle') e.state = 'go'; continue; } ppScene(e, 'boatpost', { cw: 1 }); } // at a stair head: out onto the deck first, the way everyone goes
+        else if (r.role === 'pumps') { if (e.deck !== 'E') { r.done = 1; continue; } ppScene(e, 'pumps', { cw: 1 }); }
+        else if (r.role === 'godown') { ppScene(e, 'godown', { cw: 1 }); if (!r.started) cwSay(e, ['The chief\'s still below. I\'m going down.', 'Somebody has to keep the pumps running. Let me through.'], false, 14); }
+        r.started = 1; r.cd = now + 6; sc = e.sc;
+      }
+      sc.d = d; if (r.role === 'steward' && e.deck !== r.dk) { r.done = 1; e.directDone = false; ppGo(e); continue; }
+      if (r.role === 'steward') cwSteward(e, r, sc, d);
+      else if (r.role === 'officer') cwOfficer(e, r, sc, d);
+      else if (r.role === 'pumps') cwPumps(e, r, sc, d);
+      else if (r.role === 'godown') cwGoDown(e, r, sc, d);
+    }
+    // boat queues whose officer has gone: everyone is let go
+    for (var k in CW.q) { var Q = CW.q[k], b = BOATS[k]; if (!Q.broken && (!boatLoading(b) || !Q.off || !alive(Q.off) || !Q.off.sc || Q.off.sc.boat !== +k)) cwQueueEnd(Q, false); }
+  }
+  function cwSteward(e, r, sc, d) {
+    var dr = r.cur, t = G.t, dk = e.deck;
+    if (!dr || dr.done) { // the nearest door not yet knocked on, keeping the way she is going where she can
+      var bv = 1e9; dr = null; r.doors.forEach(function (q) { if (q.done || depthAt(dk, q.x, t, q.z) > 0.8) return; var v = Math.abs(q.x - e.x) + ((q.x - e.x) * r.dir < -1 ? 9 : 0); if (v < bv) { bv = v; dr = q; } });
+      r.cur = dr; if (dr && Math.abs(dr.x - e.x) > 1) r.dir = dr.x > e.x ? 1 : -1; }
+    if (!dr || d > 0.55 || t > BREAK - 25) { r.done = 1; e.directDone = false; if (r.n) ppLog('steward', e, null, r.n); ppGo(e); if (d > 0.55) cwSay(e, ['That\'s all I can reach. Go! Everybody up!'], true); return; }
+    cwWalk(e, sc, dr.x, dr.z); sc.pt = dr; sc.face = null;
+    if (Math.hypot(dr.x - e.x, dr.z - e.z) > 0.75) { sc.at = 0; return; }
+    sc.face = [dr.x, dr.fz];
+    if (!sc.at) { // at the door: knock, shout the stair, and whoever is still sitting in there gets up
+      var S = cwStairFrom(e, dr.x, dr.z), rc = dr.rc, n = 0; CW.st.knocked++;
+      G.ents.forEach(function (c) { if (c === e || c.deck !== dk || c.family || !alive(c) || c.carried || Math.abs(c.x - dr.x) > 6) return; var inRoom = c.x >= rc[0] && c.x <= rc[2] && c.z >= rc[1] && c.z <= rc[3], nr = Math.hypot(c.x - dr.x, c.z - dr.z) < 3;
+        if (!inRoom && !nr) return;
+        if (S && c.mn && Math.abs(c.mn.bel[dk + S.id] || 0) < 3) c.mn.bel[dk + S.id] = 2;
+        if (CW_TUNE.rouse && Math.random() < CW_TUNE.rouseP && c.state === 'idle' && !c.child && !c.leader && !has(c, 'stays') && !c.shelter && !c.rrCaller && !c.plea && !c.luggage && !c.sc && c.id !== 'rafael' && !c.cwRole) { if (S) { c.pref = S.id; c.prefBy = e.id; } c.movedBy = e.id; ppGo(c); n++; }
+        else if (c.state === 'go' && S && !c.pref && !c.pointed && nr) { c.pref = S.id; c.prefBy = e.id; } });
+      r.n += n; CW.st.roused += n; sc.stair = S ? S.id : null;
+      var sn = S ? S.name.toLowerCase() : 'stairs';
+      cwSay(e, ['Everybody out! Up the ' + sn + '! Now!', 'On your feet in there! The ' + sn + ', that way!', 'Leave your things! The ' + sn + '! Go!', 'Out! Out! Warm clothes and up the ' + sn + '!'], false, 15);
+    }
+    sc.at += 0.5; if (sc.at > CW_TUNE.knockSecs) { dr.done = 1; r.i++; sc.at = 0; }
+  }
+  function cwQueueEnd(Q, broke) { Q.broken = true; Q.list.forEach(function (c) { if (c.cw) { c.cw.q = -1; c.cw.slot = null; } if (broke && c.state === 'go' && c.mn && c.mn.stress > 0.5 && !c.leader) c.state = 'panic'; }); Q.list.length = 0; }
+  function cwOfficer(e, r, sc, d) {
+    var t = G.t, T = CW_TUNE, i, b, best = -1;
+    if (d > 0.4) { r.done = 1; ppGo(e); return; }
+    b = BOATS[sc.boat]; if (sc.boat == null || sc.boat < 0 || !b || !boatLoading(b)) { // the next boat to go that nobody is standing at
+      for (i = 0; i < BOATS.length; i++) { if (!boatLoading(BOATS[i]) || (CW.q[i] && CW.q[i].off && CW.q[i].off !== e && alive(CW.q[i].off) && !CW.q[i].broken)) continue; if (best < 0 || BOATS[i].time < BOATS[best].time) best = i; }
+      if (best < 0) { r.done = 1; ppGo(e); return; }
+      sc.boat = best; b = BOATS[best]; var inw = b.z < 10 ? 1 : -1; sc.post = [b.x + 1.35, b.z + inw * 0.9]; sc.face = [b.x - 2.5, b.z + inw * 1.5]; sc.inw = inw;
+      CW.q[best] = { off: e, list: [], broken: false, admT: 0, n: 0, order: [], boat: best }; }
+    cwWalk(e, sc, sc.post[0], sc.post[1]); var Q = CW.q[sc.boat], atPost = Math.hypot(sc.post[0] - e.x, sc.post[1] - e.z) < 1.2, left = b.time - t; sc.atPost = atPost; sc.broken = Q.broken;
+    // the last boat: she goes with it
+    if (left < 5 && !BOATS.some(function (q) { return q !== b && boatLoading(q); })) { cwQueueEnd(Q, false); r.done = 1; if (has(e, 'stays')) { e.sc = null; e.state = 'idle'; } else ppGo(e); return; }
+    if (!atPost) { Q.list.forEach(function (c) { c.cw.q = null; c.cw.slot = null; }); Q.list.length = 0; return; } if (Q.broken) return;
+    var here = (MN.on && MN.deck && MN.deck.A) || G.ents, list = Q.list, c, w, panN = 0, k;
+    for (i = 0; i < here.length; i++) { c = here[i]; if (c.deck !== 'A' || c === e || c.family || c.carried || c.cwRole || !alive(c) || Math.abs(c.x - b.x) > 6) continue; var bd = Math.hypot(c.x - b.x, c.z - b.z); if (bd > 6) continue;
+      if (c.state === 'panic') { panN++; continue; } if (c.state !== 'go' || c.leader) continue; w = c.cw || cwMake(c); if (w.q == null) { w.q = sc.boat; w.qT = CW.now; w.adm = 0; list.push(c); } }
+    for (i = list.length - 1; i >= 0; i--) { c = list[i]; if (!alive(c) || c.deck !== 'A' || c.state !== 'go' || c.cw.adm) list.splice(i, 1); }
+    var pr = function (c) { return (c.child || membersOf(c).some(function (m) { return m.child; }) ? 0 : has(c, 'elderly') || has(c, 'injured') ? 1 : 2) * 1000 + c.cw.qT; };
+    list.sort(function (a, b2) { return pr(a) - pr(b2); });
+    for (k = 0; k < list.length; k++) list[k].cw.slot = [Math.max(19.5, b.x - 0.8 - 0.72 * k), b.z + sc.inw * 1.35];
+    // it holds while people hold
+    var stress = 0, ns = 0; for (k = 0; k < list.length; k++) if (list[k].mn) { stress += list[k].mn.stress; ns++; list[k].mn.stress = Math.max(0, list[k].mn.stress - 0.01); } stress = ns ? stress / ns : 0; sc.stress = stress;
+    if ((list.length >= 2 && (stress > T.breakAt || panN >= 3)) || (left < 9 && list.length > Math.max(1, b.seats)) || sc.forceBreak) {
+      CW.st.broke++; ppLog('queueBroke', e, null, b.name + '|' + Q.n); cwQueueEnd(Q, true); sc.broken = true; cwSay(e, ['Get back! GET BACK! One at a time!', 'Stop! You\'ll have her over! STOP!', 'Hold the line! Hold the- damn you!'], true, 16); return; }
+    Q.admT -= 0.5;
+    if (Q.admT <= 0 && list.length) { c = list.shift(); c.cw.adm = 1; c.cw.slot = null; Q.admT = T.admit + (membersOf(c).length ? 0.6 : 0); Q.n++; Q.order.push(c.id); CW.st.admitted++; sc.waveT = CW.now + 0.9; if (Q.n === 1) ppLog('boatOrder', e, null, b.name);
+      if (Math.random() < 0.5) cwSay(e, c.child || pr(c) < 1000 ? ['Children first. You, with the little one. In.', 'The child. Pass the child in. Now you.'] : pr(c) < 2000 ? ['Mind the gap. Take my arm. In you go.', 'Easy. Sit down in the middle.'] : ['Next. In. Sit down and keep still.', 'You. Go. Keep moving.'], false, 14); }
+    else if (list.length > 1 && Math.random() < 0.12) cwSay(e, ['One at a time. There is room. One at a time.', 'Stay in line and you all get a seat.', 'Women and children to the front.'], false, 14);
+  }
+  function cwValve(e) { var H = G.byId.halvard, o = H && H !== e && H.deck === 'E' && H.sc && H.sc.cw && H.sc.spot ? [H.sc.spot[0] + 1.1, H.sc.spot[1]] : null; if (o) return o; var rr = roomRect('E', 'E-ENG'), x = Math.max(rr[0] + 1, Math.min(rr[2] - 1, e.x)), z = e.z < (rr[1] + rr[3]) / 2 ? rr[1] + 0.6 : rr[3] - 0.6; return [x, z]; }
+  function cwPumps(e, r, sc, d) {
+    if (!sc.spot) { sc.spot = cwValve(e); sc.face0 = [sc.spot[0], sc.spot[1] + (sc.spot[1] < 10 ? -2 : 2)]; }
+    cwWalk(e, sc, sc.spot[0], sc.spot[1]); var at = Math.hypot(sc.spot[0] - e.x, sc.spot[1] - e.z) < 0.7; sc.work = at; sc.face = at ? sc.face0 : null;
+    if (d > 1.0 || G.t > BREAK - 20 || depthAt('E', sc.spot[0], G.t, sc.spot[1]) > 1.2) { r.done = 1; if (at) ppLog('pumps', e); ppGo(e); cwSay(e, ['That\'s it. She\'s gone. Out. Everybody OUT!', 'Leave it! Up the ladder! Go!'], true, 14); return; }
+    if (at && Math.random() < 0.1) cwSay(e, ['Keep that valve open!', 'She\'s holding. For now she\'s holding.', 'Tell the bridge ten minutes. No more.', 'Come on, old girl. Come on.'], false, 12);
+  }
+  function cwGoDown(e, r, sc, d) {
+    var dk = e.deck, t = G.t;
+    if (dk === 'E') { if (!r.arrived) { r.arrived = 1; CW.st.wentDown++; ppLog('wentDown', e); } cwPumps(e, r, sc, d); return; } // down: to the valves, and to work
+    var dn = downFrom(dk), best = null, bv = 1e9;
+    stairsOn(dk).forEach(function (S) { if (!stairGoesDown(S, dk) || S.locked || !S.at[dn]) return; var p = S.at[dk], q = S.at[dn]; if (depthAt(dk, p[0], t, p[1]) > 0.7 || depthAt(dn, q[0], t, q[1]) > 0.9 || (S.id === 'S-G' && WX.pour)) return; var F = ppStairField(dk, S.id), v = F ? F[cellOf(e.x, e.z)] : -1; if (v >= 0 && v < bv) { bv = v; best = S; } });
+    if (!best || d > 0.6 || t > BREAK - 40) { r.done = 1; ppLog('turnedBack', e); ppGo(e); cwSay(e, ['It\'s too late. It\'s already over the stair.', 'No way down. God help them.'], true, 14); return; }
+    var p = best.at[dk]; cwWalk(e, sc, p[0], p[1]);
+    if (Math.hypot(p[0] - e.x, p[1] - e.z) < 0.9) { var q = best.at[dn]; if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = dn; DECKS[dn].group.add(e.m.root); e.x = q[0] + (Math.random() - 0.5) * 0.6; e.z = q[1] + (Math.random() - 0.5) * 0.6; e.sy = 0; e.trail.length = 0; collide(e); sc.F = null; sc.wx = null; }
+  }
+  // crew at their work walk themselves; people in a boat queue stand in it; anyone braced stays put
+  function cwBrainState(e, dt, d, spdN) {
+    var w = e.cw, sc = e.sc;
+    if (e.state === 'scene' && sc && sc.cw) {
+      var tx = sc.wx, tz = sc.wz, far = tx != null ? Math.hypot(tx - e.x, tz - e.z) : 0;
+      if (tx == null || sc.wdk !== e.deck || far < 0.3 || (sc.kind === 'knock' && sc.at > 0)) { e.vx = e.vz = 0; return true; }
+      var D = DECKS[e.deck], tg = null, x0 = e.x, z0 = e.z;
+      if (far > 1.2 && sc.F) { // by the route; off it (a stair head), or caught on something the grid does not know, by the crowd's own way for a moment
+        if (sc.alt > 0 || sc.F[cellOf(e.x, e.z)] < 0) tg = flowTarget(D, G.flows[e.deck], e.x, e.z, sc.alt > 0 ? 0.6 : 0);
+        else tg = sc.inch > 0 ? cwNextCell(D, sc.F, e.x, e.z) : flowTarget(D, sc.F, e.x, e.z, 0); }
+      if (tg) moveToward(e, tg[0], tg[1], spdN * 0.95, dt); else moveToward(e, tx, tz, spdN * 0.9, dt);
+      collide(e); var still = Math.hypot(e.x - x0, e.z - z0) < dt * 0.3; sc.stuck = still ? (sc.stuck || 0) + dt : 0; sc.lostT = still ? (sc.lostT || 0) + dt : Math.max(0, (sc.lostT || 0) - dt * 0.5);
+      if (sc.alt > 0) sc.alt -= dt; else if (sc.inch > 0) { sc.inch -= dt; if (sc.stuck > 0.5) { sc.stuck = 0; sc.inch = 0; sc.alt = 3; } } else if (sc.stuck > 0.5) { sc.stuck = 0; sc.inch = 2; }
+      if (sc.lostT > 6 && e.cwRole) { e.cwRole.done = 1; e.directDone = false; ppGo(e); return false; } // cannot get there: back to being one of the crowd
+      return true;
+    }
+    if (!w) return false;
+    if (w.hold > 0 && cwFresh(w) && (e.state === 'go' || e.state === 'panic' || e.state === 'tag')) { e.vx = e.vz = 0; return true; }
+    if (w.q != null && w.q >= 0 && !w.adm && e.state === 'go') {
+      var Q = CW.q[w.q], b = BOATS[w.q]; if (!Q || Q.broken || !boatLoading(b) || d > 0.4) { w.q = -1; w.slot = null; return false; }
+      var s = w.slot; if (s && Math.hypot(s[0] - e.x, s[1] - e.z) > 0.22) moveToward(e, s[0], s[1], spdN * 0.8, dt); else { e.vx = e.vz = 0; w.qFace = b.x; } return true;
+    }
+    return false;
+  }
+  // ---- how it shows on the body
+  function cwPose(e, m, t, dt) {
+    var sc = e.sc, k = sc.kind, P = NH_PEOPLE;
+    if (k === 'knock') { if (!(sc.at > 0)) return; var kn = Math.abs(Math.sin(t * 13)); m.armR.rotation.set(-1.7 + kn * 0.4, 0, 0.15); m.elbowR.rotation.x = -1.45 + kn * 0.45; m.curlR = 1; m.armL.rotation.set(-1.5, 0, -0.5); m.elbowL.rotation.x = -2.15; m.curlL = 0.4; m.shout = 1; if (m.spine) m.spine.rotation.x += 0.08; }
+    else if (k === 'boatpost') { if (!sc.atPost) return;
+      if (sc.broken) { var sh = Math.sin(t * 9) * 0.08; m.armL.rotation.set(-1.4 + sh, 0, 0.95); m.armR.rotation.set(-1.4 - sh, 0, -0.95); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.25; m.curlL = m.curlR = 0; m.shout = 1; if (m.spine) m.spine.rotation.x -= 0.08; }
+      else { var wv = (sc.waveT || 0) > CW.now ? 1 : 0; m.armL.rotation.set(-1.35, 0, 0.75); m.elbowL.rotation.x = -0.2; m.curlL = 0; // one arm barring the way, the other passing them in
+        m.armR.rotation.set(-0.9 - wv * (0.5 + Math.sin(t * 7) * 0.3), 0, -0.55 - wv * 0.3); m.elbowR.rotation.x = -0.7 + wv * 0.4; m.curlR = 0.2; m.head.rotation.y = Math.sin(t * 0.9 + e.phase) * 0.35; } }
+    else if ((k === 'pumps' || k === 'godown') && sc.work) NH_ANIM.hold(m, 'wheel', 1, t + e.phase, 0);
+  }
+  function cwRootY(e, w, m, d, sy, swimming, t, dt) {
+    var y = m.root.position.y;
+    if (swimming) { var bob = Math.max(0, Math.sin(t * 2.3 + e.phase)); y = sy + d * VIS - 0.8 - (w.under ? 0 : w.k * 0.11 * bob * bob) - w.sink + Math.sin(t * 2.1 + e.phase) * 0.012; } // struggling: the face goes under and comes back
+    if (w.ry == null || Math.abs(y - w.ry) > 0.45) w.ry = y; else w.ry += (y - w.ry) * Math.min(1, dt * 9);
+    return w.ry;
+  }
+  function cwBody(e, m, sp, swimming, d, t, dt) {
+    if (!m.N || !NH_ANIM.body) return;
+    var w = e.cw, E = G.ezra, near = e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99, lo = NH_GFX.tier <= 1, req = null, sy = e.sy || 0, st = e.state;
+    if (st === 'towed') { // on their back behind his hand, feet trailing
+      var ey = E.m.fig.rotation.y, bx = Math.sin(ey), bz = Math.cos(ey);
+      m.root.position.set(E.x - bx * 1.12 - bz * 0.16, sy + d * VIS - 0.8 + Math.sin(t * 2.1) * 0.012, E.z - bz * 1.12 + bx * 0.16); m.fig.rotation.y = ey + Math.PI;
+      req = { kind: 'towed', surf: 0.8, kick: Math.min(1, Math.hypot(E.vx, E.vz) / 1.2), grip: true, rateIn: 4 };
+    } else if (swimming) {
+      if (near < (lo ? 9 : 16)) {
+        if (cwFresh(w) && (w.k > 0.3 || w.under)) req = { kind: 'struggle', surf: 0.8, k: w.k, under: w.under, rateIn: 3, rateOut: 3 };
+        else req = { kind: 'swim', speed: sp, under: false, surf: cwFresh(w) && w.v < 0.5 ? 0.74 : 0.78, floor: sy - m.root.position.y, tow: !!e.carrying, hold: cwFresh(w) && w.hold > 0, rateIn: 3, rateOut: 3 };
+      }
+    } else if (cwFresh(w) && w.hold > 0 && d > 0.3 && near < 12) {
+      var yaw = m.fig.rotation.y, wl = w.wall; req = { kind: 'brace', wx: wl ? wl[0] * Math.cos(yaw) - wl[1] * Math.sin(yaw) : null, wz: wl ? wl[0] * Math.sin(yaw) + wl[1] * Math.cos(yaw) : null, h: 0.95, hit: Math.min(1, w.flow / 1.6), rateIn: 6, rateOut: 4 };
+    } else if (d > 0.25 && near < (lo ? 6 : 10) && (m._lod === 0 || near < 4) && CW.ik < (lo ? 3 : 6) && !e.carrying && !e.act && !e.sc && !e.plea && (st === 'go' || st === 'panic' || st === 'tag' || st === 'follow' || st === 'idle' || st === 'shadow' || st === 'rescue' || st === 'goback' || st === 'wander' || st === 'search') && !(e.lowK > 0.3)) {
+      var lv = ezLocalV(e, m); CW.ik++; req = { kind: 'wade', d: d * SWIM.floatOn / (w ? w.fl : SWIM.floatOn), surf: d * VIS, vx: lv[0], vz: lv[1], rateIn: 4, rateOut: 4 };
+    }
+    var w0 = NH_ANIM.body(m, req, dt, t); if (w0 > 0.02 && m.loco) m.loco.ok = false;
+    if (cwFresh(w) && st !== 'towed') m.root.position.y = cwRootY(e, w, m, d, sy, swimming, t, dt);
+  }
+  // a child in the arms of someone who is swimming: on their back, arms round their neck
+  function cwCarried(e, m, dt, t) {
+    var cr = e.carried; if (!CW.on || !cr || !cr.m || !m.N || !NH_ANIM.body) return false;
+    var afl = cr === G.ezra ? EZ.afloat : (cwFresh(cr.cw) && cr.cw.afloat); if (!afl) { if (m._bd && m._bd.cur) NH_ANIM.body(m, null, dt, t); return false; }
+    var cy = cr.m.fig.rotation.y, fx = Math.sin(cy), fz = Math.cos(cy), ys = depthAt(e.deck, cr.x, G.t, cr.z) * VIS + (cr.sy || 0), under = cr === G.ezra ? EZ.sub : (cr.cw.sink || 0);
+    NH_PEOPLE.clothTick(m, 0, 0, dt, 1); m.root.visible = true;
+    m.root.position.set(cr.x - fx * 0.3, ys - 0.52 - under, cr.z - fz * 0.3); m.fig.rotation.y = cy; m.fig.position.y = 0; m.fig.rotation.x = 0;
+    NH_PEOPLE.snap(m); NH_ANIM.begin(m); animate(m, e, 0, false, t);
+    NH_ANIM.body(m, { kind: 'cling', surf: 0.56, side: Math.sin(t * 0.5 + e.phase) > 0 ? 1 : -1, rateIn: 4 }, dt, t); if (m.loco) m.loco.ok = false; NH_ANIM.end(m);
+    NH_PEOPLE.wet(m, 1, dt); if (dist(e, G.ezra) < 10) { express(m, 'fear', dt); NH_ANIM.eyes(m, dt, true); } e.exKind = 'fear'; if (m.ring) m.ring.material.opacity = 0;
+    return true;
+  }
+  // ---- Ezra and the ones going under: a follower grabs hold of him; anyone else he can take hold of (E)
+  function cwGrabTick() {
+    var E = G.ezra, best = null, bd = 1.7; CW.grab = null; if (G.towing || !EZ.afloat || ezLoad(E) || G.climb || G.cine) return;
+    for (var i = 0; i < G.ents.length; i++) { var e = G.ents[i], w = e.cw; if (e.deck !== E.deck || !cwFresh(w) || !w.afloat || w.k < 0.3 || e.family || e.child || e.carried || !alive(e) || e.m.rd) continue;
+      var st = e.state; if (st !== 'follow' && st !== 'go' && st !== 'panic' && st !== 'tag' && st !== 'idle' && st !== 'shadow') continue; var dd = Math.hypot(e.x - E.x, e.z - E.z); if (dd < bd) { bd = dd; best = e; } }
+    if (!best) return; if (best.state === 'follow' && best.cw.k > 0.55 && bd < 1.3) cwGrab(best); else CW.grab = best;
+  }
+  function cwGrab(p) {
+    var i = G.followers.indexOf(p); if (i >= 0) G.followers.splice(i, 1); p.sc = null; p.leader = null; p.state = 'towed'; G.towing = p; G.pullT = 1.2; CW.grab = null; CW.st.grabbed++; p.rescued = true; if (p.plea) endPlea(p, 'saved');
+    say(p.name, 'Grabs your collar with both hands.'); think('Got you. On your back. Let me do the swimming.', true); updateParty();
+  }
+  // ---- the end screen: at most two more lines
+  function cwNotes(who) {
+    var L = G.sceneLog || [], nm = function (id) { return G.byId[id] ? G.byId[id].name : 'Someone'; }, lost = function (id) { return G.byId[id] && G.byId[id].state === 'lost'; }, out = [], seen = {};
+    L.forEach(function (l) { if (seen[l.k + l.a]) return; seen[l.k + l.a] = 1;
+      if (l.k === 'steward' && l.x >= 2) out.push([2, nm(l.a) + ' went door to door along ' + (deckWord(l.dk) || 'the ship') + ' and got ' + l.x + ' people up and out.']);
+      else if (l.k === 'queueBroke') { var x = String(l.x).split('|'); out.push([3, nm(l.a) + ' was loading ' + x[0] + ' children first' + (+x[1] ? ', ' + x[1] + ' aboard,' : '') + ' when the line broke and they rushed it.']); }
+      else if (l.k === 'wentDown') out.push([3, nm(l.a) + ' went back down to the engine room when everyone else was coming up.' + (lost(l.a) ? ' ' + nm(l.a).split(' ')[0] + ' did not come back.' : '')]);
+      else if (l.k === 'pumps' && l.seen) out.push([1, nm(l.a) + ' stayed at the valves until the water was at his chest.']); });
+    out.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 2).forEach(function (o) { who.push(o[1]); });
+  }
+  // ---- hooks into the systems above
+  var cwBrainReset0 = brainReset; brainReset = function () { cwBrainReset0(); cwReset(); };
+  var cwBrainTick0 = brainTick; brainTick = function (dt) {
+    cwBrainTick0(dt); CW.frame++; CW.ik = 0; if (!CW.on || !G.running) return;
+    var now = CW.now += dt, ents = G.ents, n = ents.length, k, done = 0, e, w;
+    for (k = 0; k < 10 && done < 4; k++) { e = ents[CW.cur = (CW.cur + 1) % n]; w = e.cw; if (!w || w.next > now) continue; var el = Math.min(3, now - (w.last || now - 1)); w.last = now; w.next = now + 0.8 + Math.random() * 0.4; done++; if (alive(e)) cwThink(e, w, el); }
+    if ((CW.mapT -= dt) <= 0) { CW.mapT = 0.6; cwMap(ORDER[CW.mapI++ % ORDER.length]); cwGrabTick(); }
+    if (PP.on && (CW.crewT -= dt) <= 0) { CW.crewT = 0.5; if (!CW.crew) cwCrewSetup(); cwCrewTick(); }
+  };
+  var cwPush0 = waterPush; waterPush = function (e, dt) {
+    if (e === G.ezra || !CW.on) return cwPush0(e, dt);
+    cwStep(e, dt); var w = e.cw, x0 = e.x, z0 = e.z; cwPush0(e, dt);
+    if (w.hold > 0) { e.x = x0 + (e.x - x0) * 0.12; e.z = z0 + (e.z - z0) * 0.12; e.curT = 0; } // holding on: the water goes past
+    else if (w.afloat && w.flow > CW_TUNE.sweepFlow) { e.x += (e.x - x0) * 0.4; e.z += (e.z - z0) * 0.4; collide(e); } // afloat with nothing to hold: it takes all of them
+  };
+  var cwMove0 = moveToward; moveToward = function (e, tx, tz, spd, dt) {
+    var w = e.cw;
+    if (w && CW.on && w.cold > 0.05 && cwFresh(w) && e.state !== 'follow' && e.state !== 'towed') spd *= 1 - CW_TUNE.cold * w.cold;
+    if (w && CW.on && !w.afloat && cwFresh(w) && w.d > w.fl * 0.83 && e.state !== 'follow') { var vc = w.under ? 0.15 : CW_TUNE.vChest * (w.v < 0.3 ? 0.6 : 1) * (1 - 0.5 * w.k); if (spd > vc) spd = vc; } // chest deep: half floating, pushing through with the arms
+    if (w && CW.on && w.afloat && cwFresh(w)) {
+      if (e.state === 'follow' && EZ.afloat && w.side) { var E = G.ezra, yw = E.m.fig.rotation.y, o = w.side * (0.85 + 0.5 * w.rank); tx = E.x + Math.cos(yw) * o - Math.sin(yw) * 0.3; tz = E.z - Math.sin(yw) * o - Math.cos(yw) * 0.3; } // beside him, not in his wake
+      if (spd > w.vmax) spd = w.vmax;
+    }
+    return cwMove0(e, tx, tz, spd, dt);
+  };
+  var cwBrainState0 = brainState; brainState = function (e, dt, d, spdN) { if (CW.on && cwBrainState(e, dt, d, spdN)) return true; return cwBrainState0(e, dt, d, spdN); };
+  var cwFlowFor0 = flowFor; flowFor = function (e) { if (CW.on) { var F = cwSafeFor(e); if (F) { CW.st.safeSteps++; return F; } } return cwFlowFor0(e); };
+  var cwStairOk0 = ppStairOk; ppStairOk = function (S, dk) { if (!CW.on) return cwStairOk0(S, dk); var p = S.at[dk]; return cwStairOk0(S, dk) && depthAt(dk, p[0], G.t, p[1]) < 1.1; }; // as before, and not if the water at the stair's own mouth (the low side goes first) is already over it
+  var cwEzBody0 = ezBody; ezBody = function (e, m, isE, sp, swimming, d, t, dt) { if (isE || !CW.on) return cwEzBody0(e, m, isE, sp, swimming, d, t, dt); cwBody(e, m, sp, swimming, d, t, dt); };
+  var cwLayers0 = layers; layers = function (e, m, isE, sp, swimming, d, t, dt) { cwLayers0(e, m, isE, sp, swimming, d, t, dt); if (!isE && !swimming && e.sc && e.sc.cw && e.state === 'scene') cwPose(e, m, t, dt); else if (!isE && !swimming && e.cw && e.cw.qFace != null && e.cw.q >= 0 && !e.cw.adm && Math.hypot(e.vx, e.vz) < 0.1) NH_PEOPLE.turn(m, Math.atan2(BOATS[e.cw.q].x - e.x, BOATS[e.cw.q].z - e.z), dt); };
+  var cwSync0 = syncMeshes; syncMeshes = function (dt) { cwSync0(dt); if (!CW.on || !CW.crew) return; var L = CW.crew.list; for (var i = 0; i < L.length; i++) { var e = L[i]; if (e.m.loco && e.sc && e.sc.cw && e.state === 'scene' && Math.hypot(e.vx, e.vz) > 0.3) { e.m.loco.ok = true; e.m.loco.speed = Math.hypot(e.vx, e.vz); } } };
+  var cwTap0 = tap; tap = function (k) { if (k === 'e' && CW.on && CW.grab && G.running && !G.over && !G.climb && !G.towing && alive(CW.grab) && dist(CW.grab, G.ezra) < 1.9) { cwGrab(CW.grab); return; } cwTap0(k); };
+  var cwKeys0 = ezKeys; ezKeys = function (ks) { cwKeys0(ks); if (CW.on && CW.grab && G.running && !G.towing) ks.push('<span class="k"><b>E</b>Take hold of ' + ppFirst(CW.grab) + '</span>'); };
+  // getting out of the water onto a stair takes time and strength; someone under cannot do it at all
+  var cwClimb0 = climbNpc; climbNpc = function (e, s) {
+    var w = e.cw; if (!CW.on || e.family || !cwFresh(w)) return cwClimb0(e, s);
+    if (w.under) return; var T = CW_TUNE, need = w.afloat ? T.haul : w.d > w.fl * 0.83 ? T.haulChest : w.d > w.fl * 0.5 ? T.haulWaist : 0; if (!need) return cwClimb0(e, s);
+    need *= (1 + w.cold * 0.6) * (w.v < 0.3 ? 1.5 : 1) * (1 + w.k);
+    if (w.haulS !== s.id || CW.now - (w.haulL || 0) > 0.6) { w.haulS = s.id; w.haul0 = CW.now; } w.haulL = CW.now;
+    if (CW.now - w.haul0 >= need) { w.haulS = null; cwClimb0(e, s); }
+  };
+  var cwNotes0 = ppNotes; ppNotes = function (who) { cwNotes0(who); if (CW.on) cwNotes(who); };
+  cwReset();
+  window.__crowdwater = { CW: function () { return CW; }, live: cwLive, tune: CW_TUNE, map: function (dk) { cwMap(dk); return CW.safe[dk]; }, crewSetup: function () { if (!CW.crew) cwCrewSetup(); return CW.crew.list.map(function (e) { return [e.id, e.cwRole.role, e.deck]; }); }, crewTick: cwCrewTick, doors: cwDoors,
+    of: function (id) { var e = G.byId[id], w = e && e.cw; return w ? { state: e.state, deck: e.deck, x: e.x, z: e.z, d: w.d, fl: w.fl, cap: w.cap, st: w.st, k: w.k, afloat: w.afloat, under: w.under, hold: w.hold > 0, flow: w.flow, vmax: w.vmax, cold: w.cold, fresh: cwFresh(w), rootY: e.m.root.position.y, pose: NH_ANIM.bodyKind ? NH_ANIM.bodyKind(e.m) : null, q: w.q, adm: w.adm, deepT: e.deepT, sc: e.sc ? e.sc.kind : null, role: e.cwRole ? e.cwRole.role : null, down: !!e.m.rd || e.fallT > 0, lod: e.m._lod, posed: !e.m._skip && e.m.root.visible } : null; },
+    make: function (id) { var e = G.byId[id]; return cwMake(e); },
+    cost: function () { var t0 = performance.now(), i, k, n = 0, es = G.ents.filter(alive); for (k = 0; k < 200; k++) for (i = 0; i < es.length; i++) { cwStep(es[i], 0); n++; } var a = (performance.now() - t0) / 200; t0 = performance.now(); for (k = 0; k < 50; k++) for (i = 0; i < es.length; i++) if (es[i].cw) cwThink(es[i], es[i].cw, 0.001); var b = (performance.now() - t0) / 50 / Math.max(1, es.length) * 4; t0 = performance.now(); for (k = 0; k < 10; k++) for (i = 0; i < 5; i++) cwMap(ORDER[i]); var c = (performance.now() - t0) / 50; return { people: es.length, stepAllMs: a, think4Ms: b, mapMs: c, perFrameMs: a + b + c / 36 }; }, /* what one frame of this section costs: every person's step, four people thinking, a 36th of a route map */
+    role: function (id, role, o) { var e = G.byId[id]; if (!CW.crew) cwCrewSetup(); if (e.cwRole) e.cwRole.done = 1; e.cwRole = Object.assign({ role: role, delay: 0, cd: 0 }, o || {}); e.directDone = true; e.sc = null; e.state = 'idle'; if (CW.crew.list.indexOf(e) < 0) CW.crew.list.push(e); return true; }, think: function (id) { var e = G.byId[id]; cwThink(e, e.cw || cwMake(e), 1); }, grab: function () { return CW.grab ? CW.grab.id : null; },
+    next: function (id) { var e = G.byId[id], F = flowFor(e), tg = flowTarget(DECKS[e.deck], F, e.x, e.z, 0); return { safe: F === CW.safe[e.deck], tgt: tg }; },
+    queue: function (i) { var Q = CW.q[i]; return Q ? { off: Q.off && Q.off.id, n: Q.n, order: Q.order.slice(), waiting: Q.list.map(function (c) { return c.id; }), broken: Q.broken } : null; } };
+  // ================= end THE OTHERS IN THE WATER, AND THE CREW =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }
