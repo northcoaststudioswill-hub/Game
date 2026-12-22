@@ -672,10 +672,32 @@ export function buildK7() {
   g.add(new THREE.HemisphereLight('#5a5068', '#2a1c12', 1.4));
   // the corridor lamp through the door's crack, and the vent's cold
   const cold = new THREE.PointLight('#7a8ab8', 3, 9, 1.4); cold.position.set(0.5, 2.3, -2.2); g.add(cold);
+  // the tin (the Last Bell's end): Authority grey, a little sun stamped on the lid; inside, a cup of ash and the washer; and the invoice,
+  // in a neat hand. What is in it and what it says are the memory's own words; its size and make are OURS
+  const TIN = [1.16, 0.787, 0.62], tin = new THREE.Group(); tin.position.set(...TIN); tin.visible = false; g.add(tin);
+  const grey = std('#54595e', { roughness: 0.5, metalness: 0.45 }), stampM = std('#8a6c34', { roughness: 0.45, metalness: 0.6 }), dark = std('#4a4d50', { roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
+  tin.add(mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.075, 32, 1, true), grey, 0, 0.0375, 0)); tin.add(mesh(new THREE.CylinderGeometry(0.0555, 0.0555, 0.074, 32, 1, true), dark, 0, 0.038, 0));
+  tin.add(mesh(new THREE.TorusGeometry(0.0568, 0.0018, 6, 36).rotateX(Math.PI / 2), grey, 0, 0.075, 0));
+  const heap = new THREE.PlaneGeometry(0.11, 0.11, 22, 22); heap.rotateX(-Math.PI / 2);   /* a low uneven heap, cut to the round of the tin */
+  { const p = heap.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i); const r = Math.hypot(x, z); if (r > 0.0545) { x *= 0.0545 / r; z *= 0.0545 / r; } p.setXYZ(i, x, 0.03 + (rnd() - 0.5) * 0.0055 + 0.007 * Math.cos(r * 34 + x * 20), z); } heap.computeVertexNormals(); }
+  const flecks = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#5c5955'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = rnd(); c.fillStyle = v < 0.3 ? '#3c3a38' : v < 0.8 ? '#6a6764' : '#85827e'; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 1 + rnd() * 2); } });
+  tin.add(mesh(heap, std('#8ea2bd', { map: flecks, roughness: 1 }), 0, 0, 0));
+  const ring = mesh(new THREE.TorusGeometry(0.0125, 0.0042, 10, 28), std('#1c140e', { roughness: 0.62, metalness: 0.55 }), 0.012, 0.041, 0.008); ring.rotation.set(-Math.PI / 2 + 0.16, 0.12, 0); tin.add(ring);
+  const lid = new THREE.Group(); tin.add(lid); lid.add(mesh(new THREE.CylinderGeometry(0.0605, 0.0605, 0.016, 32), grey, 0, 0, 0)); lid.add(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.002, 24), stampM, 0, 0.0088, 0));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = box(i % 2 ? 0.008 : 0.013, 0.0016, 0.0024, stampM, Math.cos(a) * (i % 2 ? 0.0205 : 0.023), 0.0086, Math.sin(a) * (i % 2 ? 0.0205 : 0.023)); r.rotation.y = -a; lid.add(r); }
+  let slip = null;
+  const invoice = () => { const p = flat(0.17, 0.115, new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, map: canvasTex(768, 520, (c, w, h) => {
+    c.fillStyle = '#8f897b'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,105,80,0.14)'; for (let i = 0; i < 60; i++) c.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 40, 1); c.fillStyle = 'rgba(60,50,40,0.16)'; c.fillRect(0, h * 0.5, w, 3);
+    c.strokeStyle = '#55544f'; c.lineWidth = 3; c.strokeRect(26, 26, w - 52, h - 52); c.fillStyle = '#0c0a10'; c.textAlign = 'center';
+    c.font = 'italic 60px Georgia, serif'; c.fillText('Commitment fuel', w / 2, 158); c.font = 'italic 76px Georgia, serif'; c.fillText('14 scrip', w / 2, 262);
+    c.font = 'italic 32px Georgia, serif'; c.fillText('deducted from future wages', w / 2, 342); c.font = '30px Georgia, serif'; c.fillStyle = '#24221f'; c.fillText('GRATITUDE IS BREATH', w / 2, 440); }) }), 0, 0, 0); p.rotation.set(-Math.PI / 2, 0, 0.1); p.position.set(-0.17, 0.004, 0.06); return p; };
+  // 0: not there; 1: shut; 2: the lid off beside it; 3: and the invoice out
+  const setTin = (k) => { tin.visible = k > 0; if (k > 1) { lid.position.set(0.105, 0.009, 0.06); lid.rotation.set(0, 0.5, 0); } else { lid.position.set(0, 0.075, 0); lid.rotation.set(0, 0.2, 0); } if (k > 2 && !slip) tin.add(slip = invoice()); if (slip) slip.visible = k > 2; };
+  setTin(0);
   const blocks = [[-3.45, -1.7, -2.45, 0.5], [2.2, -2.95, 3.0, -2.1], [0.85, 0.2, 1.95, 1.0], [0.48, 0.38, 0.92, 0.82], [2.6, 1.2, 3.4, 2.0]];
   let t = 0;
-  return { group: g, blocks, height: () => 0, reset() {},
-    update(dt) { t += dt; const f = 1 + Math.sin(t * 7) * 0.05 + Math.sin(t * 17) * 0.03; sL.intensity = 2.5 * f; stoveGlow.material.color.setRGB(1.2 * f, 0.5 * f, 0.2); tl.intensity = 12 * (1 + Math.sin(t * 11) * 0.02); } };
+  return { group: g, blocks, height: () => 0, reset() { setTin(0); }, tin: setTin, tinAt: TIN,
+    update(dt) { t += dt; const f = 1 + Math.sin(t * 7) * 0.05 + Math.sin(t * 17) * 0.03; sL.intensity = 2.5 * f; stoveGlow.material.color.setRGB(1.2 * f, 0.5 * f, 0.2); tl.intensity = (tin.visible ? 5 : 12) * (1 + Math.sin(t * 11) * 0.02); } };
 }
 
 export { inRect };

@@ -3,9 +3,8 @@
 A list for any session working on the game to pick up from. Newest at the top.
 
 ## Sound
-- **Audio mix pass.** The voices come from ElevenLabs and the music and effects are made by code, so they can sit at
-  different loudness and tone. Match every character's voice level to Kael's, check the music steps back enough
-  under speech (`voice.js` ducks it to 0.38), and listen on a phone speaker, where it sounds thinnest.
+- **Audio mix pass: done by measurement** (README, "The mix"), not yet by ear. Still to do: listen on a phone speaker, where it
+  sounds thinnest, and on headphones. The numbers to turn are at the top of `src/game/audio.js` (`LEVEL`, `UNDER`, `VOX`, `TRIM`).
 - **Cast voices: all done.** Kael, Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne and the Violet cadets were recorded
   by the owner; the other 23 were made from ElevenLabs library voices (closest match to each description, eleven_v3, all
   lines checked by transcription). To redo one: replace `voice/cast/<who>/NN.mp3` and regenerate `src/game/voice.js`.

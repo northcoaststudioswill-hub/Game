@@ -113,7 +113,9 @@ const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: {
 G.flashes = store.get('gar.flash') ? store.get('gar.flash') === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 G.ledger = loadLedger();
 setMouth(() => Voice.mouth());   // mouths move on the recorded voices
-window.GAME = G; G.mouth = () => Voice.mouth(); G.input = input; G.ui = ui; G.say = (t, d) => say(t, d); G.foeSays = (f, t, w) => foeSays(f, t, w);
+// a boot on the grass or in the water, by how near the lens it lands; Kael's own a little nearer than a stranger's
+{ let at = 0; Fighter.heard = (kind, x, z, h, f) => { const now = performance.now(); if (h < 0.045 || now - at < 80 || G.mode === 'recall') return; const d = Math.hypot(x - camera.position.x, z - camera.position.z), k = (f === G.kael ? 0.85 : 0.6) * (1 - d / 14); if (k < 0.05) return; at = now; Audio.play(kind, k); }; }
+window.GAME = G; G.audio = Audio; G.mouth = () => Voice.mouth(); G.input = input; G.ui = ui; G.say = (t, d) => say(t, d); G.foeSays = (f, t, w) => foeSays(f, t, w);
 // Kael's lines queue rather than talk over each other
 const vq = []; let vBusy = 0;
 // ------------------------------------------------------------------------------ Kael's face
@@ -2788,7 +2790,7 @@ function soundScene() {
   const v = G.view, R = G.room;
   let m = 'spire', a = 'hum';
   if (v === 'hub' && G.hub?.inLand) { m = 'memory'; a = 'furnace'; }
-  if (v === 'recall') { m = 'memory'; a = 'furnace'; }
+  if (v === 'recall') { m = 'memory'; a = G.recall?.where || 'furnace'; }
   else if (v === 'valley') {
     if (!R) { m = G.enc === 'melee' ? 'battle' : 'ford'; a = 'river'; }
     else if (R.kind === 'pairing') { m = 'pairing'; a = null; }
@@ -3017,10 +3019,10 @@ const STANCE = {
 };
 function stand(f, k = 'guard') { const P = STANCE[f.who]; if (!P) return; f.guard0 = f.guard0 || f.anim.guard; const s = k && (P[k] || P.guard); f.anim.guard = s ? { ...f.guard0, ...s } : f.guard0; f.anim.force = true; }
 // a blade out of the hand and lying on the ground, and put back in it (OURS). The socket itself is moved: nothing is built
-function layBlade(f, x, z, yaw) {
+function layBlade(f, x, z, yaw, up = 0.035) {
   const g = f.c.sockets.blade?.group; if (!g || g.userData.home) return;
   g.userData.home = { to: g.parent, p: g.position.clone(), q: g.quaternion.clone(), s: g.scale.clone() };
-  const k = f.c.root.scale.x; scene.add(g); g.position.set(x, G.world.height(x, z) + 0.035, z); g.rotation.set(0, yaw, 0); g.scale.multiplyScalar(k); f.trail.on = false; G.fx.dust(g.position.clone(), 4); Audio.play('tally', 0);
+  const k = f.c.root.scale.x; scene.add(g); g.position.set(x, G.world.height(x, z) + up, z); g.rotation.set(0, yaw, 0); g.scale.multiplyScalar(k); f.trail.on = false; G.fx.dust(g.position.clone(), 4); if (G.mode === 'cine') Audio.play('laid', 0.9);
 }
 const crownOn = (f, on) => f.c.root.traverse(o => { if (/^crown/.test(o.name)) o.visible = on; });
 // everything a scene took off him, put back: his blade, his cloak, his crown, his face and the way he stands
@@ -3313,9 +3315,9 @@ function endShot(R, B, F, i, T) {
   const K = G.kael, S = R.set;
   const low = (f, d, sd, h, d1, sd1, h1, t = T + 0.4) => G.cam.cut(closeUp(f, d, sd, h), closeUp(f, d1, sd1, h1), t);
   if (S === 'standard') {
-    if (i === 0) { const [a, b] = G.foes, m = head(a).lerp(head(b), 0.5), fw = a.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (d, x, h) => m.clone().addScaledVector(fw, d).addScaledVector(sd, x).add(new THREE.Vector3(0, h, 0)).toArray(), look = m.clone().setY(m.y - 0.16).toArray();
-      G.cam.cut([at(2.5, 0.9, 0.2), look], [at(1.9, 0.4, 0.08), look], T + 0.4);
-      const lay = (f, sg) => { const q = f.pos.clone().addScaledVector(fw, 0.75).addScaledVector(sd, sg * 0.15); layBlade(f, q.x, q.z, f.facing + sg * 0.5 + Math.PI / 2); f.anim.override = { ...f.poses.kneel, spine: [16, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] }; f.anim.force = true; };
+    if (i === 0) { const [a, b] = G.foes, m = head(a).lerp(head(b), 0.5), fw = a.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (d, x, h) => m.clone().addScaledVector(fw, d).addScaledVector(sd, x).add(new THREE.Vector3(0, h, 0)).toArray(), look = m.clone().addScaledVector(fw, 0.4).setY(m.y - 0.74).toArray();   /* down onto the ground in front of them, above where the words sit: it is the blades they are about */
+      G.cam.cut([at(4.0, 1.0, 0.86), look], [at(3.4, 0.6, 0.72), look], T + 0.4);
+      const lay = (f, sg) => { const q = f.pos.clone().addScaledVector(fw, 0.56).addScaledVector(sd, sg * 0.15); layBlade(f, q.x, q.z, f.facing + sg * 0.5 + Math.PI / 2, 0.24);   /* on top of the grass, not lost in it */ f.anim.override = { ...f.poses.kneel, spine: [16, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] }; f.anim.force = true; };
       beat(T * 0.2, () => { lay(b, 1); cue(b, { look: () => a.headPos(), face: 'grief' }); }); beat(T * 0.45, () => cue(a, { look: () => b.headPos(), face: 'worry' })); beat(T * 0.6, () => { lay(a, -1); cue(a, { face: 'grief' }); }); }
     else if (i === 1) low(K, 2.8, 0.9, 0.2, 2.1, 0.6, 0.06); else low(K, 1.7, -0.45, 0.02, 1.45, -0.3, 0);
     return true;

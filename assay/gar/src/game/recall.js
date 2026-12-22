@@ -8,6 +8,7 @@
 // the Drill); nothing is new in Kael's voice. The staging (where people stand, the shots, the drill as a thing you
 // play) is OURS. The card titles are canon's.
 import { Voice } from './voice.js';
+import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacterAsync } from '../char/builder.js';
@@ -263,7 +264,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     } else c = c || tpl.c;
     templates.get(keyName).used = true;
     scene.add(c.root);
-    const an = new Animator(c, { scene }); an.rig.ground = ground;
+    const an = new Animator(c, { scene }); an.rig.ground = ground; an.onStep = (sd, x, z, h) => boot(x, z, an.speed > 0.2 ? Math.max(h, 0.05) : h, c);
     // no wind indoors: under the Spire's floors a cape hangs (outside, in the ford, it is the wind's)
     if (an.cape) { an.cape.ground = ground; an.cape.wind?.set(0, 0, 0); }
     if (keyName === 'brand') baton(c);
@@ -626,12 +627,12 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.', { score: [[0.4, () => shot([-1.95, 1.6, 1.75], [-1.5, 1.52, 3.2], 0, 0.02, 0.78)], [0.62, 'kael', { face: 'set', look: 'seren' }], [0.64, () => shot([-1.7, 1.62, -0.9], [0, 1.42, 2.4], 5, 0.03, 0.84)], [0.8, 'seren', { nod: 0.1, face: 'grief' }]] });
       cu('celestine', { size: 0.5, a: 14 });
       await say('celestine', 'Silence.', { score: [[0, 'celestine', { face: 'stern' }]] });
-      actors.celestine.face = 'cool';
+      actors.celestine.face = 'cool'; Audio.quiet(0.55, 0.8);
       // a Warden goes into the crew, round behind Hollis, who does not turn round, and drives the halberd's butt into his back
       look('wl', 'c1'); look('c1', [-1.7, 1.55, -6]); shot([-3.75, 1.5, 0.9], [-1.55, 1.35, 3.1], 0, 0.02, 0.8);
       react(['c3', 'mara'], { face: 'fear', look: 'wl', from: 1.4, step: 0.5 });
       await walk('wl', -2.75, 2.3, 2.6); await walk('wl', -1.78, 3.86, 1.7); turn('wl', 'c1'); actors.c1.face = 'set';
-      await wait(0.55); actors.wl.tiltWant = 1.1; await wait(0.12); ui.flash(); shake = 0.5; actors.c1.face = 'hurt'; pose('c1', 'fold', 0.12); actors.c1.an.hitReact(0, 1);
+      await wait(0.55); actors.wl.tiltWant = 1.1; await wait(0.12); ui.flash(); shake = 0.5; snd('thud', 0.9); Audio.quiet(0.08, 0.12); actors.c1.face = 'hurt'; pose('c1', 'fold', 0.12); actors.c1.an.hitReact(0, 1);
       react(['c3', 'mara', 'ivo', 'c2', 'c4', 'tavi'], { face: ['fear', 'worry'], flinch: 0.35, look: 'c1', step: 0.12 });
       actors.kael.face = 'hurt'; await wait(0.5); actors.kael.face = 'grief';
       // and what his own face does then. He is a Warden like the rest (it is Brand; nobody says so)
@@ -641,11 +642,12 @@ export function makeRecall(renderer, ui, opts = {}) {
       walk('seren', 0, -2.9, 0.7); walk('wr', 0.85, -2.9, 0.7);
       shot([-0.42, 1.82, 2.95], [0.12, 1.42, -3.4], 0, 0.03, 0.9);
       await wait(2.6);
-      set.open(true); set.roar(1); shake = 1.0; ui.flash(); glimK = 3.2; glim.color.set('#ffc48c');
+      snd('doors', 1); Audio.quiet(1, 0.6); set.open(true); set.roar(1); shake = 1.0; ui.flash(); glimK = 3.2; glim.color.set('#ffc48c');
       react(['c3', 'c4', 'c1', 'c2'], { face: 'strain', flinch: 0.6, step: 0.08 }); react(['mara', 'ivo', 'tavi', 'kael'], { face: 'strain', flinch: 0.4, step: 0.1, from: 0.15 });
       react(['c3', 'c4', 'c1', 'c2', 'mara', 'ivo', 'kael'], { face: 'grief', look: 'seren', from: 2.4, step: 0.35 });
       await narr('The Wardens haul the furnace doors open. The heat hits the back row like a slap. The whole bay turns the color of a wound.', { score: [[0.3, () => shot([0.7, 1.55, -1.3], [-0.05, 1.4, 2.2], 0, 0.03, 0.78)], [0.7, () => shot([-0.42, 1.82, 2.95], [0.12, 1.42, -3.4], 0, 0.03, 0.8)]] });
       shot([1.15, 1.55, -1.5], [0, 1.42, -2.9], 0, 0.02, 0.62);
+      snd('scrape', 0.9);
       await narr('Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.', { score: [[0.28, () => { turn('seren', 'kael'); look('seren', 'kael'); act('seren', { face: 'shut' }); }], [0.45, 'seren', { face: 'set', nod: -0.08 }], [0.72, () => cu('kael', { size: 0.6 })]] });
       const her = (size = 0.56, dur = 0) => cu('seren', { to: 'kael', size, a: 15, up: 0, dur });
       her(0.66);
@@ -667,7 +669,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         walk('mara', -0.52, 1.82, 1.6).then(() => { turn('mara', 'kael'); look('mara', 'kael'); stay('mara', 'bar', 0.2); }).catch(() => {});
         await narr("You scream her name until something in your throat tears and the sound turns to nothing. Mara's forearm locks across your chest. She is crying too. You will never forgive her for that. You will never forgive anyone for anything.", { score: [[0.12, 'kael', { face: 'rage' }], [0.24, 'kael', { face: 'roar' }], [0.32, () => { shot([0.55, 1.55, -0.1], [-0.2, 1.45, 1.95], 0, 0.02, 0.62); act('mara', { face: 'grief' }); }], [0.36, 'kael', { face: 'strain' }], [0.52, 'mara', { face: 'shut' }], [0.6, () => her(0.5)], [0.62, 'seren', { face: 'grief' }], [0.78, () => cu('kael', { size: 0.5, a: 10 })], [0.8, 'kael', { face: 'grief' }]] });
       } else if (k === 1) {
-        actors.kael.face = 'fury'; shot([1.9, 1.35, -0.8], [0, 1.2, 1.2], 0, 0.03, 0.9); await walk('kael', 0, 0.4, 2.8); ui.flash(); shake = 0.7; pose('kael', 'fold', 0.1); actors.kael.face = 'hurt';
+        actors.kael.face = 'fury'; shot([1.9, 1.35, -0.8], [0, 1.2, 1.2], 0, 0.03, 0.9); await walk('kael', 0, 0.4, 2.8); ui.flash(); shake = 0.7; snd('heavy', 0.8); snd('hurt', 0.8); pose('kael', 'fold', 0.1); actors.kael.face = 'hurt';
         walk('ivo', 0.5, 0.7, 2.6).then(() => { turn('ivo', 'kael'); look('ivo', 'kael'); actors.ivo.face = 'grief'; pose('ivo', 'bowed', 0.25); }).catch(() => {});
         await narr("Three steps. You make it three steps. A Warden's halberd takes you across the ribs and the grating comes up to meet your face. You taste iron. You crawl. Ivo lands on your back, sobbing, holding you down, saying sorry, sorry, sorry.", { score: [[0.3, () => shot([1.2, 0.92, -1.45], [0.1, 0.74, 0.65], 0, 0.02, 0.84)], [0.5, 'kael', { face: 'strain', look: 'seren' }], [0.62, () => her(0.5)], [0.63, 'seren', { face: 'grief' }], [0.78, () => shot([1.2, 0.92, -1.45], [0.1, 0.7, 0.62], 0, 0.02, 0.7)]] });
       } else {
@@ -683,7 +685,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       walk('seren', 0, -5.85, 0.36);
       await narr('She walks the last of it herself. They do not have to push her. She would not give them that.', { score: [[0.4, () => shot([-0.9, 1.5, -0.3], [0.1, 1.4, 2.1], 0, 0.02, 0.74)], [0.42, 'mara', { look: 'seren', face: 'grief' }], [0.6, 'ivo', { face: 'shut' }], [0.7, () => shot([0.05, 1.5, 0.6], [0, 1.35, -5.6], 0, 0.02, 0.7)]] });
       await wait(0.6);
-      set.open(false); await wait(1.0); actors.seren.c.root.visible = false; shake = 1.4; set.roar(1.5); ui.flash();
+      set.open(false); await wait(1.0); snd('shut', 1); Audio.quiet(0.06, 0.25); actors.seren.c.root.visible = false; shake = 1.4; set.roar(1.5); ui.flash();
       react(['ivo', 'mara', 'c1', 'c2', 'c3', 'c4'], { face: ['shut', 'grief'], flinch: 0.3, look: null, step: 0.18 }); act('tavi', { face: 'grief', look: [0, 1.5, -5.4] }); gest('mara', 'mouth', 0.3);
       shot([0.1, 1.45, -0.8], [0.05, 1.3, 2.0], 0, 0.02, 0.76);
       await narr('The doors close.', { dur: 3.2, score: [[0.8, () => cu('tavi', { size: 0.5, to: [0, 1.4, -5] })]] });
@@ -694,9 +696,9 @@ export function makeRecall(renderer, ui, opts = {}) {
         ['FIVE.', '"Kael Brennick, you are the most arrogant man in the Cinders." "Top three." "Top one."'], ['SIX.', 'The washer. Three weeks of lunch breaks. Her face when she sees it.'],
         ['SEVEN.', 'Pressure-bound at the Pillar. Ivo sobbing. Chalk on both your hands.'], ['EIGHT.', "Tavi's fever. Her hand flat on your back, all night, so you would remember to breathe."],
         ['NINE.', 'The clinic fans spinning up. Her laughing into your collar.'], ['TEN.', '"Be too much for them."'], ['ELEVEN.', '']];
-      for (const [n, s] of ELEVEN) await card(n, s, n === 'ELEVEN.' ? 3.2 : 3.4);
+      for (const [n, s] of ELEVEN) { snd('heart', n === 'ELEVEN.' ? 0.9 : 0.55); await card(n, s, n === 'ELEVEN.' ? 3.2 : 3.4); }
       // after: ash from the vents
-      set.ash(true); actors.seren.c.root.visible = false;
+      Audio.quiet(0.4, 2); set.ash(true); actors.seren.c.root.visible = false;
       for (const id of ['c2', 'c3', 'c4']) actors[id].c.root.visible = false;
       place('celestine', 2.6, -1.9, 'kael'); place('wl', 1.8, -2.6, 'kael'); place('wr', 3.4, -2.4, 'kael');
       place('ivo', 1.7, 2.7, Math.PI); pose('ivo', 'stand', 0.01); place('tavi', -1.5, 2.6, Math.PI); place('mara', -1.7, 3.2, Math.PI); pose('mara', 'stand', 0.01); place('c1', -2.7, 3.7, Math.PI); pose('c1', 'stand', 0.01);
@@ -716,7 +718,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       cu('kael', { size: 0.56, up: 0.1, a: 16 });
       const k2 = await choose('', ['(Spit at her feet.)', '(Say nothing. Memorize her face.)', "I'll see you again."]);
       if (k2 === 0) {
-        actors.kael.face = 'fury'; await wait(0.35); actors.kael.face = 'strike'; await wait(0.25); look('celestine', [0.55, 0.5, 1.0]); ui.flash(); shake = 0.8; pose('kael', 'fold', 0.1); actors.kael.face = 'hurt'; shot([-1.0, 0.95, -0.1], [0.05, 0.86, 1.5], 0, 0.02, 0.8);
+        actors.kael.face = 'fury'; await wait(0.35); actors.kael.face = 'strike'; await wait(0.25); look('celestine', [0.55, 0.5, 1.0]); ui.flash(); shake = 0.8; snd('heavy', 0.8); pose('kael', 'fold', 0.1); actors.kael.face = 'hurt'; shot([-1.0, 0.95, -0.1], [0.05, 0.86, 1.5], 0, 0.02, 0.8);
         await narr('The Warden is faster than thought. You are on the floor again. Your ear is ringing.'); cu('celestine', { size: 0.52, a: 20, up: -0.3, low: 0.08, to: 'kael' });
         await say('celestine', 'Charming. Invoice him for the cleaning as well.', { score: [[0, 'celestine', { face: 'cool', look: [0.55, 0.5, 1.0] }], [0.4, 'celestine', { face: 'smirk', look: 'wl', hands: 'away' }]] });
       } else if (k2 === 1) {
@@ -744,14 +746,24 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('kael', 'So every breath I take now is hers.', { still: true, score: [[0, 'kael', { face: 'grief', hands: 'heart' }], [0.6, 'kael', { face: 'set' }]] });
       cu('kael', { size: 0.44, a: 10, to: [0, 1.6, -5], dur: 1.6 });
       await say('kael', 'And every breath THEY take is mine.', { still: true, score: [[0, 'kael', { face: 'set' }], [0.4, 'kael', { face: 'fury', nod: 0.08 }]] });
+      Audio.quiet(0.12, 1.2);
       await narr('Something in you goes quiet, and stays quiet.', { score: [[0, 'kael', { face: 'mask' }]] });
       push(0.8, 5);
+      snd('heart', 0.8); Audio.quiet(0.7, 2.5);
       await narr('Something else wakes up, and does not go back to sleep.', { score: [[0.35, 'kael', { face: 'fury' }]] });
       veil(true); await wait(0.9);
-      await narr('Two days later, a tin arrives at your door. Authority grey, with a little sun stamped on the lid.');
-      await narr('Inside: a cup of ash. Less than you would think. And a brass washer, blackened, still round.');
-      await narr('And an invoice. COMMITMENT FUEL — 14 SCRIP, deducted from future wages. GRATITUDE IS BREATH.');
-      await narr('They returned the ring. They kept the girl. And they sent you the bill for the fire.');
+      // home, two nights on: the tin on the table, and what is in it (the words say what; the room and the shots are OURS)
+      await useSet('k7'); Audio.quiet(0.45, 0.2); set.tin(1); const T = set.tinAt, tin = (dx, up, dz, y, lens, dur = 0) => shot([T[0] + dx, T[1] + up, T[2] + dz], [T[0], T[1] + y, T[2]], dur, 0.006, lens);
+      key.color.set('#8a9ac8'); key.intensity = 0.3; key.position.set(3, 7, 5); key.target.position.set(1, 0, 0);
+      await cast([['kael', 'kael', 1.12, -0.12, 0]]);
+      const box = [T[0], T[1] + 0.04, T[2]]; act('kael', { face: 'mask', look: box });
+      shot([2.75, 1.62, 2.35], [1.1, 1.08, 0.25], 0, 0.02, 0.84); veil(false); await wait(1.2);
+      await narr('Two days later, a tin arrives at your door. Authority grey, with a little sun stamped on the lid.', { score: [[0.42, () => tin(0.1, 0.36, 0.52, 0.04, 0.42)], [0.7, () => tin(0.06, 0.3, 0.4, 0.05, 0.34, 3)]] });
+      cu('kael', { size: 0.54, a: 14, up: -0.06 }); await wait(0.9); snd('laid', 0.45); set.tin(2); await wait(0.5);
+      await narr('Inside: a cup of ash. Less than you would think. And a brass washer, blackened, still round.', { score: [[0, () => tin(0.0, 0.5, 0.26, 0.02, 0.4)], [0.3, 'kael', { face: 'grief' }], [0.34, () => cu('kael', { size: 0.5, a: 14, up: -0.06 })], [0.6, () => { tin(0.02, 0.4, 0.2, 0.03, 0.26); }]] });
+      snd('page', 0.8); set.tin(3);
+      await narr('And an invoice. COMMITMENT FUEL — 14 SCRIP, deducted from future wages. GRATITUDE IS BREATH.', { score: [[0, () => shot([T[0] - 0.15, T[1] + 0.52, T[2] + 0.3], [T[0] - 0.15, T[1], T[2] + 0.055], 0, 0.004, 0.42)], [0.5, 'kael', { face: 'mask' }]] });
+      await narr('They returned the ring. They kept the girl. And they sent you the bill for the fire.', { score: [[0, () => tin(0.02, 0.4, 0.2, 0.03, 0.26)], [0.28, 'kael', { face: 'grief' }], [0.3, () => cu('kael', { size: 0.52, a: -12, up: -0.04 })], [0.6, 'kael', { face: 'shut' }], [0.8, () => { act('kael', { face: 'fury' }); snd('heart', 0.8); }]], after: 0.9 });
       await card('SOOTBORN', 'What they call us. What they will remember.', 4);
     },
 
@@ -799,7 +811,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       pose('ilse', 'stand', 0.4); walk('ilse', 0.6, -0.6, 0.5).then(() => { turn('ilse', -Math.PI / 2 - 0.3); look('ilse', [0, 1.02, -0.5]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // over his eyes
       await capt('LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.');
       await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.');
-      set.dim(true); await wait(0.2);
+      set.dim(true); snd('relay', 0.5); await wait(0.2);
       await capt('THEN A MONTH UNDER WRAPPINGS WITH THE LAMP OUT, GROWING. *I WAS NOT IN THAT ROOM FOR MOST OF IT.*');
       // the wrappings off: Gilded
       veil(true); await wait(0.8);
@@ -921,7 +933,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         turn('seren', Math.PI); look('seren', [-2.0, 1.6, -5.07]);
         shot([-1.2, 1.65, -3.6], [-2.0, 1.6, -5.0], 1.2);
         await narr('Her knife is on its hook. Three hundred and six. His is on the next one along.');
-        pose('seren', 'reach'); await wait(0.5); set.swing(); actors.seren.face = 'warm'; await wait(0.7); pose('seren', 'stand');
+        pose('seren', 'reach'); await wait(0.5); set.swing(); snd('hang', 0.8); actors.seren.face = 'warm'; await wait(0.7); pose('seren', 'stand');
         await narr('She touches his with one finger, so that it swings, and stops it again.');
         actors.seren.face = 'set';
       }
@@ -961,7 +973,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       cu('mara', { size: 0.5, a: -18 });
       await narr('She calls it in the same voice at every number. I have listened for the place where it changes. It does not change. That is how I know what it costs her.', { score: [[0.3, 'mara', { look: [-2.05, 1.6, -5.07] }], [0.5, 'mara', { face: 'grief' }], [0.62, 'mara', { face: 'mask', look: [-2.3, 1.9, -5.0] }], [0.7, () => cu('kael', { size: 0.6, to: 'mara' })]] });
       // Ivo hangs his
-      { const w = walk('ivo', -2.0, -4.72, 0.8); shot([-3.3, 1.75, -2.9], [-2.0, 1.5, -4.8], 2.0); await wait(2.0); await w; } turn('ivo', Math.PI); look('ivo', [-2.0, 1.75, -5.07]); pose('ivo', 'reach'); await wait(0.7); pose('ivo', 'stand');
+      { const w = walk('ivo', -2.0, -4.72, 0.8); shot([-3.3, 1.75, -2.9], [-2.0, 1.5, -4.8], 2.0); await wait(2.0); await w; } turn('ivo', Math.PI); look('ivo', [-2.0, 1.75, -5.07]); pose('ivo', 'reach'); await wait(0.7); snd('hang', 0.9); pose('ivo', 'stand');
       turn('ivo', 'kael'); look('ivo', 'kael'); actors.ivo.face = 'warm'; await wait(0.3);
       cu('ivo', { size: 0.66, a: 24 });
       await say('ivo', "Mine's the one with the bent tip. Don't look at it like that. It cuts.", { score: [[0, 'ivo', { face: 'smirk', hands: 'thumb' }], [0.4, 'ivo', { face: 'set', hands: 'big', nod: -0.1 }], [0.78, 'ivo', { face: 'warm', hands: 'nape', nod: 0.08 }]] });
@@ -970,7 +982,8 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.', { score: [[0.26, 'ivo', { face: 'grief' }], [0.5, 'ivo', { look: [-1.0, 1.4, -3.0], face: 'mask' }]] });
       look('ivo', null); walk('ivo', -1.0, -3.0, 0.8);
       // Orin
-      { const w = walk('orin', -2.6, -4.72, 0.8); shot([-3.6, 1.7, -2.9], [-2.6, 1.5, -4.8], 2.0); await wait(2.0); await w; }   // he is there before he turns turn('orin', Math.PI); look('orin', [-2.6, 1.6, -5.07]); pose('orin', 'reach'); await wait(0.8); pose('orin', 'stand');
+      { const w = walk('orin', -2.6, -4.72, 0.8); shot([-3.6, 1.7, -2.9], [-2.6, 1.5, -4.8], 2.0); await wait(2.0); await w; }   // he is there before he turns
+      turn('orin', Math.PI); look('orin', [-2.6, 1.6, -5.07]); pose('orin', 'reach'); await wait(0.8); snd('hang', 0.9); pose('orin', 'stand');
       turn('orin', 'kael'); look('orin', 'kael'); actors.orin.face = 'warm'; await wait(0.7);
       cu('orin', { size: 0.64, a: -20, dist: 1.15 });
       await say('orin', "Forty years I've hung mine on that board. Couldn't tell you what wood it is. Could tell you every number that's gone quiet.", { score: [[0, 'orin', { face: 'warm' }], [0.36, 'orin', { hands: 'thumb' }], [0.6, 'orin', { hands: 'braces', look: [-2.05, 1.6, -5.07], face: 'mask' }], [0.8, 'orin', { face: 'grief', look: 'kael' }]] });
@@ -988,7 +1001,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('Three hundred and six. Nobody has hung anything on it. Nobody has taken the hook down either.');
       pose('kael', 'reach');
       await holdKey('Hold {strike} to hang your knife', 1.1);
-      set.knife(true); pose('kael', 'stand'); await wait(0.4);
+      set.knife(true); snd('hang', 1); pose('kael', 'stand'); await wait(0.4);
       await narr('Mine is the next one along. I hang it. It swings a little and touches nothing.');
       look('mara', 'kael'); cu('mara', { size: 0.54, a: 22 });
       await say('mara', 'Three-oh-seven.', { still: true, score: [[0, 'mara', { face: 'mask', look: [-2.3, 1.62, -5.07] }], [0.5, 'mara', { look: 'kael', face: 'worry' }], [0.85, 'mara', { face: 'grief' }], [1.1, 'mara', { face: 'mask' }]] });
@@ -1002,7 +1015,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await narr('He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.');
       veil(true); await wait(0.9);
       // ---------------------------------------- the forge
-      await useSet('pump'); set.room('forge'); set.hook(0); set.heat(1);
+      await useSet('pump'); where = 'forge'; set.room('forge'); set.hook(0); set.heat(1);
       key.color.set('#c8b0a0'); key.intensity = 0.2; key.position.set(-3, 6, 4); key.target.position.set(1, 0, 0);
       await cast([['kael2', 'kaelDrill', 1.3, 0.45, Math.PI / 2], ['brand', 'brand', 2.62, -0.22, 0]]);
       gear('kael2', false, false); tool('brand', 'hammer'); actors.kael2.face = 'mask'; actors.brand.face = 'stern';
@@ -1017,9 +1030,9 @@ export function makeRecall(renderer, ui, opts = {}) {
       cu('kael2', { size: 0.62, a: -22 });
       await say('kael2', 'A seat knife. Every valve hand is issued one. A hooked blade the length of your palm, for cutting a seized seat out of a valve body.', { score: [[0, 'kael2', { face: 'mask' }], [0.4, 'kael2', { hands: 'show', look: [1.75, 1.15, 0.5] }], [0.8, 'kael2', { look: 'brand' }]] });
       shot([2.0, 1.3, 1.6], [2.4, 0.8, 0.45], 1.2);
-      await narr('It is the only edge soot are allowed. They are numbered. At last bell the knives are counted back onto a board, and a hook left empty on that board is a line struck by morning.');
-      actors.kael2.face = 'grief';
-      await narr("Seren's was taken off her the night they walked her. I saw it afterwards, in the Warden's tray. Number three hundred and six. Somebody had cleaned it. Nobody hung it back.");
+      await narr('It is the only edge soot are allowed. They are numbered. At last bell the knives are counted back onto a board, and a hook left empty on that board is a line struck by morning.', { score: [[0.36, () => cu('kael2', { size: 0.58, a: -22 })], [0.62, 'kael2', { look: 'brand' }], [0.8, 'kael2', { face: 'grief' }]] });
+      actors.kael2.face = 'grief'; look('kael2', [1.75, 1.15, 0.5]);
+      await narr("Seren's was taken off her the night they walked her. I saw it afterwards, in the Warden's tray. Number three hundred and six. Somebody had cleaned it. Nobody hung it back.", { score: [[0, () => cu('kael2', { size: 0.5, a: -18 })], [0.5, 'kael2', { face: 'shut' }], [0.62, 'kael2', { face: 'grief', look: 'brand' }], [0.72, () => { act('brand', { face: 'shut', look: [2.6, 0.78, 0.45] }); cu('brand', { size: 0.58, a: 22 }); }]] });
       cu('brand', { size: 0.56, a: 22 });
       await say('brand', 'I counted that board for eleven years. I never once asked what the knives were for. Hold the tongs.', { score: [[0, 'brand', { face: 'grief', look: [2.6, 0.78, 0.45] }], [0.3, 'brand', { face: 'shut' }], [0.4, 'brand', { face: 'grief', look: 'kael2' }], [0.82, 'brand', { face: 'stern', look: [2.6, 0.78, 0.45], nod: 0.08 }]] });
       actors.brand.face = 'stern'; actors.kael2.face = 'set';
@@ -1033,7 +1046,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       pose('kael2', 'stand'); tool('kael2', null); pose('brand', 'stand');
       walk('brand', 2.2, -0.75, 0.6); shot([0.5, 1.75, -2.7], [2.1, 0.95, -0.9], 2.0);
       await wait(1.8); turn('brand', Math.PI); look('brand', [2.2, 0.3, -1.15]); pose('brand', 'reach');
-      await wait(0.6); set.quench(); shake = 0.15; await wait(2.2); pose('brand', 'stand');
+      await wait(0.6); set.quench(); snd('quench', 1); shake = 0.15; await wait(2.2); pose('brand', 'stand');
       turn('brand', 'kael2'); look('brand', actors.kael2.c.root.position.clone().setY(1.7)); look('kael2', actors.brand.c.root.position.clone().setY(1.75));
       look('brand', 'kael2'); look('kael2', 'brand'); cu('brand', { size: 0.62, a: 24 });
       await say('brand', 'It is still their steel. It will pass any inspection on that Spire. And every time you draw it, you will know which end is yours.', { score: [[0, 'brand', { face: 'stern' }], [0.36, () => cu('kael2', { size: 0.6, a: -22 })], [0.6, () => cu('brand', { size: 0.52, a: 20 })], [0.62, 'brand', { hands: 'weigh', face: 'mask' }], [0.88, 'brand', { face: 'warm', nod: 0.06 }]] });
@@ -1127,13 +1140,14 @@ export function makeRecall(renderer, ui, opts = {}) {
       set.night(false); set.relay(false);
       turn('kael', [-6.2, -5.8]); look('kael', [-6.2, 3.7, -5.4]);
       shot([-3.4, 1.9, -1.2], [-6.0, 2.4, -5.4], 1.6);
-      await narr("The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.");
+      snd('wheel', 1); snd('steam', 1); await narr("The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.");
       look('kael', 'seren'); turn('kael', 'seren'); look('seren', 'kael');
       shot([-3.4, 1.65, -2.2], [-5.0, 1.5, -4.4], 0, 0.04, 0.8); await wait(0.5); cu('seren', { size: 0.6, a: 24 });
       await say('seren', 'Kael. Did it work?', { score: [[0, 'seren', { face: 'fear', hands: 'calm' }], [0.7, 'seren', { face: 'worry' }]] });
       actors.kael.face = 'mask'; look('kael', [-2, 4, -6]); cu('kael', { size: 0.6, to: 'seren', a: 26 });
       await say('kael', 'Listen.', { score: [[0, 'kael', { hands: 'one' }]] });
       look('seren', [-2, 4, -6]);
+      snd('fans', 0.7);
       await narr('Far off, through the vents: the clinic fans spinning up. Then a cheer, thin and tired, from a ward full of children who can suddenly breathe.', { dur: 7, score: [[0.2, 'kael', { face: 'warm' }], [0.42, () => cu('seren', { size: 0.54, to: 'kael', a: 26 })], [0.5, 'seren', { face: 'grief' }], [0.7, 'seren', { face: 'warm', hands: 'mouth' }]] });
       look('kael', 'seren'); actors.kael.face = 'smirk'; look('seren', 'kael'); ots('seren', 'kael', 1);
       await say('seren', "You're insufferable when you're right.", { score: [[0, 'seren', { face: 'smirk', hands: 'jab', nod: 0.1 }], [0.7, 'seren', { face: 'warm' }]] });
@@ -1169,10 +1183,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       veil(false); shot([4.6, 2.2, 6.6], [0, 1.8, -2.5], 7);
       // the two of them know already: a look across the row, and away (OURS)
       await narr('The whole tier was summoned to Ashgate. Nobody was told why. Nobody needed to be.', { score: [[0.42, () => shot([0.75, 1.6, -1.35], [0.3, 1.42, 1.5], 0, 0.03, 0.78)], [0.5, 'kael', { look: 'seren' }], [0.6, 'seren', { look: 'kael', face: 'worry' }], [0.84, 'seren', { look: [0, 2, -8], face: 'set' }], [0.95, 'kael', { look: [0, 2, -8] }]] });
-      shake = 0.9; await wait(1.0);
+      shake = 0.9; snd('shut', 0.9); await wait(1.0);
       shot([1.8, 1.7, 4.4], [0, 3.2, -10]);
       for (const id of ['kael', 'seren', 'mara', 'ivo', 'tavi', 'nell']) look(id, [0, 3, -13]);
-      set.lift(true); ui.flash();
+      set.lift(true); snd('doors', 0.7); ui.flash();
       await narr('Lift Zero opened for the first time in eleven years.');
       for (const id of ['celestine', 'wl', 'wr']) actors[id].c.root.visible = true;
       react(['kael', 'mara', 'nell', 'ivo', 'c1', 'c3'], { face: ['strain', 'worry', 'fear'], step: 0.15, from: 1.4 });
@@ -1210,6 +1224,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('vale', 'The bleed was routed through Valve Bank Seven. Crew Three. Night shift.', { score: [[0, 'vale', { look: [-1.4, 1.1, -1.4], face: 'mask', hands: 'book' }], [0.5, 'vale', { look: 'kael', face: 'stern' }], [0.7, 'vale', { face: 'worry' }], [0.86, 'vale', { look: [-1.4, 1.1, -1.4] }]] });
       react(crowd.map(c => c[0]).filter(id => !/^(kael|seren|mara)$/.test(id)), { face: ['fear', 'worry'], flinch: 0.25, step: 0.1 });   // the name of the crew lands on all of them
       actors.kael.face = 'mask'; look('kael', 'celestine'); shot([-0.35, 1.2, -0.65], [-0.62, 0.98, 1.45], 0, 0.02, 0.74);
+      Audio.quiet(0.35, 0.8); snd('heart', 1); setTimeout(() => busy && snd('heart', 1), 900); setTimeout(() => busy && snd('heart', 0.9), 1750);
       await narr('Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.', { score: [[0.12, 'kael', { face: 'fury' }], [0.36, 'kael', { pose: 'kneelRise', fade: 0.7 }], [0.62, 'mara', { look: 'kael', face: 'fear' }], [0.7, 'mara', { pose: 'kneelHold', fade: 0.25 }]] });
       cu('mara', { size: 0.66, a: -24, to: 'kael' });
       await say('mara', "Don't. Kael. Don't you dare.", { score: [[0, 'mara', { face: 'fear', look: 'kael' }], [0.3, 'mara', { face: 'grief' }], [0.55, 'mara', { face: 'set', look: 'celestine' }], [0.7, 'kael', { pose: 'kneel', fade: 0.4 }]] });
@@ -1288,7 +1303,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       pressed.clear(); let turned = false;
       while (t - t0 < hitAt) { check(); if (pressed.has('guard') || pressed.has('parry') || pressed.has('dodge')) { turned = t - t0 > hitAt - 0.42; break; } await wait(0.016); }
       if (turned) {
-        clean++; K.face = 'strike'; K.an.play('turn') || K.an.play('dodge');
+        clean++; K.face = 'strike'; snd('swingBig', 0.9); K.an.play('turn') || K.an.play('dodge');
         // be standing behind him when it lands: round his side in an arc, never through him
         const a0 = Math.atan2(K.pos.x - B.pos.x, K.pos.z - B.pos.z), r0 = Math.hypot(K.pos.x - B.pos.x, K.pos.z - B.pos.z), side = tries % 2 ? 1 : -1, t1 = t;
         while (t - t1 < 0.34) {
@@ -1302,7 +1317,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         B.facing = Math.atan2(K.pos.x - B.pos.x, K.pos.z - B.pos.z); B.c.root.rotation.y = B.facing; B.an.replant();
       } else {
         await wait(Math.max(0, hitAt - (t - t0)));
-        K.face = 'hurt'; K.an.play('hitFace') || K.an.hitReact(0, 1); ui.hurt(); shake = 0.45;
+        snd('thud', 0.8); snd('hurt', 0.6); K.face = 'hurt'; K.an.play('hitFace') || K.an.hitReact(0, 1); ui.hurt(); shake = 0.45;
         ui.taunt(TAUNT[missed++ % TAUNT.length], 2.2);
         await wait(1.1); K.face = 'set';
       }
@@ -1329,14 +1344,22 @@ export function makeRecall(renderer, ui, opts = {}) {
       nextHit = false; idle = 0; if (!grip) { grip = true; pose('kael2', 'tongs'); }
       pose('brand', 'hammerUp', 0.32); await wait(0.42);
       pose('brand', 'hammerDown', 0.09); await wait(0.09);
-      n++; set.strike(); set.hook(n / N); shake = 0.12; B.face = 'strike'; actors.kael2.face = 'set';
+      n++; snd('hammer', 0.9); set.strike(); set.hook(n / N); shake = 0.12; B.face = 'strike'; actors.kael2.face = 'set';
       await wait(0.32); B.face = 'stern';
       if (n % 3 === 0) { set.heat(1); await wait(0.4); }
     }
     pose('brand', 'stand'); ui.sub(null); await wait(0.5);
   }
 
+  // what is heard of the scene, tied to the words: boots by how near the camera is; the rest where the script calls it
+  const snd = (n, k = 1) => Audio.play(n, k);
+  let bootAt = 0, where = 'furnace';
+  function boot(x, z, h, c) {
+    if (h < 0.045 || veilOn || !c.root.visible || t - bootAt < 0.09) return; const d = Math.hypot(x - cam.p.x, z - cam.p.z); if (d > 11) return;
+    bootAt = t; snd(set === sets.bay ? 'grate' : 'step', Math.min(0.9, 0.95 - d * 0.075));
+  }
   async function useSet(name) {
+    where = { square: 'square', bay: 'furnace', k7: 'room', pump: 'room' }[name] || 'furnace'; Audio.quiet(1);
     for (const k in sets) sets[k].group.visible = false;
     if (!sets[name]) { sets[name] = SETS[name](); scene.add(sets[name].group); }
     set = sets[name]; set.group.visible = true; set.reset?.();
@@ -1386,7 +1409,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     const K = actors.kael, DOOR = [-8.6, 4.5];
     stealth = { caught: false, n: 0 }; patrol();
     const caught = async () => {
-      stealth.n++; ui.flash(); K.face = 'hurt'; ui.taunt('THE LAMP FINDS YOU', 1.6); await wait(1.2);
+      stealth.n++; ui.flash(); snd('heart', 1); K.face = 'hurt'; ui.taunt('THE LAMP FINDS YOU', 1.6); await wait(1.2);
       veil(true); await wait(0.5); place('kael', ...DOOR, Math.PI / 2); K.face = 'set'; stealth.caught = false; veil(false); await wait(0.3);
     };
     try {
@@ -1401,7 +1424,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         while (h < 1.3 && !stealth.caught) { check(); h += (inpRef?.held('strike') || inpRef?.held('confirm') || inpRef?.held('jump') || nextHit) ? 0.05 : -0.02; h = Math.max(0, h); if (nextHit) { nextHit = false; h += 0.25; } ui.sub(null, `Hold ${ui.keys('{strike}')} to cut the relay <b>${'▮'.repeat(Math.round(h / 1.3 * 8))}${'▯'.repeat(8 - Math.round(Math.min(1.3, h) / 1.3 * 8))}</b>`, { hint: true, stay: true }); await wait(0.05); }
         pose('kael', 'stand'); look('kael', null); ui.sub(null);
         if (stealth.caught) { await caught(); continue; }
-        set.relay(false); ui.pop ? ui.pop('RELAY CUT', innerWidth * 0.5, innerHeight * 0.4, 'gold') : 0; await wait(0.5);
+        set.relay(false); snd('relay', 1); ui.pop ? ui.pop('RELAY CUT', innerWidth * 0.5, innerHeight * 0.4, 'gold') : 0; await wait(0.5);
         break;
       }
       // then the bank, along the north wall
@@ -1507,6 +1530,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   const R = {
     scene, camera, clips, actors, dev: { shot, cu, gest, act, pose, prop, useSet: (n) => useSet(n), cast: (l) => cast(l), place, get set() { return set; } },
     get busy() { return busy; },
+    get where() { return where; },   // what the place sounds like
     // dev: where the walk is, for headless checks
     dbg() { return ctl?.walk ? { p: [ctl.walk.pos.x, ctl.walk.pos.z], to: [ctl.to.x, ctl.to.z] } : null; },
     // play one memory; resolves true when it ran to the end, false if it was left early
@@ -1518,7 +1542,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       try { await S[id](); } catch (e) { done = false; if (!(e instanceof Skip)) console.error(e); }
       ui.sub(null); ui.recallBar(null); ui.hideCard(); loadCard = false; if (ui.choiceCb) { ui.choiceCb = null; ui.choiceEl.classList.remove('show'); }
       for (const k in sets) sets[k].reset?.();
-      drilling = false; busy = false; skipping = false; ctl = null; marker.visible = false; talking = null;
+      Audio.quiet(1); drilling = false; busy = false; skipping = false; ctl = null; marker.visible = false; talking = null;
       return done;
     },
     // let it all go: every set, body, face and shadow this engine built (phones, once a memory is over)

@@ -1,0 +1,3251 @@
+[
+{
+"scene": "The opening",
+"lines": [
+{
+"id": "T001",
+"src": "OPENING.0.cap",
+"t": "My name is Kael Brennick. Up here they know me by another.",
+"orig": "MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.",
+"tag": "quiet, deliberate, a confession",
+"part": 1
+},
+{
+"id": "T002",
+"src": "OPENING.1.cap",
+"t": "The Accredited rule the air. Once a year they send their children into a valley to learn which of them deserve to.",
+"orig": "THE ACCREDITED RULE THE AIR. ONCE A YEAR THEY SEND THEIR CHILDREN INTO A VALLEY TO LEARN WHICH OF THEM DESERVE TO.",
+"tag": "cold, matter-of-fact",
+"part": 1
+},
+{
+"id": "T003",
+"src": "OPENING.2.cap",
+"t": "Twelve Houses. Real steel. Assayers on the dais write down who is worth keeping. They call it the Assay.",
+"orig": "TWELVE HOUSES. REAL STEEL. ASSAYERS ON THE DAIS WRITE DOWN WHO IS WORTH KEEPING. THEY CALL IT THE ASSAY.",
+"tag": "flat, clipped",
+"part": 1
+},
+{
+"id": "T004",
+"src": "OPENING.3.cap",
+"t": "I was not born one of them. I was born six tiers under their feet. They burned my wife for a crime that was mine.",
+"orig": "I WAS NOT BORN ONE OF THEM. I WAS BORN SIX TIERS UNDER THEIR FEET. THEY BURNED MY WIFE FOR A CRIME THAT WAS MINE.",
+"tag": "low, slow, the last sentence barely held",
+"part": 1
+},
+{
+"id": "T005",
+"src": "OPENING.4.cap",
+"t": "So I let myself be cut into their shape and came up the lift to take their world apart from inside it.",
+"orig": "SO I LET MYSELF BE CUT INTO THEIR SHAPE AND CAME UP THE LIFT TO TAKE THEIR WORLD APART FROM INSIDE IT.",
+"tag": "hard, quiet, resolved",
+"part": 1
+},
+{
+"id": "T006",
+"src": "OPENING.5.cap",
+"t": "They think I am one of them.",
+"orig": "THEY THINK I AM ONE OF THEM.",
+"tag": "almost a whisper, a cold smile",
+"part": 1
+}
+]
+},
+{
+"scene": "The Pairing",
+"lines": [
+{
+"id": "T007",
+"src": "PAIRING.intro.0",
+"t": "The Assay. The first night. They seal the ones nobody paid for in by twos.",
+"orig": "THE ASSAY. THE FIRST NIGHT. THEY SEAL THE ONES NOBODY PAID FOR IN BY TWOS.",
+"tag": "flat, grim",
+"part": 1
+},
+{
+"id": "T008",
+"src": "PAIRING.intro.1",
+"t": "Dorian Aldane. He shared his bread on the lift up. He is the youngest one here.",
+"orig": "DORIAN ALDANE. HE SHARED HIS BREAD ON THE LIFT UP. HE IS THE YOUNGEST ONE HERE.",
+"tag": "quiet, a little tender",
+"part": 1
+},
+{
+"id": "T009",
+"src": "PAIRING.intro.2",
+"t": "A voice from the gallery: One of you leaves this room a cadet.",
+"orig": "A VOICE FROM THE GALLERY: ONE OF YOU LEAVES THIS ROOM A CADET.",
+"tag": "flat, reporting",
+"part": 1
+},
+{
+"id": "T010",
+"src": "PAIRING.intro.3",
+"t": "I did not come up here to be kind.",
+"orig": "I DID NOT COME UP HERE TO BE KIND.",
+"tag": "cold, final",
+"part": 1
+},
+{
+"id": "T011",
+"src": "PAIRING.voiceAt.0.1",
+"t": "He shared his bread on the lift up. He asked about my family. I lied well.",
+"orig": "HE SHARED HIS BREAD ON THE LIFT UP. HE ASKED ABOUT MY FAMILY. I LIED WELL.",
+"tag": "quiet, ashamed and steady",
+"part": 1
+},
+{
+"id": "T012",
+"src": "PAIRING.voiceAt.1.1",
+"t": "He is not bad at this. Somebody loved him enough to pay for lessons.",
+"orig": "HE IS NOT BAD AT THIS. SOMEBODY LOVED HIM ENOUGH TO PAY FOR LESSONS.",
+"tag": "quiet, a flicker of pity",
+"part": 1
+},
+{
+"id": "T013",
+"src": "PAIRING.voiceAt.2.1",
+"t": "Up in the gallery they are keeping score.",
+"orig": "UP IN THE GALLERY THEY ARE KEEPING SCORE.",
+"tag": "bitter, under the breath",
+"part": 1
+},
+{
+"id": "T014",
+"src": "PAIRING.hurt",
+"t": "Good. Make it easier for me.",
+"orig": "GOOD. MAKE IT EASIER FOR ME.",
+"tag": "through his teeth",
+"part": 1
+},
+{
+"id": "T015",
+"src": "PAIRING.fury",
+"t": "I said her name until it was the only thing in the room.",
+"orig": "I SAID HER NAME UNTIL IT WAS THE ONLY THING IN THE ROOM.",
+"tag": "raw, low, rising",
+"part": 1
+},
+{
+"id": "T016",
+"src": "PAIRING.half",
+"t": "He has stopped trying to win. He is only trying to last.",
+"orig": "HE HAS STOPPED TRYING TO WIN. HE IS ONLY TRYING TO LAST.",
+"tag": "quiet, heavy",
+"part": 1
+},
+{
+"id": "T017",
+"src": "PAIRING.outro.0",
+"t": "He said: I hope she was worth it. I had not told him there was a she.",
+"orig": "HE SAID: I HOPE SHE WAS WORTH IT. I HAD NOT TOLD HIM THERE WAS A SHE.",
+"tag": "hollow, shaken",
+"part": 1
+},
+{
+"id": "T018",
+"src": "PAIRING.outro.1",
+"t": "They carried him out by the other door. Nobody says where it goes.",
+"orig": "THEY CARRIED HIM OUT BY THE OTHER DOOR. NOBODY SAYS WHERE IT GOES.",
+"tag": "flat, quiet",
+"part": 1
+},
+{
+"id": "T019",
+"src": "PAIRING.outro.2",
+"t": "Seren would not have known me. That was the price of the door.",
+"orig": "SEREN WOULD NOT HAVE KNOWN ME. THAT WAS THE PRICE OF THE DOOR.",
+"tag": "very quiet, grief held down",
+"part": 1
+}
+]
+},
+{
+"scene": "The Ford",
+"lines": [
+{
+"id": "T020",
+"src": "TEXT.intro.1.1",
+"t": "Captain Vant offered single combat for the crossing. He has never lost one.",
+"orig": "CAPTAIN VANT OFFERED SINGLE COMBAT FOR THE CROSSING. HE HAS NEVER LOST ONE.",
+"tag": "low, measured",
+"part": 1
+},
+{
+"id": "T021",
+"src": "TEXT.intro.2.1",
+"t": "Neither have I. I have only ever lost one thing.",
+"orig": "NEITHER HAVE I. I HAVE ONLY EVER LOST ONE THING.",
+"tag": "quiet, a cold edge",
+"part": 1
+},
+{
+"id": "T022",
+"src": "TEXT.voiceAt.0.1",
+"t": "Vant is the best blade in House Teal. He has never once been hungry.",
+"orig": "VANT IS THE BEST BLADE IN HOUSE TEAL. HE HAS NEVER ONCE BEEN HUNGRY.",
+"tag": "contempt, quiet",
+"part": 1
+},
+{
+"id": "T023",
+"src": "TEXT.voiceAt.1.1",
+"t": "Mara used to say: Aim it up, not sideways. I am aiming, Mara.",
+"orig": "MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS. I AM AIMING, MARA.",
+"tag": "a breath of warmth, then fierce",
+"part": 1
+},
+{
+"id": "T024",
+"src": "TEXT.voiceAt.2.1",
+"t": "Every night I wash the Accredited off my hands and check that the soot is still there.",
+"orig": "EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.",
+"tag": "low, slow, private",
+"part": 1
+},
+{
+"id": "T025",
+"src": "TEXT.hurt",
+"t": "He hits like a Tallyman. I have been hit by Tallymen.",
+"orig": "HE HITS LIKE A TALLYMAN. I HAVE BEEN HIT BY TALLYMEN.",
+"tag": "grunted, dry",
+"part": 1
+},
+{
+"id": "T026",
+"src": "TEXT.fury",
+"t": "I do not spend it up here. I brought it up the lift with me, and I bank it.",
+"orig": "I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.",
+"tag": "low, building, coiled",
+"part": 1
+},
+{
+"id": "T027",
+"src": "TEXT.half",
+"t": "He is afraid now. Nobody ever taught them what to do with that.",
+"orig": "HE IS AFRAID NOW. NOBODY EVER TAUGHT THEM WHAT TO DO WITH THAT.",
+"tag": "cold, quiet satisfaction",
+"part": 1
+},
+{
+"id": "T028",
+"src": "TEXT.second",
+"t": "Every breath I take is hers. So I get up.",
+"orig": "Every breath I take is hers. So I get up.",
+"tag": "breathing hard, getting up",
+"part": 1
+},
+{
+"id": "T029",
+"src": "TEXT.fin.1",
+"t": "Eleven steps across a river.",
+"orig": "ELEVEN STEPS ACROSS A RIVER",
+"tag": "quiet, almost a smile",
+"part": 1
+},
+{
+"id": "T030",
+"src": "TEXT.fin.2",
+"t": "I never learned to swim.",
+"orig": "I NEVER LEARNED TO SWIM",
+"tag": "dry, under his breath",
+"part": 1
+},
+{
+"id": "T031",
+"src": "TEXT.outro.0.1",
+"t": "They all have her eyes. I check. Every time.",
+"orig": "THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.",
+"tag": "haunted, quiet",
+"part": 1
+},
+{
+"id": "T032",
+"src": "TEXT.outro.1.1",
+"t": "On the ridge, someone is watching.",
+"orig": "ON THE RIDGE, SOMEONE IS WATCHING.",
+"tag": "wary, low",
+"part": 1
+},
+{
+"id": "T033",
+"src": "TEXT.outro.2.1",
+"t": "Lucan Aurel. The High Auditor had a son.",
+"orig": "LUCAN AUREL. THE HIGH AUDITOR HAD A SON.",
+"tag": "cold, slow",
+"part": 1
+},
+{
+"id": "T034",
+"src": "TEXT.outro.3.0",
+"t": "Not yet.",
+"orig": "NOT YET.",
+"tag": "barely above a breath",
+"part": 1
+}
+]
+},
+{
+"scene": "Day three and the camp",
+"lines": [
+{
+"id": "T035",
+"src": "main.js:1127",
+"t": "Two cadets in teal, come up from the river to read our bar. Nobody stops them. A board is there to be read.",
+"orig": "Two cadets in teal, come up from the river to read our bar. Nobody stops them. A board is there to be read.",
+"tag": "quiet, observant, dry",
+"part": 1
+},
+{
+"id": "T036",
+"src": "main.js:1127",
+"t": "They have the same face and the same way of standing, a hand apart. They do not look at me. They look at where I would have to put my feet to reach them both.",
+"orig": "They have the same face and the same way of standing, a hand apart. They do not look at me. They look at where I would have to put my feet to reach them both.",
+"tag": "quiet, observant, dry",
+"part": 1
+},
+{
+"id": "T037",
+"src": "main.js:1131",
+"t": "At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.",
+"orig": "At the foot of her slate, apart from the forty, one more name with a box drawn round it. Aldane, D. She has not written what became of him. Nobody has told her. Nobody has told me, and I was in the room.",
+"tag": "quiet, observant, dry",
+"part": 1
+},
+{
+"id": "T038",
+"src": "main.js:1132",
+"t": "Forty heirs of the people who ration my tier's air, and they are three days from starving beside a river. I ought to enjoy it more than I do.",
+"orig": "Forty heirs of the people who ration my tier's air, and they are three days from starving beside a river. I ought to enjoy it more than I do.",
+"tag": "dry, bitter",
+"part": 1
+},
+{
+"id": "T039",
+"src": "main.js:1135",
+"t": "He is trying to split wet wood with a practice blade. They are issued blunt, four for forty, on purpose. He has not worked out yet that it is on purpose.",
+"orig": "He is trying to split wet wood with a practice blade. They are issued blunt, four for forty, on purpose. He has not worked out yet that it is on purpose.",
+"tag": "quiet, observant, dry",
+"part": 1
+},
+{
+"id": "T040",
+"src": "main.js:1136",
+"t": "The same word. They use it on their own children. I had thought it was only ours.",
+"orig": "The same word. They use it on their own children. I had thought it was only ours.",
+"tag": "quiet, cold realisation",
+"part": 1
+},
+{
+"id": "T041",
+"src": "main.js:1139",
+"t": "He is right. He is also pleased to be right. I do not know yet which of those is going to matter.",
+"orig": "He is right. He is also pleased to be right. I do not know yet which of those is going to matter.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T042",
+"src": "main.js:1141",
+"t": "Nobody up here says where that door goes. They say a pairing \"balanced\". I have heard the word used that way before.",
+"orig": "Nobody up here says where that door goes. They say a pairing \"balanced\". I have heard the word used that way before.",
+"tag": "low, dark",
+"part": 2
+},
+{
+"id": "T043",
+"src": "main.js:1142",
+"t": "She is wearing it. She has not taken it off in three days. It is very fine, and it is not warm.",
+"orig": "She is wearing it. She has not taken it off in three days. It is very fine, and it is not warm.",
+"tag": "quiet, almost pitying",
+"part": 2
+},
+{
+"id": "T044",
+"src": "main.js:1144",
+"t": "He asks it to the ground. It is the bravest thing he has done in three days.",
+"orig": "He asks it to the ground. It is the bravest thing he has done in three days.",
+"tag": "quiet, grudging respect",
+"part": 2
+},
+{
+"id": "T045",
+"src": "main.js:1247",
+"t": "Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.",
+"orig": "Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.",
+"tag": "soft, tight",
+"part": 2
+},
+{
+"id": "T046",
+"src": "main.js:1247",
+"t": "Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.",
+"orig": "Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.",
+"tag": "clipped, pushing it away",
+"part": 2
+},
+{
+"id": "T047",
+"src": "main.js:1248",
+"t": "Twelve bars, repainted from the air each dawn. Violet is eleventh. Under the bars, in small clean letters: POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.",
+"orig": "Twelve bars, repainted from the air each dawn. Violet is eleventh. Under the bars, in small clean letters: POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T048",
+"src": "main.js:1248",
+"t": "It is the shift rota. I would know it anywhere. They have only put Houses where we put hands.",
+"orig": "It is the shift rota. I would know it anywhere. They have only put Houses where we put hands.",
+"tag": "quiet, bitter recognition",
+"part": 2
+},
+{
+"id": "T049",
+"src": "main.js:1249",
+"t": "Two cairns. The heirs do not bury their dead; servants bury. So they piled stones the way a picture book once showed them, and tied a ribbon on.",
+"orig": "Two cairns. The heirs do not bury their dead; servants bury. So they piled stones the way a picture book once showed them, and tied a ribbon on.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T050",
+"src": "main.js:1249",
+"t": "Somebody has scratched BALANCED into the top stone. Somebody else has scratched it out with a knife, and then given up halfway.",
+"orig": "Somebody has scratched BALANCED into the top stone. Somebody else has scratched it out with a knife, and then given up halfway.",
+"tag": "quiet, moved despite himself",
+"part": 2
+},
+{
+"id": "T051",
+"src": "main.js:1250",
+"t": "A campaign chest with a House crest on the lid. Eleven changes of linen, a silver comb, a book of forms. No tinder. No pot. Somebody packed this for him, and nobody who packed it had ever been cold.",
+"orig": "A campaign chest with a House crest on the lid. Eleven changes of linen, a silver comb, a book of forms. No tinder. No pot. Somebody packed this for him, and nobody who packed it had ever been cold.",
+"tag": "dry, cutting",
+"part": 2
+},
+{
+"id": "T052",
+"src": "main.js:1251",
+"t": "A slate propped on a bedroll, in a small child's hand: \"MOTHER SAYS YOU ARE TO FINISH FIRST OR NOT COME HOME. BRING ME A STANDARD.\"",
+"orig": "A slate propped on a bedroll, in a small child's hand: \"MOTHER SAYS YOU ARE TO FINISH FIRST OR NOT COME HOME. BRING ME A STANDARD.\"",
+"tag": "reading, flat",
+"part": 2
+},
+{
+"id": "T053",
+"src": "main.js:1251",
+"t": "There is a sun drawn in the corner. A circle, and rays. They draw them too. I do not know why that should be the thing that gets under the wire.",
+"orig": "There is a sun drawn in the corner. A circle, and rays. They draw them too. I do not know why that should be the thing that gets under the wire.",
+"tag": "quiet, caught off guard",
+"part": 2
+},
+{
+"id": "T054",
+"src": "main.js:1252",
+"t": "House Violet's standard. A pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay. They guard it better than they feed themselves.",
+"orig": "House Violet's standard. A pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay. They guard it better than they feed themselves.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T055",
+"src": "main.js:1253",
+"t": "Not a tent. The Assayers' cache: salve, bread, lamp oil, under a white ribbon and a card. \"NOT TO BE OPENED BY CADETS. A RESULT MUST BE EARNED.\"",
+"orig": "Not a tent. The Assayers' cache: salve, bread, lamp oil, under a white ribbon and a card. \"NOT TO BE OPENED BY CADETS. A RESULT MUST BE EARNED.\"",
+"tag": "reading, contempt",
+"part": 2
+},
+{
+"id": "T056",
+"src": "main.js:1253",
+"t": "It is forty paces from forty hungry children. Nobody has touched the ribbon. They would sooner starve than be marked down.",
+"orig": "It is forty paces from forty hungry children. Nobody has touched the ribbon. They would sooner starve than be marked down.",
+"tag": "dry, disbelieving",
+"part": 2
+},
+{
+"id": "T057",
+"src": "main.js:1261",
+"t": "We do not talk. I take the blunt blade off him and show him where the grain runs. Below, a child knows that. He watches my hands and not the wood, and says nothing about what he sees on them.",
+"orig": "We do not talk. I take the blunt blade off him and show him where the grain runs. Below, a child knows that. He watches my hands and not the wood, and says nothing about what he sees on them.",
+"tag": "quiet, gentle",
+"part": 2
+},
+{
+"id": "T058",
+"src": "main.js:1262",
+"t": "I read over her shoulder. Forty names, a column for bread, a column for water, and a third she has not headed yet. Below we would have headed it OWED.",
+"orig": "I read over her shoulder. Forty names, a column for bread, a column for water, and a third she has not headed yet. Below we would have headed it OWED.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T059",
+"src": "main.js:1263",
+"t": "It is not enough. A flask every four days is twelve, and the season is fifty. I say so. He writes it down as if it had been his.",
+"orig": "It is not enough. A flask every four days is twelve, and the season is fifty. I say so. He writes it down as if it had been his.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T060",
+"src": "main.js:1367",
+"t": "I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.",
+"orig": "I wake with my hand on half a loaf of bread, and for a moment he is still holding out the other half.",
+"tag": "soft, half-asleep, grief",
+"part": 2
+},
+{
+"id": "T061",
+"src": "main.js:1367",
+"t": "Forty of us in one House, and every one of them was sent by somebody.",
+"orig": "Forty of us in one House, and every one of them was sent by somebody.",
+"tag": "quiet, thoughtful",
+"part": 2
+},
+{
+"id": "T062",
+"src": "main.js:1464",
+"t": "Somebody cut this before the Assay began and stacked it where the cadets would find it. They have walked past it for three days. One of them is sitting on it.",
+"orig": "Somebody cut this before the Assay began and stacked it where the cadets would find it. They have walked past it for three days. One of them is sitting on it.",
+"tag": "quiet, observant, dry",
+"part": 2
+},
+{
+"id": "T063",
+"src": "main.js:1464",
+"t": "Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.",
+"orig": "Forty of them have come out to watch. He takes off his cloak and folds it. He has had a fencing master since he was six. Nobody has ever hit him in the mouth.",
+"tag": "dry, a hint of relish",
+"part": 2
+},
+{
+"id": "T064",
+"src": "main.js:1489",
+"t": "He stays down. Not because he has to. Because nobody he knows has ever been knocked down, and he does not know what one does next.",
+"orig": "He stays down. Not because he has to. Because nobody he knows has ever been knocked down, and he does not know what one does next.",
+"tag": "quiet, almost sorry",
+"part": 2
+},
+{
+"id": "T065",
+"src": "main.js:1494",
+"t": "I take an armful of the wood. It smells like nothing in Cinderwell. It smells like the inside of the leaf.",
+"orig": "I take an armful of the wood. It smells like nothing in Cinderwell. It smells like the inside of the leaf.",
+"tag": "quiet wonder",
+"part": 2
+},
+{
+"id": "T066",
+"src": "main.js:1513",
+"t": "A pump house. Dressed stone, a wheel, a gauge. It is the only thing in this valley built like home.",
+"orig": "A pump house. Dressed stone, a wheel, a gauge. It is the only thing in this valley built like home.",
+"tag": "quiet, homesick",
+"part": 3
+},
+{
+"id": "T067",
+"src": "main.js:1513",
+"t": "Names are cut into the lintel, a row for every Assay. Hundreds. A few have a small gold nail beside them. Most have a line scored through. They keep a Count even here.",
+"orig": "Names are cut into the lintel, a row for every Assay. Hundreds. A few have a small gold nail beside them. Most have a line scored through. They keep a Count even here.",
+"tag": "quiet, observant, dry",
+"part": 3
+},
+{
+"id": "T068",
+"src": "main.js:1513",
+"t": "My hand is flat on the pipe before I think about it.",
+"orig": "My hand is flat on the pipe before I think about it.",
+"tag": "surprised at himself",
+"part": 3
+},
+{
+"id": "T069",
+"src": "main.js:1526",
+"t": "It draws. The water comes up warm.",
+"orig": "It draws. The water comes up warm.",
+"tag": "quiet",
+"part": 3
+},
+{
+"id": "T070",
+"src": "main.js:1526",
+"t": "Warm. There is only one thing under this rock that makes water warm. I know the line. I have bled it.",
+"orig": "Warm. There is only one thing under this rock that makes water warm. I know the line. I have bled it.",
+"tag": "low, it dawns on him",
+"part": 3
+},
+{
+"id": "T071",
+"src": "main.js:1526",
+"t": "The Assay valley is the roof of Cinderwell. Their children are playing at war on top of Tier Four, and the pump they cannot work is fed off the same Array my tier is rationed from.",
+"orig": "The Assay valley is the roof of Cinderwell. Their children are playing at war on top of Tier Four, and the pump they cannot work is fed off the same Array my tier is rationed from.",
+"tag": "cold, slow, anger rising",
+"part": 3
+},
+{
+"id": "T072",
+"src": "main.js:1526",
+"t": "I stand there with my hand on the pipe and listen. Eleven hundred people, nine floors down. I cannot hear one of them.",
+"orig": "I stand there with my hand on the pipe and listen. Eleven hundred people, nine floors down. I cannot hear one of them.",
+"tag": "very quiet, aching",
+"part": 3
+},
+{
+"id": "T073",
+"src": "main.js:1539",
+"t": "Flint off the pump housing. A curl of bark. Strike, strike, and breathe.",
+"orig": "Flint off the pump housing. A curl of bark. Strike, strike, and breathe.",
+"tag": "focused, breath on the last word",
+"part": 3
+},
+{
+"id": "T074",
+"src": "main.js:1558",
+"t": "It catches. Seren taught me on a valve block, with ration fuel, when we were nine.",
+"orig": "It catches. Seren taught me on a valve block, with ration fuel, when we were nine.",
+"tag": "soft, remembering",
+"part": 3
+},
+{
+"id": "T075",
+"src": "main.js:1560",
+"t": "No. You would have had her kneel.",
+"orig": "No. You would have had her kneel.",
+"tag": "cold, under his breath",
+"part": 3
+},
+{
+"id": "T076",
+"src": "main.js:1561",
+"t": "She looked at the fire as if it had said something rude.",
+"orig": "She looked at the fire as if it had said something rude.",
+"tag": "dry, amused",
+"part": 3
+},
+{
+"id": "T077",
+"src": "main.js:1570",
+"t": "They came out of the tents one at a time and sat down. Forty of them. Nobody gave an order. By morning they were asking me where to put the pickets.",
+"orig": "They came out of the tents one at a time and sat down. Forty of them. Nobody gave an order. By morning they were asking me where to put the pickets.",
+"tag": "quiet, surprised",
+"part": 3
+},
+{
+"id": "T078",
+"src": "main.js:1570",
+"t": "I have thought about it since. They did not follow me because I walked out of the Pairing, or because I put Thorne on the grass. They followed me because I could light a fire. It is the cheapest thing I ever sold them.",
+"orig": "I have thought about it since. They did not follow me because I walked out of the Pairing, or because I put Thorne on the grass. They followed me because I could light a fire. It is the cheapest thing I ever sold them.",
+"tag": "quiet, wry, self-contempt",
+"part": 3
+}
+]
+},
+{
+"scene": "The nights in the valley",
+"lines": [
+{
+"id": "T079",
+"src": "nights.js:32",
+"t": "House Teal held the island in the river, and the island held the only pump house in the valley. Their lamps ran off its vent stack. So did the Assayers' boots. So did everything.",
+"orig": "House Teal held the island in the river, and the island held the only pump house in the valley. Their lamps ran off its vent stack. So did the Assayers' boots. So did everything.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T080",
+"src": "nights.js:33",
+"t": "An apprentice kept the stack at night. Grey coat, no House. She stood with one hand flat on the pipe, the way you stand when you are listening to it.",
+"orig": "An apprentice kept the stack at night. Grey coat, no House. She stood with one hand flat on the pipe, the way you stand when you are listening to it.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T081",
+"src": "nights.js:34",
+"t": "I had not known anyone above the rock did that.",
+"orig": "I had not known anyone above the rock did that.",
+"tag": "quiet, unsettled",
+"part": 3
+},
+{
+"id": "T082",
+"src": "nights.js:42",
+"t": "Shut, and holding at two.",
+"orig": "Shut, and holding at two.",
+"tag": "flat, satisfied",
+"part": 3
+},
+{
+"id": "T083",
+"src": "nights.js:44",
+"t": "The vent stack comes up out of the rock here and they have run a gas line off it for their lamps. Somebody who knew what they were doing set this wheel.",
+"orig": "The vent stack comes up out of the rock here and they have run a gas line off it for their lamps. Somebody who knew what they were doing set this wheel.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T084",
+"src": "nights.js:46",
+"t": "A voice behind me. Young. Not a cadet's. It did not have a blade in it.",
+"orig": "A voice behind me. Young. Not a cadet's. It did not have a blade in it.",
+"tag": "tense, then easing",
+"part": 3
+},
+{
+"id": "T085",
+"src": "nights.js:51",
+"t": "She said \"forgive me.\" Nobody up here says it. I kept my face to the wall. It was a new face, and I did not yet trust it not to answer her.",
+"orig": "She said \"forgive me.\" Nobody up here says it. I kept my face to the wall. It was a new face, and I did not yet trust it not to answer her.",
+"tag": "quiet, shaken",
+"part": 3
+},
+{
+"id": "T086",
+"src": "nights.js:54",
+"t": "I close it. The needle falls to two, shivers, and holds.",
+"orig": "I close it. The needle falls to two, shivers, and holds.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T087",
+"src": "nights.js:54",
+"t": "I heard her write that down.",
+"orig": "I heard her write that down.",
+"tag": "quiet, a ghost of a smile",
+"part": 3
+},
+{
+"id": "T088",
+"src": "nights.js:55",
+"t": "I close it. The needle falls to two and holds.",
+"orig": "I close it. The needle falls to two and holds.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T089",
+"src": "nights.js:56",
+"t": "Across the island House Teal's lamps go amber, and then out, one after another, like a tier at last bell.",
+"orig": "Across the island House Teal's lamps go amber, and then out, one after another, like a tier at last bell.",
+"tag": "quiet, grim satisfaction",
+"part": 3
+},
+{
+"id": "T090",
+"src": "nights.js:58",
+"t": "Four lamps and a picket standing on it. Not while they can see.",
+"orig": "Four lamps and a picket standing on it. Not while they can see.",
+"tag": "whispered",
+"part": 3
+},
+{
+"id": "T091",
+"src": "nights.js:59",
+"t": "I take the pole in both hands. It is lighter than a valve wheel.",
+"orig": "I take the pole in both hands. It is lighter than a valve wheel.",
+"tag": "whispered",
+"part": 3
+},
+{
+"id": "T092",
+"src": "nights.js:60",
+"t": "Thirty cadets asleep around it who would have killed me for it at noon. In the dark they are only breathing. Everybody breathes the same in the dark.",
+"orig": "Thirty cadets asleep around it who would have killed me for it at noon. In the dark they are only breathing. Everybody breathes the same in the dark.",
+"tag": "whispered, almost tender",
+"part": 3
+},
+{
+"id": "T093",
+"src": "nights.js:61",
+"t": "A low whistle from the pump house, twice. The gauge is climbing. A quarter of a minute, perhaps, before the stack relights them.",
+"orig": "A low whistle from the pump house, twice. The gauge is climbing. A quarter of a minute, perhaps, before the stack relights them.",
+"tag": "urgent whisper",
+"part": 3
+},
+{
+"id": "T094",
+"src": "nights.js:63",
+"t": "House Teal's dead, behind the pump house where the lamps do not reach. Four cairns to our two. They are second on the board.",
+"orig": "House Teal's dead, behind the pump house where the lamps do not reach. Four cairns to our two. They are second on the board.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T095",
+"src": "nights.js:64",
+"t": "It is the same sum below. The tier that loses the most hands has the best figures.",
+"orig": "It is the same sum below. The tier that loses the most hands has the best figures.",
+"tag": "bitter, quiet",
+"part": 3
+},
+{
+"id": "T096",
+"src": "nights.js:66",
+"t": "A white crate on a gilt cord, lowered from the air and not yet unhooked. PATRON'S CREDIT, and a seal.",
+"orig": "A white crate on a gilt cord, lowered from the air and not yet unhooked. PATRON'S CREDIT, and a seal.",
+"tag": "low, close, night-quiet",
+"part": 3
+},
+{
+"id": "T097",
+"src": "nights.js:67",
+"t": "Lamp oil. A second cook-pot. Salve. House Violet has had nothing lowered to it in twenty-five days. Nobody placed a sum on us.",
+"orig": "Lamp oil. A second cook-pot. Salve. House Violet has had nothing lowered to it in twenty-five days. Nobody placed a sum on us.",
+"tag": "dry, a little proud",
+"part": 4
+},
+{
+"id": "T098",
+"src": "nights.js:69",
+"t": "Their board faces the ford, so that we can read it. Teal second. Violet eleventh. It is repainted before either camp is awake.",
+"orig": "Their board faces the ford, so that we can read it. Teal second. Violet eleventh. It is repainted before either camp is awake.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T099",
+"src": "nights.js:70",
+"t": "The Assayers want this crossing. A House that will not raid is not a result.",
+"orig": "The Assayers want this crossing. A House that will not raid is not a result.",
+"tag": "cold",
+"part": 4
+},
+{
+"id": "T100",
+"src": "nights.js:72",
+"t": "Their captain's tent. He has ranked his own cadets on a board, one to forty, and hung it where all of them can read it. The bottom three names are underlined.",
+"orig": "Their captain's tent. He has ranked his own cadets on a board, one to forty, and hung it where all of them can read it. The bottom three names are underlined.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T101",
+"src": "nights.js:74",
+"t": "A cadet asleep with her boots on and a letter in her fist. \"Darling. Your father and I have placed a sum on Teal. Do not embarrass it.\"",
+"orig": "A cadet asleep with her boots on and a letter in her fist. \"Darling. Your father and I have placed a sum on Teal. Do not embarrass it.\"",
+"tag": "reading, disgust",
+"part": 4
+},
+{
+"id": "T102",
+"src": "nights.js:76",
+"t": "Their cook-fire is an Assayer's lamp with the shade off. They never lit a real one either. They are only richer about it.",
+"orig": "Their cook-fire is an Assayer's lamp with the shade off. They never lit a real one either. They are only richer about it.",
+"tag": "dry",
+"part": 4
+},
+{
+"id": "T103",
+"src": "nights.js:89",
+"t": "The ford. Cold to the knee. Behind me the first lamp comes up amber, and then a shout, and then all of them.",
+"orig": "The ford. Cold to the knee. Behind me the first lamp comes up amber, and then a shout, and then all of them.",
+"tag": "breathless, moving fast",
+"part": 4
+},
+{
+"id": "T104",
+"src": "nights.js:90",
+"t": "Thirty cadets awake around an empty socket in the ground. In the morning the Sisters Vey will come across the river for it, and for me.",
+"orig": "Thirty cadets awake around an empty socket in the ground. In the morning the Sisters Vey will come across the river for it, and for me.",
+"tag": "quiet, grim",
+"part": 4
+},
+{
+"id": "T105",
+"src": "nights.js:103",
+"t": "The grading book. Every cut in the valley has a line, and a price beside it. They do not grade the Assay. They invoice it.",
+"orig": "The grading book. Every cut in the valley has a line, and a price beside it. They do not grade the Assay. They invoice it.",
+"tag": "cold contempt",
+"part": 4
+},
+{
+"id": "T106",
+"src": "nights.js:104",
+"t": "House Teal: three standards credited before the first day. In the margin a patron's seal, and a sum.",
+"orig": "House Teal: three standards credited before the first day. In the margin a patron's seal, and a sum.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T107",
+"src": "nights.js:105",
+"t": "House Violet: nothing. Nobody paid for us. I find I am proud of that, which is a stupid thing to be proud of.",
+"orig": "House Violet: nothing. Nobody paid for us. I find I am proud of that, which is a stupid thing to be proud of.",
+"tag": "quiet, surprised pride",
+"part": 4
+},
+{
+"id": "T108",
+"src": "nights.js:106",
+"t": "It is the Count. A smaller book and a greener valley, and the same columns. This is where they teach their children to keep it.",
+"orig": "It is the Count. A smaller book and a greener valley, and the same columns. This is where they teach their children to keep it.",
+"tag": "low, recognition",
+"part": 4
+},
+{
+"id": "T109",
+"src": "nights.js:108",
+"t": "A viewing glass, warm from use. The valley from above, half a day old, with the dull parts cut out. The Spire watches its heirs the way my tier watches a festival.",
+"orig": "A viewing glass, warm from use. The valley from above, half a day old, with the dull parts cut out. The Spire watches its heirs the way my tier watches a festival.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T110",
+"src": "nights.js:109",
+"t": "There is a note pinned to the frame, in a hand I know. I have a tin at home with that hand on an invoice inside it.",
+"orig": "There is a note pinned to the frame, in a hand I know. I have a tin at home with that hand on an invoice inside it.",
+"tag": "quiet, chilled",
+"part": 4
+},
+{
+"id": "T111",
+"src": "nights.js:110",
+"t": "\"My son is to reach the last day. No further than he can walk. C.A.\"",
+"orig": "\"My son is to reach the last day. No further than he can walk. C.A.\"",
+"tag": "reading, ice",
+"part": 4
+},
+{
+"id": "T112",
+"src": "nights.js:111",
+"t": "So she is watching. She watched the furnace the same way: from a little above, with the dull parts cut out.",
+"orig": "So she is watching. She watched the furnace the same way: from a little above, with the dull parts cut out.",
+"tag": "very low, hatred held still",
+"part": 4
+},
+{
+"id": "T113",
+"src": "nights.js:113",
+"t": "The roster. Four hundred and eighty names. I should know what I am looking for before I look for mine.",
+"orig": "The roster. Four hundred and eighty names. I should know what I am looking for before I look for mine.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T114",
+"src": "nights.js:115",
+"t": "SORREL, E. House Violet.",
+"orig": "SORREL, E. House Violet.",
+"tag": "reading his own false name",
+"part": 4
+},
+{
+"id": "T115",
+"src": "nights.js:116",
+"t": "\"Origin unverified. Fights like a labourer. Lit a fire on the third day; no heir can. Recommend removal before the last day. H. Voss.\"",
+"orig": "\"Origin unverified. Fights like a labourer. Lit a fire on the third day; no heir can. Recommend removal before the last day. H. Voss.\"",
+"tag": "reading, flat",
+"part": 4
+},
+{
+"id": "T116",
+"src": "nights.js:117",
+"t": "Removal. They have a furnace word for everything.",
+"orig": "Removal. They have a furnace word for everything.",
+"tag": "cold, bitter",
+"part": 4
+},
+{
+"id": "T117",
+"src": "nights.js:118",
+"t": "I tear the page out and fold it into my collar, next to the washer. He will notice by morning. Good. Let him come down off his dais and ask for it.",
+"orig": "I tear the page out and fold it into my collar, next to the washer. He will notice by morning. Good. Let him come down off his dais and ask for it.",
+"tag": "quiet, defiant",
+"part": 4
+},
+{
+"id": "T118",
+"src": "nights.js:120",
+"t": "Four pairs of boots on a rack, humming, set to charge off the same vent stack as the lamps. The Assayers do not walk to their work.",
+"orig": "Four pairs of boots on a rack, humming, set to charge off the same vent stack as the lamps. The Assayers do not walk to their work.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T119",
+"src": "nights.js:121",
+"t": "Thirty days they have hung over us on these and written. I look at the straps for a while. They are only straps.",
+"orig": "Thirty days they have hung over us on these and written. I look at the straps for a while. They are only straps.",
+"tag": "quiet, contempt",
+"part": 4
+},
+{
+"id": "T120",
+"src": "nights.js:123",
+"t": "A strongbox, not locked. Nobody up here locks anything; who would there be to lock it against.",
+"orig": "A strongbox, not locked. Nobody up here locks anything; who would there be to lock it against.",
+"tag": "dry",
+"part": 4
+},
+{
+"id": "T121",
+"src": "nights.js:124",
+"t": "A column for each Assayer: which House he is paid to find for, by whom, and how much. Voss has two names against his. One of them is Teal.",
+"orig": "A column for each Assayer: which House he is paid to find for, by whom, and how much. Voss has two names against his. One of them is Teal.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T122",
+"src": "nights.js:125",
+"t": "They are not grading the Assay. They are delivering it.",
+"orig": "They are not grading the Assay. They are delivering it.",
+"tag": "quiet, cold fury",
+"part": 4
+},
+{
+"id": "T123",
+"src": "nights.js:127",
+"t": "The Assayers' own standard. A gold sun with an open eye. It hangs over my tier's square as well. The same cloth. The same eye. I had half believed it would be a different one up here.",
+"orig": "The Assayers' own standard. A gold sun with an open eye. It hangs over my tier's square as well. The same cloth. The same eye. I had half believed it would be a different one up here.",
+"tag": "quiet, bitter",
+"part": 4
+},
+{
+"id": "T124",
+"src": "nights.js:129",
+"t": "Crates, counted and sealed. Salve. Lamp oil. One is marked FOR THE VICTOR: a winter cloak, white, lined with gold.",
+"orig": "Crates, counted and sealed. Salve. Lamp oil. One is marked FOR THE VICTOR: a winter cloak, white, lined with gold.",
+"tag": "low, close, night-quiet",
+"part": 4
+},
+{
+"id": "T125",
+"src": "nights.js:130",
+"t": "Four hundred and eighty cadets came out of the first night. They packed one cloak.",
+"orig": "Four hundred and eighty cadets came out of the first night. They packed one cloak.",
+"tag": "flat, damning",
+"part": 4
+},
+{
+"id": "T126",
+"src": "nights.js:157",
+"t": "Four people. Petra, Oswin, Corin who keeps the stores, and me. And thirty of House Teal under our standard, who were told nothing and hear everything.",
+"orig": "Four people. Petra, Oswin, Corin who keeps the stores, and me. And thirty of House Teal under our standard, who were told nothing and hear everything.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T127",
+"src": "nights.js:161",
+"t": "He is right, and he knows I know it. That is the cleverest part of the whole thing. Whoever lit that lamp lit it knowing where everybody would look.",
+"orig": "He is right, and he knows I know it. That is the cleverest part of the whole thing. Whoever lit that lamp lit it knowing where everybody would look.",
+"tag": "low, thinking hard",
+"part": 5
+},
+{
+"id": "T128",
+"src": "nights.js:168",
+"t": "He does not look up from his slate. He has a clerk's hand. Neat sevens.",
+"orig": "He does not look up from his slate. He has a clerk's hand. Neat sevens.",
+"tag": "quiet, noting it",
+"part": 5
+},
+{
+"id": "T129",
+"src": "nights.js:170",
+"t": "She was on the ridge picket the first night. She saw a light, she says, and thought it was an Assayer. Everybody thinks everything is an Assayer.",
+"orig": "She was on the ridge picket the first night. She saw a light, she says, and thought it was an Assayer. Everybody thinks everything is an Assayer.",
+"tag": "dry",
+"part": 5
+},
+{
+"id": "T130",
+"src": "nights.js:176",
+"t": "The stores, under an oilcloth beside the woodpile. Bread. Rope. Lamp oil.",
+"orig": "The stores, under an oilcloth beside the woodpile. Bread. Rope. Lamp oil.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T131",
+"src": "nights.js:176",
+"t": "I count nine flasks. Corin's tally says eleven.",
+"orig": "I count nine flasks. Corin's tally says eleven.",
+"tag": "quiet, cold suspicion",
+"part": 5
+},
+{
+"id": "T132",
+"src": "nights.js:178",
+"t": "The top of the ridge path, where it looks down on Teal's old allies across the valley. Bootprints in the wet. Narrow. The left heel drags a groove.",
+"orig": "The top of the ridge path, where it looks down on Teal's old allies across the valley. Bootprints in the wet. Narrow. The left heel drags a groove.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T133",
+"src": "nights.js:179",
+"t": "Beside them, a ring in the grass where a lamp stood, and three burnt matches. Three nights.",
+"orig": "Beside them, a ring in the grass where a lamp stood, and three burnt matches. Three nights.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T134",
+"src": "nights.js:181",
+"t": "The quartermaster's tent. Everything squared. Under the bedroll, a second slate: three strokes, and beside each a number in a neat hand.",
+"orig": "The quartermaster's tent. Everything squared. Under the bedroll, a second slate: three strokes, and beside each a number in a neat hand.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T135",
+"src": "nights.js:182",
+"t": "They are our picket counts. Ford, ridge, river. All three nights.",
+"orig": "They are our picket counts. Ford, ridge, river. All three nights.",
+"tag": "quiet, certain now",
+"part": 5
+},
+{
+"id": "T136",
+"src": "nights.js:183",
+"t": "And a boot, set to dry by the pole. The left heel is worn through on the outside.",
+"orig": "And a boot, set to dry by the pole. The left heel is worn through on the outside.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T137",
+"src": "nights.js:185",
+"t": "Six cairns. Two of them are from this week, from raids that came where the pickets were not.",
+"orig": "Six cairns. Two of them are from this week, from raids that came where the pickets were not.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T138",
+"src": "nights.js:185",
+"t": "Whoever is selling the watch has walked past these every night to do it.",
+"orig": "Whoever is selling the watch has walked past these every night to do it.",
+"tag": "low, cold",
+"part": 5
+},
+{
+"id": "T139",
+"src": "nights.js:187",
+"t": "Violet: fourth. Three raids in three nights and we have dropped two places.",
+"orig": "Violet: fourth. Three raids in three nights and we have dropped two places.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T140",
+"src": "nights.js:187",
+"t": "Somebody is reading this board from the other side of the river and being paid by the bar.",
+"orig": "Somebody is reading this board from the other side of the river and being paid by the bar.",
+"tag": "cold, quiet",
+"part": 5
+},
+{
+"id": "T141",
+"src": "nights.js:189",
+"t": "Two standards, and a gap where the third will go if we live. Violet. Teal. Whoever is on the ridge at night would like there to be one.",
+"orig": "Two standards, and a gap where the third will go if we live. Violet. Teal. Whoever is on the ridge at night would like there to be one.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T142",
+"src": "nights.js:190",
+"t": "Two standards, and a gap for a third. Below, nobody ever called forty people to a fire. They called us to a furnace. We stood in rows there as well, and nobody sat.",
+"orig": "Two standards, and a gap for a third. Below, nobody ever called forty people to a fire. They called us to a furnace. We stood in rows there as well, and nobody sat.",
+"tag": "slow, heavy, memory",
+"part": 5
+},
+{
+"id": "T143",
+"src": "nights.js:191",
+"t": "It is the same silence. I did not expect to find it up here. I had thought it was ours.",
+"orig": "It is the same silence. I did not expect to find it up here. I had thought it was ours.",
+"tag": "quiet, shaken",
+"part": 5
+},
+{
+"id": "T144",
+"src": "nights.js:193",
+"t": "Not yet. If I name somebody at this fire and I am wrong, forty people will remember it longer than they remember the raids.",
+"orig": "Not yet. If I name somebody at this fire and I am wrong, forty people will remember it longer than they remember the raids.",
+"tag": "tense, holding back",
+"part": 5
+},
+{
+"id": "T145",
+"src": "nights.js:198",
+"t": "She shifts her slate so that I can read it over her shoulder. She has not done that for anybody else in twenty-five days.",
+"orig": "She shifts her slate so that I can read it over her shoulder. She has not done that for anybody else in twenty-five days.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T146",
+"src": "nights.js:199",
+"t": "She has her slate under her arm. She is the only one here who looked at the fire before she looked at me.",
+"orig": "She has her slate under her arm. She is the only one here who looked at the fire before she looked at me.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T147",
+"src": "nights.js:200",
+"t": "He gives me the smallest nod there is. I showed him where the grain runs, on day three.",
+"orig": "He gives me the smallest nod there is. I showed him where the grain runs, on day three.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T148",
+"src": "nights.js:201",
+"t": "He is standing on the leg. He will not let any of them see him favour it.",
+"orig": "He is standing on the leg. He will not let any of them see him favour it.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T149",
+"src": "nights.js:202",
+"t": "He does not quite look at me. On day three I did his sum for him and he wrote it down as his own.",
+"orig": "He does not quite look at me. On day three I did his sum for him and he wrote it down as his own.",
+"tag": "low, close, night-quiet",
+"part": 5
+},
+{
+"id": "T150",
+"src": "nights.js:203",
+"t": "Eleven. He says it the way a man says his own name.",
+"orig": "Eleven. He says it the way a man says his own name.",
+"tag": "quiet, warm",
+"part": 5
+},
+{
+"id": "T151",
+"src": "nights.js:204",
+"t": "Nobody has. That is mine to mend, and it will not be mended tonight.",
+"orig": "Nobody has. That is mine to mend, and it will not be mended tonight.",
+"tag": "quiet, regret",
+"part": 5
+},
+{
+"id": "T152",
+"src": "nights.js:205",
+"t": "They burn more than their dead. I told her I had heard the same.",
+"orig": "They burn more than their dead. I told her I had heard the same.",
+"tag": "quiet, careful",
+"part": 5
+},
+{
+"id": "T153",
+"src": "nights.js:209",
+"t": "Forty of them round the fire. Thirty Teal at the edge of the light, not sitting. Everybody knows why I have called them.",
+"orig": "Forty of them round the fire. Thirty Teal at the edge of the light, not sitting. Everybody knows why I have called them.",
+"tag": "low, heavy, the room listening",
+"part": 5
+},
+{
+"id": "T154",
+"src": "nights.js:210",
+"t": "I get one name. If it is the right one, he is caught here in the light with nowhere to go. If it is the wrong one, the right one will be over the ridge before I can say a second.",
+"orig": "I get one name. If it is the right one, he is caught here in the light with nowhere to go. If it is the wrong one, the right one will be over the ridge before I can say a second.",
+"tag": "tense, measured",
+"part": 5
+},
+{
+"id": "T155",
+"src": "nights.js:216",
+"t": "He stood up, and he drew. I had not thought he would. He had been afraid for twenty-five days, and it had made him quick.",
+"orig": "He stood up, and he drew. I had not thought he would. He had been afraid for twenty-five days, and it had made him quick.",
+"tag": "quiet, regret",
+"part": 5
+},
+{
+"id": "T156",
+"src": "nights.js:220",
+"t": "I had said Corin's own words back to forty people, in my own mouth. Corin was looking at his slate. Then he was not. Then he was running for the ridge, and that was all the answer anybody needed.",
+"orig": "I had said Corin's own words back to forty people, in my own mouth. Corin was looking at his slate. Then he was not. Then he was running for the ridge, and that was all the answer anybody needed.",
+"tag": "quiet, hard",
+"part": 6
+},
+{
+"id": "T157",
+"src": "nights.js:221",
+"t": "Merrow took nine of the thirty and walked out before dawn. I did not stop them. I had no right left to.",
+"orig": "Merrow took nine of the thirty and walked out before dawn. I did not stop them. I had no right left to.",
+"tag": "quiet, guilt",
+"part": 6
+},
+{
+"id": "T158",
+"src": "nights.js:224",
+"t": "He said it quietly. He pulled the dressing off in front of all of them, and it was the right, and I have not forgotten his face.",
+"orig": "He said it quietly. He pulled the dressing off in front of all of them, and it was the right, and I have not forgotten his face.",
+"tag": "very quiet, guilt",
+"part": 6
+},
+{
+"id": "T159",
+"src": "nights.js:225",
+"t": "In the quiet, somebody behind the stores put down a slate and began to walk, and then to run. Corin Ashby. That was all the answer anybody needed.",
+"orig": "In the quiet, somebody behind the stores put down a slate and began to walk, and then to run. Corin Ashby. That was all the answer anybody needed.",
+"tag": "quiet, grim",
+"part": 6
+},
+{
+"id": "T160",
+"src": "nights.js:226",
+"t": "Oswin did not carry water for me again. He carried it. Not for me.",
+"orig": "Oswin did not carry water for me again. He carried it. Not for me.",
+"tag": "quiet, it stings",
+"part": 6
+},
+{
+"id": "T161",
+"src": "nights.js:233",
+"t": "I came down the ridge after dark in an Assayer's cloak, with his blood on the hem and his boots on my feet.",
+"orig": "I came down the ridge after dark in an Assayer's cloak, with his blood on the hem and his boots on my feet.",
+"tag": "low, dangerous",
+"part": 6
+},
+{
+"id": "T162",
+"src": "nights.js:233",
+"t": "Nobody on the dais came down to take it off me. So I walked into the camp to see what it was.",
+"orig": "Nobody on the dais came down to take it off me. So I walked into the camp to see what it was.",
+"tag": "cool, daring",
+"part": 6
+},
+{
+"id": "T163",
+"src": "nights.js:239",
+"t": "Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.",
+"orig": "Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.",
+"tag": "quiet, almost amused",
+"part": 6
+},
+{
+"id": "T164",
+"src": "nights.js:241",
+"t": "He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.",
+"orig": "He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.",
+"tag": "quiet, moved",
+"part": 6
+},
+{
+"id": "T165",
+"src": "nights.js:243",
+"t": "She rubbed something off her slate with her thumb. Then she put the slate under her arm and fell in a pace behind me, without being asked.",
+"orig": "She rubbed something off her slate with her thumb. Then she put the slate under her arm and fell in a pace behind me, without being asked.",
+"tag": "quiet, moved",
+"part": 6
+},
+{
+"id": "T166",
+"src": "nights.js:250",
+"t": "Six lamps on the dais. Not one of them has moved. They are waiting to be told what a cadet in an Assayer's cloak is. There is no line for it.",
+"orig": "Six lamps on the dais. Not one of them has moved. They are waiting to be told what a cadet in an Assayer's cloak is. There is no line for it.",
+"tag": "cold, dry",
+"part": 6
+},
+{
+"id": "T167",
+"src": "nights.js:251",
+"t": "Below, when there is no line for a thing, somebody burns. Up here, it seems, they wait.",
+"orig": "Below, when there is no line for a thing, somebody burns. Up here, it seems, they wait.",
+"tag": "low, dark",
+"part": 6
+},
+{
+"id": "T168",
+"src": "nights.js:254",
+"t": "The cache. A white ribbon across the lid, and a seal that the collar in my hand opens. It has sat forty paces from seventy hungry people for a month, and not one of them has touched it. That is what the white is for.",
+"orig": "The cache. A white ribbon across the lid, and a seal that the collar in my hand opens. It has sat forty paces from seventy hungry people for a month, and not one of them has touched it. That is what the white is for.",
+"tag": "quiet, contempt",
+"part": 6
+},
+{
+"id": "T169",
+"src": "nights.js:255",
+"t": "I broke it. Bread. Salve. Lamp oil. I gave it out by hand, Violet and Teal, in the order they were standing.",
+"orig": "I broke it. Bread. Salve. Lamp oil. I gave it out by hand, Violet and Teal, in the order they were standing.",
+"tag": "quiet, steady",
+"part": 6
+},
+{
+"id": "T170",
+"src": "nights.js:256",
+"t": "When I turned round they were all behind me. I had not called anybody.",
+"orig": "When I turned round they were all behind me. I had not called anybody.",
+"tag": "very quiet, wonder",
+"part": 6
+},
+{
+"id": "T171",
+"src": "nights.js:256",
+"t": "They did not follow me because I won. They followed me because I came back.",
+"orig": "They did not follow me because I won. They followed me because I came back.",
+"tag": "quiet, certain",
+"part": 6
+},
+{
+"id": "T172",
+"src": "nights.js:274",
+"t": "She is eighteen. By winter she will keep a column of the Count, and she will be good at it, and I will sit two rows behind her and never once say I remember this.",
+"orig": "She is eighteen. By winter she will keep a column of the Count, and she will be good at it, and I will sit two rows behind her and never once say I remember this.",
+"tag": "quiet, sad",
+"part": 6
+},
+{
+"id": "T173",
+"src": "nights.js:279",
+"t": "It is their only word for thanks, and it means: I have written down what you owe me. He meant the other thing. He did not have a word for it. None of them do.",
+"orig": "It is their only word for thanks, and it means: I have written down what you owe me. He meant the other thing. He did not have a word for it. None of them do.",
+"tag": "quiet, tender",
+"part": 6
+},
+{
+"id": "T174",
+"src": "nights.js:283",
+"t": "He has no idea how close that is to something Mara would say. I do not tell him. He would have to be told who Mara is, and then what a tier is, and then why.",
+"orig": "He has no idea how close that is to something Mara would say. I do not tell him. He would have to be told who Mara is, and then what a tier is, and then why.",
+"tag": "quiet, private, a little sad",
+"part": 6
+},
+{
+"id": "T175",
+"src": "nights.js:285",
+"t": "He is standing on the far bank under a white cloth, alone, with his blade left on the stones behind him. Lucan Aurel. The High Auditor's son.",
+"orig": "He is standing on the far bank under a white cloth, alone, with his blade left on the stones behind him. Lucan Aurel. The High Auditor's son.",
+"tag": "low, close, night-quiet",
+"part": 6
+},
+{
+"id": "T176",
+"src": "nights.js:292",
+"t": "He is eighteen and he meant it. It is the most dangerous thing anybody said to me in fifty days. It is very hard to hate somebody who would like to understand.",
+"orig": "He is eighteen and he meant it. It is the most dangerous thing anybody said to me in fifty days. It is very hard to hate somebody who would like to understand.",
+"tag": "quiet, unsettled",
+"part": 6
+},
+{
+"id": "T177",
+"src": "nights.js:294",
+"t": "He smiled. He has his mother's mouth, and none of what she does with it.",
+"orig": "He smiled. He has his mother's mouth, and none of what she does with it.",
+"tag": "quiet, wry",
+"part": 6
+},
+{
+"id": "T178",
+"src": "nights.js:297",
+"t": "He is oiling a blade she will use tomorrow on somebody she sat beside at lessons. She is humming. I know it. It is the shift song, in a bright key, with a turn on the end I have never heard. She says it is the Count-Out, a nursery game. One, two, the line is true. Her nurse sang it, and her nurse before. They took it up the lift with them when they left us down there, and forgot whose it was.",
+"orig": "He is oiling a blade she will use tomorrow on somebody she sat beside at lessons. She is humming. I know it. It is the shift song, in a bright key, with a turn on the end I have never heard. She says it is the Count-Out, a nursery game. One, two, the line is true. Her nurse sang it, and her nurse before. They took it up the lift with them when they left us down there, and forgot whose it was.",
+"tag": "quiet, slow, aching, it hurts more as it goes",
+"part": 6
+},
+{
+"id": "T179",
+"src": "nights.js:299",
+"t": "He is writing a letter by the fire. The Assayers read them all. He knows. He is writing it anyway.",
+"orig": "He is writing a letter by the fire. The Assayers read them all. He knows. He is writing it anyway.",
+"tag": "quiet, respect",
+"part": 6
+},
+{
+"id": "T180",
+"src": "nights.js:304",
+"t": "Nine of ours now, and the row has been started again behind it for the thirty who came over from Teal. They build them properly. Petra showed them; I showed Petra.",
+"orig": "Nine of ours now, and the row has been started again behind it for the thirty who came over from Teal. They build them properly. Petra showed them; I showed Petra.",
+"tag": "low, close, night-quiet",
+"part": 7
+},
+{
+"id": "T181",
+"src": "nights.js:305",
+"t": "Not one has BALANCED on it. I did not ask for that. They stopped by themselves around day thirty.",
+"orig": "Not one has BALANCED on it. I did not ask for that. They stopped by themselves around day thirty.",
+"tag": "quiet, moved",
+"part": 7
+},
+{
+"id": "T182",
+"src": "nights.js:307",
+"t": "The board. Violet is first. It has been repainted so many times the wood has swollen.",
+"orig": "The board. Violet is first. It has been repainted so many times the wood has swollen.",
+"tag": "low, close, night-quiet",
+"part": 7
+},
+{
+"id": "T183",
+"src": "nights.js:308",
+"t": "POSITIONS ARE PROVISIONAL. After tomorrow they are not. Oswin's father has looked at a board like this one for thirty years.",
+"orig": "POSITIONS ARE PROVISIONAL. After tomorrow they are not. Oswin's father has looked at a board like this one for thirty years.",
+"tag": "low, tense",
+"part": 7
+},
+{
+"id": "T184",
+"src": "nights.js:310",
+"t": "Tucked under the top log, where only somebody who builds the fire would look: a strip of gauge paper, in an engineer's square hand.",
+"orig": "Tucked under the top log, where only somebody who builds the fire would look: a strip of gauge paper, in an engineer's square hand.",
+"tag": "low, close, night-quiet",
+"part": 7
+},
+{
+"id": "T185",
+"src": "nights.js:311",
+"t": "\"Stack pressure, two. It has held twenty-four days. Whoever you are: why did you care whether it would? K.D.\"",
+"orig": "\"Stack pressure, two. It has held twenty-four days. Whoever you are: why did you care whether it would? K.D.\"",
+"tag": "reading, then quiet wonder",
+"part": 7
+},
+{
+"id": "T186",
+"src": "nights.js:312",
+"t": "I put it in my collar with the page and the washer. It is getting crowded in there.",
+"orig": "I put it in my collar with the page and the washer. It is getting crowded in there.",
+"tag": "dry, a small smile",
+"part": 7
+},
+{
+"id": "T187",
+"src": "nights.js:314",
+"t": "Three standards now. Violet, Teal, and Amber, who came in on day thirty-four without a blade drawn. Each of them is a House that stopped existing because I picked up a pole.",
+"orig": "Three standards now. Violet, Teal, and Amber, who came in on day thirty-four without a blade drawn. Each of them is a House that stopped existing because I picked up a pole.",
+"tag": "quiet, heavy",
+"part": 7
+},
+{
+"id": "T188",
+"src": "nights.js:315",
+"t": "It is exactly how the Count works. I am learning their trade by doing it to their children.",
+"orig": "It is exactly how the Count works. I am learning their trade by doing it to their children.",
+"tag": "cold, self-disgust",
+"part": 7
+},
+{
+"id": "T189",
+"src": "nights.js:317",
+"t": "The fire I taught them. Somebody has kept it in for forty-six days. Not yet. Walk the lines first.",
+"orig": "The fire I taught them. Somebody has kept it in for forty-six days. Not yet. Walk the lines first.",
+"tag": "quiet, steady",
+"part": 7
+},
+{
+"id": "T190",
+"src": "nights.js:319",
+"t": "I sit down. The pack is under my knees. I know what is at the bottom of it.",
+"orig": "I sit down. The pack is under my knees. I know what is at the bottom of it.",
+"tag": "quiet, dread",
+"part": 7
+},
+{
+"id": "T191",
+"src": "nights.js:320",
+"t": "Dorian Aldane's bread. Half a heel, fifty days old. He broke it on the lift and gave me the larger piece, and said: one ought to go up on something.",
+"orig": "Dorian Aldane's bread. Half a heel, fifty days old. He broke it on the lift and gave me the larger piece, and said: one ought to go up on something.",
+"tag": "soft, aching",
+"part": 7
+},
+{
+"id": "T192",
+"src": "nights.js:321",
+"t": "It is a stone. I eat it. All of it. It takes most of an hour, and it is the worst thing I have ever done slowly.",
+"orig": "It is a stone. I eat it. All of it. It takes most of an hour, and it is the worst thing I have ever done slowly.",
+"tag": "very slow, grief, almost breaking",
+"part": 7
+},
+{
+"id": "T193",
+"src": "nights.js:322",
+"t": "Tomorrow I take the keep, and they pin the sun on me, and I go to work for the woman who burned my wife. That was always the plan. Tonight it is only a fire, and I am the one who knows how.",
+"orig": "Tomorrow I take the keep, and they pin the sun on me, and I go to work for the woman who burned my wife. That was always the plan. Tonight it is only a fire, and I am the one who knows how.",
+"tag": "quiet, tired, then warm at the end",
+"part": 7
+},
+{
+"id": "T194",
+"src": "nights.js:323",
+"t": "Hands, Kael. Everything is hands.",
+"orig": "Hands, Kael. Everything is hands.",
+"tag": "a whisper to himself",
+"part": 7
+}
+]
+},
+{
+"scene": "Fight: standard",
+"lines": [
+{
+"id": "T195",
+"src": "BOSSES.standard.intro.0",
+"t": "The Assay. Day twenty-six. The Sisters Vey have come across the river for Teal's standard.",
+"orig": "THE ASSAY. DAY TWENTY-SIX. THE SISTERS VEY HAVE COME ACROSS THE RIVER FOR TEAL'S STANDARD.",
+"tag": "low, measured",
+"part": 7
+},
+{
+"id": "T196",
+"src": "BOSSES.standard.intro.1",
+"t": "Ansa and Oria Vey. They move like one person who happens to have four arms.",
+"orig": "ANSA AND ORIA VEY. THEY MOVE LIKE ONE PERSON WHO HAPPENS TO HAVE FOUR ARMS.",
+"tag": "dry, wary",
+"part": 7
+},
+{
+"id": "T197",
+"src": "BOSSES.standard.intro.2",
+"t": "I met them alone. I did not want anybody behind me who could be used.",
+"orig": "I MET THEM ALONE. I DID NOT WANT ANYBODY BEHIND ME WHO COULD BE USED.",
+"tag": "cold",
+"part": 7
+},
+{
+"id": "T198",
+"src": "BOSSES.standard.voice.at.0.1",
+"t": "Take a House's standard and its cadets are yours. Teal has sent two Sisters who have never lost a bout to take theirs back.",
+"orig": "TAKE A HOUSE'S STANDARD AND ITS CADETS ARE YOURS. TEAL HAS SENT TWO SISTERS WHO HAVE NEVER LOST A BOUT TO TAKE THEIRS BACK.",
+"tag": "low, focused, mid-fight",
+"part": 7
+},
+{
+"id": "T199",
+"src": "BOSSES.standard.voice.at.1.1",
+"t": "They do not talk to each other. They do not need to. I had that once, with one person.",
+"orig": "THEY DO NOT TALK TO EACH OTHER. THEY DO NOT NEED TO. I HAD THAT ONCE, WITH ONE PERSON.",
+"tag": "quiet, a stab of grief",
+"part": 7
+},
+{
+"id": "T200",
+"src": "BOSSES.standard.voice.at.2.1",
+"t": "Crew Three turned a wheel the same way. Forty hands, one count. These two would have made good valve techs.",
+"orig": "CREW THREE TURNED A WHEEL THE SAME WAY. FORTY HANDS, ONE COUNT. THESE TWO WOULD HAVE MADE GOOD VALVE TECHS.",
+"tag": "grudging respect",
+"part": 7
+},
+{
+"id": "T201",
+"src": "BOSSES.standard.voice.hurt",
+"t": "One cuts while the other one is still smiling.",
+"orig": "ONE CUTS WHILE THE OTHER ONE IS STILL SMILING.",
+"tag": "grunted",
+"part": 7
+},
+{
+"id": "T202",
+"src": "BOSSES.standard.voice.fury",
+"t": "I do not have a second pair of hands. I have this.",
+"orig": "I DO NOT HAVE A SECOND PAIR OF HANDS. I HAVE THIS.",
+"tag": "low, coiled, rising",
+"part": 7
+},
+{
+"id": "T203",
+"src": "BOSSES.standard.voice.half",
+"t": "The younger one looked at her sister before she looked at me. That is the gap.",
+"orig": "THE YOUNGER ONE LOOKED AT HER SISTER BEFORE SHE LOOKED AT ME. THAT IS THE GAP.",
+"tag": "sharp, seizing it",
+"part": 7
+},
+{
+"id": "T204",
+"src": "BOSSES.standard.fin.1",
+"t": "They fight as one person.",
+"orig": "THEY FIGHT AS ONE PERSON",
+"tag": "quiet",
+"part": 7
+},
+{
+"id": "T205",
+"src": "BOSSES.standard.fin.2",
+"t": "So I only count once.",
+"orig": "SO I ONLY COUNT ONCE",
+"tag": "cold, final",
+"part": 7
+},
+{
+"id": "T206",
+"src": "BOSSES.standard.outro.0",
+"t": "The younger one put her blade down first. The older one did it a breath later, and not for me.",
+"orig": "THE YOUNGER ONE PUT HER BLADE DOWN FIRST. THE OLDER ONE DID IT A BREATH LATER, AND NOT FOR ME.",
+"tag": "quiet, a little sad",
+"part": 7
+},
+{
+"id": "T207",
+"src": "BOSSES.standard.outro.1",
+"t": "Teal's standard stayed in our camp. Thirty cadets came across the river after it.",
+"orig": "TEAL'S STANDARD STAYED IN OUR CAMP. THIRTY CADETS CAME ACROSS THE RIVER AFTER IT.",
+"tag": "low, focused, mid-fight",
+"part": 7
+},
+{
+"id": "T208",
+"src": "BOSSES.standard.outro.2",
+"t": "I had an army now. I had not asked what I would owe it.",
+"orig": "I HAD AN ARMY NOW. I HAD NOT ASKED WHAT I WOULD OWE IT.",
+"tag": "quiet, uneasy",
+"part": 7
+}
+]
+},
+{
+"scene": "Fight: lamp",
+"lines": [
+{
+"id": "T209",
+"src": "BOSSES.lamp.intro.1",
+"t": "He ate at my fire for twenty-five days and counted my pickets while he chewed.",
+"orig": "HE ATE AT MY FIRE FOR TWENTY-FIVE DAYS AND COUNTED MY PICKETS WHILE HE CHEWED.",
+"tag": "cold, bitter",
+"part": 7
+},
+{
+"id": "T210",
+"src": "BOSSES.lamp.intro.2",
+"t": "The people who loved me held me down while the doors closed. That was love. This is only a debt.",
+"orig": "THE PEOPLE WHO LOVED ME HELD ME DOWN WHILE THE DOORS CLOSED. THAT WAS LOVE. THIS IS ONLY A DEBT.",
+"tag": "slow, quiet, hard",
+"part": 7
+},
+{
+"id": "T211",
+"src": "BOSSES.lamp.voice.at.0.1",
+"t": "Mara held me down. Harl went under the floor. I had thought I was done being surprised by who.",
+"orig": "MARA HELD ME DOWN. HARL WENT UNDER THE FLOOR. I HAD THOUGHT I WAS DONE BEING SURPRISED BY WHO.",
+"tag": "quiet, old pain",
+"part": 7
+},
+{
+"id": "T212",
+"src": "BOSSES.lamp.voice.at.1.1",
+"t": "He is good. He is better than Thorne. Fear is a better master than a fencing master.",
+"orig": "HE IS GOOD. HE IS BETTER THAN THORNE. FEAR IS A BETTER MASTER THAN A FENCING MASTER.",
+"tag": "quiet, grudging",
+"part": 7
+},
+{
+"id": "T213",
+"src": "BOSSES.lamp.voice.hurt",
+"t": "That one was for his father. I can tell.",
+"orig": "THAT ONE WAS FOR HIS FATHER. I CAN TELL.",
+"tag": "grunted, knowing",
+"part": 7
+},
+{
+"id": "T214",
+"src": "BOSSES.lamp.voice.fury",
+"t": "Three nights. Three raids. Oswin's leg.",
+"orig": "THREE NIGHTS. THREE RAIDS. OSWIN'S LEG.",
+"tag": "low, rising, a count of grievances",
+"part": 8
+},
+{
+"id": "T215",
+"src": "BOSSES.lamp.voice.half",
+"t": "He is crying. He has not stopped cutting. I know that one too.",
+"orig": "HE IS CRYING. HE HAS NOT STOPPED CUTTING. I KNOW THAT ONE TOO.",
+"tag": "quiet, pity and steel",
+"part": 8
+},
+{
+"id": "T216",
+"src": "BOSSES.lamp.outro.0",
+"t": "They only looked at each other, that night, a little longer than they used to. I had done that as well, by being right.",
+"orig": "THEY ONLY LOOKED AT EACH OTHER, THAT NIGHT, A LITTLE LONGER THAN THEY USED TO. I HAD DONE THAT AS WELL, BY BEING RIGHT.",
+"tag": "quiet, bitter",
+"part": 8
+},
+{
+"id": "T217",
+"src": "BOSSES.lamp.outro.1",
+"t": "Somebody paid for that lamp. A cadet's father does not owe a debt that size to another cadet. He owes it to somebody who can write in the grading book.",
+"orig": "SOMEBODY PAID FOR THAT LAMP. A CADET'S FATHER DOES NOT OWE A DEBT THAT SIZE TO ANOTHER CADET. HE OWES IT TO SOMEBODY WHO CAN WRITE IN THE GRADING BOOK.",
+"tag": "cold, sharp",
+"part": 8
+}
+]
+},
+{
+"scene": "Fight: assayer",
+"lines": [
+{
+"id": "T218",
+"src": "BOSSES.assayer.intro.0",
+"t": "The Assay. Day thirty-one. A storm over the valley.",
+"orig": "THE ASSAY. DAY THIRTY-ONE. A STORM OVER THE VALLEY.",
+"tag": "low, ominous",
+"part": 8
+},
+{
+"id": "T219",
+"src": "BOSSES.assayer.intro.1",
+"t": "Assayer Voss came down from the dais to finish House Violet himself.",
+"orig": "ASSAYER VOSS CAME DOWN FROM THE DAIS TO FINISH HOUSE VIOLET HIMSELF.",
+"tag": "cold",
+"part": 8
+},
+{
+"id": "T220",
+"src": "BOSSES.assayer.intro.2",
+"t": "Nobody touches an Assayer. It is the first rule they teach you.",
+"orig": "NOBODY TOUCHES AN ASSAYER. IT IS THE FIRST RULE THEY TEACH YOU.",
+"tag": "quiet, almost a smile",
+"part": 8
+},
+{
+"id": "T221",
+"src": "BOSSES.assayer.voice.at.0.1",
+"t": "The Assayers are meant to watch. This one has been selling our positions to House Teal.",
+"orig": "THE ASSAYERS ARE MEANT TO WATCH. THIS ONE HAS BEEN SELLING OUR POSITIONS TO HOUSE TEAL.",
+"tag": "cold anger",
+"part": 8
+},
+{
+"id": "T222",
+"src": "BOSSES.assayer.voice.at.1.1",
+"t": "He fights like a man who has only ever hit people who were not allowed to hit back.",
+"orig": "HE FIGHTS LIKE A MAN WHO HAS ONLY EVER HIT PEOPLE WHO WERE NOT ALLOWED TO HIT BACK.",
+"tag": "contempt",
+"part": 8
+},
+{
+"id": "T223",
+"src": "BOSSES.assayer.voice.at.2.1",
+"t": "I know that kind of man. I grew up under their boots.",
+"orig": "I KNOW THAT KIND OF MAN. I GREW UP UNDER THEIR BOOTS.",
+"tag": "low, hatred",
+"part": 8
+},
+{
+"id": "T224",
+"src": "BOSSES.assayer.voice.hurt",
+"t": "A halberd. Of course it is a halberd.",
+"orig": "A HALBERD. OF COURSE IT IS A HALBERD.",
+"tag": "dry, grunted",
+"part": 8
+},
+{
+"id": "T225",
+"src": "BOSSES.assayer.voice.fury",
+"t": "Anger is for equals, she told me. Then let us be equals.",
+"orig": "ANGER IS FOR EQUALS, SHE TOLD ME. THEN LET US BE EQUALS.",
+"tag": "low, rising, through his teeth",
+"part": 8
+},
+{
+"id": "T226",
+"src": "BOSSES.assayer.voice.half",
+"t": "He looks at his own blood as if it were a clerical error.",
+"orig": "HE LOOKS AT HIS OWN BLOOD AS IF IT WERE A CLERICAL ERROR.",
+"tag": "cold contempt",
+"part": 8
+},
+{
+"id": "T227",
+"src": "BOSSES.assayer.ground.voice.0",
+"t": "He is on the ground with the rest of us. The straps are cut. He does not know how to stand in mud.",
+"orig": "HE IS ON THE GROUND WITH THE REST OF US. THE STRAPS ARE CUT. HE DOES NOT KNOW HOW TO STAND IN MUD.",
+"tag": "quiet, savage satisfaction",
+"part": 8
+},
+{
+"id": "T228",
+"src": "BOSSES.assayer.ground.voice.1",
+"t": "Thirty days he hovered up there and wrote. Now he has to look up to see me.",
+"orig": "THIRTY DAYS HE HOVERED UP THERE AND WROTE. NOW HE HAS TO LOOK UP TO SEE ME.",
+"tag": "low, relish",
+"part": 8
+},
+{
+"id": "T229",
+"src": "BOSSES.assayer.ground.voice.2",
+"t": "He swings like Brand. Of course he does. Brand was taught by men like this.",
+"orig": "HE SWINGS LIKE BRAND. OF COURSE HE DOES. BRAND WAS TAUGHT BY MEN LIKE THIS.",
+"tag": "cold recognition",
+"part": 8
+},
+{
+"id": "T230",
+"src": "BOSSES.assayer.fin.1",
+"t": "They came down to count us.",
+"orig": "THEY CAME DOWN TO COUNT US",
+"tag": "cold",
+"part": 8
+},
+{
+"id": "T231",
+"src": "BOSSES.assayer.fin.2",
+"t": "I am still counting.",
+"orig": "I AM STILL COUNTING",
+"tag": "quiet, dangerous",
+"part": 8
+},
+{
+"id": "T232",
+"src": "BOSSES.assayer.outro.0",
+"t": "He bleeds. The whole valley sees it. Nobody knew they could.",
+"orig": "HE BLEEDS. THE WHOLE VALLEY SEES IT. NOBODY KNEW THEY COULD.",
+"tag": "quiet, awe and triumph",
+"part": 8
+},
+{
+"id": "T233",
+"src": "BOSSES.assayer.outro.1",
+"t": "I took his white cloak off him and wore it back to camp.",
+"orig": "I TOOK HIS WHITE CLOAK OFF HIM AND WORE IT BACK TO CAMP.",
+"tag": "quiet, defiant",
+"part": 8
+},
+{
+"id": "T234",
+"src": "BOSSES.assayer.outro.2",
+"t": "That was the night they stopped following the House and started following me.",
+"orig": "THAT WAS THE NIGHT THEY STOPPED FOLLOWING THE HOUSE AND STARTED FOLLOWING ME.",
+"tag": "quiet, slow, the turn of the story",
+"part": 8
+}
+]
+},
+{
+"scene": "Day thirty-one: the vent stack",
+"lines": [
+{
+"id": "T235",
+"src": "STACKDAY.intro.0",
+"t": "The vent stack. Four years after the furnace. The Assay, day thirty-one.",
+"orig": "THE VENT STACK. FOUR YEARS AFTER THE FURNACE. THE ASSAY, DAY THIRTY-ONE.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T236",
+"src": "STACKDAY.intro.1",
+"t": "The only one in the valley. The lamps run off it, and the pump, and the boots the Assayers stand on.",
+"orig": "THE ONLY ONE IN THE VALLEY. THE LAMPS RUN OFF IT, AND THE PUMP, AND THE BOOTS THE ASSAYERS STAND ON.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T237",
+"src": "STACKDAY.intro.2",
+"t": "I had Voss's boots and they were dead in my hands. An Assayer charges them at the top.",
+"orig": "I HAD VOSS'S BOOTS AND THEY WERE DEAD IN MY HANDS. AN ASSAYER CHARGES THEM AT THE TOP.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T238",
+"src": "STACKDAY.intro.3",
+"t": "House Teal holds the island.",
+"orig": "HOUSE TEAL HOLDS THE ISLAND.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T239",
+"src": "STACKDAY.intro.4",
+"t": "The stair is for whoever keeps the stack. Below, that is us.",
+"orig": "THE STAIR IS FOR WHOEVER KEEPS THE STACK. BELOW, THAT IS US.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T240",
+"src": "STACKDAY.start",
+"t": "The boots are dead.",
+"orig": "THE BOOTS ARE DEAD.",
+"tag": "flat",
+"part": 8
+},
+{
+"id": "T241",
+"src": "STACKDAY.stages.0.fight",
+"t": "House Teal's pickets. The stair is behind them.",
+"orig": "HOUSE TEAL'S PICKETS. THE STAIR IS BEHIND THEM.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T242",
+"src": "STACKDAY.stages.0.clear",
+"t": "The stair is open. Thirty-six metres of it.",
+"orig": "THE STAIR IS OPEN. THIRTY-SIX METRES OF IT.",
+"tag": "breathing hard",
+"part": 8
+},
+{
+"id": "T243",
+"src": "STACKDAY.stages.1.clear",
+"t": "One turn. The boots are still cold.",
+"orig": "ONE TURN. THE BOOTS ARE STILL COLD.",
+"tag": "breathing hard",
+"part": 8
+},
+{
+"id": "T244",
+"src": "STACKDAY.stages.1.murmur",
+"t": "Across the ford, our fire. Somebody has banked it high. They can see the stack from there.",
+"orig": "ACROSS THE FORD, OUR FIRE. SOMEBODY HAS BANKED IT HIGH. THEY CAN SEE THE STACK FROM THERE.",
+"tag": "quiet, warmed",
+"part": 8
+},
+{
+"id": "T245",
+"src": "STACKDAY.stages.2.fight",
+"t": "A Warden of the dais. He saw what I did to Voss.",
+"orig": "A WARDEN OF THE DAIS. HE SAW WHAT I DID TO VOSS.",
+"tag": "tense",
+"part": 8
+},
+{
+"id": "T246",
+"src": "STACKDAY.stages.2.clear",
+"t": "Nobody left above me. The crown.",
+"orig": "NOBODY LEFT ABOVE ME. THE CROWN.",
+"tag": "breathless, wind",
+"part": 8
+},
+{
+"id": "T247",
+"src": "STACKDAY.stages.2.murmur",
+"t": "The stack hums under my palm, the same note as a riser below. Day thirty-one, and I know this pipe.",
+"orig": "THE STACK HUMS UNDER MY PALM, THE SAME NOTE AS A RISER BELOW. DAY THIRTY-ONE, AND I KNOW THIS PIPE.",
+"tag": "quiet, recognition, home",
+"part": 8
+},
+{
+"id": "T248",
+"src": "STACKDAY.live",
+"t": "The boots are live. The edge.",
+"orig": "THE BOOTS ARE LIVE. THE EDGE.",
+"tag": "fierce, quiet",
+"part": 8
+},
+{
+"id": "T249",
+"src": "STACKDAY.end.0",
+"t": "Thirty-six metres. The whole valley under my heels.",
+"orig": "THIRTY-SIX METRES. THE WHOLE VALLEY UNDER MY HEELS.",
+"tag": "breathless, awed",
+"part": 8
+},
+{
+"id": "T250",
+"src": "STACKDAY.end.1",
+"t": "They had told us the boots were what made an Assayer.",
+"orig": "THEY HAD TOLD US THE BOOTS WERE WHAT MADE AN ASSAYER.",
+"tag": "quiet",
+"part": 8
+},
+{
+"id": "T251",
+"src": "STACKDAY.end.2",
+"t": "They are a battery, and a stack,",
+"orig": "THEY ARE A BATTERY, AND A STACK,",
+"tag": "quiet, building",
+"part": 8
+},
+{
+"id": "T252",
+"src": "STACKDAY.end.3",
+"t": "And a man who is not afraid of the height.",
+"orig": "AND A MAN WHO IS NOT AFRAID OF THE HEIGHT.",
+"tag": "quiet, proud",
+"part": 8
+},
+{
+"id": "T253",
+"src": "STACKDAY.end.4",
+"t": "The Assay. Day thirty-one. I flew from that afternoon.",
+"orig": "THE ASSAY. DAY THIRTY-ONE. I FLEW FROM THAT AFTERNOON.",
+"tag": "quiet, remembering, a smile",
+"part": 8
+},
+{
+"id": "T254",
+"src": "stackday.js:26",
+"t": "AUTHORITY VENT. SEALED BY THE COUNT. Over the plate, the Watcher: a gold sun with an open eye.",
+"orig": "AUTHORITY VENT. SEALED BY THE COUNT. Over the plate, the Watcher: a gold sun with an open eye.",
+"tag": "cold, reading",
+"part": 8
+},
+{
+"id": "T255",
+"src": "stackday.js:29",
+"t": "The pipe from the pump house goes in at the foot of the stack. One wheel on it. It feeds the lamps on this island, and the undercroft below, where a House can sleep out of the storms.",
+"orig": "The pipe from the pump house goes in at the foot of the stack. One wheel on it. It feeds the lamps on this island, and the undercroft below, where a House can sleep out of the storms.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T256",
+"src": "stackday.js:32",
+"t": "The Assayers' board, at the edge of Teal's camp. Twelve bars, one to a House, repainted from the air each dawn. POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.",
+"orig": "The Assayers' board, at the edge of Teal's camp. Twelve bars, one to a House, repainted from the air each dawn. POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.",
+"tag": "low, steady, climbing",
+"part": 8
+},
+{
+"id": "T257",
+"src": "stackday.js:41",
+"t": "A slate tag wired to the rail. CHECKED, a date, two initials. K.D. The same hand has checked this stack every nine days all season.",
+"orig": "A slate tag wired to the rail. CHECKED, a date, two initials. K.D. The same hand has checked this stack every nine days all season.",
+"tag": "low, steady, climbing",
+"part": 9
+},
+{
+"id": "T258",
+"src": "stackday.js:44",
+"t": "West, across the ford, our own fire. A coal. Forty of Violet round it, and the thirty of Teal who came over on day twenty-six.",
+"orig": "West, across the ford, our own fire. A coal. Forty of Violet round it, and the thirty of Teal who came over on day twenty-six.",
+"tag": "low, steady, climbing",
+"part": 9
+},
+{
+"id": "T259",
+"src": "stackday.js:53",
+"t": "A gilt plate riveted to the stack. DRAWN FROM RISER NINE. The lamps, the pump, the boots: all of it comes up one pipe from under the floor.",
+"orig": "A gilt plate riveted to the stack. DRAWN FROM RISER NINE. The lamps, the pump, the boots: all of it comes up one pipe from under the floor.",
+"tag": "reading, then cold understanding",
+"part": 9
+},
+{
+"id": "T260",
+"src": "stackday.js:56",
+"t": "From this turn the dais shows across the river: a white banner and six lamps. Under it is the Assayers' cache. Salve, bread and oil under a white ribbon, in a valley of hungry cadets.",
+"orig": "From this turn the dais shows across the river: a white banner and six lamps. Under it is the Assayers' cache. Salve, bread and oil under a white ribbon, in a valley of hungry cadets.",
+"tag": "low, steady, climbing",
+"part": 9
+},
+{
+"id": "T261",
+"src": "stackday.js:62",
+"t": "A collar on the crown of the stack, worn bright where a hundred Assayers have stood their heels. I put the dead boots on it, and my own weight on them.",
+"orig": "A collar on the crown of the stack, worn bright where a hundred Assayers have stood their heels. I put the dead boots on it, and my own weight on them.",
+"tag": "quiet, steady",
+"part": 9
+},
+{
+"id": "T262",
+"src": "stackday.js:63",
+"t": "They took one long breath, the way a ward fan does when the branch comes up. Then they burned blue.",
+"orig": "They took one long breath, the way a ward fan does when the branch comes up. Then they burned blue.",
+"tag": "quiet, slow, wonder",
+"part": 9
+},
+{
+"id": "T263",
+"src": "BOOTS_LINE",
+"t": "They built these to keep their feet out of the dirt.",
+"orig": "THEY BUILT THESE TO KEEP THEIR FEET OUT OF THE DIRT.",
+"tag": "dry contempt",
+"part": 9
+}
+]
+},
+{
+"scene": "Fight: valley",
+"lines": [
+{
+"id": "T264",
+"src": "BOSSES.valley.intro.0",
+"t": "Day forty. Two Houses have come for the valley.",
+"orig": "DAY FORTY. TWO HOUSES HAVE COME FOR THE VALLEY.",
+"tag": "low, steady",
+"part": 9
+},
+{
+"id": "T265",
+"src": "BOSSES.valley.intro.1",
+"t": "Seventy cadets behind me. Not one of them knows what I am.",
+"orig": "SEVENTY CADETS BEHIND ME. NOT ONE OF THEM KNOWS WHAT I AM.",
+"tag": "quiet, cold",
+"part": 9
+},
+{
+"id": "T266",
+"src": "BOSSES.valley.voice.at.0.1",
+"t": "A blade is a wrench with one job. I know wrenches.",
+"orig": "A BLADE IS A WRENCH WITH ONE JOB. I KNOW WRENCHES.",
+"tag": "dry, certain",
+"part": 9
+},
+{
+"id": "T267",
+"src": "BOSSES.valley.voice.at.1.1",
+"t": "They were raised on tutors and fencing masters. I was raised on Tier Six.",
+"orig": "THEY WERE RAISED ON TUTORS AND FENCING MASTERS. I WAS RAISED ON TIER SIX.",
+"tag": "proud, hard",
+"part": 9
+},
+{
+"id": "T268",
+"src": "BOSSES.valley.voice.at.2.1",
+"t": "The Assayers on the dais write down every cut. I give them something to write.",
+"orig": "THE ASSAYERS ON THE DAIS WRITE DOWN EVERY CUT. I GIVE THEM SOMETHING TO WRITE.",
+"tag": "dry, a fighter's grin",
+"part": 9
+},
+{
+"id": "T269",
+"src": "BOSSES.valley.voice.at.3.1",
+"t": "They think this is a game that turns children into rulers. For me it is a door.",
+"orig": "THEY THINK THIS IS A GAME THAT TURNS CHILDREN INTO RULERS. FOR ME IT IS A DOOR.",
+"tag": "quiet, absolute",
+"part": 9
+},
+{
+"id": "T270",
+"src": "BOSSES.valley.voice.hurt",
+"t": "Pain is the body keeping count. I know about counting.",
+"orig": "PAIN IS THE BODY KEEPING COUNT. I KNOW ABOUT COUNTING.",
+"tag": "grunted, dry",
+"part": 9
+},
+{
+"id": "T271",
+"src": "BOSSES.valley.voice.fury",
+"t": "There it is. The thing I keep under the wire.",
+"orig": "THERE IT IS. THE THING I KEEP UNDER THE WIRE.",
+"tag": "low, rising, letting it out",
+"part": 9
+},
+{
+"id": "T272",
+"src": "BOSSES.valley.voice.wave",
+"t": "More. Good. I have more too.",
+"orig": "MORE. GOOD. I HAVE MORE TOO.",
+"tag": "fierce, almost a laugh",
+"part": 9
+},
+{
+"id": "T273",
+"src": "BOSSES.valley.outro.0",
+"t": "The gilding on me shines. What is under it does not.",
+"orig": "THE GILDING ON ME SHINES. WHAT IS UNDER IT DOES NOT.",
+"tag": "quiet, bitter",
+"part": 9
+},
+{
+"id": "T274",
+"src": "BOSSES.valley.outro.1",
+"t": "They chant a name I bought. Not the one I was born with.",
+"orig": "THEY CHANT A NAME I BOUGHT. NOT THE ONE I WAS BORN WITH.",
+"tag": "quiet, hollow",
+"part": 9
+}
+]
+},
+{
+"scene": "Fight: keep",
+"lines": [
+{
+"id": "T275",
+"src": "BOSSES.keep.intro.0",
+"t": "The last day of the Assay.",
+"orig": "THE LAST DAY OF THE ASSAY.",
+"tag": "quiet, heavy",
+"part": 9
+},
+{
+"id": "T276",
+"src": "BOSSES.keep.intro.2",
+"t": "He has his mother's smile.",
+"orig": "HE HAS HIS MOTHER'S SMILE.",
+"tag": "cold, quiet",
+"part": 9
+},
+{
+"id": "T277",
+"src": "BOSSES.keep.voice.at.0.1",
+"t": "The last day. Her son holds the keep.",
+"orig": "THE LAST DAY. HER SON HOLDS THE KEEP.",
+"tag": "quiet, heavy, controlled",
+"part": 9
+},
+{
+"id": "T278",
+"src": "BOSSES.keep.voice.at.1.1",
+"t": "If I put him on his knees in front of her, she will have to pin the sun on me herself.",
+"orig": "IF I PUT HIM ON HIS KNEES IN FRONT OF HER, SHE WILL HAVE TO PIN THE SUN ON ME HERSELF.",
+"tag": "low, cold calculation",
+"part": 9
+},
+{
+"id": "T279",
+"src": "BOSSES.keep.voice.at.2.1",
+"t": "Lucan Aurel. Her chin, her hands, her way of looking past you.",
+"orig": "LUCAN AUREL. HER CHIN, HER HANDS, HER WAY OF LOOKING PAST YOU.",
+"tag": "quiet, hatred held still",
+"part": 9
+},
+{
+"id": "T280",
+"src": "BOSSES.keep.voice.at.3.1",
+"t": "She is watching from the dais. She does not know my face. She made it.",
+"orig": "SHE IS WATCHING FROM THE DAIS. SHE DOES NOT KNOW MY FACE. SHE MADE IT.",
+"tag": "very quiet, ice",
+"part": 9
+},
+{
+"id": "T281",
+"src": "BOSSES.keep.voice.at.4.1",
+"t": "She called Seren little ember. I wonder what she calls him.",
+"orig": "SHE CALLED SEREN LITTLE EMBER. I WONDER WHAT SHE CALLS HIM.",
+"tag": "quiet, the knife twisting",
+"part": 9
+},
+{
+"id": "T282",
+"src": "BOSSES.keep.voice.hurt",
+"t": "He did not light the furnace. I know. I know.",
+"orig": "HE DID NOT LIGHT THE FURNACE. I KNOW. I KNOW.",
+"tag": "quiet, pained, convincing himself",
+"part": 9
+},
+{
+"id": "T283",
+"src": "BOSSES.keep.voice.fury",
+"t": "Be too much for them, she said.",
+"orig": "BE TOO MUCH FOR THEM, SHE SAID.",
+"tag": "low, rising, her words as a vow",
+"part": 9
+},
+{
+"id": "T284",
+"src": "BOSSES.keep.voice.half",
+"t": "I could kill him. That is not what I came up here for.",
+"orig": "I COULD KILL HIM. THAT IS NOT WHAT I CAME UP HERE FOR.",
+"tag": "very quiet, controlled",
+"part": 9
+},
+{
+"id": "T285",
+"src": "BOSSES.keep.outro.0",
+"t": "The eleventh comes down on his blade. It breaks a hand above the hilt.",
+"orig": "THE ELEVENTH COMES DOWN ON HIS BLADE. IT BREAKS A HAND ABOVE THE HILT.",
+"tag": "quiet, slow",
+"part": 9
+},
+{
+"id": "T286",
+"src": "BOSSES.keep.outro.1",
+"t": "He goes to his knees in front of his mother. She rises, and leans forward.",
+"orig": "HE GOES TO HIS KNEES IN FRONT OF HIS MOTHER. SHE RISES, AND LEANS FORWARD.",
+"tag": "quiet, heavy, controlled",
+"part": 9
+},
+{
+"id": "T287",
+"src": "BOSSES.keep.outro.2",
+"t": "His circlet rings on the stone. Nobody picks it up.",
+"orig": "HIS CIRCLET RINGS ON THE STONE. NOBODY PICKS IT UP.",
+"tag": "quiet",
+"part": 9
+},
+{
+"id": "T288",
+"src": "BOSSES.keep.outro.3",
+"t": "The sun is rounder than she painted it. And not half as warm.",
+"orig": "THE SUN IS ROUNDER THAN SHE PAINTED IT. AND NOT HALF AS WARM.",
+"tag": "quiet, cold, bitter",
+"part": 9
+},
+{
+"id": "T289",
+"src": "BOSSES.keep.outro.4",
+"t": "One candle-hour, Seren. Watch how long I burn.",
+"orig": "ONE CANDLE-HOUR, SEREN. WATCH HOW LONG I BURN.",
+"tag": "a whisper, to her, fierce and tender",
+"part": 9
+}
+]
+},
+{
+"scene": "Fight: pinning",
+"lines": [
+{
+"id": "T290",
+"src": "BOSSES.pinning.intro.0",
+"t": "The Assay is over. Lucan Aurel is on one knee. His mother has not stopped looking at me.",
+"orig": "THE ASSAY IS OVER. LUCAN AUREL IS ON ONE KNEE. HIS MOTHER HAS NOT STOPPED LOOKING AT ME.",
+"tag": "quiet, cold",
+"part": 9
+},
+{
+"id": "T291",
+"src": "BOSSES.pinning.intro.1",
+"t": "She sends down the man who has stood behind her chair for thirty years.",
+"orig": "SHE SENDS DOWN THE MAN WHO HAS STOOD BEHIND HER CHAIR FOR THIRTY YEARS.",
+"tag": "quiet, cold, every word weighed",
+"part": 9
+},
+{
+"id": "T292",
+"src": "BOSSES.pinning.intro.2",
+"t": "One more. For her curiosity. I have been the object of her curiosity before.",
+"orig": "ONE MORE. FOR HER CURIOSITY. I HAVE BEEN THE OBJECT OF HER CURIOSITY BEFORE.",
+"tag": "cold, dry",
+"part": 9
+},
+{
+"id": "T293",
+"src": "BOSSES.pinning.voice.at.0.1",
+"t": "I put her son on his knees. She smiled, and sent her own champion down the steps. One more, she said. For my curiosity.",
+"orig": "I PUT HER SON ON HIS KNEES. SHE SMILED, AND SENT HER OWN CHAMPION DOWN THE STEPS. ONE MORE, SHE SAID. FOR MY CURIOSITY.",
+"tag": "quiet, bitter",
+"part": 9
+},
+{
+"id": "T294",
+"src": "BOSSES.pinning.voice.at.1.1",
+"t": "He has killed for her for thirty years. He does it the way I used to change a seal.",
+"orig": "HE HAS KILLED FOR HER FOR THIRTY YEARS. HE DOES IT THE WAY I USED TO CHANGE A SEAL.",
+"tag": "quiet, cold respect",
+"part": 9
+},
+{
+"id": "T295",
+"src": "BOSSES.pinning.voice.at.2.1",
+"t": "She is leaning forward. I have seen that look. She had it at the furnace.",
+"orig": "SHE IS LEANING FORWARD. I HAVE SEEN THAT LOOK. SHE HAD IT AT THE FURNACE.",
+"tag": "very quiet, hatred",
+"part": 9
+},
+{
+"id": "T296",
+"src": "BOSSES.pinning.voice.hurt",
+"t": "He cuts where the wire went in. He can see it. She cannot.",
+"orig": "HE CUTS WHERE THE WIRE WENT IN. HE CAN SEE IT. SHE CANNOT.",
+"tag": "grunted, low",
+"part": 9
+},
+{
+"id": "T297",
+"src": "BOSSES.pinning.voice.fury",
+"t": "Not all of it. Not in front of her. Enough.",
+"orig": "NOT ALL OF IT. NOT IN FRONT OF HER. ENOUGH.",
+"tag": "tight, holding himself back",
+"part": 9
+},
+{
+"id": "T298",
+"src": "BOSSES.pinning.voice.half",
+"t": "He has realised I am not what is written on my papers. He cannot work out what I am instead.",
+"orig": "HE HAS REALISED I AM NOT WHAT IS WRITTEN ON MY PAPERS. HE CANNOT WORK OUT WHAT I AM INSTEAD.",
+"tag": "quiet, grim satisfaction",
+"part": 10
+},
+{
+"id": "T299",
+"src": "BOSSES.pinning.voice.eleven",
+"t": "Eleven. She counts them too. She does not know why there are eleven.",
+"orig": "ELEVEN. SHE COUNTS THEM TOO. SHE DOES NOT KNOW WHY THERE ARE ELEVEN.",
+"tag": "quiet, a secret",
+"part": 10
+},
+{
+"id": "T300",
+"src": "BOSSES.pinning.voice.art.1",
+"t": "She called Seren little ember. She is about to pin her sun on what the ember lit.",
+"orig": "SHE CALLED SEREN LITTLE EMBER. SHE IS ABOUT TO PIN HER SUN ON WHAT THE EMBER LIT.",
+"tag": "quiet, slow, devastating",
+"part": 10
+},
+{
+"id": "T301",
+"src": "BOSSES.pinning.fin.1",
+"t": "She wanted to see what I was.",
+"orig": "SHE WANTED TO SEE WHAT I WAS",
+"tag": "quiet",
+"part": 10
+},
+{
+"id": "T302",
+"src": "BOSSES.pinning.fin.2",
+"t": "I showed her most of it.",
+"orig": "I SHOWED HER MOST OF IT",
+"tag": "quiet, a dark smile",
+"part": 10
+},
+{
+"id": "T303",
+"src": "BOSSES.pinning.outro.0",
+"t": "He yielded. I do not think he had ever said the word out loud.",
+"orig": "HE YIELDED. I DO NOT THINK HE HAD EVER SAID THE WORD OUT LOUD.",
+"tag": "quiet",
+"part": 10
+},
+{
+"id": "T304",
+"src": "BOSSES.pinning.outro.1",
+"t": "She came down the steps herself and pinned the gold sun to my collar. Her hands were cold. She looked straight into the face Ilse made.",
+"orig": "SHE CAME DOWN THE STEPS HERSELF AND PINNED THE GOLD SUN TO MY COLLAR. HER HANDS WERE COLD. SHE LOOKED STRAIGHT INTO THE FACE ILSE MADE.",
+"tag": "quiet, ice",
+"part": 10
+},
+{
+"id": "T305",
+"src": "BOSSES.pinning.outro.2",
+"t": "She said: You remind me of someone. Then: No. And she gave me a post on the Spire, counting who breathes.",
+"orig": "SHE SAID: YOU REMIND ME OF SOMEONE. THEN: NO. AND SHE GAVE ME A POST ON THE SPIRE, COUNTING WHO BREATHES.",
+"tag": "quiet, slow, cold",
+"part": 10
+},
+{
+"id": "T306",
+"src": "BOSSES.pinning.outro.3",
+"t": "The keys. Handed over, in front of everyone, by the woman who burned my wife.",
+"orig": "THE KEYS. HANDED OVER, IN FRONT OF EVERYONE, BY THE WOMAN WHO BURNED MY WIFE.",
+"tag": "barely above a breath, it all lands",
+"part": 10
+}
+]
+},
+{
+"scene": "The Spire: the fourth ring",
+"lines": [
+{
+"id": "T307",
+"src": "ring.js:21",
+"t": "The sky. It goes up and does not stop. I counted four hundred lights in it before I understood that they were not lamps, and that nobody trims them.",
+"orig": "The sky. It goes up and does not stop. I counted four hundred lights in it before I understood that they were not lamps, and that nobody trims them.",
+"tag": "quiet wonder, still overwhelmed",
+"part": 10
+},
+{
+"id": "T308",
+"src": "ring.js:21",
+"t": "I did not sleep the first month. I still stand with my back to these when I can.",
+"orig": "I did not sleep the first month. I still stand with my back to these when I can.",
+"tag": "quiet, admitting it",
+"part": 10
+},
+{
+"id": "T309",
+"src": "ring.js:22",
+"t": "I can look at it now for the length of a count. One. Two. At eleven I look away. It is not the sky's fault.",
+"orig": "I can look at it now for the length of a count. One. Two. At eleven I look away. It is not the sky's fault.",
+"tag": "quiet, slow, counting",
+"part": 10
+},
+{
+"id": "T310",
+"src": "ring.js:23",
+"t": "I looked at it for the whole of a count. There is no ceiling. There was never going to be one. I have stopped waiting.",
+"orig": "I looked at it for the whole of a count. There is no ceiling. There was never going to be one. I have stopped waiting.",
+"tag": "quiet, at peace, almost",
+"part": 10
+},
+{
+"id": "T311",
+"src": "ring.js:27",
+"t": "A gilt plate under the bell. ONE: A CLERK. TWO: A HOUSE. THREE: A MARSHAL. Below that the metal has been left bare. Nobody rings for the High Auditor.",
+"orig": "A gilt plate under the bell. ONE: A CLERK. TWO: A HOUSE. THREE: A MARSHAL. Below that the metal has been left bare. Nobody rings for the High Auditor.",
+"tag": "quiet, careful, close",
+"part": 10
+},
+{
+"id": "T312",
+"src": "ring.js:27",
+"t": "Below we had one bell, and it meant get up. Nobody had to be told what to do with their knees.",
+"orig": "Below we had one bell, and it meant get up. Nobody had to be told what to do with their knees.",
+"tag": "quiet, bitter",
+"part": 10
+},
+{
+"id": "T313",
+"src": "ring.js:29",
+"t": "One bell. Somewhere along the ring a clerk has come out of his door.",
+"orig": "One bell. Somewhere along the ring a clerk has come out of his door.",
+"tag": "quiet, careful, close",
+"part": 10
+},
+{
+"id": "T314",
+"src": "ring.js:30",
+"t": "Both porters go down on the paint where they stand. One knee, head low, as if somebody had cut a string. The clerk walks between them without altering his step.",
+"orig": "Both porters go down on the paint where they stand. One knee, head low, as if somebody had cut a string. The clerk walks between them without altering his step.",
+"tag": "quiet, cold",
+"part": 10
+},
+{
+"id": "T315",
+"src": "ring.js:32",
+"t": "I kept walking. My knees did not want to. They had a lifetime of bells in them and they wanted the floor. I got them past it.",
+"orig": "I kept walking. My knees did not want to. They had a lifetime of bells in them and they wanted the floor. I got them past it.",
+"tag": "tight, effort",
+"part": 10
+},
+{
+"id": "T316",
+"src": "ring.js:33",
+"t": "I looked. The older one had put his hand flat on the floor to get down, and I knew the knuckles. Every valve hand on Tier Six has them.",
+"orig": "I looked. The older one had put his hand flat on the floor to get down, and I knew the knuckles. Every valve hand on Tier Six has them.",
+"tag": "quiet, it hits him",
+"part": 10
+},
+{
+"id": "T317",
+"src": "ring.js:33",
+"t": "Somebody across the ring was looking at me looking.",
+"orig": "Somebody across the ring was looking at me looking.",
+"tag": "quiet, a chill",
+"part": 10
+},
+{
+"id": "T318",
+"src": "ring.js:34",
+"t": "Neither of them moved. A clerk has no bell that means get up. I had given an order that does not exist, in a voice from six tiers down.",
+"orig": "Neither of them moved. A clerk has no bell that means get up. I had given an order that does not exist, in a voice from six tiers down.",
+"tag": "quiet, regret",
+"part": 10
+},
+{
+"id": "T319",
+"src": "ring.js:34",
+"t": "Ilse had warned me about that. She said it was how the last one was caught.",
+"orig": "Ilse had warned me about that. She said it was how the last one was caught.",
+"tag": "quiet, tense",
+"part": 10
+},
+{
+"id": "T320",
+"src": "ring.js:35",
+"t": "The bell stopped. They got up and stepped back onto the line, and the ring went on as if nothing had knelt.",
+"orig": "The bell stopped. They got up and stepped back onto the line, and the ring went on as if nothing had knelt.",
+"tag": "quiet, bitter",
+"part": 10
+},
+{
+"id": "T321",
+"src": "ring.js:38",
+"t": "Two bells. A House is on the ring.",
+"orig": "Two bells. A House is on the ring.",
+"tag": "quiet, careful, close",
+"part": 10
+},
+{
+"id": "T322",
+"src": "ring.js:39",
+"t": "The porters go down. So do the clerks, this time, from the neck. Every head on the ring drops the width of a hand. I am a clerk. Mine is supposed to drop with them.",
+"orig": "The porters go down. So do the clerks, this time, from the neck. Every head on the ring drops the width of a hand. I am a clerk. Mine is supposed to drop with them.",
+"tag": "quiet, careful, close",
+"part": 10
+},
+{
+"id": "T323",
+"src": "ring.js:41",
+"t": "I bowed. A boy in House colours went by at a stroll. I had put better than him on the grass in the valley. I looked at the floor until his boots were gone.",
+"orig": "I bowed. A boy in House colours went by at a stroll. I had put better than him on the grass in the valley. I looked at the floor until his boots were gone.",
+"tag": "quiet, shame",
+"part": 10
+},
+{
+"id": "T324",
+"src": "ring.js:42",
+"t": "I did not bow. I had won their Assay, and for the length of two bells I thought it had bought me a neck.",
+"orig": "I did not bow. I had won their Assay, and for the length of two bells I thought it had bought me a neck.",
+"tag": "quiet, defiant",
+"part": 10
+},
+{
+"id": "T325",
+"src": "ring.js:42",
+"t": "It had not. The boy in House colours noticed. Then every clerk on the ring noticed him noticing.",
+"orig": "It had not. The boy in House colours noticed. Then every clerk on the ring noticed him noticing.",
+"tag": "quiet, dread",
+"part": 10
+},
+{
+"id": "T326",
+"src": "ring.js:43",
+"t": "They got up. Nobody had looked at anybody. Everybody knew exactly who had done what.",
+"orig": "They got up. Nobody had looked at anybody. Everybody knew exactly who had done what.",
+"tag": "dry",
+"part": 10
+},
+{
+"id": "T327",
+"src": "ring.js:49",
+"t": "He says it to the lamp across the ring. He has not turned his head. Nobody up here turns their head. A voice is enough to know a rank by, so a face is a thing one does not spend.",
+"orig": "He says it to the lamp across the ring. He has not turned his head. Nobody up here turns their head. A voice is enough to know a rank by, so a face is a thing one does not spend.",
+"tag": "dry, explaining",
+"part": 10
+},
+{
+"id": "T328",
+"src": "ring.js:51",
+"t": "I turned to him. It is what you do. Somebody speaks and you give them your face, so that they know the air was not wasted.",
+"orig": "I turned to him. It is what you do. Somebody speaks and you give them your face, so that they know the air was not wasted.",
+"tag": "quiet, warm",
+"part": 10
+},
+{
+"id": "T329",
+"src": "ring.js:51",
+"t": "He wrote nothing down. He did not need to. Up here everybody keeps a column.",
+"orig": "He wrote nothing down. He did not need to. Up here everybody keeps a column.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T330",
+"src": "ring.js:52",
+"t": "Two men talking to a lamp. I have known furnace crews say more to each other through a wall.",
+"orig": "Two men talking to a lamp. I have known furnace crews say more to each other through a wall.",
+"tag": "dry",
+"part": 11
+},
+{
+"id": "T331",
+"src": "ring.js:53",
+"t": "It is what they say for goodnight. It is also what they say for everything else.",
+"orig": "It is what they say for goodnight. It is also what they say for everything else.",
+"tag": "dry",
+"part": 11
+},
+{
+"id": "T332",
+"src": "ring.js:57",
+"t": "I said it to his face. He looked at my mouth as though it had done something in public.",
+"orig": "I said it to his face. He looked at my mouth as though it had done something in public.",
+"tag": "quiet, defiant",
+"part": 11
+},
+{
+"id": "T333",
+"src": "ring.js:58",
+"t": "He sounded almost kind. He has signed them too.",
+"orig": "He sounded almost kind. He has signed them too.",
+"tag": "quiet, tired",
+"part": 11
+},
+{
+"id": "T334",
+"src": "ring.js:59",
+"t": "He says it to the lamp.",
+"orig": "He says it to the lamp.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T335",
+"src": "ring.js:62",
+"t": "Only the name. For two years he has had something to say to the lamp about me. Tonight he has nothing, and he has crossed to the far side of the ring to say it.",
+"orig": "Only the name. For two years he has had something to say to the lamp about me. Tonight he has nothing, and he has crossed to the far side of the ring to say it.",
+"tag": "dry, almost amused",
+"part": 11
+},
+{
+"id": "T336",
+"src": "ring.js:64",
+"t": "He let his breath go. I had given him nothing to carry.",
+"orig": "He let his breath go. I had given him nothing to carry.",
+"tag": "quiet",
+"part": 11
+},
+{
+"id": "T337",
+"src": "ring.js:65",
+"t": "He was afraid. Not of me. Of standing beside me when it came.",
+"orig": "He was afraid. Not of me. Of standing beside me when it came.",
+"tag": "quiet, grim",
+"part": 11
+},
+{
+"id": "T338",
+"src": "ring.js:66",
+"t": "He has found something to read on the wall.",
+"orig": "He has found something to read on the wall.",
+"tag": "dry",
+"part": 11
+},
+{
+"id": "T339",
+"src": "ring.js:71",
+"t": "Cold crates off Freight Three, chalked in her hand. The kitchens send down what the third ring leaves. She sells half of it to clerks at a mark-up, and the other half does not appear in anybody's book.",
+"orig": "Cold crates off Freight Three, chalked in her hand. The kitchens send down what the third ring leaves. She sells half of it to clerks at a mark-up, and the other half does not appear in anybody's book.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T340",
+"src": "ring.js:72",
+"t": "She is the only person on this ring who knows what I am. She has never once looked as though she did.",
+"orig": "She is the only person on this ring who knows what I am. She has never once looked as though she did.",
+"tag": "quiet, warm",
+"part": 11
+},
+{
+"id": "T341",
+"src": "ring.js:74",
+"t": "She said it loudly, for the ring, and under it she gave me a look that would have stripped paint. Ta is a Tier Six word. I had said it with a sun on my collar.",
+"orig": "She said it loudly, for the ring, and under it she gave me a look that would have stripped paint. Ta is a Tier Six word. I had said it with a sun on my collar.",
+"tag": "dry, amused at himself",
+"part": 11
+},
+{
+"id": "T342",
+"src": "ring.js:75",
+"t": "She wrapped it in a page off a dock manifest. Inside, in chalk, a four and a nine. Crates that went down this week, and the tier they went to. I ate the greens and burned the paper.",
+"orig": "She wrapped it in a page off a dock manifest. Inside, in chalk, a four and a nine. Crates that went down this week, and the tier they went to. I ate the greens and burned the paper.",
+"tag": "quiet, conspiratorial",
+"part": 11
+},
+{
+"id": "T343",
+"src": "ring.js:79",
+"t": "She was asking me why. I am the Count. If a tier stops sending crates up, it is because somebody on my floor has stopped sending air down.",
+"orig": "She was asking me why. I am the Count. If a tier stops sending crates up, it is because somebody on my floor has stopped sending air down.",
+"tag": "quiet, grim",
+"part": 11
+},
+{
+"id": "T344",
+"src": "ring.js:81",
+"t": "Loudly. I had said I, and not one. Four years of practice, and it fell out of my mouth over a crate of kale.",
+"orig": "Loudly. I had said I, and not one. Four years of practice, and it fell out of my mouth over a crate of kale.",
+"tag": "low, angry at himself",
+"part": 11
+},
+{
+"id": "T345",
+"src": "ring.js:82",
+"t": "She put a stalk of something in with it that I had not paid for. It is the nearest she comes to saying anything.",
+"orig": "She put a stalk of something in with it that I had not paid for. It is the nearest she comes to saying anything.",
+"tag": "quiet, warm",
+"part": 11
+},
+{
+"id": "T346",
+"src": "ring.js:86",
+"t": "She said it without moving her mouth much. Then, for the ring:",
+"orig": "She said it without moving her mouth much. Then, for the ring:",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T347",
+"src": "ring.js:89",
+"t": "I walked on. It was the only kindness I could do her, and it looked like the opposite of one.",
+"orig": "I walked on. It was the only kindness I could do her, and it looked like the opposite of one.",
+"tag": "quiet, sad",
+"part": 11
+},
+{
+"id": "T348",
+"src": "ring.js:90",
+"t": "I had warned her out loud, on the ring. She pulled the shutter the rest of the way and did not look at me again. I do not blame her for the look.",
+"orig": "I had warned her out loud, on the ring. She pulled the shutter the rest of the way and did not look at me again. I do not blame her for the look.",
+"tag": "quiet, guilt",
+"part": 11
+},
+{
+"id": "T349",
+"src": "ring.js:91",
+"t": "The shutter is down. There is chalk on it. I do not stop to read it.",
+"orig": "The shutter is down. There is chalk on it. I do not stop to read it.",
+"tag": "quiet, guilt",
+"part": 11
+},
+{
+"id": "T350",
+"src": "ring.js:94",
+"t": "DRAY, K. ENGINEER. EAST MANIFOLD. The slate is new. I do not know the name. There is a thumbprint of grease on the handle that the porters have polished round and not over.",
+"orig": "DRAY, K. ENGINEER. EAST MANIFOLD. The slate is new. I do not know the name. There is a thumbprint of grease on the handle that the porters have polished round and not over.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T351",
+"src": "ring.js:94",
+"t": "The riser runs up the wall beside the door. The paint is worn off it at the height of a hand.",
+"orig": "The riser runs up the wall beside the door. The paint is worn off it at the height of a hand.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T352",
+"src": "ring.js:97",
+"t": "She was standing in the ring with her palm flat on the riser, in front of every door on it. Engineers do not touch pipes. They read the board and send for somebody.",
+"orig": "She was standing in the ring with her palm flat on the riser, in front of every door on it. Engineers do not touch pipes. They read the board and send for somebody.",
+"tag": "quiet, intrigued",
+"part": 11
+},
+{
+"id": "T353",
+"src": "ring.js:98",
+"t": "And she had turned her head to say it. She looks at people. Somebody must have told her not to. She cannot have seen the use of it.",
+"orig": "And she had turned her head to say it. She looks at people. Somebody must have told her not to. She cannot have seen the use of it.",
+"tag": "quiet, intrigued",
+"part": 11
+},
+{
+"id": "T354",
+"src": "ring.js:100",
+"t": "It was running a breath short. Four beats and a catch. Four beats and a catch. Seren could have told you the valve by the catch. I could tell you the tier.",
+"orig": "It was running a breath short. Four beats and a catch. Four beats and a catch. Seren could have told you the valve by the catch. I could tell you the tier.",
+"tag": "quiet, expert, then aching",
+"part": 11
+},
+{
+"id": "T355",
+"src": "ring.js:100",
+"t": "She was not looking at the pipe any more. She was looking at my palm, and I put the glove back on it too slowly.",
+"orig": "She was not looking at the pipe any more. She was looking at my palm, and I put the glove back on it too slowly.",
+"tag": "quiet, caught",
+"part": 11
+},
+{
+"id": "T356",
+"src": "ring.js:101",
+"t": "She kept her hand where it was. Walking away from that pipe was harder than walking past the bell.",
+"orig": "She kept her hand where it was. Walking away from that pipe was harder than walking past the bell.",
+"tag": "quiet, longing",
+"part": 11
+},
+{
+"id": "T357",
+"src": "ring.js:103",
+"t": "DRAY, K. No lamp. She is on the Array board until the manifold is mended, and the manifold is not going to be mended.",
+"orig": "DRAY, K. No lamp. She is on the Array board until the manifold is mended, and the manifold is not going to be mended.",
+"tag": "quiet, grim",
+"part": 11
+},
+{
+"id": "T358",
+"src": "ring.js:108",
+"t": "A hand wide, ochre, and repainted every rest day by the people who have to walk it. It runs from the service stair to every lamp and every door, and nowhere else.",
+"orig": "A hand wide, ochre, and repainted every rest day by the people who have to walk it. It runs from the service stair to every lamp and every door, and nowhere else.",
+"tag": "quiet, careful, close",
+"part": 11
+},
+{
+"id": "T359",
+"src": "ring.js:108",
+"t": "A porter who steps off it loses a day of air. Clerks are taught not to see it. I see nothing else.",
+"orig": "A porter who steps off it loses a day of air. Clerks are taught not to see it. I see nothing else.",
+"tag": "quiet, intense",
+"part": 12
+},
+{
+"id": "T360",
+"src": "ring.js:109",
+"t": "He has stepped off his line to let me by. I had not asked. I had not even slowed.",
+"orig": "He has stepped off his line to let me by. I had not asked. I had not even slowed.",
+"tag": "quiet, uneasy",
+"part": 12
+},
+{
+"id": "T361",
+"src": "ring.js:110",
+"t": "He is looking at the floor a pace in front of my boots. That is where the service looks. Below, a man who would not meet your eye was a man about to rob you.",
+"orig": "He is looking at the floor a pace in front of my boots. That is where the service looks. Below, a man who would not meet your eye was a man about to rob you.",
+"tag": "quiet, uneasy",
+"part": 12
+},
+{
+"id": "T362",
+"src": "ring.js:112",
+"t": "His eyes came up before he could stop them. Then they went along the ring, to see who had heard me. I had cost him that. I walked on.",
+"orig": "His eyes came up before he could stop them. Then they went along the ring, to see who had heard me. I had cost him that. I walked on.",
+"tag": "quiet, guilt",
+"part": 12
+},
+{
+"id": "T363",
+"src": "ring.js:113",
+"t": "I walked through the space he had made as if it had always been there. It is the hardest thing I do in a day. Behind me I heard him step back onto the paint.",
+"orig": "I walked through the space he had made as if it had always been there. It is the hardest thing I do in a day. Behind me I heard him step back onto the paint.",
+"tag": "quiet, effort",
+"part": 12
+},
+{
+"id": "T364",
+"src": "ring.js:114",
+"t": "He is back on the paint, with his eyes where they belong. I have done enough to him for one night.",
+"orig": "He is back on the paint, with his eyes where they belong. I have done enough to him for one night.",
+"tag": "quiet, careful, close",
+"part": 12
+},
+{
+"id": "T365",
+"src": "ring.js:116",
+"t": "He does not step off the line for me. The one who did is gone from this ring. Somebody saw a porter leave the paint for a clerk who had not asked, and wrote it down.",
+"orig": "He does not step off the line for me. The one who did is gone from this ring. Somebody saw a porter leave the paint for a clerk who had not asked, and wrote it down.",
+"tag": "quiet, cold dread",
+"part": 12
+},
+{
+"id": "T366",
+"src": "ring.js:118",
+"t": "He knew. He said it to the floor, quickly, and his hand closed. A clerk does not notice which porter. I had just told him that I count them.",
+"orig": "He knew. He said it to the floor, quickly, and his hand closed. A clerk does not notice which porter. I had just told him that I count them.",
+"tag": "quiet, guilt",
+"part": 12
+},
+{
+"id": "T367",
+"src": "ring.js:119",
+"t": "I walked on. I looked him up the same night, in the Count. He is breathing. They have moved him to the kitchens, and docked him the day.",
+"orig": "I walked on. I looked him up the same night, in the Count. He is breathing. They have moved him to the kitchens, and docked him the day.",
+"tag": "quiet, grim",
+"part": 12
+},
+{
+"id": "T368",
+"src": "ring.js:120",
+"t": "He keeps to the paint. He has learned it from what happened to the last man. So have I.",
+"orig": "He keeps to the paint. He has learned it from what happened to the last man. So have I.",
+"tag": "quiet, bitter",
+"part": 12
+},
+{
+"id": "T369",
+"src": "ring.js:122",
+"t": "He went down before I reached him. No bell had rung.",
+"orig": "He went down before I reached him. No bell had rung.",
+"tag": "quiet, a chill",
+"part": 12
+},
+{
+"id": "T370",
+"src": "ring.js:123",
+"t": "They kneel when a bell rings. One for a clerk. Two for a House. For the High Auditor nobody rings anything. People simply know.",
+"orig": "They kneel when a bell rings. One for a clerk. Two for a House. For the High Auditor nobody rings anything. People simply know.",
+"tag": "quiet, careful, close",
+"part": 12
+},
+{
+"id": "T371",
+"src": "ring.js:124",
+"t": "He was not kneeling to a clerk. Somebody above me had looked at me, and the service had felt it come down the stair like a draught.",
+"orig": "He was not kneeling to a clerk. Somebody above me had looked at me, and the service had felt it come down the stair like a draught.",
+"tag": "quiet, dread",
+"part": 12
+},
+{
+"id": "T372",
+"src": "ring.js:126",
+"t": "I walked past him. I did not look down. I have been on that paint, and I know how long a pair of boots takes to go by.",
+"orig": "I walked past him. I did not look down. I have been on that paint, and I know how long a pair of boots takes to go by.",
+"tag": "quiet, ashamed",
+"part": 12
+},
+{
+"id": "T373",
+"src": "ring.js:127",
+"t": "It was true. That was the worst of it.",
+"orig": "It was true. That was the worst of it.",
+"tag": "very quiet",
+"part": 12
+},
+{
+"id": "T374",
+"src": "ring.js:128",
+"t": "He has not got up. I do not think he will until I am behind a door.",
+"orig": "He has not got up. I do not think he will until I am behind a door.",
+"tag": "quiet, careful, close",
+"part": 12
+},
+{
+"id": "T375",
+"src": "ring.js:132",
+"t": "ALDANE, M. SECOND CLERK. Her lamp is lit under the door. She is checking somebody's columns. I know whose.",
+"orig": "ALDANE, M. SECOND CLERK. Her lamp is lit under the door. She is checking somebody's columns. I know whose.",
+"tag": "quiet, careful, close",
+"part": 12
+},
+{
+"id": "T376",
+"src": "ring.js:132",
+"t": "She has not found a wrong one yet. It is the only thing on this ring I am proud of, and it is done under a dead boy's name.",
+"orig": "She has not found a wrong one yet. It is the only thing on this ring I am proud of, and it is done under a dead boy's name.",
+"tag": "quiet, sad pride",
+"part": 12
+},
+{
+"id": "T377",
+"src": "ring.js:133",
+"t": "ALDANE, M. Her lamp is out. It has never been out.",
+"orig": "ALDANE, M. Her lamp is out. It has never been out.",
+"tag": "quiet, alarm",
+"part": 12
+},
+{
+"id": "T378",
+"src": "ring.js:136",
+"t": "SORREL, E. CLERK OF THE COUNT. Somebody has pushed a slip under the door. One word, in a clerk's hand. NOTED.",
+"orig": "SORREL, E. CLERK OF THE COUNT. Somebody has pushed a slip under the door. One word, in a clerk's hand. NOTED.",
+"tag": "quiet, careful, close",
+"part": 12
+},
+{
+"id": "T379",
+"src": "ring.js:136",
+"t": "I had been noticed. Up here that is the first of three things. I did not know yet what the other two were.",
+"orig": "I had been noticed. Up here that is the first of three things. I did not know yet what the other two were.",
+"tag": "quiet, unease",
+"part": 12
+},
+{
+"id": "T380",
+"src": "ring.js:137",
+"t": "SORREL, E. CLERK OF THE COUNT. A dead boy's name, in gilt.",
+"orig": "SORREL, E. CLERK OF THE COUNT. A dead boy's name, in gilt.",
+"tag": "quiet, bitter",
+"part": 12
+},
+{
+"id": "T381",
+"src": "ring.js:137",
+"t": "Nobody looked at me the whole length of the ring. I have never worked so hard to be given nothing.",
+"orig": "Nobody looked at me the whole length of the ring. I have never worked so hard to be given nothing.",
+"tag": "quiet, exhausted",
+"part": 12
+},
+{
+"id": "T382",
+"src": "ring.js:138",
+"t": "I shut it behind me and stood with my back against it, and took my gloves off, and looked at my hands until they were mine again.",
+"orig": "I shut it behind me and stood with my back against it, and took my gloves off, and looked at my hands until they were mine again.",
+"tag": "very quiet, coming back to himself",
+"part": 12
+},
+{
+"id": "T383",
+"src": "ring.js:139",
+"t": "SORREL, E. The door was not quite shut. I had shut it.",
+"orig": "SORREL, E. The door was not quite shut. I had shut it.",
+"tag": "quiet, alarm",
+"part": 12
+},
+{
+"id": "T384",
+"src": "ring.js:139",
+"t": "Nothing had been taken. On the desk lay my gloves, which I had left in the drawer. Side by side, with the palms up.",
+"orig": "Nothing had been taken. On the desk lay my gloves, which I had left in the drawer. Side by side, with the palms up.",
+"tag": "very quiet, fear",
+"part": 12
+},
+{
+"id": "T385",
+"src": "ring.js:139",
+"t": "She sent for me in the morning.",
+"orig": "She sent for me in the morning.",
+"tag": "flat, dread",
+"part": 12
+},
+{
+"id": "T386",
+"src": "ring.js:145",
+"t": "Behind the kitchens there is a door no clerk uses, and behind the door a line painted across the floor. I had looked at it every morning for a season.",
+"orig": "Behind the kitchens there is a door no clerk uses, and behind the door a line painted across the floor. I had looked at it every morning for a season.",
+"tag": "quiet",
+"part": 12
+},
+{
+"id": "T387",
+"src": "ring.js:145",
+"t": "That night I stepped over it.",
+"orig": "That night I stepped over it.",
+"tag": "quiet, a step taken",
+"part": 12
+},
+{
+"id": "T388",
+"src": "ring.js:147",
+"t": "He had his palm flat on the pipe beside it. He did not know he was doing it. Nobody from Tier Six does.",
+"orig": "He had his palm flat on the pipe beside it. He did not know he was doing it. Nobody from Tier Six does.",
+"tag": "quiet, recognition, warm",
+"part": 12
+},
+{
+"id": "T389",
+"src": "ring.js:149",
+"t": "He did it. The wheel sighed, and came home.",
+"orig": "He did it. The wheel sighed, and came home.",
+"tag": "quiet, satisfied",
+"part": 12
+},
+{
+"id": "T390",
+"src": "ring.js:149",
+"t": "He did not look at my collar again. He looked at my hands, in their gloves. Then he went back to his work, and after a moment he said it. Very quietly.",
+"orig": "He did not look at my collar again. He looked at my hands, in their gloves. Then he went back to his work, and after a moment he said it. Very quietly.",
+"tag": "quiet, careful, close",
+"part": 13
+},
+{
+"id": "T391",
+"src": "ring.js:150",
+"t": "I said nothing. I stood and watched a man fight a wheel I could have closed with two fingers, and I kept my hands behind my back.",
+"orig": "I said nothing. I stood and watched a man fight a wheel I could have closed with two fingers, and I kept my hands behind my back.",
+"tag": "quiet, longing",
+"part": 13
+},
+{
+"id": "T392",
+"src": "ring.js:150",
+"t": "He waited until I had turned away. Then he said it to the pipe. Very quietly.",
+"orig": "He waited until I had turned away. Then he said it to the pipe. Very quietly.",
+"tag": "quiet, careful, close",
+"part": 13
+},
+{
+"id": "T393",
+"src": "ring.js:152",
+"t": "Love. Nobody has called me anything but Clerk and Sorrel for a season. I stood out of the light.",
+"orig": "Love. Nobody has called me anything but Clerk and Sorrel for a season. I stood out of the light.",
+"tag": "quiet, it undoes him",
+"part": 13
+},
+{
+"id": "T394",
+"src": "ring.js:153",
+"t": "He said it to the wick he was cutting. Then he turned his head and looked at me, the way you look at somebody who has spoken. I had not spoken.",
+"orig": "He said it to the wick he was cutting. Then he turned his head and looked at me, the way you look at somebody who has spoken. I had not spoken.",
+"tag": "quiet, unsettled",
+"part": 13
+},
+{
+"id": "T395",
+"src": "ring.js:154",
+"t": "The Spire breathes through valves like anybody. Twelve wheels on this landing, a gauge over each, and on every body the same foundry mark as Bank Seven.",
+"orig": "The Spire breathes through valves like anybody. Twelve wheels on this landing, a gauge over each, and on every body the same foundry mark as Bank Seven.",
+"tag": "quiet, careful, close",
+"part": 13
+},
+{
+"id": "T396",
+"src": "ring.js:154",
+"t": "The Accredited do not know that they have them. Somebody else has always turned them.",
+"orig": "The Accredited do not know that they have them. Somebody else has always turned them.",
+"tag": "quiet, dry",
+"part": 13
+},
+{
+"id": "T397",
+"src": "ring.js:155",
+"t": "Nine hundred steps down the outside of the Spire, with the line down the middle of every one. The wind comes up it. It smells of the kitchens, and under that, a long way under, of hot iron.",
+"orig": "Nine hundred steps down the outside of the Spire, with the line down the middle of every one. The wind comes up it. It smells of the kitchens, and under that, a long way under, of hot iron.",
+"tag": "quiet, homesick",
+"part": 13
+},
+{
+"id": "T398",
+"src": "ring.js:156",
+"t": "There is a line painted on the floor. On one side they call me Clerk.",
+"orig": "There is a line painted on the floor. On one side they call me Clerk.",
+"tag": "quiet, two lives",
+"part": 13
+}
+]
+}
+]

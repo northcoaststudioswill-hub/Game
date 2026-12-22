@@ -1,0 +1,1167 @@
+{
+ "Dorian Aldane": [
+  {
+   "t": "I do not want to.",
+   "src": "PAIRING.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "Please.",
+   "src": "PAIRING.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "Who is this for?",
+   "src": "PAIRING.taunt.2",
+   "shout": true
+  }
+ ],
+ "The Sisters Vey": [
+  {
+   "t": "Eleventh.",
+   "src": "main.js:1123",
+   "shout": false
+  },
+  {
+   "t": "One had heard twelfth. One is almost disappointed.",
+   "src": "main.js:1123",
+   "shout": false
+  },
+  {
+   "t": "He is slow on the left.",
+   "src": "BOSSES.standard.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "I have him.",
+   "src": "BOSSES.standard.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "Together.",
+   "src": "BOSSES.standard.taunt.2",
+   "shout": true
+  },
+  {
+   "t": "Now.",
+   "src": "BOSSES.standard.taunt.3",
+   "shout": true
+  }
+ ],
+ "Petra Lune": [
+  {
+   "t": "Forty on the roll. One keeps the column because nobody else will, and because sooner or later somebody will ask.",
+   "src": "main.js:1127",
+   "shout": false
+  },
+  {
+   "t": "Sorrel. You are the one who walked out of the Pairing with bread in your pack. Aldane's bread.",
+   "src": "main.js:1128",
+   "shout": false
+  },
+  {
+   "t": "No. Nobody could. ...There are forty in this House and a valley full of deer, and not one has ever lit a fire. At home one rings.",
+   "src": "main.js:1128",
+   "shout": false
+  },
+  {
+   "t": "The Assayers will not come down. They hover up there on their boots and write. A House that cannot feed itself is a result, to them. They note it and price it.",
+   "src": "main.js:1128",
+   "shout": false
+  },
+  {
+   "t": "One is watching you do it. One is not too proud to watch.",
+   "src": "main.js:1129",
+   "shout": false
+  },
+  {
+   "t": "You may sit. You may not read over one's shoulder.",
+   "src": "main.js:1258",
+   "shout": false
+  },
+  {
+   "t": "House Violet appears to have a new captain. He is the one bleeding less.",
+   "src": "main.js:1485",
+   "shout": false
+  },
+  {
+   "t": "...It is lit. He has lit it.",
+   "src": "main.js:1554",
+   "shout": false
+  },
+  {
+   "t": "Nobody is cold. It is not... Well. One supposes somebody must be.",
+   "src": "main.js:1557",
+   "shout": false
+  },
+  {
+   "t": "Three nights. Each time they came where the line was thinnest. One set those pickets oneself, and told nobody but the council. That is four people, Sorrel. You are one of them.",
+   "src": "nights.js:155",
+   "shout": false
+  },
+  {
+   "t": "I stood the ford with Merrow from dusk until the second watch. He will say so. One dislikes needing a Teal to say so.",
+   "src": "nights.js:156",
+   "shout": false
+  },
+  {
+   "t": "Forty of Violet, and nobody has sat down. One has seen that once before: the morning they read the pairings.",
+   "src": "nights.js:199",
+   "shout": false
+  },
+  {
+   "t": "He was on the ford with me, Sorrel. From dusk. One said so.",
+   "src": "nights.js:219",
+   "shout": false
+  },
+  {
+   "t": "One had you down as lost. One had ruled the line and everything.",
+   "src": "nights.js:242",
+   "shout": false
+  },
+  {
+   "t": "Pickets are set. Two on the ford, four on the ridge path. One checked them oneself.",
+   "src": "nights.js:270",
+   "shout": false
+  },
+  {
+   "t": "Forty-six days ago I could not light a fire. I have killed two people since. One notes the order in which one learned things.",
+   "src": "nights.js:271",
+   "shout": false
+  },
+  {
+   "t": "...The fire. One could have stopped there, and been somebody who knew how to make a fire.",
+   "src": "nights.js:273",
+   "shout": false
+  }
+ ],
+ "Oswin Hale": [
+  {
+   "t": "Father finished ninth at his Assay. He has been ninth for thirty years. One is not to finish ninth. That was the whole of the advice.",
+   "src": "main.js:1131",
+   "shout": false
+  },
+  {
+   "t": "You know what this is for? The Assay. My father told me the night before the lift.",
+   "src": "main.js:1132",
+   "shout": false
+  },
+  {
+   "t": "Twelve Houses send their heirs the year they come of age. One wins. The winner is given a post on the Spire. The rest go home and are told for the rest of their time exactly where they finished.",
+   "src": "main.js:1132",
+   "shout": false
+  },
+  {
+   "t": "...One does not ask. Their lines are closed. There is a word for it. Balanced.",
+   "src": "main.js:1132",
+   "shout": false
+  },
+  {
+   "t": "If you get that pump to draw, I shall carry the water myself. Do not tell my mother.",
+   "src": "main.js:1133",
+   "shout": false
+  },
+  {
+   "t": "One had rather hoped nobody would.",
+   "src": "main.js:1257",
+   "shout": false
+  },
+  {
+   "t": "How did you learn that, Sorrel?",
+   "src": "main.js:1554",
+   "shout": false
+  },
+  {
+   "t": "Then I should like to have met them.",
+   "src": "main.js:1556",
+   "shout": false
+  },
+  {
+   "t": "If you are looking at prints, it is not my leg you want. The Vey girl opened the right one, two days ago. I have been dragging the right ever since, and I should be obliged if you did not stare.",
+   "src": "nights.js:163",
+   "shout": false
+  },
+  {
+   "t": "I was on the council when the pickets were set. I know how that sounds. I have known you twenty-five days and it has been the best-fed month of my time. One does not sell that.",
+   "src": "nights.js:164",
+   "shout": false
+  },
+  {
+   "t": "One brought the water up before anybody asked. It seemed the night for it.",
+   "src": "nights.js:201",
+   "shout": false
+  },
+  {
+   "t": "The right, Sorrel. I told you. The right.",
+   "src": "nights.js:223",
+   "shout": false
+  },
+  {
+   "t": "Is that... one is not permitted to touch them. It is the only rule they have.",
+   "src": "nights.js:240",
+   "shout": false
+  },
+  {
+   "t": "Do not look at the leg. The Assayers have a salve. They will bring it down when the Assay is over and not before. It would not be a result otherwise.",
+   "src": "nights.js:276",
+   "shout": false
+  },
+  {
+   "t": "My father finished ninth. If you take the keep tomorrow I shall have finished second, behind a man who lit a fire. He will never recover from it.",
+   "src": "nights.js:277",
+   "shout": false
+  },
+  {
+   "t": "...Noted, Sorrel. That is the word, is it not. I have said it all my time. I do not think I ever meant it before.",
+   "src": "nights.js:278",
+   "shout": false
+  }
+ ],
+ "Corin Ashby": [
+  {
+   "t": "One has counted the lamp oil. Twelve flasks, for forty, for a season. It is only arithmetic, Sorrel, but somebody ought to be doing it.",
+   "src": "main.js:1135",
+   "shout": false
+  },
+  {
+   "t": "Sit, then. Tell one whether twelve is enough.",
+   "src": "main.js:1259",
+   "shout": false
+  },
+  {
+   "t": "Stores are in order. One counts them twice a day. Lamp oil, eleven flasks. Salve, none. Bread, four days. Write it down if you like.",
+   "src": "nights.js:166",
+   "shout": false
+  },
+  {
+   "t": "It will be one of the Teal. It is always the ones who came over. A man who changes his House once has learned how.",
+   "src": "nights.js:167",
+   "shout": false
+  },
+  {
+   "t": "One has the tally here, should it be wanted. Eleven flasks.",
+   "src": "nights.js:203",
+   "shout": false
+  },
+  {
+   "t": "...Nine flasks. You counted. Nobody counts.",
+   "src": "nights.js:213",
+   "shout": false
+  },
+  {
+   "t": "My father owes an Assayer. One does not say which. The debt is struck if Violet finishes below Teal's patron. It is only arithmetic, Sorrel.",
+   "src": "nights.js:214",
+   "shout": false
+  },
+  {
+   "t": "It is only arithmetic.",
+   "src": "BOSSES.lamp.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "You would have done the same.",
+   "src": "BOSSES.lamp.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "My father owes them.",
+   "src": "BOSSES.lamp.taunt.2",
+   "shout": true
+  }
+ ],
+ "Cadets of House Violet": [
+  {
+   "t": "They took the losers out by the other door. One watched for it to open again. It has not opened again.",
+   "src": "main.js:1137",
+   "shout": false
+  },
+  {
+   "t": "One was told there would be servants. One was told a great many things. One was told the Assay is where a House learns what its heir is worth.",
+   "src": "main.js:1138",
+   "shout": false
+  },
+  {
+   "t": "It is where the heir learns what the House is worth. Mine sent one cloak. It has the crest on it.",
+   "src": "main.js:1138",
+   "shout": false
+  },
+  {
+   "t": "Is it true that below the rock they burn their dead? One heard it from a porter. One did not believe it.",
+   "src": "nights.js:205",
+   "shout": false
+  }
+ ],
+ "Cassel Thorne": [
+  {
+   "t": "That is the captain's wood. One was elected captain on the lift. By acclaim.",
+   "src": "main.js:1140",
+   "shout": false
+  },
+  {
+   "t": "One is keeping it dry until one has decided what it is for.",
+   "src": "main.js:1140",
+   "shout": false
+  },
+  {
+   "t": "...Where does one put the pickets, Sorrel.",
+   "src": "main.js:1140",
+   "shout": false
+  },
+  {
+   "t": "Hands off, Sorrel. A minor House does not help itself. One was elected captain. One will say when there is to be a fire.",
+   "src": "main.js:1460",
+   "shout": false
+  },
+  {
+   "t": "...Blades down. The Assayers mark a drawn blade inside one's own camp. I shall do this the other way.",
+   "src": "main.js:1460",
+   "shout": false
+  }
+ ],
+ "Captain Vant": [
+  {
+   "t": "Who trained you?",
+   "src": "TEXT.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "You fight like a miner!",
+   "src": "TEXT.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "Yield, boy!",
+   "src": "TEXT.taunt.2",
+   "shout": true
+  }
+ ],
+ "Kestrel Dray": [
+  {
+   "t": "Do not turn round.",
+   "src": "nights.js:45",
+   "shout": false
+  },
+  {
+   "t": "One is not supposed to be here either. Junior on the Array board. They give the stack to whoever is newest, while the heirs are playing.",
+   "src": "nights.js:47",
+   "shout": false
+  },
+  {
+   "t": "You put your hand on the pipe first. Before the wheel. I have only ever seen one person do that.",
+   "src": "nights.js:48",
+   "shout": false
+  },
+  {
+   "t": "He was a technician from below. He fell in a furnace, they said. ...Forgive me. One does not say that. One does not say any of this.",
+   "src": "nights.js:50",
+   "shout": false
+  },
+  {
+   "t": "If you close that valve their lamps go out for an hour. I ought to call an Assayer. I find I should like to see whether it works.",
+   "src": "nights.js:52",
+   "shout": false
+  },
+  {
+   "t": "...Two. It held. How did you know it would hold?",
+   "src": "nights.js:54",
+   "shout": false
+  },
+  {
+   "t": "Granted. One is very good at seeing nothing. It is most of the training.",
+   "src": "nights.js:55",
+   "shout": false
+  },
+  {
+   "t": "Go on. One saw nothing. One is watching a gauge.",
+   "src": "nights.js:87",
+   "shout": false
+  },
+  {
+   "t": "Sorrel. Come and put a hand on this. Tell me one is not imagining it.",
+   "src": "ring.js:96",
+   "shout": false
+  },
+  {
+   "t": "...Yes. That is what one thought. You did not look at the board.",
+   "src": "ring.js:100",
+   "shout": false
+  },
+  {
+   "t": "The board says it is well. The board has said so for a year. Noted, Sorrel.",
+   "src": "ring.js:101",
+   "shout": false
+  },
+  {
+   "t": "Four beats and a catch. One is not imagining it.",
+   "src": "ring.js:102",
+   "shout": false
+  }
+ ],
+ "Cadets of House Teal": [
+  {
+   "t": "Hold. Who is that?",
+   "src": "nights.js:85 caught",
+   "shout": true
+  },
+  {
+   "t": "Violet! On the island!",
+   "src": "nights.js:85 caught",
+   "shout": true
+  },
+  {
+   "t": "There. By the water.",
+   "src": "nights.js:85 caught",
+   "shout": true
+  },
+  {
+   "t": "You are on Teal's side of the fire, Violet.",
+   "src": "nights.js:238",
+   "shout": false
+  },
+  {
+   "t": "You are wondering why thirty of Teal sleep under a Violet standard. One's House was bought before the first day. Three standards credited. The captain said so, to hearten one.",
+   "src": "nights.js:281",
+   "shout": false
+  },
+  {
+   "t": "One found one did not want to win something already paid for. Yours was only hungry. Hungry is at least one's own.",
+   "src": "nights.js:282",
+   "shout": false
+  }
+ ],
+ "Merrow": [
+  {
+   "t": "You will want it to be one of the Teal. Thirty of them asleep under a Violet standard. Who else? One would think it too.",
+   "src": "nights.js:159",
+   "shout": false
+  },
+  {
+   "t": "I stood the ford with Lune from dusk to the second watch. Ask her. Then ask yourself who gains if Violet turns on its Teal three weeks before the keep.",
+   "src": "nights.js:160",
+   "shout": false
+  },
+  {
+   "t": "Thirty of Teal at the edge of your light, Sorrel. Notice that nobody has asked us to come nearer.",
+   "src": "nights.js:204",
+   "shout": false
+  },
+  {
+   "t": "There it is. One wondered how long a Violet standard would stay kind.",
+   "src": "nights.js:218",
+   "shout": false
+  }
+ ],
+ "Wardens": [
+  {
+   "t": "A cadet. On the dais.",
+   "src": "nights.js:138 caught",
+   "shout": true
+  },
+  {
+   "t": "You. Back to your house.",
+   "src": "nights.js:138 caught",
+   "shout": true
+  },
+  {
+   "t": "Noted.",
+   "src": "nights.js:138 caught",
+   "shout": true
+  },
+  {
+   "t": "Hang it and step back.",
+   "src": "recall.js:730",
+   "shout": false
+  },
+  {
+   "t": "Tier Six, Crew Three. All seats in. Balanced.",
+   "src": "recall.js:749",
+   "shout": false
+  }
+ ],
+ "Halden Voss": [
+  {
+   "t": "I grade you, boy.",
+   "src": "BOSSES.assayer.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "You will be unmade for this.",
+   "src": "BOSSES.assayer.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "What are you?",
+   "src": "BOSSES.assayer.taunt.2",
+   "shout": true
+  },
+  {
+   "t": "There is no column for this.",
+   "src": "BOSSES.assayer.ground.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "You will be struck from every book.",
+   "src": "BOSSES.assayer.ground.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "I am an Assayer.",
+   "src": "BOSSES.assayer.ground.taunt.2",
+   "shout": true
+  }
+ ],
+ "Lucan Aurel": [
+  {
+   "t": "I asked for the truce. The Assayers are annoyed. They cannot grade a conversation.",
+   "src": "nights.js:286",
+   "shout": false
+  },
+  {
+   "t": "Tomorrow I hold the keep and you come up the ridge, and my mother watches. I should like, once, to have spoken to you where it does not count.",
+   "src": "nights.js:287",
+   "shout": false
+  },
+  {
+   "t": "You fight as if you hate the ground you are standing on. Nobody taught one that. Where does one learn it?",
+   "src": "nights.js:288",
+   "shout": false
+  },
+  {
+   "t": "...I do not understand that.",
+   "src": "nights.js:290",
+   "shout": false
+  },
+  {
+   "t": "I should like to. I think that is the difference between you and me, and I think it is not to my credit.",
+   "src": "nights.js:291",
+   "shout": false
+  },
+  {
+   "t": "Mine told me the first cut is a question and the second is the answer. Yours seems to have skipped the question.",
+   "src": "nights.js:293",
+   "shout": false
+  },
+  {
+   "t": "She says I am kind. She says it the way one reports a fault in a casting. Until the morning, Sorrel.",
+   "src": "nights.js:295",
+   "shout": false
+  },
+  {
+   "t": "You are angry at someone.",
+   "src": "BOSSES.keep.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "Mother would like you.",
+   "src": "BOSSES.keep.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "What are you?",
+   "src": "BOSSES.keep.taunt.2",
+   "shout": true
+  },
+  {
+   "t": "Who was she?",
+   "src": "BOSSES.keep.taunt.3",
+   "shout": true
+  }
+ ],
+ "The Auditor's Blade": [
+  {
+   "t": "You were not raised to this.",
+   "src": "BOSSES.pinning.taunt.0",
+   "shout": true
+  },
+  {
+   "t": "I can smell the effort.",
+   "src": "BOSSES.pinning.taunt.1",
+   "shout": true
+  },
+  {
+   "t": "Who taught you that?",
+   "src": "BOSSES.pinning.taunt.2",
+   "shout": true
+  }
+ ],
+ "A clerk of the fourth ring": [
+  {
+   "t": "Sorrel. One hears the Count has a new hand. One hears the hand is quick.",
+   "src": "ring.js:48",
+   "shout": false
+  },
+  {
+   "t": "...Is something the matter with one's collar, Sorrel?",
+   "src": "ring.js:51",
+   "shout": false
+  },
+  {
+   "t": "Noted.",
+   "src": "ring.js:52",
+   "shout": false
+  },
+  {
+   "t": "Noted, Sorrel.",
+   "src": "ring.js:53",
+   "shout": false
+  },
+  {
+   "t": "Sorrel. One hears Tier Four is to be balanced. One hears it will be your pen.",
+   "src": "ring.js:55",
+   "shout": false
+  },
+  {
+   "t": "Eleven hundred lines, Sorrel. One says lines.",
+   "src": "ring.js:57",
+   "shout": false
+  },
+  {
+   "t": "No. One never has, until it is on the desk.",
+   "src": "ring.js:58",
+   "shout": false
+  },
+  {
+   "t": "One says lines, Sorrel.",
+   "src": "ring.js:59",
+   "shout": false
+  },
+  {
+   "t": "Sorrel.",
+   "src": "ring.js:61",
+   "shout": false
+  },
+  {
+   "t": "...Noted.",
+   "src": "ring.js:64",
+   "shout": false
+  },
+  {
+   "t": "One hears nothing, Sorrel. One is on the fourth ring.",
+   "src": "ring.js:65",
+   "shout": false
+  }
+ ],
+ "Sable": [
+  {
+   "t": "Chard, kale, and a thing the kitchens call sorrel. I thought you'd want that one.",
+   "src": "ring.js:70",
+   "shout": false
+  },
+  {
+   "t": "Clerk will want it wrapped.",
+   "src": "ring.js:74",
+   "shout": false
+  },
+  {
+   "t": "Noted, Clerk.",
+   "src": "ring.js:75",
+   "shout": false
+  },
+  {
+   "t": "That's the lot, Clerk. Unless you're buying the crate.",
+   "src": "ring.js:76",
+   "shout": false
+  },
+  {
+   "t": "Thin tonight. Tier Four's crates didn't come up. Don't ask me why. I only read the chalk.",
+   "src": "ring.js:78",
+   "shout": false
+  },
+  {
+   "t": "Clerk will want the kale, then.",
+   "src": "ring.js:81",
+   "shout": false
+  },
+  {
+   "t": "Noted.",
+   "src": "ring.js:82",
+   "shout": false
+  },
+  {
+   "t": "Come back when there are crates, Clerk.",
+   "src": "ring.js:83",
+   "shout": false
+  },
+  {
+   "t": "Don't buy tonight. Two men have been reading my slate since first bell, and they aren't hungry.",
+   "src": "ring.js:85",
+   "shout": false
+  },
+  {
+   "t": "Nothing fit for a clerk, Clerk. Come back when the crates are in.",
+   "src": "ring.js:87",
+   "shout": false
+  },
+  {
+   "t": "I know where the stair is.",
+   "src": "ring.js:90",
+   "shout": false
+  }
+ ],
+ "A porter": [
+  {
+   "t": "...Clerk.",
+   "src": "ring.js:112",
+   "shout": false
+  },
+  {
+   "t": "Don't know any other, Clerk.",
+   "src": "ring.js:118",
+   "shout": false
+  },
+  {
+   "t": "Nobody, Clerk.",
+   "src": "ring.js:127",
+   "shout": false
+  }
+ ],
+ "A valve hand": [
+  {
+   "t": "Seat's lifting on this one. Has been since first bell. They've sent for an engineer.",
+   "src": "ring.js:146",
+   "shout": false
+  },
+  {
+   "t": "...Who taught you that, Clerk?",
+   "src": "ring.js:149",
+   "shout": false
+  },
+  {
+   "t": "Aye. She would have been.",
+   "src": "ring.js:149",
+   "shout": false
+  },
+  {
+   "t": "Brennick.",
+   "src": "ring.js:149",
+   "shout": false
+  },
+  {
+   "t": "Don't trouble yourself, Clerk. It's only a valve.",
+   "src": "ring.js:150",
+   "shout": false
+  },
+  {
+   "t": "Mind how you go. The line's wet.",
+   "src": "ring.js:151",
+   "shout": false
+  }
+ ],
+ "A woman with plates": [
+  {
+   "t": "Don't stand in the light, love. They can see this door from the ring.",
+   "src": "ring.js:152",
+   "shout": false
+  }
+ ],
+ "A lamp trimmer": [
+  {
+   "t": "Crew Three, wasn't it. I trimmed the lamps over Bank Seven nine years before they brought me up.",
+   "src": "ring.js:153",
+   "shout": false
+  },
+  {
+   "t": "We hummed for her. Up here. They can't hear it through the stone.",
+   "src": "ring.js:153",
+   "shout": false
+  }
+ ],
+ "Seren Holloway": [
+  {
+   "t": "Don't look. It's not finished.",
+   "src": "recall.js:348",
+   "shout": false
+  },
+  {
+   "t": "It's THE sun. The real one. Orin says it's white-gold, and you can't look straight at it, and it never needs a valve.",
+   "src": "recall.js:353",
+   "shout": false
+  },
+  {
+   "t": "...That was disgusting.",
+   "src": "recall.js:355",
+   "shout": false
+  },
+  {
+   "t": "Say it again.",
+   "src": "recall.js:355",
+   "shout": false
+  },
+  {
+   "t": "Greedy. You always want the one you can hold.",
+   "src": "recall.js:356",
+   "shout": false
+  },
+  {
+   "t": "Don't promise me the sky, Kael Brennick. Promise me tomorrow. Tomorrow I can use.",
+   "src": "recall.js:357",
+   "shout": false
+  },
+  {
+   "t": "...That is the worst proposal in the history of Cinderwell.",
+   "src": "recall.js:363",
+   "shout": false
+  },
+  {
+   "t": "Aye. Obviously aye. Put it on me before I come to my senses.",
+   "src": "recall.js:366",
+   "shout": false
+  },
+  {
+   "t": "Hey. Hey, Kael. Look at me. Not at them. At me.",
+   "src": "recall.js:432",
+   "shout": false
+  },
+  {
+   "t": "You were always too much for this place. Too loud, too proud, too much. Good.",
+   "src": "recall.js:434",
+   "shout": false
+  },
+  {
+   "t": "Be too much for THEM.",
+   "src": "recall.js:436",
+   "shout": false
+  },
+  {
+   "t": "Balance the bank. And don't you DARE stop breathing.",
+   "src": "recall.js:441",
+   "shout": false
+  },
+  {
+   "t": "Orin. The capped tee under Seven. Where does it go?",
+   "src": "recall.js:651",
+   "shout": false
+  },
+  {
+   "t": "I'm asking.",
+   "src": "recall.js:656",
+   "shout": false
+  },
+  {
+   "t": "Somebody will have to answer for it. Let it be somebody who knew.",
+   "src": "recall.js:685",
+   "shout": false
+  },
+  {
+   "t": "Smart kid.",
+   "src": "recall.js:818",
+   "shout": false
+  },
+  {
+   "t": "It's Authority, Kael. If they so much as see a needle twitch\u2014",
+   "src": "recall.js:836",
+   "shout": false
+  },
+  {
+   "t": "Why you? Why does it always have to be you?",
+   "src": "recall.js:847",
+   "shout": false
+  },
+  {
+   "t": "...Aye. That's the answer I married, you idiot. That exact one.",
+   "src": "recall.js:849",
+   "shout": false
+  },
+  {
+   "t": "Modest, too. Fine. You are. It's infuriating.",
+   "src": "recall.js:850",
+   "shout": false
+  },
+  {
+   "t": "...Careful, Kael. That's how they talk.",
+   "src": "recall.js:851",
+   "shout": false
+  },
+  {
+   "t": "Listen. The audit relay is on the east wall, straight across the bay from the door: the grey box with the red lamp. Cut that first, or the bank logs every turn you make.",
+   "src": "recall.js:853",
+   "shout": false
+  },
+  {
+   "t": "Then Valve Bank Seven, on the north wall. Relay, then bank. Say it back.",
+   "src": "recall.js:854",
+   "shout": false
+  },
+  {
+   "t": "Fine. I'll keep watch. Night Tallyman walks Bay Three every hour with a lantern. If he sees you, you're a thief. If he sees me, I'm lost.",
+   "src": "recall.js:856",
+   "shout": false
+  },
+  {
+   "t": "Then we're newlyweds looking for somewhere private. Try to look embarrassed. Shouldn't be hard.",
+   "src": "recall.js:859",
+   "shout": false
+  },
+  {
+   "t": "Kael. Did it work?",
+   "src": "recall.js:879",
+   "shout": false
+  },
+  {
+   "t": "You're insufferable when you're right.",
+   "src": "recall.js:885",
+   "shout": false
+  },
+  {
+   "t": "Balance it back before the audit. Promise me. Every night until the fever breaks, and then never again.",
+   "src": "recall.js:888",
+   "shout": false
+  },
+  {
+   "t": "I turned the valve. Alone. Every night.",
+   "src": "recall.js:956",
+   "shout": false
+  },
+  {
+   "t": "Seren Holloway. Crew Three. Forty kids are breathing because of me. I'd do it again tonight.",
+   "src": "recall.js:966",
+   "shout": false
+  }
+ ],
+ "Ivo": [
+  {
+   "t": "I'm not crying. The square is dusty. The square is VERY dusty.",
+   "src": "recall.js:377",
+   "shout": false
+  },
+  {
+   "t": "Mine's the one with the bent tip. Don't look at it like that. It cuts.",
+   "src": "recall.js:714",
+   "shout": false
+  }
+ ],
+ "Tavi": [
+  {
+   "t": "I'm looking at her. Somebody has to.",
+   "src": "recall.js:401",
+   "shout": false
+  },
+  {
+   "t": "...Kael? Is it morning? It feels like breathing through a sock.",
+   "src": "recall.js:811",
+   "shout": false
+  },
+  {
+   "t": "Seren's my favorite person.",
+   "src": "recall.js:815",
+   "shout": false
+  }
+ ],
+ "Celestine Aurel": [
+  {
+   "t": "Gratitude, Cinderwell, is not a feeling. It is a practice. One practises.",
+   "src": "recall.js:405",
+   "shout": false
+  },
+  {
+   "t": "Silence.",
+   "src": "recall.js:410",
+   "shout": false
+  },
+  {
+   "t": "Balanced.",
+   "src": "recall.js:475",
+   "shout": false
+  },
+  {
+   "t": "You. The loud one.",
+   "src": "recall.js:480",
+   "shout": false
+  },
+  {
+   "t": "Grief is a luxury item, little soot. You will be invoiced.",
+   "src": "recall.js:481",
+   "shout": false
+  },
+  {
+   "t": "Charming. Invoice him for the cleaning as well.",
+   "src": "recall.js:483",
+   "shout": false
+  },
+  {
+   "t": "...What an unpleasant stare. Do keep it. It suits the d\u00e9cor.",
+   "src": "recall.js:484",
+   "shout": false
+  },
+  {
+   "t": "Everyone does, eventually.",
+   "src": "recall.js:485",
+   "shout": false
+  },
+  {
+   "t": "From below.",
+   "src": "recall.js:485",
+   "shout": false
+  },
+  {
+   "t": "The Cinders. How... warm it is down here. I had been told. One is never quite prepared for the smell.",
+   "src": "recall.js:938",
+   "shout": false
+  },
+  {
+   "t": "For three nights, a line that belongs to the Authority lost eleven percent of its pressure. And for three dawns, someone put it back. Very neatly.",
+   "src": "recall.js:939",
+   "shout": false
+  },
+  {
+   "t": "I confess I admire it. A thief who tidies. It is almost civilized.",
+   "src": "recall.js:941",
+   "shout": false
+  },
+  {
+   "t": "But the account must balance. And an account is not balanced by putting air back. It is balanced by taking something back.",
+   "src": "recall.js:942",
+   "shout": false
+  },
+  {
+   "t": "Oh, look. The soot has a spine.",
+   "src": "recall.js:963",
+   "shout": false
+  },
+  {
+   "t": "Your name, little ember?",
+   "src": "recall.js:964",
+   "shout": false
+  },
+  {
+   "t": "There are always forty children. That is rather the problem with you.",
+   "src": "recall.js:969",
+   "shout": false
+  },
+  {
+   "t": "Seren Holloway of Crew Three. For theft from the Array, you are committed to the Array. Your breath returns to the covenant.",
+   "src": "recall.js:977",
+   "shout": false
+  },
+  {
+   "t": "The heart-furnace, Bay Three, at last bell. Crew Three will attend. Gratitude is best learned up close.",
+   "src": "recall.js:979",
+   "shout": false
+  }
+ ],
+ "Mara": [
+  {
+   "t": "Kael. Kael, son. Get up. She'd want you up.",
+   "src": "recall.js:492",
+   "shout": false
+  },
+  {
+   "t": "Crew Three, by number. Three-oh-one. Three-oh-two.",
+   "src": "recall.js:707",
+   "shout": false
+  },
+  {
+   "t": "Three-oh-seven.",
+   "src": "recall.js:744",
+   "shout": false
+  },
+  {
+   "t": "Don't. Kael. Don't you dare.",
+   "src": "recall.js:950",
+   "shout": false
+  },
+  {
+   "t": "She's already chosen, boy. Don't you make it for nothing.",
+   "src": "recall.js:972",
+   "shout": false
+  }
+ ],
+ "Brand": [
+  {
+   "t": "Take them off.",
+   "src": "recall.js:582",
+   "shout": false
+  },
+  {
+   "t": "Ilse is teaching you to pass. I am teaching you to live. Every heir you meet has been handed a blade since he was six and has never once been hit. You have been hit all your breath. That is the only thing you have that they do not. Take them off and use it.",
+   "src": "recall.js:586",
+   "shout": false
+  },
+  {
+   "t": "I am going to swing at your head. Do not stop it. You cannot. Step into it and let it go past, and be standing behind me when it lands. They call it the Turn. I call it not being where the halberd is.",
+   "src": "recall.js:592",
+   "shout": false
+  },
+  {
+   "t": "I hit a welder from behind once, for humming. He did not turn round. He finished the bar he was on. I have thought about that bar every day since.",
+   "src": "recall.js:612",
+   "shout": false
+  },
+  {
+   "t": "When you get up there, boy, do not let them teach you it was ever a fair fight. It was never a fight. That is what the halberds are for.",
+   "src": "recall.js:614",
+   "shout": false
+  },
+  {
+   "t": "They gave you a ruler. Straight, so that it can be counted. What did you carry below?",
+   "src": "recall.js:767",
+   "shout": false
+  },
+  {
+   "t": "I counted that board for eleven years. I never once asked what the knives were for. Hold the tongs.",
+   "src": "recall.js:775",
+   "shout": false
+  },
+  {
+   "t": "It is still their steel. It will pass any inspection on that Spire. And every time you draw it, you will know which end is yours.",
+   "src": "recall.js:790",
+   "shout": false
+  }
+ ],
+ "Orin": [
+  {
+   "t": "Forty years I've hung my knife on that board. Don't ask me that one, girl.",
+   "src": "recall.js:654",
+   "shout": false
+  },
+  {
+   "t": "The ward. It fed the fever ward, before the Count shut the fans. Open it and forty beds breathe. And the audit shows a bled line with Crew Three's number on it.",
+   "src": "recall.js:658",
+   "shout": false
+  },
+  {
+   "t": "They don't strike a line for that. They strike a crew.",
+   "src": "recall.js:659",
+   "shout": false
+  },
+  {
+   "t": "Forty years I've hung mine on that board. Couldn't tell you what wood it is. Could tell you every number that's gone quiet.",
+   "src": "recall.js:724",
+   "shout": false
+  }
+ ],
+ "Nell": [
+  {
+   "t": "I'll be honest, because you'd know if I wasn't. The fever isn't what kills them. It's the air.",
+   "src": "recall.js:824",
+   "shout": false
+  },
+  {
+   "t": "The Authority cut the clinic to ration pressure a month ago. Forty kids, breathing each other's breath. Tavi's lungs are filling.",
+   "src": "recall.js:825",
+   "shout": false
+  },
+  {
+   "t": "From where? Every cubic meter in Cinderwell is counted. Tier 6 doesn't get one breath more than its ration.",
+   "src": "recall.js:830",
+   "shout": false
+  },
+  {
+   "t": "...I didn't hear any of this. I'll have the ward vents open at second bell.",
+   "src": "recall.js:842",
+   "shout": false
+  }
+ ],
+ "Vale": [
+  {
+   "t": "Kneel for High Auditor Celestine Aurel of the Array Authority.",
+   "src": "recall.js:932",
+   "shout": false
+  },
+  {
+   "t": "The bleed was routed through Valve Bank Seven. Crew Three. Night shift.",
+   "src": "recall.js:943",
+   "shout": false
+  }
+ ]
+}

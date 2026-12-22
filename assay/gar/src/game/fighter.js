@@ -294,7 +294,7 @@ export class Fighter {
   }
 
   footfall(x, z, h) {
-    const depth = this.world.waterDepth(x, z);
+    const depth = this.world.waterDepth(x, z); Fighter.heard?.(depth > 0.02 ? 'wade' : 'turf', x, z, h, this);
     if (depth > 0.02) { if (h > 0.03) this.fx.splash(new THREE.Vector3(x, this.world.height(x, z) + depth, z), 4, 0.45); this.world.water?.splash(x, z, 0.25); }
     else if (h > 0.06 && this.world.riverDist && this.world.riverDist(x, z) - 4.2 < 3) this.fx.dust(new THREE.Vector3(x, this.world.height(x, z) + 0.05, z), 2);
   }

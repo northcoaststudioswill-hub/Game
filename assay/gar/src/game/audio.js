@@ -12,15 +12,30 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 const MOTIF = [[0, 62], [4, 65], [8, 69], [12, 67], [16, 65], [20, 64], [24, 62]];
 const motifAt = (s, off = 0) => { for (const [k, n] of MOTIF) if (k === s) return n + off; return null; };
 
+// the mix, set by measuring (sound/mix-check.mjs): each group's level, what is left of it under a voice, the voices' own level
+const LEVEL = { mus: 0.85, sfx: 1, ambG: 0.6 }, UNDER = { mus: 0.42, sfx: 0.62, ambG: 0.6 }, VOX = 0.75;
+// a track that came out louder than the fight's, turned down to sit under it
+const TRIM = { spire: 0.66, hum: 0.66, memory: 0.78 };
+const ROOM = { hum: 0.2, furnace: 0.3, room: 0.16, square: 0.24, forge: 0.18, river: 0.03, wind: 0.03, fire: 0.03 };
 export const Audio = {
   ctx: null, on: store.get('gar.sound') !== '0', vol: +(store.get('gar.vol') || 0.8),
-  track: null, tname: null, step: 0, next: 0, amb: null, ambName: null,
+  duckEnd: 0, still: 1, track: null, tname: null, step: 0, next: 0, amb: null, ambName: null,
   graph(c) {
-    const out = c.createGain(); out.gain.value = 1.1; out.connect(c.destination);
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.22; comp.connect(out);
-    this.master = c.createGain(); this.master.connect(comp);
+    // two paths, so a loud hit never pushes a voice down: the world (music, effects, the place) through one compressor, the
+    // voices through a gentler one of their own; they meet at the volume, and a limiter keeps the sum clean
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(lim);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.22; comp.connect(this.out);
+    this.master = c.createGain(); this.master.gain.value = 0.8; this.master.connect(comp);
+    const hp = c.createBiquadFilter(), vc = c.createDynamicsCompressor(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.6;
+    vc.threshold.value = -20; vc.knee.value = 12; vc.ratio.value = 3; vc.attack.value = 0.006; vc.release.value = 0.16;
+    const vo = c.createGain(); vo.gain.value = VOX; this.vox = c.createGain(); this.vox.connect(hp); hp.connect(vc); vc.connect(vo); vo.connect(this.out);
+    // the room a voice is said in: a second of dark echo made here, sent to by how hard the place is (ROOM)
+    const n = Math.round(c.sampleRate * 1.3), ir = c.createBuffer(1, n, c.sampleRate), e = ir.getChannelData(0); let y = 0;
+    for (let i = 0; i < n; i++) { const u = i / n; y += ((Math.random() * 2 - 1) - y) * (0.5 - 0.38 * u); e[i] = i < c.sampleRate * 0.012 ? 0 : y * Math.exp(-6 * u); }
+    const cv = c.createConvolver(), rl = c.createGain(); cv.buffer = ir; rl.gain.value = 1; this.echo = c.createGain(); this.echo.connect(cv); cv.connect(rl); rl.connect(this.out);
     this.mus = c.createGain(); this.sfx = c.createGain(); this.ambG = c.createGain();
-    this.mus.gain.value = 0.85; this.sfx.gain.value = 1; this.ambG.gain.value = 0.6;
+    this.mus.gain.value = this.lv('mus'); this.sfx.gain.value = LEVEL.sfx; this.ambG.gain.value = LEVEL.ambG;
     for (const g of [this.mus, this.sfx, this.ambG]) g.connect(this.master);
     // a little room on the music: two short feedback delays, dark
     const d1 = c.createDelay(), fb = c.createGain(), lp = c.createBiquadFilter(), wet = c.createGain();
@@ -41,7 +56,23 @@ export const Audio = {
     } catch { this.ctx = null; }
   },
   get running() { return !!this.ctx && this.ctx.state === 'running'; },
-  apply() { if (this.master) this.master.gain.setTargetAtTime(this.on ? this.vol : 0, this.ctx.currentTime, 0.05); },
+  apply() { if (this.out) this.out.gain.setTargetAtTime(this.on ? this.vol * 1.375 : 0, this.ctx.currentTime, 0.05); },
+  // someone is speaking for d seconds: the music steps back, the place and the blows a little less. It holds a moment after
+  // the last word, so it does not swell up and down between two lines; d = 0 gives it all back
+  duck(d) {
+    if (!this.ctx || !this.mus) return; const t = this.ctx.currentTime;
+    if (!d && !(t < this.duckEnd)) return; this.duckEnd = d ? t + d + 0.6 : 0;
+    for (const k in LEVEL) { const g = this[k].gain, l = this.lv(k); g.cancelScheduledValues(t); if (d) g.setTargetAtTime(l * UNDER[k], t, 0.09); g.setTargetAtTime(l, d ? t + d + 0.6 : t + 0.25, 0.5); }
+  },
+  // where a group sits now: its level, its track's trim, and how still the scene has gone
+  lv(k) { return LEVEL[k] * (k === 'mus' ? (TRIM[this.tname] ?? 1) * this.still : k === 'ambG' ? this.still : 1); },
+  // a scene goes still (the humming stops): the score and the place drop to a share k of themselves until told otherwise
+  quiet(k = 1, over = 0.5) {
+    if (this.still === k) return; this.still = k; if (!this.ctx || !this.mus) return; const t = this.ctx.currentTime, on = t < this.duckEnd, end = this.duckEnd;
+    for (const n of ['mus', 'ambG']) { const g = this[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(this.lv(n) * (on ? UNDER[n] : 1), t, over); if (on) g.setTargetAtTime(this.lv(n), Math.max(end, t + over * 3), 0.5); }
+  },
+  // how much of the place a spoken line picks up
+  roomFor() { return ROOM[this.ambName] ?? 0.04; },
   toggle(v = !this.on) { this.on = v; store.set('gar.sound', v ? '1' : '0'); this.apply(); return v; },
   // ------------------------------------------------------------ voices
   tone(n, t, dur, type = 'triangle', vol = 0.1, dest = this.sfx, slideTo = 0) {
@@ -94,6 +125,21 @@ export const Audio = {
       case 'down': this.noise(t, 0.2, 0.55 * v, 220, 1, 'lowpass'); this.tone(60, t, 0.16, 'sine', 0.3 * v, this.sfx, 34); this.noise(t + 0.12, 0.12, 0.25 * v, 600, 1, 'lowpass'); break;
       case 'dash': this.sweep(t, 0.16, 0.55 * v, 400, 2400, 2.5); break;
       case 'jump': this.noise(t, 0.08, 0.2 * v, 900, 1, 'lowpass'); break;
+      // the memories' own, made here: a boot on stone and on grating, boots dragged over it, the furnace doors, a fan bank
+      // coming up, a hammer on the anvil, hot steel into water, a knife hung on its hook, a relay cut
+      case 'step': this.noise(t, 0.07, 0.34 * v, 240 + Math.random() * 90, 0.8, 'lowpass'); this.noise(t + 0.012, 0.03, 0.05 * v, 1900, 1.2); break;
+      case 'turf': this.noise(t, 0.06, 0.2 * v, 380 + Math.random() * 120, 0.8, 'lowpass'); this.noise(t + 0.01, 0.07, 0.035 * v, 3200, 0.8); break;
+      case 'wade': this.sweep(t, 0.2, 0.2 * v, 520, 1500, 1); this.noise(t + 0.06, 0.16, 0.07 * v, 2600, 0.8); break;
+      case 'laid': this.ring(t, 0.03 * v, 0.35, 1650); this.noise(t, 0.08, 0.3 * v, 340, 0.8, 'lowpass'); this.ring(t + 0.13, 0.012 * v, 0.25, 1700); break;
+      case 'grate': this.noise(t, 0.06, 0.26 * v, 300, 0.8, 'lowpass'); this.ring(t, 0.011 * v, 0.12, 620 + Math.random() * 160); this.noise(t + 0.02, 0.04, 0.05 * v, 2600, 2); break;
+      case 'scrape': for (const [d, l] of [[0, 0.34], [0.55, 0.28], [1.05, 0.42]]) { this.sweep(t + d, l, 0.16 * v, 900, 1700, 2.2); this.sweep(t + d, l, 0.1 * v, 2600, 3600, 3); } break;
+      case 'doors': this.ring(t, 0.07 * v, 0.7, 210); this.sweep(t + 0.05, 1.5, 0.45 * v, 190, 420, 2.5); this.noise(t + 0.3, 3.4, 0.85 * v, 260, 0.6, 'lowpass'); this.sweep(t + 0.25, 2.2, 0.2 * v, 500, 1500, 0.6); break;
+      case 'shut': this.noise(t, 0.5, 0.8 * v, 180, 0.8, 'lowpass'); this.tone(64, t, 0.7, 'sine', 0.55 * v, this.sfx, 30); this.ring(t, 0.06 * v, 1.6, 190); this.ring(t + 0.16, 0.03 * v, 0.9, 340); break;
+      case 'fans': this.sweep(t, 6, 0.2 * v, 130, 620, 1.6); for (const n of [90, 135]) this.tone(n, t, 6, 'triangle', 0.05 * v, this.sfx, n * 2.1); break;
+      case 'hammer': this.ring(t, 0.085 * v, 0.8, 1180 + Math.random() * 60); this.ring(t + 0.19, 0.022 * v, 0.4, 1240); this.noise(t, 0.05, 0.4 * v, 900, 0.8); this.tone(95, t, 0.12, 'sine', 0.3 * v, this.sfx, 50); break;
+      case 'quench': this.noise(t, 2.4, 0.34 * v, 5200, 0.5, 'highpass'); this.noise(t, 1.1, 0.3 * v, 700, 0.6, 'lowpass'); break;
+      case 'hang': this.ring(t, 0.03 * v, 0.5, 2300); this.ring(t + 0.22, 0.012 * v, 0.4, 2350); this.ring(t + 0.5, 0.006 * v, 0.3, 2330); break;
+      case 'relay': this.noise(t, 0.05, 0.4 * v, 1800, 1.2); this.tone(120, t + 0.03, 0.9, 'sawtooth', 0.05 * v, this.sfx, 34); break;
       case 'land': this.noise(t, 0.1, 0.3 * v, 300, 1, 'lowpass'); break;
       case 'hook': this.sweep(t, 0.25, 0.35 * v, 2500, 600, 3); this.ring(t + 0.2, 0.02 * v, 0.2, 3000); break;
       case 'hooked': this.ring(t, 0.05 * v, 0.3, 2100); this.noise(t, 0.1, 0.35 * v, 700, 1, 'lowpass'); break;
@@ -204,7 +250,7 @@ export const Audio = {
     if (!this.ctx) return;
     const c = this.ctx, old = this.amb; if (old) { old.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.4); setTimeout(() => { try { old.s.stop(); } catch {} }, 2500); }
     this.amb = null; if (!name) return;
-    const P = { river: [700, 0.5, 'lowpass', 0.05], hum: [90, 1.2, 'lowpass', 0.07], furnace: [140, 0.9, 'lowpass', 0.12], fire: [1800, 0.5, 'bandpass', 0.03], room: [260, 0.7, 'lowpass', 0.03], wind: [420, 0.4, 'bandpass', 0.04] }[name];
+    const P = { river: [700, 0.5, 'lowpass', 0.05], hum: [90, 1.2, 'lowpass', 0.07], furnace: [140, 0.9, 'lowpass', 0.12], fire: [1800, 0.5, 'bandpass', 0.03], room: [260, 0.7, 'lowpass', 0.03], wind: [420, 0.4, 'bandpass', 0.04], square: [200, 0.6, 'lowpass', 0.05], forge: [1800, 0.5, 'bandpass', 0.03] }[name];
     if (!P) return;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.nb; s.loop = true; f.type = P[2]; f.frequency.value = P[0]; f.Q.value = P[1];
@@ -212,7 +258,7 @@ export const Audio = {
     s.connect(f); f.connect(g); g.connect(this.ambG); s.start();
     const me = this.amb = { s, g, name };
     // the recording of the place, when there is one: the hiss gives way to it as soon as it is loaded
-    const an = 'amb-' + name; if (AMB[an]) this.fetchRec(`sound/amb/${an}.mp3`).then((b) => {
+    const an = 'amb-' + (name === 'forge' ? 'fire' : name); if (AMB[an]) this.fetchRec(`sound/amb/${an}.mp3`).then((b) => {
       if (!b || this.amb !== me) return; const r = c.createBufferSource(), rg = c.createGain(); r.buffer = b; seam(r);
       rg.gain.value = 0.0001; rg.gain.setTargetAtTime(AMB[an], c.currentTime, 1.0); r.connect(rg); rg.connect(this.ambG); r.start(0, Math.random() * b.duration);
       g.gain.setTargetAtTime(0.0001, c.currentTime, 0.8); setTimeout(() => { try { s.stop(); } catch {} }, 4000);
@@ -220,7 +266,7 @@ export const Audio = {
     });
   },
   // ------------------------------------------------------------ music
-  music(name) { if (this.tname === name) return; this.tname = name; this.track = TRACKS[name] || null; this.step = 0; if (this.ctx) this.next = this.ctx.currentTime + 0.4; },
+  music(name) { if (this.tname === name) return; this.tname = name; this.track = TRACKS[name] || null; this.step = 0; if (this.ctx) { const t = this.ctx.currentTime; this.next = t + 0.4; if (!(t < this.duckEnd)) this.mus.gain.setTargetAtTime(this.lv('mus'), t, 0.3); } },
   tick() {
     if (this.running && this.life) {   /* now and then, something alive: somewhere left or right, near or far */
       const now = this.ctx.currentTime, L = this.life;
@@ -248,6 +294,8 @@ const LIFE = {
   wind: { bed: 'grass', every: [3, 8], spots: [['cricket', 0.5], ['bird', 0.4], ['twig', 0.4]] },
   hum: { every: [2.5, 7], spots: [['drip', 0.9], ['tick', 1], ['tick', 1], ['clank', 0.5]] },
   furnace: { every: [1.5, 5], spots: [['steam', 1], ['clank', 0.9], ['drip', 0.8], ['tick', 0.8]] },
+  square: { every: [3, 8], spots: [['drip', 0.7], ['clank', 0.6], ['steam', 0.4], ['tick', 0.5]] },
+  forge: { every: [3, 8], spots: [['tick', 0.8], ['clank', 0.4], ['drip', 0.4]] },
   room: { every: [5, 11], spots: [['drip', 0.6], ['tick', 0.6]] },
 };
 // sounds that are the score's, or counted, and keep their synth voice

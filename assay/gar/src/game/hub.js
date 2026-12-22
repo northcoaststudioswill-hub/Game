@@ -10,6 +10,7 @@
 // grey, a little sun on the lid; the washer came back in it) and Mosi's drawing (Seren with a sun for a head;
 // he could keep it) are canon things; that he keeps them here, the gloves laid palms up, and the blade on the
 // wall are OURS. The room itself, its furniture and his dress are PROVISIONAL: canon does not describe them.
+import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
@@ -342,13 +343,15 @@ export function buildHub(renderer, opts = {}) {
   { const P = []; for (let i = 0; i < 70; i++) P.push(0.5 + (rnd() - 0.5) * 1.6, 0.9 + rnd() * 1.2, 0.5 + (rnd() - 0.5) * 1.4); motes.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); }
   scene.add(motes);
 
+  // boots on the ring's stone, his and whoever walks near him
+  let bootAt = 0; const boot = (h, k) => { const now = performance.now(); if (h < 0.045 || k < 0.05 || now - bootAt < 90) return; bootAt = now; Audio.play('step', k); };
   // ---------------------------------------------------------------- the clerk
   const c = buildCharacter(CLERK, { quality: (opts.quality ?? 1) * 0.56 });   // he is a hand high on the screen: full detail was 300,000 triangles for nothing. Dressed in layers: a little coarser, or the door takes too long to open
   c.root.position.set(0, 0, 0); scene.add(c.root);
   const blob = () => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.016; return b; };
   c.root.add(blob());   // the ring has no shadow light: a soft dark under the feet
   const an = new Animator(c, { scene });
-  an.rig.ground = () => 0;
+  an.rig.ground = () => 0; an.onStep = (sd, x, z, h) => boot(h, 0.75);
   const n = (v) => { const l = Math.hypot(...v); return v.map(x => x / l); };
   // at the slope: one gloved hand flat on the page, the other at the edge of the desk
   const DESK = { ...an.guard,
@@ -534,7 +537,7 @@ export function buildHub(renderer, opts = {}) {
     let q = byWho.get(who); if (q) return q;
     const pc = await buildCharacterAsync(RING_CAST[who], { quality: (opts.quality ?? 1) * 0.56 }, 30);
     scene.add(pc.root); pc.root.visible = false; pc.root.add(blob());
-    const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
+    const pa = new Animator(pc, { scene }); pa.rig.ground = () => 0; pa.onStep = (sd, x, z, h) => { if (pc.root.visible) boot(h, Math.max(0, 0.6 - Math.hypot(x - c.root.position.x, z - c.root.position.z) * 0.07)); }; if (pa.cape) pa.cape.wind?.set(0, 0, 0);
     calm(pa, pc.def); pa.gait = an.gait; pa.altRate = 3.4;
     pc.expr?.ready([pc.def.rest || 'mask']);
     const P = posesFor(pc); OWN[who]?.(P); PROPS[who]?.(pc);

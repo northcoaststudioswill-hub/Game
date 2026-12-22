@@ -313,7 +313,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
   the paste file). A line plays in a voice only when the name over it is theirs (`WHO` in `voice.js`), so a "Noted." from
   Sable never borrows the clerk's. Fight taunts pass the foe's name to `ui.taunt`. Recorded so far: Dorian, the Sisters Vey, Petra, Oswin, Corin, Thorne and the Violet cadets.
 - The clips travel in packs (`voice/packs/`): one for what Kael says, one per part of his thoughts, one per person.
-  `vo/gen_voice.py` writes them with `voice.js`, which slices each clip out of its pack. A published page may hold only
+  `voice/gen/gen_voice.py` writes them with `voice.js`, which slices each clip out of its pack. A published page may hold only
   512 files, so the page carries the packs, not the loose clips (those stay in the repo as the sources).
 - `sound/sfx-wanted.md`: the sound effects worth recording to replace the synth ones, with prompts.
 - Without the `voice/` folder the game runs as before, silently.
@@ -386,6 +386,18 @@ On the Island and the Dais: kick throws a pebble the way he faces, and any lamp 
 | The Ford | Low and modal, hand drums, the tune in the cellos, an unresolved sharp seventh | River |
 
 Effects: the swing of a blade as its trail opens, and the hit by its result (cut, thud, guard, parry ring, guard broken, down), the dash, jump, hook and ram, the heartbeat of a second wind, the ELEVEN count, win and loss, menu moves and page turns, a bell when a memory comes back, and on day three the wheel, the water, the flint, the breath and the fire catching. Browsers start sound only after a key, click or tap; **M** or **Sound** on the pause card mutes it (kept in `localStorage`, `gar.sound`).
+
+### The mix
+- **Voices.** Every recorded line has its own gain (`voice/gen/levels.py` measures all 683 and writes `levels.json`; run it and
+  then `voice/gen/gen_voice.py` after adding clips). The cast was up to 10 dB apart; they now sit within a few dB, and a line that
+  was quieter or louder than the rest of that person's keeps about a third of the difference, so a whisper is still a whisper.
+- **Two paths.** Music, effects and the place go through one compressor, voices through their own, so a loud hit does not push a
+  voice down. A limiter holds the sum. A line said aloud picks up a little of the room it is said in; a thought does not.
+- **Under a voice** the music drops to 42%, the place to 60%, effects to 62%, and it holds a moment so it does not pump between
+  lines. The Spire's and the memories' music is turned down to sit level with the fight's.
+- **The memories** have their own sounds, made in code and called on the word they belong to (`snd()` in `recall.js`): boots, the
+  furnace doors, the halberd, Brand's hammer, the quench, knives on their hooks. `Audio.quiet()` lets a scene go still.
+- `node sound/mix-check.mjs <server> voices|world|scene` measures it all.
 
 ## URL flags
 

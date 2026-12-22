@@ -158,7 +158,7 @@ export class Animator {
       const px = F.p[0] * sc, pz = F.p[2] * sc;
       const wx = pos.x + px * c + pz * s, wz = pos.z - px * s + pz * c, wyaw = yaw + (F.yaw || 0) * D2R;
       const air = F.p[1] > 0.125;
-      if (air || !f.set || pw <= 0.001) { f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; f.sx = null; continue; }
+      if (air || !f.set || pw <= 0.001) { if (!air && this.gait && f.up && this.speed > 0.2) this.onStep?.(sd, wx, wz, 0.06); f.up = air;   /* a gait that lifts its own feet (the ring): the boot coming down */ f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; f.sx = null; continue; }
       let lift = 0, tip = 0;
       if (f.step) {
         const st = f.step; st.u = Math.min(1, st.u + dt / st.dur);
