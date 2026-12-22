@@ -16,10 +16,10 @@
    toe drag, DEKE with TURBO held = spin, hold DEKE = lacrosse.
    ===================================================================== */
 const MV={
- deke:{n:'DEKE',dur:.34,ev:.55},
- toe:{n:'TOE DRAG',dur:.42,ev:.45,poke:1,cd:.9,st:7},
- btl:{n:'BETWEEN THE LEGS',dur:.38,ev:.7,poke:1,cd:1.1,st:9},
- spin:{n:'SPIN-O-RAMA',dur:.56,ev:.85,poke:1,cd:1.5,st:14},
+ deke:{n:'DEKE',dur:.44,ev:.55},
+ toe:{n:'TOE DRAG',dur:.6,ev:.45,poke:1,cd:.9,st:7},
+ btl:{n:'BETWEEN THE LEGS',dur:.52,ev:.7,poke:1,cd:1.1,st:9},
+ spin:{n:'SPIN-O-RAMA',dur:.68,ev:.85,poke:1,cd:1.5,st:14},
  lax:{n:'LACROSSE',dur:.3,ev:0,cd:1.6,st:6}};
 const MVC=['','toe','btl','spin','lax'];
 const LAXT=1.6;
@@ -30,10 +30,8 @@ function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)retur
  if(dbl)side=-(p.dk||1);p.dbl=dbl;
  side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
  p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
- const px=f[1],pz=-f[0];
- if(k==='toe'){p.vx=p.vx*.82-px*side*46;p.vz=p.vz*.82-pz*side*46}
- else if(k==='btl'){p.vx+=px*side*30;p.vz+=pz*side*30}
- else if(k==='spin'){p.vx=p.vx*.92+px*side*40;p.vz=p.vz*.92+pz*side*40}
+ /* v0.76 no shove at the start: the body goes over with the puck, through the move (moveShift) */
+ p.mvFree=0;if(k==='toe'){p.vx*=.86;p.vz*=.86}else if(k==='spin'){p.vx*=.93;p.vz*=.93}
  mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
  /* the defender in front has to read it */
  beatGuess(p,k==='toe'?-side:side,k==='toe'?(dbl?.1:0):k==='btl'?.06:.1);return true}
@@ -43,19 +41,31 @@ function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
    LAT maps a -1..1 hand position to a lateral spot: the forehand goes 4.6 wider, the backhand crosses all the way
    over to the far side of the body (-4.6), so a dangle swings the puck out of your shadow on both sides. */
 const CL=4.4,LAT=u=>u>=0?CL+u*4.6:CL+u*9;
+/* v0.76 a move is four beats: sell it, plant, bring it across, drive out. u is how far through, 0 to 1 */
+const mvU=p=>clamp(p.t/(MV[p.st]?MV[p.st].dur:1),0,1);
+/* how far the whole man has gone over, in feet of ice, by then: + is the side the move was called to */
+const MSH={deke:u=>-1.2*ss(0,.2,u)+11.5*ss(.2,.85,u),toe:u=>2.6*ss(0,.28,u)-13.5*ss(.3,.92,u),btl:u=>7.5*ss(.1,.8,u),spin:u=>10*ss(.05,.8,u)};
+function moveShift(p,dt){const F=MSH[p.st];if(!F||p.mvFree)return;const D=MV[p.st].dur,a=clamp((p.t-dt)/D,0,1),b=clamp(p.t/D,0,1),k=(F(b)-F(a))*(p.dk||1)*(.8+p.attr.hnd*.0035),f=fwd(p);p.x+=f[1]*k;p.z-=f[0]*k}
+/* the hands are quick, not instant. What the puck is asked to do is walked there, so it never jumps across a body; after a move it stays on the side it finished and drifts back */
+function carryAt(p,dt){const pk=GM.puck,w=carryOff(p);
+ /* a pass into the feet: in off the skate first, then up to the blade */
+ {const kA=GM.t-(p.kickT||-9);if(kA<.32){const k=1-ss(.14,.32,kA);w[0]=w[0]*(1-k)+1.2*k;w[1]=w[1]*(1-k)-1.6*k}}
+ if(MSH[p.st]&&!p.mvFree)p.cs=(p.st==='toe'||p.st==='btl'?-.75:p.st==='deke'?.55:0)*(p.dk||1),p.csT=GM.t;else if(GM.t-(p.csT||-9)>.18)p.cs=(p.cs||0)*(1-Math.min(1,1.7*dt));
+ if(!p.co||pk.coO!==p||p.coT===undefined||GM.t-p.coT>.1){pk.coO=p;const sy=p.yaw+spinYaw(p),s=Math.sin(sy),c=Math.cos(sy),dx=pk.x-p.x,dz=pk.z-p.z;let a=dx*s+dz*c,b=dx*c-dz*s;const l=hyp(a,b);if(l>12){a*=12/l;b*=12/l}p.co=[a,b,Math.min(pk.y||0,4)]}
+ p.coT=GM.t;const r=(78+p.attr.hnd*.55)*dt,o=p.co,dx=w[0]-o[0],dy=w[1]-o[1],l=hyp(dx,dy),k=l>r?r/l:1;o[0]+=dx*k;o[1]+=dy*k;o[2]+=clamp(w[2]-o[2],-40*dt,40*dt);return[o[0],o[1],o[2]]}
 function carryOff(p){const T=p.t,s=p.dk||1;
  switch(p.st){
-  case'toe':{const k=clamp(T/MV.toe.dur,0,1),e=k*k*(3-2*k);return[7-3.4*Math.sin(e*3.14),LAT(s*(1-2*e)),0]}            /* out wide, then pulled back across with the toe */
-  case'btl':{const k=clamp(T/MV.btl.dur,0,1);return[6.8-9*Math.sin(k*3.14),LAT(s*(.6-1.6*k)),0]}                       /* back through the skates and out the other side */
-  case'spin':{const k=clamp(T/MV.spin.dur,0,1);return[5.2-1.4*Math.sin(k*3.14),CL*.8,0]}                                 /* the body turns; the puck stays on the blade */
-  case'deke':{const k=Math.sin(clamp(T/.32,0,1)*3.14);return[6.8,LAT(s*k),0]}
+  case'toe':{const u=mvU(p),a=ss(0,.26,u),e=ss(.3,.7,u),g=ss(.72,1,u);return[8.2+.8*a-6*Math.sin(e*3.14)*(1-g)-1.4*e*(1-g),LAT(s*(1.12*a*(1-e)-.8*e)),0]}            /* offered out wide on the forehand, the toe goes over it and drags it back to the feet and across, then it's pushed ahead */
+  case'btl':{const u=mvU(p),k=ss(.08,.92,u);return[7.4-10*Math.sin(k*3.14),LAT(s*(.7*ss(0,.2,u)-1.5*ss(.25,.85,u))),0]}                       /* back through the skates and out the other side */
+  case'spin':{const k=mvU(p);return[6.4-2.2*Math.sin(k*3.14),CL*(1-.3*Math.sin(k*3.14)),0]}                                 /* the body turns; the puck stays on the blade */
+  case'deke':{const u=mvU(p),q=p.mvFree?0:1;return[7.6-1.8*Math.sin(ss(.2,.7,u)*3.14),LAT(s*(-.4*q*ss(0,.16,u)*(1-ss(.18,.4,u))+1.05*ss(.2-.2*q*0,.55,u)-.45*ss(.7,1,u))),0]}
   case'laxup':{const k=clamp(T/.3,0,1);return[6.8-2.4*k,CL+s*2.2*k-1.6*k,6.4*k]}}
  if(p.lax>0)return[4.4,CL-1.6+(p.dk||1)*2.2,6.4+Math.sin(GM.t*9)*.4];
- if(p.sh&&p.st==='skate'){const a=Math.abs(p.sh);return[7.2-1.2*a*a,LAT(p.sh),0]}   /* the skill stick: the puck where the stick is */
+ if(Math.abs(p.sh||0)>.04&&p.st==='skate'){const a=Math.abs(p.sh);return[7.2-1.2*a*a,LAT(p.sh),0]}   /* the skill stick: the puck where the stick is */
  if(p.reach)return[5.8,LAT(p.reach*1.1),0];
- return[8.2,CL,0]}
+ {const c=p.st==='skate'?p.cs||0:0;return[8.2-.7*Math.abs(c),LAT(c),0]}}
 /* the spin turns the whole skater round; drawn, not simulated */
-function spinYaw(p){if(p.st!=='spin')return 0;const k=clamp(p.t/MV.spin.dur,0,1);return(p.dk||1)*6.283*(k*k*(3-2*k))}
+function spinYaw(p){if(p.st!=='spin')return 0;return(p.dk||1)*6.283*ss(.08,.95,mvU(p))}
 /* poke and stick-lift odds against a carrier */
 function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;if(c.in&&c.in.protect)ch*=.45;      /* protecting the puck (pad A) */
  if(c.lax>0||c.st==='laxup')return-1;

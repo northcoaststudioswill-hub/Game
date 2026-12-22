@@ -452,8 +452,10 @@ function armIK(s,w,T,a,b){const S0=[s*SHX*w,SHY,0];let d=v3.sub(T,S0),L=v3.len(d
  return{S,E,T,reach,pole}}
 /* a point given in the chest's frame, carried out through the pose to the skater's own (unscaled) frame: what drawRig
    does to the chest, without drawing. The stick's grip hangs off this, so it leans and turns with the body */
-function chestToRoot(c,g,kit){let v=_rz(g,c.cz);v=_rx(v,c.cx);v=_ry(v,c.cy-c.pt);v=[v[0],v[1]+2.4,v[2]];v=_ry(v,c.pt);v=[v[0],v[1]+HIP,v[2]];
- v=_rz(v,c.rr);v=_rx(v,c.rp);v=_ry(v,c.tw);return[v[0],v[1]+c.ry*LEGK+(kit?1.2:0),v[2]]}
+/* v0.76 leaning, the skates go out from under him as the hips come over: the man stays centred on where he is instead of tipping off it */
+const leanX=c=>HIP*Math.sin(clamp(c.rr,-.7,.7))*.55;
+function chestToRoot(c,g,kit,edge){let v=_rz(g,c.cz);v=_rx(v,c.cx);v=_ry(v,c.cy-c.pt);v=[v[0],v[1]+2.4,v[2]];v=_ry(v,c.pt);v=[v[0],v[1]+HIP,v[2]];
+ v=_rz(v,c.rr);v=_rx(v,c.rp);if(edge)v=[v[0]+leanX(c),v[1],v[2]];v=_ry(v,c.tw);return[v[0],v[1]+c.ry*LEGK+(kit?1.2:0),v[2]]}
 /* the same for an arm posed by angles: work out where elbow and hand land, and if they're in the body, raise the arm
    out to the side (abduct) until they aren't. Returns the extra abduction */
 const _rx=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]]},_ry=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]+s*v[2],v[1],-s*v[0]+c*v[2]]},_rz=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
@@ -516,8 +518,8 @@ function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};
  mPop()}
 function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
  const rl=THIGH*Math.cos(c.lhx)+SHIN*Math.cos(c.lhx-c.lk),rr=THIGH*Math.cos(c.rhx)+SHIN*Math.cos(c.rhx-c.rk);
- const flat=Math.abs(c.rp)>.75?0:1,gy=(Math.max(rl,rr)-(THIGH+SHIN))*flat;
- mT(0,c.ry*LEGK+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));
+ const flat=Math.abs(c.rp)>.75?0:1,gy=(f.edge?/* v0.76 a skate out to the side doesn't reach as far down, and a man leaning over is lower: sit him so the lower blade is on the ice */lerp(Math.max(rl,rr),Math.max(rl*Math.cos(c.rr-c.lhz),rr*Math.cos(c.rr+c.rhz))+HIP*(1-Math.cos(c.rr)),flat)-(THIGH+SHIN):Math.max(rl,rr)-(THIGH+SHIN))*flat;
+ mT(0,c.ry*LEGK+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));if(f.edge)mT(leanX(c),0,0);
  if(f._flip){mT(0,9,0);mRX(f._flip);mT(0,-9,0)}
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
  mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();

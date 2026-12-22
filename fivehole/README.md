@@ -10,10 +10,20 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.76 — weight: the dekes, the shots and the puck, again
+- **Every deke is four beats now:** sell it the wrong way, plant on the outside skate, bring the puck across with the whole man, drive out. Deke, toe drag, between the legs and spin-o-rama all redone. A toe drag used to carry you about 4 feet sideways; it's 11.
+- **The puck stays where you put it.** After a toe drag or between the legs it used to snap back across your body in a twentieth of a second. It moves at the speed of hands now, always, including a pass gathered in off the skates.
+- **Shots load and drive.** Down on the back leg, coiled; through it onto the front knee; the back skate kicks up behind and you ride it out.
+- **The puck is a disc.** A hard bounce or a bad landing can stand it on its edge: it rolls, curls off line, wobbles faster as it falls, and lies down.
+- **Edges.** Turns drop the hips in and keep the shoulders level. Stops sit right back against it. Snow comes off the skate you push from, and quick hands leave a faint streak.
+- Balance, measured again with more games (computer driving, everything owned, 86 to 129 games a rink): Cage 73%, Dome 70%, Valve Works 52%, First Ice 31%.
+
+Checked on the test rig, stepped by hand and filmed frame by frame, and `q76.js`.
+
 ## v0.75 — two more rinks, and rink stars
 - **THE VALVE WORKS** (opens at IMMORTAL): pipes, furnaces, a valve wheel behind each net. One of four vents rumbles, glows and blows every eight seconds. Be on it and you're shoved off and lose the puck. Off over the Link.
 - **THE FIRST ICE** (opens at FOLKLORE, 16000 Respect): standing stones under the northern lights. Nothing slows down on it, and a stone lights for every goal.
-- **Why:** in simulated games a skater with everything won about 80% at the Cage and the Dome. It's now about 60% at the Valve Works and 34% on the First Ice (computer driving, 45 and 58 games).
+- **Why:** a skater with everything had nothing left that was hard. (The win rates first given here came from too few games. Better ones are under v0.76.)
 - **Rink stars.** Win, win by 3, a hat trick, a shutout, win on LEGEND: five at each of the six rinks. Each pays once, and all five gets you that rink's sweater. 10, 20 and 30 stars get a trail, a goal horn and the Elder's own skates.
 - Two ranks past IMMORTAL: FOLKLORE and OLDER THAN THE POND.
 - After a goal, the two who skate over take a side of the scorer each instead of standing in each other.
