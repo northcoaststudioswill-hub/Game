@@ -3335,6 +3335,21 @@ dl.facts dd { margin: 0; }
     m.curlL = m.curlR = 0.9;
   };
 
+  // ---------- (agent/seashots) heave: on both knees at a boat's side, leaning out and down to take hold of someone in the
+  // water, then rocking back and hauling. o: k (0 leaning out .. 1 rocked back, arms drawn in), reach (0..1 how far out
+  // they lean before the pull), grip (0..1), hl, hr (what the hands hold, points in o.space or the figure's parent)
+  POSE.heave = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = sm(cl(o.k || 0, 0, 1)), r = cl(o.reach == null ? 1 : o.reach, 0, 1), g = cl(o.grip || 0, 0, 1), lean = lerp(lerp(0.2, 1.0, sm(r)), -0.18, k), eff = Math.sin(t * 9) * 0.025 * g * (1 - k);
+    reset(m);
+    n.pelvis.position.y = m.rest.pelvis.y - D.l2 - D.ankle + 0.06; n.pelvis.rotation.set(lean * 0.5 + eff, 0, 0); spineSet(n, lean * 0.55, 0, 0); n.neck.rotation.x = -0.3 * lean; n.head.rotation.x = 0.25 - 0.35 * lean;
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1];
+      n['hip' + S].rotation.set(-lean * 0.5 + 0.05, 0, sg * 0.16); n['knee' + S].rotation.x = 1.7; n['ankle' + S].rotation.x = 0.9;
+      n['shoulder' + S].rotation.set(lerp(-0.2 - 1.1 * r, -0.5, k), 0, sg * 0.18); n['elbow' + S].rotation.x = lerp(-0.25, -1.3, k); });
+    if (g > 0.01 && o.hl && o.hr) layer(m, g, function () { var sp = o.space || m.root.parent;
+      armIK(m, 'L', -1, o.hl[0], o.hl[1], o.hl[2], sp, -0.7, -0.3, -0.6); armIK(m, 'R', 1, o.hr[0], o.hr[1], o.hr[2], sp, 0.7, -0.3, -0.6); });
+    m.curlL = m.curlR = 0.15 + 0.75 * g;
+  };
+
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
   A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
   var BB = null;
