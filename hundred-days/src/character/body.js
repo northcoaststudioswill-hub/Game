@@ -129,7 +129,7 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   const skin = gl ? gl.color : P, mat = gl ? 'leather' : 'porcelain', joint = gl ? 'leather' : 'metal', jc = gl ? skin : MET;
   const W = M.handW, tw = W * 0.40; // palm thickness (along X)
   // palm: narrow at the wrist, broad and thin at the knuckles, padded under the thumb
-  const palm = sphere(1, 18, 14), p = palm.attributes.position;
+  const far = dn(10, 1) < 8, palm = sphere(1, far ? 6 : 14, far ? 5 : 11), p = palm.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const t = (1 - y) / 2, e = (v, q) => Math.sign(v) * Math.pow(Math.abs(v), q), prof = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(y), 5)));
@@ -143,25 +143,25 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   const fl = [0.98, 1.06, 1.0, 0.82], fz = [0.36, 0.12, -0.12, -0.36];
   /** One phalanx: tapered, slightly waisted, fingertip rounded. */
   const bone = (len, r0, r1, tip) => {
-    const n = dn(tip ? 7 : 5, 2), pts = [];
+    const n = far ? (tip ? 2 : 1) : tip ? 5 : 3, pts = [];
     for (let i = 0; i <= n; i++) { const t = i / n, w = lerp(r0, r1, t) * (1 - 0.10 * Math.sin(PI * t)); pts.push(new THREE.Vector2(Math.max(1e-4, w * (tip ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.45) / 0.55), 2.4))) : 1)), -t * len)); }
-    const g = new THREE.LatheGeometry(pts.reverse(), dn(9, 5)); g.scale(0.92, 1, 1.0); return g;
+    const g = new THREE.LatheGeometry(pts.reverse(), far ? 4 : 8); g.scale(0.92, 1, 1.0); return g;
   };
   for (let i = 0; i < 4; i++) {
     const L = M.finger * fl[i], r = W * 0.118 * (i === 3 ? 0.87 : 1);
-    add('hand_' + sd, xf(sphere(r * 1.06, 9, 6), [0, -M.palm, fz[i] * W]), hd, joint, jc);
+    if (!far) add('hand_' + sd, xf(sphere(r * 1.06, 8, 5), [0, -M.palm, fz[i] * W]), hd, joint, jc);
     const segs = [[`f${i}a_${sd}`, L * 0.42, 1, 0.9], [`f${i}b_${sd}`, L * 0.32, 0.9, 0.8], [`f${i}c_${sd}`, L * 0.27, 0.8, 0.62]];
     segs.forEach(([b, len, k0, k1], k) => {
       add('hand_' + sd, bone(len, r * k0, r * k1, k === 2), b, mat, skin);
-      if (k) add('hand_' + sd, xf(sphere(r * k0 * (gl ? 1 : 1.07), 9, 6)), b, joint, jc);
+      if (k && !far) add('hand_' + sd, sphere(r * k0 * (gl ? 1 : 1.07), 8, 4), b, joint, jc);
     });
   }
   const tr = W * 0.142;
-  add('hand_' + sd, sphere(tr * 1.1, 9, 6), 't0_' + sd, joint, jc);
+  add('hand_' + sd, sphere(tr * 1.1, 8, 5), 't0_' + sd, joint, jc);
   add('hand_' + sd, xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
   add('hand_' + sd, bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
   add('hand_' + sd, bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
-  for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, sphere(tr * k * (gl ? 0.97 : 1.08), 9, 6), b + sd, joint, jc);
+  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, sphere(tr * k * (gl ? 0.97 : 1.08), 8, 5), b + sd, joint, jc);
 }
 
 /**

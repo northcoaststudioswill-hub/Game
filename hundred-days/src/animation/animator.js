@@ -161,7 +161,8 @@ export class Animator {
     this.stats = { contacts: 0, worst: 0 };
     this.skirt = new SkirtSim(char);
     this.hangings = new Hangings(char);
-    this.manner = bearing(char.dna);
+    const cape = char.dna.outfit.find((g) => g.type === 'cape');
+    this.manner = cape && (cape.style === 'long' || cape.style === 'poncho') ? 'cloaked' : bearing(char.dna);
     this.cane = char.hasCane ? { pos: new THREE.Vector3(), q: new THREE.Quaternion(), w: 0, ready: false } : null;
     this.extraLimitsOff = false;
     this.manual = null; // manual joint overrides (deg) for extreme-pose tests
@@ -391,8 +392,8 @@ export class Animator {
     out.spine1 = [slouch * 0.4, 0, 0];
     out.spine2 = [slouch * 0.3, 0, 0];
     out.chest = [slouch * 0.2 - breath * 1.3, 0, 0];
-    if (this.manner === 'elder') { out.spine2 = [slouch * 0.3 + 9, 0, 0]; out.chest[0] += 7; }
-    out.neck = [slouch * 0.2 - ps.confidence * 3 * pw - (this.manner === 'elder' ? 5 : 0), 0, 0];
+    if (bearing(d) === 'elder') { out.spine2 = [slouch * 0.3 + 9, 0, 0]; out.chest[0] += 7; }
+    out.neck = [slouch * 0.2 - ps.confidence * 3 * pw - (bearing(d) === 'elder' ? 5 : 0), 0, 0];
     out.head = [(-ps.confidence * 4 + ps.anxiety * 4 + tired * 6) * pw - breath * 0.6, 0, 0];
     const shrug = (ps.anxiety * 4 - ps.confidence * 2 + tired * 3) * pw + breath * 1.4;
     out.clav_L = [0, 0, shrug]; out.clav_R = [0, 0, -shrug];

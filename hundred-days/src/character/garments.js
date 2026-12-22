@@ -353,10 +353,10 @@ Outfit.prototype.strap = function (F, keys, half, fin, lift, { fold = 0, edge = 
 };
 /** A hanging end of cloth on the hip. */
 Outfit.prototype.fall = function (F, a, y, len, wid, fin, trim, rot = 0) {
-  const S = new Surface((q, h, o) => F.point(q, h, o), null), H = this.H, n = dn(8, 3), m = dn(10, 3), N = V(), p0 = S.at(a, F.hOf(y), V()), nn = S.normal(a, F.hOf(y), N).clone(); nn.y = 0; nn.normalize();
+  const S = new Surface((q, h, o) => F.point(q, h, o), null), H = this.H, n = dn(8, 3), m = dn(10, 3), far = FAR(), N = V(), p0 = S.at(a, F.hOf(y), V()), nn = S.normal(a, F.hOf(y), N).clone(); nn.y = 0; nn.normalize();
   const side = V(nn.z, 0, -nn.x), r = rot * PI / 180;
   this.C.sheet(n, m, (i, j, o) => {
-    const u = lerp(-0.5, 0.5, i / n), t = 1 - j / m, w = wid * lerp(0.35, 1, sstep(0, 0.6, t)), yy = y - len * t, d = Math.max(0, F.fw(Math.max(yy, F.ys[0])) - F.fw(y)) * Math.abs(nn.x) + Math.max(0, F.ff(Math.max(yy, F.ys[0])) - F.ff(y)) * Math.max(0, nn.z);
+    const u = lerp(-0.5, 0.5, i / n), cutAt = far ? 0 : 1, t = cutAt && j <= 2 ? [1, 0.881, 0.879][j] : 1 - j / m, w = wid * lerp(0.35, 1, sstep(0, 0.6, t)), yy = y - len * t, d = Math.max(0, F.fw(Math.max(yy, F.ys[0])) - F.fw(y)) * Math.abs(nn.x) + Math.max(0, F.ff(Math.max(yy, F.ys[0])) - F.ff(y)) * Math.max(0, nn.z);
     o.p.copy(p0).addScaledVector(side, u * w + Math.sin(r) * len * t).addScaledVector(nn, d + (0.008 + 0.0035 * Math.cos(u * 14)) * H); o.p.y = yy;
     const th = Math.atan2(o.p.x, o.p.z); o.w = yy < this.M.Y.hips - 0.012 * H ? this.skirtW(th, yy) : this.spine(yy); o.u = u * w; o.v = yy; o.k = 0.88 + 0.12 * Math.cos(u * 14);
     if (t > 0.88 && trim) o.f = trim;

@@ -61,8 +61,8 @@ const WARDROBE = {
     () => [g('shirt', '#f4efe4', '#d8c48a', { collar: 'high' }), g('waistcoat', '#6e1c33', '#d8b35a', { cut: 'long', stuff: 'silk', pattern: 'dots', alt: '#b98a3c' }), g('jacket', '#1c2340', '#d8b35a', { cut: 'frock', worn: 'open', edge: 'wide', cuffs: 'deep', cuff: '#6e1c33', stuff: 'velvet' }), g('trousers', '#d9d0bd', '#b8a070', { fit: 'breeches' }), g('stockings', '#f0e8d8', '#d8b35a'), g('boots', '#141016', '#d8b35a', { height: 'shoe' }), g('cravat', '#f6f1e6', '#d8b35a'), g('hat', '#1c2340', '#d8b35a', { style: 'top' })],
   ],
   outcast: [
-    () => [g('shirt', '#a39c8e', '#7d776b', { collar: 'band', fit: 'loose' }), g('trousers', '#6b665d', '#4f4b44', { fit: 'loose', patches: 'yes', alt: '#8f897e' }), g('cape', '#8a8478', '#5f5a53', { style: 'poncho', ragged: 'yes', patches: 'yes', alt: '#a8a294' }), g('scarf', '#77726a', '#5f5a53', { style: 'wrap' }), g('wraps', '#b0a896', '#7d776b'), g('boots', '#4a443c', '#6b665d', { height: 'calf', slouch: 'yes', stuff: 'suede' })],
     () => [g('shirt', '#b0a896', '#7d776b', { collar: 'open', fit: 'loose' }), g('trousers', '#5f5a53', '#4f4b44', { fit: 'wide', patches: 'yes', alt: '#8f897e' }), g('jacket', '#7d776b', '#5f5a53', { cut: 'coat', worn: 'open', patches: 'yes', alt: '#a39c8e', alt2: '#5f5a53', stuff: 'wool', buttons: '#6d6a66' }), g('sash', '#a39c8e', '#77726a'), g('wraps', '#b0a896', '#7d776b'), g('boots', '#4a443c', '#6b665d', { height: 'ankle', slouch: 'yes', stuff: 'suede' })],
+    () => [g('shirt', '#a39c8e', '#7d776b', { collar: 'band', fit: 'loose' }), g('trousers', '#6b665d', '#4f4b44', { fit: 'loose', patches: 'yes', alt: '#8f897e' }), g('cape', '#8a8478', '#5f5a53', { style: 'poncho', ragged: 'yes', patches: 'yes', alt: '#a8a294' }), g('scarf', '#77726a', '#5f5a53', { style: 'wrap' }), g('wraps', '#b0a896', '#7d776b'), g('boots', '#4a443c', '#6b665d', { height: 'calf', slouch: 'yes', stuff: 'suede' })],
   ],
 };
 

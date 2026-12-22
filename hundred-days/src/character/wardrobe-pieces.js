@@ -26,9 +26,9 @@ function bodice(O, { gather = 0.0015, drag = 0.0026, waist = 0.02 } = {}) {
   };
 }
 /** Hanging folds of a skirt: n folds, deepening toward the hem. */
-const hang = (O, n, depth, from, to, phase = 0) => (th, h, y) => {
+const hang = (O, n, depth, from, to, phase = 0, out = 0) => (th, h, y) => {
   const k = clamp((from - y) / (from - to), 0, 1);
-  return depth * O.H * Math.pow(k, 0.8) * (Math.sin(th * n + phase + Math.sin(th * 3 + O.seed) * 0.8) * 0.75 + Math.sin(th * n * 0.5 + 1.3 + phase) * 0.35);
+  return depth * O.H * Math.pow(k, 0.8) * (Math.sin(th * n + phase + Math.sin(th * 3 + O.seed) * 0.8) * 0.75 + Math.sin(th * n * 0.5 + 1.3 + phase) * 0.35 + out);
 };
 /** Skirt slices from the hip line down: an A-line with room to stride. */
 function skirtRows(O, F, len, flare, { back = 0, front = 0, n = 2.05 } = {}) {
@@ -261,7 +261,7 @@ export const PIECES = {
       const e = Math.max(gap, 0) + up * (0.86 - Math.max(gap, 0)) + dn_;
       return gap < 0 ? [lerp(gap, e, sstep(0, 0.2, up + dn_)), Math.max(0.0, e)] : [e, e];
     };
-    const folds = hang(O, cut === 'courier' || cut === 'frock' ? 9 : 7, cut === 'courier' ? 0.0105 : 0.0065, Y.waist - 0.01 * H, y0);
+    const folds = hang(O, cut === 'courier' || cut === 'frock' ? 9 : 7, cut === 'courier' ? 0.0105 : 0.0065, Y.waist - 0.01 * H, y0, 0, 0.9);
     const bd = bodice(O, { gather: soft ? 0.002 : 0.0007, drag: 0.003 });
     const T = O.torso({ form: F, fin: f, hem, neck: 0.97, open, lift: gap < 0 ? 0.0022 : 0, skirt: len > 0.05, dense: 1.1, fold: far ? null : (th, h, y) => bd(th, h, y) + (len > 0.1 ? folds(th, h, y) * sstep(0.2, 0.9, Math.abs(th)) : 0) });
     O.lens = gap < 0 ? T : O.lens;
@@ -317,7 +317,7 @@ export const PIECES = {
     const over = O.form.wear(0.008 * H, { shoulder: 0.008 * H, neck: 0.009 * H, loose: 0.55 });
     const F = skirtRows(O, over, len, 0.05, { back: 0.02 }), y0 = Y.hips + 0.004 * H - len * H, hHem = F.hOf(y0);
     const open = isOpen ? (h) => { const e = 0.2 + 0.5 * sstep(-0.6, 1, h) + 0.12 * sstep(-1.5, hHem, h); return [e, e]; } : (h) => { const e = 0.6 * Math.pow(sstep(-0.15, 1, h), 1.2); return [e - 0.05, e]; };
-    const folds = hang(O, 10, 0.007, Y.chest, y0);
+    const folds = hang(O, 10, 0.007, Y.chest, y0, 0, 0.8);
     const yoke = 0.52; // pleats released from the yoke at the back
     const T = O.torso({ form: F, fin: f, hem: hHem, neck: 0.96, open, skirt: true, dense: 1.3, lift: isOpen ? 0 : 0.0025, fold: far ? null : (th, h, y) => folds(th, h, y) + 0.0035 * H * Math.sin(th * 20) * sstep(yoke, yoke - 0.25, h) * sstep(1.7, 2.6, Math.abs(th)) * (1 - sstep(Y.hips, y0, y) * 0.5) });
     O.frontEdges(T, 0.021 * H, t, { to: 0.94, n: 44, lift: 0.0026 });
@@ -336,7 +336,7 @@ export const PIECES = {
   apron(O, it, ctx) {
     const H = O.H, M = O.M, Y = M.Y, f = cloth(it, 'suede'), t = plain(it, 'leather'), far = FAR(), C = O.C;
     const base = O.form.wear(0.0045 * H, { loose: 0.25 }), len = it.length === 'calf' ? 0.32 : 0.235;
-    const F = ctx.has('skirt') ? O.form.wear(0.0045 * H, { at: [[Y.hip - 0.2 * H, 0.012 * H, 0.012 * H, 0, 0.12]] }) : skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
+    const F = ctx.has('skirt') ? O.form.wear(0.0045 * H, { at: [[Y.hip - 0.2 * H, 0.014 * H, 0.014 * H, 0, 0.12], [Y.hips, 0.005 * H, 0.006 * H, 0, 0.05]] }) : skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
     const side = curve([hem, hW - 0.4, hW, hW + 0.35, top + 0.01], [1.2, 1.25, 1.22, 0.72, 0.5]);
     const free = Y.hips - 0.012 * H;
     const S = new Surface((a, h, o) => { F.point(a, h, o); if (!far) o.z += 0.004 * H * Math.sin(a * 6 + O.seed) * sstep(hW, hem, h) + 0.001 * H * wrinkle(a * 0.5, h * 0.08, 0, O.seed); return o; }, (a, h, p) => (p.y < free ? O.skirtW(a, p.y) : O.torsoW(a, h, p.y)));
@@ -406,13 +406,13 @@ export const PIECES = {
     O.thick(['hips'], 0.004);
   },
 
-  sash(O, it) {
+  sash(O, it, ctx) {
     const H = O.H, Y = O.M.Y, f = cloth(it, 'silk'), t = plain(it, 'silk'), F = O.form;
     if (it.style === 'baldric') O.strap(F, [[1.25, F.hOf(Y.hips + 0.01 * H)], [0.55, -0.75], [-0.15, 0.0], [-0.75, 0.5], [-1.45, 0.8], [-2.3, 0.45], [-2.95, -0.4], [2.6 - TAU, -1.1], [1.7 - TAU, F.hOf(Y.hips + 0.015 * H)]], 0.021 * H, f, 0.0075, { fold: 0.0014 * H, edge: t });
     else {
       O.waist(F, Y.waist - 0.022 * H, Y.waist + 0.024 * H, f, { lift: 0.0035, fold: 0.0028 * H, bulge: 0.002 * H });
       // knot and two falls on the left hip
-      const a = 1.0; O.pin(F, a, Y.waist, 0.004 * H, xf(sphere(1, 10, 7), [0, 0, 0], [0, 0, 20], [0.017 * H, 0.013 * H, 0.010 * H]), f);
+      const a = ctx.over && ctx.has('jacket')?.worn === 'open' ? 0.2 : 1.0; O.pin(F, a, Y.waist, 0.004 * H, xf(sphere(1, 10, 7), [0, 0, 0], [0, 0, 20], [0.017 * H, 0.013 * H, 0.010 * H]), f);
       for (const [da, l, r] of [[-0.12, 0.17, 5], [0.12, 0.13, -8]]) O.fall(F, a + da, Y.waist - 0.004 * H, l * H, 0.036 * H, f, t, r);
     }
   },
@@ -447,20 +447,21 @@ export const PIECES = {
     const H = O.H, M = O.M, Y = M.Y, f = cloth(it, 'wool'), t = plain(it, 'silk'), far = FAR(), C = O.C;
     const st = it.style, J = M.shoulderX + O.arm(0)[0];
     // the cloak form clears the arms: it widens from the shoulder line down
-    const bot = { half: Y.waist - 0.02 * H, shawl: Y.spine2 + 0.01 * H, poncho: Y.hips - 0.035 * H, long: Y.knee + 0.08 * H }[st] ?? Y.waist;
+    const bot = { half: Y.waist - 0.02 * H, shawl: Y.spine2 + 0.01 * H, poncho: Y.waist - 0.005 * H, long: Y.knee + 0.08 * H }[st] ?? Y.waist;
     const w0 = J + 0.019 * H, F = Object.assign(new TorsoForm(), O.form.wear(0.008 * H, { loose: 1, shoulder: 0.012 * H, neck: 0.008 * H }));
     F.ys = [bot - 0.02 * H, lerp(bot, F.yA, 0.55), F.yA]; const wide = st === 'long' ? 0.03 : 0.022;
-    F.w = [w0 + wide * H, w0 + wide * 0.6 * H, w0 + 0.004 * H]; F.f = [Math.max(O.form.ff(Y.waist), M.chestD) + 0.035 * H, M.chestD + 0.038 * H, M.chestD + 0.022 * H + M.bust]; F.b = [Math.max(M.pelvisD, M.chestD) + 0.036 * H, M.chestD + 0.034 * H, M.chestD + 0.022 * H]; F.n = [2.1, 2.15, 2.3];
+    F.w = [w0 + wide * H, w0 + wide * 0.6 * H, w0 + 0.004 * H]; F.f = [Math.max(O.form.ff(Y.waist), M.chestD) + 0.035 * H, M.chestD + 0.038 * H, M.chestD + 0.022 * H + M.bust]; F.b = [Math.max(M.pelvisD, M.chestD) + (st === 'long' ? 0.066 : 0.036) * H, M.chestD + (st === 'long' ? 0.046 : 0.034) * H, M.chestD + 0.022 * H]; F.n = [2.1, 2.15, 2.3];
     F.edge = J + 0.012 * H; F.yTop = Y.shoulder + O.arm(0)[0] + 0.02 * H; F._prep();
     const ragged = it.ragged === 'yes', hB = F.hOf(bot);
-    const hem = (th) => hB + (st === 'poncho' || st === 'shawl' ? -0.5 * Math.pow(Math.abs(Math.cos(th)), 3) : 0) + (ragged ? 0.12 * Math.sin(th * 13 + O.seed) + 0.09 * Math.sin(th * 29) : 0);
+    const hem = (th) => hB + (st === 'poncho' ? -0.95 : st === 'shawl' ? -0.5 : 0) * Math.pow(Math.abs(Math.cos(th)), 3) + (ragged ? 0.12 * Math.sin(th * 13 + O.seed) + 0.09 * Math.sin(th * 29) : 0);
     const e0 = st === 'half' ? 1.35 : st === 'poncho' ? 0 : st === 'long' ? 0.9 : 0.16;
-    const folds = hang(O, 13, 0.0085, F.yOf(0.35), bot, 2);
+    const folds = hang(O, 13, 0.0085, F.yOf(0.35), bot, 2, 0.7);
     const left = st === 'half'; // half capes hang from the left shoulder only
     const w = (th, h, p) => {
       const q = wrapPi(th), side = sstep(0.55, 1, Math.abs(Math.sin(q))), sd = q > 0 ? 'L' : 'R', d = sstep(0.7, -0.4, h);
-      const up = side * d * 0.34, c = side * 0.2, W = O.spine(Math.max(p.y, Y.spine2 - 0.02 * H)).map((v, i) => (i % 2 ? v * (1 - up - c) : v));
+      const up = side * d * 0.78, c = side * lerp(0.35, 0.15, d), W = O.spine(Math.max(p.y, Y.spine2 - 0.02 * H)).map((v, i) => (i % 2 ? v * (1 - up - c) : v));
       if (st === 'long' && p.y < Y.hips) return O.skirtW(th, p.y);
+      if (st === 'long') { const k = sstep(Y.waist + 0.04 * H, Y.hips, p.y); W.forEach((v, i) => { if (i % 2) W[i] = v; }); W.push('upperArm_' + sd, up * (1 - k), 'clav_' + sd, c); return W; }
       W.push('upperArm_' + sd, up, 'clav_' + sd, c); return W;
     };
     const S = new Surface((th, h, o) => { F.point(th, h, o); if (!far) { const m = folds(wrapPi(th), h, o.y); const l = Math.hypot(o.x, o.z) || 1; o.x += (o.x / l) * m; o.z += (o.z / l) * m; } return o; }, w);
@@ -546,7 +547,7 @@ export const PIECES = {
     const I = [[0.028, 0.0185], [0.013, 0.024], [0.004, 0.035], [-0.0035, 0.047], [-0.0095, 0.060], [-0.0135, 0.076], [-0.0155, 0.091], [-0.0205, 0.103], [-0.0305, 0.1095]];
     const B = [[0.028, -0.0205], [0.006, -0.027], [-0.017, -0.032], [-0.037, -0.029], [-0.0405, -0.008], [-0.0405, 0.024], [-0.0405, 0.055], [-0.0405, 0.084], [-0.0405, 0.1]];
     const W = [0.0175, 0.0185, 0.0195, 0.0195, 0.019, 0.0212, 0.0238, 0.0222, 0.0135];
-    const nT = far ? 4 : 12, n = far ? 7 : 18, pts = (A, t) => { const x = t * (A.length - 1), i = Math.min(A.length - 2, Math.floor(x)), u = x - i, p = (k) => A[clamp(k, 0, A.length - 1)]; const cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); return Array.isArray(A[0]) ? [0, 1].map((q) => cr(p(i - 1)[q], p(i)[q], p(i + 1)[q], p(i + 2)[q])) : cr(p(i - 1), p(i), p(i + 1), p(i + 2)); };
+    const nT = far ? 4 : 11, n = far ? 7 : 16, pts = (A, t) => { const x = t * (A.length - 1), i = Math.min(A.length - 2, Math.floor(x)), u = x - i, p = (k) => A[clamp(k, 0, A.length - 1)]; const cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); return Array.isArray(A[0]) ? [0, 1].map((q) => cr(p(i - 1)[q], p(i)[q], p(i + 1)[q], p(i + 2)[q])) : cr(p(i - 1), p(i), p(i + 1), p(i + 2)); };
     for (const sd of ['L', 'R']) {
       const sx = sd === 'L' ? 1 : -1, cx = sx * M.hipX, sh = 'shin_' + sd, ft = 'foot_' + sd, to = 'toe_' + sd;
       const nS = shoe ? 0 : Math.max(1, Math.round((topY - Y.ankle - 0.028 * H) / (H * (far ? 0.09 : 0.017))));

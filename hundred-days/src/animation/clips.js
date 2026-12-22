@@ -30,11 +30,13 @@ function standing(hold, more = {}, base = STAND) {
   return [{ t: 0, s: a, ease: 'inOut' }, { t: hold * 0.55, s: drift(a, 1), ease: 'inOut' }, { t: hold, s: a, ease: 'inOut' }, { t: T, s: m, ease: 'inOut' }, { t: T + hold * 0.45, s: drift(m, -1), ease: 'inOut' }, { t: T + hold, s: m, ease: 'inOut' }, { t: 2 * T, s: a, ease: 'inOut' }];
 }
 const idleClip = (hold, more, base) => ({ kind: 'locomotion', loop: true, dur: 2 * (hold + 1.1), keys: standing(hold, more, base) });
-const HIP_L = { upperArm_L: [10, 24, 36], foreArm_L: [-92, 34, 0], hand_L: [-8, 0, 18] };
+const HIP_L = { upperArm_L: [62, -45, 52], foreArm_L: [-95, 0, 0], hand_L: [0, 0, 20] };
 /** How each trade stands. The animator swaps these in for 'idle' by the citizen's bearing. */
 export const IDLES = {
   watch: idleClip(6, { ...HIP_L, hL: 'fist', spine1: [-2, 0, 0], chest: [-3, 0, 0] }, { ...STAND, hp: [0.004, 0, 0], hips: [0, 2, 0.8], spine1: [0, 0, -0.6], spine2: [0, 0, -0.4], chest: [-2, -1, 0.4], thigh_L: [0, 6, 4], thigh_R: [-2, -8, -6], shin_R: [4, 0, 0], foot_R: [-2, 0, 0], neck: [-1, 0, 0], head: [0, 5, 0] }),
-  gentry: idleClip(5, { upperArm_R: [-16, -34, -4], foreArm_R: [-96, -46, 0], hand_R: [0, 0, 4], hR: 'cup', upperArm_L: [14, 10, 6], foreArm_L: [-20, 10, 0] }),
+  /** Under a cloak the arms stay down. */
+  cloaked: idleClip(6, { 'upperArm_*': [2, 8, 5], 'foreArm_*': [-14, 10, 0], spine1: [-1, 0, 0] }),
+  gentry: idleClip(5, { upperArm_R: [13, 45, -25], foreArm_R: [-118, -20, 0], hand_R: [0, 0, -10], hR: 'cup', upperArm_L: [14, 10, 6], foreArm_L: [-20, 10, 0] }),
   scholar: idleClip(5, { 'upperArm_*': [-15, -32, 6], 'foreArm_*': [-76, -42, 0], 'hand_*': [0, 0, -8], hL: 'relaxed', hR: 'cup', neck: [5, 0, 0], head: [5, 4, 2] }),
   merchant: idleClip(4, { ...HIP_L, hL: 'relaxed', upperArm_R: [-4, -8, -8], foreArm_R: [-34, -20, 0], spine1: [-3, 0, 0] }),
   worker: idleClip(5, { 'upperArm_*': [2, 14, 7], 'foreArm_*': [-24, 18, 0], hL: 'cup', hR: 'cup' }),
