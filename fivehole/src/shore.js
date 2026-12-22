@@ -186,6 +186,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
   mk('cr_flag',m=>{m.cyl(-96,B.h+10,195,.5,.5,22,5,'#c8c8d0')});
   mk('cr_lights',m=>{m.box(-130,B.h-1.2,B.z0-5.6,B.x1-B.x0+10,.3,.3,'#2a2020')});
  }
+ homeBuild((id,f)=>{const m=new MB();f(m);SH.item[id]=m.done()});
  /* the boards, with two gates on the near side, and their backs, so the bank can see them */
  {const P=rinkPath(7),n=P.length,segs=[];for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];
    if(Math.abs(p[1]-RZ)<.01&&Math.abs(q[1]-RZ)<.01){const xs=[p[0]];for(const g of GATES.slice().sort((a,c)=>c-a)){xs.push(g+GHW,g-GHW)}xs.push(q[0]);for(let k=0;k<xs.length;k+=2)segs.push([[xs[k],RZ],[xs[k+1],RZ]])}
@@ -211,7 +212,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  o.push([HILL.x-HILL.w-8,198,HILL.x+HILL.w+8,HILL.z1+40],[HILL.x+HILL.w+11,196,HILL.x+HILL.w+13,208],[HILL.x-HILL.w-13,200,HILL.x-HILL.w-7,212],[-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
 /* the things you bought that stand on the floor are in the way too */
 function cribObs(){const o=[];if(cribHas('cr_couch'))o.push([-144,200,-116,209.5],[-139,215,-121,221]);if(cribHas('cr_tape'))o.push([-115,210,-101,218]);if(cribHas('cr_sharp'))o.push([-148,212,-140,218]);
- if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_sled'))o.push([-167,147,-151,155]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return o}
+ if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_sled'))o.push([-167,147,-151,155]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return ACT.on==='tub'?o:homeObs(o)}
 
 /* ---------------- walking: off the ice, no edges, no glide ---------------- */
 function walkPhys(p,I,turbo,dt){const W=turbo?44:27,m=Math.min(1,hyp(I.mx,I.mz)),tx=I.mx*W,tz=I.mz*W,k=1-Math.exp(-(m>.1?7:10)*dt);
@@ -274,7 +275,7 @@ Object.assign(HOSTSAY,{pappy:'EIGHT TEAMS. ONE WEEK. NO REMATCHES. I KEEP THE PE
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu();else if(id==='hill')sledStart()}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu();else if(id==='hill')sledStart();else if(id==='road')roadMenu();else homeOpen(id)}
 /* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
 const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
  {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},
@@ -314,7 +315,7 @@ function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
- openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),{t:'LOOKS',r:(S.looks||[]).filter(x=>x).length+' / 3',d:'Save what you have on, and put a whole look on in one go.',on:looksMenu},
+ openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),slot('sweater','SWEATER'),slot('hat','TOQUE'),slot('boot','SKATES'),{t:'OUTFITS',col:'#ffd94d',r:SETS.filter(setOwned).length+' / '+SETS.length,d:'Wear every piece of one and it pays you back on the ice.',on:setsMenu},{t:'LOOKS',r:(S.looks||[]).filter(x=>x).length+' / 3',d:'Save what you have on, and put a whole look on in one go.',on:looksMenu},
   {t:'NUMBER',r:String(S.num||kitOf(myCh()).n||'--'),adj:1,d:'Your number, on your back.',on:dd=>{const n=S.num||kitOf(myCh()).n||10;S.num=((n-1+(dd||1)+99)%99)+1;kitClear();save()}},{t:'DONE',col:'#58d078',on:closeMenu}]})}
 /* v0.51: three saved looks. A look is every closet slot plus your number */
 const LOOKSL=['glove','guard','scarf','sweater','hat','boot'];
@@ -327,17 +328,16 @@ function kitClear(){for(const k in KIT)delete KIT[k]}
 
 /* ---------------- emotes ---------------- */
 const EMOTES=[{id:'wave',n:'WAVE',dur:1.6},{id:'tap',n:'STICK TAP',dur:1.2},{id:'shrug',n:'SHRUG',dur:1.2},{id:'flex',n:'FLEX',dur:1.6},{id:'sit',n:'SIT',dur:99},{id:'angel',n:'SNOW ANGEL',dur:99,land:1},{id:'dance',n:'DANCE',dur:99},{id:'throw',n:'THROW',dur:.45,hide:1}];
-const EMOTEM=EMOTES.filter(e=>!e.hide);
 function emote(p,id,seat){const E=EMOTES.find(e=>e.id===id);if(!E)return;if(E.land&&!p.land){toast('ON THE SNOW, NOT THE ICE','#e84a5f');return}p.st='emote';p.em=id;p.t=0;p.seat=seat?1:0;p.vx*=.2;p.vz*=.2;SHORE.emT=0}
 function goHome(){const y=GM&&GM.P[0];if(!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=-130;y.z=182;y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;SHORE.ic=1;GM.cam.yaw=0;GM.cam.init=0;sfx('ok')}
-function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:EMOTEM.map((e,i)=>({t:(IN.touch||PAD()?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}}))})}
-function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
+function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:emoMine().map((e,i)=>({t:(IN.touch||PAD()||i>8?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}})).concat([{t:'GET MORE',col:'#ffd94d',on:()=>{closeMenu();movesOwnMenu()}}])})}
+function emotePose(P,f,T,t){if(emotePose2(P,f,T,t))return P;const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  if(em==='wave')ov(P,k,{rsx:2.7,rsz:.5,re:.6+.5*Math.sin(t*12),hy:.2,lsx:.2,le:.3});
  else if(em==='tap'){const u=Math.abs(Math.sin(t*9));ov(P,k,{rsx:.9+.5*u,re:.4,lsx:.9+.5*u,le:.4,rp:.15,hx:.2})}
  else if(em==='shrug')ov(P,k*Math.sin(clamp(T/1.2,0,1)*3.14),{lsx:.4,rsx:.4,le:1.8,re:1.8,lsz:.7,rsz:.7,ry:.6,hz:.25});
  else if(em==='flex')ov(P,k,{lsx:1.6,rsx:1.6,lsz:1.2,rsz:1.2,le:2.2,re:2.2,lsy:.6,rsy:-.6,cx:-.1,ry:Math.abs(b)*.2});
  else if(em==='sit')ov(P,k,{lhx:1.5,rhx:1.5,lk:1.5,rk:1.5,ry:f.seat?(1.4-SITUP)/LEGK:-3.7,rp:-.08,lsx:.5,rsx:.5,le:.6,re:.6,lsz:.2,rsz:.2,hx:Math.sin(t*.7)*.08});
- else if(em==='angel'){const fl=Math.sin(t*4);ov(P,k,{rp:-1.5,ry:-5.6,lsz:1.2+.9*fl,rsz:1.2+.9*fl,lsx:0,rsx:0,le:.1,re:.1,lhz:.3+.25*fl,rhz:.3+.25*fl,lhx:0,rhx:0,lk:0,rk:0,hx:.2})}
+ else if(em==='angel'){const fl=Math.sin(t*4);ov(P,k,{rp:-1.5,ry:.5,lsz:1.2+.9*fl,rsz:1.2+.9*fl,lsx:0,rsx:0,le:.1,re:.1,lhz:.3+.25*fl,rhz:.3+.25*fl,lhx:0,rhx:0,lk:0,rk:0,hx:.2})}
  else if(em==='throw'){const u=clamp(T/.45,0,1),w=u<.4?u/.4:1-(u-.4)/.6;ov(P,1,{rsx:.6+2.4*w-1.4*(1-w)*(u>.4?1:0),rsz:.3,re:1.6-1.2*w,tw:-.4*w+.3*(u>.4?1-w:0),lsx:.8,le:.5})}
  else if(em==='dance')ov(P,k,{tw:Math.sin(t*5)*.5,ry:Math.abs(b)*.9,lsx:1.4+.9*b,rsx:1.4-.9*b,le:1.2,re:1.2,lhx:.4+.3*b,rhx:.4-.3*b,lk:.6,rk:.6,hz:.2*b,cy:.3*b});
  return P}
@@ -345,8 +345,8 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
 /* ---------------- the hub's half of it: called from hubStep / drawHub ---------------- */
 function shoreStep(dt,y){shoreBuild();if(!FOOTS)FOOTS=decalNew(600,140);
  y.land=y.land||0;const ic=inCribAt(y.x,y.z);SHORE.inCrib=ic;SHORE.ic+=((ic?1:0)-SHORE.ic)*Math.min(1,dt*4);
- if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if(!(typeof FSH!=='undefined'&&FSH.on)&&!y.sled&&((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur)){y.st='skate';y.t=0;y.seat=0}}
- if(!MENUS.length){for(let i=0;i<EMOTEM.length;i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,EMOTEM[i].id)}}
+ if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if(!ACT.on&&!(typeof FSH!=='undefined'&&FSH.on)&&!y.sled&&((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur)){y.st='skate';y.t=0;y.seat=0}}
+ if(!MENUS.length&&!ACT.on){const M=emoMine();for(let i=0;i<Math.min(9,M.length);i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,M[i].id)}}actStep(dt,y);
  /* the pup: trots after you on the bank, sits at the gate while you skate */
  if(cribHas('cr_pup')){const P=SHORE.pup||(SHORE.pup={x:-130,z:160,yaw:0,vx:0,vz:0,sit:0,t:0});let tx=y.x,tz=y.z;
   if(!y.land){const g=GATES.reduce((a,c)=>Math.abs(c-y.x)<Math.abs(a-y.x)?c:a);tx=g+6;tz=RZ+10}
@@ -367,7 +367,7 @@ function drawShoreFar(o){shoreBuild();draw(SH.bank);draw(SH.glow,{unlit:true});c
  if(cribHas('cr_lights')&&!inC){const C=['#ff4f8b','#ffd94d','#58d8b0','#58a8f8','#f078a8'];for(let i=0;i<14;i++){const x=B.x0-4+i*(B.x1-B.x0+8)/13;sprite(x,B.h-1.6,B.z0-5.6,3.2,hex(C[i%5]),.9,true)}}
  if(cribHas('cr_flag')){const c=sideCol(S.side);mPush();mT(-96,B.h+30,195);mRY(Math.sin(time*1.3)*.25);mT(0,0,-5);mS(.3,6,10);draw(MESH.cube,{c:hex(c)});mPop();draw(SH.item.cr_flag)}
  if(cribHas('cr_lights')&&!inC)draw(SH.item.cr_lights);
- if(cribHas('cr_sled'))draw(SH.item.cr_sled);
+ if(cribHas('cr_sled'))draw(SH.item.cr_sled);homeFar(inC);
 }
 function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
  /* the bank's people */
@@ -376,6 +376,7 @@ function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
  {const q=bankPos(BANK.find(b=>b.id==='trish'));mPush();mT(q.x+Math.sin(q.yaw)*9,1,q.z);mRY(q.yaw);mS(6,.6,4);draw(MESH.cube,{c:[.75,.78,.85]});mPop()}
  drawPup();SKALE=1}
 function drawCrib(inC){const B=CRIBB;draw(SH.cribIn,{c:[1.06,.97,.88]});for(const it of CRIB)if(cribHas(it.id)&&SH.item[it.id]&&it.id!=='cr_flag'&&it.id!=='cr_lights'&&it.id!=='cr_sled')draw(SH.item[it.id],{c:[1.06,.97,.88]});
+ homeDraw();
  /* the stove's fire, the lamp, the tube */
  const fl=.85+.15*Math.sin(time*13);sprite(-158,4,182.6,7*fl,[1,.55,.2],.7,true);sprite(-130,19,195,60,[1,.8,.5],.14,true);
  if(cribHas('cr_couch')){const k=.5+.5*Math.sin(time*3.1)*Math.sin(time*1.7);sprite(-130,12,214.4,12,[.4+.3*k,.6,1],.55,true);mPush();mT(-130,12,214.7);mS(12.6,8.6,.1);draw(MESH.cube,{c:[.25+.25*k,.42+.2*k,.62],unlit:true});mPop()}

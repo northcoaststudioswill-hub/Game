@@ -113,7 +113,7 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
 function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0);a[k]=clamp(a[k],30,99)}return a}
+ for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -317,7 +317,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'stag':{const k=Math.sin(clamp(T/(f.dur||.4),0,1)*3.14),fl=f.fall||-1,wb=Math.sin(T*22);
    if(fl===2||fl===-2){const sd2=fl>0?1:-1;ov(P,k,{rr:.55*sd2+.15*wb,rp:.12,cx:.1,hx:.3,lsz:sd2<0?1.6:.5,rsz:sd2>0?1.6:.5,lsx:1.1,rsx:1.1,le:.4,re:.4,lhz:sd2<0?.5:.15,rhz:sd2>0?.5:.15,lhx:.9,rhx:.9,lk:1.6,rk:1.6});break}
    ov(P,k,{rp:.34*fl,cx:-.35,hx:.4,lsx:1.9+wb*.4,lsz:.9,le:.4,rsx:1.4-wb*.4,rsz:.6,re:.5,rr:.25*wb,lhx:1.1,rhx:.3,lk:1.6,rk:.7,lhz:.4,rhz:.1,tw:.2*wb});break}
-  case'celeb':{const c=f.celly||0,b=Math.abs(Math.sin(T*9));
+  case'celeb':{const c=f.celly||0,b=Math.abs(Math.sin(T*9));if(c>7&&!f.hug){cellyPose(P,c,T,sd);break}
    /* the pile-in: arms round whoever scored, everybody bouncing */
    if(f.hug){ov(P,1,{lsx:1.55,lsz:-.4,le:1.35,rsx:1.55,rsz:-.4,re:1.35,rp:.12,cx:.25,hx:-.25,lk:.7,rk:.7,lhx:.4,rhx:.4,ry:Math.abs(Math.sin(T*7+sd))*.5,wx:1.3});break}
    if(c===1)ov(P,1,{lsx:2.3,lsz:1,le:.1,rsx:2.1,re:2.3,rsy:-.9,hx:.55,hy:-.5,cy:-.3,rp:.05,wx:1.4});
@@ -437,7 +437,9 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
  return{B,t:v3.norm(t),one,snap}}
 /* where the top hand's knob aims, in the chest's frame: left of centre, at the belt, a fist and a half in front */
 const GRIP=[-3,-4.2,4.4];
-function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
+/* v0.73 no stick in the hands for these */
+const NOSTC={11:1,12:1,14:1,15:1};
+function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
  /* turn rate and braking, for crossovers and hockey stops */

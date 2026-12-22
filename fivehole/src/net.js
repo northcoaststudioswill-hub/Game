@@ -44,7 +44,7 @@ function netLobby(){if(NET.g||!NET.me)return;for(const p of NET.peers){
   const go=p.go;if(go&&go.to===NET.me&&go.cfg&&!NET.seenInv['g'+go.id]){NET.seenInv['g'+go.id]=1;netGuest(p,go);return}}}
 function netInvite(p,k){const id=Math.random().toString(36).slice(2,8);NET.inv={id,k,to:p.peer,t:25};netPub({inv:{to:p.peer,id,k},acc:null,go:null});closeAll();toast('ASKED '+p.n+'. HANG ABOUT.')}
 function wireSpec(card,h){return{c:card.c,L:card.L||0,sd:card.sd,n:card.n,a:card.a,s:card.s,y:card.y|0,h}}
-function aiWire(c,add){const a=tAttr(c,add);return{c:c.id,n:c.n,a:ATTR.map(k=>a[k]),s:aiStick(c),y:hashS(c.id)%5,h:0}}
+function aiWire(c,add){const a=tAttr(c,add);return{c:c.id,n:c.n,a:ATTR.map(k=>a[k]),s:aiStick(c),y:hashS(c.id+'c')%CELLYS.length,h:0}}
 function netBuild(w,host){const cfg={mode:w.m==='r3'?'r3':'s3',tier:clamp(w.tier|0,0,3),teams:[[],[]],goalies:w.g,net:host?'host':'guest',vs:w.k==='vs',wire:w};
  w.T.forEach((T,t)=>T.forEach((s,i)=>{const ch=netCh(s,'n'+t+i),attr={};ATTR.forEach((k,j)=>attr[k]=clamp((s.a&&s.a[j])|0||60,30,99));
   cfg.teams[t].push({ch,attr,stick:ITEM[s.s]&&ITEM[s.s].buff!==undefined||STICKS.some(x=>x.id===s.s)?s.s:'st0',celly:clamp(s.y|0,0,CELLYS.length-1),name:clean(s.n,14)||ch.n,human:s.h===0?null:(s.h===1)===host?'local':(host?'net':null)})}));return cfg}

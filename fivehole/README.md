@@ -10,6 +10,18 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.73 — the Road, and a home you can do things in
+More to earn, with new animations as the best of it.
+- **The Road.** Forty steps, climbed with Respect, so every game, drill and odd job moves you along. Every step pays something you keep: 8 cellys, 8 emotes, 7 pieces of clothing you can't buy, 3 things for the crib, 5 titles, badge points and HC. The signpost is on the bank; it's also top of the Pond menu, and the results screen tells you when a step comes up. Pick up a new move and you do it on the spot. The Respect you already have counts, so there may be a pile waiting.
+- **10 new cellys and 14 new emotes**, 18 and 21 in all: ROW THE BOAT, RIDE THE STICK, BELLY SLIDE, SHEATHE IT, THE CONDUCTOR, STILL MAD, PUSH-UPS, ZOOMIES... **Locker Room > CELLYS AND EMOTES** has every one, and plays it for you while you look. The cast now celebrate with all of them too.
+- **Things to do in the crib.** THE HEAVY BAG (hit it as the ring closes, fifteen seconds), THE GUITAR (it plays; you hit the big ones), FIVE HOLE '86 (a whole little cabinet game), THE HOT TUB (a soak is +3 STAMINA for the day), THE FISH TANK (everything you've caught, swimming) and THE SWEATER WALL.
+- **Outfits.** Nine of them. Wear every piece for a bonus; three come with an emote. Closet > OUTFITS puts a whole one on.
+- **18 titles**, shown under your name and on the VS screen.
+- **4 new badges:** CLUTCH, EDGE WORK, SECOND WIND, SHIN PADS. **9 new trophies.**
+- Fixed: the SNOW ANGEL emote had been lying under the snow since the legs got longer.
+
+Checked on the test rig with pictures of every new animation and each thing at home, and `e73.js`.
+
 ## v0.72 — no press gets lost
 - **Fast monitors were eating button presses.** The game steps 60 times a second, but the screen can draw 120 or 144. A press that landed between two steps was kept for some buttons and thrown away for others. Measured on v0.71 at 144 Hz: P1's pad lost two of every three RB presses (saucer, drop, poke) and half the LT releases (spin); couch players P2 to P4 lost two thirds of everything. At 30 frames a second those buttons fired twice instead.
 - **Presses in a hit freeze count.** A press made while the game was frozen on a big hit used to vanish for everybody. It now goes through when play moves again.

@@ -21,7 +21,12 @@ const BADGES=[
  {id:'pick',cat:'D',n:'PICKPOCKET',d:'Your pokes and stick lifts work more.',req:['hnd',55,68,80,92]},
  {id:'wall',cat:'D',n:'THE WALL',d:'Your checks land harder.',req:['chk',55,68,80,92]},
  {id:'chin',cat:'D',n:'IRON CHIN',d:'You get up quicker when you are flattened.',req:['chk',50,62,74,86]},
- {id:'motor',cat:'D',n:'MOTOR',d:'Turbo burns slower.',req:['sta',52,64,76,88]}];
+ {id:'motor',cat:'D',n:'MOTOR',d:'Turbo burns slower.',req:['sta',52,64,76,88]},
+ /* v0.73 */
+ {id:'clutch',cat:'F',n:'CLUTCH',d:'With either side one goal from winning, your shots are harder to save.',req:['sht',60,72,84,94]},
+ {id:'edge',cat:'H',n:'EDGE WORK',d:'You turn tighter at speed.',req:['spd',55,68,80,92]},
+ {id:'wind',cat:'P',n:'SECOND WIND',d:'Your legs come back quicker.',req:['sta',55,68,80,92]},
+ {id:'shin',cat:'D',n:'SHIN PADS',d:'Drop to block and you cover more of the lane.',req:['chk',52,64,76,88]}];
 const BADGE={};BADGES.forEach(b=>BADGE[b.id]=b);
 /* a skater's level in a badge (only your own skater carries them) */
 const bl=(p,id)=>p&&p.bd?(p.bd[id]|0):0;

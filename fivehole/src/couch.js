@@ -43,8 +43,8 @@ function couchMenu(){const pads=()=>padsNow(),me=myCh();
  openMenu({title:'THE COUCH',sub:()=>'LOCAL PLAY · UP TO FOUR · '+pads().length+' PAD'+(pads().length===1?'':'S')+' FOUND',rows,sel:2})}
 function couchGo(p1d){const md=MODES.s3,T=TIERS[COUCH.tier],me=myCh(),os=S.side==='PL'?'MB':'PL',on=COUCH.pl.filter(c=>c.dev!==-1&&c.ch&&CHX[c.ch]);
  const A=[mySpec({})],B=[],used=[me.id].concat(on.map(c=>c.ch));A[0].lp=0;
- on.forEach((c,k)=>{const ch=CHX[c.ch],sp={ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),human:'local',lp:k+1,celly:hashS(ch.id)%5};(c.team===0&&A.length<md.size?A:B.length<md.size?B:A).push(sp)});
- const fill=(L,side)=>{const P=shuffle(pool(side,used));while(L.length<md.size&&P.length){const ch=P.pop();used.push(ch.id);L.push({ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),celly:hashS(ch.id)%5})}};
+ on.forEach((c,k)=>{const ch=CHX[c.ch],sp={ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),human:'local',lp:k+1,celly:hashS(ch.id+'c')%CELLYS.length};(c.team===0&&A.length<md.size?A:B.length<md.size?B:A).push(sp)});
+ const fill=(L,side)=>{const P=shuffle(pool(side,used));while(L.length<md.size&&P.length){const ch=P.pop();used.push(ch.id);L.push({ch,attr:tAttr(ch,T.ovr*.5),stick:aiStick(ch),celly:hashS(ch.id+'c')%CELLYS.length})}};
  fill(A,S.side);fill(B,os);
  const gl=[goalieFor(S.side,A.map(s=>s.ch.id)),goalieFor(os,B.map(s=>s.ch.id))];
  closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=null;

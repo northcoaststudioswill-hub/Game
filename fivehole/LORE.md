@@ -1880,3 +1880,133 @@ Every skater has a type. It sets how they stride and, for the computer, how they
 | TWO-WAY | Mama, Ranger, The Oracle, Bobby Screwdriver, Vern, Officer Todd, Kyron Strains | plain and tidy | a bit of everything |
 | POWER FORWARD | Lil Bottie, King Bibi, Gary | long heavy strides | shoots and hits, no dekes |
 | GRINDER | Marcus, Derek, Beef, Bobby Ratchet | low and choppy | hits, chips it to a mate |
+
+## The Road (v0.73)
+
+A signpost on the bank by the Shack. Forty steps up on Respect; each one pays once.
+
+| Step | Respect | What it is |
+|---|---|---|
+| 1 | 27 | 60 HC |
+| 2 | 68 | EMOTE: SLOW CLAP |
+| 3 | 122 | TITLE: POND RAT |
+| 4 | 190 | 100 HC |
+| 5 | 273 | CELLY: ROW THE BOAT |
+| 6 | 368 | ROAD GLOVES |
+| 7 | 478 | 1 BADGE POINT IN EVERYTHING |
+| 8 | 602 | EMOTE: TAKE A BOW |
+| 9 | 739 | CRIB: THE GUITAR |
+| 10 | 890 | CELLY: RIDE THE STICK |
+| 11 | 1055 | 200 HC |
+| 12 | 1234 | EMOTE: JUMPING JACKS |
+| 13 | 1426 | LANTERN LIGHTER TOQUE |
+| 14 | 1632 | TITLE: NIGHT SHIFT |
+| 15 | 1853 | 2 BADGE POINTS IN EVERYTHING |
+| 16 | 2086 | EMOTE: THE CLANKER |
+| 17 | 2334 | CELLY: GOODNIGHT |
+| 18 | 2596 | 300 HC |
+| 19 | 2871 | HOMEGROWN |
+| 20 | 3160 | CRIB: FIVE HOLE '86 |
+| 21 | 3463 | EMOTE: STILL MAD |
+| 22 | 3780 | TITLE: LANTERN LIGHTER |
+| 23 | 4110 | CELLY: ICE ANGEL |
+| 24 | 4454 | 400 HC |
+| 25 | 4813 | NORTHERN LIGHTS SKATES |
+| 26 | 5184 | EMOTE: BACKWARDS SHUFFLE |
+| 27 | 5570 | 3 BADGE POINTS IN EVERYTHING |
+| 28 | 5970 | CELLY: BELLY SLIDE |
+| 29 | 6383 | CRIB: THE HOT TUB |
+| 30 | 6810 | THE BIG FREEZE |
+| 31 | 7251 | EMOTE: THREE TENTS |
+| 32 | 7706 | 600 HC |
+| 33 | 8174 | TITLE: THE BIG FREEZE |
+| 34 | 8656 | CELLY: THE JIG |
+| 35 | 9153 | NORTHERN LIGHTS SCARF |
+| 36 | 9662 | 4 BADGE POINTS IN EVERYTHING |
+| 37 | 10186 | EMOTE: THE BATON |
+| 38 | 10724 | 1000 HC |
+| 39 | 11275 | CELLY: TAKE A BOW |
+| 40 | 11840 | END OF THE ROAD |
+
+### Outfits
+
+| Outfit | Pieces | Bonus | Emote |
+|---|---|---|---|
+| LANTERN SIDE | POCKET LANTERN HOME, LANTERN SCARF, LANTERN TOQUE | +3 PASSING |  |
+| BAY SIDE | MISTAKE BAY AWAY, BAY SCARF, BAY TOQUE | +3 SHOT |  |
+| GAS-N-GO SHIFT | GAS-N-GO OIL CHANGE, GAS-N-GO SCARF, STILL MAD TOQUE | +3 STAMINA |  |
+| TEMPORARILY RICH | THE DOME · TEMPORARILY, DOME SCARF, DOME TOQUE | +2 SHOT, +2 PASSING |  |
+| KNOCKOUT TOUR | NORTH COAST KNOCKOUT, KNOCKOUT SCARF, KNOCKOUT GLOVES | +4 CHECKING |  |
+| GOOD BOY | ZOOMIES, SHIBA TOQUE, TAN RETROS | +3 SPEED | ZOOMIES |
+| FLOOD CREW | FLOOD CREW TOQUE, ROYAL GLOVES, ROYAL SKATES | +2 HANDS, +2 STAMINA | THE WAVE MACHINE |
+| SOLID GOLD | GOLD GLOVES, GOLD GUARDS, GOLD SKATES, GOLD POM TOQUE | +3 HANDS, +2 SPEED | MAKE IT SNOW |
+| THE LONG WAY | END OF THE ROAD, LANTERN LIGHTER TOQUE, ROAD GLOVES, NORTHERN LIGHTS SKATES, NORTHERN LIGHTS SCARF | +2 SPEED, +2 SHOT, +2 HANDS, +2 PASSING, +2 CHECKING, +2 STAMINA |  |
+
+### Titles
+
+| Title | How |
+|---|---|
+| NEW IN TOWN | Everybody starts here. |
+| CORNER PICKER | Score 100 goals. |
+| SEES IT EARLY | 50 assists. |
+| BOARD MEMBER | Land 100 checks. |
+| GOOD NEIGHBOUR | Do 10 odd jobs on the bank. |
+| MOSTLY PATIENCE | Catch 25 things through the ice. |
+| TOP RUNG | Beat the whole Ladder. |
+| NOT A BUCKET | Win the Cup. |
+| GLOVES OFF | Win 10 scraps. |
+| WORKS THE BAG | Score 40 in a round on the heavy bag. |
+| HIGH SCORE | Score 25 on FIVE HOLE '86. |
+| POND RAT | Step 3 of the Road. |
+| NIGHT SHIFT | Step 14 of the Road. |
+| LANTERN LIGHTER | Step 22 of the Road. |
+| THE BIG FREEZE | Step 33 of the Road. |
+| FIVE HOLE | Step 40 of the Road. |
+| DRESSED FOR IT | Own every piece of any outfit. |
+| THE WARDROBE | Own every outfit. |
+
+### New cellys and emotes
+
+- **ROW THE BOAT** (celly): Road, step 5
+- **RIDE THE STICK** (celly): Road, step 10
+- **DOES NOT COMPUTE** (celly): 700 HC, REGULAR
+- **GOODNIGHT** (celly): Road, step 17
+- **ICE ANGEL** (celly): Road, step 23
+- **BELLY SLIDE** (celly): Road, step 28
+- **THE JIG** (celly): Road, step 34
+- **TAKE A BOW** (celly): Road, step 39
+- **SHEATHE IT** (celly): 900 HC, PROBLEM
+- **THE CONDUCTOR** (celly): 1200 HC, CERTIFIED
+- **SLOW CLAP** (emote): Road, step 2
+- **TAKE A BOW** (emote): Road, step 8
+- **JUMPING JACKS** (emote): Road, step 12
+- **THE CLANKER** (emote): Road, step 16
+- **STILL MAD** (emote): Road, step 21
+- **BACKWARDS SHUFFLE** (emote): Road, step 26
+- **THREE TENTS** (emote): Road, step 31
+- **THE BATON** (emote): Road, step 37
+- **YOU. YES, YOU.** (emote): 150 HC
+- **PUSH-UPS** (emote): 250 HC
+- **GOODNIGHT** (emote): 200 HC
+- **ZOOMIES** (emote): the GOOD BOY outfit
+- **MAKE IT SNOW** (emote): the SOLID GOLD outfit
+- **THE WAVE MACHINE** (emote): the FLOOD CREW outfit
+
+### New in the crib
+
+- **THE HEAVY BAG** (450 HC): Hangs off the beam. Hit it in time: a round is fifteen seconds. First round of the day pays Respect.
+- **THE GUITAR** (500 HC): Four chords and a bit of nerve. Play along, or just play.
+- **THE FISH TANK** (550 HC): Everything you have pulled through the ice, going round and round.
+- **THE SWEATER WALL** (400 HC): Your newest sweaters, up by the tube.
+- **FIVE HOLE '86** (900 HC): The cabinet from the back of the Gas-N-Go. One keeper, one puck, no continues.
+- **THE HOT TUB** (1400 HC): Out the side of the crib, steaming. A soak is +3 STAMINA for the rest of the day.
+
+### New clothes on the Road
+
+- **ROAD GLOVES**: Worn in by somebody. Not by you. Not yet.
+- **LANTERN LIGHTER TOQUE**: THE ELDER: "SOMEBODY HAS TO LIGHT THEM. TONIGHT IT IS YOU."
+- **HOMEGROWN**: ERIN: "PLANTED IT IN THE SPRING. PICKED IT THIS MORNING."
+- **NORTHERN LIGHTS SKATES**: They glow a bit. Vern says that is normal. Vern is guessing.
+- **THE BIG FREEZE**: MORT: "I FLOODED THE POND THE NIGHT IT FROZE FOR GOOD. THIS WAS IN IT."
+- **NORTHERN LIGHTS SCARF**: Pappy watched the sky and knitted what he saw. He dropped a stitch at midnight.
+- **END OF THE ROAD**: There is one of these. You are wearing it. HAL: "THAT IS A REAL SWEATER." NIGEL: "IS IT, HAL? IS ANYTHING?"
