@@ -94,7 +94,6 @@ function dogPart(n, k, D) {
 /** Where the cat is to be found: [from hour, x, z, height, way it faces, what it does there]. A lifted place is jumped on to. */
 const HAUNTS = [[0, -6.1, -9.9, 0, 0.8, 'sleep', 'coals'], [6, 3.0, 2.0, 0.3, 0.6, 'loaf'], [9, 10.75, 4.95, 0.46, -2.0, 'wash'], [11.5, -1.62, -14.98, 0.5, 0.3, 'sleep'], [14.5, 6.6, 12.9, 0, -2.6, 'sit'], [16.5, -8.75, -7.2, 0.46, 0.8, 'loaf'], [19, -2.2, 3.05, 0.3, -0.6, 'loaf'], [21.5, 12.9, -8.6, 0, -0.9, 'sit']];
 
-if (typeof window !== "undefined") { window.CATP = CAT; window.DOGP = DOG; }
 export class Animals {
   constructor(life) {
     this.life = life; this.G = life.G; const g = life.group;

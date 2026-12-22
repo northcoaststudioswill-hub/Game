@@ -35,7 +35,7 @@ const TUNES = {
   organ: { inst: 'harm', beat: 0.24, gain: 0.17, chord: 7, notes: [[79, 1], [83, 1], [86, 1], [83, 1], [81, 1], [78, 1], [79, 2], [74, 1], [79, 1], [78, 1], [81, 1], [78, 1], [74, 1], [79, 2], [null, 1], [76, 1], [79, 1], [83, 1], [79, 1], [78, 1], [76, 1], [74, 2], [76, 1], [78, 1], [79, 1], [81, 1], [78, 1], [74, 1], [79, 3], [null, 1]] },
   waltz: { inst: 'mbox', beat: 0.8, gain: 0.05, notes: [[74, 1], [81, 1], [81, 1], [73, 1], [79, 1], [79, 1], [71, 1], [78, 1], [78, 1], [69, 1], [76, 1], [73, 1]] },
 };
-if (typeof window !== 'undefined') window.L_ACTS = ACTS; // for the tools
+if (typeof location !== 'undefined' && /debug/.test(location.search)) window.L_ACTS = ACTS; // for the tools
 export class Life {
   constructor(G) {
     this.G = G; this.places = []; this.group = new THREE.Group(); this.group.name = 'life'; G.world.group.add(this.group);
