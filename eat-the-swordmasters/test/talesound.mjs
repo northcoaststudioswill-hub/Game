@@ -142,7 +142,12 @@ const V = Object.values,
     return m;
   },
   f = (x) => x.toFixed(1);
-if (process.argv.includes('-v')) for (const [n, O] of [['hit', R.hit], ['heavy', R.heavy]]) for (const [k, x] of Object.entries(O)) console.log('     ', n, k, x.from, x.rise, x.top);
+if (process.argv.includes('-v'))
+  for (const [n, O] of [
+    ['hit', R.hit],
+    ['heavy', R.heavy],
+  ])
+    for (const [k, x] of Object.entries(O)) console.log('     ', n, k, x.from, x.rise, x.top);
 // the limiter looks ahead six milliseconds, which is a third of a frame, and everything goes through it
 ok('a hit is there at once', Math.max(...V(R.hit).concat(V(R.heavy)).map((x) => x.from + x.rise)) <= 13, `${Math.max(...V(R.hit).concat(V(R.heavy)).map((x) => x.from + x.rise))} ms at most, from the frame it lands in`); // prettier-ignore
 ok('every sword sounds like itself when it lands', near(R.hit)[0] > 0.05 && near(R.heavy)[0] > 0.05, `closest: ${near(R.hit)[1]} ${near(R.hit)[0].toFixed(2)}, heavy: ${near(R.heavy)[1]} ${near(R.heavy)[0].toFixed(2)}`); // prettier-ignore
