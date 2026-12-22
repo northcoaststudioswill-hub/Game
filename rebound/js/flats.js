@@ -6,6 +6,7 @@
 // They keep their old layout: the code below still speaks city coordinates, and every call goes through
 // a builder that shifts it by (DX, DZ). gaps.js, goals.js, entities.js and the bots use the same shift.
 import THREE from './three.js';
+import { wallUV } from './scenery.js';
 import * as TX from './textures.js';
 import { world as wmat } from './materials.js';
 import { rng } from './util.js';
@@ -58,7 +59,7 @@ export function buildFlats(scene, cw0, B0, M, h) {
       if (r() < 0.25) holders.push(new THREE.CylinderGeometry(7, 7, hh + 4, 18).translate(x + DX, (hh + 4) / 2, z + DZ));
       else geos.push(new THREE.BoxGeometry(side < 2 ? w : 10, hh, side < 2 ? 10 : w).translate(x + DX, hh / 2, z + DZ));
     }
-    for (const [list, mat] of [[geos, M.brick], [holders, M.metal]]) { if (!list.length) continue; const m = new THREE.Mesh(mergeGeos(list), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
+    for (const [list, mat] of [[geos, M.brick], [holders, M.metal]]) { if (!list.length) continue; const m = new THREE.Mesh(wallUV(mergeGeos(list), 6, 6), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   }
   sign('RUST FLATS', '#5a3a2a', '#ffd23f', 125.5, 7.2, 80, 9, 1.4, -Math.PI / 2, true);
 

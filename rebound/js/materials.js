@@ -17,8 +17,15 @@ function addRim(mat) {
       .replace('#include <opaque_fragment>', `
         {
           vec3 vdir = normalize(vViewPosition);
-          float rim = pow(1.0 - clamp(dot(normal, vdir), 0.0, 1.0), 3.0);
-          outgoingLight += rimColor * rim * rimStrength * (0.4 + 0.6 * diffuseColor.rgb);
+          float e = 1.0 - clamp(dot(normal, vdir), 0.0, 1.0);
+          #ifdef USE_FOG
+            // the sun catches the edge that faces it: a crisp lit rim there, a faint cool one on the far side
+            float s = dot(inverseTransformDirection(normal, viewMatrix), lkSunD);
+            float w = fwidth(e) + 0.02, lit = smoothstep(0.60 - w, 0.60 + w, e) * smoothstep(0.05, 0.45, s);
+            outgoingLight += rimColor * lit * rimStrength * 1.25 * (0.30 + 0.70 * diffuseColor.rgb) + mix(lkShadow, lkHor, 0.4) * pow(e, 3.0) * 0.30 * (0.35 + 0.65 * diffuseColor.rgb);
+          #else
+            outgoingLight += rimColor * pow(e, 3.0) * rimStrength * (0.4 + 0.6 * diffuseColor.rgb);
+          #endif
         }
         #include <opaque_fragment>`);
   };

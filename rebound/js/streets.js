@@ -6,6 +6,7 @@
 // and loading doors along the quay, and shopfronts round the edge of town.
 // Nothing here sits on a route, a goal, a pickup or a puzzle lane: the qa bot streets.txt checks it.
 import THREE from './three.js';
+import { puffGeo, leafMat } from './scenery.js';
 import { boxGeo, mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { toon } from './materials.js';
@@ -26,7 +27,7 @@ export function buildStreets(ctx) {
 
   const C = {
     pole: toon(0x5a4636), wire: toon(0x1d1a22), green: toon(0x2f6b4a), red: toon(0xc23b30), blue: toon(0x2e5fa8),
-    leaf: [toon(0x4f8a3c), toon(0x3d7536), toon(0x6a9a3f)], trunk: toon(0x6b4a33), chrome: toon(0xcfd4da), tyre: toon(0x1c1b20),
+    leaf: [leafMat(0x6fae4c), leafMat(0x4f9850), leafMat(0x93bf52)], trunk: toon(0x6b4a33), chrome: toon(0xcfd4da), tyre: toon(0x1c1b20),
     glassDark: toon(0x1e2a3a), paint: [toon(0xd8483a), toon(0x3f7fc4), toon(0xf0c33c), toon(0x5fae7b), toon(0xe8e1d0), toon(0x8a5ac8)],
     signGreen: toon(0x2f7a4a), head: hdr(0xffe6b0, 2.6), tail: hdr(0xff3030, 1.6), amber: hdr(0xffb040, 2.2),
     court: toon(0x3a6f8f), courtLine: toon(0xf2efe6),
@@ -63,10 +64,9 @@ export function buildStreets(ctx) {
     const k = treeN++;
     B.add(new THREE.BoxGeometry(1.4, 0.04, 1.4), M.dark, x, 0.03, z);
     B.cyl(x, 0, z, 0.16 * s, 2.6 * s, C.trunk, { seg: 7, rTop: 0.11 * s, cr: 0.3 });
-    for (let i = 0; i < 3; i++) {
-      const a = k * 2.1 + i * 2.2, r = (0.9 + (i === 0 ? 0.4 : 0)) * s;
-      const g = new THREE.IcosahedronGeometry(r, 0);
-      B.add(g, C.leaf[(k + i) % 3], x + Math.cos(a) * 0.5 * s * (i ? 1 : 0), (2.9 + i * 0.45) * s, z + Math.sin(a) * 0.5 * s * (i ? 1 : 0), a);
+    for (let i = 0; i < 4; i++) { // a crown of soft lumps
+      const a = k * 2.1 + i * 1.9, r = [1.25, 0.95, 0.9, 0.8, 0.7][i] * s, o = i ? 0.85 * s : 0;
+      B.add(puffGeo(r, k * 5 + i, 0.86, i ? 1 : 2), C.leaf[(k + (i > 2 ? 1 : 0)) % 3], x + Math.cos(a) * o, (3.15 + [0, 0.1, 0.45, 0.8, 1.05][i]) * s, z + Math.sin(a) * o, a);
     }
     note('tree', x, z, 0.4);
   };

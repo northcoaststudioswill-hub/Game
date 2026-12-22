@@ -10,6 +10,7 @@
 // Everything here is noted in cw.streetProps, so streets.txt checks it stays off pickups, locals and
 // starts, and a piece only goes down if its footprint is clear of anything already solid.
 import THREE from './three.js';
+import { puffGeo, leafMat } from './scenery.js';
 import { toon } from './materials.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -38,7 +39,7 @@ export function buildPlaza(ctx) {
   };
   const wood = toon(0x9a6a3e), stripeA = toon(0xe8e1d0), cart = toon(0x3f8fb8);
   const awn = [toon(0xd8483a), toon(0x2f8a5a), toon(0xe0a43a)];
-  const bush = [toon(0x4f8a3c), toon(0x3d7536)];
+  const bush = [leafMat(0x6fae4c), leafMat(0x4f9850)];
 
   // a market stall facing +z (local): counter that grinds, a striped awning you can land on, crates
   const stall = (x, z, yaw, k, label) => put('stall', x, z, yaw, 1.9, 1.3, () => {
@@ -58,7 +59,7 @@ export function buildPlaza(ctx) {
     B.box(x, 0, z, 1.4, 0.55, len, M.concrete, { yaw, uv: 2 });
     B.add(new THREE.BoxGeometry(1.1, 0.04, len - 0.3), M.dirt, x, 0.56, z, yaw);
     for (const sx of [-0.66, 0.66]) { const [a, b] = [at(x, z, yaw, sx, -len / 2 + 0.2), at(x, z, yaw, sx, len / 2 - 0.2)]; cw.addRail([V3(a[0], 0.58, a[1]), V3(b[0], 0.58, b[1])], { name: 'Planter Ledge' }); }
-    for (let s = -len / 2 + 1; s < len / 2 - 0.5; s += 1.6) { const [bx, bz] = at(x, z, yaw, 0, s); B.add(new THREE.IcosahedronGeometry(0.55, 0), bush[Math.round(s) & 1], bx, 0.9, bz, s); }
+    for (let s = -len / 2 + 1; s < len / 2 - 0.5; s += 1.6) { const [bx, bz] = at(x, z, yaw, 0, s); B.add(puffGeo(0.6, Math.round(s * 7) + 20, 0.86, 1), bush[Math.round(s) & 1], bx, 0.9, bz, s); }
   });
   // a park bench: the seat grinds
   const bench = (x, z, yaw) => put('bench', x, z, yaw, 1.0, 0.3, () => {

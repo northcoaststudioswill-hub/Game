@@ -31,7 +31,7 @@ export function buildWorld(scene, cw, opts = {}) {
   // HDR colour for things that are lights: over 1.0, so the post pass blooms them
   const hdr = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
   const M = {
-    asphalt: wmat(TX.get('asphalt'), 0xffffff, { wet: true }), concrete: wmat(TX.get('concrete')), concreteDark: wmat(TX.get('concrete'), 0x9a96a0),
+    asphalt: wmat(TX.get('asphalt'), 0xffffff, { wet: true }), asphaltDry: wmat(TX.get('asphalt')), concrete: wmat(TX.get('concrete')), concreteDark: wmat(TX.get('concrete'), 0x9a96a0),
     brick: wmat(TX.get('brick')), f1: fmat('facade'), f2: fmat('facade2'), f3: fmat('facade3'), f4: fmat('facade4'),
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
@@ -94,7 +94,7 @@ export function buildWorld(scene, cw, opts = {}) {
   street(-150, 150, -150, -90); street(-150, 94, -90, -78); street(125.6, 150, -90, -78); street(94, 125.6, -90, -88.6); // (carved round the Old Reservoir: js/reservoir.js)
   street(-150, -90, -78, -62); street(90, 94, -78, -62); street(125.6, 150, -78, -62);
   // ---- district grounds: each part of town has its own surface (visual only; the ground is still flat)
-  const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel'), 0xffffff, { wet: true }), scrap: wmat(TX.get('scrapdirt'), 0xffffff, { wet: true }) };
+  const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel')), scrap: wmat(TX.get('scrapdirt')) };
   ground(-126, 94, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
   ground(94, 126, -90, -88.6, G.cobble, 0.012, 5);           // (the strip past the reservoir wall)
   ground(-58, 58, -36, -26.02, G.pavers, 0.007, 4);          // shop-row sidewalk
@@ -624,7 +624,7 @@ export function buildWorld(scene, cw, opts = {}) {
     W(138, 156.6, 126.4, 127); W(130, 156.6, 135, 135.6);
     if (here) W(156, 156.6, 127, 135); else W(117.4, 118, 111, 119);
     box(118, 156.6, H, H + 0.6, 110.4, 135.6, M.concreteDark, { uv: 4, collide: false });
-    ground(lo(X(117), X(158)), hi(X(117), X(158)), lo(Z(109), Z(137)), hi(Z(109), Z(137)), M.asphalt, 0.012, 6);
+    ground(lo(X(117), X(158)), hi(X(117), X(158)), lo(Z(109), Z(137)), hi(Z(109), Z(137)), M.asphaltDry, 0.012, 6); // under a roof: no puddles
     for (const [x, z] of [[122, 115], [128, 115], [134, 115], [134, 121], [134, 125], [134, 131], [140, 131], [146, 131], [152, 131]]) B.add(new THREE.BoxGeometry(1.8, 0.06, 0.3), M.lamp, X(x), H - 0.05, Z(z));
     for (const [x, yaw] of [[129.9, Math.PI / 2], [138.1, -Math.PI / 2]]) B.add(new THREE.PlaneGeometry(6, 0.5), M.yellow, X(x), 1.2, Z(123), yaw * sx); // a painted band at the midpoint
     addDecal(TX.graffiti(sz > 0 ? 6 : sx > 0 ? 8 : 2), X(138.05), 2.6, Z(117), 6, 2.4, -Math.PI / 2 * sx);

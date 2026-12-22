@@ -143,11 +143,13 @@ export class Moxie {
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x15101c });
     this.eyes = [];
     for (const sx of [1, -1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), white); e.scale.set(1, 1.25, 0.45); e.position.set(0.1 * sx, 0.06, 0);
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), black); p.position.z = 0.045; p.scale.set(1, 1.2, 0.6); e.add(p);
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 12), white); e.scale.set(1, 1.25, 0.45); e.position.set(0.108 * sx, 0.075, 0);
+      const rim = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 10), black); rim.scale.set(1, 1, 0.7); rim.position.z = -0.03; e.add(rim); // an ink ring round the white
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), black); p.position.z = 0.062; p.scale.set(1, 1.15, 0.75); e.add(p); // (they used to sit inside the whites, out of sight)
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), white); shine.position.set(0.016, 0.02, 0.036); p.add(shine);
       this.face.add(e); this.eyes.push({ e, p });
     }
-    this.mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), black); this.mouth.rotation.z = Math.PI; this.mouth.position.set(0, -0.06, 0);
+    this.mouth = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.013, 8, 16, Math.PI), black); this.mouth.rotation.z = Math.PI; this.mouth.position.set(0, -0.055, 0.022);
     this.face.add(this.mouth);
     scene.add(this.group);
 
@@ -324,7 +326,8 @@ export class Moxie {
       if (this.mood === 'happy') sy *= 0.9;
       if (this.mood === 'wow') sy *= 1.35;
       if (this.mood === 'dizzy') { e.p.position.x = Math.sin(performance.now() * 0.02) * 0.02; e.p.position.y = Math.cos(performance.now() * 0.02) * 0.02; }
-      else { e.p.position.x = 0; e.p.position.y = 0; }
+      else { // small glances: she never stares
+        const t = performance.now() * 0.001, g = Math.sin(t * 0.7) + Math.sin(t * 1.9 + 1); e.p.position.x = damp(e.p.position.x, Math.abs(g) > 1.1 ? Math.sign(g) * 0.022 : 0, 12, dt); e.p.position.y = damp(e.p.position.y, tb > 0.5 ? 0 : 0.008, 12, dt); }
       if (this.mood === 'effort') sy *= 0.55;
       e.e.scale.y = damp(e.e.scale.y, sy, 20, dt);
     }

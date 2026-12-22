@@ -1,0 +1,48 @@
+// The Look (js/look.js, sky.js, scenery.js, post.js): every district has its own sky, sun, air and far land, and only
+// its own is drawn; arriving by map snaps to it, walking the tunnel blends; haze ends in the sky's own colour; shadows
+// are a tint, not black; the sea stays out of Coyote Dam; no plant stands on a rail or a route's floor; the depth
+// effects match the canvas; ink, contact shade and speed change the picture; Low and Medium draw without errors;
+// Moxie's pupils sit outside the whites; the HUD's combo stickers read the same as the plain text did.
+return (()=>{
+const g=game,P=g.player,R=g.renderer,Po=g.post,out=[],gl=R.getContext(),tod=g.tod,S=g.scenery;
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+while(gl.getError()!==gl.NO_ERROR){}
+const px=()=>{ g.draw(); const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,d=new Uint8Array(w*h*4); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,d); return {w,h,d}; };
+const lum=(I,x0,y0,x1,y1)=>{ let s=0,n=0; for(let y=Math.floor(y0*I.h);y<y1*I.h;y+=3) for(let x=Math.floor(x0*I.w);x<x1*I.w;x+=3){ const i=(y*I.w+x)*4; s+=0.21*I.d[i]+0.72*I.d[i+1]+0.07*I.d[i+2]; n++; } return s/n; };
+const U=g.sky.material.uniforms, hex=(c)=>'#'+c.getHexString();
+const spots={city:[-14,0.05,10],pier:[1000,0.1,131],canyon:[1790,0.1,-131],hill:[-966,0.1,-131],yard:[-1790,0.1,131],flats:[-2566,0.1,131]};
+const seen={}, err=[];
+for(const id in spots){ T.place(...spots[id],0,'foot'); T.frame({}); tod.update(1/60); S.update(1/60);
+  seen[id]={zen:hex(U.lkZen.value),sun:g.sun.position.clone().sub(g.sun.target.position).normalize(),drawn:Object.keys(S.sets).filter(k=>S.sets[k].visible).join()};
+  px(); const e=gl.getError(); if(e!==gl.NO_ERROR) err.push(id+':'+e); }
+ok(new Set(Object.values(seen).map(s=>s.zen)).size===6, `six districts, six skies (${Object.values(seen).map(s=>s.zen).join(' ')})`);
+ok(Object.keys(seen).every(k=>seen[k].drawn===k), 'only the district you are in draws its far land and plants');
+ok(!err.length, 'every district draws with no WebGL error '+err.join());
+ok(Object.values(seen).every(s=>s.sun.y>0.25), 'the sun stands high enough everywhere for readable shadows');
+// a tunnel blends, the map snaps
+T.place(...spots.city,0,'foot'); tod.update(1/60); ok(tod.move===1, 'arriving by map: the sky is simply there');
+g.state='play'; P.pos.set(800+134,0.1,121); tod.update(1/60); const m0=tod.move; for(let i=0;i<120;i++) tod.update(1/60); ok(m0<0.1&&tod.move===1, 'through a tunnel: it blends, and finishes inside');
+// coloured shadow: a shaded street keeps colour and detail
+T.place(...spots.city,0,'foot'); tod.update(1/60); const sh=U.lkShadow.value; ok(Math.min(sh.r,sh.g,sh.b)>0.03 && sh.b>sh.g, `shadows are a violet tint, not black (${hex(sh)})`);
+// the sea stops short of the dam
+let sea=null; g.scene.traverse(o=>{ if(o.material?.uniforms?.x0) sea=o; }); sea.geometry.computeBoundingBox(); const bb=sea.geometry.boundingBox.clone().applyMatrix4(sea.matrixWorld);
+ok(bb.max.x<1735, `the sea ends at x ${bb.max.x.toFixed(0)}, short of Coyote Dam (its reservoir stays dry)`);
+// plants: on the bare floor, clear of rails
+let n=0,bad=0; const M=new g.scene.matrix.constructor(),V=P.pos.clone(),info={y:0,col:null,normal:P.pos.clone()};
+for(const id in S.sets) S.sets[id].traverse(o=>{ if(!o.isInstancedMesh) return; for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M); V.setFromMatrixPosition(M); n++; g.world.ground(V.x,V.z,V.y+2,info); if(Math.abs(info.y-V.y)>0.05) bad++; } });
+ok(n>1200&&bad===0, `${n} plants and stones, all on the open floor (${bad} on or under something)`);
+// post: targets, ink + contact shade, speed
+ok(Po.deep&&Po.ao.width===Po.scene.width>>1&&Po.scene.depthTexture, 'High keeps the depth: contact shade at half size');
+T.place(-14,0.05,10,Math.PI,'foot'); T.run(0.3,{}); Po.speed=Po.rush=0; const a=px(); Po.lite=true; const b=px(); Po.lite=false;
+let diff=0; for(let i=0;i<a.d.length;i+=16) diff+=Math.abs(a.d[i]-b.d[i]); diff/=a.d.length/16; ok(diff>1, `ink and contact shade show (${diff.toFixed(1)}/255 on average), and can be dropped when the frame rate falls`);
+ok(lum(a,0,0,1,0.5)<lum(b,0,0,1,0.5)+1, 'they only ever darken');
+Po.speed=0; g.settings.shake=0; P.vel.set(0,0,20); for(let i=0;i<20;i++) g.draw(); ok(Po.speed===0, 'Screen shake at 0 turns the speed effect off'); g.settings.shake=1; for(let i=0;i<30;i++) g.draw(); ok(Po.speed>0.5&&Po.rush>0.4, `at a sprint the edges stretch (${Po.speed.toFixed(2)}) with speed lines (${Po.rush.toFixed(2)})`); P.vel.set(0,0,0);
+// sky and night
+T.place(...spots.city,0,'foot'); tod.update(1/60); const C=g.camera; C.position.set(0,2,0); C.lookAt(30,14,20); C.updateMatrixWorld(); const day=lum(px(),0,0.7,1,1); const was=g.boss.s.beaten; g.boss.s.beaten=true; tod.set('night',true); C.position.set(0,2,0); const nt=lum(px(),0,0.7,1,1); ok(nt<day*0.5, `night is dark (${nt.toFixed(0)} against ${day.toFixed(0)})`); g.boss.s.beaten=was; tod.set('dusk',true);
+// Moxie sees
+const e=g.moxie.eyes[0], back=0.088, front=e.p.position.z+0.05*0.75; ok(front>back+0.005, `Moxie's pupils stand proud of the whites (${front.toFixed(3)} over ${back})`);
+// HUD: stickers and the same words; forms not found yet stay off screen
+g.combo.reset?.(); g.combo.add('Kickflip',300); g.combo.add('Heelflip',300); g.hud.combo(g.combo); const L=document.querySelector('#comboList');
+ok(/Kickflip \+ Heelflip$/.test(L.textContent)&&L.querySelectorAll('span.new').length===1, `the combo reads "${L.textContent}", the newest trick on its own sticker`);
+g.hud.forms('foot',{board:true}); const F=[...document.querySelectorAll('#forms .form')].filter(f=>getComputedStyle(f).display!=='none').length; ok(F===2, `only the forms you have are shown (${F})`);
+return out; })();

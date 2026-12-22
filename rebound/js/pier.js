@@ -3,6 +3,7 @@
 // access cut through it, sand, a long pier over the water with a broken span to gap, a T-head and a
 // lighthouse. Built at its real far-off coordinates (x 958..1102, z 58..202); fog hides it from the city.
 import THREE from './three.js';
+import { palmGeos, leafMat, makeSea, wallUV } from './scenery.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat } from './materials.js';
@@ -20,8 +21,7 @@ export function buildPier(scene, cw, B, M, h) {
   ground(1010, SEA, Z0, Z1, sand, 0, 6);
   cw.pits.push({ x0: SEA, x1: X1 + 2, z0: Z0, z1: Z1, y: -2.5 });
   ground(SEA, X1 + 2, Z0, Z1, M.dark, -2.5, 6);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 400), new THREE.MeshLambertMaterial({ color: 0x2f8aa0, emissive: 0x0a2a34, transparent: true, opacity: 0.88 }));
-  water.rotation.x = -Math.PI / 2; water.position.set(SEA + 300, -0.8, 130); scene.add(water);
+  scene.add(makeSea(SEA, 130, -0.8)); // the sea (js/scenery.js)
   // bounds: walls round the district, a hole in the west wall for the tunnel mouth (z 127..135)
   for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, 127], [X0 - 4, X0, 135, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
   // low buildings along the landward edges so it reads as a seafront
@@ -77,11 +77,10 @@ export function buildPier(scene, cw, B, M, h) {
     B.ramp(1035.5, 163.5, 2.5, 3, 0, 2.6, Math.PI, M.wood, { uv: 1 }); // stairs as a ramp up to the platform
     B.aabb(1018, 1030, 0, 1.3, 98, 101.2, M.white, { uv: 2 }); // boat hull on its trailer
     for (const z of [98.05, 101.15]) B.rail([V3(1018.2, 1.35, z), V3(1029.8, 1.35, z)], { posts: false, r: 0.05, name: 'Gunwale' });
-    const r = rng(9);
+    const r = rng(9), frond = leafMat(0x7ab050, { side: THREE.DoubleSide });
     for (const [x, z] of [[1016, 70], [1044, 80], [1020, 190], [1050, 186], [996, 192], [972, 92]]) {
       const hgt = 5 + r() * 2;
-      B.add(new THREE.CylinderGeometry(0.18, 0.28, hgt, 7), M.wood, x, hgt / 2, z, 0, 0.08, 0.05);
-      for (let k = 0; k < 6; k++) B.add(new THREE.ConeGeometry(0.5, 3, 4), M.grass, x + Math.cos(k) * 1.3, hgt + 0.1, z + Math.sin(k) * 1.3, k, Math.PI / 2.4, 0);
+      const p = palmGeos(hgt, x + z); B.add(p.trunk, M.wood, x, 0, z); B.add(p.fronds, frond, x, 0, z);
     }
   }
   // ---- the pier: up from the sand, out over the water, a broken span to gap, a T-head and lighthouse
@@ -109,13 +108,16 @@ export function buildPier(scene, cw, B, M, h) {
   }
   // ---- distant skyline (landward side only; the sea stays open)
   {
-    const r = rng(31), mat = new THREE.MeshBasicMaterial({ color: 0x7c6488, map: TX.get('farwin'), fog: true }), geos = [];
+    const r = rng(31), mat = new THREE.MeshBasicMaterial({ color: 0xf0dccf, map: TX.get('farwinPale'), fog: true }), geos = [];
     for (let i = 0; i < 26; i++) {
       const a = Math.PI * 0.55 + (i / 26) * Math.PI * 0.9, d = 120 + r() * 40, w = 12 + Math.floor(r() * 3) * 6, hgt = 24 + Math.floor(r() * 6) * 8;
       const x = 1030 + Math.cos(a) * d, z = 130 + Math.sin(a) * d;
       if (Math.hypot(x - 940, z - 123) < 30) continue; // keep clear of the tunnel
       geos.push(new THREE.BoxGeometry(w, hgt, w).translate(x, hgt / 2 - 2, z));
     }
-    const m = new THREE.Mesh(mergeGeos(geos), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
+    const m = new THREE.Mesh(mergeGeos(geos), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); wallUV(m.geometry, 8, 8);
+    // tall palms along the seafront, outside the walls
+    const q = rng(14), trunks = [], tops = []; for (const [x0, x1, z0, z1, n] of [[958, 1054, 52.5, 52.5, 11], [958, 1054, 207.5, 207.5, 11]]) for (let i = 0; i < n; i++) { const p = palmGeos(12 + q() * 5, i * 7 + z0), x = x0 + (x1 - x0) * (i + q() * 0.6) / n; trunks.push(p.trunk.translate(x, 0, z0)); tops.push(p.fronds.translate(x, 0, z0)); }
+    scene.add(new THREE.Mesh(mergeGeos(trunks), M.wood), new THREE.Mesh(mergeGeos(tops), leafMat(0x6aa858, { side: THREE.DoubleSide })));
   }
 }

@@ -33,5 +33,7 @@ const tris=g.renderer.info.render.triangles; g.renderer.info.autoReset=true;
 // pigeons and far locals are no longer drawn, which took the merged frame from 375k to 361k)
 // 380k since the city detail pass (Dec 11 2026): rail end caps and foot plates, kick plates and trim on the plywood
 // ramps (no shadow pass for those) and rounder townsfolk (drawn to 40 m) took the plaza frame from 361k to about 375k
-ok(tris>0 && tris<380000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 380k)`);
+// 440k since the visual overhaul (Dec 22 2026): soft tree crowns (they cast shadows, so count twice), 630 plants in the city,
+// rounder townsfolk with an ink outline on the ones within 20 m. Measured cost: 1-2 ms more main-thread time a frame.
+ok(tris>0 && tris<440000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 440k)`);
 return out;})();

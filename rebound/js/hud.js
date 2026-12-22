@@ -17,10 +17,15 @@ export class HUD {
   show(on) { this.el.hud.classList.toggle('hidden', !on); }
   combo(c) {
     const e = this.el;
-    if (!c.active) { e.combo.classList.remove('on'); return; }
+    if (!c.active) { e.combo.classList.remove('on'); this._cKey = null; return; }
     e.combo.classList.add('on');
-    e.comboList.textContent = c.list.slice(-6).join(' + ');
-    e.comboScore.textContent = `${Math.round(c.base).toLocaleString()} × ${Math.max(1, c.mult).toFixed(1).replace('.0', '')}`;
+    // each trick is a sticker; the newest one slaps down. The score heats up as the combo grows (tiers 1-4)
+    const key = c.list.length + '|' + c.list[c.list.length - 1];
+    if (key !== this._cKey) { this._cKey = key; const L = c.list.slice(-5); e.comboList.textContent = '';
+      L.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (i === L.length - 1) s.className = 'new'; if (i) e.comboList.append(' + '); e.comboList.append(s); }); }
+    const base = Math.round(c.base).toLocaleString(), mult = Math.max(1, c.mult).toFixed(1).replace('.0', '');
+    if (base !== this._cB || mult !== this._cM) { const up = mult !== this._cM; this._cB = base; this._cM = mult; e.comboScore.innerHTML = `<b>${base}</b> <i${up ? ' class="up"' : ''}>× ${mult}</i>`;
+      const v = c.base * Math.max(1, c.mult), t = v >= 20000 ? 4 : v >= 8000 ? 3 : v >= 2500 ? 2 : 1; if (t !== this._cT) { this._cT = t; e.combo.dataset.tier = t; } }
     if (!this._run) e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
   }
   hype(v, show, burn = null) {

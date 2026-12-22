@@ -5,6 +5,7 @@
 // stair set drops south to Mission Plaza and its bell tower, and an aqueduct runs north over the
 // courtyard. A mule track climbs back to the top. Built at x -1102..-958, z -202..-58, floor y -14.
 import THREE from './three.js';
+import { puffGeo, leafMat, wallUV } from './scenery.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
@@ -23,8 +24,8 @@ export const HILL = {
 export function buildHill(scene, cw, B, M, h) {
   const { ground, sign, addDecal } = h;
   const { X0, X1, Z0, Z1, F, ST1, PIN, ST2, AQ } = HILL;
-  const stucco = wmat(TX.get('stucco')), terra = wmat(TX.get('stucco'), 0xf6b48c), stone = wmat(TX.get('concrete'), 0xd8c8b0);
-  const roofTile = toon(0xc0583a), olive = toon(0x7a8a4a), trunk = toon(0x6a5040);
+  const stucco = wmat(TX.get('stucco')), terra = wmat(TX.get('pavers'), new THREE.Color(1.45, 1.75, 1.95)), stone = wmat(TX.get('concrete'), 0xd8c8b0);
+  const roofTile = toon(0xc0583a), olive = leafMat(0x9ab060), trunk = toon(0x6a5040);
   // ---- the ground: the whole district sits 14 m down; the streets are embankments built up from it
   cw.pits.push({ x0: X0, x1: X1, z0: Z0, z1: Z1, y: F, noMap: true });
   ground(X0, X1, -98, Z1, terra, F, 4);           // Mission Plaza
@@ -36,7 +37,7 @@ export function buildHill(scene, cw, B, M, h) {
   const rim = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const w = 7 + r() * 5, d = 7 + r() * 5, hh = 12 + r() * 10, x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n; if (x < -1100 && z > -210 && z < -150) continue; /* the Cistern is under here */ houseGeos.push(new THREE.BoxGeometry(w, hh, d).translate(x, F + hh / 2, z)); roofGeos.push(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 3, 4).rotateY(Math.PI / 4).translate(x, F + hh + 1.5, z)); } };
   rim(X0 - 10, X0 - 10, Z0, Z1, 12); rim(X0, X1, Z0 - 10, Z0 - 10, 12); rim(X0, X1 - 20, Z1 + 10, Z1 + 10, 11);
   rim(X1 + 10, X1 + 10, Z0, -142, 5); rim(X1 + 10, X1 + 10, -120, Z1, 5);
-  const hm = new THREE.Mesh(mergeGeos(houseGeos), new THREE.MeshLambertMaterial({ color: 0xf4ece0 })); hm.matrixAutoUpdate = false; hm.updateMatrix(); scene.add(hm);
+  const hm = new THREE.Mesh(wallUV(mergeGeos(houseGeos), 7, 5), Object.assign(wmat(TX.get('villa'), 0xffffff, { emissive: 0xffffff, emissiveMap: TX.get('villa').userData.glow }), { emissiveIntensity: 1.2 })); hm.matrixAutoUpdate = false; hm.updateMatrix(); scene.add(hm);
   const rm = new THREE.Mesh(mergeGeos(roofGeos), roofTile); rm.matrixAutoUpdate = false; rm.updateMatrix(); scene.add(rm);
 
   // ---- THE CISTERN (secret): behind the cracked west wall of the courtyard (js/entities.js breaks it), a
@@ -174,7 +175,7 @@ export function buildHill(scene, cw, B, M, h) {
     // olive trees
     for (const [x, z] of [[-1094, -190], [-1094, -165], [-1060, -190], [-1010, -185], [-985, -190], [-1060, -162]]) {
       B.cyl(x, F, z, 0.3, 2.4, trunk, { seg: 6 });
-      B.add(new THREE.SphereGeometry(2, 8, 6), olive, x, F + 3.4, z);
+      for (let i = 0; i < 4; i++) B.add(puffGeo([1.7, 1.25, 1.15, 1.0][i], x + i, 0.8), olive, x + (i ? Math.cos(i * 2.1 + z) * 1.1 : 0), F + 3.3 + (i % 2) * 0.5, z + (i ? Math.sin(i * 2.1 + z) * 1.1 : 0));
     }
   }
 }

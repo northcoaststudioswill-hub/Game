@@ -17,9 +17,9 @@ const D = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 // much lies on the ground. cover: cloud amount. wet: puddles. cloudSh: how dark the drifting cloud shadows are.
 const base = { hemiSky: C(0xffe4d2), hemiGround: C(0x6a5aa0), hemi: 1.75, sun: C(0xffc588), sunI: 3.1, fill: C(0x7aa4ff), fillI: 0.4, rim: C(0xffc89a), exposure: 1.0,
   near: 90, far: 430, haze: 0.16, max: 0.93, wet: 0, cloudSh: 0.34, macro: 0.3, cover: 0.5, cloudLit: C(0xffe2bc, 1.15), cloudDark: C(0xb56a9c), star: 0,
-  lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, mall: 40 };
+  lamp: 4.2, pool: 0.55, windows: 1.7, neon: 1, mall: 40 };
 export const SCENES = {
-  city: { ...base, horB: C(0xd98ad0), zen: C(0x3a3fa8), mid: C(0xb874c4), hor: C(0xffb080, 1.1), low: C(0xd88a80), sunC: C(0xffa850), sunD: D(-0.62, 0.42, -0.5), shadow: C(0x6a4aa8), bounce: C(0xff9a70, 0.55), wet: 1 },
+  city: { ...base, horB: C(0xf0a8c4), zen: C(0x3f56b8), mid: C(0xa57ccc), hor: C(0xffb080, 1.1), low: C(0xd88a80), sunC: C(0xffa850), sunD: D(-0.62, 0.42, -0.5), shadow: C(0x6a4aa8), bounce: C(0xff9a70, 0.55), wet: 1 },
   pier: { ...base, horB: C(0xd8e6ea), zen: C(0x1c86c4), mid: C(0x86d2d8), hor: C(0xffdca6, 1.12), low: C(0xa8d8d0), sunC: C(0xffc470), sunD: D(0.66, 0.40, 0.46), sun: C(0xffd9a0), sunI: 3.2, hemiSky: C(0xe2f2ff), hemiGround: C(0xb89a86), shadow: C(0x4a72b0), bounce: C(0xffd9a0, 0.6),
     near: 90, far: 460, haze: 0.14, cover: 0.46, cloudLit: C(0xfff4e2, 1.25), cloudDark: C(0xe7a7a8), wet: 0.35, rim: C(0xffe2b0) },
   canyon: { ...base, horB: C(0xe2e4ee), zen: C(0x1f63bc), mid: C(0x62b2e2), hor: C(0xffe8c0, 1.1), low: C(0xe8b888), sunC: C(0xfff0c0, 0.8), sunD: D(-0.5, 0.72, -0.42), sun: C(0xfff0d2), sunI: 3.6, hemiSky: C(0xd2e8ff), hemiGround: C(0xc87a50), hemi: 1.7, shadow: C(0x5a5ab0), bounce: C(0xff9a58, 0.7),
@@ -47,9 +47,10 @@ function mix(out, a, b, k) {
 }
 
 export const skyU = { t: { value: 0 }, night: { value: 0 }, cover: { value: 0.5 }, lit: { value: C(0xffffff) }, dark: { value: C(0x888888) }, moonDir: { value: D(0.45, 0.42, -0.6) } };
-export function makeSky() {
+// full: two banks of cloud with their own shading; otherwise (Medium, Low) one bank and the high streaks
+export function makeSky(full = true) {
   const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU, defines: full ? { FULL: '' } : {},
     // drawn round the eye wherever it is, and always behind everything
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = q.xyww; }',
     fragmentShader: `uniform float t, night, cover; uniform vec3 lit, dark, moonDir; varying vec3 vP;
@@ -74,10 +75,10 @@ export function makeSky() {
         float up = smoothstep(0.0, 0.05, d.y), sd = max(dot(d, lkSunD), 0.0);
         // stars, twinkling, and a milky band
         if (night > 0.01) {
-          vec3 sp = d / max(abs(d.x), max(abs(d.y), abs(d.z))) * 170.0; vec2 cell = floor(sp.xz + sp.y * 0.37); float sh = h(cell + floor(sp.y));
-          vec2 f = fract(sp.xz + sp.y * 0.37) - 0.5; float st = step(0.982, sh) * smoothstep(0.42, 0.0, length(f)) * smoothstep(0.05, 0.3, d.y) * (0.55 + 0.45 * sin(t * (1.5 + sh * 4.0) + sh * 40.0));
+          vec3 sp = d / max(abs(d.x), max(abs(d.y), abs(d.z))) * 210.0; vec2 cell = floor(sp.xz + sp.y * 0.37); float sh = h(cell + floor(sp.y));
+          vec2 f = fract(sp.xz + sp.y * 0.37) - 0.5; float st = step(0.986, sh) * smoothstep(0.30 * fract(sh * 731.0) + 0.10, 0.0, length(f)) * smoothstep(0.05, 0.3, d.y) * (0.55 + 0.45 * sin(t * (1.5 + sh * 4.0) + sh * 40.0));
           float band = exp(-pow(dot(d, normalize(vec3(0.5, 0.35, 0.8))) * 3.2, 2.0)) * texture2D(lkNoise, d.xz * 0.6).r;
-          c += night * (vec3(0.95, 0.97, 1.0) * st * 2.2 + vec3(0.12, 0.10, 0.24) * band * smoothstep(0.1, 0.5, d.y));
+          c += night * (vec3(0.95, 0.97, 1.0) * st * 2.6 + vec3(0.12, 0.10, 0.24) * band * smoothstep(0.1, 0.5, d.y));
           float md = dot(d, moonDir), face = smoothstep(0.9982, 0.9985, md), bite = smoothstep(0.9982, 0.9986, dot(d, normalize(moonDir + vec3(0.018, 0.014, 0.0))));
           c += night * (vec3(0.45, 0.55, 1.0) * pow(max(md, 0.0), 60.0) * 0.30); c = mix(c, vec3(2.2, 2.1, 1.8) * (0.86 + 0.14 * texture2D(lkNoise, d.xy * 3.0).r), night * face * (1.0 - bite * 0.86));
         }
@@ -86,8 +87,16 @@ export function makeSky() {
         // high streaks, then two banks of cumulus sliding at different speeds
         vec2 q = d.xz / (d.y + 0.22); float ci = texture2D(lkNoise, vec2(q.x * 0.05 + q.y * 0.02, q.y * 0.23) + t * 0.0006).g;
         c = mix(c, mix(lit, lkHor, 0.35), smoothstep(0.56, 0.86, ci) * smoothstep(0.12, 0.45, d.y) * 0.42);
-        vec4 a = cloud(d, 0.13, 0.62, 0.10, 0.62, 0.0004); c = mix(c, mix(a.rgb, lkMid, 0.18), a.a * up * 0.9);
-        vec4 b = cloud(d, 0.57, 0.9, 0.02, 0.32, 0.0009); c = mix(c, mix(b.rgb, lkHor, 0.30 * (1.0 - smoothstep(0.0, 0.16, d.y))), b.a * up);
+        vec4 a = vec4(0.0);
+        #ifdef FULL
+          a = cloud(d, 0.13, 0.62, 0.10, 0.62, 0.0004); c = mix(c, mix(a.rgb, lkMid, 0.18), a.a * up * 0.9);
+        #endif
+        #ifdef FULL
+          vec4 b = cloud(d, 0.57, 0.9, 0.02, 0.32, 0.0009);
+        #else
+          vec4 b = cloud(d, 0.13, 0.66, 0.06, 0.55, 0.0007); // one bank that fills the space of two
+        #endif
+        c = mix(c, mix(b.rgb, lkHor, 0.30 * (1.0 - smoothstep(0.0, 0.16, d.y))), b.a * up);
         c += lit * lkSunC * pow(sd, 22.0) * (a.a + b.a) * 0.35 * (1.0 - night); // silver lining
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -95,7 +104,7 @@ export function makeSky() {
       }`,
   });
   m.onBeforeCompile = attachLook;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), m); mesh.frustumCulled = false;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), m); mesh.frustumCulled = false; mesh.renderOrder = 90; // after everything solid: only the sky you can see is painted
   return mesh;
 }
 

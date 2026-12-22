@@ -68,6 +68,7 @@ function ripples(g, S, r, dark, lit, n) {
   for (let i = 0; i < n; i++) { const y0 = (i + 0.5) * S / n; for (const [o, col, w] of [[0, dark, 5], [5, lit, 4]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let x = 0; x <= S; x += 16) { const y = y0 + o + Math.sin(x / S * Math.PI * 4 + i * 1.7) * 9 + Math.sin(x / S * Math.PI * 10 + i) * 3; g[x ? 'lineTo' : 'moveTo'](x, y); } g.stroke(); } }
 }
 
+const TAU2 = Math.PI * 2;
 const makers = {
   // poured slabs: a clean warm grey, each slab a shade apart, bevelled joints, a few hairline cracks. Dirt is
   // big and soft: small dark blots read as stains from the riding camera
@@ -111,6 +112,7 @@ const makers = {
   },
   farwin() { return farWindows(); },
   farwinNight() { return farWindows(true); },
+  farwinPale() { return farWindows(false, true); }, // seaside blocks: pale walls, soft blue glass
   // radial falloff for light pools and halos
   lightpool() { const c = canvas(128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -221,8 +223,8 @@ const makers = {
   // sidewalk: herringbone brick pavers in warm reds, with a worn pale path
   pavers() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(32);
-    g.fillStyle = '#4a342c'; g.fillRect(0, 0, 512, 512);
-    const cols = ['#9a6450', '#a87258', '#8a5846', '#b08068', '#80524a', '#a06c58'];
+    g.fillStyle = '#9c6a58'; g.fillRect(0, 0, 512, 512); g.strokeStyle = 'rgba(82,44,52,0.55)'; g.lineWidth = 3; for (let k = 0; k <= 512; k += 32) { g.strokeRect(-2, k, 516, 0.01); g.strokeRect(k, -2, 0.01, 516); }
+    const cols = ['#b87c62', '#c48a6c', '#a86e5a', '#cc9a7e', '#9e6a60', '#c0866c'];
     const u = 32; // a brick is 2u x u; herringbone repeats every 4u
     for (let j = -2; j < 18; j++) for (let i = -2; i < 18; i++) {
       const k = ((i - j) % 4 + 4) % 4; let x = i * u, y = j * u, w, h;
@@ -232,7 +234,7 @@ const makers = {
       g.fillStyle = 'rgba(255,230,210,0.10)'; g.fillRect(x + 1.5, y + 1.5, w - 3, 3);
     }
     noise(g, 512, 512, r, 8000, 0.3, ['#5a3a30', '#d8a080', '#7a4a3a']);
-    blotches(g, 512, 512, r, 18, 'rgba(30,20,20,A)', 60, 0.3);
+    blotches(g, 512, 512, r, 10, 'rgba(70,40,60,A)', 140, 0.2);
     blotches(g, 512, 512, r, 10, 'rgba(230,200,180,A)', 80, 0.14);
     return tex(c);
   },
@@ -367,6 +369,30 @@ const makers = {
     tufts(g, 512, r, 46);
     return tex(c);
   },
+  // sandstone: bands of cream, orange and rust, wavy, with shadowed ledges and streaks down the face
+  strata() {
+    const S = 512, c = canvas(S), g = c.getContext('2d'), r = rng(54), cols = ['#d97a48', '#eda066', '#c8603e', '#f4bc84', '#b8503c', '#e08a52', '#f8d0a0', '#cc6a44'];
+    let y = 0, k = 0; const edge = (y0, p) => { g.beginPath(); g.moveTo(0, S); for (let x = 0; x <= S; x += 16) g.lineTo(x, y0 + Math.sin(x / S * TAU2 * 2 + p) * 5 + Math.sin(x / S * TAU2 * 5 + p * 2) * 2.5); g.lineTo(S, S); g.closePath(); };
+    g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
+    while (y < S - 20) { const p = r() * 6; g.fillStyle = 'rgba(110,40,60,0.45)'; edge(y, p); g.fill(); g.fillStyle = cols[k++ % cols.length]; edge(y + 5, p); g.fill(); g.fillStyle = 'rgba(255,236,200,0.35)'; edge(y + 5, p); g.save(); g.clip(); g.fillRect(0, y - 4, S, 14); g.restore(); y += 24 + r() * 44; }
+    for (let i = 0; i < 60; i++) { const x = r() * S, yy = r() * S, L = 40 + r() * 140; g.fillStyle = i % 2 ? 'rgba(120,48,60,0.13)' : 'rgba(255,226,180,0.13)'; g.fillRect(x, yy, 3 + r() * 10, L); }
+    strokes(g, S, r, 200, ['rgba(140,60,50,A)', 'rgba(255,220,170,A)'], 0.1);
+    return tex(c);
+  },
+  // hill-town houses: one 7 x 5 m bay, a shuttered window with a flower box, limewash in four pastels
+  villa() {
+    const c = canvas(1024, 512), g = c.getContext('2d'), r = rng(55), ce = canvas(1024, 512), ge = ce.getContext('2d'); ge.fillStyle = '#000'; ge.fillRect(0, 0, 1024, 512);
+    const walls = ['#fbeedb', '#f7d8c0', '#f4e2ea', '#fdf4e4'], shut = ['#3f8a9a', '#5a8a5a', '#c8604a', '#4a6aa8'];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = i * 256, y = j * 256, w = walls[(i + j) % 4], s = shut[(i * 2 + j) % 4], lit = r() < 0.4;
+      g.fillStyle = w; g.fillRect(x, y, 256, 256);
+      g.fillStyle = 'rgba(150,110,130,0.35)'; g.fillRect(x + 86, y + 62, 92, 134); g.fillStyle = '#fffaf0'; g.fillRect(x + 78, y + 54, 100, 134);
+      g.fillStyle = lit ? '#ffcf7a' : '#4a5a80'; g.fillRect(x + 88, y + 64, 80, 114); if (lit) { ge.fillStyle = '#ffcf7a'; ge.fillRect(x + 88, y + 64, 80, 114); }
+      for (const [q, k] of [[g, '#fffaf0'], [ge, '#000']]) { q.fillStyle = k; q.fillRect(x + 125, y + 64, 6, 114); q.fillRect(x + 88, y + 112, 80, 5); }
+      for (const o of [38, 178]) { g.fillStyle = s; g.fillRect(x + o, y + 56, 40, 130); g.fillStyle = 'rgba(0,0,30,0.2)'; for (let k = 0; k < 11; k++) g.fillRect(x + o + 4, y + 62 + k * 11, 32, 4); }
+      g.fillStyle = '#b86a4a'; g.fillRect(x + 80, y + 188, 96, 14); for (let k = 0; k < 16; k++) { g.fillStyle = ['#ff6a8a', '#fff0d0', '#6aa850', '#ff9a50'][k % 4]; g.beginPath(); g.arc(x + 84 + k * 6, y + 184 - r() * 9, 6, 0, 7); g.fill(); } }
+    blotches(g, 1024, 512, r, 14, 'rgba(210,160,150,A)', 160, 0.2);
+    const t = tex(c); t.userData.glow = tex(ce); return t;
+  },
   // beach: pale sand, wind ripples, shells
   sand() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(51);
@@ -395,15 +421,15 @@ const makers = {
     strokes(g, 512, r, 420, ['rgba(214,184,168,A)', 'rgba(255,255,255,A)'], 0.13);
     return tex(c);
   },
-  tile() {
-    const c = canvas(256), g = c.getContext('2d'), r = rng(23);
+  tile() { // glazed checker tile, each a shade apart, with a lit top edge
+    const c = canvas(512), g = c.getContext('2d'), r = rng(23);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      g.fillStyle = (x + y) % 2 ? '#d9d0c0' : '#3f8a86';
-      g.fillRect(x * 32, y * 32, 32, 32);
+      g.fillStyle = (x + y) % 2 ? `hsl(${38 + r() * 6},${42 + r() * 10}%,${84 + r() * 5}%)` : `hsl(${174 + r() * 8},${36 + r() * 10}%,${43 + r() * 6}%)`;
+      g.fillRect(x * 64, y * 64, 64, 64); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x * 64 + 3, y * 64 + 3, 58, 4); g.fillStyle = 'rgba(40,30,70,0.16)'; g.fillRect(x * 64 + 3, y * 64 + 56, 58, 5);
     }
-    blotches(g, 256, 256, r, 20, 'rgba(60,50,40,A)', 50, 0.3);
-    g.strokeStyle = 'rgba(30,30,30,0.3)';
-    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, 256); g.moveTo(0, i * 32); g.lineTo(256, i * 32); g.stroke(); }
+    blotches(g, 512, 512, r, 10, 'rgba(120,96,110,A)', 130, 0.2);
+    g.strokeStyle = 'rgba(70,56,80,0.4)'; g.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 512); g.moveTo(0, i * 64); g.lineTo(512, i * 64); g.stroke(); }
     return tex(c);
   },
   hazard() {
@@ -487,12 +513,12 @@ const makers = {
 // Distant tower windows: 8m x 8m tile, 4x4 windows, ~third of them lit warm.
 // The top row is plain wall so roofs can sample a flat colour.
 // night: the same windows (same seed), on a dark wall, with more of them lit
-function farWindows(night = false) {
+function farWindows(night = false, pale = false) {
   const c = canvas(256), g = c.getContext('2d'), r = rng(77);
   g.fillStyle = night ? '#221e36' : '#ffffff'; g.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
     const roll = r(), lit = roll < (night ? 0.4 : 0.32), px = x * 64 + 14, py = y * 64 + 18, warm = r() < 0.5, dark = r() < 0.5;
-    g.fillStyle = lit ? (warm ? '#ffd27a' : '#ffb35c') : night ? (dark ? '#18142a' : '#120f20') : (dark ? '#4a4566' : '#3c3858');
+    g.fillStyle = lit ? (warm ? '#ffd27a' : '#ffb35c') : night ? (dark ? '#18142a' : '#120f20') : pale ? (dark ? '#a9b8d4' : '#bccae0') : (dark ? '#4a4566' : '#3c3858');
     if (night && lit && roll > 0.35) g.fillStyle = '#9ad8ff'; // a few TVs
     g.fillRect(px, py, 36, 34);
   }

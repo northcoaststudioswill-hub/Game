@@ -33,7 +33,13 @@ export function buildCanyon(scene, cw, B, M, h) {
   for (const [x0, x1, z0, z1] of [[X0 - 4, X0, Z0 - 4, -135], [X0 - 4, X0, -127, Z1 + 4], [X0 - 4, X1 + 4, Z0 - 4, Z0], [X0 - 4, X1 + 4, Z1, Z1 + 4], [X1, X1 + 4, Z0 - 4, Z1 + 4]]) B.aabb(x0, x1, -5, 35, z0, z1, null, { tags: { noCam: true } });
   // red canyon walls round the edge so the bounds read as cliffs
   const cliffs = [[X0 - 16, X0 - 4, Z0 - 20, -138, stone], [X0 - 16, X0 - 4, -124, Z1 + 20, stone], [X0 - 4, X1 + 16, Z0 - 16, Z0 - 4, stone], [X0 - 4, X1 + 16, Z1 + 4, Z1 + 16, stone], [X1 + 4, X1 + 16, Z0 - 4, Z1 + 4, stone]];
-  cliffs.forEach(([a, b, c, d, m], i) => B.aabb(a, b, 0, 12 + (i % 3) * 4, c, d, m, { uv: 10, collide: false }));
+  // built of rock columns, stepped back as they rise, in banded sandstone (js/textures.js strata)
+  const strata = wmat(TX.get('strata')), rk = rng(72), rock = [];
+  for (const [a, b, c, d] of cliffs) { const alongX = b - a > d - c, L = alongX ? b - a : d - c, inner = alongX ? (c < -130 ? d : c) : (a < 1830 ? b : a), out = alongX ? (c < -130 ? -1 : 1) : (a < 1830 ? -1 : 1);
+    for (let row = 0; row < 3; row++) for (let t = -4; t < L + 4; t += 6.5 + rk() * 2.5) { const r0 = 5.4 + rk() * 2.2, hh = 8 + row * 7 + rk() * (6 + row * 3), off = inner + out * (r0 * 0.9 + row * 5), x = alongX ? a + t : off, z = alongX ? off : c + t;
+      if (x < X0 + 2 && Math.abs(z + 131) < 13 + r0) continue; // the tunnel mouth
+      rock.push(new THREE.CylinderGeometry(r0 * 0.86, r0, hh, 6 + Math.floor(rk() * 3)).rotateY(rk() * 6).translate(x, hh / 2 - 0.5, z)); } }
+  { const g = mergeGeos(rock), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, (P.getX(i) + P.getZ(i)) / 22, P.getY(i) / 22); const m = new THREE.Mesh(g, strata); m.matrixAutoUpdate = false; m.receiveShadow = true; scene.add(m); }
 
   // ---- the reservoir: mellow banks on three sides, the dam's 7 m wall on the east
   {
@@ -140,13 +146,14 @@ export function buildCanyon(scene, cw, B, M, h) {
   }
   // ---- distant mesas (all round; the tunnel side stays clear)
   {
-    const r = rng(41), mat = new THREE.MeshBasicMaterial({ color: 0xa8604a, fog: true }), geos = [];
+    const r = rng(41), mat = strata, geos = [];
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2, d = 130 + r() * 50, w = 20 + r() * 30, hgt = 14 + r() * 26;
       const x = 1830 + Math.cos(a) * d, z = -130 + Math.sin(a) * d;
       if (Math.hypot(x - 1740, z + 123) < 40) continue;
       geos.push(new THREE.CylinderGeometry(w * 0.4, w * 0.55, hgt, 7).translate(x, hgt / 2 - 2, z));
     }
-    const m = new THREE.Mesh(mergeGeos(geos), mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
+    const mg = mergeGeos(geos), P = mg.attributes.position, U = mg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, (P.getX(i) + P.getZ(i)) / 30, P.getY(i) / 26);
+    const m = new THREE.Mesh(mg, mat); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
   }
 }

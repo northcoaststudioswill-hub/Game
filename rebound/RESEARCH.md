@@ -135,3 +135,24 @@ lock's strength.
 - [Giant Bomb: Tony Hawk's American Wasteland](https://www.giantbomb.com/games/3030-7222/)
 - [Giant Bomb: Tony Hawk's Pro Skater 3](https://giantbomb.com/wiki/Games/Tony_Hawks_Pro_Skater_3)
 - [The Ringer: An oral history of the making of Tony Hawk's Pro Skater](https://www.theringer.com/2019/8/30/20838769/oral-history-tony-hawk-pro-skater-soundtrack-les-claypool-neversoft-activision)
+
+# The visual overhaul: what the games around us do, and what we took
+
+Read December 2026. The full articles were blocked from the build machine, so everything here comes from search
+excerpts and summaries, not the talks and interviews themselves. *(my read)* marks my own reading. As before: ideas,
+never content. No game's look, characters or art is copied.
+
+| Game | What the source says | What it became here |
+|---|---|---|
+| Hi-Fi Rush (GDC 2024 talk, from a transcript) | The art director's words were "sharp, clean and colorful"; environment artists picked the colour of shadows instead of a uniform black; the whole world is toon-shaded, not only the characters | Every district has a `shadow` colour (violet, sea blue, plum) and the sun's shadow is mixed to it; one shader layer covers every material (`js/look.js`) |
+| Splatoon 3 (Nintendo's Ask the Developer) | A crowded city of buildings from many eras; street culture; "disorder is now fresh"; a completely different climate from the last game's hub | Different climates: six districts, six skies, suns and weathers |
+| Skate (2025) reviews | The most common complaint is an empty, corporate-feeling city that needs life and rough edges; its lighting patch was welcomed | Grass, scrub and flowers in the bare ground, things in the air, far land with its own life, puddles and grime with colour in it |
+| Tony Hawk's Pro Skater 3+4 reviews | Lighting is the most praised upgrade: the originals' flat light was what dated them | Light first: bounce light, cloud shadows, contact shade, haze that takes the sky's colour |
+| Skate Story (interview excerpts) | One strong material idea; a camera to the side to show board, body and road; night skating as a mood | Night in every district, with each keeping some of its own colour; the ribbon behind the board |
+| OlliOlli World (interviews) | An illustrated look that feels welcoming, drawing on skate graphics and comics; one critic found it oversaturated | Painted clouds and ink lines; the tone curve keeps colours clean and only rolls off highlights, saturation is held at +7% |
+| Spyro Reignited, Ratchet & Clank 2016 | Soft painterly grass; exaggerated, chiselled shapes; distinct glows on machines | Grass that sways, lumpy tree crowns with light tops and cool undersides, banded sandstone |
+| Bomb Rush Cyberfunk (secondary sources only) | Low-poly shapes, flat shading, outlines, neon | Townsfolk get the same ink outline as Kip |
+| Echo Point Nova, a three.js forum thread and an academic study on speed | Field of view tied to speed is the most agreed-on tool; blur alone does little; layer speed lines, debris and shake; near scenery passing by matters most | We already had the FOV kick; added edge stretch (the middle stays sharp), speed lines only at a real rush, dust and a ribbon. All follow the Screen shake setting, down to off |
+
+*(my read)* What makes the comparison games readable at speed is value, not detail: a light floor, a mid-tone wall, a
+pale distance, and a hero in the most saturated colours. Our floor used to be the darkest thing on screen. It isn't now.

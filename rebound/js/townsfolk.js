@@ -10,7 +10,7 @@
 // clear of anything solid. Everything is instanced (six meshes for everyone), and people far from the
 // camera aren't drawn.
 import THREE from './three.js';
-import { toon } from './materials.js';
+import { toon, outline } from './materials.js';
 import { mergeGeos } from './builder.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -106,11 +106,11 @@ export class Townsfolk {
     const N = this.people.length;
     // rounder folk: a capsule body, a proper head (eyes and nose in their own dark mesh), hands, shoes, and a
     // cap on about half of them. Still all instanced: nine meshes for everybody.
-    const torsoG = new THREE.CapsuleGeometry(0.2, 0.3, 2, 7).scale(1, 1, 0.8).translate(0, 0.87, 0);
+    const torsoG = new THREE.CapsuleGeometry(0.2, 0.3, 3, 11).scale(1, 1, 0.8).translate(0, 0.87, 0);
     const headG = mergeGeos([
-      new THREE.SphereGeometry(0.22, 9, 6).translate(0, 1.38, 0),
+      new THREE.SphereGeometry(0.22, 14, 9).translate(0, 1.38, 0),
       new THREE.ConeGeometry(0.07, 0.17, 6).translate(-0.13, 1.6, 0), new THREE.ConeGeometry(0.07, 0.17, 6).translate(0.13, 1.6, 0),
-      new THREE.SphereGeometry(0.1, 7, 4).scale(1, 0.78, 1).translate(0, 1.33, 0.18),
+      new THREE.SphereGeometry(0.1, 9, 6).scale(1, 0.78, 1).translate(0, 1.33, 0.18),
     ]);
     const faceG = mergeGeos([
       // flat decals just off the face: a few triangles each
@@ -118,19 +118,21 @@ export class Townsfolk {
       new THREE.CircleGeometry(0.04, 8).scale(1.25, 0.8, 1).translate(0, 1.37, 0.284),
     ]);
     const hatG = mergeGeos([
-      new THREE.SphereGeometry(0.232, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.43, -0.005),
-      new THREE.CylinderGeometry(0.15, 0.15, 0.02, 4, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.25).translate(0, 1.44, 0.18),
+      new THREE.SphereGeometry(0.232, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.43, -0.005),
+      new THREE.CylinderGeometry(0.15, 0.15, 0.02, 8, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.25).translate(0, 1.44, 0.18),
     ]);
-    const legG = new THREE.CylinderGeometry(0.088, 0.072, 0.52, 7, 1, true).translate(0, -0.26, 0);
-    const shoeG = new THREE.BoxGeometry(0.15, 0.09, 0.24).translate(0, -0.53, 0.045);
-    const armG = new THREE.CylinderGeometry(0.058, 0.05, 0.44, 6, 1, true).translate(0, -0.22, 0);
-    const handG = new THREE.OctahedronGeometry(0.07).translate(0, -0.47, 0.005);
-    const blobG = new THREE.CircleGeometry(0.42, 8).rotateX(-Math.PI / 2);
+    const legG = new THREE.CylinderGeometry(0.092, 0.078, 0.52, 9, 1, true).translate(0, -0.26, 0);
+    const shoeG = new THREE.SphereGeometry(0.1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.86, 1.05, 1.4).translate(0, -0.575, 0.045);
+    const armG = new THREE.CylinderGeometry(0.062, 0.054, 0.44, 8, 1, true).translate(0, -0.22, 0);
+    const handG = new THREE.SphereGeometry(0.072, 8, 5).translate(0, -0.47, 0.005);
+    const blobG = new THREE.CircleGeometry(0.42, 16).rotateX(-Math.PI / 2);
     const mat = toon(0xffffff, { cache: false });
     const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
     const mk = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; this.g.scene.add(im); return im; };
     this.torso = mk(torsoG, mat, N); this.headM = mk(headG, mat, N); this.legs = mk(legG, mat, N * 2); this.arms = mk(armG, mat, N * 2); this.blob = mk(blobG, blobMat, N);
     this.face = mk(faceG, toon(0x1a1220), N); this.hats = mk(hatG, mat, N); this.shoes = mk(shoeG, mat, N * 2); this.hands = mk(handG, mat, N * 2);
+    // an ink outline like Kip's: the same shapes drawn again, back faces only, a little fatter; they share the poses
+    this.inks = this.g.low ? [] : [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands].map((o) => { const im = mk(o.geometry, outline(0.013), 1); im.instanceMatrix = o.instanceMatrix; im.instanceColor = null; im._of = o; return im; });
     // colours are set per slot as people are drawn (the visible ones are packed to the front)
     for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.count * 3), 3);
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
@@ -149,15 +151,15 @@ export class Townsfolk {
     const g = this.g, P = g.player, kp = P.pos, cam = g.camera.position, t = g.entities?.time ?? 0;
     this.cheerT -= dt;
     const fast = P.speedH > 2.2;
-    let vis = 0;
+    let vis = 0, near = 0; const far = this._far ||= []; far.length = 0;
     for (const p of this.people) {
       // walk the route (people pause while Kip is right next to them)
       if (p.rt) {
-        const near = Math.hypot(p.x - kp.x, p.z - kp.z) < 2.2;
-        if (!near && p.cheer <= 0) p.s += p.speed * dt;
+        const by = Math.hypot(p.x - kp.x, p.z - kp.z) < 2.2;
+        if (!by && p.cheer <= 0) p.s += p.speed * dt;
         const [x, z, yaw] = this.routeAt(p.rt, p.s); p.x = x; p.z = z;
         p.yaw += Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) * Math.min(1, dt * 6);
-        p.walking = !near && p.cheer <= 0;
+        p.walking = !by && p.cheer <= 0;
         p._gy = (p._gy ?? 0) - dt; if (p._gy <= 0) { p._gy = 0.4; p.y = this.groundAt(x, z, 3); }
       }
       // Kip close: turn the head to watch; ride at them and they hop aside
@@ -171,12 +173,14 @@ export class Townsfolk {
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.hop -= dt; p.cheer -= dt;
       // draw
-      const cx = cam.x - wx, cz = cam.z - wz; if (cx * cx + cz * cz > DRAW * DRAW) continue;
-      this.pose(p, vis++, t);
+      const cx = cam.x - wx, cz = cam.z - wz, dd = cx * cx + cz * cz; if (dd > DRAW * DRAW) continue;
+      if (dd > 400) far.push(p); else this.pose(p, vis++, t); // the near ones fill the front slots: only they get an ink outline
     }
+    near = vis; for (const p of far) this.pose(p, vis++, t);
     for (const im of [this.torso, this.headM, this.blob, this.face, this.hats]) { im.count = vis; im.instanceMatrix.needsUpdate = true; }
     for (const im of [this.legs, this.arms, this.shoes, this.hands]) { im.count = vis * 2; im.instanceMatrix.needsUpdate = true; }
     for (const im of [this.torso, this.headM, this.legs, this.arms, this.hats, this.shoes, this.hands]) im.instanceColor.needsUpdate = true;
+    for (const im of this.inks) im.count = near * (im._of.count > vis ? 2 : 1);
     this.visible = vis;
   }
 

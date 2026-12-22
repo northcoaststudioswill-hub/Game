@@ -66,11 +66,29 @@ export const SKY_GLSL = `
 const K = THREE.ShaderChunk;
 const must = (chunk, a, b) => { if (!K[chunk].includes(a)) throw new Error('look.js: three\'s ' + chunk + ' changed'); K[chunk] = K[chunk].replace(a, b); };
 
-K.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vLkRel;\n#endif';
+K.fog_pars_vertex = `#ifdef USE_FOG
+  varying vec3 vLkRel;
+#endif
+#ifdef LK_LEAF
+  uniform vec4 lkMisc; varying float vLkTip;
+#endif`;
+// leaves and grass sway; the higher off its own root (or the ground), the more
+must('begin_vertex', 'vec3 transformed = vec3( position );', `vec3 transformed = vec3( position );
+#ifdef LK_LEAF
+  #ifdef USE_INSTANCING
+    float lkP = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.4, lkH = position.y; vLkTip = clamp( position.y * 1.6, 0.0, 1.0 );
+  #else
+    float lkP = position.x * 0.5 + position.z * 0.4, lkH = clamp( position.y * 0.06, 0.0, 0.5 ); vLkTip = normal.y * 0.5 + 0.5;
+  #endif
+  transformed.xz += vec2( sin( lkMisc.x * 1.7 + lkP ) + 0.5 * sin( lkMisc.x * 3.1 + lkP * 2.3 ), cos( lkMisc.x * 1.3 + lkP ) ) * lkH * 0.13;
+#endif`);
 // the vector from the camera to this point, in world axes (viewMatrix is a rotation, so its transpose undoes it)
 K.fog_vertex = '#ifdef USE_FOG\n vLkRel = mvPosition.xyz * mat3(viewMatrix);\n#endif';
 K.fog_pars_fragment = `#ifdef USE_FOG
   varying vec3 vLkRel; uniform vec3 fogColor;
+  #ifdef LK_LEAF
+    varying float vLkTip;
+  #endif
   ${SKY_GLSL}
   vec3 lkAir(vec3 col){
     float d = length(vLkRel); vec3 dir = vLkRel / max(d, 1e-3); float wy = cameraPosition.y + vLkRel.y;
@@ -86,16 +104,18 @@ must('opaque_fragment', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
 {
   vec3 wp = cameraPosition + vLkRel, wn = inverseTransformDirection( normal, viewMatrix );
   float n = texture2D( lkNoise, wp.xz * 0.034 ).r * 0.72 + texture2D( lkNoise, wp.zx * 0.085 ).g * 0.28;
-  float th = mix( 0.95, 0.585, lkMisc.y ), flat_ = smoothstep( 0.985, 0.998, wn.y );
+  float th = mix( 0.95, 0.655, lkMisc.y ), flat_ = smoothstep( 0.985, 0.998, wn.y );
   float damp_ = smoothstep( th - 0.16, th, n ) * flat_ * step( 0.01, lkMisc.y ), pud = smoothstep( th, th + 0.035, n ) * flat_ * step( 0.01, lkMisc.y );
   if ( damp_ > 0.001 ) {
     vec3 vd = normalize( -vLkRel );
     vec2 rip = ( texture2D( lkNoise, wp.xz * 0.35 + lkMisc.x * 0.02 ).ra - 0.5 ) * 0.05;
     vec3 R = reflect( -vd, normalize( vec3( rip.x, 1.0, rip.y ) ) );
-    float fr = 1.0 - max( vd.y, 0.0 ); fr = mix( 0.22, 0.92, fr * fr * fr );
+    float fr = 1.0 - max( vd.y, 0.0 ); fr = mix( 0.20, 0.90, fr * fr * fr );
     vec3 sk = lookSky( R ); // streets are walled in: near the horizon a puddle mirrors dark fronts, not sky
     sk = mix( lkShadow * 0.22, sk, smoothstep( 0.02, 0.24, R.y ) );
     float g = max( dot( R, lkSunD ), 0.0 ); sk += lkSunC * pow( g, 220.0 ) * 2.5;
+    sk = mix( vec3( dot( sk, vec3( 0.3, 0.5, 0.2 ) ) ), sk, 0.8 ) * 0.92; // a little greyer and darker than the sky it mirrors, or it reads as paint
+    float lip = smoothstep( th, th + 0.012, n ) * ( 1.0 - smoothstep( th + 0.012, th + 0.03, n ) ); fr = max( fr, lip * 0.45 ); sk += lip * lkHor * 0.25; // a bright lip where the water meets the street
     outgoingLight *= 1.0 - 0.34 * damp_;
     outgoingLight = mix( outgoingLight, sk, pud * fr );
   }
@@ -126,12 +146,25 @@ must('lights_pars_begin', 'vec3 irradiance = mix( hemiLight.groundColor, hemiLig
   #ifdef USE_FOG
     irradiance += lkBounce * ( 1.0 - hemiDiffuseWeight * hemiDiffuseWeight );
   #endif`);
+must('color_fragment', '#if defined( USE_COLOR_ALPHA )', `#ifdef LK_LEAF
+  diffuseColor.rgb *= mix( vec3( 0.52, 0.66, 0.78 ), vec3( 1.16, 1.12, 0.86 ), vLkTip ); // cool and dark below, warm on top
+#endif
+#if defined( USE_COLOR_ALPHA )`);
 must('map_fragment', 'diffuseColor *= sampledDiffuseColor;', `diffuseColor *= sampledDiffuseColor;
   #if defined( LAMBERT ) && defined( USE_FOG )
   { vec3 lkM = cameraPosition + vLkRel; vec2 lkA = lkM.xz + lkM.y * vec2( 0.37, 0.61 );
-    vec4 lkN = texture2D( lkNoise, lkA * 0.013 ); float lkV = lkN.r * 0.65 + texture2D( lkNoise, lkA * 0.047 ).g * 0.35 - 0.5;
+    vec4 lkN = texture2D( lkNoise, lkA * 0.019 ); float lkV = lkN.r - 0.5; // one tap: this runs on every textured pixel
     diffuseColor.rgb *= ( 1.0 + lkV * lkMisc.w * 1.6 ) * mix( vec3( 1.05, 1.0, 0.94 ), vec3( 0.95, 1.0, 1.07 ), lkN.g ); }
   #endif`);
+
+// Low quality: keep the colours (sky haze, tinted shadows, bounce light), drop what costs a texture read per pixel
+// (cloud shadows, colour drift, puddles). Called before anything compiles.
+export function leanLook() {
+  const cut = (chunk, from, to, put = '') => { const s = K[chunk], i = s.indexOf(from), j = s.indexOf(to, i); if (i < 0 || j < 0) throw new Error('look.js: leanLook ' + chunk); K[chunk] = s.slice(0, i) + put + s.slice(j + to.length); };
+  cut('lights_fragment_begin', 'vec3 lkW = cameraPosition', 'smoothstep( 0.5, 0.72, lkCl );');
+  cut('map_fragment', '#if defined( LAMBERT ) && defined( USE_FOG )', '#endif');
+  K.opaque_fragment = K.opaque_fragment.replace('#if defined( LK_WET ) && defined( USE_FOG )', '#if 0');
+}
 
 // every material that doesn't set its own onBeforeCompile gets the uniforms here; the few that do (the toon
 // rim, outlines, Moxie) call attachLook themselves

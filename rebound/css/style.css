@@ -716,3 +716,61 @@ body.dev .devbtn { background: #ff4fa3; color: #fff; }
 .devtools .devexit { grid-column: 1 / -1; background: var(--yellow); }
 #devList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 @media (max-width: 760px) { .devtools, #devList { grid-template-columns: 1fr; } }
+
+
+/* ====================================================================== THE OVERHAUL: the HUD as stickers.
+   Slanted slabs, thick ink, halftone dots; the combo is the loudest thing on screen and everything else is quiet. */
+:root { --violet: #6a3fc0; --slab: linear-gradient(180deg, rgba(58,34,96,.9), rgba(32,18,58,.92)); --dots: radial-gradient(circle at 50% 50%, rgba(255,255,255,.13) 1.4px, transparent 1.7px) 0 0 / 7px 7px; }
+.form.locked { display: none; }
+#objective { background: var(--dots), var(--slab); border-radius: 12px; transform: translateX(-50%) skewX(-7deg); box-shadow: 4px 4px 0 rgba(26,18,32,.55); }
+#objective > * { transform: skewX(7deg); }
+body.portrait #objective { transform: none; } body.portrait #objective > * { transform: none; }
+.stat { transform: skewX(-7deg); border-radius: 9px; box-shadow: 3px 3px 0 rgba(26,18,32,.5); } .stat > * { transform: skewX(7deg); }
+#hearts i.full { box-shadow: 0 2px 0 var(--ink), 0 0 12px rgba(255,79,163,.45); }
+#hype { width: 148px; height: 13px; transform: skewX(-14deg); border-radius: 5px; box-shadow: 3px 3px 0 rgba(26,18,32,.5); }
+#hype.full i { background: linear-gradient(90deg, #ff4fa3, #ffd23f, #3ff2d6, #ff4fa3); background-size: 200% 100%; animation: hypeRun .9s linear infinite; }
+@keyframes hypeRun { to { background-position: -200% 0; } }
+.form { background: var(--dots), var(--slab); transform: skewX(-6deg); box-shadow: 3px 3px 0 rgba(26,18,32,.5); }
+.form.on { transform: translateY(-7px) skewX(-6deg) rotate(-2deg); }
+#ctrls { background: var(--dots), var(--slab); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 rgba(26,18,32,.45); }
+
+#comboList { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px 5px; font-size: 16px; }
+#comboList span { display: inline-block; padding: 1px 10px 2px; background: var(--cream); color: var(--ink); text-shadow: none; border: 2.5px solid var(--ink); border-radius: 7px; transform: rotate(-1.2deg) skewX(-6deg); box-shadow: 2px 2px 0 var(--ink); }
+#comboList span:nth-child(even) { transform: rotate(1deg) skewX(-6deg); }
+#comboList span.new { background: var(--yellow); font-size: 1.22em; animation: slap .26s cubic-bezier(.2,1.7,.4,1); }
+@keyframes slap { 0% { transform: scale(2.1) rotate(9deg); opacity: 0; } 60% { opacity: 1; } }
+#comboScore { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 6px; font-size: 42px; line-height: 1; }
+#comboScore b { font-weight: 400; } 
+#comboScore i { font-style: normal; font-size: .82em; color: var(--cream); background: var(--pink); border: 3px solid var(--ink); border-radius: 10px; padding: 5px 13px 6px; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--ink); text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+#comboScore i.up { animation: slap .3s cubic-bezier(.2,1.7,.4,1); }
+#combo[data-tier="2"] #comboScore b { color: #ffb02e; } #combo[data-tier="2"] #comboScore { font-size: 46px; }
+#combo[data-tier="3"] #comboScore b { color: #ff7a3c; } #combo[data-tier="3"] #comboScore { font-size: 52px; } #combo[data-tier="3"] #comboScore i { background: var(--violet); }
+#combo[data-tier="4"] #comboScore { font-size: 58px; } #combo[data-tier="4"] #comboScore b { background: linear-gradient(180deg, #fff3c4, #ffd23f 45%, #ff4fa3); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(3px 3px 0 var(--ink)) drop-shadow(-2px -2px 0 var(--ink)); }
+#combo[data-tier="4"] #comboScore i { background: var(--cyan); }
+#combo .clock { height: 9px; margin-top: 9px; border-width: 2.5px; border-radius: 5px; transform: skewX(-14deg); background: linear-gradient(90deg, var(--cyan), #9ffcf0); }
+#bank { font-size: 46px; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+@media (max-height: 430px) { #comboScore, #combo[data-tier] #comboScore { font-size: 24px; margin-top: 3px; } #comboList { font-size: 12px; } #bank { font-size: 30px; } #comboList span { padding: 0 7px 1px; } }
+body.portrait #comboScore, body.portrait #combo[data-tier] #comboScore { font-size: 28px; } body.portrait #comboList { font-size: 13px; }
+/* a place's name comes in at the top third, clear of Kip and the combo */
+#placeCard { bottom: auto; top: 19%; transform: translate(-50%, -14px); } body.portrait #placeCard { top: auto; bottom: 33%; transform: translate(-50%, 16px); } body.portrait.touching #placeCard { bottom: calc(var(--deck, 300px) + 150px); }
+#placeCard.on, body.portrait #placeCard.on { transform: translate(-50%, 0); }
+body.portrait #combo.on ~ #placeCard { bottom: calc(var(--deck, 228px) + 235px); } body.portrait #combo.on ~ #placeCard span { display: none; }
+body.portrait #hud:has(#school.on) #ctrls:not(.flash) { display: none; } /* upright phones have room for one panel; the lesson names its button */
+#placeCard b { font-size: 46px; transform: rotate(-1.5deg); }
+.toast { transform-origin: right; }
+#dialog { border-width: 5px; box-shadow: 7px 7px 0 rgba(26,18,32,.55); background: radial-gradient(circle at 50% 50%, rgba(242,157,42,.16) 1.5px, transparent 1.8px) 0 0 / 9px 9px, var(--cream); }
+#dialog .who { font-size: 18px; padding: 3px 16px; box-shadow: 3px 3px 0 var(--ink); transform: rotate(-3deg) skewX(-6deg); }
+
+/* the title and pause screens: the picture does the talking; the panel is ink with halftone falling off it */
+#menu.on::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(255,120,190,.24) 1.9px, transparent 2.3px) 0 0 / 11px 11px; -webkit-mask-image: linear-gradient(97deg, #000 10%, transparent 48%); mask-image: linear-gradient(97deg, #000 10%, transparent 48%); }
+#menu.on { background: linear-gradient(97deg, rgba(38,16,74,.90) 0%, rgba(48,20,88,.74) 30%, rgba(60,24,100,.16) 52%, transparent 62%); }
+#menu.on::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 16vmax rgba(38,16,74,.28); }
+#menu > * { position: relative; z-index: 1; }
+.logo .kip, .logo .mox { -webkit-text-stroke: .055em var(--ink); paint-order: stroke fill; } .logo .kip { text-shadow: 7px 8px 0 var(--ink); } .logo .mox { text-shadow: 7px 8px 0 var(--ink); }
+.tag { max-width: 24em; }
+nav button { transform: skewX(-5deg); border-radius: 12px; position: relative; }
+nav button:hover, nav button:focus-visible { transform: translate(6px, -2px) skewX(-5deg); }
+#pause.on { background: radial-gradient(circle at 50% 50%, rgba(255,120,190,.16) 1.8px, transparent 2.2px) 0 0 / 11px 11px, linear-gradient(120deg, rgba(38,16,74,.88), rgba(60,24,100,.62)); }
+body.portrait #menu.on::before { -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent 48%); mask-image: linear-gradient(0deg, #000 10%, transparent 48%); }
+body.portrait #menu.on { background: linear-gradient(0deg, rgba(38,16,74,.92) 0%, rgba(48,20,88,.72) 38%, transparent 62%, rgba(38,16,74,.5) 100%); }
+@media (prefers-reduced-motion: reduce) { #comboList span.new, #comboScore i.up, #hype.full i { animation: none; } }

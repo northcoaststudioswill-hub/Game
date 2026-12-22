@@ -8,6 +8,7 @@
 // the loading dock. Lines: Platform Edge → Platform to Platform → island → Boxcar Hop down the train;
 // footbridge rail over the tracks → drop to the canopy; hump rail over the crest; carve the turntable.
 import THREE from './three.js';
+import { wallUV } from './scenery.js';
 import { mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
@@ -57,7 +58,7 @@ export function buildYard(scene, cw, B, M, h) {
     const rimW = (x0, x1, z0, z1, n) => { const k = shed.length, j = silo.length; rim0(x0, x1, z0, z1, n); for (const arr of [[shed, k], [silo, j]]) for (let i = arr[0].length - 1; i >= arr[1]; i--) { arr[0][i].computeBoundingBox(); const bb = arr[0][i].boundingBox; if (bb.max.z > SHED.z0 - 1 && bb.min.z < SHED.z1 + 1) arr[0].splice(i, 1); } };
     rimW(X0 - 10, X0 - 10, Z0, Z1, 9); rim(X0, X1, Z0 - 10, Z0 - 10, 9); rim(X0, X1, Z1 + 10, Z1 + 10, 9);
     rim(X1 + 10, X1 + 10, Z0, 118, 4); rim(X1 + 10, X1 + 10, 146, Z1, 4);
-    const a = new THREE.Mesh(mergeGeos(shed), M.brick); const b = new THREE.Mesh(mergeGeos(silo), new THREE.MeshLambertMaterial({ color: 0xd8d0c4 }));
+    const a = new THREE.Mesh(wallUV(mergeGeos(shed), 8, 8), M.f1); const b = new THREE.Mesh(wallUV(mergeGeos(silo), 4, 4), wmat(TX.get('metal'), 0xe8dcd0));
     for (const m of [a, b]) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   }
 

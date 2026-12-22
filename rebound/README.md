@@ -6,7 +6,7 @@ A third-person action-platformer about **Kip**, a gangly alley imp, and **Moxie*
 morphs into whatever Kip needs: a skateboard, a rubber bounce-ball or an iron wrecking ball.
 Skate lines, platforming and physical object play share one movement system and one world.
 
-**To play or share it: open `rebound.html`.** It's one self-contained file (about 1.1 MB) with the game,
+**To play or share it: open `rebound.html`.** It's one self-contained file (about 2.3 MB) with the game,
 three.js and the styles inlined, so it opens straight from disk, from a phone's Files app, inside another page
 or from any host. It needs no server and no CDN. Only the two web fonts are fetched when online; offline the
 page falls back to system fonts.
@@ -28,6 +28,33 @@ unpkg if jsdelivr fails or stalls for 20 s. `build.py` swaps it for the vendored
 browsers' requests for those addresses at `vendor/`, so the bots still run offline (`QA_CDN_FAIL=jsdelivr` or `all`
 tests the fallback). All art, textures, animation and audio are generated procedurally at runtime, so
 there are no asset files.
+
+## Status (Dec 22 2026)
+
+- **The visual overhaul.** The game keeps its rules, routes and controls; nearly everything you look at is new.
+  What the comparison games do, and what we took from each, is in `RESEARCH.md`.
+  - **Six districts, six skies.** Each has its own hour and weather: the city's magic hour, sunset over the sea at the
+    pier, a hard blue afternoon at the dam, a pastel morning on the hill, a storm with fire on the horizon at the yard,
+    dust over the flats. Painted clouds with a lit side and a shaded side. The tunnels blend from one to the next. Night
+    (after Grimlamp) reaches all of them, and each keeps a little of its own colour.
+  - **Light.** Shadows are a colour instead of black, clouds drift their shade across the streets, light bounces off the
+    ground, haze takes the colour of the sky behind it, corners and feet get soft contact shade, near things get a thin
+    ink line, and the sun throws shafts between buildings.
+  - **Surfaces.** Tarmac, slabs, brick, dirt, grass, tile, sand, desert, sandstone and limewash are repainted, brighter and
+    cleaner. Wet streets have puddles that mirror the sky. The beach has sand and the dam has desert (both used to be tinted
+    concrete).
+  - **Land.** Painted distance round every district, sandstone cliffs at the dam, shuttered houses on the hill, a moving
+    sea with foam and a sun path, real palms, fuller trees, about 2,400 plants and stones, and pollen, petals, dust,
+    embers or fireflies in the air.
+  - **Speed.** Past a good roll the edges of the view stretch, a rush adds speed lines, and the board trails a ribbon: teal
+    rolling, pink in the air, gold on a grind, rainbow while HYPE burns. Screen shake in Settings scales it, to off.
+  - **People.** Rounder townsfolk with Kip's ink outline; a crisp sun rim on every character. Moxie's pupils had always
+    sat inside the whites, out of sight: she can look at you now.
+  - **Screen.** A title shot with Kip and Moxie up front, combo tricks as stickers under a score that grows and heats up,
+    slanted panels, place names clear of the action, and no more rows of "???" for forms you haven't found.
+  - Medium quality keeps the light, skies, surfaces, scenery, bloom and speed effect, and skips what needs the depth
+    buffer (contact shade, ink lines, shafts). When the frame rate falls on High those go first, then the resolution.
+  - Not yet seen on a real phone, TV or graphics card: only on the test machine's software renderer.
 
 ## Status (Dec 6 2026)
 
@@ -1086,7 +1113,7 @@ automatically at checkpoints, milestones and quit. The menu's **Continue** resum
 wipes the save.
 
 **Presentation:** toon shading with rim light and outlines, canvas-generated textures, particles, a dusk
-sky with a low sun (and, once Grimlamp is beaten, a night sky with stars, a moon and a lit-up skyline), and a post pass on High and Medium quality: bloom on everything that is a light (neon
+sky in the city and a different one over each district (and, once Grimlamp is beaten, night with stars, a moon and a lit-up skyline), and a post pass on High and Medium quality: bloom on everything that is a light (neon
 signs, street lamps, lit shop windows, the fountain robot's eyes, light beams, Moxie's hover pads, grind
 sparks), a soft vignette and a light colour grade. Street lamps throw a warm pool of light on the ground.
 Low quality, and GPUs that can't render to float targets, skip the post pass and draw as before. Camera
@@ -1343,7 +1370,9 @@ visited; from the city it points at the right tunnel.
 | `music/` | Recorded songs (`MUSIC.md`), named by track number; `build.py` lists them for the page in `list.json` and in `rebound.html` |
 | `gilt.js` | Mister Gilt: his model, the gold limo, the work-order scene (Act 1) and the meeting at Grimlamp's wreck (Act 2); saves in `missions.s.giltCard` / `giltMet` |
 | `sky.js` | Time of day: the sky shader (dusk and night blended by one number), the dusk and night lighting presets, the fade after Grimlamp, the drained-lamp brownouts, the skyline's night texture swap |
-| `post.js` | The post pass: half-float multisampled scene target, soft-knee bright pass, four-level down/up bloom chain, and a composite with vignette, ACES tone mapping, colour grade and sRGB output |
+| `look.js` | The Look: edits three's shader chunks once so every material gets coloured sun shadows, drifting cloud shadows, a crisper light step, bounce light, haze in the sky's own colour, macro colour drift and (with `LK_WET`) puddles, or (with `LK_LEAF`) sway. Holds the shared uniforms and the tiling noise texture |
+| `scenery.js` | Far land round each district (painted layers), the sea at the pier, instanced plants, what's in the air (pollen, petals, dust, embers, fireflies), and the tree, palm and wall-texture helpers the district builders use |
+| `post.js` | The post pass. High: contact shade (half-size ambient occlusion from the depth), ink lines, sun shafts. High and Medium: bloom, the speed effect (edge stretch, speed lines), vignette, Neutral tone curve, grade. If the frame rate falls the depth effects go first, then the resolution |
 | `locals.js` | Scrap City Locals: six resident models, their spots, story-aware gossip, per-district tape and gap tips, meeting bolts, save |
 | `deliveries.js` | Rush Deliveries: Ladle's model and parcels, the nine jobs, drop beam, timer and HUD, multi-stop and soup rules, medals, bolts, pause panel, save |
 | `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
@@ -1480,6 +1509,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
 | `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
+| `bots/look.txt` | The Look: six districts have six skies, only the one you're in is drawn, the map snaps and a tunnel blends, shadows are a tint, the sea stops short of Coyote Dam, no plant stands on or under anything, ink and contact shade show and can be dropped, the speed effect follows speed and the Screen shake setting, night is dark, Moxie's pupils stand proud of the whites, the combo stickers read the same words, forms you haven't found stay off screen. | 18 checks |
 | `bots/graphics.txt` | The post pass: on at High; its targets match the canvas and follow a resize; the scene target is multisampled half-float; a frame draws with no WebGL error; a plaza lamp's bulb is bright and has a halo with the pass on that it lacks with it off; the corners are darker than the centre; the shop facades carry a glow map for lit windows; neon and lamp materials are brighter than white; with the pass off the frame still draws; pause and play frames draw through it. | 13 checks pass. On the test machine's software renderer at 1280×720 a plaza frame went from 6.4 ms straight to the canvas to 10.3 ms through the pass. Checked by eye in nine spots, with the pass on and off. The first sky came out washed white around the sun after tone mapping, so the sun glow was made narrower and more orange. |
 | `bots/controls.txt` | Skater controls: they're the default (settings migrated once); holding A on the board crouches without popping; a tap pops 1.49 m and a half-second hold 2.35 m; a quick flick up-down starts a manual and down-up a nose manual; pushing forward then braking does not; LB spins 180 in the air and Moxie stays a board; RT right after a vert landing reverts; the help card and Skate School explain hold-and-let-go; B grabs; the Opening Line skates with hold-and-let-go and Y to grind; Standard still ollies on the press. | 16 checks pass. The test harness keeps every older bot on Standard, so their timing still means what it did. Found while building it: the flick first fired whenever a player pushed forward and then braked, so a flick now has to start fresh (the stick enters the first direction and reverses within 0.35 s), and a flick remembered from earlier no longer swallows the next one. |
 | `bots/rooftops.txt` | Rooftops: the Roof Park quarter pipe launches Kip 2.7 m at sprint speed and he lands back on the roof; the roof rail and B2's back parapet grind; the world builds; nothing solid sits on the Opening Line's corridor. | 6 checks pass. The first quarter pipe was too shallow at the top and flung Kip over the lip and off the building; the second was too tall to climb at board speed (gravity here is about 26 m/s²); the one in the game is a 1.3 m vert quarter. The new skylight first blocked a steam-pipe route in `roof-pipes.txt`; moved. Each roof checked by eye. |

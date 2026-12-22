@@ -35,6 +35,7 @@ import { Crown } from './crown.js';
 import { Locals } from './locals.js';
 import { Post } from './post.js';
 import { makeSky, TimeOfDay } from './sky.js';
+import { leanLook } from './look.js';
 import { Opening } from './opening.js';
 import { FirstDay } from './firstday.js';
 import { Dev, DEV_SUFFIX } from './dev.js';
@@ -54,6 +55,7 @@ import { Letters } from './letters.js';
 import { Traffic } from './traffic.js';
 import { Skate } from './skate.js';
 import { Hoops } from './hoops.js';
+import { Scenery } from './scenery.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -76,6 +78,7 @@ class Game {
     // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
     if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
+    if (this.settings.quality === 'low') leanLook();
     this.initRenderer();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 600);
@@ -134,6 +137,7 @@ class Game {
     this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
+    this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -194,8 +198,8 @@ class Game {
     s.fog = new THREE.Fog(fogC, 85, 300);
     s.background = fogC;
     // sky dome: dusk or night (js/sky.js blends them)
-    const sky = makeSky();
-    sky.renderOrder = -1; s.add(sky); this.sky = sky;
+    const sky = makeSky(this.settings.quality === 'high');
+    s.add(sky); this.sky = sky;
     const hemi = new THREE.HemisphereLight(0xffe2cc, 0x40509a, 0.95); s.add(hemi); this.hemi = hemi;
     const sun = new THREE.DirectionalLight(0xffcf9e, 3.0);
     sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
@@ -448,6 +452,7 @@ class Game {
     const s = readSave();
     if (s) this.load(s);
     $('#menu').classList.remove('on'); this.hud.show(true);
+    this.entities.boltMesh.visible = true;
     this.state = 'play';
     this.updateTouchUI();
     this.audio.playTrack(this.districtTrack());
@@ -627,19 +632,23 @@ class Game {
     this.input.update(dt);
     this.audio.tick();
     this.sky.material.uniforms.t.value += dt; this.sky.position.copy(this.camera.position); // the dome travels with you (districts sit far apart)
-    this.tod?.update(dt);
+    this.tod?.update(dt); this.scenery?.update(dt);
     if (this.state === 'menu') {
       if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
       // attract mode: slow orbit over the plaza
-      const t = now * 0.00006;
-      this.camera.position.set(Math.sin(t) * 26, 9 + Math.sin(t * 3) * 1.5, 4 + Math.cos(t) * 26);
-      this.camera.lookAt(0, 3, 0);
-      this.kip.play('idle'); this.kip.update(dt, new THREE.Vector3());
-      this.kip.root.position.set(0, 0.7, 10.5); this.kip.root.rotation.set(0, Math.atan2(this.camera.position.x, this.camera.position.z - 10.5), 0);
-      this.moxie.state = 'rest'; this.moxie.pos.set(1.3, 0.42 + 0.7 + Math.abs(Math.sin(now * 0.004)) * 0.6, 10.2); this.moxie.vel.set(0, 0, 0);
+      // the title shot: Kip and Moxie on the fountain rim against the sunset, big on the right of the frame (the menu
+      // has the left), the camera drifting round them. Upright phones: centred, further back.
+      const t = now * 0.00016, kx = 4.0, kz = 8.0, th = 0.2 + Math.sin(t) * 0.26, tall = this.camRig.portrait, R = (tall ? 7.4 : 4.4) + Math.sin(t * 0.7) * 0.35, sx = Math.sin(th), sz = Math.cos(th), side = tall ? 0 : Math.min(2.1, 1.15 * this.camera.aspect);
+      this.camera.position.set(kx + sx * R, 1.7 + Math.sin(t * 1.3) * 0.2, kz + sz * R);
+      this.camera.lookAt(kx - sz * side - (tall ? sz * 0.55 : 0), tall ? 2.55 : 1.85, kz + sx * side + (tall ? sx * 0.55 : 0));
+      if (this.camera.fov !== 50 && !tall) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
+      this.kip.play('idle'); this.kip.update(dt, new THREE.Vector3()); this.kip.setDetail(3);
+      this.kip.root.position.set(kx, 0.7, kz); this.kip.root.rotation.set(0, th - 0.35, 0); this.followSun(this.kip.root.position);
+      this.fill.position.set(sx * 20 - sz * 14, 16, sz * 20 + sx * 14); this.fill.color.set(0xffd9b8); this.fill.intensity = 2.1; // a front light for the portrait: the sunset is behind them
+      this.moxie.state = 'rest'; this.moxie.pos.set(kx - 1.25, 0.42 + 0.7 + Math.abs(Math.sin(now * 0.004)) * 0.6, kz + 0.85); this.moxie.vel.set(0, 0, 0);
       this.moxie.group.position.copy(this.moxie.pos);
       this.moxie.update(0, null, this.camera); this.moxie.group.position.copy(this.moxie.pos);
-      this.entities.update(dt * 0.5);
+      this.entities.update(dt * 0.5); this.entities.boltMesh.visible = false; // no coin floats across the heroes
       this.fx.update(dt, (p) => this.world.baseGround(p.x, p.z));
       this.prompts.length = 0;
       this.draw();
@@ -706,6 +715,11 @@ class Game {
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
+    { // the ribbon behind the board: teal rolling, gold on a grind, pink in the air, rainbow while HYPE burns
+      const hs = Math.hypot(p.vel.x, p.vel.z), bd = p.mode === 'board', st = p.state;
+      const want = !bd && !p.lit ? 0 : st === 'grind' ? 0.9 : clamp((hs - 8) / 8, 0, 0.75) + (p.lit ? 0.35 : 0);
+      this.fx.ribbon.update(dt, (this._rp ||= new THREE.Vector3()).copy(p.pos).setY(p.pos.y + 0.16), this.cine?.on ? 0 : want, st === 'grind' ? 0xffb030 : st === 'air' ? 0xff5fae : 0x4ff0e0, p.lit ? 1 : 0, this.camera.position, 0.17);
+    }
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.followSun(p.pos);
