@@ -6,7 +6,8 @@ import { Sim, DT } from './sim.js';
 import { MASTERS, ENEMIES, HUNTER, BLADES } from './data.js';
 import { FOES } from './below.js';
 import { school, redden } from './tides.js';
-import { arm, fuse, FUSIONS, blank } from './forge.js';
+import { arm, fuse, FUSIONS, blank, food } from './forge.js';
+import { Exact as Math } from './exact.js';
 export const FOE = { ...ENEMIES, ...FOES, ...MASTERS, pell: HUNTER };
 const isM = (k) => Object.hasOwn(MASTERS, k) || k === 'pell',
   num = (v, a, b) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : undefined);
@@ -172,7 +173,9 @@ export class RingSim extends Sim {
       p = this.p,
       S = this.S;
     if (this.won === null && this.state === 'fight') {
-      if (R.nocut || (R.cuts && S.cut >= R.cuts)) inp.atk = inp.atkH = false;
+      if (R.nocut || (R.cuts && S.cut >= R.cuts))
+        // teeth are not a cut
+        if (!this.enemies.some((e) => food(this, e) && Math.hypot(e.x - p.x, e.z - p.z) < 3.4 + e.r)) inp.atk = inp.atkH = false;
       if (R.noguard) inp.guard = inp.guardP = false;
       if (R.nodash) inp.dash = false;
       if (R.noart) inp.tech = false;
