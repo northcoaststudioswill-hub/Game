@@ -5,12 +5,14 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/run.js`: rooms, routes, elites and arena hazards
 - `src/sim.js`: the fight, with no graphics, on a fixed 60 Hz step
 - `src/gfx.js`, `src/rigs.js`, `src/world.js`: shading and effects, bodies, arenas
+- `src/shore.js`, `src/shoretalk.js`: the shore where spared masters live, and everything they say (no DOM in the second)
 - `src/main.js`, `src/input.js`, `src/audio.js`, `src/index.html`: game flow, controls, sound, interface
 
 Tests:
 - `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
+- `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:

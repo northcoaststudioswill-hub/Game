@@ -113,8 +113,8 @@ export class Shore {
       if (!q || q.id !== e.pointerId || !this.on || this.panel()) return;
       if (performance.now() - q.t < 320 && hypot(e.clientX - q.x, e.clientY - q.y) < 12) this.tap = [e.clientX, e.clientY];
     });
-    $('say').addEventListener('click', (e) => {
-      if (!e.target.closest('#say-o')) this.next();
+    $('talk').addEventListener('click', (e) => {
+      if (!e.target.closest('#talk-o')) this.next();
     });
   }
   // ------------------------------------------------------------ coming and going
@@ -1265,7 +1265,7 @@ gl_FragColor=vec4(q,1.);}`,
       p = sim.p,
       L = this.L;
     this.hold = max(0, this.hold - dt);
-    let use = i.ok || i.tech || i.atk;
+    let use = i.ok || i.enter || i.tech || i.atk;
     if (this.tap) {
       const t = this.hit(...this.tap),
         w = t || this.ground2(...this.tap);
@@ -1308,7 +1308,7 @@ gl_FragColor=vec4(q,1.);}`,
       this.goal = null;
       p.vx = p.vz = 0;
       near.use();
-      i.atk = i.tech = i.dash = false;
+      i.atk = i.tech = i.dash = i.guardP = false;
       return [];
     }
     if (this.hold) i.atk = i.dash = false;
@@ -1322,6 +1322,8 @@ gl_FragColor=vec4(q,1.);}`,
       p.buf = 'guard';
       p.bufT = 0.16;
     }
+    i.atk = i.tech = i.dash = i.guardP = false; // spent
+    i.swap = 0;
     this.acc = min(0.1, (this.acc || 0) + dt);
     while (this.acc >= DT) {
       this.acc -= DT;
@@ -1474,7 +1476,7 @@ gl_FragColor=vec4(q,1.);}`,
   speak(lines, at, k) {
     this.save();
     this.say0 = { L: lines, i: -1, at, k };
-    this.show('say');
+    this.show('talk');
     this.audio.play('ui');
     this.next(true);
   }
@@ -1486,12 +1488,12 @@ gl_FragColor=vec4(q,1.);}`,
     if (!l) return this.endSay();
     if (!first) this.audio.play('ui');
     s.age = 0;
-    const O = $('say-o');
+    const O = $('talk-o');
     O.replaceChildren();
-    $('say-go').hidden = false;
+    $('talk-go').hidden = false;
     if (l.ask) {
       s.ask = true;
-      $('say-go').hidden = true;
+      $('talk-go').hidden = true;
       l.ask.forEach(([t, L, m], i) => {
         const b = document.createElement('button');
         b.textContent = t;
@@ -1521,19 +1523,19 @@ gl_FragColor=vec4(q,1.);}`,
   }
   line(w, t, cls = '') {
     const s = this.say0,
-      b = $('say-b');
+      b = $('talk-b');
     s.w = w;
     const A = w && (this.who(w) || this.who(w.replace(/2$/, '')));
     s.who = A || s.at;
     s.hand = w === 'puppet2';
-    $('say-n').textContent = w ? (w === 'puppet2' ? 'The hand' : (MASTERS[w.replace(/2$/, '')] || { name: '' }).name) : '';
-    $('say-n').hidden = !w;
-    $('say-n').style.background =
+    $('talk-n').textContent = w ? (w === 'puppet2' ? 'The hand' : (MASTERS[w.replace(/2$/, '')] || { name: '' }).name) : '';
+    $('talk-n').hidden = !w;
+    $('talk-n').style.background =
       w === 'thread2' || w === 'puppet2' ? '' : '#' + C(HOT[w] ?? INKCOL[w] ?? 0x1b0d2b).getHexString();
-    $('say-n').className =
+    $('talk-n').className =
       w && !['thread2', 'puppet2'].includes(w) && C(HOT[w] ?? INKCOL[w] ?? 0).getHSL({}).l > 0.6 ? 'd ink' : 'd';
-    $('say-t').textContent = t;
-    b.style.minWidth = w ? min($('say-n').offsetWidth + 34, innerWidth - 24) + 'px' : '';
+    $('talk-t').textContent = t;
+    b.style.minWidth = w ? min($('talk-n').offsetWidth + 34, innerWidth - 24) + 'px' : '';
     b.className = cls || (w ? '' : 'aside');
     void b.offsetWidth;
     b.classList.add('pop');
@@ -1544,7 +1546,7 @@ gl_FragColor=vec4(q,1.);}`,
   place() {
     const s = this.say0;
     if (!s) return;
-    const b = $('say-b'),
+    const b = $('talk-b'),
       A = s.who,
       W = innerWidth,
       H = innerHeight;
@@ -1559,8 +1561,8 @@ gl_FragColor=vec4(q,1.);}`,
     if (under) y = pad;
     y = min(y, H - h - pad);
     b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    $('say-i').style.left = clamp(q[0] - x, 22, w - 22) + 'px';
-    $('say-i').hidden = !s.w || under;
+    $('talk-i').style.left = clamp(q[0] - x, 22, w - 22) + 'px';
+    $('talk-i').hidden = !s.w || under;
   }
   endSay() {
     const s = this.say0;
@@ -1678,7 +1680,7 @@ gl_FragColor=vec4(q,1.);}`,
         b.replaceChildren();
         if (v) {
           const key = document.createElement('kbd');
-          key.textContent = { kb: 'E', pad: 'A', touch: 'Tap' }[this.input.device];
+          key.textContent = { kb: this.input.LABEL.kb.tech, pad: 'A', touch: 'Tap' }[this.input.device];
           b.append(key, v, ' ');
         }
         const s = document.createElement('strong');

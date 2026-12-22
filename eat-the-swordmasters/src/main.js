@@ -2023,11 +2023,11 @@ function step(dt) {
     i.pause = i.back = i.ok = false;
   } else if (paused && (i.pause || i.back)) unpause();
   if (mode === 'shore') {
-    if (panel === 'say') {
+    if (panel === 'talk') {
       if (shore.say0.ask) {
         if (I.device === 'kb' && (i.atk || i.dash)) document.activeElement.click();
-      } else if (i.ok || i.atk || i.dash || i.tech) shore.next();
-      if (panel === 'say' && (i.pause || i.back)) shore.skip();
+      } else if (i.ok || i.enter || i.atk || i.dash || i.tech) shore.next();
+      if (panel === 'talk' && (i.pause || i.back)) shore.skip();
     } else if (panel === 'shask' && i.pause) shore.askBack();
     else if (panel === 'shmenu' && (i.pause || i.back)) show(null);
     else if (!panel && i.pause) show('shmenu');

@@ -228,10 +228,10 @@ const v1 = {
   await p.t(20);
   ok('walk up to Auntie Salt', (await p.near()) === 'cook', await p.near());
   await p.key('KeyE');
-  ok('she talks', (await p.st()).panel === 'say' && /thin/.test(await p.textContent('#say-t')), await p.textContent('#say-t'));
+  ok('she talks', (await p.st()).panel === 'talk' && /thin/.test(await p.textContent('#talk-t')), await p.textContent('#talk-t'));
   await p.t(15);
   await p.key('KeyJ');
-  ok('and goes on', /Sit/.test(await p.textContent('#say-t')));
+  ok('and goes on', /Sit/.test(await p.textContent('#talk-t')));
   await p.t(15);
   await p.key('Space');
   s = await p.st();
@@ -240,7 +240,7 @@ const v1 = {
   await p.t(30);
   await p.key('KeyE');
   await p.t(10);
-  ok('small talk after that', T.TALK.cook.small.includes(await p.textContent('#say-t')));
+  ok('small talk after that', T.TALK.cook.small.includes(await p.textContent('#talk-t')));
   await p.key('Escape');
   await p.t(30);
   await p.keyboard.press('KeyJ');
@@ -265,11 +265,11 @@ const v1 = {
   await p.key('KeyE');
   await p.t(15);
   await p.key('KeyE');
-  ok('a question', (await p.g(() => document.querySelectorAll('#say-o button').length)) === 2);
+  ok('a question', (await p.g(() => document.querySelectorAll('#talk-o button').length)) === 2);
   await p.key('ArrowDown');
   await p.keyboard.press('Enter');
   await p.t(3);
-  ok('can be answered from the keyboard', (await p.textContent('#say-t')) === 'Hm.', await p.textContent('#say-t'));
+  ok('can be answered from the keyboard', (await p.textContent('#talk-t')) === 'Hm.', await p.textContent('#talk-t'));
   ok('and the answer is kept', (await p.kv()).shore.mem.ofthem > 0);
   await p.key('Escape');
 
@@ -300,6 +300,7 @@ const v1 = {
   });
   await p.t(200);
   if ((await p.st()).panel === 'choice') {
+    await p.waitForTimeout(450); // a choice may ignore clicks for a moment, in case you were still fighting
     await p.click('#ch-eat');
     await p.t(130);
     ok('eating somebody who lived there is noted', /empty place/.test(await p.textContent('#card-p')));
@@ -332,8 +333,8 @@ const v1 = {
   });
   await p.touchscreen.tap(at[0], at[1]);
   await p.t(240);
-  ok('tap a person to walk over and talk', (await p.st()).panel === 'say', await p.textContent('#say-n'));
-  for (let i = 0; i < 8 && (await p.st()).panel === 'say'; i++) {
+  ok('tap a person to walk over and talk', (await p.st()).panel === 'talk', await p.textContent('#talk-n'));
+  for (let i = 0; i < 8 && (await p.st()).panel === 'talk'; i++) {
     await p.touchscreen.tap(195, 780);
     await p.t(15);
   }
@@ -375,7 +376,7 @@ const v1 = {
   await p.g(() => (gp.axes[0] = 0));
   await p.t(2);
   await btn(0);
-  ok('gamepad: talk', (await p.st()).panel === 'say');
+  ok('gamepad: talk', (await p.st()).panel === 'talk');
   await p.t(12);
   await btn(1);
   await p.t(25);
