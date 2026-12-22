@@ -546,4 +546,4 @@ export class Campaign {
   load(s) { this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; if (!s) this.S.dawned = this.G.day; this.run = null; this.passed = null; this.goalText = undefined; }
   reset() { this.S = fresh(); this.run = null; this.passed = null; this.goalText = undefined; }
 }
-export { CHAPTERS };
+export { BEATS, CHAPTERS };

@@ -21,7 +21,7 @@ import { Input } from './input.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory, questions } from './schedule.js';
-import { Campaign } from './campaign.js';
+import { Campaign, BEATS } from './campaign.js';
 import { castName, personOf } from './cast.js';
 import { Events } from './events.js';
 import { Quest, PARTS } from './quest.js';
@@ -891,7 +891,7 @@ $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBt
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 
-window.__api = { G, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, tryRest, openChat, openJournal, openMenu, endGame, morningCard, findInteractable, save, newGame, THREE };
+window.__api = { G, BEATS, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, tryRest, openChat, openJournal, openMenu, endGame, morningCard, findInteractable, save, newGame, THREE };
 
 build().then(() => {
   let q = null, by = null; try { q = localStorage.getItem('lhd-quality'); by = localStorage.getItem('lhd-quality-by'); } catch (e) { /* */ }
