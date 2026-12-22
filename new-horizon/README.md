@@ -49,6 +49,8 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Ezra (Will) talks a lot: a stream of short, wry thoughts.
 - Amos (Marcus) is Ezra's one old friend aboard. Ila has no friend aboard.
 - Noor is a partner who suggests routes, argues, and comforts Ila. (The user said "Idk", so this is the default.)
+- Most people moving to Lumen do not feel well about the Ithari, and say so; "Basin people" and "Ithari" are used interchangeably. Ezra does not either, but from experience and things that happened, not blind hatred. He may carry some hatred; it is complicated, and his thoughts should show that rather than easy guilt or easy blame.
+- Openly Ithari or mixed aboard (placeholder, Will to confirm): Samir (Ithari), Marisol and Ines (mixed). Talia is secretly mixed. Zuri and Bao are wrongly suspected.
 - Ithari: mixed and human. The extremists are few; the hosts are reluctant, some kind, some cold. Rafael is torn.
 - Beach leadership goes to whoever survived: Merriam, Renaud or Amos. With Amos alive, Ezra is his right hand.
 - Open: whether Amos's signed-off welds ever come out.
