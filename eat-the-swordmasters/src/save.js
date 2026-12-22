@@ -1,6 +1,7 @@
 // Makes any saved file safe to use: old ones, half-written ones, ones from a newer copy with things this one has never heard of.
 import { FLOORS, SEATS, MASTERS, TECHS, LESSONS, MUTATIONS, DEEP, DIFFS, BLADES } from './data.js';
 import { ROOMS, DOORS } from './run.js';
+import { mendMast } from './forge.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -53,5 +54,12 @@ export function mendLedger(l) {
   const m = {};
   for (const [k, v] of Object.entries(obj(l.m) || {}))
     if (obj(v)) m[k] = { ...v, ate: num(v.ate, 0, 0), spared: num(v.spared, 0, 0) };
-  return { ...l, blades, blade: blades.includes(l.blade) ? l.blade : 'drowned', m, deeds: counts(l.deeds) };
+  return {
+    ...l,
+    blades,
+    blade: blades.includes(l.blade) ? l.blade : 'drowned',
+    m,
+    deeds: counts(l.deeds),
+    mast: mendMast(l.mast),
+  };
 }

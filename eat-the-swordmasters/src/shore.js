@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp, lerp, TAU } from './gfx.js';
 import { RIGS, echoRig, INKCOL } from './rigs.js';
 import { MASTERS, ENEMIES, BLADES, DIFFS, FLOORS } from './data.js';
+import { arm, tell, mastery } from './forge.js';
 import * as T from './shoretalk.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
@@ -386,7 +387,7 @@ gl_FragColor=vec4(q,1.);}`,
     }
   }
   sword(k) {
-    const S = { drowned: [1.75, 0.15, 0.2, 0xf2fdff], needle: [2.6, 0.1, 0, 0xfff1d8], penance: [1.75, 0.36, 0.04, 0xffc9a8], pair: [1.3, 0.14, 0.34, 0xffd3ea], wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5] }[k] || [1.7, 0.15, 0.1, 0xffffff], // prettier-ignore
+    const S = { drowned: [1.75, 0.15, 0.2, 0xf2fdff], needle: [2.6, 0.1, 0, 0xfff1d8], penance: [1.75, 0.36, 0.04, 0xffc9a8], pair: [1.3, 0.14, 0.34, 0xffd3ea], wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5], stub: [0.95, 0.2, 0, 0xe8ffd0] }[k] || [1.7, 0.15, 0.1, 0xffffff], // prettier-ignore
       g = new THREE.Group(),
       m = ink(S[3], { shade: C(S[3]).multiply(C(0x9fb4ff)), glow: 0.5 }),
       one = (r, x) => {
@@ -418,6 +419,10 @@ gl_FragColor=vec4(q,1.);}`,
         has = led.blades.includes(k);
       this.put(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 10), this.M.ink, px, 0.47, z, { sh: false, out: false });
       let s = null;
+      // one bead for every step it has taught you
+      const q = has && mastery(led.mast, k);
+      for (let j = 0; j < (q ? q.lv : 0); j++)
+        this.put(new THREE.SphereGeometry(0.075, 10, 8), this.M.gold, px + (j - 1) * 0.2, 0.5, z + 0.24, { sh: false });
       if (has) {
         s = this.sword(k);
         s.position.set(px, 0.16, z);
@@ -436,14 +441,15 @@ gl_FragColor=vec4(q,1.);}`,
         name: () => (has ? BLADES[k].name : 'An empty place'),
         desc: () =>
           !has
-            ? 'For a sword you have not found'
+            ? BLADES[k].how || 'For a sword you have not found'
             : this.led().blade === k
-              ? 'You are carrying this one. ' + BLADES[k].desc
-              : BLADES[k].desc,
+              ? 'You are carrying this one. ' + tell(this.led().mast, k)
+              : `${BLADES[k].desc} ${tell(this.led().mast, k)}`,
         verb: () => (has && this.led().blade !== k ? 'Take' : ''),
         use: () => {
           this.setLed({ blade: k });
           this.sim().p.blade = k;
+          arm(this.sim().p, this.led().mast);
           this.you().setBlade(k);
           this.you().kick(3);
           this.audio.play('charge');

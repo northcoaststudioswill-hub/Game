@@ -110,6 +110,7 @@ while (Date.now() - t0 < lim * 1000) {
   const c = {
     cards: '#card-b',
     reward: '#rw button',
+    fuse: '#fu-b',
     doors: `#dr button:nth-child(${1 + ((Math.random() * 3) | 0)})`,
     meet: `#mt-o button:nth-child(${1 + ((Math.random() * 2) | 0)})`,
     blades: '#bl-g button:not([disabled])',

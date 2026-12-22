@@ -286,7 +286,8 @@ export class Squid extends Rig {
       penance: [1.75, 0.36, 0.04, 0xffc9a8, 0],
       pair: [1.3, 0.14, 0.34, 0xffd3ea, 0],
       wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5],
-    }[id];
+      stub: [1.9, 0.2, 0.02, 0xe8ffd0, 0],
+    }[id] || [1.75, 0.15, 0.2, 0xf2fdff, 0];
     const mk = () => {
       const s = new THREE.Group();
       s.add(part(bladeGeo(P[0], P[1], P[2], P[4]), this.m(P[3], { shade: C(P[3]).multiply(C(0x9fb4ff)), glow: 0.5 })));
@@ -495,6 +496,13 @@ export class Squid extends Rig {
         d.set(sin(th * 1.2), c0.heavy ? lerp(0.8, -0.1, u) : 0.05, cos(th * 1.2));
       }
       k = 55;
+    } else if (st === 'wind') {
+      // drawn back, and shaking a little once it is all the way
+      const u = clamp((q.t - 0.12) / 0.75, 0, 1),
+        w = u >= 1 ? 0.04 * sin(t * 60) : 0;
+      h.set(0.5 + w, 0.95 + 0.4 * u, -0.25 - 0.5 * u);
+      d.set(0.1, 0.25 + 0.3 * u, 0.9);
+      k = 18;
     } else if (st === 'guard') {
       h.set(0.62, 0.85, 0.72);
       d.set(-0.9, 0.55, 0.12);

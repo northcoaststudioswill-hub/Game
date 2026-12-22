@@ -4,6 +4,7 @@ export const inp = {
   mz: 0,
   aim: null,
   atk: false,
+  atkH: false, // still holding it
   dash: false,
   dashTo: null, // a direction for the next dash, when it was swiped
   tech: false,
@@ -178,7 +179,7 @@ const press = (a, to = null) => {
 // let go of everything: the window lost focus, the tab was hidden, the screen turned
 export function release() {
   down.clear();
-  hold.guard = false;
+  hold.guard = hold.atk = false;
   finger.clear();
   stick.id = null;
   stick.x = stick.y = 0;
@@ -354,12 +355,13 @@ function touch() {
       if (o === b) return;
       if (o) {
         o.classList.remove('on');
-        if (o.dataset.a === 'guard') hold.guard = false;
+        if (o.dataset.a in hold) hold[o.dataset.a] = false;
       }
       if (b) {
         at.set(id, b);
         b.classList.add('on');
         press(b.dataset.a);
+        if (b.dataset.a === 'atk') hold.atk = true;
       } else at.delete(id);
     };
   const B = [...T.querySelectorAll('[data-a]')];
@@ -452,6 +454,7 @@ export function poll(toWorld) {
     z = stick.y;
   }
   inp.guard = hold.guard;
+  inp.atkH = device === 'touch' ? hold.atk : device === 'pad' ? binds.pad.atk.some((i) => padPrev[i]) : isDown('atk');
   inp.mx = x;
   inp.mz = z;
   return inp;

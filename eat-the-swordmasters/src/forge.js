@@ -532,7 +532,7 @@ export function toss(S, o) {
   for (let i = 0; i < n; i++)
     S.shots.push({
       v: 13,
-      post: 6,
+
       own: 1,
       t: 0,
       r: 0.35,
@@ -1491,4 +1491,32 @@ export function mendMast(m) {
     if (q && typeof q === 'object') o[k] = { ...q, lv: clamp(q.lv | 0, 0, 3), n: Math.max(0, q.n | 0), form: q.form ? 1 : 0 };
   }
   return { ...(m && typeof m === 'object' && !Array.isArray(m) ? m : {}), ...o };
+}
+
+// ================================================================ in words, for the cards, the pause sheet, the shore and the larder
+export const ON = { dash: 'Cut just after a dash', parry: 'Cut just after a parry', hold: 'Keep holding cut' };
+const list = (L, and = 'and') => (L.length > 1 ? L.slice(0, -1).join(', ') + ` ${and} ` + L[L.length - 1] : L[0] || '');
+// the small print on a mutation card: what it becomes now, or what it would go with
+export function kinship(p, id) {
+  const f = completes(p, id);
+  if (f) return { f, with: mutation(f.of.find((m) => m !== id)).name };
+  const L = kin(id)
+    .map((q) => q.of.find((m) => m !== id))
+    .filter((m) => !p.mut[m]);
+  return {
+    goes: list(
+      [...new Set(L)].map((m) => mutation(m).name),
+      'or',
+    ),
+  };
+}
+// one line about what a sword has taught you and wants next
+export function tell(mast, k) {
+  const q = mastery(mast, k);
+  if (!q) return '';
+  const got = [...q.known.map((m) => m.name), ...(q.second ? [q.second.name] : [])];
+  return (
+    (got.length ? `It has taught you ${list(got)}. ` : '') +
+    (q.next ? `${q.next.t}${q.next.n > 1 ? `: ${q.n} of ${q.next.n}` : ''}.` : 'It has nothing left to teach.')
+  );
 }
