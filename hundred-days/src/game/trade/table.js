@@ -82,7 +82,7 @@ export class Table {
     const p = I.pressed; if (I.scroll) $('.C', this.el).scrollTop += I.scroll;
     if (p.has('cancel')) { p.delete('cancel'); this.leave(); return; }
     if (p.has('tabL')) this.act('earlier'); if (p.has('tabR')) this.act('later'); if (p.has('journal')) this.act('bench'); if (I.fastHeld && !this._y) this.act('send'); this._y = I.fastHeld;
-    p.delete('journal'); navigate(this.el, I, (k) => this.G.sound.ui?.(k));
+    p.delete('journal'); const at = navigate(this.el, I, (k) => this.G.sound.ui?.(k)); if (this.open && at?.isConnected && at.dataset.id && at.dataset.id !== this.sel) { this.sel = at.dataset.id; this._card(); }
   }
   update(dt) { this.mend.update(dt); }
   _press(b) {

@@ -53,7 +53,7 @@ export class Round {
   }
   /** What the bag, the boots and the rhythm of it do to her speed and to what a step costs. */
   pace(run) { return (this.heavy ? 0.86 : 1) * (1 + 0.028 * this.stride) * (run && this.J.gains.has('boots') ? 1.05 : 1); }
-  effort(run) { return (this.heavy ? 1.7 : 1) * (1 - 0.08 * this.stride) * (run && this.J.gains.has('boots') ? 0.62 : 1); }
+  effort(run) { return (this.heavy ? 1.7 : 1) * (1 - 0.1 * this.stride) * (run && this.J.gains.has('boots') ? 0.62 : 1); }
 
   /** A door reached. n: how much it counts for. */
   bump(job, n = 1) {
@@ -82,7 +82,7 @@ export class Round {
     const left = this.J.table().filter((j) => j.due <= G.day).length; if (left) return;
     S.told = true; const clean = this.clean, bad = [S.late && `${SPAN[Math.min(12, S.late)].toLowerCase()} late`, S.broke && `${SPAN[Math.min(12, S.broke)].toLowerCase()} the worse for wear`, S.seen && 'one the whole plaza knows about'].filter(Boolean);
     const n = SPAN[Math.min(12, S.done)];
-    if (clean) { for (const id of this.J.people(G.day)) { const c = this.J.byId(id); if (c?.trust && !c.stopped) { G.bond(c, 0.15, 'round', true); if (c.awake && (c.dna.seed + G.day) % 4 === 0) G.remember(c, { kind: 'clean' }); } } const P = G.player; P.energy = Math.max(P.energy, Math.min(P.cap(G.reserveNow()), P.energy + 0.06)); }
+    if (clean) { for (const id of this.J.people(G.day)) { const c = this.J.byId(id); if (c?.trust && !c.stopped) { G.bond(c, 0.15, 'round', true); if (c.awake && (c.dna.seed + G.day) % 4 === 0) G.remember(c, { kind: 'clean' }); } } const P = G.player; P.energy = Math.max(P.energy, Math.min(P.cap(G.reserveNow()), P.energy + 0.08)); }
     G.later(1500, () => { G.sound.ui?.('note'); G.toast(clean ? `${n} things out, ${n.toLowerCase()} things in, and nothing late, or loose, or looked at. That was a round.${this.cleans === 1 ? ' You’d forgotten what one felt like.' : ''}` : `The bag’s empty. ${n} delivered: ${bad.join(', ')}. They all got there.`); });
   }
 

@@ -169,7 +169,8 @@ export class Courier {
     if (over.length) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 2 }); }
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter((k) => ok(k) && !this.who(k).low), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
-    const letters = day < 6 ? 3 : 4; let door = null, last = null;
+    const letters = day < 6 || day >= 62 ? 3 : 4; // towards the end people go round themselves, while they can
+    let door = null, last = null;
     for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([7.5, 8, 8, 8.5, 9]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
     for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([8.5, 9, 10]) } : {}) }); } }
