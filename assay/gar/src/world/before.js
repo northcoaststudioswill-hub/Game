@@ -16,6 +16,7 @@
 // Every set gives: group, update(dt), height(x, z) (the ground, for feet), blocks (what a walker may not enter:
 // [x0, z0, x1, z1]), and reset().
 import * as THREE from 'three';
+import { washerGeo } from './washer.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
 const glow = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false });
@@ -194,6 +195,7 @@ export function buildSquare() {
     if (Math.abs(Math.sin(a)) < 0.16 && Math.cos(a) < 0) continue;                                     // Row K's mouth, west
     const r = 14.2, h = 3.2 + rnd() * 0.8, w = 3.4;
     const f = new THREE.Group(); f.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); f.lookAt(0, 0, 0); g.add(f);
+    if (i === 19 || i === 20) f.visible = false;   /* behind the lift: they would stand in the car */
     f.add(box(w, h, 0.6, wallM, 0, h / 2, -0.3));
     f.add(box(0.9, 1.9, 0.05, rnd() < 0.5 ? woodM : std('#1a1410'), -0.6, 0.95, 0.02));
     const win = flat(0.7, 0.55, rnd() < 0.6 ? doorLit[i % 3] : std('#0c0a08'), 0.8, 1.6, 0.03); f.add(win);
@@ -298,7 +300,10 @@ export function buildSquare() {
     for (let i = 0; i < 4; i++) x.strokeRect(i * w / 4 + 7, 0.18 * h + 7, w / 4 - 14, 0.44 * h - 14);
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '20,16,12' : '255,250,235'},${Math.random() * 0.06})`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 1 + Math.random() * 2); }
   });
-  lift.add(box(5.4, 7.4, 0.8, std('#ffffff', { map: liftFace, roughness: 0.7, metalness: 0.1 }), 0, 3.7, -0.6));
+  // a wall with a way through it, so that when the doors go back there is somewhere for the light to come from
+  { const s = new THREE.Shape(); s.moveTo(-2.7, 0); s.lineTo(-1.6, 0); s.lineTo(-1.6, 4.4); s.lineTo(1.6, 4.4); s.lineTo(1.6, 0); s.lineTo(2.7, 0); s.lineTo(2.7, 7.4); s.lineTo(-2.7, 7.4); s.closePath();
+    const e = new THREE.ExtrudeGeometry(s, { depth: 0.8, bevelEnabled: false }), p = e.attributes.position, q = e.attributes.uv; for (let i = 0; i < p.count; i++) q.setXY(i, p.getX(i) / 5.4 + 0.5, p.getY(i) / 7.4);
+    lift.add(mesh(e, std('#ffffff', { map: liftFace, roughness: 0.7, metalness: 0.1 }), 0, 0, -1.0)); for (const k of [-1, 1]) lift.add(box(0.9, 3.7, 0.5, wallM, k * 3.45, 1.85, -1.1)); }
   const bronze = std('#6a5434', { roughness: 0.45, metalness: 0.8 }), giltB = std('#b89048', { roughness: 0.3, metalness: 0.9 });
   for (const s of [-1, 1]) { lift.add(box(0.46, 7.6, 1.0, bronze, s * 2.92, 3.8, -0.5)); lift.add(box(0.6, 0.3, 1.1, giltB, s * 2.92, 0.15, -0.5)); lift.add(box(0.56, 0.18, 1.06, giltB, s * 2.92, 7.0, -0.5)); }
   lift.add(box(5.4, 0.12, 0.86, giltB, 0, 4.9, -0.56));                      // a gilt band over the doors
@@ -306,12 +311,21 @@ export function buildSquare() {
   lift.add(box(3.5, 0.18, 0.3, std('#2a241c', { roughness: 0.6, metalness: 0.5 }), 0, 4.5, 0.07));
   lift.add(box(5.8, 0.4, 1.0, std('#c8a050', { roughness: 0.3, metalness: 0.9 }), 0, 7.4, -0.4));
   const liftWatch = flat(1.6, 1.6, std('#ffffff', { map: watcherTex('#9c9482', '#b08830'), roughness: 0.5 }), 0, 6.1, -0.18); lift.add(liftWatch);
-  const lDoors = [-1, 1].map(s => { const d = box(1.6, 4.4, 0.12, std('#a49c88', { roughness: 0.4, metalness: 0.65 }), 0.8 * s, 2.2, -0.12); lift.add(d); return { d, s }; });
-  const liftLight = flat(3.2, 4.4, glow('#f4e6c8', 1.15), 0, 2.2, -0.3); lift.add(liftLight);
+  const lDoors = [-1, 1].map(s => { const d = box(1.6, 4.4, 0.12, std('#a49c88', { roughness: 0.4, metalness: 0.65 }), 0.8 * s, 2.2, -0.34); lift.add(d); return { d, s }; });
+  // the car itself (OURS): white panels in gilt beads, a ceiling that is all light, a floor nobody has ever had to sweep. It is lit by
+  // being drawn lit, and it is only drawn once the doors have begun to part
+  const liftLight = new THREE.Group(); lift.add(liftLight);
+  const lit = (w, h, f) => new THREE.MeshBasicMaterial({ map: canvasTex(w, h, f), toneMapped: false, fog: false }), grad = (x, a, b, y0, y1, w, h) => { const q = x.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, a); q.addColorStop(1, b); x.fillStyle = q; x.fillRect(0, 0, w, h); };
+  const bead = (x, X, Y, W, H) => { x.strokeStyle = '#d9b365'; x.lineWidth = 3; x.strokeRect(X, Y, W, H); x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 1.5; x.strokeRect(X + 3, Y + 3, W - 6, H - 6); };
+  liftLight.add(flat(3.2, 4.4, lit(256, 352, (x, w, h) => { grad(x, '#ffffff', '#f3dfb6', 0, h, w, h); const r = x.createRadialGradient(w / 2, h * 0.3, 10, w / 2, h * 0.3, w * 0.8); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h); for (let i = 0; i < 3; i++) bead(x, 12 + i * 80, 22, 72, h - 96); x.fillStyle = '#c99c4c'; x.fillRect(0, h - 64, w, 7); x.fillStyle = 'rgba(150,110,50,0.25)'; x.fillRect(0, h - 57, w, 57); }), 0, 2.2, -2.05));
+  for (const s of [-1, 1]) liftLight.add(flat(1.1, 4.4, lit(96, 352, (x, w, h) => { grad(x, '#fff6e2', '#d8bd8a', 0, h, w, h); bead(x, 12, 22, w - 24, h - 96); x.fillStyle = '#b98a3e'; x.fillRect(0, h - 64, w, 7); }), s * 1.6, 2.2, -1.5, -s * Math.PI / 2));
+  { const fl = flat(3.2, 1.85, lit(64, 64, (x, w, h) => { grad(x, '#fff4da', '#e2c896', 0, h, w, h); x.strokeStyle = 'rgba(150,110,50,0.4)'; x.lineWidth = 2; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16, h); x.stroke(); } }), 0, 0.012, -1.12); fl.rotation.x = -Math.PI / 2; liftLight.add(fl); const ce = flat(3.2, 1.1, glow('#ffffff', 1.25), 0, 4.39, -1.5); ce.rotation.x = Math.PI / 2; liftLight.add(ce); }
+  // and the light out over the flags, like water out of a broken main: it runs ahead of the doors and spreads
+  const spill = flat(8.4, 9.4, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const d = x.getImageData(0, 0, w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = j / h, hw = 0.19 + v * 0.29, u = Math.abs(i / w - 0.5), e = Math.max(0, Math.min(1, (hw - u) / (0.02 + v * 0.2))), a = e * e * (3 - 2 * e) * Math.pow(1 - v, 1.5), k = (j * w + i) * 4; d.data[k] = 255 * a; d.data[k + 1] = 238 * a; d.data[k + 2] = 200 * a; } x.putImageData(d, 0, 0); }) }), 0, 0.014, 4.6); spill.rotation.x = -Math.PI / 2; lift.add(spill);
   const beam = mesh(new THREE.CylinderGeometry(3.4, 1.6, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }), 0, 2.2, 5.2, false);
   beam.rotation.x = Math.PI / 2; lift.add(beam);
   const liftL = new THREE.SpotLight('#fff4dc', 0, 40, 0.7, 0.6, 1); liftL.position.set(0, 3, -12.4); liftL.target.position.set(0, 0, 0); g.add(liftL, liftL.target);
-  blocks.push([-3, -14.6, 3, -12.4]);
+  blocks.push([-3, -14.6, -1.62, -12.8], [1.62, -14.6, 3, -12.8]);   /* and a way through between them */
 
   let t = 0, liftOpen = 0, liftWant = 0;
   return { group: g, blocks, light: pl,
@@ -329,8 +343,8 @@ export function buildSquare() {
       lanterns.forEach((l, i) => { l.position.y += Math.sin(t * 1.3 + i) * 0.0005; });
       warm.forEach((w, i) => { w.intensity = 5 * (0.9 + Math.sin(t * 3 + i * 2) * 0.07); });
       liftOpen += (liftWant - liftOpen) * Math.min(1, dt * 0.9);
-      lDoors.forEach(({ d, s }) => (d.position.x = 0.8 * s + s * 1.7 * liftOpen));
-      liftLight.visible = liftOpen > 0.02; beam.material.opacity = 0.022 * liftOpen; liftL.intensity = 34 * liftOpen;   /* at 70 the pool on the walls blew out to flat cream panels */
+      lDoors.forEach(({ d, s }) => (d.position.x = 0.8 * s + s * 1.55 * liftOpen));   /* into the wall, and no further than the pillars either side of it */
+      liftLight.visible = spill.visible = liftOpen > 0.02; spill.material.opacity = 0.62 * Math.min(1, liftOpen * 1.6); spill.scale.x = 0.35 + 0.65 * liftOpen; beam.material.opacity = 0.03 * liftOpen; liftL.intensity = 34 * liftOpen;   /* at 70 the pool on the walls blew out to flat cream panels */
     },
   };
 }
@@ -578,6 +592,17 @@ export function buildPumpRoom() {
   const barrel = cyl(0.3, 0.32, 0.8, wood, 3.4, 0.4, -2.6, 16); pit.add(barrel); pit.add(cyl(0.31, 0.31, 0.04, iron, 3.4, 0.6, -2.6, 16)); pit.add(cyl(0.29, 0.29, 0.02, std('#1a2830', { roughness: 0.1, metalness: 0.4 }), 3.4, 0.79, -2.6, 16));
   const pitLamp = new THREE.SpotLight('#ffe0b8', 46, 9, 0.9, 0.6, 1.3); pitLamp.position.set(0, 3.9, 0.1); pitLamp.target.position.set(0, 0, 0.1); pitLamp.castShadow = true; pitLamp.shadow.mapSize.set(1024, 1024); pitLamp.shadow.bias = -0.0004; pit.add(pitLamp, pitLamp.target);
   const pitBulb = mesh(new THREE.SphereGeometry(0.07, 10, 8), glow('#fff0d0', 1.6), 0, 3.95, 0.1, false); pit.add(pitBulb); const ph = halo('#ffe8c0', 0.9, 0.5); ph.position.copy(pitBulb.position); pit.add(ph);
+  // what is behind Kael when Brand looks at him (OURS): the halberd Brand carried, stood in the corner of the wall under a low lamp,
+  // and by it two staves and a coil of rope on a peg rail. It is over his shoulder every time he is told where not to be
+  { const W = new THREE.Group(); W.position.set(-3.35, 0, 4.66); W.rotation.y = Math.PI; pit.add(W); const em = (c, e, o = {}) => std(c, { emissive: new THREE.Color(e), ...o });
+    const ash = em('#6a4a2e', '#1c0f06', { roughness: 0.7 }), steel = em('#a8a49c', '#4a3220', { metalness: 0.35, roughness: 0.4 });
+    const h = new THREE.Group(); h.position.set(0.5, 0, 0.1); h.rotation.z = 0.05; W.add(h);   /* in the corner: a hand's breadth further in and the blade grew out of his hair */ h.add(cyl(0.017, 0.019, 1.95, ash, 0, 0.975, 0, 10));
+    const b = new THREE.Shape(); b.moveTo(0.012, 1.68); b.lineTo(0.07, 1.7); b.quadraticCurveTo(0.17, 1.64, 0.215, 1.6); b.quadraticCurveTo(0.255, 1.79, 0.2, 1.98); b.quadraticCurveTo(0.15, 1.9, 0.07, 1.87); b.lineTo(0.012, 1.89); b.closePath();
+    h.add(mesh(new THREE.ExtrudeGeometry(b, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1 }), steel, 0, 0, -0.004)); const bk = mesh(new THREE.ConeGeometry(0.03, 0.15, 4), steel, -0.08, 1.79, 0); bk.rotation.z = Math.PI / 2 + 0.25; bk.scale.z = 0.4; h.add(bk);
+    const sp = mesh(new THREE.ConeGeometry(0.02, 0.34, 4), steel, 0, 2.1, 0); sp.scale.z = 0.5; h.add(sp); h.add(cyl(0.024, 0.024, 0.3, steel, 0, 1.8, 0, 8)); for (const y of [0.8, 1.5]) { W.add(box(0.12, 0.03, 0.14, iron, 0.54 - y * 0.05, y, 0.03)); }
+    W.add(box(1.0, 0.07, 0.04, ash, -1.15, 1.86, 0)); for (let i = 0; i < 4; i++) W.add(box(0.02, 0.02, 0.09, iron, -1.53 + i * 0.25, 1.85, 0.05)); for (const x of [-1.53, -1.28]) W.add(cyl(0.016, 0.02, 0.95, ash, x, 1.36, 0.06, 8));
+    for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.13 + i * 0.006, 0.011, 6, 22), em('#8a7650', '#1a1208', { roughness: 1 }), -0.9 + i * 0.006, 1.7 - i * 0.008, 0.05 + i * 0.016); r.scale.y = 1.2; W.add(r); }
+    const wash = halo('#8a5228', 3.2, 0.3), wl = flat(3.4, 3.2, new THREE.MeshBasicMaterial({ map: wash.material.map, color: '#a8642e', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), -0.1, 1.9, -0.05); W.add(wl); }
   // ---------------- the forge, in Brand's room, the night before the lift (canon: he "put the last hand of it in a
   // forge", "turned it over the horn", "until it was in the water"). The hearth, anvil and trough are OURS.
   const forge = new THREE.Group(); g.add(forge);
@@ -601,9 +626,14 @@ export function buildPumpRoom() {
   blade.add(box(0.03, 0.03, 0.12, std('#c8a050', { metalness: 0.85, roughness: 0.3 }), 0.02, 0, 0));
   const hotM = new THREE.MeshStandardMaterial({ color: '#b8bcc2', metalness: 0.85, roughness: 0.3, emissive: new THREE.Color('#ff5a10'), emissiveIntensity: 0 });
   blade.add(box(0.6, 0.006, 0.034, std('#b8bcc2', { metalness: 0.85, roughness: 0.3 }), 0.33, 0, 0));
-  const tipS = box(0.18, 0.006, 0.034, hotM, 0.72, 0, 0); blade.add(tipS);
-  const hookG = new THREE.Group(); hookG.position.set(0.81, 0, 0.0); blade.add(hookG);
-  const hookM = mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 14, Math.PI * 0.85), hotM, 0, 0, 0.0, false); hookM.rotation.x = Math.PI / 2; hookM.rotation.z = -Math.PI / 2; hookM.position.z = -0.04; hookG.add(hookM);
+  // the last hand of it, one piece of steel from the straight of the blade to its point: each strike bends it further round, in the
+  // blade's own plane and to the curve of the sword he carries (2.5 radians: gear.js). (It was a tip that shrank and a hook that grew,
+  // and by the end there was a hand's breadth of air between them)
+  const HL = 0.18, HN = 22, curl = new THREE.BufferGeometry(), hp = new Float32Array((HN + 1) * 12); { const I = []; for (let i = 0; i < HN; i++) for (let k = 0; k < 4; k++) { const q = i * 4 + k, r = i * 4 + (k + 1) % 4; I.push(q, q + 4, r, r, q + 4, r + 4); } I.push(HN * 4, HN * 4 + 1, HN * 4 + 2, HN * 4, HN * 4 + 2, HN * 4 + 3); curl.setAttribute('position', new THREE.BufferAttribute(hp, 3)); curl.setIndex(I); }
+  hotM.side = THREE.DoubleSide; hotM.flatShading = true;
+  const bend = (u) => { for (let i = 0; i <= HN; i++) { const f = i / HN, th = 2.5 * u, ph = th * f, r = HL / Math.max(1e-4, th), x = th > 1e-3 ? r * Math.sin(ph) : HL * f, z = th > 1e-3 ? -r * (1 - Math.cos(ph)) : 0, w = 0.017 * (1 - 0.72 * f ** 3), nx = Math.sin(ph), nz = Math.cos(ph);
+    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([a, b], k) => { hp.set([x + nx * w * a, 0.003 * b * (1 - 0.4 * f), z + nz * w * a], (i * 4 + k) * 3); }); } curl.attributes.position.needsUpdate = true; curl.computeVertexNormals(); curl.computeBoundingSphere(); };
+  bend(0); blade.add(mesh(curl, hotM, 0.63, 0, 0));
   // the quenching trough, by the anvil
   forge.add(box(0.9, 0.36, 0.4, wood, 2.2, 0.18, -1.15)); const water = mesh(new THREE.PlaneGeometry(0.82, 0.32), std('#14242c', { roughness: 0.08, metalness: 0.4 }), 2.2, 0.34, -1.15, false); water.rotation.x = -Math.PI / 2; forge.add(water);
   const fireF = new THREE.PointLight('#ff7a30', 0, 7, 1.5); fireF.position.set(2.95, 1.25, 0.6); fireF.castShadow = true; fireF.shadow.mapSize.set(512, 512); fireF.shadow.bias = -0.002; forge.add(fireF);
@@ -626,7 +656,7 @@ export function buildPumpRoom() {
     // which room: 'gild' (the table) or 'pit' (Brand)
     room(name) { gild.visible = name === 'gild'; pit.visible = name === 'pit' || name === 'forge'; forge.visible = name === 'forge'; pitLamp.intensity = name === 'forge' ? 12 : 46; set.blocks = name === 'gild' ? GILD_BLOCKS : name === 'forge' ? FORGE_BLOCKS : PIT_BLOCKS; },
     // the forge: how far the hook has come up (0..1), the heat in the last hand of it, a strike, the water
-    hook(u) { hookU = u; hookG.scale.setScalar(Math.max(0.001, u)); tipS.scale.x = 1 - u * 0.45; tipS.position.x = 0.72 - u * 0.04; },
+    hook(u) { hookU = u; bend(Math.min(1, u)); },
     heat(v) { heat = v; },
     strike() { for (let i = 0; i < SP; i++) { spP[i * 3] = 2.63 + (Math.random() - 0.5) * 0.04; spP[i * 3 + 1] = 0.75; spP[i * 3 + 2] = 0.45 + (Math.random() - 0.5) * 0.04; const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 1.6; spV[i * 3] = Math.cos(a) * v; spV[i * 3 + 1] = 0.8 + Math.random() * 2.2; spV[i * 3 + 2] = Math.sin(a) * v; spL[i] = 0.25 + Math.random() * 0.5; } heat = Math.min(1, heat + 0.05); },
     quench() { heat = 0; steamW = 0.8; },
@@ -704,7 +734,7 @@ export function buildK7() {
   { const p = heap.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i); const r = Math.hypot(x, z); if (r > 0.0545) { x *= 0.0545 / r; z *= 0.0545 / r; } p.setXYZ(i, x, 0.03 + (rnd() - 0.5) * 0.0055 + 0.007 * Math.cos(r * 34 + x * 20), z); } heap.computeVertexNormals(); }
   const flecks = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#5c5955'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = rnd(); c.fillStyle = v < 0.3 ? '#3c3a38' : v < 0.8 ? '#6a6764' : '#85827e'; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 1 + rnd() * 2); } });
   tin.add(mesh(heap, std('#8ea2bd', { map: flecks, roughness: 1 }), 0, 0, 0));
-  const ring = mesh(new THREE.TorusGeometry(0.0125, 0.0042, 10, 28), std('#1c140e', { roughness: 0.62, metalness: 0.55 }), 0.012, 0.041, 0.008); ring.rotation.set(-Math.PI / 2 + 0.16, 0.12, 0); tin.add(ring);
+  const ring = mesh(washerGeo(0.0165, 0.0078, 0.003, 56, '#080605', '#8a6230'), std('#ffffff', { vertexColors: true, roughness: 0.72, metalness: 0.2 }), 0.012, 0.0405, 0.008); ring.rotation.set(-Math.PI / 2 + 0.16, 0.12, 0); tin.add(ring);
   const lid = new THREE.Group(); tin.add(lid); lid.add(mesh(new THREE.CylinderGeometry(0.0605, 0.0605, 0.016, 32), grey, 0, 0, 0)); lid.add(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.002, 24), stampM, 0, 0.0088, 0));
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = box(i % 2 ? 0.008 : 0.013, 0.0016, 0.0024, stampM, Math.cos(a) * (i % 2 ? 0.0205 : 0.023), 0.0086, Math.sin(a) * (i % 2 ? 0.0205 : 0.023)); r.rotation.y = -a; lid.add(r); }
   let slip = null;

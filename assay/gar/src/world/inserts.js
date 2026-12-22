@@ -4,6 +4,7 @@
 // thing, how it is made and how it is lit are OURS, and so are the few figures the words leave out: the numbers beside
 // the three strokes, and what else is on Corin's tally. His sevens are the same on both slates, which is the point.
 import * as THREE from 'three';
+import { washerGeo } from './washer.js';
 import { boardBars } from './props.js';
 
 const D = Math.PI / 180;
@@ -75,7 +76,7 @@ function boot() {   // a cadet's, narrow, white; the left one, its heel worn thr
   for (const y of [0.15, 0.22]) g.add(box(0.128, 0.014, 0.09, std('#5b4633'), -0.006, y, 0)); g.add(mesh(new THREE.TorusGeometry(0.009, 0.003, 6, 12), std('#c9a24a', { metalness: 0.7, roughness: 0.35 }), 0.02, 0.15, 0.048)); return g;
 }
 const match = () => { const g = new THREE.Group(); g.add(box(0.026, 0.0034, 0.0034, std('#b99a68'), -0.012, 0, 0)); const b = box(0.022, 0.003, 0.003, std('#17120f'), 0.011, 0.001, 0); b.rotation.z = 0.22; g.add(b); g.add(mesh(new THREE.SphereGeometry(0.0034, 8, 6), std('#0e0b0a'), 0.022, 0.004, 0)); g.scale.setScalar(1.7); return g; };
-const washer = () => mesh(new THREE.TorusGeometry(0.0145, 0.005, 10, 30).rotateX(Math.PI / 2), std('#1f1711', { roughness: 0.55, metalness: 0.6 }));
+const washer = () => mesh(washerGeo(0.0192, 0.009, 0.0035, 48, '#1f1711', '#a87c3a').rotateX(Math.PI / 2), std('#ffffff', { vertexColors: true, roughness: 0.46, metalness: 0.5 }));
 function board(place) {
   const g = new THREE.Group(); for (const x of [-0.95, 0.95]) g.add(box(0.12, 2.6, 0.12, darkWood(), x, 0.2, -0.02)); g.add(box(2.0, 1.25, 0.06, wood(), 0, 0.62, -0.035));
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.08), std('#ffffff', { map: tex(1536, 1024, (c, w, h) => { paper(c, w, h, '#e2d7b8'); c.save(); c.scale(2, 2); boardBars(c, place); c.restore(); }) })); m.position.set(0, 0.62, 0.002); m.receiveShadow = true; g.add(m); return g;

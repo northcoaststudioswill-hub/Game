@@ -76,7 +76,7 @@ function geomFrom(fn, box, h, opts = {}) {
 }
 
 // Split a geometry's triangles into material groups by the dominant region of each vertex.
-function groupByRegion(g, sculpt, regions, soft) {
+function groupByRegion(g, sculpt, regions, soft, over = null) {
   const pos = g.attributes.position.array, idx = g.index.array;
   const n = pos.length / 3, reg = new Uint8Array(n);
   for (let v = 0; v < n; v++) {
@@ -85,7 +85,7 @@ function groupByRegion(g, sculpt, regions, soft) {
     for (const [o, w] of inf) acc[o.region || regions[0]] = (acc[o.region || regions[0]] || 0) + w;
     let best = regions[0], bw = -1;
     for (const r in acc) if (acc[r] > bw) { bw = acc[r]; best = r; }
-    reg[v] = Math.max(0, regions.indexOf(best));
+    reg[v] = Math.max(0, regions.indexOf(over?.(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]) || best));
   }
   const buckets = regions.map(() => []);
   for (let t = 0; t < idx.length; t += 3) {
@@ -193,7 +193,12 @@ function* buildSteps(def, opts = {}) {
   const bg = geomFrom((x, y, z) => body.d(x, y, z), bb, bodyH, { aoField: (x, y, z) => Math.min(body.d(x, y, z), gear.solid(x, y, z)) });
   yield;
   const regions = ['cloth', 'skin', 'boot'];
-  groupByRegion(bg, body, regions, 0.012 * u);
+  // sleeves rolled: from the turned band down it is his own arm (it was cloth to the wrist, and a bare hand turned palm up
+  // showed a knob of itself through it). The join is under the band
+  const bareArm = def.gear?.cuffs && def.gloved === false && (def.gear.sleeves?.to ?? 0.2) < 0.4 ? (x, y, z) => {
+    const s = x < 0 === J.handR[0] < 0 ? 'R' : 'L', e = J['fore' + s], w = J['hand' + s], d = [w[0] - e[0], w[1] - e[1], w[2] - e[2]], l2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = ((x - e[0]) * d[0] + (y - e[1]) * d[1] + (z - e[2]) * d[2]) / l2;
+    return t > 0.22 && Math.hypot(x - e[0] - d[0] * t, y - e[1] - d[1] * t, z - e[2] - d[2] * t) < 0.07 * u ? 'skin' : null; } : null;
+  groupByRegion(bg, body, regions, 0.012 * u, bareArm);
   {
     const p = bg.attributes.position.array, cov = new Uint8Array(p.length / 3);
     // the head brings its own neck; the body's stops inside the collar, so there is one neck, not two

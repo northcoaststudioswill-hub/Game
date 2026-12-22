@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { shell, trim, M, SHAPE, lerp3, add3 } from './anatomy.js';
 import { smax, smin, cone, ellipsoid } from '../core/sdf.js';
+import { washerGeo } from '../world/washer.js';
 
 const D2R = Math.PI / 180;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -468,7 +469,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const mask = M.andS(U(0.006),
       M.slab(yBelt - U(v.low ?? 0.07), J.neck[1] - U(0.02)),
       M.cyl([0, 0, -U(0.01)], U(0.21) * ch),
-      noArms(0.082),
+      noArms(v.arm ?? 0.082),
       M.not(M.ell([0, J.neck[1], J.neck[2]], [U(0.07), U(0.13), U(0.07)])),
       // the front opening widens toward the neck
       (x, y, z) => z > 0 ? U(v.gap ?? 0.018) + U(0.04) * sstep(J.chest[1] - U(0.06), J.neck[1], y) - Math.abs(x) : -1);
@@ -752,7 +753,7 @@ function buildWasher(J, B, u, mat) {
   for (let i = 0; i < 80 && B.d(0.0, y, z) > 0; i++) z -= U(0.003);
   const p = [0.012 * u, y, z + U(0.032)];
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(U(0.015), U(0.0048), 10, 26), mat.bronze);
+  const ring = new THREE.Mesh(washerGeo(U(0.0198), U(0.0098), U(0.0042), 32), mat.bronze);
   ring.position.set(p[0] - J.chest[0], p[1] - J.chest[1], p[2] - J.chest[2]); ring.rotation.set(-0.15, 0, 0.2); g.add(ring);
   // the cord from either side of the collar
   for (const k of [-1, 1]) {

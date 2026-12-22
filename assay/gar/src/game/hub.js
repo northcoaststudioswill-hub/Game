@@ -693,7 +693,7 @@ export function buildHub(renderer, opts = {}) {
     if (S.pt) { aimAt.set(...S.pt); az = S.az ?? 0; d = (S.d ?? 1.8) * push; y = S.up ?? 0.4; a.copy(aimAt); }
     else if (S.on === 'two' || S.on === 'wide') {
       let x0_ = pos.x, x1_ = pos.x, zz = pos.z, m = 1; for (const q of people) { const r = q.c.root.position; if (q.on && (S.on === 'wide' || Math.abs(r.x - pos.x) < 3.3)) { x0_ = Math.min(x0_, r.x); x1_ = Math.max(x1_, r.x); zz = Math.max(zz, r.z); m++; } }
-      if (S.on === 'wide') { d = S.d ?? 4.3; if (tall) d = Math.max(d, 6.6 - zz); a.set(S.x ?? (x0_ + x1_) / 2, 1.0, zz - 0.3); y = 0.65; }
+      if (S.on === 'wide') { d = S.d ?? 4.3; if (tall) d = Math.max(d, 6.6 - zz); d = Math.min(6.6, Math.max(d, ((x1_ - x0_) / 2 + 0.55) / (Math.tan(camera.fov / 114.6) * camera.aspect) + 0.3));   /* far enough back that the one at each end is whole */ a.set(S.x ?? (x0_ + x1_) / 2, 1.0, zz - 0.3); y = 0.65; }
       else { d = Math.max(S.d ?? 2.3, (x1_ - x0_) * (tall ? 2.6 : 1.05) + 1.1); a.set((x0_ + x1_) / 2, 1.33 + Math.max(0, 2.2 - d) * 0.2, (zz + pos.z) / 2); y = 0.2; }
       az = S.az ?? 0; d *= push;
     } else {

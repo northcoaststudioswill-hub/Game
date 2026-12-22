@@ -18,6 +18,7 @@ import { Animator } from '../anim/animator.js';
 import { BEFORE } from '../char/before.js';
 import { guardPose } from '../anim/moves.js';
 import { buildSquare, buildBay, buildPumpRoom, buildK7 } from '../world/before.js';
+import { washerGeo } from '../world/washer.js';
 
 // what each memory is, for the hub and the ledger
 export const BEFORE_MEMORIES = [
@@ -293,7 +294,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   // what they carry (OURS, all small and shared where they can be): the brass washer, in his palm and then on her finger; her brush;
   // Vale's ledger; the Warden's sheet and stub of pencil; the wet cloth on Tavi's forehead; the bare lamp Ilse holds up
   const brass = new THREE.MeshStandardMaterial({ color: '#d8a048', metalness: 0.85, roughness: 0.26, emissive: '#8a4a10', emissiveIntensity: 0.35 });
-  const washer = (r) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.34, 8, 22), brass); m.scale.z = 0.7; m.castShadow = true; return m; };
+  const washer = (r) => { const m = new THREE.Mesh(washerGeo(r * 1.36, r * 0.66, r * 0.3), brass); m.castShadow = true; return m; };
   // where something falling along `dir` would come to rest on them, standing as they were built; flakes laid there
   function drop(c, from, dir, n) {
     const ray = new THREE.Raycaster(), d = V(dir), ms = [], out = []; c.root.updateMatrixWorld(true);
@@ -782,6 +783,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('celestine', [0, 1.6, -5.4]); actors.celestine.face = 'mask'; cu('celestine', { to: 'kael', size: 0.6, a: 24 });
       await say('celestine', 'Balanced.', { score: [[0, 'celestine', { face: 'mask', look: [0, 1.6, -5.4] }], [0.7, 'celestine', { face: 'cool', look: 'kael' }]] });
       shot([-0.95, 1.62, 2.75], [0.62, 1.06, 0.1], 0, 0.02, 0.92);
+      walk('wl', -0.15, -0.45, 0.95).then(() => turn('wl', 'kael')); walk('wr', 1.75, -0.05, 0.95).then(() => turn('wr', 'kael'));   /* and hers with her: one of them is about to be faster than thought */
       await walk('celestine', 0.7, 0.5, 0.95); turn('celestine', 'kael');
       act('kael', { pose: 'kneelFist', look: 'celestine', face: 'grief' });
       cu('celestine', { size: 0.66, a: 22, up: -0.42, low: 0.05 });
@@ -917,7 +919,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('kael2', 'Ilse said a year.', { still: true });
       cu('brand', { size: 0.62, a: 22 });
       await say('brand', 'Ilse is teaching you to pass. I am teaching you to live. Every heir you meet has been handed a blade since he was six and has never once been hit. You have been hit all your breath. That is the only thing you have that they do not. Take them off and use it.', { score: [
-        [0, 'brand', { face: 'stern' }], [0.14, 'brand', { nod: 0.06 }], [0.26, 'brand', { hands: 'weigh', look: [-2.5, 1.7, 1.2] }], [0.32, () => shot([2.1, 1.6, 1.9], [0.05, 1.48, 0.25], 0, 0.03, 0.72)], [0.5, 'brand', { hands: 'behind', look: 'kael2' }], [0.53, () => cu('kael2', { size: 0.56, a: -20 })], [0.56, 'kael2', { face: 'set' }], [0.7, () => cu('brand', { size: 0.5, a: 20 })], [0.72, 'brand', { hands: 'shut1' }], [0.88, 'brand', { look: [-0.35, 1.05, 1.0], nod: 0.08 }]] });
+        [0, 'brand', { face: 'stern' }], [0.14, 'brand', { nod: 0.06 }], [0.26, 'brand', { hands: 'weigh', look: [-2.5, 1.7, 1.2] }], [0.32, () => shot([2.9, 1.6, 1.5], [0.3, 1.46, 0.45], 0, 0.03, 0.8)], [0.5, 'brand', { hands: 'behind', look: 'kael2' }], [0.53, () => cu('kael2', { size: 0.56, a: -20 })], [0.56, 'kael2', { face: 'set' }], [0.7, () => cu('brand', { size: 0.5, a: 20 })], [0.72, 'brand', { hands: 'shut1' }], [0.88, 'brand', { look: [-0.35, 1.05, 1.0], nod: 0.08 }]] });
       { const K = actors.kael2, f = K.facing; look('kael2', V([K.pos.x + Math.sin(f) * 0.45, 1.0, K.pos.z + Math.cos(f) * 0.45])); K.face = 'shut'; }   // he looks at his hands (OURS)
       gear('kael2', false, false); stay('kael2', 'kpalms', 0.4); await wait(0.5); insert('kael2', 'R', { a: -20, size: 0.34, up: 0.42 });
       await wait(1.6);
@@ -1245,7 +1247,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         ['seren', 'seren', 1.35, 1.2, Math.PI], ['nell', 'nell', 2.3, 1.7, Math.PI],
         ['c1', 'crewA', -2.2, 1.3, Math.PI], ['c2', 'crewB', -2.9, 2.2, Math.PI], ['c3', 'crewC', 1.3, 2.5, Math.PI], ['c4', 'crewD', -1.6, 3.0, Math.PI],
         ['c5', 'crewA', 3.2, 2.4, Math.PI], ['c6', 'crewC', 0.3, 3.2, Math.PI], ['c7', 'crewD', 2.2, 3.4, Math.PI], ['c8', 'crewB', -3.4, 3.4, Math.PI]];
-      await cast([...crowd, ['vale', 'vale', -1.9, -2.6, 0, 'call'], ['celestine', 'celestine', 0, -12.0, 0, 'waist'], ['wl', 'warden', -1.1, -12.0, 0, 'post'], ['wr', 'warden', 1.1, -12.0, 0, 'post']]);
+      await cast([...crowd, ['vale', 'vale', -1.9, -2.6, 0, 'call'], ['celestine', 'celestine', 0, -13.7, 0, 'waist'], ['wl', 'warden', -0.95, -14.2, 0, 'post'], ['wr', 'warden', 0.95, -14.2, 0, 'post']]);
       for (const id of ['celestine', 'wl', 'wr']) actors[id].c.root.visible = false;
       for (const id of ['celestine', 'wl', 'wr']) if (actors[id].halberd) actors[id].halberd.visible = false;
       prop('vale', 'book'); stay('vale', 'book', 0.01); stay('mara', 'wring', 0.01); stay('nell', 'cross', 0.01);
@@ -1256,20 +1258,21 @@ export function makeRecall(renderer, ui, opts = {}) {
       // the two of them know already: a look across the row, and away (OURS)
       await narr('The whole tier was summoned to Ashgate. Nobody was told why. Nobody needed to be.', { score: [[0.42, () => shot([0.75, 1.6, -1.35], [0.3, 1.42, 1.5], 0, 0.03, 0.78)], [0.5, 'kael', { look: 'seren' }], [0.6, 'seren', { look: 'kael', face: 'worry' }], [0.84, 'seren', { look: [0, 2, -8], face: 'set' }], [0.95, 'kael', { look: [0, 2, -8] }]] });
       shake = 0.9; snd('shut', 0.9); await wait(1.0);
-      shot([1.8, 1.7, 4.4], [0, 3.2, -10]);
+      shot([3.5, 2.5, 5.2], [1.1, 2.0, -10]);   /* from where the doors are clear of the Pillar */
       for (const id of ['kael', 'seren', 'mara', 'ivo', 'tavi', 'nell']) look(id, [0, 3, -13]);
       set.lift(true); snd('doors', 0.7); ui.flash();
       await narr('Lift Zero opened for the first time in eleven years.');
       for (const id of ['celestine', 'wl', 'wr']) actors[id].c.root.visible = true;
+      shot([2.3, 1.25, -6.2], [0.1, 1.7, -13.4], 0, 0.03, 0.8);   /* and in the light, three of them, who do not come out at once (OURS) */
       react(['kael', 'mara', 'nell', 'ivo', 'c1', 'c3'], { face: ['strain', 'worry', 'fear'], step: 0.15, from: 1.4 });
       // and it reaches them: the whole crowd turned from lamp-brown to white, over a few breaths, from the lift's side (OURS)
       (async () => { const c0 = key.color.clone(), c1 = new THREE.Color('#fff7e8'), i0 = key.intensity, g0 = glim.color.clone(); key.position.set(6, 7, -13); key.target.position.set(0, 0, 1.5); for (let i = 1; i <= 40; i++) { const k = i / 40; key.intensity = i0 + (2.7 - i0) * k; key.color.lerpColors(c0, c1, k); glim.color.lerpColors(g0, c1, k); rim.color.lerp(c1, 0.1); await wait(0.06); } })().catch(() => {});
       await narr('Light came out of it like water out of a broken main. Real light. Not Pillar light. It had a color none of you had a word for.', { score: [[0.36, () => { act('tavi', { face: 'fear' }); shot([0.9, 1.5, -1.0], [-0.25, 1.36, 1.8], 0, 0.02, 0.7); }], [0.62, 'tavi', { face: 'warm' }], [0.64, () => cu('tavi', { size: 0.62, to: [0, 1.8, -8], a: 16 })]] });
       // they come down, round the Pillar, into the square
-      shot([5.4, 2.0, -1.4], [0.6, 1.6, -8.6], 0, 0.04, 0.8); actors.celestine.face = 'mask';
-      const p1 = walk('celestine', 2.6, -8.6, 0.9).then(() => walk('celestine', 0.4, -3.0, 0.9));
-      walk('wl', -2.6, -8.6, 0.9).then(() => walk('wl', -0.7, -3.6, 0.9));
-      walk('wr', 3.4, -9.2, 0.9).then(() => walk('wr', 1.6, -3.7, 0.9));
+      shot([4.6, 1.7, -3.6], [0.7, 1.55, -11.6], 0, 0.04, 0.8); actors.celestine.face = 'mask';
+      const p1 = walk('celestine', 0.3, -11.6, 0.9).then(() => walk('celestine', 2.6, -8.6, 0.9)).then(() => walk('celestine', 0.4, -3.0, 0.9));
+      walk('wl', -0.95, -11.6, 0.9).then(() => walk('wl', -2.6, -8.6, 0.9)).then(() => walk('wl', -0.7, -3.6, 0.9));
+      walk('wr', 1.0, -11.8, 0.9).then(() => walk('wr', 3.4, -9.2, 0.9)).then(() => walk('wr', 1.6, -3.7, 0.9));
       await narr('They came down in light. Tall and unhurried, robed in white that had never known a smudge. Their skin had never known soot. Their voices had never needed to be raised.', { score: [[0.7, () => shot([3.4, 1.35, -3.2], [1.4, 1.5, -6.4], 0, 0.03, 0.8)]] });
       shot([3.0, 1.45, 0.2], [0.6, 1.5, -4.0], 0, 0.03, 0.8);
       await p1; turn('celestine', 0); turn('wl', 0); turn('wr', 0);
