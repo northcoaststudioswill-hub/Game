@@ -1,212 +1,154 @@
 /**
- * Procedural sound: no audio files, everything synthesised with WebAudio.
+ * Sound: everything is synthesised in the browser; there are no recordings.
  *
- *   Heartwell   a two-part tick (bright click + low thump), slowing and faltering as the reserve falls,
- *               panned and attenuated from the listener
- *   ambience    a soft wind bed (filtered noise with a slow swell), louder at night
- *   murmur      band-passed noise, swelling with the number of people talking nearby
- *   footsteps   metal-shod steps on stone, on the player's gait contacts
- *   voices      porcelain citizens speak in small chimes from a pentatonic scale, one timbre each
- *   bells       the plaza bell at dawn and dusk
- *   music box   a small waltz at the tavern in the evenings, once the music box is back
+ *   sound/dsp.js, instruments.js, foley.js   models of tines, strings, bells, boots and rain
+ *   sound/bank.js      renders them a few milliseconds a frame, most useful first
+ *   sound/mixer.js     buses, reverbs, ducking, the limiter
+ *   sound/score.js     the tunes and their harmony   sound/cues.js  arrangements   sound/music.js  the conductor
+ *   sound/scape.js     the plaza around the listener   sound/voices.js  the citizens' voices
+ *
+ * This class is what the rest of the game talks to: start, update, click, bell, voice, step, ui, setMuted,
+ * setVolume. Most of it needs no telling: given `game` in update() it reads what is going on for itself.
  *
  * The context starts on the first user gesture (browsers require it). A controller button isn't one, so
  * `waiting` tells the HUD to ask for a click or a key until the sound is running.
  */
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+import { Bank } from './sound/bank.js';
+import { Mixer, taper } from './sound/mixer.js';
+import { Score, Turning } from './sound/music.js';
+import { flat, Scape, sense } from './sound/scape.js';
+import { Voices } from './sound/voices.js';
+import { clamp } from './sound/dsp.js';
+import { prefs } from './ui/prefs.js';
+
+const stored = (key, def) => { try { const v = parseFloat(localStorage.getItem(key)); if (v >= 0 && v <= 1) return v; } catch (e) { /* */ } return def; };
+const keep = (key, v) => { try { localStorage.setItem(key, v); } catch (e) { /* */ } };
 
 export class Sound {
-  constructor() {
-    this.ctx = null;
-    this.muted = false;
-    try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }
-    this.volume = 0.8;
-    try { const v = parseFloat(localStorage.getItem('lhd-volume')); if (v >= 0 && v <= 1) this.volume = v; } catch (e) { /* */ }
-    this.nextTick = 0;
-    this.tickPhase = 0;
+  /** ctx: an OfflineAudioContext, to render the game's sound to a file (tools/sound.sh). */
+  constructor(ctx = null) {
+    this.ctx = null; this.mix = null; this.sag = 1; this.nextTick = 0; this.room = null; this.game = null; this.asleep = false;
+    this.muted = false; try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }
+    this.volume = stored('lhd-volume', 0.8); this.music = stored('lhd-music', 0.8); this.effects = stored('lhd-effects', 0.8);
+    this.bank = new Bank(); this.voices = new Voices(this); this.turning = new Turning(this); this.scape = new Scape(this);
+    if (ctx) { this.muted = false; this.volume = this.music = this.effects = 0.8; this._open(ctx); return; }
+    // the title's instruments, then the plaza's noises, are being made before anyone has clicked
+    this.bank.want(['uiMove', 'uiBrass', 'paper', 'heartTick', 'heartTock', 'heartThump', 'mbox', 'piano', 'strings', 'heartHum', 'glass', 'celesta', ...this.scape.first]);
     // kept for good: a touch only counts when the finger lifts, and phones suspend the context again after a call
-    const start = () => { if (this.ctx?.state !== 'running') this.start(); };
+    const start = () => { if (this.ctx?.state !== 'running' && !this.muted) this.start(); };
     for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, start);
+    addEventListener('visibilitychange', () => { if (!this.ctx || this.muted) return; if (document.hidden) { this._hid = this.running; this.ctx.suspend?.().catch(() => {}); } else if (this._hid) this.ctx.resume?.().catch(() => {}); });
+    // between frames too, so that a slow one doesn't run the score dry
+    setInterval(() => { if (!this._live || !this.score) return; this.score.pump(); if (this.score.wait) this.bank.work(8); }, 300);
   }
 
   get running() { return this.ctx?.state === 'running'; }
   /** Sound is wanted, but the browser hasn't let it start. */
-  get waiting() { return !this.muted && !this.running; }
+  get waiting() { return !this.muted && !this.running && !this.asleep; }
   /** Nothing is scheduled on a stopped clock: it would all sound at once when the context starts. */
-  get _live() { return this.running && !this.muted; }
+  get _live() { return !!this.mix && !this.muted && (this.running || this.offline); }
 
   start() {
-    if (this.ctx) { this.ctx.resume?.()?.catch(() => {}); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = (this.ctx = new AC());
-    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18;
-    this.master.connect(comp).connect(ctx.destination);
-    // shared noise buffer
-    const len = ctx.sampleRate * 2;
-    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + 0.02 * w) / 1.02; d[i] = w * 0.5 + b * 3; }
-    // wind bed
-    this.wind = this._loop(); const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 380;
-    this.windGain = ctx.createGain(); this.windGain.gain.value = 0;
-    this.wind.connect(wf).connect(this.windGain).connect(this.master);
-    // murmur
-    this.mur = this._loop(); const mf = ctx.createBiquadFilter(); mf.type = 'bandpass'; mf.frequency.value = 520; mf.Q.value = 0.8;
-    const mf2 = ctx.createBiquadFilter(); mf2.type = 'peaking'; mf2.frequency.value = 900; mf2.gain.value = 6;
-    this.murGain = ctx.createGain(); this.murGain.gain.value = 0;
-    this.mur.connect(mf).connect(mf2).connect(this.murGain).connect(this.master);
-    // rain: high-passed noise
-    this.rainSrc = this._loop(); const rf = ctx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1400;
-    const rf2 = ctx.createBiquadFilter(); rf2.type = 'lowpass'; rf2.frequency.value = 7000;
-    this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
-    this.rainSrc.connect(rf).connect(rf2).connect(this.rainGain).connect(this.master);
-    // music bus (panned per frame toward the tavern)
-    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0;
-    this.musicPan = ctx.createStereoPanner();
-    this.musicGain.connect(this.musicPan).connect(this.master);
-    this.nextNote = 0; this.noteIdx = 0;
+    this.asleep = false;
+    if (this.ctx) { if (!this.muted && !(typeof document !== 'undefined' && document.hidden)) this.ctx.resume?.()?.catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this._open(new AC({ latencyHint: 'interactive' }));
+    if (this.muted) this.ctx.suspend?.().catch(() => {});
+  }
+  _open(ctx) {
+    this.ctx = ctx; this.offline = typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
+    const M = this.mix = new Mixer(ctx, { music: this.music, effects: this.effects, volume: this.volume, muted: this.muted }); this.master = M.master;
+    this.score = new Score(this); this.bank.rate = ctx.sampleRate; this.bank.onRoom = (n) => M.addRoom(n, this.bank.rooms[n]);
+    this.bank.want(['room:hall', 'room:plaza'], true); this.bank.want(['room:street', 'room:room']);
   }
 
-  /** A music-box waltz in D dorian: 16 bars, melody on every beat, bass on the downbeat. */
-  _tune() {
-    if (this.tune) return this.tune;
-    const scale = [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17];
-    const chords = [0, 0, 5, 5, 3, 3, 4, 4, 0, 0, 5, 5, 3, 4, 0, 0]; // degree of the bar's root
-    let seed = 7, deg = 4;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const notes = [];
-    chords.forEach((root, bar) => {
-      for (let b = 0; b < 3; b++) {
-        if (b === 0) deg = root + (rnd() < 0.5 ? 2 : 4);
-        else deg = Math.max(0, Math.min(scale.length - 1, deg + Math.round((rnd() - 0.5) * 3.2)));
-        if (bar % 4 === 3 && b === 2) deg = root + 2;
-        notes.push({ m: scale[Math.min(scale.length - 1, deg)], bass: b === 0 ? scale[root] - 12 : null, rest: b === 2 && rnd() < 0.15 });
-      }
-    });
-    return (this.tune = notes);
-  }
-  _playMusic(now) {
-    const beat = 0.4;
-    if (this.nextNote < now - 0.5) this.nextNote = now + 0.05;
-    while (this.nextNote < now + 0.2) {
-      const tune = this._tune(), n = tune[this.noteIdx++ % tune.length], t = this.nextNote;
-      const f = 293.66 * Math.pow(2, n.m / 12);
-      if (!n.rest) {
-        this._toneTo(this.musicGain, t, { freq: f * 2, dur: 0.9, gain: 0.12 });
-        this._toneTo(this.musicGain, t, { freq: f * 2 * 2.98, dur: 0.25, gain: 0.03 });
-      }
-      if (n.bass !== null) this._toneTo(this.musicGain, t, { freq: f / Math.pow(2, n.m / 12) * Math.pow(2, n.bass / 12), dur: 1.1, gain: 0.08, type: 'triangle' });
-      this.nextNote += beat * (this.noteIdx % 3 === 1 ? 1.08 : 0.96); // a little lilt
-    }
-  }
-  _toneTo(dest, t, { freq, dur, gain, type = 'sine' }) {
-    const c = this.ctx, o = c.createOscillator(); o.type = type; o.frequency.value = freq;
-    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02);
-  }
-
-  _loop() { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true; s.loopStart = Math.random(); s.start(0, Math.random() * 1.5); return s; }
+  /* ------------------------------------------------------------ settings */
 
   setMuted(m) {
-    this.muted = m;
-    try { localStorage.setItem('lhd-muted', m ? '1' : '0'); } catch (e) { /* */ }
-    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.1);
+    this.muted = m; keep('lhd-muted', m ? '1' : '0'); if (!this.ctx) return;
+    this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.1);
+    clearTimeout(this._off); if (m) this._off = setTimeout(() => this.muted && this.ctx.suspend?.().catch(() => {}), 700); else this.start();
   }
   /** 0..1, remembered. 0.8 is what the game was mixed at. */
-  setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, v));
-    try { localStorage.setItem('lhd-volume', this.volume.toFixed(2)); } catch (e) { /* */ }
-    if (this.master && !this.muted) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+  setVolume(v) { this.volume = clamp(v, 0, 1); keep('lhd-volume', this.volume.toFixed(2)); if (this.master && !this.muted) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05); }
+  setMusic(v) { this.music = clamp(v, 0, 1); keep('lhd-music', this.music.toFixed(2)); this.mix?.musicVol.gain.setTargetAtTime(taper(this.music), this.ctx.currentTime, 0.05); }
+  /** Everything that isn't music: the plaza, voices, the interface. */
+  setEffects(v) { this.effects = clamp(v, 0, 1); keep('lhd-effects', this.effects.toFixed(2)); this.mix?.fxVol.gain.setTargetAtTime(taper(this.effects), this.ctx.currentTime, 0.05); }
+
+  /* ------------------------------------------------------------ every frame */
+
+  update(dt, o) {
+    if (this.muted) return;
+    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : clamp(dt * 120, 2, 11));
+    if (!this._live || !G) return;
+    const st = sense(G, this.scape.live), now = this.ctx.currentTime, was = this.state; this.state = st; this.room = st.room;
+    // a menu left open: after half a minute of silence the whole desk goes to sleep
+    if (st.paused) { this._idle = (this._idle || 0) + dt; if (this._idle > 30 && !this.score.now?.playing && !this.offline) { this.asleep = true; this.scape.silence(); this.ctx.suspend?.().catch(() => {}); return; } } else this._idle = 0;
+    if (was && (was.day > st.day || G.run !== this._run)) this.score.clear(); this._run = G.run;
+    this.sag = 2 ** ((st.ending === 'hands' ? 0 : flat(st.R, G.quest?.stage >= 4)) / 1200);
+    this.scape.update(dt, G, st, o);
+    // music that is really in the plaza: how it reaches the listener from there
+    if (o.music && !st.paused) { const m = o.music, p = this.scape.place(m.pos.x, m.pos.z, 6), inside = st.room === 'tavern'; st.source = m.level && (!st.room || inside) ? { gain: (inside ? 0.8 : 1.05 * p.g) * m.level, pan: inside ? 0.3 : p.pan, lp: inside ? 9000 : clamp(14000 * Math.exp(-p.d / 11), 1200, 14000) } : null; if (st.source && st.source.gain < 0.03) st.source = null; }
+    this.score.update(st);
+    this.mix.duckFor(this.voices.speaking && st.chat, st.paused ? 0.4 : st.reading ? 0.75 : st.source && !st.dance && st.source.gain > 0.2 && this.score.key !== 'world' ? 0.8 : 1);
+    if ((this._k = (this._k || 0) + 1) % 40 === 0) this.mix.tidy();
+    // the first people the courier is likely to talk to have their voices ready
+    if (this._k % 50 === 0 && !this.bank.job) { const c = G.byDist?.find((e) => e.c.awake && e.d < 9)?.c; if (c) { const v = this.voices.who(c.dna, c.arch); const i = v.syl.filter(Boolean).length; if (i < 6) this.voices._take(v, i); } }
   }
 
-  _pan(pan) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); return p; }
+  /** Play one of the foley sounds. */
+  fx(name, o = {}) { if (!this._live) return null; const b = this.bank.take(name); if (!b) { this.bank.want(name, true); return null; } return this.mix.play(b, o); }
+
+  /** A foot meets the ground. run, and optionally where, whose and on what (sound/scape.js works that out). */
+  step(run, pan = 0, o = {}) { if (!this._live || !this.scape.ear) return; const P = o.pos || this.game?.player?.pos; if (P) this.scape.foot(P.x, P.z, { run, self: true, G: this.game, energy: this.game?.player?.energy, arch: 'courier', ...o }); }
+
+  _find(seed) { const G = this.game; return G?.citizens?.find((c) => c.dna.seed === seed) || (G?.player?.dna.seed === seed ? { dna: G.player.dna, arch: 'courier', pos: G.player.pos } : null); }
+  /** A few syllables from someone, without a line to read. gain: 0.05 is conversational. */
+  voice(seed, n = 3, gain = 0.06, o = {}) {
+    if (!this._live) return; const c = o.who || this._find(seed), dlg = this.game?.dialog;
+    if (dlg?.c && prefs.speech !== 'instant' && !o.force) return; // the panel is about to say it properly
+    const dna = c?.dna || { seed }, p = c && this.scape.ear && !dlg ? this.scape.place(c.pos.x, c.pos.z, 5) : { g: 1, pan: 0, lp: 0 };
+    this.voices.mumble(dna, c?.arch, Math.min(9, n), Math.min(1, gain * 9) * Math.max(0.15, p.g), { pan: p.pan, lp: p.lp, energy: dna.condition?.energy ?? 1, ...o });
+  }
+  /** The dialogue panel has written `line` as far as character n, in this citizen's voice. */
+  speak(c, line, n) { if (!this._live || !c?.dna) return; this.voices.follow(c.dna, c.arch, line, n, { mood: this.state?.mood || 0, energy: c.dna.condition?.energy ?? 1 }); }
+  hush() { this.voices.hush(); }
+
+  /** Strike a bell note. */
+  strike(m, o = {}) { const n = this._live && this.bank.note('bell', m); return n ? this.mix.play(n.buf, { rate: n.rate, rel: 1.5, pri: 4, ...o }) : null; }
+  /** The plaza's bell: Ione's, and a little flat. */
+  bell(count = 3) {
+    if (!this._live) return; if (!this.bank.has('bell')) { this.bank.want('bell', true); setTimeout(() => this.bank.has('bell') && this.bell(count), 700); return; }
+    const p = this.scape.ear ? this.scape.place(-13, -9, 16) : { g: 1, pan: 0, lp: 0 };
+    for (let k = 0; k < count; k++) this.strike(62, { t: this.ctx.currentTime + 0.03 + k * 1.75, gain: (0.3 + 0.12 * p.g) * (k ? 0.9 : 1), pan: p.pan * 0.7, lp: 7000, to: this.mix.out });
+  }
+
+  /** The interface: wood, paper and brass. move | select | back | open | page | note */
+  ui(kind) {
+    if (this.asleep) this.start(); if (!this._live) return; const M = this.mix, to = M.ui, w = (n, o) => this.fx(n, { to, pri: 2, ...o });
+    if (kind === 'move') w('uiMove', { gain: 0.09, rate: 0.98 + Math.random() * 0.05 });
+    else if (kind === 'select') { w('uiBrass', { gain: 0.16 }); w('uiWood', { gain: 0.1 }); }
+    else if (kind === 'back') w('uiWood', { gain: 0.2, rate: 0.84 });
+    else if (kind === 'open') { w('paper', { gain: 0.12, rate: 1.1 }); w('uiBrass', { gain: 0.09, rate: 0.75 }); }
+    else if (kind === 'page') w('paper', { gain: 0.2, rate: 0.92 + Math.random() * 0.14 });
+    else if (kind === 'note') for (const [m, t] of [[81, 0], [86, 0.11]]) { const n = this.bank.note('mbox', m); if (n) M.play(n.buf, { t: this.ctx.currentTime + t, rate: n.rate * this.sag, gain: 0.07, to }); }
+  }
+  /** A ratchet: a thing taken up, put down, wound a notch. It climbs while someone is being wound. */
+  click() { const w = this.scape.live.hold ? this.scape.live.wind || 0 : 0; this.fx('ratchet', { gain: 0.24 + 0.16 * w, rate: 0.94 + 0.45 * w + Math.random() * 0.05, pri: 2 }); }
+  /** The nth lamp of the round catches. */
+  kindle(n) {
+    if (!this._live) return; const t = this.ctx.currentTime, m = [74, 76, 78, 81, 83, 86][Math.min(5, n - 1)]; this.fx('mend', { gain: 0.08, rate: 1.3 }); this.fx('cloth', { gain: 0.2, rate: 0.6, t: t + 0.03 });
+    for (const [k, d, g] of [[m, 0.05, 0.3], [m + 12, 0.13, 0.12]]) { const b = this.bank.note('celesta', k); if (b) this.mix.play(b.buf, { t: t + d, rate: b.rate * this.sag, gain: g, to: this.mix.music, pri: 4 }); }
+  }
+
+  /* ------------------------------------------------------------ plain noises, for anything not in the bank */
 
   _burst(t, { freq, q = 1, dur, gain, type = 'bandpass', pan = 0 }) {
-    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise;
-    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-    const g = c.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(this._pan(pan)).connect(this.master);
-    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
+    const c = this.ctx, b = this.bank.fx.air?.[0]; if (!this._live || !b) return; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.connect(this.mix.near);
+    this.mix.play(b, { t, gain: gain * 2, dur: dur * 0.3, rel: dur, offset: Math.random() * 5, to: f, pan }); setTimeout(() => f.disconnect(), 3000);
   }
   _tone(t, { freq, dur, gain, type = 'sine', pan = 0, attack = 0.004 }) {
-    const c = this.ctx, o = c.createOscillator(); o.type = type; o.frequency.value = freq;
-    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this._pan(pan)).connect(this.master);
-    o.start(t); o.stop(t + dur + 0.02);
+    if (!this._live) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.type = type; o.frequency.value = freq; p.pan.value = pan;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(p).connect(this.mix.near); o.start(t); o.stop(t + dur + 0.02);
   }
-
-  /** Called every frame. */
-  update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused, music, rain = 0 }) {
-    if (!this._live) return;
-    const c = this.ctx, now = c.currentTime;
-    // Heartwell: the beat interval stretches and skips as the wind runs out
-    const dx = heart.x - listener.x, dz = heart.z - listener.z, d = Math.hypot(dx, dz);
-    const vol = 0.5 / (1 + d / 5);
-    const pan = Math.sin(Math.atan2(dx, dz) - listenerYaw) * -0.8;
-    if (!paused && now >= this.nextTick) {
-      const interval = 0.62 + (1 - reserve) * 0.5;
-      const skip = reserve < 0.25 && Math.random() < 0.12;
-      if (!skip) {
-        const accent = (this.tickPhase++ % 2) === 0;
-        this._burst(now, { freq: accent ? 2900 : 2300, q: 6, dur: 0.05, gain: vol * 0.9, pan });
-        this._tone(now, { freq: accent ? 74 : 66, dur: 0.22, gain: vol * 1.2 * (0.4 + 0.6 * reserve), pan });
-      }
-      this.nextTick = now + interval * (skip ? 1.6 : 1);
-    }
-    // wind and murmur beds
-    this.windGain.gain.setTargetAtTime(0.03 + 0.05 * night + 0.02 * Math.sin(now * 0.13), now, 0.5);
-    this.rainGain.gain.setTargetAtTime(paused ? 0 : rain * 0.16, now, 0.8);
-    // music: volume and pan from the source position
-    const mv = music && !paused ? Math.min(1, 0.6 / (1 + music.pos.distanceTo(listener) / 6)) * music.level : 0;
-    this.musicGain.gain.setTargetAtTime(mv, now, 0.6);
-    if (music) this.musicPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, Math.sin(Math.atan2(music.pos.x - listener.x, music.pos.z - listener.z) - listenerYaw) * -0.8)), now, 0.3);
-    if (mv > 0.002) this._playMusic(now);
-    this.murGain.gain.setTargetAtTime(paused ? 0 : Math.min(0.12, talkers * 0.025) * (0.7 + 0.3 * Math.sin(now * 1.7)), now, 0.4);
-  }
-
-  step(run, pan = 0) {
-    if (!this._live) return;
-    const t = this.ctx.currentTime;
-    this._burst(t, { freq: 900, q: 0.7, dur: run ? 0.07 : 0.05, gain: run ? 0.22 : 0.14, type: 'lowpass', pan });
-    this._tone(t + 0.004, { freq: 1700 + Math.random() * 300, dur: 0.06, gain: run ? 0.05 : 0.03, type: 'triangle', pan });
-  }
-
-  /** A few chime syllables in a citizen's own key. */
-  voice(seed, n = 3, gain = 0.06) {
-    if (!this._live) return;
-    const base = 330 * Math.pow(2, ((seed % 9) - 3) / 12);
-    let t = this.ctx.currentTime + 0.02;
-    for (let i = 0; i < n; i++) {
-      const st = PENTA[Math.floor(Math.random() * PENTA.length)];
-      const f = base * Math.pow(2, st / 12);
-      this._tone(t, { freq: f, dur: 0.16, gain, type: 'sine' });
-      this._tone(t, { freq: f * 2.76, dur: 0.07, gain: gain * 0.25, type: 'sine' });
-      t += 0.07 + Math.random() * 0.06;
-    }
-  }
-
-  bell(count = 3) {
-    if (!this._live) return;
-    for (let k = 0; k < count; k++) {
-      const t = this.ctx.currentTime + k * 1.6;
-      [1, 2.01, 2.42, 3.0, 4.16, 5.43].forEach((m, i) => this._tone(t, { freq: 196 * m, dur: 4.5 / (1 + i * 0.4), gain: 0.07 / (1 + i * 0.6), attack: 0.002 }));
-    }
-  }
-
-  /** The interface: small brass and paper noises. move | select | back | open | page | note */
-  ui(kind) {
-    if (!this._live) return;
-    const t = this.ctx.currentTime;
-    if (kind === 'move') this._tone(t, { freq: 1750, dur: 0.035, gain: 0.028, type: 'triangle' });
-    else if (kind === 'select') { this._burst(t, { freq: 3200, q: 5, dur: 0.03, gain: 0.12 }); this._tone(t, { freq: 988, dur: 0.12, gain: 0.04 }); this._tone(t + 0.045, { freq: 1480, dur: 0.16, gain: 0.03 }); }
-    else if (kind === 'back') { this._burst(t, { freq: 2100, q: 5, dur: 0.03, gain: 0.1 }); this._tone(t, { freq: 740, dur: 0.14, gain: 0.035 }); }
-    else if (kind === 'open') { this._tone(t, { freq: 660, dur: 0.2, gain: 0.03 }); this._tone(t + 0.05, { freq: 990, dur: 0.24, gain: 0.025 }); }
-    else if (kind === 'page') this._burst(t, { freq: 2600, q: 0.6, dur: 0.16, gain: 0.07 });
-    else if (kind === 'note') { this._tone(t, { freq: 1318, dur: 0.5, gain: 0.022 }); this._tone(t + 0.09, { freq: 1976, dur: 0.6, gain: 0.016 }); }
-  }
-
-  click() { if (this._live) this._tone(this.ctx.currentTime, { freq: 1400, dur: 0.04, gain: 0.05, type: 'triangle' }); }
 }

@@ -73,7 +73,6 @@ export class Rooms {
     const S = room.space, D = S.house, hold = () => {}, goal = into ? D.inside : S.porch;
     this.trans = { t: 0, goal, hold }; G.fadeTo = hold; P.state = 'door'; P.moving = 0;
     (into ? D : S.door).want = 1; (into ? D : S.door).hold = 2; P.body.yaw = Math.atan2(goal.x - P.pos.x, goal.z - P.pos.z); P.body.play('walk', { fade: 0.15 });
-    G.sound.door?.(into ? 'in' : 'out'); if (!G.sound.door) G.sound.click();
     this.veil.style.opacity = 1;
     G.later(290, () => {
       if (into) this.put(room); else { const o = S.outside; D.want = 1; D.hold = 0.5; this._step(D); }
@@ -171,6 +170,9 @@ export class Rooms {
   get outdoors() { return !this.shown || (this.view.u.uOn.value > 0 && this.frame % 2 === 0); }
   /** Where the sky should think we are. */
   focus(p) { const r = this.of(p); return r ? r.space.outside : p; }
+
+  /** Where something on the plaza is heard from: as far off, and the same way, as from this door. */
+  heard(p) { const r = this.shown; if (!r) return p; const o = r.space.outside, q = this.G.player.pos; return (this._ear ||= new THREE.Vector3()).set(q.x + p.x - o.x, 0, q.z + p.z - o.z); }
 
   /** After the sky, the air and the weather have been set for outdoors. */
   dress(camera, { hour, reserve, day }) {

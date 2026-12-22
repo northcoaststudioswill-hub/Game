@@ -810,7 +810,7 @@ function tick(now) {
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
   let talkers = 0;
   for (const c of G.citizens) if (c.awake && c.body.anim.overlay?.name === 'talk' && c.pos.distanceTo(P.pos) < 12) talkers++;
-  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused, rain: (G.weather.snowing ? 0 : G.weather.level) * (G.room ? 0.35 : 1), music: G.danceMusic || (G.projects.musicOn ? { pos: G.room?.id === 'tavern' ? G.rooms.tavern.music : G.world.gatherings.find((g) => g.id === 'tavern').center, level: G.hour >= 18 || G.hour < 1 ? 1 : 0 } : null) });
+  G.sound.update(rawDt, { game: G, listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.rooms.heard(G.world.heart.pos), reserve: R, night: G.sky.night, talkers, paused, rain: G.weather.snowing ? 0 : G.weather.level, music: G.danceMusic || (G.projects.musicOn ? { pos: G.room?.id === 'tavern' ? G.rooms.tavern.music : G.world.gatherings.find((g) => g.id === 'tavern').center, level: G.hour >= 18 || G.hour < 1 ? 1 : 0 } : null) });
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
