@@ -985,6 +985,50 @@ const CHECKS = [
     if (!night.every((q) => q[1] > 0.86 && q[1] < 1.08 && q[2] < 9)) return 'the water aboard does not follow the night\'s curve ' + J(night);
     if (!(night[night.length - 1][0] > 440)) return 'the fast night did not reach the end ' + J(night[night.length - 1]);
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the last act: the sea takes the boat deck, loose things slide to the low side and are put back, the plunge keeps the sea and the attitude', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testLast': '1' } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a), LAs = () => ev(() => window.__lastact.state());
+    if (!(await ev(() => !!window.__lastact))) return 'no last act hook';
+    const setT = (t) => ev((t) => { const G = window.__G(); G.t = t; G.breath = 1; G.warm = 1; }, t);
+    const until = async (f, ms) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) return null; await wait(p, 400); } };
+    const collN = () => ev(() => 'ABCDE'.split('').map((k) => window.__DECKS[k].coll.length).join()); // (the night's own events add to G.extra; the deck's colliders are what this must not touch)
+    // loose things: the dining hall on a listing deck, before the water gets there
+    const coll0 = await collN();
+    await FLOOD.tp(p, 33, 10, 'B'); await setT(340); await wait(p, 800);
+    const s0 = await LAs(); if (!(s0.act && s0.src > 40)) return 'nothing aboard is marked loose ' + J({ act: s0.act, src: s0.src });
+    await ev(() => window.__lastact.burst(7));
+    const s1 = await until(async () => { const s = await LAs(); return (s.bodies.filter((q) => q.dk === 'B' && q.dz > 0.4).length >= 2 || s.stats.afloat + s.stats.smashed >= 2) && s.stats.released >= 3 ? s : null; }, 40000);
+    if (!s1) return 'loose things did not let go and slide to the low side ' + J(await LAs());
+    if (!((s1.live.B || 0) <= s1.cap)) return 'more loose things than the cap ' + J(s1.live);
+    if (!(s1.hid >= s1.stats.released)) return 'the pieces that went loose were not taken out of the baked deck ' + J([s1.hid, s1.stats]);
+    if ((await collN()) !== coll0) return 'loose things added colliders ' + coll0 + ' -> ' + (await collN());
+    // a new game puts them back
+    await ev(() => { window.__api.newGame(); window.__api.start(); }); await wait(p, 1200);
+    const s2 = await LAs(); if (s2.hid || s2.bodies.length || s2.carved || s2.stats.released) return 'a new game did not put the loose things back ' + J([s2.hid, s2.bodies.length, s2.carved]);
+    // the boat deck: early the sea is below it, late it has the low end and the high end stands clear
+    await FLOOD.tp(p, 30, 6, 'A'); await setT(300);
+    const a1 = await until(async () => { const s = await LAs(); return s.sea != null && s.calm === 1 && Math.abs(s.sea - s.seaY) < 1e-6 && s.rollK > 0.2 ? s : null; }, 15000);
+    if (!a1) return 'the sea is not drawn against the boat deck, or the camera does not lean with it ' + J(await LAs());
+    await wait(p, 3000); const a2 = await LAs(); if (!(a2.under < 0.05)) return 'the sea is over the boat deck too early ' + J([a2.under, a2.sea, a2.deckLo]);
+    await setT(456); let a3 = null; // (the sea eases to its level over a few seconds of frames)
+    await until(async () => { a3 = await LAs(); return a3.under > 0.25 && a3.under < 0.9 && a3.deckHi - a3.sea > 3 && a3.sea - a3.deckLo > 3 && a3.sea > a2.sea + 1; }, 60000);
+    if (!(a3.under > 0.25 && a3.under < 0.9 && a3.deckHi - a3.sea > 3 && a3.sea - a3.deckLo > 3 && a3.sea > a2.sea + 1)) return 'late on, the sea has not taken the low end with the high end clear ' + J([a3.under, a3.sea, a3.deckLo, a3.deckHi, a2.sea]);
+    // a beat of the last act
+    const bt = await ev(() => { const G = window.__G(); G.shake = 0; window.__lastact.beat('groan'); const P = window.__lastact.plan(); return [G.shake, Array.isArray(P.q), window.__lastact.state().stats.beats.join()]; });
+    if (!(bt[0] > 0.5 && bt[1] && bt[2] === 'groan')) return 'a last-act beat did nothing ' + J(bt);
+    // the plunge goes on from the attitude and the sea of the last frame
+    await setT(469.5); await wait(p, 300); let pre = await LAs();
+    const c0 = await until(async () => { const s = await LAs(), c = await ev(() => { const G = window.__G(); return G.cine && G.cine.kind === 'plunge' ? G.cine.t : null; }); if (c == null) { pre = s; return null; } return [c, s]; }, 40000);
+    if (!c0) return 'she did not plunge';
+    if (!(c0[0] < 1.2 && Math.abs(c0[1].rz - pre.rz) < 0.04 && Math.abs(c0[1].rx - pre.rx) < 0.01 && Math.abs(c0[1].seaY - pre.sea) < 0.4 && c0[1].py === 0)) return 'the plunge does not start from the last frame ' + J([c0[0], pre.rz, c0[1].rz, pre.sea, c0[1].seaY, c0[1].py]);
+    const c1 = await until(async () => { const c = await ev(() => { const G = window.__G(); return G.cine ? G.cine.t : 99; }); return c > 5.2 ? [c, await LAs()] : null; }, 150000); // (the cutscene runs at the frame rate: slow on a loaded machine)
+    if (!c1 || c1[0] > 9.5) return 'the plunge did not play ' + J(c1 && c1[0]);
+    if (!(Math.abs(c1[1].seaY - c0[1].seaY) < 0.05 && Math.abs(c1[1].rz) > Math.abs(c0[1].rz) + 0.1 && c1[1].py < 0)) return 'in the plunge the sea was reset or she did not go down through it ' + J([c0[1].seaY, c1[1].seaY, c0[1].rz, c1[1].rz, c1[1].py]);
+    // and the end screen still comes
+    const end = await until(() => ev(() => !window.__G().cine && !document.getElementById('result').hidden), 150000);
+    if (!end) return 'no end screen after the plunge';
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

@@ -1526,7 +1526,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= FURNISHING: atrium, dining, bar, bunks, engine, boat deck =================
   function glowPtsA(parent, pts, size) { var g4 = new THREE.BufferGeometry(); g4.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); parent.add(new THREE.Points(g4, new THREE.PointsMaterial({ map: GLOWTEX, size: size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFD9A0 }))); for (var i = 0; i < pts.length; i += 3) { var cr = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 4, 16), mat(0xC79A3E)); cr.rotation.x = Math.PI / 2; cr.position.set(pts[i], pts[i + 1], pts[i + 2]); parent.add(cr); } }
   function cyl(parent, x, y, z, r0, r1, h, c, seg) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 10), mat(c)); m.position.set(x, y + h / 2, z); parent.add(m); return m; }
-  function chair(parent, x, z, rot, c, tipped) { var g = new THREE.Group(); g.position.set(x, tipped ? 0.22 : 0, z); g.rotation.set(0, rot, tipped ? 1.45 : 0); parent.add(g); box(g, -0.2, -0.2, 0.2, 0.2, 0.42, 0.06, c); box(g, -0.2, 0.15, 0.2, 0.2, 0.42, 0.5, c); [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(function (l) { box(g, l[0] - 0.02, l[1] - 0.02, l[0] + 0.02, l[1] + 0.02, 0, 0.42, 0x3A2418); }); return g; }
+  function chair(parent, x, z, rot, c, tipped) { var g = new THREE.Group(); g.position.set(x, tipped ? 0.22 : 0, z); g.rotation.set(0, rot, tipped ? 1.45 : 0); parent.add(g); (window.__laSrc = window.__laSrc || []).push(['chair', g]); box(g, -0.2, -0.2, 0.2, 0.2, 0.42, 0.06, c); box(g, -0.2, 0.15, 0.2, 0.2, 0.42, 0.5, c); [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(function (l) { box(g, l[0] - 0.02, l[1] - 0.02, l[0] + 0.02, l[1] + 0.02, 0, 0.42, 0x3A2418); }); return g; }
   function palm(parent, x, z) { cyl(parent, x, 0, z, 0.22, 0.17, 0.45, 0x8A5A2A); cyl(parent, x, 0.45, z, 0.04, 0.05, 0.6, 0x5A4A2A); for (var i = 0; i < 7; i++) { var lf = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.8, 4), mat(0x3A6A3A)); var a = i / 7 * 6.28; lf.position.set(x + Math.cos(a) * 0.3, 1.1, z + Math.sin(a) * 0.3); lf.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); parent.add(lf); } }
   function roundTable(parent, x, z, r, cloth) { cyl(parent, x, 0, z, 0.05, 0.12, 0.7, 0x3A2418); var top = cyl(parent, x, 0.7, z, r, r, 0.03, cloth, 18); cyl(parent, x, 0.5, z, r + 0.02, r + 0.02, 0.22, cloth, 18); var cand = cyl(parent, x, 0.73, z, 0.02, 0.02, 0.14, 0xF4EEDC, 6); var fl = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFC060 })); fl.position.set(x, 0.89, z); parent.add(fl); for (var i = 0; i < 4; i++) { var a = i / 4 * 6.28 + 0.4; cyl(parent, x + Math.cos(a) * r * 0.65, 0.73, z + Math.sin(a) * r * 0.65, 0.1, 0.1, 0.01, 0xF6F2EA, 14); } return top; }
   (function () {
@@ -1545,8 +1545,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var tx = 30.5 + dt2 * 4, tz = 6.1 + dt3 * 3.5;
       box(B, tx - 1.05, tz - 0.65, tx + 1.05, tz + 0.65, 0.5, 0.02, 0xF6F2EA);
       for (var c2 = 0; c2 < 3; c2++) { var cx = tx - 0.7 + c2 * 0.7, tip = Math.random() < 0.25; chair(B, cx, tz - 0.95, 0, 0x6A2A30, tip); chair(B, cx, tz + 0.95, Math.PI, 0x6A2A30, Math.random() < 0.2); }
-      for (var pl = 0; pl < 4; pl++) cyl(B, tx - 0.6 + pl * 0.4, 0.52, tz + (pl % 2 ? 0.35 : -0.35), 0.1, 0.1, 0.01, 0xFFFFFF, 12);
-      cyl(B, tx, 0.52, tz, 0.02, 0.02, 0.16, 0xF4EEDC, 6);
+      for (var pl = 0; pl < 4; pl++) (window.__laSrc = window.__laSrc || []).push(['plate', cyl(B, tx - 0.6 + pl * 0.4, 0.52, tz + (pl % 2 ? 0.35 : -0.35), 0.1, 0.1, 0.01, 0xFFFFFF, 12), dt2 * 3 + dt3]);
+      (window.__laSrc = window.__laSrc || []).push(['plate', cyl(B, tx, 0.52, tz, 0.02, 0.02, 0.16, 0xF4EEDC, 6), dt2 * 3 + dt3]);
     }
     // --- lounge bar: counter, back bar of bottles, stools
     box(B, 20.6, 15.0, 27.6, 15.55, 0, 1.0, 0x4A2418, true); box(B, 20.5, 14.95, 27.7, 15.6, 1.0, 0.05, 0xC79A3E);
@@ -1584,7 +1584,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var rl = 24; rl < 40; rl += 0.5) { box(Eg, rl, 2.9, rl + 0.04, 2.94, 0, 1.0, 0xA89A7A); } box(Eg, 24, 2.88, 40, 2.96, 0.98, 0.04, 0xC79A3E); box(Eg, 24, 2.88, 40, 2.96, 0.5, 0.03, 0xA89A7A);
     [[10, 5.5], [16, 5.5], [10, 14.5], [16, 14.5]].forEach(function (cp) { var heap = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.8, 9), mat(0x1A1A1C)); heap.position.set(cp[0], 0.4, cp[1]); heap.scale.z = 0.7; Eg.add(heap); });
     // --- boat deck: deck chairs in the rain, some blown over; the glass dome over the ballroom
-    for (var dc = 0; dc < 14; dc++) { var dx = 20 + dc * 4.8 + Math.random(), dz = dc % 2 ? 3.4 : 16.6; if (dx > 39 && dx < 59) continue; var dcg = new THREE.Group(), blown = Math.random() < 0.35; dcg.position.set(dx, blown ? 0.15 : 0, dz); dcg.rotation.set(blown ? 0.3 : 0, (dc % 2 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6, blown ? 1.3 : 0); A.add(dcg); box(dcg, -0.28, -0.7, 0.28, 0.3, 0.25, 0.04, 0x8A6A48); var back = box(dcg, -0.28, 0, 0.28, 0.04, 0, 0.7, 0x8A6A48); back.position.set(0, 0.55, 0.45); back.rotation.x = -0.6; box(dcg, -0.27, -0.69, 0.27, 0.29, 0.29, 0.03, [0x3A5A7A, 0xD8C8A8, 0x7A3A3A][dc % 3]); }
+    for (var dc = 0; dc < 14; dc++) { var dx = 20 + dc * 4.8 + Math.random(), dz = dc % 2 ? 3.4 : 16.6; if (dx > 39 && dx < 59) continue; var dcg = new THREE.Group(), blown = Math.random() < 0.35; dcg.position.set(dx, blown ? 0.15 : 0, dz); dcg.rotation.set(blown ? 0.3 : 0, (dc % 2 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6, blown ? 1.3 : 0); A.add(dcg); (window.__laSrc = window.__laSrc || []).push(['deckchair', dcg]); box(dcg, -0.28, -0.7, 0.28, 0.3, 0.25, 0.04, 0x8A6A48); var back = box(dcg, -0.28, 0, 0.28, 0.04, 0, 0.7, 0x8A6A48); back.position.set(0, 0.55, 0.45); back.rotation.x = -0.6; box(dcg, -0.27, -0.69, 0.27, 0.29, 0.29, 0.03, [0x3A5A7A, 0xD8C8A8, 0x7A3A3A][dc % 3]); }
     // deck lanterns along both rails, the charter's banners on the funnels
     var lanPts = [];
     for (var lx2 = 20; lx2 < 88; lx2 += 6) [1.35, 18.65].forEach(function (lz2) { if (lx2 > 38 && lx2 < 60) return; cyl(A, lx2, 0, lz2, 0.035, 0.05, 1.7, 0x1E2632, 8); var lan = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: 0xFFD08A })); lan.scale.set(0.14, 0.2, 0.14); lan.position.set(lx2, 1.82, lz2); A.add(lan); var capL = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.1, 4), mat(0xC79A3E)); capL.position.set(lx2, 1.97, lz2); capL.rotation.y = Math.PI / 4; A.add(capL); lanPts.push(lx2, 1.82, lz2); });
@@ -7864,16 +7864,16 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // ---- pieces used on more than one deck
     function board(W, name, u, y, w, h, c) { W.box(u - w / 2 - 0.02, u + w / 2 + 0.02, 0.1, 0.12, y - h / 2 - 0.02, h + 0.04, c == null ? DKW : c); W.sign(name, u, y, w, h); }
     function locker(W, Wf, u, open) { // a lifejacket chest against a bulkhead; some are already open and empty
-      W.box(u - 0.6, u + 0.6, 0.1, 0.42, 0, 0.5, WHT); W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.02, 0.03, DKI); W.sign('lj', u, 0.27, 0.56, 0.28, 0.425);
+      var la0 = F.boxes.length; W.box(u - 0.6, u + 0.6, 0.1, 0.42, 0, 0.5, WHT); W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.02, 0.03, DKI); W.sign('lj', u, 0.27, 0.56, 0.28, 0.425);
       if (open) { W.box(u - 0.62, u + 0.62, 0.1, 0.14, 0.5, 0.36, WHT); W.box(u - 0.56, u + 0.56, 0.14, 0.4, 0.44, 0.03, 0x3A3630); if (rnd() < 0.5) Wf.box(u - 0.4, u - 0.12, 0.5, 0.74, 0, 0.07, CORK); }
-      else { W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.5, 0.04, WHT); W.box(u - 0.05, u + 0.05, 0.43, 0.45, 0.4, 0.1, BRASS); } }
+      else { W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.5, 0.04, WHT); W.box(u - 0.05, u + 0.05, 0.43, 0.45, 0.4, 0.1, BRASS); } (F.loose = F.loose || []).push(['chest', la0, F.boxes.length]); }
     function reel(W, u, y) { W.box(u - 0.27, u + 0.27, 0.1, 0.12, y - 0.27, 0.54, 0x8A2A22); W.cylN(u, y, 0.17, 0.21, 0.1, RED, 10); W.cylN(u, y, 0.19, 0.19, 0.08, 0xB8AE98, 10); W.cylN(u, y, 0.235, 0.06, 0.03, BRASS, 6); W.box(u + 0.2, u + 0.25, 0.14, 0.19, y - 0.5, 0.36, 0xB8AE98); W.box(u + 0.195, u + 0.255, 0.135, 0.195, y - 0.58, 0.09, BRASS); }
     function buckets(W, u, y, n) { W.box(u - n * 0.15 - 0.05, u + n * 0.15 + 0.05, 0.1, 0.13, y + 0.2, 0.07, DKW); for (var i = 0; i < n; i++) { var bu = u - (n - 1) * 0.15 + i * 0.3; W.cyl(bu, 0.24, y, 0.12, 0.085, 0.22, RED, 8); W.box(bu - 0.01, bu + 0.01, 0.12, 0.25, y + 0.22, 0.012, DKI); } }
-    function trunks(W, Wf, u0, u1, deep) { for (var u = u0; u + 0.5 < u1;) { var w = 0.7 + rnd() * 0.5, y = 0, hi = 1 + Math.floor(rnd() * 2.6); if (u + w > u1) break;
+    function trunks(W, Wf, u0, u1, deep) { for (var u = u0; u + 0.5 < u1;) { var w = 0.7 + rnd() * 0.5, y = 0, hi = 1 + Math.floor(rnd() * 2.6); if (u + w > u1) break; var la0 = F.boxes.length;
         for (var t = 0; t < hi; t++) { var h = 0.32 + rnd() * 0.22, c = pick([0x5A3A22, 0x3A2A1E, 0x24364E, 0x4A3A2A, 0x6A4A2A, 0x3A4A30]), d = deep - rnd() * 0.12, i0 = t * 0.05 * rnd(), n0 = 0.1 + rnd() * 0.05;
           W.box(u + i0, u + w - i0, n0, n0 + d, y, h, c); W.box(u + i0 + 0.1, u + i0 + 0.15, n0 - 0.005, n0 + d + 0.008, y, h + 0.006, BRASS); W.box(u + w - i0 - 0.15, u + w - i0 - 0.1, n0 - 0.005, n0 + d + 0.008, y, h + 0.006, BRASS);
           if (rnd() < 0.6) Wf.box(u + w / 2 - 0.09, u + w / 2 + 0.09, n0 + d, n0 + d + 0.006, y + h * 0.3, 0.1, pick([0xE8DCC0, 0xC8503A, 0x4A7A9A])); y += h; w -= 0.1; }
-        u += w + 0.25 + rnd() * 0.3; } }
+        (F.loose = F.loose || []).push(['trunk', la0, F.boxes.length]); u += w + 0.25 + rnd() * 0.3; } }
     function cage(K, L, H, c) { var x = L.x, z = L.z, r = 0.17, y = H - 0.2; K.geo(F.cylGeo(0.5, 0.5, 4, true), c, x, y + 0.012, z, 0, Math.PI / 4, 0, [r * 2.83, 0.03, r * 2.83], 0.25, 0.02);
       [[-r, -r], [r, -r], [-r, r], [r, r]].forEach(function (p) { K.box(x + p[0] - 0.01, z + p[1] - 0.01, x + p[0] + 0.01, z + p[1] + 0.01, y, 0.2, c); }); }
     // deck beams between the main ones, cut where the deck above is open
@@ -7925,7 +7925,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var RING = F.torGeo(0.27, 0.075, 4, 10);
       [24, 55, 84].forEach(function (x) { [[1, 1], [19, -1]].forEach(function (sd) { var W = mount(K, true, sd[0], sd[1], x, 0.35, 'ring'); if (!W) return; W.tor(RING, x, 0.58, 0.12, 0xF0ECE0); [[0, 0.27], [0, -0.27]].forEach(function (q) { W.box(x + q[0] - (q[0] ? 0.05 : 0.085), x + q[0] + (q[0] ? 0.05 : 0.085), 0.04, 0.2, 0.58 + q[1] - (q[1] ? 0.05 : 0.085), q[1] ? 0.1 : 0.17, RED); }); }); });
       [[false, 20, -1, 6.6], [false, 20, -1, 13.4], [false, 73, 1, 4.9], [false, 73, 1, 15.1]].forEach(function (p, i) { var W = mount(K, p[0], p[1], p[2], p[3], 0.65, 'chest'); if (!W) return; locker(W, W.on(Kf), p[3], rnd() < 0.5); var bu = p[3] + (i % 2 ? -1.1 : 1.1); if (mount(K, p[0], p[1], p[2], bu, 0.5, 'buckets')) buckets(W, bu, 1.05, 3); });
-      [[false, 32, 1, 6.2], [false, 65, -1, 5.0]].forEach(function (p) { var W = mount(K, p[0], p[1], p[2], p[3], 0.6, 'chairs'); if (!W) return; for (var i = 0; i < 3; i++) { var n0 = 0.1 + i * 0.075, du = i * 0.03; W.beam([p[3] - 0.5 + du, 0.02, n0 + 0.16], [p[3] - 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + 0.5 + du, 0.02, n0 + 0.16], [p[3] + 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + du, 0.45, n0 + 0.13], [p[3] + du, 1.1, n0 + 0.045], 0.94, i % 2 ? 0xC8B88A : 0x8A3A30, 0.02); } });
+      [[false, 32, 1, 6.2], [false, 65, -1, 5.0]].forEach(function (p) { var W = mount(K, p[0], p[1], p[2], p[3], 0.6, 'chairs'); if (!W) return; var la0 = F.boxes.length; for (var i = 0; i < 3; i++) { var n0 = 0.1 + i * 0.075, du = i * 0.03; W.beam([p[3] - 0.5 + du, 0.02, n0 + 0.16], [p[3] - 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + 0.5 + du, 0.02, n0 + 0.16], [p[3] + 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + du, 0.45, n0 + 0.13], [p[3] + du, 1.1, n0 + 0.045], 0.94, i % 2 ? 0xC8B88A : 0x8A3A30, 0.02); } (F.loose = F.loose || []).push(['stack', la0, F.boxes.length]); });
       // mooring bitts and coiled lines right aft and forward, a shuffleboard court painted on the after deck
       var COIL = F.cylGeo(0.5, 0.5, 9);
       [[5.0, 4.4], [5.0, 15.6], [87.0, 2.6], [87.0, 17.4]].forEach(function (p, i) { K.box(p[0] - 0.4, p[1] - 0.17, p[0] + 0.4, p[1] + 0.17, 0, 0.06, DKI); [-0.22, 0.22].forEach(function (o) { K.cyl(p[0] + o, 0.06, p[1], 0.12, 0.09, 0.34, DKI, 6); });
@@ -7978,8 +7978,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       });
       // the landings: chests, muster boards, the plan, luggage; a linen trolley aft; the way up
       landing('C', false, 42, 1, 11.4, 1, 'm2', 1.34); landing('C', false, 4, 1, 4.6, 1, 'm3', 1.34);
-      if ((W = mount(K, false, 10, -1, 6.4, 0.6, 'trolley'))) { W.box(5.9, 6.9, 0.14, 0.56, 0.16, 0.03, 0x94908A); W.box(5.9, 6.9, 0.14, 0.56, 0.62, 0.03, 0x94908A); [[5.92, 0.16], [6.88, 0.16], [5.92, 0.54], [6.88, 0.54]].forEach(function (p) { W.box(p[0] - 0.015, p[0] + 0.015, p[1] - 0.015, p[1] + 0.015, 0.06, 0.86, 0x94908A); W.cylN(p[0], 0.06, p[1], 0.06, 0.03, DKI, 8); });
-        for (var st = 0; st < 5; st++) W.box(5.98 + (st % 3) * 0.3, 6.24 + (st % 3) * 0.3, 0.18, 0.52, st < 3 ? 0.19 : 0.65, 0.1 + rnd() * 0.12, pick([0xF2EEE4, 0xE8E2D4, 0xDCE4E8])); W.box(5.9, 6.9, 0.54, 0.57, 0.3, 0.3, 0xC8C0A8); }
+      if ((W = mount(K, false, 10, -1, 6.4, 0.6, 'trolley'))) { var la0 = F.boxes.length; W.box(5.9, 6.9, 0.14, 0.56, 0.16, 0.03, 0x94908A); W.box(5.9, 6.9, 0.14, 0.56, 0.62, 0.03, 0x94908A); [[5.92, 0.16], [6.88, 0.16], [5.92, 0.54], [6.88, 0.54]].forEach(function (p) { W.box(p[0] - 0.015, p[0] + 0.015, p[1] - 0.015, p[1] + 0.015, 0.06, 0.86, 0x94908A); W.cylN(p[0], 0.06, p[1], 0.06, 0.03, DKI, 8); });
+        for (var st = 0; st < 5; st++) W.box(5.98 + (st % 3) * 0.3, 6.24 + (st % 3) * 0.3, 0.18, 0.52, st < 3 ? 0.19 : 0.65, 0.1 + rnd() * 0.12, pick([0xF2EEE4, 0xE8E2D4, 0xDCE4E8])); W.box(5.9, 6.9, 0.54, 0.57, 0.3, 0.3, 0xC8C0A8); (F.loose = F.loose || []).push(['trolley', la0, F.boxes.length]); }
       [[false, 10, -1, 8.6], [false, 50, -1, 12.0], [false, 80, 1, 12.2]].forEach(function (p) { var Wu = mount(K, p[0], p[1], p[2], p[3], 0.3, 'up'); if (Wu) board(Wu, 'n:!up', p[3], 1.36, 0.5, 0.094, WHT); });
       doorBoards('C', 1.36, BRASS);
     })();
@@ -8809,6 +8809,256 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     slosh: function (k) { flSlosh(k == null ? 1.3 : k); }, burst: function (i) { burstCabin(WX.doors[i], false); }, doorFail: function (i) { flDoorFail(G.doors[i]); }, force: function (o) { FL.forceFail = !!o.fail; FL.forceAtt = !!o.att; },
     cost: function (n) { n = n || 200000; var E = G.ezra, t = G.t, s = 0, w; for (w = 0; w < 20000; w++) s += depthAt('C', 4 + (w % 80), t, 3 + (w % 14)) + depthAt0('C', 4 + (w % 80), t, 3 + (w % 14)); var t0 = performance.now(); for (var i = 0; i < n; i++) s += depthAt('C', 4 + (i % 80), t, 3 + (i % 14)); var a = performance.now() - t0; t0 = performance.now(); for (i = 0; i < n; i++) s += depthAt0('C', 4 + (i % 80), t, 3 + (i % 14)); var b = performance.now() - t0; return { nsModel: a / n * 1e6, nsOld: b / n * 1e6, sum: s }; } };
   // ================= end THE FLOOD =================
+  // ================= THE LAST ACT (agent/lastact): the ship going down is something you see =================
+  // Four things, all on top of what is there (nothing here changes the flood model, the clock or the swimming):
+  //   1. THE SEA TAKES THE DECK. On the boat deck the sea outside is drawn at the level the flood model has at the low
+  //      rail abreast of the camera, and inside the hull's outline it is no longer cut away where it stands above the
+  //      boat deck's planking. So the low, sinking end goes under a level sea, the water climbs the slope and stands
+  //      round the deckhouses and the boats, and the far end rises out of it. The camera leans a little with the deck,
+  //      so the horizon tilts. The deck's own sheet still shows the model's water uphill of the waterline.
+  //   2. LOOSE THINGS OBEY THE SLOPE. A share of the dressing (dining and ballroom chairs, deck chairs, the table
+  //      settings, trunk stacks, lifejacket chests, the stacked deck chairs, the linen trolley) is marked where it is
+  //      built (window.__laSrc, FAB.loose). When the deck under one of them is steeper than its grip it lets go: the
+  //      baked pieces are handed back and hidden, ONE merged mesh takes their place, and it slides, turns, hits the
+  //      walls, piles on the low side and, in water, becomes ordinary floating debris. No colliders are added. At most
+  //      LA.cap() are loose on a deck. A new game puts everything back and lets the bake take it again.
+  //   3. THE LAST ACT IS PACED. From the break to the end a small planner plays groans, lurches, lamps going, a stay
+  //      parting, people losing their footing, a sea over the rail, each a chance, with a held breath between, closer
+  //      together as the end comes. People on a steep deck drift down it, hold on where there is something to hold,
+  //      and sometimes fall. The kind of night leans it (dark, storm, list, fast, slow).
+  //   4. THE PLUNGE CONTINUES. From the boat deck the sea stays at the level of the last playable frame and the hull goes
+  //      down through it; nothing is put back to a staged level.
+  // Calm test nights (nh.testSink) get 2 and 3 only with nh.testLast=1. nh.lastActOff=1 switches the whole block off.
+  // Test hook: window.__lastact.
+  var LA = { off: false, tan: 0, gl: 0, gx: 0, gz: 0, seaOk: false, sea: null, g: null, src: null, bodies: [], hid: [], carved: [], live: {}, scanT: 0, burst: 0, kickT: 0, clankT: 0, plan: null, rollK: 0, fr: 0, fallT: 0, saidHit: 0, dim: null, wave: null,
+    n: new THREE.Vector3(), p: new THREE.Vector3(), v: new THREE.Vector3(), v2: new THREE.Vector3(), stats: { released: 0, afloat: 0, smashed: 0, beats: [] } };
+  try { LA.off = localStorage.getItem('nh.lastActOff') === '1'; } catch (e) {}
+  LA.cap = function () { return NH_GFX.tier <= 0 ? 7 : NH_GFX.tier === 1 ? 10 : 16; };
+  function laAct() { return !LA.off && !TUT && !!G && !!G.ezra && (!RUN.forced || !!lsGet('nh.testLast')); } // loose things, beats, people
+  // ---- 1. the sea
+  OUT.U.uDeckP = { value: new THREE.Vector4(0, 1, 0, -1e4) }; OUT.U.uCalm = { value: 0 };
+  (function () {
+    var seaM0 = OUT.seaM;
+    OUT.seaM = function (low) {
+      var m = seaM0(low); if (LA.off) return m; var v = m.vertexShader, f = m.fragmentShader;
+      // near the hull the swell is laid almost flat while the sea is on the deck, so the waterline is where the model says it is
+      var v2 = v.replace('uniform float uT;', 'uniform float uT, uCalm;').replace(' h += h2 * far; g += g2 * far;', ' h += h2 * far; g += g2 * far; { float hd2 = max(max(-1.0 - q.x, q.x - 97.5), max(-0.6 - q.y, q.y - 20.6)); float cm = 1.0 - uCalm * 0.9 * (1.0 - smoothstep(0.0, 26.0, hd2)); h *= cm; g *= cm; }');
+      // inside the hull's outline the sea is cut away only where it is below the boat deck; where it stands on the deck it breaks white along the edge
+      var f2 = f.replace('uniform float uHole;', 'uniform float uHole, uCalm; uniform vec4 uDeckP;').replace('vW.z < 20.6) discard;', 'vW.z < 20.6 && dot(vW, uDeckP.xyz) + uDeckP.w < 0.0) discard;')
+        .replace(' float foam = ', ' float dpk = dot(vW, uDeckP.xyz) + uDeckP.w; if (hd < 0.0) wash = uCalm * (0.22 + 0.78 * smoothstep(0.5, 0.02, dpk)); float foam = ');
+      if (v2 !== v && f2 !== f && f2.indexOf('uDeckP.w < 0.0) discard;') > 0 && f2.indexOf('float dpk') > 0) { m.vertexShader = v2; m.fragmentShader = f2; LA.seaOk = true; } else LA.seaOk = false;
+      return m;
+    };
+    OUT.tier = -1; // the sea's material is made again with the change in it
+  })();
+  function laSm(u) { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }
+  // where the sea outside should stand, seen from ship-(x, z): the level the model's water has at the low rail abreast of
+  // x. Once the boats are gone (after the break) it may stand higher than that, up to the model's level where the camera
+  // is: everything lower than you is under a level sea, which is what the last minutes are.
+  function laSeaAt(x, z) {
+    var LT = FL.LT || 0, cu = flHeadX('A', x, G.t), lowH = Math.max(-7, cu + Math.min(1.4, Math.abs(LT) * 10)), hc = cu + Math.max(-1.4, Math.min(1.4, (z - 10) * LT));
+    LA.v.set(x, DECKS.A.y + lowH * VIS, LT >= 0 ? 20 : 0); ship.localToWorld(LA.v); LA.lowH = lowH; var sLow = LA.v.y - 0.04, extra = 2.6 * laSm((G.t - BREAK) / 30); if (hc <= 0 || extra <= 0) return sLow;
+    LA.v.set(x, DECKS.A.y + hc * VIS, z); ship.localToWorld(LA.v); return Math.max(sLow, Math.min(LA.v.y - 0.04, sLow + extra));
+  }
+  function laSea(dt) {
+    var U = OUT.U, E = G.ezra, cine = G.cine, plg = !!cine && cine.kind === 'plunge';
+    var act = LA.seaOk && !LA.off && FL.live && !TUT && E.deck === 'A' && !G.cap && (!cine || (plg && LA.sea != null));
+    if (!act) { if (U.uCalm.value) { U.uDeckP.value.set(0, 1, 0, -1e4); U.uCalm.value = 0; sea.material.side = THREE.FrontSide; } if (DECKS.A.water.position.y && !plg) DECKS.A.water.position.y = 0; LA.sea = null; return; }
+    ship.updateWorldMatrix(true, false);
+    LA.n.set(0, 1, 0).transformDirection(ship.matrixWorld); LA.p.set(46, DECKS.A.y + 0.03, 10); ship.localToWorld(LA.p); U.uDeckP.value.set(LA.n.x, LA.n.y, LA.n.z, -LA.n.dot(LA.p)); U.uCalm.value = 1;
+    if (!plg) {
+      if (DECKS.A.water.position.y) DECKS.A.water.position.y = 0;
+      LA.v2.copy(camera.position); ship.worldToLocal(LA.v2); var tgt = laSeaAt(Math.max(3, Math.min(89, LA.v2.x)), Math.max(0.5, Math.min(19.5, LA.v2.z)));
+      var w = laSm((LA.lowH + 3) / 2); if (w < 1) tgt += (Math.min(OUT.lvl, tgt) - tgt) * (1 - w); // early in the night the model's level for this deck means nothing yet: the sea is where it always was, low on the hull
+      if (LA.sea == null) LA.sea = Math.min(OUT.seaY, tgt); LA.sea += (tgt - LA.sea) * Math.min(1, dt * 0.8);
+    } else {
+      // the plunge: the sea stays where the last frame left it and she goes down through it
+      DECKS.A.water.position.y = -laSm((cine.t - 0.4) / 3.6) * 2.6; // the deck's own water runs off the deck as it stands up, into the sea that is taking it
+      sea.material.side = THREE.DoubleSide;
+      var dip = laSm((LA.sea - camera.position.y + 0.1) / 0.5); if (dip > 0) { G.underK = Math.max(G.underK || 0, dip); $('under').style.opacity = Math.max(+$('under').style.opacity || 0, dip * 0.3); U.uVeil.value = Math.max(U.uVeil.value, dip); }
+    }
+    OUT.seaY = LA.sea; sea.position.y = LA.sea; sea.visible = true; OUT.sky.visible = (G.underK || 0) < 0.98; OUT.on = true;
+  }
+  // the camera leans a little with the open deck, so the horizon tilts instead of only the ship
+  function laCam(dt) {
+    var E = G.ezra, cine = G.cine, want = !LA.off && !TUT && E.deck === 'A' && !G.cap && !G.capRoll && !G.climb && !window.__dbgCam && (G.running ? !cine : !!cine && cine.kind === 'plunge') ? (OPTS.lessMotion ? 0.12 : 0.36) : 0;
+    LA.rollK += (want - LA.rollK) * Math.min(1, dt * 1.5); if (LA.rollK < 0.004) return;
+    LA.n.set(0, 1, 0).transformDirection(ship.matrixWorld); LA.n.multiplyScalar(LA.rollK); LA.n.y += 1 - LA.rollK; camera.updateMatrixWorld();
+    var e = camera.matrixWorld.elements, ax = LA.n.x * e[0] + LA.n.y * e[1] + LA.n.z * e[2], ay = LA.n.x * e[4] + LA.n.y * e[5] + LA.n.z * e[6]; camera.rotateZ(-Math.atan2(ax, ay));
+  }
+  var laLook0 = lookTick; lookTick = function (subm, dt) { laLook0(subm, dt); try { laSea(dt); laCam(dt); } catch (err) { if (!LA.err) { LA.err = 1; LA.off = true; if (window.console) console.warn('last act off: ' + err.message); } } };
+  // ---- 2. loose things
+  function laSrcBuild() {
+    var S = [], raw = window.__laSrc || [], tables = {}, F = FAB, per = {}, map = [];
+    var deckOf = function (o) { var dk = null; ORDER.forEach(function (k) { if (o.parent === DECKS[k].group) dk = k; }); return dk; };
+    raw.forEach(function (r) { var o = r[1], dk = deckOf(o); if (!dk) return;
+      if (r[0] === 'plate') { var key = dk + ':' + r[2], T = tables[key] || (tables[key] = { kind: 'crockery', dk: dk, roots: [], x: 0, z: 0 }); T.roots.push(o); T.x += o.position.x; T.z += o.position.z; return; }
+      S.push({ kind: r[0], dk: dk, roots: [o], x: o.position.x, z: o.position.z }); });
+    for (var k in tables) { var T = tables[k]; T.x /= T.roots.length; T.z /= T.roots.length; S.push(T); }
+    F.boxes.forEach(function (b, i) { var n = per[b[0]] || 0; per[b[0]] = n + 1; map[i] = F.items[b[0]][n]; });
+    (F.loose || []).forEach(function (r) { var roots = [], dk = null, bx = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      for (var i = r[1]; i < r[2]; i++) { var b = F.boxes[i]; if (!map[i] || !b || (dk && b[0] !== dk)) continue; dk = b[0]; roots.push(map[i]); bx[0] = Math.min(bx[0], b[1]); bx[1] = Math.max(bx[1], b[2]); bx[2] = Math.min(bx[2], b[3]); bx[3] = Math.max(bx[3], b[4]); bx[4] = Math.min(bx[4], b[5]); bx[5] = Math.max(bx[5], b[6]); }
+      if (roots.length && bx[1] - bx[0] < 2.2 && bx[5] - bx[4] < 2.2) S.push({ kind: r[0], dk: dk, roots: roots, x: (bx[0] + bx[1]) / 2, z: (bx[4] + bx[5]) / 2, box: bx }); });
+    var R = { chair: 0.27, deckchair: 0.38, crockery: 0.2, trunk: 0.42, chest: 0.5, stack: 0.5, trolley: 0.45 };
+    S.forEach(function (s) { s.r = R[s.kind] || 0.35; s.gone = false; });
+    LA.src = S;
+  }
+  // tonight's grip: which pieces can go at all, and at what slope each one lets go
+  function laRoll() {
+    var MU = { chair: [0.11, 0.25], deckchair: [0.1, 0.22], crockery: [0.1, 0.18], trunk: [0.17, 0.3], chest: [0.21, 0.33], stack: [0.13, 0.22], trolley: [0.07, 0.13] }, lean = RUN.kind === 'list' ? 0.85 : RUN.kind === 'slow' ? 1.08 : 1;
+    LA.src.forEach(function (s) { var m = MU[s.kind] || [0.12, 0.26]; s.gone = false; s.fixed = Math.random() < (s.kind === 'chest' ? 0.5 : s.kind === 'trolley' ? 0 : 0.3); s.mu = (m[0] + Math.random() * (m[1] - m[0])) * lean; });
+  }
+  // collapse the triangles of a merged mesh (the sign sheet, the fine dressing) that lie inside a box: the label goes with the trunk
+  function laCarve(mesh, bx) {
+    if (!mesh || !mesh.geometry || mesh.position.lengthSq() > 1e-6) return; var g = mesh.geometry, P = g.attributes.position, a = P.array, ix = g.index ? g.index.array : null, n = ix ? ix.length : P.count, saved = null, i, k;
+    var inB = function (v) { var o = v * 3; return a[o] > bx[0] - 0.06 && a[o] < bx[1] + 0.06 && a[o + 1] > bx[2] - 0.06 && a[o + 1] < bx[3] + 0.3 && a[o + 2] > bx[4] - 0.06 && a[o + 2] < bx[5] + 0.06; };
+    for (i = 0; i + 2 < n; i += 3) { var v0 = ix ? ix[i] : i, v1 = ix ? ix[i + 1] : i + 1, v2 = ix ? ix[i + 2] : i + 2; if (!inB(v0) || !inB(v1) || !inB(v2)) continue; if (!saved) saved = { mesh: mesh, at: [], val: [] };
+      [v1, v2].forEach(function (v) { for (k = 0; k < 3; k++) { saved.at.push(v * 3 + k); saved.val.push(a[v * 3 + k]); } }); }
+    if (saved) { for (i = 0; i < saved.at.length; i += 3) { a[saved.at[i]] = bx[0]; a[saved.at[i + 1]] = -0.5; a[saved.at[i + 2]] = bx[4]; } P.needsUpdate = true; LA.carved.push(saved); } // (moved under the deck, all to one point: nothing is drawn)
+  }
+  function laRelease(s) {
+    var D = DECKS[s.dk], tmp = new THREE.Group();
+    s.roots.forEach(function (o) { var c = o.clone(true); c.visible = true; c.position.x -= s.x; c.position.z -= s.z; tmp.add(c); });
+    var geo = bakeGroup(tmp), m = new THREE.Mesh(geo, PROP_VC); bakeSet(m, '__nb', 1); m.position.set(s.x, 0, s.z); D.group.add(m);
+    s.roots.forEach(function (o) { var u = o.__bku; if (u && u.live) bakeRestore(u, 'loose', true); o.visible = false; LA.hid.push(o); });
+    if (s.box) { laCarve(FAB.signMesh[s.dk], s.box); laCarve(FAB.fine[s.dk], s.box); }
+    s.gone = true; LA.live[s.dk] = (LA.live[s.dk] || 0) + 1; LA.stats.released++;
+    var b = { s: s, kind: s.kind, dk: s.dk, m: m, x: s.x, z: s.z, x0: s.x, z0: s.z, y: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: (Math.random() - 0.5) * 2, tip: 0, tipTo: 0, tipAx: Math.random() < 0.5 ? 1 : -1, r: s.r, mu: s.mu, rest: false, air: false, floats: s.kind !== 'trolley' && s.kind !== 'crockery' };
+    LA.bodies.push(b); return b;
+  }
+  function laReset() {
+    LA.g = G; LA.bodies.forEach(function (b) { if (b.m.parent) b.m.parent.remove(b.m); b.m.geometry.dispose(); });
+    for (var i = DEBRIS.length - 1; i >= 0; i--) if (DEBRIS[i].la) { var dm = DEBRIS[i].m; if (dm.parent) dm.parent.remove(dm); dm.geometry.dispose(); DEBRIS.splice(i, 1); }
+    LA.bodies = []; LA.hid.forEach(function (o) { o.visible = true; }); if (LA.hid.length) ORDER.forEach(function (k) { BAKE.need[k] = 1; }); LA.hid = [];
+    LA.carved.forEach(function (c) { var a = c.mesh.geometry.attributes.position; for (var i = 0; i < c.at.length; i++) a.array[c.at[i]] = c.val[i]; a.needsUpdate = true; }); LA.carved = [];
+    LA.live = {}; LA.plan = null; LA.burst = 0; LA.kickT = 0; LA.dim = null; LA.wave = null; LA.saidHit = 0; LA.sea = null; LA.stats = { released: 0, afloat: 0, smashed: 0, beats: [] };
+    if (!LA.src) laSrcBuild(); laRoll();
+  }
+  // furniture that stands in the way of a sliding thing but is no collider for people: the dining tables, the ballroom's round ones
+  LA.obst = { B: [], A: [[44, 7], [48, 6], [53, 7], [44, 13], [49, 14], [54, 13]].map(function (q) { return { x0: q[0] - 0.4, x1: q[0] + 0.4, z0: q[1] - 0.4, z1: q[1] + 0.4 }; }) };
+  (function () { for (var a = 0; a < 2; a++) for (var c = 0; c < 3; c++) { var tx = 30.5 + a * 4, tz = 6.1 + c * 3.5; LA.obst.B.push({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.65, z1: tz + 0.65 }); } })();
+  function laObst(pr, dk) { var L = LA.obst[dk]; if (!L) return; for (var i = 0; i < L.length; i++) { var b = L[i]; if (pr.x < b.x0 - 1 || pr.x > b.x1 + 1 || pr.z < b.z0 - 1 || pr.z > b.z1 + 1) continue; var cx = Math.max(b.x0, Math.min(pr.x, b.x1)), cz = Math.max(b.z0, Math.min(pr.z, b.z1)), dx = pr.x - cx, dz = pr.z - cz, d2 = dx * dx + dz * dz; if (d2 < pr.r * pr.r && d2 > 1e-6) { var d = Math.sqrt(d2), p = (pr.r - d) / d; pr.x += dx * p; pr.z += dz * p; } } }
+  function laSlope() { var gx = -Math.sin(pivot.rotation.z) * 9.8, gz = Math.sin(pivot.rotation.x) * 9.8; LA.gx = gx; LA.gz = gz; LA.gl = Math.hypot(gx, gz); LA.tan = LA.gl / 9.8; }
+  // into the water: it becomes ordinary floating debris, lying on its side
+  function laFloat(b, i) {
+    var g = b.m.geometry; g.rotateZ(b.kind === 'chair' || b.kind === 'deckchair' || b.kind === 'stack' ? 1.45 : 0.12); g.computeBoundingBox(); var bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2 + 0.06, 0); g.computeBoundingSphere();
+    DEBRIS.push({ dk: b.dk, m: b.m, x: b.x, z: b.z, ph: Math.random() * 6, rot: b.rot, vx: b.vx * 0.5, vz: b.vz * 0.5, la: 1 }); LA.bodies.splice(i, 1); LA.stats.afloat++;
+    if (b.dk === G.ezra.deck && Math.hypot(b.x - G.ezra.x, b.z - G.ezra.z) < 16) splash(b.dk, b.x, b.z, 8, 0.6);
+  }
+  // the cap is reached: one that has gone under, or floated or slid well out of sight, is taken away to make room
+  function laRecycle(dk) {
+    var E = G.ezra, i; for (i = DEBRIS.length - 1; i >= 0; i--) { var db = DEBRIS[i]; if (!db.la || db.dk !== dk || (db.m.visible && Math.hypot(db.x - E.x, db.z - E.z) < 24)) continue; if (db.m.parent) db.m.parent.remove(db.m); db.m.geometry.dispose(); DEBRIS.splice(i, 1); LA.live[dk]--; return 1; }
+    for (i = 0; i < LA.bodies.length; i++) { var b = LA.bodies[i]; if (b.dk !== dk || !b.rest || Math.hypot(b.x - E.x, b.z - E.z) < 26) continue; if (b.m.parent) b.m.parent.remove(b.m); b.m.geometry.dispose(); LA.bodies.splice(i, 1); LA.live[dk]--; return 1; }
+    return 0;
+  }
+  function laLooseTick(dt, t) {
+    var E = G.ezra, dk = E.deck, B = LA.bodies, lurch = G.lurch || 0, kick = (LA.kickT > 0 ? 0.35 : 0) + lurch * 0.45, i, j, b;
+    if (LA.kickT > 0) LA.kickT -= dt; if (LA.clankT > 0) LA.clankT -= dt;
+    // who lets go
+    if ((LA.scanT -= dt) <= 0) { LA.scanT = 0.35; var room = LA.cap() - (LA.live[dk] || 0), n = 0, lim = LA.burst > 0 ? LA.burst : 2; LA.burst = 0;
+      if (room <= 0) room += laRecycle(dk);
+      for (; room > 0 && n < lim; room--, n++) { var s = null, sd = 30; // the nearest one that is ready to go: what lets go is what he can see
+        for (i = 0; i < LA.src.length; i++) { var q = LA.src[i]; if (q.gone || q.fixed || q.dk !== dk || LA.tan <= q.mu * (1 - kick)) continue; var qd = Math.hypot(q.x - E.x, q.z - E.z); if (qd < sd && depthAt(dk, q.x, t, q.z) <= 1.6) { sd = qd; s = q; } }
+        if (!s) break; laRelease(s); if (LA.clankT <= 0 && sd < 14) { LA.clankT = 0.5; scrape(); } } }
+    var probe = { x: 0, z: 0, r: 0.3, deck: dk };
+    for (i = B.length - 1; i >= 0; i--) { b = B[i]; if (b.dk !== dk) continue;
+      var wet = depthAt(dk, b.x, t, b.z), mu = b.mu * (wet > 0.02 ? 0.6 : 1) * (1 - kick), sp = Math.hypot(b.vx, b.vz);
+      if (b.floats && wet > 0.6 && !b.air) { laFloat(b, i); continue; }
+      if (b.rest && LA.gl <= mu * 9.8 * 1.05) { if (b.tip !== b.tipTo) { b.tip += (b.tipTo - b.tip) * Math.min(1, dt * 6); b.m.rotation.z = b.tip * b.tipAx; } continue; }
+      b.rest = false; var fr = mu * 9.8 * 0.75;
+      b.vx += LA.gx * dt; b.vz += LA.gz * dt; sp = Math.hypot(b.vx, b.vz);
+      if (sp > 1e-4) { var dv = Math.min(sp, fr * dt); b.vx -= b.vx / sp * dv; b.vz -= b.vz / sp * dv; sp -= dv; }
+      if (sp > 5) { b.vx *= 5 / sp; b.vz *= 5 / sp; sp = 5; }
+      if (sp < 0.03 && LA.gl <= mu * 9.8 * 1.05) { b.vx = b.vz = 0; b.rest = true; }
+      var nx = b.x + b.vx * dt, nz = b.z + b.vz * dt; probe.x = nx; probe.z = nz; probe.r = b.r; probe.deck = dk; if (!b.air && b.kind !== 'crockery') { collide(probe); laObst(probe, dk); }
+      var hitX = Math.abs(probe.x - nx) > 1e-4, hitZ = Math.abs(probe.z - nz) > 1e-4;
+      if (hitX || hitZ) { var imp = Math.hypot(hitX ? b.vx : 0, hitZ ? b.vz : 0); if (hitX) b.vx *= -0.18; if (hitZ) b.vz *= -0.18;
+        if (imp > 0.7) { if (b.kind !== 'chest' && b.kind !== 'trunk' && b.kind !== 'trolley' && b.kind !== 'crockery') b.tipTo = 1.4; b.spin += (Math.random() - 0.5) * imp * 2; if (LA.clankT <= 0 && Math.hypot(b.x - E.x, b.z - E.z) < 18) { LA.clankT = 0.22; clank(Math.min(1, imp / 3.5)); } }
+        if (Math.hypot(b.vx, b.vz) < 0.12) { b.vx = b.vz = 0; b.rest = LA.gl <= mu * 9.8 * 3; } }
+      b.x = probe.x; b.z = probe.z;
+      // the table settings go off the edge of the table and break
+      if (b.kind === 'crockery') { if (!b.air && Math.hypot(b.x - b.x0, b.z - b.z0) > 0.8) b.air = true; if (b.air) { b.vy -= 9.8 * dt; b.y += b.vy * dt; if (b.y <= -0.5) { b.m.visible = false; if (b.m.parent) b.m.parent.remove(b.m); b.m.geometry.dispose(); B.splice(i, 1); LA.live[dk]--; LA.stats.smashed++; if (Math.hypot(b.x - E.x, b.z - E.z) < 16) { pop(); clank(0.35); } continue; } } }
+      // they shoulder each other aside: a pile on the low side, not one heap in one spot
+      for (j = 0; j < B.length; j++) { var o = B[j]; if (o === b || o.dk !== dk || o.air || b.air) continue; var dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), need = (b.r + o.r) * 0.8; if (d < need && d > 1e-3) { var pu = (need - d) * 0.5; b.x += dx / d * pu; b.z += dz / d * pu; if (!o.rest) { o.x -= dx / d * pu; o.z -= dz / d * pu; } } }
+      // one that comes down the deck at him: a knock, not a fall
+      var ex = b.x - E.x, ez = b.z - E.z, ed = Math.hypot(ex, ez);
+      if (ed < b.r + 0.3 && ed > 0.01 && !b.air) { if (sp > 1.3) { G.shake = Math.max(G.shake, 0.3); E.x -= ex / ed * 0.12; E.z -= ez / ed * 0.12; collide(E); b.vx *= 0.5; b.vz *= 0.5; if (!LA.saidHit) { LA.saidHit = 1; think(rndOf(['Everything that is not screwed down is coming across the deck.', 'Mind the furniture. It is all on the move.']), false); } } b.x += ex / ed * 0.04; b.z += ez / ed * 0.04; }
+      b.spin *= 1 - Math.min(1, dt * 1.5); b.rot += (b.spin + (sp > 0.2 ? 0.5 * b.tipAx : 0)) * dt * Math.min(1, sp); if (b.tip !== b.tipTo) b.tip += (b.tipTo - b.tip) * Math.min(1, dt * 6);
+      b.m.position.set(b.x, b.y, b.z); b.m.rotation.set(0, b.rot, b.tip * b.tipAx);
+    }
+  }
+  // ---- 3. people on the slope, and the beats of the last act
+  function laPeople(dt) {
+    var E = G.ezra, dk = E.deck, t = G.t, tanS = LA.tan, steep = tanS - 0.2; LA.fr++; if (LA.fallT > 0) LA.fallT -= dt;
+    if (steep <= 0 || t < BREAK - 4) return; var sp = Math.min(0.7, steep * 2.4), gx = LA.gx / LA.gl, gz = LA.gz / LA.gl, list = DECKS[dk].coll, ents = G.ents;
+    for (var i = 0; i < ents.length; i++) { var e = ents[i]; if (e.deck !== dk || !alive(e) || e.carried || e.m.rd || e.family || e.cineSeat != null || e.state === 'pinned' || e.state === 'trapped' || e.state === 'pocket' || e.state === 'hiding' || e.state === 'follow') continue;
+      if ((i + LA.fr) % 8 === 0) { var near = false; for (var c = 0; c < list.length && !near; c++) { var b = list[c], cx = Math.max(b.x0, Math.min(e.x, b.x1)), cz = Math.max(b.z0, Math.min(e.z, b.z1)); if (Math.abs(e.x - cx) < 0.7 && Math.abs(e.z - cz) < 0.7) near = true; } e.laHold = near || e.z > 18.6 || e.z < 1.4 ? 1 : 0; }
+      if (e.laHold) continue; if (depthAt(dk, e.x, t, e.z) > 1.5) continue; // swimming: the water has them, not the deck
+      e.x += gx * sp * dt; e.z += gz * sp * dt; collide(e);
+      if (LA.fallT <= 0 && Math.random() < dt * steep * 0.5) { LA.fallT = 1.6; knockDown(e, gx * (1.5 + Math.random() * 2), gz * (1.5 + Math.random() * 2), 2, 2 + Math.random() * 1.5); if (dist(e, E) < 12) bark(e, rndOf(['I can\'t hold on!', 'My feet- I\'m going-', 'Grab the rail!']), true); }
+    }
+  }
+  // those holding on reach for what they hold (after the people are posed)
+  function laHoldPose() { if (LA.tan < 0.24 || G.t < BREAK - 4) return; var E = G.ezra, ents = G.ents; for (var i = 0; i < ents.length; i++) { var e = ents[i]; if (!e.laHold || e.deck !== E.deck || e.m.rd || !e.m.armL || !alive(e) || Math.hypot(e.x - E.x, e.z - E.z) > 14 || Math.hypot(e.vx || 0, e.vz || 0) > 0.3) continue; e.m.armL.rotation.x = -2.2; e.m.armR.rotation.x = -2.5; } }
+  var LA_TEXT = { groan: 'She groaned from end to end and things began to break loose.', lurch: 'She lurched further over.', lights: 'The lamps went out by ones and twos.', flick: 'The dead lamps came back for a breath, then went for good.', stay: 'A funnel stay parted with a crack like a gun.', slide: 'People lost their footing on the slope and went down it.', wave: 'A sea came over the low rail and ran up the deck.' };
+  function laPlan() {
+    var kind = RUN.kind || 'plain', H = RUN.n3 ? RUN.n3.hold : [16, 26], gap = (H[0] + H[1]) / 2 * 0.5, q = [];
+    var odds = { groan: 0.9, lurch: 0.7, lights: 0.75, stay: 0.6, slide: 0.7, wave: RUN.weather === 'storm' ? 0.95 : 0.25, flick: 0 };
+    if (kind === 'dark') { odds.lights = 0.3; odds.flick = 0.85; } if (kind === 'list') { odds.slide = 0.97; odds.lurch = 0.92; } if (kind === 'storm') odds.stay = 0.8; if (kind === 'fast') for (var k in odds) if (odds[k] > 0) odds[k] = Math.max(odds[k], 0.85);
+    var order = ['groan', 'lights', 'slide', 'stay', 'lurch', 'wave', 'flick', 'groan', 'slide', 'lurch', 'wave'];
+    if (kind === 'storm') order = ['wave', 'groan', 'stay', 'lights', 'wave', 'slide', 'lurch', 'groan', 'wave', 'slide'];
+    if (kind === 'list') order = ['lurch', 'slide', 'groan', 'lights', 'slide', 'stay', 'lurch', 'groan', 'slide', 'wave'];
+    if (kind === 'dark') order = ['groan', 'flick', 'slide', 'stay', 'lurch', 'groan', 'flick', 'slide', 'wave', 'lights'];
+    order.forEach(function (b) { if (Math.random() < odds[b]) q.push(b); });
+    return { kind: kind, q: q, rt: 0, next: 2 + Math.random() * 5, gap: Math.max(5, Math.min(16, gap)), quiet: false, quietK: RUN.n3 ? RUN.n3.quietK : 1, fin: 0, finT: 0, done: [] };
+  }
+  function laBeat(k) {
+    var E = G.ezra, dk = E.deck, D = DECKS[dk];
+    if (k === 'wave' && dk !== 'A') k = 'groan'; if (k === 'lights' && (D.powerOut || D.cascading)) k = 'flick'; if (k === 'flick' && !(D.powerOut && N3)) k = 'groan';
+    if (LA.plan) LA.plan.done.push(k); LA.stats.beats.push(k); bigMoment(0.25);
+    if (k === 'groan') { creakBig(); setTimeout(creakBig, 520); nhaMoment('settle'); G.shake = Math.max(G.shake, 0.75); G.wideT = Math.max(G.wideT || 0, 1.2); LA.burst = 4; LA.kickT = 2.5; G.slosh = Math.max(G.slosh || 0, 0.6); think(rndOf(['That came up through the deck. She is tearing herself apart.', 'Listen to her. She will not hold much longer.']), false); }
+    else if (k === 'lurch') { G.lurchT = Math.min(G.lurchT == null ? 99 : G.lurchT, 0.05); LA.burst = 5; LA.kickT = 2; }
+    else if (k === 'lights') { LA.dim = { dk: dk, t: 0, next: 1.1, left: Math.ceil(D.lamps.filter(function (L) { return !L.dead; }).length * 0.55) }; }
+    else if (k === 'flick') { N3.flick = { dk: dk, t: 0, dur: 2.2 }; pop(); }
+    else if (k === 'stay') { pop(); clank(1); creak(150); setTimeout(function () { clank(0.7); }, 260); G.shake = Math.max(G.shake, 0.55); LA.burst = 2; LA.kickT = 1.2; if (dk === 'A') think(rndOf(['A stay just parted. That funnel is going to come down.', 'Wire rope, snapping. Keep clear of the funnels.']), false); }
+    else if (k === 'slide') { var n = 0; G.ents.forEach(function (e) { if (n >= 5 || !alive(e) || e.deck !== dk || e.carried || e.family || e.m.rd || e.cineSeat != null || e.state === 'pinned' || e.state === 'trapped' || e.state === 'pocket' || e.state === 'hiding' || e.state === 'follow' || dist(e, E) > 22 || Math.random() > 0.5) return; n++; knockDown(e, LA.gx / (LA.gl || 1) * (2 + Math.random() * 2), LA.gz / (LA.gl || 1) * (2 + Math.random() * 2), 2.2, 2 + Math.random() * 1.5); });
+      crowdReact(true); creakBig(); G.shake = Math.max(G.shake, 0.6); LA.burst = 3; LA.kickT = 2; }
+    else if (k === 'wave') { var zl = 18.4; for (var w = 0; w < 5; w++) splash('A', E.x - 8 + w * 4 + Math.random() * 2, zl - Math.random(), 30, 2); LA.wave = { t: 0, dur: 1.4 }; G.slosh = 1; G.shake = Math.max(G.shake, 0.8); nhaMoment('thud'); if (RUN.weather === 'storm') STORM.flash = 1; LA.burst = 3; LA.kickT = 1.5; think(rndOf(['The sea is coming over the rail.', 'That one came right across the deck.']), false); }
+    if (N3) { var la = N3.lastAny; n3Log('last:' + k, false, LA_TEXT[k] || ''); N3.lastAny = la; }
+  }
+  function laBeatTick(dt) {
+    if (!laAct() || !G.running) return; var t = G.t, E = G.ezra, P;
+    if (LA.wave) { var W = LA.wave; W.t += dt; var wk = Math.sin(Math.min(1, W.t / W.dur) * Math.PI) * 1.5 * dt; if (E.deck === 'A' && !E.m.rd && !G.brace && !E.onHold && !E.hang) { E.z -= wk * Math.sign(LA.gz || 1); collide(E); } if (W.t >= W.dur) LA.wave = null; }
+    if (LA.dim) { var M = LA.dim, D = DECKS[M.dk], liveL = D.lamps.filter(function (L) { return !L.dead; }); M.t += dt;
+      if (M.t < 1) liveL.forEach(function (L) { L.l.intensity = L.base * (Math.random() < 0.4 ? 0.15 : 1); });
+      else if (M.t >= M.next) { M.next = M.t + 0.35 + Math.random() * 0.6; liveL.forEach(function (L) { L.l.intensity = L.base; }); var low = null; liveL.forEach(function (L) { if (!low || L.z > low.z) low = L; }); if (low && M.left > 0) { killLamp(low); M.left--; if (M.dk === E.deck) pop(); } if (M.left <= 0 || !low) LA.dim = null; } }
+    laPeople(dt);
+    if (t < BREAK - 4) return; P = LA.plan || (LA.plan = laPlan()); P.rt += dt;
+    var u = Math.max(0, Math.min(1, (t - BREAK) / (470 - BREAK)));
+    // the end itself: no more held breaths. She shakes, the last lamps go, everything left lets go
+    if (t > 459) { P.fin += dt; if ((P.finT -= dt) <= 0) { P.finT = 1.6 + Math.random() * 1.6; creak(60 + Math.random() * 60); if (Math.random() < 0.5) creakBig(); LA.burst = 3; LA.kickT = 2; G.shake = Math.max(G.shake, 0.35 + (t - 459) / 11 * 0.5); var D2 = DECKS[E.deck], lv = D2.lamps.filter(function (L) { return !L.dead; }); if (lv.length > 1 && !LA.dim) { killLamp(lv[Math.floor(Math.random() * lv.length)]); pop(); } } return; }
+    if (P.rt < P.next || !n3Free()) return;
+    if (P.quiet) { P.quiet = false; P.next = P.rt + 2.5 + Math.random() * 3; creak(55 + Math.random() * 25); return; } // the held breath: one far-off creak, and nothing
+    var k = P.q.shift(); if (!k) { P.next = P.rt + 9; if (Math.random() < 0.5) creak(70); return; }
+    laBeat(k); P.quiet = Math.random() < 0.6 * Math.min(1.3, P.quietK); P.next = P.rt + P.gap * (1 - 0.55 * u) * (0.75 + Math.random() * 0.5);
+  }
+  var laN3Tick0 = night3Tick; night3Tick = function (dt) { laN3Tick0(dt); try { laBeatTick(dt); } catch (err) { if (!LA.err2) { LA.err2 = 1; if (window.console) console.warn('last act beats off: ' + err.message); } } };
+  // the tilting deck's own camera looks straight up the slope, with the sea and the sinking end behind the lens: turn it
+  // half way toward the low end, so climbing is still "up" on the screen and the end going under is in the picture
+  function laSteepCam() {
+    var SC = G.setCam, E = G.ezra; if (!SC || !SC.steep || SC.la || E.deck !== 'A') return; var s = LA.gx >= 0 ? 1 : -1, px = E.x - s * 2.6, pz = Math.min(19.2, E.z + 3.0);
+    if ((px > 33.4 && px < 39.6 && pz > 6.4 && pz < 13.6) || (px > 58.4 && px < 64.6 && pz > 6.4 && pz < 13.6) || px < 1 || px > 90) return; // (not from inside a funnel)
+    SC.la = 1; SC.px = px; SC.pz = pz; SC.py = DECKS.A.y + 2.3; SC.lx = E.x + s * 2.8; SC.lz = E.z - 2.0; SC.ly = DECKS.A.y + 0.9;
+  }
+  var laDebris0 = debrisPhys; debrisPhys = function (dt, t) { laDebris0(dt, t);
+    try { if (LA.off || TUT || !G || !G.ezra) return; if (LA.g !== G) laReset(); laSlope(); laSteepCam(); if (laAct()) { laLooseTick(dt, t); laHoldPose(); } } catch (err) { if (!LA.err3) { LA.err3 = 1; if (window.console) console.warn('loose things off: ' + err.message); } } };
+  window.__lastact = { LA: LA,
+    state: function () { var E = G.ezra, n = 0, under = 0, hi = -1e9, lo = 1e9; ship.updateWorldMatrix(true, false);
+      for (var x = 4; x <= 90; x += 4) for (var z = 1; z <= 19; z += 3) { LA.v.set(x, DECKS.A.y, z); ship.localToWorld(LA.v); n++; if (LA.sea != null && LA.v.y < LA.sea) under++; hi = Math.max(hi, LA.v.y); lo = Math.min(lo, LA.v.y); }
+      return { off: LA.off, act: laAct(), seaOk: LA.seaOk, sea: LA.sea, seaY: OUT.seaY, calm: OUT.U.uCalm.value, under: under / n, deckHi: hi, deckLo: lo, rollK: LA.rollK, tan: LA.tan, src: LA.src ? LA.src.length : 0, bodies: LA.bodies.map(function (b) { return { k: b.kind, dk: b.dk, x: +b.x.toFixed(2), z: +b.z.toFixed(2), dz: +(b.z - b.z0).toFixed(2), dx: +(b.x - b.x0).toFixed(2), rest: b.rest }; }), live: LA.live, hid: LA.hid.length, carved: LA.carved.length, stats: LA.stats, plan: LA.plan ? { kind: LA.plan.kind, q: LA.plan.q.slice(), done: LA.plan.done.slice(), gap: LA.plan.gap } : null, cap: LA.cap(), rz: pivot.rotation.z, rx: pivot.rotation.x, py: pivot.position.y }; },
+    kinds: function () { var o = {}; (LA.src || []).forEach(function (s) { var k = s.dk + ':' + s.kind; o[k] = (o[k] || 0) + 1; }); return o; },
+    beat: function (k) { laSlope(); laBeat(k); }, plan: function () { return LA.plan || (LA.plan = laPlan()); }, burst: function (n) { LA.burst = n || 5; LA.kickT = 3; LA.scanT = 0; } };
+  // ================= end THE LAST ACT =================
   function frame(now) {
     if (PROF.on) { PF('idle'); PROF.frames++; }
     costFrame((now - prev) / 1000);
