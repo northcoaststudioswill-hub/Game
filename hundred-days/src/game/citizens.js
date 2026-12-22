@@ -421,7 +421,10 @@ export class Citizen {
     const d = wrap(yaw - B.yaw);
     B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 5);
     // slow down while turning sharply, and on the final approach
-    const k = Math.max(0.15, Math.cos(Math.min(Math.abs(d), Math.PI / 2))) * (last ? Math.min(1, 0.3 + dist / 0.8) : 1);
+    let k = Math.max(0.15, Math.cos(Math.min(Math.abs(d), Math.PI / 2))) * (last ? Math.min(1, 0.3 + dist / 0.8) : 1);
+    // someone the courier is just about to speak to has noticed, and lets her catch up
+    if (!this.busy && this.game.prompt?.who === this) { this.heed = Math.min(1, (this.heed || 0) + dt * 4); } else if (this.heed) this.heed = Math.max(0, this.heed - dt * 1.5);
+    if (this.heed) k *= 1 - 0.8 * this.heed;
     B.anim.base.speed = Math.max(0.5, k);
     const step = Math.min(dist, this.speed * k * dt);
     B.pos.addScaledVector(tmp.normalize(), step);

@@ -15,6 +15,8 @@ import { LANTERN_DAY, LANTERN_START, LANTERN_END } from './weather.js';
 
 export const RITUAL_START = 11.75, RITUAL_END = 12.5, VIGIL_START = 19;
 
+/** The same number for the same person on the same day: used to give people days off from falling. */
+const hash = (seed, day) => ((((seed + 77) * 2654435761 + day * 40503 * 977) >>> 0) % 1000) / 1000;
 const G_rain = (G) => !!G.weather?.raining;
 
 export class Events {
@@ -85,7 +87,7 @@ export class Events {
   fallen(day, reserve, r = makeRng(day * 4241 + 7)) {
     const C = this.game.campaign, n = C ? C.falls(Math.floor((0.75 - reserve) * 8)) : 0;
     if (n <= 0) return [];
-    const pool = this.game.citizens.filter((c) => !c.stopped && !C.needs(c)).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 2 : 1) + r.next() * 1.6 + C.weight(c) }));
+    const pool = this.game.citizens.filter((c) => !c.stopped && !C.needs(c)).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 1.5 : 1) + r.next() * 1.8 + C.weight(c) - (day > 1 && (hash(c.dna.seed, day - 1) < 0.45) ? 1 : 0) }));
     return pool.sort((a, b) => b.w - a.w).slice(0, n).map((e) => e.c);
   }
 
@@ -172,13 +174,24 @@ export class Events {
     return false;
   }
 
-  save() { return { helped: this.helped, stopped: this.stopped, carried: this.carried, settled: this.settled }; }
+  /** Anyone lying in the street is still there after a reload. */
+  save() { return { helped: this.helped, stopped: this.stopped, carried: this.carried, settled: this.settled, down: this.game.citizens.filter((c) => c.state === 'rundown').map((c) => [c.dna.id, +c.pos.x.toFixed(2), +c.pos.z.toFixed(2)]) }; }
+  /** After everyone has been placed for the hour. */
+  restore() {
+    for (const [id, x, z] of this._down || []) {
+      const c = this.game.citizens.find((q) => q.dna.id === id); if (!c || c.stopped) continue;
+      c.body.setVisible(true); c.runDown(); c.body.pos.set(x, 0, z);
+      const e = this.plan.find((q) => q.id === id); if (e) e.done = true;
+    }
+    this._down = null;
+  }
   load(s) {
     if (!s) return;
     this.helped = s.helped || 0;
     this.stopped = s.stopped || [];
     this.carried = s.carried || [];
     this.settled = s.settled || [];
+    this._down = s.down || null;
     for (const e of this.stopped) { const c = this.game.citizens.find((q) => q.dna.id === e.id); if (c) c.stopped = true; }
   }
 }

@@ -75,7 +75,7 @@ export class Quest {
           this.have = this.have.filter((x) => x !== id); this.given.push(id);
           if (this.given.length === PARTS.length) { this.stage = 2; this.readyDay = G.day + 2; ui.say(c, BRANN.done); }
           else ui.say(c, BRANN.got);
-          c.trust++;
+          G.bond(c, 1.5, 'parts');
           ui.refresh();
         }]);
       }
@@ -89,13 +89,18 @@ export class Quest {
         if (this.have.includes(p.id) || this.given.includes(p.id) || this.holder(p) !== c) continue;
         out.push([`Brann sent me for ${p.item.replace(/^an? |^the /, '')}`, () => {
           if (c.trust >= p.trust) { this.have.push(p.id); ui.say(c, p.give); ui.toast(`You have ${p.item}. Take it to Brann.`); }
-          else ui.say(c, p.no);
+          else { ui.say(c, p.no); (this.refused ||= {})[p.id] = 1; ui.toast(`${c.name.split(' ')[0]} doesn’t know you well enough yet. Carry something for them, or keep them company, and ask again.`); }
           ui.refresh();
         }]);
       }
     }
     return out;
   }
+
+  /** People holding a part who don't trust the courier enough yet: they have something for her to do (courier.js). */
+  wary() { return this.stage !== 1 ? [] : PARTS.filter((p) => !this.have.includes(p.id) && !this.given.includes(p.id)).map((p) => [p, this.holder(p)]).filter(([p, c]) => c && !c.stopped && c.trust < p.trust).map(([, c]) => c); }
+  /** Who has a part, for the journal: a trade at first, a name once they have been asked. */
+  whoHas(p) { const c = this.holder(p); return this.refused?.[p.id] && c.trust < p.trust ? `${c.name} has it, but doesn’t trust you enough yet: ${c.trust} of ${p.trust}` : this.refused?.[p.id] ? `${c.name} might part with it now` : { steel: 'a merchant', gaskets: 'a worker other than Brann', drawings: 'a scholar', key: 'someone who keeps to the corners' }[p.id]; }
 
   /** Satchel lines for parts being carried. */
   satchel() { return this.have.map((id) => `<li><b>${PARTS.find((p) => p.id === id).item}</b> for Brann<small>the hand-winder</small></li>`).join(''); }
@@ -109,7 +114,7 @@ export class Quest {
   /** Turn the crank: every citizen who trusts the courier joins in. */
   turn() {
     const G = this.game;
-    const S = G.campaign.S, enough = ['told', 'brann'].includes(S.truth) ? 2 : 5; // told the truth, most will come; otherwise it's friends, and whoever was asked
+    const S = G.campaign.S, enough = ['told', 'brann'].includes(S.truth) ? 3 : 5; // told the truth, most will come; otherwise it's friends, and whoever was asked
     const friends = G.citizens.filter((c) => (c.trust >= enough || S.pledged.includes(G.campaign.key(c))) && c.act?.kind === 'ritual');
     this.helpers = friends.length;
     this.bonus = Math.round(2 + friends.length * 0.75);
@@ -123,10 +128,10 @@ export class Quest {
     return extra;
   }
 
-  save() { return { stage: this.stage, have: this.have, given: this.given, readyDay: this.readyDay, bonus: this.bonus, helpers: this.helpers, thanked: !!this._thanked }; }
+  save() { return { stage: this.stage, have: this.have, given: this.given, readyDay: this.readyDay, bonus: this.bonus, helpers: this.helpers, refused: this.refused, thanked: !!this._thanked }; }
   load(s) {
     if (!s) return;
     Object.assign(this, { stage: s.stage || 0, have: s.have || [], given: s.given || [], readyDay: s.readyDay || 0, bonus: s.bonus || 0, helpers: s.helpers || 0 });
-    this._thanked = !!s.thanked;
+    this._thanked = !!s.thanked; this.refused = s.refused || {};
   }
 }

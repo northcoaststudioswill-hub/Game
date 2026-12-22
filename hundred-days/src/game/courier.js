@@ -15,8 +15,8 @@ import { fresh } from './schedule.js';
 import { iconSprite } from './ui/icons.js';
 
 const ITEMS = [
-  'a sealed letter', 'a flask of clock oil', 'a coil of spring steel', 'a bundle of gaskets', 'a borrowed book',
-  'a tin of brass polish', 'a mended pocket watch', 'a small wrapped key', 'a jar of graphite', 'a pressed flower in wax paper',
+  'a sealed letter', 'a flask of hinge tonic', 'a card of buttons', 'a bundle of lamp wicks', 'a borrowed book',
+  'a tin of brass polish', 'a mended pocket watch', 'a small wrapped bell', 'a jar of graphite', 'a pressed flower in wax paper',
   'a ledger page', 'a spare eyelid hinge',
 ];
 const ASK = [
@@ -71,8 +71,10 @@ export class Courier {
     if (cs.length < 2) return;
     const n = 3 + (day % 2);
     const used = new Set(this.jobs.map((j) => j.from));
+    // whoever has something the courier needs, and doesn't trust her yet, has something to send
+    const wary = this.game.quest?.wary?.() || [], first = wary.length ? wary[day % wary.length] : null;
     for (let k = 0, tries = 0; k < n && tries < 40; tries++) {
-      const from = r.pick(cs), to = r.pick(cs);
+      const from = !k && first && !used.has(first.dna.id) ? first : r.pick(cs), to = r.pick(cs);
       if (from === to || used.has(from.dna.id)) continue;
       used.add(from.dna.id);
       this.jobs.push({ id: `${day}-${k}`, from: from.dna.id, to: to.dna.id, item: r.pick(ITEMS), state: 'offered', day, ask: r.int(0, ASK.length - 1) });
@@ -92,7 +94,7 @@ export class Courier {
     for (const j of this.parcelsFor(c)) out.push([`Hand over ${j.item}`, () => ui.deliver(j)]);
     // the one it was for has stopped: the sender can have it back
     for (const j of this.carrying()) if (j.from === c.dna.id && this.byId(j.to).stopped) out.push([`About ${j.item} for ${this.byId(j.to).name.split(' ')[0]}`, () => {
-      j.state = 'returned'; c.trust = Math.max(c.trust, 1) + 1;
+      j.state = 'returned'; this.game.bond(c, 1, 'post');
       ui.say(c, `Stopped? …I kept meaning to go myself. Give it here, courier. I’ll look after ${j.item.replace(/^an? /, 'the ')} for them.`);
       ui.refresh();
     }]);
@@ -118,8 +120,8 @@ export class Courier {
     job.state = 'delivered';
     this.delivered++;
     const from = this.byId(job.from), to = this.byId(job.to);
-    from.trust = Math.max(from.trust, 1) + 1;
-    if (inPerson) to.trust = Math.max(to.trust, 1) + 1;
+    this.game.bond(from, 1.5, 'post');
+    if (inPerson) this.game.bond(to, 1, 'got'); // seeing who brought it is what counts
   }
 
   /**

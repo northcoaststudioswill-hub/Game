@@ -1,5 +1,5 @@
 /**
- * The first day: the three things the story doesn't ask for by itself (winding, the gauge, bed), in a
+ * The first day: the things the story doesn't ask for by itself (winding, the gauge, a bench, bed), in a
  * corner panel, ticked off as they happen. The story's own goals come from campaign.js.
  *
  * It only starts with a new game, never stops the player doing anything else, takes the goals in any
@@ -17,13 +17,15 @@ const near = (G, list) => list.sort((a, b) => a.pos.distanceToSquared(G.player.p
 const WHERE = {
   wind: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
   gauge: () => [0, 3.6],
-  rest: (G) => (G.hour >= 17.5 || G.hour < 5 ? G.home.door.stand : null),
+  bench: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'bench' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
+  rest: (G) => G.home.door.stand,
 };
 
 const GOALS = [
   { id: 'wind', short: 'Wind your spring', text: (k) => `Sit on a brass stool to wind your spring (${k.act}).`, test: (G) => G.player.state === 'seated' && G.player.seat?.group === 'stool' },
   { id: 'gauge', short: 'Read the gauge', text: (k) => `Read the gauge on the Heartwell’s south face (${k.act}).` },
-  { id: 'rest', short: 'Go home and rest', text: (k, G) => (G.hour >= 17.5 || G.hour < 5 ? `Go home to Rookery Row and rest (${k.act}).` : 'After 17:30, go home and rest. Until then the day is yours.') },
+  { id: 'bench', short: 'Let some time pass', text: (k) => `Nothing to do for an hour? Sit on a bench and let the time pass (${k.act}).`, test: (G) => G.wait.on },
+  { id: 'rest', short: 'Go home', text: (k) => `When you’ve had enough of the day, go home to Rookery Row (${k.act}).` },
 ];
 
 export class Guide {

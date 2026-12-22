@@ -25,7 +25,7 @@ const MESSAGES = [
   ['I’m thinking of them', 'wanted you to know they’re thinking of you', 'Oh. Oh, that’s… tell them the same. Exactly the same.'],
   ['the stools are quieter after the evening bell', 'says the stools are quieter after the evening bell', 'Good to know. Tell them I owe them a turn.'],
   ['the drawing I promised them is finished', 'says the drawing they promised you is finished', 'Finished? I’ll come and see it. Tell them I said so.'],
-  ['I still have their umbrella', 'says they still have your umbrella', 'My umbrella! I thought the wind took it. Tell them to keep it dry.'],
+  ['I still have their good chair', 'says they still have your good chair', 'So that’s where it went. I’ve been sitting on the bad one since the spring. Tell them there’s no hurry. I’ve got used to it.'],
 ];
 /** Between people who have something between them: [from, to, as asked, as told, the reply]. */
 const BETWEEN = [
@@ -45,7 +45,7 @@ const BETWEEN = [
   ['rosamund', 'corra', 'it’ll be cold tonight, and the side door sticks but it isn’t locked', 'says it’ll be cold, and the side door’s not locked', 'I didn’t ask. …Sticks which way?'],
   ['penwick', 'casimir', 'I’m sorry I missed Thursday', 'is sorry about Thursday', 'Which Thursday? It’s been four years. …Tell them it was no trouble. Tell them I still set the place.'],
 ];
-const GOODS = ['a tin of brass polish', 'a twist of spring wire', 'a pot of clock oil', 'a packet of graphite', 'a roll of gasket felt', 'a jar of tooth-wheel grease', 'a candle stub'];
+const GOODS = ['a tin of brass polish', 'a twist of spring wire', 'a pot of lampblack', 'a packet of graphite', 'a roll of gasket felt', 'a jar of tooth-wheel grease', 'a candle stub'];
 const WHY = ['I’d go myself, but then I’d be there and not here.', 'They always sell me two.', 'I’m keeping my wind for the stairs.', 'We’re not speaking. Well. I’m not.'];
 const LOSTWHY = ['I’ve been walking about looking as if I’m not looking.', 'It’s not worth anything. That’s what’s so annoying.', 'Don’t say “where did you last have it”. Everyone’s said that.', 'My eyes aren’t what they were. Nor is it, probably.'];
 const YES = ['Would you? You’re very good. You’re a bit odd, but you’re very good.', 'Thank you. I’ll be here. I’m always here.', 'There. That’s a weight off. Onto you. Sorry.', 'Oh, good. I’d practised for if you said no.'];
@@ -68,9 +68,9 @@ const QUARRELS = [
     b: 'I had a long walk ahead of me. Is that a crime now?',
   },
   {
-    topic: 'a borrowed spanner that came back bent',
-    a: 'It came back bent. Bent! That spanner was my mother’s.',
-    b: 'It was bent when I took it. I only made it more honest.',
+    topic: 'a borrowed ladder that came back short',
+    a: 'It came back a rung short. A rung! I found out halfway up.',
+    b: 'It was a rung short when I took it. I stepped over the place. I thought everybody knew.',
   },
   {
     topic: 'whether the Heartwell can be saved',
@@ -174,7 +174,7 @@ export class Errands {
       if (e.type === 'message' && e.to === c.dna.id) out.push([e.own !== undefined ? `${this.first(from)} ${this._msg(e)[1]}` : `${this.first(from)} asked me to tell you something`, () => {
         const m = this._msg(e);
         ui.say(c, e.own !== undefined ? m[2] : `${this.first(from)} ${m[1]}? ${m[2]}`);
-        this._complete(e, ui, [from, c], 1, `You passed on ${this.first(from)}’s message.`);
+        this._complete(e, ui, [from, c], 1.5, `You passed on ${this.first(from)}’s message.`);
         ui.remember(c, { kind: 'msg', who: e.from }); ui.refresh();
       }]);
       if (e.type === 'message' && e.from === c.dna.id && this.byId(e.to).stopped) out.push([`${this.first(this.byId(e.to))} stopped before I could tell them`, () => {
@@ -186,7 +186,7 @@ export class Errands {
       }]);
       if ((e.type === 'fetch' || e.type === 'lost') && e.state === 'ready' && e.from === c.dna.id) out.push([e.type === 'fetch' ? `Here’s ${e.good}` : `Is this ${LOST[e.thing][1]}?`, () => {
         ui.say(c, e.type === 'fetch' ? fresh(['You were quick. I’d not even finished regretting asking.', 'The very thing. What do I owe you? Don’t say nothing. …Nothing? All right.', 'Oh, good. Now I’ve got no excuse.'], e.day, e.day) || 'The very thing.' : fresh(['It is! Where was it? …I looked there. I looked there twice.', 'That’s it! I’d already started telling people it was stolen. I’ll have to go round again.', 'It is. You’ve no idea. Well. You’ve some idea, you’ve been on your knees.'], e.day, e.day) || 'It is! Thank you.');
-        this._complete(e, ui, [c], e.type === 'lost' ? 2 : 1, e.type === 'lost' ? `You returned ${LOST[e.thing][1].replace(/^my /, 'their ')}.` : `Errand done for ${this.first(c)}.`);
+        this._complete(e, ui, [c], e.type === 'lost' ? 2 : 1.5, e.type === 'lost' ? `You returned ${LOST[e.thing][1].replace(/^my /, 'their ')}.` : `Errand done for ${this.first(c)}.`);
         ui.remember(c, { kind: 'got', who: null, item: e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'their ') }); ui.refresh();
       }]);
     }
@@ -214,7 +214,7 @@ export class Errands {
       [e.type === 'race' ? 'You’re on' : 'I’ll do it', () => {
         e.state = 'active';
         if (e.type === 'race') { ui.close(); this._startRace(e, c, ui); return; }
-        if (e.type === 'company') ui.say(c, 'Find a seat near me, then. I’m not going anywhere.');
+        if (e.type === 'company') ui.say(c, c.state === 'seated' ? 'Budge in, then. Or stand there and look tall. I’m not going anywhere.' : 'When I’m next sat down, then. You’ll find me. I’m never far from a bench.');
         else ui.say(c, fresh(YES, e.day, e.day) || 'Thank you.');
         ui.refresh();
       }],
@@ -225,13 +225,15 @@ export class Errands {
   _complete(e, ui, people, trust, msg) {
     e.state = 'done';
     this.stats.done++;
-    for (const p of people) { p.trust = Math.max(p.trust, 1) + trust; }
+    people.forEach((p, i) => this.game.bond(p, i ? 0.5 : trust, e.type));
     ui.toast(msg);
     this.game.sound.click();
   }
 
   /* ---------------- races ---------------- */
 
+  /** A race the story asks for (campaign.js). */
+  dare(c, target) { const e = { id: 'dare', type: 'race', from: c.dna.id, day: this.game.day, state: 'active', target }; this.list = this.list.filter((q) => q.id !== 'dare'); this.list.push(e); this._startRace(e, c, { toast: (t) => this.game.toast(t) }); }
   _startRace(e, c, ui) {
     const G = this.game;
     const target = RACE_TARGETS[e.target][1](G.world);
@@ -294,7 +296,7 @@ export class Errands {
     c.body.overlay(won ? 'laugh' : 'wave', 0.3); setTimeout(() => c.body.overlay(null, 0.5), 2500);
     R.e.state = 'done'; this.stats.done++;
     if (won) this.stats.races++;
-    c.trust = Math.max(c.trust, 1) + (won ? 2 : 1);
+    G.bond(c, won ? 2 : 1.5, 'race');
     G.toast(won ? `You beat ${this.first(c)}! “No fair, you deliver for a living!”` : `${this.first(c)} wins! “Again tomorrow, courier. Practise.”`);
     G.sound.voice(c.dna.seed, 5, 0.07);
   }
@@ -338,11 +340,11 @@ export class Errands {
     const q = this.quarrel; if (!q || q.done) return;
     q.done = true; this.stats.quarrels++;
     if (how === 'side') {
-      w.trust = Math.max(w.trust, 1) + 2; l.trust = Math.max(0, l.trust - 1);
+      G.bond(w, 2, 'quarrel'); G.sour(l);
       ui.say(w, 'There. You see? Even the courier says so.');
       ui.toast(`${this.first(l)} stalks off. ${this.first(w)} won’t forget you stood with them.`);
     } else {
-      w.trust = Math.max(w.trust, 1) + 1; l.trust = Math.max(l.trust, 1) + 1;
+      G.bond(w, 1.5, 'quarrel'); G.bond(l, 1.5, 'quarrel');
       ui.say(w, '…Yes. Yes, I suppose we are. I’m sorry.');
       ui.toast(`${this.first(w)} and ${this.first(l)} let it go.`);
     }
@@ -367,6 +369,10 @@ export class Errands {
         const r = this.game.courier.restingPlace(from), item = e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'the ');
         offer(score(r.pos, 1.8) + 0.35, { label: `Leave ${item} ${r.where}`, act: () => { e.state = 'done'; this.stats.done++; this.game.sound.click(); this.game.toast(`You leave ${item} ${r.where}. It’s where it belongs.`); } });
       }
+      if (e.type === 'company' && e.state === 'active' && from.state === 'seated') {
+        const G = this.game, seat = G.world.stations.filter((s) => s.kind === 'seat' && s.group !== 'stool' && !s.occupant && s.pos.distanceTo(from.pos) < 3).sort((a, b) => a.pos.distanceTo(from.pos) - b.pos.distanceTo(from.pos))[0];
+        offer(score(from.pos, 2.6) + 0.6, { label: `Keep ${this.first(from)} company`, act: () => { if (seat) G.player.sitOn(seat); else G.wait.start(G.hour + 0.55, { pace: 7, slow: 3 }); } }); // no room on the bench: stand by it
+      }
       if (e.type !== 'lost' || e.state !== 'active') continue;
       const p = new THREE.Vector3(e.spot[0], 0, e.spot[1]);
       offer(score(p, 1.5) + 0.3, { label: `Pick up ${LOST[e.thing][1].replace(/^my /, 'the ')}`, act: () => { e.state = 'ready'; this.game.sound.click(); this.game.toast(`Found it. Take it back to ${this.first(this.byId(e.from))}.`); } });
@@ -388,11 +394,12 @@ export class Errands {
     for (const e of this.list) {
       if (e.type !== 'company' || e.state !== 'active') continue;
       const c = this.byId(e.from);
-      if (c.state === 'seated' && P.state === 'seated' && P.pos.distanceTo(c.pos) < 3.2) {
+      if (c.state === 'seated' && (P.state === 'seated' || (P.state === 'free' && G.wait.on)) && P.pos.distanceTo(c.pos) < 3.2) {
+        if (P.state === 'seated' && !e.sat) G.wait.start(ctx.hour + 0.55, { pace: 7, slow: 3 });
         e.sat = (e.sat || 0) + ctx.gameDt;
         if (!e.saidHi) { e.saidHi = true; G.sound.voice(c.dna.seed, 3, 0.05); G.toast(`${this.first(c)} smiles and says nothing for a while. It’s nice.`); }
         if (e.sat >= 0.5) {
-          e.state = 'done'; this.stats.done++; c.trust = Math.max(c.trust, 1) + 2;
+          e.state = 'done'; this.stats.done++; G.bond(c, 2.5, 'company');
           G.remember(c, { kind: 'sat' });
           G.toast(`“Thank you. That was the best half-hour I’ve had in a month.” ${this.first(c)} trusts you more.`);
           G.sound.voice(c.dna.seed, 5, 0.06);
@@ -444,7 +451,7 @@ export class Errands {
         case 'message': return to.stopped ? `Tell ${f.name} that ${this.first(to)} stopped before you could pass on the message.` : `Tell ${to.name} a message from ${this.first(f)}.`;
         case 'fetch': return f.stopped ? `Leave ${e.good} ${this.game.courier.restingPlace(f).where}.` : e.state === 'ready' ? `Bring ${e.good} to ${f.name}.` : `Collect ${e.good} from ${to.name} at the stalls, for ${this.first(f)}.`;
         case 'lost': return f.stopped ? `Leave ${LOST[e.thing][1].replace(/^my /, 'the ')} ${this.game.courier.restingPlace(f).where}.` : e.state === 'ready' ? `Return ${LOST[e.thing][1].replace(/^my /, 'the ')} to ${f.name}.` : `Look for ${this.first(f)}’s ${LOST[e.thing][0]} near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}. It will glint.`;
-        case 'company': return `Sit near ${f.name} while they rest (${Math.round(Math.min(1, (e.sat || 0) / 0.5) * 100)}%).`;
+        case 'company': return `Keep ${f.name} company while they’re sitting down (${Math.round(Math.min(1, (e.sat || 0) / 0.5) * 100)}%).`;
         default: return '';
       }
     }).filter(Boolean);

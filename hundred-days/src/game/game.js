@@ -30,7 +30,9 @@ import { Projects } from './projects.js';
 import { Stories, CHAINS } from './stories.js';
 import { Weather } from './weather.js';
 import { Action } from './action.js';
+import { Wait } from './wait.js';
 import { Guide } from './guide.js';
+import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
 import { setRow } from './ui/menu.js';
 import { navigate } from './ui/nav.js';
@@ -152,6 +154,7 @@ async function build() {
   G.stories = new Stories(G);
   G.weather = new Weather(G);
   G.action = new Action(G);
+  G.wait = new Wait(G);
   G.sound = new Sound();
   G.guide = new Guide(G);
   if (innerHeight > innerWidth) { G.cam.dist = 6.4; G.cam.pitch = 0.36; } // portrait phones: see more of the plaza
@@ -185,7 +188,7 @@ async function build() {
 function startDay(wake) {
   // nothing carries on through the night: races, quarrels, appointments, someone walking behind you
   closeDialog();
-  G.errands.cancel(); G.stories.cancel();
+  G.errands.cancel(); G.stories.cancel(); G.wait.stop();
   for (const c of G.citizens) c.busy = false;
   if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
   G.player.env.targets = {}; G.player.body.overlay(null, 0);
@@ -195,7 +198,7 @@ function startDay(wake) {
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
   G.events.newDay(G.day, reserve());
-  G.errands.newDay(G.day); G.errands.restore();
+  G.errands.newDay(G.day); G.errands.restore(); G.events.restore();
   if (G.quest.newDay(G.day)) setTimeout(() => toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'), 1500);
   G.world.winder.group.visible = G.quest.stage >= 3;
   for (const c of G.citizens) updateCitizenEnergy(c);
@@ -225,7 +228,7 @@ function save() {
   if (!G.started) return; // the title only looks on
   try {
     const known = {};
-    for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
+    for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, bond: c.bond, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
@@ -235,7 +238,7 @@ function load(force = false) {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s || s.v !== 1) return;
     G.day = Math.min(100, s.day); G.hour = s.day > 100 ? 23.99 : s.hour; G.player.energy = s.energy;
-    for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.talkedDay = k.day; c.grewDay = k.grew || 0; c.memory = k.mem || []; c.told = k.told || 0; } }
+    for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.bond = k.bond || null; c.talkedDay = k.day; c.grewDay = k.grew || 0; c.memory = k.mem || []; c.told = k.told || 0; } }
     G.courier.load(s.courier);
     G.events.load(s.events);
     G.quest.load(s.quest);
@@ -256,7 +259,7 @@ function reset() {
   G.started = G.progress = false; G.objective(null);
   startOver();
   G.day = 1; G.hour = 7.2; G.loadedPos = false; G.collapsed = false;
-  for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.grewDay = 0; c.askedDay = 0; c.greetDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
+  for (const c of G.citizens) { c.trust = 0; c.bond = null; c.talkedDay = 0; c.grewDay = 0; c.askedDay = 0; c.greetDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false;
   G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
@@ -271,7 +274,7 @@ function startOver() {
   closeDialog();
   G.ended = false; G.finale = false; G.atVigil = false; G.sacrifice = false;
   G.events.vigilSaid = false; G.events._out = undefined; G.events.ritualDay = 0; G.events._bell = 0; G.events._lampToast = 0;
-  G.weather.clear(); G._lastHour = undefined;
+  G.weather.clear(); G._lastHour = undefined; G.wait.stop(); G.picked = null;
   G.fadeTo = null;
   const f = $('#fade'); f.classList.remove('on'); f.style.transition = '';
   $('#ending').hidden = true; G.ui.notices.clear();
@@ -279,11 +282,22 @@ function startOver() {
 
 /* ------------------------------------------------------------------ interaction */
 
+/**
+ * What the button would do here. Everything within reach is weighed by how near it is and how squarely
+ * the courier faces it; whoever the story wants just now, and whatever was offered a moment ago, get a
+ * little extra, so the prompt doesn't flicker in a crowd. When it still isn't what the player means,
+ * d-pad left / right (R) goes through the rest (`G.others`).
+ */
 function findInteractable() {
   const P = G.player, p = P.pos;
+  G.others = null;
   const rescue = G.action.rescue.prompt();
   if (rescue) return rescue;
-  if (P.state === 'seated') return { label: P.seat.group === 'stool' ? 'Stop drawing wind' : 'Stand up', act: () => P.standUp() };
+  if (P.state === 'seated') {
+    if (G.wait.on) return { label: 'That’s long enough', act: () => G.wait.stop() };
+    if (P.seat.group === 'stool') return { label: 'Stop drawing wind', act: () => P.standUp() };
+    return pickOf([{ label: 'Let the time pass', act: () => G.wait.ask() }, { label: 'Stand up', act: () => P.standUp() }]);
+  }
   if (P.state !== 'free') return null;
   const fwd = new THREE.Vector3(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw));
   const score = (q, maxD) => {
@@ -293,17 +307,18 @@ function findInteractable() {
     if (facing < -0.2 && d > 0.9) return -1;
     return (1 - d / maxD) + facing * 0.5;
   };
-  let best = null, bs = 0;
-  const offer = (s, item) => { if (s > bs) { bs = s; best = item; } };
+  const list = [];
+  const offer = (s, item) => { if (s > 0) { item.s = s + (G.prompt && sameThing(G.prompt, item) ? 0.15 : 0); list.push(item); } };
+  const wanted = G.ui.hud.current?.pos;
   for (const c of G.citizens) {
     if (!c.awake || ['door-in', 'enter', 'exit', 'door-out', 'getup'].includes(c.state)) continue;
     if (c.state === 'rundown') { if (!G.action.rescue.holds(c)) offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
-    offer(score(c.pos, 2.3) + 0.3, { label: `Talk to ${c.trust ? c.name : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c) });
+    offer(score(c.pos, 2.3) + (wanted === c ? 0.55 : G.courier.parcelsFor(c).length ? 0.35 : 0.15), { label: `Talk to ${c.trust ? c.name : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c), who: c });
   }
   for (const s of G.world.stations) {
     if (s.kind !== 'seat' || s.occupant) continue;
     if (s.group === 'stool' && P.rationed) continue;
-    offer(score(s.approach, 1.3), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
+    offer(score(s.approach, 1.4) + (s.group === 'stool' && P.energy < 0.35 ? 0.45 : 0.15), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
   G.errands.interactables(offer, score);
@@ -314,12 +329,27 @@ function findInteractable() {
   G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
-  if (!tooEarly()) offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
+  offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home', act: tryRest });
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
   for (const { job, c } of G.courier.doorDrops()) {
     offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.courier.complete(job, false); const f = G.courier.byId(job.from); if (f) remember(f, { kind: 'sent', who: job.to, item: job.item }); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
   }
-  return best;
+  return pickOf(list.sort((a, b) => b.s - a.s));
+}
+const sameThing = (a, b) => a.label === b.label && a.who === b.who;
+/** The player's own choice if it is still in reach, or the likeliest; the next one along is shown beside it. */
+function pickOf(list) {
+  if (G.picked && !list.some((o) => sameThing(o, G.picked))) G.picked = null;
+  // two seats, or the same words twice: one is enough to choose from
+  const some = list.filter((o, i) => list.findIndex((q) => q.label === o.label && (q.who === o.who || !o.who)) === i);
+  const it = (G.picked && some.find((o) => sameThing(o, G.picked))) || some[0] || null;
+  G.others = some.length > 1 ? some : null;
+  return it;
+}
+function otherPrompt(step) {
+  const l = G.others; if (!l || !G.prompt) return;
+  const i = l.findIndex((o) => sameThing(o, G.prompt));
+  G.picked = G.prompt = l[(i + step + l.length) % l.length]; G.sound.ui?.('move');
 }
 
 /** Give part of the courier's own wind to a citizen who has run down. */
@@ -339,17 +369,28 @@ function lendWind(c) {
   }, 1400);
 }
 /** Someone who had run down is wound again by the courier (a lent turn, or a rescue). */
-function helpUp(c, trust = 3, note = '') {
+function helpUp(c, points = 3, note = '') {
   if (c.state !== 'rundown') return;
   G.events.settle(c);
   c.revive();
-  c.trust = Math.max(c.trust, 1) + trust; c.talkedDay = G.day;
+  c.talkedDay = G.day;
   remember(c, { kind: 'wound' });
   G.events.helped++;
   G.sound.voice(c.dna.seed, 4, 0.06);
   toast(`${note || `${c.name.split(' ')[0]} shudders, ticks, and sits up.`} You’ve helped ${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} back to their feet.`);
+  bond(c, points, 'wound');
 }
 G.helpUp = helpUp;
+/** Something was done for someone (trust.js). The steps that open new things between them are said aloud. */
+const BONDED = { 3: (n) => `${n} is beginning to trust you.`, 5: (n) => `${n} counts you as a friend now.`, 7: (n) => `${n} would do anything for you, and would never say so.` };
+function bond(c, points, kind, quiet) {
+  if (!c || c.stopped) return;
+  const was = c.trust; grow(c, points, kind);
+  const step = [7, 5, 3].find((k) => was < k && c.trust >= k);
+  if (step && !quiet) toast(BONDED[step](c.name.split(' ')[0]));
+  if (G.dialog?.c === c) G.ui.dialogue.pips(c);
+}
+G.bond = bond; G.sour = sour;
 function remember(c, e) { (c.memory ||= []).push({ day: G.day, ...e }); if (c.memory.length > 12) c.memory.shift(); }
 
 /** The hand-winder: only when the plaza has gathered. Everyone who trusts the courier joins in. */
@@ -414,9 +455,9 @@ function readGauge() {
 }
 function readNotices() {
   const n = [
-    'WINDING ORDER: one turn per citizen per day at the stools. The Watch will remind those who forget their manners.',
+    G.day < 22 ? 'THE STOOLS open at six. First come, first wound. The Watch will remind those who forget their manners.' : !G.campaign.S.policy ? 'BY ORDER OF THE WATCH: one share each at the stools, and no more. The Council of Winding sits on the thirtieth.' : { list: 'THE LIST, as carried by the Council of Winding. Seventeen names, and then a ruled line. All others may apply.', shares: 'BY VOTE OF THE COUNCIL: the same share for everyone. The Sergeant’s is weighed in public, on request.', need: 'BY VOTE OF THE COUNCIL: Fen Dunmore has the tap. Worst first. Please don’t limp unless you have to.' }[G.campaign.S.policy],
     'LOST: brass key, sentimental value. Return to the Hall of Records. No questions.',
-    'The Mender will see damaged citizens from the eighth hour. Bring your own oil.',
+    ...(G.projects.menderOpen ? [] : ['The Mender will see damaged citizens from the eighth hour. Bring your own oil.']),
     `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.${G.quest.bonus ? ` <i>Pencilled underneath: “And ${G.quest.bonus} more. We turned it ourselves.”</i>` : ''}`,
     ...(G.projects.menderOpen ? ['THE MENDER is open to all who run down. Bring them in. No charge.'] : []),
     ...G.events.stopped.map((e) => `IN MEMORY: ${G.citizens.find((c) => c.dna.id === e.id).name}, stopped on day ${e.day}.`),
@@ -424,13 +465,10 @@ function readNotices() {
   ];
   openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
 }
-const tooEarly = () => G.hour > 5 && G.hour < (G.campaign.busyDay ? 17.5 : 15) && G.player.energy > 0.3;
 function tryRest() {
   if (G.fadeTo) return;
-  if (G.day >= 100 && G.hour > 17) { toast('Not tonight. Tonight you stay with them.'); return; }
-  if (tooEarly()) { toast('It’s too early to rest. The day still needs you.'); return; }
-  if (G.campaign.rest()) return; // the letter under the door, and how long to sleep
-  sleepUntilMorning(false);
+  if (G.day >= 100 && G.hour > 18.7) { toast('Not tonight. Tonight you stay with them.'); return; }
+  G.campaign.rest(); // the letter under the door, how long to sleep, or what the day still wants first
 }
 function sleepUntilMorning(collapsed) {
   G.collapsed = collapsed;
@@ -473,7 +511,7 @@ function openChat(c) {
   P.body.play('idle', { fade: 0.3 });
   if (!c.trust) c.metNow = true;
   // talk makes an acquaintance; past that it takes things done, or time
-  if (c.talkedDay !== G.day) { if (c.trust < 2 || G.day - (c.grewDay || 0) >= 5) { c.trust++; c.grewDay = G.day; } c.talkedDay = G.day; }
+  if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.5, 'talk'); c.talkedDay = G.day; }
   const mem = c.metNow ? null : memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
   say(c, lineFor('greet', c, personOf(c), G, mem));
   renderChat(c);
@@ -578,8 +616,7 @@ function openJournal() {
   for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); tasks.push(`Deliver ${j.item} to ${c.name}${c.stopped ? `. ${c.name.split(' ')[0]} has stopped: leave it ${G.courier.restingPlace(c).where}, or take it back to ${G.courier.byId(j.from).name}` : c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
   tasks.push(...G.errands.journal());
   if (Q.stage === 1) {
-    const where = { steel: 'a merchant', gaskets: 'a worker other than Brann', drawings: 'a scholar', key: 'someone who keeps to the corners' };
-    const left = PARTS.filter((p) => !Q.given.includes(p.id) && !Q.have.includes(p.id)).map((p) => `${p.item.replace(/^an? |^the /, '')} (${where[p.id]})`);
+    const left = PARTS.filter((p) => !Q.given.includes(p.id) && !Q.have.includes(p.id)).map((p) => `${p.item.replace(/^an? |^the /, '')} (${Q.whoHas(p)})`);
     tasks.push(`The hand-winder: ${Q.given.length} of 4 parts with Brann.${Q.have.length ? ` ${Q.have.length} in your satchel for him.` : ''}${left.length ? ` Still needed: ${left.join(', ')}.` : ''}`);
   }
   if (Q.stage === 2) tasks.push(`Brann is building the hand-winder. Ready on day ${Q.readyDay}.`);
@@ -663,7 +700,7 @@ function updateHud(it) {
   G.guide.update();
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
   G.ui.hud.draw({
-    day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label,
+    day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label, other: G.others && it ? G.others[(G.others.findIndex((o) => o.label === it.label && o.who === it.who) + 1) % G.others.length]?.label : '',
     satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
   });
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
@@ -692,7 +729,8 @@ function tick(now) {
   const paused = G.paused || G.ended;
   const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
   const dt = paused && !title ? 0 : rawDt;
-  const fast = I.fastHeld ? 30 : G.speed;
+  G.wait.update(I);
+  const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
   const gameDt = paused || G.dialog ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
     G.hour += gameDt;
@@ -733,8 +771,11 @@ function tick(now) {
   const act = I.pressed.has('interact');
   if (paused || G.dialog || G.action.busy || G.fadeTo) G.prompt = null;
   else if (act || G.frame % 3 === 0) G.prompt = findInteractable();
+  if (G.prompt && !G.dialog && (I.pressed.has('altL') || I.pressed.has('altR'))) otherPrompt(I.pressed.has('altL') ? -1 : 1);
   const it = G.prompt;
-  if (it && act) { it.act(); G.prompt = null; }
+  if (it && act) { it.act(); G.prompt = G.picked = null; }
+  // up from a seat: B, or simply walking off
+  if (P.state === 'seated' && !G.dialog && !paused) { G._off = Math.hypot(I.move.x, I.move.y) > 0.5 ? (G._off || 0) + dt : 0; if (G._off > 0.15) { G.wait.stop(); P.standUp(); G._off = 0; } }
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
   else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
   if (I.pressed.has('fullscreen')) toggleFullscreen();

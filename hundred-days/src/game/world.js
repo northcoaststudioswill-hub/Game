@@ -613,6 +613,9 @@ export class District {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; add(Math.cos(a) * 5.4, Math.sin(a) * 5.4, 'ring'); }
     for (let i = 0; i < 20; i++) { const a = ((i + 0.5) / 20) * Math.PI * 2; add(Math.cos(a) * 10.4, Math.sin(a) * 10.4, 'ring'); }
     for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; add(Math.cos(a) * 15.0, Math.sin(a) * 15.0, 'ring'); }
+    // between the rings: behind the stalls, into the workshop yard, past the crates
+    for (let i = 0; i < 28; i++) { const a = ((i + 0.5) / 28) * Math.PI * 2; add(Math.cos(a) * 12.4, Math.sin(a) * 12.4, 'ring'); }
+    for (let i = 0; i < 40; i++) { const a = ((i + 0.5) / 40) * Math.PI * 2; add(Math.cos(a) * 16.9, Math.sin(a) * 16.9, 'ring'); }
     for (const a of STREET_ANGLES) for (let d = 19; d < STREET_END; d += 6) add(Math.cos(a) * d, Math.sin(a) * d, 'street');
     for (const dr of this.doors) dr.node = add(dr.outside.x, dr.outside.z, 'door');
     // keep only nodes in open space

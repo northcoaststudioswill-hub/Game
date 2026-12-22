@@ -40,7 +40,7 @@ export class Hud {
     const items = o.satchel.replace(/<small>.*?<\/small>/g, ''); if (items !== this._items) { if (this._items !== undefined) this.t.satchel = 9; this._items = items; }
     text($('#known'), o.known);
     const pr = $('#prompt'), show = o.prompt && !G.dialog;
-    pr.hidden = !show; if (show) { text($('#promptKey'), I.mode === 'pad' ? 'A' : I.mode === 'touch' ? 'Tap' : 'E'); text($('#promptText'), o.prompt); }
+    pr.hidden = !show; if (show) { text($('#promptKey'), I.mode === 'pad' ? 'A' : I.mode === 'touch' ? 'Tap' : 'E'); text($('#promptText'), o.prompt); const m = $('#promptMore'); m.hidden = !o.other; if (o.other) text(m, `${I.mode === 'pad' ? '◂ ▸' : 'R'}  ${o.other}`); }
     $('#actBtn').hidden = !show; text($('#actBtn'), show ? o.prompt : '');
     $('#runBadge').hidden = !(I.runToggle && I.mode === 'pad') || !!G.dialog;
     $('#soundHint').hidden = !(I.mode === 'pad' && G.sound.waiting);
