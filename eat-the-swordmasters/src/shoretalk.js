@@ -1347,7 +1347,8 @@ export function talk(c, k) {
   }
   // once they have given you something, they are the kind of person who does, now and then
   const g = giftOf(k);
-  if (g && !c.S.gift && M.gave && c.S.day - M.gave >= 4 && c.S.day - (c.S.gave || 0) >= 3) return { kind: 'gift', lines: [...again(k), { gift: g }] };
+  if (g && !c.S.gift && M.gave && c.S.day - M.gave >= 4 && c.S.day - (c.S.gave || 0) >= 3)
+    return { kind: 'gift', lines: [...again(k), { gift: g }] };
   const line = T.small[M.small++ % T.small.length];
   return { kind: 'small', lines: [line] };
 }

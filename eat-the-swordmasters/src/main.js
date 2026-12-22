@@ -429,7 +429,7 @@ function home(o = {}) {
     mode = 'shore';
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
-    A.music('tide', 0);
+    A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
   });
 }
 function leaveShore() {
