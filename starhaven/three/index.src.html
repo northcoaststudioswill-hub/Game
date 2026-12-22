@@ -115,6 +115,7 @@ body.paint-tide .btn[data-act="paint"] { background: radial-gradient(circle at 4
 #dialog.show { display: flex; }
 #dialog.narr { background: linear-gradient(176deg, #f2e8cf, #e2d3ae); box-shadow: 0 0 0 1px #6a5232, 3px 4px 0 rgba(5,4,14,.55); }
 #dialog.narr #d-face, #dialog.narr #d-name { display: none; }
+#dialog.narr #d-next { color: #7a5426; } #dialog.narr #d-next k { background: #5a4024; color: #fff4dc; }
 #dialog.narr #d-text { color: var(--paper-ink); font-style: italic; text-align: center; }
 #d-face { width: 84px; height: 84px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d); background: #1a1530; }
 #d-body { flex: 1; min-width: 0; }
@@ -131,9 +132,9 @@ body.paint-tide .btn[data-act="paint"] { background: radial-gradient(circle at 4
 .choice:hover, .choice.sel { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); color: var(--gold); }
 
 /* ---- a page: the story's still moments, laid over the world like a page of her journal */
-#thought { position: absolute; left: 50%; bottom: 92px; translate: -50% 8px; max-width: min(560px, 62vw); padding: 6px 16px 7px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s, translate .7s; }
+#thought { position: absolute; left: 50%; bottom: 70px; translate: -50% 8px; width: max-content; max-width: min(860px, 84vw); padding: 6px 16px 7px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s, translate .7s; }
 #thought.show { opacity: 1; translate: -50% 0; }
-#thought span { font: italic 16px/1.4 var(--body); color: #f6efff; text-shadow: 0 1px 2px rgba(10,6,24,.9), 0 0 14px rgba(40,24,80,.85); }
+#thought span { display: inline-block; padding: 3px 14px 4px; border-radius: 12px; background: rgba(22,16,44,.5); box-shadow: 0 0 14px 8px rgba(22,16,44,.28); font: italic 16px/1.4 var(--body); color: #f6efff; text-shadow: 0 1px 2px rgba(10,6,24,.9), 0 0 14px rgba(40,24,80,.85); }
 #thought span::before { content: '\201C'; opacity: .55; margin-right: 2px; } #thought span::after { content: '\201D'; opacity: .55; margin-left: 2px; }
 body.talking #thought { opacity: 0; }
 .m-sketch { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }

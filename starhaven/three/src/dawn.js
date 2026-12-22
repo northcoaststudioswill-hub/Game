@@ -61,6 +61,9 @@
     { const g = new THREE.Group(); put(g, -16, 4);
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = S.props.column(3.2); c.position.set(Math.cos(a) * 3, 0, Math.sin(a) * 3); g.add(c); W.circle(-16 + Math.cos(a) * 3, DZ + 4 + Math.sin(a) * 3, 0.4, 4); }
       const dome = M(new THREE.SphereGeometry(3.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#e8c070', { emissive: '#6a4a10', ei: 0.2 }); dome.position.y = 3.9; dome.scale.y = 0.6; g.add(dome);
+      const lining = new THREE.Mesh(new THREE.SphereGeometry(3.3, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe2c4', side: THREE.BackSide })); lining.position.y = 3.88; lining.scale.y = 0.6; g.add(lining);   // painted inside: a pale morning, with gold ribs up to a sun
+      for (let i = 0; i < 12; i++) { const rb = new THREE.Mesh(new THREE.TorusGeometry(3.24, 0.035, 4, 14, Math.PI / 2), S.gfx.glow('#e0a850')); const h = new THREE.Group(); h.position.y = 3.88; h.scale.y = 0.6; h.rotation.y = i / 12 * Math.PI * 2; h.add(rb); g.add(h); }
+      { const sun = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), S.gfx.glow('#ffc860')); sun.rotation.x = Math.PI / 2; sun.position.y = 5.72; g.add(sun); }
       const ring = M(new THREE.TorusGeometry(3.3, 0.2, 6, 24), '#fbf6ec'); ring.rotation.x = Math.PI / 2; ring.position.y = 3.9; g.add(ring);
       const floor = M(new THREE.CylinderGeometry(3.5, 3.6, 0.2, 24), '#f6ecd8'); floor.position.y = 0.1; g.add(floor);
       const screen = new THREE.Group(); screen.position.set(-1.2, 0, -1.2); screen.rotation.y = 0.8; g.add(screen);   // a folding screen, painted with three suns

@@ -1054,7 +1054,8 @@
         set('sh' + hand, 0.7 * hk, -sg * 0.5 * hk, sg * 0.45 * hk); set('el' + hand, -1.45 * hk - 0.15); set('wr' + hand, 0, 0, sg * 0.35 * hk);   // the hand on her hip, on the side she stands on
         const fr = hand === 'L' ? 'R' : 'L'; set('sh' + fr, 0.05 + b * 0.015, 0, -sg * 0.12); set('el' + fr, -0.22); set('wr' + fr, 0, 0, -sg * 0.15);
         set('neck', st.look[1] * 0.5, st.look[0] * 0.5, -ws * 0.05); set('head', st.look[1] * 0.5, st.look[0] * 0.5, -st.look[0] * 0.08 - ws * 0.06);   // her head tips back toward the standing hip
-        st.fidT -= dt; if (st.fidT < 0 && !st.fid) { const kinds = ['shift', 'braid', 'look', 'stretch', 'shift']; st.fid = { k: kinds[Math.floor(Math.random() * kinds.length)], t: 0 }; st.fidT = 6 + Math.random() * 6; }
+        const inScene = fig.isPlayer && S.story && S.story.busy; if (inScene) st.fid = null;   // no fidgets while a scene is on her
+        st.fidT -= dt; if (st.fidT < 0 && !st.fid && !inScene) { const kinds = ['shift', 'braid', 'look', 'stretch', 'shift']; st.fid = { k: kinds[Math.floor(Math.random() * kinds.length)], t: 0 }; st.fidT = 6 + Math.random() * 6; }
         if (st.fid) { const f = st.fid, d = f.k === 'stretch' ? 2.6 : f.k === 'shift' ? 0.6 : 2.2; f.t += dt; const e = S.smooth(S.clamp(f.t / 0.45, 0, 1)) * S.smooth(S.clamp((d - f.t) / 0.5, 0, 1));
           if (f.k === 'shift') { if (f.t > 0.1 && !f.done) { st.wt = -st.wt; f.done = true; } }   // she shifts her weight to the other leg
           else if (f.k === 'braid') { set('sh' + fr, -1.9 * e, 0, -sg * 0.55 * e); set('el' + fr, -0.22 - 2.0 * e); set('wr' + fr, 0.2 * e, 0, 0); set('neck', 0.05 * e, sg * 0.2 * e, -sg * 0.12 * e); }   // a strand tucked back behind her ear
@@ -1096,7 +1097,7 @@
     const ex = a.storyExpr;
     if (!moving && ex && a.mode !== 'attack' && a.mode !== 'roll' && a.mode !== 'bow') {
       if (ex === 'surprise') { set('shR', -1.3, 0.55, 0.1); set('shL', -1.3, -0.55, -0.1); set('elR', -2.2); set('elL', -2.2); set('spine', -0.12); set('neck', -0.1); }   // hands to her mouth
-      else if (ex === 'sad' || ex === 'tears') { set('clavR', 0, 0, 0.12); set('clavL', 0, 0, -0.12); set('spine', 0.18); set('neck', 0.28); set('head', 0.15, 0, 0.05); set('shR', 0.1, 0, -0.05); set('shL', 0.1, 0, 0.05); }   // shoulders down, head bowed
+      else if (ex === 'sad' || ex === 'tears') { set('clavR', 0, 0, 0.12); set('clavL', 0, 0, -0.12); set('spine', 0.1); set('neck', 0.16); set('head', 0.07, 0, 0.05); set('shR', 0.1, 0, -0.05); set('shL', 0.1, 0, 0.05); }   // shoulders down, head bowed
       else if (ex === 'fierce' && !a.armed) { set('shR', 0.1, 0, -0.25); set('elR', -0.7); set('shL', 0.1, 0, 0.25); set('elL', -0.7); set('spine', 0.1); set('neck', -0.12); lean += 0.06; }   // fists down, chin up, leaning in
       else if (ex === 'joy') { const bnc = Math.abs(Math.sin(st.t * 5)); set('shR', -0.8, 0.5, 0); set('shL', -0.8, -0.5, 0); set('elR', -1.7); set('elL', -1.7); bob += bnc * 0.012 * H; }   // hands clasped, a little bounce
       else if (ex === 'shy') { set('shR', -0.25, 0.5, 0.15); set('shL', -0.25, -0.5, -0.15); set('elR', -0.9); set('elL', -0.9); set('neck', 0.25, 0.25, 0.1); }   // hands together, looking away

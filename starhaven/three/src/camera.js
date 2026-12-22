@@ -64,7 +64,7 @@
       // a fight is one that is near: it begins at 16 m and is over at 24 (so it never flickers on the line)
       const fight = S.actors.wolves.some(w => w.aggro && !w.dead && !w.gone && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < (cam.inFight ? 24 : 16)); cam.inFight = fight;
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
-      if (cam.lock && !ok(cam.lock)) cam.lock = null;
+      if (cam.lock && !ok(cam.lock)) { const was = cam.lock; cam.lock = null; if (!was.isMark && !was.isStar) { let nd = 12; for (const e of S.actors.targets()) { if (!e.aggro) continue; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d < nd) { nd = d; cam.lock = e; } } } }   // one down: on to the nearest still fighting
       let sep = 0;
       if (cam.lock) { const e = cam.lock, dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; sep = Math.hypot(dx, dz); if (sep > 34) cam.lock = null; else if (sep > 0.6) cam.yaw = S.dampAng(cam.yaw, Math.atan2(dx, dz), 5.5, dt); }
       // coming round behind her as she runs: gently, more for a run across the view, not at all for a run at the camera (or
@@ -98,11 +98,12 @@
       _d.set(dx0, dy0, dz0); ease('dist', d, d < cam.dist ? 0.2 : 0.7, dt); if (cam.dist > hit + 0.35) { cam.dist = Math.max(hit + 0.35, cam.dist - 14 * dt); cam.distV = Math.min(0, cam.distV); } if (cam.dist < 0.7) { cam.dist = 0.7; cam.distV = 0; }
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
       { const g0 = S.world.height(_p.x, _p.z), need = Math.max(0, g0 + 0.5 - _p.y); cam.gl = S.damp(cam.gl || 0, Math.min(need, 6), need > (cam.gl || 0) ? 14 : 4, dt); _p.y = Math.max(_p.y + cam.gl, g0 + 0.12); }   // over a rise in the ground, eased, not bumped
-      { const vp = pitch - 0.073, L = Math.max(3, cam.dist), cv = Math.cos(vp) * L; _l.set(_p.x + Math.sin(cam.yaw) * cv, _p.y - Math.sin(vp) * L, _p.z + Math.cos(cam.yaw) * cv); }   // it looks along its own line, so coming in close never tips the view
+      { const vp = pitch - 0.125, L = Math.max(3, cam.dist), cv = Math.cos(vp) * L; _l.set(_p.x + Math.sin(cam.yaw) * cv, _p.y - Math.sin(vp) * L, _p.z + Math.cos(cam.yaw) * cv); }   // it looks along its own line, so coming in close never tips the view
       if (cam.aimK > 0.001) { const k = cam.aimK, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), sh = S.gfx.portrait ? 0.4 : 0.62;
         _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; const cq = Math.cos(cam.pitch) * 10; _l.x = S.lerp(_l.x, _p.x + fx * cq, k); _l.z = S.lerp(_l.z, _p.z + fz * cq, k); _l.y = S.lerp(_l.y, _p.y - Math.sin(cam.pitch) * 10, k); }   // the view goes exactly where she aims, up into a tree or down off a roof
       { let sx = 0, sz = 0, sw = 0; if (!cam.lock && fight && !aiming) for (const w of S.actors.wolves) { if (w.dead || w.gone || !w.aggro) continue; const wx = w.pos.x - p.pos.x, wz = w.pos.z - p.pos.z, dd = Math.hypot(wx, wz); if (dd > 14) continue; const k = (1 - dd / 14) / (1 + dd * 0.3); sx += wx * k; sz += wz * k; sw += k; }
         ease('focX', sw ? S.clamp(sx / sw * 0.16, -0.8, 0.8) : 0, 0.9, dt); ease('focZ', sw ? S.clamp(sz / sw * 0.16, -0.8, 0.8) : 0, 0.9, dt); _l.x += cam.focX * (1 - cam.aimK); _l.z += cam.focZ * (1 - cam.aimK); }   // in a fight it leans a little toward the middle of them, the near ones most, and never jumps from one to the next
+      { const k = ease('lockK', cam.lock && !aiming ? 1 : 0, 0.5, dt) * 0.85 * Math.min(1, cam.dist / 4); if (k > 0.001) { const rx = -Math.cos(cam.yaw) * k, rz = Math.sin(cam.yaw) * k; _p.x += rx; _p.z += rz; _l.x += rx * 0.75; _l.z += rz * 0.75; } }   // locked on, it stands off to one side, so she is never in front of what she is fighting
       if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)) * (1 - cam.aimK); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }

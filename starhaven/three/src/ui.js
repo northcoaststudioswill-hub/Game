@@ -136,7 +136,7 @@
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
-      speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : S.actors.player.pos; U.lastSpeaker = speaker; }
+      speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
       let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };

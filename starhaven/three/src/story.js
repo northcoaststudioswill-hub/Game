@@ -311,8 +311,14 @@
     await run(async () => {
       S.ui.cine(true);
       S.cam.move(v3(98, 3.5, 6), v3(114, 2.6, 0), v3(103, 3, 4), v3(114, 2.5, 0), 5, 38);
+      { // she has come up behind a tree as often as not: a spot with nothing between her and the star, near where she is
+        const p = A().player, s = A().star, hx = s.home.x, hz = s.home.z, a0 = Math.atan2(p.pos.x - hx, p.pos.z - hz); let best = null, bs = 1e9;
+        for (const r of [15, 13, 17, 11]) for (let k = 0; k < 15; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.14, x = hx + Math.sin(a) * r, z = hz + Math.cos(a) * r, q = S.world.resolve(x, z, 0.6); if (Math.hypot(q[0] - x, q[1] - z) > 0.05) continue; const y = S.world.height(x, z) + 1.5; let clear = true;
+          for (const [ox, oz] of [[0, 0], [2, 1.4], [-2, -1.4], [2, -1.4], [-2, 1.4]]) { const dx = hx + ox - x, dy = S.world.height(hx, hz) + 2.3 - y, dz = hz + oz - z, L = Math.hypot(dx, dy, dz); if (S.world.ray(x, y, z, dx / L, dy / L, dz / L, L - 0.6) < L - 0.7) { clear = false; break; } }
+          const c = Math.hypot(x - p.pos.x, z - p.pos.z) + (clear ? 0 : 60); if (c < bs) { bs = c; best = [x, z]; } }
+        if (best) { p.pos.set(best[0], S.world.height(best[0], best[1]), best[1]); p.vx = p.vz = 0; p.yaw = Math.atan2(hx - best[0], hz - best[1]); } }
       await lines([['narr', 'It does not run. A low star, drifting over the snow as if it had been told to wait, humming one note.'], ['wren', 'Easy. Easy. One shot, Wren. Breathe out, then let go.']]);
-      S.cam.endCine(0.8); S.ui.cine(false);
+      S.cam.snapBehind(); S.cam.endCine(0.8); S.ui.cine(false);
     });
     S.ui.goal('Shoot the low star with your father\'s bow');
     S.ui.tip('{bow} to draw, let go to loose. {lock} first to aim true.');
@@ -366,6 +372,12 @@
   }
 
   // ---------------------------------------------------------------- before dawn: the Square of Names
+  // a shot of one person as they speak: from in front of them and a little to one side, eyes in the upper third (the words
+  // are along the bottom), easing slowly in. `up`: how far below their eyes the camera sits (looking up at the great)
+  function faceShot(n, d, side, fov, up, wide) {
+    if (!n) return; const h = (n.fig && n.fig.H ? n.fig.H : 1.62) * 0.93, y = n.pos.y + h, f = [Math.sin(n.yaw), Math.cos(n.yaw)], at = k => v3(n.pos.x + f[0] * d * k + f[1] * side * k, y - (up || 0.05), n.pos.z + f[1] * d * k - f[0] * side * k), look = v3(n.pos.x, y - (wide ? 0.62 : 0.3), n.pos.z);
+    S.cam.move(at(1.12), look, at(1), look.clone(), 7, fov || 32); }
+  St.faceShot = faceShot;
   async function dawn() {
     St.step = 'dawn'; S.gfx.setHour('dawnless'); const a = A(), p = a.player;
     // everyone comes out into the square; nobody can say anybody's name
@@ -408,21 +420,26 @@
     const down = new Promise(res => { const t0 = performance.now(); const chk = setInterval(() => { if (!rw.walkTo || performance.now() - t0 > (fast ? 6000 : 30000)) { clearInterval(chk); rw.walkTo = null; res(); } }, 50); });   // never wait forever: if something stands in his way, he is simply there
     await lines([['narr', 'Someone is coming down it. A long way up at first, small against the light, and then not small at all.']]);
     await down; clearInterval(St.rowanDown); rw.pos.x = footX; rw.fixed = true; rw.yaw = -Math.PI / 2; rw.home = rw.yaw;   // he stands on the bottom step, a little above them all
-    S.cam.cine(v3(-1.5, 1.9, 5.5), v3(3, 2.1, 0), 40);
-    await lines([['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.'],
-      ['rowan', 'A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name.'],
-      ['corvin', 'Wren Hale. It\'s her, my lord, I can say it, it\'s the only one I can say! She sold me its heart. I didn\'t know what it was, I swear it on my scales.'],
-      ['narr', 'Every face in the square turns to Wren, and to the word written on her hand.']]);
-    S.cam.cine(v3(-8, 1.8, 3.4), v3(-5, 1.5, 1.5), 40);
+    // each speaker in turn, in front of them: him from low down, off the side of the well; the merchant; then her
+    const who = id => a.npcs.find(n => n.id === id), onRowan = (d, up) => faceShot(rw, d || 2.1, 1.35 * (d || 2.1) / 2.1, 34, up == null ? 0.55 : up);
+    S.cam.move(v3(0.6, 0.75, 3.9), v3(2.7, 1.5, 0), v3(0.7, 1.1, 3.2), v3(2.7, 2.1, 0), 5, 42);
+    await lines([['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.']]);
+    onRowan(); await lines([['rowan', 'A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name.']]);
+    { const cv = who('corvin'); cv.fixed = true; cv.yaw = Math.atan2(rw.pos.x - cv.pos.x, rw.pos.z - cv.pos.z); cv.saysTo = rw.pos; faceShot(cv, 1.7, 0.6, 34, 0.25); }
+    await lines([['corvin', 'Wren Hale. It\'s her, my lord, I can say it, it\'s the only one I can say! She sold me its heart. I didn\'t know what it was, I swear it on my scales.']]);
+    faceShot(p, 1.9, 0.8, 38);
+    await lines([['narr', 'Every face in the square turns to Wren, and to the word written on her hand.']]);
+    faceShot(p, 1.8, 0.7, 38, 0.05, true);
     const c = await S.ui.choose(['Step forward: "I did."', '"It was a low star. We were starving."', 'Reach for your knife']);
-    S.cam.cine(v3(-1.5, 1.9, 5.5), v3(3, 1.9, 0), 40);
+    onRowan(1.9, 0.4);
     if (c === 0) { F.rowanHonest = 1; await lines([['rowan', 'Honest, at least. That will make this easier.']]); }
     else if (c === 1) await lines([['rowan', 'It was the heir of the Dawn House. In a hundred years it would have been a morning star. Now its heart is on a pawnbroker\'s scales.']]);
     else { F.rowanKnife = 1; await lines([['rowan', 'Put it down, huntress. Mortal steel won\'t touch me, and I didn\'t come down here to hurt anyone.']]); }
-    await lines([['rowan', 'The Accord of the Horizon is old and simple. A name struck from the sky is paid for with a name. Yours.'], ['nessa', 'Then take mine.']]);
+    await lines([['rowan', 'The Accord of the Horizon is old and simple. A name struck from the sky is paid for with a name. Yours.']]);
+    { const ns = who('nessa'); ns.fixed = true; ns.yaw = Math.atan2(rw.pos.x - ns.pos.x, rw.pos.z - ns.pos.z); ns.saysTo = rw.pos; faceShot(ns, 1.6, -0.6, 32, 0.2); } await lines([['nessa', 'Then take mine.', 'fierce']]); { const ns = who('nessa'); ns.fixed = false; ns.saysTo = null; const cv = who('corvin'); cv.fixed = false; cv.saysTo = null; }
     if (F.nessaHard) await lines([['narr', 'Yesterday Wren told her she couldn\'t be carried forever. This is Nessa\'s answer.']]);
-    await lines([['wren', 'No. No.']]);
-    { const rw = A().npcs.find(n => n.id === 'rowan'); if (rw) S.cam.cine(v3(rw.pos.x - 3.2, rw.pos.y + 1.2, rw.pos.z + 1.4), v3(rw.pos.x, rw.pos.y + 1.7, rw.pos.z), 34); }   // up at him, on his step
+    faceShot(p, 1.5, -0.6, 32); await lines([['wren', 'No. No.']]);
+    onRowan(1.7, 0.7);   // up at him, on his step
     await lines([['rowan', 'There is another way. Give up your own name, come up the Stair, and serve the Dawn House under the name that star never got to use. Your sisters keep theirs. This village has its names back by morning.'],
       ['narr', 'Nobody in the square says a word. Nobody in the square can.']]);
     // the goodbye, close: each sister in turn, Wren in front of her
@@ -486,8 +503,9 @@
     S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning'); await wait(2.6);   // let the title be read before anyone speaks
     await lines([['narr', 'The Dawnhold. White stone and gold, blossom that never finishes falling, and the sun sitting on the rim of the world, never quite clearing it.'],
       ['narr', 'There is no wind. There is no winter. There is no way down but the Stair, and the Stair is gone behind her.']]);
-    S.cam.move(v3(-1.4, 1.75, D - 31.4), v3(1.8, 1.55, D - 30.5), v3(-0.8, 1.7, D - 32.2), v3(1.6, 1.6, D - 30.6), 6, 40);
-    await lines([['rowan', 'Welcome home, Aurelle.', 'smile'], ['wren', 'That isn\'t my—', 'surprise'],
+    rw.yaw = Math.atan2(p.pos.x - rw.pos.x, p.pos.z - rw.pos.z); p.yaw = rw.yaw + Math.PI; faceShot(rw, 1.7, 0.75, 34, 0.15);
+    await lines([['rowan', 'Welcome home, Aurelle.', 'smile']]); faceShot(p, 1.5, -0.7, 34); await lines([['wren', 'That isn\'t my—', 'surprise']]); faceShot(rw, 1.55, -0.7, 34, 0.15);
+    await lines([
       ['rowan', 'It is here. Here, nobody will ever call you anything else.'],
       ['rowan', 'Ilse will see you dressed, in the pavilion in the west garden. Then come and find me on the east terrace. I have something for you.', 'smile']]);
     S.ui.cine(false); S.cam.endCine(0.8);

@@ -85,7 +85,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 | HUD | `hud.js`. `H.target()` drives the objective marker for every part, so add a branch for any new objective. |
 | Menu | `menu.js`: tabs, settings rows; `set()` toggles booleans. Defaults are in `core.js` (`S.settings`). |
 | Rigs | `body.js`, `head.js`, `faces.js` for the cast; `rig.js` and `brig.js` for the bosses (see "How the bosses are made" in README). |
-| Camera | `camera.js`. Every correction goes through `ease()` (a critically damped spring), never a switch. It passes through trees and thin posts (`W.ray(..., eye)`), which thin out instead (`FADE`, `SOFT`, `WHOLE` in `gfx.js`; give a material `soft: true`, or `'whole'` for bushes). `tests/feel-camera.js` measures it frame by frame: run it after any camera change. |
+| Camera | `camera.js`. Every correction goes through `ease()` (a critically damped spring), never a switch. It passes through trees and thin posts (`W.ray(..., eye)`), which fade as whole objects instead (`WHOLE` in `gfx.js`; give a material `soft: <how far out it reaches, in metres>`). `tests/feel-camera.js` measures it frame by frame: run it after any camera change. |
 | Faded places | `faded.js`: twelve grey corners she paints the colour back into (`PLACES`: Rooftops, Vault, Tide's Bay, city). Add one by adding a line there. Kept in the save as `faded`. Test: `tests/faded.js`. |
 | World and blocking | `world.js` (`S.world.blocked`, `inVault`, `inTide`, `inUmbra`). |
 
@@ -109,6 +109,10 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Prologue detail:** the scene at the foot of the Stair and Rowan's welcome reshot, a shot per speaker (`St.faceShot`);
+  the star's clear line; lock-on moves to the next foe and stands off to one side; the pavilion dome painted inside;
+  readable thoughts and hints. `tests/film.js outDir wolves|star|dawn` photographs these stretches for looking at.
 
 - **Opening and camera polish (from the owner's play notes):** the camera's snaps, swings and sway measured and removed;
   aiming tilts freely; the branch shot at the creek restaged so it can be made by hand; the first view is behind her;
