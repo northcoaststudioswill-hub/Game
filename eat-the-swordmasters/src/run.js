@@ -1,12 +1,24 @@
 // The shape of a run: what is in each room, which ways lead on, and what they give you. Shared by the game and the bots.
-import { FLOORS, SEATS, DEEP, STRANGERS } from './data.js';
+import { SEATS, DEEP, STRANGERS, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
 export const ROOMS = 3; // fights per floor before the master
-const COST = { skit: 1, spear: 1.3, jelly: 1, eel: 1.6, bell: 1.7, shell: 2.2, clam: 1.1, urchin: 1.9, nurse: 1.5 };
+const COST = {
+  skit: 1,
+  spear: 1.3,
+  jelly: 1,
+  eel: 1.6,
+  bell: 1.7,
+  shell: 2.2,
+  clam: 1.1,
+  urchin: 1.9,
+  nurse: 1.5,
+  huff: 1.1,
+  angler: 1.6,
+};
 const POOL = [
-  ['skit', 'skit', 'spear', 'clam'],
-  ['skit', 'spear', 'jelly', 'shell', 'clam', 'urchin'],
-  ['skit', 'spear', 'jelly', 'eel', 'eel', 'bell', 'nurse'],
-  ['spear', 'jelly', 'eel', 'bell', 'shell', 'urchin', 'nurse', 'clam'],
+  ['skit', 'skit', 'spear', 'clam', 'huff'],
+  ['skit', 'spear', 'jelly', 'shell', 'clam', 'urchin', 'huff'],
+  ['skit', 'spear', 'jelly', 'eel', 'eel', 'bell', 'nurse', 'angler'],
+  ['spear', 'jelly', 'eel', 'bell', 'shell', 'urchin', 'nurse', 'clam', 'angler', 'huff'],
 ];
 export const TRAITS = { kindled: 'Kindled', echoing: 'Echoing', tidal: 'Tidal' };
 export const DOORS = {
@@ -29,6 +41,8 @@ export function waves(rnd, floor, room, door) {
         (k) =>
           COST[k] <= b + 0.25 &&
           !(k === 'nurse' && (!w.length || w.includes('nurse'))) &&
+          // the first room of all is for learning, and a Huff needs somebody to go off next to
+          !(k === 'huff' && (!w.length || (!floor && !room))) &&
           !(w.filter((q) => q === k).length >= 2),
       );
       if (!c.length) break;
@@ -39,7 +53,7 @@ export function waves(rnd, floor, room, door) {
     W.push(w);
   }
   if (door === 'elite') {
-    const c = P.filter((k) => !['bell', 'nurse', 'jelly'].includes(k)),
+    const c = P.filter((k) => !['bell', 'nurse', 'jelly', 'huff'].includes(k)),
       k = c[(rnd() * c.length) | 0],
       t = Object.keys(TRAITS)[(rnd() * 3) | 0];
     W[n - 1] = [k + ':' + t, 'skit'].slice(0, floor ? 2 : 1);
@@ -154,4 +168,117 @@ export function resolve(sim, run, fx, rnd) {
       break;
   }
   return null;
+}
+
+// ---- what they know about you
+// Everything here is worked out from the run itself (who sits where, who you ate, who you spared), so it is the same after a
+// reload and the same for a bot. Each result is promised in HEARD or TERMS before it happens.
+//   with   they refuse to fight alone. Beating a companion shakes the master's stance
+//   tell   you were told their first move: parry it and most of their stance goes
+//   parry  clean parries count for more all fight
+//   open   a different first move        gift   your first cut does four times the harm
+//   call   somebody turns up at the second lesson: spare hands, the Hand itself, or a friend
+//   hp     a limp, or a full stomach      plain  neither side uses its tricks
+export function did(run, k) {
+  return (run.eaten || []).includes(k) ? 'ate' : (run.spared || []).includes(k) ? 'spared' : null;
+}
+export function bond(run, f = run.floor) {
+  const S = run.seats || [],
+    k = S[f],
+    pv = S[f - 1],
+    d = pv && did(run, pv),
+    ate = d === 'ate';
+  if (k === 'first') {
+    const B = { id: ate ? 'steps' : 'friends', allies: (run.spared || []).slice() };
+    if (ate) B.open = MASTERS[pv].strings[MASTERS[pv].strings.length - 1];
+    return B;
+  }
+  if (!d) return null;
+  const said = (run.terms || {})[k];
+  if (k === 'abbot') {
+    if (ate) return { id: 'novices', with: ['clam', 'clam'] };
+    return pv === 'toad' ? { id: 'judged', parry: 1.5 } : { id: 'told', open: 'first', tell: 1 };
+  }
+  if (k === 'cook') {
+    if (ate) return { id: 'pot', open: 'opener' };
+    return said === 'no'
+      ? { id: 'refused', open: 'opener', post: 0.75 }
+      : { id: 'supper', terms: 1, hp: said ? 1.12 : 1, feed: said === 'yes' };
+  }
+  if (k === 'thread') {
+    if (ate) return (run.came || {})[k] ? { id: 'limp', hp: 0.85 } : { id: 'early', early: 1 };
+    return { id: 'gift', gift: 1 };
+  }
+  if (k === 'puppet') {
+    if (ate) return { id: 'hands', call: 'hands' };
+    return (run.came || {})[k] ? { id: 'limp', hp: 0.85 } : { id: 'early', early: 1 };
+  }
+  if (k === 'lamp' || k === 'moth') {
+    if (pv === 'puppet') return ate ? { id: 'hand', call: 'hand' } : { id: 'walkon', call: 'walkon' };
+    if (ate) return { id: 'half', with: ['half'] };
+    return said === 'yes' ? { id: 'plain', terms: 1, plain: 1, hp: 0.8 } : { id: 'show', terms: 1 };
+  }
+  return null;
+}
+// what they say as you walk in. past: the led store's record of earlier hunts
+export function heard(run, past = {}) {
+  const S = run.seats || [],
+    k = S[run.floor],
+    pv = S[run.floor - 1],
+    H = HEARD[k],
+    d = pv && did(run, pv);
+  if (H && H.past && !run.floor) {
+    const me = past[k],
+      other = SEATS[0].find((q) => q !== k),
+      o = past[other];
+    if (me && me.ate + me.spared) return H.past[me.ate > me.spared ? 'ate' : 'spared'];
+    if (o && o.ate + o.spared) return H.past[other];
+  }
+  if (!H || !d) return MASTERS[k].intro;
+  if (H.met && (run.came || {})[k]) return H.met;
+  return (H[pv] && H[pv][d]) || H[d] || MASTERS[k].intro;
+}
+export const terms = (run) => {
+  const k = (run.seats || [])[run.floor],
+    B = bond(run);
+  return B && B.terms && !run.rush && !(run.terms || {})[k] ? TERMS[k] : null;
+};
+// Pell turns up once a hunt. mem is what it remembers: { n: meetings it has lost, how: what beat it last time }
+export function hunt(rnd, mem = {}) {
+  const n = mem.n || 0;
+  return { f: n ? (rnd() * 4) | 0 : 1, n: n + 1, how: mem.how || null };
+}
+// the fights in the room you are standing in, including anyone who has come looking for you
+export function room(rnd, run) {
+  const W = waves(rnd, run.floor, run.room, run.door),
+    k = (run.seats || [])[run.floor],
+    B = bond(run),
+    H = run.hunt;
+  if (run.room < 1 || run.rush) return W;
+  if (B && B.early && EARLY[k]) return [W[0], ['@' + k]];
+  if (H && !H.done && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
+  return W;
+}
+// the words for a guest, before and after
+export function guestLines(run, e) {
+  if (!e.hunter) return EARLY[e.k];
+  const H = run.hunt,
+    M = HUNTER.meet[H.n - 1] || HUNTER.after[(H.n - HUNTER.meet.length - 1) % HUNTER.after.length];
+  return {
+    ...M,
+    intro: H.fell
+      ? [HUNTER.again[(H.fell - 1) % HUNTER.again.length]]
+      : H.how
+        ? [M.intro[0], HUNTER.learned[H.how], M.intro[1]]
+        : M.intro,
+  };
+}
+// call when a guest has been beaten. Returns the hunter's new memory, if it was the hunter
+export function beaten(run, e, how) {
+  if (!e.hunter) {
+    run.came = { ...(run.came || {}), [e.k]: 1 };
+    return null;
+  }
+  run.hunt.done = 1;
+  return { n: run.hunt.n, how };
 }

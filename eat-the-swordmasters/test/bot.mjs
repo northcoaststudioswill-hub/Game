@@ -1,7 +1,7 @@
 // Bots of different skill play the real rules. usage: node test/bot.mjs [runs]
 import { Sim, DT } from '../src/sim.js';
-import { FLOORS, MUTATIONS, DEEP, BLADES } from '../src/data.js';
-import { ROOMS, waves, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
+import { FLOORS, MUTATIONS, DEEP, BLADES, SEATS } from '../src/data.js';
+import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
 export const SKILL = {
@@ -18,7 +18,8 @@ export function bot(sim, S, R) {
   return () => {
     const p = sim.p,
       i = { mx: 0, mz: 0, aim: null };
-    let T = sim.target();
+    // someone who has gone up out of the light is still worth watching
+    let T = sim.target() || sim.enemies.find((e) => e.off || (e.y < -1 && e.st !== 'dead'));
     if (!T) return i;
     const nn = sim.nurseOf(T);
     if (nn && R() > S.miss * 0.5 && sim.alive(nn)) T = nn;
@@ -30,13 +31,19 @@ export function bot(sim, S, R) {
           seen.add(k);
           const s = e.atk.s;
           if (R() < S.miss) continue;
-          const near = e.atk.shape ? sim.inShape(e.atk.shape, p.x, p.z, p.r + 0.7) : false;
+          const near = s.fan || s.both ? false : e.atk.shape ? sim.inShape(e.atk.shape, p.x, p.z, p.r + 0.7) : false;
           if (!near) continue;
           const land = sim.gt + sim.glint - e.t;
           const lead = s.red ? 0.12 : 0.085;
           const at = Math.max(sim.gt + S.react - e.t, land - lead + (R() + R() + R() - 1.5) * S.slop * 1.6);
           plan = { at, red: s.red, e };
         }
+      }
+    for (const e of sim.enemies)
+      if (e.atk && e.atk.s.feint && e.st === 'pre' && e.t > 0.25 && !e.atk.fooled) {
+        // beginners fall for the big wind-up
+        e.atk.fooled = 1;
+        if (R() < S.miss) return { ...i, guardP: 1 };
       }
     if (!plan)
       for (const s of sim.shots)
@@ -61,7 +68,7 @@ export function bot(sim, S, R) {
         }
     if (!plan)
       for (const q of sim.after)
-        if (!q.seen && q.T - q.t < 0.42) {
+        if (!q.seen && q.T - q.t < (q.twin ? 0.42 - S.react * 0.6 : 0.42)) {
           q.seen = 1;
           if (R() < S.miss || !sim.inShape(q.shape, p.x, p.z, p.r + 0.5)) continue;
           plan = {
@@ -71,7 +78,7 @@ export function bot(sim, S, R) {
           };
         }
     let flee = null;
-    for (const z of sim.zones) if (z.t > S.react && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 0.8) flee = z;
+    for (const z of sim.zones) if (z.t > S.react * (z.T > 1 ? 2 : 1) && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 0.8) flee = z;
     const dx = T.x - p.x,
       dz = T.z - p.z,
       d = Math.hypot(dx, dz);
@@ -102,7 +109,8 @@ export function bot(sim, S, R) {
       i.mz = dz / d;
     }
     if (plan && R() > S.greed) return i;
-    if (sim.t > next && d < want + 1.3) {
+    const seg = sim.outSeg(T);
+    if (sim.t > next && (d < want + 1.3 || (seg && sim.nearSeg(seg, p.x, p.z) < 2.2))) {
       i.atk = 1;
       next = sim.t + 1 / S.aps;
     }
@@ -123,8 +131,9 @@ export function run(skill, diff, seed, opt = {}) {
     log = [];
   let tries = 0;
   p.blade = opt.blade || 'drowned';
-  const eat = opt.way ? opt.way === 'eat' : seed % 2;
-  const fight = (f, rm, start) => {
+  // each bit of the seed is one decision, so a few dozen seeds see every way of treating every master
+  const eats = (f) => (opt.way ? (opt.way === 'mix' ? (seed >> f) & 1 : opt.way === 'eat') : seed % 2);
+  const fight = (f, rm, start, on) => {
     let fell = 0;
     while (true) {
       start();
@@ -133,7 +142,14 @@ export function run(skill, diff, seed, opt = {}) {
         t0 = sim.t;
       let n = 0;
       while (sim.state === 'fight' && n++ < 60 * 300) {
-        for (const v of sim.ev) CNT[v.k] = (CNT[v.k] || 0) + 1;
+        for (const v of sim.ev) {
+          CNT[v.k] = (CNT[v.k] || 0) + 1;
+          if (v.k === 'glint') v.e.gAt = sim.gt;
+          // rule one, checked on every attack of every run
+          if (v.k === 'strike' && Math.abs(sim.gt - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
+          if (v.k === 'left') on(v);
+          if (v.k === 'cue') st.bonds['cue:' + v.c] = (st.bonds['cue:' + v.c] || 0) + 1;
+        }
         sim.ev.length = 0;
         sim.step(b());
       }
@@ -148,6 +164,8 @@ export function run(skill, diff, seed, opt = {}) {
       if (sim.state !== 'dead') return true;
       fell++;
       tries++;
+      const G = sim.enemies.find((e) => e.guest);
+      if (G) st.lost[G.k] = (st.lost[G.k] || 0) + 1;
       if (fell > 25) return false;
       p.hp = p.max;
       p.saved = 0;
@@ -163,15 +181,33 @@ export function run(skill, diff, seed, opt = {}) {
       p.hp += 30;
     }
   };
-  const st = { met: [] },
-    M = seat(R);
+  const M = opt.seats ? SEATS.map((s, i) => s.find((k) => opt.seats.includes(k)) || seat(R)[i]) : seat(R),
+    st = {
+      met: [],
+      seats: M,
+      eaten: [],
+      spared: [],
+      came: {},
+      terms: {},
+      hunt: hunt(R, opt.mem),
+      bonds: {},
+      lost: {},
+      guests: {},
+    };
+  let mem = opt.mem;
+  const left = (v) => {
+    st.guests[v.e.k] = (st.guests[v.e.k] || 0) + 1;
+    mem = beaten(st, v.e, v.how) || mem;
+  };
   for (let f = 0; f < FLOORS.length; f++) {
     const F = { master: M[f] };
     st.pooled = 0;
     st.metNow = 0;
+    st.floor = f;
     let door = 'hunt';
     if (F.master !== 'first')
       for (let r = 0; r < ROOMS; r++) {
+        st.room = r;
         if (r) {
           const o = offers(R, st);
           door = p.hp < p.max * 0.45 && o.includes('pool') ? 'pool' : o[(R() * o.length) | 0];
@@ -188,16 +224,29 @@ export function run(skill, diff, seed, opt = {}) {
           claim(sim, door);
           continue;
         }
-        const w = waves(R, f, r, door);
-        if (!fight(f, door === 'elite' ? 'elite' : 'room', () => sim.startWaves(w, f, HAZ[f])))
+        st.door = door;
+        const w = room(R, st),
+          who = w[w.length - 1][0];
+        sim.hunter = st.hunt;
+        if (
+          !fight(f, who[0] === '@' ? who.slice(1) : door === 'elite' ? 'elite' : 'room', () => sim.startWaves(w, f, HAZ[f]), left)
+        )
           return { log, tries, done: false };
         sim.heal(p.max * 0.2);
         claim(sim, door);
         if (door === 'hunt') grow(MUTATIONS);
         if (door === 'elite') grow(DEEP);
       }
-    if (!fight(f, F.master, () => sim.startMaster(F.master, f))) return { log, tries, done: false };
+    if (terms(st)) st.terms[F.master] = R() < 0.5 ? 'yes' : 'no';
+    const B = bond(st);
+    if (B) st.bonds[F.master + ':' + B.id] = (st.bonds[F.master + ':' + B.id] || 0) + 1;
+    if (B && B.feed) sim.heal(999);
+    const eat = eats(f),
+      t1 = tries;
+    if (!fight(f, F.master, () => sim.startMaster(F.master, f, B))) return { log, tries, done: false };
+    if (B) st.fell = { ...(st.fell || {}), [F.master + ':' + B.id]: tries - t1 };
     if (F.master !== 'first') {
+      (eat ? st.eaten : st.spared).push(F.master);
       if (eat) {
         p.techs.push(F.master);
         p.tech = F.master;
@@ -209,47 +258,99 @@ export function run(skill, diff, seed, opt = {}) {
       p.saved = 0;
     }
   }
-  return { log, tries, done: true, sim };
+  return { log, tries, done: true, sim, st, mem };
 }
+const table = (rs, title) => {
+  const by = {};
+  rs.forEach((r) =>
+    r.log.forEach((l) => {
+      const k = l.f + l.rm,
+        b = by[k] || (by[k] = { n: 0, w: 0, t: 0, hp: 0, stuck: 0 });
+      b.n++;
+      b.w += l.win;
+      b.t += l.t;
+      b.hp += l.win ? l.hp : 0;
+      b.stuck += l.stuck;
+    }),
+  );
+  const n = rs.length,
+    tot = rs.reduce((a, r) => a + r.log.reduce((x, l) => x + l.t, 0), 0) / n / 60;
+  console.log(
+    `${title}: finished ${rs.filter((r) => r.done).length}/${n}, deaths/run ${(rs.reduce((a, r) => a + r.tries, 0) / n).toFixed(2)}, fight ${tot.toFixed(1)} min`,
+  );
+  console.log(
+    '  ' +
+      Object.entries(by)
+        .sort()
+        .map(
+          ([k, b]) =>
+            `${k} ${((b.w / b.n) * 100).toFixed(0)}%/${(b.t / b.n).toFixed(0)}s/${((b.hp / Math.max(1, b.w)) * 100).toFixed(0)}hp${b.stuck ? ' STUCK ' + b.stuck : ''}`,
+        )
+        .join(' | '),
+  );
+  return by;
+};
+// node test/bot.mjs [runs] [blade]            every difficulty, or one blade
+// node test/bot.mjs [runs] seats toad,cook,moth   the same, with those masters in their seats
+// node test/bot.mjs [runs] bonds               every pair of seats, eaten and spared: is every grudge reached and fair?
+// node test/bot.mjs [runs] pell                six hunts in a row, so the hunter can remember
 if (process.argv[1].endsWith('bot.mjs')) {
-  const blade = process.argv[3],
-    sets = blade
-      ? [['ok', 'swim']]
-      : [
-          ['new', 'tide'],
-          ['new', 'swim'],
-          ['ok', 'swim'],
-          ['good', 'swim'],
-          ['ok', 'abyss'],
-          ['good', 'abyss'],
-        ];
-  for (const [sk, df] of sets) {
-    const rs = Array.from({ length: N }, (_, i) => run(sk, df, i + 1, { blade })),
-      by = {};
-    rs.forEach((r) =>
-      r.log.forEach((l) => {
-        const k = l.f + l.rm,
-          b = by[k] || (by[k] = { n: 0, w: 0, t: 0, hp: 0, stuck: 0 });
-        b.n++;
-        b.w += l.win;
-        b.t += l.t;
-        b.hp += l.win ? l.hp : 0;
-        b.stuck += l.stuck;
-      }),
-    );
-    const tot = rs.reduce((a, r) => a + r.log.reduce((x, l) => x + l.t, 0), 0) / N / 60;
-    console.log(
-      `${blade || ''} ${sk} @ ${df}: finished ${rs.filter((r) => r.done).length}/${N}, deaths/run ${(rs.reduce((a, r) => a + r.tries, 0) / N).toFixed(1)}, fight ${tot.toFixed(1)} min`,
-    );
-    console.log(
-      '  ' +
-        Object.entries(by)
-          .sort()
-          .map(
-            ([k, b]) =>
-              `${k} ${((b.w / b.n) * 100).toFixed(0)}%/${(b.t / b.n).toFixed(0)}s/${((b.hp / Math.max(1, b.w)) * 100).toFixed(0)}hp${b.stuck ? ' STUCK ' + b.stuck : ''}`,
-          )
-          .join(' | '),
-    );
+  const what = process.argv[3],
+    many = (sk, df, o) => Array.from({ length: N }, (_, i) => run(sk, df, i + 1, o)),
+    all = [
+      ['new', 'tide'],
+      ['new', 'swim'],
+      ['ok', 'swim'],
+      ['good', 'swim'],
+      ['ok', 'abyss'],
+      ['good', 'abyss'],
+    ];
+  if (what === 'bonds') {
+    const hit = {},
+      fell = {};
+    for (const a of SEATS[0])
+      for (const b of SEATS[1])
+        for (const c of SEATS[2])
+          for (const d of SEATS[3])
+            for (const r of many('new', 'swim', { seats: [a, b, c, d], way: 'mix' })) {
+              for (const k in r.st.bonds) hit[k] = (hit[k] || 0) + r.st.bonds[k];
+              for (const k in r.st.fell) fell[k] = (fell[k] || 0) + r.st.fell[k];
+              for (const k in r.st.guests) hit['guest:' + k] = (hit['guest:' + k] || 0) + 1;
+              if (!r.done) hit.UNFINISHED = (hit.UNFINISHED || 0) + 1;
+            }
+    for (const k of Object.keys(hit).sort())
+      console.log(k.padEnd(18), String(hit[k]).padStart(5), k in fell ? `  ${(fell[k] / hit[k]).toFixed(2)} deaths each` : '');
+  } else if (what === 'pell') {
+    for (const sk of ['new', 'ok', 'good']) {
+      const by = {};
+      for (let i = 0; i < N; i++) {
+        let mem;
+        for (let h = 0; h < 6; h++) {
+          const r = run(sk, 'swim', i * 10 + h + 1, { mem });
+          mem = r.mem;
+          const b = by[h] || (by[h] = { met: 0, lost: 0, t: 0, how: {} });
+          b.met += r.st.guests.pell || 0;
+          b.lost += r.st.lost.pell || 0;
+          r.log.forEach((l) => l.rm === 'pell' && (b.t += l.t));
+          if (mem) b.how[mem.how] = (b.how[mem.how] || 0) + 1;
+        }
+      }
+      console.log(
+        sk +
+          ': ' +
+          Object.values(by)
+            .map(
+              (b, i) =>
+                `hunt ${i + 1} met ${b.met}/${N} lost ${b.lost} ${(b.t / Math.max(1, b.met + b.lost)).toFixed(0)}s ${JSON.stringify(b.how)}`,
+            )
+            .join('\n     '),
+      );
+    }
+  } else {
+    const seats = what === 'seats' ? process.argv[4].split(',') : null,
+      blade = seats ? null : what;
+    for (const [sk, df] of blade ? [['ok', 'swim']] : all)
+      table(many(sk, df, { blade, seats }), `${blade || seats || ''} ${sk} @ ${df}`);
   }
+  if (process.env.CNT || CNT.LATE) console.log(CNT);
 }
