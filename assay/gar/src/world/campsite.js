@@ -23,5 +23,9 @@ export function campSolids(L = CAMP) {
 }
 // where nothing grows: under a groundsheet, under the stores
 // and at a door, where boots go
-const foot = [...CAMP.tents.map(t => [t, 1.36, 1.95]), ...CAMP.behind.map(t => [t, 1.36, 1.28])].concat([[CAMP.pump, 1.0, 1.75], [CAMP.stores, 0.72, 0.5], [CAMP.pack, 0.25, 0.25]]);
+const foot = [...CAMP.tents.map(t => [t, 1.36, 1.95]), ...CAMP.behind.map(t => [t, 1.36, 1.28])].concat([[CAMP.pump, 1.0, 1.75], [CAMP.stores, 0.72, 0.5], [CAMP.pack, 0.25, 0.25], [CAMP.wood, 0.7, 0.68], [CAMP.cache, 0.45, 0.45], ...CAMP.cairns.map(c => [[...c, 0], 0.32, 0.32])]);
 export const campBare = (x, z, m = 0) => foot.some(([[a, b, r], w, d]) => { const dx = x - a, dz = z - b, c = Math.cos(r), s = Math.sin(r); return Math.abs(dx * c - dz * s) < w + m && Math.abs(dx * s + dz * c) < d + m; });
+// The wood line, where the firewood is (the words): what the camp's pile was cut from. Stumps, one trunk half sawn into lengths, a
+// short stack nobody carried. And at the bend, a drowned tree the river left where it turns. Round the edge of the fights, not in them. OURS.
+export const FELLED = { stumps: [[31.7, 14.4, 0.3], [29.4, 17.7, 0.36], [33.0, 10.6, 0.27], [25.4, 19.1, 0.31], [32.9, 17.6, 0.24]], trunk: [27.6, 20.4, 0.32], stack: [31.6, 12.2, -0.9], drift: [21.9, -5.7, 0.2] };
+export const fellBare = (x, z, m = 0) => FELLED.stumps.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + m) || [[FELLED.trunk, 3.2], [FELLED.stack, 0.7], [FELLED.drift, 2.6]].some(([[a, b, r], L]) => { const dx = x - a, dz = z - b; return Math.abs(dx * Math.cos(r) - dz * Math.sin(r)) < L + m && Math.abs(dx * Math.sin(r) + dz * Math.cos(r)) < 0.4 + m; });

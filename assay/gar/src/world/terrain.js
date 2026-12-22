@@ -1,6 +1,7 @@
 // The Ford: a valley floor cut by the river, a gravel bar where it can be crossed, banks that rise
 // into wooded slopes. One height function serves the mesh, the feet, the cloth and the grass.
 import * as THREE from 'three';
+import { TREAD } from './trample.js';
 import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
 import { ISLAND } from './isle.js';
 
@@ -112,12 +113,12 @@ export function buildTerrain(opts = {}) {
   g.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, GLOBAL, GROUND, { uWater: { value: RIVER.level } });
+    Object.assign(sh.uniforms, GLOBAL, GROUND, TREAD, { uWater: { value: RIVER.level } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 mix; varying vec4 vMix; varying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = mix; vW = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater, uHigh;\n' + NOISE + CLOUD_SH + `
+      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater, uHigh; uniform sampler2D uTread; uniform vec3 uTreadAt;\n' + NOISE + CLOUD_SH + `
       vec2 pebble(vec2 x) { // distance to the nearest stone centre, and that stone's tone
         vec2 i = floor(x), f = fract(x); float d = 9.0, id = 0.0;
         for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
@@ -147,6 +148,7 @@ export function buildTerrain(opts = {}) {
         vec4 w = vMix;
         // break the blend edges up so they read as material, not paint
         w.x *= 0.6 + n2 * 0.8; w.y *= 0.6 + (1.0 - n2) * 0.8;
+        { vec2 tu = (p.xz - uTreadAt.xy) * uTreadAt.z + 0.5; float tr = texture2D(uTread, tu).a * step(abs(tu.x - 0.5), 0.5) * step(abs(tu.y - 0.5), 0.5); tr = smoothstep(0.08, 0.85, tr * (0.55 + n2 * 0.9)); w.y += w.x * tr * 0.8; w.x *= 1.0 - tr * 0.8; dirt *= 1.0 - tr * 0.18; gravel *= 1.0 - tr * 0.12; }   // turned up by boots
         w /= max(1e-3, w.x + w.y + w.z + w.w);
         vec3 col = grass * w.x + dirt * w.y + gravel * w.z + rock * w.w;
         // wet margin and the river bed

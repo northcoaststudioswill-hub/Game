@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeMaterial, wearState } from '../render/materials.js';
 import { height, RIVER, ISLE } from './terrain.js';
 import { ISLAND, islandSolids } from './isle.js';
-import { CAMP, campSolids } from './campsite.js';
+import { CAMP, FELLED, campSolids } from './campsite.js';
 import { masonry, rock, canvas, timber, flag, bakeStill } from './surfaces.js';
 
 const wear = wearState(); wear.uDirt.value = 0.35; wear.uSoot.value = 0.25; wear.uScratch.value = 0.3;
@@ -52,6 +52,8 @@ function textTexture(lines, opts = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+// stood on a slope, a thing leans with it: w and d are how far apart its corners are
+const lean = (o, w, d) => { const { x, z } = o.position, c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y), h = (a, b) => height(x + c * a + s * b, z - s * a + c * b); o.rotation.order = 'YXZ'; o.rotation.x = -Math.atan((h(0, d / 2) - h(0, -d / 2)) / d); o.rotation.z = Math.atan((h(w / 2, 0) - h(-w / 2, 0)) / w); o.position.y = (h(0, d / 2) + h(0, -d / 2) + h(w / 2, 0) + h(-w / 2, 0)) / 4; return o; };
 const place = (o, x, z, y = 0) => { o.position.set(x, height(x, z) + y, z); return o; };
 const shadow = (o) => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
 
@@ -340,6 +342,28 @@ function pack() {
   return bakeStill(shadow(g), []);
 }
 
+// the wood line: stumps with the cut still pale, a trunk half sawn into lengths, a short stack, chips where the saw stood
+function felling() {
+  const g = new THREE.Group(), bark = M.woodDark, rnd = (i) => ((Math.sin(i * 57.3) * 9871.7) % 1 + 1) % 1, chip = flag({ color: '#c9ad7c' });
+  const put = (geo, m, x, z, y, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, height(x, z) + y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+  FELLED.stumps.forEach(([x, z, r], i) => { const h = 0.3 + rnd(i) * 0.16;
+    const s = put(new THREE.CylinderGeometry(r, r * 1.32, h + 0.2, 13), bark, x, z, h / 2 - 0.1); s.rotation.y = i; for (let k = 0; k < 4; k++) { const a = k * 1.57 + i, t = put(new THREE.ConeGeometry(r * 0.42, r * 1.5, 6), bark, x + Math.cos(a) * r * 1.15, z + Math.sin(a) * r * 1.15, 0.02); t.rotation.set(0, -a, 0); t.rotateZ(-1.25); }   /* the roots of it */
+    put(new THREE.CircleGeometry(r * 0.985, 20), M.cut, x, z, h + 0.004, -Math.PI / 2, 0, i); const hinge = put(new THREE.BoxGeometry(r * 1.5, 0.07, 0.035), M.cut, x, z, h + 0.02); hinge.rotation.y = i * 1.3;   /* where the last of it tore */
+    for (let k = 0; k < 9; k++) { const a = rnd(i * 9 + k) * 6.283, d = r * 1.3 + rnd(i * 7 + k * 3) * 0.7, c = put(new THREE.BoxGeometry(0.05 + rnd(k) * 0.05, 0.012, 0.035), chip, x + Math.cos(a) * d, z + Math.sin(a) * d, 0.012); c.rotation.y = a * 3; } });
+  { const [x, z, r] = FELLED.trunk, at = (u) => [x + Math.cos(r) * u, z - Math.sin(r) * u]; let u = -3.1;
+    [0.62, 0.6, 0.63, 0.61, 3.0].forEach((L, i) => { const [a, b] = at(u + L / 2), R = 0.25 - i * 0.014, roll = i < 4 ? (rnd(i + 3) - 0.5) * 0.24 : 0, o = put(new THREE.CylinderGeometry(R - (i === 4 ? 0.07 : 0.004), R, L, 12), bark, a, b + roll * 0.4, R * 0.86); o.rotation.set(0, r + roll, -Math.PI / 2, 'YXZ');
+      for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry((s > 0 ? R - (i === 4 ? 0.07 : 0.004) : R) * 0.97, 16), M.cut); c.rotation.x = s > 0 ? -Math.PI / 2 : Math.PI / 2; c.position.y = s * (L / 2 + 0.003); o.add(c); }
+      if (i === 4) for (const [q, s] of [[-0.7, 1], [0.2, -1], [0.9, 1]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.16, 7), M.cut); c.position.set(-0.16, q, s * 0.1); c.rotation.z = 1.35; o.add(c); }   /* limbed */
+      u += L + (i < 4 ? 0.07 : 0); });
+    for (let k = 0; k < 26; k++) { const [a, b] = at(-3.2 + rnd(k) * 2.9), c = put(new THREE.BoxGeometry(0.06, 0.012, 0.04), chip, a + (rnd(k + 40) - 0.5) * 0.4, b + (rnd(k + 9) - 0.5) * 1.3, 0.012); c.rotation.y = k; } }
+  { const [x, z, r] = FELLED.stack; let i = 0; for (let row = 0; row < 3; row++) for (let k = 0; k < 4 - row; k++) { const R = 0.12 + rnd(i++) * 0.02, w = (k - (3 - row) / 2) * 0.27, o = put(new THREE.CylinderGeometry(R, R, 1.0, 9), i % 3 ? M.wood : bark, x + Math.sin(r) * w, z + Math.cos(r) * w, R + row * 0.21); o.rotation.set(0, r, Math.PI / 2, 'YXZ'); for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(R * 0.96, 12), M.cut); c.rotation.x = -s * Math.PI / 2; c.position.y = s * 0.503; o.add(c); } } }
+  // the drowned tree: barkless, silver, its roots still on it
+  { const [x, z, r] = FELLED.drift, silver = timber({ color: '#a9a294' }), t = new THREE.Group(); t.position.set(x, height(x, z) + 0.16, z); t.rotation.set(0, r, 0.03); g.add(t);
+    const rod = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 9), silver); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); t.add(o); };
+    rod([-1.7, 0.08, 0], [0.4, 0.05, 0.05], 0.24, 0.2); rod([0.38, 0.05, 0.05], [2.4, 0.18, -0.12], 0.2, 0.09); rod([0.7, 0.1, 0.02], [1.5, 0.75, 0.55], 0.08, 0.025); rod([1.5, 0.12, -0.04], [2.1, 0.7, -0.6], 0.06, 0.02); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + 0.3; rod([-1.6, 0.1, 0], [-2.0 - (k % 3) * 0.12, 0.14 + Math.sin(a) * 0.55, Math.cos(a) * 0.6], 0.085, 0.02); } }
+  return bakeStill(shadow(g), []);
+}
+
 export function buildProps() {
   const group = new THREE.Group(), anim = [], blockers = [];
   const ix = ISLE.x, iz = ISLE.z;
@@ -347,9 +371,10 @@ export function buildProps() {
   const at = (o, [x, z, r = 0]) => { place(o, x, z); o.rotation.y = r; group.add(o); return o; }; blockers.push(...campSolids());
   const board = at(rankingBoard(), CAMP.board);
   const inside = [chestTent(), slateTent()]; CAMP.tents.forEach((t, i) => { const g = tent('violet', true); shadow(inside[i]); g.add(inside[i]); at(g, t); });
-  for (const t of CAMP.behind) at(tent(), t);
-  const store = at(stores(), CAMP.stores), bag = at(pack(), CAMP.pack);
+  for (const t of CAMP.behind) lean(at(tent(), t), 2.4, 2.2);
+  const store = lean(at(stores(), CAMP.stores), 1.2, 0.8), bag = at(pack(), CAMP.pack);
   const fire = place(fireRing(), 3.3, 9.6); group.add(fire);
+  group.add(felling()); for (const [x, z, r] of FELLED.stumps) blockers.push([x, z, r + 0.1, 1]);
   anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15;
     if (u.flames.visible) u.flames.children.forEach((f) => { const p = f.userData.ph; f.scale.set(1, 0.8 + Math.sin(t * 11 + p) * 0.25 + Math.sin(t * 27 + p) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + p) * 0.18; }); });
   const wood = at(woodpile(), CAMP.wood);

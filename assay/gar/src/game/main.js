@@ -34,9 +34,10 @@ import { STACKDAY } from './stackday.js';
 import { note as bookNote, story as bookStory, scene as bookScene, roster as bookRoster, nightWhere as bookWhere } from './book.js';
 const rosterOf = (L) => { bookHubScenes(); return bookRoster(L); };
 import { STACK } from '../world/stack.js';
-import { ISLE } from '../world/terrain.js';
+import { ISLE, RIVER } from '../world/terrain.js';
 import { ISLAND } from '../world/isle.js';
 import { CAMP } from '../world/campsite.js';
+import { tread, treadClear, treadTick } from '../world/trample.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
@@ -298,7 +299,7 @@ async function boot() {
     ui.bolt(near ? 0.55 : Math.max(0.12, 0.34 - dist * 0.003));
     const d = near ? 0.04 : Math.min(2.6, 0.35 + dist * 0.028), r = G.room;
     setTimeout(() => { if (G.view === 'valley' && G.room === r) { Audio.play('thunder', near ? 1 : Math.max(0, 1 - dist / 95)); if (!near && dist < 50) G.cam.shake(0.08); } }, d * 1000);
-    if (near) { G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
+    if (near) { tread(at.x, at.z, 1.3, 1, 1); G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
   };
   ui.progress(0.5, 'the desk'); await yieldFrame();
   G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize(); mark('hub');
@@ -315,6 +316,7 @@ async function boot() {
       if (!f?.c?.root.visible || Math.hypot(f.pos.x - at.x, f.pos.z - at.z) < 0.6) continue;   /* not the one the shot is on */
       out(f.pos.x, f.pos.z, 0.45);
     }
+    p.y = Math.max(p.y, G.world.ground(p.x, p.z) + 0.24, RIVER.level + 0.16);   /* nor under the hill he is fighting on, nor in the river */
   };
   ui.progress(1, 'ready'); await yieldFrame();
   // warm the shaders before the first frame is seen
@@ -924,6 +926,7 @@ async function enterRoom(i, resumed = false) {
   const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
+  treadClear(...(A.c || [0, 0]));
   setHour(room.time); G.world.campFire(null);
   G.world.storm(!!SET?.storm || room.time === 'rain' || room.time === 'thunder', !!SET?.storm || room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);   /* a dry dusk, most days: lightning far off in the cloud */ courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.sleepers(false); G.world.moon(1); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
@@ -1874,8 +1877,11 @@ async function woodScene() {
   // he gets up off the wood: a step down from the pile, and he is stood in front of it. His cloak is off, and folded on it
   if (T.anim.cape) {
     T.anim.cape.mesh.layers.disableAll();   /* (the cloth shows whenever its wearer does: its layers are what hides it) */
-    if (!T.folded) { T.folded = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.26), new THREE.MeshStandardMaterial({ color: '#6a46b4', roughness: 0.9 })); T.folded.castShadow = true; scene.add(T.folded); }
-    const w = G.world.camp.woodAt; T.folded.visible = true; T.folded.position.set((w[0] + T.pos.x) / 2, T.pos.y + 0.5, (w[1] + T.pos.z) / 2); T.folded.rotation.y = THORNE_SEAT.facing;
+    if (!T.folded) {   // his cloak, folded in three and dropped: it lies over the logs as cloth does, the gold hem of it uppermost
+      const f = T.folded = new THREE.Group(), cl = new THREE.MeshStandardMaterial({ color: '#45308a', roughness: 0.92 }), go = new THREE.MeshStandardMaterial({ color: '#c79a45', roughness: 0.5, metalness: 0.5 });
+      const lay = (m, w, h, d, y, z, ry) => { const g = new THREE.BoxGeometry(w, h, d, 16, 1, 18), q = g.attributes.position.array; for (let i = 0; i < q.length; i += 3) { const u = q[i] / w * 2, v = q[i + 2] + z; q[i + 1] += Math.sin(v * 26 + 0.6) * 0.022 + Math.sin(u * 5 + v * 4) * 0.008 - Math.abs(u) ** 4 * 0.035; q[i] += Math.sin(v * 9 + y * 60) * 0.012; } g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.position.set(0, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; f.add(o); };
+      lay(cl, 0.42, 0.026, 0.5, 0, 0.02, 0.03); lay(cl, 0.38, 0.026, 0.42, 0.028, -0.02, -0.05); lay(cl, 0.34, 0.026, 0.34, 0.055, -0.05, 0.06); lay(go, 0.335, 0.012, 0.028, 0.069, 0.105, 0.06); lay(go, 0.41, 0.012, 0.026, 0.014, 0.255, 0.03); scene.add(f); }
+    const w = G.world.camp.woodAt; T.folded.visible = true; const q = CAMP.wood[2], lx = -0.42, lz = 0.6; T.folded.position.set(w[0] + Math.cos(q) * lx + Math.sin(q) * lz, G.world.ground(w[0], w[1]) + 0.47, w[1] - Math.sin(q) * lx + Math.cos(q) * lz); T.folded.rotation.set(1.0, q, 0, 'YXZ');   /* laid down the slope of the pile, beside where he sat */
   }
   if (T.perch) {
     T.perch = false; T.pose = null; T.anim.altRate = 4; const o = W.folk.find(x => x.id === 'thorne'); o.pose1 = 'fold';
@@ -2708,7 +2714,7 @@ function doAction(b) {
 function roar() {
   const K = G.kael; G.cool.roar = 9; K.invuln = Math.max(K.invuln, 0.4);
   K.fury = Math.min(100, K.fury + 20);
-  G.cam.shake(0.5); G.fx.dust(K.pos.clone().setY(K.pos.y + 0.1), 16);
+  G.cam.shake(0.5); G.fx.dust(K.pos.clone().setY(K.pos.y + 0.1), 16); tread(K.pos.x, K.pos.z, 2.3, 1, 0.75);
   ENV.pop('HE ROARS', K.headPos().add(new THREE.Vector3(0, 0.3, 0)), 'gold');
   if (!G.said.has('roar')) { G.said.add('roar'); say(CANON_VOICE.roar, 3.2); }
   for (const f of G.foes) {
@@ -2951,6 +2957,14 @@ function draw(dt) {
   scene.overrideMaterial = null; camera.layers.set(0); renderer.shadowMap.autoUpdate = auto; scene.background = bg;
   if (I.t <= 0) { ui.impactOff(); ui.countInk(false); }
 }
+
+// who is on the grass, and how (world/trample.js): a step lays it over, a fight wears it down to the earth, a man lying in it lays more
+const treadOne = (f, dt) => {
+  if (!f?.c?.root.visible || f.lift > 0.25 || f.air) return; const p = f.pos;
+  if (f.state === 'down' || f.hp <= 0) { const s = Math.sin(f.facing), c = Math.cos(f.facing); for (const k of [-0.6, 0.1, 0.7]) tread(p.x + s * k, p.z + c * k, 0.6, 1, dt * 0.3); return; }
+  const v = Math.hypot(f.vel.x, f.vel.z); tread(p.x, p.z, v > 0.4 ? 0.66 : 0.52, v > 0.4 ? 1 : 0.8, dt * (v > 0.4 ? 1.5 : 0.05));
+};
+function treadAll(dt) { treadOne(G.kael, dt); if (G.enc === 'ford' || G.vant?.c.root.visible) treadOne(G.vant, dt); for (const f of G.foes) treadOne(f, dt); for (const f of G.allies || []) treadOne(f, dt); if (G.walk) for (const o of G.walk.folk) treadOne(o.f, dt); }
 
 // ------------------------------------------------------------------------------ ELEVEN
 // A full reserve, the cut held: eleven blows, one for each second the furnace doors stood open. Each is
@@ -3766,7 +3780,7 @@ function loop(now) {
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
-  G.world.update(G.t, dt);
+  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); }
   if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', false); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);

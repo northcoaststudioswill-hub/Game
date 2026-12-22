@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
 import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade, ISLE, isleAt, isleWorn } from './terrain.js';
 import { ISLAND, islandSolids, bedSolids } from './isle.js';
-import { campBare } from './campsite.js';
+import { campBare, fellBare } from './campsite.js';
+import { TREAD } from './trample.js';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -15,16 +16,16 @@ export const FADE = { uFocus: { value: new THREE.Vector3() }, uCamPos: { value: 
 export const LEAF = { uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() }, uSunCol: { value: new THREE.Color('#fff2d2') }, uSkyCol: { value: new THREE.Color('#cfdcee') }, uGrassFar: { value: 36 } };
 function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {}) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, GLOBAL, FADE, LEAF);
+    Object.assign(sh.uniforms, GLOBAL, FADE, LEAF, TREAD);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute float sway; uniform float uTime; uniform vec3 uFocus, uCamPos; uniform float uFadeR, uGrassFar; varying float vFade; varying vec3 vWp;`)
+        attribute float sway; uniform float uTime; uniform vec3 uFocus, uCamPos; uniform float uFadeR, uGrassFar; ${grass ? 'uniform sampler2D uTread; uniform vec3 uTreadAt;' : ''} varying float vFade; varying vec3 vWp;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         {
           vec3 org = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
           float ph = org.x * 0.37 + org.z * 0.23;
           float w = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7) * 0.25 + sin(uTime * 0.4 + ph * 0.3) * 0.5;
-          ${grass ? '{ float gd = distance(org.xz, uCamPos.xz), keep = fract(sin(dot(org.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= smoothstep(uGrassFar, uGrassFar * 0.72, gd) * step(keep, 0.3 + 0.7 * smoothstep(uGrassFar * 0.85, uGrassFar * 0.3, gd)); } transformed.x += w * sway * 0.12; transformed.z += w * sway * 0.05;' : `transformed.x += w * sway * ${wind.toFixed(3)}; transformed.z += cos(uTime * 1.1 + ph) * sway * ${(wind * 0.6).toFixed(3)};`}
+          ${grass ? '{ float gd = distance(org.xz, uCamPos.xz), keep = fract(sin(dot(org.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= smoothstep(uGrassFar, uGrassFar * 0.72, gd) * step(keep, 0.3 + 0.7 * smoothstep(uGrassFar * 0.85, uGrassFar * 0.3, gd)); } transformed.x += w * sway * 0.12; transformed.z += w * sway * 0.05; { vec2 tu = (org.xz - uTreadAt.xy) * uTreadAt.z + 0.5; if (tu.x > 0.0 && tu.y > 0.0 && tu.x < 1.0 && tu.y < 1.0) { vec4 tr = texture2D(uTread, tu); mat3 im = mat3(instanceMatrix); vec3 pd = vec3(tr.r * 2.0 - 1.0, 0.0, tr.g * 2.0 - 1.0) * im / dot(im[0], im[0]); transformed.xz += pd.xz * tr.b * sway * 0.26; transformed.y *= 1.0 - 0.78 * tr.b; } }' : `transformed.x += w * sway * ${wind.toFixed(3)}; transformed.z += cos(uTime * 1.1 + ph) * sway * ${(wind * 0.6).toFixed(3)};`}
           // canopy fade: how close this tree stands to the line from the camera to the fighters
           vec3 a = uCamPos, b = uFocus; vec3 ab = b - a; vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           float t = clamp(dot(wp - a, ab) / dot(ab, ab), 0.0, 1.0);
@@ -323,7 +324,7 @@ export function buildForest(opts = {}) {
       ps.set(x, height(x, z) - 0.1, z); qu.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); sc.set(s, s * (0.9 + rnd() * 0.2), s);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.08, 0.2 + rnd() * 0.25, 0.4 + rnd() * 0.14).multiplyScalar(1.75));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
-      if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5 || campBare(x, z, 0.7)) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
+      if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5 || campBare(x, z, 0.7) || fellBare(x, z, 0.8)) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
       if (sp !== species[3]) trees.push([x, z, 0.4 * s]);
     }
     im.count = made; const ms = im.into(group); if (sp.lo) for (const m of ms) lods.push({ m, hi: sp.geo, lo: sp.lo, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
@@ -360,7 +361,7 @@ export function buildForest(opts = {}) {
       const s = 0.55 + dens * 1.3 + rnd() * 0.5;
       ps.set(x, height(x, z) - 0.02, z); qu.setFromAxisAngle(up, rnd() * 6.28); sc.set(0.8 + s * 0.4, s, 0.8 + s * 0.4);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.05, 0.3, 0.45 + rnd() * 0.12).multiplyScalar(1.9));
-      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (riverDist(x, z) < RIVER.half(x) + 0.6 || campBare(x, z)) im.drop(made - 1);
+      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (riverDist(x, z) < RIVER.half(x) + 0.6 || campBare(x, z) || fellBare(x, z)) im.drop(made - 1);
     }
     im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius, hi: geo, lo: geoFar });
   }
