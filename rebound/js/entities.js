@@ -146,7 +146,7 @@ export class Entities {
     line(V3(-124, 1, -19), V3(-134, 1, -17), 3); // the Rust Flats tunnel
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
-    this.boltMesh.castShadow = false; S.add(this.boltMesh);
+    this.boltMesh.castShadow = false; this.boltMesh.frustumCulled = false; S.add(this.boltMesh); // only this district's bolts are in it, and three works out where they are just once: culled by that, the others' never showed
     // ------------------------------------------- tapes (secrets)
     const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top'], [-17, 18.95, -96, 'Warehouse Roof'], [0, 8.45, 119.5, 'Crane Stack'], [114.7, 5.5, -17, 'Big Half Air']];
     this.tapes = tapePos.map(([x, y, z, name], i) => {

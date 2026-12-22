@@ -19,6 +19,8 @@ ok(new Set(Object.values(seen).map(s=>s.zen)).size===6, `six districts, six skie
 ok(Object.keys(seen).every(k=>seen[k].drawn===k), 'only the district you are in draws its far land and plants');
 ok(!err.length, 'every district draws with no WebGL error '+err.join());
 ok(Object.values(seen).every(s=>s.sun.y>0.25), 'the sun stands high enough everywhere for readable shadows');
+// coins: hidden on the title, back in play, and never skipped because another district's were drawn first
+const bm=g.entities.boltMesh; ok(bm.visible && !bm.frustumCulled, 'coins show in play in every district, whichever one was drawn first');
 // a tunnel blends, the map snaps
 T.place(...spots.city,0,'foot'); tod.update(1/60); ok(tod.move===1, 'arriving by map: the sky is simply there');
 g.state='play'; P.pos.set(800+134,0.1,121); tod.update(1/60); const m0=tod.move; for(let i=0;i<120;i++) tod.update(1/60); ok(m0<0.1&&tod.move===1, 'through a tunnel: it blends, and finishes inside');
