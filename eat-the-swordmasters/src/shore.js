@@ -507,7 +507,7 @@ gl_FragColor=vec4(q,1.);}`,
       h: 3,
       name: () => DIFFS[this.opt.diff].name,
       desc: () => DIFFS[this.opt.diff].desc,
-      verb: () => 'Move the float',
+      verb: () => 'Move from',
       use: () => {
         this.setDiff(K[(K.indexOf(this.opt.diff) + 1) % K.length]);
         this.audio.play('ui');
@@ -530,7 +530,7 @@ gl_FragColor=vec4(q,1.);}`,
       h: 2.9,
       name: () => 'Five courses',
       desc: () => 'Every master in a row, against the clock',
-      verb: () => 'Ring',
+      verb: () => 'Ring for',
       use: () => {
         this.audio.play('gong');
         this.leave('rush');
@@ -586,7 +586,7 @@ gl_FragColor=vec4(q,1.);}`,
       },
       name: () => MASTERS[k].name,
       desc: () => '',
-      verb: () => (this.act && !this.act.done && this.act.m.who.includes(k) ? 'Listen' : 'Talk'),
+      verb: () => (this.act && !this.act.done && this.act.m.who.includes(k) ? 'Listen to' : 'Talk to'),
       new: () => (this.act && !this.act.done && this.act.m.who.includes(k)) || T.waiting(this.c, k),
       use: () => this.talkTo(k),
     });
@@ -1679,10 +1679,10 @@ gl_FragColor=vec4(q,1.);}`,
         if (v) {
           const key = document.createElement('kbd');
           key.textContent = { kb: 'E', pad: 'A', touch: 'Tap' }[this.input.device];
-          b.append(key, v + (n.talk ? '' : ''), ' ');
+          b.append(key, v, ' ');
         }
         const s = document.createElement('strong');
-        s.textContent = n.name();
+        s.textContent = v ? n.name().replace(/^The /, 'the ') : n.name();
         b.append(s);
         d.textContent = n.desc();
         d.hidden = !n.desc();
