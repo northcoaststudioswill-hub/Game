@@ -879,7 +879,7 @@ export class Coast {
       col = PAL[this.c.world.id] || {};
     switch (v.k) {
       case 'posted':
-        A.play('shot');
+        A.play('posted');
         fx.star(e.x, 1.3, e.z, 0.8, 0xffc400, 0, 0, this.c.cam);
         break;
       case 'volley':
@@ -889,13 +889,13 @@ export class Coast {
         if (!v.e && v.n > 1) float(['', '', 'fifteen', 'thirty', 'forty', 'deuce'][min(5, v.n)] || v.n, p.x, p.z, 'good');
         break;
       case 'delivered':
-        A.play('heavy');
+        A.play('delivered');
         sh(0.45);
         float(v.n > 1 ? 'delivered' : 'got it', e.x, e.z, 'good');
         for (let i = 0; i < 16; i++) fx.p(e.x + (Math.random() - 0.5) * 2, 2 + Math.random(), e.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 4, 3, (Math.random() - 0.5) * 4, i % 2 ? 0xffffff : 0xffd9e4, 0.16, 1.1, 3); // prettier-ignore
         break;
       case 'letter':
-        A.play('hit', { k: 'moth' });
+        A.play('lettercut');
         fx.burst(v.x, 1.1, v.z, 6, 0, TAU, 5, 0xfffaf0, { up: 3, s: 0.11 });
         break;
       case 'caught':
@@ -903,13 +903,13 @@ export class Coast {
         float('returned', p.x, p.z, 'dim');
         break;
       case 'sank':
-        A.play('boom');
+        A.play('sank');
         fx.burst(v.x, 0, v.z, 26, 0, TAU, 4, col.wave ?? 0xffffff, { up: 8, s: 0.16, T: 0.8 });
         fx.ring(v.x, v.z, v.r * 0.6, v.r * 1.5, 0.5, 0xffffff, 0.3);
         this.c.world.impact(v.x, v.z, 0.6);
         break;
       case 'trod':
-        A.play('gong');
+        A.play('sank');
         sh(0.6);
         float('nothing there', v.x, v.z, 'good');
         fx.burst(v.x, 0, v.z, 34, 0, TAU, 5, col.wave ?? 0xffffff, { up: 10, s: 0.17, T: 0.9 });
@@ -918,71 +918,71 @@ export class Coast {
         if (e.flowed) float('less of it', p.x, p.z, 'dim');
         else banner('The water is coming in', 'There is less of it for a while');
         e.flowed = 1;
-        A.play('dash');
+        A.play('flow');
         break;
       case 'lean':
         if (v.on) {
-          A.play('gong');
+          A.play('groan');
           float('it groans', p.x, p.z, 'dim');
         }
         break;
       case 'gust':
         if (v.on) {
-          A.play('dash');
+          A.play('gale');
           float(v.a > 0 ? 'wind, from the left' : 'wind, from the right', p.x, p.z, 'dim');
         }
         break;
       case 'splash':
-        A.play('burst');
+        A.play('splash');
         float('overboard', v.x, v.z, 'good');
         fx.burst(v.x, -0.4, v.z, 30, 0, TAU, 3.5, 0xffffff, { up: 11, s: 0.17, T: 0.9 });
         this.c.world.impact(v.x, v.z, 0.8);
         sh(0.3);
         break;
       case 'moored':
-        A.play('reel');
+        A.play('chain', { n: 9 });
         banner('Tied up', 'Cut the chain');
         sh(0.4);
         break;
       case 'clank':
       case 'fray':
-        A.play('ward');
+        A.play('chain', { n: 2 });
         fx.star(v.x, 0.9, v.z, 0.7, 0xffffff, 0.4, 0.5, this.c.cam);
         break;
       case 'loosed':
-        A.play(v.cut ? 'break' : 'reel');
+        A.play(v.cut ? 'snap' : 'chain', { n: 5 });
         if (v.cut) float('loose', p.x, p.z, 'good');
         fx.burst(v.x, 0.8, v.z, 14, 0, TAU, 5, 0xffc93d, { up: 5, s: 0.1 });
         break;
       case 'snapped':
-        A.play('break');
+        A.play('snap');
         float('snap', (e.x + v.o.x) / 2, (e.z + v.o.z) / 2, 'good');
         fx.burst((e.x + v.o.x) / 2, 1, (e.z + v.o.z) / 2, 16, 0, TAU, 6, 0xf0b04e, { up: 4, s: 0.12 });
         break;
       case 'blown':
-        A.play('burst');
+        A.play('inside');
         float('inside out', e.x, e.z, 'good');
         break;
       case 'backfire':
-        A.play('dash');
+        A.play('puffed');
         fx.ring(e.x, e.z, 0.4, 4, 0.4, 0xffffff, 0.4);
         break;
       case 'blownoff':
-        A.play('dash');
+        A.play('puffed');
         fx.burst(p.x, 0.8, p.z, 16, v.a, 0.8, 12, 0xffffff, { up: 2, s: 0.1, T: 0.4, g: 2 });
         break;
       case 'gasp':
-        A.play('burst');
+        A.play('gasp');
         float('gasp', e.x, e.z, 'good');
         break;
       case 'shut':
-        A.play('ward');
+        A.play('shutup');
         break;
       case 'aped':
-        A.play('poised');
+        A.play('aped');
         break;
       case 'land':
-        A.play('boom');
+        A.play('landfall');
         sh(0.7);
         this.c.world.hush(PAL[v.id].fog, 1, PAL[v.id].sun);
         // no ink on the floor of a floor that has gone
@@ -1002,24 +1002,24 @@ export class Coast {
           const a = Math.random() < 0.5 ? PI / 2 : -PI / 2;
           this.gallop({ t: 'line', x: e.x - sin(a) * 12, z: e.z, a0: a, len: 25, w: 2.4 }, 0.12, true);
           banner('“AM I LATE?”', 'The Cavalry');
-          A.play('walkon');
+          A.play('bugle');
           sh(0.5);
         }
         break;
       case 'whistled':
         this.gallop(v.shape, v.T, v.first);
-        A.play('charge');
+        A.play('whistling');
         break;
       case 'mine':
-        if (v.what === 'hooves') (A.play('heavy'), sh(0.4));
-        if (['evict', 'lands', 'tread'].includes(v.what)) (A.play('slam'), sh(0.5), fx.ring(v.x, v.z, 0.4, v.shape.r * 1.1, 0.4, 0xffffff, 0.6)); // prettier-ignore
+        if (v.what === 'hooves') (A.play('hooves', { n: 1 }), sh(0.4));
+        if (['evict', 'lands', 'tread'].includes(v.what)) (A.play('door'), sh(0.5), fx.ring(v.x, v.z, 0.4, v.shape.r * 1.1, 0.4, 0xffffff, 0.6)); // prettier-ignore
         break;
       case 'letin':
-        A.play('slam');
+        A.play('door');
         fx.ring(v.x, v.z, 0.4, 3, 0.4, 0x9fe0c8, 0.6);
         break;
       case 'letout':
-        A.play('dash');
+        A.play('door');
         fx.burst(v.x, 0.2, v.z, 20, 0, TAU, 5, 0xffffff, { up: 5, s: 0.13 });
         break;
       case 'tread':
@@ -1032,12 +1032,12 @@ export class Coast {
         float('nobody home', v.x, v.z, 'good');
         break;
       case 'here':
-        A.play('dash');
+        A.play('hooves', { n: 2 });
         float('there', v.x, v.z, 'good');
         fx.burst(v.x, 0.4, v.z, 14, v.a + PI, 1, 8, 0xff6a70, { up: 3, s: 0.12 });
         break;
       case 'key':
-        A.play('charge');
+        A.play('key');
         banner('A door opens', 'She does not ask');
         fx.ring(v.x, v.z, 0.4, 5, 0.5, 0xffd23d, 0.6);
         break;

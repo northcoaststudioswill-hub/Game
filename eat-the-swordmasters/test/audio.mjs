@@ -113,6 +113,9 @@ const R = await p.evaluate(
       'page',
       'scratch',
       'leave',
+      ...'kcut khit kparry khop kouch kcall kboth posted delivered lettercut sank flow groan gale puffed splash chain snap inside gasp shutup aped landfall hooves whistling bugle door key'.split(
+        ' ',
+      ),
     ];
     for (const k of F) o.fx[k] = await A.measure(2, (pl) => pl(k));
     for (const w of ['drowned', 'needle', 'penance', 'pair', 'wick'])

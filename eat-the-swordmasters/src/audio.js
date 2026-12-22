@@ -277,6 +277,126 @@ const TALE = {
     [440, 587].forEach((f, i) => tone(f, t + 0.14 + i * 0.07, 0.7, { g: 0.1, a: 0.02 }));
   },
 }; // prettier-ignore
+// ---- the student. Everything it does is a size smaller than yours, and higher, so that there is never a doubt whose it was
+const KID = {
+  kcut: (t, p) => nz(t, 0.08, 2300 * p, { f2: 4200, g: 0.16, q: 2.2, a: 0.02 }),
+  khit(t, p, o) {
+    nz(t, 0.02, 3800, { g: 0.4, q: 0.8, a: 0.001 });
+    tone(420 * p, t, 0.05, { f2: 210, g: 0.34, w: 'triangle', a: 0.001 });
+    body(MAT[o.k], t, p * 1.35, 0.24);
+  },
+  kparry(t, p) {
+    [1240, 1860].forEach((f, i) => tone(f * p, t, 0.22 - i * 0.06, { g: 0.16 / (i + 1), w: 'triangle', a: 0.001 }));
+    nz(t, 0.02, 5200, { g: 0.26, a: 0.001 });
+  },
+  khop(t, p) {
+    tone(300 * p, t, 0.09, { f2: 720, g: 0.2 });
+    nz(t, 0.09, 1200 * p, { f2: 3000, g: 0.12, q: 1.4, a: 0.01 });
+  },
+  // it would like it known that it did not hurt
+  kouch(t, p) {
+    tone(620 * p, t, 0.16, { f2: 340, g: 0.26, w: 'triangle', a: 0.002 });
+    nz(t, 0.05, 900, { g: 0.3, q: 2 });
+    tone(510 * p, t + 0.17, 0.1, { f2: 430, g: 0.12, w: 'triangle' });
+  },
+  kcall(t) {
+    [659, 880].forEach((f, i) => tone(f, t + i * 0.075, 0.14, { g: 0.16, w: 'triangle' }));
+  },
+  // both of you, at the same time, on purpose
+  kboth(t, p, o) {
+    strike(t, p, profile(o.w), 1, 0.8);
+    strike(t + 0.012, p * 1.5, { w: 0.2, l: 0.4, m: 'thin' }, 0, 0.4);
+    [523, 784, 1047].forEach((f, i) => tone(f, t + 0.03 + i * 0.02, 0.6, { g: 0.13 / (i + 1), w: 'triangle' }));
+  },
+}; // prettier-ignore
+// ---- along the coast
+const ROAD = {
+  // a letter, going out. And one arriving, all of it at once
+  posted(t, p) {
+    nz(t, 0.07, 3200 * p, { f2: 5200, g: 0.2, q: 0.8, a: 0.01 });
+    tone(290, t + 0.06, 0.05, { f2: 210, g: 0.26, w: 'triangle' });
+  },
+  delivered(t) {
+    tone(240, t, 0.12, { f2: 90, g: 0.6, a: 0.001 });
+    nz(t, 0.05, 1500, { f2: 600, g: 0.6, q: 0.8, a: 0.001 });
+    for (let i = 0; i < 7; i++) nz(t + 0.04 + i * 0.032, 0.05, rnd(2600, 5200), { g: 0.26, q: 0.7, a: 0.004 });
+  },
+  lettercut(t) {
+    nz(t, 0.09, 4200, { f2: 6400, g: 0.5, q: 0.9, a: 0.002 });
+    nz(t + 0.08, 0.05, 2400, { g: 0.3, q: 0.8 });
+  },
+  // where there was floor there is sea
+  sank(t) {
+    tone(190, t, 0.34, { f2: 58, g: 0.5 });
+    nz(t, 0.5, 1700, { f2: 320, g: 0.6, q: 0.7, a: 0.03 });
+    for (let i = 0; i < 5; i++) tone(rnd(260, 520), t + 0.2 + i * 0.07, 0.07, { f2: rnd(560, 900), g: 0.1 });
+  },
+  flow: (t) => (nz(t, 0.9, 420, { f2: 1500, g: 0.34, q: 0.8, a: 0.35 }), nz(t + 0.5, 0.6, 2600, { f2: 1100, g: 0.14, q: 0.6, a: 0.2 })),
+  // timber, all of it, thinking about it
+  groan(t) {
+    tone(92, t, 0.9, { f2: 128, g: 0.26, w: 'sawtooth', a: 0.25 });
+    tone(187, t + 0.05, 0.8, { f2: 251, g: 0.12, w: 'sawtooth', a: 0.3 });
+    nz(t + 0.2, 0.5, 420, { f2: 760, g: 0.24, q: 8, a: 0.2 });
+  },
+  gale: (t) => (nz(t, 1.0, 500, { f2: 1900, g: 0.42, q: 2.2, a: 0.4 }), nz(t + 0.1, 0.8, 2400, { f2: 3600, g: 0.1, q: 3, a: 0.4 })),
+  puffed: (t, p) => (tone(130 * p, t, 0.1, { f2: 260, g: 0.4 }), nz(t, 0.34, 900, { f2: 2700, g: 0.5, q: 0.9, a: 0.03 })),
+  splash(t) {
+    tone(230, t, 0.08, { f2: 90, g: 0.5, a: 0.001 });
+    nz(t, 0.42, 2600, { f2: 700, g: 0.7, q: 0.6, a: 0.004 });
+    for (let i = 0; i < 6; i++) tone(rnd(700, 1500), t + 0.16 + i * rnd(0.03, 0.06), 0.03, { f2: rnd(900, 1900), g: 0.06 });
+  },
+  // links, one after another. n: how many
+  chain(t, p, o) {
+    for (let i = 0; i < (o.n || 6); i++) {
+      const u = t + i * 0.036 + rnd(0, 0.01);
+      [1, 1.47].forEach((m) => tone(rnd(1050, 1400) * m * p, u, 0.07, { g: 0.12, w: 'triangle', a: 0.001 }));
+      nz(u, 0.014, 3600, { g: 0.2, a: 0.001 });
+    }
+    tone(160, t, 0.1, { f2: 90, g: 0.3 });
+  },
+  snap(t) {
+    nz(t, 0.03, 2600, { g: 1.0, q: 0.6, a: 0.001 });
+    tone(330, t, 0.3, { f2: 146, g: 0.3, w: 'sawtooth', a: 0.001 });
+    nz(t + 0.02, 0.2, 1400, { f2: 3800, g: 0.3, q: 2, a: 0.01 });
+  },
+  // an umbrella, the wrong way
+  inside(t) {
+    nz(t, 0.05, 1900, { f2: 3600, g: 0.6, q: 1, a: 0.002 });
+    tone(196, t + 0.03, 0.22, { f2: 392, g: 0.24, w: 'triangle' });
+    for (let i = 0; i < 4; i++) nz(t + 0.09 + i * 0.04, 0.03, rnd(2200, 3800), { g: 0.24, q: 1.4 });
+  },
+  // it has held its breath as long as it can
+  gasp: (t) => (nz(t, 0.26, 1100, { f2: 2700, g: 0.5, q: 2.6, a: 0.1 }), tone(470, t + 0.02, 0.2, { f2: 700, g: 0.08, a: 0.05 })),
+  shutup: (t, p) => (tone(260 * p, t, 0.07, { f2: 170, g: 0.6, w: 'triangle', a: 0.001 }), nz(t, 0.03, 1500, { g: 0.5, q: 1.4, a: 0.001 }), tone(130, t + 0.05, 0.08, { f2: 90, g: 0.4 })),
+  // your own noise, a moment later, from over there
+  aped: (t) => [0, 0.09].forEach((d, i) => tone(740 - i * 110, t + d, 0.12, { f2: 880 - i * 260, g: 0.16, w: 'triangle' })),
+  landfall(t) {
+    tone(120, t, 0.9, { f2: 36, g: 0.62 });
+    tone(340, t, 0.12, { f2: 140, g: 0.4, w: 'triangle', a: 0.001 });
+    nz(t, 0.9, 900, { f2: 180, g: 0.6, q: 0.6, a: 0.002 });
+    for (let i = 0; i < 7; i++) nz(t + 0.2 + i * 0.08, 0.06, rnd(400, 1600), { g: 0.2, q: 2 });
+  },
+  // four of them, in the right order, going like anything. n: how many strides
+  hooves(t, p, o) {
+    for (let j = 0; j < (o.n || 2); j++)
+      [0, 0.075, 0.15].forEach((d, i) => {
+        tone((300 - i * 30) * p, t + d + j * 0.27, 0.05, { f2: 130, g: 0.5, w: 'triangle', a: 0.001 });
+        nz(t + d + j * 0.27, 0.03, 900, { g: 0.34, q: 1.6, a: 0.001 });
+      });
+  },
+  // two fingers in the mouth, and somebody a mile away looks up. Well under the glint, so that nobody ever ducks because of it
+  whistling: (t) => (
+    tone(830, t, 0.12, { f2: 1320, g: 0.14, a: 0.02 }), tone(1320, t + 0.13, 0.26, { f2: 930, g: 0.14, a: 0.02 }), nz(t, 0.36, 1300, { g: 0.07, q: 6, a: 0.03 })
+  ),
+  bugle: (t) => [0, 0.09, 0.18, 0.3].forEach((d, i) => tone([392, 392, 523, 659][i], t + d, i === 3 ? 0.4 : 0.09, { g: 0.13, w: 'sawtooth', a: 0.008 })),
+  door(t) {
+    tone(150, t, 0.2, { f2: 58, g: 0.62, a: 0.001 });
+    tone(390, t, 0.07, { f2: 180, g: 0.6, w: 'triangle', a: 0.001 });
+    nz(t, 0.06, 1400, { f2: 500, g: 0.7, q: 0.8, a: 0.001 });
+    tone(1250, t + 0.07, 0.04, { g: 0.12, w: 'triangle' });
+  },
+  key: (t) => (nz(t, 0.02, 3400, { g: 0.3 }), tone(1180, t, 0.05, { g: 0.16, w: 'triangle' }), tone(880, t + 0.09, 0.05, { g: 0.16, w: 'triangle' }), [294, 440, 587].forEach((f, i) => tone(f, t + 0.2 + i * 0.05, 0.9, { g: 0.11, a: 0.02 }))),
+}; // prettier-ignore
 // the rare ones: one for each thing payoff.js and the people in the fight do
 const MORE = {
   // the blow that ends a room, or a master: one clean edge, and then nothing at all
@@ -525,7 +645,27 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
     turn: 3,
     tongue: 3.2,
     guest: 0.85,
+    kcut: 2.4,
+    khit: 2.3,
+    kparry: 1.5,
+    khop: 1.7,
+    kouch: 1.6,
+    posted: 1.8,
+    delivered: 2.0,
+    lettercut: 2.2,
+    chain: 1.7,
+    whistling: 1.8,
+    aped: 1.7,
+    gasp: 1.6,
+    flow: 1.7,
+    scratch: 1.6,
+    page: 1.8,
     fin: 1.3,
+    snap: 2.0,
+    gale: 1.8,
+    landfall: 0.85,
+    splash: 1.3,
+    shutup: 0.9,
   };
 const CAP = 14;
 const HOT = { parry: 0.12, hurt: 0.14, break: 0.2, heavy: 0.05, near: 0.3, bite: 0.08, hit: 0.015 };
@@ -870,7 +1010,7 @@ const FXS = {
     [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.5, { g: 0.13, w: 'triangle' }));
   },
 };
-Object.assign(FXS, MORE, TALE);
+Object.assign(FXS, MORE, TALE, KID, ROAD);
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
   if (k in HOT) spike = Math.min(0.5, spike + HOT[k]);
