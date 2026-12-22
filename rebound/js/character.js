@@ -13,7 +13,8 @@ const PAL = {
   hoodie: new THREE.Color(0xf29d2a), hoodieDark: new THREE.Color(0xc76d1a), shorts: new THREE.Color(0x2e7d8c),
   sock: new THREE.Color(0xf4f1ea), sockStripe: new THREE.Color(0xe0404a), earIn: new THREE.Color(0xff8fa3),
 };
-export const HOODIES = [0xf29d2a, 0x3ad1a0, 0xe0404a, 0x4a7df2, 0xf2e13a, 0x1d1b22, 0xd9a520]; // last: gold, from City Goals
+const NAME_AT = { bone: 'chest', r: 0.208, y: 0.0, z: 0.0 }; // the knitted name, front and back
+export const HOODIES = [0xf29d2a, 0x3ad1a0, 0xe0404a, 0x4a7df2, 0xf2e13a, 0x1d1b22, 0xd9a520, 0xff4fa3]; // [6] gold, from City Goals; [7] Nana's, with his name on, from the ending
 
 // ---------- skinned tube generator ----------
 function skinnedTube({ pts, bones, radius, color, radial = 12, perUnit = 40, ref = new THREE.Vector3(0, 0, 1), blend = 0.06, capA = 1, capB = 1 }) {
@@ -824,6 +825,11 @@ export class Kip {
     if (this.crown) this.crown.visible = !!on;
   }
   setHoodie(hex) {
+    if (hex === HOODIES[7] || this.nameTag) { // KIP, in big knitted letters across his back
+      if (!this.nameTag) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); x.font = '900 108px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = '#1a1220'; x.strokeText('KIP', 128, 68); x.fillStyle = '#fff3dc'; x.fillText('KIP', 128, 68); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(200,140,120,.55)'; x.lineWidth = 3; for (let i = -128; i < 256; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 128); x.stroke(); }
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4 }); this.nameTag = new THREE.Group(); for (const a of [0, Math.PI]) this.nameTag.add(new THREE.Mesh(new THREE.CylinderGeometry(NAME_AT.r * 0.93, NAME_AT.r * 1.04, 0.17, 14, 1, true, a - 0.78, 1.56), mat)); this.nameTag.scale.z = 0.9; this.nameTag.position.set(0, NAME_AT.y, NAME_AT.z); this.bones[NAME_AT.bone].add(this.nameTag); }
+      this.nameTag.visible = hex === HOODIES[7];
+    }
     const old = this.hoodieColor.clone();
     this.hoodieColor.set(hex);
     for (const m of this.skinned) {

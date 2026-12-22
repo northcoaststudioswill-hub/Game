@@ -31,11 +31,17 @@ export const SCENES = {
   flats: { ...base, horB: C(0xd8b494), zen: C(0x5a7a94), mid: C(0xe0a868), hor: C(0xffd48a, 1.1), low: C(0xd89a5a), sunC: C(0xffd890, 1.1), sunD: D(0.56, 0.46, -0.52), sun: C(0xffdca0), sunI: 3.3, hemiSky: C(0xfff0d0), hemiGround: C(0xa06a50), hemi: 1.6, shadow: C(0x7a5a8c), bounce: C(0xffb060, 0.6),
     near: 50, far: 400, haze: 0.26, cover: 0.42, cloudLit: C(0xffeec8, 1.1), cloudDark: C(0xd89a78), rim: C(0xffe0a0), cloudSh: 0.2 },
 };
+// the Ironworks under a furnace sky
+SCENES.works = { ...base, horB: C(0x8a5a78), zen: C(0x2c2248), mid: C(0x8a4a62), hor: C(0xff9a50, 1.15), low: C(0x8a5048), sunC: C(0xff7a28, 1.2), sunD: D(-0.5, 0.4, 0.62), sun: C(0xffc890), sunI: 3.0, hemiSky: C(0xe0c8dc), hemiGround: C(0x906070), hemi: 1.95, shadow: C(0x4a4a90), bounce: C(0xff7a38, 0.7), near: 60, far: 380, haze: 0.26, cover: 0.66, cloudLit: C(0xff9a68, 1.1), cloudDark: C(0x4a3050), rim: C(0xffa060), cloudSh: 0.3 };
+// THE MORNING AFTER: what the ending gives back. Clear air, blue shadows, wide sky, everywhere (Pause → Style picks it)
+const dawnBase = { horB: C(0xe6eefa), zen: C(0x2f7fdc), mid: C(0x8fcaf4), hor: C(0xffe6be, 1.12), low: C(0xd8d4d0), sunC: C(0xfff0c8, 0.9), shadow: C(0x6a7cd0), bounce: C(0xffd8a8, 0.6), hemiSky: C(0xe2f0ff), hemiGround: C(0xb89a8a), hemi: 1.9, sun: C(0xfff0d4), sunI: 3.4, rim: C(0xfff0d0), near: 100, far: 520, haze: 0.12, cover: 0.44, cloudLit: C(0xffffff, 1.24), cloudDark: C(0xb6c6ea), cloudSh: 0.3 };
+export const DAWN = Object.fromEntries(Object.entries(SCENES).map(([k, s]) => [k, { ...s, ...dawnBase, sunD: s.sunD, wet: s.wet * 0.6 }]));
+Object.assign(DAWN.canyon, { hor: C(0xffd8c0, 1.12), mid: C(0x9ab8f0) }); Object.assign(DAWN.flats, { zen: C(0x4a96d8), mid: C(0xb8dcec) }); Object.assign(DAWN.works, { near: 80, far: 440, bounce: C(0xffb070, 0.7), cover: 0.5 }); Object.assign(DAWN.hill, { mid: C(0xb8d2fa), hor: C(0xffdccc, 1.1) });
 const nightBase = { horB: C(0x3e3878), zen: C(0x0b0f34), mid: C(0x23255e), hor: C(0x7a4a86, 0.75), low: C(0x2c2348), sunC: C(0x6a7ad8, 0.35), sunD: D(0.45, 0.55, -0.6), shadow: C(0x3a3a80), bounce: C(0x8a5aa8, 0.3),
   hemiSky: C(0x9aa4e4), hemiGround: C(0x5a4478), hemi: 1.25, sun: C(0xb4c4ff), sunI: 1.15, fill: C(0x8a70b0), fillI: 0.25, rim: C(0xb0b8ff), exposure: 1.12, near: 45, far: 300, haze: 0.34, max: 0.94,
   cloudSh: 0.25, macro: 0.3, cover: 0.42, cloudLit: C(0x5a62a8, 0.8), cloudDark: C(0x1c1c48), star: 1, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, mall: 55 };
 // each district keeps a little of itself after dark
-const NIGHT = Object.fromEntries(Object.entries({ city: {}, pier: { hor: C(0x2f7a90, 0.7), mid: C(0x1a3a6a) }, canyon: { hor: C(0x9a5a50, 0.6) }, hill: { hor: C(0x8a6aa8, 0.7) }, yard: { hor: C(0xa8502c, 0.6) }, flats: { hor: C(0xa87a40, 0.55) } }).map(([k, o]) => [k, { ...nightBase, wet: SCENES[k].wet, ...o }]));
+const NIGHT = Object.fromEntries(Object.entries({ city: {}, pier: { hor: C(0x2f7a90, 0.7), mid: C(0x1a3a6a) }, canyon: { hor: C(0x9a5a50, 0.6) }, hill: { hor: C(0x8a6aa8, 0.7) }, yard: { hor: C(0xa8502c, 0.6) }, flats: { hor: C(0xa87a40, 0.55) }, works: { hor: C(0xc8501c, 0.8), mid: C(0x4a1f3a), bounce: C(0xff6a28, 0.5) } }).map(([k, o]) => [k, { ...nightBase, wet: SCENES[k].wet, ...o }]));
 
 // out = a blended toward b by k, field by field
 function mix(out, a, b, k) {
@@ -114,7 +120,7 @@ export class TimeOfDay {
     this.g = game; this.L = lights; this.W = world;
     this.k = 0; this.target = 0; this.speed = 0.25; // night amount 0..1 and how fast it moves (per second)
     this.mode = 'dusk'; this.drain = 0; this.flick = 0; this.flickT = 0;
-    this.place = 'city'; this.now = mix({}, SCENES.city, SCENES.city, 0); this.nowN = mix({}, NIGHT.city, NIGHT.city, 0); this.out = {}; this.move = 1; // which district's sky is up
+    this.dawn = false; this.table = SCENES; this.place = 'city'; this.now = mix({}, SCENES.city, SCENES.city, 0); this.nowN = mix({}, NIGHT.city, NIGHT.city, 0); this.out = {}; this.move = 1; // which district's sky is up
     this.farDay = world.far[0].map; this.farNight = TX.get('farwinNight');
     this.farTint = world.far.map((m) => m.color.clone());
     this.apply();
@@ -122,7 +128,8 @@ export class TimeOfDay {
   get unlocked() { return !!this.g.boss?.s.beaten; }
   // pick a mode; instant on load, eased otherwise
   set(mode, instant = false) {
-    if (mode === 'night' && !this.unlocked) mode = 'dusk';
+    if (mode === 'night' && !this.unlocked) mode = 'dusk'; if (mode === 'dawn' && !this.dawn) mode = 'dusk';
+    const T = mode === 'dawn' ? DAWN : mode === 'dusk' ? SCENES : this.table; if (T !== this.table) { this.table = T; this.from = mix({}, this.now, this.now, 0); this.fromN = mix({}, this.nowN, this.nowN, 0); this.move = 0; if (instant) { this.move = 1; mix(this.now, T[this.place], T[this.place], 0); } }
     this.mode = mode; this.target = mode === 'night' ? 1 : 0;
     if (instant) { this.k = this.target; this.apply(); }
   }
@@ -134,11 +141,11 @@ export class TimeOfDay {
   goto(id, blend) {
     if (!SCENES[id] || id === this.place) return;
     this.place = id; this.from = mix({}, this.now, this.now, 0); this.fromN = mix({}, this.nowN, this.nowN, 0); this.move = blend ? 0 : 1;
-    if (!blend) { mix(this.now, SCENES[id], SCENES[id], 0); mix(this.nowN, NIGHT[id], NIGHT[id], 0); }
+    if (!blend) { mix(this.now, this.table[id], this.table[id], 0); mix(this.nowN, NIGHT[id], NIGHT[id], 0); }
   }
   update(dt) {
-    const D = this.g.districts?.current; if (D) { const lx = Math.abs(this.g.player.pos.x - D.ox); this.goto(D.id, lx > 116 && lx < 160 && !!this.g.camera && this.g.state === 'play'); }
-    if (this.move < 1) { this.move = Math.min(1, this.move + dt / 1.6); const k = this.move * this.move * (3 - 2 * this.move); mix(this.now, this.from, SCENES[this.place], k); mix(this.nowN, this.fromN, NIGHT[this.place], k); }
+    const cam = this.g.credits, D = cam ? this.g.districts?.at(this.g.camera.position.x) : this.g.districts?.current; if (D) { const lx = Math.abs(this.g.player.pos.x - D.ox); this.goto(D.id, !cam && lx > 116 && lx < 160 && !!this.g.camera && this.g.state === 'play'); }
+    if (this.move < 1) { this.move = Math.min(1, this.move + dt / 1.6); const k = this.move * this.move * (3 - 2 * this.move); mix(this.now, this.from, this.table[this.place], k); mix(this.nowN, this.fromN, NIGHT[this.place], k); }
     LOOK.lkMisc.value.x += dt; // clouds, their shadows and ripples move
     if (this.k !== this.target) { const d = this.target - this.k, st = this.speed * dt; this.k = Math.abs(d) <= st ? this.target : this.k + Math.sign(d) * st; if (this.k === this.target) this.speed = 0.25; }
     // Grimlamp drinking the power: the lamps sag to a dim glow, with a stutter every few seconds

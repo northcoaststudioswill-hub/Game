@@ -46,7 +46,9 @@ export class Missions {
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
+    { const a3 = this.g.act3?.objective(); if (a3) return a3; } // the story comes first
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
+    { const a3 = this.g.act3?.objective(); if (a3) return a3; }
     { const cr = this.g.crown?.objective(); if (cr) return cr; }
     const ss = this.g.sessions;
     if (ss) {
@@ -85,6 +87,7 @@ export class Missions {
   talk(id) {
     const s = this.s, g = this.g;
     if (g.firstday?.talk(id)) return;
+    if (g.act3?.talk(id)) return;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
     if (g.deliveries?.talk(id)) return;
@@ -155,7 +158,7 @@ export class Missions {
     }
     const s = this.s;
     // act cards: each act's title shows once, when the story reaches it (an old save sees only its current act)
-    const act = s.giltMet ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
+    const act = this.g.act3?.s.step ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
     if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !c && !g.opening.line && !(g.opening.callT > 0)) {
       (this._actWait = (this._actWait || 0) + dt) > 1.2 && (this._actWait = 0, s.act = act, g.cine.act(act), g.save());
     }

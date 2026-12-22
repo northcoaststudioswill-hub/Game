@@ -9,6 +9,7 @@ import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { carGeos, carMats, wheelGeos } from './detail.js';
 import { ARENA } from './boss.js';
+import { bakeGroup } from './builder.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
@@ -96,6 +97,15 @@ export function limoModel() {
   const lamp = M(new THREE.SphereGeometry(0.06, 10, 8), hdr(0xffe080, 2.4), 0, 1.22, 2.9); lamp.castShadow = false; g.add(lamp);
   return { g, wheels };
 }
+
+// the cage: gold bars, for a ball
+export function cageMesh(r = 0.8, h = 1.5) {
+  const g = new THREE.Group(), gold = toon(0xffc93a), dark = toon(0xa06a14);
+  for (const y of [0, h]) g.add(M(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.12, 20), gold, 0, y, 0));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; g.add(M(new THREE.CylinderGeometry(0.035, 0.035, h, 6), dark, Math.cos(a) * r, h / 2, Math.sin(a) * r)); }
+  g.add(M(new THREE.TorusGeometry(0.16, 0.05, 8, 16), gold, 0, h + 0.2, 0)); bakeGroup(g); return g;
+}
+
 
 // a small gold card or plate Kip holds up to read
 function readable(w, h, lines) {

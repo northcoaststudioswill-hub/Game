@@ -49,6 +49,9 @@ export const LOOK = {
   lkShadow: { value: C(0x5a3f8a) }, lkBounce: { value: C(0xff9a70, 0.3) },
   lkMisc: { value: new THREE.Vector4(0, 1, 0.34, 0.3) },     // time, wetness, cloud shadow, macro colour drift
   lkNoise: { value: noiseTexture() },
+  // THE GILDING (js/gilding.js): up to four districts under gold paint. lkGz: each one's rectangle (x0, x1, z0, z1).
+  // lkGw: where its colour is flooding back from (x, z), how far the flood has got, and how much gold is left (0..1)
+  lkGon: { value: 0 }, lkGz: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, lkGw: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 };
 export const attachLook = (sh) => { for (const k in LOOK) sh.uniforms[k] = LOOK[k]; };
 
@@ -90,6 +93,21 @@ K.fog_pars_fragment = `#ifdef USE_FOG
     varying float vLkTip;
   #endif
   ${SKY_GLSL}
+  uniform float lkGon; uniform vec4 lkGz[4]; uniform vec4 lkGw[4];
+  // gold paint: the picture's light and dark kept, its colours gone. It wears through in patches as it's skated off
+  vec3 lkGild(vec3 col){
+    vec3 p = cameraPosition + vLkRel;
+    for (int i = 0; i < 4; i++) {
+      vec4 w = lkGw[i], r = lkGz[i]; if (w.w <= 0.001 || p.x < r.x || p.x > r.y || p.z < r.z || p.z > r.w) continue;
+      vec4 n = texture2D(lkNoise, p.xz * 0.027 + p.y * vec2(0.041, 0.023));
+      float m = smoothstep(w.z, w.z + 1.4, distance(p.xz, w.xy) + (n.g - 0.5) * 9.0) * (1.0 - smoothstep(w.w * 1.06 - 0.03, w.w * 1.06 + 0.01, n.r));
+      // polished gold: brown-red in the shade, true orange-yellow in the light, white-hot on the highlights
+      float l = dot(col, vec3(0.32, 0.53, 0.15)); vec3 g = mix(vec3(0.17, 0.045, 0.012), vec3(0.86, 0.33, 0.035), smoothstep(0.0, 0.34, l)); g = mix(g, vec3(1.42, 0.80, 0.13), smoothstep(0.22, 0.72, l)); g = mix(g, vec3(1.9, 1.5, 0.75), smoothstep(0.7, 1.3, l));
+      g += vec3(0.22, 0.16, 0.05) * smoothstep(0.62, 0.70, fract(p.x * 0.035 + p.z * 0.05 + p.y * 0.06 - lkMisc.x * 0.09)) * smoothstep(0.86, 0.72, fract(p.x * 0.035 + p.z * 0.05 + p.y * 0.06 - lkMisc.x * 0.09)); // a slow sheen
+      return mix(col, g, m) + vec3(1.5, 1.1, 0.45) * m * (1.0 - m) * 2.2;
+    }
+    return col;
+  }
   vec3 lkAir(vec3 col){
     float d = length(vLkRel); vec3 dir = vLkRel / max(d, 1e-3); float wy = cameraPosition.y + vLkRel.y;
     float f = smoothstep(lkFog.x, lkFog.y, d); f = f * (2.0 - f);
@@ -120,6 +138,9 @@ must('opaque_fragment', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
     outgoingLight = mix( outgoingLight, sk, pud * fr );
   }
 }
+#endif
+#if defined( USE_FOG ) && !defined( LK_KEEP )
+  if ( lkGon > 0.5 ) outgoingLight = lkGild( outgoingLight );
 #endif
 #ifdef USE_FOG
   outgoingLight = lkAir( outgoingLight );

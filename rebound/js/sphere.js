@@ -257,6 +257,9 @@ export class Moxie {
   }
 
   update(dt, player, camera) {
+    // taken (Act 3): there's no Moxie. The mended board uses her board shape, in plain wood and with no face
+    if (this.away && this.state !== 'ridden') { this.group.visible = false; this.pos.set(0, -400, 0); this.vel.set(0, 0, 0); return; }
+    if (this.away || this._wasAway) { this.group.visible = true; this.face.visible = !this.away; this._wasAway = this.away; }
     const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0, crystal: this.form === 'crystal' ? 1 : 0 };
     for (const k in this.formT) this.formT[k] = damp(this.formT[k], target[k], 14, dt);
     const tb = this.formT.board, th = this.formT.heavy, tr = this.formT.rubber;
@@ -267,7 +270,7 @@ export class Moxie {
     // glass: see-through, no ink outline (it would show through), a cold glint that drifts over it
     this.mat.opacity = 1 - tc * 0.45; this.ol.visible = tc < 0.5; this.mat.depthWrite = tc < 0.5;
     const P = this.props;
-    const want = new THREE.Color(P.color);
+    const want = new THREE.Color(this.away ? 0xb98a55 : P.color);
     if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
     this.mat.color.lerp(want, 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
@@ -306,7 +309,7 @@ export class Moxie {
     this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
-    if (player) look.copy(this.state === 'ridden' ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    if (player) look.copy(this.state === 'ridden' || (player.g?.cine?.on && camera.position.distanceTo(this.group.position) < 2.6) /* her close-up */ ? camera.position : player.pos).sub(this.pos); look.y = 0;
     const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
     const r = this.radius * sc;
     this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');

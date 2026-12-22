@@ -774,3 +774,31 @@ nav button:hover, nav button:focus-visible { transform: translate(6px, -2px) ske
 body.portrait #menu.on::before { -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent 48%); mask-image: linear-gradient(0deg, #000 10%, transparent 48%); }
 body.portrait #menu.on { background: linear-gradient(0deg, rgba(38,16,74,.92) 0%, rgba(48,20,88,.72) 38%, transparent 62%, rgba(38,16,74,.5) 100%); }
 @media (prefers-reduced-motion: reduce) { #comboList span.new, #comboScore i.up, #hype.full i { animation: none; } }
+
+
+/* ====================================================================== ACT 3 */
+#gildBar { position: absolute; left: 50%; top: 62px; transform: translateX(-50%) skewX(-7deg) translateY(-8px); opacity: 0; transition: opacity .25s, transform .25s; width: min(300px, 60vw); text-align: center; font: 13px var(--head); color: #ffe9b0; text-shadow: 2px 2px 0 var(--ink); pointer-events: none; }
+#gildBar.on { opacity: 1; transform: translateX(-50%) skewX(-7deg); } body.chal-on #gildBar, body.cine #gildBar { opacity: 0; }
+#gildBar div { height: 14px; margin-top: 3px; border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; background: linear-gradient(180deg, #ffd96a, #b57c0c); box-shadow: 3px 3px 0 rgba(26,18,32,.5); }
+#gildBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff4fa3, #ff7a2f, #ffd23f, #3ff2d6, #6a7df2); transition: width .35s cubic-bezier(.2,1.6,.4,1); }
+body.portrait #gildBar { top: 92px; }
+#choice { position: fixed; inset: 0; z-index: 26; display: none; place-content: center; justify-items: center; gap: 22px; background: rgba(26,14,6,.55); text-align: center; }
+#choice.on { display: grid; } #choice p { margin: 0; font: 700 20px var(--body); color: #ffe9b0; text-shadow: 2px 2px 0 var(--ink); }
+#choice div { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; } #choice button { width: min(300px, 82vw); padding: 20px 18px; border: 5px solid var(--ink); border-radius: 16px; background: var(--cream); color: var(--ink); transform: skewX(-5deg); box-shadow: 5px 5px 0 var(--ink); transition: transform .12s; }
+#choice button b { display: block; font: 30px var(--head); } #choice button small { font: 600 14px var(--body); } #choice button:first-child { background: linear-gradient(180deg, #ffe28a, #f2b52a); }
+#choice button.sel { transform: skewX(-5deg) scale(1.07); outline: 5px solid var(--cyan); outline-offset: 3px; }
+#fakeEnd { position: fixed; inset: 0; z-index: 60; background: #0d0903; color: #ffd96a; display: grid; place-content: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity .6s; font: 600 20px Georgia, serif; }
+#fakeEnd.on { opacity: 1; } #fakeEnd p { margin: 8px; opacity: 0; } #fakeEnd h1 { font: 400 clamp(48px, 9vw, 100px) Georgia, serif; letter-spacing: .12em; margin: 26px 0; opacity: 0; } #fakeEnd small { opacity: 0; font-size: 14px; }
+#fakeEnd.on p, #fakeEnd.on h1, #fakeEnd.on small { animation: feIn .7s forwards; } #fakeEnd.on p:nth-child(1) { animation-delay: .5s; } #fakeEnd.on p:nth-child(2) { animation-delay: 1.5s; } #fakeEnd.on p:nth-child(3) { animation-delay: 2.7s; } #fakeEnd.on h1 { animation-delay: 3.7s; } #fakeEnd.on small { animation-delay: 5s; }
+@keyframes feIn { to { opacity: 1; } } #fakeEnd.chew { animation: chew .22s steps(2) infinite; transition: opacity .3s; clip-path: polygon(0 0, 100% 0, 100% 30%, 84% 38%, 96% 47%, 80% 55%, 100% 64%, 100% 100%, 0 100%, 0 70%, 14% 60%, 3% 50%, 17% 42%, 0 34%); } @keyframes chew { 50% { transform: translate(7px, -5px) rotate(.8deg) scale(.97); } }
+#credits { position: fixed; inset: 0; z-index: 30; display: none; overflow: hidden; background: linear-gradient(90deg, rgba(20,12,44,.84), rgba(20,12,44,.5) 38%, transparent 62%); } #credits.on { display: block; }
+#credits::before { content: ''; position: absolute; inset: 0; background: #0b0812; opacity: var(--cut, 0); pointer-events: none; }
+#credits .roll { position: absolute; left: 6vw; top: 0; width: min(520px, 86vw); color: var(--cream); will-change: transform; text-shadow: 0 2px 8px rgba(10,4,24,.8); }
+#credits h1 { font: clamp(38px, 6vw, 70px)/1 var(--head); color: var(--cyan); margin: 0; text-shadow: 5px 5px 0 var(--ink); } #credits h2 { font: clamp(20px, 3vw, 32px) var(--head); color: var(--pink); margin: 8px 0; text-shadow: 3px 3px 0 var(--ink); } #credits h3 { font: 17px var(--head); color: var(--yellow); margin: 0 0 12px; letter-spacing: 1px; }
+#credits .c { margin: 0 0 11px; font-size: 20px; } #credits .c span { display: block; font-size: 15px; opacity: .8; } #credits .t { font-size: 17px; font-weight: 600; max-width: 26em; }
+#credits .nt { font: 700 19px var(--body); color: var(--yellow); } #credits .n { font: italic 600 21px 'Comic Sans MS', 'Segoe Print', cursive; margin: 9px 0; } #credits .n s { opacity: .7; text-decoration-thickness: 3px; text-decoration-color: var(--pink); } #credits .n.new { font-size: 30px; color: #fff; }
+#credits button { position: absolute; right: 24px; bottom: 20px; padding: 10px 20px; min-height: 44px; font: 900 15px var(--body); border: 3px solid var(--ink); border-radius: 10px; background: var(--cream); color: var(--ink); opacity: .75; } #credits.holding button { background: var(--yellow); opacity: 1; }
+body.rolling #hud, body.rolling #touch, body.rolling #dialog { display: none !important; }
+body.portrait #credits { background: linear-gradient(0deg, rgba(20,12,44,.8), rgba(20,12,44,.35)); }
+.sw.skysw[data-s="dawn"] { --c: #8fd0ff; }
+@media (prefers-reduced-motion: reduce) { #fakeEnd.chew { animation: none; } }

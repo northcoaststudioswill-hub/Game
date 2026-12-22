@@ -1,0 +1,23 @@
+// Act 3's Gilding: gold comes in, every kind of thing can be knocked off, a district comes back, saves keep it.
+return (async()=>{
+const g=game,A=g.act3,G=g.gilding,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); A._qa=true;
+Object.assign(g.missions.s,{intro:1,moe:'done',tower:'done',galleria:'done',cal:'done',giltCard:true,giltMet:true,act:3,playgroundHint:2}); g.boss.s.beaten=true; g.lux.s.got=true; g.boss.reset(); g.opening.cine=false; g.opening.line=false; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{board:true,rubber:true,heavy:true,sticky:true,crystal:true});
+const talkOut=()=>{ let k=0; while((g.dlg||A.fading)&&k++<600){ if(g.dlg) g.advanceDialog(); T.frame(); } T.frame(); };
+T.place(-90,.05,8,0); T.run(.5); ok(/plaza/.test(g.missions.objective().text),'after Gilt: '+g.missions.objective().text);
+T.place(-14,.05,6,0); T.run(1.6); ok(g.cine.on,'the gold comes in'); talkOut(); ok(A.s.step==='gilded'&&G.s.on,'gilded'); T.run(.5);
+const n=(z,k)=>G.items.filter(i=>i.zone.id===z&&i.kind===k&&!i.off).length; out.push('plaza '+n('plaza','stopper')+' stoppers, '+n('plaza','sign')+' signs, '+n('plaza','polisher')+' polishers; '+G.guards.length+' guards');
+ok(g.audio.track==='gilded'||g.districtTrack()==='gilded','lift music plays');
+const pts=()=>G.s.pts.plaza||0;
+const sg=G.items.find(i=>i.zone.id==='plaza'&&i.kind==='sign'); let c=sg.m.position; let p0=pts(); T.place(c.x,c.y+.05,c.z-4,0,'board',[0,0,9]); T.run(.7,{ly:-1}); ok(pts()>p0,'a sign goes down under the board ('+p0+'→'+pts()+')');
+const po=G.items.find(i=>i.zone.id==='plaza'&&i.kind==='polisher'); p0=pts(); c=po.m.position; T.place(c.x,c.y+3.2,c.z,0); T.run(.9); ok(pts()>p0,'a Polisher splats from above ('+p0+'→'+pts()+')');
+let ground=0; for(const st of G.items.filter(i=>i.zone.id==='plaza'&&i.kind==='stopper')){ if(G.s.done.plaza||ground>2) break; const r=st.rail,q=pts(),s0=st.s-2.5; if(!r.enabled||s0<0.4) continue; const a=r.pointAt(s0,P.pos.clone()),b=r.pointAt(s0+.5,P.pos.clone()),d=b.clone().sub(a).normalize(); T.place(a.x,a.y+.45,a.z,Math.atan2(d.x,d.z),'board',[d.x*8,-1,d.z*8]); T.run(.7); if(pts()>q) ground++; }
+out.push('ground '+ground+' stoppers off by riding the rails');
+ok(ground>0,'stoppers come off under a grind'); p0=pts(); G.onBank(4000); ok(pts()>p0||G.s.done.plaza,'a banked combo counts');
+for(const z of ['plaza','park']){ const Z=G.left.find(q=>q.id===z); if(Z){ T.place(Z.at[0],Z.y+.05,Z.at[1],0); G.score(Z,40); T.run(3.2); } ok(G.s.done[z],z+' is back'); }
+const s=JSON.parse(JSON.stringify(G.serialize())); G.load(s); ok(G.freed===2&&G.group.visible,'saved and loaded: two back, two to go');
+T.run(4.5); ok(g.cine.on,'halfway: the limo'); let k=0; while(!A.choosing&&k++<900){ if(g.dlg) g.advanceDialog(); T.frame(); } ok(!!A.choosing,'sign or walk away'); T.run(.5); T.run(.2,{lx:-1}); ok(A.choosing.i===0,'left picks SIGN'); T.set('A',true); T.frame(); T.set('A',false); T.frame(); ok(!!g.credits&&A.ending,'signed: THE END (it isn\'t)'); T.run(9.5); ok(!g.credits,'Moxie eats it'); k=0; while((g.dlg||g.cine.on)&&k++<900){ g.advanceDialog(); T.frame(); } T.run(.2); ok(A.s.offer==='signed'&&!P.locked&&!g.talking,'and it carries on');
+for(const z of ['canal','docks']){ const Z=G.left.find(q=>q.id===z); T.place(Z.at[0],Z.y+.05,Z.at[1],0); G.score(Z,40); T.run(3.2); }
+ok(A.s.step==='crown'&&/Crown/.test(g.missions.objective().text),'all four: '+g.missions.objective().text); ok(g.crown.open,'the Crown is open to him'); g.crown.s.wins=1; T.place(-9,.05,6,0); T.run(1.2); ok(g.cine.on,'the ceremony'); talkOut(); T.run(.2); ok(A.s.step==='chase'&&A.solo&&!!A.chase,'she\'s taken; the chase');
+return out.join('\n');
+})()

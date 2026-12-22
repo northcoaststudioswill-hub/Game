@@ -7,7 +7,7 @@ const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const fr=(n=1)=>{ for(let i=0;i<n;i++) T.frame(); };
 g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 const obj=()=>M.objective().text;
-const actOf=()=>s.giltMet?3:s.galleria==='done'?2:s.intro===1&&s.moe!=='unseen'?1:0;
+const actOf=()=>g.act3.s.step?3:s.galleria==='done'?2:s.intro===1&&s.moe!=='unseen'?1:0;
 const step=(name, set, re, act)=>{ set(); fr(100); if(g.dlg) g.endDialog(); const t=obj();
   ok(re.test(t) && actOf()===act && s.act===act, `${name}: "${t}" (act ${s.act})`); };
 s.intro=1; s.act=0; s.moe='unseen'; s.tower='locked'; s.galleria='locked'; s.giltCard=false; s.giltMet=false; g.lux.s.got=false; g.boss.s.beaten=false; g.boss.s.met=false;
@@ -22,10 +22,11 @@ ok(/TWO/.test(document.getElementById('actCard').textContent), 'the Act Two card
 step('Grimlamp', ()=>{ g.lux.s.got=true; }, /draining the lights/, 2);
 ok(!/Optional/.test(obj()), 'Grimlamp is the main path, not optional');
 step('Grimlamp met', ()=>{ g.boss.s.met=true; }, /Beat Grimlamp/, 2);
-step('after Gilt', ()=>{ g.boss.s.beaten=true; s.giltMet=true; }, /Canal|Optional|Crown|beat/i, 3);
+step('after Gilt', ()=>{ g.boss.s.beaten=true; s.giltMet=true; T.place(-90,.05,8,0); }, /plaza/i, 2);
+step('the Gilding', ()=>{ g.act3.s.step='gilded'; g.gilding.begin(true); }, /gold|Win back|district|Skate/i, 3);
 ok(/THREE/.test(document.getElementById('actCard').textContent), 'the Act Three card shows');
 const a=s.act; fr(200); ok(s.act===a, 'no act card repeats');
 // an old save in the middle of Act 2 sees one card, for Act 2 only
-s.act=undefined; s.giltMet=false; fr(100); ok(s.act===2, `an old save mid-story sees its current act only (${s.act})`);
+s.act=undefined; s.giltMet=false; g.act3.s.step=''; fr(100); ok(s.act===2, `an old save mid-story sees its current act only (${s.act})`);
 return out.join('\n');
 })()

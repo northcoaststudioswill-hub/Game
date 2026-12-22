@@ -1,0 +1,30 @@
+// Act 3's chase, played on the pad: Kip alone, no board: up the drainpipe, over four roofs, down to the road, in time.
+return (async()=>{
+const g=game,A=g.act3,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); A._qa=true;
+Object.assign(g.missions.s,{intro:1,moe:'done',tower:'done',galleria:'done',giltCard:true,giltMet:true,act:3,playgroundHint:2}); g.boss.s.beaten=true; g.lux.s.got=true; g.boss.reset(); g.opening.cine=false; g.opening.line=false; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{board:true,rubber:true,heavy:true,sticky:true,crystal:true}); g.crown.s.wins=1;
+A.takeMoxie(); A.go('chase'); T.place(-5.6,.05,8.6,Math.PI); T.run(.6);
+ok(!!A.chase,'the chase starts'); ok(!P.unlocked.board&&g.moxie.away&&!g.gilt.limo.g.visible===false,'no board, no Moxie, and the limo is on the road');
+T.set('DOWN',false); const press=(b)=>{ T.set(b,true); T.frame(); T.set(b,false); T.frame(); };
+for (const b of ['X','Y','RB','LB']) press(b); T.run(.3); ok(P.mode==='foot','no button gets him on a board');
+if(g.dlg) g.endDialog();
+T.place(-5.6,.05,8.6,Math.PI); const log=[]; let f=0, hold=0, air=0, last=-1;
+const steer=(x,z,run=1)=>{ const w=Math.atan2(x-P.pos.x,z-P.pos.z); g.camRig.yaw=w; return {lx:0,ly:-run}; };
+const way={0:[[-5.6,-20],[-26.4,-28],[-26.4,-36]]}; let wi=0; const GO={y:0,col:null,normal:P.pos.clone()};
+while(A.chase && f<60*70){ f++; const i=A.chase.i, R=[[-26.4,1.2,-34.6],[-31,10.4,-43],[-12,7.9,-43],[12,9.4,-43],[44,8.4,-43],[57,1.2,-56]][i]; let st;
+  if(i!==last){ log.push(P.pos.toArray().map(v=>v.toFixed(0))+' '+i+'@'+(f/60).toFixed(1)); last=i; }
+  if(i===0){ const W=way[0][wi]; st=steer(W[0],W[1]); if(Math.hypot(P.pos.x-W[0],P.pos.z-W[1])<2&&wi<2) wi++; }
+  else if(i===1){ st= P.pos.y<9 ? steer(-26.4,-40) : steer(R[0],R[2]); }
+  else st=steer(R[0],R[2]);
+  // jump at a roof edge, or off the ground when stuck against something
+  if(P.grounded&&hold<=0&&P.speedH>5&&i>=2){ const nx=P.pos.x+Math.sin(g.camRig.yaw)*1.0,nz=P.pos.z+Math.cos(g.camRig.yaw)*1.0; const gy=g.world.ground(nx,nz,P.pos.y+.6,GO).y; if(gy<P.pos.y-1.2){ T.set('A',true); hold=22; } }
+  else if(P.grounded&&P.speedH<1.2&&f%40===0&&P.state==='ground'){ T.set('A',true); hold=20; }
+  if(hold>0&&--hold===0) T.set('A',false); if(P.state==='air'&&P.vel.y<0&&!hold&&air===0&&i>=2){ air=1; T.set('A',true); hold=14; } if(P.grounded) air=0;
+  T.frame(st); }
+T.set('A',false); out.push('log '+log.join(' ')+' ended at '+(f/60).toFixed(1)+'s, step '+A.s.step+' pos '+P.pos.toArray().map(v=>v.toFixed(1))+' '+P.state);
+ok(!A.chase&&f<60*70,'every ring reached inside the time'); let k=0; while(g.dlg&&k++<400){ g.advanceDialog(); T.frame(); } T.frame();
+ok(A.s.step==='reveal','then Nana'); 
+// falling behind: the retry is kinder
+A.s.falls=0; A.go('chase'); A.startChase(); const t0=A.chase.t; A.chase.t=0.01; T.run(.3); ok(A.chase&&A.chase.t>t0+5,'a miss starts it again with more time ('+(A.chase&&A.chase.t.toFixed(0))+'s)'); 
+return out.join('\n');
+})()

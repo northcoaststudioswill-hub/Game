@@ -56,6 +56,9 @@ import { Traffic } from './traffic.js';
 import { Skate } from './skate.js';
 import { Hoops } from './hoops.js';
 import { Scenery } from './scenery.js';
+import { Gilding } from './gilding.js';
+import { Act3 } from './act3.js';
+import { Works } from './works.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -138,6 +141,7 @@ class Game {
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
+    this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -146,7 +150,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.gilding?.onBank(s); this.act3?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -405,6 +409,7 @@ class Game {
   districtTrack() {
     const o = this.opening; if (o && (o.cine || o.line || o.callT > 0 || this.missions.s.intro < 1)) return 'menu';
     const d = this.districts?.current.id;
+    if (d === 'works') return this.works?.clanky.live ? 'boss' : 'works'; if (this.gilding?.here) return 'gilded'; if (this.act3?.s.step === 'reveal') return 'reveal';
     if (d === 'pier') return 'pier'; if (d === 'canyon') return 'desert'; if (d === 'hill') return 'park'; if (d === 'yard') return 'yard'; if (d === 'flats') return 'yard';
     return this.playground.inLot(this.player.pos) ? 'park' : this.tod?.mode === 'night' ? 'night' : 'city';
   }
@@ -415,7 +420,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -427,7 +432,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -607,22 +612,31 @@ class Game {
   // Moxie's board style: the hover deck unlocks with the first win over Fig at S.K.A.T.E.
   get hoverUnlocked() { return (this.skate?.s?.wins || 0) > 0; }
   setDeck(d) { this.deck = d === 'hover' && this.hoverUnlocked ? 'hover' : 'wheels'; this.moxie.deckStyle = this.deck; }
+  wearKip() { this.hoodie = 7; this.kip.setHoodie(HOODIES[7]); this.save(); } // the ending
+  // how much of the city he's done: the story counts for half
+  completion() {
+    const c = this.entities.counts(), R = (a, b) => Math.min(1, b ? a / b : 0), M = this.missions.s, st = ['', 'gilded', 'crown', 'chase', 'reveal', 'rally', 'gate', 'works', 'clanky', 'done'].indexOf(this.act3.s.step);
+    const story = (M.moe === 'done') + (M.tower === 'done') + (M.galleria === 'done') + !!this.lux.s.got + !!this.boss.s.beaten + st / 9 * 5;
+    return Math.round(100 * (0.5 * story / 10 + 0.12 * R(c.tapes, c.tapesTotal) + 0.1 * R(c.bolts, c.boltsTotal) + 0.14 * R(this.goals.count, GOALS.length) + 0.08 * R(this.sessions.cleared, this.sessions.list.length) + 0.06 * R(this.crown.s.wins, 1)));
+  }
+  rank(p = this.completion()) { return p >= 90 ? 'Legend' : p >= 65 ? 'Somebody' : p >= 35 ? 'Regular' : p >= 10 ? 'Local' : 'Nobody'; }
+  stats() { const c = this.entities.counts(), p = this.completion(); return `Rep: ${this.rank(p).toUpperCase()} · ${p}% of the city<br>Best combo ${(this.bestCombo || 0).toLocaleString()}<br>Coins ${c.bolts}/${c.boltsTotal} · Secret tapes ${c.tapes}/${c.tapesTotal} · City goals ${this.goals.count}/${GOALS.length}`; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
-    const locked = (i) => (i === 6 ? this.goals.count < GOALS.length : i >= n);
-    $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
+    const locked = (i) => (i === 7 ? this.act3.s.step !== 'done' : i === 6 ? this.goals.count < GOALS.length : i >= n);
+    $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : i === 7 ? '♥' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
     $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
-    const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp']];
+    const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp'], ['dawn', 'Morning', this.tod.dawn ? '' : 'Finish the story']];
     $('#skies').innerHTML = skies.map(([k, label, lock]) => `<button class="sw deck skysw ${k === this.tod.mode ? 'on' : ''}" ${lock ? 'disabled' : ''} data-s="${k}" aria-label="${label} sky${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#skies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.tod.set(b.dataset.s); this.renderStyle(); this.nav.refresh(`.skysw[data-s="${this.tod.mode}"]`); this.save(); }));
     const cr = this.crown.s, co = $('#crownOpt');
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${this.rank()} · ${this.completion()}%</b>Rep and city done</div><div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.photos.count}/${this.photos.total}</b>Photo shoots</div><div><b>${this.tags.count}/${this.tags.total}</b>Tags</div><div><b>${this.diy.poured}/${this.diy.total}</b>DIY pours</div><div><b>${this.places.found}/${this.places.total}</b>Places found</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -732,6 +746,7 @@ class Game {
     this.ambient.update(dt);
     this.townsfolk.update(dt);
     this.reservoir.update(dt);
+    this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);
     this.tags.update(dt);
     this.diy.update(dt);

@@ -255,9 +255,9 @@ export class Builder {
   // else. One mesh spanning all four (radius 1.5 km) was drawn, and shadow-cast, from anywhere.
   finish(shadows = true) {
     const meshes = [];
-    const region = (g) => { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; return x > 1300 ? 2 : x > 500 ? 1 : x < -2000 ? 5 : x < -1300 ? 4 : x < -500 ? 3 : 0; };
+    const region = (g) => { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; return x > 2600 ? 6 : x > 1300 ? 2 : x > 500 ? 1 : x < -2000 ? 5 : x < -1300 ? 4 : x < -500 ? 3 : 0; };
     for (const [mat, all] of this.buckets) {
-      const parts = [[], [], [], [], [], []];
+      const parts = [[], [], [], [], [], [], []];
       for (const g of all) parts[region(g)].push(g);
       for (const list of parts) {
         if (!list.length) continue;

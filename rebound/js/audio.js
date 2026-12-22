@@ -236,8 +236,43 @@ const SONG_FOR = {
   gilded: '09-gilded', credits: '10-keep-skating',
 };
 const SONG_KEEP = { '02-scrap-city': true, '03-neon-nights': true }; // free-roam loops pick up where they left off
-const SYNTH_FALLBACK = { night: 'city', crown: 'challenge', boss: 'challenge', gilt: 'menu', gilded: 'city', credits: 'menu' };
+const SYNTH_FALLBACK = { crown: 'challenge' };
 const TRACKS = {
+  night: { // half-lit streets: a slow roller with a lonely lead
+    bpm: 92, key: 49, swing: 0.14, prog: [0, 0, 8, 5, 0, 3, 8, 7], bassLen: 2.4,
+    drums: { k: 'x.....x.....x...', s: '....x.......x..o', h: 'x.x.xox.x.x.x.x.' },
+    bass: 'x.....x..x..7...', gtr: 'x...............', lead: [12, null, null, 10, null, null, 7, null, null, 5, null, 7, null, null, null, null], leadType: 'triangle',
+  },
+  gilt: { // Mister Gilt: a sly tango on tiptoe
+    bpm: 112, key: 45, prog: [0, 0, 7, 0, 5, 0, 7, 0], bassLen: 1.0,
+    drums: { k: 'x.....x.x...x...', s: '......o.......oo', h: '....x.......x...' },
+    bass: 'x..x..7.x...7...', gtr: '................', lead: [12, 11, 12, null, 8, null, 7, null, 5, 4, 5, null, 3, null, null, null], leadType: 'triangle',
+  },
+  gilded: { // lift music for a stolen street
+    bpm: 104, key: 53, swing: 0.1, prog: [0, 9, 2, 7], bassLen: 1.6,
+    drums: { k: 'x.......x.......', s: '...o..o...o..o..', h: 'x.x.x.x.x.x.x.x.' },
+    bass: 'x...7...x...7...', gtr: '................', lead: [16, null, 14, null, 12, null, null, 9, 11, null, 12, null, 7, null, null, null], leadType: 'sine',
+  },
+  boss: { // the furnace hall: iron on iron
+    bpm: 148, key: 40, prog: [0, 0, 1, 0, 0, 3, 1, 6], gtrAlways: true, bassLen: 1.2,
+    drums: { k: 'x..x..x.x..x..x.', s: '....x.......x.x.', h: 'x...x...x...x...' },
+    bass: 'x.xx.xx.x.xx.1..', gtr: 'x..x..x.....x...', lead: [12, null, 13, 12, null, 10, null, 7, null, 6, 7, null, null, null, 3, null], leadType: 'sawtooth',
+  },
+  works: { // hammers and a work song
+    bpm: 116, key: 43, swing: 0.1, prog: [0, 0, 5, 0, 3, 5, 0, 0], bassLen: 1.8,
+    drums: { k: 'x...x...x...x...', s: '....x..x....x...', h: '..x...x...x...xo' },
+    bass: 'x...x.3.5...3.x.', gtr: 'x.......x.......', lead: [7, null, null, 7, 10, null, 7, null, 5, null, 3, null, 0, null, null, null], leadType: 'square',
+  },
+  reveal: { // Nana's lullaby
+    bpm: 66, key: 55, prog: [0, 9, 5, 7, 0, 4, 5, 0], bassLen: 5,
+    drums: { k: '................', s: '................', h: '................' },
+    bass: 'x.......7.......', gtr: '................', lead: [12, null, 16, null, 19, null, 16, null, 14, null, 12, null, 7, null, null, null], leadType: 'sine',
+  },
+  credits: { // the sun's up. Everybody
+    bpm: 160, key: 55, prog: [0, 7, 9, 5, 0, 7, 5, 5], gtrAlways: true, bassLen: 1.5,
+    drums: { k: 'x...x.x...x.x...', s: '....x.......x..o', h: 'x.x.x.x.x.x.x.xo' },
+    bass: 'x.x.x.x.x.x.7.x.', gtr: 'x..x..x..x..x...', lead: [12, null, 12, 14, 16, null, 14, 12, 19, null, 16, null, 14, null, 12, null], leadType: 'square',
+  },
   city: { // skate punk with a funky bass
     bpm: 168, key: 52, prog: [0, 0, 5, 3, 0, 0, 7, 5],
     drums: { k: 'x...x.x...x.x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },

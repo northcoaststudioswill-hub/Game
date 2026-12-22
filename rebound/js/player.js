@@ -180,6 +180,7 @@ export class Player {
   }
 
   tryForm(f) {
+    if (f !== 'foot' && !this.unlocked[f] && this.g.act3?.solo) { this.g.hud?.toast(this.unlocked.board ? 'Not without Moxie' : 'She\'s gone. It\'s just your own two feet'); return; }
     if (f !== 'foot' && !this.unlocked[f]) { this.g.hud?.toast(`${FORMS[f].name} form not found yet`); return; }
     if (this.carrying) { // reshape the held sphere instead of mounting
       if (f === 'foot') return;
@@ -1280,7 +1281,7 @@ export class Player {
     if (!want) return;
     if (this.mode === 'sticky' && this.state === 'air' && this.trySwing()) return;
     if (this.state !== 'air' && !ON_FOOT(this.mode) && this.mode !== 'board') return;
-    if (this.pounding) return;
+    if (this.pounding || (this.mode !== 'board' && !this.unlocked.board)) return;
     const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
     const probe = this.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
     // heading + stick steer: prefer the rail Kip is moving or steering towards

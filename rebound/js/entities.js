@@ -1,5 +1,6 @@
 // Interactive things: collectibles, breakables, the plate/crate/shutter puzzle,
 // springs, moving platforms, the wrecking ball, Clank bots and the NPCs.
+import { BOLTS as WORKS_BOLTS } from './works.js';
 import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
@@ -144,6 +145,7 @@ export class Entities {
     line(V3(-124, 1, 115), V3(-134, 1, 117), 3); line(V3(-1828, 1.9, 123.6), V3(-1806, 1.9, 123.6), 3); line(V3(-1876, 1.9, 123.6), V3(-1856, 1.9, 123.6), 3); line(V3(-1871, 5.2, 99), V3(-1838, 5.2, 99), 5); line(V3(-1832, 8.3, 88), V3(-1832, 8.3, 116), 5); line(V3(-1810, 1.2, 92), V3(-1794, 3.0, 92), 3); line(V3(-1788, 3.0, 92), V3(-1772, 1.2, 92), 3); line(V3(-1875, 0.9, 72), V3(-1861, 0.9, 72), 3); line(V3(-1870, 4.8, 104), V3(-1860, 4.8, 104), 3); line(V3(-1880, 2.0, 171), V3(-1810, 2.0, 171), 5); // Junction Yard
     line(V3(-1930, -1.2, 80), V3(-1910, -1.2, 80), 5); line(V3(-1917, 3.7, 72), V3(-1907, 3.7, 72), 3); line(V3(-1933, 3.4, 72), V3(-1927, 3.4, 72), 2); // the Engine Shed (secret)
     line(V3(-124, 1, -19), V3(-134, 1, -17), 3); // the Rust Flats tunnel
+    for (const [x, y, z] of WORKS_BOLTS) boltPts.push(V3(x, y, z)); // (last, so older saves keep their numbers)
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; this.boltMesh.frustumCulled = false; S.add(this.boltMesh); // only this district's bolts are in it, and three works out where they are just once: culled by that, the others' never showed
@@ -291,7 +293,7 @@ export class Entities {
   // ---------------------------------------------------------------- impacts
   impact(pos, kind, radius, power) {
     const heavy = kind === 'meteor';
-    this.g.boss?.impact(pos, kind, radius);
+    this.g.boss?.impact(pos, kind, radius); this.g.gilding?.impact(pos, kind, radius); this.g.works?.clanky.impact(pos, kind);
     this.g.spots?.impact(pos, kind);
     this.g.reservoir?.impact(pos, kind);
     // crates

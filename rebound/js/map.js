@@ -6,6 +6,7 @@ import { glyph, glyphDevice } from './glyphs.js';
 
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
+  ['FURNACE HALL', 3200, -102], ['SLAG BOWL', 3228, 16], ['CONVEYOR', 3156, 10],
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
   ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['RAIL YARD', 94, 115], ['DRIVE-IN', -86, 112], ['OVERPASS', 54, 96],
 ];
@@ -44,7 +45,7 @@ export class CityMap {
     const g = c.getContext('2d');
     g.fillStyle = '#3b2f45'; g.fillRect(0, 0, S, S);
     // ground tint
-    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144], yard: [-1902, 58, 144], flats: [-2816, -77, 256] }[this.builtFor] || [-128, -128, 256];
+    const [gx, gz, gw] = { pier: [958, 58, 144], canyon: [1758, -202, 144], hill: [-1102, -202, 144], yard: [-1902, 58, 144], flats: [-2816, -77, 256], works: [3140, -146, 206] }[this.builtFor] || [-128, -128, 256];
     g.fillStyle = '#5a4d5e'; g.fillRect(...this.px(gx, gz, S), gw / (EXT * 2) * S, gw / (EXT * 2) * S);
     for (const p of this.g.world.pits) {
       if (p.noMap) continue;

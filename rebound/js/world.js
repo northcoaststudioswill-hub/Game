@@ -12,6 +12,7 @@ import { buildCanyon } from './canyon.js';
 import { buildHill } from './hill.js';
 import { buildYard } from './yard.js';
 import { buildFlats } from './flats.js';
+import { buildWorks } from './works.js';
 import { DISTRICTS, MOUTHS } from './districts.js';
 import { buildStreets } from './streets.js';
 import { buildSpots } from './spots.js';
@@ -635,11 +636,11 @@ export function buildWorld(scene, cw, opts = {}) {
     B.rail([V3(X(139), 0.9, Z(127.4)), V3(X(155), 0.9, Z(127.4))], { posts: false, r: 0.08, name: 'Tunnel Pipe', mat: M.pipeRust });
     for (const x of [121, 127, 141, 147, 153]) B.add(new THREE.BoxGeometry(0.12, 0.5, 0.25), M.dark, X(x), 0.65, Z(x < 130 ? 111.2 : 127.2)); // pipe brackets
   };
-  for (const D of DISTRICTS.slice(1)) { tunnel(0, true, D.sz, D.sx || 1, D.cz || 0); tunnel(D.ox, false, D.sz, D.sx || 1); }
+  for (const D of DISTRICTS.slice(1)) if (!D.gate) { tunnel(0, true, D.sz, D.sx || 1, D.cz || 0); tunnel(D.ox, false, D.sz, D.sx || 1); }
   // signs over each mouth, and one at the far end pointing home
   const SIGN = { pier: ['TUNNEL  →  SALTWATER PIER', '#3ff2d6'], canyon: ['TUNNEL  →  COYOTE DAM', '#ff8a2f'], hill: ['MISSION HILL  ←  TUNNEL', '#ff4fa3'], yard: ['JUNCTION YARD  ←  TUNNEL', '#ff8a2f'], flats: ['RUST FLATS  ←  TUNNEL', '#ffd23f'] };
   for (const m of MOUTHS) sign(SIGN[m.id][0], '#1d1b22', SIGN[m.id][1], m.sx * 117.9, 7.2, m.z, 8, 1.2, -m.sx * Math.PI / 2, true);
-  for (const D of DISTRICTS.slice(1)) if (D.id !== 'flats') sign(D.sx === -1 ? 'TUNNEL TO SCRAP CITY  →' : '←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', D.ox + (D.sx || 1) * 157.5, 7.2, D.sz * 131, 8, 1.2, (D.sx || 1) * Math.PI / 2, true);
+  for (const D of DISTRICTS.slice(1)) if (D.id !== 'flats' && !D.gate) sign(D.sx === -1 ? 'TUNNEL TO SCRAP CITY  →' : '←  TUNNEL TO SCRAP CITY', '#1d1b22', '#ffd23f', D.ox + (D.sx || 1) * 157.5, 7.2, D.sz * 131, 8, 1.2, (D.sx || 1) * Math.PI / 2, true);
   // road arrows up the lanes to the mouths
   const arrows = (pts) => { for (const [x, z, yaw] of pts) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, x, 0.02, z, yaw); };
   arrows([0, 1, 2, 3].map((i) => [-114, -80 - i * 6, 0]));            // up the west lane to Mission Hill
@@ -652,6 +653,7 @@ export function buildWorld(scene, cw, opts = {}) {
   buildPier(scene, cw, B, M, { ground, sign, addDecal });
   buildCanyon(scene, cw, B, M, { ground, sign, addDecal });
   buildFlats(scene, cw, B, M, { ground, sign, addDecal });
+  const works = buildWorks(scene, cw, B, M, { ground, sign, addDecal, hdr });
 
   // ------------------------------------------------------------ the Playground lot
   const px0 = -118, px1 = -68, pz0 = 48, pz1 = 98;
@@ -741,5 +743,5 @@ export function buildWorld(scene, cw, opts = {}) {
   const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
   const meshes = B.finish(!opts.low).concat(areaMeshes, resMeshes, diyMeshes);
-  return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
+  return { works, builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }

@@ -12,7 +12,7 @@ import THREE from './three.js';
 const ACTS = {
   1: ['Nobody\'s Kid', 'Odd jobs for a city that never noticed you.'],
   2: ['Lights Out', 'Something out in the south lots is drinking the power.'],
-  3: ['The Gilding', 'Everything shines when it\'s his. (Act Three is still being built.)'],
+  3: ['The Gilding', 'Everything shines when it\'s his.'],
 };
 const ease = (t) => t * t * (3 - 2 * t);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();

@@ -129,6 +129,7 @@ const BACK = {
     }
     return out;
   },
+  works(c) { const l = BACK.yard(c); l[0].material.uniforms.tint.value.set(0x6a4a5c); l[1].material.uniforms.tint.value.set(0x40283c); return l; },
   flats(c) {
     const a = new Layer(...c, 470), f = wave(51); a.ridge((t) => 26 + f(t) * 30, 0, 1, 260, 70);
     const L = new Layer(...c, 340), r = rng(52), g = wave(53); L.ridge((t) => 8 + g(t) * 8, 0, 1, 220, 70);
@@ -193,7 +194,7 @@ const BEDS = [
 // ------------------------------------------------------------------ motes: [colour, size, count, drift x y z, tumble (petals) 0..1, glow]
 const MOTES = {
   city: [0xffd8a0, 0.035, 170, 0.5, 0.12, 0.2, 0, 1.5], pier: [0xffffff, 0.03, 120, 1.1, 0.05, 0.5, 0, 1.4], canyon: [0xffdca8, 0.035, 170, 1.4, 0.1, 0.4, 0, 1.0],
-  hill: [0xffa8c0, 0.075, 190, 0.8, -0.35, 0.5, 1, 1.0], yard: [0xff8a40, 0.035, 170, 0.6, 0.7, 0.3, 0, 3.0], flats: [0xffd89a, 0.04, 260, 3.6, 0.05, 1.2, 0, 1.0], night: [0xc8ff70, 0.05, 90, 0.2, 0.05, 0.15, 0, 3.4],
+  hill: [0xffa8c0, 0.075, 190, 0.8, -0.35, 0.5, 1, 1.0], yard: [0xff8a40, 0.035, 170, 0.6, 0.7, 0.3, 0, 3.0], flats: [0xffd89a, 0.04, 260, 3.6, 0.05, 1.2, 0, 1.0], works: [0xff8a30, 0.04, 240, 0.4, 1.1, 0.2, 0, 3.4], night: [0xc8ff70, 0.05, 90, 0.2, 0.05, 0.15, 0, 3.4],
 };
 
 export class Scenery {
@@ -268,7 +269,7 @@ export class Scenery {
     const g = this.g, c = g.camera.position, id = g.districts.at(c.x).id;
     if (id !== this.id) { this.id = id; for (const k in this.sets) this.sets[k].visible = k === id; }
     if (!this.motes.visible) return;
-    const K = g.tod.k > 0.5 && id !== 'flats' ? MOTES.night : MOTES[id], u = this.mu; u.t.value += dt; u.eye.value.copy(c); u.off.value.x += K[3] * dt; u.off.value.y += K[4] * dt; u.off.value.z += K[5] * dt;
+    const K = g.tod.k > 0.5 && id !== 'flats' && id !== 'works' ? MOTES.night : MOTES[id], u = this.mu; u.t.value += dt; u.eye.value.copy(c); u.off.value.x += K[3] * dt; u.off.value.y += K[4] * dt; u.off.value.z += K[5] * dt;
     u.col.value.set(K[0]).multiplyScalar(K[7]); u.size.value = K[1]; u.tum.value = K[6]; u.ph.value = g.renderer.domElement.height * 0.8; this.motes.geometry.setDrawRange(0, K[2]);
   }
 }

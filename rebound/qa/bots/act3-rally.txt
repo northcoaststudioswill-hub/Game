@@ -1,0 +1,21 @@
+// Act 3: the reveal, the mended board, and all five favours.
+return (async()=>{
+const g=game,A=g.act3,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); A._qa=true;
+Object.assign(g.missions.s,{intro:1,moe:'done',tower:'done',galleria:'done',cal:'done',giltCard:true,giltMet:true,act:3,playgroundHint:2}); g.boss.s.beaten=true; g.lux.s.got=true; g.boss.reset(); g.opening.cine=false; g.opening.line=false; g.firstday.s.done=true; g.firstday.on=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{board:true,rubber:true,heavy:true,sticky:true,crystal:true}); g.crown.s.wins=1;
+const talkOut=()=>{ let k=0; while((g.dlg||A.say)&&k++<600){ if(g.dlg) g.advanceDialog(); T.frame(); } T.frame(); };
+A.takeMoxie(); A.go('reveal'); T.place(5,.05,12,0); T.run(.3); g.missions.talk('local_nana'); ok(g.cine.on,'Nana tells him'); talkOut();
+ok(A.s.step==='rally'&&P.unlocked.board&&!P.unlocked.heavy,'the mended board: board only'); T.place(-14,.05,14,0); P.setMode('board'); T.run(.5); ok(P.mode==='board'&&g.moxie.group.visible&&!g.moxie.face.visible,'he rides plain wood, no face on it');
+T.set('B',true); T.run(.4); T.set('B',false); T.run(.4); if(P.mode!=='foot') P.setMode('foot'); T.run(.3); ok(!g.moxie.group.visible,'off the board, nobody bounces after him');
+const F={}; for(const id of ['cal','local_chip','local_pinch','local_glint','moe']){ if(A.s.step!=='rally') A.s.step='rally'; g.missions.talk(id); talkOut(); ok(A.s.fav[id]===1,id+' asks'); const t=A.objective().text;
+ if(id==='cal'){ T.place(0,-3.9,-70,Math.PI/2); g.combo.onBank(6500); } 
+ if(id==='local_chip'){ const r=g.world.rails.find(r=>r.enabled&&r.points[0].x>46&&r.points[0].x<126&&r.points[0].z>-36&&r.points[0].z<34&&r.length>6); let n=0; while(A.s.fav[id]===1&&n++<900){ P.pos.copy(r.points[0]).y+=.1; P.state='grind'; P.rail=r; P.railS=1; A.update(1/60); } P.state='air'; }
+ if(id==='local_pinch'){ ok(!!A.run,'the lights start'); let n=0; while(A.run&&n++<400){ const p=A.ring.position; if(A.ring.visible) { P.pos.copy(p); P.pos.y-=.9; } T.frame(); } }
+ if(id==='local_glint'){ ok(A.crates.filter(c=>c.visible).length===5,'five crates out'); for(const c of A.crates){ T.place(c.position.x,.05,c.position.z-3.4,0,'board',[0,0,9]); T.run(.7,{ly:-1}); if(c.visible) out.push('crate missed at '+c.position.toArray()); } }
+ if(id==='moe'){ for(const b of A.bells){ T.place(b.position.x,b.position.y+.05,b.position.z-1.2,0); T.run(.4); T.set('Y',true); T.frame(); T.set('Y',false); T.run(.2); if(g.promptFn) {} } if(A.s.fav.moe===1) out.push('bells rung '+A.s.prog.moe+' prompt '+JSON.stringify(document.querySelector('#prompt')?.textContent)); }
+ T.run(.1); ok(A.s.fav[id]===2,id+': '+t+' -> done'); talkOut(); T.run(.8); talkOut(); }
+ok(A.s.step==='gate','enough friends: to the gate'); T.place(-40,.05,-116,Math.PI); T.run(.6); ok(g.cine.on||A.s.step==='works','everybody at the gate'); talkOut(); T.run(.3);
+ok(A.s.step==='works'&&P.pos.x>3000,'into the Ironworks ('+P.pos.toArray().map(v=>v.toFixed(0))+')'); ok(g.districts.current.id==='works','the district knows');
+const s=JSON.parse(JSON.stringify(A.serialize())); A.load(s); ok(A.solo&&!P.unlocked.heavy&&P.unlocked.board,'saved and loaded mid-way: still no forms'); const o=A.objective(); ok(/valves/.test(o.text),o.text);
+return out.join('\n');
+})()

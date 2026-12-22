@@ -120,7 +120,7 @@ export class Crown {
   serialize() { return this.s; }
   load(s) { if (s) Object.assign(this.s, s); this.g.kip?.setCrown?.(this.s.wins > 0 && this.s.wear !== false); }
   get rivalsBeaten() { return this.g.sessions?.cleared || 0; }
-  get open() { return this.g.missions?.s.cal === 'done' && this.rivalsBeaten >= NEED_RIVALS; }
+  get open() { const st = this.g.act3?.s.step; if (st && st !== 'gilded') return true; /* he's won back the whole city: nobody calls him a nobody */ return this.g.missions?.s.cal === 'done' && this.rivalsBeaten >= NEED_RIVALS; }
 
   build() {
     const g = this.g, W = g.world, E = g.entities;
@@ -158,7 +158,7 @@ export class Crown {
     const a = this.active, g = this.g;
     a.heat++; a.score = 0; a.t = HEAT_T; a.phase = 'heat';
     const spot = HEATS[a.heat];
-    const sc = this.roll(spot); sc.forEach((v, i) => { a.field[i][a.heat] = v; });
+    const ease = this.g.act3?.s.step === 'crown' && !this.s.wins ? Math.max(0.4, 1 - 0.15 * (this.s.tries || 0)) : 1, sc = this.roll(spot).map((v) => Math.round(v * ease / 10) * 10); /* the story mustn't stop here: each miss, they ease off */ sc.forEach((v, i) => { a.field[i][a.heat] = v; });
     placeAt(g, SPOTS.find((q) => q.id === spot));
     g.combo.reset();
     g.audio.playTrack('challenge');
@@ -230,7 +230,7 @@ export class Crown {
       if (first) { lines.push(...CHEERS); lines.push(['Moxie', 'We did it! It\'s a bit big for you. You\'ll grow into it.']); }
       g.dialog(lines, () => { if (first) { this.s.wear = true; g.kip.setCrown(true); g.hud.toast('You won the Concrete Crown! Style can take it off', 'good'); } g.save(); });
     } else {
-      const gap = rows[0].pts - total;
+      this.s.tries = (this.s.tries || 0) + 1; const gap = rows[0].pts - total;
       lines.push(['Marquee', `${rows[0].who} takes the Crown by ${say(gap)}! You finished ${ord(p)}${best ? ', your best total yet' : ''}. Come back and take it off them.`]);
       g.dialog(lines, () => g.save());
     }
