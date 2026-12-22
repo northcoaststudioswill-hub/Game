@@ -1977,6 +1977,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (k === 'c') { carryToggle(p); return; }
     if (k === 'x') { swingAxe(); return; }
     var nbt = nearBattery(); if (nbt && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); nbt.taken = true; nbt.g.visible = false; G.battery = 1; G.torchOn = true; say('Crew locker', 'Fresh batteries. The beam goes white again.'); return; }
+    if (k === ' ' && EZ.afloat && !G.vaultNear) return; // in deep water Space kicks up for the surface (at wreckage it still hauls him over)
     if (k === ' ') EZ.jumpBuf = performance.now(); // pressed a step early: the vault still goes when he gets there
     if (k === ' ' && G.vaultNear && !G.vault) { startVault(G.vaultNear); return; }
     if (k === 'l') { G.torchOn = !G.torchOn; return; }
@@ -6450,7 +6451,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ride: 0.1,            // how high he rides at the surface: shoulders awash, chin clear
     crawlRise: 0.14,      // and a little higher again when he is stroking: back and arms break the surface
     lift: 0.14,           // chest deep: how far the water takes his weight before he floats
-    chestDrag: 0.42,      // extra slowing by the top of the chest band, on top of the wading drag
+    chestDrag: 0.34,      // extra slowing by the top of the chest band, on top of the wading drag
     headUnder: 0.11, headUp: 0.05, // how far below floating before his face is under; and back out
     floorGap: 0.76,       // he cannot swim lower than this far under the surface minus the floor
     gapNoAir: 0.12,       // air gap under a ceiling (world units) below which there is nothing to breathe
@@ -6462,6 +6463,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     windSecs: 9, windBack: 15, spentSecs: 2.5, // seconds of hard swimming in his arms, seconds to get them back
     sprintBreath: 1.9,    // under water, swimming hard burns breath this much faster
     panic: 0.25,          // breath below this: faster, ragged strokes, streaming bubbles
+    bank: 0.4,            // how far he rolls into a turn, per radian a second of turning
     flowSurf: 1, flowUnder: 0.55, flowHold: 0.08, // how much of the flow takes him: afloat, under water, holding on
     holdFlow: 0.6,        // a flow faster than this offers the hold (E by a wall or a rail)
     sweep: 0.9,           // a flow faster than this is taking him somewhere
@@ -6586,7 +6588,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function ezBank(yaw, sp, dt) {
     var dy = EZ.yaw0 == null ? 0 : Math.atan2(Math.sin(yaw - EZ.yaw0), Math.cos(yaw - EZ.yaw0)); EZ.yaw0 = yaw;
-    EZ.bank += (Math.max(-0.5, Math.min(0.5, (dt > 0 ? dy / dt : 0) * 0.22)) * Math.min(1, sp / 0.8) - EZ.bank) * Math.min(1, dt * 4); return EZ.bank;
+    EZ.bank += (Math.max(-0.5, Math.min(0.5, (dt > 0 ? dy / dt : 0) * SWIM.bank)) * Math.min(1, sp / 0.8) - EZ.bank) * Math.min(1, dt * 4); return EZ.bank;
   }
   // the lens and the surface: above it while he is at the surface, under it with him, and across it quickly so the
   // waterline never sits through the picture. With no room between the water and the ceiling it goes under.
